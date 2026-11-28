@@ -686,10 +686,23 @@ public partial class FuncLangValue
             executionManager.CurrentFunctionReturnType = Id?.AssumptionType; // 设置当前函数的返回类型注解（Id.AssumptionType包含了返回类型）
 
             // 设置当前函数的泛型类型参数映射
-            // 优先使用已有的映射（从泛型类实例传递过来），否则使用函数自己的泛型参数映射（泛型函数）
-            if (originalTypeArgumentMapping is null && TypeArgumentMapping is not null)
+            // 若已有外层泛型上下文（如泛型类方法内调用泛型函数或嵌套泛型函数），则合并映射并让内层覆盖同名类型参数
+            if (TypeArgumentMapping is not null)
             {
-                executionManager.CurrentFunctionTypeArgumentMapping = TypeArgumentMapping;
+                if (originalTypeArgumentMapping is null)
+                {
+                    executionManager.CurrentFunctionTypeArgumentMapping = TypeArgumentMapping;
+                }
+                else
+                {
+                    var mergedMapping = new Dictionary<string, TypeSystem.ITypeInfo>(originalTypeArgumentMapping);
+                    foreach (var kv in TypeArgumentMapping)
+                    {
+                        mergedMapping[kv.Key] = kv.Value;
+                    }
+
+                    executionManager.CurrentFunctionTypeArgumentMapping = mergedMapping;
+                }
             }
 
             // 将静态成员添加到方法的变量管理器中

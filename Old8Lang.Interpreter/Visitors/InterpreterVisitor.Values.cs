@@ -1232,9 +1232,21 @@ public partial class InterpreterVisitor
                 var paramName = typeTemplate.GenericParameters[i].Name;
                 var typeArgName = node.TypeArguments[i];
 
-                // 使用 ParseTypeAnnotation 来正确处理可空类型和其他复杂类型
-                var parsedType = typeAnnotationManager.ParseTypeAnnotation(typeArgName);
-                var typeInfo = node.ConvertParsedTypeToTypeInfo(parsedType, typeAnnotationManager, manager);
+                ITypeInfo? typeInfo;
+                if (manager.CurrentFunctionTypeArgumentMapping is { Count: > 0 } currentMapping &&
+                    currentMapping.TryGetValue(typeArgName, out var directMapped))
+                {
+                    typeInfo = directMapped;
+                }
+                else
+                {
+                    var resolvedArgName = manager.CurrentFunctionTypeArgumentMapping is { Count: > 0 } mapping
+                        ? FuncLangValue.ReplaceGenericTypeParameters(typeArgName, mapping)
+                        : typeArgName;
+                    // 使用 ParseTypeAnnotation 来正确处理可空类型和其他复杂类型
+                    var parsedType = typeAnnotationManager.ParseTypeAnnotation(resolvedArgName);
+                    typeInfo = node.ConvertParsedTypeToTypeInfo(parsedType, typeAnnotationManager, manager);
+                }
 
                 resolvedTypeArgs[paramName] =
                     typeInfo ?? throw new InvalidOperationError(node, $"未知的类型: {typeArgName}");
@@ -1280,9 +1292,21 @@ public partial class InterpreterVisitor
                 var paramName = funcValue.GenericParameters[i].Name;
                 var typeArgName = node.TypeArguments[i];
 
-                // 使用 ParseTypeAnnotation 来正确处理可空类型和其他复杂类型
-                var parsedType = typeAnnotationManager.ParseTypeAnnotation(typeArgName);
-                var typeInfo = node.ConvertParsedTypeToTypeInfo(parsedType, typeAnnotationManager, manager);
+                ITypeInfo? typeInfo;
+                if (manager.CurrentFunctionTypeArgumentMapping is { Count: > 0 } currentMapping &&
+                    currentMapping.TryGetValue(typeArgName, out var directMapped))
+                {
+                    typeInfo = directMapped;
+                }
+                else
+                {
+                    var resolvedArgName = manager.CurrentFunctionTypeArgumentMapping is { Count: > 0 } mapping
+                        ? FuncLangValue.ReplaceGenericTypeParameters(typeArgName, mapping)
+                        : typeArgName;
+                    // 使用 ParseTypeAnnotation 来正确处理可空类型和其他复杂类型
+                    var parsedType = typeAnnotationManager.ParseTypeAnnotation(resolvedArgName);
+                    typeInfo = node.ConvertParsedTypeToTypeInfo(parsedType, typeAnnotationManager, manager);
+                }
 
                 resolvedTypeArgs[paramName] =
                     typeInfo ?? throw new InvalidOperationError(node, $"未知的类型: {typeArgName}");

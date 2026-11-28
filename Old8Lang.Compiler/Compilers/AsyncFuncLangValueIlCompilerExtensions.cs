@@ -155,12 +155,45 @@ internal static class AsyncFuncLangValueIlCompilerExtensions
         ILGenerator ilGenerator,
         LocalManager local)
     {
-        var funcName = func.Id?.IdName ?? "Anonymous";
+        GenerateGeneratorMethodBodyCore(
+            func.Id?.IdName ?? "Anonymous",
+            func.Ids,
+            func.BlockStatement,
+            ilGenerator,
+            local,
+            typeof(IlAsyncGeneratorStream));
+    }
+
+    /// <summary>
+    /// 生成同步生成器函数体（返回 <see cref="IlSyncGenerator"/>）。
+    /// </summary>
+    internal static void GenerateSyncGeneratorMethodBody(
+        this FuncLangValue func,
+        ILGenerator ilGenerator,
+        LocalManager local)
+    {
+        GenerateGeneratorMethodBodyCore(
+            func.Id?.IdName ?? "Anonymous",
+            func.Ids,
+            func.BlockStatement,
+            ilGenerator,
+            local,
+            typeof(IlSyncGenerator));
+    }
+
+    private static void GenerateGeneratorMethodBodyCore(
+        string funcName,
+        List<LangId>? ids,
+        Old8Lang.AST.Statement.BlockStatement blockStatement,
+        ILGenerator ilGenerator,
+        LocalManager local,
+        Type wrapperType)
+    {
         var assemblyName = new AssemblyName($"Old8LangAsyncGen_{funcName}_{Guid.NewGuid():N}");
         var assemblyBuilder = AssemblyBuilder.DefineDynamicAssembly(assemblyName, AssemblyBuilderAccess.Run);
         var moduleBuilder = assemblyBuilder.DefineDynamicModule(assemblyName.Name!);
 
-        // 1. 生成异步状态机值类型（带 <>y__emitter 字段）
+        // 1. 生成状态机值类型（带 <>y__emitter 字段）
         var smTypeBuilder = moduleBuilder.DefineType(
             $"AsyncGenStateMachine_{funcName}",
             TypeAttributes.Public |
@@ -171,7 +204,7 @@ internal static class AsyncFuncLangValueIlCompilerExtensions
             typeof(ValueType));
 
         var stateMachineGenerator = new AsyncStateMachineGenerator(
-            ilGenerator, local, func.BlockStatement, isAsyncGenerator: true)
+            ilGenerator, local, blockStatement, isAsyncGenerator: true)
         {
             TypeBuilder = smTypeBuilder
         };
@@ -179,9 +212,9 @@ internal static class AsyncFuncLangValueIlCompilerExtensions
         local.AsyncStateMachineGenerator = stateMachineGenerator;
 
         var paramNames = new List<string>();
-        if (func.Ids is not null)
+        if (ids is not null)
         {
-            foreach (var id in func.Ids)
+            foreach (var id in ids)
             {
                 var argName = id.IdName;
                 var argLocal = local.GetLocalVar(argName);
@@ -294,7 +327,7 @@ internal static class AsyncFuncLangValueIlCompilerExtensions
         ilGenerator.Emit(OpCodes.Newobj,
             typeof(Func<IlAsyncYieldEmitter, Task<object?>>).GetConstructor([typeof(object), typeof(IntPtr)])!);
         ilGenerator.Emit(OpCodes.Newobj,
-            typeof(IlAsyncGeneratorStream).GetConstructor([typeof(Func<IlAsyncYieldEmitter, Task<object?>>)])!);
+            wrapperType.GetConstructor([typeof(Func<IlAsyncYieldEmitter, Task<object?>>)])!);
         ilGenerator.Emit(OpCodes.Ret);
     }
 }

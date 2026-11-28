@@ -62,16 +62,16 @@ public class SyncIteratorTests
                 sum <- sum + item
                 count <- count + 1
             }
+            Assert.Equal(60, sum)
+            Assert.Equal(3, count)
         ";
         
         var interpreter = new LangInterpreter();
         var ast = interpreter.Build(code);
 
-        // IL 模式不支持同步生成器（yield）：按 MODE_SUPPORT 的已知限制，
-        // 编译期应给出明确的 CompilerException，而不是生成无效 IL。
-        var exception = Assert.Throws<CompilerException>(() =>
-            Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter));
-        Assert.Contains("同步生成器", exception.Message);
+        var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter);
+        Assert.NotNull(compiledAction);
+        Assert.Null(Record.Exception(() => compiledAction()));
     }
 
     [Fact]
@@ -116,15 +116,15 @@ public class SyncIteratorTests
             
             // 检查生成器是否创建成功
             is_gen <- gen != null
+            Assert.True(is_gen)
         ";
         
         var interpreter = new LangInterpreter();
         var ast = interpreter.Build(code);
 
-        // 同步生成器在 IL 模式不支持：编译期给出明确错误（见 MODE_SUPPORT 已知限制）。
-        var exception = Assert.Throws<CompilerException>(() =>
-            Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter));
-        Assert.Contains("同步生成器", exception.Message);
+        var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter);
+        Assert.NotNull(compiledAction);
+        Assert.Null(Record.Exception(() => compiledAction()));
     }
 
     [Fact]

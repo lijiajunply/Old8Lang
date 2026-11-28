@@ -1334,8 +1334,12 @@ public partial class CompilerVisitor
         // 结果通过 local.InferredFunctionParamTypes / InferredFunctionReturnTypes 提供。
         // 这里不再做逐函数推断：局部推断看不到调用点，且会清空共享的约束上下文。
 
-        // 验证函数类型注解完整性（IL 模式要求）
-        node.ValidateTypeAnnotations(local);
+        // 验证函数类型注解完整性（IL 模式要求）；同步生成器返回类型由编译器确定为 IlSyncGenerator
+        var isSyncGenerator = ContainsYieldStatement(funcToCompile.BlockStatement);
+        if (!isSyncGenerator)
+        {
+            node.ValidateTypeAnnotations(local);
+        }
 
         // 获取方法的名称
         var methodName = funcToCompile.Id!.IdName;
@@ -1450,6 +1454,12 @@ public partial class CompilerVisitor
         // 否则 return null 会在返回路径对空引用 unbox.any 而抛 NRE。
         returnType = IlReturnTypeHelper.Resolve(funcToCompile.Id, returnType);
 
+        // 同步生成器函数：返回 IlSyncGenerator（惰性状态机）
+        if (isSyncGenerator)
+        {
+            returnType = typeof(IlSyncGenerator);
+        }
+
         // 装饰器应用后的函数体是解释器里构造的 wrapper 闭包（自由变量不在当前
         // IL 作用域），直接编译会解析不到被装饰函数。这里改为生成转发委托：
         // 运行期按名字调用解释器管理器里已装饰好的函数。
@@ -1542,6 +1552,28 @@ public partial class CompilerVisitor
 
         // 清空funcLocal
         funcLocal.LocalVar.Clear();
+
+        if (isSyncGenerator)
+        {
+            for (var i = 0; i < funcToCompile.Ids!.Count; i++)
+            {
+                var id = funcToCompile.Ids[i];
+                var paramType = parameterTypes[i];
+                var localVar = methodIl.DeclareLocal(paramType!);
+                funcLocal.AddLocalVar(id.IdName, localVar);
+                methodIl.Emit(OpCodes.Ldarg, i);
+                methodIl.Emit(OpCodes.Stloc, localVar);
+            }
+
+            funcToCompile.GenerateSyncGeneratorMethodBody(methodIl, funcLocal);
+
+            if (funcToCompile.Ids is not null)
+            {
+                local.FuncParameters.TryAdd(delegateKey, funcToCompile.Ids);
+            }
+
+            return null;
+        }
 
         // 处理参数：注册到 ArgumentIndices，不生成 IL 副本
         for (var i = 0; i < funcToCompile.Ids!.Count; i++)
@@ -1835,95 +1867,118 @@ public partial class CompilerVisitor
     /// </summary>
     public object? VisitNativeStatement(NativeStatement node)
     {
+        // 优先从当前 AppDomain 已加载程序集中解析（如 Old8LangLib），避免重复 LoadFile 隔离加载上下文
+        Assembly? assembly = AppDomain.CurrentDomain.GetAssemblies()
+            .FirstOrDefault(a => string.Equals(a.GetName().Name, node.DllName, StringComparison.OrdinalIgnoreCase));
 
-        // 使用 DllPathResolver 查找 DLL 路径
-        string path;
-        try
+        if (assembly is null)
         {
-            path = DllPathResolver.ResolveDllPath(
-                node.DllName,
-                null, // 不再使用 importPath
-                local.FilePath,
-                local.Interpreter?.Manager.StandardLibraries ?? StandardLibraryCatalog.Empty);
-        }
-        catch (FileNotFoundException ex)
-        {
-            throw new ImportError(new SourcePosition(0, 0), $"IL 模式：导入原生库失败：\n{ex.Message}");
-        }
-
-        // 加载程序集并获取类型
-        Assembly assembly;
-        try
-        {
-            assembly = Assembly.LoadFile(path);
-        }
-        catch (Exception ex)
-        {
-            throw new ImportError(new SourcePosition(0, 0), $"IL 模式：加载 DLL 文件失败：{path}\n错误：{ex.Message}");
-        }
-
-        var type = assembly.GetType($"{node.DllName}.{node.ClassName}");
-        if (!string.IsNullOrEmpty(node.Name))
-        {
-            type = assembly.GetType($"{node.Name}.{node.ClassName}");
-            if (type is null)
+            string path;
+            try
             {
-                type = Type.GetType($"{node.Name}.{node.ClassName}");
-                if (type is null)
-                    throw new TypeError(node, $"找不到类型 {node.Name}.{node.ClassName}");
+                path = DllPathResolver.ResolveDllPath(
+                    node.DllName,
+                    null,
+                    local.FilePath,
+                    local.Interpreter?.Manager.StandardLibraries ?? StandardLibraryCatalog.Empty);
+            }
+            catch (FileNotFoundException ex)
+            {
+                throw new ImportError(new SourcePosition(0, 0), $"IL 模式：导入原生库失败：\n{ex.Message}");
             }
 
-            local.ClassVar.Add(node.ClassName, type);
+            try
+            {
+                assembly = Assembly.LoadFrom(path);
+            }
+            catch (Exception ex)
+            {
+                throw new ImportError(new SourcePosition(0, 0), $"IL 模式：加载 DLL 文件失败：{path}\n错误：{ex.Message}");
+            }
+        }
+
+        var type = assembly.GetType($"{node.DllName}.{node.ClassName}")
+                   ?? assembly.GetType(node.ClassName)
+                   ?? assembly.GetTypes().FirstOrDefault(t => t.Name == node.ClassName || t.FullName == node.ClassName);
+
+        if (!string.IsNullOrEmpty(node.Name))
+        {
+            type = assembly.GetType($"{node.Name}.{node.ClassName}") ?? Type.GetType($"{node.Name}.{node.ClassName}") ?? type;
+            if (type is null)
+                throw new TypeError(node, $"找不到类型 {node.Name}.{node.ClassName}");
+
+            local.ClassVar[node.ClassName] = type;
             return null;
+        }
+
+        if (type is null)
+        {
+            throw new TypeError(node, $"在程序集 '{node.DllName}' 中找不到类型 '{node.ClassName}'");
+        }
+
+        static void RegisterNativeMethod(LocalManager targetLocal, string registerName, MethodInfo method)
+        {
+            var paramTypeNames = string.Join("_", method.GetParameters().Select(p => p.ParameterType.Name));
+            targetLocal.DelegateVar.TryAdd($"{registerName}${paramTypeNames}", method);
+            targetLocal.DelegateVar.TryAdd(registerName, method);
         }
 
         if (!string.IsNullOrEmpty(node.MethodName))
         {
-            var methodInfo = type?.GetMethod(node.MethodName);
-            if (methodInfo is null) throw new InvalidOperationError(node, $"找不到方法 {node.MethodName} 在 {node.ClassName} 类中");
-            if (string.IsNullOrEmpty(node.NativeName))
-                node.NativeName = node.MethodName;
-            local.DelegateVar.Add(node.NativeName, methodInfo);
+            var matched = type.GetMethods(BindingFlags.Public | BindingFlags.Static)
+                .Where(m => m.Name == node.MethodName)
+                .ToArray();
+            if (matched.Length == 0)
+                throw new InvalidOperationError(node, $"找不到方法 {node.MethodName} 在 {node.ClassName} 类中");
+
+            var registerName = string.IsNullOrEmpty(node.NativeName) ? node.MethodName : node.NativeName;
+            foreach (var method in matched)
+            {
+                RegisterNativeMethod(local, registerName, method);
+            }
             return null;
         }
 
-        // 处理批量导入所有方法：native "DllName" ClassName *
+        // 处理批量导入所有方法：extern "DllName" ClassName *
         if (node.ImportAll)
         {
-            var methods = type?.GetMethods(BindingFlags.Public | BindingFlags.Static);
-            if (methods is null || methods.Length == 0)
+            var methods = type.GetMethods(BindingFlags.Public | BindingFlags.Static);
+            if (methods.Length == 0)
             {
                 throw new InvalidOperationError(node, $"类 {node.ClassName} 中没有找到公共静态方法");
             }
 
             foreach (var method in methods)
             {
-                // 过滤掉 Object 基类的方法
                 if (method.DeclaringType == typeof(object))
                     continue;
 
-                local.DelegateVar.Add(method.Name, method);
+                RegisterNativeMethod(local, method.Name, method);
             }
 
             return null;
         }
 
-        // 处理选择性导入多个方法：native "DllName" ClassName { Method1, Method2 }
+        // 处理选择性导入多个方法：extern "DllName" ClassName { Method1, Method2 }
         if (node.MethodList is { Count: > 0 })
         {
             foreach (var methodName in node.MethodList)
             {
-                var methodInfo = type?.GetMethod(methodName);
-                if (methodInfo is null)
+                var matched = type.GetMethods(BindingFlags.Public | BindingFlags.Static)
+                    .Where(m => m.Name == methodName)
+                    .ToArray();
+                if (matched.Length == 0)
                 {
                     throw new InvalidOperationError(node, $"找不到方法 {methodName} 在 {node.ClassName} 类中");
                 }
 
-                local.DelegateVar.Add(methodName, methodInfo);
+                foreach (var method in matched)
+                {
+                    RegisterNativeMethod(local, methodName, method);
+                }
             }
         }
-    
-    
+
         return null;
     }
 }

@@ -17,3 +17,14 @@ public sealed class VmStaticMethodValue(string qualifiedName)
 
     public override string ToString() => QualifiedName;
 }
+
+/// <summary>
+/// 虚拟机里「静态类本身」作为一等值时的表示（如 <c>t &lt;- Task</c>）。
+/// </summary>
+public sealed class VmStaticClassValue(string className)
+{
+    /// <summary>静态类名，如 <c>Task</c> / <c>Thread</c> / <c>Assert</c></summary>
+    public string ClassName { get; } = className;
+
+    public override string ToString() => ClassName;
+}

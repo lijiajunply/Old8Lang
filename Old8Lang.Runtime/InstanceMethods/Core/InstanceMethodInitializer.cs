@@ -417,6 +417,8 @@ public static class InstanceMethodInitializer
             registry.Register(new Implementations.ValueType.ValueTypeToHashMethod());
             registry.Register(new Implementations.ValueType.ValueTypeToTypeMethod());
             registry.Register(new Implementations.ValueType.ValueTypeEqualMethod());
+            registry.Register(new Implementations.ValueType.IntSqrtMethod());
+            registry.Register(new Implementations.ValueType.DoubleSqrtMethod());
 
             // ValueType 方法迁移完成！共 8 个方法
 

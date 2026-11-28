@@ -40,79 +40,64 @@ public class ExternFunctionWrapper(
     }
 
     /// <summary>
-    /// 调用 C# DLL 函数
+    /// 调用 C# DLL 函数（与解释器/IL 的 CSharpDllProvider 统一解析格式）
     /// </summary>
     private object? InvokeCSharpDll(object?[] args)
     {
         if (_cachedMethodInfo == null)
         {
-            // 尝试加载程序集
-            Assembly assembly;
-            try
-            {
-                // 尝试作为文件路径加载
-                if (File.Exists(dllName))
-                {
-                    assembly = Assembly.LoadFrom(dllName);
-                }
-                else
-                {
-                    // 尝试作为程序集名称加载
-                    assembly = Assembly.Load(dllName);
-                }
-            }
-            catch (Exception ex)
-            {
-                throw new IOError(new SourcePosition(), $"无法加载程序集 '{dllName}': {ex.Message}");
-            }
-
-            // 查找类型 (假设 _funcName 是 "ClassName.MethodName" 格式? 
-            // 不，ExternStatement 分离了 ClassName 和 MethodName 吗？
-            // LoadExtern 传入的 funcName 是函数名。
-            // 对于 ExternStatement (C#), 我们没有传递 ClassName 到 LoadExtern!
-            // 这就是为什么我需要 ImportNative 指令。
-            // 但是这里是处理 ExternStatement (func import)。
-            // ExternStatement 语法: extern "dll" func Name...
-            // 它没有 ClassName! 
-            // 除非 DllName 包含了 ClassName? e.g. "Assembly.Namespace.Class"
-            // 或者 funcName 是 "Class.Method"?
-            
-            // 让我们假设 funcName 可能包含类名，或者 DllName 是全限定类名？
-            // 按照 Old8Lang 习惯，C# 导入通常用 NativeStatement。
-            // 如果使用 ExternStatement 导入 C#，可能需要约定。
-            // 暂时假设 _funcName 是 MethodName，而 _dllName 是 AssemblyName。
-            // 那么 ClassName 去哪了？
-            // 如果无法确定 ClassName，这个方法可能无法工作。
-            
-            // 重新查看 ExternStatement.cs，它没有 ClassName 字段，只有 DllName。
-            // 所以使用 ExternStatement 导入 C# 必须把类名放在 DllName 或 funcName 中。
-            // 比如 DllName = "MyAssembly", funcName = "MyClass.MyMethod"
-            
-            // 尝试解析 funcName 为 "Class.Method"
+            string assemblyName;
             string typeName;
             string methodName;
-            int lastDot = funcName.LastIndexOf('.');
-            if (lastDot > 0)
+
+            if (dllName.StartsWith("C#:", StringComparison.OrdinalIgnoreCase) ||
+                dllName.StartsWith("cs:", StringComparison.OrdinalIgnoreCase) ||
+                dllName.StartsWith("csharp:", StringComparison.OrdinalIgnoreCase) ||
+                dllName.StartsWith("dotnetdll:", StringComparison.OrdinalIgnoreCase))
             {
-                typeName = funcName.Substring(0, lastDot);
-                methodName = funcName.Substring(lastDot + 1);
+                (assemblyName, typeName) = ExternProviders.CSharpDllProvider.ParseSource(dllName);
+                methodName = funcName;
+            }
+            else if (funcName.LastIndexOf('.') is > 0 and var lastDot)
+            {
+                assemblyName = dllName;
+                typeName = funcName[..lastDot];
+                methodName = funcName[(lastDot + 1)..];
             }
             else
             {
-                // 无法确定类名，抛出异常或尝试在所有导出类型中查找（太慢）
-                throw new FormatError(new SourcePosition(), $"C# Extern 函数名必须包含类名 (例如 'ClassName.MethodName')，当前为: {funcName}");
+                (assemblyName, typeName) = ExternProviders.CSharpDllProvider.ParseSource(dllName);
+                methodName = funcName;
             }
-            
-            var type = assembly.GetType(typeName) ?? assembly.GetTypes().FirstOrDefault(t => t.Name == typeName || t.FullName == typeName);
+
+            Assembly assembly;
+            try
+            {
+                assembly = Runtime.AssemblyTypeCache.GetOrLoadAssembly(assemblyName);
+            }
+            catch (Exception ex)
+            {
+                throw new IOError(new SourcePosition(), $"无法加载程序集 '{assemblyName}': {ex.Message}");
+            }
+
+            var type = Runtime.AssemblyTypeCache.FindType(assembly, typeName);
             if (type == null)
             {
-                 throw new ClassNotFoundError(new SourcePosition(), typeName);
+                throw new ClassNotFoundError(new SourcePosition(), typeName);
             }
-            
-            _cachedMethodInfo = type.GetMethod(methodName, BindingFlags.Public | BindingFlags.Static | BindingFlags.Instance); // 暂时只支持静态?
-             if (_cachedMethodInfo == null)
+
+            var (sigParamTypes, _) = ParseSignature(signatureStr);
+            _cachedMethodInfo = sigParamTypes.Length > 0
+                ? Runtime.AssemblyTypeCache.FindMethod(type, methodName, sigParamTypes)
+                : Runtime.AssemblyTypeCache.FindMethod(type, methodName, null);
+
+            _cachedMethodInfo ??= type
+                .GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.Instance)
+                .FirstOrDefault(m => m.Name == methodName);
+
+            if (_cachedMethodInfo == null)
             {
-                 throw new MethodNotFoundError(new SourcePosition(), methodName, typeName);
+                throw new MethodNotFoundError(new SourcePosition(), methodName, typeName);
             }
         }
 

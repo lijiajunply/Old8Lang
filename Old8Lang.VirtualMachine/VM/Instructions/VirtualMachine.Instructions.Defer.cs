@@ -173,8 +173,8 @@ public partial class VirtualMachine
                     var alias = (string)_bytecodeFile.ConstantPool.GetConstant(param2Index);
                     var registerName = string.IsNullOrEmpty(alias) ? methodName : alias;
 
-                    var methodInfo = type.GetMethod(methodName,
-                        BindingFlags.Public | BindingFlags.Static | BindingFlags.Instance);
+                    var methodInfo = type.GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.Instance)
+                        .FirstOrDefault(m => m.Name == methodName);
                     if (methodInfo == null) throw new MethodNotFoundError(GetPosition(instruction), methodName);
 
                     var func = new FuncLangValue(registerName, methodInfo);

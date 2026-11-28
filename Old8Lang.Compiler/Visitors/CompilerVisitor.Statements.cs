@@ -464,6 +464,18 @@ public partial class CompilerVisitor
         // 循环结束
         ilGenerator.MarkLabel(loopEnd);
 
+        // 若枚举器实现了 IDisposable（如同步生成器 IlSyncGenerator），在循环退出（含 break）时释放以触发 finally/using 清理
+        var disposeDoneLabel = ilGenerator.DefineLabel();
+        var disposableLocal = ilGenerator.DeclareLocal(typeof(IDisposable));
+        ilGenerator.Emit(OpCodes.Ldloc, enumerator);
+        ilGenerator.Emit(OpCodes.Isinst, typeof(IDisposable));
+        ilGenerator.Emit(OpCodes.Stloc, disposableLocal);
+        ilGenerator.Emit(OpCodes.Ldloc, disposableLocal);
+        ilGenerator.Emit(OpCodes.Brfalse, disposeDoneLabel);
+        ilGenerator.Emit(OpCodes.Ldloc, disposableLocal);
+        ilGenerator.Emit(OpCodes.Callvirt, typeof(IDisposable).GetMethod(nameof(IDisposable.Dispose))!);
+        ilGenerator.MarkLabel(disposeDoneLabel);
+
         // 恢复之前的break和continue标签
         local.BreakLabel = oldBreakLabel;
         local.ContinueLabel = oldContinueLabel;
@@ -1007,10 +1019,7 @@ public partial class CompilerVisitor
                     if ((operation.Left is LangId { IdName: "this" } || operation.Left is ThisExpression) &&
                         local.InClassEnv is not null)
                     {
-                        // 加载 node；捕获 node 的 lambda 会从闭包环境读取实例。
-                        new ThisExpression().Accept(new CompilerVisitor(ilGenerator, local));
-
-                        // 从 FieldVar 中获取字段信息
+                        // 先查找字段信息，区分静态字段与实例字段，避免静态字段多余压栈 this 并错发 Stfld
                         if (local.FieldVar.TryGetValue(memberId.IdName, out var fieldInfo))
                         {
                             // 找到了字段
@@ -1023,7 +1032,7 @@ public partial class CompilerVisitor
                             while (baseType is not null && baseType != typeof(object))
                             {
                                 fieldInfo = baseType.GetField(memberId.IdName,
-                                    BindingFlags.Public | BindingFlags.Instance);
+                                    BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static);
                                 if (fieldInfo is not null) break;
                                 baseType = baseType.BaseType;
                             }
@@ -1032,7 +1041,7 @@ public partial class CompilerVisitor
                         {
                             // 对于已创建的类型，直接获取字段
                             fieldInfo = local.InClassEnv.GetField(memberId.IdName,
-                                BindingFlags.Public | BindingFlags.Instance);
+                                BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static);
                         }
 
                         if (fieldInfo is null)
@@ -1048,6 +1057,20 @@ public partial class CompilerVisitor
                             throw new FieldNotDeclaredError(node, memberId.IdName,
                                 string.IsNullOrEmpty(className) ? local.InClassEnv.Name : className);
                         }
+
+                        // 静态字段通过 this.staticField <- value 写入时，直接发射 Stsfld，不压栈 this
+                        if (fieldInfo.IsStatic)
+                        {
+                            node.Value.Accept(this);
+                            EmitFieldValueConversion(
+                                fieldInfo.FieldType,
+                                node.Value.Accept(new TypeInferenceVisitor(local)));
+                            ilGenerator.Emit(OpCodes.Stsfld, fieldInfo);
+                            return null;
+                        }
+
+                        // 加载 node；捕获 node 的 lambda 会从闭包环境读取实例。
+                        new ThisExpression().Accept(new CompilerVisitor(ilGenerator, local));
 
                         if (fieldInfo is FieldBuilder && local.TryGetCapturedLocal("this", out _))
                         {

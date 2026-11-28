@@ -11,6 +11,12 @@ public class MixinMetadata
     /// <summary>方法列表（包含实现）</summary>
     public List<MethodMetadata> Methods { get; set; } = [];
 
+    /// <summary>字段列表（实例字段及默认值）</summary>
+    public List<FieldMetadata> Fields { get; set; } = [];
+
+    /// <summary>父 Mixin 名称列表</summary>
+    public List<string> Mixins { get; set; } = [];
+
     /// <summary>
     /// 写入二进制流
     /// </summary>
@@ -22,6 +28,16 @@ public class MixinMetadata
         writer.Write(Methods.Count);
         foreach (var method in Methods)
             method.WriteTo(writer);
+
+        // 字段列表
+        writer.Write(Fields.Count);
+        foreach (var field in Fields)
+            field.WriteTo(writer);
+
+        // 父 Mixin 列表
+        writer.Write(Mixins.Count);
+        foreach (var mixinName in Mixins)
+            writer.Write(mixinName);
     }
 
     /// <summary>
@@ -38,6 +54,16 @@ public class MixinMetadata
         int methodCount = reader.ReadInt32();
         for (int i = 0; i < methodCount; i++)
             mixinMetadata.Methods.Add(MethodMetadata.ReadFrom(reader));
+
+        // 字段列表
+        int fieldCount = reader.ReadInt32();
+        for (int i = 0; i < fieldCount; i++)
+            mixinMetadata.Fields.Add(FieldMetadata.ReadFrom(reader));
+
+        // 父 Mixin 列表
+        int mixinCount = reader.ReadInt32();
+        for (int i = 0; i < mixinCount; i++)
+            mixinMetadata.Mixins.Add(reader.ReadString());
 
         return mixinMetadata;
     }

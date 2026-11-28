@@ -19,18 +19,32 @@ public sealed class IlAsyncYieldEmitter
         });
 
     private readonly CancellationToken _cancellationToken;
+    private readonly bool _synchronousMode;
     private readonly Lock _sync = new();
     private TaskCompletionSource? _resumeTcs;
     private bool _cancelled;
+    private bool _hasYielded;
+    private object? _yieldedValue;
 
-    internal IlAsyncYieldEmitter(CancellationToken cancellationToken)
+    internal IlAsyncYieldEmitter(CancellationToken cancellationToken, bool synchronousMode = false)
     {
         _cancellationToken = cancellationToken;
+        _synchronousMode = synchronousMode;
     }
 
     internal ChannelReader<object?> Reader => _channel.Reader;
 
     internal bool IsCancellationRequested => _cancellationToken.IsCancellationRequested || _cancelled;
+
+    internal bool HasYielded => _hasYielded;
+
+    internal object? YieldedValue => _yieldedValue;
+
+    internal void ConsumeYielded()
+    {
+        _hasYielded = false;
+        _yieldedValue = null;
+    }
 
     /// <summary>
     /// 以非阻塞方式产出一个元素到异步流，并返回等待消费者推进下一次迭代的 <see cref="Task"/>。
@@ -38,6 +52,23 @@ public sealed class IlAsyncYieldEmitter
     /// </summary>
     public Task YieldAsync(object? value)
     {
+        if (_synchronousMode)
+        {
+            if (_cancelled || _cancellationToken.IsCancellationRequested)
+            {
+                return Task.FromCanceled(_cancellationToken.IsCancellationRequested
+                    ? _cancellationToken
+                    : new CancellationToken(canceled: true));
+            }
+
+            _yieldedValue = value;
+            _hasYielded = true;
+            // 同步生成器不使用 RunContinuationsAsynchronously，使 Resume() 在调用线程同步推进状态机
+            var syncTcs = new TaskCompletionSource();
+            _resumeTcs = syncTcs;
+            return syncTcs.Task;
+        }
+
         TaskCompletionSource resumeTcs;
         lock (_sync)
         {
@@ -182,6 +213,92 @@ public sealed class IlAsyncGeneratorStream(Func<IlAsyncYieldEmitter, Task<object
             await _cancelRegistration.DisposeAsync().ConfigureAwait(false);
             _cts.Dispose();
         }
+    }
+}
+
+/// <summary>
+/// IL 模式同步生成器（<c>yield</c>）包装：
+/// 复用状态机实现完全同步、惰性、0 额外线程占用的 <see cref="IEnumerable{T}"/> / <see cref="IEnumerator{T}"/>。
+/// </summary>
+public sealed class IlSyncGenerator(Func<IlAsyncYieldEmitter, Task<object?>> producerFactory)
+    : IEnumerable<object?>, IEnumerator<object?>
+{
+    private IlAsyncYieldEmitter _emitter = new(CancellationToken.None, synchronousMode: true);
+    private Task<object?>? _producerTask;
+    private object? _current;
+    private bool _completed;
+    private bool _disposed;
+
+    public object? Current => _current;
+
+    public IEnumerator<object?> GetEnumerator() => this;
+
+    IEnumerator IEnumerable.GetEnumerator() => this;
+
+    public bool MoveNext()
+    {
+        if (_completed || _disposed)
+        {
+            return false;
+        }
+
+        if (_producerTask is null)
+        {
+            _producerTask = producerFactory(_emitter);
+        }
+        else
+        {
+            _emitter.ConsumeYielded();
+            _emitter.Resume();
+        }
+
+        if (_emitter.HasYielded)
+        {
+            _current = _emitter.YieldedValue;
+            return true;
+        }
+
+        _completed = true;
+        _current = null;
+
+        if (_producerTask.IsFaulted && _producerTask.Exception is not null)
+        {
+            var inner = _producerTask.Exception.InnerExceptions.Count == 1
+                ? _producerTask.Exception.InnerExceptions[0]
+                : _producerTask.Exception;
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(inner).Throw();
+        }
+
+        return false;
+    }
+
+    /// <summary>推进到下一个元素并返回；若已结束返回 null。</summary>
+    public object? Next() => MoveNext() ? _current : null;
+
+    public void Reset()
+    {
+        Dispose();
+        _emitter = new IlAsyncYieldEmitter(CancellationToken.None, synchronousMode: true);
+        _producerTask = null;
+        _current = null;
+        _completed = false;
+        _disposed = false;
+    }
+
+    public void Dispose()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
+        if (!_completed && _producerTask is not null && !_producerTask.IsCompleted)
+        {
+            _emitter.Cancel();
+        }
+
+        _completed = true;
     }
 }
 

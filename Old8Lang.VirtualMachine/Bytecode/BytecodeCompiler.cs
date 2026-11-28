@@ -1034,6 +1034,13 @@ public class BytecodeCompiler : IBytecodeCompiler
             classMetadata.Fields.Add(fieldMetadata);
         }
 
+        // 递归合并混入的 Mixin 字段（类自身字段优先，不覆盖已有同名字段）
+        if (mixinNames is { Count: > 0 })
+        {
+            var visitedMixins = new HashSet<string>(StringComparer.Ordinal);
+            MergeMixinFieldsIntoClass(classMetadata, mixinNames, visitedMixins);
+        }
+
         // 处理静态字段
         foreach (var (fieldName, fieldType, initialValue, accessModifier) in staticFields)
         {
@@ -1406,16 +1413,88 @@ public class BytecodeCompiler : IBytecodeCompiler
         }
     }
 
+    private void MergeMixinFieldsIntoClass(ClassMetadata classMetadata, List<string> mixinNames, HashSet<string> visited)
+    {
+        foreach (var mixinName in mixinNames)
+        {
+            if (!visited.Add(mixinName))
+            {
+                continue;
+            }
+
+            var mixin = _bytecodeFile.Mixins.FirstOrDefault(m => m.Name == mixinName);
+            if (mixin == null)
+            {
+                continue;
+            }
+
+            if (mixin.Mixins.Count > 0)
+            {
+                MergeMixinFieldsIntoClass(classMetadata, mixin.Mixins, visited);
+            }
+
+            foreach (var field in mixin.Fields)
+            {
+                if (classMetadata.Fields.All(f => f.Name != field.Name))
+                {
+                    classMetadata.Fields.Add(field);
+                }
+            }
+        }
+    }
+
     /// <summary>
     /// 声明 Mixin 定义
     /// </summary>
-    public void DeclareMixin(string mixinName, List<(string methodName, FuncLangValue funcValue)> methods)
+    public void DeclareMixin(
+        string mixinName,
+        List<(string methodName, FuncLangValue funcValue)> methods,
+        List<(string fieldName, string fieldType, LangExpression? initialValue, AccessModifier accessModifier)>? fields = null,
+        List<string>? parentMixins = null)
     {
         var mixinMetadata = new MixinMetadata
         {
             Name = mixinName,
-            Methods = []
+            Methods = [],
+            Fields = [],
+            Mixins = parentMixins ?? []
         };
+
+        // 处理 Mixin 字段
+        if (fields != null)
+        {
+            foreach (var (fieldName, fieldType, initialValue, accessModifier) in fields)
+            {
+                var fieldMetadata = new FieldMetadata
+                {
+                    Name = fieldName,
+                    AccessModifier = accessModifier,
+                    IsStatic = false,
+                    TypeName = string.IsNullOrEmpty(fieldType) ? null : fieldType
+                };
+
+                if (initialValue != null)
+                {
+                    var constantValue = EvaluateConstantExpression(initialValue);
+                    if (constantValue == null)
+                    {
+                        fieldMetadata.IsDefaultNull = true;
+                        fieldMetadata.DefaultValueIndex = -1;
+                    }
+                    else
+                    {
+                        fieldMetadata.DefaultValueIndex = ConstantPool.AddConstant(constantValue);
+                    }
+                }
+                else
+                {
+                    fieldMetadata.IsDefaultNull = true;
+                    fieldMetadata.DefaultValueIndex = -1;
+                }
+
+                mixinMetadata.Fields.Add(fieldMetadata);
+            }
+        }
 
         // 编译所有 Mixin 方法
         foreach (var (methodName, funcValue) in methods)

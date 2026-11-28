@@ -95,8 +95,29 @@ public sealed class JsonSerializeFunction : BaseGlobalFunction
 
     protected override void GenerateIlInternal(List<LangExpression> parameters, ILGenerator ilGenerator, LocalManager local, SourcePosition position)
     {
-        // IL 模式暂不支持 JSON 序列化
-        ilGenerator.Emit(OpCodes.Ldstr, "");
+        parameters[0].Accept(AST.Visitor.RuntimeVisitors.CreateCompiler(ilGenerator, local));
+        var argType = parameters[0].Accept(new AST.Visitor.TypeInferenceVisitor(local));
+        if (argType is { IsValueType: true })
+        {
+            ilGenerator.Emit(OpCodes.Box, argType);
+        }
+
+        var helper = typeof(JsonSerializeFunction).GetMethod(nameof(SerializeValueForIl),
+            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)!;
+        ilGenerator.Emit(OpCodes.Call, helper);
+    }
+
+    public static string SerializeValueForIl(object? value)
+    {
+        try
+        {
+            return JsonSerializer.Serialize(ToVmJsonValue(value, depth: 0), DefaultOptions);
+        }
+        catch (Exception ex) when (ex is JsonException or NotSupportedException or ArgumentException or Old8Exception)
+        {
+            var reason = ex is Old8Exception error ? error.OriginalMessage : ex.Message;
+            throw new InvalidOperationError(default(SourcePosition), $"JSON序列化失败: {reason}");
+        }
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
@@ -135,8 +156,40 @@ public sealed class JsonSerializeFunction : BaseGlobalFunction
             ILangList list => list.GetItems().Select(item => ToVmJsonValue(item, depth + 1)).ToArray(),
             EnumLangValue enumValue => enumValue.Value,
             LangValueType langValue => ToVmJsonValue(langValue.GetValue(), depth + 1),
-            _ => value
+            null or string or bool or byte or sbyte or short or ushort or int or uint or long or ulong or float or double or decimal => value,
+            _ => ToClrObjectJsonValue(value, depth)
         };
+    }
+
+    private static object? ToClrObjectJsonValue(object value, int depth)
+    {
+        var type = value.GetType();
+        if (type.IsEnum)
+        {
+            return Convert.ToInt32(value, CultureInfo.InvariantCulture);
+        }
+
+        // 支持 IL 编译生成的用户类实例：序列化其公开及实例字段
+        var fields = type.GetFields(
+            System.Reflection.BindingFlags.Public |
+            System.Reflection.BindingFlags.NonPublic |
+            System.Reflection.BindingFlags.Instance);
+        if (fields.Length > 0)
+        {
+            var dict = new Dictionary<string, object?>();
+            foreach (var field in fields)
+            {
+                if (field.Name.StartsWith('<')) continue;
+                dict[field.Name] = ToVmJsonValue(field.GetValue(value), depth + 1);
+            }
+
+            if (dict.Count > 0)
+            {
+                return dict;
+            }
+        }
+
+        return value;
     }
 
     private static Dictionary<string, object?> ToVmJsonObject(

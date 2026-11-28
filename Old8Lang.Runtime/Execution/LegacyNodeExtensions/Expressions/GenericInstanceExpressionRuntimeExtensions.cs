@@ -58,6 +58,13 @@ internal static class GenericInstanceExpressionRuntimeExtensions
             }
         }
 
+        // 优先从当前泛型上下文（泛型函数 / 泛型类方法）解析类型参数
+        if (manager.CurrentFunctionTypeArgumentMapping is { Count: > 0 } currentMapping &&
+            currentMapping.TryGetValue(parsedType.BaseType, out var mappedTypeInfo))
+        {
+            return mappedTypeInfo;
+        }
+
         // 处理基本类型
         var typeInfo = typeAnnotationManager.GetTypeFamily().GetType(parsedType.BaseType);
         if (typeInfo != null)

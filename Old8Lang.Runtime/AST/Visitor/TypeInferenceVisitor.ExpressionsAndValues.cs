@@ -915,6 +915,11 @@ return typeof(object);
 
     public Type VisitInstance(Instance node)
     {
+        if (node.Id.IdName == "TaskCompletionSource" && !local.ClassVar.ContainsKey("TaskCompletionSource"))
+            return typeof(TaskCompletionSourceLangValue);
+        if (node.Id.IdName == "CancellationTokenSource" && !local.ClassVar.ContainsKey("CancellationTokenSource"))
+            return typeof(CancellationTokenSourceLangValue);
+
         if (StandardLibraryILHelper.TryResolveFunction(node, local, out var importedFunction, out _))
             return StandardLibraryILHelper.GetFunctionReturnType(importedFunction);
 

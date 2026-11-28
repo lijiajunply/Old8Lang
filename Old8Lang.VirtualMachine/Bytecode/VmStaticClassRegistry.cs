@@ -153,6 +153,152 @@ public static class VmStaticClassRegistry
     public const string StaticMethodValuePrefix = "\u0001staticmethod:";
 
     /// <summary>
+    /// 「静态类本身作为值」的限定名前缀（如 <c>value &lt;- Task</c>）。
+    /// </summary>
+    public const string StaticClassValuePrefix = "\u0001staticclass:";
+
+    /// <summary>
+    /// 静态类方法的形参名表，用于将命名参数重排为位置参数。
+    /// </summary>
+    private static readonly Dictionary<string, string[]> MethodParameterNames = new(StringComparer.Ordinal)
+    {
+        ["Task.Delay"] = ["milliseconds", "cancellationToken"],
+        ["Task.WhenAll"] = ["tasks"],
+        ["Task.WhenAny"] = ["tasks"],
+        ["Task.WaitAll"] = ["tasks"],
+        ["Task.WaitAny"] = ["tasks"],
+        ["Task.FromResult"] = ["result"],
+        ["Task.FromException"] = ["message"],
+        ["Task.Run"] = ["action", "cancellationToken"],
+        ["Task.StartNew"] = ["action", "cancellationToken"],
+        ["Task.Factory.StartNew"] = ["action", "cancellationToken"],
+        ["Thread.Sleep"] = ["milliseconds"],
+        ["Assert.AssertEqual"] = ["expected", "actual", "message"],
+        ["Assert.AssertNotEqual"] = ["notExpected", "actual", "message"],
+        ["Assert.AssertTrue"] = ["condition", "message"],
+        ["Assert.AssertFalse"] = ["condition", "message"],
+        ["Assert.AssertNull"] = ["value", "message"],
+        ["Assert.AssertNotNull"] = ["value", "message"],
+        ["Assert.AssertGreater"] = ["value", "other", "message"],
+        ["Assert.AssertGreaterOrEqual"] = ["value", "other", "message"],
+        ["Assert.AssertLess"] = ["value", "other", "message"],
+        ["Assert.AssertLessOrEqual"] = ["value", "other", "message"],
+        ["Assert.AssertContains"] = ["text", "substring", "message"],
+        ["Assert.AssertNotContains"] = ["text", "substring", "message"],
+        ["Assert.AssertStartsWith"] = ["text", "prefix", "message"],
+        ["Assert.AssertEndsWith"] = ["text", "suffix", "message"],
+        ["Assert.AssertMatches"] = ["text", "pattern", "message"],
+        ["Assert.AssertContainsItem"] = ["collection", "item", "message"],
+        ["Assert.AssertNotContainsItem"] = ["collection", "item", "message"],
+        ["Assert.AssertEmpty"] = ["collection", "message"],
+        ["Assert.AssertNotEmpty"] = ["collection", "message"],
+        ["Assert.AssertLength"] = ["collection", "expectedLength", "message"],
+        ["Assert.AssertThrows"] = ["action", "message"],
+        ["Assert.AssertNotThrows"] = ["action", "message"],
+        ["Assert.AssertInstanceOf"] = ["obj", "expectedType", "message"],
+        ["Assert.AssertNotInstanceOf"] = ["obj", "unexpectedType", "message"],
+        ["TestRunner.Describe"] = ["name", "body"],
+        ["TestRunner.It"] = ["name", "body"],
+        ["TestRunner.Test"] = ["name", "body"],
+        ["TestRunner.RunTest"] = ["name", "body"],
+        ["TestRunner.RunSuite"] = ["suiteName"],
+        ["Mock.CreateMock"] = ["name"],
+        ["Mock.CreateMockWithReturns"] = ["name", "returns"],
+        ["Mock.CreateStub"] = ["name", "returns"],
+        ["Mock.CreateSpy"] = ["name", "target"],
+        ["Mock.VerifyCalled"] = ["mock", "methodName"],
+        ["Mock.VerifyNotCalled"] = ["mock", "methodName"],
+        ["Mock.VerifyCallCount"] = ["mock", "methodName", "expectedCount"],
+        ["Mock.VerifyCalledOnce"] = ["mock", "methodName"],
+        ["Mock.VerifyLastCallArgs"] = ["mock", "methodName", "expectedArgs"],
+        ["Mock.StubReturns"] = ["mock", "methodName", "returnValue"],
+        ["Mock.GetCallSummary"] = ["mock"],
+        ["Mock.PrintCalls"] = ["mock"],
+    };
+
+    /// <summary>
+    /// 按形参名将静态类调用的「位置实参 + 命名实参」重排为连续位置实参列表。
+    /// </summary>
+    public static bool TryReorderNamedArguments<T>(
+        string qualifiedName,
+        IReadOnlyList<T> positionalArgs,
+        IReadOnlyList<(string Name, T Value)> namedArgs,
+        T missingDefault,
+        out List<T> orderedArgs,
+        out string error)
+    {
+        orderedArgs = [];
+        error = "";
+
+        if (!MethodParameterNames.TryGetValue(qualifiedName, out var paramNames))
+        {
+            error = $"静态类方法 {qualifiedName} 不支持命名参数";
+            return false;
+        }
+
+        if (positionalArgs.Count > paramNames.Length)
+        {
+            error = $"静态类方法 {qualifiedName} 最多接受 {paramNames.Length} 个参数，但提供了 {positionalArgs.Count} 个位置参数";
+            return false;
+        }
+
+        var slots = new T[paramNames.Length];
+        var filled = new bool[paramNames.Length];
+        for (int i = 0; i < paramNames.Length; i++)
+        {
+            slots[i] = missingDefault;
+        }
+
+        for (int i = 0; i < positionalArgs.Count; i++)
+        {
+            slots[i] = positionalArgs[i];
+            filled[i] = true;
+        }
+
+        foreach (var (name, value) in namedArgs)
+        {
+            var idx = Array.FindIndex(paramNames, p => string.Equals(p, name, StringComparison.OrdinalIgnoreCase));
+            if (idx < 0)
+            {
+                error = $"静态类方法 {qualifiedName} 没有名为 '{name}' 的参数（可用：{string.Join(", ", paramNames)}）";
+                return false;
+            }
+
+            if (filled[idx])
+            {
+                error = $"静态类方法 {qualifiedName} 的参数 '{name}' 被重复指定";
+                return false;
+            }
+
+            slots[idx] = value;
+            filled[idx] = true;
+        }
+
+        var lastFilled = -1;
+        for (int i = paramNames.Length - 1; i >= 0; i--)
+        {
+            if (filled[i])
+            {
+                lastFilled = i;
+                break;
+            }
+        }
+
+        for (int i = 0; i <= lastFilled; i++)
+        {
+            if (!filled[i])
+            {
+                error = $"静态类方法 {qualifiedName} 缺少必填位置参数 '{paramNames[i]}'";
+                return false;
+            }
+
+            orderedArgs.Add(slots[i]);
+        }
+
+        return true;
+    }
+
+    /// <summary>
     /// 类名 → 以「属性」形式访问的成员（不带括号）。
     /// </summary>
     /// <remarks>

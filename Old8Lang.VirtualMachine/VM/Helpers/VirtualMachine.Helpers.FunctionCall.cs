@@ -22,6 +22,12 @@ public partial class VirtualMachine
             return new VmStaticMethodValue(funcName[VmStaticClassRegistry.StaticMethodValuePrefix.Length..]);
         }
 
+        // 静态类本身作为一等值（如 value <- Task）
+        if (funcName.StartsWith(VmStaticClassRegistry.StaticClassValuePrefix, StringComparison.Ordinal))
+        {
+            return new VmStaticClassValue(funcName[VmStaticClassRegistry.StaticClassValuePrefix.Length..]);
+        }
+
         // 静态类 API（Task.Delay / Thread.Sleep / Assert.Equal ...）用的是带限定名的原生调用，
         // 编译期由 BytecodeVisitor 的静态类分支改写而来。
         // 分发放在全局函数注册表之前：注册表分支会把非 Old8Exception 的异常包成 InvalidOperationError，

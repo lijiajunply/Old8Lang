@@ -42,6 +42,7 @@ public partial class VirtualMachine
     {
         // 静态类方法值（Task.Delay 这类裸引用）对外表现为函数
         VmStaticMethodValue => "Function",
+        VmStaticClassValue sc => $"{sc.ClassName}Class",
         _ => Runtime.VMReflectionHelper.DescribeValueType(value)
     };
 

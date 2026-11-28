@@ -118,6 +118,15 @@ public partial class AssertClassLangValue : LangValueType
             dotExpression.ToString() ?? "unknown", "Assert");
     }
 
+    private static void ThrowAssertionError(SourcePosition position, string message)
+    {
+        const string prefix = "断言失败: ";
+        var stripped = message.StartsWith(prefix, StringComparison.Ordinal)
+            ? message[prefix.Length..]
+            : message;
+        throw new AssertionError(position, stripped);
+    }
+
     /// <summary>
     /// AssertEqual 静态方法实现
     /// </summary>
@@ -137,7 +146,7 @@ public partial class AssertClassLangValue : LangValueType
         {
             var messageStr = message is StringLangValue str ? str.Value : message?.ToDisplayString();
             var msg = messageStr ?? $"断言失败: 期望值 '{expected}' 但实际为 '{actual}'";
-            throw new Exception(msg);
+            ThrowAssertionError(position, msg);
         }
 
         return new VoidLangValue();
@@ -162,7 +171,7 @@ public partial class AssertClassLangValue : LangValueType
         {
             var messageStr = message is StringLangValue str ? str.Value : message?.ToDisplayString();
             var msg = messageStr ?? $"断言失败: 期望值不为 '{notExpected}' 但实际相等";
-            throw new Exception(msg);
+            ThrowAssertionError(position, msg);
         }
 
         return new VoidLangValue();
@@ -190,7 +199,7 @@ public partial class AssertClassLangValue : LangValueType
             var message = args.Count > 1 ? args[1] : null;
             var messageStr = message is StringLangValue str ? str.Value : message?.ToDisplayString();
             var msg = messageStr ?? "断言失败: 期望为 true 但实际为 false";
-            throw new Exception(msg);
+            ThrowAssertionError(position, msg);
         }
 
         return new VoidLangValue();
@@ -218,7 +227,7 @@ public partial class AssertClassLangValue : LangValueType
             var message = args.Count > 1 ? args[1] : null;
             var messageStr = message is StringLangValue str ? str.Value : message?.ToDisplayString();
             var msg = messageStr ?? "断言失败: 期望为 false 但实际为 true";
-            throw new Exception(msg);
+            ThrowAssertionError(position, msg);
         }
 
         return new VoidLangValue();
@@ -241,7 +250,7 @@ public partial class AssertClassLangValue : LangValueType
             var message = args.Count > 1 ? args[1] : null;
             var messageStr = message is StringLangValue str ? str.Value : message?.ToDisplayString();
             var msg = messageStr ?? $"断言失败: 期望为 null 但实际为 '{value}'";
-            throw new Exception(msg);
+            ThrowAssertionError(position, msg);
         }
 
         return new VoidLangValue();
@@ -264,7 +273,7 @@ public partial class AssertClassLangValue : LangValueType
             var message = args.Count > 1 ? args[1] : null;
             var messageStr = message is StringLangValue str ? str.Value : message?.ToDisplayString();
             var msg = messageStr ?? "断言失败: 期望不为 null 但实际为 null";
-            throw new Exception(msg);
+            ThrowAssertionError(position, msg);
         }
 
         return new VoidLangValue();
@@ -295,7 +304,7 @@ public partial class AssertClassLangValue : LangValueType
             var message = args.Count > 2 ? args[2] : null;
             var messageStr = message is StringLangValue str ? str.Value : message?.ToDisplayString();
             var msg = messageStr ?? $"断言失败: 期望 '{value}' > '{other}'";
-            throw new Exception(msg);
+            ThrowAssertionError(position, msg);
         }
 
         return new VoidLangValue();
@@ -326,7 +335,7 @@ public partial class AssertClassLangValue : LangValueType
             var message = args.Count > 2 ? args[2] : null;
             var messageStr = message is StringLangValue str ? str.Value : message?.ToDisplayString();
             var msg = messageStr ?? $"断言失败: 期望 '{value}' >= '{other}'";
-            throw new Exception(msg);
+            ThrowAssertionError(position, msg);
         }
 
         return new VoidLangValue();
@@ -357,7 +366,7 @@ public partial class AssertClassLangValue : LangValueType
             var message = args.Count > 2 ? args[2] : null;
             var messageStr = message is StringLangValue str ? str.Value : message?.ToDisplayString();
             var msg = messageStr ?? $"断言失败: 期望 '{value}' < '{other}'";
-            throw new Exception(msg);
+            ThrowAssertionError(position, msg);
         }
 
         return new VoidLangValue();
@@ -388,7 +397,7 @@ public partial class AssertClassLangValue : LangValueType
             var message = args.Count > 2 ? args[2] : null;
             var messageStr = message is StringLangValue str ? str.Value : message?.ToDisplayString();
             var msg = messageStr ?? $"断言失败: 期望 '{value}' <= '{other}'";
-            throw new Exception(msg);
+            ThrowAssertionError(position, msg);
         }
 
         return new VoidLangValue();
@@ -422,7 +431,7 @@ public partial class AssertClassLangValue : LangValueType
             var message = args.Count > 2 ? args[2] : null;
             var messageStr = message is StringLangValue str ? str.Value : message?.ToDisplayString();
             var msg = messageStr ?? $"断言失败: 字符串 '{text.Value}' 不包含 '{substring.Value}'";
-            throw new Exception(msg);
+            ThrowAssertionError(position, msg);
         }
 
         return new VoidLangValue();
@@ -456,7 +465,7 @@ public partial class AssertClassLangValue : LangValueType
             var message = args.Count > 2 ? args[2] : null;
             var messageStr = message is StringLangValue str ? str.Value : message?.ToDisplayString();
             var msg = messageStr ?? $"断言失败: 字符串 '{text.Value}' 包含 '{substring.Value}'";
-            throw new Exception(msg);
+            ThrowAssertionError(position, msg);
         }
 
         return new VoidLangValue();
@@ -490,7 +499,7 @@ public partial class AssertClassLangValue : LangValueType
             var message = args.Count > 2 ? args[2] : null;
             var messageStr = message is StringLangValue str ? str.Value : message?.ToDisplayString();
             var msg = messageStr ?? $"断言失败: 字符串 '{text.Value}' 不以 '{prefix.Value}' 开头";
-            throw new Exception(msg);
+            ThrowAssertionError(position, msg);
         }
 
         return new VoidLangValue();
@@ -524,7 +533,7 @@ public partial class AssertClassLangValue : LangValueType
             var message = args.Count > 2 ? args[2] : null;
             var messageStr = message is StringLangValue str ? str.Value : message?.ToDisplayString();
             var msg = messageStr ?? $"断言失败: 字符串 '{text.Value}' 不以 '{suffix.Value}' 结尾";
-            throw new Exception(msg);
+            ThrowAssertionError(position, msg);
         }
 
         return new VoidLangValue();
@@ -558,7 +567,7 @@ public partial class AssertClassLangValue : LangValueType
             var message = args.Count > 2 ? args[2] : null;
             var messageStr = message is StringLangValue str ? str.Value : message?.ToDisplayString();
             var msg = messageStr ?? $"断言失败: 字符串 '{text.Value}' 不匹配正则表达式 '{pattern.Value}'";
-            throw new Exception(msg);
+            ThrowAssertionError(position, msg);
         }
 
         return new VoidLangValue();
@@ -597,7 +606,7 @@ public partial class AssertClassLangValue : LangValueType
             var message = args.Count > 2 ? args[2] : null;
             var messageStr = message is StringLangValue str ? str.Value : message?.ToDisplayString();
             var msg = messageStr ?? $"断言失败: 集合不包含元素 '{item}'";
-            throw new Exception(msg);
+            ThrowAssertionError(position, msg);
         }
 
         return new VoidLangValue();
@@ -628,7 +637,7 @@ public partial class AssertClassLangValue : LangValueType
                 var message = args.Count > 2 ? args[2] : null;
                 var messageStr = message is StringLangValue str ? str.Value : message?.ToDisplayString();
                 var msg = messageStr ?? $"断言失败: 集合包含元素 '{item}'";
-                throw new Exception(msg);
+                ThrowAssertionError(position, msg);
             }
         }
 
@@ -657,7 +666,7 @@ public partial class AssertClassLangValue : LangValueType
             var message = args.Count > 1 ? args[1] : null;
             var messageStr = message is StringLangValue str ? str.Value : message?.ToDisplayString();
             var msg = messageStr ?? "断言失败: 集合不为空";
-            throw new Exception(msg);
+            ThrowAssertionError(position, msg);
         }
 
         return new VoidLangValue();
@@ -685,7 +694,7 @@ public partial class AssertClassLangValue : LangValueType
             var message = args.Count > 1 ? args[1] : null;
             var messageStr = message is StringLangValue str ? str.Value : message?.ToDisplayString();
             var msg = messageStr ?? "断言失败: 集合为空";
-            throw new Exception(msg);
+            ThrowAssertionError(position, msg);
         }
 
         return new VoidLangValue();
@@ -720,7 +729,7 @@ public partial class AssertClassLangValue : LangValueType
             var message = args.Count > 2 ? args[2] : null;
             var messageStr = message is StringLangValue str ? str.Value : message?.ToDisplayString();
             var msg = messageStr ?? $"断言失败: 期望集合长度为 {expectedLength.Value} 但实际为 {actualLength}";
-            throw new Exception(msg);
+            ThrowAssertionError(position, msg);
         }
 
         return new VoidLangValue();
@@ -743,17 +752,22 @@ public partial class AssertClassLangValue : LangValueType
             throw new TypeError(tempNode, "function", args[0].TypeToString());
         }
 
+        var threw = false;
         try
         {
             action.Run(new VariateManager(), []);
+        }
+        catch (Exception)
+        {
+            threw = true;
+        }
+
+        if (!threw)
+        {
             var message = args.Count > 1 ? args[1] : null;
             var messageStr = message is StringLangValue str ? str.Value : message?.ToDisplayString();
             var msg = messageStr ?? "断言失败: 期望抛出异常但未抛出";
-            throw new Exception(msg);
-        }
-        catch (Exception ex) when (!(ex.Message.StartsWith("断言失败:")))
-        {
-            // 预期的异常
+            ThrowAssertionError(position, msg);
         }
 
         return new VoidLangValue();
@@ -785,7 +799,7 @@ public partial class AssertClassLangValue : LangValueType
             var message = args.Count > 1 ? args[1] : null;
             var messageStr = message is StringLangValue str ? str.Value : message?.ToDisplayString();
             var msg = messageStr ?? $"断言失败: 期望不抛出异常但抛出了 {ex.GetType().Name}: {ex.Message}";
-            throw new Exception(msg);
+            ThrowAssertionError(position, msg);
         }
 
         return new VoidLangValue();
@@ -816,7 +830,7 @@ public partial class AssertClassLangValue : LangValueType
             var message = args.Count > 2 ? args[2] : null;
             var messageStr = message is StringLangValue str ? str.Value : message?.ToDisplayString();
             var msg = messageStr ?? $"断言失败: 期望类型为 '{expectedType.Value}' 但实际为 '{actualType}'";
-            throw new Exception(msg);
+            ThrowAssertionError(position, msg);
         }
 
         return new VoidLangValue();
@@ -847,7 +861,7 @@ public partial class AssertClassLangValue : LangValueType
             var message = args.Count > 2 ? args[2] : null;
             var messageStr = message is StringLangValue str ? str.Value : message?.ToDisplayString();
             var msg = messageStr ?? $"断言失败: 期望类型不为 '{unexpectedType.Value}' 但实际为该类型";
-            throw new Exception(msg);
+            ThrowAssertionError(position, msg);
         }
 
         return new VoidLangValue();

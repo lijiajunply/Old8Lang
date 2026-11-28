@@ -130,8 +130,11 @@ public static class DotOperatorILHelper
         ILGenerator ilGenerator,
         LocalManager local)
     {
-        new ThisExpression().Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        if (right is not LangId rightId) return local.InClassEnv!;
+        if (right is not LangId rightId)
+        {
+            new ThisExpression().Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+            return local.InClassEnv!;
+        }
 
         // 优先从 FieldVar 中查找字段（支持 TypeBuilder）
         if (local.FieldVar.TryGetValue(rightId.IdName, out var fieldInfo))
@@ -145,7 +148,8 @@ public static class DotOperatorILHelper
             var baseType = classTypeBuilder.BaseType;
             while (baseType is not null && baseType != typeof(object))
             {
-                fieldInfo = baseType.GetField(rightId.IdName, BindingFlags.Public | BindingFlags.Instance);
+                fieldInfo = baseType.GetField(rightId.IdName,
+                    BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static);
                 if (fieldInfo is not null) break;
                 baseType = baseType.BaseType;
             }
@@ -154,11 +158,19 @@ public static class DotOperatorILHelper
         {
             // 对于已创建的类型，直接获取字段
             fieldInfo = local.InClassEnv!.GetField(rightId.IdName,
-                BindingFlags.Public | BindingFlags.Instance);
+                BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static);
         }
 
         if (fieldInfo is not null)
         {
+            if (fieldInfo.IsStatic)
+            {
+                ilGenerator.Emit(OpCodes.Ldsfld, fieldInfo);
+                return fieldInfo.FieldType;
+            }
+
+            new ThisExpression().Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+
             // DynamicMethod 中不能直接引用尚未完成 TypeBuilder 的 FieldBuilder。
             // 捕获 this 的 lambda 在类创建后运行，改由运行期反射读取该字段。
             if (fieldInfo is FieldBuilder && local.TryGetCapturedLocal("this", out _))
@@ -181,6 +193,8 @@ public static class DotOperatorILHelper
             ilGenerator.Emit(OpCodes.Ldfld, fieldInfo);
             return fieldInfo.FieldType;
         }
+
+        new ThisExpression().Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
 
         // 尝试查找属性（仅适用于已创建的类型）
         if (local.InClassEnv is not TypeBuilder)
@@ -381,6 +395,16 @@ public static class DotOperatorILHelper
             "NotContains" => "AssertNotContains",
             "StartsWith" => "AssertStartsWith",
             "EndsWith" => "AssertEndsWith",
+            "Matches" => "AssertMatches",
+            "ContainsItem" => "AssertContainsItem",
+            "NotContainsItem" => "AssertNotContainsItem",
+            "Empty" => "AssertEmpty",
+            "NotEmpty" => "AssertNotEmpty",
+            "Length" => "AssertLength",
+            "Throws" => "AssertThrows",
+            "NotThrows" => "AssertNotThrows",
+            "InstanceOf" => "AssertInstanceOf",
+            "NotInstanceOf" => "AssertNotInstanceOf",
             _ => methodName // 如果已经是 AssertXxx 形式，直接使用
         };
 
@@ -565,6 +589,15 @@ public static class DotOperatorILHelper
         if (expectedType == typeof(object))
         {
             if (actualType.IsValueType) ilGenerator.Emit(OpCodes.Box, actualType);
+            return;
+        }
+
+        if (expectedType == typeof(CancellationToken) &&
+            (actualType == typeof(CancellationTokenLangValue) || actualType == typeof(object)))
+        {
+            ilGenerator.Emit(OpCodes.Call,
+                typeof(Old8Lang.Compiler.Helpers.IlCompletionSourceHelper)
+                    .GetMethod(nameof(Old8Lang.Compiler.Helpers.IlCompletionSourceHelper.ToCancellationToken))!);
             return;
         }
 

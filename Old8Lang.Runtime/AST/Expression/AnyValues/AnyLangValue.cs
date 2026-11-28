@@ -169,7 +169,17 @@ public partial class AnyLangValue : LangValueType
             return method.Implementation;
         }
 
-        // 3. 找不到成员，抛出异常
+        // 3. 回退查找类的静态成员（支持 this.staticField 读取，与 IL / VM 一致）
+        if (manager.GetAny(ClassId) is TypeTemplate classTemplate)
+        {
+            var hasStatic = classTemplate.StaticVariates.Any(kv => kv.Key.IdName == memberName);
+            if (hasStatic)
+            {
+                return classTemplate.GetStaticMember(id, manager);
+            }
+        }
+
+        // 4. 找不到成员，抛出异常
         throw new AttributeError(this, memberName, ClassId.IdName);
     }
 
@@ -749,6 +759,14 @@ public partial class AnyLangValue : LangValueType
         var fieldDef = Metadata.FieldTable.LookupField(fieldName);
         if (fieldDef is null)
         {
+            // 若为静态字段（如 this.staticField <- value），转发到类的静态成员写入
+            if (manager.GetAny(ClassId) is TypeTemplate classTemplate &&
+                classTemplate.StaticVariates.Any(kv => kv.Key.IdName == fieldName && kv.Value is not FuncLangValue))
+            {
+                classTemplate.SetStaticMember(fieldName, value, manager);
+                return;
+            }
+
             throw new FieldNotDeclaredError(this, fieldName, ClassId.IdName);
         }
 

@@ -176,13 +176,46 @@ public partial class VirtualMachine
         }
 
         instance.Interfaces = interfaces.ToList();
-        foreach (var mixinName in classMetadata.Mixins ?? [])
+        var visitedMixins = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var current in GetClassHierarchy(classMetadata, classFile))
         {
-            if (classFile.Mixins.Any(mixin => mixin.Name == mixinName))
-                instance.Mixins.Add(mixinName);
+            CollectMixinsRecursive(current.Mixins, classFile, instance, visitedMixins);
         }
 
         return instance;
+    }
+
+    private static void CollectMixinsRecursive(
+        List<string>? mixinNames,
+        BytecodeFile classFile,
+        BytecodeObjectInstance instance,
+        HashSet<string> visitedMixins)
+    {
+        if (mixinNames == null) return;
+        foreach (var mixinName in mixinNames)
+        {
+            if (!visitedMixins.Add(mixinName)) continue;
+            var mixin = classFile.Mixins.FirstOrDefault(m => m.Name == mixinName);
+            if (mixin == null) continue;
+
+            instance.Mixins.Add(mixinName);
+            foreach (var field in mixin.Fields)
+            {
+                if (!instance.Fields.ContainsKey(field.Name))
+                {
+                    var index = field.DefaultValueIndex;
+                    var value = index >= 0 && index < classFile.ConstantPool.Count
+                        ? CloneFieldDefaultValue(classFile.ConstantPool.GetConstant(index))
+                        : null;
+                    instance.Fields.TryAdd(field.Name, value);
+                }
+            }
+
+            if (mixin.Mixins.Count > 0)
+            {
+                CollectMixinsRecursive(mixin.Mixins, classFile, instance, visitedMixins);
+            }
+        }
     }
 
     /// <summary>

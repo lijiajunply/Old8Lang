@@ -1,3 +1,8 @@
+using System.Collections;
+using System.Text.RegularExpressions;
+using Old8Lang.Error;
+using Old8Lang.Runtime;
+
 namespace Old8Lang.Compiler.Helpers;
 
 /// <summary>
@@ -9,6 +14,14 @@ namespace Old8Lang.Compiler.Helpers;
 /// </remarks>
 public static class AssertHelper
 {
+    private static void ThrowAssertionError(string message)
+    {
+        const string prefix = "断言失败: ";
+        var stripped = message.StartsWith(prefix, StringComparison.Ordinal)
+            ? message[prefix.Length..]
+            : message;
+        throw new AssertionError(new SourcePosition(), stripped);
+    }
     /// <summary>
     /// 断言两个值相等（带消息）
     /// </summary>
@@ -17,7 +30,7 @@ public static class AssertHelper
         if (!AreEqual(expected, actual))
         {
             var msg = message ?? $"断言失败: 期望值 '{expected}' 但实际为 '{actual}'";
-            throw new Exception(msg);
+            ThrowAssertionError(msg);
         }
     }
 
@@ -29,7 +42,7 @@ public static class AssertHelper
         if (AreEqual(notExpected, actual))
         {
             var msg = message ?? $"断言失败: 期望值不为 '{notExpected}' 但实际相等";
-            throw new Exception(msg);
+            ThrowAssertionError(msg);
         }
     }
 
@@ -41,7 +54,7 @@ public static class AssertHelper
         if (!condition)
         {
             var msg = message ?? "断言失败: 期望为 true 但实际为 false";
-            throw new Exception(msg);
+            ThrowAssertionError(msg);
         }
     }
 
@@ -53,7 +66,7 @@ public static class AssertHelper
         if (condition)
         {
             var msg = message ?? "断言失败: 期望为 false 但实际为 true";
-            throw new Exception(msg);
+            ThrowAssertionError(msg);
         }
     }
 
@@ -65,7 +78,7 @@ public static class AssertHelper
         if (value is not null)
         {
             var msg = message ?? $"断言失败: 期望为 null 但实际为 '{value}'";
-            throw new Exception(msg);
+            ThrowAssertionError(msg);
         }
     }
 
@@ -77,7 +90,7 @@ public static class AssertHelper
         if (value is null)
         {
             var msg = message ?? "断言失败: 期望不为 null 但实际为 null";
-            throw new Exception(msg);
+            ThrowAssertionError(msg);
         }
     }
 
@@ -89,7 +102,7 @@ public static class AssertHelper
         if (!TryCompare(value, other, out var compareResult) || compareResult <= 0)
         {
             var msg = message ?? $"断言失败: 期望 '{value}' > '{other}'";
-            throw new Exception(msg);
+            ThrowAssertionError(msg);
         }
     }
 
@@ -101,7 +114,7 @@ public static class AssertHelper
         if (!TryCompare(value, other, out var compareResult) || compareResult < 0)
         {
             var msg = message ?? $"断言失败: 期望 '{value}' >= '{other}'";
-            throw new Exception(msg);
+            ThrowAssertionError(msg);
         }
     }
 
@@ -113,7 +126,7 @@ public static class AssertHelper
         if (!TryCompare(value, other, out var compareResult) || compareResult >= 0)
         {
             var msg = message ?? $"断言失败: 期望 '{value}' < '{other}'";
-            throw new Exception(msg);
+            ThrowAssertionError(msg);
         }
     }
 
@@ -125,7 +138,7 @@ public static class AssertHelper
         if (!TryCompare(value, other, out var compareResult) || compareResult > 0)
         {
             var msg = message ?? $"断言失败: 期望 '{value}' <= '{other}'";
-            throw new Exception(msg);
+            ThrowAssertionError(msg);
         }
     }
 
@@ -137,7 +150,7 @@ public static class AssertHelper
         if (!text.Contains(substring))
         {
             var msg = message ?? $"断言失败: 字符串 '{text}' 不包含 '{substring}'";
-            throw new Exception(msg);
+            ThrowAssertionError(msg);
         }
     }
 
@@ -149,7 +162,7 @@ public static class AssertHelper
         if (text.Contains(substring))
         {
             var msg = message ?? $"断言失败: 字符串 '{text}' 包含 '{substring}'";
-            throw new Exception(msg);
+            ThrowAssertionError(msg);
         }
     }
 
@@ -161,7 +174,7 @@ public static class AssertHelper
         if (!text.StartsWith(prefix))
         {
             var msg = message ?? $"断言失败: 字符串 '{text}' 不以 '{prefix}' 开头";
-            throw new Exception(msg);
+            ThrowAssertionError(msg);
         }
     }
 
@@ -173,8 +186,175 @@ public static class AssertHelper
         if (!text.EndsWith(suffix))
         {
             var msg = message ?? $"断言失败: 字符串 '{text}' 不以 '{suffix}' 结尾";
-            throw new Exception(msg);
+            ThrowAssertionError(msg);
         }
+    }
+
+    public static void AssertMatches(string text, string pattern, string? message = null)
+    {
+        if (!Regex.IsMatch(text, pattern))
+        {
+            var msg = message ?? $"断言失败: 字符串 '{text}' 不匹配模式 '{pattern}'";
+            ThrowAssertionError(msg);
+        }
+    }
+
+    public static void AssertContainsItem(object? collection, object? item, string? message = null)
+    {
+        if (collection is not IEnumerable enumerable || collection is string)
+        {
+            throw new TypeError(new AST.Expression.Value.NullLangValue(), "collection", ReflectionHelper.TypeOf(collection).Value ?? "unknown");
+        }
+
+        foreach (var element in enumerable)
+        {
+            if (AreEqual(element, item))
+            {
+                return;
+            }
+        }
+
+        var msg = message ?? $"断言失败: 集合不包含元素 '{item}'";
+        ThrowAssertionError(msg);
+    }
+
+    public static void AssertNotContainsItem(object? collection, object? item, string? message = null)
+    {
+        if (collection is not IEnumerable enumerable || collection is string)
+        {
+            throw new TypeError(new AST.Expression.Value.NullLangValue(), "collection", ReflectionHelper.TypeOf(collection).Value ?? "unknown");
+        }
+
+        foreach (var element in enumerable)
+        {
+            if (AreEqual(element, item))
+            {
+                var msg = message ?? $"断言失败: 集合包含元素 '{item}'";
+                ThrowAssertionError(msg);
+            }
+        }
+    }
+
+    public static void AssertEmpty(object? collection, string? message = null)
+    {
+        if (collection is not IEnumerable enumerable || collection is string)
+        {
+            throw new TypeError(new AST.Expression.Value.NullLangValue(), "collection", ReflectionHelper.TypeOf(collection).Value ?? "unknown");
+        }
+
+        var enumerator = enumerable.GetEnumerator();
+        if (enumerator.MoveNext())
+        {
+            var msg = message ?? "断言失败: 集合不为空";
+            ThrowAssertionError(msg);
+        }
+    }
+
+    public static void AssertNotEmpty(object? collection, string? message = null)
+    {
+        if (collection is not IEnumerable enumerable || collection is string)
+        {
+            throw new TypeError(new AST.Expression.Value.NullLangValue(), "collection", ReflectionHelper.TypeOf(collection).Value ?? "unknown");
+        }
+
+        var enumerator = enumerable.GetEnumerator();
+        if (!enumerator.MoveNext())
+        {
+            var msg = message ?? "断言失败: 集合为空";
+            ThrowAssertionError(msg);
+        }
+    }
+
+    public static void AssertLength(object? collection, int expectedLength, string? message = null)
+    {
+        if (collection is not IEnumerable enumerable || collection is string)
+        {
+            throw new TypeError(new AST.Expression.Value.NullLangValue(), "collection", ReflectionHelper.TypeOf(collection).Value ?? "unknown");
+        }
+
+        var count = 0;
+        foreach (var _ in enumerable)
+        {
+            count++;
+        }
+
+        if (count != expectedLength)
+        {
+            var msg = message ?? $"断言失败: 期望集合长度为 {expectedLength} 但实际为 {count}";
+            ThrowAssertionError(msg);
+        }
+    }
+
+    public static void AssertThrows(object? action, string? message = null)
+    {
+        var threw = false;
+        try
+        {
+            InvokeAction(action);
+        }
+        catch (Exception)
+        {
+            threw = true;
+        }
+
+        if (!threw)
+        {
+            var msg = message ?? "断言失败: 期望抛出异常但未抛出";
+            ThrowAssertionError(msg);
+        }
+    }
+
+    public static void AssertNotThrows(object? action, string? message = null)
+    {
+        try
+        {
+            InvokeAction(action);
+        }
+        catch (Exception ex)
+        {
+            var actualEx = ex is System.Reflection.TargetInvocationException { InnerException: not null } tie
+                ? tie.InnerException!
+                : ex;
+            var msg = message ?? $"断言失败: 期望不抛出异常但抛出了 {actualEx.GetType().Name}: {actualEx.Message}";
+            ThrowAssertionError(msg);
+        }
+    }
+
+    public static void AssertInstanceOf(object? obj, string expectedType, string? message = null)
+    {
+        var actualType = ReflectionHelper.TypeOf(obj).Value;
+        if (actualType != expectedType)
+        {
+            var msg = message ?? $"断言失败: 期望类型为 '{expectedType}' 但实际为 '{actualType}'";
+            ThrowAssertionError(msg);
+        }
+    }
+
+    public static void AssertNotInstanceOf(object? obj, string unexpectedType, string? message = null)
+    {
+        var actualType = ReflectionHelper.TypeOf(obj).Value;
+        if (actualType == unexpectedType)
+        {
+            var msg = message ?? $"断言失败: 期望类型不为 '{unexpectedType}' 但实际为该类型";
+            ThrowAssertionError(msg);
+        }
+    }
+
+    private static void InvokeAction(object? action)
+    {
+        if (action is Delegate del)
+        {
+            del.DynamicInvoke();
+            return;
+        }
+
+        if (action is AST.Expression.Value.FuncLangValue func)
+        {
+            func.Run(new Interpreter.VariateManager(), []);
+            return;
+        }
+
+        throw new TypeError(new AST.Expression.Value.NullLangValue(), "function", ReflectionHelper.TypeOf(action).Value ?? "unknown");
     }
 
     #region 私有辅助方法

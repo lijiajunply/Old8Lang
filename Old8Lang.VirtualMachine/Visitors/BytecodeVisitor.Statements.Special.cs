@@ -536,19 +536,26 @@ public partial class BytecodeVisitor
     private void CompileMixinDefinition(TypeTemplate typeTemplate)
     {
         string mixinName = typeTemplate.ClassName;
+        var fields = new List<(string fieldName, string fieldType, LangExpression? initialValue, AccessModifier accessModifier)>();
         var methods = new List<(string methodName, FuncLangValue funcValue)>();
 
-        // 提取 Mixin 方法
+        // 提取 Mixin 字段和方法
         foreach (var (memberId, memberExpr) in typeTemplate.Variates)
         {
             if (memberExpr is FuncLangValue funcValue)
             {
                 methods.Add((memberId.IdName, funcValue));
             }
+            else if (memberExpr is not TypeTemplate)
+            {
+                var fieldType = memberId.AssumptionType ?? "";
+                var accessModifier = GetAccessModifier(memberId.Modifiers);
+                fields.Add((memberId.IdName, fieldType, memberExpr, accessModifier));
+            }
         }
 
-        // 在编译器中注册 Mixin 定义
-        _compiler.DeclareMixin(mixinName, methods);
+        // 在编译器中注册 Mixin 定义（含字段与父 Mixin）
+        _compiler.DeclareMixin(mixinName, methods, fields, typeTemplate.MixinNames);
     }
 
     /// <summary>

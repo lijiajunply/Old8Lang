@@ -65,15 +65,15 @@
 目标：以 [MODE_SUPPORT.md](../Docs/MODE_SUPPORT.md) 为基准，清零所有非本质的解释器 / IL / VM 行为与特性差异，最终仅保留极个别由后端模型决定的既定边界（如 IL `Int32` unchecked 溢出语义、IL 静态编译期检查 vs 动态运行期检查）。
 
 - [x] **IL 补齐用户自定义运算符重载**：支持类上定义的 `_add` / `_sub` / `_mul` / `_eq` 等二元运算符重载，与解释器、VM 语义一致（并评估三端是否统一补齐一元运算符重载）。（2026-11-28 完成：IL 补齐普通类与泛型类全部二元/一元/索引运算符重载，三端统一补齐一元 `_neg`/`_not` 及索引 `_getitem`/`_setitem`，见 `changes/2026-11-28-IL运算符重载与三端对齐/test.md`）
-- [ ] **IL 补齐同步生成器（`yield`）**：参考已落地的异步状态机生成器方案，为 IL 模式补齐同步 `yield` 状态机（或实现 `IEnumerable`/`IEnumerator` 惰性迭代），消除 IL 对同步生成器的 `❌` 缺口。
-- [ ] **IL 补齐 `JsonSerialize` / `json` 及缺失内建类**：在 IL 模式下打通 `JsonSerialize`/`json`（支持类实例、嵌套集合与标量），并补齐 `TaskCompletionSource` / `CancellationTokenSource`（类形式）支持。
-- [ ] **VM 补齐 Mixin 字段与类字段声明一致性**：核验并完善 VM 对 `mixin` 字段的合并与初始化；对齐 VM 与解释器/IL 在「未声明类字段赋值（`FIELD_NOT_DECLARED_ERROR`）」上的行为策略。
-- [ ] **VM 补齐静态类调用剩余限制**：支持 VM 下静态类方法的命名参数与裸引用静态类名（如 `value <- Task`），消除 `VM_UNSUPPORTED_ERROR` 边界。
-- [ ] **`extern` 外部互操作三端对齐**：补齐 IL 与 VM 对原生 C 库 P/Invoke、托管 C# DLL（`extern "C#:..."` / `dotnetdll:`）及标准库托管导入的完整支持；明确 Python / JavaScript 互操作的跨模式支持边界。
-- [ ] **统一 `Assert` 异常捕获与实例 `.Sqrt()` 等边角语义**：统一解释器/IL/VM 下 `Assert` 失败抛出的异常类型（三端均可被语言层 `try/catch` 捕获）；明确并统一 `(-1.0).Sqrt()` 等数值实例方法在三端的一致口径。
-- [ ] **修复解释器泛型函数体内显式类型参数缺口**：`func relay<T>(v:T)->T { return id<T>(v) }` 在解释模式报 `INVALID_OPERATION_ERROR: 未知的类型: T`，补齐类型实参求值使之与 IL / VM 一致。
-- [ ] **修复 IL `this.staticField <- ...` 写静态字段生成无效 IL**：`DefineFields` 将 `StaticVariates` 放入 `local.FieldVar` 后，IL 的 `this.member <-` 分支未区分 `FieldAttributes.Static` 仍发 `Stfld` 导致 `invalid program`；应改为发 `Stsfld` 或三端统一诊断策略。
-- [ ] **同步收口 `Docs/MODE_SUPPORT.md` 最终极简差异表**：每完成一项即实测更新支持矩阵，最终确认全表仅剩极个别明确的后端本质差异。
+- [x] **IL 补齐同步生成器（`yield`）**：参考已落地的异步状态机生成器方案，为 IL 模式补齐同步 `yield` 状态机（实现 `IlSyncGenerator` 惰性 `IEnumerable`/`IEnumerator` 迭代与提前退出 `Dispose` 清理），消除 IL 对同步生成器的 `❌` 缺口。（2026-11-28 完成，见 `changes/2026-11-28-三端彻底对齐/test.md`）
+- [x] **IL 补齐 `JsonSerialize` / `json` 及缺失内建类**：在 IL 模式下打通 `JsonSerialize`/`json`（支持类实例、嵌套集合与标量），并补齐 `TaskCompletionSource` / `CancellationTokenSource`（类形式）支持。（2026-11-28 完成）
+- [x] **VM 补齐 Mixin 字段与类字段声明一致性**：核验并完善 VM 对 `mixin` 字段与父 mixin 的递归合并与初始化；对齐 VM 与解释器/IL 在「未声明类字段赋值（`FIELD_NOT_DECLARED_ERROR`）」上的行为策略。（2026-11-28 完成）
+- [x] **VM 补齐静态类调用剩余限制**：支持 VM 下静态类方法的命名参数与裸引用静态类名（如 `value <- Task`、`ts <- TaskScheduler`），消除 `VM_UNSUPPORTED_ERROR` 边界。（2026-11-28 完成）
+- [x] **`extern` 外部互操作三端对齐**：补齐 IL 与 VM 对原生 C 库 P/Invoke、托管 C# DLL（`extern "C#:..."` / `dotnetdll:`）及标准库托管导入（`extern "Old8LangLib" ...`）的完整支持；明确 Python / JavaScript 互操作的跨模式支持边界。（2026-11-28 完成）
+- [x] **统一 `Assert` 异常捕获与实例 `.Sqrt()` 等边角语义**：统一解释器/IL/VM 下 `Assert` 24 个方法且失败统一抛 `AssertionError`（三端均可被语言层 `try/catch` 捕获）；统一 `number.Sqrt()` 实例方法在三端的一致口径（含负数抛错）。（2026-11-28 完成）
+- [x] **修复解释器泛型函数体内显式类型参数缺口**：`func relay<T>(v:T)->T { return id<T>(v) }` 补齐当前泛型上下文类型实参求值与嵌套映射合并，与 IL / VM 一致。（2026-11-28 完成）
+- [x] **修复 IL `this.staticField <- ...` 写静态字段生成无效 IL**：IL 的 `this.member` 读写区分 `FieldAttributes.Static` 发射 `Ldsfld`/`Stsfld`（不压栈 `this`），并同步对齐解释器与 VM 的 `this.staticField` 读写语义。（2026-11-28 完成）
+- [x] **同步收口 `Docs/MODE_SUPPORT.md` 最终极简差异表**：已实测更新支持矩阵与已知限制，确认全表仅剩 2 项后端本质既定差异（IL `unchecked Int32` 溢出、编译期 vs 运行期检查阶段）。（2026-11-28 完成）
 
 ---
 

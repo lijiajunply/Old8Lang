@@ -60,27 +60,25 @@ public class VMUnsupportedFeatureTests
     }
 
     [Fact]
-    public void StaticClassMethod_NamedArgument_ReportsVmUnsupported()
+    public void StaticClassMethod_NamedArgument_IsSupported()
     {
-        var exception = Assert.Throws<VmUnsupportedError>(() =>
-        {
-            var vm = new VM(Compile("Task.Delay(milliseconds: 1)"));
-            vm.Execute();
-        });
-
-        Assert.Contains("命名参数", exception.Message);
+        var vm = new VM(Compile("""
+            t <- Task.Delay(milliseconds: 1)
+            await t
+            Assert.Equal(actual: 42, expected: 42)
+            """));
+        vm.Execute();
     }
 
     [Fact]
-    public void TaskSchedulerApi_ReportsVmUnsupported()
+    public void TaskSchedulerApi_BareClassValue_IsSupported()
     {
-        var exception = Assert.Throws<VmUnsupportedError>(() =>
-        {
-            var vm = new VM(Compile("value <- TaskScheduler"));
-            vm.Execute();
-        });
-
-        Assert.Contains("TaskScheduler", exception.Message);
+        var vm = new VM(Compile("""
+            ts <- TaskScheduler
+            d <- ts.Default
+            Assert.NotNull(d)
+            """));
+        vm.Execute();
     }
 
     /// <summary>

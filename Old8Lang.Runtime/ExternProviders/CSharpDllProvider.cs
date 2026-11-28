@@ -150,7 +150,7 @@ public class CSharpDllProvider : IExternProvider
     /// 解析源字符串，提取程序集名称和类名
     /// 格式: "C#:AssemblyName" ClassName 或 "C#:Namespace.ClassName" 或 "dotnetdll:path/to/file.dll" ClassName
     /// </summary>
-    private (string assemblyName, string className) ParseSource(string source)
+    public static (string assemblyName, string className) ParseSource(string source)
     {
         // 移除前缀
         string content;

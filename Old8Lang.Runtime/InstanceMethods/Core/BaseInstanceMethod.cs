@@ -356,8 +356,8 @@ public abstract class BaseInstanceMethod : IInstanceMethod
 
         var instanceType = instance.GetType();
 
-        // 直接类型匹配
-        if (TargetType.IsAssignableFrom(instanceType))
+        // 直接类型匹配（LangValueType 通用方法在 VM 模式下允许任意非 null 对象，如异常/类实例）
+        if (TargetType == typeof(LangValueType) || TargetType.IsAssignableFrom(instanceType))
         {
             return;
         }

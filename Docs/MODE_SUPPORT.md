@@ -46,6 +46,14 @@
 
 ## 本次复核修正的条目
 
+### 2026-11-28（续 2：三端彻底对齐收口——差异缩减至 2 项后端本质边界）
+
+- **IL 补齐同步生成器（`yield`）**：新增 `IlSyncGenerator` 惰性同步状态机包装（复用状态机基础设施，0 额外线程占用），并在 `for-in` 退出（含提前 `break`）时释放枚举器触发 `finally`/`using` 清理，消除 IL 对同步生成器的 `❌` 缺口。
+- **IL 补齐 `JsonSerialize`/`json` 与 `TaskCompletionSource`/`CancellationTokenSource`**：打通 IL 模式下类实例字段/嵌套集合/标量的 JSON 序列化；打通 `TaskCompletionSource()` / `CancellationTokenSource([ms])` 构造、全部 9 个实例方法、`Task`/`Token`/`IsCancellationRequested` 属性及 `Task.Delay(ms, cts.Token)`。
+- **VM 补齐 Mixin 字段、未声明字段校验与静态类剩余限制**：`MixinMetadata` 持久化字段与父 Mixin，类实例化时递归合并并深拷贝字段初值；未声明类字段赋值三端统一报 `FIELD_NOT_DECLARED_ERROR`；VM 支持静态类方法命名参数与裸引用静态类名（如 `t <- Task`、`ts <- TaskScheduler`）。
+- **`extern` 外部互操作三端对齐**：IL 与 VM 补齐托管库导入（`extern "Old8LangLib" ...` 单方法/列表/通配符）、托管 C# DLL（`extern "C#:..."` / `dotnetdll:`）与原生 C 库 P/Invoke；Python / JavaScript 外部运行时明确为解释器 ✅ / VM ⚠️ / IL ❌ 边界。
+- **解释器/IL/VM 边角语义统一**：三端统一 `Assert` 24 个方法且失败统一抛 `AssertionError`（语言层 `try/catch` 均可捕获）；三端统一 `number.Sqrt()` 实例方法（负数抛相同错误）；修复解释器泛型函数体内显式类型参数转发（`func relay<T>(v:T)->T { return id<T>(v) }`）；修复三端 `this.staticField` 读写（IL 区分静态字段发射 `Ldsfld`/`Stsfld`）。
+
 ### 2026-11-28（续：IL 异步生成器非阻塞挂起、遗留项清理与矩阵校正）
 
 - **IL 异步生成器非阻塞挂起**：将 `yield` 纳入 `AsyncStateMachineGenerator` 状态机挂起点与受保护区域派发链，`IlAsyncYieldEmitter` 改用非阻塞 `TaskCompletionSource`（`YieldAsync`），暂停期间占 0 个线程池线程，并支持在 `try`/`catch`/`finally`（含异步 `finally`）与 `using` 中安全挂起、恢复和提前取消清理。
@@ -198,7 +206,7 @@
 | `using` 语句 | ✅ | ✅ | ✅ | |
 | `select` 语句 | ✅ | ✅ | ✅ | Channel 多路选择 |
 | `defer` 语句 | ✅ | ✅ | ✅ | |
-| `yield`（同步生成器） | ✅ | ❌ | ✅ | IL 模式不支持同步生成器，编译期明确报 `CompilerException`（含 `yield` 的异步生成器见第 8 节，三模式均支持） |
+| `yield`（同步生成器） | ✅ | ✅ | ✅ | IL 通过 `IlSyncGenerator` 惰性同步状态机支持（0 额外线程占用，提前 `break` 触发清理）；含 `yield` 的异步生成器见第 8 节 |
 
 ### 6. 函数
 
@@ -221,12 +229,12 @@
 
 | 特性 | 解释器 | IL | 虚拟机 | 备注 |
 |------|--------|-----|--------|------|
-| 基本类声明 / 字段 / 方法 | ✅ | ✅ | ✅ | 实例字段必须在类体中声明（`x:类型` 或 `x <- 值`）；只在 `init` 里 `this.x <- ...` 时解释模式与 IL 模式报 `FIELD_NOT_DECLARED_ERROR`（IL 在编译期报），虚拟机仍允许动态创建字段（2026-11-28） |
+| 基本类声明 / 字段 / 方法 | ✅ | ✅ | ✅ | 实例字段必须在类体中声明（`x:类型` 或 `x <- 值`）；只在 `init` 里 `this.x <- ...` 时三模式均报 `FIELD_NOT_DECLARED_ERROR`（IL 在编译期，解释器与 VM 在运行期）；`this.staticField` 读写三模式一致 |
 | 构造函数 (`init`) | ✅ | ✅ | ✅ | |
 | 访问修饰符 | ✅ | ✅ | ✅ | |
 | 类继承 (`extends`) | ✅ | ✅ | ✅ | |
 | 接口 / 接口实现 | ✅ | ✅ | ✅ | IL 自 2026-11-15 起通过 `MergeMixinMembers` 合并接口默认方法实现，类自身实现优先 |
-| Mixin (`mixin` / `with`) | ✅ | ✅ | ⚠️ | IL 自 2026-11-15 起递归合并 mixin（含父 mixin）的字段与方法；虚拟机可绑定 mixin 方法，mixin 字段待进一步核验 |
+| Mixin (`mixin` / `with`) | ✅ | ✅ | ✅ | 三模式均递归合并 mixin（含父 mixin）的字段与方法，且每实例字段初值独立 |
 | 泛型类 | ✅ | ✅ | ✅ | 三模式支持显式写 `Box<int>()`（含可空 `T?` 与静态成员）与省略类型参数、按构造函数实参推断（`Box(123)`）；VM 的省略推断要求实参带静态类型信息（来源同「泛型函数」行）且不支持命名参数；**`new` 关键字不存在** |
 | `this` / `super` | ✅ | ✅ | ✅ | |
 | 枚举 | ✅ | ✅ | ✅ | 含显式值、混合值、成员访问 |
@@ -252,8 +260,8 @@
 | `CountDownLatch` | ✅ | ✅ | ✅ | 6 个函数 |
 | `CyclicBarrier` | ✅ | ✅ | ✅ | 6 个函数 |
 | `CancellationTokenSource`（函数形式） | ✅ | ✅ | ✅ | 4 个函数 |
-| `TaskCompletionSource`（类形式） | ✅ | ❌ | ✅ | 2026-10-10 起虚拟机登记了构造函数与 6 个实例方法（`SetResult` / `SetException` / `SetCanceled` / `TrySet*`）；`IL` 模式本就不支持该类型 |
-| `CancellationTokenSource`（类形式） | ✅ | ❌ | ✅ | 2026-10-10 起虚拟机支持 `CancellationTokenSource()` / `(timeout)` 及 `Cancel` / `CancelAfter` / `Dispose` / `IsCancellationRequested` |
+| `TaskCompletionSource`（类形式） | ✅ | ✅ | ✅ | 三模式均支持构造、`Task` 属性及 6 个实例方法（`SetResult` / `SetException` / `SetCanceled` / `TrySet*`） |
+| `CancellationTokenSource`（类形式） | ✅ | ✅ | ✅ | 三模式均支持 `CancellationTokenSource()` / `(timeout)` 及 `Token` / `IsCancellationRequested` / `Cancel` / `CancelAfter` / `Dispose` |
 | `spawn` | ✅ | ✅ | ✅ | **只创建线程，必须再调用 `Start()` 才会执行**，之后 `Join()` 等待并取回返回值；三种模式一致 |
 | `Sleep` / `GetCurrentThreadId` / `GetProcessorCount` | ✅ | ✅ | ✅ | 全局函数形式，无需 `Thread.` 前缀 |
 | Thread API（静态类） | ✅ | ✅ | ✅ | 三种模式均支持 `Thread.Sleep`、`Thread.CurrentThread`（属性及无参调用）、`Lock` 共享锁变量及 `spawn` 全局上下文同步 |
@@ -279,9 +287,10 @@
 
 | 特性 | 解释器 | IL | 虚拟机 | 备注 |
 |------|--------|-----|--------|------|
-| 原生 C 库（`extern "dll" func`） | ✅ | ⚠️ | ⚠️ | 虚拟机自 2026-10-09 起覆盖三种调用约定、批量/单函数导入、别名与参数转换；缺库报 `IO_ERROR`、缺符号报 `METHOD_NOT_FOUND_ERROR` |
-| `extern` 导入（Python / JavaScript / C# DLL） | ✅ | ❌ | ❌ | 三类在 IL 与虚拟机下均未打通 |
-| 托管库导入（`extern "Old8LangLib" ...`） | ✅ | ❌ | ❌ | 调用报名称/方法未找到 |
+| 原生 C 库（`extern "dll" func`） | ✅ | ✅ | ✅ | 三模式均支持 P/Invoke、调用约定、批量/单函数导入与别名；缺库报 `IO_ERROR`/加载错、缺符号报 `METHOD_NOT_FOUND_ERROR` |
+| 托管 C# DLL（`extern "C#:..."` / `dotnetdll:`） | ✅ | ✅ | ✅ | 三模式统一经 `CSharpDllProvider.ParseSource` 与 `AssemblyTypeCache` 解析加载静态方法 |
+| 托管库导入（`extern "Old8LangLib" ...`） | ✅ | ✅ | ✅ | 三模式均支持单方法、选择性 `{ M1, M2 }` 与批量 `*` 导入 |
+| `extern` 动态脚本运行时（Python / JavaScript） | ✅ | ❌ | ⚠️ | IL 明确拒绝（`SupportsCompilation == false`）；VM 经 `ExternFunctionWrapper` 通过 PythonNet / Jint 运行期桥接（依赖宿主机运行时环境） |
 | Extern 函数包装 | ✅ | ✅ | ✅ | `ExternFunctionWrapper` |
 
 ### 13. 预编译指令
@@ -302,7 +311,7 @@
 | `ToStr` / `ToInt` / `ToDouble` / `ToBool` | ✅ | ✅ | ✅ | |
 | 集合方法（`Add` `Remove` `Count` 等） | ✅ | ✅ | ✅ | 元组 `.Count()` 自 2026-10-10 起可用 |
 | 字符串方法（`Length` `ToUpper` `Split` 等） | ✅ | ✅ | ✅ | |
-| `JsonSerialize` / `json` | ✅ | ❌ | ✅ | VM 支持类实例字段、嵌套字典、列表、数组和标量。 |
+| `JsonSerialize` / `json` | ✅ | ✅ | ✅ | 三模式均支持类实例字段、嵌套字典、列表、数组和标量 |
 | 反射函数与 `TypeLangValue` 实例方法 | ✅ | ✅ | ✅ | 虚拟机下 9 个类型值方法自 2026-10-10 起可用；IL 的 `CreateInstance` / `GetField` / `SetField` / `InvokeMethod` 自 2026-11-15 起对原生对象可用；`TypeOf` / `GetType` 见 [API_REFERENCE.md](./API_REFERENCE.md#24-反射) |
 
 ### 15. 类型系统
@@ -320,7 +329,7 @@
 | 特性 | 解释器 | IL | 虚拟机 | 备注 |
 |------|--------|-----|--------|------|
 | LINQ 查询 | ✅ | ✅ | ✅ | |
-| 断言 API（`Assert`） | ✅ | ⚠️ | ✅ | 虚拟机下 24 个方法均可用，失败抛 `AssertionError`（**语言层 `try/catch` 能捕获**；解释器抛的普通异常捕获不到） |
+| 断言 API（`Assert`） | ✅ | ✅ | ✅ | 24 个断言方法三模式全齐，失败统一抛 `AssertionError`，语言层 `try/catch` 在三模式均可捕获 |
 | 字节码序列化 | ❌ | ❌ | ✅ | `BytecodeFile` / `ConstantPool`；`-compile` 产出、`-execute` 载入，有 CLI 与测试覆盖 |
 | 调试器 | ✅ | ❌ | ✅ | 解释器侧提供 `debug-start <文件>` 交互调试；虚拟机侧自 2026-11-27 起提供 `Old8Lang.App --dap`（`VmDapServer`）标准 DAP 调试与 VS Code 集成 |
 | 性能分析器 | ✅ | ✅ | ✅ | 解释器侧 `ProfilerManager`（`profile start/stop`）；IL 用 `-il --perf`（`IlFunctionProfiler`，含函数耗时与分配）；VM 用 `-vm --profile` / `--perf`（`VMProfiler`） |
@@ -332,13 +341,13 @@
 
 ### 三种模式跨模式语义核对表（2026-11-28 校正）
 
-本表保留**仍存在的既定模式差异**（前 3 项）以及近期已逐项统一并有回归覆盖的跨模式行为：
+本表保留**仍存在的 2 项后端本质既定差异**（前 2 项）以及近期已逐项统一并有回归覆盖的跨模式行为：
 
 | 场景 | 解释器 | IL | 虚拟机 | 说明 |
 |------|--------|-----|--------|------|
 | 32 位 `int` 溢出（`2147483647 + 2147483646`） | 提升为 `double`（`4294967293`） | 32 位 `unchecked` 回绕（`-3`） | 提升为 `double`（`4294967293`） | **既定差异**：IL 刻意保持 `int` 静态映射 CLR `Int32` 以保性能；超范围计算请使用 `double` 字面量 |
-| `(-1.0).Sqrt()` | ❌ 没有该方法（用 `Math.Sqrt`） | 抛「平方根函数的参数必须是非负数」 | 抛同样的错 | **既定差异**：有效值在 IL/VM 返回 `2`；跨模式推荐使用 `Math.Sqrt(value)` |
-| 私有成员访问 / 未声明变量 / 未知方法（如 `"".Match(...)`） | 运行期报错 | 编译期报错 | 运行期报错 | **既定差异**：2026-11-23 起 VM 补齐私有字段访问控制（`ACCESS_VIOLATION_ERROR`）；编译期 vs 运行期阶段差异属后端模型本身；正则请用 `Regex.RegexIsMatch` / `Regex.RegexMatch` |
+| 私有成员访问 / 未声明变量 / 未声明字段 / 未知方法 | 运行期报错 | 编译期报错 | 运行期报错 | **既定差异**：2026-11-23 起 VM 补齐私有字段访问控制（`ACCESS_VIOLATION_ERROR`），2026-11-28 起三模式统一未声明字段报 `FIELD_NOT_DECLARED_ERROR`；编译期 vs 运行期阶段差异属后端模型本身 |
+| `(-1.0).Sqrt()` 与 `number.Sqrt()` | ✅（负数抛错） | ✅（负数抛错） | ✅（负数抛错） | 2026-11-28 统一：三模式均支持 `int`/`double` 实例 `.Sqrt()`，有效值返回 `double`，负数统一抛「平方根函数的参数必须是非负数」 |
 | `obj + 1`（`obj` 静态类型 `object`，运行期是 `double`） | ✅ | ✅ | ✅ | 2026-11-28 起 IL 六种算术运算均走 `IlDynamicArithmetic` 并在写回已定型变量时做动态转换 |
 | 数组 / 列表 `+` 拼接 | ✅ | ✅ | ✅ | 2026-11-15 统一：同类型按顺序拼接；数组 + 列表混合一致报错 |
 | 集合的 `.Length` 属性（无括号） | ✅ | ✅ | ✅ | 2026-11-15 统一：数组/列表/字符串/字典均支持，等价 `len(x)`；字典键名 `"Length"` 用 `d["Length"]` |
@@ -369,8 +378,8 @@
    **2026-11-15 更新**：lambda 参数注解的白名单已补上 `array` / `dictionary` / `object` / `function`；
    lambda 现在也能捕获外层局部变量、函数形参以及外层闭包已捕获的变量。
    `object` 静态类型的操作数参与算术运算已于 2026-11-28 起走 `IlDynamicArithmetic` 运行期分派。
-2. **动态与泛型边界**：不支持同步生成器（`yield`，编译期明确报错）；用户定义运算符重载（二元/一元/索引）已于 2026-11-28 在普通类与泛型类中全面支持；泛型函数与泛型类支持显式类型参数特化，也支持省略类型参数、按实参静态类型推断（2026-11-28 起，含 `Pair(1, 2.5)` 这类构造调用）；普通与异步函数装饰器均已通过转发委托支持。
-3. 不支持 C/C++ P/Invoke、Python 互操作与托管库导入。
+2. **动态与泛型边界**：同步生成器（`yield`）已于 2026-11-28 通过 `IlSyncGenerator` 惰性状态机全面支持；用户定义运算符重载（二元/一元/索引）已于 2026-11-28 在普通类与泛型类中全面支持；泛型函数与泛型类支持显式类型参数特化，也支持省略类型参数、按实参静态类型推断（2026-11-28 起，含 `Pair(1, 2.5)` 这类构造调用）；普通与异步函数装饰器均已通过转发委托支持。
+3. 不支持 Python / JavaScript 动态脚本运行时 `extern`（编译期明确拒绝）；原生 C 库 P/Invoke、托管 C# DLL（`extern "C#:..."` / `dotnetdll:`）与托管库导入（`extern "Old8LangLib" ...`）均已支持。
 4. **异步功能支持边界**（2026-11-28 更新）：异步状态机在 `try` / `catch` / `finally` / `using` 区域以及
    复合表达式内部（如 `1 + await f()`、`PrintLine(await f())`、集合/字典/元组/模板字面量、短路逻辑与三元表达式）的
    `await` 均已通过 `AsyncExpressionAwaitLowerer` 支持；含 `yield` 的异步生成器已直接纳入异步状态机实现非阻塞挂起（0 线程池线程占用）并支持 `async for-in` 迭代；
@@ -427,8 +436,7 @@
    `Thread.Sleep`、`Thread.CurrentThread`（属性 / 无参调用）、`Assert` 的 24 个断言方法、
    `TestRunner`（`Describe` / `It` / `Test` / `RunTest` 由虚拟机执行传入的函数值，其余复用解释器实现）、
    `Mock` 的全部静态方法、`TaskCompletionSource` / `CancellationTokenSource`（类形式）。
-   剩余限制：静态类方法的命名参数、裸引用静态类名（如 `value <- Task`）仍报 `VM_UNSUPPORTED_ERROR`
-   （裸引用具体方法如 `f <- Task.Delay` 已可用）。
+   2026-11-28 起已补齐静态类方法命名参数（按形参名重排）与裸引用静态类名（`VmStaticClassValue`，如 `t <- Task`、`ts <- TaskScheduler`），消除了静态类调用的 `VM_UNSUPPORTED_ERROR` 边界。
    上述静态类/属性支持自 2026-10-24 起生效。
 4. **`await` 的结果 + 函数返回类型注解（2026-10-10 修复）**：原先 `func f() -> int { return await g() }`
    报 `类型不匹配: 期望 int，但得到 IntLangValue`。现在 `CheckTypeMatch` 会先拆开基本类型的
@@ -470,7 +478,7 @@
 
 | 套件 | 2026-11-28 实测结果 | 说明 |
 |------|--------------------|------|
-| `Old8Lang.Tests` 全量默认档 | **7,297 通过 / 0 失败 / 3 跳过**（总计 7,300，耗时 45 s） | 覆盖解释器、IL、VM、Parser、LSP 与 Architecture，无挂起 |
+| `Old8Lang.Tests` 全量默认档 | **7,423 通过 / 0 失败 / 3 跳过**（总计 7,426，耗时 52 s） | 覆盖解释器、IL、VM、Parser、LSP 与 Architecture，无挂起 |
 | `Old8Lang.Tests.Architecture` | **73 通过 / 0 失败 / 0 跳过** | 程序集边界、宿主模块隔离与语法节点规范 |
 | `IlAsyncGeneratorStreamTests`（`performance.runsettings` 性能档） | **1 通过 / 0 失败 / 0 跳过**（248 ms） | 1,000 挂起流 + 300 并发编译期异步生成器无线程池阻塞 |
 | `SpawnTests`（`performance.runsettings` 性能档） | **13 通过 / 0 失败 / 0 跳过** | 含线程 `Sleep` 的并发用例分档隔离 |

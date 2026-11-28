@@ -59,19 +59,26 @@ public partial class BytecodeVisitor
                     $"{VmStaticClassRegistry.DescribeSupportedMethods(className)}）");
             }
 
+            IReadOnlyList<LangExpression> argsToEmit = instance.Ids;
             if (instance.NamedArgs is { Count: > 0 })
             {
-                // 普通成员访问与解释器都会忽略命名参数，静默忽略只会退化成
-                // “期望 N 个参数但提供了 0 个”，不如直接说明原因。
-                throw new VmUnsupportedError(node, $"静态类方法 {qualifiedName} 的命名参数");
+                var namedPairs = instance.NamedArgs.Select(n => (n.Name, n.Value)).ToList();
+                if (!VmStaticClassRegistry.TryReorderNamedArguments<LangExpression>(
+                        qualifiedName, instance.Ids, namedPairs, new NullLangValue(node.Position),
+                        out var reordered, out var reorderError))
+                {
+                    throw new ArgumentError(node.Position, reorderError);
+                }
+
+                argsToEmit = reordered;
             }
 
-            foreach (var argument in instance.Ids)
+            foreach (var argument in argsToEmit)
             {
                 argument.Accept(this);
             }
 
-            Emit(OpCode.CallNative, new object[] { instance.Ids.Count, qualifiedName });
+            Emit(OpCode.CallNative, new object[] { argsToEmit.Count, qualifiedName });
             return true;
         }
 
@@ -116,17 +123,26 @@ public partial class BytecodeVisitor
                 $"{owner}.Factory.{methodName}（TaskFactory 在虚拟机模式下只支持 StartNew）");
         }
 
+        IReadOnlyList<LangExpression> argsToEmit = factoryCall.Ids;
         if (factoryCall.NamedArgs is { Count: > 0 })
         {
-            throw new VmUnsupportedError(node, $"静态类方法 {owner}.Factory.StartNew 的命名参数");
+            var namedPairs = factoryCall.NamedArgs.Select(n => (n.Name, n.Value)).ToList();
+            if (!VmStaticClassRegistry.TryReorderNamedArguments<LangExpression>(
+                    $"{owner}.Factory.StartNew", factoryCall.Ids, namedPairs, new NullLangValue(node.Position),
+                    out var reordered, out var reorderError))
+            {
+                throw new ArgumentError(node.Position, reorderError);
+            }
+
+            argsToEmit = reordered;
         }
 
-        foreach (var argument in factoryCall.Ids)
+        foreach (var argument in argsToEmit)
         {
             argument.Accept(this);
         }
 
-        Emit(OpCode.CallNative, new object[] { factoryCall.Ids.Count, $"{owner}.Factory.StartNew" });
+        Emit(OpCode.CallNative, new object[] { argsToEmit.Count, $"{owner}.Factory.StartNew" });
         return true;
     }
 

@@ -175,9 +175,39 @@ public partial class VirtualMachine
                         ValidateFieldAccess(bytecodeObj.ClassName, fieldName, isStatic: false, instruction, bytecodeObj.Metadata);
                         Stack.PushObject(value);
                     }
+                    else if (bytecodeObj.Metadata is { } objClassMeta &&
+                             objClassMeta.StaticFieldValues.TryGetValue(fieldName, out var staticVal))
+                    {
+                        ValidateFieldAccess(objClassMeta.Name, fieldName, isStatic: true, instruction, objClassMeta);
+                        Stack.PushObject(staticVal);
+                    }
                     else
                     {
                         throw new AttributeError(GetPosition(instruction), fieldName, "BytecodeObject");
+                    }
+                }
+                // 如果是静态类值对象（如 t <- Task; t.Factory 或 f <- t.Delay）
+                else if (obj is VmStaticClassValue staticClassVal)
+                {
+                    if (!VmStaticClassRegistry.TryCanonicalize(staticClassVal.ClassName, fieldName, out _, out var qualifiedName))
+                    {
+                        throw new AttributeError(GetPosition(instruction), fieldName, staticClassVal.ClassName);
+                    }
+
+                    if (VmStaticClassRegistry.IsPropertyLikeMember(staticClassVal.ClassName, fieldName))
+                    {
+                        if (TryInvokeStaticClassMethod(qualifiedName, [], out var propVal))
+                        {
+                            Stack.PushObject(propVal);
+                        }
+                        else
+                        {
+                            throw new AttributeError(GetPosition(instruction), fieldName, staticClassVal.ClassName);
+                        }
+                    }
+                    else
+                    {
+                        Stack.PushRef(new VmStaticMethodValue(qualifiedName));
                     }
                 }
                 // 如果是字典对象（兼容旧代码）
@@ -403,10 +433,31 @@ public partial class VirtualMachine
                 // 如果是 BytecodeObjectInstance（Old8Lang 对象）
                 else if (obj is BytecodeObjectInstance bytecodeObj)
                 {
-                    ValidateFieldAccess(bytecodeObj.ClassName, fieldName, isStatic: false, instruction, bytecodeObj.Metadata);
-                    // 检查字段类型
-                    ValidateFieldType(bytecodeObj.ClassName, fieldName, value, instruction, bytecodeObj.Metadata);
-                    bytecodeObj.Fields[fieldName] = value;
+                    if (bytecodeObj.Fields.ContainsKey(fieldName))
+                    {
+                        ValidateFieldAccess(bytecodeObj.ClassName, fieldName, isStatic: false, instruction, bytecodeObj.Metadata);
+                        // 检查字段类型
+                        ValidateFieldType(bytecodeObj.ClassName, fieldName, value, instruction, bytecodeObj.Metadata);
+                        bytecodeObj.Fields[fieldName] = value;
+                    }
+                    else if (bytecodeObj.Metadata is { } objClassMeta &&
+                             objClassMeta.StaticFieldValues.ContainsKey(fieldName))
+                    {
+                        ValidateFieldAccess(objClassMeta.Name, fieldName, isStatic: true, instruction, objClassMeta);
+                        ValidateStaticFieldType(objClassMeta, fieldName, value, instruction);
+                        objClassMeta.StaticFieldValues[fieldName] = value;
+                    }
+                    else if (bytecodeObj.Metadata != null)
+                    {
+                        throw new FieldNotDeclaredError(
+                            new AST.Expression.Value.NullLangValue(GetPosition(instruction)),
+                            fieldName,
+                            bytecodeObj.ClassName);
+                    }
+                    else
+                    {
+                        bytecodeObj.Fields[fieldName] = value;
+                    }
                 }
                 // 如果是字典对象（兼容旧代码）
                 else if (obj is Dictionary<string, object?> dictObj)
@@ -637,6 +688,41 @@ public partial class VirtualMachine
                     }
 
                     throw new NullReferenceError(GetPosition(instruction), methodName);
+                }
+
+                // 检查是否是静态类一等值（如 t <- Task; t.Delay(10) 或 a <- Assert; a.Equal(expected: 1, actual: 1)）
+                if (obj is VmStaticClassValue staticClassValue)
+                {
+                    if (!VmStaticClassRegistry.TryCanonicalize(staticClassValue.ClassName, methodName, out _, out var qualifiedName))
+                    {
+                        throw new AttributeError(GetPosition(instruction), methodName, staticClassValue.ClassName);
+                    }
+
+                    var finalArgs = args;
+                    if (callNamedNames is { Length: > 0 } && callNamedValues is not null)
+                    {
+                        var namedPairs = new List<(string Name, object? Value)>(callNamedNames.Length);
+                        for (int i = 0; i < callNamedNames.Length; i++)
+                        {
+                            namedPairs.Add((callNamedNames[i], callNamedValues[i]));
+                        }
+
+                        if (!VmStaticClassRegistry.TryReorderNamedArguments<object?>(
+                                qualifiedName, args, namedPairs, null, out var reordered, out var reorderError))
+                        {
+                            throw new ArgumentError(GetPosition(instruction), reorderError);
+                        }
+
+                        finalArgs = reordered.ToArray();
+                    }
+
+                    if (TryInvokeStaticClassMethod(qualifiedName, finalArgs, out var staticCallResult))
+                    {
+                        Stack.PushObject(staticCallResult);
+                        break;
+                    }
+
+                    throw new AttributeError(GetPosition(instruction), methodName, staticClassValue.ClassName);
                 }
 
                 // 检查是否是 ClassMetadata（静态方法调用或嵌套类访问）

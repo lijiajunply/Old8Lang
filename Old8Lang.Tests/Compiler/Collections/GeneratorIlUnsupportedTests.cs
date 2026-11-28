@@ -3,17 +3,12 @@ using Old8Lang.Interpreter;
 namespace Old8Lang.Tests.Compiler.Collections;
 
 /// <summary>
-/// IL 模式对同步生成器（<c>yield</c>）的处理。
+/// IL 模式对同步生成器（<c>yield</c>）与异步生成器的编译与执行验证。
 /// </summary>
-/// <remarks>
-/// 同步生成器在 IL 后端没有实现（见 <c>Docs/MODE_SUPPORT.md</c> 的 IL 支持矩阵），
-/// 之前 <c>yield</c> 不发任何指令，整个方法被 JIT 判为无效 IL。现在在编译期直接报错，
-/// 不再把无效 IL 留到运行期。
-/// </remarks>
 public class GeneratorIlUnsupportedTests
 {
     [Fact]
-    public void SyncGenerator_ReportsClearErrorInsteadOfInvalidIl()
+    public void SyncGenerator_CompilesAndExecutesCorrectly()
     {
         var code = @"
             func simpleGen() {
@@ -21,26 +16,18 @@ public class GeneratorIlUnsupportedTests
                 yield 2
             }
 
-            gen <- simpleGen()
-            PrintLine(""created"")
+            sum <- 0
+            for v in simpleGen() {
+                sum <- sum + v
+            }
+            Assert.Equal(3, sum)
         ";
 
         var interpreter = new LangInterpreter();
         var ast = interpreter.Build(code);
 
-        Old8Lang.Compiler.Compiler.IlVerificationEnabled = false;
-        try
-        {
-            var error = Assert.ThrowsAny<Exception>(() =>
-                Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter));
-
-            Assert.DoesNotContain("InvalidProgram", error.GetType().Name);
-            Assert.Contains("同步生成器", error.Message);
-        }
-        finally
-        {
-            Old8Lang.Compiler.Compiler.IlVerificationEnabled = true;
-        }
+        var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter);
+        Assert.Null(Record.Exception(() => compiledAction()));
     }
 
     [Fact]

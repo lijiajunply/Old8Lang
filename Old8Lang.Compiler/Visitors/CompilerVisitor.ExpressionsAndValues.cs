@@ -775,6 +775,50 @@ public partial class CompilerVisitor
 
     public object? VisitInstance(Instance node)
     {
+        // 内建类形式构造函数：TaskCompletionSource() / CancellationTokenSource([timeoutMs])
+        if (node.Id.IdName == "TaskCompletionSource" && !local.ClassVar.ContainsKey("TaskCompletionSource"))
+        {
+            if (node.Ids.Count != 0)
+            {
+                throw new Old8Lang.Error.ArgumentError(node.Position,
+                    $"TaskCompletionSource 构造函数期望 0 个参数，但提供了 {node.Ids.Count} 个");
+            }
+
+            ilGenerator.Emit(OpCodes.Call,
+                typeof(Old8Lang.Compiler.Helpers.IlCompletionSourceHelper)
+                    .GetMethod(nameof(Old8Lang.Compiler.Helpers.IlCompletionSourceHelper.CreateTaskCompletionSource))!);
+            return null;
+        }
+
+        if (node.Id.IdName == "CancellationTokenSource" && !local.ClassVar.ContainsKey("CancellationTokenSource"))
+        {
+            if (node.Ids.Count == 0)
+            {
+                ilGenerator.Emit(OpCodes.Call,
+                    typeof(Old8Lang.Compiler.Helpers.IlCompletionSourceHelper)
+                        .GetMethod(nameof(Old8Lang.Compiler.Helpers.IlCompletionSourceHelper.CreateCancellationTokenSource))!);
+                return null;
+            }
+
+            if (node.Ids.Count == 1)
+            {
+                node.Ids[0].Accept(this);
+                var delayType = node.Ids[0].Accept(new TypeInferenceVisitor(local));
+                if (delayType == typeof(object))
+                {
+                    ilGenerator.Emit(OpCodes.Unbox_Any, typeof(int));
+                }
+
+                ilGenerator.Emit(OpCodes.Call,
+                    typeof(Old8Lang.Compiler.Helpers.IlCompletionSourceHelper)
+                        .GetMethod(nameof(Old8Lang.Compiler.Helpers.IlCompletionSourceHelper.CreateCancellationTokenSourceWithDelay))!);
+                return null;
+            }
+
+            throw new Old8Lang.Error.ArgumentError(node.Position,
+                $"CancellationTokenSource 构造函数期望 0 或 1 个参数，但提供了 {node.Ids.Count} 个");
+        }
+
         // from "Module" import { F }：直接调用导入的标准库函数
         if (StandardLibraryILHelper.TryResolveFunction(node, local, out var importedFunction, out _))
         {
