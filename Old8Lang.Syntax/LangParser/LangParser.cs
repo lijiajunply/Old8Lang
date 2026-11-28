@@ -287,4 +287,44 @@ public class LangParser
     {
         return _context.HeaderDirectives;
     }
+
+    /// <summary>
+    /// 解析单个表达式（供调试求值等复用主语法树的场景使用，不要求以分号结尾）
+    /// </summary>
+    /// <returns>表达式语法节点</returns>
+    /// <exception cref="SyntaxError">表达式不完整、语法错误或存在尾随内容时抛出</exception>
+    /// <remarks>
+    /// 与 <see cref="ParseProgram"/> 共用同一套解析器，因此调试器求值不会出现
+    /// “解释器能解析、求值器解析失败”的第二套语法。
+    /// </remarks>
+    public LangExpression ParseExpressionEntry()
+    {
+        SkipTrivia();
+
+        var expression = _expressionParser.ParseExpression();
+
+        SkipTrivia();
+
+        if (_context.CurrentToken.Type != LangTokenType.EndOfFile)
+        {
+            var token = _context.CurrentToken;
+            throw new SyntaxError(
+                new SourcePosition(token.Line, token.Column, _context.FileName, token.Value),
+                $"表达式之后存在无法解析的内容：'{token.Value}'",
+                _context.SourceLines);
+        }
+
+        return expression;
+    }
+
+    /// <summary>
+    /// 跳过表达式前后的空语句与文档注释
+    /// </summary>
+    private void SkipTrivia()
+    {
+        while (_context.CurrentToken.Type is LangTokenType.Semicolon or LangTokenType.DocComment)
+        {
+            _context.CurrentIndex++;
+        }
+    }
 }

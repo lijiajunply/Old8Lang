@@ -31,9 +31,9 @@ public class CallFrame
     public object?[]? Arguments { get; set; }
 
     /// <summary>
-    /// 性能分析计时器（仅在虚拟机启用 <c>VMProfiler</c> 时非 null；帧池复用时必须清空）
+    /// 性能分析采样（仅在虚拟机启用 <c>VMProfiler</c> 时非 null；帧池复用时必须清空）
     /// </summary>
-    internal Stopwatch? ProfileStopwatch { get; set; }
+    internal ProfileSample? ProfileSample { get; set; }
 
     private Stack<int>? _deferStack;
 

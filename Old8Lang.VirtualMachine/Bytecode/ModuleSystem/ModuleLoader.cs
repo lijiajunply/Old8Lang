@@ -39,11 +39,11 @@ public class ModuleLoader(string? baseDirectory = null, StandardLibraryCatalog? 
 
         // 解析模块代码
         var interpreter = RuntimeVisitors.CreateInterpreterHost(_standardLibraries);
-        var ast = interpreter.Build(moduleCode);
+        var ast = interpreter.Build(moduleCode, resolveResult.ResolvedPath);
 
         // 编译为字节码
         var compiler = new BytecodeCompiler(_standardLibraries);
-        var bytecodeFile = compiler.Compile(ast);
+        var bytecodeFile = compiler.Compile(ast, resolveResult.ResolvedPath);
 
         // 设置模块名称
         bytecodeFile.ModuleName = moduleName;

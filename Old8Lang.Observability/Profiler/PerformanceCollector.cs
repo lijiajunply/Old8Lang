@@ -5,12 +5,13 @@ namespace Old8Lang.Profiler;
 /// <summary>
 /// 性能数据收集器
 /// </summary>
-public class PerformanceCollector
+public class PerformanceCollector : IDisposable
 {
     private readonly ProfilingSession _session;
     private readonly Stopwatch _stopwatch = new();
     private readonly Timer _memoryMonitorTimer;
     private readonly Lock _lockObject = new();
+    private bool _disposed;
 
     // 当前执行的函数栈
     private readonly Stack<string> _functionCallStack = new();
@@ -45,6 +46,8 @@ public class PerformanceCollector
     /// </summary>
     public void StartProfiling()
     {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
         lock (_lockObject)
         {
             _stopwatch.Restart();
@@ -72,6 +75,11 @@ public class PerformanceCollector
     /// </summary>
     public void StopProfiling()
     {
+        if (_disposed)
+        {
+            return;
+        }
+
         lock (_lockObject)
         {
             _stopwatch.Stop();
@@ -92,6 +100,19 @@ public class PerformanceCollector
 
             _session.EndSession();
         }
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
+        _memoryMonitorTimer.Change(Timeout.Infinite, Timeout.Infinite);
+        _memoryMonitorTimer.Dispose();
     }
 
     /// <summary>

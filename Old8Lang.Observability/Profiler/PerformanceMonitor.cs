@@ -13,7 +13,12 @@ public class PerformanceMonitor : IPerformanceMonitor
     private readonly Stopwatch _stopwatch = new();
     private readonly object _lock = new();
     private long _initialMemory;
+    private long _initialAllocatedBytes;
     private int _initialGCCount;
+
+    private const int MaxMemorySamples = 600;
+    private static readonly TimeSpan MemorySampleInterval = TimeSpan.FromMilliseconds(50);
+    private long _lastMemorySampleTicks;
 
     // 缓存统计
     private long _cacheHits;
@@ -42,6 +47,9 @@ public class PerformanceMonitor : IPerformanceMonitor
     /// 检查监控是否启用
     /// </summary>
     public bool IsMonitoring { get; private set; }
+
+    /// <inheritdoc />
+    public bool DetailedMonitoringEnabled => IsMonitoring && _config.Enabled && _config.DetailedMonitoring;
 
     /// <summary>
     /// 启动性能监控
@@ -72,13 +80,13 @@ public class PerformanceMonitor : IPerformanceMonitor
 
             if (_config.EnableMemoryTracking)
             {
-                GC.Collect();
-                GC.WaitForPendingFinalizers();
-                GC.Collect();
+                // 记录基线时不做强制回收：强制 GC 会扭曲被测程序的分配行为与停顿时间。
                 _initialMemory = GC.GetTotalMemory(false);
+                _initialAllocatedBytes = GC.GetTotalAllocatedBytes(precise: false);
                 _initialGCCount = GC.CollectionCount(0);
             }
 
+            _lastMemorySampleTicks = 0;
             _stopwatch.Restart();
             IsMonitoring = true;
         }
@@ -104,8 +112,13 @@ public class PerformanceMonitor : IPerformanceMonitor
             {
                 var currentMemory = GC.GetTotalMemory(false);
                 _metrics.MemoryUsageBytes = Math.Max(0, currentMemory - _initialMemory);
+                _metrics.PeakManagedHeapBytes = currentMemory;
+                _metrics.TotalAllocatedBytes =
+                    Math.Max(0, GC.GetTotalAllocatedBytes(precise: false) - _initialAllocatedBytes);
                 _metrics.GCCollectionCount = GC.CollectionCount(0) - _initialGCCount;
             }
+
+            MaybeSampleMemory(force: true);
 
             // 计算缓存命中率
             if (_metrics.VariableLookupCount > 0)
@@ -177,6 +190,10 @@ public class PerformanceMonitor : IPerformanceMonitor
     /// 记录函数调用
     /// </summary>
     public void RecordFunctionCall(string functionName, long executionTimeMs)
+        => RecordFunctionCall(functionName, executionTimeMs, 0);
+
+    /// <inheritdoc />
+    public void RecordFunctionCall(string functionName, long executionTimeMs, long allocatedBytes)
     {
         if (!IsMonitoring || !_config.Enabled)
         {
@@ -194,6 +211,8 @@ public class PerformanceMonitor : IPerformanceMonitor
             _metrics.FunctionCallCount++;
         }
 
+        MaybeSampleMemory();
+
         if (_config.DetailedMonitoring && _functionMetrics.Count < _config.MaxFunctionMetrics)
         {
             _functionMetrics.AddOrUpdate(
@@ -204,7 +223,8 @@ public class PerformanceMonitor : IPerformanceMonitor
                     CallCount = 1,
                     TotalTimeMs = executionTimeMs,
                     MinTimeMs = executionTimeMs,
-                    MaxTimeMs = executionTimeMs
+                    MaxTimeMs = executionTimeMs,
+                    AllocatedBytes = Math.Max(0, allocatedBytes)
                 },
                 (_, existing) =>
                 {
@@ -212,8 +232,59 @@ public class PerformanceMonitor : IPerformanceMonitor
                     existing.TotalTimeMs += executionTimeMs;
                     existing.MinTimeMs = Math.Min(existing.MinTimeMs, executionTimeMs);
                     existing.MaxTimeMs = Math.Max(existing.MaxTimeMs, executionTimeMs);
+                    existing.AllocatedBytes += Math.Max(0, allocatedBytes);
                     return existing;
                 });
+        }
+    }
+
+    /// <summary>
+    /// 按固定间隔采样托管堆与累计分配，形成内存趋势；不触发 GC，避免干扰被测程序。
+    /// </summary>
+    private void MaybeSampleMemory(bool force = false)
+    {
+        if (!_config.EnableMemoryTracking)
+        {
+            return;
+        }
+
+        var now = Stopwatch.GetTimestamp();
+        if (!force && _lastMemorySampleTicks != 0 &&
+            Stopwatch.GetElapsedTime(_lastMemorySampleTicks, now) < MemorySampleInterval)
+        {
+            return;
+        }
+
+        lock (_lock)
+        {
+            if (!force && _lastMemorySampleTicks != 0 &&
+                Stopwatch.GetElapsedTime(_lastMemorySampleTicks, now) < MemorySampleInterval)
+            {
+                return;
+            }
+
+            var sample = new MemorySample
+            {
+                Timestamp = DateTime.Now,
+                ManagedBytes = GC.GetTotalMemory(false),
+                AllocatedBytes = Math.Max(0, GC.GetTotalAllocatedBytes(precise: false) - _initialAllocatedBytes)
+            };
+
+            if (_metrics.MemoryHistory.Count >= MaxMemorySamples)
+            {
+                if (!force)
+                {
+                    return;
+                }
+
+                _metrics.MemoryHistory[^1] = sample;
+            }
+            else
+            {
+                _metrics.MemoryHistory.Add(sample);
+            }
+
+            _lastMemorySampleTicks = now;
         }
     }
 
@@ -272,6 +343,8 @@ public class PerformanceMonitor : IPerformanceMonitor
                     return existing;
                 });
         }
+
+        MaybeSampleMemory();
     }
 
     /// <summary>
@@ -288,6 +361,8 @@ public class PerformanceMonitor : IPerformanceMonitor
         {
             _metrics.ObjectAllocationCount++;
         }
+
+        MaybeSampleMemory();
     }
 
     /// <summary>
@@ -304,6 +379,8 @@ public class PerformanceMonitor : IPerformanceMonitor
         {
             _metrics.LoopIterationCount++;
         }
+
+        MaybeSampleMemory();
     }
 
     /// <summary>

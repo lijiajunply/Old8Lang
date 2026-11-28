@@ -46,6 +46,33 @@ public class VMDebugger
     /// <summary>最近一次触发暂停的原因（breakpoint / step / entry / pause）</summary>
     public string LastStopReason { get; private set; } = "step";
 
+    /// <summary>是否在「会被捕获」的异常抛出点暂停</summary>
+    public bool StopOnCaughtExceptions { get; set; }
+
+    /// <summary>是否在「不会被捕获」的异常抛出点暂停</summary>
+    public bool StopOnUncaughtExceptions { get; set; }
+
+    /// <summary>最近一次异常暂停的异常值（供 DAP exceptionInfo 使用）</summary>
+    public object? LastExceptionValue { get; private set; }
+
+    /// <summary>最近一次异常暂停的异常描述</summary>
+    public string? LastExceptionDescription { get; private set; }
+
+    /// <summary>命中带 logMessage 的断点时输出一行日志（由宿主注入，如 DAP 转成 output 事件）</summary>
+    public Action<string>? LogMessageSink { get; set; }
+
+    /// <summary>把 logMessage 中的 {表达式} 替换为当前值（由宿主注入；为空时原样输出）</summary>
+    public Func<string, string>? LogMessageFormatter { get; set; }
+
+    /// <summary>记录异常暂停信息并把调试器切到暂停态（由虚拟机在 throw 处调用）。</summary>
+    public void ReportException(object? value, string description)
+    {
+        LastExceptionValue = value;
+        LastExceptionDescription = description;
+        LastStopReason = "exception";
+        State = DebuggerState.Paused;
+    }
+
     /// <summary>
     /// 构造函数
     /// </summary>
@@ -110,7 +137,9 @@ public class VMDebugger
         string? functionName,
         int instructionOffset,
         string? condition = null,
-        int line = 0)
+        int line = 0,
+        string? hitCondition = null,
+        string? logMessage = null)
     {
         var breakpoint = new Breakpoint
         {
@@ -118,6 +147,8 @@ public class VMDebugger
             FunctionName = functionName,
             InstructionOffset = instructionOffset,
             Condition = string.IsNullOrWhiteSpace(condition) ? null : condition.Trim(),
+            HitCondition = string.IsNullOrWhiteSpace(hitCondition) ? null : hitCondition.Trim(),
+            LogMessage = string.IsNullOrWhiteSpace(logMessage) ? null : logMessage,
             Line = line,
             Enabled = true
         };
@@ -376,6 +407,21 @@ public class VMDebugger
                     }
 
                     breakpoint.HitCount++;
+
+                    if (breakpoint.HitCondition is not null &&
+                        !MatchesHitCondition(breakpoint.HitCondition, breakpoint.HitCount))
+                    {
+                        continue;
+                    }
+
+                    // logMessage 断点（logpoint）：只输出日志，不打断执行。
+                    if (breakpoint.LogMessage is not null)
+                    {
+                        var message = LogMessageFormatter?.Invoke(breakpoint.LogMessage) ?? breakpoint.LogMessage;
+                        LogMessageSink?.Invoke(message);
+                        continue;
+                    }
+
                     State = DebuggerState.Paused;
                     LastStopReason = "breakpoint";
                     return true;
@@ -414,6 +460,55 @@ public class VMDebugger
     }
 
     #endregion
+
+    /// <summary>
+    /// 判断命中次数是否满足 VS Code 风格的 hitCondition。
+    /// 支持纯数字（等于）、比较运算与取模（%N 表示每 N 次命中一次）。
+    /// </summary>
+    public static bool MatchesHitCondition(string? hitCondition, int hitCount)
+    {
+        if (string.IsNullOrWhiteSpace(hitCondition))
+        {
+            return true;
+        }
+
+        var text = hitCondition.Trim();
+        if (int.TryParse(text, out var exact))
+        {
+            return hitCount == exact;
+        }
+
+        if (text.StartsWith('%') && int.TryParse(text[1..].Trim(), out var modulus) && modulus > 0)
+        {
+            return hitCount % modulus == 0;
+        }
+
+        foreach (var op in new[] { ">=", "<=", "==", "!=", ">", "<" })
+        {
+            if (!text.StartsWith(op, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            if (!int.TryParse(text[op.Length..].Trim(), out var value))
+            {
+                return true;
+            }
+
+            return op switch
+            {
+                ">=" => hitCount >= value,
+                "<=" => hitCount <= value,
+                "==" => hitCount == value,
+                "!=" => hitCount != value,
+                ">" => hitCount > value,
+                "<" => hitCount < value,
+                _ => true
+            };
+        }
+
+        return true;
+    }
 
     #region 调用栈管理
 

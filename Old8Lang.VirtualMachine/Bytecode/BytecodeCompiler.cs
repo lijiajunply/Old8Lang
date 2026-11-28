@@ -23,6 +23,12 @@ public class BytecodeCompiler : IBytecodeCompiler
 {
     public ConstantPool ConstantPool { get; } = new();
     private readonly BytecodeFile _bytecodeFile = new();
+
+    /// <summary>
+    /// 当前编译的源文件路径。指令自身没有文件名时用它兜底，
+    /// 这样主文件与模块文件编译出的指令都能带上真实路径（跨文件断点依赖）。
+    /// </summary>
+    public string? SourceFilePath { get; set; }
     private readonly Stack<Scope> _scopes = new();
     private FunctionMetadata? _currentFunction;
     private ClassMetadata? _currentClass;
@@ -124,8 +130,20 @@ public class BytecodeCompiler : IBytecodeCompiler
     /// <summary>
     /// 编译AST到字节码文件
     /// </summary>
-    public BytecodeFile Compile(BlockStatement ast)
+    public BytecodeFile Compile(BlockStatement ast) => Compile(ast, null);
+
+    /// <summary>
+    /// 编译AST到字节码文件，并记录本次编译的源文件路径。
+    /// </summary>
+    /// <param name="ast">语法树</param>
+    /// <param name="sourceFilePath">源文件路径（可为空；为空时沿用上一次的路径）</param>
+    public BytecodeFile Compile(BlockStatement ast, string? sourceFilePath = null)
     {
+        if (!string.IsNullOrWhiteSpace(sourceFilePath))
+        {
+            SourceFilePath = sourceFilePath;
+        }
+
         _bytecodeFile.ConstantPool = ConstantPool;
 
         // 第零阶段：类型检查（如果启用）

@@ -146,6 +146,41 @@ public class VariateManager
     private readonly List<AST.Expression.ModuleObjects.UnifiedModule> LazyWildcardModules = [];
 
     /// <summary>
+    /// 解释执行的调试探针（DAP 解释模式使用）；为 null 时代码路径完全不变。
+    /// </summary>
+    public Old8Lang.Debugging.IDebugExecutionHook? DebugHook { get; set; }
+
+    /// <summary>
+    /// 获取当前可见的所有变量（当前作用域优先，向上合并，重名以最近作用域为准）。
+    /// </summary>
+    public Dictionary<string, LangValueType> GetVisibleVariables(int limit = 100)
+    {
+        var variables = new Dictionary<string, LangValueType>(StringComparer.Ordinal);
+        for (var i = Scopes.Count - 1; i >= 0 && variables.Count < limit; i--)
+        {
+            foreach (var (name, value) in Scopes[i])
+            {
+                if (variables.Count >= limit)
+                {
+                    break;
+                }
+
+                variables.TryAdd(name, value);
+            }
+        }
+
+        return variables;
+    }
+
+    /// <summary>
+    /// 获取全局作用域的变量快照。
+    /// </summary>
+    public Dictionary<string, LangValueType> GetGlobalVariablesSnapshot()
+    {
+        return new Dictionary<string, LangValueType>(Scopes[0], StringComparer.Ordinal);
+    }
+
+    /// <summary>
     /// 获取当前作用域的所有变量
     /// </summary>
     /// <returns>当前作用域的变量字典</returns>
@@ -1119,7 +1154,10 @@ public class VariateManager
             CurrentFunctionTypeArgumentMapping = CurrentFunctionTypeArgumentMapping,
             IsClass = IsClass,
             IsReturn = IsReturn,
-            Result = Result
+            Result = Result,
+            // 调试钩子必须随管理器克隆传播：闭包捕获作用域、模块函数和生成器
+            // 都在克隆出来的管理器上执行，否则其中的断点会被静默跳过。
+            DebugHook = DebugHook
         };
 
         // 仅在需要时复制 IsYield（Clone 需要，NewManger 不需要）
@@ -1385,6 +1423,7 @@ public class VariateManager
             Path = Path,
             Interpreter = Interpreter,
             StandardLibraries = StandardLibraries,
+            DebugHook = DebugHook,
             // 创建生成器专用的执行上下文
             GeneratorContext = new GeneratorExecutionContext()
         };

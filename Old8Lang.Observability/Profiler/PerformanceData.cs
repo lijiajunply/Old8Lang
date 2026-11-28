@@ -212,9 +212,24 @@ public class MemoryUsageStats
     public double ManagedMemoryMb => ManagedMemoryBytes / (1024.0 * 1024.0);
 
     /// <summary>
-    /// 非托管内存（字节）
+    /// 非托管内存估算值（字节）：进程私有内存减去托管堆，仅用于指示量级。
     /// </summary>
     public long UnmanagedMemoryBytes { get; set; }
+
+    /// <summary>
+    /// 采样时的 GC 堆大小（字节）
+    /// </summary>
+    public long HeapSizeBytes { get; set; }
+
+    /// <summary>
+    /// 进程启动以来的累计托管分配字节数
+    /// </summary>
+    public long TotalAllocatedBytes { get; set; }
+
+    /// <summary>
+    /// GC 暂停时间占比（%）
+    /// </summary>
+    public double GcPauseTimePercentage { get; set; }
 
     /// <summary>
     /// 非托管内存（MB）
@@ -384,6 +399,11 @@ public class ProfilingSession
 
         // 获取托管内存信息
         stats.ManagedMemoryBytes = GC.GetTotalMemory(false);
+        var gcInfo = GC.GetGCMemoryInfo();
+        stats.HeapSizeBytes = gcInfo.HeapSizeBytes;
+        stats.GcPauseTimePercentage = gcInfo.PauseTimePercentage;
+        stats.TotalAllocatedBytes = GC.GetTotalAllocatedBytes(precise: false);
+        stats.UnmanagedMemoryBytes = Math.Max(0, stats.PrivateMemoryBytes - stats.ManagedMemoryBytes);
 
         MemoryHistory.Add(stats);
 

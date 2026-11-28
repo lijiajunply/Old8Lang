@@ -24,6 +24,12 @@ public interface ILangInterpreter
     /// <summary>可选的性能监控器。</summary>
     IPerformanceMonitor? PerformanceMonitor { get; }
 
+    /// <summary>
+    /// 可选的调试执行钩子。放在解释器而非变量管理器上，
+    /// 使模块、闭包等克隆出来的管理器也能拿到同一个钩子。
+    /// </summary>
+    Old8Lang.Debugging.IDebugExecutionHook? DebugHook { get; set; }
+
     /// <summary>模块缓存（模块加载与编译期预处理共享）。</summary>
     Dictionary<string, BlockStatement> ModuleCache { get; }
 

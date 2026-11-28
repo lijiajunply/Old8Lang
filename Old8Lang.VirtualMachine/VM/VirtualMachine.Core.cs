@@ -682,6 +682,7 @@ public partial class VirtualMachine : IVirtualMachine
                         // 帧内可捕获时直接跳转，否则抛 VmException 走跨帧慢路径
                         // （由下面的 catch 交给 HandleException）。
                         var exceptionValue = stack.Pop();
+                        MaybePauseOnException(exceptionValue, frame, instruction);
                         if (TryHandleExceptionInline(exceptionValue, frame, function))
                         {
                             continue;

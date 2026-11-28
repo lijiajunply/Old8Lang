@@ -1,4 +1,5 @@
 using Old8Lang.AST.Expression;
+using Old8Lang.Debugging;
 
 namespace Old8Lang.Debugger;
 
@@ -225,23 +226,13 @@ public class BreakpointManager
     {
         try
         {
-            // 这里可以扩展为更复杂的条件表达式评估
-            // 目前简单实现：检查变量是否存在且不为空/false
-            if (condition.StartsWith("!"))
-            {
-                var varName = condition[1..].Trim();
-                var value = manager.GetValue(new LangId(varName));
-                return value is null || value.ToString() == "false" || value.ToString() == "";
-            }
-            else
-            {
-                var value = manager.GetValue(new LangId(condition));
-                return value is not null && value.ToString() != "false" && value.ToString() != "";
-            }
+            var provider = new LangValueDebugVariableProvider(manager);
+            return DebugExpressionEvaluator.Shared.TryEvaluate(condition, provider, out var result, out _) &&
+                   DebugExpressionEvaluator.IsTruthy(result);
         }
         catch
         {
-            // 条件评估失败时返回false，不中断执行
+            // 条件评估失败时不命中该断点，避免把调试器自身的问题当成命中。
             return false;
         }
     }

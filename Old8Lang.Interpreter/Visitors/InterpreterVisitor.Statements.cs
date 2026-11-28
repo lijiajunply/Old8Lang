@@ -162,6 +162,15 @@ public partial class InterpreterVisitor
                 var statement = node[i];
                 if (statement is not null)
                 {
+                    // 调试探针：解释模式 DAP 在此暂停（无探针时零开销）。
+                    if ((manager.DebugHook ?? manager.Interpreter?.DebugHook) is { } debugHook)
+                    {
+                        var hookFile = !string.IsNullOrWhiteSpace(statement.Position.FileName)
+                            ? statement.Position.FileName
+                            : manager.Path;
+                        debugHook.ShouldPauseBeforeStatement(statement, manager, hookFile, null);
+                    }
+
                     // 未迁移的节点仍使用其旧执行方法；逐节点切换到 Visitor。
                     statement.Accept(this);
 

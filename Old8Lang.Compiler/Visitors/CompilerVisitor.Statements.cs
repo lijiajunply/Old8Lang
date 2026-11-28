@@ -175,6 +175,32 @@ public partial class CompilerVisitor
         return null;
     }
 
+    private static readonly System.Reflection.MethodInfo LocationMarkMethod =
+        typeof(Old8Lang.Compiler.Helpers.IlExecutionLocationTracker).GetMethod(
+            nameof(Old8Lang.Compiler.Helpers.IlExecutionLocationTracker.Mark))!;
+
+    /// <summary>
+    /// 在语句前发射一次位置标记，供 IL 运行期异常定位与反汇编穿插源码使用。
+    /// </summary>
+    private void EmitLocationMarker(OldStatement statement)
+    {
+        if (!IlCompilerOptions.DebugLocationsEnabled || statement.Position.Line <= 0)
+        {
+            return;
+        }
+
+        var position = statement.Position;
+        var filePath = string.IsNullOrWhiteSpace(position.FileName) ? local.FilePath : position.FileName;
+        var offset = ilGenerator.ILOffset;
+
+        ilGenerator.Emit(OpCodes.Ldstr, filePath ?? string.Empty);
+        ilGenerator.Emit(OpCodes.Ldc_I4, position.Line);
+        ilGenerator.Emit(OpCodes.Ldc_I4, position.Column);
+        ilGenerator.Emit(OpCodes.Call, LocationMarkMethod);
+
+        IlDebugMap.Current?.Add(ilGenerator, offset, new SourcePosition(position.Line, position.Column, filePath));
+    }
+
     /// <summary>
     /// 访问 BlockStatement 节点
     /// </summary>
@@ -202,10 +228,12 @@ public partial class CompilerVisitor
                 // （例如 `d.ForEach(f)`、`l.Count()`）。这里直接走 GenerateIl。
                 if (statement is FuncRunStatement funcRunStatement)
                 {
+                    EmitLocationMarker(funcRunStatement);
                     funcRunStatement.Accept(this);
                     continue;
                 }
 
+                EmitLocationMarker(statement);
                 statement.Accept(this);
             }
 

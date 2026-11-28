@@ -1566,6 +1566,14 @@ public partial class CompilerVisitor
         // 开始 try-finally 块
         methodIl.BeginExceptionBlock();
 
+        // --perf 时在函数入口记录一次函数级采样（退出在 finally 中配对，异常路径也会执行）。
+        if (Old8Lang.Compiler.IlCompilerOptions.FunctionProfilingEnabled)
+        {
+            methodIl.Emit(OpCodes.Ldstr, methodName);
+            methodIl.Emit(OpCodes.Call,
+                typeof(Old8Lang.Compiler.IlFunctionProfiler).GetMethod(nameof(Old8Lang.Compiler.IlFunctionProfiler.Enter))!);
+        }
+
         // 生成方法体的 IL 代码
         funcLocal.CatchAssignedVariables.UnionWith(CatchAssignmentScanner.Collect(funcToCompile.BlockStatement));
         funcToCompile.BlockStatement.Accept(new CompilerVisitor(methodIl, funcLocal));
@@ -1617,6 +1625,14 @@ public partial class CompilerVisitor
         funcLocal.IsInFinallyBlock = true;
         funcLocal.GenerateDeferIL(methodIl);
         funcLocal.IsInFinallyBlock = false;
+
+        // 与入口的 Enter 配对：正常返回与异常展开都会经过 finally。
+        if (Old8Lang.Compiler.IlCompilerOptions.FunctionProfilingEnabled)
+        {
+            methodIl.Emit(OpCodes.Call,
+                typeof(Old8Lang.Compiler.IlFunctionProfiler).GetMethod(nameof(Old8Lang.Compiler.IlFunctionProfiler.Exit))!);
+        }
+
         methodIl.EndExceptionBlock();
 
         // 标记函数结束位置

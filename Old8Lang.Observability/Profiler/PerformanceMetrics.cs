@@ -11,9 +11,19 @@ public class PerformanceMetrics
     public long ExecutionTimeMs { get; set; }
 
     /// <summary>
-    /// 内存使用峰值（字节）
+    /// 监控期间的托管堆净增长（字节）
     /// </summary>
     public long MemoryUsageBytes { get; set; }
+
+    /// <summary>
+    /// 监控期间的累计分配字节数（GC.GetTotalAllocatedBytes 差值），反映分配压力而非驻留内存。
+    /// </summary>
+    public long TotalAllocatedBytes { get; set; }
+
+    /// <summary>
+    /// 停止监控时的托管堆大小（字节）
+    /// </summary>
+    public long PeakManagedHeapBytes { get; set; }
 
     /// <summary>
     /// 函数调用总次数
@@ -44,6 +54,11 @@ public class PerformanceMetrics
     /// GC 回收次数
     /// </summary>
     public int GCCollectionCount { get; set; }
+
+    /// <summary>
+    /// 采样得到的内存趋势（按时间顺序，最多保留若干采样点）。
+    /// </summary>
+    public List<MemorySample> MemoryHistory { get; } = [];
 
     /// <summary>
     /// 监控开始时间
@@ -77,6 +92,8 @@ public class PerformanceMetrics
     {
         if (ExecutionTimeMs < 0) return false;
         if (MemoryUsageBytes < 0) return false;
+        if (TotalAllocatedBytes < 0) return false;
+        if (PeakManagedHeapBytes < 0) return false;
         if (FunctionCallCount < 0) return false;
         if (VariableLookupCount < 0) return false;
         if (LoopIterationCount < 0) return false;
@@ -125,9 +142,29 @@ public class FunctionMetrics
     public long MaxTimeMs { get; set; }
 
     /// <summary>
+    /// 该函数执行期间的累计分配字节数（仅虚拟机带抽样时可用，否则为 0）
+    /// </summary>
+    public long AllocatedBytes { get; set; }
+
+    /// <summary>
     /// 最大递归深度
     /// </summary>
     public int RecursionDepth { get; set; }
+}
+
+/// <summary>
+/// 内存趋势采样点。
+/// </summary>
+public class MemorySample
+{
+    /// <summary>采样时间。</summary>
+    public DateTime Timestamp { get; set; }
+
+    /// <summary>采样时的托管堆字节数。</summary>
+    public long ManagedBytes { get; set; }
+
+    /// <summary>相对监控起点的累计分配字节数。</summary>
+    public long AllocatedBytes { get; set; }
 }
 
 /// <summary>

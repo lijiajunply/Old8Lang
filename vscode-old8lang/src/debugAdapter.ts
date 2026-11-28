@@ -12,6 +12,24 @@ export interface Old8LangDebugConfiguration extends vscode.DebugConfiguration {
     cwd?: string;
     stopOnEntry?: boolean;
     noDebug?: boolean;
+    pathMappings?: Old8LangPathMapping[];
+}
+
+export interface Old8LangPathMapping {
+    localRoot: string;
+    remoteRoot: string;
+}
+
+export interface Old8LangAttachConfiguration extends vscode.DebugConfiguration {
+    type: 'old8lang';
+    request: 'attach';
+    name: string;
+    host?: string;
+    port: number;
+    authToken?: string;
+    program?: string;
+    cwd?: string;
+    pathMappings?: Old8LangPathMapping[];
 }
 
 export interface DebugRuntimeInvocation {
@@ -70,6 +88,12 @@ export class Old8LangDebugAdapterDescriptorFactory implements vscode.DebugAdapte
     public createDebugAdapterDescriptor(
         session: vscode.DebugSession
     ): vscode.ProviderResult<vscode.DebugAdapterDescriptor> {
+        if (session.configuration.request === 'attach') {
+            const host = (session.configuration.host as string | undefined)?.trim() || '127.0.0.1';
+            const port = Number(session.configuration.port);
+            return new vscode.DebugAdapterServer(port, host);
+        }
+
         const invocation = resolveDapInvocation(this.context, session.workspaceFolder);
         const options = invocation.cwd ? { cwd: invocation.cwd } : undefined;
         return new vscode.DebugAdapterExecutable(invocation.command, invocation.args, options);
@@ -89,6 +113,14 @@ export class Old8LangDebugConfigurationProvider implements vscode.DebugConfigura
                 program: '${file}',
                 cwd: '${workspaceFolder}',
                 stopOnEntry: false
+            },
+            {
+                type: 'old8lang',
+                request: 'attach',
+                name: 'Old8Lang: 附加到远程调试端口',
+                host: '127.0.0.1',
+                port: 4711,
+                authToken: '${input:old8langAuthToken}'
             }
         ];
     }
@@ -107,6 +139,16 @@ export class Old8LangDebugConfigurationProvider implements vscode.DebugConfigura
                 config.cwd = folder?.uri.fsPath ?? path.dirname(editor.document.uri.fsPath);
                 config.stopOnEntry = false;
             }
+        }
+
+        if (config.request === 'attach') {
+            if (typeof config.port !== 'number' || !Number.isFinite(config.port)) {
+                config.port = 4711;
+            }
+            if (!config.host) {
+                config.host = '127.0.0.1';
+            }
+            return config;
         }
 
         if (!config.program) {

@@ -330,7 +330,10 @@ public class UnifiedModule(
             Path = resolutionResult.ResolvedPath, // 使用已解析的模块路径，而不是父文件路径
             LangInfo = manager.LangInfo,
             StandardLibraries = manager.StandardLibraries,
-            Interpreter = manager.Interpreter
+            Interpreter = manager.Interpreter,
+            // 模块在独立作用域中执行，但调试钩子必须继承，
+            // 否则模块内的断点与单步会被静默跳过。
+            DebugHook = manager.DebugHook
         };
 
         // 4. 在隔离作用域中执行模块代码

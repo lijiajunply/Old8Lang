@@ -358,7 +358,10 @@ public partial class InterpreterVisitor
                     else if (closedFunc is AsyncFuncLangValue closedAsyncFunc)
                     {
                         // 如果是异步函数，调用 RunAsync()
-                        result = closedAsyncFunc.RunAsync(manager, node.Ids);
+                        result = ShouldTraceUserCalls()
+                            ? InvokeUserFunction(node.Id.IdName, node.Position,
+                                () => closedAsyncFunc.RunAsync(manager, node.Ids))
+                            : closedAsyncFunc.RunAsync(manager, node.Ids);
                     }
                     else
                     {
@@ -384,7 +387,10 @@ public partial class InterpreterVisitor
                         {
                             // 使用推断出的类型实例化泛型函数
                             var instantiatedFunc = funcValue.InstantiateGeneric(inferredTypes, typeAnnotationManager);
-                            result = instantiatedFunc.Run(manager, node.Ids, node.NamedArgs, node.Position);
+                            result = ShouldTraceUserCalls()
+                                ? InvokeUserFunction(node.Id.IdName, node.Position,
+                                    () => instantiatedFunc.Run(manager, node.Ids, node.NamedArgs, node.Position))
+                                : instantiatedFunc.Run(manager, node.Ids, node.NamedArgs, node.Position);
                         }
                         else
                         {
@@ -396,7 +402,10 @@ public partial class InterpreterVisitor
                     else
                     {
                         // 找到匹配的重载函数，直接调用
-                        result = funcValue.Run(manager, node.Ids, node.NamedArgs, node.Position);
+                        result = ShouldTraceUserCalls()
+                            ? InvokeUserFunction(node.Id.IdName, node.Position,
+                                () => funcValue.Run(manager, node.Ids, node.NamedArgs, node.Position))
+                            : funcValue.Run(manager, node.Ids, node.NamedArgs, node.Position);
                     }
                 }
                 else

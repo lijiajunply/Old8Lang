@@ -15,7 +15,7 @@ public class ProfileCommand : ICommand
         "用法: profile <子命令> [参数]\n" +
         "子命令:\n" +
         "  start <文件> [名称]  - 开始性能分析\n" +
-        "  stop                    - 停止性能分析\n" +
+        "  stop [--perf] [--perf-output 文件] - 停止性能分析并输出报告\n" +
         "  status                  - 查看分析状态\n" +
         "  clear                   - 清除当前会话";
 
@@ -34,7 +34,7 @@ public class ProfileCommand : ICommand
         return subCommand switch
         {
             "start" => StartProfiling(args.Skip(1).ToArray()),
-            "stop" => StopProfiling(),
+            "stop" => StopProfiling(args.Skip(1).ToArray()),
             "status" => ShowStatus(),
             "clear" => ClearSession(),
             _ => InvalidSubCommand(subCommand)
@@ -76,10 +76,17 @@ public class ProfileCommand : ICommand
         }
     }
 
-    private static int StopProfiling()
+    private static int StopProfiling(string[] args)
     {
         try
         {
+            var options = PerformanceCliOptions.Parse(args, 0);
+            string? report = null;
+            if (options.Requested)
+            {
+                report = Profiler.GenerateReport(options.ToReportFormat());
+            }
+
             var summary = Profiler.StopProfiling();
             if (summary == null)
             {
@@ -101,6 +108,11 @@ public class ProfileCommand : ICommand
             else
             {
                 Console.WriteLine("未发现明显性能瓶颈!");
+            }
+
+            if (report is not null)
+            {
+                PerformanceReportWriter.Write(report, options.OutputFile);
             }
 
             return 0;
@@ -166,7 +178,7 @@ public class ProfileCommand : ICommand
         Console.WriteLine("用法: profile <子命令> [参数]\n" +
                           "子命令:\n" +
                           "  start <文件> [名称]  - 开始性能分析\n" +
-                          "  stop                    - 停止性能分析\n" +
+                          "  stop [--perf] [--perf-output 文件] - 停止性能分析并输出报告\n" +
                           "  status                  - 查看分析状态\n" +
                           "  clear                   - 清除当前会话");
         return 1;

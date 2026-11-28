@@ -3,7 +3,7 @@ namespace Old8Lang.Profiler;
 /// <summary>
 /// Profiler 核心管理器
 /// </summary>
-public class ProfilerManager
+public class ProfilerManager : IDisposable
 {
     private ProfilingSession? _currentSession;
     private PerformanceCollector? _collector;
@@ -68,6 +68,7 @@ public class ProfilerManager
 
             _collector.StopProfiling();
             var summary = _analyzer.GenerateSummary(_currentSession);
+            _collector.Dispose();
 
             _currentSession = null;
             _collector = null;
@@ -245,10 +246,36 @@ public class ProfilerManager
                 {
                     // 忽略停止异常
                 }
+
+                _collector.Dispose();
             }
 
             _currentSession = null;
             _collector = null;
+        }
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        lock (_lockObject)
+        {
+            if (_collector is not null)
+            {
+                try
+                {
+                    _collector.StopProfiling();
+                }
+                catch
+                {
+                    // 会话可能已经停止，忽略重复停止异常。
+                }
+
+                _collector.Dispose();
+                _collector = null;
+            }
+
+            _currentSession = null;
         }
     }
 }

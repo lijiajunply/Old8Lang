@@ -20,6 +20,10 @@ public partial class VirtualMachine
             case OpCode.Throw:
             {
                 var exceptionValue = Stack.Pop();
+
+                // 异常断点：在 throw 点、按 caught/uncaught 分类决定是否暂停。
+                MaybePauseOnException(exceptionValue, frame, instruction);
+
                 // 快速路径：当前帧存在匹配的 catch 块时直接跳转，跳过 new VmException + .NET 栈回溯
                 if (TryHandleExceptionInline(exceptionValue, frame, frame.Function))
                     return;

@@ -132,7 +132,15 @@ public class DebugProfilerService
         {
             if (_profilerSessions.TryRemove(uri, out var session))
             {
-                return session.ProfilerManager.StopProfiling();
+                try
+                {
+                    return session.ProfilerManager.StopProfiling();
+                }
+                finally
+                {
+                    // 释放内存采样定时器，避免语言服务器长期运行后累积未释放的 Timer。
+                    session.ProfilerManager.Dispose();
+                }
             }
 
             return null;

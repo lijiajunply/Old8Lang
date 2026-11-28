@@ -1,4 +1,6 @@
 using System.IO.Pipelines;
+using System.Net;
+using System.Net.Sockets;
 using System.Text;
 using System.Text.Json.Nodes;
 using Old8Lang.Bytecode.Debugger;
@@ -109,13 +111,19 @@ public class VmDapServerTests : IDisposable
         Assert.Equal(3, frames[0]!["line"]!.GetValue<int>());
         var topFrameId = frames[0]!["id"]!.GetValue<int>();
 
-        // 6. scopes & variables (Locals + Globals)
+        // 6. scopes & variables (Locals + Globals + Memory & Runtime)
         var scopesResp = await client.SendRequestAsync("scopes", new JsonObject { ["frameId"] = topFrameId });
         var scopes = scopesResp["body"]!["scopes"]!.AsArray();
-        Assert.Equal(2, scopes.Count);
+        Assert.Equal(3, scopes.Count);
 
-        var localsRef = scopes[0]!["variablesReference"]!.GetValue<int>();
-        var globalsRef = scopes[1]!["variablesReference"]!.GetValue<int>();
+        var localsScope = scopes.Single(scope => scope!["name"]!.GetValue<string>() == "Locals");
+        var globalsScope = scopes.Single(scope => scope!["name"]!.GetValue<string>() == "Globals");
+        var runtimeScope = scopes.Single(scope => scope!["name"]!.GetValue<string>() == "Memory & Runtime");
+        Assert.True(runtimeScope!["expensive"]!.GetValue<bool>());
+
+        var localsRef = localsScope!["variablesReference"]!.GetValue<int>();
+        var globalsRef = globalsScope!["variablesReference"]!.GetValue<int>();
+        var runtimeRef = runtimeScope!["variablesReference"]!.GetValue<int>();
 
         var localsResp = await client.SendRequestAsync("variables", new JsonObject { ["variablesReference"] = localsRef });
         var locals = localsResp["body"]!["variables"]!.AsArray()
@@ -130,6 +138,13 @@ public class VmDapServerTests : IDisposable
             .ToDictionary(v => v!["name"]!.GetValue<string>(), v => v!["value"]!.GetValue<string>());
         Assert.Equal("10", globals["g"]);
 
+        var runtimeResp = await client.SendRequestAsync("variables", new JsonObject { ["variablesReference"] = runtimeRef });
+        var runtime = runtimeResp["body"]!["variables"]!.AsArray()
+            .ToDictionary(v => v!["name"]!.GetValue<string>(), v => v!["value"]!.GetValue<string>());
+        Assert.True(long.Parse(runtime["Managed heap (bytes)"]) > 0);
+        Assert.True(long.Parse(runtime["Total allocated (bytes)"]) > 0);
+        Assert.Contains("bytecode (VM)", runtime["Execution mode"]);
+
         // 7. evaluate expression
         var evalResp = await client.SendRequestAsync("evaluate", new JsonObject
         {
@@ -138,6 +153,20 @@ public class VmDapServerTests : IDisposable
         });
         Assert.True(evalResp["success"]!.GetValue<bool>());
         Assert.Equal("17", evalResp["body"]!["result"]!.GetValue<string>());
+
+        var evalPrecedence = await client.SendRequestAsync("evaluate", new JsonObject
+        {
+            ["expression"] = "10 - 3 - 2",
+            ["frameId"] = topFrameId
+        });
+        Assert.Equal("5", evalPrecedence["body"]!["result"]!.GetValue<string>());
+
+        var evalBoolean = await client.SendRequestAsync("evaluate", new JsonObject
+        {
+            ["expression"] = "!(total > g) && a is int",
+            ["frameId"] = topFrameId
+        });
+        Assert.Equal("true", evalBoolean["body"]!["result"]!.GetValue<string>());
 
         // 8. next (line-granular step over to line 4)
         var nextResp = await client.SendRequestAsync("next", new JsonObject { ["threadId"] = 1 });
@@ -225,6 +254,743 @@ public class VmDapServerTests : IDisposable
         await client.SendRequestAsync("disconnect", new JsonObject());
         await c2s.Writer.CompleteAsync();
         await serverTask.WaitAsync(TimeSpan.FromSeconds(5));
+    }
+
+    [Fact]
+    public async Task ClosureVariables_AreExposedInLocalsScope()
+    {
+        var scriptPath = Path.Combine(_tempDir, "closure.old8");
+        var source =
+            "func makeAdder(x: int) {\n" +       // line 1
+            "    f <- (y: int) -> {\n" +         // line 2
+            "        z <- x + y\n" +              // line 3
+            "        return z\n" +                // line 4
+            "    }\n" +                           // line 5
+            "    return f\n" +                    // line 6
+            "}\n" +                               // line 7
+            "add5 <- makeAdder(5)\n" +           // line 8
+            "res <- add5(3)\n";                  // line 9
+        File.WriteAllText(scriptPath, source);
+
+        var c2s = new Pipe();
+        var s2c = new Pipe();
+
+        using var server = new VmDapServer(c2s.Reader.AsStream(), s2c.Writer.AsStream());
+        var serverTask = server.RunAsync();
+        var client = new DapClientHarness(c2s.Writer.AsStream(), s2c.Reader.AsStream());
+
+        await client.SendRequestAsync("initialize", new JsonObject { ["adapterID"] = "old8lang" });
+        await client.WaitForEventAsync("initialized");
+        await client.SendRequestAsync("launch", new JsonObject { ["program"] = scriptPath });
+
+        var bpResp = await client.SendRequestAsync("setBreakpoints", new JsonObject
+        {
+            ["source"] = new JsonObject { ["path"] = scriptPath },
+            ["breakpoints"] = new JsonArray { new JsonObject { ["line"] = 3 } }
+        });
+        Assert.True(bpResp["body"]!["breakpoints"]!.AsArray()[0]!["verified"]!.GetValue<bool>());
+
+        await client.SendRequestAsync("configurationDone", new JsonObject());
+        var stopped = await client.WaitForEventAsync("stopped");
+        Assert.Equal("breakpoint", stopped["body"]!["reason"]!.GetValue<string>());
+
+        var stackResp = await client.SendRequestAsync("stackTrace", new JsonObject { ["threadId"] = 1 });
+        var frameId = stackResp["body"]!["stackFrames"]!.AsArray()[0]!["id"]!.GetValue<int>();
+
+        var scopesResp = await client.SendRequestAsync("scopes", new JsonObject { ["frameId"] = frameId });
+        var localsScope = scopesResp["body"]!["scopes"]!.AsArray()
+            .Single(scope => scope!["name"]!.GetValue<string>() == "Locals");
+        var localsResp = await client.SendRequestAsync("variables", new JsonObject
+        {
+            ["variablesReference"] = localsScope!["variablesReference"]!.GetValue<int>()
+        });
+        var locals = localsResp["body"]!["variables"]!.AsArray()
+            .ToDictionary(v => v!["name"]!.GetValue<string>(), v => v!["value"]!.GetValue<string>());
+
+        // 闭包捕获的 x 应出现在 Locals 中，且与当前帧参数 y 一起可读。
+        Assert.Equal("5", locals["x"]);
+        Assert.Equal("3", locals["y"]);
+
+        await client.SendRequestAsync("continue", new JsonObject { ["threadId"] = 1 });
+        await client.WaitForEventAsync("terminated");
+        await client.SendRequestAsync("disconnect", new JsonObject());
+        await c2s.Writer.CompleteAsync();
+        await serverTask.WaitAsync(TimeSpan.FromSeconds(5));
+    }
+
+    [Fact]
+    public async Task HitConditionBreakpoint_PausesOnlyOnRequestedHit()
+    {
+        var scriptPath = Path.Combine(_tempDir, "hit.old8");
+        var source =
+            "func collect() {\n" +                 // line 1
+            "    for i <- 0, i < 5, i <- i + 1 {\n" + // line 2
+            "        PrintLine(i)\n" +              // line 3
+            "    }\n" +                              // line 4
+            "}\n" +                                  // line 5
+            "collect()\n";                           // line 6
+        File.WriteAllText(scriptPath, source);
+
+        var (client, serverTask, c2s, server) = await StartSessionAsync(scriptPath);
+
+        var bpResp = await client.SendRequestAsync("setBreakpoints", new JsonObject
+        {
+            ["source"] = new JsonObject { ["path"] = scriptPath },
+            ["breakpoints"] = new JsonArray
+            {
+                new JsonObject { ["line"] = 3, ["hitCondition"] = "2" }
+            }
+        });
+        Assert.True(bpResp["body"]!["breakpoints"]!.AsArray()[0]!["verified"]!.GetValue<bool>());
+
+        await client.SendRequestAsync("configurationDone", new JsonObject());
+        var stopped = await client.WaitForEventAsync("stopped");
+        Assert.Equal("breakpoint", stopped["body"]!["reason"]!.GetValue<string>());
+
+        var stackResp = await client.SendRequestAsync("stackTrace", new JsonObject { ["threadId"] = 1 });
+        var frameId = stackResp["body"]!["stackFrames"]!.AsArray()[0]!["id"]!.GetValue<int>();
+        var evalI = await client.SendRequestAsync("evaluate", new JsonObject
+        {
+            ["expression"] = "i",
+            ["frameId"] = frameId
+        });
+        Assert.Equal("1", evalI["body"]!["result"]!.GetValue<string>()); // 第二次命中时 i == 1
+
+        await client.SendRequestAsync("continue", new JsonObject { ["threadId"] = 1 });
+        await client.WaitForEventAsync("terminated");
+
+        await client.SendRequestAsync("disconnect", new JsonObject());
+        await c2s.Writer.CompleteAsync();
+        await serverTask.WaitAsync(TimeSpan.FromSeconds(5));
+        server.Dispose();
+    }
+
+    [Fact]
+    public async Task Logpoint_EmitsOutputAndDoesNotPause()
+    {
+        var scriptPath = Path.Combine(_tempDir, "logpoint.old8");
+        var source =
+            "total <- 0\n" +                        // line 1
+            "for i <- 0, i < 3, i <- i + 1 {\n" +   // line 2
+            "    total <- total + i\n" +            // line 3
+            "}\n" +                                  // line 4
+            "PrintLine(total)\n";                    // line 5
+        File.WriteAllText(scriptPath, source);
+
+        var (client, serverTask, c2s, server) = await StartSessionAsync(scriptPath);
+
+        var bpResp = await client.SendRequestAsync("setBreakpoints", new JsonObject
+        {
+            ["source"] = new JsonObject { ["path"] = scriptPath },
+            ["breakpoints"] = new JsonArray
+            {
+                new JsonObject { ["line"] = 3, ["logMessage"] = "i={i}" }
+            }
+        });
+        Assert.True(bpResp["body"]!["breakpoints"]!.AsArray()[0]!["verified"]!.GetValue<bool>());
+
+        await client.SendRequestAsync("configurationDone", new JsonObject());
+
+        var output = await client.WaitForEventAsync("output");
+        Assert.Equal("console", output["body"]!["category"]!.GetValue<string>());
+        Assert.Contains("i=0", output["body"]!["output"]!.GetValue<string>());
+
+        // logpoint 不暂停：直接跑到终止
+        await client.WaitForEventAsync("terminated");
+        await client.SendRequestAsync("disconnect", new JsonObject());
+        await c2s.Writer.CompleteAsync();
+        await serverTask.WaitAsync(TimeSpan.FromSeconds(5));
+        server.Dispose();
+    }
+
+    [Fact]
+    public async Task CrossFileBreakpoint_AttachesAfterModuleLoadAndStopsInModule()
+    {
+        var libPath = Path.Combine(_tempDir, "mathlib.old8");
+        var libSource =
+            "func addBoth(a: int, b: int) -> int {\n" + // line 1
+            "    total <- a + b\n" +                    // line 2
+            "    return total\n" +                      // line 3
+            "}\n";                                      // line 4
+        File.WriteAllText(libPath, libSource);
+
+        var scriptPath = Path.Combine(_tempDir, "main.old8");
+        var source =
+            "import \"mathlib.old8\"\n" +              // line 1
+            "r <- addBoth(2, 3)\n" +                   // line 2
+            "PrintLine(r)\n";                           // line 3
+        File.WriteAllText(scriptPath, source);
+
+        var (client, serverTask, c2s, server) = await StartSessionAsync(scriptPath);
+
+        // launch 时模块尚未加载：先报未验证，模块加载后应自动补挂并发 breakpoint(changed)。
+        var bpResp = await client.SendRequestAsync("setBreakpoints", new JsonObject
+        {
+            ["source"] = new JsonObject { ["path"] = libPath },
+            ["breakpoints"] = new JsonArray { new JsonObject { ["line"] = 2 } }
+        });
+        var initialVerified = bpResp["body"]!["breakpoints"]!.AsArray()[0]!["verified"]!.GetValue<bool>();
+
+        await client.SendRequestAsync("configurationDone", new JsonObject());
+
+        var changed = await client.WaitForEventAsync("breakpoint");
+        Assert.Equal("changed", changed["body"]!["reason"]!.GetValue<string>());
+        Assert.True(changed["body"]!["breakpoint"]!["verified"]!.GetValue<bool>());
+
+        var stopped = await client.WaitForEventAsync("stopped");
+        Assert.Equal("breakpoint", stopped["body"]!["reason"]!.GetValue<string>());
+
+        var stackResp = await client.SendRequestAsync("stackTrace", new JsonObject { ["threadId"] = 1 });
+        var topFrame = stackResp["body"]!["stackFrames"]!.AsArray()[0]!;
+        Assert.Equal("addBoth", topFrame["name"]!.GetValue<string>());
+        Assert.Equal(2, topFrame["line"]!.GetValue<int>());
+        Assert.Equal(
+            Path.GetFullPath(libPath),
+            Path.GetFullPath(topFrame["source"]!["path"]!.GetValue<string>()));
+
+        // 模块未加载时的首次验证结果允许为 false（模块加载后已补挂）
+        _ = initialVerified;
+
+        await client.SendRequestAsync("continue", new JsonObject { ["threadId"] = 1 });
+        await client.WaitForEventAsync("terminated");
+        await client.SendRequestAsync("disconnect", new JsonObject());
+        await c2s.Writer.CompleteAsync();
+        await serverTask.WaitAsync(TimeSpan.FromSeconds(5));
+        server.Dispose();
+    }
+
+    [Fact]
+    public async Task CaughtExceptionBreakpoint_PausesAtThrowAndReportsExceptionInfo()
+    {
+        var scriptPath = Path.Combine(_tempDir, "caught.old8");
+        var source =
+            "try {\n" +                               // line 1
+            "    throw \"boom\"\n" +                  // line 2
+            "} catch (e) {\n" +                        // line 3
+            "    PrintLine(\"caught \" + e)\n" +       // line 4
+            "}\n";                                       // line 5
+        File.WriteAllText(scriptPath, source);
+
+        var (client, serverTask, c2s, server) = await StartSessionAsync(scriptPath);
+
+        var setResp = await client.SendRequestAsync("setExceptionBreakpoints", new JsonObject
+        {
+            ["filters"] = new JsonArray { "caught" }
+        });
+        Assert.True(setResp["success"]!.GetValue<bool>());
+
+        await client.SendRequestAsync("configurationDone", new JsonObject());
+        var stopped = await client.WaitForEventAsync("stopped");
+        Assert.Equal("exception", stopped["body"]!["reason"]!.GetValue<string>());
+
+        var info = await client.SendRequestAsync("exceptionInfo", new JsonObject { ["threadId"] = 1 });
+        Assert.True(info["success"]!.GetValue<bool>());
+        Assert.Contains("boom", info["body"]!["description"]!.GetValue<string>());
+
+        await client.SendRequestAsync("continue", new JsonObject { ["threadId"] = 1 });
+        await client.WaitForEventAsync("terminated");
+        await client.SendRequestAsync("disconnect", new JsonObject());
+        await c2s.Writer.CompleteAsync();
+        await serverTask.WaitAsync(TimeSpan.FromSeconds(5));
+        server.Dispose();
+    }
+
+    [Fact]
+    public async Task UncaughtExceptionBreakpoint_DoesNotPauseForCaughtException()
+    {
+        var scriptPath = Path.Combine(_tempDir, "caught-only.old8");
+        var source =
+            "try {\n" +
+            "    throw \"boom\"\n" +
+            "} catch (e) {\n" +
+            "    PrintLine(e)\n" +
+            "}\n" +
+            "PrintLine(\"done\")\n";
+        File.WriteAllText(scriptPath, source);
+
+        var (client, serverTask, c2s, server) = await StartSessionAsync(scriptPath);
+
+        await client.SendRequestAsync("setExceptionBreakpoints", new JsonObject
+        {
+            ["filters"] = new JsonArray { "uncaught" }
+        });
+
+        await client.SendRequestAsync("configurationDone", new JsonObject());
+        // 被 catch 的异常不应命中 uncaught 断点：直接正常结束
+        await client.WaitForEventAsync("terminated");
+        await client.SendRequestAsync("disconnect", new JsonObject());
+        await c2s.Writer.CompleteAsync();
+        await serverTask.WaitAsync(TimeSpan.FromSeconds(5));
+        server.Dispose();
+    }
+
+    [Fact]
+    public async Task UncaughtExceptionBreakpoint_PausesAtUncaughtThrow()
+    {
+        var scriptPath = Path.Combine(_tempDir, "uncaught.old8");
+        File.WriteAllText(scriptPath, "throw \"fatal\"\n");
+
+        var (client, serverTask, c2s, server) = await StartSessionAsync(scriptPath);
+
+        await client.SendRequestAsync("setExceptionBreakpoints", new JsonObject
+        {
+            ["filters"] = new JsonArray { "uncaught" }
+        });
+
+        await client.SendRequestAsync("configurationDone", new JsonObject());
+        var stopped = await client.WaitForEventAsync("stopped");
+        Assert.Equal("exception", stopped["body"]!["reason"]!.GetValue<string>());
+
+        await client.SendRequestAsync("continue", new JsonObject { ["threadId"] = 1 });
+        await client.WaitForEventAsync("terminated");
+        await client.SendRequestAsync("disconnect", new JsonObject());
+        await c2s.Writer.CompleteAsync();
+        await serverTask.WaitAsync(TimeSpan.FromSeconds(5));
+        server.Dispose();
+    }
+
+    [Fact]
+    public async Task DisassembleAndSourceRequests_ReturnBytecodeAndFileContent()
+    {
+        var scriptPath = Path.Combine(_tempDir, "inspect.old8");
+        var source = "a <- 1\nb <- 2\nPrintLine(a + b)\n";
+        File.WriteAllText(scriptPath, source);
+
+        var (client, serverTask, c2s, server) = await StartSessionAsync(scriptPath);
+
+        await client.SendRequestAsync("setBreakpoints", new JsonObject
+        {
+            ["source"] = new JsonObject { ["path"] = scriptPath },
+            ["breakpoints"] = new JsonArray { new JsonObject { ["line"] = 2 } }
+        });
+        await client.SendRequestAsync("configurationDone", new JsonObject());
+        await client.WaitForEventAsync("stopped");
+
+        var stack = await client.SendRequestAsync("stackTrace", new JsonObject { ["threadId"] = 1 });
+        var frame = stack["body"]!["stackFrames"]!.AsArray()[0]!;
+        var reference = frame["instructionPointerReference"]!.GetValue<string>();
+        Assert.Contains("@", reference);
+
+        var disasm = await client.SendRequestAsync("disassemble", new JsonObject
+        {
+            ["memoryReference"] = reference,
+            ["offset"] = 0,
+            ["instructionOffset"] = 0,
+            ["instructionCount"] = 20
+        });
+        Assert.True(disasm["success"]!.GetValue<bool>());
+        var instructions = disasm["body"]!["instructions"]!.AsArray();
+        Assert.NotEmpty(instructions);
+        Assert.False(string.IsNullOrWhiteSpace(instructions[0]!["instruction"]!.GetValue<string>()));
+
+        var sourceResp = await client.SendRequestAsync("source", new JsonObject
+        {
+            ["source"] = new JsonObject { ["path"] = scriptPath },
+            ["sourceReference"] = 0
+        });
+        Assert.True(sourceResp["success"]!.GetValue<bool>());
+        Assert.Contains("a <- 1", sourceResp["body"]!["content"]!.GetValue<string>());
+
+        await client.SendRequestAsync("continue", new JsonObject { ["threadId"] = 1 });
+        await client.WaitForEventAsync("terminated");
+        await client.SendRequestAsync("disconnect", new JsonObject());
+        await c2s.Writer.CompleteAsync();
+        await serverTask.WaitAsync(TimeSpan.FromSeconds(5));
+        server.Dispose();
+    }
+
+    [Fact]
+    public async Task Attach_RequiresValidAuthToken()
+    {
+        var scriptPath = Path.Combine(_tempDir, "secure.old8");
+        File.WriteAllText(scriptPath, "PrintLine(1)\n");
+
+        var c2s = new Pipe();
+        var s2c = new Pipe();
+        var server = new VmDapServer(c2s.Reader.AsStream(), s2c.Writer.AsStream(), authToken: "s3cret");
+        var serverTask = server.RunAsync();
+        var client = new DapClientHarness(c2s.Writer.AsStream(), s2c.Reader.AsStream());
+
+        await client.SendRequestAsync("initialize", new JsonObject { ["adapterID"] = "old8lang" });
+        await client.WaitForEventAsync("initialized");
+
+        var denied = await client.SendRequestAsync("attach", new JsonObject { ["program"] = scriptPath });
+        Assert.False(denied["success"]!.GetValue<bool>());
+        Assert.Contains("authToken", denied["message"]!.GetValue<string>());
+
+        var allowed = await client.SendRequestAsync("attach", new JsonObject
+        {
+            ["program"] = scriptPath,
+            ["authToken"] = "s3cret"
+        });
+        Assert.True(allowed["success"]!.GetValue<bool>());
+
+        await client.SendRequestAsync("disconnect", new JsonObject());
+        await c2s.Writer.CompleteAsync();
+        await serverTask.WaitAsync(TimeSpan.FromSeconds(5));
+        server.Dispose();
+    }
+
+    [Fact]
+    public async Task PathMapping_MapsProgramAndBreakpointsBetweenClientAndServer()
+    {
+        var scriptPath = Path.Combine(_tempDir, "mapped.old8");
+        File.WriteAllText(scriptPath, "x <- 1\nPrintLine(x)\n");
+
+        var (client, serverTask, c2s, server) = await StartSessionAsync(
+            scriptPath,
+            launchArguments: new JsonObject
+            {
+                ["program"] = "SRC:/mapped.old8",
+                ["cwd"] = "SRC:/",
+                ["pathMappings"] = new JsonArray
+                {
+                    new JsonObject { ["localRoot"] = "SRC:", ["remoteRoot"] = _tempDir }
+                }
+            });
+
+        var setResp = await client.SendRequestAsync("setBreakpoints", new JsonObject
+        {
+            ["source"] = new JsonObject { ["path"] = "SRC:/mapped.old8" },
+            ["breakpoints"] = new JsonArray { new JsonObject { ["line"] = 2 } }
+        });
+        Assert.True(setResp["body"]!["breakpoints"]!.AsArray()[0]!["verified"]!.GetValue<bool>());
+
+        await client.SendRequestAsync("configurationDone", new JsonObject());
+        var stopped = await client.WaitForEventAsync("stopped");
+        Assert.Equal("breakpoint", stopped["body"]!["reason"]!.GetValue<string>());
+
+        var stack = await client.SendRequestAsync("stackTrace", new JsonObject { ["threadId"] = 1 });
+        var frame = stack["body"]!["stackFrames"]!.AsArray()[0]!;
+        Assert.Equal(2, frame["line"]!.GetValue<int>());
+        Assert.Contains("SRC:", frame["source"]!["path"]!.GetValue<string>());
+
+        await client.SendRequestAsync("continue", new JsonObject { ["threadId"] = 1 });
+        await client.WaitForEventAsync("terminated");
+        await client.SendRequestAsync("disconnect", new JsonObject());
+        await c2s.Writer.CompleteAsync();
+        await serverTask.WaitAsync(TimeSpan.FromSeconds(5));
+        server.Dispose();
+    }
+
+    [Fact]
+    public async Task InterpreterMode_PausesAtBreakpointAndEvaluatesExpressions()
+    {
+        var scriptPath = Path.Combine(_tempDir, "interp.old8");
+        File.WriteAllText(scriptPath,
+            "x <- 1\n" +
+            "y <- 2\n" +
+            "total <- x + y\n" +
+            "PrintLine(total)\n");
+
+        var session = await StartSessionAsync(scriptPath, launchArguments: new JsonObject { ["mode"] = "interpreter" });
+        var client = session.Client;
+
+        await client.SendRequestAsync("setBreakpoints", new JsonObject
+        {
+            ["source"] = new JsonObject { ["path"] = scriptPath },
+            ["breakpoints"] = new JsonArray { new JsonObject { ["line"] = 3 } }
+        });
+
+        await client.SendRequestAsync("configurationDone", new JsonObject());
+
+        var stopped = await client.WaitForEventAsync("stopped");
+        Assert.Equal("breakpoint", stopped["body"]!["reason"]!.GetValue<string>());
+
+        var stack = await client.SendRequestAsync("stackTrace", new JsonObject { ["threadId"] = 1 });
+        var frames = stack["body"]!["stackFrames"]!.AsArray();
+        Assert.True(frames.Count >= 1);
+        Assert.Equal("main", frames[0]!["name"]!.GetValue<string>());
+
+        var scopes = await client.SendRequestAsync("scopes", new JsonObject { ["frameId"] = 1 });
+        var scopeList = scopes["body"]!["scopes"]!.AsArray();
+        var localsRef = scopeList.First(s => s!["name"]!.GetValue<string>() == "Locals")!["variablesReference"]!.GetValue<int>();
+        var variables = await client.SendRequestAsync("variables", new JsonObject { ["variablesReference"] = localsRef });
+        var values = variables["body"]!["variables"]!.AsArray()
+            .ToDictionary(v => v!["name"]!.GetValue<string>(), v => v!["value"]!.GetValue<string>());
+        Assert.Equal("1", values["x"]);
+        Assert.Equal("2", values["y"]);
+
+        var evaluate = await client.SendRequestAsync("evaluate", new JsonObject
+        {
+            ["expression"] = "x + y",
+            ["frameId"] = 1
+        });
+        Assert.Equal("3", evaluate["body"]!["result"]!.GetValue<string>());
+
+        await client.SendRequestAsync("next", new JsonObject());
+        var stoppedAgain = await client.WaitForEventAsync("stopped");
+        Assert.Equal("step", stoppedAgain["body"]!["reason"]!.GetValue<string>());
+
+        await client.SendRequestAsync("continue", new JsonObject());
+        await client.WaitForEventAsync("terminated");
+
+        await client.SendRequestAsync("disconnect", new JsonObject());
+        await session.ClientToServer.Writer.CompleteAsync();
+        await session.ServerTask.WaitAsync(TimeSpan.FromSeconds(5));
+        session.Server.Dispose();
+    }
+
+    [Fact]
+    public async Task InterpreterMode_ReportsNestedFramesAndPerFrameLocals()
+    {
+        var scriptPath = Path.Combine(_tempDir, "interp_nested.old8");
+        File.WriteAllText(scriptPath,
+            "func inner(a:int) -> int {\n" +
+            "    b <- a + 1\n" +
+            "    return b\n" +
+            "}\n" +
+            "func outer() -> int {\n" +
+            "    seed <- 10\n" +
+            "    return inner(seed)\n" +
+            "}\n" +
+            "result <- outer()\n" +
+            "PrintLine(result)\n");
+
+        var session = await StartSessionAsync(scriptPath, launchArguments: new JsonObject { ["mode"] = "interpreter" });
+        var client = session.Client;
+
+        await client.SendRequestAsync("setBreakpoints", new JsonObject
+        {
+            ["source"] = new JsonObject { ["path"] = scriptPath },
+            ["breakpoints"] = new JsonArray { new JsonObject { ["line"] = 3 } }
+        });
+        await client.SendRequestAsync("configurationDone", new JsonObject());
+
+        var stopped = await client.WaitForEventAsync("stopped");
+        Assert.Equal("breakpoint", stopped["body"]!["reason"]!.GetValue<string>());
+
+        var stack = await client.SendRequestAsync("stackTrace", new JsonObject { ["threadId"] = 1 });
+        var frames = stack["body"]!["stackFrames"]!.AsArray();
+        Assert.True(frames.Count >= 2);
+        Assert.Equal("inner", frames[0]!["name"]!.GetValue<string>());
+        Assert.Equal(3, frames[0]!["line"]!.GetValue<int>());
+        Assert.Equal("outer", frames[1]!["name"]!.GetValue<string>());
+        Assert.Equal(7, frames[1]!["line"]!.GetValue<int>());
+
+        var innerValues = await ReadLocalsAsync(client, 1);
+        Assert.Equal("10", innerValues["a"]);
+        Assert.Equal("11", innerValues["b"]);
+
+        var evaluateOuter = await client.SendRequestAsync("evaluate", new JsonObject
+        {
+            ["expression"] = "seed",
+            ["frameId"] = 2
+        });
+        Assert.Equal("10", evaluateOuter["body"]!["result"]!.GetValue<string>());
+
+        await client.SendRequestAsync("continue", new JsonObject());
+        await client.WaitForEventAsync("terminated");
+
+        await client.SendRequestAsync("disconnect", new JsonObject());
+        await session.ClientToServer.Writer.CompleteAsync();
+        await session.ServerTask.WaitAsync(TimeSpan.FromSeconds(5));
+        session.Server.Dispose();
+    }
+
+    [Fact]
+    public async Task InterpreterMode_StepIntoStopsInsideCallee()
+    {
+        var scriptPath = Path.Combine(_tempDir, "interp_stepin.old8");
+        File.WriteAllText(scriptPath,
+            "func outer() -> int {\n" +
+            "    seed <- 10\n" +
+            "    return seed\n" +
+            "}\n" +
+            "result <- outer()\n" +
+            "PrintLine(result)\n");
+
+        var session = await StartSessionAsync(scriptPath, launchArguments: new JsonObject { ["mode"] = "interpreter" });
+        var client = session.Client;
+
+        await client.SendRequestAsync("setBreakpoints", new JsonObject
+        {
+            ["source"] = new JsonObject { ["path"] = scriptPath },
+            ["breakpoints"] = new JsonArray { new JsonObject { ["line"] = 5 } }
+        });
+        await client.SendRequestAsync("configurationDone", new JsonObject());
+
+        var stopped = await client.WaitForEventAsync("stopped");
+        Assert.Equal("breakpoint", stopped["body"]!["reason"]!.GetValue<string>());
+
+        await client.SendRequestAsync("stepIn", new JsonObject());
+        var stepped = await client.WaitForEventAsync("stopped");
+        Assert.Equal("step", stepped["body"]!["reason"]!.GetValue<string>());
+
+        var stack = await client.SendRequestAsync("stackTrace", new JsonObject { ["threadId"] = 1 });
+        var frames = stack["body"]!["stackFrames"]!.AsArray();
+        Assert.Equal("outer", frames[0]!["name"]!.GetValue<string>());
+        Assert.Equal(2, frames[0]!["line"]!.GetValue<int>());
+
+        await client.SendRequestAsync("continue", new JsonObject());
+        await client.WaitForEventAsync("terminated");
+
+        await client.SendRequestAsync("disconnect", new JsonObject());
+        await session.ClientToServer.Writer.CompleteAsync();
+        await session.ServerTask.WaitAsync(TimeSpan.FromSeconds(5));
+        session.Server.Dispose();
+    }
+
+    [Fact]
+    public async Task InterpreterMode_StopsInImportedModuleFunction()
+    {
+        var scriptPath = Path.Combine(_tempDir, "interp_import_main.old8");
+        var modulePath = Path.Combine(_tempDir, "interp_mathlib.old8");
+        File.WriteAllText(scriptPath,
+            "import \"interp_mathlib.old8\"\n" +
+            "PrintLine(addBoth(2, 3))\n");
+        File.WriteAllText(modulePath,
+            "func addBoth(a:int, b:int) -> int {\n" +
+            "    return a + b\n" +
+            "}\n");
+
+        var session = await StartSessionAsync(scriptPath, launchArguments: new JsonObject { ["mode"] = "interpreter" });
+        var client = session.Client;
+
+        await client.SendRequestAsync("setBreakpoints", new JsonObject
+        {
+            ["source"] = new JsonObject { ["path"] = modulePath },
+            ["breakpoints"] = new JsonArray { new JsonObject { ["line"] = 2 } }
+        });
+        await client.SendRequestAsync("configurationDone", new JsonObject());
+
+        var stopped = await client.WaitForEventAsync("stopped");
+        Assert.Equal("breakpoint", stopped["body"]!["reason"]!.GetValue<string>());
+
+        var stack = await client.SendRequestAsync("stackTrace", new JsonObject { ["threadId"] = 1 });
+        var frames = stack["body"]!["stackFrames"]!.AsArray();
+        Assert.Equal("addBoth", frames[0]!["name"]!.GetValue<string>());
+        var location = frames[0]!["source"]!["path"]!.GetValue<string>();
+        Assert.Equal(Path.GetFullPath(modulePath), Path.GetFullPath(location));
+
+        var values = await ReadLocalsAsync(client, 1);
+        Assert.Equal("2", values["a"]);
+        Assert.Equal("3", values["b"]);
+
+        await client.SendRequestAsync("continue", new JsonObject());
+        await client.WaitForEventAsync("terminated");
+
+        await client.SendRequestAsync("disconnect", new JsonObject());
+        await session.ClientToServer.Writer.CompleteAsync();
+        await session.ServerTask.WaitAsync(TimeSpan.FromSeconds(5));
+        session.Server.Dispose();
+    }
+
+    [Fact]
+    public async Task InterpreterMode_UncaughtExceptionBreakpointPausesWithInfo()
+    {
+        var scriptPath = Path.Combine(_tempDir, "interp_throw.old8");
+        File.WriteAllText(scriptPath, "throw \"fatal\"\n");
+
+        var session = await StartSessionAsync(scriptPath, launchArguments: new JsonObject { ["mode"] = "interpreter" });
+        var client = session.Client;
+
+        await client.SendRequestAsync("setExceptionBreakpoints", new JsonObject
+        {
+            ["filters"] = new JsonArray { "uncaught" }
+        });
+        await client.SendRequestAsync("configurationDone", new JsonObject());
+
+        var stopped = await client.WaitForEventAsync("stopped");
+        Assert.Equal("exception", stopped["body"]!["reason"]!.GetValue<string>());
+
+        var info = await client.SendRequestAsync("exceptionInfo", new JsonObject { ["threadId"] = 1 });
+        Assert.Contains("fatal", info["body"]!["description"]!.GetValue<string>());
+
+        await client.SendRequestAsync("continue", new JsonObject());
+        await client.WaitForEventAsync("terminated");
+
+        await client.SendRequestAsync("disconnect", new JsonObject());
+        await session.ClientToServer.Writer.CompleteAsync();
+        await session.ServerTask.WaitAsync(TimeSpan.FromSeconds(5));
+        session.Server.Dispose();
+    }
+
+    private static async Task<Dictionary<string, string>> ReadLocalsAsync(DapClientHarness client, int frameId)
+    {
+        var scopes = await client.SendRequestAsync("scopes", new JsonObject { ["frameId"] = frameId });
+        var scopeList = scopes["body"]!["scopes"]!.AsArray();
+        var localsRef = scopeList.First(s => s!["name"]!.GetValue<string>() == "Locals")!["variablesReference"]!.GetValue<int>();
+        var variables = await client.SendRequestAsync("variables", new JsonObject { ["variablesReference"] = localsRef });
+        return variables["body"]!["variables"]!.AsArray()
+            .ToDictionary(v => v!["name"]!.GetValue<string>(), v => v!["value"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task TcpAttach_ServesDapSessionOverNetworkStream()
+    {
+        var scriptPath = Path.Combine(_tempDir, "tcp.old8");
+        File.WriteAllText(scriptPath, "PrintLine(42)\n");
+
+        var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+
+        var serverTask = Task.Run(async () =>
+        {
+            using var accepted = await listener.AcceptTcpClientAsync();
+            await using var stream = accepted.GetStream();
+            using var server = new VmDapServer(stream, stream, authToken: "tcp-token");
+            await server.RunAsync();
+        });
+
+        using var tcp = new TcpClient();
+        await tcp.ConnectAsync(IPAddress.Loopback, port);
+        await using var clientStream = tcp.GetStream();
+        var client = new DapClientHarness(clientStream, clientStream);
+
+        await client.SendRequestAsync("initialize", new JsonObject { ["adapterID"] = "old8lang" });
+        await client.WaitForEventAsync("initialized");
+        var launch = await client.SendRequestAsync("attach", new JsonObject
+        {
+            ["program"] = scriptPath,
+            ["authToken"] = "tcp-token"
+        });
+        Assert.True(launch["success"]!.GetValue<bool>());
+
+        await client.SendRequestAsync("configurationDone", new JsonObject());
+        await client.WaitForEventAsync("terminated");
+        await client.SendRequestAsync("disconnect", new JsonObject());
+        await serverTask.WaitAsync(TimeSpan.FromSeconds(5));
+        listener.Stop();
+    }
+
+    private async Task<(DapClientHarness Client, Task ServerTask, Pipe ClientToServer, VmDapServer Server)>
+        StartSessionAsync(
+            string scriptPath,
+            string? authToken = null,
+            string? defaultProgram = null,
+            JsonObject? launchArguments = null)
+    {
+        var c2s = new Pipe();
+        var s2c = new Pipe();
+        var server = new VmDapServer(
+            c2s.Reader.AsStream(),
+            s2c.Writer.AsStream(),
+            authToken: authToken,
+            defaultProgramPath: defaultProgram);
+        var serverTask = server.RunAsync();
+        var client = new DapClientHarness(c2s.Writer.AsStream(), s2c.Reader.AsStream());
+
+        await client.SendRequestAsync("initialize", new JsonObject { ["adapterID"] = "old8lang" });
+        await client.WaitForEventAsync("initialized");
+        var launchArgs = new JsonObject
+        {
+            ["program"] = scriptPath,
+            ["cwd"] = _tempDir
+        };
+        if (launchArguments != null)
+        {
+            foreach (var (key, value) in launchArguments)
+            {
+                launchArgs[key] = value?.DeepClone();
+            }
+        }
+
+        var launchResp = await client.SendRequestAsync("launch", launchArgs);
+        Assert.True(launchResp["success"]!.GetValue<bool>());
+
+        return (client, serverTask, c2s, server);
     }
 
     private sealed class DapClientHarness(Stream toServer, Stream fromServer)

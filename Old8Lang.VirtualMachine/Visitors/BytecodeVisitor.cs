@@ -83,8 +83,14 @@ public partial class BytecodeVisitor(BytecodeCompiler compiler) : IBytecodeVisit
     /// </summary>
     protected void Emit(OpCode opCode, object? operand = null)
     {
+        // 解析器构造的 SourcePosition 不一定带文件名（导入模块的路径在 ModuleLoader 里），
+        // 因此这里回退到编译器记录的当前源文件，保证每条指令都能归属到真实文件。
+        var sourceFile = string.IsNullOrWhiteSpace(_currentPosition.FileName)
+            ? _compiler.SourceFilePath
+            : _currentPosition.FileName;
+
         _instructions.Add(new Instruction(opCode, operand)
-            .WithDebugInfo(_currentPosition.FileName, _currentPosition.Line, _currentPosition.Column));
+            .WithDebugInfo(sourceFile, _currentPosition.Line, _currentPosition.Column));
         UpdateStackSize(opCode);
     }
 

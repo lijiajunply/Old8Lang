@@ -298,6 +298,6 @@ public class ReportGenerator
         ReportFormat format = ReportFormat.Text)
     {
         var report = GenerateReport(summary, format);
-        await File.WriteAllTextAsync(filePath, report, Encoding.UTF8);
+        await File.WriteAllTextAsync(filePath, report, new UTF8Encoding(false));
     }
 }

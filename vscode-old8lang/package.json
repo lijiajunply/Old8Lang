@@ -135,6 +135,10 @@
       {
         "command": "old8lang.showReferences",
         "title": "Old8Lang: 显示引用"
+      },
+      {
+        "command": "old8lang.profileFile",
+        "title": "Old8Lang: 性能与内存分析当前文件"
       }
     ],
     "breakpoints": [
@@ -184,6 +188,47 @@
                 "default": false
               }
             }
+          },
+          "attach": {
+            "properties": {
+              "host": {
+                "type": "string",
+                "description": "DAP 服务端监听地址",
+                "default": "127.0.0.1"
+              },
+              "port": {
+                "type": "number",
+                "description": "DAP 服务端监听端口",
+                "default": 4711
+              },
+              "authToken": {
+                "type": "string",
+                "description": "与服务端 --auth-token 一致的访问令牌（连接非回环地址时必须）"
+              },
+              "program": {
+                "type": "string",
+                "description": "服务端要调试的 .old8 文件路径（可省略，由服务端 --program 指定）"
+              },
+              "cwd": {
+                "type": "string",
+                "description": "服务端工作目录（可省略）"
+              },
+              "pathMappings": {
+                "type": "array",
+                "description": "本地与远端路径映射（localRoot ↔ remoteRoot）",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "localRoot": {
+                      "type": "string"
+                    },
+                    "remoteRoot": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "initialConfigurations": [
@@ -191,6 +236,22 @@
             "type": "old8lang",
             "request": "launch",
             "name": "Old8Lang: 调试当前文件",
+            "program": "${file}",
+            "cwd": "${workspaceFolder}",
+            "stopOnEntry": false
+          },
+          {
+            "type": "old8lang",
+            "request": "attach",
+            "name": "Old8Lang: 附加到远程调试端口",
+            "host": "127.0.0.1",
+            "port": 4711,
+            "authToken": "${input:old8langAuthToken}"
+          },
+          {
+            "type": "old8lang",
+            "request": "launch",
+            "name": "Old8Lang: 调试当前文件（hitCondition/logpoint 可用）",
             "program": "${file}",
             "cwd": "${workspaceFolder}",
             "stopOnEntry": false
@@ -207,6 +268,24 @@
               "program": "^\"\\${file}\"",
               "cwd": "^\"\\${workspaceFolder}\"",
               "stopOnEntry": false
+            }
+          },
+          {
+            "label": "Old8Lang: Attach",
+            "description": "连接到 `Old8Lang.App --dap --listen host:port` 启动的远程调试服务",
+            "body": {
+              "type": "old8lang",
+              "request": "attach",
+              "name": "Old8Lang: 附加到远程调试端口",
+              "host": "^\"\\${1:127.0.0.1}\"",
+              "port": "${2:4711}",
+              "authToken": "${3:token}",
+              "pathMappings": [
+                {
+                  "localRoot": "${workspaceFolder}",
+                  "remoteRoot": "/remote/project"
+                }
+              ]
             }
           }
         ]
@@ -267,6 +346,14 @@
           }
         }
       }
+    ],
+    "inputs": [
+      {
+        "id": "old8langAuthToken",
+        "type": "promptString",
+        "description": "远程 DAP 访问令牌（与服务端 --auth-token 一致）",
+        "password": true
+      }
     ]
   },
   "scripts": {
@@ -275,7 +362,7 @@
     "bundle": "esbuild src/extension.ts --bundle --platform=node --target=node18 --external:vscode --outfile=out/extension.js --sourcemap",
     "watch": "tsc -watch -p ./",
     "lint": "eslint src --ext ts",
-    "test": "node test/run-tests.js",
+    "test": "tsc -p ./ && node test/run-tests.js",
     "package:vsix": "npm run prepare:server && vsce package --no-dependencies",
     "prepare:server": "dotnet publish ../Old8Lang.LanguageServer/Old8Lang.LanguageServer.csproj -c Release -o server --nologo"
   },

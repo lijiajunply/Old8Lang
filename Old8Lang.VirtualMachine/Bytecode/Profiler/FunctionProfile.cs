@@ -22,4 +22,7 @@ public class FunctionProfile
 
     /// <summary>最大执行时间（毫秒）</summary>
     public double MaxTime { get; set; }
+
+    /// <summary>该函数（含其调用链）累计分配的字节数，来自线程分配计数器差值。</summary>
+    public long AllocatedBytes { get; set; }
 }

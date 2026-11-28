@@ -1,4 +1,5 @@
 using Old8Lang.AST.Expression;
+using Old8Lang.Debugging;
 using Old8Lang.Interpreter;
 
 namespace Old8Lang.Debugger;
@@ -170,15 +171,13 @@ public class VariableWatcher
     /// <returns>评估结果</returns>
     private static LangValueType? EvaluateExpression(string expression, VariateManager manager)
     {
-        // 简单变量名
-        if (IsValidIdentifier(expression))
+        var provider = new LangValueDebugVariableProvider(manager);
+        if (!DebugExpressionEvaluator.Shared.TryEvaluate(expression, provider, out var result, out _))
         {
-            return manager.GetValue(new LangId(expression));
+            return null;
         }
 
-        // 对于更复杂的表达式，这里可以扩展
-        // 目前只支持简单的变量名
-        return null;
+        return result as LangValueType ?? LangValueType.ObjToValue(result);
     }
 
     /// <summary>

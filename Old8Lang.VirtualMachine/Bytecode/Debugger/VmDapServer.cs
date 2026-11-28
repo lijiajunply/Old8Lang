@@ -1,10 +1,15 @@
 using System.Collections;
+using System.Diagnostics;
 using System.Globalization;
 using System.Text;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+using System.Security.Cryptography;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Metadata;
+using Old8Lang.Bytecode.Profiler;
 using Old8Lang.Bytecode.VM;
+using Old8Lang.Debugging;
 using Old8Lang.LangParser;
 using Old8Lang.ModuleSystem.StandardLibrary;
 
@@ -14,13 +19,21 @@ namespace Old8Lang.Bytecode.Debugger;
 /// 基于 <see cref="VirtualMachine"/> 与 <see cref="VMDebugger"/> 的 Debug Adapter Protocol (DAP) 服务端实现。
 /// 采用标准 <c>Content-Length</c> 帧协议，支持在 CLI（<c>Old8Lang.App --dap</c>）与进程内流测试中复用。
 /// </summary>
-public sealed class VmDapServer : IDisposable
+public sealed partial class VmDapServer : IDisposable
 {
     private const int MainThreadId = 1;
+    private const int RuntimeScopeBase = 500_000;
+
+    private static readonly IReadOnlyDictionary<string, object?> EmptyVariables =
+        new Dictionary<string, object?>(StringComparer.Ordinal);
 
     private sealed class DapAbortException : Exception;
 
-    private sealed record PendingLineBreakpoint(int Line, string? Condition);
+    private sealed record PendingLineBreakpoint(
+        int Line,
+        string? Condition,
+        string? HitCondition = null,
+        string? LogMessage = null);
     private sealed record PendingFunctionBreakpoint(string Name, string? Condition);
 
     private sealed class PausedFrameSnapshot
@@ -30,6 +43,7 @@ public sealed class VmDapServer : IDisposable
         public required string SourcePath { get; init; }
         public required int Line { get; init; }
         public required int Column { get; init; }
+        public required string InstructionPointerReference { get; init; }
         public required Dictionary<string, object?> Locals { get; init; }
     }
 
@@ -57,9 +71,19 @@ public sealed class VmDapServer : IDisposable
     private string? _workingDirectory;
     private bool _stopOnEntry;
     private bool _noDebug;
+    private bool _stopOnCaughtExceptions;
+    private bool _stopOnUncaughtExceptions;
+    private string? _pausedExceptionDescription;
+    private string? _pausedExceptionType;
 
     private readonly Dictionary<string, List<PendingLineBreakpoint>> _lineBreakpoints = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<PendingFunctionBreakpoint> _functionBreakpoints = [];
+
+    private PathMapper _pathMapper = PathMapper.Empty;
+    private BytecodeFile? _bytecodeFile;
+
+    private readonly Dictionary<string, int> _sourceReferences = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<int, string> _sourceReferencePaths = new();
 
     private VirtualMachine? _vm;
     private VMDebugger? _debugger;
@@ -67,14 +91,21 @@ public sealed class VmDapServer : IDisposable
     private PausedSnapshot? _pausedSnapshot;
     private int _pausedTopLine;
 
+    private readonly string? _expectedAuthToken;
+    private readonly string? _defaultProgramPath;
+
     public VmDapServer(
         Stream input,
         Stream output,
-        StandardLibraryCatalog? standardLibraries = null)
+        StandardLibraryCatalog? standardLibraries = null,
+        string? authToken = null,
+        string? defaultProgramPath = null)
     {
         _input = input ?? throw new ArgumentNullException(nameof(input));
         _output = output ?? throw new ArgumentNullException(nameof(output));
         _standardLibraries = standardLibraries ?? StandardLibraryRegistry.DefaultCatalog;
+        _expectedAuthToken = string.IsNullOrWhiteSpace(authToken) ? null : authToken;
+        _defaultProgramPath = string.IsNullOrWhiteSpace(defaultProgramPath) ? null : defaultProgramPath;
     }
 
     /// <summary>主消息循环：读取 DAP 请求并派发处理，直至收到 disconnect 或输入流关闭。</summary>
@@ -146,6 +177,15 @@ public sealed class VmDapServer : IDisposable
                 case "launch":
                     HandleLaunch(requestSeq, args);
                     break;
+                case "attach":
+                    HandleAttach(requestSeq, args);
+                    break;
+                case "disassemble":
+                    HandleDisassemble(requestSeq, args);
+                    break;
+                case "source":
+                    HandleSource(requestSeq, args);
+                    break;
                 case "setBreakpoints":
                     HandleSetBreakpoints(requestSeq, args);
                     break;
@@ -153,7 +193,10 @@ public sealed class VmDapServer : IDisposable
                     HandleSetFunctionBreakpoints(requestSeq, args);
                     break;
                 case "setExceptionBreakpoints":
-                    SendSuccessResponse(requestSeq, command, new JsonObject());
+                    HandleSetExceptionBreakpoints(requestSeq, args);
+                    break;
+                case "exceptionInfo":
+                    HandleExceptionInfo(requestSeq, args);
                     break;
                 case "configurationDone":
                     HandleConfigurationDone(requestSeq);
@@ -213,7 +256,30 @@ public sealed class VmDapServer : IDisposable
             ["supportsFunctionBreakpoints"] = true,
             ["supportsConditionalBreakpoints"] = true,
             ["supportsEvaluateForHovers"] = true,
+            ["supportsHitConditionalBreakpoints"] = true,
+            ["supportsLogPoints"] = true,
             ["supportsTerminateRequest"] = true,
+            ["supportsExceptionInfoRequest"] = true,
+            ["exceptionBreakpointFilters"] = new JsonArray
+            {
+                new JsonObject
+                {
+                    ["filter"] = "uncaught",
+                    ["label"] = "Uncaught Exceptions",
+                    ["default"] = true,
+                    ["description"] = "在不会被任何 catch 捕获的 throw 处暂停"
+                },
+                new JsonObject
+                {
+                    ["filter"] = "caught",
+                    ["label"] = "Caught Exceptions",
+                    ["default"] = false,
+                    ["description"] = "在所有 throw 处暂停（含会被 catch 捕获的）"
+                }
+            },
+            ["supportsDisassembleRequest"] = true,
+            ["supportsInstructionBreakpoints"] = false,
+            ["supportsDelayedStackTraceLoading"] = true,
             ["supportsStepBack"] = false,
             ["supportsRestartRequest"] = false,
             ["supportsSingleThreadExecutionRequests"] = false
@@ -225,21 +291,45 @@ public sealed class VmDapServer : IDisposable
 
     private void HandleLaunch(int requestSeq, JsonObject? args)
     {
-        var program = args?["program"]?.GetValue<string>();
-        if (string.IsNullOrWhiteSpace(program))
+        StartDebugSession(requestSeq, "launch", args);
+    }
+
+    private void HandleAttach(int requestSeq, JsonObject? args)
+    {
+        StartDebugSession(requestSeq, "attach", args);
+    }
+
+    private void StartDebugSession(int requestSeq, string command, JsonObject? args)
+    {
+        if (!CheckAuthToken(requestSeq, command, args))
         {
-            SendErrorResponse(requestSeq, "launch", "launch 请求缺少必需的 program 字段。");
             return;
         }
 
+        ApplyPathMappings(args);
+
+        var program = args?["program"]?.GetValue<string>() ?? _defaultProgramPath;
+        if (string.IsNullOrWhiteSpace(program))
+        {
+            SendErrorResponse(requestSeq, command,
+                $"{command} 请求缺少必需的 program 字段（也可在 --dap 命令行用 --program 指定）。");
+            return;
+        }
+
+        program = _pathMapper.MapClientToServer(program);
+
         var cwd = args?["cwd"]?.GetValue<string>();
+        if (!string.IsNullOrWhiteSpace(cwd))
+        {
+            cwd = _pathMapper.MapClientToServer(cwd);
+        }
         var fullProgramPath = Path.IsPathRooted(program)
             ? Path.GetFullPath(program)
             : Path.GetFullPath(Path.Combine(string.IsNullOrWhiteSpace(cwd) ? Directory.GetCurrentDirectory() : cwd, program));
 
         if (!File.Exists(fullProgramPath))
         {
-            SendErrorResponse(requestSeq, "launch", $"找不到要调试的 Old8Lang 源文件: {fullProgramPath}");
+            SendErrorResponse(requestSeq, command, $"找不到要调试的 Old8Lang 源文件: {fullProgramPath}");
             return;
         }
 
@@ -250,8 +340,17 @@ public sealed class VmDapServer : IDisposable
         _stopOnEntry = args?["stopOnEntry"]?.GetValue<bool>() ?? false;
         _noDebug = args?["noDebug"]?.GetValue<bool>() ?? false;
 
+        _executionMode = (args?["mode"]?.GetValue<string>() ?? "vm").Trim().ToLowerInvariant();
+
         // 解析并编译为字节码
         var sourceText = File.ReadAllText(fullProgramPath);
+
+        if (_executionMode == "interpreter")
+        {
+            StartInterpreterSession(fullProgramPath, sourceText);
+            SendSuccessResponse(requestSeq, command, new JsonObject());
+            return;
+        }
         var tokens = LangTokenizer.Tokenize(sourceText);
         var parser = new LangParser.LangParser(tokens, sourceText, fullProgramPath);
         var ast = parser.ParseProgram();
@@ -261,7 +360,8 @@ public sealed class VmDapServer : IDisposable
             EnableTypeChecking = false,
             EnableTypeInference = true
         };
-        var bytecodeFile = compiler.Compile(ast);
+        var bytecodeFile = compiler.Compile(ast, fullProgramPath);
+        _bytecodeFile = bytecodeFile;
 
         var vm = new VirtualMachine(bytecodeFile, _workingDirectory, _standardLibraries);
         var debugger = new VMDebugger(bytecodeFile.DebugInfo);
@@ -271,7 +371,12 @@ public sealed class VmDapServer : IDisposable
         {
             vm.Debugger = debugger;
             vm.DebugPaused = OnVmPaused;
+            vm.ModuleLoaded += OnModuleLoaded;
             debugger.ConditionEvaluator = EvaluateConditionOnCurrentFrame;
+            debugger.StopOnCaughtExceptions = _stopOnCaughtExceptions;
+            debugger.StopOnUncaughtExceptions = _stopOnUncaughtExceptions;
+            debugger.LogMessageSink = message => SendOutputEvent("console", message + "\n");
+            debugger.LogMessageFormatter = FormatLogMessage;
         }
 
         lock (_stateLock)
@@ -283,13 +388,54 @@ public sealed class VmDapServer : IDisposable
         // 将 launch 之前已经下发的断点安装到 VM 中
         ReapplyAllBreakpoints();
 
-        SendSuccessResponse(requestSeq, "launch", new JsonObject());
+        SendSuccessResponse(requestSeq, command, new JsonObject());
+    }
+
+    private bool CheckAuthToken(int requestSeq, string command, JsonObject? args)
+    {
+        if (_expectedAuthToken is null)
+        {
+            return true;
+        }
+
+        var provided = args?["authToken"]?.GetValue<string>() ?? string.Empty;
+        var expectedBytes = Encoding.UTF8.GetBytes(_expectedAuthToken);
+        var providedBytes = Encoding.UTF8.GetBytes(provided);
+        if (expectedBytes.Length != providedBytes.Length ||
+            !CryptographicOperations.FixedTimeEquals(expectedBytes, providedBytes))
+        {
+            SendErrorResponse(requestSeq, command, "authToken 无效：远程调试需要正确的访问令牌。");
+            return false;
+        }
+
+        return true;
+    }
+
+    private void ApplyPathMappings(JsonObject? args)
+    {
+        if (args?["pathMappings"] is not JsonArray mappings)
+        {
+            return;
+        }
+
+        var pairs = new List<(string ClientRoot, string ServerRoot)>();
+        foreach (var entry in mappings)
+        {
+            var clientRoot = entry?["localRoot"]?.GetValue<string>();
+            var serverRoot = entry?["remoteRoot"]?.GetValue<string>();
+            if (!string.IsNullOrWhiteSpace(clientRoot) && !string.IsNullOrWhiteSpace(serverRoot))
+            {
+                pairs.Add((clientRoot!, serverRoot!));
+            }
+        }
+
+        _pathMapper = pairs.Count == 0 ? PathMapper.Empty : new PathMapper(pairs);
     }
 
     private void HandleSetBreakpoints(int requestSeq, JsonObject? args)
     {
         var sourcePath = args?["source"]?["path"]?.GetValue<string>() ?? _programPath ?? string.Empty;
-        var normalizedPath = NormalizePath(sourcePath);
+        var normalizedPath = NormalizePath(_pathMapper.MapClientToServer(sourcePath));
         var requested = new List<PendingLineBreakpoint>();
 
         if (args?["breakpoints"] is JsonArray bpArray)
@@ -300,7 +446,9 @@ public sealed class VmDapServer : IDisposable
                 {
                     var line = obj["line"]!.GetValue<int>();
                     var condition = obj["condition"]?.GetValue<string>();
-                    requested.Add(new PendingLineBreakpoint(line, condition));
+                    var hitCondition = obj["hitCondition"]?.GetValue<string>();
+                    var logMessage = obj["logMessage"]?.GetValue<string>();
+                    requested.Add(new PendingLineBreakpoint(line, condition, hitCondition, logMessage));
                 }
             }
         }
@@ -406,6 +554,17 @@ public sealed class VmDapServer : IDisposable
             debugger = _debugger;
         }
 
+        if (_executionMode == "interpreter")
+        {
+            _vmThread = new Thread(RunInterpreterLoop)
+            {
+                IsBackground = true,
+                Name = "Old8Lang-DAP-Interpreter"
+            };
+            _vmThread.Start();
+            return;
+        }
+
         if (vm == null)
         {
             return;
@@ -461,6 +620,11 @@ public sealed class VmDapServer : IDisposable
 
         var snapshot = CaptureSnapshot(vm, currentFrame, instruction);
         var reason = _debugger?.LastStopReason ?? "step";
+        if (reason == "exception")
+        {
+            _pausedExceptionDescription = _debugger?.LastExceptionDescription;
+            _pausedExceptionType = _debugger?.LastExceptionValue?.GetType().Name;
+        }
 
         lock (_stateLock)
         {
@@ -552,11 +716,14 @@ public sealed class VmDapServer : IDisposable
             ? Path.GetFullPath(sourceFile)
             : _programPath ?? sourceFile ?? string.Empty;
 
+        var instructionOffset = Math.Max(0, frame.IP - 1);
+
         return new PausedFrameSnapshot
         {
             FrameId = frameId,
             FunctionName = frame.Function.Name,
             SourcePath = resolvedPath,
+            InstructionPointerReference = $"{frame.Function.Name}@{instructionOffset}",
             Line = Math.Max(1, line ?? 1),
             Column = Math.Max(1, (column ?? 0) + 1),
             Locals = locals
@@ -602,17 +769,30 @@ public sealed class VmDapServer : IDisposable
 
             foreach (var frame in slice)
             {
+                var clientPath = _pathMapper.MapServerToClient(frame.SourcePath);
+                var source = new JsonObject
+                {
+                    ["name"] = Path.GetFileName(clientPath),
+                    ["path"] = clientPath
+                };
+
+                // 客户端可能拿不到远端文件，提供 sourceReference 供 source 请求拉取
+                if (!string.IsNullOrWhiteSpace(clientPath) &&
+                    !string.Equals(clientPath, _pathMapper.MapServerToClient(_programPath ?? string.Empty),
+                        StringComparison.OrdinalIgnoreCase) &&
+                    !File.Exists(clientPath))
+                {
+                    source["sourceReference"] = GetSourceReference(frame.SourcePath);
+                }
+
                 framesArray.Add(new JsonObject
                 {
                     ["id"] = frame.FrameId,
                     ["name"] = frame.FunctionName,
                     ["line"] = frame.Line,
                     ["column"] = frame.Column,
-                    ["source"] = new JsonObject
-                    {
-                        ["name"] = Path.GetFileName(frame.SourcePath),
-                        ["path"] = frame.SourcePath
-                    }
+                    ["instructionPointerReference"] = frame.InstructionPointerReference,
+                    ["source"] = source
                 });
             }
         }
@@ -629,6 +809,7 @@ public sealed class VmDapServer : IDisposable
         var frameId = args?["frameId"]?.GetValue<int>() ?? 1;
         var localsRef = frameId * 2 + 1;
         var globalsRef = frameId * 2 + 2;
+        var runtimeRef = RuntimeScopeBase + frameId;
 
         SendSuccessResponse(requestSeq, "scopes", new JsonObject
         {
@@ -646,6 +827,12 @@ public sealed class VmDapServer : IDisposable
                     ["name"] = "Globals",
                     ["variablesReference"] = globalsRef,
                     ["expensive"] = false
+                },
+                new JsonObject
+                {
+                    ["name"] = "Memory & Runtime",
+                    ["variablesReference"] = runtimeRef,
+                    ["expensive"] = true
                 }
             }
         });
@@ -664,7 +851,11 @@ public sealed class VmDapServer : IDisposable
 
         if (snapshot != null && variablesReference > 0)
         {
-            if (variablesReference >= 1000 && snapshot.ReferenceValues.TryGetValue(variablesReference, out var composite))
+            if (variablesReference >= RuntimeScopeBase)
+            {
+                PopulateRuntimeVariables(snapshot, variablesArray);
+            }
+            else if (variablesReference >= 1000 && snapshot.ReferenceValues.TryGetValue(variablesReference, out var composite))
             {
                 PopulateCompositeVariables(composite, snapshot, variablesArray);
             }
@@ -722,7 +913,10 @@ public sealed class VmDapServer : IDisposable
             ? snapshot.Frames.FirstOrDefault(f => f.FrameId == frameId.Value) ?? snapshot.Frames.FirstOrDefault()
             : snapshot.Frames.FirstOrDefault();
 
-        if (!TryEvaluateExpression(expression, frame?.Locals, snapshot.Globals, out var value, out var error))
+        IDebugVariableProvider provider = GetInterpreterManagerForFrame(frameId) is { } interpreterManager
+            ? new LangValueDebugVariableProvider(interpreterManager)
+            : new DictionaryDebugVariableProvider(frame?.Locals ?? EmptyVariables, snapshot.Globals);
+        if (!DebugExpressionEvaluator.Shared.TryEvaluate(expression, provider, out var value, out var error))
         {
             SendErrorResponse(requestSeq, "evaluate", error ?? $"无法求值表达式: {expression}");
             return;
@@ -747,7 +941,15 @@ public sealed class VmDapServer : IDisposable
         lock (_stateLock)
         {
             _pausedSnapshot = null;
-            _debugger?.Continue();
+            if (_executionMode == "interpreter")
+            {
+                _interpreterHook?.RequestStep(InterpreterStepKind.None);
+            }
+            else
+            {
+                _debugger?.Continue();
+            }
+
             _resumeGate.Set();
         }
     }
@@ -760,7 +962,15 @@ public sealed class VmDapServer : IDisposable
         {
             var originLine = _pausedTopLine > 0 ? _pausedTopLine : (int?)null;
             _pausedSnapshot = null;
-            _debugger?.StepOver(originLine);
+            if (_executionMode == "interpreter")
+            {
+                _interpreterHook?.RequestStep(InterpreterStepKind.Over);
+            }
+            else
+            {
+                _debugger?.StepOver(originLine);
+            }
+
             _resumeGate.Set();
         }
     }
@@ -773,7 +983,15 @@ public sealed class VmDapServer : IDisposable
         {
             var originLine = _pausedTopLine > 0 ? _pausedTopLine : (int?)null;
             _pausedSnapshot = null;
-            _debugger?.StepInto(originLine);
+            if (_executionMode == "interpreter")
+            {
+                _interpreterHook?.RequestStep(InterpreterStepKind.Into);
+            }
+            else
+            {
+                _debugger?.StepInto(originLine);
+            }
+
             _resumeGate.Set();
         }
     }
@@ -785,7 +1003,15 @@ public sealed class VmDapServer : IDisposable
         lock (_stateLock)
         {
             _pausedSnapshot = null;
-            _debugger?.StepOut();
+            if (_executionMode == "interpreter")
+            {
+                _interpreterHook?.RequestStep(InterpreterStepKind.Out);
+            }
+            else
+            {
+                _debugger?.StepOut();
+            }
+
             _resumeGate.Set();
         }
     }
@@ -796,7 +1022,14 @@ public sealed class VmDapServer : IDisposable
 
         lock (_stateLock)
         {
-            _debugger?.Pause();
+            if (_executionMode == "interpreter")
+            {
+                _interpreterHook?.RequestPause();
+            }
+            else
+            {
+                _debugger?.Pause();
+            }
         }
     }
 
@@ -847,20 +1080,247 @@ public sealed class VmDapServer : IDisposable
             return false;
         }
 
-        return IsTruthy(result);
+        return DebugExpressionEvaluator.IsTruthy(result);
+    }
+
+    private int GetSourceReference(string path)
+    {
+        if (_sourceReferences.TryGetValue(path, out var existing))
+        {
+            return existing;
+        }
+
+        var id = _sourceReferences.Count + 1;
+        _sourceReferences[path] = id;
+        _sourceReferencePaths[id] = path;
+        return id;
+    }
+
+    private void HandleSource(int requestSeq, JsonObject? args)
+    {
+        var sourceReference = args?["source"]?["sourceReference"]?.GetValue<int>() ?? 0;
+        string? path = null;
+        if (sourceReference > 0 && _sourceReferencePaths.TryGetValue(sourceReference, out var known))
+        {
+            path = known;
+        }
+        else
+        {
+            var requested = args?["source"]?["path"]?.GetValue<string>();
+            if (!string.IsNullOrWhiteSpace(requested))
+            {
+                path = _pathMapper.MapClientToServer(requested);
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+        {
+            SendErrorResponse(requestSeq, "source", $"找不到源文件: {path ?? "(未提供)"}");
+            return;
+        }
+
+        try
+        {
+            SendSuccessResponse(requestSeq, "source", new JsonObject
+            {
+                ["content"] = File.ReadAllText(path),
+                ["mimeType"] = "text/plain"
+            });
+        }
+        catch (Exception ex)
+        {
+            SendErrorResponse(requestSeq, "source", $"读取源文件失败: {ex.Message}");
+        }
+    }
+
+    private void HandleDisassemble(int requestSeq, JsonObject? args)
+    {
+        var bytecodeFile = _bytecodeFile;
+        if (bytecodeFile is null)
+        {
+            SendErrorResponse(requestSeq, "disassemble", "当前没有已加载的字节码。");
+            return;
+        }
+
+        FunctionMetadata? function = null;
+        var baseOffset = 0;
+        var memoryReference = args?["memoryReference"]?.GetValue<string>();
+        if (!string.IsNullOrWhiteSpace(memoryReference))
+        {
+            var separator = memoryReference.LastIndexOf('@');
+            var functionName = separator > 0 ? memoryReference[..separator] : memoryReference;
+            if (separator > 0 && int.TryParse(memoryReference[(separator + 1)..], out var parsedOffset))
+            {
+                baseOffset = parsedOffset;
+            }
+
+            function = bytecodeFile.Functions.FirstOrDefault(f => f.Name == functionName);
+        }
+        else
+        {
+            var frames = _vm?.GetLiveCallStackFrames();
+            if (frames is { Count: > 0 })
+            {
+                function = frames[0].Function;
+                baseOffset = Math.Max(0, frames[0].IP - 1);
+            }
+        }
+
+        if (function is null)
+        {
+            SendErrorResponse(requestSeq, "disassemble", $"找不到函数: {memoryReference}");
+            return;
+        }
+
+        var offset = args?["offset"]?.GetValue<int>() ?? 0;
+        var requestedCount = args?["count"]?.GetValue<int>() ?? 0;
+        var start = Math.Clamp(baseOffset + offset, 0, function.Instructions.Count);
+        var take = requestedCount > 0
+            ? Math.Min(requestedCount, function.Instructions.Count - start)
+            : function.Instructions.Count - start;
+        take = Math.Min(take, 2000);
+
+        var instructions = new JsonArray();
+        for (var i = start; i < start + take; i++)
+        {
+            var instruction = function.Instructions[i];
+            var entry = new JsonObject
+            {
+                ["address"] = i,
+                ["instruction"] = FormatDisassembledInstruction(instruction)
+            };
+
+            if (instruction.LineNumber is { } line)
+            {
+                entry["line"] = line;
+                entry["column"] = (instruction.ColumnNumber ?? 0) + 1;
+                if (!string.IsNullOrWhiteSpace(instruction.SourceFile))
+                {
+                    entry["location"] = new JsonObject
+                    {
+                        ["name"] = Path.GetFileName(instruction.SourceFile),
+                        ["path"] = _pathMapper.MapServerToClient(instruction.SourceFile)
+                    };
+                }
+            }
+
+            instructions.Add(entry);
+        }
+
+        SendSuccessResponse(requestSeq, "disassemble", new JsonObject
+        {
+            ["instructions"] = instructions
+        });
+    }
+
+    private static string FormatDisassembledInstruction(Instruction instruction)
+    {
+        var operand = instruction.Operand switch
+        {
+            null => string.Empty,
+            string text => $"\"{text}\"",
+            int[] offsets => "[" + string.Join(", ", offsets) + "]",
+            IFormattable formattable => formattable.ToString(null, System.Globalization.CultureInfo.InvariantCulture),
+            _ => instruction.Operand.ToString() ?? string.Empty
+        };
+
+        return string.IsNullOrEmpty(operand)
+            ? instruction.OpCode.ToString()
+            : $"{instruction.OpCode} {operand}";
+    }
+
+    private void HandleSetExceptionBreakpoints(int requestSeq, JsonObject? args)
+    {
+        var caught = false;
+        var uncaught = false;
+        if (args?["filters"] is JsonArray filters)
+        {
+            foreach (var filter in filters)
+            {
+                var id = filter?.GetValue<string>();
+                if (string.Equals(id, "caught", StringComparison.OrdinalIgnoreCase))
+                {
+                    caught = true;
+                }
+                else if (string.Equals(id, "uncaught", StringComparison.OrdinalIgnoreCase))
+                {
+                    uncaught = true;
+                }
+            }
+        }
+
+        // 解释模式没有字节码级的 throw 钩子，只能可靠捕获“未捕获异常”：
+        // 已捕获异常在解释器内部被 try 吞掉，这里明确标记为不支持，
+        // 避免客户端显示已验证却不生效。
+        var caughtSupported = _executionMode != "interpreter";
+        _stopOnCaughtExceptions = caught && caughtSupported;
+        _stopOnUncaughtExceptions = uncaught;
+
+        VMDebugger? debugger;
+        lock (_stateLock)
+        {
+            debugger = _debugger;
+        }
+
+        if (debugger is not null)
+        {
+            debugger.StopOnCaughtExceptions = caught && caughtSupported;
+            debugger.StopOnUncaughtExceptions = uncaught;
+        }
+
+        SendSuccessResponse(requestSeq, "setExceptionBreakpoints", new JsonObject
+        {
+            ["breakpoints"] = new JsonArray
+            {
+                new JsonObject { ["verified"] = caught && caughtSupported, ["id"] = "caught" },
+                new JsonObject { ["verified"] = uncaught, ["id"] = "uncaught" }
+            }
+        });
+    }
+
+    private void HandleExceptionInfo(int requestSeq, JsonObject? args)
+    {
+        var description = _pausedExceptionDescription ?? "未知异常";
+        var typeName = _pausedExceptionType ?? "object";
+        SendSuccessResponse(requestSeq, "exceptionInfo", new JsonObject
+        {
+            ["exceptionId"] = typeName,
+            ["description"] = description,
+            ["breakMode"] = "always",
+            ["details"] = new JsonObject
+            {
+                ["message"] = description,
+                ["typeName"] = typeName
+            }
+        });
     }
 
     private JsonArray ApplyLineBreakpointsForResponse(string normalizedPath, List<PendingLineBreakpoint> requested)
     {
         var result = new JsonArray();
+
+        if (_executionMode == "interpreter")
+        {
+            var id = 1;
+            foreach (var bp in requested)
+            {
+                result.Add(new JsonObject
+                {
+                    ["id"] = id++,
+                    ["verified"] = _noDebug || LineExists(normalizedPath, bp.Line),
+                    ["line"] = bp.Line
+                });
+            }
+
+            return result;
+        }
+
         VirtualMachine? vm;
         VMDebugger? debugger;
-        string? programPath;
         lock (_stateLock)
         {
             vm = _vm;
             debugger = _debugger;
-            programPath = _programPath;
         }
 
         if (vm == null || debugger == null || _noDebug)
@@ -878,18 +1338,13 @@ public sealed class VmDapServer : IDisposable
             return result;
         }
 
-        var matchesProgram = string.IsNullOrEmpty(programPath) ||
-                             string.Equals(NormalizePath(programPath), normalizedPath, StringComparison.OrdinalIgnoreCase);
-
-        if (matchesProgram)
-        {
-            debugger.ClearLineBreakpoints();
-        }
+        // 断点集合已经写入 _lineBreakpoints，整体重挂可以保证跨文件/模块的集合一致。
+        ReapplyAllBreakpoints();
 
         var bpId = 1;
         foreach (var bp in requested)
         {
-            var verified = matchesProgram && vm.AddBreakpointsAtLine(bp.Line, bp.Condition).Count > 0;
+            var verified = vm.HasBreakpointsAtLine(bp.Line, normalizedPath);
             result.Add(new JsonObject
             {
                 ["id"] = bpId++,
@@ -905,19 +1360,16 @@ public sealed class VmDapServer : IDisposable
     {
         VirtualMachine? vm;
         VMDebugger? debugger;
-        string? programPath;
-        List<PendingLineBreakpoint>? programLineBps = null;
+        List<(string Path, PendingLineBreakpoint Breakpoint)> lineBps;
         List<PendingFunctionBreakpoint> funcBps;
 
         lock (_stateLock)
         {
             vm = _vm;
             debugger = _debugger;
-            programPath = _programPath;
-            if (!string.IsNullOrEmpty(programPath))
-            {
-                _lineBreakpoints.TryGetValue(NormalizePath(programPath), out programLineBps);
-            }
+            lineBps = _lineBreakpoints
+                .SelectMany(pair => pair.Value.Select(bp => (pair.Key, bp)))
+                .ToList();
             funcBps = [.. _functionBreakpoints];
         }
 
@@ -926,20 +1378,89 @@ public sealed class VmDapServer : IDisposable
             return;
         }
 
+        // 每次全量重挂：模块加载后新增的函数需要补挂，按文件分别限定路径可避免同号行误命中。
         debugger.ClearBreakpoints();
 
-        if (programLineBps != null)
+        foreach (var (path, bp) in lineBps)
         {
-            foreach (var bp in programLineBps)
-            {
-                vm.AddBreakpointsAtLine(bp.Line, bp.Condition);
-            }
+            vm.AddBreakpointsAtLine(bp.Line, bp.Condition, bp.HitCondition, bp.LogMessage, path);
         }
 
         foreach (var fbp in funcBps)
         {
             vm.AddFunctionEntryBreakpoint(fbp.Name, fbp.Condition);
         }
+    }
+
+    private void OnModuleLoaded(string moduleName)
+    {
+        if (_noDebug)
+        {
+            return;
+        }
+
+        ReapplyAllBreakpoints();
+        SendBreakpointChangedEvents();
+    }
+
+    private void SendBreakpointChangedEvents()
+    {
+        VirtualMachine? vm;
+        List<(string Path, PendingLineBreakpoint Breakpoint)> lineBps;
+        lock (_stateLock)
+        {
+            vm = _vm;
+            lineBps = _lineBreakpoints
+                .SelectMany(pair => pair.Value.Select(bp => (pair.Key, bp)))
+                .ToList();
+        }
+
+        if (vm is null)
+        {
+            return;
+        }
+
+        foreach (var (path, bp) in lineBps)
+        {
+            SendEvent("breakpoint", new JsonObject
+            {
+                ["reason"] = "changed",
+                ["breakpoint"] = new JsonObject
+                {
+                    ["verified"] = vm.HasBreakpointsAtLine(bp.Line, path),
+                    ["line"] = bp.Line,
+                    ["source"] = new JsonObject
+                    {
+                        ["name"] = Path.GetFileName(path),
+                        ["path"] = path
+                    }
+                }
+            });
+        }
+    }
+
+    /// <summary>把 logMessage 里的 {表达式} 替换成当前帧的值，求值失败的占位符原样保留。</summary>
+    private string FormatLogMessage(string template)
+    {
+        VirtualMachine? vm = _vm;
+        if (vm is null)
+        {
+            return template;
+        }
+
+        var frames = vm.GetLiveCallStackFrames();
+        IReadOnlyDictionary<string, object?> locals = frames.Count > 0
+            ? VirtualMachine.GetFrameVariables(frames[0])
+            : EmptyVariables;
+        var globals = vm.GetGlobalVariables();
+
+        return Regex.Replace(template, "\\{([^{}]+)\\}", match =>
+        {
+            var expression = match.Groups[1].Value;
+            return TryEvaluateExpression(expression, locals, globals, out var value, out _)
+                ? FormatValue(value)
+                : match.Value;
+        });
     }
 
     private static JsonObject CreateVariableJson(string name, object? value, PausedSnapshot snapshot)
@@ -964,6 +1485,53 @@ public sealed class VmDapServer : IDisposable
         }
 
         return 0;
+    }
+
+    /// <summary>
+    /// 填充 Memory &amp; Runtime 作用域：暴露调试会话期间的托管堆、累计分配与 GC 统计。
+    /// </summary>
+    private void PopulateRuntimeVariables(PausedSnapshot snapshot, JsonArray target)
+    {
+        var gcInfo = GC.GetGCMemoryInfo();
+        var process = Process.GetCurrentProcess();
+
+        void Add(string name, object? value) => target.Add(CreateVariableJson(name, value, snapshot));
+
+        Add("Managed heap (bytes)", GC.GetTotalMemory(forceFullCollection: false));
+        Add("Total allocated (bytes)", GC.GetTotalAllocatedBytes(precise: false));
+        Add("GC heap size (bytes)", gcInfo.HeapSizeBytes);
+        Add("Working set (bytes)", process.WorkingSet64);
+        Add("Gen 0 collections", GC.CollectionCount(0));
+        Add("Gen 1 collections", GC.CollectionCount(1));
+        Add("Gen 2 collections", GC.CollectionCount(2));
+        Add("GC pause time (%)", Math.Round(gcInfo.PauseTimePercentage, 2));
+        Add("Execution mode", _executionMode == "interpreter" ? "interpreter" : "bytecode (VM)");
+
+        if (_interpreterHook is not null)
+        {
+            foreach (var (name, metrics) in EnabledInterpreterFunctionMetrics().Take(5))
+            {
+                Add($"alloc:{name}", metrics.AllocatedBytes);
+            }
+        }
+
+        VirtualMachine? vm;
+        lock (_stateLock)
+        {
+            vm = _vm;
+        }
+
+        var profiler = vm?.Profiler;
+        if (profiler != null)
+        {
+            foreach (var profile in profiler.GetFunctionProfiles()
+                         .Where(p => p.AllocatedBytes > 0)
+                         .OrderByDescending(p => p.AllocatedBytes)
+                         .Take(5))
+            {
+                Add($"alloc:{profile.Name}", profile.AllocatedBytes);
+            }
+        }
     }
 
     private static void PopulateCompositeVariables(object? composite, PausedSnapshot snapshot, JsonArray target)
@@ -994,6 +1562,9 @@ public sealed class VmDapServer : IDisposable
         }
     }
 
+    /// <summary>
+    /// 兼容入口：在帧变量快照上使用统一的只读求值器。
+    /// </summary>
     internal static bool TryEvaluateExpression(
         string expression,
         IReadOnlyDictionary<string, object?>? locals,
@@ -1001,250 +1572,9 @@ public sealed class VmDapServer : IDisposable
         out object? result,
         out string? error)
     {
-        result = null;
-        error = null;
-
-        if (string.IsNullOrWhiteSpace(expression))
-        {
-            error = "空表达式";
-            return false;
-        }
-
-        var trimmed = expression.Trim();
-
-        // 二元比较与算术运算（按低优先级到高优先级拆分）
-        string[] operators = ["==", "!=", "<=", ">=", "<", ">", "+", "-", "*", "/"];
-        foreach (var op in operators)
-        {
-            var splitIdx = FindTopLevelOperator(trimmed, op);
-            if (splitIdx > 0)
-            {
-                var leftExpr = trimmed[..splitIdx].Trim();
-                var rightExpr = trimmed[(splitIdx + op.Length)..].Trim();
-                if (TryEvaluateExpression(leftExpr, locals, globals, out var leftVal, out error) &&
-                    TryEvaluateExpression(rightExpr, locals, globals, out var rightVal, out error))
-                {
-                    result = ApplyBinaryOperator(op, leftVal, rightVal);
-                    return true;
-                }
-                return false;
-            }
-        }
-
-        // 字面量
-        if (trimmed == "null")
-        {
-            result = null;
-            return true;
-        }
-        if (trimmed == "true")
-        {
-            result = true;
-            return true;
-        }
-        if (trimmed == "false")
-        {
-            result = false;
-            return true;
-        }
-        if (trimmed.Length >= 2 && trimmed[0] == '"' && trimmed[^1] == '"')
-        {
-            result = trimmed[1..^1];
-            return true;
-        }
-        if (int.TryParse(trimmed, NumberStyles.Integer, CultureInfo.InvariantCulture, out var intVal))
-        {
-            result = intVal;
-            return true;
-        }
-        if (double.TryParse(trimmed, NumberStyles.Float, CultureInfo.InvariantCulture, out var dblVal))
-        {
-            result = dblVal;
-            return true;
-        }
-
-        // 成员链访问：a.b.c
-        if (trimmed.Contains('.'))
-        {
-            var parts = trimmed.Split('.', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-            if (parts.Length >= 2 && TryLookupVariable(parts[0], locals, globals, out var current))
-            {
-                for (var i = 1; i < parts.Length; i++)
-                {
-                    if (current is BytecodeObjectInstance obj && obj.Fields.TryGetValue(parts[i], out var nextVal))
-                    {
-                        current = nextVal;
-                    }
-                    else if (current is IDictionary dict && dict.Contains(parts[i]))
-                    {
-                        current = dict[parts[i]];
-                    }
-                    else if (parts[i] == "Length" && current is ICollection col)
-                    {
-                        current = col.Count;
-                    }
-                    else if (parts[i] == "Length" && current is string s)
-                    {
-                        current = s.Length;
-                    }
-                    else
-                    {
-                        error = $"找不到成员 '{parts[i]}'";
-                        return false;
-                    }
-                }
-
-                result = current;
-                return true;
-            }
-        }
-
-        // 简单变量查找
-        if (TryLookupVariable(trimmed, locals, globals, out var found))
-        {
-            result = found;
-            return true;
-        }
-
-        error = $"未找到变量 '{trimmed}'";
-        return false;
+        var provider = new DictionaryDebugVariableProvider(locals ?? EmptyVariables, globals);
+        return DebugExpressionEvaluator.Shared.TryEvaluate(expression, provider, out result, out error);
     }
-
-    private static bool TryLookupVariable(
-        string name,
-        IReadOnlyDictionary<string, object?>? locals,
-        IReadOnlyDictionary<string, object?>? globals,
-        out object? value)
-    {
-        if (locals != null && locals.TryGetValue(name, out value))
-        {
-            return true;
-        }
-
-        if (globals != null && globals.TryGetValue(name, out value))
-        {
-            return true;
-        }
-
-        value = null;
-        return false;
-    }
-
-    private static int FindTopLevelOperator(string expr, string op)
-    {
-        var inString = false;
-        var parenDepth = 0;
-
-        for (var i = 0; i <= expr.Length - op.Length; i++)
-        {
-            var c = expr[i];
-            if (c == '"' && (i == 0 || expr[i - 1] != '\\'))
-            {
-                inString = !inString;
-                continue;
-            }
-            if (inString) continue;
-
-            if (c == '(') parenDepth++;
-            else if (c == ')') parenDepth--;
-            if (parenDepth != 0) continue;
-
-            if (expr.AsSpan(i, op.Length).SequenceEqual(op.AsSpan()))
-            {
-                // 避免把 <= / >= / == / != 的一部分当成 < / >
-                if (op is "<" or ">" && i + 1 < expr.Length && expr[i + 1] == '=')
-                {
-                    continue;
-                }
-                if (op is "-" && i == 0)
-                {
-                    continue;
-                }
-                return i;
-            }
-        }
-
-        return -1;
-    }
-
-    private static object? ApplyBinaryOperator(string op, object? left, object? right)
-    {
-        if (op == "==") return ValuesEqual(left, right);
-        if (op == "!=") return !ValuesEqual(left, right);
-
-        if (op == "+" && (left is string || right is string))
-        {
-            return $"{FormatRawString(left)}{FormatRawString(right)}";
-        }
-
-        if (TryToDouble(left, out var l) && TryToDouble(right, out var r))
-        {
-            return op switch
-            {
-                "<" => l < r,
-                ">" => l > r,
-                "<=" => l <= r,
-                ">=" => l >= r,
-                "+" => left is int li && right is int ri ? li + ri : l + r,
-                "-" => left is int li2 && right is int ri2 ? li2 - ri2 : l - r,
-                "*" => left is int li3 && right is int ri3 ? li3 * ri3 : l * r,
-                "/" => r == 0 ? double.NaN : (left is int li4 && right is int ri4 && li4 % ri4 == 0 ? li4 / ri4 : l / r),
-                _ => null
-            };
-        }
-
-        return null;
-    }
-
-    private static bool ValuesEqual(object? left, object? right)
-    {
-        if (left == null && right == null) return true;
-        if (left == null || right == null) return false;
-        if (TryToDouble(left, out var l) && TryToDouble(right, out var r))
-        {
-            return Math.Abs(l - r) < 1e-12;
-        }
-        return Equals(left, right);
-    }
-
-    private static bool TryToDouble(object? val, out double d)
-    {
-        switch (val)
-        {
-            case int i:
-                d = i;
-                return true;
-            case long l:
-                d = l;
-                return true;
-            case double dbl:
-                d = dbl;
-                return true;
-            case float f:
-                d = f;
-                return true;
-            default:
-                d = 0;
-                return false;
-        }
-    }
-
-    private static bool IsTruthy(object? value) => value switch
-    {
-        null => false,
-        bool b => b,
-        int i => i != 0,
-        double d => d != 0.0,
-        string s => s.Length > 0,
-        _ => true
-    };
-
-    private static string FormatRawString(object? value) => value switch
-    {
-        null => "null",
-        bool b => b ? "true" : "false",
-        _ => value.ToString() ?? string.Empty
-    };
 
     internal static string FormatValue(object? value) => value switch
     {
@@ -1252,6 +1582,9 @@ public sealed class VmDapServer : IDisposable
         bool b => b ? "true" : "false",
         string s => $"\"{s}\"",
         char c => $"'{c}'",
+        long l => l.ToString(CultureInfo.InvariantCulture),
+        float f => f.ToString(CultureInfo.InvariantCulture),
+        decimal m => m.ToString(CultureInfo.InvariantCulture),
         BytecodeObjectInstance obj => $"{obj.ClassName} {{ {string.Join(", ", obj.Fields.Select(kv => $"{kv.Key}: {FormatValue(kv.Value)}"))} }}",
         IDictionary dict => $"{{ {string.Join(", ", dict.Keys.Cast<object?>().Select(k => $"{FormatValue(k)}: {FormatValue(dict[k!])}"))} }}",
         IList list => $"[{string.Join(", ", list.Cast<object?>().Select(FormatValue))}]",
@@ -1262,7 +1595,8 @@ public sealed class VmDapServer : IDisposable
     {
         null => "null",
         int => "int",
-        double => "double",
+        long => "int",
+        double or float or decimal => "double",
         bool => "bool",
         string => "string",
         char => "char",

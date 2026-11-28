@@ -23,6 +23,12 @@ public class Breakpoint
     /// <summary>条件表达式（非空时仅条件求值为真才暂停）</summary>
     public string? Condition { get; set; }
 
+    /// <summary>命中次数条件（如 "5"、">=3"、"==2"、"!3"、"%2"；为空表示每次都命中）</summary>
+    public string? HitCondition { get; set; }
+
+    /// <summary>日志消息（非空时命中不暂停，只输出消息；支持 {表达式} 占位）</summary>
+    public string? LogMessage { get; set; }
+
     /// <summary>是否启用</summary>
     public bool Enabled { get; set; } = true;
 

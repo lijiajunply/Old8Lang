@@ -41,6 +41,67 @@ public partial class VirtualMachine
     }
 
     /// <summary>
+    /// 在 throw 点按调试器的 caught/uncaught 配置决定是否暂停（两条 Throw 执行路径共用）。
+    /// </summary>
+    private void MaybePauseOnException(VmValue exceptionValue, CallFrame frame, Instruction instruction)
+    {
+        var debugger = Debugger;
+        if (debugger is null ||
+            (!debugger.StopOnCaughtExceptions && !debugger.StopOnUncaughtExceptions))
+        {
+            return;
+        }
+
+        var caught = IsExceptionCaughtInStack(frame, exceptionValue);
+        if ((!caught || !debugger.StopOnCaughtExceptions) &&
+            (caught || !debugger.StopOnUncaughtExceptions))
+        {
+            return;
+        }
+
+        var exceptionObject = exceptionValue.ToObject();
+        debugger.ReportException(
+            exceptionObject,
+            Old8Lang.Debugging.DebugValueAccess.Format(exceptionObject));
+        DebugPaused?.Invoke(this, frame, instruction);
+    }
+
+    /// <summary>
+    /// 判断异常是否会被当前调用栈（含调用者帧）中的某个 catch 捕获。
+    /// 仅用于调试器的 caught/uncaught 分类，不产生副作用。
+    /// </summary>
+    private bool IsExceptionCaughtInStack(CallFrame throwFrame, VmValue exceptionValue)
+    {
+        var rawValue = exceptionValue.ToObject();
+        for (var frame = throwFrame; frame is not null; frame = frame.Caller)
+        {
+            var function = frame.Function;
+            if (function.ExceptionTable.Count == 0)
+            {
+                continue;
+            }
+
+            var exceptionIp = frame.IP - 1;
+            foreach (var candidate in function.GetExceptionDispatchCandidates(exceptionIp))
+            {
+                var entry = candidate.Entry;
+                if (!candidate.InTryBlock || entry.CatchStart < 0)
+                {
+                    continue;
+                }
+
+                if (string.IsNullOrEmpty(entry.ExceptionType) ||
+                    IsExceptionTypeMatch(rawValue, entry.ExceptionType))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
     /// 内联异常分发 - 当 throw 指令的异常能被当前帧捕获时，直接跳转到 catch 块，
     /// 完全跳过 new VmException + .NET 异常机制（快速路径，零装箱）。
     /// </summary>

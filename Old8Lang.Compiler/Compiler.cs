@@ -3,6 +3,7 @@ using Old8Lang.AST;
 using Old8Lang.AST.Expression.StaticValues;
 using Old8Lang.AST.Statement;
 using Old8Lang.Compiler.CodeGeneration;
+using Old8Lang.Compiler.Helpers;
 using Old8Lang.Compiler.Verification;
 using Old8Lang.Error;
 using Old8Lang.Execution;
@@ -290,6 +291,32 @@ public static class Compiler
     /// </remarks>
     public static Action Compile(BlockStatement statement, string path, ILangInterpreter i)
     {
+        return Compile(statement, path, i, debugMap: null);
+    }
+
+    /// <summary>
+    /// 将抽象语法树编译为可执行的委托，并记录语句级 IL 位置映射。
+    /// </summary>
+    /// <param name="statement">表示整个程序的块语句</param>
+    /// <param name="path">源代码文件路径</param>
+    /// <param name="i">关联的解释器实例</param>
+    /// <param name="debugMap">可选的语句位置映射；提供后由编译器填充</param>
+    /// <returns>编译后的可执行委托</returns>
+    public static Action Compile(BlockStatement statement, string path, ILangInterpreter i, IlDebugMap? debugMap)
+    {
+        var previousMap = IlDebugMap.SetCurrent(debugMap);
+        try
+        {
+            return CompileCore(statement, path, i, debugMap);
+        }
+        finally
+        {
+            IlDebugMap.SetCurrent(previousMap);
+        }
+    }
+
+    private static Action CompileCore(BlockStatement statement, string path, ILangInterpreter i, IlDebugMap? debugMap)
+    {
         LogFormat("开始编译: {0}", LogLevel.Debug, path);
         LogFormat("语句类型: {0}", LogLevel.Debug, statement.GetType().Name);
 
@@ -434,6 +461,11 @@ public static class Compiler
             {
                 // 创建可执行委托
                 oldLangRun = (Action)dynamicMethod.CreateDelegate(typeof(Action));
+                if (debugMap != null)
+                {
+                    debugMap.Method ??= dynamicMethod;
+                    debugMap.EntryFilePath ??= path;
+                }
                 Log("编译成功");
             }
             catch (InvalidProgramException ex)
@@ -449,6 +481,7 @@ public static class Compiler
                 // 全局槽位每次执行前重置，避免上一次运行的值残留。
                 RuntimeGlobalWriter.SetManager(i.Manager);
                 RuntimeGlobals.Initialize(globals.GetSlotTypes());
+                IlExecutionLocationTracker.Clear();
                 try
                 {
                     oldLangRun();
@@ -456,7 +489,7 @@ public static class Compiler
                 catch (DivideByZeroException)
                 {
                     // 与解释器/虚拟机一致：ZERO_DIVISION_ERROR，而不是通用 RUNTIME_ERROR。
-                    throw new ZeroDivisionError(new SourcePosition(0, 0));
+                    throw new ZeroDivisionError(IlExecutionLocationTracker.CurrentPosition ?? new SourcePosition(0, 0));
                 }
                 catch (Old8Exception)
                 {
@@ -465,12 +498,16 @@ public static class Compiler
                 }
                 catch (Exception ex)
                 {
-                    // 将其他.NET异常包装为Old8Exception
+                    // 将其他.NET异常包装为Old8Exception；位置取最近一次语句标记。
                     throw new Old8Exception(
                         "RUNTIME_ERROR",
                         ex.Message,
-                        new SourcePosition(0, 0),
+                        IlExecutionLocationTracker.CurrentPosition ?? new SourcePosition(0, 0),
                         innerException: ex);
+                }
+                finally
+                {
+                    IlExecutionLocationTracker.Clear();
                 }
             };
         }

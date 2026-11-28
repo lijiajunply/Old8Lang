@@ -228,7 +228,13 @@ async function testLspClientServerE2E() {
             textDocument: { uri: mainUri, version: 4 },
             contentChanges: [{ text: source }]
         });
-        const settledDiag = await waitForDiagnostics();
+        // 诊断调度带 150ms 防抖：可能先收到上一条编辑（topDog. / missingVar）的迟到诊断，
+        // 允许在短暂窗口内等待当前文本的“空诊断”把旧结果覆盖掉。
+        let settledDiag = await waitForDiagnostics();
+        const settleDeadline = Date.now() + 2000;
+        while (settledDiag.diagnostics.length !== 0 && Date.now() < settleDeadline) {
+            settledDiag = await waitForDiagnostics();
+        }
         assert.strictEqual(settledDiag.diagnostics.length, 0);
 
         // 4. Call Hierarchy
@@ -465,9 +471,84 @@ async function testDapClientServerE2E() {
     }
 }
 
+async function testProfilerPanel() {
+    const reportModule = require(path.join(extRoot, 'out', 'profilerReport.js'));
+    const htmlModule = require(path.join(extRoot, 'out', 'profilerPanelHtml.js'));
+
+    const json = JSON.stringify({
+        startTime: '2026-11-28T19:00:00+08:00',
+        executionTimeMs: 42,
+        memoryUsageBytes: 2048,
+        totalAllocatedBytes: 1048576,
+        peakManagedHeapBytes: 5242880,
+        gcCollectionCount: 3,
+        functionCallCount: 12,
+        variableLookupCount: 30,
+        loopIterationCount: 5,
+        objectAllocationCount: 7,
+        cacheHitRate: 0.5,
+        memoryHistory: [
+            { timestamp: '2026-11-28T19:00:00+08:00', managedBytes: 1024, allocatedBytes: 0 },
+            { timestamp: '2026-11-28T19:00:01+08:00', managedBytes: 4096, allocatedBytes: 2048 },
+            { timestamp: '2026-11-28T19:00:02+08:00', managedBytes: 8192, allocatedBytes: 4096 }
+        ],
+        functionMetrics: [
+            { functionName: 'add', callCount: 10, totalTimeMs: 30, averageTimeMs: 3, minTimeMs: 1, maxTimeMs: 8, allocatedBytes: 4096 },
+            { functionName: 'slow', callCount: 2, totalTimeMs: 12, averageTimeMs: 6, minTimeMs: 5, maxTimeMs: 7, allocatedBytes: 0 }
+        ],
+        objectPoolStats: [
+            { poolName: 'ScopePool', objectType: 'Scope', poolSize: 8, activeCount: 2, availableCount: 6, totalAllocations: 4, totalReturns: 2 }
+        ]
+    });
+
+    const report = reportModule.parseProfileReport(json);
+    assert.strictEqual(report.executionTimeMs, 42);
+    assert.strictEqual(report.memoryHistory.length, 3);
+    assert.strictEqual(report.functionMetrics.length, 2);
+
+    const source = 'x <- 1\nfunc add(a, b) {\n    return a + b\n}\n';
+    assert.strictEqual(reportModule.findFunctionLine(source, 'add'), 2);
+    assert.strictEqual(reportModule.findFunctionLine(source, 'missing'), undefined);
+    assert.strictEqual(reportModule.formatBytes(1536), '1.50 KB');
+
+    const html = htmlModule.renderProfilerHtml(report, {
+        fileName: 'demo.old8',
+        nonce: 'test-nonce',
+        functionLines: { add: 2 }
+    });
+
+    assert.ok(html.includes('性能与内存分析'), 'missing title');
+    assert.ok(html.includes('内存趋势'), 'missing memory section');
+    assert.ok(html.includes('<svg'), 'missing svg trend');
+    assert.ok(html.includes('耗时拆解'), 'missing duration bars');
+    assert.ok(html.includes('Top 分配热点'), 'missing allocation table');
+    assert.ok(html.includes('对象池复用率'), 'missing pool table');
+    assert.ok(html.includes('data-line="2"'), 'clickable function row must carry line');
+    assert.ok(html.includes('50.0%'), 'pool reuse rate');
+    assert.ok(html.includes('add'), 'function name');
+
+    const singleHtml = htmlModule.renderProfilerHtml({ ...report, memoryHistory: [report.memoryHistory[0]] }, {
+        fileName: 'demo.old8',
+        nonce: 'single'
+    });
+    assert.ok(singleHtml.includes('1 个采样'), 'single sample count');
+    assert.ok(singleHtml.includes('<circle'), 'single sample must render a point');
+    assert.ok(!singleHtml.includes('<polyline'), 'single sample must not fake a trend line');
+
+    const escapeHtml = htmlModule.escapeHtml;
+    assert.strictEqual(escapeHtml('<script>alert(1)</script>'), '&lt;script&gt;alert(1)&lt;/script&gt;');
+
+    const unsafeReport = { ...report, functionMetrics: [
+        { functionName: '<script>alert(1)</script>', callCount: 1, totalTimeMs: 1, averageTimeMs: 1, minTimeMs: 1, maxTimeMs: 1, allocatedBytes: 1024 }
+    ] };
+    const unsafeHtml = htmlModule.renderProfilerHtml(unsafeReport, { fileName: 'demo.old8', nonce: 'n' });
+    assert.ok(!unsafeHtml.includes('<script>alert(1)</script>'), 'function names must be escaped');
+}
+
 async function main() {
     console.log('Running vscode-old8lang E2E & grammar tests...');
     await testGrammarRules();
+    await testProfilerPanel();
     await testLspClientServerE2E();
     await testDapClientServerE2E();
     console.log('All vscode-old8lang tests passed!');

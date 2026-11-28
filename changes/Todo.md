@@ -1010,3 +1010,7 @@
   2026-11-28 已修复：VM 在普通调用点按实参静态类型推断类型参数并生成特化函数；同时补齐泛型类省略类型参数的构造实例化。推断不出来时给出「无法推断泛型函数/泛型类…请用显式类型参数」的明确错误。该验收用例现已在三模式下逐行一致。
 - [ ] 解释模式在泛型函数体里写显式类型参数（`func relay<T>(v:T)->T { return id<T>(v) }`）报 `INVALID_OPERATION_ERROR: 未知的类型: T`；IL 与 VM 正常。（2026-11-28 审查/补测发现，属解释器原有的类型实参求值缺口）
 - [ ] `this.staticField <- ...` 写静态字段：`DefineFields` 把 `StaticVariates` 也放进 `local.FieldVar`，IL 的 `this.member <-` 分支不区分 static 仍发 `Stfld`，运行期报 `invalid program`；应按 `FieldAttributes.Static` 改发 `Stsfld`，或明确提示改用 `类名.字段 <- ...`。（2026-11-28 审查发现，与本轮修复相邻但未处理）
+
+## 2026-11-28 调试与监控演进中发现（与本任务无关）
+
+- [ ] `vscode-old8lang` 的 LSP E2E 用例在两次快速 `didChange` 后会先收到上一条文本的迟到诊断（`x <- topDog.` 的 SYNTAX_ERROR），说明诊断 150ms 防抖窗口内可能出现「旧版本诊断覆盖新版本」的短暂闪烁；测试已改为最多等 2 秒重新接收空诊断，但 Language Server 侧仍应在发布诊断时按文档版本丢弃过期结果。

@@ -1,4 +1,6 @@
+import * as cp from 'child_process';
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 import * as vscode from 'vscode';
 import {
@@ -13,6 +15,8 @@ import {
     Old8LangDebugAdapterTrackerFactory,
     Old8LangDebugConfigurationProvider
 } from './debugAdapter';
+import { ProfilerPanel } from './profilerPanel';
+import { findFunctionLine, parseProfileReport } from './profilerReport';
 
 type CompilerMode = 'interpreter' | 'il' | 'vm' | 'check';
 
@@ -63,6 +67,7 @@ const DIAGNOSTIC_LEVELS: Record<string, vscode.DiagnosticSeverity> = {
 let client: LanguageClient | undefined;
 let taskProvider: Old8LangTaskProvider | undefined;
 let extensionContext: vscode.ExtensionContext | undefined;
+let profilerOutput: vscode.OutputChannel | undefined;
 const shownWarnings = new Set<string>();
 
 export function activate(context: vscode.ExtensionContext): void {
@@ -80,6 +85,7 @@ export function activate(context: vscode.ExtensionContext): void {
         vscode.commands.registerCommand('old8lang.runFile', () => runActiveFile()),
         vscode.commands.registerCommand('old8lang.debugFile', () => debugActiveFile()),
         vscode.commands.registerCommand('old8lang.checkFile', () => runActiveFile('check')),
+        vscode.commands.registerCommand('old8lang.profileFile', () => profileActiveFile()),
         vscode.commands.registerCommand('old8lang.restartLanguageServer', restartClient),
         vscode.debug.registerDebugConfigurationProvider('old8lang', new Old8LangDebugConfigurationProvider()),
         vscode.debug.registerDebugAdapterDescriptorFactory('old8lang', new Old8LangDebugAdapterDescriptorFactory(context)),
@@ -358,6 +364,100 @@ async function runActiveFile(forceMode?: CompilerMode): Promise<void> {
     });
 
     await vscode.tasks.executeTask(task);
+}
+
+async function profileActiveFile(): Promise<void> {
+    const editor = vscode.window.activeTextEditor;
+
+    if (!editor || editor.document.languageId !== 'old8lang') {
+        void vscode.window.showWarningMessage('请先打开一个 .old8 文件。');
+        return;
+    }
+
+    await editor.document.save();
+
+    const sourceFile = editor.document.uri.fsPath;
+    const configured = getConfiguredMode();
+    const mode: CompilerMode = configured === 'check' ? 'interpreter' : configured;
+    const invocation = buildCompilerInvocation(mode, sourceFile);
+    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'old8lang-profile-'));
+    const reportPath = path.join(tempDir, 'profile.json');
+    // 详细监控让解释/IL 模式也能给出函数耗时与分配排行；VM 模式本身会并入 VMProfiler 数据。
+    const args = [...invocation.args, '--perf-detailed', '--perf-output', reportPath];
+
+    const output = getProfilerOutput();
+    output.clear();
+    output.show(true);
+    output.appendLine(`> ${invocation.command} ${args.join(' ')}`);
+
+    let exitCode = 0;
+    try {
+        exitCode = await vscode.window.withProgress({
+            location: vscode.ProgressLocation.Notification,
+            title: 'Old8Lang 性能与内存分析中…',
+            cancellable: true
+        }, (_progress, token) => new Promise<number>((resolve, reject) => {
+            const child = cp.spawn(invocation.command, args, {
+                cwd: invocation.cwd,
+                shell: process.platform === 'win32'
+            });
+
+            const cancellation = token.onCancellationRequested(() => {
+                child.kill();
+            });
+
+            child.stdout?.on('data', (data: Buffer) => output.append(data.toString()));
+            child.stderr?.on('data', (data: Buffer) => output.append(data.toString()));
+            child.on('error', error => {
+                cancellation.dispose();
+                reject(error);
+            });
+            child.on('close', code => {
+                cancellation.dispose();
+                resolve(code ?? 0);
+            });
+        }));
+    } catch (error) {
+        void vscode.window.showErrorMessage(
+            `性能分析启动失败：${error instanceof Error ? error.message : String(error)}`);
+        return;
+    }
+
+    if (!fs.existsSync(reportPath)) {
+        void vscode.window.showErrorMessage(
+            '性能分析没有生成报告。请检查输出面板里 Old8Lang 的错误信息，确认当前模式是否支持 --perf。');
+        return;
+    }
+
+    let report;
+    try {
+        report = parseProfileReport(fs.readFileSync(reportPath, 'utf8'));
+    } catch (error) {
+        void vscode.window.showErrorMessage(
+            `性能报告解析失败：${error instanceof Error ? error.message : String(error)}`);
+        return;
+    }
+
+    const sourceText = fs.readFileSync(sourceFile, 'utf8');
+    const functionLines: Record<string, number | undefined> = {};
+    for (const metric of report.functionMetrics ?? []) {
+        functionLines[metric.functionName] = findFunctionLine(sourceText, metric.functionName);
+    }
+
+    ProfilerPanel.show(report, sourceFile, functionLines);
+
+    if (exitCode !== 0) {
+        void vscode.window.showWarningMessage(
+            `脚本以退出码 ${exitCode} 结束；性能报告已生成，可结合输出面板查看错误。`);
+    }
+}
+
+function getProfilerOutput(): vscode.OutputChannel {
+    if (!profilerOutput) {
+        profilerOutput = vscode.window.createOutputChannel('Old8Lang Profiler');
+    }
+
+    return profilerOutput;
 }
 
 async function debugActiveFile(): Promise<void> {

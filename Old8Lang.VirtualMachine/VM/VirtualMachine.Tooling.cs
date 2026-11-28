@@ -1,5 +1,6 @@
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Debugger;
+using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Bytecode.Profiler;
 
 namespace Old8Lang.Bytecode.VM;
@@ -52,6 +53,12 @@ public partial class VirtualMachine
     /// </remarks>
     public Action<VirtualMachine, CallFrame, Instruction>? DebugPaused { get; set; }
 
+    /// <summary>
+    /// 模块（含动态导入）加载完成时触发，参数为模块名。
+    /// 调试宿主可借此为刚加载的模块补挂断点。
+    /// </summary>
+    public event Action<string>? ModuleLoaded;
+
     /// <summary>进入新帧时记录（性能分析计时 + 调试器调用栈）</summary>
     private void OnFrameEnter(CallFrame frame)
     {
@@ -60,7 +67,7 @@ public partial class VirtualMachine
             return;
         }
 
-        frame.ProfileStopwatch = Profiler?.BeginFunction(frame.Function.Name);
+        frame.ProfileSample = Profiler?.BeginFunction(frame.Function.Name);
         Debugger?.EnterFunction(frame.Function.Name, 0);
     }
 
@@ -72,11 +79,11 @@ public partial class VirtualMachine
             return;
         }
 
-        if (frame.ProfileStopwatch is not null)
+        if (frame.ProfileSample is not null)
         {
-            Profiler?.EndFunction(frame.Function.Name, frame.ProfileStopwatch);
+            Profiler?.EndFunction(frame.Function.Name, frame.ProfileSample);
             // 帧是从池里复用的，必须清掉，避免下一次租到同一帧时串数据
-            frame.ProfileStopwatch = null;
+            frame.ProfileSample = null;
         }
 
         Debugger?.ExitFunction();
@@ -119,30 +126,119 @@ public partial class VirtualMachine
     /// 而当前编译器只在部分路径填充它；直接按指令自带的 <see cref="Instruction.LineNumber"/>
     /// 建立断点更可靠。扫描所有函数，命中位置按函数名限定。
     /// </remarks>
-    public IReadOnlyList<int> AddBreakpointsAtLine(int sourceLine, string? condition = null)
+    /// <param name="sourceLine">源码行号</param>
+    /// <param name="condition">条件表达式（为空表示无条件）</param>
+    /// <param name="hitCondition">命中次数条件（"5"、"%2"、">=3" 等）</param>
+    /// <param name="logMessage">logpoint 消息（非空时只输出日志、不暂停）</param>
+    /// <param name="sourceFile">限定源文件路径（为空表示不按文件过滤；模块断点必须传入）</param>
+    public IReadOnlyList<int> AddBreakpointsAtLine(
+        int sourceLine,
+        string? condition = null,
+        string? hitCondition = null,
+        string? logMessage = null,
+        string? sourceFile = null)
     {
         var debugger = Debugger ?? throw new InvalidOperationException("调试器未启用");
         var offsets = new List<int>();
 
-        // 每个函数单独扫描：同名行内可能有多个函数，断点按函数名限定，避免 offset 误命中。
-        // 同一行通常对应多条指令，只在「刚进入该行」的那条指令上设断点，否则会连续暂停多次。
-        foreach (var function in _bytecodeFile.Functions)
+        foreach (var (function, offset) in EnumerateLineBreakpointSites(sourceLine, sourceFile))
         {
-            int? previousLine = null;
-            for (int i = 0; i < function.Instructions.Count; i++)
-            {
-                var line = function.Instructions[i].LineNumber;
-                if (line == sourceLine && previousLine != sourceLine)
-                {
-                    debugger.AddFunctionBreakpoint(function.Name, i, condition, sourceLine);
-                    offsets.Add(i);
-                }
-
-                previousLine = line;
-            }
+            debugger.AddFunctionBreakpoint(
+                function.Name, offset, condition, sourceLine, hitCondition, logMessage);
+            offsets.Add(offset);
         }
 
         return offsets;
+    }
+
+    /// <summary>
+    /// 指定的源码行（可限定文件）是否有可挂断点的指令位置。
+    /// 供 DAP 在补挂断点前校验，不会真正添加断点。
+    /// </summary>
+    public bool HasBreakpointsAtLine(int sourceLine, string? sourceFile = null)
+    {
+        return EnumerateLineBreakpointSites(sourceLine, sourceFile).Any();
+    }
+
+    private IEnumerable<(FunctionMetadata Function, int Offset)> EnumerateLineBreakpointSites(
+        int sourceLine,
+        string? sourceFile)
+    {
+        var normalizedSource = string.IsNullOrWhiteSpace(sourceFile) ? null : NormalizeSourceFile(sourceFile);
+
+        foreach (var function in _bytecodeFile.Functions)
+        {
+            foreach (var offset in EnumerateInFunction(function, normalizedSource, sourceLine))
+            {
+                yield return (function, offset);
+            }
+        }
+
+        // 模块函数不在主字节码文件里：已加载模块的字节码也要扫描，
+        // 否则在模块源码里设置的断点永远挂不上。
+        foreach (var moduleName in _moduleRegistry.GetLoadedModuleNames())
+        {
+            var module = _moduleRegistry.GetModule(moduleName);
+            var functions = module?.BytecodeFile.Functions;
+            if (functions is null)
+            {
+                continue;
+            }
+
+            foreach (var function in functions)
+            {
+                foreach (var offset in EnumerateInFunction(function, normalizedSource, sourceLine))
+                {
+                    yield return (function, offset);
+                }
+            }
+        }
+    }
+
+    private static IEnumerable<int> EnumerateInFunction(
+        FunctionMetadata function,
+        string? normalizedSource,
+        int sourceLine)
+    {
+        // 同一行通常对应多条指令，只在「刚进入该行」的那条指令上设断点，否则会连续暂停多次。
+        int? previousLine = null;
+        for (int i = 0; i < function.Instructions.Count; i++)
+        {
+            var instruction = function.Instructions[i];
+            var line = instruction.LineNumber;
+            var file = string.IsNullOrWhiteSpace(instruction.SourceFile)
+                ? null
+                : NormalizeSourceFile(instruction.SourceFile);
+
+            // 指定了源文件时，只在该文件的指令上挂断点；没有源文件信息的指令视为不匹配，
+            // 避免主文件同号行被误判为模块断点。
+            var fileMatches = normalizedSource is null ||
+                              (file is not null && string.Equals(file, normalizedSource, StringComparison.OrdinalIgnoreCase));
+
+            if (line == sourceLine && previousLine != sourceLine && fileMatches)
+            {
+                yield return i;
+            }
+
+            previousLine = line;
+        }
+    }
+
+    internal void NotifyModuleLoaded(string moduleName)
+    {
+        ModuleLoaded?.Invoke(moduleName);
+    }
+
+    private static string NormalizeSourceFile(string path)
+    {
+        try
+        {
+            return Path.GetFullPath(path);
+        }
+        catch
+        {
+            return path;
+        }
     }
 
     /// <summary>按函数名在函数首条指令上设置函数断点，返回是否命中函数定义</summary>
@@ -204,6 +300,17 @@ public partial class VirtualMachine
     public static IReadOnlyDictionary<string, object?> GetFrameVariables(CallFrame frame)
     {
         var result = new Dictionary<string, object?>(StringComparer.Ordinal);
+
+        // 闭包函数没有把捕获变量放进局部槽位，它们只存在于帧的闭包环境中；
+        // 调试器需要把 Upvalue 一并暴露，否则在闭包内部暂停时看不到外层变量。
+        if (frame.ClosureEnvironment is { IsEmpty: false } closure)
+        {
+            foreach (var (name, value) in closure.SnapshotToDictionary())
+            {
+                result[name] = value;
+            }
+        }
+
         var parameters = frame.Function.Parameters;
         for (int i = 0; i < parameters.Count && i < frame.Locals.Length; i++)
         {

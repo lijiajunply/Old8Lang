@@ -579,7 +579,6 @@ public partial class InterpreterVisitor
     /// </summary>
     public LangValueType VisitFunctionCallExpression(FunctionCallExpression node)
     {
-
         // 1. 运行函数表达式获取函数对象
         // 对于简单标识符调用，尝试使用函数引用缓存（仅缓存非闭包函数）
         LangValueType functionValue;
@@ -607,7 +606,10 @@ public partial class InterpreterVisitor
             var callableAsync = asyncFunc.CapturedScope is not null && !asyncFunc.IsAsyncGenerator
                 ? asyncFunc
                 : (AsyncFuncLangValue)asyncFunc.Accept(this);
-            return callableAsync.RunAsync(manager, node.Arguments);
+            return ShouldTraceUserCalls()
+                ? InvokeUserFunction(ResolveFunctionName(node, callableAsync), node.Position,
+                    () => callableAsync.RunAsync(manager, node.Arguments))
+                : callableAsync.RunAsync(manager, node.Arguments);
         }
 
         if (functionValue is not FuncLangValue func)
@@ -634,7 +636,10 @@ public partial class InterpreterVisitor
                 var instantiatedFunc = func.InstantiateGeneric(inferredTypes, typeAnnotationManager);
 
                 // 调用实例化后的函数（需要处理命名参数）
-                return instantiatedFunc.Run(manager, node.Arguments, node.NamedArguments, node.Position);
+                return ShouldTraceUserCalls()
+                    ? InvokeUserFunction(ResolveFunctionName(node, instantiatedFunc), node.Position,
+                        () => instantiatedFunc.Run(manager, node.Arguments, node.NamedArguments, node.Position))
+                    : instantiatedFunc.Run(manager, node.Arguments, node.NamedArguments, node.Position);
             }
             else
             {
@@ -645,9 +650,82 @@ public partial class InterpreterVisitor
         }
 
         // 4. 调用函数，传入位置参数和命名参数
-        return func.Run(manager, node.Arguments, node.NamedArguments, node.Position);
+        return ShouldTraceUserCalls()
+            ? InvokeUserFunction(ResolveFunctionName(node, func), node.Position,
+                () => func.Run(manager, node.Arguments, node.NamedArguments, node.Position))
+            : func.Run(manager, node.Arguments, node.NamedArguments, node.Position);
     
     
+    }
+
+    private static string ResolveFunctionName(FunctionCallExpression node, LangValueType functionValue)
+    {
+        if (node.FunctionExpression is LangId id && !string.IsNullOrWhiteSpace(id.IdName))
+        {
+            return id.IdName;
+        }
+
+        return functionValue switch
+        {
+            FuncLangValue func when func.Id is { IdName.Length: > 0 } => func.Id.IdName,
+            AsyncFuncLangValue asyncFunc when asyncFunc.Id is { IdName.Length: > 0 } => asyncFunc.Id.IdName,
+            _ => "<lambda>"
+        };
+    }
+
+    /// <summary>
+    /// 无调试探针、也未开启详细性能监控时为 false：调用点直接执行，避免为每次调用分配闭包。
+    /// </summary>
+    private bool ShouldTraceUserCalls()
+    {
+        if (manager.DebugHook is not null || manager.Interpreter?.DebugHook is not null)
+        {
+            return true;
+        }
+
+        return manager.Interpreter?.PerformanceMonitor is { DetailedMonitoringEnabled: true };
+    }
+
+    /// <summary>
+    /// 在调试探针存在时包住一次用户函数调用（进入/退出/耗时/分配统计）。
+    /// </summary>
+    private LangValueType InvokeUserFunction(string name, SourcePosition position, Func<LangValueType> invoke)
+    {
+        var hook = manager.DebugHook ?? manager.Interpreter?.DebugHook;
+        // --perf-detailed 时也统计用户函数耗时/分配，供三模式统一的函数热点报告使用；
+        // 未开启详细监控时保持零额外开销。
+        var monitor = hook is null && manager.Interpreter?.PerformanceMonitor is { DetailedMonitoringEnabled: true } activeMonitor
+            ? activeMonitor
+            : null;
+
+        if (hook is null && monitor is null)
+        {
+            return invoke();
+        }
+
+        hook?.OnFunctionEnter(name, position, manager);
+        var startTicks = System.Diagnostics.Stopwatch.GetTimestamp();
+        var allocatedBefore = GC.GetAllocatedBytesForCurrentThread();
+        try
+        {
+            return invoke();
+        }
+        finally
+        {
+            var elapsedTicks = System.Diagnostics.Stopwatch.GetTimestamp() - startTicks;
+            var allocatedBytes = Math.Max(0, GC.GetAllocatedBytesForCurrentThread() - allocatedBefore);
+
+            if (hook is not null)
+            {
+                hook.OnFunctionExit(name);
+                hook.RecordFunctionExecution(name, elapsedTicks, allocatedBytes);
+            }
+            else if (monitor is not null)
+            {
+                var elapsedMs = (long)System.Diagnostics.Stopwatch.GetElapsedTime(startTicks).TotalMilliseconds;
+                monitor.RecordFunctionCall(name, elapsedMs, allocatedBytes);
+            }
+        }
     }
 
     /// <summary>

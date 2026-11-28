@@ -33,11 +33,24 @@ public interface IPerformanceMonitor
     bool IsMonitoring { get; }
 
     /// <summary>
+    /// 是否启用了函数级详细统计（含每函数耗时与分配）。
+    /// </summary>
+    bool DetailedMonitoringEnabled { get; }
+
+    /// <summary>
     /// 记录函数调用
     /// </summary>
     /// <param name="functionName">函数名</param>
     /// <param name="executionTimeMs">执行时间（毫秒）</param>
     void RecordFunctionCall(string functionName, long executionTimeMs);
+
+    /// <summary>
+    /// 记录一次函数调用（含该次分配字节数，供 --perf 报告的函数分配排行使用）。
+    /// </summary>
+    /// <param name="functionName">函数名</param>
+    /// <param name="executionTimeMs">执行时间（毫秒）</param>
+    /// <param name="allocatedBytes">该次调用期间的分配字节数</param>
+    void RecordFunctionCall(string functionName, long executionTimeMs, long allocatedBytes);
 
     /// <summary>
     /// 记录变量查找

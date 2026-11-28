@@ -1,0 +1,125 @@
+using Old8Lang.Profiler;
+
+namespace Old8Lang.Tests.Diagnostics;
+
+/// <summary>
+/// M1 观测层演进测试：Markdown 报告、内存字段与 ProfilerManager 生命周期。
+/// </summary>
+public class PerformanceEvolutionTests
+{
+    [Fact]
+    public void GenerateMarkdownReport_ShouldContainSessionAndFunctionRows()
+    {
+        using var manager = new ProfilerManager();
+        manager.StartProfiling("markdown-session", "sample.old8", "VM");
+        manager.RecordFunctionStart("work");
+        manager.RecordFunctionEnd("work");
+
+        var report = manager.GenerateReport(ReportFormat.Markdown);
+
+        Assert.Contains("Old8Lang 性能分析报告", report);
+        Assert.Contains("work", report);
+        Assert.Contains("|", report);
+
+        var reporter = new PerformanceReporter();
+        var reporterReport = reporter.GenerateMarkdownReport(new PerformanceMetrics
+        {
+            ExecutionTimeMs = 12,
+            MemoryUsageBytes = 2048,
+            TotalAllocatedBytes = 4096,
+            PeakManagedHeapBytes = 8192
+        });
+        Assert.Contains("托管堆", reporterReport);
+        Assert.Contains("累计分配", reporterReport);
+
+        manager.StopProfiling();
+    }
+
+    [Fact]
+    public void DetailedMonitoring_ShouldTrackFunctionAllocationAndMemoryHistory()
+    {
+        var monitor = new PerformanceMonitor();
+        try
+        {
+            monitor.StartMonitoring(new PerformanceMonitorConfig
+            {
+                Enabled = true,
+                DetailedMonitoring = true,
+                EnableMemoryTracking = true,
+                EnableCacheTracking = true
+            });
+
+            Assert.True(monitor.DetailedMonitoringEnabled);
+            monitor.RecordFunctionCall("hot", 3, 2048);
+            monitor.RecordFunctionCall("hot", 5, 1024);
+            monitor.RecordLoopIteration();
+
+            Assert.Throws<InvalidOperationException>(() => monitor.GetMetrics());
+
+            monitor.StopMonitoring();
+            Assert.False(monitor.DetailedMonitoringEnabled);
+
+            var metrics = monitor.GetMetrics();
+            var hot = Assert.Single(metrics.FunctionMetrics);
+            Assert.Equal("hot", hot.FunctionName);
+            Assert.Equal(2, hot.CallCount);
+            Assert.Equal(8, hot.TotalTimeMs);
+            Assert.Equal(3072, hot.AllocatedBytes);
+            Assert.NotEmpty(metrics.MemoryHistory);
+            Assert.True(metrics.TotalAllocatedBytes > 0);
+        }
+        finally
+        {
+            if (monitor.IsMonitoring)
+            {
+                monitor.StopMonitoring();
+            }
+        }
+    }
+
+    [Fact]
+    public void RecordMemoryUsage_ShouldPopulateHeapAllocationAndUnmanagedEstimate()
+    {
+        using var manager = new ProfilerManager();
+        manager.StartProfiling("memory-session", "memory.old8", "VM");
+        manager.CurrentSession!.RecordMemoryUsage();
+
+        var snapshot = manager.CurrentSession.MemoryHistory.Last();
+
+        Assert.True(snapshot.ManagedMemoryBytes > 0);
+        Assert.True(snapshot.HeapSizeBytes > 0);
+        Assert.True(snapshot.TotalAllocatedBytes > 0);
+        Assert.True(snapshot.UnmanagedMemoryBytes >= 0);
+        Assert.True(snapshot.GcPauseTimePercentage >= 0);
+        Assert.True(snapshot.TotalGcCollections >= 0);
+
+        manager.StopProfiling();
+    }
+
+    [Fact]
+    public void StopProfiling_ShouldReturnMetricsWithAllocationTotals()
+    {
+        using var manager = new ProfilerManager();
+        manager.StartProfiling("metrics-session", "metrics.old8", "VM");
+        manager.RecordFunctionStart("noop");
+        manager.RecordFunctionEnd("noop");
+
+        var summary = manager.StopProfiling();
+
+        Assert.NotNull(summary.Session);
+        Assert.False(summary.Session.IsActive);
+        Assert.True(summary.OverallScore >= 0);
+        Assert.True(summary.Session.MemoryHistory.Last().TotalAllocatedBytes > 0);
+    }
+
+    [Fact]
+    public void Dispose_ShouldStopActiveProfilingWithoutThrowing()
+    {
+        var manager = new ProfilerManager();
+        manager.StartProfiling("dispose-session", "dispose.old8", "VM");
+
+        manager.Dispose();
+
+        Assert.False(manager.IsProfiling);
+    }
+}

@@ -21,6 +21,11 @@ public interface IPerformanceReporter
     string GenerateCsvReport(PerformanceMetrics metrics);
 
     /// <summary>
+    /// 生成 Markdown 格式报告
+    /// </summary>
+    string GenerateMarkdownReport(PerformanceMetrics metrics);
+
+    /// <summary>
     /// 保存报告到文件
     /// </summary>
     void SaveReport(string content, string filePath);

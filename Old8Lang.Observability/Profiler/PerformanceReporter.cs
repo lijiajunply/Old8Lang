@@ -21,7 +21,9 @@ public class PerformanceReporter : IPerformanceReporter
         sb.AppendLine();
         sb.AppendLine("--- 执行统计 ---");
         sb.AppendLine($"执行时间:       {metrics.ExecutionTimeMs} ms");
-        sb.AppendLine($"内存使用:       {metrics.MemoryUsageBytes / 1024.0:F2} KB");
+        sb.AppendLine($"内存净增长:     {metrics.MemoryUsageBytes / 1024.0:F2} KB");
+        sb.AppendLine($"累计分配:       {metrics.TotalAllocatedBytes / 1024.0 / 1024.0:F2} MB");
+        sb.AppendLine($"托管堆大小:     {metrics.PeakManagedHeapBytes / 1024.0 / 1024.0:F2} MB");
         sb.AppendLine($"GC 回收次数:    {metrics.GCCollectionCount}");
         sb.AppendLine();
         sb.AppendLine("--- 运行时统计 ---");
@@ -47,7 +49,7 @@ public class PerformanceReporter : IPerformanceReporter
             sb.AppendLine("--- 函数性能 (Top 10) ---");
             foreach (var func in metrics.FunctionMetrics.OrderByDescending(f => f.TotalTimeMs).Take(10))
             {
-                sb.AppendLine($"  {func.FunctionName}: 调用={func.CallCount}, 总时间={func.TotalTimeMs}ms, 平均={func.AverageTimeMs:F2}ms");
+                sb.AppendLine($"  {func.FunctionName}: 调用={func.CallCount}, 总时间={func.TotalTimeMs}ms, 平均={func.AverageTimeMs:F2}ms, 分配={func.AllocatedBytes / 1024.0:F1}KB");
             }
         }
 
@@ -71,12 +73,20 @@ public class PerformanceReporter : IPerformanceReporter
             endTime = metrics.EndTime,
             executionTimeMs = metrics.ExecutionTimeMs,
             memoryUsageBytes = metrics.MemoryUsageBytes,
+            totalAllocatedBytes = metrics.TotalAllocatedBytes,
+            peakManagedHeapBytes = metrics.PeakManagedHeapBytes,
             gcCollectionCount = metrics.GCCollectionCount,
             functionCallCount = metrics.FunctionCallCount,
             variableLookupCount = metrics.VariableLookupCount,
             loopIterationCount = metrics.LoopIterationCount,
             objectAllocationCount = metrics.ObjectAllocationCount,
             cacheHitRate = metrics.CacheHitRate,
+            memoryHistory = metrics.MemoryHistory.Select(m => new
+            {
+                timestamp = m.Timestamp,
+                managedBytes = m.ManagedBytes,
+                allocatedBytes = m.AllocatedBytes
+            }),
             objectPoolStats = metrics.ObjectPoolStats.Select(p => new
             {
                 poolName = p.PoolName,
@@ -94,7 +104,8 @@ public class PerformanceReporter : IPerformanceReporter
                 totalTimeMs = f.TotalTimeMs,
                 averageTimeMs = f.AverageTimeMs,
                 minTimeMs = f.MinTimeMs,
-                maxTimeMs = f.MaxTimeMs
+                maxTimeMs = f.MaxTimeMs,
+                allocatedBytes = f.AllocatedBytes
             })
         };
 
@@ -111,7 +122,9 @@ public class PerformanceReporter : IPerformanceReporter
         // 基础指标
         sb.AppendLine("指标,值");
         sb.AppendLine($"执行时间(ms),{metrics.ExecutionTimeMs}");
-        sb.AppendLine($"内存使用(bytes),{metrics.MemoryUsageBytes}");
+        sb.AppendLine($"内存净增长(bytes),{metrics.MemoryUsageBytes}");
+        sb.AppendLine($"累计分配(bytes),{metrics.TotalAllocatedBytes}");
+        sb.AppendLine($"托管堆大小(bytes),{metrics.PeakManagedHeapBytes}");
         sb.AppendLine($"GC回收次数,{metrics.GCCollectionCount}");
         sb.AppendLine($"函数调用次数,{metrics.FunctionCallCount}");
         sb.AppendLine($"变量查找次数,{metrics.VariableLookupCount}");
@@ -122,10 +135,56 @@ public class PerformanceReporter : IPerformanceReporter
 
         if (metrics.FunctionMetrics.Count > 0)
         {
-            sb.AppendLine("函数名,调用次数,总时间(ms),平均时间(ms),最小时间(ms),最大时间(ms)");
+            sb.AppendLine("函数名,调用次数,总时间(ms),平均时间(ms),最小时间(ms),最大时间(ms),分配(bytes)");
             foreach (var func in metrics.FunctionMetrics)
             {
-                sb.AppendLine($"{func.FunctionName},{func.CallCount},{func.TotalTimeMs},{func.AverageTimeMs:F2},{func.MinTimeMs},{func.MaxTimeMs}");
+                sb.AppendLine($"{func.FunctionName},{func.CallCount},{func.TotalTimeMs},{func.AverageTimeMs:F2},{func.MinTimeMs},{func.MaxTimeMs},{func.AllocatedBytes}");
+            }
+        }
+
+        return sb.ToString();
+    }
+
+    /// <summary>
+    /// 生成 Markdown 格式报告
+    /// </summary>
+    public string GenerateMarkdownReport(PerformanceMetrics metrics)
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine("# Old8Lang 性能报告");
+        sb.AppendLine();
+        sb.AppendLine($"- 开始时间: {metrics.StartTime:yyyy-MM-dd HH:mm:ss}");
+        if (metrics.EndTime.HasValue)
+        {
+            sb.AppendLine($"- 结束时间: {metrics.EndTime.Value:yyyy-MM-dd HH:mm:ss}");
+        }
+
+        sb.AppendLine();
+        sb.AppendLine("## 执行统计");
+        sb.AppendLine();
+        sb.AppendLine("| 指标 | 值 |");
+        sb.AppendLine("| --- | --- |");
+        sb.AppendLine($"| 执行时间 | {metrics.ExecutionTimeMs} ms |");
+        sb.AppendLine($"| 托管堆净增长 | {metrics.MemoryUsageBytes / 1024.0:F2} KB |");
+        sb.AppendLine($"| 累计分配 | {metrics.TotalAllocatedBytes / 1024.0 / 1024.0:F2} MB |");
+        sb.AppendLine($"| 托管堆大小 | {metrics.PeakManagedHeapBytes / 1024.0 / 1024.0:F2} MB |");
+        sb.AppendLine($"| GC 回收次数 | {metrics.GCCollectionCount} |");
+        sb.AppendLine($"| 函数调用次数 | {metrics.FunctionCallCount} |");
+        sb.AppendLine($"| 变量查找次数 | {metrics.VariableLookupCount} |");
+        sb.AppendLine($"| 循环迭代次数 | {metrics.LoopIterationCount} |");
+        sb.AppendLine($"| 对象分配次数 | {metrics.ObjectAllocationCount} |");
+        sb.AppendLine($"| 缓存命中率 | {metrics.CacheHitRate:P1} |");
+
+        if (metrics.FunctionMetrics.Count > 0)
+        {
+            sb.AppendLine();
+            sb.AppendLine("## 函数性能（Top 10）");
+            sb.AppendLine();
+            sb.AppendLine("| 函数 | 调用次数 | 总时间 (ms) | 平均时间 (ms) | 分配 (KB) |");
+            sb.AppendLine("| --- | ---: | ---: | ---: | ---: |");
+            foreach (var func in metrics.FunctionMetrics.OrderByDescending(f => f.TotalTimeMs).Take(10))
+            {
+                sb.AppendLine($"| {func.FunctionName} | {func.CallCount} | {func.TotalTimeMs} | {func.AverageTimeMs:F2} | {func.AllocatedBytes / 1024.0:F1} |");
             }
         }
 
@@ -143,6 +202,6 @@ public class PerformanceReporter : IPerformanceReporter
             Directory.CreateDirectory(directory);
         }
 
-        File.WriteAllText(filePath, content, Encoding.UTF8);
+        File.WriteAllText(filePath, content, new UTF8Encoding(false));
     }
 }

@@ -34,6 +34,9 @@ public class LangInterpreter : ILangInterpreter, ISourceContextProvider
     /// </summary>
     public IPerformanceMonitor? PerformanceMonitor { get; set; }
 
+    /// <inheritdoc />
+    public Old8Lang.Debugging.IDebugExecutionHook? DebugHook { get; set; }
+
     /// <summary>
     /// 源代码
     /// </summary>

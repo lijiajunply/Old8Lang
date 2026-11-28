@@ -65,6 +65,12 @@ public partial class VirtualMachine
                 // 创建临时虚拟机执行模块初始化
                 var moduleVM = new VirtualMachine(moduleBytecode, _baseDirectory, _standardLibraries);
 
+                // 模块初始化代码也在调试范围内：复用同一调试器与暂停回调，
+                // 否则模块顶层语句（如初始化逻辑）里的断点永远不会命中。
+                moduleVM.Debugger = Debugger;
+                moduleVM.Profiler = Profiler;
+                moduleVM.DebugPaused = DebugPaused;
+
                 // 复制模块注册表（避免重复加载依赖）
                 foreach (var loadedModuleName in _moduleRegistry.GetLoadedModuleNames())
                 {
@@ -112,6 +118,7 @@ public partial class VirtualMachine
 
             // 注册模块
             _moduleRegistry.RegisterModule(moduleName, moduleBytecode, moduleGlobals);
+            NotifyModuleLoaded(moduleName);
         }
         catch (Exception ex)
         {

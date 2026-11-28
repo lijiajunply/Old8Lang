@@ -21,7 +21,7 @@ public class VMProfiler
     /// <summary>
     /// 开始记录函数执行
     /// </summary>
-    public Stopwatch? BeginFunction(string functionName)
+    public ProfileSample? BeginFunction(string functionName)
     {
         if (!Enabled) return null;
 
@@ -31,23 +31,24 @@ public class VMProfiler
         }
 
         _functionProfiles[functionName].CallCount++;
-        return Stopwatch.StartNew();
+        return new ProfileSample();
     }
 
     /// <summary>
     /// 结束记录函数执行
     /// </summary>
-    public void EndFunction(string functionName, Stopwatch? stopwatch)
+    public void EndFunction(string functionName, ProfileSample? sample)
     {
-        if (!Enabled || stopwatch == null) return;
+        if (!Enabled || sample == null) return;
 
-        stopwatch.Stop();
-        var elapsed = stopwatch.Elapsed.TotalMilliseconds;
+        sample.Stopwatch.Stop();
+        var elapsed = sample.Stopwatch.Elapsed.TotalMilliseconds;
 
         var profile = _functionProfiles[functionName];
         profile.TotalTime += elapsed;
         profile.MinTime = Math.Min(profile.MinTime, elapsed);
         profile.MaxTime = Math.Max(profile.MaxTime, elapsed);
+        profile.AllocatedBytes += sample.AllocatedBytes;
     }
 
     /// <summary>
@@ -62,6 +63,11 @@ public class VMProfiler
 
         _instructionCounts[opCode]++;
     }
+
+    /// <summary>
+    /// 获取当前所有函数统计快照（供调试器 Memory 作用域读取）。
+    /// </summary>
+    public IReadOnlyList<FunctionProfile> GetFunctionProfiles() => _functionProfiles.Values.ToList();
 
     /// <summary>
     /// 重置所有统计数据
@@ -84,7 +90,7 @@ public class VMProfiler
         // 函数性能报告
         sb.AppendLine("函数性能统计（按总时间排序）：");
         sb.AppendLine("----------------------------------------");
-        sb.AppendLine($"{"函数名",-30} {"调用次数",10} {"总时间(ms)",12} {"平均(ms)",10} {"最小(ms)",10} {"最大(ms)",10}");
+        sb.AppendLine($"{"函数名",-30} {"调用次数",10} {"总时间(ms)",12} {"平均(ms)",10} {"最小(ms)",10} {"最大(ms)",10} {"分配(KB)",12}");
 
         var sortedFunctions = _functionProfiles.Values
             .OrderByDescending(f => f.TotalTime)
@@ -92,7 +98,7 @@ public class VMProfiler
 
         foreach (var func in sortedFunctions)
         {
-            sb.AppendLine($"{func.Name,-30} {func.CallCount,10} {func.TotalTime,12:F2} {func.AverageTime,10:F4} {func.MinTime,10:F4} {func.MaxTime,10:F4}");
+            sb.AppendLine($"{func.Name,-30} {func.CallCount,10} {func.TotalTime,12:F2} {func.AverageTime,10:F4} {func.MinTime,10:F4} {func.MaxTime,10:F4} {func.AllocatedBytes / 1024.0,12:F1}");
         }
 
         sb.AppendLine();

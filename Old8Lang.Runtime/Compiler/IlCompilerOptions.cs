@@ -15,6 +15,7 @@ public static class IlCompilerOptions
     private static readonly AsyncLocal<bool?> DebugOutputState = new();
     private static readonly AsyncLocal<bool?> IlVerificationState = new();
     private static readonly AsyncLocal<bool?> AsyncStateMachineAwaitState = new();
+    private static readonly AsyncLocal<bool?> DebugLocationsState = new();
 
     /// <summary>调试输出开关，默认为关闭（按异步执行上下文隔离，避免并发测试串味）。</summary>
     public static bool DebugOutputEnabled
@@ -29,6 +30,21 @@ public static class IlCompilerOptions
         get => IlVerificationState.Value ?? true;
         set => IlVerificationState.Value = value;
     }
+
+    /// <summary>
+    /// 是否在 IL 中发射语句位置标记，默认为开启（按异步执行上下文隔离）。
+    /// 关闭后运行期异常定位回退到固定 0:0，但可减少少量指令开销。
+    /// </summary>
+    public static bool DebugLocationsEnabled
+    {
+        get => DebugLocationsState.Value ?? true;
+        set => DebugLocationsState.Value = value;
+    }
+
+    /// <summary>
+    /// 是否在 IL 函数入口/出口发射 <see cref="Compiler.IlFunctionProfiler"/> 埋点（--perf 时开启）。
+    /// </summary>
+    public static bool FunctionProfilingEnabled { get; set; }
 
     /// <summary>启用异步状态机 await 编译，默认为开启（按异步执行上下文隔离）。</summary>
     public static bool EnableAsyncStateMachineAwait

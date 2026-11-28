@@ -120,6 +120,7 @@ public class FromFileCommand : ICommand
                     {
                         ".json" => reporter.GenerateJsonReport(metrics),
                         ".csv" => reporter.GenerateCsvReport(metrics),
+                        ".md" or ".markdown" => reporter.GenerateMarkdownReport(metrics),
                         _ => reporter.GenerateTextReport(metrics)
                     };
                     reporter.SaveReport(report, perfOutputFile);

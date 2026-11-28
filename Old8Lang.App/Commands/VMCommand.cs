@@ -3,6 +3,7 @@ using Old8Lang.Bytecode;
 using Old8Lang.Bytecode.VM;
 using Old8Lang.Interpreter;
 using Old8Lang.LangParser;
+using Old8Lang.Profiler;
 using Old8Lang.TypeSystem;
 
 namespace Old8Lang.App.Commands;
@@ -14,7 +15,7 @@ public class VMCommand : ICommand
 {
     public string Name => "-vm";
     public string Description => "使用虚拟机模式编译并执行指定的 .old8 或 .ol 文件";
-    public string Help => "使用: Old8Lang.App -vm <文件名> [-D SYMBOL1] [-D SYMBOL2] ... [--debug] [--disasm] [--profile] [--debug-session] [--break 行号] [--no-type-check] [--no-type-inference] [--type-inference-debug]";
+    public string Help => "使用: Old8Lang.App -vm <文件名> [-D SYMBOL1] [-D SYMBOL2] ... [--debug] [--disasm] [--profile] [--perf] [--perf-detailed] [--perf-output 文件] [--debug-session] [--break 行号] [--no-type-check] [--no-type-inference] [--type-inference-debug]";
 
     public int Execute(string[] args)
     {
@@ -36,6 +37,7 @@ public class VMCommand : ICommand
         var profile = false;           // --profile：执行后打印性能报告
         var debugSession = false;      // --debug-session：交互式断点/单步
         var breakLines = new List<int>(); // --break <行号>（可重复）
+        var perfOptions = PerformanceCliOptions.Parse(args);
 
         // 解析参数
         for (int i = 1; i < args.Length; i++)
@@ -79,6 +81,9 @@ public class VMCommand : ICommand
                 typeInferenceDebug = true;
             }
         }
+
+        // --perf 与 --profile 共用 VMProfiler：前者额外输出运行时内存段，并支持落盘。
+        profile = profile || perfOptions.Requested;
 
         // 设置类型推断调试输出
         TypeInferenceConfig.Instance.DebugOutput = typeInferenceDebug;
@@ -172,6 +177,13 @@ public class VMCommand : ICommand
                 Console.WriteLine("提示: --break 需要同时传入 --debug-session 才会生效");
             }
 
+            PerformanceMonitor? metricsMonitor = null;
+            if (perfOptions.Requested)
+            {
+                metricsMonitor = new PerformanceMonitor();
+                metricsMonitor.StartMonitoring(perfOptions.CreateConfig());
+            }
+
             try
             {
                 vm.Execute();
@@ -181,15 +193,39 @@ public class VMCommand : ICommand
                 Console.WriteLine("[调试] 已退出调试会话");
                 return 0;
             }
+            finally
+            {
+                metricsMonitor?.StopMonitoring();
+            }
 
             stopwatch.Stop();
             var executionTime = stopwatch.Elapsed.TotalMilliseconds;
 
+            var metrics = metricsMonitor?.GetMetrics();
+            if (metrics is not null && vm.Profiler is not null)
+            {
+                MergeVmProfilerMetrics(vm.Profiler, metrics);
+            }
+
             if (vm.Profiler is not null)
             {
-                Console.WriteLine("\n=== 性能分析报告 ===");
-                Console.WriteLine(vm.Profiler.GenerateReport());
-                Console.WriteLine("====================");
+                if (!string.IsNullOrWhiteSpace(perfOptions.OutputFile) && metrics is not null)
+                {
+                    var formatted = perfOptions.Format(metrics, new PerformanceReporter());
+                    PerformanceReportWriter.Write(formatted, perfOptions.OutputFile);
+                }
+                else
+                {
+                    var report = vm.Profiler.GenerateReport();
+                    if (perfOptions.Requested)
+                    {
+                        report += "\n" + PerformanceReportWriter.BuildRuntimeMemorySection();
+                    }
+
+                    Console.WriteLine("\n=== 性能分析报告 ===");
+                    Console.WriteLine(report);
+                    Console.WriteLine("====================");
+                }
             }
 
             // 输出时间统计
@@ -216,5 +252,29 @@ public class VMCommand : ICommand
 #endif
             return 1;
         }
+    }
+
+    /// <summary>
+    /// 把 Python 无关：把 VMProfiler 的函数采样并入统一性能指标，使 --perf-output 的
+    /// JSON/Markdown/CSV 与 -f/-il 同格式，并带上函数级耗时与分配。
+    /// </summary>
+    private static void MergeVmProfilerMetrics(Old8Lang.Bytecode.Profiler.VMProfiler profiler, PerformanceMetrics metrics)
+    {
+        var totalCalls = 0L;
+        foreach (var profile in profiler.GetFunctionProfiles())
+        {
+            totalCalls += profile.CallCount;
+            metrics.FunctionMetrics.Add(new FunctionMetrics
+            {
+                FunctionName = profile.Name,
+                CallCount = (int)Math.Min(int.MaxValue, profile.CallCount),
+                TotalTimeMs = (long)profile.TotalTime,
+                MinTimeMs = profile.MinTime == double.MaxValue ? 0 : (long)profile.MinTime,
+                MaxTimeMs = (long)profile.MaxTime,
+                AllocatedBytes = profile.AllocatedBytes
+            });
+        }
+
+        metrics.FunctionCallCount = (int)Math.Max(metrics.FunctionCallCount, totalCalls);
     }
 }

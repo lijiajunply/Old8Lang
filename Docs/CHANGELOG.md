@@ -9,6 +9,23 @@
 
 ---
 
+## 2026-11-28（调试与性能监控）
+
+**API**
+
+- `-f`、`-il`、`-vm` 统一支持 `--perf`、`--perf-detailed` 与 `--perf-output <文件>`；报告格式按扩展名选择 text/json/csv/markdown，`profile stop` 也可输出报告。
+- DAP 变量作用域新增 `Memory & Runtime`：托管堆、累计分配、GC 堆、工作集、GC 次数/暂停占比，以及函数级分配 Top 5。
+- DAP `evaluate`、条件断点与变量监视共用只读表达式求值器：支持括号与优先级、短路、算术/比较、索引与切片、成员访问与只读方法调用、`is`/`in`/`??`/三元与字符串插值，并可读取闭包捕获变量；求值不会修改程序状态。
+- DAP 断点新增 `hitCondition`（如 `5`、`%3`、`>=2`）与 `logMessage`（`{expr}` 插值，只记录不暂停）；支持跨文件/模块断点，模块动态加载后自动补挂。
+- DAP 新增 `caught`/`uncaught` 异常断点与 `exceptionInfo` 请求。
+- 新增 `attach` 请求与 `Old8Lang.App --dap --listen [host:]port --program 文件 --wait-for-attach --auth-token 令牌`；绑定非回环地址时强制令牌校验，`pathMappings` 支持客户端/服务端路径双向映射。
+- DAP 栈帧新增 `instructionPointerReference`，新增 `disassemble` 请求与按 `sourceReference` 拉取模块源码的 `source` 请求。
+- DAP `launch` 新增 `"mode": "interpreter"`，无需编译字节码即可在解释模式下断点/单步/求值，`Memory & Runtime` 的 `Execution mode` 会显示 `interpreter`。
+- `-il` 新增 `--disasm`：反汇编穿插 `.old8` 源码行并解析方法/字段/类型/字符串 Token；IL 模式未捕获异常的报错位置改为精确的语句行列号。
+- `-il --perf` 报告新增同步命名函数的调用次数、耗时与线程分配排行。
+- VS Code 扩展新增 `Old8Lang: 性能与内存分析当前文件` 命令，用 Webview 展示 `--perf-output` JSON 的执行统计、托管堆趋势、函数耗时/分配热点与对象池复用率。
+- DAP 的 `setExceptionBreakpoints` 在 `mode: "interpreter"` 下支持 `uncaught`（暂停后可查询 `exceptionInfo`），`caught` 返回 `verified: false`。
+
 ## 2026-11-28（类型推断补遗）
 
 **语法**

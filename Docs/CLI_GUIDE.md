@@ -75,7 +75,26 @@ dotnet run --project Old8Lang.App -- -vm scripts/test.old8 --debug-session --bre
 
 # 以标准 DAP 模式（stdio）启动 VM 调试适配器
 dotnet run --project Old8Lang.App -- --dap
+
+# 以 TCP 方式等待远程编辑器附加（默认只允许回环地址）
+dotnet run --project Old8Lang.App -- --dap --listen 127.0.0.1:4711 --program scripts/test.old8 --auth-token s3cret
+
+# 一次会话结束后继续等待下一个客户端
+dotnet run --project Old8Lang.App -- --dap --listen 0.0.0.0:4711 --auth-token s3cret --wait-for-attach
 ```
+
+`--dap` 参数说明：
+
+| 参数 | 说明 |
+|------|------|
+| `--listen [host:]port` | 监听 TCP 端口等待 DAP 客户端连接；只写端口时绑定 `127.0.0.1` |
+| `--program 文件` | 预先指定要调试的脚本；客户端 `launch`/`attach` 可省略 `program` |
+| `--wait-for-attach` | 会话结束后继续监听，直到进程被终止 |
+| `--auth-token 令牌` | 远程访问令牌；绑定非回环地址时**必须**提供，客户端在 `launch`/`attach` 的 `authToken` 字段回传 |
+
+远程调试时可在客户端配置 `pathMappings`（`localRoot` ↔ `remoteRoot`），服务端会把断点路径映射到本机、把栈帧路径映射回客户端。
+
+客户端 `launch` 时可传 `mode`：`vm`（默认，调试编译后的字节码）或 `interpreter`（解释执行，断点、单步、变量查看与求值能力一致，适合脚本快速调试）。
 
 ## 执行模式对比 (Execution Modes Comparison)
 
@@ -139,6 +158,9 @@ dotnet run --project Old8Lang.App -- -il scripts/performance_critical.old8
 
 # 生产服务
 dotnet run --project Old8Lang.App -- -il services/api_server.old8
+
+# 执行前打印 IL 反汇编（含源码穿插与元数据 Token 解析）
+dotnet run --project Old8Lang.App -- -il scripts/app.old8 --disasm
 ```
 
 #### VM 模式 (`-vm`) - 推荐用于分发和调试 ⚠️ 实验性
@@ -607,20 +629,28 @@ old8lang profile <子命令> [参数]
 
 ### 5. 性能测量：用 `--perf`
 
-真正可用的性能测量入口是 `-f` 的 `--perf` 系列参数（见[性能指南](./PERFORMANCE_GUIDE.md#性能分析工具)）：
+`-f`、`-il`、`-vm` 三种执行模式都支持同一组性能参数（见[性能指南](./PERFORMANCE_GUIDE.md#性能分析工具)）：
 
 ```bash
-# 基础监控：执行时间、内存、GC、变量查找次数、缓存命中率、对象池统计
+# 基础监控：执行时间、内存/累计分配、GC、变量查找次数、缓存命中率、对象池统计
 dotnet run --project Old8Lang.App -- -f app.old8 --perf
 
 # 详细监控（含函数级指标）
-dotnet run --project Old8Lang.App -- -f app.old8 --perf-detailed
+dotnet run --project Old8Lang.App -- -il app.old8 --perf-detailed
 
-# 报告写入文件（支持 .txt / .json / .csv）
+# 报告写入文件（按扩展名选择 text/json/csv/markdown）
+dotnet run --project Old8Lang.App -- -vm app.old8 --perf --perf-output report.md
 dotnet run --project Old8Lang.App -- -f app.old8 --perf --perf-output report.json
+
+# profile 子命令停止会话时也可输出报告
+old8lang profile stop --perf --perf-output profile.md
 ```
 
-参数必须写在**文件名之后**。
+- 参数写在**文件名之后**；JSON 为无 BOM 的合法 UTF-8。
+- `-f` 的报告基于 `PerformanceMonitor`：`--perf-detailed` 会统计解释执行路径中的用户函数调用次数、耗时与线程分配，并每 50ms 采样托管堆，`report.json` 的 `functionMetrics`/`memoryHistory` 可被 VS Code 面板直接消费。
+- `-vm` 的 `--perf-output` 现在也输出统一格式（text/json/csv/markdown），并把 `VMProfiler` 的函数耗时、调用次数与分配并入 `functionMetrics`；不加 `--perf-output` 时仍打印 VM 专属的函数表 + 指令 Top 20 + 运行时内存段。
+- `-il` 在 `--perf` 时也会为同步命名函数（`func` 定义）发射入口/出口埋点，输出调用次数、耗时与线程分配排行；类方法、lambda、异步与跨线程调用暂不计入。
+- `profile stop --perf` 的函数表依赖 `RecordFunctionStart/End` 埋点；命令行 `-f/-il` 路径改用解释器函数调用统计，`profile` 守护路径仍可能为空。
 
 ### 6. 调试与性能的实操建议
 

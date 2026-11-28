@@ -316,12 +316,13 @@ code --install-extension old8lang-0.1.0.vsix
 - ✅ 调用层次结构（Call Hierarchy）与类型层次结构（Type Hierarchy，支持跨文件）
 - ✅ 悬停提示、文档高亮、折叠范围、语义高亮、文档链接
 - ✅ 代码镜头、选择范围、参数名内联提示（Inlay Hints）、调试内联变量值（Inline Values）
-- ✅ Debug Adapter（`Old8Lang.App --dap` 与 VS Code `debuggers` 贡献点，支持断点、条件断点、函数断点、按行单步、调用栈、变量与表达式求值）
+- ✅ Debug Adapter（`Old8Lang.App --dap` 与 VS Code `debuggers` 贡献点，支持行/条件/函数/命中次数断点、logpoint、跨文件与模块断点、caught/uncaught 异常断点、按行单步、调用栈、Locals/Globals/Memory & Runtime 作用域、只读表达式求值与闭包变量展示；支持 `mode: "interpreter"` 的解释模式调试；支持 `disassemble`、无源码 `source` 拉取、`pathMappings` 与 TCP `--listen` + `authToken` 远程附加）
+- ✅ 性能与内存分析面板：命令 `Old8Lang: 性能与内存分析当前文件` 以当前模式运行 `--perf --perf-output <json>`，在 Webview 中展示执行统计、托管堆 SVG 趋势、函数耗时/分配 Top 10（点击跳转源码定义）与对象池复用率；解释模式用 `--perf-detailed` 获得函数级数据，VM 模式自动并入 `VMProfiler` 统计；IL 模式目前只有汇总与内存采样
 - ✅ 任务支持、命令与配置校验、VSIX 打包、无头 Client↔Server / DAP / Grammar 端到端测试（`npm test`）
 
 ##### 后续演进方向
 
-- ⏳ 扩展更多调试模式支持（IL 模式调试、远程调试与图形化内存/性能监控）
+- ⏳ 扩展更多调试模式支持（IL 模式源码级单步调试）
 
 #### 贡献指南
 
@@ -388,6 +389,57 @@ Old8Lang 调试器是一个功能强大的调试工具，支持断点、变量�
 - 显示完整的函数调用链
 - 查看每个栈帧的局部变量
 - 跟踪程序的执行流程
+
+#### 5. DAP 变量作用域与表达式求值（虚拟机 / 解释模式）
+
+`scopes` 请求返回三个作用域：
+
+| 作用域 | 内容 | 说明 |
+|--------|------|------|
+| `Locals` | 当前帧参数、局部变量与**闭包捕获变量** | 闭包变量来自 `ClosureEnvironment.SnapshotToDictionary()` |
+| `Globals` | 全局变量 | 跳过类/函数元数据 |
+| `Memory & Runtime` | 托管堆、累计分配、GC 堆、工作集、GC 次数/暂停占比；启用 `--profile` 时附函数级分配 Top 5（`alloc:<函数名>`） | `expensive=true`，按需展开 |
+
+`evaluate`、条件断点与变量监视共用同一套**只读**表达式求值器，支持：
+
+- 括号、运算符优先级与结合性；短路 `&&`/`||`、`??`、三元 `?:`
+- 算术/比较/取模/幂，`is`/`is not`、`in`、`as`
+- 索引（含负索引）、切片 `arr[1:3]`、成员访问、只读实例方法（字符串/列表/字典）
+- 内置函数白名单：`Len`/`Count`、`Abs`、`Sqrt`、`Floor`、`Ceil`、`Round`、`Pow`、`Min`、`Max`、`ToString`/`Str`、`ToInt`、`ToDouble`
+- 字符串插值 `$"x={x}"`
+
+命名参数、用户函数调用与任何有副作用的操作会被拒绝，求值不会改变程序状态。
+
+断点与远程调试补充：
+
+- `setBreakpoints` 支持 `condition`、`hitCondition`（`5`、`%3`、`>=2` 等）与 `logMessage`（`{expr}` 占位符；logpoint 只输出不暂停）
+- `setExceptionBreakpoints` 支持 `caught` / `uncaught` 过滤器，暂停后可用 `exceptionInfo` 查看异常值与描述
+- 栈帧带 `instructionPointerReference`（`函数名@指令偏移`），`disassemble` 据此返回反汇编及源码位置；模块文件可用 `source` 请求按 `sourceReference` 拉取内容
+- TCP 远程：服务端 `--dap --listen [host:]port --auth-token 令牌`，客户端在 `launch`/`attach` 中回传 `authToken` 并可用 `pathMappings` 做 `localRoot`↔`remoteRoot` 映射；绑定非回环地址时缺少令牌会被拒绝
+
+#### 6. 解释模式调试（`mode: "interpreter"`）
+
+`launch` 参数增加 `"mode": "vm" | "interpreter"`（默认 `vm`）。解释模式下不编译字节码：
+
+- 变量来自 `VariateManager.GetVisibleVariables()`（`Locals`）与 `GetGlobalVariablesSnapshot()`（`Globals`），当前作用域优先；
+- `evaluate`、条件断点、logpoint 使用 `LangValueDebugVariableProvider`，与 VM 模式共用同一套只读求值器；
+- 断点、单步（进入/跳过/跳出）、暂停、函数断点由 `IDebugExecutionHook` 在语句与函数调用前后判定，命中时用同一套 `stopped`/`resume` 门闩阻塞执行线程；
+- `Memory & Runtime` 的 `Execution mode` 显示 `interpreter`，启用详细监控时附函数级分配 Top 5。
+
+- 每个栈帧保存自己的 `VariateManager`，`Locals` 与 `evaluate` 按 `frameId` 取对应帧的作用域；
+- 模块与闭包函数通过解释器级 `DebugHook` 也能命中（`ILangInterpreter.DebugHook` 作为 `VariateManager.DebugHook` 的后备）。
+
+局限：解释模式调试以 `main` 为入口，不提供模块级调用栈；类方法与原生函数不在探针范围内；异常断点只支持 `uncaught`（`caught` 返回 `verified: false`）。
+
+#### 7. IL 模式的源码位置与反汇编
+
+IL 模式基于 `DynamicMethod`，没有 PDB，因此采用运行时位置标记：
+
+- `CompilerVisitor` 在每条语句前发射 `IlExecutionLocationTracker.Mark(file, line, column)` 调用，并记录到 `IlDebugMap`（按 `ILGenerator` 分组，避免函数体与入口方法的偏移冲突）；
+- `Compiler.Compile` 的包装委托在捕获未处理异常时读取该标记，`Old8Exception.Position` 因而能指向精确的 `.old8` 行列号；
+- `-il --disasm` 打印 `IlDisassembler` 结果：按 `IlDebugMap` 在指令间穿插 `.old8` 源码行，并通过 `Module.Resolve*` / DynamicMethod 的动态 Token 表还原方法、字段、类型与字符串；
+- 位置保存在 `[ThreadStatic]` 字段中，每条语句只做一次结构体赋值，不产生堆分配；异步状态机跨线程时位置可能短暂过期，仅影响异常定位精度；
+- 可通过 `IlCompilerOptions.DebugLocationsEnabled = false` 关闭位置标记（例如对比生成代码体积）。
 
 ### 命令参考
 
@@ -551,8 +603,8 @@ old8lang debug-start TestFiles/ManualTests/Debugger/test_breakpoints.old8
 
 ### 注意事项
 
-1. 调试器目前主要支持解释模式
-2. 条件断点只支持简单的变量检查
+1. 调试器目前主要支持解释模式；完整 DAP 协议（含 Memory & Runtime 作用域）在虚拟机模式可用
+2. 条件断点与变量监视支持完整只读表达式；命名参数与用户函数调用不支持
 3. IL 模式的调试支持正在开发中
 4. 调试会话会在程序结束或手动停止时自动清理
 
