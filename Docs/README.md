@@ -52,8 +52,6 @@
   - 新语法添加流程、AST 节点与错误处理规范、解析器/类型系统要点、调试与 IL 问题排查。
 - **[测试指南 (TESTING_GUIDE.md)](./TESTING_GUIDE.md)**
   - 单元测试分档、`.old8` 测试文件规范、测试目录与测试报告要求。
-- **[开发路线图 (ROADMAP.md)](./ROADMAP.md)**
-  - 方向性的当前重点与各领域待办入口。
 - **[变更日志 (CHANGELOG.md)](./CHANGELOG.md)**
   - 只收「语法」与「API」两类变更的精简记录（收录规则见 [AGENTS.md](../AGENTS.md#changelog-规则)）。
 
