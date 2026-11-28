@@ -76,6 +76,23 @@ public class TypeConstraintSolver(TypeInferenceContext context, TypeInferenceCon
             {
                 if (!AreTypesCompatible(existingBinding, constraint.TargetType, constraint.Kind))
                 {
+                    // 非显式注解的约束（调用点、赋值、返回）冲突时不能简单丢弃：
+                    // 多个调用点分别传 int 与 double 时，参数类型必须合并成 double；
+                    // 传 int 与 string 时应合并成 object。显式注解仍保持权威，不参与合并。
+                    if (constraint.Kind != TypeConstraintKind.Equality)
+                    {
+                        var merged = TypeUnifier.FindCommonType(existingBinding, constraint.TargetType);
+                        if (merged != existingBinding)
+                        {
+                            context.BindTypeVariable(typeVar, merged);
+                            if (config.DebugOutput)
+                            {
+                                Console.WriteLine($"  ✓ 合并冲突: {typeVar} = {merged.Name}({existingBinding.Name} + {constraint.TargetType.Name})");
+                            }
+                            return true;
+                        }
+                    }
+
                     if (config.DebugOutput)
                     {
                         Console.WriteLine($"  ⚠️  约束冲突: {typeVar} 已绑定为 {existingBinding.Name}，新约束要求 {constraint.TargetType.Name}");
@@ -216,7 +233,7 @@ public class TypeConstraintSolver(TypeInferenceContext context, TypeInferenceCon
             }
 
             // 查找公共类型
-            return FindCommonType(types);
+            return TypeUnifier.FindCommonType(types);
         }
 
         return null;
@@ -249,7 +266,7 @@ public class TypeConstraintSolver(TypeInferenceContext context, TypeInferenceCon
                     return true;
 
                 // 数值类型转换
-                if (IsNumericType(type1) && IsNumericType(type2))
+                if (TypeUnifier.IsNumericType(type1) && TypeUnifier.IsNumericType(type2))
                     return true;
 
                 // int -> double
@@ -321,79 +338,6 @@ public class TypeConstraintSolver(TypeInferenceContext context, TypeInferenceCon
         }
 
         return mostSpecific;
-    }
-
-    /// <summary>
-    /// 找到多个类型的公共类型
-    /// </summary>
-    private Type FindCommonType(List<Type> types)
-    {
-        if (types.Count == 0)
-            return typeof(void);
-
-        if (types.Count == 1)
-            return types[0];
-
-        // 检查是否所有类型相同
-        if (types.All(t => t == types[0]))
-            return types[0];
-
-        // 处理数值类型
-        var hasDouble = types.Any(t => t == typeof(double));
-        var allNumeric = types.All(IsNumericType);
-
-        if (allNumeric && hasDouble)
-            return typeof(double);
-
-        if (allNumeric)
-            return typeof(int);
-
-        // 查找公共基类
-        Type commonType = types[0];
-        foreach (var type in types.Skip(1))
-        {
-            commonType = FindCommonBaseClass(commonType, type);
-            if (commonType == typeof(object))
-                break;
-        }
-
-        return commonType;
-    }
-
-    private Type FindCommonBaseClass(Type? type1, Type type2)
-    {
-        if (type1 is null)
-            return type2;
-
-        if (type1 == type2)
-            return type1;
-
-        if (type1.IsAssignableFrom(type2))
-            return type1;
-
-        if (type2.IsAssignableFrom(type1))
-            return type2;
-
-        var current = type1.BaseType;
-        while (current is not null)
-        {
-            if (current.IsAssignableFrom(type2))
-                return current;
-            current = current.BaseType;
-        }
-
-        return typeof(object);
-    }
-
-    private bool IsNumericType(Type type)
-    {
-        return type == typeof(int) ||
-               type == typeof(double) ||
-               type == typeof(char) ||
-               type == typeof(float) ||
-               type == typeof(long) ||
-               type == typeof(short) ||
-               type == typeof(byte);
     }
 
     /// <summary>

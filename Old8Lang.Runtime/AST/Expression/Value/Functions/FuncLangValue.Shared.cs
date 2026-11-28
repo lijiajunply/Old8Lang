@@ -1,5 +1,6 @@
 using Old8Lang.AST.Statement;
 using Old8Lang.Compiler.CodeGeneration;
+using Old8Lang.TypeSystem;
 // ReSharper disable CheckNamespace
 
 using Old8Lang.AST.Visitor;
@@ -14,40 +15,50 @@ public partial class FuncLangValue
 
     internal static Type GetItemType(OldStatement statement, LocalManager local)
     {
+        var returnTypes = new List<Type?>();
+        CollectReturnTypes(statement, local, returnTypes);
+
+        // 合并所有 return 分支：int 与 double → double，int 与 string → object，
+        // 无 return → void。只看第一个 return 会把混合返回错误收窄成某个分支的类型。
+        return TypeUnifier.FindCommonType(returnTypes);
+    }
+
+    private static void CollectReturnTypes(OldStatement statement, LocalManager local, List<Type?> returnTypes)
+    {
         for (var i = 0; i < statement.Count; i++)
         {
             var item = statement[i];
-
-            // 如果是SetStatement，记录局部变量的类型
-            if (item is SetStatement { Id: not null } setStatement)
+            switch (item)
             {
-                var varType = setStatement.Value.Accept(new TypeInferenceVisitor(local));
-                if (varType is not null)
+                case null:
+                    continue;
+
+                // 嵌套函数/lambda 有自己的返回类型，不计入外层函数
+                case FuncInit:
+                    continue;
+
+                case SetStatement { Id: not null } setStatement:
                 {
-                    local.LocalVarTypes[setStatement.Id.IdName] = varType;
+                    var varType = setStatement.Value.Accept(new TypeInferenceVisitor(local));
+                    if (varType is not null)
+                    {
+                        local.LocalVarTypes[setStatement.Id.IdName] = varType;
+                    }
+
+                    break;
                 }
+
+                case ReturnStatement returnStatement:
+                    returnTypes.Add(returnStatement.Accept(new TypeInferenceVisitor(local)));
+                    continue;
             }
 
-            if (item is ReturnStatement returnStatement)
+            if (item.Count > 0)
             {
-                return returnStatement.Accept(new TypeInferenceVisitor(local))!;
-            }
-
-            if (item is null || item.Count == 0)
-            {
-                continue;
-            }
-
-            var innerType = GetItemType(item, local);
-            if (innerType != typeof(void))
-            {
-                return innerType;
+                CollectReturnTypes(item, local, returnTypes);
             }
         }
-
-        return typeof(void);
     }
-
 
     public override string ToString()
     {

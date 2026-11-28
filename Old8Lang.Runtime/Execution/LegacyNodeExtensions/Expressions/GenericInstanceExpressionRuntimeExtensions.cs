@@ -21,8 +21,8 @@ internal static class GenericInstanceExpressionRuntimeExtensions
     /// </summary>
     internal static ITypeInfo? ConvertParsedTypeToTypeInfo(this GenericInstanceExpression node, ParsedTypeAnnotation parsedType, TypeAnnotationManager typeAnnotationManager, VariateManager manager)
     {
-        // 对于可空类型、联合类型、交叉类型，我们直接使用完整的类型名称字符串
-        // 因为 TypeSystem 目前没有专门的 NullableTypeInfo、UnionTypeInfo、IntersectionTypeInfo 类
+        // 可空类型、联合类型、交叉类型保留完整的类型名称字符串。
+        // 类型推断阶段使用 NullableTypeInfo / UnionTypeInfo 表达语义；交叉类型暂无专用类型信息。
         if (parsedType.IsNullable || parsedType.IsUnion || parsedType.IsIntersection)
         {
             // 使用完整的类型名称（包括可空标记、联合、交叉等）

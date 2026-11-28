@@ -1001,3 +1001,8 @@
 `Docs/MODE_SUPPORT.md` 中的历史过时标记与跨模式差异表已于 2026-11-28 按实测结果逐项校正完成。
 
 - [x] **IL 异步生成器的线程占用**：2026-11-28 已将 `YieldStatement` 直接纳入 `AsyncStateMachineGenerator` 挂起点与受保护区域派发链（含 `try`/`catch`/`finally` 搬移支持），并将 `IlAsyncYieldEmitter` 改用非阻塞 `TaskCompletionSource`（`YieldAsync`），暂停期间占 0 个线程池线程；新增 128 并发挂起单测及 `[Trait("Category", "Performance")]` 1,000 挂起 + 300 并发压力测试全部通过。见 `changes/2026-11-28-IL异步生成器与遗留项清理/test.md`。
+
+## 2026-11-28 类型推断演进中发现（与本任务无关）
+
+- [ ] 泛型类字段若未在类体中声明（仅在 `init` 里 `this.x <- ...`），IL 模式运行时报 `Common Language Runtime detected an invalid program`，解释模式报 `ATTRIBUTE_ERROR: 类型 'C' 没有属性 'x'`；两模式都应在编译期给出「字段未声明」的明确错误。
+- [ ] VM 后端不支持泛型用户函数调用（`func f<T>(...)` 调用报 `METHOD_NOT_FOUND_ERROR`），`TestFiles/CompilerTests/type_inference_evolution.old8` 中泛型片段只能跑 IL/解释模式。

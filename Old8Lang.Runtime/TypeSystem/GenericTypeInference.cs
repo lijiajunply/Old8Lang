@@ -264,39 +264,38 @@ public class GenericTypeInference(TypeAnnotationManager typeAnnotationManager)
                         return new ClassTypeInfo(typeTemplate.ClassName);
                     }
 
-                    // 对于函数调用，尝试执行并获取结果类型
-                    // 注意：这可能有副作用，但对于推断泛型类型来说是必要的
-                    try
+                    // 函数调用只按返回注解静态推断。这里不再「试执行」实参表达式：
+                    // 实参会被求值两次（推断一次、真正调用一次），带副作用的表达式会出错。
+                    var funcValue = calleeValue as FuncLangValue;
+                    var returnTypeAnnotation = funcValue?.Id?.AssumptionType;
+                    if (!string.IsNullOrEmpty(returnTypeAnnotation))
                     {
-                        var result = instance.Accept(RuntimeVisitors.CreateInterpreter(manager));
-                        return GetTypeInfoFromValue(result);
-                    }
-                    catch
-                    {
-                        // 如果执行失败，尝试从函数签名推断
-                        var funcValue = manager.GetValue(instance.Id);
-                        if (funcValue is FuncLangValue func)
+                        // 返回类型注解可能写作 "int"，也可能带箭头 "-> int"
+                        var arrowIndex = returnTypeAnnotation.IndexOf("->", StringComparison.Ordinal);
+                        var returnTypePart = arrowIndex != -1
+                            ? returnTypeAnnotation.Substring(arrowIndex + 2).Trim()
+                            : returnTypeAnnotation.Trim();
+                        var returnType = typeAnnotationManager.GetTypeFamily().GetType(returnTypePart);
+                        if (returnType is not null)
                         {
-                            // 如果函数有返回类型注解，使用它
-                            var returnTypeAnnotation = func.Id?.AssumptionType;
-                            if (!string.IsNullOrEmpty(returnTypeAnnotation))
-                            {
-                                // 解析返回类型（可能包含 -> 符号）
-                                var arrowIndex = returnTypeAnnotation.IndexOf("->", StringComparison.Ordinal);
-                                if (arrowIndex != -1)
-                                {
-                                    var returnTypePart = returnTypeAnnotation.Substring(arrowIndex + 2).Trim();
-                                    var returnType = typeAnnotationManager.GetTypeFamily().GetType(returnTypePart);
-                                    if (returnType is not null)
-                                    {
-                                        return returnType;
-                                    }
-                                }
-                            }
+                            return returnType;
                         }
 
-                        return null;
+                        // 返回注解本身是泛型参数（如 identity<T>(x:T) -> T）：
+                        // 先按该函数自己的实参推断出映射，再把 T 换成具体类型。
+                        if (funcValue is { IsGeneric: true } &&
+                            funcValue.GenericParameters!.Any(parameter => parameter.Name == returnTypePart))
+                        {
+                            var innerMapping = InferFunctionTypeArguments(
+                                funcValue, instance.Ids ?? [], manager, instance.Position);
+                            if (innerMapping is not null && innerMapping.TryGetValue(returnTypePart, out var mappedType))
+                            {
+                                return mappedType;
+                            }
+                        }
                     }
+
+                    return null;
 
                 default:
                     // 对于复杂表达式，尝试执行并获取结果类型
@@ -330,6 +329,28 @@ public class GenericTypeInference(TypeAnnotationManager typeAnnotationManager)
     }
 
     /// <summary>
+    /// 两个数值类型取更宽的那个（int + double → double），非数值类型返回 null。
+    /// </summary>
+    private static ITypeInfo? PromoteNumeric(ITypeInfo left, ITypeInfo right)
+    {
+        static int Rank(string name) => name switch
+        {
+            "int" or "char" or "long" or "short" or "byte" => 1,
+            "float" or "double" => 2,
+            _ => 0
+        };
+
+        var leftRank = Rank(left.Name);
+        var rightRank = Rank(right.Name);
+        if (leftRank == 0 || rightRank == 0)
+        {
+            return null;
+        }
+
+        return leftRank >= rightRank ? left : right;
+    }
+
+    /// <summary>
     /// 匹配类型模式
     /// 例如: 模式 "T" 匹配 "int" -> {T: int}
     ///       模式 "List&lt;T>" 匹配 "List&lt;int>" -> {T: int}
@@ -353,8 +374,21 @@ public class GenericTypeInference(TypeAnnotationManager typeAnnotationManager)
             // 这是一个类型参数
             if (typeArgMapping.TryGetValue(trimmedPattern, out var existingType))
             {
-                // 已经有映射，检查是否一致
-                return existingType.Name == actualType.Name;
+                if (existingType.Name == actualType.Name)
+                {
+                    return true;
+                }
+
+                // 多个实参给出不同数值类型时取提升后的类型（int + double → double），
+                // 与多分支 return / 集合元素合并的规则保持一致。
+                var promoted = PromoteNumeric(existingType, actualType);
+                if (promoted is not null)
+                {
+                    typeArgMapping[trimmedPattern] = promoted;
+                    return true;
+                }
+
+                return false;
             }
             else
             {

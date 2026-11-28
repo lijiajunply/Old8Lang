@@ -298,13 +298,21 @@ public partial class CompilerVisitor
         // 如果条件为假，跳转到else分支
         ilGenerator.Emit(OpCodes.Brfalse, elseLabel);
 
+        // 汇合类型由 TypeUnifier 决定（int + double → double，int + string → object），
+        // 两条分支都要先转换成该类型，否则栈上类型不一致会生成无效 IL。
+        var resultType = node.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
+
         // 条件为真时执行的表达式
+        var trueType = node.TrueExpression.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
         node.TrueExpression.Accept(this);
+        IlTypeCoercion.Emit(ilGenerator, trueType, resultType);
         ilGenerator.Emit(OpCodes.Br, endLabel);
 
         // 条件为假时执行的表达式
         ilGenerator.MarkLabel(elseLabel);
+        var falseType = node.FalseExpression.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
         node.FalseExpression.Accept(this);
+        IlTypeCoercion.Emit(ilGenerator, falseType, resultType);
 
         // 结束标签
         ilGenerator.MarkLabel(endLabel);
@@ -687,6 +695,19 @@ public partial class CompilerVisitor
 
         ilGenerator.Emit(OpCodes.Call,
             typeof(IlRuntimeFunctions).GetMethod(nameof(IlRuntimeFunctions.InvokeInstance))!);
+    }
+
+    /// <summary>
+    /// 把 CLR 类型名转换成 Old8Lang 类型注解里使用的写法。
+    /// </summary>
+    private static string ToLanguageTypeName(Type type)
+    {
+        if (type == typeof(int)) return "int";
+        if (type == typeof(double)) return "double";
+        if (type == typeof(string)) return "string";
+        if (type == typeof(bool)) return "bool";
+        if (type == typeof(char)) return "char";
+        return type.Name;
     }
 
     /// <summary>
@@ -1127,10 +1148,40 @@ public partial class CompilerVisitor
                     {
                         // 泛型类没有带类型参数时，IL 模式不做「由构造函数实参推断」，
                         // 此前会静默发 ldnull，随后调用实例方法变成 NRE。这里明确报错。
-                        if (local.GenericClasses.ContainsKey(node.Id.IdName))
+                        if (local.GenericClasses.TryGetValue(node.Id.IdName, out var genericTypeTemplate))
                         {
+                            // 由构造函数实参推断类型参数：按 init 的形参注解与实参静态类型匹配。
+                            // 全部泛型参数都能推断出来时才特化；否则仍要求显式书写。
+                            var initTemplate = genericTypeTemplate.Variates
+                                .Select(pair => pair.Value)
+                                .OfType<FuncLangValue>()
+                                .FirstOrDefault(func => func.Id?.IdName == "init");
+
+                            var argumentTypes = node.Ids
+                                .Select(argument => argument.Accept(new TypeInferenceVisitor(local)) ?? typeof(object))
+                                .ToList();
+
+                            var inferredMapping = initTemplate?.Ids is { } initParameters
+                                ? GenericMethodSpecializer.InferTypeArgumentsFromAnnotations(
+                                    initParameters.Select(parameter => parameter.AssumptionType).ToList(), argumentTypes)
+                                : null;
+
+                            if (inferredMapping is not null &&
+                                genericTypeTemplate.GenericParameters is { } genericParameters &&
+                                genericParameters.All(parameter => inferredMapping.ContainsKey(parameter.Name)))
+                            {
+                                var typeArgumentNames = genericParameters
+                                    .Select(parameter => ToLanguageTypeName(inferredMapping[parameter.Name]))
+                                    .ToList();
+
+                                var instantiation = new GenericInstanceExpression(
+                                    node.Id, typeArgumentNames, node.Ids.ToList(), node.Position);
+                                instantiation.HandleGenericClassInstantiation(ilGenerator, local, node.Id.IdName);
+                                return null;
+                            }
+
                             throw new CompilerException(
-                                $"IL 模式暂不支持由构造函数实参推断泛型类 '{node.Id.IdName}' 的类型参数；" +
+                                $"IL 模式无法从构造函数实参推断泛型类 '{node.Id.IdName}' 的类型参数；" +
                                 $"请显式写成 {node.Id.IdName}<int>(...)",
                                 node.Position);
                         }

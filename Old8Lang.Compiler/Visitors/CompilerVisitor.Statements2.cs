@@ -526,6 +526,15 @@ public partial class CompilerVisitor
             }
         }
 
+        // try/catch/finally 各分支对同一变量的赋值先汇合槽位，
+        // 避免某个分支换掉槽位后其它分支写入的值丢失。
+        ControlFlowTypeAnalyzer.PrecomputeBranchSlots(
+            new[] { (OldStatement?)node.TryBlock }
+                .Concat(node.CatchBlocks.Select(c => (OldStatement?)c.catchBlock))
+                .Append(node.FinallyBlock),
+            local,
+            ilGenerator);
+
         // 定义结束标签
         var endOfTryCatchLabel = ilGenerator.DefineLabel();
 
@@ -1321,22 +1330,9 @@ public partial class CompilerVisitor
             }
         }
 
-        // 尝试使用类型推断（如果启用）
-        if (TypeInferenceConfig.Instance.EnableTypeInference)
-        {
-            var inferenceEngine = new TypeInferenceEngine(local);
-            if (inferenceEngine.NeedsTypeInference(node))
-            {
-                // 执行类型推断
-                if (inferenceEngine.InferFunctionTypes(node))
-                {
-                    if (TypeInferenceConfig.Instance.DebugOutput)
-                    {
-                        Console.WriteLine($"✓ 函数 {funcToCompile.Id?.IdName} 类型推断成功");
-                    }
-                }
-            }
-        }
+        // 参数/返回类型的推断已由 Compiler.Compile 在整棵程序上完成，
+        // 结果通过 local.InferredFunctionParamTypes / InferredFunctionReturnTypes 提供。
+        // 这里不再做逐函数推断：局部推断看不到调用点，且会清空共享的约束上下文。
 
         // 验证函数类型注解完整性（IL 模式要求）
         node.ValidateTypeAnnotations(local);
@@ -1364,6 +1360,22 @@ public partial class CompilerVisitor
         // 使用参数的类型注解来确定参数类型
         // 对于 params 参数，类型应该是数组类型（已经是 array<T>）
         var parameterTypes = funcToCompile.Ids!.Select(item => item.Accept(new TypeInferenceVisitor(local))).ToArray();
+
+        // 消费程序级推断得到的参数类型；显式注解与默认值始终优先。
+        if (TypeInferenceConfig.Instance.EnableTypeInference &&
+            local.InferredFunctionParamTypes.TryGetValue(methodName, out var inferredParameterTypes) &&
+            inferredParameterTypes.Length == parameterTypes.Length)
+        {
+            for (var i = 0; i < parameterTypes.Length; i++)
+            {
+                var parameterId = funcToCompile.Ids![i];
+                if (!string.IsNullOrEmpty(parameterId.AssumptionType) || parameterId.DefaultValue is not null)
+                    continue;
+
+                if (inferredParameterTypes[i] is { } inferredParameterType)
+                    parameterTypes[i] = inferredParameterType;
+            }
+        }
 
         // 创建一个新的LocalManager实例，专门用于函数体的IL生成
         // 这样可以避免函数内部的局部变量与外部的局部变量冲突
@@ -1420,7 +1432,15 @@ public partial class CompilerVisitor
         // 优先使用显式声明的返回类型
         // 如果类型注解存在但OutputType返回null/object，则仍尝试推断（用于兼容性）
         var returnType = funcToCompile.Id?.Accept(new TypeInferenceVisitor(local));
-        if (returnType is null || returnType == typeof(object))
+        var hasExplicitReturnType = !string.IsNullOrEmpty(funcToCompile.Id?.AssumptionType);
+        if (!hasExplicitReturnType &&
+            TypeInferenceConfig.Instance.EnableTypeInference &&
+            local.InferredFunctionReturnTypes.TryGetValue(methodName, out var inferredReturnType))
+        {
+            // 程序级推断合并了所有 return 分支，比 GetItemType 只看第一个 return 更准确。
+            returnType = inferredReturnType;
+        }
+        else if (returnType is null || returnType == typeof(object))
         {
             // 如果OutputType无法解析，尝试从函数体推断
             returnType = FuncLangValue.GetItemType(funcToCompile.BlockStatement, funcLocal);

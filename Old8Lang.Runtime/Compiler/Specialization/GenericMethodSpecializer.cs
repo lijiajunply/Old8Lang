@@ -56,6 +56,28 @@ public static class GenericMethodSpecializer
         return typeArgMapping;
     }
 
+    /// <summary>
+    /// 按形参注解与实参类型推断泛型类型参数。
+    /// </summary>
+    public static Dictionary<string, Type>? InferTypeArgumentsFromAnnotations(
+        IReadOnlyList<string?> parameterAnnotations,
+        IReadOnlyList<Type> argumentTypes)
+    {
+        var mapping = new Dictionary<string, Type>();
+        for (var i = 0; i < argumentTypes.Count && i < parameterAnnotations.Count; i++)
+        {
+            var annotation = parameterAnnotations[i];
+            if (string.IsNullOrEmpty(annotation))
+            {
+                continue;
+            }
+
+            MatchTypePattern(annotation!, argumentTypes[i], mapping);
+        }
+
+        return mapping.Count == 0 ? null : mapping;
+    }
+
     private static bool MatchTypePattern(string pattern, Type actualType, Dictionary<string, Type> mapping)
     {
         pattern = pattern.Trim();
@@ -65,7 +87,21 @@ public static class GenericMethodSpecializer
         {
             if (mapping.TryGetValue(pattern, out var existingType))
             {
-                return existingType == actualType;
+                if (existingType == actualType)
+                {
+                    return true;
+                }
+
+                // f<T>(a:T, b:T) 传 int 与 double 时 T 应取 double（数值提升），
+                // int 与 string 这类无法统一的组合仍返回 false，调用点退回动态路径。
+                var merged = TypeUnifier.FindCommonType(existingType, actualType);
+                if (merged != typeof(object) && merged != typeof(void))
+                {
+                    mapping[pattern] = merged;
+                    return true;
+                }
+
+                return false;
             }
             mapping[pattern] = actualType;
             return true;

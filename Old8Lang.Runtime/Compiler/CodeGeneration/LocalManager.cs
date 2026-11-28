@@ -53,6 +53,46 @@ public class LocalManager
     public readonly Dictionary<string, Type> LocalVarTypes = [];
 
     /// <summary>
+    /// 程序级类型推断得到的函数参数类型：函数名 → 按参数序号排列的 CLR 类型。
+    /// </summary>
+    /// <remarks>
+    /// 由 <see cref="Old8Lang.TypeSystem.TypeInferenceEngine"/> 在编译前统一填充，
+    /// <c>VisitFuncInit</c> 生成方法签名时读取；显式类型注解始终优先。
+    /// </remarks>
+    public readonly Dictionary<string, Type?[]> InferredFunctionParamTypes = [];
+
+    /// <summary>
+    /// 程序级类型推断得到的函数返回类型：函数名 → CLR 类型。
+    /// </summary>
+    public readonly Dictionary<string, Type> InferredFunctionReturnTypes = [];
+
+    /// <summary>
+    /// 分支汇合处预计算的局部变量槽位类型：变量名 → CLR 类型。
+    /// </summary>
+    /// <remarks>
+    /// 用于在进入 if/match/try 之前就为变量选定足够宽的槽位，
+    /// 避免分支内换槽位后旧槽位被后续读取（读到默认值）。
+    /// </remarks>
+    public readonly Dictionary<string, Type> PrecomputedSlotTypes = [];
+
+    /// <summary>
+    /// 变量的逻辑类型（联合类型、可空类型、集合元素类型、流敏感窄化结果等）。
+    /// </summary>
+    /// <remarks>
+    /// IL 物理槽位仍由 <see cref="LocalVarTypes"/> / <see cref="LocalVar"/> 决定，
+    /// 逻辑类型只用于表达式类型计算与窄化决策，经 <c>ClrTypeLowering</c> 下沉。
+    /// </remarks>
+    public readonly Dictionary<string, ITypeInfo> LogicalVarTypes = [];
+
+    /// <summary>
+    /// 编译期的流敏感窄化类型（分支内 <c>x is T</c> 等条件的结论）。
+    /// </summary>
+    /// <remarks>
+    /// 只影响当前分支里的类型判断与 IL 发射；写入仍然按槽位类型（通常是 object）存储。
+    /// </remarks>
+    public readonly Dictionary<string, Type> NarrowedVarTypes = [];
+
+    /// <summary>
     /// 在 catch 块里被赋值的变量名。
     /// </summary>
     /// <remarks>
@@ -593,6 +633,32 @@ public class LocalManager
             cloned.GlobalStaticClasses[name] = instance;
         }
 
+        // 程序级类型推断结果只读，子作用域直接共享，避免重复推断。
+        foreach (var (name, types) in InferredFunctionParamTypes)
+        {
+            cloned.InferredFunctionParamTypes[name] = types;
+        }
+
+        foreach (var (name, type) in InferredFunctionReturnTypes)
+        {
+            cloned.InferredFunctionReturnTypes[name] = type;
+        }
+
+        foreach (var (name, type) in PrecomputedSlotTypes)
+        {
+            cloned.PrecomputedSlotTypes[name] = type;
+        }
+
+        foreach (var (name, type) in LogicalVarTypes)
+        {
+            cloned.LogicalVarTypes[name] = type;
+        }
+
+        foreach (var (name, type) in NarrowedVarTypes)
+        {
+            cloned.NarrowedVarTypes[name] = type;
+        }
+
         return cloned;
     }
 
@@ -663,6 +729,36 @@ public class LocalManager
         foreach (var (name, instance) in cloned.GlobalStaticClasses)
         {
             GlobalStaticClasses[name] = instance;
+        }
+
+        InferredFunctionParamTypes.Clear();
+        foreach (var (name, types) in cloned.InferredFunctionParamTypes)
+        {
+            InferredFunctionParamTypes[name] = types;
+        }
+
+        InferredFunctionReturnTypes.Clear();
+        foreach (var (name, type) in cloned.InferredFunctionReturnTypes)
+        {
+            InferredFunctionReturnTypes[name] = type;
+        }
+
+        PrecomputedSlotTypes.Clear();
+        foreach (var (name, type) in cloned.PrecomputedSlotTypes)
+        {
+            PrecomputedSlotTypes[name] = type;
+        }
+
+        LogicalVarTypes.Clear();
+        foreach (var (name, type) in cloned.LogicalVarTypes)
+        {
+            LogicalVarTypes[name] = type;
+        }
+
+        NarrowedVarTypes.Clear();
+        foreach (var (name, type) in cloned.NarrowedVarTypes)
+        {
+            NarrowedVarTypes[name] = type;
         }
     }
 

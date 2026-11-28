@@ -4,6 +4,8 @@ using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Generators;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Compiler.CodeGeneration;
+using Old8Lang.Compiler.Helpers;
+using Old8Lang.TypeSystem;
 using Old8Lang.Runtime;
 
 namespace Old8Lang.AST.Visitor;
@@ -128,6 +130,15 @@ public partial class CompilerVisitor
 
             local.ValidateType(targetType, argValueType, expression.Position);
 
+            // 参数被重新赋值后，分支里的窄化结论不再成立。
+            var parameterLogicalType = LogicalTypeResolver.Resolve(expression, local);
+            local.LogicalVarTypes[idName] = parameterLogicalType;
+            if (local.NarrowedVarTypes.TryGetValue(idName, out var narrowedParameter) &&
+                ClrTypeLowering.ToClrType(parameterLogicalType) != narrowedParameter)
+            {
+                local.NarrowedVarTypes.Remove(idName);
+            }
+
             expression.Accept(this);
 
             if (argIndex <= 255) ilGenerator.Emit(OpCodes.Starg_S, (byte)argIndex);
@@ -145,6 +156,29 @@ public partial class CompilerVisitor
         if (local.CatchAssignedVariables.Contains(idName))
         {
             valueType = typeof(object);
+        }
+
+        // 控制流汇合已经定下槽位类型时，赋值值先转换成该类型再写入，
+        // 不能再按当前表达式的类型换槽位（换槽位会让其它分支写入的值丢失）。
+        if (local.PrecomputedSlotTypes.TryGetValue(idName, out var precomputedSlotType) &&
+            precomputedSlotType != typeof(void) &&
+            !local.CatchAssignedVariables.Contains(idName))
+        {
+            var slotVar = local.GetLocalVar(idName);
+            if (slotVar is null || slotVar.LocalType == precomputedSlotType)
+            {
+                valueType = precomputedSlotType;
+                local.LocalVarTypes[idName] = precomputedSlotType;
+            }
+        }
+
+        // 记录逻辑类型（联合类型、集合元素类型）；逻辑类型变了说明窄化前提已失效。
+        var logicalType = LogicalTypeResolver.Resolve(expression, local);
+        local.LogicalVarTypes[idName] = logicalType;
+        if (local.NarrowedVarTypes.TryGetValue(idName, out var narrowedType) &&
+            ClrTypeLowering.ToClrType(logicalType) != narrowedType)
+        {
+            local.NarrowedVarTypes.Remove(idName);
         }
 
         if (local.LocalVarTypes.TryGetValue(idName, out var existingType))
@@ -223,10 +257,7 @@ public partial class CompilerVisitor
             // 先求值到不进入 LocalManager 的临时槽，避免 lambda 捕获尚未初始化的目标槽。
             var evaluatedValue = ilGenerator.DeclareLocal(valueType);
             expression.Accept(this);
-            if (valueType == typeof(object) && exprType.IsValueType)
-            {
-                ilGenerator.Emit(OpCodes.Box, exprType);
-            }
+            IlTypeCoercion.Emit(ilGenerator, exprType, valueType);
             ilGenerator.Emit(OpCodes.Stloc, evaluatedValue);
 
             localVar = ilGenerator.DeclareLocal(valueType);
@@ -237,10 +268,8 @@ public partial class CompilerVisitor
         }
 
         expression.Accept(this);
-        if (localVar!.LocalType == typeof(object) && exprType.IsValueType)
-        {
-            ilGenerator.Emit(OpCodes.Box, exprType);
-        }
+        // 栈上值的静态类型（exprType）与槽位类型可能不同（汇合后的数值提升/装箱）
+        IlTypeCoercion.Emit(ilGenerator, exprType, localVar!.LocalType);
         ilGenerator.Emit(OpCodes.Stloc, localVar);
     }
 

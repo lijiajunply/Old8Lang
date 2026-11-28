@@ -1,5 +1,6 @@
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
+using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Statement;
 using Old8Lang.Compiler.CodeGeneration;
@@ -116,34 +117,165 @@ public class TypeInferenceEngine
     }
 
     /// <summary>
-    /// 分析单个AST节点
+    /// 分析单个AST节点，收集调用点与赋值的类型约束。
     /// </summary>
+    /// <remarks>
+    /// 除了语句节点，还必须深入表达式：调用可以出现在赋值右侧、return、
+    /// 三元表达式、match 分支、集合字面量等任意位置，漏掉任何一处都会让
+    /// 参数类型失去调用点证据。
+    /// </remarks>
     private void AnalyzeNode(IOldLangTree? node)
     {
         switch (node)
         {
+            // 表达式语句：x <- add(1, 2) 的裸调用形式
+            case FuncRunStatement funcRun:
+                AnalyzeNode(funcRun.Expression);
+                return;
+
+            // 简单调用语法（add(1, 2) 由解析器生成该节点）
+            case CallExpression callExpr:
+                AnalyzeDirectCall(callExpr.Id, callExpr.Arguments);
+                foreach (var argument in callExpr.Arguments)
+                {
+                    AnalyzeNode(argument);
+                }
+                return;
+
+            // 复合调用语法：expression(args)
             case FunctionCallExpression callExpr:
                 AnalyzeFunctionCall(callExpr);
-                break;
+                AnalyzeNode(callExpr.FunctionExpression);
+                foreach (var argument in callExpr.Arguments)
+                {
+                    AnalyzeNode(argument);
+                }
+                return;
+
+            // 运行时调用节点：可能是顶层函数调用，也可能是方法调用，
+            // 这里只深入实参，避免把 obj.add(1) 误当成顶层 add 的调用点。
+            case Instance instance:
+                foreach (var argument in instance.Ids)
+                {
+                    AnalyzeNode(argument);
+                }
+                return;
 
             case SetStatement setStmt:
                 _collector.CollectFromAssignment(setStmt);
-                break;
+                AnalyzeNode(setStmt.Value);
+                return;
+
+            case ReturnStatement returnStmt:
+                AnalyzeNode(returnStmt.Expression);
+                return;
+
+            case TernaryExpression ternary:
+                AnalyzeNode(ternary.Condition);
+                AnalyzeNode(ternary.TrueExpression);
+                AnalyzeNode(ternary.FalseExpression);
+                return;
+
+            case Operation operation:
+                AnalyzeNode(operation.Left);
+                AnalyzeNode(operation.Right);
+                return;
+
+            case GenericInstanceExpression genericInstance:
+                AnalyzeNode(genericInstance.BaseExpression);
+                if (genericInstance.CallArguments is not null)
+                {
+                    foreach (var argument in genericInstance.CallArguments)
+                    {
+                        AnalyzeNode(argument);
+                    }
+                }
+                return;
+
+            case ListLiteralExpression listLiteral:
+                foreach (var element in listLiteral.Elements)
+                {
+                    AnalyzeNode(element);
+                }
+                return;
+
+            case DictionaryLiteralExpression dictionaryLiteral:
+                foreach (var entry in dictionaryLiteral.Entries)
+                {
+                    AnalyzeNode(entry.Key);
+                    AnalyzeNode(entry.Value);
+                }
+                return;
+
+            case TupleLiteralExpression tupleLiteral:
+                foreach (var element in tupleLiteral.Elements)
+                {
+                    AnalyzeNode(element);
+                }
+                return;
+
+            case MatchExpression matchExpression:
+                AnalyzeNode(matchExpression.MatchValue);
+                foreach (var matchCase in matchExpression.Cases)
+                {
+                    AnalyzeNode(matchCase.Pattern);
+                    AnalyzeNode(matchCase.GuardCondition);
+                    AnalyzeNode(matchCase.ResultExpression);
+                }
+                return;
+
+            case IfStatement ifStatement:
+                foreach (var child in ifStatement.Children)
+                {
+                    AnalyzeNode(child.Condition);
+                    AnalyzeNode(child.Block);
+                }
+                AnalyzeNode(ifStatement.ElseBlock);
+                return;
+
+            case WhileStatement whileStatement:
+                AnalyzeNode(whileStatement.Condition);
+                AnalyzeNode(whileStatement.Block);
+                return;
+
+            case ForStatement forStatement:
+                AnalyzeNode(forStatement.Condition);
+                AnalyzeNode(forStatement.Block);
+                return;
 
             case FuncInit funcInit:
-                // 在函数体内递归分析
                 AnalyzeNode(funcInit.GetFuncValue());
+                return;
 
-                break;
+            case FuncLangValue funcValue:
+                AnalyzeNode(funcValue.BlockStatement);
+                return;
         }
 
-        // 递归分析子节点（如果支持）
+        // 其余语句按索引递归（块、try、switch 等由各自 Count/indexer 暴露子块）
         if (node is OldStatement stmt)
         {
             for (int i = 0; i < stmt.Count; i++)
             {
                 AnalyzeNode(stmt[i]);
             }
+        }
+    }
+
+    /// <summary>
+    /// 分析直接标识符调用（<see cref="CallExpression"/>），把实参类型记为调用点约束。
+    /// </summary>
+    private void AnalyzeDirectCall(LangId? id, IReadOnlyList<LangExpression> arguments)
+    {
+        var funcName = id?.IdName;
+        if (funcName is null || !_functionRegistry.ContainsKey(funcName))
+            return;
+
+        _collector.CollectFromCallArguments(arguments, funcName);
+
+        if (_config.DebugOutput)
+        {
+            Console.WriteLine($"分析函数调用: {funcName}");
         }
     }
 
@@ -184,14 +316,16 @@ public class TypeInferenceEngine
 
         foreach (var (typeVar, inferredType) in _context.TypeVariableBindings)
         {
-            // 解析类型变量名：{funcName}$param${index}${paramName}
-            if (typeVar.Contains("$param$"))
+            if (inferredType is null)
+                continue;
+
+            if (TypeInferenceKeys.TryParseParam(typeVar, out var funcName, out var paramIndex))
             {
-                ApplyParameterType(typeVar, inferredType);
+                ApplyParameterType(funcName, paramIndex, inferredType);
             }
-            else if (typeVar.Contains("$return"))
+            else if (TypeInferenceKeys.TryParseReturn(typeVar, out var returnFuncName))
             {
-                ApplyReturnType(typeVar, inferredType);
+                ApplyReturnType(returnFuncName, inferredType);
             }
             else
             {
@@ -204,68 +338,53 @@ public class TypeInferenceEngine
     /// <summary>
     /// 应用参数类型推断结果
     /// </summary>
-    private void ApplyParameterType(string typeVar, Type inferredType)
+    private void ApplyParameterType(string funcName, int paramIndex, Type inferredType)
     {
-        // 解析：{funcName}$param${index}${paramName}
-        var parts = typeVar.Split("$param$");
-        if (parts.Length != 2)
+        if (!_functionRegistry.TryGetValue(funcName, out var funcInit))
             return;
 
-        var funcName = parts[0];
-        var paramParts = parts[1].Split('$');
-        if (paramParts.Length < 2)
+        var funcValue = funcInit.GetFuncValue();
+        var ids = funcValue.Ids;
+        if (ids is null || paramIndex < 0 || paramIndex >= ids.Count)
             return;
 
-        if (!int.TryParse(paramParts[0], out int paramIndex))
+        var param = ids[paramIndex];
+
+        // 显式类型注解与默认值优先，推断结果只用于完全没有类型信息的参数。
+        if (!string.IsNullOrEmpty(param.AssumptionType) || param.DefaultValue is not null)
             return;
 
-        var paramName = paramParts[1];
-
-        // 查找函数并更新参数类型
-        if (_functionRegistry.TryGetValue(funcName, out var funcInit))
+        if (!_localManager.InferredFunctionParamTypes.TryGetValue(funcName, out var parameterTypes) ||
+            parameterTypes.Length != ids.Count)
         {
-            var ids = funcInit.GetFuncValue().Ids;
-            if (ids is not null && paramIndex < ids.Count)
-            {
-                var param = ids[paramIndex];
+            parameterTypes = new Type?[ids.Count];
+            _localManager.InferredFunctionParamTypes[funcName] = parameterTypes;
+        }
 
-                // 如果参数没有显式类型注解，应用推断类型
-                if (string.IsNullOrEmpty(param.AssumptionType))
-                {
-                    // 将推断类型存储到LocalManager
-                    var fullParamName = $"{funcName}_{paramName}";
-                    _localManager.LocalVarTypes[fullParamName] = inferredType;
+        parameterTypes[paramIndex] = inferredType;
 
-                    if (_config.DebugOutput)
-                    {
-                        Console.WriteLine($"  ✓ 推断参数类型: {funcName}.{paramName} = {inferredType.Name}");
-                    }
-                }
-            }
+        if (_config.DebugOutput)
+        {
+            Console.WriteLine($"  ✓ 推断参数类型: {funcName}.{param.IdName} = {inferredType.Name}");
         }
     }
 
     /// <summary>
     /// 应用返回类型推断结果
     /// </summary>
-    private void ApplyReturnType(string typeVar, Type inferredType)
+    private void ApplyReturnType(string funcName, Type inferredType)
     {
-        // 解析：{funcName}$return
-        var funcName = typeVar.Replace("$return", "");
+        if (!_functionRegistry.TryGetValue(funcName, out var funcInit))
+            return;
 
-        if (_functionRegistry.TryGetValue(funcName, out var funcInit))
+        if (!string.IsNullOrEmpty(funcInit.GetFuncValue().Id?.AssumptionType))
+            return;
+
+        _localManager.InferredFunctionReturnTypes[funcName] = inferredType;
+
+        if (_config.DebugOutput)
         {
-            if (string.IsNullOrEmpty(funcInit.GetFuncValue().Id?.AssumptionType))
-            {
-                // 存储推断的返回类型
-                var returnTypeKey = $"{funcName}_return_type";
-                _localManager.LocalVarTypes[returnTypeKey] = inferredType;
-
-                if (_config.DebugOutput)
-                {
-                    Console.WriteLine($"  ✓ 推断返回类型: {funcName} -> {inferredType.Name}");
-                }
-            }
+            Console.WriteLine($"  ✓ 推断返回类型: {funcName} -> {inferredType.Name}");
         }
     }
 

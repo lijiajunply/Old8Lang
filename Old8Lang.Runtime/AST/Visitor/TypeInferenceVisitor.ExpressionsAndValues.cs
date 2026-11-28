@@ -333,6 +333,12 @@ public partial class TypeInferenceVisitor
             return node.DefaultValue.Accept(this) ?? typeof(object);
         }
 
+        // 流敏感窄化（分支内 x is T）优先于物理槽位类型
+        if (local.NarrowedVarTypes.TryGetValue(node.IdName, out var narrowedType))
+        {
+            return narrowedType;
+        }
+
         var value = local.GetLocalVar(node.IdName);
         if (value is not null)
         {
@@ -747,17 +753,13 @@ public partial class TypeInferenceVisitor
     public Type? VisitTernaryExpression(TernaryExpression node)
     {
 
-        // 三元表达式的输出类型是两个分支类型的公共父类型
+        // 三元表达式的输出类型是两个分支类型的公共类型：
+        // int 与 double → double；int 与 string → object。
+        // 统一交给 TypeUnifier，保证与多分支 return / match 的合并规则一致。
         var trueType = node.TrueExpression.Accept(this);
         var falseType = node.FalseExpression.Accept(this);
 
-        if (trueType == falseType)
-        {
-            return trueType;
-        }
-
-        // 如果类型不同，返回object
-        return typeof(object);
+        return TypeUnifier.FindCommonType(trueType, falseType);
     
     
     }
@@ -1269,31 +1271,18 @@ return node.Value.GetType();
     public Type VisitMatchExpression(MatchExpression node)
     {
 
-        // 各分支结果类型一致时才采用该类型，否则退回 object。
-        // 只取第一个分支会与实际运行结果不符：混合类型的 match 在 IL 里统一按
-        // object 存储，推断出具体值类型会让调用方对装箱引用做 unbox.any。
+        // 各分支结果类型按 TypeUnifier 合并：全同取该类型，数值提升为 double，
+        // 值类型与引用类型混合退化为 object。IL 发射端会按这个类型统一装箱/还原。
         if (node.Cases.Count == 0)
         {
             return typeof(object);
         }
 
-        Type? commonType = null;
-        foreach (var matchCase in node.Cases)
-        {
-            var caseType = matchCase.ResultExpression.Accept(this) ?? typeof(object);
-            if (commonType is null)
-            {
-                commonType = caseType;
-                continue;
-            }
+        var caseTypes = node.Cases
+            .Select(matchCase => matchCase.ResultExpression.Accept(this))
+            .ToList();
 
-            if (commonType != caseType)
-            {
-                return typeof(object);
-            }
-        }
-
-        return commonType ?? typeof(object);
+        return TypeUnifier.FindCommonType(caseTypes);
     
     
     }

@@ -454,7 +454,7 @@ Old8Lang 编译器现在支持 TypeScript 风格的渐进式类型推断系统�
 
 - **默认值推断**：从参数默认值推断类型
 - **return 语句推断**：从函数体的 return 语句推断返回类型
-- **函数调用推断**：从函数调用处的实参类型推断参数类型（计划中）
+- **函数调用推断**：从函数调用处的实参类型推断参数类型；多个调用点按 `TypeUnifier` 合并（int + double → double，int + string → object）
 - **赋值推断**：从赋值表达式推断变量类型
 
 #### 2. 类型约束求解
@@ -505,7 +505,7 @@ public enum TypeConstraintKind
 
 ```csharp
 // 方式1：通过 Compiler 类
-Compiler.EnableTypeInference = true;  // 启用（默认禁用）
+Compiler.EnableTypeInference = true;  // 启用（默认启用）
 Compiler.TypeInferenceDebugOutput = true;  // 启用调试输出
 
 // 方式2：通过配置类
@@ -607,17 +607,17 @@ func greet(name:string, message: "Hello") -> void {
 
 #### 当前限制
 
-1. **默认状态禁用**：类型推断默认禁用，需手动启用
-2. **基础实现**：当前为第一版实现，功能有限
-3. **调用处推断未完善**：从函数调用处推断参数类型的功能尚未完全实现
+1. **默认启用**：类型推断默认启用，可用 `EnableTypeInference = false` 关闭
+2. **不做全局多态推断**：不实现 Hindley–Milner 式推断，也不自动单态化
+3. **动态类型优先**：无法收敛的约束回退到动态类型（`object`）
 
 #### 未来改进
 
-- [ ] 完善从调用处推断参数类型
-- [ ] 支持泛型类型推断
-- [ ] 支持联合类型 (Union Types)
-- [ ] 改进多分支控制流的类型推断
-- [ ] 添加类型缩窄 (Type Narrowing)
+- [x] 完善从调用处推断参数类型
+- [x] 支持泛型类型推断（多实参合并、泛型类构造推断）
+- [x] 支持联合类型 (Union Types)
+- [x] 改进多分支控制流的类型推断
+- [x] 添加类型缩窄 (Type Narrowing)
 
 ### 示例代码
 
@@ -741,7 +741,7 @@ TypeInferenceConfig.Instance.DebugOutput = true;
 
 - 类型推断在编译阶段执行，不影响运行时性能
 - 约束求解使用多轮迭代，最多 10 轮
-- 可以通过禁用推断功能来跳过推断开销（默认禁用）
+- 可以通过 `TypeInferenceConfig.Instance.EnableTypeInference = false` 跳过推断开销（默认启用；关闭后无注解参数恢复严格报错）
 
 ### 贡献指南
 

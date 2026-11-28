@@ -191,11 +191,8 @@ public class BytecodeCompiler : IBytecodeCompiler
             // 这样可以避免在类型检查阶段执行 PrintLine 等语句
             RegisterTypeDefinitions(ast, Interpreter.Manager);
 
-            // 如果启用类型推断，使用 TypeInferenceEngine 进行类型推断
-            if (EnableTypeInference && TypeInferenceConfig.Instance.EnableTypeInference)
-            {
-                PerformTypeInference(ast);
-            }
+            // 虚拟机使用自描述字节码槽位，不依赖 CLR 类型；
+            // 类型推断结果没有消费方，这里不再做一次丢弃结果的「空跑」。
         }
         catch (Exception ex)
         {
@@ -224,47 +221,6 @@ public class BytecodeCompiler : IBytecodeCompiler
             if (statement is FuncInit or ClassInit or AsyncFuncInit)
             {
                 statement.Accept(RuntimeVisitors.CreateInterpreter(manager));
-            }
-        }
-    }
-
-    /// <summary>
-    /// 执行类型推断
-    /// </summary>
-    private void PerformTypeInference(BlockStatement ast)
-    {
-        if (Interpreter == null)
-        {
-            return;
-        }
-
-        try
-        {
-            // 创建一个临时的 LocalManager 用于类型推断
-            var localManager = new LocalManager
-            {
-                Interpreter = Interpreter
-            };
-
-            // 创建类型推断引擎
-            var inferenceEngine = new TypeInferenceEngine(localManager);
-
-            // 执行类型推断
-            bool success = inferenceEngine.InferTypes(ast);
-
-            if (TypeInferenceConfig.Instance.DebugOutput)
-            {
-                var (totalConstraints, resolvedTypes, unresolvedTypes) = inferenceEngine.GetStatistics();
-                Console.WriteLine($"[虚拟机类型推断] 约束数: {totalConstraints}, 已解析: {resolvedTypes}, 未解析: {unresolvedTypes}");
-                Console.WriteLine($"[虚拟机类型推断] 推断{(success ? "成功" : "失败")}");
-            }
-        }
-        catch (Exception ex)
-        {
-            // 类型推断失败时，输出警告但不中断编译
-            if (TypeInferenceConfig.Instance.DebugOutput)
-            {
-                Console.WriteLine($"[虚拟机类型推断警告] {ex.Message}");
             }
         }
     }

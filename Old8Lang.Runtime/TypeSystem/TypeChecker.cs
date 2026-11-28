@@ -82,8 +82,11 @@ public static class TypeChecker
                 var actualType = GetLangValueType(argumentValue);
 
                 // 使用 IsPolymorphicCompatible 检查类型兼容性（支持联合类型和交叉类型）
-                // 参数顺序：actualType 在前，expectedType 在后
-                if (!IsPolymorphicCompatible(actualType, expectedType))
+                // 参数顺序：actualType 在前，expectedType 在后。
+                // 泛型实参合并后 T 可能是更宽的类型（f<T>(a:T,b:T) 传 int 与 double → T=double），
+                // 此时 int 实参按数值提升规则可接受，不报类型错误。
+                if (!IsPolymorphicCompatible(actualType, expectedType) &&
+                    !(typeArgumentMapping is not null && IsNumericWidening(actualType, expectedType)))
                 {
                     throw new TypeError(
                         argumentExpressions[i],
@@ -94,6 +97,20 @@ public static class TypeChecker
                 }
             }
         }
+    }
+
+    /// <summary>
+    /// 判断实际类型能否按数值提升隐式转换成目标类型（int → double / char → int、double）。
+    /// </summary>
+    private static bool IsNumericWidening(string sourceTypeName, string targetTypeName)
+    {
+        return (sourceTypeName, targetTypeName) switch
+        {
+            ("int", "double") => true,
+            ("char", "int") => true,
+            ("char", "double") => true,
+            _ => false
+        };
     }
 
     /// <summary>

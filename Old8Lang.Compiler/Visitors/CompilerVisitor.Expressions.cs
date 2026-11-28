@@ -2,6 +2,7 @@ using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.Compiler;
 using Old8Lang.Compiler.CodeGeneration;
+using Old8Lang.Compiler.Helpers;
 using Old8Lang.Error;
 using Old8Lang.Runtime;
 using System.Reflection.Emit;
@@ -64,6 +65,13 @@ public partial class CompilerVisitor
         if (value is not null)
         {
             ilGenerator.Emit(OpCodes.Ldloc, value);
+            // 流敏感窄化：槽位通常是 object，分支内按窄化类型补 unbox/cast。
+            if (local.NarrowedVarTypes.TryGetValue(node.IdName, out var narrowedType) &&
+                narrowedType != value.LocalType)
+            {
+                IlTypeCoercion.Emit(ilGenerator, value.LocalType, narrowedType);
+            }
+
             return null;
         }
 
@@ -75,6 +83,17 @@ public partial class CompilerVisitor
             else if (argIndex == 3) ilGenerator.Emit(OpCodes.Ldarg_3);
             else if (argIndex <= 255) ilGenerator.Emit(OpCodes.Ldarg_S, (byte)argIndex);
             else ilGenerator.Emit(OpCodes.Ldarg, argIndex);
+
+            // 参数槽位通常是 object，分支内窄化后读取要按参数的实际类型拆箱。
+            if (local.NarrowedVarTypes.TryGetValue(node.IdName, out var narrowedParameterType))
+            {
+                var declaredType = local.LocalVarTypes.GetValueOrDefault(node.IdName, typeof(object));
+                if (declaredType != narrowedParameterType)
+                {
+                    IlTypeCoercion.Emit(ilGenerator, declaredType, narrowedParameterType);
+                }
+            }
+
             return null;
         }
 
@@ -125,6 +144,13 @@ public partial class CompilerVisitor
         // IL 只负责「按 id 询问是否匹配 → 写回绑定变量 → 算结果」。
         var endLabel = ilGenerator.DefineLabel();
         var resultLocal = ilGenerator.DeclareLocal(typeof(object));
+
+        // 汇合类型必须只计算一次：各分支按它转换后再装箱，末尾按它还原。
+        var matchResultType = node.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
+        if (matchResultType == typeof(void))
+        {
+            matchResultType = typeof(object);
+        }
 
         // 保存 match 值（统一装箱成 object，模式匹配按语言值语义判定）
         node.MatchValue.Accept(this);
@@ -181,12 +207,13 @@ public partial class CompilerVisitor
                 local.LocalVarTypes[bindingName] = typeof(object);
             }
 
-            // 计算并存储结果
+            // 计算并存储结果：先转换成汇合类型，再装箱进 object 槽位。
+            var resultType = matchCase.ResultExpression.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
             matchCase.ResultExpression.Accept(this);
-            var resultType = matchCase.ResultExpression.Accept(new TypeInferenceVisitor(local));
-            if (resultType is { IsValueType: true })
+            IlTypeCoercion.Emit(ilGenerator, resultType, matchResultType);
+            if (matchResultType.IsValueType)
             {
-                ilGenerator.Emit(OpCodes.Box, resultType);
+                ilGenerator.Emit(OpCodes.Box, matchResultType);
             }
 
             ilGenerator.Emit(OpCodes.Stloc, resultLocal);
@@ -222,7 +249,6 @@ public partial class CompilerVisitor
 
         // 加载结果并按推断类型还原（与各分支的装箱对应）
         ilGenerator.Emit(OpCodes.Ldloc, resultLocal);
-        var matchResultType = node.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
         if (matchResultType.IsValueType)
         {
             ilGenerator.Emit(OpCodes.Unbox_Any, matchResultType);

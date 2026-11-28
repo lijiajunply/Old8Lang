@@ -351,6 +351,19 @@ public static class Compiler
         Log("预执行声明语句以支持装饰器和扩展方法", LogLevel.Debug);
         statement.ExecuteDeclarations(i.Manager);
 
+        // 【类型推断】在生成 IL 之前对整棵程序做一次类型推断。
+        // 函数参数/返回类型往往只能从调用点与函数体同时得出，
+        // 必须看到完整程序；VisitFuncInit 内部的逐函数推断拿不到调用点证据。
+        if (TypeInferenceConfig.Instance.EnableTypeInference)
+        {
+            Log("开始程序级类型推断", LogLevel.Debug);
+            var inferenceEngine = new TypeInferenceEngine(local);
+            if (!inferenceEngine.InferTypes(statement))
+            {
+                Log("程序级类型推断未收敛，相关变量回退到动态类型", LogLevel.Debug);
+            }
+        }
+
         try
         {
             Log("开始生成IL代码", LogLevel.Debug);
@@ -525,6 +538,13 @@ public static class Compiler
 
         // 注册全局静态类
         RegisterGlobalStaticClasses(local);
+
+        // 顶层 await 路径同样需要程序级类型推断，保持与同步路径一致的签名推断。
+        if (TypeInferenceConfig.Instance.EnableTypeInference)
+        {
+            var inferenceEngine = new TypeInferenceEngine(local);
+            inferenceEngine.InferTypes(statement);
+        }
 
         try
         {

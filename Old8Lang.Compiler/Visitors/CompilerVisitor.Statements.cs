@@ -76,19 +76,52 @@ public partial class CompilerVisitor
     /// </summary>
     public object? VisitIfStatement(IfStatement node)
     {
+        // 分支里对同一变量赋了不同类型时（int / double / string），
+        // 先在分支之前按汇合类型建好槽位，避免后编译的分支替换 LocalBuilder 丢值。
+        ControlFlowTypeAnalyzer.PrecomputeBranchSlots(
+            node.Children.Select(child => (OldStatement?)child.Block).Append(node.ElseBlock),
+            local, ilGenerator);
+
         // 迁移自 IfStatement.GenerateIl()
         var labelElse = ilGenerator.DefineLabel();
         var labelEnd = ilGenerator.DefineLabel();
 
+        // 分支里临时生效的窄化类型；离开分支后按栈恢复。
+        var savedNarrowings = new Stack<(string Variable, Type? Previous)>();
+
+        void PushNarrowing(string variable, Type? type)
+        {
+            if (type is null) return;
+            savedNarrowings.Push((variable, local.NarrowedVarTypes.GetValueOrDefault(variable)));
+            local.NarrowedVarTypes[variable] = type;
+        }
+
+        void RestoreNarrowings()
+        {
+            while (savedNarrowings.Count > 0)
+            {
+                var (variable, previous) = savedNarrowings.Pop();
+                if (previous is null) local.NarrowedVarTypes.Remove(variable);
+                else local.NarrowedVarTypes[variable] = previous;
+            }
+        }
+
         // 处理 if 块
         var ifChild = node[0] as IfChild;
+        var ifNarrowing = FlowTypeNarrowing.Analyze(ifChild?.Condition, local);
         if (ifChild is not null)
         {
             ConditionIlHelper.EmitBoolOperand(ifChild.Condition, ilGenerator, local);
             ilGenerator.Emit(OpCodes.Brfalse, labelElse);
 
             // if 部分
+            if (ifNarrowing is { } narrowing)
+            {
+                PushNarrowing(narrowing.Variable, narrowing.IfType);
+            }
+
             ifChild.Block.Accept(this);
+            RestoreNarrowings();
             ilGenerator.Emit(OpCodes.Br, labelEnd);
         }
 
@@ -104,16 +137,37 @@ public partial class CompilerVisitor
                 ilGenerator.Emit(OpCodes.Brfalse, nextElif);
 
                 // elif 部分
+                var elifNarrowing = FlowTypeNarrowing.Analyze(elifChild.Condition, local);
+                if (elifNarrowing is { } narrowing)
+                {
+                    PushNarrowing(narrowing.Variable, narrowing.IfType);
+                }
+
                 elifChild.Block.Accept(this);
+                RestoreNarrowings();
                 ilGenerator.Emit(OpCodes.Br, labelEnd);
 
                 ilGenerator.MarkLabel(nextElif);
             }
             else if (node[i] is BlockStatement elseBlock)
             {
-                // 处理 else 块
+                // 处理 else 块：else 表示所有条件都不成立，取 if 条件（elif 链同样成立）的补集类型。
+                if (ifNarrowing is { } narrowing)
+                {
+                    PushNarrowing(narrowing.Variable, narrowing.ElseType);
+                }
+
                 elseBlock.Accept(this);
+                RestoreNarrowings();
             }
+        }
+
+        // if (x == null) return; 这类早退之后，后续语句处于条件的补集分支里。
+        if (node.ElseBlock is null && node.Children.Count() == 1 &&
+            ifNarrowing is { ElseType: { } continuationType, Variable: { } continuationVariable } &&
+            FlowTypeNarrowing.BlockTerminates(ifChild?.Block))
+        {
+            local.NarrowedVarTypes[continuationVariable] = continuationType;
         }
 
         // 结束标签
@@ -126,32 +180,45 @@ public partial class CompilerVisitor
     /// </summary>
     public object? VisitBlockStatement(BlockStatement node)
     {
-        // 迁移自 BlockStatement.GenerateIl()
-        // 先生成导入语句的IL
-        node.GenerateImportIl(ilGenerator, local);
-
-        // 生成其他语句的IL
-        for (int i = 0; i < node.Count; i++)
+        // 块内的窄化结论不能泄漏到块外（例如 if 分支里 `x is int` 的结论）。
+        var savedNarrowedTypes = new Dictionary<string, Type>(local.NarrowedVarTypes);
+        try
         {
-            var statement = node[i];
-            if (statement is null)
+            // 迁移自 BlockStatement.GenerateIl()
+            // 先生成导入语句的IL
+            node.GenerateImportIl(ilGenerator, local);
+
+            // 生成其他语句的IL
+            for (int i = 0; i < node.Count; i++)
             {
-                continue;
+                var statement = node[i];
+                if (statement is null)
+                {
+                    continue;
+                }
+
+                // FuncRunStatement 的 Accept 会把访问直接转发给内部表达式，绕过它自己 GenerateIl 里
+                // 「丢弃非 void 结果」的那段逻辑，导致裸调用语句在栈上留下一个值、生成无效 IL
+                // （例如 `d.ForEach(f)`、`l.Count()`）。这里直接走 GenerateIl。
+                if (statement is FuncRunStatement funcRunStatement)
+                {
+                    funcRunStatement.Accept(this);
+                    continue;
+                }
+
+                statement.Accept(this);
             }
 
-            // FuncRunStatement 的 Accept 会把访问直接转发给内部表达式，绕过它自己 GenerateIl 里
-            // 「丢弃非 void 结果」的那段逻辑，导致裸调用语句在栈上留下一个值、生成无效 IL
-            // （例如 `d.ForEach(f)`、`l.Count()`）。这里直接走 GenerateIl。
-            if (statement is FuncRunStatement funcRunStatement)
-            {
-                funcRunStatement.Accept(this);
-                continue;
-            }
-
-            statement.Accept(this);
+            return null;
         }
-
-        return null;
+        finally
+        {
+            local.NarrowedVarTypes.Clear();
+            foreach (var (variable, narrowedType) in savedNarrowedTypes)
+            {
+                local.NarrowedVarTypes[variable] = narrowedType;
+            }
+        }
     }
 
     /// <summary>
