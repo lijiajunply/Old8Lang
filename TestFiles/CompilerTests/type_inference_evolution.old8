@@ -1,5 +1,5 @@
-// 类型推断演进（M1/M2/M3）IL 模式验收用例
-// 运行：dotnet run --project Old8Lang.App -- -il TestFiles/CompilerTests/type_inference_evolution.old8
+// 类型推断演进（M1/M2/M3）三模式验收用例
+// 运行：dotnet run --project Old8Lang.App -- -f|-il|-vm TestFiles/CompilerTests/type_inference_evolution.old8
 
 // M1：调用处推断参数类型，多调用点合并（int + double -> double）
 func add(a, b) {

@@ -83,6 +83,7 @@ dotnet run --project Old8Lang.App --no-build -- -f  <file.old8>
 | `id(bump())` | 只打印一次 `bump called`、`1` | 一致（改动前会重复求值） |
 
 > VM 模式下 `second(1, 2.5)` 报 `[METHOD_NOT_FOUND_ERROR] 方法 'second' 未找到`：泛型用户函数在 VM 后端尚未支持，属既有缺口，与本次改动无关。
+> **2026-11-28 补记**：该缺口已在 `changes/2026-11-28-泛型调用与字段诊断/` 修复，VM 现按实参静态类型推断类型参数，本表三模式输出已一致。
 
 ### 4.3 M3
 
@@ -161,3 +162,5 @@ dotnet run --project Old8Lang.App --no-build -- -f  <file.old8>
 
 - 泛型类字段若未在类体中声明，IL 模式运行时报 `invalid program`（解释模式报 `ATTRIBUTE_ERROR`）。
 - VM 后端不支持泛型用户函数调用。
+
+> **2026-11-28 补记**：以上两条均已在 `changes/2026-11-28-泛型调用与字段诊断/` 修复并勾选 `changes/Todo.md`。

@@ -277,6 +277,9 @@ public class BytecodeCompiler : IBytecodeCompiler
     /// </summary>
     private void PreprocessFunctionDefinitions(BlockStatement ast)
     {
+        // 先登记所有函数的返回类型注解：调用点可能前向引用写在后面的函数
+        RegisterFunctionSignatures(ast);
+
         // 遍历所有语句，找到函数定义并编译它们
         // 这样在编译 Spawn(funcName) 时，函数索引已经存在
         var visitor = RuntimeVisitors.CreateBytecode(this);
@@ -309,6 +312,25 @@ public class BytecodeCompiler : IBytecodeCompiler
                 // 编译异步函数定义
                 asyncFuncInit.Accept(visitor);
             }
+        }
+    }
+
+    /// <summary>
+    /// 预处理阶段：登记非泛型、非异步函数的返回类型注解。
+    /// </summary>
+    private void RegisterFunctionSignatures(BlockStatement ast)
+    {
+        foreach (var statement in ast.ImportStatements.Concat(ast.OtherStatements))
+        {
+            if (statement is not FuncInit funcInit)
+                continue;
+
+            // 泛型函数的返回注解是类型参数，留给调用点推断；异步函数的返回值要 await 后才有类型
+            if (funcInit.Syntax.GenericParameters is { Count: > 0 } || funcInit.Syntax.IsAsync)
+                continue;
+
+            if (funcInit.Id is { IdName: not null } id)
+                DeclareFunctionSignature(id.IdName, id.AssumptionType);
         }
     }
 
@@ -762,11 +784,102 @@ public class BytecodeCompiler : IBytecodeCompiler
         _currentFunction?.ExceptionTable.Add(entry);
     }
 
-    public void DeclareGlobalVariable(string name)
+    /// <summary>
+    /// 全局变量名 → 类型注解。
+    /// </summary>
+    /// <remarks>
+    /// 全局变量槽位本身不保存类型；这里记录 SetStatement 上的注解（<c>x:int &lt;- ...</c>），
+    /// 供泛型调用点的类型实参推断使用（形参注解在 <see cref="FunctionMetadata.ParameterTypes"/>）。
+    /// </remarks>
+    public readonly Dictionary<string, string> GlobalVariableTypes = new();
+
+    public void DeclareGlobalVariable(string name, string type = "")
     {
         if (!_bytecodeFile.GlobalVariables.Contains(name))
             _bytecodeFile.GlobalVariables.Add(name);
+
+        if (!string.IsNullOrEmpty(type))
+            GlobalVariableTypes[name] = type;
     }
+
+    /// <summary>
+    /// 查询全局变量的类型注解；没有注解时返回空串。
+    /// </summary>
+    public string GetGlobalVariableType(string name)
+    {
+        return GlobalVariableTypes.GetValueOrDefault(name, "");
+    }
+
+    /// <summary>
+    /// 查询当前函数形参的类型注解。
+    /// </summary>
+    /// <remarks>
+    /// 形参在 <c>CompileFunction</c> 里以 <c>DeclareLocalVariable(param)</c> 声明，
+    /// 类型只保存在函数元数据的 <see cref="FunctionMetadata.ParameterTypes"/> 中，
+    /// 因此 <c>GetLocalType</c> 查不到；泛型调用点的推断需要它。
+    /// </remarks>
+    public string GetParameterType(string name)
+    {
+        if (_currentFunction is null)
+            return "";
+
+        var index = _currentFunction.Parameters.IndexOf(name);
+        if (index < 0 || index >= _currentFunction.ParameterTypes.Count)
+            return "";
+
+        return _currentFunction.ParameterTypes[index];
+    }
+
+    /// <summary>
+    /// 查询已编译函数的返回类型注解；函数不存在或没有注解时返回空串。
+    /// </summary>
+    public string GetFunctionReturnType(string name)
+    {
+        var function = _bytecodeFile.Functions.FirstOrDefault(f => f.Name == name);
+        if (!string.IsNullOrEmpty(function?.ReturnType))
+            return function.ReturnType;
+
+        return _declaredReturnTypes.GetValueOrDefault(name, "");
+    }
+
+    /// <summary>
+    /// 正在生成的泛型特化函数名。
+    /// </summary>
+    /// <remarks>
+    /// 必须放在编译器级别而不是 visitor 上：<see cref="CompileFunction"/> 会新建 visitor 编译特化体，
+    /// 函数元数据也要等编译结束才登记，visitor 级的防递归标记看不到外层正在生成的特化，
+    /// 递归/互递归泛型调用会无限生成特化直到栈溢出。
+    /// </remarks>
+    private readonly HashSet<string> _functionsBeingSpecialized = new();
+
+    /// <summary>
+    /// 函数名 → 返回类型注解（预处理阶段登记，供前向引用的调用点做类型推断）。
+    /// </summary>
+    /// <remarks>
+    /// <see cref="PreprocessFunctionDefinitions"/> 按源码顺序编译函数体，
+    /// 被调函数即使写在后面，也能从这里拿到返回注解（已编译函数以函数表里的元数据为准）。
+    /// 泛型函数不登记：它们的返回注解是类型参数（<c>T</c>），要按调用点推断后再替换。
+    /// </remarks>
+    private readonly Dictionary<string, string> _declaredReturnTypes = new();
+
+    /// <summary>
+    /// 登记函数声明的返回类型注解；空注解不登记。
+    /// </summary>
+    public void DeclareFunctionSignature(string name, string returnType)
+    {
+        if (!string.IsNullOrEmpty(returnType))
+            _declaredReturnTypes[name] = returnType;
+    }
+
+    /// <summary>
+    /// 标记一个泛型特化函数开始生成；已经在生成中时返回 <c>false</c>。
+    /// </summary>
+    public bool TryBeginSpecializingFunction(string name) => _functionsBeingSpecialized.Add(name);
+
+    /// <summary>
+    /// 标记一个泛型特化函数生成结束。
+    /// </summary>
+    public void EndSpecializingFunction(string name) => _functionsBeingSpecialized.Remove(name);
 
     public bool IsGlobalVariable(string name)
     {

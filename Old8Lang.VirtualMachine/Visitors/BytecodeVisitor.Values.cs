@@ -166,8 +166,14 @@ public partial class BytecodeVisitor
 
         // 检查是否是类实例化
         bool isClassName = _compiler.IsClassName(funcName);
+        // 省略类型参数的泛型类实例化：Pair(1, 2.5)
+        bool isGenericClass = !isClassName && _compiler.IsGenericClass(funcName);
 
-        if (isClassName)
+        if (isGenericClass)
+        {
+            HandleImplicitGenericClassInstantiation(node, funcName);
+        }
+        else if (isClassName)
         {
             // 类实例化: Person(arg1, arg2)
             // 1. 生成 NewObject 指令创建对象
@@ -290,6 +296,12 @@ public partial class BytecodeVisitor
                 // 3. 使用 CallDynamic 指令调用
                 int totalArgCount = positionalCount + namedCount;
                 Emit(OpCode.CallDynamic, totalArgCount);
+            }
+            else if (_compiler.IsGenericFunction(funcName))
+            {
+                // 泛型用户函数的普通调用（second(1, 2.5)）：按实参静态类型推断类型实参，
+                // 生成特化版本后按名字发 Call；否则会落到运行期「方法未找到」。
+                EmitImplicitGenericFunctionCall(node, funcName);
             }
             else
             {

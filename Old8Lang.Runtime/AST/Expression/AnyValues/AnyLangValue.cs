@@ -744,11 +744,12 @@ public partial class AnyLangValue : LangValueType
     {
         bool isInternalAccess = CheckInternalAccess(manager);
 
-        // 检查字段是否存在
+        // 检查字段是否存在：字段只能由类体声明，init 里的 this.x <- 不会创建字段，
+        // 这里给出「字段未声明」的明确诊断，而不是笼统的“没有属性”。
         var fieldDef = Metadata.FieldTable.LookupField(fieldName);
         if (fieldDef is null)
         {
-            throw new AttributeError(this, fieldName, ClassId.IdName);
+            throw new FieldNotDeclaredError(this, fieldName, ClassId.IdName);
         }
 
         // 检查访问权限

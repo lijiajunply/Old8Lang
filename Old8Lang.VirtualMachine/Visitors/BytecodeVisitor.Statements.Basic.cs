@@ -130,7 +130,12 @@ public partial class BytecodeVisitor
             }
             else if (_compiler.IsGlobalVariable(varName))
             {
-                // 全局变量更新
+                // 全局变量更新；带注解的赋值同时把类型记进编译器，供泛型调用点推断
+                if (!string.IsNullOrEmpty(node.Id.AssumptionType))
+                {
+                    _compiler.DeclareGlobalVariable(varName, node.Id.AssumptionType);
+                }
+
                 Emit(OpCode.StoreGlobal, varName);
             }
             else if (_compiler.IsClassField(varName))
@@ -155,8 +160,8 @@ public partial class BytecodeVisitor
                 // 参考解释器模式：主函数顶层的变量应该是全局变量
                 if (_compiler.IsInMainFunctionTopLevel())
                 {
-                    // 在主函数顶层：声明为全局变量
-                    _compiler.DeclareGlobalVariable(varName);
+                    // 在主函数顶层：声明为全局变量（顺带记录类型注解，供泛型调用点推断）
+                    _compiler.DeclareGlobalVariable(varName, node.Id.AssumptionType);
                     Emit(OpCode.StoreGlobal, varName);
                 }
                 else

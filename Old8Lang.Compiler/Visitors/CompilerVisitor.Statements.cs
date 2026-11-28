@@ -1007,33 +1007,44 @@ public partial class CompilerVisitor
                                 BindingFlags.Public | BindingFlags.Instance);
                         }
 
-                        if (fieldInfo is not null)
+                        if (fieldInfo is null)
                         {
-                            if (fieldInfo is FieldBuilder && local.TryGetCapturedLocal("this", out _))
-                            {
-                                ilGenerator.Emit(OpCodes.Ldstr, memberId.IdName);
-                                node.Value.Accept(this);
-                                var dynamicValueType = node.Value.Accept(new TypeInferenceVisitor(local));
-                                if (dynamicValueType?.IsValueType == true)
-                                {
-                                    ilGenerator.Emit(OpCodes.Box, dynamicValueType);
-                                }
+                            // 字段只能由类体声明；只在 init 里写 this.x <- ... 不创建字段。
+                            // 以前这里会把 this 留在求值栈上直接 return，导致运行期
+                            // “Common Language Runtime detected an invalid program”，
+                            // 现在改为编译期给出明确诊断。
+                            // 泛型类的方法在特化类型（Box_Int32）上编译，诊断里还原成用户写的类名。
+                            var className = local.GenericClassSpecializations
+                                .FirstOrDefault(pair => pair.Value == local.InClassEnv).Key
+                                ?.Split('$')[0];
+                            throw new FieldNotDeclaredError(node, memberId.IdName,
+                                string.IsNullOrEmpty(className) ? local.InClassEnv.Name : className);
+                        }
 
-                                ilGenerator.Emit(OpCodes.Call,
-                                    typeof(DotOperatorILHelper).GetMethod(nameof(DotOperatorILHelper.SetDynamicObjectProperty))!);
-                                return null;
+                        if (fieldInfo is FieldBuilder && local.TryGetCapturedLocal("this", out _))
+                        {
+                            ilGenerator.Emit(OpCodes.Ldstr, memberId.IdName);
+                            node.Value.Accept(this);
+                            var dynamicValueType = node.Value.Accept(new TypeInferenceVisitor(local));
+                            if (dynamicValueType?.IsValueType == true)
+                            {
+                                ilGenerator.Emit(OpCodes.Box, dynamicValueType);
                             }
 
-                            // 加载右值
-                            node.Value.Accept(this);
-
-                            // 值类型与字段类型不匹配时按字段类型转换（含语言值解包）
-                            EmitFieldValueConversion(
-                                fieldInfo.FieldType,
-                                node.Value.Accept(new TypeInferenceVisitor(local)));
-
-                            ilGenerator.Emit(OpCodes.Stfld, fieldInfo);
+                            ilGenerator.Emit(OpCodes.Call,
+                                typeof(DotOperatorILHelper).GetMethod(nameof(DotOperatorILHelper.SetDynamicObjectProperty))!);
+                            return null;
                         }
+
+                        // 加载右值
+                        node.Value.Accept(this);
+
+                        // 值类型与字段类型不匹配时按字段类型转换（含语言值解包）
+                        EmitFieldValueConversion(
+                            fieldInfo.FieldType,
+                            node.Value.Accept(new TypeInferenceVisitor(local)));
+
+                        ilGenerator.Emit(OpCodes.Stfld, fieldInfo);
 
                         return null;
                     }

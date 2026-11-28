@@ -143,6 +143,31 @@ public class AttributeError : RuntimeError
 }
 
 /// <summary>
+/// 字段未声明错误：赋值目标字段既不在类体声明中，也不在祖先类的字段里。
+/// </summary>
+/// <remarks>
+/// Old8Lang 的字段声明唯一来源是类体（<c>x &lt;- 初始值</c> / <c>x:类型</c>）。
+/// 只在 <c>init</c> 或方法里写 <c>this.x &lt;- ...</c> 不会创建字段，各后端
+/// 原先分别表现为 IL 运行期 invalid program、解释器 ATTRIBUTE_ERROR；此处给出一条明确诊断。
+/// </remarks>
+public class FieldNotDeclaredError : RuntimeError
+{
+    /// <summary>
+    /// 字段未声明错误代码
+    /// </summary>
+    public new const string ErrorCode = "FIELD_NOT_DECLARED_ERROR";
+
+    public FieldNotDeclaredError(IOldLangTree node, string fieldName, string className)
+        : base(
+            node,
+            ErrorCode,
+            $"字段 '{fieldName}' 未声明：类 '{className}' 的类体中没有声明该字段",
+            $"请在类体中声明字段，例如 `{fieldName} <- 初始值` 或 `{fieldName}:类型`，再在 init 或方法里赋值")
+    {
+    }
+}
+
+/// <summary>
 /// 键错误（字典键不存在）
 /// </summary>
 public class KeyError : RuntimeError

@@ -185,4 +185,94 @@ public class CrossModeDefectsRegressionTests
             Assert.ThrowsAny<Exception>(() => vm.Execute());
         }
     }
+
+    [Fact]
+    public void GenericFunction_ImplicitTypeArguments_WorkAcrossAllThreeModes()
+    {
+        const string code = """
+            func second<T>(a:T, b:T) -> T {
+                return b
+            }
+
+            Assert.Equal(2.5, second(1, 2.5))
+            Assert.Equal(2, second(1, 2))
+            """;
+
+        RunAllThreeModes(code);
+    }
+
+    [Fact]
+    public void GenericClass_ImplicitTypeArgumentsFromConstructor_WorkAcrossAllThreeModes()
+    {
+        const string code = """
+            class Pair<T> {
+                first:T
+                second:T
+
+                func init(first:T, second:T) {
+                    this.first <- first
+                    this.second <- second
+                }
+            }
+
+            p <- Pair(1, 2.5)
+            Assert.Equal(1.0, p.first)
+            Assert.Equal(2.5, p.second)
+            """;
+
+        RunAllThreeModes(code);
+    }
+
+    [Fact]
+    public void UndeclaredFieldAssignment_ReportsFieldNotDeclaredError()
+    {
+        const string code = """
+            class C {
+                func init() {
+                    this.x <- 1
+                }
+            }
+
+            c <- C()
+            """;
+
+        // 解释模式：实例化时明确报「字段未声明」，而不是泛化的 ATTRIBUTE_ERROR
+        var interpreter = new LangInterpreter();
+        var interpError = Assert.Throws<FieldNotDeclaredError>(() =>
+            interpreter.Build(code).Run(interpreter.Manager));
+        Assert.Equal(FieldNotDeclaredError.ErrorCode, ((Old8Lang.Error.Old8Exception)interpError).ErrorCode);
+        Assert.Contains("字段 'x' 未声明", interpError.Message);
+
+        // IL 模式：编译期就报同样的错误，而不是运行期 invalid program
+        var ilInterpreter = new LangInterpreter();
+        var ilError = Assert.Throws<FieldNotDeclaredError>(() =>
+            Old8Lang.Compiler.Compiler.Compile(ilInterpreter.Build(code), "test", ilInterpreter));
+        Assert.Equal(FieldNotDeclaredError.ErrorCode, ((Old8Lang.Error.Old8Exception)ilError).ErrorCode);
+        Assert.Contains("字段 'x' 未声明", ilError.Message);
+    }
+
+    [Fact]
+    public void GenericFunction_RecursiveAndNestedImplicitCalls_WorkAcrossAllThreeModes()
+    {
+        RunAllThreeModes("""
+            func countDown<T>(a:T, b:T) -> T {
+                if a <= 0 {
+                    return b
+                }
+                return countDown(a - 1, b)
+            }
+
+            func identity<T>(value:T) -> T {
+                return value
+            }
+
+            func wrap<T>(value:T) -> T {
+                return value
+            }
+
+            Assert.Equal(7, countDown(3, 7))
+            Assert.Equal(42, wrap(identity(42)))
+            Assert.Equal("hi", wrap(identity("hi")))
+            """);
+    }
 }

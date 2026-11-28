@@ -1,6 +1,8 @@
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Linq;
+using Old8Lang.AST.Expression.Value;
 using Old8Lang.Bytecode.Core;
+using Old8Lang.Error;
 
 namespace Old8Lang.AST.Visitor;
 
@@ -413,24 +415,86 @@ public partial class BytecodeVisitor
     /// </summary>
     private void HandleGenericClassInstantiation(GenericInstanceExpression node, string className)
     {
-        // 获取泛型类模板
-        var typeTemplate = _compiler.GenericClasses[className];
-
-        // 构建特化类名：ClassName$Type1_Type2_...
         // 解析类型参数时，需要考虑当前的类型参数映射
         var typeArgNames = node.TypeArguments.Select(typeArg =>
         {
             var resolvedType = ResolveSimpleTypeName(typeArg);
             // 如果类型参数在当前映射中，替换为实际类型
             return _compiler.CurrentTypeParameterMapping.GetValueOrDefault(resolvedType, resolvedType);
-        }).ToArray();
+        }).ToList();
+
+        EmitSpecializedClassInstantiation(className, className, typeArgNames, node.CallArguments);
+    }
+
+    /// <summary>
+    /// 处理省略类型参数的泛型类实例化：<c>Pair(1, 2.5)</c>。
+    /// </summary>
+    /// <remarks>
+    /// 参考解释器与 IL 后端的做法，按构造函数（<c>init</c>，其次与类同名的方法）的形参注解
+    /// 与实参静态类型推断类型实参；推断不出来时要求写显式的 <c>Pair&lt;double&gt;(...)</c>。
+    /// </remarks>
+    private void HandleImplicitGenericClassInstantiation(Instance node, string className)
+    {
+        if (node.NamedArgs is { Count: > 0 })
+        {
+            throw new InvalidOperationError(node,
+                $"泛型类 '{className}' 省略类型参数时暂不支持命名参数实例化",
+                $"请使用显式类型参数实例化，例如 {className}<int>(...)");
+        }
+
+        var typeTemplate = _compiler.GenericClasses[className];
+
+        // 构造函数：优先 init，其次与类同名的方法
+        FuncLangValue? constructor = null;
+        foreach (var (memberId, memberExpr) in typeTemplate.Variates)
+        {
+            if (memberExpr is not FuncLangValue funcValue)
+                continue;
+
+            if (memberId.IdName == "init")
+            {
+                constructor = funcValue;
+                break;
+            }
+
+            if (memberId.IdName == className)
+                constructor = funcValue;
+        }
+
+        var typeArgNames = constructor?.Ids is { } constructorParameters
+            ? TryInferTypeArgumentNames(typeTemplate.GenericParameters, constructorParameters, node.Ids)
+            : null;
+
+        if (typeArgNames is null)
+        {
+            throw new InvalidOperationError(node,
+                $"无法推断泛型类 '{className}' 的类型参数",
+                $"请使用显式类型参数实例化，例如 {className}<int>(...)");
+        }
+
+        EmitSpecializedClassInstantiation(className, className, typeArgNames, node.Ids);
+    }
+
+    /// <summary>
+    /// 生成「创建特化类实例并调用构造函数」的字节码。
+    /// </summary>
+    /// <param name="className">原始（泛型）类名，用于找与类同名的构造函数。</param>
+    /// <param name="typeArgNames">已解析的类型实参名。</param>
+    /// <param name="callArguments">构造实参；为 null 时不带参数。</param>
+    private void EmitSpecializedClassInstantiation(string className, string constructorClassName,
+        List<string> typeArgNames, IReadOnlyList<LangExpression>? callArguments)
+    {
+        // 获取泛型类模板
+        var typeTemplate = _compiler.GenericClasses[className];
+
+        // 构建特化类名：ClassName$Type1_Type2_...
         var specializedClassName = $"{className}${string.Join("_", typeArgNames)}";
 
         // 检查是否已经生成过特化类
         if (!_compiler.IsClassName(specializedClassName))
         {
             // 生成特化类定义
-            GenerateSpecializedClass(typeTemplate, typeArgNames.ToList(), specializedClassName);
+            GenerateSpecializedClass(typeTemplate, typeArgNames, specializedClassName);
         }
 
         // 生成创建对象的字节码
@@ -448,20 +512,20 @@ public partial class BytecodeVisitor
                 constructorName = "init";
             }
             // 其次查找与原始类名相同的方法
-            else if (classMetadata.Methods.Any(m => m.Name == className))
+            else if (classMetadata.Methods.Any(m => m.Name == constructorClassName))
             {
-                constructorName = className;
+                constructorName = constructorClassName;
             }
         }
 
         // 如果找到构造函数，调用它
-        if (constructorName != null && node.CallArguments != null)
+        if (constructorName != null && callArguments != null)
         {
             // 复制对象引用，因为 CallMethod 会消耗它
             Emit(OpCode.Dup);
 
             // 生成参数代码
-            foreach (var arg in node.CallArguments)
+            foreach (var arg in callArguments)
             {
                 arg.Accept(this);
             }
@@ -469,7 +533,7 @@ public partial class BytecodeVisitor
             // 调用构造函数
             // CallMethod 操作数: [argCount, methodName]
             // argCount 包括对象本身 + 实际参数
-            int totalArgCount = node.CallArguments.Count + 1; // +1 for 'this'
+            int totalArgCount = callArguments.Count + 1; // +1 for 'this'
             Emit(OpCode.CallMethod, new object[] { totalArgCount, constructorName });
 
 
@@ -488,15 +552,15 @@ public partial class BytecodeVisitor
         var genericFunc = _compiler.GenericFunctions[funcName];
 
         // 构建特化函数名：FuncName$Type1_Type2_...
-        var typeArgNames = node.TypeArguments.Select(ResolveSimpleTypeName).ToArray();
+        // 泛型函数体里写 f<T>(...) 时，T 要先按当前特化映射换成实际类型，否则会生成 f$T 这种特化
+        var typeArgNames = node.TypeArguments
+            .Select(typeArg => _compiler.CurrentTypeParameterMapping.GetValueOrDefault(
+                ResolveSimpleTypeName(typeArg), ResolveSimpleTypeName(typeArg)))
+            .ToList();
         var specializedFuncName = $"{funcName}${string.Join("_", typeArgNames)}";
 
-        // 检查是否已经生成过特化函数
-        if (_compiler.GetFunctionIndex(specializedFuncName) == -1)
-        {
-            // 生成特化函数定义
-            GenerateSpecializedFunction(genericFunc, node.TypeArguments, specializedFuncName);
-        }
+        // 检查是否已经生成过特化函数（递归调用时内层直接按名字发指令，不重复生成）
+        EnsureSpecializedFunction(genericFunc, typeArgNames, specializedFuncName);
 
         // 生成调用参数的字节码
         if (node.CallArguments != null)

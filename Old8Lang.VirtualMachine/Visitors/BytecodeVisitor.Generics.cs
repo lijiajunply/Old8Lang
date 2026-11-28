@@ -1,7 +1,10 @@
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.AST.Expression.Value;
+using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Metadata;
+using Old8Lang.Error;
+using Old8Lang.Syntax;
 
 namespace Old8Lang.AST.Visitor;
 
@@ -515,4 +518,299 @@ public partial class BytecodeVisitor
         return result;
     }
 
+    // ===== 普通调用点的泛型类型实参推断 =====
+
+    /// <summary>
+    /// 确保泛型函数的特化版本已生成（同一次编译内每个特化只生成一次）。
+    /// </summary>
+    /// <remarks>
+    /// 递归泛型函数（特化体里再次调用同一份特化）在编译期会重新进入生成流程：
+    /// <see cref="BytecodeCompiler.GetFunctionIndex"/> 此时还查不到尚未注册完的函数，
+    /// 因此用编译器级的「正在生成」标记让内层调用直接按名字发指令，避免无限递归生成。
+    /// 函数元数据会在外层特化编译完成后入表，运行期按名字即可解析到。
+    /// </remarks>
+    private void EnsureSpecializedFunction(FuncLangValue genericFunc, IReadOnlyList<string> typeArguments,
+        string specializedFuncName)
+    {
+        if (_compiler.GetFunctionIndex(specializedFuncName) != -1)
+            return;
+
+        if (!_compiler.TryBeginSpecializingFunction(specializedFuncName))
+            return;
+
+        try
+        {
+            GenerateSpecializedFunction(genericFunc, typeArguments.ToList(), specializedFuncName);
+        }
+        finally
+        {
+            _compiler.EndSpecializingFunction(specializedFuncName);
+        }
+    }
+
+    /// <summary>
+    /// 尽量在编译期确定表达式的静态类型名（内建类型用小写名，用户类型用原类型名）。
+    /// </summary>
+    /// <remarks>
+    /// 只使用编译期可靠的证据：字面量、变量/形参/全局变量的类型注解、当前泛型特化的类型映射。
+    /// 拿不到时返回 <c>null</c>，由调用方决定是退回动态分派还是报「请写显式类型参数」。
+    /// </remarks>
+    private string? TryGetStaticTypeName(LangExpression expression)
+    {
+        switch (expression)
+        {
+            case IntLangValue:
+                return "int";
+            case DoubleLangValue:
+                return "double";
+            case StringLangValue:
+                return "string";
+            case BoolLangValue:
+                return "bool";
+            case CharLangValue:
+                return "char";
+            case ScalarLiteralExpression literal:
+                return literal.Kind switch
+                {
+                    LiteralKind.Int => "int",
+                    LiteralKind.Double => "double",
+                    LiteralKind.String => "string",
+                    LiteralKind.Bool => "bool",
+                    LiteralKind.Char => "char",
+                    _ => null
+                };
+            case Instance call:
+                return GetCallReturnTypeName(call);
+            case CallExpression call:
+                return GetCallReturnTypeName(call);
+            case LangId id:
+            {
+                var typeName = id.AssumptionType;
+                if (string.IsNullOrEmpty(typeName) && _compiler.IsLocalVariable(id.IdName))
+                    typeName = _compiler.GetLocalType(id.IdName);
+                if (string.IsNullOrEmpty(typeName))
+                    typeName = _compiler.GetParameterType(id.IdName);
+                if (string.IsNullOrEmpty(typeName) && _compiler.IsGlobalVariable(id.IdName))
+                    typeName = _compiler.GetGlobalVariableType(id.IdName);
+                if (string.IsNullOrEmpty(typeName))
+                    return null;
+
+                // 泛型函数体里形参注解仍是 T，按当前特化映射换成实际类型（T -> double）
+                typeName = ReplaceTypeParameters(typeName, _compiler.CurrentTypeParameterMapping);
+                return ResolveSimpleTypeName(typeName);
+            }
+            default:
+                return null;
+        }
+    }
+
+    /// <summary>
+    /// 把函数调用的返回类型注解解析成静态类型名；没有注解或推断不出时返回 <c>null</c>。
+    /// </summary>
+    /// <remarks>
+    /// 泛型函数在特化前不在函数表里（<see cref="BytecodeCompiler.GetFunctionReturnType"/> 查不到），
+    /// 这里先按同一套规则推断内层调用的类型实参，再把返回注解里的 T 换成实际类型，
+    /// 使 <c>wrap(identity(42))</c> 这类嵌套调用也能作为推断来源。
+    /// </remarks>
+    private string? GetCallReturnTypeName(Instance call) => GetCallReturnTypeName(call.Id.IdName, call.Ids);
+
+    /// <summary>
+    /// 把 <see cref="CallExpression"/> 的返回类型注解解析成静态类型名；推断不出时返回 <c>null</c>。
+    /// </summary>
+    private string? GetCallReturnTypeName(CallExpression call) =>
+        GetCallReturnTypeName(call.Id.IdName, call.Arguments);
+
+    private string? GetCallReturnTypeName(string functionName)
+    {
+        return GetCallReturnTypeName(functionName, null);
+    }
+
+    private string? GetCallReturnTypeName(string functionName, IReadOnlyList<LangExpression>? arguments)
+    {
+        var returnType = _compiler.GetFunctionReturnType(functionName);
+        if (!string.IsNullOrEmpty(returnType))
+            return ResolveSimpleTypeName(ReplaceTypeParameters(returnType, _compiler.CurrentTypeParameterMapping));
+
+        if (!_compiler.IsGenericFunction(functionName) || arguments is null)
+            return null;
+
+        var genericFunc = _compiler.GenericFunctions[functionName];
+        var annotation = genericFunc.Id?.AssumptionType;
+        if (string.IsNullOrEmpty(annotation))
+            return null;
+
+        var typeArguments = TryInferTypeArgumentNames(genericFunc.GenericParameters, genericFunc.Ids, arguments);
+        if (typeArguments is null)
+            return null;
+
+        var mapping = new Dictionary<string, string>();
+        for (var i = 0; i < genericFunc.GenericParameters!.Count && i < typeArguments.Count; i++)
+            mapping[genericFunc.GenericParameters[i].Name] = typeArguments[i];
+
+        return ResolveSimpleTypeName(ReplaceTypeParameters(annotation, mapping));
+    }
+
+    /// <summary>
+    /// 用一个形参注解模式匹配实参的静态类型名，把推出来的类型实参写进 <paramref name="mapping"/>。
+    /// </summary>
+    /// <returns>无法统一（例如 T 同时出现 int 与 string）时返回 false。</returns>
+    private bool TryMatchGenericPattern(string pattern, string actualTypeName,
+        HashSet<string> genericParameterNames, Dictionary<string, string> mapping)
+    {
+        pattern = pattern.Trim();
+        actualTypeName = actualTypeName.Trim();
+        if (pattern.Length == 0 || actualTypeName.Length == 0)
+            return true;
+
+        // 1. 形参本身就是类型参数：T
+        if (genericParameterNames.Contains(pattern))
+        {
+            if (mapping.TryGetValue(pattern, out var existing))
+            {
+                if (string.Equals(existing, actualTypeName, StringComparison.OrdinalIgnoreCase))
+                    return true;
+
+                // f<T>(a:T, b:T) 传 int 与 double 时 T 取 double（与 TypeUnifier 的数值提升一致），
+                // int 与 string 这类无法统一的组合直接判定推断失败。
+                var promoted = PromoteNumericTypeNames(existing, actualTypeName);
+                if (promoted is null)
+                    return false;
+
+                mapping[pattern] = promoted;
+                return true;
+            }
+
+            mapping[pattern] = actualTypeName;
+            return true;
+        }
+
+        // 2. 形参是泛型形状：List<T> / SortedList<T, U>
+        var patternOpen = pattern.IndexOf('<');
+        if (patternOpen < 0)
+            return true; // 具体类型形参无需推断，兼容性交给运行期
+
+        var patternBase = pattern[..patternOpen].Trim();
+        var actualOpen = actualTypeName.IndexOf('<');
+        if (actualOpen < 0)
+            return true; // 实参静态类型不是泛型形状，不作为反例
+
+        var actualBase = actualTypeName[..actualOpen].Trim();
+        if (!string.Equals(patternBase, actualBase, StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        var patternClose = pattern.LastIndexOf('>');
+        var actualClose = actualTypeName.LastIndexOf('>');
+        if (patternClose < patternOpen || actualClose < actualOpen)
+            return true;
+
+        var patternArgs = SplitGenericTypeArgs(pattern[(patternOpen + 1)..patternClose]);
+        var actualArgs = SplitGenericTypeArgs(actualTypeName[(actualOpen + 1)..actualClose]);
+        if (patternArgs.Count != actualArgs.Count)
+            return false;
+
+        for (var i = 0; i < patternArgs.Count; i++)
+        {
+            if (!TryMatchGenericPattern(patternArgs[i], actualArgs[i], genericParameterNames, mapping))
+                return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// 合并两次推断结果：同类型保持，整型/浮点混合按 double 提升，其余组合返回 <c>null</c>。
+    /// </summary>
+    private static string? PromoteNumericTypeNames(string first, string second)
+    {
+        static bool IsNumeric(string name) => name is "int" or "long" or "short" or "byte" or "float" or "double" or "decimal";
+
+        if (!IsNumeric(first) || !IsNumeric(second))
+            return null;
+
+        if (first is "double" or "float" or "decimal" || second is "double" or "float" or "decimal")
+            return "double";
+        if (first == "long" || second == "long")
+            return "long";
+
+        return "int";
+    }
+
+    /// <summary>
+    /// 按形参注解与实参静态类型推断一套类型实参名；推断不完整时返回 <c>null</c>。
+    /// </summary>
+    private List<string>? TryInferTypeArgumentNames(IReadOnlyList<GenericParameter>? genericParameters,
+        IReadOnlyList<LangId>? parameterIds, IReadOnlyList<LangExpression> arguments)
+    {
+        if (genericParameters is not { Count: > 0 } || parameterIds is null)
+            return null;
+
+        var genericParameterNames = genericParameters.Select(parameter => parameter.Name).ToHashSet();
+        var mapping = new Dictionary<string, string>();
+
+        var argumentCount = Math.Min(arguments.Count, parameterIds.Count);
+        for (var i = 0; i < argumentCount; i++)
+        {
+            var annotation = parameterIds[i].AssumptionType;
+            if (string.IsNullOrEmpty(annotation))
+                continue;
+
+            var actualTypeName = TryGetStaticTypeName(arguments[i]);
+            if (actualTypeName is null)
+                continue;
+
+            // 实参静态类型仍是未映射的泛型参数名时不参与推断
+            if (genericParameterNames.Contains(actualTypeName))
+                continue;
+
+            if (!TryMatchGenericPattern(annotation, actualTypeName, genericParameterNames, mapping))
+                return null;
+        }
+
+        var typeArguments = new List<string>(genericParameters.Count);
+        foreach (var parameter in genericParameters)
+        {
+            if (!mapping.TryGetValue(parameter.Name, out var typeName) || string.IsNullOrEmpty(typeName))
+                return null;
+
+            typeArguments.Add(typeName);
+        }
+
+        return typeArguments;
+    }
+
+    /// <summary>
+    /// 生成省略类型参数的泛型函数调用：<c>second(1, 2.5)</c>。
+    /// </summary>
+    private void EmitImplicitGenericFunctionCall(Instance node, string funcName)
+    {
+        if (node.NamedArgs is { Count: > 0 })
+        {
+            throw new InvalidOperationError(node,
+                $"泛型函数 '{funcName}' 暂不支持命名参数调用",
+                $"请使用位置参数调用，或改写为显式类型参数调用：{funcName}<int>(...)");
+        }
+
+        var genericFunc = _compiler.GenericFunctions[funcName];
+        var typeArguments = TryInferTypeArgumentNames(genericFunc.GenericParameters, genericFunc.Ids, node.Ids);
+        if (typeArguments is null)
+        {
+            throw new InvalidOperationError(node,
+                $"无法推断泛型函数 '{funcName}' 的类型参数",
+                $"请使用显式类型参数调用，例如 {funcName}<int>(...)");
+        }
+
+        var specializedFuncName = $"{funcName}${string.Join("_", typeArguments)}";
+        EnsureSpecializedFunction(genericFunc, typeArguments, specializedFuncName);
+
+        // 生成调用参数的字节码
+        foreach (var argument in node.Ids)
+        {
+            argument.Accept(this);
+        }
+
+        // 生成函数调用字节码（与显式类型参数调用一致：按特化函数名发 Call）
+        Emit(OpCode.Call, new object[] { node.Ids.Count, specializedFuncName });
+    }
+
 }
+

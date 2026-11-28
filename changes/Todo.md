@@ -981,7 +981,7 @@
 
 ## 长期研究与调试方向
 
-- [ ] 评估类型推断的调用处推断、泛型及联合类型、多分支控制流和类型缩窄；先核实当前实现。[高级主题](../Docs/ADVANCED_TOPICS.md#限制和已知问题)
+- [x] 评估类型推断的调用处推断、泛型及联合类型、多分支控制流和类型缩窄；先核实当前实现。[高级主题](../Docs/ADVANCED_TOPICS.md#限制和已知问题)
 - [ ] 评估图形调试界面、增强条件表达式、IL 和远程调试、内存监控。[开发者工具](../Docs/DEVELOPER_TOOLS.md)
 
 ## 历史核对中移出的过期条目（2026-11-11）
@@ -1004,5 +1004,9 @@
 
 ## 2026-11-28 类型推断演进中发现（与本任务无关）
 
-- [ ] 泛型类字段若未在类体中声明（仅在 `init` 里 `this.x <- ...`），IL 模式运行时报 `Common Language Runtime detected an invalid program`，解释模式报 `ATTRIBUTE_ERROR: 类型 'C' 没有属性 'x'`；两模式都应在编译期给出「字段未声明」的明确错误。
-- [ ] VM 后端不支持泛型用户函数调用（`func f<T>(...)` 调用报 `METHOD_NOT_FOUND_ERROR`），`TestFiles/CompilerTests/type_inference_evolution.old8` 中泛型片段只能跑 IL/解释模式。
+- [x] 泛型类字段若未在类体中声明（仅在 `init` 里 `this.x <- ...`），IL 模式运行时报 `Common Language Runtime detected an invalid program`，解释模式报 `ATTRIBUTE_ERROR: 类型 'C' 没有属性 'x'`；两模式都应在编译期给出「字段未声明」的明确错误。
+  2026-11-28 已修复：新增 `FieldNotDeclaredError`（`FIELD_NOT_DECLARED_ERROR`），解释模式实例化时报错，IL 模式在 `this.x <-` 赋值处编译期报错（不再把 `this` 留在求值栈上）。VM 仍为动态字段模型，未改。见 `changes/2026-11-28-泛型调用与字段诊断/test.md`。
+- [x] VM 后端不支持泛型用户函数调用（`func f<T>(...)` 调用报 `METHOD_NOT_FOUND_ERROR`），`TestFiles/CompilerTests/type_inference_evolution.old8` 中泛型片段只能跑 IL/解释模式。
+  2026-11-28 已修复：VM 在普通调用点按实参静态类型推断类型参数并生成特化函数；同时补齐泛型类省略类型参数的构造实例化。推断不出来时给出「无法推断泛型函数/泛型类…请用显式类型参数」的明确错误。该验收用例现已在三模式下逐行一致。
+- [ ] 解释模式在泛型函数体里写显式类型参数（`func relay<T>(v:T)->T { return id<T>(v) }`）报 `INVALID_OPERATION_ERROR: 未知的类型: T`；IL 与 VM 正常。（2026-11-28 审查/补测发现，属解释器原有的类型实参求值缺口）
+- [ ] `this.staticField <- ...` 写静态字段：`DefineFields` 把 `StaticVariates` 也放进 `local.FieldVar`，IL 的 `this.member <-` 分支不区分 static 仍发 `Stfld`，运行期报 `invalid program`；应按 `FieldAttributes.Static` 改发 `Stsfld`，或明确提示改用 `类名.字段 <- ...`。（2026-11-28 审查发现，与本轮修复相邻但未处理）
