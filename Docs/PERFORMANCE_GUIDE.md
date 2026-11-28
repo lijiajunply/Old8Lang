@@ -7,13 +7,12 @@
 - **第一部分 · 写代码**：怎么选执行模式、怎么写得更快、怎么测量。
 - **第二部分 · 运行时内部优化**：解析器与解释器内部做了哪些优化、有哪些监控 API、性能目标。
 
-> 本文档由 `PERFORMANCE_GUIDE.md`、`PERFORMANCE_OPTIMIZATION.md`、`PERFORMANCE_BEST_PRACTICES.md`
-> 三份合并而成——三份标题几乎同名（前两份都叫「Old8Lang 性能优化指南」），读者无法判断该看哪份。
+> 本文档由原先的三份性能文档合并而成（另外两份标题几乎同名，读者无法判断该看哪份），现在只保留这一份。
 
 ## 目录
 
 - 第一部分 · 写代码
-  - [执行模式性能](#执行模式性能) · [性能分析工具](#性能分析工具) · [IL 模式 vs 解释器模式](#IL-模式-vs-解释器模式)
+  - [执行模式性能](#执行模式性能) · [性能分析工具](#性能分析工具) · [IL 模式 vs 解释器模式](#il-模式-vs-解释器模式)
   - [类型系统优化](#类型系统优化) · [内存管理](#内存管理) · [并发优化](#并发优化) · [数据结构选择](#数据结构选择)
   - [常见性能陷阱](#常见性能陷阱) · [基准测试最佳实践](#基准测试最佳实践) · [性能优化检查清单](#性能优化检查清单)
 - 第二部分 · 运行时内部优化
@@ -198,9 +197,10 @@ dotnet run --project Old8Lang.App -- -compile src/app.old8 app.o8c
 
 #### 3. 性能分析
 
-**虚拟机模式目前没有可用的性能分析器**：`VMProfiler` 类在代码库里存在，但没有任何调用点，
-`-vm` 也只接受 `-D` / `--debug` / `--no-type-check` / `--no-type-inference` / `--type-inference-debug`，
-没有性能分析开关。虚拟机侧的性能评估走基准测试套件：
+**三种模式都有性能分析入口**：解释模式用 `-f --perf`（`--perf-detailed` 提供函数级数据），
+或交互式 `profile start` 会话；IL 模式用 `-il --perf`（由 `IlFunctionProfiler` 给出函数耗时与分配排行）；
+虚拟机模式用 `-vm --profile` 或 `-vm --perf`（由 `VMProfiler` 生成函数级报告，`--perf-output` 可落盘）。
+虚拟机侧的整体性能评估走基准测试套件：
 
 ```bash
 # VM Quick（PR 场景快速回归）
@@ -916,7 +916,7 @@ if (!TryGetCachedFunction(manager, out var func))
 
 ### 递归深度控制
 
-解释器限制 **1000 层**递归（`MaxRecursionDepth = 1000`），超过抛 `StackOverflowError`。
+解释器限制 **200 层**递归（`MaxRecursionDepth = 200`），超过抛 `RecursionError`。
 注意这与解析器的 500 层是两回事：一个是表达式嵌套深度，一个是函数调用深度。
 
 ## 性能监控 API
@@ -1073,4 +1073,4 @@ var (tokens2, metrics2) = LangTokenizer.TokenizeWithMetrics(code);
 - [CLI 指南 · 性能监控和基准测试](CLI_GUIDE.md#性能监控和基准测试) - `--perf` 参数与基准测试命令
 - [模式支持矩阵](MODE_SUPPORT.md) - 三种执行模式的实测支持情况
 - [API_REFERENCE.md](API_REFERENCE.md) - 标准库 API 参考
-- [架构文档 · 性能优化架构](ARCHITECTURE.md#性能优化架构) - 优化在整体架构中的位置
+- [架构文档 · 性能优化架构](ARCHITECTURE.md#14-性能优化架构) - 优化在整体架构中的位置

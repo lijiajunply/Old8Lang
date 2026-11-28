@@ -116,7 +116,7 @@ Regex.RegexIsMatch("a1", "\\d+", false)   // true
 | `Range` / `range` | `start, end, step` | 构造范围值 |
 
 > 单个值的转换还可以用**实例方法**：`"123".ToInt()`、`x.ToStr()`、`x.ToDouble()`。
-> 见 [3.7 通用实例方法](#37-通用实例方法valuetype)。
+> 见 [3.1 通用实例方法](#31-通用valuetype)。
 
 ### 2.3 JSON
 
@@ -160,7 +160,7 @@ Regex.RegexIsMatch("a1", "\\d+", false)   // true
 `methods`、`fields`、`isGeneric`。
 
 `GetClassInfo(obj)` 返回字典，含：
-`className`、`methods`、`fields`、`isInterface`、`isAbstract`、`isMixin`、`baseClass`、`interfaces`。
+`className`、`methods`、`fields`、`isInterface`、`isAbstract`、`isMixin`、`baseClass`、`interfaces`（虚拟机分支不含 `isMixin`）。
 
 `GetMemberInfo(obj, memberName)`：成员是方法时含 `name`、`type`（值为 `method`）、`isStatic`、
 `isPublic`、`isPrivate`、`parameterCount`、`overloadCount`；是字段时含 `name`、
@@ -289,7 +289,7 @@ s.Split(",")             // ["Hello"]
 "abc".Reverse()          // "cba"
 ```
 
-**注意**：`.Length()` 是方法带括号；写成属性 `.Length` 会报 `[ATTRIBUTE_ERROR]`。
+**注意**：`.Length()` 是方法，需要带括号调用。解释模式下字符串、数组、列表也支持属性写法 `.Length`（返回整数）；跨模式代码建议统一用方法形式 `s.Length()`。
 
 ### 3.3 列表（`List`）
 
@@ -331,8 +331,8 @@ d <- {"a": 1}
 d.Add("b", 2)
 d.ContainsKey("a")       // true
 d.GetOrElse("z", 0)      // 0
-d.Merge({"c": 3})        // {"a": 1, "b": 2, "c": 3}
-d.Keys()                 // ["a", "b", "c"]
+d.Merge({"c": 3})        // {"a": 1, "b": 2, "c": 3}（返回新字典，d 本身不变）
+d.Keys()                 // ["a", "b"]
 ```
 
 ### 3.5 高阶方法（`Generic`，适用于列表等集合）
@@ -408,7 +408,7 @@ IsLower  IsPunctuation  IsSymbol  IsUpper  IsWhiteSpace  ToInt  ToLower  ToUpper
 导入语法：`import "模块名"`，之后用 `模块名.C#方法名(...)`。
 下表的方法名即实现中的方法名。
 
-### 4.1 Math（51 个）
+### 4.1 Math（53 个）
 
 **基础运算**
 
@@ -435,7 +435,7 @@ IsLower  IsPunctuation  IsSymbol  IsUpper  IsWhiteSpace  ToInt  ToLower  ToUpper
 
 **向量运算**：`VectorMagnitude(vector)` · `VectorDotProduct(v1, v2)` · `VectorAdd(vectors)` ·
 `VectorSubtract(v1, v2)` · `VectorMultiply(vector, scalar)` · `VectorNormalize(vector)` ·
-`VectorAngle(v1, v2)` · `VectorSin/Cos/Tan/Exp/Log/Abs/Sqrt(vector)`
+`VectorAngle(v1, v2)` · `VectorSin/Cos/Tan/Exp/Log/Abs/Sqrt(vector)`（斜杠写法是 7 个独立方法）
 
 > 这些方法的 C# 形参是 `params double[]` / `params double[][]`，
 > **必须显式传数组，不能展开成变参**：
@@ -482,6 +482,8 @@ PrintLine(File.FileExists("/tmp/o8.txt").ToStr())
 
 ### 4.3 Time（25 个）
 
+> 兼容性方法共 5 个（`GetTimeNow` / `TimeFormat` / `TimeStart` / `TimeStop` / `TimeStamp`），其中前 4 个是纯别名（`TimeFormat` → `GetCommonFormats`），`TimeStamp` 为 `GetUnixTimeSeconds().ToString()` 的旧写法。
+
 | 方法 | 签名 |
 |------|------|
 | `GetLocalTime` / `GetUtcTime` | `(format: string?) -> string` |
@@ -493,6 +495,7 @@ PrintLine(File.FileExists("/tmp/o8.txt").ToStr())
 | `TimeStamp` | `() -> string` |
 | `AddDays` / `AddHours` / `AddMinutes` / `AddSeconds` | `(dateTime: object, 数量: int, format?) -> string` |
 | `LocalToUtc` / `UtcToLocal` / `ConvertTimeBetweenTimeZones` / `Format` | 需要 `DateTime` 实参，**Old8Lang 侧受限** |
+| `GetTimeNow` / `TimeStart` / `TimeStop` | 兼容旧版别名：分别等价于 `GetLocalTime(format)`、`StartTimer()`、`StopTimer()` |
 
 ```old8
 import "Time"
@@ -500,11 +503,12 @@ PrintLine(Time.GetLocalTime("yyyy-MM-dd"))     // 2026-10-09
 PrintLine(Time.GetUnixTimeSeconds().ToStr())
 ```
 
-### 4.4 Csv（10 个）
+### 4.4 Csv（11 个）
 
 | 方法 | 签名 |
 |------|------|
 | `ReadCsv` | `(filePath, hasHeader: bool, delimiter: char, quoteChar: char) -> array<array<string>>` |
+| `ReadCsvAsDictionary` | `(filePath, delimiter?, quoteChar?, encoding?) -> array<dictionary<string, string>>`（按表头返回字典列表） |
 | `WriteCsv` | `(filePath, data: array<array<string>>, headers, delimiter, quoteChar)` |
 | `WriteCsvFromDictionary` | 同上，数据源为字典列表 |
 | `ParseCsvLine` | `(line: string, delimiter: char, quoteChar: char) -> array<string>` |

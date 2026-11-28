@@ -156,22 +156,23 @@ class Calculator {
 
 **模式支持**: `[✅ | ✅ | ✅]`
 
-Old8Lang 有以下关键字（不可作为标识符使用）：
+全部保留字来自 `KeywordType` 枚举（共 68 个，大小写不敏感，均不可作为标识符使用）：
 
 ```
-if elif else for while switch case default
-func async class enum mixin interface extends implements with
-return break continue throw yield
-try catch finally
-import from as extern
-true false null
-and or xor not in
-public private static
+not null true false
+if elif else then for while switch case default
+func class enum mixin interface extends implements with where
+return break continue throw yield defer
+try catch finally using
+import from as extern protected public private static abstract
+in is isnot and or xor
 this super
-await spawn
-match
-new struct where params
+async await
+match select orderby ascending descending group by join on into let
+lazy dynamic params new struct extension
 ```
+
+> `spawn` 不是关键字，它是全局函数（如 `spawn(worker).Start()`）。
 
 ### 2.5 字面量
 
@@ -326,11 +327,11 @@ Old8Lang 是动态类型语言，变量在运行时可以改变类型。但支�
 
 #### 3.2.1 数组（Array）
 
-**模式支持**: `[✅ | ✅ | ⚠️]`
+**模式支持**: `[✅ | ✅ | ✅]`
 
-> **复核说明**（2026-10-08 实测）：虚拟机模式下数组的创建、索引、长度都正常，
-> 但直接 `print`/`PrintLine` 一个数组时输出的是 .NET 类型名（`System.Object[]`）而不是
-> `[1, 2]`；改用 `.ToStr()` 可以正确输出 `[1, 2]`。
+> **复核说明**：2026-10-08 实测虚拟机直接 `print`/`PrintLine` 数组时输出 .NET 类型名
+> （`System.Object[]`）而非 `[1, 2]`；该问题已于 2026-10-10 修复，现三种模式直接打印
+> 与 `.ToStr()` 输出一致。
 
 有序集合，使用方括号 `[]`，长度固定：
 
@@ -343,7 +344,7 @@ arr[1]  // 访问第二个元素，结果为 "two"
 
 #### 3.2.2 列表（List）
 
-**模式支持**: `[✅ | ✅ | ⚠️]`
+**模式支持**: `[✅ | ✅ | ✅]`
 
 > **复核说明**（2026-10-08 实测）：虚拟机模式下 `Add`、`Remove`、`Count()`、索引访问都正常，
 > 但直接 `print`/`PrintLine` 列表时输出 .NET 类型名
@@ -361,7 +362,7 @@ list[0]              // 访问元素
 
 #### 3.2.3 字典（Dictionary）
 
-**模式支持**: `[✅ | ✅ | ⚠️]`
+**模式支持**: `[✅ | ✅ | ✅]`
 
 > **复核说明**（2026-10-09 复核）：虚拟机模式下字典的构造、索引读写都正常，
 > 遍历语义与顺序已与解释器/IL 对齐（见 §5.4.4）。剩余差异只有一处：
@@ -431,18 +432,19 @@ lettersByTwo <- ['A'~'F':2] // ['A', 'C', 'E']
 
 **模式支持**: `[✅ | ✅ | ✅]`
 
-1. 后缀运算符：`++`, `--`
-2. 一元运算符：`-`, `not`
-3. 幂运算：`^`
-4. 乘除模：`*`, `/`, `%`
-5. 加减：`+`, `-`
-6. 比较：`<`, `>`, `<=`, `>=`
-7. 相等：`==`, `!=`
-8. 逻辑与：`and`, `&&`
-9. 逻辑异或：`xor`
-10. 逻辑或：`or`, `||`
-11. 三元运算符：`?` `:`
-12. 赋值：`<-`
+下表按解析器 `ExpressionParser` 的实际调用层次排列（序号越大优先级越低）：
+
+1. 基本表达式与成员访问：字面量、`(...)`、`[...]`、`{...}`、函数调用、`a.member`、`a[i]`（`ParsePrimary` + `ParseDotExpr`）
+2. 幂运算与一元运算：`^`（右结合）、一元 `-` / `!` / `not`。一元运算符的操作数本身按幂表达式解析，因此 `-2^2` 等于 `-(2^2)`
+3. 乘、除、模：`*`, `/`, `%`
+4. 后缀自增自减：`++`, `--`（在乘除模循环之后统一处理，故 `a*b++` 解析为 `(a*b)++`）
+5. 类型转换：`as`
+6. 加、减：`+`, `-`
+7. 比较、相等与成员判断：`<`, `>`, `<=`, `>=`, `==`, `!=`, `in`, `is`, `is not`（**同级**、左结合）
+8. 逻辑与、异或、或：`and`（`&&`）、`xor`、`or`（`||`）（**同级**、左结合）
+9. 空值合并：`??`
+10. 三元运算符：`?` `:`
+11. 赋值：`<-`——它是**语句级**语法（如 `a <- 1`），不是表达式运算符
 
 ### 4.2 基本表达式
 
@@ -551,7 +553,7 @@ result <- match value {
 
 #### 4.9.2 模式类型
 
-Match 表达式支持三种模式：
+Match 表达式支持以下 7 类模式：
 
 1. **值匹配**：匹配特定的值
 
@@ -586,6 +588,47 @@ result <- match 999 {
     case _ -> "unknown"
 }
 // result 为 "unknown"
+```
+
+4. **范围匹配**：`case [start~end] ->`，端点写法与范围字面量一致（`~` 含两端、`~<` 排末尾、`>~` 排起始、`>~<` 两端都排）
+
+```old8
+result <- match score {
+    case [90~100] -> "A"
+    case [60~<90] -> "Pass"
+    case [0~<60] -> "Fail"
+}
+```
+
+5. **元组解构**：`case (x, 0) ->`，按位置匹配元组元素
+
+```old8
+pair <- (1, 0)
+result <- match pair {
+    case (x, 0) -> "second is zero, first is " + x.ToStr()
+    case (0, y) -> "first is zero, second is " + y.ToStr()
+    case (_, _) -> "both non-zero"
+}
+```
+
+6. **类型匹配 + 守卫**：`case x:int if condition ->`，同时绑定变量、校验类型并可附加条件
+
+```old8
+result <- match value {
+    case n:int if n > 0 -> "positive int"
+    case n:int -> "non-positive int"
+    case s:string -> "string"
+    case _ -> "other"
+}
+```
+
+7. **`default` 分支**：`default -> expr` 等价于 `case _ -> expr`
+
+```old8
+result <- match 9 {
+    case 1 -> "one"
+    default -> "other"
+}
 ```
 
 #### 4.9.3 支持的类型
@@ -1055,7 +1098,7 @@ func withReturn() -> int {
 
 ### 5.5 函数装饰器
 
-**模式支持**: `[✅ | ❌ | ✅]`
+**模式支持**: `[✅ | ✅ | ✅]`
 
 函数装饰器是一种语法糖，允许在函数定义时使用 `@decorator` 语法来包装和增强函数行为。装饰器在运行时自动应用，可以用于日志记录、缓存、权限检查等场景。
 
@@ -1447,7 +1490,7 @@ transform <- (x) -> x * 2
 
 #### 5.6.5 泛型函数
 
-**模式支持**: `[✅ | ❌ | ✅]`
+**模式支持**: `[✅ | ✅ | ✅]`
 
 泛型函数允许定义可以处理多种类型的函数，通过类型参数实现代码复用。
 
@@ -1880,7 +1923,7 @@ dog.speak()  // 输出：Woof!
 
 #### 5.7.4 泛型类
 
-**模式支持**: `[✅ | ❌ | ✅]`
+**模式支持**: `[✅ | ✅ | ✅]`
 
 泛型类允许定义可以处理多种类型的类，通过类型参数实现代码复用。
 
@@ -2081,7 +2124,7 @@ popped <- stack.pop()  // popped = "third"
 
 #### 5.7.5 Mixin（混入）
 
-**模式支持**: `[✅ | ✅ | ✅]`
+**模式支持**: `[✅ | ✅ | ⚠️]`
 
 Mixin 提供可重用的功能模块：
 
@@ -2706,7 +2749,7 @@ async func main() {
 
 #### 5.9.2 异步生成器（Async Generator）
 
-**模式支持**: `[✅ | ⚠️ | ✅]`
+**模式支持**: `[✅ | ✅ | ✅]`
 
 > **复核说明**（2026-10-08 实测，同日更新）：本节的示例内部调用了 `Task.Delay`；
 > 该 API 自 2026-10-08 起在虚拟机模式下已可用（见 §5.9.3），示例不再报错。
@@ -2736,7 +2779,7 @@ async func processStream() {
 
 #### 5.9.3 Task API
 
-**模式支持**: `[✅ | ⚠️ | ⚠️]`
+**模式支持**: `[✅ | ✅ | ✅]`
 
 > **复核说明**（2026-10-08 实测，同日更新）：解释器模式会把 `Task`（以及 `Thread`、
 > `TaskScheduler`、`TaskCompletionSource`、`CancellationTokenSource`、`Assert`、`TestRunner`、
@@ -2826,7 +2869,7 @@ t.Join()
 
 #### 5.10.2 线程管理
 
-**模式支持**: `[✅ | ✅ | ⚠️]`
+**模式支持**: `[✅ | ✅ | ✅]`
 
 > **复核说明**（2026-10-08 实测，同日更新）：自 2026-10-08 起 `Thread.Sleep(...)` 在
 > 虚拟机模式下已可用（参数必须是整数，与解释器一致）。
@@ -2975,9 +3018,8 @@ import { MyClass as MC } from "utils"
 > - IL 模式：导入后调用报 `名称 'sqrt' 未定义`。
 > - 虚拟机模式：导入后调用报 `方法 'sqrt' 未找到`。
 > 因此本节的模式支持标记由 `[✅ | ✅ | ✅]` 修正为 `[✅ | ❌ | ❌]`。
-> 另外本节 §5.14.4 中以 `extern "C#:System" Math { ... }` 形式列出的示例，
-> 在三种模式下都报 `语法错误：缺少 'func' 关键字`，属于示例本身需要修正，
-> 与模式差异无关。
+> 另外 §5.15.2 的 `extern "C#:System" Math { ... }` 块形式是**有效语法**：解释器实测
+> `Pow(2.0, 10.0)` 得 `1024`；只有 IL/VM 下导入后调用才报名称/方法未找到。
 
 导入 C# DLL 中的功能：
 
@@ -3012,7 +3054,7 @@ extern "Data.dll" DataClass as DC    // 别名用 as，`-> 别名` 的写法不�
 
 ### 5.15 Extern .NET 托管 DLL 导入
 
-**模式支持**: `[✅ | ✅ | ⚠️]`
+**模式支持**: `[✅ | ❌ | ❌]`
 
 导入 .NET 托管程序集（C# DLL）中的静态方法。
 
@@ -3103,7 +3145,7 @@ extern "kernel32.dll" stdcall {
 
 ### 5.16 Extern 原生函数导入（P/Invoke）
 
-**模式支持**: `[✅ | ❌ | ⚠️]`
+**模式支持**: `[✅ | ⚠️ | ⚠️]`
 
 导入 C/C++ 原生库中的函数（使用 P/Invoke）：
 

@@ -15,7 +15,7 @@
   - [使用示例](#使用示例)
 - [性能分析工具](#性能分析工具)
   - [主要功能](#主要功能-1)
-  - [使用指南](#使用指南-1)
+  - [使用指南](#使用指南)
   - [性能指标说明](#性能指标说明)
 
 ---
@@ -164,7 +164,8 @@ dotnet build -c Release
 
 3. 运行测试（可选）：
 ```bash
-dotnet test
+cd ..   # 回到仓库根
+dotnet test Old8Lang.Tests/Old8Lang.Tests.csproj --filter "FullyQualifiedName~LanguageServer"
 ```
 
 4. 发布独立可执行文件：
@@ -230,7 +231,7 @@ npm run package:vsix
 
 3. 安装 VSIX：
 ```bash
-code --install-extension old8lang-0.1.0.vsix
+code --install-extension old8lang-0.3.0.vsix
 ```
 
 ### 使用说明
@@ -317,7 +318,7 @@ code --install-extension old8lang-0.1.0.vsix
 - ✅ 悬停提示、文档高亮、折叠范围、语义高亮、文档链接
 - ✅ 代码镜头、选择范围、参数名内联提示（Inlay Hints）、调试内联变量值（Inline Values）
 - ✅ Debug Adapter（`Old8Lang.App --dap` 与 VS Code `debuggers` 贡献点，支持行/条件/函数/命中次数断点、logpoint、跨文件与模块断点、caught/uncaught 异常断点、按行单步、调用栈、Locals/Globals/Memory & Runtime 作用域、只读表达式求值与闭包变量展示；支持 `mode: "interpreter"` 的解释模式调试；支持 `disassemble`、无源码 `source` 拉取、`pathMappings` 与 TCP `--listen` + `authToken` 远程附加）
-- ✅ 性能与内存分析面板：命令 `Old8Lang: 性能与内存分析当前文件` 以当前模式运行 `--perf --perf-output <json>`，在 Webview 中展示执行统计、托管堆 SVG 趋势、函数耗时/分配 Top 10（点击跳转源码定义）与对象池复用率；解释模式用 `--perf-detailed` 获得函数级数据，VM 模式自动并入 `VMProfiler` 统计；IL 模式目前只有汇总与内存采样
+- ✅ 性能与内存分析面板：命令 `Old8Lang: 性能与内存分析当前文件` 以当前模式运行 `--perf --perf-output <json>`，在 Webview 中展示执行统计、托管堆 SVG 趋势、函数耗时/分配 Top 10（点击跳转源码定义）与对象池复用率；解释模式用 `--perf-detailed` 获得函数级数据，VM 模式自动并入 `VMProfiler` 统计，IL 模式则通过 `IlFunctionProfiler` 同样给出函数级耗时与分配排行
 - ✅ 任务支持、命令与配置校验、VSIX 打包、无头 Client↔Server / DAP / Grammar 端到端测试（`npm test`）
 
 ##### 后续演进方向
@@ -828,14 +829,12 @@ finally
 #### 2. CI/CD 性能回归测试
 
 ```bash
-# 在持续集成中运行性能测试
-old8lang profile start performance-test.old8
-old8lang run performance-test.old8
-old8lang profile stop
-
-# 保存性能报告
-old8lang profile report --format json --output performance-report.json
+# 在持续集成中直接产出性能报告（单进程内完成）
+old8lang -f performance-test.old8 --perf --perf-output performance-report.json
 ```
+
+> `profile start` / `profile stop` 的会话保存在**当前进程**的静态字段里，分成两次命令行调用
+> （两个进程）不会共享会话；需要脚本化时用上面的 `--perf --perf-output` 一步完成。
 
 #### 3. 生产环境监控
 
@@ -844,9 +843,12 @@ old8lang profile report --format json --output performance-report.json
 var profiler = ProfilerService.GetProfiler();
 profiler.StartProfiling("prod-monitoring", "production.old8");
 
-// 设置性能阈值告警
-profiler.HighExecutionTimeThresholdMs = 50.0;  // 50ms
-profiler.HighMemoryUsageThresholdMB = 200.0;  // 200MB
+// 设置性能阈值告警（阈值属性在 PerformanceAnalyzer 上）
+var analyzer = new PerformanceAnalyzer
+{
+    HighExecutionTimeThresholdMs = 50.0,   // 50ms
+    HighMemoryUsageThresholdMb = 200.0     // 200MB
+};
 
 // 定期检查性能状态
 Timer t = new Timer(_ =>
@@ -879,7 +881,7 @@ profiler.RecordCustomData("DatabaseQuery", 125.5, "ms", new Dictionary<string, s
 ```csharp
 // 基于条件的性能分析
 analyzer.HighExecutionTimeThresholdMs = 50.0;
-analyzer.FrequentGCThresholdPerMinute = 15;
+analyzer.FrequentGcThresholdPerMinute = 15;
 
 // 只有当条件满足时才记录
 if (executionTime > analyzer.HighExecutionTimeThresholdMs)
@@ -924,11 +926,7 @@ await profiler.SaveReportAsync("performance-report.csv", ReportFormat.Csv);
 #### 调试模式
 
 ```csharp
-// 启用详细日志
-analyzer.DebugMode = true;
-profiler.MemoryMonitoringEnabled = true;
-
-// 获取详细的收集状态
+// 获取完整的会话状态（键值对，便于排查）
 var status = profiler.GetSessionStatus();
 foreach (var kvp in status)
 {

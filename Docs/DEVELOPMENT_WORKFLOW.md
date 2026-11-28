@@ -20,8 +20,9 @@ Old8Lang 一个特性要同时落进三种执行模式，所以流程必须按�
    （尚未迁出的运行时值节点仍在 `Old8Lang.Runtime/AST/` 下，改动前先看第 4.1 节的程序集对照表。）
 
 2. **重新生成 Visitor 接口**
-   `IVisitor<TResult>` 是**自动生成**的（`Old8Lang.Runtime/AST/Visitor/Generated/IVisitor.generated.cs`）。新增节点后必须重新生成，
-   否则接口里没有对应的方法：
+   访问接口分两处：基础契约 `IVisitor<TResult>` **手写**在 `Old8Lang.Syntax/AST/IVisitor.cs`（每个节点一个 `VisitXxx`），
+   带运行时上下文的 `IRuntimeVisitor<TResult>` 由代码生成器输出到
+   `Old8Lang.Runtime/AST/Visitor/Generated/IVisitor.generated.cs`。新增节点后两处都要补上，生成部分不要手改：
 
    ```bash
    cd Old8Lang.CodeGen
@@ -89,8 +90,9 @@ Visitor 四个实现与接口的关系见 [ARCHITECTURE.md §4](./ARCHITECTURE.m
 - 语法：`new LangParser(tokens, headerDirectives, sourceCode, fileName)`，调用 `ParseProgram()` 得到 `BlockStatement`。
   两段衔接的实际样例见 `Old8Lang.Interpreter/LangInterpreter.cs`。
 - 采用**递归下降**解析：主文件 `Old8Lang.Syntax/LangParser/LangParser.cs`，公共基类在 `Old8Lang.Syntax/LangParser/Core/ParserBase.cs`；
-  每种语言结构在 `Old8Lang.Syntax/LangParser/Parsers/` 下有独立解析器，且普遍以 `partial class` 拆成多个文件
-  （`StatementParser.*`、`PrimaryParser.*`、`ExpressionParser`、`FunctionParser`、`ClassParser`、`ExtensionParser`、`LinqParser`）。
+  每种语言结构在 `Old8Lang.Syntax/LangParser/Parsers/` 下有独立解析器
+  （`ExpressionParser`、`StatementParser`、`PrimaryParser`、`FunctionParser`、`ClassParser`、`ExtensionParser`、`LinqParser`），
+  其中只有 `StatementParser` 与 `PrimaryParser` 用 `partial class` 拆成了多个文件（`StatementParser.*`、`PrimaryParser.*`）。
 - 改语法时，`Docs/Old8Lang.ebnf` 要同步改（见第 1 节里更新语法文档那一步）。
 
 ### 4.1 程序集边界与宿主模块（迁移后）

@@ -8,7 +8,7 @@
   - [架构设计](#架构设计)
   - [已实现的提供者](#已实现的提供者)
   - [工厂使用方式](#工厂使用方式)
-  - [未来扩展示例](#未来扩展示例)
+  - [扩展示例：添加一门新语言](#扩展示例添加一门新语言)
 - [渐进式类型推断系统](#渐进式类型推断系统)
   - [功能特性](#功能特性)
   - [架构设计](#架构设计-1)
@@ -17,7 +17,7 @@
 - [包开发和发布指南](#包开发和发布指南)
   - [包结构](#包结构)
   - [创建包](#创建包)
-  - [package.json 配置](#packagejson-配置)
+  - [o8package.json 配置](#o8packagejson-配置)
   - [测试包](#测试包)
   - [发布包](#发布包)
   - [最佳实践](#最佳实践)
@@ -28,60 +28,50 @@
 
 ### 概述
 
-Extern 功能已重构为基于工厂模式的可扩展架构，方便未来添加更多语言支持（如 JavaScript、Ruby、Lua 等）。
+Extern 功能基于工厂模式实现：已内置 C/C++ 原生库、C# 托管程序集、Python、JavaScript 四类提供者；新增语言只需实现一个 `IExternProvider` 并在工厂注册。
 
 ### 架构设计
 
 #### 核心组件
 
 ```
-┌─────────────────────────────────────────────────────┐
-│              ExternStatement                        │
-│      (使用工厂获取 Provider 并委托执行)               │
-└──────────────────┬──────────────────────────────────┘
-                   │
-                   ▼
-┌──────────────────────────────────────────────────────┐
-│          ExternProviderFactory                       │
-│     (根据 ExternType 创建对应的 Provider)             │
-│  ├─ CreateProvider(ExternType) → IExternProvider    │
-│  ├─ RegisterProvider(ExternType, Func<...>)         │
-│  ├─ IsSupported(ExternType) → bool                  │
-│  └─ GetSupportedTypes() → IEnumerable<ExternType>   │
-└──────────────────┬───────────────────────────────────┘
-                   │
-       ┌─────────────┼─────────────┐
-       ▼             ▼             ▼
-┌──────────┐  ┌──────────┐  ┌──────────────┐
-│IExtern   │  │IExtern   │  │IExtern       │
-│Provider  │  │Provider  │  │Provider      │
-└──────────┘  └──────────┘  └──────────────┘
-       │             │             │
-       ▼             ▼             ▼
-┌──────────┐  ┌──────────┐  ┌──────────────┐
-│NativeDll │  │Python    │  │(Future)      │
-│Provider  │  │Provider  │  │JavaScript    │
-│(P/Invoke)│  │          │  │Provider      │
-└──────────┘  └──────────┘  └──────────────┘
+┌──────────────────────────────────────────────────┐
+│                ExternStatement                   │
+│  （纯数据节点：DllName / ExternType / Functions） │
+└───────────────────┬──────────────────────────────┘
+                    │ 由后端 Visitor 读取节点并调用工厂
+                    ▼
+┌──────────────────────────────────────────────────┐
+│            ExternProviderFactory                 │
+│  ├─ CreateProvider(ExternType) → IExternProvider │
+│  ├─ RegisterProvider(ExternType, Func<...>)      │
+│  ├─ IsSupported(ExternType) → bool               │
+│  └─ GetSupportedTypes() → IEnumerable<ExternType>│
+└───────────────────┬──────────────────────────────┘
+                    │
+   ┌────────────┬───┴────────┬─────────────┬──────────────┐
+   ▼            ▼            ▼             ▼              ▼
+NativeDll    CSharpDll    Python       JavaScript      （自定义）
+Provider     Provider     Provider     Provider        Provider
+（P/Invoke） （托管 DLL）  （脚本/模块） （Jint 引擎）
 ```
 
 #### 文件结构
 
 ```
-Old8Lang/
-├── ExternProviders/                    # 新增：Extern 提供者目录
+Old8Lang.Runtime/
+├── ExternProviders/                    # Extern 提供者（全部位于 Runtime）
 │   ├── IExternProvider.cs              # 提供者接口
-│   ├── ExternProviderFactory.cs        # 工厂类
+│   ├── ExternProviderFactory.cs        # 工厂：ExternType → 提供者
 │   ├── NativeDllProvider.cs            # C/C++ P/Invoke 提供者
-│   ├── PythonProvider.cs               # Python 提供者
-│   └── JavaScriptProvider.cs           # JavaScript 提供者（新增）
-└── AST/
-    ├── Expression/
-    │   └── Value/
-    │       ├── PythonFunctionLangValue.cs      # Python 函数包装器
-    │       └── JavaScriptFunctionLangValue.cs  # JavaScript 函数包装器（新增）
-    └── Statement/
-        └── ExternStatement.cs          # 重构后：使用工厂模式
+│   ├── CSharpDllProvider.cs            # .NET 托管程序集提供者
+│   ├── PythonProvider.cs               # Python 脚本 / 模块提供者
+│   └── JavaScriptProvider.cs           # JavaScript 提供者（Jint）
+├── AST/Expression/Value/Special/
+│   ├── PythonFunctionLangValue.cs      # Python 函数包装器
+│   └── JavaScriptFunctionLangValue.cs  # JavaScript 函数包装器
+Old8Lang.Syntax/AST/Statements/
+└── ExternStatement.cs                  # 语法节点：只保存导入声明，不含执行逻辑
 ```
 
 ### 接口定义
@@ -137,7 +127,21 @@ extern "msvcrt.dll" func abs(x:int) -> int
 extern "kernel32.dll" stdcall func GetCurrentThreadId() -> int
 ```
 
-#### 2. PythonProvider
+#### 2. CSharpDllProvider（.NET 托管程序集）
+
+**功能：**
+- 从托管程序集导入静态方法（`System`、外部 `.dll` 等）
+- 用 `C#:` / `cs:` / `csharp:` / `dotnetdll:` 前缀指定程序集与类
+- 解释模式与 IL 模式都支持（`SupportsCompilation => true`）
+
+**示例：**
+```old8lang
+extern "C#:System" Math {
+    func Pow(x:double, y:double) -> double
+}
+```
+
+#### 3. PythonProvider
 
 **功能：**
 - 导入 Python 脚本文件（`.py` 或 `py:` 前缀）
@@ -146,7 +150,7 @@ extern "kernel32.dll" stdcall func GetCurrentThreadId() -> int
 - 支持跨平台（Windows/macOS/Linux）
 
 **实现特点：**
-- 使用 Python.NET (pythonnet 3.0.4)
+- 使用 Python.NET (pythonnet 3.2.1)
 - 自动 Python/Old8Lang 类型转换
 - 仅支持解释模式（`SupportsCompilation = false`）
 
@@ -165,7 +169,7 @@ extern "pymodule:math" {
 }
 ```
 
-#### 3. JavaScriptProvider
+#### 4. JavaScriptProvider
 
 **功能：**
 - 导入 JavaScript 脚本文件（`.js` 或 `js:` 前缀）
@@ -173,7 +177,7 @@ extern "pymodule:math" {
 - 支持跨平台（Windows/macOS/Linux）
 
 **实现特点：**
-- 使用 Jint 4.2.0（纯 C# 实现的 JavaScript 解释器）
+- 使用 Jint 4.18.1（纯 C# 实现的 JavaScript 解释器）
 - 自动 JavaScript/Old8Lang 类型转换
 - 仅支持解释模式（`SupportsCompilation = false`）
 - 支持 ES5.1 标准
@@ -199,17 +203,18 @@ extern "js:utils.js" {
 
 ```csharp
 // 自动根据 ExternType 创建提供者
-var provider = ExternProviderFactory.CreateProvider(ExternType.NativeDll);
-var provider = ExternProviderFactory.CreateProvider(ExternType.PythonScript);
+var native = ExternProviderFactory.CreateProvider(ExternType.NativeDll);
+var python = ExternProviderFactory.CreateProvider(ExternType.PythonModule);
+var javaScript = ExternProviderFactory.CreateProvider(ExternType.JavaScript);
 ```
 
 #### 注册自定义提供者
 
 ```csharp
-// 未来添加新语言支持示例
+// 运行时注册或替换某类型的提供者
 ExternProviderFactory.RegisterProvider(
     ExternType.JavaScript,
-    () => new JavaScriptProvider()
+    () => new MyJavaScriptProvider()
 );
 ```
 
@@ -223,52 +228,17 @@ bool isSupported = ExternProviderFactory.IsSupported(ExternType.PythonModule);
 var types = ExternProviderFactory.GetSupportedTypes();
 ```
 
-### ExternStatement 重构
+### ExternStatement 与执行路径
 
-#### 重构前
+`ExternStatement` 是纯语法节点：只保存 `DllName`、`ExternType` 与函数声明列表，并提供 `Accept`；
+它不再实现 `Run` / `GenerateIl`。真正创建提供者的是各后端的 Visitor：
 
-```csharp
-public override void Run(VariateManager manager)
-{
-    if (ExternType == ExternType.NativeDll)
-    {
-        RunNativeDll(manager);  // 硬编码分支
-    }
-    else if (ExternType is ExternType.PythonScript or ExternType.PythonModule)
-    {
-        RunPython(manager);     // 硬编码分支
-    }
-}
-```
+- 解释模式：`Old8Lang.Interpreter/Visitors/InterpreterVisitor.Statements.cs:1493`
+  创建提供者后委托 `LoadFunctions`
+- IL 模式：`Old8Lang.Compiler/Visitors/CompilerVisitor.Statements.cs:1962`
+  创建提供者，先检查 `SupportsCompilation`，再委托 `GenerateIL`
 
-#### 重构后
-
-```csharp
-public override void Run(VariateManager manager)
-{
-    // 使用工厂创建对应的提供者
-    var provider = ExternProviderFactory.CreateProvider(ExternType);
-
-    // 委托给提供者执行
-    provider.LoadFunctions(DllName, Functions, DefaultCallingConvention, manager);
-}
-
-public override void GenerateIl(ILGenerator ilGenerator, LocalManager local)
-{
-    // 使用工厂创建对应的提供者
-    var provider = ExternProviderFactory.CreateProvider(ExternType);
-
-    // 检查是否支持 IL 模式
-    if (!provider.SupportsCompilation)
-    {
-        throw new NotSupportedException(
-            $"{ExternType} 类型的 extern 函数不支持 IL 模式，仅支持解释模式执行。");
-    }
-
-    // 委托给提供者生成 IL 代码
-    provider.GenerateIL(DllName, Functions, DefaultCallingConvention, ilGenerator, local);
-}
-```
+因此新增语言不需要改语法节点，只增加提供者与一条注册项。
 
 ### 优势
 
@@ -293,66 +263,34 @@ public override void GenerateIl(ILGenerator ilGenerator, LocalManager local)
 - 编译时类型检查
 - 运行时类型转换由各提供者内部处理
 
-### 未来扩展示例
+### 扩展示例：添加一门新语言
 
-#### 添加 JavaScript 支持
+以 Lua 为例，固定四步：
 
 ```csharp
-// 1. 创建 JavaScriptProvider.cs
-public class JavaScriptProvider : IExternProvider
+// 1. 实现提供者
+public class LuaProvider : IExternProvider
 {
     public bool SupportsCompilation => false;
 
-    public void LoadFunctions(
-        string source,
-        List<ExternFunctionDeclaration> functions,
-        CallingConventionType defaultCallingConvention,
-        VariateManager manager)
+    public void LoadFunctions(string source, List<ExternFunctionDeclaration> functions,
+        CallingConventionType defaultCallingConvention, VariateManager manager)
     {
-        // 使用 Jint 或其他 JS 引擎
-        var engine = new Jint.Engine();
-        engine.Execute(File.ReadAllText(source));
-
-        foreach (var func in functions)
-        {
-            // 包装 JS 函数为 Old8Lang 函数
-            // ...
-        }
+        // 用 Lua 引擎执行脚本，把函数包装成 LangValueType 注册到 manager
     }
 
-    public void GenerateIL(...)
-    {
-        throw new NotSupportedException("JS 不支持 IL 模式");
-    }
+    public void GenerateIL(string source, List<ExternFunctionDeclaration> functions,
+        CallingConventionType defaultCallingConvention, ILGenerator ilGenerator, LocalManager localManager)
+        => throw new NotSupportedException("Lua 提供者不支持 IL 模式");
 }
 
-// 2. 在工厂中注册
-ExternProviderFactory.RegisterProvider(
-    ExternType.JavaScript,
-    () => new JavaScriptProvider()
-);
+// 2. 在 ExternType 枚举（Old8Lang.Syntax/Models/ExternType.cs）加成员 Lua
 
-// 3. 在 ExternType 枚举中添加
-public enum ExternType
-{
-    NativeDll,
-    PythonScript,
-    PythonModule,
-    JavaScript  // 新增
-}
+// 3. 在工厂注册（也可运行时调用）
+ExternProviderFactory.RegisterProvider(ExternType.Lua, () => new LuaProvider());
 
-// 4. 在 DetectExternType 中添加检测逻辑
-public static ExternType DetectExternType(string dllName)
-{
-    if (dllName.EndsWith(".js", StringComparison.OrdinalIgnoreCase))
-        return ExternType.JavaScript;
-    // ...
-}
+// 4. 在 extern 类型识别处加上 .lua 后缀判断
 ```
-
-#### 添加 Ruby 支持
-
-类似方式，创建 `RubyProvider` 并注册即可。
 
 ### 测试
 
@@ -365,7 +303,7 @@ dotnet build Old8Lang.sln
 #### 语法测试
 
 ```bash
-dotnet run --project Old8Lang.App -- -s InterpreterTests/test_python_extern_basic.old8
+dotnet run --project Old8Lang.App -- -s TestFiles/InterpreterTests/test_python_extern_basic.old8
 ```
 
 #### 功能测试
@@ -397,9 +335,10 @@ dotnet run --project Old8Lang.App -- -f test_extern_factory.old8
 
 #### IL 模式支持
 
-| Provider | 解释模式 (-f) | IL 模式 (-c) |
+| Provider | 解释模式 (-f) | IL 模式 (-il) |
 |----------|--------------|--------------|
 | NativeDllProvider | ✅ 支持 | ✅ 支持 |
+| CSharpDllProvider | ✅ 支持 | ✅ 支持 |
 | PythonProvider | ✅ 支持 | ❌ 不支持 |
 | JavaScriptProvider | ✅ 支持 | ❌ 不支持 |
 
@@ -759,13 +698,13 @@ TypeInferenceConfig.Instance.DebugOutput = true;
 
 ### 目录
 
-1. [包结构](#包结构-1)
-2. [创建包](#创建包-1)
-3. [package.json 配置](#packagejson-配置-1)
+1. [包结构](#包结构)
+2. [创建包](#创建包)
+3. [o8package.json 配置](#o8packagejson-配置)
 4. [包依赖管理](#包依赖管理)
-5. [测试包](#测试包-1)
-6. [发布包](#发布包-1)
-7. [最佳实践](#最佳实践-1)
+5. [测试包](#测试包)
+6. [发布包](#发布包)
+7. [最佳实践](#最佳实践)
 
 ### 包结构
 
@@ -774,7 +713,7 @@ TypeInferenceConfig.Instance.DebugOutput = true;
 ```
 MyPackage/
 ├── o8package.json         # 包元数据（必需）
-├── index.old8           # 主入口文件（或在 package.json 中指定）
+├── index.old8           # 主入口文件（也可由 o8package.json 的 main 指定）
 ├── README.md            # 包文档
 ├── LICENSE              # 许可证（默认为 MIT）
 ├── src/                 # 源代码目录（可选）
@@ -791,10 +730,12 @@ MyPackage/
 ```bash
 mkdir MyPackage
 cd MyPackage
-old8lang package init
+old8lang init
 ```
 
-这会创建一个基本的 `package.json` 文件。
+该命令在当前目录生成 `o8package.json`、`src/main.old8`、`tests/test_main.old8`、
+`.old8env` / `.old8env.development` / `.old8env.production` 与 `.gitignore`。
+`old8lang init -y` 使用默认配置，`--template library|application` 可选模板。
 
 #### 步骤 2：编写主入口文件
 
@@ -822,24 +763,43 @@ class Helper {
 PrintLine("MyPackage loaded successfully") //不会显示
 ```
 
-### package.json 配置
+### o8package.json 配置
+
+配置文件名固定为 `o8package.json`。打包/解包读取元数据时，找不到它会回退读 `package.json`；
+项目配置的发现与加载（`run`/`install`/`env` 走的那条路径）只认 `o8package.json`，没有回退。
 
 #### 基本配置
 
+`old8lang init -y` 生成的默认配置（键名照抄，注意大小写并不统一）。注意 `init` 模板给 `scripts`
+加了 `old8lang ` 前缀，而脚本执行器只接受 `-s`/`-f`/`-il`/`-c`/`run` 开头的命令，所以这里按可用写法给出：
+
 ```json
 {
-  "id": "MyPackage",
-  "version": "1.0.0",
-  "description": "一个示例 Old8Lang 包",
-  "author": "Your Name",
+  "description": "MyPackage project",
+  "author": "",
   "license": "MIT",
-  "main": "index.old8",
-  "keywords": ["utility", "helper", "example"],
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/username/MyPackage"
+  "tags": [],
+  "old8lang": {
+    "version": "^1.0.0",
+    "runtime": "interpreter",
+    "environments": {
+      "development": { "env": {}, "runtime": "interpreter", "debug": true, "logLevel": "debug" },
+      "production": { "env": {}, "runtime": "il", "debug": false, "logLevel": "error" }
+    }
   },
-  "dependencies": []
+  "main": "src/main.old8",
+  "scripts": {
+    "start": "run src/main.old8",
+    "test": "run tests/test_main.old8",
+    "dev": "run src/main.old8 --env development",
+    "prod": "run src/main.old8 --env production"
+  },
+  "Version": "1.0.0",
+  "ProjectName": "mypackage",
+  "Framework": "interpreter",
+  "Sources": [],
+  "References": [],
+  "InstallPath": "packages"
 }
 ```
 
@@ -847,58 +807,66 @@ PrintLine("MyPackage loaded successfully") //不会显示
 
 ```json
 {
-  "id": "MyPackage",                    // 包名（必需，唯一标识符）
-  "version": "1.0.0",                   // 版本号（必需，遵循 SemVer）
-  "description": "包描述",               // 简短描述
-  "author": "作者名",                   // 作者信息
-  "license": "MIT",                     // 许可证
-  "main": "index.old8",                 // 主入口文件
-  "keywords": ["关键词1", "关键词2"],    // 搜索关键词
-  "homepage": "https://...",            // 项目主页
-  "repository": {                       // 代码仓库
-    "type": "git",
-    "url": "https://github.com/..."
+  "description": "包描述",
+  "author": "作者名",
+  "license": "MIT",
+  "tags": ["标签1", "标签2"],
+  "projectUrl": "https://example.com/mypackage",
+  "registry": "https://package.old8lang.site",
+  "old8lang": {
+    "version": "^1.0.0",
+    "runtime": "interpreter",
+    "environments": {
+      "development": {
+        "env": { "API_URL": "http://localhost:3000" },
+        "runtime": "interpreter",
+        "debug": true,
+        "logLevel": "debug"
+      }
+    }
   },
-  "dependencies": [                     // 依赖包列表
-    {
-      "id": "Logger",
-      "version": "^1.2.0",
-      "optional": false
-    }
+  "main": "index.old8",
+  "scripts": {
+    "start": "old8lang run src/main.old8",
+    "test": "old8lang -f tests/test_main.old8"
+  },
+  "Version": "1.0.0",
+  "ProjectName": "MyPackage",
+  "Framework": "interpreter",
+  "Sources": [
+    { "Name": "official", "Source": "https://package.old8lang.site", "IsEnabled": true }
   ],
-  "devDependencies": [                  // 开发依赖
-    {
-      "id": "TestFramework",
-      "version": "^2.0.0"
-    }
+  "References": [
+    { "PackageId": "Logger", "Version": "^1.2.0", "IsDevDependency": false }
   ],
-  "framework": "old8lang-1.0",          // 目标框架
-  "engines": {                          // 运行环境要求
-    "old8lang": ">=1.0.0"
-  }
+  "InstallPath": "packages"
 }
 ```
+
+说明：
+- 小写键（`description`、`author`、`license`、`tags`、`projectUrl`、`registry`、`old8lang`、
+  `main`、`scripts`、`environments`）来自 `ProjectConfig` 上的 `JsonPropertyName`；
+- `Version`、`ProjectName`、`Framework`、`Sources`、`References`、`InstallPath` 沿用
+  包管理库 `PackageConfiguration` 的 PascalCase 序列化，键名首字母大写；
+- `old8lang.runtime` 取值 `interpreter` / `il`（旧值 `compiler` 仍被识别为 IL）；
+- `Sources` 是包源列表（`Name` / `Source` / `IsEnabled`），`References` 是依赖列表。
 
 ### 包依赖管理
 
 #### 添加依赖
 
-在 `package.json` 中添加依赖：
+依赖写在 `References` 数组里，`old8lang install <包名>` 会自动追加：
 
 ```json
 {
-  "dependencies": [
-    {
-      "id": "Logger",
-      "version": "^1.2.0"
-    },
-    {
-      "id": "HttpClient",
-      "version": "~2.0.0"
-    }
+  "References": [
+    { "PackageId": "Logger", "Version": "^1.2.0", "IsDevDependency": false },
+    { "PackageId": "TestFramework", "Version": "^2.0.0", "IsDevDependency": true }
   ]
 }
 ```
+
+`IsDevDependency` 为 `true` 的项等价于 devDependencies，`old8lang install --production` 会跳过。
 
 #### 版本范围说明
 
@@ -939,9 +907,9 @@ old8lang -f test/test_greet.old8
 
 ```bash
 # 在另一个项目中
-old8lang init                    # 初始化项目
-old8lang add ../MyPackage@1.0.0  # 添加本地包
-old8lang restore                 # 恢复依赖
+old8lang init                     # 初始化项目
+old8lang install MyPackage@1.0.0  # 从配置的包仓库安装并写入 References
+old8lang restore                  # 按 References 恢复依赖
 ```
 
 创建测试文件：
@@ -964,7 +932,7 @@ old8lang -f test_usage.old8
 
 #### 准备发布
 
-1. **更新版本号**（在 `package.json` 中）
+1. **更新版本号**（在 `o8package.json` 的 `Version` 字段）
 2. **更新 README.md** - 确保文档完整
 3. **检查依赖** - 确保所有依赖都已声明
 4. **运行测试** - 确保所有测试通过
@@ -972,25 +940,25 @@ old8lang -f test_usage.old8
 #### 发布到本地仓库
 
 ```bash
-# 打包
-cd MyPackage
-old8lang package pack
+# 只打包（在源路径旁边生成产物，或 -o 指定输出）
+old8lang pack /path/to/MyPackage
 
-# 发布到本地仓库
-old8lang package publish --local
+# 只做本地打包与签名，不上传
+old8lang publish --local-only
 
-# 或发布到全局
-old8lang package publish --global
+# 发布到远程包仓库（需先配置 API Key）
+old8lang publish
 ```
 
-#### 发布到远程仓库（未来功能）
+#### 发布到远程仓库
 
 ```bash
-# 登录包管理器
-old8lang package login
+# 配置远程包仓库与 API Key（默认写入 ~/.old8lang/config.json）
+old8lang registry set https://package.old8lang.site
+old8lang registry set-key <API密钥>
 
-# 发布包
-old8lang package publish
+# 发布包（-r 可临时覆盖目标地址，--prerelease 标记预发布）
+old8lang publish
 ```
 
 ### 最佳实践
@@ -1074,111 +1042,53 @@ Old8Lang 使用 Visitor 模式作为核心设计模式，这使得添加新的 A
 **步骤 1：实现 IVisitor 接口**
 
 ```csharp
-// Old8Lang/AST/Visitor/MyCustomVisitor.cs
-using Old8Lang.AST;
-using Old8Lang.AST.Expression;
-using Old8Lang.AST.Statement;
+using Old8Lang.AST.Visitor;
 
-namespace Old8Lang.AST.Visitor
+// 统计函数调用次数
+
+public class CallCounter : IVisitor<int>
 {
-    /// <summary>
-    /// 自定义 Visitor 示例：代码格式化器
-    /// </summary>
-    public class CodeFormatterVisitor : IVisitor<string>
+    public int Count { get; private set; }
+
+    public int VisitFunctionCallExpression(FunctionCallExpression node)
     {
-        private int _indentLevel = 0;
-        private const string IndentString = "    ";
-
-        public string VisitLiteralExpression(LiteralExpression expr)
-        {
-            return expr.Value?.ToString() ?? "null";
-        }
-
-        public string VisitBinaryExpression(BinaryExpression expr)
-        {
-            var left = expr.Left.Accept(this);
-            var right = expr.Right.Accept(this);
-            return $"({left} {expr.Operator} {right})";
-        }
-
-        public string VisitFunctionCallExpression(FunctionCallExpression expr)
-        {
-            var args = string.Join(", ", expr.Arguments.Select(a => a.Accept(this)));
-            return $"{expr.FunctionName}({args})";
-        }
-
-        public string VisitAssignmentStatement(AssignmentStatement stmt)
-        {
-            var indent = GetIndent();
-            var value = stmt.Value.Accept(this);
-            return $"{indent}{stmt.VariableName} <- {value}";
-        }
-
-        public string VisitIfStatement(IfStatement stmt)
-        {
-            var indent = GetIndent();
-            var condition = stmt.Condition.Accept(this);
-            var result = $"{indent}if {condition} {{\n";
-
-            _indentLevel++;
-            foreach (var s in stmt.ThenBranch)
-            {
-                result += s.Accept(this) + "\n";
-            }
-            _indentLevel--;
-
-            if (stmt.ElseBranch != null && stmt.ElseBranch.Count > 0)
-            {
-                result += $"{indent}}} else {{\n";
-                _indentLevel++;
-                foreach (var s in stmt.ElseBranch)
-                {
-                    result += s.Accept(this) + "\n";
-                }
-                _indentLevel--;
-            }
-
-            result += $"{indent}}}";
-            return result;
-        }
-
-        // ... 实现其他 Visit 方法
-
-        private string GetIndent()
-        {
-            return string.Concat(Enumerable.Repeat(IndentString, _indentLevel));
-        }
+        Count++;
+        return Count;
     }
+
+    // 其余 Visit 方法按需实现，不需要的返回默认值即可
+    public int VisitBlockStatement(BlockStatement node) => 0;
+    // ...
 }
 ```
 
-**步骤 2：使用自定义 Visitor**
+> `IVisitor<TResult>` 共有 52 个 `Visit` 方法（与 AST 节点一一对应，无默认实现），
+> 实现时要写全签名；只关心个别节点时，其余方法返回默认值即可。需要完整遍历逻辑时，参考四个内置 Visitor 的写法。
+
+**使用自定义 Visitor**
 
 ```csharp
-// 解析代码
-var ast = LangParser.Parse(sourceCode);
+// 词法与解析：LangTokenizer 是 Old8Lang.Core 里的静态类
+var tokens = LangTokenizer.Tokenize(sourceCode);
+var program = new LangParser(tokens, sourceCode, "main.old8").ParseProgram();
 
-// 使用自定义 Visitor
-var formatter = new CodeFormatterVisitor();
-foreach (var statement in ast)
-{
-    var formatted = statement.Accept(formatter);
-    Console.WriteLine(formatted);
-}
+var counter = new CallCounter();
+program.Accept(counter);
+Console.WriteLine($"函数调用 {counter.Count} 次");
 ```
 
 #### Visitor 应用场景
 
 | Visitor 类型 | 用途 | 返回类型 |
 |-------------|------|---------|
-| InterpreterVisitor | 解释执行 | `object` |
-| CompilerVisitor | IL 代码生成 | `void` |
-| BytecodeVisitor | 字节码生成 | `List<Instruction>` |
-| TypeInferenceVisitor | 类型推断 | `TypeInfo` |
-| CodeFormatterVisitor | 代码格式化 | `string` |
-| ASTDumperVisitor | AST 可视化 | `string` |
-| OptimizationVisitor | 代码优化 | `LangExpression` |
-| SecurityAnalyzerVisitor | 安全分析 | `List<SecurityIssue>` |
+| InterpreterVisitor | 解释执行 | `LangValueType` |
+| CompilerVisitor | IL 代码生成 | `object?` |
+| BytecodeVisitor | 字节码生成 | `Instruction?` |
+| TypeInferenceVisitor | 类型推断 | `System.Type?` |
+| CallCounter（示例） | 统计函数调用 | `int` |
+
+内置实现只有上表前四个；`CodeFormatterVisitor`、`ASTDumperVisitor`、`OptimizationVisitor`、
+`SecurityAnalyzerVisitor` 属于可以在自己项目里按同样方式写的工具 Visitor，本仓库并不包含。
 
 ---
 
@@ -1196,210 +1106,41 @@ foreach (var statement in ast)
 6. **添加 Visitor 支持**
 7. **编写测试**
 
-#### 示例：添加 `switch` 语句
+#### 示例：新增语法节点的完整链路
 
-**步骤 1：定义 AST 节点**
+以已实现的 `switch` 为例，新增一个语句节点按五步走：
+
+1. **定义节点**：在 `Old8Lang.Syntax/AST/Statements/` 新建类继承 `OldStatement`，
+   只保存数据并实现 `Accept<TResult>(IVisitor<TResult>)`。执行逻辑不在节点里。
+2. **更新解析器**：在 `Old8Lang.Syntax/LangParser/Parsers/` 的对应解析器里产出新节点。
+3. **重生成访问接口**：运行 `Old8Lang.CodeGen`（配置见 `Old8Lang.CodeGen/visitor-codegen.json`），
+   它会扫描 AST 目录并补齐 `IVisitor` 的生成部分与 Visitor 骨架。
+4. **实现四个后端**：`InterpreterVisitor`、`CompilerVisitor`、`BytecodeVisitor`、`TypeInferenceVisitor`
+   各补一个 `VisitXxx` 方法（返回类型见上表）。
+5. **按模式顺序测试**：语法 → 解释 → IL → VM，用例分别放进
+   `TestFiles/SyntaxTests`、`InterpreterTests`、`CompilerTests`、`VirtualMachine`。
 
 ```csharp
-// Old8Lang/AST/Statement/SwitchStatement.cs
-namespace Old8Lang.AST.Statement
+// Old8Lang.Syntax/AST/Statements/SwitchStatement.cs（现状）
+public partial class SwitchStatement(
+    LangExpression switchExpression,
+    List<CaseStatement> switchCaseList,
+    BlockStatement? defaultBlockStatement = null,
+    SourcePosition position = default)
+    : OldStatement(position)
 {
-    public class SwitchStatement : OldStatement
-    {
-        public LangExpression Expression { get; set; }
-        public List<SwitchCase> Cases { get; set; }
-        public List<OldStatement>? DefaultCase { get; set; }
+    public LangExpression SwitchExpression => switchExpression;
+    public List<CaseStatement> SwitchCaseList => switchCaseList;
+    public BlockStatement? DefaultBlockStatement => defaultBlockStatement;
 
-        public SwitchStatement(
-            LangExpression expression,
-            List<SwitchCase> cases,
-            List<OldStatement>? defaultCase = null)
-        {
-            Expression = expression;
-            Cases = cases;
-            DefaultCase = defaultCase;
-        }
+    public override TResult Accept<TResult>(IVisitor<TResult> visitor) => visitor.VisitSwitchStatement(this);
 
-        // 解释模式执行
-        public override void Execute(VariateManager manager)
-        {
-            var value = Expression.Run(manager);
-
-            foreach (var switchCase in Cases)
-            {
-                var caseValue = switchCase.Value.Run(manager);
-                if (Equals(value, caseValue))
-                {
-                    foreach (var stmt in switchCase.Statements)
-                    {
-                        stmt.Execute(manager);
-                    }
-                    return;
-                }
-            }
-
-            // 执行 default 分支
-            if (DefaultCase != null)
-            {
-                foreach (var stmt in DefaultCase)
-                {
-                    stmt.Execute(manager);
-                }
-            }
-        }
-
-        // IL 模式 IL 生成
-        public override void GenerateIl(ILGenerator ilGenerator, LocalManager local)
-        {
-            // 生成 switch 表达式的 IL
-            Expression.GenerateIl(ilGenerator, local);
-
-            // 为每个 case 创建标签
-            var caseLabels = Cases.Select(_ => ilGenerator.DefineLabel()).ToList();
-            var defaultLabel = ilGenerator.DefineLabel();
-            var endLabel = ilGenerator.DefineLabel();
-
-            // 生成 case 比较逻辑
-            for (int i = 0; i < Cases.Count; i++)
-            {
-                ilGenerator.Emit(OpCodes.Dup); // 复制 switch 值
-                Cases[i].Value.GenerateIl(ilGenerator, local);
-                ilGenerator.Emit(OpCodes.Beq, caseLabels[i]); // 相等则跳转
-            }
-
-            // 没有匹配的 case，跳转到 default
-            ilGenerator.Emit(OpCodes.Br, defaultLabel);
-
-            // 生成每个 case 的代码
-            for (int i = 0; i < Cases.Count; i++)
-            {
-                ilGenerator.MarkLabel(caseLabels[i]);
-                foreach (var stmt in Cases[i].Statements)
-                {
-                    stmt.GenerateIl(ilGenerator, local);
-                }
-                ilGenerator.Emit(OpCodes.Br, endLabel);
-            }
-
-            // 生成 default 代码
-            ilGenerator.MarkLabel(defaultLabel);
-            if (DefaultCase != null)
-            {
-                foreach (var stmt in DefaultCase)
-                {
-                    stmt.GenerateIl(ilGenerator, local);
-                }
-            }
-
-            ilGenerator.MarkLabel(endLabel);
-            ilGenerator.Emit(OpCodes.Pop); // 清理栈上的 switch 值
-        }
-
-        // Visitor 模式支持
-        public override TResult Accept<TResult>(IVisitor<TResult> visitor)
-        {
-            return visitor.VisitSwitchStatement(this);
-        }
-    }
-
-    public class SwitchCase
-    {
-        public LangExpression Value { get; set; }
-        public List<OldStatement> Statements { get; set; }
-
-        public SwitchCase(LangExpression value, List<OldStatement> statements)
-        {
-            Value = value;
-            Statements = statements;
-        }
-    }
+    public override OldStatement this[int index] => switchCaseList[index];
+    public override int Count => switchCaseList.Count;
 }
 ```
 
-**步骤 2：更新 Parser**
-
-```csharp
-// Old8Lang/LangParser/Parsers/StatementParser.cs
-public OldStatement ParseSwitchStatement()
-{
-    Consume(TokenType.Switch, "Expected 'switch'");
-    var expression = ParseExpression();
-    Consume(TokenType.LeftBrace, "Expected '{'");
-
-    var cases = new List<SwitchCase>();
-    List<OldStatement>? defaultCase = null;
-
-    while (!Check(TokenType.RightBrace) && !IsAtEnd())
-    {
-        if (Match(TokenType.Case))
-        {
-            var caseValue = ParseExpression();
-            Consume(TokenType.Colon, "Expected ':'");
-            var statements = new List<OldStatement>();
-
-            while (!Check(TokenType.Case) && !Check(TokenType.Default) && !Check(TokenType.RightBrace))
-            {
-                statements.Add(ParseStatement());
-            }
-
-            cases.Add(new SwitchCase(caseValue, statements));
-        }
-        else if (Match(TokenType.Default))
-        {
-            Consume(TokenType.Colon, "Expected ':'");
-            defaultCase = new List<OldStatement>();
-
-            while (!Check(TokenType.RightBrace))
-            {
-                defaultCase.Add(ParseStatement());
-            }
-        }
-    }
-
-    Consume(TokenType.RightBrace, "Expected '}'");
-    return new SwitchStatement(expression, cases, defaultCase);
-}
-```
-
-**步骤 3：更新 IVisitor 接口**
-
-```csharp
-// Old8Lang/AST/Visitor/IVisitor.cs
-public interface IVisitor<out TResult>
-{
-    // ... 现有方法
-    TResult VisitSwitchStatement(SwitchStatement stmt);
-}
-```
-
-**步骤 4：实现 Visitor 方法**
-
-在所有 Visitor 实现中添加 `VisitSwitchStatement` 方法：
-
-```csharp
-// InterpreterVisitor
-public object VisitSwitchStatement(SwitchStatement stmt)
-{
-    stmt.Execute(_manager);
-    return null;
-}
-
-// CompilerVisitor
-public void VisitSwitchStatement(SwitchStatement stmt)
-{
-    stmt.GenerateIl(_ilGenerator, _localManager);
-}
-
-// BytecodeVisitor
-public List<Instruction> VisitSwitchStatement(SwitchStatement stmt)
-{
-    var instructions = new List<Instruction>();
-    // 生成字节码...
-    return instructions;
-}
-```
-
-**步骤 5：编写测试**
+分支节点 `CaseStatement`（同文件）承载 `case` 的值与语句块；`select` 语句则用 `SelectCase`（`SelectCase.cs`）。
 
 ```old8lang
 // test_switch.old8
@@ -1411,17 +1152,13 @@ func getDayName(day: int) -> string {
         case 2 {
             return "Tuesday"
         }
-        case 3 {
-            return "Wednesday"
-        }
         default {
             return "Unknown"
         }
     }
 }
 
-result <- getDayName(1)
-print(result)  // 输出: Monday
+PrintLine(getDayName(1))  // Monday
 ```
 
 ---
@@ -1441,84 +1178,46 @@ Old8Lang 的标准库位于独立的项目中，可以轻松扩展。
 
 #### 创建新的标准库模块
 
-**步骤 1：创建模块类**
+**步骤 1：写模块类**
+
+标准库模块就是一组静态类，宿主把它们的公开静态成员挂到模块名下：
 
 ```csharp
-// Old8LangLib/MyCustomLib.cs
-using Old8Lang.Interpreter;
+// 你自己的项目里，例如 MyLib/MyCustomLib.cs
+namespace MyLib;
 
-namespace Old8LangLib
+public static class MyCustomLib
 {
-    public static class MyCustomLib
-    {
-        /// <summary>
-        /// 注册模块到 Old8Lang
-        /// </summary>
-        public static void Register(VariateManager manager)
-        {
-            // 注册函数
-            manager.RegisterFunction("MyCustom.hello", Hello);
-            manager.RegisterFunction("MyCustom.calculate", Calculate);
+    public static string Hello(string name) => $"Hello, {name}!";
 
-            // 注册常量
-            manager.SetVariable("MyCustom.VERSION", "1.0.0");
-        }
-
-        /// <summary>
-        /// 示例函数：打招呼
-        /// </summary>
-        private static object Hello(List<object> args)
-        {
-            if (args.Count != 1)
-                throw new ArgumentException("hello() requires 1 argument");
-
-            var name = args[0]?.ToString() ?? "World";
-            return $"Hello, {name}!";
-        }
-
-        /// <summary>
-        /// 示例函数：计算
-        /// </summary>
-        private static object Calculate(List<object> args)
-        {
-            if (args.Count != 2)
-                throw new ArgumentException("calculate() requires 2 arguments");
-
-            var a = Convert.ToDouble(args[0]);
-            var b = Convert.ToDouble(args[1]);
-            return a * b + 10;
-        }
-    }
+    public static double Calculate(double a, double b) => a * b + 10;
 }
 ```
 
-**步骤 2：注册模块**
+**步骤 2：向宿主注册模块描述**
+
+模块不自己往 `VariateManager` 里塞函数，而由宿主（`Old8Lang.Hosting`）装配。
+在宿主侧调用 `IStandardLibraryRegistry.Register`：
 
 ```csharp
-// Old8Lang/ModuleSystem/ModuleLoader.cs
-public void LoadStandardLibraries(VariateManager manager)
-{
-    // 现有标准库
-    MathLib.Register(manager);
-    FileLib.Register(manager);
-    // ...
+using Old8Lang.Modules.Abstractions;
 
-    // 注册自定义库
-    MyCustomLib.Register(manager);
-}
+registry.Register(new StandardLibraryModuleDescriptor(
+    "MyCustom",          // import "MyCustom" 用的名字
+    "MyLib",             // 所在程序集
+    [StandardLibraryTypeExport.StaticClass(typeof(MyCustomLib))]));
 ```
+
+官方模块的登记写法见 `Old8Lang.Modules.Official/OfficialModules.cs`
+（`Math`/`File`/`OS`/`Net`/`Vector` 等都在这里）。
 
 **步骤 3：在 Old8Lang 中使用**
 
 ```old8lang
-// 使用自定义库
 import "MyCustom"
 
-result <- MyCustom.hello("Old8Lang")
-print(result)  // 输出: Hello, Old8Lang!
-
-value <- MyCustom.calculate(5, 3)
-print(value)  // 输出: 25
+PrintLine(MyCustom.Hello("Old8Lang"))              // Hello, Old8Lang!
+PrintLine(MyCustom.Calculate(5.0, 3.0).ToStr())    // 25
 ```
 
 #### 标准库最佳实践
@@ -1573,10 +1272,10 @@ namespace Old8Lang.JIT
             _ilGenerator = _method.GetILGenerator();
         }
 
-        public DynamicMethod VisitFunctionDeclarationStatement(FunctionDeclarationStatement func)
+        public DynamicMethod VisitFuncInit(FuncInit func)
         {
             // 生成函数体的 IL 代码
-            foreach (var stmt in func.Body)
+            foreach (var stmt in func.Body.OtherStatements)
             {
                 stmt.Accept(this);
             }
@@ -1585,27 +1284,27 @@ namespace Old8Lang.JIT
             return _method;
         }
 
-        public DynamicMethod VisitBinaryExpression(BinaryExpression expr)
+        public DynamicMethod VisitOperation(Operation expr)
         {
             // 生成左操作数
-            expr.Left.Accept(this);
+            expr.Left?.Accept(this);
 
             // 生成右操作数
-            expr.Right.Accept(this);
+            expr.Right?.Accept(this);
 
-            // 生成运算符指令
-            switch (expr.Operator)
+            // 生成运算符指令（Opera 是 LangTokenType）
+            switch (expr.Opera)
             {
-                case "+":
+                case LangTokenType.Plus:
                     _ilGenerator.Emit(OpCodes.Add);
                     break;
-                case "-":
+                case LangTokenType.Minus:
                     _ilGenerator.Emit(OpCodes.Sub);
                     break;
-                case "*":
+                case LangTokenType.Star:
                     _ilGenerator.Emit(OpCodes.Mul);
                     break;
-                case "/":
+                case LangTokenType.Slash:
                     _ilGenerator.Emit(OpCodes.Div);
                     break;
             }
@@ -1626,23 +1325,24 @@ namespace Old8Lang.JIT
 {
     public class JITExecutor
     {
-        public static object Execute(List<OldStatement> ast)
+        public static object? Execute(BlockStatement ast)
         {
             // 为每个函数生成 JIT 代码
             var compiledFunctions = new Dictionary<string, Delegate>();
 
-            foreach (var stmt in ast)
+            foreach (var stmt in ast.OtherStatements)
             {
-                if (stmt is FunctionDeclarationStatement funcDecl)
+                if (stmt is FuncInit funcDecl && funcDecl.Id is not null)
                 {
+                    var name = funcDecl.Id.IdName;
                     var visitor = new JITVisitor(
-                        funcDecl.Name,
+                        name,
                         typeof(object),
-                        funcDecl.Parameters.Select(p => typeof(object)).ToArray());
+                        funcDecl.Parameters.Select(_ => typeof(object)).ToArray());
 
                     var dynamicMethod = funcDecl.Accept(visitor);
                     var compiledFunc = dynamicMethod.CreateDelegate(typeof(Func<object[], object>));
-                    compiledFunctions[funcDecl.Name] = compiledFunc;
+                    compiledFunctions[name] = compiledFunc;
                 }
             }
 
@@ -1667,18 +1367,20 @@ public class JITCommand : ICommand
     public string Name => "jit";
     public string Description => "JIT compile and execute Old8Lang code";
 
-    public void Execute(string[] args)
+    public int Execute(string[] args)
     {
         var filePath = args[0];
         var code = File.ReadAllText(filePath);
 
-        // 解析代码
-        var ast = LangParser.Parse(code);
+        // 解析代码：先词法再构造解析器
+        var tokens = LangTokenizer.Tokenize(code);
+        var program = new LangParser(tokens, code, filePath).ParseProgram();
 
         // JIT 编译并执行
-        var result = JITExecutor.Execute(ast);
+        var result = JITExecutor.Execute(program);
 
         Console.WriteLine($"Result: {result}");
+        return 0;
     }
 }
 ```
@@ -1687,7 +1389,7 @@ public class JITCommand : ICommand
 
 ```csharp
 // Old8Lang.App/Program.cs
-commandRegistry.RegisterCommand(new JITCommand());
+CommandRegistry.Register(new JITCommand());
 ```
 
 **步骤 5：使用 JIT 模式**

@@ -52,7 +52,7 @@
 - **IL 类内 `this.method()` 直接 `callvirt`**：普通类（`ClassInitRuntimeExtensions`）与泛型特化类（`GenericClassSpecializer`）改为两遍方法定义，预先在 `LocalManager.BuildingClassMethods` 登记全部 `MethodBuilder` 签名；类内 `this.method()` 恢复直接 `callvirt`/`call` 发射与精确返回类型推断（闭包 `DynamicMethod`、异步状态机及函数值字段仍安全回退动态分派）。
 - **类字段集合初值三模式独立**：VM 的 `AllocateObjectInstance` 与导入类 `CreateObjectInstance` 对常量池中的列表/数组/字典（含嵌套）字段初值执行递归深拷贝，三种模式统一为「每实例独立」。
 - **`type()` 与 `TypeOf()` 三模式语言类型名统一**：`EnumLangValue.TypeToString()` 返回 `"Int"`（枚举类型校验仍读取 `EnumTypeName`）；`TypeFunction` 与 `ReflectionHelper.TypeOf` 在三种模式统一输出语言类型名（`Int`/`Double`/`String`/`Bool`/`List`/`Array`/`Dictionary`/`Null` 等），不再暴露 `Value`/`Int32`/`EnumLangValue`。
-- **支持矩阵全面校正**：同步修正历史过时单元格与限制说明（IL 闭包写回、泛型函数/类/约束、装饰器、接口默认方法、Mixin、异步生成器、`async for-in`、顶层 `for` 作用域、标准库 `import`；VM 异步函数装饰器、Match 元组解构、LINQ `join`/`into`、DAP 调试器）。报告见 `changes/2026-11-28-IL异步生成器与遗留项清理/test.md`。
+- **支持矩阵全面校正**：同步修正历史过时单元格与限制说明（IL 闭包写回、泛型函数/类/约束、装饰器、接口默认方法、Mixin、异步生成器、`async for-in`、顶层 `for` 作用域、标准库 `import`；VM 异步函数装饰器、Match 元组解构、LINQ `join`/`into`、DAP 调试器）。报告见 `archive/2026-11-28-IL异步生成器与遗留项清理/test.md`。
 
 ### 2026-11-28（测试与工程问题全面清理与跨模式语义对齐）
 
@@ -64,7 +64,7 @@
   - 未定义变量/成员在 IL 下为**编译期报错**（保留静态拼写与成员检查，解释器/VM 为运行期报错）。
   - IL 的 `int` 固定映射 CLR 32 位 `unchecked Int32`（`2147483647 + 2147483646` 回绕为 `-3`；超过 32 位范围请使用 `double` 字面量），解释器与 VM 溢出时提升为 `double`。
 - **并发与运行时稳定性**：并发全局函数全部 `int` 实参补齐 `ConcurrencyIlHelpers.EmitLoadIntArgument` 拆箱与 `ChannelTryReceive` 结果展开；`Old8Exception` 异步调用栈改为不可变持久化链表避免多线程/并发任务共享可变 `List`；`PythonProvider` 初始化后调用 `BeginAllowThreads()` 消除多线程测试宿主 GIL 死锁；`RuntimeGlobals` 改用 `ConcurrentDictionary`。
-- **全量验证基线（2026-11-28）**：默认档 **7,256 通过 / 0 失败 / 26 跳过**（47s，无挂起）；Architecture **73/73**；性能档 `SpawnTests` **13/13**；`run_syntax_tests.sh` **89/89**；`run_vm_tests.sh` **79/79**。报告见 `changes/2026-11-28-测试与工程问题清理/test.md`。
+- **全量验证基线（2026-11-28）**：默认档 **7,256 通过 / 0 失败 / 26 跳过**（47s，无挂起）；Architecture **73/73**；性能档 `SpawnTests` **13/13**；`run_syntax_tests.sh` **89/89**；`run_vm_tests.sh` **79/79**（以上为当时基线，同日后续又有用例与修复增补，最新数据见「测试覆盖情况」）。报告见 `archive/2026-11-28-测试与工程问题清理/test.md`。
 
 ### 2026-11-15（IL 缺陷修复轮次复核）
 
@@ -122,12 +122,12 @@
 | 功能 | 原标记 | 现标记 | 依据 |
 |-----|-------|-------|------|
 | 运算符重载（虚拟机） | ❌ | ✅ | `_add`/`_mul`/`_eq` 均正确生效 |
-| 函数装饰器（IL 模式） | ⚠️ | ❌ | 编译期报「返回类型不匹配」（期望 `Int32`，实际 `Object`） |
+| 函数装饰器（IL 模式） | ⚠️ | ✅ | 原编译期报「返回类型不匹配」（期望 `Int32`，实际 `Object`）；2026-11-23~28 已补齐三模式支持 |
 | Task API（虚拟机） | ✅ | ✅ | 静态方法、`Task.Factory.StartNew`、`Task.Delay` 的 `CancellationToken`、`Task.Delay` 作为函数值均可用（2026-10-24） |
 | Thread API（虚拟机） | ✅ | ✅ | `Thread.Sleep` 与 `Thread.CurrentThread`（属性 / 无参调用两种写法）可用（2026-10-24） |
-| Assert 断言（虚拟机） | ✅ | ⚠️ | 24 个断言方法可用，但失败抛 `AssertionError`（解释器抛的普通异常语言层捕获不到） |
+| Assert 断言（虚拟机） | ✅ | ✅ | 24 个断言方法可用，失败抛 `AssertionError`（语言层 `try/catch` 能捕获；解释器抛的普通异常捕获不到） |
 | 原生库导入 extern（IL / 虚拟机） | ✅ | ⚠️ | 原生 C 库自 2026-10-09 起可用；Python / JavaScript / C# DLL 未验证 |
-| 数组 / 列表 / 字典直接打印（虚拟机） | ✅ | ⚠️ | 直接 `print` 输出 .NET 类型名，`.ToStr()` 正常 |
+| 数组 / 列表 / 字典直接打印（虚拟机） | ✅ | ✅（已修） | 原直接 `print` 输出 .NET 类型名；2026-10-10 起与 `.ToStr()` 统一格式化 |
 | 列表推导式（虚拟机） | ✅ | ✅（已修） | 原为 `VisitListComprehension => null` 的空实现，栈失衡后报 `Stack empty` |
 | 无返回值调用参与表达式（虚拟机） | 未标 | ✅（已修） | 原报 `Stack empty`，现统一「一次调用在求值栈上留下一个值」 |
 | 返回值残留（解释器） | 未标 | ✅（已修） | 函数走末尾无 `return` 时曾返回上一次调用的残留值 |
@@ -323,8 +323,8 @@
 | 断言 API（`Assert`） | ✅ | ⚠️ | ✅ | 虚拟机下 24 个方法均可用，失败抛 `AssertionError`（**语言层 `try/catch` 能捕获**；解释器抛的普通异常捕获不到） |
 | 字节码序列化 | ❌ | ❌ | ✅ | `BytecodeFile` / `ConstantPool`；`-compile` 产出、`-execute` 载入，有 CLI 与测试覆盖 |
 | 调试器 | ✅ | ❌ | ✅ | 解释器侧提供 `debug-start <文件>` 交互调试；虚拟机侧自 2026-11-27 起提供 `Old8Lang.App --dap`（`VmDapServer`）标准 DAP 调试与 VS Code 集成 |
-| 性能分析器 | ✅ | ❌ | ❌ | 解释器侧 `ProfilerManager`，入口是交互式 `profile start` 命令 |
-| 反汇编器 | ❌ | ❌ | ❌ | 字节码 `Disassembler` 类存在但**全仓库无调用点**，当前无法使用 |
+| 性能分析器 | ✅ | ✅ | ✅ | 解释器侧 `ProfilerManager`（`profile start/stop`）；IL 用 `-il --perf`（`IlFunctionProfiler`，含函数耗时与分配）；VM 用 `-vm --profile` / `--perf`（`VMProfiler`） |
+| 反汇编器 | ❌ | ✅ | ✅ | IL 用 `-il --disasm`（`IlDisassembler`）；VM 用 `-vm --disasm`（字节码 `Disassembler`）；解释器不产出指令序列 |
 
 ---
 
@@ -451,7 +451,7 @@
    同时整数除/模零改为语言层的 `ZERO_DIVISION_ERROR`（原先直接抛 .NET `DivideByZeroException`，
    既没有位置信息也不可被语言层 `try/catch` 识别）。
 9. Python / JavaScript / C# DLL 三类 `extern` 未验证；C/C++ P/Invoke 已可用。
-10. **调试与性能工具现状（2026-11-27 更新）**：虚拟机调试现已通过 `VmDapServer` 与 `Old8Lang.App --dap`（标准 DAP 协议，含 VS Code 集成）提供；旧的 `VMProfiler` 与字节码 `Disassembler` 仍无命令行入口（解释器侧保留交互式 `debug-start` 与 `profile start`）。
+10. **调试与性能工具现状（2026-11-28 更新）**：虚拟机调试通过 `VmDapServer` 与 `Old8Lang.App --dap`（标准 DAP 协议，含 VS Code 集成）提供；虚拟机性能分析用 `-vm --profile` / `--perf`（`VMProfiler`），虚拟机反汇编用 `-vm --disasm`（字节码 `Disassembler`）；IL 侧用 `-il --perf`（函数级耗时与分配）与 `-il --disasm`（`IlDisassembler`）。解释器侧保留交互式 `debug-start` 与 `profile start/stop`。
 11. **Thread 实例方法自 2026-10-10 起可用**：`Then` / `WithTimeout` / `Retry` / `Cancel` 注册在
     `VMThreadLangValue` 上（VM 的线程对象是整数线程 id + `Concurrency.ResourceManager`，
     与解释器的 `ThreadLangValue` 不同构）。语义与解释器对齐，但有两条协作式限制：
@@ -477,7 +477,7 @@
 | `SpawnTests`（`performance.runsettings` 性能档） | **13 通过 / 0 失败 / 0 跳过** | 含线程 `Sleep` 的并发用例分档隔离 |
 | `TestFiles/run_syntax_tests.sh` | **90 通过 / 0 失败** | 全部语法正反例 |
 | `TestFiles/run_interpreter_tests.sh` | **188 通过 / 0 失败** | 全部解释器脚本用例 |
-| `TestFiles/run_compiler_tests.sh` | **154 通过 / 0 失败** | 全部 IL 编译器脚本用例 |
+| `TestFiles/run_compiler_tests.sh` | **155 通过 / 0 失败** | 全部 IL 编译器脚本用例 |
 | `TestFiles/run_vm_tests.sh` | **80 通过 / 0 失败** | 全部 VM 与字节码脚本用例 |
 
 测试覆盖待复核事项见 [统一待办清单](../changes/Todo.md)。
@@ -508,20 +508,17 @@
   （并新增原生容器负索引、除零错误改为 `ZERO_DIVISION_ERROR`）、`TaskCompletionSource` /
   `CancellationTokenSource` 类形式。其中三处是**文档纠正**：异步生成器的缺口只在「体内含 `await`」；
   反射不是「固定返回 false」而是「整族抛错」；`TypeOf`/`GetType` 原文档未记录限制。
-  测试报告：`archive/Reports/2026-10-10-23-40-虚拟机模式缺口修复测试.md`。
 - **2026-10-10（续）**: 虚拟机模式补上 Thread 的 `Then` / `WithTimeout` / `Retry` / `Cancel`
   （注册在 `VMThreadLangValue` 上，`ResourceManager`/`VMThreadWrapper` 增加取消、超时等待与 spawn 负载记录），
   原「已知限制」第 11 条由「不可用」改为「可用 + 协作式限制」。**至此第 5 节清单的 14 个 VM 方法全部落地。**
-  测试报告：`archive/Reports/2026-10-10-19-23-VM线程方法补齐测试.md`。
 - **2026-10-10**: 实例方法跨模式补齐。IL 模式新增「函数值」桥接（lambda / 具名函数 → 委托 → 函数值），
   29 个此前显式抛 `NotSupportedException` 的高阶实例方法、扩展方法、`spawn` 与
   `Thread.Start/Join/IsAlive/Then/Cancel/Retry/WithTimeout` 全部可用；虚拟机模式新增
   数组 6 个排序（含 `Sort()` / `IsSorted()` 兜底）与 Task 的 `Then`/`Catch`/`Finally`/`ContinueWith`。
   VM 的 Thread 4 个实例方法确认为线程模型缺口（已知限制第 11 条）。
-  实测报告：`archive/Reports/2026-10-10-19-03-实例方法跨模式补齐测试.md`。
 - **2026-10-09（补）**: 核查「其他特性」表里的四项虚拟机专属能力，发现 `VMProfiler`、`VMDebugger`、
   字节码 `Disassembler` 三个类均无调用点（死代码），原表的 ✅ 系照抄类名而非验证可用性；
-  真正的调试器与性能分析器都在解释器侧。已按实况修正并记入已知限制第 10 条。
+  真正的调试器与性能分析器都在解释器侧。已按实况修正并记入已知限制第 10 条（2026-11-28 起 `VMProfiler` 与 `Disassembler` 已分别有 `--profile` / `--disasm` 入口）。
 - **2026-10-09**: 由 `MODE_COMPLETION_STATUS.md` 与 `Mode_Support_Summary.md` 合并而成。
   合并前对两份文档逐格 diff，实测裁决 7 处冲突单元格，并补齐 5 处旧标「未单独验证」的项。
   新增「运算符」「预编译指令」「内置函数」三节的合并来源标注与三种模式共同的限制一节。

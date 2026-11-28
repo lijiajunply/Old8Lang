@@ -32,14 +32,25 @@ Old8Lang 通过统一的接口设计和 Visitor 模式，实现了三种执行�
 ```csharp
 public interface IGlobalFunction
 {
-    // 解释器模式实现
-    Value ExecuteInternal(Value[] args, VariateManager manager);
-    
-    // IL 模式实现
-    void GenerateIlInternal(ILGenerator il, Type[] paramTypes);
-    
-    // 虚拟机模式实现
-    void ExecuteInVMInternal(VirtualMachine vm, Value[] args);
+    // 元数据：名称（含别名）、参数名与参数个数
+    string[] Names { get; }
+    string[]? ParameterNames { get; }
+    int MinParameterCount { get; }
+    int MaxParameterCount { get; }
+
+    // 重载解析
+    bool CanAccept(List<LangExpression> parameters, LocalManager? local);
+    int CalculateMatchScore(List<LangExpression> parameters, LocalManager? local);
+
+    // 解释器模式：接收表达式列表，内部求值
+    LangValueType Execute(List<LangExpression> parameters, VariateManager manager, SourcePosition position);
+
+    // IL 模式：生成调用代码，并声明返回类型
+    void GenerateIl(List<LangExpression> parameters, ILGenerator ilGenerator, LocalManager local, SourcePosition position);
+    Type GetReturnType(List<LangExpression> parameters, LocalManager local);
+
+    // 虚拟机模式：参数已由字节码求值
+    object? ExecuteInVM(object?[] arguments);
 }
 ```
 
@@ -48,7 +59,7 @@ public interface IGlobalFunction
 | 机制 | 解释器模式 | IL 模式 | 虚拟机模式 |
 | :--- | :--- | :--- | :--- |
 | **函数查找** | 运行时通过 `GlobalFunctionRegistry` 和 `VariateManager` 动态查找。 | 编译时解析函数名，直接绑定到对应的 IL 生成逻辑。 | 运行时通过 `OpCode.Call` 或 `OpCode.CallNative` 指令，在 `_globals` 表中查找。 |
-| **参数传递** | 接收 `Value[]` 数组，运行时解析。 | 通过计算栈传递参数，编译时确定类型。 | 通过操作数栈传递参数，运行时弹出。 |
+| **参数传递** | 接收 `List<LangExpression>` 表达式列表，逐个求值。 | 通过计算栈传递参数，编译时确定类型。 | 通过操作数栈传递参数，运行时弹出。 |
 | **执行逻辑** | 直接调用 C# 方法（如 `Console.WriteLine`）。 | 生成对应的 CLR IL 指令（如 `call void [System.Console]System.Console::WriteLine(string)`）。 | 执行特定的字节码指令或调用封装的 C# 委托。 |
 | **示例 (Print)** | `OutputProvider.Write(arg.ToString())` | `il.Emit(OpCodes.Call, typeof(Console).GetMethod("Write"))` | 调用 VM 内部封装的 `Console.Write` 逻辑。 |
 
@@ -56,7 +67,7 @@ public interface IGlobalFunction
 
 - **接口定义**: `Old8Lang.Runtime/GlobalFunctions/Core/IGlobalFunction.cs`
 - **函数注册**: `Old8Lang.Runtime/GlobalFunctions/Core/GlobalFunctionRegistry.cs`
-- **具体实现**: `Old8Lang.Runtime/GlobalFunctions/Implementations/` (如 `IOFunctions.cs`)
+- **具体实现**: `Old8Lang.Runtime/GlobalFunctions/Implementations/` (如 `JsonFunction.cs`、`Reflection/*.cs`)
 
 ---
 
@@ -86,29 +97,29 @@ public interface IGlobalFunction
 
 Old8Lang 中的基本类型（如 `string`, `list`, `int`）拥有内置方法（如 `.Length()`, `.Add()`, `.ToStr()`）。
 
-### 4.1 扩展方法模式
+### 4.1 实例方法注册表
 
-Old8Lang 使用 **静态扩展方法类** 来统一管理这些方法。不同模式使用不同的扩展类集合：
+基本类型（`string`、`list`、`int` 等）上的方法（`.Length()`、`.Add()`、`.ToStr()`）统一由
+`InstanceMethodRegistry` 管理：每个方法是一个 `IInstanceMethod` 实现类，`Names` 数组列出它接受的
+全部名字（含别名，例如 `ToStr` / `toStr` / `ToString` / `toString`）。三种模式查的是同一张注册表。
 
-- **解释器模式 (针对 `LangValueType` 包装对象)**:
-  - `StringValueFuncStatic`
-  - `ListValueFuncStatic`
-  - `DictionaryValueFuncStatic`
-  - `ValueTypeFuncStatic` (通用方法如 `.ToInt()`)
+- 实现目录：`Old8Lang.Runtime/InstanceMethods/Implementations/`，按类型分子目录
+  （`String/`、`List/`、`Dictionary/`、`Array/`、`Char/`、`ValueType/`、`Generic/` 等）
+- 注册入口：`Old8Lang.Runtime/InstanceMethods/Core/InstanceMethodInitializer.cs`
+- 解释模式：`LangValueType` 子类按注册表分发
+- IL 模式：`DotOperatorILHelper` 在编译期把 `.Method()` 解析到同一张注册表，再生成调用
+- 虚拟机模式：`OpCode.CallMethod` 在运行时按对象类型查注册表分发
 
-- **IL 模式 (针对原生 CLR 类型)**:
-  - `StringExtensions` (针对 `string`)
-  - `ListExtensions` (针对 `List<T>`)
-  - `DictionaryExtensions` (针对 `Dictionary<K,V>`)
-  - `PrimitiveExtensions` (针对 `int`, `double`, `bool`, `char`) **[新增]**
+旧的 `StringValueFuncStatic` / `StringExtensions` / `PrimitiveExtensions` 类已不存在，仅保留
+`ValueTypeFuncStatic` 与 `AnyValueFuncStatic` 两个辅助类。
 
 ### 4.2 调用机制对比
 
 | 机制 | 解释器模式 | IL 模式 | 虚拟机模式 |
 | :--- | :--- | :--- | :--- |
-| **解析方式** | `FunctionCallExpression`: 运行时检查对象类型，反射查找对应的 `*ValueFuncStatic` 类。 | `DotOperatorILHelper`: 编译时根据变量类型(CLR Type)，查找对应的 `*Extensions` 类。 | `OpCode.CallMethod`: 运行时指令，动态分发。 |
-| **重写逻辑** | 动态分发。例如 `str.Length()` -> `StringValueFuncStatic.Length(strVal)`。 | 静态重写。例如 `str.Length()` -> `StringExtensions.Length(str)`。基本类型如 `i.ToStr()` -> `PrimitiveExtensions.ToStr(i)`。 | 动态分发。VM 检查栈顶对象类型，查虚表或元数据调用对应方法。 |
-| **性能** | 低 (反射开销)。 | 高 (直接静态方法调用，内联优化，无装箱)。 | 中 (字节码解释 + 动态分发)。 |
+| **解析方式** | `LangValueType` 子类按对象类型查 `InstanceMethodRegistry`。 | `DotOperatorILHelper` 编译期把方法名解析到同一张注册表，再生成 IL 调用。 | `OpCode.CallMethod` 运行时查注册表，动态分发。 |
+| **重写逻辑** | 查表分发。例如 `str.Length()` -> 注册表中 `String` 的 `Length` 实现。 | 同样查表解析，再静态绑定到实现方法。 | 同样查表解析，运行时调用。 |
+| **性能** | 低（查表 + 值包装开销）。 | 高（静态绑定，可内联）。 | 中（字节码解释 + 动态分发）。 |
 
 ---
 

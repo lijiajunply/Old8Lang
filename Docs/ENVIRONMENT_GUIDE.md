@@ -89,7 +89,7 @@ DB_PORT=5432
 DB_NAME=old8lang_prod
 ```
 
-#### `.old8env.local` (本地覆盖，不提交到版本控制)
+#### `.old8env.local` (本地覆盖，不提交到版本控制；当前只写不读，见下节说明)
 ```bash
 # 本地开发者特定配置（不应提交到 Git）
 DB_PASSWORD=my_local_password
@@ -98,7 +98,7 @@ API_KEY=my_dev_api_key
 
 ### 3. 系统环境变量
 
-系统环境变量具有最高优先级，会覆盖文件中的配置：
+系统环境变量具有最高优先级，会覆盖文件中的同名配置（文件里没出现过的系统变量不会出现在 `env list` / `env show` 列表里，但运行时仍可读到）：
 
 ```bash
 # Windows
@@ -117,8 +117,10 @@ export API_KEY=secret_key
 1. `.old8env` (通用配置)
 2. `.old8env.{environment}` (环境特定配置)
 3. `o8package.json` 中的 `environments.{env}.env`
-4. `.old8env.local` (本地覆盖)
-5. 系统环境变量 (最高优先级)
+4. 系统环境变量 (最高优先级)
+
+> `.old8env.local` 目前**没有被加载**：`env set` 会把值写进它，但 `env get` / `env show` / 运行时读取
+> 都只看上面 4 个来源，所以 `env set` 之后当前读不到（已记录为待修缺口）。
 
 ## 使用环境
 
@@ -185,12 +187,12 @@ old8lang env list
 
 * development
     运行时: interpreter
-    调试: true
+    调试: True
     日志级别: debug
 
   production
     运行时: compiler
-    调试: false
+    调试: False
     日志级别: error
 
 当前环境: development
@@ -249,57 +251,43 @@ old8lang init -y
 
 生成的 `o8package.json` 会包含默认的开发和生产环境配置。
 
-## 环境特定的依赖
+## 依赖
 
-可以为不同环境配置不同的依赖包：
+依赖写在顶层 `References` 数组里，`install` / `restore` 只读这个数组，并按 `IsDevDependency`
+区分生产依赖与开发依赖（`--production` 时跳过开发依赖）：
 
 ```json
 {
-  "dependencies": {
-    "Logger": "1.0.0",
-    "HttpClient": "2.0.0"
-  },
-  "old8lang": {
-    "environments": {
-      "development": {
-        "dependencies": {
-          "DebugTools": "1.0.0",
-          "MockServer": "1.5.0"
-        }
-      },
-      "production": {
-        "dependencies": {
-          "Monitoring": "2.0.0"
-        }
-      }
-    }
-  }
+  "References": [
+    { "PackageId": "Logger", "Version": "1.0.0", "IsDevDependency": false },
+    { "PackageId": "DebugTools", "Version": "1.0.0", "IsDevDependency": true }
+  ]
 }
 ```
 
+`o8package.json` 里还有 `dependencies` 键（顶层与 `old8lang.environments.*` 下各有一个），
+但它目前没有任何读取点，写进去不会安装任何包——**按环境拆分依赖尚未实现**。
+
 ## 环境特定的脚本
 
-为不同环境定义不同的脚本命令：
+脚本定义在顶层 `scripts`，值是命令行的第一个词加参数，第一个词只能是 `-s`、`-f`、`-il`（或 `-c`）
+或 `run`——**不能带 `old8lang` 前缀**，否则 `run` 会报「脚本中的命令 'old8lang' 未找到或不支持」：
 
 ```json
 {
   "scripts": {
-    "start": "old8lang run src/main.old8",
-    "dev": "old8lang run src/main.old8 --env development",
-    "prod": "old8lang run src/main.old8 --env production",
-    "test": "old8lang run tests/test_main.old8 --env test"
-  },
-  "old8lang": {
-    "environments": {
-      "development": {
-        "scripts": {
-          "watch": "old8lang run src/main.old8 -d --watch"
-        }
-      }
-    }
+    "start": "run src/main.old8",
+    "dev": "-f src/main.old8 --env development",
+    "prod": "-f src/main.old8 --env production",
+    "test": "-f tests/test_main.old8 --env test"
   }
 }
 ```
+
+- `run src/main.old8` 会按顶层 `old8lang.runtime` 选择解释或 IL 模式；但 `run` 的文件模式**不解析**
+  `--env`、`-d`、`--perf`，这些参数会被丢弃。要指定环境就用 `-f ... --env`。
+- `old8lang.environments.*.scripts` 只存在于配置里，**不会被 `run` 合并生效**（已记录为待修缺口）；
+  也不存在 `--watch` 参数。
 
 ## 最佳实践
 
@@ -366,7 +354,8 @@ PrintLine("所有必需的环境变量已设置")
 
 ### 5. 使用不同的运行时模式
 
-开发环境使用解释模式以获得更快的启动速度，生产环境使用 IL 模式以获得更好的性能：
+顶层的 `old8lang.runtime` 决定 `run` 走解释还是 IL 模式（`"il"`，旧值 `"compiler"` 仍被识别）；
+环境级 `environments.*.runtime` **只用于展示**（`-f` 的启动信息与 `env show`），不会切换执行模式：
 
 ```json
 {
@@ -377,12 +366,14 @@ PrintLine("所有必需的环境变量已设置")
         "runtime": "interpreter"
       },
       "production": {
-        "runtime": "compiler"
+        "runtime": "il"
       }
     }
   }
 }
 ```
+
+> 想让生产环境跑 IL，把顶层 `runtime` 设为 `"il"`，或者直接 `old8lang -il src/main.old8`。
 
 ## 示例项目结构
 

@@ -16,13 +16,16 @@ dotnet build Old8Lang.sln
 逐行解释执行代码，适合开发和调试。
 
 ```bash
-dotnet run --project Old8Lang.App -- -f <文件路径> [参数]
+dotnet run --project Old8Lang.App -- -f <文件路径> [选项]
 ```
 
 **示例**:
 ```bash
 dotnet run --project Old8Lang.App -- -f scripts/hello.old8
 ```
+
+> `-f` / `-il` / `-vm` 只识别本页列出的选项（`-D`、`--env`、`--perf`、`--perf-detailed`、`--perf-output` 等），
+> **不会把多余参数透传给脚本**。
 
 **性能监控选项**:
 ```bash
@@ -32,7 +35,7 @@ dotnet run --project Old8Lang.App -- -f scripts/app.old8 --perf
 # 启用详细性能监控（包含函数级别指标）
 dotnet run --project Old8Lang.App -- -f scripts/app.old8 --perf-detailed
 
-# 将性能报告保存到文件（支持 .txt、.json、.csv 格式）
+# 将性能报告保存到文件（按扩展名选格式：.json / .csv / .md，其余按纯文本）
 dotnet run --project Old8Lang.App -- -f scripts/app.old8 --perf --perf-output report.json
 dotnet run --project Old8Lang.App -- -f scripts/app.old8 --perf --perf-output report.csv
 ```
@@ -41,7 +44,7 @@ dotnet run --project Old8Lang.App -- -f scripts/app.old8 --perf --perf-output re
 将代码编译为 IL 并执行，性能更高，但要求更严格的类型注解。
 
 ```bash
-dotnet run --project Old8Lang.App -- -il <文件路径> [参数]
+dotnet run --project Old8Lang.App -- -il <文件路径> [选项]
 ```
 
 **示例**:
@@ -107,12 +110,12 @@ Old8Lang 支持三种主要执行模式，每种模式有不同的特点和适�
 | **启动速度** | 快 | 慢（需编译） | 中等 |
 | **运行性能** | 中等 | 高 | 中等偏高 |
 | **类型系统** | 动态类型 | 静态类型 | 动态类型 |
-| **类型注解** | 可选 | 必需 | 可选 |
-| **泛型支持** | ✅ | ❌ | ✅ |
+| **类型注解** | 可选 | 必需（简单情况可推断） | 可选 |
+| **泛型支持** | ✅ | ✅ | ✅ |
 | **运算符重载** | ✅ | ❌ | ✅ |
-| **Python 互操作** | ✅ | ❌ | ✅ |
+| **Python 互操作** | ✅ | ❌ | ❌ |
 | **调试支持** | 基础 | 基础 | 高级（内置调试器） |
-| **性能分析** | 无 | 无 | ✅ |
+| **性能分析** | ✅ | ✅ | ✅ |
 | **跨平台分发** | 需源代码 | 需源代码 | ✅ 字节码 |
 | **完成度** | 90-95% | 70-85% | 90-95% |
 
@@ -123,7 +126,7 @@ Old8Lang 支持三种主要执行模式，每种模式有不同的特点和适�
 **适用场景**:
 - 快速开发和原型验证
 - 脚本和自动化任务
-- 需要动态特性（泛型、运算符重载）
+- 需要动态特性（运算符重载、Python 互操作）
 - 学习和调试语言特性
 
 **示例**:
@@ -147,9 +150,9 @@ dotnet run --project Old8Lang.App -- -f examples/operator_overload.old8
 - 长时间运行的服务
 
 **要求**:
-- 必须提供完整的类型注解
-- 不支持泛型函数和类
+- 函数参数与返回值需要类型注解（简单情况可由类型推断补全）
 - 不支持运算符重载
+- 不支持 Python / JavaScript / C# DLL 的 extern 导入
 
 **示例**:
 ```bash
@@ -236,8 +239,9 @@ Old8Lang 提供了完整的包管理 CLI 命令，支持包打包、签名、验
 
 **运行模式**由是否检测到 `o8package.json` 决定：
 
-- **项目模式**：当前目录（或向上查找到）存在 `o8package.json` 时启用，包安装到项目本地。
-- **全局模式**：没有项目配置时使用，包安装到全局位置。
+- **项目模式**：当前目录（或向上查找到）存在 `o8package.json` 时启用，用于解析项目依赖、脚本和环境。
+  注意 `install` / `restore` 仍然把包装到全局 `~/.old8lang/packages/`；项目的 `packages/` 目录只是运行时查找优先级更高的位置（手工放包才用得到）。
+- **全局模式**：没有项目配置时使用，包安装在全局位置。
 
 **包加载优先级**（同名时靠前者胜出）：
 
@@ -365,12 +369,13 @@ old8lang pack ./my-package -v
 ```
 
 #### 包结构要求
-- 必须包含 `package.json` 元数据文件
+- 必须包含 `o8package.json` 元数据文件（找不到该文件时才回退查找 `package.json`）
 - 建议包含 `lib` 文件夹存放库文件
 - 支持的入口文件（优先级）：
-  1. `index.old8`
-  2. `{packageName}.old8`
-  3. `main.old8`
+  1. `o8package.json` 的 `main` 字段（路径须在包内且文件存在）
+  2. `index.old8`
+  3. `{packageName}.old8`
+  4. `main.old8`
 
 ---
 
@@ -688,7 +693,7 @@ old8lang publish --auto-cert --cert-name "John Doe" --cert-email john@example.co
 ### 场景 1: 手动打包并签名发布包（高级用户）
 
 ```bash
-# 1. 创建包文件夹（假设已有 package.json）
+# 1. 创建包文件夹（假设已有 o8package.json）
 cd my-package
 
 # 2. 验证包结构
@@ -802,9 +807,9 @@ old8lang cert generate -n "Production Certificate" -e production@company.com -o 
 
 #### 1. 包结构验证失败
 ```bash
-错误: 包结构验证失败: Missing required file: package.json
+错误: 包结构验证失败: Missing required file: o8package.json
 ```
-**解决方案**: 确保包文件夹中存在 `package.json` 文件。
+**解决方案**: 确保包文件夹中存在 `o8package.json` 文件（旧包可继续用 `package.json`，但新包以 `o8package.json` 为准）。
 
 #### 2. 证书密码错误
 ```bash
@@ -837,25 +842,38 @@ old8lang cert generate -n "Production Certificate" -e production@company.com -o 
 
 ## 配置文件
 
-### package.json 示例
+### o8package.json 示例
 
 ```json
 {
-  "id": "my-package",
-  "version": "1.0.0",
   "description": "My awesome package",
   "author": "John Doe <john@example.com>",
   "license": "MIT",
-  "main": "index.old8",
   "tags": ["utility", "helper"],
-  "dependencies": {
-    "another-package": "^1.0.0"
+  "old8lang": {
+    "version": "^1.0.0",
+    "runtime": "interpreter",
+    "environments": {}
   },
-  "devDependencies": {
-    "test-framework": "^2.0.0"
-  }
+  "main": "index.old8",
+  "scripts": {
+    "start": "run index.old8"
+  },
+  "Version": "1.0.0",
+  "ProjectName": "my-package",
+  "Framework": "interpreter",
+  "Sources": [],
+  "References": [
+    { "PackageId": "another-package", "Version": "^1.0.0", "IsDevDependency": false },
+    { "PackageId": "test-framework", "Version": "^2.0.0", "IsDevDependency": true }
+  ],
+  "InstallPath": "packages"
 }
 ```
+
+> 键名大小写是现状：`description`/`author`/`license`/`tags`/`projectUrl`/`registry`/`old8lang`/`main`/`scripts`
+> 为小写驼峰（`ProjectConfig` 上的 `JsonPropertyName`），`Version`/`ProjectName`/`Framework`/`Sources`/`References`/`InstallPath`
+> 沿用包管理库的 PascalCase 序列化。包名写在 `ProjectName`，不叫 `id`；依赖写在 `References`，不是 `dependencies`。
 
 ---
 
@@ -884,8 +902,8 @@ old8lang cert generate -n "Production Certificate" -e production@company.com -o 
 |------|----------|
 | 全局包目录 | `~/.old8lang/packages/` |
 | 项目包目录 | `<项目根目录>/packages/` |
-| 包配置文件 | `o8package.json` |
-| 包元数据 | `package.json` |
+| 包配置文件 | `o8package.json`（兼容 `package.json`） |
+| 包入口 | `o8package.json` 的 `main` 字段 |
 
 ### 支持的证书格式
 

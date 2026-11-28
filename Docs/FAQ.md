@@ -216,10 +216,10 @@ func validateAge(age:int) -> void {
    a <- 10    // 正确
    ```
 
-3. **使用 `.ToString()`**
+3. **把 `.ToStr()` 写成 `.ToString()`**
    ```old8
-   num.ToString()  // 错误
-   num.ToStr()     // 正确
+   num.ToStr()     // 推荐
+   num.ToString()  // 兼容别名，结果相同
    ```
 
 4. **IL 模式缺少类型标注**
@@ -286,7 +286,7 @@ profile clear                # 清除会话
 - **CyclicBarrier** (循环栅栏)
 - **CancellationTokenSource** (取消令牌源)
 
-详细文档: [API_REFERENCE.md](API_REFERENCE.md#并发原语)
+详细文档: [API_REFERENCE.md](API_REFERENCE.md#25-并发原语)
 
 ### Q: 如何创建和管理互斥锁?
 
@@ -379,7 +379,7 @@ import "MyCustomLib"     // 导入自定义库
 ### Q: Old8Lang 支持哪些外部库?
 
 **A**: 官方提供:
-- **Old8LangLib**: 操作系统、文件、网络功能
+- **Old8LangLib**: 数学、文件、正则、CSV、加密、时间、向量、终端
 - **Old8Lang.NetLib**: MQTT、高级网络功能
 - **Old8Lang.SerializationLib**: 序列化支持
 - **Old8Lang.MachineLearningLib**: 机器学习功能
@@ -403,7 +403,7 @@ import "MyCustomLib"     // 导入自定义库
 **A**: 使用内置调试器:
 
 ```bash
-dotnet run --project Old8Lang.App -- -f mycode.old8 --debug
+dotnet run --project Old8Lang.App -- debug-start mycode.old8
 ```
 
 详细文档: [开发工具 · 调试器](DEVELOPER_TOOLS.md#调试器)
@@ -415,13 +415,10 @@ dotnet run --project Old8Lang.App -- -f mycode.old8 --debug
 # 运行所有单元测试
 dotnet test Old8Lang.Tests/Old8Lang.Tests.csproj
 
-# 运行语法测试
+# 运行 .old8 用例（脚本在 TestFiles/ 下，需先进入该目录）
+cd TestFiles
 ./run_syntax_tests.sh
-
-# 运行解释器测试
 ./run_interpreter_tests.sh
-
-# 运行编译器测试
 ./run_compiler_tests.sh
 ```
 
@@ -485,7 +482,7 @@ greet(age: 25, name: "Alice")  // 命名参数,可以乱序
 
 ### Q: Old8Lang 支持泛型吗?
 
-**A**: 支持泛型类型推断,但不支持用户定义泛型类。详见:
+**A**: 支持泛型函数、泛型类与泛型类型推断,三种执行模式均支持（泛型类实例化不用 `new`）。详见:
 - [泛型类型推断](LANGUAGE_FEATURES.md#泛型类型推断)
 - [泛型集合](LANGUAGE_FEATURES.md#泛型集合)
 
@@ -495,12 +492,12 @@ greet(age: 25, name: "Alice")  // 命名参数,可以乱序
 
 ```old8
 // 解析 JSON
-json <- JsonParse("{\"name\":\"Old8\",\"version\":1}")
+json <- JsonDeserialize("{\"name\":\"Old8\",\"version\":1}")
 PrintLine(json["name"])  // "Old8"
 
 // 序列化为 JSON
 data <- {"name": "Old8", "version": 1}
-jsonStr <- JsonStringify(data)
+jsonStr <- JsonSerialize(data)
 ```
 
 ### Q: Old8Lang 的文件扩展名是什么?

@@ -15,11 +15,11 @@ Old8Lang 是一种动态类型编程语言，支持解释、IL 和字节码虚�
 - **开发语言**: C#
 - **目标框架**: .NET 10.0
 - **外部库**:
-  - Microsoft.CodeAnalysis.Common (5.0.0)
-  - Microsoft.CodeAnalysis.CSharp (5.0.0)
+  - Microsoft.CodeAnalysis.Common (5.12.0)
+  - Microsoft.CodeAnalysis.CSharp (5.12.0)
   - dnlib (4.5.0)
   - Colorful.Console (1.2.15)
-  - YamlDotNet (16.3.0)
+  - YamlDotNet (18.1.0)
   - MQTTnet (4.3.7.1207)
 
 ### 1.3 执行模式 (Execution Modes)
@@ -75,8 +75,8 @@ Old8Lang 支持三种执行模式，每种模式有不同的实现机制、性�
 
 **特点**:
 - ✅ 更高的运行时性能
-- ✅ 静态类型检查（需要完整类型注解）
-- ❌ 不支持泛型函数和泛型类
+- ✅ 静态类型检查（函数参数与返回值需要类型注解）
+- ✅ 支持泛型函数、泛型类与泛型约束
 - ❌ 不支持运算符重载
 - ❌ 不支持 Python 互操作
 - ⚠️ 需要完整的类型注解
@@ -121,7 +121,7 @@ Old8Lang 支持三种执行模式，每种模式有不同的实现机制、性�
 
 **适用场景**:
 - 跨平台分发（一次编译，到处运行）
-- 沙箱执行环境（注意：虚拟机模式目前**没有**可用的调试器与性能分析器，两者都在解释器侧）
+- 沙箱执行环境（虚拟机模式另有 `--dap` 调试与 `--profile` / `--disasm` 工具，见 [MODE_SUPPORT](./MODE_SUPPORT.md)）
 - 实验性功能测试
 
 **命令行参数**: `-vm <file.old8>`
@@ -141,9 +141,9 @@ Old8Lang 支持三种执行模式，每种模式有不同的实现机制、性�
 | **运行性能** | 中等 | 高 | 中等偏高 |
 | **类型系统** | 动态类型 | 静态类型 | 动态类型 |
 | **类型注解** | 可选 | 必需 | 可选 |
-| **泛型支持** | ✅ | ❌ | ✅ |
+| **泛型支持** | ✅ | ✅ | ✅ |
 | **运算符重载** | ✅ | ❌ | ✅ |
-| **Python 互操作** | ✅ | ❌ | ✅ |
+| **Python 互操作** | ✅ | ❌ | ❌ |
 | **调试支持** | 基础 | 基础 | 高级（内置调试器） |
 | **性能分析** | 无 | 无 | ✅ |
 | **跨平台分发** | 需源代码 | 需源代码 | ✅ 字节码 |
@@ -209,7 +209,7 @@ CLI / LSP / 基准 / 测试
 | 项目 | 内容 | 边界 |
 |---|---|---|
 | `Old8Lang.Interpreter` | `InterpreterVisitor`、`LangInterpreter`、解释器调试器 | 直接引用 Runtime（间接 Core/Syntax） |
-| `Old8Lang.Compiler` | `CompilerVisitor`、`Compiler.Compile` 驱动、IL 辅助、异步状态机、`ILVerifier` | 直接引用 Runtime（间接 Core/Syntax） |
+| `Old8Lang.Compiler` | `CompilerVisitor`、`Compiler.Compile` 驱动、IL 辅助、异步状态机、`IlVerifier` | 直接引用 Runtime（间接 Core/Syntax） |
 | `Old8Lang.VirtualMachine` | `BytecodeVisitor`、`BytecodeCompiler`、`VirtualMachine`、VM 调试/分析/Interop、模块加载 | 直接引用 Runtime（间接 Core/Syntax） |
 
 三个后端互不引用；Runtime 通过 `RuntimeVisitors` 等契约创建访问器，组合根在
@@ -253,18 +253,22 @@ CLI / LSP / 基准 / 测试
 **功能**: 提供Old8Lang语言的标准库，包括数学、文件操作、字符串处理等常用功能。
 
 **主要组件**:
-- CollectionLib: 集合操作
-- FileLib: 文件操作
-- JsonLib: JSON处理
-- MathLib: 数学函数
-- StringLib: 字符串处理
-- VectorLib: 向量运算
+- `MathLib`: 数学函数与常量
+- `FileLib`: 文件操作
+- `OS`: 操作系统信息与进程/环境操作
+- `RegexLib`: 正则表达式
+- `Csv`: CSV 读写
+- `CryptoLib`: 哈希、编码与加解密
+- `Time`: 时间与计时
+- `VectorLib`: 向量运算
+- `Terminal` / `ColorfulTerminal`: 终端输出
+- `TemplateEngine`: 模板渲染
 
 #### 2.2.5 Old8Lang.NetLib（网络库）
 **功能**: 提供网络相关功能，包括HTTP、MQTT、Socket等。
 
 **主要组件**:
-- HttpClient: HTTP客户端
+- HttpWebClient: HTTP客户端
 - MqttClientWrapper: MQTT客户端封装
 - SocketClient: Socket客户端
 - WebApiClient: Web API客户端
@@ -273,12 +277,12 @@ CLI / LSP / 基准 / 测试
 #### 2.2.6 Old8Lang.Tests（测试项目）
 **功能**: 包含Old8Lang语言的各种测试，确保语言功能的正确性和稳定性。
 
-**测试类型**:
-- Integration: 集成测试
-- Language: 语言特性测试
-- Library: 标准库测试
-- Parser: 解析器测试
-- Performance: 性能测试
+**测试类型**（目录）:
+- `Architecture`: 程序集边界与宿主模块隔离
+- `Compiler` / `Interpreter` / `VirtualMachine`: 三个后端的执行测试
+- `Parser` / `TypeSystem` / `Diagnostics` / `Error` / `EdgeCases`: 语法、类型与错误路径
+- `Libraries` / `InstanceMethods` / `OldLib`: 标准库与实例方法
+- `LanguageServer` / `ProjectManagement` / `Runtime`: LSP、项目系统与运行时对象
 
 ## 3. 核心模块内部结构
 
@@ -286,25 +290,27 @@ CLI / LSP / 基准 / 测试
 AST（抽象语法树）模块定义了Old8Lang语言的语法结构，包括表达式和语句的各种节点类型。
 
 **主要组成**:
-- **Expression**: 表达式节点，包括常量、变量、函数调用、操作符等
-- **Statement**: 语句节点，包括赋值、条件、循环、函数定义等
-- **Intermediates**: 中间值类型，包括数组、字典、列表等
-- **Value**: 各种值类型的定义
+- `Old8Lang.Syntax/AST/Expressions/`：表达式节点（字面量、运算、调用、LINQ 子句等）
+- `Old8Lang.Syntax/AST/Statements/`：语句节点（赋值、条件、循环、函数/类声明、extern 等）
+- `Old8Lang.Syntax/AST/IVisitor.cs`：手写的语法访问契约 `IVisitor<TResult>`
+- `Old8Lang.Runtime/AST/Expression|Statement/`：仍留在运行时的值类型节点（逐步迁出）
+- `Old8Lang.Runtime/AST/Visitor/`：`TypeInferenceVisitor` 与生成的 `IVisitor.generated.cs`
 
 ### 3.2 Compiler模块
 Compiler模块负责将Old8Lang代码编译成中间代码。
 
 **主要组件**:
-- **Compiler**: 编译器主类，负责生成中间代码
-- **ILVerifier**: IL代码验证器，确保生成的IL代码正确
-- **LocalManager**: 局部变量管理器
-- **TypeConversion**: 类型转换处理
+- **Compiler**: 编译器主类，负责驱动 IL 生成（`Old8Lang.Compiler`）
+- **IlVerifier**: IL 代码验证器，确保生成的 IL 正确（`Old8Lang.Compiler/Verification/ILVerifier.cs`）
+- **LocalManager**: 局部变量管理器（`Old8Lang.Runtime/Compiler/CodeGeneration/LocalManager.cs`）
+- **TypeConversion**: 类型转换处理（`Old8Lang.Compiler/Helpers/TypeConversion.cs`）
 
 ### 3.3 Error模块
 Error模块定义了Old8Lang语言的错误类型和异常处理机制。
 
 基础诊断（`Old8Exception`、`CompilerException`、`SyntaxError`、源代码上下文）位于
-`Old8Lang.Core`；依赖 AST 节点、模块解析或运行时状态的具体错误类型仍在 `Old8Lang`。
+`Old8Lang.Core`；依赖运行时状态的具体错误类型（`RuntimeError`、`TypeError`、`NameError`、`IndexError` 等）
+在 `Old8Lang.Runtime/Error/`。
 
 **主要错误类型**:
 - **CompilerException**: 编译时异常
@@ -315,17 +321,16 @@ Error模块定义了Old8Lang语言的错误类型和异常处理机制。
 - **IndexError**: 索引错误
 
 ### 3.4 LangParser模块
-`Old8Lang.Core` 负责词法分析和预处理；`Old8Lang` 中的 LangParser 负责将 token 流构造成 AST，
-并保留解析状态和具体语法规则。
+`Old8Lang.Core` 负责词法分析（`LangTokenizer`、`LangToken`、`LangTokenType`）与预处理；
+`Old8Lang.Syntax` 中的 `LangParser` 负责把 token 流构造成 AST，并保留解析状态与具体语法规则。
 
 **主要组件**:
-- **Core**: 解析器核心类
-- **ParserHelpers**: 解析器辅助类
-- **Parsers**: 各种解析器，包括类解析器、表达式解析器、函数解析器等
-- **LangInterpreter**: 解释器主类
-- **LangParser**: 解析器主类
-- **LangToken**: 词法单元定义
-- **VariateManager**: 变量管理器
+- **LangTokenizer / LangToken / LangTokenType**: 词法与预处理器（`Old8Lang.Core/LangParser/`）
+- **LangParser**: 解析器主类（`Old8Lang.Syntax/LangParser/LangParser.cs`）
+- **ParserBase / ParserContext**: 解析器公共基类与解析状态
+- **Parsers**: 各语言结构的专用解析器（`Statement` / `Primary` / `Expression` / `Function` / `Class` / `Extension` / `Linq`）
+- **LangInterpreter**: 解释执行入口（`Old8Lang.Interpreter`）
+- **VariateManager**: 变量与作用域管理（`Old8Lang.Runtime/Interpreter/`）
 
 ## 4. Visitor 模式详解
 
@@ -368,27 +373,23 @@ dotnet run -- --preview   # 仅预览
 
 **位置**: `Old8Lang.Interpreter/Visitors/InterpreterVisitor.cs`
 
-**返回类型**: `object` (运行时值)
+**返回类型**: `LangValueType`（实现 `IRuntimeVisitor<LangValueType>`）
 
 **职责**:
-- 直接执行 AST 节点并返回结果
+- 直接执行 AST 节点并返回运行时值
 - 管理运行时变量作用域
 - 处理动态类型转换
 - 支持泛型和运算符重载
 
-**核心实现示例**:
+**核心实现示例**（`VisitOperation`，`node.Opera` 是 `LangTokenType`）:
 ```csharp
-public object VisitBinaryExpression(BinaryExpression expr)
+public LangValueType VisitOperation(Operation node)
 {
-    var left = expr.Left.Accept(this);
-    var right = expr.Right.Accept(this);
-
-    switch (expr.Operator)
-    {
-        case "+": return Add(left, right);
-        case "-": return Subtract(left, right);
-        // ... 其他运算符
-    }
+    // 一元运算：node.Left 为 null，直接按 node.Opera 分派
+    // 二元运算：先递归求值左右子树，再按 node.Opera 分派
+    var left = node.Left?.Accept(new InterpreterVisitor(manager));
+    var right = node.Right?.Accept(new InterpreterVisitor(manager));
+    // ... 返回对应的 LangValueType 子类
 }
 ```
 
@@ -398,7 +399,7 @@ public object VisitBinaryExpression(BinaryExpression expr)
 
 **位置**: `Old8Lang.Compiler/Visitors/CompilerVisitor.cs`
 
-**返回类型**: `void` (生成 IL 指令到 ILGenerator)
+**返回类型**: `object?`（实现 `IRuntimeVisitor<object?>`，把指令发射进构造时传入的 `ILGenerator`）
 
 **职责**:
 - 将 AST 转换为 .NET IL 代码
@@ -408,21 +409,13 @@ public object VisitBinaryExpression(BinaryExpression expr)
 
 **核心实现示例**:
 ```csharp
-public void VisitBinaryExpression(BinaryExpression expr)
+public object? VisitOperation(Operation node)
 {
-    expr.Left.Accept(this);  // 生成左操作数的 IL
-    expr.Right.Accept(this); // 生成右操作数的 IL
+    node.Left?.Accept(this);  // 生成左操作数并压栈
+    node.Right?.Accept(this); // 生成右操作数并压栈
 
-    switch (expr.Operator)
-    {
-        case "+":
-            ilGenerator.Emit(OpCodes.Add);
-            break;
-        case "-":
-            ilGenerator.Emit(OpCodes.Sub);
-            break;
-        // ... 其他运算符
-    }
+    // 按 node.Opera 发射 OpCodes.Add / Sub / Mul / Div 等算术指令
+    // 返回结果的装箱类型（object?），供上层继续生成 IL
 }
 ```
 
@@ -432,7 +425,7 @@ public void VisitBinaryExpression(BinaryExpression expr)
 
 **位置**: `Old8Lang.VirtualMachine/Visitors/BytecodeVisitor.cs`
 
-**返回类型**: `List<Instruction>` (字节码指令序列)
+**返回类型**: `Instruction?`（实现 `IBytecodeVisitor`，即 `IRuntimeVisitor<Instruction?>`；指令累积在构造时传入的 `BytecodeCompiler` 里）
 
 **职责**:
 - 将 AST 转换为自定义字节码
@@ -442,25 +435,14 @@ public void VisitBinaryExpression(BinaryExpression expr)
 
 **核心实现示例**:
 ```csharp
-public List<Instruction> VisitBinaryExpression(BinaryExpression expr)
+public Instruction? VisitOperation(Operation node)
 {
-    var instructions = new List<Instruction>();
+    // 左右子树依次把指令发射进 BytecodeCompiler 的指令流
+    node.Left?.Accept(this);
+    node.Right?.Accept(this);
 
-    instructions.AddRange(expr.Left.Accept(this));
-    instructions.AddRange(expr.Right.Accept(this));
-
-    switch (expr.Operator)
-    {
-        case "+":
-            instructions.Add(new Instruction(OpCode.Add));
-            break;
-        case "-":
-            instructions.Add(new Instruction(OpCode.Sub));
-            break;
-        // ... 其他运算符
-    }
-
-    return instructions;
+    // 按 node.Opera 发射对应的 OpCode（Add / Sub / Mul / Div 等）
+    // 返回最后一条指令，供调用方继续生成
 }
 ```
 
@@ -470,33 +452,22 @@ public List<Instruction> VisitBinaryExpression(BinaryExpression expr)
 
 **位置**: `Old8Lang.Runtime/AST/Visitor/TypeInferenceVisitor.cs`
 
-**返回类型**: `TypeInfo` (推断的类型信息)
+**返回类型**: `System.Type?`（实现 `IRuntimeVisitor<Type?>`，推断不出来时为 `null`）
 
 **职责**:
-- 分析表达式的类型
+- 分析表达式的 CLR 类型（`int`、`double`、`string`、`object` 等）
 - 推断泛型类型参数
-- 验证类型兼容性
-- 为 IL 模式提供类型信息
+- 为 IL 模式的类型选择与装箱决策提供依据
 
 **核心实现示例**:
 ```csharp
-public TypeInfo VisitBinaryExpression(BinaryExpression expr)
+public Type? VisitOperation(Operation node)
 {
-    var leftType = expr.Left.Accept(this);
-    var rightType = expr.Right.Accept(this);
+    var leftType = node.Left?.Accept(this);
+    var rightType = node.Right?.Accept(this);
 
-    switch (expr.Operator)
-    {
-        case "+":
-            if (leftType.IsNumeric && rightType.IsNumeric)
-                return TypeInfo.Number;
-            if (leftType.IsString || rightType.IsString)
-                return TypeInfo.String;
-            break;
-        // ... 其他运算符
-    }
-
-    throw new TypeException($"Cannot apply {expr.Operator} to {leftType} and {rightType}");
+    // 按 node.Opera 与两侧类型返回对应 CLR 类型；
+    // 任何一侧为 object 或无法确定时返回 null / typeof(object)
 }
 ```
 
@@ -548,24 +519,29 @@ Old8Lang 的 AST 节点分为两大类：
 
 | 节点类型 | 文件 | 描述 | 示例 |
 |---------|------|------|------|
-| LiteralExpression | LiteralExpression.cs | 字面量 | `42`, `"hello"`, `true` |
-| VariableExpression | VariableExpression.cs | 变量引用 | `x`, `count` |
-| BinaryExpression | BinaryExpression.cs | 二元运算 | `a + b`, `x * y` |
-| UnaryExpression | UnaryExpression.cs | 一元运算 | `-x`, `!flag` |
+| ScalarLiteralExpression | ScalarLiteralExpression.cs | 标量字面量 | `42`, `"hello"`, `true` |
+| LangId | LangId.cs | 标识符/变量引用 | `x`, `count` |
+| Operation | Operation.cs | 一元与二元运算（按 `Opera` 分派） | `a + b`, `-x`, `!flag` |
 | FunctionCallExpression | FunctionCallExpression.cs | 链式/任意表达式调用 | `obj.get()(arg)` |
 | CallExpression | CallExpression.cs（Syntax） | 标识符简单调用（求值时适配为运行时 Instance） | `print("hello")` |
 | LambdaExpression | LambdaExpression.cs（Syntax） | Lambda 表达式语法（求值时转换为函数值） | `(x) => x * 2` |
-| ArrayExpression | ArrayExpression.cs | 数组字面量 | `[1, 2, 3]` |
-| DictionaryExpression | DictionaryExpression.cs | 字典字面量 | `{"key": "value"}` |
+| ArrayLiteralExpression | ArrayLiteralExpression.cs | 数组字面量 | `[1, 2, 3]` |
+| ListLiteralExpression | ListLiteralExpression.cs | 列表字面量 | `{1, 2, 3}` |
+| DictionaryLiteralExpression | DictionaryLiteralExpression.cs | 字典字面量 | `{"key": "value"}` |
+| TupleLiteralExpression | TupleLiteralExpression.cs | 元组字面量 | `(1, "a")` |
+| RangeLiteralExpression | RangeLiteralExpression.cs | 范围字面量 | `[0~10]`, `[0~<10:2]` |
 | IndexExpression | IndexExpression.cs | 索引访问 | `arr[0]`, `dict["key"]` |
-| MemberAccessExpression | MemberAccessExpression.cs | 成员访问 | `obj.property` |
+| SliceExpression | SliceExpression.cs | 切片访问 | `arr[1:3]` |
+| MatchExpression | MatchExpression.cs | 模式匹配 | `match x { case 1 -> "a" }` |
+| ThisExpression / SuperExpression | ThisExpression.cs / SuperExpression.cs | `this` / `super` | `this.name` |
+| AwaitExpression | AwaitExpression.cs | 等待异步结果 | `await work()` |
 | TernaryExpression | TernaryExpression.cs | 三元运算 | `x > 0 ? 1 : -1` |
 
 #### 5.1.2 Statement (语句节点)
 
 **位置**: 语法语句节点在 `Old8Lang.Syntax/AST/Statements/`；仍承载执行辅助的运行时节点在
-`Old8Lang.Runtime/AST/Statement/`。另有 `SelectCase`、`ImportItem`、
-`ClassFieldSetStatement`、`FuncRunStatement`、`SwitchStatement`/`CaseStatement`、`TryStatement`、
+`Old8Lang.Runtime/AST/Statement/`。另有 `CaseStatement`、`ImportItem`、
+`ClassFieldSetStatement`、`FuncRunStatement`、`SwitchStatement`（分支由 `CaseStatement` 承载）、`TryStatement`、
 `EnumInit`、`SelectStatement`、`ForInStatement`、`AsyncForInStatement`、`FuncInit`、
 `AsyncFuncInit`、`ClassInit`、`ExtensionDeclaration`、`NativeStatement`、`ExternStatement`、
 `ImportStatement` 等语句节点位于同一目录。
@@ -588,7 +564,8 @@ Old8Lang 的 AST 节点分为两大类：
 | ReturnStatement | ReturnStatement.cs（Syntax） | 返回语句 | `return result` |
 | TryStatement | TryStatement.cs（Syntax） | 异常处理 | `try { ... } catch (e) { ... }` |
 | SwitchStatement | SwitchStatement.cs（Syntax） | 多分支选择 | `switch x { case 1 { ... } }` |
-| CaseStatement | CaseStatement.cs（Syntax） | switch 分支 | `case 1 { ... }` |
+| CaseStatement | SwitchStatement.cs（Syntax） | switch 分支 | `case 1 { ... }` |
+| SelectCase | SelectCase.cs（Syntax） | channel select 分支 | `case v <- ch { ... }` |
 | EnumInit | EnumInit.cs（Syntax） | 枚举声明 | `enum Color { Red, Green }` |
 | SelectStatement | SelectStatement.cs（Syntax） | Channel 多路选择 | `select { case v <- ch { ... } }` |
 | ForInStatement | ForInStatement.cs（Syntax） | 遍历集合/生成器 | `for x in items { ... }` |
@@ -607,54 +584,49 @@ Old8Lang 的 AST 节点分为两大类：
 
 ### 5.2 AST 节点接口
 
-所有 AST 节点都实现以下接口：
+所有 AST 节点都继承 `IOldLangTree`，并只声明位置信息与 `Accept`：
 
 ```csharp
-public abstract class LangExpression
+public abstract class LangExpression : IOldLangTree
 {
+    public SourcePosition Position { get; set; }
+
+    protected LangExpression(SourcePosition position = default) => Position = position;
+
     // Visitor 模式支持
     public abstract TResult Accept<TResult>(IVisitor<TResult> visitor);
-
-    // 解释模式执行
-    public abstract object Run(VariateManager manager);
-
-    // IL 模式 IL 生成
-    public abstract void GenerateIl(ILGenerator ilGenerator, LocalManager local);
-
-    // 位置信息（用于错误报告）
-    public SourceLocation Location { get; set; }
 }
 
-public abstract class OldStatement
+public abstract class OldStatement : IOldLangTree
 {
-    // Visitor 模式支持
+    public SourcePosition Position { get; }
+
+    protected OldStatement(SourcePosition position = default) => Position = position;
+
+    public abstract OldStatement? this[int index] { get; }
+    public abstract int Count { get; }
+
     public abstract TResult Accept<TResult>(IVisitor<TResult> visitor);
-
-    // 解释模式执行
-    public abstract void Execute(VariateManager manager);
-
-    // IL 模式 IL 生成
-    public abstract void GenerateIl(ILGenerator ilGenerator, LocalManager local);
-
-    // 位置信息（用于错误报告）
-    public SourceLocation Location { get; set; }
 }
 ```
+
+节点不再提供 `Run` / `Execute` / `GenerateIl` / `LoadIlValue` 等执行入口，执行逻辑全部在各自的
+Visitor 中（边界见 §4.5）。
 
 ### 5.3 AST 构建流程
 
 ```
 源代码
     ↓
-LangParser.Parse()
+LangTokenizer（Old8Lang.Core）
     ↓
-Token 流
+List<LangToken>
     ↓
-递归下降解析
+new LangParser(tokens, sourceCode, fileName).ParseProgram()
     ↓
-AST 节点构建
+递归下降解析 + AST 节点构建
     ↓
-完整 AST 树
+完整 AST（BlockStatement）
 ```
 
 ## 6. Parser 结构
@@ -681,20 +653,16 @@ Old8Lang 的 Parser 使用 **Facade 模式** 和 **递归下降解析** 实现�
 ```csharp
 public class LangParser
 {
-    public static List<OldStatement> Parse(string code)
-    {
-        var tokens = Tokenize(code);
-        var statements = new List<OldStatement>();
+    public LangParser(List<LangToken> tokens, string? sourceCode = null, string? fileName = null);
+    public LangParser(List<LangToken> tokens, List<LangToken> headerDirectiveTokens,
+                      string? sourceCode = null, string? fileName = null);
 
-        while (!IsAtEnd())
-        {
-            statements.Add(ParseStatement());
-        }
-
-        return statements;
-    }
+    public BlockStatement ParseProgram();
 }
 ```
+
+入口不再是静态 `Parse(string)`：先由 `LangTokenizer` 产出 token，再交给构造器；`ParseProgram()`
+返回 `BlockStatement`（语句集合），解析过程中抛 `SyntaxError`。
 
 #### 6.2.2 专用解析器
 
@@ -702,92 +670,73 @@ public class LangParser
 
 | 解析器 | 文件 | 职责 |
 |--------|------|------|
-| ExpressionParser | ExpressionParser.cs | 解析表达式（运算符优先级、括号） |
-| StatementParser | StatementParser.cs | 解析语句（赋值、控制流） |
-| FunctionParser | FunctionParser.cs | 解析函数声明和调用 |
-| ClassParser | ClassParser.cs | 解析类声明和成员 |
-| TypeParser | TypeParser.cs | 解析类型注解 |
-| ImportParser | ImportParser.cs | 解析 import 语句 |
+| ExpressionParser | ExpressionParser.cs | 解析表达式（运算符优先级、幂、后缀运算） |
+| StatementParser | StatementParser*.cs | 解析语句（赋值、控制流、特殊语句，多文件拆分） |
+| PrimaryParser | PrimaryParser*.cs | 解析基本表达式、字面量、模式匹配（多文件拆分） |
+| FunctionParser | FunctionParser.cs | 解析函数声明、参数默认值与泛型约束 |
+| ClassParser | ClassParser.cs | 解析类、接口、mixin 与 `with` 子句 |
+| ExtensionParser | ExtensionParser.cs | 解析扩展方法声明 |
+| LinqParser | LinqParser.cs | 解析 `select` / `from` / `where` 等查询子句 |
 
 #### 6.2.3 Token 定义
 
 **位置**: `Old8Lang.Core/LangParser/LangToken.cs`, `LangTokenType.cs`
 
-**Token 类型**:
+**Token 类型**（摘录，完整定义见 `LangTokenType.cs`；关键字另有 `KeywordType` 枚举）:
 ```csharp
 public enum LangTokenType
 {
-    // 字面量
-    Number, String, True, False, Null,
-
-    // 标识符和关键字
-    Identifier, Func, Class, If, Else, For, While, Return,
+    // 字面量与标识符
+    Number, String, True, False, Null, Identifier,
 
     // 运算符
     Plus, Minus, Star, Slash, Percent,
-    Equal, NotEqual, Less, Greater, LessEqual, GreaterEqual,
-    And, Or, Not,
+    Equals, NotEquals, LessThan, GreaterThan, LessThanEquals, GreaterThanEquals,
+    And, Or, Xor, Not, Exclamation,
 
     // 分隔符
     LeftParen, RightParen, LeftBrace, RightBrace, LeftBracket, RightBracket,
-    Comma, Dot, Colon, Arrow, Assign,
+    Comma, Dot, Colon, Arrow,
 
-    // 特殊
-    Newline, EOF
+    // 语句级与特殊
+    Assignment, EndOfFile
 }
 ```
 
 ### 6.3 递归下降解析机制
 
-Old8Lang 使用递归下降解析，每个语法结构有对应的解析方法：
+Old8Lang 使用递归下降解析，每层只负责一种优先级：先解析下一层，再循环消费本层运算符。
 
 ```csharp
-// 解析表达式（处理运算符优先级）
-Expression ParseExpression()
+// 比较与相等同层：< > <= >= == != in is is not 都在一个循环里
+LangExpression ParseComparison()
 {
-    return ParseTernary();
-}
-
-Expression ParseTernary()
-{
-    var expr = ParseLogicalOr();
-    if (Match(TokenType.Question))
+    var left = ParseAdditive();
+    while (CurrentToken.Type is LangTokenType.LessThan or LangTokenType.GreaterThan
+           or LangTokenType.LessThanEquals or LangTokenType.GreaterThanEquals
+           or LangTokenType.Equals or LangTokenType.NotEquals
+           or LangTokenType.In or LangTokenType.Is or LangTokenType.IsNot)
     {
-        var trueExpr = ParseExpression();
-        Consume(TokenType.Colon);
-        var falseExpr = ParseExpression();
-        return new TernaryExpression(expr, trueExpr, falseExpr);
+        var op = Advance();
+        var right = ParseAdditive();
+        left = new Operation(left, op.Type, right, op.Position);
     }
-    return expr;
+    return left;
 }
-
-Expression ParseLogicalOr()
-{
-    var expr = ParseLogicalAnd();
-    while (Match(TokenType.Or))
-    {
-        var op = Previous();
-        var right = ParseLogicalAnd();
-        expr = new BinaryExpression(expr, op, right);
-    }
-    return expr;
-}
-
-// ... 其他优先级层次
 ```
 
-**运算符优先级** (从低到高):
-1. 三元运算符 `? :`
-2. 逻辑或 `||`
-3. 逻辑与 `&&`
-4. 相等性 `==`, `!=`
-5. 比较 `<`, `>`, `<=`, `>=`
-6. 加减 `+`, `-`
-7. 乘除模 `*`, `/`, `%`
-8. 一元 `-`, `!`
-9. 调用和访问 `()`, `[]`, `.`
-10. 基本表达式（字面量、变量、括号）
-
+**运算符优先级**（从低到高，与 §11 语法文档一致）:
+1. `<-`（语句级赋值，不在表达式里）
+2. 三元 `? :`
+3. 空值合并 `??`
+4. 逻辑 `and` / `xor` / `or`（同级）
+5. 比较与相等 `< > <= >= == != in is is not`（同级）
+6. 加减 `+ -`
+7. 类型转换 `as`
+8. 乘除模 `* / %`
+9. 后缀 `++ / --`
+10. 一元 `- ! not` 与幂 `^`（`-2^2` 解析为 `-(2^2)`）
+11. 基本表达式与成员访问 `() [] .`
 ### 6.4 错误恢复
 
 Parser 实现了错误恢复机制，在遇到语法错误时：
@@ -815,28 +764,28 @@ Old8Lang 支持两种类型系统模式：
 - 检查类型兼容性
 - 强制 IL 模式的类型注解
 
-**核心方法**:
+**核心方法**（`public static`，类型用名字字符串与 `ITypeInfo` 表示）:
 ```csharp
-public class TypeChecker
+public static class TypeChecker
 {
-    public void CheckType(LangExpression expr, TypeInfo expectedType)
-    {
-        var actualType = InferType(expr);
-        if (!IsCompatible(actualType, expectedType))
-        {
-            throw new TypeException($"Expected {expectedType}, got {actualType}");
-        }
-    }
+    public static void Initialize(VariateManager globalManager);
 
-    public bool IsCompatible(TypeInfo from, TypeInfo to)
-    {
-        // 类型兼容性规则
-        if (from.Equals(to)) return true;
-        if (to.IsAny) return true;
-        if (from.IsNull && to.IsNullable) return true;
-        // ... 其他规则
-        return false;
-    }
+    public static bool IsTypeCompatible(string expectedType, string actualType);
+
+    public static void ValidateParameterTypes(
+        List<IOldLangTree> argumentExpressions,
+        List<LangValueType> argumentValues,
+        List<LangId> parameters,
+        Dictionary<string, ITypeInfo>? typeArgumentMapping = null);
+
+    public static void ValidateVariableAssignment(
+        string? expectedType, LangValueType actualValue,
+        IOldLangTree node, string variableName, bool isInitialAssignment = false);
+
+    public static LangValueType ValidateAndConvertReturnType(
+        string? expectedReturnType, LangValueType actualReturnValue,
+        IOldLangTree returnStatement, string functionName,
+        Dictionary<string, ITypeInfo>? typeArgumentMapping = null);
 }
 ```
 
@@ -855,29 +804,17 @@ public class TypeChecker
 ```csharp
 public class TypeInferenceEngine
 {
-    public TypeInfo InferType(LangExpression expr)
-    {
-        return expr.Accept(new TypeInferenceVisitor());
-    }
+    public TypeInferenceEngine(LocalManager localManager);
 
-    public TypeInfo InferFromContext(LangExpression expr, VariateManager manager)
-    {
-        // 从变量作用域推断
-        if (expr is VariableExpression varExpr)
-        {
-            var value = manager.GetVariable(varExpr.Name);
-            return TypeInfo.FromValue(value);
-        }
+    // 对整个程序做约束收集与求解；返回是否推断完成
+    public bool InferTypes(IOldLangTree program);
+    public bool InferFunctionTypes(FuncInit funcInit);
+    public bool NeedsTypeInference(FuncInit funcInit);
 
-        // 从函数签名推断
-        if (expr is FunctionCallExpression callExpr)
-        {
-            var func = manager.GetFunction(callExpr.Name);
-            return func.ReturnType;
-        }
-
-        // ... 其他推断规则
-    }
+    // 推断结果：CLR 类型（供 IL 后端使用）
+    public Type? GetInferredType(string variableName);
+    // 推断结果：语言层类型名字符串（供类型检查器使用）
+    public string InferExpressionType(LangExpression expr, LocalManager localManager);
 }
 ```
 
@@ -894,29 +831,23 @@ public class TypeInferenceEngine
 
 **核心方法**:
 ```csharp
-public class GenericTypeInference
+public class GenericTypeInference(TypeAnnotationManager typeAnnotationManager)
 {
-    public Dictionary<string, TypeInfo> InferTypeArguments(
-        FunctionDeclarationStatement genericFunc,
-        List<LangExpression> arguments)
-    {
-        var typeArgs = new Dictionary<string, TypeInfo>();
+    public Dictionary<string, ITypeInfo>? InferFunctionTypeArguments(
+        FuncLangValue funcValue,
+        List<LangExpression> callArguments,
+        VariateManager manager,
+        SourcePosition position);
 
-        for (int i = 0; i < arguments.Count; i++)
-        {
-            var paramType = genericFunc.Parameters[i].Type;
-            var argType = InferType(arguments[i]);
-
-            if (paramType.IsGenericParameter)
-            {
-                typeArgs[paramType.Name] = argType;
-            }
-        }
-
-        return typeArgs;
-    }
+    public Dictionary<string, ITypeInfo>? InferClassTypeArguments(
+        TypeTemplate typeTemplate,
+        List<LangExpression> constructorArguments,
+        VariateManager manager,
+        SourcePosition position);
 }
 ```
+
+非泛型函数/类的调用返回 `null`，调用方按「无需替换」处理。
 
 **支持的泛型类型**:
 - `list<T>` - 泛型列表
@@ -1004,7 +935,7 @@ AST → BytecodeVisitor.Visit() → 字节码 → VirtualMachine.Execute() → �
 | Old8Lang.Interpreter | Old8Lang.Runtime、Old8Lang.Syntax、Old8Lang.Core |
 | Old8Lang.Compiler | Old8Lang.Runtime、Old8Lang.Syntax、Old8Lang.Core |
 | Old8Lang.VirtualMachine | Old8Lang.Runtime、Old8Lang.Syntax、Old8Lang.Core |
-| Old8Lang.Hosting | 三个后端、Old8Lang.Modules.Abstractions |
+| Old8Lang.Hosting | 三个后端、Old8Lang.Runtime、Old8Lang.Modules.Abstractions、Old8Lang.Observability |
 | Old8Lang.Modules.Official | Old8Lang.Modules.Abstractions、官方扩展库 |
 | Old8Lang.App / LanguageServer / Benchmarks | Old8Lang.Hosting、Old8Lang.Modules.Official |
 | Old8Lang.Tests | 上述项目（含扩展库与 LSP） |
@@ -1015,11 +946,16 @@ AST → BytecodeVisitor.Visit() → 字节码 → VirtualMachine.Execute() → �
 
 | 项目 | 外部库 |
 |------|--------|
-| Old8Lang | Microsoft.CodeAnalysis.Common, Microsoft.CodeAnalysis.CSharp, dnlib |
-| Old8Lang.App | Colorful.Console |
-| Old8LangLib | Colorful.Console, YamlDotNet |
-| Old8Lang.NetLib | MQTTnet |
-| Old8Lang.Tests | BenchmarkDotNet, coverlet.collector, Microsoft.NET.Test.Sdk, xunit, xunit.runner.visualstudio |
+| Old8Lang.Runtime | Microsoft.CodeAnalysis.Common / CSharp (5.12.0)、dnlib (4.5.0)、Jint (4.18.1)、pythonnet (3.2.1) |
+| Old8Lang.LanguageServer | OmniSharp.Extensions.LanguageServer (0.19.9)、Microsoft.Extensions.Logging / Logging.Console (11.0.0) |
+| Old8Lang.ProjectSystem | Old8Lang.PackageManager.Core (1.2.0) |
+| Old8LangLib | Colorful.Console (1.2.15)、YamlDotNet (18.1.0) |
+| Old8Lang.NetLib | MQTTnet (4.3.7.1207) |
+| Old8Lang.Tests | xunit (2.9.3)、xunit.runner.visualstudio (4.0.1)、Microsoft.NET.Test.Sdk (18.12.0)、Moq (4.21.0)、coverlet.collector (10.1.1) |
+| Old8Lang.Benchmarks | BenchmarkDotNet (0.15.8)、xunit (2.9.3)、Microsoft.NET.Test.Sdk (18.12.0) |
+
+`Old8Lang.App`、`Old8Lang.Compiler`、`Old8Lang.Interpreter`、`Old8Lang.VirtualMachine`、`Old8Lang.Observability`
+不直接引用 NuGet 包（只引用 BCL 与项目）。
 
 ## 9. 工作流程
 
@@ -1027,7 +963,7 @@ AST → BytecodeVisitor.Visit() → 字节码 → VirtualMachine.Execute() → �
 
 1. **命令行输入**: 用户通过Old8Lang.App输入命令，指定要运行的Old8Lang文件
 2. **文件读取**: 读取Old8Lang代码文件
-3. **词法分析**: LangParser将代码转换为词法单元流
+3. **词法分析**: LangTokenizer 将代码转换为词法单元流
 4. **语法分析**: 将词法单元流转换为抽象语法树(AST)
 5. **解释执行**: LangInterpreter逐条解释执行AST节点
 6. **输出结果**: 将执行结果输出到控制台
@@ -1036,10 +972,10 @@ AST → BytecodeVisitor.Visit() → 字节码 → VirtualMachine.Execute() → �
 
 1. **命令行输入**: 用户通过Old8Lang.App输入命令，指定要编译运行的Old8Lang文件
 2. **文件读取**: 读取Old8Lang代码文件
-3. **词法分析**: LangParser将代码转换为词法单元流
+3. **词法分析**: LangTokenizer 将代码转换为词法单元流
 4. **语法分析**: 将词法单元流转换为抽象语法树(AST)
 5. **中间代码生成**: Compiler将AST转换为IL代码
-6. **IL代码验证**: ILVerifier验证生成的IL代码是否正确
+6. **IL代码验证**: IlVerifier 验证生成的 IL 代码是否正确
 7. **执行中间代码**: 执行生成的IL代码
 8. **输出结果**: 将执行结果输出到控制台
 
@@ -1114,7 +1050,7 @@ Old8Lang/
 ├── TestFiles/                   # .old8 测试用例（按模式分目录，见 10.1；驱动脚本与性能脚本也在其下）
 ├── changes/                     # 长期开发留档（「日期-简述」子文件夹：spec/design/plan/task/test）＋全局 Todo.md
 ├── archive/                     # 归档：废弃的 change 与历史测试报告（archive/Reports/）
-├── Reports/                     # VM 性能基准输出目录（由 Old8Lang.Benchmarks 写入）
+├── Reports/                     # 基准输出目录（运行 Old8Lang.Benchmarks 时生成，不随仓库分发）
 ├── vscode-old8lang/             # VS Code 扩展
 ├── AGENTS.md                    # 代理开发指南（AI 入口）
 ├── CLAUDE.md                    # Claude Code 入口（导入 AGENTS.md）

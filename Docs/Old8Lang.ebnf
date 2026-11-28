@@ -35,7 +35,6 @@ statement = blockStatement
           | functionCallStatement
           | classMemberAccessStatement
           | importStatement
-          | nativeStatement
           | externStatement
           | returnStatement
           | breakStatement
@@ -123,11 +122,14 @@ asyncFunctionDeclaration = decorators
 
 parameterList = parameter ( "," parameter )* ;
 
-parameter = "params"? identifier ( ":" type )? ( "<-" expression )? ;
+(* identifier:type 是类型注解，identifier:default_value 是默认参数（同一个冒号） *)
+parameter = "params"? identifier ( ":" ( type | expression ) )? ;
 
 (* Generic Type Parameters *)
 
-genericTypeParameters = "<" identifier ( "," identifier )* ">" ;
+genericTypeParameters = "<" genericParameter ( "," genericParameter )* ">" ;
+
+genericParameter = identifier "?"? ( ":" genericConstraints )? ;
 
 genericTypeArguments = "<" type ( "," type )* ">" ;
 
@@ -139,6 +141,7 @@ classDeclaration = accessModifier*
                   ( "where" whereClause )?
                   ( "extends" identifier )?
                   ( "implements" identifierList )?
+                  ( "with" identifier ( "," identifier )* )?
                   classBlock ;
 
 mixinDeclaration = accessModifier*
@@ -170,7 +173,9 @@ interfaceDeclaration = accessModifier*
 
 interfaceBlock = "{" interfaceMember* "}" ;
 
-interfaceMember = accessModifier* functionDeclaration ;
+(* 接口方法可省略方法体：只写签名 *)
+interfaceMember = accessModifier* ( functionDeclaration | "func" identifier genericTypeParameters?
+                   "(" parameterList? ")" ( "->" type )? ";"? ) ;
 
 (* Extension Declarations *)
 
@@ -205,21 +210,29 @@ importSpecifier = "{" importItem ( "," importItem )* "}" ;
 
 importItem = identifier ( "as" identifier )? ;
 
-nativeStatement = "extern" STRING identifier identifier identifier?
-                | "extern" STRING identifier "*"
-                | "extern" STRING identifier "{" identifierList "}"
-                | "extern" STRING identifier "->" identifier
-                | "extern" STRING identifier ( "as" identifier )? ;
+(* Extern Statement - 原生函数与托管库导入 *)
+(* func 形式：extern "dll" [cdecl|stdcall|winapi] func f(...) -> type [as alias]
+   块形式：  extern "dll" { func f(...) -> type, ... }
+   旧形式：  extern "dll" Class method alias 等（见 nativeBody，解析器仍接受） *)
+externStatement = "extern" STRING ( ( callingConvention | className )? externBody
+                                   | className nativeBody ) ;
 
-(* Extern Statement - P/Invoke Native Function Import *)
-externStatement = "extern" "extern" STRING callingConvention? externBody ;
+(* 仅当 STRING 以 "C#:" / "cs:" / "csharp:" / "dotnetdll:" 开头时，类名才与 func 形式并列出现 *)
+className = identifier ;
 
 callingConvention = "cdecl" | "stdcall" | "winapi" ;
 
-externBody = callingConvention? "func" externFuncDecl ( "as" identifier )?
+externBody = externFuncDecl
            | "{" externFuncDecl ( "," externFuncDecl )* "}" ;
 
-externFuncDecl = callingConvention? "func" identifier "(" paramList? ")" "->" typeAnnotation ( "as" identifier )? ;
+externFuncDecl = callingConvention? "func" identifier "(" parameterList? ")" "->" type ( "as" identifier )? ;
+
+(* NativeStatement：导入 C# DLL 静态方法的旧写法 *)
+nativeBody = "->" STRING                       (* extern "dll" Class -> "alias" *)
+           | "*"                               (* extern "dll" Class * 批量导入 *)
+           | "{" identifier ( "," identifier )* "}"   (* 选择性导入 *)
+           | "as" identifier                   (* 类别名 *)
+           | identifier identifier? ;          (* 单方法：Class method [alias] *)
 
 (* Control Flow & Exception Handling *)
 
@@ -247,30 +260,34 @@ decrementStatement = identifier "--" ;
 
 expression = ternaryExpression ;
 
-ternaryExpression = logicalOrExpression ( "?" expression ":" expression )? ;
+(* 下面这条链与 ExpressionParser 的实际解析层次一致（越靠后结合越松） *)
+ternaryExpression = nullishCoalescingExpression ( "?" expression ":" expression )? ;
 
-logicalOrExpression = logicalXorExpression ( ( "or" | "||" ) logicalXorExpression )* ;
+nullishCoalescingExpression = logicalExpression ( "??" logicalExpression )? ;
 
-logicalXorExpression = logicalAndExpression ( "xor" logicalAndExpression )* ;
+(* and / xor / or 同级、左结合 *)
+logicalExpression = comparisonExpression
+                    ( ( "and" | "&&" | "xor" | "or" | "||" ) comparisonExpression )* ;
 
-logicalAndExpression = equalityExpression ( ( "and" | "&&" ) equalityExpression )* ;
+(* 比较、相等与成员判断同级、左结合 *)
+comparisonExpression = additiveExpression
+                       ( ( "<" | ">" | "<=" | ">=" | "==" | "!=" | "in" | "is" | "is" "not" )
+                         additiveExpression )* ;
 
-equalityExpression = comparisonExpression ( ( "==" | "!=" ) comparisonExpression )* ;
+additiveExpression = typeConversionExpression ( ( "+" | "-" ) typeConversionExpression )* ;
 
-comparisonExpression = rangeExpression ( ( "<" | ">" | "<=" | ">=" ) rangeExpression )* ;
+typeConversionExpression = multiplicativeExpression ( "as" type )* ;
 
-rangeExpression = additiveExpression ( ( "~" | "~<" | ">~" | ">~<" ) additiveExpression )? ;
+(* 后缀 ++/-- 在乘除循环之后统一处理，故 a*b++ 解析为 (a*b)++ *)
+multiplicativeExpression = postfixExpression ( ( "*" | "/" | "%" ) postfixExpression )* ;
 
-additiveExpression = multiplicativeExpression ( ( "+" | "-" ) multiplicativeExpression )* ;
+postfixExpression = powerExpression ( ( "++" | "--" ) )? ;
 
-multiplicativeExpression = exponentialExpression ( ( "*" | "/" | "%" ) exponentialExpression )* ;
+(* 一元操作数按幂表达式递归解析，故 -2^2 = -(2^2)；幂右结合 *)
+unaryExpression = ( "not" | "-" | "!" ) unaryExpression
+                | powerExpression ;
 
-exponentialExpression = unaryExpression ( "^" unaryExpression )* ;
-
-unaryExpression = ( "not" | "-" ) unaryExpression
-                | postfixExpression ;
-
-postfixExpression = memberAccessExpression ( ( "++" | "--" ) )? ;
+powerExpression = memberAccessExpression ( "^" unaryExpression )? ;
 
 memberAccessExpression = primaryExpression ( "." identifier )* ;
 
@@ -342,14 +359,21 @@ templatePart = ~("{" | "}" | "\\")* | "\\\\" | "\\\{" | "\\\}" ;
 
 lambdaExpression = "(" parameterList? ")" "->" ( expression | blockStatement ) ;
 
-matchExpression = "match" expression "{" matchCase+ "}" ;
+matchExpression = "match" expression "{" matchCase* "}" ;
 
-matchCase = "case" matchPattern ( "if" expression )? "->" expression ;
+matchCase = "case" matchPattern ( "if" expression )? "->" expression
+          | "default" "->" expression ;
 
 matchPattern = "_"                          (* Wildcard *)
+             | rangePattern                 (* Range: [0~10] *)
+             | tuplePattern                 (* Tuple: (x, 0) *)
              | identifier ":" identifier    (* Type Pattern *)
              | identifier                   (* Variable Binding *)
              | expression ;                 (* Constant Pattern *)
+
+rangePattern = "[" expression ( "~" | "~<" | ">~" | ">~<" ) expression "]" ;
+
+tuplePattern = "(" matchPattern ( "," matchPattern )* ")" ;
 
 typeConversion = expression "as" type ;
 
@@ -400,17 +424,21 @@ EOF = End of input ;
 
 (* ============== Keywords ============== *)
 
-KEYWORDS = "if" | "elif" | "else" | "for" | "while" | "switch" | "case" | "default"
+(* 与 KeywordType 枚举一一对应，共 68 个；spawn 不是关键字而是全局函数 *)
+KEYWORDS = "not" | "null" | "true" | "false"
+         | "if" | "elif" | "else" | "then" | "for" | "while" | "switch" | "case" | "default"
          | "func" | "class" | "enum" | "mixin" | "interface" | "extends" | "implements"
+         | "with" | "where"
          | "return" | "break" | "continue" | "throw" | "yield" | "defer"
-         | "try" | "catch" | "finally"
-         | "import" | "from" | "as" | "extern" | "with"
-         | "true" | "false" | "null"
-         | "and" | "or" | "xor" | "not" | "in"
-         | "async" | "await"
-         | "public" | "private" | "static"
+         | "try" | "catch" | "finally" | "using"
+         | "import" | "from" | "as" | "extern"
+         | "protected" | "public" | "private" | "static" | "abstract"
+         | "in" | "is" | "isnot" | "and" | "or" | "xor"
          | "this" | "super"
-         | "spawn" | "match" | "extension" | "where" ;
+         | "async" | "await"
+         | "match" | "select" | "orderby" | "ascending" | "descending"
+         | "group" | "by" | "join" | "on" | "into" | "let"
+         | "lazy" | "dynamic" | "params" | "new" | "struct" | "extension" ;
 
 (* ============== Operators ============== *)
 
