@@ -1261,6 +1261,27 @@ public partial class CompilerVisitor
                 // 加载集合对象
                 listItem.ListId.Accept(this);
 
+                if (listType is not null && typeof(Old8Lang.Runtime.LangObject).IsAssignableFrom(listType))
+                {
+                    listItem.Key.Accept(this);
+                    var keyType = listItem.Key.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
+                    if (keyType.IsValueType)
+                    {
+                        ilGenerator.Emit(OpCodes.Box, keyType);
+                    }
+
+                    node.Value.Accept(this);
+                    var valueType = node.Value.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
+                    if (valueType.IsValueType)
+                    {
+                        ilGenerator.Emit(OpCodes.Box, valueType);
+                    }
+
+                    ilGenerator.Emit(OpCodes.Callvirt,
+                        typeof(Old8Lang.Runtime.LangObject).GetMethod(nameof(Old8Lang.Runtime.LangObject._setitem))!);
+                    return null;
+                }
+
                 if (listType == typeof(object))
                 {
                     listItem.Key.Accept(this);

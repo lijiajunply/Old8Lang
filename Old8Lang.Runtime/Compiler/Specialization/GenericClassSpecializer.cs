@@ -75,8 +75,8 @@ public static class GenericClassSpecializer
             }
         }
 
-        // 解析父类
-        Type parentType = typeof(object);
+        // 解析父类（无显式父类时默认继承 LangObject，以支持运算符重载）
+        Type parentType = typeof(Runtime.LangObject);
         if (!string.IsNullOrEmpty(typeTemplate.ParentClassName))
         {
             var parentName = typeTemplate.ParentClassName;
@@ -277,7 +277,9 @@ public static class GenericClassSpecializer
         // 调用基类构造函数
         ctorIL.Emit(OpCodes.Ldarg_0);
         
-        var parentCtor = typeBuilder.BaseType?.GetConstructor(Type.EmptyTypes) 
+        var parentCtor = typeBuilder.BaseType?.GetConstructor(Type.EmptyTypes)
+                         ?? typeBuilder.BaseType?.GetConstructors(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)
+                             .FirstOrDefault(ctor => ctor.GetParameters().Length == 0)
                          ?? typeof(object).GetConstructor(Type.EmptyTypes)!;
         ctorIL.Emit(OpCodes.Call, parentCtor);
 
@@ -318,9 +320,13 @@ public static class GenericClassSpecializer
                 funcValue.Id,
                 resolver.ResolveReturnType(funcValue.Id?.AssumptionType));
 
+            var methodAttributes = AST.Statement.ClassInitRuntimeExtensions.OperatorNames.Contains(memberId.IdName)
+                ? MethodAttributes.Public | MethodAttributes.Virtual | MethodAttributes.HideBySig
+                : MethodAttributes.Public;
+
             var methodBuilder = typeBuilder.DefineMethod(
                 memberId.IdName,
-                MethodAttributes.Public,
+                methodAttributes,
                 returnType,
                 parameterTypes);
 
@@ -351,6 +357,12 @@ public static class GenericClassSpecializer
             var methodIL = methodBuilder.GetILGenerator();
             var methodLocal = CreateMethodLocalManager(local, resolver, typeBuilder, fieldMap);
             GenerateMethodBody(funcValue, methodIL, methodLocal, parameterTypes, returnType);
+
+            if (AST.Statement.ClassInitRuntimeExtensions.OperatorNames.Contains(methodBuilder.Name))
+            {
+                AST.Statement.ClassInitRuntimeExtensions.GenerateOperatorBridge(
+                    typeBuilder, methodBuilder.Name, methodBuilder, parameterTypes, returnType);
+            }
         }
     }
 

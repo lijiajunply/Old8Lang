@@ -58,9 +58,12 @@ public partial class InterpreterVisitor
         {
             if (node.Opera == LangTokenType.Exclamation)
             {
-                var rightValue = node.Right?.Accept(new InterpreterVisitor(manager)) as BoolLangValue ??
-                                 throw new InvalidOperationError(node, "NOT运算符只支持布尔类型");
-                return BoolLangValue.Create(!rightValue.Value, node.Position);
+                var rightExprValue = node.Right?.Accept(new InterpreterVisitor(manager));
+                if (rightExprValue is AnyLangValue anyNotValue)
+                    return anyNotValue.LogicalNot();
+                if (rightExprValue is BoolLangValue boolNotValue)
+                    return BoolLangValue.Create(!boolNotValue.Value, node.Position);
+                throw new InvalidOperationError(node, "NOT运算符只支持布尔类型");
             }
 
             if (node.Opera == LangTokenType.Minus)
@@ -70,6 +73,8 @@ public partial class InterpreterVisitor
                     return new IntLangValue(-intValue.Value);
                 if (rightValue is DoubleLangValue doubleValue)
                     return new DoubleLangValue(-doubleValue.Value);
+                if (rightValue is AnyLangValue anyNegValue)
+                    return anyNegValue.Negate();
                 throw new InvalidOperationError(node, "一元负号运算符只支持整数和浮点数");
             }
 

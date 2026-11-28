@@ -2,6 +2,7 @@ using System.Collections;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Bytecode.Core;
+using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Error;
 
 // ReSharper disable once CheckNamespace
@@ -271,6 +272,18 @@ public partial class VirtualMachine
                     Stack.PushObject(tupleItems[NormalizeIndex(indexVal.ToInt32(), tupleItems.Count,
                         GetPosition(instruction))]);
                 }
+                else if (collection is BytecodeObjectInstance objInstance)
+                {
+                    if (TryCallOperatorMethod(objInstance, "_getitem", indexVal.ToObject(), out var itemResult))
+                    {
+                        Stack.PushObject(itemResult);
+                    }
+                    else
+                    {
+                        throw new InvalidOperationError(GetPosition(instruction),
+                            $"类型 '{objInstance.ClassName}' 不支持索引访问（未定义 _getitem 方法）");
+                    }
+                }
                 else
                 {
                     throw new TypeError(GetPosition(instruction), $"无法对类型 {DescribeValueType(collection)} 执行索引访问");
@@ -323,6 +336,14 @@ public partial class VirtualMachine
                 else if (collection is ILangList langList)
                 {
                     langList.Set(ConvertToLangValueType(indexVal.ToObject()), ConvertToLangValueType(value));
+                }
+                else if (collection is BytecodeObjectInstance objInstance)
+                {
+                    if (!TryCallBinaryOperatorMethod(objInstance, "_setitem", indexVal.ToObject(), value, out _))
+                    {
+                        throw new InvalidOperationError(GetPosition(instruction),
+                            $"类型 '{objInstance.ClassName}' 不支持索引赋值（未定义 _setitem 方法）");
+                    }
                 }
                 else
                 {

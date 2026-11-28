@@ -1040,6 +1040,81 @@ public partial class AnyLangValue : LangValueType
         return result;
     }
 
+    /// <summary>
+    /// 调用一元运算符重载方法的辅助函数（0 参数，如 _neg、_not）
+    /// </summary>
+    internal LangValueType? CallUnaryOperatorOverloadMethod(string methodName)
+    {
+        var methods = Metadata.MethodTable.LookupMethod(methodName);
+        if (methods is null || methods.Count == 0)
+            return null;
+
+        var method = methods.FirstOrDefault(m => m.ParameterCount == 0);
+        if (method is null)
+            throw new ArgumentError(Position, $"一元运算符重载方法 '{methodName}' 不能接受参数");
+
+        var executionManager = InstanceScope.Interpreter.Manager.NewManger();
+        executionManager.Set(new LangId("this"), this);
+
+        foreach (var (fieldName, fieldValue) in InstanceData)
+        {
+            executionManager.Set(new LangId(fieldName), fieldValue);
+        }
+
+        foreach (var m in Metadata.MethodTable.GetAllMethods())
+        {
+            if (!m.IsStatic)
+            {
+                executionManager.Set(new LangId(m.MethodName), m.Implementation);
+            }
+        }
+
+        executionManager.AddImportInfoRange(InstanceScope.ImportInfos);
+        executionManager.IsFunc = true;
+
+        if (TypeArgumentMapping is not null)
+        {
+            executionManager.CurrentFunctionTypeArgumentMapping = TypeArgumentMapping;
+        }
+
+        var result = method.Implementation.Run(executionManager, [], [], Position);
+
+        executionManager.IsFunc = false;
+        SyncFieldsFromExecutionScope(executionManager);
+
+        return result;
+    }
+
+    /// <summary>
+    /// 一元负号运算符重载（_neg）
+    /// </summary>
+    public LangValueType Negate()
+    {
+        var result = CallUnaryOperatorOverloadMethod("_neg");
+        if (result is not null)
+            return result;
+
+        throw new InvalidOperationError(this, $"类型 '{ClassId.IdName}' 不支持一元负号操作（未定义 _neg 方法）");
+    }
+
+    /// <summary>
+    /// 逻辑非运算符重载（_not）
+    /// </summary>
+    public BoolLangValue LogicalNot()
+    {
+        var result = CallUnaryOperatorOverloadMethod("_not");
+        if (result is not null)
+        {
+            if (result is BoolLangValue boolValue)
+                return boolValue;
+
+            throw new TypeError(this, "Bool", result.GetType().Name,
+                $"运算符重载方法 '_not' 必须返回 bool 类型，但实际返回了 '{result.GetType().Name}'");
+        }
+
+        throw new InvalidOperationError(this, $"类型 '{ClassId.IdName}' 不支持逻辑非操作（未定义 _not 方法）");
+    }
+
     #region 算术运算符重载
 
     /// <summary>

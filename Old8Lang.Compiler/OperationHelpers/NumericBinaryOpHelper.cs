@@ -148,6 +148,35 @@ internal static class NumericBinaryOpHelper
         return false;
     }
 
+    private static Type EmitLangObjectBinaryOp(
+        LangExpression? left,
+        LangExpression? right,
+        ILGenerator ilGenerator,
+        LocalManager local,
+        Type leftType,
+        Type? rightType,
+        string methodName)
+    {
+        left?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+        right?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+
+        if (rightType is { IsValueType: true })
+        {
+            ilGenerator.Emit(OpCodes.Box, rightType);
+        }
+
+        var opMethod = typeof(LangObject).GetMethod(methodName, [typeof(object)])!;
+        ilGenerator.Emit(OpCodes.Callvirt, opMethod);
+
+        var resolvedReturnType = TypeInferenceVisitor.ResolveOperatorReturnType(leftType, methodName, local);
+        if (resolvedReturnType != typeof(object))
+        {
+            ilGenerator.Emit(resolvedReturnType.IsValueType ? OpCodes.Unbox_Any : OpCodes.Castclass, resolvedReturnType);
+        }
+
+        return resolvedReturnType;
+    }
+
     /// <summary>
     /// 生成加法运算IL代码
     /// </summary>
@@ -162,20 +191,7 @@ internal static class NumericBinaryOpHelper
         // 检查是否是 LangObject（IL 模式的自定义类）运算符重载
         if (leftType != null && typeof(LangObject).IsAssignableFrom(leftType))
         {
-            // 生成调用 _add 方法的 IL 代码
-            left?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-            right?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-
-            // 如果右操作数是值类型，需要装箱
-            if (rightType is { IsValueType: true })
-            {
-                ilGenerator.Emit(OpCodes.Box, rightType);
-            }
-
-            // 调用 _add 方法: LangObject._add(object)
-            var addMethod = typeof(LangObject).GetMethod("_add")!;
-            ilGenerator.Emit(OpCodes.Callvirt, addMethod);
-            return typeof(object);
+            return EmitLangObjectBinaryOp(left, right, ilGenerator, local, leftType, rightType, "_add");
         }
 
         if (TryEmitLanguageBinary(left, right, ilGenerator, local, leftType, rightType, nameof(LangValueType.Plus)))
@@ -232,20 +248,7 @@ internal static class NumericBinaryOpHelper
         // 检查是否是 LangObject（IL 模式的自定义类）运算符重载
         if (leftType != null && typeof(LangObject).IsAssignableFrom(leftType))
         {
-            // 生成调用 _sub 方法的 IL 代码
-            left?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-            right?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-
-            // 如果右操作数是值类型，需要装箱
-            if (rightType is { IsValueType: true })
-            {
-                ilGenerator.Emit(OpCodes.Box, rightType);
-            }
-
-            // 调用 _sub 方法: LangObject._sub(object)
-            var subMethod = typeof(LangObject).GetMethod("_sub")!;
-            ilGenerator.Emit(OpCodes.Callvirt, subMethod);
-            return typeof(object);
+            return EmitLangObjectBinaryOp(left, right, ilGenerator, local, leftType, rightType, "_sub");
         }
 
         if (TryEmitLanguageBinary(left, right, ilGenerator, local, leftType, rightType, nameof(LangValueType.Minus)))
@@ -303,20 +306,7 @@ internal static class NumericBinaryOpHelper
         // 检查是否是 LangObject（IL 模式的自定义类）运算符重载
         if (leftType != null && typeof(LangObject).IsAssignableFrom(leftType))
         {
-            // 生成调用 _mul 方法的 IL 代码
-            left?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-            right?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-
-            // 如果右操作数是值类型，需要装箱
-            if (rightType is { IsValueType: true })
-            {
-                ilGenerator.Emit(OpCodes.Box, rightType);
-            }
-
-            // 调用 _mul 方法: LangObject._mul(object)
-            var mulMethod = typeof(LangObject).GetMethod("_mul")!;
-            ilGenerator.Emit(OpCodes.Callvirt, mulMethod);
-            return typeof(object);
+            return EmitLangObjectBinaryOp(left, right, ilGenerator, local, leftType, rightType, "_mul");
         }
 
         if (TryEmitLanguageBinary(left, right, ilGenerator, local, leftType, rightType, nameof(LangValueType.Times)))
@@ -417,20 +407,7 @@ internal static class NumericBinaryOpHelper
         // 检查是否是 LangObject（IL 模式的自定义类）运算符重载
         if (leftType != null && typeof(LangObject).IsAssignableFrom(leftType))
         {
-            // 生成调用 _div 方法的 IL 代码
-            left?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-            right?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-
-            // 如果右操作数是值类型，需要装箱
-            if (rightType is { IsValueType: true })
-            {
-                ilGenerator.Emit(OpCodes.Box, rightType);
-            }
-
-            // 调用 _div 方法: LangObject._div(object)
-            var divMethod = typeof(LangObject).GetMethod("_div")!;
-            ilGenerator.Emit(OpCodes.Callvirt, divMethod);
-            return typeof(object);
+            return EmitLangObjectBinaryOp(left, right, ilGenerator, local, leftType, rightType, "_div");
         }
 
         if (TryEmitLanguageBinary(left, right, ilGenerator, local, leftType, rightType, nameof(LangValueType.Divide)))
@@ -487,20 +464,7 @@ internal static class NumericBinaryOpHelper
         // 检查是否是 LangObject（IL 模式的自定义类）运算符重载
         if (leftType != null && typeof(LangObject).IsAssignableFrom(leftType))
         {
-            // 生成调用 _mod 方法的 IL 代码
-            left?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-            right?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-
-            // 如果右操作数是值类型，需要装箱
-            if (rightType is { IsValueType: true })
-            {
-                ilGenerator.Emit(OpCodes.Box, rightType);
-            }
-
-            // 调用 _mod 方法: LangObject._mod(object)
-            var modMethod = typeof(LangObject).GetMethod("_mod")!;
-            ilGenerator.Emit(OpCodes.Callvirt, modMethod);
-            return typeof(object);
+            return EmitLangObjectBinaryOp(left, right, ilGenerator, local, leftType, rightType, "_mod");
         }
 
         if (TryEmitLanguageBinary(left, right, ilGenerator, local, leftType, rightType, nameof(LangValueType.Mod)))
@@ -557,20 +521,7 @@ internal static class NumericBinaryOpHelper
         // 检查是否是 LangObject（IL 模式的自定义类）运算符重载
         if (leftType != null && typeof(LangObject).IsAssignableFrom(leftType))
         {
-            // 生成调用 _pow 方法的 IL 代码
-            left?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-            right?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-
-            // 如果右操作数是值类型，需要装箱
-            if (rightType is { IsValueType: true })
-            {
-                ilGenerator.Emit(OpCodes.Box, rightType);
-            }
-
-            // 调用 _pow 方法: LangObject._pow(object)
-            var langPowMethod = typeof(LangObject).GetMethod("_pow")!;
-            ilGenerator.Emit(OpCodes.Callvirt, langPowMethod);
-            return typeof(object);
+            return EmitLangObjectBinaryOp(left, right, ilGenerator, local, leftType, rightType, "_pow");
         }
 
         if (TryEmitLanguageBinary(left, right, ilGenerator, local, leftType, rightType, nameof(LangValueType.Power)))

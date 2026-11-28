@@ -297,19 +297,17 @@ internal static class ComparisonOpHelper
         // 检查是否是 LangObject（IL 模式的自定义类）运算符重载
         if (leftOpType != null && typeof(LangObject).IsAssignableFrom(leftOpType))
         {
-            // 生成调用 _eq 方法的 IL 代码
+            // 通过 SafeEquals 保证 left/right 为 null 时与解释器/VM 语义一致
             left?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
             right?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
 
-            // 如果右操作数是值类型，需要装箱
             if (rightOpType is { IsValueType: true })
             {
                 ilGenerator.Emit(OpCodes.Box, rightOpType);
             }
 
-            // 调用 _eq 方法: LangObject._eq(object)
-            var eqMethod = typeof(LangObject).GetMethod("_eq")!;
-            ilGenerator.Emit(OpCodes.Callvirt, eqMethod);
+            var safeEqualsMethod = typeof(LangObject).GetMethod(nameof(LangObject.SafeEquals))!;
+            ilGenerator.Emit(OpCodes.Call, safeEqualsMethod);
             return typeof(bool);
         }
 
@@ -379,7 +377,20 @@ internal static class ComparisonOpHelper
         var leftOpType = left?.Accept(new TypeInferenceVisitor(local));
         var rightOpType = right?.Accept(new TypeInferenceVisitor(local));
 
-        if (leftOpType is not null && typeof(LangValueType).IsAssignableFrom(leftOpType))
+        if (leftOpType != null && typeof(LangObject).IsAssignableFrom(leftOpType))
+        {
+            // != 自动通过 !SafeEquals(left, right) 实现，与解释器/VM 语义一致
+            left?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+            right?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+            if (rightOpType is { IsValueType: true })
+            {
+                ilGenerator.Emit(OpCodes.Box, rightOpType);
+            }
+
+            var safeEqualsMethod = typeof(LangObject).GetMethod(nameof(LangObject.SafeEquals))!;
+            ilGenerator.Emit(OpCodes.Call, safeEqualsMethod);
+        }
+        else if (leftOpType is not null && typeof(LangValueType).IsAssignableFrom(leftOpType))
         {
             // 语言值走 Equal；否则 Ceq 只比较引用。
             left?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));

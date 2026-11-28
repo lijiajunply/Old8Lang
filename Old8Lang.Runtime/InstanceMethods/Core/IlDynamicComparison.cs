@@ -1,3 +1,5 @@
+using LangObject = Old8Lang.Runtime.LangObject;
+
 namespace Old8Lang.InstanceMethods.Core;
 
 /// <summary>
@@ -13,6 +15,18 @@ public static class IlDynamicComparison
     /// <summary>按运算符比较两个动态操作数。</summary>
     public static bool Evaluate(string op, object? left, object? right)
     {
+        if (left is LangObject langObj)
+        {
+            return op switch
+            {
+                "<" => langObj._lt(right),
+                ">" => langObj._gt(right),
+                "<=" => langObj._le(right),
+                ">=" => langObj._ge(right),
+                _ => throw new ArgumentException($"不支持的比较运算符: {op}")
+            };
+        }
+
         var a = IlValueBridge.Wrap(left);
         var b = IlValueBridge.Wrap(right);
 

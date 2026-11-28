@@ -470,6 +470,22 @@ public partial class TypeInferenceVisitor
             return typeof(bool);
         }
 
+        // 一元负号 -x：支持 LangObject._neg() 返回类型推断与动态 object 操作数
+        if (node.Left is null && node.Opera == LangTokenType.Minus)
+        {
+            if (rightType is not null && typeof(Old8Lang.Runtime.LangObject).IsAssignableFrom(rightType))
+            {
+                return ResolveOperatorReturnType(rightType, "_neg", local);
+            }
+
+            if (rightType == typeof(object))
+            {
+                return typeof(object);
+            }
+
+            return rightType ?? typeof(int);
+        }
+
         // 处理成员访问（Dot操作符）
         if (node.Opera == LangTokenType.Dot && right is LangId rightId)
         {
@@ -688,6 +704,29 @@ public partial class TypeInferenceVisitor
             node.Opera == LangTokenType.In)
         {
             return typeof(bool);
+        }
+
+        // 自定义类（LangObject 子类）算术运算符重载：优先于 string 拼接与数值推断，
+        // 且与 NumericBinaryOpHelper 共享 ResolveOperatorReturnType 保持栈类型一致。
+        if ((node.Opera == LangTokenType.Plus || node.Opera == LangTokenType.Minus ||
+             node.Opera == LangTokenType.Star || node.Opera == LangTokenType.Slash ||
+             node.Opera == LangTokenType.Percent || node.Opera == LangTokenType.Caret) &&
+            leftType is not null && typeof(Old8Lang.Runtime.LangObject).IsAssignableFrom(leftType))
+        {
+            var opMethodName = node.Opera switch
+            {
+                LangTokenType.Plus => "_add",
+                LangTokenType.Minus => "_sub",
+                LangTokenType.Star => "_mul",
+                LangTokenType.Slash => "_div",
+                LangTokenType.Percent => "_mod",
+                LangTokenType.Caret => "_pow",
+                _ => null
+            };
+            if (opMethodName is not null)
+            {
+                return ResolveOperatorReturnType(leftType, opMethodName, local);
+            }
         }
 
         // 对于加法运算，如果任一操作数是字符串，则返回字符串类型
@@ -1026,9 +1065,63 @@ return node.Value.GetType();
             // 字典值可以是任意类型
         }
 
+        if (listType is not null && typeof(Old8Lang.Runtime.LangObject).IsAssignableFrom(listType))
+        {
+            return ResolveOperatorReturnType(listType, "_getitem", local);
+        }
+
         return typeof(object);
     
     
+    }
+
+    /// <summary>
+    /// 解析自定义类（<see cref="Old8Lang.Runtime.LangObject"/> 子类）上运算符重载方法的精确返回类型。
+    /// 供 <see cref="TypeInferenceVisitor"/> 与 IL 发射器共用，确保推断类型与实际压栈类型严格一致。
+    /// </summary>
+    public static Type ResolveOperatorReturnType(Type? receiverType, string operatorMethodName, LocalManager local)
+    {
+        if (receiverType is null || receiverType == typeof(Old8Lang.Runtime.LangObject))
+        {
+            return typeof(object);
+        }
+
+        int expectedParamCount = operatorMethodName is "_neg" or "_not" ? 0 : 1;
+
+        if (receiverType is TypeBuilder tb)
+        {
+            if (local.BuildingClassMethods is not null &&
+                local.BuildingClassMethods.TryGetValue(tb, out var pendingMethods))
+            {
+                var matchedReturnTypes = pendingMethods
+                    .Where(m => !m.IsStatic && m.Name == operatorMethodName && m.ParameterTypes.Length == expectedParamCount)
+                    .Select(m => m.ReturnType)
+                    .Distinct()
+                    .ToList();
+
+                if (matchedReturnTypes.Count == 1 && matchedReturnTypes[0] != typeof(void))
+                {
+                    return matchedReturnTypes[0];
+                }
+            }
+
+            return typeof(object);
+        }
+
+        var methods = receiverType.GetMethods(BindingFlags.Public | BindingFlags.Instance)
+            .Where(m => m.Name == operatorMethodName &&
+                        m.DeclaringType != typeof(Old8Lang.Runtime.LangObject) &&
+                        m.GetParameters().Length == expectedParamCount)
+            .Select(m => m.ReturnType)
+            .Distinct()
+            .ToList();
+
+        if (methods.Count == 1 && methods[0] != typeof(void))
+        {
+            return methods[0];
+        }
+
+        return typeof(object);
     }
 
     public Type VisitListComprehension(ListComprehension node)

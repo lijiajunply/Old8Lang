@@ -16,9 +16,10 @@ namespace Old8Lang.AST.Statement;
 public static partial class ClassInitRuntimeExtensions
 {
     /// <summary>运算符方法名集合。</summary>
-    private static readonly HashSet<string> OperatorNames =
+    internal static readonly HashSet<string> OperatorNames =
     [
         "_add", "_sub", "_mul", "_div", "_mod", "_pow",
+        "_neg", "_not",
         "_eq", "_lt", "_gt", "_le", "_ge",
         "_getitem", "_setitem"
     ];
@@ -737,75 +738,130 @@ public static partial class ClassInitRuntimeExtensions
         }
     }
     /// <summary>
-    /// 生成运算符重载的桥接方法
+    /// 生成运算符重载的桥接方法（显式重写 LangObject 对应虚方法槽位）
     /// </summary>
     internal static void GenerateOperatorBridge(this ClassInit node, TypeBuilder typeBuilder, string methodName, MethodBuilder userMethod, Type[] paramTypes, Type returnType)
     {
-        // 1. 确定期望的方法签名
+        GenerateOperatorBridge(typeBuilder, methodName, userMethod, paramTypes, returnType);
+    }
+
+    /// <summary>
+    /// 生成运算符重载的桥接方法（供普通类与泛型特化类复用）
+    /// </summary>
+    internal static void GenerateOperatorBridge(TypeBuilder typeBuilder, string methodName, MethodBuilder userMethod, Type[] paramTypes, Type returnType)
+    {
+        // 1. 确定期望的基类方法签名
         Type expectedReturnType = typeof(object);
         Type[] expectedParamTypes = [typeof(object)];
-        
-        if (methodName == "_setitem") 
+
+        if (methodName == "_setitem")
         {
             expectedReturnType = typeof(void);
             expectedParamTypes = [typeof(object), typeof(object)];
-        } 
-        else if (methodName == "_eq" || methodName == "_lt" || methodName == "_gt" || methodName == "_le" || methodName == "_ge") 
+        }
+        else if (methodName == "_neg")
+        {
+            expectedReturnType = typeof(object);
+            expectedParamTypes = Type.EmptyTypes;
+        }
+        else if (methodName == "_not")
+        {
+            expectedReturnType = typeof(bool);
+            expectedParamTypes = Type.EmptyTypes;
+        }
+        else if (methodName is "_eq" or "_lt" or "_gt" or "_le" or "_ge")
         {
             expectedReturnType = typeof(bool);
             expectedParamTypes = [typeof(object)];
         }
 
-        // 2. 检查用户方法是否已经匹配签名
-        bool signatureMatches = returnType == expectedReturnType && 
-                                paramTypes.Length == expectedParamTypes.Length &&
-                                paramTypes.SequenceEqual(expectedParamTypes);
-
-        if (signatureMatches) 
+        // 参数个数不匹配时不生成桥接（保留用户普通方法，避免生成非法 IL）
+        if (paramTypes.Length != expectedParamTypes.Length)
         {
-            // 如果签名已经匹配，不需要生成桥接方法
-            // 运行时会自动将其作为虚方法重写
-            return; 
+            return;
         }
 
-        // 3. 定义桥接方法
-        // 注意：这里显式定义为重写基类方法
+        // 2. 检查用户方法是否已经完全匹配 LangObject 基类虚方法签名
+        bool signatureMatches = returnType == expectedReturnType &&
+                                paramTypes.SequenceEqual(expectedParamTypes);
+
+        if (signatureMatches)
+        {
+            // 签名完全匹配且用户方法已带 Public | Virtual | HideBySig，会自动重写基类虚方法
+            return;
+        }
+
+        var baseMethod = typeof(Runtime.LangObject).GetMethod(methodName, expectedParamTypes);
+        if (baseMethod is null)
+        {
+            return;
+        }
+
+        // 3. 定义显式重写桥接方法，避免同名同参不同返回类型引发反射 AmbiguousMatchException
         var bridgeMethod = typeBuilder.DefineMethod(
-            methodName,
-            MethodAttributes.Public | MethodAttributes.Virtual | MethodAttributes.HideBySig,
+            $"__op_bridge_{methodName}",
+            MethodAttributes.Private | MethodAttributes.Virtual | MethodAttributes.Final | MethodAttributes.HideBySig | MethodAttributes.NewSlot,
             expectedReturnType,
             expectedParamTypes);
+
+        typeBuilder.DefineMethodOverride(bridgeMethod, baseMethod);
 
         var il = bridgeMethod.GetILGenerator();
 
         // 4. 加载 this
         il.Emit(OpCodes.Ldarg_0);
 
-        // 5. 加载参数并进行转换
-        for (int i = 0; i < expectedParamTypes.Length; i++) 
+        // 5. 加载参数并进行类型转换
+        for (int i = 0; i < expectedParamTypes.Length; i++)
         {
             il.Emit(OpCodes.Ldarg, i + 1);
-            if (i < paramTypes.Length) 
+            var targetType = paramTypes[i];
+            if (targetType == typeof(double))
             {
-                var targetType = paramTypes[i];
-                if (targetType != typeof(object))
-                {
-                    il.Emit(targetType.IsValueType ? OpCodes.Unbox_Any : OpCodes.Castclass, targetType);
-                }
+                il.Emit(OpCodes.Call, typeof(Convert).GetMethod(nameof(Convert.ToDouble), [typeof(object)])!);
+            }
+            else if (targetType != typeof(object))
+            {
+                il.Emit(targetType.IsValueType ? OpCodes.Unbox_Any : OpCodes.Castclass, targetType);
             }
         }
 
-        // 6. 调用用户方法
+        // 6. 调用用户方法（非虚调用自身实现，避免递归）
         il.Emit(OpCodes.Call, userMethod);
 
         // 7. 处理返回值
-        if (returnType != expectedReturnType) 
+        if (expectedReturnType == typeof(void))
         {
-             if (expectedReturnType == typeof(object) && returnType.IsValueType) 
-             {
-                 il.Emit(OpCodes.Box, returnType);
-             }
-             // 其他类型的转换暂时不处理，假定用户返回类型兼容
+            if (returnType != typeof(void))
+            {
+                il.Emit(OpCodes.Pop);
+            }
+        }
+        else if (expectedReturnType == typeof(object))
+        {
+            if (returnType == typeof(void))
+            {
+                il.Emit(OpCodes.Ldnull);
+            }
+            else if (returnType.IsValueType)
+            {
+                il.Emit(OpCodes.Box, returnType);
+            }
+        }
+        else if (expectedReturnType == typeof(bool) && returnType != typeof(bool))
+        {
+            if (returnType == typeof(void))
+            {
+                il.Emit(OpCodes.Ldnull);
+            }
+            else if (returnType.IsValueType)
+            {
+                il.Emit(OpCodes.Box, returnType);
+            }
+
+            il.Emit(OpCodes.Ldstr, methodName);
+            il.Emit(OpCodes.Call,
+                typeof(Runtime.LangObject).GetMethod(nameof(Runtime.LangObject.EnsureBoolResult))!);
         }
 
         il.Emit(OpCodes.Ret);

@@ -1765,6 +1765,25 @@ public partial class CompilerVisitor
             node.EmitIntIndex(ilGenerator, local);
             ilGenerator.Emit(OpCodes.Call, typeof(IlIndexHelper).GetMethod(nameof(IlIndexHelper.GetObjectItem))!);
         }
+        else if (listType is not null && typeof(Old8Lang.Runtime.LangObject).IsAssignableFrom(listType))
+        {
+            node.ListId.Accept(this);
+            node.Key.Accept(this);
+            var keyType = node.Key.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
+            if (keyType.IsValueType)
+            {
+                ilGenerator.Emit(OpCodes.Box, keyType);
+            }
+
+            ilGenerator.Emit(OpCodes.Callvirt,
+                typeof(Old8Lang.Runtime.LangObject).GetMethod(nameof(Old8Lang.Runtime.LangObject._getitem))!);
+
+            var itemReturnType = TypeInferenceVisitor.ResolveOperatorReturnType(listType, "_getitem", local);
+            if (itemReturnType != typeof(object))
+            {
+                ilGenerator.Emit(itemReturnType.IsValueType ? OpCodes.Unbox_Any : OpCodes.Castclass, itemReturnType);
+            }
+        }
         else if (listType == typeof(object) || listType == typeof(LangValueType))
         {
             // 静态类型为 object：运行期按字典 / 列表 / 数组 / 元组 / 字符串分派。
@@ -1793,7 +1812,7 @@ public partial class CompilerVisitor
         }
         else
         {
-            throw new InvalidOperationError(node, "不支持的集合类型: " + listType.Name);
+            throw new InvalidOperationError(node, "不支持的集合类型: " + (listType?.Name ?? "null"));
         }
 
         return null;
@@ -2544,19 +2563,50 @@ public partial class CompilerVisitor
             switch (operation.Opera)
             {
                 case LangTokenType.Exclamation:
-                    // object 静态类型（动态方法调用结果等）必须转成原生 bool 再取反，
-                    // 否则 xor 作用在引用上会得到垃圾结果。
+                    if (rightType is not null && typeof(Old8Lang.Runtime.LangObject).IsAssignableFrom(rightType))
+                    {
+                        operation.Right?.Accept(new CompilerVisitor(ilGenerator, local));
+                        ilGenerator.Emit(OpCodes.Callvirt,
+                            typeof(Old8Lang.Runtime.LangObject).GetMethod(nameof(Old8Lang.Runtime.LangObject._not))!);
+                        return typeof(bool);
+                    }
+
+                    if (rightType == typeof(object))
+                    {
+                        operation.Right?.Accept(new CompilerVisitor(ilGenerator, local));
+                        ilGenerator.Emit(OpCodes.Call,
+                            typeof(Old8Lang.Runtime.LangObject).GetMethod(nameof(Old8Lang.Runtime.LangObject.DynamicLogicalNot))!);
+                        return typeof(bool);
+                    }
+
+                    // 其余布尔表达式取反
                     ConditionIlHelper.EmitBoolOperand(operation.Right, ilGenerator, local);
                     ilGenerator.Emit(OpCodes.Ldc_I4_1); // 加载常量 1
                     ilGenerator.Emit(OpCodes.Xor); // 进行异或运算
                     return typeof(bool);
                 case LangTokenType.Minus:
-                    operation.Right?.Accept(new CompilerVisitor(ilGenerator, local));
+                    if (rightType is not null && typeof(Old8Lang.Runtime.LangObject).IsAssignableFrom(rightType))
+                    {
+                        operation.Right?.Accept(new CompilerVisitor(ilGenerator, local));
+                        ilGenerator.Emit(OpCodes.Callvirt,
+                            typeof(Old8Lang.Runtime.LangObject).GetMethod(nameof(Old8Lang.Runtime.LangObject._neg))!);
+                        var negReturnType = TypeInferenceVisitor.ResolveOperatorReturnType(rightType, "_neg", local);
+                        if (negReturnType != typeof(object))
+                        {
+                            ilGenerator.Emit(negReturnType.IsValueType ? OpCodes.Unbox_Any : OpCodes.Castclass, negReturnType);
+                        }
+                        return negReturnType;
+                    }
+
                     if (rightType == typeof(object))
                     {
-                        ilGenerator.Emit(OpCodes.Unbox_Any, typeof(int));
-                        rightType = typeof(int);
+                        operation.Right?.Accept(new CompilerVisitor(ilGenerator, local));
+                        ilGenerator.Emit(OpCodes.Call,
+                            typeof(IlDynamicArithmetic).GetMethod(nameof(IlDynamicArithmetic.Negate), [typeof(object)])!);
+                        return typeof(object);
                     }
+
+                    operation.Right?.Accept(new CompilerVisitor(ilGenerator, local));
                     ilGenerator.Emit(OpCodes.Neg);
                     return rightType ?? throw new InvalidOperationError(operation, "右操作数不能为空");
 
@@ -2568,6 +2618,11 @@ public partial class CompilerVisitor
         switch (operation.Opera)
         {
             case LangTokenType.Plus:
+                if (leftType is not null && typeof(Old8Lang.Runtime.LangObject).IsAssignableFrom(leftType))
+                {
+                    return NumericBinaryOpHelper.GenerateAddition(operation.Left, operation.Right, ilGenerator, local, leftType, rightType);
+                }
+
                 if (leftType == typeof(string) || rightType == typeof(string))
                 {
                     // 处理字符串连接：先按语言的显示规则把操作数转成字符串，再拼接。

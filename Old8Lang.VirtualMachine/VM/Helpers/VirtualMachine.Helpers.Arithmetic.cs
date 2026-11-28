@@ -495,6 +495,24 @@ public partial class VirtualMachine
         if (a.Kind == VmValueKind.Int) return VmValue.FromInt(-a.AsInt);
         if (a.Kind == VmValueKind.Double) return VmValue.FromDouble(-a.AsDouble);
         if (a.Kind == VmValueKind.Long) return VmValue.FromLong(-a.AsLong);
-        throw new InvalidOperationError(new SourcePosition(), $"无法对类型 {DescribeValueType(a.ToObject())} 执行取反");
+        return VmValue.FromObject(NegSlow(a.ToObject()));
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private object? NegSlow(object? a)
+    {
+        if (a is BytecodeObjectInstance objA)
+        {
+            if (TryCallUnaryOperatorMethod(objA, "_neg", out var result))
+                return result;
+            throw new UnsupportedOperationError(new SourcePosition(), "_neg", objA.ClassName);
+        }
+
+        if (a is AnyLangValue anyA)
+        {
+            return anyA.Negate();
+        }
+
+        throw new InvalidOperationError(new SourcePosition(), $"无法对类型 {DescribeValueType(a)} 执行取反");
     }
 }

@@ -856,6 +856,8 @@ public partial class InterpreterVisitor
                     anyValue.Dot(setitemCall, manager);
                     return new VoidLangValue();
                 }
+
+                throw new InvalidOperationError(node, $"类型 '{anyValue.ClassId.IdName}' 不支持索引赋值（未定义 _setitem 方法）");
             }
 
             // 检查集合是否是ILangList类型，如果是则调用其Set方法

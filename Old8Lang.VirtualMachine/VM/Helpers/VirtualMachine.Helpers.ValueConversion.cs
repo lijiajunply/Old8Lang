@@ -131,21 +131,77 @@ public partial class VirtualMachine
     /// 尝试调用 BytecodeObjectInstance 的运算符重载方法
     /// </summary>
 
+    private FunctionMetadata? FindOperatorMethodInHierarchy(string className, string methodName)
+    {
+        var currentName = className;
+        var guard = 0;
+        while (!string.IsNullOrEmpty(currentName) && guard++ < 64)
+        {
+            var classMetadata = _bytecodeFile.Classes.FirstOrDefault(c => c.Name == currentName);
+            if (classMetadata == null)
+                return null;
+
+            var method = classMetadata.Methods.FirstOrDefault(m => m.Name == methodName);
+            if (method != null)
+                return method.Function;
+
+            currentName = classMetadata.BaseClassName;
+        }
+
+        return null;
+    }
+
     private object? TryCallOperatorMethod(BytecodeObjectInstance obj, string methodName, object? operand)
     {
-        // 查找类的元数据
-        var classMetadata = _bytecodeFile.Classes.FirstOrDefault(c => c.Name == obj.ClassName);
-        if (classMetadata == null)
-            return null;
-
-        // 查找方法
-        var method = classMetadata.Methods.FirstOrDefault(m => m.Name == methodName);
-        if (method == null)
+        var func = FindOperatorMethodInHierarchy(obj.ClassName, methodName);
+        if (func == null)
             return null;
 
         // 调用方法（第一个参数是 this，第二个参数是操作数）
         var args = new object?[] { obj, operand };
-        return ExecuteFunctionAndGetResult(method.Function, args);
+        return ExecuteFunctionAndGetResult(func, args);
+    }
+
+    private bool TryCallOperatorMethod(BytecodeObjectInstance obj, string methodName, object? operand, out object? result)
+    {
+        var func = FindOperatorMethodInHierarchy(obj.ClassName, methodName);
+        if (func == null)
+        {
+            result = null;
+            return false;
+        }
+
+        var args = new object?[] { obj, operand };
+        result = ExecuteFunctionAndGetResult(func, args);
+        return true;
+    }
+
+    private bool TryCallUnaryOperatorMethod(BytecodeObjectInstance obj, string methodName, out object? result)
+    {
+        var func = FindOperatorMethodInHierarchy(obj.ClassName, methodName);
+        if (func == null)
+        {
+            result = null;
+            return false;
+        }
+
+        var args = new object?[] { obj };
+        result = ExecuteFunctionAndGetResult(func, args);
+        return true;
+    }
+
+    private bool TryCallBinaryOperatorMethod(BytecodeObjectInstance obj, string methodName, object? arg1, object? arg2, out object? result)
+    {
+        var func = FindOperatorMethodInHierarchy(obj.ClassName, methodName);
+        if (func == null)
+        {
+            result = null;
+            return false;
+        }
+
+        var args = new object?[] { obj, arg1, arg2 };
+        result = ExecuteFunctionAndGetResult(func, args);
+        return true;
     }
 
     /// <summary>

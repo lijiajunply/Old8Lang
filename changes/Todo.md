@@ -64,7 +64,7 @@
 
 目标：以 [MODE_SUPPORT.md](../Docs/MODE_SUPPORT.md) 为基准，清零所有非本质的解释器 / IL / VM 行为与特性差异，最终仅保留极个别由后端模型决定的既定边界（如 IL `Int32` unchecked 溢出语义、IL 静态编译期检查 vs 动态运行期检查）。
 
-- [ ] **IL 补齐用户自定义运算符重载**：支持类上定义的 `_add` / `_sub` / `_mul` / `_eq` 等二元运算符重载，与解释器、VM 语义一致（并评估三端是否统一补齐一元运算符重载）。
+- [x] **IL 补齐用户自定义运算符重载**：支持类上定义的 `_add` / `_sub` / `_mul` / `_eq` 等二元运算符重载，与解释器、VM 语义一致（并评估三端是否统一补齐一元运算符重载）。（2026-11-28 完成：IL 补齐普通类与泛型类全部二元/一元/索引运算符重载，三端统一补齐一元 `_neg`/`_not` 及索引 `_getitem`/`_setitem`，见 `changes/2026-11-28-IL运算符重载与三端对齐/test.md`）
 - [ ] **IL 补齐同步生成器（`yield`）**：参考已落地的异步状态机生成器方案，为 IL 模式补齐同步 `yield` 状态机（或实现 `IEnumerable`/`IEnumerator` 惰性迭代），消除 IL 对同步生成器的 `❌` 缺口。
 - [ ] **IL 补齐 `JsonSerialize` / `json` 及缺失内建类**：在 IL 模式下打通 `JsonSerialize`/`json`（支持类实例、嵌套集合与标量），并补齐 `TaskCompletionSource` / `CancellationTokenSource`（类形式）支持。
 - [ ] **VM 补齐 Mixin 字段与类字段声明一致性**：核验并完善 VM 对 `mixin` 字段的合并与初始化；对齐 VM 与解释器/IL 在「未声明类字段赋值（`FIELD_NOT_DECLARED_ERROR`）」上的行为策略。

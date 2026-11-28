@@ -1,4 +1,6 @@
+using Old8Lang.AST.Expression.Value;
 using Old8Lang.Error;
+using LangObject = Old8Lang.Runtime.LangObject;
 
 namespace Old8Lang.InstanceMethods.Core;
 
@@ -14,6 +16,11 @@ public static class IlDynamicArithmetic
 {
     public static object? Add(object? left, object? right)
     {
+        if (left is LangObject langObj)
+        {
+            return langObj._add(right);
+        }
+
         if (left is int li && right is int ri)
         {
             try
@@ -36,6 +43,11 @@ public static class IlDynamicArithmetic
 
     public static object? Subtract(object? left, object? right)
     {
+        if (left is LangObject langObj)
+        {
+            return langObj._sub(right);
+        }
+
         if (left is int li && right is int ri)
         {
             try
@@ -58,6 +70,11 @@ public static class IlDynamicArithmetic
 
     public static object? Multiply(object? left, object? right)
     {
+        if (left is LangObject langObj)
+        {
+            return langObj._mul(right);
+        }
+
         if (left is int li && right is int ri)
         {
             try
@@ -80,6 +97,11 @@ public static class IlDynamicArithmetic
 
     public static object? Divide(object? left, object? right)
     {
+        if (left is LangObject langObj)
+        {
+            return langObj._div(right);
+        }
+
         if (left is int li && right is int ri)
         {
             if (ri == 0)
@@ -106,6 +128,11 @@ public static class IlDynamicArithmetic
 
     public static object? Modulo(object? left, object? right)
     {
+        if (left is LangObject langObj)
+        {
+            return langObj._mod(right);
+        }
+
         if (left is int li && right is int ri)
         {
             if (ri == 0)
@@ -132,6 +159,11 @@ public static class IlDynamicArithmetic
 
     public static object? Power(object? left, object? right)
     {
+        if (left is LangObject langObj)
+        {
+            return langObj._pow(right);
+        }
+
         if (left is int li && right is int ri)
         {
             var res = Math.Pow(li, ri);
@@ -149,5 +181,20 @@ public static class IlDynamicArithmetic
         }
 
         return IlValueBridge.Unwrap(IlValueBridge.Wrap(left).Power(IlValueBridge.Wrap(right)));
+    }
+
+    public static object? Negate(object? operand)
+    {
+        return operand switch
+        {
+            LangObject langObj => langObj._neg(),
+            int i => -i,
+            double d => -d,
+            long l => -l,
+            float f => -f,
+            IntLangValue iv => -iv.Value,
+            DoubleLangValue dv => -dv.Value,
+            _ => throw new InvalidOperationError(new SourcePosition(), "一元负号运算符只支持整数、浮点数或定义了 _neg 方法的类")
+        };
     }
 }
