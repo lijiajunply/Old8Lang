@@ -1,34 +1,22 @@
 # 任务清单：既有工程与工具遗留收尾
 
-## 阶段 1：CLI 模板与过期测试断言
-- [x] 修复 `TestFiles/InterpreterTests/async_simple_test.old8` 过期硬编码时间戳断言
-- [x] 修复 `InitCommand` 脚本模板与 `RunCommand` 前缀剥离 / 尾参透传，补充单元测试
+## 进度总览
 
-## 阶段 2：LSP 实时诊断版本校验
-- [x] 在 `DocumentParseResult` / `DocumentManager` / `DiagnosticsScheduler` / `TextDocumentSyncHandler` 接入文档版本校验与过期丢弃
-- [x] 补充 LSP 版本校验与并发防抖丢弃单元测试
-
-## 阶段 3：长期调试与监控方向评估
-- [x] 盘点现有调试与监控实现并更新 `Docs/DEVELOPER_TOOLS.md` 评估结论与演进路线
-
-## 阶段 4：VM 后端四项遗留缺陷
-- [x] 修复 VM `&&` / `||` 短路求值
-- [x] 修复 VM `ConstantPool` 序列化支持 `System.Object[]`（及嵌套数组）与 `ClassMetadata` 混入/接口列表序列化
-- [x] 修复 VM 字符串 `PadLeft` / `PadRight` 第二个填充字符参数
-- [x] 修复 VM 运算符重载结果对象的 `_getitem`（栈基线保护 + Mixin/跨模块查找与常量池透传）
-
-## 阶段 5：解释器同步生成器 `for` + `yield`
-- [x] 修复解释器同步生成器 C 风格 `for` + `yield` 在 `for-in` 迭代下的死循环并补回归测试
-
-## 阶段 6：IL 后端七项遗留缺陷
-- [x] 修复 IL `GetType(string)` 反射方法重载歧义
-- [x] 修复 IL `Task.Await()` 实例方法支持
-- [x] 修复 IL `TypeLangValue.IsClass()` 等返回 `BoolLangValue` 导致与 `Assert.True` 不兼容
-- [x] 修复 IL `Len(Dict())` 与 `Dict().Count()`
-- [x] 修复 IL 反射 `IsInstanceOf` / `HasMember` 对用户类返回 `false`
-- [x] 修复 IL `Char(int)` 与扩展 JSON 全局函数（IL + VM）
-
-## 阶段 7：全量验收与收尾
-- [x] 更新跨模式一致性矩阵测试（`CrossModeGrammarMatrixTests`、`CrossModeApiMatrixTests`）
-- [x] 运行 `dotnet build`、全量 xUnit、Architecture 测试与四大 `.old8` Shell 测试套件
-- [x] 更新 `changes/Todo.md`、`Docs/CHANGELOG.md`、`Docs/DEVELOPER_TOOLS.md`、`Docs/ENVIRONMENT_GUIDE.md` 与 `changes/2026-12-03-既有工程与工具遗留收尾/test.md`
+- [x] 建立 `changes/2026-12-03-既有工程与工具遗留收尾/` 变更文档（`spec`/`design`/`plan`/`task`）
+- [x] 1. 修复 `TestFiles/InterpreterTests/async_simple_test.old8` 过期硬编码时间戳断言
+- [x] 2. 修复 `old8lang init` 脚本模板与 `RunCommand` 前缀剥离 / 尾参透传，补充单元测试
+- [x] 3. 实现 LSP 实时诊断按文档版本号丢弃过期结果及 `PublishDiagnosticsParams.Version`
+- [x] 4. 完成长期调试与监控方向评估并同步 `Docs/DEVELOPER_TOOLS.md`
+- [x] 5. 修复 VM 逻辑运算 `&&`/`||` 短路求值
+- [x] 6. 修复 VM 字节码常量池序列化支持 `System.Object[]`（及 `ClassMetadata` Mixin/接口序列化）
+- [x] 7. 修复 VM 字符串 `PadLeft`/`PadRight` 第二个填充字符参数
+- [x] 8. 修复 VM 运算符重载结果对象的 `_getitem`（及 Mixin/跨模块运算符重载查找与栈基线）
+- [x] 9. 修复解释器同步生成器中 C 风格 `for` + `yield` 在 `for-in` 迭代下的死循环并补回归测试
+- [x] 10. 修复 IL `GetType(string)` 反射方法重载歧义
+- [x] 11. 修复 IL `Task.Await()` 实例方法支持
+- [x] 12. 修复 IL `TypeLangValue.IsClass()` 等返回 `BoolLangValue` 导致与 `Assert.True` 不兼容
+- [x] 13. 修复 IL `Len(Dict())` 与 `Dict().Count()`（及 VM `Dict()` 对齐）
+- [x] 14. 修复 IL 反射 `IsInstanceOf`/`HasMember`/`HasMethod`/`HasField` 对用户类返回 `false`
+- [x] 15. 修复 IL `Char(int)` 与全部 9 个扩展 JSON 全局函数（同步补齐 VM 实现）
+- [x] 16. 升级 `CrossModeGrammarMatrixTests` / `CrossModeApiMatrixTests` 并完成全量 xUnit + 四大 `.old8` 套件回归验收
+- [x] 17. 输出 `test.md` 测试报告并同步更新 `changes/Todo.md`、`Docs/CHANGELOG.md` 与相关文档
