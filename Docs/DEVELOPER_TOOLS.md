@@ -311,7 +311,7 @@ code --install-extension old8lang-0.3.0.vsix
 ##### 当前已实现的功能
 
 - ✅ 语法高亮（含 `///` 文档注释标签、字符串插值转义/嵌套花括号、预编译指令、装饰器与泛型嵌套）、代码片段
-- ✅ 文档同步、实时错误诊断（按 URI 防抖后台执行、可按级别过滤）
+- ✅ 文档同步、实时错误诊断（按 URI 防抖后台执行、按文档版本号丢弃过期结果并回传 `PublishDiagnosticsParams.Version`、可按级别过滤）
 - ✅ 智能补全（含词法作用域、继承成员链与按访问位置过滤的私有/受保护成员）、签名帮助、文档符号
 - ✅ 跳转定义、查找引用、重命名（顶层符号跨文件）
 - ✅ 调用层次结构（Call Hierarchy）与类型层次结构（Type Hierarchy，支持跨文件）
@@ -630,16 +630,17 @@ A: 确保文件存在且有读取权限，检查语法是否正确。
 4. 利用单步执行逐步验证逻辑
 5. 注意作用域对变量可见性的影响
 
-### 未来改进
+### 长期调试与监控方向评估
 
-计划中的功能：
+结合当前仓库已落地的工具链能力，对各长期方向的现状与演进结论如下：
 
-- [ ] 图形化调试界面
-- [ ] 更强大的条件表达式
-- [ ] IL 模式调试支持
-- [ ] 远程调试功能
-- [ ] 性能分析工具
-- [ ] 内存使用监控
+| 方向 | 当前落地状态 | 评估结论与后续策略 |
+|---|---|---|
+| 图形化调试界面 | 已通过 `Old8Lang.App --dap` + `vscode-old8lang` 提供完整 IDE 图形调试（行/条件/函数/命中次数断点、logpoint、异常断点、调用栈、Locals/Globals/Memory 作用域、Inline Values、反汇编与无源码查看） | **以标准 DAP + VS Code 扩展为唯一官方图形前端**，不自建独立桌面 GUI 调试器，避免重复维护；任何支持 DAP 的编辑器（VS Code / Neovim / Zed 等）均可直接复用。 |
+| 增强条件表达式 | 已统一实现只读求值器 `DebugExpressionEvaluator`（覆盖短路逻辑、`??`、三元、索引/切片、只读实例方法与内置函数白名单），VM 与解释模式共用 | **维持「严格只读、禁止副作用与用户函数调用」边界**；仅按高频需求增量扩充无副作用内置函数与容器只读方法白名单。 |
+| 远程调试 | 已落地 `--dap --listen [host:]port --auth-token <token>`、`pathMappings` 及非回环地址强校验令牌 | 基础能力已完备；生产跨网段调试推荐结合 SSH 端口转发或 TLS 代理，暂无需在 DAP 内自建传输加密层；后续按需补强多并发调试会话隔离。 |
+| 内存监控 | 已落地 DAP `Memory & Runtime` 作用域、CLI `--perf`/`--perf-detailed`/`--perf-output`（支持三端函数耗时与分配排行）及 VS Code Webview 托管堆 SVG 趋势与对象池复用率面板 | 短期分析场景已覆盖；后续若面向长运行服务，可评估按需增加定时增量采样（RingBuffer）与两次堆快照差异对比，保持默认零开销。 |
+| IL 模式调试 | 已落地 `IlExecutionLocationTracker`、`IlDebugMap`、`-il --disasm`/`--disasm-all`/`--disasm-filter`、`IlFunctionProfiler` 与 `build-dll` 持久化 CLI DLL 发射 | 内存 `DynamicMethod` 受 .NET 运行时限制无法附加 PDB；推荐分两步演进：① 优先在 `PersistedIlCompiler` 落地 Portable PDB 序列点发射，直接复用 `vsdbg`/Rider 等 .NET 原生调试器；② 若需与现行 DAP 无缝统一，再在 `CompilerVisitor` 调试编译开关下注入 `IDebugExecutionHook` 语句探针（仅调试模式开启，保证默认零性能损耗）。 |
 
 ---
 

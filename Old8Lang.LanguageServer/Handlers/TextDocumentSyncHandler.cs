@@ -83,7 +83,13 @@ public class TextDocumentSyncHandler(
         var uri = request.TextDocument.Uri.ToString();
         var text = request.TextDocument.Text;
 
-        _diagnosticsScheduler.FlushNow(uri, text, PublishDiagnostics, cancellationToken);
+        _diagnosticsScheduler.FlushNow(
+            uri,
+            text,
+            PublishDiagnostics,
+            cancellationToken,
+            documentVersion: request.TextDocument.Version,
+            resetDocumentVersion: true);
         return Unit.Task;
     }
 
@@ -93,7 +99,12 @@ public class TextDocumentSyncHandler(
         var text = request.ContentChanges.FirstOrDefault()?.Text ?? "";
 
         await _diagnosticsScheduler
-            .ScheduleAsync(uri, text, PublishDiagnostics, cancellationToken)
+            .ScheduleAsync(
+                uri,
+                text,
+                PublishDiagnostics,
+                cancellationToken,
+                documentVersion: request.TextDocument.Version)
             .ConfigureAwait(false);
 
         return Unit.Value;
@@ -104,7 +115,12 @@ public class TextDocumentSyncHandler(
         var uri = request.TextDocument.Uri.ToString();
         if (documentManager.HasPendingUpdate(uri))
         {
-            _diagnosticsScheduler.FlushNow(uri, request.Text, PublishDiagnostics, cancellationToken);
+            _diagnosticsScheduler.FlushNow(
+                uri,
+                request.Text,
+                PublishDiagnostics,
+                cancellationToken,
+                documentVersion: documentManager.GetLatestDocumentVersion(uri));
         }
 
         return Unit.Task;
@@ -126,6 +142,12 @@ public class TextDocumentSyncHandler(
             return;
         }
 
+        // 发布前最后一道版本门禁：丢弃落后于当前最新版本或已关闭文档的迟到诊断
+        if (!documentManager.IsLatestVersion(uri, result))
+        {
+            return;
+        }
+
         var diagnostics = result.Diagnostics.Select(d => new Diagnostic
         {
             Severity = ConvertSeverity(d.Severity),
@@ -140,6 +162,7 @@ public class TextDocumentSyncHandler(
         languageServer.TextDocument.PublishDiagnostics(new PublishDiagnosticsParams
         {
             Uri = DocumentUri.From(uri),
+            Version = result.DocumentVersion,
             Diagnostics = new Container<Diagnostic>(diagnostics)
         });
     }

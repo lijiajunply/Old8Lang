@@ -25,17 +25,18 @@ public sealed class DictFunction : BaseGlobalFunction
 
     protected override void GenerateIlInternal(List<LangExpression> parameters, ILGenerator ilGenerator, LocalManager local, SourcePosition position)
     {
-        // 创建新的 DictionaryLangValue
-        var dictConstructor = typeof(DictionaryLangValue).GetConstructor(Type.EmptyTypes);
+        // IL 模式下字典字面量统一表示为 Dictionary<object, object>，Dict() 保持一致
+        var dictConstructor = typeof(Dictionary<object, object>).GetConstructor(Type.EmptyTypes);
         ilGenerator.Emit(OpCodes.Newobj, dictConstructor!);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
     {
-        return typeof(DictionaryLangValue);
+        return typeof(Dictionary<object, object>);
     }
     protected override object ExecuteInVMInternal(object?[] arguments)
     {
-        return new DictionaryLangValue();
+        // VM 模式下字典字面量统一表示为 Dictionary<object, object>，Dict() 保持一致
+        return new Dictionary<object, object>();
     }
 }

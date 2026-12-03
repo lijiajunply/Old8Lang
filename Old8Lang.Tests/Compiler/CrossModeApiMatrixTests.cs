@@ -28,66 +28,73 @@ public class CrossModeApiMatrixTests
         new VM(bytecode).Execute();
     }
 
-    private static void RunInterpreterAndVm(string code)
-    {
-        var interp = new LangInterpreter();
-        interp.Build(code).Run(interp.Manager);
-
-        var vmInterp = new LangInterpreter();
-        var bytecode = new BytecodeCompiler().Compile(vmInterp.Build(code));
-        new VM(bytecode).Execute();
-    }
-
     [Fact]
     public void Api01_GlobalTypeConversionAndJson_ConsistentAcrossAllModes()
     {
-        // 三端一致的核心类型转换与 JsonSerialize
-        const string threeModeCode = """
-            Assert.Equal("Int", Type(42))
-            Assert.Equal("Double", Type(3.14))
-            Assert.Equal("String", Type("hi"))
-            Assert.Equal("Bool", Type(true))
-            Assert.Equal("List", Type({1, 2}))
-            Assert.Equal("Dictionary", Type({"a": 1}))
-            Assert.Equal("Null", Type(null))
+        var tempJsonFile = Path.Combine(Path.GetTempPath(), $"old8_json_matrix_{Guid.NewGuid():N}.json");
+        var escapedJsonPath = tempJsonFile.Replace("\\", "\\\\");
 
-            Assert.Equal(5, Len("hello"))
-            Assert.Equal(3, Len({1, 2, 3}))
-            Assert.Equal(2, Len({"a": 1, "b": 2}))
+        try
+        {
+            // 三端一致的全量类型转换、Dict()/Len、Char 与扩展 JSON 函数
+            var threeModeCode = $$"""
+                Assert.Equal("Int", Type(42))
+                Assert.Equal("Double", Type(3.14))
+                Assert.Equal("String", Type("hi"))
+                Assert.Equal("Bool", Type(true))
+                Assert.Equal("List", Type({1, 2}))
+                Assert.Equal("Dictionary", Type({"a": 1}))
+                Assert.Equal("Null", Type(null))
 
-            Assert.Equal(42, Int("42"))
-            Assert.Equal(3.5, Double("3.5"))
-            Assert.True(Bool(1))
+                Assert.Equal(5, Len("hello"))
+                Assert.Equal(3, Len({1, 2, 3}))
+                Assert.Equal(2, Len({"a": 1, "b": 2}))
 
-            raw <- JsonSerialize({"name": "old8", "ver": 1})
-            Assert.Contains(raw, "old8")
-            """;
+                emptyDict <- Dict()
+                Assert.Equal(0, Len(emptyDict))
+                Assert.Equal(0, emptyDict.Count())
+                emptyDict.Add("k", 123)
+                Assert.Equal(1, Len(emptyDict))
+                Assert.Equal(1, emptyDict.Count())
+                Assert.Equal(123, emptyDict["k"])
 
-        RunAllThreeModes(threeModeCode);
+                Assert.Equal(42, Int("42"))
+                Assert.Equal(3.5, Double("3.5"))
+                Assert.True(Bool(1))
+                Assert.Equal('A', Char(65))
+                Assert.Equal('Z', Char("Z"))
 
-        // 解释器与 VM 下的 Char 验证
-        const string interpVmChar = """
-            Assert.Equal('A', Char(65))
-            """;
-        RunInterpreterAndVm(interpVmChar);
+                raw <- JsonSerialize({"name": "old8", "ver": 1})
+                Assert.Contains(raw, "old8")
+                Assert.True(JsonIsValid(raw))
+                Assert.False(JsonIsValid("{invalid"))
 
-        // 解释器全量扩展 JSON 函数验证
-        const string interpJson = """
-            raw <- "{\"name\":\"old8\",\"ver\":1}"
-            Assert.True(JsonIsValid(raw))
-            Assert.False(JsonIsValid("{invalid"))
-            pretty <- JsonPrettify(raw)
-            mini <- JsonMinify(pretty)
-            Assert.True(JsonCompare(raw, mini))
-            Assert.Contains(JsonGetValue(raw, "name"), "old8")
-            merged <- JsonMerge("{\"a\":1}", "{\"b\":2}")
-            Assert.Equal("1", JsonGetValue(merged, "a").ToStr())
-            Assert.Equal("2", JsonGetValue(merged, "b").ToStr())
-            obj <- JsonDeserialize(raw)
-            Assert.NotNull(obj)
-            """;
-        var interp = new LangInterpreter();
-        interp.Build(interpJson).Run(interp.Manager);
+                pretty <- JsonPrettify(raw)
+                mini <- JsonMinify(pretty)
+                Assert.True(JsonCompare(raw, mini))
+                Assert.False(JsonCompare("{\"a\":1}", "{\"a\":2}"))
+                Assert.Contains(JsonGetValue(raw, "name"), "old8")
+
+                merged <- JsonMerge("{\"a\":1}", "{\"b\":2}")
+                Assert.Equal("1", JsonGetValue(merged, "a").ToStr())
+                Assert.Equal("2", JsonGetValue(merged, "b").ToStr())
+
+                obj <- JsonDeserialize(raw)
+                Assert.NotNull(obj)
+
+                jsonPath <- "{{escapedJsonPath}}"
+                JsonSerializeToFile({"ok": true, "n": 7}, jsonPath)
+                loaded <- JsonDeserializeFromFile(jsonPath)
+                Assert.NotNull(loaded)
+                """;
+
+            RunAllThreeModes(threeModeCode);
+        }
+        finally
+        {
+            if (File.Exists(tempJsonFile))
+                File.Delete(tempJsonFile);
+        }
     }
 
     [Fact]
@@ -116,33 +123,34 @@ public class CrossModeApiMatrixTests
             it2 <- CreateInstance("Item", {"pen"})
             Assert.Equal("item:pen", it2.tag())
 
-            // TypeOf 及反射元信息
+            // IsInstanceOf / HasMember / GetType / TypeOf 全三端一致校验
+            Assert.True(IsInstanceOf(it, "Item"))
+            Assert.False(IsInstanceOf(it, "OtherClass"))
+            Assert.True(HasMember(it, "name"))
+            Assert.True(HasMember(it, "secret"))
+            Assert.True(HasMember(it, "tag"))
+            Assert.False(HasMember(it, "missing"))
+
             tItem <- TypeOf(it)
             Assert.NotNull(tItem)
+            Assert.True(tItem.IsClass())
+            Assert.False(tItem.IsInterface())
+            Assert.False(tItem.IsPrimitive())
             Assert.Contains(tItem.GetMethodNames().ToStr(), "tag")
             Assert.Contains(tItem.GetFieldNames().ToStr(), "name")
+
+            tByName <- GetType("Item")
+            Assert.NotNull(tByName)
+            Assert.True(tByName.IsClass())
+            Assert.False(tByName.IsInterface())
+            Assert.False(tByName.IsPrimitive())
+
+            tInt <- GetType("int")
+            Assert.True(tInt.IsPrimitive())
+            Assert.False(tInt.IsClass())
             """;
 
         RunAllThreeModes(code);
-
-        // 解释器与 VM 下的 IsInstanceOf / HasMember / GetType 反射验证
-        const string interpVmReflect = """
-            class ReflectItem {
-                public name:string
-                func init(n:string) -> void { this.name <- n }
-                public func tag() -> string { return this.name }
-            }
-            it <- ReflectItem("x")
-            Assert.True(IsInstanceOf(it, "ReflectItem"))
-            Assert.True(HasMember(it, "name"))
-            Assert.True(HasMember(it, "tag"))
-            Assert.False(HasMember(it, "missing"))
-            t <- GetType("ReflectItem")
-            Assert.True(t.IsClass())
-            Assert.False(t.IsInterface())
-            Assert.False(t.IsPrimitive())
-            """;
-        RunInterpreterAndVm(interpVmReflect);
     }
 
     [Fact]
@@ -234,9 +242,12 @@ public class CrossModeApiMatrixTests
             Assert.Equal(3, parts.Count())
             Assert.Equal("b", parts[1])
 
-            // 注：VM 下 PadLeft/PadRight 第二个填充字符参数被忽略，见 changes/Todo.md；此处验证单参默认空格填充
             Assert.Equal("    7", "7".PadLeft(5))
             Assert.Equal("7    ", "7".PadRight(5))
+            Assert.Equal("00007", "7".PadLeft(5, "0"))
+            Assert.Equal("70000", "7".PadRight(5, "0"))
+            Assert.Equal("00007", "7".PadLeft(5, '0'))
+            Assert.Equal("70000", "7".PadRight(5, '0'))
             Assert.Equal("ababab", "ab".Repeat(3))
 
             b64 <- "Old8".ToBase64()

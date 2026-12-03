@@ -92,11 +92,25 @@ public class CrossModeGrammarMatrixTests
             Assert.Equal(8.0, 2 ^ 3)
             Assert.Equal(-5, -5)
 
-            // 比较与逻辑运算
+            // 比较与逻辑运算（含短路求值验证）
             Assert.True(3 < 5 && 5 > 2)
             Assert.False(3 > 5 && 5 > 2)
             Assert.True(3 > 5 || 5 > 2)
             Assert.True(!false)
+
+            sideEffectCount <- 0
+            func bumpAndTrue() -> bool {
+                sideEffectCount <- sideEffectCount + 1
+                return true
+            }
+            Assert.False(false && bumpAndTrue())
+            Assert.Equal(0, sideEffectCount)
+            Assert.True(true || bumpAndTrue())
+            Assert.Equal(0, sideEffectCount)
+            Assert.True(true && bumpAndTrue())
+            Assert.Equal(1, sideEffectCount)
+            Assert.True(false || bumpAndTrue())
+            Assert.Equal(2, sideEffectCount)
 
             // 三元与空合并
             x <- 10 > 5 ? "big" : "small"
@@ -336,6 +350,19 @@ public class CrossModeGrammarMatrixTests
                 func _neg() -> Vec2 {
                     return Vec2(-this.x, -this.y)
                 }
+
+                func _getitem(idx:int) -> int {
+                    if idx == 0 { return this.x }
+                    return this.y
+                }
+
+                func _setitem(idx:int, val:int) -> void {
+                    if idx == 0 {
+                        this.x <- val
+                    } else {
+                        this.y <- val
+                    }
+                }
             }
 
             v1 <- Vec2(1, 2)
@@ -344,8 +371,13 @@ public class CrossModeGrammarMatrixTests
             vNeg <- -v3
             Assert.Equal(4, v3.x)
             Assert.Equal(6, v3.y)
+            Assert.Equal(4, v3[0])
+            Assert.Equal(6, v3[1])
             Assert.Equal(-4, vNeg.x)
             Assert.Equal(-6, vNeg.y)
+            Assert.Equal(-4, vNeg[0])
+            v3[0] <- 40
+            Assert.Equal(40, v3[0])
 
             // 泛型类与泛型函数
             class Box<T> {
@@ -364,7 +396,7 @@ public class CrossModeGrammarMatrixTests
             Assert.Equal("ok", bStr.get())
             """;
 
-        RunAllThreeModes(code, roundTripBytecode: false);
+        RunAllThreeModes(code, roundTripBytecode: true);
     }
 
     [Fact]
@@ -386,12 +418,22 @@ public class CrossModeGrammarMatrixTests
             t <- compute()
             Assert.Equal(42, await t)
 
-            // 同步生成器 + 提前 break（注：解释器 C 风格 for 内 yield 在 for-in 下存在死循环，见 changes/Todo.md；此处使用 while）
+            // Task.Await() 实例方法三端一致
+            t2 <- compute()
+            Assert.Equal(42, t2.Await())
+
+            // 同步生成器（while + C 风格 for + 多 yield + 提前 break）
             func genNumbers(n:int) {
                 i <- 1
                 while i <= n {
                     yield i * 10
                     i <- i + 1
+                }
+            }
+
+            func genForNumbers(n:int) {
+                for i <- 1, i <= n, i++ {
+                    yield i * 10
                 }
             }
 
@@ -405,6 +447,43 @@ public class CrossModeGrammarMatrixTests
             Assert.Equal(3, collected.Count())
             Assert.Equal(10, collected[0])
             Assert.Equal(30, collected[2])
+
+            forCollected <- {}
+            for v in genForNumbers(5) {
+                forCollected.Add(v)
+                if v == 30 {
+                    break
+                }
+            }
+            Assert.Equal(3, forCollected.Count())
+            Assert.Equal(10, forCollected[0])
+            Assert.Equal(20, forCollected[1])
+            Assert.Equal(30, forCollected[2])
+
+            allFor <- {}
+            for v in genForNumbers(4) {
+                allFor.Add(v)
+            }
+            Assert.Equal(4, allFor.Count())
+            Assert.Equal(40, allFor[3])
+
+            // 嵌套 C 风格 for + 单轮多次 yield
+            func genNestedFor() {
+                for i <- 1, i <= 2, i++ {
+                    for j <- 1, j <= 2, j++ {
+                        yield i * 10 + j
+                    }
+                }
+            }
+            nestedRes <- {}
+            for v in genNestedFor() {
+                nestedRes.Add(v)
+            }
+            Assert.Equal(4, nestedRes.Count())
+            Assert.Equal(11, nestedRes[0])
+            Assert.Equal(12, nestedRes[1])
+            Assert.Equal(21, nestedRes[2])
+            Assert.Equal(22, nestedRes[3])
 
             // 异步生成器 + async for-in
             async func asyncGen() {
@@ -427,7 +506,7 @@ public class CrossModeGrammarMatrixTests
             Assert.Equal(6, await tGen)
             """;
 
-        RunAllThreeModes(code, roundTripBytecode: false);
+        RunAllThreeModes(code, roundTripBytecode: true);
     }
 
     [Fact]

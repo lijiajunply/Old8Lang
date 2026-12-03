@@ -250,7 +250,17 @@ public sealed class JsonDeserializeFunction : BaseGlobalFunction
 
     protected override void GenerateIlInternal(List<LangExpression> parameters, ILGenerator ilGenerator, LocalManager local, SourcePosition position)
     {
-        ilGenerator.Emit(OpCodes.Ldnull);
+        parameters[0].Accept(AST.Visitor.RuntimeVisitors.CreateCompiler(ilGenerator, local));
+        var argType = parameters[0].Accept(new AST.Visitor.TypeInferenceVisitor(local));
+        if (argType is { IsValueType: true })
+        {
+            ilGenerator.Emit(OpCodes.Box, argType);
+        }
+
+        var helper = typeof(JsonDeserializeFunction).GetMethod(
+            nameof(DeserializeRuntime),
+            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)!;
+        ilGenerator.Emit(OpCodes.Call, helper);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
@@ -260,7 +270,47 @@ public sealed class JsonDeserializeFunction : BaseGlobalFunction
 
     protected override object? ExecuteInVMInternal(object?[] arguments)
     {
-        return null;
+        return DeserializeRuntime(arguments.Length > 0 ? arguments[0] : null);
+    }
+
+    public static object? DeserializeRuntime(object? jsonArg)
+    {
+        if (jsonArg is not string json)
+        {
+            throw new InvalidOperationException("JsonDeserialize 参数必须是字符串类型");
+        }
+
+        if (string.IsNullOrEmpty(json))
+        {
+            throw new InvalidOperationException("JSON字符串不能为空");
+        }
+
+        using var doc = JsonDocument.Parse(json);
+        return ConvertJsonElementToNative(doc.RootElement);
+    }
+
+    internal static object? ConvertJsonElementToNative(JsonElement element)
+    {
+        return element.ValueKind switch
+        {
+            JsonValueKind.Object => element.EnumerateObject()
+                .ToDictionary(
+                    p => (object)p.Name,
+                    p => ConvertJsonElementToNative(p.Value)!),
+            JsonValueKind.Array => element.EnumerateArray()
+                .Select(ConvertJsonElementToNative)
+                .ToList(),
+            JsonValueKind.String => element.GetString(),
+            JsonValueKind.Number => element.TryGetInt32(out var i)
+                ? i
+                : element.TryGetInt64(out var l)
+                    ? l
+                    : element.GetDouble(),
+            JsonValueKind.True => true,
+            JsonValueKind.False => false,
+            JsonValueKind.Null or JsonValueKind.Undefined => null,
+            _ => element.GetRawText()
+        };
     }
 }
 
@@ -309,7 +359,17 @@ public sealed class JsonDeserializeFromFileFunction : BaseGlobalFunction
 
     protected override void GenerateIlInternal(List<LangExpression> parameters, ILGenerator ilGenerator, LocalManager local, SourcePosition position)
     {
-        ilGenerator.Emit(OpCodes.Ldnull);
+        parameters[0].Accept(AST.Visitor.RuntimeVisitors.CreateCompiler(ilGenerator, local));
+        var argType = parameters[0].Accept(new AST.Visitor.TypeInferenceVisitor(local));
+        if (argType is { IsValueType: true })
+        {
+            ilGenerator.Emit(OpCodes.Box, argType);
+        }
+
+        var helper = typeof(JsonDeserializeFromFileFunction).GetMethod(
+            nameof(DeserializeFromFileRuntime),
+            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)!;
+        ilGenerator.Emit(OpCodes.Call, helper);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
@@ -319,7 +379,23 @@ public sealed class JsonDeserializeFromFileFunction : BaseGlobalFunction
 
     protected override object? ExecuteInVMInternal(object?[] arguments)
     {
-        return null;
+        return DeserializeFromFileRuntime(arguments.Length > 0 ? arguments[0] : null);
+    }
+
+    public static object? DeserializeFromFileRuntime(object? filePathArg)
+    {
+        if (filePathArg is not string filePath)
+        {
+            throw new InvalidOperationException("JsonDeserializeFromFile 参数必须是字符串类型");
+        }
+
+        if (!File.Exists(filePath))
+        {
+            throw new InvalidOperationException($"JSON文件不存在: '{filePath}'");
+        }
+
+        var json = File.ReadAllText(filePath, Encoding.UTF8);
+        return JsonDeserializeFunction.DeserializeRuntime(json);
     }
 }
 
@@ -370,6 +446,24 @@ public sealed class JsonSerializeToFileFunction : BaseGlobalFunction
 
     protected override void GenerateIlInternal(List<LangExpression> parameters, ILGenerator ilGenerator, LocalManager local, SourcePosition position)
     {
+        parameters[0].Accept(AST.Visitor.RuntimeVisitors.CreateCompiler(ilGenerator, local));
+        var objType = parameters[0].Accept(new AST.Visitor.TypeInferenceVisitor(local));
+        if (objType is { IsValueType: true })
+        {
+            ilGenerator.Emit(OpCodes.Box, objType);
+        }
+
+        parameters[1].Accept(AST.Visitor.RuntimeVisitors.CreateCompiler(ilGenerator, local));
+        var pathType = parameters[1].Accept(new AST.Visitor.TypeInferenceVisitor(local));
+        if (pathType is { IsValueType: true })
+        {
+            ilGenerator.Emit(OpCodes.Box, pathType);
+        }
+
+        var helper = typeof(JsonSerializeToFileFunction).GetMethod(
+            nameof(SerializeToFileRuntime),
+            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)!;
+        ilGenerator.Emit(OpCodes.Call, helper);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
@@ -379,7 +473,26 @@ public sealed class JsonSerializeToFileFunction : BaseGlobalFunction
 
     protected override object? ExecuteInVMInternal(object?[] arguments)
     {
+        SerializeToFileRuntime(
+            arguments.Length > 0 ? arguments[0] : null,
+            arguments.Length > 1 ? arguments[1] : null);
         return null;
+    }
+
+    public static void SerializeToFileRuntime(object? obj, object? filePathArg)
+    {
+        if (obj == null)
+        {
+            throw new InvalidOperationException("序列化对象不能为空");
+        }
+
+        if (filePathArg is not string filePath)
+        {
+            throw new InvalidOperationException("文件路径必须是字符串类型");
+        }
+
+        var json = JsonSerializeFunction.SerializeValueForIl(obj);
+        File.WriteAllText(filePath, json, Encoding.UTF8);
     }
 }
 
@@ -402,26 +515,22 @@ public sealed class JsonIsValidFunction : BaseGlobalFunction
             return new BoolLangValue();
         }
 
-        var json = jsonStr.Value;
-        if (string.IsNullOrEmpty(json))
-        {
-            return new BoolLangValue();
-        }
-
-        try
-        {
-            JsonDocument.Parse(json);
-            return new BoolLangValue(true);
-        }
-        catch
-        {
-            return new BoolLangValue();
-        }
+        return new BoolLangValue(IsValidRuntime(jsonStr.Value));
     }
 
     protected override void GenerateIlInternal(List<LangExpression> parameters, ILGenerator ilGenerator, LocalManager local, SourcePosition position)
     {
-        ilGenerator.Emit(OpCodes.Ldc_I4_0);
+        parameters[0].Accept(AST.Visitor.RuntimeVisitors.CreateCompiler(ilGenerator, local));
+        var argType = parameters[0].Accept(new AST.Visitor.TypeInferenceVisitor(local));
+        if (argType is { IsValueType: true })
+        {
+            ilGenerator.Emit(OpCodes.Box, argType);
+        }
+
+        var helper = typeof(JsonIsValidFunction).GetMethod(
+            nameof(IsValidRuntime),
+            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)!;
+        ilGenerator.Emit(OpCodes.Call, helper);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
@@ -431,7 +540,25 @@ public sealed class JsonIsValidFunction : BaseGlobalFunction
 
     protected override object ExecuteInVMInternal(object?[] arguments)
     {
-        return false;
+        return IsValidRuntime(arguments.Length > 0 ? arguments[0] : null);
+    }
+
+    public static bool IsValidRuntime(object? jsonArg)
+    {
+        if (jsonArg is not string json || string.IsNullOrEmpty(json))
+        {
+            return false;
+        }
+
+        try
+        {
+            using var _ = JsonDocument.Parse(json);
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
     }
 }
 
@@ -462,10 +589,7 @@ public sealed class JsonMinifyFunction : BaseGlobalFunction
 
         try
         {
-            var doc = JsonDocument.Parse(json);
-            var options = new JsonSerializerOptions { WriteIndented = false };
-            var minified = JsonSerializer.Serialize(doc, options);
-            return new StringLangValue(minified);
+            return new StringLangValue(MinifyRuntime(json));
         }
         catch (Exception ex)
         {
@@ -475,7 +599,17 @@ public sealed class JsonMinifyFunction : BaseGlobalFunction
 
     protected override void GenerateIlInternal(List<LangExpression> parameters, ILGenerator ilGenerator, LocalManager local, SourcePosition position)
     {
-        ilGenerator.Emit(OpCodes.Ldstr, "");
+        parameters[0].Accept(AST.Visitor.RuntimeVisitors.CreateCompiler(ilGenerator, local));
+        var argType = parameters[0].Accept(new AST.Visitor.TypeInferenceVisitor(local));
+        if (argType is { IsValueType: true })
+        {
+            ilGenerator.Emit(OpCodes.Box, argType);
+        }
+
+        var helper = typeof(JsonMinifyFunction).GetMethod(
+            nameof(MinifyRuntime),
+            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)!;
+        ilGenerator.Emit(OpCodes.Call, helper);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
@@ -485,7 +619,23 @@ public sealed class JsonMinifyFunction : BaseGlobalFunction
 
     protected override object ExecuteInVMInternal(object?[] arguments)
     {
-        return "";
+        return MinifyRuntime(arguments.Length > 0 ? arguments[0] : null);
+    }
+
+    public static string MinifyRuntime(object? jsonArg)
+    {
+        if (jsonArg is not string json)
+        {
+            throw new InvalidOperationException("JsonMinify 参数必须是字符串类型");
+        }
+
+        if (string.IsNullOrEmpty(json))
+        {
+            throw new InvalidOperationException("JSON字符串不能为空");
+        }
+
+        using var doc = JsonDocument.Parse(json);
+        return JsonSerializer.Serialize(doc, new JsonSerializerOptions { WriteIndented = false });
     }
 }
 
@@ -516,10 +666,7 @@ public sealed class JsonPrettifyFunction : BaseGlobalFunction
 
         try
         {
-            var doc = JsonDocument.Parse(json);
-            var options = new JsonSerializerOptions { WriteIndented = true };
-            var prettified = JsonSerializer.Serialize(doc, options);
-            return new StringLangValue(prettified);
+            return new StringLangValue(PrettifyRuntime(json));
         }
         catch (Exception ex)
         {
@@ -529,7 +676,17 @@ public sealed class JsonPrettifyFunction : BaseGlobalFunction
 
     protected override void GenerateIlInternal(List<LangExpression> parameters, ILGenerator ilGenerator, LocalManager local, SourcePosition position)
     {
-        ilGenerator.Emit(OpCodes.Ldstr, "");
+        parameters[0].Accept(AST.Visitor.RuntimeVisitors.CreateCompiler(ilGenerator, local));
+        var argType = parameters[0].Accept(new AST.Visitor.TypeInferenceVisitor(local));
+        if (argType is { IsValueType: true })
+        {
+            ilGenerator.Emit(OpCodes.Box, argType);
+        }
+
+        var helper = typeof(JsonPrettifyFunction).GetMethod(
+            nameof(PrettifyRuntime),
+            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)!;
+        ilGenerator.Emit(OpCodes.Call, helper);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
@@ -539,7 +696,23 @@ public sealed class JsonPrettifyFunction : BaseGlobalFunction
 
     protected override object ExecuteInVMInternal(object?[] arguments)
     {
-        return "";
+        return PrettifyRuntime(arguments.Length > 0 ? arguments[0] : null);
+    }
+
+    public static string PrettifyRuntime(object? jsonArg)
+    {
+        if (jsonArg is not string json)
+        {
+            throw new InvalidOperationException("JsonPrettify 参数必须是字符串类型");
+        }
+
+        if (string.IsNullOrEmpty(json))
+        {
+            throw new InvalidOperationException("JSON字符串不能为空");
+        }
+
+        using var doc = JsonDocument.Parse(json);
+        return JsonSerializer.Serialize(doc, new JsonSerializerOptions { WriteIndented = true });
     }
 }
 
@@ -570,36 +743,21 @@ public sealed class JsonMergeFunction : BaseGlobalFunction
 
         try
         {
-            var merged = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
-
-            foreach (var result in results)
+            var rawArgs = new object?[results.Count];
+            for (int i = 0; i < results.Count; i++)
             {
-                if (result is not StringLangValue jsonStr)
+                if (results[i] is not StringLangValue jsonStr)
                 {
                     throw new InvalidOperationError(position, "所有参数必须是字符串类型");
                 }
-
-                var json = jsonStr.Value;
-                var doc = JsonDocument.Parse(json);
-                var root = doc.RootElement;
-
-                if (root.ValueKind != JsonValueKind.Object)
-                {
-                    throw new InvalidOperationError(position, "只能合并JSON对象");
-                }
-
-                foreach (var property in root.EnumerateObject())
-                {
-                    merged[property.Name] = JsonSerializer.Deserialize<object>(property.Value.GetRawText())!;
-                }
+                rawArgs[i] = jsonStr.Value;
             }
 
-            var mergedJson = JsonSerializer.Serialize(merged, DefaultOptions);
-            return new StringLangValue(mergedJson);
+            return new StringLangValue(MergeRuntime(rawArgs));
         }
-        catch (JsonException ex)
+        catch (InvalidOperationError)
         {
-            throw new InvalidOperationError(position, $"合并JSON对象失败: {ex.Message}");
+            throw;
         }
         catch (Exception ex)
         {
@@ -609,7 +767,26 @@ public sealed class JsonMergeFunction : BaseGlobalFunction
 
     protected override void GenerateIlInternal(List<LangExpression> parameters, ILGenerator ilGenerator, LocalManager local, SourcePosition position)
     {
-        ilGenerator.Emit(OpCodes.Ldstr, "");
+        // 打包可变参数到 object[]
+        ilGenerator.Emit(OpCodes.Ldc_I4, parameters.Count);
+        ilGenerator.Emit(OpCodes.Newarr, typeof(object));
+        for (int i = 0; i < parameters.Count; i++)
+        {
+            ilGenerator.Emit(OpCodes.Dup);
+            ilGenerator.Emit(OpCodes.Ldc_I4, i);
+            parameters[i].Accept(AST.Visitor.RuntimeVisitors.CreateCompiler(ilGenerator, local));
+            var argType = parameters[i].Accept(new AST.Visitor.TypeInferenceVisitor(local));
+            if (argType is { IsValueType: true })
+            {
+                ilGenerator.Emit(OpCodes.Box, argType);
+            }
+            ilGenerator.Emit(OpCodes.Stelem_Ref);
+        }
+
+        var helper = typeof(JsonMergeFunction).GetMethod(
+            nameof(MergeRuntime),
+            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)!;
+        ilGenerator.Emit(OpCodes.Call, helper);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
@@ -619,7 +796,40 @@ public sealed class JsonMergeFunction : BaseGlobalFunction
 
     protected override object ExecuteInVMInternal(object?[] arguments)
     {
-        return "";
+        return MergeRuntime(arguments);
+    }
+
+    public static string MergeRuntime(object?[] arguments)
+    {
+        if (arguments.Length == 0)
+        {
+            throw new InvalidOperationException("JSON对象数组不能为空");
+        }
+
+        var merged = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var arg in arguments)
+        {
+            if (arg is not string json)
+            {
+                throw new InvalidOperationException("所有参数必须是字符串类型");
+            }
+
+            using var doc = JsonDocument.Parse(json);
+            var root = doc.RootElement;
+
+            if (root.ValueKind != JsonValueKind.Object)
+            {
+                throw new InvalidOperationException("只能合并JSON对象");
+            }
+
+            foreach (var property in root.EnumerateObject())
+            {
+                merged[property.Name] = JsonSerializer.Deserialize<object>(property.Value.GetRawText());
+            }
+        }
+
+        return JsonSerializer.Serialize(merged, DefaultOptions);
     }
 }
 
@@ -642,25 +852,7 @@ public sealed class JsonCompareFunction : BaseGlobalFunction
             return new BoolLangValue();
         }
 
-        var json1 = json1Str.Value;
-        var json2 = json2Str.Value;
-
-        if (string.IsNullOrEmpty(json1) || string.IsNullOrEmpty(json2))
-        {
-            return new BoolLangValue(json1 == json2);
-        }
-
-        try
-        {
-            var doc1 = JsonDocument.Parse(json1);
-            var doc2 = JsonDocument.Parse(json2);
-            var isEqual = CompareJsonElements(doc1.RootElement, doc2.RootElement);
-            return new BoolLangValue(isEqual);
-        }
-        catch
-        {
-            return new BoolLangValue();
-        }
+        return new BoolLangValue(CompareRuntime(json1Str.Value, json2Str.Value));
     }
 
     private static bool CompareJsonElements(JsonElement element1, JsonElement element2)
@@ -719,7 +911,20 @@ public sealed class JsonCompareFunction : BaseGlobalFunction
 
     protected override void GenerateIlInternal(List<LangExpression> parameters, ILGenerator ilGenerator, LocalManager local, SourcePosition position)
     {
-        ilGenerator.Emit(OpCodes.Ldc_I4_0);
+        for (int i = 0; i < 2; i++)
+        {
+            parameters[i].Accept(AST.Visitor.RuntimeVisitors.CreateCompiler(ilGenerator, local));
+            var argType = parameters[i].Accept(new AST.Visitor.TypeInferenceVisitor(local));
+            if (argType is { IsValueType: true })
+            {
+                ilGenerator.Emit(OpCodes.Box, argType);
+            }
+        }
+
+        var helper = typeof(JsonCompareFunction).GetMethod(
+            nameof(CompareRuntime),
+            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)!;
+        ilGenerator.Emit(OpCodes.Call, helper);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
@@ -729,7 +934,33 @@ public sealed class JsonCompareFunction : BaseGlobalFunction
 
     protected override object ExecuteInVMInternal(object?[] arguments)
     {
-        return false;
+        return CompareRuntime(
+            arguments.Length > 0 ? arguments[0] : null,
+            arguments.Length > 1 ? arguments[1] : null);
+    }
+
+    public static bool CompareRuntime(object? json1Arg, object? json2Arg)
+    {
+        if (json1Arg is not string json1 || json2Arg is not string json2)
+        {
+            return false;
+        }
+
+        if (string.IsNullOrEmpty(json1) || string.IsNullOrEmpty(json2))
+        {
+            return json1 == json2;
+        }
+
+        try
+        {
+            using var doc1 = JsonDocument.Parse(json1);
+            using var doc2 = JsonDocument.Parse(json2);
+            return CompareJsonElements(doc1.RootElement, doc2.RootElement);
+        }
+        catch
+        {
+            return false;
+        }
     }
 }
 
@@ -772,30 +1003,7 @@ public sealed class JsonGetValueFunction : BaseGlobalFunction
 
         try
         {
-            var doc = JsonDocument.Parse(json);
-            var current = doc.RootElement;
-            var pathParts = path.Split('.');
-
-            foreach (var part in pathParts)
-            {
-                if (part.Contains('[') && part.Contains(']'))
-                {
-                    // 处理数组访问，例如: items[0]
-                    var arrayPart = part.Split('[', ']');
-                    var arrayName = arrayPart[0];
-                    var index = int.Parse(arrayPart[1]);
-
-                    current = current.GetProperty(arrayName);
-                    current = current[index];
-                }
-                else
-                {
-                    // 处理对象属性访问，例如: user
-                    current = current.GetProperty(part);
-                }
-            }
-
-            return new StringLangValue(current.GetRawText());
+            return new StringLangValue(GetValueRuntime(json, path));
         }
         catch (Exception ex)
         {
@@ -805,7 +1013,20 @@ public sealed class JsonGetValueFunction : BaseGlobalFunction
 
     protected override void GenerateIlInternal(List<LangExpression> parameters, ILGenerator ilGenerator, LocalManager local, SourcePosition position)
     {
-        ilGenerator.Emit(OpCodes.Ldstr, "");
+        for (int i = 0; i < 2; i++)
+        {
+            parameters[i].Accept(AST.Visitor.RuntimeVisitors.CreateCompiler(ilGenerator, local));
+            var argType = parameters[i].Accept(new AST.Visitor.TypeInferenceVisitor(local));
+            if (argType is { IsValueType: true })
+            {
+                ilGenerator.Emit(OpCodes.Box, argType);
+            }
+        }
+
+        var helper = typeof(JsonGetValueFunction).GetMethod(
+            nameof(GetValueRuntime),
+            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)!;
+        ilGenerator.Emit(OpCodes.Call, helper);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
@@ -815,6 +1036,56 @@ public sealed class JsonGetValueFunction : BaseGlobalFunction
 
     protected override object ExecuteInVMInternal(object?[] arguments)
     {
-        return "";
+        return GetValueRuntime(
+            arguments.Length > 0 ? arguments[0] : null,
+            arguments.Length > 1 ? arguments[1] : null);
+    }
+
+    public static string GetValueRuntime(object? jsonArg, object? pathArg)
+    {
+        if (jsonArg is not string json)
+        {
+            throw new InvalidOperationException("JSON参数必须是字符串类型");
+        }
+
+        if (pathArg is not string path)
+        {
+            throw new InvalidOperationException("JSON路径必须是字符串类型");
+        }
+
+        if (string.IsNullOrEmpty(json))
+        {
+            throw new InvalidOperationException("JSON字符串不能为空");
+        }
+
+        if (string.IsNullOrEmpty(path))
+        {
+            throw new InvalidOperationException("JSON路径不能为空");
+        }
+
+        using var doc = JsonDocument.Parse(json);
+        var current = doc.RootElement;
+        var pathParts = path.Split('.');
+
+        foreach (var part in pathParts)
+        {
+            if (part.Contains('[') && part.Contains(']'))
+            {
+                // 处理数组访问，例如: items[0]
+                var arrayPart = part.Split('[', ']');
+                var arrayName = arrayPart[0];
+                var index = int.Parse(arrayPart[1]);
+
+                current = current.GetProperty(arrayName);
+                current = current[index];
+            }
+            else
+            {
+                // 处理对象属性访问，例如: user
+                current = current.GetProperty(part);
+            }
+        }
+
+        return current.GetRawText();
     }
 }

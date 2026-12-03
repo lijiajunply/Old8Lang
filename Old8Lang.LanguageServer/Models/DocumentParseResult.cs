@@ -22,9 +22,14 @@ public class DocumentParseResult
     public required string Text { get; set; }
 
     /// <summary>
-    /// 文档版本号（由 DocumentManager 递增分配，用于后台诊断竞态过滤）
+    /// 内部单调版本号（由 DocumentManager 递增分配，用于后台诊断竞态过滤）
     /// </summary>
     public long Version { get; set; }
+
+    /// <summary>
+    /// LSP 客户端文档版本号（来自 didOpen / didChange 的 TextDocument.Version，用于丢弃过期诊断与回传 PublishDiagnosticsParams.Version）
+    /// </summary>
+    public int? DocumentVersion { get; set; }
 
     /// <summary>
     /// 词法分析的 Token 列表（赋值时自动失效并按需重建按行索引）

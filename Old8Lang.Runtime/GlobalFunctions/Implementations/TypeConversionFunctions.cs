@@ -337,8 +337,22 @@ public sealed class CharFunction : BaseGlobalFunction
             return;
         }
 
-        // object -> char 或者 int -> char
-        if (paramType == typeof(object) || paramType == typeof(int))
+        // int -> char
+        if (paramType == typeof(int))
+        {
+            ilGenerator.Emit(OpCodes.Call, GlobalMethodInfoCache.GetMethod(typeof(Convert), "ToChar", [typeof(int)])!);
+            return;
+        }
+
+        // long -> char
+        if (paramType == typeof(long))
+        {
+            ilGenerator.Emit(OpCodes.Call, GlobalMethodInfoCache.GetMethod(typeof(Convert), "ToChar", [typeof(long)])!);
+            return;
+        }
+
+        // object -> char
+        if (paramType == typeof(object))
         {
             ilGenerator.Emit(OpCodes.Call, GlobalMethodInfoCache.GetMethod(typeof(Convert), "ToChar", [typeof(object)])!);
             return;
@@ -349,7 +363,7 @@ public sealed class CharFunction : BaseGlobalFunction
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
     {
-        return typeof(double);
+        return typeof(char);
     }
 
     protected override object ExecuteInVMInternal(object?[] arguments)

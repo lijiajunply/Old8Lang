@@ -38,14 +38,14 @@ public class TypeIsInterfaceMethod : BaseInstanceMethod
         ilGenerator.Emit(OpCodes.Call, helperMethod!);
     }
 
-    public static BoolLangValue IsInterfaceHelper(TypeLangValue typeValue, VariateManager manager)
+    public static bool IsInterfaceHelper(TypeLangValue typeValue, VariateManager? manager)
     {
-        return new BoolLangValue(typeValue.IsInterface(manager));
+        return typeValue.IsInterface(manager ?? new VariateManager());
     }
 
     protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
     {
-        return typeof(BoolLangValue);
+        return typeof(bool);
     }
 
     protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
@@ -85,14 +85,14 @@ public class TypeIsPrimitiveMethod : BaseInstanceMethod
         ilGenerator.Emit(OpCodes.Call, helperMethod!);
     }
 
-    public static BoolLangValue IsPrimitiveHelper(TypeLangValue typeValue)
+    public static bool IsPrimitiveHelper(TypeLangValue typeValue)
     {
-        return new BoolLangValue(typeValue.IsPrimitive());
+        return typeValue.IsPrimitive();
     }
 
     protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
     {
-        return typeof(BoolLangValue);
+        return typeof(bool);
     }
 
     protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
@@ -129,14 +129,14 @@ public class TypeIsGenericMethod : BaseInstanceMethod
         ilGenerator.Emit(OpCodes.Call, helperMethod!);
     }
 
-    public static BoolLangValue IsGenericHelper(TypeLangValue typeValue, VariateManager manager)
+    public static bool IsGenericHelper(TypeLangValue typeValue, VariateManager? manager)
     {
-        return new BoolLangValue(typeValue.IsGeneric(manager));
+        return typeValue.IsGeneric(manager ?? new VariateManager());
     }
 
     protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
     {
-        return typeof(BoolLangValue);
+        return typeof(bool);
     }
 
     protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
@@ -185,14 +185,14 @@ public class TypeIsAssignableFromMethod : BaseInstanceMethod
         ilGenerator.Emit(OpCodes.Call, helperMethod!);
     }
 
-    public static BoolLangValue IsAssignableFromHelper(TypeLangValue typeValue, TypeLangValue otherType, VariateManager manager)
+    public static bool IsAssignableFromHelper(TypeLangValue typeValue, TypeLangValue otherType, VariateManager? manager)
     {
-        return new BoolLangValue(typeValue.IsAssignableFrom(otherType, manager));
+        return typeValue.IsAssignableFrom(otherType, manager ?? new VariateManager());
     }
 
     protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
     {
-        return typeof(BoolLangValue);
+        return typeof(bool);
     }
 
     protected override object ExecuteInVMInternal(object? instance, object?[] arguments)

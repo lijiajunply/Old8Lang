@@ -76,40 +76,103 @@ public class ConstantPool : IEnumerable<object>
 
         foreach (var constant in _constants)
         {
-            if (constant is int intValue)
-            {
+            WriteConstantValue(writer, constant);
+        }
+    }
+
+    private static void WriteConstantValue(BinaryWriter writer, object? constant)
+    {
+        switch (constant)
+        {
+            case null:
+                writer.Write((byte)0);
+                break;
+            case int intValue:
                 writer.Write((byte)1);
                 writer.Write(intValue);
-            }
-            else if (constant is long longValue)
-            {
+                break;
+            case long longValue:
                 writer.Write((byte)2);
                 writer.Write(longValue);
-            }
-            else if (constant is double doubleValue)
-            {
+                break;
+            case double doubleValue:
                 writer.Write((byte)3);
                 writer.Write(doubleValue);
-            }
-            else if (constant is string stringValue)
-            {
+                break;
+            case string stringValue:
                 writer.Write((byte)4);
                 writer.Write(stringValue);
-            }
-            else if (constant is bool boolValue)
-            {
+                break;
+            case bool boolValue:
                 writer.Write((byte)5);
                 writer.Write(boolValue);
-            }
-            else if (constant is char charValue)
-            {
+                break;
+            case char charValue:
                 writer.Write((byte)6);
                 writer.Write(charValue);
-            }
-            else
-            {
+                break;
+            case string[] stringArray:
+                writer.Write((byte)8);
+                writer.Write(stringArray.Length);
+                foreach (var element in stringArray)
+                {
+                    writer.Write(element);
+                }
+                break;
+            case object?[] objectArray:
+                writer.Write((byte)7);
+                writer.Write(objectArray.Length);
+                foreach (var element in objectArray)
+                {
+                    WriteConstantValue(writer, element);
+                }
+                break;
+            default:
                 throw new NotSupportedException($"不支持的常量类型: {constant.GetType()}");
+        }
+    }
+
+    private static object? ReadConstantValue(BinaryReader reader)
+    {
+        byte type = reader.ReadByte();
+        switch (type)
+        {
+            case 0:
+                return null;
+            case 1:
+                return reader.ReadInt32();
+            case 2:
+                return reader.ReadInt64();
+            case 3:
+                return reader.ReadDouble();
+            case 4:
+                return reader.ReadString();
+            case 5:
+                return reader.ReadBoolean();
+            case 6:
+                return reader.ReadChar();
+            case 7:
+            {
+                int length = reader.ReadInt32();
+                var array = new object?[length];
+                for (int i = 0; i < length; i++)
+                {
+                    array[i] = ReadConstantValue(reader);
+                }
+                return array;
             }
+            case 8:
+            {
+                int length = reader.ReadInt32();
+                var array = new string[length];
+                for (int i = 0; i < length; i++)
+                {
+                    array[i] = reader.ReadString();
+                }
+                return array;
+            }
+            default:
+                throw new InvalidOperationException($"未知的常量类型: {type}");
         }
     }
 
@@ -123,17 +186,8 @@ public class ConstantPool : IEnumerable<object>
 
         for (int i = 0; i < count; i++)
         {
-            byte type = reader.ReadByte();
-            object constant = type switch
-            {
-                1 => reader.ReadInt32(),
-                2 => reader.ReadInt64(),
-                3 => reader.ReadDouble(),
-                4 => reader.ReadString(),
-                5 => reader.ReadBoolean(),
-                6 => reader.ReadChar(),
-                _ => throw new InvalidOperationException($"未知的常量类型: {type}")
-            };
+            object constant = ReadConstantValue(reader)
+                ?? throw new InvalidOperationException("常量池顶层元素不能为 null");
 
             pool._constants.Add(constant);
             pool._vmConstants.Add(VmValue.FromObject(constant));

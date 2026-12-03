@@ -270,8 +270,7 @@ old8lang init -y
 
 ## 环境特定的脚本
 
-脚本定义在顶层 `scripts`，值是命令行的第一个词加参数，第一个词只能是 `-s`、`-f`、`-il`（或 `-c`）
-或 `run`——**不能带 `old8lang` 前缀**，否则 `run` 会报「脚本中的命令 'old8lang' 未找到或不支持」：
+脚本定义在顶层 `scripts`，值是子命令加参数，支持 `-s`、`-f`、`-il`（或 `-c`）、`-vm`、`build-dll`（`-dll`/`compile-dll`）或 `run`；推荐省略 `old8lang` 前缀（若历史配置带有前导 `old8lang` / `Old8Lang.App`，`run <脚本名>` 也会自动剥离兼容）：
 
 ```json
 {
@@ -284,8 +283,7 @@ old8lang init -y
 }
 ```
 
-- `run src/main.old8` 会按顶层 `old8lang.runtime` 选择解释或 IL 模式；但 `run` 的文件模式**不解析**
-  `--env`、`-d`、`--perf`，这些参数会被丢弃。要指定环境就用 `-f ... --env`。
+- `run src/main.old8` 会按顶层 `old8lang.runtime` 选择解释或 IL 模式，并将文件名后的选项（如 `--env`、`--perf`、`-D`）透传给目标执行命令。
 - `old8lang.environments.*.scripts` 只存在于配置里，**不会被 `run` 合并生效**（已记录为待修缺口）；
   也不存在 `--watch` 参数。
 

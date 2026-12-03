@@ -9,17 +9,33 @@
 
 ---
 
+## 2026-12-03（三端边角对齐与工具链收尾）
+
+**语法**
+
+- 虚拟机模式 `&&` / `||` 补齐短路求值，与解释器及 IL 模式语义一致。
+- 解释器模式同步生成器支持在 C 风格 `for` 循环中使用 `yield`。
+
+**API**
+
+- `init` 生成的 `o8package.json` 脚本模板统一省略 `old8lang` 前缀；`run <脚本名>` 兼容历史 `old8lang`/`Old8Lang.App` 前缀，新增 `-vm` / `build-dll` 脚本分发，并将文件名后的 `--env`、`--perf`、`-D` 选项透传给目标命令。
+- IL 模式补齐 `Task.Await()`、`Char(int)`、`GetType(string)`、`IsInstanceOf`/`HasMember`、`Len(Dict())`/`Dict().Count()`，并统一 `Type.IsClass()` / `IsInterface()` / `IsPrimitive()` / `IsGeneric()` / `IsAssignableFrom()` 返回原生 `bool`。
+- IL 与虚拟机模式补齐全部扩展 JSON 全局函数（`JsonDeserialize`、`JsonDeserializeFromFile`、`JsonSerializeToFile`、`JsonIsValid`、`JsonMinify`、`JsonPrettify`、`JsonMerge`、`JsonCompare`、`JsonGetValue`）。
+- 虚拟机模式字符串 `PadLeft`/`PadRight` 支持第二个填充字符参数，运算符重载支持 Mixin 方法，`.o8c` 字节码序列化支持枚举/数组常量与类 Mixin 元数据往返。
+
 ## 2026-12-03（IL CLI DLL 输出与工具链增强）
 
 **语法**
 
 - IL 模式增强类型推断覆盖：异步函数支持从调用点推断无注解参数类型；作为已知委托实参传入的 Lambda 支持反向推断参数类型。
+- 虚拟机模式 `&&` / `||` 与解释器、IL 对齐短路求值语义；解释器同步生成器支持 C 风格 `for` 循环内 `yield`。
 
 **API**
 
 - 新增 `build-dll`（别名 `-dll`、`compile-dll`）命令行入口：支持将 `.old8`/`.ol` 源码编译为标准 .NET CLI `.dll`（`--type exe` 可直接通过 `dotnet <out>.dll` 独立运行，`--type lib` 导出顶层静态函数与用户定义类供 C# 等 .NET 语言引用），支持 `-o/--output`、`--name`、`--namespace`、`--entry-class`、`--no-runtimeconfig`、`--no-deps`、`--no-copy-runtime` 选项。
 - `-il` 新增 `--disasm-all` 与 `--disasm-filter <名称>` 选项，支持反汇编全部已编译方法或按名称筛选，并在运行摘要中输出 `IL Compile Time`。
-- `run` 命令新增 `--mode <il|f|vm|s>` 与 `-vm` 模式切换支持。
+- `run` 命令新增 `--mode <il|f|vm|s>` 与 `-vm` 模式切换支持；`init` 生成的 `scripts` 统一省略 `old8lang` 前缀，`run <脚本名>` 自动兼容历史 `old8lang`/`Old8Lang.App` 前缀并透传文件参数后的选项（如 `--env`、`--perf`、`-D`）。
+- IL 与虚拟机模式补齐扩展 JSON 全局函数（`JsonIsValid`、`JsonDeserialize`、`JsonDeserializeFromFile`、`JsonSerializeToFile`、`JsonPrettify`、`JsonMinify`、`JsonMerge`、`JsonCompare`、`JsonGetValue`）；IL 模式对齐 `Task.Await()`、`Char(int)`、`Dict()`、`GetType(string)`、`IsInstanceOf`/`HasMember` 与 `TypeLangValue.IsClass()` 等返回原生布尔；虚拟机模式对齐 `PadLeft`/`PadRight` 填充字符参数与 Mixin 运算符重载。
 
 ## 2026-11-28（运算符重载三端对齐）
 

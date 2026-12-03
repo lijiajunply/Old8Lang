@@ -62,8 +62,11 @@ public sealed class GetTypeFunction : BaseGlobalFunction
         // 加载类型名参数
         parameters[0].Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
 
-        // 调用 ReflectionHelper.GetType(string)
-        var method = GlobalMethodInfoCache.GetMethod(typeof(ReflectionHelper), nameof(ReflectionHelper.GetType));
+        // 调用 ReflectionHelper.GetType(string)（显式指定参数签名，避免与 object.GetType() 重载歧义）
+        var method = GlobalMethodInfoCache.GetMethod(
+            typeof(ReflectionHelper),
+            nameof(ReflectionHelper.GetType),
+            [typeof(string)]);
         ilGenerator.Emit(OpCodes.Call, method!);
     }
 

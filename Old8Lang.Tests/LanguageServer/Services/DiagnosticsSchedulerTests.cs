@@ -137,4 +137,140 @@ public class DiagnosticsSchedulerTests
         Assert.Empty(list[^1].Diagnostics);
         Assert.Null(documentManager.GetDocument(uri.ToString()));
     }
+
+    [Fact]
+    public async Task RapidDidChanges_PublishCarriesLatestVersionAndDropsStaleVersions()
+    {
+        var documentManager = new DocumentManager();
+        using var scheduler = new DiagnosticsScheduler(documentManager, new DiagnosticsSchedulerOptions
+        {
+            DebounceDelay = TimeSpan.FromMilliseconds(100),
+            RunInBackground = true
+        });
+
+        var published = new ConcurrentQueue<PublishDiagnosticsParams>();
+        var finalReceived = new TaskCompletionSource<PublishDiagnosticsParams>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var textDocument = new Mock<ITextDocumentLanguageServer>();
+        textDocument
+            .Setup(x => x.SendNotification(It.IsAny<IRequest>()))
+            .Callback<IRequest>(req =>
+            {
+                if (req is PublishDiagnosticsParams p)
+                {
+                    published.Enqueue(p);
+                    if (p.Version == 3)
+                    {
+                        finalReceived.TrySetResult(p);
+                    }
+                }
+            });
+
+        var facade = new Mock<ILanguageServerFacade>();
+        facade.SetupGet(x => x.TextDocument).Returns(textDocument.Object);
+
+        var handler = new TextDocumentSyncHandler(documentManager, facade.Object, scheduler);
+        var uri = DocumentUri.From("file:///version-guard.old8");
+
+        await handler.Handle(new DidOpenTextDocumentParams
+        {
+            TextDocument = new TextDocumentItem
+            {
+                Uri = uri,
+                LanguageId = "old8lang",
+                Version = 1,
+                Text = "x <- 1\nPrintLine(x)\n"
+            }
+        }, CancellationToken.None);
+
+        // 连续两次快速 didChange：v2 有错误，v3 已修复
+        await handler.Handle(new DidChangeTextDocumentParams
+        {
+            TextDocument = new OptionalVersionedTextDocumentIdentifier { Uri = uri, Version = 2 },
+            ContentChanges = new Container<TextDocumentContentChangeEvent>(
+                new TextDocumentContentChangeEvent { Text = "x <- brokenVar\n" })
+        }, CancellationToken.None);
+
+        await handler.Handle(new DidChangeTextDocumentParams
+        {
+            TextDocument = new OptionalVersionedTextDocumentIdentifier { Uri = uri, Version = 3 },
+            ContentChanges = new Container<TextDocumentContentChangeEvent>(
+                new TextDocumentContentChangeEvent { Text = "x <- 100\nPrintLine(x)\n" })
+        }, CancellationToken.None);
+
+        // 乱序到达的旧版本 v2 应直接被忽略
+        await handler.Handle(new DidChangeTextDocumentParams
+        {
+            TextDocument = new OptionalVersionedTextDocumentIdentifier { Uri = uri, Version = 2 },
+            ContentChanges = new Container<TextDocumentContentChangeEvent>(
+                new TextDocumentContentChangeEvent { Text = "x <- staleLateV2\n" })
+        }, CancellationToken.None);
+
+        var finalDiag = await finalReceived.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await Task.Delay(150);
+
+        Assert.Equal(3, finalDiag.Version);
+        Assert.Empty(finalDiag.Diagnostics);
+
+        var list = published.ToArray();
+        // 绝不应出现 v2 的闪烁诊断
+        Assert.DoesNotContain(list, p => p.Version == 2);
+        Assert.Equal(1, list[0].Version);
+        Assert.Equal(3, list[^1].Version);
+
+        // 文档最新内容仍保持 v3
+        var doc = documentManager.GetDocument(uri.ToString());
+        Assert.NotNull(doc);
+        Assert.Equal(3, doc.DocumentVersion);
+        Assert.Equal("x <- 100\nPrintLine(x)\n", doc.Text);
+    }
+
+    [Fact]
+    public async Task ReopenAfterClose_ResetsDocumentVersionTracking()
+    {
+        var documentManager = new DocumentManager();
+        using var scheduler = new DiagnosticsScheduler(documentManager, new DiagnosticsSchedulerOptions
+        {
+            DebounceDelay = TimeSpan.Zero,
+            RunInBackground = false
+        });
+
+        var published = new List<PublishDiagnosticsParams>();
+        var textDocument = new Mock<ITextDocumentLanguageServer>();
+        textDocument
+            .Setup(x => x.SendNotification(It.IsAny<IRequest>()))
+            .Callback<IRequest>(req =>
+            {
+                if (req is PublishDiagnosticsParams p)
+                {
+                    published.Add(p);
+                }
+            });
+
+        var facade = new Mock<ILanguageServerFacade>();
+        facade.SetupGet(x => x.TextDocument).Returns(textDocument.Object);
+
+        var handler = new TextDocumentSyncHandler(documentManager, facade.Object, scheduler);
+        var uri = DocumentUri.From("file:///reopen-version.old8");
+
+        await handler.Handle(new DidOpenTextDocumentParams
+        {
+            TextDocument = new TextDocumentItem { Uri = uri, LanguageId = "old8lang", Version = 5, Text = "a <- 1\n" }
+        }, CancellationToken.None);
+
+        await handler.Handle(new DidCloseTextDocumentParams
+        {
+            TextDocument = new TextDocumentIdentifier { Uri = uri }
+        }, CancellationToken.None);
+
+        // 重新打开后版本号从 1 重新开始，不应被关闭前的 v5 拦住
+        await handler.Handle(new DidOpenTextDocumentParams
+        {
+            TextDocument = new TextDocumentItem { Uri = uri, LanguageId = "old8lang", Version = 1, Text = "a <- badSym\n" }
+        }, CancellationToken.None);
+
+        Assert.Equal(3, published.Count);
+        Assert.Equal(5, published[0].Version);
+        Assert.Equal(1, published[2].Version);
+        Assert.Contains(published[2].Diagnostics, d => d.Message.Contains("badSym"));
+    }
 }

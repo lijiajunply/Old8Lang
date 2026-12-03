@@ -71,6 +71,20 @@ public sealed class LenFunction : BaseGlobalFunction
             return;
         }
 
+        // 语言级集合值（DictionaryLangValue / ListLangValue / ArrayLangValue 等）实现 ILangList.GetLength()
+        if (typeof(ILangList).IsAssignableFrom(lenType))
+        {
+            ilGenerator.Emit(OpCodes.Callvirt, typeof(ILangList).GetMethod(nameof(ILangList.GetLength))!);
+            return;
+        }
+
+        // 兼容实现 ILangList 的运行时集合值（如 DictionaryLangValue / ListLangValue）
+        if (typeof(ILangList).IsAssignableFrom(lenType))
+        {
+            ilGenerator.Emit(OpCodes.Callvirt, typeof(ILangList).GetMethod(nameof(ILangList.GetLength))!);
+            return;
+        }
+
         // 静态类型为 object（未加注解的局部变量、集合索引结果等）时无法在编译期确定
         // Length/Count 成员，改为运行期按实际值求长度。这里不能再压 Ldc_I4_0：
         // 参数值已经压栈，直接返回会留下悬空栈值，生成无效 IL。

@@ -46,14 +46,14 @@ public class TypeIsClassMethod : BaseInstanceMethod
     /// <summary>
     /// 辅助方法：判断是否为类
     /// </summary>
-    public static BoolLangValue IsClassHelper(TypeLangValue typeValue, VariateManager manager)
+    public static bool IsClassHelper(TypeLangValue typeValue, VariateManager? manager)
     {
-        return new BoolLangValue(typeValue.IsClass(manager));
+        return typeValue.IsClass(manager ?? new VariateManager());
     }
 
     protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
     {
-        return typeof(BoolLangValue);
+        return typeof(bool);
     }
 
     protected override object ExecuteInVMInternal(object? instance, object?[] arguments)

@@ -82,10 +82,17 @@ public class StringPadLeftMethod : BaseInstanceMethod
 
     protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
-        if (instance is string str && arguments.Length > 0 && arguments[0] is int width)
+        if (instance is string str && arguments.Length > 0 && arguments[0] is int or long)
         {
-            if (arguments.Length > 1 && arguments[1] is char paddingChar)
-                return str.PadLeft(width, paddingChar);
+            int width = Convert.ToInt32(arguments[0]);
+            if (arguments.Length > 1)
+            {
+                if (arguments[1] is char paddingChar)
+                    return str.PadLeft(width, paddingChar);
+                if (arguments[1] is string padStr && padStr.Length > 0)
+                    return str.PadLeft(width, padStr[0]);
+                throw new ArgumentException("PadLeft 方法的第二个参数必须是字符或非空字符串");
+            }
             return str.PadLeft(width);
         }
         throw new ArgumentException("参数类型错误");

@@ -225,6 +225,16 @@ public class ClassMetadata
         foreach (var interfaceName in InterfaceNames)
             writer.Write(interfaceName);
 
+        // 实现的接口列表
+        writer.Write(ImplementsInterfaces.Count);
+        foreach (var interfaceName in ImplementsInterfaces)
+            writer.Write(interfaceName);
+
+        // 混入的 Mixin 列表
+        writer.Write(Mixins.Count);
+        foreach (var mixinName in Mixins)
+            writer.Write(mixinName);
+
         // 实例字段
         writer.Write(Fields.Count);
         foreach (var field in Fields)
@@ -285,6 +295,16 @@ public class ClassMetadata
         int interfaceCount = reader.ReadInt32();
         for (int i = 0; i < interfaceCount; i++)
             classMetadata.InterfaceNames.Add(reader.ReadString());
+
+        // 实现的接口列表
+        int implInterfaceCount = reader.ReadInt32();
+        for (int i = 0; i < implInterfaceCount; i++)
+            classMetadata.ImplementsInterfaces.Add(reader.ReadString());
+
+        // 混入的 Mixin 列表
+        int mixinCount = reader.ReadInt32();
+        for (int i = 0; i < mixinCount; i++)
+            classMetadata.Mixins.Add(reader.ReadString());
 
         // 实例字段
         int fieldCount = reader.ReadInt32();

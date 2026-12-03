@@ -216,7 +216,13 @@ public class GeneratorAstScanner
                 break;
 
             case ForStatement forStmt:
-                // 扫描初始化、条件、迭代、循环体（使用索引访问）
+                // 注册 C 风格 for 的循环初始化变量，确保跨 yield 暂停时能持久化与恢复
+                if (forStmt.Init.Id is not null && !string.IsNullOrEmpty(forStmt.Init.Id.IdName))
+                {
+                    result.LocalVariables.Add(forStmt.Init.Id.IdName);
+                }
+
+                // 扫描循环体（使用索引访问）
                 for (int i = 0; i < forStmt.Count; i++)
                 {
                     var child = forStmt[i];

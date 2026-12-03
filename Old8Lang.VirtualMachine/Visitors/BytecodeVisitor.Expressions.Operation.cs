@@ -181,6 +181,44 @@ public partial class BytecodeVisitor
             return null;
         }
 
+        // 特殊处理逻辑短路运算符 (&& / ||)：避免求值右侧表达式并保持布尔类型校验
+        if (node.Opera == LangTokenType.And || node.Opera == LangTokenType.Or)
+        {
+            bool isAnd = node.Opera == LangTokenType.And;
+            var leftExpr = node.Left;
+            var rightExpr = node.Right;
+
+            if (leftExpr != null)
+            {
+                leftExpr.Accept(this);
+                if (!IsGuaranteedBoolExpression(leftExpr))
+                {
+                    Emit(OpCode.LoadConst, _compiler.ConstantPool.AddConstant(isAnd));
+                    Emit(isAnd ? OpCode.And : OpCode.Or);
+                }
+            }
+
+            // 复制左侧布尔值作为短路时的最终结果，条件满足时直接跳过右侧求值
+            Emit(OpCode.Dup);
+            int shortCircuitJump = GetCurrentPosition();
+            Emit(isAnd ? OpCode.JumpIfFalse : OpCode.JumpIfTrue, -1);
+
+            // 未短路：丢弃左侧值并求值右侧表达式
+            Emit(OpCode.Pop);
+            if (rightExpr != null)
+            {
+                rightExpr.Accept(this);
+                if (!IsGuaranteedBoolExpression(rightExpr))
+                {
+                    Emit(OpCode.LoadConst, _compiler.ConstantPool.AddConstant(isAnd));
+                    Emit(isAnd ? OpCode.And : OpCode.Or);
+                }
+            }
+
+            PatchJump(shortCircuitJump, GetCurrentPosition());
+            return null;
+        }
+
         // 检查是否是一元运算符
         bool isUnaryOperator = node.Opera == LangTokenType.Exclamation || // !
                                 node is { Opera: LangTokenType.Minus, Left: null }; // 一元负号
@@ -268,5 +306,24 @@ public partial class BytecodeVisitor
         return null;
     }
 
-
+    private static bool IsGuaranteedBoolExpression(LangExpression expr)
+    {
+        return expr switch
+        {
+            BoolLangValue => true,
+            ILiteralSyntax { Kind: LiteralKind.Bool } => true,
+            Operation { Opera: LangTokenType.Equals
+                or LangTokenType.NotEquals
+                or LangTokenType.GreaterThan
+                or LangTokenType.LessThan
+                or LangTokenType.GreaterThanEquals
+                or LangTokenType.LessThanEquals
+                or LangTokenType.And
+                or LangTokenType.Or
+                or LangTokenType.Exclamation
+                or LangTokenType.Is
+                or LangTokenType.In } => true,
+            _ => false
+        };
+    }
 }

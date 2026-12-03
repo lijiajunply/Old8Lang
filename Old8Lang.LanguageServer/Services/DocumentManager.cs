@@ -18,11 +18,15 @@ public class DocumentManager
     {
         public required string Text { get; init; }
         public required long Version { get; init; }
+        public int? DocumentVersion { get; init; }
     }
 
     private readonly ConcurrentDictionary<string, DocumentParseResult> Documents = new();
     private readonly ConcurrentDictionary<string, StagedDocument> _stagedTexts = new();
+    private readonly ConcurrentDictionary<string, long> _latestInternalVersions = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, int> _latestDocumentVersions = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, object> _parseLocks = new();
+    private readonly Lock _versionGate = new();
     [ThreadStatic]
     private static HashSet<string>? _parsingUrisOnThread;
     private long _versionSequence;
@@ -49,17 +53,86 @@ public class DocumentManager
 
     /// <summary>
     /// 暂存最新文档文本（O(1)，不执行解析），返回单调递增版本号。
+    /// 若传入的 LSP 客户端版本号落后于该文档已知的最新版本号，则拒绝暂存并返回 -1。
     /// 供防抖诊断调度器在 didChange 入口调用。
     /// </summary>
-    public long StageDocumentText(string uri, string text)
+    public long StageDocumentText(string uri, string text, int? documentVersion = null, bool resetDocumentVersion = false)
     {
-        var version = Interlocked.Increment(ref _versionSequence);
-        _stagedTexts[uri] = new StagedDocument
+        lock (_versionGate)
         {
-            Text = text,
-            Version = version
-        };
-        return version;
+            if (documentVersion.HasValue)
+            {
+                if (!resetDocumentVersion &&
+                    _latestDocumentVersions.TryGetValue(uri, out var existingDocVersion) &&
+                    documentVersion.Value < existingDocVersion)
+                {
+                    return -1;
+                }
+
+                _latestDocumentVersions[uri] = documentVersion.Value;
+            }
+            else if (resetDocumentVersion)
+            {
+                _latestDocumentVersions.TryRemove(uri, out _);
+            }
+
+            var effectiveDocumentVersion = documentVersion ??
+                (_latestDocumentVersions.TryGetValue(uri, out var currentDocVersion) ? currentDocVersion : (int?)null);
+
+            var version = Interlocked.Increment(ref _versionSequence);
+            _latestInternalVersions[uri] = version;
+            _stagedTexts[uri] = new StagedDocument
+            {
+                Text = text,
+                Version = version,
+                DocumentVersion = effectiveDocumentVersion
+            };
+            return version;
+        }
+    }
+
+    /// <summary>
+    /// 校验给定的解析结果是否仍为该文档当前最新版本（未被后续编辑超越且文档未关闭）。
+    /// </summary>
+    public bool IsLatestVersion(string uri, DocumentParseResult result)
+    {
+        lock (_versionGate)
+        {
+            if (!_latestInternalVersions.TryGetValue(uri, out var latestInternal))
+            {
+                return false;
+            }
+
+            if (result.Version < latestInternal)
+            {
+                return false;
+            }
+
+            if (_stagedTexts.TryGetValue(uri, out var staged) && staged.Version > result.Version)
+            {
+                return false;
+            }
+
+            if (result.DocumentVersion.HasValue &&
+                _latestDocumentVersions.TryGetValue(uri, out var latestDocVersion) &&
+                result.DocumentVersion.Value < latestDocVersion)
+            {
+                return false;
+            }
+
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// 获取文档最近一次已知的 LSP 客户端版本号
+    /// </summary>
+    public int? GetLatestDocumentVersion(string uri)
+    {
+        lock (_versionGate)
+        {
+            return _latestDocumentVersions.TryGetValue(uri, out var version) ? version : null;
+        }
     }
 
     /// <summary>
@@ -78,14 +151,25 @@ public class DocumentManager
     /// <summary>
     /// 打开或更新文档（立即解析并缓存）
     /// </summary>
-    public DocumentParseResult UpdateDocument(string uri, string text, CancellationToken cancellationToken = default)
+    public DocumentParseResult UpdateDocument(
+        string uri,
+        string text,
+        CancellationToken cancellationToken = default,
+        int? documentVersion = null,
+        bool resetDocumentVersion = false)
     {
-        var version = StageDocumentText(uri, text);
+        var version = StageDocumentText(uri, text, documentVersion, resetDocumentVersion);
+        if (version < 0)
+        {
+            return EnsureUpToDate(uri, cancellationToken) ?? ParseDocument(uri, text, 0, documentVersion, cancellationToken);
+        }
+
+        var effectiveDocVersion = documentVersion ?? GetLatestDocumentVersion(uri);
         var parseLock = _parseLocks.GetOrAdd(uri, _ => new object());
 
         lock (parseLock)
         {
-            return ParseAndCommitLocked(uri, text, version, cancellationToken);
+            return ParseAndCommitLocked(uri, text, version, effectiveDocVersion, cancellationToken);
         }
     }
 
@@ -119,7 +203,7 @@ public class DocumentManager
                 return current;
             }
 
-            return ParseAndCommitLocked(uri, staged.Text, staged.Version, cancellationToken);
+            return ParseAndCommitLocked(uri, staged.Text, staged.Version, staged.DocumentVersion, cancellationToken);
         }
     }
 
@@ -127,13 +211,27 @@ public class DocumentManager
         string uri,
         string text,
         long version,
+        int? documentVersion,
         CancellationToken cancellationToken)
     {
         _parsingUrisOnThread ??= new HashSet<string>(StringComparer.Ordinal);
         _parsingUrisOnThread.Add(uri);
         try
         {
-            var result = ParseDocument(uri, text, version, cancellationToken);
+            var result = ParseDocument(uri, text, version, documentVersion, cancellationToken);
+
+            // 若文档在解析期间已关闭，不再写回缓存，避免复活已关闭文档
+            bool stillOpen;
+            lock (_versionGate)
+            {
+                stillOpen = _latestInternalVersions.ContainsKey(uri);
+            }
+
+            if (!stillOpen)
+            {
+                return result;
+            }
+
             Documents.AddOrUpdate(
                 uri,
                 result,
@@ -187,7 +285,12 @@ public class DocumentManager
     /// </summary>
     public void CloseDocument(string uri)
     {
-        _stagedTexts.TryRemove(uri, out _);
+        lock (_versionGate)
+        {
+            _latestInternalVersions.TryRemove(uri, out _);
+            _latestDocumentVersions.TryRemove(uri, out _);
+            _stagedTexts.TryRemove(uri, out _);
+        }
         Documents.TryRemove(uri, out _);
         _parseLocks.TryRemove(uri, out _);
     }
@@ -195,7 +298,12 @@ public class DocumentManager
     /// <summary>
     /// 解析文档
     /// </summary>
-    private DocumentParseResult ParseDocument(string uri, string text, long version, CancellationToken cancellationToken)
+    private DocumentParseResult ParseDocument(
+        string uri,
+        string text,
+        long version,
+        int? documentVersion,
+        CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
@@ -204,6 +312,7 @@ public class DocumentManager
             Uri = uri,
             Text = text,
             Version = version,
+            DocumentVersion = documentVersion,
             Diagnostics = []
         };
 

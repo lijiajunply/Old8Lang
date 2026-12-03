@@ -116,21 +116,35 @@ public class RunCommand : ICommand
         
         // 解析脚本命令参数
         var scriptArgs = ParseScriptCommand(scriptCommand, args.Skip(1).ToArray());
-        
+
+        // 自动剥离历史模板或用户手写的前导 CLI 命令名（old8lang / Old8Lang.App）
+        if (scriptArgs.Length > 0 && IsCliExecutablePrefix(scriptArgs[0]))
+        {
+            scriptArgs = scriptArgs.Skip(1).ToArray();
+        }
+
+        if (scriptArgs.Length == 0)
+        {
+            Console.WriteLine($"错误: 脚本 '{scriptName}' 的命令内容为空");
+            return 1;
+        }
+
         // 执行脚本命令
         var commandName = scriptArgs[0];
         var commandArgs = scriptArgs.Skip(1).ToArray();
-        
+
         // 获取命令实例
         ICommand? command = commandName switch
         {
             "-s" => new SyntaxTestCommand(),
             "-f" => new FromFileCommand(),
-            "-il" or "-c" => new CompilerCommand(),
+            "-il" or "-c" or "compile" => new CompilerCommand(),
+            "-vm" => new VMCommand(),
+            "build-dll" or "-dll" or "compile-dll" => new BuildDllCommand(),
             "run" => new RunCommand(),
             _ => null
         };
-        
+
         if (command == null)
         {
             Console.WriteLine($"错误: 脚本中的命令 '{commandName}' 未找到或不支持");
@@ -147,6 +161,7 @@ public class RunCommand : ICommand
     {
         string mode;
         string filePath;
+        int trailingArgsStart;
 
         // 检测是否在项目中以获取默认运行模式
         var currentDir = Directory.GetCurrentDirectory();
@@ -163,13 +178,15 @@ public class RunCommand : ICommand
                 _ => "-f"
             };
             filePath = args[2];
+            trailingArgsStart = 3;
         }
         else if (args.Length == 1)
         {
             // 只有一个参数，假设是文件路径
             mode = "-f"; // 默认解释模式
             filePath = args[0];
-            
+            trailingArgsStart = 1;
+
             // 如果在项目中，使用项目配置的运行时模式
             if (IsIlRuntime(projectConfig))
             {
@@ -181,6 +198,7 @@ public class RunCommand : ICommand
             // 第一个参数是模式，第二个是文件路径
             mode = args[0];
             filePath = args[1];
+            trailingArgsStart = 2;
 
             // 验证模式参数
             if (mode != "-s" && mode != "-f" && mode != "-il" && mode != "-c" && mode != "-vm")
@@ -188,7 +206,8 @@ public class RunCommand : ICommand
                 // 第一个参数不是模式参数，假设是文件路径，使用项目配置或默认模式
                 mode = "-f";
                 filePath = args[0];
-                
+                trailingArgsStart = 1;
+
                 // 如果在项目中，使用项目配置的运行时模式
                 if (IsIlRuntime(projectConfig))
                 {
@@ -227,15 +246,23 @@ public class RunCommand : ICommand
             "-vm" => new VMCommand(),
             _ => null
         };
-        
+
         if (command == null)
         {
             Console.WriteLine($"错误: 不支持的模式 '{mode}'");
             return 1;
         }
 
-        var commandArgs = new[] { filePath };
+        string[] commandArgs = trailingArgsStart < args.Length
+            ? [filePath, .. args[trailingArgsStart..]]
+            : [filePath];
         return command.Execute(commandArgs);
+    }
+
+    private static bool IsCliExecutablePrefix(string token)
+    {
+        return token.Equals("old8lang", StringComparison.OrdinalIgnoreCase)
+            || token.Equals("old8lang.app", StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>

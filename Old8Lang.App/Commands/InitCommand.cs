@@ -114,10 +114,10 @@ public class InitCommand : ICommand
             References = [],
             Scripts = new Dictionary<string, string>
             {
-                ["start"] = "old8lang run src/main.old8",
-                ["test"] = "old8lang run tests/test_main.old8",
-                ["dev"] = "old8lang run src/main.old8 --env development",
-                ["prod"] = "old8lang run src/main.old8 --env production"
+                ["start"] = "run src/main.old8",
+                ["test"] = "run tests/test_main.old8",
+                ["dev"] = "-f src/main.old8 --env development",
+                ["prod"] = "-f src/main.old8 --env production"
             }
         };
     }
@@ -174,10 +174,10 @@ public class InitCommand : ICommand
             References = [],
             Scripts = new Dictionary<string, string>
             {
-                ["start"] = $"old8lang run {main}",
-                ["test"] = "old8lang run tests/test_main.old8",
-                ["dev"] = $"old8lang run {main} --env development",
-                ["prod"] = $"old8lang run {main} --env production"
+                ["start"] = $"run {main}",
+                ["test"] = "run tests/test_main.old8",
+                ["dev"] = $"-f {main} --env development",
+                ["prod"] = $"-f {main} --env production"
             }
         };
     }
@@ -311,7 +311,10 @@ old8lang run tests/test_main.old8
         {
             case "library":
                 config.Main = "src/index.old8";
-                config.Scripts["build"] = "old8lang compile src/index.old8";
+                config.Scripts["start"] = "run src/index.old8";
+                config.Scripts["dev"] = "-f src/index.old8 --env development";
+                config.Scripts["prod"] = "-f src/index.old8 --env production";
+                config.Scripts["build"] = "build-dll src/index.old8";
                 CommandHelper.PrintInfo("应用库模板");
                 break;
 

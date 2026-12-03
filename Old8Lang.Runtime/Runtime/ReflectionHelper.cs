@@ -171,6 +171,10 @@ public static class ReflectionHelper
                 }
             }
         }
+        if (obj is not null)
+        {
+            return HasClrField(obj.GetType(), memberName) || HasClrMethod(obj.GetType(), memberName);
+        }
         return false;
     }
 
@@ -612,6 +616,110 @@ public static class ReflectionHelper
         {
             return instance.ClassName == className;
         }
+        if (obj is not null && !string.IsNullOrEmpty(className))
+        {
+            var type = obj.GetType();
+            // 沿继承链检查自身与父类
+            for (var current = type; current is not null && current != typeof(object); current = current.BaseType)
+            {
+                if (MatchesClrTypeName(current, className))
+                {
+                    return true;
+                }
+            }
+
+            // 检查实现的接口
+            foreach (var iface in type.GetInterfaces())
+            {
+                if (MatchesClrTypeName(iface, className))
+                {
+                    return true;
+                }
+            }
+
+            // 兜底匹配 Old8Lang 逻辑类型名（例如内置值类型）
+            if (string.Equals(VMReflectionHelper.DescribeValueType(obj), className, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static bool MatchesClrTypeName(Type type, string expectedName)
+    {
+        if (type.Name == expectedName)
+        {
+            return true;
+        }
+
+        // 泛型 CLR 类型名形如 Box`1，兼容按基名 Box 匹配
+        var tickIndex = type.Name.IndexOf('`');
+        if (tickIndex > 0 && type.Name[..tickIndex] == expectedName)
+        {
+            return true;
+        }
+
+        // IL 特化泛型类名可能形如 Box$int，兼容按基名匹配
+        var dollarIndex = type.Name.IndexOf('$');
+        if (dollarIndex > 0 && type.Name[..dollarIndex] == expectedName)
+        {
+            return true;
+        }
+
+        return false;
+    }
+
+    private static bool HasClrField(Type type, string fieldName)
+    {
+        const BindingFlags flags = BindingFlags.Public | BindingFlags.NonPublic |
+                                   BindingFlags.Instance | BindingFlags.Static |
+                                   BindingFlags.DeclaredOnly;
+        for (var current = type; current is not null && current != typeof(object); current = current.BaseType)
+        {
+            if (current.GetField(fieldName, flags) is not null ||
+                current.GetProperty(fieldName, flags) is not null)
+            {
+                return true;
+            }
+        }
+
+        var template = TypeTemplate.FindType(type.Name);
+        if (template is not null)
+        {
+            var metadata = template.BuildMetadata(new VariateManager());
+            if (metadata.FieldTable.ContainsField(fieldName))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool HasClrMethod(Type type, string methodName)
+    {
+        const BindingFlags flags = BindingFlags.Public | BindingFlags.NonPublic |
+                                   BindingFlags.Instance | BindingFlags.Static |
+                                   BindingFlags.DeclaredOnly;
+        for (var current = type; current is not null && current != typeof(object); current = current.BaseType)
+        {
+            if (current.GetMethods(flags).Any(m => !m.IsSpecialName && m.Name == methodName))
+            {
+                return true;
+            }
+        }
+
+        var template = TypeTemplate.FindType(type.Name);
+        if (template is not null)
+        {
+            var metadata = template.BuildMetadata(new VariateManager());
+            if (metadata.MethodTable.ContainsMethod(methodName))
+            {
+                return true;
+            }
+        }
+
         return false;
     }
 
@@ -635,6 +743,10 @@ public static class ReflectionHelper
                     return VMReflectionHelper.HasMethod(vm, classMetadata, methodName);
                 }
             }
+        }
+        if (obj is not null)
+        {
+            return HasClrMethod(obj.GetType(), methodName);
         }
         return false;
     }
@@ -660,6 +772,10 @@ public static class ReflectionHelper
                 }
             }
         }
+        if (obj is not null)
+        {
+            return HasClrField(obj.GetType(), fieldName);
+        }
         return false;
     }
 
@@ -669,11 +785,17 @@ public static class ReflectionHelper
     public static TypeLangValue GetType(string typeName)
     {
         var template = TypeTemplate.FindType(typeName);
-        if (template is null)
+        if (template is not null)
         {
-            throw new InvalidOperationException($"找不到类型: {typeName}");
+            return new TypeLangValue(template);
         }
-        return new TypeLangValue(template);
+
+        if (TypeLangValue.TryResolveBuiltinTypeName(typeName, out var builtinName))
+        {
+            return new TypeLangValue(builtinName);
+        }
+
+        throw new InvalidOperationException($"找不到类型: {typeName}");
     }
 
     /// <summary>

@@ -13,7 +13,7 @@ namespace Old8Lang.InstanceMethods.Implementations.Task;
 /// <summary>
 /// Task.Await() - 等待任务完成并返回结果（阻塞）
 /// </summary>
-public class TaskAwaitMethod : BaseInstanceMethod
+public class TaskAwaitMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
 {
     public override string[] Names => ["Await", "await", "Wait", "wait"];
     public override Type TargetType => typeof(TaskLangValue);
@@ -32,21 +32,71 @@ public class TaskAwaitMethod : BaseInstanceMethod
         ILGenerator ilGenerator, LocalManager local, SourcePosition position)
     {
         instance.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        var helperMethod = typeof(TaskAwaitMethod).GetMethod(nameof(AwaitHelper),
-            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
+        var instanceType = instance.Accept(new TypeInferenceVisitor(local));
+        if (instanceType is { IsValueType: true })
+        {
+            ilGenerator.Emit(OpCodes.Box, instanceType);
+        }
+
+        var helperMethod = typeof(TaskAwaitMethod).GetMethod(
+            nameof(AwaitAnyTaskHelper),
+            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static,
+            [typeof(object)]);
         ilGenerator.Emit(OpCodes.Call, helperMethod!);
     }
 
     public static object? AwaitHelper(Task<object> task)
     {
+        return AwaitAnyTaskHelper(task);
+    }
+
+    public static object? AwaitAnyTaskHelper(object? taskObj)
+    {
         try
         {
-            return task.Result;
+            switch (taskObj)
+            {
+                case null:
+                    throw new ArgumentNullException(nameof(taskObj), "无法对 null 调用 Await()");
+                case TaskLangValue taskLangValue:
+                {
+                    var awaited = taskLangValue.Await();
+                    return IlValueBridge.Unwrap(awaited);
+                }
+                case Task<object> objectTask:
+                    return objectTask.GetAwaiter().GetResult();
+                case System.Threading.Tasks.Task nativeTask:
+                {
+                    nativeTask.GetAwaiter().GetResult();
+                    var taskType = nativeTask.GetType();
+                    if (taskType.IsGenericType)
+                    {
+                        var resultProp = taskType.GetProperty("Result");
+                        if (resultProp != null)
+                        {
+                            // 排除 VoidTaskResult（非泛型 Task 的内部状态机结果类型）
+                            if (resultProp.PropertyType.Name == "VoidTaskResult")
+                            {
+                                return null;
+                            }
+                            return resultProp.GetValue(nativeTask);
+                        }
+                    }
+
+                    return null;
+                }
+                default:
+                    throw new ArgumentException($"Await 方法的实例必须是 Task 类型，实际为 {taskObj.GetType().Name}");
+            }
         }
         catch (AggregateException aggEx)
         {
             var innerException = aggEx.InnerException ?? aggEx;
             throw innerException;
+        }
+        catch (System.Reflection.TargetInvocationException tie) when (tie.InnerException != null)
+        {
+            throw tie.InnerException;
         }
     }
 

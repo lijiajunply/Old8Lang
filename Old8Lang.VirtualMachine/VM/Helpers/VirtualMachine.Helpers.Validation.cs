@@ -259,12 +259,21 @@ public partial class VirtualMachine
     }
 
     /// <summary>
-    /// 执行函数并获取结果（用于异步调用）
+    /// 执行函数并获取结果（用于异步调用与运算符重载分发）
     /// </summary>
     public object? ExecuteFunctionAndGetResult(FunctionMetadata function, object?[] args)
     {
-        CallFunction(function, args);
-        return Stack.Count > 0 ? Stack.PopObject() : null;
+        return ExecuteFunctionAndGetResult(function, args, constantPool: null);
+    }
+
+    public object? ExecuteFunctionAndGetResult(
+        FunctionMetadata function,
+        object?[] args,
+        ConstantPool? constantPool)
+    {
+        int stackBefore = Stack.Count;
+        CallFunction(function, args, constantPool);
+        return Stack.Count > stackBefore ? Stack.PopObject() : null;
     }
 
     public object? ExecuteClosureAndGetResult(

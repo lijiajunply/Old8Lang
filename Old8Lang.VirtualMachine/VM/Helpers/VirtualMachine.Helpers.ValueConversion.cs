@@ -129,43 +129,123 @@ public partial class VirtualMachine
     }
 
     /// <summary>
-    /// 尝试调用 BytecodeObjectInstance 的运算符重载方法
+    /// 在对象类继承链与已混入 Mixin 中查找运算符重载方法（同时支持主文件与导入模块中的类）。
     /// </summary>
-
-    private FunctionMetadata? FindOperatorMethodInHierarchy(string className, string methodName)
+    private FunctionMetadata? FindOperatorMethodInHierarchy(
+        BytecodeObjectInstance obj,
+        string methodName,
+        out ConstantPool? moduleConstantPool)
     {
-        var currentName = className;
-        var guard = 0;
-        while (!string.IsNullOrEmpty(currentName) && guard++ < 64)
+        moduleConstantPool = null;
+        var ownerFile = ResolveClassBytecodeFile(obj, out var initialMetadata);
+        if (ownerFile != _bytecodeFile)
         {
-            var classMetadata = _bytecodeFile.Classes.FirstOrDefault(c => c.Name == currentName);
-            if (classMetadata == null)
-                return null;
+            moduleConstantPool = ownerFile.ConstantPool;
+        }
 
-            var method = classMetadata.Methods.FirstOrDefault(m => m.Name == methodName);
+        var current = initialMetadata ?? ownerFile.Classes.FirstOrDefault(c => c.Name == obj.ClassName);
+        var guard = 0;
+        var visitedMixins = new HashSet<string>(StringComparer.Ordinal);
+        var collectedMixins = new List<string>();
+
+        while (current != null && guard++ < 64)
+        {
+            var method = current.Methods.FirstOrDefault(m => m.Name == methodName);
             if (method != null)
                 return method.Function;
 
-            currentName = classMetadata.BaseClassName;
+            foreach (var mixinName in current.Mixins)
+            {
+                if (visitedMixins.Add(mixinName))
+                {
+                    collectedMixins.Add(mixinName);
+                }
+            }
+
+            current = string.IsNullOrEmpty(current.BaseClassName)
+                ? null
+                : ownerFile.Classes.FirstOrDefault(c => c.Name == current.BaseClassName)
+                  ?? _bytecodeFile.Classes.FirstOrDefault(c => c.Name == current.BaseClassName);
+        }
+
+        // 回退到实例已记录的 Mixin 列表（含递归父 Mixin）
+        foreach (var mixinName in obj.Mixins)
+        {
+            if (visitedMixins.Add(mixinName))
+            {
+                collectedMixins.Add(mixinName);
+            }
+        }
+
+        for (int i = 0; i < collectedMixins.Count; i++)
+        {
+            var mixinName = collectedMixins[i];
+            var mixin = ownerFile.Mixins.FirstOrDefault(m => m.Name == mixinName)
+                ?? _bytecodeFile.Mixins.FirstOrDefault(m => m.Name == mixinName);
+            if (mixin == null)
+                continue;
+
+            var mixinMethod = mixin.Methods.FirstOrDefault(m => m.Name == methodName);
+            if (mixinMethod != null)
+                return mixinMethod.Function;
+
+            foreach (var parentMixin in mixin.Mixins)
+            {
+                if (visitedMixins.Add(parentMixin))
+                {
+                    collectedMixins.Add(parentMixin);
+                }
+            }
         }
 
         return null;
     }
 
+    private BytecodeFile ResolveClassBytecodeFile(BytecodeObjectInstance obj, out ClassMetadata? metadata)
+    {
+        metadata = obj.Metadata;
+        if (metadata != null)
+        {
+            if (_bytecodeFile.Classes.Contains(metadata))
+                return _bytecodeFile;
+
+            var owningModule = FindClassModule(metadata);
+            if (owningModule != null)
+                return owningModule.BytecodeFile;
+        }
+
+        var mainClass = _bytecodeFile.Classes.FirstOrDefault(c => c.Name == obj.ClassName);
+        if (mainClass != null)
+        {
+            metadata ??= mainClass;
+            return _bytecodeFile;
+        }
+
+        foreach (var moduleName in _moduleRegistry.GetLoadedModuleNames())
+        {
+            var module = _moduleRegistry.GetModule(moduleName);
+            if (module == null)
+                continue;
+
+            var modClass = module.BytecodeFile.Classes.FirstOrDefault(c => c.Name == obj.ClassName);
+            if (modClass != null)
+            {
+                metadata ??= modClass;
+                return module.BytecodeFile;
+            }
+        }
+
+        return _bytecodeFile;
+    }
+
     private object? TryCallOperatorMethod(BytecodeObjectInstance obj, string methodName, object? operand)
     {
-        var func = FindOperatorMethodInHierarchy(obj.ClassName, methodName);
-        if (func == null)
-            return null;
-
-        // 调用方法（第一个参数是 this，第二个参数是操作数）
-        var args = new object?[] { obj, operand };
-        return ExecuteFunctionAndGetResult(func, args);
+        return TryCallOperatorMethod(obj, methodName, operand, out var result) ? result : null;
     }
 
     private bool TryCallOperatorMethod(BytecodeObjectInstance obj, string methodName, object? operand, out object? result)
     {
-        var func = FindOperatorMethodInHierarchy(obj.ClassName, methodName);
+        var func = FindOperatorMethodInHierarchy(obj, methodName, out var moduleConstantPool);
         if (func == null)
         {
             result = null;
@@ -173,13 +253,13 @@ public partial class VirtualMachine
         }
 
         var args = new object?[] { obj, operand };
-        result = ExecuteFunctionAndGetResult(func, args);
+        result = ExecuteFunctionAndGetResult(func, args, moduleConstantPool);
         return true;
     }
 
     private bool TryCallUnaryOperatorMethod(BytecodeObjectInstance obj, string methodName, out object? result)
     {
-        var func = FindOperatorMethodInHierarchy(obj.ClassName, methodName);
+        var func = FindOperatorMethodInHierarchy(obj, methodName, out var moduleConstantPool);
         if (func == null)
         {
             result = null;
@@ -187,13 +267,13 @@ public partial class VirtualMachine
         }
 
         var args = new object?[] { obj };
-        result = ExecuteFunctionAndGetResult(func, args);
+        result = ExecuteFunctionAndGetResult(func, args, moduleConstantPool);
         return true;
     }
 
     private bool TryCallBinaryOperatorMethod(BytecodeObjectInstance obj, string methodName, object? arg1, object? arg2, out object? result)
     {
-        var func = FindOperatorMethodInHierarchy(obj.ClassName, methodName);
+        var func = FindOperatorMethodInHierarchy(obj, methodName, out var moduleConstantPool);
         if (func == null)
         {
             result = null;
@@ -201,7 +281,7 @@ public partial class VirtualMachine
         }
 
         var args = new object?[] { obj, arg1, arg2 };
-        result = ExecuteFunctionAndGetResult(func, args);
+        result = ExecuteFunctionAndGetResult(func, args, moduleConstantPool);
         return true;
     }
 

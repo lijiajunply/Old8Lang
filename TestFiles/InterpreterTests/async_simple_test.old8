@@ -38,9 +38,11 @@ async func flakyTask() {
 }
 
 retryResult <- await flakyTask().Retry(3, 100)
+endTime <- GetUnixTimeMilliseconds()
 PrintLine("Retry 结果: " + retryResult)
 
-// 断言验证
-Assert.True(startTime > 1796225056612.147217 && startTime < 1796228649065.852783)
+// 断言验证（相对时间差与合理 Unix 毫秒时间戳下界）
+Assert.True(startTime > 1700000000000)
+Assert.True(endTime >= startTime + 150)
 Assert.Equal("重试成功", retryResult)
 Assert.NotNull(result)

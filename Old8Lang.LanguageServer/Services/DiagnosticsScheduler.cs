@@ -28,6 +28,9 @@ public sealed class DiagnosticsScheduler(
     {
         public CancellationTokenSource? Cts;
         public long Generation;
+        public long LastPublishedVersion;
+        public int? LastPublishedDocumentVersion;
+        public Lock PublishLock { get; } = new();
     }
 
     private readonly DiagnosticsSchedulerOptions _options = options ?? new DiagnosticsSchedulerOptions();
@@ -44,26 +47,36 @@ public sealed class DiagnosticsScheduler(
     /// <summary>
     /// 调度一次防抖的后台诊断更新（用于 didChange）。
     /// 立即暂存最新文本并取消该 URI 上之前的挂起任务，避免阻塞消息循环。
+    /// 若传入的客户端文档版本号落后于已知最新版本，则直接丢弃。
     /// </summary>
     public Task ScheduleAsync(
         string uri,
         string text,
         Action<string, DocumentParseResult> publishDiagnostics,
-        CancellationToken requestCancellation = default)
+        CancellationToken requestCancellation = default,
+        int? documentVersion = null)
     {
         if (_disposed)
         {
             return Task.CompletedTask;
         }
 
-        // 先以 O(1) 暂存最新文本，保证若补全/悬停立即到达能按需拿到最新内容
-        var version = documentManager.StageDocumentText(uri, text);
+        // 先以 O(1) 暂存最新文本，保证若补全/悬停立即到达能按需拿到最新内容；
+        // 若客户端文档版本号已过期则返回 -1，直接丢弃该过期变更。
+        var version = documentManager.StageDocumentText(uri, text, documentVersion);
+        if (version < 0)
+        {
+            return Task.CompletedTask;
+        }
 
         if (!_options.RunInBackground && _options.DebounceDelay <= TimeSpan.Zero)
         {
-            CancelInternal(uri);
-            var immediateResult = documentManager.UpdateDocument(uri, text, requestCancellation);
-            publishDiagnostics(uri, immediateResult);
+            CancelInternal(uri, resetPublishedVersion: false);
+            var immediateResult = documentManager.EnsureUpToDate(uri, requestCancellation);
+            if (immediateResult != null)
+            {
+                TryPublishIfLatest(uri, immediateResult, expectedGeneration: null, publishDiagnostics);
+            }
             return Task.CompletedTask;
         }
 
@@ -99,13 +112,13 @@ public sealed class DiagnosticsScheduler(
                     return;
                 }
 
-                // 确认版本号未落后于最新暂存版本
-                if (result.Version < version)
+                // 确认版本号未落后于当前调度版本且仍为文档最新版本
+                if (result.Version < version || !documentManager.IsLatestVersion(uri, result))
                 {
                     return;
                 }
 
-                publishDiagnostics(uri, result);
+                TryPublishIfLatest(uri, result, generation, publishDiagnostics);
             }
             catch (OperationCanceledException)
             {
@@ -127,14 +140,21 @@ public sealed class DiagnosticsScheduler(
         string uri,
         string? text,
         Action<string, DocumentParseResult> publishDiagnostics,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        int? documentVersion = null,
+        bool resetDocumentVersion = false)
     {
-        CancelInternal(uri);
+        CancelInternal(uri, resetPublishedVersion: resetDocumentVersion);
 
         DocumentParseResult? result;
         if (text != null)
         {
-            result = documentManager.UpdateDocument(uri, text, cancellationToken);
+            result = documentManager.UpdateDocument(
+                uri,
+                text,
+                cancellationToken,
+                documentVersion,
+                resetDocumentVersion);
         }
         else
         {
@@ -143,7 +163,7 @@ public sealed class DiagnosticsScheduler(
 
         if (result != null)
         {
-            publishDiagnostics(uri, result);
+            TryPublishIfLatest(uri, result, expectedGeneration: null, publishDiagnostics);
         }
 
         return result;
@@ -154,10 +174,59 @@ public sealed class DiagnosticsScheduler(
     /// </summary>
     public void Cancel(string uri)
     {
-        CancelInternal(uri);
+        CancelInternal(uri, resetPublishedVersion: true);
     }
 
-    private void CancelInternal(string uri)
+    private void TryPublishIfLatest(
+        string uri,
+        DocumentParseResult result,
+        long? expectedGeneration,
+        Action<string, DocumentParseResult> publishDiagnostics)
+    {
+        var state = _states.GetOrAdd(uri, _ => new PendingState());
+        lock (state.PublishLock)
+        {
+            lock (_gate)
+            {
+                if (_disposed)
+                {
+                    return;
+                }
+
+                if (expectedGeneration.HasValue && state.Generation != expectedGeneration.Value)
+                {
+                    return;
+                }
+
+                if (!documentManager.IsLatestVersion(uri, result))
+                {
+                    return;
+                }
+
+                if (result.Version < state.LastPublishedVersion)
+                {
+                    return;
+                }
+
+                if (result.DocumentVersion.HasValue &&
+                    state.LastPublishedDocumentVersion.HasValue &&
+                    result.DocumentVersion.Value < state.LastPublishedDocumentVersion.Value)
+                {
+                    return;
+                }
+
+                state.LastPublishedVersion = result.Version;
+                if (result.DocumentVersion.HasValue)
+                {
+                    state.LastPublishedDocumentVersion = result.DocumentVersion;
+                }
+            }
+
+            publishDiagnostics(uri, result);
+        }
+    }
+
+    private void CancelInternal(string uri, bool resetPublishedVersion)
     {
         lock (_gate)
         {
@@ -166,6 +235,11 @@ public sealed class DiagnosticsScheduler(
                 state.Generation++;
                 CancelAndDispose(state.Cts);
                 state.Cts = null;
+                if (resetPublishedVersion)
+                {
+                    state.LastPublishedVersion = 0;
+                    state.LastPublishedDocumentVersion = null;
+                }
             }
         }
     }
