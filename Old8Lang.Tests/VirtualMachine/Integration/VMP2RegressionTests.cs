@@ -311,7 +311,10 @@ public class VMP2RegressionTests
 
         var report = vm.Profiler.GenerateReport();
         Assert.Contains("add", report);
-        Assert.Contains("LoadLocal", report);
+        Assert.True(
+            report.Contains("LoadLocal", StringComparison.Ordinal) ||
+            report.Contains("AddLocals", StringComparison.Ordinal),
+            $"期望性能报告包含局部操作指令，实际报告：\n{report}");
     }
 
     [Fact]

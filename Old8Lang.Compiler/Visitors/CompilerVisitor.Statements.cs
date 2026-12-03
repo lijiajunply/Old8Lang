@@ -545,7 +545,8 @@ public partial class CompilerVisitor
             if (fieldType is null && local.Globals is { } asyncGlobals && asyncGlobals.IsSlot(name))
             {
                 ilGenerator.Emit(OpCodes.Ldloc, value);
-                RuntimeGlobals.EmitStore(ilGenerator, name, asyncGlobals.GetType(name), valueType);
+                Old8Lang.Compiler.Persistence.PersistedAssemblyHelper.EmitStoreGlobal(
+                    ilGenerator, local, name, asyncGlobals.GetType(name), valueType);
                 return;
             }
 
@@ -586,7 +587,8 @@ public partial class CompilerVisitor
         {
             globals.Promote(name);
             ilGenerator.Emit(OpCodes.Ldloc, value);
-            RuntimeGlobals.EmitStore(ilGenerator, name, globals.GetType(name), valueType);
+            Old8Lang.Compiler.Persistence.PersistedAssemblyHelper.EmitStoreGlobal(
+                ilGenerator, local, name, globals.GetType(name), valueType);
             return;
         }
 
@@ -1330,7 +1332,8 @@ public partial class CompilerVisitor
                     }
                     else if (local.Globals is { } globals && globals.IsSlot(listItem.ListId.IdName))
                     {
-                        RuntimeGlobals.EmitStore(ilGenerator, listItem.ListId.IdName,
+                        Old8Lang.Compiler.Persistence.PersistedAssemblyHelper.EmitStoreGlobal(
+                            ilGenerator, local, listItem.ListId.IdName,
                             globals.GetType(listItem.ListId.IdName), typeof(object));
                     }
                     else

@@ -41,16 +41,51 @@ dotnet run --project Old8Lang.App -- -f scripts/app.old8 --perf --perf-output re
 ```
 
 ### 2. IL 模式 (IL Mode)
-将代码编译为 IL 并执行，性能更高，但要求更严格的类型注解。
+将代码编译为 IL 并执行，性能更高，并支持直接输出标准 .NET CLI `.dll` 程序集。
 
 ```bash
 dotnet run --project Old8Lang.App -- -il <文件路径> [选项]
 ```
 
-**示例**:
+**常用选项**:
 ```bash
+# 基本编译并执行
 dotnet run --project Old8Lang.App -- -il scripts/benchmark.old8
+
+# 打印入口方法 / 全部方法 / 按名称筛选的 IL 反汇编（穿插源码位置）
+dotnet run --project Old8Lang.App -- -il scripts/benchmark.old8 --disasm
+dotnet run --project Old8Lang.App -- -il scripts/benchmark.old8 --disasm-all
+dotnet run --project Old8Lang.App -- -il scripts/benchmark.old8 --disasm-filter fib
+
+# 使用 run 命令指定执行模式（il / f / vm / s）
+dotnet run --project Old8Lang.App -- run --mode il scripts/benchmark.old8
 ```
+
+### 2.1 编译为标准 .NET CLI DLL (`build-dll` / `-dll`)
+基于 .NET 10 `PersistedAssemblyBuilder` 将 Old8Lang 源码编译为可独立运行的可执行 `.dll` 或可供 C# 等 .NET 语言引用的类库 `.dll`。
+
+```bash
+# 编译为可执行程序集（默认生成 .dll、.runtimeconfig.json、.deps.json 并复制运行期依赖）
+dotnet run --project Old8Lang.App -- build-dll app.old8 -o dist/app.dll
+dotnet dist/app.dll
+
+# 编译为类库（导出顶层静态方法与用户定义类，供 C# 项目直接引用）
+dotnet run --project Old8Lang.App -- build-dll math.old8 --type lib --namespace MyLib --entry-class MathApi -o dist/MyLib.dll
+```
+
+`build-dll` 参数说明：
+
+| 参数 | 说明 |
+|------|------|
+| `-o, --output <路径>` | 输出 `.dll` 文件路径（默认同目录 `<文件名>.dll`） |
+| `--name <名称>` | 程序集名称（默认取输出文件名） |
+| `--type <exe\|lib>` | 输出类型：`exe`（默认，含 PE 入口点可用 `dotnet` 运行）或 `lib`（类库） |
+| `--namespace <命名空间>` | 导出入口类的命名空间 |
+| `--entry-class <类名>` | 承载顶层代码与顶层静态函数的类名（默认 `Old8Program`） |
+| `--no-runtimeconfig` | 不生成 `.runtimeconfig.json` |
+| `--no-deps` | 不生成 `.deps.json` |
+| `--no-copy-runtime` | 不复制运行期依赖程序集 |
+| `-D <SYMBOL>` | 定义预编译符号 |
 
 ### 3. 语法检查 (Syntax Check)
 仅解析代码语法，不执行。用于验证代码格式。

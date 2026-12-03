@@ -236,9 +236,177 @@ public partial class VirtualMachine
                 ExecuteDeferOperation(instruction, frame);
                 break;
 
+            // === 超级指令与热点特化指令 ===
+            case OpCode.IncLocal:
+            case OpCode.DecLocal:
+            case OpCode.AddLocalConst:
+            case OpCode.SubLocalConst:
+            case OpCode.AddLocals:
+            case OpCode.SubLocals:
+            case OpCode.MulLocals:
+            case OpCode.BranchIfNotEqual:
+            case OpCode.BranchIfEqual:
+            case OpCode.BranchIfGreaterEqual:
+            case OpCode.BranchIfGreater:
+            case OpCode.BranchIfLessEqual:
+            case OpCode.BranchIfLess:
+            case OpCode.LoadLocalAddStore:
+            case OpCode.AddLocalConstStore:
+                ExecuteSuperinstruction(instruction, frame);
+                break;
+
             default:
                 throw new InvalidOperationError(GetPosition(instruction), 
                     $"未知的指令: {instruction.OpCode}");
+        }
+    }
+
+    private void ExecuteSuperinstruction(Instruction instruction, CallFrame frame)
+    {
+        var stack = Stack;
+        var locals = frame.Locals;
+        var constantPool = frame.ConstantPool ?? _bytecodeFile.ConstantPool;
+
+        switch (instruction.OpCode)
+        {
+            case OpCode.IncLocal:
+            {
+                int localIdx = instruction.IntOperand;
+                var cur = locals[localIdx];
+                if (cur.Kind == VmValueKind.Int && cur.AsInt != int.MaxValue)
+                    locals[localIdx] = VmValue.FromInt(cur.AsInt + 1);
+                else if (cur.Kind == VmValueKind.UpValue)
+                    cur.AsUpValue.Value = Add(cur.AsUpValue.Value, VmValue.FromInt(1));
+                else
+                    locals[localIdx] = Add(cur, VmValue.FromInt(1));
+                break;
+            }
+            case OpCode.DecLocal:
+            {
+                int localIdx = instruction.IntOperand;
+                var cur = locals[localIdx];
+                if (cur.Kind == VmValueKind.Int && cur.AsInt != int.MinValue)
+                    locals[localIdx] = VmValue.FromInt(cur.AsInt - 1);
+                else if (cur.Kind == VmValueKind.UpValue)
+                    cur.AsUpValue.Value = Sub(cur.AsUpValue.Value, VmValue.FromInt(1));
+                else
+                    locals[localIdx] = Sub(cur, VmValue.FromInt(1));
+                break;
+            }
+            case OpCode.AddLocalConst:
+            {
+                int packed = instruction.IntOperand;
+                var lv = locals[(packed >> 16) & 0xFFFF];
+                if (lv.Kind == VmValueKind.UpValue) lv = lv.AsUpValue.Value;
+                stack.Push(Add(lv, constantPool.GetConstantValue(packed & 0xFFFF)));
+                break;
+            }
+            case OpCode.SubLocalConst:
+            {
+                int packed = instruction.IntOperand;
+                var lv = locals[(packed >> 16) & 0xFFFF];
+                if (lv.Kind == VmValueKind.UpValue) lv = lv.AsUpValue.Value;
+                stack.Push(Sub(lv, constantPool.GetConstantValue(packed & 0xFFFF)));
+                break;
+            }
+            case OpCode.AddLocals:
+            {
+                int packed = instruction.IntOperand;
+                var la = locals[(packed >> 16) & 0xFFFF];
+                if (la.Kind == VmValueKind.UpValue) la = la.AsUpValue.Value;
+                var lb = locals[packed & 0xFFFF];
+                if (lb.Kind == VmValueKind.UpValue) lb = lb.AsUpValue.Value;
+                stack.Push(Add(la, lb));
+                break;
+            }
+            case OpCode.SubLocals:
+            {
+                int packed = instruction.IntOperand;
+                var la = locals[(packed >> 16) & 0xFFFF];
+                if (la.Kind == VmValueKind.UpValue) la = la.AsUpValue.Value;
+                var lb = locals[packed & 0xFFFF];
+                if (lb.Kind == VmValueKind.UpValue) lb = lb.AsUpValue.Value;
+                stack.Push(Sub(la, lb));
+                break;
+            }
+            case OpCode.MulLocals:
+            {
+                int packed = instruction.IntOperand;
+                var la = locals[(packed >> 16) & 0xFFFF];
+                if (la.Kind == VmValueKind.UpValue) la = la.AsUpValue.Value;
+                var lb = locals[packed & 0xFFFF];
+                if (lb.Kind == VmValueKind.UpValue) lb = lb.AsUpValue.Value;
+                stack.Push(Mul(la, lb));
+                break;
+            }
+            case OpCode.LoadLocalAddStore:
+            {
+                int packed = instruction.IntOperand;
+                int dst = (packed >> 16) & 0xFFFF;
+                int src = packed & 0xFFFF;
+                var dstVal = locals[dst];
+                var srcVal = locals[src];
+                if (srcVal.Kind == VmValueKind.UpValue) srcVal = srcVal.AsUpValue.Value;
+                if (dstVal.Kind == VmValueKind.UpValue)
+                    dstVal.AsUpValue.Value = Add(dstVal.AsUpValue.Value, srcVal);
+                else
+                    locals[dst] = Add(dstVal, srcVal);
+                break;
+            }
+            case OpCode.AddLocalConstStore:
+            {
+                int packed = instruction.IntOperand;
+                int dst = (packed >> 16) & 0xFFFF;
+                var cv = constantPool.GetConstantValue(packed & 0xFFFF);
+                var dstVal = locals[dst];
+                if (dstVal.Kind == VmValueKind.UpValue)
+                    dstVal.AsUpValue.Value = Add(dstVal.AsUpValue.Value, cv);
+                else
+                    locals[dst] = Add(dstVal, cv);
+                break;
+            }
+            case OpCode.BranchIfNotEqual:
+            {
+                var b = stack.Pop();
+                var a = stack.Pop();
+                if (!Equals(a, b)) frame.IP = instruction.IntOperand;
+                break;
+            }
+            case OpCode.BranchIfEqual:
+            {
+                var b = stack.Pop();
+                var a = stack.Pop();
+                if (Equals(a, b)) frame.IP = instruction.IntOperand;
+                break;
+            }
+            case OpCode.BranchIfGreaterEqual:
+            {
+                var b = stack.Pop();
+                var a = stack.Pop();
+                if (!Less(a, b)) frame.IP = instruction.IntOperand;
+                break;
+            }
+            case OpCode.BranchIfGreater:
+            {
+                var b = stack.Pop();
+                var a = stack.Pop();
+                if (!LessEqual(a, b)) frame.IP = instruction.IntOperand;
+                break;
+            }
+            case OpCode.BranchIfLessEqual:
+            {
+                var b = stack.Pop();
+                var a = stack.Pop();
+                if (!Greater(a, b)) frame.IP = instruction.IntOperand;
+                break;
+            }
+            case OpCode.BranchIfLess:
+            {
+                var b = stack.Pop();
+                var a = stack.Pop();
+                if (!GreaterEqual(a, b)) frame.IP = instruction.IntOperand;
+                break;
+            }
         }
     }
 

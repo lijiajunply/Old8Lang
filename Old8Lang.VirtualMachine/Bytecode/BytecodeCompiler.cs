@@ -77,6 +77,11 @@ public class BytecodeCompiler : IBytecodeCompiler
     public bool EnableTypeChecking { get; set; } = true;
 
     /// <summary>
+    /// 是否启用字节码编译期优化遍（常量折叠、死代码消除、窥孔优化、超级指令融合、局部槽位压缩，默认：true）
+    /// </summary>
+    public bool EnableOptimization { get; set; } = true;
+
+    /// <summary>
     /// 是否启用类型推断（默认：true）
     /// </summary>
     public bool EnableTypeInference { get; set; } = true;
@@ -186,6 +191,11 @@ public class BytecodeCompiler : IBytecodeCompiler
 
         _bytecodeFile.Functions.Add(mainFunc);
         _bytecodeFile.EntryPointIndex = _bytecodeFile.Functions.Count - 1;
+
+        if (EnableOptimization)
+        {
+            Optimization.BytecodeOptimizer.Optimize(_bytecodeFile);
+        }
 
         return _bytecodeFile;
     }

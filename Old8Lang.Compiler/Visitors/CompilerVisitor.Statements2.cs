@@ -195,8 +195,26 @@ public partial class CompilerVisitor
         // 获取方法的名称
         var methodName = node.GetAsyncFuncValue().Id!.IdName;
 
-        // 使用参数的类型注解来确定参数类型
-        var parameterTypes = node.GetAsyncFuncValue().Ids!.Select(item => item.Accept(new TypeInferenceVisitor(local))).ToArray();
+        // 使用参数的类型注解来确定参数类型；无注解参数优先消费 TypeInferenceEngine 推断结果
+        var asyncIdsForTypes = node.GetAsyncFuncValue().Ids!;
+        local.InferredFunctionParamTypes.TryGetValue(methodName, out var inferredAsyncParams);
+        var parameterTypes = new Type?[asyncIdsForTypes.Count];
+        for (int i = 0; i < asyncIdsForTypes.Count; i++)
+        {
+            var item = asyncIdsForTypes[i];
+            if (string.IsNullOrEmpty(item.AssumptionType) &&
+                item.DefaultValue is null &&
+                inferredAsyncParams is not null &&
+                i < inferredAsyncParams.Length &&
+                inferredAsyncParams[i] is not null)
+            {
+                parameterTypes[i] = inferredAsyncParams[i];
+            }
+            else
+            {
+                parameterTypes[i] = item.Accept(new TypeInferenceVisitor(local));
+            }
+        }
 
         // 创建一个新的LocalManager实例，专门用于函数体的IL生成
         // 但需要保留DelegateVar、ClassVar等全局信息，以便函数内部可以调用其他函数；
@@ -205,7 +223,13 @@ public partial class CompilerVisitor
         {
             FilePath = local.FilePath,
             Interpreter = local.Interpreter,
-            Globals = local.Globals
+            Globals = local.Globals,
+            DynamicAssembly = local.DynamicAssembly,
+            DynamicModule = local.DynamicModule,
+            IsPersistedAssemblyMode = local.IsPersistedAssemblyMode,
+            PersistedTypeBuilder = local.PersistedTypeBuilder,
+            PersistedGlobalFields = local.PersistedGlobalFields,
+            PersistedStaticMethods = local.PersistedStaticMethods
         };
 
         foreach (var (key, value) in local.DelegateVar)
@@ -287,16 +311,34 @@ public partial class CompilerVisitor
             return null;
         }
 
-        // 定义新的动态方法
-        var dynamicMethod = new DynamicMethod(
-            methodName,
-            returnType,
-            parameterTypes!,
-            true
-        );
-
-        // 获取动态方法的IL生成器
-        var methodIl = dynamicMethod.GetILGenerator();
+        // 定义新的方法（持久化模式下定义在 PersistedTypeBuilder 上作为 public static 方法）
+        var paramTypeNames = string.Join("_", parameterTypes!.Select(t => t!.Name));
+        var delegateKey = $"{methodName}${paramTypeNames}";
+        System.Reflection.MethodInfo compiledAsyncMethod;
+        ILGenerator methodIl;
+        if (local.IsPersistedAssemblyMode && local.PersistedTypeBuilder is not null)
+        {
+            var methodBuilder = local.PersistedTypeBuilder.DefineMethod(
+                methodName,
+                System.Reflection.MethodAttributes.Public | System.Reflection.MethodAttributes.Static,
+                returnType,
+                parameterTypes!);
+            compiledAsyncMethod = methodBuilder;
+            methodIl = methodBuilder.GetILGenerator();
+            local.PersistedStaticMethods[delegateKey] = methodBuilder;
+        }
+        else
+        {
+            var dynamicMethod = new DynamicMethod(
+                methodName,
+                returnType,
+                parameterTypes!,
+                true
+            );
+            IlDebugMap.Current?.RegisterMethod(dynamicMethod);
+            compiledAsyncMethod = dynamicMethod;
+            methodIl = dynamicMethod.GetILGenerator();
+        }
 
         // 清空funcLocal，重新添加参数（这次使用真正的LocalBuilder）
         funcLocal.LocalVar.Clear();
@@ -326,14 +368,14 @@ public partial class CompilerVisitor
 
         // 将方法添加到本地变量管理器
         // 使用函数名+参数类型作为键，支持更准确的函数重载
-        var paramTypeNames = string.Join("_", parameterTypes!.Select(t => t!.Name));
-        var delegateKey = $"{methodName}${paramTypeNames}";
-        local.DelegateVar.TryAdd(delegateKey, dynamicMethod);
+        local.DelegateVar.TryAdd(delegateKey, compiledAsyncMethod);
 
-        funcLocal.DelegateVar.TryAdd(delegateKey, dynamicMethod);
-        if (Old8Lang.Compiler.Compiler.EnableAsyncStateMachineAwait)
+        funcLocal.DelegateVar.TryAdd(delegateKey, compiledAsyncMethod);
+        if (!local.IsPersistedAssemblyMode &&
+            compiledAsyncMethod is DynamicMethod dm &&
+            Old8Lang.Compiler.Compiler.EnableAsyncStateMachineAwait)
         {
-            CompiledDelegateRegistry.Register(delegateKey, dynamicMethod);
+            CompiledDelegateRegistry.Register(delegateKey, dm);
         }
 
         // 同时存储函数的参数列表信息
@@ -1388,7 +1430,13 @@ public partial class CompilerVisitor
         {
             FilePath = local.FilePath,
             Interpreter = local.Interpreter,
-            Globals = local.Globals
+            Globals = local.Globals,
+            DynamicAssembly = local.DynamicAssembly,
+            DynamicModule = local.DynamicModule,
+            IsPersistedAssemblyMode = local.IsPersistedAssemblyMode,
+            PersistedTypeBuilder = local.PersistedTypeBuilder,
+            PersistedGlobalFields = local.PersistedGlobalFields,
+            PersistedStaticMethods = local.PersistedStaticMethods
         };
 
         // 复制全局信息：委托、类、全局静态类、泛型函数
@@ -1516,17 +1564,6 @@ public partial class CompilerVisitor
             return null;
         }
 
-        // 定义新的方法
-        var dynamicMethod = new DynamicMethod(
-            methodName,
-            returnType,
-            parameterTypes!,
-            true
-        );
-
-        // 创建方法的 IL 发射器
-        var methodIl = dynamicMethod.GetILGenerator();
-
         // 【修复递归调用】在编译函数体之前，先将函数注册到 DelegateVar
         // 这样递归调用时就能找到自己的方法引用
         var delegateKey = methodName;
@@ -1536,17 +1573,44 @@ public partial class CompilerVisitor
             delegateKey = $"{methodName}${paramTypeNames}";
         }
 
+        // 定义新的方法（持久化模式下定义在 PersistedTypeBuilder 上作为 public static 方法）
+        System.Reflection.MethodInfo compiledFuncMethod;
+        ILGenerator methodIl;
+        if (local.IsPersistedAssemblyMode && local.PersistedTypeBuilder is not null)
+        {
+            var methodBuilder = local.PersistedTypeBuilder.DefineMethod(
+                methodName,
+                System.Reflection.MethodAttributes.Public | System.Reflection.MethodAttributes.Static,
+                returnType,
+                parameterTypes!);
+            compiledFuncMethod = methodBuilder;
+            methodIl = methodBuilder.GetILGenerator();
+            local.PersistedStaticMethods[delegateKey] = methodBuilder;
+        }
+        else
+        {
+            var dynamicMethod = new DynamicMethod(
+                methodName,
+                returnType,
+                parameterTypes!,
+                true
+            );
+            IlDebugMap.Current?.RegisterMethod(dynamicMethod);
+            compiledFuncMethod = dynamicMethod;
+            methodIl = dynamicMethod.GetILGenerator();
+        }
+
         // 先注册到 local.DelegateVar（外部作用域）
-        local.DelegateVar.TryAdd(delegateKey, dynamicMethod);
+        local.DelegateVar.TryAdd(delegateKey, compiledFuncMethod);
 
         // 同时注册到 funcLocal.DelegateVar（函数内部作用域），支持递归调用
-        funcLocal.DelegateVar.TryAdd(delegateKey, dynamicMethod);
+        funcLocal.DelegateVar.TryAdd(delegateKey, compiledFuncMethod);
 
         // 对于泛型函数，也需要注册基础版本
         if (funcToCompile.IsGeneric)
         {
-            local.DelegateVar.TryAdd(methodName, dynamicMethod);
-            funcLocal.DelegateVar.TryAdd(methodName, dynamicMethod);
+            local.DelegateVar.TryAdd(methodName, compiledFuncMethod);
+            funcLocal.DelegateVar.TryAdd(methodName, compiledFuncMethod);
             local.GenericFunctions[methodName] = funcToCompile;
         }
 

@@ -9,6 +9,18 @@
 
 ---
 
+## 2026-12-03（IL CLI DLL 输出与工具链增强）
+
+**语法**
+
+- IL 模式增强类型推断覆盖：异步函数支持从调用点推断无注解参数类型；作为已知委托实参传入的 Lambda 支持反向推断参数类型。
+
+**API**
+
+- 新增 `build-dll`（别名 `-dll`、`compile-dll`）命令行入口：支持将 `.old8`/`.ol` 源码编译为标准 .NET CLI `.dll`（`--type exe` 可直接通过 `dotnet <out>.dll` 独立运行，`--type lib` 导出顶层静态函数与用户定义类供 C# 等 .NET 语言引用），支持 `-o/--output`、`--name`、`--namespace`、`--entry-class`、`--no-runtimeconfig`、`--no-deps`、`--no-copy-runtime` 选项。
+- `-il` 新增 `--disasm-all` 与 `--disasm-filter <名称>` 选项，支持反汇编全部已编译方法或按名称筛选，并在运行摘要中输出 `IL Compile Time`。
+- `run` 命令新增 `--mode <il|f|vm|s>` 与 `-vm` 模式切换支持。
+
 ## 2026-11-28（运算符重载三端对齐）
 
 **语法**

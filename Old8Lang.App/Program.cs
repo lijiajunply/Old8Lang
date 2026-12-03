@@ -136,6 +136,13 @@ public abstract class Program
         var ilCommand = new CompilerCommand();
         CommandRegistry.Register(ilCommand);
         CommandRegistry.Register(new CommandAlias("-c", ilCommand, "IL 模式命令的别名（等价于 -il）"));
+
+        // CLI DLL 编译输出命令（build-dll），别名 -dll / compile-dll
+        var buildDllCommand = new BuildDllCommand();
+        CommandRegistry.Register(buildDllCommand);
+        CommandRegistry.Register(new CommandAlias("-dll", buildDllCommand, "build-dll 命令的别名"));
+        CommandRegistry.Register(new CommandAlias("compile-dll", buildDllCommand, "build-dll 命令的别名"));
+
         CommandRegistry.Register(new SyntaxTestCommand());
         CommandRegistry.Register(new RunCommand());
 

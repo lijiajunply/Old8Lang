@@ -80,8 +80,30 @@ public class Disassembler
 
             case OpCode.LoadLocal:
             case OpCode.StoreLocal:
+            case OpCode.IncLocal:
+            case OpCode.DecLocal:
                 // 显示局部变量索引和名称
                 return $"local[{instruction.Operand}]";
+
+            case OpCode.AddLocalConst:
+            case OpCode.SubLocalConst:
+            case OpCode.AddLocalConstStore:
+            {
+                int packed = instruction.IntOperand;
+                int localIdx = (packed >> 16) & 0xFFFF;
+                int constIdx = packed & 0xFFFF;
+                var valStr = _constantPool != null ? FormatValue(_constantPool.GetConstant(constIdx)) : $"#{constIdx}";
+                return $"local[{localIdx}], #{constIdx} ({valStr})";
+            }
+
+            case OpCode.AddLocals:
+            case OpCode.SubLocals:
+            case OpCode.MulLocals:
+            case OpCode.LoadLocalAddStore:
+            {
+                int packed = instruction.IntOperand;
+                return $"local[{(packed >> 16) & 0xFFFF}], local[{packed & 0xFFFF}]";
+            }
 
             case OpCode.LoadGlobal:
             case OpCode.StoreGlobal:
@@ -96,6 +118,12 @@ public class Disassembler
             case OpCode.Jump:
             case OpCode.JumpIfFalse:
             case OpCode.JumpIfTrue:
+            case OpCode.BranchIfNotEqual:
+            case OpCode.BranchIfEqual:
+            case OpCode.BranchIfGreaterEqual:
+            case OpCode.BranchIfGreater:
+            case OpCode.BranchIfLessEqual:
+            case OpCode.BranchIfLess:
                 // 显示跳转目标
                 return $"-> {instruction.Operand}";
 

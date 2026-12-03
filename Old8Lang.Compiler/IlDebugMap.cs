@@ -20,11 +20,24 @@ public sealed class IlDebugMap
     private static IlDebugMap? _current;
 
     private readonly List<IlDebugLocation> _locations = [];
+    private readonly List<MethodBase> _compiledMethods = [];
     private readonly Dictionary<ILGenerator, List<IlDebugLocation>> _byGenerator =
         new(ReferenceEqualityComparer.Instance);
 
     /// <summary>被编译的方法；编译完成后由编译器写入。</summary>
     public MethodBase? Method { get; internal set; }
+
+    /// <summary>本次编译生成的全部方法（含用户函数与入口方法），供 --disasm-all / --disasm-filter 使用。</summary>
+    public IReadOnlyList<MethodBase> CompiledMethods => _compiledMethods;
+
+    /// <summary>登记一个已编译的方法。</summary>
+    internal void RegisterMethod(MethodBase method)
+    {
+        if (!_compiledMethods.Contains(method))
+        {
+            _compiledMethods.Add(method);
+        }
+    }
 
     /// <summary>入口源码文件路径。</summary>
     public string? EntryFilePath { get; internal set; }

@@ -22,6 +22,7 @@ public class TypeInferenceEngine
     /// 函数信息缓存：函数名 -> (参数列表, 返回类型, 函数体)
     /// </summary>
     private readonly Dictionary<string, FuncInit> _functionRegistry = [];
+    private readonly Dictionary<string, AsyncFuncInit> _asyncFunctionRegistry = [];
 
     public TypeInferenceEngine(LocalManager localManager)
     {
@@ -89,6 +90,11 @@ public class TypeInferenceEngine
             {
                 Console.WriteLine($"注册函数: {funcName}");
             }
+        }
+        else if (tree is AsyncFuncInit asyncFuncInit)
+        {
+            var funcName = asyncFuncInit.GetAsyncFuncValue().Id?.IdName ?? "anonymous";
+            _asyncFunctionRegistry[funcName] = asyncFuncInit;
         }
 
         // 递归遍历子节点（如果支持）
@@ -340,11 +346,16 @@ public class TypeInferenceEngine
     /// </summary>
     private void ApplyParameterType(string funcName, int paramIndex, Type inferredType)
     {
-        if (!_functionRegistry.TryGetValue(funcName, out var funcInit))
-            return;
+        List<LangId>? ids = null;
+        if (_functionRegistry.TryGetValue(funcName, out var funcInit))
+        {
+            ids = funcInit.GetFuncValue().Ids;
+        }
+        else if (_asyncFunctionRegistry.TryGetValue(funcName, out var asyncFuncInit))
+        {
+            ids = asyncFuncInit.GetAsyncFuncValue().Ids;
+        }
 
-        var funcValue = funcInit.GetFuncValue();
-        var ids = funcValue.Ids;
         if (ids is null || paramIndex < 0 || paramIndex >= ids.Count)
             return;
 

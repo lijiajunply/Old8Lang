@@ -38,7 +38,8 @@ public partial class CompilerVisitor
             // 否则续体线程只能看到自己的状态机字段。
             if (local.Globals is { } globalScope && globalScope.IsSlot(node.IdName))
             {
-                RuntimeGlobals.EmitLoad(ilGenerator, node.IdName, globalScope.GetType(node.IdName));
+                Old8Lang.Compiler.Persistence.PersistedAssemblyHelper.EmitLoadGlobal(
+                    ilGenerator, local, node.IdName, globalScope.GetType(node.IdName));
                 return null;
             }
         }
@@ -112,6 +113,12 @@ public partial class CompilerVisitor
         // 这里从已编译的委托表里取出对应的 DynamicMethod，注册成一个委托常量后加载。
         if (LangIdCompilerHelper.TryGetFunctionMethod(node.IdName, local, out var functionMethod))
         {
+            if (local.IsPersistedAssemblyMode)
+            {
+                Old8Lang.Compiler.Persistence.PersistedAssemblyHelper.EmitStaticMethodDelegate(ilGenerator, functionMethod);
+                return null;
+            }
+
             var functionValueId = CompiledDelegateRegistry.RegisterFunctionValue(functionMethod);
             ilGenerator.Emit(OpCodes.Ldc_I4, functionValueId);
             ilGenerator.Emit(OpCodes.Call,
@@ -123,7 +130,8 @@ public partial class CompilerVisitor
         // 读取时按变量名从全局环境取回，而不是复用 OldLangRun 的 LocalBuilder。
         if (local.Globals is { } globals && globals.IsSlot(node.IdName))
         {
-            RuntimeGlobals.EmitLoad(ilGenerator, node.IdName, globals.GetType(node.IdName));
+            Old8Lang.Compiler.Persistence.PersistedAssemblyHelper.EmitLoadGlobal(
+                ilGenerator, local, node.IdName, globals.GetType(node.IdName));
             return null;
         }
 
@@ -137,11 +145,11 @@ public partial class CompilerVisitor
 
     /// <summary>
     /// 访问 MatchExpression 节点（编译器）
+    /// 优先将 Wildcard / VariableBinding / Value / Range / TypeMatch 直接编译为原生 IL，
+    /// 仅对复杂解构（如 TuplePattern）按需回退到 IlMatchRegistry。
     /// </summary>
     public object? VisitMatchExpression(MatchExpression node)
     {
-        // 各分支的模式匹配统一交给运行期（复用解释器的 IsMatch 语义），
-        // IL 只负责「按 id 询问是否匹配 → 写回绑定变量 → 算结果」。
         var endLabel = ilGenerator.DefineLabel();
         var resultLocal = ilGenerator.DeclareLocal(typeof(object));
 
@@ -152,59 +160,99 @@ public partial class CompilerVisitor
             matchResultType = typeof(object);
         }
 
-        // 保存 match 值（统一装箱成 object，模式匹配按语言值语义判定）
+        // 计算并保存原始类型的 match 值（避免原生分支无谓装箱）
         node.MatchValue.Accept(this);
         var matchValueType = node.MatchValue.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
-        if (matchValueType.IsValueType)
+        if (matchValueType == typeof(void))
         {
-            ilGenerator.Emit(OpCodes.Box, matchValueType);
+            matchValueType = typeof(object);
         }
 
-        var matchValueLocal = ilGenerator.DeclareLocal(typeof(object));
-        ilGenerator.Emit(OpCodes.Stloc, matchValueLocal);
+        var typedMatchValueLocal = ilGenerator.DeclareLocal(matchValueType);
+        ilGenerator.Emit(OpCodes.Stloc, typedMatchValueLocal);
 
-        var boundValuesLocal = ilGenerator.DeclareLocal(typeof(object[]));
+        // 判断是否有分支需要回退到 IlMatchRegistry（只有存在此类分支时才分配作用域打包数组与装箱槽）
+        bool anyFallbackCase = false;
+        foreach (var c in node.Cases)
+        {
+            if (!CanCompileMatchCaseNatively(c, matchValueType, local))
+            {
+                anyFallbackCase = true;
+                break;
+            }
+        }
 
-        // guard 条件可能需要引用外层变量：把当前可见的局部变量/形参打包成
-        // names[] + values[] 传给运行期，由它在子作用域里恢复。
-        var scopeNamesLocal = ilGenerator.DeclareLocal(typeof(string[]));
-        var scopeValuesLocal = ilGenerator.DeclareLocal(typeof(object[]));
-        EmitMatchScopeArrays(ilGenerator, local, scopeNamesLocal, scopeValuesLocal);
+        LocalBuilder? boxedMatchValueLocal = null;
+        LocalBuilder? boundValuesLocal = null;
+        LocalBuilder? scopeNamesLocal = null;
+        LocalBuilder? scopeValuesLocal = null;
+
+        bool needsBoxedLocal = anyFallbackCase ||
+            node.Cases.Any(c => c.Type == PatternType.TypeMatch && matchValueType == typeof(object));
+
+        if (needsBoxedLocal)
+        {
+            boxedMatchValueLocal = ilGenerator.DeclareLocal(typeof(object));
+            ilGenerator.Emit(OpCodes.Ldloc, typedMatchValueLocal);
+            if (matchValueType.IsValueType)
+            {
+                ilGenerator.Emit(OpCodes.Box, matchValueType);
+            }
+            ilGenerator.Emit(OpCodes.Stloc, boxedMatchValueLocal);
+        }
+
+        if (anyFallbackCase)
+        {
+            boundValuesLocal = ilGenerator.DeclareLocal(typeof(object[]));
+            scopeNamesLocal = ilGenerator.DeclareLocal(typeof(string[]));
+            scopeValuesLocal = ilGenerator.DeclareLocal(typeof(object[]));
+            EmitMatchScopeArrays(ilGenerator, local, scopeNamesLocal, scopeValuesLocal);
+        }
 
         foreach (var matchCase in node.Cases)
         {
             var nextCaseLabel = ilGenerator.DefineLabel();
-            var bindingNames = CollectMatchBindingNames(matchCase);
-            var caseId = IlMatchRegistry.Register(matchCase, bindingNames);
-
-            ilGenerator.Emit(OpCodes.Ldc_I4, caseId);
-            ilGenerator.Emit(OpCodes.Ldloc, matchValueLocal);
-            ilGenerator.Emit(OpCodes.Ldloc, scopeNamesLocal);
-            ilGenerator.Emit(OpCodes.Ldloc, scopeValuesLocal);
-            ilGenerator.Emit(OpCodes.Ldloca, boundValuesLocal);
-            ilGenerator.Emit(OpCodes.Call, typeof(IlMatchRegistry).GetMethod(nameof(IlMatchRegistry.TryMatch))!);
-            ilGenerator.Emit(OpCodes.Brfalse, nextCaseLabel);
-
-            // 写回绑定变量（object 槽位，后续按动态语义使用）。
-            // 同名外层变量要记下来，分支结束后恢复——解构绑定不能污染外层作用域。
             var shadowedLocals = new Dictionary<string, (LocalBuilder Local, Type? Type)>();
-            for (var index = 0; index < bindingNames.Length; index++)
-            {
-                var bindingName = bindingNames[index];
-                var outerLocal = local.GetLocalVar(bindingName);
-                if (outerLocal is not null)
-                {
-                    shadowedLocals[bindingName] = (outerLocal,
-                        local.LocalVarTypes.TryGetValue(bindingName, out var outerType) ? outerType : outerLocal.LocalType);
-                }
+            var addedBindings = new List<string>();
 
-                var bindingLocal = ilGenerator.DeclareLocal(typeof(object));
-                ilGenerator.Emit(OpCodes.Ldloc, boundValuesLocal);
-                ilGenerator.Emit(OpCodes.Ldc_I4, index);
-                ilGenerator.Emit(OpCodes.Ldelem_Ref);
-                ilGenerator.Emit(OpCodes.Stloc, bindingLocal);
-                local.AddLocalVar(bindingName, bindingLocal);
-                local.LocalVarTypes[bindingName] = typeof(object);
+            if (CanCompileMatchCaseNatively(matchCase, matchValueType, local))
+            {
+                EmitNativeMatchCaseCheckAndBind(
+                    matchCase,
+                    typedMatchValueLocal,
+                    matchValueType,
+                    boxedMatchValueLocal,
+                    nextCaseLabel,
+                    shadowedLocals,
+                    addedBindings);
+            }
+            else
+            {
+                var bindingNames = CollectMatchBindingNames(matchCase);
+                var caseId = IlMatchRegistry.Register(matchCase, bindingNames);
+
+                ilGenerator.Emit(OpCodes.Ldc_I4, caseId);
+                ilGenerator.Emit(OpCodes.Ldloc, boxedMatchValueLocal!);
+                ilGenerator.Emit(OpCodes.Ldloc, scopeNamesLocal!);
+                ilGenerator.Emit(OpCodes.Ldloc, scopeValuesLocal!);
+                ilGenerator.Emit(OpCodes.Ldloca, boundValuesLocal!);
+                ilGenerator.Emit(OpCodes.Call, typeof(IlMatchRegistry).GetMethod(nameof(IlMatchRegistry.TryMatch))!);
+                ilGenerator.Emit(OpCodes.Brfalse, nextCaseLabel);
+
+                for (var index = 0; index < bindingNames.Length; index++)
+                {
+                    var bindingName = bindingNames[index];
+                    SaveShadowedLocal(bindingName, shadowedLocals);
+                    addedBindings.Add(bindingName);
+
+                    var bindingLocal = ilGenerator.DeclareLocal(typeof(object));
+                    ilGenerator.Emit(OpCodes.Ldloc, boundValuesLocal!);
+                    ilGenerator.Emit(OpCodes.Ldc_I4, index);
+                    ilGenerator.Emit(OpCodes.Ldelem_Ref);
+                    ilGenerator.Emit(OpCodes.Stloc, bindingLocal);
+                    local.AddLocalVar(bindingName, bindingLocal);
+                    local.LocalVarTypes[bindingName] = typeof(object);
+                }
             }
 
             // 计算并存储结果：先转换成汇合类型，再装箱进 object 槽位。
@@ -220,7 +268,7 @@ public partial class CompilerVisitor
             ilGenerator.Emit(OpCodes.Br, endLabel);
 
             ilGenerator.MarkLabel(nextCaseLabel);
-            foreach (var bindingName in bindingNames)
+            foreach (var bindingName in addedBindings)
             {
                 if (shadowedLocals.TryGetValue(bindingName, out var shadowed))
                 {
@@ -255,6 +303,192 @@ public partial class CompilerVisitor
         }
 
         return null;
+    }
+
+    private void SaveShadowedLocal(string bindingName, Dictionary<string, (LocalBuilder Local, Type? Type)> shadowedLocals)
+    {
+        var outerLocal = local.GetLocalVar(bindingName);
+        if (outerLocal is not null)
+        {
+            shadowedLocals[bindingName] = (outerLocal,
+                local.LocalVarTypes.TryGetValue(bindingName, out var outerType) ? outerType : outerLocal.LocalType);
+        }
+    }
+
+    private static bool CanCompileMatchCaseNatively(MatchCase matchCase, Type matchValueType, LocalManager local)
+    {
+        switch (matchCase.Type)
+        {
+            case PatternType.Wildcard:
+            case PatternType.VariableBinding:
+                return true;
+
+            case PatternType.Value:
+                return matchCase.Pattern != null;
+
+            case PatternType.Range:
+                if (matchCase.RangePattern == null) return false;
+                return matchValueType == typeof(int) || matchValueType == typeof(double) || matchValueType == typeof(char);
+
+            case PatternType.TypeMatch:
+                return TryResolveNativeMatchClrType(matchCase.TypeAnnotation, out _);
+
+            default:
+                return false;
+        }
+    }
+
+    private static bool TryResolveNativeMatchClrType(string? typeAnnotation, out Type clrType)
+    {
+        clrType = typeof(object);
+        if (string.IsNullOrEmpty(typeAnnotation)) return false;
+
+        switch (typeAnnotation.Trim().ToLowerInvariant())
+        {
+            case "int": clrType = typeof(int); return true;
+            case "double": clrType = typeof(double); return true;
+            case "string": clrType = typeof(string); return true;
+            case "bool": clrType = typeof(bool); return true;
+            case "char": clrType = typeof(char); return true;
+            default: return false;
+        }
+    }
+
+    private void EmitNativeMatchCaseCheckAndBind(
+        MatchCase matchCase,
+        LocalBuilder typedMatchValueLocal,
+        Type matchValueType,
+        LocalBuilder? boxedMatchValueLocal,
+        Label nextCaseLabel,
+        Dictionary<string, (LocalBuilder Local, Type? Type)> shadowedLocals,
+        List<string> addedBindings)
+    {
+        switch (matchCase.Type)
+        {
+            case PatternType.Wildcard:
+                break;
+
+            case PatternType.VariableBinding:
+                if (!string.IsNullOrEmpty(matchCase.BindingVariable))
+                {
+                    var name = matchCase.BindingVariable;
+                    SaveShadowedLocal(name, shadowedLocals);
+                    addedBindings.Add(name);
+                    var bindLocal = ilGenerator.DeclareLocal(matchValueType);
+                    ilGenerator.Emit(OpCodes.Ldloc, typedMatchValueLocal);
+                    ilGenerator.Emit(OpCodes.Stloc, bindLocal);
+                    local.AddLocalVar(name, bindLocal);
+                    local.LocalVarTypes[name] = matchValueType;
+                }
+                break;
+
+            case PatternType.Value:
+            {
+                var patternExpr = matchCase.Pattern!;
+                var patternType = patternExpr.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
+
+                if ((matchValueType == typeof(int) && patternType == typeof(int)) ||
+                    (matchValueType == typeof(double) && patternType == typeof(double)) ||
+                    (matchValueType == typeof(bool) && patternType == typeof(bool)) ||
+                    (matchValueType == typeof(char) && patternType == typeof(char)) ||
+                    (matchValueType == typeof(long) && patternType == typeof(long)))
+                {
+                    ilGenerator.Emit(OpCodes.Ldloc, typedMatchValueLocal);
+                    patternExpr.Accept(this);
+                    ilGenerator.Emit(OpCodes.Ceq);
+                    ilGenerator.Emit(OpCodes.Brfalse, nextCaseLabel);
+                }
+                else if (matchValueType == typeof(string) && patternType == typeof(string))
+                {
+                    ilGenerator.Emit(OpCodes.Ldloc, typedMatchValueLocal);
+                    patternExpr.Accept(this);
+                    ilGenerator.Emit(OpCodes.Call, typeof(string).GetMethod(nameof(string.Equals), [typeof(string), typeof(string)])!);
+                    ilGenerator.Emit(OpCodes.Brfalse, nextCaseLabel);
+                }
+                else
+                {
+                    ilGenerator.Emit(OpCodes.Ldloc, typedMatchValueLocal);
+                    if (matchValueType.IsValueType) ilGenerator.Emit(OpCodes.Box, matchValueType);
+                    patternExpr.Accept(this);
+                    if (patternType.IsValueType) ilGenerator.Emit(OpCodes.Box, patternType);
+                    ilGenerator.Emit(OpCodes.Call, typeof(object).GetMethod(nameof(object.Equals), [typeof(object), typeof(object)])!);
+                    ilGenerator.Emit(OpCodes.Brfalse, nextCaseLabel);
+                }
+                break;
+            }
+
+            case PatternType.Range:
+            {
+                var range = matchCase.RangePattern!;
+                var startType = range.Start.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
+                var endType = range.End.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
+
+                // 下界检查：若 IncludeStart 为 true，val < start 跳 nextCase；否则 val <= start 跳 nextCase
+                ilGenerator.Emit(OpCodes.Ldloc, typedMatchValueLocal);
+                range.Start.Accept(this);
+                IlTypeCoercion.Emit(ilGenerator, startType, matchValueType);
+                ilGenerator.Emit(range.IncludeStart ? OpCodes.Blt : OpCodes.Ble, nextCaseLabel);
+
+                // 上界检查：若 IncludeEnd 为 true，val > end 跳 nextCase；否则 val >= end 跳 nextCase
+                ilGenerator.Emit(OpCodes.Ldloc, typedMatchValueLocal);
+                range.End.Accept(this);
+                IlTypeCoercion.Emit(ilGenerator, endType, matchValueType);
+                ilGenerator.Emit(range.IncludeEnd ? OpCodes.Bgt : OpCodes.Bge, nextCaseLabel);
+                break;
+            }
+
+            case PatternType.TypeMatch:
+            {
+                TryResolveNativeMatchClrType(matchCase.TypeAnnotation, out var targetClrType);
+                if (matchValueType == targetClrType)
+                {
+                    if (!string.IsNullOrEmpty(matchCase.BindingVariable))
+                    {
+                        var name = matchCase.BindingVariable;
+                        SaveShadowedLocal(name, shadowedLocals);
+                        addedBindings.Add(name);
+                        var bindLocal = ilGenerator.DeclareLocal(targetClrType);
+                        ilGenerator.Emit(OpCodes.Ldloc, typedMatchValueLocal);
+                        ilGenerator.Emit(OpCodes.Stloc, bindLocal);
+                        local.AddLocalVar(name, bindLocal);
+                        local.LocalVarTypes[name] = targetClrType;
+                    }
+                }
+                else if (matchValueType == typeof(object))
+                {
+                    ilGenerator.Emit(OpCodes.Ldloc, boxedMatchValueLocal!);
+                    ilGenerator.Emit(OpCodes.Isinst, targetClrType);
+                    ilGenerator.Emit(OpCodes.Brfalse, nextCaseLabel);
+
+                    if (!string.IsNullOrEmpty(matchCase.BindingVariable))
+                    {
+                        var name = matchCase.BindingVariable;
+                        SaveShadowedLocal(name, shadowedLocals);
+                        addedBindings.Add(name);
+                        var bindLocal = ilGenerator.DeclareLocal(targetClrType);
+                        ilGenerator.Emit(OpCodes.Ldloc, boxedMatchValueLocal!);
+                        ilGenerator.Emit(targetClrType.IsValueType ? OpCodes.Unbox_Any : OpCodes.Castclass, targetClrType);
+                        ilGenerator.Emit(OpCodes.Stloc, bindLocal);
+                        local.AddLocalVar(name, bindLocal);
+                        local.LocalVarTypes[name] = targetClrType;
+                    }
+                }
+                else
+                {
+                    // 静态类型明确不匹配，直接跳到下一个分支
+                    ilGenerator.Emit(OpCodes.Br, nextCaseLabel);
+                    return;
+                }
+                break;
+            }
+        }
+
+        // 原生评估守卫条件（如果存在）
+        if (matchCase.GuardCondition != null)
+        {
+            Old8Lang.AST.Expression.OperationHelpers.ConditionIlHelper.EmitBoolOperand(matchCase.GuardCondition, ilGenerator, local);
+            ilGenerator.Emit(OpCodes.Brfalse, nextCaseLabel);
+        }
     }
 
     /// <summary>

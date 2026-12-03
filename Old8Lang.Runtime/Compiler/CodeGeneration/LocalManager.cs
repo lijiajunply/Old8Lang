@@ -230,6 +230,38 @@ public class LocalManager
     public ModuleBuilder? DynamicModule { get; set; }
 
     /// <summary>
+    /// 反向目标类型推断栈：当 Lambda 作为已知委托类型的实参或右值编译时，
+    /// 由外层压入期望的参数 CLR 类型数组，供无注解 Lambda 参数继承。
+    /// </summary>
+    public Stack<Type[]?> ExpectedLambdaParamTypes { get; } = new();
+
+    /// <summary>
+    /// 是否处于持久化 CLI DLL 编译模式（PersistedAssemblyBuilder）。
+    /// 启用时，顶层函数、全局变量、闭包与状态机均发射到持久程序集，脱离内存 DynamicMethod / RuntimeGlobals。
+    /// </summary>
+    public bool IsPersistedAssemblyMode { get; set; }
+
+    /// <summary>
+    /// 持久化模式下的顶层程序静态类 TypeBuilder（承载顶层函数、入口方法与全局静态字段）。
+    /// </summary>
+    public TypeBuilder? PersistedTypeBuilder { get; set; }
+
+    /// <summary>
+    /// 持久化模式下的顶层跨函数全局变量静态字段映射（变量名 → static FieldBuilder）。
+    /// </summary>
+    public Dictionary<string, FieldBuilder> PersistedGlobalFields { get; set; } = new();
+
+    /// <summary>
+    /// 持久化模式下的已定义顶层静态方法映射（DelegateVar 键 → static MethodBuilder）。
+    /// </summary>
+    public Dictionary<string, MethodBuilder> PersistedStaticMethods { get; set; } = new();
+
+    /// <summary>
+    /// 当前编译单元已编译的全部动态/静态方法列表（供 --disasm-all 与诊断统计使用）。
+    /// </summary>
+    public List<MethodInfo> CompiledMethods { get; set; } = [];
+
+    /// <summary>
     /// 异步状态机生成器
     /// </summary>
     public IAsyncStateMachineGenerator? AsyncStateMachineGenerator { get; set; }

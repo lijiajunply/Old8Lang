@@ -1613,6 +1613,14 @@ public static class DotOperatorILHelper
         out Type returnType)
     {
         returnType = typeof(object);
+
+        // 轻量原生快速路径：高频 List<object> / Dictionary<object, object> 方法直接调用静态 Helper，
+        // 避免走 IlNativeCollectionBridge 包装成解释器值再回写的开销。
+        if (TryEmitFastNativeCollectionHelper(left, instance, ilGenerator, local, leftType, out returnType))
+        {
+            return true;
+        }
+
         var method = InstanceMethodTypeResolver.ResolveIlBridgeMethod(leftType, instance, local, out var mappedType);
         if (method is null)
         {
@@ -1668,6 +1676,77 @@ public static class DotOperatorILHelper
             ilGenerator.Emit(OpCodes.Castclass, returnType);
         }
 
+        return true;
+    }
+
+    private static bool TryEmitFastNativeCollectionHelper(
+        LangExpression left,
+        Instance instance,
+        ILGenerator ilGenerator,
+        LocalManager local,
+        Type leftType,
+        out Type returnType)
+    {
+        returnType = typeof(object);
+        var name = instance.Id.IdName;
+        int argCount = instance.Ids.Count;
+        var helperType = typeof(IlFastCollectionHelper);
+        MethodInfo? targetMethod = null;
+
+        if (leftType == typeof(List<object>))
+        {
+            targetMethod = (name, argCount) switch
+            {
+                ("Count" or "Length", 0) => helperType.GetMethod(nameof(IlFastCollectionHelper.ListCount)),
+                ("IsEmpty", 0) => helperType.GetMethod(nameof(IlFastCollectionHelper.ListIsEmpty)),
+                ("Contains", 1) => helperType.GetMethod(nameof(IlFastCollectionHelper.ListContains)),
+                ("IndexOf", 1) => helperType.GetMethod(nameof(IlFastCollectionHelper.ListIndexOf)),
+                ("Clear", 0) => helperType.GetMethod(nameof(IlFastCollectionHelper.ListClear)),
+                ("Reverse", 0) => helperType.GetMethod(nameof(IlFastCollectionHelper.ListReverse)),
+                ("Join", 1) => helperType.GetMethod(nameof(IlFastCollectionHelper.ListJoin)),
+                _ => null
+            };
+        }
+        else if (leftType == typeof(Dictionary<object, object>))
+        {
+            targetMethod = (name, argCount) switch
+            {
+                ("Count" or "Length", 0) => helperType.GetMethod(nameof(IlFastCollectionHelper.DictCount)),
+                ("IsEmpty", 0) => helperType.GetMethod(nameof(IlFastCollectionHelper.DictIsEmpty)),
+                ("ContainsKey", 1) => helperType.GetMethod(nameof(IlFastCollectionHelper.DictContainsKey)),
+                ("Clear", 0) => helperType.GetMethod(nameof(IlFastCollectionHelper.DictClear)),
+                ("Keys", 0) => helperType.GetMethod(nameof(IlFastCollectionHelper.DictKeys)),
+                ("Values", 0) => helperType.GetMethod(nameof(IlFastCollectionHelper.DictValues)),
+                _ => null
+            };
+        }
+
+        if (targetMethod == null)
+        {
+            return false;
+        }
+
+        var expectedReturn = InstanceMethodTypeResolver.InferIlBridgeReturnType(leftType, instance, local);
+        if (expectedReturn != null && expectedReturn != targetMethod.ReturnType)
+        {
+            // 返回类型签名与类型推断不一致时不走快路径，确保与 TypeInferenceVisitor 严格一致
+            return false;
+        }
+
+        var compiler = RuntimeVisitors.CreateCompiler(ilGenerator, local);
+        left.Accept(compiler);
+        var parameters = targetMethod.GetParameters();
+        for (int i = 0; i < argCount; i++)
+        {
+            var argExpr = instance.Ids[i];
+            var argType = argExpr.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
+            argExpr.Accept(compiler);
+            var paramType = parameters[i + 1].ParameterType;
+            IlTypeCoercion.Emit(ilGenerator, argType, paramType);
+        }
+
+        ilGenerator.Emit(OpCodes.Call, targetMethod);
+        returnType = targetMethod.ReturnType;
         return true;
     }
 

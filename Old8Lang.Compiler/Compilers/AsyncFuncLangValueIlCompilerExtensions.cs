@@ -58,12 +58,20 @@ internal static class AsyncFuncLangValueIlCompilerExtensions
             return;
         }
 
-        // 创建动态程序集和类型来生成状态机
-        var assemblyName = new AssemblyName($"Old8LangAsync_{func.Id?.IdName ?? "Anonymous"}");
-        var assemblyBuilder = AssemblyBuilder.DefineDynamicAssembly(assemblyName, AssemblyBuilderAccess.Run);
-        var moduleBuilder = assemblyBuilder.DefineDynamicModule(assemblyName.Name!);
+        // 创建动态程序集和类型来生成状态机（持久化模式下复用目标持久化 ModuleBuilder）
+        ModuleBuilder moduleBuilder;
+        if (local.IsPersistedAssemblyMode && local.DynamicModule is not null)
+        {
+            moduleBuilder = local.DynamicModule;
+        }
+        else
+        {
+            var assemblyName = new AssemblyName($"Old8LangAsync_{func.Id?.IdName ?? "Anonymous"}");
+            var assemblyBuilder = AssemblyBuilder.DefineDynamicAssembly(assemblyName, AssemblyBuilderAccess.Run);
+            moduleBuilder = assemblyBuilder.DefineDynamicModule(assemblyName.Name!);
+        }
         var typeBuilder = moduleBuilder.DefineType(
-            $"AsyncStateMachine_{func.Id?.IdName ?? "Anonymous"}",
+            $"AsyncStateMachine_{func.Id?.IdName ?? "Anonymous"}_{Guid.NewGuid():N}",
             TypeAttributes.Public |
             TypeAttributes.Sealed |
             TypeAttributes.AutoLayout | // 使用 AutoLayout 而不是 SequentialLayout
@@ -189,13 +197,21 @@ internal static class AsyncFuncLangValueIlCompilerExtensions
         LocalManager local,
         Type wrapperType)
     {
-        var assemblyName = new AssemblyName($"Old8LangAsyncGen_{funcName}_{Guid.NewGuid():N}");
-        var assemblyBuilder = AssemblyBuilder.DefineDynamicAssembly(assemblyName, AssemblyBuilderAccess.Run);
-        var moduleBuilder = assemblyBuilder.DefineDynamicModule(assemblyName.Name!);
+        ModuleBuilder moduleBuilder;
+        if (local.IsPersistedAssemblyMode && local.DynamicModule is not null)
+        {
+            moduleBuilder = local.DynamicModule;
+        }
+        else
+        {
+            var assemblyName = new AssemblyName($"Old8LangAsyncGen_{funcName}_{Guid.NewGuid():N}");
+            var assemblyBuilder = AssemblyBuilder.DefineDynamicAssembly(assemblyName, AssemblyBuilderAccess.Run);
+            moduleBuilder = assemblyBuilder.DefineDynamicModule(assemblyName.Name!);
+        }
 
         // 1. 生成状态机值类型（带 <>y__emitter 字段）
         var smTypeBuilder = moduleBuilder.DefineType(
-            $"AsyncGenStateMachine_{funcName}",
+            $"AsyncGenStateMachine_{funcName}_{Guid.NewGuid():N}",
             TypeAttributes.Public |
             TypeAttributes.Sealed |
             TypeAttributes.AutoLayout |

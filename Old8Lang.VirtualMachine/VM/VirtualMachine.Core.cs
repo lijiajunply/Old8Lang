@@ -604,6 +604,222 @@ public partial class VirtualMachine : IVirtualMachine
                         continue;
                     }
 
+                    case OpCode.Div:
+                    {
+                        var b = stack.Pop();
+                        var a = stack.Pop();
+                        stack.Push(Div(a, b));
+                        continue;
+                    }
+
+                    case OpCode.Neg:
+                    {
+                        var a = stack.Pop();
+                        stack.Push(Neg(a));
+                        continue;
+                    }
+
+                    case OpCode.IncLocal:
+                    {
+                        int localIdx = instruction.IntOperand;
+                        var cur = locals[localIdx];
+                        if (cur.Kind == VmValueKind.Int && cur.AsInt != int.MaxValue)
+                        {
+                            locals[localIdx] = VmValue.FromInt(cur.AsInt + 1);
+                        }
+                        else if (cur.Kind == VmValueKind.UpValue)
+                        {
+                            var uv = cur.AsUpValue;
+                            var uvVal = uv.Value;
+                            uv.Value = uvVal.Kind == VmValueKind.Int && uvVal.AsInt != int.MaxValue
+                                ? VmValue.FromInt(uvVal.AsInt + 1)
+                                : Add(uvVal, VmValue.FromInt(1));
+                        }
+                        else
+                        {
+                            locals[localIdx] = Add(cur, VmValue.FromInt(1));
+                        }
+                        continue;
+                    }
+
+                    case OpCode.DecLocal:
+                    {
+                        int localIdx = instruction.IntOperand;
+                        var cur = locals[localIdx];
+                        if (cur.Kind == VmValueKind.Int && cur.AsInt != int.MinValue)
+                        {
+                            locals[localIdx] = VmValue.FromInt(cur.AsInt - 1);
+                        }
+                        else if (cur.Kind == VmValueKind.UpValue)
+                        {
+                            var uv = cur.AsUpValue;
+                            var uvVal = uv.Value;
+                            uv.Value = uvVal.Kind == VmValueKind.Int && uvVal.AsInt != int.MinValue
+                                ? VmValue.FromInt(uvVal.AsInt - 1)
+                                : Sub(uvVal, VmValue.FromInt(1));
+                        }
+                        else
+                        {
+                            locals[localIdx] = Sub(cur, VmValue.FromInt(1));
+                        }
+                        continue;
+                    }
+
+                    case OpCode.AddLocalConst:
+                    {
+                        int packed = instruction.IntOperand;
+                        var lv = locals[(packed >> 16) & 0xFFFF];
+                        if (lv.Kind == VmValueKind.UpValue) lv = lv.AsUpValue.Value;
+                        var cv = constantPool.GetConstantValue(packed & 0xFFFF);
+                        stack.Push(Add(lv, cv));
+                        continue;
+                    }
+
+                    case OpCode.SubLocalConst:
+                    {
+                        int packed = instruction.IntOperand;
+                        var lv = locals[(packed >> 16) & 0xFFFF];
+                        if (lv.Kind == VmValueKind.UpValue) lv = lv.AsUpValue.Value;
+                        var cv = constantPool.GetConstantValue(packed & 0xFFFF);
+                        stack.Push(Sub(lv, cv));
+                        continue;
+                    }
+
+                    case OpCode.AddLocals:
+                    {
+                        int packed = instruction.IntOperand;
+                        var la = locals[(packed >> 16) & 0xFFFF];
+                        if (la.Kind == VmValueKind.UpValue) la = la.AsUpValue.Value;
+                        var lb = locals[packed & 0xFFFF];
+                        if (lb.Kind == VmValueKind.UpValue) lb = lb.AsUpValue.Value;
+                        stack.Push(Add(la, lb));
+                        continue;
+                    }
+
+                    case OpCode.SubLocals:
+                    {
+                        int packed = instruction.IntOperand;
+                        var la = locals[(packed >> 16) & 0xFFFF];
+                        if (la.Kind == VmValueKind.UpValue) la = la.AsUpValue.Value;
+                        var lb = locals[packed & 0xFFFF];
+                        if (lb.Kind == VmValueKind.UpValue) lb = lb.AsUpValue.Value;
+                        stack.Push(Sub(la, lb));
+                        continue;
+                    }
+
+                    case OpCode.MulLocals:
+                    {
+                        int packed = instruction.IntOperand;
+                        var la = locals[(packed >> 16) & 0xFFFF];
+                        if (la.Kind == VmValueKind.UpValue) la = la.AsUpValue.Value;
+                        var lb = locals[packed & 0xFFFF];
+                        if (lb.Kind == VmValueKind.UpValue) lb = lb.AsUpValue.Value;
+                        stack.Push(Mul(la, lb));
+                        continue;
+                    }
+
+                    case OpCode.LoadLocalAddStore:
+                    {
+                        int packed = instruction.IntOperand;
+                        int dst = (packed >> 16) & 0xFFFF;
+                        int src = packed & 0xFFFF;
+                        var dstVal = locals[dst];
+                        var srcVal = locals[src];
+                        if (srcVal.Kind == VmValueKind.UpValue) srcVal = srcVal.AsUpValue.Value;
+                        if (dstVal.Kind == VmValueKind.UpValue)
+                        {
+                            dstVal.AsUpValue.Value = Add(dstVal.AsUpValue.Value, srcVal);
+                        }
+                        else
+                        {
+                            locals[dst] = Add(dstVal, srcVal);
+                        }
+                        continue;
+                    }
+
+                    case OpCode.AddLocalConstStore:
+                    {
+                        int packed = instruction.IntOperand;
+                        int dst = (packed >> 16) & 0xFFFF;
+                        var cv = constantPool.GetConstantValue(packed & 0xFFFF);
+                        var dstVal = locals[dst];
+                        if (dstVal.Kind == VmValueKind.UpValue)
+                        {
+                            dstVal.AsUpValue.Value = Add(dstVal.AsUpValue.Value, cv);
+                        }
+                        else
+                        {
+                            locals[dst] = Add(dstVal, cv);
+                        }
+                        continue;
+                    }
+
+                    case OpCode.BranchIfNotEqual:
+                    {
+                        var b = stack.Pop();
+                        var a = stack.Pop();
+                        if (!Equals(a, b))
+                        {
+                            frame.IP = instruction.IntOperand;
+                        }
+                        continue;
+                    }
+
+                    case OpCode.BranchIfEqual:
+                    {
+                        var b = stack.Pop();
+                        var a = stack.Pop();
+                        if (Equals(a, b))
+                        {
+                            frame.IP = instruction.IntOperand;
+                        }
+                        continue;
+                    }
+
+                    case OpCode.BranchIfGreaterEqual:
+                    {
+                        var b = stack.Pop();
+                        var a = stack.Pop();
+                        if (!Less(a, b))
+                        {
+                            frame.IP = instruction.IntOperand;
+                        }
+                        continue;
+                    }
+
+                    case OpCode.BranchIfGreater:
+                    {
+                        var b = stack.Pop();
+                        var a = stack.Pop();
+                        if (!LessEqual(a, b))
+                        {
+                            frame.IP = instruction.IntOperand;
+                        }
+                        continue;
+                    }
+
+                    case OpCode.BranchIfLessEqual:
+                    {
+                        var b = stack.Pop();
+                        var a = stack.Pop();
+                        if (!Greater(a, b))
+                        {
+                            frame.IP = instruction.IntOperand;
+                        }
+                        continue;
+                    }
+
+                    case OpCode.BranchIfLess:
+                    {
+                        var b = stack.Pop();
+                        var a = stack.Pop();
+                        if (!GreaterEqual(a, b))
+                        {
+                            frame.IP = instruction.IntOperand;
+                        }
+                        continue;
+                    }
+
                     case OpCode.Equal:
                     {
                         var b = stack.Pop();
@@ -719,6 +935,84 @@ public partial class VirtualMachine : IVirtualMachine
                         frame.IP = instructions.Count;
                         continue;
 
+                    case OpCode.LoadThis:
+                    {
+                        if (frame.Arguments is { Length: > 0 } argsArr && argsArr[0] != null)
+                        {
+                            stack.PushObject(argsArr[0]);
+                            continue;
+                        }
+                        if (locals.Length > 0)
+                        {
+                            var thisVal = locals[0];
+                            if (thisVal.Kind == VmValueKind.UpValue) thisVal = thisVal.AsUpValue.Value;
+                            if (!thisVal.IsNull)
+                            {
+                                stack.Push(thisVal);
+                                continue;
+                            }
+                        }
+                        ExecuteInstruction(instruction, frame);
+                        break;
+                    }
+
+                    case OpCode.GetField:
+                    {
+                        if (instruction.InlineCache is FieldAccessInlineCache fieldCache &&
+                            stack.Count > 0 &&
+                            stack.Peek().Kind == VmValueKind.Object &&
+                            stack.Peek().ObjectRef is BytecodeObjectInstance bObj &&
+                            bObj.Metadata is { } bMeta)
+                        {
+                            var entry = fieldCache.Lookup(bMeta, _globalsOwnerId);
+                            if (entry is { IsStatic: false, Access: AccessModifier.Public })
+                            {
+                                string fieldName = (string)instruction.Operand!;
+                                if (bObj.Fields.TryGetValue(fieldName, out var fieldVal))
+                                {
+                                    stack.PopDiscard();
+                                    stack.PushObject(fieldVal);
+                                    continue;
+                                }
+                            }
+                        }
+
+                        ExecuteInstruction(instruction, frame);
+                        break;
+                    }
+
+                    case OpCode.SetField:
+                    {
+                        if (instruction.InlineCache is FieldAccessInlineCache setFieldCache &&
+                            stack.Count >= 2 &&
+                            stack.PeekAt(1).Kind == VmValueKind.Object &&
+                            stack.PeekAt(1).ObjectRef is BytecodeObjectInstance sbObj &&
+                            sbObj.Metadata is { } sbMeta)
+                        {
+                            var entry = setFieldCache.Lookup(sbMeta, _globalsOwnerId);
+                            if (entry is { IsStatic: false, Access: AccessModifier.Public } &&
+                                entry.FastTypeKind != FunctionMetadata.FastParameterTypeKind.Other)
+                            {
+                                var valToSet = stack.Peek();
+                                if (entry.FastTypeKind == FunctionMetadata.FastParameterTypeKind.None ||
+                                    FastTypeMatches(entry.FastTypeKind, valToSet))
+                                {
+                                    string fieldName = (string)instruction.Operand!;
+                                    if (sbObj.Fields.ContainsKey(fieldName))
+                                    {
+                                        stack.PopDiscard();
+                                        stack.PopDiscard();
+                                        sbObj.Fields[fieldName] = valToSet.ToObject();
+                                        continue;
+                                    }
+                                }
+                            }
+                        }
+
+                        ExecuteInstruction(instruction, frame);
+                        break;
+                    }
+
                     default:
                         ExecuteInstruction(instruction, frame);
                         break;
@@ -727,9 +1021,11 @@ public partial class VirtualMachine : IVirtualMachine
             catch (Exception ex)
             {
                 // 整数除/模零在 C# 侧是原生异常（无位置信息），换成语言错误并带上源码位置
+                var replacedException = false;
                 if (ex is DivideByZeroException)
                 {
                     ex = new ZeroDivisionError(GetPosition(instruction));
+                    replacedException = true;
                 }
 
                 // 异常发生时，先执行所有 defer 块
@@ -755,6 +1051,10 @@ public partial class VirtualMachine : IVirtualMachine
                 if (!HandleException(ex, frame, function))
                 {
                     // 如果没有找到匹配的处理器，重新抛出异常
+                    if (replacedException)
+                    {
+                        throw ex;
+                    }
                     throw;
                 }
             }

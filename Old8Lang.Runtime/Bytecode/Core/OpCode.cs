@@ -389,6 +389,52 @@ public enum OpCode : byte
     /// <summary>获取模块符号 (操作数: moduleNameIndex, symbolNameIndex)</summary>
     GetModuleSymbol = 0xD5,
 
+    // ===== 超级指令与热点特化指令 (0xE0-0xEF) =====
+    /// <summary>局部变量自增1 (操作数: localIndex)</summary>
+    IncLocal = 0xE0,
+
+    /// <summary>局部变量自减1 (操作数: localIndex)</summary>
+    DecLocal = 0xE1,
+
+    /// <summary>局部变量加常量并压栈 (操作数: (localIndex &lt;&lt; 16) | constIndex)</summary>
+    AddLocalConst = 0xE2,
+
+    /// <summary>局部变量减常量并压栈 (操作数: (localIndex &lt;&lt; 16) | constIndex)</summary>
+    SubLocalConst = 0xE3,
+
+    /// <summary>两局部变量相加并压栈 (操作数: (localA &lt;&lt; 16) | localB)</summary>
+    AddLocals = 0xE4,
+
+    /// <summary>两局部变量相减并压栈 (操作数: (localA &lt;&lt; 16) | localB)</summary>
+    SubLocals = 0xE5,
+
+    /// <summary>两局部变量相乘并压栈 (操作数: (localA &lt;&lt; 16) | localB)</summary>
+    MulLocals = 0xE6,
+
+    /// <summary>比较不相等时跳转 (操作数: targetOffset, 融合 Equal + JumpIfFalse)</summary>
+    BranchIfNotEqual = 0xE7,
+
+    /// <summary>比较相等时跳转 (操作数: targetOffset, 融合 NotEqual + JumpIfFalse)</summary>
+    BranchIfEqual = 0xE8,
+
+    /// <summary>比较不小于时跳转 (操作数: targetOffset, 融合 Less + JumpIfFalse)</summary>
+    BranchIfGreaterEqual = 0xE9,
+
+    /// <summary>比较不小于等于时跳转 (操作数: targetOffset, 融合 LessEqual + JumpIfFalse)</summary>
+    BranchIfGreater = 0xEA,
+
+    /// <summary>比较不大于时跳转 (操作数: targetOffset, 融合 Greater + JumpIfFalse)</summary>
+    BranchIfLessEqual = 0xEB,
+
+    /// <summary>比较不大于等于时跳转 (操作数: targetOffset, 融合 GreaterEqual + JumpIfFalse)</summary>
+    BranchIfLess = 0xEC,
+
+    /// <summary>局部变量累加另一局部变量 (操作数: (dstLocal &lt;&lt; 16) | srcLocal)</summary>
+    LoadLocalAddStore = 0xED,
+
+    /// <summary>局部变量加常量并写回 (操作数: (localIndex &lt;&lt; 16) | constIndex)</summary>
+    AddLocalConstStore = 0xEE,
+
     /// <summary>打印调试信息 (操作数: messageIndex)</summary>
     DebugPrint = 0xF0,
 

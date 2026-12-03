@@ -173,6 +173,7 @@ public partial class VirtualMachine
                     if (bytecodeObj.Fields.TryGetValue(fieldName, out var value))
                     {
                         ValidateFieldAccess(bytecodeObj.ClassName, fieldName, isStatic: false, instruction, bytecodeObj.Metadata);
+                        RecordFieldInlineCache(instruction, bytecodeObj.Metadata, fieldName, isStatic: false);
                         Stack.PushObject(value);
                     }
                     else if (bytecodeObj.Metadata is { } objClassMeta &&
@@ -438,6 +439,7 @@ public partial class VirtualMachine
                         ValidateFieldAccess(bytecodeObj.ClassName, fieldName, isStatic: false, instruction, bytecodeObj.Metadata);
                         // 检查字段类型
                         ValidateFieldType(bytecodeObj.ClassName, fieldName, value, instruction, bytecodeObj.Metadata);
+                        RecordFieldInlineCache(instruction, bytecodeObj.Metadata, fieldName, isStatic: false);
                         bytecodeObj.Fields[fieldName] = value;
                     }
                     else if (bytecodeObj.Metadata is { } objClassMeta &&
@@ -658,6 +660,33 @@ public partial class VirtualMachine
                 var operands = (object[])instruction.Operand!;
                 int argCount = (int)operands[0];
                 string methodName = (string)operands[1];
+
+                // 零分配快速路径：无命名参数且命中 BytecodeObjectInstance 方法内联缓存时，
+                // 直接从求值栈将 [this, arg1, ...] 弹入池化 CallFrame.Locals，避免两次 object?[] 分配与装箱。
+                if (operands.Length == 2 &&
+                    instruction.InlineCache is MethodCallInlineCache methodCache &&
+                    Stack.Count >= argCount)
+                {
+                    var receiverVal = Stack.PeekAt(argCount - 1);
+                    if (receiverVal.Kind == VmValueKind.Object &&
+                        receiverVal.ObjectRef is BytecodeObjectInstance cachedObj &&
+                        cachedObj.Metadata is { } cachedClassMeta)
+                    {
+                        var cachedEntry = methodCache.Lookup(cachedClassMeta, _globalsOwnerId);
+                        if (cachedEntry is { CanFastPositional: true } &&
+                            cachedEntry.ExpectedArgCount == argCount &&
+                            TryInvokeResolvedFunctionPositionalFastFromStack(
+                                cachedEntry.Method.Function,
+                                argCount,
+                                cachedEntry.FastParamKinds!,
+                                null,
+                                cachedEntry.ModuleConstantPool,
+                                instruction))
+                        {
+                            break;
+                        }
+                    }
+                }
 
                 // 从栈中弹出参数（逆序）
                 var args = new object?[argCount - 1]; // -1 因为第一个参数是对象本身
@@ -982,10 +1011,15 @@ public partial class VirtualMachine
                         bool isInternalCall = false;
                         foreach (var callFrame in CallStack)
                         {
-                            // 检查当前帧的第一个参数（this）是否是同一个类的实例
-                            if (callFrame.Arguments is { Length: > 0 } &&
-                                callFrame.Arguments[0] is BytecodeObjectInstance frameObj &&
-                                frameObj.ClassName == bytecodeObj.ClassName)
+                            // 检查当前帧的第一个参数（this）是否是同一个类的实例（兼容快路径 Locals[0]）
+                            if ((callFrame.Arguments is { Length: > 0 } &&
+                                 callFrame.Arguments[0] is BytecodeObjectInstance frameObj &&
+                                 frameObj.ClassName == bytecodeObj.ClassName) ||
+                                (callFrame.Arguments == null &&
+                                 callFrame.Locals.Length > 0 &&
+                                 callFrame.Locals[0].Kind == VmValueKind.Object &&
+                                 callFrame.Locals[0].ObjectRef is BytecodeObjectInstance fastFrameObj &&
+                                 fastFrameObj.ClassName == bytecodeObj.ClassName))
                             {
                                 isInternalCall = true;
                                 break;
@@ -1008,6 +1042,25 @@ public partial class VirtualMachine
                         }
                     }
 
+                    // 回填方法调用内联缓存（仅无命名参数且对象携带 ClassMetadata 时）
+                    if (operands.Length == 2 && bytecodeObj.Metadata != null)
+                    {
+                        methodMetadata.Function.TryGetPositionalFastCallTypeKinds(argCount, out var fastParamKinds);
+                        var callMethodCache = instruction.InlineCache as MethodCallInlineCache;
+                        if (callMethodCache == null)
+                        {
+                            callMethodCache = new MethodCallInlineCache();
+                            instruction.InlineCache = callMethodCache;
+                        }
+                        callMethodCache.Record(
+                            bytecodeObj.Metadata,
+                            methodMetadata,
+                            moduleFile?.ConstantPool,
+                            fastParamKinds,
+                            argCount,
+                            _globalsOwnerId);
+                    }
+
                     // 准备方法调用参数：第一个参数是 this（对象本身）
                     var methodArgs = new object?[args.Length + 1];
                     methodArgs[0] = bytecodeObj;
@@ -1021,9 +1074,58 @@ public partial class VirtualMachine
                 }
                 else
                 {
-                    // 原生 C# 对象或 Old8Lang 类型，使用 InvokeTypeMethod 调用方法
-                    // 这个方法会优先查找扩展方法，然后查找实例方法
-                    var result = InvokeTypeMethod(obj, methodName, args, callNamedNames, callNamedValues);
+                    // 原生 C# 对象或 Old8Lang 类型：先尝试内建实例方法内联缓存
+                    object? result;
+                    if (callNamedNames == null &&
+                        obj is not AST.Expression.ModuleObjects.UnifiedModule &&
+                        obj is not System.Runtime.CompilerServices.ITuple &&
+                        instruction.InlineCache is BuiltinMethodInlineCache builtinCache &&
+                        builtinCache.OwnerId == _globalsOwnerId &&
+                        builtinCache.ArgCount == args.Length &&
+                        ReferenceEquals(builtinCache.ReceiverType, obj.GetType()))
+                    {
+                        if (builtinCache.InstanceMethod != null)
+                        {
+                            result = builtinCache.InstanceMethod.ExecuteInVM(obj, args);
+                        }
+                        else
+                        {
+                            result = builtinCache.Property!.GetValue(obj);
+                        }
+                    }
+                    else
+                    {
+                        result = InvokeTypeMethod(obj, methodName, args, callNamedNames, callNamedValues);
+
+                        // 仅当无命名参数、非模块/元组且无 VM 扩展方法覆盖时填充内联缓存
+                        if (callNamedNames == null &&
+                            obj is not AST.Expression.ModuleObjects.UnifiedModule &&
+                            obj is not System.Runtime.CompilerServices.ITuple &&
+                            !(methodName == "Sqrt" && args.Length == 0 && obj is double or int or long or float or decimal))
+                        {
+                            var receiverType = obj.GetType();
+                            if (TryGetVmExtensionMethod(receiverType, methodName) == null)
+                            {
+                                var prop = args.Length == 0 ? receiverType.GetProperty(methodName) : null;
+                                if (prop is { CanRead: true })
+                                {
+                                    instruction.InlineCache = new BuiltinMethodInlineCache(
+                                        receiverType, args.Length, null, prop, _globalsOwnerId);
+                                }
+                                else
+                                {
+                                    var resolvedMethod = ResolveVmInstanceMethod(
+                                        InstanceMethods.Core.InstanceMethodRegistry.Instance,
+                                        receiverType, methodName, args.Length);
+                                    if (resolvedMethod != null)
+                                    {
+                                        instruction.InlineCache = new BuiltinMethodInlineCache(
+                                            receiverType, args.Length, resolvedMethod, null, _globalsOwnerId);
+                                    }
+                                }
+                            }
+                        }
+                    }
 
                     // 必须无条件压入：调用方按"一次调用在栈上留下一个值"的约定消费。
                     // 无返回值的方法本身就以 VoidLangValue 表示"没有值"，直接压它即可
@@ -1187,5 +1289,55 @@ public partial class VirtualMachine
                 break;
 
         }
+    }
+
+    private void RecordFieldInlineCache(
+        Instruction instruction,
+        ClassMetadata? classMetadata,
+        string fieldName,
+        bool isStatic)
+    {
+        if (classMetadata == null)
+        {
+            return;
+        }
+
+        // 查找字段元数据（沿继承链）
+        FieldMetadata? fieldMeta = null;
+        var classFile = FindClassModule(classMetadata)?.BytecodeFile ?? _bytecodeFile;
+        var current = classMetadata;
+        while (current != null && fieldMeta == null)
+        {
+            var list = isStatic ? current.StaticFields : current.Fields;
+            for (int i = 0; i < list.Count; i++)
+            {
+                if (list[i].Name == fieldName)
+                {
+                    fieldMeta = list[i];
+                    break;
+                }
+            }
+
+            if (fieldMeta == null && !string.IsNullOrEmpty(current.BaseClassName))
+            {
+                current = classFile.Classes.FirstOrDefault(c => c.Name == current.BaseClassName);
+            }
+            else
+            {
+                break;
+            }
+        }
+
+        var access = fieldMeta?.AccessModifier ?? AccessModifier.Public;
+        var typeName = fieldMeta?.TypeName;
+
+        var cache = instruction.InlineCache as FieldAccessInlineCache;
+        if (cache == null)
+        {
+            cache = new FieldAccessInlineCache();
+            instruction.InlineCache = cache;
+        }
+
+        cache.Record(classMetadata, access, typeName, isStatic, _globalsOwnerId);
     }
 }

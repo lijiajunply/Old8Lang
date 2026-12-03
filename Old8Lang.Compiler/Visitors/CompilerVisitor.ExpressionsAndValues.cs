@@ -1144,7 +1144,8 @@ public partial class CompilerVisitor
             // 顶层全局槽位保存的函数值（如顶层 lambda 在具名函数内被调用）
             if (local.Globals is { } globalSlots && globalSlots.IsSlot(node.Id.IdName))
             {
-                RuntimeGlobals.EmitLoad(ilGenerator, node.Id.IdName, globalSlots.GetType(node.Id.IdName));
+                Old8Lang.Compiler.Persistence.PersistedAssemblyHelper.EmitLoadGlobal(
+                    ilGenerator, local, node.Id.IdName, globalSlots.GetType(node.Id.IdName));
                 ilGenerator.Emit(OpCodes.Ldc_I4, node.Ids.Count);
                 ilGenerator.Emit(OpCodes.Newarr, typeof(object));
                 for (var index = 0; index < node.Ids.Count; index++)
@@ -1560,11 +1561,40 @@ public partial class CompilerVisitor
         else
         {
             // 没有 params 参数，使用原有逻辑
-            // 加载实际传递的参数
+            // 加载实际传递的参数（若实参为 Lambda 且形参为具体委托类型，启用反向参数类型推断）
             for (var i = 0; i < node.Ids.Count; i++)
             {
                 var id = node.Ids[i];
-                id.Accept(this);
+                Type[]? expectedLambdaParams = null;
+                if (id is FuncLangValue && i < matchingParams.Length)
+                {
+                    var targetParamType = matchingParams[i].ParameterType;
+                    if (typeof(Delegate).IsAssignableFrom(targetParamType) && targetParamType != typeof(Delegate))
+                    {
+                        var invokeMethod = targetParamType.GetMethod("Invoke");
+                        if (invokeMethod != null)
+                        {
+                            expectedLambdaParams = invokeMethod.GetParameters().Select(p => p.ParameterType).ToArray();
+                        }
+                    }
+                }
+
+                if (expectedLambdaParams != null)
+                {
+                    local.ExpectedLambdaParamTypes.Push(expectedLambdaParams);
+                }
+
+                try
+                {
+                    id.Accept(this);
+                }
+                finally
+                {
+                    if (expectedLambdaParams != null)
+                    {
+                        local.ExpectedLambdaParamTypes.Pop();
+                    }
+                }
 
                 // 确保参数类型匹配
                 if (i < matchingParams.Length)

@@ -14,7 +14,7 @@ namespace Old8Lang.Bytecode.VM;
 /// </summary>
 public partial class VirtualMachine
 {
-    private object? CallNativeFunction(string funcName, object?[] args)
+    private object? CallNativeFunction(string funcName, object?[] args, Core.Instruction? instruction = null)
     {
         // 静态类方法「取值为函数」：编译期用前缀改写，这里只产出可调用值，不执行方法。
         if (funcName.StartsWith(VmStaticClassRegistry.StaticMethodValuePrefix, StringComparison.Ordinal))
@@ -47,6 +47,11 @@ public partial class VirtualMachine
                 var globalFunction = ResolveOverloadForVM(overloadGroup, args);
                 if (globalFunction != null)
                 {
+                    // 仅当该全局函数无多态重载歧义（单重载）时缓存到调用点
+                    if (instruction != null && overloadGroup.Overloads.Count == 1)
+                    {
+                        instruction.InlineCache = new NativeCallInlineCache(args.Length, globalFunction);
+                    }
                     return globalFunction.ExecuteInVM(args);
                 }
 

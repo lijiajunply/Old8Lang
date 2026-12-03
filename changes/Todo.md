@@ -40,23 +40,23 @@
 
 ### 3.1 VM 模式持续性能优化
 
-- [ ] **字节码编译期优化遍**：在 `Old8Lang.VirtualMachine` 编译管线中引入常量折叠、死代码消除、peephole 窥孔优化与局部变量槽位复用，减少指令数与栈操作。
-- [ ] **热点特化指令与超级指令（Superinstructions）**：针对高频循环与算术/比较/自增/局部变量读写（如 `IncLocal`、整型特化算术与比较跳转融合）引入特化 OpCode，降低分派循环开销。
-- [ ] **成员与调用内联缓存（Inline Cache）**：为对象字段读写、类方法分派、全局函数与常见内建实例方法调用增加单态/多态缓存，减少运行期字典查找与反射分派。
-- [ ] **分配与边界热点治理**：结合 `Old8Lang.Benchmarks` 与 `-vm --profile` 持续排查闭包、集合迭代、字符串拼接与异常路径上的残余分配，并同步收紧 `VMPerformanceSmokeTests` 基线阈值。
+- [x] **字节码编译期优化遍**：在 `Old8Lang.VirtualMachine` 编译管线中引入常量折叠、死代码消除、peephole 窥孔优化与局部变量槽位复用，减少指令数与栈操作。（2026-12-03 完成：新增 `BytecodeOptimizer` 多遍优化管线，自动保护并重映射跳转、Defer 与异常表偏移，见 `changes/2026-12-03-VM优化与IL深化及DLL输出/test.md`）
+- [x] **热点特化指令与超级指令（Superinstructions）**：针对高频循环与算术/比较/自增/局部变量读写（如 `IncLocal`、整型特化算术与比较跳转融合）引入特化 OpCode，降低分派循环开销。（2026-12-03 完成：新增 `0xE0-0xEE` 15 条超级指令，在 `ExecuteFrameLoop` 内联分发并完整支持 `.o8c` 字节码序列化往返与反汇编）
+- [x] **成员与调用内联缓存（Inline Cache）**：为对象字段读写、类方法分派、全局函数与常见内建实例方法调用增加单态/多态缓存，减少运行期字典查找与反射分派。（2026-12-03 完成：新增 `FieldAccessInlineCache`、`MethodCallInlineCache`（含零分配栈上快速调用路径）、`BuiltinMethodInlineCache` 与 `NativeCallInlineCache`）
+- [x] **分配与边界热点治理**：结合 `Old8Lang.Benchmarks` 与 `-vm --profile` 持续排查闭包、集合迭代、字符串拼接与异常路径上的残余分配，并同步收紧 `VMPerformanceSmokeTests` 基线阈值。（2026-12-03 完成：内联 `LoadThis`/`Div`/`Neg`/`GetField`/`SetField` 热路径，补充对象成员与循环基准及 2 项冒烟用例，收紧分配/耗时基线）
 
 ### 3.2 更加充分使用 IL 模式
 
-- [ ] **减少 IL 运行期回退与桥接开销**：梳理当前依赖 `IlValueBridge` / 解释器回退的热点路径（扩展方法、装饰器转发、Match 高级模式、部分高阶集合方法与动态分派），逐步迁移为原生 IL 或轻量化静态 helper，降低装箱/拆箱开销。
-- [ ] **提升 IL 模式可用性与类型推断覆盖**：增强局部、lambda、集合与函数签名的类型推断，进一步减少用户手写冗余类型注解的负担，并确保更多现有脚本/测试可直接以 `-il` 模式运行。
-- [ ] **扩大 IL 后端在工具链与项目工作流中的使用**：梳理 CLI 默认运行/构建场景与性能敏感路径，完善 `-il` 的调试体验、诊断质量与性能分析（`--perf`/`--disasm`）。
+- [x] **减少 IL 运行期回退与桥接开销**：梳理当前依赖 `IlValueBridge` / 解释器回退的热点路径（扩展方法、装饰器转发、Match 高级模式、部分高阶集合方法与动态分派），逐步迁移为原生 IL 或轻量化静态 helper，降低装箱/拆箱开销。（2026-12-03 完成：`Match` 常见模式（值/通配符/变量绑定/范围/类型/守卫）直编原生 IL 零 `IlMatchRegistry` 回退；新增 `IlFastCollectionHelper` 跳过高频集合方法的 `IlNativeCollectionBridge` 包装）
+- [x] **提升 IL 模式可用性与类型推断覆盖**：增强局部、lambda、集合与函数签名的类型推断，进一步减少用户手写冗余类型注解的负担，并确保更多现有脚本/测试可直接以 `-il` 模式运行。（2026-12-03 完成：异步函数接入 `TypeInferenceEngine` 参数类型推断；Lambda 接入 `ExpectedLambdaParamTypes` 反向目标类型推断）
+- [x] **扩大 IL 后端在工具链与项目工作流中的使用**：梳理 CLI 默认运行/构建场景与性能敏感路径，完善 `-il` 的调试体验、诊断质量与性能分析（`--perf`/`--disasm`）。（2026-12-03 完成：`-il` 新增 `IL Compile Time` 统计、`--disasm-all` 与 `--disasm-filter`；`run` 命令新增 `--mode <il|f|vm|s>` 与 `-vm` 支持）
 
 ### 3.3 IL 模式支持生成 CLI DLL
 
-- [ ] **持久化程序集发射架构设计**：基于 .NET 10 `PersistedAssemblyBuilder` 设计 `Old8Lang.Compiler` 的静态持久化编译后端（与现有内存 `DynamicMethod` 路径共享核心 IL 生成逻辑），支持将 Old8Lang 源码编译为标准 .NET CLI `.dll` 程序集。
-- [ ] **解耦运行期内存状态与运行时依赖打包**：处理持久化程序集对 `RuntimeGlobals`、`CompiledDelegateRegistry`、闭包/异步状态机、标准库模块及 `Old8Lang.Runtime.dll` 的依赖，确保生成的 `.dll` 可脱离编译器进程独立加载运行。
-- [ ] **CLI 编译输出命令与产物规范**：在 `Old8Lang.App` 中增加生成 CLI DLL 的命令行入口与选项（如输出路径、程序集名、类库/可执行入口配置、`.runtimeconfig.json` / `.deps.json` 生成等），并同步更新 [CLI_GUIDE.md](../Docs/CLI_GUIDE.md)。
-- [ ] **CLI DLL 端到端验证与测试**：新增单元测试与集成测试，覆盖生成 `.dll` 后的 `AssemblyLoadContext` 独立加载执行、多模块引用、标准库调用及跨语言（C# 引用 Old8Lang 生成的 DLL）互操作验证。
+- [x] **持久化程序集发射架构设计**：基于 .NET 10 `PersistedAssemblyBuilder` 设计 `Old8Lang.Compiler` 的静态持久化编译后端（与现有内存 `DynamicMethod` 路径共享核心 IL 生成逻辑），支持将 Old8Lang 源码编译为标准 .NET CLI `.dll` 程序集。（2026-12-03 完成：新增 `Old8Lang.Compiler/Persistence/PersistedIlCompiler.cs` 与 `DllCompilationOptions`，与 `CompilerVisitor` 共享核心 IL 生成）
+- [x] **解耦运行期内存状态与运行时依赖打包**：处理持久化程序集对 `RuntimeGlobals`、`CompiledDelegateRegistry`、闭包/异步状态机、标准库模块及 `Old8Lang.Runtime.dll` 的依赖，确保生成的 `.dll` 可脱离编译器进程独立加载运行。（2026-12-03 完成：顶层跨函数变量转静态字段、闭包转静态方法/显示类委托、标准库走静态 CLR 调用、状态机复用持久模块，并规范化 `System.Runtime` 引用与打包运行期依赖）
+- [x] **CLI 编译输出命令与产物规范**：在 `Old8Lang.App` 中增加生成 CLI DLL 的命令行入口与选项（如输出路径、程序集名、类库/可执行入口配置、`.runtimeconfig.json` / `.deps.json` 生成等），并同步更新 [CLI_GUIDE.md](../Docs/CLI_GUIDE.md)。（2026-12-03 完成：新增 `build-dll`（别名 `-dll`/`compile-dll`），同步更新 `Docs/CLI_GUIDE.md` 与 `Docs/CHANGELOG.md`）
+- [x] **CLI DLL 端到端验证与测试**：新增单元测试与集成测试，覆盖生成 `.dll` 后的 `AssemblyLoadContext` 独立加载执行、多模块引用、标准库调用及跨语言（C# 引用 Old8Lang 生成的 DLL）互操作验证。（2026-12-03 完成：`CliDllCompilationTests` 5/5 全部通过，含独立 `dotnet` 子进程与 C# 跨语言互操作实测）
 
 ---
 
@@ -93,3 +93,4 @@
 - [ ] **IL `Len(Dict())` 报不支持 `DictionaryLangValue`**：`Len({"a": 1})` 正常，但 `Len(Dict())` 在 IL 下报 `类型 DictionaryLangValue 没有 Length 或 Count 属性`，且 `Dict().Count()` 在 IL 触发 `InvalidProgramException`。
 - [ ] **IL 反射 `IsInstanceOf`/`HasMember` 对部分用户类返回 `false`**：IL 模式下用户类调用 `IsInstanceOf` / `HasMember` 返回 `false`（而 `GetField`/`SetField`/`InvokeMethod`/`CreateInstance`/`TypeOf` 正常）。
 - [ ] **IL `Char(int)` 与扩展 JSON 全局函数（`JsonIsValid`/`JsonDeserialize`/`JsonPrettify`/`JsonMinify`/`JsonCompare`/`JsonGetValue`）缺失实现**：`Char(65)` 触发 `InvalidProgramException`，扩展 JSON 函数返回默认 `false`/`null`/`""`（`JsonSerialize` 正常）。
+- [ ] **`TestFiles/InterpreterTests/async_simple_test.old8` 硬编码 Unix 毫秒时间戳断言过期**：第 44 行断言 `startTime > 1796225056612.147217 && startTime < 1796228649065.852783` 随当前时间推移失效，应改为相对时间差或合理范围校验。

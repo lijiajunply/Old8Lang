@@ -153,7 +153,18 @@ public class RunCommand : ICommand
         var projectRoot = ProjectConfig.FindProjectRoot(currentDir);
         var projectConfig = projectRoot != null ? ProjectConfig.LoadFromDirectory(projectRoot) : null;
 
-        if (args.Length == 1)
+        if (args.Length >= 3 && args[0] == "--mode")
+        {
+            mode = args[1].ToLowerInvariant() switch
+            {
+                "il" or "c" or "compiler" => "-il",
+                "vm" or "bytecode" => "-vm",
+                "s" or "syntax" => "-s",
+                _ => "-f"
+            };
+            filePath = args[2];
+        }
+        else if (args.Length == 1)
         {
             // 只有一个参数，假设是文件路径
             mode = "-f"; // 默认解释模式
@@ -172,7 +183,7 @@ public class RunCommand : ICommand
             filePath = args[1];
 
             // 验证模式参数
-            if (mode != "-s" && mode != "-f" && mode != "-il" && mode != "-c")
+            if (mode != "-s" && mode != "-f" && mode != "-il" && mode != "-c" && mode != "-vm")
             {
                 // 第一个参数不是模式参数，假设是文件路径，使用项目配置或默认模式
                 mode = "-f";
@@ -213,6 +224,7 @@ public class RunCommand : ICommand
             "-s" => new SyntaxTestCommand(),
             "-f" => new FromFileCommand(),
             "-il" or "-c" => new CompilerCommand(),
+            "-vm" => new VMCommand(),
             _ => null
         };
         

@@ -62,8 +62,27 @@ internal static class FuncLangValueIlCompilerExtensions
             funcLocal.LocalVarTypes[captured.Name] = captured.Type;
         }
 
-        // 使用参数的类型注解来确定参数类型
-        var parameterTypes = func.Ids!.Select(item => item.Accept(new TypeInferenceVisitor(funcLocal))).ToArray();
+        // 使用参数的类型注解来确定参数类型；无注解且无默认值时支持从外层期望委托签名反向推断
+        var expectedParamTypes = local.ExpectedLambdaParamTypes.Count > 0
+            ? local.ExpectedLambdaParamTypes.Peek()
+            : null;
+        var parameterTypes = new Type?[func.Ids!.Count];
+        for (var i = 0; i < func.Ids.Count; i++)
+        {
+            var item = func.Ids[i];
+            if (string.IsNullOrEmpty(item.AssumptionType) &&
+                item.DefaultValue is null &&
+                expectedParamTypes is not null &&
+                i < expectedParamTypes.Length &&
+                expectedParamTypes[i] is not null)
+            {
+                parameterTypes[i] = expectedParamTypes[i];
+            }
+            else
+            {
+                parameterTypes[i] = item.Accept(new TypeInferenceVisitor(funcLocal));
+            }
+        }
 
         // 先处理参数，将它们添加到 funcLocal 中，这样 GetItemType 才能正确推断返回类型
         for (var i = 0; i < func.Ids!.Count; i++)
@@ -108,13 +127,19 @@ internal static class FuncLangValueIlCompilerExtensions
     /// <summary>
     /// 发射创建 lambda 闭包的 IL，并把捕获槽位打包成 object[]。
     /// </summary>
-    internal static DynamicMethod EmitLambdaClosure(
+    internal static System.Reflection.MethodInfo EmitLambdaClosure(
         this FuncLangValue func,
         ILGenerator ilGenerator,
         LocalManager local,
         string methodName)
     {
         var capturedValues = GetCapturedLocalValues(local);
+        if (local.IsPersistedAssemblyMode && local.PersistedTypeBuilder is not null)
+        {
+            return Old8Lang.Compiler.Persistence.PersistedAssemblyHelper.EmitPersistedLambdaClosure(
+                func, ilGenerator, local, methodName, capturedValues);
+        }
+
         var dynamicMethod = func.BuildLambdaDynamicMethod(local, methodName, capturedValues);
         var templateId = CompiledDelegateRegistry.RegisterClosureTemplate(dynamicMethod);
         EmitClosureCreation(ilGenerator, local, templateId, capturedValues);

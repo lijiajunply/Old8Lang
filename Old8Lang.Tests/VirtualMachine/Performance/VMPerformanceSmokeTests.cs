@@ -47,8 +47,8 @@ public class VMPerformanceSmokeTests(ITestOutputHelper output)
         Assert.Equal(450_825_000, GetIntValue(result));
         Assert.True(elapsed.TotalMilliseconds < 400,
             $"HighArgCount_CallHotPath 超出 smoke 上限: {elapsed.TotalMilliseconds:F1}ms (上限 400ms)");
-        Assert.True(allocated < 1L * 1024 * 1024,
-            $"HighArgCount_CallHotPath 分配超限: {allocated / 1024.0:F1}KB (上限 1MB)");
+        Assert.True(allocated < 256L * 1024,
+            $"HighArgCount_CallHotPath 分配超限: {allocated / 1024.0:F1}KB (上限 256KB)");
     }
 
     /// <summary>
@@ -78,10 +78,10 @@ public class VMPerformanceSmokeTests(ITestOutputHelper output)
 
         // 非 4 的倍数之和 + 3 × 被 4 整除的个数(10000)
         Assert.Equal(600_030_000, GetIntValue(result));
-        Assert.True(elapsed.TotalMilliseconds < 300,
-            $"HighThrowRate_TryCatch 超出 smoke 上限: {elapsed.TotalMilliseconds:F1}ms (上限 300ms)");
-        Assert.True(allocated < 1L * 1024 * 1024,
-            $"HighThrowRate_TryCatch 分配超限: {allocated / 1024.0:F1}KB (上限 1MB)");
+        Assert.True(elapsed.TotalMilliseconds < 200,
+            $"HighThrowRate_TryCatch 超出 smoke 上限: {elapsed.TotalMilliseconds:F1}ms (上限 200ms)");
+        Assert.True(allocated < 256L * 1024,
+            $"HighThrowRate_TryCatch 分配超限: {allocated / 1024.0:F1}KB (上限 256KB)");
     }
 
     /// <summary>
@@ -119,8 +119,76 @@ public class VMPerformanceSmokeTests(ITestOutputHelper output)
         Assert.Equal(1_251_775_000, GetIntValue(result));
         Assert.True(elapsed.TotalMilliseconds < 400,
             $"LargeClosureCapture_HighFreq 超出 smoke 上限: {elapsed.TotalMilliseconds:F1}ms (上限 400ms)");
-        Assert.True(allocated < 1L * 1024 * 1024,
-            $"LargeClosureCapture_HighFreq 分配超限: {allocated / 1024.0:F1}KB (上限 1MB)");
+        Assert.True(allocated < 256L * 1024,
+            $"LargeClosureCapture_HighFreq 分配超限: {allocated / 1024.0:F1}KB (上限 256KB)");
+    }
+
+    /// <summary>
+    /// ObjectFieldAndMethodCall — 20k 次类实例字段读写与方法调用，验证成员/调用内联缓存与零分配快速路径。
+    /// </summary>
+    [Fact]
+    public void ObjectFieldAndMethodCallHotPath_StaysWithinSmokeLimits()
+    {
+        var code = @"
+            class Counter {
+                public value:int <- 0
+                public func add(delta:int) -> int {
+                    this.value <- this.value + delta
+                    return this.value
+                }
+            }
+
+            func run(n:int) -> int {
+                c <- Counter()
+                i <- 0
+                while i < n {
+                    c.add(1)
+                    i <- i + 1
+                }
+                return c.value
+            }
+
+            result <- run(20000)
+        ";
+
+        var (elapsed, allocated, result) = ExecuteMeasured(code, "result");
+        output.WriteLine($"ObjectFieldAndMethodCallHotPath: {elapsed.TotalMilliseconds:F2} ms, {allocated} B");
+
+        Assert.Equal(20_000, GetIntValue(result));
+        Assert.True(elapsed.TotalMilliseconds < 500,
+            $"ObjectFieldAndMethodCallHotPath 超出 smoke 上限: {elapsed.TotalMilliseconds:F1}ms (上限 500ms)");
+        Assert.True(allocated < 2L * 1024 * 1024,
+            $"ObjectFieldAndMethodCallHotPath 分配超限: {allocated / 1024.0:F1}KB (上限 2MB)");
+    }
+
+    /// <summary>
+    /// SuperinstructionArithmeticLoop — 100k 次局部变量累加循环，验证 IncLocal / LoadLocalAddStore / BranchIf* 融合效果。
+    /// </summary>
+    [Fact]
+    public void SuperinstructionArithmeticLoop_StaysWithinSmokeLimits()
+    {
+        var code = @"
+            func sumLoop(n:int) -> int {
+                sum <- 0
+                i <- 0
+                while i < n {
+                    sum <- sum + i
+                    i <- i + 1
+                }
+                return sum
+            }
+
+            result <- sumLoop(50000)
+        ";
+
+        var (elapsed, allocated, result) = ExecuteMeasured(code, "result");
+        output.WriteLine($"SuperinstructionArithmeticLoop: {elapsed.TotalMilliseconds:F2} ms, {allocated} B");
+
+        Assert.Equal(1_249_975_000L, Convert.ToInt64(result));
+        Assert.True(elapsed.TotalMilliseconds < 250,
+            $"SuperinstructionArithmeticLoop 超出 smoke 上限: {elapsed.TotalMilliseconds:F1}ms (上限 250ms)");
+        Assert.True(allocated < 128L * 1024,
+            $"SuperinstructionArithmeticLoop 分配超限: {allocated / 1024.0:F1}KB (上限 128KB)");
     }
 
     /// <summary>

@@ -77,6 +77,28 @@ public static class StandardLibraryILHelper
     private static Type EmitInvoke(object target, string methodName, Type resultType, Instance call, ILGenerator il,
         LocalManager local)
     {
+        // 持久化 DLL 模式：避免通过 RuntimeConstantRegistry 嵌入进程内对象 ID，
+        // 直接记录静态 CLR 方法的 DeclaringType + Name，脱离编译器进程独立运行。
+        if (local.IsPersistedAssemblyMode &&
+            TryResolveStaticClrMethod(target, methodName, out var staticMethod))
+        {
+            il.Emit(OpCodes.Ldtoken, staticMethod.DeclaringType!);
+            il.Emit(OpCodes.Call, typeof(Type).GetMethod(nameof(Type.GetTypeFromHandle))!);
+            il.Emit(OpCodes.Ldstr, staticMethod.Name);
+            EmitObjectArray(il, local, call.Ids);
+            il.Emit(OpCodes.Call, typeof(StandardLibraryILHelper).GetMethod(nameof(InvokeClrStaticMethod))!);
+
+            if (resultType == typeof(void))
+                il.Emit(OpCodes.Pop);
+            else if (resultType == typeof(double))
+                il.Emit(OpCodes.Call, typeof(StandardLibraryILHelper).GetMethod(nameof(ToDoubleResult))!);
+            else if (resultType.IsValueType)
+                il.Emit(OpCodes.Unbox_Any, resultType);
+            else if (resultType != typeof(object))
+                il.Emit(OpCodes.Castclass, resultType);
+            return resultType;
+        }
+
         il.Emit(OpCodes.Ldc_I4, RuntimeConstantRegistry.Register(target));
         il.Emit(OpCodes.Call, typeof(RuntimeConstantRegistry).GetMethod(nameof(RuntimeConstantRegistry.Get))!);
         il.Emit(OpCodes.Ldstr, methodName);
@@ -146,6 +168,141 @@ public static class StandardLibraryILHelper
 
     public static object? Invoke(UnifiedModule module, string methodName, object?[] args) =>
         InvokeTarget(module, methodName, args, [], []);
+
+    private static bool TryResolveStaticClrMethod(object target, string methodName, out System.Reflection.MethodInfo method)
+    {
+        method = null!;
+        FuncLangValue? funcVal = target switch
+        {
+            UnifiedModule module => module.GetSymbol(methodName) as FuncLangValue,
+            FuncLangValue fn => fn,
+            _ => null
+        };
+
+        if (funcVal?.Method is { IsStatic: true, DeclaringType: not null } staticMethod)
+        {
+            method = staticMethod;
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// 持久化 CLI DLL 运行期标准库静态方法调用入口（不依赖 RuntimeConstantRegistry）。
+    /// </summary>
+    public static object? InvokeClrStaticMethod(Type declaringType, string clrMethodName, object?[] args)
+    {
+        var candidates = declaringType
+            .GetMethods(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
+            .Where(m => string.Equals(m.Name, clrMethodName, StringComparison.Ordinal))
+            .ToArray();
+
+        foreach (var candidate in candidates)
+        {
+            var parameters = candidate.GetParameters();
+            if (TryBindArguments(parameters, args, out var boundArgs))
+            {
+                var raw = candidate.Invoke(null, boundArgs);
+                return raw is LangValueType langVal ? IlValueBridge.Unwrap(langVal) : raw;
+            }
+        }
+
+        throw new InvalidOperationException($"无法在类型 '{declaringType.FullName}' 中找到匹配的静态方法 '{clrMethodName}'（参数个数: {args.Length}）");
+    }
+
+    private static bool TryBindArguments(
+        System.Reflection.ParameterInfo[] parameters,
+        object?[] args,
+        out object?[] boundArgs)
+    {
+        boundArgs = new object?[parameters.Length];
+        if (args.Length > parameters.Length)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < parameters.Length; i++)
+        {
+            var param = parameters[i];
+            if (i < args.Length)
+            {
+                var arg = args[i];
+                if (arg == null)
+                {
+                    if (param.ParameterType.IsValueType && Nullable.GetUnderlyingType(param.ParameterType) == null)
+                    {
+                        return false;
+                    }
+                    boundArgs[i] = null;
+                }
+                else if (param.ParameterType.IsInstanceOfType(arg))
+                {
+                    boundArgs[i] = arg;
+                }
+                else if (typeof(LangValueType).IsAssignableFrom(param.ParameterType))
+                {
+                    boundArgs[i] = IlValueBridge.Wrap(arg);
+                }
+                else if (TryConvertPrimitive(arg, param.ParameterType, out var converted))
+                {
+                    boundArgs[i] = converted;
+                }
+                else
+                {
+                    return false;
+                }
+            }
+            else if (param.HasDefaultValue)
+            {
+                boundArgs[i] = param.DefaultValue;
+            }
+            else
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static bool TryConvertPrimitive(object value, Type targetType, out object? converted)
+    {
+        converted = null;
+        try
+        {
+            if (targetType == typeof(double) && value is int or long or float or decimal)
+            {
+                converted = Convert.ToDouble(value, System.Globalization.CultureInfo.InvariantCulture);
+                return true;
+            }
+            if (targetType == typeof(int) && value is long or double or short or byte)
+            {
+                converted = Convert.ToInt32(value, System.Globalization.CultureInfo.InvariantCulture);
+                return true;
+            }
+            if (targetType == typeof(long) && value is int or short or byte)
+            {
+                converted = Convert.ToInt64(value, System.Globalization.CultureInfo.InvariantCulture);
+                return true;
+            }
+            if (targetType == typeof(float) && value is int or long or double)
+            {
+                converted = Convert.ToSingle(value, System.Globalization.CultureInfo.InvariantCulture);
+                return true;
+            }
+            if (targetType == typeof(string))
+            {
+                converted = value.ToString();
+                return true;
+            }
+        }
+        catch
+        {
+            return false;
+        }
+        return false;
+    }
 
     private static LangValueType InstantiateNativeClass(NativeAnyLangValue nativeClass,
         List<LangExpression> expressions, VariateManager manager)

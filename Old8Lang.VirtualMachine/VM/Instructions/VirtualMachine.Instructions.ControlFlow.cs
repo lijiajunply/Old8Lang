@@ -62,10 +62,18 @@ public partial class VirtualMachine
                         args[i] = Stack.PopObject();
                     }
 
-                    // 调用原生函数
+                    // 调用原生函数（优先命中单态内联缓存）
                     // 必须无条件压入：原生函数常常没有返回值（如 PrintLine、Sleep），
                     // 但调用方按"一次调用在栈上留下一个值"的约定消费，漏压会导致栈失衡
-                    Stack.PushObject(CallNativeFunction(funcName, args));
+                    if (instruction.InlineCache is NativeCallInlineCache nativeCache &&
+                        nativeCache.ArgCount == argCount)
+                    {
+                        Stack.PushObject(nativeCache.GlobalFunction.ExecuteInVM(args));
+                    }
+                    else
+                    {
+                        Stack.PushObject(CallNativeFunction(funcName, args, instruction));
+                    }
                 }
                 else
                 {

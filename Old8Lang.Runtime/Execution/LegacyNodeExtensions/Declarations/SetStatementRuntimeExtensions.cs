@@ -124,6 +124,46 @@ internal static class SetStatementRuntimeExtensions
         }
 
         local.LocalVarTypes[name] = slotType;
+        if (local.IsPersistedAssemblyMode && local.PersistedTypeBuilder is not null)
+        {
+            if (!local.PersistedGlobalFields.TryGetValue(name, out var field))
+            {
+                var fieldType = slotType == typeof(void) ? typeof(object) : slotType;
+                field = local.PersistedTypeBuilder.DefineField(
+                    $"__global_{name}",
+                    fieldType,
+                    System.Reflection.FieldAttributes.Private | System.Reflection.FieldAttributes.Static);
+                local.PersistedGlobalFields[name] = field;
+            }
+
+            if (stackType != field.FieldType)
+            {
+                if (field.FieldType == typeof(object) && stackType.IsValueType)
+                {
+                    ilGenerator.Emit(OpCodes.Box, stackType);
+                }
+                else if (stackType == typeof(object) && field.FieldType.IsValueType)
+                {
+                    ilGenerator.Emit(OpCodes.Unbox_Any, field.FieldType);
+                }
+                else if (field.FieldType == typeof(double) && stackType == typeof(int))
+                {
+                    ilGenerator.Emit(OpCodes.Conv_R8);
+                }
+                else if (field.FieldType == typeof(int) && stackType == typeof(double))
+                {
+                    ilGenerator.Emit(OpCodes.Conv_I4);
+                }
+                else if (!field.FieldType.IsValueType && !field.FieldType.IsAssignableFrom(stackType))
+                {
+                    ilGenerator.Emit(OpCodes.Castclass, field.FieldType);
+                }
+            }
+
+            ilGenerator.Emit(OpCodes.Stsfld, field);
+            return true;
+        }
+
         RuntimeGlobals.EmitStore(ilGenerator, name, slotType, stackType);
         return true;
     }

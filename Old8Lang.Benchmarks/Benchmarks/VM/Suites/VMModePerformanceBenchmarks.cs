@@ -38,9 +38,32 @@ for i <- 0, i < 10000, i <- i + 1 {
 }
 ";
 
+    private const string ObjectFieldAndMethodCallCode = @"
+class Counter {
+    public value:int <- 0
+    public func add(delta:int) -> int {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+func run(n:int) -> int {
+    c <- Counter()
+    i <- 0
+    while i < n {
+        c.add(1)
+        i <- i + 1
+    }
+    return c.value
+}
+
+result <- run(20000)
+";
+
     private BytecodeFile _arithmeticLoopBytecode = null!;
     private BytecodeFile _denseFunctionCallBytecode = null!;
     private BytecodeFile _defaultAndNamedArgsBytecode = null!;
+    private BytecodeFile _objectFieldAndMethodCallBytecode = null!;
 
     [GlobalSetup]
     public void Setup()
@@ -48,6 +71,7 @@ for i <- 0, i < 10000, i <- i + 1 {
         _arithmeticLoopBytecode = CompileToBytecode(ArithmeticLoopCode);
         _denseFunctionCallBytecode = CompileToBytecode(DenseFunctionCallCode);
         _defaultAndNamedArgsBytecode = CompileToBytecode(DefaultAndNamedArgsCode);
+        _objectFieldAndMethodCallBytecode = CompileToBytecode(ObjectFieldAndMethodCallCode);
     }
 
     [Benchmark(Description = "VM_ArithmeticLoop", Baseline = true)]
@@ -66,5 +90,11 @@ for i <- 0, i < 10000, i <- i + 1 {
     public void DefaultAndNamedArgs()
     {
         ExecuteBytecode(_defaultAndNamedArgsBytecode);
+    }
+
+    [Benchmark(Description = "VM_ObjectFieldAndMethodCall")]
+    public void ObjectFieldAndMethodCall()
+    {
+        ExecuteBytecode(_objectFieldAndMethodCallBytecode);
     }
 }

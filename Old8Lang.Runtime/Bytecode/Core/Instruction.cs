@@ -53,6 +53,12 @@ public class Instruction
     internal VM.GlobalSlot? CachedGlobalSlot;
 
     /// <summary>
+    /// 通用内联缓存槽（运行时按需填充，不参与序列化）。
+    /// 供 GetField / SetField / CallMethod / Call / CallNative 等指令缓存分派元数据。
+    /// </summary>
+    internal object? InlineCache;
+
+    /// <summary>
     /// 设置调试信息
     /// </summary>
     public Instruction WithDebugInfo(string? sourceFile, int? lineNumber, int? columnNumber = null)

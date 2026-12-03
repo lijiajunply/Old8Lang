@@ -14,10 +14,12 @@ public class CompilerCommand : ICommand
 {
     public string Name => "-il";
     public string Description => "以 IL 模式编译并执行指定的 .old8 或 .ol 文件";
-    public string Help => "使用: Old8Lang.App -il <文件名> [-D SYMBOL1] [-D SYMBOL2] ... [--perf] [--perf-detailed] [--perf-output 文件] [--disasm]\n" +
+    public string Help => "使用: Old8Lang.App -il <文件名> [-D SYMBOL1] [-D SYMBOL2] ... [--perf] [--perf-detailed] [--perf-output 文件] [--disasm] [--disasm-all] [--disasm-filter 名称]\n" +
                           "别名: -c（等价，向后兼容）\n" +
-                          "--disasm 编译后打印入口方法的 IL 反汇编（带 .old8 源码位置穿插）；\n" +
-                          "--perf 输出解释器托管内存/累计分配/函数耗时报告；--perf-output 按 .json/.csv/.md 扩展名选择格式";
+                          "--disasm        编译后打印入口方法的 IL 反汇编（带 .old8 源码位置穿插）；\n" +
+                          "--disasm-all    编译后打印入口方法及全部用户函数的 IL 反汇编；\n" +
+                          "--disasm-filter 按方法名子串筛选打印 IL 反汇编；\n" +
+                          "--perf          输出编译耗时、托管内存/累计分配与函数耗时报告；--perf-output 按 .json/.csv/.md 扩展名选择格式";
 
     public int Execute(string[] args)
     {
@@ -71,15 +73,64 @@ public class CompilerCommand : ICommand
             var timeInfo = $"------------------\nParser Build Time : {parseTime}ms\n";
             var totalTime = parseTime;
 
-            // 编译代码；--disasm 时同时记录语句位置映射用于反汇编穿插源码
-            var disassemble = args.Contains("--disasm");
-            var debugMap = disassemble ? new IlDebugMap() : null;
-            var compiledAction = Compiler.Compiler.Compile(ast, fileName, interpreter, debugMap);
+            // 编译代码；--disasm / --disasm-all / --disasm-filter 时记录语句位置映射与全部已编译方法
+            var disasmAll = args.Contains("--disasm-all");
+            string? disasmFilter = null;
+            for (int i = 1; i < args.Length; i++)
+            {
+                if (args[i] == "--disasm-filter" && i + 1 < args.Length)
+                {
+                    disasmFilter = args[i + 1];
+                    break;
+                }
+            }
 
-            if (disassemble && debugMap?.Method is { } entryMethod)
+            var disassemble = args.Contains("--disasm") || disasmAll || !string.IsNullOrEmpty(disasmFilter);
+            var debugMap = disassemble ? new IlDebugMap() : null;
+
+            stopwatch.Restart();
+            var compiledAction = Compiler.Compiler.Compile(ast, fileName, interpreter, debugMap);
+            stopwatch.Stop();
+            var compileTime = stopwatch.Elapsed.TotalMilliseconds;
+            timeInfo += $"IL Compile Time : {compileTime}ms\n";
+            totalTime += compileTime;
+
+            if (disassemble && debugMap is not null)
             {
                 Console.WriteLine("=== IL 反汇编 ===");
-                Console.WriteLine(IlDisassembler.Disassemble(entryMethod, debugMap));
+                if (disasmAll || !string.IsNullOrEmpty(disasmFilter))
+                {
+                    var methodsToPrint = new List<System.Reflection.MethodBase>();
+                    if (debugMap.Method is not null)
+                    {
+                        methodsToPrint.Add(debugMap.Method);
+                    }
+                    foreach (var m in debugMap.CompiledMethods)
+                    {
+                        if (!methodsToPrint.Contains(m))
+                        {
+                            methodsToPrint.Add(m);
+                        }
+                    }
+
+                    int printed = 0;
+                    foreach (var m in methodsToPrint)
+                    {
+                        if (!string.IsNullOrEmpty(disasmFilter) &&
+                            !m.Name.Contains(disasmFilter, StringComparison.OrdinalIgnoreCase))
+                        {
+                            continue;
+                        }
+                        Console.WriteLine(IlDisassembler.Disassemble(m, debugMap));
+                        printed++;
+                    }
+
+                    Console.WriteLine($"// 共反汇编 {printed} 个方法");
+                }
+                else if (debugMap.Method is { } entryMethod)
+                {
+                    Console.WriteLine(IlDisassembler.Disassemble(entryMethod, debugMap));
+                }
                 Console.WriteLine("=== IL 反汇编结束 ===");
             }
 
