@@ -13,3 +13,6 @@ obj <- TestProtectedInternal()
 PrintLine("访问 public 字段: " + obj.value.ToStr())
 result <- obj.getProtectedData()
 PrintLine("通过方法访问 protected 字段: " + result.ToStr())
+
+// 断言验证
+Assert.Equal(42, result)

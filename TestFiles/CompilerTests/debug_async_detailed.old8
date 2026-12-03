@@ -5,3 +5,6 @@ async func testAsyncWithParams(a:int, b:int) -> int {
 
 result <- await testAsyncWithParams(5, 10)
 PrintLine(result)
+
+// 断言验证
+Assert.Equal(15, result)

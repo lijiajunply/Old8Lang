@@ -38,3 +38,8 @@ printLine("Trunc(3.7) = " + Trunc(3.7))
 printLine("Trunc(-3.7) = " + Trunc(-3.7))
 
 printLine("\n✅ 所有扩展功能测试完成！")
+
+// 断言验证
+Assert.True(pi > 3.141589 && pi < 3.141597)
+Assert.True(angle > 0.785396 && angle < 0.785400)
+Assert.True(e > 2.718278 && e < 2.718286)

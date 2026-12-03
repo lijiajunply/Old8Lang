@@ -19,3 +19,6 @@ result <- add(10, 20)
 PrintLine("10 + 20 = " + result.ToStr())
 
 PrintLine("All tests passed!")
+
+// 断言验证
+Assert.Equal(30, result)

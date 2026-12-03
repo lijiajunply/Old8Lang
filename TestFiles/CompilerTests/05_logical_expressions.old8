@@ -89,3 +89,17 @@ shortCircuitOr <- true or (1 / 0 > 0)  // 应该不会执行右边的除法
 PrintLine("true or (1 / 0 > 0) = " + shortCircuitOr)
 
 PrintLine("\n✅ 所有逻辑表达式测试完成")
+
+// 断言验证
+Assert.True(andResult1)
+Assert.False(andResult2)
+Assert.False(andResult3)
+Assert.False(andResult4)
+Assert.True(orResult1)
+Assert.True(orResult2)
+Assert.True(orResult3)
+Assert.False(orResult4)
+Assert.False(xorResult1)
+Assert.True(xorResult2)
+Assert.True(xorResult3)
+Assert.False(xorResult4)

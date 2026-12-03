@@ -148,3 +148,17 @@ for i <- 1, i <= 1000, i++ {
 PrintLine("算术密集运算结果: " + arithmeticSum)
 
 PrintLine("\n✅ 大规模循环测试完成")
+
+// 断言验证
+Assert.Equal(10000, sum)
+Assert.Equal(10000, nestedSum)
+Assert.Equal(125000, tripleSum)
+Assert.Equal(5000, counter)
+Assert.Equal(12497500, whileSum)
+Assert.Equal(499500, forInSum)
+Assert.Equal(500, evenCount)
+Assert.Equal(500, oddCount)
+Assert.Equal(338350, squareSum)
+Assert.Equal(348550, complexSum)
+Assert.Equal(5050, breakSum)
+Assert.Equal(3267, continueSum)

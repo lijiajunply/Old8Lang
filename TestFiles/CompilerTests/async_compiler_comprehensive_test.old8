@@ -25,11 +25,13 @@ func main() -> void {
     // 测试1：简单异步函数，直接调用（不使用await）
     PrintLine("\n1. 测试简单异步函数：");
     task1 <- simpleAsync();
+    Assert.NotNull(task1);
     PrintLine("Task created: " + task1);
     
     // 测试2：带参数的异步函数，直接调用（不使用await）
     PrintLine("\n2. 测试带参数的异步函数：");
     task2 <- asyncWithParams(5, 3);
+    Assert.NotNull(task2);
     PrintLine("Task created: " + task2);
     
     PrintLine("\n=== 所有测试完成 ===");

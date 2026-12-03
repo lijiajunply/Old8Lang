@@ -44,3 +44,11 @@ if s5[0] != 6 { throw "s5[0] error" }
 PrintLine("Reverse Slice passed")
 
 PrintLine("All Slice Tests Passed")
+
+// 断言验证
+Assert.Equal("Hello World", str)
+Assert.Equal("Hello", s3)
+Assert.NotNull(l)
+Assert.NotNull(s1)
+Assert.NotNull(t)
+Assert.NotNull(s2)

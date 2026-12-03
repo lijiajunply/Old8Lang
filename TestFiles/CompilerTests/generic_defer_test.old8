@@ -1,9 +1,14 @@
+deferLog <- ""
 func test_defer<T>(val:T) -> void {
     PrintLine("Start")
+    deferLog <- deferLog + "S"
     defer {
         PrintLine("Defer executed")
+        deferLog <- deferLog + "D"
     }
     PrintLine("End")
+    deferLog <- deferLog + "E"
 }
 
 test_defer<int>(123)
+Assert.Equal("SED", deferLog)

@@ -164,3 +164,11 @@ calculateTotal(100, 0.15)
 //因此删除了部分测试用例
 
 PrintLine("\n✅ 所有函数声明和调用测试完成")
+
+// 断言验证
+Assert.Equal(3, result)
+Assert.Equal(12, product)
+Assert.Equal(5, difference)
+Assert.Equal(27, cubeResult)
+Assert.Equal(120, factResult)
+Assert.Equal(8, fibResult)

@@ -1,3 +1,6 @@
 t3 <- (1, 2, 3)
 PrintLine(t3)
 PrintLine(t3.ToStr())
+
+// 断言验证
+Assert.NotNull(t3)

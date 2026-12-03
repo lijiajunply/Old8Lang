@@ -20,3 +20,9 @@ result4 <- Pow(2.0, 3.0)
 printLine(result4)
 
 printLine("\n=== 测试完成 ===")
+
+// 断言验证
+Assert.Equal(42.0, result1)
+Assert.Equal(120, result2)
+Assert.Equal(20.0, result3)
+Assert.Equal(8.0, result4)

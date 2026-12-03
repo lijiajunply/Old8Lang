@@ -130,3 +130,6 @@ PrintLine("reverse('hello') = " + reverseString("hello"))
 PrintLine("reverse('recursion') = " + reverseString("recursion"))
 
 PrintLine("\n✅ 深度递归测试完成")
+
+// 断言验证
+Assert.Equal(1023, moveCount)

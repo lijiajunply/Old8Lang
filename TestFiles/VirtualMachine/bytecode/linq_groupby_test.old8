@@ -29,3 +29,11 @@ PrintLine("简单分组结果:")
 PrintLine(result3)
 
 PrintLine("\n所有测试完成!")
+
+// 断言验证
+Assert.NotNull(numbers)
+Assert.NotNull(result)
+Assert.NotNull(data)
+Assert.NotNull(result2)
+Assert.NotNull(simple)
+Assert.NotNull(result3)

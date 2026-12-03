@@ -28,3 +28,6 @@ PrintLine("HasField species -> " + t.GetFieldNames().ToStr().Contains("species")
 d <- Dog()
 PrintLine("TypeOf(d).IsClass -> " + TypeOf(d).IsClass().ToStr())
 PrintLine("GetType(Int).IsPrimitive -> " + GetType("Int").IsPrimitive().ToStr())
+
+// 断言验证
+Assert.NotNull(t)

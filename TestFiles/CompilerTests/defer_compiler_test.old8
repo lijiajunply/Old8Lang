@@ -76,3 +76,8 @@ PrintLine("返回值: " + ret1.ToStr())
 PrintLine("\n=== 测试7: defer与多个return路径 (false) ===")
 ret2:int <- testDeferMultipleReturns(false)
 PrintLine("返回值: " + ret2.ToStr())
+
+// 断言验证
+Assert.Equal("返回值", result)
+Assert.Equal(1, ret1)
+Assert.Equal(2, ret2)

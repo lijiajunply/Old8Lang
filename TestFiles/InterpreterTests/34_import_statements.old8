@@ -41,6 +41,10 @@ for i <- 0, i < 100, i++ {
 }
 elapsed <- TimeStop()
 PrintLine("3. TimeStart/TimeStop 计时: " + elapsed + "ms")
+Assert.Equal(4950, sum)
+Assert.GreaterOrEqual(elapsed, 0.0)
+Assert.Greater(timeNow.Length(), 0)
+Assert.Greater(osInfo.Length(), 0)
 
 PrintLine("\n--- 导入顺序测试 ---")
 // 测试不同的导入顺序

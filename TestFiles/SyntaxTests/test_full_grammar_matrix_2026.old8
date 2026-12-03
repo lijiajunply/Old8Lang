@@ -1,0 +1,84 @@
+#!encoding utf-8
+// 全量最新语法覆盖校验（对照 Docs/Old8Lang_Grammar.md & Docs/Old8Lang.ebnf）
+
+enum Mode {
+    Fast <- 1,
+    Safe <- 2
+}
+
+interface IPrintable {
+    func label() -> string {
+        return "default"
+    }
+}
+
+mixin WithId {
+    public id:int <- 0
+}
+
+class MatrixVec<T> implements IPrintable with WithId {
+    public x:T
+    public y:T
+
+    func init(x:T, y:T) -> void {
+        this.x <- x
+        this.y <- y
+    }
+
+    public func _neg() -> MatrixVec<T> {
+        return this
+    }
+
+    public func _not() -> bool {
+        return false
+    }
+
+    public func _getitem(i:int) -> T {
+        return i == 0 ? this.x : this.y
+    }
+
+    public func _setitem(i:int, v:T) -> void {
+        if i == 0 { this.x <- v } else { this.y <- v }
+    }
+}
+
+func testRangesAndMatch() -> int {
+    r1 <- [1~10:2]
+    r2 <- ['a'~'z':3]
+    r3 <- [10>~<1:2]
+
+    val <- match (1, 2, 3) {
+        case (a, b, c) -> a + b + c
+        case _ -> 0
+    }
+    return val
+}
+
+async func testAsyncGen() {
+    await Task.Delay(1)
+    yield 1
+    yield 2
+}
+
+async func testAsyncConsume() -> void {
+    async for v in testAsyncGen() {
+        PrintLine(v.ToStr())
+    }
+}
+
+func testUsingAndDefer() -> void {
+    using mtx <- MutexCreate() {
+        defer { MutexUnlock(mtx) }
+        MutexLock(mtx)
+    }
+}
+
+func testLinqJoinAndGroup() -> void {
+    nums <- {1, 2, 3, 4, 5}
+    q <- from n in nums
+         let doubled <- n * 2
+         where n > 1
+         orderby n descending
+         select doubled
+    PrintLine(q.ToStr())
+}

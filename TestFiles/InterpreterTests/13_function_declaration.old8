@@ -158,8 +158,8 @@ func calculateTotal(price:int, taxRate: 0.1) {
     return total
 }
 
-calculateTotal(100)  // 使用默认税率
-calculateTotal(100, 0.15)  // 覆盖默认税率
+total1 <- calculateTotal(100)  // 使用默认税率
+total2 <- calculateTotal(100, 0.15)  // 覆盖默认税率
 
 // 多个默认参数
 func createUser(name, age: 18, gender: "unknown") {
@@ -177,9 +177,9 @@ func testMixedParams(a, b, c: 3, d: 4) {
     return result
 }
 
-testMixedParams(1, 2)  // 使用默认参数 c=3, d=4
-testMixedParams(1, 2, 5)  // 覆盖 c，使用默认 d=4
-testMixedParams(1, 2, 5, 6)  // 覆盖所有参数
+mixed1 <- testMixedParams(1, 2)  // 使用默认参数 c=3, d=4
+mixed2 <- testMixedParams(1, 2, 5)  // 覆盖 c，使用默认 d=4
+mixed3 <- testMixedParams(1, 2, 5, 6)  // 覆盖所有参数
 
 // 不同类型的默认参数
 func testDefaultTypes(strParam: "default", intParam: 42, boolParam: true, doubleParam: 3.14) {
@@ -192,5 +192,19 @@ func testDefaultTypes(strParam: "default", intParam: 42, boolParam: true, double
 testDefaultTypes()  // 使用所有默认参数
 
 testDefaultTypes("custom", 100)  // 覆盖部分参数
+
+Assert.Equal(14, result)
+Assert.Equal(12, product)
+Assert.Equal(5, difference)
+Assert.Equal(27, cubeResult)
+Assert.Equal(120, factResult)
+Assert.Equal(8, fibResult)
+Assert.Equal(8, addResult)
+Assert.Equal(15, multiplyResult)
+Assert.True(total1 > 109.99 and total1 < 110.01)
+Assert.True(total2 > 114.99 and total2 < 115.01)
+Assert.Equal(10, mixed1)
+Assert.Equal(12, mixed2)
+Assert.Equal(14, mixed3)
 
 PrintLine("\n✅ 所有函数声明和调用测试完成")

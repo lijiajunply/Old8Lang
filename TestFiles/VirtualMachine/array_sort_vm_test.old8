@@ -188,3 +188,11 @@ if sc2.Join(",") != "3,2,1" { throw "Sort(func) 失败: " + sc2.Join(",") }
 PrintLine("Sort(comparer) OK")
 
 PrintLine("All Array Sort VM Tests Passed")
+
+// 断言验证
+Assert.Equal("-7,-1,0,2,3,3,5", v1)
+Assert.Equal("-7,-1,0,2,3,3,5", v2)
+Assert.Equal("-7,-1,0,2,3,3,5", v3)
+Assert.Equal("-7,-1,0,2,3,3,5", v4)
+Assert.Equal("-7,-1,0,2,3,3,5", v5)
+Assert.Equal("-7,-1,0,2,3,3,5", v6)

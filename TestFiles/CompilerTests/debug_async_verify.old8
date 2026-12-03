@@ -5,3 +5,6 @@ async func calculateSum(a:int, b:int) -> int {
 
 result <- await calculateSum(5, 10)
 PrintLine(result)
+
+// 断言验证
+Assert.Equal(15, result)

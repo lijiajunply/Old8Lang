@@ -9,3 +9,7 @@ async func returnValue() {
 task <- returnValue()
 result <- await task
 PrintLine("Result: " + result)
+
+// 断言验证
+Assert.Equal(123, result)
+Assert.NotNull(task)

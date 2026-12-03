@@ -31,3 +31,9 @@ result4 <- add(multiply(2, 3), multiply(4, 5))
 PrintLine("add(multiply(2, 3), multiply(4, 5)) = " + result4.ToStr())
 
 PrintLine("\n函数调用测试完成!")
+
+// 断言验证
+Assert.Equal(8, result1)
+Assert.Equal(28, result2)
+Assert.Equal(120, result3)
+Assert.Equal(26, result4)

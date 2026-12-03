@@ -73,3 +73,13 @@ PrintLine($"测试4 - 混合容器: required={req.ToStr()}, optional={opt}")
 
 PrintLine("")
 PrintLine("所有运行时测试通过！✓")
+
+// 断言验证
+Assert.True(hasValue1)
+Assert.Equal(42, value1)
+Assert.False(hasValue2)
+Assert.Equal(999, defaultVal)
+Assert.Null(result3)
+Assert.Equal("Hello", result4)
+Assert.Equal(100, req)
+Assert.Equal("optional", opt)

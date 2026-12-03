@@ -11,5 +11,6 @@ class Box<T> {
 // 只测试创建和调用set方法
 intBox <- Box<int>()
 PrintLine("Box created!")
+Assert.NotNull(intBox)
 intBox.set(42)
 PrintLine("Set called!")

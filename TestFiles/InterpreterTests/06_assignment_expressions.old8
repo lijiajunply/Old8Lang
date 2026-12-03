@@ -82,11 +82,29 @@ PrintLine("\n=== 动态类型赋值 ===")
 
 dynamicVar <- 10 // int 类型
 PrintLine("dynamicVar (int) = " + dynamicVar)
+Assert.Equal(10, dynamicVar)
 
 dynamicVar <- "hello" // string 类型
 PrintLine("dynamicVar (string) = " + dynamicVar)
+Assert.Equal("hello", dynamicVar)
 
 dynamicVar <- true // bool 类型
 PrintLine("dynamicVar (bool) = " + dynamicVar)
+Assert.True(dynamicVar)
+
+Assert.Equal(25, intVar)
+Assert.Equal(3.14, doubleVar)
+Assert.Equal("hello", stringVar)
+Assert.True(boolVar)
+Assert.Length(arrayVar, 3)
+Assert.Equal("value", dictVar["key"])
+Assert.Equal(1, a)
+Assert.Equal(2, b)
+Assert.Equal(3, c)
+Assert.Equal(20, x)
+Assert.Equal(10, y)
+Assert.Equal(15, complexVar)
+Assert.True(logicVar)
+Assert.Equal("", emptyString)
 
 PrintLine("\n✅ 所有赋值表达式测试完成")

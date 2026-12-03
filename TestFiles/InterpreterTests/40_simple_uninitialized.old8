@@ -13,5 +13,7 @@ obj <- TestClass()
 // 测试未初始化字段是否被赋值为 null
 PrintLine("x 的值: " + obj.x)
 PrintLine("y 的值: " + obj.y)
+Assert.Null(obj.x)
+Assert.Equal(2, obj.y)
 
 PrintLine("\n✅ 简单未初始化字段测试完成")

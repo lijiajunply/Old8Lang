@@ -45,3 +45,11 @@ Assert(r2, 50)
 Assert(r3, 50)
 
 PrintLine("Mutex 互斥锁测试通过")
+
+// 断言验证
+Assert.Equal(1, mutex)
+Assert.Equal(50, r1)
+Assert.Equal(50, r2)
+Assert.Equal(50, r3)
+Assert.NotNull(t1)
+Assert.NotNull(t2)

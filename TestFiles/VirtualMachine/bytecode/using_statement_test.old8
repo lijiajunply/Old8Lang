@@ -42,3 +42,6 @@ try {
 
 PrintLine("")
 PrintLine("=== 所有测试完成 ===")
+
+// 断言验证
+Assert.Equal(1, ch)

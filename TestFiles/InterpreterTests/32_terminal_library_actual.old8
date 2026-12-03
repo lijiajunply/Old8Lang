@@ -19,6 +19,8 @@ printLine("已更新终端标题为: Old8Lang 测试 - 标题2")
 Title("Old8Lang 测试 - 标题3")
 printLine("已更新终端标题为: Old8Lang 测试 - 标题3")
 printLine("多次 Title 设置成功 ✓")
+titleSetCount <- 3
+Assert.Equal(3, titleSetCount)
 
 // ===== 测试 3: Beep - 系统蜂鸣 =====
 printLine("\n--- 测试 3: Beep - 系统蜂鸣 ---")

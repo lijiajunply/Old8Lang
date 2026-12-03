@@ -77,3 +77,9 @@ for x <- 0, x < 3, x <- x + 1 {
 }
 
 PrintLine("\n所有测试完成!")
+
+// 断言验证
+Assert.Equal(5, i)
+Assert.Equal(5, j)
+Assert.NotNull(arr)
+Assert.NotNull(list)

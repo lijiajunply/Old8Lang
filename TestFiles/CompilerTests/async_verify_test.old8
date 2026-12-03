@@ -7,3 +7,6 @@ async func simpleAsync() {
 // 调用异步函数
 result <- await simpleAsync()
 PrintLine(result)
+
+// 断言验证
+Assert.Equal("Success", result)

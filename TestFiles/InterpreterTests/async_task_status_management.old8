@@ -157,3 +157,11 @@ PrintLine("结果: " + result6)
 Assert(result6, 42)
 
 PrintLine("\n=== 所有异步任务状态管理测试完成！ ===")
+
+// 断言验证
+Assert.Equal("Complete", result1)
+Assert.Equal("Task2", resultB)
+Assert.Equal("Task3", resultC)
+Assert.Equal("Task1", resultA)
+Assert.Equal(42, result6)
+Assert.NotNull(task1)

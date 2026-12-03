@@ -28,6 +28,9 @@ sum <- sum + 2
 sum <- sum + 3
 elapsed <- TimeStop()
 PrintLine("TimeStop() - 计时结束, 耗时: " + elapsed + "ms")
+Assert.Equal(6, sum)
+Assert.GreaterOrEqual(elapsed, 0.0)
+Assert.Greater(current_time.Length(), 0)
 
 // 测试OS库函数
 import OS

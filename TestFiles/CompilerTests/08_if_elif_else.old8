@@ -121,3 +121,14 @@ if x > 0 {
 PrintLine("空的条件块测试完成")
 
 PrintLine("\n✅ 所有条件控制语句测试完成")
+
+// 断言验证
+Assert.Equal(5, x)
+Assert.Equal(85, score)
+Assert.Equal(5, a)
+Assert.Equal(10, b)
+Assert.True(isTrue)
+Assert.Equal(10, y)
+Assert.Equal(15, z)
+Assert.Equal(100, num1)
+Assert.Equal(200, num2)

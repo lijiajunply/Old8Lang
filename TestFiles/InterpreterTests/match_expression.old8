@@ -174,4 +174,24 @@ description <- match grade {
 }
 PrintLine("Grade " + grade + ": " + description)  // 应输出 "Excellent"
 
+Assert.Equal("two", result1)
+Assert.Equal("Hi Bob!", greeting)
+Assert.Equal("unknown number", result3)
+Assert.Equal("The value is 42", result4)
+Assert.Equal("enabled", status)
+Assert.Equal("Pi", result6)
+Assert.Equal("eight", result7)
+Assert.Equal(30, result8)
+Assert.Equal("double of one", result9)
+Assert.Equal("A", getGrade(90))
+Assert.Equal("C", getGrade(70))
+Assert.Equal("F", getGrade(50))
+Assert.Equal("matched: 42", result11)
+Assert.Equal(100, outerX)
+Assert.Equal("first match", result12)
+Assert.Equal(40, result13)
+Assert.Equal("Weekday", getDayType(3))
+Assert.Equal("Weekend", getDayType(6))
+Assert.Equal("Excellent", description)
+
 PrintLine("\n=== 所有测试完成 ===")

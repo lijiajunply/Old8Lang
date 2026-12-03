@@ -46,3 +46,7 @@ PrintLine($"测试2 - 泛型容器: {result2}")
 
 PrintLine("")
 PrintLine("泛型约束基本测试完成！✓")
+
+// 断言验证
+Assert.Equal("Data: 123", result1)
+Assert.Equal("Data: 123", result2)

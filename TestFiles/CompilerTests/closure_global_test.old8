@@ -9,3 +9,6 @@ func test() -> void {
 }
 
 test()
+
+// 断言验证
+Assert.Equal(10, x)

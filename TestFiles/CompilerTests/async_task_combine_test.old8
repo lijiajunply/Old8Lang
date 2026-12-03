@@ -23,6 +23,7 @@ async func testWhenAll() -> string {
     // 使用Task.WhenAll等待所有任务完成
     PrintLine("Calling Task.WhenAll");
     results <- await Task.WhenAll(tasks);
+    Assert.NotNull(results);
     
     PrintLine("Task.WhenAll completed");
     

@@ -59,3 +59,11 @@ hasName <- HasMember(person, "name")
 PrintLine("Has name: " + hasName.ToStr())
 
 PrintLine("=== 所有反射测试完成！ ===")
+
+// 断言验证
+Assert.Equal("Alice", name)
+Assert.Equal("Bob", newName)
+Assert.True(isPerson)
+Assert.True(hasGreet)
+Assert.True(hasName)
+Assert.NotNull(classInfo)

@@ -42,6 +42,7 @@ async func testFromResult() -> string {
     
     // 使用Task.FromResult创建已完成的任务
     resultTask <- Task.FromResult("FromResult Test");
+    Assert.NotNull(resultTask);
     
     // 使用await获取结果
     result <- await resultTask;

@@ -26,3 +26,8 @@ PrintLine(c.ToStr())
 
 c <- "test"
 PrintLine(c.ToStr())
+
+// 断言验证
+Assert.Equal("hello", a)
+Assert.Equal("world", b)
+Assert.Equal("test", c)

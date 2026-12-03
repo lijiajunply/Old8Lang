@@ -13,3 +13,6 @@ async for item in stream1 {
     PrintLine("Delayed item: " + item.ToStr())
 }
 PrintLine("1b done")
+
+// 断言验证
+Assert.NotNull(stream1)

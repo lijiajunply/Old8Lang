@@ -7,3 +7,6 @@ extern "test_math.py" {
 result <- add(10, 20)
 PrintLine("Result: " + result.ToStr())
 PrintLine("Done!")
+
+// 断言验证
+Assert.Equal(30, result)

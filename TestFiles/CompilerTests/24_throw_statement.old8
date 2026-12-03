@@ -5,12 +5,15 @@ PrintLine("=== 开始测试throw语句 ===")
 // 测试1: 基本的throw语句，预期会终止程序
 // 这里我们将它放在try-catch块中，以便程序继续执行
 PrintLine("\n=== 测试1: 基本throw语句 ===")
+throwCaught <- 0
 try {
     throw "这是一个错误信息"
     PrintLine("这条语句不应该被执行")
 } catch (e) {
+    throwCaught <- throwCaught + 1
     PrintLine("捕获到异常: " + e)
 }
+Assert.Equal(1, throwCaught)
 
 // 测试2: throw不同类型的表达式
 PrintLine("\n=== 测试2: throw不同类型的表达式 ===")

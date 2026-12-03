@@ -19,6 +19,14 @@ PrintLine("子串(0, 5): " + str.Substring(0, 5))
 // 字符串分割测试
 splitResult <- "a,b,c,d".Split(",")
 PrintLine("分割 'a,b,c,d': " + splitResult.ToStr())
+Assert.Equal("HELLO WORLD", str.ToUpper())
+Assert.Equal("hello world", str.ToLower())
+Assert.Equal(11, str.Length())
+Assert.True(str.Contains("World"))
+Assert.Equal("Hello Old8", str.Replace("World", "Old8"))
+Assert.Equal("trim test", "  trim test  ".Trim())
+Assert.Equal("Hello", str.Substring(0, 5))
+Assert.Equal(4, splitResult.Count())
 
 PrintLine("")
 
@@ -33,6 +41,9 @@ PrintLine("添加 4 后: " + list.ToStr())
 PrintLine("列表长度: " + list.Count().ToStr())
 PrintLine("包含 2: " + list.Contains(2).ToStr())
 PrintLine("包含 10: " + list.Contains(10).ToStr())
+Assert.Equal(4, list.Count())
+Assert.True(list.Contains(2))
+Assert.False(list.Contains(10))
 
 list.Remove(2)
 PrintLine("移除 2 后: " + list.ToStr())
@@ -43,6 +54,7 @@ PrintLine("移除索引 0 后: " + list.ToStr())
 list.Clear()
 PrintLine("清空后: " + list.ToStr())
 PrintLine("清空后长度: " + list.Count().ToStr())
+Assert.Equal(0, list.Count())
 
 PrintLine("")
 
@@ -50,6 +62,7 @@ PrintLine("")
 PrintLine("--- 数组扩展方法 ---")
 arr <- [10, 20, 30, 40]
 PrintLine("数组长度: " + arr.Count().ToStr())
+Assert.Equal(4, arr.Count())
 
 // 数组转列表
 arrList <- arr.ToList()
@@ -58,6 +71,9 @@ arrList.Add(50)
 PrintLine("列表添加 50 后: " + arrList.ToStr())
 PrintLine("列表包含 20: " + arrList.Contains(20).ToStr())
 PrintLine("列表包含 100: " + arrList.Contains(100).ToStr())
+Assert.Equal(5, arrList.Count())
+Assert.True(arrList.Contains(20))
+Assert.False(arrList.Contains(100))
 
 PrintLine("")
 
@@ -69,18 +85,25 @@ PrintLine("字典大小: " + dict.Count().ToStr())
 
 PrintLine("包含键 'name': " + dict.ContainsKey("name").ToStr())
 PrintLine("包含键 'author': " + dict.ContainsKey("author").ToStr())
+Assert.Equal(3, dict.Count())
+Assert.True(dict.ContainsKey("name"))
+Assert.False(dict.ContainsKey("author"))
 
 // 使用索引访问代替 Get 方法
 PrintLine("获取 'name': " + dict["name"].ToStr())
+Assert.Equal("Old8Lang", dict["name"])
 
 dict["author"] <- "Lucky"
 PrintLine("设置 'author' 后: " + dict.ToStr())
+Assert.Equal("Lucky", dict["author"])
 
 dict.Remove("version")
 PrintLine("移除 'version' 后: " + dict.ToStr())
+Assert.False(dict.ContainsKey("version"))
 
 dict.Clear()
 PrintLine("清空后: " + dict.ToStr())
+Assert.Equal(0, dict.Count())
 
 PrintLine("")
 
@@ -169,6 +192,8 @@ obj <- ToObj(jsonStr)
 PrintLine("JSON 转对象成功")
 PrintLine("对象 name 属性: " + obj.name.ToStr())
 PrintLine("对象 age 属性: " + obj.age.ToStr())
+Assert.Equal("Old8", obj.name)
+Assert.Equal(1, obj.age)
 
 PrintLine("")
 
@@ -221,6 +246,9 @@ PrintLine("加 5 后: " + result.ToStr())
 
 casResult <- AtomicIntCompareAndSet(atomic, 15, 20)
 PrintLine("CAS(15, 20): " + casResult.ToStr() + ", 当前值: " + AtomicIntGet(atomic).ToStr())
+Assert.Equal(15, result)
+Assert.True(casResult)
+Assert.Equal(20, AtomicIntGet(atomic))
 
 AtomicIntDispose(atomic)
 PrintLine("AtomicInt 已释放")
@@ -237,6 +265,7 @@ PrintLine("发送 100 到 Channel")
 
 val <- ChannelReceive(ch)
 PrintLine("从 Channel 接收: " + val.ToStr())
+Assert.Equal(100, val)
 
 ChannelClose(ch)
 PrintLine("Channel 已关闭")
@@ -314,6 +343,7 @@ PrintLine("")
 PrintLine("--- 工具函数测试 ---")
 PrintLine("当前线程 ID: " + GetCurrentThreadId().ToStr())
 PrintLine("处理器数量: " + GetProcessorCount().ToStr())
+Assert.Greater(GetProcessorCount(), 0)
 
 PrintLine("")
 PrintLine("========== 所有测试完成 ==========")

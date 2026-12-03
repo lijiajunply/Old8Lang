@@ -6,6 +6,7 @@ for i <- 0, i < 5, i <- i + 1 {
     sum <- sum + i
 }
 PrintLine("Sum: " + sum.ToStr())
+Assert.Equal(10, sum)
 
 // For-in循环
 list <- {1, 2, 3, 4, 5}
@@ -14,3 +15,4 @@ for item in list {
     total <- total + item
 }
 PrintLine("Total: " + total.ToStr())
+Assert.Equal(15, total)

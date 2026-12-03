@@ -6,3 +6,6 @@ while i < 3 {
 }
 
 PrintLine("完成")
+
+// 断言验证
+Assert.Equal(3, i)

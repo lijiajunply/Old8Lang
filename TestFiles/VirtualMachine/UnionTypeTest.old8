@@ -53,3 +53,7 @@ try {
 } catch (e) {
     PrintLine("Caught expected error for int | string: " + e)
 }
+
+// 断言验证
+Assert.Equal(123, val1)
+Assert.Equal("hello", val2)

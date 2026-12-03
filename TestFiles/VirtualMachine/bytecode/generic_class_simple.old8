@@ -15,4 +15,6 @@ class Box<T> {
 
 // 只测试int类型的Box
 intBox <- Box<int>()
+intBox.set(42)
+Assert.Equal(42, intBox.get())
 PrintLine("Box created successfully!")

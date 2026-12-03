@@ -7,3 +7,7 @@ func noRet() {
 }
 q <- noRet()
 PrintLine("q == null -> " + (q == null).ToStr())
+
+// 断言验证
+Assert.NotNull(r)
+Assert.NotNull(q)

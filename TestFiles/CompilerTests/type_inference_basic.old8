@@ -6,6 +6,7 @@ func add(a, b) -> int {
 func test1() -> void {
     result:int <- add(10, 20)
     PrintLine("Test 1: " + result.ToStr())
+    Assert.Equal(30, result)
 }
 
 // 测试2：从默认值推断参数类型
@@ -26,6 +27,7 @@ func multiply(x:int, y:int) {
 func test3() -> void {
     result:int <- multiply(5, 6)
     PrintLine("Test 3: " + result.ToStr())
+    Assert.Equal(30, result)
 }
 
 // 测试4：多个return语句的类型推断
@@ -40,6 +42,7 @@ func max(a:int, b:int) {
 func test4() -> void {
     result:int <- max(10, 20)
     PrintLine("Test 4: " + result.ToStr())
+    Assert.Equal(20, result)
 }
 
 // 测试5：混合类型推断
@@ -57,6 +60,8 @@ func test5() -> void {
     result1:int <- calculate(10, 20)
     result2:int <- calculate(10, 20, "multiply")
     PrintLine("Test 5: " + result1.ToStr() + ", " + result2.ToStr())
+    Assert.Equal(30, result1)
+    Assert.Equal(200, result2)
 }
 
 // 运行所有测试

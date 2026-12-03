@@ -15,3 +15,7 @@ async func fetchData(url:string) {
     data <- "数据: " + url
     return data
 }
+
+Assert.Equal("Success", await simpleAsync())
+Assert.Equal(7, await asyncWithParams(3, 4))
+Assert.Equal("数据: https://example.com", await fetchData("https://example.com"))

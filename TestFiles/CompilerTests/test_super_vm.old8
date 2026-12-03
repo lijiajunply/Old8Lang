@@ -15,3 +15,7 @@ class Dog extends Animal {
 dog <- Dog()
 result <- dog.speak()
 PrintLine(result)
+
+// 断言验证
+Assert.Equal("Woof", result)
+Assert.NotNull(dog)

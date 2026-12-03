@@ -87,3 +87,17 @@ description <- match grade {
 PrintLine("Grade " + grade + ": " + description)
 
 PrintLine("\n=== 所有测试完成 ===")
+
+// 断言验证
+Assert.Equal("two", result1)
+Assert.Equal("Bob", name)
+Assert.Equal("Hi Bob!", greeting)
+Assert.Equal(999, unknownValue)
+Assert.Equal("unknown number", result3)
+Assert.Equal(42, value)
+Assert.Equal("The value is 42", result4)
+Assert.True(flag)
+Assert.Equal("enabled", status)
+Assert.Equal(3.14, pi)
+Assert.Equal("Pi", result6)
+Assert.Equal(3, input)

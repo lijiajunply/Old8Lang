@@ -11,7 +11,7 @@ task <- basicAsync()
 PrintLine("任务状态: " + task)
 result <- await task
 PrintLine("结果: " + result)
-Assert(result, "BasicResult")
+Assert.Equal("BasicResult", result)
 
 // 测试2：异步等待超时测试
 async func longRunningTask() {
@@ -25,6 +25,7 @@ try {
     // 期望超时，因为任务需要500ms，而超时设置为200ms
     result2 <- await task2  // 这里会使用默认无超时，所以会等待完成
     PrintLine("任务完成，结果: " + result2)
+    Assert.Equal("LateResult", result2)
 } catch (e) {
     PrintLine("捕获到异常: " + e.Message)
 }
@@ -46,7 +47,7 @@ result3 <- await task3
 
 // 检查完成后状态
 PrintLine("完成后状态: " + task3)
-Assert(result3, 42)
+Assert.Equal(42, result3)
 
 // 测试4：并发异步任务测试
 async func concurrentTask(id:int, delay:int) {
@@ -68,9 +69,9 @@ PrintLine("任务A结果: " + resultA)
 PrintLine("任务B结果: " + resultB)
 PrintLine("任务C结果: " + resultC)
 
-Assert(resultA, "Task1_Done")
-Assert(resultB, "Task2_Done")
-Assert(resultC, "Task3_Done")
+Assert.Equal("Task1_Done", resultA)
+Assert.Equal("Task2_Done", resultB)
+Assert.Equal("Task3_Done", resultC)
 
 // 测试5：异步任务异常处理
 async func exceptionTask() {
@@ -80,15 +81,18 @@ async func exceptionTask() {
 }
 
 PrintLine("\n测试5：异步任务异常处理")
+caught5 <- false
 try {
     task5 <- exceptionTask()
     result5 <- await task5
     PrintLine("任务意外完成，结果: " + result5)
 } catch (e) {
+    caught5 <- true
     PrintLine("成功捕获到异步异常: " + e)
     // 不再断言异常对象相等，改为检查异常是否被正确捕获
     PrintLine("异常捕获测试通过")
 }
+Assert.True(caught5)
 
 // 测试6：异步函数嵌套调用
 async func nestedAsync() {
@@ -101,7 +105,7 @@ PrintLine("\n测试6：异步函数嵌套调用")
 task6 <- nestedAsync()
 result6 <- await task6
 PrintLine("嵌套异步结果: " + result6)
-Assert(result6, "Nested_BasicResult")
+Assert.Equal("Nested_BasicResult", result6)
 
 // 测试7：并发任务简化测试
 async func quickTask(id:int) {
@@ -126,8 +130,8 @@ PrintLine("任务2结果: " + result2)
 PrintLine("任务3结果: " + result3)
 
 // 验证结果
-Assert(result1, 1)
-Assert(result2, 2)
-Assert(result3, 3)
+Assert.Equal(1, result1)
+Assert.Equal(2, result2)
+Assert.Equal(3, result3)
 
 PrintLine("\n所有异步等待机制改进测试通过！")

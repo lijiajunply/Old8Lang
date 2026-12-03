@@ -110,3 +110,16 @@ combined <- concat("Hello, ", "World!")
 PrintLine(combined)
 
 PrintLine("\n✅ 所有Lambda表达式测试完成")
+
+// 断言验证
+Assert.Equal(3, result)
+Assert.Equal(6, product)
+Assert.Equal(25, squareResult)
+Assert.Equal("Hello, Lambda!", message)
+Assert.Equal("Sum: 5, Product: 6", complexResult)
+Assert.Equal(20, globalVar)
+Assert.Equal(15, captureResult)
+Assert.Equal(25, captureResult2)
+Assert.Equal(15, maxValue)
+Assert.Equal(78.53975, area)
+Assert.Equal(5, length)

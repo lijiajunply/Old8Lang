@@ -3,11 +3,14 @@ PrintLine("=== 全面的try-catch测试 ===")
 
 // 1. 基本的try-catch语句
 PrintLine("\n1. 基本的try-catch语句")
+caughtTotal <- 0
+finallyTotal <- 0
 try {
     PrintLine("尝试执行可能抛出异常的代码")
     result <- 10 / 0
     PrintLine("这行不应该被执行")
 } catch (e) {
+    caughtTotal <- caughtTotal + 1
     PrintLine("捕获到异常: " + e)
 }
 
@@ -18,20 +21,25 @@ try {
     result <- 10 / 0
     PrintLine("这行不应该被执行")
 } catch (e) {
+    caughtTotal <- caughtTotal + 1
     PrintLine("捕获到异常: " + e)
 } finally {
+    finallyTotal <- finallyTotal + 1
     PrintLine("finally块被执行")
 }
 
 // 3. 没有异常的try-catch-finally语句
 PrintLine("\n3. 没有异常的try-catch-finally语句")
+okVal <- 0
 try {
     PrintLine("尝试执行正常的代码")
     result <- 10 / 2
+    okVal <- result
     PrintLine("执行成功，结果: " + result)
 } catch (e) {
     PrintLine("捕获到异常: " + e)
 } finally {
+    finallyTotal <- finallyTotal + 1
     PrintLine("finally块被执行")
 }
 
@@ -43,10 +51,15 @@ try {
         result <- 10 / 0
         PrintLine("这行不应该被执行")
     } finally {
+        finallyTotal <- finallyTotal + 1
         PrintLine("finally块被执行")
     }
 } catch (e) {
+    caughtTotal <- caughtTotal + 1
     PrintLine("外层捕获到 finally 传播的异常: " + e)
 }
 
+Assert.Equal(3, caughtTotal)
+Assert.Equal(3, finallyTotal)
+Assert.Equal(5, okVal)
 PrintLine("\n✅ 测试完成")

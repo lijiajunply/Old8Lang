@@ -22,3 +22,5 @@ total <- total + fib
 
 PrintLine("Fibonacci(15) = " + fib)
 PrintLine("Total = " + total)
+Assert.Equal(610, fib)
+Assert.Equal(720, total)

@@ -24,18 +24,25 @@ if x > 15 {
 PrintLine("\n=== if-elif-else 语句 ===")
 
 score <- 85
+grade <- ""
 
 if score >= 90 {
     PrintLine("优秀")
+    grade <- "优秀"
 } elif score >= 80 {
     PrintLine("良好")
+    grade <- "良好"
 } elif score >= 70 {
     PrintLine("中等")
+    grade <- "中等"
 } elif score >= 60 {
     PrintLine("及格")
+    grade <- "及格"
 } else {
     PrintLine("不及格")
+    grade <- "不及格"
 }
+Assert.Equal("良好", grade)
 
 // 嵌套 if 语句
 PrintLine("\n=== 嵌套 if 语句 ===")

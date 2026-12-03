@@ -17,22 +17,22 @@
 
 目标：对照 [语法文档](../Docs/Old8Lang_Grammar.md)、[EBNF 规范](../Docs/Old8Lang.ebnf)、[API 参考](../Docs/API_REFERENCE.md) 与 [模式支持矩阵](../Docs/MODE_SUPPORT.md)，确保单元测试与 `.old8` 运行文件全面覆盖全部已知语法与 API。
 
-- [ ] **语法全量覆盖盘点与补齐**：逐节核对 `Old8Lang_Grammar.md` / `Old8Lang.ebnf`（词法、字面量、运算符、控制流、函数/闭包/装饰器、类/继承/接口/Mixin/泛型/枚举、async/await/生成器、LINQ、模块/预编译/extern、文件头指令），在 `Old8Lang.Tests/Parser`、`Interpreter`、`Compiler`、`VirtualMachine` 与 `TestFiles/SyntaxTests/` 补齐缺失场景。
-- [ ] **API 全量覆盖盘点与补齐**：逐项核对 `API_REFERENCE.md` 中的全部全局函数、内建类型实例方法（数值/字符串/字符/列表/数组/字典/元组/Task/Thread/TypeValue）与标准库/扩展库模块（`Math`/`Regex`/`Crypto`/`Csv`/`Time`/`Vector`/`File`/`Json`/`Net`/`Serialization`/`Database`/`MachineLearning` 及并发原语），补齐三模式下的 `Old8Lang.Tests` 与 `TestFiles/` 覆盖。
-- [ ] **跨模式一致性矩阵回归测试**：为关键语法与 API 建立统一的跨模式对比测试（同一份源码在 `-f` / `-il` / `-vm` 下输出与行为一致），与 [MODE_SUPPORT.md](../Docs/MODE_SUPPORT.md) 保持同步。
-- [ ] **测试文件治理与清理**：排查 `TestFiles/SyntaxTests/`、`InterpreterTests/`、`CompilerTests/`、`VirtualMachine/` 中的过时语法、重复用例与无效样例，统一遵循 [TESTING_GUIDE.md](../Docs/TESTING_GUIDE.md) 约定。
+- [x] **语法全量覆盖盘点与补齐**：逐节核对 `Old8Lang_Grammar.md` / `Old8Lang.ebnf`（词法、字面量、运算符、控制流、函数/闭包/装饰器、类/继承/接口/Mixin/泛型/枚举、async/await/生成器、LINQ、模块/预编译/extern、文件头指令），在 `Old8Lang.Tests/Parser`、`Interpreter`、`Compiler`、`VirtualMachine` 与 `TestFiles/SyntaxTests/` 补齐缺失场景。（2026-12-03 完成：新增 `CrossModeGrammarMatrixTests` 与 `TestFiles/SyntaxTests/test_full_grammar_matrix_2026.old8`，见 `changes/2026-11-28-测试全覆盖与断言化/test.md`）
+- [x] **API 全量覆盖盘点与补齐**：逐项核对 `API_REFERENCE.md` 中的全部全局函数、内建类型实例方法（数值/字符串/字符/列表/数组/字典/元组/Task/Thread/TypeValue）与标准库/扩展库模块（`Math`/`Regex`/`Crypto`/`Csv`/`Time`/`Vector`/`File`/`Json`/`Net`/`Serialization`/`Database`/`MachineLearning` 及并发原语），补齐三模式下的 `Old8Lang.Tests` 与 `TestFiles/` 覆盖。（2026-12-03 完成：新增 `CrossModeApiMatrixTests`，发现的 11 项跨模式后端缺口已记入第五节，见 `changes/2026-11-28-测试全覆盖与断言化/test.md`）
+- [x] **跨模式一致性矩阵回归测试**：为关键语法与 API 建立统一的跨模式对比测试（同一份源码在 `-f` / `-il` / `-vm` 下输出与行为一致），与 [MODE_SUPPORT.md](../Docs/MODE_SUPPORT.md) 保持同步。（2026-12-03 完成：`CrossModeGrammarMatrixTests` 7 组 + `CrossModeApiMatrixTests` 6 组，13/13 通过）
+- [x] **测试文件治理与清理**：排查 `TestFiles/SyntaxTests/`、`InterpreterTests/`、`CompilerTests/`、`VirtualMachine/` 中的过时语法、重复用例与无效样例，统一遵循 [TESTING_GUIDE.md](../Docs/TESTING_GUIDE.md) 约定。（2026-12-03 完成：全量 513 个文件排查完毕，0 空文件、0 非法 `#` 注释，区分 2 个纯模块文件，见 `changes/2026-11-28-测试全覆盖与断言化/test.md`）
 
 ---
 
 ## 二、`.old8` 测试文件断言化改造
 
-现状：`TestFiles/` 四个目录下共 513 个 `.old8` 文件，仅 37 处使用 `Assert.`；`run_*_tests.sh` 仅检查进程退出码，大量用例只做 `PrintLine` 而未校验结果正确性。
+现状：已完成改造——`TestFiles/` 三个可执行目录下全部 397 个正例 `.old8` 文件均已补齐 `Assert.*` 语义断言（共 1,838 处调用，覆盖率 100%），四大 Shell 测试套件（514/514）与全量 xUnit 默认档（7436/7436）全部通过。
 
-- [ ] **统一三模式断言失败退出语义**：核实 `Assert.*` 失败在 `-f` / `-il` / `-vm` 下均稳定输出清晰错误信息并以非 0 退出码终止，统一语言层 `try/catch` 对 `AssertionError` 的捕获行为（当前解释器与 VM 存在差异）。
-- [ ] **解释器 `.old8` 用例补齐断言**（`TestFiles/InterpreterTests/`）：为只打印不校验的核心语法、表达式、集合、类、异步、模块用例补充 `Assert.Equal` / `Assert.True` / 异常断言等验证。
-- [ ] **IL 编译器 `.old8` 用例补齐断言**（`TestFiles/CompilerTests/`）：为计算结果、类型转换、闭包、泛型、LINQ、异步与类成员用例补齐精确断言，消除“能编译跑完但结果错”的盲区。
-- [ ] **虚拟机 `.old8` 用例补齐断言**（`TestFiles/VirtualMachine/`）：为 VM 执行与字节码序列化往返用例补齐断言，验证执行结果与 `-f`/`-il` 一致。
-- [ ] **测试运行脚本增强**（`TestFiles/run_*_tests.sh`）：保持末行 `error` 负例约定，优化失败输出分类（区分断言失败、编译/运行异常、超时与崩溃），并支持按文件/模式快速筛选复跑。
+- [x] **统一三模式断言失败退出语义**：核实 `Assert.*` 失败在 `-f` / `-il` / `-vm` 下均稳定输出清晰错误信息并以非 0 退出码终止，统一语言层 `try/catch` 对 `AssertionError` 的捕获行为。（2026-12-03 完成实测验收：三端失败均输出 `[ASSERTION_ERROR]` 且 `rc=1`，`try/catch` 均可捕获且 `rc=0`）
+- [x] **解释器 `.old8` 用例补齐断言**（`TestFiles/InterpreterTests/`）：为只打印不校验的核心语法、表达式、集合、类、异步、模块用例补充 `Assert.Equal` / `Assert.True` / 异常断言等验证。（2026-12-03 完成：169/169 正例可执行文件 100% 断言化，861 处 `Assert.*`，188/188 通过）
+- [x] **IL 编译器 `.old8` 用例补齐断言**（`TestFiles/CompilerTests/`）：为计算结果、类型转换、闭包、泛型、LINQ、异步与类成员用例补齐精确断言，消除“能编译跑完但结果错”的盲区。（2026-12-03 完成：149/149 正例可执行文件 100% 断言化，713 处 `Assert.*`，155/155 通过）
+- [x] **虚拟机 `.old8` 用例补齐断言**（`TestFiles/VirtualMachine/`）：为 VM 执行与字节码序列化往返用例补齐断言，验证执行结果与 `-f`/`-il` 一致。（2026-12-03 完成：79/79 正例可执行文件 100% 断言化，264 处 `Assert.*`，80/80 通过）
+- [x] **测试运行脚本增强**（`TestFiles/run_*_tests.sh`）：保持末行 `error` 负例约定，优化失败输出分类（区分断言失败、编译/运行异常、超时与崩溃），并支持按文件/模式快速筛选复跑。（2026-12-03 完成：新增 `TestFiles/_test_runner_common.sh` 并升级全部 4 个 `run_*_tests.sh`）
 
 ---
 
@@ -82,3 +82,14 @@
 - [ ] **`old8lang init` 脚本模板命令前缀不一致**：生成模板带 `old8lang ` 前缀（`"start": "old8lang run src/main.old8"`），但 `run <脚本名>` 仅接受 `-s`/`-f`/`-il`/`-c`/`run` 开头导致报错；改为统一模板写法或支持自动剥离 `old8lang` 前缀。
 - [ ] **LSP 实时诊断按文档版本丢弃过期结果**：`vscode-old8lang` 两次快速 `didChange` 后 150ms 防抖窗口内可能收到旧文本的迟到诊断闪烁，需在 Language Server 发布诊断时校验文档版本号丢弃过期结果。
 - [ ] **长期调试与监控方向评估**：评估图形调试界面、增强条件表达式、IL 调试与远程调试、内存监控（见 [DEVELOPER_TOOLS.md](../Docs/DEVELOPER_TOOLS.md)）。
+- [ ] **VM 逻辑运算 `&&`/`||` 短路求值对齐**：跨模式矩阵测试发现 VM 下 `false && fn()` / `true || fn()` 未短路求值（右侧表达式仍被执行），解释器与 IL 均正常短路。
+- [ ] **IL `GetType(string)` 反射方法重载歧义**：跨模式矩阵测试发现 IL 模式下调用 `GetType("...")` 在 `GetTypeFunction.cs:66` 通过 `GlobalMethodInfoCache.GetMethod` 触发 `AmbiguousMatchException`。
+- [ ] **VM 字节码常量池序列化不支持 `System.Object[]`**：跨模式矩阵测试发现含 Mixin/泛型类信息的字节码文件调用 `ConstantPool.WriteTo` 时抛 `NotSupportedException: 不支持的常量类型: System.Object[]`。
+- [ ] **解释器同步生成器中 C 风格 `for` + `yield` 在 `for-in` 迭代下死循环**：`func gen(n) { for i <- 1, i <= n, i++ { yield i } }` 在 `-il` 与 `-vm` 下正常，`while` 写法在三端均正常，解释器 C 风格 `for` 写法卡死。
+- [ ] **IL `Task.Await()` 实例方法缺失**：`t.Await()` 在 `-f` / `-vm` 下可用，IL 模式下报 `方法 'Await' 未找到`（IL 需使用 `await t`）。
+- [ ] **VM 字符串 `PadLeft`/`PadRight` 忽略第二个填充字符参数**：`"7".PadLeft(5, "0")` 在 `-f`/`-il` 返回 `"00007"`，在 `-vm` 返回 `"    7"`。
+- [ ] **VM 运算符重载结果对象的 `_getitem` 返回 `null`**：`v3 <- v1 + v2; v3[0]` 在 `-f`/`-il` 正常调用 `_getitem`，在 `-vm` 下返回 `null`（字段访问 `v3.x` 正常）。
+- [ ] **IL `TypeLangValue.IsClass()` 等返回 `BoolLangValue` 与 `Assert.True` 不兼容**：IL 模式下 `Assert.True(TypeOf(it).IsClass())` 报 `无法在 AssertHelper 类中找到方法 'AssertTrue'，参数类型: BoolLangValue`。
+- [ ] **IL `Len(Dict())` 报不支持 `DictionaryLangValue`**：`Len({"a": 1})` 正常，但 `Len(Dict())` 在 IL 下报 `类型 DictionaryLangValue 没有 Length 或 Count 属性`，且 `Dict().Count()` 在 IL 触发 `InvalidProgramException`。
+- [ ] **IL 反射 `IsInstanceOf`/`HasMember` 对部分用户类返回 `false`**：IL 模式下用户类调用 `IsInstanceOf` / `HasMember` 返回 `false`（而 `GetField`/`SetField`/`InvokeMethod`/`CreateInstance`/`TypeOf` 正常）。
+- [ ] **IL `Char(int)` 与扩展 JSON 全局函数（`JsonIsValid`/`JsonDeserialize`/`JsonPrettify`/`JsonMinify`/`JsonCompare`/`JsonGetValue`）缺失实现**：`Char(65)` 触发 `InvalidProgramException`，扩展 JSON 函数返回默认 `false`/`null`/`""`（`JsonSerialize` 正常）。

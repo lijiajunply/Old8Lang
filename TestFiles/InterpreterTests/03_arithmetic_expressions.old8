@@ -62,4 +62,18 @@ PrintLine("=== 复杂表达式 ===")
 complexResult <- (10 + 5) * 2 - 8 / 4
 PrintLine("(10 + 5) * 2 - 8 / 4 = " + complexResult)
 
+Assert.Equal(15, addResult)
+Assert.Equal(5, subResult)
+Assert.Equal("banana-", stringGreaterResult)
+Assert.Equal(50, mulResult)
+Assert.Equal(2, divResult)
+Assert.Equal(1, modResult)
+Assert.Equal(-5, negResult)
+Assert.True(doubleAddResult > 15.69 and doubleAddResult < 15.71)
+Assert.True(doubleSubResult > 5.29 and doubleSubResult < 5.31)
+Assert.True(doubleMulResult > 54.59 and doubleMulResult < 54.61)
+Assert.True(doubleDivResult > 2.01 and doubleDivResult < 2.02)
+Assert.Equal(15.5, mixedResult)
+Assert.Equal(28, complexResult)
+
 PrintLine("✅ 所有算术表达式测试完成")

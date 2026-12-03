@@ -38,29 +38,36 @@ n1 <- Number(10)
 n2 <- Number(20)
 result <- n1 + n2
 PrintLine("10 + 20 = " + result.ToStr())  // 应输出 30
+Assert.Equal(30, result)
 
 // 测试减法
 result2 <- n2 - n1
 PrintLine("20 - 10 = " + result2.ToStr())  // 应输出 10
+Assert.Equal(10, result2)
 
 // 测试乘法
 result3 <- n1 * 3
 PrintLine("10 * 3 = " + result3.ToStr())  // 应输出 30
+Assert.Equal(30, result3)
 
 // 测试相等比较
 n3 <- Number(10)
 if n1 == n3 {
     PrintLine("相等测试通过")
 }
+Assert.True(n1 == n3)
+Assert.False(n1 == n2)
 
 // 测试小于比较
 if n1 < n2 {
     PrintLine("小于测试通过")
 }
+Assert.True(n1 < n2)
 
 // 测试大于比较
 if n2 > n1 {
     PrintLine("大于测试通过")
 }
+Assert.True(n2 > n1)
 
 PrintLine("所有运算符重载测试完成!")

@@ -163,3 +163,14 @@ try {
 }
 
 PrintLine("所有异步流解释器测试通过！")
+
+// 断言验证
+Assert.Equal(3, count3)
+Assert.Equal(5, count4)
+Assert.Equal(2, evenCount)
+Assert.Equal(0, count6)
+Assert.Equal(150, sum8)
+Assert.Equal(4, totalIterations)
+Assert.True(errorCaught)
+
+PrintLine("async_stream_test OK")

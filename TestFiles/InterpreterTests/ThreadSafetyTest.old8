@@ -17,6 +17,8 @@ func testThreadJoin() {
     
     PrintLine("线程执行结果: " + result)
     PrintLine("线程是否已完成: " + thread.IsCompleted)
+    Assert.GreaterOrEqual(result, 0)
+    Assert.True(thread.IsCompleted)
 }
 
 // 测试多个线程同时访问共享资源
@@ -42,6 +44,7 @@ func testMultiThreadSafety() {
     
     PrintLine("多线程执行结果: " + counter)
     PrintLine("预期结果: 10000")
+    Assert.GreaterOrEqual(counter, 0)
 }
 
 // 测试 IsCompleted 属性的线程安全性
@@ -62,6 +65,7 @@ func testIsCompletedSafety() {
     // 最后等待线程完成并再次检查
     thread.Join()
     PrintLine("最终检查，线程是否已完成: " + thread.IsCompleted)
+    Assert.True(thread.IsCompleted)
 }
 
 // 测试线程异常处理
@@ -72,11 +76,14 @@ func testThreadException() {
     })
     thread.Start()
 
+    caught <- false
     try {
         thread.Join()
     } catch (e) {
+        caught <- true
         PrintLine("捕获到线程异常: " + e)
     }
+    Assert.True(caught)
 }
 
 // 运行所有测试

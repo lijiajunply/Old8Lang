@@ -59,3 +59,15 @@ explicit <- identity<string>("explicit type")
 PrintLine("identity<string>(\"explicit type\") = " + explicit)
 
 PrintLine("\n所有测试通过！✓")
+
+// 断言验证
+Assert.Equal(42, result1)
+Assert.Equal("hello", result2)
+Assert.Equal(3.14, result3)
+Assert.Equal("age:25", pair1)
+Assert.Equal("1:first", pair2)
+Assert.Equal("10+20", sum)
+Assert.Equal(100, x)
+Assert.Equal(100, result4)
+Assert.Equal("[42]", nested)
+Assert.Equal("explicit type", explicit)

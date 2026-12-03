@@ -13,3 +13,8 @@ result2 <- from x in numbers where x > 3 select x into filtered where filtered <
 
 PrintLine("测试2 - into 后继续过滤:")
 PrintLine(result2.ToStr())
+
+// 断言验证
+Assert.NotNull(numbers)
+Assert.NotNull(result1)
+Assert.NotNull(result2)

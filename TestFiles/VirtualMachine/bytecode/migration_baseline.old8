@@ -3,4 +3,6 @@ func add(a:int, b:int) -> int {
     return a + b
 }
 PrintLine("migration baseline")
-PrintLine(add(20, 22))
+res <- add(20, 22)
+PrintLine(res)
+Assert.Equal(42, res)

@@ -7,3 +7,6 @@ extension string {
 s <- "hello"
 result <- s.getValue()
 print(result)
+
+// 断言验证
+Assert.Equal("hello", result)

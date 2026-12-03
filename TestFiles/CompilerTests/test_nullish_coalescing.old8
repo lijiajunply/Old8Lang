@@ -14,3 +14,11 @@ PrintLine(result2); // 应该输出: value
 c <- 0;
 result3 <- c ?? 42;
 PrintLine(result3); // 应该输出: 0
+
+// 断言验证
+Assert.Null(a)
+Assert.Equal("default", result1)
+Assert.Equal("value", b)
+Assert.Equal("value", result2)
+Assert.Equal(0, c)
+Assert.Equal(0, result3)

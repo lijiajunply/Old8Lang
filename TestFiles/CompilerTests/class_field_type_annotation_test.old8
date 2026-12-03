@@ -9,6 +9,8 @@ func main() -> void {
     p <- Person()
     PrintLine("Name: " + p.name)
     PrintLine("Age: " + p.age.ToStr())
+    Assert.Equal("Alice", p.name)
+    Assert.Equal(25, p.age)
 }
 
 main()

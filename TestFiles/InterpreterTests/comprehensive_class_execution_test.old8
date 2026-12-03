@@ -24,6 +24,9 @@ class Person {
 p <- Person("Alice", 25)
 PrintLine(p.sayHello())
 PrintLine("Is adult: " + p.isAdult().ToStr())
+Assert.Equal("Alice", p.name)
+Assert.Equal(25, p.age)
+Assert.True(p.isAdult())
 
 // 测试2: 访问修饰符
 PrintLine("\n2. 访问修饰符:")

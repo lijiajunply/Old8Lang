@@ -23,3 +23,6 @@ r <- getValue(5)
 PrintLine("结果: " + r.ToStr())  // 应该输出 10
 
 PrintLine("✅ 简单装饰器测试完成")
+
+// 断言验证
+Assert.Equal(10, r)

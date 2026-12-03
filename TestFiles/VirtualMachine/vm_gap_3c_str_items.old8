@@ -4,3 +4,7 @@ PrintLine(l.ToStr())
 d <- {"k": "v"}
 PrintLine(d)
 PrintLine(d.ToStr())
+
+// 断言验证
+Assert.NotNull(l)
+Assert.NotNull(d)

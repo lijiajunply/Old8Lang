@@ -33,3 +33,10 @@ switch num {
 }
 
 PrintLine("VM基本测试完成")
+
+// 断言验证
+Assert.Equal(5, a)
+Assert.Equal(3, b)
+Assert.Equal(5, max)
+Assert.Equal(2, num)
+Assert.NotNull(dict)

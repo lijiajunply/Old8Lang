@@ -9,3 +9,11 @@ PrintLine("5.5 as double: " + (5.5 as double))
 PrintLine("\n布尔值转换测试")
 PrintLine("1 as bool: " + (1 as bool))
 PrintLine("0 as bool: " + (0 as bool))
+
+// 断言验证
+Assert.Equal(5, 5 as int)
+Assert.Equal(5.0, 5 as double)
+Assert.Equal(5, 5.5 as int)
+Assert.Equal(5.5, 5.5 as double)
+Assert.True(1 as bool)
+Assert.False(0 as bool)

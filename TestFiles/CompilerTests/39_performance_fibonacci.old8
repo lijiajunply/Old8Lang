@@ -17,3 +17,8 @@ for i <- 0, i < 20, i <- i + 1 {
 }
 
 PrintLine("✅ 斐波那契数列计算完成")
+
+Assert.Equal(0, fib(0))
+Assert.Equal(1, fib(1))
+Assert.Equal(55, fib(10))
+Assert.Equal(4181, fib(19))

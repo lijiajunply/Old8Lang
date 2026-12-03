@@ -36,3 +36,7 @@ PrintLine("嵌套字典 - 姓名: " + nestedDict["person"]["name"])
 PrintLine("嵌套字典 - 城市: " + nestedDict["address"]["city"])
 
 PrintLine("✅ 字典操作测试完成")
+
+// 断言验证
+Assert.NotNull(dict)
+Assert.NotNull(nestedDict)

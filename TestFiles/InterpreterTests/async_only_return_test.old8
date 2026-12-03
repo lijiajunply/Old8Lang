@@ -11,3 +11,7 @@ task <- onlyReturn()
 // 等待完成并打印结果
 result <- await task
 PrintLine(result)
+
+// 断言验证
+Assert.Equal("TestValue", result)
+Assert.NotNull(task)

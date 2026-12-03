@@ -52,3 +52,9 @@ try {
 }
 
 PrintLine("\n=== Thread.Retry方法测试完成 ===")
+
+// 断言验证
+Assert.Equal("任务成功", result1)
+Assert.Equal(30, result2)
+Assert.NotNull(retryThread1)
+Assert.NotNull(retryThread2)

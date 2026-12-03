@@ -63,3 +63,11 @@ try {
 }
 
 PrintLine("\n✅ 所有类型转换测试完成")
+
+// 断言验证
+Assert.Equal(123, stringToInt)
+Assert.True(trueToString)
+Assert.False(falseToString)
+Assert.Equal("1, 2, 3", stringFromArray)
+Assert.Equal("a, b, c", stringFromList)
+Assert.NotNull(array1)

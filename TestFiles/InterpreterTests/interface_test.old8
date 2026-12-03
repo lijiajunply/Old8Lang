@@ -28,7 +28,9 @@ class Rectangle implements IDrawable, IResizable {
 // 测试代码
 circle <- Circle()
 circle.draw()
+Assert.NotNull(circle)
 
 rectangle <- Rectangle()
 rectangle.draw()
 rectangle.resize(10, 20)
+Assert.NotNull(rectangle)

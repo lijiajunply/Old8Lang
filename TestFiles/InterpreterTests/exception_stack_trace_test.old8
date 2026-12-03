@@ -15,12 +15,15 @@ func divideByZero() {
     result <- 10 / 0
 }
 
+caughtBasic <- false
 try {
     testBasicStackTrace()
 } catch (e) {
+    caughtBasic <- true
     PrintLine("捕获到异常: ")
     PrintLine(e)
 }
+Assert.True(caughtBasic)
 
 // 测试2：嵌套异常堆栈跟踪
 PrintLine("\n--- 测试2：嵌套异常堆栈跟踪 ---")

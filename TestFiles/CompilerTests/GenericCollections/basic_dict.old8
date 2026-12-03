@@ -33,3 +33,8 @@ assert(flags["c"] == true, "flags[c] should be true")
 // 注意: 空 {} 默认被解析为列表,所以这里跳过空字典测试
 
 PrintLine("✓ 所有基本泛型字典测试通过")
+Assert.Equal(30, ages["Alice"])
+Assert.Equal("Bob", names[2])
+Assert.Equal(2.5, prices["banana"])
+Assert.True(flags["a"])
+Assert.False(flags["b"])

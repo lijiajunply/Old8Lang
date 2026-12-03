@@ -9,3 +9,8 @@ result2 <- add5(10)
 
 PrintLine("result1: " + result1.ToStr())
 PrintLine("result2: " + result2.ToStr())
+
+// 断言验证
+Assert.Equal(8, result1)
+Assert.Equal(15, result2)
+Assert.NotNull(add5)

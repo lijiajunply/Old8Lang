@@ -167,3 +167,17 @@ PrintLine("带有默认值的string类型假注: defaultString = " + defaultStri
 // PrintLine("泛型列表类型假注: listGeneric = " + listGeneric)
 
 PrintLine("\n✅ 所有类型假注测试完成")
+
+// 断言验证
+Assert.Equal(123, intVar)
+Assert.Equal(3.14, doubleVar)
+Assert.Equal("hello", stringVar)
+Assert.True(boolVar)
+Assert.Equal('a', charVar)
+Assert.Equal(3, addResult)
+Assert.Equal(12, multiplyResult)
+Assert.Equal(5.0, divideResult)
+Assert.Equal("Name: Alice, Age: 30, Height: 165.5", info)
+Assert.Equal(456, correctAssignment)
+Assert.Equal(0, defaultInt)
+Assert.Equal("", defaultString)

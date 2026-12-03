@@ -14,3 +14,6 @@ obj <- TestPrivate()
 PrintLine("调用 obj.getSecret()")
 result <- obj.getSecret()
 PrintLine("结果: " + result.ToStr())
+
+// 断言验证
+Assert.Equal(42, result)

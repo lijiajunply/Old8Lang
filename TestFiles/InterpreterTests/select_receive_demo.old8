@@ -64,3 +64,11 @@ select {
 }
 
 PrintLine("\n=== 演示完成 ===")
+
+// 断言验证
+Assert.Equal(1, ch1)
+Assert.Equal(2, sendCh)
+Assert.Equal(3, receiveCh)
+Assert.Equal(4, ch2)
+Assert.Equal(5, ch3)
+Assert.Equal(6, dataCh)

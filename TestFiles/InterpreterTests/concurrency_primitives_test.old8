@@ -201,3 +201,17 @@ for barrier in barriers {
 PrintLine("✓ 资源清理测试通过")
 
 PrintLine("\n=== 所有并发原语测试通过 ===")
+
+// 断言验证
+Assert.Equal(1, rwLock1)
+Assert.Equal(2, rwLock2)
+Assert.Equal(1, latch1)
+Assert.Equal(3, count)
+Assert.Equal(2, count1)
+Assert.Equal(1, count2)
+Assert.Equal(0, count3)
+Assert.Equal(2, latch2)
+Assert.Equal(0, count4)
+Assert.Equal(3, latch3)
+Assert.False(waitSuccess)
+Assert.Equal(5, count5)

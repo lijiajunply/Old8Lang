@@ -16,3 +16,8 @@ timeStr <- GetTimeNow("yyyy-MM-dd HH:mm:ss")
 PrintLine("GetTimeNow: " + timeStr)
 
 PrintLine("✅ 测试完成")
+
+// 断言验证
+Assert.Equal(4.0, result1)
+Assert.Equal(8.0, result2)
+Assert.NotNull(timeStr)

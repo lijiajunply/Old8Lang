@@ -53,3 +53,8 @@ product.log("Hello from product")
 // 测试多个 mixin
 serialized <- product.serialize()
 PrintLine("Serialized product: " + serialized)
+
+Assert.Equal("Alice", user.name)
+Assert.Equal("Laptop", product.name)
+Assert.Equal(999.99, product.price)
+Assert.Equal("Serialized object", serialized)

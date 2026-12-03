@@ -42,3 +42,7 @@ async for item in stream3 {
 }
 
 PrintLine("所有异步流基本测试通过！")
+
+// 断言验证
+Assert.NotNull(stream1)
+Assert.NotNull(stream2)

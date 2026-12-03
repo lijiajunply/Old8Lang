@@ -95,10 +95,13 @@ for row in matrix {
 PrintLine("\n=== for-in循环中的条件判断 ===")
 
 numbers <- [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+evenCount <- 0
+oddCount <- 0
 PrintLine("偶数：")
 for num in numbers {
     if num % 2 == 0 {
         PrintLine(num + " 是偶数")
+        evenCount <- evenCount + 1
     }
 }
 
@@ -106,7 +109,12 @@ PrintLine("\n奇数：")
 for num in numbers {
     if num % 2 != 0 {
         PrintLine(num + " 是奇数")
+        oddCount <- oddCount + 1
     }
 }
+
+Assert.Equal(55, sum)
+Assert.Equal(5, evenCount)
+Assert.Equal(5, oddCount)
 
 PrintLine("\n✅ 所有for-in循环语句测试完成")

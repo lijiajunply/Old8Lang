@@ -24,3 +24,9 @@ PrintLine("subtract(50, 20) = " + result2.ToStr())
 
 result3 <- mul(6, 7)
 PrintLine("multiply(6, 7) = " + result3.ToStr())
+
+// 断言验证
+Assert.Equal(30, result1)
+Assert.Equal("Hello, Old8Lang!", greeting)
+Assert.Equal(30, result2)
+Assert.Equal(42, result3)

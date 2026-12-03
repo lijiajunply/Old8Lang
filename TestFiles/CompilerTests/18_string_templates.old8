@@ -154,3 +154,17 @@ specialStr <- $"特殊字符: \n换行符, \t制表符, \\反斜杠"
 PrintLine(specialStr)
 
 PrintLine("\n✅ 所有字符串模板测试完成")
+
+// 断言验证
+Assert.Equal("Alice", name)
+Assert.Equal("Hello, Alice!", message)
+Assert.Equal(10, a)
+Assert.Equal(20, b)
+Assert.Equal("a + b = 30", result)
+Assert.Equal(5, x)
+Assert.Equal("5的平方是25, 立方是125", power)
+Assert.Equal(25, temp)
+Assert.True(hot)
+Assert.Equal("今天温度25度, 热", weather)
+Assert.Equal(6, z)
+Assert.Equal("6的平方是36", directResult)

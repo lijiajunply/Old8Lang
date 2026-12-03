@@ -32,3 +32,8 @@ result3 <- doubleBox.get()
 PrintLine("Double Box: " + result3.ToStr())
 
 PrintLine("All basic generic class tests passed!")
+
+// 断言验证
+Assert.Equal(42, result1)
+Assert.Equal("Hello Generic", result2)
+Assert.Equal(3.14, result3)

@@ -8,3 +8,4 @@ func test(a:int, b:int) -> int {
 
 result <- test(10, 20)
 PrintLine("Result: " + result.ToStr())
+Assert.Equal(51, result)

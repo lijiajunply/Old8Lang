@@ -26,3 +26,6 @@ holder.addItem("key2", 20)
 PrintLine("添加 key2 后: " + holder.getItem("key2").ToStr())
 
 PrintLine("=== 测试通过 ===")
+Assert.Equal(1, holder.getItem("initial"))
+Assert.Equal(10, holder.getItem("key1"))
+Assert.Equal(20, holder.getItem("key2"))

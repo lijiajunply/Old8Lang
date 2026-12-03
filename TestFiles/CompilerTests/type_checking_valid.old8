@@ -52,10 +52,15 @@ func main() -> void {
     // 测试1：正确的函数调用
     result:int <- add(10, 20)
     PrintLine("add(10, 20) = " + result.ToStr())
+    Assert.Equal(30, result)
     
     // 测试2：正确的类型转换
     double_result:double <- correct_cast(100)
     PrintLine("correct_cast(100) = " + double_result.ToStr())
+    Assert.Equal(100.0, double_result)
+    Assert.Equal("hello world", string_operation())
+    Assert.True(bool_operation(true, true))
+    Assert.False(bool_operation(true, false))
     
     // 测试3：正确的变量赋值
     correct_var_assignment()

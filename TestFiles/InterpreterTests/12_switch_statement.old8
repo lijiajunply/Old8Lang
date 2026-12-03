@@ -185,4 +185,9 @@ PrintLine("星期5的名称：" + dayName)
 dayName2 <- getDayName(8)
 PrintLine("星期8的名称：" + dayName2)
 
+Assert.Equal("星期五", dayName)
+Assert.Equal("无效的星期数", dayName2)
+Assert.Equal("星期一", getDayName(1))
+Assert.Equal("星期日", getDayName(7))
+
 PrintLine("\n✅ 所有switch语句测试完成")

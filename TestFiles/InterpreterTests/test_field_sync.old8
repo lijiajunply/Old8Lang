@@ -26,3 +26,4 @@ c.increment()
 PrintLine("再次调用 increment() 后: " + c.getCount().ToStr())
 
 PrintLine("=== 测试通过 ===")
+Assert.Equal(2, c.getCount())

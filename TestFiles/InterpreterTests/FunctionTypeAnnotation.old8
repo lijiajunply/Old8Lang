@@ -52,3 +52,13 @@ result8 <- anyFunc(1, 2, 3)
 PrintLine("anyFunc(1, 2, 3) = " + result8.ToStr())  // 应输出 6
 
 PrintLine("所有解释器测试通过!")
+
+// 断言验证
+Assert.Equal(10, result1)
+Assert.Equal(42, result2)
+Assert.Equal(10, result4)
+Assert.Equal(12, result5)
+Assert.Equal(15, result6)
+Assert.Equal(6, result7a)
+Assert.Equal(15, result7b)
+Assert.Equal(6, result8)

@@ -63,6 +63,12 @@ fibResult <- fibonacci(15)
 elapsed2 <- Time.TimeStop()
 PrintLine("fibonacci(15) = " + fibResult)
 PrintLine("耗时: " + elapsed2 + " 毫秒")
+Assert.Equal(4950, sum)
+Assert.Equal(499500, loopSum)
+Assert.Equal(610, fibResult)
+Assert.GreaterOrEqual(elapsed1, 0.0)
+Assert.GreaterOrEqual(elapsed2, 0.0)
+Assert.Greater(Len(formats), 0)
 
 // 测试 3: 数组操作计时
 PrintLine("\n测试 3: 数组操作")

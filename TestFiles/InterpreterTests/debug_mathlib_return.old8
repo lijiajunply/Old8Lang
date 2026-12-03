@@ -25,3 +25,9 @@ printLine("")
 result4 <- Pow(2.0, 3.0)
 printLine("Pow(2.0, 3.0) 返回类型: " + type(result4).ToStr())
 printLine("Pow(2.0, 3.0) 值: " + result4.ToStr())
+
+// 断言验证
+Assert.Equal(42.0, result1)
+Assert.Equal(20.0, result2)
+Assert.Equal(120, result3)
+Assert.Equal(8.0, result4)

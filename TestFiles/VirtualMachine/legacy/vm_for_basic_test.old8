@@ -5,3 +5,4 @@ for i <- 0, i < 5, i <- i + 1 {
 }
 PrintLine("Sum: " + sum.ToStr())
 PrintLine("期望: 10")
+Assert.Equal(10, sum)

@@ -11,6 +11,8 @@ p1 <- PublicTest()
 PrintLine("p1.x = " + p1.x.ToStr())
 PrintLine("p1.y = " + p1.y)
 PrintLine("✓ Public 字段可以正常访问")
+Assert.Equal(10, p1.x)
+Assert.Equal("public field", p1.y)
 
 // 测试2：private 修饰符
 PrintLine("\n=== 测试 2: Private 修饰符 ===")

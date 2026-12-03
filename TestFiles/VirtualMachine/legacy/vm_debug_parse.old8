@@ -1,3 +1,6 @@
 func add(x:int, y:int) -> int {
     return x + y
 }
+
+Assert.Equal(5, add(2, 3))
+Assert.Equal(0, add(-4, 4))

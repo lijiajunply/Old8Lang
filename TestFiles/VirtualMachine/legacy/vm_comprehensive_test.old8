@@ -20,19 +20,26 @@ equal <- a == 10
 PrintLine("比较运算完成")
 
 // 4. If-else语句
+ifBranch <- ""
 if a < b {
+    ifBranch <- "if"
     PrintLine("If分支正常")
 } else {
+    ifBranch <- "else"
     PrintLine("Else分支错误")
 }
 
 // 5. Elif测试
 x <- 15
+elifBranch <- ""
 if x < 10 {
+    elifBranch <- "lt10"
     PrintLine("x<10错误")
 } elif x < 20 {
+    elifBranch <- "elif"
     PrintLine("Elif分支正常")
 } else {
+    elifBranch <- "else"
     PrintLine("Else分支错误")
 }
 
@@ -47,5 +54,19 @@ PrintLine("While循环完成")
 max <- a > b ? a : b
 min <- a < b ? a : b
 PrintLine("三元运算符完成")
+
+Assert.Equal(10, a)
+Assert.Equal(20, b)
+Assert.Equal(30, sum)
+Assert.Equal(10, diff)
+Assert.Equal(20, prod)
+Assert.True(greater)
+Assert.True(less)
+Assert.True(equal)
+Assert.Equal("if", ifBranch)
+Assert.Equal("elif", elifBranch)
+Assert.Equal(3, counter)
+Assert.Equal(20, max)
+Assert.Equal(10, min)
 
 PrintLine("=== 所有测试通过 ===")

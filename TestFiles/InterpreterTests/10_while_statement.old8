@@ -114,4 +114,14 @@ while continueTest < 5 {
     PrintLine("continueTest = " + continueTest)
 }
 
+Assert.Equal(5, count)
+Assert.Equal(55, sum)
+Assert.Equal(7, x)
+Assert.Equal(7, max)
+Assert.Equal(120, factorial)
+Assert.Equal(5, i)
+Assert.Equal(3, emptyCounter)
+Assert.Equal(5, breakTest)
+Assert.Equal(5, continueTest)
+
 PrintLine("\n✅ 所有while循环语句测试完成")

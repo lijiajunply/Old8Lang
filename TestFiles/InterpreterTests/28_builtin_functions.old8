@@ -41,6 +41,11 @@ PrintLine("列表 {10, 20, 30} 的长度: " + Len(lst))
 // 空列表
 emptyList <- {}
 PrintLine("空列表的长度: " + Len(emptyList))
+Assert.Equal(5, Len(arr))
+Assert.Equal(0, Len(emptyArr))
+Assert.Equal(3, Len(strArr))
+Assert.Equal(3, Len(lst))
+Assert.Equal(0, Len(emptyList))
 
 PrintLine("\n=== Assert 函数测试 ===")
 // 断言相等

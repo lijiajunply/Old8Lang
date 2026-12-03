@@ -10,3 +10,6 @@ async for item in stream1 {
     PrintLine("Item: " + item.ToStr())
 }
 PrintLine("1a done")
+
+// 断言验证
+Assert.NotNull(stream1)

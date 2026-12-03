@@ -17,3 +17,5 @@ class b extends a{
 
 a <- b()
 PrintLine(a.a)
+Assert.Equal(2, a.a)
+Assert.Equal(4, a.b)

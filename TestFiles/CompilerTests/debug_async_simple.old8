@@ -5,3 +5,6 @@ async func testAsync() -> object {
 
 result <- await testAsync()
 PrintLine(result)
+
+// 断言验证
+Assert.Equal("done", result)

@@ -124,3 +124,6 @@ func tryJoin(flag) -> double {
 
 PrintLine(tryJoin(false))
 PrintLine(tryJoin(true))
+
+// 断言验证
+Assert.NotNull(pair)

@@ -25,3 +25,8 @@ for f in fs {
     out <- out + f().ToStr()
 }
 PrintLine("loop=" + out)
+
+// 断言验证
+Assert.Equal(2, result)
+Assert.Equal("012", out)
+Assert.NotNull(fs)

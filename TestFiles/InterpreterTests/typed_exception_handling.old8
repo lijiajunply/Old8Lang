@@ -4,11 +4,13 @@ PrintLine("=== 类型化异常处理测试 ===")
 
 // 测试1: 基本的类型化异常捕获
 PrintLine("\n=== 测试1: 基本的类型化异常捕获 ===")
+caughtZeroDiv <- false
 try {
     PrintLine("尝试执行除以零操作")
     result <- 10 / 0
     PrintLine("这行不应该被执行")
 } catch (ZeroDivisionError e) {
+    caughtZeroDiv <- true
     PrintLine("✓ 成功捕获ZeroDivisionError")
     PrintLine("  异常类型: " + e.Type)
     PrintLine("  错误代码: " + e.ErrorCode)
@@ -16,17 +18,21 @@ try {
 } catch (Exception e) {
     PrintLine("✗ 意外捕获到通用Exception")
 }
+Assert.True(caughtZeroDiv)
 
 // 测试2: 异常继承关系匹配
 PrintLine("\n=== 测试2: 异常继承关系匹配 ===")
+caughtRuntime <- false
 try {
     PrintLine("尝试执行除以零操作")
     result <- 10 / 0
 } catch (RuntimeError e) {
+    caughtRuntime <- true
     PrintLine("✓ 成功通过RuntimeError捕获ZeroDivisionError（继承关系）")
     PrintLine("  实际异常类型: " + e.Type)
     PrintLine("  捕获类型: RuntimeError")
 }
+Assert.True(caughtRuntime)
 
 // 测试3: 多个catch块的匹配顺序
 PrintLine("\n=== 测试3: 多个catch块的匹配顺序 ===")

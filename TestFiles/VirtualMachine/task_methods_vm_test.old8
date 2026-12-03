@@ -35,3 +35,11 @@ if r5 != 22 { throw "链式 Then 失败: " + r5 }
 PrintLine("链式 Then OK")
 
 PrintLine("All Task VM Tests Passed")
+
+// 断言验证
+Assert.Equal(42, r1)
+Assert.Equal(6, r2)
+Assert.Equal(5, r3)
+Assert.Equal("caught: boom", r4)
+Assert.Equal(22, r5)
+Assert.NotNull(t1)

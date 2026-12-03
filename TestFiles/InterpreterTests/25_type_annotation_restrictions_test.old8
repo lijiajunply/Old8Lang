@@ -41,3 +41,8 @@ PrintLine("\n2.2 函数调用中的类型注解：")
 PrintLine("✓ 已跳函数调用中的类型注解测试")
 
 PrintLine("\n=== 测试完成 ===")
+
+// 断言验证
+Assert.Equal(123, a)
+Assert.Equal(30.5, result)
+Assert.NotNull(lambdaFunc)

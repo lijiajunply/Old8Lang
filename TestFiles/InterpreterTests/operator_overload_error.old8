@@ -18,31 +18,42 @@ class SimpleClass {
 PrintLine("=== 测试未定义的减法运算符 ===")
 obj1 <- SimpleClass(10)
 obj2 <- SimpleClass(5)
+sumObj <- obj1 + obj2
+Assert.Equal(15, sumObj.value)
 
+subCaught <- false
 try {
     result <- obj1 - obj2
     PrintLine("错误：应该抛出异常但没有")
 } catch (e) {
+    subCaught <- true
     PrintLine("正确：捕获到错误 - " + e.ToStr())
 }
+Assert.True(subCaught)
 
 // 测试未定义的乘法运算符（应该抛出错误）
 PrintLine("=== 测试未定义的乘法运算符 ===")
+mulCaught <- false
 try {
     result <- obj1 * obj2
     PrintLine("错误：应该抛出异常但没有")
 } catch (e) {
+    mulCaught <- true
     PrintLine("正确：捕获到错误 - " + e.ToStr())
 }
+Assert.True(mulCaught)
 
 // 测试未定义的比较运算符（应该抛出错误）
 PrintLine("=== 测试未定义的比较运算符 ===")
+ltCaught <- false
 try {
     result <- obj1 < obj2
     PrintLine("错误：应该抛出异常但没有")
 } catch (e) {
+    ltCaught <- true
     PrintLine("正确：捕获到错误 - " + e.ToStr())
 }
+Assert.True(ltCaught)
 
 PrintLine("=== 所有错误处理测试通过 ===")
 

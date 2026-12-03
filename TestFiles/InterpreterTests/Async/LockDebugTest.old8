@@ -30,3 +30,8 @@ async func asyncTest() -> void {
 task <- asyncTest()
 task.Await()
 PrintLine("异步函数调用后主线程读取: " + lockedCounter.Value.ToStr())
+
+// 断言验证
+Assert.Equal(0, counter)
+Assert.NotNull(lockedCounter)
+Assert.NotNull(task)

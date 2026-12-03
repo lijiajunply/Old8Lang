@@ -52,6 +52,10 @@ func main() -> void {
     PrintLine(result2)
     PrintLine(result3)
     PrintLine(result4)
+    Assert.Equal("Success", result1)
+    Assert.Equal("Result_Success", result2)
+    Assert.Equal("Success:Result_Success", result3)
+    Assert.Contains(result4, "Step3")
 }
 
 main()

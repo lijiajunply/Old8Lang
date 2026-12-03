@@ -19,6 +19,9 @@ osInfo2 <- OsInfo()
 printLine("第二次获取操作系统信息:")
 printLine(osInfo2)
 printLine("OSInfo 可以多次调用 ✓")
+Assert.NotNull(osInfo)
+Assert.NotNull(osInfo2)
+Assert.Greater(osInfo.Length(), 0)
 
 // ===== 测试 3: 解析操作系统信息 =====
 printLine("\n--- 测试 3: 解析操作系统信息 ---")

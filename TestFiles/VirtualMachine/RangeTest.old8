@@ -46,3 +46,7 @@ PrintLine("Range [5~1] passed")
 // PrintLine("Range [5>~<1] passed")
 
 PrintLine("All Range Tests Passed")
+
+// 断言验证
+Assert.NotNull(r1)
+Assert.NotNull(r4)

@@ -142,3 +142,17 @@ testScientific <- scientific as string
 PrintLine("科学计数法转换为字符串: '" + testScientific + "'")
 
 PrintLine("\n✅ 所有类型转换测试完成")
+
+// 断言验证
+Assert.Equal(10, intValue)
+Assert.Equal(10.0, doubleValue)
+Assert.Equal(3.14, doubleVal)
+Assert.Equal(3, intVal)
+Assert.Equal(-2.718, doubleNeg)
+Assert.Equal(-2, intNeg)
+Assert.Equal("42", intToString)
+Assert.Equal("3.14159", doubleToString)
+Assert.Equal(123, stringToInt)
+Assert.Equal(3.14, stringToDouble)
+Assert.Equal("True", trueToString)
+Assert.Equal("False", falseToString)

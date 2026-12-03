@@ -42,3 +42,13 @@ PrintLine("\n测试4：调用时省略部分默认参数");
 PrintLine("partialDefault(1): " + partialDefault(1));
 PrintLine("partialDefault(1, 2): " + partialDefault(1, 2));
 PrintLine("partialDefault(1, 2, 3): " + partialDefault(1, 2, 3));
+
+Assert.Equal(15, add(5));
+Assert.Equal(25, add(5, 20));
+Assert.Equal(24, multiply());
+Assert.Equal(60, multiply(5));
+Assert.Equal(120, multiply(5, 6));
+Assert.Equal(210, multiply(5, 6, 7));
+Assert.Equal(31, partialDefault(1));
+Assert.Equal(23, partialDefault(1, 2));
+Assert.Equal(6, partialDefault(1, 2, 3));

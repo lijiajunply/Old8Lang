@@ -28,3 +28,5 @@ hasMac <- false
 PrintLine("操作系统类型检测（基于 OSInfo 返回值）")
 
 PrintLine("\n✅ OS 库函数测试完成")
+Assert.NotNull(osInfo)
+Assert.Greater(osInfo.Length(), 0)

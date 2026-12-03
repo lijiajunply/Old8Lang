@@ -8,9 +8,12 @@ PrintLine("加法")
 PrintLine(c.ToStr())
 
 // 2. 条件判断
+branch <- ""
 if a < b {
+    branch <- "less"
     PrintLine("a小于b")
 } else {
+    branch <- "ge"
     PrintLine("a大于等于b")
 }
 
@@ -30,5 +33,10 @@ func add(x:int, y:int) -> int {
 result <- add(5, 7)
 PrintLine("函数结果")
 PrintLine(result.ToStr())
+
+Assert.Equal(30, c)
+Assert.Equal("less", branch)
+Assert.Equal(3, i)
+Assert.Equal(12, result)
 
 PrintLine("测试完成")

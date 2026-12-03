@@ -80,3 +80,8 @@ func main() -> void {
 }
 
 main()
+
+// 断言验证
+Assert.NotNull(multiply)
+Assert.NotNull(greet)
+Assert.NotNull(process)

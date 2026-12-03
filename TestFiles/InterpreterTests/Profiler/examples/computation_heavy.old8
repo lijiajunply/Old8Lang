@@ -76,4 +76,10 @@ testManyCalls()
 // 递归调用
 recursionResult <- deepRecursion(10)
 
+Assert.Equal(10, quickTask(5))
+Assert.Equal(4950, mediumTask(100))
+Assert.NotEqual(0, result1)
+Assert.NotEqual(0, result2)
+Assert.Equal(10, recursionResult)
+
 PrintLine("=== 性能分析示例完成 ===")

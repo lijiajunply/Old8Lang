@@ -14,6 +14,7 @@ FileWrite("test_write.txt", "Hello, Old8Lang!")
 content <- FileRead("test_write.txt")
 PrintLine("写入内容: Hello, Old8Lang!")
 PrintLine("读取内容: " + content)
+Assert.Equal("Hello, Old8Lang!", content)
 
 // 测试FileWriteLines和FileReadLines
 PrintLine("\n测试FileWriteLines和FileReadLines...")
@@ -22,6 +23,7 @@ FileWriteLines("test_lines.txt", lines)
 readLines <- FileReadLines("test_lines.txt")
 PrintLine("写入行数: " + Len(lines).ToStr())
 PrintLine("读取行数: " + Len(readLines).ToStr())
+Assert.Equal(3, Len(readLines))
 
 // 测试FileAppend和FileAppendLines
 PrintLine("\n测试FileAppend和FileAppendLines...")

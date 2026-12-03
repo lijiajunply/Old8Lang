@@ -3,19 +3,29 @@ func main() -> void {
     PrintLine("Start")
     
     // Test 1: Basic catch
+    caught1 <- false
     try {
         PrintLine("In Try 1")
         throw "error1"
     } catch (e) {
         PrintLine("Caught 1: " + e.ToStr())
+        caught1 <- true
+        Assert.Contains(e.ToStr(), "error1")
     }
+    Assert.True(caught1)
 
     // Test 2: Finally
+    try2Ran <- false
+    finally2Ran <- false
     try {
         PrintLine("In Try 2")
+        try2Ran <- true
     } finally {
         PrintLine("In Finally 2")
+        finally2Ran <- true
     }
+    Assert.True(try2Ran)
+    Assert.True(finally2Ran)
 
     // Test 3: Multiple catch blocks (this is where it might fail or behave wrongly)
     // In current implementation, both are compiled to catch(Exception), so first one wins.

@@ -43,3 +43,7 @@ async func runAll() -> object {
 }
 
 r <- runAll()
+
+// 断言验证
+Assert.NotNull(t1)
+Assert.NotNull(r)

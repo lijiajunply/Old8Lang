@@ -48,3 +48,11 @@ result4 <- thread4.Join()
 PrintLine("带参数线程返回值: " + result4.ToStr())
 
 PrintLine("\n=== 简单多线程测试完成 ===")
+
+// 断言验证
+Assert.Equal("basic_done", result1)
+Assert.Equal(42, result2)
+Assert.Equal(3.14159, result3)
+Assert.Equal(20, result4)
+Assert.NotNull(thread1)
+Assert.NotNull(thread2)

@@ -143,4 +143,17 @@ if p6 >= p7 {
     PrintLine("p6 >= p7: false (错误)")
 }
 
+Assert.True(p1 == p2)
+Assert.False(p1 == p3)
+Assert.True(p1 != p3)
+Assert.False(p1 != p2)
+Assert.True(p4 < p5)
+Assert.False(p5 < p4)
+Assert.True(p5 > p4)
+Assert.False(p4 > p5)
+Assert.True(p4 <= p5)
+Assert.True(p6 <= p7)
+Assert.True(p5 >= p4)
+Assert.True(p6 >= p7)
+
 PrintLine("=== 所有测试通过 ===")

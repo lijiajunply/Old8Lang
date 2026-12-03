@@ -15,12 +15,15 @@ func divideByZero() {
     result <- 10 / 0
 }
 
+caught1 <- false
 try {
     testBasicStackTrace()
 } catch (e) {
+    caught1 <- true
     PrintLine("捕获到异常: ")
     PrintLine(e)
 }
+Assert.True(caught1)
 
 // 测试2：嵌套异常堆栈跟踪
 PrintLine("\n--- 测试2：嵌套异常堆栈跟踪 ---")
@@ -51,12 +54,15 @@ func invalidArrayAccess() {
     value <- array[10]
 }
 
+caught2 <- false
 try {
     level1()
 } catch (e) {
+    caught2 <- true
     PrintLine("捕获到嵌套异常: ")
     PrintLine(e)
 }
+Assert.True(caught2)
 
 // 测试3：异常包装和重新抛出
 PrintLine("\n--- 测试3：异常包装和重新抛出 ---")
@@ -76,12 +82,15 @@ func wrapAndRethrow() {
     }
 }
 
+caught3 <- false
 try {
     wrapAndRethrow()
 } catch (e) {
+    caught3 <- true
     PrintLine("捕获到重新抛出的异常: ")
     PrintLine(e)
 }
+Assert.True(caught3)
 
 // 测试4：异常类型匹配
 PrintLine("\n--- 测试4：异常类型匹配 ---")
@@ -91,14 +100,18 @@ func testExceptionTypeMatching() {
     result <- 10 / 0
 }
 
+caught4 <- false
 try {
     testExceptionTypeMatching()
 } catch (ZeroDivisionError e) {
+    caught4 <- true
     PrintLine("捕获到 ZeroDivisionError: ")
     PrintLine(e)
 } catch (Exception e) {
+    caught4 <- true
     PrintLine("捕获到通用 Exception: ")
     PrintLine(e)
 }
+Assert.True(caught4)
 
 PrintLine("\n✅ 所有 IL 模式异常堆栈跟踪测试完成")

@@ -45,18 +45,23 @@ PrintLine("  Sum(1..10) = " + for_sum.ToStr())
 PrintLine("")
 PrintLine("5. Switch 语句")
 grade <- 85
+gradeLabel <- ""
 
 switch grade {
     case 100 {
+        gradeLabel <- "完美"
         PrintLine("  成绩: 完美!")
     }
     case 90 {
+        gradeLabel <- "优秀"
         PrintLine("  成绩: 优秀!")
     }
     case 80 {
+        gradeLabel <- "良好"
         PrintLine("  成绩: 良好!")
     }
     default {
+        gradeLabel <- "其他"
         PrintLine("  成绩: 其他")
     }
 }
@@ -91,6 +96,15 @@ x <- 5
 y <- 10
 is_valid <- x > 0 and y < 20
 PrintLine("  5 > 0 and 10 < 20 = " + is_valid.ToStr())
+
+Assert.Equal(30, sum)
+Assert.Equal(42, result)
+Assert.Equal(10, while_sum)
+Assert.Equal(55, for_sum)
+Assert.Equal("其他", gradeLabel)
+Assert.Equal("成年", status)
+Assert.Equal(27, nested_result)
+Assert.True(is_valid)
 
 PrintLine("")
 PrintLine("=== 所有测试完成 ===")

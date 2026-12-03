@@ -10,7 +10,7 @@ task <- hello()
 PrintLine("任务已启动")
 result <- await task
 PrintLine("结果: " + result)
-Assert(result, "Hello")
+Assert.Equal("Hello", result)
 
 // 测试2：带参数的异步函数
 async func add(a:int, b:int) {
@@ -21,7 +21,7 @@ async func add(a:int, b:int) {
 task2 <- add(10, 20)
 sum <- await task2
 PrintLine("求和结果: " + sum.ToStr())
-Assert(sum, 30)
+Assert.Equal(30, sum)
 
 // 测试3：异步函数内部使用 await
 async func fetchAndProcess(value:int) {
@@ -33,6 +33,6 @@ async func fetchAndProcess(value:int) {
 task3 <- fetchAndProcess(10)
 finalResult <- await task3
 PrintLine("最终结果: " + finalResult.ToStr())
-Assert(finalResult, 30)  // (10 + 5) * 2 = 30
+Assert.Equal(30, finalResult)  // (10 + 5) * 2 = 30
 
 PrintLine("异步函数基本执行测试通过")

@@ -13,3 +13,6 @@ PrintLine("Step 4: Function returned")
 PrintLine("Step 5: Result type: " + result.GetType().Name)
 PrintLine("Step 6: Result value: " + result.ToStr())
 PrintLine("Done!")
+
+// 断言验证
+Assert.Equal(30, result)

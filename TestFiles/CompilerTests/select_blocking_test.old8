@@ -24,3 +24,7 @@ ChannelDispose(ch1)
 ChannelDispose(ch2)
 
 PrintLine("=== 测试完成 ===")
+
+// 断言验证
+Assert.Equal(1, ch1)
+Assert.Equal(2, ch2)

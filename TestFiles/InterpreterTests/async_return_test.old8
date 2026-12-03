@@ -20,3 +20,7 @@ if result == null {
     PrintLine("结果不是null")
     PrintLine(result)
 }
+
+// 断言验证
+Assert.Equal("测试字符串", result)
+Assert.NotNull(task)

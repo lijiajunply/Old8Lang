@@ -12,10 +12,12 @@ async func asyncWithAwait() -> string {
 func main() -> void {
     PrintLine("Test 1: Simple async")
     result1 <- await simpleAsync()
+    Assert.Equal("Success", result1)
     PrintLine(result1)
 
     PrintLine("Test 2: Async with await")
     result2 <- await asyncWithAwait()
+    Assert.Equal("Result_Success", result2)
     PrintLine(result2)
 
     PrintLine("All tests passed!")

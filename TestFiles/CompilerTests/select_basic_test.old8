@@ -68,3 +68,11 @@ select {
 ChannelDispose(fullCh)
 
 PrintLine("=== 所有测试完成 ===")
+
+// 断言验证
+Assert.Equal(1, ch1)
+Assert.Equal(100, result1)
+Assert.Equal(2, ch2)
+Assert.Equal(3, sendCh)
+Assert.Equal(4, receiveCh)
+Assert.Equal(5, fullCh)

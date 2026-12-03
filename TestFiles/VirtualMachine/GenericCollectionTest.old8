@@ -1,29 +1,41 @@
 // Test list<T> check
 l: list<int> <- {1, 2, 3}
 PrintLine("list<int> passed")
+Assert.Equal(3, l.Count())
 
+caughtList <- false
 try {
     l2: list<int> <- {1, "s"}
 } catch (e) {
+    caughtList <- true
     PrintLine("Caught expected error for list<int>: " + e)
 }
+Assert.True(caughtList)
 
 // Test dict<K,V> check
 d: dict<string, int> <- {"a": 1, "b": 2}
 PrintLine("dict<string, int> passed")
+Assert.Equal(2, d.Count())
 
+caughtDict <- false
 try {
     d2: dict<string, int> <- {"a": "s"}
 } catch (e) {
+    caughtDict <- true
     PrintLine("Caught expected error for dict<string, int>: " + e)
 }
+Assert.True(caughtDict)
 
 // Test nested generics
 l3: list<list<int>> <- {{1, 2}, {3, 4}}
 PrintLine("list<list<int>> passed")
+Assert.Equal(2, l3.Count())
 
+caughtNested <- false
 try {
     l4: list<list<int>> <- {{1, 2}, {3, "s"}}
 } catch (e) {
+    caughtNested <- true
     PrintLine("Caught expected error for list<list<int>>: " + e)
 }
+Assert.True(caughtNested)

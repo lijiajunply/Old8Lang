@@ -28,3 +28,8 @@ x <- y
 y <- tmp
 PrintLine("x: " + x.ToStr())
 PrintLine("y: " + y.ToStr())
+
+// 断言验证
+Assert.Equal(20, x)
+Assert.Equal(10, y)
+Assert.Equal(10, tmp)

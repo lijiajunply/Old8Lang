@@ -10,3 +10,8 @@ mult2_3 <- mult2(3)
 result <- mult2_3(4)
 
 PrintLine("result: " + result.ToStr())
+
+// 断言验证
+Assert.Equal(24, result)
+Assert.NotNull(mult2)
+Assert.NotNull(mult2_3)

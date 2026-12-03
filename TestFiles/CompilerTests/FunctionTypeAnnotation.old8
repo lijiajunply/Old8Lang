@@ -34,3 +34,11 @@ result6 <- anyFunc(1, 2, 3)
 PrintLine("anyFunc(1, 2, 3) = " + result6.ToStr())  // 应输出 6
 
 PrintLine("所有编译器测试通过!")
+
+// 断言验证
+Assert.Equal(10, result1)
+Assert.Equal(42, result2)
+Assert.Equal(10, result4)
+Assert.Equal(6, result5a)
+Assert.Equal(15, result5b)
+Assert.Equal(6, result6)

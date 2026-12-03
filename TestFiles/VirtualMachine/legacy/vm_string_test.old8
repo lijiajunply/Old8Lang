@@ -4,8 +4,10 @@ s1 <- "Hello"
 s2 <- "World"
 result <- s1 + " " + s2
 PrintLine(result)
+Assert.Equal("Hello World", result)
 
 // 数字转字符串拼接
 n <- 123
 text <- "数字: " + n.ToStr()
 PrintLine(text)
+Assert.Equal("数字: 123", text)

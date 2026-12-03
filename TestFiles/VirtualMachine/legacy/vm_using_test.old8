@@ -17,3 +17,6 @@ using ch {
     PrintLine("已发送数据到Channel")
 }
 PrintLine("Using块结束，Channel应已自动释放")
+
+// 断言验证
+Assert.Equal(1, ch)

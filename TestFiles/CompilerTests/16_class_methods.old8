@@ -298,3 +298,15 @@ result2 <- exceptionObj.divide(10, 0)
 PrintLine("10 / 0 = " + result2)
 
 PrintLine("\n✅ 所有类方法测试完成")
+
+// 断言验证
+Assert.Equal(8, result)
+Assert.True(isEven)
+Assert.False(isOdd)
+Assert.Equal("良好", grade)
+Assert.Equal(55, sum)
+Assert.Equal(5, original)
+Assert.Equal(6, modified)
+Assert.Equal("Hello, Return!", stringResult)
+Assert.Equal(25, squareResult)
+Assert.Equal(125, cubeResult)

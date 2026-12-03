@@ -34,3 +34,9 @@ empty:array<int> <- []
 assert(empty.Length == 0, "empty array<int> Length should be 0")
 
 PrintLine("✓ 所有基本泛型数组测试通过")
+Assert.Equal(3, arr.Length)
+Assert.Equal(1, arr[0])
+Assert.Equal("Bob", names[1])
+Assert.Equal(3.5, prices[2])
+Assert.True(flags[0])
+Assert.Equal(0, empty.Length)

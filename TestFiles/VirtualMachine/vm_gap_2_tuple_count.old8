@@ -9,3 +9,10 @@ lst <- {1, 2, 3}
 PrintLine("list.Count() -> " + lst.Count().ToStr())
 arr <- [1, 2, 3]
 PrintLine("array.Count() -> " + arr.Count().ToStr())
+
+// 断言验证
+Assert.NotNull(t2)
+Assert.NotNull(t3)
+Assert.NotNull(t4)
+Assert.NotNull(lst)
+Assert.NotNull(arr)

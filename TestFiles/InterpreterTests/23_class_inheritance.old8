@@ -136,4 +136,12 @@ PrintLine(grandParent.identify())
 PrintLine(parent2.identify())
 PrintLine(child2.identify())
 
+Assert.Equal("parent value", parent.sharedField)
+Assert.Equal("child value", child.sharedField)
+Assert.Equal("parent only", child.uniqueParentField)
+Assert.Equal("child only", child.uniqueChildField)
+Assert.Equal("I am a GrandParent", grandParent.identify())
+Assert.Equal("I am a Parent2", parent2.identify())
+Assert.Equal("I am a Child2", child2.identify())
+
 PrintLine("\n✅ 所有继承测试完成")

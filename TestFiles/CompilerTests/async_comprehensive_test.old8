@@ -48,6 +48,7 @@ func main() -> void {
     // 测试1：基本异步函数
     PrintLine("\n测试1：基本异步函数");
     task1 <- basicAsync();
+    Assert.NotNull(task1);
     PrintLine("Task1 已创建");
     
     // 测试2：带await的异步函数

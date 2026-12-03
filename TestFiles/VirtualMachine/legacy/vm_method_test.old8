@@ -3,3 +3,4 @@
 n <- 123
 result <- n.ToStr()
 PrintLine(result)
+Assert.Equal("123", result)

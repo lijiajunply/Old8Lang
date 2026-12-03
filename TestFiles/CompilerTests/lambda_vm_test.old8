@@ -62,3 +62,13 @@ result8 <- circleArea(5.0)
 PrintLine("圆面积(r=5) = " + result8.ToStr())
 
 PrintLine("\n✅ 所有测试通过！")
+
+// 断言验证
+Assert.Equal(30, result1)
+Assert.Equal(49, result2)
+Assert.Equal("Hello from Lambda!", result3)
+Assert.Equal(84, result4)
+Assert.Equal(42, result5)
+Assert.Equal(15, result6)
+Assert.Equal("Hello World", result7)
+Assert.Equal(78.53975, result8)

@@ -98,3 +98,10 @@ for i <- 0, i < 5, i++ {
 PrintLine("循环执行了 " + counter + " 次")
 
 PrintLine("\n✅ 所有for循环语句测试完成")
+
+// 断言验证
+Assert.Equal(55, sum)
+Assert.Equal(8, max)
+Assert.Equal(150, arraySum)
+Assert.Equal(5, counter)
+Assert.NotNull(array)

@@ -53,3 +53,11 @@ for i in negative_range {
 PrintLine("")
 
 PrintLine("=== 测试完成 ===")
+
+// 断言验证
+Assert.Equal(0, count)
+Assert.NotNull(inclusive_range)
+Assert.NotNull(exclusive_end)
+Assert.NotNull(exclusive_start)
+Assert.NotNull(exclusive_both)
+Assert.NotNull(empty_range)

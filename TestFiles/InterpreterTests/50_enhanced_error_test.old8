@@ -6,29 +6,35 @@ PrintLine()
 
 // 测试1: 除零错误
 PrintLine("--- 测试1: 除零错误 ---")
+caughtDivZero <- false
 try {
     a <- 10
     b <- 0
     result <- a / b
     PrintLine("结果: " + result)
 } catch (e) {
+    caughtDivZero <- true
     PrintLine("捕获除零错误:")
     PrintLine(e)
     PrintLine()
 }
+Assert.True(caughtDivZero)
 
 // 测试2: 数组越界错误
 PrintLine("--- 测试2: 数组越界错误 ---")
+caughtBounds <- false
 try {
     testArray <- [1, 2, 3, 4, 5]
     index <- 10
     value <- testArray[index]
     PrintLine("结果: " + value)
 } catch (e) {
+    caughtBounds <- true
     PrintLine("捕获数组越界错误:")
     PrintLine(e)
     PrintLine()
 }
+Assert.True(caughtBounds)
 
 // 测试3: 类型错误
 PrintLine("--- 测试3: 类型错误 ---")

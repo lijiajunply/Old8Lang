@@ -47,3 +47,7 @@ import { export_var2 as renamedVar2 } from "./test_import_module.old8"
 PrintLine("renamedVar2 = " + renamedVar2)
 
 PrintLine("\n✅ 模块缓存和命名导入测试完成")
+
+// 断言验证
+Assert.Equal("修改后的值", export_var1)
+Assert.Equal("别名修改后的值", var1Again)

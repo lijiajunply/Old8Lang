@@ -91,3 +91,17 @@ complexResult <- (10 > 5) == ("apple" < "banana")
 PrintLine("(10 > 5) == (\"apple\" < \"banana\") = " + complexResult)
 
 PrintLine("\n✅ 所有比较表达式测试完成")
+
+// 断言验证
+Assert.True(equalResult)
+Assert.True(notEqualResult)
+Assert.True(lessResult)
+Assert.True(greaterResult)
+Assert.True(lessEqualResult)
+Assert.True(greaterEqualResult)
+Assert.True(doubleEqualResult)
+Assert.True(doubleNotEqualResult)
+Assert.True(doubleLessResult)
+Assert.True(doubleGreaterResult)
+Assert.True(stringEqualResult)
+Assert.True(stringNotEqualResult)

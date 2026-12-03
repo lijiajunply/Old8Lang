@@ -10,6 +10,7 @@ func main() {
     // Call the lambda
     result <- f(21)
     PrintLine("Result: " + result.ToStr())
+    Assert.Equal(42, result)
     
     if result == 42 {
         PrintLine("Lambda Test Passed!")

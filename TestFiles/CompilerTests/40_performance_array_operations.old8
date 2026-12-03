@@ -28,3 +28,8 @@ for i <- 0, i < arr.Length, i <- i + 1 {
 PrintLine("偶数个数: " + evenCount.ToStr())
 
 PrintLine("✅ 数组操作测试完成")
+
+// 断言验证
+Assert.Equal(499500, sum)
+Assert.Equal(500, evenCount)
+Assert.NotNull(arr)

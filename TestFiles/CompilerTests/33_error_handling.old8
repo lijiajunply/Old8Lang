@@ -229,3 +229,10 @@ try {
 }
 
 PrintLine("\n✅ 错误处理测试完成")
+
+// 断言验证
+Assert.Equal("not a numbernot a number", result)
+Assert.Null(nullValue)
+Assert.NotNull(testArray)
+Assert.NotNull(testDict)
+Assert.NotNull(emptyArray)

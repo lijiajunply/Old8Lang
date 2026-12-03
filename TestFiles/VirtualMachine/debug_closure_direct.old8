@@ -1,3 +1,7 @@
 add5 <- (x:int, y:int) -> x + y
 result <- add5(5, 3)
 PrintLine(result.ToStr())
+
+// 断言验证
+Assert.Equal(8, result)
+Assert.NotNull(add5)

@@ -27,3 +27,4 @@ class User extends BaseClass with Logger {
 user <- User("Alice")
 user.log("Hello from user")
 PrintLine("User name: " + user.name)
+Assert.Equal("Alice", user.name)

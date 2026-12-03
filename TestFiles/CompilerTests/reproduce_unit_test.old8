@@ -7,6 +7,8 @@ async func testCalculation() {
     result1 <- await calculateSum(10, 20)
     result2 <- await calculateSum(5, 15)
     
+    Assert.Equal(30, result1)
+    Assert.Equal(20, result2)
     // 模拟 Assert
     if result1 == 30 {
         PrintLine("result1 OK")

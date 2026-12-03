@@ -32,3 +32,7 @@ circle.draw()
 rectangle <- Rectangle()
 rectangle.draw()
 rectangle.resize(10, 20)
+
+// 断言验证
+Assert.NotNull(circle)
+Assert.NotNull(rectangle)

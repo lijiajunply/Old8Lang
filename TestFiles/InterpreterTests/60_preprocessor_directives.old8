@@ -4,8 +4,10 @@
 #define FEATURE_A
 
 PrintLine("=== 测试 #if DEBUG ===")
+ppScore <- 0
 #if DEBUG
     PrintLine("DEBUG 模式已启用")
+    ppScore <- ppScore + 1
 #else
     PrintLine("DEBUG 模式未启用")
 #endif
@@ -13,9 +15,11 @@ PrintLine("=== 测试 #if DEBUG ===")
 PrintLine("=== 测试 #if FEATURE_A ===")
 #if FEATURE_A
     PrintLine("FEATURE_A 已启用")
+    ppScore <- ppScore + 10
 #else
     PrintLine("FEATURE_A 未启用")
 #endif
+Assert.Equal(11, ppScore)
 
 PrintLine("=== 测试 #if !FEATURE_B ===")
 #if !FEATURE_B

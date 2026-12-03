@@ -17,6 +17,8 @@ func main() -> void {
 
     PrintLine("greet结果: " + result1)
     PrintLine("add结果: " + result2.ToStr())
+    Assert.Equal("Hello, Alice", result1)
+    Assert.Equal(8, result2)
 }
 
 main()

@@ -52,4 +52,10 @@ arr[100] <- arr[0] + arr[5]
 val5 <- arr[100]
 PrintLine("arr[100] = arr[0] + arr[5] = " + val5.ToStr())
 
+Assert.Equal(10, val1)
+Assert.Equal(50, val2)
+Assert.Equal(100, val3)
+Assert.Equal(20, val4)
+Assert.Equal(70, val5)
+
 PrintLine("=== 所有测试通过 ===")

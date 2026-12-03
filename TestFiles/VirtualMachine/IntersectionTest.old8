@@ -20,22 +20,30 @@ class OnlyA implements IA {
 // Test variable with intersection type
 obj: IA & IB <- MyClass()
 PrintLine("IA & IB passed")
+Assert.NotNull(obj)
 
 // Test type check failure
+caughtAssign <- false
 try {
     obj2: IA & IB <- OnlyA()
 } catch (e) {
+    caughtAssign <- true
     PrintLine("Caught expected error for IA & IB: " + e)
 }
+Assert.True(caughtAssign)
 
 // Test cast
 c <- MyClass()
 c_casted <- c as "IA & IB"
 PrintLine("Cast to IA & IB passed")
+Assert.NotNull(c_casted)
 
+caughtCast <- false
 try {
     o <- OnlyA()
     o_casted <- o as "IA & IB"
 } catch (e) {
+    caughtCast <- true
     PrintLine("Caught expected error for Cast to IA & IB: " + e)
 }
+Assert.True(caughtAssign)

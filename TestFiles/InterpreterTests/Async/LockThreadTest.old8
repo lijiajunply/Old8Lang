@@ -25,3 +25,9 @@ thread1.Wait()
 thread2.Wait()
 
 PrintLine("所有线程结束，主线程读取: " + lockedCounter.Value.ToStr())
+
+// 断言验证
+Assert.Equal(0, counter)
+Assert.NotNull(lockedCounter)
+Assert.NotNull(thread1)
+Assert.NotNull(thread2)

@@ -23,6 +23,7 @@ greet("Old8Lang")
 
 result:int <- calculate(5, 3)
 PrintLine("计算结果: " + result.ToStr())
+Assert.Equal(25, result)
 
 // 测试类型推断
 nums <- {1, 2, 3, 4, 5}
@@ -31,3 +32,4 @@ for num in nums {
     sum <- sum + num
 }
 PrintLine("数组求和: " + sum.ToStr())
+Assert.Equal(15, sum)

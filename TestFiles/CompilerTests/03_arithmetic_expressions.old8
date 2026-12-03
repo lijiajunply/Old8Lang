@@ -63,3 +63,15 @@ complexResult <- (10 + 5) * 2 - 8 / 4
 PrintLine("(10 + 5) * 2 - 8 / 4 = " + complexResult)
 
 PrintLine("✅ 所有算术表达式测试完成")
+
+// 断言验证
+Assert.Equal(15, addResult)
+Assert.Equal(5, subResult)
+Assert.NotNull(stringGreaterResult)
+Assert.Equal(50, mulResult)
+Assert.Equal(2, divResult)
+Assert.Equal(1, modResult)
+Assert.Equal(-5, negResult)
+Assert.Equal(15.7, doubleAddResult)
+Assert.Equal(15.5, mixedResult)
+Assert.Equal(28, complexResult)

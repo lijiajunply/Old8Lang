@@ -21,3 +21,6 @@ PrintLine("计算结果: " + result.ToStr())
 
 PrintLine("")
 PrintLine("✅ IL 模式装饰器测试完成")
+
+// 断言验证
+Assert.Equal(20, result)

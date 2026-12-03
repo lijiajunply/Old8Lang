@@ -5,5 +5,7 @@ async func simpleAsync() -> string {
 
 func main() -> void {
     result <- await simpleAsync()
+    Assert.Equal("Hello", result)
     PrintLine(result)
 }
+main()

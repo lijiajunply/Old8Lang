@@ -63,3 +63,11 @@ for item in mod_arr {
 }
 PrintLine("迭代结果：" + result)
 PrintLine("最终集合：" + mod_arr)
+
+// 断言验证
+Assert.Equal("hello", str)
+Assert.Equal(0, count)
+Assert.NotNull(arr)
+Assert.NotNull(dict)
+Assert.NotNull(matrix)
+Assert.NotNull(empty_arr)

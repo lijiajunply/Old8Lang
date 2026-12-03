@@ -21,3 +21,6 @@ result <- dog.callParentSpeak()
 PrintLine("Result: " + result)
 
 // 预期输出: Result: Animal sound
+
+// 断言验证
+Assert.Equal("Animal sound", result)

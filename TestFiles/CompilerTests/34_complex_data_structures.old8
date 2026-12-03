@@ -61,6 +61,14 @@ PrintLine("cube[0][1][1] = " + cube[0][1][1])
 PrintLine("cube[1][0][1] = " + cube[1][0][1])
 PrintLine("cube[1][1][1] = " + cube[1][1][1])
 
+Assert.Equal(1, nested1[0])
+Assert.Equal(5, matrix[1][1])
+Assert.Equal(7, matrix[2][0])
+Assert.Equal(1, cube[0][0][0])
+Assert.Equal(4, cube[0][1][1])
+Assert.Equal(6, cube[1][0][1])
+Assert.Equal(8, cube[1][1][1])
+
 // 复杂嵌套字典
 PrintLine("\n--- 复杂嵌套字典 ---")
 userProfile <- {

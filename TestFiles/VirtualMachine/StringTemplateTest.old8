@@ -2,3 +2,8 @@ name <- "Old8"
 age <- 1
 result <- $"Name: {name}, Age: {age}"
 PrintLine(result)
+
+// 断言验证
+Assert.Equal("Old8", name)
+Assert.Equal(1, age)
+Assert.Equal("Name: Old8, Age: 1", result)

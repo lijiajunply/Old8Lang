@@ -35,3 +35,7 @@ try {
 }
 
 PrintLine("All Nullable Tests Passed")
+
+// 断言验证
+Assert.Equal(123, x)
+Assert.Null(s)

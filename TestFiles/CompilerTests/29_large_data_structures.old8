@@ -190,3 +190,11 @@ for i <- 0, i < 300, i <- i + 10 {
 PrintLine("每隔 10 个键查找并累加: " + lookupSum)
 
 PrintLine("\n✅ 大数据结构测试完成")
+
+// 断言验证
+Assert.Equal(544050, arraySum)
+Assert.Equal(59700, dictSum)
+Assert.Equal(200, count)
+Assert.Equal(26100, matrixSum)
+Assert.Equal(855500, lookupSum)
+Assert.NotNull(bigArray)

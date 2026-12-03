@@ -199,3 +199,11 @@ PrintLine("cube(3) = " + cube(3))
 PrintLine("cube(5) = " + cube(5))
 
 PrintLine("\n✅ 高阶函数和闭包测试完成")
+
+// 断言验证
+Assert.Equal(15, result1)
+Assert.Equal(50, result2)
+Assert.Equal(5, result3)
+Assert.Equal(5, result4)
+Assert.Equal(125, result5)
+Assert.NotNull(add5)

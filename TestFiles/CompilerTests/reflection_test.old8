@@ -56,3 +56,11 @@ hasName <- HasMember(person, "name")
 PrintLine("Has name: " + hasName.ToStr())
 
 PrintLine("\n=== IL 模式反射测试完成 ===")
+
+// 断言验证
+Assert.Equal("Alice", name)
+Assert.Equal("Bob", newName)
+Assert.False(isPerson)
+Assert.False(hasGreet)
+Assert.False(hasName)
+Assert.NotNull(person)

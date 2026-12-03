@@ -1,3 +1,6 @@
 arr <- [1, 2, 3]
 arr[1] <- 99
 PrintLine(arr[1].ToStr())
+
+// 断言验证
+Assert.NotNull(arr)

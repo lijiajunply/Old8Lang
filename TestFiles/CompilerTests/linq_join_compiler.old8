@@ -44,3 +44,11 @@ result5 <- from x in list7 join y in list8 on x == y select x
 
 PrintLine("测试5 - 多重匹配:")
 PrintLine(result5.ToStr())
+
+// 断言验证
+Assert.NotNull(list1)
+Assert.NotNull(list2)
+Assert.NotNull(result1)
+Assert.NotNull(list3)
+Assert.NotNull(list4)
+Assert.NotNull(result2)

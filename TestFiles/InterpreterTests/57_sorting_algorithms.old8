@@ -141,3 +141,11 @@ PrintLine("Sort()排序后: ")
 PrintLine(sortedList7)
 
 PrintLine("\n===== 所有排序测试完成 =====")
+
+// 断言验证
+Assert.NotNull(arr1)
+Assert.NotNull(sorted1)
+Assert.NotNull(arr2)
+Assert.NotNull(sorted2)
+Assert.NotNull(arr3)
+Assert.NotNull(sorted3)

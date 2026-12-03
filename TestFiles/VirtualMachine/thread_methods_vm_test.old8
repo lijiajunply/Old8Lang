@@ -87,3 +87,11 @@ t11 <- spawn(work)
 PrintLine("线程对象可打印: " + t11.ToStr())
 
 PrintLine("All Thread VM Tests Passed")
+
+// 断言验证
+Assert.Equal(7, r1)
+Assert.Equal("yes", timeoutCaught)
+Assert.Equal(7, r2)
+Assert.Equal("yes", cancelCaught)
+Assert.Equal(7, r3)
+Assert.NotNull(t1)

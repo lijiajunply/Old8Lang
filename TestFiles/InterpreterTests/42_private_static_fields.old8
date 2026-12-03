@@ -45,3 +45,6 @@ value <- test.getPrivateStatic()
 PrintLine("通过方法访问私有静态字段: " + value)
 
 PrintLine("✅ private static 修饰符组合测试完成")
+
+// 断言验证
+Assert.Null(value)

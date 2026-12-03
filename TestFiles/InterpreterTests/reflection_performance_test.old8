@@ -15,6 +15,7 @@ func testMathOperations() -> void {
         i <- i + 1
     }
     PrintLine("Math操作完成, 总和: " + total.ToStr())
+    Assert.Greater(total, 0.0)
 }
 
 // 测试2: 更多 Math 操作
@@ -28,6 +29,7 @@ func testMoreMathOperations() -> void {
         i <- i + 1
     }
     PrintLine("更多Math操作完成, 总和: " + total.ToStr())
+    Assert.Greater(total, 0.0)
 }
 
 PrintLine("=== 反射性能优化测试 ===")

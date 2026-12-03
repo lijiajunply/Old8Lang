@@ -40,6 +40,15 @@ PrintLine("单元素列表: " + singleList[0])
 singleDict <- {"key": "value"}
 PrintLine("单键值对字典: " + singleDict["key"])
 
+Assert.Equal(0, Len(emptyString))
+Assert.Equal(0, Len(emptyArray))
+Assert.Equal(0, Len(emptyList))
+Assert.Equal(0, zero)
+Assert.Equal(42, singleArray[0])
+Assert.Equal(1, Len(singleArray))
+Assert.Equal(99, singleList[0])
+Assert.Equal("value", singleDict["key"])
+
 // 整数极值测试
 PrintLine("\n--- 整数边界值测试 ---")
 largeInt <- 2147483647

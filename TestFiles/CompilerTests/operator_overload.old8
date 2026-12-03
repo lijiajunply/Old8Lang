@@ -108,3 +108,11 @@ if n2 >= n1 {
 }
 
 PrintLine("所有运算符重载测试完成!")
+
+// 断言验证
+Assert.Equal(30, result)
+Assert.Equal(10, result2)
+Assert.Equal(30, result3)
+Assert.Equal(2, result4)
+Assert.Equal(3, result5)
+Assert.Equal(8, result6)

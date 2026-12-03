@@ -55,3 +55,9 @@ try {
 }
 
 PrintLine("All Tuple Tests Passed")
+
+// 断言验证
+Assert.NotNull(t2)
+Assert.NotNull(t3)
+Assert.NotNull(t5)
+Assert.NotNull(tm)

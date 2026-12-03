@@ -11,3 +11,10 @@ prefix <- "值是: "
 numStr <- n.ToStr()
 result <- prefix + numStr
 PrintLine(result)
+
+// 断言验证
+Assert.Equal(123, n)
+Assert.Equal("123", s)
+Assert.Equal("值是: ", prefix)
+Assert.Equal("123", numStr)
+Assert.Equal("值是: 123", result)

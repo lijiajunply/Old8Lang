@@ -35,3 +35,8 @@ async func asyncCondition(flag:bool) {
         return "FalseResult"
     }
 }
+
+Assert.Equal("Outer_InnerResult", await nestedAwait())
+Assert.Equal(60, await asyncChain())
+Assert.Equal("TrueResult", await asyncCondition(true))
+Assert.Equal("FalseResult", await asyncCondition(false))

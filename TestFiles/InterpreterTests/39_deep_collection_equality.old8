@@ -177,3 +177,11 @@ printLine("✅ 混合集合类型 - 复杂嵌套结构")
 printLine("✅ 边界情况 - 空集合、单元素、深度嵌套")
 
 printLine("\n🎉 所有集合类型深度比较测试通过！")
+
+// 断言验证
+Assert.False(different1)
+Assert.False(different2)
+Assert.False(different3)
+Assert.NotNull(arr1)
+Assert.NotNull(arr2)
+Assert.NotNull(arr3)

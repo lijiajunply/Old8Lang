@@ -96,4 +96,18 @@ v15 <- v12 + v13 + v14
 Print("v12 + v13 + v14 = ")
 v15.print()
 
+Assert.Equal(4, v3.x)
+Assert.Equal(6, v3.y)
+Assert.Equal(2, v4.x)
+Assert.Equal(2, v4.y)
+Assert.Equal(3, v5.x)
+Assert.Equal(6, v5.y)
+Assert.Equal(5, v7.x)
+Assert.Equal(10, v7.y)
+Assert.Equal(4, result)
+Assert.Equal(4, v11.x)
+Assert.Equal(9, v11.y)
+Assert.Equal(6, v15.x)
+Assert.Equal(6, v15.y)
+
 PrintLine("=== 所有测试通过 ===")

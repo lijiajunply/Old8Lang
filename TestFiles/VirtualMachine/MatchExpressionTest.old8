@@ -5,3 +5,7 @@ result <- match x {
     case _ -> "Other"
 }
 PrintLine(result)
+
+// 断言验证
+Assert.Equal(2, x)
+Assert.Equal("Two", result)

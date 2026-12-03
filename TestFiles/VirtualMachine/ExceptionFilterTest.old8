@@ -1,16 +1,25 @@
 
+caught1 <- ""
 try {
     throw "Error1"
 } catch (e) where e == "Error1" {
+    caught1 <- "Error1"
     PrintLine("Caught Error1")
 } catch (e) {
+    caught1 <- "other"
     PrintLine("Caught other: " + e)
 }
+Assert.Equal("Error1", caught1)
 
+caught2 <- ""
 try {
     throw "Error2"
 } catch (e) where e == "Error1" {
+    caught2 <- "Error1"
     PrintLine("Caught Error1")
 } catch (e) {
+    caught2 <- "other:" + e
     PrintLine("Caught other: " + e)
 }
+Assert.Equal("other:Error2", caught2)
+PrintLine("ExceptionFilterTest OK")

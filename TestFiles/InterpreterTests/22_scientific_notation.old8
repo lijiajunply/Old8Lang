@@ -21,3 +21,15 @@ i <- 123e2
 j <- 456E3
 
 PrintLine("\n✅ 科学计数法测试完成")
+
+// 断言验证
+Assert.Equal(1230.0, a)
+Assert.True(b > 9999989999.999998 && b < 10000010000.000002)
+Assert.Equal(3140000.0, c)
+Assert.Equal(0.00123, d)
+Assert.Equal(0.05, e)
+Assert.Equal(0.013, f)
+Assert.Equal(25000.0, g)
+Assert.Equal(0.00015, h)
+Assert.Equal(12300.0, i)
+Assert.Equal(456000.0, j)

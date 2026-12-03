@@ -16,3 +16,4 @@ class Box<T> {
 // 只测试int类型的Box
 intBox <- Box<int>()
 PrintLine("Box created successfully!")
+Assert.NotNull(intBox)

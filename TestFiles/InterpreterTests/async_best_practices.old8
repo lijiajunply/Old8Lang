@@ -8,12 +8,15 @@ async func simpleAsync() {
 
 // 测试2：异常处理
 async func testException() {
+    caught <- false
     try {
         await Task.Delay(50)
         throw "Test exception"
     } catch (e) {
+        caught <- true
         PrintLine("Caught: " + e)
     }
+    Assert.True(caught)
 }
 
 // 测试3：并行任务
@@ -24,6 +27,10 @@ async func parallelTasks() {
     
     results <- await Task.WhenAll([task1, task2, task3])
     PrintLine("Parallel results: " + results)
+    Assert.Equal(3, results.Count())
+    Assert.Equal("Task 1", results[0])
+    Assert.Equal("Task 2", results[1])
+    Assert.Equal("Task 3", results[2])
 }
 
 PrintLine("=== 异步编程最佳实践测试 ===")
@@ -31,6 +38,7 @@ PrintLine("=== 异步编程最佳实践测试 ===")
 // 测试1：基本异步
 result <- await simpleAsync()
 PrintLine(result)
+Assert.Equal("Hello from async", result)
     
 // 测试2：异常处理
 PrintLine("Testing exception handling...")

@@ -100,3 +100,17 @@ val <- condition ? 10 + 20 : 30 + 40
 PrintLine("condition = false, val = condition ? 10 + 20 : 30 + 40 = " + val)
 
 PrintLine("\n✅ 所有三元表达式测试完成")
+
+// 断言验证
+Assert.Equal(10, a)
+Assert.Equal(20, b)
+Assert.Equal(20, max)
+Assert.Equal(10, min)
+Assert.Equal(10, x)
+Assert.Equal(5, y)
+Assert.Equal("相等", result1)
+Assert.Equal("不相等", result2)
+Assert.False(flag)
+Assert.Equal(100, value1)
+Assert.Equal("false", value2)
+Assert.Equal(55, score)

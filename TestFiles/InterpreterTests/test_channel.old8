@@ -50,3 +50,10 @@ ChannelClose(timeoutCh)
 ChannelDispose(timeoutCh)
 
 PrintLine("通道测试完成")
+
+// 断言验证
+Assert.Equal(1, ch)
+Assert.Equal(2, boundedCh)
+Assert.Equal(3, timeoutCh)
+Assert.False(sendResult)
+Assert.NotNull(receiveResult)

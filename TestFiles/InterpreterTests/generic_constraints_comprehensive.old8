@@ -145,3 +145,9 @@ result5 <- container.serializeAll()
 PrintLine($"测试6 - 泛型容器: {result5}")
 
 PrintLine("\n所有泛型约束测试完成！✓")
+
+// 断言验证
+Assert.Equal("CompareTo result: 0", result1)
+Assert.Equal("Data: test data", result3)
+Assert.Equal("Key: 0, Value: Data: combined", result4)
+Assert.Equal("Data: item1; Data: item2; ", result5)

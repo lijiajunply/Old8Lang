@@ -1,5 +1,9 @@
 global_var <- 123
+read_val <- 0
 func test() {
     PrintLine(global_var)
+    read_val <- global_var
+    Assert.Equal(123, global_var)
 }
 test()
+Assert.Equal(123, read_val)

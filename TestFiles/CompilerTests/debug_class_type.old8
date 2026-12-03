@@ -6,6 +6,8 @@ class TestClass {
 func main() -> void {
     // 简单测试，先不调用方法
     t <- TestClass()
+    Assert.NotNull(t)
+    Assert.Equal(100, t.value)
     PrintLine("Instance created successfully")
 }
 

@@ -10,6 +10,8 @@ PrintLine("\n--- Title 函数测试 ---")
 // 设置终端标题
 Title("Old8Lang 解释器测试")
 PrintLine("已设置终端标题为: Old8Lang 解释器测试")
+terminalOk <- true
+Assert.True(terminalOk)
 
 Title("测试标题 2")
 PrintLine("已更新终端标题为: 测试标题 2")

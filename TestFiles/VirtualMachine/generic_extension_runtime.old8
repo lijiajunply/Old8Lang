@@ -5,3 +5,5 @@ extension list<T> {
 }
 
 PrintLine("parsed")
+nums <- {1, 2, 3}
+Assert.Equal(7, nums.marker())

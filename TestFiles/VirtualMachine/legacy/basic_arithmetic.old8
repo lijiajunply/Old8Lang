@@ -30,3 +30,12 @@ PrintLine("30 > 20: " + (30 > 20).ToStr())
 PrintLine("15 < 10: " + (15 < 10).ToStr())
 
 PrintLine("\nVM基础测试完成!")
+
+// 断言验证
+Assert.Equal(10, a)
+Assert.Equal(20, b)
+Assert.Equal(30, c)
+Assert.Equal(60, d)
+Assert.Equal(50, e)
+Assert.Equal(20, f)
+Assert.Equal(2, g)

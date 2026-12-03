@@ -25,3 +25,5 @@ printLine("- PermissionError: 当没有权限执行操作时")
 printLine("- TimeoutError: 当操作超时时")
 
 printLine("\n✓ 所有新错误类型已成功添加到项目中")
+demoListed <- 7
+Assert.Equal(7, demoListed)

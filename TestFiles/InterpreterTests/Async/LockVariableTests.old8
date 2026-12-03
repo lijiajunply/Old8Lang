@@ -9,6 +9,7 @@ PrintLine("锁定变量类型: " + Type(lockedCounter))
 PrintLine("读取锁定变量: " + lockedCounter.Value.ToStr())
 lockedCounter.Set(42)
 PrintLine("设置后读取: " + lockedCounter.Value.ToStr())
+Assert.Equal(42, lockedCounter.Value)
 PrintLine()
 
 // 测试 2: 在异步函数中使用锁定变量（使用原子操作）

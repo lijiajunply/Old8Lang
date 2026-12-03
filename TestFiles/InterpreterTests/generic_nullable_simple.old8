@@ -48,3 +48,11 @@ PrintLine($"  null: {res2.ToStr()}")
 
 PrintLine("")
 PrintLine("所有测试通过！")
+
+// 断言验证
+Assert.Equal(123, val1)
+Assert.True(has1)
+Assert.Null(val2)
+Assert.False(has2)
+Assert.Equal(456, res1)
+Assert.Null(res2)

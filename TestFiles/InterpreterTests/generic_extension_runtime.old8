@@ -6,3 +6,6 @@ extension list<T> {
 
 items <- {1, 2, 3}
 PrintLine(items.marker().ToStr())
+
+// 断言验证
+Assert.NotNull(items)

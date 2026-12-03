@@ -15,3 +15,10 @@ result <- a > b ? (a > 10 ? "很大" : "中等") : "很小"
 PrintLine("结果: " + result)
 
 PrintLine("三元运算符测试完成")
+
+// 断言验证
+Assert.Equal(5, a)
+Assert.Equal(3, b)
+Assert.Equal(5, max)
+Assert.Equal(3, min)
+Assert.Equal("中等", result)

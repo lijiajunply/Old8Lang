@@ -194,3 +194,8 @@ PrintLine("MathUtil.pi = " + MathUtil.pi)
 PrintLine("MathUtil.getPi() = " + MathUtil.getPi())
 
 PrintLine("\n✅ 所有类声明和实例化测试完成")
+
+// 断言验证
+Assert.Equal(15, addResult)
+Assert.Equal(5, subtractResult)
+Assert.Equal(15, area)

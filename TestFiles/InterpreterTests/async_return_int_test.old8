@@ -21,3 +21,7 @@ if result == 42 {
 } else {
     PrintLine("测试失败：result = " + result.ToStr())
 }
+
+// 断言验证
+Assert.Equal(42, result)
+Assert.NotNull(task)

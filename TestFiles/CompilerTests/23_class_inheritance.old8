@@ -137,3 +137,11 @@ PrintLine(parent2.identify())
 PrintLine(child2.identify())
 
 PrintLine("\n✅ 所有继承测试完成")
+
+// 断言验证
+Assert.NotNull(animal)
+Assert.NotNull(dog)
+Assert.NotNull(puppy)
+Assert.NotNull(parent)
+Assert.NotNull(child)
+Assert.NotNull(grandParent)

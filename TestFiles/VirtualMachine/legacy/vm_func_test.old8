@@ -7,3 +7,4 @@ func add(x:int, y:int) -> int {
 result <- add(5, 7)
 PrintLine("函数调用结果:")
 PrintLine(result)
+Assert.Equal(12, result)

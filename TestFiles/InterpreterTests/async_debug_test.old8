@@ -20,3 +20,7 @@ PrintLine("[主线程] 结果类型检查...")
 
 // 先单独打印result，不做字符串拼接
 PrintLine(result)
+
+// 断言验证
+Assert.Equal("成功返回", result)
+Assert.NotNull(task)

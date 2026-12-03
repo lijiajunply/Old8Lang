@@ -6,3 +6,5 @@ class Box<T> {
 b <- Box<int>()
 PrintLine("TypeOf(Box<int>()).IsGeneric -> " + TypeOf(b).IsGeneric().ToStr())
 PrintLine("TypeOf(Box<int>()).IsClass -> " + TypeOf(b).IsClass().ToStr())
+Assert.True(TypeOf(b).IsGeneric())
+Assert.True(TypeOf(b).IsClass())

@@ -24,3 +24,9 @@ result3 <- from x in numbers
 
 PrintLine("测试3 - 平方投影:")
 PrintLine(result3.ToStr())
+
+// 断言验证
+Assert.NotNull(numbers)
+Assert.NotNull(result1)
+Assert.NotNull(result2)
+Assert.NotNull(result3)

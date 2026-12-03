@@ -1,26 +1,38 @@
 // try-catch-finally测试
 PrintLine("=== try-catch-finally测试 ===")
 
+caughtErr <- false
+finally1 <- false
 try {
     PrintLine("尝试执行可能抛出异常的代码")
     result <- 10 / 0
     PrintLine("这行不应该被执行")
 } catch (e) {
+    caughtErr <- true
     PrintLine("捕获到异常: " + e)
 } finally {
+    finally1 <- true
     PrintLine("finally块被执行")
 }
 
 PrintLine("\n=== 没有异常的try-catch-finally测试 ===")
 
+okVal <- 0
+finally2 <- false
 try {
     PrintLine("尝试执行正常的代码")
     result <- 10 / 2
+    okVal <- result
     PrintLine("执行成功，结果: " + result)
 } catch (e) {
     PrintLine("捕获到异常: " + e)
 } finally {
+    finally2 <- true
     PrintLine("finally块被执行")
 }
 
+Assert.True(caughtErr)
+Assert.True(finally1)
+Assert.Equal(5, okVal)
+Assert.True(finally2)
 PrintLine("✅ 测试完成")

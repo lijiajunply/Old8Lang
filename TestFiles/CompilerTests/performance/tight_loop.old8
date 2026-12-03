@@ -34,3 +34,12 @@ while j < 10000 {
 PrintLine("变量访问测试完成，sum = " + sum)
 
 PrintLine("\n✅ 紧密循环性能测试完成")
+
+// 断言验证
+Assert.Equal(100000, counter)
+Assert.Equal(100000, i)
+Assert.Equal(100000, total)
+Assert.Equal(1000, outer)
+Assert.Equal(20000, sum)
+Assert.Equal(2, multiplier)
+Assert.Equal(10000, j)

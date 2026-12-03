@@ -26,3 +26,6 @@ PrintLine(box.get()) // Expected: 123
 
 val <- identity<string>("hello")
 PrintLine(val) // Expected: hello
+
+// 断言验证
+Assert.Equal("hello", val)

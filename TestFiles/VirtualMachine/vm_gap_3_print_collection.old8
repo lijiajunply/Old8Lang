@@ -12,3 +12,9 @@ Print("print 无换行: ")
 Print(l)
 PrintLine("")
 PrintLine("ToStr 一致性 -> " + (l.ToStr() == "[" + "1, 2, 3" + "]").ToStr())
+
+// 断言验证
+Assert.NotNull(l)
+Assert.NotNull(d)
+Assert.NotNull(a)
+Assert.NotNull(t)

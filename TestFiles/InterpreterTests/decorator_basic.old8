@@ -87,3 +87,9 @@ PrintLine("多装饰器结果: " + r3.ToStr())
 
 PrintLine("")
 PrintLine("✅ 装饰器测试完成")
+
+// 断言验证
+Assert.Equal(6, result)
+Assert.Equal(25, r1)
+Assert.Equal(25, r2)
+Assert.Equal(12, r3)

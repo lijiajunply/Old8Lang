@@ -17,3 +17,9 @@ PrintLine("disposed")
 cts2 <- CancellationTokenSource(100)
 cts2.CancelAfter(50)
 PrintLine("cts2 -> " + cts2.IsCancellationRequested.ToStr())
+
+// 断言验证
+Assert.NotNull(tcs)
+Assert.NotNull(t)
+Assert.NotNull(cts)
+Assert.NotNull(cts2)

@@ -107,3 +107,11 @@ dict["country"] <- "China"
 PrintLine("添加后的 dict: " + dict)
 
 PrintLine("\n✅ 所有数组和切片操作测试完成")
+
+// 断言验证
+Assert.NotNull(arr1)
+Assert.NotNull(arr2)
+Assert.NotNull(arr3)
+Assert.NotNull(arr4)
+Assert.NotNull(numbers)
+Assert.NotNull(slice1)

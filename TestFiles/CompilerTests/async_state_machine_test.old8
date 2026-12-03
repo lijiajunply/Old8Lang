@@ -51,3 +51,9 @@ PrintLine(result1)
 PrintLine(result2)
 PrintLine(result3)
 PrintLine(result4)
+
+// 断言验证
+Assert.Equal("Success", result1)
+Assert.Equal("Result_Success", result2)
+Assert.Equal("Success:Result_Success", result3)
+Assert.Equal("System.String_Step3", result4)

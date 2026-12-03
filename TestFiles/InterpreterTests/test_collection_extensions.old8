@@ -85,3 +85,11 @@ PrintLine($"原列表: {words.ToStr()}")
 PrintLine($"按长度排序: {sortedByLength.ToStr()}")
 
 PrintLine("\n===== 所有测试通过! =====")
+
+// 断言验证
+Assert.NotNull(list1)
+Assert.NotNull(distinctList)
+Assert.NotNull(list2)
+Assert.NotNull(distinctList2)
+Assert.NotNull(numbers)
+Assert.NotNull(getId)

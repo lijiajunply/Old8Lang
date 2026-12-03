@@ -35,6 +35,10 @@ PrintLine("\n--- TimeFormat 函数测试 ---")
 formats <- TimeFormat()
 PrintLine("TimeFormat() 返回值: " + formats)
 PrintLine("TimeFormat() 数组长度: " + Len(formats))
+Assert.Greater(time1.Length(), 0)
+Assert.Greater(time2.Length(), 0)
+Assert.Greater(time3.Length(), 0)
+Assert.Greater(Len(formats), 0)
 
 PrintLine("\n--- TimeStart 和 TimeStop 函数测试 ---")
 // 测试计时功能

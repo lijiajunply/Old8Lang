@@ -55,3 +55,11 @@ range3 <- [5~1]
 PrintLine("反向范围 [5~1]: " + range3)
 
 PrintLine("\n✅ 所有数据类型测试完成")
+
+// 断言验证
+Assert.NotNull(array1)
+Assert.NotNull(array2)
+Assert.NotNull(array3)
+Assert.NotNull(list1)
+Assert.NotNull(list2)
+Assert.NotNull(list3)

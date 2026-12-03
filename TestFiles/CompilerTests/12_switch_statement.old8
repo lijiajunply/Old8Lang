@@ -186,3 +186,17 @@ dayName2 <- getDayName(8)
 PrintLine("星期8的名称：" + dayName2)
 
 PrintLine("\n✅ 所有switch语句测试完成")
+
+// 断言验证
+Assert.Equal(2, number)
+Assert.Equal(5, number2)
+Assert.Equal("banana", fruit)
+Assert.True(isValid)
+Assert.Equal(10, a)
+Assert.Equal(5, b)
+Assert.True(result)
+Assert.Equal(3, month)
+Assert.Equal(123, mixedValue)
+Assert.Equal(85, score)
+Assert.Equal("星期五", dayName)
+Assert.Equal("无效的星期数", dayName2)

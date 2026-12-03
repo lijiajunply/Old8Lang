@@ -9,3 +9,6 @@ extension int {
 x <- 5
 result <- x.doubleAndPrint()
 print(result)
+
+// 断言验证
+Assert.Equal(10, result)

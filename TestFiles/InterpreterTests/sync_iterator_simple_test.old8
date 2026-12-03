@@ -18,3 +18,6 @@ PrintLine("\n测试2：生成器迭代")
 for item in generator() {
     PrintLine(item)
 }
+
+// 断言验证
+Assert.NotNull(arr)

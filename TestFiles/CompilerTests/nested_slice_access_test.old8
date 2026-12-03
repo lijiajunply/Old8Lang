@@ -9,12 +9,16 @@ func testArrayNestedSlice() -> void {
     slice1 <- row0[1:3]
     PrintLine("slice1[0] = " + slice1[0].ToStr())  // 应该输出 2
     PrintLine("slice1[1] = " + slice1[1].ToStr())  // 应该输出 3
+    Assert.Equal(2, slice1[0])
+    Assert.Equal(3, slice1[1])
 
     // 测试 matrix[1][0:2] - 第二行的切片
     row1 <- matrix[1]
     slice2 <- row1[0:2]
     PrintLine("slice2[0] = " + slice2[0].ToStr())  // 应该输出 5
     PrintLine("slice2[1] = " + slice2[1].ToStr())  // 应该输出 6
+    Assert.Equal(5, slice2[0])
+    Assert.Equal(6, slice2[1])
 }
 
 func testListNestedSlice() -> void {

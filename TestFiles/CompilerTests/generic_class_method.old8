@@ -20,3 +20,4 @@ PrintLine("Set value successfully!")
 
 result <- intBox.get()
 PrintLine("Get value: " + result.ToStr())
+Assert.Equal(42, result)

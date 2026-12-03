@@ -165,3 +165,6 @@ try {
 }
 
 PrintLine("\n✅ 所有异常处理测试完成")
+
+// 断言验证
+Assert.Equal(10, returnValue)

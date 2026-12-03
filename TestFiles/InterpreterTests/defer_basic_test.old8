@@ -42,3 +42,6 @@ testDeferVariable()
 PrintLine("\n=== 测试4: defer与return ===")
 result <- testDeferWithReturn()
 PrintLine("收到返回值: " + result)
+
+// 断言验证
+Assert.Equal("返回值", result)

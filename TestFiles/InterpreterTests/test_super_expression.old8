@@ -51,3 +51,7 @@ PrintLine("Info: " + info)
 // 预期输出:
 // Sound: Some sound - Woof!
 // Info: Buddy (Golden Retriever)
+
+// 断言验证
+Assert.Equal("Some sound - Woof!", sound)
+Assert.Equal("Buddy (Golden Retriever)", info)

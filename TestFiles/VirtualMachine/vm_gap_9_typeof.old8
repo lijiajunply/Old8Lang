@@ -14,3 +14,17 @@ PrintLine("GetType(double).IsPrimitive -> " + GetType("double").IsPrimitive().To
 PrintLine("GetType(char).IsPrimitive -> " + GetType("char").IsPrimitive().ToStr())
 PrintLine("GetType(list) -> " + GetType("list").ToStr())
 PrintLine("GetType(dict) -> " + GetType("dict").ToStr())
+
+// 断言验证
+Assert.Equal("List", TypeOf({1, 2, 3}).ToStr())
+Assert.Equal("Array", TypeOf([1, 2, 3]).ToStr())
+Assert.Equal("Dictionary", TypeOf({"a": 1}).ToStr())
+Assert.Equal("Tuple", TypeOf((1, 2)).ToStr())
+Assert.Equal("Int", TypeOf(1).ToStr())
+Assert.Equal("Double", TypeOf(1.5).ToStr())
+Assert.Equal("String", TypeOf("s").ToStr())
+Assert.Equal("Bool", TypeOf(true).ToStr())
+Assert.Equal("Null", TypeOf(null).ToStr())
+Assert.True(GetType("int").IsPrimitive())
+Assert.True(GetType("double").IsPrimitive())
+Assert.True(GetType("char").IsPrimitive())

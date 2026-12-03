@@ -56,3 +56,10 @@ PrintLine("\n(1 in [1, 2] and 3 in [3, 4]): " + ((1 in [1, 2]) and (3 in [3, 4])
 PrintLine("(1 in [1, 2] or 3 in [1, 2]): " + ((1 in [1, 2]) or (3 in [1, 2])))
 
 PrintLine("\n✅ 所有in表达式测试完成")
+
+// 断言验证
+Assert.Equal("hello", str)
+Assert.True(result)
+Assert.NotNull(array)
+Assert.NotNull(my_list)
+Assert.NotNull(dict)

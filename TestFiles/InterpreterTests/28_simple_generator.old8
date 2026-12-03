@@ -9,6 +9,12 @@ func simple_range() {
 
 // 测试简单生成器
 PrintLine("简单生成器测试：")
+collected <- {}
 for num in simple_range() {
+    collected.Add(num)
     PrintLine(num)
 }
+Assert.Equal(3, collected.Count())
+Assert.Equal(1, collected[0])
+Assert.Equal(2, collected[1])
+Assert.Equal(3, collected[2])

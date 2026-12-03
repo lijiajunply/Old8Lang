@@ -21,6 +21,8 @@ func main() -> void {
     PrintLine("Start main");
     // 直接调用异步函数，获取Task对象
     task <- asyncWithAwait();
+    Assert.NotNull(task);
     PrintLine("Called asyncWithAwait");
     PrintLine("End main");
 }
+main();

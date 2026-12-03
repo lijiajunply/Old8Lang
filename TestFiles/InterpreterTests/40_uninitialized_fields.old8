@@ -36,5 +36,9 @@ sub.baseField <- "字符串值"
 sub.subField <- 3.14
 PrintLine("修改为字符串的 baseField: " + sub.baseField)
 PrintLine("修改为浮点数的 subField: " + sub.subField)
+Assert.Equal(10, test.x)
+Assert.Equal(2, test.y)
+Assert.Equal("字符串值", sub.baseField)
+Assert.Equal(3.14, sub.subField)
 
 PrintLine("✅ 类内部未初始化字段测试完成")

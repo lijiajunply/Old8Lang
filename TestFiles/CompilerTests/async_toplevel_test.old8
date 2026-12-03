@@ -6,3 +6,6 @@ async func simpleAsync() -> string {
 // 顶层 await（不在函数内）
 result <- await simpleAsync()
 PrintLine(result)
+
+// 断言验证
+Assert.Equal("Hello", result)

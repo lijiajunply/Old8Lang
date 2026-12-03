@@ -5,3 +5,7 @@ func makeAdder(x:int) -> any {
 add5 <- makeAdder(5)
 result1 <- add5(3)
 PrintLine(result1.ToStr())
+
+// 断言验证
+Assert.Equal(8, result1)
+Assert.NotNull(add5)

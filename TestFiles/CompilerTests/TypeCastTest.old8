@@ -5,22 +5,26 @@ func main() {
     i <- 123
     d <- i as double
     PrintLine("int to double: " + d.ToStr())
+    Assert.Equal(123.0, d)
     
     s <- "456"
     i2 <- s as int
     PrintLine("string to int: " + i2.ToStr())
+    Assert.Equal(456, i2)
 
     // 2. List to Array
     list <- {1, 2, 3}
     arr <- list as array
     PrintLine("list to array type: " + typeof(arr))
     PrintLine("arr[0]: " + arr[0].ToStr())
+    Assert.Equal(1, arr[0])
 
     // 3. Array to List
     arr2 <- [4, 5, 6]
     list2 <- arr2 as list
     PrintLine("array to list type: " + typeof(list2))
     PrintLine("list2[0]: " + list2[0].ToStr())
+    Assert.Equal(4, list2[0])
 
     // 4. Object Type Check (Mock)
     // Assuming simple casting for now just passes through if type matches or is compatible

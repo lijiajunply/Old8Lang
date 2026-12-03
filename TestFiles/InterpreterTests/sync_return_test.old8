@@ -16,3 +16,6 @@ if result == 42 {
 } else {
     PrintLine("测试失败：result = " + result)
 }
+
+// 断言验证
+Assert.Equal(42, result)

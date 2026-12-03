@@ -16,12 +16,16 @@ async func task2() {
 }
 
 result1 <- await Task.WhenAll([task1(), task2()])
+Assert.Equal(2, result1.Count())
+Assert.Equal(1, result1[0])
+Assert.Equal(2, result1[1])
 
 // 测试2: 任务组合方法 - WhenAny
 PrintLine("\n=== 测试2: 任务组合方法 - WhenAny ===")
 
 result2 <- await Task.WhenAny([task1(), task2()])
 PrintLine("WhenAny 结果: " + result2)
+Assert.True(result2 == 1 || result2 == 2)
 // PrintLine("WhenAny 方法暂不可用(Task类未暴露)")
 
 // 测试3: 任务组合方法 - Then
@@ -32,6 +36,7 @@ result3 <- await task1().Then((res) -> {
     return task2()
 })
 PrintLine("Then 结果: " + result3)
+Assert.NotNull(result3)
 // PrintLine("Then 方法暂不可用")
 
 // 测试4: 任务组合方法 - WithTimeout
@@ -70,6 +75,7 @@ async func flakyTask() {
 
 result5 <- await flakyTask().Retry(5, 500)
 PrintLine("Retry 结果: " + result5)
+Assert.Equal("重试成功", result5)
 // PrintLine("Retry 方法暂不可用")
 
 // 测试6: 任务取消机制
@@ -77,6 +83,7 @@ PrintLine("\n=== 测试6: 任务取消机制 ===")
 
 // 测试创建取消令牌源
 ctsId <- CreateCancellationTokenSource()
+Assert.NotNull(ctsId)
 PrintLine("取消令牌源创建成功")
 // PrintLine("取消令牌功能暂不可用")
 

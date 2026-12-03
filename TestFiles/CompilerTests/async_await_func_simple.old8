@@ -8,6 +8,7 @@ func main() -> void {
     result <- await simpleAsync()
     PrintLine("After await")
     PrintLine(result)
+    Assert.Equal("Hello", result)
 }
 
 main()

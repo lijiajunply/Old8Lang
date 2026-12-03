@@ -40,3 +40,11 @@ personName <- person["name"];
 personAge <- person["age"];
 PrintLine(personName); // 应该输出: Alice
 PrintLine(personAge); // 应该输出: 30
+
+Assert.Equal("default", result1);
+Assert.Equal("value", result2);
+Assert.Equal(0, result3);
+Assert.Equal(4, d);
+Assert.Equal(6, e);
+Assert.Equal("Alice", personName);
+Assert.Equal(30, personAge);

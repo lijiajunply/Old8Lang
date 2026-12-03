@@ -108,3 +108,11 @@ result4 <- thread4.Join()
 PrintLine("进度任务结果: " + result4)
 
 PrintLine("\n=== Thread高级功能测试完成 ===")
+
+// 断言验证
+Assert.Equal(3, result1)
+Assert.Equal("completed", result4)
+Assert.NotNull(thread1)
+Assert.NotNull(then1)
+Assert.NotNull(then2)
+Assert.NotNull(thread2)

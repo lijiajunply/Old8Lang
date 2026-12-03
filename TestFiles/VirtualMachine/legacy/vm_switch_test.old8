@@ -16,3 +16,6 @@ switch x {
         PrintLine("其他值")
     }
 }
+
+// 断言验证
+Assert.Equal(2, x)

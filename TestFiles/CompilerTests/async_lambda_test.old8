@@ -31,3 +31,11 @@ async_outer <- async () -> {
 }
 result5 <- await async_outer()
 PrintLine("嵌套await结果: " + result5)
+
+// 断言验证
+Assert.Equal(123, result1)
+Assert.Equal(43, result2)
+Assert.Equal(30, result3)
+Assert.Equal(300, result4)
+Assert.Equal(600, result5)
+Assert.NotNull(async_lambda1)

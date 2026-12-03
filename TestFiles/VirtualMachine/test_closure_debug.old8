@@ -6,3 +6,7 @@ add5 <- makeAdder(5)
 result <- add5(3)
 
 PrintLine("Result: " + result.ToStr())
+
+// 断言验证
+Assert.Equal(8, result)
+Assert.NotNull(add5)

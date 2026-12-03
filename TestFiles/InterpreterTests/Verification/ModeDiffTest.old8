@@ -39,6 +39,16 @@ func main() -> void {
     dict <- {"a": 1}
     hasKey <- dict.ContainsKey("a")
     PrintLine("dict.ContainsKey('a'): " + hasKey.ToStr())
+
+    Assert.Equal("123", i.ToStr())
+    Assert.Equal(123, val)
+    Assert.True(b)
+    Assert.Equal(5, len)
+    Assert.Equal("HELLO", s.ToUpper())
+    Assert.True(s.Contains("ell"))
+    Assert.Equal(3, count)
+    Assert.Equal(4, count2)
+    Assert.True(hasKey)
     
     PrintLine("=== Test Finished ===")
 }

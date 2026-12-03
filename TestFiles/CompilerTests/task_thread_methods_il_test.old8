@@ -75,3 +75,11 @@ t11.Start()
 PrintLine("then-ok")
 
 PrintLine("Task/Thread IL Tests Passed")
+
+// 断言验证
+Assert.NotNull(t1)
+Assert.NotNull(r1)
+Assert.NotNull(t2)
+Assert.NotNull(r2)
+Assert.NotNull(t3)
+Assert.NotNull(t4)

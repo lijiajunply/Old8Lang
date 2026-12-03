@@ -143,3 +143,7 @@ PrintLine("递归层级打印:")
 printLevel(5, "")
 
 PrintLine("\n✅ 递归函数测试完成")
+
+// 断言验证
+Assert.NotNull(arr1)
+Assert.NotNull(arr2)

@@ -16,6 +16,7 @@ thread1 <- spawn(testBasic)
 thread1.Start()
 result1 <- thread1.Join()
 PrintLine("基础线程返回值: " + result1.ToStr())
+Assert.Equal("basic_done", result1)
 
 // 2. 多个线程并发执行
 PrintLine("\n2. 多个线程并发执行测试")

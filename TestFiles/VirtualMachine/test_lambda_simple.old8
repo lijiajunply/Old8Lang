@@ -2,3 +2,7 @@
 square <- (x:int) -> x * x
 result <- square(7)
 PrintLine("Result: " + result.ToStr())
+
+// 断言验证
+Assert.Equal(49, result)
+Assert.NotNull(square)

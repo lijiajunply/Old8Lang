@@ -119,3 +119,16 @@ PrintLine("调用 person.sayHello():")
 person.sayHello()
 
 PrintLine("\n✅ 所有成员访问和索引表达式测试完成")
+
+// 断言验证
+Assert.Equal(10, arrayElement0)
+Assert.Equal(30, arrayElement2)
+Assert.Equal(50, arrayElementLast)
+Assert.Equal(2, listElement1)
+Assert.Equal("Alice", nameValue)
+Assert.Equal(30, ageValue)
+Assert.Equal("hello", string)
+Assert.Equal('h', char0)
+Assert.Equal('l', char2)
+Assert.Equal("Bob", personName)
+Assert.Equal(25, personAge)

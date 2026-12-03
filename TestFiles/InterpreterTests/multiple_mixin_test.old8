@@ -28,3 +28,6 @@ user <- User("Alice")
 user.log("Hello from user")
 serialized <- user.serialize()
 PrintLine("Serialized: " + serialized)
+
+Assert.Equal("Alice", user.name)
+Assert.Equal("Serialized object", serialized)

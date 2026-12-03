@@ -6,3 +6,6 @@ PrintLine("After arr[1] <- 99: " + arr[0].ToStr() + ", " + arr[1].ToStr() + ", "
 
 arr[0] <- 88
 PrintLine("After arr[0] <- 88: " + arr[0].ToStr() + ", " + arr[1].ToStr() + ", " + arr[2].ToStr())
+
+// 断言验证
+Assert.NotNull(arr)

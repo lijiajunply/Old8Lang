@@ -15,3 +15,5 @@ class Box<T> extends BaseBox<T> {
 b:Box<int> <- Box<int>()
 b.setBase(123)
 PrintLine(b.getBase())
+Assert.Equal(123, b.getBase())
+Assert.Equal(123, b.baseVal)

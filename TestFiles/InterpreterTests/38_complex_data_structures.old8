@@ -172,3 +172,11 @@ PrintLine("范围第一个元素: " + range[0])
 PrintLine("范围最后一个元素: " + range[9])
 
 PrintLine("\n✅ 复杂数据结构操作测试完成")
+
+// 断言验证
+Assert.NotNull(matrix)
+Assert.NotNull(cube)
+Assert.NotNull(students)
+Assert.NotNull(classes)
+Assert.NotNull(company)
+Assert.NotNull(complex)

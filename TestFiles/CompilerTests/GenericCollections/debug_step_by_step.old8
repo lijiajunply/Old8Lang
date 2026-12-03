@@ -20,3 +20,8 @@ if items[0] == 1 {
 }
 
 PrintLine("✓ 所有测试完成")
+Assert.Equal(4, items.Count)
+Assert.Equal(1, items[0])
+Assert.Equal("hello", items[1])
+Assert.Equal(3, items[2])
+Assert.Equal(true, items[3])

@@ -165,3 +165,17 @@ result16 <- match point6 {
 PrintLine($"point6 (100, 0): {result16}")  // 期望: On X-axis
 
 PrintLine("\n=== 所有测试完成 ===")
+
+// 断言验证
+Assert.Equal("Origin", result1)
+Assert.Equal("On X-axis: 5", result2)
+Assert.Equal("On Y-axis: 3", result3)
+Assert.Equal("Point: (2, 4)", result4)
+Assert.Equal(42, value1)
+Assert.Equal("Positive int", result5)
+Assert.Equal(-10, value2)
+Assert.Equal("Negative int", result6)
+Assert.Equal(0, value3)
+Assert.Equal("Zero", result7)
+Assert.Equal("hello", value4)
+Assert.Equal("String: hello", result8)

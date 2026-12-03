@@ -29,3 +29,10 @@ obj <- getObject()
 PrintLine("对象: " + obj.ToStr())
 
 PrintLine("所有 JavaScript extern 测试通过!")
+
+// 断言验证
+Assert.Equal(30, result1)
+Assert.Equal(42, result2)
+Assert.Equal("Hello, Old8Lang!", greeting)
+Assert.NotNull(arr)
+Assert.NotNull(obj)

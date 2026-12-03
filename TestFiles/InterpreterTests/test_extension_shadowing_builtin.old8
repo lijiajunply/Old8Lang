@@ -8,3 +8,6 @@ extension int {
 x <- 42
 str <- x.toStr()
 print(str)
+
+// 断言验证
+Assert.Equal("42", str)

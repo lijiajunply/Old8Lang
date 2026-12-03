@@ -18,17 +18,20 @@ intBox <- Box<int>()
 intBox.set(42)
 result1 <- intBox.get()
 PrintLine("Int Box: " + result1.ToStr())
+Assert.Equal(42, result1)
 
 // 测试string类型的Box
 stringBox <- Box<string>()
 stringBox.set("Hello Generic")
 result2 <- stringBox.get()
 PrintLine("String Box: " + result2)
+Assert.Equal("Hello Generic", result2)
 
 // 测试double类型的Box
 doubleBox <- Box<double>()
 doubleBox.set(3.14)
 result3 <- doubleBox.get()
 PrintLine("Double Box: " + result3.ToStr())
+Assert.Equal(3.14, result3)
 
 PrintLine("All basic generic class tests passed!")

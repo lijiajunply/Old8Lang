@@ -13,3 +13,7 @@ PrintLine("任务已创建")
 result <- await task
 PrintLine("等待完成")
 PrintLine("结果: " + result)
+
+// 断言验证
+Assert.Equal("测试字符串", result)
+Assert.NotNull(task)

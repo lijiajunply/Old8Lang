@@ -30,3 +30,4 @@ if result == "Hello World" {
 } else {
     PrintLine("测试失败！")
 }
+Assert.Equal("Hello World", result)

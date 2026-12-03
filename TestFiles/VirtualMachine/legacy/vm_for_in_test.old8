@@ -9,3 +9,5 @@ for item in list {
 }
 PrintLine("Total: " + total.ToStr())
 PrintLine("期望: 15")
+Assert.Equal(15, total)
+Assert.Length(list, 5)

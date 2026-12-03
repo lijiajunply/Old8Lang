@@ -3,25 +3,31 @@
 #define DEBUG
 #define FEATURE_A
 
-func testPreprocessor() -> void {
+func testPreprocessor() -> int {
     PrintLine("=== IL 模式预编译测试 ===")
+    score <- 0
 
     #if DEBUG
         PrintLine("DEBUG 模式已启用")
+        score <- score + 1
     #else
         PrintLine("DEBUG 模式未启用")
     #endif
 
     #if FEATURE_A
         PrintLine("FEATURE_A 已启用")
+        score <- score + 10
     #else
         PrintLine("FEATURE_A 未启用")
     #endif
 
     #if DEBUG && FEATURE_A
         PrintLine("DEBUG 和 FEATURE_A 都已启用")
+        score <- score + 100
     #endif
+    return score
 }
 
-testPreprocessor()
+res <- testPreprocessor()
+Assert.Equal(111, res)
 PrintLine("测试完成")

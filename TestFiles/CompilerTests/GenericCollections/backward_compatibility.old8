@@ -32,3 +32,10 @@ empty_array <- []
 assert(empty_array.Count(), 0)
 
 PrintLine("✓ 所有向后兼容性测试通过")
+
+// 断言验证
+Assert.NotNull(items)
+Assert.NotNull(arr)
+Assert.NotNull(data)
+Assert.NotNull(empty_list)
+Assert.NotNull(empty_array)

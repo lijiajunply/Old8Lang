@@ -82,3 +82,11 @@ r17 <- a.GroupAdjacentBy((x:int) -> x % 2)
 PrintLine(r17.Count())                                 // 2
 
 PrintLine("HigherOrder IL Tests Passed")
+
+// 断言验证
+Assert.Equal(3, r5)
+Assert.Equal(-1, r6)
+Assert.NotNull(l)
+Assert.NotNull(r1)
+Assert.NotNull(r2)
+Assert.NotNull(r3)

@@ -34,3 +34,9 @@ PrintLine("greet(\"Old8Lang\") = Hello, Old8Lang!")
 PrintLine("")
 
 PrintLine("=== 所有测试完成 ===")
+
+// 断言验证
+Assert.Equal(30, result1)
+Assert.Equal(30, result2)
+Assert.Equal(42, result3)
+Assert.Equal("Hello, Old8Lang!", greeting)

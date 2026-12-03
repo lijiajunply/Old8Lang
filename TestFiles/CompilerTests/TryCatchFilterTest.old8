@@ -3,6 +3,8 @@ func main() -> void {
     PrintLine("Start Filter Test")
     
     // Test 1: Exception Filter
+    caught404 <- false
+    caughtGeneric1 <- false
     try {
         PrintLine("Throwing error 404")
         // We simulate throwing an object that has a Code property?
@@ -11,19 +13,31 @@ func main() -> void {
         throw "error404"
     } catch (e) where e.ToStr().Contains("404") {
         PrintLine("Caught 404 error: " + e.ToStr())
+        caught404 <- true
+        Assert.Contains(e.ToStr(), "404")
     } catch (e) {
         PrintLine("Caught generic error: " + e.ToStr())
+        caughtGeneric1 <- true
     }
+    Assert.True(caught404)
+    Assert.False(caughtGeneric1)
 
     // Test 2: Filter not matching
+    caught500As404 <- false
+    caughtOther2 <- false
     try {
         PrintLine("Throwing error 500")
         throw "error500"
     } catch (e) where e.ToStr().Contains("404") {
         PrintLine("Should not catch 500 as 404")
+        caught500As404 <- true
     } catch (e) {
         PrintLine("Caught other error: " + e.ToStr())
+        caughtOther2 <- true
+        Assert.Contains(e.ToStr(), "500")
     }
+    Assert.False(caught500As404)
+    Assert.True(caughtOther2)
 
     PrintLine("End Filter Test")
 }

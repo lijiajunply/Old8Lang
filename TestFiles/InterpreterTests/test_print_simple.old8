@@ -1,3 +1,4 @@
 x <- 5
 Print("Hello")
 print(x)
+Assert.Equal(5, x)

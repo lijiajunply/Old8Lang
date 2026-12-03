@@ -1,8 +1,11 @@
 // 命名参数功能测试
 
 // 测试1：基本命名参数
+greetLogs <- {}
 func greet(name:string, age:int, message:string) -> void {
-    PrintLine(message + ", " + name + "! Age: " + age.ToStr())
+    line <- message + ", " + name + "! Age: " + age.ToStr()
+    greetLogs.Add(line)
+    PrintLine(line)
 }
 
 // 完全位置参数
@@ -17,11 +20,20 @@ greet("Charlie", age: 35, message: "Good morning")
 // 命名参数改变顺序
 greet(age: 28, name: "David", message: "Welcome")
 
+Assert.Length(greetLogs, 4)
+Assert.Equal("Hello, Alice! Age: 25", greetLogs[0])
+Assert.Equal("Hi, Bob! Age: 30", greetLogs[1])
+Assert.Equal("Good morning, Charlie! Age: 35", greetLogs[2])
+Assert.Equal("Welcome, David! Age: 28", greetLogs[3])
+
 PrintLine("---")
 
 // 测试2：带默认值的命名参数
+displayLogs <- {}
 func display(title:string, width: 800, height: 600) -> void {
-    PrintLine("Title: " + title + ", Width: " + width.ToStr() + ", Height: " + height.ToStr())
+    line <- "Title: " + title + ", Width: " + width.ToStr() + ", Height: " + height.ToStr()
+    displayLogs.Add(line)
+    PrintLine(line)
 }
 
 // 只提供必需参数和一个命名参数
@@ -32,6 +44,11 @@ display("Small Window")
 
 // 提供所有参数，但顺序不同
 display(height: 720, width: 1280, title: "HD Window")
+
+Assert.Length(displayLogs, 3)
+Assert.Equal("Title: Window, Width: 800, Height: 1080", displayLogs[0])
+Assert.Equal("Title: Small Window, Width: 800, Height: 600", displayLogs[1])
+Assert.Equal("Title: HD Window, Width: 1280, Height: 720", displayLogs[2])
 
 PrintLine("---")
 
@@ -50,19 +67,29 @@ func calculate(x:int, y:int, operation:string) -> int {
 
 result1 <- calculate(10, 5, "add")
 PrintLine("10 + 5 = " + result1.ToStr())
+Assert.Equal(15, result1)
 
 result2 <- calculate(operation: "mul", y: 3, x: 7)
 PrintLine("7 * 3 = " + result2.ToStr())
+Assert.Equal(21, result2)
 
 PrintLine("---")
 
 // 测试4：带默认值和命名参数结合
+personLogs <- {}
 func createPerson(name:string, age: 0, city: "Unknown") -> void {
-    PrintLine("Name: " + name + ", Age: " + age.ToStr() + ", City: " + city)
+    line <- "Name: " + name + ", Age: " + age.ToStr() + ", City: " + city
+    personLogs.Add(line)
+    PrintLine(line)
 }
 
 createPerson("Eve")
 createPerson(name: "Frank", city: "Beijing")
 createPerson("Grace", city: "Shanghai", age: 22)
+
+Assert.Length(personLogs, 3)
+Assert.Equal("Name: Eve, Age: 0, City: Unknown", personLogs[0])
+Assert.Equal("Name: Frank, Age: 0, City: Beijing", personLogs[1])
+Assert.Equal("Name: Grace, Age: 22, City: Shanghai", personLogs[2])
 
 PrintLine("命名参数测试完成!")

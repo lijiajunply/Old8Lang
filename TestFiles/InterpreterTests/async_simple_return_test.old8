@@ -21,3 +21,7 @@ if result == "Hello World" {
 } else {
     PrintLine("测试失败！")
 }
+
+// 断言验证
+Assert.Equal("Hello World", result)
+Assert.NotNull(task)

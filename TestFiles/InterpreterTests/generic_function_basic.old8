@@ -31,3 +31,8 @@ PrintLine("\nTesting swap<int>:")
 swap<int>(10, 20)
 
 PrintLine("\nAll generic function tests passed!")
+
+// 断言验证
+Assert.Equal(42, result1)
+Assert.Equal("Hello", result2)
+Assert.Equal(3.14, result3)

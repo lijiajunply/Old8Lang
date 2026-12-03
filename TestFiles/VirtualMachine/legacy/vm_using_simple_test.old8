@@ -2,8 +2,11 @@
 
 PrintLine("开始测试")
 
+entered <- false
 using mutex <- MutexCreate() {
+    entered <- true
     PrintLine("Using块内部")
 }
+Assert.True(entered)
 
 PrintLine("测试结束")

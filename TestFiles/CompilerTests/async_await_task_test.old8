@@ -5,6 +5,7 @@ func testAwait() -> void {
     // await 这个 Task
     result <- await task
     PrintLine(result)
+    Assert.Equal("Hello", result)
 }
 
 testAwait()

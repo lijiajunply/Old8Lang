@@ -123,3 +123,11 @@ identityMatrix <- [[i == j ? 1 : 0 for j in [0~2]] for i in [0~2]]
 PrintLine("3x3单位矩阵: " + identityMatrix)
 
 PrintLine("\n✅ 所有列表推导式测试完成")
+
+// 断言验证
+Assert.Equal("hello", word)
+Assert.NotNull(numbers)
+Assert.NotNull(squares)
+Assert.NotNull(doubles)
+Assert.NotNull(evens)
+Assert.NotNull(evenSquares)

@@ -25,9 +25,12 @@ func main() -> void {
     p <- SimplePerson("Alice", 25)
     PrintLine("Name: " + p.getName())
     PrintLine("Age: " + p.getAge().ToStr())
+    Assert.Equal("Alice", p.getName())
+    Assert.Equal(25, p.getAge())
 
     p.setAge(26)
     PrintLine("New Age: " + p.getAge().ToStr())
+    Assert.Equal(26, p.getAge())
 }
 
 main()

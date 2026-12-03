@@ -17,6 +17,9 @@ try {
     // 将浮点数转换为整数赋值给列表
     intList[1] <- 5.5 as int
     PrintLine("浮点数转整数赋值后: " + intList)
+    Assert.Equal(4, intList[0])
+    Assert.Equal(5, intList[1])
+    Assert.Equal(3, intList[2])
 } catch (e) {
     PrintLine("捕获到异常: " + e)
 }

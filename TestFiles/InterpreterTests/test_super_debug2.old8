@@ -17,6 +17,7 @@ class Dog extends Animal {
         } else {
             PrintLine("Result: " + result)
         }
+        Assert.Equal("Animal sound", result)
     }
 }
 

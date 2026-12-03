@@ -18,3 +18,6 @@ obj.x <- 100
 PrintLine("赋值后 x 的值: " + obj.x)
 
 PrintLine("\n✅ IL 模式未初始化字段测试完成")
+
+// 断言验证
+Assert.NotNull(obj)

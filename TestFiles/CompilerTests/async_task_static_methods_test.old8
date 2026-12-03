@@ -9,6 +9,7 @@ async func testFromResult() -> string {
     
     // 使用await获取结果
     result <- await resultTask;
+    Assert.Equal("FromResult Test", result);
     
     PrintLine("FromResult result: " + result);
     

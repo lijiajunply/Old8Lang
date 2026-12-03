@@ -3,11 +3,15 @@
 
 PrintLine("=== 测试命令行 -D 参数 ===")
 
+mode <- ""
 #if PRODUCTION
+    mode <- "prod"
     PrintLine("PRODUCTION 模式（通过 -D 定义）")
 #else
+    mode <- "dev"
     PrintLine("开发模式")
 #endif
+Assert.NotEqual("", mode)
 
 #if FAST_MODE
     PrintLine("FAST_MODE 已启用（通过 -D 定义）")

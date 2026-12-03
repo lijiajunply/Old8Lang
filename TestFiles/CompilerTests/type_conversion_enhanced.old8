@@ -42,3 +42,11 @@ PrintLine("list2: " + list2 + ", 类型: " + type(list2))
 PrintLine("stringFromList: '" + stringFromList + "', 类型: " + type(stringFromList))
 
 PrintLine("\n✅ 所有类型转换测试完成")
+
+// 断言验证
+Assert.Equal(123, stringToInt)
+Assert.True(trueToString)
+Assert.False(falseToString)
+Assert.Equal("System.Object[]", stringFromArray)
+Assert.Equal("System.Collections.Generic.List`1[System.Object]", stringFromList)
+Assert.NotNull(array1)

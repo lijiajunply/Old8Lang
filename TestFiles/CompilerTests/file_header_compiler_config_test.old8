@@ -10,3 +10,4 @@ func add(a:int, b:int) -> int {
 
 result:int <- add(10, 20)
 PrintLine("Result: " + result.ToStr())
+Assert.Equal(30, result)

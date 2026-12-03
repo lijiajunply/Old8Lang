@@ -32,3 +32,17 @@ m <- l as string
 PrintLine("链式转换 (int -> double -> string): " + m)
 
 PrintLine("所有类型转换测试通过！")
+
+// 断言验证
+Assert.Equal(123, a)
+Assert.Equal(123, b)
+Assert.Equal(3.14, c)
+Assert.Equal(3, d)
+Assert.Equal(456, e)
+Assert.Equal("456", f)
+Assert.Equal("789", g)
+Assert.Equal(789, h)
+Assert.True(i)
+Assert.Equal("True", j)
+Assert.Equal(100, k)
+Assert.Equal(100, l)

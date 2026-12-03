@@ -110,3 +110,11 @@ for num in numbers {
 }
 
 PrintLine("\n✅ 所有for-in循环语句测试完成")
+
+// 断言验证
+Assert.Equal("hello", string)
+Assert.Equal(55, sum)
+Assert.NotNull(array)
+Assert.NotNull(a_list)
+Assert.NotNull(range)
+Assert.NotNull(range2)

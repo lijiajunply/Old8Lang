@@ -341,3 +341,17 @@ for i <- 1, i <= 100, i++ {
 PrintLine("最终和: " + sum)
 
 PrintLine("\n✅ 高级控制流测试完成")
+
+// 断言验证
+Assert.Equal(5, outerCount)
+Assert.Equal(15, innerBreakCount)
+Assert.Equal(10, continueSum)
+Assert.True(found)
+Assert.Equal(0, targetI)
+Assert.Equal(6, targetJ)
+Assert.Equal(9, targetK)
+Assert.Equal(16, counter)
+Assert.Equal(110, whileSum)
+Assert.Equal(15, forInSum)
+Assert.Equal(25, forInContinueSum)
+Assert.Equal(115, sum)

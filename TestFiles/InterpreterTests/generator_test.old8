@@ -27,3 +27,11 @@ PrintLine("\nfor...in循环结果：")
 for item in gen2 {
     PrintLine(item)
 }
+
+// 断言验证
+Assert.Equal(1, result1)
+Assert.Equal(2, result2)
+Assert.Equal(3, result3)
+Assert.NotNull(gen)
+Assert.NotNull(result4)
+Assert.NotNull(gen2)

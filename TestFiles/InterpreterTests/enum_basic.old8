@@ -48,3 +48,7 @@ PrintLine(Priority.Low)
 PrintLine(Priority.Medium)
 PrintLine(Priority.High)
 PrintLine(Priority.Critical)
+
+// 断言验证
+Assert.Equal(200, status)
+Assert.Equal(0, code)

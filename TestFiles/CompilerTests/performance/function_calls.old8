@@ -62,3 +62,13 @@ while p < 5000 {
 PrintLine("默认参数测试完成，defaultSum = " + defaultSum)
 
 PrintLine("\n✅ 函数调用性能测试完成")
+
+// 断言验证
+Assert.Equal(10000, result)
+Assert.Equal(10000, k)
+Assert.Equal(4181, fibResults)
+Assert.Equal(20, m)
+Assert.Equal(1000, closureSum)
+Assert.Equal(1000, n)
+Assert.Equal(12547500, defaultSum)
+Assert.Equal(5000, p)

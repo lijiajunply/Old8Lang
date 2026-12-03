@@ -7,5 +7,7 @@ async func asyncWithAwait() -> string {
 
 func main() -> void {
     task <- asyncWithAwait()
+    Assert.NotNull(task)
     PrintLine("Task created")
 }
+main()

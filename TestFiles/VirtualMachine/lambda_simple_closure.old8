@@ -4,3 +4,6 @@ func testClosure(x:int) -> int {
 
 result <- testClosure(5)
 PrintLine(result.ToStr())
+
+// 断言验证
+Assert.Equal(5, result)

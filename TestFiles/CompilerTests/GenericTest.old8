@@ -16,7 +16,9 @@ class Box<T> {
 
 res:int <- add<int>(1, 2)
 PrintLine(res)
+Assert.Equal(3, res)
 
 box:Box<string> <- Box<string>()
 box.set("hello")
 PrintLine(box.get())
+Assert.Equal("hello", box.get())

@@ -9,6 +9,9 @@ func main() -> void {
     PrintLine("slice[0] = " + slice[0].ToStr())
     PrintLine("slice[1] = " + slice[1].ToStr())
     PrintLine("slice[2] = " + slice[2].ToStr())
+    Assert.Equal(2, slice[0])
+    Assert.Equal(3, slice[1])
+    Assert.Equal(4, slice[2])
 }
 
 main()
