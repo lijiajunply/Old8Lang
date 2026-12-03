@@ -23,6 +23,46 @@
 - IL 与虚拟机模式补齐全部扩展 JSON 全局函数（`JsonDeserialize`、`JsonDeserializeFromFile`、`JsonSerializeToFile`、`JsonIsValid`、`JsonMinify`、`JsonPrettify`、`JsonMerge`、`JsonCompare`、`JsonGetValue`）。
 - 虚拟机模式字符串 `PadLeft`/`PadRight` 支持第二个填充字符参数，运算符重载支持 Mixin 方法，`.o8c` 字节码序列化支持枚举/数组常量与类 Mixin 元数据往返。
 
+## 2026-12-03（既有工程与跨模式一致收尾）
+
+**语法**
+
+- 虚拟机模式逻辑运算符 `&&` / `||` 对齐短路求值语义，左侧决定结果时不再执行右侧表达式。
+- 解释器同步生成器支持在 C 风格 `for` 循环体内使用 `yield` 并通过 `for-in` 迭代（含嵌套循环与提前 `break`）。
+
+**API**
+
+- `old8lang init` 生成的 `o8package.json` 脚本模板不再附带冗余 `old8lang ` 前缀；`run <脚本名>` 自动兼容剥离历史配置中的 `old8lang` / `Old8Lang.App` 前缀，新增 `-vm`、`build-dll` 调度并向目标命令透传 `--env` / `--perf` / `-D` 等尾随参数。
+- IL 模式补齐 `Task.Await()` 实例方法、`Char(int)`、`Len(Dict())` / `Dict().Count()`、反射 `GetType(string)` / `IsInstanceOf` / `HasMember` / `Type.IsClass()` 等返回原生布尔，并同步为 IL 与虚拟机模式补齐全部扩展 JSON 全局函数（`JsonDeserialize`、`JsonDeserializeFromFile`、`JsonSerializeToFile`、`JsonIsValid`、`JsonPrettify`、`JsonMinify`、`JsonMerge`、`JsonCompare`、`JsonGetValue`）。
+- 虚拟机模式补齐字符串 `PadLeft` / `PadRight` 第二个填充字符参数、`Mixin` 运算符重载查找，以及含数组常量的 `.o8c` 字节码二进制序列化往返。
+
+## 2026-12-03（跨模式对齐收尾与工具链完善）
+
+**语法**
+
+- 虚拟机模式逻辑运算符 `&&` / `||` 对齐短路求值语义（与解释器、IL 一致），且支持 Mixin 提供的运算符重载方法。
+- 解释器同步生成器中 C 风格 `for` 循环内使用 `yield` 现已可正常推进与恢复，与 `while`、IL、虚拟机模式一致。
+
+**API**
+
+- `old8lang init` 生成的 `o8package.json` 脚本模板统一省略冗余的 `old8lang` 前缀；`run <脚本名>` 新增自动剥离历史配置前导 `old8lang` / `Old8Lang.App` 前缀、支持 `-vm` / `build-dll`，并透传文件名后的 `--env`、`--perf`、`-D` 等参数。
+- IL 模式补齐 `Task.Await()` 实例方法、`Char(int)`、`Len(Dict())` / `Dict().Count()`、`GetType(string)`、`IsInstanceOf` / `HasMember` 用户类反射，`TypeLangValue.IsClass()` / `IsInterface()` / `IsPrimitive()` / `IsGeneric()` / `IsAssignableFrom()` 统一返回原生 `bool`；IL 与虚拟机模式补齐全部扩展 JSON 全局函数（`JsonDeserialize`、`JsonDeserializeFromFile`、`JsonSerializeToFile`、`JsonIsValid`、`JsonMinify`、`JsonPrettify`、`JsonMerge`、`JsonCompare`、`JsonGetValue`）。
+- 虚拟机模式字符串 `PadLeft` / `PadRight` 补齐第二个字符串填充字符参数，与解释器、IL 一致；字节码序列化补齐数组常量与类 Mixin 元数据往返支持。
+
+## 2026-12-03（既有工程与跨模式 API 对齐）
+
+**语法**
+
+- 虚拟机模式 `&&` / `||` 逻辑运算对齐短路求值语义，与解释器和 IL 模式一致。
+- 解释器同步生成器支持 C 风格 `for` 循环内的 `yield`（含嵌套 `for` 与提前 `break`）。
+
+**API**
+
+- `init` 生成的 `o8package.json` 脚本模板去除前导 `old8lang` 前缀；`run <脚本名>` 自动剥离历史配置中的 `old8lang`/`Old8Lang.App` 前缀，新增支持 `-vm`/`build-dll` 子命令，并透传文件后的 `--env`、`--perf`、`-D` 等选项。
+- IL 模式补齐 `Task.Await()`、`Char(int)`、`GetType(string)`、`IsInstanceOf`/`HasMember`/`HasMethod`/`HasField`（用户类）、`Dict()` 与 `Len(Dict())`/`Dict().Count()`，以及 `TypeLangValue.IsClass()` 等返回原生 `bool`。
+- IL 与虚拟机模式统一补齐扩展 JSON 全局函数：`JsonDeserialize`、`JsonDeserializeFromFile`、`JsonSerializeToFile`、`JsonIsValid`、`JsonMinify`、`JsonPrettify`、`JsonMerge`、`JsonCompare`、`JsonGetValue`。
+- 虚拟机模式 `string.PadLeft`/`PadRight` 支持第二个字符串填充字符参数；类混入（`mixin`）与跨模块类的运算符重载（如 `_getitem`）在虚拟机模式下可用。
+
 ## 2026-12-03（IL CLI DLL 输出与工具链增强）
 
 **语法**

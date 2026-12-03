@@ -79,18 +79,18 @@
 
 ## 五、既有工程与工具遗留
 
-- [ ] **`old8lang init` 脚本模板命令前缀不一致**：生成模板带 `old8lang ` 前缀（`"start": "old8lang run src/main.old8"`），但 `run <脚本名>` 仅接受 `-s`/`-f`/`-il`/`-c`/`run` 开头导致报错；改为统一模板写法或支持自动剥离 `old8lang` 前缀。
-- [ ] **LSP 实时诊断按文档版本丢弃过期结果**：`vscode-old8lang` 两次快速 `didChange` 后 150ms 防抖窗口内可能收到旧文本的迟到诊断闪烁，需在 Language Server 发布诊断时校验文档版本号丢弃过期结果。
-- [ ] **长期调试与监控方向评估**：评估图形调试界面、增强条件表达式、IL 调试与远程调试、内存监控（见 [DEVELOPER_TOOLS.md](../Docs/DEVELOPER_TOOLS.md)）。
-- [ ] **VM 逻辑运算 `&&`/`||` 短路求值对齐**：跨模式矩阵测试发现 VM 下 `false && fn()` / `true || fn()` 未短路求值（右侧表达式仍被执行），解释器与 IL 均正常短路。
-- [ ] **IL `GetType(string)` 反射方法重载歧义**：跨模式矩阵测试发现 IL 模式下调用 `GetType("...")` 在 `GetTypeFunction.cs:66` 通过 `GlobalMethodInfoCache.GetMethod` 触发 `AmbiguousMatchException`。
-- [ ] **VM 字节码常量池序列化不支持 `System.Object[]`**：跨模式矩阵测试发现含 Mixin/泛型类信息的字节码文件调用 `ConstantPool.WriteTo` 时抛 `NotSupportedException: 不支持的常量类型: System.Object[]`。
-- [ ] **解释器同步生成器中 C 风格 `for` + `yield` 在 `for-in` 迭代下死循环**：`func gen(n) { for i <- 1, i <= n, i++ { yield i } }` 在 `-il` 与 `-vm` 下正常，`while` 写法在三端均正常，解释器 C 风格 `for` 写法卡死。
-- [ ] **IL `Task.Await()` 实例方法缺失**：`t.Await()` 在 `-f` / `-vm` 下可用，IL 模式下报 `方法 'Await' 未找到`（IL 需使用 `await t`）。
-- [ ] **VM 字符串 `PadLeft`/`PadRight` 忽略第二个填充字符参数**：`"7".PadLeft(5, "0")` 在 `-f`/`-il` 返回 `"00007"`，在 `-vm` 返回 `"    7"`。
-- [ ] **VM 运算符重载结果对象的 `_getitem` 返回 `null`**：`v3 <- v1 + v2; v3[0]` 在 `-f`/`-il` 正常调用 `_getitem`，在 `-vm` 下返回 `null`（字段访问 `v3.x` 正常）。
-- [ ] **IL `TypeLangValue.IsClass()` 等返回 `BoolLangValue` 与 `Assert.True` 不兼容**：IL 模式下 `Assert.True(TypeOf(it).IsClass())` 报 `无法在 AssertHelper 类中找到方法 'AssertTrue'，参数类型: BoolLangValue`。
-- [ ] **IL `Len(Dict())` 报不支持 `DictionaryLangValue`**：`Len({"a": 1})` 正常，但 `Len(Dict())` 在 IL 下报 `类型 DictionaryLangValue 没有 Length 或 Count 属性`，且 `Dict().Count()` 在 IL 触发 `InvalidProgramException`。
-- [ ] **IL 反射 `IsInstanceOf`/`HasMember` 对部分用户类返回 `false`**：IL 模式下用户类调用 `IsInstanceOf` / `HasMember` 返回 `false`（而 `GetField`/`SetField`/`InvokeMethod`/`CreateInstance`/`TypeOf` 正常）。
-- [ ] **IL `Char(int)` 与扩展 JSON 全局函数（`JsonIsValid`/`JsonDeserialize`/`JsonPrettify`/`JsonMinify`/`JsonCompare`/`JsonGetValue`）缺失实现**：`Char(65)` 触发 `InvalidProgramException`，扩展 JSON 函数返回默认 `false`/`null`/`""`（`JsonSerialize` 正常）。
-- [ ] **`TestFiles/InterpreterTests/async_simple_test.old8` 硬编码 Unix 毫秒时间戳断言过期**：第 44 行断言 `startTime > 1796225056612.147217 && startTime < 1796228649065.852783` 随当前时间推移失效，应改为相对时间差或合理范围校验。
+- [x] **`old8lang init` 脚本模板命令前缀不一致**：生成模板带 `old8lang ` 前缀（`"start": "old8lang run src/main.old8"`），但 `run <脚本名>` 仅接受 `-s`/`-f`/`-il`/`-c`/`run` 开头导致报错；改为统一模板写法或支持自动剥离 `old8lang` 前缀。（2026-12-03 完成：`InitCommand` 去除冗余前缀，`RunCommand` 自动剥离历史 `old8lang`/`Old8Lang.App` 前缀、支持 `-vm`/`build-dll` 并透传尾部选项，同步更新 `Docs/ENVIRONMENT_GUIDE.md` 与 `InitAndRunScriptTests`，见 `changes/2026-12-03-既有工程与工具遗留收尾/test.md`）
+- [x] **LSP 实时诊断按文档版本丢弃过期结果**：`vscode-old8lang` 两次快速 `didChange` 后 150ms 防抖窗口内可能收到旧文本的迟到诊断闪烁，需在 Language Server 发布诊断时校验文档版本号丢弃过期结果。（2026-12-03 完成：全链路接入 `DocumentVersion` 与按 URI 发布门控，丢弃过期/乱序/已关闭文档诊断并在 `PublishDiagnosticsParams.Version` 回传版本号，补充 `DiagnosticsSchedulerTests` 回归测试）
+- [x] **长期调试与监控方向评估**：评估图形调试界面、增强条件表达式、IL 调试与远程调试、内存监控（见 [DEVELOPER_TOOLS.md](../Docs/DEVELOPER_TOOLS.md)）。（2026-12-03 完成：核查现有 DAP/只读求值器/远程附加/Webview 内存面板与 IL 持久化编译能力，沉淀评估报告 `changes/2026-12-03-既有工程与工具遗留收尾/debug-monitoring-evaluation.md` 并更新 `Docs/DEVELOPER_TOOLS.md`）
+- [x] **VM 逻辑运算 `&&`/`||` 短路求值对齐**：跨模式矩阵测试发现 VM 下 `false && fn()` / `true || fn()` 未短路求值（右侧表达式仍被执行），解释器与 IL 均正常短路。（2026-12-03 完成：`BytecodeVisitor` 改为带布尔校验的跳转短路求值，三端行为一致）
+- [x] **IL `GetType(string)` 反射方法重载歧义**：跨模式矩阵测试发现 IL 模式下调用 `GetType("...")` 在 `GetTypeFunction.cs:66` 通过 `GlobalMethodInfoCache.GetMethod` 触发 `AmbiguousMatchException`。（2026-12-03 完成：显式指定 `[typeof(string)]` 参数签名并在 `ReflectionHelper.GetType` 补齐内建类型名支持）
+- [x] **VM 字节码常量池序列化不支持 `System.Object[]`**：跨模式矩阵测试发现含 Mixin/泛型类信息的字节码文件调用 `ConstantPool.WriteTo` 时抛 `NotSupportedException: 不支持的常量类型: System.Object[]`。（2026-12-03 完成：`ConstantPool` 递归支持 `object[]`/`string[]`/`null`，同步补齐 `ClassMetadata` 对 `ImplementsInterfaces`/`Mixins` 的序列化，全矩阵启用往返校验）
+- [x] **解释器同步生成器中 C 风格 `for` + `yield` 在 `for-in` 迭代下死循环**：`func gen(n) { for i <- 1, i <= n, i++ { yield i } }` 在 `-il` 与 `-vm` 下正常，`while` 写法在三端均正常，解释器 C 风格 `for` 写法卡死。（2026-12-03 完成：`GeneratorAstScanner` 收集 `for` 循环初始化变量，`InterpreterVisitor.VisitForStatement` 接入 `GeneratorExecutionContext` 路径恢复与外层变量遮蔽保护）
+- [x] **IL `Task.Await()` 实例方法缺失**：`t.Await()` 在 `-f` / `-vm` 下可用，IL 模式下报 `方法 'Await' 未找到`（IL 需使用 `await t`）。（2026-12-03 完成：`TaskAwaitMethod` 实现 `IIlNativeValueInstanceMethod` 并兼容 `Task`/`Task<T>`/`TaskLangValue`）
+- [x] **VM 字符串 `PadLeft`/`PadRight` 忽略第二个填充字符参数**：`"7".PadLeft(5, "0")` 在 `-f`/`-il` 返回 `"00007"`，在 `-vm` 返回 `"    7"`。（2026-12-03 完成：`StringPadLeftMethod`/`StringPadRightMethod` 的 VM 执行路径兼容 `char` 与非空 `string` 填充参数）
+- [x] **VM 运算符重载结果对象的 `_getitem` 返回 `null`**：`v3 <- v1 + v2; v3[0]` 在 `-f`/`-il` 正常调用 `_getitem`，在 `-vm` 下返回 `null`（字段访问 `v3.x` 正常）。（2026-12-03 完成：加固 `ExecuteFunctionAndGetResult` 栈基线边界与跨模块 `ConstantPool` 透传，补齐 `FindOperatorMethodInHierarchy` 对父类/Mixin/模块类查找，并通过三端矩阵回归验证）
+- [x] **IL `TypeLangValue.IsClass()` 等返回 `BoolLangValue` 与 `Assert.True` 不兼容**：IL 模式下 `Assert.True(TypeOf(it).IsClass())` 报 `无法在 AssertHelper 类中找到方法 'AssertTrue'，参数类型: BoolLangValue`。（2026-12-03 完成：`TypeIsClassMethod`、`TypeIsInterfaceMethod`、`TypeIsPrimitiveMethod`、`TypeIsGenericMethod`、`TypeIsAssignableFromMethod` 的 IL 辅助方法统一返回原生 `bool`）
+- [x] **IL `Len(Dict())` 报不支持 `DictionaryLangValue`**：`Len({"a": 1})` 正常，但 `Len(Dict())` 在 IL 下报 `类型 DictionaryLangValue 没有 Length 或 Count 属性`，且 `Dict().Count()` 在 IL 触发 `InvalidProgramException`。（2026-12-03 完成：`DictFunction` 在 IL 与 VM 下统一产出 `Dictionary<object, object>`，同时 `LenFunction` 的 IL 路径兜底支持 `ILangList.GetLength()`）
+- [x] **IL 反射 `IsInstanceOf`/`HasMember` 对部分用户类返回 `false`**：IL 模式下用户类调用 `IsInstanceOf` / `HasMember` 返回 `false`（而 `GetField`/`SetField`/`InvokeMethod`/`CreateInstance`/`TypeOf` 正常）。（2026-12-03 完成：`ReflectionHelper.IsInstanceOf`/`HasMember`/`HasMethod`/`HasField` 补齐 IL CLR 用户类继承链、接口与成员反射查询，同步修正 `TestFiles/CompilerTests/reflection_test.old8`）
+- [x] **IL `Char(int)` 与扩展 JSON 全局函数（`JsonIsValid`/`JsonDeserialize`/`JsonPrettify`/`JsonMinify`/`JsonCompare`/`JsonGetValue`）缺失实现**：`Char(65)` 触发 `InvalidProgramException`，扩展 JSON 函数返回默认 `false`/`null`/`""`（`JsonSerialize` 正常）。（2026-12-03 完成：修复 `CharFunction` IL `int`/`long` 转换与返回类型 `typeof(char)`，补齐全部 9 个扩展 JSON 全局函数的 IL 与 VM 实现）
+- [x] **`TestFiles/InterpreterTests/async_simple_test.old8` 硬编码 Unix 毫秒时间戳断言过期**：第 44 行断言 `startTime > 1796225056612.147217 && startTime < 1796228649065.852783` 随当前时间推移失效，应改为相对时间差或合理范围校验。（2026-12-03 完成：改为下界校验与相对耗时断言 `endTime >= startTime + 150`）

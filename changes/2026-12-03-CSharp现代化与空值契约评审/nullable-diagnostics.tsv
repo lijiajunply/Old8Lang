@@ -1,0 +1,241 @@
+file	line	column	code	message
+Old8Lang.Runtime/Debugging/DebugExpressionEvaluator.cs	735	44	CS8604	“bool IDictionary.Contains(object key)”中的形参“key”可能传入 null 引用实参。
+Old8Lang.Runtime/Debugging/DebugValueAccess.cs	211	44	CS8604	“bool IDictionary.Contains(object key)”中的形参“key”可能传入 null 引用实参。
+Old8Lang.Tests/Compiler/Basic/PreprocessorCompilerTests.cs	113	70	CS8625	无法将 null 字面量转换为非 null 的引用类型。
+Old8Lang.Tests/Compiler/Basic/PreprocessorCompilerTests.cs	138	70	CS8625	无法将 null 字面量转换为非 null 的引用类型。
+Old8Lang.Tests/Compiler/Basic/PreprocessorCompilerTests.cs	166	70	CS8625	无法将 null 字面量转换为非 null 的引用类型。
+Old8Lang.Tests/Compiler/Basic/PreprocessorCompilerTests.cs	193	70	CS8625	无法将 null 字面量转换为非 null 的引用类型。
+Old8Lang.Tests/Compiler/Basic/PreprocessorCompilerTests.cs	31	70	CS8625	无法将 null 字面量转换为非 null 的引用类型。
+Old8Lang.Tests/Compiler/Basic/PreprocessorCompilerTests.cs	58	70	CS8625	无法将 null 字面量转换为非 null 的引用类型。
+Old8Lang.Tests/Compiler/Basic/PreprocessorCompilerTests.cs	83	70	CS8625	无法将 null 字面量转换为非 null 的引用类型。
+Old8Lang.Tests/Compiler/Functions/DecoratorInterpreterTests.cs	213	26	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Compiler/Functions/DecoratorInterpreterTests.cs	213	26	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Compiler/Functions/DecoratorInterpreterTests.cs	214	27	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Compiler/Functions/DecoratorInterpreterTests.cs	214	27	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Compiler/Functions/DecoratorInterpreterTests.cs	215	27	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Compiler/Functions/DecoratorInterpreterTests.cs	215	27	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Compiler/Functions/DecoratorInterpreterTests.cs	216	28	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Compiler/Functions/DecoratorInterpreterTests.cs	216	28	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Compiler/Functions/DecoratorInterpreterTests.cs	629	27	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Compiler/Functions/DecoratorInterpreterTests.cs	629	27	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Compiler/Functions/DecoratorInterpreterTests.cs	630	27	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Compiler/Functions/DecoratorInterpreterTests.cs	630	27	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Compiler/Types/UnionTypesInterpreterTests.cs	382	28	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Compiler/Types/UnionTypesInterpreterTests.cs	382	28	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/EdgeCases/GenericCollectionTypesEdgeCaseTests.cs	115	26	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/EdgeCases/GenericCollectionTypesEdgeCaseTests.cs	115	26	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/EdgeCases/GenericCollectionTypesEdgeCaseTests.cs	116	26	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/EdgeCases/GenericCollectionTypesEdgeCaseTests.cs	116	26	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/EdgeCases/GenericCollectionTypesEdgeCaseTests.cs	117	26	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/EdgeCases/GenericCollectionTypesEdgeCaseTests.cs	117	26	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/EdgeCases/GenericCollectionTypesEdgeCaseTests.cs	118	26	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/EdgeCases/GenericCollectionTypesEdgeCaseTests.cs	118	26	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/EdgeCases/GenericCollectionTypesEdgeCaseTests.cs	147	27	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/EdgeCases/GenericCollectionTypesEdgeCaseTests.cs	147	27	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/EdgeCases/GenericCollectionTypesEdgeCaseTests.cs	148	26	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/EdgeCases/GenericCollectionTypesEdgeCaseTests.cs	148	26	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/EdgeCases/GenericCollectionTypesEdgeCaseTests.cs	173	32	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/EdgeCases/GenericCollectionTypesEdgeCaseTests.cs	173	32	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/EdgeCases/GenericCollectionTypesEdgeCaseTests.cs	174	26	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/EdgeCases/GenericCollectionTypesEdgeCaseTests.cs	174	26	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/EdgeCases/GenericCollectionTypesEdgeCaseTests.cs	199	28	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/EdgeCases/GenericCollectionTypesEdgeCaseTests.cs	199	28	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/EdgeCases/GenericCollectionTypesEdgeCaseTests.cs	200	26	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/EdgeCases/GenericCollectionTypesEdgeCaseTests.cs	200	26	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/EdgeCases/GenericCollectionTypesEdgeCaseTests.cs	232	28	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/EdgeCases/GenericCollectionTypesEdgeCaseTests.cs	232	28	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/EdgeCases/GenericCollectionTypesEdgeCaseTests.cs	233	26	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/EdgeCases/GenericCollectionTypesEdgeCaseTests.cs	233	26	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/EdgeCases/GenericCollectionTypesEdgeCaseTests.cs	234	28	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/EdgeCases/GenericCollectionTypesEdgeCaseTests.cs	234	28	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/EdgeCases/GenericCollectionTypesEdgeCaseTests.cs	266	26	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/EdgeCases/GenericCollectionTypesEdgeCaseTests.cs	266	26	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/EdgeCases/GenericCollectionTypesEdgeCaseTests.cs	267	26	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/EdgeCases/GenericCollectionTypesEdgeCaseTests.cs	267	26	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/EdgeCases/GenericCollectionTypesEdgeCaseTests.cs	294	26	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/EdgeCases/GenericCollectionTypesEdgeCaseTests.cs	294	26	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/EdgeCases/GenericCollectionTypesEdgeCaseTests.cs	319	26	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/EdgeCases/GenericCollectionTypesEdgeCaseTests.cs	319	26	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/EdgeCases/GenericCollectionTypesEdgeCaseTests.cs	350	26	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/EdgeCases/GenericCollectionTypesEdgeCaseTests.cs	350	26	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/EdgeCases/GenericCollectionTypesEdgeCaseTests.cs	351	29	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/EdgeCases/GenericCollectionTypesEdgeCaseTests.cs	351	29	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/EdgeCases/GenericCollectionTypesEdgeCaseTests.cs	352	26	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/EdgeCases/GenericCollectionTypesEdgeCaseTests.cs	352	26	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/EdgeCases/GenericCollectionTypesEdgeCaseTests.cs	353	28	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/EdgeCases/GenericCollectionTypesEdgeCaseTests.cs	353	28	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/EdgeCases/GenericCollectionTypesEdgeCaseTests.cs	531	26	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/EdgeCases/GenericCollectionTypesEdgeCaseTests.cs	531	26	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/EdgeCases/GenericCollectionTypesEdgeCaseTests.cs	532	26	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/EdgeCases/GenericCollectionTypesEdgeCaseTests.cs	532	26	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/EdgeCases/GenericCollectionTypesEdgeCaseTests.cs	533	32	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/EdgeCases/GenericCollectionTypesEdgeCaseTests.cs	533	32	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/EdgeCases/GenericCollectionTypesEdgeCaseTests.cs	669	26	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/EdgeCases/GenericCollectionTypesEdgeCaseTests.cs	669	26	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/EdgeCases/GenericCollectionTypesEdgeCaseTests.cs	670	26	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/EdgeCases/GenericCollectionTypesEdgeCaseTests.cs	670	26	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/EdgeCases/GenericCollectionTypesEdgeCaseTests.cs	746	26	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/EdgeCases/GenericCollectionTypesEdgeCaseTests.cs	746	26	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/EdgeCases/GenericCollectionTypesEdgeCaseTests.cs	747	26	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/EdgeCases/GenericCollectionTypesEdgeCaseTests.cs	747	26	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/EdgeCases/GenericCollectionTypesEdgeCaseTests.cs	785	26	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/EdgeCases/GenericCollectionTypesEdgeCaseTests.cs	785	26	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/EdgeCases/GenericCollectionTypesEdgeCaseTests.cs	786	26	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/EdgeCases/GenericCollectionTypesEdgeCaseTests.cs	786	26	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Interpreter/Classes/ExtensionMethodInterpreterTests.cs	223	27	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Interpreter/Classes/ExtensionMethodInterpreterTests.cs	223	27	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Interpreter/Classes/ExtensionMethodInterpreterTests.cs	224	27	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Interpreter/Classes/ExtensionMethodInterpreterTests.cs	224	27	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Interpreter/Classes/ExtensionMethodInterpreterTests.cs	225	23	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Interpreter/Classes/ExtensionMethodInterpreterTests.cs	225	23	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Interpreter/Classes/ExtensionMethodInterpreterTests.cs	294	26	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Interpreter/Classes/ExtensionMethodInterpreterTests.cs	294	26	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Interpreter/Classes/ExtensionMethodInterpreterTests.cs	295	27	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Interpreter/Classes/ExtensionMethodInterpreterTests.cs	295	27	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Interpreter/Classes/ExtensionMethodInterpreterTests.cs	326	22	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Interpreter/Classes/ExtensionMethodInterpreterTests.cs	326	22	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Interpreter/Classes/ExtensionMethodInterpreterTests.cs	327	23	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Interpreter/Classes/ExtensionMethodInterpreterTests.cs	327	23	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Interpreter/Classes/ExtensionMethodInterpreterTests.cs	364	22	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Interpreter/Classes/ExtensionMethodInterpreterTests.cs	364	22	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Interpreter/Classes/ExtensionMethodInterpreterTests.cs	508	26	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Interpreter/Classes/ExtensionMethodInterpreterTests.cs	508	26	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Interpreter/Classes/ExtensionMethodInterpreterTests.cs	509	27	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Interpreter/Classes/ExtensionMethodInterpreterTests.cs	509	27	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Interpreter/Collections/CollectionConcatTests.cs	78	28	CS8601	可能的 null 引用赋值。
+Old8Lang.Tests/Interpreter/EdgeCases/BoundaryTests.cs	723	22	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Interpreter/EdgeCases/BoundaryTests.cs	723	22	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Interpreter/EdgeCases/BoundaryTests.cs	724	23	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Interpreter/EdgeCases/BoundaryTests.cs	724	23	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Interpreter/EdgeCases/BoundaryTests.cs	725	23	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Interpreter/EdgeCases/BoundaryTests.cs	725	23	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Interpreter/EdgeCases/BoundaryTests.cs	726	22	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Interpreter/EdgeCases/BoundaryTests.cs	726	22	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Interpreter/EdgeCases/BoundaryTests.cs	727	23	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Interpreter/EdgeCases/BoundaryTests.cs	727	23	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Interpreter/EdgeCases/BoundaryTests.cs	728	22	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Interpreter/EdgeCases/BoundaryTests.cs	728	22	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Interpreter/Exceptions/ErrorPropagationTests.cs	172	38	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Interpreter/Exceptions/ErrorPropagationTests.cs	172	38	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Interpreter/Exceptions/ErrorPropagationTests.cs	173	44	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Interpreter/Exceptions/ErrorPropagationTests.cs	173	44	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Interpreter/Exceptions/ErrorPropagationTests.cs	174	47	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Interpreter/Exceptions/ErrorPropagationTests.cs	174	47	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Interpreter/Expressions/ExtendedRangeTests.cs	175	23	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Interpreter/Expressions/ExtendedRangeTests.cs	175	23	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Interpreter/Expressions/ExtendedRangeTests.cs	180	23	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Interpreter/Expressions/ExtendedRangeTests.cs	180	23	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Interpreter/FileHeader/FileHeaderConfigTests.cs	100	27	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Interpreter/FileHeader/FileHeaderConfigTests.cs	100	27	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Interpreter/FileHeader/FileHeaderConfigTests.cs	128	27	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Interpreter/FileHeader/FileHeaderConfigTests.cs	128	27	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Interpreter/FileHeader/FileHeaderConfigTests.cs	152	27	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Interpreter/FileHeader/FileHeaderConfigTests.cs	152	27	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Interpreter/FileHeader/FileHeaderConfigTests.cs	179	28	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Interpreter/FileHeader/FileHeaderConfigTests.cs	179	28	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Interpreter/FileHeader/FileHeaderConfigTests.cs	207	26	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Interpreter/FileHeader/FileHeaderConfigTests.cs	207	26	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Interpreter/FileHeader/FileHeaderConfigTests.cs	231	26	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Interpreter/FileHeader/FileHeaderConfigTests.cs	231	26	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Interpreter/FileHeader/FileHeaderConfigTests.cs	255	27	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Interpreter/FileHeader/FileHeaderConfigTests.cs	255	27	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Interpreter/FileHeader/FileHeaderConfigTests.cs	279	27	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Interpreter/FileHeader/FileHeaderConfigTests.cs	279	27	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Interpreter/FileHeader/FileHeaderConfigTests.cs	311	28	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Interpreter/FileHeader/FileHeaderConfigTests.cs	311	28	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Interpreter/FileHeader/FileHeaderConfigTests.cs	340	27	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Interpreter/FileHeader/FileHeaderConfigTests.cs	340	27	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Interpreter/FileHeader/FileHeaderConfigTests.cs	368	28	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Interpreter/FileHeader/FileHeaderConfigTests.cs	368	28	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Interpreter/FileHeader/FileHeaderConfigTests.cs	392	27	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Interpreter/FileHeader/FileHeaderConfigTests.cs	392	27	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Interpreter/FileHeader/FileHeaderConfigTests.cs	420	27	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Interpreter/FileHeader/FileHeaderConfigTests.cs	420	27	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Interpreter/FileHeader/FileHeaderConfigTests.cs	445	28	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Interpreter/FileHeader/FileHeaderConfigTests.cs	445	28	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Interpreter/FileHeader/FileHeaderConfigTests.cs	73	27	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Interpreter/FileHeader/FileHeaderConfigTests.cs	73	27	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Interpreter/FileHeader/FileHeaderDirectiveTests.cs	193	26	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Interpreter/FileHeader/FileHeaderDirectiveTests.cs	193	26	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Interpreter/FileHeader/FileHeaderDirectiveTests.cs	216	27	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Interpreter/FileHeader/FileHeaderDirectiveTests.cs	216	27	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Interpreter/FileHeader/FileHeaderDirectiveTests.cs	243	28	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Interpreter/FileHeader/FileHeaderDirectiveTests.cs	243	28	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Interpreter/FileHeader/FileHeaderDirectiveTests.cs	272	27	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Interpreter/FileHeader/FileHeaderDirectiveTests.cs	272	27	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Interpreter/FileHeader/FileHeaderDirectiveTests.cs	301	27	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Interpreter/FileHeader/FileHeaderDirectiveTests.cs	301	27	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Interpreter/FileHeader/FileHeaderDirectiveTests.cs	329	28	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Interpreter/FileHeader/FileHeaderDirectiveTests.cs	329	28	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Interpreter/FileHeader/FileHeaderDirectiveTests.cs	354	27	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Interpreter/FileHeader/FileHeaderDirectiveTests.cs	354	27	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Interpreter/Functions/DecoratorInterpreterTests.cs	203	26	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Interpreter/Functions/DecoratorInterpreterTests.cs	203	26	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Interpreter/Functions/DecoratorInterpreterTests.cs	204	27	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Interpreter/Functions/DecoratorInterpreterTests.cs	204	27	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Interpreter/Functions/DecoratorInterpreterTests.cs	205	27	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Interpreter/Functions/DecoratorInterpreterTests.cs	205	27	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Interpreter/Functions/DecoratorInterpreterTests.cs	206	28	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Interpreter/Functions/DecoratorInterpreterTests.cs	206	28	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Interpreter/Functions/DecoratorInterpreterTests.cs	608	27	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Interpreter/Functions/DecoratorInterpreterTests.cs	608	27	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Interpreter/Functions/DecoratorInterpreterTests.cs	609	27	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Interpreter/Functions/DecoratorInterpreterTests.cs	609	27	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Interpreter/Linq/LinqEdgeCasesTests.cs	264	28	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Interpreter/Linq/LinqEdgeCasesTests.cs	264	28	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Interpreter/Types/UnionTypesInterpreterTests.cs	123	28	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Interpreter/Types/UnionTypesInterpreterTests.cs	123	28	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Interpreter/Types/UnionTypesInterpreterTests.cs	241	28	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Interpreter/Types/UnionTypesInterpreterTests.cs	241	28	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Interpreter/Types/UnionTypesInterpreterTests.cs	315	28	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Interpreter/Types/UnionTypesInterpreterTests.cs	315	28	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Interpreter/Types/UnionTypesInterpreterTests.cs	318	22	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Interpreter/Types/UnionTypesInterpreterTests.cs	318	22	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Interpreter/Types/UnionTypesInterpreterTests.cs	356	28	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Interpreter/Types/UnionTypesInterpreterTests.cs	356	28	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Interpreter/Types/UnionTypesInterpreterTests.cs	384	28	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Interpreter/Types/UnionTypesInterpreterTests.cs	384	28	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Interpreter/Types/UnionTypesInterpreterTests.cs	413	28	CS8600	将 null 文本或可能的 null 值转换为不可为 null 类型。
+Old8Lang.Tests/Interpreter/Types/UnionTypesInterpreterTests.cs	413	28	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/LanguageServer/Completion/Protocol/CompletionHandler_SnippetsExtendedTests.cs	118	76	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/LanguageServer/Handlers/Editing/CodeActionHandlerTests.cs	340	31	CS8604	“IEnumerable<CommandOrCodeAction> Enumerable.Where<CommandOrCodeAction>(IEnumerable<CommandOrCodeAction> source, Func<CommandOrCodeAction, bool> predicate)”中的形参“source”可能传入 null 引用实参。
+Old8Lang.Tests/LanguageServer/Handlers/Editing/DocumentFormattingHandlerTests.cs	167	13	CS8604	“bool ContainerBase<TextEdit>.operator !=(ContainerBase<TextEdit> base1, ContainerBase<TextEdit> base2)”中的形参“base1”可能传入 null 引用实参。
+Old8Lang.Tests/LanguageServer/Handlers/Editing/DocumentFormattingHandlerTests.cs	167	23	CS8625	无法将 null 字面量转换为非 null 的引用类型。
+Old8Lang.Tests/LanguageServer/Handlers/Editing/DocumentFormattingHandlerTests.cs	293	13	CS8604	“bool ContainerBase<TextEdit>.operator !=(ContainerBase<TextEdit> base1, ContainerBase<TextEdit> base2)”中的形参“base1”可能传入 null 引用实参。
+Old8Lang.Tests/LanguageServer/Handlers/Editing/DocumentFormattingHandlerTests.cs	293	23	CS8625	无法将 null 字面量转换为非 null 的引用类型。
+Old8Lang.Tests/LanguageServer/Handlers/Editing/SignatureHelpHandlerTests.cs	183	25	CS8604	“int Enumerable.Count<ParameterInformation>(IEnumerable<ParameterInformation> source)”中的形参“source”可能传入 null 引用实参。
+Old8Lang.Tests/LanguageServer/Handlers/Editing/SignatureHelpHandlerTests.cs	356	30	CS8604	“void Assert.Contains<string>(string expected, IEnumerable<string> collection)”中的形参“collection”可能传入 null 引用实参。
+Old8Lang.Tests/LanguageServer/Handlers/Editing/SignatureHelpHandlerTests.cs	358	30	CS8604	“void Assert.Contains<string>(string expected, IEnumerable<string> collection)”中的形参“collection”可能传入 null 引用实参。
+Old8Lang.Tests/LanguageServer/Handlers/Editing/SignatureHelpHandlerTests.cs	88	25	CS8604	“int Enumerable.Count<ParameterInformation>(IEnumerable<ParameterInformation> source)”中的形参“source”可能传入 null 引用实参。
+Old8Lang.Tests/LanguageServer/Handlers/Symbols/DocumentHighlightHandlerTests.cs	207	13	CS8604	“bool ContainerBase<DocumentHighlight>.operator !=(ContainerBase<DocumentHighlight> base1, ContainerBase<DocumentHighlight> base2)”中的形参“base1”可能传入 null 引用实参。
+Old8Lang.Tests/LanguageServer/Handlers/Symbols/DocumentHighlightHandlerTests.cs	207	23	CS8625	无法将 null 字面量转换为非 null 的引用类型。
+Old8Lang.Tests/LanguageServer/Handlers/Symbols/DocumentSymbolHandlerTests.cs	118	13	CS8604	“bool ContainerBase<DocumentSymbol>.operator !=(ContainerBase<DocumentSymbol> base1, ContainerBase<DocumentSymbol> base2)”中的形参“base1”可能传入 null 引用实参。
+Old8Lang.Tests/LanguageServer/Handlers/Symbols/DocumentSymbolHandlerTests.cs	118	37	CS8625	无法将 null 字面量转换为非 null 的引用类型。
+Old8Lang.Tests/LanguageServer/Handlers/Symbols/DocumentSymbolHandlerTests.cs	99	17	CS8604	“bool ContainerBase<DocumentSymbol>.operator !=(ContainerBase<DocumentSymbol> base1, ContainerBase<DocumentSymbol> base2)”中的形参“base1”可能传入 null 引用实参。
+Old8Lang.Tests/LanguageServer/Handlers/Symbols/DocumentSymbolHandlerTests.cs	99	36	CS8625	无法将 null 字面量转换为非 null 的引用类型。
+Old8Lang.Tests/LanguageServer/Handlers/Visualization/FoldingRangeHandlerTests.cs	243	13	CS8604	“bool ContainerBase<FoldingRange>.operator !=(ContainerBase<FoldingRange> base1, ContainerBase<FoldingRange> base2)”中的形参“base1”可能传入 null 引用实参。
+Old8Lang.Tests/LanguageServer/Handlers/Visualization/FoldingRangeHandlerTests.cs	243	23	CS8625	无法将 null 字面量转换为非 null 的引用类型。
+Old8Lang.Tests/LanguageServer/Handlers/Visualization/FoldingRangeHandlerTests.cs	273	13	CS8604	“bool ContainerBase<FoldingRange>.operator !=(ContainerBase<FoldingRange> base1, ContainerBase<FoldingRange> base2)”中的形参“base1”可能传入 null 引用实参。
+Old8Lang.Tests/LanguageServer/Handlers/Visualization/FoldingRangeHandlerTests.cs	273	23	CS8625	无法将 null 字面量转换为非 null 的引用类型。
+Old8Lang.Tests/LanguageServer/Integration/LanguageServerIntegrationTests.cs	237	27	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/LanguageServer/Integration/LanguageServerIntegrationTests.cs	241	26	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/LanguageServer/Protocol/LspProtocolEndToEndTests.cs	166	24	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Libraries/InMemoryDatabaseTests.cs	174	27	CS8604	“TestProductEntity Assert.Single<TestProductEntity>(IEnumerable<TestProductEntity> collection)”中的形参“collection”可能传入 null 引用实参。
+Old8Lang.Tests/Parser/Classes/FuncLessMethodReturnTypeTests.cs	67	29	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Parser/Classes/FuncLessMethodReturnTypeTests.cs	80	29	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Parser/Classes/FuncLessMethodReturnTypeTests.cs	90	29	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Parser/Functions/ParamsTests.cs	30	23	CS8604	“LangId Assert.Single<LangId>(IEnumerable<LangId> collection)”中的形参“collection”可能传入 null 引用实参。
+Old8Lang.Tests/Parser/Functions/ParamsTests.cs	32	27	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Parser/Functions/ParamsTests.cs	57	25	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Parser/Functions/ParamsTests.cs	60	24	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/Parser/Functions/ParamsTests.cs	66	25	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/VirtualMachine/Concurrency/VMConcurrencyAtomicIntTests.cs	204	21	CS8605	取消装箱可能为 null 的值。
+Old8Lang.Tests/VirtualMachine/Concurrency/VMConcurrencyAtomicIntTests.cs	227	22	CS8605	取消装箱可能为 null 的值。
+Old8Lang.Tests/VirtualMachine/Concurrency/VMConcurrencyChannelTests.cs	422	21	CS8605	取消装箱可能为 null 的值。
+Old8Lang.Tests/VirtualMachine/Concurrency/VMConcurrencySemaphoreTests.cs	280	21	CS8605	取消装箱可能为 null 的值。
+Old8Lang.Tests/VirtualMachine/Concurrency/VMConcurrencySemaphoreTests.cs	281	21	CS8605	取消装箱可能为 null 的值。
+Old8Lang.Tests/VirtualMachine/Concurrency/VMConcurrencySemaphoreTests.cs	282	22	CS8605	取消装箱可能为 null 的值。
+Old8Lang.Tests/VirtualMachine/Expressions/VMStringTemplateTests.cs	265	33	CS8602	解引用可能出现空引用。
+Old8Lang.Tests/VirtualMachine/Types/VMIntersectionTypeTests.cs	231	21	CS8605	取消装箱可能为 null 的值。
+Old8Lang.Tests/VirtualMachine/Types/VMTypeConversionTests.cs	185	21	CS8605	取消装箱可能为 null 的值。
+Old8Lang.Tests/VirtualMachine/Types/VMTypeConversionTests.cs	186	22	CS8605	取消装箱可能为 null 的值。

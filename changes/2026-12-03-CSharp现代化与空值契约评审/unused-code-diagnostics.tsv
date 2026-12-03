@@ -1,0 +1,246 @@
+file	line	column	code	message
+Old8Lang.App/Commands/EnvCommand.cs	62	42	IDE0060	"删除未使用的参数 ""args"" (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.App/Commands/EnvCommand.cs	89	43	IDE0060	"删除未使用的参数 ""args"" (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.App/Services/PackageService.cs	120	14	IDE0060	"如果未使用的参数 ""isDevelopmentDependency"" 不是已发布的公共 api 的一部分, 请将其删除 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.App/Services/PackageService.cs	14	29	IDE0052	可删除私有成员“PackageService.ProjectRoot”，因为永不会读取分配给它的值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0052)
+Old8Lang.Benchmarks/Benchmarks/Legacy/LegacyAdvancedPerformanceBenchmark.cs	262	13	IDE0059	"不需要对 ""interpreter"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Benchmarks/Benchmarks/Legacy/LegacyAdvancedPerformanceBenchmark.cs	267	13	IDE0059	"不需要对 ""ast"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Benchmarks/Benchmarks/Reflection/SimpleReflectionBenchmark.cs	117	17	IDE0059	"不需要对 ""value"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Benchmarks/Benchmarks/Reflection/SimpleReflectionBenchmark.cs	12	37	IDE0060	"如果未使用的参数 ""args"" 不是已发布的公共 api 的一部分, 请将其删除 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.Benchmarks/Benchmarks/Reflection/SimpleReflectionBenchmark.cs	125	17	IDE0059	"不需要对 ""value"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Benchmarks/Benchmarks/Reflection/SimpleReflectionBenchmark.cs	133	17	IDE0059	"不需要对 ""value"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Benchmarks/Benchmarks/Reflection/SimpleReflectionBenchmark.cs	72	17	IDE0059	"不需要对 ""prop1"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Benchmarks/Benchmarks/Reflection/SimpleReflectionBenchmark.cs	73	17	IDE0059	"不需要对 ""field1"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Benchmarks/Benchmarks/Reflection/SimpleReflectionBenchmark.cs	74	17	IDE0059	"不需要对 ""method1"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Benchmarks/Benchmarks/Reflection/SimpleReflectionBenchmark.cs	83	53	IDE0059	"不需要对 ""prop2"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Benchmarks/Benchmarks/Reflection/SimpleReflectionBenchmark.cs	88	53	IDE0059	"不需要对 ""field2"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Benchmarks/Benchmarks/Reflection/SimpleReflectionBenchmark.cs	93	51	IDE0059	"不需要对 ""method2"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Benchmarks/Tests/MemoryLeakTest.cs	125	13	IDE0059	"不需要对 ""stats1"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Benchmarks/Tools/GenerateTestData.cs	8	37	IDE0060	"如果未使用的参数 ""args"" 不是已发布的公共 api 的一部分, 请将其删除 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.Benchmarks/Tools/PerformanceValidator.cs	11	37	IDE0060	"如果未使用的参数 ""args"" 不是已发布的公共 api 的一部分, 请将其删除 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.CodeGen/Generator/VisitorImplementationGenerator.cs	104	54	IDE0060	"删除未使用的参数 ""isInterpreter"" (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.CodeGen/Scanner/AstNodeScanner.cs	95	77	IDE0060	"删除未使用的参数 ""filePath"" (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.CodeGen/Utils/PartialClassConverter.cs	117	68	IDE0060	"删除未使用的参数 ""filePath"" (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.Compiler/AsyncGeneration/AsyncStateMachineGenerator.cs	1225	58	IDE0060	"删除未使用的参数 ""resultType"" (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.Compiler/CodeGeneration/StaticClassCompiler.cs	582	31	IDE0051	未使用私有成员“StaticClassCompiler.LoadParameters” (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0051)
+Old8Lang.Compiler/Compilers/AsyncFuncLangValueIlCompilerExtensions.cs	266	13	IDE0059	"不需要对 ""starterCtor"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Compiler/Helpers/TaskHelper.cs	11	43	IDE0060	"如果未使用的参数 ""task"" 不是已发布的公共 api 的一部分, 请将其删除 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.Compiler/Linq/LinqExpression.Compiler.cs	108	13	IDE0059	"不需要对 ""rangeVarLocal"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Compiler/Linq/LinqExpression.Compiler.cs	38	13	IDE0059	"不需要对 ""rangeVarLocal"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Compiler/Linq/LinqExpression.Compiler.cs	636	71	IDE0060	"删除未使用的参数 ""node"" (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.Compiler/Linq/LinqExpression.Compiler.cs	672	79	IDE0060	"删除未使用的参数 ""node"" (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.Compiler/Linq/LinqExpression.Compiler.cs	690	113	IDE0060	"删除未使用的参数 ""local"" (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.Compiler/Linq/LinqExpression.Compiler.cs	690	69	IDE0060	"删除未使用的参数 ""node"" (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.Compiler/Linq/LinqExpression.Compiler.cs	702	73	IDE0060	"删除未使用的参数 ""node"" (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.Compiler/Linq/LinqExpression.Compiler.cs	711	75	IDE0060	"删除未使用的参数 ""node"" (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.Compiler/Linq/LinqExpression.Compiler.cs	720	63	IDE0060	"删除未使用的参数 ""node"" (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.Compiler/Linq/LinqExpressionRuntimeExtensions.cs	88	66	IDE0060	"删除未使用的参数 ""node"" (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.Compiler/OperationHelpers/DotOperatorILHelper.cs	845	105	IDE0060	"删除未使用的参数 ""local"" (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.Compiler/OperationHelpers/NumericBinaryOpHelper.cs	304	19	IDE0060	"删除未使用的参数 ""operation"" (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.Compiler/Persistence/PersistedIlCompiler.cs	249	28	IDE0059	"不需要对 ""coreLibToken"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Compiler/Verification/IlDisassembler.cs	81	17	IDE0059	"不需要对 ""token"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Compiler/Visitors/CompilerVisitor.Expressions.cs	318	108	IDE0060	"删除未使用的参数 ""local"" (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.Concurrency/Concurrency/ResourceManager.cs	1010	27	IDE0059	"不需要对 ""wrapper"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Concurrency/Concurrency/ResourceManager.cs	102	26	IDE0051	未使用私有成员“ResourceManager.CleanupTimer” (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0051)
+Old8Lang.Concurrency/Concurrency/ResourceManager.cs	1022	27	IDE0059	"不需要对 ""wrapper"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Concurrency/Concurrency/ResourceManager.cs	1031	27	IDE0059	"不需要对 ""wrapper"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Concurrency/Concurrency/ResourceManager.cs	1040	27	IDE0059	"不需要对 ""wrapper"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Concurrency/Concurrency/ResourceManager.cs	1049	27	IDE0059	"不需要对 ""wrapper"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Concurrency/Concurrency/ResourceManager.cs	989	27	IDE0059	"不需要对 ""wrapper"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Concurrency/Concurrency/ResourceManager.cs	998	27	IDE0059	"不需要对 ""wrapper"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Concurrency/Concurrency/VMThreadWrapper.cs	20	23	IDE0051	未使用私有成员“VMThreadWrapper.StatusCreated” (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0051)
+Old8Lang.DatabaseLib/OrmWrapper.cs	11	27	IDE0052	可删除私有成员“OrmWrapper._connectionType”，因为永不会读取分配给它的值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0052)
+Old8Lang.DatabaseLib/OrmWrapper.cs	234	34	IDE0051	未使用私有成员“OrmWrapper.Query” (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0051)
+Old8Lang.Interpreter/Debugger/DebuggableInterpreter.cs	40	92	IDE0060	"如果未使用的参数 ""debugger"" 不是已发布的公共 api 的一部分, 请将其删除 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.Interpreter/Debugger/Debugger.cs	333	66	IDE0060	"删除未使用的参数 ""position"" (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.Interpreter/Debugger/Debugger.cs	333	84	IDE0060	"删除未使用的参数 ""currentFunction"" (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.Interpreter/Debugger/Debugger.cs	374	70	IDE0060	"删除未使用的参数 ""filePath"" (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.Interpreter/Debugger/Debugger.cs	374	88	IDE0060	"删除未使用的参数 ""currentFunction"" (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.LanguageServer/Handlers/CompletionHandler.cs	323	48	IDE0051	未使用私有成员“CompletionHandler.GetSymbolCompletions” (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0051)
+Old8Lang.LanguageServer/Handlers/DebugProfilerHandler.cs	168	57	IDE0052	可删除私有成员“GetProfilingStatusHandler._logger”，因为永不会读取分配给它的值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0052)
+Old8Lang.LanguageServer/Handlers/DocumentSymbolHandler.cs	38	23	IDE0059	"不需要对 ""name"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.LanguageServer/Models/SymbolScope.cs	184	13	IDE0059	"不需要对 ""enclosingClass"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.LanguageServer/Program.cs	15	37	IDE0060	"删除未使用的参数 ""args"" (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.LanguageServer/Services/DebugProfilerService.cs	100	60	IDE0059	"不需要对 ""existingSession"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.LanguageServer/Services/DocumentManager.cs	474	44	IDE0051	未使用私有成员“DocumentManager.BuildSymbolTable” (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0051)
+Old8Lang.LanguageServer/Services/SemanticAnalyzer.cs	1120	17	IDE0059	"不需要对 ""memberName"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.LanguageServer/Services/SemanticAnalyzer.cs	1121	24	IDE0059	"不需要对 ""memberPos"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.LanguageServer/Services/SemanticAnalyzer.cs	1429	82	IDE0060	"删除未使用的参数 ""allowTypeOrFunction"" (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.LanguageServer/Services/SymbolFinder.cs	300	104	IDE0060	"如果未使用的参数 ""sourceCode"" 不是已发布的公共 api 的一部分, 请将其删除 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.LanguageServer/Services/SymbolFinder.cs	387	24	IDE0051	未使用私有成员“SymbolFinder.FindTokenIndex” (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0051)
+Old8Lang.LanguageServer/Services/SymbolTableBuilder.cs	18	30	IDE0052	可删除私有成员“SymbolTableBuilder._sourceCode”，因为永不会读取分配给它的值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0052)
+Old8Lang.MachineLearningLib/ModelPredictor.cs	84	76	IDE0060	"如果未使用的参数 ""featureColumnName"" 不是已发布的公共 api 的一部分, 请将其删除 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.Observability/Profiler/PerformanceCollector.cs	124	66	IDE0060	"如果未使用的参数 ""sourceFile"" 不是已发布的公共 api 的一部分, 请将其删除 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.Observability/Profiler/PerformanceCollector.cs	124	90	IDE0060	"如果未使用的参数 ""lineNumber"" 不是已发布的公共 api 的一部分, 请将其删除 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.Runtime/AST/Expression/Advanced/Other/NativeAnyLangValue.cs	351	88	IDE0060	"删除未使用的参数 ""callPosition"" (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.Runtime/AST/Expression/Advanced/Other/NativeStaticAny.cs	173	88	IDE0060	"删除未使用的参数 ""callPosition"" (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.Runtime/AST/Expression/AnyValues/TypeTemplate.cs	574	31	IDE0060	"如果未使用的参数 ""typeAnnotationManager"" 不是已发布的公共 api 的一部分, 请将其删除 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.Runtime/AST/Expression/Value/Async/ThreadLangValue.cs	148	87	IDE0060	"如果未使用的参数 ""parameter"" 不是已发布的公共 api 的一部分, 请将其删除 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.Runtime/AST/Expression/Value/Functions/FuncLangValue.Generics.cs	15	31	IDE0060	"如果未使用的参数 ""typeAnnotationManager"" 不是已发布的公共 api 的一部分, 请将其删除 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.Runtime/AST/Expression/Value/Special/Instance.GlobalFunctions.cs	236	88	IDE0060	"删除未使用的参数 ""callPosition"" (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.Runtime/AST/Expression/Value/Special/NativeDelegateFuncLangValue.cs	26	99	IDE0060	"如果未使用的参数 ""obj"" 不是已发布的公共 api 的一部分, 请将其删除 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.Runtime/AST/Expression/Value/Special/TypeLangValue.cs	49	57	IDE0060	"如果未使用的参数 ""manager"" 不是已发布的公共 api 的一部分, 请将其删除 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.Runtime/AST/Visitor/TypeInferenceVisitor.ExpressionsAndValues.cs	869	50	IDE0060	"如果未使用的参数 ""node"" 不是已发布的公共 api 的一部分, 请将其删除 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.Runtime/AsyncGeneration/GeneratorStateMachine.cs	53	31	IDE0052	可删除私有成员“GeneratorStateMachine.Function”，因为永不会读取分配给它的值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0052)
+Old8Lang.Runtime/AsyncGeneration/GeneratorStateMachineBuilder.cs	40	30	IDE0060	"如果未使用的参数 ""arguments"" 不是已发布的公共 api 的一部分, 请将其删除 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.Runtime/Compiler/CodeGeneration/LocalManager.cs	853	63	IDE0060	"如果未使用的参数 ""type"" 不是已发布的公共 api 的一部分, 请将其删除 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.Runtime/Compiler/Specialization/GenericClassSpecializer.cs	306	34	IDE0060	"删除未使用的参数 ""typeArguments"" (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.Runtime/Compiler/Specialization/GenericClassSpecializer.cs	378	34	IDE0060	"删除未使用的参数 ""typeArguments"" (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.Runtime/Compiler/Specialization/GenericMethodSpecializer.cs	22	22	IDE0060	"如果未使用的参数 ""local"" 不是已发布的公共 api 的一部分, 请将其删除 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.Runtime/Compiler/Specialization/GenericMethodSpecializer.cs	403	29	IDE0060	"删除未使用的参数 ""resolver"" (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.Runtime/Execution/LegacyNodeExtensions/Declarations/ClassInitRuntimeExtensions.cs	300	59	IDE0060	"删除未使用的参数 ""node"" (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.Runtime/Execution/LegacyNodeExtensions/Declarations/ClassInitRuntimeExtensions.cs	370	63	IDE0060	"删除未使用的参数 ""node"" (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.Runtime/Execution/LegacyNodeExtensions/Declarations/ClassInitRuntimeExtensions.cs	438	13	IDE0059	"不需要对 ""methodBuilder"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Runtime/Execution/LegacyNodeExtensions/Declarations/ClassInitRuntimeExtensions.cs	476	24	IDE0060	"删除未使用的参数 ""node"" (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.Runtime/Execution/LegacyNodeExtensions/Declarations/ClassInitRuntimeExtensions.cs	670	24	IDE0060	"删除未使用的参数 ""node"" (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.Runtime/Execution/LegacyNodeExtensions/Declarations/ClassInitRuntimeExtensions.cs	743	64	IDE0060	"删除未使用的参数 ""node"" (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.Runtime/Execution/LegacyNodeExtensions/Expressions/OperationRuntimeExtensions.cs	19	57	IDE0060	"删除未使用的参数 ""node"" (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.Runtime/Execution/LegacyNodeExtensions/RuntimeValues/AsyncGeneratorLangValue.Split.cs	118	75	IDE0060	"如果未使用的参数 ""args"" 不是已发布的公共 api 的一部分, 请将其删除 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.Runtime/Execution/LegacyNodeExtensions/RuntimeValues/AsyncGeneratorLangValue.Split.cs	118	89	IDE0060	"如果未使用的参数 ""obj"" 不是已发布的公共 api 的一部分, 请将其删除 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.Runtime/Execution/LegacyNodeExtensions/RuntimeValues/AsyncGeneratorLangValue.Split.cs	19	85	IDE0060	"删除未使用的参数 ""local"" (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.Runtime/Execution/LegacyNodeExtensions/RuntimeValues/GeneratorLangValue.Split.cs	18	75	IDE0060	"如果未使用的参数 ""args"" 不是已发布的公共 api 的一部分, 请将其删除 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.Runtime/Execution/LegacyNodeExtensions/RuntimeValues/GeneratorLangValue.Split.cs	18	89	IDE0060	"如果未使用的参数 ""obj"" 不是已发布的公共 api 的一部分, 请将其删除 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.Runtime/Execution/Nodes/FuncLangValue.Execution.cs	84	108	IDE0060	"如果未使用的参数 ""obj"" 不是已发布的公共 api 的一部分, 请将其删除 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.Runtime/ExternProviders/CSharpDllProvider.cs	205	21	IDE0059	"不需要对 ""classNamePart"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Runtime/GlobalFunctions/Implementations/JsonFunction.cs	215	51	IDE0052	可删除私有成员“JsonDeserializeFunction.DefaultOptions”，因为永不会读取分配给它的值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0052)
+Old8Lang.Runtime/GlobalFunctions/Implementations/JsonFunction.cs	322	51	IDE0052	可删除私有成员“JsonDeserializeFromFileFunction.DefaultOptions”，因为永不会读取分配给它的值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0052)
+Old8Lang.Runtime/InstanceMethods/Core/InstanceMethodRegistry.cs	226	61	IDE0059	"不需要对 ""overloadGroup"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Runtime/InstanceMethods/Implementations/List/ListRemoveMethod.cs	34	18	IDE0059	"不需要对 ""isEqual"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Runtime/Interpreter/VariateManager.cs	1528	18	IDE0051	未使用私有成员“VariateManager.InvalidateFunctionCallCache” (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0051)
+Old8Lang.Runtime/Interpreter/VariateManager.cs	82	17	IDE0059	"不需要对 ""projectRoot"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Runtime/Runtime/VMReflectionHelper.cs	383	62	IDE0060	"如果未使用的参数 ""vm"" 不是已发布的公共 api 的一部分, 请将其删除 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.Runtime/Runtime/VMReflectionHelper.cs	383	73	IDE0060	"如果未使用的参数 ""className"" 不是已发布的公共 api 的一部分, 请将其删除 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.Runtime/TypeSystem/GenericTypeInference.cs	29	24	IDE0060	"如果未使用的参数 ""position"" 不是已发布的公共 api 的一部分, 请将其删除 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.Runtime/TypeSystem/GenericTypeInference.cs	458	24	IDE0060	"如果未使用的参数 ""position"" 不是已发布的公共 api 的一部分, 请将其删除 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.Runtime/TypeSystem/TypeInferenceEngine.cs	500	73	IDE0060	"如果未使用的参数 ""localManager"" 不是已发布的公共 api 的一部分, 请将其删除 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.Syntax/AST/Statements/ExternStatement.cs	110	77	IDE0060	"如果未使用的参数 ""isClassImport"" 不是已发布的公共 api 的一部分, 请将其删除 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.Syntax/AST/Statements/ExternStatement.cs	91	62	IDE0060	"如果未使用的参数 ""importAll"" 不是已发布的公共 api 的一部分, 请将其删除 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.Syntax/AST/Statements/NativeStatement.cs	182	14	IDE0060	"如果未使用的参数 ""isAliasImport"" 不是已发布的公共 api 的一部分, 请将其删除 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.Syntax/LangParser/Core/ParserBase.cs	67	22	IDE0051	未使用私有成员“ParserBase.GetSourceContext” (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0051)
+Old8Lang.Syntax/LangParser/LangParser.cs	243	22	IDE0051	未使用私有成员“LangParser.GetSourceContext” (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0051)
+Old8Lang.Syntax/LangParser/Parsers/ClassParser.cs	931	26	IDE0051	未使用私有成员“ClassParser.ParseGenericConstraints” (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0051)
+Old8Lang.Syntax/LangParser/Parsers/FunctionParser.cs	662	26	IDE0051	未使用私有成员“FunctionParser.ParseGenericConstraints” (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0051)
+Old8Lang.Syntax/LangParser/Parsers/LinqParser.cs	271	13	IDE0059	"不需要对 ""firstToken"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Syntax/LangParser/Parsers/LinqParser.cs	94	13	IDE0059	"不需要对 ""firstToken"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Syntax/LangParser/Parsers/PrimaryParser.Collections.cs	26	13	IDE0059	"不需要对 ""savedIndex"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Syntax/LangParser/Parsers/PrimaryParser.Main.cs	63	17	IDE0059	"不需要对 ""leftParenToken"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Syntax/LangParser/Parsers/PrimaryParser.PatternMatching.cs	197	14	IDE0059	"不需要对 ""includeStart"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Syntax/LangParser/Parsers/PrimaryParser.PatternMatching.cs	198	14	IDE0059	"不需要对 ""includeEnd"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Syntax/LangParser/Parsers/StatementParser.Assignment.cs	120	13	IDE0059	"不需要对 ""assumptionType"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Syntax/LangParser/Parsers/StatementParser.Assignment.cs	130	17	IDE0059	"不需要对 ""assumptionType"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Syntax/LangParser/Parsers/StatementParser.Assignment.cs	170	17	IDE0059	"不需要对 ""aliasName"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Syntax/LangParser/Parsers/StatementParser.BlockStatements.cs	240	20	IDE0051	未使用私有成员“StatementParser.SkipAndParseGenericTypeAnnotation” (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0051)
+Old8Lang.Syntax/LangParser/Parsers/StatementParser.ImportAndNative.cs	25	24	IDE0059	"不需要对 ""moduleNamePosition"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Syntax/LangParser/Parsers/StatementParser.Main.cs	226	17	IDE0059	"不需要对 ""peek4"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Tests/Compiler/Async/AsyncFunctionTests.cs	11	40	IDE0052	可删除私有成员“AsyncFunctionTests._output”，因为永不会读取分配给它的值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0052)
+Old8Lang.Tests/Compiler/Async/AsyncGeneratorTests.cs	11	40	IDE0052	可删除私有成员“AsyncGeneratorTests._output”，因为永不会读取分配给它的值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0052)
+Old8Lang.Tests/Compiler/Async/AsyncStreamTests.cs	11	40	IDE0052	可删除私有成员“AsyncStreamTests._output”，因为永不会读取分配给它的值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0052)
+Old8Lang.Tests/Compiler/Async/AwaitTests.cs	11	40	IDE0052	可删除私有成员“AwaitTests._output”，因为永不会读取分配给它的值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0052)
+Old8Lang.Tests/Compiler/Async/SpawnTests.cs	12	40	IDE0052	可删除私有成员“SpawnTests._output”，因为永不会读取分配给它的值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0052)
+Old8Lang.Tests/Compiler/Async/TaskAPITests.cs	11	40	IDE0052	可删除私有成员“TaskAPITests._output”，因为永不会读取分配给它的值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0052)
+Old8Lang.Tests/Compiler/Classes/ClassInstantiationTests.cs	11	40	IDE0052	可删除私有成员“ClassInstantiationTests._output”，因为永不会读取分配给它的值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0052)
+Old8Lang.Tests/Compiler/Classes/ConstructorTests.cs	11	40	IDE0052	可删除私有成员“ConstructorTests._output”，因为永不会读取分配给它的值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0052)
+Old8Lang.Tests/Compiler/Classes/GenericClassTests.cs	11	40	IDE0052	可删除私有成员“GenericClassTests._output”，因为永不会读取分配给它的值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0052)
+Old8Lang.Tests/Compiler/Classes/GenericConstraintExtensionCompilerTests.cs	13	40	IDE0052	可删除私有成员“GenericConstraintExtensionCompilerTests._output”，因为永不会读取分配给它的值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0052)
+Old8Lang.Tests/Compiler/Classes/InheritanceTests.cs	11	40	IDE0052	可删除私有成员“InheritanceTests._output”，因为永不会读取分配给它的值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0052)
+Old8Lang.Tests/Compiler/Classes/InterfaceTests.cs	11	40	IDE0052	可删除私有成员“InterfaceTests._output”，因为永不会读取分配给它的值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0052)
+Old8Lang.Tests/Compiler/Classes/MemberAccessTests.cs	11	40	IDE0052	可删除私有成员“MemberAccessTests._output”，因为永不会读取分配给它的值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0052)
+Old8Lang.Tests/Compiler/Classes/MixinTests.cs	11	40	IDE0052	可删除私有成员“MixinTests._output”，因为永不会读取分配给它的值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0052)
+Old8Lang.Tests/Compiler/Collections/Advanced/CollectionMethodsTests.cs	11	40	IDE0052	可删除私有成员“CollectionMethodsTests._output”，因为永不会读取分配给它的值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0052)
+Old8Lang.Tests/Compiler/Collections/Advanced/ExtendedRangeTests.cs	12	40	IDE0052	可删除私有成员“ExtendedRangeTests._output”，因为永不会读取分配给它的值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0052)
+Old8Lang.Tests/Compiler/Collections/Range/RangeTests.cs	11	40	IDE0052	可删除私有成员“RangeTests._output”，因为永不会读取分配给它的值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0052)
+Old8Lang.Tests/Compiler/EdgeCases/BoundaryTests.cs	11	40	IDE0052	可删除私有成员“BoundaryTests._output”，因为永不会读取分配给它的值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0052)
+Old8Lang.Tests/Compiler/EdgeCases/EmptyInputTests.cs	11	40	IDE0052	可删除私有成员“EmptyInputTests._output”，因为永不会读取分配给它的值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0052)
+Old8Lang.Tests/Compiler/EdgeCases/ExtremeValuesTests.cs	11	40	IDE0052	可删除私有成员“ExtremeValuesTests._output”，因为永不会读取分配给它的值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0052)
+Old8Lang.Tests/Compiler/EdgeCases/TypeErrorsTests.cs	12	40	IDE0052	可删除私有成员“TypeErrorsTests._output”，因为永不会读取分配给它的值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0052)
+Old8Lang.Tests/Compiler/EdgeCases/UnexpectedInputsTests.cs	12	40	IDE0052	可删除私有成员“UnexpectedInputsTests._output”，因为永不会读取分配给它的值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0052)
+Old8Lang.Tests/Compiler/Exceptions/ErrorPropagationTests.cs	11	40	IDE0052	可删除私有成员“ErrorPropagationTests._output”，因为永不会读取分配给它的值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0052)
+Old8Lang.Tests/Compiler/Exceptions/FinallyTests.cs	11	40	IDE0052	可删除私有成员“FinallyTests._output”，因为永不会读取分配给它的值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0052)
+Old8Lang.Tests/Compiler/Exceptions/NestedExceptionTests.cs	11	40	IDE0052	可删除私有成员“NestedExceptionTests._output”，因为永不会读取分配给它的值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0052)
+Old8Lang.Tests/Compiler/Exceptions/ThrowTests.cs	11	40	IDE0052	可删除私有成员“ThrowTests._output”，因为永不会读取分配给它的值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0052)
+Old8Lang.Tests/Compiler/Exceptions/TryCatchTests.cs	11	40	IDE0052	可删除私有成员“TryCatchTests._output”，因为永不会读取分配给它的值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0052)
+Old8Lang.Tests/Compiler/Functions/ClosureTests.cs	11	40	IDE0052	可删除私有成员“ClosureTests._output”，因为永不会读取分配给它的值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0052)
+Old8Lang.Tests/Compiler/Functions/DecoratorCompilerTests.cs	13	40	IDE0052	可删除私有成员“DecoratorCompilerTests._output”，因为永不会读取分配给它的值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0052)
+Old8Lang.Tests/Compiler/Functions/HigherOrderTests.cs	11	40	IDE0052	可删除私有成员“HigherOrderTests._output”，因为永不会读取分配给它的值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0052)
+Old8Lang.Tests/Compiler/Modules/ErrorHandling/CircularDependencyTests.cs	120	14	IDE0059	"不需要对 ""interpreter"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Tests/Compiler/Modules/ErrorHandling/CircularDependencyTests.cs	149	14	IDE0059	"不需要对 ""interpreter"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Tests/Compiler/Modules/ErrorHandling/CircularDependencyTests.cs	310	14	IDE0059	"不需要对 ""interpreter"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Tests/Compiler/Modules/ErrorHandling/CircularDependencyTests.cs	359	14	IDE0059	"不需要对 ""interpreter"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Tests/Compiler/Modules/ErrorHandling/CircularDependencyTests.cs	401	27	IDE0059	"不需要对 ""exception"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Tests/Compiler/Types/EnumTests.cs	11	40	IDE0052	可删除私有成员“EnumTests._output”，因为永不会读取分配给它的值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0052)
+Old8Lang.Tests/Compiler/Types/GenericTypeInferenceTests.cs	11	40	IDE0052	可删除私有成员“GenericTypeInferenceTests._output”，因为永不会读取分配给它的值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0052)
+Old8Lang.Tests/Compiler/Types/TypeConversionTests.cs	11	40	IDE0052	可删除私有成员“TypeConversionTests._output”，因为永不会读取分配给它的值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0052)
+Old8Lang.Tests/Compiler/Unit/TypeConversionILTests.cs	110	50	IDE0059	"不需要对 ""methodBuilder"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Tests/Compiler/Unit/TypeConversionILTests.cs	128	50	IDE0059	"不需要对 ""methodBuilder"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Tests/Compiler/Unit/TypeConversionILTests.cs	146	50	IDE0059	"不需要对 ""methodBuilder"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Tests/Compiler/Unit/TypeConversionILTests.cs	20	50	IDE0059	"不需要对 ""methodBuilder"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Tests/Compiler/Unit/TypeConversionILTests.cs	38	50	IDE0059	"不需要对 ""methodBuilder"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Tests/Compiler/Unit/TypeConversionILTests.cs	56	50	IDE0059	"不需要对 ""methodBuilder"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Tests/Compiler/Unit/TypeConversionILTests.cs	74	50	IDE0059	"不需要对 ""methodBuilder"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Tests/Compiler/Unit/TypeConversionILTests.cs	92	50	IDE0059	"不需要对 ""methodBuilder"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Tests/Interpreter/Classes/ClassInstantiationTests.cs	570	13	IDE0059	"不需要对 ""nextValue2"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Tests/Interpreter/Classes/ConstructorTests.cs	436	13	IDE0059	"不需要对 ""port2"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Tests/Interpreter/Classes/ConstructorTests.cs	438	13	IDE0059	"不需要对 ""port3"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Tests/Interpreter/Classes/MemberAccessTests.cs	374	13	IDE0059	"不需要对 ""result4"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Tests/Interpreter/Classes/MemberAccessTests.cs	376	13	IDE0059	"不需要对 ""result6"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Tests/Interpreter/Classes/MemberAccessTests.cs	441	13	IDE0059	"不需要对 ""circumference2"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Tests/Interpreter/Collections/CollectionConcatTests.cs	26	22	IDE0059	"不需要对 ""interpreter"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Tests/Interpreter/Collections/ListTests.cs	290	13	IDE0059	"不需要对 ""result4"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Tests/Interpreter/Collections/ListTests.cs	645	13	IDE0059	"不需要对 ""result4"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Tests/Interpreter/Collections/ListTests.cs	814	13	IDE0059	"不需要对 ""result4"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Tests/Interpreter/Collections/TupleTests.cs	550	13	IDE0059	"不需要对 ""result4"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Tests/Interpreter/Collections/TupleTests.cs	628	13	IDE0059	"不需要对 ""result4"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Tests/Interpreter/EdgeCases/ExtremeValuesTests.cs	113	13	IDE0059	"不需要对 ""hugeStr"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Tests/Interpreter/Modules/ErrorHandling/CircularDependencyTests.cs	119	14	IDE0059	"不需要对 ""interpreter"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Tests/Interpreter/Modules/ErrorHandling/CircularDependencyTests.cs	148	14	IDE0059	"不需要对 ""interpreter"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Tests/Interpreter/Modules/ErrorHandling/CircularDependencyTests.cs	309	14	IDE0059	"不需要对 ""interpreter"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Tests/Interpreter/Modules/ErrorHandling/CircularDependencyTests.cs	358	14	IDE0059	"不需要对 ""interpreter"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Tests/Interpreter/Modules/ErrorHandling/CircularDependencyTests.cs	400	27	IDE0059	"不需要对 ""exception"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Tests/Interpreter/Performance/PerformanceOptimizationTests.cs	148	24	IDE0059	"不需要对 ""missCount"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Tests/Interpreter/Performance/PerformanceOptimizationTests.cs	49	24	IDE0059	"不需要对 ""missCount"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Tests/Interpreter/Performance/VariableCacheTests.cs	117	35	IDE0059	"不需要对 ""hitRate"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Tests/LanguageServer/Handlers/Navigation/DefinitionHandlerTests.cs	23	13	IDE0059	"不需要对 ""document"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Tests/LanguageServer/Handlers/Visualization/SemanticTokensHandlerTests.cs	173	13	IDE0059	"不需要对 ""request"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Tests/LanguageServer/Services/DebugProfilerServiceTests.cs	213	13	IDE0059	"不需要对 ""session"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Tests/LanguageServer/Services/DebugProfilerServiceTests.cs	78	13	IDE0059	"不需要对 ""session"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Tests/Libraries/MachineLearningLibTests.cs	181	17	IDE0059	"不需要对 ""label"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Tests/Parser/Statement/TryStatementTests.cs	69	14	IDE0059	"不需要对 ""type1"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Tests/Parser/Statement/TryStatementTests.cs	69	21	IDE0059	"不需要对 ""var1"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Tests/Parser/Statement/TryStatementTests.cs	69	36	IDE0059	"不需要对 ""block1"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Tests/Parser/Statement/TryStatementTests.cs	73	14	IDE0059	"不需要对 ""type2"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Tests/Parser/Statement/TryStatementTests.cs	73	21	IDE0059	"不需要对 ""var2"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Tests/Parser/Statement/TryStatementTests.cs	73	36	IDE0059	"不需要对 ""block2"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Tests/VirtualMachine/EdgeCases/VMUnexpectedInputsTests.cs	35	18	IDE0051	未使用私有成员“VMUnexpectedInputsTests.AssertVMThrows” (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0051)
+Old8Lang.Tests/VirtualMachine/Statements/VMDeferStatementTests.cs	277	13	IDE0059	"不需要对 ""lines"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.Tests/VirtualMachine/Types/VMIntersectionTypeTests.cs	14	20	IDE0051	未使用私有成员“VMIntersectionTypeTests.ExecuteVMCode” (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0051)
+Old8Lang.Tests/VirtualMachine/Types/VMStaticMemberTests.cs	14	20	IDE0051	未使用私有成员“VMStaticMemberTests.ExecuteVMCode” (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0051)
+Old8Lang.Tests/VirtualMachine/Types/VMTypeConversionTests.cs	16	20	IDE0051	未使用私有成员“VMTypeConversionTests.ExecuteVMCode” (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0051)
+Old8Lang.Tests/VirtualMachine/Types/VMUnionTypeTests.cs	14	20	IDE0051	未使用私有成员“VMUnionTypeTests.ExecuteVMCode” (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0051)
+Old8Lang.VirtualMachine/Bytecode/BytecodeCompiler.cs	104	49	IDE0052	可删除私有成员“BytecodeCompiler._genericClassSpecializations”，因为永不会读取分配给它的值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0052)
+Old8Lang.VirtualMachine/Bytecode/BytecodeCompiler.cs	109	49	IDE0052	可删除私有成员“BytecodeCompiler._genericFunctionSpecializations”，因为永不会读取分配给它的值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0052)
+Old8Lang.VirtualMachine/Bytecode/BytecodeCompiler.cs	791	31	IDE0060	"如果未使用的参数 ""localIndex"" 不是已发布的公共 api 的一部分, 请将其删除 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.VirtualMachine/Bytecode/Debugger/VmDapServer.cs	1281	66	IDE0060	"删除未使用的参数 ""args"" (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.VirtualMachine/Generators/BytecodeAsyncStreamLangValue.cs	19	37	IDE0052	可删除私有成员“BytecodeAsyncStreamLangValue._vm”，因为永不会读取分配给它的值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0052)
+Old8Lang.VirtualMachine/VM/Helpers/VirtualMachine.Helpers.CallDispatch.cs	251	83	IDE0060	"删除未使用的参数 ""frame"" (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.VirtualMachine/VM/Helpers/VirtualMachine.Helpers.ReflectionAndTasks.cs	15	17	IDE0051	未使用私有成员“VirtualMachine.RegisterTask” (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0051)
+Old8Lang.VirtualMachine/VM/Helpers/VirtualMachine.Helpers.TypeConversion.cs	87	18	IDE0051	未使用私有成员“VirtualMachine.ToBool” (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0051)
+Old8Lang.VirtualMachine/VM/Helpers/VirtualMachine.Helpers.Validation.cs	241	18	IDE0051	未使用私有成员“VirtualMachine.ValidateLogicalOperand” (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0051)
+Old8Lang.VirtualMachine/VM/Instructions/VirtualMachine.Instructions.Arithmetic.cs	13	80	IDE0060	"删除未使用的参数 ""frame"" (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.VirtualMachine/VM/Instructions/VirtualMachine.Instructions.Comparison.cs	12	80	IDE0060	"删除未使用的参数 ""frame"" (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.VirtualMachine/VM/Instructions/VirtualMachine.Instructions.Concurrency.cs	11	81	IDE0060	"删除未使用的参数 ""frame"" (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.VirtualMachine/VM/Instructions/VirtualMachine.Instructions.Container.cs	138	21	IDE0059	"不需要对 ""length"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.VirtualMachine/VM/Instructions/VirtualMachine.Instructions.Container.cs	35	79	IDE0060	"删除未使用的参数 ""frame"" (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.VirtualMachine/VM/Instructions/VirtualMachine.Instructions.Iterator.cs	16	78	IDE0060	"删除未使用的参数 ""frame"" (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.VirtualMachine/VM/Instructions/VirtualMachine.Instructions.Logical.cs	15	77	IDE0060	"删除未使用的参数 ""frame"" (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.VirtualMachine/VM/Instructions/VirtualMachine.Instructions.Main.cs	446	21	IDE0051	未使用私有成员“VirtualMachine.ResolveGlobalValue” (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0051)
+Old8Lang.VirtualMachine/VM/Instructions/VirtualMachine.Instructions.Module.cs	12	76	IDE0060	"删除未使用的参数 ""frame"" (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.VirtualMachine/VM/Instructions/VirtualMachine.Instructions.Thread.cs	13	76	IDE0060	"删除未使用的参数 ""frame"" (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.VirtualMachine/VM/Instructions/VirtualMachine.Instructions.Type.cs	15	74	IDE0060	"删除未使用的参数 ""frame"" (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0060)"
+Old8Lang.VirtualMachine/VM/VirtualMachine.Generators.cs	93	13	IDE0059	"不需要对 ""callerCallStackCount"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.VirtualMachine/Visitors/BytecodeVisitor.Expressions.Async.cs	45	13	IDE0059	"不需要对 ""function"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.VirtualMachine/Visitors/BytecodeVisitor.Expressions.Async.cs	48	13	IDE0059	"不需要对 ""funcIndex"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.VirtualMachine/Visitors/BytecodeVisitor.Generics.cs	623	21	IDE0051	未使用私有成员“BytecodeVisitor.GetCallReturnTypeName” (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0051)
+Old8Lang.VirtualMachine/Visitors/BytecodeVisitor.Statements.ControlFlow.cs	15	13	IDE0059	"不需要对 ""endLabel"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.VirtualMachine/Visitors/BytecodeVisitor.Statements.Exception.cs	31	13	IDE0059	"不需要对 ""catchStart"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.VirtualMachine/Visitors/BytecodeVisitor.Statements.Exception.cs	32	13	IDE0059	"不需要对 ""catchEnd"" 赋值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0059)"
+Old8Lang.VirtualMachine/Visitors/BytecodeVisitor.cs	23	39	IDE0052	可删除私有成员“BytecodeVisitor._deferBlocks”，因为永不会读取分配给它的值 (https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0052)

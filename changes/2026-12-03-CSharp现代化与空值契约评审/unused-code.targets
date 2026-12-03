@@ -1,0 +1,6 @@
+<Project>
+  <!-- 仅在显式传入 CustomAfterMicrosoftCommonTargets 时启用本次评审规则。 -->
+  <ItemGroup>
+    <EditorConfigFiles Include="$(MSBuildThisFileDirectory)unused-code.globalconfig" />
+  </ItemGroup>
+</Project>

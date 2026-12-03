@@ -1,0 +1,5 @@
+<Project>
+  <ItemGroup>
+    <EditorConfigFiles Include="$(MSBuildThisFileDirectory)quality-review.globalconfig" />
+  </ItemGroup>
+</Project>

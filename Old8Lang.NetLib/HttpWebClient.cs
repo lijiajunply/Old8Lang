@@ -304,7 +304,7 @@ public class HttpResponse
     /// <summary>
     /// 响应头
     /// </summary>
-    public Dictionary<string, string> Headers { get; set; } = new Dictionary<string, string>();
+    public Dictionary<string, string> Headers { get; set; } = new();
 
     /// <summary>
     /// 是否成功
