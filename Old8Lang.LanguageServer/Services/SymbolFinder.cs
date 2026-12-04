@@ -384,23 +384,6 @@ public class SymbolFinder
         return null;
     }
 
-    private static int FindTokenIndex(List<LangToken> tokens, LangToken target)
-    {
-        for (int i = 0; i < tokens.Count; i++)
-        {
-            var t = tokens[i];
-            if (t.Line == target.Line &&
-                t.Column == target.Column &&
-                t.Value == target.Value &&
-                t.Type == target.Type)
-            {
-                return i;
-            }
-        }
-
-        return -1;
-    }
-
     private static bool IsSameLocation(SourceLocation loc, string uri, int line, int column) =>
         loc.Uri == uri && loc.Line == line && loc.Column == column;
 

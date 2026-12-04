@@ -109,7 +109,7 @@ public class SerializationExamples
             Tags = ["产品经理"]
         };
 
-        var clone = original.DeepClone();
+        var clone = original.DeepClone() ?? throw new InvalidOperationException("克隆结果为空。");
         clone.Name = "王五";
         clone.Tags.Add("设计师");
 
@@ -145,7 +145,7 @@ public class SerializationExamples
         sw.Stop();
 
         Console.WriteLine($"反序列化 1000 个对象耗时: {sw.ElapsedMilliseconds} ms");
-        Console.WriteLine($"验证: {result.Count == testData.Count}\n");
+        Console.WriteLine($"验证: {result?.Count == testData.Count}\n");
     }
 }
 

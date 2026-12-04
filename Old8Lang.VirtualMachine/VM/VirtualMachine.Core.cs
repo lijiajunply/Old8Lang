@@ -46,7 +46,6 @@ public partial class VirtualMachine : IVirtualMachine
 
     // Task 管理
     private readonly Dictionary<int, TaskLangValue> _tasks = new();
-    private int _nextTaskId = 1;
 
     // Generator 管理
     private readonly Dictionary<int, GeneratorState> _generators = new();

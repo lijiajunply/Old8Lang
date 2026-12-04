@@ -35,7 +35,7 @@ internal static partial class LinqExpressionRuntimeExtensions
 
         // 预先声明循环内使用的局部变量
         var currentLocal = ilGenerator.DeclareLocal(typeof(object));
-        var rangeVarLocal = node.GetOrCreateRangeVariable(ilGenerator, local, node.FromClause.RangeVariable);
+        GetOrCreateRangeVariable(ilGenerator, local, node.FromClause.RangeVariable);
         // 循环标签
         var loopStart = ilGenerator.DefineLabel();
         var loopEnd = ilGenerator.DefineLabel();
@@ -61,7 +61,7 @@ internal static partial class LinqExpressionRuntimeExtensions
 
         // 检查条件是否为真（需要按条件类型装箱：语言值比较返回的是原生 bool）
         var conditionType = whereClause.Condition.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
-        node.GenerateIsTruthy(ilGenerator, conditionType);
+        GenerateIsTruthy(ilGenerator, conditionType);
 
         // 如果条件为假，跳过添加
         var skipAdd = ilGenerator.DefineLabel();
@@ -105,7 +105,7 @@ internal static partial class LinqExpressionRuntimeExtensions
         // 预先声明循环内使用的局部变量
         var currentLocal = ilGenerator.DeclareLocal(typeof(object));
         var projectionLocal = ilGenerator.DeclareLocal(typeof(LangValueType));
-        var rangeVarLocal = node.GetOrCreateRangeVariable(ilGenerator, local, node.FromClause.RangeVariable);
+        GetOrCreateRangeVariable(ilGenerator, local, node.FromClause.RangeVariable);
 
         // 循环标签
         var loopStart = ilGenerator.DefineLabel();
@@ -132,7 +132,7 @@ internal static partial class LinqExpressionRuntimeExtensions
 
         var projectionType = selectClause.Projection.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
         if (projectionType.IsValueType) ilGenerator.Emit(OpCodes.Box, projectionType);
-        node.GenerateConvertToLangValue(ilGenerator);
+        GenerateConvertToLangValue(ilGenerator);
 
         // 保存投影结果
         ilGenerator.Emit(OpCodes.Stloc, projectionLocal);
@@ -140,7 +140,7 @@ internal static partial class LinqExpressionRuntimeExtensions
         // 添加到结果列表
         ilGenerator.Emit(OpCodes.Ldloc, resultLocal);
         ilGenerator.Emit(OpCodes.Ldloc, projectionLocal);
-        node.GenerateConvertFromLangValue(ilGenerator);
+        GenerateConvertFromLangValue(ilGenerator);
         ilGenerator.Emit(OpCodes.Callvirt, typeof(List<object>).GetMethod("Add")!);
 
         // 继续循环
@@ -228,7 +228,7 @@ internal static partial class LinqExpressionRuntimeExtensions
 
         // 预先声明循环内使用的局部变量
         var currentLocal = ilGenerator.DeclareLocal(typeof(object));
-        var rangeVarLocal = node.GetOrCreateRangeVariable(ilGenerator, local, node.FromClause.RangeVariable);
+        GetOrCreateRangeVariable(ilGenerator, local, node.FromClause.RangeVariable);
 
         // 循环标签
         var loopStart = ilGenerator.DefineLabel();
@@ -254,7 +254,7 @@ internal static partial class LinqExpressionRuntimeExtensions
         letClause.Expression.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
         var letType = letClause.Expression.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
         if (letType.IsValueType) ilGenerator.Emit(OpCodes.Box, letType);
-        node.GenerateConvertToLangValue(ilGenerator);
+        GenerateConvertToLangValue(ilGenerator);
         var letVarLocal = BindLinqVariable(ilGenerator, local, letClause.Variable);
         ilGenerator.Emit(OpCodes.Stloc, letVarLocal);
 
@@ -298,7 +298,7 @@ internal static partial class LinqExpressionRuntimeExtensions
         var currentLocal = ilGenerator.DeclareLocal(typeof(object));
         var keyLocal = ilGenerator.DeclareLocal(typeof(object));
         var elementLocal = ilGenerator.DeclareLocal(typeof(object));
-        var rangeVarLocal = node.GetOrCreateRangeVariable(ilGenerator, local, node.FromClause.RangeVariable);
+        GetOrCreateRangeVariable(ilGenerator, local, node.FromClause.RangeVariable);
 
         // 循环标签
         var loopStart = ilGenerator.DefineLabel();
@@ -392,7 +392,7 @@ internal static partial class LinqExpressionRuntimeExtensions
         ilGenerator.Emit(OpCodes.Stloc, resultLocal);
 
         // 获取或创建范围变量
-        var outerRangeVarLocal = node.GetOrCreateRangeVariable(ilGenerator, local, node.FromClause.RangeVariable);
+        var outerRangeVarLocal = GetOrCreateRangeVariable(ilGenerator, local, node.FromClause.RangeVariable);
 
         // 预先声明循环内使用的局部变量（避免在循环内重复声明）
         var outerIndexLocal = ilGenerator.DeclareLocal(typeof(int));
@@ -455,7 +455,7 @@ internal static partial class LinqExpressionRuntimeExtensions
 
         // 计算外部键
         joinClause.OuterKeyExpression.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        node.EmitUnwrapQueryExpression(joinClause.OuterKeyExpression, ilGenerator, local);
+        EmitUnwrapQueryExpression(joinClause.OuterKeyExpression, ilGenerator, local);
         ilGenerator.Emit(OpCodes.Stloc, outerKeyLocal);
         var innerRangeVarLocal = BindLinqVariable(ilGenerator, local, joinClause.RangeVariable);
 
@@ -486,12 +486,12 @@ internal static partial class LinqExpressionRuntimeExtensions
 
             // 设置内部范围变量
             ilGenerator.Emit(OpCodes.Ldloc, innerItemLocal);
-            node.GenerateConvertToLangValue(ilGenerator);
+            GenerateConvertToLangValue(ilGenerator);
             ilGenerator.Emit(OpCodes.Stloc, innerRangeVarLocal);
 
             // 计算内部键
             joinClause.InnerKeyExpression.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-            node.EmitUnwrapQueryExpression(joinClause.InnerKeyExpression, ilGenerator, local);
+            EmitUnwrapQueryExpression(joinClause.InnerKeyExpression, ilGenerator, local);
             ilGenerator.Emit(OpCodes.Stloc, innerKeyLocal);
 
             // 比较键
@@ -554,12 +554,12 @@ internal static partial class LinqExpressionRuntimeExtensions
 
             // 设置内部范围变量
             ilGenerator.Emit(OpCodes.Ldloc, innerItemLocal);
-            node.GenerateConvertToLangValue(ilGenerator);
+            GenerateConvertToLangValue(ilGenerator);
             ilGenerator.Emit(OpCodes.Stloc, innerRangeVarLocal);
 
             // 计算内部键
             joinClause.InnerKeyExpression.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-            node.EmitUnwrapQueryExpression(joinClause.InnerKeyExpression, ilGenerator, local);
+            EmitUnwrapQueryExpression(joinClause.InnerKeyExpression, ilGenerator, local);
             ilGenerator.Emit(OpCodes.Stloc, innerKeyLocal);
 
             // 比较键
@@ -633,7 +633,7 @@ internal static partial class LinqExpressionRuntimeExtensions
         ilGenerator.Emit(OpCodes.Call, typeof(LinqCompilerHelper).GetMethod("ConvertToEnumerable")!);
     }
 
-    private static void EmitUnwrapQueryExpression(this LinqExpression node, LangExpression expression,
+    private static void EmitUnwrapQueryExpression(LangExpression expression,
         ILGenerator il, LocalManager local)
     {
         var type = expression.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
@@ -647,7 +647,7 @@ internal static partial class LinqExpressionRuntimeExtensions
     {
         void Bind(string name, bool primary)
         {
-            var slot = node.GetOrCreateRangeVariable(ilGenerator, local, name);
+            var slot = GetOrCreateRangeVariable(ilGenerator, local, name);
             ilGenerator.Emit(OpCodes.Ldloc, row);
             ilGenerator.Emit(OpCodes.Ldstr, name);
             ilGenerator.Emit(primary ? OpCodes.Ldc_I4_1 : OpCodes.Ldc_I4_0);
@@ -669,7 +669,7 @@ internal static partial class LinqExpressionRuntimeExtensions
     /// <summary>
     /// 获取或创建范围变量的局部变量
     /// </summary>
-    internal static LocalBuilder GetOrCreateRangeVariable(this LinqExpression node, ILGenerator ilGenerator, LocalManager local, string variableName)
+    internal static LocalBuilder GetOrCreateRangeVariable(ILGenerator ilGenerator, LocalManager local, string variableName)
     {
         // 检查是否已经存在
         var existingVar = local.GetLocalVar(variableName);
@@ -687,7 +687,7 @@ internal static partial class LinqExpressionRuntimeExtensions
     /// <summary>
     /// 将结果转换为 ListLangValue
     /// </summary>
-    internal static void ConvertToListLangValue(this LinqExpression node, ILGenerator ilGenerator, LocalManager local)
+    internal static void ConvertToListLangValue(ILGenerator ilGenerator)
     {
         // 栈顶是 List<object> 或 IEnumerable
         // 需要转换为 ListLangValue
@@ -699,7 +699,7 @@ internal static partial class LinqExpressionRuntimeExtensions
     /// <summary>
     /// 生成将 object 转换为 LangValueType 的 IL 代码
     /// </summary>
-    internal static void GenerateConvertToLangValue(this LinqExpression node, ILGenerator ilGenerator)
+    internal static void GenerateConvertToLangValue(ILGenerator ilGenerator)
     {
         // 调用辅助方法
         ilGenerator.Emit(OpCodes.Call, typeof(LinqCompilerHelper).GetMethod("ConvertToLangValue")!);
@@ -708,7 +708,7 @@ internal static partial class LinqExpressionRuntimeExtensions
     /// <summary>
     /// 生成将 LangValueType 转换为 object 的 IL 代码
     /// </summary>
-    internal static void GenerateConvertFromLangValue(this LinqExpression node, ILGenerator ilGenerator)
+    internal static void GenerateConvertFromLangValue(ILGenerator ilGenerator)
     {
         // 调用辅助方法
         ilGenerator.Emit(OpCodes.Call, typeof(LinqCompilerHelper).GetMethod("ConvertFromLangValue")!);
@@ -717,7 +717,7 @@ internal static partial class LinqExpressionRuntimeExtensions
     /// <summary>
     /// 生成判断 LangValueType 是否为真的 IL 代码
     /// </summary>
-    internal static void GenerateIsTruthy(this LinqExpression node, ILGenerator ilGenerator, Type conditionType)
+    internal static void GenerateIsTruthy(ILGenerator ilGenerator, Type conditionType)
     {
         // 条件可能是 LangValueType（语言值比较）也可能是原生 bool（object 静态类型的比较），
         // 值类型必须先装箱；运行期助手统一接受 object?。

@@ -555,7 +555,7 @@ public static class DotOperatorILHelper
             "WhenAny" => GenerateTaskWhenAny(instance, ilGenerator, local),
             "WaitAll" => GenerateTaskWaitAll(instance, ilGenerator, local),
             "WaitAny" => GenerateTaskWaitAny(instance, ilGenerator, local),
-            "Completed" => GenerateTaskCompleted(instance, ilGenerator, local),
+            "Completed" => GenerateTaskCompleted(instance, ilGenerator),
             // 未知的 Task 静态方法不能「什么都不发射却声明返回 Task<object>」：
             // 那样调用方会按有一个返回值来用栈，生成无效 IL。
             _ => throw new InvalidOperationError(instance,
@@ -842,7 +842,7 @@ public static class DotOperatorILHelper
     /// <summary>
     /// 生成 Task.Completed 的 IL 代码
     /// </summary>
-    internal static Type GenerateTaskCompleted(Instance instance, ILGenerator ilGenerator, LocalManager local)
+    internal static Type GenerateTaskCompleted(Instance instance, ILGenerator ilGenerator)
     {
         if (instance.Ids.Count != 0)
         {

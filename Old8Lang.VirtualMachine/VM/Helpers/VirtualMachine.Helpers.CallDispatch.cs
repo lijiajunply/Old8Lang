@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Bytecode.Closures;
 using Old8Lang.Bytecode.Core;
@@ -248,7 +249,7 @@ public partial class VirtualMachine
         InvokeResolvedFunction(namedFunction, normalizedNamedArgs, namedClosureEnvironment, namedClosureConstantPool);
     }
 
-    private void ExecuteCallDynamicInstruction(Instruction instruction, CallFrame frame)
+    private void ExecuteCallDynamicInstruction(Instruction instruction)
     {
         int argCount = instruction.IntOperand;
 
@@ -392,10 +393,10 @@ public partial class VirtualMachine
     }
 
     private bool TryResolveCallableFunction(CallFrame frame, string funcName, int functionIndexHint,
-        SourcePosition position, out FunctionMetadata function, out ClosureEnvironment? closureEnvironment,
+        SourcePosition position, [NotNullWhen(true)] out FunctionMetadata? function, out ClosureEnvironment? closureEnvironment,
         out ConstantPool? closureConstantPool)
     {
-        function = null!;
+        function = null;
         closureEnvironment = null;
         closureConstantPool = null;
 
@@ -498,9 +499,9 @@ public partial class VirtualMachine
         return false;
     }
 
-    private bool TryResolveClassByName(string className, out ClassMetadata classMetadata)
+    private bool TryResolveClassByName(string className, [NotNullWhen(true)] out ClassMetadata? classMetadata)
     {
-        classMetadata = null!;
+        classMetadata = null;
 
         if (TryGetGlobalValue(className, out var globalValue) && globalValue is ClassMetadata globalClassMetadata)
         {

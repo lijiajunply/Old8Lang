@@ -181,7 +181,6 @@ public class SymbolScope
         var seen = new HashSet<string>(StringComparer.Ordinal);
 
         var enclosingMethod = scope.FindEnclosingMethod();
-        var enclosingClass = scope.FindEnclosingClass();
 
         var current = scope;
         while (current != null)

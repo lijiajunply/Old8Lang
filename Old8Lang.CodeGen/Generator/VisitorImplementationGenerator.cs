@@ -18,7 +18,7 @@ public class VisitorImplementationGenerator(List<AstNodeInfo> nodes)
         var sb = new StringBuilder();
 
         AppendFileHeader(sb, "InterpreterVisitor");
-        AppendUsings(sb, isInterpreter: true);
+        AppendUsings(sb);
 
         sb.AppendLine("namespace Old8Lang.AST.Visitor;");
         sb.AppendLine();
@@ -45,7 +45,7 @@ public class VisitorImplementationGenerator(List<AstNodeInfo> nodes)
         var sb = new StringBuilder();
 
         AppendFileHeader(sb, "CompilerVisitor");
-        AppendUsings(sb, isInterpreter: false);
+        AppendUsings(sb);
 
         sb.AppendLine("namespace Old8Lang.AST.Visitor;");
         sb.AppendLine();
@@ -72,7 +72,7 @@ public class VisitorImplementationGenerator(List<AstNodeInfo> nodes)
         var sb = new StringBuilder();
 
         AppendFileHeader(sb, "TypeInferenceVisitor");
-        AppendUsings(sb, isInterpreter: false);
+        AppendUsings(sb);
 
         sb.AppendLine("namespace Old8Lang.AST.Visitor;");
         sb.AppendLine();
@@ -101,7 +101,7 @@ public class VisitorImplementationGenerator(List<AstNodeInfo> nodes)
         sb.AppendLine();
     }
 
-    private void AppendUsings(StringBuilder sb, bool isInterpreter)
+    private void AppendUsings(StringBuilder sb)
     {
         // 完整的 using 语句列表
         sb.AppendLine("using Old8Lang.AST.Expression;");

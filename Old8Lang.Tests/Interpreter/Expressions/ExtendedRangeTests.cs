@@ -28,7 +28,7 @@ public class ExtendedRangeTests
         Assert.NotNull(rangeResult);
         Assert.IsType<ArrayLangValue>(rangeResult);
 
-        var array = ((ArrayLangValue)rangeResult).GetItems().ToList();
+        var array = Assert.IsAssignableFrom<ArrayLangValue>(rangeResult).GetItems().ToList();
         Assert.Equal(5, array.Count);
         Assert.Equal(1, ((IntLangValue)array[0]).Value);
         Assert.Equal(5, ((IntLangValue)array[4]).Value);
@@ -52,7 +52,7 @@ public class ExtendedRangeTests
         Assert.NotNull(rangeResult);
         Assert.IsType<ArrayLangValue>(rangeResult);
 
-        var array = ((ArrayLangValue)rangeResult).GetItems().ToList();
+        var array = Assert.IsAssignableFrom<ArrayLangValue>(rangeResult).GetItems().ToList();
         Assert.Equal(4, array.Count);
         Assert.Equal(1, ((IntLangValue)array[0]).Value);
         Assert.Equal(4, ((IntLangValue)array[3]).Value);
@@ -76,7 +76,7 @@ public class ExtendedRangeTests
         Assert.NotNull(rangeResult);
         Assert.IsType<ArrayLangValue>(rangeResult);
 
-        var array = ((ArrayLangValue)rangeResult).GetItems().ToList();
+        var array = Assert.IsAssignableFrom<ArrayLangValue>(rangeResult).GetItems().ToList();
         Assert.Equal(4, array.Count);
         Assert.Equal(2, ((IntLangValue)array[0]).Value);
         Assert.Equal(5, ((IntLangValue)array[3]).Value);
@@ -100,7 +100,7 @@ public class ExtendedRangeTests
         Assert.NotNull(rangeResult);
         Assert.IsType<ArrayLangValue>(rangeResult);
 
-        var array = ((ArrayLangValue)rangeResult).GetItems().ToList();
+        var array = Assert.IsAssignableFrom<ArrayLangValue>(rangeResult).GetItems().ToList();
         Assert.Equal(3, array.Count);
         Assert.Equal(2, ((IntLangValue)array[0]).Value);
         Assert.Equal(4, ((IntLangValue)array[2]).Value);
@@ -122,7 +122,7 @@ public class ExtendedRangeTests
         Assert.NotNull(rangeResult);
         Assert.IsType<ArrayLangValue>(rangeResult);
 
-        var array = ((ArrayLangValue)rangeResult).GetItems().ToList();
+        var array = Assert.IsAssignableFrom<ArrayLangValue>(rangeResult).GetItems().ToList();
         Assert.Single(array);
         Assert.Equal(3, ((IntLangValue)array[0]).Value);
     }
@@ -145,7 +145,7 @@ public class ExtendedRangeTests
         Assert.NotNull(rangeResult);
         Assert.IsType<ArrayLangValue>(rangeResult);
 
-        var array = ((ArrayLangValue)rangeResult).GetItems().ToList();
+        var array = Assert.IsAssignableFrom<ArrayLangValue>(rangeResult).GetItems().ToList();
         Assert.Equal(3, array.Count);
         Assert.Equal(-1, ((IntLangValue)array[0]).Value);
         Assert.Equal(0, ((IntLangValue)array[1]).Value);
@@ -172,12 +172,12 @@ public class ExtendedRangeTests
         var result1 = interpreter.Manager.GetValue(new LangId("result1"));
         var result2 = interpreter.Manager.GetValue(new LangId("result2"));
 
-        var array1 = ((ArrayLangValue)result1).GetItems().ToList();
+        var array1 = Assert.IsAssignableFrom<ArrayLangValue>(result1).GetItems().ToList();
         Assert.Equal(5, array1.Count);
         Assert.Equal(10, ((IntLangValue)array1[0]).Value);
         Assert.Equal(14, ((IntLangValue)array1[4]).Value);
 
-        var array2 = ((ArrayLangValue)result2).GetItems().ToList();
+        var array2 = Assert.IsAssignableFrom<ArrayLangValue>(result2).GetItems().ToList();
         Assert.Equal(5, array2.Count);
         Assert.Equal(11, ((IntLangValue)array2[0]).Value);
         Assert.Equal(15, ((IntLangValue)array2[4]).Value);

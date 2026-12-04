@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
@@ -41,7 +42,7 @@ public sealed class DebugExpressionEvaluator
     /// <param name="result">求值结果（统一 CLR 表示）</param>
     /// <param name="error">失败原因</param>
     /// <returns>是否成功</returns>
-    public bool TryEvaluate(string expression, IDebugVariableProvider provider, out object? result, out string? error)
+    public bool TryEvaluate(string expression, IDebugVariableProvider provider, out object? result, [NotNullWhen(false)] out string? error)
     {
         ArgumentNullException.ThrowIfNull(provider);
         result = null;
@@ -732,7 +733,7 @@ public sealed class DebugExpressionEvaluator
         {
             case "ContainsKey":
                 RequireArgumentCount(name, arguments, 1);
-                return dictionary.Contains(arguments[0]);
+                return DebugValueAccess.Contains(dictionary, arguments[0]);
             case "Count":
                 RequireArgumentCount(name, arguments, 0);
                 return dictionary.Count;

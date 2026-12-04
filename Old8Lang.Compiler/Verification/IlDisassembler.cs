@@ -78,7 +78,7 @@ public static class IlDisassembler
             sb.Append(": ");
             sb.Append(op.Name);
 
-            var token = 0;
+            int token;
             switch (op.OperandType)
             {
                 case OperandType.InlineNone:

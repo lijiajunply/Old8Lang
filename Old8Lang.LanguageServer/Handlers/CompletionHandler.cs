@@ -320,52 +320,6 @@ public class CompletionHandler(DocumentManager documentManager, WorkspaceIndex? 
         });
     }
 
-    private static IEnumerable<CompletionItem> GetSymbolCompletions(
-        Dictionary<string, Models.SymbolInfo> symbolTable)
-    {
-        return symbolTable.Values.Select(symbol =>
-        {
-            // 根据符号类型构建不同的 CompletionItem
-            if (symbol.Kind == Models.SymbolKind.Function || symbol.Kind == Models.SymbolKind.Method)
-            {
-                // 函数/方法：使用 Snippet 格式
-                return new CompletionItem
-                {
-                    Label = symbol.Name,
-                    Kind = ConvertSymbolKind(symbol.Kind),
-                    Detail = BuildSimpleFunctionSignature(symbol),
-                    Documentation = symbol.Documentation,
-                    InsertText = $"{symbol.Name}($0)",
-                    InsertTextFormat = InsertTextFormat.Snippet
-                };
-            }
-            else if (symbol.Kind == Models.SymbolKind.Class)
-            {
-                // 类：普通文本
-                return new CompletionItem
-                {
-                    Label = symbol.Name,
-                    Kind = ConvertSymbolKind(symbol.Kind),
-                    Detail = $"class {symbol.Name}",
-                    Documentation = symbol.Documentation,
-                    InsertText = symbol.Name
-                };
-            }
-            else
-            {
-                // 其他符号（变量、常量等）：普通文本
-                return new CompletionItem
-                {
-                    Label = symbol.Name,
-                    Kind = ConvertSymbolKind(symbol.Kind),
-                    Detail = symbol.Type ?? symbol.Kind.ToString(),
-                    Documentation = symbol.Documentation,
-                    InsertText = symbol.Name
-                };
-            }
-        });
-    }
-
     /// <summary>
     /// 构建简单的函数签名字符串（不包含参数详情）
     /// </summary>

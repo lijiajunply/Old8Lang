@@ -175,7 +175,7 @@ public partial class CompilerVisitor
         bool anyFallbackCase = false;
         foreach (var c in node.Cases)
         {
-            if (!CanCompileMatchCaseNatively(c, matchValueType, local))
+            if (!CanCompileMatchCaseNatively(c, matchValueType))
             {
                 anyFallbackCase = true;
                 break;
@@ -215,7 +215,7 @@ public partial class CompilerVisitor
             var shadowedLocals = new Dictionary<string, (LocalBuilder Local, Type? Type)>();
             var addedBindings = new List<string>();
 
-            if (CanCompileMatchCaseNatively(matchCase, matchValueType, local))
+            if (CanCompileMatchCaseNatively(matchCase, matchValueType))
             {
                 EmitNativeMatchCaseCheckAndBind(
                     matchCase,
@@ -315,7 +315,7 @@ public partial class CompilerVisitor
         }
     }
 
-    private static bool CanCompileMatchCaseNatively(MatchCase matchCase, Type matchValueType, LocalManager local)
+    private static bool CanCompileMatchCaseNatively(MatchCase matchCase, Type matchValueType)
     {
         switch (matchCase.Type)
         {

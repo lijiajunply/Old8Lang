@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Old8Lang.AST.Statement;
 
 namespace Old8Lang.ModuleSystem.Loading;
@@ -16,7 +17,7 @@ public class CacheManager
     /// <param name="modulePath">模块绝对路径</param>
     /// <param name="cachedBlock">缓存的模块代码块</param>
     /// <returns>是否存在缓存</returns>
-    public bool TryGetCached(string modulePath, out BlockStatement? cachedBlock)
+    public bool TryGetCached(string modulePath, [NotNullWhen(true)] out BlockStatement? cachedBlock)
     {
         lock (_cacheLock)
         {
@@ -31,6 +32,7 @@ public class CacheManager
     /// <param name="block">模块代码块</param>
     public void AddToCache(string modulePath, BlockStatement block)
     {
+        ArgumentNullException.ThrowIfNull(block);
         lock (_cacheLock)
         {
             _moduleCache[modulePath] = block;

@@ -22,9 +22,6 @@ public partial class PrimaryParser
             return new ListLiteralExpression([], position);
         }
 
-        // 保存当前位置，用于判断是列表还是字典
-        var savedIndex = CurrentIndex;
-
         // 解析第一个表达式
         var firstExpr = expressionParserFactory().ParseExpression();
 

@@ -25,16 +25,19 @@ public class MqttClientWrapper : IDisposable, IAsyncDisposable
     /// <summary>
     /// 当收到消息时触发 (Topic, Payload)
     /// </summary>
+    /// <remarks>订阅者按注册顺序依次等待；某个订阅者失败时停止后续调用并传播异常。</remarks>
     public event Func<string, string, Task>? MessageReceivedAsync;
 
     /// <summary>
     /// 当连接成功时触发
     /// </summary>
+    /// <remarks>订阅者按注册顺序依次等待；某个订阅者失败时停止后续调用并传播异常。</remarks>
     public event Func<Task>? ConnectedAsync;
 
     /// <summary>
     /// 当连接断开时触发
     /// </summary>
+    /// <remarks>订阅者按注册顺序依次等待；某个订阅者失败时停止后续调用并传播异常。</remarks>
     public event Func<Task>? DisconnectedAsync;
 
     /// <summary>
@@ -47,14 +50,15 @@ public class MqttClientWrapper : IDisposable, IAsyncDisposable
     /// </summary>
     /// <param name="server">服务器地址</param>
     /// <param name="port">端口</param>
-    public MqttClientWrapper(string server, int port)
+    public MqttClientWrapper(string server, int port) : this(server, port, new MqttFactory().CreateMqttClient())
+    {
+    }
+
+    internal MqttClientWrapper(string server, int port, IMqttClient client)
     {
         _server = server;
         _port = port;
-
-        // 创建客户端实例
-        var factory = new MqttFactory();
-        _client = factory.CreateMqttClient();
+        _client = client;
 
         // 内部挂载事件处理
         ConfigureInternalHandlers();
@@ -64,18 +68,12 @@ public class MqttClientWrapper : IDisposable, IAsyncDisposable
     {
         _client.ConnectedAsync += async _ =>
         {
-            if (ConnectedAsync != null)
-            {
-                await ConnectedAsync.Invoke();
-            }
+            await InvokeHandlersAsync(ConnectedAsync);
         };
 
         _client.DisconnectedAsync += async _ =>
         {
-            if (DisconnectedAsync != null)
-            {
-                await DisconnectedAsync.Invoke();
-            }
+            await InvokeHandlersAsync(DisconnectedAsync);
         };
 
         _client.ApplicationMessageReceivedAsync += async e =>
@@ -86,14 +84,24 @@ public class MqttClientWrapper : IDisposable, IAsyncDisposable
                 ? Encoding.UTF8.GetString(e.ApplicationMessage.PayloadSegment)
                 : string.Empty;
 
-            if (MessageReceivedAsync != null)
+            var handlers = MessageReceivedAsync;
+            if (handlers is not null)
             {
-                await MessageReceivedAsync.Invoke(topic, payload);
+                foreach (Func<string, string, Task> handler in handlers.GetInvocationList())
+                    await handler(topic, payload);
             }
 
             // 确认收到消息 (如果是 QoS 1/2 需要自动 ACK，MQTTnet 默认行为通常是 AutoAcknowledge)
             // e.AutoAcknowledge = true; 
         };
+    }
+
+    // 订阅者按注册顺序执行；失败时停止并将异常传给 MQTTnet。
+    private static async Task InvokeHandlersAsync(Func<Task>? handlers)
+    {
+        if (handlers is null) return;
+        foreach (Func<Task> handler in handlers.GetInvocationList())
+            await handler();
     }
 
     /// <summary>
@@ -139,22 +147,15 @@ public class MqttClientWrapper : IDisposable, IAsyncDisposable
     }
 
     /// <summary>
-    /// 断开连接
+    /// 断开连接；取消和断开失败会向调用方传播。
     /// </summary>
     public async Task DisconnectAsync(CancellationToken ct = default)
     {
         if (!IsConnected) return;
 
-        try
-        {
-            await _client.DisconnectAsync(new MqttClientDisconnectOptionsBuilder()
-                .WithReason(MqttClientDisconnectOptionsReason.NormalDisconnection)
-                .Build(), ct);
-        }
-        catch (Exception)
-        {
-            // ignored
-        }
+        await _client.DisconnectAsync(new MqttClientDisconnectOptionsBuilder()
+            .WithReason(MqttClientDisconnectOptionsReason.NormalDisconnection)
+            .Build(), ct);
     }
 
     /// <summary>
@@ -226,13 +227,15 @@ public class MqttClientWrapper : IDisposable, IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         // 如果还连着，先优雅断开
-        if (IsConnected)
+        try
         {
-            await DisconnectAsync();
+            if (IsConnected)
+                await DisconnectAsync();
         }
-
-        _client.Dispose();
-
-        GC.SuppressFinalize(this);
+        finally
+        {
+            _client.Dispose();
+            GC.SuppressFinalize(this);
+        }
     }
 }

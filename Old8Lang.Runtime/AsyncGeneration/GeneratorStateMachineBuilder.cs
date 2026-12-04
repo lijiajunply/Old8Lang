@@ -29,8 +29,8 @@ public static class GeneratorStateMachineBuilder
         // 2. 创建执行器
         var executor = new FlatGeneratorExecutor(function, scanResult);
 
-        // 3. 创建并返回状态机（传入 null 作为 FuncInit）
-        return new GeneratorStateMachine(null!, manager, executor);
+        // 3. 执行器已包含函数，无需虚构 FuncInit。
+        return new GeneratorStateMachine(manager, executor);
     }
 
     /// <summary>

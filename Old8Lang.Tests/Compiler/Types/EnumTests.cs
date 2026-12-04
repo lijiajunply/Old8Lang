@@ -1,15 +1,12 @@
 using Old8Lang.Interpreter;
-using Xunit.Abstractions;
 
 namespace Old8Lang.Tests.Compiler.Types;
 
 /// <summary>
 /// IL 模式下的类型系统测试 - 枚举
 /// </summary>
-public class EnumTests(ITestOutputHelper output)
+public class EnumTests
 {
-    private readonly ITestOutputHelper _output = output;
-
     [Fact]
     public void BasicEnum_CompilesAndExecutesCorrectly()
     {

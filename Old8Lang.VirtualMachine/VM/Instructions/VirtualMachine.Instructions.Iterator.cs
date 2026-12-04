@@ -13,7 +13,7 @@ public partial class VirtualMachine
     /// <summary>
     /// 执行迭代器操作指令
     /// </summary>
-    private void ExecuteIteratorOperation(Instruction instruction, CallFrame frame)
+    private void ExecuteIteratorOperation(Instruction instruction)
     {
         switch (instruction.OpCode)
         {

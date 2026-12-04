@@ -13,29 +13,6 @@ namespace Old8Lang.Tests.VirtualMachine.Types;
 [Collection("Sequential")]
 public class VMTypeConversionTests
 {
-    private string ExecuteVMCode(string code)
-    {
-        var interpreter = new LangInterpreter();
-        var ast = interpreter.Build(code);
-        var compiler = new BytecodeCompiler();
-        var bytecodeFile = compiler.Compile(ast);
-
-        var originalOut = Console.Out;
-        using var stringWriter = new StringWriter();
-        Console.SetOut(stringWriter);
-
-        try
-        {
-            var vm = new VM(bytecodeFile);
-            vm.Execute();
-            return stringWriter.ToString().Trim();
-        }
-        finally
-        {
-            Console.SetOut(originalOut);
-        }
-    }
-
     [Fact]
     public void TypeConversion_IntToDouble_ExecutesCorrectly()
     {
@@ -182,8 +159,8 @@ public class VMTypeConversionTests
         // Assert
         var result1 = vm.GetGlobalVariable("result1");
         var result2 = vm.GetGlobalVariable("result2");
-        Assert.True((bool)result1);
-        Assert.False((bool)result2);
+        Assert.True(Assert.IsType<bool>(result1));
+        Assert.False(Assert.IsType<bool>(result2));
     }
 
     [Fact]
@@ -413,7 +390,7 @@ public class VMTypeConversionTests
         // Assert
         var result = vm.GetGlobalVariable("result");
         Assert.NotNull(result);
-        Assert.True((bool)result);
+        Assert.True(Assert.IsType<bool>(result));
     }
 
     [Fact]

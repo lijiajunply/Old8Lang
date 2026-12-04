@@ -19,9 +19,9 @@ internal static class BenchmarkProgram
         var command = BenchmarkArgumentParser.Parse(args);
         return command switch
         {
-            BenchmarkCommand.Validate => RunValidate(args),
+            BenchmarkCommand.Validate => RunValidate(),
             BenchmarkCommand.VmDiagnose => RunVmDiagnose(),
-            BenchmarkCommand.QuickCompare => RunQuickCompare(args),
+            BenchmarkCommand.QuickCompare => RunQuickCompare(),
             BenchmarkCommand.Vm => RunVmBenchmarksAndOptionalReport(generateReport: false),
             BenchmarkCommand.VmReport => RunVmBenchmarksAndOptionalReport(generateReport: true),
             BenchmarkCommand.VmExtended => RunExtendedVmBenchmarksAndOptionalReport(generateReport: false),
@@ -36,17 +36,17 @@ internal static class BenchmarkProgram
         };
     }
 
-    private static int RunValidate(string[] args)
+    private static int RunValidate()
     {
         Console.WriteLine("运行性能验证测试...\n");
-        PerformanceValidator.Run(args);
+        PerformanceValidator.Run();
         return 0;
     }
 
-    private static int RunQuickCompare(string[] args)
+    private static int RunQuickCompare()
     {
         Console.WriteLine("运行快速性能对比测试...\n");
-        SimpleReflectionBenchmark.Run(args);
+        SimpleReflectionBenchmark.Run();
         return 0;
     }
 

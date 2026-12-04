@@ -1,15 +1,12 @@
 using Old8Lang.Interpreter;
-using Xunit.Abstractions;
 
 namespace Old8Lang.Tests.Compiler.Async;
 
 /// <summary>
 /// IL 模式下的异步编程功能测试 - Task API
 /// </summary>
-public class TaskAPITests(ITestOutputHelper output)
+public class TaskAPITests
 {
-    private readonly ITestOutputHelper _output = output;
-
     [Fact]
     public void TaskDelay_CompilesAndExecutesCorrectly()
     {

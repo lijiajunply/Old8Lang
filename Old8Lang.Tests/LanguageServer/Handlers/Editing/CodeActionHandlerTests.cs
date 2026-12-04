@@ -337,6 +337,7 @@ func test() -> void {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
+        Assert.NotNull(result);
         var defineVarAction = result
             .Where(ca => ca.IsCodeAction)
             .Select(ca => ca.CodeAction!)

@@ -57,3 +57,22 @@ SDK 默认命令行构建不启用全部代码样式分析。必须启用 Enforc
 ## 可复现配置
 
 本目录的 `unused-code.globalconfig` 和 `unused-code.targets` 仅通过显式传参加载，不修改默认项目策略。使用仓库根绝对路径设置 `CustomAfterMicrosoftCommonTargets` 后按 test.md 命令构建。它们作为评审取证配置保留，不代表已经决定将全部现存诊断升级为日常构建警告。
+
+## 开发期间的处理与剩余判断（2026-12-04）
+
+- Roslyn 复测从原 245 条变为 181 条；期间增加及修改了测试，不能将差值直接解释为完成数量。后续又处理了原先仍报告的 `projectRoot` 和数组解构注解的无用绑定，具体复测以最新记录为准。
+- `VariateManager.GetPackageManager()` 及 `PackageManager.AddSearchPathsFromSourceFile()` 在仓库中没有调用方；`GetPackageManager` 构造的兼容管理器使用全局包目录，项目模式主加载路径另有实现。原 `projectRoot` 计算既不参与构造也不参与查找，删除死计算，不把目录当成 `packagesDir` 误传或改变主加载策略。
+- 数组解构的可选类型名与 `?` 原先仅被读取、拼接后丢弃，AST 没有保存它们；保留 token 消费与错误检查，只删除无用绑定。现有权威语法文档未定义这种注解的语义；未在本轮推断或新增类型检查。解析测试覆盖无注解、有注解、可空注解及缺失类型名。
+- 保留对 `DefineMethod`、`DefineDefaultConstructor` 和异步生成器编译等有副作用的调用，只移除其未读取返回值；测试侧对未检查的成员访问结果补充断言，对不使用的元组返回项用 discard。
+
+## 最终逐项核查与收尾结论（2026-12-04）
+
+- 从剩余 113 条诊断（IDE0051: 11、IDE0052: 3、IDE0059: 22、IDE0060: 77）逐项核查清理完毕；最新复测共 **30 条** 去重诊断（全部为公开方法 `IDE0060`），其中 `IDE0051`、`IDE0052`、`IDE0059`、`IDE0064` 及全部非公开 `IDE0060` 均已 **清零**。
+- **IDE0059（22 → 0）**：测试侧改用 discard、移除未读取局部绑定或补充 `Assert.Same` / `Assert.IsType` 断言；基准侧保留解析与反射被测操作（改用 `_ = ...` 或 `out _`，并为 `MemoryLeakTest.stats1` 补充上限断言）。
+- **IDE0051（11 → 0）**：移除 `ResourceManager` 未接入的闲置定时器死代码（`CleanupTimer`/`_cleanupTimer`/`CleanupResources`/`AutoCleanupIntervalMinutes`）、`OrmWrapper.Query` 非泛型死重载、`CompletionHandler.GetSymbolCompletions`、`DocumentManager.BuildSymbolTable`、`VirtualMachine.RegisterTask`（及 `_nextTaskId`）和 5 个测试类未调用私有辅助方法；`VMThreadWrapper._status` 显式初始化为 `StatusCreated`。
+- **IDE0052（3 → 0）**：移除 `PackageService.ProjectRoot` 与 `GetProfilingStatusHandler._logger` 冗余字段（保留公开/DI 构造签名并在构造体或处理入口显式丢弃）；移除 `SymbolTableBuilder._sourceCode` 及同程序集未用的可选参数传递。
+- **IDE0060（77 → 30）**：清理全部 44 条私有/内部方法及基准内部工具入口的未使用参数（含级联暴露的 `ExecuteHotOperation`、`RunValidate`/`RunQuickCompare`、`GenerateSpecializedClassMembers`、`EmitDeclaredMethodBody`、`DefineMethod`/`DefineMethodInternal`）。
+- **保留的 30 条公开 `IDE0060`（均经核查，不破坏公开签名或约定）**：
+  - **委托/可调用/Visitor 约定（8 条）**：`TaskHelper.ReturnNull(Task)`（`ContinueWith` 委托签名）、`TypeInferenceVisitor.VisitClassMemberId(ClassMemberId)`、`AsyncGeneratorLangValue.Run(manager, args, obj)`（2）、`GeneratorLangValue.Run(manager, args, obj)`（2）、`FuncLangValue.RunGenerator(..., obj)`、`NativeDelegateFuncLangValue.Run(..., obj)`。
+  - **构造函数重载消歧标记（3 条）**：`CSharpDllImportDeclaration(..., bool importAll)`、`CSharpDllImportDeclaration(..., bool isClassImport)`、`NativeStatement(..., bool isAliasImport, ...)`。
+  - **公开 API 兼容与对称占位（19 条）**：`PackageService.InstallPackageAsync(..., isDevelopmentDependency)`、`DebuggableInterpreter.CreateDebuggableManager(..., debugger)`、`SymbolFinder.FindTokenAtPosition(..., sourceCode)`、`ModelPredictor.GetFeatureImportance(..., featureColumnName)`、`PerformanceCollector.RecordFunctionStart(..., sourceFile, lineNumber)`（2）、`BytecodeCompiler.FreeLocal(localIndex)`、`TypeTemplate.InstantiateGeneric(..., typeAnnotationManager, ...)`、`FuncLangValue.InstantiateGeneric(..., typeAnnotationManager, ...)`、`ThreadLangValue(..., parameter, ...)`、`TypeLangValue.GetTypeTemplate(manager)`、`GeneratorStateMachineBuilder.Build(..., arguments)`、`LocalManager.GetOrCreateLocalVar(name, type)`、`GenericMethodSpecializer.InferTypeArguments(..., local)`、`VMReflectionHelper.GetInterfaces(vm, className)`（2）、`GenericTypeInference.InferFunctionTypeArguments(..., position)`、`GenericTypeInference.InferClassTypeArguments(..., position)`、`TypeInferenceEngine.InferExpressionType(..., localManager)`。

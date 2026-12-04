@@ -232,6 +232,8 @@ result2 <- originalVar + 1
         // Assert
         Assert.NotNull(functionRename);
         Assert.NotNull(variableRename);
+        Assert.NotNull(functionRename.Changes);
+        Assert.NotNull(variableRename.Changes);
 
         // Function rename should have 2 edits (definition + usage)
         var funcChanges = functionRename.Changes[new Uri(uri)];

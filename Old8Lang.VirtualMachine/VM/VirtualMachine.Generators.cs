@@ -90,7 +90,6 @@ public partial class VirtualMachine
 
         // 保存调用者的栈状态和调用栈
         var callerStack = Stack.SnapshotBottomToTop();
-        var callerCallStackCount = CallStack.Count;
 
         // 恢复生成器的栈
         Stack.Clear();

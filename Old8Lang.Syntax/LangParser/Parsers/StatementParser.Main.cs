@@ -223,7 +223,6 @@ public partial class StatementParser(
             var peek1 = Peek();
             var peek2 = Peek(2);
             var peek3 = Peek(3);
-            var peek4 = Peek(4);
 
             // 检查是否是 C# 程序集导入：extern "C#:..." ClassName { func ... }
             // C# 前缀包括：C#:, cs:, csharp:, dotnetdll:

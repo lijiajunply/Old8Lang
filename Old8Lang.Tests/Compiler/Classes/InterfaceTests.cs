@@ -1,15 +1,12 @@
 using Old8Lang.Interpreter;
-using Xunit.Abstractions;
 
 namespace Old8Lang.Tests.Compiler.Classes;
 
 /// <summary>
 /// IL 模式下的高级类功能测试 - 接口
 /// </summary>
-public class InterfaceTests(ITestOutputHelper output)
+public class InterfaceTests
 {
-    private readonly ITestOutputHelper _output = output;
-
     [Fact]
     public void BasicInterface_CompilesAndExecutesCorrectly()
     {

@@ -32,18 +32,6 @@ public class VMUnexpectedInputsTests(ITestOutputHelper output)
         }
     }
 
-    private void AssertVMThrows(string code)
-    {
-        var interpreter = new LangInterpreter();
-        var ast = interpreter.Build(code);
-
-        var compiler = new BytecodeCompiler();
-        var bytecodeFile = compiler.Compile(ast);
-
-        var vm = new Bytecode.VM.VirtualMachine(bytecodeFile);
-        Assert.ThrowsAny<System.Exception>(() => vm.Execute());
-    }
-
     #region 未定义变量访问测试
 
     [Fact]

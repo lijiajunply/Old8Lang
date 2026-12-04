@@ -1,15 +1,12 @@
 using Old8Lang.Interpreter;
-using Xunit.Abstractions;
 
 namespace Old8Lang.Tests.Compiler.Classes;
 
 /// <summary>
 /// IL 模式下的高级类功能测试 - 类实例化
 /// </summary>
-public class ClassInstantiationTests(ITestOutputHelper output)
+public class ClassInstantiationTests
 {
-    private readonly ITestOutputHelper _output = output;
-
     [Fact]
     public void MethodParameter_ShadowsFieldForReadsAndAssignments()
     {

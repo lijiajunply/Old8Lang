@@ -1,15 +1,12 @@
 using Old8Lang.Interpreter;
-using Xunit.Abstractions;
 
 namespace Old8Lang.Tests.Compiler.Exceptions;
 
 /// <summary>
 /// IL 模式下的异常处理测试 - 嵌套异常处理
 /// </summary>
-public class NestedExceptionTests(ITestOutputHelper output)
+public class NestedExceptionTests
 {
-    private readonly ITestOutputHelper _output = output;
-
     [Fact]
     public void NestedTryCatch_CompilesAndExecutesCorrectly()
     {

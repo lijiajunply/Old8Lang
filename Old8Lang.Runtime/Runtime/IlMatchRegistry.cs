@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.InstanceMethods.Core;
@@ -44,7 +45,7 @@ public static class IlMatchRegistry
     /// <param name="scopeValues">与 <paramref name="scopeNames"/> 一一对应的变量值</param>
     /// <param name="boundValues">匹配成功时，按登记顺序返回的绑定变量值</param>
     public static bool TryMatch(int id, object? value, string[]? scopeNames, object?[]? scopeValues,
-        out object?[]? boundValues)
+        [NotNullWhen(true)] out object?[]? boundValues)
     {
         boundValues = null;
 

@@ -241,14 +241,14 @@ public class Debugger
         // 检查单步执行
         if (!shouldPause && PendingStep.HasValue)
         {
-            shouldPause = CheckStepping(PendingStep.Value, position, currentFunction);
+            shouldPause = CheckStepping(PendingStep.Value);
         }
 
         // 如果需要暂停
         if (shouldPause)
         {
             State = DebuggerState.Paused;
-            UpdateCurrentContext(manager, filePath, currentFunction);
+            UpdateCurrentContext(manager);
 
             // 等待用户命令（这里需要与调试器UI集成）
             WaitForUserCommand();
@@ -273,7 +273,7 @@ public class Debugger
         {
             RaiseBreakpointHit(breakpoint, position, functionName);
             State = DebuggerState.Paused;
-            UpdateCurrentContext(manager, filePath, functionName);
+            UpdateCurrentContext(manager);
             WaitForUserCommand();
             return true;
         }
@@ -330,7 +330,7 @@ public class Debugger
     /// <param name="position">位置信息</param>
     /// <param name="currentFunction">当前函数名</param>
     /// <returns>是否应该暂停</returns>
-    private bool CheckStepping(StepType stepType, SourcePosition position, string? currentFunction)
+    private bool CheckStepping(StepType stepType)
     {
         switch (stepType)
         {
@@ -371,7 +371,7 @@ public class Debugger
     /// <param name="manager">变量管理器</param>
     /// <param name="filePath">文件路径</param>
     /// <param name="currentFunction">当前函数名</param>
-    private void UpdateCurrentContext(VariateManager manager, string filePath, string? currentFunction)
+    private void UpdateCurrentContext(VariateManager manager)
     {
         // 更新监视变量
         _variableWatcher.UpdateAllWatches(manager);

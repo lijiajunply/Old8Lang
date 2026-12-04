@@ -35,7 +35,7 @@ public class DocumentSymbolHandler(DocumentManager documentManager) : IDocumentS
         var symbols = new List<SymbolInformationOrDocumentSymbol>();
 
         // 遍历符号表，构建文档符号
-        foreach (var (name, symbolInfo) in document.SymbolTable)
+        foreach (var (_, symbolInfo) in document.SymbolTable)
         {
             // 只显示顶层符号（排除成员）
             if (symbolInfo.Parent != null)

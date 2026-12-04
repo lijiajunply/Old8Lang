@@ -44,7 +44,7 @@ public partial class VirtualMachine
                 return;
             case OpCode.Add:
             case OpCode.Less:
-                ExecuteHotOperation(instruction, frame);
+                ExecuteHotOperation(instruction);
                 return;
         }
 
@@ -78,7 +78,7 @@ public partial class VirtualMachine
             case OpCode.Neg:
                 try
                 {
-                    ExecuteArithmeticOperation(instruction, frame);
+                    ExecuteArithmeticOperation(instruction);
                 }
                 catch (DivideByZeroException)
                 {
@@ -97,14 +97,14 @@ public partial class VirtualMachine
             case OpCode.GreaterEqual:
             case OpCode.LessEqual:
             case OpCode.In:
-                ExecuteComparisonOperation(instruction, frame);
+                ExecuteComparisonOperation(instruction);
                 break;
 
             // === 逻辑运算 ===
             case OpCode.And:
             case OpCode.Or:
             case OpCode.Not:
-                ExecuteLogicalOperation(instruction, frame);
+                ExecuteLogicalOperation(instruction);
                 break;
 
             // === 控制流 ===
@@ -132,7 +132,7 @@ public partial class VirtualMachine
             case OpCode.GetIndex:
             case OpCode.SetIndex:
             case OpCode.NewRange:
-                ExecuteContainerOperation(instruction, frame);
+                ExecuteContainerOperation(instruction);
                 break;
 
             // === 迭代器操作 ===
@@ -143,7 +143,7 @@ public partial class VirtualMachine
             case OpCode.NewGroupDict:
             case OpCode.AddToGroup:
             case OpCode.GroupDictToList:
-                ExecuteIteratorOperation(instruction, frame);
+                ExecuteIteratorOperation(instruction);
                 break;
 
             // === 类型操作 ===
@@ -155,7 +155,7 @@ public partial class VirtualMachine
             case OpCode.DefineMixin:
             case OpCode.ApplyMixin:
             case OpCode.CheckInterface:
-                ExecuteTypeOperation(instruction, frame);
+                ExecuteTypeOperation(instruction);
                 break;
 
             // === 并发原语 ===
@@ -173,7 +173,7 @@ public partial class VirtualMachine
             case OpCode.SemaphoreCreate:
             case OpCode.SemaphoreAcquire:
             case OpCode.SemaphoreRelease:
-                ExecuteConcurrencyOperation(instruction, frame);
+                ExecuteConcurrencyOperation(instruction);
                 break;
 
             // === Thread 支持 ===
@@ -182,7 +182,7 @@ public partial class VirtualMachine
             case OpCode.ThreadJoin:
             case OpCode.ThreadIsAlive:
             case OpCode.ThreadDispose:
-                ExecuteThreadOperation(instruction, frame);
+                ExecuteThreadOperation(instruction);
                 break;
 
             // === 异步支持 ===
@@ -223,7 +223,7 @@ public partial class VirtualMachine
             case OpCode.ImportAll:
             case OpCode.GetModuleSymbol:
             case OpCode.DebugPrint:
-                ExecuteModuleOperation(instruction, frame);
+                ExecuteModuleOperation(instruction);
                 break;
 
             // === Defer 支持 ===
@@ -410,15 +410,15 @@ public partial class VirtualMachine
         }
     }
 
-    private void ExecuteHotOperation(Instruction instruction, CallFrame frame)
+    private void ExecuteHotOperation(Instruction instruction)
     {
         switch (instruction.OpCode)
         {
             case OpCode.Add:
-                ExecuteArithmeticOperation(instruction, frame);
+                ExecuteArithmeticOperation(instruction);
                 return;
             case OpCode.Less:
-                ExecuteComparisonOperation(instruction, frame);
+                ExecuteComparisonOperation(instruction);
                 return;
         }
     }
@@ -436,28 +436,6 @@ public partial class VirtualMachine
         }
 
         if (TryGetGlobalVmValue(varName, out var globalResolvedValue))
-        {
-            return globalResolvedValue;
-        }
-
-        throw new NameError(GetPosition(instruction), varName);
-    }
-
-    private object? ResolveGlobalValue(CallFrame frame, string varName, Instruction instruction)
-    {
-        if (frame.ClosureEnvironment != null &&
-            frame.ClosureEnvironment.TryGetLocalIndex(varName, out var closureLocalIndex))
-        {
-            return frame.ClosureEnvironment.GetLocalValue(closureLocalIndex);
-        }
-
-        if (frame.ClosureEnvironment != null &&
-            frame.ClosureEnvironment.TryGetValue(varName, out var closureValue))
-        {
-            return closureValue;
-        }
-
-        if (TryGetGlobalValue(varName, out var globalResolvedValue))
         {
             return globalResolvedValue;
         }
@@ -655,7 +633,7 @@ public partial class VirtualMachine
             "list" => val is IList,
             "dict" => val is IDictionary or AST.Expression.Value.DictionaryLangValue,  // DictionaryLangValue 也是 dict 类型
             "tuple" => val is Tuple<object?, object?>,
-            "null" => val == null!,
+            "null" => val is null,
             "any" => true,
             "object" => true,
             _ => CheckCustomType(typeName, val)

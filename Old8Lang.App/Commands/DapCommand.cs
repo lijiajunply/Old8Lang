@@ -177,7 +177,11 @@ public sealed class DapCommand : ICommand
         {
             address = IPAddress.Any;
         }
-        else if (!IPAddress.TryParse(host, out address!))
+        else if (IPAddress.TryParse(host, out var parsedAddress))
+        {
+            address = parsedAddress;
+        }
+        else
         {
             address = IPAddress.Loopback;
         }

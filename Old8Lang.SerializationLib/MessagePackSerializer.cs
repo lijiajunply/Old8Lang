@@ -38,7 +38,7 @@ public class MessagePackSerializer : ISerializer
     /// <summary>
     /// 从字节数组反序列化对象
     /// </summary>
-    public T Deserialize<T>(byte[] data)
+    public T? Deserialize<T>(byte[] data)
     {
         return global::MessagePack.MessagePackSerializer.Deserialize<T>(data, Options);
     }
@@ -55,7 +55,7 @@ public class MessagePackSerializer : ISerializer
     /// <summary>
     /// 从文件反序列化对象
     /// </summary>
-    public T DeserializeFromFile<T>(string filePath)
+    public T? DeserializeFromFile<T>(string filePath)
     {
         var data = File.ReadAllBytes(filePath);
         return Deserialize<T>(data);
@@ -72,7 +72,7 @@ public class MessagePackSerializer : ISerializer
     /// <summary>
     /// 从流反序列化对象
     /// </summary>
-    public T DeserializeFromStream<T>(Stream stream)
+    public T? DeserializeFromStream<T>(Stream stream)
     {
         return global::MessagePack.MessagePackSerializer.Deserialize<T>(stream, Options);
     }

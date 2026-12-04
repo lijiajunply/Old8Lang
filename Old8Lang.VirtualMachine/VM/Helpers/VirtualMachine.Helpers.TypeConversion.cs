@@ -84,18 +84,6 @@ public partial class VirtualMachine
         };
     }
 
-    private bool ToBool(object? value)
-    {
-        if (value == null) return false;
-        if (value is bool b) return b;
-        if (value is BoolLangValue boolLangValue) return boolLangValue.Value;
-        if (value is int i) return i != 0;
-        if (value is double d) return Math.Abs(d) > 1e-10;
-        if (value is string s) return !string.IsNullOrEmpty(s);
-        return true;
-    }
-
-
     private double ToDouble(object? value)
     {
         if (value is int i) return i;

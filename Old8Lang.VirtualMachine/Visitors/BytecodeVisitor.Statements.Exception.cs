@@ -28,14 +28,12 @@ public partial class BytecodeVisitor
         Emit(OpCode.Jump, -1);
 
         // 处理 catch 块 (实现手动分发逻辑)
-        int catchStart = -1;
-        int catchEnd = -1;
         string? exceptionVariable = "<exception_dispatch>";
         int exceptionVariableIndex = _compiler.AllocateLocal(exceptionVariable);
 
         if (node.CatchBlocks.Count > 0)
         {
-            catchStart = _instructions.Count;
+            int catchStart = _instructions.Count;
 
             // 1. 保存异常对象到临时变量
             Emit(OpCode.StoreLocal, exceptionVariableIndex);
@@ -116,7 +114,7 @@ public partial class BytecodeVisitor
             Emit(OpCode.LoadLocal, exceptionVariableIndex);
             Emit(OpCode.Throw);
 
-            catchEnd = _instructions.Count;
+            int catchEnd = _instructions.Count;
             
             // 修补所有跳到 finally 的指令
             // 我们将在 finally 块生成后修补
@@ -174,7 +172,6 @@ public partial class BytecodeVisitor
         {
             // 没有 catch 块，只有 finally 块
             // 修补跳过 catch 的指令 (直接跳到 finally)
-            // 此时 catchStart = -1
             
             int finallyStart = -1;
             int finallyEnd = -1;

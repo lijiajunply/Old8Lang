@@ -62,8 +62,9 @@ public partial class EnumTemplate(
 
     public override TResult Accept<TResult>(IVisitor<TResult> visitor)
     {
-        // EnumTemplate 是编译时的元数据，不需要在运行时访问
-        // 直接返回默认值
-        return default!;
+        // 与 TypeTemplate 一致：元数据作为运行时值返回，不经过语法节点访问。
+        return this is TResult result
+            ? result
+            : throw new InvalidOperationException($"枚举模板不能作为 {typeof(TResult).Name} 返回。");
     }
 }

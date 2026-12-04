@@ -8,7 +8,11 @@ public class PerformanceSummary
     /// <summary>
     /// 性能会话
     /// </summary>
-    public ProfilingSession Session { get; set; } = null!;
+    public ProfilingSession Session
+    {
+        get => field ?? throw new InvalidOperationException("性能摘要尚未设置会话。");
+        set => field = value ?? throw new ArgumentNullException(nameof(value));
+    }
     
     /// <summary>
     /// 性能瓶颈列表
@@ -28,7 +32,7 @@ public class PerformanceSummary
     /// <summary>
     /// 关键指标
     /// </summary>
-    public Dictionary<string, double> KeyMetrics { get; set; } = new();
+    public Dictionary<string, double> KeyMetrics { get; set; } = [];
     
     /// <summary>
     /// 性能等级

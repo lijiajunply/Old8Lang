@@ -465,7 +465,7 @@ public partial class CompilerVisitor
         }
 
         // 生成异步生成器的方法体
-        node.GenerateGeneratorMethodBody(methodIl, funcLocal);
+        node.GenerateGeneratorMethodBody(methodIl);
 
         // 4. 创建委托并加载到栈上
         var delegateType = System.Linq.Expressions.Expression.GetDelegateType(
@@ -2743,7 +2743,7 @@ public partial class CompilerVisitor
             case LangTokenType.Minus:
                 return NumericBinaryOpHelper.GenerateSubtraction(operation.Left, operation.Right, ilGenerator, local, leftType, rightType);
             case LangTokenType.Star:
-                return NumericBinaryOpHelper.GenerateMultiplication(operation.Left, operation.Right, ilGenerator, local, leftType, rightType, operation);
+                return NumericBinaryOpHelper.GenerateMultiplication(operation.Left, operation.Right, ilGenerator, local, leftType, rightType);
             case LangTokenType.Slash:
                 return NumericBinaryOpHelper.GenerateDivision(operation.Left, operation.Right, ilGenerator, local, leftType, rightType);
             case LangTokenType.Percent:

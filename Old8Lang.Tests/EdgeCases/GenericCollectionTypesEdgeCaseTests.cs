@@ -35,7 +35,7 @@ result <- len(empty)
         var result = interpreter.Manager.GetValue(new LangId("result"));
         Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
-        Assert.Equal(0, ((IntLangValue)result).Value);
+        Assert.Equal(0, Assert.IsType<IntLangValue>(result).Value);
     }
 
     /// <summary>
@@ -59,7 +59,7 @@ result <- empty.Count()
         var result = interpreter.Manager.GetValue(new LangId("result"));
         Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
-        Assert.Equal(0, ((IntLangValue)result).Value);
+        Assert.Equal(0, Assert.IsType<IntLangValue>(result).Value);
     }
 
     /// <summary>
@@ -83,7 +83,7 @@ result <- len(emptyNested)
         var result = interpreter.Manager.GetValue(new LangId("result"));
         Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
-        Assert.Equal(0, ((IntLangValue)result).Value);
+        Assert.Equal(0, Assert.IsType<IntLangValue>(result).Value);
     }
 
     /// <summary>
@@ -112,10 +112,10 @@ empty2 <- len(matrix[2])
         var filled = interpreter.Manager.GetValue(new LangId("filled"));
         var empty2 = interpreter.Manager.GetValue(new LangId("empty2"));
 
-        Assert.Equal(3, ((IntLangValue)result).Value);
-        Assert.Equal(0, ((IntLangValue)empty1).Value);
-        Assert.Equal(2, ((IntLangValue)filled).Value);
-        Assert.Equal(0, ((IntLangValue)empty2).Value);
+        Assert.Equal(3, Assert.IsType<IntLangValue>(result).Value);
+        Assert.Equal(0, Assert.IsType<IntLangValue>(empty1).Value);
+        Assert.Equal(2, Assert.IsType<IntLangValue>(filled).Value);
+        Assert.Equal(0, Assert.IsType<IntLangValue>(empty2).Value);
     }
 
     #endregion
@@ -144,8 +144,8 @@ count <- len(single)
         var result = interpreter.Manager.GetValue(new LangId("result"));
         var count = interpreter.Manager.GetValue(new LangId("count"));
 
-        Assert.Equal(42, ((IntLangValue)result).Value);
-        Assert.Equal(1, ((IntLangValue)count).Value);
+        Assert.Equal(42, Assert.IsType<IntLangValue>(result).Value);
+        Assert.Equal(1, Assert.IsType<IntLangValue>(count).Value);
     }
 
     /// <summary>
@@ -170,8 +170,8 @@ count <- single.Count()
         var result = interpreter.Manager.GetValue(new LangId("result"));
         var count = interpreter.Manager.GetValue(new LangId("count"));
 
-        Assert.Equal("hello", ((StringLangValue)result).Value);
-        Assert.Equal(1, ((IntLangValue)count).Value);
+        Assert.Equal("hello", Assert.IsType<StringLangValue>(result).Value);
+        Assert.Equal(1, Assert.IsType<IntLangValue>(count).Value);
     }
 
     /// <summary>
@@ -196,8 +196,8 @@ count <- len(single)
         var result = interpreter.Manager.GetValue(new LangId("result"));
         var count = interpreter.Manager.GetValue(new LangId("count"));
 
-        Assert.Equal(123, ((IntLangValue)result).Value);
-        Assert.Equal(1, ((IntLangValue)count).Value);
+        Assert.Equal(123, Assert.IsType<IntLangValue>(result).Value);
+        Assert.Equal(1, Assert.IsType<IntLangValue>(count).Value);
     }
 
     #endregion
@@ -229,9 +229,9 @@ last <- large[99]
         var first = interpreter.Manager.GetValue(new LangId("first"));
         var last = interpreter.Manager.GetValue(new LangId("last"));
 
-        Assert.Equal(100, ((IntLangValue)result).Value);
-        Assert.Equal(1, ((IntLangValue)first).Value);
-        Assert.Equal(100, ((IntLangValue)last).Value);
+        Assert.Equal(100, Assert.IsType<IntLangValue>(result).Value);
+        Assert.Equal(1, Assert.IsType<IntLangValue>(first).Value);
+        Assert.Equal(100, Assert.IsType<IntLangValue>(last).Value);
     }
 
     /// <summary>
@@ -263,8 +263,8 @@ result2 <- cube[1][1][1]
         var result1 = interpreter.Manager.GetValue(new LangId("result1"));
         var result2 = interpreter.Manager.GetValue(new LangId("result2"));
 
-        Assert.Equal(1, ((IntLangValue)result1).Value);
-        Assert.Equal(8, ((IntLangValue)result2).Value);
+        Assert.Equal(1, Assert.IsType<IntLangValue>(result1).Value);
+        Assert.Equal(8, Assert.IsType<IntLangValue>(result2).Value);
     }
 
     #endregion
@@ -291,7 +291,7 @@ first <- special[0]
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.Equal(3, ((IntLangValue)result).Value);
+        Assert.Equal(3, Assert.IsType<IntLangValue>(result).Value);
     }
 
     /// <summary>
@@ -316,9 +316,9 @@ first <- doubles[0]
         var result = interpreter.Manager.GetValue(new LangId("result"));
         var first = interpreter.Manager.GetValue(new LangId("first"));
 
-        Assert.Equal(4, ((IntLangValue)result).Value);
+        Assert.Equal(4, Assert.IsType<IntLangValue>(result).Value);
         Assert.IsType<DoubleLangValue>(first);
-        Assert.Equal(3.14159, ((DoubleLangValue)first).Value, precision: 5);
+        Assert.Equal(3.14159, Assert.IsType<DoubleLangValue>(first).Value, precision: 5);
     }
 
     /// <summary>
@@ -347,10 +347,10 @@ positive <- numbers[4]
         var zero = interpreter.Manager.GetValue(new LangId("zero"));
         var positive = interpreter.Manager.GetValue(new LangId("positive"));
 
-        Assert.Equal(5, ((IntLangValue)result).Value);
-        Assert.Equal(-100, ((IntLangValue)negative).Value);
-        Assert.Equal(0, ((IntLangValue)zero).Value);
-        Assert.Equal(100, ((IntLangValue)positive).Value);
+        Assert.Equal(5, Assert.IsType<IntLangValue>(result).Value);
+        Assert.Equal(-100, Assert.IsType<IntLangValue>(negative).Value);
+        Assert.Equal(0, Assert.IsType<IntLangValue>(zero).Value);
+        Assert.Equal(100, Assert.IsType<IntLangValue>(positive).Value);
     }
 
     #endregion
@@ -528,9 +528,9 @@ second <- items[1]
         var first = interpreter.Manager.GetValue(new LangId("first"));
         var second = interpreter.Manager.GetValue(new LangId("second"));
 
-        Assert.Equal(5, ((IntLangValue)result).Value);
-        Assert.Equal(1, ((IntLangValue)first).Value);
-        Assert.Equal("hello", ((StringLangValue)second).Value);
+        Assert.Equal(5, Assert.IsType<IntLangValue>(result).Value);
+        Assert.Equal(1, Assert.IsType<IntLangValue>(first).Value);
+        Assert.Equal("hello", Assert.IsType<StringLangValue>(second).Value);
     }
 
     #endregion
@@ -563,11 +563,11 @@ result2 <- items != null
 
         Assert.NotNull(result1);
         Assert.IsType<BoolLangValue>(result1);
-        Assert.True(((BoolLangValue)result1).Value);
+        Assert.True(Assert.IsType<BoolLangValue>(result1).Value);
 
         Assert.NotNull(result2);
         Assert.IsType<BoolLangValue>(result2);
-        Assert.True(((BoolLangValue)result2).Value);
+        Assert.True(Assert.IsType<BoolLangValue>(result2).Value);
     }
 
     #endregion
@@ -598,7 +598,7 @@ result <- complex[""group1""][0][0]
         var result = interpreter.Manager.GetValue(new LangId("result"));
         Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
-        Assert.Equal(1, ((IntLangValue)result).Value);
+        Assert.Equal(1, Assert.IsType<IntLangValue>(result).Value);
     }
 
     #endregion
@@ -631,7 +631,7 @@ result <- len(people)
         var result = interpreter.Manager.GetValue(new LangId("result"));
         Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
-        Assert.Equal(0, ((IntLangValue)result).Value);
+        Assert.Equal(0, Assert.IsType<IntLangValue>(result).Value);
     }
 
     /// <summary>
@@ -666,8 +666,8 @@ userId <- firstUser.id
         var result = interpreter.Manager.GetValue(new LangId("result"));
         var userId = interpreter.Manager.GetValue(new LangId("userId"));
 
-        Assert.Equal(1, ((IntLangValue)result).Value);
-        Assert.Equal(1, ((IntLangValue)userId).Value);
+        Assert.Equal(1, Assert.IsType<IntLangValue>(result).Value);
+        Assert.Equal(1, Assert.IsType<IntLangValue>(userId).Value);
     }
 
     /// <summary>
@@ -707,7 +707,7 @@ lastItem <- items[49]
         var lastItem = interpreter.Manager.GetValue(new LangId("lastItem"));
 
         Assert.NotNull(result);
-        Assert.Equal(50, ((IntLangValue)result).Value);
+        Assert.Equal(50, Assert.IsType<IntLangValue>(result).Value);
         Assert.NotNull(firstItem);
         Assert.NotNull(lastItem);
     }
@@ -743,8 +743,8 @@ result2 <- len(groups[""done""])
         var result1 = interpreter.Manager.GetValue(new LangId("result1"));
         var result2 = interpreter.Manager.GetValue(new LangId("result2"));
 
-        Assert.Equal(0, ((IntLangValue)result1).Value);
-        Assert.Equal(0, ((IntLangValue)result2).Value);
+        Assert.Equal(0, Assert.IsType<IntLangValue>(result1).Value);
+        Assert.Equal(0, Assert.IsType<IntLangValue>(result2).Value);
     }
 
     /// <summary>
@@ -782,8 +782,8 @@ result2 <- len(singleArray)
         var result1 = interpreter.Manager.GetValue(new LangId("result1"));
         var result2 = interpreter.Manager.GetValue(new LangId("result2"));
 
-        Assert.Equal(0, ((IntLangValue)result1).Value);
-        Assert.Equal(1, ((IntLangValue)result2).Value);
+        Assert.Equal(0, Assert.IsType<IntLangValue>(result1).Value);
+        Assert.Equal(1, Assert.IsType<IntLangValue>(result2).Value);
     }
 
     #endregion

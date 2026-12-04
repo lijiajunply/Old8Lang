@@ -80,7 +80,7 @@ public class PartialClassConverter(List<AstNodeInfo> nodes, bool dryRun = false)
             {
                 Console.WriteLine($"[DRY-RUN] 将修改文件: {filePath}");
                 Console.WriteLine($"变更预览:");
-                ShowDiff(originalContent, content, filePath);
+                ShowDiff(originalContent, content);
             }
             else
             {
@@ -114,7 +114,7 @@ public class PartialClassConverter(List<AstNodeInfo> nodes, bool dryRun = false)
     /// <summary>
     /// 显示差异（简化版）
     /// </summary>
-    private void ShowDiff(string original, string modified, string filePath)
+    private void ShowDiff(string original, string modified)
     {
         var originalLines = original.Split('\n');
         var modifiedLines = modified.Split('\n');

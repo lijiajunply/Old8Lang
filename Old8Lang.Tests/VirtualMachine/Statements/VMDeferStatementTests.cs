@@ -274,7 +274,6 @@ public class VMDeferStatementTests
         var output = ExecuteVMCode(code);
 
         // Assert
-        var lines = output.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries);
         // Defer should execute at the end of the function, not per iteration
         Assert.Contains("Loop 1", output);
         Assert.Contains("Loop 2", output);

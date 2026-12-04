@@ -194,8 +194,8 @@ public partial class PrimaryParser
         var startExpr = expressionParserFactory().ParseExpression();
 
         // 检查范围操作符
-        bool includeStart = true;
-        bool includeEnd = true;
+        bool includeStart;
+        bool includeEnd;
 
         var rangeTokenType = CurrentToken.Type;
         switch (rangeTokenType)

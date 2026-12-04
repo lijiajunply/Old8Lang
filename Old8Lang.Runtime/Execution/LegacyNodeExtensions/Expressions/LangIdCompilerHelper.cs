@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using Old8Lang.Compiler.CodeGeneration;
 
@@ -14,7 +15,7 @@ internal static class LangIdCompilerHelper
     /// <remarks>
     /// 如果同名函数存在多个重载，返回 false，避免静默选中错误的重载。
     /// </remarks>
-    internal static bool TryGetFunctionMethod(string name, LocalManager local, out MethodInfo method)
+    internal static bool TryGetFunctionMethod(string name, LocalManager local, [NotNullWhen(true)] out MethodInfo? method)
     {
         if (local.DelegateVar.TryGetValue(name, out var exactMatch))
         {
@@ -34,14 +35,14 @@ internal static class LangIdCompilerHelper
             if (found is not null)
             {
                 // 多个重载：无法在这里确定签名
-                method = null!;
+                method = null;
                 return false;
             }
 
             found = value;
         }
 
-        method = found!;
+        method = found;
         return found is not null;
     }
 }

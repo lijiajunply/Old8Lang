@@ -1,15 +1,12 @@
 using Old8Lang.Interpreter;
-using Xunit.Abstractions;
 
 namespace Old8Lang.Tests.Compiler.Classes;
 
 /// <summary>
 /// IL 模式下的高级类功能测试 - 成员访问
 /// </summary>
-public class MemberAccessTests(ITestOutputHelper output)
+public class MemberAccessTests
 {
-    private readonly ITestOutputHelper _output = output;
-
     [Fact]
     public void BasicFieldAccess_CompilesAndExecutesCorrectly()
     {

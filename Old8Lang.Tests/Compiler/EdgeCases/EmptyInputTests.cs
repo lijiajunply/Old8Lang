@@ -1,15 +1,12 @@
 using Old8Lang.Interpreter;
-using Xunit.Abstractions;
 
 namespace Old8Lang.Tests.Compiler.EdgeCases;
 
 /// <summary>
 /// IL 模式下的边界和错误情况测试 - 空输入测试
 /// </summary>
-public class EmptyInputTests(ITestOutputHelper output)
+public class EmptyInputTests
 {
-    private readonly ITestOutputHelper _output = output;
-
     [Fact]
     public void EmptyString_CompilesAndExecutesCorrectly()
     {

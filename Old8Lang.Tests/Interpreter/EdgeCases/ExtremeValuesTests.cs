@@ -110,7 +110,8 @@ public class ExtremeValuesTests
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        var hugeStr = interpreter.Manager.GetValue(new LangId("hugeStr"));
+        var hugeStr = Assert.IsType<StringLangValue>(interpreter.Manager.GetValue(new LangId("hugeStr")));
+        Assert.NotEmpty(hugeStr.Value);
         
         Assert.NotNull(result);
         Assert.IsType<BoolLangValue>(result);

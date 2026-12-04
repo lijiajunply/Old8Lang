@@ -1,15 +1,12 @@
 using Old8Lang.Interpreter;
-using Xunit.Abstractions;
 
 namespace Old8Lang.Tests.Compiler.Classes;
 
 /// <summary>
 /// IL 模式下的高级类功能测试 - Mixin
 /// </summary>
-public class MixinTests(ITestOutputHelper output)
+public class MixinTests
 {
-    private readonly ITestOutputHelper _output = output;
-
     [Fact]
     public void BasicMixin_CompilesAndExecutesCorrectly()
     {

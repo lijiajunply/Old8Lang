@@ -16,7 +16,7 @@ public partial class AsyncGeneratorLangValue
     /// <summary>
     /// 生成异步生成器方法体
     /// </summary>
-    internal void GenerateGeneratorMethodBody(ILGenerator ilGenerator, LocalManager local)
+    internal void GenerateGeneratorMethodBody(ILGenerator ilGenerator)
     {
         // 对于异步生成器，我们需要生成一个返回IAsyncEnumerable<object>的方法
         // 创建一个简单的空异步枚举器实现

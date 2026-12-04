@@ -26,10 +26,8 @@ func sum(params args:array<int>) -> int {
         Assert.Equal(1, ast.Total);
 
         var funcInit = Assert.IsType<FuncInit>(ast.GetImportStatement(0));
-        Assert.NotNull(funcInit.GetFuncValue().Ids);
-        Assert.Single(funcInit.GetFuncValue().Ids);
-
-        var paramsParam = funcInit.GetFuncValue().Ids[0];
+        var parameters = Assert.IsType<List<Old8Lang.AST.Expression.LangId>>(funcInit.GetFuncValue().Ids);
+        var paramsParam = Assert.Single(parameters);
         Assert.Equal("args", paramsParam.IdName);
         Assert.True(paramsParam.IsParams);
         Assert.Equal("array<int>", paramsParam.AssumptionType);
@@ -53,17 +51,17 @@ func format(fmt:string, params args:array<object>) -> string {
         Assert.Equal(1, ast.Total);
 
         var funcInit = Assert.IsType<FuncInit>(ast.GetImportStatement(0));
-        Assert.NotNull(funcInit.GetFuncValue().Ids);
-        Assert.Equal(2, funcInit.GetFuncValue().Ids.Count);
+        var parameters = Assert.IsType<List<Old8Lang.AST.Expression.LangId>>(funcInit.GetFuncValue().Ids);
+        Assert.Equal(2, parameters.Count);
 
         // 第一个参数是普通参数
-        var fmtParam = funcInit.GetFuncValue().Ids[0];
+        var fmtParam = parameters[0];
         Assert.Equal("fmt", fmtParam.IdName);
         Assert.False(fmtParam.IsParams);
         Assert.Equal("string", fmtParam.AssumptionType);
 
         // 第二个参数是 params 参数
-        var argsParam = funcInit.GetFuncValue().Ids[1];
+        var argsParam = parameters[1];
         Assert.Equal("args", argsParam.IdName);
         Assert.True(argsParam.IsParams);
         Assert.Equal("array<object>", argsParam.AssumptionType);
@@ -91,12 +89,12 @@ func printDoubles(params values:array<double>) -> void {
         Assert.Equal(2, ast.Total);
 
         var funcInit1 = Assert.IsType<FuncInit>(ast.GetImportStatement(0));
-        var paramsParam1 = funcInit1.GetFuncValue().Ids![0];
+        var paramsParam1 = Assert.Single(Assert.IsType<List<Old8Lang.AST.Expression.LangId>>(funcInit1.GetFuncValue().Ids));
         Assert.True(paramsParam1.IsParams);
         Assert.Equal("array<string>", paramsParam1.AssumptionType);
 
         var funcInit2 = Assert.IsType<FuncInit>(ast.GetImportStatement(1));
-        var paramsParam2 = funcInit2.GetFuncValue().Ids![0];
+        var paramsParam2 = Assert.Single(Assert.IsType<List<Old8Lang.AST.Expression.LangId>>(funcInit2.GetFuncValue().Ids));
         Assert.True(paramsParam2.IsParams);
         Assert.Equal("array<double>", paramsParam2.AssumptionType);
     }

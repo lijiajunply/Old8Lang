@@ -48,7 +48,7 @@ public partial class ArrayLangValue : LangValueType, ILangList
         ElementType = elementType;
     }
 
-    public ArrayLangValue(List<object> a, string? elementType = null, SourcePosition position = default) : base(position)
+    public ArrayLangValue(List<object?> a, string? elementType = null, SourcePosition position = default) : base(position)
     {
         RunResult = [.. a.Select(ObjToValue)];
         ElementType = elementType;

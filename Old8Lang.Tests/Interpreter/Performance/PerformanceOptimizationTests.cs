@@ -46,7 +46,7 @@ test()
         var timeWithCache = sw2.ElapsedMilliseconds;
 
         // 获取缓存统计
-        var (hitCount, missCount, hitRate) = interpreter2.Manager.GetCacheStats();
+        var (hitCount, _, hitRate) = interpreter2.Manager.GetCacheStats();
 
         // Assert
         Assert.True(hitCount > 0, "缓存应该有命中");
@@ -145,7 +145,7 @@ test()
         ast.Run(interpreter.Manager);
         sw.Stop();
 
-        var (hitCount, missCount, hitRate) = interpreter.Manager.GetCacheStats();
+        var (hitCount, _, hitRate) = interpreter.Manager.GetCacheStats();
 
         // Assert
         Assert.True(hitCount > 0, "全局变量缓存应该有命中");

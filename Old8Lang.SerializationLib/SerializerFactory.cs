@@ -60,7 +60,7 @@ public static class SerializationExtensions
     /// <summary>
     /// 从字节数组反序列化对象
     /// </summary>
-    public static T FromBytes<T>(this byte[] data, SerializationFormat format = SerializationFormat.MessagePack)
+    public static T? FromBytes<T>(this byte[] data, SerializationFormat format = SerializationFormat.MessagePack)
     {
         var serializer = SerializerFactory.Create(format);
         return serializer.Deserialize<T>(data);
@@ -78,7 +78,7 @@ public static class SerializationExtensions
     /// <summary>
     /// 从文件反序列化对象
     /// </summary>
-    public static T LoadFromFile<T>(string filePath, SerializationFormat format = SerializationFormat.MessagePack)
+    public static T? LoadFromFile<T>(string filePath, SerializationFormat format = SerializationFormat.MessagePack)
     {
         var serializer = SerializerFactory.Create(format);
         return serializer.DeserializeFromFile<T>(filePath);
@@ -87,7 +87,7 @@ public static class SerializationExtensions
     /// <summary>
     /// 克隆对象（通过序列化/反序列化）
     /// </summary>
-    public static T DeepClone<T>(this T obj, SerializationFormat format = SerializationFormat.MessagePack)
+    public static T? DeepClone<T>(this T obj, SerializationFormat format = SerializationFormat.MessagePack)
     {
         var serializer = SerializerFactory.Create(format);
         var data = serializer.Serialize(obj);

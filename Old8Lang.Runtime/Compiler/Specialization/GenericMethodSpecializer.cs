@@ -346,7 +346,7 @@ public static class GenericMethodSpecializer
             methodIl.BeginExceptionBlock();
 
             // 生成方法体的IL代码，使用特化的类型信息
-            GenerateSpecializedMethodBody(funcValue, methodIl, funcLocal, resolver);
+            GenerateSpecializedMethodBody(funcValue, methodIl, funcLocal);
 
             // 检查是否需要默认返回值
             var lastStatement = funcValue.BlockStatement.Count > 0
@@ -399,8 +399,7 @@ public static class GenericMethodSpecializer
     private static void GenerateSpecializedMethodBody(
         FuncLangValue funcValue,
         ILGenerator methodIl,
-        LocalManager funcLocal,
-        GenericTypeResolver resolver)
+        LocalManager funcLocal)
     {
         // 使用特化的类型信息生成方法体
         funcValue.BlockStatement.Accept(RuntimeVisitors.CreateCompiler(methodIl, funcLocal));

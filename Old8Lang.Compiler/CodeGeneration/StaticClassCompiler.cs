@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Reflection.Emit;
 using Old8Lang.AST;
@@ -50,7 +51,7 @@ public static class StaticClassCompiler
         Instance instance,
         ILGenerator ilGenerator,
         LocalManager local,
-        out Type? returnType)
+        [NotNullWhen(true)] out Type? returnType)
     {
         returnType = null;
 
@@ -71,7 +72,7 @@ public static class StaticClassCompiler
         Instance instance,
         ILGenerator ilGenerator,
         LocalManager local,
-        out Type? returnType)
+        [NotNullWhen(true)] out Type? returnType)
     {
         returnType = typeof(void);
 
@@ -237,7 +238,7 @@ public static class StaticClassCompiler
         Instance instance,
         ILGenerator ilGenerator,
         LocalManager local,
-        out Type? returnType)
+        [NotNullWhen(true)] out Type? returnType)
     {
         returnType = typeof(Task<object>);
 
@@ -256,7 +257,7 @@ public static class StaticClassCompiler
     /// <summary>
     /// 编译 Task.Delay(milliseconds)
     /// </summary>
-    private static bool CompileTaskDelay(Instance instance, ILGenerator ilGenerator, LocalManager local, out Type? returnType)
+    private static bool CompileTaskDelay(Instance instance, ILGenerator ilGenerator, LocalManager local, [NotNullWhen(true)] out Type? returnType)
     {
         returnType = typeof(Task<object>);
 
@@ -306,7 +307,7 @@ public static class StaticClassCompiler
     /// <summary>
     /// 编译 Task.FromResult(value)
     /// </summary>
-    private static bool CompileTaskFromResult(Instance instance, ILGenerator ilGenerator, LocalManager local, out Type? returnType)
+    private static bool CompileTaskFromResult(Instance instance, ILGenerator ilGenerator, LocalManager local, [NotNullWhen(true)] out Type? returnType)
     {
         returnType = typeof(Task<object>);
 
@@ -338,7 +339,7 @@ public static class StaticClassCompiler
     /// <summary>
     /// 编译 Task.Accept(RuntimeVisitors.CreateInterpreter(action))
     /// </summary>
-    private static bool CompileTaskRun(Instance instance, ILGenerator ilGenerator, LocalManager local, out Type? returnType)
+    private static bool CompileTaskRun(Instance instance, ILGenerator ilGenerator, LocalManager local, [NotNullWhen(true)] out Type? returnType)
     {
         returnType = typeof(Task<object>);
 
@@ -405,7 +406,7 @@ public static class StaticClassCompiler
     /// <summary>
     /// 编译 Task.WhenAll(tasks)
     /// </summary>
-    private static bool CompileTaskWhenAll(Instance instance, ILGenerator ilGenerator, LocalManager local, out Type? returnType)
+    private static bool CompileTaskWhenAll(Instance instance, ILGenerator ilGenerator, LocalManager local, [NotNullWhen(true)] out Type? returnType)
     {
         returnType = typeof(Task<object[]>);
 
@@ -463,7 +464,7 @@ public static class StaticClassCompiler
     /// <summary>
     /// 编译 Task.WhenAny(tasks)
     /// </summary>
-    private static bool CompileTaskWhenAny(Instance instance, ILGenerator ilGenerator, LocalManager local, out Type? returnType)
+    private static bool CompileTaskWhenAny(Instance instance, ILGenerator ilGenerator, LocalManager local, [NotNullWhen(true)] out Type? returnType)
     {
         returnType = typeof(Task<object>);
 
@@ -530,7 +531,7 @@ public static class StaticClassCompiler
         Instance instance,
         ILGenerator ilGenerator,
         LocalManager local,
-        out Type? returnType)
+        [NotNullWhen(true)] out Type? returnType)
     {
         returnType = typeof(void);
 
@@ -543,7 +544,7 @@ public static class StaticClassCompiler
         };
     }
 
-    private static bool CompileCurrentThread(ILGenerator ilGenerator, out Type? returnType)
+    private static bool CompileCurrentThread(ILGenerator ilGenerator, [NotNullWhen(true)] out Type? returnType)
     {
         returnType = typeof(Thread);
         ilGenerator.Emit(OpCodes.Call, typeof(Thread).GetProperty(nameof(Thread.CurrentThread))!.GetMethod!);
@@ -553,7 +554,7 @@ public static class StaticClassCompiler
     /// <summary>
     /// 编译 Thread.Sleep(milliseconds)
     /// </summary>
-    private static bool CompileThreadSleep(Instance instance, ILGenerator ilGenerator, LocalManager local, out Type? returnType)
+    private static bool CompileThreadSleep(Instance instance, ILGenerator ilGenerator, LocalManager local, [NotNullWhen(true)] out Type? returnType)
     {
         returnType = typeof(void);
 
@@ -575,33 +576,6 @@ public static class StaticClassCompiler
     #endregion
 
     #region 辅助方法
-
-    /// <summary>
-    /// 加载参数到IL栈上，并返回参数类型列表
-    /// </summary>
-    private static List<Type> LoadParameters(List<LangExpression> parameters, ILGenerator ilGenerator, LocalManager local)
-    {
-        var paramTypes = new List<Type>();
-
-        foreach (var param in parameters)
-        {
-            param.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-            var paramType = param.Accept(new TypeInferenceVisitor(local));
-
-            // 如果是值类型，需要装箱
-            if (paramType is not null && paramType.IsValueType)
-            {
-                ilGenerator.Emit(OpCodes.Box, paramType);
-                paramTypes.Add(typeof(object));
-            }
-            else
-            {
-                paramTypes.Add(paramType ?? typeof(object));
-            }
-        }
-
-        return paramTypes;
-    }
 
     /// <summary>
     /// 通用的 Assert 方法编译器，用于减少代码重复

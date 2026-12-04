@@ -474,7 +474,7 @@ public partial class InterpreterVisitor
             }
 
             // 检查左侧值是否是指定类型的实例
-            return new BoolLangValue(node.CheckIsInstance(leftResult, typeName, manager));
+            return new BoolLangValue(OperationRuntimeExtensions.CheckIsInstance(leftResult, typeName, manager));
         }
 
         if (node.Opera == LangTokenType.IsNot)
@@ -509,7 +509,7 @@ public partial class InterpreterVisitor
             }
 
             // 检查左侧值是否不是指定类型的实例（取反）
-            return new BoolLangValue(!node.CheckIsInstance(leftResult, typeName, manager));
+            return new BoolLangValue(!OperationRuntimeExtensions.CheckIsInstance(leftResult, typeName, manager));
         }
 
         var rightResult = node.Right?.Accept(new InterpreterVisitor(manager)) ?? throw new InvalidOperationError(node, "右操作数不能为空");
@@ -590,7 +590,11 @@ public partial class InterpreterVisitor
         if (node.FunctionExpression is LangId langId)
         {
             var name = langId.IdName;
-            if (!manager.TryGetCachedFunction(name, out functionValue!))
+            if (manager.TryGetCachedFunction(name, out var cachedFunction))
+            {
+                functionValue = cachedFunction;
+            }
+            else
             {
                 functionValue = node.FunctionExpression.Accept(this);
                 // 只缓存非闭包、非泛型的顶层函数（闭包每次调用外层函数时会重新创建）

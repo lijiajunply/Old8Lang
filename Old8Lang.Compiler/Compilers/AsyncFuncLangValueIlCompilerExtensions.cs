@@ -263,7 +263,7 @@ internal static class AsyncFuncLangValueIlCompilerExtensions
                 $"<>p__{argName}", smField.FieldType, FieldAttributes.Public);
         }
 
-        var starterCtor = starterTypeBuilder.DefineDefaultConstructor(MethodAttributes.Public);
+        starterTypeBuilder.DefineDefaultConstructor(MethodAttributes.Public);
 
         var startMethod = starterTypeBuilder.DefineMethod(
             "Start",

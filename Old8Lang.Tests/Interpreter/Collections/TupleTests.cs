@@ -560,6 +560,7 @@ public class TupleTests
         Assert.NotNull(result3);
         Assert.IsType<StringLangValue>(result3);
         Assert.Equal("Hello - World - from - Old8Lang", ((StringLangValue)result3).Value);
+        Assert.Equal("1|2|3|4|5", Assert.IsType<StringLangValue>(result4).Value);
     }
 
     [Fact]
@@ -638,6 +639,7 @@ public class TupleTests
         Assert.NotNull(result3);
         Assert.IsType<IntLangValue>(result3);
         Assert.Equal(9, ((IntLangValue)result3).Value);
+        Assert.Equal(-1, Assert.IsType<IntLangValue>(result4).Value);
     }
 
     [Fact]

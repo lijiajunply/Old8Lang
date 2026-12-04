@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
 using Old8Lang.AST.Expression.AnyValues;
@@ -223,10 +224,10 @@ public partial class TypeLangValue : LangValueType
     /// <param name="name">用户书写的类型名，如 <c>int</c> / <c>Int</c> / <c>dict</c></param>
     /// <param name="canonicalName">规范化后的类型名，如 <c>Int</c> / <c>Dictionary</c></param>
     /// <returns>是内建类型时返回 true</returns>
-    public static bool TryResolveBuiltinTypeName(string? name, out string canonicalName)
+    public static bool TryResolveBuiltinTypeName(string? name, [NotNullWhen(true)] out string? canonicalName)
     {
         canonicalName = "";
-        return name is not null && BuiltinTypeNames.TryGetValue(name, out canonicalName!);
+        return name is not null && BuiltinTypeNames.TryGetValue(name, out canonicalName);
     }
 
     /// <summary>

@@ -10,7 +10,7 @@ public partial class VirtualMachine
     /// <summary>
     /// 执行Thread 支持指令
     /// </summary>
-    private void ExecuteThreadOperation(Instruction instruction, CallFrame frame)
+    private void ExecuteThreadOperation(Instruction instruction)
     {
         switch (instruction.OpCode)
         {

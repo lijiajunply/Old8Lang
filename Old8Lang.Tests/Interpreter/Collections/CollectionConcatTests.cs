@@ -23,7 +23,7 @@ right <- [3, 4]
 joined <- left + right
 ";
 
-        var (values, interpreter) = Run(code);
+        var (values, _) = Run(code);
 
         var joined = Assert.IsType<ArrayLangValue>(values["joined"]);
         Assert.Equal(4, joined.GetLength());
@@ -75,7 +75,7 @@ joined <- left + right
         var values = new Dictionary<string, LangValueType>();
         foreach (var name in new[] { "left", "right", "joined" })
         {
-            values[name] = interpreter.Manager.GetValue(new LangId(name));
+            values[name] = Assert.IsAssignableFrom<LangValueType>(interpreter.Manager.GetValue(new LangId(name)));
         }
 
         return (values, interpreter);

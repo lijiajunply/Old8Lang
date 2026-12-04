@@ -38,6 +38,7 @@ public class MessagePackSerializerTests
 
         var data = _serializer.Serialize(obj);
         var result = _serializer.Deserialize<TestObject>(data);
+        Assert.NotNull(result);
 
         Assert.Equal(obj.Id, result.Id);
         Assert.Equal(obj.Name, result.Name);
@@ -55,6 +56,7 @@ public class MessagePackSerializerTests
         {
             _serializer.SerializeToFile(obj, filePath);
             var result = _serializer.DeserializeFromFile<TestObject>(filePath);
+            Assert.NotNull(result);
 
             Assert.Equal(obj.Id, result.Id);
             Assert.Equal(obj.Name, result.Name);

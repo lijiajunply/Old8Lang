@@ -48,7 +48,7 @@ public class AstNodeScanner(
 
                 foreach (var classDecl in classDeclarations)
                 {
-                    if (ShouldIncludeNode(classDecl, file))
+                    if (ShouldIncludeNode(classDecl))
                     {
                         var nodeInfo = ExtractNodeInfo(classDecl, file);
                         if (nodeInfo != null)
@@ -92,7 +92,7 @@ public class AstNodeScanner(
     /// <summary>
     /// 判断节点是否应该被包含
     /// </summary>
-    private bool ShouldIncludeNode(ClassDeclarationSyntax classDecl, string filePath)
+    private bool ShouldIncludeNode(ClassDeclarationSyntax classDecl)
     {
         // 排除抽象类
         if (classDecl.Modifiers.Any(m => m.IsKind(SyntaxKind.AbstractKeyword)))

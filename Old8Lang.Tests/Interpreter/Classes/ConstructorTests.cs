@@ -449,10 +449,12 @@ public class ConstructorTests
         Assert.NotNull(host2);
         Assert.IsType<StringLangValue>(host2);
         Assert.Equal("example.com", ((StringLangValue)host2).Value);
+        Assert.Equal(8080, Assert.IsType<IntLangValue>(port2).Value);
 
         Assert.NotNull(host3);
         Assert.IsType<StringLangValue>(host3);
         Assert.Equal("api.test.com", ((StringLangValue)host3).Value);
+        Assert.Equal(443, Assert.IsType<IntLangValue>(port3).Value);
 
         Assert.NotNull(ssl4);
         Assert.IsType<BoolLangValue>(ssl4);

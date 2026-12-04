@@ -1,15 +1,12 @@
 using Old8Lang.Interpreter;
-using Xunit.Abstractions;
 
 namespace Old8Lang.Tests.Compiler.Functions;
 
 /// <summary>
 /// IL 模式下的高级函数功能测试 - 高阶函数
 /// </summary>
-public class HigherOrderTests(ITestOutputHelper output)
+public class HigherOrderTests
 {
-    private readonly ITestOutputHelper _output = output;
-
     [Fact]
     public void MapFunction_CompilesAndExecutesCorrectly()
     {

@@ -15,9 +15,6 @@ public class BytecodeAsyncStreamLangValue(int asyncGeneratorId, VirtualMachine v
     /// <summary>内部的异步生成器</summary>
     private readonly BytecodeAsyncGeneratorLangValue _asyncGenerator = new(asyncGeneratorId, vm, position);
 
-    /// <summary>虚拟机引用</summary>
-    private readonly VirtualMachine _vm = vm;
-
     /// <summary>当前值</summary>
     public LangValueType? Current => _asyncGenerator.Current;
 

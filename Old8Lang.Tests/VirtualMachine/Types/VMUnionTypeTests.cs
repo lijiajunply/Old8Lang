@@ -11,29 +11,6 @@ namespace Old8Lang.Tests.VirtualMachine.Types;
 [Collection("Sequential")]
 public class VMUnionTypeTests
 {
-    private string ExecuteVMCode(string code)
-    {
-        var interpreter = new LangInterpreter();
-        var ast = interpreter.Build(code);
-        var compiler = new BytecodeCompiler();
-        var bytecodeFile = compiler.Compile(ast);
-
-        var originalOut = Console.Out;
-        using var stringWriter = new StringWriter();
-        Console.SetOut(stringWriter);
-
-        try
-        {
-            var vm = new VM(bytecodeFile);
-            vm.Execute();
-            return stringWriter.ToString().Trim();
-        }
-        finally
-        {
-            Console.SetOut(originalOut);
-        }
-    }
-
     [Fact]
     public void UnionType_IntOrString_ExecutesCorrectly()
     {

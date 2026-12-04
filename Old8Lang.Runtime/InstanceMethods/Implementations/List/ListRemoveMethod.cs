@@ -31,7 +31,7 @@ public class ListRemoveMethod : BaseInstanceMethod
         for (var i = 0; i < list.Values.Count; i++)
         {
             var v = list.Values[i];
-            bool isEqual = false;
+            bool isEqual;
 
             // 使用值比较而不是引用比较
             if (v.GetType() == itemToRemove.GetType())

@@ -79,7 +79,7 @@ values.interpreterStructOnly()
         var result = interpreter.Manager.GetValue(new LangId("result"));
         Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
-        Assert.Equal(10, ((IntLangValue)result).Value);
+        Assert.Equal(10, Assert.IsType<IntLangValue>(result).Value);
     }
 
     /// <summary>
@@ -109,7 +109,7 @@ values.interpreterStructOnly()
         var result = interpreter.Manager.GetValue(new LangId("result"));
         Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
-        Assert.Equal(15, ((IntLangValue)result).Value);
+        Assert.Equal(15, Assert.IsType<IntLangValue>(result).Value);
     }
 
     /// <summary>
@@ -145,7 +145,7 @@ values.interpreterStructOnly()
         var result = interpreter.Manager.GetValue(new LangId("result"));
         Assert.NotNull(result);
         Assert.IsType<StringLangValue>(result);
-        Assert.Equal("HelloHelloHello", ((StringLangValue)result).Value);
+        Assert.Equal("HelloHelloHello", Assert.IsType<StringLangValue>(result).Value);
     }
 
     /// <summary>
@@ -179,7 +179,7 @@ values.interpreterStructOnly()
         var result = interpreter.Manager.GetValue(new LangId("result"));
         Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
-        Assert.Equal(15, ((IntLangValue)result).Value);
+        Assert.Equal(15, Assert.IsType<IntLangValue>(result).Value);
     }
 
     /// <summary>
@@ -220,9 +220,9 @@ values.interpreterStructOnly()
         var tripled = interpreter.Manager.GetValue(new LangId("tripled"));
         var isEven = interpreter.Manager.GetValue(new LangId("isEven"));
 
-        Assert.Equal(10, ((IntLangValue)doubled).Value);
-        Assert.Equal(15, ((IntLangValue)tripled).Value);
-        Assert.False(((BoolLangValue)isEven).Value);
+        Assert.Equal(10, Assert.IsType<IntLangValue>(doubled).Value);
+        Assert.Equal(15, Assert.IsType<IntLangValue>(tripled).Value);
+        Assert.False(Assert.IsType<BoolLangValue>(isEven).Value);
     }
 
     /// <summary>
@@ -256,7 +256,7 @@ values.interpreterStructOnly()
         var result = interpreter.Manager.GetValue(new LangId("result"));
         Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
-        Assert.Equal(16, ((IntLangValue)result).Value); // (5 + 3) * 2 = 16
+        Assert.Equal(16, Assert.IsType<IntLangValue>(result).Value); // (5 + 3) * 2 = 16
     }
 
     /// <summary>
@@ -291,8 +291,8 @@ values.interpreterStructOnly()
         var squared = interpreter.Manager.GetValue(new LangId("squared"));
         var cubed = interpreter.Manager.GetValue(new LangId("cubed"));
 
-        Assert.Equal(9, ((IntLangValue)squared).Value);
-        Assert.Equal(27, ((IntLangValue)cubed).Value);
+        Assert.Equal(9, Assert.IsType<IntLangValue>(squared).Value);
+        Assert.Equal(27, Assert.IsType<IntLangValue>(cubed).Value);
     }
 
     /// <summary>
@@ -323,8 +323,8 @@ values.interpreterStructOnly()
         var result1 = interpreter.Manager.GetValue(new LangId("result1"));
         var result2 = interpreter.Manager.GetValue(new LangId("result2"));
 
-        Assert.True(((BoolLangValue)result1).Value);
-        Assert.False(((BoolLangValue)result2).Value);
+        Assert.True(Assert.IsType<BoolLangValue>(result1).Value);
+        Assert.False(Assert.IsType<BoolLangValue>(result2).Value);
     }
 
     /// <summary>
@@ -360,8 +360,8 @@ values.interpreterStructOnly()
         var positive = interpreter.Manager.GetValue(new LangId("positive"));
 
         Assert.IsType<StringLangValue>(str);
-        Assert.Equal("42", ((StringLangValue)str).Value);
-        Assert.True(((BoolLangValue)positive).Value);
+        Assert.Equal("42", Assert.IsType<StringLangValue>(str).Value);
+        Assert.True(Assert.IsType<BoolLangValue>(positive).Value);
     }
 
     /// <summary>
@@ -400,9 +400,9 @@ values.interpreterStructOnly()
         var strValue = interpreter.Manager.GetValue(new LangId("strValue"));
 
         Assert.IsType<IntLangValue>(intValue);
-        Assert.Equal(42, ((IntLangValue)intValue).Value);
+        Assert.Equal(42, Assert.IsType<IntLangValue>(intValue).Value);
         Assert.IsType<StringLangValue>(strValue);
-        Assert.Equal("hello", ((StringLangValue)strValue).Value);
+        Assert.Equal("hello", Assert.IsType<StringLangValue>(strValue).Value);
     }
 
     /// <summary>
@@ -438,7 +438,7 @@ values.interpreterStructOnly()
         var result = interpreter.Manager.GetValue(new LangId("result"));
         Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
-        Assert.Equal(120, ((IntLangValue)result).Value); // 5! = 120
+        Assert.Equal(120, Assert.IsType<IntLangValue>(result).Value); // 5! = 120
     }
 
     /// <summary>
@@ -470,7 +470,7 @@ values.interpreterStructOnly()
         var result = interpreter.Manager.GetValue(new LangId("result"));
         Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
-        Assert.Equal(10, ((IntLangValue)result).Value);
+        Assert.Equal(10, Assert.IsType<IntLangValue>(result).Value);
     }
 
     /// <summary>
@@ -505,8 +505,8 @@ values.interpreterStructOnly()
         var absX = interpreter.Manager.GetValue(new LangId("absX"));
         var absY = interpreter.Manager.GetValue(new LangId("absY"));
 
-        Assert.Equal(5, ((IntLangValue)absX).Value);
-        Assert.Equal(10, ((IntLangValue)absY).Value);
+        Assert.Equal(5, Assert.IsType<IntLangValue>(absX).Value);
+        Assert.Equal(10, Assert.IsType<IntLangValue>(absY).Value);
     }
 
     /// <summary>
@@ -540,6 +540,6 @@ values.interpreterStructOnly()
         var result = interpreter.Manager.GetValue(new LangId("result"));
         Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
-        Assert.Equal(55, ((IntLangValue)result).Value); // 1+2+3+...+10 = 55
+        Assert.Equal(55, Assert.IsType<IntLangValue>(result).Value); // 1+2+3+...+10 = 55
     }
 }

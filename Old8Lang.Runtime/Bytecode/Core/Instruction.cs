@@ -5,8 +5,6 @@ namespace Old8Lang.Bytecode.Core;
 /// </summary>
 public class Instruction
 {
-    private object? _operand;
-
     /// <summary>操作码</summary>
     public OpCode OpCode { get; set; }
 
@@ -19,10 +17,10 @@ public class Instruction
     /// <summary>操作数(可选)</summary>
     public object? Operand
     {
-        get => _operand;
+        get => field;
         set
         {
-            _operand = value;
+            field = value;
             IntOperand = value is int intVal ? intVal : 0;
         }
     }
@@ -107,7 +105,7 @@ public class Instruction
             writer.Write((byte)5);
             writer.Write(boolValue);
         }
-        else if (Operand is object[] arrayValue)
+        else if (Operand is object?[] arrayValue)
         {
             // 支持数组类型的操作数
             writer.Write((byte)6);
@@ -174,17 +172,17 @@ public class Instruction
     /// <summary>
     /// 读取数组操作数
     /// </summary>
-    private static object[] ReadArray(BinaryReader reader)
+    private static object?[] ReadArray(BinaryReader reader)
     {
         var length = reader.ReadInt32();
-        var array = new object[length];
+        var array = new object?[length];
 
         for (int i = 0; i < length; i++)
         {
             var elementType = reader.ReadByte();
             array[i] = elementType switch
             {
-                0 => null!,
+                0 => null,
                 1 => reader.ReadInt32(),
                 4 => reader.ReadString(),
                 7 => ReadStringArray(reader),

@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Text.RegularExpressions;
 using DevTools = System.Diagnostics;
 using Old8Lang.AST;
@@ -480,7 +481,7 @@ public sealed partial class VmDapServer
             server.RecordInterpreterFunctionExecution(functionName, elapsedMs, allocatedBytes);
         }
 
-        private bool TryGetBreakpoint(string filePath, int line, out PendingLineBreakpoint breakpoint)
+        private bool TryGetBreakpoint(string filePath, int line, [NotNullWhen(true)] out PendingLineBreakpoint? breakpoint)
         {
             var normalized = NormalizeHookPath(filePath);
             lock (server._stateLock)
@@ -500,7 +501,7 @@ public sealed partial class VmDapServer
                 }
             }
 
-            breakpoint = null!;
+            breakpoint = null;
             return false;
         }
 

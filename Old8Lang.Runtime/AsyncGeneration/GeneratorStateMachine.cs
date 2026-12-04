@@ -48,11 +48,6 @@ public class GeneratorStateMachine
     private readonly VariateManager Manager;
 
     /// <summary>
-    /// 生成器函数定义
-    /// </summary>
-    private readonly FuncInit Function;
-
-    /// <summary>
     /// 状态机执行器（由构建器生成）
     /// </summary>
     private readonly StateExecutor Executor;
@@ -64,8 +59,14 @@ public class GeneratorStateMachine
     /// <param name="manager">环境管理器</param>
     /// <param name="executor">状态机执行器</param>
     public GeneratorStateMachine(FuncInit function, VariateManager manager, StateExecutor executor)
+        : this(manager, executor)
     {
-        Function = function;
+        // 保留原公开签名以兼容调用方；函数已由执行器持有。
+        _ = function;
+    }
+
+    internal GeneratorStateMachine(VariateManager manager, StateExecutor executor)
+    {
         Manager = manager;
         Executor = executor;
     }

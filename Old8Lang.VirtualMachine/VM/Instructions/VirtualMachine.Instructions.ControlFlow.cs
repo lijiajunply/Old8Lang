@@ -106,7 +106,7 @@ public partial class VirtualMachine
 
             case OpCode.CallDynamic:
             {
-                ExecuteCallDynamicInstruction(instruction, frame);
+                ExecuteCallDynamicInstruction(instruction);
             }
                 break;
 

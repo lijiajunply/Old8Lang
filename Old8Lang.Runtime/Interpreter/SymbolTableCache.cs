@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace Old8Lang.Interpreter;
 
 /// <summary>
@@ -108,6 +110,7 @@ public class SymbolTableCache
         if (!EnableCache)
             return;
 
+        ArgumentNullException.ThrowIfNull(signature);
         _functionSignatureCache[functionName] = signature;
     }
 
@@ -117,14 +120,14 @@ public class SymbolTableCache
     /// <param name="functionName">函数名</param>
     /// <param name="signature">输出函数签名</param>
     /// <returns>如果缓存命中返回 true，否则返回 false</returns>
-    public bool TryGetFunctionSignature(string functionName, out string signature)
+    public bool TryGetFunctionSignature(string functionName, [NotNullWhen(true)] out string? signature)
     {
         signature = string.Empty;
 
         if (!EnableCache)
             return false;
 
-        return _functionSignatureCache.TryGetValue(functionName, out signature!);
+        return _functionSignatureCache.TryGetValue(functionName, out signature);
     }
 
     /// <summary>
@@ -138,6 +141,7 @@ public class SymbolTableCache
         if (!EnableCache)
             return;
 
+        ArgumentNullException.ThrowIfNull(memberType);
         var key = $"{className}.{memberName}";
         _classMemberCache[key] = memberType;
     }
@@ -149,7 +153,7 @@ public class SymbolTableCache
     /// <param name="memberName">成员名</param>
     /// <param name="memberType">输出成员类型</param>
     /// <returns>如果缓存命中返回 true，否则返回 false</returns>
-    public bool TryGetClassMember(string className, string memberName, out string memberType)
+    public bool TryGetClassMember(string className, string memberName, [NotNullWhen(true)] out string? memberType)
     {
         memberType = string.Empty;
 
@@ -157,7 +161,7 @@ public class SymbolTableCache
             return false;
 
         var key = $"{className}.{memberName}";
-        return _classMemberCache.TryGetValue(key, out memberType!);
+        return _classMemberCache.TryGetValue(key, out memberType);
     }
 
     /// <summary>

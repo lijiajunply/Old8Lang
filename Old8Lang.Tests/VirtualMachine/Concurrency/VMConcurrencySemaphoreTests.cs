@@ -67,7 +67,7 @@ public class VMConcurrencySemaphoreTests
         // Assert
         var result = vm.GetGlobalVariable("result");
         Assert.NotNull(result);
-        Assert.True((bool)result);
+        Assert.True(Assert.IsType<bool>(result));
     }
 
     [Fact]
@@ -277,9 +277,9 @@ public class VMConcurrencySemaphoreTests
         var result1 = vm.GetGlobalVariable("result1");
         var result2 = vm.GetGlobalVariable("result2");
         var result3 = vm.GetGlobalVariable("result3");
-        Assert.True((bool)result1);
-        Assert.True((bool)result2);
-        Assert.False((bool)result3);
+        Assert.True(Assert.IsType<bool>(result1));
+        Assert.True(Assert.IsType<bool>(result2));
+        Assert.False(Assert.IsType<bool>(result3));
     }
 
     [Fact]

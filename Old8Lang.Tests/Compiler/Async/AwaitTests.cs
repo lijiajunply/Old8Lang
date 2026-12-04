@@ -1,15 +1,12 @@
 using Old8Lang.Interpreter;
-using Xunit.Abstractions;
 
 namespace Old8Lang.Tests.Compiler.Async;
 
 /// <summary>
 /// IL 模式下的异步编程功能测试 - Await 关键字
 /// </summary>
-public class AwaitTests(ITestOutputHelper output)
+public class AwaitTests
 {
-    private readonly ITestOutputHelper _output = output;
-
     [Fact]
     public void AwaitBasicTask_CompilesAndExecutesCorrectly()
     {

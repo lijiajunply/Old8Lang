@@ -13,7 +13,7 @@ public class VMThreadWrapper : IDisposable
     private readonly bool _preferDedicatedThread;
     private int _started;
     private int _disposed;
-    private int _status;
+    private int _status = StatusCreated;
     private int _dedicatedFallbackStarted;
     private int _cancelRequested;
 

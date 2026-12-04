@@ -88,8 +88,15 @@ public class WorkspaceIndexTests : IDisposable
         Assert.True(index.TryResolveSymbol("sharedAdd", null, out var symbol, out var file));
         Assert.NotNull(symbol);
         Assert.NotNull(file);
-        Assert.Equal(definitionUri, symbol!.Location.Uri);
+        Assert.Equal(definitionUri, symbol.Location.Uri);
         Assert.Equal(0, symbol.Location.Line);
+        Assert.True(file.TryGetSymbol("sharedAdd", out var cachedSymbol));
+        Assert.Same(symbol, cachedSymbol);
+        Assert.False(file.TryGetSymbol("missing", out var missingSymbol));
+        Assert.Null(missingSymbol);
+        Assert.False(index.TryResolveSymbol("missing", null, out var missing, out var missingFile));
+        Assert.Null(missing);
+        Assert.Null(missingFile);
     }
 
     [Fact]

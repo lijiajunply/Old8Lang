@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Diagnostics.CodeAnalysis;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.StaticValues;
@@ -107,7 +108,7 @@ public partial class VirtualMachine
     /// 因此这里单独分发：构造出对应的 LangValue，实例方法走
     /// <c>InstanceMethods/Implementations/Task/CompletionSourceVmMethods.cs</c> 的 VM 实现。
     /// </remarks>
-    private bool TryInvokeVmConstructor(string funcName, object?[] args, out object? result)
+    private bool TryInvokeVmConstructor(string funcName, object?[] args, [NotNullWhen(true)] out object? result)
     {
         result = null;
         var position = new SourcePosition();

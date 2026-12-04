@@ -13,7 +13,8 @@ public interface ISerializer
     /// <summary>
     /// 从字节数组反序列化对象
     /// </summary>
-    T Deserialize<T>(byte[] data);
+    /// <returns>反序列化的值；格式支持空值且数据为空值时可能返回 null。</returns>
+    T? Deserialize<T>(byte[] data);
 
     /// <summary>
     /// 序列化对象到文件
@@ -23,5 +24,6 @@ public interface ISerializer
     /// <summary>
     /// 从文件反序列化对象
     /// </summary>
-    T DeserializeFromFile<T>(string filePath);
+    /// <returns>反序列化的值；格式支持空值且数据为空值时可能返回 null。</returns>
+    T? DeserializeFromFile<T>(string filePath);
 }

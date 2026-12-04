@@ -66,7 +66,7 @@ public class VerifyCommand : ICommand
 
         try
         {
-            var service = new PackageService(Directory.GetCurrentDirectory());
+            using var service = new PackageService(Directory.GetCurrentDirectory());
 
             // 检查签名文件是否存在
             if (!File.Exists(signaturePath))

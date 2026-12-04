@@ -71,7 +71,7 @@ public class SignCommand : ICommand
 
         try
         {
-            var service = new PackageService(Directory.GetCurrentDirectory());
+            using var service = new PackageService(Directory.GetCurrentDirectory());
 
             // 获取或生成证书
             var certificate = GetOrGenerateCertificate(service, args);

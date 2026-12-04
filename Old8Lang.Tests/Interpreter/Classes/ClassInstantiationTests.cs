@@ -573,6 +573,7 @@ public class ClassInstantiationTests
         Assert.NotNull(nextValue1);
         Assert.IsType<IntLangValue>(nextValue1);
         Assert.Equal(20, ((IntLangValue)nextValue1).Value);
+        Assert.IsType<NullLangValue>(nextValue2);
 
         Assert.NotNull(isNull);
         Assert.IsType<BoolLangValue>(isNull);

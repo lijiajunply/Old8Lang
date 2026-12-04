@@ -10,7 +10,7 @@ public partial class VirtualMachine
     /// 执行算术运算指令
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private void ExecuteArithmeticOperation(Instruction instruction, CallFrame frame)
+    private void ExecuteArithmeticOperation(Instruction instruction)
     {
         switch (instruction.OpCode)
         {

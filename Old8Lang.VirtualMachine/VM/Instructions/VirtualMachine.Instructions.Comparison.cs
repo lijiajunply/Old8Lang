@@ -9,7 +9,7 @@ public partial class VirtualMachine
     /// <summary>
     /// 执行比较运算指令
     /// </summary>
-    private void ExecuteComparisonOperation(Instruction instruction, CallFrame frame)
+    private void ExecuteComparisonOperation(Instruction instruction)
     {
         switch (instruction.OpCode)
         {

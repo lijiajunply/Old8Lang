@@ -116,18 +116,15 @@ public partial class StatementParser
 
         Expect(LangTokenType.RightBracket);
 
-        // 检查是否有类型注解
-        var assumptionType = "";
+        // 当前解构节点不保存类型注解；仍需消费完整语法。
         if (CurrentToken.Type == LangTokenType.Colon)
         {
             Expect(LangTokenType.Colon);
-            assumptionType = CurrentToken.Value;
             Expect(LangTokenType.Identifier);
 
             // 检查是否为可空类型（例如 "int?"）
             if (CurrentToken.Type == LangTokenType.Question)
             {
-                assumptionType += "?";
                 Expect(LangTokenType.Question);
             }
         }
@@ -167,7 +164,6 @@ public partial class StatementParser
             Expect(LangTokenType.Identifier);
 
             // 检查是否有别名，如 {name: newName}
-            var aliasName = propertyName;
             if (CurrentToken.Type == LangTokenType.Colon)
             {
                 Expect(LangTokenType.Colon);
@@ -176,7 +172,7 @@ public partial class StatementParser
                     throw CreateSyntaxError("对象解构赋值中的别名必须是简单标识符");
                 }
 
-                aliasName = CurrentToken.Value;
+                var aliasName = CurrentToken.Value;
                 Expect(LangTokenType.Identifier);
 
                 // 格式：propertyName:aliasName

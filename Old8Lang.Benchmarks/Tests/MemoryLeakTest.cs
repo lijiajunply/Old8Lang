@@ -123,6 +123,8 @@ public class MemoryLeakTest
         }
 
         var stats1 = cache.GetStatistics();
+        Assert.True(stats1.CurrentSize <= 1100,
+            $"StringCache 首次填充后大小超过限制: {stats1.CurrentSize}");
 
         // 再添加 1000 个不同的短字符串
         for (int i = 1000; i < 2000; i++)

@@ -210,10 +210,10 @@ public class DecoratorInterpreterTests
         var r2 = interpreter.Manager.GetValue(new LangId("r2"));
         var r3 = interpreter.Manager.GetValue(new LangId("r3"));
 
-        Assert.Equal(2, ((IntLangValue)callCount).Value); // 只调用了2次（5和10各一次）
-        Assert.Equal(25, ((IntLangValue)r1).Value);
-        Assert.Equal(25, ((IntLangValue)r2).Value);
-        Assert.Equal(100, ((IntLangValue)r3).Value);
+        Assert.Equal(2, Assert.IsType<IntLangValue>(callCount).Value); // 只调用了2次（5和10各一次）
+        Assert.Equal(25, Assert.IsType<IntLangValue>(r1).Value);
+        Assert.Equal(25, Assert.IsType<IntLangValue>(r2).Value);
+        Assert.Equal(100, Assert.IsType<IntLangValue>(r3).Value);
     }
 
     [Fact]
@@ -626,8 +626,8 @@ public class DecoratorInterpreterTests
         var r1 = interpreter.Manager.GetValue(new LangId("r1"));
         var r2 = interpreter.Manager.GetValue(new LangId("r2"));
 
-        Assert.Equal(10, ((IntLangValue)r1).Value); // 5 * 2
-        Assert.Equal(15, ((IntLangValue)r2).Value); // 5 * 3
+        Assert.Equal(10, Assert.IsType<IntLangValue>(r1).Value); // 5 * 2
+        Assert.Equal(15, Assert.IsType<IntLangValue>(r2).Value); // 5 * 3
     }
 
     [Fact]

@@ -67,7 +67,7 @@ public class VMConcurrencyAtomicIntTests
         // Assert
         var result = vm.GetGlobalVariable("result");
         Assert.NotNull(result);
-        Assert.True((bool)result);
+        Assert.True(Assert.IsType<bool>(result));
     }
 
     [Fact]
@@ -201,7 +201,7 @@ public class VMConcurrencyAtomicIntTests
         // Assert
         var result1 = vm.GetGlobalVariable("result1");
         var result2 = vm.GetGlobalVariable("result2");
-        Assert.True((bool)result1);
+        Assert.True(Assert.IsType<bool>(result1));
         Assert.Equal(20, GetIntValue(result2));
     }
 
@@ -224,7 +224,7 @@ public class VMConcurrencyAtomicIntTests
         // Assert
         var result1 = vm.GetGlobalVariable("result1");
         var result2 = vm.GetGlobalVariable("result2");
-        Assert.False((bool)result1);
+        Assert.False(Assert.IsType<bool>(result1));
         Assert.Equal(10, GetIntValue(result2));
     }
 

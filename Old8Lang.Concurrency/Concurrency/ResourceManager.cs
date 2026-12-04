@@ -45,9 +45,6 @@ public readonly struct ChannelReceiveResult
 /// </summary>
 public static class ResourceManager
 {
-    // 资源自动清理间隔（分钟）
-    private const int AutoCleanupIntervalMinutes = 5;
-
     // 资源类型枚举
     private enum ResourceType
     {
@@ -94,27 +91,6 @@ public static class ResourceManager
     private static int _cyclicBarrierIdCounter;
     private static int _cancellationTokenSourceIdCounter;
     private static int _threadIdCounter;
-
-    // 定时器，用于定期清理不再使用的资源
-    private static Timer? _cleanupTimer;
-
-    // 定时器属性，延迟初始化
-    private static Timer CleanupTimer
-    {
-        get
-        {
-            if (_cleanupTimer is null)
-            {
-                // 使用 Interlocked 确保线程安全的单例初始化
-                Interlocked.CompareExchange(ref _cleanupTimer,
-                    new Timer(CleanupResources, null, TimeSpan.FromMinutes(AutoCleanupIntervalMinutes),
-                        TimeSpan.FromMinutes(AutoCleanupIntervalMinutes)),
-                    null);
-            }
-
-            return _cleanupTimer;
-        }
-    }
 
     #region 辅助方法
 
@@ -877,116 +853,15 @@ public static class ResourceManager
 
     #endregion
 
-    #region 资源自动清理
-
-    private static void CleanupResources(object? state)
-    {
-        // 清理闲置的 Mutex
-        foreach (var (id, wrapper) in Mutexes)
-        {
-            if (wrapper.IsIdle && Mutexes.TryRemove(id, out var removedWrapper))
-            {
-                removedWrapper.Resource.Dispose();
-                ResourceTypes.TryRemove(id, out _);
-            }
-        }
-
-        // 清理闲置的 Semaphore
-        foreach (var (id, wrapper) in Semaphores)
-        {
-            if (wrapper.IsIdle && Semaphores.TryRemove(id, out var removedWrapper))
-            {
-                removedWrapper.Resource.Dispose();
-                ResourceTypes.TryRemove(id, out _);
-            }
-        }
-
-        // 清理闲置的 AtomicInt
-        foreach (var (id, wrapper) in AtomicInts)
-        {
-            if (wrapper.IsIdle)
-            {
-                AtomicInts.TryRemove(id, out _);
-                ResourceTypes.TryRemove(id, out _);
-            }
-        }
-
-        // 清理闲置的取消令牌源
-        foreach (var (id, wrapper) in CancellationTokenSources)
-        {
-            if (wrapper.IsIdle && CancellationTokenSources.TryRemove(id, out var removedWrapper))
-            {
-                removedWrapper.Resource.Dispose();
-                ResourceTypes.TryRemove(id, out _);
-            }
-        }
-
-        // 清理闲置的 Channel
-        foreach (var (id, wrapper) in Channels)
-        {
-            if (wrapper.IsIdle)
-            {
-                Channels.TryRemove(id, out _);
-                ResourceTypes.TryRemove(id, out _);
-            }
-        }
-
-        // 清理闲置的 ReadWriteLock
-        foreach (var (id, wrapper) in ReadWriteLocks)
-        {
-            if (wrapper.IsIdle && ReadWriteLocks.TryRemove(id, out var removedWrapper))
-            {
-                removedWrapper.Resource.Dispose();
-                ResourceTypes.TryRemove(id, out _);
-            }
-        }
-
-        // 清理闲置的 CountDownLatch
-        foreach (var (id, wrapper) in CountDownLatches)
-        {
-            if (wrapper.IsIdle && CountDownLatches.TryRemove(id, out var removedWrapper))
-            {
-                removedWrapper.Resource.Dispose();
-                ResourceTypes.TryRemove(id, out _);
-            }
-        }
-
-        // 清理闲置的 CyclicBarrier
-        foreach (var (id, wrapper) in CyclicBarriers)
-        {
-            if (wrapper.IsIdle && CyclicBarriers.TryRemove(id, out var removedWrapper))
-            {
-                removedWrapper.Resource.Dispose();
-                ResourceTypes.TryRemove(id, out _);
-            }
-        }
-
-        // 清理闲置的 Thread
-        foreach (var (id, wrapper) in Threads)
-        {
-            if (wrapper.IsIdle && Threads.TryRemove(id, out var removedWrapper))
-            {
-                removedWrapper.Resource.Dispose();
-                ResourceTypes.TryRemove(id, out _);
-            }
-        }
-    }
+    #region 资源清理
 
     /// <summary>
-    /// 关闭并清理所有资源，包括停止定时器
+    /// 关闭并清理所有资源
     /// </summary>
     public static void Shutdown()
     {
-        // 停止并释放定时器
-        var timer = Interlocked.Exchange(ref _cleanupTimer, null);
-        if (timer is not null)
-        {
-            timer.Change(Timeout.Infinite, Timeout.Infinite);
-            timer.Dispose();
-        }
-
         // 清理所有 Mutex
-        foreach (var (id, wrapper) in Mutexes)
+        foreach (var (id, _) in Mutexes)
         {
             if (Mutexes.TryRemove(id, out var removedWrapper))
             {
@@ -995,7 +870,7 @@ public static class ResourceManager
         }
 
         // 清理所有 Semaphore
-        foreach (var (id, wrapper) in Semaphores)
+        foreach (var (id, _) in Semaphores)
         {
             if (Semaphores.TryRemove(id, out var removedWrapper))
             {
@@ -1007,7 +882,7 @@ public static class ResourceManager
         AtomicInts.Clear();
 
         // 清理所有取消令牌源
-        foreach (var (id, wrapper) in CancellationTokenSources)
+        foreach (var (id, _) in CancellationTokenSources)
         {
             if (CancellationTokenSources.TryRemove(id, out var removedWrapper))
             {
@@ -1019,7 +894,7 @@ public static class ResourceManager
         Channels.Clear();
 
         // 清理所有 ReadWriteLock
-        foreach (var (id, wrapper) in ReadWriteLocks)
+        foreach (var (id, _) in ReadWriteLocks)
         {
             if (ReadWriteLocks.TryRemove(id, out var removedWrapper))
             {
@@ -1028,7 +903,7 @@ public static class ResourceManager
         }
 
         // 清理所有 CountDownLatch
-        foreach (var (id, wrapper) in CountDownLatches)
+        foreach (var (id, _) in CountDownLatches)
         {
             if (CountDownLatches.TryRemove(id, out var removedWrapper))
             {
@@ -1037,7 +912,7 @@ public static class ResourceManager
         }
 
         // 清理所有 CyclicBarrier
-        foreach (var (id, wrapper) in CyclicBarriers)
+        foreach (var (id, _) in CyclicBarriers)
         {
             if (CyclicBarriers.TryRemove(id, out var removedWrapper))
             {
@@ -1046,7 +921,7 @@ public static class ResourceManager
         }
 
         // 清理所有 Thread
-        foreach (var (id, wrapper) in Threads)
+        foreach (var (id, _) in Threads)
         {
             if (Threads.TryRemove(id, out var removedWrapper))
             {

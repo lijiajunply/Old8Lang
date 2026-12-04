@@ -42,10 +42,7 @@ public partial class BytecodeVisitor
         var defaultValues = new List<object?>();
 
         // 编译异步生成器函数
-        var function = _compiler.CompileAsyncGeneratorFunction(funcName, parameters, parameterTypes, defaultValues, block);
-
-        // 查找函数在字节码文件中的索引
-        var funcIndex = _compiler.GetFunctionIndex(funcName);
+        _compiler.CompileAsyncGeneratorFunction(funcName, parameters, parameterTypes, defaultValues, block);
 
         // 调用函数（无参数）
         Emit(OpCode.Call, new object[] { 0, funcName });

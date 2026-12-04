@@ -169,12 +169,6 @@ func test() -> void {
         var documentManager = new DocumentManager();
         var handler = new SemanticTokensHandler(documentManager);
 
-        // Act - 通过公共方法验证配置
-        var request = new SemanticTokensParams
-        {
-            TextDocument = new TextDocumentIdentifier { Uri = new Uri("file:///test.old8") }
-        };
-
         // Assert - 能够创建Handler说明配置正确
         Assert.NotNull(handler);
 

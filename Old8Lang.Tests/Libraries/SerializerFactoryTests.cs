@@ -34,6 +34,7 @@ public class SerializerFactoryTests
         var obj = new SerializationTestData { Value = 123, Text = "Test" };
         var bytes = obj.ToBytes();
         var result = bytes.FromBytes<SerializationTestData>();
+        Assert.NotNull(result);
 
         Assert.Equal(obj.Value, result.Value);
         Assert.Equal(obj.Text, result.Text);
@@ -49,6 +50,7 @@ public class SerializerFactoryTests
         {
             obj.SaveToFile(filePath);
             var result = SerializationExtensions.LoadFromFile<SerializationTestData>(filePath);
+            Assert.NotNull(result);
 
             Assert.Equal(obj.Value, result.Value);
             Assert.Equal(obj.Text, result.Text);
@@ -70,6 +72,7 @@ public class SerializerFactoryTests
         };
 
         var clone = obj.DeepClone();
+        Assert.NotNull(clone);
 
         Assert.Equal(obj.Value, clone.Value);
         Assert.Equal(obj.Text, clone.Text);
@@ -88,6 +91,7 @@ public class SerializerFactoryTests
         };
 
         var clone = obj.DeepClone();
+        Assert.NotNull(clone);
         clone.Value = 200;
         clone.Items.Add(4);
 

@@ -85,6 +85,7 @@ result <- calculate(10)
 
         // 第一个参数应该是活跃的
         Assert.Equal(0, result.ActiveParameter);
+        Assert.NotNull(signature.Parameters);
         Assert.Equal(3, signature.Parameters.Count());
     }
 
@@ -180,6 +181,7 @@ result <- calculate(10)
 
         Assert.Contains("Range", signature.Label);
         Assert.Equal(2, result.ActiveParameter); // 第三个参数
+        Assert.NotNull(signature.Parameters);
         Assert.Equal(3, signature.Parameters.Count());
     }
 
@@ -353,6 +355,8 @@ result <- add()
 
         // Assert
         Assert.NotNull(options);
+        Assert.NotNull(options.TriggerCharacters);
+        Assert.NotNull(options.RetriggerCharacters);
         Assert.Contains("(", options.TriggerCharacters);
         Assert.Contains(",", options.TriggerCharacters);
         Assert.Contains(",", options.RetriggerCharacters);

@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Reflection.Emit;
 using System.Text;
@@ -807,9 +808,9 @@ public class LocalManager
     /// <summary>
     /// 获取 lambda 闭包变量的槽位描述。
     /// </summary>
-    public bool TryGetCapturedLocal(string name, out CapturedLocal captured)
+    public bool TryGetCapturedLocal(string name, [NotNullWhen(true)] out CapturedLocal? captured)
     {
-        return CapturedLocals.TryGetValue(name, out captured!);
+        return CapturedLocals.TryGetValue(name, out captured) && captured is not null;
     }
 
     /// <summary>

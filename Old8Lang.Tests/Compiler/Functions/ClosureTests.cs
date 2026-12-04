@@ -1,15 +1,12 @@
 using Old8Lang.Interpreter;
-using Xunit.Abstractions;
 
 namespace Old8Lang.Tests.Compiler.Functions;
 
 /// <summary>
 /// IL 模式下的高级函数功能测试 - 闭包
 /// </summary>
-public class ClosureTests(ITestOutputHelper output)
+public class ClosureTests
 {
-    private readonly ITestOutputHelper _output = output;
-
     [Fact]
     public void BasicClosure_CompilesAndExecutesCorrectly()
     {

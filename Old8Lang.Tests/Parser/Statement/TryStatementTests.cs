@@ -66,11 +66,11 @@ try {
         Assert.Equal(2, tryStmt.CatchBlocks.Count);
         
         // 检查第一个 catch 块的过滤器
-        var (type1, var1, filter1, block1) = tryStmt.CatchBlocks[0];
+        var (_, _, filter1, _) = tryStmt.CatchBlocks[0];
         Assert.NotNull(filter1);
         
         // 检查第二个 catch 块的过滤器（应该为 null）
-        var (type2, var2, filter2, block2) = tryStmt.CatchBlocks[1];
+        var (_, _, filter2, _) = tryStmt.CatchBlocks[1];
         Assert.Null(filter2);
     }
 

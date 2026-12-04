@@ -159,18 +159,20 @@ public class InMemoryDatabaseTests
             Assert.Equal(50, foundProduct.Stock);
 
             // Update
-            foundProduct!.Price = 89.99m;
+            foundProduct.Price = 89.99m;
             foundProduct.Stock = 45;
             var updateResult = DatabaseLibBinding.Update(orm, foundProduct);
             Assert.Equal(1, updateResult);
 
             // Verify update
             var updatedProduct = DatabaseLibBinding.QueryById(orm, typeof(TestProductEntity), product.Id) as TestProductEntity;
-            Assert.Equal(89.99m, updatedProduct!.Price);
+            Assert.NotNull(updatedProduct);
+            Assert.Equal(89.99m, updatedProduct.Price);
             Assert.Equal(45, updatedProduct.Stock);
 
             // Query all
             var allProducts = DatabaseLibBinding.QueryAll(orm, typeof(TestProductEntity)) as List<TestProductEntity>;
+            Assert.NotNull(allProducts);
             Assert.Single(allProducts);
 
             // Delete

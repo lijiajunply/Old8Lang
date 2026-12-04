@@ -200,7 +200,7 @@ public class EmptyAsyncEnumerable : IAsyncEnumerable<object>
         /// <summary>
         /// 当前值
         /// </summary>
-        public object Current => null!;
+        public object Current => throw new InvalidOperationException("空枚举器没有当前元素。");
 
         /// <summary>
         /// 移动到下一个元素

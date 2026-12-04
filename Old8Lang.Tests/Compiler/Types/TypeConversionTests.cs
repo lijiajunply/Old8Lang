@@ -1,15 +1,12 @@
 using Old8Lang.Interpreter;
-using Xunit.Abstractions;
 
 namespace Old8Lang.Tests.Compiler.Types;
 
 /// <summary>
 /// IL 模式下的类型系统测试 - 类型转换
 /// </summary>
-public class TypeConversionTests(ITestOutputHelper output)
+public class TypeConversionTests
 {
-    private readonly ITestOutputHelper _output = output;
-
     [Fact]
     public void IntToStringConversion_CompilesAndExecutesCorrectly()
     {

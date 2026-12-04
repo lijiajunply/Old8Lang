@@ -138,7 +138,7 @@ public static class GenericClassSpecializer
         try
         {
             // 生成类的字段和方法
-            GenerateSpecializedClassMembers(typeTemplate, typeBuilder, resolver, local, typeArguments);
+            GenerateSpecializedClassMembers(typeTemplate, typeBuilder, resolver, local);
 
             // 创建类型并将缓存更新为最终类型。
             var specializedType = typeBuilder.CreateType();
@@ -165,8 +165,7 @@ public static class GenericClassSpecializer
         TypeTemplate typeTemplate,
         TypeBuilder typeBuilder,
         GenericTypeResolver resolver,
-        LocalManager local,
-        Dictionary<string, Type> typeArguments)
+        LocalManager local)
     {
         // 1. 生成实例字段与静态字段
         var fieldMap = new Dictionary<string, FieldBuilder>();
@@ -203,8 +202,8 @@ public static class GenericClassSpecializer
         local.GenericClassConstructors[typeBuilder] = GenerateConstructor(typeBuilder, fieldMap);
 
         // 3. 生成实例方法与静态方法
-        GenerateInstanceMethods(typeTemplate, typeBuilder, resolver, local, typeArguments, fieldMap);
-        GenerateStaticMethods(typeTemplate, typeBuilder, resolver, local, typeArguments, fieldMap);
+        GenerateInstanceMethods(typeTemplate, typeBuilder, resolver, local, fieldMap);
+        GenerateStaticMethods(typeTemplate, typeBuilder, resolver, local, fieldMap);
     }
 
     /// <summary>
@@ -303,7 +302,6 @@ public static class GenericClassSpecializer
         TypeBuilder typeBuilder,
         GenericTypeResolver resolver,
         LocalManager local,
-        Dictionary<string, Type> typeArguments,
         Dictionary<string, FieldBuilder> fieldMap)
     {
         var declared = new List<(FuncLangValue FuncValue, MethodBuilder MethodBuilder, Type[] ParamTypes, Type ReturnType)>();
@@ -375,7 +373,6 @@ public static class GenericClassSpecializer
         TypeBuilder typeBuilder,
         GenericTypeResolver resolver,
         LocalManager local,
-        Dictionary<string, Type> typeArguments,
         Dictionary<string, FieldBuilder> fieldMap)
     {
         var declared = new List<(FuncLangValue FuncValue, MethodBuilder MethodBuilder, Type[] ParamTypes, Type ReturnType)>();

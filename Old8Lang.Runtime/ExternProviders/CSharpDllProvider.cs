@@ -202,8 +202,6 @@ public class CSharpDllProvider : IExternProvider
                 // 如果找不到，假设最后一部分是类名，其余是命名空间
                 var lastDot = typeName.LastIndexOf('.');
                 var namespacePart = typeName.Substring(0, lastDot);
-                var classNamePart = typeName.Substring(lastDot + 1);
-
                 // 尝试推断程序集名称
                 return (namespacePart.Split('.')[0], typeName);
             }

@@ -117,7 +117,7 @@ result <- a.getA()
         CreateTempModuleFile("indirect_circular_test.old8", testContent);
 
         // Act
-        var (interpreter, exception) = ExecuteCodeFile("indirect_circular_test.old8");
+        var (_, exception) = ExecuteCodeFile("indirect_circular_test.old8");
 
         // Assert
         // 间接循环依赖应该被检测到并抛出异常
@@ -146,7 +146,7 @@ result <- self.getValue()
         CreateTempModuleFile("self_dependency_test.old8", testContent);
 
         // Act
-        var (interpreter, exception) = ExecuteCodeFile("self_dependency_test.old8");
+        var (_, exception) = ExecuteCodeFile("self_dependency_test.old8");
 
         // Assert
         // 自依赖应该被检测并拒绝
@@ -307,7 +307,7 @@ result <- core.initialize()
         CreateTempModuleFile("complex_circular_test.old8", testContent);
 
         // Act
-        var (interpreter, exception) = ExecuteCodeFile("complex_circular_test.old8");
+        var (_, exception) = ExecuteCodeFile("complex_circular_test.old8");
 
         // Assert
         // 复杂的循环依赖网络应该被检测到并抛出异常
@@ -356,7 +356,7 @@ result <- a.ClassA()
         CreateTempModuleFile("circular_class_test.old8", testContent);
 
         // Act
-        var (interpreter, exception) = ExecuteCodeFile("circular_class_test.old8");
+        var (_, exception) = ExecuteCodeFile("circular_class_test.old8");
 
         // Assert
         // 类相关的循环依赖应该被检测到并抛出异常
@@ -398,7 +398,7 @@ try {
         CreateTempModuleFile("recovery_test.old8", testContent);
 
         // Act
-        var (interpreter, exception) = ExecuteCodeFile("recovery_test.old8");
+        var (interpreter, _) = ExecuteCodeFile("recovery_test.old8");
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));

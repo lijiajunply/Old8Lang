@@ -204,7 +204,7 @@ func test() -> void {
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert - 空白位置应该返回 null 或空
-        if (result != null)
+        if (result is not null)
         {
             Assert.Empty(result);
         }

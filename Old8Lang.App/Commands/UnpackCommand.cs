@@ -79,7 +79,7 @@ public class UnpackCommand : ICommand
 
         try
         {
-            var service = new PackageService(Directory.GetCurrentDirectory());
+            using var service = new PackageService(Directory.GetCurrentDirectory());
 
             // 解包
             CommandHelper.PrintInfo($"正在解包 {Path.GetFileName(packagePath)}...");

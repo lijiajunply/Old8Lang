@@ -471,14 +471,22 @@ public partial class FuncLangValue
                 var targetType = methodParams[methodParamIndex].ParameterType;
                 var value = convertedValues[i];
 
-                // 如果目标类型是数组，且值是 List<object>，进行转换
-                if (targetType.IsArray && value is List<object> list)
+                // 将语言集合转换为目标数组，同时保留可以表示的 null 元素。
+                if (targetType.IsArray && value is List<object?> list)
                 {
                     var elementType = targetType.GetElementType()!;
+                    var underlyingType = Nullable.GetUnderlyingType(elementType);
                     var array = Array.CreateInstance(elementType, list.Count);
                     for (int j = 0; j < list.Count; j++)
                     {
-                        array.SetValue(Convert.ChangeType(list[j], elementType), j);
+                        var element = list[j];
+                        if (element is null && elementType.IsValueType && underlyingType is null)
+                            throw new InvalidCastException($"无法将 null 转换为数组元素类型 '{elementType}'。");
+
+                        var converted = element is null || elementType.IsInstanceOfType(element)
+                            ? element
+                            : Convert.ChangeType(element, underlyingType ?? elementType);
+                        array.SetValue(converted, j);
                     }
 
                     adjustedParams[i] = array;

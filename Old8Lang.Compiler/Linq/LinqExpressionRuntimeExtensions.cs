@@ -18,7 +18,7 @@ internal static partial class LinqExpressionRuntimeExtensions
         node.FromClause.DataSource.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
 
         // 2. 转换为 IEnumerable
-        node.ConvertToEnumerable(ilGenerator);
+        ConvertToEnumerable(ilGenerator);
 
         node.WithLinqScope(ilGenerator, local, () =>
         {
@@ -34,7 +34,7 @@ internal static partial class LinqExpressionRuntimeExtensions
                 node.GenerateContinuationIL(node.Continuation, ilGenerator, local);
 
             // 6. 转换结果为 ListLangValue
-            node.ConvertToListLangValue(ilGenerator, local);
+            ConvertToListLangValue(ilGenerator);
         });
     }
 
@@ -85,7 +85,7 @@ internal static partial class LinqExpressionRuntimeExtensions
     /// <summary>
     /// 将值转换为 IEnumerable
     /// </summary>
-    internal static void ConvertToEnumerable(this LinqExpression node, ILGenerator ilGenerator)
+    internal static void ConvertToEnumerable(ILGenerator ilGenerator)
     {
         // 使用辅助方法进行转换，简化 IL 代码生成
         ilGenerator.Emit(OpCodes.Call, typeof(LinqCompilerHelper).GetMethod("ConvertToEnumerable")!);

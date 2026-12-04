@@ -9,6 +9,25 @@ namespace Old8Lang.Tests.Parser.Statement;
 [Collection("Sequential")]
 public class AssignmentStatementTests
 {
+    [Theory]
+    [InlineData("[a, b] <- [1, 2]")]
+    [InlineData("[a, b]: Example <- [1, 2]")]
+    [InlineData("[a, b]: Example? <- [1, 2]")]
+    public void ParseProgram_ArrayDestructuringConsumesOptionalAnnotation(string code)
+    {
+        var parser = new Old8Lang.LangParser.LangParser(LangInterpreter.Tokenize(code), code);
+        var program = parser.ParseProgram();
+        Assert.Single(program.OtherStatements);
+    }
+
+    [Fact]
+    public void ParseProgram_ArrayDestructuringRejectsMissingAnnotationType()
+    {
+        const string code = "[a, b]: ? <- [1, 2]";
+        var parser = new Old8Lang.LangParser.LangParser(LangInterpreter.Tokenize(code), code);
+        Assert.ThrowsAny<SyntaxError>(() => parser.ParseProgram());
+    }
+
     /// <summary>
     /// 测试无效赋值运算符 - 使用等号
     /// </summary>

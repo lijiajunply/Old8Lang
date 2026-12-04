@@ -1,5 +1,4 @@
 using Old8Lang.Interpreter;
-using Xunit.Abstractions;
 
 namespace Old8Lang.Tests.Compiler.Classes;
 
@@ -8,10 +7,8 @@ namespace Old8Lang.Tests.Compiler.Classes;
 /// 测试 new()、class、struct 和类型参数约束在 IL 模式下的功能
 /// 注意：IL 模式下 Assert.Equal 有问题，所以只测试编译和执行
 /// </summary>
-public class GenericConstraintExtensionCompilerTests(ITestOutputHelper output)
+public class GenericConstraintExtensionCompilerTests
 {
-    private readonly ITestOutputHelper _output = output;
-
     #region new() 约束测试
 
     [Fact]

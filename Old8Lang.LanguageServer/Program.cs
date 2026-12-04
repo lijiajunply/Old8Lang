@@ -12,7 +12,7 @@ namespace Old8Lang.LanguageServer;
 
 class Program
 {
-    static async Task Main(string[] args)
+    static async Task Main()
     {
         // LSP 需要与 CLI 暴露相同的官方模块目录，用于补全和导入诊断。
         var hostBuilder = new Old8HostBuilder();

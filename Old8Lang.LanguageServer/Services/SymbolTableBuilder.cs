@@ -12,10 +12,9 @@ namespace Old8Lang.LanguageServer.Services;
 /// 符号表构建器 - 遍历 AST 构建带词法作用域链的符号表。
 /// 顶层 <see cref="Build"/> 仅返回全局作用域符号，局部符号全部挂载在 <see cref="RootScope"/> 的子作用域树中。
 /// </summary>
-public class SymbolTableBuilder(string uri, List<LangToken>? tokens = null, string? sourceCode = null)
+public class SymbolTableBuilder(string uri, List<LangToken>? tokens = null)
 {
     private readonly List<LangToken>? _tokens = tokens;
-    private readonly string? _sourceCode = sourceCode;
 
     // 当前正在处理的类的 token 范围（用于在类内查找字段文档注释）
     private int _currentClassStartTokenIndex = -1;

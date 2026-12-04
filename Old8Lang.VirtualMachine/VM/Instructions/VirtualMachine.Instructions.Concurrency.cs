@@ -8,7 +8,7 @@ public partial class VirtualMachine
     /// <summary>
     /// 执行并发原语指令
     /// </summary>
-    private void ExecuteConcurrencyOperation(Instruction instruction, CallFrame frame)
+    private void ExecuteConcurrencyOperation(Instruction instruction)
     {
         switch (instruction.OpCode)
         {

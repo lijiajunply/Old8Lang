@@ -32,7 +32,7 @@ public partial class VirtualMachine
     /// <summary>
     /// 执行容器操作指令
     /// </summary>
-    private void ExecuteContainerOperation(Instruction instruction, CallFrame frame)
+    private void ExecuteContainerOperation(Instruction instruction)
     {
         switch (instruction.OpCode)
         {
@@ -135,7 +135,7 @@ public partial class VirtualMachine
             case OpCode.ArrayLength:
             {
                 var collection = Stack.PopObject();
-                int length = 0;
+                int length;
 
                 if (collection is Array array)
                 {

@@ -1325,7 +1325,7 @@ public partial class CompilerVisitor
             var fieldBuilders = node.DefineFields(typeBuilder, classLocal);
 
             // 6.2 定义类的构造函数 (先于方法定义，以便方法中可以创建类的实例)
-            node.DefineConstructor(typeBuilder, baseType!, fieldBuilders, classLocal);
+            ClassInitRuntimeExtensions.DefineConstructor(typeBuilder, baseType!, fieldBuilders, classLocal);
 
             // 6.3 定义方法
             node.DefineMethods(typeBuilder, classLocal);

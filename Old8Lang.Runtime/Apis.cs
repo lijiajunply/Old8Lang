@@ -51,15 +51,21 @@ public static class Apis
     /// <summary>
     /// 将 Old8Lang 值类型列表转换为 .NET 对象列表
     /// </summary>
-    /// <param name="a">Old8Lang 值类型列表，可为 null</param>
-    /// <returns>.NET 对象列表</returns>
-    public static List<object> ListToObjects(List<LangValueType>? a)
+    /// <param name="a">Old8Lang 值类型列表，可为 null；元素须是语言值，语言 null 用 NullLangValue 表示。</param>
+    /// <returns>.NET 对象列表，语言 null 转换为对应位置的 .NET null。</returns>
+    /// <exception cref="ArgumentException">列表包含 C# null 元素。</exception>
+    public static List<object?> ListToObjects(List<LangValueType>? a)
     {
         if (a is null)
             return [];
-        if (a.Count == 0)
-            return [];
-        return a[0] == null! ? [] : [.. a.Select(x => x.GetValue()!)];
+        var result = new List<object?>(a.Count);
+        foreach (var value in a)
+        {
+            if (value is null)
+                throw new ArgumentException("列表元素必须是语言值；请使用 NullLangValue 表示语言 null。", nameof(a));
+            result.Add(value.GetValue());
+        }
+        return result;
     }
 
     #endregion

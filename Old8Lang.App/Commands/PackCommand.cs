@@ -60,7 +60,7 @@ public class PackCommand : ICommand
 
         try
         {
-            var service = new PackageService(Directory.GetCurrentDirectory());
+            using var service = new PackageService(Directory.GetCurrentDirectory());
 
             // 1. 验证包结构
             CommandHelper.PrintInfo("正在验证包结构...");

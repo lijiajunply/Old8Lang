@@ -262,7 +262,7 @@ public class VMStringTemplateTests
         // Assert
         var result = vm.GetGlobalVariable("result");
         Assert.NotNull(result);
-        Assert.Contains("null", result.ToString().ToLower());
+        Assert.Contains("null", Assert.IsType<string>(result.ToString()).ToLower());
     }
 
     [Fact]

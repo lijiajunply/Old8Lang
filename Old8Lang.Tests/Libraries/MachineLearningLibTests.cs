@@ -1,5 +1,7 @@
 using Old8Lang.MachineLearningLib;
+using Microsoft.ML;
 using Microsoft.ML.Data;
+using Moq;
 
 namespace Old8Lang.Tests.Libraries;
 
@@ -176,10 +178,6 @@ public class ClassificationTrainerTests
 
         for (int i = 0; i < count; i++)
         {
-            var feature1 = (float)random.NextDouble() * 10;
-            var feature2 = (float)random.NextDouble() * 10;
-            var label = (feature1 + feature2) > 10;
-
             data.Add(new MlTestData
             {
                 Feature1 = (float)random.NextDouble() * 10,
@@ -345,6 +343,28 @@ public class ClusteringTrainerTests
 
 public class ModelPredictorTests
 {
+    [Fact]
+    public void PredictSingle_CanReuseCallerOwnedModel()
+    {
+        var context = new MLContext(seed: 0);
+        var data = new[] { new MlTestData { Feature1 = 3f } };
+        var view = context.Data.LoadFromEnumerable(data);
+        ITransformer transformer = context.Transforms.CopyColumns("Score", nameof(MlTestData.Feature1)).Fit(view);
+        var model = new Mock<ITransformer>();
+        model.SetupGet(x => x.IsRowToRowMapper).Returns(transformer.IsRowToRowMapper);
+        model.Setup(x => x.GetOutputSchema(It.IsAny<DataViewSchema>())).Returns<DataViewSchema>(transformer.GetOutputSchema);
+        model.Setup(x => x.GetRowToRowMapper(It.IsAny<DataViewSchema>())).Returns<DataViewSchema>(transformer.GetRowToRowMapper);
+        var disposable = model.As<IDisposable>();
+        var predictor = new ModelPredictor(context);
+
+        var result = predictor.PredictSingle<MlTestData, ModelPredictor.RegressionPrediction>(model.Object, data[0]);
+        Assert.Equal(3f, result.Prediction);
+        disposable.Verify(x => x.Dispose(), Times.Never);
+        var second = predictor.PredictSingle<MlTestData, ModelPredictor.RegressionPrediction>(model.Object, data[0]);
+        Assert.Equal(3f, second.Prediction);
+        disposable.Verify(x => x.Dispose(), Times.Never);
+    }
+
     [Fact]
     public void SaveAndLoadModel_WithValidModel_ReturnsModel()
     {

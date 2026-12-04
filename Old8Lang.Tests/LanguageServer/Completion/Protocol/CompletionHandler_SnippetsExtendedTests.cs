@@ -115,7 +115,7 @@ public class CompletionHandler_SnippetsExtendedTests(ITestOutputHelper output)
         Assert.NotNull(result);
 
         var items = result.Items.ToList();
-        var forinSnippet = items.FirstOrDefault(i => i.Label == "forin" || i.InsertText.Contains("for"));
+        var forinSnippet = items.FirstOrDefault(i => i.Label == "forin" || i.InsertText?.Contains("for") == true);
 
         Assert.NotNull(forinSnippet);
 

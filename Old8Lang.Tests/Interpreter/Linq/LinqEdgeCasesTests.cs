@@ -205,7 +205,7 @@ public class LinqEdgeCasesTests
 
         var list = (ListLangValue)result;
         Assert.Equal(4, list.Values.Count);
-        Assert.All(list.Values, v => Assert.Equal(5, ((IntLangValue)v).Value));
+        Assert.All(list.Values, v => Assert.Equal(5, Assert.IsAssignableFrom<IntLangValue>(v).Value));
     }
 
     [Fact]
@@ -261,7 +261,7 @@ public class LinqEdgeCasesTests
 
         // 检查外部变量 x 没有被改变
         var check = interpreter.Manager.GetValue(new LangId("check"));
-        Assert.Equal(999, ((IntLangValue)check).Value);
+        Assert.Equal(999, Assert.IsAssignableFrom<IntLangValue>(check).Value);
     }
 
     [Fact]
@@ -285,6 +285,6 @@ public class LinqEdgeCasesTests
 
         var list = (ListLangValue)result;
         Assert.Equal(3, list.Values.Count);
-        Assert.All(list.Values, v => Assert.Equal(42, ((IntLangValue)v).Value));
+        Assert.All(list.Values, v => Assert.Equal(42, Assert.IsAssignableFrom<IntLangValue>(v).Value));
     }
 }

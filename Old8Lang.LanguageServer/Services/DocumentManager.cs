@@ -335,7 +335,7 @@ public class DocumentManager
             cancellationToken.ThrowIfCancellationRequested();
 
             // 构建词法作用域树与顶层符号表
-            var builder = new SymbolTableBuilder(uri, tokens, text);
+            var builder = new SymbolTableBuilder(uri, tokens);
             var rootScope = builder.BuildWithScope(ast);
             result.RootScope = rootScope;
             result.SymbolTable = rootScope.Symbols;
@@ -412,7 +412,7 @@ public class DocumentManager
                 var recoveredTokens = LangTokenizer.Tokenize(recoveredText);
                 var recoveredParser = new LangParser.LangParser(recoveredTokens, recoveredText, uri);
                 var recoveredAst = recoveredParser.ParseProgram();
-                var builder = new SymbolTableBuilder(uri, recoveredTokens, recoveredText);
+                var builder = new SymbolTableBuilder(uri, recoveredTokens);
                 var recoveredScope = builder.BuildWithScope(recoveredAst);
 
                 result.Ast = recoveredAst;
@@ -466,14 +466,5 @@ public class DocumentManager
             messages.Add("性能分析已启用");
         }
         return string.Join(", ", messages);
-    }
-
-    /// <summary>
-    /// 构建符号表
-    /// </summary>
-    private Dictionary<string, SymbolInfo> BuildSymbolTable(BlockStatement ast, string uri, List<LangToken>? tokens, string sourceCode)
-    {
-        var builder = new SymbolTableBuilder(uri, tokens, sourceCode);
-        return builder.Build(ast);
     }
 }

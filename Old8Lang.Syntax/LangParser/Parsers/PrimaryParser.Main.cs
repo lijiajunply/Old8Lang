@@ -60,7 +60,6 @@ public partial class PrimaryParser(
             var position = new SourcePosition(asyncToken.Line, asyncToken.Column, tokenValue: asyncToken.Value);
             Expect(LangTokenType.Async);
 
-            var leftParenToken = CurrentToken;
             Expect(LangTokenType.LeftParen);
 
             // 检查是否是无参数异步Lambda

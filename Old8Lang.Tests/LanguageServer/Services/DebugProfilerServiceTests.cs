@@ -76,7 +76,7 @@ public class DebugProfilerServiceTests
         var ast = new BlockStatement([]);
 
         var session = service.StartDebugSession(uri, interpreter, ast);
-        Assert.NotNull(service.GetDebugSession(uri));
+        Assert.Same(session, service.GetDebugSession(uri));
 
         // Act
         service.StopDebugSession(uri);
@@ -211,7 +211,7 @@ public class DebugProfilerServiceTests
         var uri = "file:///test.old8";
 
         var session = service.StartProfilingSession(uri, "Test Session", "interpreter");
-        Assert.NotNull(service.GetProfilingSession(uri));
+        Assert.Same(session, service.GetProfilingSession(uri));
 
         // Act
         var summary = service.StopProfilingSession(uri);
@@ -276,7 +276,7 @@ public class DebugProfilerServiceTests
         var uri = "file:///test.old8";
 
         var session = service.StartProfilingSession(uri, "Test Session", "interpreter");
-        Assert.NotNull(service.GetProfilingSession(uri));
+        Assert.Same(session, service.GetProfilingSession(uri));
 
         // Act
         var report = service.GeneratePerformanceReport(uri, ReportFormat.Markdown);

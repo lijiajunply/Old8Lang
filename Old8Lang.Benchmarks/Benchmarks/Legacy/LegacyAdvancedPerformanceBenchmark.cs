@@ -259,12 +259,11 @@ public class LegacyAdvancedPerformanceBenchmark
     [Benchmark(Description = "Parse Large Code")]
     public void ParseLargeCode()
     {
-        var interpreter = new LangInterpreter();
         var stopwatch = Stopwatch.StartNew();
 
         var tokens = LangInterpreter.Tokenize(LargeDataSetCode);
         var parser = new LangParser.LangParser(tokens, LargeDataSetCode);
-        var ast = parser.ParseProgram();
+        _ = parser.ParseProgram();
 
         stopwatch.Stop();
         Console.WriteLine($"Parse large code time: {stopwatch.ElapsedMilliseconds}ms");

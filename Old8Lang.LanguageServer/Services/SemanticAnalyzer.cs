@@ -94,7 +94,7 @@ public class SemanticAnalyzer(DocumentParseResult document, WorkspaceIndex? work
         _rootScope = document.RootScope;
         if (_rootScope == null)
         {
-            var builder = new SymbolTableBuilder(document.Uri, document.Tokens, document.Text);
+            var builder = new SymbolTableBuilder(document.Uri, document.Tokens);
             _rootScope = builder.BuildWithScope(document.Ast);
         }
 
@@ -138,7 +138,7 @@ public class SemanticAnalyzer(DocumentParseResult document, WorkspaceIndex? work
         var rootScope = _rootScope ?? document.RootScope;
         if (rootScope == null && document.Ast != null)
         {
-            var builder = new SymbolTableBuilder(document.Uri, document.Tokens, document.Text);
+            var builder = new SymbolTableBuilder(document.Uri, document.Tokens);
             rootScope = builder.BuildWithScope(document.Ast);
             _rootScope = rootScope;
         }
@@ -366,7 +366,7 @@ public class SemanticAnalyzer(DocumentParseResult document, WorkspaceIndex? work
                 var targetUri = OmniSharp.Extensions.LanguageServer.Protocol.DocumentUri
                     .FromFileSystemPath(resolvedPath).ToString();
                 var ast = new LangParser.LangParser(tokens, text, targetUri).ParseProgram();
-                var builder = new SymbolTableBuilder(targetUri, tokens, text);
+                var builder = new SymbolTableBuilder(targetUri, tokens);
                 var scope = builder.BuildWithScope(ast);
                 var symbols = scope.Symbols;
                 return new IndexedFile
@@ -894,7 +894,7 @@ public class SemanticAnalyzer(DocumentParseResult document, WorkspaceIndex? work
             case GenericInstanceExpression genInst:
                 if (genInst.BaseExpression is LangId genBaseId)
                 {
-                    AnalyzeIdentifierRead(genBaseId, scope, allowTypeOrFunction: true);
+                    AnalyzeIdentifierRead(genBaseId, scope);
                 }
                 else
                 {
@@ -1117,8 +1117,8 @@ public class SemanticAnalyzer(DocumentParseResult document, WorkspaceIndex? work
         AnalyzeExpression(dotOp.Left, scope, activeGenerics);
 
         // 提取右侧成员名及调用参数
-        string? memberName = null;
-        SourcePosition memberPos = dotOp.Position;
+        string memberName;
+        SourcePosition memberPos;
         List<LangExpression>? positionalArgs = null;
         List<NamedArgument>? namedArgs = null;
         var isCall = false;
@@ -1298,7 +1298,7 @@ public class SemanticAnalyzer(DocumentParseResult document, WorkspaceIndex? work
 
         if (funcCall.FunctionExpression is LangId funcId)
         {
-            var resolved = AnalyzeIdentifierRead(funcId, scope, allowTypeOrFunction: true);
+            var resolved = AnalyzeIdentifierRead(funcId, scope);
             if (resolved != null)
             {
                 ValidateCallTarget(resolved, funcCall.Arguments, [], funcId.Position, scope, activeGenerics);
@@ -1326,7 +1326,7 @@ public class SemanticAnalyzer(DocumentParseResult document, WorkspaceIndex? work
             AnalyzeExpression(named.Value, scope, activeGenerics);
         }
 
-        var resolved = AnalyzeIdentifierRead(calleeId, scope, allowTypeOrFunction: true);
+        var resolved = AnalyzeIdentifierRead(calleeId, scope);
         if (resolved != null)
         {
             ValidateCallTarget(resolved, positionalArgs, namedArgs, calleeId.Position, scope, activeGenerics);
@@ -1426,7 +1426,7 @@ public class SemanticAnalyzer(DocumentParseResult document, WorkspaceIndex? work
         }
     }
 
-    private SymbolInfo? AnalyzeIdentifierRead(LangId id, SymbolScope scope, bool allowTypeOrFunction = false)
+    private SymbolInfo? AnalyzeIdentifierRead(LangId id, SymbolScope scope)
     {
         var name = id.IdName;
         if (string.IsNullOrWhiteSpace(name) ||

@@ -17,7 +17,7 @@ public class TypeConversionILTests
         var left = new IntLangValue(42);
         var right = new LangId("double");
         var operation = new Operation(left, LangTokenType.As, right);
-        var ilGenerator = GetILGenerator(out var methodBuilder);
+        var ilGenerator = GetILGenerator(out _);
         var local = new LocalManager();
         
         // Act
@@ -35,7 +35,7 @@ public class TypeConversionILTests
         var left = new DoubleLangValue(3.14);
         var right = new LangId("int");
         var operation = new Operation(left, LangTokenType.As, right);
-        var ilGenerator = GetILGenerator(out var methodBuilder);
+        var ilGenerator = GetILGenerator(out _);
         var local = new LocalManager();
         
         // Act
@@ -53,7 +53,7 @@ public class TypeConversionILTests
         var left = new IntLangValue(42);
         var right = new LangId("string");
         var operation = new Operation(left, LangTokenType.As, right);
-        var ilGenerator = GetILGenerator(out var methodBuilder);
+        var ilGenerator = GetILGenerator(out _);
         var local = new LocalManager();
         
         // Act
@@ -71,7 +71,7 @@ public class TypeConversionILTests
         var left = new BoolLangValue(true);
         var right = new LangId("int");
         var operation = new Operation(left, LangTokenType.As, right);
-        var ilGenerator = GetILGenerator(out var methodBuilder);
+        var ilGenerator = GetILGenerator(out _);
         var local = new LocalManager();
         
         // Act
@@ -89,7 +89,7 @@ public class TypeConversionILTests
         var left = new IntLangValue(42);
         var right = new LangId("bool");
         var operation = new Operation(left, LangTokenType.As, right);
-        var ilGenerator = GetILGenerator(out var methodBuilder);
+        var ilGenerator = GetILGenerator(out _);
         var local = new LocalManager();
         
         // Act
@@ -107,7 +107,7 @@ public class TypeConversionILTests
         var left = new StringLangValue("42");
         var right = new LangId("int");
         var operation = new Operation(left, LangTokenType.As, right);
-        var ilGenerator = GetILGenerator(out var methodBuilder);
+        var ilGenerator = GetILGenerator(out _);
         var local = new LocalManager();
         
         // Act
@@ -125,7 +125,7 @@ public class TypeConversionILTests
         var left = new CharLangValue('A');
         var right = new LangId("int");
         var operation = new Operation(left, LangTokenType.As, right);
-        var ilGenerator = GetILGenerator(out var methodBuilder);
+        var ilGenerator = GetILGenerator(out _);
         var local = new LocalManager();
         
         // Act
@@ -143,7 +143,7 @@ public class TypeConversionILTests
         var left = new IntLangValue(65);
         var right = new LangId("char");
         var operation = new Operation(left, LangTokenType.As, right);
-        var ilGenerator = GetILGenerator(out var methodBuilder);
+        var ilGenerator = GetILGenerator(out _);
         var local = new LocalManager();
         
         // Act

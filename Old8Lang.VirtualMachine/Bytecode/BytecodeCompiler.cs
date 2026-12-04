@@ -99,16 +99,6 @@ public class BytecodeCompiler : IBytecodeCompiler
     public readonly Dictionary<string, FuncLangValue> GenericFunctions = new();
 
     /// <summary>
-    /// 泛型类特化缓存：key = "ClassName$Type1_Type2_..."
-    /// </summary>
-    private readonly Dictionary<string, string> _genericClassSpecializations = new();
-
-    /// <summary>
-    /// 泛型函数特化缓存：key = "FuncName$Type1_Type2_..."
-    /// </summary>
-    private readonly Dictionary<string, string> _genericFunctionSpecializations = new();
-
-    /// <summary>
     /// 当前类型参数映射（用于编译泛型特化类/函数）
     /// key = 类型参数名（如 "T"），value = 实际类型名（如 "Number"）
     /// </summary>

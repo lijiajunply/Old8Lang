@@ -12,7 +12,6 @@ public partial class BytecodeVisitor
     {
         MarkPosition(node);
         var elseLabel = new List<int>();
-        var endLabel = -1;
 
         // 处理第一个if分支（主构造函数参数）
         var ifChild = GetPrimaryConstructorParameter<IfChild>(node, "ifChildBlock");
@@ -80,7 +79,7 @@ public partial class BytecodeVisitor
         }
 
         // 修补所有跳转到结束的指令
-        endLabel = GetCurrentPosition();
+        var endLabel = GetCurrentPosition();
         foreach (var jumpIndex in elseLabel)
         {
             PatchJump(jumpIndex, endLabel);

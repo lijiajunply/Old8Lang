@@ -46,7 +46,7 @@ public class ErrorPropagationTests
         var errorMessage = interpreter.Manager.GetValue(new LangId("error_message"));
         Assert.NotNull(caught);
         Assert.IsType<BoolLangValue>(caught);
-        Assert.True(((BoolLangValue)caught).Value);
+        Assert.True(Assert.IsAssignableFrom<BoolLangValue>(caught).Value);
         Assert.NotNull(errorMessage);
     }
 
@@ -85,7 +85,7 @@ public class ErrorPropagationTests
         var result = interpreter.Manager.GetValue(new LangId("result"));
         Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
-        Assert.Equal(-1, ((IntLangValue)result).Value);
+        Assert.Equal(-1, Assert.IsAssignableFrom<IntLangValue>(result).Value);
     }
 
     [Fact]
@@ -122,11 +122,11 @@ public class ErrorPropagationTests
 
         Assert.NotNull(outerScopeCaught);
         Assert.IsType<BoolLangValue>(outerScopeCaught);
-        Assert.True(((BoolLangValue)outerScopeCaught).Value);
+        Assert.True(Assert.IsAssignableFrom<BoolLangValue>(outerScopeCaught).Value);
 
         Assert.NotNull(finalResult);
         Assert.IsType<IntLangValue>(finalResult);
-        Assert.Equal(100, ((IntLangValue)finalResult).Value);
+        Assert.Equal(100, Assert.IsAssignableFrom<IntLangValue>(finalResult).Value);
     }
 
     [Fact]
@@ -169,9 +169,9 @@ public class ErrorPropagationTests
             Assert.IsType<StringLangValue>(r);
         });
 
-        Assert.Contains("Error in", ((StringLangValue)result1).Value);
-        Assert.Contains("Result: hello5", ((StringLangValue)result2).Value);
-        Assert.Equal("No error for: normal", ((StringLangValue)result3).Value);
+        Assert.Contains("Error in", Assert.IsAssignableFrom<StringLangValue>(result1).Value);
+        Assert.Contains("Result: hello5", Assert.IsAssignableFrom<StringLangValue>(result2).Value);
+        Assert.Equal("No error for: normal", Assert.IsAssignableFrom<StringLangValue>(result3).Value);
     }
 
     [Fact]
@@ -209,7 +209,7 @@ public class ErrorPropagationTests
         var result = interpreter.Manager.GetValue(new LangId("result"));
         Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
-        Assert.Equal(-2, ((IntLangValue)result).Value);
+        Assert.Equal(-2, Assert.IsAssignableFrom<IntLangValue>(result).Value);
     }
 
     [Fact]
@@ -261,7 +261,7 @@ public class ErrorPropagationTests
 
         Assert.NotNull(errorHandled);
         Assert.IsType<BoolLangValue>(errorHandled);
-        Assert.True(((BoolLangValue)errorHandled).Value);
+        Assert.True(Assert.IsAssignableFrom<BoolLangValue>(errorHandled).Value);
 
         Assert.NotNull(errorCaught);
         // 错误可能是StringLangValue或ErrorLangValue类型
@@ -314,7 +314,7 @@ public class ErrorPropagationTests
 
         Assert.NotNull(loopErrorHandled);
         Assert.IsType<BoolLangValue>(loopErrorHandled);
-        Assert.True(((BoolLangValue)loopErrorHandled).Value);
+        Assert.True(Assert.IsAssignableFrom<BoolLangValue>(loopErrorHandled).Value);
 
         Assert.NotNull(loopErrorMessage);
         // 错误可能是StringLangValue或ErrorLangValue类型
@@ -365,8 +365,8 @@ public class ErrorPropagationTests
         Assert.IsType<StringLangValue>(result1);
         Assert.IsType<StringLangValue>(result2);
 
-        Assert.Contains("successful", ((StringLangValue)result1).Value);
-        Assert.Contains("failed", ((StringLangValue)result2).Value);
+        Assert.Contains("successful", Assert.IsAssignableFrom<StringLangValue>(result1).Value);
+        Assert.Contains("failed", Assert.IsAssignableFrom<StringLangValue>(result2).Value);
     }
 
     [Fact]
@@ -406,8 +406,8 @@ public class ErrorPropagationTests
         Assert.IsType<StringLangValue>(result1);
         Assert.IsType<StringLangValue>(result2);
 
-        Assert.Equal("Object is not null", ((StringLangValue)result1).Value);
-        Assert.Contains("Member access failed", ((StringLangValue)result2).Value);
+        Assert.Equal("Object is not null", Assert.IsAssignableFrom<StringLangValue>(result1).Value);
+        Assert.Contains("Member access failed", Assert.IsAssignableFrom<StringLangValue>(result2).Value);
     }
 
     [Fact]
@@ -446,7 +446,7 @@ public class ErrorPropagationTests
         Assert.IsType<IntLangValue>(result1);
         Assert.IsType<IntLangValue>(result2);
 
-        Assert.NotEqual(-999, ((IntLangValue)result1).Value); // 正常计算
-        Assert.Equal(-999, ((IntLangValue)result2).Value); // 错误情况
+        Assert.NotEqual(-999, Assert.IsAssignableFrom<IntLangValue>(result1).Value); // 正常计算
+        Assert.Equal(-999, Assert.IsAssignableFrom<IntLangValue>(result2).Value); // 错误情况
     }
 }

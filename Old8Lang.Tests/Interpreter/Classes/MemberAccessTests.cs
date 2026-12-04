@@ -387,9 +387,12 @@ public class MemberAccessTests
         Assert.IsType<StringLangValue>(result3);
         Assert.Equal("test", ((StringLangValue)result3).Value);
 
+        Assert.Equal("5", Assert.IsType<StringLangValue>(result4).Value);
+
         Assert.NotNull(result5);
         Assert.IsType<IntLangValue>(result5);
         Assert.Equal(6, ((IntLangValue)result5).Value);
+        Assert.Equal("6", Assert.IsType<StringLangValue>(result6).Value);
     }
 
     [Fact]
@@ -451,6 +454,7 @@ public class MemberAccessTests
         Assert.NotNull(area2);
         Assert.IsType<DoubleLangValue>(area2);
         Assert.Equal(314.159, ((DoubleLangValue)area2).Value, 5);
+        Assert.Equal(62.8318, Assert.IsType<DoubleLangValue>(circumference2).Value, 5);
     }
 
     [Fact]

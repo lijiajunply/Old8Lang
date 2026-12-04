@@ -20,7 +20,7 @@ result <- testFunction(1, 2)
 ";
         var uri = "file:///test.old8";
         var documentManager = new DocumentManager();
-        var document = documentManager.UpdateDocument(uri, code);
+        documentManager.UpdateDocument(uri, code);
 
         var handler = new DefinitionHandler(documentManager);
 

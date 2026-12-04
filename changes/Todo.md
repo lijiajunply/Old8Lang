@@ -15,6 +15,8 @@
 
 ## 一、测试覆盖全量对齐（`Old8Lang.Tests` 与 `TestFiles/`）
 
+- [ ] **性能监控采样断言不稳定**：`PerformanceEvolutionTests.DetailedMonitoring_ShouldTrackFunctionAllocationAndMemoryHistory` 在 2026-12-03 的默认全量与筛选运行中，`TotalAllocatedBytes > 0` 均失败；此前同环境全量运行曾通过。需核查采样时序与测试分档，见 `changes/2026-12-03-CSharp现代化与空值契约评审/test.md`。
+
 目标：对照 [语法文档](../Docs/Old8Lang_Grammar.md)、[EBNF 规范](../Docs/Old8Lang.ebnf)、[API 参考](../Docs/API_REFERENCE.md) 与 [模式支持矩阵](../Docs/MODE_SUPPORT.md)，确保单元测试与 `.old8` 运行文件全面覆盖全部已知语法与 API。
 
 - [x] **语法全量覆盖盘点与补齐**：逐节核对 `Old8Lang_Grammar.md` / `Old8Lang.ebnf`（词法、字面量、运算符、控制流、函数/闭包/装饰器、类/继承/接口/Mixin/泛型/枚举、async/await/生成器、LINQ、模块/预编译/extern、文件头指令），在 `Old8Lang.Tests/Parser`、`Interpreter`、`Compiler`、`VirtualMachine` 与 `TestFiles/SyntaxTests/` 补齐缺失场景。（2026-12-03 完成：新增 `CrossModeGrammarMatrixTests` 与 `TestFiles/SyntaxTests/test_full_grammar_matrix_2026.old8`，见 `changes/2026-11-28-测试全覆盖与断言化/test.md`）

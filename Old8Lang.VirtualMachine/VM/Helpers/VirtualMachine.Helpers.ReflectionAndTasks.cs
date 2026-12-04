@@ -12,13 +12,6 @@ namespace Old8Lang.Bytecode.VM;
 /// </summary>
 public partial class VirtualMachine
 {
-    private int RegisterTask(TaskLangValue task)
-    {
-        int taskId = _nextTaskId++;
-        _tasks[taskId] = task;
-        return taskId;
-    }
-
     /// <summary>
     /// 获取 Task
     /// </summary>

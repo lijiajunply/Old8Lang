@@ -64,7 +64,7 @@ public class FuncLessMethodReturnTypeTests
 
         var func = FindFunction(program, "add");
 
-        Assert.Equal("int", func.GetFuncValue().Id.AssumptionType);
+        Assert.Equal("int", Assert.IsType<Old8Lang.AST.Expression.LangId>(func.GetFuncValue().Id).AssumptionType);
     }
 
     [Fact]
@@ -77,7 +77,7 @@ public class FuncLessMethodReturnTypeTests
 
         var func = FindFunction(program, "add");
 
-        Assert.Equal("int", func.GetFuncValue().Id.AssumptionType);
+        Assert.Equal("int", Assert.IsType<Old8Lang.AST.Expression.LangId>(func.GetFuncValue().Id).AssumptionType);
     }
 
     private static FuncInit FindFunction(
@@ -87,6 +87,6 @@ public class FuncLessMethodReturnTypeTests
         return program.ImportStatements
             .Concat(program.OtherStatements)
             .OfType<FuncInit>()
-            .Single(func => func.GetFuncValue().Id.IdName == name);
+            .Single(func => func.GetFuncValue().Id is { } id && id.IdName == name);
     }
 }

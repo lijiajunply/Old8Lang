@@ -11,29 +11,6 @@ namespace Old8Lang.Tests.VirtualMachine.Types;
 [Collection("Sequential")]
 public class VMIntersectionTypeTests
 {
-    private string ExecuteVMCode(string code)
-    {
-        var interpreter = new LangInterpreter();
-        var ast = interpreter.Build(code);
-        var compiler = new BytecodeCompiler();
-        var bytecodeFile = compiler.Compile(ast);
-
-        var originalOut = Console.Out;
-        using var stringWriter = new StringWriter();
-        Console.SetOut(stringWriter);
-
-        try
-        {
-            var vm = new VM(bytecodeFile);
-            vm.Execute();
-            return stringWriter.ToString().Trim();
-        }
-        finally
-        {
-            Console.SetOut(originalOut);
-        }
-    }
-
     [Fact]
     public void IntersectionType_InterfaceCombination_ExecutesCorrectly()
     {
@@ -228,7 +205,7 @@ public class VMIntersectionTypeTests
         // Assert
         var result1 = vm.GetGlobalVariable("result1");
         var result2 = vm.GetGlobalVariable("result2");
-        Assert.True((bool)result1);
+        Assert.True(Assert.IsType<bool>(result1));
         Assert.Equal("Processed: test", result2);
     }
 

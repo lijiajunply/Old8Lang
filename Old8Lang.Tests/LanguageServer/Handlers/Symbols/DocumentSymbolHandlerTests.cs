@@ -96,7 +96,7 @@ class Animal {
         foreach (var symbol in symbols)
         {
             testOutputHelper.WriteLine($"Class: {symbol.Name} ({symbol.Kind})");
-            if (symbol.Children != null)
+            if (symbol.Children is not null)
             {
                 foreach (var child in symbol.Children)
                 {
@@ -115,7 +115,7 @@ class Animal {
         Assert.Equal(SymbolKind.Class, animalClass.Kind);
 
         // 验证 Person 类的成员
-        if (personClass.Children != null)
+        if (personClass.Children is not null)
         {
             var members = personClass.Children.ToList();
             testOutputHelper.WriteLine($"Person class has {members.Count} members");

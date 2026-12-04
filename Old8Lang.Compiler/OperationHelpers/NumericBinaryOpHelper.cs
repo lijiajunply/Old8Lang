@@ -300,8 +300,7 @@ internal static class NumericBinaryOpHelper
         ILGenerator ilGenerator,
         LocalManager local,
         Type? leftType,
-        Type? rightType,
-        Operation operation)
+        Type? rightType)
     {
         // 检查是否是 LangObject（IL 模式的自定义类）运算符重载
         if (leftType != null && typeof(LangObject).IsAssignableFrom(leftType))

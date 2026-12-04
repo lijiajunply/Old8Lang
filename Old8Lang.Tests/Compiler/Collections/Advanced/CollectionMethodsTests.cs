@@ -1,15 +1,12 @@
 using Old8Lang.Interpreter;
-using Xunit.Abstractions;
 
 namespace Old8Lang.Tests.Compiler.Collections.Advanced;
 
 /// <summary>
 /// IL 模式下的高级集合功能测试 - 集合方法
 /// </summary>
-public class CollectionMethodsTests(ITestOutputHelper output)
+public class CollectionMethodsTests
 {
-    private readonly ITestOutputHelper _output = output;
-
     [Fact]
     public void ListIsEmptyMethod_CompilesAndExecutesCorrectly()
     {

@@ -28,7 +28,7 @@ Assert.Equal(1, result)
 
         // Act
         var ast = interpreter.Build(code, null, symbols);
-        var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, null, interpreter);
+        var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, string.Empty, interpreter);
 
         // Assert - 如果 Old8Lang 断言失败会抛出异常
         var exception = Record.Exception(() => compiledAction());
@@ -55,7 +55,7 @@ Assert.Equal(2, result)
 
         // Act
         var ast = interpreter.Build(code, null, symbols);
-        var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, null, interpreter);
+        var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, string.Empty, interpreter);
 
         // Assert
         var exception = Record.Exception(() => compiledAction());
@@ -80,7 +80,7 @@ Assert.Equal(10, result)
 
         // Act
         var ast = interpreter.Build(code, null, symbols);
-        var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, null, interpreter);
+        var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, string.Empty, interpreter);
 
         // Assert
         var exception = Record.Exception(() => compiledAction());
@@ -110,7 +110,7 @@ Assert.Equal(""debug"", result)
 
         // Act
         var ast = interpreter.Build(code, null, symbols);
-        var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, null, interpreter);
+        var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, string.Empty, interpreter);
 
         // Assert
         var exception = Record.Exception(() => compiledAction());
@@ -135,7 +135,7 @@ Assert.Equal(99, result)
 
         // Act
         var ast = interpreter.Build(code, null, symbols);
-        var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, null, interpreter);
+        var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, string.Empty, interpreter);
 
         // Assert
         var exception = Record.Exception(() => compiledAction());
@@ -163,7 +163,7 @@ Assert.Equal(2, result)
 
         // Act
         var ast = interpreter.Build(code, null, symbols);
-        var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, null, interpreter);
+        var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, string.Empty, interpreter);
 
         // Assert
         var exception = Record.Exception(() => compiledAction());
@@ -190,7 +190,7 @@ Assert.Equal(42, result)
 
         // Act & Assert - 不应该抛出编译错误
         var ast = interpreter.Build(code, null, symbols);
-        var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, null, interpreter);
+        var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, string.Empty, interpreter);
         var exception = Record.Exception(() => compiledAction());
         Assert.Null(exception);
     }

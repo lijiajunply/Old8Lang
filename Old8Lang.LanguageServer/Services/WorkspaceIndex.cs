@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Old8Lang.LangParser;
 using Old8Lang.LanguageServer.Models;
 using OmniSharp.Extensions.LanguageServer.Protocol;
@@ -43,9 +44,12 @@ public sealed class IndexedFile
     public bool Parsed { get; init; }
 
     /// <summary>在顶层符号表中查找符号</summary>
-    public bool TryGetSymbol(string name, out SymbolInfo symbol)
+    public bool TryGetSymbol(string name, [NotNullWhen(true)] out SymbolInfo? symbol)
     {
-        return Symbols.TryGetValue(name, out symbol!);
+        if (Symbols.TryGetValue(name, out symbol) && symbol is not null)
+            return true;
+        symbol = null;
+        return false;
     }
 
     /// <summary>该文件是否声明了同名顶层符号（用于跨文件歧义判定）</summary>
@@ -155,8 +159,8 @@ public sealed class WorkspaceIndex(DocumentManager documentManager)
     public bool TryResolveSymbol(
         string name,
         string? preferredUri,
-        out SymbolInfo? symbol,
-        out IndexedFile? file)
+        [NotNullWhen(true)] out SymbolInfo? symbol,
+        [NotNullWhen(true)] out IndexedFile? file)
     {
         symbol = null;
         file = null;
@@ -441,7 +445,7 @@ public sealed class WorkspaceIndex(DocumentManager documentManager)
             {
                 var parser = new LangParser.LangParser(tokens, text, uri);
                 var ast = parser.ParseProgram();
-                var builder = new SymbolTableBuilder(uri, tokens, text);
+                var builder = new SymbolTableBuilder(uri, tokens);
                 rootScope = builder.BuildWithScope(ast);
                 symbols = rootScope.Symbols;
                 topLevelCalls = builder.TopLevelCalls;

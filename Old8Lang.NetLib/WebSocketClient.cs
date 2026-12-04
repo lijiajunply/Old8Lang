@@ -16,6 +16,15 @@ public class WebSocketClient : IAsyncDisposable
     private Action<Exception>? _errorHandler;
     private CancellationTokenSource? _cts;
     private Task? _receiveTask;
+    private readonly object _disposeLock = new();
+    private Task? _disposeTask;
+    private static readonly AsyncLocal<ReceiveCallbackContext?> CurrentReceiveCallback = new();
+
+    private sealed class ReceiveCallbackContext(WebSocketClient client)
+    {
+        public WebSocketClient Client { get; } = client;
+        public bool Active { get; set; } = true;
+    }
 
     /// <summary>
     /// 获取客户端连接状态
@@ -36,7 +45,12 @@ public class WebSocketClient : IAsyncDisposable
     /// </summary>
     public async Task ConnectAsync(Dictionary<string, string>? headers = null)
     {
-        _cts = new CancellationTokenSource();
+        CancellationTokenSource cancellation;
+        lock (_disposeLock)
+        {
+            ObjectDisposedException.ThrowIf(_disposeTask is not null, this);
+            _cts = cancellation = new CancellationTokenSource();
+        }
 
         // 添加自定义头
         if (headers != null)
@@ -53,12 +67,42 @@ public class WebSocketClient : IAsyncDisposable
             }
         }
 
-        await _client.ConnectAsync(new Uri(_url), _cts.Token);
-        IsConnected = true;
+        await _client.ConnectAsync(new Uri(_url), cancellation.Token);
+        lock (_disposeLock)
+        {
+            ObjectDisposedException.ThrowIf(_disposeTask is not null, this);
+            IsConnected = true;
+        }
         _connectedHandler?.Invoke("Connected to WebSocket server");
 
         // 启动接收循环
-        _receiveTask = ReceiveLoopAsync();
+        // 先发布任务再启动循环，确保回调内释放时可以找到正在运行的接收任务。
+        lock (_disposeLock)
+        {
+            ObjectDisposedException.ThrowIf(_disposeTask is not null, this);
+            var start = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            _receiveTask = StartReceiveLoopAsync(start.Task);
+            start.SetResult();
+        }
+    }
+
+    private async Task StartReceiveLoopAsync(Task start)
+    {
+        await start;
+        await ReceiveLoopAsync();
+    }
+
+    private void InvokeReceiveCallback(Action callback)
+    {
+        var previous = CurrentReceiveCallback.Value;
+        var context = new ReceiveCallbackContext(this);
+        CurrentReceiveCallback.Value = context;
+        try { callback(); }
+        finally
+        {
+            context.Active = false;
+            CurrentReceiveCallback.Value = previous;
+        }
     }
 
     /// <summary>
@@ -80,7 +124,7 @@ public class WebSocketClient : IAsyncDisposable
                 {
                     await _client.CloseAsync(WebSocketCloseStatus.NormalClosure, "", CancellationToken.None);
                     IsConnected = false;
-                    _disconnectedHandler?.Invoke("WebSocket connection closed");
+                    InvokeReceiveCallback(() => _disconnectedHandler?.Invoke("WebSocket connection closed"));
                     break;
                 }
 
@@ -89,25 +133,23 @@ public class WebSocketClient : IAsyncDisposable
                     // 收集消息数据
                     messageBytes.AddRange(segment.Take(result.Count));
 
-                    // 如果是消息的最后一部分，处理消息
-                    if (result.EndOfMessage)
-                    {
-                        if (result.MessageType == WebSocketMessageType.Text)
-                        {
-                            // 处理文本消息
-                            var message = System.Text.Encoding.UTF8.GetString(messageBytes.ToArray());
-                            _textMessageReceivedHandler?.Invoke(message);
-                        }
-                        else if (result.MessageType == WebSocketMessageType.Binary)
-                        {
-                            // 处理二进制消息
-                            var binaryData = messageBytes.ToArray();
-                            _binaryMessageReceivedHandler?.Invoke(binaryData);
-                        }
+                }
 
-                        // 重置消息缓冲区
-                        messageBytes.Clear();
+                // 空消息和空的最后分片也必须完成消息派发。
+                if (result.EndOfMessage)
+                {
+                    if (result.MessageType == WebSocketMessageType.Text)
+                    {
+                        var message = System.Text.Encoding.UTF8.GetString(messageBytes.ToArray());
+                        InvokeReceiveCallback(() => _textMessageReceivedHandler?.Invoke(message));
                     }
+                    else if (result.MessageType == WebSocketMessageType.Binary)
+                    {
+                        var binary = messageBytes.ToArray();
+                        InvokeReceiveCallback(() => _binaryMessageReceivedHandler?.Invoke(binary));
+                    }
+
+                    messageBytes.Clear();
                 }
             }
         }
@@ -115,11 +157,15 @@ public class WebSocketClient : IAsyncDisposable
         {
             // 正常取消，不处理
         }
+        catch (WebSocketException) when (_cts?.IsCancellationRequested == true)
+        {
+            // 释放时中止底层套接字也可能以 WebSocketException 结束读取。
+        }
         catch (Exception ex)
         {
-            _errorHandler?.Invoke(ex);
+            InvokeReceiveCallback(() => _errorHandler?.Invoke(ex));
             IsConnected = false;
-            _disconnectedHandler?.Invoke($"WebSocket error: {ex.Message}");
+            InvokeReceiveCallback(() => _disconnectedHandler?.Invoke($"WebSocket error: {ex.Message}"));
         }
     }
 
@@ -227,20 +273,49 @@ public class WebSocketClient : IAsyncDisposable
     /// <summary>
     /// 释放资源
     /// </summary>
-    public async ValueTask DisposeAsync()
+    public ValueTask DisposeAsync()
     {
-        await CastAndDispose(_client);
-        if (_cts != null) await CastAndDispose(_cts);
-        if (_receiveTask != null) await CastAndDispose(_receiveTask);
-
-        return;
-
-        static async ValueTask CastAndDispose(IDisposable resource)
+        Task disposeTask;
+        lock (_disposeLock)
         {
-            if (resource is IAsyncDisposable resourceAsyncDisposable)
-                await resourceAsyncDisposable.DisposeAsync();
-            else
-                resource.Dispose();
+            disposeTask = _disposeTask ??= DisposeCoreAsync();
+        }
+
+        // 接收回调可能同步等待释放；不让它等待包含该回调的接收任务。
+        var callback = CurrentReceiveCallback.Value;
+        return callback is { Active: true } && ReferenceEquals(callback.Client, this)
+            ? ValueTask.CompletedTask
+            : new ValueTask(disposeTask);
+    }
+
+    private async Task DisposeCoreAsync()
+    {
+        var cancellation = _cts;
+        var receiveTask = _receiveTask;
+        try
+        {
+            if (cancellation is not null)
+                await cancellation.CancelAsync();
+        }
+        finally
+        {
+            IsConnected = false;
+            _client.Abort();
+            _client.Dispose();
+        }
+
+        try
+        {
+            if (receiveTask is not null)
+                await receiveTask;
+        }
+        catch (OperationCanceledException) when (cancellation?.IsCancellationRequested == true)
+        {
+            // 取消接收是释放的一部分。
+        }
+        finally
+        {
+            cancellation?.Dispose();
         }
     }
 }

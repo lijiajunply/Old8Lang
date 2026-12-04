@@ -99,7 +99,7 @@ export 子命令选项:
                 password = ReadPassword();
             }
 
-            var service = new PackageService(Directory.GetCurrentDirectory());
+            using var service = new PackageService(Directory.GetCurrentDirectory());
 
             CommandHelper.PrintInfo("正在生成自签名证书...");
             var certificate = service.GenerateSelfSignedCertificate(name, email, years);
@@ -150,7 +150,7 @@ export 子命令选项:
                 password = ReadPassword();
             }
 
-            var service = new PackageService(Directory.GetCurrentDirectory());
+            using var service = new PackageService(Directory.GetCurrentDirectory());
 
             CommandHelper.PrintInfo($"正在读取证书: {certPath}");
             var certificate = service.LoadCertificateAsync(certPath, password).GetAwaiter().GetResult();
@@ -209,7 +209,7 @@ export 子命令选项:
                 outPassword = ReadPassword();
             }
 
-            var service = new PackageService(Directory.GetCurrentDirectory());
+            using var service = new PackageService(Directory.GetCurrentDirectory());
 
             CommandHelper.PrintInfo($"正在加载证书: {certPath}");
             var certificate = service.LoadCertificateAsync(certPath, password).GetAwaiter().GetResult();

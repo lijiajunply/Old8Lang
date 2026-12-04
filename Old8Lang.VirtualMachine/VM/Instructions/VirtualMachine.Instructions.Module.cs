@@ -9,7 +9,7 @@ public partial class VirtualMachine
     /// <summary>
     /// 执行模块操作指令
     /// </summary>
-    private void ExecuteModuleOperation(Instruction instruction, CallFrame frame)
+    private void ExecuteModuleOperation(Instruction instruction)
     {
         switch (instruction.OpCode)
         {

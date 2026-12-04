@@ -255,13 +255,13 @@ public static partial class ClassInitRuntimeExtensions
 
         foreach (var (memberId, funcValue, attributes) in orderedEntries)
         {
-            declared.Add(node.DeclareMethodInternal(typeBuilder, memberId, funcValue, local, attributes));
+            declared.Add(DeclareMethodInternal(typeBuilder, memberId, funcValue, local, attributes));
         }
 
         // Pass 2：全部方法签名已预登记，再依次生成方法体。
         foreach (var item in declared)
         {
-            node.EmitDeclaredMethodBody(typeBuilder, item, local);
+            EmitDeclaredMethodBody(typeBuilder, item, local);
         }
     }
 
@@ -286,7 +286,7 @@ public static partial class ClassInitRuntimeExtensions
             if (variate.Value is FuncLangValue funcValue)
             {
                 // 接口方法必须是抽象的，不能有实现
-                node.DefineInterfaceMethod(typeBuilder, variate.Key, funcValue, local);
+                DefineInterfaceMethod(typeBuilder, variate.Key, funcValue, local);
             }
         }
     }
@@ -297,7 +297,7 @@ public static partial class ClassInitRuntimeExtensions
     /// <param name="baseType">基类类型</param>
     /// <param name="fieldBuilders">字段列表</param>
     /// <param name="local">局部变量管理器</param>
-    internal static void DefineConstructor(this ClassInit node, TypeBuilder typeBuilder, Type baseType, List<(FieldBuilder, LangExpression)> fieldBuilders, LocalManager local)
+    internal static void DefineConstructor(TypeBuilder typeBuilder, Type baseType, List<(FieldBuilder, LangExpression)> fieldBuilders, LocalManager local)
     {
         // 定义无参数构造函数
         var constructorBuilder = typeBuilder.DefineConstructor(
@@ -367,7 +367,7 @@ public static partial class ClassInitRuntimeExtensions
     /// <param name="memberId">成员ID</param>
     /// <param name="funcValue">函数值</param>
     /// <param name="local">局部变量管理器</param>
-    internal static void DefineInterfaceMethod(this ClassInit node, TypeBuilder typeBuilder, ClassMemberId memberId, FuncLangValue funcValue,
+    internal static void DefineInterfaceMethod(TypeBuilder typeBuilder, ClassMemberId memberId, FuncLangValue funcValue,
         LocalManager local)
     {
         // 获取方法名称
@@ -435,7 +435,7 @@ public static partial class ClassInitRuntimeExtensions
         }
 
         // 定义接口方法（必须是抽象的）
-        var methodBuilder = typeBuilder.DefineMethod(
+        typeBuilder.DefineMethod(
             methodName,
             MethodAttributes.Public | MethodAttributes.Abstract | MethodAttributes.Virtual,
             returnType,
@@ -449,10 +449,10 @@ public static partial class ClassInitRuntimeExtensions
     /// <param name="funcValue">函数值</param>
     /// <param name="local">局部变量管理器</param>
     /// <returns>方法构建器</returns>
-    internal static MethodBuilder DefineMethod(this ClassInit node, TypeBuilder typeBuilder, ClassMemberId memberId, FuncLangValue funcValue,
+    internal static MethodBuilder DefineMethod(TypeBuilder typeBuilder, ClassMemberId memberId, FuncLangValue funcValue,
         LocalManager local)
     {
-        return node.DefineMethodInternal(typeBuilder, memberId, funcValue, local, 
+        return DefineMethodInternal(typeBuilder, memberId, funcValue, local, 
             MethodAttributes.Public | MethodAttributes.Virtual | MethodAttributes.HideBySig);
     }
     /// <summary>
@@ -464,16 +464,15 @@ public static partial class ClassInitRuntimeExtensions
     /// <param name="local">局部变量管理器</param>
     /// <param name="attributes">方法属性</param>
     /// <returns>方法构建器</returns>
-    internal static MethodBuilder DefineMethodInternal(this ClassInit node, TypeBuilder typeBuilder, ClassMemberId memberId, FuncLangValue funcValue,
+    internal static MethodBuilder DefineMethodInternal(TypeBuilder typeBuilder, ClassMemberId memberId, FuncLangValue funcValue,
         LocalManager local, MethodAttributes attributes)
     {
-        var declared = node.DeclareMethodInternal(typeBuilder, memberId, funcValue, local, attributes);
-        node.EmitDeclaredMethodBody(typeBuilder, declared, local);
+        var declared = DeclareMethodInternal(typeBuilder, memberId, funcValue, local, attributes);
+        EmitDeclaredMethodBody(typeBuilder, declared, local);
         return declared.MethodBuilder;
     }
 
     private static DeclaredClassMethod DeclareMethodInternal(
-        this ClassInit node,
         TypeBuilder typeBuilder,
         ClassMemberId memberId,
         FuncLangValue funcValue,
@@ -583,7 +582,6 @@ public static partial class ClassInitRuntimeExtensions
     }
 
     private static void EmitDeclaredMethodBody(
-        this ClassInit node,
         TypeBuilder typeBuilder,
         DeclaredClassMethod declared,
         LocalManager local)
@@ -647,13 +645,13 @@ public static partial class ClassInitRuntimeExtensions
 
         if (OperatorNames.Contains(methodName))
         {
-            node.GenerateOperatorBridge(typeBuilder, methodName, methodBuilder, parameterTypes.ToArray(), returnType);
+            GenerateOperatorBridge(typeBuilder, methodName, methodBuilder, parameterTypes.ToArray(), returnType);
         }
 
         if (methodName == "init")
         {
             local.CurrentInitMethodBuilder = methodBuilder;
-            node.DefineInitializerOverloads(typeBuilder, methodBuilder, parameterTypes, returnType,
+            DefineInitializerOverloads(typeBuilder, methodBuilder, parameterTypes, returnType,
                 attributes, funcValue, methodLocal);
         }
     }
@@ -667,7 +665,6 @@ public static partial class ClassInitRuntimeExtensions
     /// 这样类实例化路径按实参个数就能找到匹配的构造，不必在调用点补默认值。
     /// </remarks>
     private static void DefineInitializerOverloads(
-        this ClassInit node,
         TypeBuilder typeBuilder,
         MethodBuilder fullMethod,
         List<Type> parameterTypes,
@@ -737,14 +734,6 @@ public static partial class ClassInitRuntimeExtensions
             il.Emit(OpCodes.Ret);
         }
     }
-    /// <summary>
-    /// 生成运算符重载的桥接方法（显式重写 LangObject 对应虚方法槽位）
-    /// </summary>
-    internal static void GenerateOperatorBridge(this ClassInit node, TypeBuilder typeBuilder, string methodName, MethodBuilder userMethod, Type[] paramTypes, Type returnType)
-    {
-        GenerateOperatorBridge(typeBuilder, methodName, userMethod, paramTypes, returnType);
-    }
-
     /// <summary>
     /// 生成运算符重载的桥接方法（供普通类与泛型特化类复用）
     /// </summary>

@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text;
@@ -122,7 +123,7 @@ public static class DebugValueAccess
     }
 
     /// <summary>读取切片，端点缺省时使用自然边界，支持负数索引与负步长。</summary>
-    public static bool TryGetSlice(object? target, object? start, object? end, object? step, out object? value)
+    public static bool TryGetSlice(object? target, object? start, object? end, object? step, [NotNullWhen(true)] out object? value)
     {
         value = null;
 
@@ -208,7 +209,7 @@ public static class DebugValueAccess
             case string text:
                 return item is char c ? text.Contains(c) : text.Contains(Format(item), StringComparison.Ordinal);
             case IDictionary dictionary:
-                return dictionary.Contains(item);
+                return item is not null && dictionary.Contains(item);
             case IList list:
                 foreach (var element in list)
                 {

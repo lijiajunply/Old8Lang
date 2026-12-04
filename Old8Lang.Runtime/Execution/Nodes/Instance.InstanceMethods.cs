@@ -2,6 +2,7 @@ using Old8Lang.Error;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 using System.Reflection.Emit;
+using System.Diagnostics.CodeAnalysis;
 using Old8Lang.Compiler.CodeGeneration;
 
 namespace Old8Lang.AST.Expression.Value;
@@ -14,7 +15,7 @@ public partial class Instance
     /// <summary>
     /// 尝试通过实例方法注册器执行方法
     /// </summary>
-    internal bool TryExecuteInstanceMethod(LangValueType instance, VariateManager manager, out LangValueType? result)
+    internal bool TryExecuteInstanceMethod(LangValueType instance, VariateManager manager, [NotNullWhen(true)] out LangValueType? result)
     {
         result = null;
 

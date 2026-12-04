@@ -164,7 +164,7 @@ a <- 10
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert - 空文档可能返回 null 或空编辑列表
-        if (result != null)
+        if (result is not null)
         {
             var edits = result.ToList();
             testOutputHelper.WriteLine($"Empty document: {edits.Count} edits");
@@ -290,7 +290,7 @@ return a + b
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        if (result != null)
+        if (result is not null)
         {
             var edits = result.ToList();
 

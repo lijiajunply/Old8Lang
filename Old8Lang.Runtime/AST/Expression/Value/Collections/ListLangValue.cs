@@ -35,7 +35,7 @@ public partial class ListLangValue : LangValueType, ILangList
         ElementType = elementType;
     }
 
-    public ListLangValue(List<object> value, string? elementType = null, SourcePosition position = default) :
+    public ListLangValue(List<object?> value, string? elementType = null, SourcePosition position = default) :
         base(position)
     {
         Values.AddRange(value.Select(ObjToValue));

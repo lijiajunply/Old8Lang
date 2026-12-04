@@ -238,26 +238,6 @@ public partial class VirtualMachine
         );
     }
 
-    private void ValidateLogicalOperand(object? value, string operatorName, Instruction instruction)
-    {
-        // 如果值是布尔类型，直接返回
-        if (value is bool)
-            return;
-
-        // 如果值是 BoolLangValue，直接返回
-        if (value is BoolLangValue)
-            return;
-
-        // 其他类型不允许用于逻辑运算
-        var actualType = GetValueTypeName(value);
-        throw new TypeError(
-            GetPosition(instruction),
-            "bool",
-            actualType,
-            $"逻辑运算符 '{operatorName}' 的操作数必须是布尔类型"
-        );
-    }
-
     /// <summary>
     /// 执行函数并获取结果（用于异步调用与运算符重载分发）
     /// </summary>

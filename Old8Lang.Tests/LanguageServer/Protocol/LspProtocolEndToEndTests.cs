@@ -163,6 +163,7 @@ public class LspProtocolEndToEndTests : IAsyncLifetime
             }
         });
 
+        Assert.NotNull(initResponse);
         Assert.NotNull(initResponse["capabilities"]);
 
         await _client.SendNotificationAsync("initialized", new JObject());

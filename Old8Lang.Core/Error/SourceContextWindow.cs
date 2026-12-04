@@ -17,10 +17,12 @@ public readonly struct SourceContextWindow(string[] lines, int startLine)
     /// </summary>
     public static readonly SourceContextWindow Empty = new([], 0);
 
+    private readonly string[]? _lines = lines;
+
     /// <summary>
     /// 窗口内的源代码行（按文件顺序，包含空行）
     /// </summary>
-    public string[] Lines { get; } = lines;
+    public string[] Lines => _lines ?? [];
 
     /// <summary>
     /// 窗口中第一行对应的真实行号（从1开始）；为0表示未知

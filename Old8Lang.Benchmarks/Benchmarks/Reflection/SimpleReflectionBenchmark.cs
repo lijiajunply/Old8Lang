@@ -9,7 +9,7 @@ namespace Old8Lang.Benchmarks.Benchmarks.Reflection;
 /// </summary>
 public class SimpleReflectionBenchmark
 {
-    public static void Run(string[] args)
+    public static void Run()
     {
         Console.WriteLine("=== 反射性能优化 - 性能对比测试 ===\n");
 
@@ -69,9 +69,9 @@ public class SimpleReflectionBenchmark
         var sw4 = Stopwatch.StartNew();
         for (int i = 0; i < 50000; i++)
         {
-            var prop1 = type.GetProperty("Value");
-            var field1 = type.GetField("Count");
-            var method1 = type.GetMethod("Add");
+            _ = type.GetProperty("Value");
+            _ = type.GetField("Count");
+            _ = type.GetMethod("Add");
         }
         sw4.Stop();
 
@@ -80,20 +80,17 @@ public class SimpleReflectionBenchmark
         var sw5 = Stopwatch.StartNew();
         for (int i = 0; i < 50000; i++)
         {
-            if (!cache.TryGetValue("Value", out var prop2))
+            if (!cache.TryGetValue("Value", out _))
             {
-                prop2 = type.GetProperty("Value");
-                cache["Value"] = prop2;
+                cache["Value"] = type.GetProperty("Value");
             }
-            if (!cache.TryGetValue("Count", out var field2))
+            if (!cache.TryGetValue("Count", out _))
             {
-                field2 = type.GetField("Count");
-                cache["Count"] = field2;
+                cache["Count"] = type.GetField("Count");
             }
-            if (!cache.TryGetValue("Add", out var method2))
+            if (!cache.TryGetValue("Add", out _))
             {
-                method2 = type.GetMethod("Add");
-                cache["Add"] = method2;
+                cache["Add"] = type.GetMethod("Add");
             }
         }
         sw5.Stop();
@@ -114,7 +111,7 @@ public class SimpleReflectionBenchmark
         var sw6 = Stopwatch.StartNew();
         for (int i = 0; i < 500000; i++)
         {
-            var value = (int)prop.GetValue(obj)!;
+            _ = (int)prop.GetValue(obj)!;
         }
         sw6.Stop();
 
@@ -122,7 +119,7 @@ public class SimpleReflectionBenchmark
         var sw6b = Stopwatch.StartNew();
         for (int i = 0; i < 500000; i++)
         {
-            var value = (int)PropertyAccessorCache.GetValue(prop, obj)!;
+            _ = (int)PropertyAccessorCache.GetValue(prop, obj)!;
         }
         sw6b.Stop();
 
@@ -130,7 +127,7 @@ public class SimpleReflectionBenchmark
         var sw7 = Stopwatch.StartNew();
         for (int i = 0; i < 500000; i++)
         {
-            var value = obj.Value;
+            _ = obj.Value;
         }
         sw7.Stop();
 

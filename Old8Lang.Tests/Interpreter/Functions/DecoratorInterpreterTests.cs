@@ -39,7 +39,7 @@ public class DecoratorInterpreterTests
         var result = interpreter.Manager.GetValue(new LangId("result"));
         Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
-        Assert.Equal(10, ((IntLangValue)result).Value);
+        Assert.Equal(10, Assert.IsType<IntLangValue>(result).Value);
     }
 
     [Fact]
@@ -72,7 +72,7 @@ public class DecoratorInterpreterTests
         var result = interpreter.Manager.GetValue(new LangId("result"));
         Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
-        Assert.Equal(10, ((IntLangValue)result).Value); // 5 * 2 = 10
+        Assert.Equal(10, Assert.IsType<IntLangValue>(result).Value); // 5 * 2 = 10
     }
 
     [Fact]
@@ -107,7 +107,7 @@ public class DecoratorInterpreterTests
         var result = interpreter.Manager.GetValue(new LangId("result"));
         Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
-        Assert.Equal(15, ((IntLangValue)result).Value); // 5 * 3 = 15
+        Assert.Equal(15, Assert.IsType<IntLangValue>(result).Value); // 5 * 3 = 15
     }
 
     [Fact]
@@ -150,7 +150,7 @@ public class DecoratorInterpreterTests
         Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
         // 应用顺序：getValue(5) -> 5, addOne -> 6, double -> 12
-        Assert.Equal(12, ((IntLangValue)result).Value);
+        Assert.Equal(12, Assert.IsType<IntLangValue>(result).Value);
     }
 
     #endregion
@@ -200,10 +200,10 @@ public class DecoratorInterpreterTests
         var r2 = interpreter.Manager.GetValue(new LangId("r2"));
         var r3 = interpreter.Manager.GetValue(new LangId("r3"));
 
-        Assert.Equal(2, ((IntLangValue)callCount).Value); // 只调用了2次（5和10各一次）
-        Assert.Equal(25, ((IntLangValue)r1).Value);
-        Assert.Equal(25, ((IntLangValue)r2).Value);
-        Assert.Equal(100, ((IntLangValue)r3).Value);
+        Assert.Equal(2, Assert.IsType<IntLangValue>(callCount).Value); // 只调用了2次（5和10各一次）
+        Assert.Equal(25, Assert.IsType<IntLangValue>(r1).Value);
+        Assert.Equal(25, Assert.IsType<IntLangValue>(r2).Value);
+        Assert.Equal(100, Assert.IsType<IntLangValue>(r3).Value);
     }
 
     [Fact]
@@ -236,7 +236,7 @@ public class DecoratorInterpreterTests
         var result = interpreter.Manager.GetValue(new LangId("result"));
         Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
-        Assert.Equal(8, ((IntLangValue)result).Value);
+        Assert.Equal(8, Assert.IsType<IntLangValue>(result).Value);
     }
 
     [Fact]
@@ -269,7 +269,7 @@ public class DecoratorInterpreterTests
         var result = interpreter.Manager.GetValue(new LangId("result"));
         Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
-        Assert.Equal(42, ((IntLangValue)result).Value); // 32 + 10 = 42
+        Assert.Equal(42, Assert.IsType<IntLangValue>(result).Value); // 32 + 10 = 42
     }
 
     [Fact]
@@ -302,7 +302,7 @@ public class DecoratorInterpreterTests
         var result = interpreter.Manager.GetValue(new LangId("result"));
         Assert.NotNull(result);
         Assert.IsType<StringLangValue>(result);
-        Assert.Equal("10!", ((StringLangValue)result).Value);
+        Assert.Equal("10!", Assert.IsType<StringLangValue>(result).Value);
     }
 
     #endregion
@@ -356,7 +356,7 @@ public class DecoratorInterpreterTests
         Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
         // 应用顺序：0 + 1 + 2 + 3 + 4 + 5 = 15
-        Assert.Equal(15, ((IntLangValue)result).Value);
+        Assert.Equal(15, Assert.IsType<IntLangValue>(result).Value);
     }
 
     [Fact]
@@ -393,7 +393,7 @@ public class DecoratorInterpreterTests
         var result = interpreter.Manager.GetValue(new LangId("result"));
         Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
-        Assert.Equal(15, ((IntLangValue)result).Value); // 5 + 10 = 15
+        Assert.Equal(15, Assert.IsType<IntLangValue>(result).Value); // 5 + 10 = 15
     }
 
     [Fact]
@@ -427,7 +427,7 @@ public class DecoratorInterpreterTests
         var result = interpreter.Manager.GetValue(new LangId("result"));
         Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
-        Assert.Equal(20, ((IntLangValue)result).Value); // 4 * (2 + 3) = 20
+        Assert.Equal(20, Assert.IsType<IntLangValue>(result).Value); // 4 * (2 + 3) = 20
     }
 
     [Fact]
@@ -457,7 +457,7 @@ public class DecoratorInterpreterTests
         var result = interpreter.Manager.GetValue(new LangId("result"));
         Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
-        Assert.Equal(10, ((IntLangValue)result).Value);
+        Assert.Equal(10, Assert.IsType<IntLangValue>(result).Value);
     }
 
     #endregion
@@ -605,8 +605,8 @@ public class DecoratorInterpreterTests
         var r1 = interpreter.Manager.GetValue(new LangId("r1"));
         var r2 = interpreter.Manager.GetValue(new LangId("r2"));
 
-        Assert.Equal(10, ((IntLangValue)r1).Value); // 5 * 2
-        Assert.Equal(15, ((IntLangValue)r2).Value); // 5 * 3
+        Assert.Equal(10, Assert.IsType<IntLangValue>(r1).Value); // 5 * 2
+        Assert.Equal(15, Assert.IsType<IntLangValue>(r2).Value); // 5 * 3
     }
 
     [Fact]
@@ -641,7 +641,7 @@ public class DecoratorInterpreterTests
         var result = interpreter.Manager.GetValue(new LangId("result"));
         Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
-        Assert.Equal(50, ((IntLangValue)result).Value); // 5 * 10
+        Assert.Equal(50, Assert.IsType<IntLangValue>(result).Value); // 5 * 10
     }
 
     [Fact]
@@ -673,7 +673,7 @@ public class DecoratorInterpreterTests
         var result = interpreter.Manager.GetValue(new LangId("result"));
         Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
-        Assert.Equal(120, ((IntLangValue)result).Value); // 5! = 120
+        Assert.Equal(120, Assert.IsType<IntLangValue>(result).Value); // 5! = 120
     }
 
     #endregion

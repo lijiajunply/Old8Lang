@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Diagnostics.CodeAnalysis;
 using System.Diagnostics;
 using System.Globalization;
 using System.Text;
@@ -196,7 +197,7 @@ public sealed partial class VmDapServer : IDisposable
                     HandleSetExceptionBreakpoints(requestSeq, args);
                     break;
                 case "exceptionInfo":
-                    HandleExceptionInfo(requestSeq, args);
+                    HandleExceptionInfo(requestSeq);
                     break;
                 case "configurationDone":
                     HandleConfigurationDone(requestSeq);
@@ -1278,7 +1279,7 @@ public sealed partial class VmDapServer : IDisposable
         });
     }
 
-    private void HandleExceptionInfo(int requestSeq, JsonObject? args)
+    private void HandleExceptionInfo(int requestSeq)
     {
         var description = _pausedExceptionDescription ?? "未知异常";
         var typeName = _pausedExceptionType ?? "object";
@@ -1570,7 +1571,7 @@ public sealed partial class VmDapServer : IDisposable
         IReadOnlyDictionary<string, object?>? locals,
         IReadOnlyDictionary<string, object?>? globals,
         out object? result,
-        out string? error)
+        [NotNullWhen(false)] out string? error)
     {
         var provider = new DictionaryDebugVariableProvider(locals ?? EmptyVariables, globals);
         return DebugExpressionEvaluator.Shared.TryEvaluate(expression, provider, out result, out error);

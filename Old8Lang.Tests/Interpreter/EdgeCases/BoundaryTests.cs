@@ -27,7 +27,7 @@ public class BoundaryTests
         var result = interpreter.Manager.GetValue(new LangId("result"));
         Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
-        Assert.Equal(0, ((IntLangValue)result).Value);
+        Assert.Equal(0, Assert.IsType<IntLangValue>(result).Value);
     }
 
     [Fact]
@@ -88,7 +88,7 @@ public class BoundaryTests
         var result = interpreter.Manager.GetValue(new LangId("result"));
         Assert.NotNull(result);
         Assert.IsType<DoubleLangValue>(result);
-        Assert.Equal(0.0, ((DoubleLangValue)result).Value);
+        Assert.Equal(0.0, Assert.IsType<DoubleLangValue>(result).Value);
     }
 
     [Fact]
@@ -129,7 +129,7 @@ public class BoundaryTests
         var result = interpreter.Manager.GetValue(new LangId("result"));
         Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
-        Assert.Equal(0, ((IntLangValue)result).Value);
+        Assert.Equal(0, Assert.IsType<IntLangValue>(result).Value);
     }
 
     [Fact]
@@ -150,7 +150,7 @@ public class BoundaryTests
         var result = interpreter.Manager.GetValue(new LangId("result"));
         Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
-        Assert.Equal(42, ((IntLangValue)result).Value);
+        Assert.Equal(42, Assert.IsType<IntLangValue>(result).Value);
     }
 
     [Fact]
@@ -171,7 +171,7 @@ public class BoundaryTests
         var result = interpreter.Manager.GetValue(new LangId("result"));
         Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
-        Assert.Equal(0, ((IntLangValue)result).Value);
+        Assert.Equal(0, Assert.IsType<IntLangValue>(result).Value);
     }
 
     [Fact]
@@ -192,7 +192,7 @@ public class BoundaryTests
         var result = interpreter.Manager.GetValue(new LangId("result"));
         Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
-        Assert.Equal(0, ((IntLangValue)result).Value);
+        Assert.Equal(0, Assert.IsType<IntLangValue>(result).Value);
     }
 
     [Fact]
@@ -213,7 +213,7 @@ public class BoundaryTests
         var result = interpreter.Manager.GetValue(new LangId("result"));
         Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
-        Assert.Equal(1, ((IntLangValue)result).Value);
+        Assert.Equal(1, Assert.IsType<IntLangValue>(result).Value);
     }
 
     [Fact]
@@ -234,7 +234,7 @@ public class BoundaryTests
         var result = interpreter.Manager.GetValue(new LangId("result"));
         Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
-        Assert.Equal(0, ((IntLangValue)result).Value);
+        Assert.Equal(0, Assert.IsType<IntLangValue>(result).Value);
     }
 
     [Fact]
@@ -255,7 +255,7 @@ public class BoundaryTests
         var result = interpreter.Manager.GetValue(new LangId("result"));
         Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
-        Assert.Equal(0, ((IntLangValue)result).Value);
+        Assert.Equal(0, Assert.IsType<IntLangValue>(result).Value);
     }
 
     [Fact]
@@ -279,7 +279,7 @@ public class BoundaryTests
         var result = interpreter.Manager.GetValue(new LangId("result"));
         Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
-        Assert.Equal(-1, ((IntLangValue)result).Value);
+        Assert.Equal(-1, Assert.IsType<IntLangValue>(result).Value);
     }
 
     [Fact]
@@ -303,7 +303,7 @@ public class BoundaryTests
         var result = interpreter.Manager.GetValue(new LangId("result"));
         Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
-        Assert.Equal(1, ((IntLangValue)result).Value);
+        Assert.Equal(1, Assert.IsType<IntLangValue>(result).Value);
     }
 
     [Fact]
@@ -330,7 +330,7 @@ public class BoundaryTests
         var result = interpreter.Manager.GetValue(new LangId("result"));
         Assert.NotNull(result);
         Assert.IsType<StringLangValue>(result);
-        Assert.Equal("count: 1, sum: 5", ((StringLangValue)result).Value);
+        Assert.Equal("count: 1, sum: 5", Assert.IsType<StringLangValue>(result).Value);
     }
 
     [Fact]
@@ -351,7 +351,7 @@ public class BoundaryTests
         var result = interpreter.Manager.GetValue(new LangId("result"));
         Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
-        Assert.Equal(10, ((IntLangValue)result).Value);
+        Assert.Equal(10, Assert.IsType<IntLangValue>(result).Value);
     }
 
     [Fact]
@@ -373,7 +373,7 @@ public class BoundaryTests
         var result = interpreter.Manager.GetValue(new LangId("result"));
         Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
-        Assert.Equal(30, ((IntLangValue)result).Value);
+        Assert.Equal(30, Assert.IsType<IntLangValue>(result).Value);
     }
 
     [Fact]
@@ -398,7 +398,7 @@ public class BoundaryTests
         var result = interpreter.Manager.GetValue(new LangId("result"));
         Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
-        Assert.Equal(-1, ((IntLangValue)result).Value);
+        Assert.Equal(-1, Assert.IsType<IntLangValue>(result).Value);
     }
 
     [Fact]
@@ -423,7 +423,7 @@ public class BoundaryTests
         var result = interpreter.Manager.GetValue(new LangId("result"));
         Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
-        Assert.Equal(30, ((IntLangValue)result).Value);
+        Assert.Equal(30, Assert.IsType<IntLangValue>(result).Value);
     }
 
     [Fact]
@@ -449,7 +449,7 @@ public class BoundaryTests
         var result = interpreter.Manager.GetValue(new LangId("result"));
         Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
-        Assert.Equal(1, ((IntLangValue)result).Value); // 0! = 1
+        Assert.Equal(1, Assert.IsType<IntLangValue>(result).Value); // 0! = 1
     }
 
     [Fact]
@@ -475,7 +475,7 @@ public class BoundaryTests
         var result = interpreter.Manager.GetValue(new LangId("result"));
         Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
-        Assert.Equal(1, ((IntLangValue)result).Value); // 1! = 1
+        Assert.Equal(1, Assert.IsType<IntLangValue>(result).Value); // 1! = 1
     }
 
     [Fact]
@@ -499,7 +499,7 @@ public class BoundaryTests
         var result = interpreter.Manager.GetValue(new LangId("result"));
         Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
-        Assert.Equal(-999, ((IntLangValue)result).Value);
+        Assert.Equal(-999, Assert.IsType<IntLangValue>(result).Value);
     }
 
     [Fact]
@@ -523,7 +523,7 @@ public class BoundaryTests
         var result = interpreter.Manager.GetValue(new LangId("result"));
         Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
-        Assert.Equal(-888, ((IntLangValue)result).Value);
+        Assert.Equal(-888, Assert.IsType<IntLangValue>(result).Value);
     }
 
     [Fact]
@@ -547,14 +547,14 @@ public class BoundaryTests
         var result3 = interpreter.Manager.GetValue(new LangId("result3"));
 
         Assert.NotNull(result1);
-        Assert.Equal(0, ((IntLangValue)result1).Value); // 0^5 = 0
+        Assert.Equal(0, Assert.IsType<IntLangValue>(result1).Value); // 0^5 = 0
 
         Assert.NotNull(result2);
-        Assert.Equal(1, ((IntLangValue)result2).Value); // 5^0 = 1
+        Assert.Equal(1, Assert.IsType<IntLangValue>(result2).Value); // 5^0 = 1
 
         Assert.NotNull(result3);
         // 0^0 is typically defined as 1 in programming languages
-        Assert.Equal(1, ((IntLangValue)result3).Value);
+        Assert.Equal(1, Assert.IsType<IntLangValue>(result3).Value);
     }
 
     [Fact]
@@ -575,7 +575,7 @@ public class BoundaryTests
         var result = interpreter.Manager.GetValue(new LangId("result"));
         Assert.NotNull(result);
         Assert.IsType<CharLangValue>(result);
-        Assert.Equal('h', ((CharLangValue)result).Value);
+        Assert.Equal('h', Assert.IsType<CharLangValue>(result).Value);
     }
 
     [Fact]
@@ -597,7 +597,7 @@ public class BoundaryTests
         var result = interpreter.Manager.GetValue(new LangId("result"));
         Assert.NotNull(result);
         Assert.IsType<CharLangValue>(result);
-        Assert.Equal('o', ((CharLangValue)result).Value);
+        Assert.Equal('o', Assert.IsType<CharLangValue>(result).Value);
     }
 
     [Fact]
@@ -618,7 +618,7 @@ public class BoundaryTests
         var result = interpreter.Manager.GetValue(new LangId("result"));
         Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
-        Assert.Equal(0, ((IntLangValue)result).Value); // ASCII value of null character
+        Assert.Equal(0, Assert.IsType<IntLangValue>(result).Value); // ASCII value of null character
     }
 
     [Fact]
@@ -639,7 +639,7 @@ public class BoundaryTests
         var result = interpreter.Manager.GetValue(new LangId("result"));
         Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
-        Assert.Equal(65535, ((IntLangValue)result).Value); // Max Unicode code point
+        Assert.Equal(65535, Assert.IsType<IntLangValue>(result).Value); // Max Unicode code point
     }
 
     [Fact]
@@ -664,7 +664,7 @@ public class BoundaryTests
         var result = interpreter.Manager.GetValue(new LangId("result"));
         Assert.NotNull(result);
         Assert.IsType<IntLangValue>(result);
-        Assert.Equal(1001, ((IntLangValue)result).Value);
+        Assert.Equal(1001, Assert.IsType<IntLangValue>(result).Value);
     }
 
     [Fact]
@@ -720,11 +720,11 @@ public class BoundaryTests
         var result5 = interpreter.Manager.GetValue(new LangId("result5"));
         var result6 = interpreter.Manager.GetValue(new LangId("result6"));
 
-        Assert.True(((BoolLangValue)result1).Value);
-        Assert.False(((BoolLangValue)result2).Value);
-        Assert.False(((BoolLangValue)result3).Value);
-        Assert.True(((BoolLangValue)result4).Value);
-        Assert.False(((BoolLangValue)result5).Value);
-        Assert.True(((BoolLangValue)result6).Value);
+        Assert.True(Assert.IsType<BoolLangValue>(result1).Value);
+        Assert.False(Assert.IsType<BoolLangValue>(result2).Value);
+        Assert.False(Assert.IsType<BoolLangValue>(result3).Value);
+        Assert.True(Assert.IsType<BoolLangValue>(result4).Value);
+        Assert.False(Assert.IsType<BoolLangValue>(result5).Value);
+        Assert.True(Assert.IsType<BoolLangValue>(result6).Value);
     }
 }

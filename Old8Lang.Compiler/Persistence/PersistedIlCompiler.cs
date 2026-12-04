@@ -246,7 +246,6 @@ public static class PersistedIlCompiler
     /// </summary>
     private static void NormalizeCoreLibAssemblyReference(byte[] peBytes)
     {
-        ReadOnlySpan<byte> coreLibToken = [0x7c, 0xec, 0x85, 0xd7, 0xbe, 0xa7, 0x79, 0x8e];
         ReadOnlySpan<byte> sysRuntimeToken = [0xb0, 0x3f, 0x5f, 0x7f, 0x11, 0xd5, 0x0a, 0x3a];
         ReadOnlySpan<byte> coreLibNameBytes = "System.Private.CoreLib"u8;
         ReadOnlySpan<byte> sysRuntimeNameBytes = "System.Runtime"u8;

@@ -620,11 +620,6 @@ public partial class BytecodeVisitor
     private string? GetCallReturnTypeName(CallExpression call) =>
         GetCallReturnTypeName(call.Id.IdName, call.Arguments);
 
-    private string? GetCallReturnTypeName(string functionName)
-    {
-        return GetCallReturnTypeName(functionName, null);
-    }
-
     private string? GetCallReturnTypeName(string functionName, IReadOnlyList<LangExpression>? arguments)
     {
         var returnType = _compiler.GetFunctionReturnType(functionName);

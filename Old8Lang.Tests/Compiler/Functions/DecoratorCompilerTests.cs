@@ -1,6 +1,5 @@
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
-using Xunit.Abstractions;
 
 namespace Old8Lang.Tests.Compiler.Functions;
 
@@ -8,10 +7,8 @@ namespace Old8Lang.Tests.Compiler.Functions;
 /// 装饰器 IL 模式测试
 /// </summary>
 [Collection("Sequential")]
-public class DecoratorCompilerTests(ITestOutputHelper output)
+public class DecoratorCompilerTests
 {
-    private readonly ITestOutputHelper _output = output;
-
     #region 基础功能测试
 
     [Fact]

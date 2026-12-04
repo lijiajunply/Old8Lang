@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
@@ -11,7 +12,7 @@ internal static class LiteralCollectionRuntimeFactory
     internal static NestedIndexAccess CreateNestedIndex(NestedIndexExpression node) => new(node.Target, node.Index, node.Position);
     internal static NestedSliceAccess CreateNestedSlice(NestedSliceExpression node) => new(node.Target, node.Start, node.End, node.Step, node.Position);
 
-    internal static bool TryCreateNestedIndex(LangExpression? expression, out NestedIndexAccess item)
+    internal static bool TryCreateNestedIndex(LangExpression? expression, [NotNullWhen(true)] out NestedIndexAccess? item)
     {
         if (expression is NestedIndexExpression syntax)
         {
@@ -23,13 +24,13 @@ internal static class LiteralCollectionRuntimeFactory
             item = legacy;
             return true;
         }
-        item = null!;
+        item = null;
         return false;
     }
 
     internal static LangListItem CreateIndex(IndexExpression node) => new(node.Target, node.Key, node.Position);
 
-    internal static bool TryCreateIndex(LangExpression? expression, out LangListItem item)
+    internal static bool TryCreateIndex(LangExpression? expression, [NotNullWhen(true)] out LangListItem? item)
     {
         if (expression is IndexExpression syntax)
         {
@@ -41,7 +42,7 @@ internal static class LiteralCollectionRuntimeFactory
             item = legacy;
             return true;
         }
-        item = null!;
+        item = null;
         return false;
     }
 

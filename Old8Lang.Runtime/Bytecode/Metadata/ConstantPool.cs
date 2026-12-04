@@ -21,8 +21,7 @@ public class ConstantPool : IEnumerable<object>
     /// </summary>
     public int AddConstant(object value)
     {
-        if (value == null!)
-            throw new ArgumentNullException(nameof(value));
+        ArgumentNullException.ThrowIfNull(value);
 
         // 检查是否已存在
         if (_constantIndexMap.TryGetValue(value, out var existingIndex))

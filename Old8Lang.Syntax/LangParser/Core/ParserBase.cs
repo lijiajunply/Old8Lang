@@ -60,16 +60,6 @@ public abstract class ParserBase(ParserContext context)
     protected LangToken Peek(int offset = 1) => Context.Peek(offset);
 
     /// <summary>
-    /// 获取错误位置附近的源代码上下文
-    /// </summary>
-    /// <param name="line">错误行号（从1开始）</param>
-    /// <returns>错误位置附近的源代码上下文（最多3行）</returns>
-    private string[] GetSourceContext(int line)
-    {
-        return GetSourceContextWindow(line).Lines;
-    }
-
-    /// <summary>
     /// 获取错误位置附近的源代码上下文及其起始行号
     /// </summary>
     /// <param name="line">错误行号（从1开始）</param>

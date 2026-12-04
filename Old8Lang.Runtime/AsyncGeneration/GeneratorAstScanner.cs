@@ -18,7 +18,11 @@ public class GeneratorAstScanner
         /// <summary>
         /// Yield 语句
         /// </summary>
-        public YieldStatement Statement { get; set; } = null!;
+        public YieldStatement Statement
+        {
+            get => field ?? throw new InvalidOperationException("Yield 点尚未设置语句。");
+            set => field = value ?? throw new ArgumentNullException(nameof(value));
+        }
 
         /// <summary>
         /// 状态点 ID（分配的唯一标识）

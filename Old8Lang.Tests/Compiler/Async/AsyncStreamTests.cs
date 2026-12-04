@@ -1,15 +1,12 @@
 using Old8Lang.Interpreter;
-using Xunit.Abstractions;
 
 namespace Old8Lang.Tests.Compiler.Async;
 
 /// <summary>
 /// IL 模式下的异步编程功能测试 - 异步流
 /// </summary>
-public class AsyncStreamTests(ITestOutputHelper output)
+public class AsyncStreamTests
 {
-    private readonly ITestOutputHelper _output = output;
-
     [Fact]
     public void BasicAsyncStream_CompilesAndExecutesCorrectly()
     {

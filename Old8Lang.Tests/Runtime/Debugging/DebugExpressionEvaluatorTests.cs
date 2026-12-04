@@ -83,6 +83,18 @@ public class DebugExpressionEvaluatorTests
     }
 
     [Fact]
+    public void CollectionContains_NullDictionaryKeyIsFalseAndNullListElementMatches()
+    {
+        var variables = CreateVariables();
+        variables["arr"] = new List<object?> { null };
+        Assert.Equal(false, Eval("null in dict", variables));
+        Assert.Equal(false, Eval("dict.ContainsKey(null)", variables));
+        Assert.Equal(false, Eval("dict.ContainsKey(\"missing\")", variables));
+        Assert.Equal(true, Eval("dict.ContainsKey(\"k\")", variables));
+        Assert.Equal(true, Eval("null in arr", variables));
+    }
+
+    [Fact]
     public void StringLiteralEscapes_ShouldBeDecoded()
     {
         Assert.Equal("a\"b", Eval("\"a\\\"b\""));
@@ -105,6 +117,18 @@ public class DebugExpressionEvaluatorTests
         var succeeded = DebugExpressionEvaluator.Shared.TryEvaluate(expression, provider, out _, out var error);
 
         Assert.False(succeeded);
+        Assert.False(string.IsNullOrWhiteSpace(error));
+    }
+
+    [Fact]
+    public void SuccessfulNullResult_RemainsDistinctFromEvaluationFailure()
+    {
+        var provider = new DictionaryDebugVariableProvider(CreateVariables());
+        Assert.True(DebugExpressionEvaluator.Shared.TryEvaluate("null", provider, out var result, out var error));
+        Assert.Null(result);
+        Assert.Null(error);
+
+        Assert.False(DebugExpressionEvaluator.Shared.TryEvaluate("missing + 1", provider, out _, out error));
         Assert.False(string.IsNullOrWhiteSpace(error));
     }
 

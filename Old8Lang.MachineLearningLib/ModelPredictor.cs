@@ -21,7 +21,9 @@ public class ModelPredictor(MLContext mlContext)
         where TInput : class
         where TOutput : class, new()
     {
-        var predictionEngine = mlContext.Model.CreatePredictionEngine<TInput, TOutput>(model);
+        // The caller retains ownership of the model across predictions.
+        using var predictionEngine = mlContext.Model.CreatePredictionEngine<TInput, TOutput>(model,
+            new PredictionEngineOptions { OwnsTransformer = false });
         return predictionEngine.Predict(input);
     }
 

@@ -97,7 +97,7 @@ public class DebugProfilerService
         lock (_lockObject)
         {
             // 如果已存在会话,先停止
-            if (_profilerSessions.TryGetValue(uri, out var existingSession))
+            if (_profilerSessions.TryGetValue(uri, out _))
             {
                 StopProfilingSession(uri);
             }

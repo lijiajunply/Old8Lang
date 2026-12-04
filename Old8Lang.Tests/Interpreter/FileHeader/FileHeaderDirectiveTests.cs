@@ -33,8 +33,7 @@ result <- a * 2";
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.IsType<IntLangValue>(result);
-        Assert.Equal(246, ((IntLangValue)result).Value);
+        Assert.Equal(246, Assert.IsType<IntLangValue>(result).Value);
     }
 
     /// <summary>
@@ -82,8 +81,7 @@ result <- x + y";
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.IsType<IntLangValue>(result);
-        Assert.Equal(30, ((IntLangValue)result).Value);
+        Assert.Equal(30, Assert.IsType<IntLangValue>(result).Value);
     }
 
     /// <summary>
@@ -130,8 +128,7 @@ result <- value * 2";
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.IsType<IntLangValue>(result);
-        Assert.Equal(84, ((IntLangValue)result).Value);
+        Assert.Equal(84, Assert.IsType<IntLangValue>(result).Value);
     }
 
     /// <summary>
@@ -159,8 +156,7 @@ result <- a + b";
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.IsType<IntLangValue>(result);
-        Assert.Equal(300, ((IntLangValue)result).Value);
+        Assert.Equal(300, Assert.IsType<IntLangValue>(result).Value);
     }
 
     #endregion
@@ -190,7 +186,7 @@ result <- a + b";
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.Equal(3, ((IntLangValue)result).Value);
+        Assert.Equal(3, Assert.IsType<IntLangValue>(result).Value);
     }
 
     /// <summary>
@@ -213,7 +209,7 @@ result <- a * 5";
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.Equal(50, ((IntLangValue)result).Value);
+        Assert.Equal(50, Assert.IsType<IntLangValue>(result).Value);
     }
 
     /// <summary>
@@ -240,7 +236,7 @@ result <- value + 1";
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.Equal(100, ((IntLangValue)result).Value);
+        Assert.Equal(100, Assert.IsType<IntLangValue>(result).Value);
     }
 
     #endregion
@@ -269,7 +265,7 @@ result <- x * x";
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.Equal(25, ((IntLangValue)result).Value);
+        Assert.Equal(25, Assert.IsType<IntLangValue>(result).Value);
     }
 
     #endregion
@@ -298,7 +294,7 @@ result <- 42";
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.Equal(42, ((IntLangValue)result).Value);
+        Assert.Equal(42, Assert.IsType<IntLangValue>(result).Value);
     }
 
     #endregion
@@ -326,7 +322,7 @@ result <- value + 23";
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.Equal(100, ((IntLangValue)result).Value);
+        Assert.Equal(100, Assert.IsType<IntLangValue>(result).Value);
     }
 
     /// <summary>
@@ -351,7 +347,7 @@ result <- a * b";
 
         // Assert
         var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.Equal(56, ((IntLangValue)result).Value);
+        Assert.Equal(56, Assert.IsType<IntLangValue>(result).Value);
     }
 
     #endregion

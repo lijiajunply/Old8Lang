@@ -223,7 +223,7 @@ public sealed class InstanceMethodRegistry
                 return false;
             }
 
-            if (!methodDict.TryGetValue(methodName, out var overloadGroup))
+            if (!methodDict.ContainsKey(methodName))
             {
                 return false;
             }

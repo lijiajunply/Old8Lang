@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
@@ -16,10 +17,10 @@ namespace Old8Lang.Compiler.CodeGeneration;
 public static class StandardLibraryILHelper
 {
     public static bool TryResolve(LangExpression? left, LangExpression? right, LocalManager local,
-        out UnifiedModule module, out Instance call)
+        [NotNullWhen(true)] out UnifiedModule? module, [NotNullWhen(true)] out Instance? call)
     {
-        module = null!;
-        call = null!;
+        module = null;
+        call = null;
         if (left is not LangId id || right is not Instance instance ||
             local.GetLocalVar(id.IdName) is not null || local.ArgumentIndices.ContainsKey(id.IdName) ||
             local.LocalVarTypes.ContainsKey(id.IdName) || local.FieldVar.ContainsKey(id.IdName) ||
@@ -35,10 +36,10 @@ public static class StandardLibraryILHelper
     /// 判断调用是否指向 <c>import { F } from "Module"</c> 导入的标准库函数（局部名遮蔽时不算）。
     /// </summary>
     public static bool TryResolveFunction(LangExpression? expression, LocalManager local,
-        out object function, out Instance call)
+        [NotNullWhen(true)] out object? function, [NotNullWhen(true)] out Instance? call)
     {
-        function = null!;
-        call = null!;
+        function = null;
+        call = null;
         if (expression is not Instance instance)
             return false;
         var name = instance.Id.IdName;
@@ -169,9 +170,9 @@ public static class StandardLibraryILHelper
     public static object? Invoke(UnifiedModule module, string methodName, object?[] args) =>
         InvokeTarget(module, methodName, args, [], []);
 
-    private static bool TryResolveStaticClrMethod(object target, string methodName, out System.Reflection.MethodInfo method)
+    private static bool TryResolveStaticClrMethod(object target, string methodName, [NotNullWhen(true)] out System.Reflection.MethodInfo? method)
     {
-        method = null!;
+        method = null;
         FuncLangValue? funcVal = target switch
         {
             UnifiedModule module => module.GetSymbol(methodName) as FuncLangValue,
@@ -331,9 +332,9 @@ public static class StandardLibraryILHelper
 
     /// <summary><c>Vector2.Zero</c>：左侧是 <c>from</c> 导入的原生类，右侧是成员名。</summary>
     public static bool TryResolveStaticMember(LangExpression? left, LangExpression? right, LocalManager local,
-        out NativeAnyLangValue target, out string memberName)
+        [NotNullWhen(true)] out NativeAnyLangValue? target, out string memberName)
     {
-        target = null!;
+        target = null;
         memberName = string.Empty;
         if (left is not LangId id || right is not LangId member ||
             local.GetLocalVar(id.IdName) is not null || local.ArgumentIndices.ContainsKey(id.IdName) ||

@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.ModuleObjects;
 using Old8Lang.Execution;
@@ -109,7 +110,7 @@ public class PackageManager
     public bool TryLoadPackage(
         string packageName,
         VariateManager manager,
-        out LangValueType? module)
+        [NotNullWhen(true)] out LangValueType? module)
     {
         lock (_loadLock)
         {
@@ -166,7 +167,7 @@ public class PackageManager
         string packagePath,
         string packageName,
         VariateManager manager,
-        out LangValueType? module)
+        [NotNullWhen(true)] out LangValueType? module)
     {
         if (!Directory.Exists(packagePath))
         {

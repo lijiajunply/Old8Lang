@@ -1,15 +1,12 @@
 using Old8Lang.Interpreter;
-using Xunit.Abstractions;
 
 namespace Old8Lang.Tests.Compiler.Classes;
 
 /// <summary>
 /// IL 模式下的高级类功能测试 - 构造函数
 /// </summary>
-public class ConstructorTests(ITestOutputHelper output)
+public class ConstructorTests
 {
-    private readonly ITestOutputHelper _output = output;
-
     [Fact]
     public void BasicConstructor_CompilesAndExecutesCorrectly()
     {

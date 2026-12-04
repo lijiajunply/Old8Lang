@@ -8,7 +8,6 @@ namespace Old8Lang.DatabaseLib;
 public class OrmWrapper : IDisposable
 {
     private readonly object _connection;
-    private readonly Type _connectionType;
     private bool _disposed;
 
     /// <summary>
@@ -18,7 +17,6 @@ public class OrmWrapper : IDisposable
     public OrmWrapper(object connection)
     {
         _connection = connection ?? throw new ArgumentNullException(nameof(connection));
-        _connectionType = connection.GetType();
     }
 
     /// <summary>
@@ -226,21 +224,6 @@ public class OrmWrapper : IDisposable
 
         var sql = $"INSERT INTO {tableName} ({columns}) VALUES ({values})";
         return Execute(sql, entities);
-    }
-
-    /// <summary>
-    /// 执行查询并返回结果
-    /// </summary>
-    private IEnumerable<dynamic> Query(string sql, object? parameters = null)
-    {
-        return _connection switch
-        {
-            SqliteConnectionWrapper sqlite => sqlite.Query(sql, parameters),
-            MySqlConnectionWrapper mysql => mysql.Query(sql, parameters),
-            PostgresConnectionWrapper postgres => postgres.Query(sql, parameters),
-            InMemoryConnectionWrapper memory => memory.Query(sql, parameters),
-            _ => throw new InvalidOperationException("连接类型无效")
-        };
     }
 
     /// <summary>

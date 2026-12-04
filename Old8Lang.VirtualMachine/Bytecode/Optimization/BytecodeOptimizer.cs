@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Metadata;
 
@@ -176,7 +177,7 @@ public static class BytecodeOptimizer
         return changed;
     }
 
-    private static bool TryGetPushLiteral(Instruction instr, ConstantPool pool, out object value)
+    private static bool TryGetPushLiteral(Instruction instr, ConstantPool pool, [NotNullWhen(true)] out object? value)
     {
         switch (instr.OpCode)
         {
@@ -196,11 +197,11 @@ public static class BytecodeOptimizer
                 return true;
         }
 
-        value = null!;
+        value = null;
         return false;
     }
 
-    private static bool TryFoldUnaryNeg(object? val, out object result)
+    private static bool TryFoldUnaryNeg(object? val, [NotNullWhen(true)] out object? result)
     {
         switch (val)
         {
@@ -214,14 +215,14 @@ public static class BytecodeOptimizer
                 result = -dv;
                 return true;
             default:
-                result = null!;
+                result = null;
                 return false;
         }
     }
 
-    private static bool TryFoldBinaryArithmetic(OpCode op, object a, object b, out object result)
+    private static bool TryFoldBinaryArithmetic(OpCode op, object a, object b, [NotNullWhen(true)] out object? result)
     {
-        result = null!;
+        result = null;
 
         switch (op)
         {

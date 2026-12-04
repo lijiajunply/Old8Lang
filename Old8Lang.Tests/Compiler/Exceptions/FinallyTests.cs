@@ -1,15 +1,12 @@
 using Old8Lang.Interpreter;
-using Xunit.Abstractions;
 
 namespace Old8Lang.Tests.Compiler.Exceptions;
 
 /// <summary>
 /// IL 模式下的异常处理测试 - Finally 块
 /// </summary>
-public class FinallyTests(ITestOutputHelper output)
+public class FinallyTests
 {
-    private readonly ITestOutputHelper _output = output;
-
     [Fact]
     public void FinallyWithoutException_CompilesAndExecutesCorrectly()
     {

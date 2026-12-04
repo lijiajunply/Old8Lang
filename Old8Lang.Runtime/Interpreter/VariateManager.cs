@@ -78,11 +78,6 @@ public class VariateManager
     {
         if (PackageManager is null)
         {
-            // 尝试从当前执行文件路径检测项目根目录
-            var projectRoot = !string.IsNullOrEmpty(Path)
-                ? System.IO.Path.GetDirectoryName(Path)
-                : Directory.GetCurrentDirectory();
-
             PackageManager = new ProjectManagement.PackageManager();
         }
 
@@ -205,6 +200,7 @@ public class VariateManager
     /// <param name="value">变量值</param>
     public void AddToParentScope(string name, LangValueType value)
     {
+        _functionCallCache?.Remove(name);
         int targetScopeIndex;
         if (Scopes.Count < 2)
         {
@@ -450,6 +446,7 @@ public class VariateManager
 
                 // 清除缓存，因为作用域已改变
                 _lookupCache?.Clear();
+                InvalidateFunctionCallCache();
 
                 try
                 {
@@ -480,6 +477,7 @@ public class VariateManager
 
                     // 清除缓存
                     _lookupCache?.Clear();
+                    InvalidateFunctionCallCache();
                 }
             }
             catch (Exception ex)
@@ -563,6 +561,7 @@ public class VariateManager
 
             // 清除查找缓存，因为作用域引用已改变
             _lookupCache?.Clear();
+            InvalidateFunctionCallCache();
         }
     }
 
@@ -657,6 +656,7 @@ public class VariateManager
 
     private void SetCore(LangId id, LangValueType langValueType)
     {
+        _functionCallCache?.Remove(id.IdName);
         var currentScopeIndex = Scopes.Count - 1;
 
         // 1. 首先检查当前作用域是否已存在此变量
@@ -753,6 +753,7 @@ public class VariateManager
     {
         lock (_scopeLock)
         {
+            _functionCallCache?.Remove(id.IdName);
             var currentScopeIndex = Scopes.Count - 1;
 
             // 函数参数总是在当前作用域中创建或更新变量，不向上查找
@@ -776,6 +777,7 @@ public class VariateManager
     {
         lock (_scopeLock)
         {
+            _functionCallCache?.Remove(id.IdName);
             var currentScopeIndex = Scopes.Count - 1;
 
             EnsureScopeNotShared(currentScopeIndex);
@@ -823,6 +825,7 @@ public class VariateManager
 
             // 作用域变化，清理查找缓存
             _lookupCache?.Clear();
+            InvalidateFunctionCallCache();
         }
     }
 
@@ -864,6 +867,7 @@ public class VariateManager
 
                 // 作用域变化，清理查找缓存
                 _lookupCache?.Clear();
+                InvalidateFunctionCallCache();
 
                 // 清理增强缓存中的当前作用域变量
                 _variableCache?.ClearScope(Scopes.Count);
@@ -1077,6 +1081,7 @@ public class VariateManager
     /// <exception cref="DuplicateNameError">当变量名已存在时抛出</exception>
     private void AddVariate(string name, LangValueType langValueType)
     {
+        _functionCallCache?.Remove(name);
         // 检查当前作用域中是否已存在同名变量
         if (Scopes[^1].ContainsKey(name))
         {
@@ -1340,6 +1345,7 @@ public class VariateManager
 
         // 清理查找缓存
         _lookupCache?.Clear();
+        InvalidateFunctionCallCache();
 
         // 清理只读变量记录
         ReadonlyVariables.Clear();
@@ -1500,7 +1506,7 @@ public class VariateManager
     /// <summary>
     /// 从函数引用缓存中获取函数值
     /// </summary>
-    public bool TryGetCachedFunction(string name, out LangValueType? func)
+    public bool TryGetCachedFunction(string name, [NotNullWhen(true)] out LangValueType? func)
     {
         if (_functionCallCache != null &&
             _functionCallCache.TryGetValue(name, out var cached) &&
@@ -1518,6 +1524,7 @@ public class VariateManager
     /// </summary>
     public void CacheFunctionReference(string name, LangValueType func)
     {
+        ArgumentNullException.ThrowIfNull(func);
         _functionCallCache ??= new Dictionary<string, (LangValueType, int)>(32);
         _functionCallCache[name] = (func, Scopes.Count);
     }

@@ -44,8 +44,8 @@ public class EnvCommand : ICommand
         {
             return subCommand switch
             {
-                "init" => InitEnvironment(args[1..]),
-                "list" => ListEnvironments(args[1..]),
+                "init" => InitEnvironment(),
+                "list" => ListEnvironments(),
                 "show" => ShowEnvironment(args[1..]),
                 "set" => SetVariable(args[1..]),
                 "get" => GetVariable(args[1..]),
@@ -59,7 +59,7 @@ public class EnvCommand : ICommand
         }
     }
 
-    private int InitEnvironment(string[] args)
+    private int InitEnvironment()
     {
         var projectRoot = ProjectConfig.FindProjectRoot(Directory.GetCurrentDirectory());
 
@@ -86,7 +86,7 @@ public class EnvCommand : ICommand
         return 0;
     }
 
-    private int ListEnvironments(string[] args)
+    private int ListEnvironments()
     {
         var projectRoot = ProjectConfig.FindProjectRoot(Directory.GetCurrentDirectory());
 

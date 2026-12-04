@@ -1,15 +1,12 @@
 using Old8Lang.Interpreter;
-using Xunit.Abstractions;
 
 namespace Old8Lang.Tests.Compiler.Exceptions;
 
 /// <summary>
 /// IL 模式下的异常处理测试 - 错误传播测试
 /// </summary>
-public class ErrorPropagationTests(ITestOutputHelper output)
+public class ErrorPropagationTests
 {
-    private readonly ITestOutputHelper _output = output;
-
     [Fact]
     public void ErrorPropagatesThroughFunctionCalls_CompilesAndExecutesCorrectly()
     {

@@ -1,4 +1,5 @@
 using System.Reflection.Emit;
+using System.Diagnostics.CodeAnalysis;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.GlobalFunctions.Core;
@@ -17,7 +18,7 @@ public partial class Instance
     /// 尝试通过全局函数注册器执行函数（解释器模式）
     /// </summary>
     /// <returns>如果找到并执行了全局函数返回 true，否则返回 false</returns>
-    internal bool TryExecuteGlobalFunction(VariateManager manager, out LangValueType? result)
+    internal bool TryExecuteGlobalFunction(VariateManager manager, [NotNullWhen(true)] out LangValueType? result)
     {
         // 确保全局函数已初始化
         GlobalFunctionInitializer.EnsureInitialized();
@@ -145,7 +146,7 @@ public partial class Instance
         var parameterNames = globalFunc.ParameterNames;
 
         // 1. 验证命名参数的合法性
-        ValidateNamedArguments(namedArgs, callPosition);
+        ValidateNamedArguments(namedArgs);
 
         // 2. 创建参数槽位数组
         var paramSlots = new LangExpression?[parameterNames.Length];
@@ -233,7 +234,7 @@ public partial class Instance
     /// </summary>
     /// <param name="namedArgs">命名参数列表</param>
     /// <param name="callPosition">调用位置</param>
-    internal void ValidateNamedArguments(List<NamedArgument> namedArgs, SourcePosition callPosition)
+    internal void ValidateNamedArguments(List<NamedArgument> namedArgs)
     {
         // 检查命名参数是否重复
         var seenNames = new HashSet<string>();

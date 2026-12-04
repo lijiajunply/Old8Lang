@@ -114,7 +114,7 @@ public class VariableCacheTests
         Assert.Equal(42, ((AST.Expression.Value.IntLangValue)value).Value);
 
         // 检查缓存统计
-        var (hitCount, missCount, hitRate) = manager.GetCacheStats();
+        var (hitCount, missCount, _) = manager.GetCacheStats();
         Assert.True(hitCount >= 0);
         Assert.True(missCount >= 0);
     }

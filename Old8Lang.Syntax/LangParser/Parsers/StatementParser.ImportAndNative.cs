@@ -22,7 +22,7 @@ public partial class StatementParser
         var isDynamic = false;
         LangExpression? dynamicModuleExpression = null;
         string moduleName;
-        SourcePosition moduleNamePosition = default;
+        SourcePosition moduleNamePosition;
         var isQuotedModuleName = false;
 
         // 检查导入修饰符：lazy import 或 dynamic import

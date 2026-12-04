@@ -91,7 +91,6 @@ public class LinqParser(ParserContext context, Func<ExpressionParser> expression
 
         // 检查是否有类型注解
         // from int x in numbers 或 from x in numbers
-        var firstToken = CurrentToken;
         if (CurrentToken.Type == LangTokenType.Identifier)
         {
             var nextToken = Peek();
@@ -268,7 +267,6 @@ public class LinqParser(ParserContext context, Func<ExpressionParser> expression
         string rangeVariable;
 
         // 检查是否有类型注解
-        var firstToken = CurrentToken;
         if (CurrentToken.Type == LangTokenType.Identifier)
         {
             var nextToken = Peek();

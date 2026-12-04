@@ -212,12 +212,6 @@ public sealed class JsonSerializeFunction : BaseGlobalFunction
 /// </summary>
 public sealed class JsonDeserializeFunction : BaseGlobalFunction
 {
-    private static readonly JsonSerializerOptions DefaultOptions = new()
-    {
-        PropertyNameCaseInsensitive = true,
-        WriteIndented = true
-    };
-
     public override string[] Names => ["JsonDeserialize", "jsonDeserialize"];
     public override string[] ParameterNames => ["json"];
     public override int MinParameterCount => 1;
@@ -319,12 +313,6 @@ public sealed class JsonDeserializeFunction : BaseGlobalFunction
 /// </summary>
 public sealed class JsonDeserializeFromFileFunction : BaseGlobalFunction
 {
-    private static readonly JsonSerializerOptions DefaultOptions = new()
-    {
-        PropertyNameCaseInsensitive = true,
-        WriteIndented = true
-    };
-
     public override string[] Names => ["JsonDeserializeFromFile", "jsonDeserializeFromFile"];
     public override string[] ParameterNames => ["filePath"];
     public override int MinParameterCount => 1;

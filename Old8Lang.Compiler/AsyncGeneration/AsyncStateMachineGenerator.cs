@@ -1056,7 +1056,7 @@ public class AsyncStateMachineGenerator : IAsyncStateMachineGenerator
         
         // --- 完成处理 ---
         // 兜底：若控制流顺序到达函数体末尾（例如条件分支未 return），按返回 null 正常结束。
-        EmitReturnInternal(il, typeof(object));
+        EmitReturnInternal(il);
         
         // --- 异常处理 ---
         il.BeginCatchBlock(typeof(Exception));
@@ -1222,7 +1222,7 @@ public class AsyncStateMachineGenerator : IAsyncStateMachineGenerator
         HasReturned = true;
     }
 
-    private void EmitReturnInternal(ILGenerator il, Type resultType, LocalBuilder? resultLocal = null)
+    private void EmitReturnInternal(ILGenerator il, LocalBuilder? resultLocal = null)
     {
         il.Emit(OpCodes.Ldarg_0);
         if (resultLocal != null) il.Emit(OpCodes.Ldloc, resultLocal);

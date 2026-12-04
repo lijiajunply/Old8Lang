@@ -18,13 +18,13 @@ public static class SerializationLibBinding
     /// <summary>
     /// MessagePack 从字节数组反序列化
     /// </summary>
-    public static object MsgPackDeserialize(byte[] data, Type targetType)
+    public static object? MsgPackDeserialize(byte[] data, Type targetType)
     {
         var serializer = new MessagePackSerializer();
         var method = typeof(MessagePackSerializer)
             .GetMethod(nameof(ISerializer.Deserialize))!
             .MakeGenericMethod(targetType);
-        return method.Invoke(serializer, [data])!;
+        return method.Invoke(serializer, [data]);
     }
 
     /// <summary>
@@ -39,13 +39,13 @@ public static class SerializationLibBinding
     /// <summary>
     /// MessagePack 从文件反序列化
     /// </summary>
-    public static object MsgPackDeserializeFromFile(string filePath, Type targetType)
+    public static object? MsgPackDeserializeFromFile(string filePath, Type targetType)
     {
         var serializer = new MessagePackSerializer();
         var method = typeof(MessagePackSerializer)
             .GetMethod(nameof(ISerializer.DeserializeFromFile))!
             .MakeGenericMethod(targetType);
-        return method.Invoke(serializer, [filePath])!;
+        return method.Invoke(serializer, [filePath]);
     }
 
     /// <summary>
@@ -111,7 +111,7 @@ public static class SerializationLibBinding
     /// <summary>
     /// 深度克隆对象（使用 MessagePack）
     /// </summary>
-    public static object DeepClone(object obj)
+    public static object? DeepClone(object obj)
     {
         var serializer = new MessagePackSerializer();
         var data = serializer.Serialize(obj);
@@ -119,6 +119,6 @@ public static class SerializationLibBinding
         var method = typeof(MessagePackSerializer)
             .GetMethod(nameof(ISerializer.Deserialize))!
             .MakeGenericMethod(targetType);
-        return method.Invoke(serializer, [data])!;
+        return method.Invoke(serializer, [data]);
     }
 }

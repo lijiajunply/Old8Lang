@@ -11,7 +11,6 @@ namespace Old8Lang.App.Services;
 /// </summary>
 public class PackageService : IDisposable
 {
-    private readonly string ProjectRoot;
     private readonly PackageSourceManager SourceManager;
     private readonly RemotePackageSource RemoteSource;
     private readonly LocalPackageSource LocalCacheSource;
@@ -39,7 +38,7 @@ public class PackageService : IDisposable
         string? packagesDirOverride = null,
         HttpClient? httpClient = null)
     {
-        ProjectRoot = projectRoot;
+        _ = projectRoot;
         PackagesDir = packagesDirOverride ?? Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
             ".old8lang",

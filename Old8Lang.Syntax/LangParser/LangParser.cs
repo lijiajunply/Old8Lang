@@ -236,16 +236,6 @@ public class LangParser
     }
 
     /// <summary>
-    /// 获取错误位置附近的源代码上下文，用于生成友好的错误信息
-    /// </summary>
-    /// <param name="line">错误发生的行号（从1开始）</param>
-    /// <returns>错误位置前后的源代码行数组（最多5行）</returns>
-    private string[] GetSourceContext(int line)
-    {
-        return GetSourceContextWindow(line).Lines;
-    }
-
-    /// <summary>
     /// 获取错误位置附近的源代码上下文及其起始行号
     /// </summary>
     /// <param name="line">错误发生的行号（从1开始）</param>

@@ -1,0 +1,10 @@
+// 函数引用重绑定后应调用新的函数。
+func first() -> int { return 1 }
+func second() -> int { return 2 }
+f <- first
+before <- f()
+f <- second
+after <- f()
+Assert.Equal(1, before)
+Assert.Equal(2, after)
+PrintLine("函数引用重绑定通过")

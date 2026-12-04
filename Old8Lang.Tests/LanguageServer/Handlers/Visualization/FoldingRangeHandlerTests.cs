@@ -240,7 +240,7 @@ func test() -> void { a <- 10 }
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert
-        if (result != null)
+        if (result is not null)
         {
             var foldingRanges = result.ToList();
 
@@ -270,7 +270,7 @@ func test() -> void { a <- 10 }
         var result = await handler.Handle(request, CancellationToken.None);
 
         // Assert - 空文档应该返回 null 或空列表
-        if (result != null)
+        if (result is not null)
         {
             Assert.Empty(result);
         }

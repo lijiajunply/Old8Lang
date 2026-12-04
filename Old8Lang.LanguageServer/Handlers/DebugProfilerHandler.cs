@@ -165,10 +165,9 @@ public interface IGetProfilingStatusHandler : IJsonRpcRequestHandler<GetProfilin
 public class GetProfilingStatusHandler(DebugProfilerService service, ILogger<GetProfilingStatusHandler> logger)
     : IGetProfilingStatusHandler
 {
-    private readonly ILogger<GetProfilingStatusHandler> _logger = logger;
-
     public Task<ProfilerSessionStatusResponse> Handle(GetProfilingStatusRequest request, CancellationToken cancellationToken)
     {
+        _ = logger;
         var session = service.GetProfilingSession(request.Uri);
 
         if (session == null)

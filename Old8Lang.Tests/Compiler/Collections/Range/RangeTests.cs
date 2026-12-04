@@ -1,15 +1,12 @@
 using Old8Lang.Interpreter;
-using Xunit.Abstractions;
 
 namespace Old8Lang.Tests.Compiler.Collections.Range;
 
 /// <summary>
 /// IL 模式下的范围表达式测试
 /// </summary>
-public class RangeTests(ITestOutputHelper output)
+public class RangeTests
 {
-    private readonly ITestOutputHelper _output = output;
-
     [Fact]
     public void BasicInclusiveRange_CompilesAndExecutesCorrectly()
     {

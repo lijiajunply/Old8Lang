@@ -20,7 +20,7 @@ public abstract class LangValueType(SourcePosition position = default) : LangExp
     /// 将值转换为字符串表示
     /// </summary>
     /// <returns>值的字符串表示</returns>
-    public override string ToString() => GetValue()?.ToString()!;
+    public override string ToString() => GetValue()?.ToString() ?? "null";
 
     #region 算术运算
 
@@ -311,12 +311,12 @@ public abstract class LangValueType(SourcePosition position = default) : LangExp
             DateTime a => StringLangValue.Create(a.ToString("O")),
             DateTimeOffset a => StringLangValue.Create(a.ToString("O")),
             Guid a => StringLangValue.Create(a.ToString()),
-            byte[] a => new ListLangValue(a.Cast<object>().ToList()),
-            List<object> a => new ListLangValue(a),
-            List<string> a => new ListLangValue(a.Cast<object>().ToList()),
-            List<int> a => new ListLangValue(a.Cast<object>().ToList()),
-            List<double> a => new ListLangValue(a.Cast<object>().ToList()),
-            object[] a => new ArrayLangValue(a.ToList()),
+            byte[] a => new ListLangValue(a.Cast<object?>().ToList()),
+            List<object?> a => new ListLangValue(a),
+            List<string> a => new ListLangValue(a.Cast<object?>().ToList()),
+            List<int> a => new ListLangValue(a.Cast<object?>().ToList()),
+            List<double> a => new ListLangValue(a.Cast<object?>().ToList()),
+            object?[] a => new ArrayLangValue(a.ToList()),
             Dictionary<object, object> a => HandleDictionaryConversion(a, position),
             Tuple<object, object> a => new TupleLangValue(ObjToValue(a.Item1, position), ObjToValue(a.Item2, position)),
             ValueTuple<object, object> a => new TupleLangValue(ObjToValue(a.Item1, position),
@@ -399,7 +399,7 @@ public abstract class LangValueType(SourcePosition position = default) : LangExp
     {
         try
         {
-            var list = new List<object>();
+            var list = new List<object?>();
             foreach (var item in (System.Collections.IEnumerable)array)
             {
                 list.Add(item);
@@ -420,7 +420,7 @@ public abstract class LangValueType(SourcePosition position = default) : LangExp
     {
         try
         {
-            var list = new List<object>();
+            var list = new List<object?>();
             foreach (var item in (System.Collections.IEnumerable)collection)
             {
                 list.Add(item);
@@ -689,16 +689,16 @@ public abstract class LangValueType(SourcePosition position = default) : LangExp
     /// <summary>
     /// 将 ListLangValue 转换为 List&lt;object&gt;
     /// </summary>
-    internal static List<object> ValueToObjList(ListLangValue listVal)
+    internal static List<object?> ValueToObjList(ListLangValue listVal)
     {
-        var result = new List<object>();
+        var result = new List<object?>();
 
         // 优先使用 Values 字段（已运行的结果）
         if (listVal.Values is { Count: > 0 })
         {
             foreach (var item in listVal.Values)
             {
-                result.Add(ValueToObj(item) ?? new object());
+                result.Add(ValueToObj(item));
             }
         }
 
@@ -708,7 +708,7 @@ public abstract class LangValueType(SourcePosition position = default) : LangExp
     /// <summary>
     /// 将 ArrayLangValue 转换为 object[]
     /// </summary>
-    internal static object[] ValueToObjArray(ArrayLangValue arrayVal)
+    internal static object?[] ValueToObjArray(ArrayLangValue arrayVal)
     {
         var runResult = arrayVal.RunResult;
         if (runResult.Length == 0)
@@ -716,10 +716,10 @@ public abstract class LangValueType(SourcePosition position = default) : LangExp
             return [];
         }
 
-        var result = new object[runResult.Length];
+        var result = new object?[runResult.Length];
         for (int i = 0; i < runResult.Length; i++)
         {
-            result[i] = ValueToObj(runResult[i]) ?? new object();
+            result[i] = ValueToObj(runResult[i]);
         }
 
         return result;
@@ -728,15 +728,15 @@ public abstract class LangValueType(SourcePosition position = default) : LangExp
     /// <summary>
     /// 将 DictionaryLangValue 转换为 Dictionary&lt;object, object&gt;
     /// </summary>
-    internal static Dictionary<object, object> ValueToObjDictionary(DictionaryLangValue dictVal)
+    internal static Dictionary<object, object?> ValueToObjDictionary(DictionaryLangValue dictVal)
     {
-        var result = new Dictionary<object, object>();
+        var result = new Dictionary<object, object?>();
 
         // 使用 Value 字段（已运行的键值对）
         foreach (var (key, value) in dictVal.Value)
         {
             var objKey = ValueToObj(key) ?? new object();
-            var objValue = ValueToObj(value) ?? new object();
+            var objValue = ValueToObj(value);
             result[objKey] = objValue;
         }
 

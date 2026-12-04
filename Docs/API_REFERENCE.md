@@ -583,6 +583,8 @@ PrintLine(Csv.ParseCsvLine("a,b", 44, 34).ToStr())    // ["a", "b"]
 | `Serialization` | `SerializationLibBinding` | 同上（`MsgPackDeserialize(data, targetType: Type)`） |
 | `MachineLearning` | `MachineLearningLibBinding` | 同上（`IDataView` / `ITransformer`） |
 
+`SocketClient.ReceiveAsync` 按 UTF-8 流解码，拆分的字符可能暂时产生空字符串；`IsReadClosed` 表示已收到远端发送方向的 EOF，`IsConnected` 表示本地连接仍打开，EOF 不阻止本地发送。`WebSocketClient` 会派发空消息。`MqttClientWrapper` 的异步事件按订阅顺序等待，订阅者失败时停止后续调用；显式断开的取消和错误会传播给调用方。
+
 `import "Database"` + `Database.CreateSqliteConnection("Data Source=:memory:")` 这类**无 .NET 类型参数**的入口
 是可以调用的，但随后的 `ExecuteQuery` 等方法需要 `object` 参数，从 Old8Lang 传值不可靠。
 **本次未逐方法实测**，使用时请自行验证。

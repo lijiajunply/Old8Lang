@@ -87,7 +87,7 @@ public partial class NativeAnyLangValue : ImportInfo
             Constructor = Constructor
         };
 
-    public void New(object[] pa)
+    public void New(object?[] pa)
     {
         var constructor = SelectConstructor(pa, out var converted) ?? Constructor;
         InstanceObj = constructor is not null
@@ -98,7 +98,7 @@ public partial class NativeAnyLangValue : ImportInfo
     /// <summary>
     /// 按实参个数与可转换性选择构造函数（构造函数在初始化时只固定了一个，带参构造需要重新匹配）。
     /// </summary>
-    private ConstructorInfo? SelectConstructor(object[] args, out object?[]? converted)
+    private ConstructorInfo? SelectConstructor(object?[] args, out object?[]? converted)
     {
         converted = null;
         if (Constructor is { } fixedCtor && fixedCtor.GetParameters().Length == args.Length)
@@ -252,7 +252,7 @@ public partial class NativeAnyLangValue : ImportInfo
         }
 
         // 1. 验证命名参数的合法性
-        ValidateNamedArguments(namedArgs, callPosition);
+        ValidateNamedArguments(namedArgs);
 
         // 2. 创建参数槽位数组
         var paramSlots = new LangExpression?[parameters.Length];
@@ -348,7 +348,7 @@ public partial class NativeAnyLangValue : ImportInfo
     /// </summary>
     /// <param name="namedArgs">命名参数列表</param>
     /// <param name="callPosition">调用位置</param>
-    internal void ValidateNamedArguments(List<NamedArgument> namedArgs, SourcePosition callPosition)
+    internal void ValidateNamedArguments(List<NamedArgument> namedArgs)
     {
         // 检查命名参数是否重复
         var seenNames = new HashSet<string>();

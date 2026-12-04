@@ -1,16 +1,13 @@
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
-using Xunit.Abstractions;
 
 namespace Old8Lang.Tests.Compiler.EdgeCases;
 
 /// <summary>
 /// IL 模式下的边界和错误情况测试 - 意外输入测试
 /// </summary>
-public class UnexpectedInputsTests(ITestOutputHelper output)
+public class UnexpectedInputsTests
 {
-    private readonly ITestOutputHelper _output = output;
-
     [Fact]
     public void NegativeIndex_CompilesAndExecutesCorrectly()
     {

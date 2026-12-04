@@ -12,7 +12,7 @@ public partial class VirtualMachine
     /// <summary>
     /// 执行类型操作指令
     /// </summary>
-    private void ExecuteTypeOperation(Instruction instruction, CallFrame frame)
+    private void ExecuteTypeOperation(Instruction instruction)
     {
         switch (instruction.OpCode)
         {

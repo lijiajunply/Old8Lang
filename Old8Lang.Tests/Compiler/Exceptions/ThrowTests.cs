@@ -1,15 +1,12 @@
 using Old8Lang.Interpreter;
-using Xunit.Abstractions;
 
 namespace Old8Lang.Tests.Compiler.Exceptions;
 
 /// <summary>
 /// IL 模式下的异常处理测试 - Throw 语句
 /// </summary>
-public class ThrowTests(ITestOutputHelper output)
+public class ThrowTests
 {
-    private readonly ITestOutputHelper _output = output;
-
     [Fact]
     public void ThrowString_CompilesAndExecutesCorrectly()
     {
