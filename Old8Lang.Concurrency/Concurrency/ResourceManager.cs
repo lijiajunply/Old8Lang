@@ -41,6 +41,22 @@ public readonly struct ChannelReceiveResult
 }
 
 /// <summary>
+/// 并发资源管理器的只读活动资源快照（用于长时稳定性与生命周期验收）。
+/// </summary>
+public readonly record struct ResourceSnapshot(
+    int Threads,
+    int ThreadPayloads,
+    int Channels,
+    int AtomicInts,
+    int Mutexes,
+    int Semaphores,
+    int ReadWriteLocks,
+    int CountDownLatches,
+    int CyclicBarriers,
+    int CancellationTokenSources,
+    int TotalTrackedResources);
+
+/// <summary>
 /// 资源管理器 - 统一管理所有并发资源
 /// </summary>
 public static class ResourceManager
@@ -893,6 +909,22 @@ public static class ResourceManager
     #endregion
 
     #region 资源清理
+
+    /// <summary>
+    /// 获取当前活动并发资源的只读快照（无副作用，用于监控与长时稳定性验收）。
+    /// </summary>
+    public static ResourceSnapshot GetActiveResourceSnapshot() => new(
+        Threads: Threads.Count,
+        ThreadPayloads: ThreadPayloads.Count,
+        Channels: Channels.Count,
+        AtomicInts: AtomicInts.Count,
+        Mutexes: Mutexes.Count,
+        Semaphores: Semaphores.Count,
+        ReadWriteLocks: ReadWriteLocks.Count,
+        CountDownLatches: CountDownLatches.Count,
+        CyclicBarriers: CyclicBarriers.Count,
+        CancellationTokenSources: CancellationTokenSources.Count,
+        TotalTrackedResources: ResourceTypes.Count);
 
     /// <summary>
     /// 关闭并清理所有资源

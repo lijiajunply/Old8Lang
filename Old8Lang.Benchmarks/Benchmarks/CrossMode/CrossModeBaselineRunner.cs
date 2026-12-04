@@ -88,7 +88,14 @@ public static class CrossModeBaselineRunner
         int WarmupIterations,
         int MeasureIterations,
         string ErrorDefinition,
-        IReadOnlyList<ScenarioReport> Scenarios);
+        IReadOnlyList<ScenarioReport> Scenarios)
+    {
+        public int FailedMetricCount => Scenarios.Sum(static s =>
+            s.CompilePhases.Count(static m => !m.Supported) +
+            s.ExecutePhases.Count(static m => !m.Supported));
+
+        public bool HasFailures => FailedMetricCount > 0;
+    }
 
     public static (string MarkdownPath, string JsonPath, BaselineReport Report) Run(Options options)
     {
@@ -179,21 +186,25 @@ public static class CrossModeBaselineRunner
                 }
             });
 
+        // 修正口径：CompileIL 使用预解析 AST，计时外创建隔离的 LangInterpreter，与 CompileBytecode 保持对称
+        LangInterpreter? compileIlInterp = null;
         var compileIlMetric = MeasureSinglePhase(
             "IL",
             "CompileIL",
             options.WarmupIterations,
             options.MeasureIterations,
             opsCount: null,
-            () =>
+            action: () =>
             {
-                var ilInterp = host.CreateInterpreter();
-                var ast = ilInterp.Build(scenario.SourceCode);
-                var action = Old8Lang.Compiler.Compiler.Compile(ast, $"{scenario.Name}.old8", ilInterp);
+                var action = Old8Lang.Compiler.Compiler.Compile(parsedAst, $"{scenario.Name}.old8", compileIlInterp!);
                 if (action is null)
                 {
                     throw new InvalidOperationException("IL 委托为空");
                 }
+            },
+            setupPerIteration: () =>
+            {
+                compileIlInterp = host.CreateInterpreter();
             });
 
         // 2) 准备热执行产物
@@ -242,9 +253,16 @@ public static class CrossModeBaselineRunner
         }
 
         AssertExpected(scenario, "CSharp", scenario.CSharpBaseline());
+        if (scenario.CSharpDynamicBaseline is not null)
+        {
+            AssertExpected(scenario, "CSharpDynamic", scenario.CSharpDynamicBaseline());
+        }
 
         // 3) 交替多轮热执行采样（降低温度/系统波动偏差）
         var csharpSamples = new List<SamplePoint>(options.MeasureIterations);
+        var csharpDynamicSamples = scenario.CSharpDynamicBaseline is not null
+            ? new List<SamplePoint>(options.MeasureIterations)
+            : null;
         var ilSamples = new List<SamplePoint>(options.MeasureIterations);
         var vmHotSamples = new List<SamplePoint>(options.MeasureIterations);
         var vmConstructSamples = new List<SamplePoint>(options.MeasureIterations);
@@ -254,6 +272,10 @@ public static class CrossModeBaselineRunner
         for (int w = 0; w < options.WarmupIterations; w++)
         {
             AssertExpected(scenario, "CSharp", scenario.CSharpBaseline());
+            if (scenario.CSharpDynamicBaseline is not null)
+            {
+                AssertExpected(scenario, "CSharpDynamic", scenario.CSharpDynamicBaseline());
+            }
 
             if (ilActionHot is not null && ilInterpHot is not null)
             {
@@ -284,6 +306,15 @@ public static class CrossModeBaselineRunner
                 var r = scenario.CSharpBaseline();
                 AssertExpected(scenario, "CSharp", r);
             }));
+
+            if (scenario.CSharpDynamicBaseline is not null && csharpDynamicSamples is not null)
+            {
+                csharpDynamicSamples.Add(MeasureOnce(() =>
+                {
+                    var r = scenario.CSharpDynamicBaseline();
+                    AssertExpected(scenario, "CSharpDynamic", r);
+                }));
+            }
 
             if (ilActionHot is not null && ilInterpHot is not null)
             {
@@ -331,6 +362,12 @@ public static class CrossModeBaselineRunner
         var executeMetrics = new List<MetricSummary>
         {
             Summarize("CSharp", "HotExecute", supported: true, errorMessage: null, csharpSamples, scenario.OperationsCount),
+        };
+        if (csharpDynamicSamples is not null)
+        {
+            executeMetrics.Add(Summarize("CSharpDynamic", "HotExecute", supported: true, errorMessage: null, csharpDynamicSamples, scenario.OperationsCount));
+        }
+        executeMetrics.AddRange([
             ilError is null
                 ? Summarize("IL", "HotExecute", supported: true, errorMessage: null, ilSamples, scenario.OperationsCount)
                 : Unsupported("IL", "HotExecute", ilError),
@@ -343,7 +380,7 @@ public static class CrossModeBaselineRunner
             interpError is null
                 ? Summarize("Interpreter", "HotExecute", supported: true, errorMessage: null, interpSamples, scenario.OperationsCount)
                 : Unsupported("Interpreter", "HotExecute", interpError)
-        };
+        ]);
 
         return new ScenarioReport(
             Name: scenario.Name,
@@ -361,18 +398,21 @@ public static class CrossModeBaselineRunner
         int warmup,
         int iterations,
         int? opsCount,
-        Action action)
+        Action action,
+        Action? setupPerIteration = null)
     {
         try
         {
             for (int w = 0; w < warmup; w++)
             {
+                setupPerIteration?.Invoke();
                 action();
             }
 
             var samples = new List<SamplePoint>(iterations);
             for (int i = 0; i < iterations; i++)
             {
+                setupPerIteration?.Invoke();
                 samples.Add(MeasureOnce(action));
             }
 

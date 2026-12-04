@@ -19,7 +19,8 @@ public sealed record CrossModeScenario(
     bool SupportsInterpreter = true,
     bool SupportsIl = true,
     bool SupportsVm = true,
-    string? Notes = null);
+    string? Notes = null,
+    Func<long>? CSharpDynamicBaseline = null);
 
 public static class CrossModeScenarioCatalog
 {
@@ -353,6 +354,20 @@ public static class CrossModeScenarioCatalog
                 for (int j = 0; j < 10_000; j++)
                 {
                     sum += items[j];
+                }
+                return sum;
+            },
+            CSharpDynamicBaseline: static () =>
+            {
+                var items = new List<object?>();
+                for (int i = 0; i < 10_000; i++)
+                {
+                    items.Add(i);
+                }
+                int sum = 0;
+                for (int j = 0; j < 10_000; j++)
+                {
+                    sum += (int)items[j]!;
                 }
                 return sum;
             }),

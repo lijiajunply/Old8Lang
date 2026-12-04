@@ -96,7 +96,7 @@ internal static class BenchmarkProgram
             }
         }
 
-        var (mdPath, jsonPath, _) = CrossModeBaselineRunner.Run(new CrossModeBaselineRunner.Options(
+        var (mdPath, jsonPath, report) = CrossModeBaselineRunner.Run(new CrossModeBaselineRunner.Options(
             OutputDirectory: outputDir,
             Filter: filter,
             WarmupIterations: warmup,
@@ -105,6 +105,12 @@ internal static class BenchmarkProgram
 
         Console.WriteLine($"三端对照 Markdown 报告: {mdPath}");
         Console.WriteLine($"三端对照 JSON 报告: {jsonPath}");
+        if (report.HasFailures)
+        {
+            Console.WriteLine($"三端对照检测到 {report.FailedMetricCount} 个失败/不支持项，返回非零退出码。");
+            return 1;
+        }
+
         return 0;
     }
 

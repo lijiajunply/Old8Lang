@@ -7,6 +7,7 @@ using System.Text.Json;
 using Old8Lang.AST.Expression;
 using Old8Lang.Bytecode;
 using Old8Lang.Compiler.Persistence;
+using Old8Lang.Concurrency;
 using Old8Lang.Hosting;
 using Old8Lang.Interpreter;
 using Old8Lang.Modules.Official;
@@ -25,7 +26,7 @@ public static class Phase5WorkloadRunner
     public static int Run(string[] args)
     {
         string mode = "all";
-        string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "changes", "2026-12-03-性能基线与热点优化", "artifacts");
+        string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "Reports", "Phase5");
         int soakMinutes = 30;
         int sampleIntervalSec = 60;
 
@@ -64,18 +65,18 @@ public static class Phase5WorkloadRunner
                 success = RunRealWorld(host, outputDir);
                 break;
             case "concurrency":
-                RunConcurrencyScaling(host, outputDir);
+                success = RunConcurrencyScaling(host, outputDir);
                 break;
             case "startup":
-                RunColdStartAndAmortization(host, outputDir);
+                success = RunColdStartAndAmortization(host, outputDir);
                 break;
             case "soak":
-                RunLongMemorySoak(host, outputDir, soakMinutes, sampleIntervalSec);
+                success = RunLongMemorySoak(host, outputDir, soakMinutes, sampleIntervalSec);
                 break;
             default:
-                success = RunRealWorld(host, outputDir);
-                RunConcurrencyScaling(host, outputDir);
-                RunColdStartAndAmortization(host, outputDir);
+                success &= RunRealWorld(host, outputDir);
+                success &= RunConcurrencyScaling(host, outputDir);
+                success &= RunColdStartAndAmortization(host, outputDir);
                 break;
         }
 
@@ -129,7 +130,6 @@ public static class Phase5WorkloadRunner
                     for (int i = 0; i < 1_000; i++)
                     {
                         var json = JsonSerializer.Serialize(new { id = i, qty = 3, price = 100 });
-                        ValidateJson(json, i);
                         total += json.Length;
                     }
                     return total;
@@ -191,6 +191,20 @@ public static class Phase5WorkloadRunner
                         total += list[j].Net();
                     }
                     return total;
+                },
+                CSharpDynamicBaseline: static () =>
+                {
+                    var list = new List<object?>();
+                    for (int i = 0; i < 5_000; i++)
+                    {
+                        list.Add(new CSharpOrder((i % 100) + 1, 5));
+                    }
+                    int total = 0;
+                    for (int j = 0; j < 5_000; j++)
+                    {
+                        total += ((CSharpOrder)list[j]!).Net();
+                    }
+                    return total;
                 }),
 
             new(
@@ -241,6 +255,20 @@ public static class Phase5WorkloadRunner
                     int total = 0;
                     for (int k = 0; k < filtered.Count; k++) total += filtered[k];
                     return total;
+                },
+                CSharpDynamicBaseline: static () =>
+                {
+                    var src = new List<object?>();
+                    for (int i = 0; i < 5_000; i++) src.Add(i);
+                    var filtered = new List<object?>();
+                    for (int j = 0; j < 5_000; j++)
+                    {
+                        int v = (int)src[j]!;
+                        if (v % 3 == 0) filtered.Add(v * 2);
+                    }
+                    int total = 0;
+                    for (int k = 0; k < filtered.Count; k++) total += (int)filtered[k]!;
+                    return total;
                 }),
 
             new(
@@ -280,7 +308,8 @@ public static class Phase5WorkloadRunner
         sb.AppendLine("# 阶段 5.1：真实负载三端与 C# 对照报告");
         sb.AppendLine();
         sb.AppendLine($"- 生成时间 (UTC): `{DateTime.UtcNow:O}`");
-        sb.AppendLine("- 采样配置: Warmup=3, Iterations=5（交替轮次）");
+        sb.AppendLine("- 采样配置: Warmup=3, Iterations=5（真正交替轮次：每轮依次执行 CSharp / CSharpDynamic / IL / VM / Interpreter）");
+        sb.AppendLine("- 校验口径: `RealWorld_JsonSerialize_1k` 的 1,000 条全量 JSON 语义校验独立在非计时校验轮次完成，热执行仅测等价序列化与长度累加。");
         sb.AppendLine();
         sb.AppendLine("| Scenario | Backend | Median (ms) | Mean (ms) | StdDev (ms) | Median Alloc (B) | Result | Status |");
         sb.AppendLine("|---|---|---:|---:|---:|---:|---:|---|");
@@ -308,43 +337,184 @@ public static class Phase5WorkloadRunner
                 ilAction = null;
             }
 
-            success &= MeasureRealWorldBackend(sb, sc, "CSharp", () => sc.CSharpBaseline());
-            if (ilErr is null && ilAction is not null && ilInterp is not null)
+            // 独立全量 JSON 语义校验轮次（非计时）
+            var jsonValidationErrors = new Dictionary<string, string>(StringComparer.Ordinal);
+            if (sc.Name == "RealWorld_JsonSerialize_1k")
             {
-                success &= MeasureRealWorldBackend(sb, sc, "IL", () =>
+                ValidateAllJsonForBackend("CSharp", jsonValidationErrors, () =>
                 {
-                    ilAction();
-                    if (sc.Name == "RealWorld_JsonSerialize_1k") ValidateJson(JsonText(ilInterp.Manager.GetValue(new LangId("jsonResult"))), 999);
-                    return CrossModeScenarioCatalog.ConvertToInt64(ilInterp.Manager.GetValue(new LangId(sc.ResultVariable)));
+                    var list = new List<string>(1_000);
+                    for (int i = 0; i < 1_000; i++)
+                    {
+                        list.Add(JsonSerializer.Serialize(new { id = i, qty = 3, price = 100 }));
+                    }
+                    return list;
+                });
+
+                const string jsonVerifyScript = """
+                    class OrderItem {
+                        public id:int <- 0
+                        public qty:int <- 0
+                        public price:int <- 0
+                        func init(oid:int, q:int, p:int) -> void {
+                            this.id <- oid
+                            this.qty <- q
+                            this.price <- p
+                        }
+                    }
+
+                    records:list <- {}
+                    func runJsonCollect(n:int) -> int {
+                        i:int <- 0
+                        while i < n {
+                            item:OrderItem <- OrderItem(i, 3, 100)
+                            records.Add(JsonSerialize(item))
+                            i <- i + 1
+                        }
+                        return records.Count()
+                    }
+
+                    result:int <- runJsonCollect(1000)
+                    """;
+
+                var verifyAst = host.CreateInterpreter().Build(jsonVerifyScript);
+                var verifyBc = host.CreateBytecodeCompiler().Compile(verifyAst);
+
+                if (ilErr is null)
+                {
+                    ValidateAllJsonForBackend("IL", jsonValidationErrors, () =>
+                    {
+                        var vInterp = host.CreateInterpreter();
+                        var vAst = vInterp.Build(jsonVerifyScript);
+                        var vAction = Old8Lang.Compiler.Compiler.Compile(vAst, "RealWorld_JsonSerialize_1k_verify.old8", vInterp);
+                        vAction();
+                        return ExtractStringList(vInterp.Manager.GetValue(new LangId("records")));
+                    });
+                }
+
+                ValidateAllJsonForBackend("VM", jsonValidationErrors, () =>
+                {
+                    var vm = host.CreateVirtualMachine(verifyBc);
+                    vm.Execute();
+                    return ExtractStringList(vm.GetGlobalVariable("records"));
+                });
+
+                ValidateAllJsonForBackend("Interpreter", jsonValidationErrors, () =>
+                {
+                    var interp = host.CreateInterpreter();
+                    verifyAst.Run(interp.Manager);
+                    return ExtractStringList(interp.Manager.GetValue(new LangId("records")));
                 });
             }
-            else
-            {
-                success = false;
-                sb.AppendLine($"| {sc.Name} | IL | - | - | - | - | - | UNSUPPORTED: {ilErr?.Replace("|", "/")} |");
-            }
 
-            success &= MeasureRealWorldBackend(sb, sc, "VM", () =>
+            // 构造各后端执行委托，真正交替轮次测量
+            var backends = new List<(string Name, Func<long>? Run, string? PreError)>
+            {
+                ("CSharp", () => sc.CSharpBaseline(), jsonValidationErrors.GetValueOrDefault("CSharp"))
+            };
+            if (sc.CSharpDynamicBaseline is not null)
+            {
+                backends.Add(("CSharpDynamic", () => sc.CSharpDynamicBaseline(), null));
+            }
+            backends.Add(ilErr is null && ilAction is not null && ilInterp is not null
+                ? ("IL", () =>
+                {
+                    ilAction();
+                    return CrossModeScenarioCatalog.ConvertToInt64(ilInterp.Manager.GetValue(new LangId(sc.ResultVariable)));
+                }, jsonValidationErrors.GetValueOrDefault("IL"))
+                : ("IL", null, ilErr));
+            backends.Add(("VM", () =>
             {
                 var vm = host.CreateVirtualMachine(bc);
                 vm.Execute();
-                if (sc.Name == "RealWorld_JsonSerialize_1k") ValidateJson(vm.GetGlobalVariable("jsonResult")!.ToString()!, 999);
                 return CrossModeScenarioCatalog.ConvertToInt64(vm.GetGlobalVariable(sc.ResultVariable));
-            });
-
-            success &= MeasureRealWorldBackend(sb, sc, "Interpreter", () =>
+            }, jsonValidationErrors.GetValueOrDefault("VM")));
+            backends.Add(("Interpreter", () =>
             {
                 var interp = host.CreateInterpreter();
                 ast.Run(interp.Manager);
-                if (sc.Name == "RealWorld_JsonSerialize_1k") ValidateJson(JsonText(interp.Manager.GetValue(new LangId("jsonResult"))), 999);
                 return CrossModeScenarioCatalog.ConvertToInt64(interp.Manager.GetValue(new LangId(sc.ResultVariable)));
-            });
+            }, jsonValidationErrors.GetValueOrDefault("Interpreter")));
+
+            success &= MeasureRealWorldInterleaved(sb, sc, backends);
         }
 
         var path = Path.Combine(outputDir, $"phase5_realworld_{DateTime.Now:yyyyMMdd_HHmmss}.md");
         File.WriteAllText(path, sb.ToString(), Encoding.UTF8);
         Console.WriteLine($"真实负载报告: {path}");
         return success;
+    }
+
+    private static void ValidateAllJsonForBackend(
+        string backend,
+        Dictionary<string, string> errors,
+        Func<IReadOnlyList<string>> collectRecords)
+    {
+        try
+        {
+            var records = collectRecords();
+            if (!ValidateJsonRecords(records, expectedCount: 1_000, out var error))
+            {
+                errors[backend] = error ?? "全量 JSON 语义校验失败";
+            }
+        }
+        catch (Exception ex)
+        {
+            errors[backend] = $"全量 JSON 语义校验异常: {ex.Message}";
+        }
+    }
+
+    private static List<string> ExtractStringList(object? value)
+    {
+        var result = new List<string>();
+        if (value is Old8Lang.AST.Expression.Value.ListLangValue listVal)
+        {
+            foreach (var item in listVal.Values)
+            {
+                result.Add(JsonText(item));
+            }
+            return result;
+        }
+
+        if (value is System.Collections.IEnumerable enumerable && value is not string)
+        {
+            foreach (var item in enumerable)
+            {
+                result.Add(JsonText(item));
+            }
+            return result;
+        }
+
+        throw new InvalidOperationException($"无法从类型 {value?.GetType().Name ?? "null"} 提取 JSON 记录列表");
+    }
+
+    /// <summary>
+    /// 校验全量 JSON 序列化记录（每条均须为合法 JSON 且 id == index, qty == 3, price == 100）。
+    /// 任一记录损坏或数量不符即返回 false。
+    /// </summary>
+    public static bool ValidateJsonRecords(IReadOnlyList<string> records, int expectedCount, out string? error)
+    {
+        if (records.Count != expectedCount)
+        {
+            error = $"JSON 记录数量不匹配: 期望 {expectedCount}, 实际 {records.Count}";
+            return false;
+        }
+
+        for (int i = 0; i < records.Count; i++)
+        {
+            try
+            {
+                ValidateJson(records[i], i);
+            }
+            catch (Exception ex)
+            {
+                error = $"第 {i} 条 JSON 校验失败: {ex.Message}";
+                return false;
+            }
+        }
+
+        error = null;
+        return true;
     }
 
     private static string JsonText(object? value) => value is LangValueType langValue
@@ -361,46 +531,102 @@ public static class Phase5WorkloadRunner
             throw new InvalidOperationException("JSON 字段校验失败");
     }
 
-    private static bool MeasureRealWorldBackend(StringBuilder sb, CrossModeScenario sc, string backend, Func<long> run)
+    private static bool MeasureRealWorldInterleaved(
+        StringBuilder sb,
+        CrossModeScenario sc,
+        IReadOnlyList<(string Name, Func<long>? Run, string? PreError)> backends)
     {
-        try
-        {
-            long lastResult = 0;
-            for (int w = 0; w < 3; w++) lastResult = run();
+        const int warmupRounds = 3;
+        const int measureRounds = 5;
 
-            if (sc.ExpectedResult >= 0 && lastResult != sc.ExpectedResult)
+        var errors = new string?[backends.Count];
+        var lastResults = new long[backends.Count];
+        var times = new double[backends.Count][];
+        var allocs = new long[backends.Count][];
+
+        for (int b = 0; b < backends.Count; b++)
+        {
+            errors[b] = backends[b].PreError;
+            times[b] = new double[measureRounds];
+            allocs[b] = new long[measureRounds];
+        }
+
+        // 交替预热
+        for (int w = 0; w < warmupRounds; w++)
+        {
+            for (int b = 0; b < backends.Count; b++)
             {
-                throw new InvalidOperationException($"期望 {sc.ExpectedResult}，实际 {lastResult}");
+                if (errors[b] is not null || backends[b].Run is null) continue;
+                try
+                {
+                    long r = backends[b].Run!();
+                    if (sc.ExpectedResult >= 0 && r != sc.ExpectedResult)
+                    {
+                        throw new InvalidOperationException($"期望 {sc.ExpectedResult}，实际 {r}");
+                    }
+                    if (sc.ExpectedResult < 0 && r <= 0)
+                    {
+                        throw new InvalidOperationException($"期望正数聚合结果，实际 {r}");
+                    }
+                    lastResults[b] = r;
+                }
+                catch (Exception ex)
+                {
+                    errors[b] = ex.Message;
+                }
+            }
+        }
+
+        // 交替正式采样
+        for (int i = 0; i < measureRounds; i++)
+        {
+            for (int b = 0; b < backends.Count; b++)
+            {
+                if (errors[b] is not null || backends[b].Run is null) continue;
+                try
+                {
+                    var allocBefore = GC.GetAllocatedBytesForCurrentThread();
+                    var sw = Stopwatch.StartNew();
+                    long r = backends[b].Run!();
+                    sw.Stop();
+                    allocs[b][i] = Math.Max(0, GC.GetAllocatedBytesForCurrentThread() - allocBefore);
+                    times[b][i] = sw.Elapsed.TotalMilliseconds;
+                    if (sc.ExpectedResult >= 0 && r != sc.ExpectedResult)
+                    {
+                        throw new InvalidOperationException($"期望 {sc.ExpectedResult}，实际 {r}");
+                    }
+                    lastResults[b] = r;
+                }
+                catch (Exception ex)
+                {
+                    errors[b] = ex.Message;
+                }
+            }
+        }
+
+        bool allPassed = true;
+        for (int b = 0; b < backends.Count; b++)
+        {
+            var backendName = backends[b].Name;
+            if (errors[b] is not null || backends[b].Run is null)
+            {
+                allPassed = false;
+                sb.AppendLine($"| {sc.Name} | {backendName} | - | - | - | - | - | FAIL: {(errors[b] ?? "UNSUPPORTED").Replace("|", "/")} |");
+                continue;
             }
 
-            var times = new double[5];
-            var allocs = new long[5];
-            for (int i = 0; i < 5; i++)
-            {
-                var allocBefore = GC.GetAllocatedBytesForCurrentThread();
-                var sw = Stopwatch.StartNew();
-                lastResult = run();
-                sw.Stop();
-                allocs[i] = Math.Max(0, GC.GetAllocatedBytesForCurrentThread() - allocBefore);
-                times[i] = sw.Elapsed.TotalMilliseconds;
-            }
+            Array.Sort(times[b]);
+            Array.Sort(allocs[b]);
+            double mean = times[b].Average();
+            double median = times[b][measureRounds / 2];
+            double stdDev = Math.Sqrt(times[b].Select(t => (t - mean) * (t - mean)).Sum() / (measureRounds - 1));
+            sb.AppendLine($"| {sc.Name} | {backendName} | {median:F3} | {mean:F3} | {stdDev:F3} | {allocs[b][measureRounds / 2]:N0} | {lastResults[b]:N0} | OK |");
+        }
 
-            Array.Sort(times);
-            Array.Sort(allocs);
-            double mean = times.Average();
-            double median = times[times.Length / 2];
-            double stdDev = Math.Sqrt(times.Select(t => (t - mean) * (t - mean)).Sum() / (times.Length - 1));
-            sb.AppendLine($"| {sc.Name} | {backend} | {median:F3} | {mean:F3} | {stdDev:F3} | {allocs[allocs.Length / 2]:N0} | {lastResult:N0} | OK |");
-            return true;
-        }
-        catch (Exception ex)
-        {
-            sb.AppendLine($"| {sc.Name} | {backend} | - | - | - | - | - | FAIL: {ex.Message.Replace("|", "/")} |");
-            return false;
-        }
+        return allPassed;
     }
 
-    private static void RunConcurrencyScaling(Old8Host host, string outputDir)
+    private static bool RunConcurrencyScaling(Old8Host host, string outputDir)
     {
         Console.WriteLine("=== [阶段 5.2] 并发扩展性测试（1/2/4/8 Workers, Strong & Weak Scaling）===");
 
@@ -423,70 +649,182 @@ public static class Phase5WorkloadRunner
         sb.AppendLine();
         sb.AppendLine($"- 生成时间 (UTC): `{DateTime.UtcNow:O}`");
         sb.AppendLine("- 分配统计口径：`GC.GetTotalAllocatedBytes(precise: true)`（覆盖全部生产者与消费者工作线程的全进程分配，非单线程计数）");
-        sb.AppendLine("- 采样配置：每组预热 1 次 + 独立运行 7 轮，统计 P50/P95/P99 延迟（ms）、吞吐（msg/s）与消息完整性");
+        sb.AppendLine("- 批次采样配置：每组预热 1 次 + 独立运行 7 轮，表格中 `Batch P50/P95/P99 (ms)` 为 **7 轮整批执行时长分位数**（线性插值），不是单消息尾延迟。");
         sb.AppendLine();
-        sb.AppendLine("| ScalingMode | Workers (P+C) | TotalMsgs | P50 (ms) | P95 (ms) | P99 (ms) | Throughput (msg/s) | Median Process Alloc (B) | B/msg | Integrity |");
+        sb.AppendLine("## 1. 整批吞吐与批次时长分布（无探针）");
+        sb.AppendLine();
+        sb.AppendLine("| ScalingMode | Workers (P+C) | TotalMsgs | Batch P50 (ms) | Batch P95 (ms) | Batch P99 (ms) | Throughput (msg/s) | Median Process Alloc (B) | B/msg | Integrity |");
         sb.AppendLine("|---|---:|---:|---:|---:|---:|---:|---:|---:|---|");
 
+        bool success = true;
         foreach (var (mode, workers, itemsPerWorker) in configs)
         {
             long totalMsgs = (long)workers * itemsPerWorker;
             Console.WriteLine($"  测试并发: {mode} | {workers}P+{workers}C | {totalMsgs:N0} msgs...");
-            var code = BuildChannelMpmcCode(workers, itemsPerWorker);
-            var ast = host.CreateInterpreter().Build(code);
-            var bc = host.CreateBytecodeCompiler().Compile(ast);
-
-            // Warmup
-            var warmVm = host.CreateVirtualMachine(bc);
-            warmVm.Execute();
-            long warmRes = CrossModeScenarioCatalog.ConvertToInt64(warmVm.GetGlobalVariable("result"));
-            if (warmRes != totalMsgs)
+            try
             {
-                throw new InvalidOperationException($"并发消息丢失: 期望 {totalMsgs}, 实际 {warmRes}");
-            }
+                var code = BuildChannelMpmcCode(workers, itemsPerWorker);
+                var ast = host.CreateInterpreter().Build(code);
+                var bc = host.CreateBytecodeCompiler().Compile(ast);
 
-            const int rounds = 7;
-            var latencies = new double[rounds];
-            var totalAllocs = new long[rounds];
-
-            for (int r = 0; r < rounds; r++)
-            {
-                var vm = host.CreateVirtualMachine(bc);
-                long allocBefore = GC.GetTotalAllocatedBytes(precise: true);
-                var sw = Stopwatch.StartNew();
-                vm.Execute();
-                sw.Stop();
-                long allocAfter = GC.GetTotalAllocatedBytes(precise: true);
-
-                long res = CrossModeScenarioCatalog.ConvertToInt64(vm.GetGlobalVariable("result"));
-                if (res != totalMsgs)
+                // Warmup
+                var warmVm = host.CreateVirtualMachine(bc);
+                warmVm.Execute();
+                long warmRes = CrossModeScenarioCatalog.ConvertToInt64(warmVm.GetGlobalVariable("result"));
+                if (warmRes != totalMsgs)
                 {
-                    throw new InvalidOperationException($"并发消息丢失: 期望 {totalMsgs}, 实际 {res}");
+                    throw new InvalidOperationException($"并发消息丢失: 期望 {totalMsgs}, 实际 {warmRes}");
                 }
 
-                latencies[r] = sw.Elapsed.TotalMilliseconds;
-                totalAllocs[r] = Math.Max(0, allocAfter - allocBefore);
+                const int rounds = 7;
+                var latencies = new double[rounds];
+                var totalAllocs = new long[rounds];
+
+                for (int r = 0; r < rounds; r++)
+                {
+                    var vm = host.CreateVirtualMachine(bc);
+                    long allocBefore = GC.GetTotalAllocatedBytes(precise: true);
+                    var sw = Stopwatch.StartNew();
+                    vm.Execute();
+                    sw.Stop();
+                    long allocAfter = GC.GetTotalAllocatedBytes(precise: true);
+
+                    long res = CrossModeScenarioCatalog.ConvertToInt64(vm.GetGlobalVariable("result"));
+                    if (res != totalMsgs)
+                    {
+                        throw new InvalidOperationException($"并发消息丢失: 期望 {totalMsgs}, 实际 {res}");
+                    }
+
+                    latencies[r] = sw.Elapsed.TotalMilliseconds;
+                    totalAllocs[r] = Math.Max(0, allocAfter - allocBefore);
+                }
+
+                Array.Sort(latencies);
+                Array.Sort(totalAllocs);
+                double p50 = Percentile(latencies, 0.50);
+                double p95 = Percentile(latencies, 0.95);
+                double p99 = Percentile(latencies, 0.99);
+                long medAlloc = totalAllocs[rounds / 2];
+                double throughput = totalMsgs / (p50 / 1000.0);
+
+                sb.AppendLine($"| {mode} | {workers}P+{workers}C | {totalMsgs:N0} | {p50:F2} | {p95:F2} | {p99:F2} | {throughput:N0} | {medAlloc:N0} | {(double)medAlloc / totalMsgs:F1} | PASS ({totalMsgs}/{totalMsgs}) |");
             }
+            catch (Exception ex)
+            {
+                success = false;
+                sb.AppendLine($"| {mode} | {workers}P+{workers}C | {totalMsgs:N0} | - | - | - | - | - | - | FAIL: {ex.Message.Replace("|", "/")} |");
+            }
+        }
 
-            Array.Sort(latencies);
-            Array.Sort(totalAllocs);
-            double p50 = Percentile(latencies, 0.50);
-            double p95 = Percentile(latencies, 0.95);
-            double p99 = Percentile(latencies, 0.99);
-            long medAlloc = totalAllocs[rounds / 2];
-            double throughput = totalMsgs / (p50 / 1000.0);
+        // 独立章节：单消息延迟诊断（带时间戳探针）
+        sb.AppendLine();
+        sb.AppendLine("## 2. 单消息延迟诊断（带 Stopwatch 时间戳探针）");
+        sb.AppendLine();
+        sb.AppendLine("- 说明：每条消息发送前打入 `Stopwatch.GetTimestamp()`，接收侧计算端到端耗时；分位算法为线性插值。带探针的吞吐含时间戳记录开销，不与第 1 节无探针吞吐直接对比。");
+        sb.AppendLine();
+        sb.AppendLine("| Implementation | Workers (P+C) | Samples | Msg P50 (µs) | Msg P95 (µs) | Msg P99 (µs) | Probe Throughput (msg/s) | Integrity |");
+        sb.AppendLine("|---|---:|---:|---:|---:|---:|---:|---|");
 
-            sb.AppendLine($"| {mode} | {workers}P+{workers}C | {totalMsgs:N0} | {p50:F2} | {p95:F2} | {p99:F2} | {throughput:N0} | {medAlloc:N0} | {(double)medAlloc / totalMsgs:F1} | PASS ({totalMsgs}/{totalMsgs}) |");
+        foreach (int workers in new[] { 1, 2, 4 })
+        {
+            const int perWorker = 2_000;
+            success &= RunSingleMessageLatencyProbe(sb, "ResourceManager.Channel", workers, perWorker);
         }
 
         var path = Path.Combine(outputDir, $"phase5_concurrency_{DateTime.Now:yyyyMMdd_HHmmss}.md");
         File.WriteAllText(path, sb.ToString(), Encoding.UTF8);
         Console.WriteLine($"并发扩展性报告: {path}");
+        return success;
     }
 
-    private static void RunColdStartAndAmortization(Old8Host host, string outputDir)
+    private static bool RunSingleMessageLatencyProbe(StringBuilder sb, string label, int workers, int itemsPerWorker)
     {
-        Console.WriteLine("=== [阶段 5.3] 冷启动、预编译字节码(.o8b)与持久化 IL DLL 摊销测试 ===");
+        int totalMsgs = workers * itemsPerWorker;
+        int channelId = ResourceManager.CreateBoundedChannel(2048);
+        try
+        {
+            var latencyUs = new double[totalMsgs];
+            int writeIndex = -1;
+            int producerDone = 0;
+            double ticksToUs = 1_000_000.0 / Stopwatch.Frequency;
+
+            var swAll = Stopwatch.StartNew();
+            var producers = new Task[workers];
+            var consumers = new Task[workers];
+
+            for (int p = 0; p < workers; p++)
+            {
+                producers[p] = Task.Run(() =>
+                {
+                    for (int i = 0; i < itemsPerWorker; i++)
+                    {
+                        ResourceManager.SendChannel(channelId, Stopwatch.GetTimestamp());
+                    }
+
+                    if (Interlocked.Increment(ref producerDone) == workers)
+                    {
+                        ResourceManager.CloseChannel(channelId);
+                    }
+                });
+            }
+
+            for (int c = 0; c < workers; c++)
+            {
+                consumers[c] = Task.Run(() =>
+                {
+                    while (true)
+                    {
+                        var res = ResourceManager.TryReceiveChannel(channelId, 10);
+                        if (res.Success && res.Value is long sentTs)
+                        {
+                            long recvTs = Stopwatch.GetTimestamp();
+                            int idx = Interlocked.Increment(ref writeIndex);
+                            if (idx < totalMsgs)
+                            {
+                                latencyUs[idx] = Math.Max(0, (recvTs - sentTs) * ticksToUs);
+                            }
+                        }
+                        else if (res.IsChannelClosed || Volatile.Read(ref producerDone) == workers)
+                        {
+                            if (res.IsChannelClosed) break;
+                        }
+                    }
+                });
+            }
+
+            Task.WaitAll(producers);
+            Task.WaitAll(consumers);
+            swAll.Stop();
+
+            int actualCount = writeIndex + 1;
+            if (actualCount != totalMsgs)
+            {
+                sb.AppendLine($"| {label} | {workers}P+{workers}C | {actualCount:N0} | - | - | - | - | FAIL ({actualCount}/{totalMsgs}) |");
+                return false;
+            }
+
+            Array.Sort(latencyUs);
+            double p50 = Percentile(latencyUs, 0.50);
+            double p95 = Percentile(latencyUs, 0.95);
+            double p99 = Percentile(latencyUs, 0.99);
+            double probeThroughput = totalMsgs / swAll.Elapsed.TotalSeconds;
+            sb.AppendLine($"| {label} | {workers}P+{workers}C | {totalMsgs:N0} | {p50:F2} | {p95:F2} | {p99:F2} | {probeThroughput:N0} | PASS ({totalMsgs}/{totalMsgs}) |");
+            return true;
+        }
+        catch (Exception ex)
+        {
+            sb.AppendLine($"| {label} | {workers}P+{workers}C | 0 | - | - | - | - | FAIL: {ex.Message.Replace("|", "/")} |");
+            return false;
+        }
+        finally
+        {
+            ResourceManager.DisposeChannel(channelId);
+        }
+    }
+
+    private static bool RunColdStartAndAmortization(Old8Host host, string outputDir)
+    {
+        Console.WriteLine("=== [阶段 5.3] 进程冷启动、预编译字节码(.o8b)与持久化 IL DLL 摊销测试 ===");
 
         var appDll = Path.Combine(Directory.GetCurrentDirectory(), "Old8Lang.App", "bin", "Release", "net10.0", "Old8Lang.App.dll");
         var tempDir = Path.Combine(Path.GetTempPath(), $"old8_phase5_startup_{Guid.NewGuid():N}");
@@ -502,13 +840,13 @@ public static class Phase5WorkloadRunner
             };
 
             var sb = new StringBuilder();
-            sb.AppendLine("# 阶段 5.3：冷启动与预编译产物（.o8b / IL .dll）摊销报告");
+            sb.AppendLine("# 阶段 5.3：进程冷启动与预编译产物（.o8b / IL .dll）摊销报告");
             sb.AppendLine();
             sb.AppendLine($"- 生成时间 (UTC): `{DateTime.UtcNow:O}`");
-            sb.AppendLine($"- 预构建 CLI 路径: `{appDll}`（直接 `dotnet Old8Lang.App.dll`，不含 `dotnet run` 构建开销）");
+            sb.AppendLine($"- 预构建 CLI 路径: `{appDll}`（直接 `dotnet Old8Lang.App.dll`，不含 `dotnet run` 构建开销；OS 文件缓存可能为热，口径为进程冷启动）");
             sb.AppendLine("- 采样配置：每项独立测量 5 次取中位数");
             sb.AppendLine();
-            sb.AppendLine("## 1. 独立子进程冷启动（CLI `-f` / `-il` / `-vm`）");
+            sb.AppendLine("## 1. 独立子进程启动（CLI `-f` / `-il` / `-vm`）");
             sb.AppendLine();
             sb.AppendLine("| Scale | CLI `-f` (ms) | CLI `-il` (ms) | CLI `-vm` (ms) | Verified Output |");
             sb.AppendLine("|---|---:|---:|---:|---|");
@@ -622,6 +960,12 @@ public static class Phase5WorkloadRunner
             var path = Path.Combine(outputDir, $"phase5_startup_{DateTime.Now:yyyyMMdd_HHmmss}.md");
             File.WriteAllText(path, sb.ToString(), Encoding.UTF8);
             Console.WriteLine($"冷启动与摊销报告: {path}");
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"冷启动与摊销测试失败: {ex.Message}");
+            return false;
         }
         finally
         {
@@ -632,7 +976,121 @@ public static class Phase5WorkloadRunner
         }
     }
 
-    private static void RunLongMemorySoak(Old8Host host, string outputDir, int durationMinutes, int sampleIntervalSec)
+    public sealed record SoakSample(
+        int ElapsedSec,
+        string Phase,
+        long VmIterations,
+        long IlIterations,
+        long MpmcBatches,
+        double ManagedHeapMb,
+        double? ForcedLiveMb,
+        double WorkingSetMb,
+        int Gen0,
+        int Gen1,
+        int Gen2,
+        double TotalAllocMb,
+        int ActiveThreads,
+        int ThreadPayloads,
+        int ActiveChannels,
+        int ActiveResources);
+
+    public sealed record SoakEvaluationResult(
+        bool Passed,
+        double FirstHalfMedianLiveMb,
+        double SecondHalfMedianLiveMb,
+        double LiveGrowthMb,
+        double AllowedGrowthMb,
+        int SteadyForcedSampleCount,
+        int InitialSteadyResources,
+        int FinalResources,
+        IReadOnlyList<string> FailureReasons);
+
+    /// <summary>
+    /// 按预先固定的阶段 1 验收标准评估长时稳定性采样曲线：
+    /// 1. 预热后强制 GC 存活量后段中位数相对前段增长不超过 max(5 MB, 10%)；
+    /// 2. 静态并发资源数（Thread/Payload/Channel/总跟踪资源）无随已完成批次数持续增长；
+    /// 3. 工作量持续推进且无停滞。
+    /// </summary>
+    public static SoakEvaluationResult EvaluateSoakSamples(IReadOnlyList<SoakSample> samples)
+    {
+        var failures = new List<string>();
+        if (samples.Count < 2)
+        {
+            failures.Add($"采样点数不足: {samples.Count}");
+            return new SoakEvaluationResult(false, 0, 0, 0, 5.0, 0, 0, 0, failures);
+        }
+
+        var last = samples[^1];
+        if (last.VmIterations <= 0 || last.IlIterations <= 0 || last.MpmcBatches <= 0)
+        {
+            failures.Add($"工作量未推进: VM={last.VmIterations}, IL={last.IlIterations}, MPMC={last.MpmcBatches}");
+        }
+
+        // 取稳态（Steady + Final）的强制 GC 存活量样本；若短时运行未产生足够 Steady 样本，则回退到全部强制 GC 样本（不含 t=0）
+        var steadyForced = samples
+            .Where(static s => (s.Phase is "Steady" or "Final") && s.ForcedLiveMb.HasValue)
+            .Select(static s => s.ForcedLiveMb!.Value)
+            .ToArray();
+
+        if (steadyForced.Length < 2)
+        {
+            steadyForced = samples
+                .Where(static s => s.ElapsedSec > 0 && s.ForcedLiveMb.HasValue)
+                .Select(static s => s.ForcedLiveMb!.Value)
+                .ToArray();
+        }
+
+        double firstMedian = 0;
+        double secondMedian = 0;
+        double growthMb = 0;
+        double allowedGrowthMb = 5.0;
+
+        if (steadyForced.Length < 2)
+        {
+            failures.Add($"稳态强制 GC 存活量样本不足（仅 {steadyForced.Length} 个，至少需要 2 个）");
+        }
+        else
+        {
+            int mid = steadyForced.Length / 2;
+            var firstHalf = steadyForced[..mid];
+            var secondHalf = steadyForced[mid..];
+            Array.Sort(firstHalf);
+            Array.Sort(secondHalf);
+            firstMedian = Percentile(firstHalf, 0.50);
+            secondMedian = Percentile(secondHalf, 0.50);
+            growthMb = secondMedian - firstMedian;
+            allowedGrowthMb = Math.Max(5.0, firstMedian * 0.10);
+
+            if (growthMb > allowedGrowthMb)
+            {
+                failures.Add($"强制 GC 存活量后段中位数增长超限: +{growthMb:F2} MB (前段 {firstMedian:F2} MB -> 后段 {secondMedian:F2} MB，允许上限 {allowedGrowthMb:F2} MB)");
+            }
+        }
+
+        var steadySamples = samples.Where(static s => s.Phase is "Steady" or "Final").ToArray();
+        int initialSteadyRes = steadySamples.Length > 0 ? steadySamples[0].ActiveResources : samples[0].ActiveResources;
+        int finalRes = last.ActiveResources;
+        int resGrowth = finalRes - initialSteadyRes;
+        // 静态资源数不能随已完成线程数线性增长（允许少量瞬时残留上限 16）
+        if (resGrowth > 16 || last.ActiveThreads > 16 || last.ThreadPayloads > 16 || last.ActiveChannels > 16)
+        {
+            failures.Add(
+                $"静态并发资源存在滞留增长: ActiveResources {initialSteadyRes} -> {finalRes} (Threads={last.ActiveThreads}, Payloads={last.ThreadPayloads}, Channels={last.ActiveChannels})");
+        }
+
+        return new SoakEvaluationResult(
+            Passed: failures.Count == 0,
+            FirstHalfMedianLiveMb: firstMedian,
+            SecondHalfMedianLiveMb: secondMedian,
+            LiveGrowthMb: growthMb,
+            AllowedGrowthMb: allowedGrowthMb,
+            SteadyForcedSampleCount: steadyForced.Length,
+            InitialSteadyResources: initialSteadyRes,
+            FinalResources: finalRes,
+            FailureReasons: failures);
+    }
+
+    private static bool RunLongMemorySoak(Old8Host host, string outputDir, int durationMinutes, int sampleIntervalSec)
     {
         Console.WriteLine($"=== [阶段 5.4] 长期稳定负载内存曲线测试（持续 {durationMinutes} 分钟，每 {sampleIntervalSec} 秒采样）===");
 
@@ -683,19 +1141,21 @@ public static class Phase5WorkloadRunner
         var mdPath = Path.Combine(outputDir, $"phase5_soak_{durationMinutes}min_{timestamp}.md");
 
         var csv = new StringBuilder();
-        csv.AppendLine("ElapsedSec,Phase,VmIterations,IlIterations,MpmcBatches,ManagedHeapMB,ForcedLiveMB,WorkingSetMB,Gen0,Gen1,Gen2,TotalAllocMB");
+        csv.AppendLine("ElapsedSec,Phase,VmIterations,IlIterations,MpmcBatches,ManagedHeapMB,ForcedLiveMB,WorkingSetMB,Gen0,Gen1,Gen2,TotalAllocMB,ActiveThreads,ThreadPayloads,ActiveChannels,ActiveResources");
 
+        int warmupSeconds = durationMinutes >= 5 ? 120 : Math.Min(20, durationMinutes * 20);
         var md = new StringBuilder();
         md.AppendLine($"# 阶段 5.4：长期稳定负载内存曲线报告（{durationMinutes} 分钟）");
         md.AppendLine();
         md.AppendLine($"- 启动时间 (UTC): `{DateTime.UtcNow:O}`");
-        md.AppendLine($"- 预热窗口：前 `{(durationMinutes >= 5 ? 120 : Math.Min(20, durationMinutes * 20))}` 秒标记为 `Warmup`，之后为 `Steady`");
+        md.AppendLine($"- 预热窗口：前 `{warmupSeconds}` 秒标记为 `Warmup`，之后为 `Steady`");
         md.AppendLine("- 负载组合：每批次执行 20 次 VM 对象/方法脚本 + 20 次 IL 脚本 + 1 次 VM 2P2C 1,000 消息 Channel MPMC（全部校验结果）");
+        md.AppendLine("- 预设验收标准：预热后强制 GC 存活量后段中位数相对前段增长 ≤ max(5 MB, 10%)，且静态并发资源数无持续增长。");
         md.AppendLine();
-        md.AppendLine("| Elapsed (s) | Phase | VM Iters | IL Iters | MPMC Batches | Managed Heap (MB) | Forced Live (MB) | WorkingSet (MB) | Gen0/1/2 | TotalAlloc (MB) |");
-        md.AppendLine("|---:|---|---:|---:|---:|---:|---:|---:|---|---:|");
+        md.AppendLine("| Elapsed (s) | Phase | VM Iters | IL Iters | MPMC Batches | Managed Heap (MB) | Forced Live (MB) | WorkingSet (MB) | Gen0/1/2 | TotalAlloc (MB) | Threads/Payloads/Ch/Res |");
+        md.AppendLine("|---:|---|---:|---:|---:|---:|---:|---:|---|---:|---|");
 
-        int warmupSeconds = durationMinutes >= 5 ? 120 : Math.Min(20, durationMinutes * 20);
+        var recordedSamples = new List<SoakSample>();
         var totalSw = Stopwatch.StartNew();
         var sampleSw = Stopwatch.StartNew();
         long vmIters = 0, ilIters = 0, mpmcBatches = 0;
@@ -703,7 +1163,7 @@ public static class Phase5WorkloadRunner
         int sampleCount = 0;
 
         // 初始采样（t=0）
-        RecordSoakSample(0, "Warmup", vmIters, ilIters, mpmcBatches, forceFullGc: true, csv, md);
+        recordedSamples.Add(RecordSoakSample(0, "Warmup", vmIters, ilIters, mpmcBatches, forceFullGc: true, csv, md));
 
         while (totalSw.Elapsed.TotalSeconds < totalDurationSec)
         {
@@ -733,7 +1193,7 @@ public static class Phase5WorkloadRunner
                 int elapsedSec = (int)Math.Round(totalSw.Elapsed.TotalSeconds);
                 string phase = elapsedSec <= warmupSeconds ? "Warmup" : "Steady";
                 bool doForcedGc = sampleCount % 5 == 0 || elapsedSec >= totalDurationSec - sampleIntervalSec;
-                RecordSoakSample(elapsedSec, phase, vmIters, ilIters, mpmcBatches, doForcedGc, csv, md);
+                recordedSamples.Add(RecordSoakSample(elapsedSec, phase, vmIters, ilIters, mpmcBatches, doForcedGc, csv, md));
                 File.WriteAllText(csvPath, csv.ToString(), Encoding.UTF8);
                 File.WriteAllText(mdPath, md.ToString(), Encoding.UTF8);
                 sampleSw.Restart();
@@ -741,14 +1201,34 @@ public static class Phase5WorkloadRunner
         }
 
         // 终态精确存活量采样
-        RecordSoakSample((int)Math.Round(totalSw.Elapsed.TotalSeconds), "Final", vmIters, ilIters, mpmcBatches, forceFullGc: true, csv, md);
+        recordedSamples.Add(RecordSoakSample((int)Math.Round(totalSw.Elapsed.TotalSeconds), "Final", vmIters, ilIters, mpmcBatches, forceFullGc: true, csv, md));
+
+        var eval = EvaluateSoakSamples(recordedSamples);
+        md.AppendLine();
+        md.AppendLine("## 验收判定");
+        md.AppendLine();
+        md.AppendLine($"- 结论: **{(eval.Passed ? "PASS" : "FAIL")}**");
+        md.AppendLine($"- 稳态强制 GC 样本数: `{eval.SteadyForcedSampleCount}`");
+        md.AppendLine($"- 存活量前后段中位数: `{eval.FirstHalfMedianLiveMb:F2} MB` -> `{eval.SecondHalfMedianLiveMb:F2} MB`（增量 `{eval.LiveGrowthMb:+0.00;-0.00;0.00} MB`，允许上限 `{eval.AllowedGrowthMb:F2} MB`）");
+        md.AppendLine($"- 静态并发资源数: `{eval.InitialSteadyResources}` -> `{eval.FinalResources}`");
+        if (eval.FailureReasons.Count > 0)
+        {
+            md.AppendLine("- 失败原因:");
+            foreach (var reason in eval.FailureReasons)
+            {
+                md.AppendLine($"  - {reason}");
+            }
+        }
+
         File.WriteAllText(csvPath, csv.ToString(), Encoding.UTF8);
         File.WriteAllText(mdPath, md.ToString(), Encoding.UTF8);
         Console.WriteLine($"长时内存曲线报告: {mdPath}");
         Console.WriteLine($"长时内存 CSV 数据: {csvPath}");
+        Console.WriteLine($"长时内存验收结论: {(eval.Passed ? "PASS" : "FAIL")}");
+        return eval.Passed;
     }
 
-    private static void RecordSoakSample(
+    private static SoakSample RecordSoakSample(
         int elapsedSec,
         string phase,
         long vmIters,
@@ -759,9 +1239,9 @@ public static class Phase5WorkloadRunner
         StringBuilder md)
     {
         double heapMb = GC.GetTotalMemory(forceFullCollection: false) / (1024.0 * 1024.0);
-        double forcedLiveMb = forceFullGc
+        double? forcedLiveMb = forceFullGc
             ? GC.GetTotalMemory(forceFullCollection: true) / (1024.0 * 1024.0)
-            : -1;
+            : null;
         using var proc = Process.GetCurrentProcess();
         proc.Refresh();
         double wsMb = proc.WorkingSet64 / (1024.0 * 1024.0);
@@ -769,12 +1249,31 @@ public static class Phase5WorkloadRunner
         int g1 = GC.CollectionCount(1);
         int g2 = GC.CollectionCount(2);
         double totalAllocMb = GC.GetTotalAllocatedBytes(precise: false) / (1024.0 * 1024.0);
+        var resSnap = ResourceManager.GetActiveResourceSnapshot();
 
         csv.AppendLine(FormattableString.Invariant(
-            $"{elapsedSec},{phase},{vmIters},{ilIters},{mpmcBatches},{heapMb:F2},{(forcedLiveMb >= 0 ? forcedLiveMb.ToString("F2", CultureInfo.InvariantCulture) : "")},{wsMb:F2},{g0},{g1},{g2},{totalAllocMb:F1}"));
+            $"{elapsedSec},{phase},{vmIters},{ilIters},{mpmcBatches},{heapMb:F2},{(forcedLiveMb.HasValue ? forcedLiveMb.Value.ToString("F2", CultureInfo.InvariantCulture) : "")},{wsMb:F2},{g0},{g1},{g2},{totalAllocMb:F1},{resSnap.Threads},{resSnap.ThreadPayloads},{resSnap.Channels},{resSnap.TotalTrackedResources}"));
         md.AppendLine(
-            $"| {elapsedSec} | {phase} | {vmIters:N0} | {ilIters:N0} | {mpmcBatches:N0} | {heapMb:F2} | {(forcedLiveMb >= 0 ? forcedLiveMb.ToString("F2", CultureInfo.InvariantCulture) : "-")} | {wsMb:F2} | {g0}/{g1}/{g2} | {totalAllocMb:F1} |");
-        Console.WriteLine($"  [Soak t={elapsedSec}s {phase}] VM={vmIters:N0}, IL={ilIters:N0}, MPMC={mpmcBatches:N0}, Heap={heapMb:F2}MB, Live={(forcedLiveMb >= 0 ? $"{forcedLiveMb:F2}MB" : "-")}, WS={wsMb:F2}MB, GC={g0}/{g1}/{g2}");
+            $"| {elapsedSec} | {phase} | {vmIters:N0} | {ilIters:N0} | {mpmcBatches:N0} | {heapMb:F2} | {(forcedLiveMb.HasValue ? forcedLiveMb.Value.ToString("F2", CultureInfo.InvariantCulture) : "-")} | {wsMb:F2} | {g0}/{g1}/{g2} | {totalAllocMb:F1} | {resSnap.Threads}/{resSnap.ThreadPayloads}/{resSnap.Channels}/{resSnap.TotalTrackedResources} |");
+        Console.WriteLine($"  [Soak t={elapsedSec}s {phase}] VM={vmIters:N0}, IL={ilIters:N0}, MPMC={mpmcBatches:N0}, Heap={heapMb:F2}MB, Live={(forcedLiveMb.HasValue ? $"{forcedLiveMb.Value:F2}MB" : "-")}, WS={wsMb:F2}MB, GC={g0}/{g1}/{g2}, Res={resSnap.Threads}/{resSnap.ThreadPayloads}/{resSnap.Channels}/{resSnap.TotalTrackedResources}");
+
+        return new SoakSample(
+            ElapsedSec: elapsedSec,
+            Phase: phase,
+            VmIterations: vmIters,
+            IlIterations: ilIters,
+            MpmcBatches: mpmcBatches,
+            ManagedHeapMb: heapMb,
+            ForcedLiveMb: forcedLiveMb,
+            WorkingSetMb: wsMb,
+            Gen0: g0,
+            Gen1: g1,
+            Gen2: g2,
+            TotalAllocMb: totalAllocMb,
+            ActiveThreads: resSnap.Threads,
+            ThreadPayloads: resSnap.ThreadPayloads,
+            ActiveChannels: resSnap.Channels,
+            ActiveResources: resSnap.TotalTrackedResources);
     }
 
     private static double MeasureCliProcessMedian(string appDll, string args, string expectedStdout)

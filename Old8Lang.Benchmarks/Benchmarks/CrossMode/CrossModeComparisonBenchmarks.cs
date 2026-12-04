@@ -23,7 +23,7 @@ public sealed class CrossModeBenchmarkConfig : ManualConfig
 /// 通过 --cross-mode [--filter ...] 运行。
 /// </summary>
 [MemoryDiagnoser]
-[SimpleJob(warmupCount: 2, iterationCount: 6)]
+[SimpleJob(warmupCount: 3, iterationCount: 10)]
 [Config(typeof(CrossModeBenchmarkConfig))]
 public class CrossModeComparisonBenchmarks
 {
@@ -63,17 +63,20 @@ public class CrossModeComparisonBenchmarks
         Old8Lang.Compiler.Compiler.IlVerificationEnabled = false;
         _ilAction = Old8Lang.Compiler.Compiler.Compile(ilAst, $"{_scenario.Name}.old8", _ilInterpreter);
 
-        // 首次正确性校验
+        // 首次正确性校验（同时验证重复执行 VM 实例不会因全局状态污染而改变结果）
         ValidateResult("CSharp", _scenario.CSharpBaseline());
+        if (_scenario.CSharpDynamicBaseline is not null)
+        {
+            ValidateResult("CSharpDynamic", _scenario.CSharpDynamicBaseline());
+        }
         ValidateResult("VM", RunVmOnce());
+        _vmForHot = _host.CreateVirtualMachine(_bytecode);
+        _vmForHot.Execute();
+        ValidateResult("VM_Hot_Pass1", CrossModeScenarioCatalog.ConvertToInt64(_vmForHot.GetGlobalVariable(_scenario.ResultVariable)));
+        _vmForHot.Execute();
+        ValidateResult("VM_Hot_Pass2", CrossModeScenarioCatalog.ConvertToInt64(_vmForHot.GetGlobalVariable(_scenario.ResultVariable)));
         ValidateResult("IL", RunIlOnce());
         ValidateResult("Interpreter", RunInterpreterOnce());
-    }
-
-    [IterationSetup(Target = nameof(Vm_HotExecute))]
-    public void SetupVmHotIteration()
-    {
-        _vmForHot = _host.CreateVirtualMachine(_bytecode);
     }
 
     [Benchmark(Baseline = true)]
@@ -81,6 +84,14 @@ public class CrossModeComparisonBenchmarks
     {
         var actual = _scenario.CSharpBaseline();
         ValidateResult("CSharp", actual);
+        return actual;
+    }
+
+    [Benchmark]
+    public long CSharp_Dynamic()
+    {
+        var actual = (_scenario.CSharpDynamicBaseline ?? _scenario.CSharpBaseline)();
+        ValidateResult("CSharpDynamic", actual);
         return actual;
     }
 
