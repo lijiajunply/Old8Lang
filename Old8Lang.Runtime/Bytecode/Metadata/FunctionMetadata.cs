@@ -342,6 +342,16 @@ public class FunctionMetadata
     /// </summary>
     public bool TryGetPositionalFastCallTypeKinds(int argCount, out FastParameterTypeKind[] typeKinds)
     {
+        return TryGetPositionalFastCallTypeKinds(argCount, allowCustomTypes: true, out typeKinds);
+    }
+
+    /// <summary>
+    /// 尝试获取“纯位置参数调用”热路径所需的参数类型分类缓存。
+    /// 当 <paramref name="allowCustomTypes"/> 为 true 时，自定义类/接口参数标记为 <see cref="FastParameterTypeKind.Other"/>，
+    /// 由调用方通过零分配 <c>CheckTypeMatch</c> 校验，而无需退回慢路径分配参数数组。
+    /// </summary>
+    public bool TryGetPositionalFastCallTypeKinds(int argCount, bool allowCustomTypes, out FastParameterTypeKind[] typeKinds)
+    {
         typeKinds = Array.Empty<FastParameterTypeKind>();
 
         if (argCount != Parameters.Count || ParamsParameterIndex >= 0 || IsGenerator || IsAsync || GenericTypeMapping is { Count: > 0 })
@@ -355,7 +365,7 @@ public class FunctionMetadata
             return false;
         }
 
-        if (_fastParameterKindsContainUnsupportedType)
+        if (!allowCustomTypes && _fastParameterKindsContainUnsupportedType)
         {
             return false;
         }

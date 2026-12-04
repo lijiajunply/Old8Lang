@@ -1,4 +1,5 @@
 using BenchmarkDotNet.Running;
+using Old8Lang.Benchmarks.Benchmarks.CrossMode;
 using Old8Lang.Benchmarks.Benchmarks.Parser;
 using Old8Lang.Benchmarks.Benchmarks.Reflection;
 using Old8Lang.Benchmarks.Benchmarks.VM.Reports;
@@ -17,13 +18,14 @@ internal static class BenchmarkProgram
         Console.WriteLine("=== Old8Lang 性能基准测试 ===\n");
 
         var command = BenchmarkArgumentParser.Parse(args);
+        var remainingArgs = BenchmarkArgumentParser.GetRemainingArgs(args);
         return command switch
         {
             BenchmarkCommand.Validate => RunValidate(),
             BenchmarkCommand.VmDiagnose => RunVmDiagnose(),
             BenchmarkCommand.QuickCompare => RunQuickCompare(),
-            BenchmarkCommand.Vm => RunVmBenchmarksAndOptionalReport(generateReport: false),
-            BenchmarkCommand.VmReport => RunVmBenchmarksAndOptionalReport(generateReport: true),
+            BenchmarkCommand.Vm => RunVmBenchmarksAndOptionalReport(generateReport: false, remainingArgs),
+            BenchmarkCommand.VmReport => RunVmBenchmarksAndOptionalReport(generateReport: true, remainingArgs),
             BenchmarkCommand.VmExtended => RunExtendedVmBenchmarksAndOptionalReport(generateReport: false),
             BenchmarkCommand.VmReportExtended => RunExtendedVmBenchmarksAndOptionalReport(generateReport: true),
             BenchmarkCommand.VmQuick => RunQuickVmBenchmarksAndOptionalReport(generateReport: false),
@@ -32,8 +34,78 @@ internal static class BenchmarkProgram
             BenchmarkCommand.VmReportNightly => RunNightlyVmBenchmarksAndOptionalReport(generateReport: true),
             BenchmarkCommand.VmConcurrency => RunConcurrencyVmBenchmarksAndOptionalReport(generateReport: false),
             BenchmarkCommand.VmReportConcurrency => RunConcurrencyVmBenchmarksAndOptionalReport(generateReport: true),
+            BenchmarkCommand.CrossMode => RunCrossModeBenchmarks(remainingArgs),
+            BenchmarkCommand.CrossModeReport => RunCrossModeReport(remainingArgs),
+            BenchmarkCommand.VmObjectDiagnose => RunVmObjectDiagnose(),
+            BenchmarkCommand.Phase5Suite => Phase5WorkloadRunner.Run(remainingArgs),
             _ => RunDefaultParserBenchmarks()
         };
+    }
+
+    private static int RunVmObjectDiagnose()
+    {
+        Console.WriteLine("运行 VM 对象分配斜率诊断...\n");
+        VmObjectAllocationDiagnostics.Run();
+        return 0;
+    }
+
+    private static int RunCrossModeBenchmarks(string[] remainingArgs)
+    {
+        Console.WriteLine("运行三端（解释器 / IL / VM）与 C# 对照基准（BenchmarkDotNet）...\n");
+        if (remainingArgs.Length > 0)
+        {
+            BenchmarkSwitcher.FromTypes([typeof(CrossModeComparisonBenchmarks)]).Run(remainingArgs);
+        }
+        else
+        {
+            BenchmarkRunner.Run<CrossModeComparisonBenchmarks>();
+        }
+        return 0;
+    }
+
+    private static int RunCrossModeReport(string[] remainingArgs)
+    {
+        Console.WriteLine("运行三端（解释器 / IL / VM）与 C# 分层性能基线采集...\n");
+        string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "Reports", "CrossMode");
+        string? filter = null;
+        string label = "baseline";
+        int warmup = 2;
+        int rounds = 7;
+
+        for (int i = 0; i < remainingArgs.Length; i++)
+        {
+            switch (remainingArgs[i])
+            {
+                case "--out" when i + 1 < remainingArgs.Length:
+                    outputDir = remainingArgs[++i];
+                    break;
+                case "--filter" when i + 1 < remainingArgs.Length:
+                    filter = remainingArgs[++i];
+                    break;
+                case "--label" when i + 1 < remainingArgs.Length:
+                    label = remainingArgs[++i];
+                    break;
+                case "--warmup" when i + 1 < remainingArgs.Length && int.TryParse(remainingArgs[i + 1], out var w):
+                    warmup = w;
+                    i++;
+                    break;
+                case "--rounds" when i + 1 < remainingArgs.Length && int.TryParse(remainingArgs[i + 1], out var r):
+                    rounds = r;
+                    i++;
+                    break;
+            }
+        }
+
+        var (mdPath, jsonPath, _) = CrossModeBaselineRunner.Run(new CrossModeBaselineRunner.Options(
+            OutputDirectory: outputDir,
+            Filter: filter,
+            WarmupIterations: warmup,
+            MeasureIterations: rounds,
+            Label: label));
+
+        Console.WriteLine($"三端对照 Markdown 报告: {mdPath}");
+        Console.WriteLine($"三端对照 JSON 报告: {jsonPath}");
+        return 0;
     }
 
     private static int RunValidate()
@@ -68,10 +140,17 @@ internal static class BenchmarkProgram
         return 0;
     }
 
-    private static int RunVmBenchmarksAndOptionalReport(bool generateReport)
+    private static int RunVmBenchmarksAndOptionalReport(bool generateReport, string[] remainingArgs)
     {
         Console.WriteLine("运行 VM 模式基准测试（BenchmarkDotNet）...\n");
-        BenchmarkRunner.Run<VMModePerformanceBenchmarks>();
+        if (remainingArgs.Length > 0)
+        {
+            BenchmarkSwitcher.FromTypes([typeof(VMModePerformanceBenchmarks)]).Run(remainingArgs);
+        }
+        else
+        {
+            BenchmarkRunner.Run<VMModePerformanceBenchmarks>();
+        }
 
         if (!generateReport)
         {

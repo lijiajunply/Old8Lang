@@ -160,6 +160,12 @@ public static class IlNativeCollectionBridge
             return false;
         }
 
+        // 原生集合高频方法零拷贝快速路径：避免 WrapFully 把整份集合递归包装成解释器值再 SyncBack（O(N^2) 灾难）
+        if (TryInvokeFastNative(receiver, methodName, arguments, out result))
+        {
+            return true;
+        }
+
         var wrapped = receiver is System.Runtime.CompilerServices.ITuple && receiver is not TupleLangValue
             ? WrapFlatTuple((System.Runtime.CompilerServices.ITuple)receiver)
             : WrapFully(receiver);
@@ -198,6 +204,177 @@ public static class IlNativeCollectionBridge
         // 元组保持语言值，链式 .ToStr() / 切片显示才与解释器一致；其余结果还原成原生值。
         result = value is TupleLangValue ? value : IlValueBridge.Unwrap(value);
         return true;
+    }
+
+    private static object? UnwrapNativeArg(object? arg) =>
+        arg is LangValueType langValue ? IlValueBridge.Unwrap(langValue) : arg;
+
+    private static bool TryInvokeFastNative(object receiver, string methodName, object?[] arguments, out object? result)
+    {
+        result = null;
+
+        if (receiver is IList list && receiver is not Array)
+        {
+            int argCount = arguments.Length;
+            if (argCount == 1 && methodName.Equals("Add", StringComparison.OrdinalIgnoreCase))
+            {
+                var item = UnwrapNativeArg(arguments[0]);
+                list.Add(item);
+                result = item;
+                return true;
+            }
+
+            if (argCount == 0)
+            {
+                if (methodName.Equals("Count", StringComparison.OrdinalIgnoreCase) ||
+                    methodName.Equals("Length", StringComparison.OrdinalIgnoreCase))
+                {
+                    result = list.Count;
+                    return true;
+                }
+
+                if (methodName.Equals("IsEmpty", StringComparison.OrdinalIgnoreCase))
+                {
+                    result = list.Count == 0;
+                    return true;
+                }
+
+                if (methodName.Equals("Clear", StringComparison.OrdinalIgnoreCase))
+                {
+                    list.Clear();
+                    result = null;
+                    return true;
+                }
+
+                if (methodName.Equals("Pop", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (list.Count == 0)
+                    {
+                        throw new InvalidOperationException("无法从空列表弹出元素");
+                    }
+
+                    int last = list.Count - 1;
+                    result = list[last];
+                    list.RemoveAt(last);
+                    return true;
+                }
+
+                if (methodName.Equals("First", StringComparison.OrdinalIgnoreCase) && list.Count > 0)
+                {
+                    result = list[0];
+                    return true;
+                }
+
+                if (methodName.Equals("Last", StringComparison.OrdinalIgnoreCase) && list.Count > 0)
+                {
+                    result = list[list.Count - 1];
+                    return true;
+                }
+            }
+            else if (argCount == 1)
+            {
+                if (methodName.Equals("Contains", StringComparison.OrdinalIgnoreCase))
+                {
+                    var item = UnwrapNativeArg(arguments[0]);
+                    for (int i = 0; i < list.Count; i++)
+                    {
+                        if (Equals(list[i], item))
+                        {
+                            result = true;
+                            return true;
+                        }
+                    }
+
+                    result = false;
+                    return true;
+                }
+
+                if (methodName.Equals("IndexOf", StringComparison.OrdinalIgnoreCase))
+                {
+                    var item = UnwrapNativeArg(arguments[0]);
+                    for (int i = 0; i < list.Count; i++)
+                    {
+                        if (Equals(list[i], item))
+                        {
+                            result = i;
+                            return true;
+                        }
+                    }
+
+                    result = -1;
+                    return true;
+                }
+
+                if (methodName.Equals("Remove", StringComparison.OrdinalIgnoreCase))
+                {
+                    var item = UnwrapNativeArg(arguments[0]);
+                    for (int i = 0; i < list.Count; i++)
+                    {
+                        if (Equals(list[i], item))
+                        {
+                            result = list[i];
+                            list.RemoveAt(i);
+                            return true;
+                        }
+                    }
+
+                    throw new InvalidOperationException("找不到要移除的元素");
+                }
+            }
+        }
+        else if (receiver is IDictionary dict)
+        {
+            int argCount = arguments.Length;
+            if (argCount == 0)
+            {
+                if (methodName.Equals("Count", StringComparison.OrdinalIgnoreCase) ||
+                    methodName.Equals("Length", StringComparison.OrdinalIgnoreCase))
+                {
+                    result = dict.Count;
+                    return true;
+                }
+
+                if (methodName.Equals("IsEmpty", StringComparison.OrdinalIgnoreCase))
+                {
+                    result = dict.Count == 0;
+                    return true;
+                }
+
+                if (methodName.Equals("Clear", StringComparison.OrdinalIgnoreCase))
+                {
+                    dict.Clear();
+                    result = null;
+                    return true;
+                }
+            }
+            else if (argCount == 1)
+            {
+                if (methodName.Equals("ContainsKey", StringComparison.OrdinalIgnoreCase))
+                {
+                    var key = UnwrapNativeArg(arguments[0]);
+                    result = key is not null && dict.Contains(key);
+                    return true;
+                }
+
+                if (methodName.Equals("Remove", StringComparison.OrdinalIgnoreCase) ||
+                    methodName.Equals("Delete", StringComparison.OrdinalIgnoreCase))
+                {
+                    var key = UnwrapNativeArg(arguments[0]);
+                    if (key is not null && dict.Contains(key))
+                    {
+                        dict.Remove(key);
+                        result = true;
+                    }
+                    else
+                    {
+                        result = false;
+                    }
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /// <summary>

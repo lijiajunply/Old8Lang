@@ -156,66 +156,215 @@ public partial class VirtualMachine
         }
     }
 
-    private static BytecodeObjectInstance AllocateObjectInstance(ClassMetadata classMetadata, BytecodeFile classFile)
+    private ClassInstanceLayout GetOrBuildClassLayout(ClassMetadata classMetadata, BytecodeFile classFile)
     {
-        var instance = new BytecodeObjectInstance(classMetadata.Name) { Metadata = classMetadata };
-        var interfaces = new HashSet<string>();
-        foreach (var current in GetClassHierarchy(classMetadata, classFile))
+        if (_classLayoutCache.TryGetValue(classMetadata, out var cached))
         {
-            interfaces.UnionWith(current.InterfaceNames);
-            interfaces.UnionWith(current.ImplementsInterfaces);
+            return cached;
+        }
+
+        var fieldNames = new List<string>();
+        var fieldSlotByName = new Dictionary<string, int>(StringComparer.Ordinal);
+        var defaultSlots = new List<Core.VmValue>();
+        var rawDefaultObjects = new List<object?>();
+        var mutableIndices = new List<int>();
+        var interfaces = new HashSet<string>(StringComparer.Ordinal);
+        var mixins = new List<string>();
+        var visitedMixins = new HashSet<string>(StringComparer.Ordinal);
+        var assignableTypes = new HashSet<string>(StringComparer.Ordinal);
+
+        var hierarchy = GetClassHierarchy(classMetadata, classFile).ToList();
+        foreach (var current in hierarchy)
+        {
+            assignableTypes.Add(current.Name);
+            var trimmedName = current.Name.TrimEnd('?');
+            if (trimmedName.Length != current.Name.Length)
+            {
+                assignableTypes.Add(trimmedName);
+            }
+
+            if (!string.IsNullOrEmpty(current.BaseClassName))
+            {
+                assignableTypes.Add(current.BaseClassName);
+                assignableTypes.Add(current.BaseClassName.TrimEnd('?'));
+            }
+
+            foreach (var iface in current.InterfaceNames)
+            {
+                interfaces.Add(iface);
+                assignableTypes.Add(iface);
+            }
+
+            foreach (var iface in current.ImplementsInterfaces)
+            {
+                interfaces.Add(iface);
+                assignableTypes.Add(iface);
+            }
 
             foreach (var field in current.Fields)
             {
+                if (fieldSlotByName.ContainsKey(field.Name))
+                {
+                    continue;
+                }
+
+                int slotIndex = fieldNames.Count;
+                fieldNames.Add(field.Name);
+                fieldSlotByName[field.Name] = slotIndex;
+
                 var index = field.DefaultValueIndex;
-                var value = index >= 0 && index < classFile.ConstantPool.Count
-                    ? CloneFieldDefaultValue(classFile.ConstantPool.GetConstant(index))
+                var rawVal = index >= 0 && index < classFile.ConstantPool.Count
+                    ? classFile.ConstantPool.GetConstant(index)
                     : null;
-                instance.Fields.TryAdd(field.Name, value);
+
+                rawDefaultObjects.Add(rawVal);
+                if (IsMutableFieldDefault(rawVal))
+                {
+                    mutableIndices.Add(slotIndex);
+                    defaultSlots.Add(Core.VmValue.Null);
+                }
+                else
+                {
+                    defaultSlots.Add(Core.VmValue.FromObject(rawVal));
+                }
             }
         }
 
-        instance.Interfaces = interfaces.ToList();
-        var visitedMixins = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var current in GetClassHierarchy(classMetadata, classFile))
+        foreach (var current in hierarchy)
         {
-            CollectMixinsRecursive(current.Mixins, classFile, instance, visitedMixins);
+            CollectMixinsForLayout(
+                current.Mixins,
+                classFile,
+                visitedMixins,
+                mixins,
+                assignableTypes,
+                fieldNames,
+                fieldSlotByName,
+                defaultSlots,
+                rawDefaultObjects,
+                mutableIndices);
         }
 
-        return instance;
+        var layout = new ClassInstanceLayout(
+            classMetadata,
+            fieldNames.ToArray(),
+            fieldSlotByName,
+            defaultSlots.ToArray(),
+            rawDefaultObjects.ToArray(),
+            mutableIndices.ToArray(),
+            interfaces.ToArray(),
+            mixins.ToArray(),
+            assignableTypes.ToArray());
+
+        _classLayoutCache[classMetadata] = layout;
+        return layout;
     }
 
-    private static void CollectMixinsRecursive(
+    private static void CollectMixinsForLayout(
         List<string>? mixinNames,
         BytecodeFile classFile,
-        BytecodeObjectInstance instance,
-        HashSet<string> visitedMixins)
+        HashSet<string> visitedMixins,
+        List<string> mixins,
+        HashSet<string> assignableTypes,
+        List<string> fieldNames,
+        Dictionary<string, int> fieldSlotByName,
+        List<Core.VmValue> defaultSlots,
+        List<object?> rawDefaultObjects,
+        List<int> mutableIndices)
     {
         if (mixinNames == null) return;
         foreach (var mixinName in mixinNames)
         {
             if (!visitedMixins.Add(mixinName)) continue;
-            var mixin = classFile.Mixins.FirstOrDefault(m => m.Name == mixinName);
+            MixinMetadata? mixin = null;
+            for (int i = 0; i < classFile.Mixins.Count; i++)
+            {
+                if (classFile.Mixins[i].Name == mixinName)
+                {
+                    mixin = classFile.Mixins[i];
+                    break;
+                }
+            }
+
             if (mixin == null) continue;
 
-            instance.Mixins.Add(mixinName);
+            mixins.Add(mixinName);
+            assignableTypes.Add(mixinName);
             foreach (var field in mixin.Fields)
             {
-                if (!instance.Fields.ContainsKey(field.Name))
+                if (fieldSlotByName.ContainsKey(field.Name))
                 {
-                    var index = field.DefaultValueIndex;
-                    var value = index >= 0 && index < classFile.ConstantPool.Count
-                        ? CloneFieldDefaultValue(classFile.ConstantPool.GetConstant(index))
-                        : null;
-                    instance.Fields.TryAdd(field.Name, value);
+                    continue;
+                }
+
+                int slotIndex = fieldNames.Count;
+                fieldNames.Add(field.Name);
+                fieldSlotByName[field.Name] = slotIndex;
+
+                var index = field.DefaultValueIndex;
+                var rawVal = index >= 0 && index < classFile.ConstantPool.Count
+                    ? classFile.ConstantPool.GetConstant(index)
+                    : null;
+
+                rawDefaultObjects.Add(rawVal);
+                if (IsMutableFieldDefault(rawVal))
+                {
+                    mutableIndices.Add(slotIndex);
+                    defaultSlots.Add(Core.VmValue.Null);
+                }
+                else
+                {
+                    defaultSlots.Add(Core.VmValue.FromObject(rawVal));
                 }
             }
 
             if (mixin.Mixins.Count > 0)
             {
-                CollectMixinsRecursive(mixin.Mixins, classFile, instance, visitedMixins);
+                CollectMixinsForLayout(
+                    mixin.Mixins,
+                    classFile,
+                    visitedMixins,
+                    mixins,
+                    assignableTypes,
+                    fieldNames,
+                    fieldSlotByName,
+                    defaultSlots,
+                    rawDefaultObjects,
+                    mutableIndices);
             }
         }
+    }
+
+    private static bool IsMutableFieldDefault(object? value) =>
+        value is List<object?> or object?[] or Dictionary<object, object?>;
+
+    private static BytecodeObjectInstance AllocateObjectInstanceFromLayout(ClassMetadata classMetadata, ClassInstanceLayout layout)
+    {
+        int fieldCount = layout.FieldCount;
+        Core.VmValue[]? slots;
+        if (fieldCount == 0)
+        {
+            slots = Array.Empty<Core.VmValue>();
+        }
+        else
+        {
+            slots = new Core.VmValue[fieldCount];
+            Array.Copy(layout.DefaultSlots, slots, fieldCount);
+            var mutableIndices = layout.MutableDefaultSlotIndices;
+            for (int i = 0; i < mutableIndices.Length; i++)
+            {
+                int slotIdx = mutableIndices[i];
+                slots[slotIdx] = Core.VmValue.FromObject(CloneFieldDefaultValue(layout.RawDefaultObjects[slotIdx]));
+            }
+        }
+
+        return new BytecodeObjectInstance(classMetadata, layout, slots);
+    }
+
+    private BytecodeObjectInstance AllocateObjectInstance(ClassMetadata classMetadata, BytecodeFile classFile)
+    {
+        var layout = GetOrBuildClassLayout(classMetadata, classFile);
+        return AllocateObjectInstanceFromLayout(classMetadata, layout);
     }
 
     /// <summary>

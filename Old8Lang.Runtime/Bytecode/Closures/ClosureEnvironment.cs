@@ -71,6 +71,15 @@ public sealed class ClosureEnvironment
     /// 用现成的共享单元创建闭包环境（用于把外层帧已经装箱的变量按引用传给闭包）
     /// </summary>
     public ClosureEnvironment(string[] capturedNames, UpValueCell[] capturedCells, ClosureEnvironment? parent = null)
+        : this(capturedNames, capturedCells, BuildFrozenIndex(capturedNames), parent)
+    {
+    }
+
+    internal ClosureEnvironment(
+        string[] capturedNames,
+        UpValueCell[] capturedCells,
+        FrozenDictionary<string, int>? prebuiltFrozenIndex,
+        ClosureEnvironment? parent)
     {
         ArgumentNullException.ThrowIfNull(capturedNames);
         ArgumentNullException.ThrowIfNull(capturedCells);
@@ -81,9 +90,11 @@ public sealed class ClosureEnvironment
 
         _capturedNames = capturedNames;
         _capturedCells = capturedCells;
-        _frozenNameToIndex = BuildFrozenIndex(capturedNames);
+        _frozenNameToIndex = prebuiltFrozenIndex;
         Parent = parent;
     }
+
+    internal static FrozenDictionary<string, int>? BuildSharedFrozenIndex(string[] names) => BuildFrozenIndex(names);
 
     private static UpValueCell[] WrapIntoNewCells(object?[] values)
     {

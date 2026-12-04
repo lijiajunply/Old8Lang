@@ -1028,25 +1028,8 @@ public partial class CompilerVisitor
                 {
                     ilGenerator.Emit(OpCodes.Ldloc, functionLocal);
                 }
-                ilGenerator.Emit(OpCodes.Ldc_I4, node.Ids.Count);
-                ilGenerator.Emit(OpCodes.Newarr, typeof(object));
-                for (var index = 0; index < node.Ids.Count; index++)
-                {
-                    ilGenerator.Emit(OpCodes.Dup);
-                    ilGenerator.Emit(OpCodes.Ldc_I4, index);
-                    var argument = node.Ids[index];
-                    argument.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-                    var argumentType = argument.Accept(new TypeInferenceVisitor(local));
-                    if (argumentType is { IsValueType: true })
-                    {
-                        ilGenerator.Emit(OpCodes.Box, argumentType);
-                    }
 
-                    ilGenerator.Emit(OpCodes.Stelem_Ref);
-                }
-
-                ilGenerator.Emit(OpCodes.Call,
-                    typeof(IlValueBridge).GetMethod(nameof(IlValueBridge.InvokeFunctionValue))!);
+                EmitInvokeFunctionValueCall(ilGenerator, local, node.Ids);
                 return null;
             }
 
@@ -1066,25 +1049,7 @@ public partial class CompilerVisitor
                     ilGenerator.Emit(OpCodes.Castclass, capturedFunction.Type);
                 }
 
-                ilGenerator.Emit(OpCodes.Ldc_I4, node.Ids.Count);
-                ilGenerator.Emit(OpCodes.Newarr, typeof(object));
-                for (var index = 0; index < node.Ids.Count; index++)
-                {
-                    ilGenerator.Emit(OpCodes.Dup);
-                    ilGenerator.Emit(OpCodes.Ldc_I4, index);
-                    var argument = node.Ids[index];
-                    argument.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-                    var argumentType = argument.Accept(new TypeInferenceVisitor(local));
-                    if (argumentType is { IsValueType: true })
-                    {
-                        ilGenerator.Emit(OpCodes.Box, argumentType);
-                    }
-
-                    ilGenerator.Emit(OpCodes.Stelem_Ref);
-                }
-
-                ilGenerator.Emit(OpCodes.Call,
-                    typeof(IlValueBridge).GetMethod(nameof(IlValueBridge.InvokeFunctionValue))!);
+                EmitInvokeFunctionValueCall(ilGenerator, local, node.Ids);
                 return typeof(object);
             }
 
@@ -1093,25 +1058,7 @@ public partial class CompilerVisitor
             if (local.ArgumentIndices.TryGetValue(node.Id.IdName, out var parameterIndex))
             {
                 ilGenerator.Emit(OpCodes.Ldarg, parameterIndex);
-                ilGenerator.Emit(OpCodes.Ldc_I4, node.Ids.Count);
-                ilGenerator.Emit(OpCodes.Newarr, typeof(object));
-                for (var index = 0; index < node.Ids.Count; index++)
-                {
-                    ilGenerator.Emit(OpCodes.Dup);
-                    ilGenerator.Emit(OpCodes.Ldc_I4, index);
-                    var argument = node.Ids[index];
-                    argument.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-                    var argumentType = argument.Accept(new TypeInferenceVisitor(local));
-                    if (argumentType is { IsValueType: true })
-                    {
-                        ilGenerator.Emit(OpCodes.Box, argumentType);
-                    }
-
-                    ilGenerator.Emit(OpCodes.Stelem_Ref);
-                }
-
-                ilGenerator.Emit(OpCodes.Call,
-                    typeof(IlValueBridge).GetMethod(nameof(IlValueBridge.InvokeFunctionValue))!);
+                EmitInvokeFunctionValueCall(ilGenerator, local, node.Ids);
                 return typeof(object);
             }
 
@@ -1119,25 +1066,7 @@ public partial class CompilerVisitor
             if (local.AsyncStateMachineGenerator is not null &&
                 local.AsyncStateMachineGenerator.TryLoadVariable(ilGenerator, node.Id.IdName))
             {
-                ilGenerator.Emit(OpCodes.Ldc_I4, node.Ids.Count);
-                ilGenerator.Emit(OpCodes.Newarr, typeof(object));
-                for (var index = 0; index < node.Ids.Count; index++)
-                {
-                    ilGenerator.Emit(OpCodes.Dup);
-                    ilGenerator.Emit(OpCodes.Ldc_I4, index);
-                    var argument = node.Ids[index];
-                    argument.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-                    var argumentType = argument.Accept(new TypeInferenceVisitor(local));
-                    if (argumentType is { IsValueType: true })
-                    {
-                        ilGenerator.Emit(OpCodes.Box, argumentType);
-                    }
-
-                    ilGenerator.Emit(OpCodes.Stelem_Ref);
-                }
-
-                ilGenerator.Emit(OpCodes.Call,
-                    typeof(IlValueBridge).GetMethod(nameof(IlValueBridge.InvokeFunctionValue))!);
+                EmitInvokeFunctionValueCall(ilGenerator, local, node.Ids);
                 return typeof(object);
             }
 
@@ -1146,25 +1075,7 @@ public partial class CompilerVisitor
             {
                 Old8Lang.Compiler.Persistence.PersistedAssemblyHelper.EmitLoadGlobal(
                     ilGenerator, local, node.Id.IdName, globalSlots.GetType(node.Id.IdName));
-                ilGenerator.Emit(OpCodes.Ldc_I4, node.Ids.Count);
-                ilGenerator.Emit(OpCodes.Newarr, typeof(object));
-                for (var index = 0; index < node.Ids.Count; index++)
-                {
-                    ilGenerator.Emit(OpCodes.Dup);
-                    ilGenerator.Emit(OpCodes.Ldc_I4, index);
-                    var argument = node.Ids[index];
-                    argument.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-                    var argumentType = argument.Accept(new TypeInferenceVisitor(local));
-                    if (argumentType is { IsValueType: true })
-                    {
-                        ilGenerator.Emit(OpCodes.Box, argumentType);
-                    }
-
-                    ilGenerator.Emit(OpCodes.Stelem_Ref);
-                }
-
-                ilGenerator.Emit(OpCodes.Call,
-                    typeof(IlValueBridge).GetMethod(nameof(IlValueBridge.InvokeFunctionValue))!);
+                EmitInvokeFunctionValueCall(ilGenerator, local, node.Ids);
                 return typeof(object);
             }
 
@@ -1707,6 +1618,51 @@ public partial class CompilerVisitor
     
     
         return null;
+    }
+
+    private static void EmitBoxedArgument(LangExpression argument, ILGenerator ilGenerator, LocalManager local)
+    {
+        argument.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+        var argumentType = argument.Accept(new TypeInferenceVisitor(local));
+        if (argumentType is { IsValueType: true })
+        {
+            ilGenerator.Emit(OpCodes.Box, argumentType);
+        }
+    }
+
+    private static void EmitInvokeFunctionValueCall(ILGenerator ilGenerator, LocalManager local, List<LangExpression> args)
+    {
+        switch (args.Count)
+        {
+            case 0:
+                ilGenerator.Emit(OpCodes.Call,
+                    typeof(IlValueBridge).GetMethod(nameof(IlValueBridge.InvokeFunctionValue0))!);
+                return;
+            case 1:
+                EmitBoxedArgument(args[0], ilGenerator, local);
+                ilGenerator.Emit(OpCodes.Call,
+                    typeof(IlValueBridge).GetMethod(nameof(IlValueBridge.InvokeFunctionValue1))!);
+                return;
+            case 2:
+                EmitBoxedArgument(args[0], ilGenerator, local);
+                EmitBoxedArgument(args[1], ilGenerator, local);
+                ilGenerator.Emit(OpCodes.Call,
+                    typeof(IlValueBridge).GetMethod(nameof(IlValueBridge.InvokeFunctionValue2))!);
+                return;
+        }
+
+        ilGenerator.Emit(OpCodes.Ldc_I4, args.Count);
+        ilGenerator.Emit(OpCodes.Newarr, typeof(object));
+        for (var index = 0; index < args.Count; index++)
+        {
+            ilGenerator.Emit(OpCodes.Dup);
+            ilGenerator.Emit(OpCodes.Ldc_I4, index);
+            EmitBoxedArgument(args[index], ilGenerator, local);
+            ilGenerator.Emit(OpCodes.Stelem_Ref);
+        }
+
+        ilGenerator.Emit(OpCodes.Call,
+            typeof(IlValueBridge).GetMethod(nameof(IlValueBridge.InvokeFunctionValue))!);
     }
 
     public object? VisitLangListItem(LangListItem node)

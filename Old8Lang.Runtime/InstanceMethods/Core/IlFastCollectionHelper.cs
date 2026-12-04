@@ -38,6 +38,25 @@ public static class IlFastCollectionHelper
 
     public static void ListAdd(List<object?> list, object? item) => list.Add(item);
 
+    public static object? ListAddAndReturn(List<object?> list, object? item)
+    {
+        list.Add(item);
+        return item;
+    }
+
+    public static object? ListPop(List<object?> list)
+    {
+        if (list.Count == 0)
+        {
+            throw new InvalidOperationException("无法从空列表弹出元素");
+        }
+
+        int last = list.Count - 1;
+        var item = list[last];
+        list.RemoveAt(last);
+        return item;
+    }
+
     public static bool ListRemove(List<object?> list, object? item)
     {
         int idx = ListIndexOf(list, item);

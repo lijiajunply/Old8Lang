@@ -17,12 +17,14 @@ internal sealed class FieldAccessInlineCache
         AccessModifier accessModifier,
         string? fieldTypeName,
         bool isStatic,
+        int slotIndex,
         long ownerId)
     {
         public readonly ClassMetadata Class = classMetadata;
         public readonly AccessModifier Access = accessModifier;
         public readonly string? FieldTypeName = fieldTypeName;
         public readonly bool IsStatic = isStatic;
+        public readonly int SlotIndex = slotIndex;
         public readonly long OwnerId = ownerId;
         public readonly FunctionMetadata.FastParameterTypeKind FastTypeKind = ResolveFastTypeKind(fieldTypeName);
     }
@@ -56,9 +58,9 @@ internal sealed class FieldAccessInlineCache
         return null;
     }
 
-    public void Record(ClassMetadata classMetadata, AccessModifier accessModifier, string? fieldTypeName, bool isStatic, long ownerId)
+    public void Record(ClassMetadata classMetadata, AccessModifier accessModifier, string? fieldTypeName, bool isStatic, int slotIndex, long ownerId)
     {
-        var entry = new Entry(classMetadata, accessModifier, fieldTypeName, isStatic, ownerId);
+        var entry = new Entry(classMetadata, accessModifier, fieldTypeName, isStatic, slotIndex, ownerId);
 
         if (_primary == null || _primary.OwnerId != ownerId)
         {
@@ -240,4 +242,47 @@ internal sealed class NativeCallInlineCache(int argCount, IGlobalFunction global
 {
     public readonly int ArgCount = argCount;
     public readonly IGlobalFunction GlobalFunction = globalFunction;
+}
+
+/// <summary>
+/// NewObject 指令单态内联缓存（缓存类元数据与预计算实例布局）
+/// </summary>
+internal sealed class NewObjectInlineCache(
+    ClassMetadata classMetadata,
+    ClassInstanceLayout layout,
+    long ownerId)
+{
+    public readonly ClassMetadata Class = classMetadata;
+    public readonly ClassInstanceLayout Layout = layout;
+    public readonly long OwnerId = ownerId;
+}
+
+/// <summary>
+/// OpCode.Call 全局槽位直达内联缓存（统一加速具名函数、顶层闭包及装饰器包装后的函数调用）
+/// </summary>
+internal sealed class GlobalCallInlineCache(
+    GlobalSlot slot,
+    int argCount,
+    long ownerId)
+{
+    public readonly GlobalSlot Slot = slot;
+    public readonly int ArgCount = argCount;
+    public readonly long OwnerId = ownerId;
+}
+
+/// <summary>
+/// OpCode.MakeClosure 模板缓存（复用捕获名称数组、槽位下标与冻结字典，避免每次创建闭包重复分配）
+/// </summary>
+internal sealed class MakeClosureTemplateCache(
+    FunctionMetadata function,
+    string[] localCapturedNames,
+    int[] localCaptureOperands,
+    System.Collections.Frozen.FrozenDictionary<string, int>? frozenIndex,
+    long ownerId)
+{
+    public readonly FunctionMetadata Function = function;
+    public readonly string[] LocalCapturedNames = localCapturedNames;
+    public readonly int[] LocalCaptureOperands = localCaptureOperands;
+    public readonly System.Collections.Frozen.FrozenDictionary<string, int>? FrozenIndex = frozenIndex;
+    public readonly long OwnerId = ownerId;
 }

@@ -170,11 +170,12 @@ public partial class VirtualMachine
                 // 如果是 BytecodeObjectInstance（Old8Lang 对象）
                 else if (obj is BytecodeObjectInstance bytecodeObj)
                 {
-                    if (bytecodeObj.Fields.TryGetValue(fieldName, out var value))
+                    if (bytecodeObj.TryGetFieldVmValue(fieldName, out var vmVal))
                     {
                         ValidateFieldAccess(bytecodeObj.ClassName, fieldName, isStatic: false, instruction, bytecodeObj.Metadata);
-                        RecordFieldInlineCache(instruction, bytecodeObj.Metadata, fieldName, isStatic: false);
-                        Stack.PushObject(value);
+                        int slotIndex = bytecodeObj.Layout != null && bytecodeObj.Layout.TryGetSlotIndex(fieldName, out var sIdx) ? sIdx : -1;
+                        RecordFieldInlineCache(instruction, bytecodeObj.Metadata, fieldName, isStatic: false, slotIndex);
+                        Stack.Push(vmVal);
                     }
                     else if (bytecodeObj.Metadata is { } objClassMeta &&
                              objClassMeta.StaticFieldValues.TryGetValue(fieldName, out var staticVal))
@@ -434,13 +435,14 @@ public partial class VirtualMachine
                 // 如果是 BytecodeObjectInstance（Old8Lang 对象）
                 else if (obj is BytecodeObjectInstance bytecodeObj)
                 {
-                    if (bytecodeObj.Fields.ContainsKey(fieldName))
+                    if (bytecodeObj.HasField(fieldName))
                     {
                         ValidateFieldAccess(bytecodeObj.ClassName, fieldName, isStatic: false, instruction, bytecodeObj.Metadata);
                         // 检查字段类型
                         ValidateFieldType(bytecodeObj.ClassName, fieldName, value, instruction, bytecodeObj.Metadata);
-                        RecordFieldInlineCache(instruction, bytecodeObj.Metadata, fieldName, isStatic: false);
-                        bytecodeObj.Fields[fieldName] = value;
+                        int slotIndex = bytecodeObj.Layout != null && bytecodeObj.Layout.TryGetSlotIndex(fieldName, out var sIdx) ? sIdx : -1;
+                        RecordFieldInlineCache(instruction, bytecodeObj.Metadata, fieldName, isStatic: false, slotIndex);
+                        bytecodeObj.TrySetFieldVmValue(fieldName, VmValue.FromObject(value));
                     }
                     else if (bytecodeObj.Metadata is { } objClassMeta &&
                              objClassMeta.StaticFieldValues.ContainsKey(fieldName))
@@ -650,7 +652,9 @@ public partial class VirtualMachine
                 }
 
                 var classFile = FindClassModule(classMetadata)?.BytecodeFile ?? _bytecodeFile;
-                Stack.PushRef(AllocateObjectInstance(classMetadata, classFile));
+                var layout = GetOrBuildClassLayout(classMetadata, classFile);
+                instruction.InlineCache = new NewObjectInlineCache(classMetadata, layout, _globalsOwnerId);
+                Stack.PushRef(AllocateObjectInstanceFromLayout(classMetadata, layout));
             }
                 break;
 
@@ -971,17 +975,30 @@ public partial class VirtualMachine
                     }
 
                     // 如果在类继承链中没找到，尝试在 Mixin 中查找
-                    if (methodMetadata == null && bytecodeObj.Mixins.Count > 0)
+                    if (methodMetadata == null && bytecodeObj.HasMixins)
                     {
-                        foreach (var mixinName in bytecodeObj.Mixins)
+                        var fastMixins = bytecodeObj.FastMixins;
+                        for (int mi = 0; mi < fastMixins.Count && methodMetadata == null; mi++)
                         {
-                            var mixinMetadata = classFile.Mixins.FirstOrDefault(m => m.Name == mixinName);
+                            var mixinName = fastMixins[mi];
+                            MixinMetadata? mixinMetadata = null;
+                            for (int k = 0; k < classFile.Mixins.Count; k++)
+                            {
+                                if (classFile.Mixins[k].Name == mixinName)
+                                {
+                                    mixinMetadata = classFile.Mixins[k];
+                                    break;
+                                }
+                            }
                             if (mixinMetadata != null)
                             {
-                                methodMetadata = mixinMetadata.Methods.FirstOrDefault(m => m.Name == methodName);
-                                if (methodMetadata != null)
+                                for (int k = 0; k < mixinMetadata.Methods.Count; k++)
                                 {
-                                    break; // 找到方法，停止搜索
+                                    if (mixinMetadata.Methods[k].Name == methodName)
+                                    {
+                                        methodMetadata = mixinMetadata.Methods[k];
+                                        break;
+                                    }
                                 }
                             }
                         }
@@ -991,7 +1008,8 @@ public partial class VirtualMachine
                     {
                         // 若类没有同名方法，但存在保存函数值的字段（如 `this.validator(x)`），
                         // 按字段访问权限校验后直接调用该函数值
-                        if (bytecodeObj.Fields.TryGetValue(methodName, out var fieldValue) &&
+                        if (bytecodeObj.TryGetFieldVmValue(methodName, out var fieldVmVal) &&
+                            fieldVmVal.ToObject() is { } fieldValue &&
                             fieldValue is FunctionMetadata or Closures.ClosureValue)
                         {
                             ValidateFieldAccess(bytecodeObj.ClassName, methodName, isStatic: false, instruction,
@@ -1045,7 +1063,7 @@ public partial class VirtualMachine
                     // 回填方法调用内联缓存（仅无命名参数且对象携带 ClassMetadata 时）
                     if (operands.Length == 2 && bytecodeObj.Metadata != null)
                     {
-                        methodMetadata.Function.TryGetPositionalFastCallTypeKinds(argCount, out var fastParamKinds);
+                        var fastKindsReady = methodMetadata.Function.TryGetPositionalFastCallTypeKinds(argCount, out var fastParamKinds);
                         var callMethodCache = instruction.InlineCache as MethodCallInlineCache;
                         if (callMethodCache == null)
                         {
@@ -1056,7 +1074,7 @@ public partial class VirtualMachine
                             bytecodeObj.Metadata,
                             methodMetadata,
                             moduleFile?.ConstantPool,
-                            fastParamKinds,
+                            fastKindsReady ? fastParamKinds : null,
                             argCount,
                             _globalsOwnerId);
                     }
@@ -1295,7 +1313,8 @@ public partial class VirtualMachine
         Instruction instruction,
         ClassMetadata? classMetadata,
         string fieldName,
-        bool isStatic)
+        bool isStatic,
+        int slotIndex = -1)
     {
         if (classMetadata == null)
         {
@@ -1338,6 +1357,6 @@ public partial class VirtualMachine
             instruction.InlineCache = cache;
         }
 
-        cache.Record(classMetadata, access, typeName, isStatic, _globalsOwnerId);
+        cache.Record(classMetadata, access, typeName, isStatic, slotIndex, _globalsOwnerId);
     }
 }

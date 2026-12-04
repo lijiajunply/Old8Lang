@@ -18,5 +18,9 @@ public enum BenchmarkCommand
     VmNightly,
     VmReportNightly,
     VmConcurrency,
-    VmReportConcurrency
+    VmReportConcurrency,
+    CrossMode,
+    CrossModeReport,
+    VmObjectDiagnose,
+    Phase5Suite
 }

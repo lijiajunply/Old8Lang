@@ -44,7 +44,7 @@ public class ListRemoveMethod : BaseInstanceMethod
                 // 对于 DoubleLangValue
                 else if (v is DoubleLangValue doubleV && itemToRemove is DoubleLangValue doubleItem)
                 {
-                    isEqual = Math.Abs(doubleV.Value - doubleItem.Value) < 0.0000001;
+                    isEqual = doubleV.Value == doubleItem.Value;
                 }
                 // 对于 StringLangValue
                 else if (v is StringLangValue strV && itemToRemove is StringLangValue strItem)

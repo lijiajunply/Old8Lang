@@ -18,11 +18,23 @@ public class BenchmarkArgumentParserTests
     [InlineData(new[] { "--vm-report-quick" }, BenchmarkCommand.VmReportQuick)]
     [InlineData(new[] { "--vm-nightly" }, BenchmarkCommand.VmNightly)]
     [InlineData(new[] { "--vm-report-nightly" }, BenchmarkCommand.VmReportNightly)]
+    [InlineData(new[] { "--cross-mode" }, BenchmarkCommand.CrossMode)]
+    [InlineData(new[] { "--cross-mode-report" }, BenchmarkCommand.CrossModeReport)]
+    [InlineData(new[] { "--vm-object-diagnose" }, BenchmarkCommand.VmObjectDiagnose)]
+    [InlineData(new[] { "--phase5-suite" }, BenchmarkCommand.Phase5Suite)]
     [InlineData(new[] { "--unknown" }, BenchmarkCommand.DefaultParserBenchmark)]
     public void Parse_ReturnsExpectedCommand(string[] args, BenchmarkCommand expected)
     {
         var actual = BenchmarkArgumentParser.Parse(args);
 
         Assert.Equal(expected, actual);
+    }
+
+    [Fact]
+    public void GetRemainingArgs_SkipsCommandToken()
+    {
+        var remaining = BenchmarkArgumentParser.GetRemainingArgs(["--cross-mode-report", "--filter", "Object", "--rounds", "5"]);
+
+        Assert.Equal(["--filter", "Object", "--rounds", "5"], remaining);
     }
 }

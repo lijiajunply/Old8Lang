@@ -319,9 +319,23 @@ public static class IlValueBridge
 
     /// <summary>
     /// 调用委托，并把内部异常原样抛出（而不是包一层 <see cref="System.Reflection.TargetInvocationException"/>）。
+    /// 对高频强类型委托直接模式匹配分派，避免 <see cref="Delegate.DynamicInvoke"/> 的反射与参数数组拷贝开销。
     /// </summary>
     public static object? InvokeDelegate(Delegate function, params object?[] arguments)
     {
+        switch (arguments.Length)
+        {
+            case 0:
+                if (TryInvokeDelegate0(function, out var r0)) return r0;
+                break;
+            case 1:
+                if (TryInvokeDelegate1(function, arguments[0], out var r1)) return r1;
+                break;
+            case 2:
+                if (TryInvokeDelegate2(function, arguments[0], arguments[1], out var r2)) return r2;
+                break;
+        }
+
         try
         {
             return function.DynamicInvoke(arguments);
@@ -330,6 +344,51 @@ public static class IlValueBridge
         {
             ExceptionDispatchInfo.Capture(ex.InnerException).Throw();
             throw;
+        }
+    }
+
+    private static bool TryInvokeDelegate0(Delegate function, out object? result)
+    {
+        switch (function)
+        {
+            case Func<int> f: result = f(); return true;
+            case Func<double> f: result = f(); return true;
+            case Func<bool> f: result = f(); return true;
+            case Func<string> f: result = f(); return true;
+            case Func<object?> f: result = f(); return true;
+            case Action a: a(); result = null; return true;
+            default: result = null; return false;
+        }
+    }
+
+    private static bool TryInvokeDelegate1(Delegate function, object? arg0, out object? result)
+    {
+        switch (function)
+        {
+            case Func<int, int> f when arg0 is int i0: result = f(i0); return true;
+            case Func<object?, object?> f: result = f(arg0); return true;
+            case Func<int, object?> f when arg0 is int i0: result = f(i0); return true;
+            case Func<object?, int> f: result = f(arg0); return true;
+            case Func<double, double> f when arg0 is double d0: result = f(d0); return true;
+            case Func<int, bool> f when arg0 is int i0: result = f(i0); return true;
+            case Func<string, string> f when arg0 is string s0: result = f(s0); return true;
+            case Func<string, int> f when arg0 is string s0: result = f(s0); return true;
+            case Action<int> a when arg0 is int i0: a(i0); result = null; return true;
+            case Action<object?> a: a(arg0); result = null; return true;
+            default: result = null; return false;
+        }
+    }
+
+    private static bool TryInvokeDelegate2(Delegate function, object? arg0, object? arg1, out object? result)
+    {
+        switch (function)
+        {
+            case Func<int, int, int> f when arg0 is int i0 && arg1 is int i1: result = f(i0, i1); return true;
+            case Func<object?, object?, object?> f: result = f(arg0, arg1); return true;
+            case Func<double, double, double> f when arg0 is double d0 && arg1 is double d1: result = f(d0, d1); return true;
+            case Action<int, int> a when arg0 is int i0 && arg1 is int i1: a(i0, i1); result = null; return true;
+            case Action<object?, object?> a: a(arg0, arg1); result = null; return true;
+            default: result = null; return false;
         }
     }
 
@@ -418,6 +477,48 @@ public static class IlValueBridge
             IlDelegateFuncLangValue wrapped => InvokeDelegate(wrapped.Function, arguments),
             _ => throw new InvalidOperationException($"对象 '{function}' 不是函数值，无法调用")
         };
+    }
+
+    /// <summary>零参数动态函数值调用快路径（免分配 object[]）。</summary>
+    public static object? InvokeFunctionValue0(object? function)
+    {
+        var del = function switch
+        {
+            null => null,
+            Delegate d => d,
+            IlDelegateFuncLangValue wrapped => wrapped.Function,
+            _ => throw new InvalidOperationException($"对象 '{function}' 不是函数值，无法调用")
+        };
+        if (del is null) return null;
+        return TryInvokeDelegate0(del, out var r) ? r : InvokeDelegate(del, Array.Empty<object?>());
+    }
+
+    /// <summary>单参数动态函数值调用快路径（免分配 object[]）。</summary>
+    public static object? InvokeFunctionValue1(object? function, object? arg0)
+    {
+        var del = function switch
+        {
+            null => null,
+            Delegate d => d,
+            IlDelegateFuncLangValue wrapped => wrapped.Function,
+            _ => throw new InvalidOperationException($"对象 '{function}' 不是函数值，无法调用")
+        };
+        if (del is null) return null;
+        return TryInvokeDelegate1(del, arg0, out var r) ? r : InvokeDelegate(del, [arg0]);
+    }
+
+    /// <summary>双参数动态函数值调用快路径（免分配 object[]）。</summary>
+    public static object? InvokeFunctionValue2(object? function, object? arg0, object? arg1)
+    {
+        var del = function switch
+        {
+            null => null,
+            Delegate d => d,
+            IlDelegateFuncLangValue wrapped => wrapped.Function,
+            _ => throw new InvalidOperationException($"对象 '{function}' 不是函数值，无法调用")
+        };
+        if (del is null) return null;
+        return TryInvokeDelegate2(del, arg0, arg1, out var r) ? r : InvokeDelegate(del, [arg0, arg1]);
     }
 
     /// <summary>

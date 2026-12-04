@@ -27,7 +27,24 @@ internal static class BenchmarkArgumentParser
             "--vm-report-nightly" => BenchmarkCommand.VmReportNightly,
             "--vm-concurrency" => BenchmarkCommand.VmConcurrency,
             "--vm-report-concurrency" => BenchmarkCommand.VmReportConcurrency,
+            "--cross-mode" => BenchmarkCommand.CrossMode,
+            "--cross-mode-report" => BenchmarkCommand.CrossModeReport,
+            "--vm-object-diagnose" => BenchmarkCommand.VmObjectDiagnose,
+            "--phase5-suite" => BenchmarkCommand.Phase5Suite,
             _ => BenchmarkCommand.DefaultParserBenchmark
         };
+    }
+
+    /// <summary>
+    /// 提取命令开关之后透传给 BenchmarkDotNet 或自定义报告器的剩余参数。
+    /// </summary>
+    public static string[] GetRemainingArgs(IReadOnlyList<string> args)
+    {
+        if (args.Count <= 1)
+        {
+            return [];
+        }
+
+        return args.Skip(1).ToArray();
     }
 }

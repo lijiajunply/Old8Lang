@@ -27,6 +27,9 @@ public partial class VirtualMachine : IVirtualMachine
 
     // CallFrame 对象池：复用帧实例，减少 GC 压力（每线程独立，最多缓存 32 个）
     private readonly ThreadLocal<Stack<CallFrame>> _threadFramePool = new(() => new Stack<CallFrame>(32));
+    // 小型局部变量槽位缓冲池：每线程独立，复用已清零的 VmValue[16]，避免高频调用走 ArrayPool.Shared 与二次清零
+    private const int ThreadLocalLocalsBucketSize = 16;
+    private readonly ThreadLocal<Stack<VmValue[]>> _threadLocalsPool = new(() => new Stack<VmValue[]>(32));
 
     // 线程安全的全局变量表：名字 -> 槽位。
     // 槽位解析结果会被指令缓存（见 GlobalSlot），热路径不再按名字查表。
@@ -37,6 +40,7 @@ public partial class VirtualMachine : IVirtualMachine
     private readonly BytecodeFile _bytecodeFile;
     private readonly Dictionary<string, FunctionMetadata> _functionByName;
     private readonly Dictionary<string, ClassMetadata> _classByName;
+    private readonly ConcurrentDictionary<ClassMetadata, ClassInstanceLayout> _classLayoutCache = new(ReferenceEqualityComparer.Instance);
     private readonly ConcurrentDictionary<(string ModuleName, string SymbolName), object> _moduleSymbolCache;
 
     // 便捷属性，获取当前线程的栈
@@ -414,11 +418,22 @@ public partial class VirtualMachine : IVirtualMachine
         }
     }
 
-    private static VmValue[] RentLocalsBuffer(int localCount)
+    private VmValue[] RentLocalsBuffer(int localCount)
     {
         if (localCount <= 0)
         {
             return Array.Empty<VmValue>();
+        }
+
+        if (localCount <= ThreadLocalLocalsBucketSize)
+        {
+            var pool = _threadLocalsPool.Value!;
+            if (pool.Count > 0)
+            {
+                return pool.Pop();
+            }
+
+            return new VmValue[ThreadLocalLocalsBucketSize];
         }
 
         var buffer = ArrayPool<VmValue>.Shared.Rent(localCount);
@@ -426,7 +441,7 @@ public partial class VirtualMachine : IVirtualMachine
         return buffer;
     }
 
-    private static void ReturnLocalsBuffer(CallFrame frame)
+    private void ReturnLocalsBuffer(CallFrame frame)
     {
         if (!frame.UsesPooledLocals || frame.LocalCount <= 0)
         {
@@ -434,6 +449,16 @@ public partial class VirtualMachine : IVirtualMachine
         }
 
         Array.Clear(frame.Locals, 0, frame.LocalCount);
+        if (frame.Locals.Length == ThreadLocalLocalsBucketSize)
+        {
+            var pool = _threadLocalsPool.Value!;
+            if (pool.Count < 32)
+            {
+                pool.Push(frame.Locals);
+            }
+            return;
+        }
+
         ArrayPool<VmValue>.Shared.Return(frame.Locals, clearArray: false);
     }
 
@@ -966,11 +991,18 @@ public partial class VirtualMachine : IVirtualMachine
                             var entry = fieldCache.Lookup(bMeta, _globalsOwnerId);
                             if (entry is { IsStatic: false, Access: AccessModifier.Public })
                             {
-                                string fieldName = (string)instruction.Operand!;
-                                if (bObj.Fields.TryGetValue(fieldName, out var fieldVal))
+                                if (entry.SlotIndex >= 0 && bObj.FieldSlots != null && !bObj.HasFieldsDictionary)
                                 {
                                     stack.PopDiscard();
-                                    stack.PushObject(fieldVal);
+                                    stack.Push(bObj.FieldSlots[entry.SlotIndex]);
+                                    continue;
+                                }
+
+                                string fieldName = (string)instruction.Operand!;
+                                if (bObj.TryGetFieldVmValue(fieldName, out var fieldVal))
+                                {
+                                    stack.PopDiscard();
+                                    stack.Push(fieldVal);
                                     continue;
                                 }
                             }
@@ -996,12 +1028,180 @@ public partial class VirtualMachine : IVirtualMachine
                                 if (entry.FastTypeKind == FunctionMetadata.FastParameterTypeKind.None ||
                                     FastTypeMatches(entry.FastTypeKind, valToSet))
                                 {
-                                    string fieldName = (string)instruction.Operand!;
-                                    if (sbObj.Fields.ContainsKey(fieldName))
+                                    if (entry.SlotIndex >= 0 && sbObj.FieldSlots != null)
                                     {
                                         stack.PopDiscard();
                                         stack.PopDiscard();
-                                        sbObj.Fields[fieldName] = valToSet.ToObject();
+                                        if (!sbObj.HasFieldsDictionary)
+                                        {
+                                            sbObj.FieldSlots[entry.SlotIndex] = valToSet;
+                                        }
+                                        else
+                                        {
+                                            sbObj.SetFieldSlotValue(entry.SlotIndex, (string)instruction.Operand!, valToSet);
+                                        }
+                                        continue;
+                                    }
+
+                                    string fieldName = (string)instruction.Operand!;
+                                    if (sbObj.TrySetFieldVmValue(fieldName, valToSet))
+                                    {
+                                        stack.PopDiscard();
+                                        stack.PopDiscard();
+                                        continue;
+                                    }
+                                }
+                            }
+                        }
+
+                        ExecuteInstruction(instruction, frame);
+                        break;
+                    }
+
+                    case OpCode.IsType:
+                    {
+                        var targetTypeName = (string)instruction.Operand!;
+                        var valToCheck = stack.Pop();
+                        stack.PushBool(CheckTypeMatch(targetTypeName, valToCheck));
+                        continue;
+                    }
+
+                    case OpCode.NewObject:
+                    {
+                        if (instruction.InlineCache is NewObjectInlineCache newObjCache &&
+                            newObjCache.OwnerId == _globalsOwnerId)
+                        {
+                            stack.PushRef(AllocateObjectInstanceFromLayout(newObjCache.Class, newObjCache.Layout));
+                            continue;
+                        }
+
+                        ExecuteInstruction(instruction, frame);
+                        break;
+                    }
+
+                    case OpCode.Call:
+                    {
+                        if (closureEnv == null &&
+                            instruction.InlineCache is GlobalCallInlineCache callCache &&
+                            callCache.OwnerId == _globalsOwnerId)
+                        {
+                            var targetVal = callCache.Slot.GetValue();
+                            if (targetVal.Kind == VmValueKind.Object)
+                            {
+                                if (targetVal.ObjectRef is FunctionMetadata cachedFn &&
+                                    !cachedFn.IsAsync &&
+                                    !cachedFn.IsGenerator &&
+                                    cachedFn.TryGetPositionalFastCallTypeKinds(callCache.ArgCount, out var fnKinds))
+                                {
+                                    TryInvokeResolvedFunctionPositionalFastFromStack(
+                                        cachedFn, callCache.ArgCount, fnKinds, null, null, instruction);
+                                    continue;
+                                }
+
+                                if (targetVal.ObjectRef is ClosureValue cachedCl &&
+                                    !cachedCl.Function.IsAsync &&
+                                    !cachedCl.Function.IsGenerator &&
+                                    cachedCl.Function.TryGetPositionalFastCallTypeKinds(callCache.ArgCount, out var clKinds))
+                                {
+                                    TryInvokeResolvedFunctionPositionalFastFromStack(
+                                        cachedCl.Function, callCache.ArgCount, clKinds,
+                                        cachedCl.CapturedVariables, cachedCl.ConstantPool, instruction);
+                                    continue;
+                                }
+                            }
+                        }
+
+                        ExecuteCallInstruction(instruction, frame);
+                        continue;
+                    }
+
+                    case OpCode.CallDynamic:
+                    {
+                        int dynArgCount = instruction.IntOperand;
+                        if (stack.Count > dynArgCount)
+                        {
+                            var peekFunc = stack.PeekAt(dynArgCount);
+                            if (peekFunc.Kind == VmValueKind.Object)
+                            {
+                                if (peekFunc.ObjectRef is ClosureValue fastClosure &&
+                                    !fastClosure.Function.IsGenerator &&
+                                    !fastClosure.Function.IsAsync &&
+                                    CanSkipNormalizeForPositionalCall(fastClosure.Function, dynArgCount))
+                                {
+                                    var funcMeta = fastClosure.Function;
+                                    var fastLocals = RentLocalsBuffer(funcMeta.LocalCount);
+                                    var fastFrame = RentCallFrame(funcMeta, fastLocals, funcMeta.LocalCount, usesPooledLocals: funcMeta.LocalCount > 0);
+                                    fastFrame.ClosureEnvironment = fastClosure.CapturedVariables;
+                                    fastFrame.ConstantPool = fastClosure.ConstantPool;
+
+                                    for (int i = dynArgCount - 1; i >= 0; i--)
+                                    {
+                                        var argVal = stack.Pop();
+                                        if (i < funcMeta.LocalCount)
+                                        {
+                                            fastFrame.Locals[i] = argVal;
+                                        }
+                                    }
+
+                                    stack.PopDiscard();
+                                    ExecuteFrame(fastFrame);
+                                    continue;
+                                }
+
+                                if (peekFunc.ObjectRef is FunctionMetadata fastFunc &&
+                                    !fastFunc.IsGenerator &&
+                                    !fastFunc.IsAsync &&
+                                    CanSkipNormalizeForPositionalCall(fastFunc, dynArgCount))
+                                {
+                                    var fastLocals = RentLocalsBuffer(fastFunc.LocalCount);
+                                    var fastFrame = RentCallFrame(fastFunc, fastLocals, fastFunc.LocalCount, usesPooledLocals: fastFunc.LocalCount > 0);
+
+                                    for (int i = dynArgCount - 1; i >= 0; i--)
+                                    {
+                                        var argVal = stack.Pop();
+                                        if (i < fastFunc.LocalCount)
+                                        {
+                                            fastFrame.Locals[i] = argVal;
+                                        }
+                                    }
+
+                                    stack.PopDiscard();
+                                    ExecuteFrame(fastFrame);
+                                    continue;
+                                }
+                            }
+                        }
+
+                        ExecuteCallDynamicInstruction(instruction);
+                        continue;
+                    }
+
+                    case OpCode.CallMethod:
+                    {
+                        if (instruction.InlineCache is MethodCallInlineCache methodCache &&
+                            instruction.Operand is object[] callOperands &&
+                            callOperands.Length == 2)
+                        {
+                            int argCount = (int)callOperands[0];
+                            if (stack.Count >= argCount)
+                            {
+                                var receiverVal = stack.PeekAt(argCount - 1);
+                                if (receiverVal.Kind == VmValueKind.Object &&
+                                    receiverVal.ObjectRef is BytecodeObjectInstance cachedObj &&
+                                    cachedObj.Metadata is { } cachedClassMeta)
+                                {
+                                    var cachedEntry = methodCache.Lookup(cachedClassMeta, _globalsOwnerId);
+                                    if (cachedEntry is { CanFastPositional: true } &&
+                                        cachedEntry.ExpectedArgCount == argCount &&
+                                        TryInvokeResolvedFunctionPositionalFastFromStack(
+                                            cachedEntry.Method.Function,
+                                            argCount,
+                                            cachedEntry.FastParamKinds!,
+                                            null,
+                                            cachedEntry.ModuleConstantPool,
+                                            instruction,
+                                            skipReceiverTypeCheck: true))
+                                    {
                                         continue;
                                     }
                                 }
@@ -1062,18 +1262,13 @@ public partial class VirtualMachine : IVirtualMachine
 
     private void ExecuteFrame(CallFrame frame)
     {
-        CallStack.Push(frame);
+        var callStack = CallStack;
+        callStack.Push(frame);
         OnFrameEnter(frame);
         try
         {
             ExecuteFrameLoop(frame);
 
-            // 调用约定：一次调用在求值栈上恰好留下一个值。
-            // 无返回值的函数（ReturnVoid，或函数体执行到末尾）不会压入任何值，
-            // 这里补一个 VoidLangValue 单例，使 "r <- f()" 这类把无返回值调用当作值使用的写法不再读到空栈。
-            // 用 VoidLangValue 而不是 null：解释器模式下无返回值的调用同样产生 VoidLangValue，
-            // 因此 "f() == null" 为 false、"print(f())" 不输出内容，两种模式行为一致。
-            // 注意必须放在 ExecuteFrameLoop 正常返回之后：若函数抛出异常则不补值。
             if (!frame.LeftReturnValue)
             {
                 Stack.PushRef(VoidLangValue.Instance);
@@ -1081,8 +1276,6 @@ public partial class VirtualMachine : IVirtualMachine
         }
         finally
         {
-            // defer 块本身可能再次抛异常；用嵌套 try/finally 保证调试器调用栈与
-            // 性能分析计时一定被回收，否则下一次复用帧时会串数据。
             try
             {
                 if (frame.HasDeferredInstructions)
@@ -1093,7 +1286,7 @@ public partial class VirtualMachine : IVirtualMachine
             finally
             {
                 OnFrameExit(frame);
-                CallStack.Pop();
+                callStack.Pop();
                 ReturnLocalsBuffer(frame);
                 ReturnCallFrame(frame);
             }

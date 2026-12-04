@@ -170,6 +170,36 @@ public partial class VirtualMachine
 
             case OpCode.MakeClosure:
             {
+                if (instruction.InlineCache is MakeClosureTemplateCache template &&
+                    template.OwnerId == _globalsOwnerId)
+                {
+                    var captureOperands = template.LocalCaptureOperands;
+                    ClosureEnvironment cachedClosureEnv;
+                    if (captureOperands.Length == 0)
+                    {
+                        cachedClosureEnv = frame.ClosureEnvironment == null
+                            ? ClosureEnvironment.Empty
+                            : new ClosureEnvironment([], [], null, frame.ClosureEnvironment);
+                    }
+                    else
+                    {
+                        var cells = new UpValueCell[captureOperands.Length];
+                        for (int i = 0; i < captureOperands.Length; i++)
+                        {
+                            cells[i] = UpValueCell.Box(ref frame.Locals[captureOperands[i]]);
+                        }
+
+                        cachedClosureEnv = new ClosureEnvironment(
+                            template.LocalCapturedNames,
+                            cells,
+                            template.FrozenIndex,
+                            frame.ClosureEnvironment);
+                    }
+
+                    Stack.PushRef(new ClosureValue(template.Function, cachedClosureEnv));
+                    break;
+                }
+
                 var operands = (object[])instruction.Operand!;
                 int funcIndex = (int)operands[0];
                 int capturedVarCount = (int)operands[1];
@@ -192,6 +222,7 @@ public partial class VirtualMachine
                 }
 
                 var localCapturedNames = localCaptureCount == 0 ? [] : new string[localCaptureCount];
+                var localCaptureOperands = localCaptureCount == 0 ? [] : new int[localCaptureCount];
                 var localCapturedCells = localCaptureCount == 0 ? [] : new UpValueCell[localCaptureCount];
                 var localCaptureIndex = 0;
 
@@ -205,16 +236,13 @@ public partial class VirtualMachine
                     switch (captureKind)
                     {
                         case 0:
-                            // 按引用捕获：把外层帧的槽位原地包装为共享单元，闭包与外层此后共用同一个盒子，
-                            // 因此外层之后再赋值闭包也能读到，闭包内的赋值也能传回外层。
                             localCapturedNames[localCaptureIndex] = captureName;
+                            localCaptureOperands[localCaptureIndex] = captureOperand;
                             localCapturedCells[localCaptureIndex] =
                                 UpValueCell.Box(ref frame.Locals[captureOperand]);
                             localCaptureIndex++;
                             break;
                         case 1:
-                            // 外层闭包已捕获的变量：新环境的父链就是外层环境，父链上持有同一个共享单元，
-                            // 无需在此复制
                             break;
                         case 2:
                             break;
@@ -223,13 +251,22 @@ public partial class VirtualMachine
                     }
                 }
 
+                var sharedFrozen = ClosureEnvironment.BuildSharedFrozenIndex(localCapturedNames);
+                instruction.InlineCache = new MakeClosureTemplateCache(
+                    funcMeta,
+                    localCapturedNames,
+                    localCaptureOperands,
+                    sharedFrozen,
+                    _globalsOwnerId);
+
                 ClosureEnvironment closureEnvironment = localCaptureCount == 0
                     ? (frame.ClosureEnvironment == null
                         ? ClosureEnvironment.Empty
-                        : new ClosureEnvironment([], [], frame.ClosureEnvironment))
+                        : new ClosureEnvironment([], [], null, frame.ClosureEnvironment))
                     : new ClosureEnvironment(
                         localCapturedNames,
                         localCapturedCells,
+                        sharedFrozen,
                         frame.ClosureEnvironment);
                 var closure = new ClosureValue(funcMeta, closureEnvironment);
                 Stack.PushRef(closure);

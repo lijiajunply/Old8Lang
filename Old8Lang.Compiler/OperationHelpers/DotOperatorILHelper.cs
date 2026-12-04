@@ -1697,10 +1697,12 @@ public static class DotOperatorILHelper
         {
             targetMethod = (name, argCount) switch
             {
+                ("Add" or "add", 1) => helperType.GetMethod(nameof(IlFastCollectionHelper.ListAddAndReturn)),
                 ("Count" or "Length", 0) => helperType.GetMethod(nameof(IlFastCollectionHelper.ListCount)),
                 ("IsEmpty", 0) => helperType.GetMethod(nameof(IlFastCollectionHelper.ListIsEmpty)),
                 ("Contains", 1) => helperType.GetMethod(nameof(IlFastCollectionHelper.ListContains)),
                 ("IndexOf", 1) => helperType.GetMethod(nameof(IlFastCollectionHelper.ListIndexOf)),
+                ("Pop", 0) => helperType.GetMethod(nameof(IlFastCollectionHelper.ListPop)),
                 ("Clear", 0) => helperType.GetMethod(nameof(IlFastCollectionHelper.ListClear)),
                 ("Reverse", 0) => helperType.GetMethod(nameof(IlFastCollectionHelper.ListReverse)),
                 ("Join", 1) => helperType.GetMethod(nameof(IlFastCollectionHelper.ListJoin)),
@@ -1714,6 +1716,7 @@ public static class DotOperatorILHelper
                 ("Count" or "Length", 0) => helperType.GetMethod(nameof(IlFastCollectionHelper.DictCount)),
                 ("IsEmpty", 0) => helperType.GetMethod(nameof(IlFastCollectionHelper.DictIsEmpty)),
                 ("ContainsKey", 1) => helperType.GetMethod(nameof(IlFastCollectionHelper.DictContainsKey)),
+                ("Remove" or "Delete", 1) => helperType.GetMethod(nameof(IlFastCollectionHelper.DictRemove)),
                 ("Clear", 0) => helperType.GetMethod(nameof(IlFastCollectionHelper.DictClear)),
                 ("Keys", 0) => helperType.GetMethod(nameof(IlFastCollectionHelper.DictKeys)),
                 ("Values", 0) => helperType.GetMethod(nameof(IlFastCollectionHelper.DictValues)),

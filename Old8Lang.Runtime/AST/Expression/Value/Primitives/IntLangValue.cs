@@ -241,7 +241,7 @@ public partial class IntLangValue(int intValue = 0, SourcePosition position = de
         if (otherValueType is IntLangValue b)
             return Value == b.Value;
         if (otherValueType is DoubleLangValue d)
-            return Math.Abs(Value - d.Value) < 1e-10;
+            return Value == d.Value;
         return false;
     }
 

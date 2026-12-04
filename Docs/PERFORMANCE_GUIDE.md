@@ -1,6 +1,6 @@
 # Old8Lang 性能指南
 
-**最后更新**: 2026-10-09
+**最后更新**: 2026-12-04
 
 本文档是 Old8Lang 性能相关的唯一说明，分两部分：
 
@@ -27,13 +27,16 @@ Old8Lang 支持三种执行模式，每种模式有不同的性能特征。选�
 
 ### 三种模式性能对比
 
-| 性能指标 | 解释模式 | IL 模式 | VM 模式 |
+> 以下对比基于 2026-12-04 同环境 Release 实测（Apple M4 / 10 核 / 16 GB RAM / macOS 27.2.1 / .NET 10.0.0），不同硬件与负载结构下倍速会有差异，不应脱离负载规模直接套用单一倍数。
+
+| 性能指标 | 解释模式 (`-f`) | IL 模式 (`-il`) | VM 模式 (`-vm`) |
 |---------|---------|---------|---------|
-| **启动时间** | 最快 (~50ms) | 慢 (~500ms) | 中等 (~200ms) |
-| **运行时性能** | 中等 (1x) | 最快 (3-5x) | 较快 (1.5-2x) |
-| **内存占用** | 中等 | 高（IL 代码） | 中等 |
-| **首次执行** | 立即 | 需编译 | 需字节码生成 |
-| **热点优化** | 无 | JIT 优化 | 解释器优化 |
+| **独立 CLI 冷启动** | ~337 ms（短脚本最快） | ~362 ms（中长脚本反超） | ~354 ms |
+| **进程内编译耗时** | 仅解析 (~0.01–0.06 ms) | 编译 IL (~0.12–0.95 ms) | 编译字节码 (~0.01–0.05 ms) |
+| **热执行性能（计算/调用/对象）** | 1x（基准） | **快 100–380x**（接近原生 C# 2–4x） | **快 3–10x**（对象/调用路径近零分配） |
+| **热执行性能（高频异常）** | 最慢（AST 展开） | 与 C# 异常同级 | **最快**（帧内异常表直跳，无 CLR 栈回溯） |
+| **热执行内存分配** | 高（表达式返回 `LangValueType`） | 极低（静态路径近零分配；动态桥接有装箱） | 极低（类型化栈 + 槽位化字段 + 帧/槽位池） |
+| **预编译产物分发** | 无 | 持久化 `.dll`（中长任务热执行与 C# 同级） | 预编译 `.o8b`（体积极小，短脚本加载最快） |
 
 ### 性能选择指南
 
@@ -106,69 +109,52 @@ dotnet run --project Old8Lang.App -- -execute app.o8c
 dotnet run --project Old8Lang.App -- -vm app.old8 --debug
 ```
 
-### 性能基准测试
+### 性能基准测试（2026-12-04 Release 实测）
 
-以下是三种模式在典型任务下的性能对比：
+测试环境：Apple M4 (10 核, Arm64, 16 GB RAM)，macOS 27.2.1，.NET 10.0.0，Release 配置，交替轮次测量（Warmup=5, Iterations=7，取 Median，每次执行强制结果校验）。
 
-#### 测试 1: 循环计算（计算前 1,000,000 个数字的和）
+#### 1. 核心微基准热执行对比（Median 耗时 / Median 分配）
 
-```old8lang
-// 解释模式版本
-func sum_interpreted() {
-    total <- 0
-    for i <- 0, i < 1000000, i++ {
-        total <- total + i
-    }
-    return total
-}
+| 场景 | 原生 C# | IL Hot | VM Hot | Interpreter Hot |
+|---|---:|---:|---:|---:|
+| 数值累加循环 (`50k iters`) | 0.022 ms / 40 B | **0.097 ms** / 2.6 KB | 6.521 ms / 2.0 KB | 21.063 ms / 19.2 MB |
+| 8 参数函数调用 (`30k calls`) | 0.036 ms / 40 B | **0.154 ms** / 2.6 KB | 8.359 ms / 3.1 KB | 43.470 ms / 84.0 MB |
+| 8 捕获闭包调用 (`50k calls`) | 0.058 ms / 112 B | 7.222 ms / 4.01 MB | 11.977 ms / 1.8 KB | 51.723 ms / 111.6 MB |
+| 闭包创建+调用 (`10k`) | 0.091 ms / 880 KB | 3.970 ms / 5.45 MB | **3.179 ms** / 1.68 MB | 35.413 ms / 62.7 MB |
+| 对象字段与方法 (`20k calls`) | 0.032 ms / 24 B | **0.091 ms** / 2.6 KB | 4.312 ms / 5.9 KB | 32.888 ms / 111.1 MB |
+| 对象创建与字段 (`10k allocs`) | 0.046 ms / 240 KB | **0.084 ms** / 243 KB | 4.016 ms / 1.45 MB | 32.193 ms / 116.3 MB |
+| 多态方法分派 (`10k calls`) | 0.041 ms / 48 B | **0.154 ms** / 2.6 KB | 3.477 ms / 6.8 KB | 26.148 ms / 73.6 MB |
+| List 构建与遍历 (`10k elems`) | 0.029 ms / 131 KB | **0.810 ms** / 1.87 MB | 3.036 ms / 1.29 MB | 8.052 ms / 11.0 MB |
+| 字符串拼接 (`2k concats`) | 0.313 ms / 8.06 MB | **0.304 ms** / 8.06 MB | 0.549 ms / 8.06 MB | 2.266 ms / 8.85 MB |
+| 高频异常 (`10k iters / 2.5k throws`) | 5.093 ms / 480 KB | 5.180 ms / 1.20 MB | **1.107 ms** / 2.0 KB | 168.780 ms / 21.0 MB |
 
-// IL 模式版本（需要类型注解）
-func sum_compiled() -> number {
-    total: number <- 0
-    for i: number <- 0, i < 1000000, i++ {
-        total <- total + i
-    }
-    return total
-}
+#### 2. 真实负载与预编译产物摊销
+
+- **真实负载**（Median 耗时）：
+  - JSON 序列化 1k 对象：IL `1.06 ms` / VM `2.67 ms` / Interpreter `11.64 ms`（C# `0.24 ms`）
+  - 5k 订单对象聚合：IL `4.07 ms` / VM `8.74 ms` / Interpreter `83.05 ms`（C# `0.034 ms`）
+  - 5k 集合过滤累加：IL `1.07 ms` / VM `4.42 ms` / Interpreter `9.81 ms`（C# `0.016 ms`）
+  - 2k 字符串格式化统计：IL `0.18 ms` / VM `2.37 ms` / Interpreter `5.03 ms`（C# `0.052 ms`）
+- **冷启动与编译摊销**（预构建 Release `Old8Lang.App.dll`）：
+  - 独立进程底噪 ~335 ms；短脚本（`N=100`）`-f` 最快（`337 ms` vs `-vm 354 ms` / `-il 362 ms`）；长循环（`N=50k`）起 `-il` 反超（`366 ms` vs `-vm 376 ms` / `-f 416 ms`）。
+  - 进程内预编译产物：`.o8b`（561 B）极短任务加载执行最快（`0.071 ms`）；持久化 IL `.dll`（2,560 B）从中等规模起反超（`50k` 循环 Load+Exec `0.374 ms`、热执行 `0.080 ms`）。
+
+#### 3. 复跑命令
+
+```bash
+# 先构建 Release 产物
+dotnet build Old8Lang.Benchmarks/Old8Lang.Benchmarks.csproj --configuration Release
+
+# 三端 + C# 全量分层基线报告（支持 --filter / --warmup / --rounds / --out）
+dotnet Old8Lang.Benchmarks/bin/Release/net10.0/Old8Lang.Benchmarks.dll --cross-mode-report --warmup 5 --rounds 7
+
+# BenchmarkDotNet 独立进程三端对照（支持透传 BDN 参数如 --filter）
+dotnet Old8Lang.Benchmarks/bin/Release/net10.0/Old8Lang.Benchmarks.dll --cross-mode --filter "*Object*"
+
+# 阶段 5 专项：真实负载 / 并发扩展 / 冷启动摊销 / 长时内存曲线
+dotnet Old8Lang.Benchmarks/bin/Release/net10.0/Old8Lang.Benchmarks.dll --phase5-suite
+dotnet Old8Lang.Benchmarks/bin/Release/net10.0/Old8Lang.Benchmarks.dll --phase5-suite --soak --minutes 30
 ```
-
-**性能结果**:
-- 解释模式: ~2.5 秒
-- IL 模式: ~0.5 秒 (5x 更快)
-- VM 模式: ~1.2 秒 (2x 更快)
-
-#### 测试 2: 递归计算（斐波那契数列 fib(35)）
-
-```old8lang
-func fibonacci(n: number) -> number {
-    if (n <= 1) {
-        return n
-    }
-    return fibonacci(n - 1) + fibonacci(n - 2)
-}
-```
-
-**性能结果**:
-- 解释模式: ~8.0 秒
-- IL 模式: ~1.5 秒 (5.3x 更快)
-- VM 模式: ~3.5 秒 (2.3x 更快)
-
-#### 测试 3: 字符串操作（拼接 10,000 次）
-
-```old8lang
-func string_concat() {
-    result <- ""
-    for i <- 0, i < 10000, i++ {
-        result <- result + "x"
-    }
-    return result
-}
-```
-
-**性能结果**:
-- 解释模式: ~1.8 秒
-- IL 模式: ~0.4 秒 (4.5x 更快)
-- VM 模式: ~0.9 秒 (2x 更快)
 
 ### 性能优化建议
 

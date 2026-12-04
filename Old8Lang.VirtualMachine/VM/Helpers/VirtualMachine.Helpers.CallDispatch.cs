@@ -52,7 +52,8 @@ public partial class VirtualMachine
         FunctionMetadata.FastParameterTypeKind[] fastTypeKinds,
         ClosureEnvironment? closureEnvironment,
         ConstantPool? closureConstantPool,
-        Instruction instruction)
+        Instruction instruction,
+        bool skipReceiverTypeCheck = false)
     {
         var locals = RentLocalsBuffer(function.LocalCount);
         var fastFrame = RentCallFrame(function, locals, function.LocalCount, usesPooledLocals: function.LocalCount > 0);
@@ -67,7 +68,7 @@ public partial class VirtualMachine
                 var argValue = Stack.Pop();
                 fastFrame.Locals[i] = argValue;
 
-                if (!hasFastTypeChecks)
+                if (!hasFastTypeChecks || (i == 0 && skipReceiverTypeCheck))
                 {
                     continue;
                 }
@@ -78,7 +79,11 @@ public partial class VirtualMachine
                     continue;
                 }
 
-                if (!FastTypeMatches(fastTypeKind, argValue))
+                bool matched = fastTypeKind == FunctionMetadata.FastParameterTypeKind.Other
+                    ? CheckTypeMatch(function.ParameterTypes[i], argValue)
+                    : FastTypeMatches(fastTypeKind, argValue);
+
+                if (!matched)
                 {
                     var expectedType = function.ParameterTypes[i];
                     var actualType = GetValueTypeName(argValue);
@@ -102,7 +107,7 @@ public partial class VirtualMachine
                     fastFrame.Locals[i] = argValue;
                 }
 
-                if (!hasFastTypeChecks)
+                if (!hasFastTypeChecks || (i == 0 && skipReceiverTypeCheck))
                 {
                     continue;
                 }
@@ -113,7 +118,11 @@ public partial class VirtualMachine
                     continue;
                 }
 
-                if (!FastTypeMatches(fastTypeKind, argValue))
+                bool matched = fastTypeKind == FunctionMetadata.FastParameterTypeKind.Other
+                    ? CheckTypeMatch(function.ParameterTypes[i], argValue)
+                    : FastTypeMatches(fastTypeKind, argValue);
+
+                if (!matched)
                 {
                     var expectedType = function.ParameterTypes[i];
                     var actualType = GetValueTypeName(argValue);
@@ -167,6 +176,12 @@ public partial class VirtualMachine
             if (TryResolveCallableFunction(frame, funcName, functionIndexHint, position, out var function, out var closureEnvironment,
                     out var closureConstantPool))
             {
+                if (frame.ClosureEnvironment is null or { IsEmpty: true } &&
+                    _globals.TryGetValue(funcName, out var callGlobalSlot))
+                {
+                    instruction.InlineCache = new GlobalCallInlineCache(callGlobalSlot, argCount, _globalsOwnerId);
+                }
+
                 if (!function.IsAsync &&
                     !function.IsGenerator &&
                     function.TryGetPositionalFastCallTypeKinds(argCount, out var fastTypeKinds) &&

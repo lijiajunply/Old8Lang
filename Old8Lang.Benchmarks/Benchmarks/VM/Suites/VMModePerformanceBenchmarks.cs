@@ -75,15 +75,15 @@ result <- run(20000)
     }
 
     [Benchmark(Description = "VM_ArithmeticLoop", Baseline = true)]
-    public void ArithmeticLoop()
+    public long ArithmeticLoop()
     {
-        ExecuteBytecode(_arithmeticLoopBytecode);
+        return ExecuteAndAssertGlobalInt(_arithmeticLoopBytecode, "sum", 1_249_975_000L);
     }
 
     [Benchmark(Description = "VM_DenseFunctionCall")]
-    public void DenseFunctionCall()
+    public long DenseFunctionCall()
     {
-        ExecuteBytecode(_denseFunctionCallBytecode);
+        return ExecuteAndAssertGlobalInt(_denseFunctionCallBytecode, "sum", 449_985_000L);
     }
 
     [Benchmark(Description = "VM_DefaultAndNamedArgs")]
@@ -93,8 +93,8 @@ result <- run(20000)
     }
 
     [Benchmark(Description = "VM_ObjectFieldAndMethodCall")]
-    public void ObjectFieldAndMethodCall()
+    public long ObjectFieldAndMethodCall()
     {
-        ExecuteBytecode(_objectFieldAndMethodCallBytecode);
+        return ExecuteAndAssertGlobalInt(_objectFieldAndMethodCallBytecode, "result", 20_000L);
     }
 }

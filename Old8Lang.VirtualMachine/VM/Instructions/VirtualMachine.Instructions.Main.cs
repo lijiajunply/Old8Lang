@@ -458,6 +458,9 @@ public partial class VirtualMachine
 
     // === 辅助方法 ===
 
+    private static readonly System.Buffers.SearchValues<char> ComplexTypeChars =
+        System.Buffers.SearchValues.Create("&|?< ");
+
     /// <summary>
     /// 类型化值快速类型匹配（零装箱处理基础类型，复杂/泛型/自定义类型回落到 <see cref="CheckTypeMatch(string, object?)"/>）。
     /// </summary>
@@ -499,6 +502,26 @@ public partial class VirtualMachine
                        val.ObjectRef is IDictionary or AST.Expression.Value.DictionaryLangValue;
             case "tuple":
                 return val.Kind == VmValueKind.Object && val.ObjectRef is Tuple<object?, object?>;
+        }
+
+        // 自定义类 / 接口 / Mixin 零分配快速路径（使用预计算 ClassInstanceLayout）
+        if (val.Kind == VmValueKind.Object &&
+            val.ObjectRef is BytecodeObjectInstance bObj &&
+            bObj.Layout is { } bLayout &&
+            typeName.AsSpan().IndexOfAny(ComplexTypeChars) < 0)
+        {
+            if (bLayout.IsAssignableTo(typeName))
+            {
+                return true;
+            }
+
+            if (typeName.Equals("any", StringComparison.OrdinalIgnoreCase) ||
+                typeName.Equals("object", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+
+            return false;
         }
 
         return CheckTypeMatch(typeName, val.ToObject());
