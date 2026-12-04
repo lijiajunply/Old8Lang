@@ -348,8 +348,8 @@ public static class Phase5WorkloadRunner
     }
 
     private static string JsonText(object? value) => value is LangValueType langValue
-        ? (string)langValue.GetValue()
-        : (string)value!;
+        ? (string?)langValue.GetValue() ?? string.Empty
+        : (string?)value ?? string.Empty;
 
     private static void ValidateJson(string json, int expectedId)
     {

@@ -157,8 +157,9 @@ public class VMPerformanceSmokeTests(ITestOutputHelper output)
         Assert.Equal(20_000, GetIntValue(result));
         Assert.True(elapsed.TotalMilliseconds < 500,
             $"ObjectFieldAndMethodCallHotPath 超出 smoke 上限: {elapsed.TotalMilliseconds:F1}ms (上限 500ms)");
-        Assert.True(allocated < 2L * 1024 * 1024,
-            $"ObjectFieldAndMethodCallHotPath 分配超限: {allocated / 1024.0:F1}KB (上限 2MB)");
+        // 阶段 2 字段槽位化与 CallMethod 快路径内联后实测 ~5KB（原 1,186KB），粗阈值取 256KB 拦截退回装箱/闭包分配的回归
+        Assert.True(allocated < 256L * 1024,
+            $"ObjectFieldAndMethodCallHotPath 分配超限: {allocated / 1024.0:F1}KB (上限 256KB)");
     }
 
     /// <summary>

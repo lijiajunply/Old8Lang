@@ -20,16 +20,24 @@ namespace Old8Lang.Bytecode.VM;
 /// </summary>
 public partial class VirtualMachine : IVirtualMachine
 {
-    // 使用 ThreadLocal 为每个线程创建独立的栈和调用栈
-    private readonly ThreadLocal<VmStack> _threadStack = new(() => new VmStack());
-    private readonly ThreadLocal<Stack<CallFrame>> _threadCallStack = new(() => new Stack<CallFrame>());
-    private readonly ThreadLocal<Stack<ExceptionHandler>> _threadExceptionHandlers = new(() => new Stack<ExceptionHandler>());
+    private sealed class ThreadExecutionState
+    {
+        public readonly VmStack Stack = new();
+        public readonly Stack<CallFrame> CallStack = new();
+        public readonly Stack<ExceptionHandler> ExceptionHandlers = new();
+    }
 
-    // CallFrame 对象池：复用帧实例，减少 GC 压力（每线程独立，最多缓存 32 个）
-    private readonly ThreadLocal<Stack<CallFrame>> _threadFramePool = new(() => new Stack<CallFrame>(32));
-    // 小型局部变量槽位缓冲池：每线程独立，复用已清零的 VmValue[16]，避免高频调用走 ArrayPool.Shared 与二次清零
+    // 主线程直接命中普通实例字段，跨线程按需落入字典（零 ThreadLocal<T> Finalizer 与槽位表泄漏）
+    private readonly int _ownerThreadId = Environment.CurrentManagedThreadId;
+    private readonly ThreadExecutionState _ownerState = new();
+    private ConcurrentDictionary<int, ThreadExecutionState>? _otherThreadStates;
+
+    // 帧与小型局部变量槽位池：跨 VM 实例按线程静态复用（零 ThreadLocal<T> 分配与泄漏）
     private const int ThreadLocalLocalsBucketSize = 16;
-    private readonly ThreadLocal<Stack<VmValue[]>> _threadLocalsPool = new(() => new Stack<VmValue[]>(32));
+    [ThreadStatic]
+    private static Stack<CallFrame>? s_threadFramePool;
+    [ThreadStatic]
+    private static Stack<VmValue[]>? s_threadLocalsPool;
 
     // 线程安全的全局变量表：名字 -> 槽位。
     // 槽位解析结果会被指令缓存（见 GlobalSlot），热路径不再按名字查表。
@@ -43,10 +51,28 @@ public partial class VirtualMachine : IVirtualMachine
     private readonly ConcurrentDictionary<ClassMetadata, ClassInstanceLayout> _classLayoutCache = new(ReferenceEqualityComparer.Instance);
     private readonly ConcurrentDictionary<(string ModuleName, string SymbolName), object> _moduleSymbolCache;
 
+    private ThreadExecutionState GetThreadState()
+    {
+        int currentId = Environment.CurrentManagedThreadId;
+        if (currentId == _ownerThreadId)
+        {
+            return _ownerState;
+        }
+
+        var map = _otherThreadStates;
+        if (map == null)
+        {
+            var created = new ConcurrentDictionary<int, ThreadExecutionState>();
+            map = Interlocked.CompareExchange(ref _otherThreadStates, created, null) ?? created;
+        }
+
+        return map.GetOrAdd(currentId, static _ => new ThreadExecutionState());
+    }
+
     // 便捷属性，获取当前线程的栈
-    private VmStack Stack => _threadStack.Value!;
-    private Stack<CallFrame> CallStack => _threadCallStack.Value!;
-    private Stack<ExceptionHandler> ExceptionHandlers => _threadExceptionHandlers.Value!;
+    private VmStack Stack => GetThreadState().Stack;
+    private Stack<CallFrame> CallStack => GetThreadState().CallStack;
+    private Stack<ExceptionHandler> ExceptionHandlers => GetThreadState().ExceptionHandlers;
 
     // Task 管理
     private readonly Dictionary<int, TaskLangValue> _tasks = new();
@@ -392,10 +418,10 @@ public partial class VirtualMachine : IVirtualMachine
     /// <summary>
     /// 从线程本地池租借 CallFrame（如池为空则新建），并用指定参数初始化
     /// </summary>
-    private CallFrame RentCallFrame(FunctionMetadata function, VmValue[] locals, int localCount, bool usesPooledLocals)
+    private static CallFrame RentCallFrame(FunctionMetadata function, VmValue[] locals, int localCount, bool usesPooledLocals)
     {
-        var pool = _threadFramePool.Value!;
-        if (pool.Count > 0)
+        var pool = s_threadFramePool;
+        if (pool is { Count: > 0 })
         {
             var frame = pool.Pop();
             frame.ReinitializeFromPool(function, locals, localCount, usesPooledLocals);
@@ -408,17 +434,17 @@ public partial class VirtualMachine : IVirtualMachine
     /// <summary>
     /// 将 CallFrame 归还到线程本地池（上限 32 个，超出则丢弃）
     /// </summary>
-    private void ReturnCallFrame(CallFrame frame)
+    private static void ReturnCallFrame(CallFrame frame)
     {
         frame.ClearForPool();
-        var pool = _threadFramePool.Value!;
+        var pool = s_threadFramePool ??= new Stack<CallFrame>(32);
         if (pool.Count < 32)
         {
             pool.Push(frame);
         }
     }
 
-    private VmValue[] RentLocalsBuffer(int localCount)
+    private static VmValue[] RentLocalsBuffer(int localCount)
     {
         if (localCount <= 0)
         {
@@ -427,8 +453,8 @@ public partial class VirtualMachine : IVirtualMachine
 
         if (localCount <= ThreadLocalLocalsBucketSize)
         {
-            var pool = _threadLocalsPool.Value!;
-            if (pool.Count > 0)
+            var pool = s_threadLocalsPool;
+            if (pool is { Count: > 0 })
             {
                 return pool.Pop();
             }
@@ -441,7 +467,7 @@ public partial class VirtualMachine : IVirtualMachine
         return buffer;
     }
 
-    private void ReturnLocalsBuffer(CallFrame frame)
+    private static void ReturnLocalsBuffer(CallFrame frame)
     {
         if (!frame.UsesPooledLocals || frame.LocalCount <= 0)
         {
@@ -451,7 +477,7 @@ public partial class VirtualMachine : IVirtualMachine
         Array.Clear(frame.Locals, 0, frame.LocalCount);
         if (frame.Locals.Length == ThreadLocalLocalsBucketSize)
         {
-            var pool = _threadLocalsPool.Value!;
+            var pool = s_threadLocalsPool ??= new Stack<VmValue[]>(32);
             if (pool.Count < 32)
             {
                 pool.Push(frame.Locals);

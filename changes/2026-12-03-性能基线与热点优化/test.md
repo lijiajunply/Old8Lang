@@ -143,6 +143,57 @@ dotnet test Old8Lang.Tests/Old8Lang.Tests.csproj --configuration Release --filte
   - [cross_mode_phase4-il-collection_20261204_090152.md](artifacts/cross_mode_phase4-il-collection_20261204_090152.md)、[cross_mode_phase4-il-closure_20261204_090155.md](artifacts/cross_mode_phase4-il-closure_20261204_090155.md)
   - 全量 `Old8Lang.Tests.Compiler` + `Old8Lang.Tests.Architecture`：**2,246 通过 / 0 失败 / 3 既有跳过**（含 `NativeCollectionMethodBridgeTests` 与持久化 DLL 全部 30/30 通过）。
 
+### 阶段 5：真实负载、并发扩展性、冷启动与 30 分钟长时内存测试（2026-12-04）
+
+- **复跑命令**：
+  ```bash
+  dotnet Old8Lang.Benchmarks/bin/Release/net10.0/Old8Lang.Benchmarks.dll --phase5-suite
+  dotnet Old8Lang.Benchmarks/bin/Release/net10.0/Old8Lang.Benchmarks.dll --phase5-suite --soak --minutes 30 --interval-sec 60
+  ```
+- **5.1 真实负载三端与 C# 对照**（产物：[phase5_realworld_20261204_095107.md](artifacts/phase5_realworld_20261204_095107.md)）：
+
+| 场景 | C# Native | IL Hot | VM Hot | Interpreter Hot | 校验 |
+|---|---:|---:|---:|---:|---|
+| `RealWorld_JsonSerialize_1k` | 0.237 ms / 119 KB | **1.056 ms** / 674 KB | 2.670 ms / 1.29 MB | 11.643 ms / 8.71 MB | OK |
+| `RealWorld_ObjectAggregate_5k` | 0.034 ms / 160 KB | **4.072 ms** / 4.53 MB | 8.742 ms / 1.30 MB | 83.046 ms / 66.18 MB | OK (240,000) |
+| `RealWorld_CollectionFilterSum_5k` | 0.016 ms / 37 KB | **1.069 ms** / 1.59 MB | 4.418 ms / 804 KB | 9.809 ms / 7.91 MB | OK (8,331,666) |
+| `RealWorld_StringFormatParse_2k` | 0.052 ms / 242 KB | **0.181 ms** / 724 KB | 2.366 ms / 985 KB | 5.027 ms / 3.37 MB | OK (38,518) |
+
+- **5.2 VM 并发扩展性（Channel MPMC，全进程精确分配 `GC.GetTotalAllocatedBytes(true)`）**（产物：[phase5_concurrency_20261204_095019.md](artifacts/phase5_concurrency_20261204_095019.md)）：
+  - **Strong Scaling（固定总量 40,000 消息）**：1P+1C `1.03M msg/s` (P50 38.95 ms) → 2P+2C `1.66M msg/s` (P50 24.04 ms, **1.62×**) → 4P+4C `1.68M msg/s` (P50 23.83 ms, P99 25.05 ms) → 8P+8C `1.69M msg/s` (P50 23.64 ms, P99 30.08 ms)；全进程分配 166–207 B/msg，消息完整性 100% PASS。
+  - **Weak Scaling（固定 10k/worker）**：1P+1C 10k (7.85 ms, 1.27M msg/s) → 2P+2C 20k (12.72 ms, 1.57M msg/s) → 4P+4C 40k (25.53 ms, 1.57M msg/s) → 8P+8C 80k (51.59 ms, 1.55M msg/s)，吞吐平稳无塌陷。
+- **5.3 冷启动与预编译产物摊销**（产物：[phase5_startup_20261204_095124.md](artifacts/phase5_startup_20261204_095124.md)）：
+  - 独立预构建 Release CLI（`dotnet Old8Lang.App.dll`）：固定底噪 ~335 ms；`Short_100` `-f` 最快（337.2 ms vs `-vm` 353.5 ms / `-il` 362.3 ms）；`Long_50k` 起 `-il` 反超（365.5 ms vs `-vm` 375.7 ms / `-f` 415.9 ms）。
+  - 进程内预编译产物：`.o8b`（561 B）极短任务加载+执行 `0.071 ms`；持久化 IL `.dll`（2,560 B）从 `Medium_5k` 起反超（`Long_50k` Load+Exec `0.374 ms`、热执行 `0.0795 ms`，比 `.o8b` 的 `6.540 ms` 快 82×）。
+- **5.4 30 分钟稳定负载内存曲线与泄漏定位**（产物：[phase5_soak_30min_20261204_095230.md](artifacts/phase5_soak_30min_20261204_095230.md)、[CSV](artifacts/phase5_soak_30min_20261204_095230.csv)）：
+  - **30 分钟首轮实测**（13.94M VM + 13.94M IL + 697k MPMC 批次，100% 结果校验通过）：托管存活量从 t=0s `1.44 MB` 线性增长至 t=1800s `5,827.74 MB`（WorkingSet `5,581.41 MB`）。
+  - **保留根分析与分级处置**：
+    1. **已修复（本任务相关）**：`VirtualMachine` 每实例持有 5 个 `ThreadLocal<T>` 字段导致海量 Finalizer 积压与槽位表扩张 → 改为 `_ownerThreadId` 单线程快路径 + 跨线程按需字典 + 静态 `[ThreadStatic]` 帧/槽位池；2 分钟复测（[phase5_soak_2min_20261204_191151.md](artifacts/phase5_soak_2min_20261204_191151.md)）中 t=120s Heap 从 `588.39 MB` 降至 `424.94 MB`，WorkingSet 从 `564.66 MB` 降至 `403.55 MB`，Gen1 GC 从 `3,208` 降至 `930`。
+    2. **已记入 `changes/Todo.md`（并发库既有架构问题，不顺手越界修改）**：剩余线性增长（~2.2 KB/已结束 `spawn` 线程）来自 `Old8Lang.Concurrency/Concurrency/ResourceManager.cs` 静态 `Threads`/`ThreadPayloads`/`ResourceTypes` 字典在 `Join()` 后未自动回收未显式 `Dispose` 的线程资源。
+
+### 阶段 6：最终全量对比、回归门禁与收尾（2026-12-04）
+
+- **全量 10 场景最终对比产物**：[cross_mode_final-after-all-opts_20261204_095204.md](artifacts/cross_mode_final-after-all-opts_20261204_095204.md)
+  - 关键优化净收益汇总（对比阶段 1 基线，零退化）：
+    - VM `ObjectFieldAndMethod_20k`：耗时 **-43.9%**（7.69 → 4.31 ms），分配 **-99.5%**（1.19 MB → 5.9 KB）
+    - VM `ObjectCreateAndField_10k`：耗时 **-72.4%**（14.53 → 4.02 ms），分配 **-89.5%**（13.83 → 1.45 MB）
+    - VM `PolymorphicDispatch_10k`：耗时 **-71.8%**（12.31 → 3.48 ms），分配 **-99.9%**（5.11 MB → 6.8 KB）
+    - VM `FunctionCall_8Args_30k`：耗时 **-19.7%**（10.42 → 8.36 ms）
+    - VM `ClosureCall_8Captures_50k`：耗时 **-19.6%**（14.90 → 11.98 ms）
+    - VM `ClosureCreateAndCall_10k`：耗时 **-27.7%**（4.40 → 3.18 ms），分配 **-15.9%**（2.00 → 1.68 MB）
+    - VM `ArithmeticLoop_50k`：耗时 **-35.8%**（10.16 → 6.52 ms）
+    - IL `CollectionList_10k`：耗时 **-99.95%（2,093×）**（1,695.57 → 0.81 ms），分配 **-99.97%**（6.01 GB → 1.87 MB）
+- **门禁与文档**：
+  - `VMPerformanceSmokeTests.ObjectFieldAndMethodCallHotPath` 分配粗阈值由 2 MB 收紧至 256 KB（实测 ~5 KB 的 50 倍粗阈值），防止退回装箱/闭包提升。
+  - `Docs/PERFORMANCE_GUIDE.md` 已替换为 2026-12-04 实测数据、适用条件与复跑命令；未改动公开语法与 API，故不写 `Docs/CHANGELOG.md`。
+- **全量回归结果**：
+  - `dotnet build Old8Lang.sln --configuration Release`：**0 警告，0 错误**（全部 22 个程序集）
+  - xUnit 默认档（`Old8Lang.Tests`）：**7,501 通过 / 0 失败 / 3 既有跳过**（49 s）
+  - xUnit Architecture + VM 冒烟 + `CyclicBarrier` 复核：**100% 通过**
+  - xUnit 性能档（`Old8Lang.Tests.VirtualMachine.Performance`）：**79/79 通过**（`MemoryUsage_LargeArray_MemoryScales` 独立复核通过，并发 soak 期间的负差值为 GC 噪声）
+  - `Old8Lang.Benchmarks` 单元测试：**36/36 通过**
+  - `.old8` 端到端脚本（四套全量通过）：`run_syntax_tests.sh` **91/91**、`run_interpreter_tests.sh` **190/190**、`run_compiler_tests.sh` **155/155**、`run_vm_tests.sh` **80/80**。
+
 ### 审查修复：真实负载基准结果校验
 
 - 真实负载各后端失败或 IL 编译失败时返回非零退出码；JSON 场景验证最后一条记录的 id、qty、price，C# 基准验证每条记录。此校验不能证明前 999 条 Old8Lang JSON 均正确。
