@@ -92,6 +92,11 @@ public static class ResourceManager
     private static int _cancellationTokenSourceIdCounter;
     private static int _threadIdCounter;
 
+    // 裸 ID 线程路径的惰性空闲清理参数
+    private const int CompletedThreadCleanupThreshold = 1024;
+    private static readonly long CompletedThreadCleanupIntervalTicks = TimeSpan.FromSeconds(60).Ticks;
+    private static long _lastCompletedThreadCleanupTicks;
+
     #region 辅助方法
 
     /// <summary>
@@ -675,17 +680,51 @@ public static class ResourceManager
     #region Thread
 
     /// <summary>
-    /// 创建线程
+    /// 分配一个新的单调递增线程 ID（不向全局静态字典登记，供由对象自身管理生命周期的托管线程使用）。
+    /// </summary>
+    public static int AllocateThreadId() => Interlocked.Increment(ref _threadIdCounter);
+
+    /// <summary>
+    /// 创建线程（裸 ID 路径：向静态资源表登记，适用于 <c>OpCode.ThreadCreate</c> 等按整型 ID 索引的调用方）。
     /// </summary>
     /// <param name="action">线程执行的动作</param>
     /// <returns>线程ID</returns>
     public static int CreateThread(Action action)
     {
-        var id = Interlocked.Increment(ref _threadIdCounter);
+        TryCleanupIdleCompletedThreads();
+        var id = AllocateThreadId();
         var threadWrapper = new VMThreadWrapper(action);
         Threads[id] = new ResourceWrapper<VMThreadWrapper>(threadWrapper);
         ResourceTypes[id] = ResourceType.Thread;
         return id;
+    }
+
+    private static void TryCleanupIdleCompletedThreads()
+    {
+        if (Threads.Count < CompletedThreadCleanupThreshold)
+        {
+            return;
+        }
+
+        var nowTicks = DateTime.UtcNow.Ticks;
+        var lastTicks = Volatile.Read(ref _lastCompletedThreadCleanupTicks);
+        if (nowTicks - lastTicks < CompletedThreadCleanupIntervalTicks)
+        {
+            return;
+        }
+
+        if (Interlocked.CompareExchange(ref _lastCompletedThreadCleanupTicks, nowTicks, lastTicks) != lastTicks)
+        {
+            return;
+        }
+
+        foreach (var (id, wrapper) in Threads)
+        {
+            if (wrapper.Resource.IsCompleted && wrapper.IsIdle)
+            {
+                DisposeThread(id);
+            }
+        }
     }
 
     /// <summary>
@@ -920,7 +959,8 @@ public static class ResourceManager
             }
         }
 
-        // 清理所有 Thread
+        // 清理所有 Thread 与负载
+        ThreadPayloads.Clear();
         foreach (var (id, _) in Threads)
         {
             if (Threads.TryRemove(id, out var removedWrapper))

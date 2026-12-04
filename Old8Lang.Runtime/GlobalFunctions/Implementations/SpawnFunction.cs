@@ -241,25 +241,12 @@ public sealed class SpawnFunction : BaseGlobalFunction
         // 启动工作线程前开启全局槽位并发无撕裂保护
         vm.EnableConcurrentGlobals();
 
-        // 使用一个包装器来存储 threadId，以便在 lambda 中使用
-        int[] threadIdHolder = new int[1];
+        // 创建托管线程包装器（不向 ResourceManager 全局静态字典登记，随 VMThreadLangValue 由 GC 自动回收）
+        var threadId = Old8Lang.Concurrency.ResourceManager.AllocateThreadId();
+        var wrapper = new Old8Lang.Concurrency.VMThreadWrapper(() =>
+            vm.ExecuteFunctionObjectInWorker(funcObj, funcArgs));
 
-        // 创建线程（不自动启动，由用户调用 Start() 启动）
-        var threadId = Old8Lang.Concurrency.ResourceManager.CreateThread(() =>
-        {
-            // 在新线程中执行函数并获取返回值
-            var result = vm.ExecuteFunctionObjectInWorker(funcObj, funcArgs);
-            // 设置线程结果
-            Old8Lang.Concurrency.ResourceManager.SetThreadResult(threadIdHolder[0], result);
-        });
-
-        // 保存 threadId 到包装器中
-        threadIdHolder[0] = threadId;
-
-        // 登记负载：Retry 需要重新执行同一个函数对象与参数
-        Old8Lang.Concurrency.ResourceManager.RegisterThreadPayload(threadId, funcObj, funcArgs);
-
-        // 返回 VMThreadLangValue
-        return new VMThreadLangValue(threadId);
+        // 返回 VMThreadLangValue（附带重试负载供 Retry 使用）
+        return new VMThreadLangValue(threadId, wrapper, (funcObj, funcArgs));
     }
 }

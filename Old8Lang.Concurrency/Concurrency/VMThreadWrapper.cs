@@ -7,7 +7,8 @@ public class VMThreadWrapper : IDisposable
 {
     private const int BootstrapDedicatedThreadCount = 16;
     private const int StartupFallbackTimeoutMs = 2;
-    private readonly Action _action;
+    private Action? _action;
+    private Func<object?>? _func;
     private readonly TaskCompletionSource<object?> _completionSource =
         new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly bool _preferDedicatedThread;
@@ -24,13 +25,24 @@ public class VMThreadWrapper : IDisposable
     private static int _activeExecutionUnits;
 
     /// <summary>
-    /// 构造函数
+    /// 构造函数（无返回值动作）
     /// </summary>
     /// <param name="action">线程执行的动作</param>
     /// <param name="preferDedicatedThread">是否优先使用独立线程</param>
     public VMThreadWrapper(Action action, bool preferDedicatedThread = false)
     {
         _action = action ?? throw new ArgumentNullException(nameof(action));
+        _preferDedicatedThread = preferDedicatedThread;
+    }
+
+    /// <summary>
+    /// 构造函数（有返回值函数）
+    /// </summary>
+    /// <param name="func">线程执行的函数，其返回值直接作为线程结果</param>
+    /// <param name="preferDedicatedThread">是否优先使用独立线程</param>
+    public VMThreadWrapper(Func<object?> func, bool preferDedicatedThread = false)
+    {
+        _func = func ?? throw new ArgumentNullException(nameof(func));
         _preferDedicatedThread = preferDedicatedThread;
     }
 
@@ -44,9 +56,11 @@ public class VMThreadWrapper : IDisposable
             return;
         }
 
-        // 取消请求在启动前到达：不执行动作，直接以「线程被取消」结束（协作式取消，与解释器语义一致）
+        // 取消请求在启动前到达：不执行动作，释放委托引用，直接以「线程被取消」结束（协作式取消，与解释器语义一致）
         if (Volatile.Read(ref _cancelRequested) != 0)
         {
+            Volatile.Write(ref _action, null);
+            Volatile.Write(ref _func, null);
             Volatile.Write(ref _status, StatusCompleted);
             _completionSource.TrySetException(new OperationCanceledException("线程被取消"));
             return;
@@ -162,6 +176,14 @@ public class VMThreadWrapper : IDisposable
     public void Dispose()
     {
         if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
+        // 若线程尚未启动，释放对入口委托（及其捕获的 VM/闭包）的强引用；
+        // 若已启动，RunCore 已将委托移入局部栈变量，不受影响。
+        if (Volatile.Read(ref _started) == 0)
+        {
+            Volatile.Write(ref _action, null);
+            Volatile.Write(ref _func, null);
+        }
+
         GC.SuppressFinalize(this);
     }
 
@@ -172,12 +194,28 @@ public class VMThreadWrapper : IDisposable
             return;
         }
 
+        // 将入口委托移入局部栈变量并清空字段，执行完毕退出栈帧后立刻解除对 VM 与闭包的强引用
+        var action = Interlocked.Exchange(ref _action, null);
+        var func = Interlocked.Exchange(ref _func, null);
+
         Interlocked.Increment(ref _activeExecutionUnits);
         using var executionUnitScope = VMExecutionUnitContext.EnterNewScope();
         try
         {
-            _action();
-            _completionSource.TrySetResult(null);
+            if (func is not null)
+            {
+                var result = func();
+                _completionSource.TrySetResult(result);
+            }
+            else if (action is not null)
+            {
+                action();
+                _completionSource.TrySetResult(null);
+            }
+            else
+            {
+                _completionSource.TrySetResult(null);
+            }
         }
         catch (Exception ex)
         {

@@ -105,15 +105,19 @@ public class CallFrame
     }
 
     /// <summary>
-    /// 归还对象池前清理持有的引用（防止 GC root 泄漏）
+    /// 归还对象池前清理持有的引用（防止 [ThreadStatic] 帧池作为 GC root 滞留 FunctionMetadata/GlobalSlot/Locals）
     /// </summary>
     internal void ClearForPool()
     {
+        Function = null!;
+        Locals = Array.Empty<VmValue>();
+        LocalCount = 0;
+        UsesPooledLocals = false;
         Arguments = null;
         ClosureEnvironment = null;
         ConstantPool = null;
         Caller = null;
-        // Function/Locals/LocalCount/UsesPooledLocals 在 ReinitializeFromPool 时会被覆盖，无需清空
+        ProfileSample = null;
     }
 
     /// <summary>是否存在待执行的 defer 指令</summary>

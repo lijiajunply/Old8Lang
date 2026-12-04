@@ -1,4 +1,5 @@
 using System.Reflection.Emit;
+using System.Runtime.ExceptionServices;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
@@ -68,30 +69,22 @@ public class VmThreadThenMethod : BaseInstanceMethod
         var continuation = arguments[0];
         var vm = VMContext.CurrentVM ?? throw new InvalidOperationException("VM 上下文未初始化");
 
-        var threadIdHolder = new int[1];
-        var nextThreadId = ResourceManager.CreateThread(() =>
+        var nextThreadId = ResourceManager.AllocateThreadId();
+        var wrapper = new VMThreadWrapper(() =>
         {
-            try
-            {
-                var result = thread.Join();
-                var next = vm.ExecuteFunctionObjectInWorker(continuation, [result]);
+            var result = thread.Join();
+            var next = vm.ExecuteFunctionObjectInWorker(continuation, [result]);
 
-                if (next is not VMThreadLangValue nextThread)
-                {
-                    throw new InvalidOperationException("Then 的 continuation 函数必须返回一个 Thread");
-                }
-
-                nextThread.Start();
-                ResourceManager.SetThreadResult(threadIdHolder[0], nextThread.Join());
-            }
-            catch (Exception ex)
+            if (next is not VMThreadLangValue nextThread)
             {
-                ResourceManager.SetThreadException(threadIdHolder[0], ex);
+                throw new InvalidOperationException("Then 的 continuation 函数必须返回一个 Thread");
             }
+
+            nextThread.Start();
+            return nextThread.Join();
         });
 
-        threadIdHolder[0] = nextThreadId;
-        return new VMThreadLangValue(nextThreadId);
+        return new VMThreadLangValue(nextThreadId, wrapper);
     }
 }
 
@@ -134,27 +127,18 @@ public class VmThreadWithTimeoutMethod : BaseInstanceMethod
         }
 
         var timeoutMs = Convert.ToInt32(arguments[0]);
-        var threadIdHolder = new int[1];
-
-        var timeoutThreadId = ResourceManager.CreateThread(() =>
+        var timeoutThreadId = ResourceManager.AllocateThreadId();
+        var wrapper = new VMThreadWrapper(() =>
         {
-            try
+            if (!thread.WaitCompletion(timeoutMs))
             {
-                if (!ResourceManager.WaitThreadCompletion(thread.ThreadId, timeoutMs))
-                {
-                    throw new TimeoutException($"线程等待超时（{timeoutMs}ms）");
-                }
+                throw new TimeoutException($"线程等待超时（{timeoutMs}ms）");
+            }
 
-                ResourceManager.SetThreadResult(threadIdHolder[0], thread.Join());
-            }
-            catch (Exception ex)
-            {
-                ResourceManager.SetThreadException(threadIdHolder[0], ex);
-            }
+            return thread.Join();
         });
 
-        threadIdHolder[0] = timeoutThreadId;
-        return new VMThreadLangValue(timeoutThreadId);
+        return new VMThreadLangValue(timeoutThreadId, wrapper);
     }
 }
 
@@ -199,16 +183,15 @@ public class VmThreadRetryMethod : BaseInstanceMethod
         var retryCount = Convert.ToInt32(arguments[0]);
         var delayMs = arguments.Length > 1 ? Convert.ToInt32(arguments[1]) : 0;
 
-        if (!ResourceManager.TryGetThreadPayload(thread.ThreadId, out var funcObject, out var funcArguments))
+        if (!thread.TryGetRetryPayload(out var funcObject, out var funcArguments))
         {
             throw new InvalidOperationException(
                 "Retry 只能用于 spawn(...) 创建的线程（找不到可重新执行的函数）");
         }
 
         var vm = VMContext.CurrentVM ?? throw new InvalidOperationException("VM 上下文未初始化");
-        var threadIdHolder = new int[1];
-
-        var retryThreadId = ResourceManager.CreateThread(() =>
+        var retryThreadId = ResourceManager.AllocateThreadId();
+        var wrapper = new VMThreadWrapper(() =>
         {
             Exception? lastException = null;
 
@@ -216,9 +199,7 @@ public class VmThreadRetryMethod : BaseInstanceMethod
             {
                 try
                 {
-                    var result = vm.ExecuteFunctionObjectInWorker(funcObject, funcArguments);
-                    ResourceManager.SetThreadResult(threadIdHolder[0], result);
-                    return;
+                    return vm.ExecuteFunctionObjectInWorker(funcObject, funcArguments);
                 }
                 catch (Exception ex)
                 {
@@ -231,12 +212,15 @@ public class VmThreadRetryMethod : BaseInstanceMethod
                 }
             }
 
-            ResourceManager.SetThreadException(threadIdHolder[0],
-                lastException ?? new Exception("线程执行失败，重试次数耗尽"));
+            if (lastException is not null)
+            {
+                ExceptionDispatchInfo.Capture(lastException).Throw();
+            }
+
+            throw new Exception("线程执行失败，重试次数耗尽");
         });
 
-        threadIdHolder[0] = retryThreadId;
-        return new VMThreadLangValue(retryThreadId);
+        return new VMThreadLangValue(retryThreadId, wrapper, (funcObject, funcArguments));
     }
 }
 
@@ -273,7 +257,7 @@ public class VmThreadCancelMethod : BaseInstanceMethod
             throw new ArgumentException($"实例必须是 VMThreadLangValue，实际是 {instance?.GetType().Name}");
         }
 
-        ResourceManager.CancelThread(thread.ThreadId);
+        thread.Cancel();
         return new VoidLangValue();
     }
 }
