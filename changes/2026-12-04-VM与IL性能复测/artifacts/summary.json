@@ -1,0 +1,1522 @@
+[
+  {
+    "Scenario": "ArithmeticLoop_50k",
+    "Backend": "Frontend",
+    "Phase": "ParseAST",
+    "MedianOfMediansMs": 0.0248,
+    "MinRoundMedianMs": 0.0241,
+    "MaxRoundMedianMs": 0.0255,
+    "MedianAllocatedBytes": 31192,
+    "RoundMediansMs": [
+      0.0255,
+      0.0248,
+      0.0241
+    ],
+    "RoundCvPercent": [
+      7.598883901671577,
+      7.6501580908872855,
+      5.607083549672127
+    ]
+  },
+  {
+    "Scenario": "ArithmeticLoop_50k",
+    "Backend": "VM",
+    "Phase": "CompileBytecode",
+    "MedianOfMediansMs": 0.0223,
+    "MinRoundMedianMs": 0.0222,
+    "MaxRoundMedianMs": 0.0248,
+    "MedianAllocatedBytes": 21416,
+    "RoundMediansMs": [
+      0.0248,
+      0.0223,
+      0.0222
+    ],
+    "RoundCvPercent": [
+      12.237400286677817,
+      9.434934654917141,
+      23.29590342343596
+    ]
+  },
+  {
+    "Scenario": "ArithmeticLoop_50k",
+    "Backend": "IL",
+    "Phase": "CompileIL",
+    "MedianOfMediansMs": 0.2064,
+    "MinRoundMedianMs": 0.2062,
+    "MaxRoundMedianMs": 0.209,
+    "MedianAllocatedBytes": 110672,
+    "RoundMediansMs": [
+      0.209,
+      0.2064,
+      0.2062
+    ],
+    "RoundCvPercent": [
+      3.7183731590952442,
+      5.332250895833257,
+      3.6020088048934626
+    ]
+  },
+  {
+    "Scenario": "ArithmeticLoop_50k",
+    "Backend": "CSharp",
+    "Phase": "HotExecute",
+    "MedianOfMediansMs": 0.0232,
+    "MinRoundMedianMs": 0.0228,
+    "MaxRoundMedianMs": 0.027,
+    "MedianAllocatedBytes": 40,
+    "RoundMediansMs": [
+      0.0232,
+      0.027,
+      0.0228
+    ],
+    "RoundCvPercent": [
+      81.95508882785289,
+      36.18974359169911,
+      40.26326606601053
+    ]
+  },
+  {
+    "Scenario": "ArithmeticLoop_50k",
+    "Backend": "IL",
+    "Phase": "HotExecute",
+    "MedianOfMediansMs": 0.1087,
+    "MinRoundMedianMs": 0.1062,
+    "MaxRoundMedianMs": 0.114,
+    "MedianAllocatedBytes": 2616,
+    "RoundMediansMs": [
+      0.1062,
+      0.114,
+      0.1087
+    ],
+    "RoundCvPercent": [
+      15.051076150043269,
+      11.565336717943142,
+      12.669200089967731
+    ]
+  },
+  {
+    "Scenario": "ArithmeticLoop_50k",
+    "Backend": "VM",
+    "Phase": "HotExecute",
+    "MedianOfMediansMs": 3.9599,
+    "MinRoundMedianMs": 3.9439,
+    "MaxRoundMedianMs": 4.0015,
+    "MedianAllocatedBytes": 480,
+    "RoundMediansMs": [
+      4.0015,
+      3.9599,
+      3.9439
+    ],
+    "RoundCvPercent": [
+      64.8221657849436,
+      77.55106836178629,
+      2.58685719342472
+    ]
+  },
+  {
+    "Scenario": "ArithmeticLoop_50k",
+    "Backend": "VM",
+    "Phase": "ConstructAndExecute",
+    "MedianOfMediansMs": 3.984,
+    "MinRoundMedianMs": 3.9736,
+    "MaxRoundMedianMs": 3.987,
+    "MedianAllocatedBytes": 4408,
+    "RoundMediansMs": [
+      3.9736,
+      3.987,
+      3.984
+    ],
+    "RoundCvPercent": [
+      44.4846383509838,
+      2.510828820533934,
+      78.18501797728483
+    ]
+  },
+  {
+    "Scenario": "ArithmeticLoop_50k",
+    "Backend": "Interpreter",
+    "Phase": "HotExecute",
+    "MedianOfMediansMs": 12.0337,
+    "MinRoundMedianMs": 11.865,
+    "MaxRoundMedianMs": 12.485,
+    "MedianAllocatedBytes": 19222832,
+    "RoundMediansMs": [
+      12.0337,
+      12.485,
+      11.865
+    ],
+    "RoundCvPercent": [
+      1.3501630095245747,
+      1.7304787888590814,
+      1.257078737782344
+    ]
+  },
+  {
+    "Scenario": "FunctionCall_8Args_30k",
+    "Backend": "Frontend",
+    "Phase": "ParseAST",
+    "MedianOfMediansMs": 0.0417,
+    "MinRoundMedianMs": 0.0413,
+    "MaxRoundMedianMs": 0.0418,
+    "MedianAllocatedBytes": 40192,
+    "RoundMediansMs": [
+      0.0413,
+      0.0418,
+      0.0417
+    ],
+    "RoundCvPercent": [
+      5.095162658838361,
+      4.620653153791668,
+      6.110353984804975
+    ]
+  },
+  {
+    "Scenario": "FunctionCall_8Args_30k",
+    "Backend": "VM",
+    "Phase": "CompileBytecode",
+    "MedianOfMediansMs": 0.0377,
+    "MinRoundMedianMs": 0.0377,
+    "MaxRoundMedianMs": 0.039,
+    "MedianAllocatedBytes": 38016,
+    "RoundMediansMs": [
+      0.0377,
+      0.039,
+      0.0377
+    ],
+    "RoundCvPercent": [
+      6.330582022355988,
+      8.813166405171124,
+      5.871740649189601
+    ]
+  },
+  {
+    "Scenario": "FunctionCall_8Args_30k",
+    "Backend": "IL",
+    "Phase": "CompileIL",
+    "MedianOfMediansMs": 0.2604,
+    "MinRoundMedianMs": 0.2581,
+    "MaxRoundMedianMs": 0.2751,
+    "MedianAllocatedBytes": 160144,
+    "RoundMediansMs": [
+      0.2581,
+      0.2751,
+      0.2604
+    ],
+    "RoundCvPercent": [
+      66.8552077288473,
+      38.24471284295043,
+      39.50693119210695
+    ]
+  },
+  {
+    "Scenario": "FunctionCall_8Args_30k",
+    "Backend": "CSharp",
+    "Phase": "HotExecute",
+    "MedianOfMediansMs": 0.0325,
+    "MinRoundMedianMs": 0.0321,
+    "MaxRoundMedianMs": 0.0334,
+    "MedianAllocatedBytes": 0,
+    "RoundMediansMs": [
+      0.0334,
+      0.0321,
+      0.0325
+    ],
+    "RoundCvPercent": [
+      11.127279932988902,
+      27.727528596751718,
+      14.867171557789726
+    ]
+  },
+  {
+    "Scenario": "FunctionCall_8Args_30k",
+    "Backend": "IL",
+    "Phase": "HotExecute",
+    "MedianOfMediansMs": 0.1536,
+    "MinRoundMedianMs": 0.1495,
+    "MaxRoundMedianMs": 0.1553,
+    "MedianAllocatedBytes": 2576,
+    "RoundMediansMs": [
+      0.1495,
+      0.1536,
+      0.1553
+    ],
+    "RoundCvPercent": [
+      3.929501646897846,
+      27.840813853218254,
+      5.349283752004093
+    ]
+  },
+  {
+    "Scenario": "FunctionCall_8Args_30k",
+    "Backend": "VM",
+    "Phase": "HotExecute",
+    "MedianOfMediansMs": 8.5517,
+    "MinRoundMedianMs": 8.5417,
+    "MaxRoundMedianMs": 8.5848,
+    "MedianAllocatedBytes": 992,
+    "RoundMediansMs": [
+      8.5417,
+      8.5848,
+      8.5517
+    ],
+    "RoundCvPercent": [
+      2.9304224095037683,
+      8.532307906512793,
+      3.5262475149173604
+    ]
+  },
+  {
+    "Scenario": "FunctionCall_8Args_30k",
+    "Backend": "VM",
+    "Phase": "ConstructAndExecute",
+    "MedianOfMediansMs": 8.5385,
+    "MinRoundMedianMs": 8.4786,
+    "MaxRoundMedianMs": 8.6165,
+    "MedianAllocatedBytes": 4920,
+    "RoundMediansMs": [
+      8.4786,
+      8.5385,
+      8.6165
+    ],
+    "RoundCvPercent": [
+      3.1464268063537957,
+      1.8896510753397857,
+      2.1896775782843263
+    ]
+  },
+  {
+    "Scenario": "FunctionCall_8Args_30k",
+    "Backend": "Interpreter",
+    "Phase": "HotExecute",
+    "MedianOfMediansMs": 46.3777,
+    "MinRoundMedianMs": 46.2342,
+    "MaxRoundMedianMs": 46.5182,
+    "MedianAllocatedBytes": 84022896,
+    "RoundMediansMs": [
+      46.2342,
+      46.5182,
+      46.3777
+    ],
+    "RoundCvPercent": [
+      2.1570047623755593,
+      14.811262213658235,
+      6.916635480981302
+    ]
+  },
+  {
+    "Scenario": "ClosureCall_8Captures_50k",
+    "Backend": "Frontend",
+    "Phase": "ParseAST",
+    "MedianOfMediansMs": 0.0457,
+    "MinRoundMedianMs": 0.0455,
+    "MaxRoundMedianMs": 0.046,
+    "MedianAllocatedBytes": 40720,
+    "RoundMediansMs": [
+      0.0457,
+      0.0455,
+      0.046
+    ],
+    "RoundCvPercent": [
+      6.313976271387232,
+      8.56407925595307,
+      6.368412415047023
+    ]
+  },
+  {
+    "Scenario": "ClosureCall_8Captures_50k",
+    "Backend": "VM",
+    "Phase": "CompileBytecode",
+    "MedianOfMediansMs": 0.0406,
+    "MinRoundMedianMs": 0.0402,
+    "MaxRoundMedianMs": 0.0411,
+    "MedianAllocatedBytes": 36040,
+    "RoundMediansMs": [
+      0.0406,
+      0.0402,
+      0.0411
+    ],
+    "RoundCvPercent": [
+      86.75936716645204,
+      93.21867422595993,
+      99.04963103236068
+    ]
+  },
+  {
+    "Scenario": "ClosureCall_8Captures_50k",
+    "Backend": "IL",
+    "Phase": "CompileIL",
+    "MedianOfMediansMs": 0.9708,
+    "MinRoundMedianMs": 0.9642,
+    "MaxRoundMedianMs": 0.9859,
+    "MedianAllocatedBytes": 248112,
+    "RoundMediansMs": [
+      0.9859,
+      0.9708,
+      0.9642
+    ],
+    "RoundCvPercent": [
+      7.054441380416549,
+      15.624483936813588,
+      7.73271955735853
+    ]
+  },
+  {
+    "Scenario": "ClosureCall_8Captures_50k",
+    "Backend": "CSharp",
+    "Phase": "HotExecute",
+    "MedianOfMediansMs": 0.0617,
+    "MinRoundMedianMs": 0.0613,
+    "MaxRoundMedianMs": 0.062,
+    "MedianAllocatedBytes": 112,
+    "RoundMediansMs": [
+      0.0617,
+      0.062,
+      0.0613
+    ],
+    "RoundCvPercent": [
+      4.512281321054214,
+      8.654314405948575,
+      6.923560637353092
+    ]
+  },
+  {
+    "Scenario": "ClosureCall_8Captures_50k",
+    "Backend": "IL",
+    "Phase": "HotExecute",
+    "MedianOfMediansMs": 5.0909,
+    "MinRoundMedianMs": 4.9516,
+    "MaxRoundMedianMs": 6.2447,
+    "MedianAllocatedBytes": 4012264,
+    "RoundMediansMs": [
+      6.2447,
+      4.9516,
+      5.0909
+    ],
+    "RoundCvPercent": [
+      21.456516829221194,
+      3.350252806877162,
+      2.8454689952855823
+    ]
+  },
+  {
+    "Scenario": "ClosureCall_8Captures_50k",
+    "Backend": "VM",
+    "Phase": "HotExecute",
+    "MedianOfMediansMs": 12.0884,
+    "MinRoundMedianMs": 11.9845,
+    "MaxRoundMedianMs": 12.1557,
+    "MedianAllocatedBytes": 296,
+    "RoundMediansMs": [
+      12.1557,
+      12.0884,
+      11.9845
+    ],
+    "RoundCvPercent": [
+      21.330062262631575,
+      2.269756126691106,
+      4.500135655676376
+    ]
+  },
+  {
+    "Scenario": "ClosureCall_8Captures_50k",
+    "Backend": "VM",
+    "Phase": "ConstructAndExecute",
+    "MedianOfMediansMs": 11.9983,
+    "MinRoundMedianMs": 11.9797,
+    "MaxRoundMedianMs": 12.0012,
+    "MedianAllocatedBytes": 5368,
+    "RoundMediansMs": [
+      12.0012,
+      11.9983,
+      11.9797
+    ],
+    "RoundCvPercent": [
+      9.019520761882314,
+      2.484397109762466,
+      4.101219038931546
+    ]
+  },
+  {
+    "Scenario": "ClosureCall_8Captures_50k",
+    "Backend": "Interpreter",
+    "Phase": "HotExecute",
+    "MedianOfMediansMs": 54.4045,
+    "MinRoundMedianMs": 54.1663,
+    "MaxRoundMedianMs": 54.9008,
+    "MedianAllocatedBytes": 111624392,
+    "RoundMediansMs": [
+      54.4045,
+      54.9008,
+      54.1663
+    ],
+    "RoundCvPercent": [
+      4.310418380617758,
+      1.3833915132945107,
+      1.0641036695250274
+    ]
+  },
+  {
+    "Scenario": "ClosureCreateAndCall_10k",
+    "Backend": "Frontend",
+    "Phase": "ParseAST",
+    "MedianOfMediansMs": 0.0077,
+    "MinRoundMedianMs": 0.0076,
+    "MaxRoundMedianMs": 0.0077,
+    "MedianAllocatedBytes": 38944,
+    "RoundMediansMs": [
+      0.0076,
+      0.0077,
+      0.0077
+    ],
+    "RoundCvPercent": [
+      62.8396408497401,
+      59.80304107788239,
+      62.688192619978565
+    ]
+  },
+  {
+    "Scenario": "ClosureCreateAndCall_10k",
+    "Backend": "VM",
+    "Phase": "CompileBytecode",
+    "MedianOfMediansMs": 0.0103,
+    "MinRoundMedianMs": 0.0102,
+    "MaxRoundMedianMs": 0.0104,
+    "MedianAllocatedBytes": 39296,
+    "RoundMediansMs": [
+      0.0104,
+      0.0102,
+      0.0103
+    ],
+    "RoundCvPercent": [
+      5.596196982858983,
+      5.463031213643423,
+      5.551525826340926
+    ]
+  },
+  {
+    "Scenario": "ClosureCreateAndCall_10k",
+    "Backend": "IL",
+    "Phase": "CompileIL",
+    "MedianOfMediansMs": 0.1419,
+    "MinRoundMedianMs": 0.1416,
+    "MaxRoundMedianMs": 0.1457,
+    "MedianAllocatedBytes": 152584,
+    "RoundMediansMs": [
+      0.1419,
+      0.1416,
+      0.1457
+    ],
+    "RoundCvPercent": [
+      25.623371927312643,
+      5.06032960353812,
+      20.012838086761555
+    ]
+  },
+  {
+    "Scenario": "ClosureCreateAndCall_10k",
+    "Backend": "CSharp",
+    "Phase": "HotExecute",
+    "MedianOfMediansMs": 0.0969,
+    "MinRoundMedianMs": 0.0957,
+    "MaxRoundMedianMs": 0.0996,
+    "MedianAllocatedBytes": 880000,
+    "RoundMediansMs": [
+      0.0996,
+      0.0957,
+      0.0969
+    ],
+    "RoundCvPercent": [
+      257.4823031084729,
+      263.8982244652114,
+      259.59746349256176
+    ]
+  },
+  {
+    "Scenario": "ClosureCreateAndCall_10k",
+    "Backend": "IL",
+    "Phase": "HotExecute",
+    "MedianOfMediansMs": 3.2241,
+    "MinRoundMedianMs": 3.2192,
+    "MaxRoundMedianMs": 3.2639,
+    "MedianAllocatedBytes": 5445008,
+    "RoundMediansMs": [
+      3.2241,
+      3.2639,
+      3.2192
+    ],
+    "RoundCvPercent": [
+      45.70636817522637,
+      3.715765387104506,
+      46.05505388866939
+    ]
+  },
+  {
+    "Scenario": "ClosureCreateAndCall_10k",
+    "Backend": "VM",
+    "Phase": "HotExecute",
+    "MedianOfMediansMs": 3.442,
+    "MinRoundMedianMs": 3.2892,
+    "MaxRoundMedianMs": 3.5307,
+    "MedianAllocatedBytes": 1680704,
+    "RoundMediansMs": [
+      3.2892,
+      3.5307,
+      3.442
+    ],
+    "RoundCvPercent": [
+      4.044696341195593,
+      4.046578468652641,
+      4.380759574770555
+    ]
+  },
+  {
+    "Scenario": "ClosureCreateAndCall_10k",
+    "Backend": "VM",
+    "Phase": "ConstructAndExecute",
+    "MedianOfMediansMs": 3.381,
+    "MinRoundMedianMs": 3.3429,
+    "MaxRoundMedianMs": 3.4775,
+    "MedianAllocatedBytes": 1684880,
+    "RoundMediansMs": [
+      3.3429,
+      3.381,
+      3.4775
+    ],
+    "RoundCvPercent": [
+      3.1414134160692555,
+      3.021659924291534,
+      2.9912351823170495
+    ]
+  },
+  {
+    "Scenario": "ClosureCreateAndCall_10k",
+    "Backend": "Interpreter",
+    "Phase": "HotExecute",
+    "MedianOfMediansMs": 41.8585,
+    "MinRoundMedianMs": 41.5642,
+    "MaxRoundMedianMs": 42.7369,
+    "MedianAllocatedBytes": 62662752,
+    "RoundMediansMs": [
+      41.8585,
+      42.7369,
+      41.5642
+    ],
+    "RoundCvPercent": [
+      11.059599987776881,
+      10.272680948348736,
+      10.020483492893604
+    ]
+  },
+  {
+    "Scenario": "ObjectFieldAndMethod_20k",
+    "Backend": "Frontend",
+    "Phase": "ParseAST",
+    "MedianOfMediansMs": 0.0082,
+    "MinRoundMedianMs": 0.0081,
+    "MaxRoundMedianMs": 0.0089,
+    "MedianAllocatedBytes": 41632,
+    "RoundMediansMs": [
+      0.0082,
+      0.0089,
+      0.0081
+    ],
+    "RoundCvPercent": [
+      425.87989593463027,
+      1.8198598820537073,
+      423.5107344585848
+    ]
+  },
+  {
+    "Scenario": "ObjectFieldAndMethod_20k",
+    "Backend": "VM",
+    "Phase": "CompileBytecode",
+    "MedianOfMediansMs": 0.0073,
+    "MinRoundMedianMs": 0.0072,
+    "MaxRoundMedianMs": 0.0076,
+    "MedianAllocatedBytes": 27952,
+    "RoundMediansMs": [
+      0.0076,
+      0.0072,
+      0.0073
+    ],
+    "RoundCvPercent": [
+      6.826566167366129,
+      2.6350284459757405,
+      15.479361041757244
+    ]
+  },
+  {
+    "Scenario": "ObjectFieldAndMethod_20k",
+    "Backend": "IL",
+    "Phase": "CompileIL",
+    "MedianOfMediansMs": 0.1933,
+    "MinRoundMedianMs": 0.1903,
+    "MaxRoundMedianMs": 0.1943,
+    "MedianAllocatedBytes": 172376,
+    "RoundMediansMs": [
+      0.1943,
+      0.1933,
+      0.1903
+    ],
+    "RoundCvPercent": [
+      60.584792640088445,
+      51.38566714649322,
+      60.59057879550913
+    ]
+  },
+  {
+    "Scenario": "ObjectFieldAndMethod_20k",
+    "Backend": "CSharp",
+    "Phase": "HotExecute",
+    "MedianOfMediansMs": 0.0303,
+    "MinRoundMedianMs": 0.0288,
+    "MaxRoundMedianMs": 0.0304,
+    "MedianAllocatedBytes": 24,
+    "RoundMediansMs": [
+      0.0303,
+      0.0288,
+      0.0304
+    ],
+    "RoundCvPercent": [
+      24.243529358026635,
+      16.797019570405478,
+      23.52492159141244
+    ]
+  },
+  {
+    "Scenario": "ObjectFieldAndMethod_20k",
+    "Backend": "IL",
+    "Phase": "HotExecute",
+    "MedianOfMediansMs": 0.0833,
+    "MinRoundMedianMs": 0.0827,
+    "MaxRoundMedianMs": 0.0873,
+    "MedianAllocatedBytes": 2576,
+    "RoundMediansMs": [
+      0.0833,
+      0.0873,
+      0.0827
+    ],
+    "RoundCvPercent": [
+      6.35379931365064,
+      5.584661078576177,
+      5.003322409742061
+    ]
+  },
+  {
+    "Scenario": "ObjectFieldAndMethod_20k",
+    "Backend": "VM",
+    "Phase": "HotExecute",
+    "MedianOfMediansMs": 4.2585,
+    "MinRoundMedianMs": 4.1426,
+    "MaxRoundMedianMs": 4.269,
+    "MedianAllocatedBytes": 3880,
+    "RoundMediansMs": [
+      4.1426,
+      4.2585,
+      4.269
+    ],
+    "RoundCvPercent": [
+      3.41604427831833,
+      3.211994811213794,
+      5.768435750534237
+    ]
+  },
+  {
+    "Scenario": "ObjectFieldAndMethod_20k",
+    "Backend": "VM",
+    "Phase": "ConstructAndExecute",
+    "MedianOfMediansMs": 4.4121,
+    "MinRoundMedianMs": 4.3264,
+    "MaxRoundMedianMs": 4.4397,
+    "MedianAllocatedBytes": 8048,
+    "RoundMediansMs": [
+      4.3264,
+      4.4397,
+      4.4121
+    ],
+    "RoundCvPercent": [
+      3.441617112012895,
+      2.6700890191514994,
+      4.504566016554935
+    ]
+  },
+  {
+    "Scenario": "ObjectFieldAndMethod_20k",
+    "Backend": "Interpreter",
+    "Phase": "HotExecute",
+    "MedianOfMediansMs": 35.1429,
+    "MinRoundMedianMs": 35.0365,
+    "MaxRoundMedianMs": 35.587,
+    "MedianAllocatedBytes": 111066240,
+    "RoundMediansMs": [
+      35.1429,
+      35.0365,
+      35.587
+    ],
+    "RoundCvPercent": [
+      1.1783710365818612,
+      1.8245340632287337,
+      1.4647230131836153
+    ]
+  },
+  {
+    "Scenario": "ObjectCreateAndField_10k",
+    "Backend": "Frontend",
+    "Phase": "ParseAST",
+    "MedianOfMediansMs": 0.0113,
+    "MinRoundMedianMs": 0.0112,
+    "MaxRoundMedianMs": 0.0115,
+    "MedianAllocatedBytes": 45392,
+    "RoundMediansMs": [
+      0.0112,
+      0.0115,
+      0.0113
+    ],
+    "RoundCvPercent": [
+      8.530209691474093,
+      46.92738260225083,
+      39.36299917698865
+    ]
+  },
+  {
+    "Scenario": "ObjectCreateAndField_10k",
+    "Backend": "VM",
+    "Phase": "CompileBytecode",
+    "MedianOfMediansMs": 0.0098,
+    "MinRoundMedianMs": 0.0097,
+    "MaxRoundMedianMs": 0.01,
+    "MedianAllocatedBytes": 35680,
+    "RoundMediansMs": [
+      0.01,
+      0.0097,
+      0.0098
+    ],
+    "RoundCvPercent": [
+      16.623620557953128,
+      12.718852961183929,
+      14.12590360574396
+    ]
+  },
+  {
+    "Scenario": "ObjectCreateAndField_10k",
+    "Backend": "IL",
+    "Phase": "CompileIL",
+    "MedianOfMediansMs": 0.2013,
+    "MinRoundMedianMs": 0.1972,
+    "MaxRoundMedianMs": 0.2052,
+    "MedianAllocatedBytes": 209192,
+    "RoundMediansMs": [
+      0.1972,
+      0.2013,
+      0.2052
+    ],
+    "RoundCvPercent": [
+      5.860831006485697,
+      6.613685278987812,
+      4.1258864154595605
+    ]
+  },
+  {
+    "Scenario": "ObjectCreateAndField_10k",
+    "Backend": "CSharp",
+    "Phase": "HotExecute",
+    "MedianOfMediansMs": 0.0444,
+    "MinRoundMedianMs": 0.0419,
+    "MaxRoundMedianMs": 0.047,
+    "MedianAllocatedBytes": 240000,
+    "RoundMediansMs": [
+      0.0419,
+      0.0444,
+      0.047
+    ],
+    "RoundCvPercent": [
+      8.771598912470497,
+      70.9990778696109,
+      8.90681926106504
+    ]
+  },
+  {
+    "Scenario": "ObjectCreateAndField_10k",
+    "Backend": "IL",
+    "Phase": "HotExecute",
+    "MedianOfMediansMs": 0.0867,
+    "MinRoundMedianMs": 0.0838,
+    "MaxRoundMedianMs": 0.0885,
+    "MedianAllocatedBytes": 242576,
+    "RoundMediansMs": [
+      0.0838,
+      0.0885,
+      0.0867
+    ],
+    "RoundCvPercent": [
+      41.56332039441379,
+      7.733022127743322,
+      39.638974727456095
+    ]
+  },
+  {
+    "Scenario": "ObjectCreateAndField_10k",
+    "Backend": "VM",
+    "Phase": "HotExecute",
+    "MedianOfMediansMs": 3.9584,
+    "MinRoundMedianMs": 3.9365,
+    "MaxRoundMedianMs": 3.978,
+    "MedianAllocatedBytes": 1444544,
+    "RoundMediansMs": [
+      3.9365,
+      3.9584,
+      3.978
+    ],
+    "RoundCvPercent": [
+      3.4078127885006513,
+      2.728147012732836,
+      3.3272755499910405
+    ]
+  },
+  {
+    "Scenario": "ObjectCreateAndField_10k",
+    "Backend": "VM",
+    "Phase": "ConstructAndExecute",
+    "MedianOfMediansMs": 4.241,
+    "MinRoundMedianMs": 4.2178,
+    "MaxRoundMedianMs": 4.2512,
+    "MedianAllocatedBytes": 1448960,
+    "RoundMediansMs": [
+      4.241,
+      4.2178,
+      4.2512
+    ],
+    "RoundCvPercent": [
+      2.931175150207331,
+      3.267053570139755,
+      6.981990966396122
+    ]
+  },
+  {
+    "Scenario": "ObjectCreateAndField_10k",
+    "Backend": "Interpreter",
+    "Phase": "HotExecute",
+    "MedianOfMediansMs": 34.7362,
+    "MinRoundMedianMs": 34.4384,
+    "MaxRoundMedianMs": 34.8493,
+    "MedianAllocatedBytes": 116263560,
+    "RoundMediansMs": [
+      34.4384,
+      34.8493,
+      34.7362
+    ],
+    "RoundCvPercent": [
+      1.6080446761267613,
+      1.5488064443638847,
+      1.8852615374552308
+    ]
+  },
+  {
+    "Scenario": "PolymorphicDispatch_10k",
+    "Backend": "Frontend",
+    "Phase": "ParseAST",
+    "MedianOfMediansMs": 0.0134,
+    "MinRoundMedianMs": 0.0134,
+    "MaxRoundMedianMs": 0.0134,
+    "MedianAllocatedBytes": 59376,
+    "RoundMediansMs": [
+      0.0134,
+      0.0134,
+      0.0134
+    ],
+    "RoundCvPercent": [
+      188.01985057491135,
+      198.6440555206204,
+      177.16156188142074
+    ]
+  },
+  {
+    "Scenario": "PolymorphicDispatch_10k",
+    "Backend": "VM",
+    "Phase": "CompileBytecode",
+    "MedianOfMediansMs": 0.0154,
+    "MinRoundMedianMs": 0.0152,
+    "MaxRoundMedianMs": 0.0155,
+    "MedianAllocatedBytes": 56720,
+    "RoundMediansMs": [
+      0.0154,
+      0.0155,
+      0.0152
+    ],
+    "RoundCvPercent": [
+      10.892563539826918,
+      2.300071803930684,
+      1.9826588654496429
+    ]
+  },
+  {
+    "Scenario": "PolymorphicDispatch_10k",
+    "Backend": "IL",
+    "Phase": "CompileIL",
+    "MedianOfMediansMs": 0.2612,
+    "MinRoundMedianMs": 0.2576,
+    "MaxRoundMedianMs": 0.2709,
+    "MedianAllocatedBytes": 300424,
+    "RoundMediansMs": [
+      0.2709,
+      0.2612,
+      0.2576
+    ],
+    "RoundCvPercent": [
+      91.87310351579994,
+      106.11016181225776,
+      112.52797685435776
+    ]
+  },
+  {
+    "Scenario": "PolymorphicDispatch_10k",
+    "Backend": "CSharp",
+    "Phase": "HotExecute",
+    "MedianOfMediansMs": 0.0358,
+    "MinRoundMedianMs": 0.0346,
+    "MaxRoundMedianMs": 0.0366,
+    "MedianAllocatedBytes": 48,
+    "RoundMediansMs": [
+      0.0366,
+      0.0358,
+      0.0346
+    ],
+    "RoundCvPercent": [
+      13.234183907269061,
+      12.877469999193236,
+      14.416719745216316
+    ]
+  },
+  {
+    "Scenario": "PolymorphicDispatch_10k",
+    "Backend": "IL",
+    "Phase": "HotExecute",
+    "MedianOfMediansMs": 0.083,
+    "MinRoundMedianMs": 0.082,
+    "MaxRoundMedianMs": 0.0848,
+    "MedianAllocatedBytes": 2624,
+    "RoundMediansMs": [
+      0.0848,
+      0.083,
+      0.082
+    ],
+    "RoundCvPercent": [
+      27.38657524441801,
+      19.3321289398408,
+      22.40941330632571
+    ]
+  },
+  {
+    "Scenario": "PolymorphicDispatch_10k",
+    "Backend": "VM",
+    "Phase": "HotExecute",
+    "MedianOfMediansMs": 3.3953,
+    "MinRoundMedianMs": 3.3656,
+    "MaxRoundMedianMs": 3.4203,
+    "MedianAllocatedBytes": 4256,
+    "RoundMediansMs": [
+      3.4203,
+      3.3656,
+      3.3953
+    ],
+    "RoundCvPercent": [
+      4.102329140587272,
+      3.1258846877389197,
+      4.042533654376279
+    ]
+  },
+  {
+    "Scenario": "PolymorphicDispatch_10k",
+    "Backend": "VM",
+    "Phase": "ConstructAndExecute",
+    "MedianOfMediansMs": 3.4317,
+    "MinRoundMedianMs": 3.3832,
+    "MaxRoundMedianMs": 3.4319,
+    "MedianAllocatedBytes": 8880,
+    "RoundMediansMs": [
+      3.3832,
+      3.4319,
+      3.4317
+    ],
+    "RoundCvPercent": [
+      4.287397379740511,
+      3.3730403618757085,
+      3.1368835740059136
+    ]
+  },
+  {
+    "Scenario": "PolymorphicDispatch_10k",
+    "Backend": "Interpreter",
+    "Phase": "HotExecute",
+    "MedianOfMediansMs": 27.118,
+    "MinRoundMedianMs": 26.8339,
+    "MaxRoundMedianMs": 27.4093,
+    "MedianAllocatedBytes": 73591200,
+    "RoundMediansMs": [
+      26.8339,
+      27.118,
+      27.4093
+    ],
+    "RoundCvPercent": [
+      1.7076491929814388,
+      1.8096860181345782,
+      1.5386584673210764
+    ]
+  },
+  {
+    "Scenario": "CollectionList_10k",
+    "Backend": "Frontend",
+    "Phase": "ParseAST",
+    "MedianOfMediansMs": 0.0074,
+    "MinRoundMedianMs": 0.0073,
+    "MaxRoundMedianMs": 0.0074,
+    "MedianAllocatedBytes": 38880,
+    "RoundMediansMs": [
+      0.0074,
+      0.0073,
+      0.0074
+    ],
+    "RoundCvPercent": [
+      1.8523091289649414,
+      4.2446434019492285,
+      21.494564791719096
+    ]
+  },
+  {
+    "Scenario": "CollectionList_10k",
+    "Backend": "VM",
+    "Phase": "CompileBytecode",
+    "MedianOfMediansMs": 0.0079,
+    "MinRoundMedianMs": 0.0072,
+    "MaxRoundMedianMs": 0.008,
+    "MedianAllocatedBytes": 30896,
+    "RoundMediansMs": [
+      0.008,
+      0.0072,
+      0.0079
+    ],
+    "RoundCvPercent": [
+      1.976423537605235,
+      28.957761566709333,
+      1.7901437498393606
+    ]
+  },
+  {
+    "Scenario": "CollectionList_10k",
+    "Backend": "IL",
+    "Phase": "CompileIL",
+    "MedianOfMediansMs": 0.1356,
+    "MinRoundMedianMs": 0.1356,
+    "MaxRoundMedianMs": 0.1358,
+    "MedianAllocatedBytes": 157536,
+    "RoundMediansMs": [
+      0.1358,
+      0.1356,
+      0.1356
+    ],
+    "RoundCvPercent": [
+      4.1782847557842375,
+      5.6137422540090345,
+      2.5815933515119203
+    ]
+  },
+  {
+    "Scenario": "CollectionList_10k",
+    "Backend": "CSharp",
+    "Phase": "HotExecute",
+    "MedianOfMediansMs": 0.0281,
+    "MinRoundMedianMs": 0.0274,
+    "MaxRoundMedianMs": 0.0286,
+    "MedianAllocatedBytes": 131400,
+    "RoundMediansMs": [
+      0.0286,
+      0.0274,
+      0.0281
+    ],
+    "RoundCvPercent": [
+      15.69387738018998,
+      13.496421780337819,
+      17.46357220926981
+    ]
+  },
+  {
+    "Scenario": "CollectionList_10k",
+    "Backend": "IL",
+    "Phase": "HotExecute",
+    "MedianOfMediansMs": 0.3837,
+    "MinRoundMedianMs": 0.3513,
+    "MaxRoundMedianMs": 0.9491,
+    "MedianAllocatedBytes": 1865032,
+    "RoundMediansMs": [
+      0.3837,
+      0.9491,
+      0.3513
+    ],
+    "RoundCvPercent": [
+      62.1100421538605,
+      60.73329067722762,
+      70.53651472932485
+    ]
+  },
+  {
+    "Scenario": "CollectionList_10k",
+    "Backend": "VM",
+    "Phase": "HotExecute",
+    "MedianOfMediansMs": 2.5109,
+    "MinRoundMedianMs": 2.5002,
+    "MaxRoundMedianMs": 2.6256,
+    "MedianAllocatedBytes": 1285008,
+    "RoundMediansMs": [
+      2.5109,
+      2.6256,
+      2.5002
+    ],
+    "RoundCvPercent": [
+      17.904761571928685,
+      18.57385903373218,
+      17.468892083732456
+    ]
+  },
+  {
+    "Scenario": "CollectionList_10k",
+    "Backend": "VM",
+    "Phase": "ConstructAndExecute",
+    "MedianOfMediansMs": 2.5434,
+    "MinRoundMedianMs": 2.453,
+    "MaxRoundMedianMs": 2.5875,
+    "MedianAllocatedBytes": 1288936,
+    "RoundMediansMs": [
+      2.453,
+      2.5434,
+      2.5875
+    ],
+    "RoundCvPercent": [
+      25.70761066812507,
+      19.943926049126244,
+      23.93457828492569
+    ]
+  },
+  {
+    "Scenario": "CollectionList_10k",
+    "Backend": "Interpreter",
+    "Phase": "HotExecute",
+    "MedianOfMediansMs": 7.2744,
+    "MinRoundMedianMs": 7.1975,
+    "MaxRoundMedianMs": 8.1892,
+    "MedianAllocatedBytes": 10365392,
+    "RoundMediansMs": [
+      7.2744,
+      8.1892,
+      7.1975
+    ],
+    "RoundCvPercent": [
+      12.858250184737189,
+      17.096613182298363,
+      13.162542121906421
+    ]
+  },
+  {
+    "Scenario": "StringConcat_2k",
+    "Backend": "Frontend",
+    "Phase": "ParseAST",
+    "MedianOfMediansMs": 0.0056,
+    "MinRoundMedianMs": 0.005,
+    "MaxRoundMedianMs": 0.0057,
+    "MedianAllocatedBytes": 32616,
+    "RoundMediansMs": [
+      0.0056,
+      0.0057,
+      0.005
+    ],
+    "RoundCvPercent": [
+      3.032306642344832,
+      3.8659154963928377,
+      8.21702921132957
+    ]
+  },
+  {
+    "Scenario": "StringConcat_2k",
+    "Backend": "VM",
+    "Phase": "CompileBytecode",
+    "MedianOfMediansMs": 0.005,
+    "MinRoundMedianMs": 0.0047,
+    "MaxRoundMedianMs": 0.0053,
+    "MedianAllocatedBytes": 22048,
+    "RoundMediansMs": [
+      0.0053,
+      0.005,
+      0.0047
+    ],
+    "RoundCvPercent": [
+      5.200145865996107,
+      2.6116165672797775,
+      3.0750478912385435
+    ]
+  },
+  {
+    "Scenario": "StringConcat_2k",
+    "Backend": "IL",
+    "Phase": "CompileIL",
+    "MedianOfMediansMs": 0.1268,
+    "MinRoundMedianMs": 0.1242,
+    "MaxRoundMedianMs": 0.1305,
+    "MedianAllocatedBytes": 119080,
+    "RoundMediansMs": [
+      0.1305,
+      0.1268,
+      0.1242
+    ],
+    "RoundCvPercent": [
+      22.549188196106353,
+      2.856216150907404,
+      3.356508638052684
+    ]
+  },
+  {
+    "Scenario": "StringConcat_2k",
+    "Backend": "CSharp",
+    "Phase": "HotExecute",
+    "MedianOfMediansMs": 0.3389,
+    "MinRoundMedianMs": 0.3374,
+    "MaxRoundMedianMs": 0.3411,
+    "MedianAllocatedBytes": 8055968,
+    "RoundMediansMs": [
+      0.3411,
+      0.3389,
+      0.3374
+    ],
+    "RoundCvPercent": [
+      9.637542570419079,
+      9.596440400745475,
+      6.927955915066969
+    ]
+  },
+  {
+    "Scenario": "StringConcat_2k",
+    "Backend": "IL",
+    "Phase": "HotExecute",
+    "MedianOfMediansMs": 0.3338,
+    "MinRoundMedianMs": 0.3285,
+    "MaxRoundMedianMs": 0.3385,
+    "MedianAllocatedBytes": 8058544,
+    "RoundMediansMs": [
+      0.3385,
+      0.3338,
+      0.3285
+    ],
+    "RoundCvPercent": [
+      5.311401333967721,
+      3.1327614227573775,
+      8.080676807018245
+    ]
+  },
+  {
+    "Scenario": "StringConcat_2k",
+    "Backend": "VM",
+    "Phase": "HotExecute",
+    "MedianOfMediansMs": 0.5958,
+    "MinRoundMedianMs": 0.5863,
+    "MaxRoundMedianMs": 0.5995,
+    "MedianAllocatedBytes": 8056576,
+    "RoundMediansMs": [
+      0.5995,
+      0.5958,
+      0.5863
+    ],
+    "RoundCvPercent": [
+      5.6466720778818775,
+      6.814714089193918,
+      3.4097604979705034
+    ]
+  },
+  {
+    "Scenario": "StringConcat_2k",
+    "Backend": "VM",
+    "Phase": "ConstructAndExecute",
+    "MedianOfMediansMs": 0.6208,
+    "MinRoundMedianMs": 0.6059,
+    "MaxRoundMedianMs": 0.6238,
+    "MedianAllocatedBytes": 8060504,
+    "RoundMediansMs": [
+      0.6238,
+      0.6208,
+      0.6059
+    ],
+    "RoundCvPercent": [
+      2.767727791540263,
+      2.8468755625829156,
+      6.489149552465319
+    ]
+  },
+  {
+    "Scenario": "StringConcat_2k",
+    "Backend": "Interpreter",
+    "Phase": "HotExecute",
+    "MedianOfMediansMs": 2.4525,
+    "MinRoundMedianMs": 2.4294,
+    "MaxRoundMedianMs": 2.4543,
+    "MedianAllocatedBytes": 8846624,
+    "RoundMediansMs": [
+      2.4543,
+      2.4525,
+      2.4294
+    ],
+    "RoundCvPercent": [
+      8.722522771520962,
+      6.782194805504266,
+      3.59275280537755
+    ]
+  },
+  {
+    "Scenario": "ExceptionTryCatch_10k",
+    "Backend": "Frontend",
+    "Phase": "ParseAST",
+    "MedianOfMediansMs": 0.0069,
+    "MinRoundMedianMs": 0.0064,
+    "MaxRoundMedianMs": 0.0072,
+    "MedianAllocatedBytes": 39120,
+    "RoundMediansMs": [
+      0.0064,
+      0.0072,
+      0.0069
+    ],
+    "RoundCvPercent": [
+      206.5304869027522,
+      11.913356967217416,
+      5.969758858893156
+    ]
+  },
+  {
+    "Scenario": "ExceptionTryCatch_10k",
+    "Backend": "VM",
+    "Phase": "CompileBytecode",
+    "MedianOfMediansMs": 0.0101,
+    "MinRoundMedianMs": 0.0099,
+    "MaxRoundMedianMs": 0.0104,
+    "MedianAllocatedBytes": 34192,
+    "RoundMediansMs": [
+      0.0104,
+      0.0101,
+      0.0099
+    ],
+    "RoundCvPercent": [
+      18.324295914252218,
+      1.9411985050639649,
+      18.521426431365075
+    ]
+  },
+  {
+    "Scenario": "ExceptionTryCatch_10k",
+    "Backend": "IL",
+    "Phase": "CompileIL",
+    "MedianOfMediansMs": 0.1368,
+    "MinRoundMedianMs": 0.1345,
+    "MaxRoundMedianMs": 0.1377,
+    "MedianAllocatedBytes": 135912,
+    "RoundMediansMs": [
+      0.1368,
+      0.1377,
+      0.1345
+    ],
+    "RoundCvPercent": [
+      18.587409558645096,
+      57.759907458635084,
+      4.262982652462424
+    ]
+  },
+  {
+    "Scenario": "ExceptionTryCatch_10k",
+    "Backend": "CSharp",
+    "Phase": "HotExecute",
+    "MedianOfMediansMs": 5.5257,
+    "MinRoundMedianMs": 5.5152,
+    "MaxRoundMedianMs": 5.6159,
+    "MedianAllocatedBytes": 480000,
+    "RoundMediansMs": [
+      5.5257,
+      5.6159,
+      5.5152
+    ],
+    "RoundCvPercent": [
+      1.8532431635082374,
+      3.2028199307593366,
+      1.3224539522256822
+    ]
+  },
+  {
+    "Scenario": "ExceptionTryCatch_10k",
+    "Backend": "IL",
+    "Phase": "HotExecute",
+    "MedianOfMediansMs": 5.6214,
+    "MinRoundMedianMs": 5.6004,
+    "MaxRoundMedianMs": 5.7594,
+    "MedianAllocatedBytes": 1202720,
+    "RoundMediansMs": [
+      5.6214,
+      5.7594,
+      5.6004
+    ],
+    "RoundCvPercent": [
+      3.9298957628063063,
+      3.735603881816818,
+      3.1708050099588276
+    ]
+  },
+  {
+    "Scenario": "ExceptionTryCatch_10k",
+    "Backend": "VM",
+    "Phase": "HotExecute",
+    "MedianOfMediansMs": 1.1132,
+    "MinRoundMedianMs": 1.1107,
+    "MaxRoundMedianMs": 1.1464,
+    "MedianAllocatedBytes": 440,
+    "RoundMediansMs": [
+      1.1132,
+      1.1464,
+      1.1107
+    ],
+    "RoundCvPercent": [
+      2.19739447812567,
+      21.31158616511233,
+      2.0400392978847606
+    ]
+  },
+  {
+    "Scenario": "ExceptionTryCatch_10k",
+    "Backend": "VM",
+    "Phase": "ConstructAndExecute",
+    "MedianOfMediansMs": 1.1247,
+    "MinRoundMedianMs": 1.1175,
+    "MaxRoundMedianMs": 1.1592,
+    "MedianAllocatedBytes": 4368,
+    "RoundMediansMs": [
+      1.1175,
+      1.1592,
+      1.1247
+    ],
+    "RoundCvPercent": [
+      2.319213235651475,
+      3.4496123998123887,
+      4.665432461056329
+    ]
+  },
+  {
+    "Scenario": "ExceptionTryCatch_10k",
+    "Backend": "Interpreter",
+    "Phase": "HotExecute",
+    "MedianOfMediansMs": 178.5022,
+    "MinRoundMedianMs": 177.5983,
+    "MaxRoundMedianMs": 183.4388,
+    "MedianAllocatedBytes": 20962808,
+    "RoundMediansMs": [
+      178.5022,
+      183.4388,
+      177.5983
+    ],
+    "RoundCvPercent": [
+      0.8266448412767694,
+      7.129306987439897,
+      0.49344766162740994
+    ]
+  }
+]
