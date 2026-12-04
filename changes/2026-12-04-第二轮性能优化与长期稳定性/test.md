@@ -1,6 +1,6 @@
 # 第二轮性能优化与长期稳定性：测试计划与记录
 
-## 1. 本次规划检查（2026-12-04）
+## 1. 初次规划检查（2026-12-04，历史记录）
 
 仅编写计划；已读取上轮完成记录、原始最终报告、线程修复报告及相关基准实现。规划参考 HEAD 为 8bac55c0d776bab89fe2f0e6cf7c81b64464233c。未执行性能复测、构建或 xUnit，未修改执行代码，历史数值不能标记为本轮通过。
 
@@ -12,7 +12,7 @@
 
 ```bash
 dotnet build Old8Lang.sln --configuration Release
-dotnet Old8Lang.Benchmarks/bin/Release/net10.0/Old8Lang.Benchmarks.dll --cross-mode-report --warmup 5 --rounds 7 --label round2-baseline --out changes/2026-12-04-第二轮性能优化与长期稳定性/artifacts
+dotnet Old8Lang.Benchmarks/bin/Release/net10.0/Old8Lang.Benchmarks.dll --cross-mode-report --warmup 10 --rounds 21 --label round2-corrected-baseline --out changes/2026-12-04-第二轮性能优化与长期稳定性/artifacts
 dotnet Old8Lang.Benchmarks/bin/Release/net10.0/Old8Lang.Benchmarks.dll --cross-mode --filter '*'
 dotnet Old8Lang.Benchmarks/bin/Release/net10.0/Old8Lang.Benchmarks.dll --phase5-suite --realworld --out changes/2026-12-04-第二轮性能优化与长期稳定性/artifacts
 dotnet Old8Lang.Benchmarks/bin/Release/net10.0/Old8Lang.Benchmarks.dll --phase5-suite --soak --minutes 30 --interval-sec 60 --out changes/2026-12-04-第二轮性能优化与长期稳定性/artifacts
@@ -65,6 +65,20 @@ dotnet test Old8Lang.Tests/Old8Lang.Tests.csproj --configuration Release --setti
 
 涉及池/缓存的修改后复跑生命周期与 30 分钟 soak，保持低分配优势；近零分配场景不得出现随循环次数线性增长的新辅助分配。以上是测试计划，未新增或执行用例。
 
-## 6. 本轮实测结果
+## 6. 最新参考复测接入（2026-12-04）
 
-尚未执行。历史证据见 spec.md；实施后在此追加，不改写上一轮的历史报告。
+已完成的独立复测见 [完整报告](../2026-12-04-VM与IL性能复测/test.md)、[汇总 JSON](../2026-12-04-VM与IL性能复测/artifacts/summary.json) 与 [命令记录](../2026-12-04-VM与IL性能复测/artifacts/commands.json)。实测提交 490222ac；Apple M4 / 16 GiB / .NET 10 / Release。三轮独立进程每轮预热 10、测量 21；采用轮中位数的中位数，非合并样本统计。Release 构建 0 警告、0 错误；240 项核心场景/阶段指标无失败，真实任务/启动/并发既有校验通过。
+
+关键参考：VM 循环 3.9599 ms、八参调用 8.5517 ms、闭包调用 12.0884 ms；IL 对应 0.1087 / 0.1536 / 5.0909 ms。闭包创建调用 VM 3.4420 ms / 1,680,704 B，IL 3.2241 ms / 5,445,008 B。IL 闭包调用分配 4,012,264 B，VM 296 B。
+
+本次引用不等于第二轮优化已通过：
+
+- 未修改执行代码，快照差异不标为优化收益；正式优化前后比较仍需同口径基线。
+- 未运行 BDN；IL List 三轮 0.3837 / 0.9491 / 0.3513 ms，时间门禁待稳定性确认。
+- JSON 全量校验与各端工作量、编译阶段边界、真实任务执行顺序、批次/消息分位数问题尚待修正。
+- 未运行修复后 30 分钟 soak、全量 xUnit 或第二轮优化实验；阶段 1～6 保持未完成。
+- 阶段 0 候选收益阈值尚未正式冻结；不由跨后端速度倍数推导验收目标。
+
+## 7. 本次文档更新检查
+
+仅更新 spec/design/plan/task/test，未运行新的基准或修改运行时代码。检查五份文档的相对文件链接、阶段状态与 git diff --check；原始复测文件保持不变。后续在此追加第二轮优化实测结果。
