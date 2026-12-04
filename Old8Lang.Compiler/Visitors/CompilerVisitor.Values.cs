@@ -168,7 +168,9 @@ public partial class CompilerVisitor
         }
 
         // 2. 确定参数类型和返回类型（统一采用 object[] 闭包模板，避免对 DynamicMethod 发射非法的 ldftn）
-        var parameterTypes = node.Ids!.Select(item => item.Accept(new TypeInferenceVisitor(funcLocal))).ToArray();
+        var parameterTypes = node.Ids!
+            .Select(item => FuncLangValueIlCompilerExtensions.ResolveParameterType(item, funcLocal))
+            .ToArray();
         var returnType = typeof(Task<object>);
         var methodParameterTypes = new Type[1 + parameterTypes.Length];
         methodParameterTypes[0] = typeof(object[]);

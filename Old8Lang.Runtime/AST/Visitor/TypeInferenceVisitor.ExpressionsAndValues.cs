@@ -682,7 +682,9 @@ public partial class TypeInferenceVisitor
                     ? listType.GetGenericArguments()[0].MakeArrayType()
                     : typeof(object[]),
                 "dictionary" => typeof(Dictionary<object, object>),
-                _ => typeof(object)
+                _ => local.ClassVar.TryGetValue(typeName, out var customClassType)
+                    ? customClassType
+                    : typeof(object)
             };
         }
 

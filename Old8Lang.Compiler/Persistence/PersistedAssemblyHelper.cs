@@ -98,8 +98,14 @@ internal static class PersistedAssemblyHelper
 
         // 先构建子 LocalManager 并推断参数与返回类型
         var funcLocal = CreateChildLocalManager(local);
+        var paramNameSet = new HashSet<string>(func.Ids!.Select(id => id.IdName), StringComparer.Ordinal);
         for (int i = 0; i < capturedValues.Count; i++)
         {
+            if (paramNameSet.Contains(capturedValues[i].Name))
+            {
+                continue;
+            }
+
             funcLocal.LocalVarTypes[capturedValues[i].Name] = capturedValues[i].Type;
         }
 
@@ -110,18 +116,10 @@ internal static class PersistedAssemblyHelper
         for (int i = 0; i < func.Ids.Count; i++)
         {
             var item = func.Ids[i];
-            if (string.IsNullOrEmpty(item.AssumptionType) &&
-                item.DefaultValue is null &&
-                expectedParamTypes is not null &&
-                i < expectedParamTypes.Length &&
-                expectedParamTypes[i] is not null)
-            {
-                parameterTypes[i] = expectedParamTypes[i];
-            }
-            else
-            {
-                parameterTypes[i] = item.Accept(new TypeInferenceVisitor(funcLocal)) ?? typeof(object);
-            }
+            var expectedType = expectedParamTypes is not null && i < expectedParamTypes.Length
+                ? expectedParamTypes[i]
+                : null;
+            parameterTypes[i] = FuncLangValueIlCompilerExtensions.ResolveParameterType(item, funcLocal, expectedType);
 
             funcLocal.LocalVarTypes[item.IdName] = parameterTypes[i];
         }

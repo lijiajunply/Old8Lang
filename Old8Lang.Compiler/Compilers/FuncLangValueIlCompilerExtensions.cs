@@ -16,6 +16,21 @@ namespace Old8Lang.AST.Expression.Value;
 internal static class FuncLangValueIlCompilerExtensions
 {
     /// <summary>
+    /// 解析函数或 lambda 形参的静态类型。
+    /// 无显式类型注解且无默认值时不得通过 <see cref="TypeInferenceVisitor"/> 查询外层局部变量或顶层 <c>Globals</c>，
+    /// 否则同名外层变量的类型会被误用到形参上。
+    /// </summary>
+    internal static Type ResolveParameterType(LangId parameter, LocalManager funcLocal, Type? expectedType = null)
+    {
+        if (!string.IsNullOrEmpty(parameter.AssumptionType) || parameter.DefaultValue is not null)
+        {
+            return parameter.Accept(new TypeInferenceVisitor(funcLocal)) ?? typeof(object);
+        }
+
+        return expectedType ?? typeof(object);
+    }
+
+    /// <summary>
     /// 把匿名函数 / lambda 编译成 <see cref="DynamicMethod"/>（不注册到 DelegateVar）。
     /// </summary>
     internal static DynamicMethod BuildLambdaDynamicMethod(
@@ -55,33 +70,31 @@ internal static class FuncLangValueIlCompilerExtensions
             funcLocal.FieldVar.TryAdd(key, value);
         }
 
+        var paramNameSet = new HashSet<string>(func.Ids!.Select(id => id.IdName), StringComparer.Ordinal);
         for (var i = 0; i < capturedValues.Count; i++)
         {
             var captured = capturedValues[i];
+            if (paramNameSet.Contains(captured.Name))
+            {
+                continue;
+            }
+
             funcLocal.CapturedLocals[captured.Name] = new CapturedLocal(i, captured.Type);
             funcLocal.LocalVarTypes[captured.Name] = captured.Type;
         }
 
-        // 使用参数的类型注解来确定参数类型；无注解且无默认值时支持从外层期望委托签名反向推断
+        // 使用参数的类型注解来确定参数类型；无注解且无默认值时支持从外层期望委托签名反向推断，
+        // 避免无注解形参被同名外层/顶层全局变量（Globals）误推断出错误类型。
         var expectedParamTypes = local.ExpectedLambdaParamTypes.Count > 0
             ? local.ExpectedLambdaParamTypes.Peek()
             : null;
         var parameterTypes = new Type?[func.Ids!.Count];
         for (var i = 0; i < func.Ids.Count; i++)
         {
-            var item = func.Ids[i];
-            if (string.IsNullOrEmpty(item.AssumptionType) &&
-                item.DefaultValue is null &&
-                expectedParamTypes is not null &&
-                i < expectedParamTypes.Length &&
-                expectedParamTypes[i] is not null)
-            {
-                parameterTypes[i] = expectedParamTypes[i];
-            }
-            else
-            {
-                parameterTypes[i] = item.Accept(new TypeInferenceVisitor(funcLocal));
-            }
+            var expectedType = expectedParamTypes is not null && i < expectedParamTypes.Length
+                ? expectedParamTypes[i]
+                : null;
+            parameterTypes[i] = ResolveParameterType(func.Ids[i], funcLocal, expectedType);
         }
 
         // 先处理参数，将它们添加到 funcLocal 中，这样 GetItemType 才能正确推断返回类型

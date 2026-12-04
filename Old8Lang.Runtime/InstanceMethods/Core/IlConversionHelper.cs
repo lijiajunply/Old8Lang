@@ -19,4 +19,83 @@ public static class IlConversionHelper
         var result = wrapped.Converse(target, new Interpreter.VariateManager());
         return IlValueBridge.Unwrap(result);
     }
+
+    /// <summary>
+    /// 将值（特别是字典）转换为指定的自定义类实例。
+    /// </summary>
+    public static object? ConvertToClass(object? value, Type targetType)
+    {
+        if (value is null)
+        {
+            return null;
+        }
+
+        if (targetType.IsInstanceOfType(value))
+        {
+            return value;
+        }
+
+        if (value is not System.Collections.IDictionary dictionary)
+        {
+            throw new InvalidCastException($"无法将类型 '{value.GetType().Name}' 转换为 '{targetType.Name}'");
+        }
+
+        var instance = targetType.GetConstructor(Type.EmptyTypes) is not null
+            ? Activator.CreateInstance(targetType)!
+            : System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(targetType);
+
+        const System.Reflection.BindingFlags memberFlags =
+            System.Reflection.BindingFlags.Public |
+            System.Reflection.BindingFlags.NonPublic |
+            System.Reflection.BindingFlags.Instance;
+
+        foreach (System.Collections.DictionaryEntry entry in dictionary)
+        {
+            if (entry.Key is not string memberName)
+            {
+                continue;
+            }
+
+            var field = targetType.GetField(memberName, memberFlags);
+            if (field is not null)
+            {
+                field.SetValue(instance, ConvertMemberValue(entry.Value, field.FieldType));
+                continue;
+            }
+
+            var prop = targetType.GetProperty(memberName, memberFlags);
+            if (prop?.CanWrite == true)
+            {
+                prop.SetValue(instance, ConvertMemberValue(entry.Value, prop.PropertyType));
+            }
+        }
+
+        return instance;
+    }
+
+    private static object? ConvertMemberValue(object? value, Type memberType)
+    {
+        if (value is null)
+        {
+            return memberType.IsValueType ? Activator.CreateInstance(memberType) : null;
+        }
+
+        if (memberType.IsInstanceOfType(value))
+        {
+            return value;
+        }
+
+        var underlying = Nullable.GetUnderlyingType(memberType) ?? memberType;
+        if (underlying.IsInstanceOfType(value))
+        {
+            return value;
+        }
+
+        if (value is IConvertible && underlying.IsPrimitive)
+        {
+            return Convert.ChangeType(value, underlying);
+        }
+
+        return value;
+    }
 }

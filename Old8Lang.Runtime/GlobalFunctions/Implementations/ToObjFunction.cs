@@ -34,13 +34,22 @@ public sealed class ToObjFunction : BaseGlobalFunction
 
     protected override void GenerateIlInternal(List<LangExpression> parameters, ILGenerator ilGenerator, LocalManager local, SourcePosition position)
     {
-        // IL 模式暂不支持 JSON 反序列化
-        ilGenerator.Emit(OpCodes.Ldnull);
+        parameters[0].Accept(AST.Visitor.RuntimeVisitors.CreateCompiler(ilGenerator, local));
+        var argType = parameters[0].Accept(new AST.Visitor.TypeInferenceVisitor(local));
+        if (argType is { IsValueType: true })
+        {
+            ilGenerator.Emit(OpCodes.Box, argType);
+        }
+
+        var helper = typeof(JsonDeserializeFunction).GetMethod(
+            nameof(JsonDeserializeFunction.DeserializeRuntime),
+            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)!;
+        ilGenerator.Emit(OpCodes.Call, helper);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
     {
-        return typeof(AnyLangValue);
+        return typeof(object);
     }
     
     protected override object? ExecuteInVMInternal(object?[] arguments)

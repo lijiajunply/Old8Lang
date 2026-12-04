@@ -414,7 +414,7 @@ public partial class CompilerVisitor
 
         var funcIds = func.Ids!;
         var parameterTypes = funcIds
-            .Select(item => item.Accept(new TypeInferenceVisitor(funcLocal))!)
+            .Select(item => FuncLangValueIlCompilerExtensions.ResolveParameterType(item, funcLocal))
             .ToArray();
 
         for (var i = 0; i < funcIds.Count; i++)

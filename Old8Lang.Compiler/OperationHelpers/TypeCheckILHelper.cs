@@ -84,8 +84,36 @@ public static class TypeCheckILHelper
             // 加载左侧值
             left.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
 
+            // 优先检查是否为当前作用域中定义的用户自定义类
+            var builtinTargetType = GetTargetType(typeName);
+            if (builtinTargetType is null &&
+                local.ClassVar.TryGetValue(typeName, out var customClassType))
+            {
+                if (leftType is { IsValueType: true })
+                {
+                    ilGenerator.Emit(OpCodes.Box, leftType);
+                }
+
+                ilGenerator.Emit(OpCodes.Ldtoken, customClassType);
+                ilGenerator.Emit(OpCodes.Call,
+                    typeof(Type).GetMethod(nameof(Type.GetTypeFromHandle), [typeof(RuntimeTypeHandle)])!);
+                ilGenerator.Emit(OpCodes.Call,
+                    typeof(IlConversionHelper).GetMethod(nameof(IlConversionHelper.ConvertToClass))!);
+
+                if (customClassType.IsValueType)
+                {
+                    ilGenerator.Emit(OpCodes.Unbox_Any, customClassType);
+                }
+                else
+                {
+                    ilGenerator.Emit(OpCodes.Castclass, customClassType);
+                }
+
+                return customClassType;
+            }
+
             // 根据类型名称生成转换指令
-            var targetType = GetTargetType(typeName) ?? typeof(object);
+            var targetType = builtinTargetType ?? typeof(object);
 
             // 静态类型为 object：运行期可能是字符串/数字，走解释器 Converse 语义，
             // 不能直接 unbox.any（`"1" as int` 会 InvalidCastException）。
@@ -197,7 +225,7 @@ public static class TypeCheckILHelper
         if (right is LangId rightLangId)
         {
             var typeName = rightLangId.IdName;
-            var targetType = GetTargetType(typeName);
+            var targetType = GetTargetType(typeName) ?? local.ClassVar.GetValueOrDefault(typeName);
 
             // 加载左侧值
             left.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
@@ -262,7 +290,7 @@ public static class TypeCheckILHelper
         if (right is LangId rightLangId)
         {
             var typeName = rightLangId.IdName;
-            var targetType = GetTargetType(typeName);
+            var targetType = GetTargetType(typeName) ?? local.ClassVar.GetValueOrDefault(typeName);
 
             // 加载左侧值
             left.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));

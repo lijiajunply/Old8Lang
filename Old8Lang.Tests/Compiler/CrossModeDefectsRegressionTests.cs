@@ -275,4 +275,62 @@ public class CrossModeDefectsRegressionTests
             Assert.Equal("hi", wrap(identity("hi")))
             """);
     }
+
+    [Fact]
+    public void ToObj_DeserializesJsonAndSupportsDynamicPropertyAccessAcrossModes()
+    {
+        RunAllThreeModes("""
+            a <- ToObj("{\"a\" : 1,\"b\" : {\"c\" : 3}}")
+            Assert.Equal(1, a.a)
+            Assert.Equal(3, a.b.c)
+            q <- $"hello {a.a}"
+            Assert.Equal("hello 1", q)
+            """);
+    }
+
+    [Fact]
+    public void DictionaryAsCustomClass_WorksAcrossModes()
+    {
+        RunAllThreeModes("""
+            class Test {
+                a <- 1
+                b <- 2
+                func init(c, d) {
+                    this.a <- c
+                    this.b <- d
+                }
+                func Add() {
+                    return this.a + this.b
+                }
+            }
+
+            x <- ToObj("{\"a\":1}")
+            x <- {"a": 1, "b": 3}
+            x <- x as Test
+            Assert.Equal(4, x.Add())
+
+            y <- {"a": 10, "b": 20} as Test
+            Assert.Equal(30, y.Add())
+            """);
+    }
+
+    [Fact]
+    public void LambdaParameterShadowingOuterVariable_WorksAcrossModes()
+    {
+        RunAllThreeModes("""
+            b <- {12, 123, 1231}
+            b.Add(2)
+            func getLen() -> int {
+                return b.Count()
+            }
+            func apply(f:function, x:int, y:int) -> int {
+                return f(x, y)
+            }
+            Assert.Equal(4, getLen())
+            Assert.Equal(7, apply((c, b) -> c + b, 5, 2))
+
+            fn <- (c:int, b:int) -> c + b
+            Assert.Equal(9, fn(4, 5))
+            """);
+    }
 }

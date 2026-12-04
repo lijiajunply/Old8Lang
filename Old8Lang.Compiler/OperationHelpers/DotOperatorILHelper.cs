@@ -2186,6 +2186,11 @@ public static class DotOperatorILHelper
             throw new NullReferenceException($"无法在 null 上访问属性 '{propertyName}'");
         }
 
+        if (receiver is IDictionary dictionary && dictionary.Contains(propertyName))
+        {
+            return dictionary[propertyName];
+        }
+
         if (propertyName == "Length" && receiver is ICollection collection)
         {
             return collection.Count;
@@ -2217,6 +2222,12 @@ public static class DotOperatorILHelper
         if (receiver is null)
         {
             throw new NullReferenceException($"无法在 null 上设置成员 '{propertyName}'");
+        }
+
+        if (receiver is IDictionary dictionary)
+        {
+            dictionary[propertyName] = value;
+            return;
         }
 
         var type = receiver.GetType();
