@@ -109,6 +109,9 @@ internal static class PersistedAssemblyHelper
             funcLocal.LocalVarTypes[capturedValues[i].Name] = capturedValues[i].Type;
         }
 
+        FuncLangValueIlCompilerExtensions.CopyCapturedDelegateSignatures(
+            local, funcLocal, capturedValues, paramNameSet);
+
         var expectedParamTypes = local.ExpectedLambdaParamTypes.Count > 0
             ? local.ExpectedLambdaParamTypes.Peek()
             : null;

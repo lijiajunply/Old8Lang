@@ -137,6 +137,39 @@ public static class CrossModeScenarioCatalog
             }),
 
         new(
+            Name: "ClosureCapturedDelegate_50k",
+            Category: "Closure",
+            OperationsCount: 50_000,
+            OperationUnit: "calls",
+            SourceCode: """
+                func runCaptured(n:int) -> int {
+                    f <- (x:int) -> { return x + 1 }
+                    wrapper <- (x:int) -> { return f(x) }
+                    sum:int <- 0
+                    i:int <- 0
+                    while i < n {
+                        sum <- sum + wrapper(i)
+                        i <- i + 1
+                    }
+                    return sum
+                }
+                result:int <- runCaptured(50000)
+                """,
+            ResultVariable: "result",
+            ExpectedResult: 1_250_025_000L,
+            CSharpBaseline: static () =>
+            {
+                Func<int, int> f = x => x + 1;
+                Func<int, int> wrapper = x => f(x);
+                int sum = 0;
+                for (int i = 0; i < 50_000; i++)
+                {
+                    sum += wrapper(i);
+                }
+                return sum;
+            }),
+
+        new(
             Name: "ClosureCreateAndCall_10k",
             Category: "Closure",
             OperationsCount: 10_000,

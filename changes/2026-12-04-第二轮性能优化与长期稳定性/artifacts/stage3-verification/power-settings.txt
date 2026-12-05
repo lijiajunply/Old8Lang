@@ -1,0 +1,14 @@
+AC Power:
+ Sleep On Power Button 1
+ autorestartatconnect 0
+ lowpowermode         0
+ standby              0
+ ttyskeepawake        1
+ powernap             1
+ displaysleep         0
+ womp                 1
+ networkoversleep     0
+ sleep                1
+ tcpkeepalive         1
+ autorestart          0
+ disksleep            10

@@ -83,6 +83,8 @@ internal static class FuncLangValueIlCompilerExtensions
             funcLocal.LocalVarTypes[captured.Name] = captured.Type;
         }
 
+        CopyCapturedDelegateSignatures(local, funcLocal, capturedValues, paramNameSet);
+
         // 使用参数的类型注解来确定参数类型；无注解且无默认值时支持从外层期望委托签名反向推断，
         // 避免无注解形参被同名外层/顶层全局变量（Globals）误推断出错误类型。
         var expectedParamTypes = local.ExpectedLambdaParamTypes.Count > 0
@@ -135,6 +137,30 @@ internal static class FuncLangValueIlCompilerExtensions
         }
 
         return dynamicMethod;
+    }
+
+    /// <summary>
+    /// 仅传播实际捕获且未被形参遮蔽的委托签名；调用点仍检查运行期委托类型。
+    /// </summary>
+    internal static void CopyCapturedDelegateSignatures(
+        LocalManager parent,
+        LocalManager child,
+        IReadOnlyList<CapturedLocalValue> capturedValues,
+        HashSet<string> parameterNames)
+    {
+        foreach (var captured in capturedValues)
+        {
+            if (parameterNames.Contains(captured.Name) ||
+                !typeof(Delegate).IsAssignableFrom(captured.Type) ||
+                !parent.LocalDelegateTypes.TryGetValue(captured.Name, out var delegateType) ||
+                !parent.LocalDelegateReturnTypes.TryGetValue(captured.Name, out var returnType))
+            {
+                continue;
+            }
+
+            child.LocalDelegateTypes[captured.Name] = delegateType;
+            child.LocalDelegateReturnTypes[captured.Name] = returnType;
+        }
     }
 
     /// <summary>

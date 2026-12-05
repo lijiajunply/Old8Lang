@@ -926,7 +926,9 @@ public partial class CompilerVisitor
                 }
 
                 // 接收者是局部函数值（lambda 赋值）时，编译期按形参名重排成位置调用。
-                if (matched && local.GetLocalVar(node.Id.IdName) is not null)
+                if (matched && (local.GetLocalVar(node.Id.IdName) is not null ||
+                    local.TryGetCapturedLocal(node.Id.IdName, out _) &&
+                    local.LocalDelegateTypes.ContainsKey(node.Id.IdName)))
                 {
                     var declared = candidates.First(candidate =>
                     {

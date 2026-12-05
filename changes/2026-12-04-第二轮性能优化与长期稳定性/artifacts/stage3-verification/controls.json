@@ -1,0 +1,9 @@
+{
+  "root": "/var/folders/tq/24mgh4b95kj3slgznc63z76c0000gn/T/old8-stage3-control-p_p2rx9e",
+  "controls": {
+    "before-stage3": "4a68ce76",
+    "before-followup": "afe1b319",
+    "stage3-only": "5da73725"
+  },
+  "catalogOverlay": "current CrossModeScenarioCatalog.cs (adds ClosureCapturedDelegate_50k only)"
+}

@@ -1,0 +1,440 @@
+diff --git a/Old8Lang.Benchmarks/Benchmarks/CrossMode/CrossModeScenarioCatalog.cs b/Old8Lang.Benchmarks/Benchmarks/CrossMode/CrossModeScenarioCatalog.cs
+index 0dca6461..422347fc 100644
+--- a/Old8Lang.Benchmarks/Benchmarks/CrossMode/CrossModeScenarioCatalog.cs
++++ b/Old8Lang.Benchmarks/Benchmarks/CrossMode/CrossModeScenarioCatalog.cs
+@@ -136,6 +136,39 @@ public static class CrossModeScenarioCatalog
+                 return sum;
+             }),
+ 
++        new(
++            Name: "ClosureCapturedDelegate_50k",
++            Category: "Closure",
++            OperationsCount: 50_000,
++            OperationUnit: "calls",
++            SourceCode: """
++                func runCaptured(n:int) -> int {
++                    f <- (x:int) -> { return x + 1 }
++                    wrapper <- (x:int) -> { return f(x) }
++                    sum:int <- 0
++                    i:int <- 0
++                    while i < n {
++                        sum <- sum + wrapper(i)
++                        i <- i + 1
++                    }
++                    return sum
++                }
++                result:int <- runCaptured(50000)
++                """,
++            ResultVariable: "result",
++            ExpectedResult: 1_250_025_000L,
++            CSharpBaseline: static () =>
++            {
++                Func<int, int> f = x => x + 1;
++                Func<int, int> wrapper = x => f(x);
++                int sum = 0;
++                for (int i = 0; i < 50_000; i++)
++                {
++                    sum += wrapper(i);
++                }
++                return sum;
++            }),
++
+         new(
+             Name: "ClosureCreateAndCall_10k",
+             Category: "Closure",
+diff --git a/Old8Lang.Compiler/Compilers/FuncLangValueIlCompilerExtensions.cs b/Old8Lang.Compiler/Compilers/FuncLangValueIlCompilerExtensions.cs
+index a86df073..763ece09 100644
+--- a/Old8Lang.Compiler/Compilers/FuncLangValueIlCompilerExtensions.cs
++++ b/Old8Lang.Compiler/Compilers/FuncLangValueIlCompilerExtensions.cs
+@@ -83,6 +83,8 @@ internal static class FuncLangValueIlCompilerExtensions
+             funcLocal.LocalVarTypes[captured.Name] = captured.Type;
+         }
+ 
++        CopyCapturedDelegateSignatures(local, funcLocal, capturedValues, paramNameSet);
++
+         // 使用参数的类型注解来确定参数类型；无注解且无默认值时支持从外层期望委托签名反向推断，
+         // 避免无注解形参被同名外层/顶层全局变量（Globals）误推断出错误类型。
+         var expectedParamTypes = local.ExpectedLambdaParamTypes.Count > 0
+@@ -137,6 +139,30 @@ internal static class FuncLangValueIlCompilerExtensions
+         return dynamicMethod;
+     }
+ 
++    /// <summary>
++    /// 仅传播实际捕获且未被形参遮蔽的委托签名；调用点仍检查运行期委托类型。
++    /// </summary>
++    internal static void CopyCapturedDelegateSignatures(
++        LocalManager parent,
++        LocalManager child,
++        IReadOnlyList<CapturedLocalValue> capturedValues,
++        HashSet<string> parameterNames)
++    {
++        foreach (var captured in capturedValues)
++        {
++            if (parameterNames.Contains(captured.Name) ||
++                !typeof(Delegate).IsAssignableFrom(captured.Type) ||
++                !parent.LocalDelegateTypes.TryGetValue(captured.Name, out var delegateType) ||
++                !parent.LocalDelegateReturnTypes.TryGetValue(captured.Name, out var returnType))
++            {
++                continue;
++            }
++
++            child.LocalDelegateTypes[captured.Name] = delegateType;
++            child.LocalDelegateReturnTypes[captured.Name] = returnType;
++        }
++    }
++
+     /// <summary>
+     /// 发射创建 lambda 闭包的 IL，并把捕获槽位打包成 object[]。
+     /// </summary>
+diff --git a/Old8Lang.Compiler/Persistence/PersistedAssemblyHelper.cs b/Old8Lang.Compiler/Persistence/PersistedAssemblyHelper.cs
+index 8d008ec1..53051fb4 100644
+--- a/Old8Lang.Compiler/Persistence/PersistedAssemblyHelper.cs
++++ b/Old8Lang.Compiler/Persistence/PersistedAssemblyHelper.cs
+@@ -109,6 +109,9 @@ internal static class PersistedAssemblyHelper
+             funcLocal.LocalVarTypes[capturedValues[i].Name] = capturedValues[i].Type;
+         }
+ 
++        FuncLangValueIlCompilerExtensions.CopyCapturedDelegateSignatures(
++            local, funcLocal, capturedValues, paramNameSet);
++
+         var expectedParamTypes = local.ExpectedLambdaParamTypes.Count > 0
+             ? local.ExpectedLambdaParamTypes.Peek()
+             : null;
+diff --git a/Old8Lang.Compiler/Visitors/CompilerVisitor.ExpressionsAndValues.cs b/Old8Lang.Compiler/Visitors/CompilerVisitor.ExpressionsAndValues.cs
+index 581d5a65..f73e865a 100644
+--- a/Old8Lang.Compiler/Visitors/CompilerVisitor.ExpressionsAndValues.cs
++++ b/Old8Lang.Compiler/Visitors/CompilerVisitor.ExpressionsAndValues.cs
+@@ -926,7 +926,9 @@ public partial class CompilerVisitor
+                 }
+ 
+                 // 接收者是局部函数值（lambda 赋值）时，编译期按形参名重排成位置调用。
+-                if (matched && local.GetLocalVar(node.Id.IdName) is not null)
++                if (matched && (local.GetLocalVar(node.Id.IdName) is not null ||
++                    local.TryGetCapturedLocal(node.Id.IdName, out _) &&
++                    local.LocalDelegateTypes.ContainsKey(node.Id.IdName)))
+                 {
+                     var declared = candidates.First(candidate =>
+                     {
+diff --git a/Old8Lang.Compiler/Visitors/CompilerVisitor.SetValueToIl.cs b/Old8Lang.Compiler/Visitors/CompilerVisitor.SetValueToIl.cs
+index 320e2203..86375803 100644
+--- a/Old8Lang.Compiler/Visitors/CompilerVisitor.SetValueToIl.cs
++++ b/Old8Lang.Compiler/Visitors/CompilerVisitor.SetValueToIl.cs
+@@ -63,13 +63,22 @@ public partial class CompilerVisitor
+             }
+             case Operation operation:
+                 EmitOperationSetValueToIl(operation, idName);
++                ForgetDelegateSignature(idName);
+                 return;
+             default:
+                 EmitDefaultSetValueToIl(expression, idName);
++                ForgetDelegateSignature(idName);
+                 return;
+         }
+     }
+ 
++    private void ForgetDelegateSignature(string idName)
++    {
++        // RHS 先按原绑定求值；任意函数值/非 lambda 赋值之后不能沿用旧签名。
++        local.LocalDelegateTypes.Remove(idName);
++        local.LocalDelegateReturnTypes.Remove(idName);
++    }
++
+     private void EmitDefaultSetValueToIl(LangExpression expression, string idName)
+     {
+         if (local.TryGetCapturedLocal(idName, out var captured))
+@@ -461,7 +470,15 @@ public partial class CompilerVisitor
+             var lambdaLocal = local.GetOrCreateLocalVar(ilGenerator, idName, typeof(Delegate));
+             ilGenerator.Emit(OpCodes.Stloc, lambdaLocal);
+             local.LocalVarTypes[idName] = typeof(Delegate);
+-            local.LocalDelegateReturnTypes[idName] = lambdaDynamic.ReturnType;
++            // 同一槽位可能由不同控制流路径绑定不同返回类型；保守汇合为 object，
++            // 避免调用点按最后发射分支的类型强转另一条路径的返回值。
++            var inferredReturnType = lambdaDynamic.ReturnType;
++            if (local.LocalDelegateReturnTypes.TryGetValue(idName, out var previousReturnType) &&
++                previousReturnType != inferredReturnType)
++            {
++                inferredReturnType = typeof(object);
++            }
++            local.LocalDelegateReturnTypes[idName] = inferredReturnType;
+             if (parameterTypes.Length <= 16 &&
+                 !parameterTypes.Any(static t => t.IsByRef || t.IsPointer) &&
+                 !lambdaDynamic.ReturnType.IsByRef)
+diff --git a/Old8Lang.Runtime/AST/Expression/Value/Special/Instance.cs b/Old8Lang.Runtime/AST/Expression/Value/Special/Instance.cs
+index 76682020..5d5cf9cd 100644
+--- a/Old8Lang.Runtime/AST/Expression/Value/Special/Instance.cs
++++ b/Old8Lang.Runtime/AST/Expression/Value/Special/Instance.cs
+@@ -170,8 +170,12 @@ public partial class Instance : LangValueType
+     /// </summary>
+     internal bool TryEmitLocalDelegateCall(ILGenerator ilGenerator, LocalManager local)
+     {
+-        if (NamedArgs.Count != 0 || local.GetLocalVar(Id.IdName) is not { LocalType: var type } lambdaLocal ||
+-            !typeof(Delegate).IsAssignableFrom(type))
++        var lambdaLocal = local.GetLocalVar(Id.IdName);
++        var capturedDelegate = local.TryGetCapturedLocal(Id.IdName, out var captured) &&
++            typeof(Delegate).IsAssignableFrom(captured.Type) &&
++            local.LocalDelegateTypes.ContainsKey(Id.IdName);
++        if (NamedArgs.Count != 0 ||
++            !(capturedDelegate || lambdaLocal is not null && typeof(Delegate).IsAssignableFrom(lambdaLocal.LocalType)))
+         {
+             return false;
+         }
+@@ -207,11 +211,7 @@ public partial class Instance : LangValueType
+                 {
+                     // 仅求值一次：加载委托和所有实参到临时局部变量，避免快慢分支重复求值副作用。
+                     var rawDelLocal = ilGenerator.DeclareLocal(typeof(Delegate));
+-                    if (local.AsyncStateMachineGenerator is not { } smFast ||
+-                        !smFast.TryLoadVariable(ilGenerator, Id.IdName))
+-                    {
+-                        ilGenerator.Emit(OpCodes.Ldloc, lambdaLocal);
+-                    }
++                    Id.Accept(compiler);
+                     ilGenerator.Emit(OpCodes.Stloc, rawDelLocal);
+ 
+                     var argLocals = new LocalBuilder[Ids.Count];
+@@ -265,11 +265,7 @@ public partial class Instance : LangValueType
+         }
+ 
+         // 无强类型签名信息时，也走零数组分配的 DynamicDelegateInvoker.Invoke0/1/1Int/2 快路径
+-        if (local.AsyncStateMachineGenerator is not { } sm ||
+-            !sm.TryLoadVariable(ilGenerator, Id.IdName))
+-        {
+-            ilGenerator.Emit(OpCodes.Ldloc, lambdaLocal);
+-        }
++        Id.Accept(compiler);
+ 
+         EmitDynamicDelegateInvokeExpressions(ilGenerator, local, compiler, Ids, returnType);
+         return true;
+diff --git a/Old8Lang.Tests/Compiler/Functions/TypedClosureOptimizationTests.cs b/Old8Lang.Tests/Compiler/Functions/TypedClosureOptimizationTests.cs
+index 17f1653f..88d0823c 100644
+--- a/Old8Lang.Tests/Compiler/Functions/TypedClosureOptimizationTests.cs
++++ b/Old8Lang.Tests/Compiler/Functions/TypedClosureOptimizationTests.cs
+@@ -104,8 +104,164 @@ public class TypedClosureOptimizationTests
+         Assert.Equal(7 + 34 + 6 + 60, RunIlInt(code));
+     }
+ 
++    private const string CapturedDelegateCode = """
++        func runCaptured(n:int) -> int {
++            f <- (x:int) -> { return x + 1 }
++            wrapper <- (x:int) -> { return f(x) }
++            sum:int <- 0
++            i:int <- 0
++            while i < n {
++                sum <- sum + wrapper(i)
++                i <- i + 1
++            }
++            return sum
++        }
++        result:int <- runCaptured(50000)
++        """;
++
++    [Fact]
++    [Trait("Category", "PerformanceSmoke")]
++    public void CapturedDelegate_KnownSignature_DoesNotAllocatePerCall()
++    {
++        var interp = new LangInterpreter();
++        var action = Old8Lang.Compiler.Compiler.Compile(interp.Build(CapturedDelegateCode), "captured_delegate.old8", interp);
++        for (var i = 0; i < 10; i++)
++        {
++            action();
++        }
++
++        var before = GC.GetAllocatedBytesForCurrentThread();
++        action();
++        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
++        Assert.Equal(1_250_025_000, Assert.IsType<IntLangValue>(interp.Manager.GetValue(new LangId("result"))).Value);
++        Assert.True(allocated < 25_000, $"50k captured calls allocated {allocated:N0} B");
++    }
++
+     [Fact]
+-    public void TypedLocalClosure_PersistedDll_CompilesAndExecutesInIsolatedProcess()
++    public void TypedLocalClosure_DifferentParameterSignature_FallbackEvaluatesArgumentsOnce()
++    {
++        const string code = """
++            func run(flag:bool) -> int {
++                calls:int <- 0
++                next <- () -> { calls <- calls + 1; return calls }
++                fn <- (x:int) -> { return x + 10 }
++                if flag {
++                    fn <- (x:object) -> { return 20 }
++                }
++                value:int <- fn(next())
++                return value * 100 + next()
++            }
++            result:int <- run(false) + run(true)
++            """;
++        Assert.Equal(3104, RunIlInt(code));
++    }
++
++    public static IEnumerable<object[]> CapturedDelegateCases()
++    {
++        yield return [CapturedDelegateCode, 1_250_025_000];
++        yield return ["""
++            func choose() -> function { return (x:int) -> { return "value" } }
++            func run(flag:bool) -> object {
++                f <- (x:int) -> { return x + 1 }
++                if flag { f <- choose() }
++                wrapper <- (x:int) -> { return f(x) }
++                return wrapper(5)
++            }
++            Assert.Equal(6, run(false))
++            Assert.Equal("value", run(true))
++            result:int <- 1
++            """, 1];
++        yield return ["""
++            func run(flag:bool) -> object {
++                f <- (x:int) -> { return x + 1 }
++                if flag { f <- (x:int) -> { return "value" } }
++                wrapper <- (x:int) -> { return f(x) }
++                return wrapper(5)
++            }
++            Assert.Equal(6, run(false))
++            Assert.Equal("value", run(true))
++            result:int <- 1
++            """, 1];
++        yield return ["""
++            func run() -> int {
++                f <- (x:int, y:int) -> { return x * 10 + y }
++                wrapper <- () -> { return f(y:4, x:3) }
++                return wrapper()
++            }
++            result:int <- run()
++            """, 34];
++        yield return ["""
++            func run(flag:bool) -> int {
++                f <- (x:int) -> { return x + 10 }
++                if flag { f <- (x:object) -> { return 20 } }
++                wrapper <- (x:int) -> { return f(x) }
++                return wrapper(5)
++            }
++            result:int <- run(false) * 100 + run(true)
++            """, 1520];
++        yield return ["""
++            func run() -> int {
++                f <- (x:int) -> { return x + 10 }
++                other <- (x:int) -> { return x * 2 }
++                wrapper <- (f:function) -> { return f(4) }
++                return wrapper(other)
++            }
++            result:int <- run()
++            """, 8];
++        yield return ["""
++            func make(n:int) -> object {
++                f <- (x:int) -> { return x + n }
++                return (x:int) -> { return f(x) }
++            }
++            first <- make(10)
++            second <- make(20)
++            result:int <- first(1) * 100 + second(2)
++            """, 1122];
++        yield return ["""
++            func run() -> int {
++                f <- (a:int, b:int, c:int, d:int, e:int, g:int, h:int, i:int) -> {
++                    return a + b + c + d + e + g + h + i
++                }
++                wrapper <- () -> { return f(1, 2, 3, 4, 5, 6, 7, 8) }
++                return wrapper()
++            }
++            result:int <- run()
++            """, 36];
++        yield return ["""
++            func make() -> object {
++                state:int <- 0
++                return () -> { state <- state + 1; return state }
++            }
++            f <- make()
++            result:int <- f() * 100 + f()
++            """, 102];
++    }
++
++    [Theory]
++    [MemberData(nameof(CapturedDelegateCases))]
++    public void CapturedDelegate_Semantics_InMemory(string code, int expected)
++    {
++        Assert.Equal(expected, RunIlInt(code));
++    }
++
++    public static IEnumerable<object[]> PersistedDelegateCases() => CapturedDelegateCases().SkipLast(1);
++
++    [Theory]
++    [MemberData(nameof(PersistedDelegateCases))]
++    public async Task CapturedDelegate_PersistedDll_LoadAndIsolatedProcess(string code, int expected)
++    {
++        await RunPersistedAsync(code + "\nfunc readResult() -> int { return result }\nPrintLine(readResult())", expected.ToString());
++    }
++
++    [Fact(Skip = "既有 DLL 可写逃逸捕获丢失状态，见 changes/Todo.md（2026-12-05 阶段 3 复验）")]
++    public async Task CapturedDelegate_PersistedDll_WritableEscapingCapture_PreservesState()
++    {
++        var writableCase = CapturedDelegateCases().Last();
++        await RunPersistedAsync((string)writableCase[0] + "\nfunc readResult() -> int { return result }\nPrintLine(readResult())", "102");
++    }
++
++    [Fact]
++    public async Task TypedLocalClosure_PersistedDll_CompilesAndExecutesInIsolatedProcess()
+     {
+         const string code = """
+             func runLoop() -> int {
+@@ -123,6 +279,11 @@ public class TypedClosureOptimizationTests
+             PrintLine("sum=" + runLoop().ToStr())
+             """;
+ 
++        await RunPersistedAsync(code, "sum=5650");
++    }
++
++    private static async Task RunPersistedAsync(string code, string expectedOutput)
++    {
+         var tempDir = Path.Combine(Path.GetTempPath(), $"old8_stage3_dll_{Guid.NewGuid():N}");
+         Directory.CreateDirectory(tempDir);
+         try
+@@ -144,6 +305,28 @@ public class TypedClosureOptimizationTests
+             Assert.True(result.Success, result.ErrorMessage);
+             Assert.True(File.Exists(dllPath));
+ 
++            var alc = new AssemblyLoadContext($"Stage3-{Guid.NewGuid():N}", isCollectible: true);
++            try
++            {
++                var assembly = alc.LoadFromAssemblyPath(dllPath);
++                var output = new StringWriter();
++                var originalOutput = Console.Out;
++                try
++                {
++                    Console.SetOut(output);
++                    assembly.EntryPoint!.Invoke(null, assembly.EntryPoint.GetParameters().Length == 0 ? null : [Array.Empty<string>()]);
++                }
++                finally
++                {
++                    Console.SetOut(originalOutput);
++                }
++                Assert.Equal(expectedOutput, output.ToString().Trim());
++            }
++            finally
++            {
++                alc.Unload();
++            }
++
+             using var proc = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+             {
+                 FileName = "dotnet",
+@@ -154,12 +337,18 @@ public class TypedClosureOptimizationTests
+                 UseShellExecute = false,
+                 CreateNoWindow = true
+             })!;
+-            var stdout = proc.StandardOutput.ReadToEnd();
+-            var stderr = proc.StandardError.ReadToEnd();
+-            proc.WaitForExit(10_000);
++            var stdoutTask = proc.StandardOutput.ReadToEndAsync();
++            var stderrTask = proc.StandardError.ReadToEndAsync();
++            if (!proc.WaitForExit(10_000))
++            {
++                proc.Kill(entireProcessTree: true);
++                Assert.Fail("持久化闭包独立进程执行超时");
++            }
++            var stdout = await stdoutTask;
++            var stderr = await stderrTask;
+ 
+             Assert.True(proc.ExitCode == 0, $"独立进程执行失败 (rc={proc.ExitCode}):\nSTDOUT:\n{stdout}\nSTDERR:\n{stderr}");
+-            Assert.Contains("sum=5650", stdout);
++            Assert.Equal(expectedOutput, stdout.Trim());
+         }
+         finally
+         {

@@ -1,0 +1,6 @@
+1122
+------------------
+Parser Build Time : 40.9538ms
+Bytecode Compile Time : 13.7617ms
+VM Execution Time : 25.3673ms
+Total : 80.08279999999999ms

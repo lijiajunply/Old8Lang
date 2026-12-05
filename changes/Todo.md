@@ -16,3 +16,9 @@
   - **来源**：`changes/2026-12-04-第二轮性能优化与长期稳定性` 阶段 3 持久化 DLL 回归测试。
   - **现象**：顶层 `sum:int <- 0` 经 `PersistedIlCompiler` 映射为 `private static int32 __global_sum` 后，执行 `sum.ToStr()` 生成 `ldsfld int32 Old8Program::__global_sum` 后直接调用 `DotOperatorILHelper::InvokeDynamicObjectMethod(object, string, object[])` 未发射 `box int32`，运行期触发 `System.InvalidProgramException`。
   - **范围说明**：与本轮性能优化无关的既有持久化 DLL 代码生成问题，留待独立任务修复。
+
+- [ ] **持久化 DLL 的可写逃逸捕获在调用间丢失状态（2026-12-05 阶段 3 复验）**
+  - **复现**：`func make() -> object { state:int <- 0; return () -> { state <- state + 1; return state } }; f <- make(); result:int <- f() * 100 + f()`；内存 IL 得 `102`，持久化 DLL 得 `101`。
+  - **基线确认**：`afe1b319` 加相同回归，DLL 加载矩阵 5 通过、1 失败，与本次补丁一致；记录见本 change 的 `artifacts/stage3-verification/baseline-persisted-regression.txt`。
+  - **归因**：`PersistedAssemblyHelper` 将捕获字段加载到方法局部槽，赋值未写回显示类字段。与签名传播及委托调用优化无关，依硬规则 6 不在本次修复。
+  - **回归入口**：`TypedClosureOptimizationTests.CapturedDelegate_PersistedDll_WritableEscapingCapture_PreservesState` 暂显式 Skip，保留期望 `102`；修复后解除 Skip。阶段 3 不得声称持久化可写捕获全部验收通过。

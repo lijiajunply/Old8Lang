@@ -63,11 +63,20 @@ public partial class CompilerVisitor
             }
             case Operation operation:
                 EmitOperationSetValueToIl(operation, idName);
+                ForgetDelegateSignature(idName);
                 return;
             default:
                 EmitDefaultSetValueToIl(expression, idName);
+                ForgetDelegateSignature(idName);
                 return;
         }
+    }
+
+    private void ForgetDelegateSignature(string idName)
+    {
+        // RHS 先按原绑定求值；任意函数值/非 lambda 赋值之后不能沿用旧签名。
+        local.LocalDelegateTypes.Remove(idName);
+        local.LocalDelegateReturnTypes.Remove(idName);
     }
 
     private void EmitDefaultSetValueToIl(LangExpression expression, string idName)
@@ -461,7 +470,15 @@ public partial class CompilerVisitor
             var lambdaLocal = local.GetOrCreateLocalVar(ilGenerator, idName, typeof(Delegate));
             ilGenerator.Emit(OpCodes.Stloc, lambdaLocal);
             local.LocalVarTypes[idName] = typeof(Delegate);
-            local.LocalDelegateReturnTypes[idName] = lambdaDynamic.ReturnType;
+            // 同一槽位可能由不同控制流路径绑定不同返回类型；保守汇合为 object，
+            // 避免调用点按最后发射分支的类型强转另一条路径的返回值。
+            var inferredReturnType = lambdaDynamic.ReturnType;
+            if (local.LocalDelegateReturnTypes.TryGetValue(idName, out var previousReturnType) &&
+                previousReturnType != inferredReturnType)
+            {
+                inferredReturnType = typeof(object);
+            }
+            local.LocalDelegateReturnTypes[idName] = inferredReturnType;
             if (parameterTypes.Length <= 16 &&
                 !parameterTypes.Any(static t => t.IsByRef || t.IsPointer) &&
                 !lambdaDynamic.ReturnType.IsByRef)

@@ -170,8 +170,12 @@ public partial class Instance : LangValueType
     /// </summary>
     internal bool TryEmitLocalDelegateCall(ILGenerator ilGenerator, LocalManager local)
     {
-        if (NamedArgs.Count != 0 || local.GetLocalVar(Id.IdName) is not { LocalType: var type } lambdaLocal ||
-            !typeof(Delegate).IsAssignableFrom(type))
+        var lambdaLocal = local.GetLocalVar(Id.IdName);
+        var capturedDelegate = local.TryGetCapturedLocal(Id.IdName, out var captured) &&
+            typeof(Delegate).IsAssignableFrom(captured.Type) &&
+            local.LocalDelegateTypes.ContainsKey(Id.IdName);
+        if (NamedArgs.Count != 0 ||
+            !(capturedDelegate || lambdaLocal is not null && typeof(Delegate).IsAssignableFrom(lambdaLocal.LocalType)))
         {
             return false;
         }
@@ -207,11 +211,7 @@ public partial class Instance : LangValueType
                 {
                     // 仅求值一次：加载委托和所有实参到临时局部变量，避免快慢分支重复求值副作用。
                     var rawDelLocal = ilGenerator.DeclareLocal(typeof(Delegate));
-                    if (local.AsyncStateMachineGenerator is not { } smFast ||
-                        !smFast.TryLoadVariable(ilGenerator, Id.IdName))
-                    {
-                        ilGenerator.Emit(OpCodes.Ldloc, lambdaLocal);
-                    }
+                    Id.Accept(compiler);
                     ilGenerator.Emit(OpCodes.Stloc, rawDelLocal);
 
                     var argLocals = new LocalBuilder[Ids.Count];
@@ -265,11 +265,7 @@ public partial class Instance : LangValueType
         }
 
         // 无强类型签名信息时，也走零数组分配的 DynamicDelegateInvoker.Invoke0/1/1Int/2 快路径
-        if (local.AsyncStateMachineGenerator is not { } sm ||
-            !sm.TryLoadVariable(ilGenerator, Id.IdName))
-        {
-            ilGenerator.Emit(OpCodes.Ldloc, lambdaLocal);
-        }
+        Id.Accept(compiler);
 
         EmitDynamicDelegateInvokeExpressions(ilGenerator, local, compiler, Ids, returnType);
         return true;

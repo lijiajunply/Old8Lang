@@ -1,0 +1,47 @@
+------------------
+Syntax Test Result
+Parser Build Time : 40.9191ms
+------------------
+func make(n)
+{ f <- (x) -> return x+n
+
+return (x) -> return f(x)
+
+ }
+
+func rebound(flag)
+{ f <- (x) -> return x+10
+
+if flag
+ { f <- (x) -> return 20
+
+ }
+
+wrapper <- (x) -> return f(x)
+
+return wrapper(5)
+ }
+
+func varied(flag)
+{ f <- (x) -> return x+1
+
+if flag
+ { f <- (x) -> return "value"
+
+ }
+
+wrapper <- (x) -> return f(x)
+
+return wrapper(5)
+ }
+
+Assert.Equal(6, varied(false))
+Assert.Equal("value", varied(true))
+first <- make(10)
+second <- make(20)
+result <- first(1)*100+second(2)
+Assert.Equal(1122, result)
+Assert.Equal(15, rebound(false))
+Assert.Equal(20, rebound(true))
+PrintLine(result)
+

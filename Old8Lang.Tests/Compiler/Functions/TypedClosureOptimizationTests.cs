@@ -104,8 +104,164 @@ public class TypedClosureOptimizationTests
         Assert.Equal(7 + 34 + 6 + 60, RunIlInt(code));
     }
 
+    private const string CapturedDelegateCode = """
+        func runCaptured(n:int) -> int {
+            f <- (x:int) -> { return x + 1 }
+            wrapper <- (x:int) -> { return f(x) }
+            sum:int <- 0
+            i:int <- 0
+            while i < n {
+                sum <- sum + wrapper(i)
+                i <- i + 1
+            }
+            return sum
+        }
+        result:int <- runCaptured(50000)
+        """;
+
     [Fact]
-    public void TypedLocalClosure_PersistedDll_CompilesAndExecutesInIsolatedProcess()
+    [Trait("Category", "PerformanceSmoke")]
+    public void CapturedDelegate_KnownSignature_DoesNotAllocatePerCall()
+    {
+        var interp = new LangInterpreter();
+        var action = Old8Lang.Compiler.Compiler.Compile(interp.Build(CapturedDelegateCode), "captured_delegate.old8", interp);
+        for (var i = 0; i < 10; i++)
+        {
+            action();
+        }
+
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        action();
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        Assert.Equal(1_250_025_000, Assert.IsType<IntLangValue>(interp.Manager.GetValue(new LangId("result"))).Value);
+        Assert.True(allocated < 25_000, $"50k captured calls allocated {allocated:N0} B");
+    }
+
+    [Fact]
+    public void TypedLocalClosure_DifferentParameterSignature_FallbackEvaluatesArgumentsOnce()
+    {
+        const string code = """
+            func run(flag:bool) -> int {
+                calls:int <- 0
+                next <- () -> { calls <- calls + 1; return calls }
+                fn <- (x:int) -> { return x + 10 }
+                if flag {
+                    fn <- (x:object) -> { return 20 }
+                }
+                value:int <- fn(next())
+                return value * 100 + next()
+            }
+            result:int <- run(false) + run(true)
+            """;
+        Assert.Equal(3104, RunIlInt(code));
+    }
+
+    public static IEnumerable<object[]> CapturedDelegateCases()
+    {
+        yield return [CapturedDelegateCode, 1_250_025_000];
+        yield return ["""
+            func choose() -> function { return (x:int) -> { return "value" } }
+            func run(flag:bool) -> object {
+                f <- (x:int) -> { return x + 1 }
+                if flag { f <- choose() }
+                wrapper <- (x:int) -> { return f(x) }
+                return wrapper(5)
+            }
+            Assert.Equal(6, run(false))
+            Assert.Equal("value", run(true))
+            result:int <- 1
+            """, 1];
+        yield return ["""
+            func run(flag:bool) -> object {
+                f <- (x:int) -> { return x + 1 }
+                if flag { f <- (x:int) -> { return "value" } }
+                wrapper <- (x:int) -> { return f(x) }
+                return wrapper(5)
+            }
+            Assert.Equal(6, run(false))
+            Assert.Equal("value", run(true))
+            result:int <- 1
+            """, 1];
+        yield return ["""
+            func run() -> int {
+                f <- (x:int, y:int) -> { return x * 10 + y }
+                wrapper <- () -> { return f(y:4, x:3) }
+                return wrapper()
+            }
+            result:int <- run()
+            """, 34];
+        yield return ["""
+            func run(flag:bool) -> int {
+                f <- (x:int) -> { return x + 10 }
+                if flag { f <- (x:object) -> { return 20 } }
+                wrapper <- (x:int) -> { return f(x) }
+                return wrapper(5)
+            }
+            result:int <- run(false) * 100 + run(true)
+            """, 1520];
+        yield return ["""
+            func run() -> int {
+                f <- (x:int) -> { return x + 10 }
+                other <- (x:int) -> { return x * 2 }
+                wrapper <- (f:function) -> { return f(4) }
+                return wrapper(other)
+            }
+            result:int <- run()
+            """, 8];
+        yield return ["""
+            func make(n:int) -> object {
+                f <- (x:int) -> { return x + n }
+                return (x:int) -> { return f(x) }
+            }
+            first <- make(10)
+            second <- make(20)
+            result:int <- first(1) * 100 + second(2)
+            """, 1122];
+        yield return ["""
+            func run() -> int {
+                f <- (a:int, b:int, c:int, d:int, e:int, g:int, h:int, i:int) -> {
+                    return a + b + c + d + e + g + h + i
+                }
+                wrapper <- () -> { return f(1, 2, 3, 4, 5, 6, 7, 8) }
+                return wrapper()
+            }
+            result:int <- run()
+            """, 36];
+        yield return ["""
+            func make() -> object {
+                state:int <- 0
+                return () -> { state <- state + 1; return state }
+            }
+            f <- make()
+            result:int <- f() * 100 + f()
+            """, 102];
+    }
+
+    [Theory]
+    [MemberData(nameof(CapturedDelegateCases))]
+    public void CapturedDelegate_Semantics_InMemory(string code, int expected)
+    {
+        Assert.Equal(expected, RunIlInt(code));
+    }
+
+    public static IEnumerable<object[]> PersistedDelegateCases() => CapturedDelegateCases().SkipLast(1);
+
+    [Theory]
+    [MemberData(nameof(PersistedDelegateCases))]
+    public async Task CapturedDelegate_PersistedDll_LoadAndIsolatedProcess(string code, int expected)
+    {
+        await RunPersistedAsync(code + "\nfunc readResult() -> int { return result }\nPrintLine(readResult())", expected.ToString());
+    }
+
+    [Fact(Skip = "既有 DLL 可写逃逸捕获丢失状态，见 changes/Todo.md（2026-12-05 阶段 3 复验）")]
+    public async Task CapturedDelegate_PersistedDll_WritableEscapingCapture_PreservesState()
+    {
+        var writableCase = CapturedDelegateCases().Last();
+        await RunPersistedAsync((string)writableCase[0] + "\nfunc readResult() -> int { return result }\nPrintLine(readResult())", "102");
+    }
+
+    [Fact]
+    public async Task TypedLocalClosure_PersistedDll_CompilesAndExecutesInIsolatedProcess()
     {
         const string code = """
             func runLoop() -> int {
@@ -123,6 +279,11 @@ public class TypedClosureOptimizationTests
             PrintLine("sum=" + runLoop().ToStr())
             """;
 
+        await RunPersistedAsync(code, "sum=5650");
+    }
+
+    private static async Task RunPersistedAsync(string code, string expectedOutput)
+    {
         var tempDir = Path.Combine(Path.GetTempPath(), $"old8_stage3_dll_{Guid.NewGuid():N}");
         Directory.CreateDirectory(tempDir);
         try
@@ -144,6 +305,28 @@ public class TypedClosureOptimizationTests
             Assert.True(result.Success, result.ErrorMessage);
             Assert.True(File.Exists(dllPath));
 
+            var alc = new AssemblyLoadContext($"Stage3-{Guid.NewGuid():N}", isCollectible: true);
+            try
+            {
+                var assembly = alc.LoadFromAssemblyPath(dllPath);
+                var output = new StringWriter();
+                var originalOutput = Console.Out;
+                try
+                {
+                    Console.SetOut(output);
+                    assembly.EntryPoint!.Invoke(null, assembly.EntryPoint.GetParameters().Length == 0 ? null : [Array.Empty<string>()]);
+                }
+                finally
+                {
+                    Console.SetOut(originalOutput);
+                }
+                Assert.Equal(expectedOutput, output.ToString().Trim());
+            }
+            finally
+            {
+                alc.Unload();
+            }
+
             using var proc = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
             {
                 FileName = "dotnet",
@@ -154,12 +337,18 @@ public class TypedClosureOptimizationTests
                 UseShellExecute = false,
                 CreateNoWindow = true
             })!;
-            var stdout = proc.StandardOutput.ReadToEnd();
-            var stderr = proc.StandardError.ReadToEnd();
-            proc.WaitForExit(10_000);
+            var stdoutTask = proc.StandardOutput.ReadToEndAsync();
+            var stderrTask = proc.StandardError.ReadToEndAsync();
+            if (!proc.WaitForExit(10_000))
+            {
+                proc.Kill(entireProcessTree: true);
+                Assert.Fail("持久化闭包独立进程执行超时");
+            }
+            var stdout = await stdoutTask;
+            var stderr = await stderrTask;
 
             Assert.True(proc.ExitCode == 0, $"独立进程执行失败 (rc={proc.ExitCode}):\nSTDOUT:\n{stdout}\nSTDERR:\n{stderr}");
-            Assert.Contains("sum=5650", stdout);
+            Assert.Equal(expectedOutput, stdout.Trim());
         }
         finally
         {

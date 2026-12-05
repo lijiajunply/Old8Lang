@@ -1,0 +1,68 @@
+  正在确定要还原的项目…
+  已还原 /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Core/Old8Lang.Core.csproj (用时 174 毫秒)。
+  已还原 /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Modules.Abstractions/Old8Lang.Modules.Abstractions.csproj (用时 166 毫秒)。
+  已还原 /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Concurrency/Old8Lang.Concurrency.csproj (用时 166 毫秒)。
+  已还原 /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Compiler/Old8Lang.Compiler.csproj (用时 180 毫秒)。
+  已还原 /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.SerializationLib/Old8Lang.SerializationLib.csproj (用时 177 毫秒)。
+  已还原 /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.MachineLearningLib/Old8Lang.MachineLearningLib.csproj (用时 193 毫秒)。
+  已还原 /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Syntax/Old8Lang.Syntax.csproj (用时 178 毫秒)。
+  已还原 /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Runtime/Old8Lang.Runtime.csproj (用时 196 毫秒)。
+  已还原 /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.NetLib/Old8Lang.NetLib.csproj (用时 7 毫秒)。
+  已还原 /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.ProjectSystem/Old8Lang.ProjectSystem.csproj (用时 7 毫秒)。
+  已还原 /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8LangLib/Old8LangLib.csproj (用时 6 毫秒)。
+  已还原 /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Observability/Old8Lang.Observability.csproj (用时 4 毫秒)。
+  已还原 /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.VirtualMachine/Old8Lang.VirtualMachine.csproj (用时 10 毫秒)。
+  已还原 /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Hosting/Old8Lang.Hosting.csproj (用时 11 毫秒)。
+  已还原 /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.DatabaseLib/Old8Lang.DatabaseLib.csproj (用时 26 毫秒)。
+  已还原 /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Interpreter/Old8Lang.Interpreter.csproj (用时 5 毫秒)。
+  已还原 /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.LanguageServer/Old8Lang.LanguageServer.csproj (用时 233 毫秒)。
+  已还原 /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Modules.Official/Old8Lang.Modules.Official.csproj (用时 34 毫秒)。
+  已还原 /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/Old8Lang.Tests.csproj (用时 243 毫秒)。
+  Old8Lang.NetLib -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.NetLib/bin/Release/net10.0/Old8Lang.NetLib.dll
+  Old8Lang.Observability -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Observability/bin/Release/net10.0/Old8Lang.Observability.dll
+  Old8Lang.SerializationLib -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.SerializationLib/bin/Release/net10.0/Old8Lang.SerializationLib.dll
+  Old8Lang.MachineLearningLib -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.MachineLearningLib/bin/Release/net10.0/Old8Lang.MachineLearningLib.dll
+  Old8Lang.ProjectSystem -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.ProjectSystem/bin/Release/net10.0/Old8Lang.ProjectSystem.dll
+  Old8Lang.Modules.Abstractions -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Modules.Abstractions/bin/Release/net10.0/Old8Lang.Modules.Abstractions.dll
+  Old8Lang.Concurrency -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Concurrency/bin/Release/net10.0/Old8Lang.Concurrency.dll
+  Old8Lang.DatabaseLib -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.DatabaseLib/bin/Release/net10.0/Old8Lang.DatabaseLib.dll
+  Old8Lang.Core -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Core/bin/Release/net10.0/Old8Lang.Core.dll
+  Old8LangLib -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8LangLib/bin/Release/net10.0/Old8LangLib.dll
+  Old8Lang.Syntax -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Syntax/bin/Release/net10.0/Old8Lang.Syntax.dll
+  Old8Lang.Runtime -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Runtime/bin/Release/net10.0/Old8Lang.Runtime.dll
+  Old8Lang.Interpreter -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Interpreter/bin/Release/net10.0/Old8Lang.Interpreter.dll
+  Old8Lang.Compiler -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Compiler/bin/Release/net10.0/Old8Lang.Compiler.dll
+  Old8Lang.Modules.Official -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Modules.Official/bin/Release/net10.0/Old8Lang.Modules.Official.dll
+  Old8Lang.VirtualMachine -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.VirtualMachine/bin/Release/net10.0/Old8Lang.VirtualMachine.dll
+  Old8Lang.Hosting -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Hosting/bin/Release/net10.0/Old8Lang.Hosting.dll
+  Old8Lang.LanguageServer -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.LanguageServer/bin/Release/net10.0/Old8Lang.LanguageServer.dll
+  Old8Lang.Tests -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll
+/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll (.NETCoreApp,Version=v10.0)的测试运行
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.74]     Old8Lang.Tests.Compiler.Functions.TypedClosureOptimizationTests.CapturedDelegate_Semantics_InMemory(code: "func choose() -> function { return (x:int) -> { re"···, expected: 1) [FAIL]
+  Failed Old8Lang.Tests.Compiler.Functions.TypedClosureOptimizationTests.CapturedDelegate_Semantics_InMemory(code: "func choose() -> function { return (x:int) -> { re"···, expected: 1) [4 ms]
+  Error Message:
+   Old8Lang.Error.Old8Exception : [31m[RUNTIME_ERROR][0m Unable to cast object of type 'System.String' to type 'System.Int32'.
+[34m时间:[0m 2026-12-05 10:02:34.105
+[34m请求ID:[0m 8aef950c-57f0-4bed-9008-67ff1e41769a
+[34m位置:[0m typed_closure_test.old8(1:49)
+[34m上下文:[0m
+[34m  1[0m | func choose() -> function { return (x:int) -> { return "value" } }
+[34m      [0m |                                                 [31m^ 错误发生在这里[0m
+[34m  2[0m | func run(flag:bool) -> object {
+[34m  3[0m |     f <- (x:int) -> { return x + 1 }
+
+---- System.InvalidCastException : Unable to cast object of type 'System.String' to type 'System.Int32'.
+  Stack Trace:
+     at Old8Lang.Compiler.Compiler.<>c__DisplayClass29_0.<CompileCore>b__0() in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Compiler/Compiler.cs:line 502
+   at Old8Lang.Tests.Compiler.Functions.TypedClosureOptimizationTests.RunIlInt(String code, String varName) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/Compiler/Functions/TypedClosureOptimizationTests.cs:line 22
+   at Old8Lang.Tests.Compiler.Functions.TypedClosureOptimizationTests.CapturedDelegate_Semantics_InMemory(String code, Int32 expected) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/Compiler/Functions/TypedClosureOptimizationTests.cs:line 244
+   at InvokeStub_TypedClosureOptimizationTests.CapturedDelegate_Semantics_InMemory(Object, Span`1)
+   at System.Reflection.MethodBaseInvoker.InvokeWithFewArgs(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+----- Inner Stack Trace -----
+   at wrapper(Object[], Int32)
+   at run(Boolean)
+   at OldLangRun()
+   at Old8Lang.Compiler.Compiler.<>c__DisplayClass29_0.<CompileCore>b__0() in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Compiler/Compiler.cs:line 487
+
+Failed!  - Failed:     1, Passed:     8, Skipped:     0, Total:     9, Duration: 202 ms - Old8Lang.Tests.dll (net10.0)

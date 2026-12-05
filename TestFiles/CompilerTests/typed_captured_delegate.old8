@@ -1,0 +1,26 @@
+// 已知委托签名穿过捕获环境；重绑定不同签名后仍可动态回退。
+func make(n:int) -> object {
+    f <- (x:int) -> { return x + n }
+    return (x:int) -> { return f(x) }
+}
+func rebound(flag:bool) -> int {
+    f <- (x:int) -> { return x + 10 }
+    if flag { f <- (x:object) -> { return 20 } }
+    wrapper <- (x:int) -> { return f(x) }
+    return wrapper(5)
+}
+func varied(flag:bool) -> object {
+    f <- (x:int) -> { return x + 1 }
+    if flag { f <- (x:int) -> { return "value" } }
+    wrapper <- (x:int) -> { return f(x) }
+    return wrapper(5)
+}
+Assert.Equal(6, varied(false))
+Assert.Equal("value", varied(true))
+first <- make(10)
+second <- make(20)
+result:int <- first(1) * 100 + second(2)
+Assert.Equal(1122, result)
+Assert.Equal(15, rebound(false))
+Assert.Equal(20, rebound(true))
+PrintLine(result)

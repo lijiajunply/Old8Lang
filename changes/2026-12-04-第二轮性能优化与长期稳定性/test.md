@@ -176,3 +176,105 @@ dotnet test Old8Lang.Tests/Old8Lang.Tests.csproj --configuration Release --setti
   - `RealWorld_StringFormatParse_2k`：`3.544 ms / 983,072 B` → **`2.202 ms / 774,984 B`**（耗时 **-37.9%**，分配 **-21.2%**）
   - `RealWorld_JsonSerialize_1k`：`2.976 ms / 1,289,016 B` → **`2.634 ms / 1,184,928 B`**（耗时 **-11.5%**，分配 **-8.1%**）
 - **阶段 2 验收结论**：全部 10 个核心 VM 场景均稳定改善 15.7%～62.1%，零场景退化，且全部 4 个真实负载任务同步获益，满足阶段 2 全部验收门槛。
+
+## 11. 阶段 3 续验：IL 闭包签名传播与验收审计（2026-12-05）
+
+### 11.1 关卡、版本与测量边界
+
+- 已按 AGENTS 索引读取 DEVELOPMENT_WORKFLOW §4.1、§5、§7–9，TESTING_GUIDE §1–5，Grammar §5.6.6、MODE_SUPPORT 闭包矩阵与 IL 限制；复核 spec/design/plan/task/test。此次不新增语法或公开 API，不改 CHANGELOG。
+- 阶段 0 基线 `ec644586`：调用 6.9659 ms / 4,012,264 B；创建调用 3.5467 ms / 5,445,008 B。原冻结门槛保持：调用分配 -80%、耗时 -30%；创建分配 -30%；通用保留条件为耗时 -15% 或分配 -50%，独立轮次方向一致，稳定 >5% 退化须调查。
+- 阶段 1 长稳已通过；阶段 2 的优化后 soak 与 14.3% 创建分配目标处置仍未关闭。本次按用户明确要求单独续验阶段 3，不据此宣告阶段 2 或整轮通过。
+- 起点 `afe1b319`，初始工作区干净。阶段 3 已有 `5da73725` 实现与回归；**任务表原把 `5340222d` 写成 DLL 回归提交不准确**：它只加入动态加法调用，依赖直到 `af0466bb` 才定义的两个助手，单独构建失败（2 个 CS0117，见 `historical-5340222d-build-failure.txt`）。正式纯阶段 3 对照改用可独立构建的 `5da73725`；不修改历史提交。
+- 四版本：`4a68ce76`（阶段 3 前，IL 与阶段 0 无优化差异）、`5da73725`（仅阶段 3）、`afe1b319`（包含阶段 4 的续验前版本）、工作区补丁。每个控制快照只覆盖相同场景目录以新增 `ClosureCapturedDelegate_50k`；BDN 另统一只影响场景筛选的 ComparisonBenchmarks 属性，不改测量方法。控制快照没有 .git，报告自动 Git 字段不代表提交，提交身份以 `controls.json` 和该节说明为准。
+- 环境：Apple M4 / Arm64 / 10 核，macOS 27.2.1，SDK 11.0.100，目标与执行运行时 .NET 10.0.0，Release；接通电源、lowpowermode=0。未关闭用户 Rider 或系统后台任务，不能承诺机器完全空闲；环境原文见 `environment.txt`、`power-settings.txt`。
+- 原 `artifacts/stage3` 含相同标签、相近时间的重叠报告，不把六个文件直接视为六个独立轮次。本次原始采样每个版本三次独立 dotnet 进程，Warmup=30、Rounds=51；初次三版本轮换执行九个进程；最后两项签名边界修复后，原 after 三轮移入 before-signature-invalidation，最终 after 独立顺序重跑三轮，另补纯阶段 3 三轮。最终表选用十二个有效进程，最终 after 与控制版本没有严格交替，这一时间顺序限制保留披露。构建、功能测试与计时分开。使用每轮中位数再求三轮中位数，原始样本与 GC 均保留。
+
+### 11.2 分配热点、实现与回退
+
+- 既有优化消除重复委托类型反射和常见调用参数数组，局部已知签名走 `isinst + callvirt Invoke`。本次新增定位：捕获 Delegate 后未传播签名，子 lambda 返回值降为 object，再触发调用桥接和动态数值边界装箱。可复现 50k 调用分配 **4,802,736 B**（不含报告器）；原门禁失败记录见 `captured-allocation-repro.txt`。
+- 在返回类型推断前，仅为真实捕获、存储类型为 Delegate、未被形参遮蔽的名称传播委托签名与返回类型；内存与持久化生成共同使用此规则。捕获数组加载后复用已有强类型直调。未知目标、不同参数类型、实参数量不匹配等仍走原动态路径；不省略目标类型检查，不重复求值接收者和参数。
+- 补齐不同返回类型重绑定的保守 object 汇合。补丁中的初次回归复现 int→string 错误强转（`return-type-repro.txt`），修复后通过；不同签名参数回退与参数副作用只执行一次均有回归。已知捕获委托的命名参数先按原逻辑重排，再走同一位置调用路径。
+- 未知工厂函数值重绑定后，RHS 求值完清除旧签名，调用保持 object 动态路径；曾复现错误强转并由专项修复（`unknown-rebind-repro.txt`、`unknown-rebind-fixed.txt`）。
+- 未改捕获存储与所有权，未引入新池、静态缓存或跨宿主共享状态。残余创建成本仍包括闭包数组/委托、捕获值装箱，以及 `makeAdder -> object` 动态工厂返回边界；本次不将动态工厂返回值强行收窄为静态函数类型。源码归因与定量前后测量分开，不把未做分配栈采样的各对象占比写成精确值。
+
+### 11.3 原始独立进程对照（IL.HotExecute）
+
+| 场景 | 4a68ce76 前基线 ms / B | 5da73725 阶段 3 ms / B | afe1b319 续验前 ms / B | 最终补丁 ms / B |
+|---|---:|---:|---:|---:|
+| ClosureCall_8Captures_50k | 6.4760 / 4,008,976 | 4.3872 / 8,680 | 3.7027 / 8,680 | 4.3186 / 8,680 |
+| ClosureCapturedDelegate_50k | 5.0776 / 7,603,752 | 1.0812 / 4,802,824 | 1.1311 / 4,802,824 | 0.4448 / 2,824 |
+| ClosureCreateAndCall_10k | 3.3802 / 5,444,968 | 1.6862 / 1,922,576 | 1.7468 / 1,922,576 | 1.6686 / 1,922,576 |
+
+原始文件：`artifacts/stage3-verification/cross_mode_verify-{before-stage3,stage3-only,before-followup,after}-r{1,2,3}_*.json/md`。调用初始阶段 3 相对同机基线分配 **-99.78%**，创建调用分配 **-64.69%**；新增捕获委托路径相对续验前分配 **-99.94%**、轮中位耗时 **-60.68%**。这些是同端同口径数据，不引用 C# 表示差异作优化收益。
+
+原始 ClosureCall 三轮（ms）：前基线 `6.4760 / 6.0455 / 6.5917`；纯阶段 3 `4.7037 / 4.2558 / 4.3872`；续验前 `3.2977 / 3.7027 / 4.2808`；最终 `4.4790 / 4.3186 / 4.0137`。相对续验前轮中位数 +16.6%，但第三轮方向反转；原始调用 CV 最高约 58%、创建约 58%，不能据此判定稳定退化或精确耗时目标通过。继续用 BDN 的独立 launch 检查。
+
+内存 CompileIL 阶段排除解析；最终补丁三轮中位如下（耗时也有噪声，不据小差异宣称编译加速）：
+
+| 场景 | 最终编译 ms | 最终编译分配 B |
+|---|---:|---:|
+| ClosureCall_8Captures_50k | 0.8845 | 208,712 |
+| ClosureCapturedDelegate_50k | 0.1929 | 123,376 |
+| ClosureCreateAndCall_10k | 0.1910 | 113,552 |
+
+
+### 11.4 三类运行边界与功能回归
+
+- 初始闭包回归 19/19 通过（`initial-closure-tests.txt`）。最终专项含直接/动态调用、0/1/2/8 参数、形参遮蔽、不同签名与不同返回类型重绑定、命名参数、嵌套逃逸实例隔离、可写捕获、参数副作用：**24 通过、1 项已知失败显式跳过**（`unknown-rebind-fixed.txt`）。
+- 参数化用例分别运行内存编译执行、DLL `AssemblyLoadContext` 加载执行、全新 dotnet 子进程。DLL 不依赖编译进程注册表；完整匹配输出，检查退出码，10 秒超时终止子进程，输出双流异步读取。持久化含 9 个正常用例（原有循环 + 8 个参数化用例）；可写逃逸捕获单列失败，不计作通过。
+- **既有失败**：`make` 返回累加闭包，连续两次调用期望 102，内存 IL 正确，DLL 为 101。`afe1b319` 同样 5 通过、1 失败（当时矩阵不含后来补的命名实参与两类返回类型重绑定用例），证明本次补丁前已存在；根因为显示类字段读入局部槽后未写回。按硬规则 6 登记 `changes/Todo.md`，保留期望 102 的 Skip 回归，不在本次顺手修捕获存储。
+- 新 `TestFiles/CompilerTests/typed_captured_delegate.old8` 按 `-s → -f → -il → -vm` 顺序均 rc=0，执行输出均 1122，并用 Assert 校验逃逸与重绑定结果。未新增语法，无 AST/Visitor 重生成。
+- 分配粗门禁标 `PerformanceSmoke`：50k 调用阈值 25,000 B，约专项实测 2.8 KB 的 9 倍；拦截每调用装箱退化，不用严格计时门禁。
+
+### 11.5 可复跑命令与原始产物
+
+从仓库根运行：
+
+```bash
+# 构建历史快照，逐个独立进程测量；保留历史基线，不覆盖阶段 0 产物
+python3 changes/2026-12-04-第二轮性能优化与长期稳定性/verify-stage3.py
+# BDN：每场景 3 个 launch，详情见下节采样配置
+python3 changes/2026-12-04-第二轮性能优化与长期稳定性/verify-stage3.py --reuse-controls --bdn-only
+
+dotnet build Old8Lang.sln -c Release
+dotnet test Old8Lang.Tests/Old8Lang.Tests.csproj -c Release --filter 'FullyQualifiedName~TypedClosureOptimizationTests'
+dotnet test Old8Lang.Tests/Old8Lang.Tests.csproj -c Release --no-build
+dotnet test Old8Lang.Tests/Old8Lang.Tests.csproj -c Release --no-build --filter 'FullyQualifiedName~Old8Lang.Tests.Architecture'
+dotnet test Old8Lang.Benchmarks/Old8Lang.Benchmarks.csproj -c Release --no-build
+# 对本次模式通用脚本按顺序逐条执行
+# dotnet Old8Lang.App/bin/Release/net10.0/Old8Lang.App.dll -s|-f|-il|-vm TestFiles/CompilerTests/typed_captured_delegate.old8
+```
+
+完整日志、原始 JSON、控制快照说明、环境与补丁身份均位于 `artifacts/stage3-verification/`。首次 BDN 因覆盖筛选属性后保留旧 mtime、增量构建未重编译而列出 11 个场景，已中止并保存为 `bdn-before-stage3-aborted-selector`；脚本改为 copyfile + touch，正式运行核实每版本只发现 3 个场景。中止的 BDN 不纳入结果。
+
+### 11.6 BDN 核查与保留决定
+
+正式 BDN 每版本发现并执行 3 个场景，每场景 3 个独立 launch；WarmupCount=5、IterationCount=15、IterationTime=100ms。最终 after 为最后签名失效补丁重新构建运行；各版本每次迭代都校验完整结果。均值 / 标准差（ms）与分配（B）：
+
+| 场景 | 前基线 Mean ± SD / B | 纯阶段 3 Mean ± SD / B | 续验前 Mean ± SD / B | 最终 Mean ± SD / B |
+|---|---:|---:|---:|---:|
+| ClosureCall_8Captures_50k | 7.4827 ± 1.5097 / 4,009,007 | 4.0190 ± 0.0380 / 7,680 | 3.9918 ± 0.3186 / 7,717 | 3.7709 ± 0.2043 / 7,717 |
+| ClosureCapturedDelegate_50k | 6.6460 ± 3.1119 / 7,603,827 | 0.9879 ± 0.0048 / 4,802,394 | 0.9872 ± 0.0081 / 4,802,394 | 0.3677 ± 0.0066 / 1,797 |
+| ClosureCreateAndCall_10k | 2.8323 ± 0.0700 / 5,442,298 | 1.6169 ± 0.0136 / 1,921,786 | 1.6076 ± 0.0175 / 1,921,786 | 1.6134 ± 0.0199 / 1,921,786 |
+
+- 纯阶段 3 对前基线：调用均值 **-46.29%**、分配 **-99.81%**；创建均值 **-42.91%**、分配 **-64.69%**。三次 launch 的调用中位数由 `5.7998 / 8.3637 / 8.4627` 降为 `3.9929 / 4.0547 / 4.0020`，三次方向一致，分别约 -31.2% / -51.5% / -52.7%。满足原调用 -30% / 分配 -80%、创建分配 -30% 候选目标。
+- 最终补丁对续验前：新增捕获委托调用均值 `0.9872 → 0.3677 ms`（**-62.75%**）、分配 `4,802,394 → 1,797 B`（**-99.96%**）；各 launch 中位数 `0.9863 / 0.9842 / 0.9837 → 0.3620 / 0.3632 / 0.3756 ms`，三次均改善。原调用均值 **-5.53%**，创建均值 **+0.36%**；未复现原始低样本报告所暗示的稳定 >5% 退化，分配无退化。
+- 统计限制：BDN 报告部分最短迭代不足推荐的 100ms，前基线存在多峰与较高标准差；保留所有警告及完整样本，百分比是本环境下测量值，不作普遍速度承诺。不同报告器的固定开销不同，仅在各自同口径内比较分配，不把原始 2,824 B 与 BDN 1,797 B 作额外收益。详见 `bdn-summary.json` 的各 launch 中位数与原始 `bdn-*/results/*full-compressed.json`。
+- **保留**既有阶段 3 类型缓存、强类型直调与动态小参数回退；**保留**本次捕获签名传播、返回类型保守汇合、未知绑定签名失效与命名参数处理。无候选因无收益被回退，捕获存储模型未改；动态目标和不可靠签名继续回退。
+- **阶段 3 性能目标达标，完整语义总验收仍未通过**：DLL 可写逃逸捕获的既有失败尚未修复，显式 Skip 不等于通过；已记录 Todo 与回归入口。阶段 2 soak、阶段 4 及整轮收尾仍按原计划待办，不因本节结论勾选完成。
+
+### 11.7 最终功能门禁
+
+最终补丁顺序执行，全部命令退出码 0，详情见同名 .txt 日志：
+
+| 检查 | 结果 |
+|---|---|
+| Release 全解决方案构建 | 0 警告、0 错误 |
+| 默认 xUnit | **7,544 通过 / 4 跳过 / 0 失败**，总计 7,548；四个 Skip 包括 3 个原有递归用例与本次显式登记的既有 DLL 捕获缺陷 |
+| 阶段 3 专项 | **24 通过 / 1 跳过 / 0 失败** |
+| Architecture | **73/73** |
+| 性能档筛选闭包分配 smoke | **1/1**，无零匹配 |
+| Benchmarks 测量设施 | **43/43** |
+| 最终 .old8 用例 `-s → -f → -il → -vm` | 四次 rc=0，执行模式完整断言通过、输出 1122 |
+
+本阶段未运行全量性能档、四套完整 .old8 脚本或优化后 30 分钟 soak；这些仍属于阶段 2 补验/阶段 6，不将上述单例验证称为全量脚本通过。最终代码补丁与 SHA-256 身份见 `code.patch` / `patch-identity.json`；初次默认档 TRX 已压缩保存，最终默认档结果以 final-default.txt 为准。验证脚本额外核查 BDN 导出的 3 个场景均有统计样本与 3 个独立 launch，并拒绝沿用旧结果；本次四版本共 36 个 launch 已核实。
