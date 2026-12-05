@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Old8Lang.Bytecode;
 using Old8Lang.Interpreter;
 
@@ -124,21 +125,56 @@ public class VMMemoryUsageTests
 
     #region 字符串内存测试
 
-    [Fact]
-    public void MemoryUsage_StringAllocation_MemoryIncreases()
-    {
-        var code = @"
-            str <- """"
-            for i <- 0, i < 1000, i++ {
-                str <- str + i.ToStr()
-            }
-        ";
+    private const string StringAllocationCode = """
+        str <- ""
+        for i <- 0, i < 1000, i++ {
+            str <- str + i.ToStr()
+        }
+        """;
 
-        var (before, after, _) = ExecuteVMCodeWithMemoryTracking(code);
-        var memoryIncrease = after - before;
-        
-        Assert.True(memoryIncrease > 0, $"Memory should increase by {memoryIncrease} bytes");
-        Assert.True(memoryIncrease < 10_000_000, $"Memory increase {memoryIncrease} bytes should be reasonable");
+    [Fact]
+    public void MemoryUsage_StringAllocation_PreservesResultWithinAllocationBudget()
+    {
+        var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(StringAllocationCode));
+        // 预热同一执行路径；解析、编译与 VM 构造不计入执行分配量。
+        new Bytecode.VM.VirtualMachine(bytecode).Execute();
+        var vm = new Bytecode.VM.VirtualMachine(bytecode);
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        vm.Execute();
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        string expected = string.Concat(Enumerable.Range(0, 1000));
+        Assert.Equal(expected, Assert.IsType<string>(vm.GetGlobalVariable("str")));
+        Assert.InRange(allocated, expected.Length * sizeof(char), 10_000_000);
+
+        // 明确保留 VM 作为存活根，GC 后必须仍能读取完整内容。
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+        Assert.Equal(expected, vm.GetGlobalVariable("str"));
+        GC.KeepAlive(vm);
+    }
+
+    [Fact]
+    public void MemoryUsage_StringAllocation_ReleasesResultWhenVmBecomesUnreachable()
+    {
+        var (vm, result) = ExecuteStringAllocationWithoutRetainingRoots();
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+        Assert.False(vm.IsAlive, "字符串工作负载不应保留已结束的 VM");
+        Assert.False(result.IsAlive, "失去 VM 存活根后字符串结果应可回收");
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static (WeakReference Vm, WeakReference Result) ExecuteStringAllocationWithoutRetainingRoots()
+    {
+        var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(StringAllocationCode));
+        var vm = new Bytecode.VM.VirtualMachine(bytecode);
+        vm.Execute();
+        string result = Assert.IsType<string>(vm.GetGlobalVariable("str"));
+        Assert.Equal(string.Concat(Enumerable.Range(0, 1000)), result);
+        return (new WeakReference(vm), new WeakReference(result));
     }
 
     #endregion

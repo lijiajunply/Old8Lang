@@ -155,6 +155,22 @@ public class Stage4CollectionOptimizationTests
     // 集合语义案例与非集合回退均覆盖 DLL 加载和独立进程两类执行边界。
     public static IEnumerable<object[]> PersistedBoundaryCases()
     {
+        // 首次定义字段后，从动态集合取值拓宽分析槽位，再作为接收者与实参读取。
+        foreach (var (type, initial, value) in new[]
+                 { ("int", "0", "3"), ("double", "0.0", "3.5"), ("bool", "false", "true"),
+                   ("string", "\"\"", "\"text\"") })
+        {
+            yield return [$$"""
+                sum:{{type}} <- {{initial}}
+                values:list <- { {{value}} }
+                sum <- values.Pop()
+                expected:{{type}} <- {{value}}
+                Assert.Equal(expected.ToStr(), sum.ToStr())
+                target:object <- {}
+                target.Add(sum)
+                Assert.Equal(expected, target[0])
+                """];
+        }
         foreach (var semanticCase in SemanticCases())
         {
             yield return semanticCase;

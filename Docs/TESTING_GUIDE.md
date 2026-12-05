@@ -59,6 +59,11 @@ dotnet test Old8Lang.Tests/Old8Lang.Tests.csproj --settings Old8Lang.Tests/perfo
 > 所以在默认档下用 `--filter` 指定一个性能用例，结果是**匹配不到任何测试**，而不是报错。
 > 想跑性能用例，必须带上 `--settings Old8Lang.Tests/performance.runsettings`。
 
+内存测试应分开验证结果、分配和可回收性：全进程 `GC.GetTotalMemory` 的前后差值可能为负，
+不能用净增量必须大于零来证明分配正确或发生泄漏。同步工作负载可预热后用
+`GC.GetAllocatedBytesForCurrentThread` 记录执行分配量（不包含其他线程）；先校验完整结果，
+再用明确存活根检查 GC 后的结果，用隔离方法返回弱引用检查失去根后的可回收性。
+
 ---
 
 ## 2. 测试用 Old8Lang 代码文件（`.old8`）

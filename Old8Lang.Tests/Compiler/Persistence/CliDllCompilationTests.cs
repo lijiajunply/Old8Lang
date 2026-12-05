@@ -35,6 +35,61 @@ public class CliDllCompilationTests : IDisposable
         }
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AwaitInConditional_ControlledCompletionPreservesBothBranches(bool asynchronousContinuations)
+    {
+        const string code = """
+            async func fastTask(signal:object) -> string { await signal; return "fast" }
+            async func slowTask(signal:object) -> string { await signal; return "slow" }
+            async func choose(useFast:bool, fast:object, slow:object) -> string {
+                if useFast { result <- await fastTask(fast) }
+                else { result <- await slowTask(slow) }
+                return result
+            }
+            """;
+        string path = Path.Combine(_tempDir, "ConditionalAwait.dll");
+        var result = PersistedIlCompiler.CompileToDll(code, new DllCompilationOptions
+        {
+            OutputPath = path, OutputKind = DllOutputKind.ClassLibrary
+        }, new LangInterpreter());
+        Assert.True(result.Success, result.ErrorMessage);
+        var context = new AssemblyLoadContext($"ConditionalAwait-{Guid.NewGuid():N}", isCollectible: true);
+        try
+        {
+            var method = context.LoadFromAssemblyPath(path).GetType("Old8Program")!.GetMethod("choose")!;
+            var options = asynchronousContinuations
+                ? TaskCreationOptions.RunContinuationsAsynchronously : TaskCreationOptions.None;
+            for (int i = 0; i < 100; i++)
+            {
+                foreach (bool useFast in new[] { true, false })
+                {
+                    string expected = useFast ? "fast" : "slow";
+                    var fast = new TaskCompletionSource<object>(options);
+                    var slow = new TaskCompletionSource<object>(options);
+                    var selected = useFast ? fast : slow;
+                    // 分别覆盖同步完成、明确挂起恢复，以及启动时与线程池完成竞争。
+                    int completionMode = i % 3;
+                    if (completionMode == 1) { selected.SetResult(expected); }
+                    if (completionMode == 2)
+                    {
+                        ThreadPool.QueueUserWorkItem(_ => selected.SetResult(expected));
+                    }
+                    var task = Assert.IsAssignableFrom<Task<object>>(
+                        method.Invoke(null, [useFast, fast.Task, slow.Task]));
+                    if (completionMode == 0)
+                    {
+                        Assert.False(task.IsCompleted);
+                        selected.SetResult(expected);
+                    }
+                    Assert.Equal(expected, await task.WaitAsync(TimeSpan.FromSeconds(10)));
+                }
+            }
+        }
+        finally { context.Unload(); }
+    }
+
     [Fact]
     public void CompileToDll_AssemblyLoadContext_ExecutesFunctionsClassesAndClosures()
     {

@@ -31,6 +31,9 @@ internal static class PersistedAssemblyHelper
 
         var field = GetOrCreateGlobalField(local, name, slotType);
         il.Emit(OpCodes.Ldsfld, field);
+        // 字段类型在首次定义后固定；后续动态赋值可能将分析槽位拓宽为 object。
+        // 与 RuntimeGlobals.EmitLoad 一样，读取必须留下调用方按 slotType 推断的栈类型。
+        IlTypeCoercion.Emit(il, field.FieldType, slotType);
     }
 
     /// <summary>

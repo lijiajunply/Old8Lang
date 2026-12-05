@@ -1,0 +1,8 @@
+sum:int <- 0
+values:list <- {3}
+sum <- values.Pop()
+Assert.Equal("3", sum.ToStr())
+target:object <- {}
+target.Add(sum)
+Assert.Equal(3, target[0])
+PrintLine("PASS")
