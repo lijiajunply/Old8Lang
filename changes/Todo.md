@@ -10,6 +10,13 @@
   - **根因**：`Old8Lang.Concurrency/Concurrency/ResourceManager.cs` 的静态 `ConcurrentDictionary`（`Threads`、`ThreadPayloads`、`ResourceTypes`）在 `spawn()` 时注册 `VMThreadWrapper` 与负载，但 `Join()` 完成后不自动回收，且大多数脚本不显式调用线程 `Dispose`。
   - **解决记录**：见 `changes/2026-12-04-线程资源内存泄漏修复/`。将 `VMThreadWrapper` 与重试负载所有权回归至 `VMThreadLangValue`（实现 `IDisposable`，不写入 `ResourceManager` 全局静态字典，随 GC 自动回收），执行后清空委托引用并补清 `CallFrame.ClearForPool()` 的 `[ThreadStatic]` 帧池引用。2 分钟 Phase 5 Soak 复测（49,468 MPMC 批次 / 197,872 线程）托管存活量稳定在 `1.15 MB`（修复前 `424.94 MB`）。
 
+- [ ] **VM CyclicBarrier 阶段协调默认档偶发 9→8（2026-12-05 发现，未修复）**
+  - **来源**：`changes/2026-12-05-Todo剩余六项推进` 的 Release 默认档复跑。
+  - **现象**：`VMConcurrencyCyclicBarrierTests.CyclicBarrier_PhaseCoordination_ExecutesCorrectly` 断言 3 个 worker × 3 阶段 = 9，偶发得到 8；同一全量运行前一轮通过，隔离复跑 10 次中 1 次失败。
+  - **初步判断**：测试脚本用固定 `Sleep(500)` 后读取共享列表 `results.Count()`，未 Join worker；失败可能是主线程在第三个 worker 完成第三次 `Add` 前读取，或共享列表写入竞态。与本轮 JSON/监控改动无关，未修改测试或 VM 实现。
+  - **证据**：`changes/2026-12-05-Todo剩余六项推进/artifacts/{default-tests-rerun,cyclicbarrier-isolated-4}.txt`；同 change `test.md` §7。
+  - **下一步**：改为 Join 全部 worker（或门闩/完成信号）后再计数，先确认共享列表的线程安全语义，再定位是否另有 VM 调度问题。
+
 ## IL 持久化 DLL 编译
 
 - [x] **持久化 DLL 模式下顶层 `int` 全局字段调用 `.ToStr()` 缺少 `box int32`（2026-12-05 发现并修复）**
@@ -57,23 +64,29 @@
   - 2026-12-05 本次调查：新增 delay=0/1/10、每组 50 次双分支调用；原测试与新增 3 项在五轮独立进程均通过，默认档也通过。检查挂起/恢复路径未确定根因，未改 async 实现，保持未解决。日志见 `changes/2026-12-05-集合验收缺口修复/artifacts/await-repeat.txt`。
 
   - 2026-12-05 本次后续调查：新增持久化 DLL 受控 TaskCompletionSource 回归，两类续体策略各 200 次调用，共 400 次双分支调用，覆盖嵌套异步函数、同步完成、明确挂起恢复和线程池完成竞争。现有 delay=0/1/10 重复回归及本用例均通过；检查状态派发、字段提升及 builder 挂起/恢复路径未确定根因，未修改 async 实现，保持未解决。详见 `changes/2026-12-05-Todo既有缺口修复/test.md`。
+  - 2026-12-05 本轮压力基线：新增多进程 IL 压力（同步完成 24,000 次、CPU 饱和下 delay=1 共 6,000 次、delay=10 共 2,400 次双分支调用），全部通过；本轮合计 32,400 次无失败。仍未复现，未改 async 状态机；下一步考虑在挂起/恢复边界加一次性受控插桩，或引入 GC/线程调度压力工具后再定位。证据：`changes/2026-12-05-Todo剩余六项推进/artifacts/await-*.txt`。
 
 ## 第二轮性能收尾后的候选（2026-12-05）
 
-- [ ] **首次解析/加载启动开销进一步归因**：本轮独立进程短脚本 `-f/-il/-vm` 中位 209/237/231 ms，最小 .NET 对照 26 ms；宿主探针首次解析约 140 ms、官方模块注册仅 1.8 ms。延迟模块装配不足以支持 ≥10% 目标，已延期。后续需拆分首次 JIT、语法基础设施、加载与解析本体；不得将探针分段直接当作完整 CLI 归因。原始记录见第二轮 change `artifacts/completion/startup.json`。
+- [x] **首次解析/加载启动开销进一步归因（2026-12-05 已用隔离 A/B 与热解析验证）**：本轮独立进程短脚本 `-f/-il/-vm` 中位 209/237/231 ms，最小 .NET 对照 26 ms；宿主探针首次解析约 140 ms、官方模块注册仅 1.8 ms。延迟模块装配不足以支持 ≥10% 目标，已延期。后续需拆分首次 JIT、语法基础设施、加载与解析本体；不得将探针分段直接当作完整 CLI 归因。原始记录见第二轮 change `artifacts/completion/startup.json`。
   - 2026-12-05 后续：拆分探针显示首次词法器静态初始化占主要成本；将关键字表由 Frozen 集合改为普通集合后，单独初始化中位约 197→141 ms（各 11 个进程，非交错采样）。尚须用同机交错端到端 CLI 和热解析基准确证收益及回归，详见 `changes/2026-12-05-第二轮性能候选修复/`。
+  - 2026-12-05 完成验证：以当前 HEAD 临时回退 `LangToken.cs` 的 Frozen 版本构建隔离基线，同机交错 CLI（tiny 21 轮 / medium 15 轮）当前相对 Frozen 中位快 7.3/3.1/3.4 ms（tiny，-f/-il/-vm），medium 中位快 4.7/6.1/19.0 ms（噪声较大）。解析探针交错 8 轮：tokenizer 静态初始化 13.77→9.73 ms，首次 tokenize 18.82→17.74 ms，热 tokenize 0.39→0.42 ms、热 parse 3.69→3.47 ms，热路径无回退。启动分解（13 轮中位）：最小 .NET 28.3、`--version` 36.4、`-s` 81.7、`-f` 82.0 ms；`DOTNET_TieredCompilation=0` 133.0、`DOTNET_ReadyToRun=0` 183.7 ms，说明 JIT/加载占主要部分，语法与解析约 45 ms。本机无采样 profiler，首次 JIT 只用环境变量上下界估计；收益与回归均已证实，候选关闭。证据：`changes/2026-12-05-Todo剩余六项推进/artifacts/{startup-ab-tiny,startup-ab-medium,startup-breakdown,parse-ab,keyword-probe}.json`。
 - [ ] **共享 Channel 的包装/轮询和调度成本分析**：三轮 C# Native/ResourceManager/VM 共享与分片对照见同 change `artifacts/completion/channels-*.json`。原生共享队列同样出现竞争扩展平台；VM 分片收益不能透明应用到共享队列。保持消息路由/顺序、背压、取消与超时语义后，取得锁栈及等待归因再考虑引擎优化；当前 CPU/墙钟统计不等同于锁分析。
-- [ ] **读写锁多读者性能测试未达到预期重叠度，根因待查**：第二轮最终相关性能档首次 112 项中 111 通过，`ReadWriteLock_MultipleReaders_ExecutesCorrectly` 期望至少 2 个读者重叠、实际 1。脚本用 Sleep(400) 持读锁、主线程 Sleep(1000) 后读取，没有启动屏障或 Join 保证；本轮未改并发运行时代码，不将该次失败归因于锁实现，也不改断言放行。三次单项独立进程复跑均得到 1，仍失败；固定等待不足可能影响结果，但尚未证明它是唯一根因。首轮与后续隔离复跑保存在该 change `artifacts/completion/{related-performance-tests,readers-isolated-*}.txt`，最终结论见 test.md §15。
+  - 2026-12-05 分层归因：包装层（`ConcurrentDictionary` 查找 + `UpdateLastAccessTime`）热身后每对 send/receive 约增加 31~58 ns；空通道 `TryReceiveChannel(id, 10)` 在 505 ms 内仅约 48 次调用、CPU 约 5~7 ms（`SpinWait` 会退让，不是主要 CPU 来源）。4 worker 同负载既有数据中位：Native 共享 4.22→分片 1.32 ms，ResourceManager 14.58→2.46 ms，VM 20.45→6.81 ms；共享损失在原生队列已存在，包装层放大绝对成本，VM 再叠加约 4~6 ms。尚未取得锁栈/等待归因：本机无 dotnet-trace/counters/dump，安装工具需网络与授权，因此未改 Channel 实现。下一步：用 EventPipe 锁争用事件或采样 profiler 取得 BCL Channel 内部争用栈，再评估按句柄缓存包装或减少每操作查找，且须保持消息顺序、背压、取消与超时语义。证据：`changes/2026-12-05-Todo剩余六项推进/artifacts/channel-probe.json`。
+- [x] **读写锁多读者性能测试未达到预期重叠度，根因待查（2026-12-05 已定位为测试计数器竞态）**：第二轮最终相关性能档首次 112 项中 111 通过，`ReadWriteLock_MultipleReaders_ExecutesCorrectly` 期望至少 2 个读者重叠、实际 1。脚本用 Sleep(400) 持读锁、主线程 Sleep(1000) 后读取，没有启动屏障或 Join 保证；本轮未改并发运行时代码，不将该次失败归因于锁实现，也不改断言放行。三次单项独立进程复跑均得到 1，仍失败；固定等待不足可能影响结果，但尚未证明它是唯一根因。首轮与后续隔离复跑保存在该 change `artifacts/completion/{related-performance-tests,readers-isolated-*}.txt`，最终结论见 test.md §15。
   - 2026-12-05 后续：测试改为持锁时用带超时的门闩证明三个读者同时进入，并 Join 传播线程错误；新用例多次通过。旧用例在本次复现时也通过，原失败的具体原因仍未确定，保留此项跟踪。
+  - 2026-12-05 根因定位：旧用例的 `max <- AtomicIntGet(maxCount); if current > max { AtomicIntCompareAndSet(...) }` 是无重试的丢失更新。门闩让 3 个读者同时持读锁、且都先读到 racyMax=0 后再 CAS：20/20 次正确最大值均为 3，而旧测法得到 1 共 15 次、2 共 4 次、3 共 1 次。旧脚本原样运行 10 次都得到 3，说明失败取决于调度交错而非锁串行化。现测试已改为门闩并断言 3 个读者重叠，属于测量方式修正而非并发语义变更。证据：`changes/2026-12-05-Todo剩余六项推进/artifacts/rwlock-probe.json`。
 
 ## 集合缺口修复验收发现的其他问题（2026-12-05）
 
-- [ ] **JsonCompare 按原始文本比较字符串，等价转义写法会判为不等**
+- [x] **JsonCompare 按原始文本比较字符串，等价转义写法会判为不等（2026-12-05 已修复）**
   - `JsonCompareFunction.CompareJsonElements` 的字符串分支落到 `GetRawText()` 比较。例如 JSON 中 `\"` 与 `\u0022` 表示相同引号，但序列化前后的 JsonCompare 结果可能为 false。
   - 本次转义字符串往返测试改用 `JsonElement.DeepEquals` 核对实际内容；保留 JsonCompare 原实现，另案处理。源码位置：`Old8Lang.Runtime/GlobalFunctions/Implementations/JsonFunction.cs` 的 `CompareJsonElements`。
+  - **修复**：字符串分支改为比较 `GetString()` 解码值（Ordinal）；对象键本就使用解码名，其余原始文本分支保持不动。新增 `Old8Lang.Tests/Runtime/JsonCompareEquivalenceTests.cs`，覆盖 `\"`/`\u0022`、`A`/`\u0041`、`/`/`\/`、换行/制表转义、数组嵌套与 3 组反例。修复前 6 项失败、3 项反例通过，修复后全部通过。证据：`changes/2026-12-05-Todo剩余六项推进/artifacts/{priority-baseline,priority-fixed}.txt`。
 
 ## Todo 既有缺口修复验收发现的其他问题（2026-12-05）
 
-- [ ] **监控默认档用例 TotalAllocatedBytes 正值断言偶发失败**
+- [x] **监控默认档用例 TotalAllocatedBytes 正值断言偶发失败（2026-12-05 已修复）**
   - `PerformanceEvolutionTests.DetailedMonitoring_ShouldTrackFunctionAllocationAndMemoryHistory` 在完整默认档与相关项筛选中均失败于第 69 行 `metrics.TotalAllocatedBytes > 0`；其手工记录函数分配 3072 B 的断言通过。最终完整默认档复跑 7591 通过 / 3 Skip / 0 失败，故保留为偶发问题。
   - 本任务未修改监控实现或该测试，尚未做旧版本对照，不宣称由本次引入或已确定根因。按无关问题规则单独记录；日志见 `changes/2026-12-05-Todo既有缺口修复/artifacts/`。
+  - **修复**：根因是非精确 `GC.GetTotalAllocatedBytes(false)` 在本机按块刷新且不含当前线程未刷新的分配；独立探针 3,000 个短监控窗口中原实现 2,803 次差值为 0，同窗口精确模式 0 次。`PerformanceMonitor` 的汇总基线/结束值改用 `precise: true`，趋势采样保留独立的非精确基线，避免 MemoryHistory 被精确基线压成 0；新增 200 次会话重复回归。修复后监控 0/3,000 为 0，非精确原始窗口仍有 1,824/3,000 为 0，精确窗口 0/3,000。证据：`changes/2026-12-05-Todo剩余六项推进/artifacts/{monitor-probe,priority-baseline,priority-fixed}.txt`。

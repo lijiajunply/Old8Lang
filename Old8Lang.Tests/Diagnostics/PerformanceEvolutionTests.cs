@@ -78,6 +78,28 @@ public class PerformanceEvolutionTests
     }
 
     [Fact]
+    public void DetailedMonitoring_TotalAllocatedBytes_IsPositiveAcrossRepeatedSessions()
+    {
+        for (var i = 0; i < 200; i++)
+        {
+            var monitor = new PerformanceMonitor();
+            monitor.StartMonitoring(new PerformanceMonitorConfig
+            {
+                Enabled = true,
+                DetailedMonitoring = true,
+                EnableMemoryTracking = true,
+                EnableCacheTracking = true
+            });
+
+            monitor.RecordFunctionCall("hot", 1, 1024);
+            monitor.StopMonitoring();
+
+            var metrics = monitor.GetMetrics();
+            Assert.True(metrics.TotalAllocatedBytes > 0, $"iteration {i}: TotalAllocatedBytes={metrics.TotalAllocatedBytes}");
+        }
+    }
+
+    [Fact]
     public void RecordMemoryUsage_ShouldPopulateHeapAllocationAndUnmanagedEstimate()
     {
         using var manager = new ProfilerManager();

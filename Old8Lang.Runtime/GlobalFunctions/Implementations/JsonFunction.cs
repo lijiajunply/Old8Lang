@@ -849,6 +849,9 @@ public sealed class JsonCompareFunction : BaseGlobalFunction
 
                 return true;
 
+            case JsonValueKind.String:
+                return string.Equals(element1.GetString(), element2.GetString(), StringComparison.Ordinal);
+
             default:
                 return element1.GetRawText() == element2.GetRawText();
         }

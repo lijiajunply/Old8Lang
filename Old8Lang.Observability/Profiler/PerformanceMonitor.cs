@@ -14,6 +14,7 @@ public class PerformanceMonitor : IPerformanceMonitor
     private readonly object _lock = new();
     private long _initialMemory;
     private long _initialAllocatedBytes;
+    private long _initialSampledAllocatedBytes;
     private int _initialGCCount;
 
     private const int MaxMemorySamples = 600;
@@ -82,7 +83,9 @@ public class PerformanceMonitor : IPerformanceMonitor
             {
                 // 记录基线时不做强制回收：强制 GC 会扭曲被测程序的分配行为与停顿时间。
                 _initialMemory = GC.GetTotalMemory(false);
-                _initialAllocatedBytes = GC.GetTotalAllocatedBytes(precise: false);
+                // 汇总值必须精确：非精确计数按块刷新，短监控窗口的差值可能为 0。
+                _initialAllocatedBytes = GC.GetTotalAllocatedBytes(precise: true);
+                _initialSampledAllocatedBytes = GC.GetTotalAllocatedBytes(precise: false);
                 _initialGCCount = GC.CollectionCount(0);
             }
 
@@ -114,7 +117,7 @@ public class PerformanceMonitor : IPerformanceMonitor
                 _metrics.MemoryUsageBytes = Math.Max(0, currentMemory - _initialMemory);
                 _metrics.PeakManagedHeapBytes = currentMemory;
                 _metrics.TotalAllocatedBytes =
-                    Math.Max(0, GC.GetTotalAllocatedBytes(precise: false) - _initialAllocatedBytes);
+                    Math.Max(0, GC.GetTotalAllocatedBytes(precise: true) - _initialAllocatedBytes);
                 _metrics.GCCollectionCount = GC.CollectionCount(0) - _initialGCCount;
             }
 
@@ -267,7 +270,7 @@ public class PerformanceMonitor : IPerformanceMonitor
             {
                 Timestamp = DateTime.Now,
                 ManagedBytes = GC.GetTotalMemory(false),
-                AllocatedBytes = Math.Max(0, GC.GetTotalAllocatedBytes(precise: false) - _initialAllocatedBytes)
+                AllocatedBytes = Math.Max(0, GC.GetTotalAllocatedBytes(precise: false) - _initialSampledAllocatedBytes)
             };
 
             if (_metrics.MemoryHistory.Count >= MaxMemorySamples)

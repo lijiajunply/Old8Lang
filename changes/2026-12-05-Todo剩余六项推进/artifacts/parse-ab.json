@@ -1,0 +1,116 @@
+{
+  "frozen": {
+    "tokenizerInitMs": [
+      25.33,
+      17.07,
+      13.41,
+      15.72,
+      13.35,
+      13.48,
+      14.05,
+      13.01
+    ],
+    "firstTokenizeMs": [
+      20.54,
+      21.97,
+      17.95,
+      21.01,
+      18.43,
+      18.9,
+      17.75,
+      18.74
+    ],
+    "firstParseMs": [
+      12.24,
+      16.33,
+      9.85,
+      13.86,
+      9.83,
+      10.74,
+      10.34,
+      10.53
+    ],
+    "warmTokenizeMs": [
+      0.39,
+      0.49,
+      0.36,
+      0.41,
+      0.37,
+      0.39,
+      0.43,
+      0.38
+    ],
+    "warmParseMs": [
+      3.8,
+      4.44,
+      3.42,
+      3.84,
+      3.39,
+      3.59,
+      4.03,
+      3.47
+    ],
+    "median_tokenizerInitMs": 13.77,
+    "median_firstTokenizeMs": 18.82,
+    "median_firstParseMs": 10.63,
+    "median_warmTokenizeMs": 0.39,
+    "median_warmParseMs": 3.69
+  },
+  "current": {
+    "tokenizerInitMs": [
+      8.73,
+      8.98,
+      15.75,
+      13.87,
+      9.62,
+      9.85,
+      9.89,
+      8.43
+    ],
+    "firstTokenizeMs": [
+      17.44,
+      19.66,
+      17.52,
+      22.67,
+      17.61,
+      20.12,
+      17.87,
+      16.81
+    ],
+    "firstParseMs": [
+      10.47,
+      11.72,
+      10.4,
+      12.59,
+      10.36,
+      23.37,
+      11.11,
+      10.29
+    ],
+    "warmTokenizeMs": [
+      0.39,
+      0.42,
+      0.46,
+      0.45,
+      0.4,
+      0.42,
+      0.44,
+      0.4
+    ],
+    "warmParseMs": [
+      3.39,
+      3.49,
+      3.68,
+      3.77,
+      3.42,
+      3.45,
+      3.61,
+      3.43
+    ],
+    "median_tokenizerInitMs": 9.73,
+    "median_firstTokenizeMs": 17.74,
+    "median_firstParseMs": 10.79,
+    "median_warmTokenizeMs": 0.42,
+    "median_warmParseMs": 3.47
+  }
+}

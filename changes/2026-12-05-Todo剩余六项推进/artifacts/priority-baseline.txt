@@ -1,0 +1,170 @@
+  Determining projects to restore...
+  Restored <repo>/Old8Lang.Concurrency/Old8Lang.Concurrency.csproj (in 103 ms).
+  Restored <repo>/Old8Lang.SerializationLib/Old8Lang.SerializationLib.csproj (in 118 ms).
+  Restored <repo>/Old8Lang.Syntax/Old8Lang.Syntax.csproj (in 118 ms).
+  Restored <repo>/Old8Lang.Core/Old8Lang.Core.csproj (in 6 ms).
+  Restored <repo>/Old8Lang.ProjectSystem/Old8Lang.ProjectSystem.csproj (in 3 ms).
+  Restored <repo>/Old8Lang.Runtime/Old8Lang.Runtime.csproj (in 21 ms).
+  Restored <repo>/Old8Lang.VirtualMachine/Old8Lang.VirtualMachine.csproj (in 135 ms).
+  Restored <repo>/Old8Lang.MachineLearningLib/Old8Lang.MachineLearningLib.csproj (in 136 ms).
+  Restored <repo>/Old8Lang.Interpreter/Old8Lang.Interpreter.csproj (in 135 ms).
+  Restored <repo>/Old8Lang.Compiler/Old8Lang.Compiler.csproj (in 7 ms).
+  Restored <repo>/Old8Lang.Hosting/Old8Lang.Hosting.csproj (in 135 ms).
+  Restored <repo>/Old8LangLib/Old8LangLib.csproj (in 5 ms).
+  Restored <repo>/Old8Lang.NetLib/Old8Lang.NetLib.csproj (in 6 ms).
+  Restored <repo>/Old8Lang.Modules.Abstractions/Old8Lang.Modules.Abstractions.csproj (in 0.9 ms).
+  Restored <repo>/Old8Lang.DatabaseLib/Old8Lang.DatabaseLib.csproj (in 27 ms).
+  Restored <repo>/Old8Lang.Modules.Official/Old8Lang.Modules.Official.csproj (in 167 ms).
+  Restored <repo>/Old8Lang.LanguageServer/Old8Lang.LanguageServer.csproj (in 175 ms).
+  Restored <repo>/Old8Lang.Tests/Old8Lang.Tests.csproj (in 178 ms).
+  1 of 19 projects are up-to-date for restore.
+  Old8Lang.Observability -> <repo>/Old8Lang.Observability/bin/Release/net10.0/Old8Lang.Observability.dll
+  Old8Lang.MachineLearningLib -> <repo>/Old8Lang.MachineLearningLib/bin/Release/net10.0/Old8Lang.MachineLearningLib.dll
+  Old8Lang.NetLib -> <repo>/Old8Lang.NetLib/bin/Release/net10.0/Old8Lang.NetLib.dll
+  Old8Lang.SerializationLib -> <repo>/Old8Lang.SerializationLib/bin/Release/net10.0/Old8Lang.SerializationLib.dll
+  Old8Lang.Modules.Abstractions -> <repo>/Old8Lang.Modules.Abstractions/bin/Release/net10.0/Old8Lang.Modules.Abstractions.dll
+  Old8Lang.Concurrency -> <repo>/Old8Lang.Concurrency/bin/Release/net10.0/Old8Lang.Concurrency.dll
+  Old8Lang.Core -> <repo>/Old8Lang.Core/bin/Release/net10.0/Old8Lang.Core.dll
+  Old8Lang.ProjectSystem -> <repo>/Old8Lang.ProjectSystem/bin/Release/net10.0/Old8Lang.ProjectSystem.dll
+  Old8Lang.DatabaseLib -> <repo>/Old8Lang.DatabaseLib/bin/Release/net10.0/Old8Lang.DatabaseLib.dll
+  Old8LangLib -> <repo>/Old8LangLib/bin/Release/net10.0/Old8LangLib.dll
+  Old8Lang.Syntax -> <repo>/Old8Lang.Syntax/bin/Release/net10.0/Old8Lang.Syntax.dll
+  Old8Lang.Runtime -> <repo>/Old8Lang.Runtime/bin/Release/net10.0/Old8Lang.Runtime.dll
+  Old8Lang.Modules.Official -> <repo>/Old8Lang.Modules.Official/bin/Release/net10.0/Old8Lang.Modules.Official.dll
+  Old8Lang.Interpreter -> <repo>/Old8Lang.Interpreter/bin/Release/net10.0/Old8Lang.Interpreter.dll
+  Old8Lang.Compiler -> <repo>/Old8Lang.Compiler/bin/Release/net10.0/Old8Lang.Compiler.dll
+  Old8Lang.VirtualMachine -> <repo>/Old8Lang.VirtualMachine/bin/Release/net10.0/Old8Lang.VirtualMachine.dll
+  Old8Lang.Hosting -> <repo>/Old8Lang.Hosting/bin/Release/net10.0/Old8Lang.Hosting.dll
+  Old8Lang.LanguageServer -> <repo>/Old8Lang.LanguageServer/bin/Release/net10.0/Old8Lang.LanguageServer.dll
+  Old8Lang.Tests -> <repo>/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll
+Test run for <repo>/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v4.0.1+0f7d528729 (64-bit .NET 10.0.0)
+[xUnit.net 00:00:00.22]   Discovering: Old8Lang.Tests
+[xUnit.net 00:00:00.58]   Discovered:  Old8Lang.Tests
+[xUnit.net 00:00:00.63]   Starting:    Old8Lang.Tests
+[xUnit.net 00:00:00.67]     Old8Lang.Tests.Diagnostics.PerformanceEvolutionTests.DetailedMonitoring_TotalAllocatedBytes_IsPositiveAcrossRepeatedSessions [FAIL]
+[xUnit.net 00:00:00.67]       iteration 1: TotalAllocatedBytes=0
+[xUnit.net 00:00:00.67]       Stack Trace:
+[xUnit.net 00:00:00.67]         <repo>/Old8Lang.Tests/Diagnostics/PerformanceEvolutionTests.cs(98,0): at Old8Lang.Tests.Diagnostics.PerformanceEvolutionTests.DetailedMonitoring_TotalAllocatedBytes_IsPositiveAcrossRepeatedSessions()
+[xUnit.net 00:00:00.67]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+[xUnit.net 00:00:00.67]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+[xUnit.net 00:00:00.67]     Old8Lang.Tests.Runtime.JsonCompareEquivalenceTests.CompareRuntime_TreatsEquivalentStringEscapesAsEqual(json1: "{\"q\":\"\\n\"}", json2: "{\"q\":\"\\u000A\"}") [FAIL]
+[xUnit.net 00:00:00.68]       Assert.True() Failure
+[xUnit.net 00:00:00.68]       Expected: True
+[xUnit.net 00:00:00.68]       Actual:   False
+[xUnit.net 00:00:00.68]       Stack Trace:
+[xUnit.net 00:00:00.68]         <repo>/Old8Lang.Tests/Runtime/JsonCompareEquivalenceTests.cs(15,0): at Old8Lang.Tests.Runtime.JsonCompareEquivalenceTests.CompareRuntime_TreatsEquivalentStringEscapesAsEqual(String json1, String json2)
+[xUnit.net 00:00:00.68]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+[xUnit.net 00:00:00.68]            at System.Reflection.MethodBaseInvoker.InvokeDirectByRefWithFewArgs(Object obj, Span`1 copyOfArgs, BindingFlags invokeAttr)
+[xUnit.net 00:00:00.68]     Old8Lang.Tests.Runtime.JsonCompareEquivalenceTests.CompareRuntime_TreatsEquivalentStringEscapesAsEqual(json1: "{\"q\":\"\\\"\"}", json2: "{\"q\":\"\\u0022\"}") [FAIL]
+[xUnit.net 00:00:00.68]       Assert.True() Failure
+[xUnit.net 00:00:00.68]       Expected: True
+[xUnit.net 00:00:00.68]       Actual:   False
+[xUnit.net 00:00:00.68]       Stack Trace:
+[xUnit.net 00:00:00.68]         <repo>/Old8Lang.Tests/Runtime/JsonCompareEquivalenceTests.cs(15,0): at Old8Lang.Tests.Runtime.JsonCompareEquivalenceTests.CompareRuntime_TreatsEquivalentStringEscapesAsEqual(String json1, String json2)
+[xUnit.net 00:00:00.68]            at InvokeStub_JsonCompareEquivalenceTests.CompareRuntime_TreatsEquivalentStringEscapesAsEqual(Object, Span`1)
+[xUnit.net 00:00:00.68]            at System.Reflection.MethodBaseInvoker.InvokeWithFewArgs(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+[xUnit.net 00:00:00.68]     Old8Lang.Tests.Runtime.JsonCompareEquivalenceTests.CompareRuntime_TreatsEquivalentStringEscapesAsEqual(json1: "{\"q\":\"A\"}", json2: "{\"q\":\"\\u0041\"}") [FAIL]
+[xUnit.net 00:00:00.68]       Assert.True() Failure
+[xUnit.net 00:00:00.68]       Expected: True
+[xUnit.net 00:00:00.68]       Actual:   False
+[xUnit.net 00:00:00.68]       Stack Trace:
+[xUnit.net 00:00:00.68]         <repo>/Old8Lang.Tests/Runtime/JsonCompareEquivalenceTests.cs(15,0): at Old8Lang.Tests.Runtime.JsonCompareEquivalenceTests.CompareRuntime_TreatsEquivalentStringEscapesAsEqual(String json1, String json2)
+[xUnit.net 00:00:00.68]            at InvokeStub_JsonCompareEquivalenceTests.CompareRuntime_TreatsEquivalentStringEscapesAsEqual(Object, Span`1)
+[xUnit.net 00:00:00.68]            at System.Reflection.MethodBaseInvoker.InvokeWithFewArgs(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+[xUnit.net 00:00:00.68]     Old8Lang.Tests.Runtime.JsonCompareEquivalenceTests.CompareRuntime_TreatsEquivalentStringEscapesAsEqual(json1: "[\"a\",\"b\"]", json2: "[\"\\u0061\",\"b\"]") [FAIL]
+[xUnit.net 00:00:00.68]       Assert.True() Failure
+[xUnit.net 00:00:00.68]       Expected: True
+[xUnit.net 00:00:00.68]       Actual:   False
+[xUnit.net 00:00:00.68]       Stack Trace:
+[xUnit.net 00:00:00.68]         <repo>/Old8Lang.Tests/Runtime/JsonCompareEquivalenceTests.cs(15,0): at Old8Lang.Tests.Runtime.JsonCompareEquivalenceTests.CompareRuntime_TreatsEquivalentStringEscapesAsEqual(String json1, String json2)
+[xUnit.net 00:00:00.68]            at InvokeStub_JsonCompareEquivalenceTests.CompareRuntime_TreatsEquivalentStringEscapesAsEqual(Object, Span`1)
+[xUnit.net 00:00:00.68]            at System.Reflection.MethodBaseInvoker.InvokeWithFewArgs(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+[xUnit.net 00:00:00.68]     Old8Lang.Tests.Runtime.JsonCompareEquivalenceTests.CompareRuntime_TreatsEquivalentStringEscapesAsEqual(json1: "{\"q\":\"/\"}", json2: "{\"q\":\"\\/\"}") [FAIL]
+[xUnit.net 00:00:00.68]       Assert.True() Failure
+[xUnit.net 00:00:00.68]       Expected: True
+[xUnit.net 00:00:00.68]       Actual:   False
+[xUnit.net 00:00:00.68]       Stack Trace:
+[xUnit.net 00:00:00.68]         <repo>/Old8Lang.Tests/Runtime/JsonCompareEquivalenceTests.cs(15,0): at Old8Lang.Tests.Runtime.JsonCompareEquivalenceTests.CompareRuntime_TreatsEquivalentStringEscapesAsEqual(String json1, String json2)
+[xUnit.net 00:00:00.68]            at InvokeStub_JsonCompareEquivalenceTests.CompareRuntime_TreatsEquivalentStringEscapesAsEqual(Object, Span`1)
+[xUnit.net 00:00:00.68]            at System.Reflection.MethodBaseInvoker.InvokeWithFewArgs(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+  Passed Old8Lang.Tests.Runtime.JsonCompareEquivalenceTests.CompareRuntime_KeepsDecodedStringsDistinct(json1: "[\"a\"]", json2: "[\"\\u0062\"]") [7 ms]
+  Passed Old8Lang.Tests.Runtime.JsonCompareEquivalenceTests.CompareRuntime_KeepsDecodedStringsDistinct(json1: "{\"q\":\"\\u00E9\"}", json2: "{\"q\":\"e\"}") [2 ms]
+  Passed Old8Lang.Tests.Runtime.JsonCompareEquivalenceTests.CompareRuntime_KeepsDecodedStringsDistinct(json1: "{\"q\":\"A\"}", json2: "{\"q\":\"a\"}") [< 1 ms]
+  Failed Old8Lang.Tests.Runtime.JsonCompareEquivalenceTests.CompareRuntime_TreatsEquivalentStringEscapesAsEqual(json1: "{\"q\":\"\\n\"}", json2: "{\"q\":\"\\u000A\"}") [< 1 ms]
+  Error Message:
+   Assert.True() Failure
+Expected: True
+Actual:   False
+  Stack Trace:
+     at Old8Lang.Tests.Runtime.JsonCompareEquivalenceTests.CompareRuntime_TreatsEquivalentStringEscapesAsEqual(String json1, String json2) in <repo>/Old8Lang.Tests/Runtime/JsonCompareEquivalenceTests.cs:line 15
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.MethodBaseInvoker.InvokeDirectByRefWithFewArgs(Object obj, Span`1 copyOfArgs, BindingFlags invokeAttr)
+  Failed Old8Lang.Tests.Diagnostics.PerformanceEvolutionTests.DetailedMonitoring_TotalAllocatedBytes_IsPositiveAcrossRepeatedSessions [11 ms]
+  Error Message:
+   iteration 1: TotalAllocatedBytes=0
+  Stack Trace:
+     at Old8Lang.Tests.Diagnostics.PerformanceEvolutionTests.DetailedMonitoring_TotalAllocatedBytes_IsPositiveAcrossRepeatedSessions() in <repo>/Old8Lang.Tests/Diagnostics/PerformanceEvolutionTests.cs:line 98
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+  Failed Old8Lang.Tests.Runtime.JsonCompareEquivalenceTests.CompareRuntime_TreatsEquivalentStringEscapesAsEqual(json1: "{\"q\":\"\\\"\"}", json2: "{\"q\":\"\\u0022\"}") [< 1 ms]
+  Error Message:
+   Assert.True() Failure
+Expected: True
+Actual:   False
+  Stack Trace:
+     at Old8Lang.Tests.Runtime.JsonCompareEquivalenceTests.CompareRuntime_TreatsEquivalentStringEscapesAsEqual(String json1, String json2) in <repo>/Old8Lang.Tests/Runtime/JsonCompareEquivalenceTests.cs:line 15
+   at InvokeStub_JsonCompareEquivalenceTests.CompareRuntime_TreatsEquivalentStringEscapesAsEqual(Object, Span`1)
+   at System.Reflection.MethodBaseInvoker.InvokeWithFewArgs(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+  Failed Old8Lang.Tests.Runtime.JsonCompareEquivalenceTests.CompareRuntime_TreatsEquivalentStringEscapesAsEqual(json1: "{\"q\":\"A\"}", json2: "{\"q\":\"\\u0041\"}") [< 1 ms]
+  Error Message:
+   Assert.True() Failure
+Expected: True
+Actual:   False
+  Stack Trace:
+     at Old8Lang.Tests.Runtime.JsonCompareEquivalenceTests.CompareRuntime_TreatsEquivalentStringEscapesAsEqual(String json1, String json2) in <repo>/Old8Lang.Tests/Runtime/JsonCompareEquivalenceTests.cs:line 15
+   at InvokeStub_JsonCompareEquivalenceTests.CompareRuntime_TreatsEquivalentStringEscapesAsEqual(Object, Span`1)
+   at System.Reflection.MethodBaseInvoker.InvokeWithFewArgs(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+  Failed Old8Lang.Tests.Runtime.JsonCompareEquivalenceTests.CompareRuntime_TreatsEquivalentStringEscapesAsEqual(json1: "[\"a\",\"b\"]", json2: "[\"\\u0061\",\"b\"]") [< 1 ms]
+  Error Message:
+   Assert.True() Failure
+Expected: True
+Actual:   False
+  Stack Trace:
+     at Old8Lang.Tests.Runtime.JsonCompareEquivalenceTests.CompareRuntime_TreatsEquivalentStringEscapesAsEqual(String json1, String json2) in <repo>/Old8Lang.Tests/Runtime/JsonCompareEquivalenceTests.cs:line 15
+   at InvokeStub_JsonCompareEquivalenceTests.CompareRuntime_TreatsEquivalentStringEscapesAsEqual(Object, Span`1)
+   at System.Reflection.MethodBaseInvoker.InvokeWithFewArgs(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+  Failed Old8Lang.Tests.Runtime.JsonCompareEquivalenceTests.CompareRuntime_TreatsEquivalentStringEscapesAsEqual(json1: "{\"q\":\"/\"}", json2: "{\"q\":\"\\/\"}") [< 1 ms]
+  Error Message:
+   Assert.True() Failure
+Expected: True
+Actual:   False
+  Stack Trace:
+     at Old8Lang.Tests.Runtime.JsonCompareEquivalenceTests.CompareRuntime_TreatsEquivalentStringEscapesAsEqual(String json1, String json2) in <repo>/Old8Lang.Tests/Runtime/JsonCompareEquivalenceTests.cs:line 15
+   at InvokeStub_JsonCompareEquivalenceTests.CompareRuntime_TreatsEquivalentStringEscapesAsEqual(Object, Span`1)
+   at System.Reflection.MethodBaseInvoker.InvokeWithFewArgs(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+[xUnit.net 00:00:00.68]     Old8Lang.Tests.Runtime.JsonCompareEquivalenceTests.CompareRuntime_EquivalentEscapesNestedInObjectsAndArrays [FAIL]
+[xUnit.net 00:00:00.68]       Assert.True() Failure
+[xUnit.net 00:00:00.68]       Expected: True
+[xUnit.net 00:00:00.68]       Actual:   False
+[xUnit.net 00:00:00.68]       Stack Trace:
+[xUnit.net 00:00:00.68]         <repo>/Old8Lang.Tests/Runtime/JsonCompareEquivalenceTests.cs(33,0): at Old8Lang.Tests.Runtime.JsonCompareEquivalenceTests.CompareRuntime_EquivalentEscapesNestedInObjectsAndArrays()
+[xUnit.net 00:00:00.68]            at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+[xUnit.net 00:00:00.68]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+[xUnit.net 00:00:00.69]   Finished:    Old8Lang.Tests
+  Failed Old8Lang.Tests.Runtime.JsonCompareEquivalenceTests.CompareRuntime_EquivalentEscapesNestedInObjectsAndArrays [< 1 ms]
+  Error Message:
+   Assert.True() Failure
+Expected: True
+Actual:   False
+  Stack Trace:
+     at Old8Lang.Tests.Runtime.JsonCompareEquivalenceTests.CompareRuntime_EquivalentEscapesNestedInObjectsAndArrays() in <repo>/Old8Lang.Tests/Runtime/JsonCompareEquivalenceTests.cs:line 33
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+
+Test Run Failed.
+Total tests: 10
+     Passed: 3
+     Failed: 7
+ Total time: 1.1231 Seconds
