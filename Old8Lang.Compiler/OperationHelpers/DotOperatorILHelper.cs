@@ -1003,6 +1003,16 @@ public static class DotOperatorILHelper
             return GenerateDynamicObjectMethodCall(left!, instance, ilGenerator, local);
         }
 
+        // 原生 List<object> 高频操作（Add / Count / Length / IsEmpty）优先走 IlFastCollectionHelper，
+        // 避免 ListAddMethod.EmitNativeListAdd 二次求值并调用 IlValueBridge.Wrap 包装成 LangValueType。
+        if (leftType == typeof(List<object>) &&
+            instance.NamedArgs.Count == 0 &&
+            instance.Id.IdName is "Add" or "add" or "Count" or "Length" or "IsEmpty" &&
+            TryEmitFastNativeCollectionHelper(left!, instance, ilGenerator, local, leftType, out var directFastReturnType, skipExpectedReturnCheck: true))
+        {
+            return directFastReturnType;
+        }
+
         // 首先尝试从实例方法注册表中查找
         // 注意：IL 代码生成不经过解释器的实例方法分派，某些程序（例如只用到 Thread 的
         // 原生 Dot 分派、从没触发过解释器实例方法查找的程序）不会初始化注册表，
@@ -1685,7 +1695,8 @@ public static class DotOperatorILHelper
         ILGenerator ilGenerator,
         LocalManager local,
         Type leftType,
-        out Type returnType)
+        out Type returnType,
+        bool skipExpectedReturnCheck = false)
     {
         returnType = typeof(object);
         var name = instance.Id.IdName;
@@ -1729,11 +1740,14 @@ public static class DotOperatorILHelper
             return false;
         }
 
-        var expectedReturn = InstanceMethodTypeResolver.InferIlBridgeReturnType(leftType, instance, local);
-        if (expectedReturn != null && expectedReturn != targetMethod.ReturnType)
+        if (!skipExpectedReturnCheck)
         {
-            // 返回类型签名与类型推断不一致时不走快路径，确保与 TypeInferenceVisitor 严格一致
-            return false;
+            var expectedReturn = InstanceMethodTypeResolver.InferIlBridgeReturnType(leftType, instance, local);
+            if (expectedReturn != null && expectedReturn != targetMethod.ReturnType)
+            {
+                // 返回类型签名与类型推断不一致时不走快路径，确保与 TypeInferenceVisitor 严格一致
+                return false;
+            }
         }
 
         var compiler = RuntimeVisitors.CreateCompiler(ilGenerator, local);

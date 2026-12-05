@@ -20,6 +20,22 @@ internal static class InstanceMethodTypeResolver
     /// </summary>
     internal static Type? InferInstanceMethodReturnType(Type receiverType, Instance instance, LocalManager local)
     {
+        // 原生 List<object> 高频方法走 IlFastCollectionHelper 零包装快路径，返回类型与之保持严格一致
+        if (receiverType == typeof(List<object>) && instance.NamedArgs.Count == 0)
+        {
+            var fastRet = (instance.Id.IdName, instance.Ids.Count) switch
+            {
+                ("Add" or "add", 1) => typeof(object),
+                ("Count" or "Length", 0) => typeof(int),
+                ("IsEmpty", 0) => typeof(bool),
+                _ => null
+            };
+            if (fastRet is not null)
+            {
+                return fastRet;
+            }
+        }
+
         var method = ResolveInstanceMethod(receiverType, instance, local, out var mappedType);
         if (method is null)
         {

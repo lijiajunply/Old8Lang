@@ -38,8 +38,22 @@ public class CrossModeComparisonBenchmarks
     [ParamsSource(nameof(ScenarioNames))]
     public string ScenarioName { get; set; } = string.Empty;
 
-    public static IEnumerable<string> ScenarioNames =>
-        CrossModeScenarioCatalog.GetCoreScenarios().Select(static s => s.Name);
+    public static IEnumerable<string> ScenarioNames
+    {
+        get
+        {
+            var all = CrossModeScenarioCatalog.GetCoreScenarios().Select(static s => s.Name);
+            var envFilter = Environment.GetEnvironmentVariable("OLD8_BENCH_SCENARIOS");
+            if (string.IsNullOrWhiteSpace(envFilter))
+            {
+                return all;
+            }
+
+            var allowed = envFilter.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            return all.Where(name => allowed.Contains(name));
+        }
+    }
 
     [GlobalSetup]
     public void Setup()

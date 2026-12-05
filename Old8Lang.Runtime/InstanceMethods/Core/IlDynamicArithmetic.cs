@@ -41,6 +41,33 @@ public static class IlDynamicArithmetic
         return IlValueBridge.Unwrap(IlValueBridge.Wrap(left).Plus(IlValueBridge.Wrap(right)));
     }
 
+    /// <summary>
+    /// 面向 <c>int &lt;- int + object</c> 热路径（如累加动态集合元素）的无装箱加法助手。
+    /// 当右操作数为 <c>int</c> 时直接执行整数加法，零装箱零分配；否则回退到完整动态加法语义。
+    /// </summary>
+    public static int AddIntObjectToInt(int left, object? right)
+    {
+        if (right is int ri)
+        {
+            return left + ri;
+        }
+
+        return Convert.ToInt32(Add(left, right));
+    }
+
+    /// <summary>
+    /// 面向 <c>int &lt;- object + int</c> 热路径的无装箱加法助手。
+    /// </summary>
+    public static int AddObjectIntToInt(object? left, int right)
+    {
+        if (left is int li)
+        {
+            return li + right;
+        }
+
+        return Convert.ToInt32(Add(left, right));
+    }
+
     public static object? Subtract(object? left, object? right)
     {
         if (left is LangObject langObj)

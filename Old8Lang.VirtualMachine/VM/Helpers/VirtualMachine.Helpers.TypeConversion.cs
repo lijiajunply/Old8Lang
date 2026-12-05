@@ -123,7 +123,7 @@ public partial class VirtualMachine
         // 处理字典
         if (value is IDictionary dict)
         {
-            var items = (from object? key in dict.Keys select $"{ToString(key)}: {ToString(dict[key])}").ToList();
+            var items = (from DictionaryEntry entry in dict select $"{ToString(entry.Key)}: {ToString(entry.Value)}").ToList();
 
             return "{" + string.Join(", ", items) + "}";
         }
