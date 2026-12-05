@@ -162,26 +162,18 @@ public class VMConcurrencyReadWriteLockTests
     [Fact]
     public void ReadWriteLock_MultipleReaders_ExecutesCorrectly()
     {
-        // Arrange - 测试多个读者可以同时持有读锁
-        // 使用 AtomicInt 来确保计数操作是原子的
+        // 每个读者持锁等待其他读者，门闩超时则测试失败而不是永久阻塞。
         var code = @"
             rwLock <- ReadWriteLockCreate()
-            readerCount <- AtomicIntCreate(0)
-            maxCount <- AtomicIntCreate(0)
+            entered <- CountDownLatchCreate(3)
+            overlapping <- AtomicIntCreate(0)
 
             func reader(id:int) -> void {
                 ReadLockAcquire(rwLock)
-                current <- AtomicIntIncrement(readerCount)
-
-                // 更新最大并发数
-                max <- AtomicIntGet(maxCount)
-                if current > max {
-                    AtomicIntCompareAndSet(maxCount, max, current)
+                CountDownLatchCountDown(entered)
+                if CountDownLatchWaitTimeout(entered, 5000) {
+                    AtomicIntIncrement(overlapping)
                 }
-
-                PrintLine(""Reader "" + id.ToStr() + "" acquired lock, count: "" + current.ToStr())
-                Sleep(400)
-                AtomicIntDecrement(readerCount)
                 ReadLockRelease(rwLock)
             }
 
@@ -193,13 +185,12 @@ public class VMConcurrencyReadWriteLockTests
             b.Start()
             c.Start()
 
-            // 等待所有线程完成
-            Sleep(1000)
-
-            result <- AtomicIntGet(maxCount)
-
-            AtomicIntDispose(readerCount)
-            AtomicIntDispose(maxCount)
+            a.Join()
+            b.Join()
+            c.Join()
+            result <- AtomicIntGet(overlapping)
+            CountDownLatchDispose(entered)
+            AtomicIntDispose(overlapping)
             ReadWriteLockDispose(rwLock)
         ";
 
@@ -208,10 +199,10 @@ public class VMConcurrencyReadWriteLockTests
         var vm = new VM(bytecodeFile);
         vm.Execute();
 
-        // Assert - 检查最大并发读者数是否 >= 2
+        // 三个读者均在持有读锁时观察到门闩归零。
         var result = vm.GetGlobalVariable("result");
         Assert.NotNull(result);
-        Assert.True(GetIntValue(result) >= 2, $"Expected at least 2 concurrent readers, but got {GetIntValue(result)}");
+        Assert.Equal(3, GetIntValue(result));
     }
 
     [Fact]

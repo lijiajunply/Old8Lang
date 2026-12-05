@@ -1,4 +1,3 @@
-using System.Collections.Frozen;
 using System.Text;
 using Old8Lang.Error;
 
@@ -63,17 +62,17 @@ public static class LangTokenizer
     /// <summary>
     /// 静态缓存关键字集合，避免每次Tokenize时重新创建，提高性能
     /// </summary>
-    private static readonly FrozenSet<string> KeywordSet =
+    private static readonly HashSet<string> KeywordSet =
         Enum.GetNames<KeywordType>()
             .Select(x => x.ToLower())
-            .ToFrozenSet();
+            .ToHashSet();
 
     /// <summary>
     /// 关键字到 TokenType 的映射表（处理驼峰命名等特殊情况）
     /// </summary>
-    private static readonly FrozenDictionary<string, LangTokenType> KeywordToTokenType =
+    private static readonly Dictionary<string, LangTokenType> KeywordToTokenType =
         Enum.GetValues<KeywordType>()
-            .ToFrozenDictionary(
+            .ToDictionary(
                 k => k.ToString().ToLower(),
                 k => Enum.Parse<LangTokenType>(k.ToString()));
 

@@ -1,0 +1,189 @@
+[
+  {
+    "initMs": 132.0665,
+    "samples": [
+      {
+        "tokenize": 2.5197,
+        "construct": 0.5464,
+        "parse": 5.4481,
+        "statements": 2
+      },
+      {
+        "tokenize": 0.0103,
+        "construct": 0.0022,
+        "parse": 0.0094,
+        "statements": 2
+      }
+    ]
+  },
+  {
+    "initMs": 132.1256,
+    "samples": [
+      {
+        "tokenize": 2.4953,
+        "construct": 0.7433,
+        "parse": 5.5659,
+        "statements": 2
+      },
+      {
+        "tokenize": 0.0144,
+        "construct": 0.0028,
+        "parse": 0.0103,
+        "statements": 2
+      }
+    ]
+  },
+  {
+    "initMs": 129.2297,
+    "samples": [
+      {
+        "tokenize": 2.4809,
+        "construct": 0.5443,
+        "parse": 5.4396,
+        "statements": 2
+      },
+      {
+        "tokenize": 0.0106,
+        "construct": 0.0017,
+        "parse": 0.0092,
+        "statements": 2
+      }
+    ]
+  },
+  {
+    "initMs": 137.4316,
+    "samples": [
+      {
+        "tokenize": 2.8711,
+        "construct": 0.54,
+        "parse": 6.1885,
+        "statements": 2
+      },
+      {
+        "tokenize": 0.0131,
+        "construct": 0.0037,
+        "parse": 0.014,
+        "statements": 2
+      }
+    ]
+  },
+  {
+    "initMs": 136.7377,
+    "samples": [
+      {
+        "tokenize": 2.6875,
+        "construct": 0.5444,
+        "parse": 5.6948,
+        "statements": 2
+      },
+      {
+        "tokenize": 0.0144,
+        "construct": 0.0034,
+        "parse": 0.01,
+        "statements": 2
+      }
+    ]
+  },
+  {
+    "initMs": 140.7048,
+    "samples": [
+      {
+        "tokenize": 3.8453,
+        "construct": 0.635,
+        "parse": 7.2198,
+        "statements": 2
+      },
+      {
+        "tokenize": 0.0167,
+        "construct": 0.0049,
+        "parse": 0.0112,
+        "statements": 2
+      }
+    ]
+  },
+  {
+    "initMs": 188.8192,
+    "samples": [
+      {
+        "tokenize": 3.2561,
+        "construct": 0.6072,
+        "parse": 7.0911,
+        "statements": 2
+      },
+      {
+        "tokenize": 0.0169,
+        "construct": 0.0045,
+        "parse": 0.0116,
+        "statements": 2
+      }
+    ]
+  },
+  {
+    "initMs": 214.1396,
+    "samples": [
+      {
+        "tokenize": 2.5493,
+        "construct": 0.543,
+        "parse": 6.2038,
+        "statements": 2
+      },
+      {
+        "tokenize": 0.0153,
+        "construct": 0.0038,
+        "parse": 0.0102,
+        "statements": 2
+      }
+    ]
+  },
+  {
+    "initMs": 154.5942,
+    "samples": [
+      {
+        "tokenize": 3.264,
+        "construct": 0.6121,
+        "parse": 6.5965,
+        "statements": 2
+      },
+      {
+        "tokenize": 0.019,
+        "construct": 0.005,
+        "parse": 0.0112,
+        "statements": 2
+      }
+    ]
+  },
+  {
+    "initMs": 146.8879,
+    "samples": [
+      {
+        "tokenize": 3.2301,
+        "construct": 0.9988,
+        "parse": 6.0365,
+        "statements": 2
+      },
+      {
+        "tokenize": 0.0159,
+        "construct": 0.0046,
+        "parse": 0.0114,
+        "statements": 2
+      }
+    ]
+  },
+  {
+    "initMs": 143.1078,
+    "samples": [
+      {
+        "tokenize": 2.6832,
+        "construct": 0.558,
+        "parse": 6.2378,
+        "statements": 2
+      },
+      {
+        "tokenize": 0.0143,
+        "construct": 0.0042,
+        "parse": 0.0122,
+        "statements": 2
+      }
+    ]
+  }
+]

@@ -1,0 +1,156 @@
+[
+  [
+    {
+      "tokenize": 172.758,
+      "construct": 1.3625,
+      "parse": 8.7472,
+      "statements": 2
+    },
+    {
+      "tokenize": 0.0142,
+      "construct": 0.0045,
+      "parse": 0.0094,
+      "statements": 2
+    }
+  ],
+  [
+    {
+      "tokenize": 160.4001,
+      "construct": 1.1596,
+      "parse": 6.7298,
+      "statements": 2
+    },
+    {
+      "tokenize": 0.0208,
+      "construct": 0.0068,
+      "parse": 0.0179,
+      "statements": 2
+    }
+  ],
+  [
+    {
+      "tokenize": 157.9536,
+      "construct": 0.6826,
+      "parse": 6.4368,
+      "statements": 2
+    },
+    {
+      "tokenize": 0.0124,
+      "construct": 0.0037,
+      "parse": 0.0096,
+      "statements": 2
+    }
+  ],
+  [
+    {
+      "tokenize": 140.9042,
+      "construct": 0.6041,
+      "parse": 5.7227,
+      "statements": 2
+    },
+    {
+      "tokenize": 0.0114,
+      "construct": 0.002,
+      "parse": 0.0087,
+      "statements": 2
+    }
+  ],
+  [
+    {
+      "tokenize": 178.865,
+      "construct": 0.5675,
+      "parse": 6.7627,
+      "statements": 2
+    },
+    {
+      "tokenize": 0.0182,
+      "construct": 0.0052,
+      "parse": 0.0093,
+      "statements": 2
+    }
+  ],
+  [
+    {
+      "tokenize": 155.1149,
+      "construct": 0.5689,
+      "parse": 7.1718,
+      "statements": 2
+    },
+    {
+      "tokenize": 0.0182,
+      "construct": 0.0052,
+      "parse": 0.0122,
+      "statements": 2
+    }
+  ],
+  [
+    {
+      "tokenize": 167.9341,
+      "construct": 0.5797,
+      "parse": 7.2853,
+      "statements": 2
+    },
+    {
+      "tokenize": 0.0154,
+      "construct": 0.0045,
+      "parse": 0.009,
+      "statements": 2
+    }
+  ],
+  [
+    {
+      "tokenize": 165.8287,
+      "construct": 1.2402,
+      "parse": 7.0676,
+      "statements": 2
+    },
+    {
+      "tokenize": 0.0155,
+      "construct": 0.0049,
+      "parse": 0.0133,
+      "statements": 2
+    }
+  ],
+  [
+    {
+      "tokenize": 162.5529,
+      "construct": 0.5628,
+      "parse": 7.0345,
+      "statements": 2
+    },
+    {
+      "tokenize": 0.0146,
+      "construct": 0.0049,
+      "parse": 0.0097,
+      "statements": 2
+    }
+  ],
+  [
+    {
+      "tokenize": 152.6465,
+      "construct": 0.6119,
+      "parse": 6.4903,
+      "statements": 2
+    },
+    {
+      "tokenize": 0.0173,
+      "construct": 0.005,
+      "parse": 0.0095,
+      "statements": 2
+    }
+  ],
+  [
+    {
+      "tokenize": 205.1945,
+      "construct": 0.5712,
+      "parse": 8.2207,
+      "statements": 2
+    },
+    {
+      "tokenize": 0.0147,
+      "construct": 0.0041,
+      "parse": 0.0102,
+      "statements": 2
+    }
+  ]
+]
