@@ -1,0 +1,532 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="7b9b98a8-e731-498d-be28-4d70c3166b76" name="@lijiajundeMac-mini 2026-12-05 22:52:52" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-12-05T22:52:52.5024950+08:00" queuing="2026-12-05T22:52:52.5024950+08:00" start="2026-12-05T22:52:51.7774330+08:00" finish="2026-12-05T22:52:54.4665570+08:00" />
+  <TestSettings name="default" id="c491bca7-c456-4078-adc4-39a998fc3c41">
+    <Deployment runDeploymentRoot="_lijiajundeMac-mini_2026-12-05_22_52_52" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="375956eb-4f05-49a9-898a-8d3df7e04b57" testId="5fb72b10-bef5-1566-df57-7c28c76953c5" testName="Old8Lang.Tests.Interpreter.Async.AwaitTests.Await_WithComplexReturnTypes_HandlesObjects" computerName="lijiajundeMac-mini" duration="00:00:00.0614382" startTime="2026-12-05T22:52:52.6436170+08:00" endTime="2026-12-05T22:52:52.7050360+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="375956eb-4f05-49a9-898a-8d3df7e04b57" />
+    <UnitTestResult executionId="3d956b29-72c1-4205-9b2d-43a0eb8dca90" testId="b469e9ef-6139-079b-6eda-68d8aaec9186" testName="Old8Lang.Tests.Compiler.Async.AsyncUnsupportedAwaitTests.AwaitInsideCatch_ExecutesAndResumesCorrectly" computerName="lijiajundeMac-mini" duration="00:00:00.0289675" startTime="2026-12-05T22:52:52.4889460+08:00" endTime="2026-12-05T22:52:52.5150860+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="3d956b29-72c1-4205-9b2d-43a0eb8dca90" />
+    <UnitTestResult executionId="6309c003-1d03-4269-8cdb-0deef7838712" testId="5b96ef7f-4b4d-9d4e-35d4-c062c7f9c0a2" testName="Old8Lang.Tests.Interpreter.Async.AwaitTests.Await_WithParameters_PassesParametersCorrectly" computerName="lijiajundeMac-mini" duration="00:00:00.0619432" startTime="2026-12-05T22:52:53.5004620+08:00" endTime="2026-12-05T22:52:53.5611790+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="6309c003-1d03-4269-8cdb-0deef7838712" />
+    <UnitTestResult executionId="57bb5bdc-b950-46cc-b613-461d9fd85f1b" testId="36e1589d-5e87-093b-e73d-169ee31c3db4" testName="Old8Lang.Tests.Compiler.Async.AwaitTests.AwaitInConditional_RepeatedCallsPreserveBothBranchResults(delay: 1)" computerName="lijiajundeMac-mini" duration="00:00:00.1547041" startTime="2026-12-05T22:52:53.4614920+08:00" endTime="2026-12-05T22:52:53.6161450+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="57bb5bdc-b950-46cc-b613-461d9fd85f1b" />
+    <UnitTestResult executionId="cace73cc-f55e-466c-9739-2df64c48f9e7" testId="bdfd4d70-2488-6fcb-9d08-5e763899d1da" testName="Old8Lang.Tests.Interpreter.Async.AwaitTests.Await_WithBooleanResult_ReturnsCorrectBool" computerName="lijiajundeMac-mini" duration="00:00:00.0589418" startTime="2026-12-05T22:52:52.2929270+08:00" endTime="2026-12-05T22:52:52.3533620+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="cace73cc-f55e-466c-9739-2df64c48f9e7" />
+    <UnitTestResult executionId="cd51119c-9a04-43c4-865e-978d12ab9bbc" testId="b89b9feb-882f-8693-0ead-d869e7b5907b" testName="Old8Lang.Tests.Compiler.Async.AwaitTests.AwaitNestedCalls_CompilesAndExecutesCorrectly" computerName="lijiajundeMac-mini" duration="00:00:00.0045021" startTime="2026-12-05T22:52:53.6377160+08:00" endTime="2026-12-05T22:52:53.6421230+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="cd51119c-9a04-43c4-865e-978d12ab9bbc" />
+    <UnitTestResult executionId="ab767673-7806-4449-bc8d-1febd1ce1dc3" testId="71d07c2f-551c-5e8c-60b9-b42aa96c09e9" testName="Old8Lang.Tests.Compiler.Async.AwaitTests.AwaitWithArrayTask_CompilesAndExecutesCorrectly" computerName="lijiajundeMac-mini" duration="00:00:00.0027088" startTime="2026-12-05T22:52:53.7117140+08:00" endTime="2026-12-05T22:52:53.7143390+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="ab767673-7806-4449-bc8d-1febd1ce1dc3" />
+    <UnitTestResult executionId="abaf4cb2-aeac-46c1-925e-d8415879bb1d" testId="30df1600-3e41-2d32-90fc-967e672bf895" testName="Old8Lang.Tests.Interpreter.Async.AwaitTests.Await_WithConditionalExecution_WaitsBasedOnCondition" computerName="lijiajundeMac-mini" duration="00:00:00.0828509" startTime="2026-12-05T22:52:52.4887720+08:00" endTime="2026-12-05T22:52:52.5637000+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="abaf4cb2-aeac-46c1-925e-d8415879bb1d" />
+    <UnitTestResult executionId="736d138e-e0a0-4bf3-83d3-5705ef0138df" testId="4f405b41-883c-bb6b-a33b-39922903c40d" testName="Old8Lang.Tests.Compiler.Async.AwaitTests.AwaitWithIntTask_CompilesAndExecutesCorrectly" computerName="lijiajundeMac-mini" duration="00:00:00.0015900" startTime="2026-12-05T22:52:53.8999840+08:00" endTime="2026-12-05T22:52:53.9014960+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="736d138e-e0a0-4bf3-83d3-5705ef0138df" />
+    <UnitTestResult executionId="c6dcab04-5900-468e-9368-e19542046456" testId="f771ab8b-18ea-6c59-11ae-4414194f1ed2" testName="Old8Lang.Tests.Compiler.Async.AwaitTests.AwaitInConditional_RepeatedCallsPreserveBothBranchResults(delay: 10)" computerName="lijiajundeMac-mini" duration="00:00:01.1041329" startTime="2026-12-05T22:52:52.3571050+08:00" endTime="2026-12-05T22:52:53.4611990+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="c6dcab04-5900-468e-9368-e19542046456" />
+    <UnitTestResult executionId="23ee67c8-1775-44de-b1ac-964151120f72" testId="57be5261-5631-a997-344b-42b3ec59bb3e" testName="Old8Lang.Tests.Interpreter.Async.AwaitTests.Await_WithErrorHandling_HandlesAsyncExceptions" computerName="lijiajundeMac-mini" duration="00:00:00.0403716" startTime="2026-12-05T22:52:53.1545490+08:00" endTime="2026-12-05T22:52:53.1948430+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="23ee67c8-1775-44de-b1ac-964151120f72" />
+    <UnitTestResult executionId="8602dc9a-8773-4d7a-b4d0-f7ede751caea" testId="a2f1aeba-49e0-c518-d6f2-6f0fa71d810f" testName="Old8Lang.Tests.Interpreter.Async.AwaitTests.Await_WithTryCatch_HandlesAsyncExceptionsCorrectly" computerName="lijiajundeMac-mini" duration="00:00:00.0312126" startTime="2026-12-05T22:52:54.0537240+08:00" endTime="2026-12-05T22:52:54.0848590+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="8602dc9a-8773-4d7a-b4d0-f7ede751caea" />
+    <UnitTestResult executionId="9de6c957-3afb-42b5-9ce2-ab58329981ad" testId="d4b84591-e11f-6e03-c01d-4663d67b53bc" testName="Old8Lang.Tests.Interpreter.Async.AwaitTests.Await_WithListOperations_ProcessesAsyncLists" computerName="lijiajundeMac-mini" duration="00:00:00.1293067" startTime="2026-12-05T22:52:53.5615070+08:00" endTime="2026-12-05T22:52:53.6905820+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="9de6c957-3afb-42b5-9ce2-ab58329981ad" />
+    <UnitTestResult executionId="64bee7bf-eb2c-495c-ae6c-6fbe45f05648" testId="5a5ae19a-8b57-ecff-a1ed-0dc3560bc5d1" testName="Old8Lang.Tests.Compiler.Async.AsyncUnsupportedAwaitTests.AwaitInsideFinally_NestedReturnPreservesValueAndOrder" computerName="lijiajundeMac-mini" duration="00:00:00.0341862" startTime="2026-12-05T22:52:52.5207910+08:00" endTime="2026-12-05T22:52:52.5549880+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="64bee7bf-eb2c-495c-ae6c-6fbe45f05648" />
+    <UnitTestResult executionId="9bb3d2a4-3f3e-43cc-8cda-070004de3d00" testId="ff7a70f8-b9bb-4cd9-eccb-682856d9e57d" testName="Old8Lang.Tests.Interpreter.Async.AwaitTests.Await_WithLoop_ProcessesAsyncOperationsInLoop" computerName="lijiajundeMac-mini" duration="00:00:00.0927682" startTime="2026-12-05T22:52:53.1949460+08:00" endTime="2026-12-05T22:52:53.2876780+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="9bb3d2a4-3f3e-43cc-8cda-070004de3d00" />
+    <UnitTestResult executionId="a4539d05-9fb1-44bb-b604-dea8c5bb71d2" testId="2164760e-73c0-1f9d-237a-c887b6a4e819" testName="Old8Lang.Tests.Interpreter.Async.AwaitTests.Await_MultipleParallelWaits_HandlesConcurrentExecution" computerName="lijiajundeMac-mini" duration="00:00:00.0789607" startTime="2026-12-05T22:52:52.5645770+08:00" endTime="2026-12-05T22:52:52.6435230+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="a4539d05-9fb1-44bb-b604-dea8c5bb71d2" />
+    <UnitTestResult executionId="516e7c17-8999-48b9-9c3e-ac84a3b5d25f" testId="6b2f4e35-4479-a157-21fd-3b4da0a8db59" testName="Old8Lang.Tests.Interpreter.Async.AwaitTests.Await_WithMathematicalOperations_PerformsAsyncMath" computerName="lijiajundeMac-mini" duration="00:00:00.1382303" startTime="2026-12-05T22:52:53.0164710+08:00" endTime="2026-12-05T22:52:53.1544110+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="516e7c17-8999-48b9-9c3e-ac84a3b5d25f" />
+    <UnitTestResult executionId="abd397f2-9a70-46eb-9c9b-81ef55264850" testId="7f6e9bca-4ae2-e20d-b67c-a08254394520" testName="Old8Lang.Tests.Compiler.Async.AsyncUnsupportedAwaitTests.AwaitInsideExpression_LiftsTemporariesAndExecutesCorrectly" computerName="lijiajundeMac-mini" duration="00:00:00.0752263" startTime="2026-12-05T22:52:52.2929460+08:00" endTime="2026-12-05T22:52:52.3693410+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="abd397f2-9a70-46eb-9c9b-81ef55264850" />
+    <UnitTestResult executionId="d17de7ba-10ee-4f9d-95e2-5f97a662691f" testId="03b25249-9f1c-a55e-b33c-c3acba73b830" testName="Old8Lang.Tests.Compiler.Async.AwaitTests.AwaitWithDictionaryTask_CompilesAndExecutesCorrectly" computerName="lijiajundeMac-mini" duration="00:00:00.0041356" startTime="2026-12-05T22:52:53.6335050+08:00" endTime="2026-12-05T22:52:53.6375510+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="d17de7ba-10ee-4f9d-95e2-5f97a662691f" />
+    <UnitTestResult executionId="e6fc5ca4-b2b8-4c69-bb70-744d20cab46f" testId="91dc2f44-8902-6f8e-0a18-6cf642d6207c" testName="Old8Lang.Tests.Interpreter.Async.AwaitTests.Await_WithDictionaryOperations_ProcessesAsyncDictionaries" computerName="lijiajundeMac-mini" duration="00:00:00.1574639" startTime="2026-12-05T22:52:52.8593530+08:00" endTime="2026-12-05T22:52:53.0161270+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="e6fc5ca4-b2b8-4c69-bb70-744d20cab46f" />
+    <UnitTestResult executionId="54963adc-ee0d-4dcb-965e-6349eaf32a33" testId="f215e545-8921-1f3e-9378-73f0e80b8459" testName="Old8Lang.Tests.Compiler.Async.AwaitTests.AwaitWithTaskWhenAny_CompilesAndExecutesCorrectly" computerName="lijiajundeMac-mini" duration="00:00:00.0628302" startTime="2026-12-05T22:52:52.2924170+08:00" endTime="2026-12-05T22:52:52.3569170+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="54963adc-ee0d-4dcb-965e-6349eaf32a33" />
+    <UnitTestResult executionId="46f3fecf-05fc-4307-b351-73337d660589" testId="e9521c85-3ea0-413b-74c2-66d9b742fcab" testName="Old8Lang.Tests.Compiler.Persistence.CliDllCompilationTests.AwaitInConditional_ControlledCompletionPreservesBothBranches(asynchronousContinuations: False)" computerName="lijiajundeMac-mini" duration="00:00:00.0092497" startTime="2026-12-05T22:52:54.4393600+08:00" endTime="2026-12-05T22:52:54.4485870+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="46f3fecf-05fc-4307-b351-73337d660589" />
+    <UnitTestResult executionId="2f8664da-c51a-4826-8a27-ca7ddb6be777" testId="c6de8dac-378c-2e67-cddf-d58ca090161e" testName="Old8Lang.Tests.Compiler.Async.AwaitTests.AwaitWithFinally_CompilesAndExecutesCorrectly" computerName="lijiajundeMac-mini" duration="00:00:00.0061999" startTime="2026-12-05T22:52:54.0737640+08:00" endTime="2026-12-05T22:52:54.0799060+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="2f8664da-c51a-4826-8a27-ca7ddb6be777" />
+    <UnitTestResult executionId="d8765c47-5066-406a-a2d3-998fb010e215" testId="c7b65bdd-f839-5251-9b43-9ce45736bdff" testName="Old8Lang.Tests.Compiler.Async.AwaitTests.AwaitWithVoidReturn_CompilesAndExecutesCorrectly" computerName="lijiajundeMac-mini" duration="00:00:00.0038548" startTime="2026-12-05T22:52:53.6240970+08:00" endTime="2026-12-05T22:52:53.6277090+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="d8765c47-5066-406a-a2d3-998fb010e215" />
+    <UnitTestResult executionId="2a5e53da-a541-47e9-be77-21a04fb27c63" testId="fe092bd3-dd07-b407-6be3-bb72e80ee267" testName="Old8Lang.Tests.Compiler.Async.AwaitTests.AwaitWithListTask_CompilesAndExecutesCorrectly" computerName="lijiajundeMac-mini" duration="00:00:00.0022970" startTime="2026-12-05T22:52:53.8294790+08:00" endTime="2026-12-05T22:52:53.8317220+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="2a5e53da-a541-47e9-be77-21a04fb27c63" />
+    <UnitTestResult executionId="dc2da897-bb16-4631-820b-7c136d2b6148" testId="9dbdd242-1aba-67ce-e924-08201ef3576b" testName="Old8Lang.Tests.Compiler.Async.AsyncUnsupportedAwaitTests.AwaitInsideDefer_ReportsClearError" computerName="lijiajundeMac-mini" duration="00:00:00.0056046" startTime="2026-12-05T22:52:52.5152010+08:00" endTime="2026-12-05T22:52:52.5207290+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="dc2da897-bb16-4631-820b-7c136d2b6148" />
+    <UnitTestResult executionId="bf359341-fe7b-4111-b1d3-ac2180fef5c4" testId="53479a7b-ca2d-e97b-0b1b-7d14c47d06c8" testName="Old8Lang.Tests.Interpreter.Async.AwaitTests.Await_WithComplexExpressions_EvaluatesAfterAwait" computerName="lijiajundeMac-mini" duration="00:00:00.0704986" startTime="2026-12-05T22:52:53.2878010+08:00" endTime="2026-12-05T22:52:53.3582580+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="bf359341-fe7b-4111-b1d3-ac2180fef5c4" />
+    <UnitTestResult executionId="9eba60b3-48cc-42c9-b3ab-98d423d74906" testId="7cd2b020-de24-b585-85cd-01d719b217c9" testName="Old8Lang.Tests.Compiler.Async.AwaitTests.AwaitWithMethodChaining_CompilesAndExecutesCorrectly" computerName="lijiajundeMac-mini" duration="00:00:00.0446692" startTime="2026-12-05T22:52:53.9015710+08:00" endTime="2026-12-05T22:52:53.9462170+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="9eba60b3-48cc-42c9-b3ab-98d423d74906" />
+    <UnitTestResult executionId="61426a49-0662-42fd-8fc5-11bcd46eee2e" testId="45a37495-2741-f4c4-3481-f339707427d6" testName="Old8Lang.Tests.Compiler.Async.AwaitTests.AwaitInLoop_CompilesAndExecutesCorrectly" computerName="lijiajundeMac-mini" duration="00:00:00.0574327" startTime="2026-12-05T22:52:53.9463320+08:00" endTime="2026-12-05T22:52:54.0037490+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="61426a49-0662-42fd-8fc5-11bcd46eee2e" />
+    <UnitTestResult executionId="7a206939-1c78-4f8e-a02d-e4ca8ee21d02" testId="c29ffe5f-8324-348b-3b41-0f8d02c83030" testName="Old8Lang.Tests.Interpreter.Async.AwaitTests.Await_WithCharacterResult_ReturnsCorrectChar" computerName="lijiajundeMac-mini" duration="00:00:00.0486844" startTime="2026-12-05T22:52:53.4505310+08:00" endTime="2026-12-05T22:52:53.4990760+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="7a206939-1c78-4f8e-a02d-e4ca8ee21d02" />
+    <UnitTestResult executionId="75d889bc-c55a-4a1c-ab25-7d7eabd63623" testId="ed494edc-76ae-2540-2f88-3a6df30fc433" testName="Old8Lang.Tests.Interpreter.Async.AwaitTests.Await_WithStringOperations_ProcessesAsyncStrings" computerName="lijiajundeMac-mini" duration="00:00:00.0977170" startTime="2026-12-05T22:52:53.7416520+08:00" endTime="2026-12-05T22:52:53.8393290+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="75d889bc-c55a-4a1c-ab25-7d7eabd63623" />
+    <UnitTestResult executionId="386958cf-e7b9-4ce9-b2e0-f0b7bf851da9" testId="e03c2384-c08c-ffd0-bce5-58f9952e0daf" testName="Old8Lang.Tests.Compiler.Async.AwaitTests.AwaitInConditional_CompilesAndExecutesCorrectly" computerName="lijiajundeMac-mini" duration="00:00:00.1149792" startTime="2026-12-05T22:52:53.7144140+08:00" endTime="2026-12-05T22:52:53.8293830+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="386958cf-e7b9-4ce9-b2e0-f0b7bf851da9" />
+    <UnitTestResult executionId="6bd84ff6-b56c-4bf8-a67d-9f5fafa768a9" testId="fb4b054e-bbdb-b6fc-89df-6ea8f1af7e5a" testName="Old8Lang.Tests.Interpreter.Async.AwaitTests.Await_SimpleAsyncFunction_WaitsForResult" computerName="lijiajundeMac-mini" duration="00:00:00.1005728" startTime="2026-12-05T22:52:53.9530730+08:00" endTime="2026-12-05T22:52:54.0536050+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="6bd84ff6-b56c-4bf8-a67d-9f5fafa768a9" />
+    <UnitTestResult executionId="ab8116db-8e79-4093-af77-7019f596dbe3" testId="3190c13d-6cb9-a44a-21b0-c797f7874293" testName="Old8Lang.Tests.Interpreter.Async.AwaitTests.Await_WithNestedAsyncFunctions_HandlesNestedCalls" computerName="lijiajundeMac-mini" duration="00:00:00.0722047" startTime="2026-12-05T22:52:53.8807820+08:00" endTime="2026-12-05T22:52:53.9529720+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="ab8116db-8e79-4093-af77-7019f596dbe3" />
+    <UnitTestResult executionId="39093a0c-c34d-4fea-9187-37157029a242" testId="ddab0137-f8a0-97f1-6ab8-666a0d1b6613" testName="Old8Lang.Tests.Compiler.Async.AsyncUnsupportedAwaitTests.AwaitInsideFinally_BreakInLoopStillRunsFinally" computerName="lijiajundeMac-mini" duration="00:00:00.0220501" startTime="2026-12-05T22:52:52.3694400+08:00" endTime="2026-12-05T22:52:52.3914490+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="39093a0c-c34d-4fea-9187-37157029a242" />
+    <UnitTestResult executionId="ebd8d190-bd95-44e0-ac63-e4131f0fe26a" testId="692005a2-9758-cbcb-93ae-11f82a34b6ed" testName="Old8Lang.Tests.Compiler.Async.AsyncUnsupportedAwaitTests.AwaitInsideCatchAndFinally_CombinedControlFlow" computerName="lijiajundeMac-mini" duration="00:00:00.0382452" startTime="2026-12-05T22:52:52.3915500+08:00" endTime="2026-12-05T22:52:52.4297970+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="ebd8d190-bd95-44e0-ac63-e4131f0fe26a" />
+    <UnitTestResult executionId="54b25c50-b77d-4d79-a189-07368cf91ae3" testId="4dbb177b-a503-628e-a4f5-1d975cf349f4" testName="Old8Lang.Tests.Interpreter.Async.AwaitTests.Await_WithTaskChaining_ChainsMultipleAwaits" computerName="lijiajundeMac-mini" duration="00:00:00.0916973" startTime="2026-12-05T22:52:53.3583970+08:00" endTime="2026-12-05T22:52:53.4501800+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="54b25c50-b77d-4d79-a189-07368cf91ae3" />
+    <UnitTestResult executionId="4328f618-39dc-4d48-9a61-583d5f925815" testId="e8117eb2-6516-cf89-0e86-9616e675467e" testName="Old8Lang.Tests.Interpreter.Async.AwaitTests.Await_WithDoubleResult_ReturnsCorrectDouble" computerName="lijiajundeMac-mini" duration="00:00:00.0413143" startTime="2026-12-05T22:52:53.8393960+08:00" endTime="2026-12-05T22:52:53.8806900+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="4328f618-39dc-4d48-9a61-583d5f925815" />
+    <UnitTestResult executionId="9083ac86-d1f2-46fa-b0b1-07c719e4a4e0" testId="77290cf5-db7e-3290-b40e-22eea094d61b" testName="Old8Lang.Tests.Compiler.Async.AwaitTests.AwaitInConditional_RepeatedCallsPreserveBothBranchResults(delay: 0)" computerName="lijiajundeMac-mini" duration="00:00:00.0074090" startTime="2026-12-05T22:52:53.6165310+08:00" endTime="2026-12-05T22:52:53.6237420+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="9083ac86-d1f2-46fa-b0b1-07c719e4a4e0" />
+    <UnitTestResult executionId="03c75c34-b823-4cd6-928c-7478f4913a61" testId="707f17ce-4398-767e-a7bc-57a257e891a8" testName="Old8Lang.Tests.Interpreter.Async.AwaitTests.Await_WithRecursion_HandlesAsyncRecursion" computerName="lijiajundeMac-mini" duration="00:00:00.3136470" startTime="2026-12-05T22:52:54.0849350+08:00" endTime="2026-12-05T22:52:54.3986600+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="03c75c34-b823-4cd6-928c-7478f4913a61" />
+    <UnitTestResult executionId="538a6e57-22cc-4bfb-95e2-c6fb56d6010c" testId="665306fe-82e8-0090-7d8f-454d01ecf3ab" testName="Old8Lang.Tests.Interpreter.Async.AwaitTests.Await_WithArrayOperations_ProcessesAsyncArrays" computerName="lijiajundeMac-mini" duration="00:00:00.1273593" startTime="2026-12-05T22:52:52.3568020+08:00" endTime="2026-12-05T22:52:52.4808030+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="538a6e57-22cc-4bfb-95e2-c6fb56d6010c" />
+    <UnitTestResult executionId="d2752ac5-05c3-41f3-bb23-082f3c06c7dc" testId="3fae97b7-74df-f210-84d9-b2a110983dfe" testName="Old8Lang.Tests.Compiler.Persistence.CliDllCompilationTests.AwaitInConditional_ControlledCompletionPreservesBothBranches(asynchronousContinuations: True)" computerName="lijiajundeMac-mini" duration="00:00:00.0395575" startTime="2026-12-05T22:52:54.3995540+08:00" endTime="2026-12-05T22:52:54.4392800+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="d2752ac5-05c3-41f3-bb23-082f3c06c7dc" />
+    <UnitTestResult executionId="58a5f283-b031-470c-a090-cdb45392390e" testId="4b1dd41c-4454-1e18-ff02-abab020ef027" testName="Old8Lang.Tests.Compiler.Async.AsyncUnsupportedAwaitTests.AwaitInsideFinally_ExecutesAndResumesCorrectly" computerName="lijiajundeMac-mini" duration="00:00:00.0277143" startTime="2026-12-05T22:52:52.4299300+08:00" endTime="2026-12-05T22:52:52.4575790+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="58a5f283-b031-470c-a090-cdb45392390e" />
+    <UnitTestResult executionId="3d8904bb-1b49-4eab-bd8f-cf937828f62f" testId="c69a2a75-5b15-8513-dca7-5f2020e44cfa" testName="Old8Lang.Tests.Interpreter.Async.AwaitTests.Await_WithIntegerResult_ReturnsCorrectInt" computerName="lijiajundeMac-mini" duration="00:00:00.0509236" startTime="2026-12-05T22:52:53.6914170+08:00" endTime="2026-12-05T22:52:53.7415710+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="3d8904bb-1b49-4eab-bd8f-cf937828f62f" />
+    <UnitTestResult executionId="7f8d4a0e-aaaa-4836-b50d-82ca3df748a3" testId="147df5e7-494b-d1b2-9683-585540238632" testName="Old8Lang.Tests.Compiler.Async.AsyncUnsupportedAwaitTests.AwaitInsideFinally_PreservesRethrownException" computerName="lijiajundeMac-mini" duration="00:00:00.0256391" startTime="2026-12-05T22:52:52.4576880+08:00" endTime="2026-12-05T22:52:52.4888120+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="7f8d4a0e-aaaa-4836-b50d-82ca3df748a3" />
+    <UnitTestResult executionId="95911fc6-7c22-43c7-9ceb-e7bbbed102b1" testId="608b15b6-763f-41fd-293a-2944ede8d9e7" testName="Old8Lang.Tests.Interpreter.Async.AwaitTests.Await_ChainedAsyncCalls_HandlesSequentialExecution" computerName="lijiajundeMac-mini" duration="00:00:00.1533379" startTime="2026-12-05T22:52:52.7051790+08:00" endTime="2026-12-05T22:52:52.8584570+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="95911fc6-7c22-43c7-9ceb-e7bbbed102b1" />
+    <UnitTestResult executionId="28168439-469e-44c3-9bdf-c92fe79a984e" testId="a1ddfafc-ef3c-b652-63c2-730738d42904" testName="Old8Lang.Tests.Compiler.Async.AwaitTests.AwaitBasicTask_CompilesAndExecutesCorrectly" computerName="lijiajundeMac-mini" duration="00:00:00.0050151" startTime="2026-12-05T22:52:53.8955700+08:00" endTime="2026-12-05T22:52:53.8998840+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="28168439-469e-44c3-9bdf-c92fe79a984e" />
+    <UnitTestResult executionId="12a4839e-b5a6-4691-9617-20032d0c30a5" testId="50e55eba-ede1-d567-838f-b0fc7d712917" testName="Old8Lang.Tests.Compiler.Async.AwaitTests.AwaitWithDoubleTask_CompilesAndExecutesCorrectly" computerName="lijiajundeMac-mini" duration="00:00:00.0055642" startTime="2026-12-05T22:52:53.6280640+08:00" endTime="2026-12-05T22:52:53.6333420+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="12a4839e-b5a6-4691-9617-20032d0c30a5" />
+    <UnitTestResult executionId="9ebca86b-0a16-4073-b90a-5e25beefe5e2" testId="3f01b88c-d096-3300-0463-9f14d9a3ffcd" testName="Old8Lang.Tests.Interpreter.Async.AwaitTests.Await_WithVariableCaptures_CapturesCorrectlyInAsync" computerName="lijiajundeMac-mini" duration="00:00:00.0007863" startTime="2026-12-05T22:52:52.5637830+08:00" endTime="2026-12-05T22:52:52.5645200+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="9ebca86b-0a16-4073-b90a-5e25beefe5e2" />
+    <UnitTestResult executionId="940953ca-7b98-4b64-a209-0e32f8a6d7f7" testId="c8c1fd13-29c3-58bf-6176-257ef0384381" testName="Old8Lang.Tests.Compiler.Async.AwaitTests.AwaitWithComplexExpressions_CompilesAndExecutesCorrectly" computerName="lijiajundeMac-mini" duration="00:00:00.0694167" startTime="2026-12-05T22:52:53.6422440+08:00" endTime="2026-12-05T22:52:53.7116000+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="940953ca-7b98-4b64-a209-0e32f8a6d7f7" />
+    <UnitTestResult executionId="ab4316e0-45a8-47fe-8bff-12d08e91012a" testId="a0eaa11b-9c44-f886-e174-df4d20ffaabd" testName="Old8Lang.Tests.Compiler.Async.AwaitTests.AwaitWithTaskWhenAll_CompilesAndExecutesCorrectly" computerName="lijiajundeMac-mini" duration="00:00:00.0437737" startTime="2026-12-05T22:52:54.0804960+08:00" endTime="2026-12-05T22:52:54.1238630+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="ab4316e0-45a8-47fe-8bff-12d08e91012a" />
+    <UnitTestResult executionId="6bc1b110-0bb5-4cdc-82ae-7ce5f5659e7e" testId="b247c714-49e6-3c06-4b6c-2ae529ff736c" testName="Old8Lang.Tests.Compiler.Async.AwaitTests.MultipleAwaitsInSequence_CompilesAndExecutesCorrectly" computerName="lijiajundeMac-mini" duration="00:00:00.0697956" startTime="2026-12-05T22:52:54.0040070+08:00" endTime="2026-12-05T22:52:54.0736610+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="6bc1b110-0bb5-4cdc-82ae-7ce5f5659e7e" />
+    <UnitTestResult executionId="7e262713-0b25-4cc5-b561-366f93c2b9b7" testId="b97b8984-9dda-c776-c39f-553bf11950f0" testName="Old8Lang.Tests.Compiler.Async.AwaitTests.AwaitWithErrorHandling_CompilesAndExecutesCorrectly" computerName="lijiajundeMac-mini" duration="00:00:00.0630670" startTime="2026-12-05T22:52:53.8317960+08:00" endTime="2026-12-05T22:52:53.8948380+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="7e262713-0b25-4cc5-b561-366f93c2b9b7" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="Old8Lang.Tests.Compiler.Async.AwaitTests.AwaitWithMethodChaining_CompilesAndExecutesCorrectly" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="7cd2b020-de24-b585-85cd-01d719b217c9">
+      <Execution id="9eba60b3-48cc-42c9-b3ab-98d423d74906" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Async.AwaitTests" name="AwaitWithMethodChaining_CompilesAndExecutesCorrectly" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Async.AwaitTests.AwaitInConditional_CompilesAndExecutesCorrectly" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="e03c2384-c08c-ffd0-bce5-58f9952e0daf">
+      <Execution id="386958cf-e7b9-4ce9-b2e0-f0b7bf851da9" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Async.AwaitTests" name="AwaitInConditional_CompilesAndExecutesCorrectly" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Async.AwaitTests.AwaitInConditional_RepeatedCallsPreserveBothBranchResults(delay: 10)" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="f771ab8b-18ea-6c59-11ae-4414194f1ed2">
+      <Execution id="c6dcab04-5900-468e-9368-e19542046456" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Async.AwaitTests" name="AwaitInConditional_RepeatedCallsPreserveBothBranchResults" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Async.AwaitTests.AwaitWithIntTask_CompilesAndExecutesCorrectly" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="4f405b41-883c-bb6b-a33b-39922903c40d">
+      <Execution id="736d138e-e0a0-4bf3-83d3-5705ef0138df" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Async.AwaitTests" name="AwaitWithIntTask_CompilesAndExecutesCorrectly" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Async.AwaitTests.AwaitNestedCalls_CompilesAndExecutesCorrectly" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="b89b9feb-882f-8693-0ead-d869e7b5907b">
+      <Execution id="cd51119c-9a04-43c4-865e-978d12ab9bbc" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Async.AwaitTests" name="AwaitNestedCalls_CompilesAndExecutesCorrectly" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Interpreter.Async.AwaitTests.Await_WithTaskChaining_ChainsMultipleAwaits" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="4dbb177b-a503-628e-a4f5-1d975cf349f4">
+      <Execution id="54b25c50-b77d-4d79-a189-07368cf91ae3" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Interpreter.Async.AwaitTests" name="Await_WithTaskChaining_ChainsMultipleAwaits" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Async.AwaitTests.AwaitBasicTask_CompilesAndExecutesCorrectly" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="a1ddfafc-ef3c-b652-63c2-730738d42904">
+      <Execution id="28168439-469e-44c3-9bdf-c92fe79a984e" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Async.AwaitTests" name="AwaitBasicTask_CompilesAndExecutesCorrectly" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Async.AwaitTests.AwaitWithTaskWhenAny_CompilesAndExecutesCorrectly" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="f215e545-8921-1f3e-9378-73f0e80b8459">
+      <Execution id="54963adc-ee0d-4dcb-965e-6349eaf32a33" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Async.AwaitTests" name="AwaitWithTaskWhenAny_CompilesAndExecutesCorrectly" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Async.AwaitTests.AwaitWithErrorHandling_CompilesAndExecutesCorrectly" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="b97b8984-9dda-c776-c39f-553bf11950f0">
+      <Execution id="7e262713-0b25-4cc5-b561-366f93c2b9b7" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Async.AwaitTests" name="AwaitWithErrorHandling_CompilesAndExecutesCorrectly" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Interpreter.Async.AwaitTests.Await_WithDictionaryOperations_ProcessesAsyncDictionaries" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="91dc2f44-8902-6f8e-0a18-6cf642d6207c">
+      <Execution id="e6fc5ca4-b2b8-4c69-bb70-744d20cab46f" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Interpreter.Async.AwaitTests" name="Await_WithDictionaryOperations_ProcessesAsyncDictionaries" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Async.AsyncUnsupportedAwaitTests.AwaitInsideDefer_ReportsClearError" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="9dbdd242-1aba-67ce-e924-08201ef3576b">
+      <Execution id="dc2da897-bb16-4631-820b-7c136d2b6148" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Async.AsyncUnsupportedAwaitTests" name="AwaitInsideDefer_ReportsClearError" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Interpreter.Async.AwaitTests.Await_WithConditionalExecution_WaitsBasedOnCondition" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="30df1600-3e41-2d32-90fc-967e672bf895">
+      <Execution id="abaf4cb2-aeac-46c1-925e-d8415879bb1d" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Interpreter.Async.AwaitTests" name="Await_WithConditionalExecution_WaitsBasedOnCondition" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Interpreter.Async.AwaitTests.Await_WithCharacterResult_ReturnsCorrectChar" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="c29ffe5f-8324-348b-3b41-0f8d02c83030">
+      <Execution id="7a206939-1c78-4f8e-a02d-e4ca8ee21d02" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Interpreter.Async.AwaitTests" name="Await_WithCharacterResult_ReturnsCorrectChar" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Async.AsyncUnsupportedAwaitTests.AwaitInsideCatchAndFinally_CombinedControlFlow" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="692005a2-9758-cbcb-93ae-11f82a34b6ed">
+      <Execution id="ebd8d190-bd95-44e0-ac63-e4131f0fe26a" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Async.AsyncUnsupportedAwaitTests" name="AwaitInsideCatchAndFinally_CombinedControlFlow" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Interpreter.Async.AwaitTests.Await_WithTryCatch_HandlesAsyncExceptionsCorrectly" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="a2f1aeba-49e0-c518-d6f2-6f0fa71d810f">
+      <Execution id="8602dc9a-8773-4d7a-b4d0-f7ede751caea" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Interpreter.Async.AwaitTests" name="Await_WithTryCatch_HandlesAsyncExceptionsCorrectly" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Interpreter.Async.AwaitTests.Await_WithDoubleResult_ReturnsCorrectDouble" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="e8117eb2-6516-cf89-0e86-9616e675467e">
+      <Execution id="4328f618-39dc-4d48-9a61-583d5f925815" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Interpreter.Async.AwaitTests" name="Await_WithDoubleResult_ReturnsCorrectDouble" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Async.AwaitTests.MultipleAwaitsInSequence_CompilesAndExecutesCorrectly" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="b247c714-49e6-3c06-4b6c-2ae529ff736c">
+      <Execution id="6bc1b110-0bb5-4cdc-82ae-7ce5f5659e7e" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Async.AwaitTests" name="MultipleAwaitsInSequence_CompilesAndExecutesCorrectly" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Interpreter.Async.AwaitTests.Await_WithLoop_ProcessesAsyncOperationsInLoop" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="ff7a70f8-b9bb-4cd9-eccb-682856d9e57d">
+      <Execution id="9bb3d2a4-3f3e-43cc-8cda-070004de3d00" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Interpreter.Async.AwaitTests" name="Await_WithLoop_ProcessesAsyncOperationsInLoop" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Async.AwaitTests.AwaitInConditional_RepeatedCallsPreserveBothBranchResults(delay: 0)" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="77290cf5-db7e-3290-b40e-22eea094d61b">
+      <Execution id="9083ac86-d1f2-46fa-b0b1-07c719e4a4e0" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Async.AwaitTests" name="AwaitInConditional_RepeatedCallsPreserveBothBranchResults" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Async.AsyncUnsupportedAwaitTests.AwaitInsideFinally_ExecutesAndResumesCorrectly" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="4b1dd41c-4454-1e18-ff02-abab020ef027">
+      <Execution id="58a5f283-b031-470c-a090-cdb45392390e" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Async.AsyncUnsupportedAwaitTests" name="AwaitInsideFinally_ExecutesAndResumesCorrectly" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Async.AwaitTests.AwaitWithArrayTask_CompilesAndExecutesCorrectly" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="71d07c2f-551c-5e8c-60b9-b42aa96c09e9">
+      <Execution id="ab767673-7806-4449-bc8d-1febd1ce1dc3" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Async.AwaitTests" name="AwaitWithArrayTask_CompilesAndExecutesCorrectly" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Interpreter.Async.AwaitTests.Await_WithListOperations_ProcessesAsyncLists" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="d4b84591-e11f-6e03-c01d-4663d67b53bc">
+      <Execution id="9de6c957-3afb-42b5-9ce2-ab58329981ad" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Interpreter.Async.AwaitTests" name="Await_WithListOperations_ProcessesAsyncLists" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Interpreter.Async.AwaitTests.Await_WithArrayOperations_ProcessesAsyncArrays" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="665306fe-82e8-0090-7d8f-454d01ecf3ab">
+      <Execution id="538a6e57-22cc-4bfb-95e2-c6fb56d6010c" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Interpreter.Async.AwaitTests" name="Await_WithArrayOperations_ProcessesAsyncArrays" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Persistence.CliDllCompilationTests.AwaitInConditional_ControlledCompletionPreservesBothBranches(asynchronousContinuations: True)" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="3fae97b7-74df-f210-84d9-b2a110983dfe">
+      <Execution id="d2752ac5-05c3-41f3-bb23-082f3c06c7dc" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Persistence.CliDllCompilationTests" name="AwaitInConditional_ControlledCompletionPreservesBothBranches" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Async.AwaitTests.AwaitWithListTask_CompilesAndExecutesCorrectly" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="fe092bd3-dd07-b407-6be3-bb72e80ee267">
+      <Execution id="2a5e53da-a541-47e9-be77-21a04fb27c63" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Async.AwaitTests" name="AwaitWithListTask_CompilesAndExecutesCorrectly" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Interpreter.Async.AwaitTests.Await_WithNestedAsyncFunctions_HandlesNestedCalls" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="3190c13d-6cb9-a44a-21b0-c797f7874293">
+      <Execution id="ab8116db-8e79-4093-af77-7019f596dbe3" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Interpreter.Async.AwaitTests" name="Await_WithNestedAsyncFunctions_HandlesNestedCalls" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Interpreter.Async.AwaitTests.Await_ChainedAsyncCalls_HandlesSequentialExecution" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="608b15b6-763f-41fd-293a-2944ede8d9e7">
+      <Execution id="95911fc6-7c22-43c7-9ceb-e7bbbed102b1" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Interpreter.Async.AwaitTests" name="Await_ChainedAsyncCalls_HandlesSequentialExecution" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Async.AwaitTests.AwaitInLoop_CompilesAndExecutesCorrectly" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="45a37495-2741-f4c4-3481-f339707427d6">
+      <Execution id="61426a49-0662-42fd-8fc5-11bcd46eee2e" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Async.AwaitTests" name="AwaitInLoop_CompilesAndExecutesCorrectly" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Async.AwaitTests.AwaitWithDictionaryTask_CompilesAndExecutesCorrectly" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="03b25249-9f1c-a55e-b33c-c3acba73b830">
+      <Execution id="d17de7ba-10ee-4f9d-95e2-5f97a662691f" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Async.AwaitTests" name="AwaitWithDictionaryTask_CompilesAndExecutesCorrectly" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Interpreter.Async.AwaitTests.Await_WithIntegerResult_ReturnsCorrectInt" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="c69a2a75-5b15-8513-dca7-5f2020e44cfa">
+      <Execution id="3d8904bb-1b49-4eab-bd8f-cf937828f62f" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Interpreter.Async.AwaitTests" name="Await_WithIntegerResult_ReturnsCorrectInt" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Async.AwaitTests.AwaitInConditional_RepeatedCallsPreserveBothBranchResults(delay: 1)" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="36e1589d-5e87-093b-e73d-169ee31c3db4">
+      <Execution id="57bb5bdc-b950-46cc-b613-461d9fd85f1b" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Async.AwaitTests" name="AwaitInConditional_RepeatedCallsPreserveBothBranchResults" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Async.AwaitTests.AwaitWithFinally_CompilesAndExecutesCorrectly" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="c6de8dac-378c-2e67-cddf-d58ca090161e">
+      <Execution id="2f8664da-c51a-4826-8a27-ca7ddb6be777" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Async.AwaitTests" name="AwaitWithFinally_CompilesAndExecutesCorrectly" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Interpreter.Async.AwaitTests.Await_WithStringOperations_ProcessesAsyncStrings" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="ed494edc-76ae-2540-2f88-3a6df30fc433">
+      <Execution id="75d889bc-c55a-4a1c-ab25-7d7eabd63623" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Interpreter.Async.AwaitTests" name="Await_WithStringOperations_ProcessesAsyncStrings" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Interpreter.Async.AwaitTests.Await_WithRecursion_HandlesAsyncRecursion" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="707f17ce-4398-767e-a7bc-57a257e891a8">
+      <Execution id="03c75c34-b823-4cd6-928c-7478f4913a61" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Interpreter.Async.AwaitTests" name="Await_WithRecursion_HandlesAsyncRecursion" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Interpreter.Async.AwaitTests.Await_SimpleAsyncFunction_WaitsForResult" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="fb4b054e-bbdb-b6fc-89df-6ea8f1af7e5a">
+      <Execution id="6bd84ff6-b56c-4bf8-a67d-9f5fafa768a9" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Interpreter.Async.AwaitTests" name="Await_SimpleAsyncFunction_WaitsForResult" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Async.AwaitTests.AwaitWithTaskWhenAll_CompilesAndExecutesCorrectly" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="a0eaa11b-9c44-f886-e174-df4d20ffaabd">
+      <Execution id="ab4316e0-45a8-47fe-8bff-12d08e91012a" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Async.AwaitTests" name="AwaitWithTaskWhenAll_CompilesAndExecutesCorrectly" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Async.AwaitTests.AwaitWithDoubleTask_CompilesAndExecutesCorrectly" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="50e55eba-ede1-d567-838f-b0fc7d712917">
+      <Execution id="12a4839e-b5a6-4691-9617-20032d0c30a5" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Async.AwaitTests" name="AwaitWithDoubleTask_CompilesAndExecutesCorrectly" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Async.AwaitTests.AwaitWithVoidReturn_CompilesAndExecutesCorrectly" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="c7b65bdd-f839-5251-9b43-9ce45736bdff">
+      <Execution id="d8765c47-5066-406a-a2d3-998fb010e215" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Async.AwaitTests" name="AwaitWithVoidReturn_CompilesAndExecutesCorrectly" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Async.AsyncUnsupportedAwaitTests.AwaitInsideFinally_BreakInLoopStillRunsFinally" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="ddab0137-f8a0-97f1-6ab8-666a0d1b6613">
+      <Execution id="39093a0c-c34d-4fea-9187-37157029a242" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Async.AsyncUnsupportedAwaitTests" name="AwaitInsideFinally_BreakInLoopStillRunsFinally" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Interpreter.Async.AwaitTests.Await_WithMathematicalOperations_PerformsAsyncMath" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="6b2f4e35-4479-a157-21fd-3b4da0a8db59">
+      <Execution id="516e7c17-8999-48b9-9c3e-ac84a3b5d25f" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Interpreter.Async.AwaitTests" name="Await_WithMathematicalOperations_PerformsAsyncMath" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Async.AsyncUnsupportedAwaitTests.AwaitInsideFinally_NestedReturnPreservesValueAndOrder" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="5a5ae19a-8b57-ecff-a1ed-0dc3560bc5d1">
+      <Execution id="64bee7bf-eb2c-495c-ae6c-6fbe45f05648" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Async.AsyncUnsupportedAwaitTests" name="AwaitInsideFinally_NestedReturnPreservesValueAndOrder" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Async.AsyncUnsupportedAwaitTests.AwaitInsideCatch_ExecutesAndResumesCorrectly" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="b469e9ef-6139-079b-6eda-68d8aaec9186">
+      <Execution id="3d956b29-72c1-4205-9b2d-43a0eb8dca90" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Async.AsyncUnsupportedAwaitTests" name="AwaitInsideCatch_ExecutesAndResumesCorrectly" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Async.AwaitTests.AwaitWithComplexExpressions_CompilesAndExecutesCorrectly" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="c8c1fd13-29c3-58bf-6176-257ef0384381">
+      <Execution id="940953ca-7b98-4b64-a209-0e32f8a6d7f7" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Async.AwaitTests" name="AwaitWithComplexExpressions_CompilesAndExecutesCorrectly" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Persistence.CliDllCompilationTests.AwaitInConditional_ControlledCompletionPreservesBothBranches(asynchronousContinuations: False)" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="e9521c85-3ea0-413b-74c2-66d9b742fcab">
+      <Execution id="46f3fecf-05fc-4307-b351-73337d660589" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Persistence.CliDllCompilationTests" name="AwaitInConditional_ControlledCompletionPreservesBothBranches" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Interpreter.Async.AwaitTests.Await_WithComplexReturnTypes_HandlesObjects" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="5fb72b10-bef5-1566-df57-7c28c76953c5">
+      <Execution id="375956eb-4f05-49a9-898a-8d3df7e04b57" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Interpreter.Async.AwaitTests" name="Await_WithComplexReturnTypes_HandlesObjects" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Async.AsyncUnsupportedAwaitTests.AwaitInsideExpression_LiftsTemporariesAndExecutesCorrectly" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="7f6e9bca-4ae2-e20d-b67c-a08254394520">
+      <Execution id="abd397f2-9a70-46eb-9c9b-81ef55264850" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Async.AsyncUnsupportedAwaitTests" name="AwaitInsideExpression_LiftsTemporariesAndExecutesCorrectly" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Interpreter.Async.AwaitTests.Await_MultipleParallelWaits_HandlesConcurrentExecution" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="2164760e-73c0-1f9d-237a-c887b6a4e819">
+      <Execution id="a4539d05-9fb1-44bb-b604-dea8c5bb71d2" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Interpreter.Async.AwaitTests" name="Await_MultipleParallelWaits_HandlesConcurrentExecution" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Async.AsyncUnsupportedAwaitTests.AwaitInsideFinally_PreservesRethrownException" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="147df5e7-494b-d1b2-9683-585540238632">
+      <Execution id="7f8d4a0e-aaaa-4836-b50d-82ca3df748a3" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Async.AsyncUnsupportedAwaitTests" name="AwaitInsideFinally_PreservesRethrownException" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Interpreter.Async.AwaitTests.Await_WithVariableCaptures_CapturesCorrectlyInAsync" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="3f01b88c-d096-3300-0463-9f14d9a3ffcd">
+      <Execution id="9ebca86b-0a16-4073-b90a-5e25beefe5e2" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Interpreter.Async.AwaitTests" name="Await_WithVariableCaptures_CapturesCorrectlyInAsync" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Interpreter.Async.AwaitTests.Await_WithBooleanResult_ReturnsCorrectBool" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="bdfd4d70-2488-6fcb-9d08-5e763899d1da">
+      <Execution id="cace73cc-f55e-466c-9739-2df64c48f9e7" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Interpreter.Async.AwaitTests" name="Await_WithBooleanResult_ReturnsCorrectBool" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Interpreter.Async.AwaitTests.Await_WithComplexExpressions_EvaluatesAfterAwait" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="53479a7b-ca2d-e97b-0b1b-7d14c47d06c8">
+      <Execution id="bf359341-fe7b-4111-b1d3-ac2180fef5c4" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Interpreter.Async.AwaitTests" name="Await_WithComplexExpressions_EvaluatesAfterAwait" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Interpreter.Async.AwaitTests.Await_WithParameters_PassesParametersCorrectly" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="5b96ef7f-4b4d-9d4e-35d4-c062c7f9c0a2">
+      <Execution id="6309c003-1d03-4269-8cdb-0deef7838712" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Interpreter.Async.AwaitTests" name="Await_WithParameters_PassesParametersCorrectly" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Interpreter.Async.AwaitTests.Await_WithErrorHandling_HandlesAsyncExceptions" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="57be5261-5631-a997-344b-42b3ec59bb3e">
+      <Execution id="23ee67c8-1775-44de-b1ac-964151120f72" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Interpreter.Async.AwaitTests" name="Await_WithErrorHandling_HandlesAsyncExceptions" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="5fb72b10-bef5-1566-df57-7c28c76953c5" executionId="375956eb-4f05-49a9-898a-8d3df7e04b57" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="b469e9ef-6139-079b-6eda-68d8aaec9186" executionId="3d956b29-72c1-4205-9b2d-43a0eb8dca90" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="5b96ef7f-4b4d-9d4e-35d4-c062c7f9c0a2" executionId="6309c003-1d03-4269-8cdb-0deef7838712" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="36e1589d-5e87-093b-e73d-169ee31c3db4" executionId="57bb5bdc-b950-46cc-b613-461d9fd85f1b" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="bdfd4d70-2488-6fcb-9d08-5e763899d1da" executionId="cace73cc-f55e-466c-9739-2df64c48f9e7" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="b89b9feb-882f-8693-0ead-d869e7b5907b" executionId="cd51119c-9a04-43c4-865e-978d12ab9bbc" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="71d07c2f-551c-5e8c-60b9-b42aa96c09e9" executionId="ab767673-7806-4449-bc8d-1febd1ce1dc3" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="30df1600-3e41-2d32-90fc-967e672bf895" executionId="abaf4cb2-aeac-46c1-925e-d8415879bb1d" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="4f405b41-883c-bb6b-a33b-39922903c40d" executionId="736d138e-e0a0-4bf3-83d3-5705ef0138df" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="f771ab8b-18ea-6c59-11ae-4414194f1ed2" executionId="c6dcab04-5900-468e-9368-e19542046456" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="57be5261-5631-a997-344b-42b3ec59bb3e" executionId="23ee67c8-1775-44de-b1ac-964151120f72" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="a2f1aeba-49e0-c518-d6f2-6f0fa71d810f" executionId="8602dc9a-8773-4d7a-b4d0-f7ede751caea" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="d4b84591-e11f-6e03-c01d-4663d67b53bc" executionId="9de6c957-3afb-42b5-9ce2-ab58329981ad" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="5a5ae19a-8b57-ecff-a1ed-0dc3560bc5d1" executionId="64bee7bf-eb2c-495c-ae6c-6fbe45f05648" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="ff7a70f8-b9bb-4cd9-eccb-682856d9e57d" executionId="9bb3d2a4-3f3e-43cc-8cda-070004de3d00" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="2164760e-73c0-1f9d-237a-c887b6a4e819" executionId="a4539d05-9fb1-44bb-b604-dea8c5bb71d2" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="6b2f4e35-4479-a157-21fd-3b4da0a8db59" executionId="516e7c17-8999-48b9-9c3e-ac84a3b5d25f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="7f6e9bca-4ae2-e20d-b67c-a08254394520" executionId="abd397f2-9a70-46eb-9c9b-81ef55264850" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="03b25249-9f1c-a55e-b33c-c3acba73b830" executionId="d17de7ba-10ee-4f9d-95e2-5f97a662691f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="91dc2f44-8902-6f8e-0a18-6cf642d6207c" executionId="e6fc5ca4-b2b8-4c69-bb70-744d20cab46f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="f215e545-8921-1f3e-9378-73f0e80b8459" executionId="54963adc-ee0d-4dcb-965e-6349eaf32a33" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="e9521c85-3ea0-413b-74c2-66d9b742fcab" executionId="46f3fecf-05fc-4307-b351-73337d660589" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="c6de8dac-378c-2e67-cddf-d58ca090161e" executionId="2f8664da-c51a-4826-8a27-ca7ddb6be777" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="c7b65bdd-f839-5251-9b43-9ce45736bdff" executionId="d8765c47-5066-406a-a2d3-998fb010e215" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="fe092bd3-dd07-b407-6be3-bb72e80ee267" executionId="2a5e53da-a541-47e9-be77-21a04fb27c63" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="9dbdd242-1aba-67ce-e924-08201ef3576b" executionId="dc2da897-bb16-4631-820b-7c136d2b6148" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="53479a7b-ca2d-e97b-0b1b-7d14c47d06c8" executionId="bf359341-fe7b-4111-b1d3-ac2180fef5c4" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="7cd2b020-de24-b585-85cd-01d719b217c9" executionId="9eba60b3-48cc-42c9-b3ab-98d423d74906" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="45a37495-2741-f4c4-3481-f339707427d6" executionId="61426a49-0662-42fd-8fc5-11bcd46eee2e" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="c29ffe5f-8324-348b-3b41-0f8d02c83030" executionId="7a206939-1c78-4f8e-a02d-e4ca8ee21d02" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="ed494edc-76ae-2540-2f88-3a6df30fc433" executionId="75d889bc-c55a-4a1c-ab25-7d7eabd63623" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="e03c2384-c08c-ffd0-bce5-58f9952e0daf" executionId="386958cf-e7b9-4ce9-b2e0-f0b7bf851da9" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="fb4b054e-bbdb-b6fc-89df-6ea8f1af7e5a" executionId="6bd84ff6-b56c-4bf8-a67d-9f5fafa768a9" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="3190c13d-6cb9-a44a-21b0-c797f7874293" executionId="ab8116db-8e79-4093-af77-7019f596dbe3" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="ddab0137-f8a0-97f1-6ab8-666a0d1b6613" executionId="39093a0c-c34d-4fea-9187-37157029a242" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="692005a2-9758-cbcb-93ae-11f82a34b6ed" executionId="ebd8d190-bd95-44e0-ac63-e4131f0fe26a" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="4dbb177b-a503-628e-a4f5-1d975cf349f4" executionId="54b25c50-b77d-4d79-a189-07368cf91ae3" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="e8117eb2-6516-cf89-0e86-9616e675467e" executionId="4328f618-39dc-4d48-9a61-583d5f925815" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="77290cf5-db7e-3290-b40e-22eea094d61b" executionId="9083ac86-d1f2-46fa-b0b1-07c719e4a4e0" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="707f17ce-4398-767e-a7bc-57a257e891a8" executionId="03c75c34-b823-4cd6-928c-7478f4913a61" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="665306fe-82e8-0090-7d8f-454d01ecf3ab" executionId="538a6e57-22cc-4bfb-95e2-c6fb56d6010c" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="3fae97b7-74df-f210-84d9-b2a110983dfe" executionId="d2752ac5-05c3-41f3-bb23-082f3c06c7dc" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="4b1dd41c-4454-1e18-ff02-abab020ef027" executionId="58a5f283-b031-470c-a090-cdb45392390e" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="c69a2a75-5b15-8513-dca7-5f2020e44cfa" executionId="3d8904bb-1b49-4eab-bd8f-cf937828f62f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="147df5e7-494b-d1b2-9683-585540238632" executionId="7f8d4a0e-aaaa-4836-b50d-82ca3df748a3" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="608b15b6-763f-41fd-293a-2944ede8d9e7" executionId="95911fc6-7c22-43c7-9ceb-e7bbbed102b1" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="a1ddfafc-ef3c-b652-63c2-730738d42904" executionId="28168439-469e-44c3-9bdf-c92fe79a984e" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="50e55eba-ede1-d567-838f-b0fc7d712917" executionId="12a4839e-b5a6-4691-9617-20032d0c30a5" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="3f01b88c-d096-3300-0463-9f14d9a3ffcd" executionId="9ebca86b-0a16-4073-b90a-5e25beefe5e2" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="c8c1fd13-29c3-58bf-6176-257ef0384381" executionId="940953ca-7b98-4b64-a209-0e32f8a6d7f7" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="a0eaa11b-9c44-f886-e174-df4d20ffaabd" executionId="ab4316e0-45a8-47fe-8bff-12d08e91012a" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="b247c714-49e6-3c06-4b6c-2ae529ff736c" executionId="6bc1b110-0bb5-4cdc-82ae-7ce5f5659e7e" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="b97b8984-9dda-c776-c39f-553bf11950f0" executionId="7e262713-0b25-4cc5-b561-366f93c2b9b7" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Results Not in a List" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="All Loaded Results" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Completed">
+    <Counters total="53" executed="53" passed="53" failed="0" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v4.0.1+0f7d528729 (64-bit .NET 10.0.0)
+[xUnit.net 00:00:00.08]   Discovering: Old8Lang.Tests
+[xUnit.net 00:00:00.31]   Discovered:  Old8Lang.Tests
+[xUnit.net 00:00:00.34]   Starting:    Old8Lang.Tests
+[编译信息] 编译成功
+[编译信息] 编译成功
+1
+[编译信息] 编译成功
+[编译信息] 编译成功
+[编译信息] 编译成功
+[编译信息] 编译成功
+[编译信息] 编译成功
+[编译信息] 编译成功
+[编译错误] 
+test
+[编译错误] 错误类型: CompilerException
+[编译错误] 错误信息: IL 模式暂不支持 defer 块 中的 await：该位置无法从 MoveNext 入口恢复
+[编译错误] 位置信息: 3:25
+[编译信息] 编译成功
+[编译信息] 编译成功
+[编译信息] 编译成功
+[编译信息] 编译成功
+[编译信息] 编译成功
+[编译信息] 编译成功
+[编译信息] 编译成功
+[编译信息] 编译成功
+[编译信息] 编译成功
+[编译信息] 编译成功
+[编译信息] 编译成功
+[编译信息] 编译成功
+AsyncStateMachine_simpleTask_dbaed4a944e34ed8896bca28b862db40.MoveNext
+0000: ldarg.0
+0001: ldfld AsyncStateMachine_simpleTask_dbaed4a944e34ed8896bca28b862db40::&lt;&gt;1__state
+0006: ldc.i4.0
+0007: beq 0057
+000C: ldstr "test"
+0011: ldc.i4.4
+0012: ldc.i4.s 16
+0014: call Old8Lang.Compiler.Helpers.IlExecutionLocationTracker.Mark
+0019: ldc.i4.s 50
+001B: call System.Threading.Tasks.Task.Delay
+0020: callvirt System.Threading.Tasks.Task.GetAwaiter
+0025: stloc.1
+0026: ldloca.s 1
+0028: call System.Runtime.CompilerServices.TaskAwaiter.get_IsCompleted
+002D: brtrue 0065
+0032: ldarg.0
+0033: ldc.i4.0
+0034: stfld AsyncStateMachine_simpleTask_dbaed4a944e34ed8896bca28b862db40::&lt;&gt;1__state
+0039: ldarg.0
+003A: ldloc.1
+003B: stfld AsyncStateMachine_simpleTask_dbaed4a944e34ed8896bca28b862db40::&lt;&gt;u__0
+0040: ldarg.0
+0041: ldflda AsyncStateMachine_simpleTask_dbaed4a944e34ed8896bca28b862db40::&lt;&gt;t__builder
+0046: ldarg.0
+0047: ldflda AsyncStateMachine_simpleTask_dbaed4a944e34ed8896bca28b862db40::&lt;&gt;u__0
+004C: ldarg.0
+004D: call System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[[System.Object, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].AwaitUnsafeOnCompleted
+0052: leave 00D6
+0057: ldarg.0
+0058: ldfld AsyncStateMachine_simpleTask_dbaed4a944e34ed8896bca28b862db40::&lt;&gt;u__0
+005D: stloc.1
+005E: ldarg.0
+005F: ldc.i4.m1
+0060: stfld AsyncStateMachine_simpleTask_dbaed4a944e34ed8896bca28b862db40::&lt;&gt;1__state
+0065: ldloca.s 1
+0067: call System.Runtime.CompilerServices.TaskAwaiter.GetResult
+006C: ldnull
+006D: pop
+006E: ldstr "test"
+0073: ldc.i4.5
+0074: ldc.i4.s 16
+0076: call Old8Lang.Compiler.Helpers.IlExecutionLocationTracker.Mark
+007B: ldstr "Task completed"
+0080: stloc.2
+0081: ldarg.0
+0082: ldloc.2
+0083: stfld AsyncStateMachine_simpleTask_dbaed4a944e34ed8896bca28b862db40::&lt;&gt;r__returnValue
+0088: leave 00BD
+008D: ldarg.0
+008E: ldnull
+008F: stfld AsyncStateMachine_simpleTask_dbaed4a944e34ed8896bca28b862db40::&lt;&gt;r__returnValue
+0094: leave 00BD
+0099: leave 00BD
+009E: stloc.0
+009F: ldarg.0
+00A0: ldc.i4.s -2
+00A2: stfld AsyncStateMachine_simpleTask_dbaed4a944e34ed8896bca28b862db40::&lt;&gt;1__state
+00A7: ldarg.0
+00A8: ldflda AsyncStateMachine_simpleTask_dbaed4a944e34ed8896bca28b862db40::&lt;&gt;t__builder
+00AD: ldloc.0
+00AE: call System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[[System.Object, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].SetException
+00B3: leave 00D6
+00B8: leave 00BD
+00BD: ldarg.0
+00BE: ldflda AsyncStateMachine_simpleTask_dbaed4a944e34ed8896bca28b862db40::&lt;&gt;t__builder
+00C3: ldarg.0
+00C4: ldfld AsyncStateMachine_simpleTask_dbaed4a944e34ed8896bca28b862db40::&lt;&gt;r__returnValue
+00C9: call System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[[System.Object, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].SetResult
+00CE: ldarg.0
+00CF: ldc.i4.s -2
+00D1: stfld AsyncStateMachine_simpleTask_dbaed4a944e34ed8896bca28b862db40::&lt;&gt;1__state
+00D6: ret
+AsyncStateMachine_main_6e297d9fcbb645389eb1cff05f246470.MoveNext
+0000: ldarg.0
+0001: ldfld AsyncStateMachine_main_6e297d9fcbb645389eb1cff05f246470::&lt;&gt;1__state
+0006: ldc.i4.0
+0007: beq 0068
+000C: ldstr "test"
+0011: ldc.i4.s 9
+0013: ldc.i4.s 16
+0015: call Old8Lang.Compiler.Helpers.IlExecutionLocationTracker.Mark
+001A: ldc.i4.0
+001B: newarr System.Object
+0020: stloc.1
+0021: ldstr "simpleTask$"
+0026: ldloc.1
+0027: call Old8Lang.Compiler.CompiledDelegateRegistry.Invoke
+002C: castclass System.Threading.Tasks.Task`1[[System.Object, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]
+0031: callvirt System.Threading.Tasks.Task`1[[System.Object, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].GetAwaiter
+0036: stloc.2
+0037: ldloca.s 2
+0039: call System.Runtime.CompilerServices.TaskAwaiter`1[[System.Object, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].get_IsCompleted
+003E: brtrue 0076
+0043: ldarg.0
+0044: ldc.i4.0
+0045: stfld AsyncStateMachine_main_6e297d9fcbb645389eb1cff05f246470::&lt;&gt;1__state
+004A: ldarg.0
+004B: ldloc.2
+004C: stfld AsyncStateMachine_main_6e297d9fcbb645389eb1cff05f246470::&lt;&gt;u__0
+0051: ldarg.0
+0052: ldflda AsyncStateMachine_main_6e297d9fcbb645389eb1cff05f246470::&lt;&gt;t__builder
+0057: ldarg.0
+0058: ldflda AsyncStateMachine_main_6e297d9fcbb645389eb1cff05f246470::&lt;&gt;u__0
+005D: ldarg.0
+005E: call System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[[System.Object, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].AwaitUnsafeOnCompleted
+0063: leave 00F2
+0068: ldarg.0
+0069: ldfld AsyncStateMachine_main_6e297d9fcbb645389eb1cff05f246470::&lt;&gt;u__0
+006E: stloc.2
+006F: ldarg.0
+0070: ldc.i4.m1
+0071: stfld AsyncStateMachine_main_6e297d9fcbb645389eb1cff05f246470::&lt;&gt;1__state
+0076: ldloca.s 2
+0078: call System.Runtime.CompilerServices.TaskAwaiter`1[[System.Object, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].GetResult
+007D: stloc.3
+007E: ldarg.0
+007F: ldloc.3
+0080: stfld AsyncStateMachine_main_6e297d9fcbb645389eb1cff05f246470::result
+0085: ldstr "test"
+008A: ldc.i4.s 10
+008C: ldc.i4.s 22
+008E: call Old8Lang.Compiler.Helpers.IlExecutionLocationTracker.Mark
+0093: ldstr "Task completed"
+0098: ldarg.0
+0099: ldfld AsyncStateMachine_main_6e297d9fcbb645389eb1cff05f246470::result
+009E: call Old8Lang.InstanceMethods.Core.IlValueBridge.UnwrapDynamic
+00A3: ldnull
+00A4: call Old8Lang.Compiler.Helpers.AssertHelper.AssertEqual
+00A9: ldarg.0
+00AA: ldnull
+00AB: stfld AsyncStateMachine_main_6e297d9fcbb645389eb1cff05f246470::&lt;&gt;r__returnValue
+00B0: leave 00D9
+00B5: leave 00D9
+00BA: stloc.0
+00BB: ldarg.0
+00BC: ldc.i4.s -2
+00BE: stfld AsyncStateMachine_main_6e297d9fcbb645389eb1cff05f246470::&lt;&gt;1__state
+00C3: ldarg.0
+00C4: ldflda AsyncStateMachine_main_6e297d9fcbb645389eb1cff05f246470::&lt;&gt;t__builder
+00C9: ldloc.0
+00CA: call System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[[System.Object, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].SetException
+00CF: leave 00F2
+00D4: leave 00D9
+00D9: ldarg.0
+00DA: ldflda AsyncStateMachine_main_6e297d9fcbb645389eb1cff05f246470::&lt;&gt;t__builder
+00DF: ldarg.0
+00E0: ldfld AsyncStateMachine_main_6e297d9fcbb645389eb1cff05f246470::&lt;&gt;r__returnValue
+00E5: call System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1[[System.Object, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]].SetResult
+00EA: ldarg.0
+00EB: ldc.i4.s -2
+00ED: stfld AsyncStateMachine_main_6e297d9fcbb645389eb1cff05f246470::&lt;&gt;1__state
+00F2: ret
+[编译信息] 编译成功
+[编译信息] 编译成功
+[编译信息] 编译成功
+[编译信息] 编译成功
+[编译信息] 编译成功
+[编译信息] 编译成功
+[编译信息] 编译成功
+[xUnit.net 00:00:02.51]   Finished:    Old8Lang.Tests
+</StdOut>
+    </Output>
+  </ResultSummary>
+</TestRun>

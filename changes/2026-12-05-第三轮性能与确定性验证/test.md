@@ -178,3 +178,122 @@ bash .../run-matrix.sh .../shared-add-stress.old8 10 120 <out>                  
 | ExceptionTryCatch_10k | 5.833 | 5.896 | 0.783 | 0.807 | 189.115 |
 
 - 与 §6.6 修复后表只作方向性对照：差值处于独立进程间抖动范围，未做交错 A/B，不据此冻结阈值；B1 只增加并发路径锁，不改变单线程基准路径。三份起点 JSON 同为 UTF-8 BOM，未并行采样。
+
+## 7. 实施记录（2026-12-05）：B2 await 受控交错与压力（计划先冻结，再执行）
+
+### 7.1 B2 覆盖范围与固定输入（执行前冻结）
+
+- 被测代码（源码即回归输入，逐字保存在测试与失败产物中）：`fastTask`/`slowTask` 两个 await 点；`choose` 内 `if/else` 两支各一个 await；`outer` 对 `choose` 的嵌套 await。固定 seed 默认 `20261205`，可用 `O8_AWAIT_SEED` 覆盖并原样写入失败 `meta.json`。
+- 默认档确定性矩阵（不计时，`--filter FullyQualifiedName~AwaitInterleavingMatrixTests`）：
+  - `StateMachine_StaticShape_HasUniqueStateAndAwaiterSlots`：状态字段 `<>1__state`、builder、返回槽、恰好两个 awaiter 槽；MoveNext 反汇编引用这些字段。
+  - `ControlledInterleavingMatrix_PreservesBothBranches`：同步/异步 continuation × 5 种交错（完成在调用前、调用后挂起由调用线程完成、挂起后线程池完成、调用与完成由 Barrier 同时放行、嵌套 await）× 快/慢两支 × 每格 50 次 = 1,000 次调用。
+  - `ControlledCompletion_FaultAndCancellation_Propagate`：挂起后由调用线程/线程池 `SetException`、`SetCanceled`，验证异常与取消按现有契约传播，且不污染后续实例。
+  - `ConcurrentInstances_CompleteOutOfOrder_KeepResultsSeparate`：100 对实例，后启动的先完成，先启动的保持挂起，结果互不串写。
+  - `ProbeDisabledAndEnabled_ProduceSameResults`：同一用例在宿主探针开/关下摘要必须一致，防止观察行为改变语义。
+- 探针边界：不修改产品 IL；宿主侧仅写有界事件环（容量 4,096，字段含调用/实例 ID、模式、分支、invoke/complete 线程、结果、迭代、耗时）。失败时把源码、`choose` 的 MoveNext 反汇编、`meta.json`（seed/错误/运行时/OS/进程/结果计数）与 `events.jsonl` 落到 `O8_AWAIT_DIAG_DIR`（未设置时用系统临时目录）。探针默认开，`O8_AWAIT_PROBE=0` 关闭；关闭后失败仍记录事件。
+- 性能档压力预算（执行前冻结，跑完按实际值回填）：`workers = max(8, ProcessorCount × 2)`，每 worker 500 次，总调用数 = workers × 500（16 核宿主预计 32 × 500 = 16,000）；seed 固定，每 worker `seed + worker × 7919`；分支、嵌套、continuation 选项、完成方式（调用线程/线程池）由该随机源决定；每次调用有 15 s 上限，整个压力用例 180 s 上限；每 64 次分配并丢弃 8 KiB 数组，每 256 次触发一次 non-blocking Gen0 GC，用于施压但不把分配/GC 计入性能数字。用例标 `Category=Performance`，只在 `performance.runsettings` 下运行。
+- 判定：任一调用结果不符、异常、超时或计数不足即失败并落盘；零失败只表示「本 seed、本矩阵、本预算下未复现」，不据此关闭历史根因。若失败可稳定复现，再追溯 Compiler 异步状态机并按 B2 出口提交最小修复与回归。
+
+### 7.1.1 执行命令（预冻结）
+
+```bash
+dotnet build Old8Lang.Tests/Old8Lang.Tests.csproj -c Release
+dotnet test Old8Lang.Tests/Old8Lang.Tests.csproj -c Release --no-build \
+  --filter "FullyQualifiedName~AwaitInterleavingMatrixTests"
+dotnet test Old8Lang.Tests/Old8Lang.Tests.csproj -c Release --no-build \
+  --settings Old8Lang.Tests/performance.runsettings \
+  --filter "FullyQualifiedName~AwaitInterleavingMatrixTests"
+```
+
+结果与实测工作量在下一节回填；若默认档筛选为零匹配，视为命令无效而不是通过。
+
+### 7.2 B2 实测结果（2026-12-05）
+
+- 版本：HEAD `6108751a`（含 B1 修复）+ 未提交的 B2 测试文件 `Old8Lang.Tests/Compiler/Async/AwaitInterleavingMatrixTests.cs`（SHA-256 `56b2dd00cf636a1f06dea40befad2ebd6c1e0b033cfd6f652f5c8b60a009f400`）；产品代码未改动。Release 测试程序集 SHA-256 `b578a2cc0b85be5f873206b87a3721c2b845f91752a9d415e997c1d88e347027`。
+- 默认档定向矩阵：7/7 通过（170–262 ms，三次执行），日志 `artifacts/b2/await-matrix-default.log`、trx `artifacts/b2/await-matrix-default.trx`。含静态状态机形状与 IL 断言：`<>1__state` 的挂起点 0/1、恢复 -1、完成 -2；两个 awaiter 槽各一次保存与恢复读取；两支 `result` 写入后合流到同一读取；返回槽写入/读取；MoveNext 内 `SetResult` 与 `SetException` 各一次。`choose` 的 MoveNext 反汇编留存 `artifacts/b2/choose-movenext.il`（SHA-256 `2738ce218ed488c09feabc4611d75f495b313715ac5226aebcfd11eacae17a04`）。
+- 既有 await 回归：`AwaitTests|CliDllCompilationTests.Await` 共 53/53 通过（2 s），日志 `artifacts/b2/await-existing.log`、trx `artifacts/b2/await-existing.trx`，覆盖既有 delay 0/1/10 双分支重复与持久化 DLL 受控完成用例。
+- 单进程压力：`workers=20`（`ProcessorCount=10`）、`perWorker=500`、总 10,000 次、seed `20261205`，7 s 通过；实际耗时低于冻结的 180 s 上限。日志 `artifacts/b2/await-matrix-perf.log`、trx `artifacts/b2/await-matrix-perf.trx`，预算输出见日志 `B2 stress workers=...` 行。
+- 20 个独立进程压力：每进程固定 seed（`20261206`–`20261225`）各 10,000 次，总计 200,000 次调用，0 失败、进程退出码全 0；逐进程日志 `artifacts/b2/multiprocess/stress-p01…p20.log`，汇总 `artifacts/b2/multiprocess/summary.log`（`MULTI_FAIL=0`）。
+- 历史偶发用例复现尝试：`AwaitInConditional_CompilesAndExecutesCorrectly`（delay 10/100ms 双分支）50 个独立进程全部通过；日志 `artifacts/b2/await-conditional/run-p01…p50.log`，汇总 `await-conditional/summary.log`（`AWAIT_COND_FAIL=0`）。
+- 完整默认档三次（Release，含新增矩阵）：每次 7,609 通过 / 3 既有 Skip / 0 失败，总计 7,612（较 A1 的 7,605 增加 7 项新测试）；日志与 trx `artifacts/b2/default-full/run-r{1,2,3}.log`、`default-r{1,2,3}.trx`，`DEFAULT_FAIL=0`。未复现历史空串。
+- 探针一致性：`ProbeDisabledAndEnabled_ProduceSameResults` 通过；探针仅宿主侧有界事件环记录，不修改产品 IL，关闭后结果摘要与开启一致。失败落盘逻辑（源码、MoveNext IL、meta、事件 JSONL）未触发，因而本轮没有失败产物；seed 与预算可原样重放。
+- 失败产物补强（测试侧增量，2026-12-05，产品代码与 A2 二进制不变）：`meta.json` 新增 `ilShape` 结构计数（state 写入 0/1、恢复 -1、完成 -2，两个 awaiter 槽的保存/读取，返回槽写入/读取，`SetResult`/`SetException` 调用次数），使失败轨迹同时带有宿主事件环与状态机静态形状。测试源码 SHA-256 更新为 `a191b34e72b72a1712e5f999d2bf53f709179fc3ad8637d4fe06ac01e8ae4326`；改动后定向默认档 7/7 通过（195 ms）。Release 采集目录中的 Runtime `f9aebc00…`、VirtualMachine `d8ee2a30…`、Compiler `9fa02b58…` 哈希与 §8.1 一致，确认仅测试程序集变化，A2 基线不受影响。
+
+### 7.3 B2 结论与残余边界
+
+- 结论：在上述受控交错、历史用例重复、完整默认档与多进程 CPU/GC 压力下均**未复现**历史 await 空串或结果串写；没有可确认的根因，因此本轮**不修改 async 状态机/产品代码**，也不宣称历史问题已修复。Todo 中的 await 项保持未关闭。
+- 覆盖边界：矩阵固定使用 `TaskCompletionSource` 的 IL 后端与两种 continuation 策略，不等价于所有调度器/线程池配置；静态 IL 形状检查不能证明运行时字段在所有恢复点都正确；未对每条指令注入断点，也不控制系统级调度与 GC 时机；未覆盖 VM/解释器（await 当前由 IL 异步状态机路径承担）。20 进程压力虽达 200,000 次，但零失败只说明本 seed、本预算、本平台下未触发，不构成概率证明。
+- 后续若再次出现失败，优先用 `O8_AWAIT_SEED`、`O8_AWAIT_DIAG_DIR` 重放并在失败产物中保留 seed、源码、MoveNext IL、线程与结果计数；若需更强的确定性，再考虑仅测试生成路径的一次性 IL 插桩（默认关闭），而不是默认修改产品生成代码。
+
+## 8. 实施记录（2026-12-05）：A2 同版本基线（协议先冻结）
+
+### 8.1 冻结的身份、平台与判定（执行前）
+
+- 身份：HEAD `6108751ae83c4c5a424c1f9b257fa5e662748e5d`（含 B1 并发修复）；B2 仅新增测试文件，未改产品代码。A2 采集前重建 Release Benchmarks/Tests，当前 `Old8Lang.Benchmarks/bin/Release/net10.0`：Benchmarks `f8f857983f74a443e88022e9261801762ad93e6bf2eb72f0ab9a4690931d3b2c`、Runtime `f9aebc0075dcdee7820de1e7ba8f356c719a3bc3bf4e293d3a347f4b11534b33`、VirtualMachine `d8ee2a305542bc24078d575c9fb84084841b7ea4c997834db609887f202b3916`、Compiler `9fa02b584fbba15fee5d2620a969e888ea9654aac4644f08adc2bccb18f7e189`。旧 §6.4 记录的哈希来自另一构建输出且未随提交复现，A2 只使用本节重新构建并验收的二进制，不据旧哈希宣称同一二进制。
+- 平台：macOS 27.2.1（26B131），Apple M4 arm64，10 个逻辑 CPU，16 GiB，AC 电源；.NET SDK 11.0.100，运行时 Microsoft.NETCore.App 10.0.0；Release；无并发构建/测试/压力任务。采集开始前记录 `uptime` 与 `pmset -g batt`；负载过高或电池供电则本轮作废并重采。
+- 场景（固定五个，覆盖计划要求）：`FunctionCall_8Args_30k`、`ClosureCall_8Captures_50k`、`ClosureCreateAndCall_10k`、`ObjectFieldAndMethod_20k`、`ObjectCreateAndField_10k`。
+- 分层采集：`--cross-mode-report --warmup 10 --rounds 21 --label a2-frozen-r{1,2,3} --out changes/.../artifacts/a2/crossmode`，三个独立进程串行；每个指标保留中位数、Mean、StdDev、样本数与分配字节；不丢离群值，不跨工具合并统计。`summarize.py` 校验三份 JSON 的 `SampleCount`/`MeasureIterations` 一致且无失败指标。
+- BDN：`--cross-mode --filter <五个场景>`，三个独立 launch（三个独立进程），每次输出到 `artifacts/a2-bdn/launch{1,2,3}`，导出 JSON、CSV、Markdown 与完整日志；每个 scenario 同时覆盖 `CSharp_Native`、`CSharp_Dynamic`、`Il_HotExecute`、`Vm_HotExecute`、`Vm_ConstructAndExecute`、`Interpreter_HotExecute`。BDN 与分层采集的绝对值不互相换算，只分别比较同名工具的同版本前后分布。
+- BDN 参数更正（正式采集前）：本轮不传 `--warmupCount/--iterationCount/--iterationTime`。Dry 冒烟显示命令行 job 会**追加**到特性上的 `SimpleJob(warmupCount:3, iterationCount:10)`（12 个而非 6 个 benchmark），两套 job 混在同一报告会污染比较；因此固定使用代码中标注的单一 job（warmup 3 / iteration 10 / 默认 500 ms），靠三个独立 launch 提供分布。该冒烟只验证过滤与 JSON 导出（`artifacts/a2-bdn/smoke`），不作基线。
+- 冻结阈值（候选实施前不得放宽）：在归属明确的目标场景上，候选相对 A2 基线需满足 **时间中位数/Mean 改善 ≥15%** 或 **可归属分配字节减少 ≥30%**；方向需在 3 个独立进程/launch 中一致（至少 2/3 同向且合成方向相同），且任一冻结场景不得出现 **稳定 >5% 退化**（至少 2/3 次同向变差且幅度 >5%）。未达到时增加样本或保留「未证明」，不得改阈值结案。编译阶段、启动阶段、代码体积与相关场景代价一并记录；无稳定收益或出现稳定退化则回退候选。
+- B 残余风险：B2 的历史 await 空串未复现，未改产品代码；五个 A2 场景均不包含 async/await，B2 风险不直接改变这些场景的结果校验，但仍作为未解决项保留。B1 只在并发路径加锁，单线程 A2 路径不涉及；若基线出现异常分配/结果错误，先暂停对应场景性能结论。
+
+### 8.2 执行命令
+
+```bash
+# 分层采集（串行三轮）
+for r in 1 2 3; do
+  dotnet Old8Lang.Benchmarks/bin/Release/net10.0/Old8Lang.Benchmarks.dll \
+    --cross-mode-report --warmup 10 --rounds 21 --label a2-frozen-r$r \
+    --out changes/2026-12-05-第三轮性能与确定性验证/artifacts/a2/crossmode
+done
+python3 changes/2026-12-05-第三轮性能与确定性验证/artifacts/crossmode/summarize.py \
+  changes/2026-12-05-第三轮性能与确定性验证/artifacts/a2/crossmode/<三个 JSON>
+
+# BDN（三个独立 launch，串行）
+for r in 1 2 3; do
+  dotnet Old8Lang.Benchmarks/bin/Release/net10.0/Old8Lang.Benchmarks.dll --cross-mode \
+    --filter '*FunctionCall_8Args_30k*' '*ClosureCall_8Captures_50k*' \
+             '*ClosureCreateAndCall_10k*' '*ObjectFieldAndMethod_20k*' '*ObjectCreateAndField_10k*' \
+    --exporters JSON \
+    --artifacts changes/2026-12-05-第三轮性能与确定性验证/artifacts/a2-bdn/launch$r
+done
+```
+
+若某次结果为失败/不支持、样本数不一致或环境校验不通过，该次作废并重采；结果与原始产物路径回填 §8.3。
+
+### 8.3 A2 实测结果与基线冻结（2026-12-05）
+
+环境记录：开始前 `uptime` 为 `load averages: 3.57 4.35 3.92`（10 逻辑 CPU），`pmset -g batt` 显示 AC Power；全部采集结束后 `load averages: 3.80 3.88 4.01`。无并发构建、测试或压力任务；本机仍有编辑器/终端等常驻进程，未人为终止用户进程。A2 只使用 §8.1 重新构建的二进制。
+
+**分层采集（三轮独立进程）**
+
+- `a2-frozen-r1/r2/r3` 均 exit 0，`failedMetrics=0`，全部指标 `Supported`，`SampleCount=21`、`warmup=10`、`measure=21`；`summarize.py` 校验通过（`SUM_EXIT=0`）。产物：`artifacts/a2/crossmode/cross_mode_a2-frozen-r{1,2,3}_*.{json,md}`、日志 `round-r{1,2,3}.log`、表 `summary.log`。
+- 同一场景三轮的分配字节完全一致（例如 FunctionCall VM Hot 992 B、ClosureCall IL Hot 8,680 B、ObjectCreateAndField IL Hot 242,576 B），说明集合器分配计量在轮间稳定。
+- 关键指标（三份 JSON 的 median-of-medians；Alloc 为三轮共同值）：
+
+| Scenario | IL Hot ms | IL Alloc B | VM Hot ms | VM Alloc B | VM Construct ms | VM Construct Alloc B |
+|---|---:|---:|---:|---:|---:|---:|
+| FunctionCall_8Args_30k | 0.156 | 2,576 | 6.381 | 992 | 6.449 | 4,920 |
+| ClosureCall_8Captures_50k | 2.957 | 8,680 | 9.148 | 296 | 8.992 | 5,368 |
+| ClosureCreateAndCall_10k | 1.718 | 1,442,576 | 2.742 | 1,440,736 | 2.861 | 1,444,912 |
+| ObjectFieldAndMethod_20k | 0.086 | 2,576 | 3.600 | 3,880 | 3.575 | 8,048 |
+| ObjectCreateAndField_10k | 0.084 | 242,576 | 3.302 | 1,444,544 | 3.711 | 1,448,960 |
+
+**BDN（三个独立 launch）**
+
+- 命令为 §8.2 的 BDN 命令（未传命令行 job 参数，保持单一 `SimpleJob(IterationCount=10, WarmupCount=3)`）；每轮 30 个 benchmark，exit 0，实际运行 393.68 / 392.17 / 386.44 s，global 410.77 / 409.49 / 403.76 s。目录 `artifacts/a2-bdn/launch{1,2,3}/`，日志 `launch{1,2,3}.log`；每轮含 GitHub Markdown、HTML、CSV、完整压缩 JSON（`Benchmarks[].Measurements` 保留逐次原始样本）。汇总 `summary.md` / `summary.json`。
+- 五个场景覆盖：VM 调用（FunctionCall、ClosureCall 的 `Vm_HotExecute`/`Vm_ConstructAndExecute`）、对象任务（ObjectFieldAndMethod、ObjectCreateAndField）、IL 闭包工厂与对象聚合（ClosureCreateAndCall、ObjectCreateAndField 的 `Il_HotExecute` 分配）。Benchmark 的 `GlobalSetup`/每次调用均校验期望结果，任何不符会抛异常并使进程非零退出；三轮均未出现。
+- 关键指标（三轮 Mean 的 median-of-means；Alloc 为三轮 BDN `BytesAllocatedPerOperation` 的中位值）：
+
+| Scenario | IL Hot ms | IL Alloc B | VM Hot ms | VM Alloc B | VM Construct ms | VM Construct Alloc B |
+|---|---:|---:|---:|---:|---:|---:|
+| FunctionCall_8Args_30k | 0.1411 | 1,544 | 6.8152 | 792 | 6.5540 | 5,112 |
+| ClosureCall_8Captures_50k | 3.7795 | 7,652 | 9.0229 | 792* | 9.2128 | 5,560 |
+| ClosureCreateAndCall_10k | 1.5953 | 1,441,723 | 2.9696 | 1,440,792 | 3.0460 | 1,445,104 |
+| ObjectFieldAndMethod_20k | 0.0658 | 1,544 | 3.6808 | 912 | 3.3307 | 8,176 |
+| ObjectCreateAndField_10k | 0.0712 | 241,574 | 3.4193 | 1,440,792 | 3.3032 | 1,449,152 |
+
+`*` ClosureCall/VM Hot 的 BDN 分配为 r1 792 B、r2 792 B、r3 24 B；同场景集合器三轮恒为 296 B。该异常只出现在 BDN 分配计量，结果校验与时间均正常；因此该格子的分配基线不用于单独的 ≥30% 结论，候选在该场景的分配收益必须由集合器稳定值与 BDN 时间共同确认，或增加样本后再判定。其余冻结格子的 BDN 分配三轮一致。
+- 轮间噪声：目标 IL/VM 时间的 Mean 跨轮极差多在 1.1%–7.7%，ClosureCreateAndCall 的 Interpreter 达 19.24%（非目标层，仅记录）；FunctionCall/Object 场景 VM 在 2%–6%。冻结的 ≥15% 时间门槛高于这些目标层噪声带；<5% 退化仍按 2/3 同向规则判断，不把单轮抖动当退化。BDN 默认 `RemoveUpper` 只影响统计量，原始 `Measurements` 未删除。
+- 结论：A2 基线已冻结，身份、命令、原始产物与统计口径见本节；后续候选只能与本节同工具同版本比较，不引用 §6.6/§6.7 的旧版本百分比。B2 的 await 未解决项不影响五个场景（均不含 async/await）；B1 只在并发路径加锁，单线程 A2 路径未触发。未开始 C/D 候选。

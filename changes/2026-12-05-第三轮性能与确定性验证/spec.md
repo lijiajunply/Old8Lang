@@ -1,6 +1,6 @@
 # 第三轮性能与确定性验证：需求
 
-日期：2026-12-05。状态：方案已编写，开发与实测未开始。参考 HEAD：`2db2030ad1c90e26b82cabfe77b7e18cbacf1e74`；开始实施时重新记录真实提交与补丁。
+日期：2026-12-05。状态：A1、B1、B2、A2 已实施（见 test.md §6–§8）；B2 未复现历史 await 空串，A2 同版本基线已冻结；C 及之后未开始。参考起点 HEAD：`2db2030ad1c90e26b82cabfe77b7e18cbacf1e74`；实施身份以 test.md 与 `artifacts/identity/manifest.md` 为准。
 
 ## 1. 依据与目标
 

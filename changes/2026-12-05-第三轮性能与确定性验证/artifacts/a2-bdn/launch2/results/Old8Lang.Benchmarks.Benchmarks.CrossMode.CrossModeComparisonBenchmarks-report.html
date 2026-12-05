@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang='en'>
+<head>
+<meta charset='utf-8' />
+<title>Old8Lang.Benchmarks.Benchmarks.CrossMode.CrossModeComparisonBenchmarks-20261205-231005</title>
+
+<style type="text/css">
+	table { border-collapse: collapse; display: block; width: 100%; overflow: auto; }
+	td, th { padding: 6px 13px; border: 1px solid #ddd; text-align: right; }
+	tr { background-color: #fff; border-top: 1px solid #ccc; }
+	tr:nth-child(even) { background: #f8f8f8; }
+</style>
+</head>
+<body>
+<pre><code>
+BenchmarkDotNet v0.15.8, macOS 27.2.1 (26B131) [Darwin 27.2.0]
+Apple M4, 1 CPU, 10 logical and 10 physical cores
+.NET SDK 11.0.100
+  [Host]     : .NET 10.0.0 (10.0.0, 10.0.25.52411), Arm64 RyuJIT armv8.0-a
+  Job-YFEFPZ : .NET 10.0.0 (10.0.0, 10.0.25.52411), Arm64 RyuJIT armv8.0-a
+</code></pre>
+<pre><code>IterationCount=10  WarmupCount=3  
+</code></pre>
+
+<table>
+<thead><tr><th>Method          </th><th>ScenarioName  </th><th>Mean   </th><th>Error</th><th>StdDev</th><th>Ratio</th><th>RatioSD</th><th>Gen0</th><th>Gen1</th><th>Gen2</th><th>Allocated</th><th>Alloc Ratio</th>
+</tr>
+</thead><tbody><tr><td>CSharp_Native</td><td>Closu(...)s_50k [25]</td><td>26.496 &mu;s</td><td>0.1541 &mu;s</td><td>0.0917 &mu;s</td><td>1.00</td><td>0.00</td><td>-</td><td>-</td><td>-</td><td>48 B</td><td>1.00</td>
+</tr><tr><td>CSharp_Dynamic</td><td>Closu(...)s_50k [25]</td><td>26.269 &mu;s</td><td>0.1710 &mu;s</td><td>0.1018 &mu;s</td><td>0.99</td><td>0.00</td><td>-</td><td>-</td><td>-</td><td>48 B</td><td>1.00</td>
+</tr><tr><td>Il_HotExecute</td><td>Closu(...)s_50k [25]</td><td>3,779.462 &mu;s</td><td>111.5702 &mu;s</td><td>66.3936 &mu;s</td><td>142.64</td><td>2.42</td><td>-</td><td>-</td><td>-</td><td>7652 B</td><td>159.42</td>
+</tr><tr><td>Vm_HotExecute</td><td>Closu(...)s_50k [25]</td><td>9,102.737 &mu;s</td><td>199.3522 &mu;s</td><td>118.6313 &mu;s</td><td>343.55</td><td>4.39</td><td>-</td><td>-</td><td>-</td><td>792 B</td><td>16.50</td>
+</tr><tr><td>Vm_ConstructAndExecute</td><td>Closu(...)s_50k [25]</td><td>9,212.825 &mu;s</td><td>110.9994 &mu;s</td><td>73.4192 &mu;s</td><td>347.71</td><td>2.88</td><td>-</td><td>-</td><td>-</td><td>5560 B</td><td>115.83</td>
+</tr><tr><td>Interpreter_HotExecute</td><td>Closu(...)s_50k [25]</td><td>46,547.619 &mu;s</td><td>337.3830 &mu;s</td><td>176.4578 &mu;s</td><td>1,756.78</td><td>8.52</td><td>13272.7273</td><td>-</td><td>-</td><td>111624392 B</td><td>2,325,508.17</td>
+</tr><tr><td>CSharp_Native</td><td>Closu(...)l_10k [24]</td><td>64.901 &mu;s</td><td>1.4050 &mu;s</td><td>0.8361 &mu;s</td><td>1.00</td><td>0.02</td><td>105.1025</td><td>-</td><td>-</td><td>880000 B</td><td>1.00</td>
+</tr><tr><td>CSharp_Dynamic</td><td>Closu(...)l_10k [24]</td><td>64.396 &mu;s</td><td>0.1722 &mu;s</td><td>0.0901 &mu;s</td><td>0.99</td><td>0.01</td><td>105.1025</td><td>-</td><td>-</td><td>880000 B</td><td>1.00</td>
+</tr><tr><td>Il_HotExecute</td><td>Closu(...)l_10k [24]</td><td>1,595.301 &mu;s</td><td>37.6371 &mu;s</td><td>24.8946 &mu;s</td><td>24.58</td><td>0.47</td><td>171.8750</td><td>-</td><td>-</td><td>1441723 B</td><td>1.64</td>
+</tr><tr><td>Vm_HotExecute</td><td>Closu(...)l_10k [24]</td><td>2,969.594 &mu;s</td><td>25.7892 &mu;s</td><td>13.4883 &mu;s</td><td>45.76</td><td>0.59</td><td>171.8750</td><td>-</td><td>-</td><td>1440792 B</td><td>1.64</td>
+</tr><tr><td>Vm_ConstructAndExecute</td><td>Closu(...)l_10k [24]</td><td>3,045.968 &mu;s</td><td>25.5884 &mu;s</td><td>13.3832 &mu;s</td><td>46.94</td><td>0.60</td><td>171.8750</td><td>-</td><td>-</td><td>1445104 B</td><td>1.64</td>
+</tr><tr><td>Interpreter_HotExecute</td><td>Closu(...)l_10k [24]</td><td>35,834.474 &mu;s</td><td>168.1674 &mu;s</td><td>87.9548 &mu;s</td><td>552.22</td><td>6.85</td><td>7769.2308</td><td>2230.7692</td><td>692.3077</td><td>62663222 B</td><td>71.21</td>
+</tr><tr><td>CSharp_Native</td><td>Funct(...)s_30k [22]</td><td>15.188 &mu;s</td><td>0.2713 &mu;s</td><td>0.1794 &mu;s</td><td>1.00</td><td>0.02</td><td>-</td><td>-</td><td>-</td><td>-</td><td>NA</td>
+</tr><tr><td>CSharp_Dynamic</td><td>Funct(...)s_30k [22]</td><td>15.033 &mu;s</td><td>0.1303 &mu;s</td><td>0.0775 &mu;s</td><td>0.99</td><td>0.01</td><td>-</td><td>-</td><td>-</td><td>-</td><td>NA</td>
+</tr><tr><td>Il_HotExecute</td><td>Funct(...)s_30k [22]</td><td>141.067 &mu;s</td><td>1.5042 &mu;s</td><td>0.9950 &mu;s</td><td>9.29</td><td>0.12</td><td>-</td><td>-</td><td>-</td><td>1544 B</td><td>NA</td>
+</tr><tr><td>Vm_HotExecute</td><td>Funct(...)s_30k [22]</td><td>6,821.742 &mu;s</td><td>131.4649 &mu;s</td><td>86.9559 &mu;s</td><td>449.22</td><td>7.43</td><td>-</td><td>-</td><td>-</td><td>792 B</td><td>NA</td>
+</tr><tr><td>Vm_ConstructAndExecute</td><td>Funct(...)s_30k [22]</td><td>6,720.104 &mu;s</td><td>226.2193 &mu;s</td><td>134.6195 &mu;s</td><td>442.53</td><td>9.76</td><td>-</td><td>-</td><td>-</td><td>5112 B</td><td>NA</td>
+</tr><tr><td>Interpreter_HotExecute</td><td>Funct(...)s_30k [22]</td><td>43,902.551 &mu;s</td><td>204.3081 &mu;s</td><td>135.1371 &mu;s</td><td>2,891.03</td><td>33.50</td><td>10000.0000</td><td>-</td><td>-</td><td>84022768 B</td><td>NA</td>
+</tr><tr><td>CSharp_Native</td><td>Objec(...)d_10k [24]</td><td>22.657 &mu;s</td><td>0.1225 &mu;s</td><td>0.0729 &mu;s</td><td>1.00</td><td>0.00</td><td>28.6865</td><td>-</td><td>-</td><td>240000 B</td><td>1.00</td>
+</tr><tr><td>CSharp_Dynamic</td><td>Objec(...)d_10k [24]</td><td>22.593 &mu;s</td><td>0.2376 &mu;s</td><td>0.1414 &mu;s</td><td>1.00</td><td>0.01</td><td>28.6865</td><td>-</td><td>-</td><td>240000 B</td><td>1.00</td>
+</tr><tr><td>Il_HotExecute</td><td>Objec(...)d_10k [24]</td><td>71.246 &mu;s</td><td>0.2373 &mu;s</td><td>0.1412 &mu;s</td><td>3.14</td><td>0.01</td><td>28.8086</td><td>-</td><td>-</td><td>241574 B</td><td>1.01</td>
+</tr><tr><td>Vm_HotExecute</td><td>Objec(...)d_10k [24]</td><td>3,419.295 &mu;s</td><td>79.4695 &mu;s</td><td>52.5642 &mu;s</td><td>150.92</td><td>2.26</td><td>171.8750</td><td>-</td><td>-</td><td>1440792 B</td><td>6.00</td>
+</tr><tr><td>Vm_ConstructAndExecute</td><td>Objec(...)d_10k [24]</td><td>3,368.709 &mu;s</td><td>41.4077 &mu;s</td><td>21.6570 &mu;s</td><td>148.68</td><td>1.01</td><td>171.8750</td><td>-</td><td>-</td><td>1449152 B</td><td>6.04</td>
+</tr><tr><td>Interpreter_HotExecute</td><td>Objec(...)d_10k [24]</td><td>31,331.860 &mu;s</td><td>144.3757 &mu;s</td><td>85.9157 &mu;s</td><td>1,382.88</td><td>5.55</td><td>13781.2500</td><td>250.0000</td><td>-</td><td>115463560 B</td><td>481.10</td>
+</tr><tr><td>CSharp_Native</td><td>Objec(...)d_20k [24]</td><td>5.170 &mu;s</td><td>0.1353 &mu;s</td><td>0.0895 &mu;s</td><td>1.00</td><td>0.02</td><td>-</td><td>-</td><td>-</td><td>-</td><td>NA</td>
+</tr><tr><td>CSharp_Dynamic</td><td>Objec(...)d_20k [24]</td><td>5.537 &mu;s</td><td>0.4228 &mu;s</td><td>0.2516 &mu;s</td><td>1.07</td><td>0.05</td><td>-</td><td>-</td><td>-</td><td>-</td><td>NA</td>
+</tr><tr><td>Il_HotExecute</td><td>Objec(...)d_20k [24]</td><td>65.844 &mu;s</td><td>0.3796 &mu;s</td><td>0.2259 &mu;s</td><td>12.74</td><td>0.21</td><td>0.1221</td><td>-</td><td>-</td><td>1544 B</td><td>NA</td>
+</tr><tr><td>Vm_HotExecute</td><td>Objec(...)d_20k [24]</td><td>3,704.424 &mu;s</td><td>141.3231 &mu;s</td><td>73.9147 &mu;s</td><td>716.76</td><td>17.91</td><td>-</td><td>-</td><td>-</td><td>912 B</td><td>NA</td>
+</tr><tr><td>Vm_ConstructAndExecute</td><td>Objec(...)d_20k [24]</td><td>3,393.518 &mu;s</td><td>51.8503 &mu;s</td><td>34.2957 &mu;s</td><td>656.60</td><td>12.53</td><td>-</td><td>-</td><td>-</td><td>8176 B</td><td>NA</td>
+</tr><tr><td>Interpreter_HotExecute</td><td>Objec(...)d_20k [24]</td><td>32,402.612 &mu;s</td><td>804.7383 &mu;s</td><td>478.8868 &mu;s</td><td>6,269.50</td><td>135.60</td><td>13125.0000</td><td>125.0000</td><td>-</td><td>110266216 B</td><td>NA</td>
+</tr></tbody></table>
+</body>
+</html>
