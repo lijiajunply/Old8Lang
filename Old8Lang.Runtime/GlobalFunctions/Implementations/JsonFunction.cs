@@ -39,53 +39,7 @@ public sealed class JsonSerializeFunction : BaseGlobalFunction
 
         try
         {
-            // 支持多种类型的 JSON 序列化
-            switch (results[0])
-            {
-                case AnyLangValue jsonAnyValue:
-                    return jsonAnyValue.ToJson();
-
-                case DictionaryLangValue dictValue:
-                {
-                    // 将字典转换为 JSON 字符串
-                    var dict = new Dictionary<string, object>();
-                    foreach (var (key, value) in dictValue.Value)
-                    {
-                        var keyStr = key.ToDisplayString();
-                        dict[keyStr] = value.GetValue()!;
-                    }
-
-                    var jsonStr = JsonSerializer.Serialize(dict, DefaultOptions);
-                    return new StringLangValue(jsonStr);
-                }
-
-                case ArrayLangValue arrayValue:
-                {
-                    // 将数组转换为 JSON 字符串
-                    var list = arrayValue.GetItems().Select(item => item.GetValue()).ToList();
-                    var jsonStr = JsonSerializer.Serialize(list, DefaultOptions);
-                    return new StringLangValue(jsonStr);
-                }
-
-                case ListLangValue listValue:
-                {
-                    // 将列表转换为 JSON 字符串
-                    var list = listValue.GetItems().Select(item => item.GetValue()).ToList();
-                    var jsonStr = JsonSerializer.Serialize(list, DefaultOptions);
-                    return new StringLangValue(jsonStr);
-                }
-
-                default:
-                {
-                    var obj = results[0].GetValue();
-                    if (obj == null)
-                    {
-                        throw new InvalidOperationError(position, "序列化对象不能为空");
-                    }
-                    var jsonStr = JsonSerializer.Serialize(obj, DefaultOptions);
-                    return new StringLangValue(jsonStr);
-                }
-            }
+            return new StringLangValue(SerializeValueForIl(results[0]));
         }
         catch (Exception ex)
         {
@@ -146,6 +100,9 @@ public sealed class JsonSerializeFunction : BaseGlobalFunction
 
         return value switch
         {
+            StringLangValue text => text.Value,
+            CharLangValue character => character.Value.ToString(),
+            NullLangValue or VoidLangValue => null,
             BytecodeObjectInstance instance => ToVmJsonValue(instance.Fields, depth),
             AnyLangValue instance => ToVmJsonValue(instance.InstanceData, depth),
             IDictionary dictionary => ToVmJsonObject(

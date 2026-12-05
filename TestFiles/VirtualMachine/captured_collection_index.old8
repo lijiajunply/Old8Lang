@@ -1,0 +1,9 @@
+func run() -> int {
+    calls:list <- {0}
+    next <- () -> { calls[0] <- calls[0] + 1; return calls[0] }
+    Assert.Equal(1, next())
+    Assert.Equal(2, next())
+    return calls[0]
+}
+Assert.Equal(2, run())
+PrintLine("PASS")

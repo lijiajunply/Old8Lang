@@ -59,6 +59,44 @@ public class VMClosureTests
         }
     }
 
+    [Fact]
+    public void Closure_CapturedCollectionIndexAssignment()
+    {
+        var output = ExecuteVm("""
+            func run() -> int {
+                calls:list <- {0}
+                next <- () -> { calls[0] <- calls[0] + 1; return calls[0] }
+                Assert.Equal(1, next())
+                Assert.Equal(2, next())
+                return calls[0]
+            }
+            PrintLine(run())
+            """);
+        Assert.Equal("2", output);
+    }
+
+    [Theory]
+    [InlineData("calls[0] <- 9", "9")]
+    [InlineData("return calls[0]", "0")]
+    [InlineData("calls[key] <- 9", "9")]
+    [InlineData("calls[0][key] <- 9", "9", true)]
+    public void Closure_IndexCaptureIncludesReceiverAndKey(string body, string expected, bool nested = false)
+    {
+        string values = nested ? "{{0}}" : "{0}";
+        string result = nested ? "calls[0][0]" : "calls[0]";
+        var output = ExecuteVm($$"""
+            func run() -> int {
+                calls:list <- {{values}}
+                key:int <- 0
+                next <- () -> { {{body}} }
+                next()
+                return {{result}}
+            }
+            PrintLine(run())
+            """);
+        Assert.Equal(expected, output);
+    }
+
     #region 只读捕获
 
     [Fact]

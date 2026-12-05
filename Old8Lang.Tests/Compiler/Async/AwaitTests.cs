@@ -302,6 +302,35 @@ public class AwaitTests
         Assert.Null(exception);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(10)]
+    public void AwaitInConditional_RepeatedCallsPreserveBothBranchResults(int delay)
+    {
+        var code = $$"""
+            async func value(useFast:bool) -> string {
+                await Task.Delay({{delay}})
+                if useFast { return "fast" }
+                return "slow"
+            }
+            async func choose(useFast:bool) -> string {
+                if useFast { result <- await value(true) }
+                else { result <- await value(false) }
+                return result
+            }
+            i:int <- 0
+            while i < 50 {
+                Assert.Equal("fast", await choose(true))
+                Assert.Equal("slow", await choose(false))
+                i <- i + 1
+            }
+            """;
+        var interpreter = new LangInterpreter();
+        var action = Old8Lang.Compiler.Compiler.Compile(interpreter.Build(code), "conditional-repeat.old8", interpreter);
+        action();
+    }
+
     [Fact]
     public void AwaitInLoop_CompilesAndExecutesCorrectly()
     {

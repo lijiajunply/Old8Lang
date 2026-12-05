@@ -737,49 +737,9 @@ public partial class InterpreterVisitor
     public LangValueType VisitNestedIndexAccess(NestedIndexAccess node)
     {
 
-        // 首先运行基础表达式，获取结果
-        var baseResult = node.BaseExpression.Accept(this);
-
-        // 检查基础结果是否支持索引访问
-        if (baseResult is ListLangValue list)
-        {
-            if (node.NestedIndex.Accept(this) is not IntLangValue intResult)
-                throw new TypeError(node, "IntValue", node.NestedIndex.Accept(this).GetType().Name);
-            return list.Get(intResult);
-        }
-
-        if (baseResult is ArrayLangValue array)
-        {
-            if (node.NestedIndex.Accept(this) is not IntLangValue intResult)
-                throw new TypeError(node, "IntValue", node.NestedIndex.Accept(this).GetType().Name);
-            return array.Get(intResult);
-        }
-
-        if (baseResult is DictionaryLangValue dict)
-        {
-            if (node.NestedIndex.Accept(this) is not { } keyResult)
-                throw new TypeError(node, "ValueType", node.NestedIndex.Accept(this).GetType().Name);
-            return dict.Get(keyResult);
-        }
-
-        if (baseResult is StringLangValue str)
-        {
-            if (node.NestedIndex.Accept(this) is not IntLangValue intResult)
-                throw new TypeError(node, "IntValue", node.NestedIndex.Accept(this).GetType().Name);
-            return str.Get(intResult);
-        }
-
-        if (baseResult is TupleLangValue tuple)
-        {
-            return node.NestedIndex.Accept(this) is not IntLangValue intResult
-                ? throw new TypeError(node, "IntValue", node.NestedIndex.Accept(this).GetType().Name)
-                : tuple.Get(intResult);
-        }
-
-        throw new InvalidOperationError(node, $"不支持的嵌套索引访问类型: {baseResult.GetType().Name}");
-    
-    
+        return GetCollectionItem(node.BaseExpression.Accept(this), node.NestedIndex.Accept(this), node);
     }
+
 
     /// <summary>
     /// 访问 NestedSliceAccess 节点
@@ -867,61 +827,48 @@ public partial class InterpreterVisitor
     public LangValueType VisitLangListItem(LangListItem node)
     {
 
-        var a = manager.GetValue(node.ListId);
-        LangExpression result = node.Key.Accept(this);
+        return GetCollectionItem(manager.GetValue(node.ListId), node.Key.Accept(this), node);
+    }
 
-        // 检查是否是 AnyLangValue（类实例）且定义了 _getitem 方法
-        if (a is AnyLangValue anyValue)
+    private LangValueType GetCollectionItem(LangValueType? collection, LangValueType key, LangExpression node)
+    {
+        if (collection is AnyLangValue anyValue)
         {
-            var getitemMethods = anyValue.Metadata.MethodTable.LookupMethod("_getitem");
-            if (getitemMethods is not null && getitemMethods.Count > 0)
+            var methods = anyValue.Metadata.MethodTable.LookupMethod("_getitem");
+            if (methods is { Count: > 0 })
             {
-                // 创建一个 Instance 表达式来调用 _getitem 方法
-                var getitemCall = new Instance(
-                    new LangId("_getitem"),
-                    [result],
-                    [],
-                    node.Position
-                );
+                return anyValue.Dot(new Instance(new LangId("_getitem"), [key], [], node.Position), manager);
+            }
 
-                // 通过 Dot 操作调用方法
-                return anyValue.Dot(getitemCall, manager);
+            // JSON 对象同时保留成员访问和字符串键访问；普通类继续要求 _getitem。
+            if (anyValue.ClassId.IdName == "__JsonObject__")
+            {
+                if (key is not StringLangValue name)
+                {
+                    throw new TypeError(node, "string", key.GetType().Name);
+                }
+                return anyValue.InstanceData.TryGetValue(name.Value, out var value)
+                    ? value
+                    : throw new KeyError(node, name.Value);
             }
         }
 
-        if (a is ListLangValue list)
+        if (collection is DictionaryLangValue dictionary)
         {
-            if (result is not IntLangValue intResult) throw new TypeError(node, "IntValue", result.GetType().Name);
-            return list.Get(intResult);
+            return dictionary.Get(key);
         }
-
-        if (a is ArrayLangValue array)
+        if (key is not IntLangValue index)
         {
-            if (result is not IntLangValue i) throw new TypeError(node, "IntValue", result.GetType().Name);
-            return array.Get(i);
+            throw new TypeError(node, "IntValue", key.GetType().Name);
         }
-
-        if (a is DictionaryLangValue dir)
+        return collection switch
         {
-            if (result is not LangValueType keyResult) throw new TypeError(node, "ValueType", result.GetType().Name);
-            return dir.Get(keyResult);
-        }
-
-        if (a is StringLangValue str)
-        {
-            if (result is not IntLangValue intResult) throw new TypeError(node, "IntValue", result.GetType().Name);
-            return str.Get(intResult);
-        }
-
-        if (a is TupleLangValue tuple)
-        {
-            if (result is not IntLangValue intResult) throw new TypeError(node, "IntValue", result.GetType().Name);
-            return tuple.Get(intResult);
-        }
-
-        throw new InvalidOperationError(node, $"不支持的集合类型: {a?.GetType().Name ?? "null"}");
-    
-    
+            ListLangValue list => list.Get(index),
+            ArrayLangValue array => array.Get(index),
+            StringLangValue str => str.Get(index),
+            TupleLangValue tuple => tuple.Get(index),
+            _ => throw new InvalidOperationError(node, $"不支持的集合类型: {collection?.GetType().Name ?? "null"}")
+        };
     }
 
     // ==================== 异步和生成器相关节点 ====================

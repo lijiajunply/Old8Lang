@@ -36,19 +36,23 @@
 
 ## 阶段 4 集合验收中发现的既有缺口（2026-12-05）
 
-- [ ] **持久化 DLL 的泛型集合 TypeRef 被指向 System.Runtime**
+- [x] **持久化 DLL 的泛型集合 TypeRef 被指向 System.Runtime（2026-12-05 已修复）**
   - `items:list <- {1, 2}` / 字典字面量可编译为 DLL，但执行时分别报 `Could not load type 'System.Collections.Generic.List\`1'` / `Dictionary\`2` from `System.Runtime`；内存 IL 正常。
-  - 阶段 4 验收尝试的 5 条 DLL 语义案例中，4 条涉及原生泛型集合的案例失败，非集合接收者回退通过。候选关闭的同 HEAD 控制快照同样 4 失败 / 1 通过，日志见 `changes/2026-12-04-第二轮性能优化与长期稳定性/artifacts/stage4-completion/baseline-persisted-collections.txt`。本次不改 DLL 元数据规范化；阶段 6 完整 DLL 验收仍有此缺口。
+  - 阶段 4 验收尝试的 5 条 DLL 语义案例中，4 条涉及原生泛型集合的案例失败，非集合接收者回退通过。候选关闭的同 HEAD 控制快照同样 4 失败 / 1 通过，日志见 `changes/2026-12-04-第二轮性能优化与长期稳定性/artifacts/stage4-completion/baseline-persisted-collections.txt`。阶段 4 当时未改 DLL 元数据规范化，缺口保留至本次修复。
+  - **修复**：见 `changes/2026-12-05-集合验收缺口修复/`。按 TypeRef 选择实际导出该类型的框架合约，集合使用 System.Collections；全部 5 条集合语义案例在 DLL 加载及独立进程中通过。
   - 复跑：`dotnet run --project Old8Lang.App -- build-dll TestFiles/CompilerTests/stage4_dynamic_collections.old8 -o /tmp/stage4-dll/stage4.dll`，再 `dotnet /tmp/stage4-dll/stage4.dll`。
-- [ ] **解释器嵌套集合 JSON 往返及 AnyLangValue 索引缺口**
+- [x] **解释器嵌套集合 JSON 往返及 AnyLangValue 索引缺口（2026-12-05 已修复）**
   - `JsonDeserialize(JsonSerialize({"values": {1, "two", 3.5}, "pair": {"a": 7}}))` 在解释器报 `JSON反序列化失败: One of the identified items was in an invalid format`。平坦字典往返可通过；其反序列化结果直接取 `restored["a"]` 又报 `不支持的集合类型: AnyLangValue`。
-  - 证据：本 change `artifacts/stage4-completion/initial-regressions.txt`、`fixed-regressions.txt`、`semantic-tests.txt`；本次未改解释器/JSON 实现，专项保留平坦字典的 JsonCompare 往返与字典转类验证，不将嵌套往返计为通过。
-- [ ] **VM 闭包内向被捕获集合下标赋值时丢失捕获名**
+  - 证据：本 change `artifacts/stage4-completion/initial-regressions.txt`、`fixed-regressions.txt`、`semantic-tests.txt`；阶段 4 当时未改解释器/JSON 实现，仅验收了平坦字典的 JsonCompare 往返与字典转类。
+  - **修复**：修正小数读取、递归序列化和 JSON null 映射；JSON 对象支持字符串键索引及嵌套读取，保留普通类 `_getitem` 分派。嵌套/平坦对象、null、布尔与转义文本回归通过。
+- [x] **VM 闭包内向被捕获集合下标赋值时丢失捕获名（2026-12-05 已修复）**
   - 复现：`func run() -> int { calls:list <- {0}; next <- () -> { calls[0] <- calls[0] + 1; return calls[0] }; next(); return calls[0] }; result <- run()`。
-  - 解释器和内存 IL 通过，VM 在闭包中报 `名称 'calls' 未定义`。日志见本 change `artifacts/stage4-completion/semantic-tests-captured-index.txt`。本次未改 VM；单次求值正式回归改用显式集合形参，避免混入此捕获缺口。
+  - 解释器和内存 IL 通过，VM 在闭包中报 `名称 'calls' 未定义`。日志见本 change `artifacts/stage4-completion/semantic-tests-captured-index.txt`。阶段 4 当时未改 VM，单次求值回归使用显式集合形参。
+  - **修复**：闭包分析补齐索引接收者、键及赋值左侧的自由变量；连续修改、只写、只读、捕获键及嵌套集合回归通过。
 - [ ] **默认档 await 条件分支偶发返回空字符串，尚未稳定复现**
   - 阶段 4 首轮默认档 `AwaitInConditional_CompilesAndExecutesCorrectly` 期望 `slow`、实际空串（其余 7,563 通过 / 3 原有 Skip）。候选关闭和最终版本各三次单项独立进程均通过，完整默认档复跑 7,564 通过 / 3 Skip。
   - 保留 `artifacts/stage4-completion/default-tests.txt`、`await-conditional-{before,after}-r*.txt` 与 `default-tests-retry.txt`；未改 async 状态机，不将偶发失败视作已修复或已证明由本次引入。
+  - 2026-12-05 本次调查：新增 delay=0/1/10、每组 50 次双分支调用；原测试与新增 3 项在五轮独立进程均通过，默认档也通过。检查挂起/恢复路径未确定根因，未改 async 实现，保持未解决。日志见 `changes/2026-12-05-集合验收缺口修复/artifacts/await-repeat.txt`。
 
 ## 第二轮性能收尾后的候选（2026-12-05）
 
@@ -57,3 +61,9 @@
 - [ ] **共享 Channel 的包装/轮询和调度成本分析**：三轮 C# Native/ResourceManager/VM 共享与分片对照见同 change `artifacts/completion/channels-*.json`。原生共享队列同样出现竞争扩展平台；VM 分片收益不能透明应用到共享队列。保持消息路由/顺序、背压、取消与超时语义后，取得锁栈及等待归因再考虑引擎优化；当前 CPU/墙钟统计不等同于锁分析。
 - [ ] **读写锁多读者性能测试未达到预期重叠度，根因待查**：第二轮最终相关性能档首次 112 项中 111 通过，`ReadWriteLock_MultipleReaders_ExecutesCorrectly` 期望至少 2 个读者重叠、实际 1。脚本用 Sleep(400) 持读锁、主线程 Sleep(1000) 后读取，没有启动屏障或 Join 保证；本轮未改并发运行时代码，不将该次失败归因于锁实现，也不改断言放行。三次单项独立进程复跑均得到 1，仍失败；固定等待不足可能影响结果，但尚未证明它是唯一根因。首轮与后续隔离复跑保存在该 change `artifacts/completion/{related-performance-tests,readers-isolated-*}.txt`，最终结论见 test.md §15。
   - 2026-12-05 后续：测试改为持锁时用带超时的门闩证明三个读者同时进入，并 Join 传播线程错误；新用例多次通过。旧用例在本次复现时也通过，原失败的具体原因仍未确定，保留此项跟踪。
+
+## 集合缺口修复验收发现的其他问题（2026-12-05）
+
+- [ ] **JsonCompare 按原始文本比较字符串，等价转义写法会判为不等**
+  - `JsonCompareFunction.CompareJsonElements` 的字符串分支落到 `GetRawText()` 比较。例如 JSON 中 `\"` 与 `\u0022` 表示相同引号，但序列化前后的 JsonCompare 结果可能为 false。
+  - 本次转义字符串往返测试改用 `JsonElement.DeepEquals` 核对实际内容；保留 JsonCompare 原实现，另案处理。源码位置：`Old8Lang.Runtime/GlobalFunctions/Implementations/JsonFunction.cs` 的 `CompareJsonElements`。

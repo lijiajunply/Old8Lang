@@ -1,0 +1,7 @@
+source <- {"values": {1, "two", 3.5}, "pair": {"a": 7}}
+json <- JsonSerialize(source)
+restored <- JsonDeserialize(json)
+Assert.True(JsonCompare(json, JsonSerialize(restored)))
+Assert.Equal(7, restored["pair"]["a"])
+Assert.Equal(3.5, restored["values"][2])
+PrintLine("PASS")

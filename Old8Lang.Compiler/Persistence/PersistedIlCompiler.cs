@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.Reflection;
 using System.Reflection.Emit;
 using System.Reflection.Metadata;
@@ -217,6 +218,17 @@ public static class PersistedIlCompiler
     {
         var metadataBuilder = assemblyBuilder.GenerateMetadata(out var ilStream, out var mappedFieldData);
 
+        // 合约程序集必须先加入，确保最终表索引宽度在序列化时已经确定。
+        var contracts = new[] { Assembly.Load("System.Runtime"), Assembly.Load("System.Collections") }
+            .Select(assembly =>
+            {
+                var name = assembly.GetName();
+                var handle = metadataBuilder.AddAssemblyReference(
+                    metadataBuilder.GetOrAddString(name.Name!), name.Version!, default,
+                    metadataBuilder.GetOrAddBlob(name.GetPublicKeyToken()!), default, default);
+                return (Assembly: assembly, Handle: handle);
+            }).ToArray();
+
         var peHeaderBuilder = outputKind == DllOutputKind.ConsoleApplication
             ? PEHeaderBuilder.CreateExecutableHeader()
             : PEHeaderBuilder.CreateLibraryHeader();
@@ -236,129 +248,58 @@ public static class PersistedIlCompiler
         peBuilder.Serialize(peBlob);
 
         var peBytes = peBlob.ToArray();
-        NormalizeCoreLibAssemblyReference(peBytes);
+        NormalizeCoreLibTypeReferences(peBytes, contracts);
         File.WriteAllBytes(outputPath, peBytes);
     }
 
     /// <summary>
-    /// 将 PersistedAssemblyBuilder 发射的 System.Private.CoreLib 程序集引用
-    /// 按 ECMA-335 元数据规范原地规范化为 System.Runtime，使生成的 .dll 可被 Roslyn C# 项目直接引用。
+    /// 按类型选择框架合约；System.Runtime 不导出 List/Dictionary 等集合实现。
+    /// 无匹配合约的类型保留 CoreLib 引用，嵌套类型继续经其父 TypeRef 解析。
     /// </summary>
-    private static void NormalizeCoreLibAssemblyReference(byte[] peBytes)
+    private static void NormalizeCoreLibTypeReferences(
+        byte[] peBytes, (Assembly Assembly, AssemblyReferenceHandle Handle)[] contracts)
     {
-        ReadOnlySpan<byte> sysRuntimeToken = [0xb0, 0x3f, 0x5f, 0x7f, 0x11, 0xd5, 0x0a, 0x3a];
-        ReadOnlySpan<byte> coreLibNameBytes = "System.Private.CoreLib"u8;
-        ReadOnlySpan<byte> sysRuntimeNameBytes = "System.Runtime"u8;
+        using var stream = new MemoryStream(peBytes, writable: false);
+        using var peReader = new PEReader(stream);
+        var reader = peReader.GetMetadataReader();
+        int tableOffset = peReader.PEHeaders.MetadataStartOffset + reader.GetTableMetadataOffset(TableIndex.TypeRef);
+        int rowSize = reader.GetTableRowSize(TableIndex.TypeRef);
+        // ResolutionScope 是两位 tag 的 coded index：Module/ModuleRef/AssemblyRef/TypeRef。
+        bool wide = new[] { TableIndex.Module, TableIndex.ModuleRef, TableIndex.AssemblyRef, TableIndex.TypeRef }
+            .Any(table => reader.GetTableRowCount(table) >= (1 << 14));
 
-        int metadataStartOffset;
-        int stringsHeapOffset = -1;
-        int blobHeapOffset = -1;
-        int targetNameHeapOffset = -1;
-        int targetBlobHeapOffset = -1;
-
-        using (var ms = new MemoryStream(peBytes, writable: false))
-        using (var peReader = new PEReader(ms))
+        foreach (var handle in reader.TypeReferences)
         {
-            if (!peReader.HasMetadata) return;
-            var metadataReader = peReader.GetMetadataReader();
-            foreach (var handle in metadataReader.AssemblyReferences)
+            var reference = reader.GetTypeReference(handle);
+            if (reference.ResolutionScope.Kind != HandleKind.AssemblyReference)
             {
-                var aref = metadataReader.GetAssemblyReference(handle);
-                if (metadataReader.GetString(aref.Name) == "System.Private.CoreLib")
+                continue;
+            }
+            var scope = reader.GetAssemblyReference((AssemblyReferenceHandle)reference.ResolutionScope);
+            if (reader.GetString(scope.Name) != "System.Private.CoreLib")
+            {
+                continue;
+            }
+            string ns = reader.GetString(reference.Namespace);
+            string name = reader.GetString(reference.Name);
+            string fullName = string.IsNullOrEmpty(ns) ? name : $"{ns}.{name}";
+            foreach (var contract in contracts)
+            {
+                if (contract.Assembly.GetType(fullName, throwOnError: false) is null)
                 {
-                    targetNameHeapOffset = MetadataTokens.GetHeapOffset(aref.Name);
-                    if (!aref.PublicKeyOrToken.IsNil)
-                    {
-                        targetBlobHeapOffset = MetadataTokens.GetHeapOffset(aref.PublicKeyOrToken);
-                    }
-                    break;
+                    continue;
                 }
-            }
-
-            if (targetNameHeapOffset < 0) return;
-
-            var corHeader = peReader.PEHeaders.CorHeader;
-            if (corHeader == null) return;
-            if (!peReader.PEHeaders.TryGetDirectoryOffset(corHeader.MetadataDirectory, out metadataStartOffset))
-            {
-                return;
-            }
-
-            // 读取 ECMA-335 元数据根的流头，定位 #Strings 与 #Blob 堆的精确文件偏移
-            int pos = metadataStartOffset + 12; // Signature(4) + Major(2) + Minor(2) + Reserved(4)
-            int versionLen = BitConverter.ToInt32(peBytes, pos);
-            pos += 4 + versionLen;
-            pos += 2; // Flags
-            ushort streamCount = BitConverter.ToUInt16(peBytes, pos);
-            pos += 2;
-
-            for (int i = 0; i < streamCount; i++)
-            {
-                int streamOffset = BitConverter.ToInt32(peBytes, pos);
-                pos += 8; // offset(4) + size(4)
-
-                int nameStart = pos;
-                while (pos < peBytes.Length && peBytes[pos] != 0) pos++;
-                var streamName = System.Text.Encoding.ASCII.GetString(peBytes, nameStart, pos - nameStart);
-                pos++; // skip null terminator
-                while ((pos - metadataStartOffset) % 4 != 0) pos++; // 4-byte align
-
-                if (streamName == "#Strings")
+                int codedIndex = (MetadataTokens.GetRowNumber(contract.Handle) << 2) | 2;
+                int offset = tableOffset + (MetadataTokens.GetRowNumber(handle) - 1) * rowSize;
+                if (wide)
                 {
-                    stringsHeapOffset = metadataStartOffset + streamOffset;
+                    BinaryPrimitives.WriteInt32LittleEndian(peBytes.AsSpan(offset, 4), codedIndex);
                 }
-                else if (streamName == "#Blob")
+                else
                 {
-                    blobHeapOffset = metadataStartOffset + streamOffset;
+                    BinaryPrimitives.WriteUInt16LittleEndian(peBytes.AsSpan(offset, 2), checked((ushort)codedIndex));
                 }
-            }
-        }
-
-        if (stringsHeapOffset >= 0 && targetNameHeapOffset >= 0)
-        {
-            int fileNameOffset = stringsHeapOffset + targetNameHeapOffset;
-            if (peBytes.AsSpan(fileNameOffset, coreLibNameBytes.Length).SequenceEqual(coreLibNameBytes))
-            {
-                sysRuntimeNameBytes.CopyTo(peBytes.AsSpan(fileNameOffset, sysRuntimeNameBytes.Length));
-                peBytes.AsSpan(fileNameOffset + sysRuntimeNameBytes.Length,
-                    coreLibNameBytes.Length - sysRuntimeNameBytes.Length).Clear();
-            }
-        }
-
-        if (blobHeapOffset >= 0 && targetBlobHeapOffset >= 0)
-        {
-            int fileBlobOffset = blobHeapOffset + targetBlobHeapOffset;
-            // 读取 ECMA-335 压缩整数长度（1 字节 <= 127，2 字节 0x80..0xBF 表示 14 位长度）
-            int headerBytes;
-            int blobLen;
-            byte b0 = peBytes[fileBlobOffset];
-            if ((b0 & 0x80) == 0)
-            {
-                headerBytes = 1;
-                blobLen = b0;
-            }
-            else if ((b0 & 0xC0) == 0x80 && fileBlobOffset + 1 < peBytes.Length)
-            {
-                headerBytes = 2;
-                blobLen = ((b0 & 0x3F) << 8) | peBytes[fileBlobOffset + 1];
-            }
-            else
-            {
-                headerBytes = 0;
-                blobLen = 0;
-            }
-
-            if (blobLen == 8 && fileBlobOffset + headerBytes + 8 <= peBytes.Length)
-            {
-                sysRuntimeToken.CopyTo(peBytes.AsSpan(fileBlobOffset + headerBytes, 8));
-            }
-            else if (blobLen > 8 && fileBlobOffset + headerBytes + blobLen <= peBytes.Length)
-            {
-                var sysRuntimePubKey = Assembly.Load("System.Runtime").GetName().GetPublicKey();
-                if (sysRuntimePubKey is not null && sysRuntimePubKey.Length == blobLen)
-                {
-                    sysRuntimePubKey.AsSpan().CopyTo(peBytes.AsSpan(fileBlobOffset + headerBytes, blobLen));
-                }
+                break;
             }
         }
     }

@@ -1,5 +1,6 @@
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
+using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Statement;
 using Old8Lang.LangParser;
@@ -112,6 +113,8 @@ public class ClosureCaptureAnalyzer
             {
                 _localVariables.Add(setStmt.Id.IdName);
             }
+            // 索引/成员赋值读取接收者和键，不会声明一个同名局部变量。
+            AnalyzeNode(setStmt.LeftExpression);
             // 分析右侧表达式
             AnalyzeNode(setStmt.Value);
             return;
@@ -155,6 +158,34 @@ public class ClosureCaptureAnalyzer
         if (node is LangId id)
         {
             _capturedVariables.Add(id.IdName);
+            return;
+        }
+
+        if (node is IndexExpression index)
+        {
+            AnalyzeNode(index.Target);
+            AnalyzeNode(index.Key);
+            return;
+        }
+
+        if (node is NestedIndexExpression nestedIndex)
+        {
+            AnalyzeNode(nestedIndex.Target);
+            AnalyzeNode(nestedIndex.Index);
+            return;
+        }
+
+        if (node is LangListItem listItem)
+        {
+            AnalyzeNode(listItem.ListId);
+            AnalyzeNode(listItem.Key);
+            return;
+        }
+
+        if (node is NestedIndexAccess nestedAccess)
+        {
+            AnalyzeNode(nestedAccess.BaseExpression);
+            AnalyzeNode(nestedAccess.NestedIndex);
             return;
         }
 

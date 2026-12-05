@@ -152,11 +152,13 @@ public class Stage4CollectionOptimizationTests
         Assert.IsType<OverflowException>(error.InnerException);
     }
 
-    // 集合本体的持久化泛型类型引用有独立既有缺口（Todo）；这里验证新分派入口
-    // 对非集合接收者的回退和 int/object 加法在两类 DLL 执行边界均可用。
+    // 集合语义案例与非集合回退均覆盖 DLL 加载和独立进程两类执行边界。
     public static IEnumerable<object[]> PersistedBoundaryCases()
     {
-        yield return SemanticCases().Single(c => ((string)c[0]).Contains("class Bag"));
+        foreach (var semanticCase in SemanticCases())
+        {
+            yield return semanticCase;
+        }
         yield return ["""
             func value() -> object { return 3 }
             func sum() -> int {

@@ -1,4 +1,3 @@
-using System.Text;
 using System.Text.Json;
 using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.AST.Expression.Intermediates;
@@ -23,10 +22,14 @@ public static class AnyValueFuncStatic
         return element.ValueKind switch
         {
             JsonValueKind.String => new StringLangValue(element.GetString() ?? ""),
-            JsonValueKind.Number => new IntLangValue(element.GetInt32()),
+            JsonValueKind.Number => element.TryGetInt32(out var integer)
+                ? new IntLangValue(integer)
+                : LangValueType.ObjToValue(element.TryGetInt64(out var longInteger)
+                    ? (object)longInteger
+                    : element.GetDouble()),
             JsonValueKind.True => new BoolLangValue(true),
             JsonValueKind.False => new BoolLangValue(),
-            JsonValueKind.Null => new VoidLangValue(),
+            JsonValueKind.Null => new NullLangValue(),
             JsonValueKind.Array => new ArrayLangValue(
                 element.EnumerateArray().Select(x => GetJsonElement(x, node)).ToList()),
             JsonValueKind.Undefined => new VoidLangValue(),
@@ -42,19 +45,8 @@ public static class AnyValueFuncStatic
     /// <returns>包含JSON表示的StringLangValue</returns>
     public static StringLangValue ToJson(this AnyLangValue type)
     {
-        var builder = new StringBuilder();
-        builder.Append('{');
-        var i = 0;
-        foreach (var (key, value) in type.InstanceData)
-        {
-            if (value is FuncLangValue or Instance or NativeAnyLangValue or NativeStaticAny
-                or VoidLangValue) continue;
-            builder.Append($"{(i == 0 ? "" : ",")}\"{key}\":{value}");
-            i++;
-        }
-
-        builder.Append('}');
-        return new StringLangValue(builder.ToString());
+        return new StringLangValue(
+            Old8Lang.GlobalFunctions.Implementations.JsonSerializeFunction.SerializeValueForIl(type));
     }
 
     /// <summary>

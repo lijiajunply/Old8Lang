@@ -212,6 +212,9 @@ public class CliDllCompilationTests : IDisposable
                 return a * b
             }
 
+            func makeItems() -> list { return {1, 2} }
+            func countItems(items:list) -> int { return items.Count() }
+
             class Greeter {
                 public prefix: string <- "Hello"
 
@@ -268,6 +271,8 @@ public class CliDllCompilationTests : IDisposable
 
         File.WriteAllText(Path.Combine(csDir, "Program.cs"), """
             var prod = Old8Interop.Exports.multiply(6, 7);
+            System.Collections.Generic.List<object> items = Old8Interop.Exports.makeItems();
+            Console.WriteLine($"items={Old8Interop.Exports.countItems(items)}");
             var g = new Greeter();
             g.init("Hi");
             Console.WriteLine($"prod={prod}");
@@ -277,6 +282,7 @@ public class CliDllCompilationTests : IDisposable
         var (exitCode, stdout, stderr) = RunDotnet($"run --project \"{csprojPath}\" --nologo", csDir);
         Assert.True(exitCode == 0, $"C# 引用 Old8Lang DLL 运行失败 (rc={exitCode}):\nSTDOUT:\n{stdout}\nSTDERR:\n{stderr}");
         Assert.Contains("prod=42", stdout);
+        Assert.Contains("items=2", stdout);
         Assert.Contains("msg=Hi, CSharp!", stdout);
     }
 
