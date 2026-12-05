@@ -18,7 +18,8 @@ public sealed class ClosureEnvironment
     private const int FrozenLookupThreshold = 6;
 
     private readonly string[] _capturedNames;
-    private readonly UpValueCell[] _capturedCells;
+    private readonly UpValueCell[]? _capturedCells;
+    private readonly UpValueCell? _singleCell;
     private readonly FrozenDictionary<string, int>? _frozenNameToIndex;
     private Dictionary<string, int>? _nameToIndex;
 
@@ -90,7 +91,23 @@ public sealed class ClosureEnvironment
 
         _capturedNames = capturedNames;
         _capturedCells = capturedCells;
+        _singleCell = capturedCells.Length == 1 ? capturedCells[0] : null;
         _frozenNameToIndex = prebuiltFrozenIndex;
+        Parent = parent;
+    }
+
+    /// <summary>
+    /// 单捕获变量专用构造：直接内联单个 <see cref="UpValueCell"/>，避免每次创建闭包分配 <c>new UpValueCell[1]</c>。
+    /// </summary>
+    internal ClosureEnvironment(
+        string[] singleCapturedNameArray,
+        UpValueCell singleCell,
+        ClosureEnvironment? parent)
+    {
+        _capturedNames = singleCapturedNameArray;
+        _capturedCells = null;
+        _singleCell = singleCell;
+        _frozenNameToIndex = null;
         Parent = parent;
     }
 
@@ -178,7 +195,7 @@ public sealed class ClosureEnvironment
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public UpValueCell GetLocalCell(int index)
     {
-        return _capturedCells[index];
+        return _capturedCells is not null ? _capturedCells[index] : _singleCell!;
     }
 
     /// <summary>
@@ -187,7 +204,48 @@ public sealed class ClosureEnvironment
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public VmValue GetLocalVmValue(int index)
     {
-        return _capturedCells[index].Value;
+        return (_capturedCells is not null ? _capturedCells[index] : _singleCell!).Value;
+    }
+
+    /// <summary>
+    /// 通过指令缓存的槽位提示 O(1) 读取本层捕获变量（命中时零字典查找、零装箱）。
+    /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public bool TryGetLocalVmValueByHint(int slotHint, string variableName, out VmValue value)
+    {
+        var names = _capturedNames;
+        if ((uint)slotHint < (uint)names.Length)
+        {
+            var slotName = names[slotHint];
+            if (ReferenceEquals(slotName, variableName) || string.Equals(slotName, variableName, StringComparison.Ordinal))
+            {
+                value = (_capturedCells is not null ? _capturedCells[slotHint] : _singleCell!).Value;
+                return true;
+            }
+        }
+
+        value = default;
+        return false;
+    }
+
+    /// <summary>
+    /// 通过指令缓存的槽位提示 O(1) 写回本层捕获变量（命中时零字典查找、零装箱）。
+    /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public bool TrySetLocalVmValueByHint(int slotHint, string variableName, VmValue value)
+    {
+        var names = _capturedNames;
+        if ((uint)slotHint < (uint)names.Length)
+        {
+            var slotName = names[slotHint];
+            if (ReferenceEquals(slotName, variableName) || string.Equals(slotName, variableName, StringComparison.Ordinal))
+            {
+                (_capturedCells is not null ? _capturedCells[slotHint] : _singleCell!).Value = value;
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>
@@ -196,7 +254,7 @@ public sealed class ClosureEnvironment
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public object? GetLocalValue(int index)
     {
-        return _capturedCells[index].ObjectValue;
+        return (_capturedCells is not null ? _capturedCells[index] : _singleCell!).ObjectValue;
     }
 
     /// <summary>
@@ -208,7 +266,7 @@ public sealed class ClosureEnvironment
         {
             if (current.TryGetLocalIndex(variableName, out var index))
             {
-                cell = current._capturedCells[index];
+                cell = current._capturedCells is not null ? current._capturedCells[index] : current._singleCell!;
                 return true;
             }
         }
@@ -282,7 +340,7 @@ public sealed class ClosureEnvironment
         var merged = Parent?.SnapshotToDictionary() ?? new Dictionary<string, object?>();
         for (var i = 0; i < _capturedNames.Length; i++)
         {
-            merged[_capturedNames[i]] = _capturedCells[i].ObjectValue;
+            merged[_capturedNames[i]] = (_capturedCells is not null ? _capturedCells[i] : _singleCell!).ObjectValue;
         }
 
         return merged;

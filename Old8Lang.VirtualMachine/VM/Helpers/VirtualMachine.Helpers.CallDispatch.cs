@@ -53,8 +53,10 @@ public partial class VirtualMachine
         ClosureEnvironment? closureEnvironment,
         ConstantPool? closureConstantPool,
         Instruction instruction,
-        bool skipReceiverTypeCheck = false)
+        bool skipReceiverTypeCheck = false,
+        VmStack? stack = null)
     {
+        var evalStack = stack ?? Stack;
         var locals = RentLocalsBuffer(function.LocalCount);
         var fastFrame = RentCallFrame(function, locals, function.LocalCount, usesPooledLocals: function.LocalCount > 0);
         fastFrame.ClosureEnvironment = closureEnvironment;
@@ -63,37 +65,47 @@ public partial class VirtualMachine
         var hasFastTypeChecks = function.ParameterTypes.Count > 0 && fastTypeKinds.Length >= argCount;
         if (function.LocalCount >= argCount)
         {
-            for (var i = argCount - 1; i >= 0; i--)
+            if (!hasFastTypeChecks)
             {
-                var argValue = Stack.Pop();
-                fastFrame.Locals[i] = argValue;
-
-                if (!hasFastTypeChecks || (i == 0 && skipReceiverTypeCheck))
+                for (var i = argCount - 1; i >= 0; i--)
                 {
-                    continue;
+                    locals[i] = evalStack.Pop();
                 }
-
-                var fastTypeKind = fastTypeKinds[i];
-                if (fastTypeKind == FunctionMetadata.FastParameterTypeKind.None)
+            }
+            else
+            {
+                for (var i = argCount - 1; i >= 0; i--)
                 {
-                    continue;
-                }
+                    var argValue = evalStack.Pop();
+                    locals[i] = argValue;
 
-                bool matched = fastTypeKind == FunctionMetadata.FastParameterTypeKind.Other
-                    ? CheckTypeMatch(function.ParameterTypes[i], argValue)
-                    : FastTypeMatches(fastTypeKind, argValue);
+                    if (i == 0 && skipReceiverTypeCheck)
+                    {
+                        continue;
+                    }
 
-                if (!matched)
-                {
-                    var expectedType = function.ParameterTypes[i];
-                    var actualType = GetValueTypeName(argValue);
-                    var paramName = i < function.Parameters.Count ? function.Parameters[i] : $"参数{i}";
-                    throw new TypeError(
-                        GetPosition(instruction),
-                        expectedType,
-                        actualType,
-                        $"参数 '{paramName}' 类型不匹配"
-                    );
+                    var fastTypeKind = fastTypeKinds[i];
+                    if (fastTypeKind == FunctionMetadata.FastParameterTypeKind.None)
+                    {
+                        continue;
+                    }
+
+                    bool matched = fastTypeKind == FunctionMetadata.FastParameterTypeKind.Other
+                        ? CheckTypeMatch(function.ParameterTypes[i], argValue)
+                        : FastTypeMatches(fastTypeKind, argValue);
+
+                    if (!matched)
+                    {
+                        var expectedType = function.ParameterTypes[i];
+                        var actualType = GetValueTypeName(argValue);
+                        var paramName = i < function.Parameters.Count ? function.Parameters[i] : $"参数{i}";
+                        throw new TypeError(
+                            GetPosition(instruction),
+                            expectedType,
+                            actualType,
+                            $"参数 '{paramName}' 类型不匹配"
+                        );
+                    }
                 }
             }
         }
@@ -101,10 +113,10 @@ public partial class VirtualMachine
         {
             for (var i = argCount - 1; i >= 0; i--)
             {
-                var argValue = Stack.Pop();
+                var argValue = evalStack.Pop();
                 if (i < function.LocalCount)
                 {
-                    fastFrame.Locals[i] = argValue;
+                    locals[i] = argValue;
                 }
 
                 if (!hasFastTypeChecks || (i == 0 && skipReceiverTypeCheck))
@@ -137,7 +149,7 @@ public partial class VirtualMachine
             }
         }
 
-        ExecuteFrame(fastFrame);
+        ExecuteFrame(fastFrame, evalStack);
         return true;
     }
 

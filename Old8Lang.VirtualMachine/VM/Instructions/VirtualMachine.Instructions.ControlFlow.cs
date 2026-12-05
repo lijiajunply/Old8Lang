@@ -181,6 +181,14 @@ public partial class VirtualMachine
                             ? ClosureEnvironment.Empty
                             : new ClosureEnvironment([], [], null, frame.ClosureEnvironment);
                     }
+                    else if (captureOperands.Length == 1)
+                    {
+                        var singleCell = UpValueCell.Box(ref frame.Locals[captureOperands[0]]);
+                        cachedClosureEnv = new ClosureEnvironment(
+                            template.LocalCapturedNames,
+                            singleCell,
+                            frame.ClosureEnvironment);
+                    }
                     else
                     {
                         var cells = new UpValueCell[captureOperands.Length];

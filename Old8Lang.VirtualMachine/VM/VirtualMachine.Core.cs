@@ -488,7 +488,7 @@ public partial class VirtualMachine : IVirtualMachine
         ArrayPool<VmValue>.Shared.Return(frame.Locals, clearArray: false);
     }
 
-    private void ExecuteFrameLoop(CallFrame frame)
+    private void ExecuteFrameLoop(CallFrame frame, VmStack? cachedStack = null)
     {
         var function = frame.Function;
         var instructionArray = function.GetInstructionArray();
@@ -497,7 +497,7 @@ public partial class VirtualMachine : IVirtualMachine
         // 同一次 ExecuteFrameLoop 内当前线程与常量池不会变化，把它们提到循环外，
         // 同时将 try/catch 外提到热 while 循环之外、使用 Instruction[] 与局部寄存器 ip，
         // 让 RyuJIT 在热循环内保持寄存器分配并消除逐指令的堆字段写入与 List 索引器开销。
-        var stack = Stack;
+        var stack = cachedStack ?? Stack;
         var locals = frame.Locals;
         var constantPool = frame.ConstantPool ?? _bytecodeFile.ConstantPool;
         var closureEnv = frame.ClosureEnvironment is { IsEmpty: false } env ? env : null;
@@ -565,6 +565,20 @@ public partial class VirtualMachine : IVirtualMachine
                         // 闭包环境优先：捕获了同名变量的帧必须读闭包里的值，不能走槽位缓存。
                         if (closureEnv != null)
                         {
+                            int hint = instruction.CachedClosureSlotIndex;
+                            if (hint >= 0 && closureEnv.TryGetLocalVmValueByHint(hint, varName, out var hintedVal))
+                            {
+                                stack.Push(hintedVal);
+                                continue;
+                            }
+
+                            if (closureEnv.TryGetLocalIndex(varName, out var foundIdx))
+                            {
+                                instruction.CachedClosureSlotIndex = foundIdx;
+                                stack.Push(closureEnv.GetLocalVmValue(foundIdx));
+                                continue;
+                            }
+
                             stack.Push(ResolveGlobalVmValue(closureEnv, varName, instruction));
                             continue;
                         }
@@ -597,7 +611,20 @@ public partial class VirtualMachine : IVirtualMachine
                             continue;
                         }
 
-                        // 被闭包捕获的名字写进共享单元；否则写全局表。
+                        int hint = instruction.CachedClosureSlotIndex;
+                        if (hint >= 0 && closureEnv.TrySetLocalVmValueByHint(hint, varName, globalValue))
+                        {
+                            continue;
+                        }
+
+                        if (closureEnv.TryGetLocalIndex(varName, out var foundIdx))
+                        {
+                            instruction.CachedClosureSlotIndex = foundIdx;
+                            closureEnv.GetLocalCell(foundIdx).Value = globalValue;
+                            continue;
+                        }
+
+                        // 被父级闭包捕获的名字写进共享单元；否则写全局表。
                         if (!closureEnv.TrySetVmValue(varName, globalValue))
                         {
                             SetGlobalVmValue(varName, globalValue);
@@ -1162,6 +1189,52 @@ public partial class VirtualMachine : IVirtualMachine
                         break;
                     }
 
+                    case OpCode.MakeClosure:
+                    {
+                        if (instruction.InlineCache is MakeClosureTemplateCache template &&
+                            template.OwnerId == _globalsOwnerId)
+                        {
+                            var captureOperands = template.LocalCaptureOperands;
+                            ClosureEnvironment cachedClosureEnv;
+                            if (captureOperands.Length == 0)
+                            {
+                                cachedClosureEnv = frame.ClosureEnvironment == null
+                                    ? ClosureEnvironment.Empty
+                                    : new ClosureEnvironment([], [], null, frame.ClosureEnvironment);
+                            }
+                            else if (captureOperands.Length == 1)
+                            {
+                                var singleCell = UpValueCell.Box(ref locals[captureOperands[0]]);
+                                cachedClosureEnv = new ClosureEnvironment(
+                                    template.LocalCapturedNames,
+                                    singleCell,
+                                    frame.ClosureEnvironment);
+                            }
+                            else
+                            {
+                                var cells = new UpValueCell[captureOperands.Length];
+                                for (int i = 0; i < captureOperands.Length; i++)
+                                {
+                                    cells[i] = UpValueCell.Box(ref locals[captureOperands[i]]);
+                                }
+
+                                cachedClosureEnv = new ClosureEnvironment(
+                                    template.LocalCapturedNames,
+                                    cells,
+                                    template.FrozenIndex,
+                                    frame.ClosureEnvironment);
+                            }
+
+                            stack.PushRef(new ClosureValue(template.Function, cachedClosureEnv));
+                            continue;
+                        }
+
+                        frame.IP = ip;
+                        ExecuteInstruction(instruction, frame);
+                        ip = frame.IP;
+                        continue;
+                    }
+
                     case OpCode.Call:
                     {
                         frame.IP = ip;
@@ -1178,7 +1251,8 @@ public partial class VirtualMachine : IVirtualMachine
                                     cachedFn.TryGetPositionalFastCallTypeKinds(callCache.ArgCount, out var fnKinds))
                                 {
                                     TryInvokeResolvedFunctionPositionalFastFromStack(
-                                        cachedFn, callCache.ArgCount, fnKinds, null, null, instruction);
+                                        cachedFn, callCache.ArgCount, fnKinds, null, null, instruction,
+                                        stack: stack);
                                     continue;
                                 }
 
@@ -1189,7 +1263,8 @@ public partial class VirtualMachine : IVirtualMachine
                                 {
                                     TryInvokeResolvedFunctionPositionalFastFromStack(
                                         cachedCl.Function, callCache.ArgCount, clKinds,
-                                        cachedCl.CapturedVariables, cachedCl.ConstantPool, instruction);
+                                        cachedCl.CapturedVariables, cachedCl.ConstantPool, instruction,
+                                        stack: stack);
                                     continue;
                                 }
                             }
@@ -1230,7 +1305,7 @@ public partial class VirtualMachine : IVirtualMachine
                                     }
 
                                     stack.PopDiscard();
-                                    ExecuteFrame(fastFrame);
+                                    ExecuteFrame(fastFrame, stack);
                                     continue;
                                 }
 
@@ -1252,7 +1327,7 @@ public partial class VirtualMachine : IVirtualMachine
                                     }
 
                                     stack.PopDiscard();
-                                    ExecuteFrame(fastFrame);
+                                    ExecuteFrame(fastFrame, stack);
                                     continue;
                                 }
                             }
@@ -1288,7 +1363,8 @@ public partial class VirtualMachine : IVirtualMachine
                                             null,
                                             cachedEntry.ModuleConstantPool,
                                             instruction,
-                                            skipReceiverTypeCheck: true))
+                                            skipReceiverTypeCheck: true,
+                                            stack: stack))
                                     {
                                         continue;
                                     }
@@ -1358,18 +1434,22 @@ public partial class VirtualMachine : IVirtualMachine
         }
     }
 
-    private void ExecuteFrame(CallFrame frame)
+    private void ExecuteFrame(CallFrame frame, VmStack? cachedStack = null)
     {
+        var stack = cachedStack ?? Stack;
         var callStack = CallStack;
         callStack.Push(frame);
-        OnFrameEnter(frame);
+        if (_toolingEnabled)
+        {
+            OnFrameEnter(frame);
+        }
         try
         {
-            ExecuteFrameLoop(frame);
+            ExecuteFrameLoop(frame, stack);
 
             if (!frame.LeftReturnValue)
             {
-                Stack.PushRef(VoidLangValue.Instance);
+                stack.PushRef(VoidLangValue.Instance);
             }
         }
         finally
@@ -1383,7 +1463,10 @@ public partial class VirtualMachine : IVirtualMachine
             }
             finally
             {
-                OnFrameExit(frame);
+                if (_toolingEnabled)
+                {
+                    OnFrameExit(frame);
+                }
                 callStack.Pop();
                 ReturnLocalsBuffer(frame);
                 ReturnCallFrame(frame);

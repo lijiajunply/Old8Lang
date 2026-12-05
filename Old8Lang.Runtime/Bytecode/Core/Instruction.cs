@@ -51,6 +51,12 @@ public class Instruction
     internal VM.GlobalSlot? CachedGlobalSlot;
 
     /// <summary>
+    /// 闭包环境局部槽位索引提示（仅 <c>LoadGlobal</c> / <c>StoreGlobal</c> 在闭包帧内使用）。
+    /// 纯整数索引，不持有任何对象引用，命中时通过变量名比对校验，跨宿主与跨线程安全。
+    /// </summary>
+    internal int CachedClosureSlotIndex = -1;
+
+    /// <summary>
     /// 通用内联缓存槽（运行时按需填充，不参与序列化）。
     /// 供 GetField / SetField / CallMethod / Call / CallNative 等指令缓存分派元数据。
     /// </summary>
