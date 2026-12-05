@@ -90,3 +90,14 @@
   - `PerformanceEvolutionTests.DetailedMonitoring_ShouldTrackFunctionAllocationAndMemoryHistory` 在完整默认档与相关项筛选中均失败于第 69 行 `metrics.TotalAllocatedBytes > 0`；其手工记录函数分配 3072 B 的断言通过。最终完整默认档复跑 7591 通过 / 3 Skip / 0 失败，故保留为偶发问题。
   - 本任务未修改监控实现或该测试，尚未做旧版本对照，不宣称由本次引入或已确定根因。按无关问题规则单独记录；日志见 `changes/2026-12-05-Todo既有缺口修复/artifacts/`。
   - **修复**：根因是非精确 `GC.GetTotalAllocatedBytes(false)` 在本机按块刷新且不含当前线程未刷新的分配；独立探针 3,000 个短监控窗口中原实现 2,803 次差值为 0，同窗口精确模式 0 次。`PerformanceMonitor` 的汇总基线/结束值改用 `precise: true`，趋势采样保留独立的非精确基线，避免 MemoryHistory 被精确基线压成 0；新增 200 次会话重复回归。修复后监控 0/3,000 为 0，非精确原始窗口仍有 1,824/3,000 为 0，精确窗口 0/3,000。证据：`changes/2026-12-05-Todo剩余六项推进/artifacts/{monitor-probe,priority-baseline,priority-fixed}.txt`。
+
+## 第三轮性能与确定性验证发现的其他问题（2026-12-05）
+
+- [ ] **IL 模式原生 List.Add 无并发保护**：B1 已修 VM `OpCode.CallMethod` 快路径与 `ListAddMethod` 慢路径的并发丢写（解释器原本加锁，VM 现与之一致），但 IL 端 `Old8Lang.Compiler/OperationHelpers/DotOperatorILHelper.cs` 的 `InvokeDynamicObjectMethod1` 与 `ListAddMethod.EmitNativeListAdd` 仍直接调用 `List.Add`/`IList.Add`。未在 B1 中改 Compiler 层；若集合 Add 的线程安全约定同样适用于 IL，需另行修复并回归。
+- [ ] **VM 其他原生集合写操作并发未保护**：`VirtualMachine.Core.cs` 中 `OpCode.SetIndex` 对 `List<object?>` 的下标赋值、`ListClearMethod`/`ListRemoveAtMethod` 等原生 `IList` 分支仍未加锁。本轮只修 B1 证据覆盖的 Add；若共享集合写入约定扩展，需逐项评估。
+- [ ] **barrier 其他固定等待用例仍有计时风险**：`CyclicBarrierGetWaitingCount_BasicUsage_ReturnsCount`、`CyclicBarrierAwaitTimeout_Success_ReturnsTrue` 仍依赖 Sleep 或较短超时观测中间状态，未纳入本轮 Join 改造；在本轮 12 项 barrier 用例多次执行中未失败，保留跟踪。
+- [x] **起点性能档 `CountDownLatch_MultipleWaiters_ExecutesCorrectly` 偶发 expected 3 actual 2（2026-12-05 已归因，观测失败由 B1 修复覆盖）**
+  - **来源**：A1 起点 clean worktree（提交 `b16e21ae`）完整性能档 165/166，失败项即此用例（`VMConcurrencyCountDownLatchTests.cs:333`）；同版本独立重复 10 次为 8 通过 / 2 失败。
+  - **归因**：3 个 waiter 并发对 VM 列表字面量执行 `results.Add(id)`，与 B1 共享列表丢写同根因；非 latch 计数语义错误。
+  - **验证**：B1 修复后同项 10/10、完整性能档 166/166（仅单次全量 + 10 次单测，不构成概率保证）。证据 `changes/2026-12-05-第三轮性能与确定性验证/artifacts/determinism/countdown-repeats.log` 与 `artifacts/baseline/results-perf-prefix-canonical/`。
+  - **未做**：用例仍以 `Sleep(250)` 等待 waiter 完成，未改 Join/有界等待；其它 CountDownLatch 交错场景未做专项矩阵，按 B2/B3 范围另行处理。

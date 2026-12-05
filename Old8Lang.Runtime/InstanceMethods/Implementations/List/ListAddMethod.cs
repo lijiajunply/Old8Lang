@@ -157,7 +157,11 @@ public class ListAddMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
         if (instance is System.Collections.IList list)
         {
             var item = arguments[0];
-            list.Add(item);
+            lock (list)
+            {
+                list.Add(item);
+            }
+
             return item;
         }
 

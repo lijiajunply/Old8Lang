@@ -1,0 +1,66 @@
+// B1 对照组 3：完成同步 + 无数据竞态收集
+// 每个 worker 只写自己的轨迹列表；另有原子阶段计数在 barrier 返回后校验
+// 「全部参与者已到达当前阶段」。循环 100 次小规模生命周期。
+total <- 0
+failed <- 0
+
+func worker(id:int, barrierId:int, events:list, phase1:int, phase2:int, violations:int) -> void {
+    events.Add("Phase1-" + id.ToStr())
+    AtomicIntIncrement(phase1)
+    CyclicBarrierAwait(barrierId)
+    if AtomicIntGet(phase1) != 3 {
+        AtomicIntIncrement(violations)
+    }
+
+    events.Add("Phase2-" + id.ToStr())
+    AtomicIntIncrement(phase2)
+    CyclicBarrierAwait(barrierId)
+    if AtomicIntGet(phase2) != 3 {
+        AtomicIntIncrement(violations)
+    }
+
+    events.Add("Phase3-" + id.ToStr())
+}
+
+for i in [1~100] {
+    barrier <- CyclicBarrierCreate(3)
+    e1 <- {}
+    e2 <- {}
+    e3 <- {}
+    phase1 <- AtomicIntCreate(0)
+    phase2 <- AtomicIntCreate(0)
+    violations <- AtomicIntCreate(0)
+
+    t1 <- spawn(worker, 1, barrier, e1, phase1, phase2, violations)
+    t2 <- spawn(worker, 2, barrier, e2, phase1, phase2, violations)
+    t3 <- spawn(worker, 3, barrier, e3, phase1, phase2, violations)
+
+    t1.Start()
+    t2.Start()
+    t3.Start()
+    t1.Join()
+    t2.Join()
+    t3.Join()
+
+    if e1.Count() != 3 || e2.Count() != 3 || e3.Count() != 3 {
+        failed <- failed + 1
+    } else if e1[0] != "Phase1-1" || e1[1] != "Phase2-1" || e1[2] != "Phase3-1" {
+        failed <- failed + 1
+    } else if e2[0] != "Phase1-2" || e2[1] != "Phase2-2" || e2[2] != "Phase3-2" {
+        failed <- failed + 1
+    } else if e3[0] != "Phase1-3" || e3[1] != "Phase2-3" || e3[2] != "Phase3-3" {
+        failed <- failed + 1
+    }
+
+    if AtomicIntGet(violations) != 0 {
+        failed <- failed + 1
+    }
+
+    CyclicBarrierDispose(barrier)
+    AtomicIntDispose(phase1)
+    AtomicIntDispose(phase2)
+    AtomicIntDispose(violations)
+    total <- total + 1
+}
+
+PrintLine("total=" + total.ToStr() + " failed=" + failed.ToStr())

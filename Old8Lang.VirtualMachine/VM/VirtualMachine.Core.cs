@@ -1385,7 +1385,21 @@ public partial class VirtualMachine : IVirtualMachine
                                         {
                                             var itemVal = stack.Pop();
                                             stack.PopDiscard();
-                                            listObj.Add(itemVal.ToObject());
+                                            var item = itemVal.ToObject();
+                                            // 与解释器 ListLangValue.Add 的锁语义保持一致：并发模式下
+                                            // List<T> 的 _size 读改写在多线程 Add 时会丢失元素。
+                                            if (_globalsState.IsConcurrent)
+                                            {
+                                                lock (listObj)
+                                                {
+                                                    listObj.Add(item);
+                                                }
+                                            }
+                                            else
+                                            {
+                                                listObj.Add(item);
+                                            }
+
                                             stack.Push(itemVal);
                                             continue;
                                         }

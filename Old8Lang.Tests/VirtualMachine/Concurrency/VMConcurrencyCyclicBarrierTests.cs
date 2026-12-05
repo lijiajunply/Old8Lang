@@ -25,7 +25,7 @@ public class VMConcurrencyCyclicBarrierTests
         try
         {
             var vm = new VM(bytecodeFile);
-            vm.Execute();
+            ExecuteWithin(vm);
             return stringWriter.ToString().Trim();
         }
         finally
@@ -76,6 +76,17 @@ public class VMConcurrencyCyclicBarrierTests
         Assert.Equal(5, result);
     }
 
+    private static void ExecuteWithin(VM vm, int timeoutSeconds = 20)
+    {
+        var execution = Task.Run(vm.Execute);
+        if (!execution.Wait(TimeSpan.FromSeconds(timeoutSeconds)))
+        {
+            throw new TimeoutException($"VM 执行超过 {timeoutSeconds}s 未完成，可能存在未释放的 barrier 或线程。");
+        }
+
+        execution.GetAwaiter().GetResult();
+    }
+
     [Fact]
     public void CyclicBarrierAwait_AllParticipantsArrive_Unblocks()
     {
@@ -96,8 +107,10 @@ public class VMConcurrencyCyclicBarrierTests
             t1.Start()
             t2.Start()
             t3.Start()
+            t1.Join()
+            t2.Join()
+            t3.Join()
 
-            Sleep(500)
             CyclicBarrierDispose(barrier)
         ";
 
@@ -218,10 +231,12 @@ public class VMConcurrencyCyclicBarrierTests
                 }
             }
 
-            spawn(worker).Start()
-            spawn(worker).Start()
-
-            Sleep(500)
+            t1 <- spawn(worker)
+            t2 <- spawn(worker)
+            t1.Start()
+            t2.Start()
+            t1.Join()
+            t2.Join()
 
             result <- AtomicIntGet(counter)
             CyclicBarrierDispose(barrier)
@@ -231,7 +246,7 @@ public class VMConcurrencyCyclicBarrierTests
         // Act
         var bytecodeFile = CompileHelper.CompileToBytecode(code);
         var vm = new VM(bytecodeFile);
-        vm.Execute();
+        ExecuteWithin(vm);
 
         // Assert
         var result = vm.GetGlobalVariable("result");
@@ -264,44 +279,108 @@ public class VMConcurrencyCyclicBarrierTests
     [Fact]
     public void CyclicBarrier_PhaseCoordination_ExecutesCorrectly()
     {
-        // Arrange
+        // Arrange：每个 worker 只写自己的轨迹列表，避免共享列表并发写；
+        // 原子阶段计数校验「全体到达后 barrier 才放行」。
         var code = @"
             barrier <- CyclicBarrierCreate(3)
-            results <- {}
+            e1 <- {}
+            e2 <- {}
+            e3 <- {}
+            p1 <- AtomicIntCreate(0)
+            p2 <- AtomicIntCreate(0)
+            violations <- AtomicIntCreate(0)
 
-            func worker(id:int) -> void {
-                results.Add(""Phase1-"" + id.ToStr())
-                CyclicBarrierAwait(barrier)
+            func worker(id:int, barrierId:int, events:list, phase1:int, phase2:int, violationCount:int) -> void {
+                events.Add(""Phase1-"" + id.ToStr())
+                AtomicIntIncrement(phase1)
+                CyclicBarrierAwait(barrierId)
+                if AtomicIntGet(phase1) != 3 {
+                    AtomicIntIncrement(violationCount)
+                }
 
-                results.Add(""Phase2-"" + id.ToStr())
-                CyclicBarrierAwait(barrier)
+                events.Add(""Phase2-"" + id.ToStr())
+                AtomicIntIncrement(phase2)
+                CyclicBarrierAwait(barrierId)
+                if AtomicIntGet(phase2) != 3 {
+                    AtomicIntIncrement(violationCount)
+                }
 
-                results.Add(""Phase3-"" + id.ToStr())
+                events.Add(""Phase3-"" + id.ToStr())
             }
 
-            t1 <- spawn(() -> worker(1))
-            t2 <- spawn(() -> worker(2))
-            t3 <- spawn(() -> worker(3))
+            t1 <- spawn(worker, 1, barrier, e1, p1, p2, violations)
+            t2 <- spawn(worker, 2, barrier, e2, p1, p2, violations)
+            t3 <- spawn(worker, 3, barrier, e3, p1, p2, violations)
 
             t1.Start()
             t2.Start()
             t3.Start()
+            t1.Join()
+            t2.Join()
+            t3.Join()
 
-            Sleep(500)
-
-            result <- results.Count()
+            ok <- e1.Count() == 3 && e2.Count() == 3 && e3.Count() == 3 && e1[0] == ""Phase1-1"" && e1[1] == ""Phase2-1"" && e1[2] == ""Phase3-1"" && e2[0] == ""Phase1-2"" && e2[1] == ""Phase2-2"" && e2[2] == ""Phase3-2"" && e3[0] == ""Phase1-3"" && e3[1] == ""Phase2-3"" && e3[2] == ""Phase3-3"" && AtomicIntGet(violations) == 0
             CyclicBarrierDispose(barrier)
+            AtomicIntDispose(p1)
+            AtomicIntDispose(p2)
+            AtomicIntDispose(violations)
         ";
 
         // Act
         var bytecodeFile = CompileHelper.CompileToBytecode(code);
         var vm = new VM(bytecodeFile);
-        vm.Execute();
+        ExecuteWithin(vm);
 
         // Assert
-        var result = vm.GetGlobalVariable("result");
+        var result = vm.GetGlobalVariable("ok");
         Assert.NotNull(result);
-        Assert.Equal(9, result); // 3 workers * 3 phases = 9
+        Assert.True((bool)result);
+    }
+
+    [Fact]
+    public void CyclicBarrier_ConcurrentSharedListAdds_NoLostWrites()
+    {
+        // Arrange：3 个 worker 并发向同一列表各 Add 200 个元素，Join 后必须为 600。
+        // 该用例锁定 VM 原生 List.Add 的并发写安全（曾丢失更新导致 9→8）。
+        var code = @"
+            total <- 0
+            failed <- 0
+
+            func adder(id:int, results:list) -> void {
+                for i in [1~200] {
+                    results.Add(id.ToStr() + ""-"" + i.ToStr())
+                }
+            }
+
+            for i in [1~20] {
+                results <- {}
+
+                t1 <- spawn(adder, 1, results)
+                t2 <- spawn(adder, 2, results)
+                t3 <- spawn(adder, 3, results)
+
+                t1.Start()
+                t2.Start()
+                t3.Start()
+                t1.Join()
+                t2.Join()
+                t3.Join()
+
+                if results.Count() != 600 {
+                    failed <- failed + 1
+                }
+                total <- total + 1
+            }
+        ";
+
+        // Act
+        var bytecodeFile = CompileHelper.CompileToBytecode(code);
+        var vm = new VM(bytecodeFile);
+        ExecuteWithin(vm);
+
+        // Assert
+        Assert.Equal(20, vm.GetGlobalVariable("total"));
+        Assert.Equal(0, vm.GetGlobalVariable("failed"));
     }
 
     [Fact]
@@ -341,12 +420,21 @@ public class VMConcurrencyCyclicBarrierTests
                 }
             }
 
-            for i in [1~5] {
-                t <- spawn(worker)
-                t.Start()
-            }
-
-            Sleep(1000)
+            t1 <- spawn(worker)
+            t2 <- spawn(worker)
+            t3 <- spawn(worker)
+            t4 <- spawn(worker)
+            t5 <- spawn(worker)
+            t1.Start()
+            t2.Start()
+            t3.Start()
+            t4.Start()
+            t5.Start()
+            t1.Join()
+            t2.Join()
+            t3.Join()
+            t4.Join()
+            t5.Join()
 
             result <- AtomicIntGet(counter)
             CyclicBarrierDispose(barrier)
@@ -356,7 +444,7 @@ public class VMConcurrencyCyclicBarrierTests
         // Act
         var bytecodeFile = CompileHelper.CompileToBytecode(code);
         var vm = new VM(bytecodeFile);
-        vm.Execute();
+        ExecuteWithin(vm);
 
         // Assert
         var result = vm.GetGlobalVariable("result");

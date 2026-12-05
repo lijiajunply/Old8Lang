@@ -1,0 +1,100 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="4b195908-db9b-4374-9810-8677327b92cc" name="@lijiajundeMac-mini 2026-12-05 22:00:37" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-12-05T22:00:37.4762550+08:00" queuing="2026-12-05T22:00:37.4762550+08:00" start="2026-12-05T22:00:36.3478530+08:00" finish="2026-12-05T22:00:37.5517200+08:00" />
+  <TestSettings name="default" id="18bef009-2f67-42bb-bc47-2f508da80036">
+    <Deployment runDeploymentRoot="_lijiajundeMac-mini_2026-12-05_22_00_37" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="7712fccf-3aba-49b3-89df-da7398340bf5" testId="129d8458-9abe-ea9a-eecd-6f5a10e7ff24" testName="Old8Lang.Tests.VirtualMachine.Concurrency.VMConcurrencyCyclicBarrierTests.CyclicBarrier_ConcurrentSharedListAdds_NoLostWrites" computerName="lijiajundeMac-mini" duration="00:00:00.0309049" startTime="2026-12-05T22:00:37.5015060+08:00" endTime="2026-12-05T22:00:37.5323870+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="7712fccf-3aba-49b3-89df-da7398340bf5" />
+    <UnitTestResult executionId="4f226bc3-ff7c-44c4-862a-ee7213551604" testId="f0a49af6-6804-32fe-1c64-8528efe44e8d" testName="Old8Lang.Tests.VirtualMachine.Concurrency.VMConcurrencyCyclicBarrierTests.CyclicBarrierAwait_AllParticipantsArrive_Unblocks" computerName="lijiajundeMac-mini" duration="00:00:00.0137410" startTime="2026-12-05T22:00:37.4307530+08:00" endTime="2026-12-05T22:00:37.4445620+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="4f226bc3-ff7c-44c4-862a-ee7213551604" />
+    <UnitTestResult executionId="35b79289-2f77-489e-9e7a-1f22998e5f73" testId="879d4117-7475-dfe6-96d7-da24c67a4b8a" testName="Old8Lang.Tests.VirtualMachine.Concurrency.VMConcurrencyCyclicBarrierTests.CyclicBarrier_WithUsing_DisposesAutomatically" computerName="lijiajundeMac-mini" duration="00:00:00.0103969" startTime="2026-12-05T22:00:37.4000600+08:00" endTime="2026-12-05T22:00:37.4099400+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="35b79289-2f77-489e-9e7a-1f22998e5f73" />
+    <UnitTestResult executionId="8e769832-7226-4594-a779-52c3a933898c" testId="21868f1f-81a6-0d7c-d661-9f87d6183492" testName="Old8Lang.Tests.VirtualMachine.Concurrency.VMConcurrencyCyclicBarrierTests.CyclicBarrier_SingleParticipant_PassesImmediately" computerName="lijiajundeMac-mini" duration="00:00:00.0515114" startTime="2026-12-05T22:00:36.9258770+08:00" endTime="2026-12-05T22:00:36.9794590+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="8e769832-7226-4594-a779-52c3a933898c" />
+    <UnitTestResult executionId="1f5c205e-4657-4408-9b8a-bf1d46dd6cfa" testId="a7e263a6-0a0d-b940-0473-092487a9f7ce" testName="Old8Lang.Tests.VirtualMachine.Concurrency.VMConcurrencyCyclicBarrierTests.CyclicBarrierCreate_BasicUsage_ExecutesCorrectly" computerName="lijiajundeMac-mini" duration="00:00:00.0014666" startTime="2026-12-05T22:00:37.4295060+08:00" endTime="2026-12-05T22:00:37.4305260+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="1f5c205e-4657-4408-9b8a-bf1d46dd6cfa" />
+    <UnitTestResult executionId="3eed45ea-b72f-4865-81cc-e77dcd44e9fa" testId="7b65ab37-e412-0d1d-bba8-384023bb6a25" testName="Old8Lang.Tests.VirtualMachine.Concurrency.VMConcurrencyCyclicBarrierTests.CyclicBarrier_Reusable_ExecutesCorrectly" computerName="lijiajundeMac-mini" duration="00:00:00.0008296" startTime="2026-12-05T22:00:37.4456120+08:00" endTime="2026-12-05T22:00:37.4463750+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="3eed45ea-b72f-4865-81cc-e77dcd44e9fa" />
+    <UnitTestResult executionId="957a0bcd-4ed3-4cec-a5a3-b06e332444aa" testId="67dce56e-2055-62a5-585f-dd1fa0cd0127" testName="Old8Lang.Tests.VirtualMachine.Concurrency.VMConcurrencyCyclicBarrierTests.CyclicBarrierGetWaitingCount_BasicUsage_ReturnsCount" computerName="lijiajundeMac-mini" duration="00:00:00.3159842" startTime="2026-12-05T22:00:36.9829020+08:00" endTime="2026-12-05T22:00:37.2958460+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="957a0bcd-4ed3-4cec-a5a3-b06e332444aa" />
+    <UnitTestResult executionId="48985fce-fb61-41a1-993b-8f870e727f78" testId="f87db5e8-a11a-c704-6594-d779efbcc7cf" testName="Old8Lang.Tests.VirtualMachine.Concurrency.VMConcurrencyCyclicBarrierTests.CyclicBarrierAwaitTimeout_Timeout_ReturnsFalse" computerName="lijiajundeMac-mini" duration="00:00:00.1032048" startTime="2026-12-05T22:00:37.2970930+08:00" endTime="2026-12-05T22:00:37.3994200+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="48985fce-fb61-41a1-993b-8f870e727f78" />
+    <UnitTestResult executionId="39a6872b-2943-48ef-88c3-37e8d916dbc0" testId="7cc4222d-f5c7-565a-d487-09a975d56e87" testName="Old8Lang.Tests.VirtualMachine.Concurrency.VMConcurrencyCyclicBarrierTests.CyclicBarrier_StressTest_ExecutesCorrectly" computerName="lijiajundeMac-mini" duration="00:00:00.0188108" startTime="2026-12-05T22:00:37.4103450+08:00" endTime="2026-12-05T22:00:37.4289600+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="39a6872b-2943-48ef-88c3-37e8d916dbc0" />
+    <UnitTestResult executionId="3fad7077-2372-4c40-b18d-3770f24dd4e3" testId="b5a82b68-b174-16fd-b2fb-ba9d511c7e5d" testName="Old8Lang.Tests.VirtualMachine.Concurrency.VMConcurrencyCyclicBarrierTests.CyclicBarrierGetParticipantCount_BasicUsage_ReturnsCount" computerName="lijiajundeMac-mini" duration="00:00:00.0008781" startTime="2026-12-05T22:00:37.4449180+08:00" endTime="2026-12-05T22:00:37.4454860+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="3fad7077-2372-4c40-b18d-3770f24dd4e3" />
+    <UnitTestResult executionId="35ce40c5-5e61-40dd-8727-37ae04ff3f26" testId="572bd807-8bdf-773d-8cbf-a60c0c1c0e81" testName="Old8Lang.Tests.VirtualMachine.Concurrency.VMConcurrencyCyclicBarrierTests.CyclicBarrier_PhaseCoordination_ExecutesCorrectly" computerName="lijiajundeMac-mini" duration="00:00:00.0032561" startTime="2026-12-05T22:00:37.4983110+08:00" endTime="2026-12-05T22:00:37.5014170+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="35ce40c5-5e61-40dd-8727-37ae04ff3f26" />
+    <UnitTestResult executionId="f13df550-5098-4ce9-b8e7-6600ef04160a" testId="66add6d1-8914-bbbc-f707-c5555fd07024" testName="Old8Lang.Tests.VirtualMachine.Concurrency.VMConcurrencyCyclicBarrierTests.CyclicBarrierAwaitTimeout_Success_ReturnsTrue" computerName="lijiajundeMac-mini" duration="00:00:00.0516020" startTime="2026-12-05T22:00:37.4631360+08:00" endTime="2026-12-05T22:00:37.4981140+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="f13df550-5098-4ce9-b8e7-6600ef04160a" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="Old8Lang.Tests.VirtualMachine.Concurrency.VMConcurrencyCyclicBarrierTests.CyclicBarrierGetParticipantCount_BasicUsage_ReturnsCount" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="b5a82b68-b174-16fd-b2fb-ba9d511c7e5d">
+      <Execution id="3fad7077-2372-4c40-b18d-3770f24dd4e3" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.VirtualMachine.Concurrency.VMConcurrencyCyclicBarrierTests" name="CyclicBarrierGetParticipantCount_BasicUsage_ReturnsCount" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.VirtualMachine.Concurrency.VMConcurrencyCyclicBarrierTests.CyclicBarrier_SingleParticipant_PassesImmediately" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="21868f1f-81a6-0d7c-d661-9f87d6183492">
+      <Execution id="8e769832-7226-4594-a779-52c3a933898c" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.VirtualMachine.Concurrency.VMConcurrencyCyclicBarrierTests" name="CyclicBarrier_SingleParticipant_PassesImmediately" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.VirtualMachine.Concurrency.VMConcurrencyCyclicBarrierTests.CyclicBarrier_StressTest_ExecutesCorrectly" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="7cc4222d-f5c7-565a-d487-09a975d56e87">
+      <Execution id="39a6872b-2943-48ef-88c3-37e8d916dbc0" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.VirtualMachine.Concurrency.VMConcurrencyCyclicBarrierTests" name="CyclicBarrier_StressTest_ExecutesCorrectly" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.VirtualMachine.Concurrency.VMConcurrencyCyclicBarrierTests.CyclicBarrierAwaitTimeout_Success_ReturnsTrue" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="66add6d1-8914-bbbc-f707-c5555fd07024">
+      <Execution id="f13df550-5098-4ce9-b8e7-6600ef04160a" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.VirtualMachine.Concurrency.VMConcurrencyCyclicBarrierTests" name="CyclicBarrierAwaitTimeout_Success_ReturnsTrue" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.VirtualMachine.Concurrency.VMConcurrencyCyclicBarrierTests.CyclicBarrier_ConcurrentSharedListAdds_NoLostWrites" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="129d8458-9abe-ea9a-eecd-6f5a10e7ff24">
+      <Execution id="7712fccf-3aba-49b3-89df-da7398340bf5" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.VirtualMachine.Concurrency.VMConcurrencyCyclicBarrierTests" name="CyclicBarrier_ConcurrentSharedListAdds_NoLostWrites" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.VirtualMachine.Concurrency.VMConcurrencyCyclicBarrierTests.CyclicBarrierCreate_BasicUsage_ExecutesCorrectly" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="a7e263a6-0a0d-b940-0473-092487a9f7ce">
+      <Execution id="1f5c205e-4657-4408-9b8a-bf1d46dd6cfa" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.VirtualMachine.Concurrency.VMConcurrencyCyclicBarrierTests" name="CyclicBarrierCreate_BasicUsage_ExecutesCorrectly" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.VirtualMachine.Concurrency.VMConcurrencyCyclicBarrierTests.CyclicBarrier_PhaseCoordination_ExecutesCorrectly" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="572bd807-8bdf-773d-8cbf-a60c0c1c0e81">
+      <Execution id="35ce40c5-5e61-40dd-8727-37ae04ff3f26" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.VirtualMachine.Concurrency.VMConcurrencyCyclicBarrierTests" name="CyclicBarrier_PhaseCoordination_ExecutesCorrectly" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.VirtualMachine.Concurrency.VMConcurrencyCyclicBarrierTests.CyclicBarrierGetWaitingCount_BasicUsage_ReturnsCount" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="67dce56e-2055-62a5-585f-dd1fa0cd0127">
+      <Execution id="957a0bcd-4ed3-4cec-a5a3-b06e332444aa" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.VirtualMachine.Concurrency.VMConcurrencyCyclicBarrierTests" name="CyclicBarrierGetWaitingCount_BasicUsage_ReturnsCount" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.VirtualMachine.Concurrency.VMConcurrencyCyclicBarrierTests.CyclicBarrierAwait_AllParticipantsArrive_Unblocks" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="f0a49af6-6804-32fe-1c64-8528efe44e8d">
+      <Execution id="4f226bc3-ff7c-44c4-862a-ee7213551604" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.VirtualMachine.Concurrency.VMConcurrencyCyclicBarrierTests" name="CyclicBarrierAwait_AllParticipantsArrive_Unblocks" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.VirtualMachine.Concurrency.VMConcurrencyCyclicBarrierTests.CyclicBarrier_Reusable_ExecutesCorrectly" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="7b65ab37-e412-0d1d-bba8-384023bb6a25">
+      <Execution id="3eed45ea-b72f-4865-81cc-e77dcd44e9fa" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.VirtualMachine.Concurrency.VMConcurrencyCyclicBarrierTests" name="CyclicBarrier_Reusable_ExecutesCorrectly" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.VirtualMachine.Concurrency.VMConcurrencyCyclicBarrierTests.CyclicBarrierAwaitTimeout_Timeout_ReturnsFalse" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="f87db5e8-a11a-c704-6594-d779efbcc7cf">
+      <Execution id="48985fce-fb61-41a1-993b-8f870e727f78" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.VirtualMachine.Concurrency.VMConcurrencyCyclicBarrierTests" name="CyclicBarrierAwaitTimeout_Timeout_ReturnsFalse" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.VirtualMachine.Concurrency.VMConcurrencyCyclicBarrierTests.CyclicBarrier_WithUsing_DisposesAutomatically" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="879d4117-7475-dfe6-96d7-da24c67a4b8a">
+      <Execution id="35b79289-2f77-489e-9e7a-1f22998e5f73" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.VirtualMachine.Concurrency.VMConcurrencyCyclicBarrierTests" name="CyclicBarrier_WithUsing_DisposesAutomatically" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="129d8458-9abe-ea9a-eecd-6f5a10e7ff24" executionId="7712fccf-3aba-49b3-89df-da7398340bf5" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="f0a49af6-6804-32fe-1c64-8528efe44e8d" executionId="4f226bc3-ff7c-44c4-862a-ee7213551604" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="879d4117-7475-dfe6-96d7-da24c67a4b8a" executionId="35b79289-2f77-489e-9e7a-1f22998e5f73" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="21868f1f-81a6-0d7c-d661-9f87d6183492" executionId="8e769832-7226-4594-a779-52c3a933898c" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="a7e263a6-0a0d-b940-0473-092487a9f7ce" executionId="1f5c205e-4657-4408-9b8a-bf1d46dd6cfa" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="7b65ab37-e412-0d1d-bba8-384023bb6a25" executionId="3eed45ea-b72f-4865-81cc-e77dcd44e9fa" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="67dce56e-2055-62a5-585f-dd1fa0cd0127" executionId="957a0bcd-4ed3-4cec-a5a3-b06e332444aa" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="f87db5e8-a11a-c704-6594-d779efbcc7cf" executionId="48985fce-fb61-41a1-993b-8f870e727f78" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="7cc4222d-f5c7-565a-d487-09a975d56e87" executionId="39a6872b-2943-48ef-88c3-37e8d916dbc0" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="b5a82b68-b174-16fd-b2fb-ba9d511c7e5d" executionId="3fad7077-2372-4c40-b18d-3770f24dd4e3" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="572bd807-8bdf-773d-8cbf-a60c0c1c0e81" executionId="35ce40c5-5e61-40dd-8727-37ae04ff3f26" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="66add6d1-8914-bbbc-f707-c5555fd07024" executionId="f13df550-5098-4ce9-b8e7-6600ef04160a" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Results Not in a List" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="All Loaded Results" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Completed">
+    <Counters total="12" executed="12" passed="12" failed="0" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v4.0.1+0f7d528729 (64-bit .NET 10.0.0)
+[xUnit.net 00:00:00.12]   Discovering: Old8Lang.Tests
+[xUnit.net 00:00:00.36]   Discovered:  Old8Lang.Tests
+[xUnit.net 00:00:00.38]   Starting:    Old8Lang.Tests
+[xUnit.net 00:00:01.00]   Finished:    Old8Lang.Tests
+</StdOut>
+    </Output>
+  </ResultSummary>
+</TestRun>

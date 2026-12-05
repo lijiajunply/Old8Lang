@@ -1,0 +1,40 @@
+// B1 对照组 2：完成同步 + 原共享列表
+// 去除固定等待，Start 全部 worker 后 Join 再计数；循环 100 次小规模生命周期。
+// 若仍出现 final<9，则说明共享列表并发写不安全（不能据 Join 保证写安全）。
+total <- 0
+failed <- 0
+
+func worker(id:int, barrierId:int, results:list) -> void {
+    results.Add("Phase1-" + id.ToStr())
+    CyclicBarrierAwait(barrierId)
+
+    results.Add("Phase2-" + id.ToStr())
+    CyclicBarrierAwait(barrierId)
+
+    results.Add("Phase3-" + id.ToStr())
+}
+
+for i in [1~100] {
+    barrier <- CyclicBarrierCreate(3)
+    results <- {}
+
+    t1 <- spawn(worker, 1, barrier, results)
+    t2 <- spawn(worker, 2, barrier, results)
+    t3 <- spawn(worker, 3, barrier, results)
+
+    t1.Start()
+    t2.Start()
+    t3.Start()
+    t1.Join()
+    t2.Join()
+    t3.Join()
+
+    if results.Count() != 9 {
+        failed <- failed + 1
+    }
+
+    CyclicBarrierDispose(barrier)
+    total <- total + 1
+}
+
+PrintLine("total=" + total.ToStr() + " failed=" + failed.ToStr())

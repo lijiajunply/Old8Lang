@@ -1,0 +1,38 @@
+// B1 对照组 1：原样控制（Sleep 观测），控制窗口外 Join 追踪最终完成
+// 与旧测试相同的共享列表写法和 500ms 固定等待，但读完后 Join 全部 worker，
+// 用于区分「主线程读取过早」与「并发写最终丢失」。
+barrier <- CyclicBarrierCreate(3)
+results <- {}
+
+func worker(id:int) -> void {
+    results.Add("Phase1-" + id.ToStr())
+    CyclicBarrierAwait(barrier)
+
+    results.Add("Phase2-" + id.ToStr())
+    CyclicBarrierAwait(barrier)
+
+    results.Add("Phase3-" + id.ToStr())
+}
+
+t1 <- spawn(() -> worker(1))
+t2 <- spawn(() -> worker(2))
+t3 <- spawn(() -> worker(3))
+
+t1.Start()
+t2.Start()
+t3.Start()
+
+Sleep(500)
+observed <- results.Count()
+alive1 <- t1.IsAlive()
+alive2 <- t2.IsAlive()
+alive3 <- t3.IsAlive()
+
+t1.Join()
+t2.Join()
+t3.Join()
+finalCount <- results.Count()
+CyclicBarrierDispose(barrier)
+
+PrintLine("observed=" + observed.ToStr() + " final=" + finalCount.ToStr() +
+          " alive=" + alive1.ToStr() + "," + alive2.ToStr() + "," + alive3.ToStr())
