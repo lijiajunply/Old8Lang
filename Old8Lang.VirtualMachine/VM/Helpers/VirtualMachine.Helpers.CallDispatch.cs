@@ -153,6 +153,79 @@ public partial class VirtualMachine
         return true;
     }
 
+    /// <summary>
+    /// 类构造函数内联缓存命中后的零装箱快速路径：直接按预计算布局分配对象，
+    /// 并从求值栈将构造参数直接写入池化 init 帧的 Locals[1..argCount]。
+    /// </summary>
+    private void InvokeClassConstructorFastFromStack(
+        ClassConstructorInlineCache ctorCache,
+        Instruction instruction,
+        VmStack stack)
+    {
+        var obj = AllocateObjectInstanceFromLayout(ctorCache.Class, ctorCache.Layout);
+        var initMethod = ctorCache.InitMethod;
+        if (initMethod == null)
+        {
+            stack.PushRef(obj);
+            return;
+        }
+
+        var initFunc = initMethod.Function;
+        int argCount = ctorCache.ArgCount;
+        var locals = RentLocalsBuffer(initFunc.LocalCount);
+        var initFrame = RentCallFrame(initFunc, locals, initFunc.LocalCount, usesPooledLocals: initFunc.LocalCount > 0);
+        if (initFunc.LocalCount > 0)
+        {
+            locals[0] = VmValue.FromReference(obj);
+        }
+
+        var fastTypeKinds = ctorCache.InitFastParamKinds!;
+        var hasFastTypeChecks = initFunc.ParameterTypes.Count > 0 && fastTypeKinds.Length >= argCount + 1;
+
+        for (int i = argCount; i >= 1; i--)
+        {
+            var argValue = stack.Pop();
+            if (i < initFunc.LocalCount)
+            {
+                locals[i] = argValue;
+            }
+
+            if (!hasFastTypeChecks)
+            {
+                continue;
+            }
+
+            var fastTypeKind = fastTypeKinds[i];
+            if (fastTypeKind == FunctionMetadata.FastParameterTypeKind.None)
+            {
+                continue;
+            }
+
+            bool matched = fastTypeKind == FunctionMetadata.FastParameterTypeKind.Other
+                ? CheckTypeMatch(initFunc.ParameterTypes[i], argValue)
+                : FastTypeMatches(fastTypeKind, argValue);
+
+            if (!matched)
+            {
+                ReturnLocalsBuffer(initFrame);
+                ReturnCallFrame(initFrame);
+                var expectedType = initFunc.ParameterTypes[i];
+                var actualType = GetValueTypeName(argValue);
+                var paramName = i < initFunc.Parameters.Count ? initFunc.Parameters[i] : $"参数{i}";
+                throw new TypeError(
+                    GetPosition(instruction),
+                    expectedType,
+                    actualType,
+                    $"参数 '{paramName}' 类型不匹配"
+                );
+            }
+        }
+
+        ExecuteFrame(initFrame, stack);
+        stack.PopDiscard(); // 丢弃 init 的 void 返回值
+        stack.PushRef(obj);
+    }
+
     private void ExecuteCallInstruction(Instruction instruction, CallFrame frame)
     {
         var operands = (object[])instruction.Operand!;
@@ -232,6 +305,29 @@ public partial class VirtualMachine
             }
             if (TryResolveClassByName(funcName, out var classMetadata))
             {
+                if (frame.ClosureEnvironment is null or { IsEmpty: true } &&
+                    !_globals.ContainsKey(funcName) &&
+                    !classMetadata.IsAbstract &&
+                    !classMetadata.IsInterface &&
+                    !classMetadata.IsMixin)
+                {
+                    var layout = GetOrBuildClassLayout(classMetadata, _bytecodeFile);
+                    var initMethod = classMetadata.Methods.FirstOrDefault(static m => m.Name == "init");
+                    if (initMethod == null && argCount == 0)
+                    {
+                        instruction.InlineCache = new ClassConstructorInlineCache(
+                            classMetadata, layout, null, null, 0, _globalsOwnerId);
+                    }
+                    else if (initMethod != null &&
+                             !initMethod.Function.IsAsync &&
+                             !initMethod.Function.IsGenerator &&
+                             initMethod.Function.TryGetPositionalFastCallTypeKinds(argCount + 1, out var initKinds))
+                    {
+                        instruction.InlineCache = new ClassConstructorInlineCache(
+                            classMetadata, layout, initMethod, initKinds, argCount, _globalsOwnerId);
+                    }
+                }
+
                 var obj = CreateObjectInstance(classMetadata, fallbackArgs);
                 Stack.PushRef(obj);
                 return;

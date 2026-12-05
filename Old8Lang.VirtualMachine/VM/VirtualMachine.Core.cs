@@ -1270,6 +1270,14 @@ public partial class VirtualMachine : IVirtualMachine
                             }
                         }
 
+                        if (closureEnv == null &&
+                            instruction.InlineCache is ClassConstructorInlineCache ctorCache &&
+                            ctorCache.OwnerId == _globalsOwnerId)
+                        {
+                            InvokeClassConstructorFastFromStack(ctorCache, instruction, stack);
+                            continue;
+                        }
+
                         ExecuteCallInstruction(instruction, frame);
                         ip = frame.IP;
                         continue;
@@ -1341,32 +1349,88 @@ public partial class VirtualMachine : IVirtualMachine
                     case OpCode.CallMethod:
                     {
                         frame.IP = ip;
-                        if (instruction.InlineCache is MethodCallInlineCache methodCache &&
-                            instruction.Operand is object[] callOperands &&
-                            callOperands.Length == 2)
+                        if (instruction.Operand is object[] callOperands && callOperands.Length == 2)
                         {
                             int argCount = (int)callOperands[0];
                             if (stack.Count >= argCount)
                             {
                                 var receiverVal = stack.PeekAt(argCount - 1);
-                                if (receiverVal.Kind == VmValueKind.Object &&
-                                    receiverVal.ObjectRef is BytecodeObjectInstance cachedObj &&
-                                    cachedObj.Metadata is { } cachedClassMeta)
+                                if (receiverVal.Kind == VmValueKind.Object)
                                 {
-                                    var cachedEntry = methodCache.Lookup(cachedClassMeta, _globalsOwnerId);
-                                    if (cachedEntry is { CanFastPositional: true } &&
-                                        cachedEntry.ExpectedArgCount == argCount &&
-                                        TryInvokeResolvedFunctionPositionalFastFromStack(
-                                            cachedEntry.Method.Function,
-                                            argCount,
-                                            cachedEntry.FastParamKinds!,
-                                            null,
-                                            cachedEntry.ModuleConstantPool,
-                                            instruction,
-                                            skipReceiverTypeCheck: true,
-                                            stack: stack))
+                                    var receiverObj = receiverVal.ObjectRef;
+                                    if (receiverObj is BytecodeObjectInstance cachedObj &&
+                                        instruction.InlineCache is MethodCallInlineCache methodCache &&
+                                        cachedObj.Metadata is { } cachedClassMeta)
                                     {
-                                        continue;
+                                        var cachedEntry = methodCache.Lookup(cachedClassMeta, _globalsOwnerId);
+                                        if (cachedEntry is { CanFastPositional: true } &&
+                                            cachedEntry.ExpectedArgCount == argCount &&
+                                            TryInvokeResolvedFunctionPositionalFastFromStack(
+                                                cachedEntry.Method.Function,
+                                                argCount,
+                                                cachedEntry.FastParamKinds!,
+                                                null,
+                                                cachedEntry.ModuleConstantPool,
+                                                instruction,
+                                                skipReceiverTypeCheck: true,
+                                                stack: stack))
+                                        {
+                                            continue;
+                                        }
+                                    }
+                                    else if (receiverObj is List<object?> listObj)
+                                    {
+                                        var mName = (string)callOperands[1];
+                                        if (argCount == 2 && (mName == "Add" || mName == "add"))
+                                        {
+                                            var itemVal = stack.Pop();
+                                            stack.PopDiscard();
+                                            listObj.Add(itemVal.ToObject());
+                                            stack.Push(itemVal);
+                                            continue;
+                                        }
+
+                                        if (argCount == 1 && (mName == "Count" || mName == "Length"))
+                                        {
+                                            stack.PopDiscard();
+                                            stack.PushInt(listObj.Count);
+                                            continue;
+                                        }
+
+                                        if (argCount == 1 && mName == "IsEmpty")
+                                        {
+                                            stack.PopDiscard();
+                                            stack.PushBool(listObj.Count == 0);
+                                            continue;
+                                        }
+                                    }
+                                    else if (receiverObj is string strObj)
+                                    {
+                                        var mName = (string)callOperands[1];
+                                        if (argCount == 1 && mName == "Length")
+                                        {
+                                            stack.PopDiscard();
+                                            stack.PushInt(strObj.Length);
+                                            continue;
+                                        }
+                                    }
+                                    else if (receiverObj is Dictionary<object, object?> dictObj)
+                                    {
+                                        var mName = (string)callOperands[1];
+                                        if (argCount == 1 && (mName == "Count" || mName == "Length"))
+                                        {
+                                            stack.PopDiscard();
+                                            stack.PushInt(dictObj.Count);
+                                            continue;
+                                        }
+
+                                        if (argCount == 2 && mName == "ContainsKey")
+                                        {
+                                            var keyObj = stack.PopObject();
+                                            stack.PopDiscard();
+                                            stack.PushBool(keyObj != null && dictObj.ContainsKey(keyObj));
+                                            continue;
+                                        }
                                     }
                                 }
                             }
@@ -1376,6 +1440,128 @@ public partial class VirtualMachine : IVirtualMachine
                         ExecuteInstruction(instruction, frame);
                         ip = frame.IP;
                         break;
+                    }
+
+                    case OpCode.GetIndex:
+                    {
+                        if (stack.Count >= 2)
+                        {
+                            var idxVal = stack.Peek();
+                            var colVal = stack.PeekAt(1);
+                            if (colVal.Kind == VmValueKind.Object)
+                            {
+                                var colObj = colVal.ObjectRef;
+                                if (colObj is List<object?> list && idxVal.Kind == VmValueKind.Int)
+                                {
+                                    int idx = idxVal.AsInt;
+                                    if (idx < 0) idx += list.Count;
+                                    if ((uint)idx < (uint)list.Count)
+                                    {
+                                        stack.PopDiscard();
+                                        stack.PopDiscard();
+                                        stack.PushObject(list[idx]);
+                                        continue;
+                                    }
+                                }
+                                else if (colObj is object?[] arr && idxVal.Kind == VmValueKind.Int)
+                                {
+                                    int idx = idxVal.AsInt;
+                                    if (idx < 0) idx += arr.Length;
+                                    if ((uint)idx < (uint)arr.Length)
+                                    {
+                                        stack.PopDiscard();
+                                        stack.PopDiscard();
+                                        stack.PushObject(arr[idx]);
+                                        continue;
+                                    }
+                                }
+                                else if (colObj is Dictionary<object, object?> dict)
+                                {
+                                    var keyObj = idxVal.ToObject();
+                                    if (keyObj != null && dict.TryGetValue(keyObj, out var dictVal))
+                                    {
+                                        stack.PopDiscard();
+                                        stack.PopDiscard();
+                                        stack.PushObject(dictVal);
+                                        continue;
+                                    }
+                                }
+                                else if (colObj is string str && idxVal.Kind == VmValueKind.Int)
+                                {
+                                    int idx = idxVal.AsInt;
+                                    if (idx < 0) idx += str.Length;
+                                    if ((uint)idx < (uint)str.Length)
+                                    {
+                                        stack.PopDiscard();
+                                        stack.PopDiscard();
+                                        stack.PushChar(str[idx]);
+                                        continue;
+                                    }
+                                }
+                            }
+                        }
+
+                        frame.IP = ip;
+                        ExecuteContainerOperation(instruction);
+                        ip = frame.IP;
+                        continue;
+                    }
+
+                    case OpCode.SetIndex:
+                    {
+                        if (stack.Count >= 3)
+                        {
+                            var valToSet = stack.Peek();
+                            var idxVal = stack.PeekAt(1);
+                            var colVal = stack.PeekAt(2);
+                            if (colVal.Kind == VmValueKind.Object)
+                            {
+                                var colObj = colVal.ObjectRef;
+                                if (colObj is List<object?> list && idxVal.Kind == VmValueKind.Int)
+                                {
+                                    int idx = idxVal.AsInt;
+                                    if (idx < 0) idx += list.Count;
+                                    if ((uint)idx < (uint)list.Count)
+                                    {
+                                        stack.PopDiscard();
+                                        stack.PopDiscard();
+                                        stack.PopDiscard();
+                                        list[idx] = valToSet.ToObject();
+                                        continue;
+                                    }
+                                }
+                                else if (colObj is object?[] arr && idxVal.Kind == VmValueKind.Int)
+                                {
+                                    int idx = idxVal.AsInt;
+                                    if (idx < 0) idx += arr.Length;
+                                    if ((uint)idx < (uint)arr.Length)
+                                    {
+                                        stack.PopDiscard();
+                                        stack.PopDiscard();
+                                        stack.PopDiscard();
+                                        arr[idx] = valToSet.ToObject();
+                                        continue;
+                                    }
+                                }
+                                else if (colObj is Dictionary<object, object?> dict)
+                                {
+                                    var keyObj = idxVal.ToObject();
+                                    if (keyObj != null)
+                                    {
+                                        stack.PopDiscard();
+                                        stack.PopDiscard();
+                                        stack.PopDiscard();
+                                        dict[keyObj] = valToSet.ToObject();
+                                        continue;
+                                    }
+                                }
+                            }
+                        }
+
+                        frame.IP = ip;
+                        ExecuteContainerOperation(instruction);
+                        ip = frame.IP;
+                        continue;
                     }
 
                     default:

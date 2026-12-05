@@ -147,3 +147,32 @@ dotnet test Old8Lang.Tests/Old8Lang.Tests.csproj --configuration Release --setti
   - 工作集（`WorkingSetMB`）：稳态维持在 `26.8 ~ 42.9 MB`，终态 `36.75 MB`。
   - 静态并发资源数（`Threads/Payloads/Channels/TotalResources`）：全程始终 `0/0/0/0`。
 - **独立生命周期回归**：新增 [VmLifecycleRetentionTests.cs](../../../Old8Lang.Tests/VirtualMachine/Performance/VmLifecycleRetentionTests.cs)，验证重复 VM 执行与逃逸闭包在 GC 后弱引用存活数为 0、线程/Channel 生命周期结束后 `ResourceManager` 资源增量归零、跨宿主复用同一字节码文件全局槽位与内联缓存互不污染。`dotnet test ... --filter "FullyQualifiedName~VmLifecycleRetentionTests"` 3/3 通过（278 ms）。
+
+## 10. 阶段 2：VM 性能主线（2A + 2B + 2C）实测汇总（2026-12-05）
+
+- **分阶段独立提交**：
+  - 2A (`03458d59`)：外提 `ExecuteFrameLoop` 热循环 `try/catch`、寄存器化 `ip`、`FunctionMetadata.GetInstructionArray()` 指令数组缓存、`TryGetFastReturnTypeKind()` 零字符串返回类型校验、热路径 `Int` 算术与分支内联。
+  - 2B (`0f9187ad`)：`ClosureEnvironment` 槽位提示 `TryGetLocalVmValueByHint` / `TrySetLocalVmValueByHint`（`Instruction.CachedClosureSlotIndex` 纯整数跨宿主安全）、单捕获零数组 `ClosureEnvironment`、`MakeClosure` 热循环内联、`VmStack` 透传消除调用热路径重复 `ThreadLocal` 查找。
+  - 2C（本提交）：`ClassConstructorInlineCache` 零参数数组/零装箱栈上类构造、热循环内联 `List<object?>` / `string` / `Dictionary<object, object?>` 高频方法与 `GetIndex` / `SetIndex` 零虚调用快路径。
+- **回归验证**：`dotnet test Old8Lang.Tests/Old8Lang.Tests.csproj --configuration Release --no-build --filter "FullyQualifiedName~Old8Lang.Tests.VirtualMachine"` **1,226 / 1,226 全部通过**（含异常表、defer、字节码序列化、调试器、生命周期与跨宿主缓存回归）。
+- **三轮独立进程前后对比（相对阶段 0 基线 `ec644586`，Warmup=10, Rounds=21）**：
+
+| Scenario | Base VM (ms) | Stage 2 VM (ms) | 耗时变化 | Base Alloc (B) | Stage 2 Alloc (B) | 分配变化 |
+|---|---:|---:|---:|---:|---:|---:|
+| ArithmeticLoop_50k | 4.5200 | 2.6464 | **-41.5%** | 480 | 480 | 0.0% |
+| FunctionCall_8Args_30k | 9.5534 | 6.5485 | **-31.5%** | 992 | 992 | 0.0% |
+| ClosureCall_8Captures_50k | 13.4192 | 9.1096 | **-32.1%** | 296 | 296 | 0.0% |
+| ClosureCreateAndCall_10k | 3.7609 | 2.9930 | **-20.4%** | 1,680,704 | 1,440,736 | **-14.3%** |
+| ObjectFieldAndMethod_20k | 4.5298 | 3.5677 | **-21.2%** | 3,880 | 3,880 | 0.0% |
+| ObjectCreateAndField_10k | 4.3395 | 3.4664 | **-20.1%** | 1,444,544 | 1,444,544 | 0.0% |
+| PolymorphicDispatch_10k | 3.5592 | 2.8793 | **-19.1%** | 4,256 | 4,256 | 0.0% |
+| CollectionList_10k | 3.1817 | 1.2070 | **-62.1%** | 1,285,008 | 404,616 | **-68.5%** |
+| StringConcat_2k | 0.6614 | 0.5573 | **-15.7%** | 8,056,576 | 8,056,384 | 0.0% |
+| ExceptionTryCatch_10k | 1.1642 | 0.7672 | **-34.1%** | 440 | 440 | 0.0% |
+
+- **真实负载 VM 前后对比（真正交替轮次，`artifacts/stage2c/phase5_realworld_*.md`）**：
+  - `RealWorld_CollectionFilterSum_5k`：`6.663 ms / 801,808 B` → **`2.153 ms / 214,136 B`**（耗时 **-67.7%**，分配 **-73.3%**）
+  - `RealWorld_ObjectAggregate_5k`：`15.092 ms / 1,301,256 B` → **`9.218 ms / 860,864 B`**（耗时 **-38.9%**，分配 **-33.8%**）
+  - `RealWorld_StringFormatParse_2k`：`3.544 ms / 983,072 B` → **`2.202 ms / 774,984 B`**（耗时 **-37.9%**，分配 **-21.2%**）
+  - `RealWorld_JsonSerialize_1k`：`2.976 ms / 1,289,016 B` → **`2.634 ms / 1,184,928 B`**（耗时 **-11.5%**，分配 **-8.1%**）
+- **阶段 2 验收结论**：全部 10 个核心 VM 场景均稳定改善 15.7%～62.1%，零场景退化，且全部 4 个真实负载任务同步获益，满足阶段 2 全部验收门槛。

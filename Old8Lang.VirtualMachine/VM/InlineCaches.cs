@@ -286,3 +286,23 @@ internal sealed class MakeClosureTemplateCache(
     public readonly System.Collections.Frozen.FrozenDictionary<string, int>? FrozenIndex = frozenIndex;
     public readonly long OwnerId = ownerId;
 }
+
+/// <summary>
+/// OpCode.Call 类构造函数内联缓存（缓存类元数据、实例布局与 init 构造方法元数据，
+/// 命中后直接分配对象并从求值栈零装箱传递 init 参数）。
+/// </summary>
+internal sealed class ClassConstructorInlineCache(
+    ClassMetadata classMetadata,
+    ClassInstanceLayout layout,
+    MethodMetadata? initMethod,
+    FunctionMetadata.FastParameterTypeKind[]? initFastParamKinds,
+    int argCount,
+    long ownerId)
+{
+    public readonly ClassMetadata Class = classMetadata;
+    public readonly ClassInstanceLayout Layout = layout;
+    public readonly MethodMetadata? InitMethod = initMethod;
+    public readonly FunctionMetadata.FastParameterTypeKind[]? InitFastParamKinds = initFastParamKinds;
+    public readonly int ArgCount = argCount;
+    public readonly long OwnerId = ownerId;
+}
