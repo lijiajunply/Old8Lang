@@ -222,6 +222,36 @@ public partial class CompilerVisitor
                 // 会出现 `r <- fn(r, item)` 每次迭代都读到初值的问题。
                 if (valueType == typeof(object) && localVar.LocalType != typeof(object))
                 {
+                    // 热路径：int 局部槽累加 `int + object` / `object + int`（如 `sum <- sum + items[j]`），
+                    // 直接调用无装箱助手，消除 left 装箱、返回值装箱、GetTypeFromHandle 与 CoerceDynamic。
+                    if (localVar.LocalType == typeof(int) &&
+                        expression is Operation { Opera: LangParser.LangTokenType.Plus, Left: not null, Right: not null } addOp)
+                    {
+                        var addLeftType = addOp.Left.Accept(new TypeInferenceVisitor(local));
+                        var addRightType = addOp.Right.Accept(new TypeInferenceVisitor(local));
+                        if (addLeftType == typeof(int) && addRightType == typeof(object))
+                        {
+                            addOp.Left.Accept(this);
+                            addOp.Right.Accept(this);
+                            ilGenerator.Emit(OpCodes.Call,
+                                typeof(IlDynamicArithmetic).GetMethod(nameof(IlDynamicArithmetic.AddIntObjectToInt))!);
+                            ilGenerator.Emit(OpCodes.Stloc, localVar);
+                            local.LocalVarTypes[idName] = typeof(int);
+                            return;
+                        }
+
+                        if (addLeftType == typeof(object) && addRightType == typeof(int))
+                        {
+                            addOp.Left.Accept(this);
+                            addOp.Right.Accept(this);
+                            ilGenerator.Emit(OpCodes.Call,
+                                typeof(IlDynamicArithmetic).GetMethod(nameof(IlDynamicArithmetic.AddObjectIntToInt))!);
+                            ilGenerator.Emit(OpCodes.Stloc, localVar);
+                            local.LocalVarTypes[idName] = typeof(int);
+                            return;
+                        }
+                    }
+
                     expression.Accept(this);
                     if (exprType.IsValueType)
                     {
