@@ -491,31 +491,35 @@ public partial class VirtualMachine : IVirtualMachine
     private void ExecuteFrameLoop(CallFrame frame)
     {
         var function = frame.Function;
-        var instructions = function.Instructions;
-        var instructionCount = instructions.Count;
+        var instructionArray = function.GetInstructionArray();
+        var instructionCount = instructionArray.Length;
         // 求值栈是 ThreadLocal 属性，逐指令访问要走一次线程本地查找。
         // 同一次 ExecuteFrameLoop 内当前线程与常量池不会变化，把它们提到循环外，
-        // 让下面内联的极热指令零额外开销、零装箱地读写栈与变量槽。
+        // 同时将 try/catch 外提到热 while 循环之外、使用 Instruction[] 与局部寄存器 ip，
+        // 让 RyuJIT 在热循环内保持寄存器分配并消除逐指令的堆字段写入与 List 索引器开销。
         var stack = Stack;
         var locals = frame.Locals;
         var constantPool = frame.ConstantPool ?? _bytecodeFile.ConstantPool;
         var closureEnv = frame.ClosureEnvironment is { IsEmpty: false } env ? env : null;
         while (frame.IP < instructionCount)
         {
-            var instructionIndex = frame.IP;
-            var instruction = instructions[instructionIndex];
-            frame.IP++;
-
-            if (_toolingEnabled)
-            {
-                ProbeInstruction(instruction, frame);
-            }
-
+            int ip = frame.IP;
             try
             {
-                // 极热指令内联分发：省掉 ExecuteInstruction 的一层 switch 与一次方法调用。
-                // 语义与各分派方法完全一致，未覆盖的指令仍走 ExecuteInstruction。
-                switch (instruction.OpCode)
+                while ((uint)ip < (uint)instructionCount)
+                {
+                    var instruction = instructionArray[ip++];
+
+                    if (_toolingEnabled)
+                    {
+                        frame.IP = ip;
+                        ProbeInstruction(instruction, frame);
+                        ip = frame.IP;
+                    }
+
+                    // 极热指令内联分发：省掉 ExecuteInstruction 的一层 switch 与一次方法调用。
+                    // 语义与各分派方法完全一致，未覆盖的指令仍走 ExecuteInstruction。
+                    switch (instruction.OpCode)
                 {
                     case OpCode.LoadConst:
                         stack.Push(constantPool.GetConstantValue(instruction.IntOperand));
@@ -626,7 +630,15 @@ public partial class VirtualMachine : IVirtualMachine
                     {
                         var b = stack.Pop();
                         var a = stack.Pop();
-                        stack.Push(Add(a, b));
+                        if (a.Kind == VmValueKind.Int && b.Kind == VmValueKind.Int)
+                        {
+                            long sum = (long)a.AsInt + b.AsInt;
+                            stack.Push((int)sum == sum ? VmValue.FromInt((int)sum) : VmValue.FromLong(sum));
+                        }
+                        else
+                        {
+                            stack.Push(Add(a, b));
+                        }
                         continue;
                     }
 
@@ -775,6 +787,12 @@ public partial class VirtualMachine : IVirtualMachine
                         int src = packed & 0xFFFF;
                         var dstVal = locals[dst];
                         var srcVal = locals[src];
+                        if (dstVal.Kind == VmValueKind.Int && srcVal.Kind == VmValueKind.Int)
+                        {
+                            long sum = (long)dstVal.AsInt + srcVal.AsInt;
+                            locals[dst] = (int)sum == sum ? VmValue.FromInt((int)sum) : VmValue.FromLong(sum);
+                            continue;
+                        }
                         if (srcVal.Kind == VmValueKind.UpValue) srcVal = srcVal.AsUpValue.Value;
                         if (dstVal.Kind == VmValueKind.UpValue)
                         {
@@ -793,6 +811,12 @@ public partial class VirtualMachine : IVirtualMachine
                         int dst = (packed >> 16) & 0xFFFF;
                         var cv = constantPool.GetConstantValue(packed & 0xFFFF);
                         var dstVal = locals[dst];
+                        if (dstVal.Kind == VmValueKind.Int && cv.Kind == VmValueKind.Int)
+                        {
+                            long sum = (long)dstVal.AsInt + cv.AsInt;
+                            locals[dst] = (int)sum == sum ? VmValue.FromInt((int)sum) : VmValue.FromLong(sum);
+                            continue;
+                        }
                         if (dstVal.Kind == VmValueKind.UpValue)
                         {
                             dstVal.AsUpValue.Value = Add(dstVal.AsUpValue.Value, cv);
@@ -808,9 +832,13 @@ public partial class VirtualMachine : IVirtualMachine
                     {
                         var b = stack.Pop();
                         var a = stack.Pop();
-                        if (!Equals(a, b))
+                        if (a.Kind == VmValueKind.Int && b.Kind == VmValueKind.Int)
                         {
-                            frame.IP = instruction.IntOperand;
+                            if (a.AsInt != b.AsInt) ip = instruction.IntOperand;
+                        }
+                        else if (!Equals(a, b))
+                        {
+                            ip = instruction.IntOperand;
                         }
                         continue;
                     }
@@ -819,9 +847,13 @@ public partial class VirtualMachine : IVirtualMachine
                     {
                         var b = stack.Pop();
                         var a = stack.Pop();
-                        if (Equals(a, b))
+                        if (a.Kind == VmValueKind.Int && b.Kind == VmValueKind.Int)
                         {
-                            frame.IP = instruction.IntOperand;
+                            if (a.AsInt == b.AsInt) ip = instruction.IntOperand;
+                        }
+                        else if (Equals(a, b))
+                        {
+                            ip = instruction.IntOperand;
                         }
                         continue;
                     }
@@ -830,9 +862,13 @@ public partial class VirtualMachine : IVirtualMachine
                     {
                         var b = stack.Pop();
                         var a = stack.Pop();
-                        if (!Less(a, b))
+                        if (a.Kind == VmValueKind.Int && b.Kind == VmValueKind.Int)
                         {
-                            frame.IP = instruction.IntOperand;
+                            if (a.AsInt >= b.AsInt) ip = instruction.IntOperand;
+                        }
+                        else if (!Less(a, b))
+                        {
+                            ip = instruction.IntOperand;
                         }
                         continue;
                     }
@@ -841,9 +877,13 @@ public partial class VirtualMachine : IVirtualMachine
                     {
                         var b = stack.Pop();
                         var a = stack.Pop();
-                        if (!LessEqual(a, b))
+                        if (a.Kind == VmValueKind.Int && b.Kind == VmValueKind.Int)
                         {
-                            frame.IP = instruction.IntOperand;
+                            if (a.AsInt > b.AsInt) ip = instruction.IntOperand;
+                        }
+                        else if (!LessEqual(a, b))
+                        {
+                            ip = instruction.IntOperand;
                         }
                         continue;
                     }
@@ -852,9 +892,13 @@ public partial class VirtualMachine : IVirtualMachine
                     {
                         var b = stack.Pop();
                         var a = stack.Pop();
-                        if (!Greater(a, b))
+                        if (a.Kind == VmValueKind.Int && b.Kind == VmValueKind.Int)
                         {
-                            frame.IP = instruction.IntOperand;
+                            if (a.AsInt <= b.AsInt) ip = instruction.IntOperand;
+                        }
+                        else if (!Greater(a, b))
+                        {
+                            ip = instruction.IntOperand;
                         }
                         continue;
                     }
@@ -863,9 +907,13 @@ public partial class VirtualMachine : IVirtualMachine
                     {
                         var b = stack.Pop();
                         var a = stack.Pop();
-                        if (!GreaterEqual(a, b))
+                        if (a.Kind == VmValueKind.Int && b.Kind == VmValueKind.Int)
                         {
-                            frame.IP = instruction.IntOperand;
+                            if (a.AsInt < b.AsInt) ip = instruction.IntOperand;
+                        }
+                        else if (!GreaterEqual(a, b))
+                        {
+                            ip = instruction.IntOperand;
                         }
                         continue;
                     }
@@ -919,14 +967,14 @@ public partial class VirtualMachine : IVirtualMachine
                     }
 
                     case OpCode.Jump:
-                        frame.IP = instruction.IntOperand;
+                        ip = instruction.IntOperand;
                         continue;
 
                     case OpCode.JumpIfFalse:
                     {
                         if (!ToBool(stack.Pop()))
                         {
-                            frame.IP = instruction.IntOperand;
+                            ip = instruction.IntOperand;
                         }
 
                         continue;
@@ -936,7 +984,7 @@ public partial class VirtualMachine : IVirtualMachine
                     {
                         if (ToBool(stack.Pop()))
                         {
-                            frame.IP = instruction.IntOperand;
+                            ip = instruction.IntOperand;
                         }
 
                         continue;
@@ -944,13 +992,12 @@ public partial class VirtualMachine : IVirtualMachine
 
                     case OpCode.Throw:
                     {
-                        // 与 ExecuteExceptionOperation 的 Throw 分支保持一致：
-                        // 帧内可捕获时直接跳转，否则抛 VmException 走跨帧慢路径
-                        // （由下面的 catch 交给 HandleException）。
+                        frame.IP = ip;
                         var exceptionValue = stack.Pop();
                         MaybePauseOnException(exceptionValue, frame, instruction);
                         if (TryHandleExceptionInline(exceptionValue, frame, function))
                         {
+                            ip = frame.IP;
                             continue;
                         }
 
@@ -959,11 +1006,13 @@ public partial class VirtualMachine : IVirtualMachine
 
                     case OpCode.Return:
                     {
-                        // 返回值已在栈上；声明了非 void 返回类型时校验类型。
-                        if (!string.IsNullOrEmpty(function.ReturnType) && function.ReturnType != "void")
+                        // 返回值已在栈上；声明了非 void 返回类型时走预解析的快速类型检查。
+                        if (function.TryGetFastReturnTypeKind(out var retKind))
                         {
                             var returnValue = stack.Count > 0 ? stack.Peek() : VmValue.Null;
-                            if (!CheckTypeMatch(function.ReturnType, returnValue))
+                            bool matched = retKind != FunctionMetadata.FastParameterTypeKind.Other &&
+                                           FastTypeMatches(retKind, returnValue);
+                            if (!matched && !CheckTypeMatch(function.ReturnType, returnValue))
                             {
                                 var actualType = GetValueTypeName(returnValue);
                                 throw new TypeError(
@@ -976,14 +1025,14 @@ public partial class VirtualMachine : IVirtualMachine
                         }
 
                         frame.LeftReturnValue = true;
-                        frame.IP = instructions.Count;
-                        continue;
+                        frame.IP = instructionCount;
+                        return;
                     }
 
                     case OpCode.ReturnVoid:
                         frame.LeftReturnValue = false;
-                        frame.IP = instructions.Count;
-                        continue;
+                        frame.IP = instructionCount;
+                        return;
 
                     case OpCode.LoadThis:
                     {
@@ -1002,7 +1051,9 @@ public partial class VirtualMachine : IVirtualMachine
                                 continue;
                             }
                         }
+                        frame.IP = ip;
                         ExecuteInstruction(instruction, frame);
+                        ip = frame.IP;
                         break;
                     }
 
@@ -1034,7 +1085,9 @@ public partial class VirtualMachine : IVirtualMachine
                             }
                         }
 
+                        frame.IP = ip;
                         ExecuteInstruction(instruction, frame);
+                        ip = frame.IP;
                         break;
                     }
 
@@ -1080,7 +1133,9 @@ public partial class VirtualMachine : IVirtualMachine
                             }
                         }
 
+                        frame.IP = ip;
                         ExecuteInstruction(instruction, frame);
+                        ip = frame.IP;
                         break;
                     }
 
@@ -1101,12 +1156,15 @@ public partial class VirtualMachine : IVirtualMachine
                             continue;
                         }
 
+                        frame.IP = ip;
                         ExecuteInstruction(instruction, frame);
+                        ip = frame.IP;
                         break;
                     }
 
                     case OpCode.Call:
                     {
+                        frame.IP = ip;
                         if (closureEnv == null &&
                             instruction.InlineCache is GlobalCallInlineCache callCache &&
                             callCache.OwnerId == _globalsOwnerId)
@@ -1138,11 +1196,13 @@ public partial class VirtualMachine : IVirtualMachine
                         }
 
                         ExecuteCallInstruction(instruction, frame);
+                        ip = frame.IP;
                         continue;
                     }
 
                     case OpCode.CallDynamic:
                     {
+                        frame.IP = ip;
                         int dynArgCount = instruction.IntOperand;
                         if (stack.Count > dynArgCount)
                         {
@@ -1199,11 +1259,13 @@ public partial class VirtualMachine : IVirtualMachine
                         }
 
                         ExecuteCallDynamicInstruction(instruction);
+                        ip = frame.IP;
                         continue;
                     }
 
                     case OpCode.CallMethod:
                     {
+                        frame.IP = ip;
                         if (instruction.InlineCache is MethodCallInlineCache methodCache &&
                             instruction.Operand is object[] callOperands &&
                             callOperands.Length == 2)
@@ -1234,17 +1296,27 @@ public partial class VirtualMachine : IVirtualMachine
                             }
                         }
 
+                        frame.IP = ip;
                         ExecuteInstruction(instruction, frame);
+                        ip = frame.IP;
                         break;
                     }
 
                     default:
+                        frame.IP = ip;
                         ExecuteInstruction(instruction, frame);
+                        ip = frame.IP;
                         break;
+                    }
                 }
+
+                frame.IP = ip;
             }
             catch (Exception ex)
             {
+                frame.IP = ip;
+                var instructionIndex = Math.Clamp(ip - 1, 0, instructionCount - 1);
+                var instruction = instructionArray[instructionIndex];
                 // 整数除/模零在 C# 侧是原生异常（无位置信息），换成语言错误并带上源码位置
                 var replacedException = false;
                 if (ex is DivideByZeroException)

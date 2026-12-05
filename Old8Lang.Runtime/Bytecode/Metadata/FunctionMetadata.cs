@@ -27,6 +27,12 @@ public class FunctionMetadata
     private bool _fastParameterKindsContainUnsupportedType;
     private Dictionary<int, ExceptionDispatchCandidate[]>? _exceptionDispatchCandidatesByIp;
     private int _exceptionDispatchCacheTableCount = -1;
+    private Instruction[]? _instructionArrayCache;
+    private List<Instruction>? _instructionArraySource;
+    private int _instructionArrayCount = -1;
+    private string? _fastReturnTypeSource;
+    private FastParameterTypeKind _fastReturnTypeKind;
+    private bool _hasReturnTypeCheck;
 
     /// <summary>函数名称</summary>
     public string Name { get; set; } = "";
@@ -373,6 +379,66 @@ public class FunctionMetadata
         typeKinds = _fastParameterKinds;
         return true;
     }
+
+    /// <summary>
+    /// 获取缓存的指令数组（供 VM 热循环直接按数组索引读取，避免每次迭代经由 List 索引器）。
+    /// 当指令列表被替换或长度变化时自动刷新。
+    /// </summary>
+    public Instruction[] GetInstructionArray()
+    {
+        var instructions = Instructions;
+        var cached = _instructionArrayCache;
+        if (cached is not null &&
+            ReferenceEquals(_instructionArraySource, instructions) &&
+            _instructionArrayCount == instructions.Count)
+        {
+            return cached;
+        }
+
+        var array = instructions.ToArray();
+        _instructionArraySource = instructions;
+        _instructionArrayCount = array.Length;
+        _instructionArrayCache = array;
+        return array;
+    }
+
+    /// <summary>
+    /// 获取预解析的返回类型快速检查种类，避免每次 Return 指令执行字符串比较。
+    /// </summary>
+    public bool TryGetFastReturnTypeKind(out FastParameterTypeKind kind)
+    {
+        var retType = ReturnType;
+        if (!ReferenceEquals(_fastReturnTypeSource, retType))
+        {
+            if (string.IsNullOrEmpty(retType) || retType.Equals("void", StringComparison.Ordinal))
+            {
+                _hasReturnTypeCheck = false;
+                _fastReturnTypeKind = FastParameterTypeKind.None;
+            }
+            else
+            {
+                _hasReturnTypeCheck = true;
+                _fastReturnTypeKind = ParseFastTypeKind(retType);
+            }
+
+            _fastReturnTypeSource = retType;
+        }
+
+        kind = _fastReturnTypeKind;
+        return _hasReturnTypeCheck;
+    }
+
+    private static FastParameterTypeKind ParseFastTypeKind(string typeName) => typeName switch
+    {
+        _ when typeName.Equals("int", StringComparison.OrdinalIgnoreCase) => FastParameterTypeKind.Int,
+        _ when typeName.Equals("double", StringComparison.OrdinalIgnoreCase) => FastParameterTypeKind.Double,
+        _ when typeName.Equals("string", StringComparison.OrdinalIgnoreCase) => FastParameterTypeKind.String,
+        _ when typeName.Equals("bool", StringComparison.OrdinalIgnoreCase) => FastParameterTypeKind.Bool,
+        _ when typeName.Equals("char", StringComparison.OrdinalIgnoreCase) => FastParameterTypeKind.Char,
+        _ when typeName.Equals("any", StringComparison.OrdinalIgnoreCase) => FastParameterTypeKind.Any,
+        _ when typeName.Equals("object", StringComparison.OrdinalIgnoreCase) => FastParameterTypeKind.Object,
+        _ => FastParameterTypeKind.Other
+    };
 
     private void EnsureFastParameterKinds()
     {
