@@ -1,0 +1,2733 @@
+﻿{
+  "Label": "stage3-cl-r1",
+  "Environment": {
+    "GeneratedAtUtc": "2026-12-05T01:19:01.068295Z",
+    "GitCommit": "4a68ce767f9870585cd346c77727d73ca98a658c",
+    "GitStatusShort": "M Old8Lang.Benchmarks/Benchmarks/CrossMode/CrossModeComparisonBenchmarks.cs\n M Old8Lang.Compiler/CompiledDelegateRegistry.cs\n M Old8Lang.Compiler/Visitors/CompilerVisitor.ExpressionsAndValues.cs\n M Old8Lang.Compiler/Visitors/CompilerVisitor.SetValueToIl.cs\n M Old8Lang.Runtime/AST/Expression/Value/Special/Instance.cs\n M Old8Lang.Runtime/Compiler/CodeGeneration/LocalManager.cs\n M Old8Lang.Runtime/Runtime/DynamicDelegateInvoker.cs\n M Old8Lang.VirtualMachine/VM/Helpers/VirtualMachine.Helpers.TypeConversion.cs\n?? \u0022changes/2026-12-04-\\347\\254\\254\\344\\272\\214\\350\\275\\256\\346\\200\\247\\350\\203\\275\\344\\274\\230\\345\\214\\226\\344\\270\\216\\351\\225\\277\\346\\234\\237\\347\\250\\263\\345\\256\\232\\346\\200\\247/artifacts/\u0022",
+    "Configuration": "Release",
+    "OsDescription": "macOS 27.2.1",
+    "OsArchitecture": "Arm64",
+    "ProcessArchitecture": "Arm64",
+    "ProcessorCount": 10,
+    "FrameworkDescription": ".NET 10.0.0",
+    "RuntimeVersion": "10.0.0",
+    "CommandLine": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Benchmarks/bin/Release/net10.0/Old8Lang.Benchmarks.dll --cross-mode-report --warmup 10 --rounds 21 --filter Closure --label stage3-cl-r1 --out changes/2026-12-04-\u7B2C\u4E8C\u8F6E\u6027\u80FD\u4F18\u5316\u4E0E\u957F\u671F\u7A33\u5B9A\u6027/artifacts/stage3"
+  },
+  "WarmupIterations": 10,
+  "MeasureIterations": 21,
+  "ErrorDefinition": "99.9% \u7F6E\u4FE1\u533A\u95F4\u534A\u5BBD (3.2905 * StdDev / sqrt(N))",
+  "Scenarios": [
+    {
+      "Name": "ClosureCall_8Captures_50k",
+      "Category": "Closure",
+      "OperationsCount": 50000,
+      "OperationUnit": "calls",
+      "ExpectedResult": 1251775000,
+      "CompilePhases": [
+        {
+          "Backend": "Frontend",
+          "Phase": "ParseAST",
+          "Supported": true,
+          "ErrorMessage": null,
+          "SampleCount": 21,
+          "MeanMs": 0.05227619047619047,
+          "MedianMs": 0.0461,
+          "StdDevMs": 0.012365472282201952,
+          "Error999Ms": 0.008879049643827016,
+          "CvPercent": 23.654118958484336,
+          "MeanAllocatedBytes": 40760,
+          "MedianAllocatedBytes": 40760,
+          "ThroughputOpsPerSec": null,
+          "BytesPerOp": null,
+          "TotalGen0": 0,
+          "TotalGen1": 0,
+          "TotalGen2": 0,
+          "Samples": [
+            {
+              "ElapsedMs": 0.05,
+              "AllocatedBytes": 40760,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.048,
+              "AllocatedBytes": 40760,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0449,
+              "AllocatedBytes": 40760,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0464,
+              "AllocatedBytes": 40760,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0513,
+              "AllocatedBytes": 40760,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0446,
+              "AllocatedBytes": 40760,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0461,
+              "AllocatedBytes": 40760,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0451,
+              "AllocatedBytes": 40760,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0442,
+              "AllocatedBytes": 40760,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0449,
+              "AllocatedBytes": 40760,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0442,
+              "AllocatedBytes": 40760,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0459,
+              "AllocatedBytes": 40760,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0453,
+              "AllocatedBytes": 40760,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.045,
+              "AllocatedBytes": 40760,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0432,
+              "AllocatedBytes": 40760,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.071,
+              "AllocatedBytes": 40760,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0777,
+              "AllocatedBytes": 40760,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0587,
+              "AllocatedBytes": 40760,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0872,
+              "AllocatedBytes": 40760,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0506,
+              "AllocatedBytes": 40760,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0635,
+              "AllocatedBytes": 40760,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            }
+          ]
+        },
+        {
+          "Backend": "VM",
+          "Phase": "CompileBytecode",
+          "Supported": true,
+          "ErrorMessage": null,
+          "SampleCount": 21,
+          "MeanMs": 0.06302857142857143,
+          "MedianMs": 0.0412,
+          "StdDevMs": 0.041553220607519016,
+          "Error999Ms": 0.029837364899204376,
+          "CvPercent": 65.92759389225591,
+          "MeanAllocatedBytes": 37040,
+          "MedianAllocatedBytes": 37040,
+          "ThroughputOpsPerSec": null,
+          "BytesPerOp": null,
+          "TotalGen0": 0,
+          "TotalGen1": 0,
+          "TotalGen2": 0,
+          "Samples": [
+            {
+              "ElapsedMs": 0.0412,
+              "AllocatedBytes": 37040,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0384,
+              "AllocatedBytes": 37040,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0402,
+              "AllocatedBytes": 37040,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.081,
+              "AllocatedBytes": 37040,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0854,
+              "AllocatedBytes": 37040,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.1371,
+              "AllocatedBytes": 37040,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.1372,
+              "AllocatedBytes": 37040,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.068,
+              "AllocatedBytes": 37040,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0407,
+              "AllocatedBytes": 37040,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0397,
+              "AllocatedBytes": 37040,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0391,
+              "AllocatedBytes": 37040,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0399,
+              "AllocatedBytes": 37040,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.1882,
+              "AllocatedBytes": 37040,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0548,
+              "AllocatedBytes": 37040,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0437,
+              "AllocatedBytes": 37040,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0389,
+              "AllocatedBytes": 37040,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0398,
+              "AllocatedBytes": 37040,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0479,
+              "AllocatedBytes": 37040,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0413,
+              "AllocatedBytes": 37040,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0402,
+              "AllocatedBytes": 37040,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0409,
+              "AllocatedBytes": 37040,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            }
+          ]
+        },
+        {
+          "Backend": "IL",
+          "Phase": "CompileIL",
+          "Supported": true,
+          "ErrorMessage": null,
+          "SampleCount": 21,
+          "MeanMs": 1.1898333333333335,
+          "MedianMs": 1.0364,
+          "StdDevMs": 0.3002781649293424,
+          "Error999Ms": 0.21561527716191145,
+          "CvPercent": 25.23699383073335,
+          "MeanAllocatedBytes": 208950.47619047618,
+          "MedianAllocatedBytes": 208712,
+          "ThroughputOpsPerSec": null,
+          "BytesPerOp": null,
+          "TotalGen0": 1,
+          "TotalGen1": 0,
+          "TotalGen2": 0,
+          "Samples": [
+            {
+              "ElapsedMs": 1.3054,
+              "AllocatedBytes": 208712,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 1.2334,
+              "AllocatedBytes": 208712,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 1.0323,
+              "AllocatedBytes": 208712,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 1.0135,
+              "AllocatedBytes": 208712,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.9473,
+              "AllocatedBytes": 208712,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.931,
+              "AllocatedBytes": 208712,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 1.4571,
+              "AllocatedBytes": 210096,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 1.247,
+              "AllocatedBytes": 208712,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 1.032,
+              "AllocatedBytes": 208712,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.9898,
+              "AllocatedBytes": 208712,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.9519,
+              "AllocatedBytes": 208712,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.933,
+              "AllocatedBytes": 208712,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 1.783,
+              "AllocatedBytes": 208712,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 2.0377,
+              "AllocatedBytes": 208920,
+              "Gen0": 1,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 1.0455,
+              "AllocatedBytes": 209320,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.9742,
+              "AllocatedBytes": 208712,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.9817,
+              "AllocatedBytes": 208712,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 1.4389,
+              "AllocatedBytes": 208712,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 1.1505,
+              "AllocatedBytes": 208712,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 1.0364,
+              "AllocatedBytes": 208712,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 1.4649,
+              "AllocatedBytes": 211520,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            }
+          ]
+        }
+      ],
+      "ExecutePhases": [
+        {
+          "Backend": "CSharp",
+          "Phase": "HotExecute",
+          "Supported": true,
+          "ErrorMessage": null,
+          "SampleCount": 21,
+          "MeanMs": 0.07152380952380952,
+          "MedianMs": 0.0623,
+          "StdDevMs": 0.035617859351200556,
+          "Error999Ms": 0.025575468058858655,
+          "CvPercent": 49.798604951745126,
+          "MeanAllocatedBytes": 134.85714285714286,
+          "MedianAllocatedBytes": 152,
+          "ThroughputOpsPerSec": 802568218.2985554,
+          "BytesPerOp": 0.00304,
+          "TotalGen0": 0,
+          "TotalGen1": 0,
+          "TotalGen2": 0,
+          "Samples": [
+            {
+              "ElapsedMs": 0.1978,
+              "AllocatedBytes": 152,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.1538,
+              "AllocatedBytes": 152,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0667,
+              "AllocatedBytes": 152,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0663,
+              "AllocatedBytes": 152,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0657,
+              "AllocatedBytes": 152,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0592,
+              "AllocatedBytes": 152,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0565,
+              "AllocatedBytes": 152,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0656,
+              "AllocatedBytes": 152,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.061,
+              "AllocatedBytes": 152,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0573,
+              "AllocatedBytes": 152,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0644,
+              "AllocatedBytes": 152,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0625,
+              "AllocatedBytes": 152,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0652,
+              "AllocatedBytes": 112,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0535,
+              "AllocatedBytes": 112,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0558,
+              "AllocatedBytes": 112,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0564,
+              "AllocatedBytes": 112,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0595,
+              "AllocatedBytes": 112,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0539,
+              "AllocatedBytes": 112,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0551,
+              "AllocatedBytes": 112,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0635,
+              "AllocatedBytes": 112,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0623,
+              "AllocatedBytes": 112,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            }
+          ]
+        },
+        {
+          "Backend": "IL",
+          "Phase": "HotExecute",
+          "Supported": true,
+          "ErrorMessage": null,
+          "SampleCount": 21,
+          "MeanMs": 4.832319047619047,
+          "MedianMs": 4.7995,
+          "StdDevMs": 0.1956990664746452,
+          "Error999Ms": 0.14052206715791976,
+          "CvPercent": 4.049796061604602,
+          "MeanAllocatedBytes": 8702.857142857143,
+          "MedianAllocatedBytes": 8720,
+          "ThroughputOpsPerSec": 10417751.849150954,
+          "BytesPerOp": 0.1744,
+          "TotalGen0": 0,
+          "TotalGen1": 0,
+          "TotalGen2": 0,
+          "Samples": [
+            {
+              "ElapsedMs": 5.0752,
+              "AllocatedBytes": 8720,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 4.5586,
+              "AllocatedBytes": 8720,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 5.0597,
+              "AllocatedBytes": 8720,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 4.9368,
+              "AllocatedBytes": 8720,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 5.3442,
+              "AllocatedBytes": 8720,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 4.7567,
+              "AllocatedBytes": 8720,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 4.6926,
+              "AllocatedBytes": 8720,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 4.7008,
+              "AllocatedBytes": 8720,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 4.8036,
+              "AllocatedBytes": 8720,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 4.7114,
+              "AllocatedBytes": 8720,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 4.7797,
+              "AllocatedBytes": 8720,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 5.018,
+              "AllocatedBytes": 8720,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 4.8203,
+              "AllocatedBytes": 8680,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 4.7001,
+              "AllocatedBytes": 8680,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 4.7995,
+              "AllocatedBytes": 8680,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 4.6442,
+              "AllocatedBytes": 8680,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 4.824,
+              "AllocatedBytes": 8680,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 4.6218,
+              "AllocatedBytes": 8680,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 4.8038,
+              "AllocatedBytes": 8680,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 5.137,
+              "AllocatedBytes": 8680,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 4.6907,
+              "AllocatedBytes": 8680,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            }
+          ]
+        },
+        {
+          "Backend": "VM",
+          "Phase": "HotExecute",
+          "Supported": true,
+          "ErrorMessage": null,
+          "SampleCount": 21,
+          "MeanMs": 9.354376190476192,
+          "MedianMs": 9.0219,
+          "StdDevMs": 1.0064328526557358,
+          "Error999Ms": 0.7226709225470385,
+          "CvPercent": 10.758952090043138,
+          "MeanAllocatedBytes": 318.85714285714283,
+          "MedianAllocatedBytes": 336,
+          "ThroughputOpsPerSec": 5542069.852248417,
+          "BytesPerOp": 0.00672,
+          "TotalGen0": 0,
+          "TotalGen1": 0,
+          "TotalGen2": 0,
+          "Samples": [
+            {
+              "ElapsedMs": 10.3417,
+              "AllocatedBytes": 336,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 10.1847,
+              "AllocatedBytes": 336,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 9.36,
+              "AllocatedBytes": 336,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 8.8641,
+              "AllocatedBytes": 336,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 12.9245,
+              "AllocatedBytes": 336,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 9.2933,
+              "AllocatedBytes": 336,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 8.5311,
+              "AllocatedBytes": 336,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 8.8155,
+              "AllocatedBytes": 336,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 8.6804,
+              "AllocatedBytes": 336,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 8.5251,
+              "AllocatedBytes": 336,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 9.0219,
+              "AllocatedBytes": 336,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 8.149,
+              "AllocatedBytes": 336,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 10.0059,
+              "AllocatedBytes": 296,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 8.8217,
+              "AllocatedBytes": 296,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 8.7955,
+              "AllocatedBytes": 296,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 9.2292,
+              "AllocatedBytes": 296,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 10.047,
+              "AllocatedBytes": 296,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 9.4987,
+              "AllocatedBytes": 296,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 8.8823,
+              "AllocatedBytes": 296,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 9.5019,
+              "AllocatedBytes": 296,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 8.9684,
+              "AllocatedBytes": 296,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            }
+          ]
+        },
+        {
+          "Backend": "VM",
+          "Phase": "ConstructAndExecute",
+          "Supported": true,
+          "ErrorMessage": null,
+          "SampleCount": 21,
+          "MeanMs": 9.2565,
+          "MedianMs": 9.1635,
+          "StdDevMs": 0.6301741013402566,
+          "Error999Ms": 0.45249764848106855,
+          "CvPercent": 6.8079090513720795,
+          "MeanAllocatedBytes": 5390.857142857143,
+          "MedianAllocatedBytes": 5408,
+          "ThroughputOpsPerSec": 5456430.403230206,
+          "BytesPerOp": 0.10816,
+          "TotalGen0": 0,
+          "TotalGen1": 0,
+          "TotalGen2": 0,
+          "Samples": [
+            {
+              "ElapsedMs": 10.3529,
+              "AllocatedBytes": 5408,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 10.1862,
+              "AllocatedBytes": 5408,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 9.8898,
+              "AllocatedBytes": 5408,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 8.8272,
+              "AllocatedBytes": 5408,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 9.5282,
+              "AllocatedBytes": 5408,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 10.1082,
+              "AllocatedBytes": 5408,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 8.453,
+              "AllocatedBytes": 5408,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 8.2927,
+              "AllocatedBytes": 5408,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 9.2615,
+              "AllocatedBytes": 5408,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 9.1337,
+              "AllocatedBytes": 5408,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 9.1635,
+              "AllocatedBytes": 5408,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 8.4513,
+              "AllocatedBytes": 5408,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 9.1817,
+              "AllocatedBytes": 5368,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 8.8224,
+              "AllocatedBytes": 5368,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 9.262,
+              "AllocatedBytes": 5368,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 8.831,
+              "AllocatedBytes": 5368,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 9.557,
+              "AllocatedBytes": 5368,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 9.1574,
+              "AllocatedBytes": 5368,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 8.5704,
+              "AllocatedBytes": 5368,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 10.3649,
+              "AllocatedBytes": 5368,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 8.9915,
+              "AllocatedBytes": 5368,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            }
+          ]
+        },
+        {
+          "Backend": "Interpreter",
+          "Phase": "HotExecute",
+          "Supported": true,
+          "ErrorMessage": null,
+          "SampleCount": 21,
+          "MeanMs": 50.171085714285724,
+          "MedianMs": 49.1201,
+          "StdDevMs": 2.2055413757818543,
+          "Error999Ms": 1.5836929573056635,
+          "CvPercent": 4.396040756107951,
+          "MeanAllocatedBytes": 111624414.85714285,
+          "MedianAllocatedBytes": 111624432,
+          "ThroughputOpsPerSec": 1017913.2371473185,
+          "BytesPerOp": 2232.48864,
+          "TotalGen0": 280,
+          "TotalGen1": 0,
+          "TotalGen2": 0,
+          "Samples": [
+            {
+              "ElapsedMs": 54.0407,
+              "AllocatedBytes": 111624432,
+              "Gen0": 13,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 54.0565,
+              "AllocatedBytes": 111624432,
+              "Gen0": 13,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 52.1125,
+              "AllocatedBytes": 111624432,
+              "Gen0": 14,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 55.7808,
+              "AllocatedBytes": 111624432,
+              "Gen0": 13,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 49.2503,
+              "AllocatedBytes": 111624432,
+              "Gen0": 13,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 50.2319,
+              "AllocatedBytes": 111624432,
+              "Gen0": 14,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 48.174,
+              "AllocatedBytes": 111624432,
+              "Gen0": 13,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 49.1175,
+              "AllocatedBytes": 111624432,
+              "Gen0": 13,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 48.8826,
+              "AllocatedBytes": 111624432,
+              "Gen0": 14,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 48.5004,
+              "AllocatedBytes": 111624432,
+              "Gen0": 13,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 47.9911,
+              "AllocatedBytes": 111624432,
+              "Gen0": 13,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 49.1201,
+              "AllocatedBytes": 111624432,
+              "Gen0": 14,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 49.1533,
+              "AllocatedBytes": 111624392,
+              "Gen0": 13,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 48.4376,
+              "AllocatedBytes": 111624392,
+              "Gen0": 13,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 48.98,
+              "AllocatedBytes": 111624392,
+              "Gen0": 14,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 49.1024,
+              "AllocatedBytes": 111624392,
+              "Gen0": 13,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 48.5699,
+              "AllocatedBytes": 111624392,
+              "Gen0": 14,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 48.6874,
+              "AllocatedBytes": 111624392,
+              "Gen0": 13,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 50.1444,
+              "AllocatedBytes": 111624392,
+              "Gen0": 13,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 51.8523,
+              "AllocatedBytes": 111624392,
+              "Gen0": 14,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 51.4071,
+              "AllocatedBytes": 111624392,
+              "Gen0": 13,
+              "Gen1": 0,
+              "Gen2": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Name": "ClosureCreateAndCall_10k",
+      "Category": "Closure",
+      "OperationsCount": 10000,
+      "OperationUnit": "creates\u002Bcalls",
+      "ExpectedResult": 50005000,
+      "CompilePhases": [
+        {
+          "Backend": "Frontend",
+          "Phase": "ParseAST",
+          "Supported": true,
+          "ErrorMessage": null,
+          "SampleCount": 21,
+          "MeanMs": 0.035657142857142866,
+          "MedianMs": 0.0347,
+          "StdDevMs": 0.002722236475505284,
+          "Error999Ms": 0.001954706804287457,
+          "CvPercent": 7.634477295086932,
+          "MeanAllocatedBytes": 38944,
+          "MedianAllocatedBytes": 38944,
+          "ThroughputOpsPerSec": null,
+          "BytesPerOp": null,
+          "TotalGen0": 0,
+          "TotalGen1": 0,
+          "TotalGen2": 0,
+          "Samples": [
+            {
+              "ElapsedMs": 0.0353,
+              "AllocatedBytes": 38944,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0354,
+              "AllocatedBytes": 38944,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0352,
+              "AllocatedBytes": 38944,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0352,
+              "AllocatedBytes": 38944,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0372,
+              "AllocatedBytes": 38944,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0345,
+              "AllocatedBytes": 38944,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0347,
+              "AllocatedBytes": 38944,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0347,
+              "AllocatedBytes": 38944,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0347,
+              "AllocatedBytes": 38944,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0347,
+              "AllocatedBytes": 38944,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0349,
+              "AllocatedBytes": 38944,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0346,
+              "AllocatedBytes": 38944,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.035,
+              "AllocatedBytes": 38944,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0344,
+              "AllocatedBytes": 38944,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.035,
+              "AllocatedBytes": 38944,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0345,
+              "AllocatedBytes": 38944,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0335,
+              "AllocatedBytes": 38944,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0345,
+              "AllocatedBytes": 38944,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.042,
+              "AllocatedBytes": 38944,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0449,
+              "AllocatedBytes": 38944,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0339,
+              "AllocatedBytes": 38944,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            }
+          ]
+        },
+        {
+          "Backend": "VM",
+          "Phase": "CompileBytecode",
+          "Supported": true,
+          "ErrorMessage": null,
+          "SampleCount": 21,
+          "MeanMs": 0.036776190476190476,
+          "MedianMs": 0.036,
+          "StdDevMs": 0.0015974682350221433,
+          "Error999Ms": 0.0011470649433757457,
+          "CvPercent": 4.343756692407744,
+          "MeanAllocatedBytes": 40336,
+          "MedianAllocatedBytes": 40336,
+          "ThroughputOpsPerSec": null,
+          "BytesPerOp": null,
+          "TotalGen0": 0,
+          "TotalGen1": 0,
+          "TotalGen2": 0,
+          "Samples": [
+            {
+              "ElapsedMs": 0.037,
+              "AllocatedBytes": 40336,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0371,
+              "AllocatedBytes": 40336,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0369,
+              "AllocatedBytes": 40336,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.036,
+              "AllocatedBytes": 40336,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.04,
+              "AllocatedBytes": 40336,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.037,
+              "AllocatedBytes": 40336,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.036,
+              "AllocatedBytes": 40336,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.036,
+              "AllocatedBytes": 40336,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0363,
+              "AllocatedBytes": 40336,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0359,
+              "AllocatedBytes": 40336,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0358,
+              "AllocatedBytes": 40336,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0361,
+              "AllocatedBytes": 40336,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0362,
+              "AllocatedBytes": 40336,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0359,
+              "AllocatedBytes": 40336,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0358,
+              "AllocatedBytes": 40336,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.036,
+              "AllocatedBytes": 40336,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0357,
+              "AllocatedBytes": 40336,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0357,
+              "AllocatedBytes": 40336,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0391,
+              "AllocatedBytes": 40336,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0418,
+              "AllocatedBytes": 40336,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.036,
+              "AllocatedBytes": 40336,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            }
+          ]
+        },
+        {
+          "Backend": "IL",
+          "Phase": "CompileIL",
+          "Supported": true,
+          "ErrorMessage": null,
+          "SampleCount": 21,
+          "MeanMs": 0.21237619047619052,
+          "MedianMs": 0.1995,
+          "StdDevMs": 0.031243077709500786,
+          "Error999Ms": 0.022434148221567467,
+          "CvPercent": 14.71119603353251,
+          "MeanAllocatedBytes": 113688.38095238095,
+          "MedianAllocatedBytes": 113640,
+          "ThroughputOpsPerSec": null,
+          "BytesPerOp": null,
+          "TotalGen0": 0,
+          "TotalGen1": 0,
+          "TotalGen2": 0,
+          "Samples": [
+            {
+              "ElapsedMs": 0.1995,
+              "AllocatedBytes": 113640,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.196,
+              "AllocatedBytes": 113640,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.1947,
+              "AllocatedBytes": 113640,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.1939,
+              "AllocatedBytes": 113640,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.2094,
+              "AllocatedBytes": 113640,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.2063,
+              "AllocatedBytes": 113640,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.1947,
+              "AllocatedBytes": 113640,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.2024,
+              "AllocatedBytes": 113640,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.2263,
+              "AllocatedBytes": 114656,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.1983,
+              "AllocatedBytes": 113640,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.1973,
+              "AllocatedBytes": 113640,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.1959,
+              "AllocatedBytes": 113640,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.3305,
+              "AllocatedBytes": 113640,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.2601,
+              "AllocatedBytes": 113640,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.2261,
+              "AllocatedBytes": 113640,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.212,
+              "AllocatedBytes": 113640,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.2058,
+              "AllocatedBytes": 113640,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.1986,
+              "AllocatedBytes": 113640,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.1967,
+              "AllocatedBytes": 113640,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.2162,
+              "AllocatedBytes": 113640,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.1992,
+              "AllocatedBytes": 113640,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            }
+          ]
+        }
+      ],
+      "ExecutePhases": [
+        {
+          "Backend": "CSharp",
+          "Phase": "HotExecute",
+          "Supported": true,
+          "ErrorMessage": null,
+          "SampleCount": 21,
+          "MeanMs": 0.24365238095238095,
+          "MedianMs": 0.1025,
+          "StdDevMs": 0.5520048510828937,
+          "Error999Ms": 0.39636807754224884,
+          "CvPercent": 226.55426100300517,
+          "MeanAllocatedBytes": 880000,
+          "MedianAllocatedBytes": 880000,
+          "ThroughputOpsPerSec": 97560975.6097561,
+          "BytesPerOp": 88,
+          "TotalGen0": 2,
+          "TotalGen1": 0,
+          "TotalGen2": 0,
+          "Samples": [
+            {
+              "ElapsedMs": 0.0965,
+              "AllocatedBytes": 880000,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.1025,
+              "AllocatedBytes": 880000,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.102,
+              "AllocatedBytes": 880000,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.1335,
+              "AllocatedBytes": 880000,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0919,
+              "AllocatedBytes": 880000,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.1132,
+              "AllocatedBytes": 880000,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0981,
+              "AllocatedBytes": 880000,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 2.6465,
+              "AllocatedBytes": 880000,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.1367,
+              "AllocatedBytes": 880000,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.214,
+              "AllocatedBytes": 880000,
+              "Gen0": 1,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0981,
+              "AllocatedBytes": 880000,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0981,
+              "AllocatedBytes": 880000,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.1025,
+              "AllocatedBytes": 880000,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.1024,
+              "AllocatedBytes": 880000,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.0986,
+              "AllocatedBytes": 880000,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.1427,
+              "AllocatedBytes": 880000,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.1019,
+              "AllocatedBytes": 880000,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.106,
+              "AllocatedBytes": 880000,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.1432,
+              "AllocatedBytes": 880000,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.1409,
+              "AllocatedBytes": 880000,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 0.2474,
+              "AllocatedBytes": 880000,
+              "Gen0": 1,
+              "Gen1": 0,
+              "Gen2": 0
+            }
+          ]
+        },
+        {
+          "Backend": "IL",
+          "Phase": "HotExecute",
+          "Supported": true,
+          "ErrorMessage": null,
+          "SampleCount": 21,
+          "MeanMs": 2.2860857142857145,
+          "MedianMs": 1.7805,
+          "StdDevMs": 1.7975458490079503,
+          "Error999Ms": 1.2907310344603065,
+          "CvPercent": 78.6298535428971,
+          "MeanAllocatedBytes": 1922591.238095238,
+          "MedianAllocatedBytes": 1922576,
+          "ThroughputOpsPerSec": 5616399.887672002,
+          "BytesPerOp": 192.2576,
+          "TotalGen0": 5,
+          "TotalGen1": 3,
+          "TotalGen2": 1,
+          "Samples": [
+            {
+              "ElapsedMs": 9.7548,
+              "AllocatedBytes": 1922576,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 1.694,
+              "AllocatedBytes": 1922576,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 1.7002,
+              "AllocatedBytes": 1922576,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 1.8353,
+              "AllocatedBytes": 1922576,
+              "Gen0": 1,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 1.7247,
+              "AllocatedBytes": 1922576,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 1.7255,
+              "AllocatedBytes": 1922576,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 1.7387,
+              "AllocatedBytes": 1922576,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 1.8395,
+              "AllocatedBytes": 1922576,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 2.2658,
+              "AllocatedBytes": 1922880,
+              "Gen0": 2,
+              "Gen1": 2,
+              "Gen2": 1
+            },
+            {
+              "ElapsedMs": 1.717,
+              "AllocatedBytes": 1922576,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 1.7202,
+              "AllocatedBytes": 1922576,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 1.6972,
+              "AllocatedBytes": 1922576,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 1.7703,
+              "AllocatedBytes": 1922576,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 1.7059,
+              "AllocatedBytes": 1922576,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 1.8462,
+              "AllocatedBytes": 1922576,
+              "Gen0": 1,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 4.2514,
+              "AllocatedBytes": 1922592,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 1.7805,
+              "AllocatedBytes": 1922576,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 1.7836,
+              "AllocatedBytes": 1922576,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 1.8022,
+              "AllocatedBytes": 1922576,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 1.8679,
+              "AllocatedBytes": 1922576,
+              "Gen0": 1,
+              "Gen1": 1,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 1.7869,
+              "AllocatedBytes": 1922576,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            }
+          ]
+        },
+        {
+          "Backend": "VM",
+          "Phase": "HotExecute",
+          "Supported": true,
+          "ErrorMessage": null,
+          "SampleCount": 21,
+          "MeanMs": 2.8892238095238088,
+          "MedianMs": 2.7766,
+          "StdDevMs": 0.559366319959257,
+          "Error999Ms": 0.40165399352774633,
+          "CvPercent": 19.360435772244646,
+          "MeanAllocatedBytes": 1440736,
+          "MedianAllocatedBytes": 1440736,
+          "ThroughputOpsPerSec": 3601527.0474681263,
+          "BytesPerOp": 144.0736,
+          "TotalGen0": 4,
+          "TotalGen1": 0,
+          "TotalGen2": 0,
+          "Samples": [
+            {
+              "ElapsedMs": 3.433,
+              "AllocatedBytes": 1440736,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 2.7042,
+              "AllocatedBytes": 1440736,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 2.9451,
+              "AllocatedBytes": 1440736,
+              "Gen0": 1,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 2.7797,
+              "AllocatedBytes": 1440736,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 2.5819,
+              "AllocatedBytes": 1440736,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 2.4343,
+              "AllocatedBytes": 1440736,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 2.5545,
+              "AllocatedBytes": 1440736,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 3.0299,
+              "AllocatedBytes": 1440736,
+              "Gen0": 1,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 5.1187,
+              "AllocatedBytes": 1440736,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 2.5279,
+              "AllocatedBytes": 1440736,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 2.5345,
+              "AllocatedBytes": 1440736,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 2.7675,
+              "AllocatedBytes": 1440736,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 2.7025,
+              "AllocatedBytes": 1440736,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 2.9327,
+              "AllocatedBytes": 1440736,
+              "Gen0": 1,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 2.5602,
+              "AllocatedBytes": 1440736,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 2.843,
+              "AllocatedBytes": 1440736,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 2.7766,
+              "AllocatedBytes": 1440736,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 2.8784,
+              "AllocatedBytes": 1440736,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 3.071,
+              "AllocatedBytes": 1440736,
+              "Gen0": 1,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 2.8014,
+              "AllocatedBytes": 1440736,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 2.6967,
+              "AllocatedBytes": 1440736,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            }
+          ]
+        },
+        {
+          "Backend": "VM",
+          "Phase": "ConstructAndExecute",
+          "Supported": true,
+          "ErrorMessage": null,
+          "SampleCount": 21,
+          "MeanMs": 2.875433333333333,
+          "MedianMs": 2.7637,
+          "StdDevMs": 0.7217949745830413,
+          "Error999Ms": 0.5182861815324405,
+          "CvPercent": 25.102128650164314,
+          "MeanAllocatedBytes": 1444914.2857142857,
+          "MedianAllocatedBytes": 1444912,
+          "ThroughputOpsPerSec": 3618337.735644245,
+          "BytesPerOp": 144.4912,
+          "TotalGen0": 5,
+          "TotalGen1": 3,
+          "TotalGen2": 1,
+          "Samples": [
+            {
+              "ElapsedMs": 2.6864,
+              "AllocatedBytes": 1444912,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 5.9647,
+              "AllocatedBytes": 1444960,
+              "Gen0": 2,
+              "Gen1": 2,
+              "Gen2": 1
+            },
+            {
+              "ElapsedMs": 2.7637,
+              "AllocatedBytes": 1444912,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 2.8424,
+              "AllocatedBytes": 1444912,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 2.579,
+              "AllocatedBytes": 1444912,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 2.8266,
+              "AllocatedBytes": 1444912,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 2.822,
+              "AllocatedBytes": 1444912,
+              "Gen0": 1,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 2.5577,
+              "AllocatedBytes": 1444912,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 2.5417,
+              "AllocatedBytes": 1444912,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 2.4597,
+              "AllocatedBytes": 1444912,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 2.6281,
+              "AllocatedBytes": 1444912,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 2.6935,
+              "AllocatedBytes": 1444912,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 2.8756,
+              "AllocatedBytes": 1444912,
+              "Gen0": 1,
+              "Gen1": 1,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 2.5957,
+              "AllocatedBytes": 1444912,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 2.5196,
+              "AllocatedBytes": 1444912,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 2.809,
+              "AllocatedBytes": 1444912,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 2.841,
+              "AllocatedBytes": 1444912,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 2.8855,
+              "AllocatedBytes": 1444912,
+              "Gen0": 1,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 2.855,
+              "AllocatedBytes": 1444912,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 2.6828,
+              "AllocatedBytes": 1444912,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 2.9544,
+              "AllocatedBytes": 1444912,
+              "Gen0": 0,
+              "Gen1": 0,
+              "Gen2": 0
+            }
+          ]
+        },
+        {
+          "Backend": "Interpreter",
+          "Phase": "HotExecute",
+          "Supported": true,
+          "ErrorMessage": null,
+          "SampleCount": 21,
+          "MeanMs": 42.907838095238105,
+          "MedianMs": 43.0397,
+          "StdDevMs": 5.254982375372557,
+          "Error999Ms": 3.7733495594444224,
+          "CvPercent": 12.247138538438163,
+          "MeanAllocatedBytes": 62662885.71428572,
+          "MedianAllocatedBytes": 62662880,
+          "ThroughputOpsPerSec": 232343.6269304851,
+          "BytesPerOp": 6266.288,
+          "TotalGen0": 168,
+          "TotalGen1": 48,
+          "TotalGen2": 16,
+          "Samples": [
+            {
+              "ElapsedMs": 38.1727,
+              "AllocatedBytes": 62662880,
+              "Gen0": 8,
+              "Gen1": 1,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 39.3214,
+              "AllocatedBytes": 62662880,
+              "Gen0": 7,
+              "Gen1": 2,
+              "Gen2": 1
+            },
+            {
+              "ElapsedMs": 35.3741,
+              "AllocatedBytes": 62662880,
+              "Gen0": 7,
+              "Gen1": 2,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 49.3772,
+              "AllocatedBytes": 62662896,
+              "Gen0": 9,
+              "Gen1": 3,
+              "Gen2": 1
+            },
+            {
+              "ElapsedMs": 43.9777,
+              "AllocatedBytes": 62662912,
+              "Gen0": 9,
+              "Gen1": 2,
+              "Gen2": 1
+            },
+            {
+              "ElapsedMs": 49.6267,
+              "AllocatedBytes": 62662888,
+              "Gen0": 9,
+              "Gen1": 4,
+              "Gen2": 1
+            },
+            {
+              "ElapsedMs": 48.7201,
+              "AllocatedBytes": 62662896,
+              "Gen0": 8,
+              "Gen1": 3,
+              "Gen2": 1
+            },
+            {
+              "ElapsedMs": 35.5293,
+              "AllocatedBytes": 62662880,
+              "Gen0": 7,
+              "Gen1": 1,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 37.4715,
+              "AllocatedBytes": 62662880,
+              "Gen0": 7,
+              "Gen1": 2,
+              "Gen2": 1
+            },
+            {
+              "ElapsedMs": 38.1341,
+              "AllocatedBytes": 62662880,
+              "Gen0": 8,
+              "Gen1": 2,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 49.3338,
+              "AllocatedBytes": 62662888,
+              "Gen0": 9,
+              "Gen1": 3,
+              "Gen2": 1
+            },
+            {
+              "ElapsedMs": 44.0735,
+              "AllocatedBytes": 62662888,
+              "Gen0": 9,
+              "Gen1": 2,
+              "Gen2": 1
+            },
+            {
+              "ElapsedMs": 39.8294,
+              "AllocatedBytes": 62662880,
+              "Gen0": 7,
+              "Gen1": 2,
+              "Gen2": 1
+            },
+            {
+              "ElapsedMs": 49.3644,
+              "AllocatedBytes": 62662880,
+              "Gen0": 8,
+              "Gen1": 3,
+              "Gen2": 1
+            },
+            {
+              "ElapsedMs": 43.0397,
+              "AllocatedBytes": 62662880,
+              "Gen0": 9,
+              "Gen1": 3,
+              "Gen2": 1
+            },
+            {
+              "ElapsedMs": 38.1185,
+              "AllocatedBytes": 62662880,
+              "Gen0": 8,
+              "Gen1": 1,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 45.3554,
+              "AllocatedBytes": 62662880,
+              "Gen0": 8,
+              "Gen1": 3,
+              "Gen2": 2
+            },
+            {
+              "ElapsedMs": 38.5843,
+              "AllocatedBytes": 62662880,
+              "Gen0": 7,
+              "Gen1": 2,
+              "Gen2": 0
+            },
+            {
+              "ElapsedMs": 48.7074,
+              "AllocatedBytes": 62662904,
+              "Gen0": 8,
+              "Gen1": 2,
+              "Gen2": 1
+            },
+            {
+              "ElapsedMs": 39.4005,
+              "AllocatedBytes": 62662880,
+              "Gen0": 7,
+              "Gen1": 2,
+              "Gen2": 1
+            },
+            {
+              "ElapsedMs": 49.5529,
+              "AllocatedBytes": 62662888,
+              "Gen0": 9,
+              "Gen1": 3,
+              "Gen2": 1
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "FailedMetricCount": 0,
+  "HasFailures": false
+}
