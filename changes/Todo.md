@@ -33,3 +33,19 @@
   - **问题**：前后各做两次强制 GC 后使用全进程 `GC.GetTotalMemory(false)` 差值，旧对象回收会产生负数；不能将 `memoryIncrease > 0` 当作字符串正确分配或泄漏的证据。建议另案改用明确结果/存活根校验与分配计数，并独立验证泄漏；本次不调整断言放行。
 
 补充基线核对：阶段 2 前 `ec644586` 的同源测试首次构建运行及三轮 `--no-build` 独立进程均通过；阶段 2 后、此次收尾前 `afe1b319` 和当前版本失败。因此不能声称该断言在优化前也失败，亦不将符号变化自动认定为泄漏或速度回退。保留 `pre-stage2-control.json` 与 `string-memory-pre-stage2*.txt`，后续独立修正测量方法。本次未改 VM 执行代码或该测试。
+
+## 阶段 4 集合验收中发现的既有缺口（2026-12-05）
+
+- [ ] **持久化 DLL 的泛型集合 TypeRef 被指向 System.Runtime**
+  - `items:list <- {1, 2}` / 字典字面量可编译为 DLL，但执行时分别报 `Could not load type 'System.Collections.Generic.List\`1'` / `Dictionary\`2` from `System.Runtime`；内存 IL 正常。
+  - 阶段 4 验收尝试的 5 条 DLL 语义案例中，4 条涉及原生泛型集合的案例失败，非集合接收者回退通过。候选关闭的同 HEAD 控制快照同样 4 失败 / 1 通过，日志见 `changes/2026-12-04-第二轮性能优化与长期稳定性/artifacts/stage4-completion/baseline-persisted-collections.txt`。本次不改 DLL 元数据规范化；阶段 6 完整 DLL 验收仍有此缺口。
+  - 复跑：`dotnet run --project Old8Lang.App -- build-dll TestFiles/CompilerTests/stage4_dynamic_collections.old8 -o /tmp/stage4-dll/stage4.dll`，再 `dotnet /tmp/stage4-dll/stage4.dll`。
+- [ ] **解释器嵌套集合 JSON 往返及 AnyLangValue 索引缺口**
+  - `JsonDeserialize(JsonSerialize({"values": {1, "two", 3.5}, "pair": {"a": 7}}))` 在解释器报 `JSON反序列化失败: One of the identified items was in an invalid format`。平坦字典往返可通过；其反序列化结果直接取 `restored["a"]` 又报 `不支持的集合类型: AnyLangValue`。
+  - 证据：本 change `artifacts/stage4-completion/initial-regressions.txt`、`fixed-regressions.txt`、`semantic-tests.txt`；本次未改解释器/JSON 实现，专项保留平坦字典的 JsonCompare 往返与字典转类验证，不将嵌套往返计为通过。
+- [ ] **VM 闭包内向被捕获集合下标赋值时丢失捕获名**
+  - 复现：`func run() -> int { calls:list <- {0}; next <- () -> { calls[0] <- calls[0] + 1; return calls[0] }; next(); return calls[0] }; result <- run()`。
+  - 解释器和内存 IL 通过，VM 在闭包中报 `名称 'calls' 未定义`。日志见本 change `artifacts/stage4-completion/semantic-tests-captured-index.txt`。本次未改 VM；单次求值正式回归改用显式集合形参，避免混入此捕获缺口。
+- [ ] **默认档 await 条件分支偶发返回空字符串，尚未稳定复现**
+  - 阶段 4 首轮默认档 `AwaitInConditional_CompilesAndExecutesCorrectly` 期望 `slow`、实际空串（其余 7,563 通过 / 3 原有 Skip）。候选关闭和最终版本各三次单项独立进程均通过，完整默认档复跑 7,564 通过 / 3 Skip。
+  - 保留 `artifacts/stage4-completion/default-tests.txt`、`await-conditional-{before,after}-r*.txt` 与 `default-tests-retry.txt`；未改 async 状态机，不将偶发失败视作已修复或已证明由本次引入。

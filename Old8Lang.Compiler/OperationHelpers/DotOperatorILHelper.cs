@@ -1827,6 +1827,25 @@ public static class DotOperatorILHelper
             ilGenerator.Emit(OpCodes.Box, receiverType);
         }
 
+        // 动态集合接收者保留运行期 guard；0/1 实参无需先分配 object[]。
+        // 命名实参与其它元数沿用既有分派。
+        if (instance.NamedArgs.Count == 0 &&
+            ((instance.Ids.Count == 0 && instance.Id.IdName is "Count" or "Length" or "IsEmpty") ||
+             (instance.Ids.Count == 1 && instance.Id.IdName is "Add" or "add")))
+        {
+            ilGenerator.Emit(OpCodes.Ldstr, instance.Id.IdName);
+            if (instance.Ids.Count == 1)
+            {
+                var argument = instance.Ids[0];
+                argument.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+                var argumentType = argument.Accept(new TypeInferenceVisitor(local));
+                if (argumentType is { IsValueType: true }) ilGenerator.Emit(OpCodes.Box, argumentType);
+            }
+            ilGenerator.Emit(OpCodes.Call, typeof(DotOperatorILHelper).GetMethod(
+                instance.Ids.Count == 0 ? nameof(InvokeDynamicObjectMethod0) : nameof(InvokeDynamicObjectMethod1))!);
+            return typeof(object);
+        }
+
         ilGenerator.Emit(OpCodes.Ldstr, instance.Id.IdName);
         ilGenerator.Emit(OpCodes.Ldc_I4, instance.Ids.Count);
         ilGenerator.Emit(OpCodes.Newarr, typeof(object));
@@ -1848,6 +1867,32 @@ public static class DotOperatorILHelper
         ilGenerator.Emit(OpCodes.Call,
             typeof(DotOperatorILHelper).GetMethod(nameof(InvokeDynamicObjectMethod))!);
         return typeof(object);
+    }
+
+    // 只快取原生 List<object?> 的已有行为；其他类型继续交给通用语言分派。
+    // 无静态缓存、无持有集合的额外对象，别名和逃逸仍共享原集合。
+    public static object? InvokeDynamicObjectMethod0(object? receiver, string methodName)
+    {
+        if (receiver is List<object?> list)
+        {
+            switch (methodName)
+            {
+                case "Count": case "Length": return list.Count;
+                case "IsEmpty": return list.Count == 0;
+            }
+        }
+        return InvokeDynamicObjectMethod(receiver, methodName, []);
+    }
+
+    public static object? InvokeDynamicObjectMethod1(object? receiver, string methodName, object? argument)
+    {
+        if (receiver is List<object?> list && methodName is "Add" or "add")
+        {
+            argument = argument is LangValueType value ? IlValueBridge.Unwrap(value) : argument;
+            list.Add(argument);
+            return argument;
+        }
+        return InvokeDynamicObjectMethod(receiver, methodName, [argument]);
     }
 
     /// <summary>

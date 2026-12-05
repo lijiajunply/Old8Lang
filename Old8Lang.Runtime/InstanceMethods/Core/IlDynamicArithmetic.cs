@@ -49,10 +49,10 @@ public static class IlDynamicArithmetic
     {
         if (right is int ri)
         {
-            return left + ri;
+            return checked(left + ri);
         }
 
-        return Convert.ToInt32(Add(left, right));
+        return (int)IlValueBridge.CoerceDynamic(Add(left, right), typeof(int))!;
     }
 
     /// <summary>
@@ -62,10 +62,10 @@ public static class IlDynamicArithmetic
     {
         if (left is int li)
         {
-            return li + right;
+            return checked(li + right);
         }
 
-        return Convert.ToInt32(Add(left, right));
+        return (int)IlValueBridge.CoerceDynamic(Add(left, right), typeof(int))!;
     }
 
     public static object? Subtract(object? left, object? right)

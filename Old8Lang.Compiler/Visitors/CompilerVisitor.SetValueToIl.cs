@@ -231,34 +231,10 @@ public partial class CompilerVisitor
                 // 会出现 `r <- fn(r, item)` 每次迭代都读到初值的问题。
                 if (valueType == typeof(object) && localVar.LocalType != typeof(object))
                 {
-                    // 热路径：int 局部槽累加 `int + object` / `object + int`（如 `sum <- sum + items[j]`），
-                    // 直接调用无装箱助手，消除 left 装箱、返回值装箱、GetTypeFromHandle 与 CoerceDynamic。
-                    if (localVar.LocalType == typeof(int) &&
-                        expression is Operation { Opera: LangParser.LangTokenType.Plus, Left: not null, Right: not null } addOp)
+                    if (expression is Operation add && TryEmitIntDynamicAdd(add, localVar))
                     {
-                        var addLeftType = addOp.Left.Accept(new TypeInferenceVisitor(local));
-                        var addRightType = addOp.Right.Accept(new TypeInferenceVisitor(local));
-                        if (addLeftType == typeof(int) && addRightType == typeof(object))
-                        {
-                            addOp.Left.Accept(this);
-                            addOp.Right.Accept(this);
-                            ilGenerator.Emit(OpCodes.Call,
-                                typeof(IlDynamicArithmetic).GetMethod(nameof(IlDynamicArithmetic.AddIntObjectToInt))!);
-                            ilGenerator.Emit(OpCodes.Stloc, localVar);
-                            local.LocalVarTypes[idName] = typeof(int);
-                            return;
-                        }
-
-                        if (addLeftType == typeof(object) && addRightType == typeof(int))
-                        {
-                            addOp.Left.Accept(this);
-                            addOp.Right.Accept(this);
-                            ilGenerator.Emit(OpCodes.Call,
-                                typeof(IlDynamicArithmetic).GetMethod(nameof(IlDynamicArithmetic.AddObjectIntToInt))!);
-                            ilGenerator.Emit(OpCodes.Stloc, localVar);
-                            local.LocalVarTypes[idName] = typeof(int);
-                            return;
-                        }
+                        local.LocalVarTypes[idName] = typeof(int);
+                        return;
                     }
 
                     expression.Accept(this);
@@ -312,6 +288,30 @@ public partial class CompilerVisitor
         ilGenerator.Emit(OpCodes.Stloc, localVar);
     }
 
+    private bool TryEmitIntDynamicAdd(Operation operation, LocalBuilder target)
+    {
+        if (target.LocalType != typeof(int) ||
+            operation is not { Opera: LangParser.LangTokenType.Plus, Left: not null, Right: not null })
+            return false;
+
+        var leftType = operation.Left.Accept(new TypeInferenceVisitor(local));
+        var rightType = operation.Right.Accept(new TypeInferenceVisitor(local));
+        string? helper = (leftType, rightType) switch
+        {
+            var (left, right) when left == typeof(int) && right == typeof(object) => nameof(IlDynamicArithmetic.AddIntObjectToInt),
+            var (left, right) when left == typeof(object) && right == typeof(int) => nameof(IlDynamicArithmetic.AddObjectIntToInt),
+            _ => null
+        };
+        if (helper is null) return false;
+
+        // 两个操作数从左到右各求值一次；辅助器保留动态回退及溢出语义。
+        operation.Left.Accept(this);
+        operation.Right.Accept(this);
+        ilGenerator.Emit(OpCodes.Call, typeof(IlDynamicArithmetic).GetMethod(helper)!);
+        ilGenerator.Emit(OpCodes.Stloc, target);
+        return true;
+    }
+
     private void EmitOperationSetValueToIl(Operation operation, string idName)
     {
         if (local.TryGetCapturedLocal(idName, out var captured))
@@ -328,6 +328,14 @@ public partial class CompilerVisitor
             }
 
             ilGenerator.Emit(OpCodes.Stelem_Ref);
+            return;
+        }
+
+        // 运算赋值有独立入口；在发射通用 object 加法前选择类型化累加。
+        var accumulator = local.GetLocalVar(idName);
+        if (accumulator is not null && TryEmitIntDynamicAdd(operation, accumulator))
+        {
+            local.LocalVarTypes[idName] = typeof(int);
             return;
         }
 

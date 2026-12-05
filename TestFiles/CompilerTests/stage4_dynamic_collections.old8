@@ -1,0 +1,66 @@
+// 阶段 4：动态集合、别名、返回值与回退回归
+func next(calls:list) -> int {
+    calls[0] <- calls[0] + 1
+    return calls[0]
+}
+func check0() -> int {
+    values:list <- {}
+    alias:list <- values
+    calls:list <- {0}
+    added <- values.Add(next(calls))
+    Assert.Equal(1, added)
+    Assert.Equal(1, calls[0])
+    alias.Add("text")
+    alias.Add(1.5)
+    alias.Add(null)
+    Assert.Equal(4, values.Count())
+    Assert.Equal(4, values.Length)
+    Assert.Equal("text", values[1])
+    Assert.Equal(1.5, values[2])
+    Assert.True(!values.IsEmpty())
+    return calls[0]
+}
+Assert.Equal(1, check0())
+func check1() -> void {
+    values:list <- {1.0, 1.00000001, "x"}
+    alias:list <- values
+    Assert.Equal(1.00000001, values.Remove(1.00000001))
+    Assert.Equal(2, alias.Count())
+    Assert.Equal(1.0, alias[0])
+    Assert.Equal("x", values.Pop())
+    alias.Clear()
+    Assert.True(values.IsEmpty())
+}
+check1()
+class Pair {
+    public a:int <- 0
+    public b:int <- 0
+    func init() -> void { this.b <- 999 }
+}
+fields <- {"a": 7, "b": 8}
+pair <- fields as Pair
+Assert.Equal(7, pair.a)
+Assert.Equal(8, pair.b)
+json <- JsonSerialize(fields)
+restored <- JsonDeserialize(json)
+Assert.True(JsonCompare(json, JsonSerialize(restored)))
+class Bag {
+    public func Add(v:int) -> int { return v * 2 }
+    public func Count() -> int { return 42 }
+}
+func make() -> object { return Bag() }
+bag <- make()
+Assert.Equal(6, bag.Add(3))
+Assert.Equal(42, bag.Count())
+func sumValues() -> int {
+    items:list <- {1, 2, 3}
+    left:int <- 0
+    right:int <- 0
+    for item in items {
+        left <- left + item
+        right <- item + right
+    }
+    return left * 10 + right
+}
+Assert.Equal(66, sumValues())
+PrintLine("stage4 collections PASS")

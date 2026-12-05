@@ -83,12 +83,8 @@ public static class Phase5WorkloadRunner
         return success ? 0 : 1;
     }
 
-    private static bool RunRealWorld(Old8Host host, string outputDir)
-    {
-        Console.WriteLine("=== [阶段 5.1] 真实负载三端 + C# 对照 ===");
-
-        var scenarios = new CrossModeScenario[]
-        {
+    internal static CrossModeScenario[] GetRealWorldScenarios() =>
+        [
             new(
                 Name: "RealWorld_JsonSerialize_1k",
                 Category: "RealWorld",
@@ -302,7 +298,13 @@ public static class Phase5WorkloadRunner
                     }
                     return total;
                 })
-        };
+        ];
+
+    private static bool RunRealWorld(Old8Host host, string outputDir)
+    {
+        Console.WriteLine("=== [阶段 5.1] 真实负载三端 + C# 对照 ===");
+
+        var scenarios = GetRealWorldScenarios();
 
         var sb = new StringBuilder();
         sb.AppendLine("# 阶段 5.1：真实负载三端与 C# 对照报告");

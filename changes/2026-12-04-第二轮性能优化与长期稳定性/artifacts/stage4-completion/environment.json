@@ -1,0 +1,22 @@
+{
+  "dotnet --info": {
+    "exit": 0,
+    "stdout": ".NET SDK:\n Version:           11.0.100\n Commit:            297acf930f\n Workload version:  11.0.100-manifests.08e30c08\n MSBuild version:   18.12.2-1.26529.118+297acf930\n\nRuntime Environment:\n OS Name:     Mac OS X\n OS Version:  27.2\n OS Platform: Darwin\n RID:         osx-arm64\n Base Path:   /usr/local/share/dotnet/sdk/11.0.100\n\n.NET workloads installed:\n\u6ca1\u6709\u8981\u663e\u793a\u7684\u5df2\u5b89\u88c5\u5de5\u4f5c\u8d1f\u8f7d\u3002\n\u5df2\u914d\u7f6e\u4e3a\u5728\u5b89\u88c5\u65b0\u6e05\u5355\u65f6\u4f7f\u7528 workload sets\u3002\n\u672a\u5b89\u88c5\u4efb\u4f55 workload sets\u3002\u8fd0\u884c \u201cdotnet workload restore\u201d \u4ee5\u5b89\u88c5\u5de5\u4f5c\u8d1f\u8f7d\u96c6\u3002\n\nHost:\n  Version:      11.0.0\n  Architecture: arm64\n  Commit:       297acf930f\n\n.NET SDKs installed:\n  10.0.100 [/usr/local/share/dotnet/sdk]\n  11.0.100 [/usr/local/share/dotnet/sdk]\n\n.NET runtimes installed:\n  Microsoft.AspNetCore.App 10.0.0 [/usr/local/share/dotnet/shared/Microsoft.AspNetCore.App]\n  Microsoft.AspNetCore.App 11.0.0 [/usr/local/share/dotnet/shared/Microsoft.AspNetCore.App]\n  Microsoft.NETCore.App 10.0.0 [/usr/local/share/dotnet/shared/Microsoft.NETCore.App]\n  Microsoft.NETCore.App 11.0.0 [/usr/local/share/dotnet/shared/Microsoft.NETCore.App]\n\nOther architectures found:\n  None\n\nEnvironment variables:\n  Not set\n\nglobal.json file:\n  Not found\n\nLearn more:\n  https://aka.ms/dotnet/info\n\nDownload .NET:\n  https://aka.ms/dotnet/download\n",
+    "stderr": ""
+  },
+  "uname -a": {
+    "exit": 0,
+    "stdout": "Darwin lijiajundeMac-mini.local 27.2.0 Darwin Kernel Version 27.2.0: Wed Oct 14 23:47:07 PDT 2026; root:xnu-13432.41.4~25/RELEASE_ARM64_T8132 arm64\n",
+    "stderr": ""
+  },
+  "pmset -g custom": {
+    "exit": 0,
+    "stdout": "AC Power:\n Sleep On Power Button 1\n autorestartatconnect 0\n lowpowermode         0\n standby              0\n ttyskeepawake        1\n powernap             1\n displaysleep         0\n womp                 1\n networkoversleep     0\n sleep                1\n tcpkeepalive         1\n autorestart          0\n disksleep            10\n",
+    "stderr": ""
+  },
+  "pmset -g batt": {
+    "exit": 0,
+    "stdout": "Now drawing from 'AC Power'\n",
+    "stderr": ""
+  }
+}

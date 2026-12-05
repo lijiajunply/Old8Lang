@@ -1,0 +1,7 @@
+[编译信息] 编译成功
+stage4 collections PASS
+------------------
+Parser Build Time : 187.8459ms
+IL Compile Time : 80.1921ms
+Process Run Time : 24.7032ms
+Total : 292.7412ms

@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang='en'>
+<head>
+<meta charset='utf-8' />
+<title>Old8Lang.Benchmarks.Benchmarks.CrossMode.CrossModeComparisonBenchmarks-20261205-112254</title>
+
+<style type="text/css">
+	table { border-collapse: collapse; display: block; width: 100%; overflow: auto; }
+	td, th { padding: 6px 13px; border: 1px solid #ddd; text-align: right; }
+	tr { background-color: #fff; border-top: 1px solid #ccc; }
+	tr:nth-child(even) { background: #f8f8f8; }
+</style>
+</head>
+<body>
+<pre><code>
+BenchmarkDotNet v0.15.8, macOS 27.2.1 (26B131) [Darwin 27.2.0]
+Apple M4, 1 CPU, 10 logical and 10 physical cores
+.NET SDK 11.0.100
+  [Host]     : .NET 10.0.0 (10.0.0, 10.0.25.52411), Arm64 RyuJIT armv8.0-a
+  Job-ROROYX : .NET 10.0.0 (10.0.0, 10.0.25.52411), Arm64 RyuJIT armv8.0-a
+</code></pre>
+<pre><code>IterationCount=15  IterationTime=100ms  LaunchCount=3  
+WarmupCount=5  
+</code></pre>
+
+<table>
+<thead><tr><th>Method </th><th>ScenarioName</th><th>Mean</th><th>Error</th><th>StdDev</th><th>Gen0</th><th>Gen1</th><th>Gen2</th><th>Allocated</th>
+</tr>
+</thead><tbody><tr><td>Il_HotExecute</td><td>CollectionList_10k</td><td>238.6 &mu;s</td><td>1.42 &mu;s</td><td>2.64 &mu;s</td><td>82.0313</td><td>39.0625</td><td>39.0625</td><td>726.69 KB</td>
+</tr><tr><td>Il_HotExecute</td><td>Stage4_Filter_5000</td><td>205.5 &mu;s</td><td>2.95 &mu;s</td><td>5.61 &mu;s</td><td>129.0323</td><td>42.3387</td><td>-</td><td>1060.8 KB</td>
+</tr><tr><td>Il_HotExecute</td><td>Stage4_Object_5000</td><td>1,085.3 &mu;s</td><td>25.98 &mu;s</td><td>48.15 &mu;s</td><td>468.7500</td><td>156.2500</td><td>-</td><td>3880.29 KB</td>
+</tr></tbody></table>
+</body>
+</html>

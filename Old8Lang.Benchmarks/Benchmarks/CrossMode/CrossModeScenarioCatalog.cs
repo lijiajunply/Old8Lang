@@ -25,6 +25,12 @@ public sealed record CrossModeScenario(
 public static class CrossModeScenarioCatalog
 {
     public static IReadOnlyList<CrossModeScenario> GetCoreScenarios() =>
+        [.. GetBaseScenarios(), .. Stage4CollectionScenarioCatalog.GetScenarios()];
+
+    internal static CrossModeScenario GetListScenario() =>
+        GetBaseScenarios().Single(s => s.Name == "CollectionList_10k");
+
+    private static IReadOnlyList<CrossModeScenario> GetBaseScenarios() =>
     [
         new(
             Name: "ArithmeticLoop_50k",

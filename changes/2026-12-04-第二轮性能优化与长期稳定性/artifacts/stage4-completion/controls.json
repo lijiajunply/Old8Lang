@@ -1,0 +1,8 @@
+{
+  "root": "/var/folders/tq/24mgh4b95kj3slgznc63z76c0000gn/T/old8-stage4-rkczsjp6",
+  "revision": "3d8a076110f12ba79198c79c4adb60a3dafdb764",
+  "before": "HEAD with stage4 collection inference/emission and integer-add emission disabled; stage3 fixes retained",
+  "entry": "HEAD unchanged execution code",
+  "after": "workspace patch",
+  "overlay": "identical current CrossMode/*.cs; adds opt-in stage4 catalog and exposes existing realworld definitions"
+}

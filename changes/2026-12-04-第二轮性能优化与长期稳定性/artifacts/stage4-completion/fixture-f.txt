@@ -1,0 +1,3 @@
+[项目模式] 环境: development
+[项目模式] 运行时: interpreter
+stage4 collections PASS

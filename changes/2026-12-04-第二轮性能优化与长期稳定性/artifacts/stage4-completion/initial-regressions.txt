@@ -1,0 +1,124 @@
+  正在确定要还原的项目…
+  所有项目均是最新的，无法还原。
+  Old8Lang.Observability -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Observability/bin/Debug/net10.0/Old8Lang.Observability.dll
+  Old8Lang.SerializationLib -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.SerializationLib/bin/Debug/net10.0/Old8Lang.SerializationLib.dll
+  Old8Lang.MachineLearningLib -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.MachineLearningLib/bin/Debug/net10.0/Old8Lang.MachineLearningLib.dll
+  Old8Lang.Concurrency -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Concurrency/bin/Debug/net10.0/Old8Lang.Concurrency.dll
+  Old8Lang.NetLib -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.NetLib/bin/Debug/net10.0/Old8Lang.NetLib.dll
+  Old8Lang.ProjectSystem -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.ProjectSystem/bin/Debug/net10.0/Old8Lang.ProjectSystem.dll
+  Old8Lang.Core -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Core/bin/Debug/net10.0/Old8Lang.Core.dll
+  Old8Lang.DatabaseLib -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.DatabaseLib/bin/Debug/net10.0/Old8Lang.DatabaseLib.dll
+  Old8Lang.Modules.Abstractions -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Modules.Abstractions/bin/Debug/net10.0/Old8Lang.Modules.Abstractions.dll
+  Old8LangLib -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8LangLib/bin/Debug/net10.0/Old8LangLib.dll
+  Old8Lang.Syntax -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Syntax/bin/Debug/net10.0/Old8Lang.Syntax.dll
+  Old8Lang.Runtime -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Runtime/bin/Debug/net10.0/Old8Lang.Runtime.dll
+  Old8Lang.Modules.Official -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Modules.Official/bin/Debug/net10.0/Old8Lang.Modules.Official.dll
+  Old8Lang.Interpreter -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Interpreter/bin/Debug/net10.0/Old8Lang.Interpreter.dll
+  Old8Lang.Compiler -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Compiler/bin/Debug/net10.0/Old8Lang.Compiler.dll
+  Old8Lang.VirtualMachine -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.VirtualMachine/bin/Debug/net10.0/Old8Lang.VirtualMachine.dll
+  Old8Lang.Hosting -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Hosting/bin/Debug/net10.0/Old8Lang.Hosting.dll
+  Old8Lang.LanguageServer -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.LanguageServer/bin/Debug/net10.0/Old8Lang.LanguageServer.dll
+  Old8Lang.Tests -> /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Debug/net10.0/Old8Lang.Tests.dll
+/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Debug/net10.0/Old8Lang.Tests.dll (.NETCoreApp,Version=v10.0)的测试运行
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:01.10]     Old8Lang.Tests.Compiler.Collections.Stage4CollectionOptimizationTests.DynamicCollections_InterpreterIlVm(code: "func run() -> int {\n    values:list <- {}\n    al"···) [FAIL]
+[xUnit.net 00:00:01.11]     Old8Lang.Tests.Compiler.Collections.Stage4CollectionOptimizationTests.DynamicCollections_InterpreterIlVm(code: "class Pair {\n    public a:int <- 0\n    public b:"···) [FAIL]
+[xUnit.net 00:00:01.12]     Old8Lang.Tests.Compiler.Collections.Stage4CollectionOptimizationTests.IntegerAccumulatorOverflow_MatchesDynamicCoercion(left: -2147483648, right: -1) [FAIL]
+[xUnit.net 00:00:01.12]     Old8Lang.Tests.Compiler.Collections.Stage4CollectionOptimizationTests.IntegerAccumulatorOverflow_MatchesDynamicCoercion(left: 2147483647, right: 1) [FAIL]
+  Failed Old8Lang.Tests.Compiler.Collections.Stage4CollectionOptimizationTests.DynamicCollections_InterpreterIlVm(code: "func run() -> int {\n    values:list <- {}\n    al"···) [4 ms]
+  Error Message:
+   Old8Lang.Error.AttributeError : [31m[ATTRIBUTE_ERROR][0m 类型 'ListLangValue' 没有属性 'Length'
+[34m时间:[0m 2026-12-05 11:18:08.612
+[34m请求ID:[0m 42917891-0572-4364-a298-cb681cec95c3
+[34m位置:[0m 2:20
+[34m上下文:[0m
+[34m  1[0m | func run() -> int {
+[34m  2[0m |     values:list <- {}
+[34m      [0m |                    [31m^ 错误发生在这里[0m
+[34m  3[0m |     alias:list <- values
+[34m  4[0m |     calls:int <- 0
+[32m建议:[0m 请检查属性名称是否正确
+[36mOld8Lang调用栈:[0m
+run at 1:1
+
+  Stack Trace:
+     at Old8Lang.AST.Expression.Value.Instance.FromClassToResult(LangValueType baseLangValue, VariateManager manager) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Runtime/AST/Expression/Value/Special/Instance.cs:line 75
+   at Old8Lang.AST.Expression.Value.ListLangValue.Dot(LangExpression dotExpression, VariateManager manager) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Runtime/AST/Expression/Value/Collections/ListLangValue.cs:line 166
+   at Old8Lang.AST.Visitor.InterpreterVisitor.VisitOperation(Operation node) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Interpreter/Visitors/InterpreterVisitor.Expressions.cs:line 147
+   at Old8Lang.AST.Expression.Operation.Accept[TResult](IVisitor`1 visitor) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Syntax/AST/Expressions/Operation.cs:line 32
+   at Old8Lang.AST.Expression.StaticValues.AssertClassLangValue.<>c__DisplayClass8_0.<Dot>b__0(LangExpression id) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Runtime/AST/Expression/StaticValues/AssertClassLangValue.cs:line 76
+   at System.Linq.Enumerable.ListSelectIterator`2.Fill(ReadOnlySpan`1 source, Span`1 destination, Func`2 func)
+   at System.Linq.Enumerable.ListSelectIterator`2.ToList()
+   at Old8Lang.AST.Expression.StaticValues.AssertClassLangValue.Dot(LangExpression dotExpression, VariateManager manager) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Runtime/AST/Expression/StaticValues/AssertClassLangValue.cs:line 76
+   at Old8Lang.AST.Visitor.InterpreterVisitor.VisitOperation(Operation node) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Interpreter/Visitors/InterpreterVisitor.Expressions.cs:line 381
+   at Old8Lang.AST.Expression.Operation.Accept[TResult](IVisitor`1 visitor) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Syntax/AST/Expressions/Operation.cs:line 32
+   at Old8Lang.AST.Visitor.InterpreterVisitor.VisitFuncRunStatement(FuncRunStatement node) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Interpreter/Visitors/InterpreterVisitor.Statements.cs:line 1678
+   at Old8Lang.AST.Statement.FuncRunStatement.Accept[TResult](IVisitor`1 visitor) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Syntax/AST/Statements/FuncRunStatement.cs:line 20
+   at Old8Lang.AST.Visitor.InterpreterVisitor.VisitBlockStatement(BlockStatement node) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Interpreter/Visitors/InterpreterVisitor.Statements.cs:line 175
+   at Old8Lang.AST.Statement.BlockStatement.Accept[TResult](IVisitor`1 visitor) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Syntax/AST/Statements/BlockStatement.cs:line 61
+   at Old8Lang.AST.Expression.Value.FuncLangValue.Run(VariateManager variateManagerFunc, List`1 ids, Object obj) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Runtime/Execution/Nodes/FuncLangValue.Execution.cs:line 761
+   at Old8Lang.AST.Expression.Value.FuncLangValue.Run(VariateManager variateManagerFunc, List`1 positionalArgs, List`1 namedArgs, SourcePosition callPosition, Object obj) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Runtime/Execution/Nodes/FuncLangValue.Execution.cs:line 131
+   at Old8Lang.AST.Visitor.InterpreterVisitor.VisitInstance(Instance node) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Interpreter/Visitors/InterpreterVisitor.Values.cs:line 405
+   at Old8Lang.AST.Expression.Value.Instance.Accept[TResult](IVisitor`1 visitor) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Runtime/AST/Visitor/Generated/Instance.Accept.generated.cs:line 20
+   at Old8Lang.AST.Visitor.InterpreterVisitor.VisitCallExpression(CallExpression node) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Interpreter/Visitors/InterpreterVisitor.SyntaxAdapters.cs:line 57
+   at Old8Lang.AST.Expression.CallExpression.Accept[TResult](IVisitor`1 visitor) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Syntax/AST/Expressions/CallExpression.cs:line 26
+   at Old8Lang.AST.Expression.StaticValues.AssertClassLangValue.<>c__DisplayClass8_0.<Dot>b__0(LangExpression id) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Runtime/AST/Expression/StaticValues/AssertClassLangValue.cs:line 76
+   at System.Linq.Enumerable.ListSelectIterator`2.Fill(ReadOnlySpan`1 source, Span`1 destination, Func`2 func)
+   at System.Linq.Enumerable.ListSelectIterator`2.ToList()
+   at Old8Lang.AST.Expression.StaticValues.AssertClassLangValue.Dot(LangExpression dotExpression, VariateManager manager) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Runtime/AST/Expression/StaticValues/AssertClassLangValue.cs:line 76
+   at Old8Lang.AST.Visitor.InterpreterVisitor.VisitOperation(Operation node) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Interpreter/Visitors/InterpreterVisitor.Expressions.cs:line 381
+   at Old8Lang.AST.Expression.Operation.Accept[TResult](IVisitor`1 visitor) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Syntax/AST/Expressions/Operation.cs:line 32
+   at Old8Lang.AST.Visitor.InterpreterVisitor.VisitFuncRunStatement(FuncRunStatement node) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Interpreter/Visitors/InterpreterVisitor.Statements.cs:line 1678
+   at Old8Lang.AST.Statement.FuncRunStatement.Accept[TResult](IVisitor`1 visitor) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Syntax/AST/Statements/FuncRunStatement.cs:line 20
+   at Old8Lang.AST.Visitor.InterpreterVisitor.VisitBlockStatement(BlockStatement node) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Interpreter/Visitors/InterpreterVisitor.Statements.cs:line 175
+   at Old8Lang.AST.Statement.BlockStatement.Accept[TResult](IVisitor`1 visitor) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Syntax/AST/Statements/BlockStatement.cs:line 61
+   at Old8Lang.Tests.AstLegacyExtensions.Run(OldStatement statement, VariateManager manager) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/AstLegacyExtensions.cs:line 20
+   at Old8Lang.Tests.Compiler.Collections.Stage4CollectionOptimizationTests.DynamicCollections_InterpreterIlVm(String code) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/Compiler/Collections/Stage4CollectionOptimizationTests.cs:line 90
+   at InvokeStub_Stage4CollectionOptimizationTests.DynamicCollections_InterpreterIlVm(Object, Span`1)
+   at System.Reflection.MethodBaseInvoker.InvokeWithOneArg(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+  Failed Old8Lang.Tests.Compiler.Collections.Stage4CollectionOptimizationTests.DynamicCollections_InterpreterIlVm(code: "class Pair {\n    public a:int <- 0\n    public b:"···) [20 ms]
+  Error Message:
+   Old8Lang.Error.InvalidOperationError : [31m[INVALID_OPERATION_ERROR][0m JSON反序列化失败: One of the identified items was in an invalid format.
+[34m时间:[0m 2026-12-05 11:18:08.638
+[34m请求ID:[0m ab989498-dc06-4449-893c-3962f4da517e
+[34m位置:[0m 0:0
+[34m上下文:[0m
+[34m  1[0m | class Pair {
+[34m  2[0m |     public a:int <- 0
+[34m  3[0m |     public b:int <- 0
+[32m建议:[0m 请检查操作是否合法
+
+  Stack Trace:
+     at Old8Lang.GlobalFunctions.Implementations.JsonDeserializeFunction.ExecuteInternal(List`1 parameters, VariateManager manager, SourcePosition position) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Runtime/GlobalFunctions/Implementations/JsonFunction.cs:line 241
+   at Old8Lang.GlobalFunctions.Core.BaseGlobalFunction.Execute(List`1 parameters, VariateManager manager, SourcePosition position) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Runtime/GlobalFunctions/Core/BaseGlobalFunction.cs:line 206
+   at Old8Lang.AST.Expression.Value.Instance.TryExecuteGlobalFunction(VariateManager manager, LangValueType& result) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Runtime/AST/Expression/Value/Special/Instance.GlobalFunctions.cs:line 54
+   at Old8Lang.AST.Visitor.InterpreterVisitor.VisitInstance(Instance node) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Interpreter/Visitors/InterpreterVisitor.Values.cs:line 214
+   at Old8Lang.AST.Expression.Value.Instance.Accept[TResult](IVisitor`1 visitor) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Runtime/AST/Visitor/Generated/Instance.Accept.generated.cs:line 20
+   at Old8Lang.AST.Visitor.InterpreterVisitor.VisitCallExpression(CallExpression node) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Interpreter/Visitors/InterpreterVisitor.SyntaxAdapters.cs:line 57
+   at Old8Lang.AST.Expression.CallExpression.Accept[TResult](IVisitor`1 visitor) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Syntax/AST/Expressions/CallExpression.cs:line 26
+   at Old8Lang.AST.Visitor.InterpreterVisitor.VisitSetStatement(SetStatement node) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Interpreter/Visitors/InterpreterVisitor.Statements.cs:line 589
+   at Old8Lang.AST.Statement.SetStatement.Accept[TResult](IVisitor`1 visitor) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Syntax/AST/Statements/SetStatement.cs:line 59
+   at Old8Lang.AST.Visitor.InterpreterVisitor.VisitBlockStatement(BlockStatement node) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Interpreter/Visitors/InterpreterVisitor.Statements.cs:line 175
+   at Old8Lang.AST.Statement.BlockStatement.Accept[TResult](IVisitor`1 visitor) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Syntax/AST/Statements/BlockStatement.cs:line 61
+   at Old8Lang.Tests.AstLegacyExtensions.Run(OldStatement statement, VariateManager manager) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/AstLegacyExtensions.cs:line 20
+   at Old8Lang.Tests.Compiler.Collections.Stage4CollectionOptimizationTests.DynamicCollections_InterpreterIlVm(String code) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/Compiler/Collections/Stage4CollectionOptimizationTests.cs:line 90
+   at InvokeStub_Stage4CollectionOptimizationTests.DynamicCollections_InterpreterIlVm(Object, Span`1)
+   at System.Reflection.MethodBaseInvoker.InvokeWithOneArg(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+  Failed Old8Lang.Tests.Compiler.Collections.Stage4CollectionOptimizationTests.IntegerAccumulatorOverflow_MatchesDynamicCoercion(left: -2147483648, right: -1) [4 ms]
+  Error Message:
+   Assert.Throws() Failure: No exception was thrown
+Expected: typeof(System.OverflowException)
+  Stack Trace:
+     at Old8Lang.Tests.Compiler.Collections.Stage4CollectionOptimizationTests.IntegerAccumulatorOverflow_MatchesDynamicCoercion(Int32 left, Int32 right) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/Compiler/Collections/Stage4CollectionOptimizationTests.cs:line 15
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.MethodBaseInvoker.InvokeDirectByRefWithFewArgs(Object obj, Span`1 copyOfArgs, BindingFlags invokeAttr)
+  Failed Old8Lang.Tests.Compiler.Collections.Stage4CollectionOptimizationTests.IntegerAccumulatorOverflow_MatchesDynamicCoercion(left: 2147483647, right: 1) [< 1 ms]
+  Error Message:
+   Assert.Throws() Failure: No exception was thrown
+Expected: typeof(System.OverflowException)
+  Stack Trace:
+     at Old8Lang.Tests.Compiler.Collections.Stage4CollectionOptimizationTests.IntegerAccumulatorOverflow_MatchesDynamicCoercion(Int32 left, Int32 right) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/Compiler/Collections/Stage4CollectionOptimizationTests.cs:line 15
+   at InvokeStub_Stage4CollectionOptimizationTests.IntegerAccumulatorOverflow_MatchesDynamicCoercion(Object, Span`1)
+   at System.Reflection.MethodBaseInvoker.InvokeWithFewArgs(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+
+Failed!  - Failed:     4, Passed:     2, Skipped:     0, Total:     6, Duration: 335 ms - Old8Lang.Tests.dll (net10.0)

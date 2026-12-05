@@ -1,0 +1,67 @@
+------------------
+Syntax Test Result
+Parser Build Time : 183.1043ms
+------------------
+func next(calls)
+{ calls[0] <- calls[0]+1
+return calls[0]
+ }
+
+func check0()
+{ values <- {}
+alias <- values
+calls <- {0}
+added <- values.Add(next(calls))
+Assert.Equal(1, added)
+Assert.Equal(1, calls[0])
+alias.Add("text")
+alias.Add(1.5)
+alias.Add(Null)
+Assert.Equal(4, values.Count())
+Assert.Equal(4, values.Length)
+Assert.Equal("text", values[1])
+Assert.Equal(1.5, values[2])
+Assert.True(values.IsEmpty())
+return calls[0]
+ }
+
+func check1()
+{ values <- {1, 1.00000001, "x"}
+alias <- values
+Assert.Equal(1.00000001, values.Remove(1.00000001))
+Assert.Equal(2, alias.Count())
+Assert.Equal(1, alias[0])
+Assert.Equal("x", values.Pop())
+alias.Clear()
+Assert.True(values.IsEmpty())
+ }
+
+class Pair { ... }
+class Bag { ... }
+func make()
+{ return Bag()
+ }
+
+func sumValues()
+{ items <- {1, 2, 3}
+left <- 0
+right <- 0
+Old8Lang.AST.Statement.ForInStatement
+return left*10+right
+ }
+
+Assert.Equal(1, check0())
+check1()
+fields <- {"a": 7, "b": 8}
+pair <- fieldsasPair
+Assert.Equal(7, pair.a)
+Assert.Equal(8, pair.b)
+json <- JsonSerialize(fields)
+restored <- JsonDeserialize(json)
+Assert.True(JsonCompare(json, JsonSerialize(restored)))
+bag <- make()
+Assert.Equal(6, bag.Add(3))
+Assert.Equal(42, bag.Count())
+Assert.Equal(66, sumValues())
+PrintLine("stage4 collections PASS")
+

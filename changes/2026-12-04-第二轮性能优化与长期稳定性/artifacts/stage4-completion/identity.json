@@ -1,0 +1,28 @@
+{
+  "revision": "3d8a076110f12ba79198c79c4adb60a3dafdb764",
+  "patchSha256": "49599a6e8a6a510a80f0a855434df51abdd46c121d847a433207457454f2a91f",
+  "sourceSha256": {
+    "Old8Lang.Benchmarks/Benchmarks/CrossMode/CrossModeComparisonBenchmarks.cs": "4c6d600f984940a0981576857d3f3fef2d6d378075f8978338370559f6db43fb",
+    "Old8Lang.Benchmarks/Benchmarks/CrossMode/Stage4CollectionScenarioCatalog.cs": "de77c7637b01dff94682365e12e75d866d3894fa3b1481d1133c5f0b2413298c",
+    "Old8Lang.Benchmarks/Benchmarks/CrossMode/CrossModeBaselineRunner.cs": "f5218bd0c45e151b7993d1088c0beebc5f9fdb67ec6dac310b09901be324a9cd",
+    "Old8Lang.Benchmarks/Benchmarks/CrossMode/Phase5WorkloadRunner.cs": "06105374238ec4b5b8f017107d13b15e93c62dfb80a0b3a7b9e04a7de0f04858",
+    "Old8Lang.Benchmarks/Benchmarks/CrossMode/CrossModeScenarioCatalog.cs": "1f98d0d441696504650934053e9544f9c8c4fe06a11ebc394ae85d8e851922ee"
+  },
+  "binaries": {
+    "before": {
+      "Old8Lang.Compiler.dll": "0e182b34ffc68d2a5c128069077c676b5e4254655e061372d5bff713fd44f955",
+      "Old8Lang.Runtime.dll": "cf378be4b678d6a0fab39f8727067f5a8f18a566ba96c41b4f5b4090bafa892d",
+      "Old8Lang.Benchmarks.dll": "34cf21bbd74e039128bbc38195009f46eb41e41b18fa7e9056821860c6f0bf4e"
+    },
+    "after": {
+      "Old8Lang.Compiler.dll": "4311ab90dea0f589541c9f344269fe0551de7d2463a8fb8bc3ff6bfdbdb4c04a",
+      "Old8Lang.Runtime.dll": "0e86c69e65f20f8093997ef4e64011eba98b1608e52bc88aa2c047ace0c49663",
+      "Old8Lang.Benchmarks.dll": "49edf37bbc7e063c41c91da10006ea95155d292acf2b59105d888054a5047a50"
+    },
+    "entry": {
+      "Old8Lang.Compiler.dll": "e5b3ea4e6c387d676b7f94ef441c0d7bb202ae7fc6dfdc1a41fd1015c6944ac0",
+      "Old8Lang.Runtime.dll": "079be90c973cd71fdb87499aed4d066de63c020175e4d222fd5fad99df90f858",
+      "Old8Lang.Benchmarks.dll": "871291eacf672a12ecdf5d10ff84d40922faec9af74e77b5a153ada9ba7d10f0"
+    }
+  }
+}

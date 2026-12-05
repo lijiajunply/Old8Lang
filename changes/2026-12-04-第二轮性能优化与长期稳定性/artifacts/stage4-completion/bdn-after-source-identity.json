@@ -1,0 +1,13 @@
+{
+  "source": {
+    "Old8Lang.Compiler/Visitors/CompilerVisitor.SetValueToIl.cs": "e5c59a7765c861e11d7b8cc4dcca9a146078a0a1ff37fdc23a5b8beeac2a8bd5",
+    "Old8Lang.Compiler/OperationHelpers/DotOperatorILHelper.cs": "60a35ec52b4033055216203cc31b6992d2495e99c54948d076ff86b5512e2033",
+    "Old8Lang.Runtime/InstanceMethods/Core/IlDynamicArithmetic.cs": "86198d174a50de7fef677619938140b612deb1bd3c964fbfbbd95f8ce5a5bf23"
+  },
+  "childCompilerBinaries": {
+    "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Benchmarks/bin/Release/net10.0/Old8Lang.Benchmarks-Job-SFJWLG-1/bin/Release/net10.0/Old8Lang.Compiler.dll": "229977d181115ae4a52195b2da7d3f441461a703d396ef736e59de51bf243ccc",
+    "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Benchmarks/bin/Release/net10.0/Old8Lang.Benchmarks-Job-SFJWLG-1/obj/Old8Lang.Compiler/release/Old8Lang.Compiler.dll": "229977d181115ae4a52195b2da7d3f441461a703d396ef736e59de51bf243ccc",
+    "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Benchmarks/bin/Release/net10.0/Old8Lang.Benchmarks-Job-SFJWLG-1/obj/Old8Lang.Compiler/release/ref/Old8Lang.Compiler.dll": "2b53198292c438da5cbd054d9cd9f23b86e002cfc5ca050193857582556b9740",
+    "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Benchmarks/bin/Release/net10.0/Old8Lang.Benchmarks-Job-SFJWLG-1/obj/Old8Lang.Compiler/release/refint/Old8Lang.Compiler.dll": "2b53198292c438da5cbd054d9cd9f23b86e002cfc5ca050193857582556b9740"
+  }
+}

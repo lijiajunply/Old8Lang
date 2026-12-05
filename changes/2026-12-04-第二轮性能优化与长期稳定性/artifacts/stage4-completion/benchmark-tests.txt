@@ -1,0 +1,4 @@
+/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Benchmarks/bin/Debug/net10.0/Old8Lang.Benchmarks.dll (.NETCoreApp,Version=v10.0)的测试运行
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:    43, Skipped:     0, Total:    43, Duration: 156 ms - Old8Lang.Benchmarks.dll (net10.0)

@@ -1,0 +1,219 @@
+using System.Runtime.Loader;
+using Old8Lang.Compiler.Persistence;
+using Old8Lang.InstanceMethods.Core;
+using Old8Lang.Interpreter;
+
+namespace Old8Lang.Tests.Compiler.Collections;
+
+[Collection("Sequential")]
+public class Stage4CollectionOptimizationTests
+{
+    [Theory]
+    [InlineData(int.MaxValue, 1)]
+    [InlineData(int.MinValue, -1)]
+    public void IntegerAccumulatorOverflow_MatchesDynamicCoercion(int left, int right)
+    {
+        Assert.Throws<OverflowException>(() => IlValueBridge.CoerceDynamic(IlDynamicArithmetic.Add(left, right), typeof(int)));
+        Assert.Throws<OverflowException>(() => IlDynamicArithmetic.AddIntObjectToInt(left, right));
+        Assert.Throws<OverflowException>(() => IlDynamicArithmetic.AddObjectIntToInt(left, right));
+    }
+
+    private sealed class WrappedSum : Old8Lang.Runtime.LangObject
+    {
+        public override object _add(object? other) => new Old8Lang.AST.Expression.Value.IntLangValue(7);
+    }
+
+    [Fact]
+    public void DynamicAccumulatorFallback_PreservesWrappedOperatorResult()
+    {
+        var value = new WrappedSum();
+        Assert.Equal(7, IlValueBridge.CoerceDynamic(IlDynamicArithmetic.Add(value, 1), typeof(int)));
+        Assert.Equal(7, IlDynamicArithmetic.AddObjectIntToInt(value, 1));
+    }
+
+    [Theory]
+    [InlineData(2.5)]
+    [InlineData("2")]
+    public void DynamicAccumulatorFallback_MatchesGeneralPath(object value)
+    {
+        Assert.Equal(IlValueBridge.CoerceDynamic(IlDynamicArithmetic.Add(1, value), typeof(int)),
+            IlDynamicArithmetic.AddIntObjectToInt(1, value));
+        Assert.Equal(IlValueBridge.CoerceDynamic(IlDynamicArithmetic.Add(value, 1), typeof(int)),
+            IlDynamicArithmetic.AddObjectIntToInt(value, 1));
+    }
+
+    public static IEnumerable<object[]> SemanticCases()
+    {
+        yield return ["""
+            func next(calls:list) -> int {
+                calls[0] <- calls[0] + 1
+                return calls[0]
+            }
+            func run() -> int {
+                values:list <- {}
+                alias:list <- values
+                calls:list <- {0}
+                added <- values.Add(next(calls))
+                Assert.Equal(1, added)
+                Assert.Equal(1, calls[0])
+                alias.Add("text")
+                alias.Add(1.5)
+                alias.Add(null)
+                Assert.Equal(4, values.Count())
+                Assert.Equal(4, values.Length)
+                Assert.Equal("text", values[1])
+                Assert.Equal(1.5, values[2])
+                Assert.True(!values.IsEmpty())
+                return calls[0]
+            }
+            Assert.Equal(1, run())
+            """];
+        yield return ["""
+            func run() -> void {
+                values:list <- {1.0, 1.00000001, "x"}
+                alias:list <- values
+                Assert.Equal(1.00000001, values.Remove(1.00000001))
+                Assert.Equal(2, alias.Count())
+                Assert.Equal(1.0, alias[0])
+                Assert.Equal("x", values.Pop())
+                alias.Clear()
+                Assert.True(values.IsEmpty())
+            }
+            run()
+            """];
+        yield return ["""
+            class Pair {
+                public a:int <- 0
+                public b:int <- 0
+                func init() -> void { this.b <- 999 }
+            }
+            fields <- {"a": 7, "b": 8}
+            pair <- fields as Pair
+            Assert.Equal(7, pair.a)
+            Assert.Equal(8, pair.b)
+            json <- JsonSerialize(fields)
+            restored <- JsonDeserialize(json)
+            Assert.True(JsonCompare(json, JsonSerialize(restored)))
+            """];
+        yield return ["""
+            class Bag {
+                public func Add(v:int) -> int { return v * 2 }
+                public func Count() -> int { return 42 }
+            }
+            func make() -> object { return Bag() }
+            bag <- make()
+            Assert.Equal(6, bag.Add(3))
+            Assert.Equal(42, bag.Count())
+            """];
+        yield return ["""
+            func sumValues() -> int {
+                items:list <- {1, 2, 3}
+                left:int <- 0
+                right:int <- 0
+                for item in items {
+                    left <- left + item
+                    right <- item + right
+                }
+                return left * 10 + right
+            }
+            Assert.Equal(66, sumValues())
+            """];
+    }
+
+    [Theory]
+    [MemberData(nameof(SemanticCases))]
+    public void DynamicCollections_InterpreterIlVm(string code)
+    {
+        var interpreter = new LangInterpreter();
+        interpreter.Build(code).Run(interpreter.Manager);
+        var il = new LangInterpreter();
+        Old8Lang.Compiler.Compiler.Compile(il.Build(code), "stage4.old8", il)();
+        var vm = new Old8Lang.Bytecode.VM.VirtualMachine(VirtualMachine.CompileHelper.CompileToBytecode(code));
+        vm.Execute();
+    }
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void IntegerAccumulator_EmittedOverflowThrows(bool reversed)
+    {
+        string expression = reversed ? "items[0] + total" : "total + items[0]";
+        string code = $$"""
+            func run() -> int {
+                items:list <- {1}
+                total:int <- 2147483647
+                total <- {{expression}}
+                return total
+            }
+            result:int <- run()
+            """;
+        var interpreter = new LangInterpreter();
+        var action = Old8Lang.Compiler.Compiler.Compile(interpreter.Build(code), "overflow.old8", interpreter);
+        var error = Assert.Throws<Old8Lang.Error.Old8Exception>(action);
+        Assert.IsType<OverflowException>(error.InnerException);
+    }
+
+    // 集合本体的持久化泛型类型引用有独立既有缺口（Todo）；这里验证新分派入口
+    // 对非集合接收者的回退和 int/object 加法在两类 DLL 执行边界均可用。
+    public static IEnumerable<object[]> PersistedBoundaryCases()
+    {
+        yield return SemanticCases().Single(c => ((string)c[0]).Contains("class Bag"));
+        yield return ["""
+            func value() -> object { return 3 }
+            func sum() -> int {
+                total:int <- 0
+                i:int <- 0
+                while i < 100 {
+                    total <- total + value()
+                    total <- value() + total
+                    i <- i + 1
+                }
+                return total
+            }
+            Assert.Equal(600, sum())
+            """];
+    }
+
+    [Theory]
+    [MemberData(nameof(PersistedBoundaryCases))]
+    public async Task DynamicCollections_PersistedDllAndProcess(string code)
+    {
+        string directory = Path.Combine(Path.GetTempPath(), $"old8_stage4_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            string path = Path.Combine(directory, "Stage4.dll");
+            var result = PersistedIlCompiler.CompileToDll(code + "\nPrintLine(\"PASS\")", new DllCompilationOptions
+            {
+                OutputPath = path, OutputKind = DllOutputKind.ConsoleApplication,
+                GenerateRuntimeConfig = true, GenerateDepsJson = true, CopyRuntimeDependencies = true
+            }, new LangInterpreter());
+            Assert.True(result.Success, result.ErrorMessage);
+            var context = new AssemblyLoadContext($"Stage4-{Guid.NewGuid():N}", isCollectible: true);
+            try
+            {
+                var entry = context.LoadFromAssemblyPath(path).EntryPoint!;
+                entry.Invoke(null, entry.GetParameters().Length == 0 ? null : [Array.Empty<string>()]);
+            }
+            finally { context.Unload(); }
+
+            var start = new System.Diagnostics.ProcessStartInfo("dotnet")
+            {
+                WorkingDirectory = directory, RedirectStandardOutput = true,
+                RedirectStandardError = true, UseShellExecute = false
+            };
+            start.ArgumentList.Add(path);
+            using var process = System.Diagnostics.Process.Start(start)!;
+            Task<string> stdout = process.StandardOutput.ReadToEndAsync();
+            Task<string> stderr = process.StandardError.ReadToEndAsync();
+            if (!process.WaitForExit(15_000))
+            {
+                process.Kill(entireProcessTree: true);
+                Assert.Fail("阶段 4 DLL 子进程超时");
+            }
+            Assert.True(process.ExitCode == 0, await stderr);
+            Assert.Equal("PASS", (await stdout).Trim());
+        }
+        finally { Directory.Delete(directory, recursive: true); }
+    }
+
+}
