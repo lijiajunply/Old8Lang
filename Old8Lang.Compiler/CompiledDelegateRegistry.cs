@@ -13,7 +13,7 @@ public static class CompiledDelegateRegistry
     /// </summary>
     private static readonly ConcurrentDictionary<int, Delegate> FunctionValues = new();
 
-    private static readonly ConcurrentDictionary<int, System.Reflection.Emit.DynamicMethod> ClosureTemplates = new();
+    private static readonly ConcurrentDictionary<int, (System.Reflection.Emit.DynamicMethod Method, Type DelegateType)> ClosureTemplates = new();
 
     private static int _nextFunctionValueId;
 
@@ -55,12 +55,21 @@ public static class CompiledDelegateRegistry
     }
 
     /// <summary>
-    /// 注册首个参数为闭包数组的 lambda 模板。
+    /// 注册首个参数为闭包数组的 lambda 模板，并预计算委托类型避免每次创建闭包重复反射。
     /// </summary>
     public static int RegisterClosureTemplate(System.Reflection.Emit.DynamicMethod method)
     {
+        var parameters = method.GetParameters();
+        var typeArgs = new Type[parameters.Length];
+        for (var i = 1; i < parameters.Length; i++)
+        {
+            typeArgs[i - 1] = parameters[i].ParameterType;
+        }
+        typeArgs[^1] = method.ReturnType;
+        var delegateType = Expression.GetDelegateType(typeArgs);
+
         var id = Interlocked.Increment(ref _nextFunctionValueId);
-        ClosureTemplates[id] = method;
+        ClosureTemplates[id] = (method, delegateType);
         return id;
     }
 
@@ -69,14 +78,12 @@ public static class CompiledDelegateRegistry
     /// </summary>
     public static Delegate CreateClosure(int id, object?[] capturedValues)
     {
-        if (!ClosureTemplates.TryGetValue(id, out var method))
+        if (!ClosureTemplates.TryGetValue(id, out var entry))
         {
             throw new InvalidOperationException($"闭包模板 '{id}' 未注册");
         }
 
-        var parameterTypes = method.GetParameters().Skip(1).Select(p => p.ParameterType).ToArray();
-        var delegateType = Expression.GetDelegateType(parameterTypes.Concat([method.ReturnType]).ToArray());
-        return method.CreateDelegate(delegateType, capturedValues);
+        return entry.Method.CreateDelegate(entry.DelegateType, capturedValues);
     }
 
     public static object? Invoke(string key, object?[] args)

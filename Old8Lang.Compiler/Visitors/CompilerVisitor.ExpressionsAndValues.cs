@@ -210,30 +210,69 @@ public partial class CompilerVisitor
         }
 
         // 集合索引、字典读取或返回抽象 Delegate 的表达式在编译期无法直接调用具体 Invoke，
-        // 保留接收者与实参，通过 DynamicDelegateInvoker 进行动态调用。
+        // 保留接收者与实参，通过 DynamicDelegateInvoker 进行动态调用（0/1/2 参数零数组分配）。
         if ((funcType == typeof(object) || typeof(Delegate).IsAssignableFrom(funcType)) &&
             node.NamedArguments.Count == 0)
         {
-            ilGenerator.Emit(OpCodes.Ldc_I4, node.Arguments.Count);
-            ilGenerator.Emit(OpCodes.Newarr, typeof(object));
-            for (var index = 0; index < node.Arguments.Count; index++)
+            switch (node.Arguments.Count)
             {
-                ilGenerator.Emit(OpCodes.Dup);
-                ilGenerator.Emit(OpCodes.Ldc_I4, index);
-                var argument = node.Arguments[index];
-                argument.Accept(this);
-                var argumentType = argument.Accept(new TypeInferenceVisitor(local));
-                if (argumentType?.IsValueType == true)
+                case 0:
+                    ilGenerator.Emit(OpCodes.Call,
+                        typeof(Old8Lang.Runtime.DynamicDelegateInvoker).GetMethod(nameof(Old8Lang.Runtime.DynamicDelegateInvoker.Invoke0))!);
+                    return null;
+                case 1:
                 {
-                    ilGenerator.Emit(OpCodes.Box, argumentType);
+                    var argument = node.Arguments[0];
+                    var argumentType = argument.Accept(new TypeInferenceVisitor(local));
+                    argument.Accept(this);
+                    if (argumentType == typeof(int))
+                    {
+                        ilGenerator.Emit(OpCodes.Call,
+                            typeof(Old8Lang.Runtime.DynamicDelegateInvoker).GetMethod(nameof(Old8Lang.Runtime.DynamicDelegateInvoker.Invoke1Int))!);
+                    }
+                    else
+                    {
+                        if (argumentType?.IsValueType == true) ilGenerator.Emit(OpCodes.Box, argumentType);
+                        ilGenerator.Emit(OpCodes.Call,
+                            typeof(Old8Lang.Runtime.DynamicDelegateInvoker).GetMethod(nameof(Old8Lang.Runtime.DynamicDelegateInvoker.Invoke1))!);
+                    }
+                    return null;
                 }
+                case 2:
+                {
+                    for (var index = 0; index < 2; index++)
+                    {
+                        var argument = node.Arguments[index];
+                        argument.Accept(this);
+                        var argumentType = argument.Accept(new TypeInferenceVisitor(local));
+                        if (argumentType?.IsValueType == true) ilGenerator.Emit(OpCodes.Box, argumentType);
+                    }
+                    ilGenerator.Emit(OpCodes.Call,
+                        typeof(Old8Lang.Runtime.DynamicDelegateInvoker).GetMethod(nameof(Old8Lang.Runtime.DynamicDelegateInvoker.Invoke2))!);
+                    return null;
+                }
+                default:
+                    ilGenerator.Emit(OpCodes.Ldc_I4, node.Arguments.Count);
+                    ilGenerator.Emit(OpCodes.Newarr, typeof(object));
+                    for (var index = 0; index < node.Arguments.Count; index++)
+                    {
+                        ilGenerator.Emit(OpCodes.Dup);
+                        ilGenerator.Emit(OpCodes.Ldc_I4, index);
+                        var argument = node.Arguments[index];
+                        argument.Accept(this);
+                        var argumentType = argument.Accept(new TypeInferenceVisitor(local));
+                        if (argumentType?.IsValueType == true)
+                        {
+                            ilGenerator.Emit(OpCodes.Box, argumentType);
+                        }
 
-                ilGenerator.Emit(OpCodes.Stelem_Ref);
+                        ilGenerator.Emit(OpCodes.Stelem_Ref);
+                    }
+
+                    ilGenerator.Emit(OpCodes.Call,
+                        typeof(Old8Lang.Runtime.DynamicDelegateInvoker).GetMethod(nameof(Old8Lang.Runtime.DynamicDelegateInvoker.Invoke))!);
+                    return null;
             }
-
-            ilGenerator.Emit(OpCodes.Call,
-                typeof(Old8Lang.Runtime.DynamicDelegateInvoker).GetMethod(nameof(Old8Lang.Runtime.DynamicDelegateInvoker.Invoke))!);
-            return null;
         }
 
         // 如果是复杂的表达式函数调用且无法解析为委托，抛出异常

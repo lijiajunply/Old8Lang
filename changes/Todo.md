@@ -9,3 +9,10 @@
   - **现象**：在每批次创建 4 个 `spawn` 线程并 `Join()`（不显式调用 `Dispose`）的 MPMC 负载下，托管存活量随批次线性增长（约 2.2 KB/已结束线程，30 分钟 697k 批次累计增长至 5.83 GB；消除 `VirtualMachine` 的 `ThreadLocal<T>` 泄漏后，2 分钟复测 46k 批次仍线性增长至 408 MB）。
   - **根因**：`Old8Lang.Concurrency/Concurrency/ResourceManager.cs` 的静态 `ConcurrentDictionary`（`Threads`、`ThreadPayloads`、`ResourceTypes`）在 `spawn()` 时注册 `VMThreadWrapper` 与负载，但 `Join()` 完成后不自动回收，且大多数脚本不显式调用线程 `Dispose`。
   - **解决记录**：见 `changes/2026-12-04-线程资源内存泄漏修复/`。将 `VMThreadWrapper` 与重试负载所有权回归至 `VMThreadLangValue`（实现 `IDisposable`，不写入 `ResourceManager` 全局静态字典，随 GC 自动回收），执行后清空委托引用并补清 `CallFrame.ClearForPool()` 的 `[ThreadStatic]` 帧池引用。2 分钟 Phase 5 Soak 复测（49,468 MPMC 批次 / 197,872 线程）托管存活量稳定在 `1.15 MB`（修复前 `424.94 MB`）。
+
+## IL 持久化 DLL 编译
+
+- [ ] **持久化 DLL 模式下顶层 `int` 全局字段调用 `.ToStr()` 缺少 `box int32`（2026-12-05 发现）**
+  - **来源**：`changes/2026-12-04-第二轮性能优化与长期稳定性` 阶段 3 持久化 DLL 回归测试。
+  - **现象**：顶层 `sum:int <- 0` 经 `PersistedIlCompiler` 映射为 `private static int32 __global_sum` 后，执行 `sum.ToStr()` 生成 `ldsfld int32 Old8Program::__global_sum` 后直接调用 `DotOperatorILHelper::InvokeDynamicObjectMethod(object, string, object[])` 未发射 `box int32`，运行期触发 `System.InvalidProgramException`。
+  - **范围说明**：与本轮性能优化无关的既有持久化 DLL 代码生成问题，留待独立任务修复。

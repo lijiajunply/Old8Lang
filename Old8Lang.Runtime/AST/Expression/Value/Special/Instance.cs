@@ -164,8 +164,9 @@ public partial class Instance : LangValueType
     }
 
     /// <summary>
-    /// 生成局部 lambda 委托的动态调用。闭包委托在创建时才绑定外层局部变量，
-    /// 因此不能像具名函数一样直接使用静态 DynamicMethod 调用。
+    /// 生成局部 lambda 委托调用。
+    /// 当编译期已知精确委托签名时发射 <c>isinst + callvirt Invoke</c> 零装箱/零反射快路径，
+    /// 运行期若被重绑定为不同签名的委托则安全回退到 <see cref="Runtime.DynamicDelegateInvoker"/>。
     /// </summary>
     internal bool TryEmitLocalDelegateCall(ILGenerator ilGenerator, LocalManager local)
     {
@@ -176,31 +177,220 @@ public partial class Instance : LangValueType
         }
 
         var returnType = local.LocalDelegateReturnTypes.GetValueOrDefault(Id.IdName, typeof(object));
+        var compiler = RuntimeVisitors.CreateCompiler(ilGenerator, local);
 
+        // 检查是否具备强类型委托直调条件
+        if (local.LocalDelegateTypes.TryGetValue(Id.IdName, out var exactDelegateType) &&
+            exactDelegateType.GetMethod("Invoke") is { } invokeMethod &&
+            invokeMethod.ReturnType == returnType)
+        {
+            var invokeParams = invokeMethod.GetParameters();
+            if (invokeParams.Length == Ids.Count)
+            {
+                var argTypes = new Type[Ids.Count];
+                var allDirectCompatible = true;
+                for (var i = 0; i < Ids.Count; i++)
+                {
+                    var inferred = Ids[i].Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
+                    argTypes[i] = inferred;
+                    var expectedParamType = invokeParams[i].ParameterType;
+                    if (inferred != expectedParamType &&
+                        !(expectedParamType == typeof(object)) &&
+                        !(expectedParamType == typeof(double) && inferred == typeof(int)))
+                    {
+                        allDirectCompatible = false;
+                        break;
+                    }
+                }
+
+                if (allDirectCompatible)
+                {
+                    // 仅求值一次：加载委托和所有实参到临时局部变量，避免快慢分支重复求值副作用。
+                    var rawDelLocal = ilGenerator.DeclareLocal(typeof(Delegate));
+                    if (local.AsyncStateMachineGenerator is not { } smFast ||
+                        !smFast.TryLoadVariable(ilGenerator, Id.IdName))
+                    {
+                        ilGenerator.Emit(OpCodes.Ldloc, lambdaLocal);
+                    }
+                    ilGenerator.Emit(OpCodes.Stloc, rawDelLocal);
+
+                    var argLocals = new LocalBuilder[Ids.Count];
+                    for (var i = 0; i < Ids.Count; i++)
+                    {
+                        Ids[i].Accept(compiler);
+                        var argLocal = ilGenerator.DeclareLocal(argTypes[i]);
+                        ilGenerator.Emit(OpCodes.Stloc, argLocal);
+                        argLocals[i] = argLocal;
+                    }
+
+                    var typedDelLocal = ilGenerator.DeclareLocal(exactDelegateType);
+                    var slowLabel = ilGenerator.DefineLabel();
+                    var endLabel = ilGenerator.DefineLabel();
+
+                    ilGenerator.Emit(OpCodes.Ldloc, rawDelLocal);
+                    ilGenerator.Emit(OpCodes.Isinst, exactDelegateType);
+                    ilGenerator.Emit(OpCodes.Stloc, typedDelLocal);
+                    ilGenerator.Emit(OpCodes.Ldloc, typedDelLocal);
+                    ilGenerator.Emit(OpCodes.Brfalse, slowLabel);
+
+                    // 快路径：强类型委托直接 callvirt Invoke，零装箱、零数组分配、零反射
+                    ilGenerator.Emit(OpCodes.Ldloc, typedDelLocal);
+                    for (var i = 0; i < Ids.Count; i++)
+                    {
+                        ilGenerator.Emit(OpCodes.Ldloc, argLocals[i]);
+                        var expectedParamType = invokeParams[i].ParameterType;
+                        if (argTypes[i] != expectedParamType)
+                        {
+                            if (expectedParamType == typeof(object) && argTypes[i].IsValueType)
+                            {
+                                ilGenerator.Emit(OpCodes.Box, argTypes[i]);
+                            }
+                            else if (expectedParamType == typeof(double) && argTypes[i] == typeof(int))
+                            {
+                                ilGenerator.Emit(OpCodes.Conv_R8);
+                            }
+                        }
+                    }
+                    ilGenerator.Emit(OpCodes.Callvirt, invokeMethod);
+                    ilGenerator.Emit(OpCodes.Br, endLabel);
+
+                    // 慢路径：重绑定为其他签名委托时的安全回退
+                    ilGenerator.MarkLabel(slowLabel);
+                    EmitDynamicDelegateInvokeFromLocals(ilGenerator, rawDelLocal, argLocals, argTypes, returnType);
+
+                    ilGenerator.MarkLabel(endLabel);
+                    return true;
+                }
+            }
+        }
+
+        // 无强类型签名信息时，也走零数组分配的 DynamicDelegateInvoker.Invoke0/1/1Int/2 快路径
         if (local.AsyncStateMachineGenerator is not { } sm ||
             !sm.TryLoadVariable(ilGenerator, Id.IdName))
         {
             ilGenerator.Emit(OpCodes.Ldloc, lambdaLocal);
         }
-        ilGenerator.Emit(OpCodes.Ldc_I4, Ids.Count);
-        ilGenerator.Emit(OpCodes.Newarr, typeof(object));
-        for (var i = 0; i < Ids.Count; i++)
-        {
-            ilGenerator.Emit(OpCodes.Dup);
-            ilGenerator.Emit(OpCodes.Ldc_I4, i);
-            var argument = Ids[i];
-            argument.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-            var argumentType = argument.Accept(new TypeInferenceVisitor(local));
-            if (argumentType?.IsValueType == true)
-            {
-                ilGenerator.Emit(OpCodes.Box, argumentType);
-            }
 
-            ilGenerator.Emit(OpCodes.Stelem_Ref);
+        EmitDynamicDelegateInvokeExpressions(ilGenerator, local, compiler, Ids, returnType);
+        return true;
+    }
+
+    private static void EmitDynamicDelegateInvokeFromLocals(
+        ILGenerator ilGenerator,
+        LocalBuilder rawDelLocal,
+        LocalBuilder[] argLocals,
+        Type[] argTypes,
+        Type returnType)
+    {
+        ilGenerator.Emit(OpCodes.Ldloc, rawDelLocal);
+        switch (argLocals.Length)
+        {
+            case 0:
+                ilGenerator.Emit(OpCodes.Call,
+                    typeof(Runtime.DynamicDelegateInvoker).GetMethod(nameof(Runtime.DynamicDelegateInvoker.Invoke0))!);
+                break;
+            case 1 when argTypes[0] == typeof(int):
+                ilGenerator.Emit(OpCodes.Ldloc, argLocals[0]);
+                ilGenerator.Emit(OpCodes.Call,
+                    typeof(Runtime.DynamicDelegateInvoker).GetMethod(nameof(Runtime.DynamicDelegateInvoker.Invoke1Int))!);
+                break;
+            case 1:
+                ilGenerator.Emit(OpCodes.Ldloc, argLocals[0]);
+                if (argTypes[0].IsValueType) ilGenerator.Emit(OpCodes.Box, argTypes[0]);
+                ilGenerator.Emit(OpCodes.Call,
+                    typeof(Runtime.DynamicDelegateInvoker).GetMethod(nameof(Runtime.DynamicDelegateInvoker.Invoke1))!);
+                break;
+            case 2:
+                ilGenerator.Emit(OpCodes.Ldloc, argLocals[0]);
+                if (argTypes[0].IsValueType) ilGenerator.Emit(OpCodes.Box, argTypes[0]);
+                ilGenerator.Emit(OpCodes.Ldloc, argLocals[1]);
+                if (argTypes[1].IsValueType) ilGenerator.Emit(OpCodes.Box, argTypes[1]);
+                ilGenerator.Emit(OpCodes.Call,
+                    typeof(Runtime.DynamicDelegateInvoker).GetMethod(nameof(Runtime.DynamicDelegateInvoker.Invoke2))!);
+                break;
+            default:
+                ilGenerator.Emit(OpCodes.Ldc_I4, argLocals.Length);
+                ilGenerator.Emit(OpCodes.Newarr, typeof(object));
+                for (var i = 0; i < argLocals.Length; i++)
+                {
+                    ilGenerator.Emit(OpCodes.Dup);
+                    ilGenerator.Emit(OpCodes.Ldc_I4, i);
+                    ilGenerator.Emit(OpCodes.Ldloc, argLocals[i]);
+                    if (argTypes[i].IsValueType) ilGenerator.Emit(OpCodes.Box, argTypes[i]);
+                    ilGenerator.Emit(OpCodes.Stelem_Ref);
+                }
+                ilGenerator.Emit(OpCodes.Call,
+                    typeof(Runtime.DynamicDelegateInvoker).GetMethod(nameof(Runtime.DynamicDelegateInvoker.Invoke))!);
+                break;
         }
 
-        ilGenerator.Emit(OpCodes.Callvirt,
-            typeof(Delegate).GetMethod(nameof(Delegate.DynamicInvoke), [typeof(object[])])!);
+        EmitReturnTypeConversion(ilGenerator, returnType);
+    }
+
+    private static void EmitDynamicDelegateInvokeExpressions(
+        ILGenerator ilGenerator,
+        LocalManager local,
+        IVisitor<object?> compiler,
+        List<LangExpression> args,
+        Type returnType)
+    {
+        switch (args.Count)
+        {
+            case 0:
+                ilGenerator.Emit(OpCodes.Call,
+                    typeof(Runtime.DynamicDelegateInvoker).GetMethod(nameof(Runtime.DynamicDelegateInvoker.Invoke0))!);
+                break;
+            case 1:
+            {
+                var argType = args[0].Accept(new TypeInferenceVisitor(local));
+                args[0].Accept(compiler);
+                if (argType == typeof(int))
+                {
+                    ilGenerator.Emit(OpCodes.Call,
+                        typeof(Runtime.DynamicDelegateInvoker).GetMethod(nameof(Runtime.DynamicDelegateInvoker.Invoke1Int))!);
+                }
+                else
+                {
+                    if (argType?.IsValueType == true) ilGenerator.Emit(OpCodes.Box, argType);
+                    ilGenerator.Emit(OpCodes.Call,
+                        typeof(Runtime.DynamicDelegateInvoker).GetMethod(nameof(Runtime.DynamicDelegateInvoker.Invoke1))!);
+                }
+                break;
+            }
+            case 2:
+            {
+                for (var i = 0; i < 2; i++)
+                {
+                    args[i].Accept(compiler);
+                    var argType = args[i].Accept(new TypeInferenceVisitor(local));
+                    if (argType?.IsValueType == true) ilGenerator.Emit(OpCodes.Box, argType);
+                }
+                ilGenerator.Emit(OpCodes.Call,
+                    typeof(Runtime.DynamicDelegateInvoker).GetMethod(nameof(Runtime.DynamicDelegateInvoker.Invoke2))!);
+                break;
+            }
+            default:
+                ilGenerator.Emit(OpCodes.Ldc_I4, args.Count);
+                ilGenerator.Emit(OpCodes.Newarr, typeof(object));
+                for (var i = 0; i < args.Count; i++)
+                {
+                    ilGenerator.Emit(OpCodes.Dup);
+                    ilGenerator.Emit(OpCodes.Ldc_I4, i);
+                    args[i].Accept(compiler);
+                    var argType = args[i].Accept(new TypeInferenceVisitor(local));
+                    if (argType?.IsValueType == true) ilGenerator.Emit(OpCodes.Box, argType);
+                    ilGenerator.Emit(OpCodes.Stelem_Ref);
+                }
+                ilGenerator.Emit(OpCodes.Call,
+                    typeof(Runtime.DynamicDelegateInvoker).GetMethod(nameof(Runtime.DynamicDelegateInvoker.Invoke))!);
+                break;
+        }
+
+        EmitReturnTypeConversion(ilGenerator, returnType);
+    }
+
+    private static void EmitReturnTypeConversion(ILGenerator ilGenerator, Type returnType)
+    {
         if (returnType == typeof(void))
         {
             ilGenerator.Emit(OpCodes.Pop);
@@ -213,8 +403,6 @@ public partial class Instance : LangValueType
         {
             ilGenerator.Emit(OpCodes.Castclass, returnType);
         }
-
-        return true;
     }
 
     /// <summary>

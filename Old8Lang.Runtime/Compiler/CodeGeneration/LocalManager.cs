@@ -127,6 +127,12 @@ public class LocalManager
     public readonly Dictionary<string, Type> LocalDelegateReturnTypes = [];
 
     /// <summary>
+    /// 保存局部委托变量的强类型委托签名（如 <c>Func&lt;int, int&gt;</c>），
+    /// 供调用点发射零装箱 <c>isinst + callvirt Invoke</c> 快路径，重绑定不匹配时安全回退。
+    /// </summary>
+    public readonly Dictionary<string, Type> LocalDelegateTypes = [];
+
+    /// <summary>
     /// 存储函数的参数列表信息（用于支持默认参数）
     /// </summary>
     public readonly Dictionary<string, List<LangId>> FuncParameters = [];
@@ -636,6 +642,11 @@ public class LocalManager
             cloned.LocalDelegateReturnTypes[name] = returnType;
         }
 
+        foreach (var (name, delegateType) in LocalDelegateTypes)
+        {
+            cloned.LocalDelegateTypes[name] = delegateType;
+        }
+
         // 克隆类变量
         foreach (var (name, type) in ClassVar)
         {
@@ -732,6 +743,12 @@ public class LocalManager
         foreach (var (name, returnType) in cloned.LocalDelegateReturnTypes)
         {
             LocalDelegateReturnTypes[name] = returnType;
+        }
+
+        LocalDelegateTypes.Clear();
+        foreach (var (name, delegateType) in cloned.LocalDelegateTypes)
+        {
+            LocalDelegateTypes[name] = delegateType;
         }
 
         // 清空当前类变量

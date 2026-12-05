@@ -432,6 +432,17 @@ public partial class CompilerVisitor
             ilGenerator.Emit(OpCodes.Stloc, lambdaLocal);
             local.LocalVarTypes[idName] = typeof(Delegate);
             local.LocalDelegateReturnTypes[idName] = lambdaDynamic.ReturnType;
+            if (parameterTypes.Length <= 16 &&
+                !parameterTypes.Any(static t => t.IsByRef || t.IsPointer) &&
+                !lambdaDynamic.ReturnType.IsByRef)
+            {
+                local.LocalDelegateTypes[idName] = System.Linq.Expressions.Expression.GetDelegateType(
+                    [.. parameterTypes, lambdaDynamic.ReturnType]);
+            }
+            else
+            {
+                local.LocalDelegateTypes.Remove(idName);
+            }
             // 记录 lambda 的形参名，支持对局部队列函数值使用命名实参。
             local.FuncParameters[idName] = funcIds;
         }
