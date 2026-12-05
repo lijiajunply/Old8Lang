@@ -175,7 +175,7 @@ dotnet test Old8Lang.Tests/Old8Lang.Tests.csproj --configuration Release --setti
   - `RealWorld_ObjectAggregate_5k`：`15.092 ms / 1,301,256 B` → **`9.218 ms / 860,864 B`**（耗时 **-38.9%**，分配 **-33.8%**）
   - `RealWorld_StringFormatParse_2k`：`3.544 ms / 983,072 B` → **`2.202 ms / 774,984 B`**（耗时 **-37.9%**，分配 **-21.2%**）
   - `RealWorld_JsonSerialize_1k`：`2.976 ms / 1,289,016 B` → **`2.634 ms / 1,184,928 B`**（耗时 **-11.5%**，分配 **-8.1%**）
-- **阶段 2 验收结论**：全部 10 个核心 VM 场景均稳定改善 15.7%～62.1%，零场景退化，且全部 4 个真实负载任务同步获益，满足阶段 2 全部验收门槛。
+- **阶段 2 验收结论**：全部 10 个核心 VM 场景均稳定改善 15.7%～62.1%，零场景退化，且全部 4 个真实负载任务同步获益，满足阶段 2 的通用收益要求；闭包创建分配仅降低 14.3%，未达 20% 候选目标，且当时尚缺优化后 30 分钟 soak，不应表述为全部关卡通过。后续处置见 §12。
 
 ## 11. 阶段 3 续验：IL 闭包签名传播与验收审计（2026-12-05）
 
@@ -278,3 +278,88 @@ dotnet test Old8Lang.Benchmarks/Old8Lang.Benchmarks.csproj -c Release --no-build
 | 最终 .old8 用例 `-s → -f → -il → -vm` | 四次 rc=0，执行模式完整断言通过、输出 1122 |
 
 本阶段未运行全量性能档、四套完整 .old8 脚本或优化后 30 分钟 soak；这些仍属于阶段 2 补验/阶段 6，不将上述单例验证称为全量脚本通过。最终代码补丁与 SHA-256 身份见 `code.patch` / `patch-identity.json`；初次默认档 TRX 已压缩保存，最终默认档结果以 final-default.txt 为准。验证脚本额外核查 BDN 导出的 3 个场景均有统计样本与 3 个独立 launch，并拒绝沿用旧结果；本次四版本共 36 个 launch 已核实。
+
+
+## 12. 阶段 2～3 收尾（2026-12-05，完成）
+
+### 12.1 范围、版本与阶段 2 保留决定
+
+本次补齐阶段 2 优化后长期验收和未达候选目标处置，以及阶段 3 DLL 可写逃逸捕获总验收缺口。阶段 4～6 不因此标记完成。原阶段 3 的性能原始样本和 BDN 不覆盖、不重算，本次内存 IL 的环境读取仍发射 arg0，未改其运行期表示；DLL 改为每实例环境数组，不能用既有内存数据承诺 DLL 性能。
+
+版本/SDK/runtime/代码 SHA-256 与补丁见 `artifacts/stage2-3-completion/identity.json`、`code.patch`。测试日志与新 soak 独立保存在该目录，旧 soak 仍只证明原版本。
+
+阶段 2 创建调用：原三轮中位分配 1,680,704 → 1,440,736 B，减少 239,968 B（14.3%），耗时 3.7609 → 2.9930 ms（-20.4%）。单捕获内联只移除了每次创建的辅助 UpValueCell[1] 数组；环境、ClosureValue、共享 UpValueCell 等仍需承载逃逸与可写生命周期，未做分配栈逐对象定量。**20% 候选分配目标未达，按通用收益标准保留优化并关闭候选**，不降低原门槛、不把仍可能逃逸的环境强行池化。其余 VM 场景及真实负载的既有收益见 §10。
+
+### 12.2 阶段 3 DLL 修复与回归
+
+先解除 Skip 运行最小回归，得到 rc=1、期望 102 / 实际 101，日志 `writable-before.txt`。显示类改为持有每实例 object[] 环境，Invoke 从内部局部槽取得数组引用并直接读写现有 CapturedLocals，避免把捕获值复制到普通局部变量；不依赖返回时同步。数组创建复用内存编译路径，形参遮蔽与嵌套快照语义保持一致，无新静态池或缓存。捕获类型推断和委托强类型直调仍保留。
+
+初次专项 **29/29 通过，无 Skip**（`closure-tests.txt`）：包括原先失败的 102 回归，以及提前返回/实例隔离、异常后继续调用、嵌套逃逸的重复调用、同名形参四类新增回归。新增用例均验证内存编译、DLL 在可回收 ALC 中加载和全新 dotnet 子进程；子进程核对完整输出和退出码。`writable_escaping_capture.old8` 与原 `typed_captured_delegate.old8` 按 `-s → -f → -il → -vm` 顺序全部 rc=0（`old8-cases.txt`）。
+
+### 12.3 功能与测量设施门禁
+
+| 检查 | 本次结果 | 日志 |
+|---|---|---|
+| 最终 Release 解决方案构建 | 0 警告 / 0 错误 | final-build.txt |
+| 最终默认 xUnit | 7,550 通过 / 3 个原有递归 Skip / 0 失败 | final-default-tests.txt |
+| 最终 IL 闭包专项 | 30/30，无 Skip | final-closure-tests.txt |
+| 最终 Architecture | 73/73 | final-architecture-tests.txt |
+| VM 专项 | 1,226/1,226 | vm-tests.txt |
+| Benchmarks 测量设施 | 43/43 | benchmark-tests.txt |
+| 最终两个专项 .old8 四模式 | 8 次 rc=0 | final-old8-cases.txt |
+| 全量语法脚本（Debug） | 91/91 | syntax-suite.txt |
+| 全量解释脚本（Debug） | 190/190 | interpreter-suite.txt |
+| 最终全量 IL 脚本（Debug） | 157/157 | final-compiler-suite.txt |
+| 全量 VM 脚本（Debug） | 80/80 | vm-suite.txt |
+| 最终性能档 VM/闭包 smoke | 7/7，无零匹配 | final-performance-smoke.txt |
+| 扩展 VM 性能档 | 104 通过 / 1 项既有测试口径失败 | vm-performance-tests.txt |
+
+### 12.4 优化后 30 分钟 soak
+
+命令：`dotnet Old8Lang.Benchmarks/bin/Release/net10.0/Old8Lang.Benchmarks.dll --phase5-suite --soak --minutes 30 --interval-sec 60 --out changes/2026-12-04-第二轮性能优化与长期稳定性/artifacts/stage2-3-completion/soak`。
+
+使用最终 VM/Runtime 运行时代码（最后 Compiler 赋值补丁的边界见 §12.7），预热 120 秒，每 60 秒采样；冻结判定仍为稳态强制 GC 存活量后半段中位数相对前半段增长 ≤ max(5 MB, 10%)、静态资源无持续增长。自然堆与 Forced Live 分开记录，执行 VM/IL 对象脚本和 VM 2P2C Channel，校验每批结果。运行期间另进程执行功能回归和 Debug 构建，不将本轮工作量换算为正式吞吐或性能收益。完整运行 **1,800 秒、31 个采样点、7 个稳态强制 GC 样本，runner rc=0 / PASS**。VM 与 IL 各执行 17,146,000 次对象脚本、857,300 批 2P2C 并发任务（每批 1,000 消息），每批校验通过。存活量前半段中位数 **1.23 MB**、后半段 **1.24 MB**，增加 **0.01 MB**，低于冻结上限 5 MB；终态 **1.16 MB**。所有采样点的 Threads / ThreadPayloads / Channels / ActiveResources 均为 **0**，未见随已完成工作量持续增长。
+
+原始报告与 CSV：`artifacts/stage2-3-completion/soak/phase5_soak_30min_20261205_103846.{md,csv}`。额外 CSV 审计通过完整时长、相邻样本间隔、工作量单调及资源全部释放检查（`soak-audit.json` / `soak-audit.txt`）；曲线见 [内存与资源曲线](artifacts/stage2-3-completion/soak-curve.svg)。没有用两分钟结果替代长期验收，也没有调整阈值放行。
+
+**阶段 2 按通用收益、功能与最终 VM 长期稳定性关卡收尾；阶段 3 按既有性能证据、最后语义修复及三类运行边界收尾。**闭包创建分配 20% 候选目标未达的保留决定见 §12.1；完整相关 VM 性能档的单项失败仍按 §12.5 留在 Todo，不以本结论宣称全部性能测试通过。阶段 4～6 保持独立待办。
+
+
+### 12.5 扩展性能档的既有失败
+
+完整相关 VM 性能档 rc=1，104/105 通过，`VMMemoryUsageTests.MemoryUsage_StringAllocation_MemoryIncreases` 的 `memoryIncrease > 0` 失败（-11,458,184 B）；单项独立进程复跑同样失败（-11,892,248 B）。旧控制快照 afe1b319 的同一测试源文件字节一致，单项复跑也失败（-10,306,064 B），日志为 `vm-performance-tests.txt`、`string-memory-isolated.txt`、`string-memory-baseline.txt`。该测试比较两次强制 GC 后的全进程存活堆，旧对象被回收时允许净减少，不能用正增量判定是否正确分配。此项登记 Todo，不修改断言或称完整性能档全绿；不与 soak 的预热后多点长期增长门禁混为一谈。
+
+补充基线核对：阶段 2 前 `ec644586` 的同源测试首次构建运行及三轮 `--no-build` 独立进程均通过；阶段 2 后、此次收尾前 `afe1b319` 和当前版本失败。因此不能声称该断言在优化前也失败，亦不将符号变化自动认定为泄漏或速度回退。保留 `pre-stage2-control.json` 与 `string-memory-pre-stage2*.txt`，后续独立修正测量方法。本次未改 VM 执行代码或该测试。
+
+
+### 12.6 本次复跑命令
+
+从仓库根执行；全套脚本使用 Debug 产物，其余门禁与 soak 使用 Release 产物：
+
+```bash
+dotnet build Old8Lang.sln -c Release
+dotnet test Old8Lang.Tests/Old8Lang.Tests.csproj -c Release --no-build
+dotnet test Old8Lang.Tests/Old8Lang.Tests.csproj -c Release --no-build --filter FullyQualifiedName~TypedClosureOptimizationTests
+dotnet test Old8Lang.Tests/Old8Lang.Tests.csproj -c Release --no-build --filter FullyQualifiedName~Old8Lang.Tests.VirtualMachine
+dotnet test Old8Lang.Tests/Old8Lang.Tests.csproj -c Release --no-build --filter FullyQualifiedName~Old8Lang.Tests.Architecture
+dotnet test Old8Lang.Benchmarks/Old8Lang.Benchmarks.csproj -c Release --no-build
+dotnet test Old8Lang.Tests/Old8Lang.Tests.csproj -c Release --no-build --settings Old8Lang.Tests/performance.runsettings --filter 'FullyQualifiedName~VMPerformanceSmokeTests|FullyQualifiedName~CapturedDelegate_KnownSignature_DoesNotAllocatePerCall'
+# 扩展性能档：本次 104 通过 / 1 项口径失败，见 §12.5
+dotnet test Old8Lang.Tests/Old8Lang.Tests.csproj -c Release --no-build --settings Old8Lang.Tests/performance.runsettings --filter FullyQualifiedName~Old8Lang.Tests.VirtualMachine
+
+dotnet build Old8Lang.App -c Debug
+cd TestFiles
+./run_syntax_tests.sh --no-build
+./run_interpreter_tests.sh --no-build
+./run_compiler_tests.sh --no-build
+./run_vm_tests.sh --no-build
+```
+
+soak 命令见 §12.4；完成后 `python3 changes/2026-12-04-第二轮性能优化与长期稳定性/artifacts/stage2-3-completion/audit-soak.py` 额外检查完整时长、采样间隔、结果/工作量单调及资源全部释放，并生成 CSV 审计 JSON 与内存曲线。报告原始未舍入判定仍以 runner 为准，CSV 仅保留小数点后两位。
+
+
+### 12.7 最后复核：捕获函数值重绑定
+
+代码复核新增第五类可写捕获回归：闭包内部将捕获的 f 赋为新 lambda，后续两次调用必须读取新绑定。先复现期望 122、实际 111（`captured-rebind-before.txt`），原因是 lambda 赋值创建同名局部，但读取优先命中 CapturedLocals。现改为 RHS 求值一次后写回原捕获槽，继续登记签名及保守返回类型汇合；不新增缓存或绕过类型检查。修复后 **30/30** 专项无 Skip，新增用例同样覆盖内存、ALC DLL 与子进程，最终默认档 **7,550 通过 / 3 原有 Skip / 0 失败**。专项 .old8 增加同一断言，四模式按顺序均通过。初次和最终日志分别保留，最终结果以 final-* 为准。
+
+30 分钟 soak 在该最后赋值补丁前启动：`soak-identity.json` / `soak-code.patch` 保留其身份，`identity.json` / `code.patch` 为最终补丁。最终 VM 与 Runtime Release DLL 的 SHA-256 均与 soak 完全一致，故它直接覆盖阶段 2 的最终 VM 优化；Compiler 增加捕获 lambda 赋值修复，最终 IL/DLL 的捕获语义由上述三类执行边界验证，不声称该 DLL 补丁跑过长期 soak。

@@ -1,0 +1,112 @@
+COMMAND: dotnet Old8Lang.App/bin/Release/net10.0/Old8Lang.App.dll -s TestFiles/CompilerTests/writable_escaping_capture.old8
+------------------
+Syntax Test Result
+Parser Build Time : 44.3698ms
+------------------
+func make(seed)
+{ state <- seed
+return () -> state <- state+1
+return state
+
+ }
+
+first <- make(0)
+second <- make(100)
+result <- first()*10000+first()*100+second()
+Assert.Equal(10301, result)
+PrintLine(result)
+
+EXIT: 0
+COMMAND: dotnet Old8Lang.App/bin/Release/net10.0/Old8Lang.App.dll -s TestFiles/CompilerTests/typed_captured_delegate.old8
+------------------
+Syntax Test Result
+Parser Build Time : 47.0328ms
+------------------
+func make(n)
+{ f <- (x) -> return x+n
+
+return (x) -> return f(x)
+
+ }
+
+func rebound(flag)
+{ f <- (x) -> return x+10
+
+if flag
+ { f <- (x) -> return 20
+
+ }
+
+wrapper <- (x) -> return f(x)
+
+return wrapper(5)
+ }
+
+func varied(flag)
+{ f <- (x) -> return x+1
+
+if flag
+ { f <- (x) -> return "value"
+
+ }
+
+wrapper <- (x) -> return f(x)
+
+return wrapper(5)
+ }
+
+Assert.Equal(6, varied(false))
+Assert.Equal("value", varied(true))
+first <- make(10)
+second <- make(20)
+result <- first(1)*100+second(2)
+Assert.Equal(1122, result)
+Assert.Equal(15, rebound(false))
+Assert.Equal(20, rebound(true))
+PrintLine(result)
+
+EXIT: 0
+COMMAND: dotnet Old8Lang.App/bin/Release/net10.0/Old8Lang.App.dll -f TestFiles/CompilerTests/writable_escaping_capture.old8
+[项目模式] 环境: development
+[项目模式] 运行时: il
+10301
+EXIT: 0
+COMMAND: dotnet Old8Lang.App/bin/Release/net10.0/Old8Lang.App.dll -f TestFiles/CompilerTests/typed_captured_delegate.old8
+[项目模式] 环境: development
+[项目模式] 运行时: il
+1122
+EXIT: 0
+COMMAND: dotnet Old8Lang.App/bin/Release/net10.0/Old8Lang.App.dll -il TestFiles/CompilerTests/writable_escaping_capture.old8
+[编译信息] 编译成功
+10301
+------------------
+Parser Build Time : 43.688ms
+IL Compile Time : 47.4894ms
+Process Run Time : 4.3912ms
+Total : 95.5686ms
+EXIT: 0
+COMMAND: dotnet Old8Lang.App/bin/Release/net10.0/Old8Lang.App.dll -il TestFiles/CompilerTests/typed_captured_delegate.old8
+[编译信息] 编译成功
+1122
+------------------
+Parser Build Time : 43.8435ms
+IL Compile Time : 50.1806ms
+Process Run Time : 6.2844ms
+Total : 100.30850000000001ms
+EXIT: 0
+COMMAND: dotnet Old8Lang.App/bin/Release/net10.0/Old8Lang.App.dll -vm TestFiles/CompilerTests/writable_escaping_capture.old8
+10301
+------------------
+Parser Build Time : 42.6087ms
+Bytecode Compile Time : 13.6136ms
+VM Execution Time : 27.2173ms
+Total : 83.4396ms
+EXIT: 0
+COMMAND: dotnet Old8Lang.App/bin/Release/net10.0/Old8Lang.App.dll -vm TestFiles/CompilerTests/typed_captured_delegate.old8
+1122
+------------------
+Parser Build Time : 43.0326ms
+Bytecode Compile Time : 14.5832ms
+VM Execution Time : 25.892ms
+Total : 83.5078ms
+EXIT: 0

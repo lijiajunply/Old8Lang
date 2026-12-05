@@ -195,6 +195,16 @@ internal static class FuncLangValueIlCompilerExtensions
         IReadOnlyList<CapturedLocalValue> capturedValues)
     {
         ilGenerator.Emit(OpCodes.Ldc_I4, templateId);
+        EmitCaptureArray(ilGenerator, local, capturedValues);
+        ilGenerator.Emit(OpCodes.Call,
+            typeof(CompiledDelegateRegistry).GetMethod(nameof(CompiledDelegateRegistry.CreateClosure))!);
+    }
+
+    internal static void EmitCaptureArray(
+        ILGenerator ilGenerator,
+        LocalManager local,
+        IReadOnlyList<CapturedLocalValue> capturedValues)
+    {
         ilGenerator.Emit(OpCodes.Ldc_I4, capturedValues.Count);
         ilGenerator.Emit(OpCodes.Newarr, typeof(object));
         for (var i = 0; i < capturedValues.Count; i++)
@@ -208,7 +218,7 @@ internal static class FuncLangValueIlCompilerExtensions
                 // 则先从外层闭包槽位取得已捕获的 this。
                 if (local.TryGetCapturedLocal("this", out var outerThis))
                 {
-                    ilGenerator.Emit(OpCodes.Ldarg_0);
+                    local.EmitLoadCapturedEnvironment(ilGenerator);
                     ilGenerator.Emit(OpCodes.Ldc_I4, outerThis.Index);
                     ilGenerator.Emit(OpCodes.Ldelem_Ref);
                     if (outerThis.Type.IsValueType)
@@ -243,7 +253,7 @@ internal static class FuncLangValueIlCompilerExtensions
             {
                 // 外层闭包已经捕获过：从当前闭包环境数组里取出，再打包进新闭包。
                 // 环境数组是 object[]，值类型必须拆箱（castclass 对 int/bool 这类会产出无效 IL）。
-                ilGenerator.Emit(OpCodes.Ldarg_0);
+                local.EmitLoadCapturedEnvironment(ilGenerator);
                 ilGenerator.Emit(OpCodes.Ldc_I4, outerCaptured.Index);
                 ilGenerator.Emit(OpCodes.Ldelem_Ref);
                 if (outerCaptured.Type.IsValueType)
@@ -268,8 +278,6 @@ internal static class FuncLangValueIlCompilerExtensions
             ilGenerator.Emit(OpCodes.Stelem_Ref);
         }
 
-        ilGenerator.Emit(OpCodes.Call,
-            typeof(CompiledDelegateRegistry).GetMethod(nameof(CompiledDelegateRegistry.CreateClosure))!);
     }
 
     /// <summary>

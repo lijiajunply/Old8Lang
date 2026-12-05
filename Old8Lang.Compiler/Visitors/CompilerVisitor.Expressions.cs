@@ -46,7 +46,7 @@ public partial class CompilerVisitor
 
         if (local.TryGetCapturedLocal(node.IdName, out var captured))
         {
-            ilGenerator.Emit(OpCodes.Ldarg_0);
+            local.EmitLoadCapturedEnvironment(ilGenerator);
             ilGenerator.Emit(OpCodes.Ldc_I4, captured.Index);
             ilGenerator.Emit(OpCodes.Ldelem_Ref);
             if (captured.Type.IsValueType)

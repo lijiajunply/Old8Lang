@@ -121,6 +121,18 @@ public class LocalManager
     /// </summary>
     public readonly Dictionary<string, CapturedLocal> CapturedLocals = [];
 
+    // 持久化实例方法先把显示类的环境数组加载到此槽位；动态方法直接使用 arg0。
+    internal LocalBuilder? CapturedEnvironmentLocal { get; set; }
+
+    internal void EmitLoadCapturedEnvironment(ILGenerator il)
+    {
+        if (CapturedEnvironmentLocal is { } environment)
+            il.Emit(OpCodes.Ldloc, environment);
+        else
+            il.Emit(OpCodes.Ldarg_0);
+    }
+
+
     /// <summary>
     /// 保存局部委托变量的返回类型，使调用点无需依赖运行时反射推断类型。
     /// </summary>
@@ -617,6 +629,7 @@ public class LocalManager
             Globals = Globals,
             IsTopLevelScope = IsTopLevelScope,
             BuildingClassMethods = BuildingClassMethods,
+            CapturedEnvironmentLocal = CapturedEnvironmentLocal,
             IsInDynamicMethod = IsInDynamicMethod
         };
 
@@ -715,6 +728,7 @@ public class LocalManager
     /// </remarks>
     public void Restore(LocalManager cloned)
     {
+        CapturedEnvironmentLocal = cloned.CapturedEnvironmentLocal;
         // 清空当前局部变量
         LocalVar.Clear();
 

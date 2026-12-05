@@ -17,8 +17,19 @@
   - **现象**：顶层 `sum:int <- 0` 经 `PersistedIlCompiler` 映射为 `private static int32 __global_sum` 后，执行 `sum.ToStr()` 生成 `ldsfld int32 Old8Program::__global_sum` 后直接调用 `DotOperatorILHelper::InvokeDynamicObjectMethod(object, string, object[])` 未发射 `box int32`，运行期触发 `System.InvalidProgramException`。
   - **范围说明**：与本轮性能优化无关的既有持久化 DLL 代码生成问题，留待独立任务修复。
 
-- [ ] **持久化 DLL 的可写逃逸捕获在调用间丢失状态（2026-12-05 阶段 3 复验）**
+- [x] **持久化 DLL 的可写逃逸捕获在调用间丢失状态（2026-12-05 阶段 3 复验）**
   - **复现**：`func make() -> object { state:int <- 0; return () -> { state <- state + 1; return state } }; f <- make(); result:int <- f() * 100 + f()`；内存 IL 得 `102`，持久化 DLL 得 `101`。
   - **基线确认**：`afe1b319` 加相同回归，DLL 加载矩阵 5 通过、1 失败，与本次补丁一致；记录见本 change 的 `artifacts/stage3-verification/baseline-persisted-regression.txt`。
-  - **归因**：`PersistedAssemblyHelper` 将捕获字段加载到方法局部槽，赋值未写回显示类字段。与签名传播及委托调用优化无关，依硬规则 6 不在本次修复。
-  - **回归入口**：`TypedClosureOptimizationTests.CapturedDelegate_PersistedDll_WritableEscapingCapture_PreservesState` 暂显式 Skip，保留期望 `102`；修复后解除 Skip。阶段 3 不得声称持久化可写捕获全部验收通过。
+  - **归因**：`PersistedAssemblyHelper` 将捕获字段加载到方法局部槽，赋值未写回显示类字段。前次续验按硬规则 6 留待独立处理；本次用户明确要求完成阶段 3 总验收，将该缺口纳入范围，改为显示类持有每实例环境数组并复用捕获槽位读写，不再复制到普通局部变量。
+  - **回归入口**：`TypedClosureOptimizationTests.CapturedDelegate_PersistedDll_WritableEscapingCapture_PreservesState` 已解除 Skip，期望 `102`，本次实测通过；新增提前返回、异常退出、嵌套逃逸、实例隔离与遮蔽的三类执行边界回归全部通过。
+
+
+## 性能测试口径
+
+- [ ] **VM 字符串存活堆测试错误地要求全进程 GC 后净增量为正（2026-12-05 发现）**
+  - **来源**：第二轮优化阶段 2～3 收尾的扩展性能档；105 项中 104 通过、该项失败，默认档与 7 项 smoke 均通过。
+  - **复现**：`dotnet test Old8Lang.Tests/Old8Lang.Tests.csproj -c Release --settings Old8Lang.Tests/performance.runsettings --filter FullyQualifiedName~MemoryUsage_StringAllocation_MemoryIncreases`。
+  - **现象**：完整性能档净差 -11,458,184 B，单项 -11,892,248 B；旧快照 afe1b319 同一测试净差 -10,306,064 B，证明不是本次 DLL 修复新增。日志见 `changes/2026-12-04-第二轮性能优化与长期稳定性/artifacts/stage2-3-completion/*memory*.txt`。
+  - **问题**：前后各做两次强制 GC 后使用全进程 `GC.GetTotalMemory(false)` 差值，旧对象回收会产生负数；不能将 `memoryIncrease > 0` 当作字符串正确分配或泄漏的证据。建议另案改用明确结果/存活根校验与分配计数，并独立验证泄漏；本次不调整断言放行。
+
+补充基线核对：阶段 2 前 `ec644586` 的同源测试首次构建运行及三轮 `--no-build` 独立进程均通过；阶段 2 后、此次收尾前 `afe1b319` 和当前版本失败。因此不能声称该断言在优化前也失败，亦不将符号变化自动认定为泄漏或速度回退。保留 `pre-stage2-control.json` 与 `string-memory-pre-stage2*.txt`，后续独立修正测量方法。本次未改 VM 执行代码或该测试。

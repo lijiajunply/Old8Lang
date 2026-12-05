@@ -237,6 +237,77 @@ public class TypedClosureOptimizationTests
             """, 102];
     }
 
+    public static IEnumerable<object[]> WritableCaptureCases()
+    {
+        yield return ["""
+            func make() -> object {
+                f <- () -> { return 1 }
+                return (change:bool) -> {
+                    if change { f <- () -> { return 2 } }
+                    return f()
+                }
+            }
+            wrapper <- make()
+            result:int <- wrapper(false) * 100 + wrapper(true) * 10 + wrapper(false)
+            """, 122];
+        yield return ["""
+            func make(seed:int) -> object {
+                state:int <- seed
+                return (early:bool) -> {
+                    state <- state + 1
+                    if early { return state }
+                    state <- state + 10
+                    return state
+                }
+            }
+            first <- make(0)
+            second <- make(100)
+            result:int <- first(true) * 10000 + first(false) * 100 + second(true)
+            """, 11301];
+        yield return ["""
+            func make() -> object {
+                state:int <- 0
+                return (fail:bool) -> {
+                    state <- state + 1
+                    if fail { throw "expected" }
+                    return state
+                }
+            }
+            f <- make()
+            try { f(true) } catch (e) { }
+            result:int <- f(false)
+            """, 2];
+        yield return ["""
+            func make(seed:int) -> object {
+                state:int <- seed
+                return () -> {
+                    state <- state + 1
+                    return () -> { state <- state + 10; return state }
+                }
+            }
+            outer <- make(0)
+            first <- outer()
+            second <- outer()
+            result:int <- first() * 10000 + first() * 100 + second()
+            """, 112112];
+        yield return ["""
+            func make() -> object {
+                state:int <- 100
+                return (state:int) -> { state <- state + 1; return state }
+            }
+            f <- make()
+            result:int <- f(1) * 100 + f(5)
+            """, 206];
+    }
+
+    [Theory]
+    [MemberData(nameof(WritableCaptureCases))]
+    public async Task WritableCapture_AllExecutionBoundaries(string code, int expected)
+    {
+        Assert.Equal(expected, RunIlInt(code));
+        await RunPersistedAsync(code + "\nPrintLine(result)", expected.ToString());
+    }
+
     [Theory]
     [MemberData(nameof(CapturedDelegateCases))]
     public void CapturedDelegate_Semantics_InMemory(string code, int expected)
@@ -253,7 +324,7 @@ public class TypedClosureOptimizationTests
         await RunPersistedAsync(code + "\nfunc readResult() -> int { return result }\nPrintLine(readResult())", expected.ToString());
     }
 
-    [Fact(Skip = "既有 DLL 可写逃逸捕获丢失状态，见 changes/Todo.md（2026-12-05 阶段 3 复验）")]
+    [Fact]
     public async Task CapturedDelegate_PersistedDll_WritableEscapingCapture_PreservesState()
     {
         var writableCase = CapturedDelegateCases().Last();

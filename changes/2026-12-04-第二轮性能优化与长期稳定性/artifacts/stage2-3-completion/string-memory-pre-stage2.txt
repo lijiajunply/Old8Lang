@@ -1,0 +1,43 @@
+  正在确定要还原的项目…
+  已还原 /private/var/folders/tq/24mgh4b95kj3slgznc63z76c0000gn/T/old8-pre-stage2-memory-4ygm4gwz/Old8Lang.Concurrency/Old8Lang.Concurrency.csproj (用时 153 毫秒)。
+  已还原 /private/var/folders/tq/24mgh4b95kj3slgznc63z76c0000gn/T/old8-pre-stage2-memory-4ygm4gwz/Old8Lang.Modules.Abstractions/Old8Lang.Modules.Abstractions.csproj (用时 152 毫秒)。
+  已还原 /private/var/folders/tq/24mgh4b95kj3slgznc63z76c0000gn/T/old8-pre-stage2-memory-4ygm4gwz/Old8Lang.Observability/Old8Lang.Observability.csproj (用时 151 毫秒)。
+  已还原 /private/var/folders/tq/24mgh4b95kj3slgznc63z76c0000gn/T/old8-pre-stage2-memory-4ygm4gwz/Old8Lang.Core/Old8Lang.Core.csproj (用时 168 毫秒)。
+  已还原 /private/var/folders/tq/24mgh4b95kj3slgznc63z76c0000gn/T/old8-pre-stage2-memory-4ygm4gwz/Old8Lang.SerializationLib/Old8Lang.SerializationLib.csproj (用时 168 毫秒)。
+  已还原 /private/var/folders/tq/24mgh4b95kj3slgznc63z76c0000gn/T/old8-pre-stage2-memory-4ygm4gwz/Old8Lang.Syntax/Old8Lang.Syntax.csproj (用时 3 毫秒)。
+  已还原 /private/var/folders/tq/24mgh4b95kj3slgznc63z76c0000gn/T/old8-pre-stage2-memory-4ygm4gwz/Old8Lang.ProjectSystem/Old8Lang.ProjectSystem.csproj (用时 3 毫秒)。
+  已还原 /private/var/folders/tq/24mgh4b95kj3slgznc63z76c0000gn/T/old8-pre-stage2-memory-4ygm4gwz/Old8LangLib/Old8LangLib.csproj (用时 6 毫秒)。
+  已还原 /private/var/folders/tq/24mgh4b95kj3slgznc63z76c0000gn/T/old8-pre-stage2-memory-4ygm4gwz/Old8Lang.NetLib/Old8Lang.NetLib.csproj (用时 1 毫秒)。
+  已还原 /private/var/folders/tq/24mgh4b95kj3slgznc63z76c0000gn/T/old8-pre-stage2-memory-4ygm4gwz/Old8Lang.Compiler/Old8Lang.Compiler.csproj (用时 174 毫秒)。
+  已还原 /private/var/folders/tq/24mgh4b95kj3slgznc63z76c0000gn/T/old8-pre-stage2-memory-4ygm4gwz/Old8Lang.MachineLearningLib/Old8Lang.MachineLearningLib.csproj (用时 188 毫秒)。
+  已还原 /private/var/folders/tq/24mgh4b95kj3slgznc63z76c0000gn/T/old8-pre-stage2-memory-4ygm4gwz/Old8Lang.VirtualMachine/Old8Lang.VirtualMachine.csproj (用时 175 毫秒)。
+  已还原 /private/var/folders/tq/24mgh4b95kj3slgznc63z76c0000gn/T/old8-pre-stage2-memory-4ygm4gwz/Old8Lang.Hosting/Old8Lang.Hosting.csproj (用时 183 毫秒)。
+  已还原 /private/var/folders/tq/24mgh4b95kj3slgznc63z76c0000gn/T/old8-pre-stage2-memory-4ygm4gwz/Old8Lang.Interpreter/Old8Lang.Interpreter.csproj (用时 13 毫秒)。
+  已还原 /private/var/folders/tq/24mgh4b95kj3slgznc63z76c0000gn/T/old8-pre-stage2-memory-4ygm4gwz/Old8Lang.Runtime/Old8Lang.Runtime.csproj (用时 8 毫秒)。
+  已还原 /private/var/folders/tq/24mgh4b95kj3slgznc63z76c0000gn/T/old8-pre-stage2-memory-4ygm4gwz/Old8Lang.DatabaseLib/Old8Lang.DatabaseLib.csproj (用时 23 毫秒)。
+  已还原 /private/var/folders/tq/24mgh4b95kj3slgznc63z76c0000gn/T/old8-pre-stage2-memory-4ygm4gwz/Old8Lang.Modules.Official/Old8Lang.Modules.Official.csproj (用时 48 毫秒)。
+  已还原 /private/var/folders/tq/24mgh4b95kj3slgznc63z76c0000gn/T/old8-pre-stage2-memory-4ygm4gwz/Old8Lang.LanguageServer/Old8Lang.LanguageServer.csproj (用时 226 毫秒)。
+  已还原 /private/var/folders/tq/24mgh4b95kj3slgznc63z76c0000gn/T/old8-pre-stage2-memory-4ygm4gwz/Old8Lang.Tests/Old8Lang.Tests.csproj (用时 45 毫秒)。
+  Old8Lang.SerializationLib -> /private/var/folders/tq/24mgh4b95kj3slgznc63z76c0000gn/T/old8-pre-stage2-memory-4ygm4gwz/Old8Lang.SerializationLib/bin/Release/net10.0/Old8Lang.SerializationLib.dll
+  Old8Lang.NetLib -> /private/var/folders/tq/24mgh4b95kj3slgznc63z76c0000gn/T/old8-pre-stage2-memory-4ygm4gwz/Old8Lang.NetLib/bin/Release/net10.0/Old8Lang.NetLib.dll
+  Old8Lang.MachineLearningLib -> /private/var/folders/tq/24mgh4b95kj3slgznc63z76c0000gn/T/old8-pre-stage2-memory-4ygm4gwz/Old8Lang.MachineLearningLib/bin/Release/net10.0/Old8Lang.MachineLearningLib.dll
+  Old8Lang.ProjectSystem -> /private/var/folders/tq/24mgh4b95kj3slgznc63z76c0000gn/T/old8-pre-stage2-memory-4ygm4gwz/Old8Lang.ProjectSystem/bin/Release/net10.0/Old8Lang.ProjectSystem.dll
+  Old8Lang.Modules.Abstractions -> /private/var/folders/tq/24mgh4b95kj3slgznc63z76c0000gn/T/old8-pre-stage2-memory-4ygm4gwz/Old8Lang.Modules.Abstractions/bin/Release/net10.0/Old8Lang.Modules.Abstractions.dll
+  Old8Lang.Concurrency -> /private/var/folders/tq/24mgh4b95kj3slgznc63z76c0000gn/T/old8-pre-stage2-memory-4ygm4gwz/Old8Lang.Concurrency/bin/Release/net10.0/Old8Lang.Concurrency.dll
+  Old8Lang.Observability -> /private/var/folders/tq/24mgh4b95kj3slgznc63z76c0000gn/T/old8-pre-stage2-memory-4ygm4gwz/Old8Lang.Observability/bin/Release/net10.0/Old8Lang.Observability.dll
+  Old8Lang.DatabaseLib -> /private/var/folders/tq/24mgh4b95kj3slgznc63z76c0000gn/T/old8-pre-stage2-memory-4ygm4gwz/Old8Lang.DatabaseLib/bin/Release/net10.0/Old8Lang.DatabaseLib.dll
+  Old8Lang.Core -> /private/var/folders/tq/24mgh4b95kj3slgznc63z76c0000gn/T/old8-pre-stage2-memory-4ygm4gwz/Old8Lang.Core/bin/Release/net10.0/Old8Lang.Core.dll
+  Old8LangLib -> /private/var/folders/tq/24mgh4b95kj3slgznc63z76c0000gn/T/old8-pre-stage2-memory-4ygm4gwz/Old8LangLib/bin/Release/net10.0/Old8LangLib.dll
+  Old8Lang.Syntax -> /private/var/folders/tq/24mgh4b95kj3slgznc63z76c0000gn/T/old8-pre-stage2-memory-4ygm4gwz/Old8Lang.Syntax/bin/Release/net10.0/Old8Lang.Syntax.dll
+  Old8Lang.Runtime -> /private/var/folders/tq/24mgh4b95kj3slgznc63z76c0000gn/T/old8-pre-stage2-memory-4ygm4gwz/Old8Lang.Runtime/bin/Release/net10.0/Old8Lang.Runtime.dll
+  Old8Lang.Modules.Official -> /private/var/folders/tq/24mgh4b95kj3slgznc63z76c0000gn/T/old8-pre-stage2-memory-4ygm4gwz/Old8Lang.Modules.Official/bin/Release/net10.0/Old8Lang.Modules.Official.dll
+  Old8Lang.Interpreter -> /private/var/folders/tq/24mgh4b95kj3slgznc63z76c0000gn/T/old8-pre-stage2-memory-4ygm4gwz/Old8Lang.Interpreter/bin/Release/net10.0/Old8Lang.Interpreter.dll
+  Old8Lang.Compiler -> /private/var/folders/tq/24mgh4b95kj3slgznc63z76c0000gn/T/old8-pre-stage2-memory-4ygm4gwz/Old8Lang.Compiler/bin/Release/net10.0/Old8Lang.Compiler.dll
+  Old8Lang.VirtualMachine -> /private/var/folders/tq/24mgh4b95kj3slgznc63z76c0000gn/T/old8-pre-stage2-memory-4ygm4gwz/Old8Lang.VirtualMachine/bin/Release/net10.0/Old8Lang.VirtualMachine.dll
+  Old8Lang.Hosting -> /private/var/folders/tq/24mgh4b95kj3slgznc63z76c0000gn/T/old8-pre-stage2-memory-4ygm4gwz/Old8Lang.Hosting/bin/Release/net10.0/Old8Lang.Hosting.dll
+  Old8Lang.LanguageServer -> /private/var/folders/tq/24mgh4b95kj3slgznc63z76c0000gn/T/old8-pre-stage2-memory-4ygm4gwz/Old8Lang.LanguageServer/bin/Release/net10.0/Old8Lang.LanguageServer.dll
+  Old8Lang.Tests -> /private/var/folders/tq/24mgh4b95kj3slgznc63z76c0000gn/T/old8-pre-stage2-memory-4ygm4gwz/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll
+/private/var/folders/tq/24mgh4b95kj3slgznc63z76c0000gn/T/old8-pre-stage2-memory-4ygm4gwz/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll (.NETCoreApp,Version=v10.0)的测试运行
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:     1, Skipped:     0, Total:     1, Duration: 226 ms - Old8Lang.Tests.dll (net10.0)

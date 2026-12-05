@@ -86,7 +86,7 @@ public partial class CompilerVisitor
             var capturedValueType = expression.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
             local.ValidateType(captured.Type, capturedValueType, expression.Position);
 
-            ilGenerator.Emit(OpCodes.Ldarg_0);
+            local.EmitLoadCapturedEnvironment(ilGenerator);
             ilGenerator.Emit(OpCodes.Ldc_I4, captured.Index);
             expression.Accept(this);
             if (capturedValueType.IsValueType)
@@ -319,7 +319,7 @@ public partial class CompilerVisitor
             var capturedValueType = operation.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
             local.ValidateType(captured.Type, capturedValueType, operation.Position);
 
-            ilGenerator.Emit(OpCodes.Ldarg_0);
+            local.EmitLoadCapturedEnvironment(ilGenerator);
             ilGenerator.Emit(OpCodes.Ldc_I4, captured.Index);
             operation.Accept(this);
             if (capturedValueType.IsValueType)
@@ -408,7 +408,7 @@ public partial class CompilerVisitor
     {
         if (local.TryGetCapturedLocal(idName, out var captured))
         {
-            ilGenerator.Emit(OpCodes.Ldarg_0);
+            local.EmitLoadCapturedEnvironment(ilGenerator);
             ilGenerator.Emit(OpCodes.Ldc_I4, captured.Index);
             VisitAsyncFuncLangValue(asyncFunc);
             ilGenerator.Emit(OpCodes.Stelem_Ref);
@@ -467,8 +467,21 @@ public partial class CompilerVisitor
         {
             // Lambda：在运行时创建绑定当前局部变量的委托实例
             var lambdaDynamic = func.EmitLambdaClosure(ilGenerator, local, methodName);
-            var lambdaLocal = local.GetOrCreateLocalVar(ilGenerator, idName, typeof(Delegate));
-            ilGenerator.Emit(OpCodes.Stloc, lambdaLocal);
+            if (local.TryGetCapturedLocal(idName, out var captured))
+            {
+                // RHS 按旧绑定求值一次，再写回原捕获槽；新建同名局部会被捕获读取遮蔽。
+                var assignedDelegate = ilGenerator.DeclareLocal(typeof(Delegate));
+                ilGenerator.Emit(OpCodes.Stloc, assignedDelegate);
+                local.EmitLoadCapturedEnvironment(ilGenerator);
+                ilGenerator.Emit(OpCodes.Ldc_I4, captured.Index);
+                ilGenerator.Emit(OpCodes.Ldloc, assignedDelegate);
+                ilGenerator.Emit(OpCodes.Stelem_Ref);
+            }
+            else
+            {
+                var lambdaLocal = local.GetOrCreateLocalVar(ilGenerator, idName, typeof(Delegate));
+                ilGenerator.Emit(OpCodes.Stloc, lambdaLocal);
+            }
             local.LocalVarTypes[idName] = typeof(Delegate);
             // 同一槽位可能由不同控制流路径绑定不同返回类型；保守汇合为 object，
             // 避免调用点按最后发射分支的类型强转另一条路径的返回值。

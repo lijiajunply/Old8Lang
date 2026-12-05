@@ -1,0 +1,325 @@
+diff --git a/Old8Lang.Compiler/Compilers/FuncLangValueIlCompilerExtensions.cs b/Old8Lang.Compiler/Compilers/FuncLangValueIlCompilerExtensions.cs
+index 763ece09..db9ad6ee 100644
+--- a/Old8Lang.Compiler/Compilers/FuncLangValueIlCompilerExtensions.cs
++++ b/Old8Lang.Compiler/Compilers/FuncLangValueIlCompilerExtensions.cs
+@@ -195,6 +195,16 @@ internal static class FuncLangValueIlCompilerExtensions
+         IReadOnlyList<CapturedLocalValue> capturedValues)
+     {
+         ilGenerator.Emit(OpCodes.Ldc_I4, templateId);
++        EmitCaptureArray(ilGenerator, local, capturedValues);
++        ilGenerator.Emit(OpCodes.Call,
++            typeof(CompiledDelegateRegistry).GetMethod(nameof(CompiledDelegateRegistry.CreateClosure))!);
++    }
++
++    internal static void EmitCaptureArray(
++        ILGenerator ilGenerator,
++        LocalManager local,
++        IReadOnlyList<CapturedLocalValue> capturedValues)
++    {
+         ilGenerator.Emit(OpCodes.Ldc_I4, capturedValues.Count);
+         ilGenerator.Emit(OpCodes.Newarr, typeof(object));
+         for (var i = 0; i < capturedValues.Count; i++)
+@@ -208,7 +218,7 @@ internal static class FuncLangValueIlCompilerExtensions
+                 // 则先从外层闭包槽位取得已捕获的 this。
+                 if (local.TryGetCapturedLocal("this", out var outerThis))
+                 {
+-                    ilGenerator.Emit(OpCodes.Ldarg_0);
++                    local.EmitLoadCapturedEnvironment(ilGenerator);
+                     ilGenerator.Emit(OpCodes.Ldc_I4, outerThis.Index);
+                     ilGenerator.Emit(OpCodes.Ldelem_Ref);
+                     if (outerThis.Type.IsValueType)
+@@ -243,7 +253,7 @@ internal static class FuncLangValueIlCompilerExtensions
+             {
+                 // 外层闭包已经捕获过：从当前闭包环境数组里取出，再打包进新闭包。
+                 // 环境数组是 object[]，值类型必须拆箱（castclass 对 int/bool 这类会产出无效 IL）。
+-                ilGenerator.Emit(OpCodes.Ldarg_0);
++                local.EmitLoadCapturedEnvironment(ilGenerator);
+                 ilGenerator.Emit(OpCodes.Ldc_I4, outerCaptured.Index);
+                 ilGenerator.Emit(OpCodes.Ldelem_Ref);
+                 if (outerCaptured.Type.IsValueType)
+@@ -268,8 +278,6 @@ internal static class FuncLangValueIlCompilerExtensions
+             ilGenerator.Emit(OpCodes.Stelem_Ref);
+         }
+ 
+-        ilGenerator.Emit(OpCodes.Call,
+-            typeof(CompiledDelegateRegistry).GetMethod(nameof(CompiledDelegateRegistry.CreateClosure))!);
+     }
+ 
+     /// <summary>
+diff --git a/Old8Lang.Compiler/Persistence/PersistedAssemblyHelper.cs b/Old8Lang.Compiler/Persistence/PersistedAssemblyHelper.cs
+index 53051fb4..9d784518 100644
+--- a/Old8Lang.Compiler/Persistence/PersistedAssemblyHelper.cs
++++ b/Old8Lang.Compiler/Persistence/PersistedAssemblyHelper.cs
+@@ -165,12 +165,8 @@ internal static class PersistedAssemblyHelper
+             typeof(object));
+ 
+         var displayCtor = displayClass.DefineDefaultConstructor(MethodAttributes.Public);
+-        var capturedFields = new FieldBuilder[capturedValues.Count];
+-        for (int i = 0; i < capturedValues.Count; i++)
+-        {
+-            var cap = capturedValues[i];
+-            capturedFields[i] = displayClass.DefineField(cap.Name, cap.Type, FieldAttributes.Public);
+-        }
++        var environmentField = displayClass.DefineField(
++            "__environment", typeof(object[]), FieldAttributes.Public);
+ 
+         var invokeMethod = displayClass.DefineMethod(
+             "Invoke",
+@@ -179,15 +175,17 @@ internal static class PersistedAssemblyHelper
+             parameterTypes);
+         var invokeIl = invokeMethod.GetILGenerator();
+ 
+-        // 把捕获字段加载进局部槽（支持读写与在子表达式中使用）
++        // 捕获读写直接使用环境槽位；不能把值复制到普通局部变量而丢失调用间状态。
++        var environmentLocal = invokeIl.DeclareLocal(typeof(object[]));
++        funcLocal.CapturedEnvironmentLocal = environmentLocal;
++        invokeIl.Emit(OpCodes.Ldarg_0);
++        invokeIl.Emit(OpCodes.Ldfld, environmentField);
++        invokeIl.Emit(OpCodes.Stloc, environmentLocal);
+         for (int i = 0; i < capturedValues.Count; i++)
+         {
+             var cap = capturedValues[i];
+-            var capLocal = invokeIl.DeclareLocal(cap.Type);
+-            funcLocal.AddLocalVar(cap.Name, capLocal);
+-            invokeIl.Emit(OpCodes.Ldarg_0);
+-            invokeIl.Emit(OpCodes.Ldfld, capturedFields[i]);
+-            invokeIl.Emit(OpCodes.Stloc, capLocal);
++            if (!paramNameSet.Contains(cap.Name))
++                funcLocal.CapturedLocals[cap.Name] = new CapturedLocal(i, cap.Type);
+         }
+ 
+         // 加载 Lambda 自身形参（实例方法 arg0 是 this，形参从 arg1 开始）
+@@ -204,31 +202,11 @@ internal static class PersistedAssemblyHelper
+ 
+         displayClass.CreateType();
+ 
+-        // 在外层方法发射：new DisplayClass() -> 填充捕获字段 -> new Func/Action(display, Invoke)
++        // 每个委托实例拥有自己的环境数组；嵌套捕获沿用内存编译的快照语义。
+         il.Emit(OpCodes.Newobj, displayCtor);
+-        for (int i = 0; i < capturedValues.Count; i++)
+-        {
+-            var cap = capturedValues[i];
+-            il.Emit(OpCodes.Dup);
+-            if (cap.Local is not null)
+-            {
+-                il.Emit(OpCodes.Ldloc, cap.Local);
+-            }
+-            else if (local.ArgumentIndices.TryGetValue(cap.Name, out var argIdx))
+-            {
+-                il.Emit(OpCodes.Ldarg, argIdx);
+-            }
+-            else if (cap.Name == "this")
+-            {
+-                il.Emit(OpCodes.Ldarg_0);
+-            }
+-            else
+-            {
+-                EmitDefaultValue(il, cap.Type);
+-            }
+-
+-            il.Emit(OpCodes.Stfld, capturedFields[i]);
+-        }
++        il.Emit(OpCodes.Dup);
++        FuncLangValueIlCompilerExtensions.EmitCaptureArray(il, local, capturedValues);
++        il.Emit(OpCodes.Stfld, environmentField);
+ 
+         il.Emit(OpCodes.Ldftn, invokeMethod);
+         il.Emit(OpCodes.Newobj, delegateCtor);
+diff --git a/Old8Lang.Compiler/Visitors/CompilerVisitor.Expressions.cs b/Old8Lang.Compiler/Visitors/CompilerVisitor.Expressions.cs
+index 012cf6ea..6a9a73f6 100644
+--- a/Old8Lang.Compiler/Visitors/CompilerVisitor.Expressions.cs
++++ b/Old8Lang.Compiler/Visitors/CompilerVisitor.Expressions.cs
+@@ -46,7 +46,7 @@ public partial class CompilerVisitor
+ 
+         if (local.TryGetCapturedLocal(node.IdName, out var captured))
+         {
+-            ilGenerator.Emit(OpCodes.Ldarg_0);
++            local.EmitLoadCapturedEnvironment(ilGenerator);
+             ilGenerator.Emit(OpCodes.Ldc_I4, captured.Index);
+             ilGenerator.Emit(OpCodes.Ldelem_Ref);
+             if (captured.Type.IsValueType)
+diff --git a/Old8Lang.Compiler/Visitors/CompilerVisitor.ExpressionsAndValues.cs b/Old8Lang.Compiler/Visitors/CompilerVisitor.ExpressionsAndValues.cs
+index f73e865a..47362f32 100644
+--- a/Old8Lang.Compiler/Visitors/CompilerVisitor.ExpressionsAndValues.cs
++++ b/Old8Lang.Compiler/Visitors/CompilerVisitor.ExpressionsAndValues.cs
+@@ -305,7 +305,7 @@ public partial class CompilerVisitor
+         // lambda 会把 node 作为捕获值保存，因此应从对应槽位读取实例。
+         if (local.TryGetCapturedLocal("this", out var captured))
+         {
+-            ilGenerator.Emit(OpCodes.Ldarg_0);
++            local.EmitLoadCapturedEnvironment(ilGenerator);
+             ilGenerator.Emit(OpCodes.Ldc_I4, captured.Index);
+             ilGenerator.Emit(OpCodes.Ldelem_Ref);
+             if (captured.Type != typeof(object) && captured.Type is not TypeBuilder)
+@@ -1078,7 +1078,7 @@ public partial class CompilerVisitor
+             // 从当前闭包环境数组取值，再按函数值动态调用。
+             if (local.TryGetCapturedLocal(node.Id.IdName, out var capturedFunction))
+             {
+-                ilGenerator.Emit(OpCodes.Ldarg_0);
++                local.EmitLoadCapturedEnvironment(ilGenerator);
+                 ilGenerator.Emit(OpCodes.Ldc_I4, capturedFunction.Index);
+                 ilGenerator.Emit(OpCodes.Ldelem_Ref);
+                 if (capturedFunction.Type.IsValueType)
+diff --git a/Old8Lang.Compiler/Visitors/CompilerVisitor.SetValueToIl.cs b/Old8Lang.Compiler/Visitors/CompilerVisitor.SetValueToIl.cs
+index 86375803..4643c2f5 100644
+--- a/Old8Lang.Compiler/Visitors/CompilerVisitor.SetValueToIl.cs
++++ b/Old8Lang.Compiler/Visitors/CompilerVisitor.SetValueToIl.cs
+@@ -86,7 +86,7 @@ public partial class CompilerVisitor
+             var capturedValueType = expression.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
+             local.ValidateType(captured.Type, capturedValueType, expression.Position);
+ 
+-            ilGenerator.Emit(OpCodes.Ldarg_0);
++            local.EmitLoadCapturedEnvironment(ilGenerator);
+             ilGenerator.Emit(OpCodes.Ldc_I4, captured.Index);
+             expression.Accept(this);
+             if (capturedValueType.IsValueType)
+@@ -319,7 +319,7 @@ public partial class CompilerVisitor
+             var capturedValueType = operation.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
+             local.ValidateType(captured.Type, capturedValueType, operation.Position);
+ 
+-            ilGenerator.Emit(OpCodes.Ldarg_0);
++            local.EmitLoadCapturedEnvironment(ilGenerator);
+             ilGenerator.Emit(OpCodes.Ldc_I4, captured.Index);
+             operation.Accept(this);
+             if (capturedValueType.IsValueType)
+@@ -408,7 +408,7 @@ public partial class CompilerVisitor
+     {
+         if (local.TryGetCapturedLocal(idName, out var captured))
+         {
+-            ilGenerator.Emit(OpCodes.Ldarg_0);
++            local.EmitLoadCapturedEnvironment(ilGenerator);
+             ilGenerator.Emit(OpCodes.Ldc_I4, captured.Index);
+             VisitAsyncFuncLangValue(asyncFunc);
+             ilGenerator.Emit(OpCodes.Stelem_Ref);
+diff --git a/Old8Lang.Compiler/Visitors/CompilerVisitor.Statements.cs b/Old8Lang.Compiler/Visitors/CompilerVisitor.Statements.cs
+index 18c5416b..bf6d5338 100644
+--- a/Old8Lang.Compiler/Visitors/CompilerVisitor.Statements.cs
++++ b/Old8Lang.Compiler/Visitors/CompilerVisitor.Statements.cs
+@@ -559,7 +559,7 @@ public partial class CompilerVisitor
+ 
+         if (local.TryGetCapturedLocal(name, out var captured))
+         {
+-            ilGenerator.Emit(OpCodes.Ldarg_0);
++            local.EmitLoadCapturedEnvironment(ilGenerator);
+             ilGenerator.Emit(OpCodes.Ldc_I4, captured.Index);
+             LoadAs(typeof(object));
+             ilGenerator.Emit(OpCodes.Stelem_Ref);
+diff --git a/Old8Lang.Runtime/Compiler/CodeGeneration/LocalManager.cs b/Old8Lang.Runtime/Compiler/CodeGeneration/LocalManager.cs
+index 27ac133e..b91185ee 100644
+--- a/Old8Lang.Runtime/Compiler/CodeGeneration/LocalManager.cs
++++ b/Old8Lang.Runtime/Compiler/CodeGeneration/LocalManager.cs
+@@ -121,6 +121,18 @@ public class LocalManager
+     /// </summary>
+     public readonly Dictionary<string, CapturedLocal> CapturedLocals = [];
+ 
++    // 持久化实例方法先把显示类的环境数组加载到此槽位；动态方法直接使用 arg0。
++    internal LocalBuilder? CapturedEnvironmentLocal { get; set; }
++
++    internal void EmitLoadCapturedEnvironment(ILGenerator il)
++    {
++        if (CapturedEnvironmentLocal is { } environment)
++            il.Emit(OpCodes.Ldloc, environment);
++        else
++            il.Emit(OpCodes.Ldarg_0);
++    }
++
++
+     /// <summary>
+     /// 保存局部委托变量的返回类型，使调用点无需依赖运行时反射推断类型。
+     /// </summary>
+@@ -617,6 +629,7 @@ public class LocalManager
+             Globals = Globals,
+             IsTopLevelScope = IsTopLevelScope,
+             BuildingClassMethods = BuildingClassMethods,
++            CapturedEnvironmentLocal = CapturedEnvironmentLocal,
+             IsInDynamicMethod = IsInDynamicMethod
+         };
+ 
+@@ -715,6 +728,7 @@ public class LocalManager
+     /// </remarks>
+     public void Restore(LocalManager cloned)
+     {
++        CapturedEnvironmentLocal = cloned.CapturedEnvironmentLocal;
+         // 清空当前局部变量
+         LocalVar.Clear();
+ 
+diff --git a/Old8Lang.Tests/Compiler/Functions/TypedClosureOptimizationTests.cs b/Old8Lang.Tests/Compiler/Functions/TypedClosureOptimizationTests.cs
+index 88d0823c..b9cc9747 100644
+--- a/Old8Lang.Tests/Compiler/Functions/TypedClosureOptimizationTests.cs
++++ b/Old8Lang.Tests/Compiler/Functions/TypedClosureOptimizationTests.cs
+@@ -237,6 +237,66 @@ public class TypedClosureOptimizationTests
+             """, 102];
+     }
+ 
++    public static IEnumerable<object[]> WritableCaptureCases()
++    {
++        yield return ["""
++            func make(seed:int) -> object {
++                state:int <- seed
++                return (early:bool) -> {
++                    state <- state + 1
++                    if early { return state }
++                    state <- state + 10
++                    return state
++                }
++            }
++            first <- make(0)
++            second <- make(100)
++            result:int <- first(true) * 10000 + first(false) * 100 + second(true)
++            """, 11301];
++        yield return ["""
++            func make() -> object {
++                state:int <- 0
++                return (fail:bool) -> {
++                    state <- state + 1
++                    if fail { throw "expected" }
++                    return state
++                }
++            }
++            f <- make()
++            try { f(true) } catch (e) { }
++            result:int <- f(false)
++            """, 2];
++        yield return ["""
++            func make(seed:int) -> object {
++                state:int <- seed
++                return () -> {
++                    state <- state + 1
++                    return () -> { state <- state + 10; return state }
++                }
++            }
++            outer <- make(0)
++            first <- outer()
++            second <- outer()
++            result:int <- first() * 10000 + first() * 100 + second()
++            """, 112112];
++        yield return ["""
++            func make() -> object {
++                state:int <- 100
++                return (state:int) -> { state <- state + 1; return state }
++            }
++            f <- make()
++            result:int <- f(1) * 100 + f(5)
++            """, 206];
++    }
++
++    [Theory]
++    [MemberData(nameof(WritableCaptureCases))]
++    public async Task WritableCapture_AllExecutionBoundaries(string code, int expected)
++    {
++        Assert.Equal(expected, RunIlInt(code));
++        await RunPersistedAsync(code + "\nPrintLine(result)", expected.ToString());
++    }
++
+     [Theory]
+     [MemberData(nameof(CapturedDelegateCases))]
+     public void CapturedDelegate_Semantics_InMemory(string code, int expected)
+@@ -253,7 +313,7 @@ public class TypedClosureOptimizationTests
+         await RunPersistedAsync(code + "\nfunc readResult() -> int { return result }\nPrintLine(readResult())", expected.ToString());
+     }
+ 
+-    [Fact(Skip = "既有 DLL 可写逃逸捕获丢失状态，见 changes/Todo.md（2026-12-05 阶段 3 复验）")]
++    [Fact]
+     public async Task CapturedDelegate_PersistedDll_WritableEscapingCapture_PreservesState()
+     {
+         var writableCase = CapturedDelegateCases().Last();

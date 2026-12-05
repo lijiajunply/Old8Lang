@@ -559,7 +559,7 @@ public partial class CompilerVisitor
 
         if (local.TryGetCapturedLocal(name, out var captured))
         {
-            ilGenerator.Emit(OpCodes.Ldarg_0);
+            local.EmitLoadCapturedEnvironment(ilGenerator);
             ilGenerator.Emit(OpCodes.Ldc_I4, captured.Index);
             LoadAs(typeof(object));
             ilGenerator.Emit(OpCodes.Stelem_Ref);

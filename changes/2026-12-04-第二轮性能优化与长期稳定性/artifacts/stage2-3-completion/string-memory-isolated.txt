@@ -1,0 +1,12 @@
+/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll (.NETCoreApp,Version=v10.0)的测试运行
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.81]     Old8Lang.Tests.VirtualMachine.Performance.VMMemoryUsageTests.MemoryUsage_StringAllocation_MemoryIncreases [FAIL]
+  Failed Old8Lang.Tests.VirtualMachine.Performance.VMMemoryUsageTests.MemoryUsage_StringAllocation_MemoryIncreases [220 ms]
+  Error Message:
+   Memory should increase by -11892248 bytes
+  Stack Trace:
+     at Old8Lang.Tests.VirtualMachine.Performance.VMMemoryUsageTests.MemoryUsage_StringAllocation_MemoryIncreases() in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/VirtualMachine/Performance/VMMemoryUsageTests.cs:line 140
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+
+Failed!  - Failed:     1, Passed:     0, Skipped:     0, Total:     1, Duration: 229 ms - Old8Lang.Tests.dll (net10.0)

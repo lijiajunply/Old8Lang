@@ -165,12 +165,8 @@ internal static class PersistedAssemblyHelper
             typeof(object));
 
         var displayCtor = displayClass.DefineDefaultConstructor(MethodAttributes.Public);
-        var capturedFields = new FieldBuilder[capturedValues.Count];
-        for (int i = 0; i < capturedValues.Count; i++)
-        {
-            var cap = capturedValues[i];
-            capturedFields[i] = displayClass.DefineField(cap.Name, cap.Type, FieldAttributes.Public);
-        }
+        var environmentField = displayClass.DefineField(
+            "__environment", typeof(object[]), FieldAttributes.Public);
 
         var invokeMethod = displayClass.DefineMethod(
             "Invoke",
@@ -179,15 +175,17 @@ internal static class PersistedAssemblyHelper
             parameterTypes);
         var invokeIl = invokeMethod.GetILGenerator();
 
-        // 把捕获字段加载进局部槽（支持读写与在子表达式中使用）
+        // 捕获读写直接使用环境槽位；不能把值复制到普通局部变量而丢失调用间状态。
+        var environmentLocal = invokeIl.DeclareLocal(typeof(object[]));
+        funcLocal.CapturedEnvironmentLocal = environmentLocal;
+        invokeIl.Emit(OpCodes.Ldarg_0);
+        invokeIl.Emit(OpCodes.Ldfld, environmentField);
+        invokeIl.Emit(OpCodes.Stloc, environmentLocal);
         for (int i = 0; i < capturedValues.Count; i++)
         {
             var cap = capturedValues[i];
-            var capLocal = invokeIl.DeclareLocal(cap.Type);
-            funcLocal.AddLocalVar(cap.Name, capLocal);
-            invokeIl.Emit(OpCodes.Ldarg_0);
-            invokeIl.Emit(OpCodes.Ldfld, capturedFields[i]);
-            invokeIl.Emit(OpCodes.Stloc, capLocal);
+            if (!paramNameSet.Contains(cap.Name))
+                funcLocal.CapturedLocals[cap.Name] = new CapturedLocal(i, cap.Type);
         }
 
         // 加载 Lambda 自身形参（实例方法 arg0 是 this，形参从 arg1 开始）
@@ -204,31 +202,11 @@ internal static class PersistedAssemblyHelper
 
         displayClass.CreateType();
 
-        // 在外层方法发射：new DisplayClass() -> 填充捕获字段 -> new Func/Action(display, Invoke)
+        // 每个委托实例拥有自己的环境数组；嵌套捕获沿用内存编译的快照语义。
         il.Emit(OpCodes.Newobj, displayCtor);
-        for (int i = 0; i < capturedValues.Count; i++)
-        {
-            var cap = capturedValues[i];
-            il.Emit(OpCodes.Dup);
-            if (cap.Local is not null)
-            {
-                il.Emit(OpCodes.Ldloc, cap.Local);
-            }
-            else if (local.ArgumentIndices.TryGetValue(cap.Name, out var argIdx))
-            {
-                il.Emit(OpCodes.Ldarg, argIdx);
-            }
-            else if (cap.Name == "this")
-            {
-                il.Emit(OpCodes.Ldarg_0);
-            }
-            else
-            {
-                EmitDefaultValue(il, cap.Type);
-            }
-
-            il.Emit(OpCodes.Stfld, capturedFields[i]);
-        }
+        il.Emit(OpCodes.Dup);
+        FuncLangValueIlCompilerExtensions.EmitCaptureArray(il, local, capturedValues);
+        il.Emit(OpCodes.Stfld, environmentField);
 
         il.Emit(OpCodes.Ldftn, invokeMethod);
         il.Emit(OpCodes.Newobj, delegateCtor);

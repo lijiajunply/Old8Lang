@@ -1,0 +1,21 @@
+// 逃逸闭包连续调用保留自己的状态，不同实例互不影响。
+func make(seed:int) -> object {
+    state:int <- seed
+    return () -> { state <- state + 1; return state }
+}
+first <- make(0)
+second <- make(100)
+result:int <- first() * 10000 + first() * 100 + second()
+Assert.Equal(10301, result)
+PrintLine(result)
+
+// 函数值重绑定也必须写回捕获槽。
+func makeSwitch() -> object {
+    f <- () -> { return 1 }
+    return (change:bool) -> {
+        if change { f <- () -> { return 2 } }
+        return f()
+    }
+}
+wrapper <- makeSwitch()
+Assert.Equal(122, wrapper(false) * 100 + wrapper(true) * 10 + wrapper(false))
