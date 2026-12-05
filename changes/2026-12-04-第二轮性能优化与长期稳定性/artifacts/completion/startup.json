@@ -1,0 +1,409 @@
+[
+  {
+    "round": 0,
+    "name": "minimal",
+    "ms": 27.329500000632834,
+    "detail": null
+  },
+  {
+    "round": 0,
+    "name": "profile",
+    "ms": 227.63091700471705,
+    "detail": {
+      "builderMs": 2.9856,
+      "modulesMs": 4.1432,
+      "hostInterpreterMs": 5.9527,
+      "parseMs": 141.0212,
+      "compileMs": 7.8388,
+      "vmExecuteMs": 20.693
+    }
+  },
+  {
+    "round": 0,
+    "name": "-f",
+    "ms": 229.43454099731753,
+    "detail": null
+  },
+  {
+    "round": 0,
+    "name": "-il",
+    "ms": 239.23466700216522,
+    "detail": null
+  },
+  {
+    "round": 0,
+    "name": "-vm",
+    "ms": 260.26200000342214,
+    "detail": null
+  },
+  {
+    "round": 1,
+    "name": "profile",
+    "ms": 217.53379199799383,
+    "detail": {
+      "builderMs": 0.8272,
+      "modulesMs": 1.9847,
+      "hostInterpreterMs": 4.7158,
+      "parseMs": 142.8706,
+      "compileMs": 6.9624,
+      "vmExecuteMs": 19.6419
+    }
+  },
+  {
+    "round": 1,
+    "name": "-f",
+    "ms": 207.89929099555593,
+    "detail": null
+  },
+  {
+    "round": 1,
+    "name": "-il",
+    "ms": 235.40295899874764,
+    "detail": null
+  },
+  {
+    "round": 1,
+    "name": "-vm",
+    "ms": 232.90691700094612,
+    "detail": null
+  },
+  {
+    "round": 1,
+    "name": "minimal",
+    "ms": 25.18449999479344,
+    "detail": null
+  },
+  {
+    "round": 2,
+    "name": "-f",
+    "ms": 210.08679200167535,
+    "detail": null
+  },
+  {
+    "round": 2,
+    "name": "-il",
+    "ms": 234.98470900085522,
+    "detail": null
+  },
+  {
+    "round": 2,
+    "name": "-vm",
+    "ms": 229.8756250020233,
+    "detail": null
+  },
+  {
+    "round": 2,
+    "name": "minimal",
+    "ms": 25.734167000337038,
+    "detail": null
+  },
+  {
+    "round": 2,
+    "name": "profile",
+    "ms": 211.2524999974994,
+    "detail": {
+      "builderMs": 0.7703,
+      "modulesMs": 1.8344,
+      "hostInterpreterMs": 4.164,
+      "parseMs": 139.7505,
+      "compileMs": 7.4144,
+      "vmExecuteMs": 19.7714
+    }
+  },
+  {
+    "round": 3,
+    "name": "-il",
+    "ms": 235.3491660032887,
+    "detail": null
+  },
+  {
+    "round": 3,
+    "name": "-vm",
+    "ms": 231.40045900072437,
+    "detail": null
+  },
+  {
+    "round": 3,
+    "name": "minimal",
+    "ms": 25.864832998195197,
+    "detail": null
+  },
+  {
+    "round": 3,
+    "name": "profile",
+    "ms": 215.70229200005997,
+    "detail": {
+      "builderMs": 0.6901,
+      "modulesMs": 1.8233,
+      "hostInterpreterMs": 4.5694,
+      "parseMs": 143.3209,
+      "compileMs": 7.2465,
+      "vmExecuteMs": 20.0638
+    }
+  },
+  {
+    "round": 3,
+    "name": "-f",
+    "ms": 214.14220899896463,
+    "detail": null
+  },
+  {
+    "round": 4,
+    "name": "-vm",
+    "ms": 233.3216659972095,
+    "detail": null
+  },
+  {
+    "round": 4,
+    "name": "minimal",
+    "ms": 30.555583995010238,
+    "detail": null
+  },
+  {
+    "round": 4,
+    "name": "profile",
+    "ms": 217.39837499626447,
+    "detail": {
+      "builderMs": 0.743,
+      "modulesMs": 1.9379,
+      "hostInterpreterMs": 4.6348,
+      "parseMs": 143.0051,
+      "compileMs": 7.4625,
+      "vmExecuteMs": 19.2443
+    }
+  },
+  {
+    "round": 4,
+    "name": "-f",
+    "ms": 208.33637499890756,
+    "detail": null
+  },
+  {
+    "round": 4,
+    "name": "-il",
+    "ms": 236.5488750001532,
+    "detail": null
+  },
+  {
+    "round": 5,
+    "name": "minimal",
+    "ms": 26.184333000855986,
+    "detail": null
+  },
+  {
+    "round": 5,
+    "name": "profile",
+    "ms": 209.26433299609926,
+    "detail": {
+      "builderMs": 0.6716,
+      "modulesMs": 1.7303,
+      "hostInterpreterMs": 4.3557,
+      "parseMs": 139.485,
+      "compileMs": 6.8845,
+      "vmExecuteMs": 19.2633
+    }
+  },
+  {
+    "round": 5,
+    "name": "-f",
+    "ms": 209.21595900290413,
+    "detail": null
+  },
+  {
+    "round": 5,
+    "name": "-il",
+    "ms": 236.2940829989384,
+    "detail": null
+  },
+  {
+    "round": 5,
+    "name": "-vm",
+    "ms": 229.01937500137137,
+    "detail": null
+  },
+  {
+    "round": 6,
+    "name": "profile",
+    "ms": 210.89729099912802,
+    "detail": {
+      "builderMs": 0.6308,
+      "modulesMs": 1.6875,
+      "hostInterpreterMs": 4.3397,
+      "parseMs": 140.3455,
+      "compileMs": 7.0811,
+      "vmExecuteMs": 19.1343
+    }
+  },
+  {
+    "round": 6,
+    "name": "-f",
+    "ms": 211.2580830071238,
+    "detail": null
+  },
+  {
+    "round": 6,
+    "name": "-il",
+    "ms": 245.638708001934,
+    "detail": null
+  },
+  {
+    "round": 6,
+    "name": "-vm",
+    "ms": 234.83845800365089,
+    "detail": null
+  },
+  {
+    "round": 6,
+    "name": "minimal",
+    "ms": 26.958374997775536,
+    "detail": null
+  },
+  {
+    "round": 7,
+    "name": "-f",
+    "ms": 208.43025000067428,
+    "detail": null
+  },
+  {
+    "round": 7,
+    "name": "-il",
+    "ms": 238.48987500241492,
+    "detail": null
+  },
+  {
+    "round": 7,
+    "name": "-vm",
+    "ms": 229.69250000460306,
+    "detail": null
+  },
+  {
+    "round": 7,
+    "name": "minimal",
+    "ms": 25.626750000810716,
+    "detail": null
+  },
+  {
+    "round": 7,
+    "name": "profile",
+    "ms": 209.49649999965914,
+    "detail": {
+      "builderMs": 0.6299,
+      "modulesMs": 1.8009,
+      "hostInterpreterMs": 4.3171,
+      "parseMs": 139.2249,
+      "compileMs": 7.358,
+      "vmExecuteMs": 19.0461
+    }
+  },
+  {
+    "round": 8,
+    "name": "-il",
+    "ms": 235.58729200158268,
+    "detail": null
+  },
+  {
+    "round": 8,
+    "name": "-vm",
+    "ms": 229.9342499973136,
+    "detail": null
+  },
+  {
+    "round": 8,
+    "name": "minimal",
+    "ms": 25.783625002077315,
+    "detail": null
+  },
+  {
+    "round": 8,
+    "name": "profile",
+    "ms": 209.8765420014388,
+    "detail": {
+      "builderMs": 0.6562,
+      "modulesMs": 1.7039,
+      "hostInterpreterMs": 4.228,
+      "parseMs": 140.5791,
+      "compileMs": 7.2251,
+      "vmExecuteMs": 18.8404
+    }
+  },
+  {
+    "round": 8,
+    "name": "-f",
+    "ms": 209.06375000049593,
+    "detail": null
+  },
+  {
+    "round": 9,
+    "name": "-vm",
+    "ms": 231.1724579994916,
+    "detail": null
+  },
+  {
+    "round": 9,
+    "name": "minimal",
+    "ms": 26.89516700047534,
+    "detail": null
+  },
+  {
+    "round": 9,
+    "name": "profile",
+    "ms": 210.94879200245487,
+    "detail": {
+      "builderMs": 0.8539,
+      "modulesMs": 1.9183,
+      "hostInterpreterMs": 4.3774,
+      "parseMs": 139.7084,
+      "compileMs": 7.2556,
+      "vmExecuteMs": 19.5353
+    }
+  },
+  {
+    "round": 9,
+    "name": "-f",
+    "ms": 209.77204199880362,
+    "detail": null
+  },
+  {
+    "round": 9,
+    "name": "-il",
+    "ms": 237.2046659947955,
+    "detail": null
+  },
+  {
+    "round": 10,
+    "name": "minimal",
+    "ms": 26.18475000053877,
+    "detail": null
+  },
+  {
+    "round": 10,
+    "name": "profile",
+    "ms": 212.1815409991541,
+    "detail": {
+      "builderMs": 0.7278,
+      "modulesMs": 1.9232,
+      "hostInterpreterMs": 4.193,
+      "parseMs": 140.2132,
+      "compileMs": 7.3255,
+      "vmExecuteMs": 19.825
+    }
+  },
+  {
+    "round": 10,
+    "name": "-f",
+    "ms": 209.22933299880242,
+    "detail": null
+  },
+  {
+    "round": 10,
+    "name": "-il",
+    "ms": 237.10674999892944,
+    "detail": null
+  },
+  {
+    "round": 10,
+    "name": "-vm",
+    "ms": 231.5915409999434,
+    "detail": null
+  }
+]

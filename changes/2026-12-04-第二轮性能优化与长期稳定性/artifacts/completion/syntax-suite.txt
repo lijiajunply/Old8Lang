@@ -1,0 +1,100 @@
+Running Syntax tests (mode: -s)...
+✅ PASS ./SyntaxTests/12_in_expression.old8
+✅ PASS ./SyntaxTests/DocCommentParamsTest.old8
+✅ PASS ./SyntaxTests/DocCommentTest.old8
+✅ PASS ./SyntaxTests/FunctionTypeAnnotation.old8
+✅ PASS ./SyntaxTests/StructuredDocCommentTest.old8
+✅ PASS ./SyntaxTests/async_basic_syntax.old8
+✅ PASS ./SyntaxTests/async_lambda_syntax_test.old8
+✅ PASS ./SyntaxTests/async_stream_syntax_test.old8
+✅ PASS ./SyntaxTests/async_syntax_test.old8
+✅ PASS ./SyntaxTests/class_field_type_annotation.old8
+✅ PASS ./SyntaxTests/comprehensive_class_declaration_test.old8
+✅ PASS ./SyntaxTests/comprehensive_function_call_test.old8
+✅ PASS ./SyntaxTests/decorator_edge_cases.old8
+✅ PASS ./SyntaxTests/decorator_syntax.old8
+✅ PASS ./SyntaxTests/defer_syntax_test.old8
+✅ PASS ./SyntaxTests/enum_basic.old8
+✅ PASS ./SyntaxTests/extern_syntax_test.old8
+✅ PASS ./SyntaxTests/field_char.old8
+✅ PASS ./SyntaxTests/field_no_init.old8
+✅ PASS ./SyntaxTests/file_header_directive_test.old8
+✅ PASS ./SyntaxTests/generic_constraints_ampersand.old8
+✅ PASS ./SyntaxTests/generic_extension_declarations.old8
+✅ PASS ./SyntaxTests/generic_nullable_types.old8
+✅ PASS ./SyntaxTests/generic_where_clause.old8
+✅ PASS ./SyntaxTests/generics_class_basic.old8
+✅ PASS ./SyntaxTests/generics_constraints.old8
+✅ PASS ./SyntaxTests/generics_function_basic.old8
+✅ PASS ./SyntaxTests/generics_instantiation.old8
+✅ PASS ./SyntaxTests/generics_multiple_params.old8
+✅ PASS ./SyntaxTests/generics_nested.old8
+✅ PASS ./SyntaxTests/interface_syntax.old8
+✅ PASS ./SyntaxTests/lambda_comprehensive.old8
+✅ PASS ./SyntaxTests/lambda_correct_syntax.old8
+✅ PASS (expected failure) ./SyntaxTests/lambda_missing_arrow_error.old8
+✅ PASS ./SyntaxTests/lambda_multiline.old8
+✅ PASS ./SyntaxTests/lambda_with_semicolon.old8
+✅ PASS ./SyntaxTests/linq_basic.old8
+✅ PASS ./SyntaxTests/linq_basic_oneline.old8
+✅ PASS ./SyntaxTests/linq_let.old8
+✅ PASS ./SyntaxTests/linq_orderby.old8
+✅ PASS ./SyntaxTests/linq_select_projection.old8
+✅ PASS ./SyntaxTests/nullable_simple_test.old8
+✅ PASS ./SyntaxTests/nullable_type_annotation_test.old8
+✅ PASS ./SyntaxTests/reflection_test.old8
+✅ PASS ./SyntaxTests/semicolon_basic.old8
+✅ PASS ./SyntaxTests/semicolon_blocks.old8
+✅ PASS ./SyntaxTests/semicolon_edge_cases.old8
+✅ PASS ./SyntaxTests/semicolon_inline.old8
+✅ PASS ./SyntaxTests/simple_field_test.old8
+✅ PASS ./SyntaxTests/simple_function_call_test.old8
+✅ PASS ./SyntaxTests/stage4_dynamic_collections.old8
+✅ PASS ./SyntaxTests/static_field_test.old8
+✅ PASS ./SyntaxTests/stepped_char_ranges.old8
+✅ PASS ./SyntaxTests/test_all_ebnf_rules.old8
+✅ PASS ./SyntaxTests/test_basic_assignment.old8
+✅ PASS ./SyntaxTests/test_basic_statements.old8
+✅ PASS ./SyntaxTests/test_cla_0_a_syntax.old8
+✅ PASS ./SyntaxTests/test_complex_expressions.old8
+✅ PASS ./SyntaxTests/test_comprehensive_syntax_coverage.old8
+✅ PASS ./SyntaxTests/test_edge_cases.old8
+✅ PASS ./SyntaxTests/test_empty_structures.old8
+✅ PASS (expected failure) ./SyntaxTests/test_error_syntax.old8
+✅ PASS (expected failure) ./SyntaxTests/test_expression_as_statement_error.old8
+✅ PASS ./SyntaxTests/test_expressions.old8
+✅ PASS ./SyntaxTests/test_extreme_values.old8
+✅ PASS ./SyntaxTests/test_full_grammar_matrix_2026.old8
+✅ PASS ./SyntaxTests/test_functions_classes.old8
+✅ PASS ./SyntaxTests/test_generic_field.old8
+✅ PASS ./SyntaxTests/test_generic_field2.old8
+✅ PASS ./SyntaxTests/test_generics.old8
+✅ PASS ./SyntaxTests/test_grammar_document_coverage.old8
+✅ PASS ./SyntaxTests/test_import_syntax.old8
+✅ PASS (expected failure) ./SyntaxTests/test_lexical_error.old8
+✅ PASS ./SyntaxTests/test_list_comprehensions.old8
+✅ PASS ./SyntaxTests/test_more_edge_cases.old8
+✅ PASS ./SyntaxTests/test_nested_structures.old8
+✅ PASS ./SyntaxTests/test_nullish_coalescing.old8
+✅ PASS ./SyntaxTests/test_power_operation.old8
+✅ PASS ./SyntaxTests/test_simple_edge_cases.old8
+✅ PASS ./SyntaxTests/test_single_element_tuple.old8
+✅ PASS (expected failure) ./SyntaxTests/test_single_identifier.old8
+✅ PASS ./SyntaxTests/test_single_tuple_simple.old8
+✅ PASS ./SyntaxTests/test_special_syntax.old8
+✅ PASS ./SyntaxTests/test_syntactic_sugar.old8
+✅ PASS ./SyntaxTests/test_syntax_ambiguities.old8
+✅ PASS (expected failure) ./SyntaxTests/test_syntax_structure_error.old8
+✅ PASS ./SyntaxTests/test_ternary_expressions.old8
+✅ PASS ./SyntaxTests/test_valid_statements.old8
+✅ PASS ./SyntaxTests/typetest.old8
+✅ PASS ./SyntaxTests/union_intersection_types.old8
+✅ PASS ./SyntaxTests/union_type_nullable.old8
+✅ PASS ./SyntaxTests/union_type_simple.old8
+
+------------------------------
+=== Syntax Test Results ===
+Total:  92
+Passed: 92
+Failed: 0
+🎉 All Syntax tests passed!

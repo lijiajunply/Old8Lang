@@ -1,0 +1,5282 @@
+[
+  {
+    "backend": "Native",
+    "workers": 1,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 0,
+    "ms": 1.7023,
+    "cpuMs": 4.416
+  },
+  {
+    "backend": "Native",
+    "workers": 1,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 1,
+    "ms": 2.6616,
+    "cpuMs": 5.796
+  },
+  {
+    "backend": "Native",
+    "workers": 1,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 2,
+    "ms": 1.9594,
+    "cpuMs": 4.184
+  },
+  {
+    "backend": "Native",
+    "workers": 1,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 3,
+    "ms": 2.0252,
+    "cpuMs": 4.796
+  },
+  {
+    "backend": "Native",
+    "workers": 1,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 4,
+    "ms": 1.822,
+    "cpuMs": 4.892
+  },
+  {
+    "backend": "Native",
+    "workers": 1,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 5,
+    "ms": 1.9824,
+    "cpuMs": 4.501
+  },
+  {
+    "backend": "Native",
+    "workers": 1,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 6,
+    "ms": 1.7983,
+    "cpuMs": 4.815
+  },
+  {
+    "backend": "Native",
+    "workers": 1,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 7,
+    "ms": 1.9115,
+    "cpuMs": 4.645
+  },
+  {
+    "backend": "Native",
+    "workers": 1,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 8,
+    "ms": 1.8747,
+    "cpuMs": 5.362
+  },
+  {
+    "backend": "Native",
+    "workers": 1,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 9,
+    "ms": 1.8257,
+    "cpuMs": 4.196
+  },
+  {
+    "backend": "Native",
+    "workers": 1,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 10,
+    "ms": 1.9045,
+    "cpuMs": 4.278
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 1,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 0,
+    "ms": 6.7759,
+    "cpuMs": 15.446
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 1,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 1,
+    "ms": 6.5742,
+    "cpuMs": 14.203
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 1,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 2,
+    "ms": 5.9053,
+    "cpuMs": 12.761
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 1,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 3,
+    "ms": 6.8875,
+    "cpuMs": 15.994
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 1,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 4,
+    "ms": 6.7109,
+    "cpuMs": 16.519
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 1,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 5,
+    "ms": 7.4092,
+    "cpuMs": 18.962
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 1,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 6,
+    "ms": 6.9243,
+    "cpuMs": 17.38
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 1,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 7,
+    "ms": 6.7469,
+    "cpuMs": 17.973
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 1,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 8,
+    "ms": 6.4179,
+    "cpuMs": 17.849
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 1,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 9,
+    "ms": 6.8328,
+    "cpuMs": 18.052
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 1,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 10,
+    "ms": 6.8608,
+    "cpuMs": 15.543
+  },
+  {
+    "backend": "VM",
+    "workers": 1,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 0,
+    "ms": 26.3473,
+    "cpuMs": 74.484
+  },
+  {
+    "backend": "VM",
+    "workers": 1,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 1,
+    "ms": 26.4501,
+    "cpuMs": 75.158
+  },
+  {
+    "backend": "VM",
+    "workers": 1,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 2,
+    "ms": 26.1198,
+    "cpuMs": 74.574
+  },
+  {
+    "backend": "VM",
+    "workers": 1,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 3,
+    "ms": 26.536,
+    "cpuMs": 75.032
+  },
+  {
+    "backend": "VM",
+    "workers": 1,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 4,
+    "ms": 25.7715,
+    "cpuMs": 73.499
+  },
+  {
+    "backend": "VM",
+    "workers": 1,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 5,
+    "ms": 26.4707,
+    "cpuMs": 75.083
+  },
+  {
+    "backend": "VM",
+    "workers": 1,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 6,
+    "ms": 26.3302,
+    "cpuMs": 75.471
+  },
+  {
+    "backend": "VM",
+    "workers": 1,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 7,
+    "ms": 26.5614,
+    "cpuMs": 76.459
+  },
+  {
+    "backend": "VM",
+    "workers": 1,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 8,
+    "ms": 26.6137,
+    "cpuMs": 74.873
+  },
+  {
+    "backend": "VM",
+    "workers": 1,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 9,
+    "ms": 27.1865,
+    "cpuMs": 85.506
+  },
+  {
+    "backend": "VM",
+    "workers": 1,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 10,
+    "ms": 29.3033,
+    "cpuMs": 113.7
+  },
+  {
+    "backend": "Native",
+    "workers": 1,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 0,
+    "ms": 2.4516,
+    "cpuMs": 5.203
+  },
+  {
+    "backend": "Native",
+    "workers": 1,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 1,
+    "ms": 2.5237,
+    "cpuMs": 4.938
+  },
+  {
+    "backend": "Native",
+    "workers": 1,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 2,
+    "ms": 2.444,
+    "cpuMs": 4.885
+  },
+  {
+    "backend": "Native",
+    "workers": 1,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 3,
+    "ms": 2.5507,
+    "cpuMs": 5.045
+  },
+  {
+    "backend": "Native",
+    "workers": 1,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 4,
+    "ms": 2.2376,
+    "cpuMs": 5.904
+  },
+  {
+    "backend": "Native",
+    "workers": 1,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 5,
+    "ms": 2.4195,
+    "cpuMs": 4.779
+  },
+  {
+    "backend": "Native",
+    "workers": 1,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 6,
+    "ms": 2.2024,
+    "cpuMs": 5.934
+  },
+  {
+    "backend": "Native",
+    "workers": 1,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 7,
+    "ms": 2.3627,
+    "cpuMs": 4.737
+  },
+  {
+    "backend": "Native",
+    "workers": 1,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 8,
+    "ms": 2.5879,
+    "cpuMs": 5.052
+  },
+  {
+    "backend": "Native",
+    "workers": 1,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 9,
+    "ms": 2.2517,
+    "cpuMs": 5.055
+  },
+  {
+    "backend": "Native",
+    "workers": 1,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 10,
+    "ms": 2.4271,
+    "cpuMs": 4.811
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 1,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 0,
+    "ms": 5.5491,
+    "cpuMs": 13.708
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 1,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 1,
+    "ms": 7.3762,
+    "cpuMs": 16.058
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 1,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 2,
+    "ms": 4.9206,
+    "cpuMs": 13.263
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 1,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 3,
+    "ms": 6.6515,
+    "cpuMs": 14.202
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 1,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 4,
+    "ms": 6.3768,
+    "cpuMs": 14.063
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 1,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 5,
+    "ms": 5.1599,
+    "cpuMs": 14.4
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 1,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 6,
+    "ms": 6.2636,
+    "cpuMs": 14.83
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 1,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 7,
+    "ms": 6.0345,
+    "cpuMs": 13.503
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 1,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 8,
+    "ms": 4.9315,
+    "cpuMs": 13.489
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 1,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 9,
+    "ms": 5.8309,
+    "cpuMs": 14.558
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 1,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 10,
+    "ms": 5.9963,
+    "cpuMs": 13.393
+  },
+  {
+    "backend": "VM",
+    "workers": 1,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 0,
+    "ms": 27.9646,
+    "cpuMs": 79.076
+  },
+  {
+    "backend": "VM",
+    "workers": 1,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 1,
+    "ms": 26.027,
+    "cpuMs": 75.669
+  },
+  {
+    "backend": "VM",
+    "workers": 1,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 2,
+    "ms": 26.9851,
+    "cpuMs": 78.429
+  },
+  {
+    "backend": "VM",
+    "workers": 1,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 3,
+    "ms": 26.8221,
+    "cpuMs": 75.229
+  },
+  {
+    "backend": "VM",
+    "workers": 1,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 4,
+    "ms": 26.6573,
+    "cpuMs": 76.095
+  },
+  {
+    "backend": "VM",
+    "workers": 1,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 5,
+    "ms": 25.6153,
+    "cpuMs": 77.686
+  },
+  {
+    "backend": "VM",
+    "workers": 1,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 6,
+    "ms": 26.6819,
+    "cpuMs": 75.316
+  },
+  {
+    "backend": "VM",
+    "workers": 1,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 7,
+    "ms": 26.6115,
+    "cpuMs": 75.173
+  },
+  {
+    "backend": "VM",
+    "workers": 1,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 8,
+    "ms": 26.0822,
+    "cpuMs": 81.66
+  },
+  {
+    "backend": "VM",
+    "workers": 1,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 9,
+    "ms": 26.2288,
+    "cpuMs": 74.224
+  },
+  {
+    "backend": "VM",
+    "workers": 1,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 10,
+    "ms": 26.1146,
+    "cpuMs": 74.657
+  },
+  {
+    "backend": "Native",
+    "workers": 2,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 0,
+    "ms": 3.5206,
+    "cpuMs": 14.334
+  },
+  {
+    "backend": "Native",
+    "workers": 2,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 1,
+    "ms": 3.6926,
+    "cpuMs": 14.345
+  },
+  {
+    "backend": "Native",
+    "workers": 2,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 2,
+    "ms": 3.4045,
+    "cpuMs": 14.365
+  },
+  {
+    "backend": "Native",
+    "workers": 2,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 3,
+    "ms": 3.1794,
+    "cpuMs": 12.636
+  },
+  {
+    "backend": "Native",
+    "workers": 2,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 4,
+    "ms": 3.7662,
+    "cpuMs": 14.311
+  },
+  {
+    "backend": "Native",
+    "workers": 2,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 5,
+    "ms": 3.2998,
+    "cpuMs": 12.405
+  },
+  {
+    "backend": "Native",
+    "workers": 2,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 6,
+    "ms": 3.6875,
+    "cpuMs": 12.841
+  },
+  {
+    "backend": "Native",
+    "workers": 2,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 7,
+    "ms": 3.1994,
+    "cpuMs": 12.336
+  },
+  {
+    "backend": "Native",
+    "workers": 2,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 8,
+    "ms": 3.6489,
+    "cpuMs": 13.59
+  },
+  {
+    "backend": "Native",
+    "workers": 2,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 9,
+    "ms": 3.0774,
+    "cpuMs": 11.238
+  },
+  {
+    "backend": "Native",
+    "workers": 2,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 10,
+    "ms": 3.1413,
+    "cpuMs": 11.8
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 2,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 0,
+    "ms": 9.2024,
+    "cpuMs": 36.317
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 2,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 1,
+    "ms": 11.1207,
+    "cpuMs": 47.023
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 2,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 2,
+    "ms": 8.9637,
+    "cpuMs": 34.971
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 2,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 3,
+    "ms": 9.0765,
+    "cpuMs": 34.351
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 2,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 4,
+    "ms": 9.2849,
+    "cpuMs": 36.706
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 2,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 5,
+    "ms": 9.2039,
+    "cpuMs": 36.487
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 2,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 6,
+    "ms": 10.2302,
+    "cpuMs": 45.47
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 2,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 7,
+    "ms": 9.6723,
+    "cpuMs": 40.819
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 2,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 8,
+    "ms": 10.6258,
+    "cpuMs": 40.78
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 2,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 9,
+    "ms": 11.5379,
+    "cpuMs": 47.712
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 2,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 10,
+    "ms": 8.129,
+    "cpuMs": 32.564
+  },
+  {
+    "backend": "VM",
+    "workers": 2,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 0,
+    "ms": 17.5713,
+    "cpuMs": 94.651
+  },
+  {
+    "backend": "VM",
+    "workers": 2,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 1,
+    "ms": 19.6062,
+    "cpuMs": 101.312
+  },
+  {
+    "backend": "VM",
+    "workers": 2,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 2,
+    "ms": 17.1446,
+    "cpuMs": 84.674
+  },
+  {
+    "backend": "VM",
+    "workers": 2,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 3,
+    "ms": 24.6944,
+    "cpuMs": 145.812
+  },
+  {
+    "backend": "VM",
+    "workers": 2,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 4,
+    "ms": 17.2355,
+    "cpuMs": 86.327
+  },
+  {
+    "backend": "VM",
+    "workers": 2,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 5,
+    "ms": 20.6861,
+    "cpuMs": 103.347
+  },
+  {
+    "backend": "VM",
+    "workers": 2,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 6,
+    "ms": 18.3376,
+    "cpuMs": 86.963
+  },
+  {
+    "backend": "VM",
+    "workers": 2,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 7,
+    "ms": 15.5995,
+    "cpuMs": 68.189
+  },
+  {
+    "backend": "VM",
+    "workers": 2,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 8,
+    "ms": 17.3758,
+    "cpuMs": 84.54
+  },
+  {
+    "backend": "VM",
+    "workers": 2,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 9,
+    "ms": 17.0968,
+    "cpuMs": 89.004
+  },
+  {
+    "backend": "VM",
+    "workers": 2,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 10,
+    "ms": 18.0038,
+    "cpuMs": 83.979
+  },
+  {
+    "backend": "Native",
+    "workers": 2,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 0,
+    "ms": 1.5952,
+    "cpuMs": 5.548
+  },
+  {
+    "backend": "Native",
+    "workers": 2,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 1,
+    "ms": 1.3367,
+    "cpuMs": 4.946
+  },
+  {
+    "backend": "Native",
+    "workers": 2,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 2,
+    "ms": 1.5496,
+    "cpuMs": 5.211
+  },
+  {
+    "backend": "Native",
+    "workers": 2,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 3,
+    "ms": 1.333,
+    "cpuMs": 5.356
+  },
+  {
+    "backend": "Native",
+    "workers": 2,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 4,
+    "ms": 2.0702,
+    "cpuMs": 8.986
+  },
+  {
+    "backend": "Native",
+    "workers": 2,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 5,
+    "ms": 1.8576,
+    "cpuMs": 8.083
+  },
+  {
+    "backend": "Native",
+    "workers": 2,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 6,
+    "ms": 2.0585,
+    "cpuMs": 8.556
+  },
+  {
+    "backend": "Native",
+    "workers": 2,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 7,
+    "ms": 2.0481,
+    "cpuMs": 9.339
+  },
+  {
+    "backend": "Native",
+    "workers": 2,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 8,
+    "ms": 2.1042,
+    "cpuMs": 8.453
+  },
+  {
+    "backend": "Native",
+    "workers": 2,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 9,
+    "ms": 1.6437,
+    "cpuMs": 7.162
+  },
+  {
+    "backend": "Native",
+    "workers": 2,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 10,
+    "ms": 1.5772,
+    "cpuMs": 7.123
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 2,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 0,
+    "ms": 4.0051,
+    "cpuMs": 13.552
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 2,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 1,
+    "ms": 3.1335,
+    "cpuMs": 19.688
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 2,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 2,
+    "ms": 3.75,
+    "cpuMs": 13.193
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 2,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 3,
+    "ms": 3.0555,
+    "cpuMs": 12.134
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 2,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 4,
+    "ms": 3.2927,
+    "cpuMs": 12.338
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 2,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 5,
+    "ms": 4.0327,
+    "cpuMs": 12.969
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 2,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 6,
+    "ms": 3.1376,
+    "cpuMs": 11.86
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 2,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 7,
+    "ms": 3.0928,
+    "cpuMs": 12.314
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 2,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 8,
+    "ms": 2.8907,
+    "cpuMs": 10.484
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 2,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 9,
+    "ms": 3.1887,
+    "cpuMs": 9.524
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 2,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 10,
+    "ms": 3.7932,
+    "cpuMs": 12.865
+  },
+  {
+    "backend": "VM",
+    "workers": 2,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 0,
+    "ms": 22.764,
+    "cpuMs": 145.35
+  },
+  {
+    "backend": "VM",
+    "workers": 2,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 1,
+    "ms": 21.547,
+    "cpuMs": 136.548
+  },
+  {
+    "backend": "VM",
+    "workers": 2,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 2,
+    "ms": 17.0876,
+    "cpuMs": 93.804
+  },
+  {
+    "backend": "VM",
+    "workers": 2,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 3,
+    "ms": 16.2475,
+    "cpuMs": 84.594
+  },
+  {
+    "backend": "VM",
+    "workers": 2,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 4,
+    "ms": 19.7331,
+    "cpuMs": 113.723
+  },
+  {
+    "backend": "VM",
+    "workers": 2,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 5,
+    "ms": 18.4424,
+    "cpuMs": 98.663
+  },
+  {
+    "backend": "VM",
+    "workers": 2,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 6,
+    "ms": 15.8894,
+    "cpuMs": 84.02
+  },
+  {
+    "backend": "VM",
+    "workers": 2,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 7,
+    "ms": 17.4492,
+    "cpuMs": 87.06
+  },
+  {
+    "backend": "VM",
+    "workers": 2,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 8,
+    "ms": 17.7993,
+    "cpuMs": 105.089
+  },
+  {
+    "backend": "VM",
+    "workers": 2,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 9,
+    "ms": 19.5273,
+    "cpuMs": 109.268
+  },
+  {
+    "backend": "VM",
+    "workers": 2,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 10,
+    "ms": 15.9432,
+    "cpuMs": 87.172
+  },
+  {
+    "backend": "Native",
+    "workers": 4,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 0,
+    "ms": 4.817,
+    "cpuMs": 24.135
+  },
+  {
+    "backend": "Native",
+    "workers": 4,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 1,
+    "ms": 4.7356,
+    "cpuMs": 20.807
+  },
+  {
+    "backend": "Native",
+    "workers": 4,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 2,
+    "ms": 4.636,
+    "cpuMs": 23.726
+  },
+  {
+    "backend": "Native",
+    "workers": 4,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 3,
+    "ms": 4.2982,
+    "cpuMs": 21.435
+  },
+  {
+    "backend": "Native",
+    "workers": 4,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 4,
+    "ms": 4.9485,
+    "cpuMs": 25.358
+  },
+  {
+    "backend": "Native",
+    "workers": 4,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 5,
+    "ms": 3.8235,
+    "cpuMs": 17.202
+  },
+  {
+    "backend": "Native",
+    "workers": 4,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 6,
+    "ms": 4.2201,
+    "cpuMs": 17.717
+  },
+  {
+    "backend": "Native",
+    "workers": 4,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 7,
+    "ms": 4.1604,
+    "cpuMs": 20.943
+  },
+  {
+    "backend": "Native",
+    "workers": 4,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 8,
+    "ms": 4.8202,
+    "cpuMs": 21.947
+  },
+  {
+    "backend": "Native",
+    "workers": 4,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 9,
+    "ms": 3.9,
+    "cpuMs": 19.191
+  },
+  {
+    "backend": "Native",
+    "workers": 4,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 10,
+    "ms": 4.582,
+    "cpuMs": 21.041
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 4,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 0,
+    "ms": 14.7537,
+    "cpuMs": 82.754
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 4,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 1,
+    "ms": 11.5431,
+    "cpuMs": 49.682
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 4,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 2,
+    "ms": 15.4728,
+    "cpuMs": 85.547
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 4,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 3,
+    "ms": 15.07,
+    "cpuMs": 84.308
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 4,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 4,
+    "ms": 11.3917,
+    "cpuMs": 67.267
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 4,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 5,
+    "ms": 15.2135,
+    "cpuMs": 93.721
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 4,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 6,
+    "ms": 14.6059,
+    "cpuMs": 94.208
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 4,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 7,
+    "ms": 14.631,
+    "cpuMs": 90.633
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 4,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 8,
+    "ms": 14.3509,
+    "cpuMs": 88.371
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 4,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 9,
+    "ms": 11.7599,
+    "cpuMs": 66.403
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 4,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 10,
+    "ms": 12.5855,
+    "cpuMs": 75.81
+  },
+  {
+    "backend": "VM",
+    "workers": 4,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 0,
+    "ms": 19.6307,
+    "cpuMs": 136.476
+  },
+  {
+    "backend": "VM",
+    "workers": 4,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 1,
+    "ms": 19.9046,
+    "cpuMs": 117.79
+  },
+  {
+    "backend": "VM",
+    "workers": 4,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 2,
+    "ms": 19.3561,
+    "cpuMs": 137.976
+  },
+  {
+    "backend": "VM",
+    "workers": 4,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 3,
+    "ms": 21.8148,
+    "cpuMs": 143.764
+  },
+  {
+    "backend": "VM",
+    "workers": 4,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 4,
+    "ms": 19.8628,
+    "cpuMs": 136.323
+  },
+  {
+    "backend": "VM",
+    "workers": 4,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 5,
+    "ms": 20.449,
+    "cpuMs": 133.362
+  },
+  {
+    "backend": "VM",
+    "workers": 4,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 6,
+    "ms": 19.4781,
+    "cpuMs": 120.173
+  },
+  {
+    "backend": "VM",
+    "workers": 4,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 7,
+    "ms": 19.7834,
+    "cpuMs": 145.434
+  },
+  {
+    "backend": "VM",
+    "workers": 4,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 8,
+    "ms": 20.5243,
+    "cpuMs": 137.589
+  },
+  {
+    "backend": "VM",
+    "workers": 4,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 9,
+    "ms": 17.2098,
+    "cpuMs": 114.866
+  },
+  {
+    "backend": "VM",
+    "workers": 4,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 10,
+    "ms": 21.1689,
+    "cpuMs": 154.917
+  },
+  {
+    "backend": "Native",
+    "workers": 4,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 0,
+    "ms": 1.615,
+    "cpuMs": 7.874
+  },
+  {
+    "backend": "Native",
+    "workers": 4,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 1,
+    "ms": 0.9813,
+    "cpuMs": 5.168
+  },
+  {
+    "backend": "Native",
+    "workers": 4,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 2,
+    "ms": 1.596,
+    "cpuMs": 6.514
+  },
+  {
+    "backend": "Native",
+    "workers": 4,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 3,
+    "ms": 1.0231,
+    "cpuMs": 5.432
+  },
+  {
+    "backend": "Native",
+    "workers": 4,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 4,
+    "ms": 1.4374,
+    "cpuMs": 5.368
+  },
+  {
+    "backend": "Native",
+    "workers": 4,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 5,
+    "ms": 1.0787,
+    "cpuMs": 4.751
+  },
+  {
+    "backend": "Native",
+    "workers": 4,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 6,
+    "ms": 1.5538,
+    "cpuMs": 5.823
+  },
+  {
+    "backend": "Native",
+    "workers": 4,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 7,
+    "ms": 1.0202,
+    "cpuMs": 4.371
+  },
+  {
+    "backend": "Native",
+    "workers": 4,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 8,
+    "ms": 1.0502,
+    "cpuMs": 5.69
+  },
+  {
+    "backend": "Native",
+    "workers": 4,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 9,
+    "ms": 1.5281,
+    "cpuMs": 5.888
+  },
+  {
+    "backend": "Native",
+    "workers": 4,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 10,
+    "ms": 0.9033,
+    "cpuMs": 3.941
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 4,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 0,
+    "ms": 2.4065,
+    "cpuMs": 14.838
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 4,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 1,
+    "ms": 2.3691,
+    "cpuMs": 12.522
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 4,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 2,
+    "ms": 3.1115,
+    "cpuMs": 20.689
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 4,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 3,
+    "ms": 2.7427,
+    "cpuMs": 18.481
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 4,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 4,
+    "ms": 2.8455,
+    "cpuMs": 12.869
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 4,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 5,
+    "ms": 2.3448,
+    "cpuMs": 14.213
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 4,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 6,
+    "ms": 3.355,
+    "cpuMs": 22.758
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 4,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 7,
+    "ms": 1.8606,
+    "cpuMs": 10.291
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 4,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 8,
+    "ms": 2.1168,
+    "cpuMs": 12.477
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 4,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 9,
+    "ms": 2.175,
+    "cpuMs": 11.026
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 4,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 10,
+    "ms": 2.8374,
+    "cpuMs": 17.874
+  },
+  {
+    "backend": "VM",
+    "workers": 4,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 0,
+    "ms": 6.3736,
+    "cpuMs": 42.827
+  },
+  {
+    "backend": "VM",
+    "workers": 4,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 1,
+    "ms": 6.2866,
+    "cpuMs": 43.48
+  },
+  {
+    "backend": "VM",
+    "workers": 4,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 2,
+    "ms": 8.3049,
+    "cpuMs": 69.932
+  },
+  {
+    "backend": "VM",
+    "workers": 4,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 3,
+    "ms": 7.4448,
+    "cpuMs": 56.808
+  },
+  {
+    "backend": "VM",
+    "workers": 4,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 4,
+    "ms": 7.622,
+    "cpuMs": 59.298
+  },
+  {
+    "backend": "VM",
+    "workers": 4,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 5,
+    "ms": 8.5185,
+    "cpuMs": 62.727
+  },
+  {
+    "backend": "VM",
+    "workers": 4,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 6,
+    "ms": 4.878,
+    "cpuMs": 30.613
+  },
+  {
+    "backend": "VM",
+    "workers": 4,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 7,
+    "ms": 7.688,
+    "cpuMs": 63.707
+  },
+  {
+    "backend": "VM",
+    "workers": 4,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 8,
+    "ms": 5.986,
+    "cpuMs": 43.162
+  },
+  {
+    "backend": "VM",
+    "workers": 4,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 9,
+    "ms": 7.7085,
+    "cpuMs": 59.858
+  },
+  {
+    "backend": "VM",
+    "workers": 4,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 10,
+    "ms": 6.8934,
+    "cpuMs": 47.76
+  },
+  {
+    "backend": "Native",
+    "workers": 8,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 0,
+    "ms": 6.2263,
+    "cpuMs": 31.809
+  },
+  {
+    "backend": "Native",
+    "workers": 8,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 1,
+    "ms": 6.1072,
+    "cpuMs": 33.976
+  },
+  {
+    "backend": "Native",
+    "workers": 8,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 2,
+    "ms": 5.9584,
+    "cpuMs": 29.376
+  },
+  {
+    "backend": "Native",
+    "workers": 8,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 3,
+    "ms": 5.1941,
+    "cpuMs": 27.568
+  },
+  {
+    "backend": "Native",
+    "workers": 8,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 4,
+    "ms": 6.024,
+    "cpuMs": 29.953
+  },
+  {
+    "backend": "Native",
+    "workers": 8,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 5,
+    "ms": 4.2555,
+    "cpuMs": 20.049
+  },
+  {
+    "backend": "Native",
+    "workers": 8,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 6,
+    "ms": 4.617,
+    "cpuMs": 21.48
+  },
+  {
+    "backend": "Native",
+    "workers": 8,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 7,
+    "ms": 4.3828,
+    "cpuMs": 21.497
+  },
+  {
+    "backend": "Native",
+    "workers": 8,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 8,
+    "ms": 4.8996,
+    "cpuMs": 20.837
+  },
+  {
+    "backend": "Native",
+    "workers": 8,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 9,
+    "ms": 4.0725,
+    "cpuMs": 20.201
+  },
+  {
+    "backend": "Native",
+    "workers": 8,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 10,
+    "ms": 4.8748,
+    "cpuMs": 20.623
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 8,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 0,
+    "ms": 16.3251,
+    "cpuMs": 92.584
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 8,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 1,
+    "ms": 13.9871,
+    "cpuMs": 76.496
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 8,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 2,
+    "ms": 15.2516,
+    "cpuMs": 83.404
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 8,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 3,
+    "ms": 14.0666,
+    "cpuMs": 87.974
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 8,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 4,
+    "ms": 15.7457,
+    "cpuMs": 101.978
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 8,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 5,
+    "ms": 13.4829,
+    "cpuMs": 87.754
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 8,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 6,
+    "ms": 17.274,
+    "cpuMs": 113.839
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 8,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 7,
+    "ms": 13.8435,
+    "cpuMs": 78.593
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 8,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 8,
+    "ms": 16.8025,
+    "cpuMs": 104.371
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 8,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 9,
+    "ms": 16.3459,
+    "cpuMs": 103.616
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 8,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 10,
+    "ms": 16.2815,
+    "cpuMs": 109.758
+  },
+  {
+    "backend": "VM",
+    "workers": 8,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 0,
+    "ms": 21.3194,
+    "cpuMs": 126.681
+  },
+  {
+    "backend": "VM",
+    "workers": 8,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 1,
+    "ms": 19.9519,
+    "cpuMs": 123.225
+  },
+  {
+    "backend": "VM",
+    "workers": 8,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 2,
+    "ms": 19.458,
+    "cpuMs": 110.852
+  },
+  {
+    "backend": "VM",
+    "workers": 8,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 3,
+    "ms": 20.0355,
+    "cpuMs": 128.924
+  },
+  {
+    "backend": "VM",
+    "workers": 8,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 4,
+    "ms": 19.9983,
+    "cpuMs": 128.602
+  },
+  {
+    "backend": "VM",
+    "workers": 8,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 5,
+    "ms": 20.4329,
+    "cpuMs": 99.528
+  },
+  {
+    "backend": "VM",
+    "workers": 8,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 6,
+    "ms": 19.5301,
+    "cpuMs": 118.847
+  },
+  {
+    "backend": "VM",
+    "workers": 8,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 7,
+    "ms": 20.2758,
+    "cpuMs": 120.181
+  },
+  {
+    "backend": "VM",
+    "workers": 8,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 8,
+    "ms": 21.0113,
+    "cpuMs": 133.904
+  },
+  {
+    "backend": "VM",
+    "workers": 8,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 9,
+    "ms": 16.49,
+    "cpuMs": 110.135
+  },
+  {
+    "backend": "VM",
+    "workers": 8,
+    "sharded": false,
+    "weak": false,
+    "total": 40000,
+    "sample": 10,
+    "ms": 20.9542,
+    "cpuMs": 147.841
+  },
+  {
+    "backend": "Native",
+    "workers": 8,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 0,
+    "ms": 1.7715,
+    "cpuMs": 6.454
+  },
+  {
+    "backend": "Native",
+    "workers": 8,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 1,
+    "ms": 1.106,
+    "cpuMs": 5.977
+  },
+  {
+    "backend": "Native",
+    "workers": 8,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 2,
+    "ms": 1.6724,
+    "cpuMs": 5.791
+  },
+  {
+    "backend": "Native",
+    "workers": 8,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 3,
+    "ms": 1.5592,
+    "cpuMs": 6.707
+  },
+  {
+    "backend": "Native",
+    "workers": 8,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 4,
+    "ms": 1.0682,
+    "cpuMs": 4.834
+  },
+  {
+    "backend": "Native",
+    "workers": 8,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 5,
+    "ms": 1.5266,
+    "cpuMs": 6.63
+  },
+  {
+    "backend": "Native",
+    "workers": 8,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 6,
+    "ms": 1.0517,
+    "cpuMs": 6.001
+  },
+  {
+    "backend": "Native",
+    "workers": 8,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 7,
+    "ms": 1.7043,
+    "cpuMs": 6.251
+  },
+  {
+    "backend": "Native",
+    "workers": 8,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 8,
+    "ms": 1.0196,
+    "cpuMs": 5.241
+  },
+  {
+    "backend": "Native",
+    "workers": 8,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 9,
+    "ms": 1.9127,
+    "cpuMs": 7.042
+  },
+  {
+    "backend": "Native",
+    "workers": 8,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 10,
+    "ms": 1.0352,
+    "cpuMs": 5.018
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 8,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 0,
+    "ms": 1.8113,
+    "cpuMs": 8.001
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 8,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 1,
+    "ms": 1.5231,
+    "cpuMs": 8.553
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 8,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 2,
+    "ms": 1.5732,
+    "cpuMs": 8.999
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 8,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 3,
+    "ms": 1.7524,
+    "cpuMs": 8.56
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 8,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 4,
+    "ms": 1.408,
+    "cpuMs": 7.834
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 8,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 5,
+    "ms": 3.2558,
+    "cpuMs": 16.296
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 8,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 6,
+    "ms": 1.742,
+    "cpuMs": 9.527
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 8,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 7,
+    "ms": 3.2834,
+    "cpuMs": 23.284
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 8,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 8,
+    "ms": 1.8068,
+    "cpuMs": 10.154
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 8,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 9,
+    "ms": 1.8618,
+    "cpuMs": 10.434
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 8,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 10,
+    "ms": 1.7285,
+    "cpuMs": 9.145
+  },
+  {
+    "backend": "VM",
+    "workers": 8,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 0,
+    "ms": 7.8568,
+    "cpuMs": 61.328
+  },
+  {
+    "backend": "VM",
+    "workers": 8,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 1,
+    "ms": 8.2256,
+    "cpuMs": 55.473
+  },
+  {
+    "backend": "VM",
+    "workers": 8,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 2,
+    "ms": 6.6122,
+    "cpuMs": 49.571
+  },
+  {
+    "backend": "VM",
+    "workers": 8,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 3,
+    "ms": 8.7509,
+    "cpuMs": 60.123
+  },
+  {
+    "backend": "VM",
+    "workers": 8,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 4,
+    "ms": 5.9135,
+    "cpuMs": 42.4
+  },
+  {
+    "backend": "VM",
+    "workers": 8,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 5,
+    "ms": 6.7852,
+    "cpuMs": 44.348
+  },
+  {
+    "backend": "VM",
+    "workers": 8,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 6,
+    "ms": 6.6418,
+    "cpuMs": 38.924
+  },
+  {
+    "backend": "VM",
+    "workers": 8,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 7,
+    "ms": 8.8118,
+    "cpuMs": 62.527
+  },
+  {
+    "backend": "VM",
+    "workers": 8,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 8,
+    "ms": 8.1682,
+    "cpuMs": 61.029
+  },
+  {
+    "backend": "VM",
+    "workers": 8,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 9,
+    "ms": 8.962,
+    "cpuMs": 59.391
+  },
+  {
+    "backend": "VM",
+    "workers": 8,
+    "sharded": true,
+    "weak": false,
+    "total": 40000,
+    "sample": 10,
+    "ms": 8.056,
+    "cpuMs": 56.15
+  },
+  {
+    "backend": "Native",
+    "workers": 1,
+    "sharded": false,
+    "weak": true,
+    "total": 10000,
+    "sample": 0,
+    "ms": 0.425,
+    "cpuMs": 0.965
+  },
+  {
+    "backend": "Native",
+    "workers": 1,
+    "sharded": false,
+    "weak": true,
+    "total": 10000,
+    "sample": 1,
+    "ms": 0.977,
+    "cpuMs": 1.528
+  },
+  {
+    "backend": "Native",
+    "workers": 1,
+    "sharded": false,
+    "weak": true,
+    "total": 10000,
+    "sample": 2,
+    "ms": 0.404,
+    "cpuMs": 0.737
+  },
+  {
+    "backend": "Native",
+    "workers": 1,
+    "sharded": false,
+    "weak": true,
+    "total": 10000,
+    "sample": 3,
+    "ms": 0.3738,
+    "cpuMs": 0.72
+  },
+  {
+    "backend": "Native",
+    "workers": 1,
+    "sharded": false,
+    "weak": true,
+    "total": 10000,
+    "sample": 4,
+    "ms": 0.3962,
+    "cpuMs": 0.867
+  },
+  {
+    "backend": "Native",
+    "workers": 1,
+    "sharded": false,
+    "weak": true,
+    "total": 10000,
+    "sample": 5,
+    "ms": 0.5634,
+    "cpuMs": 1.113
+  },
+  {
+    "backend": "Native",
+    "workers": 1,
+    "sharded": false,
+    "weak": true,
+    "total": 10000,
+    "sample": 6,
+    "ms": 0.4363,
+    "cpuMs": 1.096
+  },
+  {
+    "backend": "Native",
+    "workers": 1,
+    "sharded": false,
+    "weak": true,
+    "total": 10000,
+    "sample": 7,
+    "ms": 0.3789,
+    "cpuMs": 0.826
+  },
+  {
+    "backend": "Native",
+    "workers": 1,
+    "sharded": false,
+    "weak": true,
+    "total": 10000,
+    "sample": 8,
+    "ms": 0.4845,
+    "cpuMs": 0.905
+  },
+  {
+    "backend": "Native",
+    "workers": 1,
+    "sharded": false,
+    "weak": true,
+    "total": 10000,
+    "sample": 9,
+    "ms": 0.899,
+    "cpuMs": 1.452
+  },
+  {
+    "backend": "Native",
+    "workers": 1,
+    "sharded": false,
+    "weak": true,
+    "total": 10000,
+    "sample": 10,
+    "ms": 0.3943,
+    "cpuMs": 0.751
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 1,
+    "sharded": false,
+    "weak": true,
+    "total": 10000,
+    "sample": 0,
+    "ms": 1.9397,
+    "cpuMs": 3.807
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 1,
+    "sharded": false,
+    "weak": true,
+    "total": 10000,
+    "sample": 1,
+    "ms": 0.8003,
+    "cpuMs": 1.532
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 1,
+    "sharded": false,
+    "weak": true,
+    "total": 10000,
+    "sample": 2,
+    "ms": 0.8084,
+    "cpuMs": 1.616
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 1,
+    "sharded": false,
+    "weak": true,
+    "total": 10000,
+    "sample": 3,
+    "ms": 0.8264,
+    "cpuMs": 1.637
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 1,
+    "sharded": false,
+    "weak": true,
+    "total": 10000,
+    "sample": 4,
+    "ms": 0.8189,
+    "cpuMs": 1.549
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 1,
+    "sharded": false,
+    "weak": true,
+    "total": 10000,
+    "sample": 5,
+    "ms": 0.8009,
+    "cpuMs": 1.611
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 1,
+    "sharded": false,
+    "weak": true,
+    "total": 10000,
+    "sample": 6,
+    "ms": 0.7833,
+    "cpuMs": 1.593
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 1,
+    "sharded": false,
+    "weak": true,
+    "total": 10000,
+    "sample": 7,
+    "ms": 0.7836,
+    "cpuMs": 1.582
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 1,
+    "sharded": false,
+    "weak": true,
+    "total": 10000,
+    "sample": 8,
+    "ms": 1.1719,
+    "cpuMs": 2.694
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 1,
+    "sharded": false,
+    "weak": true,
+    "total": 10000,
+    "sample": 9,
+    "ms": 0.8015,
+    "cpuMs": 1.582
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 1,
+    "sharded": false,
+    "weak": true,
+    "total": 10000,
+    "sample": 10,
+    "ms": 0.8576,
+    "cpuMs": 1.641
+  },
+  {
+    "backend": "VM",
+    "workers": 1,
+    "sharded": false,
+    "weak": true,
+    "total": 10000,
+    "sample": 0,
+    "ms": 2.2541,
+    "cpuMs": 5.704
+  },
+  {
+    "backend": "VM",
+    "workers": 1,
+    "sharded": false,
+    "weak": true,
+    "total": 10000,
+    "sample": 1,
+    "ms": 2.3095,
+    "cpuMs": 5.93
+  },
+  {
+    "backend": "VM",
+    "workers": 1,
+    "sharded": false,
+    "weak": true,
+    "total": 10000,
+    "sample": 2,
+    "ms": 2.1676,
+    "cpuMs": 6.355
+  },
+  {
+    "backend": "VM",
+    "workers": 1,
+    "sharded": false,
+    "weak": true,
+    "total": 10000,
+    "sample": 3,
+    "ms": 2.1119,
+    "cpuMs": 5.434
+  },
+  {
+    "backend": "VM",
+    "workers": 1,
+    "sharded": false,
+    "weak": true,
+    "total": 10000,
+    "sample": 4,
+    "ms": 2.1743,
+    "cpuMs": 5.538
+  },
+  {
+    "backend": "VM",
+    "workers": 1,
+    "sharded": false,
+    "weak": true,
+    "total": 10000,
+    "sample": 5,
+    "ms": 2.2289,
+    "cpuMs": 5.837
+  },
+  {
+    "backend": "VM",
+    "workers": 1,
+    "sharded": false,
+    "weak": true,
+    "total": 10000,
+    "sample": 6,
+    "ms": 2.2356,
+    "cpuMs": 5.737
+  },
+  {
+    "backend": "VM",
+    "workers": 1,
+    "sharded": false,
+    "weak": true,
+    "total": 10000,
+    "sample": 7,
+    "ms": 2.183,
+    "cpuMs": 5.163
+  },
+  {
+    "backend": "VM",
+    "workers": 1,
+    "sharded": false,
+    "weak": true,
+    "total": 10000,
+    "sample": 8,
+    "ms": 2.6578,
+    "cpuMs": 6.173
+  },
+  {
+    "backend": "VM",
+    "workers": 1,
+    "sharded": false,
+    "weak": true,
+    "total": 10000,
+    "sample": 9,
+    "ms": 2.154,
+    "cpuMs": 5.418
+  },
+  {
+    "backend": "VM",
+    "workers": 1,
+    "sharded": false,
+    "weak": true,
+    "total": 10000,
+    "sample": 10,
+    "ms": 2.1785,
+    "cpuMs": 5.574
+  },
+  {
+    "backend": "Native",
+    "workers": 1,
+    "sharded": true,
+    "weak": true,
+    "total": 10000,
+    "sample": 0,
+    "ms": 0.3858,
+    "cpuMs": 0.741
+  },
+  {
+    "backend": "Native",
+    "workers": 1,
+    "sharded": true,
+    "weak": true,
+    "total": 10000,
+    "sample": 1,
+    "ms": 0.3885,
+    "cpuMs": 0.93
+  },
+  {
+    "backend": "Native",
+    "workers": 1,
+    "sharded": true,
+    "weak": true,
+    "total": 10000,
+    "sample": 2,
+    "ms": 0.3819,
+    "cpuMs": 0.772
+  },
+  {
+    "backend": "Native",
+    "workers": 1,
+    "sharded": true,
+    "weak": true,
+    "total": 10000,
+    "sample": 3,
+    "ms": 0.8937,
+    "cpuMs": 1.508
+  },
+  {
+    "backend": "Native",
+    "workers": 1,
+    "sharded": true,
+    "weak": true,
+    "total": 10000,
+    "sample": 4,
+    "ms": 0.3626,
+    "cpuMs": 0.733
+  },
+  {
+    "backend": "Native",
+    "workers": 1,
+    "sharded": true,
+    "weak": true,
+    "total": 10000,
+    "sample": 5,
+    "ms": 0.3962,
+    "cpuMs": 0.805
+  },
+  {
+    "backend": "Native",
+    "workers": 1,
+    "sharded": true,
+    "weak": true,
+    "total": 10000,
+    "sample": 6,
+    "ms": 0.4215,
+    "cpuMs": 1.007
+  },
+  {
+    "backend": "Native",
+    "workers": 1,
+    "sharded": true,
+    "weak": true,
+    "total": 10000,
+    "sample": 7,
+    "ms": 0.3631,
+    "cpuMs": 0.695
+  },
+  {
+    "backend": "Native",
+    "workers": 1,
+    "sharded": true,
+    "weak": true,
+    "total": 10000,
+    "sample": 8,
+    "ms": 0.3857,
+    "cpuMs": 0.694
+  },
+  {
+    "backend": "Native",
+    "workers": 1,
+    "sharded": true,
+    "weak": true,
+    "total": 10000,
+    "sample": 9,
+    "ms": 0.3543,
+    "cpuMs": 0.704
+  },
+  {
+    "backend": "Native",
+    "workers": 1,
+    "sharded": true,
+    "weak": true,
+    "total": 10000,
+    "sample": 10,
+    "ms": 0.3737,
+    "cpuMs": 0.914
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 1,
+    "sharded": true,
+    "weak": true,
+    "total": 10000,
+    "sample": 0,
+    "ms": 1.753,
+    "cpuMs": 3.393
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 1,
+    "sharded": true,
+    "weak": true,
+    "total": 10000,
+    "sample": 1,
+    "ms": 1.0742,
+    "cpuMs": 2.143
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 1,
+    "sharded": true,
+    "weak": true,
+    "total": 10000,
+    "sample": 2,
+    "ms": 0.8316,
+    "cpuMs": 1.583
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 1,
+    "sharded": true,
+    "weak": true,
+    "total": 10000,
+    "sample": 3,
+    "ms": 0.8422,
+    "cpuMs": 1.611
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 1,
+    "sharded": true,
+    "weak": true,
+    "total": 10000,
+    "sample": 4,
+    "ms": 0.8675,
+    "cpuMs": 1.657
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 1,
+    "sharded": true,
+    "weak": true,
+    "total": 10000,
+    "sample": 5,
+    "ms": 1.4342,
+    "cpuMs": 3.233
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 1,
+    "sharded": true,
+    "weak": true,
+    "total": 10000,
+    "sample": 6,
+    "ms": 0.7963,
+    "cpuMs": 1.533
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 1,
+    "sharded": true,
+    "weak": true,
+    "total": 10000,
+    "sample": 7,
+    "ms": 1.2,
+    "cpuMs": 2.431
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 1,
+    "sharded": true,
+    "weak": true,
+    "total": 10000,
+    "sample": 8,
+    "ms": 1.7902,
+    "cpuMs": 3.461
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 1,
+    "sharded": true,
+    "weak": true,
+    "total": 10000,
+    "sample": 9,
+    "ms": 1.6235,
+    "cpuMs": 3.164
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 1,
+    "sharded": true,
+    "weak": true,
+    "total": 10000,
+    "sample": 10,
+    "ms": 1.9212,
+    "cpuMs": 3.769
+  },
+  {
+    "backend": "VM",
+    "workers": 1,
+    "sharded": true,
+    "weak": true,
+    "total": 10000,
+    "sample": 0,
+    "ms": 2.3665,
+    "cpuMs": 7.197
+  },
+  {
+    "backend": "VM",
+    "workers": 1,
+    "sharded": true,
+    "weak": true,
+    "total": 10000,
+    "sample": 1,
+    "ms": 2.1341,
+    "cpuMs": 5.366
+  },
+  {
+    "backend": "VM",
+    "workers": 1,
+    "sharded": true,
+    "weak": true,
+    "total": 10000,
+    "sample": 2,
+    "ms": 2.8324,
+    "cpuMs": 6.479
+  },
+  {
+    "backend": "VM",
+    "workers": 1,
+    "sharded": true,
+    "weak": true,
+    "total": 10000,
+    "sample": 3,
+    "ms": 2.3302,
+    "cpuMs": 5.751
+  },
+  {
+    "backend": "VM",
+    "workers": 1,
+    "sharded": true,
+    "weak": true,
+    "total": 10000,
+    "sample": 4,
+    "ms": 2.3363,
+    "cpuMs": 5.973
+  },
+  {
+    "backend": "VM",
+    "workers": 1,
+    "sharded": true,
+    "weak": true,
+    "total": 10000,
+    "sample": 5,
+    "ms": 2.256,
+    "cpuMs": 5.781
+  },
+  {
+    "backend": "VM",
+    "workers": 1,
+    "sharded": true,
+    "weak": true,
+    "total": 10000,
+    "sample": 6,
+    "ms": 2.2997,
+    "cpuMs": 5.617
+  },
+  {
+    "backend": "VM",
+    "workers": 1,
+    "sharded": true,
+    "weak": true,
+    "total": 10000,
+    "sample": 7,
+    "ms": 2.1114,
+    "cpuMs": 5.597
+  },
+  {
+    "backend": "VM",
+    "workers": 1,
+    "sharded": true,
+    "weak": true,
+    "total": 10000,
+    "sample": 8,
+    "ms": 2.1257,
+    "cpuMs": 5.448
+  },
+  {
+    "backend": "VM",
+    "workers": 1,
+    "sharded": true,
+    "weak": true,
+    "total": 10000,
+    "sample": 9,
+    "ms": 2.2414,
+    "cpuMs": 5.722
+  },
+  {
+    "backend": "VM",
+    "workers": 1,
+    "sharded": true,
+    "weak": true,
+    "total": 10000,
+    "sample": 10,
+    "ms": 2.1631,
+    "cpuMs": 5.652
+  },
+  {
+    "backend": "Native",
+    "workers": 2,
+    "sharded": false,
+    "weak": true,
+    "total": 20000,
+    "sample": 0,
+    "ms": 1.2227,
+    "cpuMs": 4.208
+  },
+  {
+    "backend": "Native",
+    "workers": 2,
+    "sharded": false,
+    "weak": true,
+    "total": 20000,
+    "sample": 1,
+    "ms": 1.6916,
+    "cpuMs": 4.854
+  },
+  {
+    "backend": "Native",
+    "workers": 2,
+    "sharded": false,
+    "weak": true,
+    "total": 20000,
+    "sample": 2,
+    "ms": 1.0875,
+    "cpuMs": 3.706
+  },
+  {
+    "backend": "Native",
+    "workers": 2,
+    "sharded": false,
+    "weak": true,
+    "total": 20000,
+    "sample": 3,
+    "ms": 1.199,
+    "cpuMs": 3.81
+  },
+  {
+    "backend": "Native",
+    "workers": 2,
+    "sharded": false,
+    "weak": true,
+    "total": 20000,
+    "sample": 4,
+    "ms": 1.2694,
+    "cpuMs": 4.541
+  },
+  {
+    "backend": "Native",
+    "workers": 2,
+    "sharded": false,
+    "weak": true,
+    "total": 20000,
+    "sample": 5,
+    "ms": 1.8674,
+    "cpuMs": 5.591
+  },
+  {
+    "backend": "Native",
+    "workers": 2,
+    "sharded": false,
+    "weak": true,
+    "total": 20000,
+    "sample": 6,
+    "ms": 1.1956,
+    "cpuMs": 4.463
+  },
+  {
+    "backend": "Native",
+    "workers": 2,
+    "sharded": false,
+    "weak": true,
+    "total": 20000,
+    "sample": 7,
+    "ms": 1.1813,
+    "cpuMs": 4.027
+  },
+  {
+    "backend": "Native",
+    "workers": 2,
+    "sharded": false,
+    "weak": true,
+    "total": 20000,
+    "sample": 8,
+    "ms": 1.2692,
+    "cpuMs": 5.502
+  },
+  {
+    "backend": "Native",
+    "workers": 2,
+    "sharded": false,
+    "weak": true,
+    "total": 20000,
+    "sample": 9,
+    "ms": 1.7492,
+    "cpuMs": 6.114
+  },
+  {
+    "backend": "Native",
+    "workers": 2,
+    "sharded": false,
+    "weak": true,
+    "total": 20000,
+    "sample": 10,
+    "ms": 1.1854,
+    "cpuMs": 5.324
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 2,
+    "sharded": false,
+    "weak": true,
+    "total": 20000,
+    "sample": 0,
+    "ms": 4.2218,
+    "cpuMs": 16.694
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 2,
+    "sharded": false,
+    "weak": true,
+    "total": 20000,
+    "sample": 1,
+    "ms": 4.3246,
+    "cpuMs": 16.347
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 2,
+    "sharded": false,
+    "weak": true,
+    "total": 20000,
+    "sample": 2,
+    "ms": 4.3755,
+    "cpuMs": 16.703
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 2,
+    "sharded": false,
+    "weak": true,
+    "total": 20000,
+    "sample": 3,
+    "ms": 4.2292,
+    "cpuMs": 16.427
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 2,
+    "sharded": false,
+    "weak": true,
+    "total": 20000,
+    "sample": 4,
+    "ms": 4.283,
+    "cpuMs": 17.661
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 2,
+    "sharded": false,
+    "weak": true,
+    "total": 20000,
+    "sample": 5,
+    "ms": 2.5325,
+    "cpuMs": 9.587
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 2,
+    "sharded": false,
+    "weak": true,
+    "total": 20000,
+    "sample": 6,
+    "ms": 2.6121,
+    "cpuMs": 9.865
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 2,
+    "sharded": false,
+    "weak": true,
+    "total": 20000,
+    "sample": 7,
+    "ms": 4.0548,
+    "cpuMs": 14.67
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 2,
+    "sharded": false,
+    "weak": true,
+    "total": 20000,
+    "sample": 8,
+    "ms": 2.5736,
+    "cpuMs": 9.881
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 2,
+    "sharded": false,
+    "weak": true,
+    "total": 20000,
+    "sample": 9,
+    "ms": 3.5646,
+    "cpuMs": 14.371
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 2,
+    "sharded": false,
+    "weak": true,
+    "total": 20000,
+    "sample": 10,
+    "ms": 4.3457,
+    "cpuMs": 17.63
+  },
+  {
+    "backend": "VM",
+    "workers": 2,
+    "sharded": false,
+    "weak": true,
+    "total": 20000,
+    "sample": 0,
+    "ms": 5.2509,
+    "cpuMs": 19.55
+  },
+  {
+    "backend": "VM",
+    "workers": 2,
+    "sharded": false,
+    "weak": true,
+    "total": 20000,
+    "sample": 1,
+    "ms": 4.3723,
+    "cpuMs": 18.091
+  },
+  {
+    "backend": "VM",
+    "workers": 2,
+    "sharded": false,
+    "weak": true,
+    "total": 20000,
+    "sample": 2,
+    "ms": 4.3012,
+    "cpuMs": 18.19
+  },
+  {
+    "backend": "VM",
+    "workers": 2,
+    "sharded": false,
+    "weak": true,
+    "total": 20000,
+    "sample": 3,
+    "ms": 6.0592,
+    "cpuMs": 30.287
+  },
+  {
+    "backend": "VM",
+    "workers": 2,
+    "sharded": false,
+    "weak": true,
+    "total": 20000,
+    "sample": 4,
+    "ms": 4.6142,
+    "cpuMs": 19.704
+  },
+  {
+    "backend": "VM",
+    "workers": 2,
+    "sharded": false,
+    "weak": true,
+    "total": 20000,
+    "sample": 5,
+    "ms": 5.034,
+    "cpuMs": 20.025
+  },
+  {
+    "backend": "VM",
+    "workers": 2,
+    "sharded": false,
+    "weak": true,
+    "total": 20000,
+    "sample": 6,
+    "ms": 3.5437,
+    "cpuMs": 13.982
+  },
+  {
+    "backend": "VM",
+    "workers": 2,
+    "sharded": false,
+    "weak": true,
+    "total": 20000,
+    "sample": 7,
+    "ms": 4.3045,
+    "cpuMs": 18.106
+  },
+  {
+    "backend": "VM",
+    "workers": 2,
+    "sharded": false,
+    "weak": true,
+    "total": 20000,
+    "sample": 8,
+    "ms": 5.0945,
+    "cpuMs": 20.163
+  },
+  {
+    "backend": "VM",
+    "workers": 2,
+    "sharded": false,
+    "weak": true,
+    "total": 20000,
+    "sample": 9,
+    "ms": 5.8232,
+    "cpuMs": 22.619
+  },
+  {
+    "backend": "VM",
+    "workers": 2,
+    "sharded": false,
+    "weak": true,
+    "total": 20000,
+    "sample": 10,
+    "ms": 5.1002,
+    "cpuMs": 18.408
+  },
+  {
+    "backend": "Native",
+    "workers": 2,
+    "sharded": true,
+    "weak": true,
+    "total": 20000,
+    "sample": 0,
+    "ms": 1.1088,
+    "cpuMs": 2.545
+  },
+  {
+    "backend": "Native",
+    "workers": 2,
+    "sharded": true,
+    "weak": true,
+    "total": 20000,
+    "sample": 1,
+    "ms": 0.5668,
+    "cpuMs": 2.179
+  },
+  {
+    "backend": "Native",
+    "workers": 2,
+    "sharded": true,
+    "weak": true,
+    "total": 20000,
+    "sample": 2,
+    "ms": 0.7277,
+    "cpuMs": 2.724
+  },
+  {
+    "backend": "Native",
+    "workers": 2,
+    "sharded": true,
+    "weak": true,
+    "total": 20000,
+    "sample": 3,
+    "ms": 0.6571,
+    "cpuMs": 2.33
+  },
+  {
+    "backend": "Native",
+    "workers": 2,
+    "sharded": true,
+    "weak": true,
+    "total": 20000,
+    "sample": 4,
+    "ms": 0.9236,
+    "cpuMs": 2.152
+  },
+  {
+    "backend": "Native",
+    "workers": 2,
+    "sharded": true,
+    "weak": true,
+    "total": 20000,
+    "sample": 5,
+    "ms": 0.5837,
+    "cpuMs": 2.212
+  },
+  {
+    "backend": "Native",
+    "workers": 2,
+    "sharded": true,
+    "weak": true,
+    "total": 20000,
+    "sample": 6,
+    "ms": 0.54,
+    "cpuMs": 2.038
+  },
+  {
+    "backend": "Native",
+    "workers": 2,
+    "sharded": true,
+    "weak": true,
+    "total": 20000,
+    "sample": 7,
+    "ms": 0.5929,
+    "cpuMs": 2.692
+  },
+  {
+    "backend": "Native",
+    "workers": 2,
+    "sharded": true,
+    "weak": true,
+    "total": 20000,
+    "sample": 8,
+    "ms": 0.943,
+    "cpuMs": 2.218
+  },
+  {
+    "backend": "Native",
+    "workers": 2,
+    "sharded": true,
+    "weak": true,
+    "total": 20000,
+    "sample": 9,
+    "ms": 0.5847,
+    "cpuMs": 1.974
+  },
+  {
+    "backend": "Native",
+    "workers": 2,
+    "sharded": true,
+    "weak": true,
+    "total": 20000,
+    "sample": 10,
+    "ms": 0.47,
+    "cpuMs": 1.733
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 2,
+    "sharded": true,
+    "weak": true,
+    "total": 20000,
+    "sample": 0,
+    "ms": 1.7957,
+    "cpuMs": 5.349
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 2,
+    "sharded": true,
+    "weak": true,
+    "total": 20000,
+    "sample": 1,
+    "ms": 1.708,
+    "cpuMs": 5.06
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 2,
+    "sharded": true,
+    "weak": true,
+    "total": 20000,
+    "sample": 2,
+    "ms": 1.5303,
+    "cpuMs": 5.751
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 2,
+    "sharded": true,
+    "weak": true,
+    "total": 20000,
+    "sample": 3,
+    "ms": 2.3243,
+    "cpuMs": 6.519
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 2,
+    "sharded": true,
+    "weak": true,
+    "total": 20000,
+    "sample": 4,
+    "ms": 1.5941,
+    "cpuMs": 4.788
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 2,
+    "sharded": true,
+    "weak": true,
+    "total": 20000,
+    "sample": 5,
+    "ms": 1.8365,
+    "cpuMs": 5.229
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 2,
+    "sharded": true,
+    "weak": true,
+    "total": 20000,
+    "sample": 6,
+    "ms": 1.2796,
+    "cpuMs": 4.256
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 2,
+    "sharded": true,
+    "weak": true,
+    "total": 20000,
+    "sample": 7,
+    "ms": 1.8909,
+    "cpuMs": 5.271
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 2,
+    "sharded": true,
+    "weak": true,
+    "total": 20000,
+    "sample": 8,
+    "ms": 1.709,
+    "cpuMs": 4.939
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 2,
+    "sharded": true,
+    "weak": true,
+    "total": 20000,
+    "sample": 9,
+    "ms": 1.84,
+    "cpuMs": 6.915
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 2,
+    "sharded": true,
+    "weak": true,
+    "total": 20000,
+    "sample": 10,
+    "ms": 1.2432,
+    "cpuMs": 3.978
+  },
+  {
+    "backend": "VM",
+    "workers": 2,
+    "sharded": true,
+    "weak": true,
+    "total": 20000,
+    "sample": 0,
+    "ms": 2.9711,
+    "cpuMs": 16.25
+  },
+  {
+    "backend": "VM",
+    "workers": 2,
+    "sharded": true,
+    "weak": true,
+    "total": 20000,
+    "sample": 1,
+    "ms": 3.2701,
+    "cpuMs": 16.532
+  },
+  {
+    "backend": "VM",
+    "workers": 2,
+    "sharded": true,
+    "weak": true,
+    "total": 20000,
+    "sample": 2,
+    "ms": 2.8441,
+    "cpuMs": 15.935
+  },
+  {
+    "backend": "VM",
+    "workers": 2,
+    "sharded": true,
+    "weak": true,
+    "total": 20000,
+    "sample": 3,
+    "ms": 3.8802,
+    "cpuMs": 18.387
+  },
+  {
+    "backend": "VM",
+    "workers": 2,
+    "sharded": true,
+    "weak": true,
+    "total": 20000,
+    "sample": 4,
+    "ms": 2.587,
+    "cpuMs": 14.624
+  },
+  {
+    "backend": "VM",
+    "workers": 2,
+    "sharded": true,
+    "weak": true,
+    "total": 20000,
+    "sample": 5,
+    "ms": 2.5847,
+    "cpuMs": 12.963
+  },
+  {
+    "backend": "VM",
+    "workers": 2,
+    "sharded": true,
+    "weak": true,
+    "total": 20000,
+    "sample": 6,
+    "ms": 2.8107,
+    "cpuMs": 13.803
+  },
+  {
+    "backend": "VM",
+    "workers": 2,
+    "sharded": true,
+    "weak": true,
+    "total": 20000,
+    "sample": 7,
+    "ms": 2.969,
+    "cpuMs": 12.565
+  },
+  {
+    "backend": "VM",
+    "workers": 2,
+    "sharded": true,
+    "weak": true,
+    "total": 20000,
+    "sample": 8,
+    "ms": 3.7507,
+    "cpuMs": 15.606
+  },
+  {
+    "backend": "VM",
+    "workers": 2,
+    "sharded": true,
+    "weak": true,
+    "total": 20000,
+    "sample": 9,
+    "ms": 2.6484,
+    "cpuMs": 13.316
+  },
+  {
+    "backend": "VM",
+    "workers": 2,
+    "sharded": true,
+    "weak": true,
+    "total": 20000,
+    "sample": 10,
+    "ms": 3.0954,
+    "cpuMs": 15.185
+  },
+  {
+    "backend": "Native",
+    "workers": 4,
+    "sharded": false,
+    "weak": true,
+    "total": 40000,
+    "sample": 0,
+    "ms": 3.2457,
+    "cpuMs": 15.619
+  },
+  {
+    "backend": "Native",
+    "workers": 4,
+    "sharded": false,
+    "weak": true,
+    "total": 40000,
+    "sample": 1,
+    "ms": 3.368,
+    "cpuMs": 13.876
+  },
+  {
+    "backend": "Native",
+    "workers": 4,
+    "sharded": false,
+    "weak": true,
+    "total": 40000,
+    "sample": 2,
+    "ms": 3.2997,
+    "cpuMs": 12.986
+  },
+  {
+    "backend": "Native",
+    "workers": 4,
+    "sharded": false,
+    "weak": true,
+    "total": 40000,
+    "sample": 3,
+    "ms": 2.6269,
+    "cpuMs": 11.373
+  },
+  {
+    "backend": "Native",
+    "workers": 4,
+    "sharded": false,
+    "weak": true,
+    "total": 40000,
+    "sample": 4,
+    "ms": 4.2612,
+    "cpuMs": 17.96
+  },
+  {
+    "backend": "Native",
+    "workers": 4,
+    "sharded": false,
+    "weak": true,
+    "total": 40000,
+    "sample": 5,
+    "ms": 2.4685,
+    "cpuMs": 11.428
+  },
+  {
+    "backend": "Native",
+    "workers": 4,
+    "sharded": false,
+    "weak": true,
+    "total": 40000,
+    "sample": 6,
+    "ms": 3.7069,
+    "cpuMs": 15.735
+  },
+  {
+    "backend": "Native",
+    "workers": 4,
+    "sharded": false,
+    "weak": true,
+    "total": 40000,
+    "sample": 7,
+    "ms": 3.3967,
+    "cpuMs": 16.35
+  },
+  {
+    "backend": "Native",
+    "workers": 4,
+    "sharded": false,
+    "weak": true,
+    "total": 40000,
+    "sample": 8,
+    "ms": 3.454,
+    "cpuMs": 14.134
+  },
+  {
+    "backend": "Native",
+    "workers": 4,
+    "sharded": false,
+    "weak": true,
+    "total": 40000,
+    "sample": 9,
+    "ms": 3.2492,
+    "cpuMs": 15.34
+  },
+  {
+    "backend": "Native",
+    "workers": 4,
+    "sharded": false,
+    "weak": true,
+    "total": 40000,
+    "sample": 10,
+    "ms": 3.9032,
+    "cpuMs": 16.427
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 4,
+    "sharded": false,
+    "weak": true,
+    "total": 40000,
+    "sample": 0,
+    "ms": 13.2706,
+    "cpuMs": 73.187
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 4,
+    "sharded": false,
+    "weak": true,
+    "total": 40000,
+    "sample": 1,
+    "ms": 13.8514,
+    "cpuMs": 78.254
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 4,
+    "sharded": false,
+    "weak": true,
+    "total": 40000,
+    "sample": 2,
+    "ms": 14.6296,
+    "cpuMs": 79.434
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 4,
+    "sharded": false,
+    "weak": true,
+    "total": 40000,
+    "sample": 3,
+    "ms": 13.9401,
+    "cpuMs": 75.822
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 4,
+    "sharded": false,
+    "weak": true,
+    "total": 40000,
+    "sample": 4,
+    "ms": 13.881,
+    "cpuMs": 73.848
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 4,
+    "sharded": false,
+    "weak": true,
+    "total": 40000,
+    "sample": 5,
+    "ms": 13.8103,
+    "cpuMs": 77.138
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 4,
+    "sharded": false,
+    "weak": true,
+    "total": 40000,
+    "sample": 6,
+    "ms": 13.2011,
+    "cpuMs": 72.897
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 4,
+    "sharded": false,
+    "weak": true,
+    "total": 40000,
+    "sample": 7,
+    "ms": 13.4085,
+    "cpuMs": 70.571
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 4,
+    "sharded": false,
+    "weak": true,
+    "total": 40000,
+    "sample": 8,
+    "ms": 13.6827,
+    "cpuMs": 74.791
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 4,
+    "sharded": false,
+    "weak": true,
+    "total": 40000,
+    "sample": 9,
+    "ms": 12.2112,
+    "cpuMs": 68.14
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 4,
+    "sharded": false,
+    "weak": true,
+    "total": 40000,
+    "sample": 10,
+    "ms": 13.0475,
+    "cpuMs": 73.932
+  },
+  {
+    "backend": "VM",
+    "workers": 4,
+    "sharded": false,
+    "weak": true,
+    "total": 40000,
+    "sample": 0,
+    "ms": 17.2035,
+    "cpuMs": 87.714
+  },
+  {
+    "backend": "VM",
+    "workers": 4,
+    "sharded": false,
+    "weak": true,
+    "total": 40000,
+    "sample": 1,
+    "ms": 18.2843,
+    "cpuMs": 109.659
+  },
+  {
+    "backend": "VM",
+    "workers": 4,
+    "sharded": false,
+    "weak": true,
+    "total": 40000,
+    "sample": 2,
+    "ms": 18.7013,
+    "cpuMs": 123.932
+  },
+  {
+    "backend": "VM",
+    "workers": 4,
+    "sharded": false,
+    "weak": true,
+    "total": 40000,
+    "sample": 3,
+    "ms": 20.6442,
+    "cpuMs": 139.355
+  },
+  {
+    "backend": "VM",
+    "workers": 4,
+    "sharded": false,
+    "weak": true,
+    "total": 40000,
+    "sample": 4,
+    "ms": 19.3211,
+    "cpuMs": 129.909
+  },
+  {
+    "backend": "VM",
+    "workers": 4,
+    "sharded": false,
+    "weak": true,
+    "total": 40000,
+    "sample": 5,
+    "ms": 19.2753,
+    "cpuMs": 121.34
+  },
+  {
+    "backend": "VM",
+    "workers": 4,
+    "sharded": false,
+    "weak": true,
+    "total": 40000,
+    "sample": 6,
+    "ms": 20.969,
+    "cpuMs": 130.209
+  },
+  {
+    "backend": "VM",
+    "workers": 4,
+    "sharded": false,
+    "weak": true,
+    "total": 40000,
+    "sample": 7,
+    "ms": 16.7597,
+    "cpuMs": 105.708
+  },
+  {
+    "backend": "VM",
+    "workers": 4,
+    "sharded": false,
+    "weak": true,
+    "total": 40000,
+    "sample": 8,
+    "ms": 19.2502,
+    "cpuMs": 124.221
+  },
+  {
+    "backend": "VM",
+    "workers": 4,
+    "sharded": false,
+    "weak": true,
+    "total": 40000,
+    "sample": 9,
+    "ms": 17.4434,
+    "cpuMs": 87.604
+  },
+  {
+    "backend": "VM",
+    "workers": 4,
+    "sharded": false,
+    "weak": true,
+    "total": 40000,
+    "sample": 10,
+    "ms": 20.2522,
+    "cpuMs": 124.177
+  },
+  {
+    "backend": "Native",
+    "workers": 4,
+    "sharded": true,
+    "weak": true,
+    "total": 40000,
+    "sample": 0,
+    "ms": 0.9747,
+    "cpuMs": 6.193
+  },
+  {
+    "backend": "Native",
+    "workers": 4,
+    "sharded": true,
+    "weak": true,
+    "total": 40000,
+    "sample": 1,
+    "ms": 1.4289,
+    "cpuMs": 6.252
+  },
+  {
+    "backend": "Native",
+    "workers": 4,
+    "sharded": true,
+    "weak": true,
+    "total": 40000,
+    "sample": 2,
+    "ms": 0.8251,
+    "cpuMs": 4.241
+  },
+  {
+    "backend": "Native",
+    "workers": 4,
+    "sharded": true,
+    "weak": true,
+    "total": 40000,
+    "sample": 3,
+    "ms": 1.3939,
+    "cpuMs": 5.425
+  },
+  {
+    "backend": "Native",
+    "workers": 4,
+    "sharded": true,
+    "weak": true,
+    "total": 40000,
+    "sample": 4,
+    "ms": 0.8398,
+    "cpuMs": 5.066
+  },
+  {
+    "backend": "Native",
+    "workers": 4,
+    "sharded": true,
+    "weak": true,
+    "total": 40000,
+    "sample": 5,
+    "ms": 1.4699,
+    "cpuMs": 6.448
+  },
+  {
+    "backend": "Native",
+    "workers": 4,
+    "sharded": true,
+    "weak": true,
+    "total": 40000,
+    "sample": 6,
+    "ms": 0.8373,
+    "cpuMs": 5.158
+  },
+  {
+    "backend": "Native",
+    "workers": 4,
+    "sharded": true,
+    "weak": true,
+    "total": 40000,
+    "sample": 7,
+    "ms": 1.4803,
+    "cpuMs": 5.677
+  },
+  {
+    "backend": "Native",
+    "workers": 4,
+    "sharded": true,
+    "weak": true,
+    "total": 40000,
+    "sample": 8,
+    "ms": 1.1064,
+    "cpuMs": 5.994
+  },
+  {
+    "backend": "Native",
+    "workers": 4,
+    "sharded": true,
+    "weak": true,
+    "total": 40000,
+    "sample": 9,
+    "ms": 1.4618,
+    "cpuMs": 5.304
+  },
+  {
+    "backend": "Native",
+    "workers": 4,
+    "sharded": true,
+    "weak": true,
+    "total": 40000,
+    "sample": 10,
+    "ms": 0.9489,
+    "cpuMs": 5.323
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 4,
+    "sharded": true,
+    "weak": true,
+    "total": 40000,
+    "sample": 0,
+    "ms": 4.2617,
+    "cpuMs": 32.078
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 4,
+    "sharded": true,
+    "weak": true,
+    "total": 40000,
+    "sample": 1,
+    "ms": 2.3907,
+    "cpuMs": 14.009
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 4,
+    "sharded": true,
+    "weak": true,
+    "total": 40000,
+    "sample": 2,
+    "ms": 1.7497,
+    "cpuMs": 10.202
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 4,
+    "sharded": true,
+    "weak": true,
+    "total": 40000,
+    "sample": 3,
+    "ms": 2.668,
+    "cpuMs": 18.821
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 4,
+    "sharded": true,
+    "weak": true,
+    "total": 40000,
+    "sample": 4,
+    "ms": 1.534,
+    "cpuMs": 9.025
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 4,
+    "sharded": true,
+    "weak": true,
+    "total": 40000,
+    "sample": 5,
+    "ms": 2.4349,
+    "cpuMs": 10.55
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 4,
+    "sharded": true,
+    "weak": true,
+    "total": 40000,
+    "sample": 6,
+    "ms": 2.4622,
+    "cpuMs": 17.651
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 4,
+    "sharded": true,
+    "weak": true,
+    "total": 40000,
+    "sample": 7,
+    "ms": 1.9448,
+    "cpuMs": 12.313
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 4,
+    "sharded": true,
+    "weak": true,
+    "total": 40000,
+    "sample": 8,
+    "ms": 1.7591,
+    "cpuMs": 11.602
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 4,
+    "sharded": true,
+    "weak": true,
+    "total": 40000,
+    "sample": 9,
+    "ms": 2.3922,
+    "cpuMs": 16.41
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 4,
+    "sharded": true,
+    "weak": true,
+    "total": 40000,
+    "sample": 10,
+    "ms": 2.2239,
+    "cpuMs": 15.521
+  },
+  {
+    "backend": "VM",
+    "workers": 4,
+    "sharded": true,
+    "weak": true,
+    "total": 40000,
+    "sample": 0,
+    "ms": 6.7593,
+    "cpuMs": 61.262
+  },
+  {
+    "backend": "VM",
+    "workers": 4,
+    "sharded": true,
+    "weak": true,
+    "total": 40000,
+    "sample": 1,
+    "ms": 7.6184,
+    "cpuMs": 60.808
+  },
+  {
+    "backend": "VM",
+    "workers": 4,
+    "sharded": true,
+    "weak": true,
+    "total": 40000,
+    "sample": 2,
+    "ms": 7.472,
+    "cpuMs": 62.444
+  },
+  {
+    "backend": "VM",
+    "workers": 4,
+    "sharded": true,
+    "weak": true,
+    "total": 40000,
+    "sample": 3,
+    "ms": 4.6266,
+    "cpuMs": 27.336
+  },
+  {
+    "backend": "VM",
+    "workers": 4,
+    "sharded": true,
+    "weak": true,
+    "total": 40000,
+    "sample": 4,
+    "ms": 4.6375,
+    "cpuMs": 37.627
+  },
+  {
+    "backend": "VM",
+    "workers": 4,
+    "sharded": true,
+    "weak": true,
+    "total": 40000,
+    "sample": 5,
+    "ms": 6.6604,
+    "cpuMs": 59.911
+  },
+  {
+    "backend": "VM",
+    "workers": 4,
+    "sharded": true,
+    "weak": true,
+    "total": 40000,
+    "sample": 6,
+    "ms": 5.0252,
+    "cpuMs": 31.704
+  },
+  {
+    "backend": "VM",
+    "workers": 4,
+    "sharded": true,
+    "weak": true,
+    "total": 40000,
+    "sample": 7,
+    "ms": 5.5756,
+    "cpuMs": 45.322
+  },
+  {
+    "backend": "VM",
+    "workers": 4,
+    "sharded": true,
+    "weak": true,
+    "total": 40000,
+    "sample": 8,
+    "ms": 5.747,
+    "cpuMs": 40.534
+  },
+  {
+    "backend": "VM",
+    "workers": 4,
+    "sharded": true,
+    "weak": true,
+    "total": 40000,
+    "sample": 9,
+    "ms": 5.1895,
+    "cpuMs": 44.89
+  },
+  {
+    "backend": "VM",
+    "workers": 4,
+    "sharded": true,
+    "weak": true,
+    "total": 40000,
+    "sample": 10,
+    "ms": 5.6501,
+    "cpuMs": 45.147
+  },
+  {
+    "backend": "Native",
+    "workers": 8,
+    "sharded": false,
+    "weak": true,
+    "total": 80000,
+    "sample": 0,
+    "ms": 8.2962,
+    "cpuMs": 44.458
+  },
+  {
+    "backend": "Native",
+    "workers": 8,
+    "sharded": false,
+    "weak": true,
+    "total": 80000,
+    "sample": 1,
+    "ms": 8.0071,
+    "cpuMs": 37.662
+  },
+  {
+    "backend": "Native",
+    "workers": 8,
+    "sharded": false,
+    "weak": true,
+    "total": 80000,
+    "sample": 2,
+    "ms": 8.351,
+    "cpuMs": 39.154
+  },
+  {
+    "backend": "Native",
+    "workers": 8,
+    "sharded": false,
+    "weak": true,
+    "total": 80000,
+    "sample": 3,
+    "ms": 7.9206,
+    "cpuMs": 31.711
+  },
+  {
+    "backend": "Native",
+    "workers": 8,
+    "sharded": false,
+    "weak": true,
+    "total": 80000,
+    "sample": 4,
+    "ms": 7.4987,
+    "cpuMs": 30.397
+  },
+  {
+    "backend": "Native",
+    "workers": 8,
+    "sharded": false,
+    "weak": true,
+    "total": 80000,
+    "sample": 5,
+    "ms": 7.9814,
+    "cpuMs": 32.467
+  },
+  {
+    "backend": "Native",
+    "workers": 8,
+    "sharded": false,
+    "weak": true,
+    "total": 80000,
+    "sample": 6,
+    "ms": 9.9525,
+    "cpuMs": 46.704
+  },
+  {
+    "backend": "Native",
+    "workers": 8,
+    "sharded": false,
+    "weak": true,
+    "total": 80000,
+    "sample": 7,
+    "ms": 9.9273,
+    "cpuMs": 48.075
+  },
+  {
+    "backend": "Native",
+    "workers": 8,
+    "sharded": false,
+    "weak": true,
+    "total": 80000,
+    "sample": 8,
+    "ms": 7.9892,
+    "cpuMs": 35.608
+  },
+  {
+    "backend": "Native",
+    "workers": 8,
+    "sharded": false,
+    "weak": true,
+    "total": 80000,
+    "sample": 9,
+    "ms": 7.9888,
+    "cpuMs": 37.897
+  },
+  {
+    "backend": "Native",
+    "workers": 8,
+    "sharded": false,
+    "weak": true,
+    "total": 80000,
+    "sample": 10,
+    "ms": 9.1382,
+    "cpuMs": 45.326
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 8,
+    "sharded": false,
+    "weak": true,
+    "total": 80000,
+    "sample": 0,
+    "ms": 29.2314,
+    "cpuMs": 168.327
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 8,
+    "sharded": false,
+    "weak": true,
+    "total": 80000,
+    "sample": 1,
+    "ms": 26.5088,
+    "cpuMs": 156.468
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 8,
+    "sharded": false,
+    "weak": true,
+    "total": 80000,
+    "sample": 2,
+    "ms": 30.0509,
+    "cpuMs": 173.331
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 8,
+    "sharded": false,
+    "weak": true,
+    "total": 80000,
+    "sample": 3,
+    "ms": 23.2006,
+    "cpuMs": 139.969
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 8,
+    "sharded": false,
+    "weak": true,
+    "total": 80000,
+    "sample": 4,
+    "ms": 28.365,
+    "cpuMs": 161.977
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 8,
+    "sharded": false,
+    "weak": true,
+    "total": 80000,
+    "sample": 5,
+    "ms": 29.0443,
+    "cpuMs": 178.482
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 8,
+    "sharded": false,
+    "weak": true,
+    "total": 80000,
+    "sample": 6,
+    "ms": 29.6939,
+    "cpuMs": 180.793
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 8,
+    "sharded": false,
+    "weak": true,
+    "total": 80000,
+    "sample": 7,
+    "ms": 22.3433,
+    "cpuMs": 131.702
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 8,
+    "sharded": false,
+    "weak": true,
+    "total": 80000,
+    "sample": 8,
+    "ms": 21.9683,
+    "cpuMs": 106.11
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 8,
+    "sharded": false,
+    "weak": true,
+    "total": 80000,
+    "sample": 9,
+    "ms": 28.0001,
+    "cpuMs": 163.702
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 8,
+    "sharded": false,
+    "weak": true,
+    "total": 80000,
+    "sample": 10,
+    "ms": 28.909,
+    "cpuMs": 170.015
+  },
+  {
+    "backend": "VM",
+    "workers": 8,
+    "sharded": false,
+    "weak": true,
+    "total": 80000,
+    "sample": 0,
+    "ms": 40.048,
+    "cpuMs": 253.485
+  },
+  {
+    "backend": "VM",
+    "workers": 8,
+    "sharded": false,
+    "weak": true,
+    "total": 80000,
+    "sample": 1,
+    "ms": 40.475,
+    "cpuMs": 282.318
+  },
+  {
+    "backend": "VM",
+    "workers": 8,
+    "sharded": false,
+    "weak": true,
+    "total": 80000,
+    "sample": 2,
+    "ms": 39.5559,
+    "cpuMs": 259.867
+  },
+  {
+    "backend": "VM",
+    "workers": 8,
+    "sharded": false,
+    "weak": true,
+    "total": 80000,
+    "sample": 3,
+    "ms": 39.6755,
+    "cpuMs": 250.037
+  },
+  {
+    "backend": "VM",
+    "workers": 8,
+    "sharded": false,
+    "weak": true,
+    "total": 80000,
+    "sample": 4,
+    "ms": 41.4894,
+    "cpuMs": 276.091
+  },
+  {
+    "backend": "VM",
+    "workers": 8,
+    "sharded": false,
+    "weak": true,
+    "total": 80000,
+    "sample": 5,
+    "ms": 39.7139,
+    "cpuMs": 253.429
+  },
+  {
+    "backend": "VM",
+    "workers": 8,
+    "sharded": false,
+    "weak": true,
+    "total": 80000,
+    "sample": 6,
+    "ms": 42.6443,
+    "cpuMs": 300.892
+  },
+  {
+    "backend": "VM",
+    "workers": 8,
+    "sharded": false,
+    "weak": true,
+    "total": 80000,
+    "sample": 7,
+    "ms": 37.2136,
+    "cpuMs": 222.977
+  },
+  {
+    "backend": "VM",
+    "workers": 8,
+    "sharded": false,
+    "weak": true,
+    "total": 80000,
+    "sample": 8,
+    "ms": 42.2152,
+    "cpuMs": 291.954
+  },
+  {
+    "backend": "VM",
+    "workers": 8,
+    "sharded": false,
+    "weak": true,
+    "total": 80000,
+    "sample": 9,
+    "ms": 38.055,
+    "cpuMs": 242.864
+  },
+  {
+    "backend": "VM",
+    "workers": 8,
+    "sharded": false,
+    "weak": true,
+    "total": 80000,
+    "sample": 10,
+    "ms": 40.1674,
+    "cpuMs": 269.237
+  },
+  {
+    "backend": "Native",
+    "workers": 8,
+    "sharded": true,
+    "weak": true,
+    "total": 80000,
+    "sample": 0,
+    "ms": 2.0367,
+    "cpuMs": 9.356
+  },
+  {
+    "backend": "Native",
+    "workers": 8,
+    "sharded": true,
+    "weak": true,
+    "total": 80000,
+    "sample": 1,
+    "ms": 1.8966,
+    "cpuMs": 8.025
+  },
+  {
+    "backend": "Native",
+    "workers": 8,
+    "sharded": true,
+    "weak": true,
+    "total": 80000,
+    "sample": 2,
+    "ms": 2.0742,
+    "cpuMs": 10.126
+  },
+  {
+    "backend": "Native",
+    "workers": 8,
+    "sharded": true,
+    "weak": true,
+    "total": 80000,
+    "sample": 3,
+    "ms": 1.9091,
+    "cpuMs": 8.69
+  },
+  {
+    "backend": "Native",
+    "workers": 8,
+    "sharded": true,
+    "weak": true,
+    "total": 80000,
+    "sample": 4,
+    "ms": 1.9813,
+    "cpuMs": 10.38
+  },
+  {
+    "backend": "Native",
+    "workers": 8,
+    "sharded": true,
+    "weak": true,
+    "total": 80000,
+    "sample": 5,
+    "ms": 2.0307,
+    "cpuMs": 9.871
+  },
+  {
+    "backend": "Native",
+    "workers": 8,
+    "sharded": true,
+    "weak": true,
+    "total": 80000,
+    "sample": 6,
+    "ms": 1.8699,
+    "cpuMs": 8.908
+  },
+  {
+    "backend": "Native",
+    "workers": 8,
+    "sharded": true,
+    "weak": true,
+    "total": 80000,
+    "sample": 7,
+    "ms": 1.8766,
+    "cpuMs": 8.964
+  },
+  {
+    "backend": "Native",
+    "workers": 8,
+    "sharded": true,
+    "weak": true,
+    "total": 80000,
+    "sample": 8,
+    "ms": 2.0087,
+    "cpuMs": 9.345
+  },
+  {
+    "backend": "Native",
+    "workers": 8,
+    "sharded": true,
+    "weak": true,
+    "total": 80000,
+    "sample": 9,
+    "ms": 2.0532,
+    "cpuMs": 9.586
+  },
+  {
+    "backend": "Native",
+    "workers": 8,
+    "sharded": true,
+    "weak": true,
+    "total": 80000,
+    "sample": 10,
+    "ms": 1.9297,
+    "cpuMs": 7.716
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 8,
+    "sharded": true,
+    "weak": true,
+    "total": 80000,
+    "sample": 0,
+    "ms": 3.0637,
+    "cpuMs": 22.554
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 8,
+    "sharded": true,
+    "weak": true,
+    "total": 80000,
+    "sample": 1,
+    "ms": 2.5268,
+    "cpuMs": 16.915
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 8,
+    "sharded": true,
+    "weak": true,
+    "total": 80000,
+    "sample": 2,
+    "ms": 5.6629,
+    "cpuMs": 46.532
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 8,
+    "sharded": true,
+    "weak": true,
+    "total": 80000,
+    "sample": 3,
+    "ms": 6.065,
+    "cpuMs": 40.48
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 8,
+    "sharded": true,
+    "weak": true,
+    "total": 80000,
+    "sample": 4,
+    "ms": 2.6079,
+    "cpuMs": 17.207
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 8,
+    "sharded": true,
+    "weak": true,
+    "total": 80000,
+    "sample": 5,
+    "ms": 5.1675,
+    "cpuMs": 39.293
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 8,
+    "sharded": true,
+    "weak": true,
+    "total": 80000,
+    "sample": 6,
+    "ms": 7.0816,
+    "cpuMs": 48.848
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 8,
+    "sharded": true,
+    "weak": true,
+    "total": 80000,
+    "sample": 7,
+    "ms": 2.3876,
+    "cpuMs": 16.665
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 8,
+    "sharded": true,
+    "weak": true,
+    "total": 80000,
+    "sample": 8,
+    "ms": 9.7724,
+    "cpuMs": 88.97
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 8,
+    "sharded": true,
+    "weak": true,
+    "total": 80000,
+    "sample": 9,
+    "ms": 4.9712,
+    "cpuMs": 42.083
+  },
+  {
+    "backend": "ResourceManager",
+    "workers": 8,
+    "sharded": true,
+    "weak": true,
+    "total": 80000,
+    "sample": 10,
+    "ms": 10.2095,
+    "cpuMs": 83.729
+  },
+  {
+    "backend": "VM",
+    "workers": 8,
+    "sharded": true,
+    "weak": true,
+    "total": 80000,
+    "sample": 0,
+    "ms": 16.4862,
+    "cpuMs": 144.667
+  },
+  {
+    "backend": "VM",
+    "workers": 8,
+    "sharded": true,
+    "weak": true,
+    "total": 80000,
+    "sample": 1,
+    "ms": 17.2219,
+    "cpuMs": 150.308
+  },
+  {
+    "backend": "VM",
+    "workers": 8,
+    "sharded": true,
+    "weak": true,
+    "total": 80000,
+    "sample": 2,
+    "ms": 17.8221,
+    "cpuMs": 158.626
+  },
+  {
+    "backend": "VM",
+    "workers": 8,
+    "sharded": true,
+    "weak": true,
+    "total": 80000,
+    "sample": 3,
+    "ms": 18.0657,
+    "cpuMs": 167.551
+  },
+  {
+    "backend": "VM",
+    "workers": 8,
+    "sharded": true,
+    "weak": true,
+    "total": 80000,
+    "sample": 4,
+    "ms": 21.862,
+    "cpuMs": 131.154
+  },
+  {
+    "backend": "VM",
+    "workers": 8,
+    "sharded": true,
+    "weak": true,
+    "total": 80000,
+    "sample": 5,
+    "ms": 13.2179,
+    "cpuMs": 101.291
+  },
+  {
+    "backend": "VM",
+    "workers": 8,
+    "sharded": true,
+    "weak": true,
+    "total": 80000,
+    "sample": 6,
+    "ms": 17.5785,
+    "cpuMs": 139.238
+  },
+  {
+    "backend": "VM",
+    "workers": 8,
+    "sharded": true,
+    "weak": true,
+    "total": 80000,
+    "sample": 7,
+    "ms": 17.4589,
+    "cpuMs": 161.231
+  },
+  {
+    "backend": "VM",
+    "workers": 8,
+    "sharded": true,
+    "weak": true,
+    "total": 80000,
+    "sample": 8,
+    "ms": 17.5861,
+    "cpuMs": 157.81
+  },
+  {
+    "backend": "VM",
+    "workers": 8,
+    "sharded": true,
+    "weak": true,
+    "total": 80000,
+    "sample": 9,
+    "ms": 17.3701,
+    "cpuMs": 156.308
+  },
+  {
+    "backend": "VM",
+    "workers": 8,
+    "sharded": true,
+    "weak": true,
+    "total": 80000,
+    "sample": 10,
+    "ms": 17.5519,
+    "cpuMs": 155.991
+  }
+]

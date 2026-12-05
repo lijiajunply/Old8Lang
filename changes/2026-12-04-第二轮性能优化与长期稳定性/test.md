@@ -379,3 +379,115 @@ BDN 三个 launch、15 次预热、25 次采样、250 ms：10k List 均值 744.7
 对象聚合独立 BDN 复测 before/after 均值 1.390 / 1.324 ms，标准差 0.120 / 0.359 ms；波动超过收益，时间收益未证实，保留原始退化轮次。
 
 补充 BDN 单 launch 规模采样全部通过（原始数据 `bdn-scaling-after/`）：List 1k/5k/10k/20k 分配约 64.6/364.2/726.7/1451.6 KB；过滤 约 205.9/1060.8/2119.5/4236.7 KB；对象约 767.8/3880.3/7758.9/15515.4 KB。10k→20k 时间分别约 2.07/1.87/2.00 倍，分配约 2 倍；不同进程波动和 GC 成本使小规模时间比例不可简单外推，未见整表复制导致的二次增长证据。
+
+## 14. 阶段 5：启动与并发诊断结案（2026-12-05）
+
+本次从已完成阶段 4 的干净工作区继续；起始提交、平台、.NET 信息与二进制 SHA-256 见 `artifacts/completion/identity.json`。工具源保存在 `diagnostics/`，未修改 Runtime/Compiler/VM/Concurrency/Hosting 执行代码。正式诊断期间未并行运行本任务的构建或测试；后台编辑器等系统活动未隔离。原始三轮数据与汇总见 [诊断汇总](artifacts/completion/diagnostics-summary.md)。
+
+### 14.1 启动候选：延期延迟模块装配
+
+相同父进程计时边界，从创建子进程到退出，五入口轮换，各 11 个独立进程，OS 文件缓存可能为热。短脚本校验结果 4950；最小 .NET 控制只打印同样结果，不进入宿主方法。中位：最小控制 **26.184 ms**、宿主 VM 探针 **211.252 ms**、CLI `-f` **209.229 ms**、`-il` **236.549 ms**、`-vm` **231.400 ms**。
+
+宿主探针分段中位：构建器 0.728 ms、模块注册 **1.834 ms**、宿主/解释器 4.356 ms、首次解析 **140.345 ms**、字节码编译 7.256 ms、VM 创建/执行 19.535 ms。分段包含首次 JIT/加载，并漏掉进入分段方法前的 JIT；不能把总和当作完整 CLI 归因，也不能把最小控制与 CLI 的差全部归给模块。
+
+**决定**：模块注册不足实际 CLI 的 1%，即使消除也不足冻结的 ≥10% 端到端目标；延期延迟装配。首次解析/JIT/基础设施初始化需进一步定位，登记 Todo，不在证据不足时修改加载和宿主隔离。未实施运行时候选，无代码优化前后收益可报。
+
+### 14.2 并发候选：延期引擎改动，保留应用分片诊断
+
+Native C# / ResourceManager / VM，1/2/4/8P+C，共享与分片 Channel，固定 40k 与每工作者 10k 两种规模；三轮独立进程，每配置预热 3 次、测 11 次。**1,584 个正式批次**及预热均校验数量与校验和，runner rc=0。消息为 `i%1000`、容量 2048、object 表示；数量+校验和不证明逐条唯一性，不冒充带消息 ID 的完整一致性协议。
+
+固定 40k 的轮中位数的中位数（1/2/4/8P+C，ms）：
+
+| 实现 | 共享 | 分片 |
+|---|---|---|
+| Native C# | 1.834 / 3.282 / 4.288 / 4.900 | 2.329 / 1.644 / 1.212 / 1.405 |
+| ResourceManager | 6.172 / 9.114 / 14.606 / 15.143 | 5.914 / 2.624 / 2.456 / 2.065 |
+| VM | 25.984 / 17.571 / 20.399 / 21.229 | 26.522 / 17.799 / 6.812 / 7.611 |
+
+原生共享 Channel 也有竞争扩展平台，不能将 VM 平台全部归因为语言调度。ResourceManager 包装与接收轮询仍有额外成本。Native/ResourceManager 使用相同专用 Thread+启动门，VM 使用既有线程池；接收路径分别为 ReadAsync、无限等待、VM 10ms 轮询，跨后端差值包含调度、包装和等待策略，不能称作严格锁成本。原始数据保留进程 CPU 时间，但未取得锁栈归因。
+
+**决定**：透明分片会改变消息路由与跨分片顺序，不作为公开共享 Channel 的引擎替换。调度/锁候选延期到语义等价方案与更细归因完成之后；应用显式分片的实验数据保留。阶段 5 按计划允许“仅诊断结案”，没有选中实施候选，因此实现/A-B 子项不适用；没有声称 ≥15% 的代码优化收益。
+
+复跑（仓库根，先构建；不要与其它测试并行采样）：
+
+```bash
+dotnet build Old8Lang.sln -c Release
+dotnet build changes/2026-12-04-第二轮性能优化与长期稳定性/diagnostics/Diagnostics.csproj -c Release
+python3 changes/2026-12-04-第二轮性能优化与长期稳定性/diagnostics/run.py
+python3 changes/2026-12-04-第二轮性能优化与长期稳定性/diagnostics/summarize.py
+```
+
+## 15. 阶段 6：门禁与最终验证（2026-12-05）
+
+### 15.1 门禁、基线与执行边界
+
+新加 `Round2PerformanceSmokeTests` 的 6 个参数案例，先预热 10 次、再测一次执行，编译与结果读取不计入分配窗口，每次检查精确结果。分配计数来自当前线程，只用于这些无并发的负载；并发另用全进程计数。预算固定在源中，不自动覆盖，均为 Release / Apple M4 / .NET 10 的本 change 同端记录约 5～10 倍：
+
+| 场景 | VM 分配基线 / 预算 B | IL 分配基线 / 预算 B | 证据 |
+|---|---:|---:|---|
+| 10k List 构建与索引 | 404,616 / 2,050,000 | 745,032 / 3,750,000 | §10 / §13 |
+| 10k 逃逸闭包创建调用 | 1,440,736 / 7,250,000 | 1,922,576 / 16,000,000 | §10 / §11 |
+| 5k 对象聚合 | 860,864 / 4,350,000 | 3,973,936 / 20,000,000 | §10 / §13 |
+
+所有新案例另有 250ms 的灾难性耗时上限，它不是精确性能验收阈值。VM 算术/八参/多捕获/对象成员沿用 `VMPerformanceSmokeTests`；IL 捕获委托沿用 `CapturedDelegate_KnownSignature_DoesNotAllocatePerCall`，50k 调用分配预算 25,000 B。细微变化仍交给同平台独立进程与 BDN，不承诺粗门禁能检出每一个候选回退。
+
+新增 `.github/workflows/performance-regression.yml`：PR 运行 smoke 与测量设施校验；夜间/手动入口串行运行生命周期、跨模式采样、并发诊断、30 分钟 soak，保存原始产物。GitHub hosted runner 与本机平台不同，采样结果用于趋势，不拿 Apple M4 数字作远程精确计时硬阈值。已本地解析 YAML；**远程 workflow 尚未执行**，不算远程通过。既有字符串存活堆断言不在这个定向夜间门禁中，不借此声称完整性能档全绿。
+
+`PERFORMANCE_GUIDE.md` 已移除固定模式倍数与无来源示例耗时，改为按场景引用本轮证据，明确动态/静态路径、冷启动/热执行、分配/存活量、异常成本和 DLL 边界。无公开语法/API 变化，不写 CHANGELOG。
+
+### 15.2 实测结果与失败边界
+
+本次常规测试/构建在诊断采样完成后执行。相关性能档用于断言回归，并行有 `.old8` 功能套件运行；不从其墙钟数字计算优化收益。
+
+| 检查 | 结果 | 日志（artifacts/completion/） |
+|---|---|---|
+| Release 解决方案构建 | 0 警告 / 0 错误 | build.txt / final-build.txt |
+| Debug CLI 构建 | 0 警告 / 0 错误 | debug-build.txt |
+| 默认 xUnit | 7,570 通过 / 3 原有递归 Skip / 0 失败 | default-tests.txt |
+| Benchmarks 测量设施 | 43/43 | benchmark-tests.txt |
+| Architecture | 73/73 | architecture-tests.txt |
+| IL 闭包/集合边界 | 44/44，无 Skip；包括现有内存、ALC DLL、子进程案例 | il-boundary-tests.txt |
+| 全部 PerformanceSmoke（PR 同命令） | 18/18，无 Skip、无零匹配 | smoke-tests.txt |
+| 相关完整性能筛选 | 111 通过 / 1 失败（共 112） | related-performance-tests.txt |
+| 多读者失败项三次单项独立进程复跑 | 0/3 通过，均实际最大重叠度 1 | readers-isolated-{0,1,2}.txt |
+| 持久化集合 DLL 专项复核 | 编译 rc=0；执行 rc=-6 / TypeLoadException | persisted-collection-gap.txt |
+| workflow YAML 本地校验 | 通过；远程未执行 | workflow-validation.txt |
+
+新增六个 smoke 案例的本轮执行分配分别为 VM/IL List **404,176 / 743,912 B**、VM/IL 闭包创建 **1,440,000 / 1,441,456 B**、VM/IL 对象聚合 **851,384 / 3,973,848 B**，均低于预设预算。此单次门禁结果不是新的优化收益基线。
+
+失败项明确保留：
+
+1. **多读者性能测试**：`ReadWriteLock_MultipleReaders_ExecutesCorrectly` 期望至少两个读者重叠、实际 1，相关性能档首轮与三次单项独立进程复跑均失败。用例以固定 Sleep(400)/Sleep(1000) 观察重叠，无启动屏障或 Join 保证；可能受调度影响，但尚未证明这是唯一根因。本次未修改此测试或并发执行代码，不声称已证明锁实现退化或已解决。已登记 Todo。
+2. **持久化集合 DLL**：阶段 4 已记录的泛型 TypeRef 指向 System.Runtime 的缺口仍在，当前 Dictionary 案例执行报 TypeLoadException。44 项边界回归只证明其实际覆盖案例通过，不包括这条失败，不用跳过或替换用例把它计为通过。
+3. **此前字符串存活堆断言**：本次 `MemoryUsage_StringAllocation_MemoryIncreases` 通过；保留 §12.5 的历史失败与测量风险，不以一次通过证明它已修复，也不清掉 Todo。
+
+本轮新交付没有修改执行后端/并发运行时代码或新增缓存所有者；未重复运行 30 分钟 soak，仍仅引用 §12 已记录版本及覆盖边界，不扩展到本次未实测的二进制。阶段 4 的 DLL 集合/嵌套 JSON/VM 捕获集合问题与本次新发现的问题按 AGENTS 硬规则 6 留在 Todo，未顺手修改。
+
+复跑主要命令：
+
+```bash
+dotnet build Old8Lang.sln -c Release
+dotnet test Old8Lang.Tests/Old8Lang.Tests.csproj -c Release --no-build
+dotnet test Old8Lang.Benchmarks/Old8Lang.Benchmarks.csproj -c Release --no-build
+dotnet test Old8Lang.Tests/Old8Lang.Tests.csproj -c Release --no-build --filter FullyQualifiedName~Old8Lang.Tests.Architecture
+dotnet test Old8Lang.Tests/Old8Lang.Tests.csproj -c Release --no-build --filter 'FullyQualifiedName~TypedClosureOptimizationTests|FullyQualifiedName~Stage4CollectionOptimizationTests'
+dotnet test Old8Lang.Tests/Old8Lang.Tests.csproj -c Release --no-build --filter 'Category=PerformanceSmoke'
+# 本次 rc=1，失败项保留，不作为全绿门禁报告：
+dotnet test Old8Lang.Tests/Old8Lang.Tests.csproj -c Release --no-build --settings Old8Lang.Tests/performance.runsettings --filter 'FullyQualifiedName~Old8Lang.Tests.VirtualMachine|FullyQualifiedName~Round2PerformanceSmokeTests|FullyQualifiedName~CapturedDelegate_KnownSignature_DoesNotAllocatePerCall'
+```
+
+四套脚本先构建 Debug CLI，再从 TestFiles 按语法 → 解释 → IL → VM 顺序执行 `bash run_<模式>_tests.sh --no-build`；全部结果见下节。
+
+
+### 15.3 最终套件与结论
+
+四套脚本严格依次执行，上一套 rc=0 后才进入下一套：
+
+| 套件 | 结果 | 日志 |
+|---|---:|---|
+| 语法 | 92/92，rc=0 | artifacts/completion/syntax-suite.txt |
+| 解释 | 191/191，rc=0 | artifacts/completion/interpreter-suite.txt |
+| IL | 158/158，rc=0 | artifacts/completion/compiler-suite.txt |
+| VM | 81/81，rc=0 | artifacts/completion/vm-suite.txt |
+
+最后 Release 构建再次 0 警告 / 0 错误；`git diff --check` 通过。阶段 5 诊断和阶段 6 门禁/文档交付已完成。**整轮全绿验收未完成**：持久化集合 DLL 与多读者性能测试仍未通过，task.md 保留总验收未勾选，未以其它通过项抵消这些失败。原始性能收益及候选未达、延期与失败均保留；没有新增公开语法/API 或放宽断言，没有宣称远程 workflow 或最终所有二进制已完成长期 soak。

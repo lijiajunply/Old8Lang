@@ -49,3 +49,9 @@
 - [ ] **默认档 await 条件分支偶发返回空字符串，尚未稳定复现**
   - 阶段 4 首轮默认档 `AwaitInConditional_CompilesAndExecutesCorrectly` 期望 `slow`、实际空串（其余 7,563 通过 / 3 原有 Skip）。候选关闭和最终版本各三次单项独立进程均通过，完整默认档复跑 7,564 通过 / 3 Skip。
   - 保留 `artifacts/stage4-completion/default-tests.txt`、`await-conditional-{before,after}-r*.txt` 与 `default-tests-retry.txt`；未改 async 状态机，不将偶发失败视作已修复或已证明由本次引入。
+
+## 第二轮性能收尾后的候选（2026-12-05）
+
+- [ ] **首次解析/加载启动开销进一步归因**：本轮独立进程短脚本 `-f/-il/-vm` 中位 209/237/231 ms，最小 .NET 对照 26 ms；宿主探针首次解析约 140 ms、官方模块注册仅 1.8 ms。延迟模块装配不足以支持 ≥10% 目标，已延期。后续需拆分首次 JIT、语法基础设施、加载与解析本体；不得将探针分段直接当作完整 CLI 归因。原始记录见第二轮 change `artifacts/completion/startup.json`。
+- [ ] **共享 Channel 的包装/轮询和调度成本分析**：三轮 C# Native/ResourceManager/VM 共享与分片对照见同 change `artifacts/completion/channels-*.json`。原生共享队列同样出现竞争扩展平台；VM 分片收益不能透明应用到共享队列。保持消息路由/顺序、背压、取消与超时语义后，取得锁栈及等待归因再考虑引擎优化；当前 CPU/墙钟统计不等同于锁分析。
+- [ ] **读写锁多读者性能测试未达到预期重叠度，根因待查**：第二轮最终相关性能档首次 112 项中 111 通过，`ReadWriteLock_MultipleReaders_ExecutesCorrectly` 期望至少 2 个读者重叠、实际 1。脚本用 Sleep(400) 持读锁、主线程 Sleep(1000) 后读取，没有启动屏障或 Join 保证；本轮未改并发运行时代码，不将该次失败归因于锁实现，也不改断言放行。三次单项独立进程复跑均得到 1，仍失败；固定等待不足可能影响结果，但尚未证明它是唯一根因。首轮与后续隔离复跑保存在该 change `artifacts/completion/{related-performance-tests,readers-isolated-*}.txt`，最终结论见 test.md §15。

@@ -1,0 +1,28 @@
+{
+  "head": "2f09aaec1dda7638d873dc42daf8c62bedaa942f",
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "dotnet": ".NET SDK:\n Version:           11.0.100\n Commit:            297acf930f\n Workload version:  11.0.100-manifests.08e30c08\n MSBuild version:   18.12.2-1.26529.118+297acf930\n\nRuntime Environment:\n OS Name:     Mac OS X\n OS Version:  27.2\n OS Platform: Darwin\n RID:         osx-arm64\n Base Path:   /usr/local/share/dotnet/sdk/11.0.100\n\n.NET workloads installed:\n\u6ca1\u6709\u8981\u663e\u793a\u7684\u5df2\u5b89\u88c5\u5de5\u4f5c\u8d1f\u8f7d\u3002\n\u5df2\u914d\u7f6e\u4e3a\u5728\u5b89\u88c5\u65b0\u6e05\u5355\u65f6\u4f7f\u7528 workload sets\u3002\n\u672a\u5b89\u88c5\u4efb\u4f55 workload sets\u3002\u8fd0\u884c \u201cdotnet workload restore\u201d \u4ee5\u5b89\u88c5\u5de5\u4f5c\u8d1f\u8f7d\u96c6\u3002\n\nHost:\n  Version:      11.0.0\n  Architecture: arm64\n  Commit:       297acf930f\n\n.NET SDKs installed:\n  10.0.100 [/usr/local/share/dotnet/sdk]\n  11.0.100 [/usr/local/share/dotnet/sdk]\n\n.NET runtimes installed:\n  Microsoft.AspNetCore.App 10.0.0 [/usr/local/share/dotnet/shared/Microsoft.AspNetCore.App]\n  Microsoft.AspNetCore.App 11.0.0 [/usr/local/share/dotnet/shared/Microsoft.AspNetCore.App]\n  Microsoft.NETCore.App 10.0.0 [/usr/local/share/dotnet/shared/Microsoft.NETCore.App]\n  Microsoft.NETCore.App 11.0.0 [/usr/local/share/dotnet/shared/Microsoft.NETCore.App]\n\nOther architectures found:\n  None\n\nEnvironment variables:\n  Not set\n\nglobal.json file:\n  Not found\n\nLearn more:\n  https://aka.ms/dotnet/info\n\nDownload .NET:\n  https://aka.ms/dotnet/download\n",
+  "sha256": {
+    "changes/2026-12-04-\u7b2c\u4e8c\u8f6e\u6027\u80fd\u4f18\u5316\u4e0e\u957f\u671f\u7a33\u5b9a\u6027/diagnostics/bin/Release/net10.0/Diagnostics.dll": "856278ad0c72ad423b2d670092bd26b1900d3909b55f94d2ad438b5bd2c94d44",
+    "Old8Lang.App/bin/Release/net10.0/Old8Lang.App.dll": "abccd8c2e5c5b1b20fbf3759fbe6953d0d9c18dda498847bdb36799ee0349439"
+  },
+  "runtimeSha256": {
+    "Old8Lang.Runtime/bin/Release/net10.0/Old8Lang.Runtime.dll": "2204f75f077e74f5bd3c14ee9eba03cc9b7dabac8e8083cd7df231ad2aaf94fb",
+    "Old8Lang.Compiler/bin/Release/net10.0/Old8Lang.Compiler.dll": "7770c26671abe84ae62cc239aa9fcb9dd3c8f131b3a9bff35e496df63627df4d",
+    "Old8Lang.VirtualMachine/bin/Release/net10.0/Old8Lang.VirtualMachine.dll": "deb6c37f0e60a93bf07a9d927b217c03cf96c7d850e0362575e7ee2f530e3260",
+    "Old8Lang.Concurrency/bin/Release/net10.0/Old8Lang.Concurrency.dll": "76738867df47e83622590fe178c9d6548df44f6aff9e97e22b365ba8e7c1ba68",
+    "Old8Lang.Hosting/bin/Release/net10.0/Old8Lang.Hosting.dll": "b43a46d9adf26aca82b987ed95299b103ddcf883c89480897d0714c3d337e5a6"
+  },
+  "runtimeSourceDiff": "",
+  "diagnosticSourceSha256": {
+    "changes/2026-12-04-\u7b2c\u4e8c\u8f6e\u6027\u80fd\u4f18\u5316\u4e0e\u957f\u671f\u7a33\u5b9a\u6027/diagnostics/run.py": "f5b9f4f81f2b298f3e86f503b4b84948dffe5e9ffcb9385b0a80404d89dff347",
+    "changes/2026-12-04-\u7b2c\u4e8c\u8f6e\u6027\u80fd\u4f18\u5316\u4e0e\u957f\u671f\u7a33\u5b9a\u6027/diagnostics/Diagnostics.csproj": "6b75c5b0c938860796635bc2d3f716b20335a99702dcbc7c3d76d5de29afb1c2",
+    "changes/2026-12-04-\u7b2c\u4e8c\u8f6e\u6027\u80fd\u4f18\u5316\u4e0e\u957f\u671f\u7a33\u5b9a\u6027/diagnostics/summarize.py": "060dc1df87fc7cc88ba43038aa9b9886fb8df13854aced9a51abb22a4d8062c4",
+    "changes/2026-12-04-\u7b2c\u4e8c\u8f6e\u6027\u80fd\u4f18\u5316\u4e0e\u957f\u671f\u7a33\u5b9a\u6027/diagnostics/Program.cs": "51a270be1f6a6eb6f66956c5f217c0576943f65a380d53a0def6f69c0b35350d"
+  },
+  "note": "Runtime source unchanged; diagnostic source and binary identity retained. run.py only moved generated workload to a temporary directory after sampling.",
+  "deliverySourceSha256": {
+    "Old8Lang.Tests/Compiler/Collections/Round2PerformanceSmokeTests.cs": "c00585096a2134879f11f82350d529269f113b4396b3f3ecccc4bfc641a836ad",
+    ".github/workflows/performance-regression.yml": "d618e7ae90cd090dbac36a701ffbc3878d50c42a04ea8fe8b5d44b4e5dcadd37"
+  }
+}
