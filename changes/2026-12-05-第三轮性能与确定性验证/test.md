@@ -664,4 +664,82 @@ EventPipe 启动 trace 的绝对墙钟高于普通轮换（syntax 128.9 ms、int
 | D2-1 模块惰性加载/避免重复初始化 | 五套官方模块 DLL 加载窗口约 0.56 ms（含 ILGeneration 约 1.0 ms）；注册热态 0.008–0.017 ms；多宿主隔离 11/11 通过；热解析 0.093–0.127 ms | 否决（无实质收益）。不引入惰性描述符或宿主级缓存 |
 | D2-2 解析结果缓存 | 热解析 0.093–0.127 ms；`-s` 主要由进程启动与首次 JIT 构成 | 否决。语义/失效风险与收益不对等 |
 
-D 线出口：D1、D2 均完成归因，候选逐项给出实施/延期/否决结论；本轮不产生产品代码与公开 API 变更，因此不更新 CHANGELOG。未解决项（Dispose 不唤醒阻塞接收者、共享通道阻塞写入的 `ValueTaskSourceAsTask` 异常、跨平台托管 CPU 栈不可得）登记 `changes/Todo.md` 并在 §11.3/§11.4/§12.4 写明风险边界。A3 仍未开始，本轮不以 D 的诊断结果替代最终功能/性能门禁与 30 分钟 soak。
+D 线出口：D1、D2 均完成归因，候选逐项给出实施/延期/否决结论；本轮不产生产品代码与公开 API 变更，因此不更新 CHANGELOG。未解决项（Dispose 不唤醒阻塞接收者、共享通道阻塞写入的 `ValueTaskSourceAsTask` 异常、跨平台托管 CPU 栈不可得）登记 `changes/Todo.md` 并在 §11.3/§11.4/§12.4 写明风险边界。A3 已在 §14 完成最终功能/性能门禁、四套脚本、同版本横向与 30 分钟 soak；远程 CI 对本轮最终提交没有 run，按协议标为远程未验证，不用旧提交 run 冒充。
+
+## 14. 实施记录（2026-12-06）：A3 最终验收
+
+### 14.1 冻结的身份、门禁与 soak 判定（执行前，2026-12-06T01:52Z）
+
+- 身份：HEAD `2bfc72fc7998866a085727e14b2c947dc1e0be11`（`Add diagnostics project and minimal example for performance validation`），tree `fbeb7df229c23a81c202346ea127f59e9a6d1ddd`，`git status --porcelain` 为空；与 `origin/master` 双向 0/0（`git ls-remote origin master` 同哈希）。D 线未改产品代码，因此本提交即最终产品树。
+- 构建：`dotnet build Old8Lang.sln -c Release` 成功（0 错误，6 条既有 VSTHRD002 分析器警告）；`dotnet build Old8Lang.App -c Debug` 成功（0 警告 0 错误），供四套 `.old8` 脚本使用。
+- Release SHA-256：App `8c7f8f4c1cca8cde…`、Benchmarks `e7e6a0adc5a07ab3…`、Tests `da8ac3ba756d510c…`、Runtime `47b6fd56513898dd…`、VirtualMachine `5bcefca22a94e15c…`、Compiler `a26b271618136552…`、Interpreter `a0320498251b9328…`；Debug App `7e1a0702cbab8254…`。
+- 平台：macOS 27.2.1 arm64（Apple M4，10 逻辑 CPU，16 GiB），AC 电源；SDK 11.0.100，运行时 10.0.0；开始前 `load averages: 1.85 1.81 2.45`。全部门禁与性能采集串行执行，期间不并行构建/测试；soak 窗口内不运行其他任务。
+- 功能门禁（Release，`--no-build`）：默认档；Architecture（`FullyQualifiedName~Old8Lang.Tests.Architecture`）；Benchmarks 单元；DLL 边界（`FullyQualifiedName~Dll`）；四套脚本（Syntax/Interpreter/Compiler/VM，`--no-build`，Debug App）。起点参考计数：7,609 通过/3 Skip、73、43、65、92/192/160/82（§6.4、§10.7）；本轮以实际输出为准，失败不重跑到绿。
+- 性能门禁：完整性能档 `--settings Old8Lang.Tests/performance.runsettings`（起点 166/166）。性能计时期间不并行其他任务。
+- 最终横向：`--cross-mode-report --warmup 10 --rounds 21 --label a3-final-r{1,2,3}` 三个独立进程，产物 `artifacts/a3/crossmode`；与 A2 §8.3 同工具同版本比较；不把分层绝对值与 BDN 互换。
+- 30 分钟 soak：`--phase5-suite --soak --minutes 30 --interval-sec 60 --out artifacts/a3/soak`；预热窗口 120 s（执行器内置），之后为 Steady；每 60 s 采样，每 5 个样本强制 Full GC 一次，末尾 Final 强制 GC。判定沿用执行器内置标准并预先冻结：**Steady 段强制 GC 存活量后段中位数相对前段增长 ≤ max(5 MB, 10%)，且静态并发资源数（Threads/Payloads/Channels/总资源）无持续增长**；此外要求全程结果校验失败为 0（VM 20,500、IL 20,500、MPMC 1,000，任何不符执行器抛异常并非零退出）、Final 资源数与 Steady 起点一致、工作集有记录且不呈无界增长。已知残余风险：未显式 Dispose 的 spawn 线程资源回收（Todo 既有项），soak 必须如实报告其是否复现。
+- 远程 CI：只核实真实 run，不触发推送或手动派发；记录最终提交 `2bfc72fc` 是否有 run、最近一次 `Runtime performance regression` 的结论/用例数/artifact 可读性；最终提交若无 run 标为「远程未验证」，不用旧提交 run 冒充。
+- 失败处理：任何门禁/soak 失败保留原始日志与 trx，不以其他通过项抵消，不重试到绿；无法复现或环境受限项写明边界。
+
+### 14.2 功能与性能门禁实测（2026-12-06T01:53–02:03Z）
+
+- 全程串行：性能档 01:53:55Z 结束，四套脚本 01:53:59Z 开始、02:03:15Z 结束，横向 02:03:21Z 开始（间隔 6 s），soak 02:05:10Z 开始；期间未并行构建、测试或其他压力任务。
+- 构建与身份同 §14.1：Release 全解决方案 + Debug App；各门禁均使用 `--no-build`，直接验证上述二进制。
+
+| 门禁 | 通过 / 跳过 / 失败 | 用时 | 证据（`artifacts/a3/` 下） |
+|---|---:|---:|---|
+| 默认档（Release） | 7,609 / 3 / 0 | 46 s | `results-default/default.trx`、`functional-gates.log` |
+| Architecture | 73 / 0 / 0 | 198 ms | `results-arch/arch.trx` |
+| Benchmarks 单元 | 43 / 0 / 0 | 70 ms | `results-bench/bench.trx` |
+| DLL 边界 | 65 / 0 / 0 | 3 s | `results-dll/dll.trx` |
+| PerformanceSmoke 定向（PR 级） | 18 / 0 / 0 | 1 s | `results-smoke/smoke.trx`、`smoke-gate.log` |
+| 完整性能档 | 167 / 0 / 0 | 16 s | `results-perf/perf.trx`、`performance-suite.log` |
+| 语法脚本 92 项 | 92 / — / 0 | 94 s | `results-scripts/four-suites.log`（`SYNTAX_EXIT=0`） |
+| 解释脚本 192 项 | 192 / — / 0 | 214 s | 同上（`INTERPRETER_EXIT=0`） |
+| IL 脚本 160 项 | 160 / — / 0 | 164 s | 同上（`COMPILER_EXIT=0`） |
+| VM 脚本 82 项 | 82 / — / 0 | 84 s | 同上（`VM_EXIT=0`） |
+
+- 所有门禁进程 exit 0，无失败、无重试；默认档 3 项 Skip 为既有 `Skip=` 用例，与 A1 起点一致，不折算为通过。四套脚本合计 526 项全部通过。PerformanceSmoke 定向 18/18 通过，与远程 smoke job 的 18 项一致。
+- 性能档 167 项比 A1 起点 166 多 1 项，来自 B2 新增的 `AwaitInterleavingMatrixTests` 压力用例（`Old8Lang.Tests/Compiler/Async/AwaitInterleavingMatrixTests.cs:414`，`Category=Performance`）；既有用例数量未减。
+- 与 A1 起点相比，功能计数一致（7,609/73/43/65/92/192/160/82），未出现“通过数下降+跳过数上升”的抵消。
+
+### 14.3 最终同版本 VM/IL 横向与 C2 同端确认
+
+- 协议：`--cross-mode-report --warmup 10 --rounds 21`，三个独立进程（`a3-final-r1/r2/r3`，02:03:21–02:04:23Z）；三轮均 exit 0、`failedMetrics=0`、五场景全部 `Supported`、`SampleCount=21`；采集时 `load averages: 2.92–3.18`。产物：`artifacts/a3/crossmode/cross_mode_a3-final-r{1,2,3}_*.{json,md}`、`summary.log`、`round-r*.log`、`load.log`。
+- 最终值（三份 JSON 的 median-of-medians；Alloc 为三轮共同值；括号内为相对 A2 §8.3 的变化）：
+
+| Scenario | IL Hot ms | IL Alloc B | VM Hot ms | VM Alloc B | VM Construct ms | VM Construct Alloc B |
+|---|---:|---:|---:|---:|---:|---:|
+| FunctionCall_8Args_30k | 0.149（−4.5%） | 2,576（0） | 6.306（−1.2%） | 992（0） | 6.352（−1.5%） | 4,920（0） |
+| ClosureCall_8Captures_50k | 2.887（−2.4%） | 8,656（−24） | 9.130（−0.2%） | 296（0） | 8.867（−1.4%） | 5,368（0） |
+| ClosureCreateAndCall_10k | **0.260（−84.9%）** | **1,682,576（+240,000，+16.6%）** | 2.811（+2.5%） | 1,440,736（0） | 2.939（+2.7%） | 1,444,912（0） |
+| ObjectFieldAndMethod_20k | 0.084（−2.3%） | 2,576（0） | 3.538（−1.7%） | 3,880（0） | 3.521（−1.5%） | 8,048（0） |
+| ObjectCreateAndField_10k | 0.084（0） | 242,576（0） | 3.329（+0.8%） | 1,444,544（0） | 3.488（−6.0%） | 1,448,960（0） |
+
+- **C2 同端确认**：`ClosureCreateAndCall_10k` 的 IL 热执行从 A2 的 1.718 ms 降到最终 0.260 ms（−84.9%），本轮三轮分别为 0.265 / 0.258 / 0.260 ms，3/3 同向；与 §10 的分层 −83.1%、BDN −84.3%、原始交错 −84.3% 一致，量级远超噪声。代价与 §10 相同：分配 +240,000 B/轮（10,000 次闭包调用，约 +24 B/次，+16.6%），含 lambda 场景 CompileIL +1.7%~+27.3%（绝对值 <0.06 ms，仅编译期）；未观测到其他四项出现稳定 >5% 的时间退化。
+- **退化门槛核对**：以“同一场景 ≥2/3 轮同向 >5%”判定，VM Hot / VM Construct / IL Hot 三列均无满足条件的退化。最大中位升幅为 VM Construct 的 ClosureCreate +2.7%（轮值 2.939/2.982/2.885，相对 A2 2.861 为 +2.7%/+4.2%/+0.8%）与 VM Hot 的 ClosureCreate +2.5%；ObjectCreate 的 VM Construct −6.0% 与 C2 的 IL −84.9% 为改善方向。VM Hot 的 ObjectCreate 第 2 轮 3.600 ms（+9.0%）为单轮波动，三轮中位 3.329 ms（+0.8%），不构成稳定退化。
+- 限制：A3 采集时 load 2.92–3.18，A2 为 3.57–3.80，跨轮绝对值有环境漂移；C2 效应远大于漂移，但 ±5% 内的单项差异只作方向性参考，不当作精确收益。分层口径与 BDN 不可互换。
+
+### 14.4 30 分钟 soak 与生命周期验收
+
+- 命令：`--phase5-suite --soak --minutes 30 --interval-sec 60 --out artifacts/a3/soak`；窗口 `2026-12-06T02:05:10Z`–`02:35:10Z`（elapsed 0–1800 s，预热 0–120 s 为 `Warmup`，180–1740 s 为 `Steady`，1800 s 为 `Final`）；每 60 s 采样，t=0 与约每 5 个 Steady 样本（300/600/900/1200/1500/1740 s）及 Final 强制 Full GC。
+- 负载：每批次 20 次 VM 对象/方法脚本 + 20 次 IL 脚本 + 1 次 VM 2P2C 1,000 消息 Channel MPMC，全部校验返回值；任何不符由执行器抛异常并非零退出。
+- 判定：**PASS**（`phase5_soak_30min_20261206_100510.md`，exit 0）。强制 GC 存活量前段中位 1.21 MB → 后段中位 1.22 MB，增量 +0.01 MB（允许上限 5.00 MB）；静态并发资源全程 `0/0/0/0`，Final 与 Steady 起点一致。
+- 计量：VM / IL 迭代各 17,966,380 次，MPMC 898,319 批次，结果校验失败 0；Final 托管堆 1.42 MB、强制存活 1.22 MB、工作集 35.95 MB；Steady 工作集 31.14–47.98 MB（起点 Warmup 77.33/60.89 MB），无无界增长；总分配 987,250 MB（与批次线性增长相符）；GC 次数 128,051/3,715/686。
+- 生命周期：所有采样点的活动线程/负载/通道/资源计数均为 0，未观察到资源滞留；既有“`spawn` 线程不显式 Dispose 导致资源字典增长”已在 2026-12-04 修复，本轮 2P2C 负载 30 分钟未复现增长（该 Todo 项的 4-spawn 形状是否完全覆盖仍以原修复记录为准）。限制：存活根未做对象根枚举，以强制 GC 存活量为代理；未采样 OS 句柄/原生线程数；负载为同步批处理，无独立队列深度指标，但每批 1,000 消息均校验完成且活动通道为 0，未见积压；仅 macOS arm64、单运行时版本；窗口内 load 约 2.7–3.1（非空闲机），判定基于前后段中位数增长，对恒定负载不敏感。
+- 证据：`artifacts/a3/soak/phase5_soak_30min_20261206_100510.{md,csv}`、`run.log`。
+
+### 14.5 远程 CI 与实际产物
+
+- 最终提交 `2bfc72fc7998866a085727e14b2c947dc1e0be11`：`gh run list --commit` 返回 `[]`，即该提交在 GitHub Actions 上没有 run。仓库工作流由 PR、定时（`performance-regression.yml`，每日 19:00 UTC）与 tag 触发，不随每次 push 触发；按 §14.1 协议未推送、未手动派发，因此**最终提交的远程 CI 状态为“未验证”**。
+- 最近一次真实 run：`47589712434`（`Runtime performance regression`，2026-12-06T00:48Z 定时触发，提交 `b16e21ae`，早于 B1/C2/D），整体 success，夜间 job 约 32.6 分钟。smoke job：PerformanceSmoke 18 项 + Benchmarks 单元 43 项，全部通过；nightly job：14 项生命周期测试 + 跨模式采集 + phase5 并发 + 30 分钟 soak，soak PASS（强制存活 0.58→0.59 MB，资源 0→0）。
+- 产物可读性：已下载 `performance-smoke`（4,361 B）与 `performance-nightly`（32,845 B）artifact，解压后 trx/md/csv 均可读取，覆盖上述用例与 soak 结果。说明工作流与产物链路本身可用。
+- 覆盖边界：该 run 只证明旧提交在 ubuntu-latest 上可通过，**不能替代最终提交的远程验证**；最终提交的跨平台（Linux）功能/性能门禁仍为空缺，本地 A3 结论仅覆盖 macOS arm64。失败上传未实测：近 50 次 `performance-regression.yml` run 无失败样本；工作流中 smoke/nightly 两处 `actions/upload-artifact` 均为 `if: always()`，静态具备失败上传条件，但未用失败注入验证。
+
+### 14.6 A3 结论与剩余边界
+
+- 功能/性能门禁：默认 7,609（3 Skip）、Architecture 73、Benchmarks 43、DLL 65、PerformanceSmoke 18、性能档 167、四套脚本 92/192/160/82，全部通过且 exit 0；无失败、无重试、无 Skip 抵消。
+- 最终横向：五场景 × 三轮全部 Supported、`failedMetrics=0`；C2 的 `ClosureCreateAndCall_10k` IL 收益在最终二进制上复现（−84.9%），分配 +16.6% 代价与 §10 一致；无稳定 >5% 退化。
+- 生命周期：最终二进制 30 分钟 soak PASS，存活量 +0.01 MB、资源 0→0、结果校验失败 0；已知 spawn 线程泄漏风险在本负载下未复现，Todo 中 Dispose/阻塞写入与 await 未复现项保持未关闭。
+- 远程：最终提交无 run，标为远程未验证；最近定时 run 在旧提交上全绿，仅作流水线与产物可用性的佐证。该空缺需在允许推送/派发后补验，不能由本地结果替代。
+- 本轮 A3 未修改产品代码与公开 API/格式，故不更新 CHANGELOG；工作区只含本 change 的文档与 `artifacts/a3/` 产物。

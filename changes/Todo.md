@@ -8,14 +8,14 @@
   - **来源**：`changes/2026-12-03-性能基线与热点优化` 阶段 5 的 30 分钟稳定负载内存测试（`--phase5-suite --soak --minutes 30`）。
   - **现象**：在每批次创建 4 个 `spawn` 线程并 `Join()`（不显式调用 `Dispose`）的 MPMC 负载下，托管存活量随批次线性增长（约 2.2 KB/已结束线程，30 分钟 697k 批次累计增长至 5.83 GB；消除 `VirtualMachine` 的 `ThreadLocal<T>` 泄漏后，2 分钟复测 46k 批次仍线性增长至 408 MB）。
   - **根因**：`Old8Lang.Concurrency/Concurrency/ResourceManager.cs` 的静态 `ConcurrentDictionary`（`Threads`、`ThreadPayloads`、`ResourceTypes`）在 `spawn()` 时注册 `VMThreadWrapper` 与负载，但 `Join()` 完成后不自动回收，且大多数脚本不显式调用线程 `Dispose`。
-  - **解决记录**：见 `changes/2026-12-04-线程资源内存泄漏修复/`。将 `VMThreadWrapper` 与重试负载所有权回归至 `VMThreadLangValue`（实现 `IDisposable`，不写入 `ResourceManager` 全局静态字典，随 GC 自动回收），执行后清空委托引用并补清 `CallFrame.ClearForPool()` 的 `[ThreadStatic]` 帧池引用。2 分钟 Phase 5 Soak 复测（49,468 MPMC 批次 / 197,872 线程）托管存活量稳定在 `1.15 MB`（修复前 `424.94 MB`）。
+  - **解决记录**：见 `changes/2026-12-04-线程资源内存泄漏修复/`。将 `VMThreadWrapper` 与重试负载所有权回归至 `VMThreadLangValue`（实现 `IDisposable`，不写入 `ResourceManager` 全局静态字典，随 GC 自动回收），执行后清空委托引用并补清 `CallFrame.ClearForPool()` 的 `[ThreadStatic]` 帧池引用。2 分钟 Phase 5 Soak 复测（49,468 MPMC 批次 / 197,872 线程）托管存活量稳定在 `1.15 MB`（修复前 `424.94 MB`）。2026-12-06 第三轮 A3 最终二进制 30 分钟 soak（2P2C、898,319 批次）静态并发资源全程 0、强制存活 1.21→1.22 MB，未出现该增长；4-spawn 形状的覆盖仍以原修复记录为准。
 
-- [ ] **VM CyclicBarrier 阶段协调默认档偶发 9→8（2026-12-05 发现，未修复）**
+- [x] **VM CyclicBarrier 阶段协调默认档偶发 9→8（2026-12-05 发现，2026-12-06 已解决）**
   - **来源**：`changes/2026-12-05-Todo剩余六项推进` 的 Release 默认档复跑。
   - **现象**：`VMConcurrencyCyclicBarrierTests.CyclicBarrier_PhaseCoordination_ExecutesCorrectly` 断言 3 个 worker × 3 阶段 = 9，偶发得到 8；同一全量运行前一轮通过，隔离复跑 10 次中 1 次失败。
   - **初步判断**：测试脚本用固定 `Sleep(500)` 后读取共享列表 `results.Count()`，未 Join worker；失败可能是主线程在第三个 worker 完成第三次 `Add` 前读取，或共享列表写入竞态。与本轮 JSON/监控改动无关，未修改测试或 VM 实现。
   - **证据**：`changes/2026-12-05-Todo剩余六项推进/artifacts/{default-tests-rerun,cyclicbarrier-isolated-4}.txt`；同 change `test.md` §7。
-  - **下一步**：改为 Join 全部 worker（或门闩/完成信号）后再计数，先确认共享列表的线程安全语义，再定位是否另有 VM 调度问题。
+  - **解决记录**：第三轮 B1（`changes/2026-12-05-第三轮性能与确定性验证/test.md` §6.2–§6.4）确认两层原因：用例用 Sleep 观测且未 Join；VM 并发 `List.Add` 快/慢路径无锁，Join 后仍会丢写（组 2 20 进程 229 次缺项）。barrier 本身在组 3 的 2,000 次生命周期中零违例。修复 VM `List.Add` 并发锁（`VirtualMachine.Core.cs`、`ListAddMethod.cs`），用例改为独立轨迹 + `AtomicInt` + 全部 `Join`，并新增共享列表无丢写回归。修复后组 1 50/50 `9/9`、组 2/3 各 2,000 生命周期 0 失败、无屏障压力 1,000 生命周期 0 失败，`VMConcurrencyCyclicBarrierTests` 12/12 通过。
 
 ## IL 持久化 DLL 编译
 

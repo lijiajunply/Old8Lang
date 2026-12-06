@@ -1,0 +1,201 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="d9fd2b9d-0cf5-450c-a123-fc430bd88ad8" name="@lijiajundeMac-mini 2026-12-06 10:38:55" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-12-06T10:38:55.7233440+08:00" queuing="2026-12-06T10:38:55.7233440+08:00" start="2026-12-06T10:38:54.4990400+08:00" finish="2026-12-06T10:38:56.3468250+08:00" />
+  <TestSettings name="default" id="bd2829b3-80c8-4dac-ad24-1f2f90f9706e">
+    <Deployment runDeploymentRoot="_lijiajundeMac-mini_2026-12-06_10_38_55" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="ecfe604e-c81b-4cc5-8d5b-7024d788c15a" testId="eb668ee0-baa1-a29c-435e-560a69eb9750" testName="Old8Lang.Tests.LanguageServer.Performance.LspPerformanceBaselineTests.LargeFile2000Lines_ParseAndTokenIndexLookup_MeetsSmokeBudget" computerName="lijiajundeMac-mini" duration="00:00:00.0669435" startTime="2026-12-06T10:38:55.1410760+08:00" endTime="2026-12-06T10:38:55.2100550+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="ecfe604e-c81b-4cc5-8d5b-7024d788c15a">
+      <Output>
+        <StdOut>[Smoke 2000 lines] tokens=11284, parse+semantic=36ms, indexedLookups=1026 in 0.32ms</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="2b7f0d4e-c9da-48d0-a502-212c607b07d0" testId="fd6ec8f4-d63d-3fc7-4b6c-f18cbad85f1f" testName="Old8Lang.Tests.VirtualMachine.Performance.VMPerformanceSmokeTests.ChannelMpmc4Workers_CompletesWithoutLosingMessages" computerName="lijiajundeMac-mini" duration="00:00:00.1578912" startTime="2026-12-06T10:38:56.0489480+08:00" endTime="2026-12-06T10:38:56.2068640+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="2b7f0d4e-c9da-48d0-a502-212c607b07d0" />
+    <UnitTestResult executionId="95abb630-e83a-4ad7-a808-7399c84df16e" testId="57ae82da-8bc6-6186-19fe-cd8d15193406" testName="Old8Lang.Tests.Compiler.Functions.TypedClosureOptimizationTests.CapturedDelegate_KnownSignature_DoesNotAllocatePerCall" computerName="lijiajundeMac-mini" duration="00:00:00.0221392" startTime="2026-12-06T10:38:55.6690700+08:00" endTime="2026-12-06T10:38:55.6912210+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="95abb630-e83a-4ad7-a808-7399c84df16e" />
+    <UnitTestResult executionId="d920af20-0be8-4518-951c-631a15f060c4" testId="6ba6c343-b9c9-3d17-e503-51b01e81fde0" testName="Old8Lang.Tests.VirtualMachine.Performance.VMPerformanceSmokeTests.LargeClosureCapture_HighFreq_StaysWithinSmokeLimits" computerName="lijiajundeMac-mini" duration="00:00:00.0640112" startTime="2026-12-06T10:38:56.2113300+08:00" endTime="2026-12-06T10:38:56.2753650+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="d920af20-0be8-4518-951c-631a15f060c4">
+      <Output>
+        <StdOut>LargeClosureCapture_HighFreq: 31.51 ms, 800 B</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="9239193f-19e7-42a9-8b1e-5c584f338f13" testId="e5150dcf-03ba-885f-2c1e-ae004a09e79e" testName="Old8Lang.Tests.Compiler.Collections.Round2PerformanceSmokeTests.EscapingClosureCreateAndCall_StaysWithinAllocationBudget(vm: True, budget: 7250000)" computerName="lijiajundeMac-mini" duration="00:00:00.0973256" startTime="2026-12-06T10:38:55.5610990+08:00" endTime="2026-12-06T10:38:55.6584090+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="9239193f-19e7-42a9-8b1e-5c584f338f13">
+      <Output>
+        <StdOut>VM: 8.638 ms / 1440000 B; budget 7250000 B</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="92ebc913-d69c-4de9-81a9-691103266ca5" testId="9e757d15-9c4a-f04a-f6ef-e31d387ee832" testName="Old8Lang.Tests.Compiler.Collections.Round2PerformanceSmokeTests.ObjectAggregate_StaysWithinAllocationBudget(vm: True, budget: 4350000)" computerName="lijiajundeMac-mini" duration="00:00:00.0804900" startTime="2026-12-06T10:38:55.4805430+08:00" endTime="2026-12-06T10:38:55.5610100+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="92ebc913-d69c-4de9-81a9-691103266ca5">
+      <Output>
+        <StdOut>VM: 6.256 ms / 851384 B; budget 4350000 B</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="7b984674-75d5-4e94-bdab-cfdaf83d1d54" testId="9db103d2-a176-3267-a8e6-aafd65a65d31" testName="Old8Lang.Tests.Compiler.Collections.Round2PerformanceSmokeTests.ObjectAggregate_StaysWithinAllocationBudget(vm: False, budget: 20000000)" computerName="lijiajundeMac-mini" duration="00:00:00.0595156" startTime="2026-12-06T10:38:55.4209660+08:00" endTime="2026-12-06T10:38:55.4804600+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="7b984674-75d5-4e94-bdab-cfdaf83d1d54">
+      <Output>
+        <StdOut>IL: 3.894 ms / 3973848 B; budget 20000000 B</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="cf31d93d-0bea-4568-a9ea-c1c774910030" testId="3157c5a9-cbad-5d8b-01fd-e12aa217c9bc" testName="Old8Lang.Tests.Compiler.Collections.Round2PerformanceSmokeTests.ListBuildAndIndex_StaysWithinAllocationBudget(vm: False, budget: 3750000)" computerName="lijiajundeMac-mini" duration="00:00:00.0518300" startTime="2026-12-06T10:38:55.3690950+08:00" endTime="2026-12-06T10:38:55.4208720+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="cf31d93d-0bea-4568-a9ea-c1c774910030">
+      <Output>
+        <StdOut>IL: 2.585 ms / 743912 B; budget 3750000 B</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="8564bab5-387b-46fd-aca2-632ed546d81f" testId="ca7db814-7137-f440-bde1-edf0ec3ace26" testName="Old8Lang.Tests.VirtualMachine.Performance.VMPerformanceSmokeTests.SuperinstructionArithmeticLoop_StaysWithinSmokeLimits" computerName="lijiajundeMac-mini" duration="00:00:00.0043949" startTime="2026-12-06T10:38:56.2069730+08:00" endTime="2026-12-06T10:38:56.2112690+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="8564bab5-387b-46fd-aca2-632ed546d81f">
+      <Output>
+        <StdOut>SuperinstructionArithmeticLoop: 1.39 ms, 680 B</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="4c88ac89-d366-4bf6-a9f0-a0dad7584810" testId="0d883c07-99f7-f7bc-a781-d631ea21be04" testName="Old8Lang.Tests.VirtualMachine.Performance.VMPerformanceSmokeTests.ObjectFieldAndMethodCallHotPath_StaysWithinSmokeLimits" computerName="lijiajundeMac-mini" duration="00:00:00.0210743" startTime="2026-12-06T10:38:56.0277940+08:00" endTime="2026-12-06T10:38:56.0488730+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="4c88ac89-d366-4bf6-a9f0-a0dad7584810">
+      <Output>
+        <StdOut>ObjectFieldAndMethodCallHotPath: 9.78 ms, 4488 B</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="e33862b2-f70c-4435-89f8-532b6ab36b48" testId="e0f5b1e0-8483-0f33-4d84-cb0a053756d5" testName="Old8Lang.Tests.VirtualMachine.Basic.VMValueRepresentationTests.ClosureUpValueWriteBackLoop_ZeroPerIterationAllocation" computerName="lijiajundeMac-mini" duration="00:00:00.0401156" startTime="2026-12-06T10:38:55.6992010+08:00" endTime="2026-12-06T10:38:55.7314490+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="e33862b2-f70c-4435-89f8-532b6ab36b48">
+      <Output>
+        <StdOut>50k UpValue closure write-back: 17.49 ms, 1088 B (0.0218 B/iter)</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="434594b8-38e4-4571-a86e-40ebf95827a5" testId="003511df-08de-d3b5-fb7e-63e4c2ce02a8" testName="Old8Lang.Tests.VirtualMachine.Performance.VMPerformanceSmokeTests.HighArgCount_CallHotPath_StaysWithinSmokeLimits" computerName="lijiajundeMac-mini" duration="00:00:00.0415931" startTime="2026-12-06T10:38:56.2837910+08:00" endTime="2026-12-06T10:38:56.3253560+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="434594b8-38e4-4571-a86e-40ebf95827a5">
+      <Output>
+        <StdOut>HighArgCount_CallHotPath: 20.62 ms, 1272 B</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="31ca7e3c-d355-4571-853f-b6c73958d42a" testId="5ca2e206-8431-7a86-3815-f1be9d7eb802" testName="Old8Lang.Tests.LanguageServer.Performance.LspPerformanceBaselineTests.RealtimeDiagnosticBurst_NonBlockingScheduleAndCoalesce_MeetsSmokeBudget" computerName="lijiajundeMac-mini" duration="00:00:00.0478568" startTime="2026-12-06T10:38:55.2137000+08:00" endTime="2026-12-06T10:38:55.2588360+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="31ca7e3c-d355-4571-853f-b6c73958d42a">
+      <Output>
+        <StdOut>[Smoke Debounce 1000 lines x15 edits] scheduleAll=0.43ms, settledAfterLastEdit=46ms, publishCount=1</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="20346c14-d14a-4a16-8ecf-f1219778c5ec" testId="a8180a95-c891-5fab-b49e-b61f77928bcb" testName="Old8Lang.Tests.VirtualMachine.Basic.VMValueRepresentationTests.OneMillionIncrementLoop_LocalAndGlobal_ZeroPerIterationAllocation" computerName="lijiajundeMac-mini" duration="00:00:00.1298783" startTime="2026-12-06T10:38:55.7315920+08:00" endTime="2026-12-06T10:38:55.8614210+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="20346c14-d14a-4a16-8ecf-f1219778c5ec">
+      <Output>
+        <StdOut>1M local  loop: 27.47 ms, 672 B (0.0007 B/iter)
+1M global loop: 36.98 ms, 464 B (0.0005 B/iter)</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="c21d3292-86a0-440d-8896-28e322f44b49" testId="dd43984d-9e7b-7c0d-8795-a76c11cf5624" testName="Old8Lang.Tests.VirtualMachine.Performance.VMPerformanceSmokeTests.HighThrowRate_TryCatch_StaysWithinSmokeLimits" computerName="lijiajundeMac-mini" duration="00:00:00.0083046" startTime="2026-12-06T10:38:56.2754600+08:00" endTime="2026-12-06T10:38:56.2837060+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="c21d3292-86a0-440d-8896-28e322f44b49">
+      <Output>
+        <StdOut>HighThrowRate_TryCatch: 3.52 ms, 896 B</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="bd6f88fe-e495-4f89-adeb-44c8eea181bc" testId="eaaeabdc-9558-7be8-5b24-f6aae3cfe24a" testName="Old8Lang.Tests.Compiler.Collections.Round2PerformanceSmokeTests.EscapingClosureCreateAndCall_StaysWithinAllocationBudget(vm: False, budget: 16000000)" computerName="lijiajundeMac-mini" duration="00:00:00.0104919" startTime="2026-12-06T10:38:55.6584870+08:00" endTime="2026-12-06T10:38:55.6689500+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="bd6f88fe-e495-4f89-adeb-44c8eea181bc">
+      <Output>
+        <StdOut>IL: 0.367 ms / 1681456 B; budget 16000000 B</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="e1417394-56df-4b4f-a1f5-64f857fea548" testId="fab3bf72-6808-6942-53a0-357adc2a86a7" testName="Old8Lang.Tests.Compiler.Collections.Round2PerformanceSmokeTests.ListBuildAndIndex_StaysWithinAllocationBudget(vm: True, budget: 2050000)" computerName="lijiajundeMac-mini" duration="00:00:00.1083429" startTime="2026-12-06T10:38:55.2605750+08:00" endTime="2026-12-06T10:38:55.3689990+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="e1417394-56df-4b4f-a1f5-64f857fea548">
+      <Output>
+        <StdOut>VM: 2.463 ms / 404176 B; budget 2050000 B</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="b309011c-3faf-43c0-af94-eabfe22f1086" testId="d6e631d4-2015-175e-3741-5620d37e2c06" testName="Old8Lang.Tests.VirtualMachine.Concurrency.VMThreadLifecycleAndReclamationTests.Spawn_RepeatedJoinWithoutDispose_DoesNotLeakManagedHeap" computerName="lijiajundeMac-mini" duration="00:00:00.1660997" startTime="2026-12-06T10:38:55.8615370+08:00" endTime="2026-12-06T10:38:56.0276760+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="b309011c-3faf-43c0-af94-eabfe22f1086" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="Old8Lang.Tests.Compiler.Collections.Round2PerformanceSmokeTests.EscapingClosureCreateAndCall_StaysWithinAllocationBudget(vm: True, budget: 7250000)" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="e5150dcf-03ba-885f-2c1e-ae004a09e79e">
+      <Execution id="9239193f-19e7-42a9-8b1e-5c584f338f13" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Collections.Round2PerformanceSmokeTests" name="EscapingClosureCreateAndCall_StaysWithinAllocationBudget" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.LanguageServer.Performance.LspPerformanceBaselineTests.RealtimeDiagnosticBurst_NonBlockingScheduleAndCoalesce_MeetsSmokeBudget" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="5ca2e206-8431-7a86-3815-f1be9d7eb802">
+      <Execution id="31ca7e3c-d355-4571-853f-b6c73958d42a" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.LanguageServer.Performance.LspPerformanceBaselineTests" name="RealtimeDiagnosticBurst_NonBlockingScheduleAndCoalesce_MeetsSmokeBudget" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.VirtualMachine.Performance.VMPerformanceSmokeTests.SuperinstructionArithmeticLoop_StaysWithinSmokeLimits" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="ca7db814-7137-f440-bde1-edf0ec3ace26">
+      <Execution id="8564bab5-387b-46fd-aca2-632ed546d81f" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.VirtualMachine.Performance.VMPerformanceSmokeTests" name="SuperinstructionArithmeticLoop_StaysWithinSmokeLimits" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.VirtualMachine.Performance.VMPerformanceSmokeTests.LargeClosureCapture_HighFreq_StaysWithinSmokeLimits" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="6ba6c343-b9c9-3d17-e503-51b01e81fde0">
+      <Execution id="d920af20-0be8-4518-951c-631a15f060c4" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.VirtualMachine.Performance.VMPerformanceSmokeTests" name="LargeClosureCapture_HighFreq_StaysWithinSmokeLimits" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.LanguageServer.Performance.LspPerformanceBaselineTests.LargeFile2000Lines_ParseAndTokenIndexLookup_MeetsSmokeBudget" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="eb668ee0-baa1-a29c-435e-560a69eb9750">
+      <Execution id="ecfe604e-c81b-4cc5-8d5b-7024d788c15a" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.LanguageServer.Performance.LspPerformanceBaselineTests" name="LargeFile2000Lines_ParseAndTokenIndexLookup_MeetsSmokeBudget" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.VirtualMachine.Basic.VMValueRepresentationTests.OneMillionIncrementLoop_LocalAndGlobal_ZeroPerIterationAllocation" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="a8180a95-c891-5fab-b49e-b61f77928bcb">
+      <Execution id="20346c14-d14a-4a16-8ecf-f1219778c5ec" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.VirtualMachine.Basic.VMValueRepresentationTests" name="OneMillionIncrementLoop_LocalAndGlobal_ZeroPerIterationAllocation" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Collections.Round2PerformanceSmokeTests.ObjectAggregate_StaysWithinAllocationBudget(vm: True, budget: 4350000)" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="9e757d15-9c4a-f04a-f6ef-e31d387ee832">
+      <Execution id="92ebc913-d69c-4de9-81a9-691103266ca5" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Collections.Round2PerformanceSmokeTests" name="ObjectAggregate_StaysWithinAllocationBudget" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Functions.TypedClosureOptimizationTests.CapturedDelegate_KnownSignature_DoesNotAllocatePerCall" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="57ae82da-8bc6-6186-19fe-cd8d15193406">
+      <Execution id="95abb630-e83a-4ad7-a808-7399c84df16e" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Functions.TypedClosureOptimizationTests" name="CapturedDelegate_KnownSignature_DoesNotAllocatePerCall" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Collections.Round2PerformanceSmokeTests.ListBuildAndIndex_StaysWithinAllocationBudget(vm: True, budget: 2050000)" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="fab3bf72-6808-6942-53a0-357adc2a86a7">
+      <Execution id="e1417394-56df-4b4f-a1f5-64f857fea548" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Collections.Round2PerformanceSmokeTests" name="ListBuildAndIndex_StaysWithinAllocationBudget" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Collections.Round2PerformanceSmokeTests.ObjectAggregate_StaysWithinAllocationBudget(vm: False, budget: 20000000)" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="9db103d2-a176-3267-a8e6-aafd65a65d31">
+      <Execution id="7b984674-75d5-4e94-bdab-cfdaf83d1d54" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Collections.Round2PerformanceSmokeTests" name="ObjectAggregate_StaysWithinAllocationBudget" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.VirtualMachine.Performance.VMPerformanceSmokeTests.HighThrowRate_TryCatch_StaysWithinSmokeLimits" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="dd43984d-9e7b-7c0d-8795-a76c11cf5624">
+      <Execution id="c21d3292-86a0-440d-8896-28e322f44b49" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.VirtualMachine.Performance.VMPerformanceSmokeTests" name="HighThrowRate_TryCatch_StaysWithinSmokeLimits" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Collections.Round2PerformanceSmokeTests.ListBuildAndIndex_StaysWithinAllocationBudget(vm: False, budget: 3750000)" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="3157c5a9-cbad-5d8b-01fd-e12aa217c9bc">
+      <Execution id="cf31d93d-0bea-4568-a9ea-c1c774910030" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Collections.Round2PerformanceSmokeTests" name="ListBuildAndIndex_StaysWithinAllocationBudget" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.VirtualMachine.Performance.VMPerformanceSmokeTests.ChannelMpmc4Workers_CompletesWithoutLosingMessages" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="fd6ec8f4-d63d-3fc7-4b6c-f18cbad85f1f">
+      <Execution id="2b7f0d4e-c9da-48d0-a502-212c607b07d0" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.VirtualMachine.Performance.VMPerformanceSmokeTests" name="ChannelMpmc4Workers_CompletesWithoutLosingMessages" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.VirtualMachine.Performance.VMPerformanceSmokeTests.HighArgCount_CallHotPath_StaysWithinSmokeLimits" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="003511df-08de-d3b5-fb7e-63e4c2ce02a8">
+      <Execution id="434594b8-38e4-4571-a86e-40ebf95827a5" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.VirtualMachine.Performance.VMPerformanceSmokeTests" name="HighArgCount_CallHotPath_StaysWithinSmokeLimits" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.VirtualMachine.Basic.VMValueRepresentationTests.ClosureUpValueWriteBackLoop_ZeroPerIterationAllocation" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="e0f5b1e0-8483-0f33-4d84-cb0a053756d5">
+      <Execution id="e33862b2-f70c-4435-89f8-532b6ab36b48" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.VirtualMachine.Basic.VMValueRepresentationTests" name="ClosureUpValueWriteBackLoop_ZeroPerIterationAllocation" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.VirtualMachine.Concurrency.VMThreadLifecycleAndReclamationTests.Spawn_RepeatedJoinWithoutDispose_DoesNotLeakManagedHeap" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="d6e631d4-2015-175e-3741-5620d37e2c06">
+      <Execution id="b309011c-3faf-43c0-af94-eabfe22f1086" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.VirtualMachine.Concurrency.VMThreadLifecycleAndReclamationTests" name="Spawn_RepeatedJoinWithoutDispose_DoesNotLeakManagedHeap" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.VirtualMachine.Performance.VMPerformanceSmokeTests.ObjectFieldAndMethodCallHotPath_StaysWithinSmokeLimits" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="0d883c07-99f7-f7bc-a781-d631ea21be04">
+      <Execution id="4c88ac89-d366-4bf6-a9f0-a0dad7584810" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.VirtualMachine.Performance.VMPerformanceSmokeTests" name="ObjectFieldAndMethodCallHotPath_StaysWithinSmokeLimits" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Collections.Round2PerformanceSmokeTests.EscapingClosureCreateAndCall_StaysWithinAllocationBudget(vm: False, budget: 16000000)" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="eaaeabdc-9558-7be8-5b24-f6aae3cfe24a">
+      <Execution id="bd6f88fe-e495-4f89-adeb-44c8eea181bc" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Collections.Round2PerformanceSmokeTests" name="EscapingClosureCreateAndCall_StaysWithinAllocationBudget" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="eb668ee0-baa1-a29c-435e-560a69eb9750" executionId="ecfe604e-c81b-4cc5-8d5b-7024d788c15a" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="fd6ec8f4-d63d-3fc7-4b6c-f18cbad85f1f" executionId="2b7f0d4e-c9da-48d0-a502-212c607b07d0" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="57ae82da-8bc6-6186-19fe-cd8d15193406" executionId="95abb630-e83a-4ad7-a808-7399c84df16e" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="6ba6c343-b9c9-3d17-e503-51b01e81fde0" executionId="d920af20-0be8-4518-951c-631a15f060c4" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="e5150dcf-03ba-885f-2c1e-ae004a09e79e" executionId="9239193f-19e7-42a9-8b1e-5c584f338f13" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="9e757d15-9c4a-f04a-f6ef-e31d387ee832" executionId="92ebc913-d69c-4de9-81a9-691103266ca5" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="9db103d2-a176-3267-a8e6-aafd65a65d31" executionId="7b984674-75d5-4e94-bdab-cfdaf83d1d54" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="3157c5a9-cbad-5d8b-01fd-e12aa217c9bc" executionId="cf31d93d-0bea-4568-a9ea-c1c774910030" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="ca7db814-7137-f440-bde1-edf0ec3ace26" executionId="8564bab5-387b-46fd-aca2-632ed546d81f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="0d883c07-99f7-f7bc-a781-d631ea21be04" executionId="4c88ac89-d366-4bf6-a9f0-a0dad7584810" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="e0f5b1e0-8483-0f33-4d84-cb0a053756d5" executionId="e33862b2-f70c-4435-89f8-532b6ab36b48" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="003511df-08de-d3b5-fb7e-63e4c2ce02a8" executionId="434594b8-38e4-4571-a86e-40ebf95827a5" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="5ca2e206-8431-7a86-3815-f1be9d7eb802" executionId="31ca7e3c-d355-4571-853f-b6c73958d42a" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="a8180a95-c891-5fab-b49e-b61f77928bcb" executionId="20346c14-d14a-4a16-8ecf-f1219778c5ec" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="dd43984d-9e7b-7c0d-8795-a76c11cf5624" executionId="c21d3292-86a0-440d-8896-28e322f44b49" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="eaaeabdc-9558-7be8-5b24-f6aae3cfe24a" executionId="bd6f88fe-e495-4f89-adeb-44c8eea181bc" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="fab3bf72-6808-6942-53a0-357adc2a86a7" executionId="e1417394-56df-4b4f-a1f5-64f857fea548" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="d6e631d4-2015-175e-3741-5620d37e2c06" executionId="b309011c-3faf-43c0-af94-eabfe22f1086" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Results Not in a List" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="All Loaded Results" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Completed">
+    <Counters total="18" executed="18" passed="18" failed="0" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v4.0.1+0f7d528729 (64-bit .NET 10.0.0)
+[xUnit.net 00:00:00.14]   Discovering: Old8Lang.Tests
+[xUnit.net 00:00:00.38]   Discovered:  Old8Lang.Tests
+[xUnit.net 00:00:00.41]   Starting:    Old8Lang.Tests
+[编译信息] 编译成功
+[编译信息] 编译成功
+[编译信息] 编译成功
+[编译信息] 编译成功
+[xUnit.net 00:00:01.60]   Finished:    Old8Lang.Tests
+</StdOut>
+    </Output>
+  </ResultSummary>
+</TestRun>

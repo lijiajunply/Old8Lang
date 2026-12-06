@@ -1,0 +1,604 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="b039db0a-81d5-4f1a-ac13-e9c89df9f536" name="@lijiajundeMac-mini 2026-12-06 09:53:31" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-12-06T09:53:31.9788460+08:00" queuing="2026-12-06T09:53:31.9788460+08:00" start="2026-12-06T09:53:30.8218830+08:00" finish="2026-12-06T09:53:34.7849720+08:00" />
+  <TestSettings name="default" id="8a63810e-aee7-4845-96d9-b89183b6f705">
+    <Deployment runDeploymentRoot="_lijiajundeMac-mini_2026-12-06_09_53_31" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="9a7e5d39-5d30-4101-ac8b-69dff1d915e7" testId="60796eb0-25d0-075e-2183-9476a13168b8" testName="Old8Lang.Tests.Compiler.Functions.TypedClosureOptimizationTests.CapturedDelegate_PersistedDll_LoadAndIsolatedProcess(code: &quot;func make(n:int) -&gt; object {\n    f &lt;- (x:int) -&gt; &quot;···, expected: 1122)" computerName="lijiajundeMac-mini" duration="00:00:00.0517196" startTime="2026-12-06T09:53:32.0175420+08:00" endTime="2026-12-06T09:53:32.0692660+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="9a7e5d39-5d30-4101-ac8b-69dff1d915e7" />
+    <UnitTestResult executionId="6ffc25d1-4011-4b78-bb92-3c98be5f1ed4" testId="fe30f08d-64c4-ed65-45db-1745b873f53f" testName="Old8Lang.Tests.Compiler.ThreeModeAlignmentTests.Extern_ManagedLibAndCSharpDll_WorkAcrossAllThreeModes" computerName="lijiajundeMac-mini" duration="00:00:00.0269214" startTime="2026-12-06T09:53:34.6472040+08:00" endTime="2026-12-06T09:53:34.6741610+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="6ffc25d1-4011-4b78-bb92-3c98be5f1ed4" />
+    <UnitTestResult executionId="23a9ddb9-4de0-49f0-a711-78375b3ac5ed" testId="3fae97b7-74df-f210-84d9-b2a110983dfe" testName="Old8Lang.Tests.Compiler.Persistence.CliDllCompilationTests.AwaitInConditional_ControlledCompletionPreservesBothBranches(asynchronousContinuations: True)" computerName="lijiajundeMac-mini" duration="00:00:00.0153854" startTime="2026-12-06T09:53:34.6210340+08:00" endTime="2026-12-06T09:53:34.6372260+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="23a9ddb9-4de0-49f0-a711-78375b3ac5ed" />
+    <UnitTestResult executionId="b7c55f18-f92c-4175-998c-803c3703219e" testId="8d7fa603-c6ac-df59-c619-8e5828ed5afc" testName="Old8Lang.Tests.Compiler.Functions.TypedClosureOptimizationTests.CapturedDelegate_PersistedDll_LoadAndIsolatedProcess(code: &quot;func run() -&gt; int {\n    f &lt;- (x:int) -&gt; { return &quot;···, expected: 8)" computerName="lijiajundeMac-mini" duration="00:00:00.0503586" startTime="2026-12-06T09:53:32.1695900+08:00" endTime="2026-12-06T09:53:32.2199600+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="b7c55f18-f92c-4175-998c-803c3703219e" />
+    <UnitTestResult executionId="bd61bc47-3327-4ec6-a85c-853b5b398789" testId="dbdcebf7-89b9-7df4-3fcc-6932e83e5874" testName="Old8Lang.Tests.Compiler.Extern.ExternCompilerTests.CompileNativeDll_BatchImport_CompilesCorrectly" computerName="lijiajundeMac-mini" duration="00:00:00.0003040" startTime="2026-12-06T09:53:32.0062010+08:00" endTime="2026-12-06T09:53:32.0063780+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="bd61bc47-3327-4ec6-a85c-853b5b398789" />
+    <UnitTestResult executionId="9f4f2312-110d-4e97-9c62-e8def20fa1ad" testId="12fd1a0e-f25d-6a77-8702-cd64e7a54645" testName="Old8Lang.Tests.Interpreter.Modules.Extern.ManagedDllExternTests.ManagedExtern_NonExistentAssembly_ThrowsImportError" computerName="lijiajundeMac-mini" duration="00:00:00.0010153" startTime="2026-12-06T09:53:34.6836200+08:00" endTime="2026-12-06T09:53:34.6846140+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="9f4f2312-110d-4e97-9c62-e8def20fa1ad">
+      <Output>
+        <StdOut>执行异常: \x1b[31m[IMPORT_ERROR]\x1b[0m 无法加载 C# 程序集 'NonExistentAssembly_Old8_XYZ_12345': Could not load file or assembly 'NonExistentAssembly_Old8_XYZ_12345, Culture=neutral, PublicKeyToken=null'. The system cannot find the file specified.
+
+\x1b[34m时间:\x1b[0m 2026-12-06 09:53:34.684
+\x1b[34m请求ID:\x1b[0m b92d3f31-f11a-4578-bf9d-10fa768685dc
+\x1b[34m位置:\x1b[0m 0:0
+\x1b[34m上下文:\x1b[0m
+\x1b[34m  1\x1b[0m | 
+\x1b[34m  2\x1b[0m | extern "C#:NonExistentAssembly_Old8_XYZ_12345" SomeClass func DoWork() -&gt; void
+\x1b[34m  3\x1b[0m | 
+\x1b[32m建议:\x1b[0m 请检查模块名称和导入的符号是否正确
+
+堆栈跟踪:    at Old8Lang.ExternProviders.CSharpDllProvider.LoadFunctions(String source, List`1 functions, CallingConventionType defaultCallingConvention, VariateManager manager) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Runtime/ExternProviders/CSharpDllProvider.cs:line 44
+   at Old8Lang.AST.Visitor.InterpreterVisitor.VisitExternStatement(ExternStatement node) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Interpreter/Visitors/InterpreterVisitor.Statements.cs:line 1634
+   at Old8Lang.AST.Statement.ExternStatement.Accept[TResult](IVisitor`1 visitor) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Syntax/AST/Statements/ExternStatement.cs:line 214
+   at Old8Lang.AST.Visitor.InterpreterVisitor.ExecuteImports(BlockStatement node) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Interpreter/Visitors/InterpreterVisitor.Statements.cs:line 197
+   at Old8Lang.AST.Visitor.InterpreterVisitor.VisitBlockStatement(BlockStatement node) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Interpreter/Visitors/InterpreterVisitor.Statements.cs:line 157
+   at Old8Lang.AST.Statement.BlockStatement.Accept[TResult](IVisitor`1 visitor) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Syntax/AST/Statements/BlockStatement.cs:line 61
+   at Old8Lang.Tests.AstLegacyExtensions.Run(OldStatement statement, VariateManager manager) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/AstLegacyExtensions.cs:line 20
+   at Old8Lang.Tests.Interpreter.Modules.Core.ModuleImportTestBase.ExecuteCodeFile(String relativeFilePath) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/Interpreter/Modules/Core/ModuleImportTestBase.cs:line 124</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="080c5240-47ec-4fa0-a890-abddaeb8fe4c" testId="4f67c8e0-1937-1919-d73f-4b4b58fb07b4" testName="Old8Lang.Tests.Compiler.Extern.ExternCompilerTests.CompileNativeDll_Kernel32_CompilesAndExecutesCorrectly" computerName="lijiajundeMac-mini" duration="00:00:00.0000335" startTime="2026-12-06T09:53:32.0065900+08:00" endTime="2026-12-06T09:53:32.0066030+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="080c5240-47ec-4fa0-a890-abddaeb8fe4c" />
+    <UnitTestResult executionId="8133ccc9-a4ad-4ae5-9470-122d4bd70042" testId="ce4bcbcb-c731-5942-c276-4bd387cf6504" testName="Old8Lang.Tests.Compiler.Collections.Stage4CollectionOptimizationTests.DynamicCollections_PersistedDllAndProcess(code: &quot;func next(calls:list) -&gt; int {\n    calls[0] &lt;- ca&quot;···)" computerName="lijiajundeMac-mini" duration="00:00:00.0751249" startTime="2026-12-06T09:53:31.4794690+08:00" endTime="2026-12-06T09:53:31.5508860+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="8133ccc9-a4ad-4ae5-9470-122d4bd70042" />
+    <UnitTestResult executionId="add316a1-20b3-474f-917e-1d9e711f1672" testId="c8adfdb2-439a-1239-2777-fc67cb053438" testName="Old8Lang.Tests.Compiler.Collections.Stage4CollectionOptimizationTests.DynamicCollections_PersistedDllAndProcess(code: &quot;func sumValues() -&gt; int {\n    items:list &lt;- {1, 2&quot;···)" computerName="lijiajundeMac-mini" duration="00:00:00.0542927" startTime="2026-12-06T09:53:31.8957060+08:00" endTime="2026-12-06T09:53:31.9499900+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="add316a1-20b3-474f-917e-1d9e711f1672" />
+    <UnitTestResult executionId="7d88c35e-46ea-4e18-8bce-3f7cece4109b" testId="f6e6651f-bd33-ecfa-c198-a6a47ca26ae8" testName="Old8Lang.Tests.Interpreter.Modules.Extern.ManagedDllExternTests.ManagedExtern_CustomDotNetDll_LoadsAndInvokesStaticMethods" computerName="lijiajundeMac-mini" duration="00:00:00.0035661" startTime="2026-12-06T09:53:34.6855800+08:00" endTime="2026-12-06T09:53:34.6887470+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="7d88c35e-46ea-4e18-8bce-3f7cece4109b" />
+    <UnitTestResult executionId="6fa4a932-f17f-46aa-802b-13991d8ad248" testId="0259b81a-395e-c654-3541-7fd346fb7499" testName="Old8Lang.Tests.Compiler.Functions.TypedClosureOptimizationTests.CapturedDelegate_PersistedDll_LoadAndIsolatedProcess(code: &quot;func runCaptured(n:int) -&gt; int {\n    f &lt;- (x:int)&quot;···, expected: 1250025000)" computerName="lijiajundeMac-mini" duration="00:00:00.0503173" startTime="2026-12-06T09:53:32.2666800+08:00" endTime="2026-12-06T09:53:32.3169530+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="6fa4a932-f17f-46aa-802b-13991d8ad248" />
+    <UnitTestResult executionId="4b6a8c59-0268-4cc4-be2b-6e6c692987f4" testId="88888faa-abf9-790b-c3ba-25eb6d4df526" testName="Old8Lang.Tests.Compiler.Functions.TypedClosureOptimizationTests.CapturedDelegate_PersistedDll_WritableEscapingCapture_PreservesState" computerName="lijiajundeMac-mini" duration="00:00:00.0485651" startTime="2026-12-06T09:53:32.4651230+08:00" endTime="2026-12-06T09:53:32.5136370+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="4b6a8c59-0268-4cc4-be2b-6e6c692987f4" />
+    <UnitTestResult executionId="d665f940-a3b4-4603-8aea-6b43bcb103ce" testId="9c32927e-77ab-b2f2-85dc-292beb38bf82" testName="Old8Lang.Tests.Compiler.Modules.Extern.NativeDllExternTests.ExecuteNativeDll_MultipleDlls_WorksCorrectly" computerName="lijiajundeMac-mini" duration="00:00:00.0000517" startTime="2026-12-06T09:53:32.5290170+08:00" endTime="2026-12-06T09:53:32.5290570+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="d665f940-a3b4-4603-8aea-6b43bcb103ce">
+      <Output>
+        <StdOut>跳过测试：仅在 Windows 平台上运行</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="413fd2e6-c650-4057-ace1-02e97ed9e3e9" testId="2424cf5e-16ac-21bb-3239-78b236e7e7d1" testName="Old8Lang.Tests.Parser.Statement.ExternStatementTests.ParseExternStatement_NativeDll_MultipleFunctions_ParsesSuccessfully" computerName="lijiajundeMac-mini" duration="00:00:00.0000534" startTime="2026-12-06T09:53:34.7651550+08:00" endTime="2026-12-06T09:53:34.7652040+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="413fd2e6-c650-4057-ace1-02e97ed9e3e9" />
+    <UnitTestResult executionId="94b97d3a-f065-4e7a-a86c-7b189a92eada" testId="497e3ea2-c7b9-d190-1671-d33f5a4f70b1" testName="Old8Lang.Tests.Compiler.Modules.Extern.NativeDllExternTests.ExecuteNativeDll_SingleFunctionImport_WorksCorrectly" computerName="lijiajundeMac-mini" duration="00:00:00.0000402" startTime="2026-12-06T09:53:32.5267630+08:00" endTime="2026-12-06T09:53:32.5268100+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="94b97d3a-f065-4e7a-a86c-7b189a92eada">
+      <Output>
+        <StdOut>跳过测试：仅在 Windows 平台上运行</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="f322c2f3-fac4-4962-b35d-5362764ca9f7" testId="854cab3d-1826-9b04-e282-1d739f8432ac" testName="Old8Lang.Tests.Compiler.Extern.ExternCompilerTests.CompileNativeDll_MsvcrtAbs_CompilesAndExecutesCorrectly" computerName="lijiajundeMac-mini" duration="00:00:00.0000420" startTime="2026-12-06T09:53:32.0064380+08:00" endTime="2026-12-06T09:53:32.0064540+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="f322c2f3-fac4-4962-b35d-5362764ca9f7" />
+    <UnitTestResult executionId="e10452cb-bb23-4dcc-8328-dbb6678a254f" testId="9b032151-fc22-8117-e8e6-3843718491e1" testName="Old8Lang.Tests.Compiler.Collections.Stage4CollectionOptimizationTests.DynamicCollections_PersistedDllAndProcess(code: &quot;sum:string &lt;- \&quot;\&quot;\nvalues:list &lt;- { \&quot;text\&quot; }\ns&quot;···)" computerName="lijiajundeMac-mini" duration="00:00:00.0515891" startTime="2026-12-06T09:53:31.6616620+08:00" endTime="2026-12-06T09:53:31.7132000+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="e10452cb-bb23-4dcc-8328-dbb6678a254f" />
+    <UnitTestResult executionId="0831fbdd-5375-416c-a504-90e7ffc2b879" testId="e3154cc7-29e9-4142-bb93-7a97d878c042" testName="Old8Lang.Tests.Interpreter.Modules.Extern.ManagedDllExternTests.ManagedExtern_SingleMethodImport_CallsSuccessfully" computerName="lijiajundeMac-mini" duration="00:00:00.0001981" startTime="2026-12-06T09:53:34.6846400+08:00" endTime="2026-12-06T09:53:34.6848350+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="0831fbdd-5375-416c-a504-90e7ffc2b879" />
+    <UnitTestResult executionId="632d8cab-4ba7-4e27-9db4-09b7ccdab64c" testId="5af0d4af-1ad1-ca84-885c-9796fb08fe98" testName="Old8Lang.Tests.Interpreter.Modules.Extern.NativeDllExternTests.ExecuteNativeDll_CallingConventions_WorksCorrectly" computerName="lijiajundeMac-mini" duration="00:00:00.0000776" startTime="2026-12-06T09:53:34.6753350+08:00" endTime="2026-12-06T09:53:34.6754060+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="632d8cab-4ba7-4e27-9db4-09b7ccdab64c">
+      <Output>
+        <StdOut>跳过测试：仅在 Windows 平台上运行</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="23fdb949-b8b8-4368-ab62-15425e98c0f8" testId="7b70fff0-8c21-adad-9e3b-56371e32e13a" testName="Old8Lang.Tests.Compiler.Modules.Extern.NativeDllExternTests.ExecuteNativeDll_MsvcrtAbs_ReturnsCorrectResults" computerName="lijiajundeMac-mini" duration="00:00:00.0000426" startTime="2026-12-06T09:53:32.5287000+08:00" endTime="2026-12-06T09:53:32.5287440+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="23fdb949-b8b8-4368-ab62-15425e98c0f8">
+      <Output>
+        <StdOut>跳过测试：仅在 Windows 平台上运行</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="1040b86c-d399-4493-8d34-60e0c35c6a21" testId="b2d55466-2389-204e-6d1a-71a8b9777155" testName="Old8Lang.Tests.Compiler.Collections.Stage4CollectionOptimizationTests.DynamicCollections_PersistedDllAndProcess(code: &quot;class Pair {\n    public a:int &lt;- 0\n    public b:&quot;···)" computerName="lijiajundeMac-mini" duration="00:00:00.0827112" startTime="2026-12-06T09:53:31.8129150+08:00" endTime="2026-12-06T09:53:31.8956050+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="1040b86c-d399-4493-8d34-60e0c35c6a21" />
+    <UnitTestResult executionId="66f9fdd3-b442-4cd8-b6b8-1101b21eef5f" testId="300bea99-82c2-981d-730e-abf14149d0f0" testName="Old8Lang.Tests.Compiler.Functions.TypedClosureOptimizationTests.CapturedDelegate_PersistedDll_LoadAndIsolatedProcess(code: &quot;func run(flag:bool) -&gt; int {\n    f &lt;- (x:int) -&gt; &quot;···, expected: 1520)" computerName="lijiajundeMac-mini" duration="00:00:00.0512227" startTime="2026-12-06T09:53:32.0693570+08:00" endTime="2026-12-06T09:53:32.1205710+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="66f9fdd3-b442-4cd8-b6b8-1101b21eef5f" />
+    <UnitTestResult executionId="aebd5945-3b3e-4acf-b07d-a1df983d1aaf" testId="52956d2a-8a57-371b-f048-0e9caad934c0" testName="Old8Lang.Tests.Compiler.Collections.Stage4CollectionOptimizationTests.DynamicCollections_PersistedDllAndProcess(code: &quot;sum:bool &lt;- false\nvalues:list &lt;- { true }\nsum &lt;-&quot;···)" computerName="lijiajundeMac-mini" duration="00:00:00.1295072" startTime="2026-12-06T09:53:31.3439140+08:00" endTime="2026-12-06T09:53:31.4756960+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="aebd5945-3b3e-4acf-b07d-a1df983d1aaf" />
+    <UnitTestResult executionId="c99820ba-d7bb-4e17-8988-33bb296fcd14" testId="03f0db53-0648-5ff3-2204-da8326f418ec" testName="Old8Lang.Tests.Interpreter.Modules.Extern.NativeDllExternTests.ExecuteNativeDll_MixedConventions_WorksCorrectly" computerName="lijiajundeMac-mini" duration="00:00:00.0000565" startTime="2026-12-06T09:53:34.6754340+08:00" endTime="2026-12-06T09:53:34.6754890+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="c99820ba-d7bb-4e17-8988-33bb296fcd14">
+      <Output>
+        <StdOut>跳过测试：仅在 Windows 平台上运行</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="e0634106-7915-45b8-8f74-d88a95f04a0d" testId="b6fd8df5-d4eb-bc2b-0e8e-59282b8cf179" testName="Old8Lang.Tests.Compiler.Modules.Extern.NativeDllExternTests.ExecuteNativeDll_LibcAbs_ReturnsCorrectResults" computerName="lijiajundeMac-mini" duration="00:00:00.0112139" startTime="2026-12-06T09:53:32.5139670+08:00" endTime="2026-12-06T09:53:32.5254990+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="e0634106-7915-45b8-8f74-d88a95f04a0d" />
+    <UnitTestResult executionId="2581ef9a-b6c0-45d8-813f-f46c78524056" testId="96811bc1-d714-487a-9cf4-04b03e1c6726" testName="Old8Lang.Tests.Interpreter.Modules.Extern.NativeDllExternTests.ExecuteNativeDll_LibcAbs_ReturnsCorrectResults" computerName="lijiajundeMac-mini" duration="00:00:00.0009332" startTime="2026-12-06T09:53:34.6743870+08:00" endTime="2026-12-06T09:53:34.6753100+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="2581ef9a-b6c0-45d8-813f-f46c78524056" />
+    <UnitTestResult executionId="df8e463c-0980-4564-ac46-308f48940648" testId="dc31330a-9757-33d8-49cc-9648220fb138" testName="Old8Lang.Tests.Compiler.Collections.Stage4CollectionOptimizationTests.DynamicCollections_PersistedDllAndProcess(code: &quot;sum:int &lt;- 0\nvalues:list &lt;- { 3 }\nsum &lt;- values.&quot;···)" computerName="lijiajundeMac-mini" duration="00:00:00.0504004" startTime="2026-12-06T09:53:31.5512830+08:00" endTime="2026-12-06T09:53:31.6013300+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="df8e463c-0980-4564-ac46-308f48940648" />
+    <UnitTestResult executionId="c0684837-5bcd-4c0e-9eb1-c38db7d6a32b" testId="2cb8dff5-de66-9a0c-7c01-e9d7cf769914" testName="Old8Lang.Tests.Compiler.Persistence.CliDllCompilationTests.CompileToDll_AssemblyLoadContext_ExecutesFunctionsClassesAndClosures" computerName="lijiajundeMac-mini" duration="00:00:00.0151902" startTime="2026-12-06T09:53:32.5302080+08:00" endTime="2026-12-06T09:53:32.5441740+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="c0684837-5bcd-4c0e-9eb1-c38db7d6a32b" />
+    <UnitTestResult executionId="04e02b28-1671-4d4a-9db3-63e793f3aa83" testId="976c43f4-9ce5-4262-0037-ea4291f14ec5" testName="Old8Lang.Tests.Interpreter.Modules.Extern.ManagedDllExternTests.ManagedExtern_NonExistentMethod_ThrowsInvalidOperationError" computerName="lijiajundeMac-mini" duration="00:00:00.0002967" startTime="2026-12-06T09:53:34.7636760+08:00" endTime="2026-12-06T09:53:34.7639700+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="04e02b28-1671-4d4a-9db3-63e793f3aa83">
+      <Output>
+        <StdOut>执行异常: \x1b[31m[INVALID_OPERATION_ERROR]\x1b[0m 在类型 'Math' 中找不到方法 'NonExistentMethod_Old8'
+\x1b[34m时间:\x1b[0m 2026-12-06 09:53:34.763
+\x1b[34m请求ID:\x1b[0m d226eb8e-5407-4280-b4f4-2633763bb22b
+\x1b[34m位置:\x1b[0m 0:0
+\x1b[34m上下文:\x1b[0m
+\x1b[34m  1\x1b[0m | 
+\x1b[34m  2\x1b[0m | extern "C#:System" Math func NonExistentMethod_Old8(x:double) -&gt; double
+\x1b[34m  3\x1b[0m | 
+\x1b[32m建议:\x1b[0m 请检查操作是否合法
+
+堆栈跟踪:    at Old8Lang.ExternProviders.CSharpDllProvider.LoadFunctions(String source, List`1 functions, CallingConventionType defaultCallingConvention, VariateManager manager) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Runtime/ExternProviders/CSharpDllProvider.cs:line 68
+   at Old8Lang.AST.Visitor.InterpreterVisitor.VisitExternStatement(ExternStatement node) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Interpreter/Visitors/InterpreterVisitor.Statements.cs:line 1634
+   at Old8Lang.AST.Statement.ExternStatement.Accept[TResult](IVisitor`1 visitor) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Syntax/AST/Statements/ExternStatement.cs:line 214
+   at Old8Lang.AST.Visitor.InterpreterVisitor.ExecuteImports(BlockStatement node) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Interpreter/Visitors/InterpreterVisitor.Statements.cs:line 197
+   at Old8Lang.AST.Visitor.InterpreterVisitor.VisitBlockStatement(BlockStatement node) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Interpreter/Visitors/InterpreterVisitor.Statements.cs:line 157
+   at Old8Lang.AST.Statement.BlockStatement.Accept[TResult](IVisitor`1 visitor) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Syntax/AST/Statements/BlockStatement.cs:line 61
+   at Old8Lang.Tests.AstLegacyExtensions.Run(OldStatement statement, VariateManager manager) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/AstLegacyExtensions.cs:line 20
+   at Old8Lang.Tests.Interpreter.Modules.Core.ModuleImportTestBase.ExecuteCodeFile(String relativeFilePath) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/Interpreter/Modules/Core/ModuleImportTestBase.cs:line 124</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="441da1ad-1f82-4e3d-a493-1f5a8a33807f" testId="44c74bc5-a976-db93-f7f8-82ba0f0617ea" testName="Old8Lang.Tests.Compiler.Collections.Stage4CollectionOptimizationTests.DynamicCollections_PersistedDllAndProcess(code: &quot;func value() -&gt; object { return 3 }\nfunc sum() -&gt;&quot;···)" computerName="lijiajundeMac-mini" duration="00:00:00.0483281" startTime="2026-12-06T09:53:31.7132920+08:00" endTime="2026-12-06T09:53:31.7615990+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="441da1ad-1f82-4e3d-a493-1f5a8a33807f" />
+    <UnitTestResult executionId="f10627a8-0bc6-4a0c-acfe-89c02d0ffbc3" testId="7f86f385-16bd-f7e8-00e3-3ba9c0dda779" testName="Old8Lang.Tests.Interpreter.Modules.Extern.NativeDllExternTests.ExecuteNativeDll_NonExistentFunction_ThrowsException" computerName="lijiajundeMac-mini" duration="00:00:00.0000289" startTime="2026-12-06T09:53:34.6755090+08:00" endTime="2026-12-06T09:53:34.6755240+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="f10627a8-0bc6-4a0c-acfe-89c02d0ffbc3">
+      <Output>
+        <StdOut>跳过测试：仅在 Windows 平台上运行</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="2408a485-9042-4f2f-9265-20930617104a" testId="fe4cbc25-9606-3f55-6edf-316ca424a07c" testName="Old8Lang.Tests.Compiler.Extern.ExternCompilerTests.CompileNativeDll_MultipleDlls_CompilesCorrectly" computerName="lijiajundeMac-mini" duration="00:00:00.0000370" startTime="2026-12-06T09:53:32.0064920+08:00" endTime="2026-12-06T09:53:32.0065060+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="2408a485-9042-4f2f-9265-20930617104a" />
+    <UnitTestResult executionId="0dfa9352-c495-4aad-83c3-c7d8771d4a84" testId="45b679af-22f2-742f-41c2-3c0b379a28dd" testName="Old8Lang.Tests.Interpreter.Modules.Extern.NativeDllExternTests.ExecuteNativeDll_SingleFunctionImport_WorksCorrectly" computerName="lijiajundeMac-mini" duration="00:00:00.0000341" startTime="2026-12-06T09:53:34.6758980+08:00" endTime="2026-12-06T09:53:34.6759150+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="0dfa9352-c495-4aad-83c3-c7d8771d4a84">
+      <Output>
+        <StdOut>跳过测试：仅在 Windows 平台上运行</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="747a5aa4-0c88-4d31-a5f7-31462a0d0494" testId="cf225161-e285-5411-3905-67aeaa11d7ac" testName="Old8Lang.Tests.Compiler.Persistence.CliDllCompilationTests.CompileToDll_StandaloneDotnetProcess_ExecutesAndPrintsExpectedOutput" computerName="lijiajundeMac-mini" duration="00:00:00.0540557" startTime="2026-12-06T09:53:33.1971000+08:00" endTime="2026-12-06T09:53:33.2510970+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="747a5aa4-0c88-4d31-a5f7-31462a0d0494" />
+    <UnitTestResult executionId="e8fd4fb2-c6ee-45be-9b31-52a1cd1edfe9" testId="89e8d155-3d16-c642-ee6d-8088f9e7538f" testName="Old8Lang.Tests.Interpreter.Modules.Extern.NativeDllExternTests.ExecuteNativeDll_MultipleDlls_WorksCorrectly" computerName="lijiajundeMac-mini" duration="00:00:00.0000510" startTime="2026-12-06T09:53:34.6759380+08:00" endTime="2026-12-06T09:53:34.6759540+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="e8fd4fb2-c6ee-45be-9b31-52a1cd1edfe9">
+      <Output>
+        <StdOut>跳过测试：仅在 Windows 平台上运行</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="15021f72-a26d-4d89-87f9-7487c123b0be" testId="78decf75-6b0f-8f9a-eb1b-9ae94117a96b" testName="Old8Lang.Tests.Compiler.Extern.ExternCompilerTests.CompileNativeDll_LibcAbs_CompilesAndExecutesCorrectly" computerName="lijiajundeMac-mini" duration="00:00:00.0107867" startTime="2026-12-06T09:53:32.0066380+08:00" endTime="2026-12-06T09:53:32.0174090+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="15021f72-a26d-4d89-87f9-7487c123b0be" />
+    <UnitTestResult executionId="d8dd8dd4-6bcc-4c96-98a3-0854f6490f70" testId="69e8c436-44df-b761-5d9d-2d5a52a4f25b" testName="Old8Lang.Tests.Compiler.Functions.TypedClosureOptimizationTests.CapturedDelegate_PersistedDll_LoadAndIsolatedProcess(code: &quot;func choose() -&gt; function { return (x:int) -&gt; { re&quot;···, expected: 1)" computerName="lijiajundeMac-mini" duration="00:00:00.0488731" startTime="2026-12-06T09:53:32.1211700+08:00" endTime="2026-12-06T09:53:32.1695070+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="d8dd8dd4-6bcc-4c96-98a3-0854f6490f70" />
+    <UnitTestResult executionId="b37789ac-b8a2-42f8-8063-e3f9550a0f3c" testId="eae1c5ca-cbcc-db4c-4688-c8f8ec9a912d" testName="Old8Lang.Tests.Interpreter.Modules.Extern.NativeDllExternTests.ExecuteNativeDll_Kernel32ThreadProcess_ReturnsIds" computerName="lijiajundeMac-mini" duration="00:00:00.0000731" startTime="2026-12-06T09:53:34.6758460+08:00" endTime="2026-12-06T09:53:34.6758680+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="b37789ac-b8a2-42f8-8063-e3f9550a0f3c">
+      <Output>
+        <StdOut>跳过测试：仅在 Windows 平台上运行</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="58e34465-4ed9-457b-aefc-eea25726f68d" testId="5e2dce72-14b9-e1be-01dd-16240dbb2671" testName="Old8Lang.Tests.Interpreter.Modules.Extern.NativeDllExternTests.ExecuteNativeDll_BatchImport_WorksCorrectly" computerName="lijiajundeMac-mini" duration="00:00:00.0000508" startTime="2026-12-06T09:53:34.6759810+08:00" endTime="2026-12-06T09:53:34.6759970+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="58e34465-4ed9-457b-aefc-eea25726f68d">
+      <Output>
+        <StdOut>跳过测试：仅在 Windows 平台上运行</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="c7b5305a-ca2f-41d7-b58c-fedda9dff618" testId="bbc8726a-3599-6266-2afe-c1421e1b1b62" testName="Old8Lang.Tests.Compiler.Functions.TypedClosureOptimizationTests.TypedLocalClosure_PersistedDll_CompilesAndExecutesInIsolatedProcess" computerName="lijiajundeMac-mini" duration="00:00:00.0501370" startTime="2026-12-06T09:53:32.4148900+08:00" endTime="2026-12-06T09:53:32.4649710+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="c7b5305a-ca2f-41d7-b58c-fedda9dff618" />
+    <UnitTestResult executionId="53b80675-47df-4f83-bc93-71fa4437dfa1" testId="79bfd039-bffc-a76b-b0a0-6917e692416f" testName="Old8Lang.Tests.Compiler.Modules.Extern.NativeDllExternTests.ExecuteNativeDll_NonExistentFunction_ThrowsException" computerName="lijiajundeMac-mini" duration="00:00:00.0000409" startTime="2026-12-06T09:53:32.5266390+08:00" endTime="2026-12-06T09:53:32.5266950+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="53b80675-47df-4f83-bc93-71fa4437dfa1">
+      <Output>
+        <StdOut>跳过测试：仅在 Windows 平台上运行</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="706a96e2-bcaf-4b31-9a97-1b44e650a550" testId="599f1f4c-c5d9-edde-bb4e-b41872b435d4" testName="Old8Lang.Tests.Interpreter.Modules.Extern.ManagedDllExternTests.ManagedExtern_CsAndCSharpPrefixes_EquivalentToCSharpColon" computerName="lijiajundeMac-mini" duration="00:00:00.0071259" startTime="2026-12-06T09:53:34.6764440+08:00" endTime="2026-12-06T09:53:34.6835890+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="706a96e2-bcaf-4b31-9a97-1b44e650a550" />
+    <UnitTestResult executionId="7a7b3da7-9252-4353-8a9c-3d2dd9d1f086" testId="bedcaa10-c6a0-2826-9806-87525e106227" testName="Old8Lang.Tests.Interpreter.Modules.Extern.ManagedDllExternTests.ManagedExtern_NamedArguments_BindsParametersByName" computerName="lijiajundeMac-mini" duration="00:00:00.0002074" startTime="2026-12-06T09:53:34.6887760+08:00" endTime="2026-12-06T09:53:34.6889690+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="7a7b3da7-9252-4353-8a9c-3d2dd9d1f086" />
+    <UnitTestResult executionId="781e5165-5e75-473e-b3d2-e0e55695d7de" testId="6c3d46ea-14c4-9d02-6f79-6b22c167b781" testName="Old8Lang.Tests.Compiler.Modules.Extern.NativeDllExternTests.ExecuteNativeDll_Kernel32ThreadProcess_ReturnsIds" computerName="lijiajundeMac-mini" duration="00:00:00.0000734" startTime="2026-12-06T09:53:32.5287990+08:00" endTime="2026-12-06T09:53:32.5288420+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="781e5165-5e75-473e-b3d2-e0e55695d7de">
+      <Output>
+        <StdOut>跳过测试：仅在 Windows 平台上运行</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="cc7b1369-860b-4a97-aee6-94508c65a467" testId="8a5d80c4-0b88-82ad-dcef-e9ab938af6a5" testName="Old8Lang.Tests.Compiler.Modules.Extern.NativeDllExternTests.ExecuteNativeDll_NonExistentDll_ThrowsException" computerName="lijiajundeMac-mini" duration="00:00:00.0026246" startTime="2026-12-06T09:53:32.5268660+08:00" endTime="2026-12-06T09:53:32.5285060+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="cc7b1369-860b-4a97-aee6-94508c65a467">
+      <Output>
+        <StdOut>执行异常: \x1b[31m[INVALID_OPERATION_ERROR]\x1b[0m 无法加载 DLL 'nonexistent_library.dll': Unable to load shared library 'nonexistent_library.dll' or one of its dependencies. In order to help diagnose loading problems, consider setting the DYLD_PRINT_LIBRARIES environment variable: 
+dlopen(nonexistent_library.dll, 0x0001): tried: 'nonexistent_library.dll' (no such file), '/System/Volumes/Preboot/Cryptexes/OSnonexistent_library.dll' (no such file), '/usr/lib/nonexistent_library.dll' (no such file, not in dyld cache), 'nonexistent_library.dll' (no such file)
+
+\x1b[34m时间:\x1b[0m 2026-12-06 09:53:32.526
+\x1b[34m请求ID:\x1b[0m 99b62582-5a33-4f7c-9295-6878c7474232
+\x1b[34m位置:\x1b[0m 0:0
+\x1b[34m上下文:\x1b[0m
+\x1b[34m  1\x1b[0m | 
+\x1b[34m  2\x1b[0m | extern "nonexistent_library.dll" func test() -&gt; void
+\x1b[34m  3\x1b[0m | 
+\x1b[32m建议:\x1b[0m 请检查操作是否合法
+
+堆栈跟踪:    at Old8Lang.ExternProviders.NativeDllProvider.LoadFunctions(String source, List`1 functions, CallingConventionType defaultCallingConvention, VariateManager manager) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Runtime/ExternProviders/NativeDllProvider.cs:line 55
+   at Old8Lang.AST.Visitor.InterpreterVisitor.VisitExternStatement(ExternStatement node) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Interpreter/Visitors/InterpreterVisitor.Statements.cs:line 1634
+   at Old8Lang.AST.Statement.ExternStatement.Accept[TResult](IVisitor`1 visitor) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Syntax/AST/Statements/ExternStatement.cs:line 214
+   at Old8Lang.AST.Visitor.InterpreterVisitor.ExecuteImports(BlockStatement node) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Interpreter/Visitors/InterpreterVisitor.Statements.cs:line 197
+   at Old8Lang.AST.Visitor.InterpreterVisitor.VisitBlockStatement(BlockStatement node) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Interpreter/Visitors/InterpreterVisitor.Statements.cs:line 157
+   at Old8Lang.AST.Statement.BlockStatement.Accept[TResult](IVisitor`1 visitor) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Syntax/AST/Statements/BlockStatement.cs:line 61
+   at Old8Lang.Tests.AstLegacyExtensions.Run(OldStatement statement, VariateManager manager) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/AstLegacyExtensions.cs:line 20
+   at Old8Lang.Tests.Interpreter.Modules.Core.ModuleImportTestBase.ExecuteCodeFile(String relativeFilePath) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/Interpreter/Modules/Core/ModuleImportTestBase.cs:line 124</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="20869107-6f0d-4f22-9d85-48c78242de21" testId="fb5e51de-e154-18cd-ad10-e9d1613b0490" testName="Old8Lang.Tests.Compiler.Persistence.CliDllCompilationTests.CompileToDll_StandardLibraryCalls_WorkInStandaloneDotnetProcess" computerName="lijiajundeMac-mini" duration="00:00:00.0578905" startTime="2026-12-06T09:53:33.1390600+08:00" endTime="2026-12-06T09:53:33.1969260+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="20869107-6f0d-4f22-9d85-48c78242de21" />
+    <UnitTestResult executionId="5a72aefc-4ece-4768-ab2a-dfdc8b1bb1f2" testId="c02a5b7a-9cae-4f42-c02f-c7a179a5ab54" testName="Old8Lang.Tests.Compiler.Collections.Stage4CollectionOptimizationTests.DynamicCollections_PersistedDllAndProcess(code: &quot;func run() -&gt; void {\n    values:list &lt;- {1.0, 1.0&quot;···)" computerName="lijiajundeMac-mini" duration="00:00:00.0511439" startTime="2026-12-06T09:53:31.7616950+08:00" endTime="2026-12-06T09:53:31.8128160+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="5a72aefc-4ece-4768-ab2a-dfdc8b1bb1f2" />
+    <UnitTestResult executionId="43e43285-b603-42da-9337-e8b7249471c0" testId="8fac5797-de32-8886-2f5f-5e6d3e9f6981" testName="Old8Lang.Tests.Interpreter.Modules.Extern.ManagedDllExternTests.ManagedExtern_NonExistentType_ThrowsInvalidOperationError" computerName="lijiajundeMac-mini" duration="00:00:00.0741742" startTime="2026-12-06T09:53:34.6889910+08:00" endTime="2026-12-06T09:53:34.7631690+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="43e43285-b603-42da-9337-e8b7249471c0">
+      <Output>
+        <StdOut>执行异常: \x1b[31m[INVALID_OPERATION_ERROR]\x1b[0m 在程序集 'System' 中找不到类型 'NonExistentType_Old8_XYZ'
+\x1b[34m时间:\x1b[0m 2026-12-06 09:53:34.762
+\x1b[34m请求ID:\x1b[0m 95d6ac7f-5c1a-4d00-b625-62d7783bc74e
+\x1b[34m位置:\x1b[0m 0:0
+\x1b[34m上下文:\x1b[0m
+\x1b[34m  1\x1b[0m | 
+\x1b[34m  2\x1b[0m | extern "C#:System" NonExistentType_Old8_XYZ func Foo() -&gt; void
+\x1b[34m  3\x1b[0m | 
+\x1b[32m建议:\x1b[0m 请检查操作是否合法
+
+堆栈跟踪:    at Old8Lang.ExternProviders.CSharpDllProvider.LoadFunctions(String source, List`1 functions, CallingConventionType defaultCallingConvention, VariateManager manager) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Runtime/ExternProviders/CSharpDllProvider.cs:line 52
+   at Old8Lang.AST.Visitor.InterpreterVisitor.VisitExternStatement(ExternStatement node) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Interpreter/Visitors/InterpreterVisitor.Statements.cs:line 1634
+   at Old8Lang.AST.Statement.ExternStatement.Accept[TResult](IVisitor`1 visitor) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Syntax/AST/Statements/ExternStatement.cs:line 214
+   at Old8Lang.AST.Visitor.InterpreterVisitor.ExecuteImports(BlockStatement node) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Interpreter/Visitors/InterpreterVisitor.Statements.cs:line 197
+   at Old8Lang.AST.Visitor.InterpreterVisitor.VisitBlockStatement(BlockStatement node) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Interpreter/Visitors/InterpreterVisitor.Statements.cs:line 157
+   at Old8Lang.AST.Statement.BlockStatement.Accept[TResult](IVisitor`1 visitor) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Syntax/AST/Statements/BlockStatement.cs:line 61
+   at Old8Lang.Tests.AstLegacyExtensions.Run(OldStatement statement, VariateManager manager) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/AstLegacyExtensions.cs:line 20
+   at Old8Lang.Tests.Interpreter.Modules.Core.ModuleImportTestBase.ExecuteCodeFile(String relativeFilePath) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/Interpreter/Modules/Core/ModuleImportTestBase.cs:line 124</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="1e47e20f-a09f-432d-b87a-7e1b1b892e76" testId="e9521c85-3ea0-413b-74c2-66d9b742fcab" testName="Old8Lang.Tests.Compiler.Persistence.CliDllCompilationTests.AwaitInConditional_ControlledCompletionPreservesBothBranches(asynchronousContinuations: False)" computerName="lijiajundeMac-mini" duration="00:00:00.0089716" startTime="2026-12-06T09:53:34.6374440+08:00" endTime="2026-12-06T09:53:34.6465260+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="1e47e20f-a09f-432d-b87a-7e1b1b892e76" />
+    <UnitTestResult executionId="e908bbc6-cef5-4122-81d0-5ef8e791d95c" testId="83f276fe-b780-da3a-f127-3132612b1258" testName="Old8Lang.Tests.Compiler.Modules.Extern.NativeDllExternTests.ExecuteNativeDll_MixedConventions_WorksCorrectly" computerName="lijiajundeMac-mini" duration="00:00:00.0000715" startTime="2026-12-06T09:53:32.5285870+08:00" endTime="2026-12-06T09:53:32.5286380+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="e908bbc6-cef5-4122-81d0-5ef8e791d95c">
+      <Output>
+        <StdOut>跳过测试：仅在 Windows 平台上运行</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="60a36f54-b805-4aed-9909-fa1442b4e267" testId="e7583147-83ad-b7ae-b33c-635ef01071ec" testName="Old8Lang.Tests.Compiler.Modules.Extern.NativeDllExternTests.ExecuteNativeDll_CallingConventions_WorksCorrectly" computerName="lijiajundeMac-mini" duration="00:00:00.0000815" startTime="2026-12-06T09:53:32.5289100+08:00" endTime="2026-12-06T09:53:32.5289660+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="60a36f54-b805-4aed-9909-fa1442b4e267">
+      <Output>
+        <StdOut>跳过测试：仅在 Windows 平台上运行</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="d6e2835e-a22a-4d4a-aa74-715e8b26b774" testId="cdfa7484-8659-a86a-063f-39f90f2158d9" testName="Old8Lang.Tests.Compiler.Functions.TypedClosureOptimizationTests.CapturedDelegate_PersistedDll_LoadAndIsolatedProcess(code: &quot;func run() -&gt; int {\n    f &lt;- (x:int, y:int) -&gt; { &quot;···, expected: 34)" computerName="lijiajundeMac-mini" duration="00:00:00.0464794" startTime="2026-12-06T09:53:32.2201150+08:00" endTime="2026-12-06T09:53:32.2665370+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="d6e2835e-a22a-4d4a-aa74-715e8b26b774" />
+    <UnitTestResult executionId="384b01e1-98f5-4d90-a691-8013cb40bf6a" testId="746b4e82-c62c-5dc1-7ea7-840a72d913ec" testName="Old8Lang.Tests.Interpreter.Modules.Extern.NativeDllExternTests.ExecuteNativeDll_NonExistentDll_ThrowsException" computerName="lijiajundeMac-mini" duration="00:00:00.0005471" startTime="2026-12-06T09:53:34.6760200+08:00" endTime="2026-12-06T09:53:34.6763870+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="384b01e1-98f5-4d90-a691-8013cb40bf6a">
+      <Output>
+        <StdOut>执行异常: \x1b[31m[INVALID_OPERATION_ERROR]\x1b[0m 无法加载 DLL 'nonexistent_library.dll': Unable to load shared library 'nonexistent_library.dll' or one of its dependencies. In order to help diagnose loading problems, consider setting the DYLD_PRINT_LIBRARIES environment variable: 
+dlopen(nonexistent_library.dll, 0x0001): tried: 'nonexistent_library.dll' (no such file), '/System/Volumes/Preboot/Cryptexes/OSnonexistent_library.dll' (no such file), '/usr/lib/nonexistent_library.dll' (no such file, not in dyld cache), 'nonexistent_library.dll' (no such file)
+
+\x1b[34m时间:\x1b[0m 2026-12-06 09:53:34.676
+\x1b[34m请求ID:\x1b[0m f92610f6-2d05-4908-b337-7d7db5017aea
+\x1b[34m位置:\x1b[0m 0:0
+\x1b[34m上下文:\x1b[0m
+\x1b[34m  1\x1b[0m | 
+\x1b[34m  2\x1b[0m | extern "nonexistent_library.dll" func test() -&gt; void
+\x1b[34m  3\x1b[0m | 
+\x1b[32m建议:\x1b[0m 请检查操作是否合法
+
+堆栈跟踪:    at Old8Lang.ExternProviders.NativeDllProvider.LoadFunctions(String source, List`1 functions, CallingConventionType defaultCallingConvention, VariateManager manager) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Runtime/ExternProviders/NativeDllProvider.cs:line 55
+   at Old8Lang.AST.Visitor.InterpreterVisitor.VisitExternStatement(ExternStatement node) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Interpreter/Visitors/InterpreterVisitor.Statements.cs:line 1634
+   at Old8Lang.AST.Statement.ExternStatement.Accept[TResult](IVisitor`1 visitor) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Syntax/AST/Statements/ExternStatement.cs:line 214
+   at Old8Lang.AST.Visitor.InterpreterVisitor.ExecuteImports(BlockStatement node) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Interpreter/Visitors/InterpreterVisitor.Statements.cs:line 197
+   at Old8Lang.AST.Visitor.InterpreterVisitor.VisitBlockStatement(BlockStatement node) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Interpreter/Visitors/InterpreterVisitor.Statements.cs:line 157
+   at Old8Lang.AST.Statement.BlockStatement.Accept[TResult](IVisitor`1 visitor) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Syntax/AST/Statements/BlockStatement.cs:line 61
+   at Old8Lang.Tests.AstLegacyExtensions.Run(OldStatement statement, VariateManager manager) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/AstLegacyExtensions.cs:line 20
+   at Old8Lang.Tests.Interpreter.Modules.Core.ModuleImportTestBase.ExecuteCodeFile(String relativeFilePath) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/Interpreter/Modules/Core/ModuleImportTestBase.cs:line 124</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="369f16e0-c649-4493-af0b-25863afab00d" testId="48eb0604-ac2c-6b7d-130d-f5e52316754c" testName="Old8Lang.Tests.Compiler.Functions.TypedClosureOptimizationTests.CapturedDelegate_PersistedDll_LoadAndIsolatedProcess(code: &quot;func run(flag:bool) -&gt; object {\n    f &lt;- (x:int) &quot;···, expected: 1)" computerName="lijiajundeMac-mini" duration="00:00:00.0497813" startTime="2026-12-06T09:53:32.3650020+08:00" endTime="2026-12-06T09:53:32.4147330+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="369f16e0-c649-4493-af0b-25863afab00d" />
+    <UnitTestResult executionId="249a75f7-73a4-4f0b-931e-a8ab8923ce82" testId="be6f63d3-0ec1-95e1-91b0-fb470b54da76" testName="Old8Lang.Tests.Interpreter.Modules.Extern.ManagedDllExternTests.ManagedExtern_AliasImport_CallsByAlias" computerName="lijiajundeMac-mini" duration="00:00:00.0003045" startTime="2026-12-06T09:53:34.6848550+08:00" endTime="2026-12-06T09:53:34.6851520+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="249a75f7-73a4-4f0b-931e-a8ab8923ce82" />
+    <UnitTestResult executionId="e204937b-50f2-4be3-972f-d3b203432e6c" testId="371fb68d-92c4-aef2-efdd-f4b0c7f2fc92" testName="Old8Lang.Tests.Compiler.Persistence.CliDllCompilationTests.BuildDllCommand_CliEndToEnd_GeneratesRunnableDll" computerName="lijiajundeMac-mini" duration="00:00:00.5946455" startTime="2026-12-06T09:53:32.5442780+08:00" endTime="2026-12-06T09:53:33.1388980+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="e204937b-50f2-4be3-972f-d3b203432e6c" />
+    <UnitTestResult executionId="64615e54-1f9a-4051-bd03-4bd3cf1b4a9a" testId="306f9c36-dae1-979c-14c4-0975c00105d7" testName="Old8Lang.Tests.Compiler.Collections.Stage4CollectionOptimizationTests.DynamicCollections_PersistedDllAndProcess(code: &quot;class Bag {\n    public func Add(v:int) -&gt; int { r&quot;···)" computerName="lijiajundeMac-mini" duration="00:00:00.0601149" startTime="2026-12-06T09:53:31.6014360+08:00" endTime="2026-12-06T09:53:31.6615440+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="64615e54-1f9a-4051-bd03-4bd3cf1b4a9a" />
+    <UnitTestResult executionId="8bfb28f3-9711-4f29-9466-bbcc172bc160" testId="69faf92e-fd6b-372d-52f8-5bd2c54b3a59" testName="Old8Lang.Tests.Parser.Statement.ExternStatementTests.ParseExternStatement_NativeDll_SingleFunction_ParsesSuccessfully" computerName="lijiajundeMac-mini" duration="00:00:00.0010627" startTime="2026-12-06T09:53:34.7640670+08:00" endTime="2026-12-06T09:53:34.7651350+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="8bfb28f3-9711-4f29-9466-bbcc172bc160" />
+    <UnitTestResult executionId="6bb8e06d-eca1-4245-8d06-08d737d39558" testId="bd014b84-4a9d-0ac6-dcfd-5b5ef49d72f4" testName="Old8Lang.Tests.Compiler.Collections.Stage4CollectionOptimizationTests.DynamicCollections_PersistedDllAndProcess(code: &quot;sum:double &lt;- 0.0\nvalues:list &lt;- { 3.5 }\nsum &lt;- &quot;···)" computerName="lijiajundeMac-mini" duration="00:00:00.0554625" startTime="2026-12-06T09:53:31.9681280+08:00" endTime="2026-12-06T09:53:32.0054930+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="6bb8e06d-eca1-4245-8d06-08d737d39558" />
+    <UnitTestResult executionId="14b47cd6-7e1f-4286-ba9b-05f6932c9d0a" testId="f1e15c92-7e0c-725b-2c39-6204e16c1c76" testName="Old8Lang.Tests.Interpreter.Modules.Extern.NativeDllExternTests.ExecuteNativeDll_MsvcrtAbs_ReturnsCorrectResults" computerName="lijiajundeMac-mini" duration="00:00:00.0000819" startTime="2026-12-06T09:53:34.6742480+08:00" endTime="2026-12-06T09:53:34.6743520+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="14b47cd6-7e1f-4286-ba9b-05f6932c9d0a">
+      <Output>
+        <StdOut>跳过测试：仅在 Windows 平台上运行</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="f27df71e-0ef5-4c30-a247-fc422c60f228" testId="2a17b80b-b37f-f69c-0ddd-5597c80f404f" testName="Old8Lang.Tests.Compiler.Functions.TypedClosureOptimizationTests.CapturedDelegate_PersistedDll_LoadAndIsolatedProcess(code: &quot;func run() -&gt; int {\n    f &lt;- (a:int, b:int, c:int&quot;···, expected: 36)" computerName="lijiajundeMac-mini" duration="00:00:00.0477961" startTime="2026-12-06T09:53:32.3170790+08:00" endTime="2026-12-06T09:53:32.3648460+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="f27df71e-0ef5-4c30-a247-fc422c60f228" />
+    <UnitTestResult executionId="cd8faf90-aa8a-48e0-b474-18bea15502aa" testId="5ce24939-c3ac-d9be-4d48-a7e6cdd9ffbf" testName="Old8Lang.Tests.Compiler.Modules.Extern.NativeDllExternTests.ExecuteNativeDll_BatchImport_WorksCorrectly" computerName="lijiajundeMac-mini" duration="00:00:00.0003270" startTime="2026-12-06T09:53:32.5261890+08:00" endTime="2026-12-06T09:53:32.5264980+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="cd8faf90-aa8a-48e0-b474-18bea15502aa">
+      <Output>
+        <StdOut>跳过测试：仅在 Windows 平台上运行</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="6d9c48ac-3484-4fdd-8bc7-b13facd88006" testId="df2901da-f56a-4ae7-103b-66962571cb9d" testName="Old8Lang.Tests.Interpreter.Modules.Extern.ManagedDllExternTests.ManagedExtern_BlockImport_CallsMultipleSystemMathMethods" computerName="lijiajundeMac-mini" duration="00:00:00.0004385" startTime="2026-12-06T09:53:34.7632290+08:00" endTime="2026-12-06T09:53:34.7636530+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="6d9c48ac-3484-4fdd-8bc7-b13facd88006" />
+    <UnitTestResult executionId="610ca513-e89e-400e-b26f-87f5bb32d2e8" testId="929459c2-2d0c-676b-c51d-e9ba5615db71" testName="Old8Lang.Tests.Compiler.Extern.ExternCompilerTests.CompileNativeDll_CallingConventions_CompilesCorrectly" computerName="lijiajundeMac-mini" duration="00:00:00.0000341" startTime="2026-12-06T09:53:32.0065410+08:00" endTime="2026-12-06T09:53:32.0065550+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="610ca513-e89e-400e-b26f-87f5bb32d2e8" />
+    <UnitTestResult executionId="6bcc37fa-6169-4379-bc2d-9b6748390347" testId="3886a292-3ab7-95a8-d42b-a444327bab70" testName="Old8Lang.Tests.Compiler.Persistence.CliDllCompilationTests.CompileToDll_ClassLibrary_CSharpProjectCanReferenceAndInvoke" computerName="lijiajundeMac-mini" duration="00:00:01.3697191" startTime="2026-12-06T09:53:33.2512250+08:00" endTime="2026-12-06T09:53:34.6209240+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="6bcc37fa-6169-4379-bc2d-9b6748390347" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="Old8Lang.Tests.Compiler.Functions.TypedClosureOptimizationTests.CapturedDelegate_PersistedDll_LoadAndIsolatedProcess(code: &quot;func run() -&gt; int {\n    f &lt;- (x:int, y:int) -&gt; { &quot;···, expected: 34)" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="cdfa7484-8659-a86a-063f-39f90f2158d9">
+      <Execution id="d6e2835e-a22a-4d4a-aa74-715e8b26b774" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Functions.TypedClosureOptimizationTests" name="CapturedDelegate_PersistedDll_LoadAndIsolatedProcess" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Extern.ExternCompilerTests.CompileNativeDll_CallingConventions_CompilesCorrectly" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="929459c2-2d0c-676b-c51d-e9ba5615db71">
+      <Execution id="610ca513-e89e-400e-b26f-87f5bb32d2e8" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Extern.ExternCompilerTests" name="CompileNativeDll_CallingConventions_CompilesCorrectly" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Interpreter.Modules.Extern.ManagedDllExternTests.ManagedExtern_NonExistentAssembly_ThrowsImportError" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="12fd1a0e-f25d-6a77-8702-cd64e7a54645">
+      <Execution id="9f4f2312-110d-4e97-9c62-e8def20fa1ad" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Interpreter.Modules.Extern.ManagedDllExternTests" name="ManagedExtern_NonExistentAssembly_ThrowsImportError" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Extern.ExternCompilerTests.CompileNativeDll_BatchImport_CompilesCorrectly" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="dbdcebf7-89b9-7df4-3fcc-6932e83e5874">
+      <Execution id="bd61bc47-3327-4ec6-a85c-853b5b398789" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Extern.ExternCompilerTests" name="CompileNativeDll_BatchImport_CompilesCorrectly" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Functions.TypedClosureOptimizationTests.CapturedDelegate_PersistedDll_LoadAndIsolatedProcess(code: &quot;func choose() -&gt; function { return (x:int) -&gt; { re&quot;···, expected: 1)" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="69e8c436-44df-b761-5d9d-2d5a52a4f25b">
+      <Execution id="d8dd8dd4-6bcc-4c96-98a3-0854f6490f70" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Functions.TypedClosureOptimizationTests" name="CapturedDelegate_PersistedDll_LoadAndIsolatedProcess" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Functions.TypedClosureOptimizationTests.CapturedDelegate_PersistedDll_WritableEscapingCapture_PreservesState" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="88888faa-abf9-790b-c3ba-25eb6d4df526">
+      <Execution id="4b6a8c59-0268-4cc4-be2b-6e6c692987f4" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Functions.TypedClosureOptimizationTests" name="CapturedDelegate_PersistedDll_WritableEscapingCapture_PreservesState" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Collections.Stage4CollectionOptimizationTests.DynamicCollections_PersistedDllAndProcess(code: &quot;sum:string &lt;- \&quot;\&quot;\nvalues:list &lt;- { \&quot;text\&quot; }\ns&quot;···)" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="9b032151-fc22-8117-e8e6-3843718491e1">
+      <Execution id="e10452cb-bb23-4dcc-8328-dbb6678a254f" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Collections.Stage4CollectionOptimizationTests" name="DynamicCollections_PersistedDllAndProcess" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Collections.Stage4CollectionOptimizationTests.DynamicCollections_PersistedDllAndProcess(code: &quot;class Pair {\n    public a:int &lt;- 0\n    public b:&quot;···)" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="b2d55466-2389-204e-6d1a-71a8b9777155">
+      <Execution id="1040b86c-d399-4493-8d34-60e0c35c6a21" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Collections.Stage4CollectionOptimizationTests" name="DynamicCollections_PersistedDllAndProcess" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Interpreter.Modules.Extern.ManagedDllExternTests.ManagedExtern_BlockImport_CallsMultipleSystemMathMethods" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="df2901da-f56a-4ae7-103b-66962571cb9d">
+      <Execution id="6d9c48ac-3484-4fdd-8bc7-b13facd88006" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Interpreter.Modules.Extern.ManagedDllExternTests" name="ManagedExtern_BlockImport_CallsMultipleSystemMathMethods" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Modules.Extern.NativeDllExternTests.ExecuteNativeDll_BatchImport_WorksCorrectly" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="5ce24939-c3ac-d9be-4d48-a7e6cdd9ffbf">
+      <Execution id="cd8faf90-aa8a-48e0-b474-18bea15502aa" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Modules.Extern.NativeDllExternTests" name="ExecuteNativeDll_BatchImport_WorksCorrectly" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Interpreter.Modules.Extern.NativeDllExternTests.ExecuteNativeDll_MixedConventions_WorksCorrectly" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="03f0db53-0648-5ff3-2204-da8326f418ec">
+      <Execution id="c99820ba-d7bb-4e17-8988-33bb296fcd14" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Interpreter.Modules.Extern.NativeDllExternTests" name="ExecuteNativeDll_MixedConventions_WorksCorrectly" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Interpreter.Modules.Extern.ManagedDllExternTests.ManagedExtern_SingleMethodImport_CallsSuccessfully" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="e3154cc7-29e9-4142-bb93-7a97d878c042">
+      <Execution id="0831fbdd-5375-416c-a504-90e7ffc2b879" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Interpreter.Modules.Extern.ManagedDllExternTests" name="ManagedExtern_SingleMethodImport_CallsSuccessfully" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Persistence.CliDllCompilationTests.CompileToDll_AssemblyLoadContext_ExecutesFunctionsClassesAndClosures" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="2cb8dff5-de66-9a0c-7c01-e9d7cf769914">
+      <Execution id="c0684837-5bcd-4c0e-9eb1-c38db7d6a32b" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Persistence.CliDllCompilationTests" name="CompileToDll_AssemblyLoadContext_ExecutesFunctionsClassesAndClosures" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Modules.Extern.NativeDllExternTests.ExecuteNativeDll_Kernel32ThreadProcess_ReturnsIds" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="6c3d46ea-14c4-9d02-6f79-6b22c167b781">
+      <Execution id="781e5165-5e75-473e-b3d2-e0e55695d7de" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Modules.Extern.NativeDllExternTests" name="ExecuteNativeDll_Kernel32ThreadProcess_ReturnsIds" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Collections.Stage4CollectionOptimizationTests.DynamicCollections_PersistedDllAndProcess(code: &quot;sum:double &lt;- 0.0\nvalues:list &lt;- { 3.5 }\nsum &lt;- &quot;···)" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="bd014b84-4a9d-0ac6-dcfd-5b5ef49d72f4">
+      <Execution id="6bb8e06d-eca1-4245-8d06-08d737d39558" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Collections.Stage4CollectionOptimizationTests" name="DynamicCollections_PersistedDllAndProcess" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Modules.Extern.NativeDllExternTests.ExecuteNativeDll_MixedConventions_WorksCorrectly" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="83f276fe-b780-da3a-f127-3132612b1258">
+      <Execution id="e908bbc6-cef5-4122-81d0-5ef8e791d95c" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Modules.Extern.NativeDllExternTests" name="ExecuteNativeDll_MixedConventions_WorksCorrectly" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Interpreter.Modules.Extern.NativeDllExternTests.ExecuteNativeDll_BatchImport_WorksCorrectly" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="5e2dce72-14b9-e1be-01dd-16240dbb2671">
+      <Execution id="58e34465-4ed9-457b-aefc-eea25726f68d" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Interpreter.Modules.Extern.NativeDllExternTests" name="ExecuteNativeDll_BatchImport_WorksCorrectly" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Interpreter.Modules.Extern.NativeDllExternTests.ExecuteNativeDll_Kernel32ThreadProcess_ReturnsIds" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="eae1c5ca-cbcc-db4c-4688-c8f8ec9a912d">
+      <Execution id="b37789ac-b8a2-42f8-8063-e3f9550a0f3c" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Interpreter.Modules.Extern.NativeDllExternTests" name="ExecuteNativeDll_Kernel32ThreadProcess_ReturnsIds" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Extern.ExternCompilerTests.CompileNativeDll_MultipleDlls_CompilesCorrectly" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="fe4cbc25-9606-3f55-6edf-316ca424a07c">
+      <Execution id="2408a485-9042-4f2f-9265-20930617104a" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Extern.ExternCompilerTests" name="CompileNativeDll_MultipleDlls_CompilesCorrectly" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Extern.ExternCompilerTests.CompileNativeDll_Kernel32_CompilesAndExecutesCorrectly" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="4f67c8e0-1937-1919-d73f-4b4b58fb07b4">
+      <Execution id="080c5240-47ec-4fa0-a890-abddaeb8fe4c" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Extern.ExternCompilerTests" name="CompileNativeDll_Kernel32_CompilesAndExecutesCorrectly" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Collections.Stage4CollectionOptimizationTests.DynamicCollections_PersistedDllAndProcess(code: &quot;func run() -&gt; void {\n    values:list &lt;- {1.0, 1.0&quot;···)" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="c02a5b7a-9cae-4f42-c02f-c7a179a5ab54">
+      <Execution id="5a72aefc-4ece-4768-ab2a-dfdc8b1bb1f2" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Collections.Stage4CollectionOptimizationTests" name="DynamicCollections_PersistedDllAndProcess" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Parser.Statement.ExternStatementTests.ParseExternStatement_NativeDll_SingleFunction_ParsesSuccessfully" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="69faf92e-fd6b-372d-52f8-5bd2c54b3a59">
+      <Execution id="8bfb28f3-9711-4f29-9466-bbcc172bc160" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Parser.Statement.ExternStatementTests" name="ParseExternStatement_NativeDll_SingleFunction_ParsesSuccessfully" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Modules.Extern.NativeDllExternTests.ExecuteNativeDll_SingleFunctionImport_WorksCorrectly" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="497e3ea2-c7b9-d190-1671-d33f5a4f70b1">
+      <Execution id="94b97d3a-f065-4e7a-a86c-7b189a92eada" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Modules.Extern.NativeDllExternTests" name="ExecuteNativeDll_SingleFunctionImport_WorksCorrectly" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Modules.Extern.NativeDllExternTests.ExecuteNativeDll_CallingConventions_WorksCorrectly" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="e7583147-83ad-b7ae-b33c-635ef01071ec">
+      <Execution id="60a36f54-b805-4aed-9909-fa1442b4e267" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Modules.Extern.NativeDllExternTests" name="ExecuteNativeDll_CallingConventions_WorksCorrectly" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Collections.Stage4CollectionOptimizationTests.DynamicCollections_PersistedDllAndProcess(code: &quot;func value() -&gt; object { return 3 }\nfunc sum() -&gt;&quot;···)" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="44c74bc5-a976-db93-f7f8-82ba0f0617ea">
+      <Execution id="441da1ad-1f82-4e3d-a493-1f5a8a33807f" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Collections.Stage4CollectionOptimizationTests" name="DynamicCollections_PersistedDllAndProcess" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Collections.Stage4CollectionOptimizationTests.DynamicCollections_PersistedDllAndProcess(code: &quot;func next(calls:list) -&gt; int {\n    calls[0] &lt;- ca&quot;···)" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="ce4bcbcb-c731-5942-c276-4bd387cf6504">
+      <Execution id="8133ccc9-a4ad-4ae5-9470-122d4bd70042" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Collections.Stage4CollectionOptimizationTests" name="DynamicCollections_PersistedDllAndProcess" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Interpreter.Modules.Extern.NativeDllExternTests.ExecuteNativeDll_MultipleDlls_WorksCorrectly" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="89e8d155-3d16-c642-ee6d-8088f9e7538f">
+      <Execution id="e8fd4fb2-c6ee-45be-9b31-52a1cd1edfe9" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Interpreter.Modules.Extern.NativeDllExternTests" name="ExecuteNativeDll_MultipleDlls_WorksCorrectly" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Functions.TypedClosureOptimizationTests.CapturedDelegate_PersistedDll_LoadAndIsolatedProcess(code: &quot;func run(flag:bool) -&gt; object {\n    f &lt;- (x:int) &quot;···, expected: 1)" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="48eb0604-ac2c-6b7d-130d-f5e52316754c">
+      <Execution id="369f16e0-c649-4493-af0b-25863afab00d" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Functions.TypedClosureOptimizationTests" name="CapturedDelegate_PersistedDll_LoadAndIsolatedProcess" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Persistence.CliDllCompilationTests.AwaitInConditional_ControlledCompletionPreservesBothBranches(asynchronousContinuations: True)" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="3fae97b7-74df-f210-84d9-b2a110983dfe">
+      <Execution id="23a9ddb9-4de0-49f0-a711-78375b3ac5ed" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Persistence.CliDllCompilationTests" name="AwaitInConditional_ControlledCompletionPreservesBothBranches" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Interpreter.Modules.Extern.ManagedDllExternTests.ManagedExtern_NonExistentType_ThrowsInvalidOperationError" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="8fac5797-de32-8886-2f5f-5e6d3e9f6981">
+      <Execution id="43e43285-b603-42da-9337-e8b7249471c0" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Interpreter.Modules.Extern.ManagedDllExternTests" name="ManagedExtern_NonExistentType_ThrowsInvalidOperationError" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.ThreeModeAlignmentTests.Extern_ManagedLibAndCSharpDll_WorkAcrossAllThreeModes" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="fe30f08d-64c4-ed65-45db-1745b873f53f">
+      <Execution id="6ffc25d1-4011-4b78-bb92-3c98be5f1ed4" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.ThreeModeAlignmentTests" name="Extern_ManagedLibAndCSharpDll_WorkAcrossAllThreeModes" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Extern.ExternCompilerTests.CompileNativeDll_LibcAbs_CompilesAndExecutesCorrectly" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="78decf75-6b0f-8f9a-eb1b-9ae94117a96b">
+      <Execution id="15021f72-a26d-4d89-87f9-7487c123b0be" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Extern.ExternCompilerTests" name="CompileNativeDll_LibcAbs_CompilesAndExecutesCorrectly" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Modules.Extern.NativeDllExternTests.ExecuteNativeDll_LibcAbs_ReturnsCorrectResults" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="b6fd8df5-d4eb-bc2b-0e8e-59282b8cf179">
+      <Execution id="e0634106-7915-45b8-8f74-d88a95f04a0d" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Modules.Extern.NativeDllExternTests" name="ExecuteNativeDll_LibcAbs_ReturnsCorrectResults" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Collections.Stage4CollectionOptimizationTests.DynamicCollections_PersistedDllAndProcess(code: &quot;sum:bool &lt;- false\nvalues:list &lt;- { true }\nsum &lt;-&quot;···)" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="52956d2a-8a57-371b-f048-0e9caad934c0">
+      <Execution id="aebd5945-3b3e-4acf-b07d-a1df983d1aaf" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Collections.Stage4CollectionOptimizationTests" name="DynamicCollections_PersistedDllAndProcess" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Functions.TypedClosureOptimizationTests.CapturedDelegate_PersistedDll_LoadAndIsolatedProcess(code: &quot;func make(n:int) -&gt; object {\n    f &lt;- (x:int) -&gt; &quot;···, expected: 1122)" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="60796eb0-25d0-075e-2183-9476a13168b8">
+      <Execution id="9a7e5d39-5d30-4101-ac8b-69dff1d915e7" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Functions.TypedClosureOptimizationTests" name="CapturedDelegate_PersistedDll_LoadAndIsolatedProcess" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Persistence.CliDllCompilationTests.CompileToDll_ClassLibrary_CSharpProjectCanReferenceAndInvoke" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="3886a292-3ab7-95a8-d42b-a444327bab70">
+      <Execution id="6bcc37fa-6169-4379-bc2d-9b6748390347" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Persistence.CliDllCompilationTests" name="CompileToDll_ClassLibrary_CSharpProjectCanReferenceAndInvoke" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Persistence.CliDllCompilationTests.CompileToDll_StandardLibraryCalls_WorkInStandaloneDotnetProcess" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="fb5e51de-e154-18cd-ad10-e9d1613b0490">
+      <Execution id="20869107-6f0d-4f22-9d85-48c78242de21" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Persistence.CliDllCompilationTests" name="CompileToDll_StandardLibraryCalls_WorkInStandaloneDotnetProcess" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Interpreter.Modules.Extern.NativeDllExternTests.ExecuteNativeDll_LibcAbs_ReturnsCorrectResults" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="96811bc1-d714-487a-9cf4-04b03e1c6726">
+      <Execution id="2581ef9a-b6c0-45d8-813f-f46c78524056" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Interpreter.Modules.Extern.NativeDllExternTests" name="ExecuteNativeDll_LibcAbs_ReturnsCorrectResults" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Extern.ExternCompilerTests.CompileNativeDll_MsvcrtAbs_CompilesAndExecutesCorrectly" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="854cab3d-1826-9b04-e282-1d739f8432ac">
+      <Execution id="f322c2f3-fac4-4962-b35d-5362764ca9f7" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Extern.ExternCompilerTests" name="CompileNativeDll_MsvcrtAbs_CompilesAndExecutesCorrectly" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Collections.Stage4CollectionOptimizationTests.DynamicCollections_PersistedDllAndProcess(code: &quot;func sumValues() -&gt; int {\n    items:list &lt;- {1, 2&quot;···)" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="c8adfdb2-439a-1239-2777-fc67cb053438">
+      <Execution id="add316a1-20b3-474f-917e-1d9e711f1672" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Collections.Stage4CollectionOptimizationTests" name="DynamicCollections_PersistedDllAndProcess" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Interpreter.Modules.Extern.ManagedDllExternTests.ManagedExtern_CustomDotNetDll_LoadsAndInvokesStaticMethods" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="f6e6651f-bd33-ecfa-c198-a6a47ca26ae8">
+      <Execution id="7d88c35e-46ea-4e18-8bce-3f7cece4109b" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Interpreter.Modules.Extern.ManagedDllExternTests" name="ManagedExtern_CustomDotNetDll_LoadsAndInvokesStaticMethods" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Modules.Extern.NativeDllExternTests.ExecuteNativeDll_NonExistentDll_ThrowsException" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="8a5d80c4-0b88-82ad-dcef-e9ab938af6a5">
+      <Execution id="cc7b1369-860b-4a97-aee6-94508c65a467" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Modules.Extern.NativeDllExternTests" name="ExecuteNativeDll_NonExistentDll_ThrowsException" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Functions.TypedClosureOptimizationTests.CapturedDelegate_PersistedDll_LoadAndIsolatedProcess(code: &quot;func runCaptured(n:int) -&gt; int {\n    f &lt;- (x:int)&quot;···, expected: 1250025000)" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="0259b81a-395e-c654-3541-7fd346fb7499">
+      <Execution id="6fa4a932-f17f-46aa-802b-13991d8ad248" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Functions.TypedClosureOptimizationTests" name="CapturedDelegate_PersistedDll_LoadAndIsolatedProcess" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Interpreter.Modules.Extern.ManagedDllExternTests.ManagedExtern_CsAndCSharpPrefixes_EquivalentToCSharpColon" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="599f1f4c-c5d9-edde-bb4e-b41872b435d4">
+      <Execution id="706a96e2-bcaf-4b31-9a97-1b44e650a550" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Interpreter.Modules.Extern.ManagedDllExternTests" name="ManagedExtern_CsAndCSharpPrefixes_EquivalentToCSharpColon" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Interpreter.Modules.Extern.NativeDllExternTests.ExecuteNativeDll_NonExistentDll_ThrowsException" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="746b4e82-c62c-5dc1-7ea7-840a72d913ec">
+      <Execution id="384b01e1-98f5-4d90-a691-8013cb40bf6a" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Interpreter.Modules.Extern.NativeDllExternTests" name="ExecuteNativeDll_NonExistentDll_ThrowsException" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Persistence.CliDllCompilationTests.AwaitInConditional_ControlledCompletionPreservesBothBranches(asynchronousContinuations: False)" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="e9521c85-3ea0-413b-74c2-66d9b742fcab">
+      <Execution id="1e47e20f-a09f-432d-b87a-7e1b1b892e76" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Persistence.CliDllCompilationTests" name="AwaitInConditional_ControlledCompletionPreservesBothBranches" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Modules.Extern.NativeDllExternTests.ExecuteNativeDll_MsvcrtAbs_ReturnsCorrectResults" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="7b70fff0-8c21-adad-9e3b-56371e32e13a">
+      <Execution id="23fdb949-b8b8-4368-ab62-15425e98c0f8" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Modules.Extern.NativeDllExternTests" name="ExecuteNativeDll_MsvcrtAbs_ReturnsCorrectResults" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Parser.Statement.ExternStatementTests.ParseExternStatement_NativeDll_MultipleFunctions_ParsesSuccessfully" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="2424cf5e-16ac-21bb-3239-78b236e7e7d1">
+      <Execution id="413fd2e6-c650-4057-ace1-02e97ed9e3e9" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Parser.Statement.ExternStatementTests" name="ParseExternStatement_NativeDll_MultipleFunctions_ParsesSuccessfully" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Interpreter.Modules.Extern.NativeDllExternTests.ExecuteNativeDll_SingleFunctionImport_WorksCorrectly" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="45b679af-22f2-742f-41c2-3c0b379a28dd">
+      <Execution id="0dfa9352-c495-4aad-83c3-c7d8771d4a84" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Interpreter.Modules.Extern.NativeDllExternTests" name="ExecuteNativeDll_SingleFunctionImport_WorksCorrectly" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Functions.TypedClosureOptimizationTests.CapturedDelegate_PersistedDll_LoadAndIsolatedProcess(code: &quot;func run(flag:bool) -&gt; int {\n    f &lt;- (x:int) -&gt; &quot;···, expected: 1520)" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="300bea99-82c2-981d-730e-abf14149d0f0">
+      <Execution id="66f9fdd3-b442-4cd8-b6b8-1101b21eef5f" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Functions.TypedClosureOptimizationTests" name="CapturedDelegate_PersistedDll_LoadAndIsolatedProcess" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Interpreter.Modules.Extern.ManagedDllExternTests.ManagedExtern_NonExistentMethod_ThrowsInvalidOperationError" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="976c43f4-9ce5-4262-0037-ea4291f14ec5">
+      <Execution id="04e02b28-1671-4d4a-9db3-63e793f3aa83" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Interpreter.Modules.Extern.ManagedDllExternTests" name="ManagedExtern_NonExistentMethod_ThrowsInvalidOperationError" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Collections.Stage4CollectionOptimizationTests.DynamicCollections_PersistedDllAndProcess(code: &quot;class Bag {\n    public func Add(v:int) -&gt; int { r&quot;···)" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="306f9c36-dae1-979c-14c4-0975c00105d7">
+      <Execution id="64615e54-1f9a-4051-bd03-4bd3cf1b4a9a" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Collections.Stage4CollectionOptimizationTests" name="DynamicCollections_PersistedDllAndProcess" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Modules.Extern.NativeDllExternTests.ExecuteNativeDll_MultipleDlls_WorksCorrectly" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="9c32927e-77ab-b2f2-85dc-292beb38bf82">
+      <Execution id="d665f940-a3b4-4603-8aea-6b43bcb103ce" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Modules.Extern.NativeDllExternTests" name="ExecuteNativeDll_MultipleDlls_WorksCorrectly" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Interpreter.Modules.Extern.NativeDllExternTests.ExecuteNativeDll_CallingConventions_WorksCorrectly" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="5af0d4af-1ad1-ca84-885c-9796fb08fe98">
+      <Execution id="632d8cab-4ba7-4e27-9db4-09b7ccdab64c" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Interpreter.Modules.Extern.NativeDllExternTests" name="ExecuteNativeDll_CallingConventions_WorksCorrectly" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Interpreter.Modules.Extern.ManagedDllExternTests.ManagedExtern_AliasImport_CallsByAlias" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="be6f63d3-0ec1-95e1-91b0-fb470b54da76">
+      <Execution id="249a75f7-73a4-4f0b-931e-a8ab8923ce82" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Interpreter.Modules.Extern.ManagedDllExternTests" name="ManagedExtern_AliasImport_CallsByAlias" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Interpreter.Modules.Extern.NativeDllExternTests.ExecuteNativeDll_MsvcrtAbs_ReturnsCorrectResults" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="f1e15c92-7e0c-725b-2c39-6204e16c1c76">
+      <Execution id="14b47cd6-7e1f-4286-ba9b-05f6932c9d0a" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Interpreter.Modules.Extern.NativeDllExternTests" name="ExecuteNativeDll_MsvcrtAbs_ReturnsCorrectResults" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Functions.TypedClosureOptimizationTests.CapturedDelegate_PersistedDll_LoadAndIsolatedProcess(code: &quot;func run() -&gt; int {\n    f &lt;- (a:int, b:int, c:int&quot;···, expected: 36)" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="2a17b80b-b37f-f69c-0ddd-5597c80f404f">
+      <Execution id="f27df71e-0ef5-4c30-a247-fc422c60f228" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Functions.TypedClosureOptimizationTests" name="CapturedDelegate_PersistedDll_LoadAndIsolatedProcess" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Interpreter.Modules.Extern.ManagedDllExternTests.ManagedExtern_NamedArguments_BindsParametersByName" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="bedcaa10-c6a0-2826-9806-87525e106227">
+      <Execution id="7a7b3da7-9252-4353-8a9c-3d2dd9d1f086" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Interpreter.Modules.Extern.ManagedDllExternTests" name="ManagedExtern_NamedArguments_BindsParametersByName" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Persistence.CliDllCompilationTests.BuildDllCommand_CliEndToEnd_GeneratesRunnableDll" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="371fb68d-92c4-aef2-efdd-f4b0c7f2fc92">
+      <Execution id="e204937b-50f2-4be3-972f-d3b203432e6c" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Persistence.CliDllCompilationTests" name="BuildDllCommand_CliEndToEnd_GeneratesRunnableDll" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Collections.Stage4CollectionOptimizationTests.DynamicCollections_PersistedDllAndProcess(code: &quot;sum:int &lt;- 0\nvalues:list &lt;- { 3 }\nsum &lt;- values.&quot;···)" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="dc31330a-9757-33d8-49cc-9648220fb138">
+      <Execution id="df8e463c-0980-4564-ac46-308f48940648" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Collections.Stage4CollectionOptimizationTests" name="DynamicCollections_PersistedDllAndProcess" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Interpreter.Modules.Extern.NativeDllExternTests.ExecuteNativeDll_NonExistentFunction_ThrowsException" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="7f86f385-16bd-f7e8-00e3-3ba9c0dda779">
+      <Execution id="f10627a8-0bc6-4a0c-acfe-89c02d0ffbc3" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Interpreter.Modules.Extern.NativeDllExternTests" name="ExecuteNativeDll_NonExistentFunction_ThrowsException" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Functions.TypedClosureOptimizationTests.CapturedDelegate_PersistedDll_LoadAndIsolatedProcess(code: &quot;func run() -&gt; int {\n    f &lt;- (x:int) -&gt; { return &quot;···, expected: 8)" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="8d7fa603-c6ac-df59-c619-8e5828ed5afc">
+      <Execution id="b7c55f18-f92c-4175-998c-803c3703219e" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Functions.TypedClosureOptimizationTests" name="CapturedDelegate_PersistedDll_LoadAndIsolatedProcess" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Modules.Extern.NativeDllExternTests.ExecuteNativeDll_NonExistentFunction_ThrowsException" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="79bfd039-bffc-a76b-b0a0-6917e692416f">
+      <Execution id="53b80675-47df-4f83-bc93-71fa4437dfa1" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Modules.Extern.NativeDllExternTests" name="ExecuteNativeDll_NonExistentFunction_ThrowsException" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Persistence.CliDllCompilationTests.CompileToDll_StandaloneDotnetProcess_ExecutesAndPrintsExpectedOutput" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="cf225161-e285-5411-3905-67aeaa11d7ac">
+      <Execution id="747a5aa4-0c88-4d31-a5f7-31462a0d0494" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Persistence.CliDllCompilationTests" name="CompileToDll_StandaloneDotnetProcess_ExecutesAndPrintsExpectedOutput" />
+    </UnitTest>
+    <UnitTest name="Old8Lang.Tests.Compiler.Functions.TypedClosureOptimizationTests.TypedLocalClosure_PersistedDll_CompilesAndExecutesInIsolatedProcess" storage="/users/luckyfish/documents/project/riderprojects/old8lang/old8lang.tests/bin/release/net10.0/old8lang.tests.dll" id="bbc8726a-3599-6266-2afe-c1421e1b1b62">
+      <Execution id="c7b5305a-ca2f-41d7-b58c-fedda9dff618" />
+      <TestMethod codeBase="/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Tests/bin/Release/net10.0/Old8Lang.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Old8Lang.Tests.Compiler.Functions.TypedClosureOptimizationTests" name="TypedLocalClosure_PersistedDll_CompilesAndExecutesInIsolatedProcess" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="60796eb0-25d0-075e-2183-9476a13168b8" executionId="9a7e5d39-5d30-4101-ac8b-69dff1d915e7" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="fe30f08d-64c4-ed65-45db-1745b873f53f" executionId="6ffc25d1-4011-4b78-bb92-3c98be5f1ed4" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="3fae97b7-74df-f210-84d9-b2a110983dfe" executionId="23a9ddb9-4de0-49f0-a711-78375b3ac5ed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="8d7fa603-c6ac-df59-c619-8e5828ed5afc" executionId="b7c55f18-f92c-4175-998c-803c3703219e" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="dbdcebf7-89b9-7df4-3fcc-6932e83e5874" executionId="bd61bc47-3327-4ec6-a85c-853b5b398789" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="12fd1a0e-f25d-6a77-8702-cd64e7a54645" executionId="9f4f2312-110d-4e97-9c62-e8def20fa1ad" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="4f67c8e0-1937-1919-d73f-4b4b58fb07b4" executionId="080c5240-47ec-4fa0-a890-abddaeb8fe4c" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="ce4bcbcb-c731-5942-c276-4bd387cf6504" executionId="8133ccc9-a4ad-4ae5-9470-122d4bd70042" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="c8adfdb2-439a-1239-2777-fc67cb053438" executionId="add316a1-20b3-474f-917e-1d9e711f1672" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="f6e6651f-bd33-ecfa-c198-a6a47ca26ae8" executionId="7d88c35e-46ea-4e18-8bce-3f7cece4109b" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="0259b81a-395e-c654-3541-7fd346fb7499" executionId="6fa4a932-f17f-46aa-802b-13991d8ad248" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="88888faa-abf9-790b-c3ba-25eb6d4df526" executionId="4b6a8c59-0268-4cc4-be2b-6e6c692987f4" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="9c32927e-77ab-b2f2-85dc-292beb38bf82" executionId="d665f940-a3b4-4603-8aea-6b43bcb103ce" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="2424cf5e-16ac-21bb-3239-78b236e7e7d1" executionId="413fd2e6-c650-4057-ace1-02e97ed9e3e9" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="497e3ea2-c7b9-d190-1671-d33f5a4f70b1" executionId="94b97d3a-f065-4e7a-a86c-7b189a92eada" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="854cab3d-1826-9b04-e282-1d739f8432ac" executionId="f322c2f3-fac4-4962-b35d-5362764ca9f7" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="9b032151-fc22-8117-e8e6-3843718491e1" executionId="e10452cb-bb23-4dcc-8328-dbb6678a254f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="e3154cc7-29e9-4142-bb93-7a97d878c042" executionId="0831fbdd-5375-416c-a504-90e7ffc2b879" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="5af0d4af-1ad1-ca84-885c-9796fb08fe98" executionId="632d8cab-4ba7-4e27-9db4-09b7ccdab64c" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="7b70fff0-8c21-adad-9e3b-56371e32e13a" executionId="23fdb949-b8b8-4368-ab62-15425e98c0f8" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="b2d55466-2389-204e-6d1a-71a8b9777155" executionId="1040b86c-d399-4493-8d34-60e0c35c6a21" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="300bea99-82c2-981d-730e-abf14149d0f0" executionId="66f9fdd3-b442-4cd8-b6b8-1101b21eef5f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="52956d2a-8a57-371b-f048-0e9caad934c0" executionId="aebd5945-3b3e-4acf-b07d-a1df983d1aaf" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="03f0db53-0648-5ff3-2204-da8326f418ec" executionId="c99820ba-d7bb-4e17-8988-33bb296fcd14" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="b6fd8df5-d4eb-bc2b-0e8e-59282b8cf179" executionId="e0634106-7915-45b8-8f74-d88a95f04a0d" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="96811bc1-d714-487a-9cf4-04b03e1c6726" executionId="2581ef9a-b6c0-45d8-813f-f46c78524056" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="dc31330a-9757-33d8-49cc-9648220fb138" executionId="df8e463c-0980-4564-ac46-308f48940648" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="2cb8dff5-de66-9a0c-7c01-e9d7cf769914" executionId="c0684837-5bcd-4c0e-9eb1-c38db7d6a32b" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="976c43f4-9ce5-4262-0037-ea4291f14ec5" executionId="04e02b28-1671-4d4a-9db3-63e793f3aa83" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="44c74bc5-a976-db93-f7f8-82ba0f0617ea" executionId="441da1ad-1f82-4e3d-a493-1f5a8a33807f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="7f86f385-16bd-f7e8-00e3-3ba9c0dda779" executionId="f10627a8-0bc6-4a0c-acfe-89c02d0ffbc3" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="fe4cbc25-9606-3f55-6edf-316ca424a07c" executionId="2408a485-9042-4f2f-9265-20930617104a" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="45b679af-22f2-742f-41c2-3c0b379a28dd" executionId="0dfa9352-c495-4aad-83c3-c7d8771d4a84" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="cf225161-e285-5411-3905-67aeaa11d7ac" executionId="747a5aa4-0c88-4d31-a5f7-31462a0d0494" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="89e8d155-3d16-c642-ee6d-8088f9e7538f" executionId="e8fd4fb2-c6ee-45be-9b31-52a1cd1edfe9" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="78decf75-6b0f-8f9a-eb1b-9ae94117a96b" executionId="15021f72-a26d-4d89-87f9-7487c123b0be" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="69e8c436-44df-b761-5d9d-2d5a52a4f25b" executionId="d8dd8dd4-6bcc-4c96-98a3-0854f6490f70" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="eae1c5ca-cbcc-db4c-4688-c8f8ec9a912d" executionId="b37789ac-b8a2-42f8-8063-e3f9550a0f3c" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="5e2dce72-14b9-e1be-01dd-16240dbb2671" executionId="58e34465-4ed9-457b-aefc-eea25726f68d" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="bbc8726a-3599-6266-2afe-c1421e1b1b62" executionId="c7b5305a-ca2f-41d7-b58c-fedda9dff618" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="79bfd039-bffc-a76b-b0a0-6917e692416f" executionId="53b80675-47df-4f83-bc93-71fa4437dfa1" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="599f1f4c-c5d9-edde-bb4e-b41872b435d4" executionId="706a96e2-bcaf-4b31-9a97-1b44e650a550" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="bedcaa10-c6a0-2826-9806-87525e106227" executionId="7a7b3da7-9252-4353-8a9c-3d2dd9d1f086" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="6c3d46ea-14c4-9d02-6f79-6b22c167b781" executionId="781e5165-5e75-473e-b3d2-e0e55695d7de" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="8a5d80c4-0b88-82ad-dcef-e9ab938af6a5" executionId="cc7b1369-860b-4a97-aee6-94508c65a467" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="fb5e51de-e154-18cd-ad10-e9d1613b0490" executionId="20869107-6f0d-4f22-9d85-48c78242de21" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="c02a5b7a-9cae-4f42-c02f-c7a179a5ab54" executionId="5a72aefc-4ece-4768-ab2a-dfdc8b1bb1f2" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="8fac5797-de32-8886-2f5f-5e6d3e9f6981" executionId="43e43285-b603-42da-9337-e8b7249471c0" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="e9521c85-3ea0-413b-74c2-66d9b742fcab" executionId="1e47e20f-a09f-432d-b87a-7e1b1b892e76" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="83f276fe-b780-da3a-f127-3132612b1258" executionId="e908bbc6-cef5-4122-81d0-5ef8e791d95c" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="e7583147-83ad-b7ae-b33c-635ef01071ec" executionId="60a36f54-b805-4aed-9909-fa1442b4e267" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="cdfa7484-8659-a86a-063f-39f90f2158d9" executionId="d6e2835e-a22a-4d4a-aa74-715e8b26b774" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="746b4e82-c62c-5dc1-7ea7-840a72d913ec" executionId="384b01e1-98f5-4d90-a691-8013cb40bf6a" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="48eb0604-ac2c-6b7d-130d-f5e52316754c" executionId="369f16e0-c649-4493-af0b-25863afab00d" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="be6f63d3-0ec1-95e1-91b0-fb470b54da76" executionId="249a75f7-73a4-4f0b-931e-a8ab8923ce82" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="371fb68d-92c4-aef2-efdd-f4b0c7f2fc92" executionId="e204937b-50f2-4be3-972f-d3b203432e6c" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="306f9c36-dae1-979c-14c4-0975c00105d7" executionId="64615e54-1f9a-4051-bd03-4bd3cf1b4a9a" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="69faf92e-fd6b-372d-52f8-5bd2c54b3a59" executionId="8bfb28f3-9711-4f29-9466-bbcc172bc160" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="bd014b84-4a9d-0ac6-dcfd-5b5ef49d72f4" executionId="6bb8e06d-eca1-4245-8d06-08d737d39558" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="f1e15c92-7e0c-725b-2c39-6204e16c1c76" executionId="14b47cd6-7e1f-4286-ba9b-05f6932c9d0a" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="2a17b80b-b37f-f69c-0ddd-5597c80f404f" executionId="f27df71e-0ef5-4c30-a247-fc422c60f228" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="5ce24939-c3ac-d9be-4d48-a7e6cdd9ffbf" executionId="cd8faf90-aa8a-48e0-b474-18bea15502aa" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="df2901da-f56a-4ae7-103b-66962571cb9d" executionId="6d9c48ac-3484-4fdd-8bc7-b13facd88006" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="929459c2-2d0c-676b-c51d-e9ba5615db71" executionId="610ca513-e89e-400e-b26f-87f5bb32d2e8" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="3886a292-3ab7-95a8-d42b-a444327bab70" executionId="6bcc37fa-6169-4379-bc2d-9b6748390347" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Results Not in a List" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="All Loaded Results" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Completed">
+    <Counters total="65" executed="65" passed="65" failed="0" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v4.0.1+0f7d528729 (64-bit .NET 10.0.0)
+[xUnit.net 00:00:00.08]   Discovering: Old8Lang.Tests
+[xUnit.net 00:00:00.32]   Discovered:  Old8Lang.Tests
+[xUnit.net 00:00:00.36]   Starting:    Old8Lang.Tests
+PASS
+PASS
+PASS
+PASS
+PASS
+PASS
+PASS
+PASS
+PASS
+PASS
+[编译信息] 编译成功
+[编译信息] 编译成功
+[xUnit.net 00:00:03.79]   Finished:    Old8Lang.Tests
+</StdOut>
+    </Output>
+  </ResultSummary>
+</TestRun>
