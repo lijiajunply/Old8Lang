@@ -561,6 +561,14 @@ public partial class CompilerVisitor
 
         if (local.TryGetCapturedLocal(name, out var captured))
         {
+            if (captured.DirectField is { } directField)
+            {
+                ilGenerator.Emit(OpCodes.Ldarg_0);
+                LoadAs(directField.FieldType);
+                ilGenerator.Emit(OpCodes.Stfld, directField);
+                return;
+            }
+
             local.EmitLoadCapturedEnvironment(ilGenerator);
             ilGenerator.Emit(OpCodes.Ldc_I4, captured.Index);
             LoadAs(typeof(object));
@@ -1646,7 +1654,23 @@ public partial class CompilerVisitor
         }
         else
         {
-            node.Expression.Accept(this);
+            if (node.Expression is FuncLangValue or LambdaExpression)
+            {
+                var prevReturnExpr = local.IsCompilingReturnExpression;
+                local.IsCompilingReturnExpression = true;
+                try
+                {
+                    node.Expression.Accept(this);
+                }
+                finally
+                {
+                    local.IsCompilingReturnExpression = prevReturnExpr;
+                }
+            }
+            else
+            {
+                node.Expression.Accept(this);
+            }
         }
 
         // 检查是否在异步状态机中且没有被 finally 块捕获

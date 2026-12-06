@@ -22,6 +22,8 @@ public class BenchmarkArgumentParserTests
     [InlineData(new[] { "--cross-mode-report" }, BenchmarkCommand.CrossModeReport)]
     [InlineData(new[] { "--vm-object-diagnose" }, BenchmarkCommand.VmObjectDiagnose)]
     [InlineData(new[] { "--phase5-suite" }, BenchmarkCommand.Phase5Suite)]
+    [InlineData(new[] { "--compile-churn" }, BenchmarkCommand.CompileChurn)]
+    [InlineData(new[] { "--closure-app" }, BenchmarkCommand.ClosureApp)]
     [InlineData(new[] { "--unknown" }, BenchmarkCommand.DefaultParserBenchmark)]
     public void Parse_ReturnsExpectedCommand(string[] args, BenchmarkCommand expected)
     {

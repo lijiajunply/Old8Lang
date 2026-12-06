@@ -22,5 +22,7 @@ public enum BenchmarkCommand
     CrossMode,
     CrossModeReport,
     VmObjectDiagnose,
-    Phase5Suite
+    Phase5Suite,
+    CompileChurn,
+    ClosureApp
 }

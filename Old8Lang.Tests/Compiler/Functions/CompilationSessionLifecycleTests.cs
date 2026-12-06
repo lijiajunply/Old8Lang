@@ -254,21 +254,30 @@ public class CompilationSessionLifecycleTests
 
             Parallel.For(0, 8, index =>
             {
-                var host = new Old8HostBuilder().Build();
-                var interp = host.CreateInterpreter();
-                var code = $$"""
-                    func makeOffset(n:int) -> function {
-                        return (x:int) -> { return x + n }
-                    }
-                    f <- makeOffset({{index * 10}})
-                    result:int <- f(2)
-                    """;
-                var ast = interp.Build(code);
-                var action = Old8Lang.Compiler.Compiler.Compile(ast, $"parallel_{index}.old8", interp);
-                action();
-                Assert.Null(RuntimeGlobalWriter.CurrentManager);
-                Assert.Equal(index * 10 + 2,
-                    Assert.IsType<IntLangValue>(interp.Manager.GetValue(new LangId("result"))).Value);
+                var workerPrevious = RuntimeGlobalWriter.CurrentManager;
+                try
+                {
+                    RuntimeGlobalWriter.InstallContext(null);
+                    var host = new Old8HostBuilder().Build();
+                    var interp = host.CreateInterpreter();
+                    var code = $$"""
+                        func makeOffset(n:int) -> function {
+                            return (x:int) -> { return x + n }
+                        }
+                        f <- makeOffset({{index * 10}})
+                        result:int <- f(2)
+                        """;
+                    var ast = interp.Build(code);
+                    var action = Old8Lang.Compiler.Compiler.Compile(ast, $"parallel_{index}.old8", interp);
+                    action();
+                    Assert.Null(RuntimeGlobalWriter.CurrentManager);
+                    Assert.Equal(index * 10 + 2,
+                        Assert.IsType<IntLangValue>(interp.Manager.GetValue(new LangId("result"))).Value);
+                }
+                finally
+                {
+                    RuntimeGlobalWriter.InstallContext(workerPrevious);
+                }
             });
         }
         finally

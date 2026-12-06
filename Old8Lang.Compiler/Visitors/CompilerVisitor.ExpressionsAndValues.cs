@@ -305,14 +305,7 @@ public partial class CompilerVisitor
         // lambda 会把 node 作为捕获值保存，因此应从对应槽位读取实例。
         if (local.TryGetCapturedLocal("this", out var captured))
         {
-            local.EmitLoadCapturedEnvironment(ilGenerator);
-            ilGenerator.Emit(OpCodes.Ldc_I4, captured.Index);
-            ilGenerator.Emit(OpCodes.Ldelem_Ref);
-            if (captured.Type != typeof(object) && captured.Type is not TypeBuilder)
-            {
-                ilGenerator.Emit(OpCodes.Castclass, captured.Type);
-            }
-
+            local.EmitLoadCapturedLocal(ilGenerator, captured);
             return null;
         }
 
@@ -1087,18 +1080,7 @@ public partial class CompilerVisitor
             // 从当前闭包环境数组取值，再按函数值动态调用。
             if (local.TryGetCapturedLocal(node.Id.IdName, out var capturedFunction))
             {
-                local.EmitLoadCapturedEnvironment(ilGenerator);
-                ilGenerator.Emit(OpCodes.Ldc_I4, capturedFunction.Index);
-                ilGenerator.Emit(OpCodes.Ldelem_Ref);
-                if (capturedFunction.Type.IsValueType)
-                {
-                    ilGenerator.Emit(OpCodes.Unbox_Any, capturedFunction.Type);
-                }
-                else if (capturedFunction.Type != typeof(object) && capturedFunction.Type is not TypeBuilder)
-                {
-                    ilGenerator.Emit(OpCodes.Castclass, capturedFunction.Type);
-                }
-
+                local.EmitLoadCapturedLocal(ilGenerator, capturedFunction);
                 EmitInvokeFunctionValueCall(ilGenerator, local, node.Ids);
                 return typeof(object);
             }

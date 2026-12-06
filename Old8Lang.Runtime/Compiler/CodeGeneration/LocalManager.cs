@@ -146,12 +146,40 @@ public class LocalManager
     /// </summary>
     internal int BlockDepth { get; set; }
 
+    /// <summary>
+    /// 正在编译直接作为 <c>return</c> 返回值的 lambda 表达式时为 true：
+    /// 外层函数将在闭包创建后立即返回，无需共享环境数组。
+    /// </summary>
+    internal bool IsCompilingReturnExpression { get; set; }
+
     internal void EmitLoadCapturedEnvironment(ILGenerator il)
     {
         if (CapturedEnvironmentLocal is { } environment)
             il.Emit(OpCodes.Ldloc, environment);
         else
             il.Emit(OpCodes.Ldarg_0);
+    }
+
+    internal void EmitLoadCapturedLocal(ILGenerator il, CapturedLocal captured)
+    {
+        if (captured.DirectField is { } directField)
+        {
+            il.Emit(OpCodes.Ldarg_0);
+            il.Emit(OpCodes.Ldfld, directField);
+            return;
+        }
+
+        EmitLoadCapturedEnvironment(il);
+        il.Emit(OpCodes.Ldc_I4, captured.Index);
+        il.Emit(OpCodes.Ldelem_Ref);
+        if (captured.Type.IsValueType)
+        {
+            il.Emit(OpCodes.Unbox_Any, captured.Type);
+        }
+        else if (captured.Type != typeof(object) && captured.Type is not TypeBuilder)
+        {
+            il.Emit(OpCodes.Castclass, captured.Type);
+        }
     }
 
     internal void EmitLoadSharedCaptureEnvironment(ILGenerator il)

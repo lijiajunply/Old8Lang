@@ -17,7 +17,8 @@ internal sealed record DisplayClosureTemplate(
     Type DelegateType,
     ConstructorInfo? Constructor,
     FieldInfo? EnvironmentField,
-    MethodInfo InvokeMethod);
+    MethodInfo InvokeMethod,
+    FieldInfo[]? DirectFields = null);
 
 internal static class ClosureDisplayClassFactory
 {
@@ -125,6 +126,16 @@ internal static class ClosureDisplayClassFactory
         var id = session is not null
             ? session.NextClosureDisplayId()
             : Interlocked.Increment(ref _nextFallbackId);
+        var useDirectFields =
+            capturedValues.Count > 0 &&
+            local.SharedCaptureEnvironmentLocal is null &&
+            (local.BlockDepth > 1 || local.IsCompilingReturnExpression) &&
+            capturedValues.All(c =>
+                c.Type is not TypeBuilder &&
+                c.Type != typeof(void) &&
+                !c.Type.IsByRef &&
+                !c.Type.IsPointer);
+
         var typeBuilder = capturedValues.Count > 0
             ? dynamicModule.DefineType(
                 $"__Closure_{id}_{Sanitize(methodName)}",
@@ -134,6 +145,53 @@ internal static class ClosureDisplayClassFactory
                 $"__Closure_{id}_{Sanitize(methodName)}",
                 TypeAttributes.Public | TypeAttributes.Sealed | TypeAttributes.Abstract | TypeAttributes.BeforeFieldInit,
                 typeof(object));
+
+        if (useDirectFields)
+        {
+            var directFieldBuilders = new FieldBuilder[capturedValues.Count];
+            for (var i = 0; i < capturedValues.Count; i++)
+            {
+                var captured = capturedValues[i];
+                directFieldBuilders[i] = typeBuilder.DefineField(
+                    $"__cap_{i}", captured.Type, FieldAttributes.Public);
+                if (!parameterNames.Contains(captured.Name))
+                {
+                    funcLocal.CapturedLocals[captured.Name] = new CapturedLocal(i, captured.Type, directFieldBuilders[i]);
+                }
+            }
+
+            var constructor = typeBuilder.DefineDefaultConstructor(MethodAttributes.Public);
+            var invokeBuilder = typeBuilder.DefineMethod(
+                "Invoke", MethodAttributes.Public, returnType, parameterTypes);
+            var invokeIl = invokeBuilder.GetILGenerator();
+
+            funcLocal.CapturedEnvironmentLocal = null;
+            funcLocal.ReturnValueLocal = returnType == typeof(void) ? null : invokeIl.DeclareLocal(returnType);
+
+            for (var i = 0; i < func.Ids.Count; i++)
+            {
+                var parameterLocal = invokeIl.DeclareLocal(parameterTypes[i]);
+                funcLocal.AddLocalVar(func.Ids[i].IdName, parameterLocal);
+                invokeIl.Emit(OpCodes.Ldarg, i + 1);
+                invokeIl.Emit(OpCodes.Stloc, parameterLocal);
+            }
+
+            EmitBody(func, funcLocal, invokeIl, returnType);
+            var created = typeBuilder.CreateType();
+
+            var createdFields = new FieldInfo[capturedValues.Count];
+            for (var i = 0; i < capturedValues.Count; i++)
+            {
+                createdFields[i] = created.GetField($"__cap_{i}")!;
+            }
+
+            return new DisplayClosureTemplate(
+                delegateType,
+                created.GetConstructor(Type.EmptyTypes),
+                null,
+                created.GetMethod("Invoke")!,
+                createdFields);
+        }
 
         if (capturedValues.Count > 0)
         {

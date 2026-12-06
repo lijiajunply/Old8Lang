@@ -1,18 +1,39 @@
+using System.Runtime.CompilerServices;
 using Old8Lang.Bytecode.Core;
 
 namespace Old8Lang.Bytecode.Metadata;
 
 /// <summary>
-/// 字节码对象实例 - 用于虚拟机中存储类实例数据
+/// 字节码对象实例 - 用于虚拟机中存储类实例数据。
+/// 将非热路径的字典/Mixin/接口视图收纳到惰性 <see cref="ExtraState"/>，
+/// 并在 1~2 字段的常见小对象上通过内联子类消除额外的 <c>VmValue[]</c> 堆分配。
 /// </summary>
 public class BytecodeObjectInstance
 {
-    private Dictionary<string, object?>? _fields;
-    private List<string>? _mixins;
-    private List<string>? _interfaces;
+    private sealed class ExtraState
+    {
+        public string? ClassNameOverride;
+        public Dictionary<string, object?>? Fields;
+        public List<string>? Mixins;
+        public List<string>? Interfaces;
+    }
+
+    private ExtraState? _extra;
 
     /// <summary>类名</summary>
-    public string ClassName { get; set; }
+    public string ClassName
+    {
+        get => _extra?.ClassNameOverride ?? Metadata?.Name ?? string.Empty;
+        set
+        {
+            if (Metadata != null && string.Equals(Metadata.Name, value, StringComparison.Ordinal) && _extra?.ClassNameOverride == null)
+            {
+                return;
+            }
+
+            GetOrCreateExtra().ClassNameOverride = value;
+        }
+    }
 
     internal ClassMetadata? Metadata { get; init; }
 
@@ -20,52 +41,62 @@ public class BytecodeObjectInstance
 
     internal VmValue[]? FieldSlots { get; }
 
-    internal bool HasFieldsDictionary => _fields != null;
+    internal virtual int SlotCount => FieldSlots?.Length ?? 0;
+
+    internal bool HasFieldsDictionary => _extra?.Fields != null;
 
     public BytecodeObjectInstance(string className)
     {
-        ClassName = className;
+        _extra = new ExtraState { ClassNameOverride = className };
     }
 
     internal BytecodeObjectInstance(ClassMetadata metadata, ClassInstanceLayout layout, VmValue[]? fieldSlots)
     {
-        ClassName = metadata.Name;
         Metadata = metadata;
         Layout = layout;
         FieldSlots = fieldSlots;
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal virtual VmValue GetSlotUnchecked(int slotIndex) => FieldSlots![slotIndex];
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal virtual void SetSlotUnchecked(int slotIndex, VmValue value) => FieldSlots![slotIndex] = value;
+
+    private ExtraState GetOrCreateExtra() => _extra ??= new ExtraState();
+
     /// <summary>
     /// 字段值字典（兼容公开视图）。
     /// 热路径未访问此属性时不分配 <see cref="Dictionary{TKey, TValue}"/>；
-    /// 首次访问时从 <see cref="FieldSlots"/> 物化，之后与槽位保持同步。
+    /// 首次访问时从槽位物化，之后与槽位保持同步。
     /// </summary>
     public Dictionary<string, object?> Fields
     {
         get
         {
-            if (_fields != null)
+            if (_extra?.Fields is { } existing)
             {
-                return _fields;
+                return existing;
             }
 
-            if (Layout != null && FieldSlots != null)
+            var extra = GetOrCreateExtra();
+            if (Layout != null && SlotCount > 0)
             {
                 var names = Layout.FieldNames;
                 var dict = new Dictionary<string, object?>(names.Length, StringComparer.Ordinal);
                 for (int i = 0; i < names.Length; i++)
                 {
-                    dict[names[i]] = FieldSlots[i].ToObject();
+                    dict[names[i]] = GetSlotUnchecked(i).ToObject();
                 }
 
-                _fields = dict;
+                extra.Fields = dict;
                 return dict;
             }
 
-            _fields = new Dictionary<string, object?>();
-            return _fields;
+            extra.Fields = new Dictionary<string, object?>();
+            return extra.Fields;
         }
-        set => _fields = value;
+        set => GetOrCreateExtra().Fields = value;
     }
 
     /// <summary>应用的Mixin列表（按需物化）</summary>
@@ -73,17 +104,18 @@ public class BytecodeObjectInstance
     {
         get
         {
-            if (_mixins != null)
+            if (_extra?.Mixins is { } existing)
             {
-                return _mixins;
+                return existing;
             }
 
-            _mixins = Layout is { Mixins.Length: > 0 }
+            var extra = GetOrCreateExtra();
+            extra.Mixins = Layout is { Mixins.Length: > 0 }
                 ? new List<string>(Layout.Mixins)
                 : [];
-            return _mixins;
+            return extra.Mixins;
         }
-        set => _mixins = value;
+        set => GetOrCreateExtra().Mixins = value;
     }
 
     /// <summary>实现的接口列表（按需物化）</summary>
@@ -91,29 +123,31 @@ public class BytecodeObjectInstance
     {
         get
         {
-            if (_interfaces != null)
+            if (_extra?.Interfaces is { } existing)
             {
-                return _interfaces;
+                return existing;
             }
 
-            _interfaces = Layout is { Interfaces.Length: > 0 }
+            var extra = GetOrCreateExtra();
+            extra.Interfaces = Layout is { Interfaces.Length: > 0 }
                 ? new List<string>(Layout.Interfaces)
                 : [];
-            return _interfaces;
+            return extra.Interfaces;
         }
-        set => _interfaces = value;
+        set => GetOrCreateExtra().Interfaces = value;
     }
 
-    internal bool HasMixins => _mixins != null ? _mixins.Count > 0 : Layout is { Mixins.Length: > 0 };
+    internal bool HasMixins => _extra?.Mixins != null ? _extra.Mixins.Count > 0 : Layout is { Mixins.Length: > 0 };
 
     internal IReadOnlyList<string> FastMixins =>
-        _mixins != null ? _mixins : (Layout?.Mixins ?? Array.Empty<string>());
+        _extra?.Mixins != null ? _extra.Mixins : (Layout?.Mixins ?? Array.Empty<string>());
 
     internal bool TryGetFieldVmValue(string fieldName, out VmValue value)
     {
-        if (_fields != null)
+        var fields = _extra?.Fields;
+        if (fields != null)
         {
-            if (_fields.TryGetValue(fieldName, out var objVal))
+            if (fields.TryGetValue(fieldName, out var objVal))
             {
                 value = VmValue.FromObject(objVal);
                 return true;
@@ -123,9 +157,9 @@ public class BytecodeObjectInstance
             return false;
         }
 
-        if (Layout != null && FieldSlots != null && Layout.TryGetSlotIndex(fieldName, out int slotIndex))
+        if (Layout != null && SlotCount > 0 && Layout.TryGetSlotIndex(fieldName, out int slotIndex))
         {
-            value = FieldSlots[slotIndex];
+            value = GetSlotUnchecked(slotIndex);
             return true;
         }
 
@@ -135,9 +169,10 @@ public class BytecodeObjectInstance
 
     internal bool HasField(string fieldName)
     {
-        if (_fields != null)
+        var fields = _extra?.Fields;
+        if (fields != null)
         {
-            return _fields.ContainsKey(fieldName);
+            return fields.ContainsKey(fieldName);
         }
 
         return Layout != null && Layout.TryGetSlotIndex(fieldName, out _);
@@ -145,33 +180,33 @@ public class BytecodeObjectInstance
 
     internal void SetFieldSlotValue(int slotIndex, string fieldName, VmValue value)
     {
-        if (FieldSlots != null && (uint)slotIndex < (uint)FieldSlots.Length)
+        if ((uint)slotIndex < (uint)SlotCount)
         {
-            FieldSlots[slotIndex] = value;
+            SetSlotUnchecked(slotIndex, value);
         }
 
-        if (_fields != null)
+        if (_extra?.Fields is { } fields)
         {
-            _fields[fieldName] = value.ToObject();
+            fields[fieldName] = value.ToObject();
         }
     }
 
     internal bool TrySetFieldVmValue(string fieldName, VmValue value)
     {
-        if (Layout != null && FieldSlots != null && Layout.TryGetSlotIndex(fieldName, out int slotIndex))
+        if (Layout != null && SlotCount > 0 && Layout.TryGetSlotIndex(fieldName, out int slotIndex))
         {
-            FieldSlots[slotIndex] = value;
-            if (_fields != null)
+            SetSlotUnchecked(slotIndex, value);
+            if (_extra?.Fields is { } existingFields)
             {
-                _fields[fieldName] = value.ToObject();
+                existingFields[fieldName] = value.ToObject();
             }
 
             return true;
         }
 
-        if (_fields != null && _fields.ContainsKey(fieldName))
+        if (_extra?.Fields is { } fields && fields.ContainsKey(fieldName))
         {
-            _fields[fieldName] = value.ToObject();
+            fields[fieldName] = value.ToObject();
             return true;
         }
 
@@ -181,5 +216,51 @@ public class BytecodeObjectInstance
     public override string ToString()
     {
         return $"{ClassName} instance";
+    }
+}
+
+internal sealed class Inline1BytecodeObjectInstance(
+    ClassMetadata metadata,
+    ClassInstanceLayout layout,
+    VmValue slot0)
+    : BytecodeObjectInstance(metadata, layout, null)
+{
+    private VmValue _slot0 = slot0;
+
+    internal override int SlotCount => 1;
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal override VmValue GetSlotUnchecked(int slotIndex) => _slot0;
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal override void SetSlotUnchecked(int slotIndex, VmValue value) => _slot0 = value;
+}
+
+internal sealed class Inline2BytecodeObjectInstance(
+    ClassMetadata metadata,
+    ClassInstanceLayout layout,
+    VmValue slot0,
+    VmValue slot1)
+    : BytecodeObjectInstance(metadata, layout, null)
+{
+    private VmValue _slot0 = slot0;
+    private VmValue _slot1 = slot1;
+
+    internal override int SlotCount => 2;
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal override VmValue GetSlotUnchecked(int slotIndex) => slotIndex == 0 ? _slot0 : _slot1;
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal override void SetSlotUnchecked(int slotIndex, VmValue value)
+    {
+        if (slotIndex == 0)
+        {
+            _slot0 = value;
+        }
+        else
+        {
+            _slot1 = value;
+        }
     }
 }

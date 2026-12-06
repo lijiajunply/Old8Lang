@@ -154,6 +154,18 @@ public partial class CompilerVisitor
             var capturedValueType = expression.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
             local.ValidateType(captured.Type, capturedValueType, expression.Position);
 
+            if (captured.DirectField is { } directField)
+            {
+                ilGenerator.Emit(OpCodes.Ldarg_0);
+                expression.Accept(this);
+                if (capturedValueType != directField.FieldType)
+                {
+                    IlTypeCoercion.Emit(ilGenerator, capturedValueType, directField.FieldType);
+                }
+                ilGenerator.Emit(OpCodes.Stfld, directField);
+                return;
+            }
+
             local.EmitLoadCapturedEnvironment(ilGenerator);
             ilGenerator.Emit(OpCodes.Ldc_I4, captured.Index);
             expression.Accept(this);
@@ -407,6 +419,18 @@ public partial class CompilerVisitor
             var capturedValueType = operation.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
             local.ValidateType(captured.Type, capturedValueType, operation.Position);
 
+            if (captured.DirectField is { } directField)
+            {
+                ilGenerator.Emit(OpCodes.Ldarg_0);
+                operation.Accept(this);
+                if (capturedValueType != directField.FieldType)
+                {
+                    IlTypeCoercion.Emit(ilGenerator, capturedValueType, directField.FieldType);
+                }
+                ilGenerator.Emit(OpCodes.Stfld, directField);
+                return;
+            }
+
             local.EmitLoadCapturedEnvironment(ilGenerator);
             ilGenerator.Emit(OpCodes.Ldc_I4, captured.Index);
             operation.Accept(this);
@@ -513,6 +537,18 @@ public partial class CompilerVisitor
 
         if (local.TryGetCapturedLocal(idName, out var captured))
         {
+            if (captured.DirectField is { } directField)
+            {
+                ilGenerator.Emit(OpCodes.Ldarg_0);
+                VisitAsyncFuncLangValue(asyncFunc);
+                if (directField.FieldType != typeof(object) && directField.FieldType != typeof(Delegate))
+                {
+                    ilGenerator.Emit(OpCodes.Castclass, directField.FieldType);
+                }
+                ilGenerator.Emit(OpCodes.Stfld, directField);
+                return;
+            }
+
             local.EmitLoadCapturedEnvironment(ilGenerator);
             ilGenerator.Emit(OpCodes.Ldc_I4, captured.Index);
             VisitAsyncFuncLangValue(asyncFunc);
@@ -590,10 +626,23 @@ public partial class CompilerVisitor
                 // RHS 按旧绑定求值一次，再写回原捕获槽；新建同名局部会被捕获读取遮蔽。
                 var assignedDelegate = ilGenerator.DeclareLocal(typeof(Delegate));
                 ilGenerator.Emit(OpCodes.Stloc, assignedDelegate);
-                local.EmitLoadCapturedEnvironment(ilGenerator);
-                ilGenerator.Emit(OpCodes.Ldc_I4, captured.Index);
-                ilGenerator.Emit(OpCodes.Ldloc, assignedDelegate);
-                ilGenerator.Emit(OpCodes.Stelem_Ref);
+                if (captured.DirectField is { } directField)
+                {
+                    ilGenerator.Emit(OpCodes.Ldarg_0);
+                    ilGenerator.Emit(OpCodes.Ldloc, assignedDelegate);
+                    if (directField.FieldType != typeof(object) && directField.FieldType != typeof(Delegate))
+                    {
+                        ilGenerator.Emit(OpCodes.Castclass, directField.FieldType);
+                    }
+                    ilGenerator.Emit(OpCodes.Stfld, directField);
+                }
+                else
+                {
+                    local.EmitLoadCapturedEnvironment(ilGenerator);
+                    ilGenerator.Emit(OpCodes.Ldc_I4, captured.Index);
+                    ilGenerator.Emit(OpCodes.Ldloc, assignedDelegate);
+                    ilGenerator.Emit(OpCodes.Stelem_Ref);
+                }
             }
             else
             {

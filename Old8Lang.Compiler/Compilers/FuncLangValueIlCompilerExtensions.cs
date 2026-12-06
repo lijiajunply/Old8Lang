@@ -211,6 +211,20 @@ internal static class FuncLangValueIlCompilerExtensions
                            ?? throw new InvalidOperationException(
                                $"委托类型 '{template.DelegateType}' 缺少 (object, IntPtr) 构造函数");
 
+        if (template.Constructor is not null && template.DirectFields is { Length: > 0 } directFields)
+        {
+            ilGenerator.Emit(OpCodes.Newobj, template.Constructor);
+            for (var i = 0; i < capturedValues.Count; i++)
+            {
+                ilGenerator.Emit(OpCodes.Dup);
+                EmitLoadCapturedSourceValue(ilGenerator, local, capturedValues[i]);
+                ilGenerator.Emit(OpCodes.Stfld, directFields[i]);
+            }
+            ilGenerator.Emit(OpCodes.Ldftn, template.InvokeMethod);
+            ilGenerator.Emit(OpCodes.Newobj, delegateCtor);
+            return null;
+        }
+
         if (template.Constructor is not null && template.EnvironmentField is not null)
         {
             ilGenerator.Emit(OpCodes.Newobj, template.Constructor);
@@ -391,78 +405,7 @@ internal static class FuncLangValueIlCompilerExtensions
             var captured = capturedValues[i];
             ilGenerator.Emit(OpCodes.Dup);
             ilGenerator.Emit(OpCodes.Ldc_I4, i);
-            if (captured.Name == "this" && captured.Local is null)
-            {
-                // 当前类实例方法的 this 位于参数 0；若由嵌套 lambda 创建，
-                // 则先从外层闭包槽位取得已捕获的 this。
-                if (local.TryGetCapturedLocal("this", out var outerThis))
-                {
-                    local.EmitLoadCapturedEnvironment(ilGenerator);
-                    ilGenerator.Emit(OpCodes.Ldc_I4, outerThis.Index);
-                    ilGenerator.Emit(OpCodes.Ldelem_Ref);
-                    if (outerThis.Type.IsValueType)
-                    {
-                        ilGenerator.Emit(OpCodes.Unbox_Any, outerThis.Type);
-                    }
-                    else if (outerThis.Type != typeof(object) && outerThis.Type is not TypeBuilder)
-                    {
-                        ilGenerator.Emit(OpCodes.Castclass, outerThis.Type);
-                    }
-                }
-                else
-                {
-                    ilGenerator.Emit(OpCodes.Ldarg_0);
-                }
-            }
-            else if (local.AsyncStateMachineGenerator is not null &&
-                     local.AsyncStateMachineGenerator.TryLoadVariable(ilGenerator, captured.Name))
-            {
-                // 当前位于异步状态机 MoveNext 内，变量已提升为状态机字段并由 TryLoadVariable 压栈
-            }
-            else if (local.TryGetSharedCapturedLocal(captured.Name, out var sharedCaptured))
-            {
-                // 已经改走共享环境：读取当前值，而不是创建闭包时快照下来的旧局部槽位。
-                local.EmitLoadSharedCaptureEnvironment(ilGenerator);
-                ilGenerator.Emit(OpCodes.Ldc_I4, sharedCaptured.Index);
-                ilGenerator.Emit(OpCodes.Ldelem_Ref);
-                if (sharedCaptured.Type.IsValueType)
-                {
-                    ilGenerator.Emit(OpCodes.Unbox_Any, sharedCaptured.Type);
-                }
-                else if (sharedCaptured.Type != typeof(object) && sharedCaptured.Type is not TypeBuilder)
-                {
-                    ilGenerator.Emit(OpCodes.Castclass, sharedCaptured.Type);
-                }
-            }
-            else if (captured.Local is not null)
-            {
-                ilGenerator.Emit(OpCodes.Ldloc, captured.Local);
-            }
-            else if (local.ArgumentIndices.TryGetValue(captured.Name, out var capturedArgIndex))
-            {
-                // 形参没有 LocalBuilder，直接从参数槽位取值做成闭包快照
-                ilGenerator.Emit(OpCodes.Ldarg, capturedArgIndex);
-            }
-            else if (local.TryGetCapturedLocal(captured.Name, out var outerCaptured))
-            {
-                // 外层闭包已经捕获过：从当前闭包环境数组里取出，再打包进新闭包。
-                // 环境数组是 object[]，值类型必须拆箱（castclass 对 int/bool 这类会产出无效 IL）。
-                local.EmitLoadCapturedEnvironment(ilGenerator);
-                ilGenerator.Emit(OpCodes.Ldc_I4, outerCaptured.Index);
-                ilGenerator.Emit(OpCodes.Ldelem_Ref);
-                if (outerCaptured.Type.IsValueType)
-                {
-                    ilGenerator.Emit(OpCodes.Unbox_Any, outerCaptured.Type);
-                }
-                else if (outerCaptured.Type != typeof(object) && outerCaptured.Type is not TypeBuilder)
-                {
-                    ilGenerator.Emit(OpCodes.Castclass, outerCaptured.Type);
-                }
-            }
-            else
-            {
-                throw new InvalidOperationException($"无法捕获变量 '{captured.Name}'");
-            }
+            EmitLoadCapturedSourceValue(ilGenerator, local, captured);
 
             if (captured.Type.IsValueType)
             {
@@ -471,7 +414,64 @@ internal static class FuncLangValueIlCompilerExtensions
 
             ilGenerator.Emit(OpCodes.Stelem_Ref);
         }
+    }
 
+    private static void EmitLoadCapturedSourceValue(
+        ILGenerator ilGenerator,
+        LocalManager local,
+        CapturedLocalValue captured)
+    {
+        if (captured.Name == "this" && captured.Local is null)
+        {
+            // 当前类实例方法的 this 位于参数 0；若由嵌套 lambda 创建，
+            // 则先从外层闭包槽位取得已捕获的 this。
+            if (local.TryGetCapturedLocal("this", out var outerThis))
+            {
+                local.EmitLoadCapturedLocal(ilGenerator, outerThis);
+            }
+            else
+            {
+                ilGenerator.Emit(OpCodes.Ldarg_0);
+            }
+        }
+        else if (local.AsyncStateMachineGenerator is not null &&
+                 local.AsyncStateMachineGenerator.TryLoadVariable(ilGenerator, captured.Name))
+        {
+            // 当前位于异步状态机 MoveNext 内，变量已提升为状态机字段并由 TryLoadVariable 压栈
+        }
+        else if (local.TryGetSharedCapturedLocal(captured.Name, out var sharedCaptured))
+        {
+            // 已经改走共享环境：读取当前值，而不是创建闭包时快照下来的旧局部槽位。
+            local.EmitLoadSharedCaptureEnvironment(ilGenerator);
+            ilGenerator.Emit(OpCodes.Ldc_I4, sharedCaptured.Index);
+            ilGenerator.Emit(OpCodes.Ldelem_Ref);
+            if (sharedCaptured.Type.IsValueType)
+            {
+                ilGenerator.Emit(OpCodes.Unbox_Any, sharedCaptured.Type);
+            }
+            else if (sharedCaptured.Type != typeof(object) && sharedCaptured.Type is not TypeBuilder)
+            {
+                ilGenerator.Emit(OpCodes.Castclass, sharedCaptured.Type);
+            }
+        }
+        else if (captured.Local is not null)
+        {
+            ilGenerator.Emit(OpCodes.Ldloc, captured.Local);
+        }
+        else if (local.ArgumentIndices.TryGetValue(captured.Name, out var capturedArgIndex))
+        {
+            // 形参没有 LocalBuilder，直接从参数槽位取值做成闭包快照
+            ilGenerator.Emit(OpCodes.Ldarg, capturedArgIndex);
+        }
+        else if (local.TryGetCapturedLocal(captured.Name, out var outerCaptured))
+        {
+            // 外层闭包已经捕获过：从外层闭包槽位（直存字段或环境数组）取出，再打包进新闭包。
+            local.EmitLoadCapturedLocal(ilGenerator, outerCaptured);
+        }
+        else
+        {
+            throw new InvalidOperationException($"无法捕获变量 '{captured.Name}'");
+        }
     }
 
     /// <summary>

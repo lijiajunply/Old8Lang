@@ -38,6 +38,8 @@ internal static class BenchmarkProgram
             BenchmarkCommand.CrossModeReport => RunCrossModeReport(remainingArgs),
             BenchmarkCommand.VmObjectDiagnose => RunVmObjectDiagnose(),
             BenchmarkCommand.Phase5Suite => Phase5WorkloadRunner.Run(remainingArgs),
+            BenchmarkCommand.CompileChurn => CompileChurnRunner.Run(remainingArgs),
+            BenchmarkCommand.ClosureApp => ClosureAppBenchmarkRunner.Run(remainingArgs),
             _ => RunDefaultParserBenchmarks()
         };
     }

@@ -31,6 +31,8 @@ internal static class BenchmarkArgumentParser
             "--cross-mode-report" => BenchmarkCommand.CrossModeReport,
             "--vm-object-diagnose" => BenchmarkCommand.VmObjectDiagnose,
             "--phase5-suite" => BenchmarkCommand.Phase5Suite,
+            "--compile-churn" => BenchmarkCommand.CompileChurn,
+            "--closure-app" => BenchmarkCommand.ClosureApp,
             _ => BenchmarkCommand.DefaultParserBenchmark
         };
     }

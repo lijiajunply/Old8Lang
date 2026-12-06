@@ -66,6 +66,8 @@
   - 2026-12-05 本次后续调查：新增持久化 DLL 受控 TaskCompletionSource 回归，两类续体策略各 200 次调用，共 400 次双分支调用，覆盖嵌套异步函数、同步完成、明确挂起恢复和线程池完成竞争。现有 delay=0/1/10 重复回归及本用例均通过；检查状态派发、字段提升及 builder 挂起/恢复路径未确定根因，未修改 async 实现，保持未解决。详见 `changes/2026-12-05-Todo既有缺口修复/test.md`。
   - 2026-12-05 本轮压力基线：新增多进程 IL 压力（同步完成 24,000 次、CPU 饱和下 delay=1 共 6,000 次、delay=10 共 2,400 次双分支调用），全部通过；本轮合计 32,400 次无失败。仍未复现，未改 async 状态机；下一步考虑在挂起/恢复边界加一次性受控插桩，或引入 GC/线程调度压力工具后再定位。证据：`changes/2026-12-05-Todo剩余六项推进/artifacts/await-*.txt`。
   - 2026-12-05 第三轮 B2：新增 `AwaitInterleavingMatrixTests`（受控 TCS 交错、故障/取消、实例隔离、探针开关一致性、静态状态机/IL 形状），并从 20 个独立进程各跑 10,000 次、共 200,000 次；历史用例 50 个独立进程与完整默认档 3 次均通过。仍未复现，未改产品代码；边界为仅 IL 后端、宿主侧被动探针、不控制系统调度/GC 时机。证据：`changes/2026-12-05-第三轮性能与确定性验证/test.md` §7。
+  - 2026-12-06 第五轮阶段 4：新增 `FailureDump_InjectedHostError_WritesSourceMoveNextMetaAndEventsWithSeedAndThreadIds` 验证测试宿主故障注入时 `source.old8`/`movenext.il`/`meta.json`/`events.jsonl`（含 seed、线程 ID、IL 形状）完整落盘；固定 `O8_AWAIT_SEED=20261206` 下 `O8_AWAIT_PROBE=1`（8/8）、`O8_AWAIT_PROBE=0`（8/8）及性能档受控压力（1/1）均通过，仍未复现，未修改产品异步状态机，继续保持未解决。证据：`changes/2026-12-06-第五轮性能再验收与编译生命周期/test.md`。
+  - 2026-12-06 第五轮阶段 4：在 `AwaitInterleavingMatrixTests` 新增宿主侧故障注入验证 `FailureDump_InjectedHostError_WritesSourceMoveNextMetaAndEventsWithSeedAndThreadIds`（不改产品状态机），验证 `source.old8`、`movenext.il`、`meta.json`、`events.jsonl` 与 seed/线程 ID/IL 形状落盘可用；固定 `O8_AWAIT_SEED=20261206` 在 `O8_AWAIT_PROBE=1`（8/8）与 `O8_AWAIT_PROBE=0`（8/8）下结果一致；性能压力档（1/1）通过。仍未复现历史偶发空串，未修改产品状态机，保持未解决。
 
 ## 第二轮性能收尾后的候选（2026-12-05）
 
@@ -119,3 +121,17 @@
   - **修复（选定“Dispose 即关闭并释放”）**：`DisposeChannel` 移除条目后调用 `wrapper.Resource.Writer.TryComplete()`，唤醒阻塞在 Send/Receive 的线程；条目已删除，后续对同一 ID 的操作仍抛「不存在」。回归：`Old8Lang.Tests/Concurrency/ChannelResourceManagerTests.cs` 4/4（含 Dispose 后阻塞接收者 5 s 内返回 closed、有界通道阻塞发送被消费唤醒、顺序/背压）；`TestFiles/VirtualMachine/ChannelDisposeWakesReceiverTest.old8` 输出 `channel dispose wakes receiver`。
 - [x] **AllowSynchronousContinuations 有界通道上的阻塞 WriteAsync 触发 ValueTaskSourceAsTask 状态异常（2026-12-06 已处置）**：与 `ResourceManager.CreateBoundedChannel` 相同选项的原生基线在 4 生产者持续负载下 `writer.WriteAsync(value).AsTask().GetAwaiter().GetResult()` 3/3 次在 0.95–2.49 s 内以 `ArgumentOutOfRangeException`（`ValueTaskSourceAsTask...ThrowUnexpectedStateForKnownCallback`，栈顶 `BoundedChannelWriter.TryWrite`）崩溃；同轮 RM 阻塞发送路径 3/3 通过。需复现并确认是否影响 RM/VM 的 timeout<0 发送，再决定通道选项或阻塞策略。证据：`changes/2026-12-05-第三轮性能与确定性验证/artifacts/d1/throughput-native-w4-t-1*.txt` 与 `test.md` §11.3。
   - **处置**：`ResourceManager.CreateBoundedChannel` 显式设置 `AllowSynchronousContinuations = false`，阻断 `TryWrite` 在线程内直接触发 `ValueTaskSourceAsTask` 回调的 BCL 状态竞态；阻塞发送仍用 `WriteAsync(value).AsTask().GetAwaiter().GetResult()`，顺序/背压/超时语义不变。验证：同选项原生 4 生产者负载 3/3 通过（本次未再复现原崩溃，原崩溃日志来自中间版本，已在该 change `test.md` 记录不可复现结论）；RM 负载 3/3（12.3M 次，零丢弃）、VM 负载 2/2（8M 次）、语义/顺序/背压/超时 3/3。回归：`ChannelResourceManagerTests` 4/4、`TestFiles/VirtualMachine/ChannelBoundedOrderTest.old8` 输出 `bounded channel order preserved`。
+
+## 第五轮性能再验收发现的既有边界（2026-12-06）
+
+- [ ] **内存 IL 同函数内第二个闭包不共享新局部变量的写回**：`FuncLangValueIlCompilerExtensions.TryAdoptSharedCaptureEnvironment` 在 `local.SharedCaptureEnvironmentLocal is not null` 时直接返回；若函数内第一个闭包（如 `filterFn`）已占用共享环境数组，后续第二个闭包（如 `postFn`）对新局部变量（如 `matchedCount`）的写回不会反映回外层直接读取（VM 与 C# 正常）。发现于第五轮应用级闭包基准构造，与本次性能优化无关，记录待独立语义修复。
+- [ ] **持久化 DLL 闭包对标量局部的写回与用户类字段捕获边界**：`PersistedIlCompiler` 不走内存 C2 显示类路径，对标量捕获（如 `calls <- calls + 1`）按值快照不写回外层局部，且闭包内捕获并修改用户类实例字段在持久化 DLL 调用中抛 `TargetInvocationException`。发现于第五轮应用级闭包基准的持久化 DLL 独立验证，记录待独立排查。
+
+## 第五轮性能再验收发现的其他问题（2026-12-06）
+
+- [ ] **IL 同函数体第二个闭包无法为新增局部变量建立共享写回环境（2026-12-06 阶段 3 发现）**
+  - **现象**：同一函数体内先创建 `filterFn`（触发 `TryAdoptSharedCaptureEnvironment` 建立 `SharedCaptureEnvironmentLocal`），随后创建 `postFn` 捕获并修改外层局部 `matchedCount <- matchedCount + 1`，外层读取 `matchedCount` 仍为初始值 `0`（VM 与解释器均可见写回）。
+  - **原因**：`FuncLangValueIlCompilerExtensions.TryAdoptSharedCaptureEnvironment` 在 `local.SharedCaptureEnvironmentLocal is not null` 时直接返回，不合并/扩展后续闭包新增的捕获变量。与本轮优化无关，按硬规则 6 记录待另案处理。
+- [ ] **持久化 DLL 闭包对标量局部捕获按值快照、不写回外层局部（2026-12-06 阶段 3 发现）**
+  - **现象**：在 `EventHandler_DispatchCycle` 中 `calls:int <- 0; onEvent <- (delta:int) -> { calls <- calls + 1; ... }`，内存 IL 与 VM 均将 `calls` 写回外层（结果 6,500），持久化 DLL（`PersistedIlCompiler`）仅在闭包内修改副本、外层 `calls` 仍为 0（结果 5,500）；且 `OrderPipeline_PrecreatedReuse` 中持久化 DLL 闭包访问捕获的用户类字段时触发 `TargetInvocationException`。
+  - **原因**：持久化 DLL 路径未接入内存 IL 的 `SharedCaptureEnvironmentLocal` 与直存显示类优化。已列为已知 DLL 边界，待另案统一。

@@ -1104,10 +1104,10 @@ public partial class VirtualMachine : IVirtualMachine
                             var entry = fieldCache.Lookup(bMeta, _globalsOwnerId);
                             if (entry is { IsStatic: false, Access: AccessModifier.Public })
                             {
-                                if (entry.SlotIndex >= 0 && bObj.FieldSlots != null && !bObj.HasFieldsDictionary)
+                                if (entry.SlotIndex >= 0 && bObj.SlotCount > 0 && !bObj.HasFieldsDictionary)
                                 {
                                     stack.PopDiscard();
-                                    stack.Push(bObj.FieldSlots[entry.SlotIndex]);
+                                    stack.Push(bObj.GetSlotUnchecked(entry.SlotIndex));
                                     continue;
                                 }
 
@@ -1143,13 +1143,13 @@ public partial class VirtualMachine : IVirtualMachine
                                 if (entry.FastTypeKind == FunctionMetadata.FastParameterTypeKind.None ||
                                     FastTypeMatches(entry.FastTypeKind, valToSet))
                                 {
-                                    if (entry.SlotIndex >= 0 && sbObj.FieldSlots != null)
+                                    if (entry.SlotIndex >= 0 && sbObj.SlotCount > 0)
                                     {
                                         stack.PopDiscard();
                                         stack.PopDiscard();
                                         if (!sbObj.HasFieldsDictionary)
                                         {
-                                            sbObj.FieldSlots[entry.SlotIndex] = valToSet;
+                                            sbObj.SetSlotUnchecked(entry.SlotIndex, valToSet);
                                         }
                                         else
                                         {

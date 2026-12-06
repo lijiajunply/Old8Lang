@@ -585,6 +585,74 @@ public sealed class AwaitInterleavingMatrixTests : IDisposable
         }
     }
 
+    [Fact]
+    public void FailureDump_InjectedHostError_WritesSourceMoveNextMetaAndEventsWithSeedAndThreadIds()
+    {
+        var diagRoot = Path.Combine(Path.GetTempPath(), $"old8_await_diag_verify_{Guid.NewGuid():N}");
+        var prevDiagDir = Environment.GetEnvironmentVariable("O8_AWAIT_DIAG_DIR");
+        Directory.CreateDirectory(diagRoot);
+        try
+        {
+            Environment.SetEnvironmentVariable("O8_AWAIT_DIAG_DIR", diagRoot);
+
+            var invokeThread = Environment.CurrentManagedThreadId;
+            var start = Stopwatch.GetTimestamp();
+            Record(
+                outcome: "fail-injected",
+                mode: CompletionMode.RacingInvokeAndComplete,
+                useFast: true,
+                asynchronousContinuations: true,
+                invocationId: 9001,
+                instanceId: 77,
+                invokeThread: invokeThread,
+                completeThread: invokeThread,
+                start: start,
+                iteration: 1,
+                detail: "expected=fast actual=injected-mismatch");
+
+            var dumpedDir = DumpFailure("injected-host-fault", new InvalidOperationException("injected host mismatch"));
+            Assert.True(Directory.Exists(dumpedDir), $"诊断目录未生成: {dumpedDir}");
+
+            var sourcePath = Path.Combine(dumpedDir, "source.old8");
+            var ilPath = Path.Combine(dumpedDir, "movenext.il");
+            var metaPath = Path.Combine(dumpedDir, "meta.json");
+            var eventsPath = Path.Combine(dumpedDir, "events.jsonl");
+
+            Assert.True(File.Exists(sourcePath));
+            Assert.True(File.Exists(ilPath));
+            Assert.True(File.Exists(metaPath));
+            Assert.True(File.Exists(eventsPath));
+
+            var sourceText = File.ReadAllText(sourcePath);
+            Assert.Contains("async func choose", sourceText, StringComparison.Ordinal);
+
+            var ilText = File.ReadAllText(ilPath);
+            Assert.Contains("<>u__0", ilText, StringComparison.Ordinal);
+            Assert.Contains("<>u__1", ilText, StringComparison.Ordinal);
+            Assert.Contains(".SetResult", ilText, StringComparison.Ordinal);
+
+            using var metaDoc = JsonDocument.Parse(File.ReadAllText(metaPath));
+            var root = metaDoc.RootElement;
+            Assert.Equal(_seed, root.GetProperty("seed").GetInt32());
+            Assert.Equal("injected-host-fault", root.GetProperty("label").GetString());
+            Assert.Contains("injected host mismatch", root.GetProperty("error").GetString(), StringComparison.Ordinal);
+            Assert.True(root.GetProperty("processId").GetInt32() > 0);
+            Assert.True(root.GetProperty("ilShape").GetProperty("awaiter0_save").GetInt32() >= 1);
+
+            var eventLines = File.ReadAllLines(eventsPath).Where(l => !string.IsNullOrWhiteSpace(l)).ToArray();
+            Assert.NotEmpty(eventLines);
+            using var lastEvent = JsonDocument.Parse(eventLines[^1]);
+            Assert.Equal("fail-injected", lastEvent.RootElement.GetProperty("Outcome").GetString());
+            Assert.Equal(invokeThread, lastEvent.RootElement.GetProperty("InvokeThreadId").GetInt32());
+            Assert.Equal(9001, lastEvent.RootElement.GetProperty("InvocationId").GetInt32());
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("O8_AWAIT_DIAG_DIR", prevDiagDir);
+            try { if (Directory.Exists(diagRoot)) Directory.Delete(diagRoot, recursive: true); } catch { }
+        }
+    }
+
     private static string SafeResult(Task<object> task)
     {
         if (!task.IsCompleted) return "<pending>";

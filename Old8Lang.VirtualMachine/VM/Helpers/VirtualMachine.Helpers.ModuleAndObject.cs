@@ -341,21 +341,41 @@ public partial class VirtualMachine
     private static BytecodeObjectInstance AllocateObjectInstanceFromLayout(ClassMetadata classMetadata, ClassInstanceLayout layout)
     {
         int fieldCount = layout.FieldCount;
-        Core.VmValue[]? slots;
         if (fieldCount == 0)
         {
-            slots = Array.Empty<Core.VmValue>();
+            return new BytecodeObjectInstance(classMetadata, layout, null);
         }
-        else
+
+        var mutableIndices = layout.MutableDefaultSlotIndices;
+        if (fieldCount == 1)
         {
-            slots = new Core.VmValue[fieldCount];
-            Array.Copy(layout.DefaultSlots, slots, fieldCount);
-            var mutableIndices = layout.MutableDefaultSlotIndices;
+            var slot0 = mutableIndices.Length > 0
+                ? Core.VmValue.FromObject(CloneFieldDefaultValue(layout.RawDefaultObjects[0]))
+                : layout.DefaultSlots[0];
+            return new Inline1BytecodeObjectInstance(classMetadata, layout, slot0);
+        }
+
+        if (fieldCount == 2)
+        {
+            var slot0 = layout.DefaultSlots[0];
+            var slot1 = layout.DefaultSlots[1];
             for (int i = 0; i < mutableIndices.Length; i++)
             {
                 int slotIdx = mutableIndices[i];
-                slots[slotIdx] = Core.VmValue.FromObject(CloneFieldDefaultValue(layout.RawDefaultObjects[slotIdx]));
+                var cloned = Core.VmValue.FromObject(CloneFieldDefaultValue(layout.RawDefaultObjects[slotIdx]));
+                if (slotIdx == 0) slot0 = cloned;
+                else slot1 = cloned;
             }
+
+            return new Inline2BytecodeObjectInstance(classMetadata, layout, slot0, slot1);
+        }
+
+        var slots = new Core.VmValue[fieldCount];
+        Array.Copy(layout.DefaultSlots, slots, fieldCount);
+        for (int i = 0; i < mutableIndices.Length; i++)
+        {
+            int slotIdx = mutableIndices[i];
+            slots[slotIdx] = Core.VmValue.FromObject(CloneFieldDefaultValue(layout.RawDefaultObjects[slotIdx]));
         }
 
         return new BytecodeObjectInstance(classMetadata, layout, slots);
