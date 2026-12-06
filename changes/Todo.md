@@ -135,3 +135,7 @@
 - [ ] **持久化 DLL 闭包对标量局部捕获按值快照、不写回外层局部（2026-12-06 阶段 3 发现）**
   - **现象**：在 `EventHandler_DispatchCycle` 中 `calls:int <- 0; onEvent <- (delta:int) -> { calls <- calls + 1; ... }`，内存 IL 与 VM 均将 `calls` 写回外层（结果 6,500），持久化 DLL（`PersistedIlCompiler`）仅在闭包内修改副本、外层 `calls` 仍为 0（结果 5,500）；且 `OrderPipeline_PrecreatedReuse` 中持久化 DLL 闭包访问捕获的用户类字段时触发 `TargetInvocationException`。
   - **原因**：持久化 DLL 路径未接入内存 IL 的 `SharedCaptureEnvironmentLocal` 与直存显示类优化。已列为已知 DLL 边界，待另案统一。
+
+## 第五轮综合评估发现的测量门禁缺口（2026-12-06）
+
+- [ ] **CompileChurnRunner 未将预算中止/采样不完整/非预期保留纳入退出码**：源码 Run 最终仅 `return report.FinalRetainedClosuresValid ? 0 : 1`。即使 `StoppedEarly=true` 或未达请求检查点、弱引用/静态注册表存在非预期增长，只要保留闭包校验成功仍可退出0。本次为源码核查，未做故障注入；已有第五轮final原始JSON均完成5,000次，不能因此否定其结果。后续应增加独立验收判定与测试侧故障注入，显式区分retain-closures预期5个存活、并发常量根和异常增长。证据见 `changes/2026-12-06-第五轮性能再验收与编译生命周期/assessment.md` §6。
