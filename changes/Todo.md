@@ -124,18 +124,23 @@
 
 ## 第五轮性能再验收发现的既有边界（2026-12-06）
 
-- [ ] **内存 IL 同函数内第二个闭包不共享新局部变量的写回**：`FuncLangValueIlCompilerExtensions.TryAdoptSharedCaptureEnvironment` 在 `local.SharedCaptureEnvironmentLocal is not null` 时直接返回；若函数内第一个闭包（如 `filterFn`）已占用共享环境数组，后续第二个闭包（如 `postFn`）对新局部变量（如 `matchedCount`）的写回不会反映回外层直接读取（VM 与 C# 正常）。发现于第五轮应用级闭包基准构造，与本次性能优化无关，记录待独立语义修复。
-- [ ] **持久化 DLL 闭包对标量局部的写回与用户类字段捕获边界**：`PersistedIlCompiler` 不走内存 C2 显示类路径，对标量捕获（如 `calls <- calls + 1`）按值快照不写回外层局部，且闭包内捕获并修改用户类实例字段在持久化 DLL 调用中抛 `TargetInvocationException`。发现于第五轮应用级闭包基准的持久化 DLL 独立验证，记录待独立排查。
+- [x] **内存 IL 同函数内第二个闭包不共享新局部变量的写回（2026-12-06 已修复）**：`FuncLangValueIlCompilerExtensions.TryAdoptSharedCaptureEnvironment` 在 `local.SharedCaptureEnvironmentLocal is not null` 时直接返回；若函数内第一个闭包（如 `filterFn`）已占用共享环境数组，后续第二个闭包（如 `postFn`）对新局部变量（如 `matchedCount`）的写回不会反映回外层直接读取（VM 与 C# 正常）。发现于第五轮应用级闭包基准构造，与本次性能优化无关，记录待独立语义修复。
+  - **修复记录**：见 `changes/2026-12-06-第五轮遗留边界与门禁修复/`。扩展 `CapturedLocal` 与 `LocalManager` 支持多波次共享捕获环境，后续顶层闭包新增的局部变量同样纳入共享槽位且既有共享变量复用原引用不分裂，同时保留单直返闭包 `DirectFields` 优化。回归：`MultiClosureSharedCaptureTests` 与 `TypedClosureOptimizationTests` 等 39/39 通过，`TestFiles/CompilerTests/MultiClosureSharedCaptureTest.old8` 四级测试全部通过。
+- [x] **持久化 DLL 闭包对标量局部的写回与用户类字段捕获边界（2026-12-06 已修复）**：`PersistedIlCompiler` 不走内存 C2 显示类路径，对标量捕获（如 `calls <- calls + 1`）按值快照不写回外层局部，且闭包内捕获并修改用户类实例字段在持久化 DLL 调用中抛 `TargetInvocationException`。发现于第五轮应用级闭包基准的持久化 DLL 独立验证，记录待独立排查。
+  - **修复记录**：见 `changes/2026-12-06-第五轮遗留边界与门禁修复/`。持久化 DLL `PersistedAssemblyHelper` 接入统一共享捕获环境并补齐 `ReturnValueLocal`；修复 `PersistedAssemblyBuilder` 下用户类 `TypeBuilder` 在捕获读取与非 `this` 字段赋值中被误跳过 `castclass`/`stfld` 导致 `InvalidProgramException`（ALC 包装为 `TargetInvocationException`）的缺陷。`OrderPipeline_PrecreatedReuse` 与 `EventHandler_DispatchCycle` 在内存 IL、VM、ALC 加载与独立 `dotnet` 进程均通过并结果一致（`ClosureAppBenchmarkRunner` 8/8 场景校验通过）。
 
 ## 第五轮性能再验收发现的其他问题（2026-12-06）
 
-- [ ] **IL 同函数体第二个闭包无法为新增局部变量建立共享写回环境（2026-12-06 阶段 3 发现）**
+- [x] **IL 同函数体第二个闭包无法为新增局部变量建立共享写回环境（2026-12-06 阶段 3 发现，2026-12-06 已修复）**
   - **现象**：同一函数体内先创建 `filterFn`（触发 `TryAdoptSharedCaptureEnvironment` 建立 `SharedCaptureEnvironmentLocal`），随后创建 `postFn` 捕获并修改外层局部 `matchedCount <- matchedCount + 1`，外层读取 `matchedCount` 仍为初始值 `0`（VM 与解释器均可见写回）。
   - **原因**：`FuncLangValueIlCompilerExtensions.TryAdoptSharedCaptureEnvironment` 在 `local.SharedCaptureEnvironmentLocal is not null` 时直接返回，不合并/扩展后续闭包新增的捕获变量。与本轮优化无关，按硬规则 6 记录待另案处理。
-- [ ] **持久化 DLL 闭包对标量局部捕获按值快照、不写回外层局部（2026-12-06 阶段 3 发现）**
+  - **修复**：同上（见 `changes/2026-12-06-第五轮遗留边界与门禁修复/test.md`）。
+- [x] **持久化 DLL 闭包对标量局部捕获按值快照、不写回外层局部（2026-12-06 阶段 3 发现，2026-12-06 已修复）**
   - **现象**：在 `EventHandler_DispatchCycle` 中 `calls:int <- 0; onEvent <- (delta:int) -> { calls <- calls + 1; ... }`，内存 IL 与 VM 均将 `calls` 写回外层（结果 6,500），持久化 DLL（`PersistedIlCompiler`）仅在闭包内修改副本、外层 `calls` 仍为 0（结果 5,500）；且 `OrderPipeline_PrecreatedReuse` 中持久化 DLL 闭包访问捕获的用户类字段时触发 `TargetInvocationException`。
   - **原因**：持久化 DLL 路径未接入内存 IL 的 `SharedCaptureEnvironmentLocal` 与直存显示类优化。已列为已知 DLL 边界，待另案统一。
+  - **修复**：同上（见 `changes/2026-12-06-第五轮遗留边界与门禁修复/test.md`）。
 
 ## 第五轮综合评估发现的测量门禁缺口（2026-12-06）
 
-- [ ] **CompileChurnRunner 未将预算中止/采样不完整/非预期保留纳入退出码**：源码 Run 最终仅 `return report.FinalRetainedClosuresValid ? 0 : 1`。即使 `StoppedEarly=true` 或未达请求检查点、弱引用/静态注册表存在非预期增长，只要保留闭包校验成功仍可退出0。本次为源码核查，未做故障注入；已有第五轮final原始JSON均完成5,000次，不能因此否定其结果。后续应增加独立验收判定与测试侧故障注入，显式区分retain-closures预期5个存活、并发常量根和异常增长。证据见 `changes/2026-12-06-第五轮性能再验收与编译生命周期/assessment.md` §6。
+- [x] **CompileChurnRunner 未将预算中止/采样不完整/非预期保留纳入退出码（2026-12-06 已修复）**：源码 Run 最终仅 `return report.FinalRetainedClosuresValid ? 0 : 1`。即使 `StoppedEarly=true` 或未达请求检查点、弱引用/静态注册表存在非预期增长，只要保留闭包校验成功仍可退出0。本次为源码核查，未做故障注入；已有第五轮final原始JSON均完成5,000次，不能因此否定其结果。后续应增加独立验收判定与测试侧故障注入，显式区分retain-closures预期5个存活、并发常量根和异常增长。证据见 `changes/2026-12-06-第五轮性能再验收与编译生命周期/assessment.md` §6。
+  - **修复记录**：见 `changes/2026-12-06-第五轮遗留边界与门禁修复/`。在 `Old8Lang.Benchmarks/Tools/CompileChurnRunner.cs` 新增 `AcceptanceResult` 与公开独立判定 `EvaluateAcceptance(ChurnReport)`，将 `StoppedEarly`、检查点完整性、保留闭包校验、静态注册表计数（`!=0` 含 `<0` 与 `>0`）、弱引用追踪与零存活、以及按组策略区分的存活动态程序集数（`retain-closures` 严格 5、`concurrent-2/4` 常量根 `<=2/<=4`、`control-exec` `<=1`、其余 `==0`）统一纳入报告与退出码（`acceptance.Passed ? 0 : 1`）。新增 `Old8Lang.Benchmarks/Tests/CompileChurnAcceptanceTests.cs` 覆盖全量单元测试故障注入与真实 `Run` 退出码验证（`--max-minutes 0` 返回 1、`retain-closures` 返回 0），`Old8Lang.Benchmarks` 67/67 通过。

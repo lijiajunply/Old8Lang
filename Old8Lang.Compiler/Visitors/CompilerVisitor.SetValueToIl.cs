@@ -87,7 +87,7 @@ public partial class CompilerVisitor
     /// 必须在 RHS 的 IL 发射完成之后再调用：提前改掉 <see cref="LocalManager.LocalVarTypes"/>
     /// 会让 RHS 内部的再次类型推断看到尚未写入的新类型。
     /// </remarks>
-    private Type WidenSharedCapturedSlot(string idName, CapturedLocal sharedCaptured, Type valueType)
+    private Type WidenSharedCapturedSlot(string idName, SharedCapturedLocal sharedCaptured, Type valueType)
     {
         if (sharedCaptured.Type == valueType)
         {
@@ -105,12 +105,12 @@ public partial class CompilerVisitor
             slotType = typeof(object);
         }
 
-        if (slotType is System.Reflection.Emit.TypeBuilder)
+        if (slotType is System.Reflection.Emit.TypeBuilder && local.IsInDynamicMethod)
         {
             slotType = typeof(object);
         }
 
-        local.SharedCapturedLocals[idName] = new CapturedLocal(sharedCaptured.Index, slotType);
+        local.SharedCapturedLocals[idName] = sharedCaptured with { Type = slotType };
         local.LocalVarTypes[idName] = slotType;
 
         var sharedLocalVar = local.GetLocalVar(idName);
@@ -132,8 +132,8 @@ public partial class CompilerVisitor
             var sharedValueType = expression.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
             local.ValidateType(sharedCaptured.Type, sharedValueType, expression.Position);
 
-            local.EmitLoadSharedCaptureEnvironment(ilGenerator);
-            ilGenerator.Emit(OpCodes.Ldc_I4, sharedCaptured.Index);
+            local.EmitLoadSharedCaptureCell(ilGenerator, sharedCaptured);
+            ilGenerator.Emit(OpCodes.Ldc_I4_0);
             expression.Accept(this);
 
             // 写入值类型可能与创建闭包时的槽位类型不同（如 int 槽位改写 double）。
@@ -166,8 +166,7 @@ public partial class CompilerVisitor
                 return;
             }
 
-            local.EmitLoadCapturedEnvironment(ilGenerator);
-            ilGenerator.Emit(OpCodes.Ldc_I4, captured.Index);
+            local.EmitLoadCapturedStoreTarget(ilGenerator, captured);
             expression.Accept(this);
             if (capturedValueType.IsValueType)
             {
@@ -399,8 +398,8 @@ public partial class CompilerVisitor
             var sharedValueType = operation.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
             local.ValidateType(sharedCaptured.Type, sharedValueType, operation.Position);
 
-            local.EmitLoadSharedCaptureEnvironment(ilGenerator);
-            ilGenerator.Emit(OpCodes.Ldc_I4, sharedCaptured.Index);
+            local.EmitLoadSharedCaptureCell(ilGenerator, sharedCaptured);
+            ilGenerator.Emit(OpCodes.Ldc_I4_0);
             operation.Accept(this);
 
             var slotType = WidenSharedCapturedSlot(idName, sharedCaptured, sharedValueType);
@@ -431,8 +430,7 @@ public partial class CompilerVisitor
                 return;
             }
 
-            local.EmitLoadCapturedEnvironment(ilGenerator);
-            ilGenerator.Emit(OpCodes.Ldc_I4, captured.Index);
+            local.EmitLoadCapturedStoreTarget(ilGenerator, captured);
             operation.Accept(this);
             if (capturedValueType.IsValueType)
             {
@@ -528,8 +526,8 @@ public partial class CompilerVisitor
     {
         if (local.TryGetSharedCapturedLocal(idName, out var sharedCaptured))
         {
-            local.EmitLoadSharedCaptureEnvironment(ilGenerator);
-            ilGenerator.Emit(OpCodes.Ldc_I4, sharedCaptured.Index);
+            local.EmitLoadSharedCaptureCell(ilGenerator, sharedCaptured);
+            ilGenerator.Emit(OpCodes.Ldc_I4_0);
             VisitAsyncFuncLangValue(asyncFunc);
             ilGenerator.Emit(OpCodes.Stelem_Ref);
             return;
@@ -549,8 +547,7 @@ public partial class CompilerVisitor
                 return;
             }
 
-            local.EmitLoadCapturedEnvironment(ilGenerator);
-            ilGenerator.Emit(OpCodes.Ldc_I4, captured.Index);
+            local.EmitLoadCapturedStoreTarget(ilGenerator, captured);
             VisitAsyncFuncLangValue(asyncFunc);
             ilGenerator.Emit(OpCodes.Stelem_Ref);
             return;
@@ -616,8 +613,8 @@ public partial class CompilerVisitor
             {
                 var assignedDelegate = ilGenerator.DeclareLocal(typeof(Delegate));
                 ilGenerator.Emit(OpCodes.Stloc, assignedDelegate);
-                local.EmitLoadSharedCaptureEnvironment(ilGenerator);
-                ilGenerator.Emit(OpCodes.Ldc_I4, sharedCaptured.Index);
+                local.EmitLoadSharedCaptureCell(ilGenerator, sharedCaptured);
+                ilGenerator.Emit(OpCodes.Ldc_I4_0);
                 ilGenerator.Emit(OpCodes.Ldloc, assignedDelegate);
                 ilGenerator.Emit(OpCodes.Stelem_Ref);
             }
@@ -638,8 +635,7 @@ public partial class CompilerVisitor
                 }
                 else
                 {
-                    local.EmitLoadCapturedEnvironment(ilGenerator);
-                    ilGenerator.Emit(OpCodes.Ldc_I4, captured.Index);
+                    local.EmitLoadCapturedStoreTarget(ilGenerator, captured);
                     ilGenerator.Emit(OpCodes.Ldloc, assignedDelegate);
                     ilGenerator.Emit(OpCodes.Stelem_Ref);
                 }

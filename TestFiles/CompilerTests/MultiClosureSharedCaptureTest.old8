@@ -1,0 +1,86 @@
+// 回归测试：同函数多闭包共享写回、标量局部写回与用户类字段捕获
+class OrderStats {
+    public matched:int <- 0
+}
+
+class EventSink {
+    public total:int <- 0
+    public func record(v:int) -> int {
+        this.total <- this.total + v
+        return this.total
+    }
+}
+
+func runPipelineScalar(n:int) -> int {
+    threshold:int <- 30
+    discount:int <- 5
+    filterFn <- (amount:int) -> {
+        return amount >= threshold
+    }
+    matchedCount:int <- 0
+    postFn <- (amount:int) -> {
+        if filterFn(amount) {
+            matchedCount <- matchedCount + 1
+            return amount - discount
+        }
+        return amount
+    }
+    total:int <- 0
+    i:int <- 0
+    while i < n {
+        amt:int <- (i % 100) + 1
+        total <- total + postFn(amt)
+        i <- i + 1
+    }
+    return total + matchedCount
+}
+
+func runPipelineClass(n:int) -> int {
+    threshold:int <- 30
+    discount:int <- 5
+    stats:OrderStats <- OrderStats()
+    filterFn <- (amount:int) -> {
+        return amount >= threshold
+    }
+    postFn <- (amount:int) -> {
+        if filterFn(amount) {
+            stats.matched <- stats.matched + 1
+            return amount - discount
+        }
+        return amount
+    }
+    total:int <- 0
+    i:int <- 0
+    while i < n {
+        amt:int <- (i % 100) + 1
+        total <- total + postFn(amt)
+        i <- i + 1
+    }
+    return total + stats.matched
+}
+
+func runEventCycle(n:int) -> int {
+    sink:EventSink <- EventSink()
+    calls:int <- 0
+    onEvent <- (delta:int) -> {
+        calls <- calls + 1
+        return sink.record(delta)
+    }
+    dispatch <- (v:int) -> {
+        return onEvent(v)
+    }
+    i:int <- 0
+    while i < n {
+        dispatch((i % 10) + 1)
+        i <- i + 1
+    }
+    return sink.total + calls
+}
+
+r1:int <- runPipelineScalar(1000)
+r2:int <- runPipelineClass(1000)
+r3:int <- runEventCycle(1000)
+Assert.Equal(47660, r1)
+Assert.Equal(47660, r2)
+Assert.Equal(6500, r3)
+PrintLine("multi closure shared capture ok")

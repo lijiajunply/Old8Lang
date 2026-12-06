@@ -559,6 +559,15 @@ public partial class CompilerVisitor
             return;
         }
 
+        if (local.TryGetSharedCapturedLocal(name, out var sharedCaptured))
+        {
+            local.EmitLoadSharedCaptureCell(ilGenerator, sharedCaptured);
+            ilGenerator.Emit(OpCodes.Ldc_I4_0);
+            LoadAs(typeof(object));
+            ilGenerator.Emit(OpCodes.Stelem_Ref);
+            return;
+        }
+
         if (local.TryGetCapturedLocal(name, out var captured))
         {
             if (captured.DirectField is { } directField)
@@ -569,8 +578,7 @@ public partial class CompilerVisitor
                 return;
             }
 
-            local.EmitLoadCapturedEnvironment(ilGenerator);
-            ilGenerator.Emit(OpCodes.Ldc_I4, captured.Index);
+            local.EmitLoadCapturedStoreTarget(ilGenerator, captured);
             LoadAs(typeof(object));
             ilGenerator.Emit(OpCodes.Stelem_Ref);
             return;
@@ -1120,8 +1128,8 @@ public partial class CompilerVisitor
                     // 获取字段或属性
                     var leftType = operation.Left.Accept(new TypeInferenceVisitor(local))!;
 
-                    // 检查leftType是否是TypeBuilder或typeof(object)（表示this访问）
-                    if (leftType is not TypeBuilder && leftType != typeof(object))
+                    // 持久化模式下 CreateType() 返回的仍是 TypeBuilder，IsCreated() 为 true 时可直接反射字段并发射 stfld。
+                    if (LocalManager.CanUseTypeToken(leftType, local.IsPersistedAssemblyMode) && leftType != typeof(object))
                     {
                         var field = leftType.GetField(memberId.IdName);
                         if (field is not null)
@@ -1148,7 +1156,14 @@ public partial class CompilerVisitor
                             }
                         }
                     }
-                    // 如果是TypeBuilder或typeof(object)，跳过此操作
+                    else if (leftType is TypeBuilder && leftType == local.InClassEnv &&
+                             local.FieldVar.TryGetValue(memberId.IdName, out var pendingField))
+                    {
+                        EmitFieldValueConversion(
+                            pendingField.FieldType,
+                            node.Value.Accept(new TypeInferenceVisitor(local)));
+                        ilGenerator.Emit(OpCodes.Stfld, pendingField);
+                    }
                 }
                 else if (operation.Opera == LangTokenType.Dot && Runtime.LiteralCollectionRuntimeFactory.TryCreateIndex(operation.Right, out var nestedListItem))
                 {

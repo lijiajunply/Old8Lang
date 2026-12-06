@@ -125,32 +125,37 @@ public class LocalManager
     internal LocalBuilder? CapturedEnvironmentLocal { get; set; }
 
     /// <summary>
-    /// 当前函数体内第一个逃逸闭包使用的环境数组。函数顶层直线代码创建闭包后，
-    /// 被捕获的局部变量与形参改从此数组读写，保证闭包写回后外层直接读取可见。
+    /// 已升级为共享捕获单元（<c>object[1]</c>）的外层局部变量与形参。
+    /// 同一函数内创建的多个闭包共享同一物理单元，保证跨闭包与外层直接读写的实时可见性。
     /// </summary>
-    internal LocalBuilder? SharedCaptureEnvironmentLocal { get; set; }
-
-    /// <summary>
-    /// 已改走 <see cref="SharedCaptureEnvironmentLocal"/> 的变量槽位。
-    /// </summary>
-    internal readonly Dictionary<string, CapturedLocal> SharedCapturedLocals = [];
-
-    /// <summary>
-    /// 共享环境数组中的变量名 → 下标；仅包含可共享的局部变量与形参。
-    /// </summary>
-    internal readonly Dictionary<string, int> SharedCaptureSlots = new(StringComparer.Ordinal);
+    internal readonly Dictionary<string, SharedCapturedLocal> SharedCapturedLocals = [];
 
     /// <summary>
     /// 当前语句嵌套的块深度：函数体顶层为 1，if/loop/try 等内部为 2+。
-    /// 只在顶层直线代码把闭包捕获的局部改为共享环境，避免分支未执行时读到未初始化数组。
+    /// 只在顶层直线代码把闭包捕获的局部升级为共享单元，避免分支未执行时读到未初始化单元。
     /// </summary>
     internal int BlockDepth { get; set; }
 
     /// <summary>
     /// 正在编译直接作为 <c>return</c> 返回值的 lambda 表达式时为 true：
-    /// 外层函数将在闭包创建后立即返回，无需共享环境数组。
+    /// 外层函数将在闭包创建后立即返回，无需为尚未共享的变量新建共享单元。
     /// </summary>
     internal bool IsCompilingReturnExpression { get; set; }
+
+    /// <summary>
+    /// 判断指定类型是否可安全用于 IL <c>castclass</c> 及反射字段/属性查询。
+    /// 持久化模式下 <see cref="TypeBuilder.CreateType()"/> 返回的仍是 <see cref="TypeBuilder"/>，
+    /// 一旦 <see cref="TypeBuilder.IsCreated"/> 为 true 即可正常使用类型令牌与成员反射。
+    /// </summary>
+    internal static bool CanUseTypeToken(Type type, bool isPersistedAssemblyMode)
+    {
+        if (type is not TypeBuilder typeBuilder)
+        {
+            return true;
+        }
+
+        return isPersistedAssemblyMode && typeBuilder.IsCreated();
+    }
 
     internal void EmitLoadCapturedEnvironment(ILGenerator il)
     {
@@ -158,6 +163,31 @@ public class LocalManager
             il.Emit(OpCodes.Ldloc, environment);
         else
             il.Emit(OpCodes.Ldarg_0);
+    }
+
+    internal void EmitLoadCapturedCellRef(ILGenerator il, CapturedLocal captured)
+    {
+        EmitLoadCapturedEnvironment(il);
+        il.Emit(OpCodes.Ldc_I4, captured.Index);
+        il.Emit(OpCodes.Ldelem_Ref);
+        il.Emit(OpCodes.Castclass, typeof(object[]));
+    }
+
+    /// <summary>
+    /// 在写入目标闭包槽位之前压入目标数组与下标（普通环境压 <c>env, Index</c>；共享单元压 <c>cell, 0</c>）。
+    /// </summary>
+    internal void EmitLoadCapturedStoreTarget(ILGenerator il, CapturedLocal captured)
+    {
+        if (captured.IsCell)
+        {
+            EmitLoadCapturedCellRef(il, captured);
+            il.Emit(OpCodes.Ldc_I4_0);
+        }
+        else
+        {
+            EmitLoadCapturedEnvironment(il);
+            il.Emit(OpCodes.Ldc_I4, captured.Index);
+        }
     }
 
     internal void EmitLoadCapturedLocal(ILGenerator il, CapturedLocal captured)
@@ -172,23 +202,44 @@ public class LocalManager
         EmitLoadCapturedEnvironment(il);
         il.Emit(OpCodes.Ldc_I4, captured.Index);
         il.Emit(OpCodes.Ldelem_Ref);
+        if (captured.IsCell)
+        {
+            il.Emit(OpCodes.Castclass, typeof(object[]));
+            il.Emit(OpCodes.Ldc_I4_0);
+            il.Emit(OpCodes.Ldelem_Ref);
+        }
+
         if (captured.Type.IsValueType)
         {
             il.Emit(OpCodes.Unbox_Any, captured.Type);
         }
-        else if (captured.Type != typeof(object) && captured.Type is not TypeBuilder)
+        else if (captured.Type != typeof(object) && CanUseTypeToken(captured.Type, IsPersistedAssemblyMode))
         {
             il.Emit(OpCodes.Castclass, captured.Type);
         }
     }
 
-    internal void EmitLoadSharedCaptureEnvironment(ILGenerator il)
+    internal void EmitLoadSharedCaptureCell(ILGenerator il, SharedCapturedLocal shared)
     {
-        il.Emit(OpCodes.Ldloc, SharedCaptureEnvironmentLocal
-            ?? throw new InvalidOperationException("共享闭包环境尚未初始化"));
+        il.Emit(OpCodes.Ldloc, shared.CellLocal);
     }
 
-    internal bool TryGetSharedCapturedLocal(string name, [NotNullWhen(true)] out CapturedLocal? captured)
+    internal void EmitLoadSharedCapturedLocal(ILGenerator il, SharedCapturedLocal shared)
+    {
+        il.Emit(OpCodes.Ldloc, shared.CellLocal);
+        il.Emit(OpCodes.Ldc_I4_0);
+        il.Emit(OpCodes.Ldelem_Ref);
+        if (shared.Type.IsValueType)
+        {
+            il.Emit(OpCodes.Unbox_Any, shared.Type);
+        }
+        else if (shared.Type != typeof(object) && CanUseTypeToken(shared.Type, IsPersistedAssemblyMode))
+        {
+            il.Emit(OpCodes.Castclass, shared.Type);
+        }
+    }
+
+    internal bool TryGetSharedCapturedLocal(string name, [NotNullWhen(true)] out SharedCapturedLocal? captured)
     {
         return SharedCapturedLocals.TryGetValue(name, out captured) && captured is not null;
     }
@@ -751,6 +802,11 @@ public class LocalManager
             cloned.CapturedLocals[name] = captured;
         }
 
+        foreach (var (name, shared) in SharedCapturedLocals)
+        {
+            cloned.SharedCapturedLocals[name] = shared;
+        }
+
         foreach (var (name, returnType) in LocalDelegateReturnTypes)
         {
             cloned.LocalDelegateReturnTypes[name] = returnType;
@@ -852,6 +908,12 @@ public class LocalManager
         foreach (var (name, captured) in cloned.CapturedLocals)
         {
             CapturedLocals[name] = captured;
+        }
+
+        SharedCapturedLocals.Clear();
+        foreach (var (name, shared) in cloned.SharedCapturedLocals)
+        {
+            SharedCapturedLocals[name] = shared;
         }
 
         LocalDelegateReturnTypes.Clear();

@@ -19,6 +19,8 @@ namespace Old8Lang.Benchmarks.Tools;
 /// </summary>
 public static class CompileChurnRunner
 {
+    public const int ExpectedRetainedClosuresCount = 5;
+
     private const string SameLambdaCode = """
         func makeAdder(n:int) -> function {
             return (x:int) -> {
@@ -53,6 +55,14 @@ public static class CompileChurnRunner
         int WeakAssembliesAliveAfterGc,
         bool RetainedClosuresValid);
 
+    public sealed record AcceptanceResult(
+        bool Passed,
+        string Policy,
+        int ExpectedLiveDynamicAssembliesMin,
+        int ExpectedLiveDynamicAssembliesMax,
+        bool RequiresWeakUnloadVerification,
+        List<string> FailureReasons);
+
     public sealed record ChurnReport(
         string Group,
         string Label,
@@ -67,7 +77,8 @@ public static class CompileChurnRunner
         long BaselineWorkingSetBytes,
         long BaselineAssemblyLoads,
         bool FinalRetainedClosuresValid,
-        List<CheckpointSample> Checkpoints);
+        List<CheckpointSample> Checkpoints,
+        AcceptanceResult? Acceptance = null);
 
     public static int Run(string[] args)
     {
@@ -118,6 +129,9 @@ public static class CompileChurnRunner
         Directory.CreateDirectory(outputDir);
         var report = ExecuteGroup(group, label, warmup, checkpoints, maxGrowthMb, maxMinutes);
 
+        var acceptance = report.Acceptance ?? EvaluateAcceptance(report);
+        report = report with { Acceptance = acceptance };
+
         var safeGroup = group.Replace('/', '_');
         var mdPath = Path.Combine(outputDir, $"compile_churn_{label}_{safeGroup}.md");
         var jsonPath = Path.Combine(outputDir, $"compile_churn_{label}_{safeGroup}.json");
@@ -125,11 +139,151 @@ public static class CompileChurnRunner
         File.WriteAllText(mdPath, BuildMarkdown(report));
         File.WriteAllText(jsonPath, JsonSerializer.Serialize(report, new JsonSerializerOptions { WriteIndented = true }));
 
-        Console.WriteLine($"Compile churn group={group} completed={report.CompletedIterations} stoppedEarly={report.StoppedEarly}");
+        Console.WriteLine($"Compile churn group={group} completed={report.CompletedIterations} stoppedEarly={report.StoppedEarly} acceptance={(acceptance.Passed ? "PASS" : "FAIL")}");
+        if (!acceptance.Passed)
+        {
+            foreach (var reason in acceptance.FailureReasons)
+            {
+                Console.WriteLine($"  FAIL: {reason}");
+            }
+        }
         Console.WriteLine($"Markdown: {mdPath}");
         Console.WriteLine($"JSON:     {jsonPath}");
 
-        return report.FinalRetainedClosuresValid ? 0 : 1;
+        return acceptance.Passed ? 0 : 1;
+    }
+
+    /// <summary>
+    /// 独立验收判定：显式检查预算中止、采样完整性、保留闭包校验、静态注册表计数、
+    /// 弱引用卸载与存活动态程序集数（区分 retain-closures 预期 5 个存活、并发常量根与异常增长）。
+    /// </summary>
+    public static AcceptanceResult EvaluateAcceptance(ChurnReport report)
+    {
+        var failures = new List<string>();
+        var (policy, minLive, maxLive, requiresWeak, knownGroup) = report.Group switch
+        {
+            "retain-closures" => (
+                $"retain-{ExpectedRetainedClosuresCount}-expected",
+                ExpectedRetainedClosuresCount,
+                ExpectedRetainedClosuresCount,
+                true,
+                true),
+            "concurrent-2" => ("concurrent-constant-root(<=2)", 0, 2, false, true),
+            "concurrent-4" => ("concurrent-constant-root(<=4)", 0, 4, false, true),
+            "same-lambda" or "reuse-host-lambda" or "diff-lambda" => ("zero-live-expected", 0, 0, true, true),
+            "control-exec" => ("precompiled-baseline(<=1)", 0, 1, false, true),
+            "control-parse-same" or "control-parse-diff" or "no-lambda" => ("zero-live-expected", 0, 0, false, true),
+            _ => ("unknown-group", 0, 0, false, false)
+        };
+
+        if (!knownGroup)
+        {
+            failures.Add($"Unknown compile churn group '{report.Group}'.");
+        }
+
+        if (report.StoppedEarly)
+        {
+            failures.Add($"Run stopped early due to safety budget: {report.StopReason ?? "unspecified"}.");
+        }
+
+        if (report.RequestedCheckpoints is null || report.RequestedCheckpoints.Length == 0)
+        {
+            failures.Add("No requested checkpoints were configured.");
+        }
+        else
+        {
+            var expectedTarget = report.RequestedCheckpoints.Max();
+            if (report.CompletedIterations < expectedTarget)
+            {
+                failures.Add($"CompletedIterations ({report.CompletedIterations}) is less than requested target ({expectedTarget}).");
+            }
+
+            var recordedIterations = new HashSet<int>(report.Checkpoints.Select(c => c.Iteration));
+            var missing = report.RequestedCheckpoints.Where(cp => !recordedIterations.Contains(cp)).ToArray();
+            if (missing.Length > 0)
+            {
+                failures.Add($"Missing requested checkpoints: [{string.Join(", ", missing)}].");
+            }
+
+            if (report.Checkpoints.Count < report.RequestedCheckpoints.Length)
+            {
+                failures.Add($"Recorded checkpoint count ({report.Checkpoints.Count}) is less than requested ({report.RequestedCheckpoints.Length}).");
+            }
+        }
+
+        if (!report.FinalRetainedClosuresValid)
+        {
+            failures.Add("FinalRetainedClosuresValid is false.");
+        }
+
+        if (report.Checkpoints.Count == 0)
+        {
+            failures.Add("No checkpoint samples were captured.");
+            return new AcceptanceResult(false, policy, minLive, maxLive, requiresWeak, failures);
+        }
+
+        foreach (var sample in report.Checkpoints)
+        {
+            if (!sample.RetainedClosuresValid)
+            {
+                failures.Add($"Checkpoint {sample.Iteration}: RetainedClosuresValid is false.");
+            }
+
+            if (sample.StaticDelegatesCount != 0 ||
+                sample.StaticFunctionValuesCount != 0 ||
+                sample.StaticClosureTemplatesCount != 0)
+            {
+                failures.Add(
+                    $"Checkpoint {sample.Iteration}: unexpected static registry counts D/F/T=" +
+                    $"{sample.StaticDelegatesCount}/{sample.StaticFunctionValuesCount}/{sample.StaticClosureTemplatesCount} (expected 0/0/0).");
+            }
+
+            if (report.Group is "concurrent-2" or "concurrent-4" &&
+                (sample.LiveCollectibleDynamicAssemblies < minLive || sample.LiveCollectibleDynamicAssemblies > maxLive))
+            {
+                failures.Add(
+                    $"Checkpoint {sample.Iteration}: concurrent LiveCollectibleDynamicAssemblies={sample.LiveCollectibleDynamicAssemblies} " +
+                    $"exceeded constant-root bound [{minLive}, {maxLive}].");
+            }
+        }
+
+        var final = report.Checkpoints[^1];
+        if (knownGroup)
+        {
+            if (final.LiveCollectibleDynamicAssemblies < minLive || final.LiveCollectibleDynamicAssemblies > maxLive)
+            {
+                failures.Add(
+                    $"Final LiveCollectibleDynamicAssemblies={final.LiveCollectibleDynamicAssemblies} " +
+                    $"outside expected range [{minLive}, {maxLive}] for policy '{policy}'.");
+            }
+
+            if (requiresWeak)
+            {
+                if (final.WeakAssembliesTracked <= 0 || final.WeakAssembliesTracked < final.Iteration)
+                {
+                    failures.Add(
+                        $"Final WeakAssembliesTracked={final.WeakAssembliesTracked} is incomplete for {final.Iteration} iterations.");
+                }
+
+                if (final.WeakAssembliesAliveAfterGc != 0)
+                {
+                    failures.Add(
+                        $"Final WeakAssembliesAliveAfterGc={final.WeakAssembliesAliveAfterGc} (expected 0 of {final.WeakAssembliesTracked} tracked).");
+                }
+            }
+            else if (final.WeakAssembliesAliveAfterGc > 0)
+            {
+                failures.Add($"Final WeakAssembliesAliveAfterGc={final.WeakAssembliesAliveAfterGc} (expected 0).");
+            }
+        }
+
+        return new AcceptanceResult(
+            Passed: failures.Count == 0,
+            Policy: policy,
+            ExpectedLiveDynamicAssembliesMin: minLive,
+            ExpectedLiveDynamicAssembliesMax: maxLive,
+            RequiresWeakUnloadVerification: requiresWeak,
+            FailureReasons: failures);
     }
 
     private static ChurnReport ExecuteGroup(
@@ -167,7 +321,7 @@ public static class CompileChurnRunner
 
             if (group == "retain-closures")
             {
-                for (var r = 0; r < 5; r++)
+                for (var r = 0; r < ExpectedRetainedClosuresCount; r++)
                 {
                     var offset = 100 + r * 10;
                     retainedClosures.Add((ExtractClosure(offset), offset));
@@ -276,7 +430,7 @@ public static class CompileChurnRunner
             }
 
             var finalRetainedValid = VerifyRetainedClosures(retainedClosures);
-            return new ChurnReport(
+            var report = new ChurnReport(
                 Group: group,
                 Label: label,
                 GeneratedAtUtc: DateTime.UtcNow,
@@ -291,6 +445,7 @@ public static class CompileChurnRunner
                 BaselineAssemblyLoads: baselineAssemblyLoads,
                 FinalRetainedClosuresValid: finalRetainedValid,
                 Checkpoints: samples);
+            return report with { Acceptance = EvaluateAcceptance(report) };
         }
         finally
         {
@@ -565,7 +720,12 @@ public static class CompileChurnRunner
         sb.AppendLine($"- Runtime: `{report.RuntimeVersion}`");
         sb.AppendLine($"- Warmup: `{report.WarmupIterations}` | Completed: `{report.CompletedIterations}` | StoppedEarly: `{report.StoppedEarly}` ({report.StopReason ?? "none"})");
         sb.AppendLine($"- Baseline ManagedAfterGC: `{report.BaselineManagedBytesAfterGc / (1024.0 * 1024.0):F2} MiB` | Baseline WorkingSet: `{report.BaselineWorkingSetBytes / (1024.0 * 1024.0):F2} MiB`");
-        sb.AppendLine($"- FinalRetainedClosuresValid: `{report.FinalRetainedClosuresValid}`");
+        var acceptance = report.Acceptance ?? EvaluateAcceptance(report);
+        sb.AppendLine($"- FinalRetainedClosuresValid: `{report.FinalRetainedClosuresValid}` | Acceptance: `{(acceptance.Passed ? "PASS" : "FAIL")}` (Policy: `{acceptance.Policy}`)");
+        if (!acceptance.Passed)
+        {
+            sb.AppendLine($"- FailureReasons: {string.Join("; ", acceptance.FailureReasons)}");
+        }
         sb.AppendLine();
         sb.AppendLine("| Iter | CumMs | AvgMs | TotalAlloc(MiB) | ManagedAfterGC(MiB) | ΔManaged(MiB) | WorkingSet(MiB) | ΔWS(MiB) | AsmLoadsΔ | LiveDynAsm | Reg(D/F/T) | WeakAlive/Tracked | RetainedOK |");
         sb.AppendLine("|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---:|---|");

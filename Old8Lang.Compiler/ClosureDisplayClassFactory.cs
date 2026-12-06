@@ -81,7 +81,7 @@ internal static class ClosureDisplayClassFactory
                 continue;
             }
 
-            funcLocal.CapturedLocals[captured.Name] = new CapturedLocal(i, captured.Type);
+            funcLocal.CapturedLocals[captured.Name] = new CapturedLocal(i, captured.Type, IsCell: captured.IsCell);
             funcLocal.LocalVarTypes[captured.Name] = captured.Type;
         }
 
@@ -128,13 +128,13 @@ internal static class ClosureDisplayClassFactory
             : Interlocked.Increment(ref _nextFallbackId);
         var useDirectFields =
             capturedValues.Count > 0 &&
-            local.SharedCaptureEnvironmentLocal is null &&
-            (local.BlockDepth > 1 || local.IsCompilingReturnExpression) &&
             capturedValues.All(c =>
+                !c.IsCell &&
                 c.Type is not TypeBuilder &&
                 c.Type != typeof(void) &&
                 !c.Type.IsByRef &&
-                !c.Type.IsPointer);
+                !c.Type.IsPointer) &&
+            (local.BlockDepth > 1 || local.IsCompilingReturnExpression);
 
         var typeBuilder = capturedValues.Count > 0
             ? dynamicModule.DefineType(

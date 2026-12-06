@@ -177,7 +177,7 @@ public static class ClosureAppBenchmarkRunner
             SourceCode: code,
             ExpectedResult: expected,
             CSharpBaseline: () => ComputeOrderPipelinePrecreated(n),
-            PersistentEntryFunction: null);
+            PersistentEntryFunction: n == 1_000 ? "runPrecreated" : null);
     }
 
     private static long ComputeOrderPipelinePrecreated(int n)
@@ -385,7 +385,7 @@ public static class ClosureAppBenchmarkRunner
             SourceCode: code,
             ExpectedResult: expected,
             CSharpBaseline: () => ComputeEventHandlerCycle(n),
-            PersistentEntryFunction: null); // PersistentDLL snapshots scalar capture `calls` by value; documented as DLL boundary
+            PersistentEntryFunction: n == 1_000 ? "runEventCycle" : null);
     }
 
     private static long ComputeEventHandlerCycle(int n)

@@ -229,18 +229,18 @@ public static class Compiler
             ilGenerator.Emit(OpCodes.Ldstr, name);
             if (local.TryGetSharedCapturedLocal(name, out var sharedCaptured))
             {
-                // 被共享闭包环境接管的变量，真实值只写进环境数组，
-                // 局部槽位在接管后不再更新，必须从环境数组读取。
-                // 顶层 return 可能在创建闭包之前跳到这里，环境数组尚未分配，需回退到局部槽位。
-                var environmentMissing = ilGenerator.DefineLabel();
+                // 被共享捕获单元接管的变量，真实值只写进 Cell 数组，
+                // 局部槽位在接管后不再更新，必须从 Cell 读取。
+                // 顶层 return 可能在创建闭包之前跳到这里，Cell 尚未分配，需回退到局部槽位。
+                var cellMissing = ilGenerator.DefineLabel();
                 var valueLoaded = ilGenerator.DefineLabel();
-                local.EmitLoadSharedCaptureEnvironment(ilGenerator);
-                ilGenerator.Emit(OpCodes.Brfalse, environmentMissing);
-                local.EmitLoadSharedCaptureEnvironment(ilGenerator);
-                ilGenerator.Emit(OpCodes.Ldc_I4, sharedCaptured.Index);
+                local.EmitLoadSharedCaptureCell(ilGenerator, sharedCaptured);
+                ilGenerator.Emit(OpCodes.Brfalse, cellMissing);
+                local.EmitLoadSharedCaptureCell(ilGenerator, sharedCaptured);
+                ilGenerator.Emit(OpCodes.Ldc_I4_0);
                 ilGenerator.Emit(OpCodes.Ldelem_Ref);
                 ilGenerator.Emit(OpCodes.Br, valueLoaded);
-                ilGenerator.MarkLabel(environmentMissing);
+                ilGenerator.MarkLabel(cellMissing);
                 ilGenerator.Emit(OpCodes.Ldloc, localBuilder);
                 if (localBuilder.LocalType.IsValueType)
                 {

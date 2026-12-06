@@ -144,6 +144,7 @@ internal static class PersistedAssemblyHelper
                 parameterTypes);
 
             var lambdaIl = staticLambda.GetILGenerator();
+            funcLocal.ReturnValueLocal = returnType == typeof(void) ? null : lambdaIl.DeclareLocal(returnType);
             for (int i = 0; i < func.Ids.Count; i++)
             {
                 var paramLocal = lambdaIl.DeclareLocal(parameterTypes[i]);
@@ -181,6 +182,7 @@ internal static class PersistedAssemblyHelper
         // 捕获读写直接使用环境槽位；不能把值复制到普通局部变量而丢失调用间状态。
         var environmentLocal = invokeIl.DeclareLocal(typeof(object[]));
         funcLocal.CapturedEnvironmentLocal = environmentLocal;
+        funcLocal.ReturnValueLocal = returnType == typeof(void) ? null : invokeIl.DeclareLocal(returnType);
         invokeIl.Emit(OpCodes.Ldarg_0);
         invokeIl.Emit(OpCodes.Ldfld, environmentField);
         invokeIl.Emit(OpCodes.Stloc, environmentLocal);
@@ -188,7 +190,7 @@ internal static class PersistedAssemblyHelper
         {
             var cap = capturedValues[i];
             if (!paramNameSet.Contains(cap.Name))
-                funcLocal.CapturedLocals[cap.Name] = new CapturedLocal(i, cap.Type);
+                funcLocal.CapturedLocals[cap.Name] = new CapturedLocal(i, cap.Type, IsCell: cap.IsCell);
         }
 
         // 加载 Lambda 自身形参（实例方法 arg0 是 this，形参从 arg1 开始）

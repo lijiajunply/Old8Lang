@@ -83,7 +83,7 @@ internal static class FuncLangValueIlCompilerExtensions
                 continue;
             }
 
-            funcLocal.CapturedLocals[captured.Name] = new CapturedLocal(i, captured.Type);
+            funcLocal.CapturedLocals[captured.Name] = new CapturedLocal(i, captured.Type, IsCell: captured.IsCell);
             funcLocal.LocalVarTypes[captured.Name] = captured.Type;
         }
 
@@ -177,7 +177,7 @@ internal static class FuncLangValueIlCompilerExtensions
         LocalManager local,
         string methodName)
     {
-        var capturedValues = GetCapturedLocalValues(local);
+        var capturedValues = PrepareSharedCaptureCells(ilGenerator, local, GetCapturedLocalValues(local));
         if (local.IsPersistedAssemblyMode && local.PersistedTypeBuilder is not null)
         {
             return Old8Lang.Compiler.Persistence.PersistedAssemblyHelper.EmitPersistedLambdaClosure(
@@ -187,8 +187,7 @@ internal static class FuncLangValueIlCompilerExtensions
         var displayTemplate = ClosureDisplayClassFactory.TryBuild(func, local, methodName, capturedValues);
         if (displayTemplate is not null)
         {
-            var environmentLocal = EmitDisplayClosureCreation(ilGenerator, local, displayTemplate, capturedValues);
-            TryAdoptSharedCaptureEnvironment(local, capturedValues, environmentLocal);
+            EmitDisplayClosureCreation(ilGenerator, local, displayTemplate, capturedValues);
             return displayTemplate.InvokeMethod;
         }
 
@@ -196,12 +195,11 @@ internal static class FuncLangValueIlCompilerExtensions
         var template = local.CompilationSession is CompilationSession session
             ? session.RegisterClosureTemplate(dynamicMethod)
             : CompiledDelegateRegistry.RegisterClosureTemplate(dynamicMethod);
-        var fallbackEnvironmentLocal = EmitClosureCreation(ilGenerator, local, template, capturedValues);
-        TryAdoptSharedCaptureEnvironment(local, capturedValues, fallbackEnvironmentLocal);
+        EmitClosureCreation(ilGenerator, local, template, capturedValues);
         return dynamicMethod;
     }
 
-    private static LocalBuilder? EmitDisplayClosureCreation(
+    private static void EmitDisplayClosureCreation(
         ILGenerator ilGenerator,
         LocalManager local,
         DisplayClosureTemplate template,
@@ -222,31 +220,30 @@ internal static class FuncLangValueIlCompilerExtensions
             }
             ilGenerator.Emit(OpCodes.Ldftn, template.InvokeMethod);
             ilGenerator.Emit(OpCodes.Newobj, delegateCtor);
-            return null;
+            return;
         }
 
         if (template.Constructor is not null && template.EnvironmentField is not null)
         {
             ilGenerator.Emit(OpCodes.Newobj, template.Constructor);
             ilGenerator.Emit(OpCodes.Dup);
-            var environmentLocal = EmitCaptureArrayOrReuse(ilGenerator, local, capturedValues);
+            EmitCaptureArray(ilGenerator, local, capturedValues);
             ilGenerator.Emit(OpCodes.Stfld, template.EnvironmentField);
             ilGenerator.Emit(OpCodes.Ldftn, template.InvokeMethod);
             ilGenerator.Emit(OpCodes.Newobj, delegateCtor);
-            return environmentLocal;
+            return;
         }
 
         ilGenerator.Emit(OpCodes.Ldnull);
         ilGenerator.Emit(OpCodes.Ldftn, template.InvokeMethod);
         ilGenerator.Emit(OpCodes.Newobj, delegateCtor);
-        return null;
     }
 
     /// <summary>
     /// 发射创建 lambda 闭包的 IL，并把捕获槽位打包成 object[]。
     /// 模板支持开放委托时，运行期只分配转发器和强类型委托，避免逐次反射绑定。
     /// </summary>
-    internal static LocalBuilder? EmitClosureCreation(
+    internal static void EmitClosureCreation(
         ILGenerator ilGenerator,
         LocalManager local,
         CompiledDelegateRegistry.ClosureTemplate template,
@@ -271,7 +268,7 @@ internal static class FuncLangValueIlCompilerExtensions
             }
 
             ilGenerator.Emit(OpCodes.Castclass, template.BodyDelegateType);
-            var openEnvironmentLocal = EmitCaptureArrayOrReuse(ilGenerator, local, capturedValues);
+            EmitCaptureArray(ilGenerator, local, capturedValues);
             ilGenerator.Emit(OpCodes.Newobj, invokerCtor);
             // 对泛型实例 dup 后再 ldftn 会被 CLR 验证器拒绝，改用强类型局部变量中转。
             var invokerLocal = ilGenerator.DeclareLocal(template.InvokerType);
@@ -279,118 +276,88 @@ internal static class FuncLangValueIlCompilerExtensions
             ilGenerator.Emit(OpCodes.Ldloc, invokerLocal);
             ilGenerator.Emit(OpCodes.Ldftn, invokerMethod);
             ilGenerator.Emit(OpCodes.Newobj, delegateCtor);
-            return openEnvironmentLocal;
+            return;
         }
 
         if (local.CompilationSession is CompilationSession fallbackSession)
         {
             fallbackSession.EmitCreateClosurePrefix(ilGenerator, template.Id);
-            var sessionEnvLocal = EmitCaptureArrayOrReuse(ilGenerator, local, capturedValues);
+            EmitCaptureArray(ilGenerator, local, capturedValues);
             fallbackSession.EmitCreateClosureInvoke(ilGenerator);
-            return sessionEnvLocal;
+            return;
         }
 
         ilGenerator.Emit(OpCodes.Ldc_I4, template.Id);
-        var environmentLocal = EmitCaptureArrayOrReuse(ilGenerator, local, capturedValues);
+        EmitCaptureArray(ilGenerator, local, capturedValues);
         ilGenerator.Emit(OpCodes.Call,
             typeof(CompiledDelegateRegistry).GetMethod(nameof(CompiledDelegateRegistry.CreateClosure))!);
-        return environmentLocal;
     }
 
     /// <summary>
-    /// 发射捕获数组；若当前函数已有共享环境且捕获项与槽位完全一致，则直接复用同一数组，
-    /// 让多个闭包与外层共享写入。新数组会保存到局部槽位并返回其 LocalBuilder。
+    /// 在创建闭包前为可共享的外层局部变量/形参准备 <c>object[1]</c> 共享捕获单元（Cell）。
+    /// - 已升级的变量直接复用同一 Cell（即使当前闭包位于控制流或 return 内）；
+    /// - 来自外层闭包的 Cell 变量直接透传同一 Cell 引用，支持多层嵌套闭包共享写回；
+    /// - 仅在函数顶层直线代码（<c>BlockDepth &lt;= 1</c> 且非直接 <c>return</c> 表达式、非异步状态机）
+    ///   为尚未共享的新局部变量/形参创建新 Cell，从而同时支持同函数内多个闭包的增量共享，
+    ///   并保留无共享场景下的直存显示类优化。
     /// </summary>
-    private static LocalBuilder? EmitCaptureArrayOrReuse(
+    internal static List<CapturedLocalValue> PrepareSharedCaptureCells(
         ILGenerator ilGenerator,
         LocalManager local,
-        IReadOnlyList<CapturedLocalValue> capturedValues)
+        List<CapturedLocalValue> capturedValues)
     {
-        if (TryEmitSharedEnvironmentLoad(ilGenerator, local, capturedValues))
-        {
-            return null;
-        }
-
-        EmitCaptureArray(ilGenerator, local, capturedValues);
         if (capturedValues.Count == 0)
         {
-            return null;
+            return capturedValues;
         }
 
-        var environmentLocal = ilGenerator.DeclareLocal(typeof(object[]));
-        ilGenerator.Emit(OpCodes.Dup);
-        ilGenerator.Emit(OpCodes.Stloc, environmentLocal);
-        return environmentLocal;
-    }
+        var canPromoteNewCells =
+            local.BlockDepth <= 1 &&
+            !local.IsCompilingReturnExpression &&
+            local.AsyncStateMachineGenerator is null;
 
-    private static bool TryEmitSharedEnvironmentLoad(
-        ILGenerator ilGenerator,
-        LocalManager local,
-        IReadOnlyList<CapturedLocalValue> capturedValues)
-    {
-        if (local.SharedCaptureEnvironmentLocal is not { } sharedEnvironment ||
-            capturedValues.Count == 0 ||
-            local.SharedCaptureSlots.Count != capturedValues.Count)
+        var resolved = new List<CapturedLocalValue>(capturedValues.Count);
+        foreach (var captured in capturedValues)
         {
-            return false;
-        }
-
-        for (var i = 0; i < capturedValues.Count; i++)
-        {
-            if (!local.SharedCaptureSlots.TryGetValue(capturedValues[i].Name, out var index) || index != i)
+            if (local.TryGetSharedCapturedLocal(captured.Name, out var existingShared))
             {
-                return false;
-            }
-        }
-
-        ilGenerator.Emit(OpCodes.Ldloc, sharedEnvironment);
-        return true;
-    }
-
-    /// <summary>
-    /// 函数顶层直线代码创建闭包后，把本次捕获的局部变量/形参改走共享环境数组，
-    /// 使闭包写回后外层直接读取能读到新值。控制流内部创建的闭包保持快照语义，
-    /// 避免运行时未走到创建点时共享数组尚未初始化。
-    /// </summary>
-    private static void TryAdoptSharedCaptureEnvironment(
-        LocalManager local,
-        IReadOnlyList<CapturedLocalValue> capturedValues,
-        LocalBuilder? environmentLocal)
-    {
-        if (environmentLocal is null ||
-            local.SharedCaptureEnvironmentLocal is not null ||
-            local.BlockDepth > 1)
-        {
-            return;
-        }
-
-        var redirects = new List<(string Name, int Index, Type Type)>();
-        for (var i = 0; i < capturedValues.Count; i++)
-        {
-            var captured = capturedValues[i];
-            if (captured.Name == "this" ||
-                local.CapturedLocals.ContainsKey(captured.Name) ||
-                (!local.LocalVar.ContainsKey(captured.Name) &&
-                 !local.ArgumentIndices.ContainsKey(captured.Name)))
-            {
+                resolved.Add(captured with { Type = existingShared.Type, IsCell = true });
                 continue;
             }
 
-            redirects.Add((captured.Name, i, captured.Type));
+            if (local.TryGetCapturedLocal(captured.Name, out var outerCaptured) && outerCaptured.IsCell)
+            {
+                resolved.Add(captured with { Type = outerCaptured.Type, IsCell = true });
+                continue;
+            }
+
+            if (canPromoteNewCells &&
+                captured.Name != "this" &&
+                !local.CapturedLocals.ContainsKey(captured.Name) &&
+                (local.LocalVar.ContainsKey(captured.Name) || local.ArgumentIndices.ContainsKey(captured.Name)))
+            {
+                var cellLocal = ilGenerator.DeclareLocal(typeof(object[]));
+                ilGenerator.Emit(OpCodes.Ldc_I4_1);
+                ilGenerator.Emit(OpCodes.Newarr, typeof(object));
+                ilGenerator.Emit(OpCodes.Dup);
+                ilGenerator.Emit(OpCodes.Ldc_I4_0);
+                EmitLoadCapturedSourceValue(ilGenerator, local, captured);
+                if (captured.Type.IsValueType)
+                {
+                    ilGenerator.Emit(OpCodes.Box, captured.Type);
+                }
+                ilGenerator.Emit(OpCodes.Stelem_Ref);
+                ilGenerator.Emit(OpCodes.Stloc, cellLocal);
+
+                local.SharedCapturedLocals[captured.Name] = new SharedCapturedLocal(cellLocal, captured.Type);
+                resolved.Add(captured with { IsCell = true });
+                continue;
+            }
+
+            resolved.Add(captured);
         }
 
-        if (redirects.Count == 0)
-        {
-            return;
-        }
-
-        foreach (var (name, index, type) in redirects)
-        {
-            local.SharedCapturedLocals[name] = new CapturedLocal(index, type);
-            local.SharedCaptureSlots[name] = index;
-        }
-
-        local.SharedCaptureEnvironmentLocal = environmentLocal;
+        return resolved;
     }
 
     internal static void EmitCaptureArray(
@@ -405,11 +372,29 @@ internal static class FuncLangValueIlCompilerExtensions
             var captured = capturedValues[i];
             ilGenerator.Emit(OpCodes.Dup);
             ilGenerator.Emit(OpCodes.Ldc_I4, i);
-            EmitLoadCapturedSourceValue(ilGenerator, local, captured);
 
-            if (captured.Type.IsValueType)
+            if (captured.IsCell)
             {
-                ilGenerator.Emit(OpCodes.Box, captured.Type);
+                if (local.TryGetSharedCapturedLocal(captured.Name, out var shared))
+                {
+                    local.EmitLoadSharedCaptureCell(ilGenerator, shared);
+                }
+                else if (local.TryGetCapturedLocal(captured.Name, out var outerCaptured) && outerCaptured.IsCell)
+                {
+                    local.EmitLoadCapturedCellRef(ilGenerator, outerCaptured);
+                }
+                else
+                {
+                    throw new InvalidOperationException($"共享捕获单元 '{captured.Name}' 尚未初始化");
+                }
+            }
+            else
+            {
+                EmitLoadCapturedSourceValue(ilGenerator, local, captured);
+                if (captured.Type.IsValueType)
+                {
+                    ilGenerator.Emit(OpCodes.Box, captured.Type);
+                }
             }
 
             ilGenerator.Emit(OpCodes.Stelem_Ref);
@@ -441,18 +426,8 @@ internal static class FuncLangValueIlCompilerExtensions
         }
         else if (local.TryGetSharedCapturedLocal(captured.Name, out var sharedCaptured))
         {
-            // 已经改走共享环境：读取当前值，而不是创建闭包时快照下来的旧局部槽位。
-            local.EmitLoadSharedCaptureEnvironment(ilGenerator);
-            ilGenerator.Emit(OpCodes.Ldc_I4, sharedCaptured.Index);
-            ilGenerator.Emit(OpCodes.Ldelem_Ref);
-            if (sharedCaptured.Type.IsValueType)
-            {
-                ilGenerator.Emit(OpCodes.Unbox_Any, sharedCaptured.Type);
-            }
-            else if (sharedCaptured.Type != typeof(object) && sharedCaptured.Type is not TypeBuilder)
-            {
-                ilGenerator.Emit(OpCodes.Castclass, sharedCaptured.Type);
-            }
+            // 已经升级为共享捕获单元：读取当前值，而不是创建闭包前快照下来的旧局部槽位。
+            local.EmitLoadSharedCapturedLocal(ilGenerator, sharedCaptured);
         }
         else if (captured.Local is not null)
         {
@@ -522,9 +497,9 @@ internal static class FuncLangValueIlCompilerExtensions
     }
 
     /// <summary>
-    /// 一个捕获槽位：局部变量名、对应的 <see cref="LocalBuilder"/> 与类型。
+    /// 一个捕获槽位：局部变量名、对应的 <see cref="LocalBuilder"/>、静态类型及是否经由共享 Cell 引用传递。
     /// </summary>
-    internal sealed record CapturedLocalValue(string Name, LocalBuilder? Local, Type Type);
+    internal sealed record CapturedLocalValue(string Name, LocalBuilder? Local, Type Type, bool IsCell = false);
 
     /// <summary>
     /// 为没有显式 return 的函数体补一段默认返回。
