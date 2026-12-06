@@ -80,7 +80,15 @@ public partial class TypeInferenceVisitor
             }
         }
 
-        // 3. 如果是 LangId，尝试从 DelegateVar 中查找（针对直接函数调用）
+        // 3. 局部/捕获的 lambda 委托：发射端按 LocalDelegateTypes 的签名直接调用，
+        // 推断必须返回同一静态类型，否则赋值/return 会按 object 处理而留下裸值类型。
+        if (node.FunctionExpression is LangId localId &&
+            local.LocalDelegateReturnTypes.TryGetValue(localId.IdName, out var localReturnType))
+        {
+            return localReturnType;
+        }
+
+        // 4. 如果是 LangId，尝试从 DelegateVar 中查找（针对直接函数调用）
         if (node.FunctionExpression is LangId funcId)
         {
             // 尝试构建委托键查找

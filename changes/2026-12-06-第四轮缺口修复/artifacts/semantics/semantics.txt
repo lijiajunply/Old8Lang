@@ -1,0 +1,58 @@
+=== c2-writeback -f ===
+11
+21
+21
+53
+exit=0
+=== c2-writeback -il ===
+[编译信息] 编译成功
+11
+21
+21
+53
+exit=0
+=== c2-writeback -vm ===
+11
+21
+21
+53
+exit=0
+=== o8-c2-nested -f ===
+1110
+exit=0
+=== o8-c2-nested -il ===
+[编译信息] 编译成功
+1110
+exit=0
+=== o8-c2-nested -vm ===
+1110
+exit=0
+=== o8-c2-this -f ===
+7
+exit=0
+=== o8-c2-this -il ===
+[编译信息] 编译成功
+7
+exit=0
+=== o8-c2-this -vm ===
+7
+exit=0
+=== o8-c2-display -f ===
+53
+1110
+21
+7
+exit=0
+=== o8-c2-display -il ===
+[编译信息] 编译成功
+53
+1110
+21
+7
+exit=0
+=== o8-c2-display -vm ===
+53
+1110
+21
+7
+exit=0

@@ -81,11 +81,11 @@ public static class TypeChecker
 
                 var actualType = GetLangValueType(argumentValue);
 
-                // 使用 IsPolymorphicCompatible 检查类型兼容性（支持联合类型和交叉类型）
-                // 参数顺序：actualType 在前，expectedType 在后。
+                // 使用赋值方向的兼容性检查（基础类型按 int -> double 严格提升），
+                // 联合类型和交叉类型仍走多态检查。
                 // 泛型实参合并后 T 可能是更宽的类型（f<T>(a:T,b:T) 传 int 与 double → T=double），
                 // 此时 int 实参按数值提升规则可接受，不报类型错误。
-                if (!IsPolymorphicCompatible(actualType, expectedType) &&
+                if (!IsAssignmentCompatible(expectedType, actualType) &&
                     !(typeArgumentMapping is not null && IsNumericWidening(actualType, expectedType)))
                 {
                     throw new TypeError(
@@ -319,6 +319,33 @@ public static class TypeChecker
         }
 
         return false;
+    }
+
+    /// <summary>
+    /// 赋值/传参方向的兼容性：基础类型严格按 int -> double 提升（与 VM 局部类型守卫一致），
+    /// 联合、交叉、类与接口等注解回退到多态兼容检查。
+    /// </summary>
+    /// <remarks>
+    /// 类型族的 <c>PrimitiveTypeInfo</c> 数值规则方向与此相反，不能用于基础类型的赋值校验；
+    /// 这里先用 <see cref="IsTypeCompatible"/> 覆盖基础类型与集合/函数/接口，再回退到多态检查。
+    /// </remarks>
+    public static bool IsAssignmentCompatible(string expectedType, string actualType)
+    {
+        var expected = expectedType.Trim();
+        if (IsTypeCompatible(expected, actualType)) return true;
+
+        if (expected.Contains('|') || expected.Contains('&'))
+        {
+            return IsPolymorphicCompatible(actualType, expected);
+        }
+
+        var baseExpected = expected.EndsWith('?') ? expected[..^1].Trim() : expected;
+        if (baseExpected is "int" or "double" or "string" or "bool" or "char" or "null")
+        {
+            return false;
+        }
+
+        return IsPolymorphicCompatible(actualType, expected);
     }
 
     /// <summary>
@@ -621,8 +648,8 @@ public static class TypeChecker
             return;
         }
 
-        // 首先尝试多态兼容性检查，然后回退到基本兼容性检查
-        if (!IsPolymorphicCompatible(actualType, expectedType))
+        // 首先尝试赋值方向的兼容性检查，然后回退到基本兼容性检查
+        if (!IsAssignmentCompatible(expectedType, actualType))
         {
             throw new TypeError(
                 node,

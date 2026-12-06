@@ -40,7 +40,12 @@ protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpres
     {
         if (instance is Dictionary<object, object> dict)
         {
-            dict.Clear();
+            // 与解释器/VM 原生字典写入的锁语义一致，避免并发 Clear 破坏内部桶。
+            lock (dict)
+            {
+                dict.Clear();
+            }
+
             return null;
         }
         throw new ArgumentException("实例必须是 Dictionary 类型");

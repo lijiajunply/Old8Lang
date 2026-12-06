@@ -208,6 +208,7 @@ public partial class CompilerVisitor
     {
         // 块内的窄化结论不能泄漏到块外（例如 if 分支里 `x is int` 的结论）。
         var savedNarrowedTypes = new Dictionary<string, Type>(local.NarrowedVarTypes);
+        local.BlockDepth++;
         try
         {
             // 迁移自 BlockStatement.GenerateIl()
@@ -241,6 +242,7 @@ public partial class CompilerVisitor
         }
         finally
         {
+            local.BlockDepth--;
             local.NarrowedVarTypes.Clear();
             foreach (var (variable, narrowedType) in savedNarrowedTypes)
             {

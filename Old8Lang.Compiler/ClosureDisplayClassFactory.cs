@@ -148,6 +148,7 @@ internal static class ClosureDisplayClassFactory
 
             var environmentLocal = invokeIl.DeclareLocal(typeof(object[]));
             funcLocal.CapturedEnvironmentLocal = environmentLocal;
+            funcLocal.ReturnValueLocal = returnType == typeof(void) ? null : invokeIl.DeclareLocal(returnType);
             invokeIl.Emit(OpCodes.Ldarg_0);
             invokeIl.Emit(OpCodes.Ldfld, environmentField);
             invokeIl.Emit(OpCodes.Stloc, environmentLocal);
@@ -177,6 +178,7 @@ internal static class ClosureDisplayClassFactory
                 returnType,
                 parameterTypes);
             var invokeIl = invokeBuilder.GetILGenerator();
+            funcLocal.ReturnValueLocal = returnType == typeof(void) ? null : invokeIl.DeclareLocal(returnType);
 
             for (var i = 0; i < func.Ids.Count; i++)
             {

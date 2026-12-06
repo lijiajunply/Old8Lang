@@ -1,0 +1,107 @@
+// VM 原生 List/Dictionary 其余写操作并发完整性：Insert/Pop/Add/Remove 与字典 Add/Remove/Update。
+func listInserter(results:list, id:int) -> void {
+    for i in [1~200] {
+        results.Insert(0, id * 1000 + i)
+    }
+}
+
+func listPopper(results:list) -> void {
+    for i in [1~200] {
+        results.Pop()
+    }
+}
+
+func listAdder(results:list, id:int) -> void {
+    for i in [1~200] {
+        results.Add(id * 3000 + i)
+    }
+}
+
+func listRemover(results:list, start:int) -> void {
+    for i in [1~100] {
+        results.Remove(start + i)
+    }
+}
+
+func dictAdder(d:dict, id:int) -> void {
+    for i in [1~200] {
+        d.Add(id * 3000 + i, i)
+    }
+}
+
+func dictRemover(d:dict, start:int) -> void {
+    for i in [1~100] {
+        d.Remove(start + i)
+    }
+}
+
+func dictUpdater(d:dict, id:int) -> void {
+    for i in [1~200] {
+        d.Update(id * 3000 + i, -i)
+    }
+}
+
+failed <- 0
+for round in [1~5] {
+    results <- {}
+    for i in [1~1000] {
+        results.Add(i)
+    }
+    i1 <- spawn(listInserter, results, 1)
+    i2 <- spawn(listInserter, results, 2)
+    p1 <- spawn(listPopper, results)
+    p2 <- spawn(listPopper, results)
+    a1 <- spawn(listAdder, results, 3)
+    a2 <- spawn(listAdder, results, 4)
+    r1 <- spawn(listRemover, results, 0)
+    r2 <- spawn(listRemover, results, 100)
+    i1.Start()
+    i2.Start()
+    p1.Start()
+    p2.Start()
+    a1.Start()
+    a2.Start()
+    r1.Start()
+    r2.Start()
+    i1.Join()
+    i2.Join()
+    p1.Join()
+    p2.Join()
+    a1.Join()
+    a2.Join()
+    r1.Join()
+    r2.Join()
+    if results.Count() != 1200 {
+        failed <- failed + 1
+    }
+
+    d:dict <- {0: 0}
+    d.Clear()
+    for i in [1~1000] {
+        d[i] <- i
+    }
+    da1 <- spawn(dictAdder, d, 1)
+    da2 <- spawn(dictAdder, d, 2)
+    dr1 <- spawn(dictRemover, d, 0)
+    dr2 <- spawn(dictRemover, d, 100)
+    du1 <- spawn(dictUpdater, d, 1)
+    du2 <- spawn(dictUpdater, d, 2)
+    da1.Start()
+    da2.Start()
+    dr1.Start()
+    dr2.Start()
+    du1.Start()
+    du2.Start()
+    da1.Join()
+    da2.Join()
+    dr1.Join()
+    dr2.Join()
+    du1.Join()
+    du2.Join()
+    if d.Count() != 1200 {
+        failed <- failed + 1
+    }
+}
+
+Assert.Equal(0, failed)
+PrintLine("vm collection mutate concurrency ok")

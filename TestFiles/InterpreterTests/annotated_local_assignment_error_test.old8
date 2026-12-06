@@ -1,0 +1,9 @@
+// 函数内注解局部变量的后续赋值必须与声明注解兼容：x:int 之后再赋 string 应报 TYPE_ERROR。
+
+func f() -> void {
+    x:int <- 1
+    x <- "bad"
+    PrintLine(x)
+}
+f()
+// ERROR

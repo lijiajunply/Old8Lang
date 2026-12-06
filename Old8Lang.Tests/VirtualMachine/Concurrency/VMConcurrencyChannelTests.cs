@@ -479,4 +479,36 @@ public class VMConcurrencyChannelTests
         Assert.NotNull(result);
         Assert.Equal(5, GetIntValue(result));
     }
+
+    [Trait("Category", "PerformanceSmoke")]
+    [Fact]
+    public void Channel_Dispose_ReleasesBlockedReceiver()
+    {
+        // Arrange - 阻塞在 ChannelTryReceive(ch, -1) 的消费者应被 ChannelDispose 唤醒
+        var code = """
+            ch <- ChannelCreate()
+            started <- AtomicIntCreate(0)
+            func receiver(ch:int, started:int) -> void {
+                AtomicIntIncrement(started)
+                v <- null
+                v <- ChannelTryReceive(ch, -1)
+            }
+            t <- spawn(receiver, ch, started)
+            t.Start()
+            while AtomicIntGet(started) == 0 { Sleep(1) }
+            Sleep(100)
+            ChannelDispose(ch)
+            Sleep(300)
+            alive <- t.IsAlive()
+            AtomicIntDispose(started)
+            """;
+
+        // Act
+        var bytecodeFile = CompileHelper.CompileToBytecode(code);
+        var vm = new VM(bytecodeFile);
+        vm.Execute();
+
+        // Assert
+        Assert.False(Convert.ToBoolean(vm.GetGlobalVariable("alive")));
+    }
 }

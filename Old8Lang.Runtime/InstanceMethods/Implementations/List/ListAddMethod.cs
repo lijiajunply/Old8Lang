@@ -72,22 +72,28 @@ public class ListAddMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
             return;
         }
 
-        // 加载列表实例
+        // ListLangValue 静态类型分支（如非流式 LINQ 结果）：与解释器/VM 一致，
+        // 写 Values 时持 GetSyncRoot()，并发 Add 才不会丢写。
         instance.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-
-        // 获取 Values 字段
-        var valuesField = typeof(ListLangValue).GetField("Values");
-        ilGenerator.Emit(OpCodes.Ldfld, valuesField!);
-
-        // 加载要添加的元素
         parameters[0].Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+        var itemType = parameters[0].Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
+        if (itemType.IsValueType)
+        {
+            ilGenerator.Emit(OpCodes.Box, itemType);
+        }
 
-        // 调用 List<LangValueType>.Add 方法
-        var addMethod = typeof(List<LangValueType>).GetMethod("Add");
-        ilGenerator.Emit(OpCodes.Callvirt, addMethod!);
+        ilGenerator.Emit(OpCodes.Call, typeof(IlValueBridge).GetMethod(nameof(IlValueBridge.Wrap))!);
+        ilGenerator.Emit(OpCodes.Call,
+            typeof(NativeCollectionWriteHelper).GetMethod(nameof(NativeCollectionWriteHelper.AddLangValue))!);
 
-        // 返回添加的元素
+        // 返回添加的元素（LangValueType）
         parameters[0].Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+        if (itemType.IsValueType)
+        {
+            ilGenerator.Emit(OpCodes.Box, itemType);
+        }
+
+        ilGenerator.Emit(OpCodes.Call, typeof(IlValueBridge).GetMethod(nameof(IlValueBridge.Wrap))!);
     }
 
     /// <summary>
@@ -109,10 +115,9 @@ public class ListAddMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
             ilGenerator.Emit(OpCodes.Box, argumentType);
         }
 
-        var addMethod = typeof(System.Collections.IList).GetMethod("Add", [typeof(object)])!;
-        ilGenerator.Emit(OpCodes.Callvirt, addMethod);
-        // IList.Add 返回新元素的下标（int），必须丢弃，否则栈上会残留一个值
-        ilGenerator.Emit(OpCodes.Pop);
+        // 与解释器/VM 一致：并发 Add 必须持同一把锁，否则 List<T> 的 _size 读改写会丢写。
+        var addHelper = typeof(NativeCollectionWriteHelper).GetMethod(nameof(NativeCollectionWriteHelper.Add))!;
+        ilGenerator.Emit(OpCodes.Call, addHelper);
 
         // 声明返回类型是 LangValueType；原生列表的元素是 int/string 等，
         // 必须包装后再返回，否则调用点按 LangValueType 使用时生成无效 IL。

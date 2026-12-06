@@ -38,6 +38,12 @@ public class ClosureCaptureAnalyzer
     public IReadOnlyCollection<string> NamesNeededByNestedClosures => _namesNeededByNestedClosures;
 
     /// <summary>
+    /// 函数体是否直接引用了 <c>this</c>。lambda 内部访问实例成员时需要把
+    /// <c>this</c> 当作外层局部变量一起捕获，否则调用帧的首个参数会被误当成实例。
+    /// </summary>
+    public bool ReferencesThis { get; private set; }
+
+    /// <summary>
     /// 分析函数体，返回捕获的外部变量列表
     /// </summary>
     public List<string> AnalyzeCaptures(BlockStatement functionBody, List<string> parameters)
@@ -46,6 +52,7 @@ public class ClosureCaptureAnalyzer
         _localVariables.Clear();
         _parameters.Clear();
         _namesNeededByNestedClosures.Clear();
+        ReferencesThis = false;
 
         // 记录参数
         foreach (var param in parameters)
@@ -78,6 +85,11 @@ public class ClosureCaptureAnalyzer
         _namesNeededByNestedClosures.UnionWith(nestedFreeVariables);
         _namesNeededByNestedClosures.UnionWith(nested.AssignedVariables);
         _namesNeededByNestedClosures.UnionWith(nested.NamesNeededByNestedClosures);
+
+        if (nested.ReferencesThis)
+        {
+            _namesNeededByNestedClosures.Add("this");
+        }
     }
 
     /// <summary>
@@ -158,6 +170,14 @@ public class ClosureCaptureAnalyzer
         if (node is LangId id)
         {
             _capturedVariables.Add(id.IdName);
+            return;
+        }
+
+        // this 不是普通变量名，但 lambda 访问实例成员时必须把它作为捕获项
+        // 传给闭包环境；否则调用帧只能看到 lambda 的第一个形参。
+        if (node is ThisExpression)
+        {
+            ReferencesThis = true;
             return;
         }
 

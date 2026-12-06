@@ -124,12 +124,45 @@ public class LocalManager
     // 持久化实例方法先把显示类的环境数组加载到此槽位；动态方法直接使用 arg0。
     internal LocalBuilder? CapturedEnvironmentLocal { get; set; }
 
+    /// <summary>
+    /// 当前函数体内第一个逃逸闭包使用的环境数组。函数顶层直线代码创建闭包后，
+    /// 被捕获的局部变量与形参改从此数组读写，保证闭包写回后外层直接读取可见。
+    /// </summary>
+    internal LocalBuilder? SharedCaptureEnvironmentLocal { get; set; }
+
+    /// <summary>
+    /// 已改走 <see cref="SharedCaptureEnvironmentLocal"/> 的变量槽位。
+    /// </summary>
+    internal readonly Dictionary<string, CapturedLocal> SharedCapturedLocals = [];
+
+    /// <summary>
+    /// 共享环境数组中的变量名 → 下标；仅包含可共享的局部变量与形参。
+    /// </summary>
+    internal readonly Dictionary<string, int> SharedCaptureSlots = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// 当前语句嵌套的块深度：函数体顶层为 1，if/loop/try 等内部为 2+。
+    /// 只在顶层直线代码把闭包捕获的局部改为共享环境，避免分支未执行时读到未初始化数组。
+    /// </summary>
+    internal int BlockDepth { get; set; }
+
     internal void EmitLoadCapturedEnvironment(ILGenerator il)
     {
         if (CapturedEnvironmentLocal is { } environment)
             il.Emit(OpCodes.Ldloc, environment);
         else
             il.Emit(OpCodes.Ldarg_0);
+    }
+
+    internal void EmitLoadSharedCaptureEnvironment(ILGenerator il)
+    {
+        il.Emit(OpCodes.Ldloc, SharedCaptureEnvironmentLocal
+            ?? throw new InvalidOperationException("共享闭包环境尚未初始化"));
+    }
+
+    internal bool TryGetSharedCapturedLocal(string name, [NotNullWhen(true)] out CapturedLocal? captured)
+    {
+        return SharedCapturedLocals.TryGetValue(name, out captured) && captured is not null;
     }
 
 

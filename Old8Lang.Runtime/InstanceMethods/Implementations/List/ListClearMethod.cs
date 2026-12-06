@@ -43,7 +43,12 @@ public class ListClearMethod : BaseInstanceMethod
     {
         if (instance is List<object?> list)
         {
-            list.Clear();
+            // 与解释器/VM Add 的锁语义一致，避免并发 Clear 破坏 List 内部数组。
+            lock (list)
+            {
+                list.Clear();
+            }
+
             return null;
         }
 

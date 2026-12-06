@@ -36,25 +36,40 @@ public static class IlFastCollectionHelper
         return -1;
     }
 
-    public static void ListAdd(List<object?> list, object? item) => list.Add(item);
+    // 写操作与解释器/VM/NativeCollectionWriteHelper 持同一把锁（集合实例本身），
+    // 否则并发 Add/Clear 时 List<T> 的 _size 读改写会丢写。
+    public static void ListAdd(List<object?> list, object? item)
+    {
+        lock (list)
+        {
+            list.Add(item);
+        }
+    }
 
     public static object? ListAddAndReturn(List<object?> list, object? item)
     {
-        list.Add(item);
+        lock (list)
+        {
+            list.Add(item);
+        }
+
         return item;
     }
 
     public static object? ListPop(List<object?> list)
     {
-        if (list.Count == 0)
+        lock (list)
         {
-            throw new InvalidOperationException("无法从空列表弹出元素");
-        }
+            if (list.Count == 0)
+            {
+                throw new InvalidOperationException("无法从空列表弹出元素");
+            }
 
-        int last = list.Count - 1;
-        var item = list[last];
-        list.RemoveAt(last);
-        return item;
+            int last = list.Count - 1;
+            var item = list[last];
+            list.RemoveAt(last);
+            return item;
+        }
     }
 
     public static bool ListRemove(List<object?> list, object? item)
@@ -65,7 +80,13 @@ public static class IlFastCollectionHelper
         return true;
     }
 
-    public static void ListClear(List<object?> list) => list.Clear();
+    public static void ListClear(List<object?> list)
+    {
+        lock (list)
+        {
+            list.Clear();
+        }
+    }
 
     public static List<object?> ListReverse(List<object?> list)
     {

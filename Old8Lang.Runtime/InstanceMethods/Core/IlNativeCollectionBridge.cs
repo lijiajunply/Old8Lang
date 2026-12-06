@@ -166,6 +166,23 @@ public static class IlNativeCollectionBridge
             return true;
         }
 
+        // 慢路径会「快照 → 执行 → 整表 SyncBack」；只锁写回阶段会让并发调用
+        // 用过期快照互相覆盖，因此必须把整段放在接收者锁内才不丢更新。
+        if (receiver is IDictionary or (IList and not Array))
+        {
+            lock (receiver)
+            {
+                return TryInvokeSlow(receiver, methodName, arguments, methodType, out result);
+            }
+        }
+
+        return TryInvokeSlow(receiver, methodName, arguments, methodType, out result);
+    }
+
+    private static bool TryInvokeSlow(object receiver, string methodName, object?[] arguments,
+        Type? methodType, out object? result)
+    {
+        result = null;
         var wrapped = receiver is System.Runtime.CompilerServices.ITuple && receiver is not TupleLangValue
             ? WrapFlatTuple((System.Runtime.CompilerServices.ITuple)receiver)
             : WrapFully(receiver);
@@ -219,7 +236,11 @@ public static class IlNativeCollectionBridge
             if (argCount == 1 && methodName.Equals("Add", StringComparison.OrdinalIgnoreCase))
             {
                 var item = UnwrapNativeArg(arguments[0]);
-                list.Add(item);
+                lock (list)
+                {
+                    list.Add(item);
+                }
+
                 result = item;
                 return true;
             }
@@ -241,21 +262,29 @@ public static class IlNativeCollectionBridge
 
                 if (methodName.Equals("Clear", StringComparison.OrdinalIgnoreCase))
                 {
-                    list.Clear();
+                    lock (list)
+                    {
+                        list.Clear();
+                    }
+
                     result = null;
                     return true;
                 }
 
                 if (methodName.Equals("Pop", StringComparison.OrdinalIgnoreCase))
                 {
-                    if (list.Count == 0)
+                    lock (list)
                     {
-                        throw new InvalidOperationException("无法从空列表弹出元素");
+                        if (list.Count == 0)
+                        {
+                            throw new InvalidOperationException("无法从空列表弹出元素");
+                        }
+
+                        int last = list.Count - 1;
+                        result = list[last];
+                        list.RemoveAt(last);
                     }
 
-                    int last = list.Count - 1;
-                    result = list[last];
-                    list.RemoveAt(last);
                     return true;
                 }
 
@@ -308,13 +337,16 @@ public static class IlNativeCollectionBridge
                 if (methodName.Equals("Remove", StringComparison.OrdinalIgnoreCase))
                 {
                     var item = UnwrapNativeArg(arguments[0]);
-                    for (int i = 0; i < list.Count; i++)
+                    lock (list)
                     {
-                        if (Equals(list[i], item))
+                        for (int i = 0; i < list.Count; i++)
                         {
-                            result = list[i];
-                            list.RemoveAt(i);
-                            return true;
+                            if (Equals(list[i], item))
+                            {
+                                result = list[i];
+                                list.RemoveAt(i);
+                                return true;
+                            }
                         }
                     }
 
@@ -342,7 +374,11 @@ public static class IlNativeCollectionBridge
 
                 if (methodName.Equals("Clear", StringComparison.OrdinalIgnoreCase))
                 {
-                    dict.Clear();
+                    lock (dict)
+                    {
+                        dict.Clear();
+                    }
+
                     result = null;
                     return true;
                 }
@@ -360,15 +396,19 @@ public static class IlNativeCollectionBridge
                     methodName.Equals("Delete", StringComparison.OrdinalIgnoreCase))
                 {
                     var key = UnwrapNativeArg(arguments[0]);
-                    if (key is not null && dict.Contains(key))
+                    lock (dict)
                     {
-                        dict.Remove(key);
-                        result = true;
+                        if (key is not null && dict.Contains(key))
+                        {
+                            dict.Remove(key);
+                            result = true;
+                        }
+                        else
+                        {
+                            result = false;
+                        }
                     }
-                    else
-                    {
-                        result = false;
-                    }
+
                     return true;
                 }
             }

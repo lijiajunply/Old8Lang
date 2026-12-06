@@ -311,7 +311,9 @@ public static class ResourceManager
             SingleReader = false,
             SingleWriter = false,
             FullMode = BoundedChannelFullMode.Wait,
-            AllowSynchronousContinuations = true
+            // 同步阻塞的 Send/Receive 会对 ValueTask 调用 AsTask()；若允许内联续体，
+            // TryWrite 会在线程内直接触发 ValueTaskSourceAsTask 回调，存在 BCL 状态竞态崩溃。
+            AllowSynchronousContinuations = false
         }));
         ResourceTypes[id] = ResourceType.Channel;
         return id;
@@ -476,7 +478,13 @@ public static class ResourceManager
 
     public static void DisposeChannel(int channelId)
     {
-        Channels.TryRemove(channelId, out _);
+        if (Channels.TryRemove(channelId, out var wrapper))
+        {
+            // 释放即关闭：唤醒阻塞在 Send/Receive 上的线程，避免永久阻塞。
+            // 条目已移除，后续对同一 ID 的操作仍会报“不存在”。
+            wrapper.Resource.Writer.TryComplete();
+        }
+
         ResourceTypes.TryRemove(channelId, out _);
     }
 

@@ -1,0 +1,624 @@
+{
+  "file": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/changes/2026-12-06-\u7B2C\u56DB\u8F6E\u7F3A\u53E3\u4FEE\u590D/artifacts/channel-trace/channel-native-w4-t0.nettrace",
+  "sizeBytes": 9631398,
+  "firstEventMs": 0.072292,
+  "lastEventMs": 8012.19525,
+  "spanMs": 8012.122958,
+  "providerEventCounts": {
+    "Microsoft-Windows-DotNETRuntime": 332217,
+    "Microsoft-DotNETCore-SampleProfiler": 66809,
+    "Provider(92f528a6-f5b8-5160-a7ee-b33da7739e29)": 1
+  },
+  "sampleCount": 66809,
+  "stackWalkCount": 0,
+  "stackDepthHistogram": [],
+  "contentionStartCount": 165486,
+  "contentionStopCount": 165486,
+  "totalContentionMs": 28183.770881,
+  "contentionByThread": [
+    {
+      "threadId": 13495713,
+      "count": 23858,
+      "totalMs": 3798.242555
+    },
+    {
+      "threadId": 13495716,
+      "count": 23898,
+      "totalMs": 3797.630167
+    },
+    {
+      "threadId": 13495715,
+      "count": 23800,
+      "totalMs": 3792.312626
+    },
+    {
+      "threadId": 13495714,
+      "count": 23879,
+      "totalMs": 3767.910599
+    },
+    {
+      "threadId": 13495712,
+      "count": 17596,
+      "totalMs": 3274.259739
+    },
+    {
+      "threadId": 13495710,
+      "count": 17533,
+      "totalMs": 3263.306927
+    },
+    {
+      "threadId": 13495709,
+      "count": 17452,
+      "totalMs": 3252.437277
+    },
+    {
+      "threadId": 13495711,
+      "count": 17466,
+      "totalMs": 3237.594366
+    },
+    {
+      "threadId": 13495717,
+      "count": 2,
+      "totalMs": 0.036125
+    },
+    {
+      "threadId": 13495707,
+      "count": 1,
+      "totalMs": 0.033209
+    },
+    {
+      "threadId": 13495702,
+      "count": 1,
+      "totalMs": 0.007291
+    }
+  ],
+  "contentionStacks": [
+    {
+      "stack": "(unavailable)",
+      "count": 165486
+    }
+  ],
+  "jitMethodCount": 300,
+  "jitIlBytes": 32715,
+  "jitFirstMs": 0.557459,
+  "jitLastMs": 8008.4605,
+  "jitTimeline10ms": [
+    {
+      "bucketStartMs": 0,
+      "count": 33,
+      "ilBytes": 2379
+    },
+    {
+      "bucketStartMs": 10,
+      "count": 2,
+      "ilBytes": 341
+    },
+    {
+      "bucketStartMs": 290,
+      "count": 23,
+      "ilBytes": 2308
+    },
+    {
+      "bucketStartMs": 300,
+      "count": 21,
+      "ilBytes": 2029
+    },
+    {
+      "bucketStartMs": 310,
+      "count": 1,
+      "ilBytes": 13
+    },
+    {
+      "bucketStartMs": 320,
+      "count": 12,
+      "ilBytes": 1212
+    },
+    {
+      "bucketStartMs": 340,
+      "count": 2,
+      "ilBytes": 19
+    },
+    {
+      "bucketStartMs": 410,
+      "count": 2,
+      "ilBytes": 307
+    },
+    {
+      "bucketStartMs": 420,
+      "count": 11,
+      "ilBytes": 908
+    },
+    {
+      "bucketStartMs": 430,
+      "count": 37,
+      "ilBytes": 3167
+    },
+    {
+      "bucketStartMs": 470,
+      "count": 2,
+      "ilBytes": 172
+    },
+    {
+      "bucketStartMs": 710,
+      "count": 25,
+      "ilBytes": 2973
+    },
+    {
+      "bucketStartMs": 720,
+      "count": 28,
+      "ilBytes": 2655
+    },
+    {
+      "bucketStartMs": 730,
+      "count": 9,
+      "ilBytes": 872
+    },
+    {
+      "bucketStartMs": 850,
+      "count": 1,
+      "ilBytes": 7
+    },
+    {
+      "bucketStartMs": 930,
+      "count": 1,
+      "ilBytes": 116
+    },
+    {
+      "bucketStartMs": 950,
+      "count": 1,
+      "ilBytes": 116
+    },
+    {
+      "bucketStartMs": 960,
+      "count": 28,
+      "ilBytes": 3103
+    },
+    {
+      "bucketStartMs": 970,
+      "count": 5,
+      "ilBytes": 741
+    },
+    {
+      "bucketStartMs": 1070,
+      "count": 2,
+      "ilBytes": 505
+    },
+    {
+      "bucketStartMs": 1280,
+      "count": 3,
+      "ilBytes": 218
+    },
+    {
+      "bucketStartMs": 1390,
+      "count": 2,
+      "ilBytes": 466
+    },
+    {
+      "bucketStartMs": 1490,
+      "count": 11,
+      "ilBytes": 1436
+    },
+    {
+      "bucketStartMs": 1550,
+      "count": 1,
+      "ilBytes": 81
+    },
+    {
+      "bucketStartMs": 1810,
+      "count": 1,
+      "ilBytes": 30
+    },
+    {
+      "bucketStartMs": 2140,
+      "count": 1,
+      "ilBytes": 486
+    },
+    {
+      "bucketStartMs": 2230,
+      "count": 1,
+      "ilBytes": 19
+    },
+    {
+      "bucketStartMs": 2570,
+      "count": 1,
+      "ilBytes": 89
+    },
+    {
+      "bucketStartMs": 2670,
+      "count": 1,
+      "ilBytes": 152
+    },
+    {
+      "bucketStartMs": 2790,
+      "count": 1,
+      "ilBytes": 81
+    },
+    {
+      "bucketStartMs": 2890,
+      "count": 3,
+      "ilBytes": 276
+    },
+    {
+      "bucketStartMs": 3220,
+      "count": 5,
+      "ilBytes": 1924
+    },
+    {
+      "bucketStartMs": 4460,
+      "count": 1,
+      "ilBytes": 152
+    },
+    {
+      "bucketStartMs": 5240,
+      "count": 2,
+      "ilBytes": 110
+    },
+    {
+      "bucketStartMs": 5540,
+      "count": 1,
+      "ilBytes": 312
+    },
+    {
+      "bucketStartMs": 5650,
+      "count": 2,
+      "ilBytes": 1565
+    },
+    {
+      "bucketStartMs": 6460,
+      "count": 1,
+      "ilBytes": 70
+    },
+    {
+      "bucketStartMs": 6550,
+      "count": 1,
+      "ilBytes": 118
+    },
+    {
+      "bucketStartMs": 6760,
+      "count": 9,
+      "ilBytes": 997
+    },
+    {
+      "bucketStartMs": 8000,
+      "count": 6,
+      "ilBytes": 190
+    }
+  ],
+  "topJitNamespaces": [
+    {
+      "ns": "System.Threading.ManualResetEventSlim",
+      "count": 18,
+      "ilBytes": 1516,
+      "firstMs": 727.048125
+    },
+    {
+      "ns": "System.Threading.Tasks.Task",
+      "count": 17,
+      "ilBytes": 1766,
+      "firstMs": 302.302792
+    },
+    {
+      "ns": "dynamicClass",
+      "count": 12,
+      "ilBytes": 0,
+      "firstMs": 1.280834
+    },
+    {
+      "ns": "System.Threading.Monitor",
+      "count": 11,
+      "ilBytes": 245,
+      "firstMs": 296.078084
+    },
+    {
+      "ns": "System.Threading.ThreadPoolWorkQueue",
+      "count": 9,
+      "ilBytes": 2377,
+      "firstMs": 327.90725
+    },
+    {
+      "ns": "System.Net.Sockets.Socket",
+      "count": 9,
+      "ilBytes": 734,
+      "firstMs": 430.052875
+    },
+    {
+      "ns": "System.Threading.Channels.AsyncOperation",
+      "count": 8,
+      "ilBytes": 1500,
+      "firstMs": 300.515917
+    },
+    {
+      "ns": "System.Threading.Thread",
+      "count": 8,
+      "ilBytes": 120,
+      "firstMs": 318.840042
+    },
+    {
+      "ns": "System.Memory\u00601[System.Byte]",
+      "count": 8,
+      "ilBytes": 713,
+      "firstMs": 327.277042
+    },
+    {
+      "ns": "System.Threading.PortableThreadPool\u002BWorkerThread",
+      "count": 8,
+      "ilBytes": 758,
+      "firstMs": 713.276542
+    },
+    {
+      "ns": "System.Collections.Concurrent.ConcurrentQueue\u00601[System.Net.Sockets.SocketAsyncEngine\u002BSocketIOEvent]",
+      "count": 7,
+      "ilBytes": 285,
+      "firstMs": 0.557459
+    },
+    {
+      "ns": "System.Runtime.CompilerServices.CastHelpers",
+      "count": 7,
+      "ilBytes": 731,
+      "firstMs": 296.599334
+    },
+    {
+      "ns": "System.Net.Sockets.SocketAsyncContext\u002BOperationQueue\u00601[System.__Canon]",
+      "count": 7,
+      "ilBytes": 1612,
+      "firstMs": 435.01175
+    },
+    {
+      "ns": "System.Collections.Concurrent.ConcurrentQueueSegment\u00601[System.Net.Sockets.SocketAsyncEngine\u002BSocketIOEvent]",
+      "count": 6,
+      "ilBytes": 1344,
+      "firstMs": 0.5915
+    },
+    {
+      "ns": "System.Threading.Channels.ChannelUtilities",
+      "count": 6,
+      "ilBytes": 644,
+      "firstMs": 296.941
+    },
+    {
+      "ns": "System.Threading.LowLevelLifoSemaphore",
+      "count": 6,
+      "ilBytes": 1328,
+      "firstMs": 714.524584
+    },
+    {
+      "ns": "System.Threading.PortableThreadPool",
+      "count": 6,
+      "ilBytes": 954,
+      "firstMs": 716.074084
+    },
+    {
+      "ns": "Microsoft.Diagnostics.NETCore.Client.EventPipeSession",
+      "count": 5,
+      "ilBytes": 249,
+      "firstMs": 3.791125
+    },
+    {
+      "ns": "Diagnostics.ChannelWork",
+      "count": 5,
+      "ilBytes": 1205,
+      "firstMs": 5.423084
+    },
+    {
+      "ns": "Diagnostics.ChannelWork\u002B\u003C\u003Ec__DisplayClass35_0",
+      "count": 5,
+      "ilBytes": 689,
+      "firstMs": 6.809
+    },
+    {
+      "ns": "System.IO.Strategies.OSFileStreamStrategy",
+      "count": 5,
+      "ilBytes": 207,
+      "firstMs": 431.710167
+    },
+    {
+      "ns": "System.Net.Sockets.SocketAsyncContext",
+      "count": 5,
+      "ilBytes": 765,
+      "firstMs": 434.554959
+    },
+    {
+      "ns": "System.Runtime.CompilerServices.StaticsHelpers",
+      "count": 4,
+      "ilBytes": 164,
+      "firstMs": 300.630375
+    },
+    {
+      "ns": "System.Runtime.InteropServices.SafeHandle",
+      "count": 4,
+      "ilBytes": 326,
+      "firstMs": 326.588417
+    },
+    {
+      "ns": "System.Collections.Concurrent.ConcurrentQueueSegment\u00601[System.__Canon]",
+      "count": 4,
+      "ilBytes": 744,
+      "firstMs": 328.316584
+    },
+    {
+      "ns": "System.Net.Sockets.SocketPal",
+      "count": 4,
+      "ilBytes": 728,
+      "firstMs": 428.6795
+    },
+    {
+      "ns": "System.IO.Strategies.BufferedFileStreamStrategy",
+      "count": 4,
+      "ilBytes": 399,
+      "firstMs": 430.118584
+    },
+    {
+      "ns": "System.Net.Sockets.NetworkStream",
+      "count": 4,
+      "ilBytes": 234,
+      "firstMs": 432.935292
+    },
+    {
+      "ns": "System.GC",
+      "count": 4,
+      "ilBytes": 224,
+      "firstMs": 963.886834
+    },
+    {
+      "ns": "System.Nullable\u00601[Microsoft.Diagnostics.NETCore.Client.IpcResponse]",
+      "count": 3,
+      "ilBytes": 42,
+      "firstMs": 3.770042
+    }
+  ],
+  "topJitMethodsByIl": [
+    {
+      "method": "System.Threading.PortableThreadPool\u002BHillClimbing.Update",
+      "ilSize": 1472,
+      "ms": 3226.517292
+    },
+    {
+      "method": "System.Threading.PortableThreadPool\u002BHillClimbing.Update",
+      "ilSize": 1472,
+      "ms": 5653.676084
+    },
+    {
+      "method": "System.Threading.Tasks.Task.RunContinuations",
+      "ilSize": 585,
+      "ms": 6762.408917
+    },
+    {
+      "method": "Diagnostics.ChannelWork.RunSustainedNativeOrRm",
+      "ilSize": 575,
+      "ms": 6.258125
+    },
+    {
+      "method": "System.Threading.ThreadPoolWorkQueue.Dispatch",
+      "ilSize": 545,
+      "ms": 716.133042
+    },
+    {
+      "method": "System.Threading.ThreadPoolWorkQueue.Dispatch",
+      "ilSize": 545,
+      "ms": 965.127792
+    },
+    {
+      "method": "System.SpanHelpers.Memmove",
+      "ilSize": 486,
+      "ms": 1071.143375
+    },
+    {
+      "method": "System.SpanHelpers.Memmove",
+      "ilSize": 486,
+      "ms": 2140.615
+    },
+    {
+      "method": "System.Threading.LowLevelLifoSemaphore.Wait",
+      "ilSize": 379,
+      "ms": 714.974209
+    },
+    {
+      "method": "System.Threading.LowLevelLifoSemaphore.Wait",
+      "ilSize": 379,
+      "ms": 969.547375
+    },
+    {
+      "method": "System.Threading.ThreadPoolWorkQueue.Dequeue",
+      "ilSize": 371,
+      "ms": 327.90725
+    },
+    {
+      "method": "System.Threading.ThreadPoolWorkQueue.Dequeue",
+      "ilSize": 371,
+      "ms": 437.184084
+    },
+    {
+      "method": "Microsoft.Diagnostics.NETCore.Client.DiagnosticsClient.ValidateResponseMessage",
+      "ilSize": 359,
+      "ms": 4.046959
+    },
+    {
+      "method": "System.Threading.ManualResetEventSlim.Wait",
+      "ilSize": 350,
+      "ms": 960.371917
+    },
+    {
+      "method": "System.Threading.ManualResetEventSlim.Wait",
+      "ilSize": 350,
+      "ms": 1391.602917
+    },
+    {
+      "method": "System.Threading.Channels.BoundedChannel\u00601\u002BBoundedChannelWriter[System.__Canon].TryWrite",
+      "ilSize": 331,
+      "ms": 297.056959
+    },
+    {
+      "method": "System.Threading.Channels.BoundedChannel\u00601\u002BBoundedChannelWriter[System.__Canon].TryWrite",
+      "ilSize": 331,
+      "ms": 298.699834
+    },
+    {
+      "method": "System.Net.Sockets.SocketAsyncContext\u002BOperationQueue\u00601[System.__Canon].StartAsyncOperation",
+      "ilSize": 318,
+      "ms": 971.091375
+    },
+    {
+      "method": "System.Net.Sockets.SocketAsyncContext\u002BOperationQueue\u00601[System.__Canon].StartAsyncOperation",
+      "ilSize": 318,
+      "ms": 1496.299292
+    },
+    {
+      "method": "System.IO.Strategies.BufferedFileStreamStrategy.WriteSpan",
+      "ilSize": 315,
+      "ms": 430.87575
+    }
+  ],
+  "moduleLoadCount": 10,
+  "topModules": [
+    {
+      "module": "/usr/local/share/dotnet/shared/Microsoft.NETCore.App/10.0.0/System.Memory.dll",
+      "count": 1,
+      "firstMs": 3.955167
+    },
+    {
+      "module": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/changes/2026-12-05-\u7B2C\u4E09\u8F6E\u6027\u80FD\u4E0E\u786E\u5B9A\u6027\u9A8C\u8BC1/diagnostics/bin/Debug/net10.0/Old8Lang.Hosting.dll",
+      "count": 1,
+      "firstMs": 5.548
+    },
+    {
+      "module": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/changes/2026-12-05-\u7B2C\u4E09\u8F6E\u6027\u80FD\u4E0E\u786E\u5B9A\u6027\u9A8C\u8BC1/diagnostics/bin/Debug/net10.0/Old8Lang.Interpreter.dll",
+      "count": 1,
+      "firstMs": 5.638042
+    },
+    {
+      "module": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/changes/2026-12-05-\u7B2C\u4E09\u8F6E\u6027\u80FD\u4E0E\u786E\u5B9A\u6027\u9A8C\u8BC1/diagnostics/bin/Debug/net10.0/Old8Lang.Runtime.dll",
+      "count": 1,
+      "firstMs": 5.808917
+    },
+    {
+      "module": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/changes/2026-12-05-\u7B2C\u4E09\u8F6E\u6027\u80FD\u4E0E\u786E\u5B9A\u6027\u9A8C\u8BC1/diagnostics/bin/Debug/net10.0/Old8Lang.Core.dll",
+      "count": 1,
+      "firstMs": 5.879
+    },
+    {
+      "module": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/changes/2026-12-05-\u7B2C\u4E09\u8F6E\u6027\u80FD\u4E0E\u786E\u5B9A\u6027\u9A8C\u8BC1/diagnostics/bin/Debug/net10.0/Old8Lang.Observability.dll",
+      "count": 1,
+      "firstMs": 5.940417
+    },
+    {
+      "module": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/changes/2026-12-05-\u7B2C\u4E09\u8F6E\u6027\u80FD\u4E0E\u786E\u5B9A\u6027\u9A8C\u8BC1/diagnostics/bin/Debug/net10.0/Old8Lang.Syntax.dll",
+      "count": 1,
+      "firstMs": 6.0055
+    },
+    {
+      "module": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/changes/2026-12-05-\u7B2C\u4E09\u8F6E\u6027\u80FD\u4E0E\u786E\u5B9A\u6027\u9A8C\u8BC1/diagnostics/bin/Debug/net10.0/Old8Lang.VirtualMachine.dll",
+      "count": 1,
+      "firstMs": 6.107792
+    },
+    {
+      "module": "/usr/local/share/dotnet/shared/Microsoft.NETCore.App/10.0.0/System.Threading.Channels.dll",
+      "count": 1,
+      "firstMs": 6.395042
+    },
+    {
+      "module": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/changes/2026-12-05-\u7B2C\u4E09\u8F6E\u6027\u80FD\u4E0E\u786E\u5B9A\u6027\u9A8C\u8BC1/diagnostics/bin/Debug/net10.0/Old8Lang.Concurrency.dll",
+      "count": 1,
+      "firstMs": 6.556
+    }
+  ]
+}

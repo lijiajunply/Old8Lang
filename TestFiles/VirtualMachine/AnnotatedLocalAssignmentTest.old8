@@ -1,0 +1,33 @@
+// 注解局部变量的后续赋值：可隐式提升的 int -> double 接受；
+// 顶层的块作用域与闭包写回外层变量不做守卫。
+// 拒绝用例见 AnnotatedLocalAssignmentErrorTest.old8。
+
+func intToDouble() -> string {
+    x:double <- 1.0
+    x <- 2
+    return x.ToStr()
+}
+Assert.Equal("2", intToDouble())
+
+func closureWriteback() -> string {
+    x:int <- 1
+    g <- () -> { x <- "s"; return 0 }
+    g()
+    return x
+}
+Assert.Equal("s", closureWriteback())
+
+func takeDouble(x:double) -> string {
+    return x.ToStr()
+}
+Assert.Equal("1", takeDouble(1))
+
+result <- ""
+if true {
+    x:int <- 1
+    x <- "bad"
+    result <- x
+}
+Assert.Equal("bad", result)
+
+PrintLine("annotated local assignment ok")

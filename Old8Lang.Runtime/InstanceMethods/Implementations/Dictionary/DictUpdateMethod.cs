@@ -102,24 +102,28 @@ protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpres
     {
         if (instance is Dictionary<object, object> dict)
         {
-            if (arguments.Length == 1 && arguments[0] is Dictionary<object, object> otherDict)
+            // 与解释器/VM 原生字典写入的锁语义一致，避免并发更新破坏内部桶。
+            lock (dict)
             {
-                // Update(otherDictionary) 形式
-                foreach (var (key, value) in otherDict)
+                if (arguments.Length == 1 && arguments[0] is Dictionary<object, object> otherDict)
                 {
-                    dict[key] = value;
+                    // Update(otherDictionary) 形式
+                    foreach (var (key, value) in otherDict)
+                    {
+                        dict[key] = value;
+                    }
                 }
-            }
-            else if (arguments.Length == 2)
-            {
-                // Update(key, value) 形式
-                var key = arguments[0];
-                var value = arguments[1];
-                dict[key!] = value!;
-            }
-            else
-            {
-                throw new ArgumentException("参数数量或类型不正确");
+                else if (arguments.Length == 2)
+                {
+                    // Update(key, value) 形式
+                    var key = arguments[0];
+                    var value = arguments[1];
+                    dict[key!] = value!;
+                }
+                else
+                {
+                    throw new ArgumentException("参数数量或类型不正确");
+                }
             }
 
             return null;

@@ -129,25 +129,36 @@ public class VMConcurrencyCyclicBarrierTests
     [Fact]
     public void CyclicBarrierAwaitTimeout_Success_ReturnsTrue()
     {
-        // Arrange
+        // Arrange：先有界轮询等待 worker 真正阻塞在 barrier 内（等待数=1），
+        // 再调用带超时的等待，避免固定 Sleep 在慢调度下误判超时。
         var code = @"
             barrier <- CyclicBarrierCreate(2)
 
             t <- spawn(() -> {
-                Sleep(50)
                 CyclicBarrierAwait(barrier)
             })
 
             t.Start()
 
-            result <- CyclicBarrierAwaitTimeout(barrier, 1000)
+            entered <- 0
+            waited <- 0
+            while waited < 500 && entered == 0 {
+                Sleep(10)
+                if CyclicBarrierGetWaitingCount(barrier) == 1 {
+                    entered <- 1
+                }
+                waited <- waited + 1
+            }
+
+            result <- CyclicBarrierAwaitTimeout(barrier, 5000)
+            t.Join()
             CyclicBarrierDispose(barrier)
         ";
 
         // Act
         var bytecodeFile = CompileHelper.CompileToBytecode(code);
         var vm = new VM(bytecodeFile);
-        vm.Execute();
+        ExecuteWithin(vm);
 
         // Assert
         var result = vm.GetGlobalVariable("result");
@@ -179,17 +190,26 @@ public class VMConcurrencyCyclicBarrierTests
     [Fact]
     public void CyclicBarrierGetWaitingCount_BasicUsage_ReturnsCount()
     {
-        // Arrange
+        // Arrange：有界轮询等待 t1 进入 barrier 后记录等待数，
+        // 再补齐其余参与者并 Join，避免固定 Sleep 的计时风险。
         var code = @"
             barrier <- CyclicBarrierCreate(3)
 
             t1 <- spawn(() -> {
                 CyclicBarrierAwait(barrier)
             })
-            
+
             t1.Start()
-            Sleep(100)
-            result <- CyclicBarrierGetWaitingCount(barrier)
+
+            result <- 0
+            waited <- 0
+            while waited < 500 && result == 0 {
+                Sleep(10)
+                if CyclicBarrierGetWaitingCount(barrier) == 1 {
+                    result <- 1
+                }
+                waited <- waited + 1
+            }
 
             t2 <- spawn(() -> {
                 CyclicBarrierAwait(barrier)
@@ -200,15 +220,16 @@ public class VMConcurrencyCyclicBarrierTests
 
             t2.Start()
             t3.Start()
-
-            Sleep(200)
+            t1.Join()
+            t2.Join()
+            t3.Join()
             CyclicBarrierDispose(barrier)
         ";
 
         // Act
         var bytecodeFile = CompileHelper.CompileToBytecode(code);
         var vm = new VM(bytecodeFile);
-        vm.Execute();
+        ExecuteWithin(vm);
 
         // Assert
         var result = vm.GetGlobalVariable("result");

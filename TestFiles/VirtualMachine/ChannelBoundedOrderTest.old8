@@ -1,0 +1,35 @@
+// 有界通道的阻塞发送应按顺序送达；关闭后接收返回 null，计数与顺序一并校验。
+ch <- ChannelCreateBounded(4)
+ok <- AtomicIntCreate(1)
+count <- AtomicIntCreate(0)
+
+func consumer(ch:int, ok:int, count:int) -> void {
+    while true {
+        v <- null
+        v <- ChannelTryReceive(ch, -1)
+        if v == null { break }
+        n <- AtomicIntIncrement(count)
+        if v != n { AtomicIntSet(ok, 0) }
+    }
+}
+
+func producer(ch:int) -> void {
+    for i in [1~50] {
+        ChannelSend(ch, i)
+    }
+    ChannelClose(ch)
+}
+
+c <- spawn(consumer, ch, ok, count)
+p <- spawn(producer, ch)
+c.Start()
+p.Start()
+p.Join()
+c.Join()
+
+Assert.Equal(50, AtomicIntGet(count))
+Assert.Equal(1, AtomicIntGet(ok))
+AtomicIntDispose(ok)
+AtomicIntDispose(count)
+ChannelDispose(ch)
+PrintLine("bounded channel order preserved")

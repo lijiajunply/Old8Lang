@@ -117,13 +117,17 @@ public class ListRemoveMethod : BaseInstanceMethod
         {
             var itemToRemove = arguments[0];
 
-            for (var i = 0; i < list.Count; i++)
+            // 查找与删除必须在同一把锁内，避免并发增删让下标失效。
+            lock (list)
             {
-                if (Equals(list[i], itemToRemove))
+                for (var i = 0; i < list.Count; i++)
                 {
-                    var removed = list[i];
-                    list.RemoveAt(i);
-                    return removed;
+                    if (Equals(list[i], itemToRemove))
+                    {
+                        var removed = list[i];
+                        list.RemoveAt(i);
+                        return removed;
+                    }
                 }
             }
 

@@ -7,6 +7,7 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.Error;
 using Old8Lang.AsyncGeneration;
 using Old8Lang.ModuleSystem.StandardLibrary;
+using Old8Lang.TypeSystem;
 
 using Old8Lang.AST.Visitor;
 
@@ -109,6 +110,15 @@ public class VariateManager
     /// 作用域字典在移除后会被清空并放回缓存池复用，不能用字典引用本身做这个判断。
     /// </remarks>
     internal List<object> ScopeTokens { get; } = [new()];
+
+    /// <summary>
+    /// 函数局部变量的声明类型注解（按作用域令牌索引），用于无注解的后续赋值校验。
+    /// </summary>
+    /// <remarks>
+    /// 与 VM 的局部类型守卫对齐：只有声明时带注解的局部变量才记录；
+    /// 同时记录声明时的递归深度，闭包写回外层帧（深度不同）按捕获变量语义跳过校验。
+    /// </remarks>
+    private readonly Dictionary<object, Dictionary<string, (string Type, int Depth)>> _declaredLocalTypes = new();
 
     /// <summary>
     /// 已在本管理器（或其克隆）中执行过的模块导出表：模块绝对路径 → 导出符号。
@@ -654,6 +664,53 @@ public class VariateManager
         }
     }
 
+    private static bool IsConstTypeAnnotation(string annotation) =>
+        annotation.Equals("const", StringComparison.OrdinalIgnoreCase) ||
+        annotation.StartsWith("const ", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// 记录局部变量的声明类型注解，并对同一调用帧内的无注解赋值做类型校验。
+    /// </summary>
+    /// <remarks>
+    /// 与 VM 的局部类型守卫一致：带注解的赋值由调用方按注解校验后直接更新记录；
+    /// 无注解赋值要求实际类型与声明注解兼容，否则抛 TYPE_ERROR。
+    /// 全局作用域（索引 0）不做记录——VM 对全局变量同样不检查。
+    /// </remarks>
+    private void ApplyDeclaredLocalTypePolicy(int scopeIndex, LangId id, LangValueType langValueType)
+    {
+        // 只处理函数执行帧内的局部作用域：文件顶层的块作用域在 VM 中仍是全局变量，不做守卫。
+        if (scopeIndex <= 0 || RecursionDepth <= 0) return;
+
+        var annotation = id.AssumptionType;
+        var hasAnnotation = !string.IsNullOrWhiteSpace(annotation);
+
+        if (!_declaredLocalTypes.TryGetValue(ScopeTokens[scopeIndex], out var declaredTypes))
+        {
+            if (!hasAnnotation) return;
+            declaredTypes = new Dictionary<string, (string Type, int Depth)>(StringComparer.Ordinal);
+            _declaredLocalTypes[ScopeTokens[scopeIndex]] = declaredTypes;
+        }
+
+        if (hasAnnotation)
+        {
+            // const 由只读变量机制处理，不能当作可赋值的类型注解使用。
+            if (IsConstTypeAnnotation(annotation!)) return;
+            declaredTypes[id.IdName] = (annotation!.Trim(), RecursionDepth);
+            return;
+        }
+
+        if (!declaredTypes.TryGetValue(id.IdName, out var declared)) return;
+
+        // 闭包写回外层帧时递归深度不同，与 VM 的捕获变量语义一致地跳过校验。
+        if (declared.Depth != RecursionDepth) return;
+
+        var actualType = TypeChecker.GetLangValueType(langValueType);
+        if (!TypeChecker.IsAssignmentCompatible(declared.Type, actualType))
+        {
+            throw new TypeError(id, declared.Type, actualType, $"变量 '{id.IdName}' 赋值类型不匹配");
+        }
+    }
+
     private void SetCore(LangId id, LangValueType langValueType)
     {
         _functionCallCache?.Remove(id.IdName);
@@ -664,6 +721,7 @@ public class VariateManager
         {
             // 检查是否可以修改现有变量（只读检查）
             CheckCanModify(id.IdName, currentScopeIndex, id);
+            ApplyDeclaredLocalTypePolicy(currentScopeIndex, id, langValueType);
 
             EnsureScopeNotShared(currentScopeIndex); // COW: 确保作用域未共享
             Scopes[currentScopeIndex][id.IdName] = langValueType;
@@ -690,6 +748,7 @@ public class VariateManager
 
             // 检查是否可以修改现有变量（只读检查）
             CheckCanModify(id.IdName, i, id);
+            ApplyDeclaredLocalTypePolicy(i, id, langValueType);
 
             EnsureScopeNotShared(i); // COW: 确保作用域未共享
             Scopes[i][id.IdName] = langValueType;
@@ -709,6 +768,7 @@ public class VariateManager
         }
 
         // 3. 如果都没有找到，在当前作用域创建新变量
+        ApplyDeclaredLocalTypePolicy(currentScopeIndex, id, langValueType);
         EnsureScopeNotShared(currentScopeIndex); // COW: 确保作用域未共享
         Scopes[currentScopeIndex][id.IdName] = langValueType;
 
@@ -854,6 +914,7 @@ public class VariateManager
                 // 同步移除作用域令牌
                 if (ScopeTokens.Count > 1)
                 {
+                    _declaredLocalTypes.Remove(ScopeTokens[^1]);
                     ScopeTokens.RemoveAt(ScopeTokens.Count - 1);
                 }
 

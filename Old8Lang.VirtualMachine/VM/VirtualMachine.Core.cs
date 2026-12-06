@@ -1063,6 +1063,15 @@ public partial class VirtualMachine : IVirtualMachine
 
                     case OpCode.LoadThis:
                     {
+                        // lambda 的 Arguments[0] 是第一个形参；实例必须先查捕获环境。
+                        if (frame.ClosureEnvironment is { } thisEnv &&
+                            thisEnv.TryGetVmValue("this", out var capturedThisValue) &&
+                            !capturedThisValue.IsNull)
+                        {
+                            stack.Push(capturedThisValue);
+                            continue;
+                        }
+
                         if (frame.Arguments is { Length: > 0 } argsArr && argsArr[0] != null)
                         {
                             stack.PushObject(argsArr[0]);
@@ -1540,7 +1549,21 @@ public partial class VirtualMachine : IVirtualMachine
                                         stack.PopDiscard();
                                         stack.PopDiscard();
                                         stack.PopDiscard();
-                                        list[idx] = valToSet.ToObject();
+                                        var item = valToSet.ToObject();
+                                        // 与 Add 快路径一致：并发模式下 List<T> 下标写入
+                                        // 与扩容/清空交错会破坏内部数组。
+                                        if (_globalsState.IsConcurrent)
+                                        {
+                                            lock (list)
+                                            {
+                                                list[idx] = item;
+                                            }
+                                        }
+                                        else
+                                        {
+                                            list[idx] = item;
+                                        }
+
                                         continue;
                                     }
                                 }
@@ -1565,7 +1588,19 @@ public partial class VirtualMachine : IVirtualMachine
                                         stack.PopDiscard();
                                         stack.PopDiscard();
                                         stack.PopDiscard();
-                                        dict[keyObj] = valToSet.ToObject();
+                                        var item = valToSet.ToObject();
+                                        if (_globalsState.IsConcurrent)
+                                        {
+                                            lock (dict)
+                                            {
+                                                dict[keyObj] = item;
+                                            }
+                                        }
+                                        else
+                                        {
+                                            dict[keyObj] = item;
+                                        }
+
                                         continue;
                                     }
                                 }

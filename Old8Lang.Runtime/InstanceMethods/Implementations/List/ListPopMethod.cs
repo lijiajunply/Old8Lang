@@ -51,15 +51,19 @@ protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpres
     {
         if (instance is List<object?> list)
         {
-            if (list.Count == 0)
+            // 与解释器/VM Add、Clear 的锁语义一致：空检查与读取/移除必须在同一把锁内。
+            lock (list)
             {
-                throw new InvalidOperationException("无法从空列表中弹出元素");
-            }
+                if (list.Count == 0)
+                {
+                    throw new InvalidOperationException("无法从空列表中弹出元素");
+                }
 
-            var lastIndex = list.Count - 1;
-            var item = list[lastIndex];
-            list.RemoveAt(lastIndex);
-            return item;
+                var lastIndex = list.Count - 1;
+                var item = list[lastIndex];
+                list.RemoveAt(lastIndex);
+                return item;
+            }
         }
 
         throw new ArgumentException("实例必须是 List<object?> 类型");

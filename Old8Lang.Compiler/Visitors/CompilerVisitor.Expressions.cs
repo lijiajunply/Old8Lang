@@ -44,6 +44,23 @@ public partial class CompilerVisitor
             }
         }
 
+        if (local.TryGetSharedCapturedLocal(node.IdName, out var sharedCaptured))
+        {
+            local.EmitLoadSharedCaptureEnvironment(ilGenerator);
+            ilGenerator.Emit(OpCodes.Ldc_I4, sharedCaptured.Index);
+            ilGenerator.Emit(OpCodes.Ldelem_Ref);
+            if (sharedCaptured.Type.IsValueType)
+            {
+                ilGenerator.Emit(OpCodes.Unbox_Any, sharedCaptured.Type);
+            }
+            else if (sharedCaptured.Type != typeof(object) && sharedCaptured.Type is not System.Reflection.Emit.TypeBuilder)
+            {
+                ilGenerator.Emit(OpCodes.Castclass, sharedCaptured.Type);
+            }
+
+            return null;
+        }
+
         if (local.TryGetCapturedLocal(node.IdName, out var captured))
         {
             local.EmitLoadCapturedEnvironment(ilGenerator);

@@ -81,6 +81,23 @@ public partial class CompilerVisitor
 
     private void EmitDefaultSetValueToIl(LangExpression expression, string idName)
     {
+        if (local.TryGetSharedCapturedLocal(idName, out var sharedCaptured))
+        {
+            var sharedValueType = expression.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
+            local.ValidateType(sharedCaptured.Type, sharedValueType, expression.Position);
+
+            local.EmitLoadSharedCaptureEnvironment(ilGenerator);
+            ilGenerator.Emit(OpCodes.Ldc_I4, sharedCaptured.Index);
+            expression.Accept(this);
+            if (sharedValueType.IsValueType)
+            {
+                ilGenerator.Emit(OpCodes.Box, sharedValueType);
+            }
+
+            ilGenerator.Emit(OpCodes.Stelem_Ref);
+            return;
+        }
+
         if (local.TryGetCapturedLocal(idName, out var captured))
         {
             var capturedValueType = expression.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
@@ -314,6 +331,23 @@ public partial class CompilerVisitor
 
     private void EmitOperationSetValueToIl(Operation operation, string idName)
     {
+        if (local.TryGetSharedCapturedLocal(idName, out var sharedCaptured))
+        {
+            var sharedValueType = operation.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
+            local.ValidateType(sharedCaptured.Type, sharedValueType, operation.Position);
+
+            local.EmitLoadSharedCaptureEnvironment(ilGenerator);
+            ilGenerator.Emit(OpCodes.Ldc_I4, sharedCaptured.Index);
+            operation.Accept(this);
+            if (sharedValueType.IsValueType)
+            {
+                ilGenerator.Emit(OpCodes.Box, sharedValueType);
+            }
+
+            ilGenerator.Emit(OpCodes.Stelem_Ref);
+            return;
+        }
+
         if (local.TryGetCapturedLocal(idName, out var captured))
         {
             var capturedValueType = operation.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
@@ -414,6 +448,15 @@ public partial class CompilerVisitor
 
     private void EmitAsyncFuncSetValueToIl(AsyncFuncLangValue asyncFunc, string idName)
     {
+        if (local.TryGetSharedCapturedLocal(idName, out var sharedCaptured))
+        {
+            local.EmitLoadSharedCaptureEnvironment(ilGenerator);
+            ilGenerator.Emit(OpCodes.Ldc_I4, sharedCaptured.Index);
+            VisitAsyncFuncLangValue(asyncFunc);
+            ilGenerator.Emit(OpCodes.Stelem_Ref);
+            return;
+        }
+
         if (local.TryGetCapturedLocal(idName, out var captured))
         {
             local.EmitLoadCapturedEnvironment(ilGenerator);
@@ -475,7 +518,16 @@ public partial class CompilerVisitor
         {
             // Lambda：在运行时创建绑定当前局部变量的委托实例
             var lambdaDynamic = func.EmitLambdaClosure(ilGenerator, local, methodName);
-            if (local.TryGetCapturedLocal(idName, out var captured))
+            if (local.TryGetSharedCapturedLocal(idName, out var sharedCaptured))
+            {
+                var assignedDelegate = ilGenerator.DeclareLocal(typeof(Delegate));
+                ilGenerator.Emit(OpCodes.Stloc, assignedDelegate);
+                local.EmitLoadSharedCaptureEnvironment(ilGenerator);
+                ilGenerator.Emit(OpCodes.Ldc_I4, sharedCaptured.Index);
+                ilGenerator.Emit(OpCodes.Ldloc, assignedDelegate);
+                ilGenerator.Emit(OpCodes.Stelem_Ref);
+            }
+            else if (local.TryGetCapturedLocal(idName, out var captured))
             {
                 // RHS 按旧绑定求值一次，再写回原捕获槽；新建同名局部会被捕获读取遮蔽。
                 var assignedDelegate = ilGenerator.DeclareLocal(typeof(Delegate));

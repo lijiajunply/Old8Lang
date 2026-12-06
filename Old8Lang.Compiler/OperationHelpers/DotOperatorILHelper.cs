@@ -1889,7 +1889,13 @@ public static class DotOperatorILHelper
         if (receiver is List<object?> list && methodName is "Add" or "add")
         {
             argument = argument is LangValueType value ? IlValueBridge.Unwrap(value) : argument;
-            list.Add(argument);
+            // 与解释器 ListLangValue.Add 的锁语义保持一致：并发模式下 List<T> 的
+            // _size 读改写在多线程 Add 时会丢失元素。
+            lock (list)
+            {
+                list.Add(argument);
+            }
+
             return argument;
         }
         return InvokeDynamicObjectMethod(receiver, methodName, [argument]);

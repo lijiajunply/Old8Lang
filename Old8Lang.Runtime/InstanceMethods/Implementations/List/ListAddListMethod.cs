@@ -57,7 +57,13 @@ protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpres
                 throw new ArgumentException("AddList 方法的参数必须是列表类型");
             }
 
-            list.AddRange(otherList);
+            // 与解释器/VM Add、Clear 的锁语义一致：AddRange 扩容会读写 Count/Capacity，
+            // 并发调用会抛「Source array was not long enough」或丢写。
+            lock (list)
+            {
+                list.AddRange(otherList);
+            }
+
             return null;
         }
 

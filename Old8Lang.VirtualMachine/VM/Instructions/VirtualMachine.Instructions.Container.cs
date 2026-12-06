@@ -305,11 +305,34 @@ public partial class VirtualMachine
                 }
                 else if (collection is IList list)
                 {
-                    list[NormalizeIndex(indexVal.ToInt32(), list.Count, GetPosition(instruction))] = value;
+                    int index = NormalizeIndex(indexVal.ToInt32(), list.Count, GetPosition(instruction));
+                    // 与 Add 快路径一致：并发模式下原生列表写入必须与其它写操作同锁。
+                    if (_globalsState.IsConcurrent)
+                    {
+                        lock (list)
+                        {
+                            list[index] = value;
+                        }
+                    }
+                    else
+                    {
+                        list[index] = value;
+                    }
                 }
                 else if (collection is IDictionary dict)
                 {
-                    dict[indexVal.ToObject()!] = value;
+                    var key = indexVal.ToObject()!;
+                    if (_globalsState.IsConcurrent)
+                    {
+                        lock (dict)
+                        {
+                            dict[key] = value;
+                        }
+                    }
+                    else
+                    {
+                        dict[key] = value;
+                    }
                 }
                 else if (collection is DictionaryLangValue dictLangValue)
                 {

@@ -1192,11 +1192,18 @@ public partial class VirtualMachine
             case OpCode.LoadThis:
             {
                 // 加载当前实例（this）
-                // this 是方法的第一个参数
+                // 普通方法是第一个参数；lambda 的 Arguments[0] 是它的第一个形参，
+                // 因此闭包内必须先查捕获环境里的 this。
                 var currentFrame = CallStack.Peek();
 
+                if (currentFrame.ClosureEnvironment is { } closureEnvironment &&
+                    closureEnvironment.TryGetVmValue("this", out var capturedThis) &&
+                    !capturedThis.IsNull)
+                {
+                    Stack.Push(capturedThis);
+                }
                 // 优先从 Arguments 中获取 this（第一个参数）
-                if (currentFrame.Arguments is { Length: > 0 })
+                else if (currentFrame.Arguments is { Length: > 0 })
                 {
                     var thisInstance = currentFrame.Arguments[0];
                     if (thisInstance == null)

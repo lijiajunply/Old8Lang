@@ -59,7 +59,12 @@ protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpres
         {
             var key = arguments[0];
             var value = arguments[1];
-            dict[key!] = value!;
+            // 与解释器/VM 原生字典写入的锁语义一致，避免并发 Add/Remove 破坏内部桶。
+            lock (dict)
+            {
+                dict[key!] = value!;
+            }
+
             return new TupleLangValue(IlValueBridge.Wrap(key), IlValueBridge.Wrap(value));
         }
         throw new ArgumentException("实例必须是 Dictionary 类型");

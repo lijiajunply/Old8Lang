@@ -59,8 +59,14 @@ protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpres
                 throw new ArgumentException("Insert 方法的第一个参数必须是整数类型");
             }
 
-            var insertIndex = Math.Max(0, Math.Min(index, list.Count));
-            list.Insert(insertIndex, arguments[1]);
+            // 与解释器/VM Add、Clear 的锁语义一致：Count 夹取与插入必须在同一把锁内，
+            // 否则并发增删会让索引在夹取与插入之间失效。
+            lock (list)
+            {
+                var insertIndex = Math.Max(0, Math.Min(index, list.Count));
+                list.Insert(insertIndex, arguments[1]);
+            }
+
             return null;
         }
 

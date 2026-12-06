@@ -1,0 +1,20 @@
+// ChannelDispose 应唤醒阻塞在 ChannelTryReceive(ch, -1) 的消费者，线程不再存活。
+ch <- ChannelCreate()
+started <- AtomicIntCreate(0)
+
+func receiver(ch:int, started:int) -> void {
+    AtomicIntIncrement(started)
+    v <- null
+    v <- ChannelTryReceive(ch, -1)
+}
+
+t <- spawn(receiver, ch, started)
+t.Start()
+while AtomicIntGet(started) == 0 { Sleep(1) }
+Sleep(100)
+ChannelDispose(ch)
+Sleep(300)
+alive <- t.IsAlive()
+Assert.False(alive)
+AtomicIntDispose(started)
+PrintLine("channel dispose wakes receiver")

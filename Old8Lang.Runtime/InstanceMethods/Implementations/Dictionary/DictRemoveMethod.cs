@@ -55,7 +55,11 @@ public class DictRemoveMethod : BaseInstanceMethod
         if (instance is Dictionary<object, object> dict && arguments.Length > 0)
         {
             var key = arguments[0];
-            return dict.Remove(key!);
+            // 与解释器/VM 原生字典写入的锁语义一致，避免并发 Add/Remove 破坏内部桶。
+            lock (dict)
+            {
+                return dict.Remove(key!);
+            }
         }
         throw new ArgumentException("实例必须是 Dictionary 类型");
     }

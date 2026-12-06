@@ -1,0 +1,35 @@
+// VM 原生 List 并发写入：下标赋值与 Add 交错时计数不应丢失（10 轮）。
+func assigner(results:list) -> void {
+    for i in [1~500] {
+        results[0] <- i
+    }
+}
+
+func adder(id:int, results:list) -> void {
+    for i in [1~200] {
+        results.Add(id)
+    }
+}
+
+failed <- 0
+for round in [1~10] {
+    results <- {0}
+    a1 <- spawn(assigner, results)
+    a2 <- spawn(assigner, results)
+    p1 <- spawn(adder, 1, results)
+    p2 <- spawn(adder, 2, results)
+    a1.Start()
+    a2.Start()
+    p1.Start()
+    p2.Start()
+    a1.Join()
+    a2.Join()
+    p1.Join()
+    p2.Join()
+    if results.Count() != 401 {
+        failed <- failed + 1
+    }
+}
+
+Assert.Equal(0, failed)
+PrintLine("vm list write concurrency ok")

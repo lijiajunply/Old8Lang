@@ -1,0 +1,6 @@
+func bad() -> void {
+    x:int <- 1
+    x <- "bad"
+    PrintLine(x)
+}
+bad()

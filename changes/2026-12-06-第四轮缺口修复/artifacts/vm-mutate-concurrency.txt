@@ -1,0 +1,6 @@
+vm collection mutate concurrency ok
+------------------
+Parser Build Time : 32.5206ms
+Bytecode Compile Time : 16.5342ms
+VM Execution Time : 49.7972ms
+Total : 98.852ms

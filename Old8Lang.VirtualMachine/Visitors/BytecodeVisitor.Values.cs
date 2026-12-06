@@ -868,6 +868,13 @@ public partial class BytecodeVisitor
 
         var candidates = new List<string>(capturedVars);
 
+        // lambda 直接访问实例成员时必须捕获 this；否则 LoadThis 会把调用帧的
+        // 第一个形参当作实例。嵌套 lambda 需要 this 时同样由本层先捕获再传递。
+        if (analyzer.ReferencesThis && !candidates.Contains("this"))
+        {
+            candidates.Add("this");
+        }
+
         // 只读引用只是捕获的一部分。闭包**只写**某个外层局部变量（不读它）时，
         // AnalyzeCaptures 不会把该名字算作自由变量；若漏掉它，闭包内会另建一个同名局部
         // 变量，静默遮蔽外层那个，写回悄悄地不生效。因此「闭包内赋值 + 恰好是外层变量」

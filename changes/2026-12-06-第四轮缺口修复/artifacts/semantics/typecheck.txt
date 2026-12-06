@@ -1,0 +1,110 @@
+=== c1-mismatch2 -f ===
+命令执行错误: [31m[TYPE_ERROR][0m 类型不匹配: 期望 int，但得到 string。变量 'x' 赋值类型不匹配
+[34m时间:[0m 2026-12-06 12:17:08.776
+[34m请求ID:[0m 1ca23cc3-b53c-4389-9c4e-c126a63fd2de
+[34m位置:[0m 3:5
+[34m上下文:[0m
+[34m  1[0m | func bad() -> int {
+[34m  2[0m |     x:int <- 1
+[34m  3[0m |     x <- "bad"
+[34m      [0m |     [31m^ 错误发生在这里[0m
+[34m  4[0m |     return x
+[34m  5[0m | }
+[32m建议:[0m 请检查变量类型或转换操作
+[36mOld8Lang调用栈:[0m
+bad at changes/2026-12-05-第三轮性能与确定性验证/artifacts/c1/semantics/c1-mismatch2.old8(1:1)
+错误类型: TypeError
+堆栈跟踪:    at Old8Lang.Interpreter.VariateManager.ApplyDeclaredLocalTypePolicy(Int32 scopeIndex, LangId id, LangValueType langValueType) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Runtime/Interpreter/VariateManager.cs:line 710
+   at Old8Lang.Interpreter.VariateManager.SetCore(LangId id, LangValueType langValueType) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Runtime/Interpreter/VariateManager.cs:line 724
+   at Old8Lang.Interpreter.VariateManager.Set(LangId id, LangValueType langValueType) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Runtime/Interpreter/VariateManager.cs:line 663
+   at Old8Lang.AST.Visitor.InterpreterVisitor.VisitSetStatement(SetStatement node) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Interpreter/Visitors/InterpreterVisitor.Statements.cs:line 1013
+   at Old8Lang.AST.Statement.SetStatement.Accept[TResult](IVisitor`1 visitor) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Syntax/AST/Statements/SetStatement.cs:line 59
+   at Old8Lang.AST.Visitor.InterpreterVisitor.VisitBlockStatement(BlockStatement node) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Interpreter/Visitors/InterpreterVisitor.Statements.cs:line 175
+   at Old8Lang.AST.Statement.BlockStatement.Accept[TResult](IVisitor`1 visitor) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Syntax/AST/Statements/BlockStatement.cs:line 61
+   at Old8Lang.AST.Expression.Value.FuncLangValue.Run(VariateManager variateManagerFunc, List`1 ids, Object obj) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Runtime/Execution/Nodes/FuncLangValue.Execution.cs:line 761
+   at Old8Lang.AST.Expression.Value.FuncLangValue.Run(VariateManager variateManagerFunc, List`1 positionalArgs, List`1 namedArgs, SourcePosition callPosition, Object obj) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Runtime/Execution/Nodes/FuncLangValue.Execution.cs:line 131
+   at Old8Lang.AST.Visitor.InterpreterVisitor.VisitInstance(Instance node) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Interpreter/Visitors/InterpreterVisitor.Values.cs:line 405
+   at Old8Lang.AST.Expression.Value.Instance.Accept[TResult](IVisitor`1 visitor) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Runtime/AST/Visitor/Generated/Instance.Accept.generated.cs:line 20
+   at Old8Lang.AST.Visitor.InterpreterVisitor.VisitCallExpression(CallExpression node) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Interpreter/Visitors/InterpreterVisitor.SyntaxAdapters.cs:line 57
+   at Old8Lang.AST.Expression.CallExpression.Accept[TResult](IVisitor`1 visitor) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Syntax/AST/Expressions/CallExpression.cs:line 26
+   at Old8Lang.GlobalFunctions.Core.BaseGlobalFunction.<>c__DisplayClass33_0.<EvaluateParameters>b__0(LangExpression p) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Runtime/GlobalFunctions/Core/BaseGlobalFunction.cs:line 324
+   at System.Linq.Enumerable.ListSelectIterator`2.Fill(ReadOnlySpan`1 source, Span`1 destination, Func`2 func)
+   at System.Linq.Enumerable.ListSelectIterator`2.ToList()
+   at Old8Lang.GlobalFunctions.Core.BaseGlobalFunction.EvaluateParameters(List`1 parameters, VariateManager manager) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Runtime/GlobalFunctions/Core/BaseGlobalFunction.cs:line 324
+   at Old8Lang.GlobalFunctions.Implementations.PrintLineFunction.ExecuteInternal(List`1 parameters, VariateManager manager, SourcePosition position) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Runtime/GlobalFunctions/Implementations/PrintLineFunction.cs:line 32
+   at Old8Lang.GlobalFunctions.Core.BaseGlobalFunction.Execute(List`1 parameters, VariateManager manager, SourcePosition position) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Runtime/GlobalFunctions/Core/BaseGlobalFunction.cs:line 206
+   at Old8Lang.AST.Expression.Value.Instance.TryExecuteGlobalFunction(VariateManager manager, LangValueType& result) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Runtime/AST/Expression/Value/Special/Instance.GlobalFunctions.cs:line 54
+   at Old8Lang.AST.Visitor.InterpreterVisitor.VisitInstance(Instance node) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Interpreter/Visitors/InterpreterVisitor.Values.cs:line 214
+   at Old8Lang.AST.Expression.Value.Instance.Accept[TResult](IVisitor`1 visitor) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Runtime/AST/Visitor/Generated/Instance.Accept.generated.cs:line 20
+   at Old8Lang.AST.Visitor.InterpreterVisitor.VisitCallExpression(CallExpression node) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Interpreter/Visitors/InterpreterVisitor.SyntaxAdapters.cs:line 57
+   at Old8Lang.AST.Expression.CallExpression.Accept[TResult](IVisitor`1 visitor) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Syntax/AST/Expressions/CallExpression.cs:line 26
+   at Old8Lang.AST.Visitor.InterpreterVisitor.VisitFuncRunStatement(FuncRunStatement node) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Interpreter/Visitors/InterpreterVisitor.Statements.cs:line 1678
+   at Old8Lang.AST.Statement.FuncRunStatement.Accept[TResult](IVisitor`1 visitor) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Syntax/AST/Statements/FuncRunStatement.cs:line 20
+   at Old8Lang.AST.Visitor.InterpreterVisitor.VisitBlockStatement(BlockStatement node) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Interpreter/Visitors/InterpreterVisitor.Statements.cs:line 175
+   at Old8Lang.AST.Statement.BlockStatement.Accept[TResult](IVisitor`1 visitor) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Syntax/AST/Statements/BlockStatement.cs:line 61
+   at Old8Lang.Execution.ExecutionModeDispatcher.Execute(BlockStatement statement, VariateManager manager) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Runtime/Execution/ExecutionModeDispatcher.cs:line 26
+   at Old8Lang.App.Commands.FromFileCommand.Execute(String[] args) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.App/Commands/FromFileCommand.cs:line 107
+   at Old8Lang.App.Program.Main(String[] args) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.App/Program.cs:line 102
+exit=0
+=== c1-mismatch2 -il ===
+命令执行错误: [31m[TYPE_ERROR][0m 类型不匹配: 期望 int，但得到 string。函数 '<IL>' 返回值类型不匹配
+[34m时间:[0m 2026-12-06 12:17:09.856
+[34m请求ID:[0m 41a01eff-e608-4539-87d9-471916253f28
+[34m位置:[0m 0:0
+[34m上下文:[0m
+[34m  1[0m | func bad() -> int {
+[34m  2[0m |     x:int <- 1
+[34m  3[0m |     x <- "bad"
+[32m建议:[0m 请检查变量类型或转换操作
+错误类型: TypeError
+堆栈跟踪:    at Old8Lang.TypeSystem.TypeChecker.ValidateAndConvertReturnType(String expectedReturnType, LangValueType actualReturnValue, IOldLangTree returnStatement, String functionName, Dictionary`2 typeArgumentMapping) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Runtime/TypeSystem/TypeChecker.cs:line 837
+   at Old8Lang.InstanceMethods.Core.IlTypeErrors.ConvertReturn(Object value, Type targetType) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Runtime/InstanceMethods/Core/IlTypeErrors.cs:line 40
+   at bad()
+   at OldLangRun()
+   at Old8Lang.Compiler.Compiler.<>c__DisplayClass29_1.<CompileCore>b__0() in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Compiler/Compiler.cs:line 487
+   at Old8Lang.App.Commands.CompilerCommand.Execute(String[] args) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.App/Commands/CompilerCommand.cs:line 141
+   at Old8Lang.App.Program.Main(String[] args) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.App/Program.cs:line 102
+exit=0
+=== c1-mismatch2 -vm ===
+虚拟机执行错误: 变量 'x' 类型不匹配: 期望 int
+错误类型: VmException
+堆栈跟踪:    at Old8Lang.Bytecode.VM.VirtualMachine.ExecuteFrameLoop(CallFrame frame, VmStack cachedStack) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.VirtualMachine/VM/VirtualMachine.Core.cs:line 1031
+   at Old8Lang.Bytecode.VM.VirtualMachine.ExecuteFrame(CallFrame frame, VmStack cachedStack) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.VirtualMachine/VM/VirtualMachine.Core.cs:line 1683
+   at Old8Lang.Bytecode.VM.VirtualMachine.TryInvokeResolvedFunctionPositionalFastFromStack(FunctionMetadata function, Int32 argCount, FastParameterTypeKind[] fastTypeKinds, ClosureEnvironment closureEnvironment, ConstantPool closureConstantPool, Instruction instruction, Boolean skipReceiverTypeCheck, VmStack stack) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.VirtualMachine/VM/Helpers/VirtualMachine.Helpers.CallDispatch.cs:line 152
+   at Old8Lang.Bytecode.VM.VirtualMachine.ExecuteCallInstruction(Instruction instruction, CallFrame frame) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.VirtualMachine/VM/Helpers/VirtualMachine.Helpers.CallDispatch.cs:line 270
+   at Old8Lang.Bytecode.VM.VirtualMachine.ExecuteFrameLoop(CallFrame frame, VmStack cachedStack) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.VirtualMachine/VM/VirtualMachine.Core.cs:line 1290
+   at Old8Lang.Bytecode.VM.VirtualMachine.ExecuteFrame(CallFrame frame, VmStack cachedStack) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.VirtualMachine/VM/VirtualMachine.Core.cs:line 1683
+   at Old8Lang.Bytecode.VM.VirtualMachine.CallFunction(FunctionMetadata function, Object[] arguments, ConstantPool constantPool) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.VirtualMachine/VM/VirtualMachine.Core.cs:line 1730
+   at Old8Lang.Bytecode.VM.VirtualMachine.Execute() in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.VirtualMachine/VM/VirtualMachine.Core.cs:line 307
+   at Old8Lang.App.Commands.VMCommand.Execute(String[] args) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.App/Commands/VMCommand.cs:line 189
+exit=0
+=== c1-guard-ok -f ===
+4950
+100
+2
+no-error
+0
+2
+1
+8
+exit=0
+=== c1-guard-ok -il ===
+4950
+100
+2
+no-error
+0
+2
+1
+8
+exit=0
+=== c1-guard-ok -vm ===
+4950
+100
+2
+no-error
+0
+2
+1
+8
+exit=0

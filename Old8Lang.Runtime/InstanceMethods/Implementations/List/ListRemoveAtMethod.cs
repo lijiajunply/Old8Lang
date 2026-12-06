@@ -63,14 +63,19 @@ protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpres
                 throw new ArgumentException("RemoveAt 方法的参数必须是整数类型");
             }
 
-            if (index < 0 || index >= list.Count)
+            // 与解释器/VM Add 的锁语义一致：范围检查与移除必须在同一把锁内，
+            // 否则并发增删会让索引在检查与删除之间失效。
+            lock (list)
             {
-                throw new ArgumentOutOfRangeException(nameof(index), $"索引 {index} 超出范围");
-            }
+                if (index < 0 || index >= list.Count)
+                {
+                    throw new ArgumentOutOfRangeException(nameof(index), $"索引 {index} 超出范围");
+                }
 
-            var removed = list[index];
-            list.RemoveAt(index);
-            return removed;
+                var removed = list[index];
+                list.RemoveAt(index);
+                return removed;
+            }
         }
 
         throw new ArgumentException("实例必须是 List<object?> 类型");

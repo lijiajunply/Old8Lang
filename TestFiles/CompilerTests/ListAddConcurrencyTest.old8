@@ -1,0 +1,28 @@
+// IL 模式并发 List.Add：共享全局列表，3 个线程各 200 次，Join 后计数必须为 600（20 轮）。
+failed <- 0
+results:list <- {}
+
+func adder(id:int) -> void {
+    for i in [1~200] {
+        results.Add(id)
+    }
+}
+
+for round in [1~20] {
+    results <- {}
+    t1 <- spawn(adder, 1)
+    t2 <- spawn(adder, 2)
+    t3 <- spawn(adder, 3)
+    t1.Start()
+    t2.Start()
+    t3.Start()
+    t1.Join()
+    t2.Join()
+    t3.Join()
+    if results.Count() != 600 {
+        failed <- failed + 1
+    }
+}
+
+Assert.Equal(0, failed)
+PrintLine("il list add concurrency ok")
