@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang='en'>
+<head>
+<meta charset='utf-8' />
+<title>Old8Lang.Benchmarks.Benchmarks.VM.Suites.VMConcurrencyPerformanceBenchmarks-20261206-151001</title>
+
+<style type="text/css">
+	table { border-collapse: collapse; display: block; width: 100%; overflow: auto; }
+	td, th { padding: 6px 13px; border: 1px solid #ddd; text-align: right; }
+	tr { background-color: #fff; border-top: 1px solid #ccc; }
+	tr:nth-child(even) { background: #f8f8f8; }
+</style>
+</head>
+<body>
+<pre><code>
+BenchmarkDotNet v0.15.8, macOS 27.2.1 (26B131) [Darwin 27.2.0]
+Apple M4, 1 CPU, 10 logical and 10 physical cores
+.NET SDK 11.0.100
+  [Host]     : .NET 10.0.0 (10.0.0, 10.0.25.52411), Arm64 RyuJIT armv8.0-a
+  Job-LGHQEI : .NET 10.0.0 (10.0.0, 10.0.25.52411), Arm64 RyuJIT armv8.0-a
+</code></pre>
+<pre><code>IterationCount=8  WarmupCount=3  
+</code></pre>
+
+<table>
+<thead><tr><th>Method                            </th><th>Mean</th><th>Error</th><th>StdDev</th><th>Gen0</th><th>Gen1</th><th>Gen2</th><th>Allocated</th>
+</tr>
+</thead><tbody><tr><td>VMXC_Latency_SpawnJoin_ColdStart</td><td>32.858 ms</td><td>1.9858 ms</td><td>0.8817 ms</td><td>1615.3846</td><td>307.6923</td><td>153.8462</td><td>5.3 MB</td>
+</tr><tr><td>VMXC_Throughput_SpawnJoin_HotLoop</td><td>403.419 ms</td><td>188.1977 ms</td><td>83.5610 ms</td><td>16000.0000</td><td>3000.0000</td><td>1000.0000</td><td>53.52 MB</td>
+</tr><tr><td>VMXC_Latency_Task_NewTask_Await</td><td>1.055 ms</td><td>0.2004 ms</td><td>0.1048 ms</td><td>298.8281</td><td>5.8594</td><td>-</td><td>2.38 MB</td>
+</tr><tr><td>VMXC_Throughput_Async_FanOutFanIn</td><td>1.398 ms</td><td>0.0774 ms</td><td>0.0405 ms</td><td>609.3750</td><td>279.2969</td><td>33.2031</td><td>4.8 MB</td>
+</tr><tr><td>VMXC_Allocation_Channel_SPSC_NoTimeout</td><td>36.879 ms</td><td>5.8347 ms</td><td>2.5906 ms</td><td>2500.0000</td><td>312.5000</td><td>-</td><td>19.96 MB</td>
+</tr><tr><td>VMXC_Throughput_Channel_MPMC_WithTimeout</td><td>61.342 ms</td><td>5.0605 ms</td><td>2.6467 ms</td><td>2333.3333</td><td>666.6667</td><td>-</td><td>18.82 MB</td>
+</tr></tbody></table>
+</body>
+</html>

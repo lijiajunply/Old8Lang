@@ -79,6 +79,52 @@ public partial class CompilerVisitor
         local.LocalDelegateReturnTypes.Remove(idName);
     }
 
+    /// <summary>
+    /// 共享闭包环境的槽位类型在创建闭包时固定；后续赋入不同类型时，
+    /// 把槽位拓宽到能同时承载旧值与新值的类型，并同步类型推断用的局部槽位。
+    /// </summary>
+    /// <remarks>
+    /// 必须在 RHS 的 IL 发射完成之后再调用：提前改掉 <see cref="LocalManager.LocalVarTypes"/>
+    /// 会让 RHS 内部的再次类型推断看到尚未写入的新类型。
+    /// </remarks>
+    private Type WidenSharedCapturedSlot(string idName, CapturedLocal sharedCaptured, Type valueType)
+    {
+        if (sharedCaptured.Type == valueType)
+        {
+            return sharedCaptured.Type;
+        }
+
+        Type slotType;
+        try
+        {
+            slotType = TypeUnifier.FindCommonType(sharedCaptured.Type, valueType);
+        }
+        catch (NotSupportedException)
+        {
+            // 尚未完成的类（TypeBuilder）不支持 IsAssignableFrom，按动态类型承载。
+            slotType = typeof(object);
+        }
+
+        if (slotType is System.Reflection.Emit.TypeBuilder)
+        {
+            slotType = typeof(object);
+        }
+
+        local.SharedCapturedLocals[idName] = new CapturedLocal(sharedCaptured.Index, slotType);
+        local.LocalVarTypes[idName] = slotType;
+
+        var sharedLocalVar = local.GetLocalVar(idName);
+        if (sharedLocalVar is not null && sharedLocalVar.LocalType != slotType)
+        {
+            // 真实值保存在共享环境数组里，旧槽位不再承载状态；
+            // 换一个新类型的槽位只是为了让后续类型推断与再次捕获读到的类型一致。
+            local.RemoveLocalVar(idName);
+            local.AddLocalVar(idName, ilGenerator.DeclareLocal(slotType));
+        }
+
+        return slotType;
+    }
+
     private void EmitDefaultSetValueToIl(LangExpression expression, string idName)
     {
         if (local.TryGetSharedCapturedLocal(idName, out var sharedCaptured))
@@ -89,9 +135,14 @@ public partial class CompilerVisitor
             local.EmitLoadSharedCaptureEnvironment(ilGenerator);
             ilGenerator.Emit(OpCodes.Ldc_I4, sharedCaptured.Index);
             expression.Accept(this);
-            if (sharedValueType.IsValueType)
+
+            // 写入值类型可能与创建闭包时的槽位类型不同（如 int 槽位改写 double）。
+            // 必须先把共享槽位拓宽到能同时承载两者的类型，否则读取端仍按旧类型拆箱。
+            var slotType = WidenSharedCapturedSlot(idName, sharedCaptured, sharedValueType);
+            IlTypeCoercion.Emit(ilGenerator, sharedValueType, slotType);
+            if (slotType.IsValueType)
             {
-                ilGenerator.Emit(OpCodes.Box, sharedValueType);
+                ilGenerator.Emit(OpCodes.Box, slotType);
             }
 
             ilGenerator.Emit(OpCodes.Stelem_Ref);
@@ -339,9 +390,12 @@ public partial class CompilerVisitor
             local.EmitLoadSharedCaptureEnvironment(ilGenerator);
             ilGenerator.Emit(OpCodes.Ldc_I4, sharedCaptured.Index);
             operation.Accept(this);
-            if (sharedValueType.IsValueType)
+
+            var slotType = WidenSharedCapturedSlot(idName, sharedCaptured, sharedValueType);
+            IlTypeCoercion.Emit(ilGenerator, sharedValueType, slotType);
+            if (slotType.IsValueType)
             {
-                ilGenerator.Emit(OpCodes.Box, sharedValueType);
+                ilGenerator.Emit(OpCodes.Box, slotType);
             }
 
             ilGenerator.Emit(OpCodes.Stelem_Ref);
