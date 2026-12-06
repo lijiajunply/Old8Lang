@@ -550,7 +550,11 @@ public partial class CompilerVisitor
         {
             FilePath = local.FilePath,
             Interpreter = local.Interpreter,
-            Globals = local.Globals
+            Globals = local.Globals,
+            CompilationSession = local.CompilationSession,
+            SessionModuleProvider = local.SessionModuleProvider,
+            DynamicAssembly = local.DynamicAssembly,
+            DynamicModule = local.DynamicModule
         };
 
         foreach (var (key, value) in local.GlobalStaticClasses)

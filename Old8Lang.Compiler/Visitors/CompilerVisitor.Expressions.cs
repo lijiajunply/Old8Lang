@@ -136,6 +136,12 @@ public partial class CompilerVisitor
                 return null;
             }
 
+            if (local.CompilationSession is CompilationSession session)
+            {
+                session.EmitLoadFunctionValue(ilGenerator, functionMethod);
+                return null;
+            }
+
             var functionValueId = CompiledDelegateRegistry.RegisterFunctionValue(functionMethod);
             ilGenerator.Emit(OpCodes.Ldc_I4, functionValueId);
             ilGenerator.Emit(OpCodes.Call,

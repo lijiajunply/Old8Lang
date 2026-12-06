@@ -183,7 +183,11 @@ public static partial class ClassInitRuntimeExtensions
             FilePath = local.FilePath,
             Interpreter = local.Interpreter,
             InClassEnv = typeBuilder,
-            Globals = local.Globals
+            Globals = local.Globals,
+            CompilationSession = local.CompilationSession,
+            SessionModuleProvider = local.SessionModuleProvider,
+            DynamicAssembly = local.DynamicAssembly,
+            DynamicModule = local.DynamicModule
         };
         foreach (var kvp in local.ClassVar)
             initializerLocal.ClassVar[kvp.Key] = kvp.Value;
@@ -337,7 +341,11 @@ public static partial class ClassInitRuntimeExtensions
             {
                 FilePath = "",
                 Interpreter = null,
-                Globals = local.Globals
+                Globals = local.Globals,
+                CompilationSession = local.CompilationSession,
+                SessionModuleProvider = local.SessionModuleProvider,
+                DynamicAssembly = local.DynamicAssembly,
+                DynamicModule = local.DynamicModule
             };
 
             // 加载字段的初始值
@@ -381,7 +389,11 @@ public static partial class ClassInitRuntimeExtensions
             InClassEnv = typeBuilder,
             CurrentConstructorBuilder = local.CurrentConstructorBuilder,
             CurrentInitMethodBuilder = local.CurrentInitMethodBuilder,
-            Globals = local.Globals
+            Globals = local.Globals,
+            CompilationSession = local.CompilationSession,
+            SessionModuleProvider = local.SessionModuleProvider,
+            DynamicAssembly = local.DynamicAssembly,
+            DynamicModule = local.DynamicModule
         };
 
         // 继承外部的函数定义（包括内置函数如 PrintLine）
@@ -489,7 +501,11 @@ public static partial class ClassInitRuntimeExtensions
             InClassEnv = typeBuilder,
             CurrentConstructorBuilder = local.CurrentConstructorBuilder,
             Globals = local.Globals,
-            BuildingClassMethods = local.BuildingClassMethods
+            BuildingClassMethods = local.BuildingClassMethods,
+            CompilationSession = local.CompilationSession,
+            SessionModuleProvider = local.SessionModuleProvider,
+            DynamicAssembly = local.DynamicAssembly,
+            DynamicModule = local.DynamicModule
         };
 
         foreach (var kvp in local.DelegateVar)
@@ -701,7 +717,11 @@ public static partial class ClassInitRuntimeExtensions
                 FilePath = local.FilePath,
                 Interpreter = local.Interpreter,
                 InClassEnv = typeBuilder,
-                Globals = local.Globals
+                Globals = local.Globals,
+                CompilationSession = local.CompilationSession,
+                SessionModuleProvider = local.SessionModuleProvider,
+                DynamicAssembly = local.DynamicAssembly,
+                DynamicModule = local.DynamicModule
             };
             foreach (var kvp in local.ClassVar)
                 defaultLocal.ClassVar[kvp.Key] = kvp.Value;

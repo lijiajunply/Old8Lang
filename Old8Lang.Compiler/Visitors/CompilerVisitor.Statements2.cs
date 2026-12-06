@@ -226,6 +226,8 @@ public partial class CompilerVisitor
             Globals = local.Globals,
             DynamicAssembly = local.DynamicAssembly,
             DynamicModule = local.DynamicModule,
+            CompilationSession = local.CompilationSession,
+            SessionModuleProvider = local.SessionModuleProvider,
             IsPersistedAssemblyMode = local.IsPersistedAssemblyMode,
             PersistedTypeBuilder = local.PersistedTypeBuilder,
             PersistedGlobalFields = local.PersistedGlobalFields,
@@ -301,7 +303,14 @@ public partial class CompilerVisitor
             local.DelegateVar.TryAdd(forwarderKey, forwarder);
             if (Old8Lang.Compiler.Compiler.EnableAsyncStateMachineAwait)
             {
-                CompiledDelegateRegistry.Register(forwarderKey, forwarder);
+                if (local.CompilationSession is CompilationSession forwarderSession)
+                {
+                    forwarderSession.RegisterAsyncDelegate(forwarderKey, forwarder);
+                }
+                else
+                {
+                    CompiledDelegateRegistry.Register(forwarderKey, forwarder);
+                }
             }
             if (asyncFuncValue.Ids is not null)
             {
@@ -375,7 +384,14 @@ public partial class CompilerVisitor
             compiledAsyncMethod is DynamicMethod dm &&
             Old8Lang.Compiler.Compiler.EnableAsyncStateMachineAwait)
         {
-            CompiledDelegateRegistry.Register(delegateKey, dm);
+            if (local.CompilationSession is CompilationSession asyncSession)
+            {
+                asyncSession.RegisterAsyncDelegate(delegateKey, dm);
+            }
+            else
+            {
+                CompiledDelegateRegistry.Register(delegateKey, dm);
+            }
         }
 
         // 同时存储函数的参数列表信息
@@ -1237,25 +1253,8 @@ public partial class CompilerVisitor
             return null;
         }
 
-        // 2. 检查是否已经有动态程序集和模块
-        // 如果没有，创建一个全局的动态程序集和模块
-        ModuleBuilder moduleBuilder;
-        
-        if (local.DynamicAssembly is null || local.DynamicModule is null)
-        {
-            var assemblyName = new AssemblyName("Old8LangDynamicAssembly");
-            var assemblyBuilder = AssemblyBuilder.DefineDynamicAssembly(assemblyName, AssemblyBuilderAccess.Run);
-            moduleBuilder = assemblyBuilder.DefineDynamicModule("Old8LangDynamicModule");
-            
-            // 保存到local中，以便其他类和接口使用
-            local.DynamicAssembly = assemblyBuilder;
-            local.DynamicModule = moduleBuilder;
-        }
-        else
-        {
-            // 使用现有的动态程序集和模块
-            moduleBuilder = local.DynamicModule;
-        }
+        // 2. 获取或创建所属编译会话的动态程序集和模块
+        var moduleBuilder = local.EnsureDynamicModule();
 
         // 3. 定义基类或接口的基础类型
         Type? baseType = null;
@@ -1299,7 +1298,11 @@ public partial class CompilerVisitor
             FilePath = local.FilePath,
             Interpreter = local.Interpreter,
             InClassEnv = typeBuilder,
-            Globals = local.Globals
+            Globals = local.Globals,
+            CompilationSession = local.CompilationSession,
+            SessionModuleProvider = local.SessionModuleProvider,
+            DynamicAssembly = local.DynamicAssembly,
+            DynamicModule = local.DynamicModule
         };
 
         // 类体中的方法、字段初始化器同样需要可见此前已创建的类（例如
@@ -1433,6 +1436,8 @@ public partial class CompilerVisitor
             Globals = local.Globals,
             DynamicAssembly = local.DynamicAssembly,
             DynamicModule = local.DynamicModule,
+            CompilationSession = local.CompilationSession,
+            SessionModuleProvider = local.SessionModuleProvider,
             IsPersistedAssemblyMode = local.IsPersistedAssemblyMode,
             PersistedTypeBuilder = local.PersistedTypeBuilder,
             PersistedGlobalFields = local.PersistedGlobalFields,

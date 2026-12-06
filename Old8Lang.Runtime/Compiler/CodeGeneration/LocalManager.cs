@@ -282,6 +282,42 @@ public class LocalManager
     public ModuleBuilder? DynamicModule { get; set; }
 
     /// <summary>
+    /// 当前内存编译会话对象（由 Compiler 后端注入），统一拥有本次编译的可回收程序集与会话槽位。
+    /// </summary>
+    internal object? CompilationSession { get; init; }
+
+    /// <summary>
+    /// 当前编译会话的延迟动态模块提供器，供 Runtime 与 Compiler 共享同一可回收程序集。
+    /// </summary>
+    internal Func<ModuleBuilder>? SessionModuleProvider { get; init; }
+
+    /// <summary>
+    /// 获取当前编译单元的动态模块：持久化模式直接复用已配置的模块，
+    /// 内存模式优先复用所属编译会话的可回收模块。
+    /// </summary>
+    [MemberNotNull(nameof(DynamicModule))]
+    internal ModuleBuilder EnsureDynamicModule()
+    {
+        if (DynamicModule is not null)
+        {
+            return DynamicModule;
+        }
+
+        if (SessionModuleProvider is not null)
+        {
+            var module = SessionModuleProvider();
+            DynamicModule = module;
+            DynamicAssembly ??= module.Assembly as AssemblyBuilder;
+            return module;
+        }
+
+        var assemblyName = new AssemblyName("Old8LangDynamicAssembly");
+        DynamicAssembly = AssemblyBuilder.DefineDynamicAssembly(assemblyName, AssemblyBuilderAccess.RunAndCollect);
+        DynamicModule = DynamicAssembly.DefineDynamicModule("Old8LangDynamicModule");
+        return DynamicModule;
+    }
+
+    /// <summary>
     /// 反向目标类型推断栈：当 Lambda 作为已知委托类型的实参或右值编译时，
     /// 由外层压入期望的参数 CLR 类型数组，供无注解 Lambda 参数继承。
     /// </summary>
@@ -637,7 +673,9 @@ public class LocalManager
         {
             FilePath = FilePath,
             Interpreter = Interpreter,
-            Globals = Globals
+            Globals = Globals,
+            CompilationSession = CompilationSession,
+            SessionModuleProvider = SessionModuleProvider
         };
     }
 
@@ -659,6 +697,8 @@ public class LocalManager
             ContinueLabel = ContinueLabel,
             DynamicAssembly = DynamicAssembly,
             DynamicModule = DynamicModule,
+            CompilationSession = CompilationSession,
+            SessionModuleProvider = SessionModuleProvider,
             Globals = Globals,
             IsTopLevelScope = IsTopLevelScope,
             BuildingClassMethods = BuildingClassMethods,

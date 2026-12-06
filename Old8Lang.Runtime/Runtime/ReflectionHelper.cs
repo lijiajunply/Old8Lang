@@ -577,6 +577,16 @@ public static class ReflectionHelper
     /// </summary>
     private static Type? FindNativeType(string className)
     {
+        // 优先在当前编译会话自己的动态程序集中查找，避免多宿主或并发执行时命中其他会话的同名类。
+        if (Compiler.RuntimeGlobalWriter.CurrentSessionAssembly is { } currentAssembly)
+        {
+            var sessionType = TryFindTypeInAssembly(currentAssembly, className);
+            if (sessionType is not null)
+            {
+                return sessionType;
+            }
+        }
+
         // 同一进程里多次编译会生成多个同名动态程序集（测试逐条编译/执行），
         // 必须优先取最近创建的那个，否则可能命中上一个用例里的同名类。
         foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies().Reverse())
@@ -586,21 +596,33 @@ public static class ReflectionHelper
                 continue;
             }
 
-            try
+            var type = TryFindTypeInAssembly(assembly, className);
+            if (type is not null)
             {
-                var type = assembly.GetTypes().FirstOrDefault(candidate => candidate.Name == className);
-                if (type is not null)
-                {
-                    return type;
-                }
-            }
-            catch (ReflectionTypeLoadException)
-            {
-                // 动态程序集里可能还有未完成的类型，忽略后继续
+                return type;
             }
         }
 
         return null;
+    }
+
+    private static Type? TryFindTypeInAssembly(Assembly assembly, string className)
+    {
+        try
+        {
+            var directType = assembly.GetType(className, throwOnError: false);
+            if (directType is not null)
+            {
+                return directType;
+            }
+
+            return assembly.GetTypes().FirstOrDefault(candidate => candidate.Name == className);
+        }
+        catch (ReflectionTypeLoadException ex)
+        {
+            // 动态程序集里可能还有未完成的类型，优先在已加载类型中查找
+            return ex.Types.FirstOrDefault(candidate => candidate is not null && candidate.Name == className);
+        }
     }
 
     /// <summary>

@@ -58,18 +58,10 @@ internal static class AsyncFuncLangValueIlCompilerExtensions
             return;
         }
 
-        // 创建动态程序集和类型来生成状态机（持久化模式下复用目标持久化 ModuleBuilder）
-        ModuleBuilder moduleBuilder;
-        if (local.IsPersistedAssemblyMode && local.DynamicModule is not null)
-        {
-            moduleBuilder = local.DynamicModule;
-        }
-        else
-        {
-            var assemblyName = new AssemblyName($"Old8LangAsync_{func.Id?.IdName ?? "Anonymous"}");
-            var assemblyBuilder = AssemblyBuilder.DefineDynamicAssembly(assemblyName, AssemblyBuilderAccess.Run);
-            moduleBuilder = assemblyBuilder.DefineDynamicModule(assemblyName.Name!);
-        }
+        // 创建动态程序集和类型来生成状态机（持久化模式下复用目标持久化 ModuleBuilder，内存模式复用所属编译会话的可回收模块）
+        var moduleBuilder = local.IsPersistedAssemblyMode && local.DynamicModule is not null
+            ? local.DynamicModule
+            : local.EnsureDynamicModule();
         var typeBuilder = moduleBuilder.DefineType(
             $"AsyncStateMachine_{func.Id?.IdName ?? "Anonymous"}_{Guid.NewGuid():N}",
             TypeAttributes.Public |
@@ -197,17 +189,9 @@ internal static class AsyncFuncLangValueIlCompilerExtensions
         LocalManager local,
         Type wrapperType)
     {
-        ModuleBuilder moduleBuilder;
-        if (local.IsPersistedAssemblyMode && local.DynamicModule is not null)
-        {
-            moduleBuilder = local.DynamicModule;
-        }
-        else
-        {
-            var assemblyName = new AssemblyName($"Old8LangAsyncGen_{funcName}_{Guid.NewGuid():N}");
-            var assemblyBuilder = AssemblyBuilder.DefineDynamicAssembly(assemblyName, AssemblyBuilderAccess.Run);
-            moduleBuilder = assemblyBuilder.DefineDynamicModule(assemblyName.Name!);
-        }
+        var moduleBuilder = local.IsPersistedAssemblyMode && local.DynamicModule is not null
+            ? local.DynamicModule
+            : local.EnsureDynamicModule();
 
         // 1. 生成状态机值类型（带 <>y__emitter 字段）
         var smTypeBuilder = moduleBuilder.DefineType(

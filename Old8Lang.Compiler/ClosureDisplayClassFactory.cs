@@ -21,16 +21,7 @@ internal sealed record DisplayClosureTemplate(
 
 internal static class ClosureDisplayClassFactory
 {
-    private static readonly object Gate = new();
-    private static readonly ModuleBuilder DynamicModule;
-    private static int _nextId;
-
-    static ClosureDisplayClassFactory()
-    {
-        var assemblyName = new AssemblyName("Old8Lang.Compiler.ClosureDisplayClasses");
-        var assembly = AssemblyBuilder.DefineDynamicAssembly(assemblyName, AssemblyBuilderAccess.Run);
-        DynamicModule = assembly.DefineDynamicModule(assemblyName.Name!);
-    }
+    private static int _nextFallbackId;
 
     internal static DisplayClosureTemplate? TryBuild(
         FuncLangValue func,
@@ -40,10 +31,7 @@ internal static class ClosureDisplayClassFactory
     {
         try
         {
-            lock (Gate)
-            {
-                return Build(func, local, methodName, capturedValues);
-            }
+            return Build(func, local, methodName, capturedValues);
         }
         catch (Exception)
         {
@@ -64,7 +52,11 @@ internal static class ClosureDisplayClassFactory
             Globals = local.Globals,
             InClassEnv = local.InClassEnv,
             BuildingClassMethods = local.BuildingClassMethods,
-            IsInDynamicMethod = true
+            IsInDynamicMethod = true,
+            CompilationSession = local.CompilationSession,
+            SessionModuleProvider = local.SessionModuleProvider,
+            DynamicAssembly = local.DynamicAssembly,
+            DynamicModule = local.DynamicModule
         };
 
         foreach (var (key, value) in local.GlobalStaticClasses)
@@ -126,13 +118,19 @@ internal static class ClosureDisplayClassFactory
             return null;
         }
 
-        var id = Interlocked.Increment(ref _nextId);
+        var session = local.CompilationSession as CompilationSession;
+        var dynamicModule = session is not null
+            ? session.GetOrCreateDynamicModule()
+            : local.EnsureDynamicModule();
+        var id = session is not null
+            ? session.NextClosureDisplayId()
+            : Interlocked.Increment(ref _nextFallbackId);
         var typeBuilder = capturedValues.Count > 0
-            ? DynamicModule.DefineType(
+            ? dynamicModule.DefineType(
                 $"__Closure_{id}_{Sanitize(methodName)}",
                 TypeAttributes.Public | TypeAttributes.Sealed | TypeAttributes.BeforeFieldInit,
                 typeof(object))
-            : DynamicModule.DefineType(
+            : dynamicModule.DefineType(
                 $"__Closure_{id}_{Sanitize(methodName)}",
                 TypeAttributes.Public | TypeAttributes.Sealed | TypeAttributes.Abstract | TypeAttributes.BeforeFieldInit,
                 typeof(object));

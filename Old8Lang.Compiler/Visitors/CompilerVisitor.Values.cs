@@ -129,7 +129,11 @@ public partial class CompilerVisitor
             FilePath = local.FilePath,
             Interpreter = local.Interpreter,
             Globals = local.Globals,
-            InClassEnv = local.InClassEnv
+            InClassEnv = local.InClassEnv,
+            CompilationSession = local.CompilationSession,
+            SessionModuleProvider = local.SessionModuleProvider,
+            DynamicAssembly = local.DynamicAssembly,
+            DynamicModule = local.DynamicModule
         };
 
         foreach (var (key, value) in local.DelegateVar)
@@ -238,7 +242,9 @@ public partial class CompilerVisitor
         node.GenerateMethodBody(methodIl, funcLocal);
 
         // 5. 创建委托并加载到栈上
-        var template = CompiledDelegateRegistry.RegisterClosureTemplate(dynamicMethod);
+        var template = local.CompilationSession is CompilationSession session
+            ? session.RegisterClosureTemplate(dynamicMethod)
+            : CompiledDelegateRegistry.RegisterClosureTemplate(dynamicMethod);
         FuncLangValueIlCompilerExtensions.EmitClosureCreation(ilGenerator, local, template, capturedValues);
 
         return null;

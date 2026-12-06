@@ -288,7 +288,11 @@ public static class GenericMethodSpecializer
                 Interpreter = local.Interpreter,
                 CurrentGenericTypeResolver = resolver,
                 Globals = local.Globals,
-                GenericSpecializations = local.GenericSpecializations
+                GenericSpecializations = local.GenericSpecializations,
+                CompilationSession = local.CompilationSession,
+                SessionModuleProvider = local.SessionModuleProvider,
+                DynamicAssembly = local.DynamicAssembly,
+                DynamicModule = local.DynamicModule
             };
 
             // 复制全局信息

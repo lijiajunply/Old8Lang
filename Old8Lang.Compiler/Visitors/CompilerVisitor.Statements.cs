@@ -1950,14 +1950,7 @@ public partial class CompilerVisitor
         }
 
         // 确保有动态程序集和模块
-        if (local.DynamicAssembly is null || local.DynamicModule is null)
-        {
-            var assemblyName = new AssemblyName("Old8LangDynamicAssembly");
-            local.DynamicAssembly = AssemblyBuilder.DefineDynamicAssembly(assemblyName, AssemblyBuilderAccess.Run);
-            local.DynamicModule = local.DynamicAssembly.DefineDynamicModule("Old8LangDynamicModule");
-        }
-
-        var moduleBuilder = local.DynamicModule;
+        var moduleBuilder = local.EnsureDynamicModule();
 
         // 定义枚举类型
         var enumBuilder = moduleBuilder.DefineEnum(

@@ -47,7 +47,11 @@ internal static class FuncLangValueIlCompilerExtensions
             Globals = local.Globals,
             InClassEnv = local.InClassEnv,
             BuildingClassMethods = local.BuildingClassMethods,
-            IsInDynamicMethod = true
+            IsInDynamicMethod = true,
+            CompilationSession = local.CompilationSession,
+            SessionModuleProvider = local.SessionModuleProvider,
+            DynamicAssembly = local.DynamicAssembly,
+            DynamicModule = local.DynamicModule
         };
 
         foreach (var (key, value) in local.GlobalStaticClasses)
@@ -189,7 +193,9 @@ internal static class FuncLangValueIlCompilerExtensions
         }
 
         var dynamicMethod = func.BuildLambdaDynamicMethod(local, methodName, capturedValues);
-        var template = CompiledDelegateRegistry.RegisterClosureTemplate(dynamicMethod);
+        var template = local.CompilationSession is CompilationSession session
+            ? session.RegisterClosureTemplate(dynamicMethod)
+            : CompiledDelegateRegistry.RegisterClosureTemplate(dynamicMethod);
         var fallbackEnvironmentLocal = EmitClosureCreation(ilGenerator, local, template, capturedValues);
         TryAdoptSharedCaptureEnvironment(local, capturedValues, fallbackEnvironmentLocal);
         return dynamicMethod;
@@ -239,9 +245,17 @@ internal static class FuncLangValueIlCompilerExtensions
             template.InvokerType.GetMethod("Invoke") is { } invokerMethod &&
             template.DelegateType.GetConstructor([typeof(object), typeof(IntPtr)]) is { } delegateCtor)
         {
-            ilGenerator.Emit(OpCodes.Ldc_I4, template.Id);
-            ilGenerator.Emit(OpCodes.Call,
-                typeof(CompiledDelegateRegistry).GetMethod(nameof(CompiledDelegateRegistry.GetOpenBody))!);
+            if (local.CompilationSession is CompilationSession openSession)
+            {
+                openSession.EmitLoadOpenBody(ilGenerator, template.Id);
+            }
+            else
+            {
+                ilGenerator.Emit(OpCodes.Ldc_I4, template.Id);
+                ilGenerator.Emit(OpCodes.Call,
+                    typeof(CompiledDelegateRegistry).GetMethod(nameof(CompiledDelegateRegistry.GetOpenBody))!);
+            }
+
             ilGenerator.Emit(OpCodes.Castclass, template.BodyDelegateType);
             var openEnvironmentLocal = EmitCaptureArrayOrReuse(ilGenerator, local, capturedValues);
             ilGenerator.Emit(OpCodes.Newobj, invokerCtor);
@@ -252,6 +266,14 @@ internal static class FuncLangValueIlCompilerExtensions
             ilGenerator.Emit(OpCodes.Ldftn, invokerMethod);
             ilGenerator.Emit(OpCodes.Newobj, delegateCtor);
             return openEnvironmentLocal;
+        }
+
+        if (local.CompilationSession is CompilationSession fallbackSession)
+        {
+            fallbackSession.EmitCreateClosurePrefix(ilGenerator, template.Id);
+            var sessionEnvLocal = EmitCaptureArrayOrReuse(ilGenerator, local, capturedValues);
+            fallbackSession.EmitCreateClosureInvoke(ilGenerator);
+            return sessionEnvLocal;
         }
 
         ilGenerator.Emit(OpCodes.Ldc_I4, template.Id);

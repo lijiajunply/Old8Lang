@@ -255,9 +255,9 @@ public class VariateManager
     private const int MaxTempManagerPoolSize = 10;
 
     /// <summary>
-    /// 变量查找缓存，使用ThreadStatic避免线程同步开销
+    /// 变量查找缓存（实例级，避免跨 VariateManager 共享并长期钉住已释放会话的闭包或类实例）
     /// </summary>
-    [ThreadStatic] private static Dictionary<string, (int scopeIndex, LangValueType value)>? _lookupCache;
+    private Dictionary<string, (int scopeIndex, LangValueType value)>? _lookupCache;
 
     /// <summary>
     /// 增强的变量缓存（LRU策略），用于性能优化

@@ -460,7 +460,16 @@ public partial class CompilerVisitor
         var methodIl = dynamicMethod.GetILGenerator();
 
         // 创建新的LocalManager实例，专门用于生成器函数体的IL生成
-        var funcLocal = new LocalManager() { FilePath = local.FilePath, Interpreter = local.Interpreter };
+        var funcLocal = new LocalManager()
+        {
+            FilePath = local.FilePath,
+            Interpreter = local.Interpreter,
+            Globals = local.Globals,
+            CompilationSession = local.CompilationSession,
+            SessionModuleProvider = local.SessionModuleProvider,
+            DynamicAssembly = local.DynamicAssembly,
+            DynamicModule = local.DynamicModule
+        };
 
         foreach (var (key, value) in local.DelegateVar)
         {
@@ -504,7 +513,7 @@ public partial class CompilerVisitor
         }
 
         // 生成异步生成器的方法体
-        node.GenerateGeneratorMethodBody(methodIl);
+        node.GenerateGeneratorMethodBody(methodIl, funcLocal.EnsureDynamicModule());
 
         // 4. 创建委托并加载到栈上
         var delegateType = System.Linq.Expressions.Expression.GetDelegateType(
@@ -1627,10 +1636,17 @@ public partial class CompilerVisitor
                     ilGenerator.Emit(OpCodes.Stelem_Ref);
                 }
 
-                ilGenerator.Emit(OpCodes.Ldstr, matchedDelegateKey);
-                ilGenerator.Emit(OpCodes.Ldloc, argsArrayLocal);
-                ilGenerator.Emit(OpCodes.Call,
-                    typeof(CompiledDelegateRegistry).GetMethod(nameof(CompiledDelegateRegistry.Invoke))!);
+                if (local.CompilationSession is CompilationSession session)
+                {
+                    session.EmitInvokeAsyncDelegate(ilGenerator, matchedDelegateKey, dynamicMethod, argsArrayLocal);
+                }
+                else
+                {
+                    ilGenerator.Emit(OpCodes.Ldstr, matchedDelegateKey);
+                    ilGenerator.Emit(OpCodes.Ldloc, argsArrayLocal);
+                    ilGenerator.Emit(OpCodes.Call,
+                        typeof(CompiledDelegateRegistry).GetMethod(nameof(CompiledDelegateRegistry.Invoke))!);
+                }
 
                 var returnType = matchingMethod.ReturnType;
                 if (returnType == typeof(void))

@@ -16,17 +16,26 @@ public partial class AsyncGeneratorLangValue
     /// <summary>
     /// 生成异步生成器方法体
     /// </summary>
-    internal void GenerateGeneratorMethodBody(ILGenerator ilGenerator)
+    internal void GenerateGeneratorMethodBody(ILGenerator ilGenerator, ModuleBuilder? dynamicModule = null)
     {
         // 对于异步生成器，我们需要生成一个返回IAsyncEnumerable<object>的方法
         // 创建一个简单的空异步枚举器实现
         
         // 1. 创建类型构建器
-        var assemblyName = new AssemblyName("TempAsyncEnumerableAssembly");
-        var assemblyBuilder = AssemblyBuilder.DefineDynamicAssembly(assemblyName, AssemblyBuilderAccess.Run);
-        var moduleBuilder = assemblyBuilder.DefineDynamicModule("TempModule");
+        ModuleBuilder moduleBuilder;
+        if (dynamicModule is not null)
+        {
+            moduleBuilder = dynamicModule;
+        }
+        else
+        {
+            var assemblyName = new AssemblyName("TempAsyncEnumerableAssembly");
+            var assemblyBuilder = AssemblyBuilder.DefineDynamicAssembly(assemblyName, AssemblyBuilderAccess.RunAndCollect);
+            moduleBuilder = assemblyBuilder.DefineDynamicModule("TempModule");
+        }
+
         var typeBuilder = moduleBuilder.DefineType(
-            "EmptyAsyncEnumerable",
+            $"EmptyAsyncEnumerable_{Guid.NewGuid():N}",
             TypeAttributes.Public | TypeAttributes.Class | TypeAttributes.Sealed | TypeAttributes.AnsiClass | TypeAttributes.BeforeFieldInit);
         
         // 实现IAsyncEnumerable<object>接口

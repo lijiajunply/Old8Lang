@@ -45,12 +45,7 @@ public static class GenericClassSpecializer
         }
 
         // 确保有动态模块
-        if (local.DynamicModule is null)
-        {
-            var assemblyName = new AssemblyName("Old8LangDynamicAssembly");
-            local.DynamicAssembly = AssemblyBuilder.DefineDynamicAssembly(assemblyName, AssemblyBuilderAccess.Run);
-            local.DynamicModule = local.DynamicAssembly.DefineDynamicModule("Old8LangDynamicModule");
-        }
+        local.EnsureDynamicModule();
 
         // 创建类型解析器
         var resolver = new GenericTypeResolver(typeArguments, local, local.Interpreter);
@@ -434,6 +429,8 @@ public static class GenericClassSpecializer
             Interpreter = local.Interpreter,
             DynamicAssembly = local.DynamicAssembly,
             DynamicModule = local.DynamicModule,
+            CompilationSession = local.CompilationSession,
+            SessionModuleProvider = local.SessionModuleProvider,
             GenericClassSpecializations = local.GenericClassSpecializations,
             GenericClassConstructors = local.GenericClassConstructors,
             GenericClassInitializers = local.GenericClassInitializers,

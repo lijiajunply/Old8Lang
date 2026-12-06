@@ -28,10 +28,7 @@ public static class CompiledDelegateRegistry
 
     public static void Register(string key, DynamicMethod method)
     {
-        var parameterTypes = method.GetParameters().Select(p => p.ParameterType).ToArray();
-        var delegateType = Expression.GetDelegateType(parameterTypes.Concat([method.ReturnType]).ToArray());
-        var del = method.CreateDelegate(delegateType);
-        Delegates[key] = del;
+        Delegates[key] = CreateMethodDelegate(method);
     }
 
     /// <summary>
@@ -42,12 +39,17 @@ public static class CompiledDelegateRegistry
     /// <returns>委托在注册表中的 id，用于在生成的 IL 中通过 <see cref="Get"/> 取回</returns>
     public static int RegisterFunctionValue(System.Reflection.MethodInfo method)
     {
-        var parameterTypes = method.GetParameters().Select(p => p.ParameterType).ToArray();
-        var delegateType = Expression.GetDelegateType(parameterTypes.Concat([method.ReturnType]).ToArray());
-        var del = method.CreateDelegate(delegateType);
+        var del = CreateMethodDelegate(method);
         var id = Interlocked.Increment(ref _nextFunctionValueId);
         FunctionValues[id] = del;
         return id;
+    }
+
+    internal static Delegate CreateMethodDelegate(System.Reflection.MethodInfo method)
+    {
+        var parameterTypes = method.GetParameters().Select(p => p.ParameterType).ToArray();
+        var delegateType = Expression.GetDelegateType(parameterTypes.Concat([method.ReturnType]).ToArray());
+        return method.CreateDelegate(delegateType);
     }
 
     /// <summary>
@@ -70,6 +72,14 @@ public static class CompiledDelegateRegistry
     /// </summary>
     internal static ClosureTemplate RegisterClosureTemplate(DynamicMethod method)
     {
+        var id = Interlocked.Increment(ref _nextFunctionValueId);
+        var template = CreateClosureTemplate(id, method);
+        ClosureTemplates[id] = template;
+        return template;
+    }
+
+    internal static ClosureTemplate CreateClosureTemplate(int id, DynamicMethod method)
+    {
         var parameters = method.GetParameters();
         var lambdaParameterTypes = new Type[parameters.Length - 1];
         for (var i = 1; i < parameters.Length; i++)
@@ -78,7 +88,6 @@ public static class CompiledDelegateRegistry
         }
 
         var delegateType = Expression.GetDelegateType([.. lambdaParameterTypes, method.ReturnType]);
-        var id = Interlocked.Increment(ref _nextFunctionValueId);
 
         Delegate? openBody = null;
         Type? invokerType = null;
@@ -97,9 +106,7 @@ public static class CompiledDelegateRegistry
             }
         }
 
-        var template = new ClosureTemplate(id, method, delegateType, bodyDelegateType, openBody, invokerType);
-        ClosureTemplates[id] = template;
-        return template;
+        return new ClosureTemplate(id, method, delegateType, bodyDelegateType, openBody, invokerType);
     }
 
     /// <summary>

@@ -330,12 +330,19 @@ public static class Compiler
     public static Action Compile(BlockStatement statement, string path, ILangInterpreter i, IlDebugMap? debugMap)
     {
         var previousMap = IlDebugMap.SetCurrent(debugMap);
+        var previousSourceProvider = Old8Exception.CurrentSourceContextProvider;
+        if (i is ISourceContextProvider sourceContextProvider)
+        {
+            Old8Exception.CurrentSourceContextProvider = sourceContextProvider;
+        }
+
         try
         {
             return CompileCore(statement, path, i, debugMap);
         }
         finally
         {
+            Old8Exception.CurrentSourceContextProvider = previousSourceProvider;
             IlDebugMap.SetCurrent(previousMap);
         }
     }
@@ -369,6 +376,7 @@ public static class Compiler
         var globals = GlobalVariableAnalysis.Analyze(statement, path, i);
 
         // 创建动态方法，用于生成和执行IL代码
+        var session = new CompilationSession();
         var dynamicMethod = new DynamicMethod("OldLangRun", null, null, true);
         var ilGenerator = dynamicMethod.GetILGenerator();
         var local = new LocalManager()
@@ -376,7 +384,9 @@ public static class Compiler
             FilePath = path,
             Interpreter = i,
             Globals = globals,
-            IsTopLevelScope = true
+            IsTopLevelScope = true,
+            CompilationSession = session,
+            SessionModuleProvider = session.GetOrCreateDynamicModule
         };
 
         // 创建主程序返回标签，用于处理顶层 return 语句
@@ -444,6 +454,9 @@ public static class Compiler
             // 生成返回指令
             ilGenerator.Emit(OpCodes.Ret);
 
+            // 固化会话内函数值、闭包模板与异步委托槽位
+            session.FinalizeSlots();
+
             // 执行IL代码验证（如果启用）
             if (IlVerificationEnabled)
             {
@@ -500,11 +513,20 @@ public static class Compiler
             }
 
             // 包装委托以捕获并转换运行时异常
+            var sessionAssembly = session.DynamicAssembly;
             return () =>
             {
                 // 顶层变量回写需要知道当前线程的解释器实例；
                 // 全局槽位每次执行前重置，避免上一次运行的值残留。
-                RuntimeGlobalWriter.SetManager(i.Manager);
+                var previousWriterContext = RuntimeGlobalWriter.InstallContext(i.Manager);
+                var previousSessionAssembly = RuntimeGlobalWriter.CurrentSessionAssembly;
+                RuntimeGlobalWriter.CurrentSessionAssembly = sessionAssembly;
+                var previousSourceProvider = Old8Exception.CurrentSourceContextProvider;
+                if (i is ISourceContextProvider sourceContextProvider)
+                {
+                    Old8Exception.CurrentSourceContextProvider = sourceContextProvider;
+                }
+
                 RuntimeGlobals.Initialize(globals.GetSlotTypes());
                 IlExecutionLocationTracker.Clear();
                 try
@@ -532,6 +554,9 @@ public static class Compiler
                 }
                 finally
                 {
+                    RuntimeGlobalWriter.CurrentSessionAssembly = previousSessionAssembly;
+                    RuntimeGlobalWriter.InstallContext(previousWriterContext);
+                    Old8Exception.CurrentSourceContextProvider = previousSourceProvider;
                     IlExecutionLocationTracker.Clear();
                 }
             };
@@ -594,9 +619,16 @@ public static class Compiler
         Log("编译包含顶层 await 的代码", LogLevel.Debug);
 
         // 创建一个返回 Task 的动态方法
+        var session = new CompilationSession();
         var asyncMethod = new DynamicMethod("OldLangRunAsync", typeof(Task), null, true);
         var ilGenerator = asyncMethod.GetILGenerator();
-        var local = new LocalManager() { FilePath = path, Interpreter = i };
+        var local = new LocalManager()
+        {
+            FilePath = path,
+            Interpreter = i,
+            CompilationSession = session,
+            SessionModuleProvider = session.GetOrCreateDynamicModule
+        };
 
         // 注册全局静态类
         RegisterGlobalStaticClasses(local);
@@ -624,6 +656,8 @@ public static class Compiler
             // 注意：这是简化实现，实际的 await 会在语句内部处理
             ilGenerator.Emit(OpCodes.Call, typeof(Task).GetMethod("get_CompletedTask")!);
             ilGenerator.Emit(OpCodes.Ret);
+
+            session.FinalizeSlots();
 
             Log("异步 IL 代码生成完成", LogLevel.Debug);
 

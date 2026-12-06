@@ -23,6 +23,8 @@ public static class RuntimeGlobalWriter
     private static VariateManager? _manager;
     [ThreadStatic]
     private static Dictionary<object, LangValueType>? _convertedCollections;
+    [ThreadStatic]
+    internal static System.Reflection.Assembly? CurrentSessionAssembly;
 
     /// <summary>
     /// 当前线程正在执行的解释器管理器；IL 产物里的反射类内置函数需要它。
