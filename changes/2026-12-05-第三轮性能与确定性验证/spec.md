@@ -1,6 +1,6 @@
 # 第三轮性能与确定性验证：需求
 
-日期：2026-12-05。状态：A1、B1、B2、A2、C1、C2、D、A3 已实施（见 test.md §6–§14）；B2 未复现历史 await 空串，A2 同版本基线已冻结；C1 否决并回退（§9），C2 保留并满足 C 线目标（§10）；A3 最终门禁与 30 分钟 soak 通过，最终提交无远程 run、标远程未验证（§14）。参考起点 HEAD：`2db2030ad1c90e26b82cabfe77b7e18cbacf1e74`；实施身份以 test.md 与 `artifacts/identity/manifest.md` 为准。
+日期：2026-12-05。状态：A1、B1、B2、A2、C1、C2、D、A3 已实施（见 test.md §6–§14）；B2 未复现历史 await 空串，A2 同版本基线已冻结；C1 否决并回退（§9），C2 保留并满足 C 线目标（§10）；A3 最终门禁与 30 分钟 soak 通过，最终产品树已通过手动远程 run `47599558630`（§14.5）。参考起点 HEAD：`2db2030ad1c90e26b82cabfe77b7e18cbacf1e74`；实施身份以 test.md 与 `artifacts/identity/manifest.md` 为准。
 
 ## 1. 依据与目标
 

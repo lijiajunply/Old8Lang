@@ -664,7 +664,7 @@ EventPipe 启动 trace 的绝对墙钟高于普通轮换（syntax 128.9 ms、int
 | D2-1 模块惰性加载/避免重复初始化 | 五套官方模块 DLL 加载窗口约 0.56 ms（含 ILGeneration 约 1.0 ms）；注册热态 0.008–0.017 ms；多宿主隔离 11/11 通过；热解析 0.093–0.127 ms | 否决（无实质收益）。不引入惰性描述符或宿主级缓存 |
 | D2-2 解析结果缓存 | 热解析 0.093–0.127 ms；`-s` 主要由进程启动与首次 JIT 构成 | 否决。语义/失效风险与收益不对等 |
 
-D 线出口：D1、D2 均完成归因，候选逐项给出实施/延期/否决结论；本轮不产生产品代码与公开 API 变更，因此不更新 CHANGELOG。未解决项（Dispose 不唤醒阻塞接收者、共享通道阻塞写入的 `ValueTaskSourceAsTask` 异常、跨平台托管 CPU 栈不可得）登记 `changes/Todo.md` 并在 §11.3/§11.4/§12.4 写明风险边界。A3 已在 §14 完成最终功能/性能门禁、四套脚本、同版本横向与 30 分钟 soak；远程 CI 对本轮最终提交没有 run，按协议标为远程未验证，不用旧提交 run 冒充。
+D 线出口：D1、D2 均完成归因，候选逐项给出实施/延期/否决结论；本轮不产生产品代码与公开 API 变更，因此不更新 CHANGELOG。未解决项（Dispose 不唤醒阻塞接收者、共享通道阻塞写入的 `ValueTaskSourceAsTask` 异常、跨平台托管 CPU 栈不可得）登记 `changes/Todo.md` 并在 §11.3/§11.4/§12.4 写明风险边界。A3 已在 §14 完成最终功能/性能门禁、四套脚本、同版本横向与 30 分钟 soak；远程 CI 已按用户后续指示提交、推送并手动触发，run `47599558630` 全绿（§14.5）。
 
 ## 14. 实施记录（2026-12-06）：A3 最终验收
 
@@ -678,7 +678,7 @@ D 线出口：D1、D2 均完成归因，候选逐项给出实施/延期/否决�
 - 性能门禁：完整性能档 `--settings Old8Lang.Tests/performance.runsettings`（起点 166/166）。性能计时期间不并行其他任务。
 - 最终横向：`--cross-mode-report --warmup 10 --rounds 21 --label a3-final-r{1,2,3}` 三个独立进程，产物 `artifacts/a3/crossmode`；与 A2 §8.3 同工具同版本比较；不把分层绝对值与 BDN 互换。
 - 30 分钟 soak：`--phase5-suite --soak --minutes 30 --interval-sec 60 --out artifacts/a3/soak`；预热窗口 120 s（执行器内置），之后为 Steady；每 60 s 采样，每 5 个样本强制 Full GC 一次，末尾 Final 强制 GC。判定沿用执行器内置标准并预先冻结：**Steady 段强制 GC 存活量后段中位数相对前段增长 ≤ max(5 MB, 10%)，且静态并发资源数（Threads/Payloads/Channels/总资源）无持续增长**；此外要求全程结果校验失败为 0（VM 20,500、IL 20,500、MPMC 1,000，任何不符执行器抛异常并非零退出）、Final 资源数与 Steady 起点一致、工作集有记录且不呈无界增长。已知残余风险：未显式 Dispose 的 spawn 线程资源回收（Todo 既有项），soak 必须如实报告其是否复现。
-- 远程 CI：只核实真实 run，不触发推送或手动派发；记录最终提交 `2bfc72fc` 是否有 run、最近一次 `Runtime performance regression` 的结论/用例数/artifact 可读性；最终提交若无 run 标为「远程未验证」，不用旧提交 run 冒充。
+- 远程 CI：只核实真实 run，不触发推送或手动派发；记录最终提交 `2bfc72fc` 是否有 run、最近一次 `Runtime performance regression` 的结论/用例数/artifact 可读性；最终提交若无 run 标为「远程未验证」，不用旧提交 run 冒充。（此为执行前约束；用户后续明确要求提交、推送并派发，实际执行与结果见 §14.5。）
 - 失败处理：任何门禁/soak 失败保留原始日志与 trx，不以其他通过项抵消，不重试到绿；无法复现或环境受限项写明边界。
 
 ### 14.2 功能与性能门禁实测（2026-12-06T01:53–02:03Z）
@@ -731,15 +731,18 @@ D 线出口：D1、D2 均完成归因，候选逐项给出实施/延期/否决�
 
 ### 14.5 远程 CI 与实际产物
 
-- 最终提交 `2bfc72fc7998866a085727e14b2c947dc1e0be11`：`gh run list --commit` 返回 `[]`，即该提交在 GitHub Actions 上没有 run。仓库工作流由 PR、定时（`performance-regression.yml`，每日 19:00 UTC）与 tag 触发，不随每次 push 触发；按 §14.1 协议未推送、未手动派发，因此**最终提交的远程 CI 状态为“未验证”**。
-- 最近一次真实 run：`47589712434`（`Runtime performance regression`，2026-12-06T00:48Z 定时触发，提交 `b16e21ae`，早于 B1/C2/D），整体 success，夜间 job 约 32.6 分钟。smoke job：PerformanceSmoke 18 项 + Benchmarks 单元 43 项，全部通过；nightly job：14 项生命周期测试 + 跨模式采集 + phase5 并发 + 30 分钟 soak，soak PASS（强制存活 0.58→0.59 MB，资源 0→0）。
-- 产物可读性：已下载 `performance-smoke`（4,361 B）与 `performance-nightly`（32,845 B）artifact，解压后 trx/md/csv 均可读取，覆盖上述用例与 soak 结果。说明工作流与产物链路本身可用。
-- 覆盖边界：该 run 只证明旧提交在 ubuntu-latest 上可通过，**不能替代最终提交的远程验证**；最终提交的跨平台（Linux）功能/性能门禁仍为空缺，本地 A3 结论仅覆盖 macOS arm64。失败上传未实测：近 50 次 `performance-regression.yml` run 无失败样本；工作流中 smoke/nightly 两处 `actions/upload-artifact` 均为 `if: always()`，静态具备失败上传条件，但未用失败注入验证。
+- 本轮已提交并推送 `5b5d6987700ca5181439c695b5ff0068047873e3`（父提交 `2bfc72fc`）；`git diff 2bfc72fc..5b5d6987` 的非 `changes/` 文件数为 0，即产品代码与构建配置差异为零，远程 run 覆盖与本地 A3 相同的产品树。§14.1 冻结时约定“只核实、不推送/派发”，此次按用户后续明确指示执行提交、推送与手动派发。
+- 手动派发（`workflow_dispatch`）`Runtime performance regression`：run [47599558630](https://github.com/lijiajunply/Old8Lang/actions/runs/47599558630)，2026-12-06T02:42:00Z 创建、03:14:26Z 结束，整体 success。smoke job 02:42:03–02:44:01Z；nightly job 02:42:03–03:14:26Z（约 32.4 分钟，55 分钟超时内）。
+- smoke job：`PerformanceSmoke` 18/18（4 s）、Benchmarks 单元 43/43（288 ms），均 0 失败；artifact `performance-smoke` 4,375 B。
+- nightly job（ubuntu-latest：Ubuntu 26.04.1 x64、4 核、.NET 10.0.15）：生命周期/并发资源回归 14/14；跨模式 11 个场景全部 `OK`、`failedMetrics=0`（warmup 10 / measure 21，提交 `5b5d6987`）；并发诊断 8 个强/弱扩展单元 + 3 个延迟单元共 11 项 `Integrity PASS`；30 分钟 soak **PASS**（强制存活 0.58→0.59 MB，资源 0→0，VM/IL 各 9,544,300 次、MPMC 477,215 批次，结果校验失败 0；Final 强制存活 0.54 MB、工作集 99.06 MB）。artifact `performance-nightly` 32,856 B，trx/md/csv 已下载并可读。
+- 平台边界：远程为 4 核 Linux，绝对耗时显著高于本地 10 核 macOS（例如 FunctionCall VM Hot 12.18 ms vs 本地 6.31 ms），两端绝对数字不互作阈值；C2 收益与本地 soak 结论仍以本地同版本采集为准，远程 run 用于跨平台功能/稳定性佐证。
+- 产物与失败上传：两个 artifact 均可下载解压；本次 run 全绿，失败上传仍未实测，近 50 次 `performance-regression.yml` 也无失败样本；工作流中 smoke/nightly 两处 `actions/upload-artifact` 均为 `if: always()`，仅有静态证据。此前定时 run `47589712434`（旧提交 `b16e21ae`）同样全绿，作为流水线历史参考。
+- 状态更新：提交 `5b5d6987` 的远程 CI 由“未验证”改为**已验证（手动 workflow_dispatch，全绿）**；该 run 不是 PR 或定时触发。
 
 ### 14.6 A3 结论与剩余边界
 
 - 功能/性能门禁：默认 7,609（3 Skip）、Architecture 73、Benchmarks 43、DLL 65、PerformanceSmoke 18、性能档 167、四套脚本 92/192/160/82，全部通过且 exit 0；无失败、无重试、无 Skip 抵消。
 - 最终横向：五场景 × 三轮全部 Supported、`failedMetrics=0`；C2 的 `ClosureCreateAndCall_10k` IL 收益在最终二进制上复现（−84.9%），分配 +16.6% 代价与 §10 一致；无稳定 >5% 退化。
 - 生命周期：最终二进制 30 分钟 soak PASS，存活量 +0.01 MB、资源 0→0、结果校验失败 0；已知 spawn 线程泄漏风险在本负载下未复现，Todo 中 Dispose/阻塞写入与 await 未复现项保持未关闭。
-- 远程：最终提交无 run，标为远程未验证；最近定时 run 在旧提交上全绿，仅作流水线与产物可用性的佐证。该空缺需在允许推送/派发后补验，不能由本地结果替代。
+- 远程：最终产品树已通过手动 run `47599558630`（提交 `5b5d6987`，相对 `2bfc72fc` 产品差异为 0）：smoke 18+43、nightly 14、跨模式 11 场景 OK、并发 11 项 Integrity PASS、30 分钟 soak PASS。远程为 4 核 Linux，绝对性能不与本地 macOS 互换；失败上传未做失败注入验证。
 - 本轮 A3 未修改产品代码与公开 API/格式，故不更新 CHANGELOG；工作区只含本 change 的文档与 `artifacts/a3/` 产物。
