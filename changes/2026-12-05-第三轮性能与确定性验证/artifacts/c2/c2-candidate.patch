@@ -1,0 +1,220 @@
+diff --git a/Old8Lang.Compiler/CompiledDelegateRegistry.cs b/Old8Lang.Compiler/CompiledDelegateRegistry.cs
+index 88d01592..7c97eb21 100644
+--- a/Old8Lang.Compiler/CompiledDelegateRegistry.cs
++++ b/Old8Lang.Compiler/CompiledDelegateRegistry.cs
+@@ -1,5 +1,6 @@
+ using System.Collections.Concurrent;
+ using System.Linq.Expressions;
++using System.Reflection.Emit;
+ 
+ namespace Old8Lang.Compiler;
+ 
+@@ -13,11 +14,19 @@ public static class CompiledDelegateRegistry
+     /// </summary>
+     private static readonly ConcurrentDictionary<int, Delegate> FunctionValues = new();
+ 
+-    private static readonly ConcurrentDictionary<int, (System.Reflection.Emit.DynamicMethod Method, Type DelegateType)> ClosureTemplates = new();
++    internal sealed record ClosureTemplate(
++        int Id,
++        DynamicMethod Method,
++        Type DelegateType,
++        Type? BodyDelegateType,
++        Delegate? OpenBody,
++        Type? InvokerType);
++
++    private static readonly ConcurrentDictionary<int, ClosureTemplate> ClosureTemplates = new();
+ 
+     private static int _nextFunctionValueId;
+ 
+-    public static void Register(string key, System.Reflection.Emit.DynamicMethod method)
++    public static void Register(string key, DynamicMethod method)
+     {
+         var parameterTypes = method.GetParameters().Select(p => p.ParameterType).ToArray();
+         var delegateType = Expression.GetDelegateType(parameterTypes.Concat([method.ReturnType]).ToArray());
+@@ -26,7 +35,7 @@ public static class CompiledDelegateRegistry
+     }
+ 
+     /// <summary>
+-    /// 把一个已编译的方法（<see cref="System.Reflection.Emit.DynamicMethod"/> 或普通方法）
++    /// 把一个已编译的方法（<see cref="DynamicMethod"/> 或普通方法）
+     /// 注册成运行期可直接取用的委托。
+     /// </summary>
+     /// <param name="method">已生成 IL 体的方法</param>
+@@ -55,26 +64,60 @@ public static class CompiledDelegateRegistry
+     }
+ 
+     /// <summary>
+-    /// 注册首个参数为闭包数组的 lambda 模板，并预计算委托类型避免每次创建闭包重复反射。
++    /// 注册首个参数为闭包数组的 lambda 模板，并预计算委托类型与开放委托。
++    /// 开放委托只创建一次；运行期 <see cref="GetOpenBody"/> 与轻量转发器组合即可创建闭包，
++    /// 不再需要对每份捕获数组执行 <c>DynamicMethod.CreateDelegate</c>。
+     /// </summary>
+-    public static int RegisterClosureTemplate(System.Reflection.Emit.DynamicMethod method)
++    internal static ClosureTemplate RegisterClosureTemplate(DynamicMethod method)
+     {
+         var parameters = method.GetParameters();
+-        var typeArgs = new Type[parameters.Length];
++        var lambdaParameterTypes = new Type[parameters.Length - 1];
+         for (var i = 1; i < parameters.Length; i++)
+         {
+-            typeArgs[i - 1] = parameters[i].ParameterType;
++            lambdaParameterTypes[i - 1] = parameters[i].ParameterType;
+         }
+-        typeArgs[^1] = method.ReturnType;
+-        var delegateType = Expression.GetDelegateType(typeArgs);
+ 
++        var delegateType = Expression.GetDelegateType([.. lambdaParameterTypes, method.ReturnType]);
+         var id = Interlocked.Increment(ref _nextFunctionValueId);
+-        ClosureTemplates[id] = (method, delegateType);
+-        return id;
++
++        Delegate? openBody = null;
++        Type? invokerType = null;
++        var bodyDelegateType = ClosureInvokerFactory.TryGetBodyDelegateType(lambdaParameterTypes, method.ReturnType);
++        if (bodyDelegateType is not null)
++        {
++            try
++            {
++                openBody = method.CreateDelegate(bodyDelegateType);
++                invokerType = ClosureInvokerFactory.TryGetInvokerType(lambdaParameterTypes, method.ReturnType);
++            }
++            catch (Exception)
++            {
++                openBody = null;
++                invokerType = null;
++            }
++        }
++
++        var template = new ClosureTemplate(id, method, delegateType, bodyDelegateType, openBody, invokerType);
++        ClosureTemplates[id] = template;
++        return template;
+     }
+ 
+     /// <summary>
+-    /// 将模板的首个闭包数组参数绑定为目标对象，创建独立的函数值。
++    /// 取回模板的开放委托（首参为捕获数组）；模板不支持快速绑定时抛出异常。
++    /// 生成的 IL 可能位于 Compiler 之外的动态程序集（如异步状态机），故须公开。
++    /// </summary>
++    public static Delegate GetOpenBody(int id)
++    {
++        if (!ClosureTemplates.TryGetValue(id, out var entry) || entry.OpenBody is null)
++        {
++            throw new InvalidOperationException($"闭包模板 '{id}' 不支持开放委托绑定");
++        }
++
++        return entry.OpenBody;
++    }
++
++    /// <summary>
++    /// 将模板的首个闭包数组参数绑定为目标对象，创建独立的函数值（回退路径）。
+     /// </summary>
+     public static Delegate CreateClosure(int id, object?[] capturedValues)
+     {
+@@ -96,4 +139,3 @@ public static class CompiledDelegateRegistry
+         return del.DynamicInvoke(args);
+     }
+ }
+-
+diff --git a/Old8Lang.Compiler/Compilers/FuncLangValueIlCompilerExtensions.cs b/Old8Lang.Compiler/Compilers/FuncLangValueIlCompilerExtensions.cs
+index db9ad6ee..3276dd82 100644
+--- a/Old8Lang.Compiler/Compilers/FuncLangValueIlCompilerExtensions.cs
++++ b/Old8Lang.Compiler/Compilers/FuncLangValueIlCompilerExtensions.cs
+@@ -179,22 +179,78 @@ internal static class FuncLangValueIlCompilerExtensions
+                 func, ilGenerator, local, methodName, capturedValues);
+         }
+ 
++        var displayTemplate = ClosureDisplayClassFactory.TryBuild(func, local, methodName, capturedValues);
++        if (displayTemplate is not null)
++        {
++            EmitDisplayClosureCreation(ilGenerator, local, displayTemplate, capturedValues);
++            return displayTemplate.InvokeMethod;
++        }
++
+         var dynamicMethod = func.BuildLambdaDynamicMethod(local, methodName, capturedValues);
+-        var templateId = CompiledDelegateRegistry.RegisterClosureTemplate(dynamicMethod);
+-        EmitClosureCreation(ilGenerator, local, templateId, capturedValues);
++        var template = CompiledDelegateRegistry.RegisterClosureTemplate(dynamicMethod);
++        EmitClosureCreation(ilGenerator, local, template, capturedValues);
+         return dynamicMethod;
+     }
+ 
++    private static void EmitDisplayClosureCreation(
++        ILGenerator ilGenerator,
++        LocalManager local,
++        DisplayClosureTemplate template,
++        IReadOnlyList<CapturedLocalValue> capturedValues)
++    {
++        var delegateCtor = template.DelegateType.GetConstructor([typeof(object), typeof(IntPtr)])
++                           ?? throw new InvalidOperationException(
++                               $"委托类型 '{template.DelegateType}' 缺少 (object, IntPtr) 构造函数");
++
++        if (template.Constructor is not null && template.EnvironmentField is not null)
++        {
++            ilGenerator.Emit(OpCodes.Newobj, template.Constructor);
++            ilGenerator.Emit(OpCodes.Dup);
++            EmitCaptureArray(ilGenerator, local, capturedValues);
++            ilGenerator.Emit(OpCodes.Stfld, template.EnvironmentField);
++            ilGenerator.Emit(OpCodes.Ldftn, template.InvokeMethod);
++            ilGenerator.Emit(OpCodes.Newobj, delegateCtor);
++            return;
++        }
++
++        ilGenerator.Emit(OpCodes.Ldnull);
++        ilGenerator.Emit(OpCodes.Ldftn, template.InvokeMethod);
++        ilGenerator.Emit(OpCodes.Newobj, delegateCtor);
++    }
++
+     /// <summary>
+-    /// 发射打包捕获槽位数组并调用 <see cref="CompiledDelegateRegistry.CreateClosure"/> 的 IL 指令（同步/异步 lambda 共用）。
++    /// 发射创建 lambda 闭包的 IL，并把捕获槽位打包成 object[]。
++    /// 模板支持开放委托时，运行期只分配转发器和强类型委托，避免逐次反射绑定。
+     /// </summary>
+     internal static void EmitClosureCreation(
+         ILGenerator ilGenerator,
+         LocalManager local,
+-        int templateId,
++        CompiledDelegateRegistry.ClosureTemplate template,
+         IReadOnlyList<CapturedLocalValue> capturedValues)
+     {
+-        ilGenerator.Emit(OpCodes.Ldc_I4, templateId);
++        if (template.OpenBody is not null &&
++            template.BodyDelegateType is not null &&
++            template.InvokerType is not null &&
++            template.InvokerType.GetConstructor([template.BodyDelegateType, typeof(object[])]) is { } invokerCtor &&
++            template.InvokerType.GetMethod("Invoke") is { } invokerMethod &&
++            template.DelegateType.GetConstructor([typeof(object), typeof(IntPtr)]) is { } delegateCtor)
++        {
++            ilGenerator.Emit(OpCodes.Ldc_I4, template.Id);
++            ilGenerator.Emit(OpCodes.Call,
++                typeof(CompiledDelegateRegistry).GetMethod(nameof(CompiledDelegateRegistry.GetOpenBody))!);
++            ilGenerator.Emit(OpCodes.Castclass, template.BodyDelegateType);
++            EmitCaptureArray(ilGenerator, local, capturedValues);
++            ilGenerator.Emit(OpCodes.Newobj, invokerCtor);
++            // 对泛型实例 dup 后再 ldftn 会被 CLR 验证器拒绝，改用强类型局部变量中转。
++            var invokerLocal = ilGenerator.DeclareLocal(template.InvokerType);
++            ilGenerator.Emit(OpCodes.Stloc, invokerLocal);
++            ilGenerator.Emit(OpCodes.Ldloc, invokerLocal);
++            ilGenerator.Emit(OpCodes.Ldftn, invokerMethod);
++            ilGenerator.Emit(OpCodes.Newobj, delegateCtor);
++            return;
++        }
++
++        ilGenerator.Emit(OpCodes.Ldc_I4, template.Id);
+         EmitCaptureArray(ilGenerator, local, capturedValues);
+         ilGenerator.Emit(OpCodes.Call,
+             typeof(CompiledDelegateRegistry).GetMethod(nameof(CompiledDelegateRegistry.CreateClosure))!);
+diff --git a/Old8Lang.Compiler/Visitors/CompilerVisitor.Values.cs b/Old8Lang.Compiler/Visitors/CompilerVisitor.Values.cs
+index 4463fa07..98e8374b 100644
+--- a/Old8Lang.Compiler/Visitors/CompilerVisitor.Values.cs
++++ b/Old8Lang.Compiler/Visitors/CompilerVisitor.Values.cs
+@@ -238,8 +238,8 @@ public partial class CompilerVisitor
+         node.GenerateMethodBody(methodIl, funcLocal);
+ 
+         // 5. 创建委托并加载到栈上
+-        var templateId = CompiledDelegateRegistry.RegisterClosureTemplate(dynamicMethod);
+-        FuncLangValueIlCompilerExtensions.EmitClosureCreation(ilGenerator, local, templateId, capturedValues);
++        var template = CompiledDelegateRegistry.RegisterClosureTemplate(dynamicMethod);
++        FuncLangValueIlCompilerExtensions.EmitClosureCreation(ilGenerator, local, template, capturedValues);
+ 
+         return null;
+     }

@@ -1,0 +1,5 @@
+func zero() -> int {
+    f <- (v:int) -> v * 3
+    return f(7)
+}
+PrintLine(zero())

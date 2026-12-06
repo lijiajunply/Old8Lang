@@ -1,0 +1,10 @@
+class Counter {
+    value:int <- 0
+    func MakeAdder() -> object {
+        return (x:int) -> this.value + x
+    }
+}
+c <- Counter()
+c.value <- 5
+add <- c.MakeAdder()
+PrintLine(add(2))

@@ -1,0 +1,12 @@
+func bad() -> int {
+    caught <- 0
+    try {
+        x:int <- 1
+        x <- "bad"
+        PrintLine("should-not-reach")
+    } catch (e) {
+        caught <- 1
+    }
+    return caught
+}
+PrintLine(bad())

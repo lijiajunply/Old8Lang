@@ -1,0 +1,47 @@
+// capture writeback
+func writeback() -> int {
+    x:int <- 1
+    inc <- () -> {
+        x <- x + 10
+        return x
+    }
+    a:int <- inc()
+    b:int <- inc()
+    return x + a + b
+}
+
+// nested closures
+func nested(base:int) -> object {
+    outer <- (a:int) -> {
+        inner <- (b:int) -> {
+            return base + a + b
+        }
+        return inner(100)
+    }
+    return outer(10)
+}
+
+// zero capture
+func zero() -> int {
+    f <- (v:int) -> v * 3
+    return f(7)
+}
+
+class Counter {
+    value:int <- 0
+    func MakeAdder() -> object {
+        return (x:int) -> this.value + x
+    }
+}
+
+r1:int <- writeback()
+r2:object <- nested(1000)
+r3:int <- zero()
+c <- Counter()
+c.value <- 5
+add <- c.MakeAdder()
+r4:object <- add(2)
+PrintLine(r1)
+PrintLine(r2)
+PrintLine(r3)
+PrintLine(r4)

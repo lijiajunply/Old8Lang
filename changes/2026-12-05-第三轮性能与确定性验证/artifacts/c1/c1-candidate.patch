@@ -1,0 +1,364 @@
+diff --git a/Old8Lang.Runtime/Bytecode/Core/OpCode.cs b/Old8Lang.Runtime/Bytecode/Core/OpCode.cs
+index 640d04c8..490deed9 100644
+--- a/Old8Lang.Runtime/Bytecode/Core/OpCode.cs
++++ b/Old8Lang.Runtime/Bytecode/Core/OpCode.cs
+@@ -435,9 +435,21 @@ public enum OpCode : byte
+     /// <summary>局部变量加常量并写回 (操作数: (localIndex &lt;&lt; 16) | constIndex)</summary>
+     AddLocalConstStore = 0xEE,
+ 
++    /// <summary>
++    /// 带类型校验的局部变量写回，融合 <c>Dup; IsType; JumpIfTrue; LoadConst; Throw; StoreLocal</c>
++    /// (操作数: object[] { localIndex, typeName, errorMessageIndex })
++    /// </summary>
++    StoreLocalChecked = 0xEF,
++
+     /// <summary>打印调试信息 (操作数: messageIndex)</summary>
+     DebugPrint = 0xF0,
+ 
+     /// <summary>断点</summary>
+     Breakpoint = 0xF1,
++
++    /// <summary>
++    /// 局部变量加常量、类型校验并写回，融合 <c>LoadLocal; LoadConst; Add; Dup; IsType; JumpIfTrue; LoadConst; Throw; StoreLocal</c>
++    /// (操作数: object[] { localIndex, constIndex, typeName, errorMessageIndex })
++    /// </summary>
++    AddLocalConstStoreChecked = 0xF2,
+ }
+diff --git a/Old8Lang.VirtualMachine/Bytecode/Debugger/Disassembler.cs b/Old8Lang.VirtualMachine/Bytecode/Debugger/Disassembler.cs
+index 8c8d0f1d..14bc066f 100644
+--- a/Old8Lang.VirtualMachine/Bytecode/Debugger/Disassembler.cs
++++ b/Old8Lang.VirtualMachine/Bytecode/Debugger/Disassembler.cs
+@@ -105,6 +105,20 @@ public class Disassembler
+                 return $"local[{(packed >> 16) & 0xFFFF}], local[{packed & 0xFFFF}]";
+             }
+ 
++            case OpCode.StoreLocalChecked:
++            {
++                var operands = (object?[])instruction.Operand;
++                return $"local[{operands[0]}], {operands[1]}";
++            }
++
++            case OpCode.AddLocalConstStoreChecked:
++            {
++                var operands = (object?[])instruction.Operand;
++                int constIdx = (int)operands[1]!;
++                var valStr = _constantPool != null ? FormatValue(_constantPool.GetConstant(constIdx)) : $"#{constIdx}";
++                return $"local[{operands[0]}], #{constIdx} ({valStr}), {operands[2]}";
++            }
++
+             case OpCode.LoadGlobal:
+             case OpCode.StoreGlobal:
+                 // 显示全局变量名称
+diff --git a/Old8Lang.VirtualMachine/Bytecode/Optimization/BytecodeOptimizer.cs b/Old8Lang.VirtualMachine/Bytecode/Optimization/BytecodeOptimizer.cs
+index 5077948d..86d63d28 100644
+--- a/Old8Lang.VirtualMachine/Bytecode/Optimization/BytecodeOptimizer.cs
++++ b/Old8Lang.VirtualMachine/Bytecode/Optimization/BytecodeOptimizer.cs
+@@ -513,14 +513,110 @@ public static class BytecodeOptimizer
+         }
+ 
+         var protectedTargets = CollectProtectedTargets(func);
++        var jumpTargetCounts = new Dictionary<int, int>();
++        foreach (var instr in instructions)
++        {
++            if (IsJumpOpCode(instr.OpCode) || instr.OpCode == OpCode.Defer)
++            {
++                int target = instr.IntOperand;
++                jumpTargetCounts[target] = jumpTargetCounts.GetValueOrDefault(target) + 1;
++            }
++        }
++
++        var exceptionBoundaries = new HashSet<int>();
++        foreach (var entry in func.ExceptionTable)
++        {
++            if (entry.TryStart >= 0) exceptionBoundaries.Add(entry.TryStart);
++            if (entry.TryEnd >= 0) exceptionBoundaries.Add(entry.TryEnd);
++            if (entry.CatchStart >= 0) exceptionBoundaries.Add(entry.CatchStart);
++            if (entry.CatchEnd >= 0) exceptionBoundaries.Add(entry.CatchEnd);
++            if (entry.FinallyStart >= 0) exceptionBoundaries.Add(entry.FinallyStart);
++            if (entry.FinallyEnd >= 0) exceptionBoundaries.Add(entry.FinallyEnd);
++        }
++
+         var result = new List<Instruction>(count);
+         var oldToNew = new int[count + 1];
+         Array.Fill(oldToNew, -1);
+         bool changed = false;
+ 
++        // 被融合守卫的成功分支（StoreLocal）只能由守卫自己的 JumpIfTrue 引用，
++        // 否则外部跳转会在融合后重新触发类型校验与写回。
++        bool GuardTargetIsExclusive(int target) =>
++            target >= 0 && jumpTargetCounts.GetValueOrDefault(target) == 1 && !exceptionBoundaries.Contains(target);
++        bool InteriorIsStraightLine(int from, int to)
++        {
++            for (int k = from; k <= to; k++)
++            {
++                if (protectedTargets.Contains(k))
++                    return false;
++            }
++
++            return true;
++        }
++
+         int i = 0;
+         while (i < count)
+         {
++            // 9 指令融合（带校验的自增写回）：
++            //   LoadLocal(l), LoadConst(c), Add, Dup, IsType(T), JumpIfTrue, LoadConst(msg), Throw, StoreLocal(l)
++            //   保留类型校验，只把守卫与写回合并成单条指令。
++            if (i + 8 < count &&
++                instructions[i].OpCode == OpCode.LoadLocal &&
++                instructions[i + 1].OpCode == OpCode.LoadConst &&
++                instructions[i + 2].OpCode == OpCode.Add &&
++                instructions[i + 3].OpCode == OpCode.Dup &&
++                instructions[i + 4].OpCode == OpCode.IsType &&
++                instructions[i + 5].OpCode == OpCode.JumpIfTrue &&
++                instructions[i + 6].OpCode == OpCode.LoadConst &&
++                instructions[i + 7].OpCode == OpCode.Throw &&
++                instructions[i + 8].OpCode == OpCode.StoreLocal &&
++                instructions[i].IntOperand == instructions[i + 8].IntOperand &&
++                instructions[i + 5].IntOperand == i + 8 &&
++                instructions[i + 4].Operand is string checkedTypeName &&
++                InteriorIsStraightLine(i + 1, i + 7) &&
++                GuardTargetIsExclusive(i + 8))
++            {
++                oldToNew[i] = result.Count;
++                result.Add(new Instruction(OpCode.AddLocalConstStoreChecked, new object?[]
++                    {
++                        instructions[i].IntOperand,
++                        instructions[i + 1].IntOperand,
++                        checkedTypeName,
++                        instructions[i + 6].IntOperand
++                    })
++                    .WithDebugInfo(instructions[i].SourceFile, instructions[i].LineNumber, instructions[i].ColumnNumber));
++                i += 9;
++                changed = true;
++                continue;
++            }
++
++            // 6 指令融合（带校验的写回）：
++            //   Dup, IsType(T), JumpIfTrue, LoadConst(msg), Throw, StoreLocal(l) -> StoreLocalChecked
++            if (i + 5 < count &&
++                instructions[i].OpCode == OpCode.Dup &&
++                instructions[i + 1].OpCode == OpCode.IsType &&
++                instructions[i + 2].OpCode == OpCode.JumpIfTrue &&
++                instructions[i + 3].OpCode == OpCode.LoadConst &&
++                instructions[i + 4].OpCode == OpCode.Throw &&
++                instructions[i + 5].OpCode == OpCode.StoreLocal &&
++                instructions[i + 2].IntOperand == i + 5 &&
++                instructions[i + 1].Operand is string storeTypeName &&
++                InteriorIsStraightLine(i + 1, i + 4) &&
++                GuardTargetIsExclusive(i + 5))
++            {
++                oldToNew[i] = result.Count;
++                result.Add(new Instruction(OpCode.StoreLocalChecked, new object?[]
++                    {
++                        instructions[i + 5].IntOperand,
++                        storeTypeName,
++                        instructions[i + 3].IntOperand
++                    })
++                    .WithDebugInfo(instructions[i].SourceFile, instructions[i].LineNumber, instructions[i].ColumnNumber));
++                i += 6;
++                changed = true;
++                continue;
++            }
++
+             // 4 指令融合：
+             //   LoadLocal(x), LoadConst(c), Add/Sub, StoreLocal(x) -> IncLocal / DecLocal / AddLocalConstStore
+             //   LoadLocal(dst), LoadLocal(src), Add, StoreLocal(dst) -> LoadLocalAddStore
+@@ -712,6 +808,12 @@ public static class BytecodeOptimizer
+                 case OpCode.DecLocal:
+                     usedSlots.Add(instr.IntOperand);
+                     break;
++                case OpCode.StoreLocalChecked:
++                    usedSlots.Add((int)((object?[])instr.Operand!)[0]!);
++                    break;
++                case OpCode.AddLocalConstStoreChecked:
++                    usedSlots.Add((int)((object?[])instr.Operand!)[0]!);
++                    break;
+                 case OpCode.AddLocalConst:
+                 case OpCode.SubLocalConst:
+                 case OpCode.AddLocalConstStore:
+@@ -761,6 +863,13 @@ public static class BytecodeOptimizer
+                 case OpCode.DecLocal:
+                     instr.Operand = remap[instr.IntOperand];
+                     break;
++                case OpCode.StoreLocalChecked:
++                case OpCode.AddLocalConstStoreChecked:
++                {
++                    var operands = (object?[])instr.Operand!;
++                    operands[0] = remap[(int)operands[0]!];
++                    break;
++                }
+                 case OpCode.AddLocalConst:
+                 case OpCode.SubLocalConst:
+                 case OpCode.AddLocalConstStore:
+diff --git a/Old8Lang.VirtualMachine/VM/Instructions/VirtualMachine.Instructions.Main.cs b/Old8Lang.VirtualMachine/VM/Instructions/VirtualMachine.Instructions.Main.cs
+index dd19c41c..e9c501fb 100644
+--- a/Old8Lang.VirtualMachine/VM/Instructions/VirtualMachine.Instructions.Main.cs
++++ b/Old8Lang.VirtualMachine/VM/Instructions/VirtualMachine.Instructions.Main.cs
+@@ -252,6 +252,8 @@ public partial class VirtualMachine
+             case OpCode.BranchIfLess:
+             case OpCode.LoadLocalAddStore:
+             case OpCode.AddLocalConstStore:
++            case OpCode.StoreLocalChecked:
++            case OpCode.AddLocalConstStoreChecked:
+                 ExecuteSuperinstruction(instruction, frame);
+                 break;
+ 
+@@ -407,6 +409,63 @@ public partial class VirtualMachine
+                 if (!GreaterEqual(a, b)) frame.IP = instruction.IntOperand;
+                 break;
+             }
++            case OpCode.StoreLocalChecked:
++            {
++                var operands = (object?[])instruction.Operand!;
++                int localIdx = (int)operands[0]!;
++                var checkedValue = stack.Peek();
++                if (CheckTypeMatch((string)operands[1]!, checkedValue))
++                {
++                    stack.PopDiscard();
++                    if (locals[localIdx].Kind == VmValueKind.UpValue)
++                        locals[localIdx].AsUpValue.Value = checkedValue;
++                    else
++                        locals[localIdx] = checkedValue;
++                    break;
++                }
++
++                var typeErrorValue = constantPool.GetConstantValue((int)operands[2]!);
++                MaybePauseOnException(typeErrorValue, frame, instruction);
++                if (TryHandleExceptionInline(typeErrorValue, frame, frame.Function))
++                    break;
++                throw new VmException(typeErrorValue.ToObject());
++            }
++            case OpCode.AddLocalConstStoreChecked:
++            {
++                var operands = (object?[])instruction.Operand!;
++                int localIdx = (int)operands[0]!;
++                var constValue = constantPool.GetConstantValue((int)operands[1]!);
++                var localValue = locals[localIdx];
++                if (localValue.Kind == VmValueKind.UpValue)
++                    localValue = localValue.AsUpValue.Value;
++
++                VmValue addResult;
++                if (localValue.Kind == VmValueKind.Int && constValue.Kind == VmValueKind.Int)
++                {
++                    long sum = (long)localValue.AsInt + constValue.AsInt;
++                    addResult = (int)sum == sum ? VmValue.FromInt((int)sum) : VmValue.FromLong(sum);
++                }
++                else
++                {
++                    addResult = Add(localValue, constValue);
++                }
++
++                if (!CheckTypeMatch((string)operands[2]!, addResult))
++                {
++                    stack.Push(addResult);
++                    var typeErrorValue = constantPool.GetConstantValue((int)operands[3]!);
++                    MaybePauseOnException(typeErrorValue, frame, instruction);
++                    if (TryHandleExceptionInline(typeErrorValue, frame, frame.Function))
++                        break;
++                    throw new VmException(typeErrorValue.ToObject());
++                }
++
++                if (locals[localIdx].Kind == VmValueKind.UpValue)
++                    locals[localIdx].AsUpValue.Value = addResult;
++                else
++                    locals[localIdx] = addResult;
++                break;
++            }
+         }
+     }
+ 
+diff --git a/Old8Lang.VirtualMachine/VM/VirtualMachine.Core.cs b/Old8Lang.VirtualMachine/VM/VirtualMachine.Core.cs
+index c834d49f..87987d2d 100644
+--- a/Old8Lang.VirtualMachine/VM/VirtualMachine.Core.cs
++++ b/Old8Lang.VirtualMachine/VM/VirtualMachine.Core.cs
+@@ -855,6 +855,89 @@ public partial class VirtualMachine : IVirtualMachine
+                         continue;
+                     }
+ 
++                    case OpCode.StoreLocalChecked:
++                    {
++                        var operands = (object?[])instruction.Operand!;
++                        int localIdx = (int)operands[0]!;
++                        var checkedValue = stack.Peek();
++                        if (CheckTypeMatch((string)operands[1]!, checkedValue))
++                        {
++                            stack.PopDiscard();
++                            if (locals[localIdx].Kind == VmValueKind.UpValue)
++                            {
++                                locals[localIdx].AsUpValue.Value = checkedValue;
++                            }
++                            else
++                            {
++                                locals[localIdx] = checkedValue;
++                            }
++
++                            continue;
++                        }
++
++                        // 与未融合的 Dup; IsType; JumpIfTrue; LoadConst; Throw 完全一致：
++                        // 校验失败时被赋的值仍留在求值栈上，再走语言级异常分派。
++                        frame.IP = ip;
++                        var typeErrorValue = constantPool.GetConstantValue((int)operands[2]!);
++                        MaybePauseOnException(typeErrorValue, frame, instruction);
++                        if (TryHandleExceptionInline(typeErrorValue, frame, function))
++                        {
++                            ip = frame.IP;
++                            continue;
++                        }
++
++                        throw new VmException(typeErrorValue.ToObject());
++                    }
++
++                    case OpCode.AddLocalConstStoreChecked:
++                    {
++                        var operands = (object?[])instruction.Operand!;
++                        int localIdx = (int)operands[0]!;
++                        var constValue = constantPool.GetConstantValue((int)operands[1]!);
++                        var localValue = locals[localIdx];
++                        if (localValue.Kind == VmValueKind.UpValue)
++                        {
++                            localValue = localValue.AsUpValue.Value;
++                        }
++
++                        VmValue addResult;
++                        if (localValue.Kind == VmValueKind.Int && constValue.Kind == VmValueKind.Int)
++                        {
++                            long sum = (long)localValue.AsInt + constValue.AsInt;
++                            addResult = (int)sum == sum ? VmValue.FromInt((int)sum) : VmValue.FromLong(sum);
++                        }
++                        else
++                        {
++                            addResult = Add(localValue, constValue);
++                        }
++
++                        if (!CheckTypeMatch((string)operands[2]!, addResult))
++                        {
++                            stack.Push(addResult);
++                            frame.IP = ip;
++                            var typeErrorValue = constantPool.GetConstantValue((int)operands[3]!);
++                            MaybePauseOnException(typeErrorValue, frame, instruction);
++                            if (TryHandleExceptionInline(typeErrorValue, frame, function))
++                            {
++                                ip = frame.IP;
++                                continue;
++                            }
++
++                            throw new VmException(typeErrorValue.ToObject());
++                        }
++
++                        if (locals[localIdx].Kind == VmValueKind.UpValue)
++                        {
++                            locals[localIdx].AsUpValue.Value = addResult;
++                        }
++                        else
++                        {
++                            locals[localIdx] = addResult;
++                        }
++
++                        continue;
++                    }
++
+                     case OpCode.BranchIfNotEqual:
+                     {
+                         var b = stack.Pop();

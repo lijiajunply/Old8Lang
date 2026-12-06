@@ -1,0 +1,6 @@
+func bad() -> int {
+    x:int <- 1
+    x <- "bad"
+    return x
+}
+PrintLine(bad())

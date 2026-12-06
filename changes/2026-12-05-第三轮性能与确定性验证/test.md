@@ -297,3 +297,178 @@ done
 `*` ClosureCall/VM Hot 的 BDN 分配为 r1 792 B、r2 792 B、r3 24 B；同场景集合器三轮恒为 296 B。该异常只出现在 BDN 分配计量，结果校验与时间均正常；因此该格子的分配基线不用于单独的 ≥30% 结论，候选在该场景的分配收益必须由集合器稳定值与 BDN 时间共同确认，或增加样本后再判定。其余冻结格子的 BDN 分配三轮一致。
 - 轮间噪声：目标 IL/VM 时间的 Mean 跨轮极差多在 1.1%–7.7%，ClosureCreateAndCall 的 Interpreter 达 19.24%（非目标层，仅记录）；FunctionCall/Object 场景 VM 在 2%–6%。冻结的 ≥15% 时间门槛高于这些目标层噪声带；<5% 退化仍按 2/3 同向规则判断，不把单轮抖动当退化。BDN 默认 `RemoveUpper` 只影响统计量，原始 `Measurements` 未删除。
 - 结论：A2 基线已冻结，身份、命令、原始产物与统计口径见本节；后续候选只能与本节同工具同版本比较，不引用 §6.6/§6.7 的旧版本百分比。B2 的 await 未解决项不影响五个场景（均不含 async/await）；B1 只在并发路径加锁，单线程 A2 路径未触发。未开始 C/D 候选。
+
+## 9. 实施记录（2026-12-06）：C1 VM 赋值守卫融合候选（否决并回退）
+
+### 9.1 候选、身份与判定门槛
+
+- 基线：`3b941dc6` + C2（C2 只改 `Old8Lang.Compiler`，VM 场景不经过 Compiler；本节所有对比两侧均含 C2，故对 VM 效果而言基线即 HEAD 等价）。
+- 候选：新增 `StoreLocalChecked=0xEF`、`AddLocalConstStoreChecked=0xF2` 两个融合指令，优化器识别赋值时类型守卫的 6/9 条定式指令（`Dup; IsType; JumpIfTrue; LoadConst; Throw; StoreLocal` 与 `LoadLocal; LoadConst; Add; …` 的 9 条形式），并在局部槽压缩、反汇编器中支持。
+- 候选补丁：`artifacts/c1/c1-candidate.patch`，364 行、SHA-256 `326c01b17ed8cec2f026585c5e368d6aca66fbe469a6189c6cdf1c668496d9b8`（282 行新增/差异行）。
+- 基线二进制 `/tmp/o8-c1-base-bin`（HEAD+C2）、候选二进制 `/tmp/o8-c1-curr-bin`（HEAD+C2+C1）。两套均用同一 `.tmp-profile-harness`（`o8prof`）Release 构建。
+- 判定沿用 §8.1 冻结门槛：真实任务时间 ≥15% 或可归因分配 ≥30%，≥2/3 独立进程/启动方向一致，且冻结场景无稳定 >5% 回退。未通过即回退；证据保留不删除。
+
+### 9.2 静态变化（反汇编）
+
+优化器融合后，`BytecodeVisitor` 为赋值注解生成的守卫指令被折叠，函数指令数（含常驻的逐条守卫）变化如下；融合命中数按“逐条守卫 → 1 条”计：
+
+| 场景 | 融合命中 | 函数指令数（base → candidate） |
+|---|---:|---:|
+| FunctionCall_8Args_30k | 4 | 72 → 51（循环体 28 → 17） |
+| ClosureCall_8Captures_50k | 0 | 112 → 112 |
+| ClosureCreateAndCall_10k | 4 | 62 → 41 |
+| ObjectFieldAndMethod_20k | 3 | 53 → 37 |
+| ObjectCreateAndField_10k | 5 | 73 → 47 |
+
+FunctionCall 的 base/candidate 反汇编存档在 `artifacts/c1/disasm-vm-FunctionCall-{base,candidate}.txt`；其余计数由同命令（`o8prof disasm-vm <scenario>`）在候选树上取得，候选已回退，可用 9.1 的补丁复现。
+
+### 9.3 紧邻交错 A/B（可控制对照）
+
+同一脚本内对两套二进制交替执行 2.00 s 采样（两套均为独立进程，启动间隔数秒），每场景 3 轮，`iterations` 越高越快；`allocPerIteration` 由集合器读取。原始日志 `artifacts/c1/interleaved-ab.log`。
+
+| 场景 | base iterations（3 轮） | candidate iterations（3 轮） | 变化（candidate vs base） | alloc/iter |
+|---|---|---|---:|---|
+| FunctionCall_8Args_30k | 314 / 319 / 313 | 314 / 321 / 314 | +0.3% | 73.7 → 73.7 B |
+| ClosureCall_8Captures_50k | 211 / 210 / 213 | 213 / 220 / 217 | +2.5%（+0.9/+4.8/+1.9） | 51.3 → 49.9 B |
+| ClosureCreateAndCall_10k | 726 / 720 / 714 | 715 / 706 / 698 | −1.9%（−1.5/−1.9/−2.2） | 1,440,066 → 1,440,068 B |
+| ObjectFieldAndMethod_20k | 535 / 543 / 518 | 558 / 555 / 556 | +4.6%（+4.3/+2.2/+7.3） | 209.2 → 205.5 B |
+| ObjectCreateAndField_10k | 611 / 606 / 611 | 585 / 599 / 594 | −2.7%（−4.3/−1.2/−2.8） | 1,440,078 → 1,440,080 B |
+
+紧密交替（间隔数秒）把环境漂移压到最小：五个场景都远低于 15%，分配无 ≥30% 变化；ClosureCreate/ObjectCreate 的小幅“更快”与指令删减方向一致但幅度 ~2%，不足以过门槛。
+
+### 9.4 BDN（`Vm_HotExecute`，串行 3 + 3 次独立启动）
+
+命令（两侧各自树内执行，候选侧当时仍在树上；BDN 每次启动都会从源码重建）：
+
+```bash
+export OLD8_BENCH_SCENARIOS=FunctionCall_8Args_30k,ObjectCreateAndField_10k,ClosureCreateAndCall_10k
+for r in 1 2 3; do
+  dotnet run --project .tmp-profile-harness -c Release -- \
+    bdn --filter "*Vm_HotExecute*" --artifacts /tmp/o8-c1-bdn/{base,curr}$r
+done
+```
+
+未传命令行 job 参数，保持 `SimpleJob(IterationCount=10, WarmupCount=3)`；每场景每侧 3 次启动。产物：`artifacts/c1/bdn/curr{1,2,3}/`（GitHub MD/CSV/完整 JSON 与日志）；base 侧结果见本节表（日志在 `/tmp/o8-c1-bdn/base{1,2,3}.log`）。
+
+| 场景 | base Mean ms（3 启动） | candidate Mean ms（3 启动） | 中位数变化 | Alloc B（两侧一致） |
+|---|---|---|---:|---:|
+| FunctionCall_8Args_30k | 6.675 / 6.757 / 6.753 | 6.215 / 6.061 / 6.264 | −8.0% | 792 |
+| ClosureCreateAndCall_10k | 2.764 / 2.757 / 2.806 | 2.484 / 2.513 / 2.409 | −10.1% | 1,440,792 |
+| ObjectCreateAndField_10k | 3.304 / 3.296 / 3.292 | 2.945 / 2.956 / 2.920 | −10.6% | 1,440,792 |
+
+**口径冲突的判定**：BDN 看似全场景 ~8%–11% 变快，但两侧启动序列在时间上分开，环境状态不同；三个场景融合命中数不同（4/4/5）、循环形态不同，却出现几乎一致的比例偏移，更像整机漂移而非指令效应。紧邻交替（§9.3）是更强对照：FunctionCall 为 0、其余 −2.7%~+4.6%。即使直接采信 BDN 表，最大 10.6% 仍低于 15% 门槛，且分配零变化，不满足“真实任务稳定提升”。
+
+### 9.5 语义验证（候选树上）
+
+用例存档 `artifacts/c1/semantics/`：
+
+| 用例 | 覆盖 | 结果（候选树） |
+|---|---|---|
+| `c1-guard-ok.old8` | 循环内守卫通过、算术与写回 | 输出 4950、100、2、no-error、0、2、1、8 |
+| `c1-mismatch2.old8` | 函数内类型不匹配 | VM 在融合处理路径抛出 `VmException` |
+| `c1-mismatch-caught2.old8` | 不匹配被 try/catch 捕获 | 输出 1，异常分派与基线一致 |
+| `c1-addstore-fail.old8` | 增量写回路径失败 | VM 输出 1；解释器输出 should-not-reach/0（既有模式差异，见 Todo） |
+| `c1-overflow.old8` | `2147483647 + 1` 的 int→long 升级 | 三模式均 no-error/0 |
+
+另外确认两点使“去掉守卫”不可行：整数溢出后值类型升级为 long，若省略检查会产生类型漂移；函数名重绑定可让静态推断失效。因此融合只能缩短分派，不能省掉检查语义。
+
+### 9.6 结论
+
+**否决并回退。** 理由：紧邻交错对照下无可归因的 ≥15% 时间收益，分配零收益；BDN 的有利读数仍低于门槛且受启动时段漂移污染；语义正确但只能减少分派、无法消除调用/检查本身的主成本。五个文件已恢复到 HEAD（`git status` 中不再出现 VM/Runtime 改动），候选证据、补丁与语义用例全部保留在 `artifacts/c1/`。该候选只改 VM 指令生成与既有优化器的定式融合，不改变解析、IL 编译或 CLI 启动入口；代码体积变化已由 §9.2 的指令数记录，未单独测量 `CompileBytecode`/启动耗时，不宣称编译或启动收益。
+
+## 10. 实施记录（2026-12-06）：C2 IL 闭包显示类工厂候选（保留）
+
+### 10.1 候选、身份与判定门槛
+
+- 基线：干净 HEAD `3b941dc6` 副本 `/tmp/o8-c2-base`（除临时 harness 外无改动；C1 已回退，不含 C2）。
+- 候选：HEAD + C2，只改 `Old8Lang.Compiler`。跟踪文件 3 个（`CompiledDelegateRegistry.cs`、`Compilers/FuncLangValueIlCompilerExtensions.cs`、`Visitors/CompilerVisitor.Values.cs`），合计 118 insertions / 20 deletions，最终 `git diff HEAD -- Old8Lang.Compiler` 的 SHA-256 为 `325145a70ee118bfd17b67e9c99c9c09268fdf884fbd3c6d111175888a731664`（220 行，与存档 `artifacts/c2/c2-candidate.patch` 一致）；修复异步可见性前的补丁哈希为 `4810ac1828ecd503a29e71bcbda04d92c7f1c9c09d67fa1af1c1386bdbc87c70`，变化见 §10.7。新增文件 `ClosureDisplayClassFactory.cs`（SHA-256 `464651ed…`）与 `ClosureInvoker.cs`（`57a8e622…`），副本见 `artifacts/c2/new-files/`。Runtime/VM/Interpreter/Syntax 未改。
+- 机制：`ClosureDisplayClassFactory.TryBuild` 为每个 lambda 在 `Old8Lang.Compiler.ClosureDisplayClasses` 动态程序集里生成一个 sealed 显示类型（`object[] __environment` 字段 + `Invoke` 方法；零捕获为静态 `Invoke`），创建闭包时 `newobj + newarr + 委托`；TryBuild 失败或返回类型不受支持时回退 `EmitClosureCreation`（开放委托 + ≤4 参数强类型转发器）与既有 `CreateClosure`；持久化 DLL 模式在工厂之前走 `IsPersistedAssemblyMode` 专用路径，不经过显示类。
+- 判定沿用 §8.1 冻结门槛（时间 ≥15% 或可归因分配 ≥30%，≥2/3 独立进程/launch 同向，冻结场景无稳定 >5% 退化）。
+
+### 10.2 静态、代码体积与编译代价
+
+- `closuresizes`：一个 lambda 生成一个显示类型，`__Closure_1_adder` 为 `methods=1 ilBytes=145`，`__Closure_1_lambda` 为 `methods=1 ilBytes=32`；类型在编译期创建一次，不随执行次数增长。动态程序集以 `AssemblyBuilderAccess.Run` 创建，仅编译期使用、进程级生命周期；持久化 DLL 路径完全绕过工厂。
+- IL `CompileIL` 中位耗时（旧 `c2d` 分层，warmup 5 / rounds 11，base/curr 各 3 轮）：
+
+| 场景 | base 中位 ms | curr 中位 ms | 变化 |
+|---|---:|---:|---:|
+| ClosureCall_8Captures_50k | 0.8878 | 0.9030 | +1.7% |
+| ClosureCapturedDelegate_50k | 0.2045 | 0.2603 | +27.3% |
+| ClosureCreateAndCall_10k | 0.1871 | 0.2115 | +13.0% |
+
+  绝对增量 <0.06 ms/次编译，只在含 lambda 的编译期发生；不含 lambda 的脚本无显示类活动。未单独做 CLI 冷启动 A/B，因为该候选只在编译依赖中注册一次工厂，启动影响上界即上表 CompileIL 增量，远小于进程启动噪声。
+
+### 10.3 三轮证据（同工具、同版本前后对比）
+
+**(a) 紧邻交错原始 IL A/B**（同一脚本、两套二进制交替、2.00 s 采样，各场景 6 个配对；原始日志 `artifacts/c2/recheck/raw/il-ab.log`）：
+
+| 场景 | base iterations（正向/反向） | curr iterations（正向/反向） | 迭代中位变化 | alloc/iter |
+|---|---|---|---|---:|
+| ClosureCall_8Captures_50k | 580/579/576 · 571/577/548 | 601/602/534 · 578/596/577 | +3.5%（curr 更快，范围 −7.3%~+5.3%） | 7,576 → 7,552 B（−24 B） |
+| ClosureCreateAndCall_10k | 1,285/1,287/1,286 · 1,278/1,293/1,281 | 8,166/8,208/8,169 · 8,172/8,238/8,143 | 6.36× iterations → 时间 −84.3% | 1,441,650 → 1,681,679 B（+240,029 B，+16.65%） |
+
+**(b) 分层报告**（`--cross-mode-report --warmup 10 --rounds 21`，3 个独立进程，base→curr 紧邻交替，产物 `artifacts/c2/recheck/layered/`）：
+
+| 场景 | base 中位 ms（r1/r2/r3） | curr 中位 ms（r1/r2/r3） | 中位变化 | alloc B |
+|---|---|---|---:|---:|
+| ClosureCall_8Captures_50k | 4.3465 / 4.3581 / 4.2100 | 3.9425 / 4.3264 / 4.2570 | −0.7%（−9.3/−0.7/+1.1） | 8,720 → 8,696 |
+| ClosureCreateAndCall_10k | 1.6612 / 1.6268 / 1.6494 | 0.2801 / 0.2732 / 0.3089 | −83.1%（−83.1/−83.2/−81.3） | 1,442,576 → 1,682,576（+16.6%） |
+
+  每轮 21 个样本，`failedMetrics=0`。
+
+**(c) BDN `Il_HotExecute`**（`SimpleJob(warmup 3 / iteration 10)`，3 个独立 launch，base/curr 每轮间隔 36–47 s 交替；产物 `artifacts/c2/recheck/bdn/`）：
+
+| 场景 | base Mean ms（3 launch） | curr Mean ms（3 launch） | 配对变化 | Alloc B/op |
+|---|---|---|---:|---:|
+| ClosureCall_8Captures_50k | 3.5120 / 3.9490 / 3.5690 | 3.3636 / 3.4178 / 3.4004 | −4.7%（−4.2/−13.5/−4.7） | 7.47→7.45 KB |
+| ClosureCreateAndCall_10k | 1.5310 / 1.5300 / 1.5330 | 0.2397 / 0.2321 / 0.2426 | −84.3%（−84.3/−84.8/−84.2） | 1,407.93→1,642.34 KB（+16.6%） |
+
+**(d) 冻结五场景的其余相关项**（同一 `warmup 10 / rounds 21` 分层协议，`artifacts/c2/recheck/frozen/`；C2 不改这些路径，用于确认无稳定退化）：
+
+| 场景 | IL Hot base 中位 ms | curr 中位 ms | 配对中位变化 | alloc B |
+|---|---|---:|---:|---:|
+| FunctionCall_8Args_30k | 0.1710 | 0.1599 | −6.5%（−14.0/−6.5/−0.1） | 2,616 不变 |
+| ObjectFieldAndMethod_20k | 0.0935 | 0.0864 | −1.6%（−9.6/+0.0/−1.6） | 2,616 不变 |
+| ObjectCreateAndField_10k | 0.0797 | 0.0789 | −2.3%（−2.3/+1.5/−8.4） | 242,576 不变 |
+| PolymorphicDispatch_10k（非冻结，随 Object 过滤附带） | 0.1627 | 0.1539 | −5.4%（−5.4/−1.1/−6.3） | 2,624 不变 |
+
+  这些场景不经过闭包显示类，却整体呈 −1.6%~−6.5%（curr 更快），说明同一协议下 base→curr 的时段顺序存在约数个百分点漂移；因此只有 ClosureCreate 的 −84% 具有量级上的可归因性，其余“改善”不作为收益宣称。没有任何场景出现稳定 >5% 退化。
+
+### 10.4 旧集合口径冲突与判定
+
+- 旧 `c2d` 分层（warmup 5/11）：ClosureCall +0.3/−3.1/−4.8%；ClosureCreate −74.5/−81.9/−74.6%；ClosureCapturedDelegate −31.6/−30.8/−29.7%（非冻结相关场景，分配 +48 B/iter）。
+- 旧 BDN 集合（launch 间隔约 2.5 min）：ClosureCall +2.4/+6.3/+7.0%（中位 +6.3%），ClosureCreate −83.6%（alloc +22.2%）。
+- 旧 BDN 的 ClosureCall +6.3% 未在更紧的复测中复现：新 BDN 中位 −4.7%、分层中位 −0.7%、原始 A/B +3.5%（curr 更快）。旧集合中同一对启动的差值随轮次增大（+2.4→+6.3→+7.0），且 base/curr 间隔分钟级；新集合 launch 间隔 36–47 s。判定为时段漂移而非稳定退化，不触发回退条件。
+- 分配口径：ClosureCreate 的 +16.65%~+22.2% 来自显示类 `object[]` 环境数组（约 +24 B/闭包）；该代价低于“分配降低 ≥30%”门槛的方向相反，但时间收益已单独满足 ≥15%，按 §8.1 属记录的代价而非否决条件。ClosureCall 的分配略降（−24 B/iter）。
+
+### 10.5 语义与三类运行边界
+
+- 新增 IL 回归 `TestFiles/CompilerTests/closure_display_factory_test.old8`：零捕获 `21`、this 捕获 `7`、可写捕获两次调用 `11/12`，输出与断言均通过。
+- xUnit：`TypedClosureOptimizationTests` 30/30 通过（含持久化 DLL、独立进程边界）；`WritableCapture_AllExecutionBoundaries` 5/5 通过。证据 `artifacts/c2/recheck/semantics/{typed-closure-tests,writable-tests}.log`。
+- 运行边界：内存（执行期仅分配闭包实例与环境数组，分配量逐轮恒定 1,681,679 B，无逐次类型生成）；ALC（显示类类型在编译期一次性生成于 Run-only 动态程序集，无 collectible ALC 参与）；子进程（独立进程与持久化 DLL 用例通过，持久化路径绕过工厂）。
+- 语义对照（`artifacts/c2/recheck/semantics/`）：
+
+| 用例 | curr（IL） | 干净 HEAD（IL） | 解释器 |
+|---|---|---|---|
+| `c2-writeback.old8` | 11、21、1、33 | 11、21、1、33 | 53、1110、21、7 |
+| `o8-c2-nested.old8` | NRE（`VMValueFormatter`） | NRE | 1110 |
+| `o8-c2-this.old8` | 7 | 7 | 7（另：VM 报 ATTRIBUTE_ERROR，干净 HEAD 相同） |
+| `o8-c2-zero.old8` | 21 | 21 | 21 |
+
+  C2 与基线逐项一致：写回后的外层直接读取仍为旧值、嵌套闭包以 `-> object` 返回 int 触发 NRE、VM 的 `this` 捕获报错，均在干净 HEAD 上复现（`base-pre-existing.log`、`base-pre-existing-vm.log`），属既有缺口，已登记 `changes/Todo.md`；显示类路径自身的零捕获、this 捕获与可写捕获行为正确。
+
+### 10.6 结论
+
+**保留 C2。** 理由：`ClosureCreateAndCall_10k` 的时间收益在三种仪器上一致且远超门槛（分层中位 −83.1%、BDN 中位 −84.3%、原始交错 −84.3%），3/3 独立进程/launch 同向；冻结五场景在补测的分层协议下无稳定 >5% 退化（其余四项 −1.6%~−6.5% 为顺序漂移方向）；ClosureCall 在更紧的仪器下无复现退化，旧 BDN +6.3% 判定为漂移。代价为闭包创建分配 +16.65%（约 +24 B/次）与含 lambda 场景 CompileIL +1.7%~+27.3%（绝对值 <0.06 ms），已记录；显示类仅编译期存在、持久化 DLL 路径绕过、回退链保留。证据与新旧集合全部保留在 `artifacts/c2/`，未删除旧 BDN 的相反读数。C 线目标（至少一个真实任务稳定改善）由本候选达成；C1 的否决记录见 §9。
+
+### 10.7 最终门禁与异步可见性回归修复（2026-12-06）
+
+最终树首次跑四套脚本时 Compiler 套件 160 项中 1 项失败：`TestFiles/CompilerTests/async_lambda_test.old8` 在“嵌套 await”处报 `RUNTIME_ERROR`，消息为 `Attempt by method 'AsyncStateMachine_Anonymous_...MoveNext()' to access method 'Old8Lang.Compiler.CompiledDelegateRegistry.GetOpenBody(Int32)' failed.`；同一文件干净 HEAD 通过（输出 123/43/30/300/600，`gates/async-lambda-clean-head.log`），A1 记录的 Compiler 套件 159/159 也全部通过，确认是 C2 引入的回归。
+
+- 根因：C2 的回退发射路径调用 `GetOpenBody`，修复前该方法为 `internal`；顶层 lambda 创建位于可跳过可见性检查的动态方法中，而异步状态机的 `MoveNext` 生成在 Compiler 之外的动态程序集，访问非公开成员被 CLR 拒绝。只有“在异步状态机内部再创建闭包”的组合触发，故默认 xUnit 与先前门禁未覆盖。
+- 修复：`GetOpenBody` 改为 `public`（与同为发射入口的 `CreateClosure` 一致，并在注释中说明原因），发射端反射查找去掉 `NonPublic`；行为与性能路径不变。修复前失败日志保留在 `gates/compiler-suite-pre-fix.log`，未删除。
+- 修复后复验：`async_lambda_test.old8` 退出 0（嵌套 await 得 600）；四套脚本 92 / 192 / 160 / 82 全部通过（`gates/*-suite-post-fix.log`）；默认档 7,609 通过 / 3 Skip / 0 失败；Architecture 73/73；`TypedClosureOptimizationTests` 30/30。补丁与身份已更新为 §10.1 的最终哈希 `325145a7…`。
+
+### 10.8 对象聚合分支的取舍
+
+C2 设计把 IL 对象聚合与闭包工厂拆开评估。对象聚合在本轮未实施独立发射候选，依据如下：A2 与本次冻结复测中，`ObjectFieldAndMethod_20k` 的 IL 热执行中位 0.0935→0.0864 ms、`ObjectCreateAndField_10k` 0.0797→0.0789 ms、`PolymorphicDispatch_10k` 0.1627→0.1539 ms，分配分别为固定 2,616 B、242,576 B（约 24 B/对象）与 2,624 B，C2 前后完全一致。IL 已直接发射 `newobj` 与字段读写，剩余成本是对象实例本身与动态分派；在没有可靠类型贯通/别名证据、且不改变对象布局与语义的前提下，没有可提出 ≥15% 的候选假设。按设计“剖析缺乏证据时交付否决记录、不强加新 IR/逃逸分析管线”处理，不以未实施的优化计入收益；IL 后端“至少一项证据充分的候选实验”由闭包工厂满足。

@@ -1,0 +1,10 @@
+caught <- 0
+try {
+    j:int <- 2147483647
+    j <- j + 1
+    PrintLine("no-error")
+} catch (e) {
+    PrintLine("caught: " + e.ToStr())
+    caught <- 1
+}
+PrintLine(caught)

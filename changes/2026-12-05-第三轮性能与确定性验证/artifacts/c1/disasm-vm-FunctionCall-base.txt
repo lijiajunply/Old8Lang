@@ -1,0 +1,109 @@
+Constant Pool:
+==============
+  #   0: 0
+  #   1: "变量 'sum' 类型不匹配: 期望 int"
+  #   2: "变量 'i' 类型不匹配: 期望 int"
+  #   3: 1
+  #   4: 2
+  #   5: 3
+  #   6: 4
+  #   7: 5
+  #   8: 6
+  #   9: 7
+  #  10: 30000
+  #  11: "变量 'result' 类型不匹配: 期望 int"
+
+
+================================================================================
+Function: fold8
+Parameters: a, b, c, d, e, f, g, h
+Locals: 8, MaxStack: 2
+
+000000: ExecuteDefers       
+000001: AddLocals            local[0], local[1]
+000002: LoadLocal            local[2]
+000003: Add                 
+000004: LoadLocal            local[3]
+000005: Add                 
+000006: LoadLocal            local[4]
+000007: Add                 
+000008: LoadLocal            local[5]
+000009: Add                 
+000010: LoadLocal            local[6]
+000011: Add                 
+000012: LoadLocal            local[7]
+000013: Add                 
+000014: Return              
+
+
+================================================================================
+Function: runCalls
+Parameters: n
+Locals: 3, MaxStack: 17
+
+000000: LoadConst            #0 (0)
+000001: Dup                 
+000002: IsType               int
+000003: JumpIfTrue           -> 6
+000004: LoadConst            #1 ("变量 'sum' 类型不匹配: 期望 int")
+000005: Throw               
+000006: StoreLocal           local[1]
+000007: LoadConst            #0 (0)
+000008: Dup                 
+000009: IsType               int
+000010: JumpIfTrue           -> 13
+000011: LoadConst            #2 ("变量 'i' 类型不匹配: 期望 int")
+000012: Throw               
+000013: StoreLocal           local[2]
+000014: LoadLocal            local[2]
+000015: LoadLocal            local[0]
+000016: BranchIfGreaterEqual -> 42
+000017: LoadLocal            local[1]
+000018: LoadLocal            local[2]
+000019: LoadConst            #3 (1)
+000020: LoadConst            #4 (2)
+000021: LoadConst            #5 (3)
+000022: LoadConst            #6 (4)
+000023: LoadConst            #7 (5)
+000024: LoadConst            #8 (6)
+000025: LoadConst            #9 (7)
+000026: Call                 #fold8(8 args)
+000027: Add                 
+000028: Dup                 
+000029: IsType               int
+000030: JumpIfTrue           -> 33
+000031: LoadConst            #1 ("变量 'sum' 类型不匹配: 期望 int")
+000032: Throw               
+000033: StoreLocal           local[1]
+000034: AddLocalConst        local[2], #3 (1)
+000035: Dup                 
+000036: IsType               int
+000037: JumpIfTrue           -> 40
+000038: LoadConst            #2 ("变量 'i' 类型不匹配: 期望 int")
+000039: Throw               
+000040: StoreLocal           local[2]
+000041: Jump                 -> 14
+000042: ExecuteDefers       
+000043: LoadLocal            local[1]
+000044: Return              
+
+
+================================================================================
+Function: <main>
+Parameters: 
+Locals: 0, MaxStack: 1
+
+000000: MakeFunction         0
+000001: StoreGlobal          #fold8
+000002: MakeFunction         1
+000003: StoreGlobal          #runCalls
+000004: LoadConst            #10 (30000)
+000005: Call                 #runCalls(1 args)
+000006: Dup                 
+000007: IsType               int
+000008: JumpIfTrue           -> 11
+000009: LoadConst            #11 ("变量 'result' 类型不匹配: 期望 int")
+000010: Throw               
+000011: StoreGlobal          #result
+
+

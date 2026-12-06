@@ -179,22 +179,78 @@ internal static class FuncLangValueIlCompilerExtensions
                 func, ilGenerator, local, methodName, capturedValues);
         }
 
+        var displayTemplate = ClosureDisplayClassFactory.TryBuild(func, local, methodName, capturedValues);
+        if (displayTemplate is not null)
+        {
+            EmitDisplayClosureCreation(ilGenerator, local, displayTemplate, capturedValues);
+            return displayTemplate.InvokeMethod;
+        }
+
         var dynamicMethod = func.BuildLambdaDynamicMethod(local, methodName, capturedValues);
-        var templateId = CompiledDelegateRegistry.RegisterClosureTemplate(dynamicMethod);
-        EmitClosureCreation(ilGenerator, local, templateId, capturedValues);
+        var template = CompiledDelegateRegistry.RegisterClosureTemplate(dynamicMethod);
+        EmitClosureCreation(ilGenerator, local, template, capturedValues);
         return dynamicMethod;
     }
 
+    private static void EmitDisplayClosureCreation(
+        ILGenerator ilGenerator,
+        LocalManager local,
+        DisplayClosureTemplate template,
+        IReadOnlyList<CapturedLocalValue> capturedValues)
+    {
+        var delegateCtor = template.DelegateType.GetConstructor([typeof(object), typeof(IntPtr)])
+                           ?? throw new InvalidOperationException(
+                               $"委托类型 '{template.DelegateType}' 缺少 (object, IntPtr) 构造函数");
+
+        if (template.Constructor is not null && template.EnvironmentField is not null)
+        {
+            ilGenerator.Emit(OpCodes.Newobj, template.Constructor);
+            ilGenerator.Emit(OpCodes.Dup);
+            EmitCaptureArray(ilGenerator, local, capturedValues);
+            ilGenerator.Emit(OpCodes.Stfld, template.EnvironmentField);
+            ilGenerator.Emit(OpCodes.Ldftn, template.InvokeMethod);
+            ilGenerator.Emit(OpCodes.Newobj, delegateCtor);
+            return;
+        }
+
+        ilGenerator.Emit(OpCodes.Ldnull);
+        ilGenerator.Emit(OpCodes.Ldftn, template.InvokeMethod);
+        ilGenerator.Emit(OpCodes.Newobj, delegateCtor);
+    }
+
     /// <summary>
-    /// 发射打包捕获槽位数组并调用 <see cref="CompiledDelegateRegistry.CreateClosure"/> 的 IL 指令（同步/异步 lambda 共用）。
+    /// 发射创建 lambda 闭包的 IL，并把捕获槽位打包成 object[]。
+    /// 模板支持开放委托时，运行期只分配转发器和强类型委托，避免逐次反射绑定。
     /// </summary>
     internal static void EmitClosureCreation(
         ILGenerator ilGenerator,
         LocalManager local,
-        int templateId,
+        CompiledDelegateRegistry.ClosureTemplate template,
         IReadOnlyList<CapturedLocalValue> capturedValues)
     {
-        ilGenerator.Emit(OpCodes.Ldc_I4, templateId);
+        if (template.OpenBody is not null &&
+            template.BodyDelegateType is not null &&
+            template.InvokerType is not null &&
+            template.InvokerType.GetConstructor([template.BodyDelegateType, typeof(object[])]) is { } invokerCtor &&
+            template.InvokerType.GetMethod("Invoke") is { } invokerMethod &&
+            template.DelegateType.GetConstructor([typeof(object), typeof(IntPtr)]) is { } delegateCtor)
+        {
+            ilGenerator.Emit(OpCodes.Ldc_I4, template.Id);
+            ilGenerator.Emit(OpCodes.Call,
+                typeof(CompiledDelegateRegistry).GetMethod(nameof(CompiledDelegateRegistry.GetOpenBody))!);
+            ilGenerator.Emit(OpCodes.Castclass, template.BodyDelegateType);
+            EmitCaptureArray(ilGenerator, local, capturedValues);
+            ilGenerator.Emit(OpCodes.Newobj, invokerCtor);
+            // 对泛型实例 dup 后再 ldftn 会被 CLR 验证器拒绝，改用强类型局部变量中转。
+            var invokerLocal = ilGenerator.DeclareLocal(template.InvokerType);
+            ilGenerator.Emit(OpCodes.Stloc, invokerLocal);
+            ilGenerator.Emit(OpCodes.Ldloc, invokerLocal);
+            ilGenerator.Emit(OpCodes.Ldftn, invokerMethod);
+            ilGenerator.Emit(OpCodes.Newobj, delegateCtor);
+            return;
+        }
+
+        ilGenerator.Emit(OpCodes.Ldc_I4, template.Id);
         EmitCaptureArray(ilGenerator, local, capturedValues);
         ilGenerator.Emit(OpCodes.Call,
             typeof(CompiledDelegateRegistry).GetMethod(nameof(CompiledDelegateRegistry.CreateClosure))!);

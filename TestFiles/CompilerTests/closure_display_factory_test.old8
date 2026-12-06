@@ -1,0 +1,40 @@
+// IL 闭包显示类工厂回归：零捕获、this 捕获、可写捕获
+// 说明：外层局部变量在闭包写回后的直接读取是 IL 既有边界，不在本用例覆盖范围。
+
+func makeCounter(seed:int) -> object {
+    x:int <- seed
+    return () -> {
+        x <- x + 1
+        return x
+    }
+}
+
+func zero(v:int) -> int {
+    f <- (x:int) -> x * 3
+    return f(v)
+}
+
+class Counter {
+    value:int <- 0
+    func MakeAdder() -> object {
+        return (x:int) -> this.value + x
+    }
+}
+
+c1 <- makeCounter(10)
+a:int <- c1()
+b:int <- c1()
+
+c <- Counter()
+c.value <- 5
+add <- c.MakeAdder()
+
+Assert.Equal(11, a)
+Assert.Equal(12, b)
+Assert.Equal(21, zero(7))
+
+PrintLine(a)
+PrintLine(b)
+PrintLine(zero(7))
+PrintLine(add(2))
+PrintLine("closure display factory ok")

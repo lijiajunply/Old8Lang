@@ -238,8 +238,8 @@ public partial class CompilerVisitor
         node.GenerateMethodBody(methodIl, funcLocal);
 
         // 5. 创建委托并加载到栈上
-        var templateId = CompiledDelegateRegistry.RegisterClosureTemplate(dynamicMethod);
-        FuncLangValueIlCompilerExtensions.EmitClosureCreation(ilGenerator, local, templateId, capturedValues);
+        var template = CompiledDelegateRegistry.RegisterClosureTemplate(dynamicMethod);
+        FuncLangValueIlCompilerExtensions.EmitClosureCreation(ilGenerator, local, template, capturedValues);
 
         return null;
     }

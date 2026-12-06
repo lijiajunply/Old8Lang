@@ -1,0 +1,14 @@
+func writeback() -> int {
+    x:int <- 1
+    inc <- () -> {
+        x <- x + 10
+        return x
+    }
+    a:int <- inc()
+    b:int <- inc()
+    PrintLine(a)
+    PrintLine(b)
+    PrintLine(x)
+    return x + a + b
+}
+PrintLine(writeback())
