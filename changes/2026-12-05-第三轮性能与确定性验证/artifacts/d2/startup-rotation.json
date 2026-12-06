@@ -1,0 +1,1489 @@
+{
+ "host": {
+  "timestampUtc": "2026-12-06T01:28:48.540493+00:00",
+  "dotnet": "11.0.100",
+  "os": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "machine": "arm64",
+  "cpu": "Apple M4",
+  "logicalCpu": 10,
+  "python": "3.13.9",
+  "app": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.App/bin/Release/net10.0/Old8Lang.App.dll",
+  "appMtime": "2026-12-06T01:28:16.862768+00:00",
+  "minimal": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/changes/2026-12-05-第三轮性能与确定性验证/diagnostics/Minimal/bin/Release/net10.0/Minimal.dll",
+  "rounds": 7,
+  "envRounds": 3,
+  "note": "round 0 is warmup and excluded from medians; entries are shuffled per round"
+ },
+ "compile": {
+  "command": "dotnet /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.App/bin/Release/net10.0/Old8Lang.App.dll -compile /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/changes/2026-12-05-第三轮性能与确定性验证/artifacts/d2/tiny.old8 /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/changes/2026-12-05-第三轮性能与确定性验证/artifacts/d2/tiny.o8c",
+  "wallMs": 102.78,
+  "exit": 0,
+  "outputTail": [
+   "函数列表:",
+   "  - fib(n) [13 指令, 栈深度: 3]",
+   "  - <main>() [25 指令, 栈深度: 3]"
+  ]
+ },
+ "warmupRound": [
+  {
+   "wallMs": 74.514,
+   "exit": 0,
+   "ok": true,
+   "stdoutTail": [
+    "i <- i+1",
+    "",
+    "PrintLine(total.ToStr())"
+   ],
+   "stderrTail": [],
+   "entry": "syntax",
+   "round": 0
+  },
+  {
+   "wallMs": 32.613,
+   "exit": 0,
+   "ok": true,
+   "stdoutTail": [
+    "Old8Lang 版本: 1.0.0"
+   ],
+   "stderrTail": [],
+   "entry": "version",
+   "round": 0
+  },
+  {
+   "wallMs": 130.612,
+   "exit": 0,
+   "ok": true,
+   "stdoutTail": [
+    "IL Compile Time : 51.8342ms",
+    "Process Run Time : 3.3775ms",
+    "Total : 84.6502ms"
+   ],
+   "stderrTail": [],
+   "entry": "il",
+   "round": 0
+  },
+  {
+   "wallMs": 83.362,
+   "exit": 0,
+   "ok": true,
+   "stdoutTail": [
+    "Load Time : 3.3569ms",
+    "Execution Time : 36.5544ms",
+    "Total : 39.911300000000004ms"
+   ],
+   "stderrTail": [],
+   "entry": "execute",
+   "round": 0
+  },
+  {
+   "wallMs": 143.193,
+   "exit": 0,
+   "ok": true,
+   "stdoutTail": [
+    "3745"
+   ],
+   "stderrTail": [],
+   "entry": "interpret",
+   "round": 0
+  },
+  {
+   "wallMs": 123.474,
+   "exit": 0,
+   "ok": true,
+   "stdoutTail": [
+    "Bytecode Compile Time : 14.1918ms",
+    "VM Execution Time : 33.1058ms",
+    "Total : 76.87010000000001ms"
+   ],
+   "stderrTail": [],
+   "entry": "vm",
+   "round": 0
+  },
+  {
+   "wallMs": 25.498,
+   "exit": 0,
+   "ok": true,
+   "stdoutTail": [
+    "minimal-ok"
+   ],
+   "stderrTail": [],
+   "entry": "minimal",
+   "round": 0
+  }
+ ],
+ "runs": [
+  {
+   "wallMs": 74.514,
+   "exit": 0,
+   "ok": true,
+   "stdoutTail": [
+    "i <- i+1",
+    "",
+    "PrintLine(total.ToStr())"
+   ],
+   "stderrTail": [],
+   "entry": "syntax",
+   "round": 0
+  },
+  {
+   "wallMs": 32.613,
+   "exit": 0,
+   "ok": true,
+   "stdoutTail": [
+    "Old8Lang 版本: 1.0.0"
+   ],
+   "stderrTail": [],
+   "entry": "version",
+   "round": 0
+  },
+  {
+   "wallMs": 130.612,
+   "exit": 0,
+   "ok": true,
+   "stdoutTail": [
+    "IL Compile Time : 51.8342ms",
+    "Process Run Time : 3.3775ms",
+    "Total : 84.6502ms"
+   ],
+   "stderrTail": [],
+   "entry": "il",
+   "round": 0
+  },
+  {
+   "wallMs": 83.362,
+   "exit": 0,
+   "ok": true,
+   "stdoutTail": [
+    "Load Time : 3.3569ms",
+    "Execution Time : 36.5544ms",
+    "Total : 39.911300000000004ms"
+   ],
+   "stderrTail": [],
+   "entry": "execute",
+   "round": 0
+  },
+  {
+   "wallMs": 143.193,
+   "exit": 0,
+   "ok": true,
+   "stdoutTail": [
+    "3745"
+   ],
+   "stderrTail": [],
+   "entry": "interpret",
+   "round": 0
+  },
+  {
+   "wallMs": 123.474,
+   "exit": 0,
+   "ok": true,
+   "stdoutTail": [
+    "Bytecode Compile Time : 14.1918ms",
+    "VM Execution Time : 33.1058ms",
+    "Total : 76.87010000000001ms"
+   ],
+   "stderrTail": [],
+   "entry": "vm",
+   "round": 0
+  },
+  {
+   "wallMs": 25.498,
+   "exit": 0,
+   "ok": true,
+   "stdoutTail": [
+    "minimal-ok"
+   ],
+   "stderrTail": [],
+   "entry": "minimal",
+   "round": 0
+  },
+  {
+   "wallMs": 119.413,
+   "exit": 0,
+   "ok": true,
+   "stdoutTail": [
+    "Bytecode Compile Time : 12.9001ms",
+    "VM Execution Time : 33.066ms",
+    "Total : 76.17420000000001ms"
+   ],
+   "stderrTail": [],
+   "entry": "vm",
+   "round": 1
+  },
+  {
+   "wallMs": 32.67,
+   "exit": 0,
+   "ok": true,
+   "stdoutTail": [
+    "Old8Lang 版本: 1.0.0"
+   ],
+   "stderrTail": [],
+   "entry": "version",
+   "round": 1
+  },
+  {
+   "wallMs": 136.901,
+   "exit": 0,
+   "ok": true,
+   "stdoutTail": [
+    "3745"
+   ],
+   "stderrTail": [],
+   "entry": "interpret",
+   "round": 1
+  },
+  {
+   "wallMs": 81.672,
+   "exit": 0,
+   "ok": true,
+   "stdoutTail": [
+    "Load Time : 3.5575ms",
+    "Execution Time : 35.5305ms",
+    "Total : 39.088ms"
+   ],
+   "stderrTail": [],
+   "entry": "execute",
+   "round": 1
+  },
+  {
+   "wallMs": 73.42,
+   "exit": 0,
+   "ok": true,
+   "stdoutTail": [
+    "i <- i+1",
+    "",
+    "PrintLine(total.ToStr())"
+   ],
+   "stderrTail": [],
+   "entry": "syntax",
+   "round": 1
+  },
+  {
+   "wallMs": 24.544,
+   "exit": 0,
+   "ok": true,
+   "stdoutTail": [
+    "minimal-ok"
+   ],
+   "stderrTail": [],
+   "entry": "minimal",
+   "round": 1
+  },
+  {
+   "wallMs": 125.624,
+   "exit": 0,
+   "ok": true,
+   "stdoutTail": [
+    "IL Compile Time : 47.9083ms",
+    "Process Run Time : 3.3019ms",
+    "Total : 81.3677ms"
+   ],
+   "stderrTail": [],
+   "entry": "il",
+   "round": 1
+  },
+  {
+   "wallMs": 120.383,
+   "exit": 0,
+   "ok": true,
+   "stdoutTail": [
+    "Bytecode Compile Time : 12.8388ms",
+    "VM Execution Time : 32.6932ms",
+    "Total : 76.209ms"
+   ],
+   "stderrTail": [],
+   "entry": "vm",
+   "round": 2
+  },
+  {
+   "wallMs": 139.548,
+   "exit": 0,
+   "ok": true,
+   "stdoutTail": [
+    "3745"
+   ],
+   "stderrTail": [],
+   "entry": "interpret",
+   "round": 2
+  },
+  {
+   "wallMs": 74.96,
+   "exit": 0,
+   "ok": true,
+   "stdoutTail": [
+    "i <- i+1",
+    "",
+    "PrintLine(total.ToStr())"
+   ],
+   "stderrTail": [],
+   "entry": "syntax",
+   "round": 2
+  },
+  {
+   "wallMs": 128.993,
+   "exit": 0,
+   "ok": true,
+   "stdoutTail": [
+    "IL Compile Time : 50.3587ms",
+    "Process Run Time : 3.541ms",
+    "Total : 83.102ms"
+   ],
+   "stderrTail": [],
+   "entry": "il",
+   "round": 2
+  },
+  {
+   "wallMs": 80.745,
+   "exit": 0,
+   "ok": true,
+   "stdoutTail": [
+    "Load Time : 3.3546ms",
+    "Execution Time : 35.9046ms",
+    "Total : 39.2592ms"
+   ],
+   "stderrTail": [],
+   "entry": "execute",
+   "round": 2
+  },
+  {
+   "wallMs": 25.492,
+   "exit": 0,
+   "ok": true,
+   "stdoutTail": [
+    "minimal-ok"
+   ],
+   "stderrTail": [],
+   "entry": "minimal",
+   "round": 2
+  },
+  {
+   "wallMs": 34.098,
+   "exit": 0,
+   "ok": true,
+   "stdoutTail": [
+    "Old8Lang 版本: 1.0.0"
+   ],
+   "stderrTail": [],
+   "entry": "version",
+   "round": 2
+  },
+  {
+   "wallMs": 139.957,
+   "exit": 0,
+   "ok": true,
+   "stdoutTail": [
+    "3745"
+   ],
+   "stderrTail": [],
+   "entry": "interpret",
+   "round": 3
+  },
+  {
+   "wallMs": 81.576,
+   "exit": 0,
+   "ok": true,
+   "stdoutTail": [
+    "Load Time : 3.37ms",
+    "Execution Time : 35.8454ms",
+    "Total : 39.215399999999995ms"
+   ],
+   "stderrTail": [],
+   "entry": "execute",
+   "round": 3
+  },
+  {
+   "wallMs": 120.283,
+   "exit": 0,
+   "ok": true,
+   "stdoutTail": [
+    "Bytecode Compile Time : 13.0605ms",
+    "VM Execution Time : 33.2508ms",
+    "Total : 75.958ms"
+   ],
+   "stderrTail": [],
+   "entry": "vm",
+   "round": 3
+  },
+  {
+   "wallMs": 73.609,
+   "exit": 0,
+   "ok": true,
+   "stdoutTail": [
+    "i <- i+1",
+    "",
+    "PrintLine(total.ToStr())"
+   ],
+   "stderrTail": [],
+   "entry": "syntax",
+   "round": 3
+  },
+  {
+   "wallMs": 25.652,
+   "exit": 0,
+   "ok": true,
+   "stdoutTail": [
+    "minimal-ok"
+   ],
+   "stderrTail": [],
+   "entry": "minimal",
+   "round": 3
+  },
+  {
+   "wallMs": 32.93,
+   "exit": 0,
+   "ok": true,
+   "stdoutTail": [
+    "Old8Lang 版本: 1.0.0"
+   ],
+   "stderrTail": [],
+   "entry": "version",
+   "round": 3
+  },
+  {
+   "wallMs": 126.29,
+   "exit": 0,
+   "ok": true,
+   "stdoutTail": [
+    "IL Compile Time : 48.9613ms",
+    "Process Run Time : 3.3657ms",
+    "Total : 81.762ms"
+   ],
+   "stderrTail": [],
+   "entry": "il",
+   "round": 3
+  },
+  {
+   "wallMs": 25.08,
+   "exit": 0,
+   "ok": true,
+   "stdoutTail": [
+    "minimal-ok"
+   ],
+   "stderrTail": [],
+   "entry": "minimal",
+   "round": 4
+  },
+  {
+   "wallMs": 32.951,
+   "exit": 0,
+   "ok": true,
+   "stdoutTail": [
+    "Old8Lang 版本: 1.0.0"
+   ],
+   "stderrTail": [],
+   "entry": "version",
+   "round": 4
+  },
+  {
+   "wallMs": 128.124,
+   "exit": 0,
+   "ok": true,
+   "stdoutTail": [
+    "IL Compile Time : 49.231ms",
+    "Process Run Time : 3.3975ms",
+    "Total : 82.1193ms"
+   ],
+   "stderrTail": [],
+   "entry": "il",
+   "round": 4
+  },
+  {
+   "wallMs": 138.843,
+   "exit": 0,
+   "ok": true,
+   "stdoutTail": [
+    "3745"
+   ],
+   "stderrTail": [],
+   "entry": "interpret",
+   "round": 4
+  },
+  {
+   "wallMs": 80.624,
+   "exit": 0,
+   "ok": true,
+   "stdoutTail": [
+    "Load Time : 3.3358ms",
+    "Execution Time : 34.9103ms",
+    "Total : 38.2461ms"
+   ],
+   "stderrTail": [],
+   "entry": "execute",
+   "round": 4
+  },
+  {
+   "wallMs": 118.721,
+   "exit": 0,
+   "ok": true,
+   "stdoutTail": [
+    "Bytecode Compile Time : 12.836ms",
+    "VM Execution Time : 32.4749ms",
+    "Total : 74.8571ms"
+   ],
+   "stderrTail": [],
+   "entry": "vm",
+   "round": 4
+  },
+  {
+   "wallMs": 73.636,
+   "exit": 0,
+   "ok": true,
+   "stdoutTail": [
+    "i <- i+1",
+    "",
+    "PrintLine(total.ToStr())"
+   ],
+   "stderrTail": [],
+   "entry": "syntax",
+   "round": 4
+  },
+  {
+   "wallMs": 119.923,
+   "exit": 0,
+   "ok": true,
+   "stdoutTail": [
+    "Bytecode Compile Time : 13.2854ms",
+    "VM Execution Time : 33.1977ms",
+    "Total : 75.75909999999999ms"
+   ],
+   "stderrTail": [],
+   "entry": "vm",
+   "round": 5
+  },
+  {
+   "wallMs": 26.066,
+   "exit": 0,
+   "ok": true,
+   "stdoutTail": [
+    "minimal-ok"
+   ],
+   "stderrTail": [],
+   "entry": "minimal",
+   "round": 5
+  },
+  {
+   "wallMs": 33.407,
+   "exit": 0,
+   "ok": true,
+   "stdoutTail": [
+    "Old8Lang 版本: 1.0.0"
+   ],
+   "stderrTail": [],
+   "entry": "version",
+   "round": 5
+  },
+  {
+   "wallMs": 139.376,
+   "exit": 0,
+   "ok": true,
+   "stdoutTail": [
+    "3745"
+   ],
+   "stderrTail": [],
+   "entry": "interpret",
+   "round": 5
+  },
+  {
+   "wallMs": 73.59,
+   "exit": 0,
+   "ok": true,
+   "stdoutTail": [
+    "i <- i+1",
+    "",
+    "PrintLine(total.ToStr())"
+   ],
+   "stderrTail": [],
+   "entry": "syntax",
+   "round": 5
+  },
+  {
+   "wallMs": 128.862,
+   "exit": 0,
+   "ok": true,
+   "stdoutTail": [
+    "IL Compile Time : 49.116ms",
+    "Process Run Time : 3.623ms",
+    "Total : 82.18310000000001ms"
+   ],
+   "stderrTail": [],
+   "entry": "il",
+   "round": 5
+  },
+  {
+   "wallMs": 80.582,
+   "exit": 0,
+   "ok": true,
+   "stdoutTail": [
+    "Load Time : 3.531ms",
+    "Execution Time : 35.4232ms",
+    "Total : 38.9542ms"
+   ],
+   "stderrTail": [],
+   "entry": "execute",
+   "round": 5
+  },
+  {
+   "wallMs": 126.957,
+   "exit": 0,
+   "ok": true,
+   "stdoutTail": [
+    "IL Compile Time : 49.6218ms",
+    "Process Run Time : 3.4047ms",
+    "Total : 82.9247ms"
+   ],
+   "stderrTail": [],
+   "entry": "il",
+   "round": 6
+  },
+  {
+   "wallMs": 83.158,
+   "exit": 0,
+   "ok": true,
+   "stdoutTail": [
+    "Load Time : 3.5259ms",
+    "Execution Time : 35.982ms",
+    "Total : 39.5079ms"
+   ],
+   "stderrTail": [],
+   "entry": "execute",
+   "round": 6
+  },
+  {
+   "wallMs": 119.09,
+   "exit": 0,
+   "ok": true,
+   "stdoutTail": [
+    "Bytecode Compile Time : 12.7545ms",
+    "VM Execution Time : 33.059ms",
+    "Total : 75.0885ms"
+   ],
+   "stderrTail": [],
+   "entry": "vm",
+   "round": 6
+  },
+  {
+   "wallMs": 74.088,
+   "exit": 0,
+   "ok": true,
+   "stdoutTail": [
+    "i <- i+1",
+    "",
+    "PrintLine(total.ToStr())"
+   ],
+   "stderrTail": [],
+   "entry": "syntax",
+   "round": 6
+  },
+  {
+   "wallMs": 24.201,
+   "exit": 0,
+   "ok": true,
+   "stdoutTail": [
+    "minimal-ok"
+   ],
+   "stderrTail": [],
+   "entry": "minimal",
+   "round": 6
+  },
+  {
+   "wallMs": 32.679,
+   "exit": 0,
+   "ok": true,
+   "stdoutTail": [
+    "Old8Lang 版本: 1.0.0"
+   ],
+   "stderrTail": [],
+   "entry": "version",
+   "round": 6
+  },
+  {
+   "wallMs": 138.731,
+   "exit": 0,
+   "ok": true,
+   "stdoutTail": [
+    "3745"
+   ],
+   "stderrTail": [],
+   "entry": "interpret",
+   "round": 6
+  }
+ ],
+ "summary": {
+  "minimal": {
+   "rounds": 6,
+   "medianMs": 25.286,
+   "meanMs": 25.172,
+   "minMs": 24.201,
+   "maxMs": 26.066,
+   "firstLaunchMs": 25.498
+  },
+  "version": {
+   "rounds": 6,
+   "medianMs": 32.941,
+   "meanMs": 33.123,
+   "minMs": 32.67,
+   "maxMs": 34.098,
+   "firstLaunchMs": 32.613
+  },
+  "syntax": {
+   "rounds": 6,
+   "medianMs": 73.623,
+   "meanMs": 73.884,
+   "minMs": 73.42,
+   "maxMs": 74.96,
+   "firstLaunchMs": 74.514
+  },
+  "interpret": {
+   "rounds": 6,
+   "medianMs": 139.109,
+   "meanMs": 138.893,
+   "minMs": 136.901,
+   "maxMs": 139.957,
+   "firstLaunchMs": 143.193
+  },
+  "il": {
+   "rounds": 6,
+   "medianMs": 127.54,
+   "meanMs": 127.475,
+   "minMs": 125.624,
+   "maxMs": 128.993,
+   "firstLaunchMs": 130.612
+  },
+  "vm": {
+   "rounds": 6,
+   "medianMs": 119.668,
+   "meanMs": 119.636,
+   "minMs": 118.721,
+   "maxMs": 120.383,
+   "firstLaunchMs": 123.474
+  },
+  "execute": {
+   "rounds": 6,
+   "medianMs": 81.16,
+   "meanMs": 81.393,
+   "minMs": 80.582,
+   "maxMs": 83.158,
+   "firstLaunchMs": 83.362
+  }
+ },
+ "envVariants": {
+  "runs": [
+   {
+    "wallMs": 314.095,
+    "exit": 0,
+    "ok": true,
+    "stdoutTail": [
+     "3745"
+    ],
+    "stderrTail": [],
+    "entry": "interpret-r2r0",
+    "round": 0
+   },
+   {
+    "wallMs": 172.206,
+    "exit": 0,
+    "ok": true,
+    "stdoutTail": [
+     "i <- i+1",
+     "",
+     "PrintLine(total.ToStr())"
+    ],
+    "stderrTail": [],
+    "entry": "syntax-r2r0",
+    "round": 0
+   },
+   {
+    "wallMs": 194.7,
+    "exit": 0,
+    "ok": true,
+    "stdoutTail": [
+     "3745"
+    ],
+    "stderrTail": [],
+    "entry": "interpret-tc0",
+    "round": 0
+   },
+   {
+    "wallMs": 123.636,
+    "exit": 0,
+    "ok": true,
+    "stdoutTail": [
+     "i <- i+1",
+     "",
+     "PrintLine(total.ToStr())"
+    ],
+    "stderrTail": [],
+    "entry": "syntax-tc0",
+    "round": 0
+   },
+   {
+    "wallMs": 119.102,
+    "exit": 0,
+    "ok": true,
+    "stdoutTail": [
+     "i <- i+1",
+     "",
+     "PrintLine(total.ToStr())"
+    ],
+    "stderrTail": [],
+    "entry": "syntax-tc0",
+    "round": 1
+   },
+   {
+    "wallMs": 193.66,
+    "exit": 0,
+    "ok": true,
+    "stdoutTail": [
+     "3745"
+    ],
+    "stderrTail": [],
+    "entry": "interpret-tc0",
+    "round": 1
+   },
+   {
+    "wallMs": 195.383,
+    "exit": 0,
+    "ok": true,
+    "stdoutTail": [
+     "i <- i+1",
+     "",
+     "PrintLine(total.ToStr())"
+    ],
+    "stderrTail": [],
+    "entry": "syntax-r2r0",
+    "round": 1
+   },
+   {
+    "wallMs": 336.062,
+    "exit": 0,
+    "ok": true,
+    "stdoutTail": [
+     "3745"
+    ],
+    "stderrTail": [],
+    "entry": "interpret-r2r0",
+    "round": 1
+   },
+   {
+    "wallMs": 317.652,
+    "exit": 0,
+    "ok": true,
+    "stdoutTail": [
+     "3745"
+    ],
+    "stderrTail": [],
+    "entry": "interpret-r2r0",
+    "round": 2
+   },
+   {
+    "wallMs": 186.092,
+    "exit": 0,
+    "ok": true,
+    "stdoutTail": [
+     "i <- i+1",
+     "",
+     "PrintLine(total.ToStr())"
+    ],
+    "stderrTail": [],
+    "entry": "syntax-r2r0",
+    "round": 2
+   },
+   {
+    "wallMs": 133.126,
+    "exit": 0,
+    "ok": true,
+    "stdoutTail": [
+     "i <- i+1",
+     "",
+     "PrintLine(total.ToStr())"
+    ],
+    "stderrTail": [],
+    "entry": "syntax-tc0",
+    "round": 2
+   },
+   {
+    "wallMs": 248.653,
+    "exit": 0,
+    "ok": true,
+    "stdoutTail": [
+     "3745"
+    ],
+    "stderrTail": [],
+    "entry": "interpret-tc0",
+    "round": 2
+   }
+  ],
+  "summary": {
+   "syntax-tc0": {
+    "medianMs": 123.636,
+    "runs": [
+     123.636,
+     119.102,
+     133.126
+    ],
+    "allOk": true
+   },
+   "syntax-r2r0": {
+    "medianMs": 186.092,
+    "runs": [
+     172.206,
+     195.383,
+     186.092
+    ],
+    "allOk": true
+   },
+   "interpret-tc0": {
+    "medianMs": 194.7,
+    "runs": [
+     194.7,
+     193.66,
+     248.653
+    ],
+    "allOk": true
+   },
+   "interpret-r2r0": {
+    "medianMs": 317.652,
+    "runs": [
+     314.095,
+     336.062,
+     317.652
+    ],
+    "allOk": true
+   }
+  }
+ },
+ "startupTraces": [
+  {
+   "entry": "syntax-trace",
+   "wallMs": 128.88,
+   "ok": true,
+   "exit": 0,
+   "nettrace": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/changes/2026-12-05-第三轮性能与确定性验证/artifacts/d2/syntax-trace.nettrace",
+   "traceBytes": 958182,
+   "traceSummary": {
+    "file": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/changes/2026-12-05-第三轮性能与确定性验证/artifacts/d2/syntax-trace.nettrace",
+    "sizeBytes": 958182,
+    "firstEventMs": 0.177,
+    "lastEventMs": 115.463458,
+    "spanMs": 115.286458,
+    "providerEventCounts": {
+     "Microsoft-Windows-DotNETRuntime": 1589,
+     "Microsoft-DotNETCore-SampleProfiler": 57,
+     "Provider(92f528a6-f5b8-5160-a7ee-b33da7739e29)": 1,
+     "Provider(a669021c-c450-4609-a035-5af59af4df18)": 2483
+    },
+    "sampleCount": 57,
+    "stackWalkCount": 0,
+    "stackDepthHistogram": [],
+    "contentionStartCount": 0,
+    "contentionStopCount": 0,
+    "totalContentionMs": 0,
+    "contentionByThread": [],
+    "contentionStacks": [],
+    "jitMethodCount": 477,
+    "jitIlBytes": 43554,
+    "topJitNamespaces": [
+     {
+      "ns": ".ctor",
+      "count": 129
+     },
+     {
+      "ns": "get_Name",
+      "count": 33
+     },
+     {
+      "ns": ".cctor",
+      "count": 32
+     },
+     {
+      "ns": "ToString",
+      "count": 13
+     },
+     {
+      "ns": "InvokeStub_EventAttribute",
+      "count": 12
+     },
+     {
+      "ns": "<",
+      "count": 9
+     },
+     {
+      "ns": "GetInstance",
+      "count": 8
+     },
+     {
+      "ns": "Register",
+      "count": 7
+     },
+     {
+      "ns": "Resize",
+      "count": 5
+     },
+     {
+      "ns": "Initialize",
+      "count": 4
+     },
+     {
+      "ns": "get_Item",
+      "count": 4
+     },
+     {
+      "ns": "Build",
+      "count": 3
+     },
+     {
+      "ns": "get_Count",
+      "count": 3
+     },
+     {
+      "ns": "TryInsert",
+      "count": 3
+     },
+     {
+      "ns": "GetBucket",
+      "count": 3
+     },
+     {
+      "ns": "Add",
+      "count": 3
+     },
+     {
+      "ns": "AppendFormatted",
+      "count": 3
+     },
+     {
+      "ns": "System.Collections.Generic.ICollection<T>",
+      "count": 2
+     },
+     {
+      "ns": "System.Collections.Generic.IList<T>",
+      "count": 2
+     },
+     {
+      "ns": "get_Type",
+      "count": 2
+     }
+    ],
+    "moduleLoadCount": 31,
+    "topModules": [
+     {
+      "module": "/usr/local/share/dotnet/shared/Microsoft.NETCore.App/10.0.0/System.Private.CoreLib.dll",
+      "count": 1,
+      "firstMs": 9.834125
+     },
+     {
+      "module": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.App/bin/Release/net10.0/Old8Lang.App.dll",
+      "count": 1,
+      "firstMs": 26.889125
+     },
+     {
+      "module": "/usr/local/share/dotnet/shared/Microsoft.NETCore.App/10.0.0/System.Runtime.dll",
+      "count": 1,
+      "firstMs": 27.046167
+     },
+     {
+      "module": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.App/bin/Release/net10.0/Old8Lang.Compiler.dll",
+      "count": 1,
+      "firstMs": 27.177
+     },
+     {
+      "module": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.App/bin/Release/net10.0/Old8Lang.Hosting.dll",
+      "count": 1,
+      "firstMs": 27.249708
+     },
+     {
+      "module": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.App/bin/Release/net10.0/Old8Lang.Modules.Abstractions.dll",
+      "count": 1,
+      "firstMs": 27.300458
+     },
+     {
+      "module": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.App/bin/Release/net10.0/Old8Lang.Modules.Official.dll",
+      "count": 1,
+      "firstMs": 27.357042
+     },
+     {
+      "module": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.App/bin/Release/net10.0/Old8Lang.Runtime.dll",
+      "count": 1,
+      "firstMs": 27.538792
+     },
+     {
+      "module": "/usr/local/share/dotnet/shared/Microsoft.NETCore.App/10.0.0/System.Linq.dll",
+      "count": 1,
+      "firstMs": 27.950625
+     },
+     {
+      "module": "/usr/local/share/dotnet/shared/Microsoft.NETCore.App/10.0.0/System.Console.dll",
+      "count": 1,
+      "firstMs": 28.161167
+     },
+     {
+      "module": "/usr/local/share/dotnet/shared/Microsoft.NETCore.App/10.0.0/System.Collections.dll",
+      "count": 1,
+      "firstMs": 28.307667
+     },
+     {
+      "module": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.App/bin/Release/net10.0/Old8Lang.Syntax.dll",
+      "count": 1,
+      "firstMs": 28.374833
+     },
+     {
+      "module": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.App/bin/Release/net10.0/Old8Lang.Interpreter.dll",
+      "count": 1,
+      "firstMs": 28.639667
+     },
+     {
+      "module": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.App/bin/Release/net10.0/Old8Lang.VirtualMachine.dll",
+      "count": 1,
+      "firstMs": 28.715625
+     },
+     {
+      "module": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.App/bin/Release/net10.0/Old8Lang.Core.dll",
+      "count": 1,
+      "firstMs": 28.939208
+     },
+     {
+      "module": "/usr/local/share/dotnet/shared/Microsoft.NETCore.App/10.0.0/System.Reflection.Emit.ILGeneration.dll",
+      "count": 1,
+      "firstMs": 29.166333
+     },
+     {
+      "module": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.App/bin/Release/net10.0/Old8LangLib.dll",
+      "count": 1,
+      "firstMs": 29.607417
+     },
+     {
+      "module": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.App/bin/Release/net10.0/Old8Lang.NetLib.dll",
+      "count": 1,
+      "firstMs": 29.968583
+     },
+     {
+      "module": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.App/bin/Release/net10.0/Old8Lang.MachineLearningLib.dll",
+      "count": 1,
+      "firstMs": 30.06075
+     },
+     {
+      "module": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.App/bin/Release/net10.0/Old8Lang.SerializationLib.dll",
+      "count": 1,
+      "firstMs": 30.119167
+     },
+     {
+      "module": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.App/bin/Release/net10.0/Old8Lang.DatabaseLib.dll",
+      "count": 1,
+      "firstMs": 30.173
+     },
+     {
+      "module": "/usr/local/share/dotnet/shared/Microsoft.NETCore.App/10.0.0/System.Threading.dll",
+      "count": 1,
+      "firstMs": 31.820458
+     },
+     {
+      "module": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.App/bin/Release/net10.0/Old8Lang.Observability.dll",
+      "count": 1,
+      "firstMs": 33.564292
+     },
+     {
+      "module": "/usr/local/share/dotnet/shared/Microsoft.NETCore.App/10.0.0/System.Runtime.InteropServices.dll",
+      "count": 1,
+      "firstMs": 39.907125
+     },
+     {
+      "module": "/usr/local/share/dotnet/shared/Microsoft.NETCore.App/10.0.0/System.Collections.Concurrent.dll",
+      "count": 1,
+      "firstMs": 41.14525
+     },
+     {
+      "module": "/usr/local/share/dotnet/shared/Microsoft.NETCore.App/10.0.0/System.Memory.dll",
+      "count": 1,
+      "firstMs": 45.997542
+     },
+     {
+      "module": "/usr/local/share/dotnet/shared/Microsoft.NETCore.App/10.0.0/System.Numerics.Vectors.dll",
+      "count": 1,
+      "firstMs": 55.543333
+     },
+     {
+      "module": "/usr/local/share/dotnet/shared/Microsoft.NETCore.App/10.0.0/Microsoft.Win32.Primitives.dll",
+      "count": 1,
+      "firstMs": 90.469792
+     },
+     {
+      "module": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.App/bin/Release/net10.0/Python.Runtime.dll",
+      "count": 1,
+      "firstMs": 92.500125
+     },
+     {
+      "module": "/usr/local/share/dotnet/shared/Microsoft.NETCore.App/10.0.0/netstandard.dll",
+      "count": 1,
+      "firstMs": 92.979458
+     }
+    ]
+   }
+  },
+  {
+   "entry": "interpret-trace",
+   "wallMs": 231.726,
+   "ok": true,
+   "exit": 0,
+   "nettrace": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/changes/2026-12-05-第三轮性能与确定性验证/artifacts/d2/interpret-trace.nettrace",
+   "traceBytes": 2431886,
+   "traceSummary": {
+    "file": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/changes/2026-12-05-第三轮性能与确定性验证/artifacts/d2/interpret-trace.nettrace",
+    "sizeBytes": 2431886,
+    "firstEventMs": 0.192792,
+    "lastEventMs": 217.405542,
+    "spanMs": 217.21275,
+    "providerEventCounts": {
+     "Microsoft-Windows-DotNETRuntime": 5479,
+     "Microsoft-DotNETCore-SampleProfiler": 109,
+     "Provider(92f528a6-f5b8-5160-a7ee-b33da7739e29)": 1,
+     "Provider(a669021c-c450-4609-a035-5af59af4df18)": 5124
+    },
+    "sampleCount": 109,
+    "stackWalkCount": 0,
+    "stackDepthHistogram": [],
+    "contentionStartCount": 0,
+    "contentionStopCount": 0,
+    "totalContentionMs": 0,
+    "contentionByThread": [],
+    "contentionStacks": [],
+    "jitMethodCount": 1765,
+    "jitIlBytes": 89719,
+    "topJitNamespaces": [
+     {
+      "ns": ".ctor",
+      "count": 608
+     },
+     {
+      "ns": "get_Names",
+      "count": 307
+     },
+     {
+      "ns": "get_TargetType",
+      "count": 290
+     },
+     {
+      "ns": ".cctor",
+      "count": 45
+     },
+     {
+      "ns": "get_Name",
+      "count": 33
+     },
+     {
+      "ns": "<",
+      "count": 15
+     },
+     {
+      "ns": "InvokeStub_EventAttribute",
+      "count": 12
+     },
+     {
+      "ns": "Accept",
+      "count": 12
+     },
+     {
+      "ns": "Register",
+      "count": 9
+     },
+     {
+      "ns": "get_Count",
+      "count": 9
+     },
+     {
+      "ns": "GetInstance",
+      "count": 8
+     },
+     {
+      "ns": "get_Item",
+      "count": 7
+     },
+     {
+      "ns": "Initialize",
+      "count": 6
+     },
+     {
+      "ns": "Resize",
+      "count": 5
+     },
+     {
+      "ns": "Execute",
+      "count": 4
+     },
+     {
+      "ns": "Create",
+      "count": 4
+     },
+     {
+      "ns": "get_Instance",
+      "count": 4
+     },
+     {
+      "ns": "InvokeStub_EventSourceAttribute",
+      "count": 4
+     },
+     {
+      "ns": "TryInsert",
+      "count": 3
+     },
+     {
+      "ns": "GetBucket",
+      "count": 3
+     }
+    ],
+    "moduleLoadCount": 33,
+    "topModules": [
+     {
+      "module": "/usr/local/share/dotnet/shared/Microsoft.NETCore.App/10.0.0/System.Private.CoreLib.dll",
+      "count": 1,
+      "firstMs": 10.816292
+     },
+     {
+      "module": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.App/bin/Release/net10.0/Old8Lang.App.dll",
+      "count": 1,
+      "firstMs": 29.710708
+     },
+     {
+      "module": "/usr/local/share/dotnet/shared/Microsoft.NETCore.App/10.0.0/System.Runtime.dll",
+      "count": 1,
+      "firstMs": 29.928333
+     },
+     {
+      "module": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.App/bin/Release/net10.0/Old8Lang.Compiler.dll",
+      "count": 1,
+      "firstMs": 30.118958
+     },
+     {
+      "module": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.App/bin/Release/net10.0/Old8Lang.Hosting.dll",
+      "count": 1,
+      "firstMs": 30.194333
+     },
+     {
+      "module": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.App/bin/Release/net10.0/Old8Lang.Modules.Abstractions.dll",
+      "count": 1,
+      "firstMs": 30.244625
+     },
+     {
+      "module": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.App/bin/Release/net10.0/Old8Lang.Modules.Official.dll",
+      "count": 1,
+      "firstMs": 30.300167
+     },
+     {
+      "module": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.App/bin/Release/net10.0/Old8Lang.Runtime.dll",
+      "count": 1,
+      "firstMs": 30.480833
+     },
+     {
+      "module": "/usr/local/share/dotnet/shared/Microsoft.NETCore.App/10.0.0/System.Linq.dll",
+      "count": 1,
+      "firstMs": 30.726167
+     },
+     {
+      "module": "/usr/local/share/dotnet/shared/Microsoft.NETCore.App/10.0.0/System.Console.dll",
+      "count": 1,
+      "firstMs": 30.925875
+     },
+     {
+      "module": "/usr/local/share/dotnet/shared/Microsoft.NETCore.App/10.0.0/System.Collections.dll",
+      "count": 1,
+      "firstMs": 31.172125
+     },
+     {
+      "module": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.App/bin/Release/net10.0/Old8Lang.Syntax.dll",
+      "count": 1,
+      "firstMs": 31.238875
+     },
+     {
+      "module": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.App/bin/Release/net10.0/Old8Lang.Interpreter.dll",
+      "count": 1,
+      "firstMs": 31.514458
+     },
+     {
+      "module": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.App/bin/Release/net10.0/Old8Lang.VirtualMachine.dll",
+      "count": 1,
+      "firstMs": 31.585667
+     },
+     {
+      "module": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.App/bin/Release/net10.0/Old8Lang.Core.dll",
+      "count": 1,
+      "firstMs": 31.808917
+     },
+     {
+      "module": "/usr/local/share/dotnet/shared/Microsoft.NETCore.App/10.0.0/System.Reflection.Emit.ILGeneration.dll",
+      "count": 1,
+      "firstMs": 32.039583
+     },
+     {
+      "module": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.App/bin/Release/net10.0/Old8LangLib.dll",
+      "count": 1,
+      "firstMs": 32.342042
+     },
+     {
+      "module": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.App/bin/Release/net10.0/Old8Lang.NetLib.dll",
+      "count": 1,
+      "firstMs": 32.746292
+     },
+     {
+      "module": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.App/bin/Release/net10.0/Old8Lang.MachineLearningLib.dll",
+      "count": 1,
+      "firstMs": 32.823542
+     },
+     {
+      "module": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.App/bin/Release/net10.0/Old8Lang.SerializationLib.dll",
+      "count": 1,
+      "firstMs": 32.875125
+     },
+     {
+      "module": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.App/bin/Release/net10.0/Old8Lang.DatabaseLib.dll",
+      "count": 1,
+      "firstMs": 32.926625
+     },
+     {
+      "module": "/usr/local/share/dotnet/shared/Microsoft.NETCore.App/10.0.0/System.Threading.dll",
+      "count": 1,
+      "firstMs": 34.303792
+     },
+     {
+      "module": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.App/bin/Release/net10.0/Old8Lang.Observability.dll",
+      "count": 1,
+      "firstMs": 35.862542
+     },
+     {
+      "module": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.App/bin/Release/net10.0/Old8Lang.ProjectSystem.dll",
+      "count": 1,
+      "firstMs": 35.9475
+     },
+     {
+      "module": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.App/bin/Release/net10.0/Old8Lang.PackageManager.Core.dll",
+      "count": 1,
+      "firstMs": 36.0155
+     },
+     {
+      "module": "/usr/local/share/dotnet/shared/Microsoft.NETCore.App/10.0.0/System.Runtime.InteropServices.dll",
+      "count": 1,
+      "firstMs": 38.029625
+     },
+     {
+      "module": "/usr/local/share/dotnet/shared/Microsoft.NETCore.App/10.0.0/System.Collections.Concurrent.dll",
+      "count": 1,
+      "firstMs": 39.240625
+     },
+     {
+      "module": "/usr/local/share/dotnet/shared/Microsoft.NETCore.App/10.0.0/System.Memory.dll",
+      "count": 1,
+      "firstMs": 44.11025
+     },
+     {
+      "module": "/usr/local/share/dotnet/shared/Microsoft.NETCore.App/10.0.0/System.Numerics.Vectors.dll",
+      "count": 1,
+      "firstMs": 58.223375
+     },
+     {
+      "module": "/usr/local/share/dotnet/shared/Microsoft.NETCore.App/10.0.0/Microsoft.Win32.Primitives.dll",
+      "count": 1,
+      "firstMs": 159.62325
+     }
+    ]
+   }
+  }
+ ]
+}

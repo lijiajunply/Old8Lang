@@ -1,0 +1,63 @@
+{
+  "timestampUtc": "2026-12-06T01:36:39.310246Z",
+  "note": "VM 200k cell: int32 atomic checksum would overflow; checksum is sum(v%1000), uniqueness/missing/order are still validated from the full ID lists",
+  "validation": {
+    "layer": "vm",
+    "workers": 4,
+    "total": 200000,
+    "timeoutMs": 0,
+    "checksumMode": "sum(v%1000)",
+    "received": 200000,
+    "expected": 200000,
+    "checksum": 99900000,
+    "expectedChecksum": 99900000,
+    "duplicates": 0,
+    "missing": 0,
+    "orderChecked": true,
+    "orderViolations": 0,
+    "ok": true,
+    "singleWriterOrder": "preserved"
+  },
+  "cell": {
+    "Layer": "vm",
+    "Workers": 4,
+    "Total": 200000,
+    "TimeoutMs": 0,
+    "Capacity": 2048,
+    "Samples": [
+      {
+        "Ms": 118.7721,
+        "CpuMs": 997.228,
+        "AllocB": 22641800,
+        "Received": 200000,
+        "Checksum": 99900000,
+        "Duplicates": 0,
+        "Missing": 0,
+        "OrderViolations": 0,
+        "Ok": true
+      },
+      {
+        "Ms": 115.6321,
+        "CpuMs": 969.308,
+        "AllocB": 22566216,
+        "Received": 200000,
+        "Checksum": 99900000,
+        "Duplicates": 0,
+        "Missing": 0,
+        "OrderViolations": 0,
+        "Ok": true
+      },
+      {
+        "Ms": 136.6278,
+        "CpuMs": 1183.284,
+        "AllocB": 22897848,
+        "Received": 200000,
+        "Checksum": 99900000,
+        "Duplicates": 0,
+        "Missing": 0,
+        "OrderViolations": 0,
+        "Ok": true
+      }
+    ]
+  }
+}

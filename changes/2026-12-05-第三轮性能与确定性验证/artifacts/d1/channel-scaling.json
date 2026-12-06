@@ -1,0 +1,518 @@
+{
+  "timestampUtc": "2026-12-06T01:39:12.651309Z",
+  "note": "weak scaling: per-worker total fixed at 40,000, total grows with workers; VM checksum is sum(v%1000) to avoid int32 atomic overflow",
+  "perWorker": 40000,
+  "capacity": 2048,
+  "environment": {
+    "os": "Unix 27.2.1",
+    "processors": 10,
+    "runtime": "10.0.0",
+    "pid": 16427
+  },
+  "cells": [
+    {
+      "Layer": "native",
+      "Workers": 1,
+      "Total": 40000,
+      "TimeoutMs": 0,
+      "Capacity": 2048,
+      "Samples": [
+        {
+          "Ms": 2.465,
+          "CpuMs": 6.97,
+          "AllocB": 1094832,
+          "Received": 40000,
+          "Checksum": 799980000,
+          "Duplicates": 0,
+          "Missing": 0,
+          "OrderViolations": 0,
+          "Ok": true
+        },
+        {
+          "Ms": 2.98,
+          "CpuMs": 8.641,
+          "AllocB": 1117184,
+          "Received": 40000,
+          "Checksum": 799980000,
+          "Duplicates": 0,
+          "Missing": 0,
+          "OrderViolations": 0,
+          "Ok": true
+        },
+        {
+          "Ms": 2.844,
+          "CpuMs": 8.271,
+          "AllocB": 1133952,
+          "Received": 40000,
+          "Checksum": 799980000,
+          "Duplicates": 0,
+          "Missing": 0,
+          "OrderViolations": 0,
+          "Ok": true
+        }
+      ]
+    },
+    {
+      "Layer": "native",
+      "Workers": 2,
+      "Total": 80000,
+      "TimeoutMs": 0,
+      "Capacity": 2048,
+      "Samples": [
+        {
+          "Ms": 15.7747,
+          "CpuMs": 84.858,
+          "AllocB": 2573816,
+          "Received": 80000,
+          "Checksum": 3199960000,
+          "Duplicates": 0,
+          "Missing": 0,
+          "OrderViolations": 0,
+          "Ok": true
+        },
+        {
+          "Ms": 15.3925,
+          "CpuMs": 87.147,
+          "AllocB": 2539768,
+          "Received": 80000,
+          "Checksum": 3199960000,
+          "Duplicates": 0,
+          "Missing": 0,
+          "OrderViolations": 0,
+          "Ok": true
+        },
+        {
+          "Ms": 14.8013,
+          "CpuMs": 90.617,
+          "AllocB": 2647064,
+          "Received": 80000,
+          "Checksum": 3199960000,
+          "Duplicates": 0,
+          "Missing": 0,
+          "OrderViolations": 0,
+          "Ok": true
+        }
+      ]
+    },
+    {
+      "Layer": "native",
+      "Workers": 4,
+      "Total": 160000,
+      "TimeoutMs": 0,
+      "Capacity": 2048,
+      "Samples": [
+        {
+          "Ms": 61.2474,
+          "CpuMs": 476.28,
+          "AllocB": 5899312,
+          "Received": 160000,
+          "Checksum": 12799920000,
+          "Duplicates": 0,
+          "Missing": 0,
+          "OrderViolations": 0,
+          "Ok": true
+        },
+        {
+          "Ms": 57.7245,
+          "CpuMs": 453.755,
+          "AllocB": 5774152,
+          "Received": 160000,
+          "Checksum": 12799920000,
+          "Duplicates": 0,
+          "Missing": 0,
+          "OrderViolations": 0,
+          "Ok": true
+        },
+        {
+          "Ms": 53.2656,
+          "CpuMs": 406.652,
+          "AllocB": 5520744,
+          "Received": 160000,
+          "Checksum": 12799920000,
+          "Duplicates": 0,
+          "Missing": 0,
+          "OrderViolations": 0,
+          "Ok": true
+        }
+      ]
+    },
+    {
+      "Layer": "native",
+      "Workers": 8,
+      "Total": 320000,
+      "TimeoutMs": 0,
+      "Capacity": 2048,
+      "Samples": [
+        {
+          "Ms": 118.1374,
+          "CpuMs": 977.647,
+          "AllocB": 12156080,
+          "Received": 320000,
+          "Checksum": 51199840000,
+          "Duplicates": 0,
+          "Missing": 0,
+          "OrderViolations": 0,
+          "Ok": true
+        },
+        {
+          "Ms": 91.8,
+          "CpuMs": 734.892,
+          "AllocB": 10770232,
+          "Received": 320000,
+          "Checksum": 51199840000,
+          "Duplicates": 0,
+          "Missing": 0,
+          "OrderViolations": 0,
+          "Ok": true
+        },
+        {
+          "Ms": 52.7964,
+          "CpuMs": 358.576,
+          "AllocB": 8753296,
+          "Received": 320000,
+          "Checksum": 51199840000,
+          "Duplicates": 0,
+          "Missing": 0,
+          "OrderViolations": 0,
+          "Ok": true
+        }
+      ]
+    },
+    {
+      "Layer": "rm",
+      "Workers": 1,
+      "Total": 40000,
+      "TimeoutMs": 0,
+      "Capacity": 2048,
+      "Samples": [
+        {
+          "Ms": 7.1673,
+          "CpuMs": 19.77,
+          "AllocB": 1087312,
+          "Received": 40000,
+          "Checksum": 799980000,
+          "Duplicates": 0,
+          "Missing": 0,
+          "OrderViolations": 0,
+          "Ok": true
+        },
+        {
+          "Ms": 7.5374,
+          "CpuMs": 18.348,
+          "AllocB": 1035632,
+          "Received": 40000,
+          "Checksum": 799980000,
+          "Duplicates": 0,
+          "Missing": 0,
+          "OrderViolations": 0,
+          "Ok": true
+        },
+        {
+          "Ms": 6.4263,
+          "CpuMs": 18.339,
+          "AllocB": 1193904,
+          "Received": 40000,
+          "Checksum": 799980000,
+          "Duplicates": 0,
+          "Missing": 0,
+          "OrderViolations": 0,
+          "Ok": true
+        }
+      ]
+    },
+    {
+      "Layer": "rm",
+      "Workers": 2,
+      "Total": 80000,
+      "TimeoutMs": 0,
+      "Capacity": 2048,
+      "Samples": [
+        {
+          "Ms": 19.4916,
+          "CpuMs": 86.484,
+          "AllocB": 2015152,
+          "Received": 80000,
+          "Checksum": 3199960000,
+          "Duplicates": 0,
+          "Missing": 0,
+          "OrderViolations": 0,
+          "Ok": true
+        },
+        {
+          "Ms": 20.975,
+          "CpuMs": 102.733,
+          "AllocB": 2192512,
+          "Received": 80000,
+          "Checksum": 3199960000,
+          "Duplicates": 0,
+          "Missing": 0,
+          "OrderViolations": 0,
+          "Ok": true
+        },
+        {
+          "Ms": 20.0353,
+          "CpuMs": 90.46,
+          "AllocB": 2046536,
+          "Received": 80000,
+          "Checksum": 3199960000,
+          "Duplicates": 0,
+          "Missing": 0,
+          "OrderViolations": 0,
+          "Ok": true
+        }
+      ]
+    },
+    {
+      "Layer": "rm",
+      "Workers": 4,
+      "Total": 160000,
+      "TimeoutMs": 0,
+      "Capacity": 2048,
+      "Samples": [
+        {
+          "Ms": 64.9796,
+          "CpuMs": 387.772,
+          "AllocB": 4027872,
+          "Received": 160000,
+          "Checksum": 12799920000,
+          "Duplicates": 0,
+          "Missing": 0,
+          "OrderViolations": 0,
+          "Ok": true
+        },
+        {
+          "Ms": 66.8637,
+          "CpuMs": 412.304,
+          "AllocB": 4230384,
+          "Received": 160000,
+          "Checksum": 12799920000,
+          "Duplicates": 0,
+          "Missing": 0,
+          "OrderViolations": 0,
+          "Ok": true
+        },
+        {
+          "Ms": 71.4711,
+          "CpuMs": 439.646,
+          "AllocB": 4152264,
+          "Received": 160000,
+          "Checksum": 12799920000,
+          "Duplicates": 0,
+          "Missing": 0,
+          "OrderViolations": 0,
+          "Ok": true
+        }
+      ]
+    },
+    {
+      "Layer": "rm",
+      "Workers": 8,
+      "Total": 320000,
+      "TimeoutMs": 0,
+      "Capacity": 2048,
+      "Samples": [
+        {
+          "Ms": 143.7246,
+          "CpuMs": 917.192,
+          "AllocB": 8407648,
+          "Received": 320000,
+          "Checksum": 51199840000,
+          "Duplicates": 0,
+          "Missing": 0,
+          "OrderViolations": 0,
+          "Ok": true
+        },
+        {
+          "Ms": 123.0107,
+          "CpuMs": 765.649,
+          "AllocB": 8732560,
+          "Received": 320000,
+          "Checksum": 51199840000,
+          "Duplicates": 0,
+          "Missing": 0,
+          "OrderViolations": 0,
+          "Ok": true
+        },
+        {
+          "Ms": 135.7732,
+          "CpuMs": 860.494,
+          "AllocB": 8600752,
+          "Received": 320000,
+          "Checksum": 51199840000,
+          "Duplicates": 0,
+          "Missing": 0,
+          "OrderViolations": 0,
+          "Ok": true
+        }
+      ]
+    },
+    {
+      "Layer": "vm",
+      "Workers": 1,
+      "Total": 40000,
+      "TimeoutMs": 0,
+      "Capacity": 2048,
+      "Samples": [
+        {
+          "Ms": 19.8266,
+          "CpuMs": 57.256,
+          "AllocB": 5272224,
+          "Received": 40000,
+          "Checksum": 19980000,
+          "Duplicates": 0,
+          "Missing": 0,
+          "OrderViolations": 0,
+          "Ok": true
+        },
+        {
+          "Ms": 20.0085,
+          "CpuMs": 56.884,
+          "AllocB": 5272072,
+          "Received": 40000,
+          "Checksum": 19980000,
+          "Duplicates": 0,
+          "Missing": 0,
+          "OrderViolations": 0,
+          "Ok": true
+        },
+        {
+          "Ms": 20.096,
+          "CpuMs": 57.131,
+          "AllocB": 5259872,
+          "Received": 40000,
+          "Checksum": 19980000,
+          "Duplicates": 0,
+          "Missing": 0,
+          "OrderViolations": 0,
+          "Ok": true
+        }
+      ]
+    },
+    {
+      "Layer": "vm",
+      "Workers": 2,
+      "Total": 80000,
+      "TimeoutMs": 0,
+      "Capacity": 2048,
+      "Samples": [
+        {
+          "Ms": 28.249,
+          "CpuMs": 133.867,
+          "AllocB": 8890624,
+          "Received": 80000,
+          "Checksum": 39960000,
+          "Duplicates": 0,
+          "Missing": 0,
+          "OrderViolations": 0,
+          "Ok": true
+        },
+        {
+          "Ms": 29.3334,
+          "CpuMs": 141.116,
+          "AllocB": 8802992,
+          "Received": 80000,
+          "Checksum": 39960000,
+          "Duplicates": 0,
+          "Missing": 0,
+          "OrderViolations": 0,
+          "Ok": true
+        },
+        {
+          "Ms": 35.3574,
+          "CpuMs": 166.568,
+          "AllocB": 8862032,
+          "Received": 80000,
+          "Checksum": 39960000,
+          "Duplicates": 0,
+          "Missing": 0,
+          "OrderViolations": 0,
+          "Ok": true
+        }
+      ]
+    },
+    {
+      "Layer": "vm",
+      "Workers": 4,
+      "Total": 160000,
+      "TimeoutMs": 0,
+      "Capacity": 2048,
+      "Samples": [
+        {
+          "Ms": 97.1807,
+          "CpuMs": 847.153,
+          "AllocB": 19341096,
+          "Received": 160000,
+          "Checksum": 79920000,
+          "Duplicates": 0,
+          "Missing": 0,
+          "OrderViolations": 0,
+          "Ok": true
+        },
+        {
+          "Ms": 99.2317,
+          "CpuMs": 656.178,
+          "AllocB": 17391880,
+          "Received": 160000,
+          "Checksum": 79920000,
+          "Duplicates": 0,
+          "Missing": 0,
+          "OrderViolations": 0,
+          "Ok": true
+        },
+        {
+          "Ms": 88.5765,
+          "CpuMs": 653.195,
+          "AllocB": 17388184,
+          "Received": 160000,
+          "Checksum": 79920000,
+          "Duplicates": 0,
+          "Missing": 0,
+          "OrderViolations": 0,
+          "Ok": true
+        }
+      ]
+    },
+    {
+      "Layer": "vm",
+      "Workers": 8,
+      "Total": 320000,
+      "TimeoutMs": 0,
+      "Capacity": 2048,
+      "Samples": [
+        {
+          "Ms": 168.33,
+          "CpuMs": 1189.08,
+          "AllocB": 35086888,
+          "Received": 320000,
+          "Checksum": 159840000,
+          "Duplicates": 0,
+          "Missing": 0,
+          "OrderViolations": 0,
+          "Ok": true
+        },
+        {
+          "Ms": 157.1427,
+          "CpuMs": 1023.733,
+          "AllocB": 35208656,
+          "Received": 320000,
+          "Checksum": 159840000,
+          "Duplicates": 0,
+          "Missing": 0,
+          "OrderViolations": 0,
+          "Ok": true
+        },
+        {
+          "Ms": 161.4884,
+          "CpuMs": 1044.064,
+          "AllocB": 35500120,
+          "Received": 320000,
+          "Checksum": 159840000,
+          "Duplicates": 0,
+          "Missing": 0,
+          "OrderViolations": 0,
+          "Ok": true
+        }
+      ]
+    }
+  ]
+}

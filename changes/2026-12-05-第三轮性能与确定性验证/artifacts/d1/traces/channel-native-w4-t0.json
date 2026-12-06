@@ -1,0 +1,208 @@
+{
+  "file": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/changes/2026-12-05-\u7B2C\u4E09\u8F6E\u6027\u80FD\u4E0E\u786E\u5B9A\u6027\u9A8C\u8BC1/artifacts/d1/traces/channel-native-w4-t0.nettrace",
+  "sizeBytes": 3960526,
+  "firstEventMs": 0.056666,
+  "lastEventMs": 5020.247208,
+  "spanMs": 5020.190541999999,
+  "providerEventCounts": {
+    "Microsoft-Windows-DotNETRuntime": 123423,
+    "Microsoft-DotNETCore-SampleProfiler": 46993,
+    "Provider(92f528a6-f5b8-5160-a7ee-b33da7739e29)": 1
+  },
+  "sampleCount": 46993,
+  "stackWalkCount": 0,
+  "stackDepthHistogram": [],
+  "contentionStartCount": 61068,
+  "contentionStopCount": 61068,
+  "totalContentionMs": 13479.147134,
+  "contentionByThread": [
+    {
+      "threadId": 9073130,
+      "count": 8951,
+      "totalMs": 1833.296166
+    },
+    {
+      "threadId": 9073129,
+      "count": 9016,
+      "totalMs": 1809.864884
+    },
+    {
+      "threadId": 9073128,
+      "count": 8992,
+      "totalMs": 1808.06641
+    },
+    {
+      "threadId": 9073131,
+      "count": 8951,
+      "totalMs": 1792.369025
+    },
+    {
+      "threadId": 9073127,
+      "count": 6284,
+      "totalMs": 1624.46261
+    },
+    {
+      "threadId": 9073126,
+      "count": 6330,
+      "totalMs": 1583.75283
+    },
+    {
+      "threadId": 9073125,
+      "count": 6260,
+      "totalMs": 1565.587836
+    },
+    {
+      "threadId": 9073124,
+      "count": 6283,
+      "totalMs": 1458.227665
+    },
+    {
+      "threadId": 9073117,
+      "count": 1,
+      "totalMs": 3.519708
+    }
+  ],
+  "contentionStacks": [
+    {
+      "stack": "(unavailable)",
+      "count": 61068
+    }
+  ],
+  "jitMethodCount": 309,
+  "jitIlBytes": 33582,
+  "topJitNamespaces": [
+    {
+      "ns": "InvokeStub_EventAttribute",
+      "count": 12
+    },
+    {
+      "ns": ".ctor",
+      "count": 11
+    },
+    {
+      "ns": "TryDequeue",
+      "count": 10
+    },
+    {
+      "ns": "Wait",
+      "count": 7
+    },
+    {
+      "ns": "Write",
+      "count": 6
+    },
+    {
+      "ns": "TryPeek",
+      "count": 4
+    },
+    {
+      "ns": "TryReserveCompletionIfCancelable",
+      "count": 4
+    },
+    {
+      "ns": "\u003C",
+      "count": 4
+    },
+    {
+      "ns": "UnsafeQueueUserWorkItem",
+      "count": 4
+    },
+    {
+      "ns": "Receive",
+      "count": 4
+    },
+    {
+      "ns": "Dispose",
+      "count": 4
+    },
+    {
+      "ns": "NativeTryWriteWithPolicy",
+      "count": 3
+    },
+    {
+      "ns": "Enter",
+      "count": 3
+    },
+    {
+      "ns": "Release",
+      "count": 2
+    },
+    {
+      "ns": "get_IsEmpty",
+      "count": 2
+    },
+    {
+      "ns": "\u003CRunSustainedNativeOrRm\u003Eb__0",
+      "count": 2
+    },
+    {
+      "ns": "\u003CRunSustainedNativeOrRm\u003Eb__1",
+      "count": 2
+    },
+    {
+      "ns": "IsInstanceOfClass",
+      "count": 2
+    },
+    {
+      "ns": "Exit",
+      "count": 2
+    },
+    {
+      "ns": "StelemRef",
+      "count": 2
+    }
+  ],
+  "moduleLoadCount": 10,
+  "topModules": [
+    {
+      "module": "/usr/local/share/dotnet/shared/Microsoft.NETCore.App/10.0.0/System.Memory.dll",
+      "count": 1,
+      "firstMs": 4.304833
+    },
+    {
+      "module": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/changes/2026-12-05-\u7B2C\u4E09\u8F6E\u6027\u80FD\u4E0E\u786E\u5B9A\u6027\u9A8C\u8BC1/diagnostics/bin/Release/net10.0/Old8Lang.Hosting.dll",
+      "count": 1,
+      "firstMs": 5.905291
+    },
+    {
+      "module": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/changes/2026-12-05-\u7B2C\u4E09\u8F6E\u6027\u80FD\u4E0E\u786E\u5B9A\u6027\u9A8C\u8BC1/diagnostics/bin/Release/net10.0/Old8Lang.Syntax.dll",
+      "count": 1,
+      "firstMs": 6.7995
+    },
+    {
+      "module": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/changes/2026-12-05-\u7B2C\u4E09\u8F6E\u6027\u80FD\u4E0E\u786E\u5B9A\u6027\u9A8C\u8BC1/diagnostics/bin/Release/net10.0/Old8Lang.Core.dll",
+      "count": 1,
+      "firstMs": 7.379916
+    },
+    {
+      "module": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/changes/2026-12-05-\u7B2C\u4E09\u8F6E\u6027\u80FD\u4E0E\u786E\u5B9A\u6027\u9A8C\u8BC1/diagnostics/bin/Release/net10.0/Old8Lang.Runtime.dll",
+      "count": 1,
+      "firstMs": 9.833708
+    },
+    {
+      "module": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/changes/2026-12-05-\u7B2C\u4E09\u8F6E\u6027\u80FD\u4E0E\u786E\u5B9A\u6027\u9A8C\u8BC1/diagnostics/bin/Release/net10.0/Old8Lang.Interpreter.dll",
+      "count": 1,
+      "firstMs": 11.1035
+    },
+    {
+      "module": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/changes/2026-12-05-\u7B2C\u4E09\u8F6E\u6027\u80FD\u4E0E\u786E\u5B9A\u6027\u9A8C\u8BC1/diagnostics/bin/Release/net10.0/Old8Lang.Observability.dll",
+      "count": 1,
+      "firstMs": 11.8735
+    },
+    {
+      "module": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/changes/2026-12-05-\u7B2C\u4E09\u8F6E\u6027\u80FD\u4E0E\u786E\u5B9A\u6027\u9A8C\u8BC1/diagnostics/bin/Release/net10.0/Old8Lang.VirtualMachine.dll",
+      "count": 1,
+      "firstMs": 13.061125
+    },
+    {
+      "module": "/usr/local/share/dotnet/shared/Microsoft.NETCore.App/10.0.0/System.Threading.Channels.dll",
+      "count": 1,
+      "firstMs": 13.929666
+    },
+    {
+      "module": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/changes/2026-12-05-\u7B2C\u4E09\u8F6E\u6027\u80FD\u4E0E\u786E\u5B9A\u6027\u9A8C\u8BC1/diagnostics/bin/Release/net10.0/Old8Lang.Concurrency.dll",
+      "count": 1,
+      "firstMs": 14.7325
+    }
+  ]
+}

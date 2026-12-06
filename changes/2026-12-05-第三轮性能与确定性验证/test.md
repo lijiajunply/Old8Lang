@@ -472,3 +472,196 @@ done
 ### 10.8 对象聚合分支的取舍
 
 C2 设计把 IL 对象聚合与闭包工厂拆开评估。对象聚合在本轮未实施独立发射候选，依据如下：A2 与本次冻结复测中，`ObjectFieldAndMethod_20k` 的 IL 热执行中位 0.0935→0.0864 ms、`ObjectCreateAndField_10k` 0.0797→0.0789 ms、`PolymorphicDispatch_10k` 0.1627→0.1539 ms，分配分别为固定 2,616 B、242,576 B（约 24 B/对象）与 2,624 B，C2 前后完全一致。IL 已直接发射 `newobj` 与字段读写，剩余成本是对象实例本身与动态分派；在没有可靠类型贯通/别名证据、且不改变对象布局与语义的前提下，没有可提出 ≥15% 的候选假设。按设计“剖析缺乏证据时交付否决记录、不强加新 IR/逃逸分析管线”处理，不以未实施的优化计入收益；IL 后端“至少一项证据充分的候选实验”由闭包工厂满足。
+
+## 11. 实施记录（2026-12-06）：D1 共享 Channel 三层等价与归因
+
+### 11.1 环境、探针与命令
+
+- 主机：macOS 27.2.1 arm64（Apple M4，10 逻辑 CPU），.NET runtime 10.0.0；Release 构建。
+- 探针：`diagnostics/ChannelWork.cs`（矩阵、唯一 ID 校验、延迟、边界、持续负载）、`diagnostics/TraceWork.cs`（EventPipe 采样/争用、ETLX 栈解析）。
+- 命令（均在仓库根执行，`D=changes/2026-12-05-第三轮性能与确定性验证`）：
+  - `dotnet $D/diagnostics/bin/Release/net10.0/Diagnostics.dll channel-validation $D/artifacts/d1/channel-validation.json`
+  - `... channel-matrix $D/artifacts/d1/channel-matrix.json`
+  - `... channel-latency $D/artifacts/d1/channel-latency.json`
+  - `... channel-edge $D/artifacts/d1/channel-edge.json`
+  - `... channel-trace $D/artifacts/d1/traces native 4 5 0`；`rm 4 5 0`；`rm 4 5 -1`；`vm 4 4 0`
+  - `... trace-summary <nettrace> <out>.json`；`... trace-stacks <nettrace> <out>.stacks.json`
+  - `... channel-load <native|rm|vm> 4 <seconds> <wait>`，外层 `/usr/bin/time -p`，输出保存为 `artifacts/d1/throughput-*.txt`
+  - macOS 外部采样：`/usr/bin/sample <pid> 15 1 -file artifacts/d1/sample-<layer>-load.txt`
+- 三层：native = `System.Threading.Channels.Channel<object>`；rm = `ResourceManager` 有界通道；vm = Old8Lang VM 中的 `Channel*` 全局函数。
+- 有界通道容量统一 2048，`FullMode=Wait`、`SingleReader/SingleWriter=false`、`AllowSynchronousContinuations=true`（与 `ResourceManager.CreateBoundedChannel` 一致）。
+- trace 工具链：`Microsoft.Diagnostics.NETCore.Client 0.2.510501` + `Microsoft.Diagnostics.Tracing.TraceEvent 3.2.0`；EventPipe 配置 `Microsoft-Windows-DotNETRuntime:0x40000018:5,Microsoft-DotNETCore-SampleProfiler:0x0:5`（Jit|Loader|Contention|Threading|Stack）。EventPipe 丢弃事件计数不可得，完整性以 contention start/stop 数量相等、ETLX 栈解析 100% 与原始 trace 大小作为旁证，未把“无丢弃”写成保证。
+
+### 11.2 等价与正确性（唯一消息 ID）
+
+10 个校验单元全部通过；另补 VM 4×50,000=200,000 的大规模单元。消息带唯一自增 ID，逐条记录重复/缺失，单 writer 场景校验先进先出顺序，多 writer 不断言跨 writer 全局顺序：
+
+| 层 | workers | 消息数 | timeoutMs | 收到 | 重复 | 缺失 | 单 writer 顺序 | 结果 |
+|---|---|---|---|---|---|---|---|---|
+| native | 1 | 1,000 | 0 | 1,000 | 0 | 0 | preserved | 通过 |
+| native | 4 | 1,000 | 0 | 1,000 | 0 | 0 | not-applicable（不断言全局顺序） | 通过 |
+| native | 1 | 40,000 | 0 | 40,000 | 0 | 0 | preserved | 通过 |
+| rm | 1 | 1,000 | 0 | 1,000 | 0 | 0 | preserved | 通过 |
+| rm | 4 | 1,000 | 0 | 1,000 | 0 | 0 | not-applicable | 通过 |
+| rm | 1 | 40,000 | 0 | 40,000 | 0 | 0 | preserved | 通过 |
+| vm | 1 | 1,000 | 0 | 1,000 | 0 | 0 | preserved | 通过 |
+| vm | 4 | 1,000 | 0 | 1,000 | 0 | 0 | preserved（按 writer 校验） | 通过 |
+| vm | 1 | 40,000 | 0 | 40,000 | 0 | 0 | preserved | 通过 |
+| vm | 4 | 1,000 | 10 | 1,000 | 0 | 0 | preserved | 通过 |
+| vm | 4 | 200,000 | 0 | 200,000 | 0 | 0 | preserved（按 writer 校验） | 通过（mod-1000 校验和 99,900,000） |
+
+校验和全部匹配（1k=499,500；40k=799,980,000；VM 200k 见下）。证据：`artifacts/d1/channel-validation.json`。VM 200k 单独在 `artifacts/d1/channel-vm-large.json`：脚本的 int32 原子累加在 200k 会溢出，故校验和改为 `sum(v % 1000)`（期望 99,900,000），唯一性/缺失/顺序仍由完整 ID 列表逐条校验；结果 200,000 条、0 重复、0 缺失、0 顺序违规，3 个样本均 `Ok`。
+
+### 11.3 开销：单线程、并发、超时与延迟
+
+`channel-matrix.json` 每格 5 个样本取中位（200k 各格与 VM 200k 为 3 个样本；同进程内重复，不含进程启动）：
+
+| 层 | workers | 消息数 | timeoutMs | 墙钟中位 (ms) | CPU 中位 (ms) | 分配中位 (KB) |
+|---|---|---|---|---|---|---|
+| native | 1 | 40,000 | 0 | 2.677 | 7.305 | 1,062.6 |
+| native | 2 | 40,000 | 0 | 7.153 | 40.627 | 1,243.0 |
+| native | 4 | 40,000 | 0 | 13.139 | 94.731 | 1,276.3 |
+| native | 8 | 40,000 | 0 | 11.176 | 71.330 | 1,114.0 |
+| native | 4 | 200,000 | 0 | 42.193 | 214.907 | 5,112.9 |
+| native | 4 | 40,000 | 10 | 7.991 | 44.878 | 1,107.1 |
+| native | 4 | 40,000 | -1 | 7.721 | 50.994 | 1,148.7 |
+| rm | 1 | 40,000 | 0 | 5.680 | 14.512 | 1,043.9 |
+| rm | 2 | 40,000 | 0 | 9.543 | 40.036 | 989.8 |
+| rm | 4 | 40,000 | 0 | 16.008 | 92.609 | 1,017.4 |
+| rm | 8 | 40,000 | 0 | 20.246 | 114.220 | 998.5 |
+| rm | 4 | 200,000 | 0 | 87.444 | 539.971 | 4,975.0 |
+| rm | 4 | 40,000 | 10 | 17.039 | 91.207 | 1,016.0 |
+| rm | 4 | 40,000 | -1 | 16.987 | 100.722 | 1,138.7 |
+| vm | 1 | 40,000 | 0 | 20.717 | 57.823 | 4,982.5 |
+| vm | 2 | 40,000 | 0 | 14.493 | 62.853 | 4,132.6 |
+| vm | 4 | 40,000 | 0 | 23.661 | 197.368 | 4,402.9 |
+| vm | 8 | 40,000 | 0 | 23.350 | 193.634 | 4,242.1 |
+| vm | 4 | 40,000 | 10 | 23.208 | 170.165 | 4,238.9 |
+| vm | 4 | 40,000 | -1 | 23.301 | 182.946 | 4,314.0 |
+| vm | 4 | 200,000 | 0 | 118.772 | 997.228 | 22,111.1 |
+
+- 单线程 40k：RM 比 native 多约 3.0 ms（75 ns/条）；200k 时差距扩大到 45.3 ms（226 ns/条）。2/4/8 workers 时 RM 分别慢约 33%/22%/81%，并发越高差距越大；VM 单层约 0.5–0.6 µs/条（含字节码分派与装箱；200k/4 workers 的 3 个样本为 115.6/118.8/136.6 ms），不与 native/RM 直接横比。
+- 持续 5 s、4 生产者 × 4 消费者（`throughput-*.txt`，轮换间隔为机器负载条件下的实测）：native 轮询 22,942,548 条 / 5.04 s = 4.55M/s；RM 轮询 12,149,473 / 5.03 s = 2.42M/s（native/RM ≈ 1.88×）；RM 阻塞等待（timeout=-1）三次为 13,648,543 / 12,857,514 / 12,633,719（2.71/2.56/2.51M/s，中位 2.56M/s）。15 s 采样日志：native 64,566,642 / 15 s，RM 31,548,008 / 15 s，均零丢弃。
+- 延迟分布（40k 消息、无界通道、单消费者，7 个样本去掉第 0 个热身，取中位）：native p50 0.7 µs、p90 38.1 µs、p99 53.9 µs；RM p50 2.9 µs、p90 29.3 µs、p99 48.3 µs。p50 差异与每次调用的句柄校验/包装一致，p90/p99 由调度噪声主导。VM 未单独做逐条延迟百分位：VM 脚本无高精度时钟，矩阵与空轮询已覆盖每调用开销（空轮询 200,000 次 / 144.7 ms = 0.72 µs/次）。
+- 空队列 timeout=0 紧轮询 500 ms：native 25,785,719 次（19.4 ns/次），RM 12,529,648 次（39.9 ns/次），两者 CPU 均接近 500 ms（紧循环）。
+- 空队列 timeout=10 ms 重复调用：native 49 次 / 504.5 ms、CPU 7.97 ms（1.6%）；RM 49 次 / 504.2 ms、CPU 6.67 ms（1.3%）。即短超时 SpinWait 的 CPU 占用很低，这一点不能反推“应整体改成阻塞等待”。
+- 满队列 `TrySend` timeout=0：native 100k 次全 false / 19.4 ms，RM 100k 次全 false / 11.4 ms；timeout=10 ms：两者各 50 次全 false，单次约 10.21–10.36 ms，wall 510.8/518.3 ms。
+
+弱扩展（每 worker 固定 40,000 条，总量随 workers 增长；3 个样本取中位，`channel-scaling.json`，VM 校验和用 `sum(v%1000)`）：
+
+| 层 | workers | 总量 | µs/条 | CPU 中位 (ms) | 分配中位 (KB) |
+|---|---|---|---|---|---|
+| native | 1 | 40,000 | 0.071 | 8.271 | 1,091.0 |
+| native | 2 | 80,000 | 0.192 | 87.147 | 2,513.5 |
+| native | 4 | 160,000 | 0.361 | 453.755 | 5,638.8 |
+| native | 8 | 320,000 | 0.287 | 734.892 | 10,517.8 |
+| rm | 1 | 40,000 | 0.179 | 18.348 | 1,061.8 |
+| rm | 2 | 80,000 | 0.250 | 90.460 | 1,998.6 |
+| rm | 4 | 160,000 | 0.418 | 412.304 | 4,054.9 |
+| rm | 8 | 320,000 | 0.424 | 860.494 | 8,399.2 |
+| vm | 1 | 40,000 | 0.500 | 57.131 | 5,148.5 |
+| vm | 2 | 80,000 | 0.367 | 141.116 | 8,654.3 |
+| vm | 4 | 160,000 | 0.607 | 656.178 | 16,984.3 |
+| vm | 8 | 320,000 | 0.505 | 1,044.064 | 34,383.5 |
+
+弱扩展与固定总量的强扩展结论一致：每消息成本随并发上升（native 0.07→0.36 µs、RM 0.18→0.42 µs，8 workers 时受调度波动略回落），RM 与 native 的差距不是固定包装成本，而是随争用放大；VM 在 ≥2 workers 时每消息 0.37–0.61 µs，主要仍由字节码分派与自身同步构成。12 格全部 `Ok`。
+
+边界语义（`channel-edge.json`）：
+
+| 场景 | native | rm | vm |
+|---|---|---|---|
+| 空队列 timeout=0 | 立即 false，不阻塞 | 立即 false，不阻塞 | 立即 null/失败，200k 次 144.7 ms |
+| close 唤醒阻塞接收者 | 14.77 ms 内返回 closed | 1.27 ms 内返回 closed | 未单独测（同路径） |
+| close 唤醒阻塞发送者 | 0.46 ms，ChannelClosedException | 0.28 ms，ChannelClosedException | 未单独测（同路径） |
+| 第二次 close | ChannelClosedException | ChannelClosedException | — |
+| Dispose 后再操作 | —（native 不暴露 ID 语义） | `ArgumentException: Channel ID 8 不存在`（收发均抛） | 新操作按已删除 ID 处理 |
+| Dispose 时已有阻塞接收者 | 1500 ms 内不返回，仍阻塞 | 1500 ms 内不返回，仍阻塞 | 消费者在 Dispose 后仍存活 |
+| 满队列 timeout=10 ms 的 50 次 TrySend | 全部 false，约 10.21 ms/次 | 全部 false，约 10.36 ms/次 | 矩阵 t=10 无超时失败 |
+
+Dispose/Close 生命周期事实：资源 ID 由 `Interlocked.Increment` 生成、不复用；`CloseChannel` 完成 writer 并唤醒阻塞读写；`DisposeChannel` 仅从 `Channels`/`ResourceTypes` 移除条目，不完成底层通道，因此已阻塞的接收者不会被释放。该行为属于“Dispose ≠ Close”的现状语义，但对“消费者阻塞期间被 Dispose”的脚本会造成永久等待，风险已登记 `changes/Todo.md`，D1 未改产品代码。
+
+阻塞等待补充证据：native 基线使用与 `ResourceManager` 相同的 `AllowSynchronousContinuations=true` 有界通道，`WriteAsync(...).AsTask().GetAwaiter().GetResult()` 在 5 s 持续负载下 3/3 次在 0.95–2.49 s 内以 `ArgumentOutOfRangeException`（`ValueTaskSourceAsTask` 状态异常，栈顶 `BoundedChannelWriter.TryWrite`）崩溃（`throughput-native-w4-t-1*.txt`，未删除）；同一时段 RM 阻塞路径 3/3 通过（12.6–13.6M 条）。这说明“整体改用阻塞等待”既没有稳定收益证据，还引入未定位的异步基础设施风险；阻塞写入的共享通道风险已登记 Todo，未在本轮修复。
+
+### 11.4 采样与争用栈归因
+
+EventPipe 5 s（VM 4 s）持续负载，`Microsoft-Windows-DotNETRuntime`（Jit/Loader/Contention/Threading/Stack）+ `SampleProfiler`；原始栈由 ETLX 转换解析：
+
+| 层 | 持续负载 | 争用事件数 | 争用累计时长 (ms) | CPU 样本 | 栈解析 | 主要叶帧与路径 |
+|---|---|---|---|---|---|---|
+| native | 4×4，5 s | 61,068 | 13,479 | 46,993 | 100% | `Monitor.Enter_Slowpath` 58,381；34,414 在 harness 读循环的 `TryRead` 内联路径，23,967 在 `NativeTryWriteWithPolicy` |
+| rm | 4×4，5 s | 39,671 | 8,948 | 52,890 | 100% | `Monitor.Enter_Slowpath` 37,740；19,325 直接位于 `ResourceManager.TryReceiveChannel`，18,411 位于 `TrySendChannel` |
+| rm | 4×4，5 s，timeout=-1 | 34,993 | 9,446 | 59,885 | 未转 ETLX | 阻塞等待并未减少争用事件量级 |
+| vm | 4×4，4 s | 37,870 | 7,675 | 55,422 | 100% | 19,953 在 `TryReceiveChannel` ← `ChannelTryReceiveFunction` ← `ExecuteCallInstruction`；13,571 在发送路径 ← `ExecuteControlFlowOperation` |
+
+- RM 的争用可直接归因到 `ResourceManager.TrySendChannel`/`TryReceiveChannel` 自身的通道操作（叶帧中约 51% 来自接收、49% 来自发送）；native 的争用同样来自通道内部锁，但调用点由 harness 内联，不是产品包一层。VM 的接收争用栈明确经过 `ChannelTryReceiveFunction`，说明 VM 开销中通道争用与字节码分派叠加。
+- macOS `sample` 15 s 叶帧（托管帧显示为 `???`，属平台符号限制）：native `__psynch_cvwait` 29,665、`EnterObjMonitorHelperSpin` 7,212、`mach_absolute_time` 978；rm `__psynch_cvwait` 25,618、`EnterObjMonitorHelperSpin` 9,314、`mach_absolute_time` 2,537、`clock_gettime` 191；vm `__psynch_cvwait` 42,077、`EnterObjMonitorHelperSpin` 5,637、`mach_absolute_time` 828。`mach_absolute_time`/`clock_gettime` 的 RM 增量与 SpinWait 截止时间检查一致；`EnterObjMonitorHelperSpin` 增量与 RM 的 Monitor 竞争一致。托管 CPU 叶帧无法在此平台解析，CPU 侧归因标注为部分完成；争用/等待侧归因完整。
+- 4 workers、5 s 时 RM 争用累计 8.9 s 分布在多个线程，不能与 5 s 墙钟直接相除；每消息成本以 §11.3 的矩阵与吞吐表为准，争用事件数只用于路径归因。
+
+### 11.5 D1 结论与边界
+
+- 三层在 1k/40k/200k、1/2/4/8 workers、timeout 0/10/-1、关闭/重复关闭/Dispose 后操作等场景下行为等价或差异已明确；唯一消息 ID 无重复/缺失，单 writer 顺序保持。
+- 性能差异可归因：RM 的空/满队列操作叠加了句柄查找与包装，持续并发下主要是 `ResourceManager` 自身的 Monitor 竞争；强/弱扩展均显示差距随并发放大而非固定包装成本，VM 成本以字节码分派与装箱为主。短超时 SpinWait 的 CPU 占用约 1.3%–1.6%，不作为整体改阻塞/改轮询的理由。
+- 归因完整度：争用与等待栈完整（ETLX 解析 100%）；CPU 采样在 macOS 上缺少托管符号，标注为部分完成。测量仅覆盖单一 arm64 macOS 主机；跨平台栈不可得时保留延期说明，不写成已确定根因。
+
+## 12. 实施记录（2026-12-06）：D2 启动边界、JIT/加载与初始化
+
+### 12.1 进程级轮换（进程创建→退出）
+
+`diagnostics/startup_rotate.py` 对 7 个入口做 7 轮确定性乱序（第 0 轮为热身，不计中位），另有 4 个环境变量诊断变体各 3 轮；`--version`/`-s`/`-f`/`-il`/`-vm`/`-execute` 均校验期望标记，minimal 为无 Old8Lang 依赖的对照程序。证据：`artifacts/d2/startup-rotation.json`。
+
+| 入口 | 首个样本 (ms) | 后续 6 轮中位 (ms) | 最小/最大 (ms) | 相对 minimal |
+|---|---|---|---|---|
+| minimal（对照） | 25.498 | 25.286 | 24.201 / 26.066 | — |
+| `--version` | 32.613 | 32.941 | 32.670 / 34.098 | +7.7 |
+| `-s` | 74.514 | 73.623 | 73.420 / 74.960 | +48.3 |
+| `-f` | 143.193 | 139.109 | 136.901 / 139.957 | +113.8 |
+| `-il` | 130.612 | 127.540 | 125.624 / 128.993 | +102.3 |
+| `-vm` | 123.474 | 119.668 | 118.721 / 120.383 | +94.4 |
+| `-execute`（预编译 .o8c） | 83.362 | 81.160 | 80.582 / 83.158 | +55.9 |
+
+- 首个样本与后续中位的差异在 −0.3~+4.1 ms（`--version` 的首个样本反而低 0.3 ms），属于页缓存/工作集已热的条件下的小幅首跑差异；无 root 权限，未执行缓存清空，因此“冷页缓存启动”未测，不把首跑差值当作冷启动结论。
+- 预编译 `-execute`（81.2 ms）比 `-vm`（119.7 ms）少约 38.5 ms，主要是省去解析/字节码编译；但仍高于 `-s`，因为要加载运行时并执行程序。`-compile` 生成本次 `tiny.o8c` 的独立进程为 102.8 ms。
+- 环境变量诊断（只作归因，不计产品收益）：`DOTNET_TieredCompilation=0` 使 `-s` 中位 73.6→123.6 ms、`-f` 139.1→194.7 ms；`DOTNET_ReadyToRun=0` 使 `-s` 73.6→186.1 ms、`-f` 139.1→317.7 ms。R2R 与分层编译对当前启动是实质性有利条件，不能作为产品优化手段，也不以关闭它们换取测量结论。
+
+### 12.2 模块加载、JIT 与方法归因
+
+EventPipe 启动 trace 的绝对墙钟高于普通轮换（syntax 128.9 ms、interpret 231.7 ms），只用于段内排序。证据：`artifacts/d2/{syntax,interpret}-trace.nettrace`、`*.summary.json`。
+
+- 加载：CoreLib 9.8 ms；`Old8Lang.App.dll` 26.9 ms，随后 Hosting/Modules/Compiler/Runtime/Syntax/Interpreter/VM/Core 在 27.0–28.9 ms 间加载；`System.Reflection.Emit.ILGeneration` 29.2 ms；五个官方模块程序集 `Old8LangLib`/`NetLib`/`MachineLearningLib`/`SerializationLib`/`DatabaseLib` 在 29.61–30.17 ms 间加载（自身窗口约 0.56 ms，含 ILGeneration 的前置窗口约 1.0 ms）。本次 trace 共 31（syntax）/33（interpret）个模块加载事件。
+- JIT（syntax）：477 个方法、43,554 IL 字节，首个 13.5 ms、最后 95.3 ms；10 ms 分桶在 40–70 ms 最密集（12.4/8.8/12.2 KB）。tokenizer `TokenizeWithDirectivesAndDocs` 45.7 ms（4,702 IL），`StatementParser.ParseStatement` 58.6 ms（3,522 IL），`ExpressionParser` 58.0 ms，`PrimaryParser.ParsePrimary` 62.7 ms（2,202 IL），`FunctionParser` 57.9 ms。即 `-s` 的主要可归因段是解析器首次 JIT + 解析，而不是模块注册。
+- JIT（interpret）：1,765 个方法、89,719 IL 字节，15.2–161.7 ms；80–90 ms 与 140–160 ms 两个密集段，后者（284+621 个方法）对应解释执行第一次进入 `InterpreterVisitor.VisitInstance`（3,622 IL，86.2 ms）、`VisitOperation`（3,405 IL，84.3 ms）与 `InstanceMethodInitializer.Initialize`（3,341 IL，143.3 ms）。`-f` 相对 `-s` 增加的约 65 ms 主要是 visitor/实例方法的首次 JIT 与执行。
+- 采样：syntax 57 个、interpret 109 个 CPU 样本；样本级托管叶帧在 macOS 上不可解析，JIT 事件本身不带托管栈，故方法排序以 JIT 事件（方法名 + IL 大小 + 时间）为准，不声称“JIT 栈”已获得。
+
+### 12.3 进程内阶段拆分、热解析与多宿主隔离
+
+`Diagnostics.dll startup-inproc` 在同一进程内跑 3 遍完整链路（`artifacts/d2/startup-inproc.json`，runtime 10.0.0，非 Server GC）。JSON 记录的是每遍自 `Stopwatch` 起的累计毫秒，下表换算为阶段增量：
+
+| 迭代 | builder 创建 | 模块注册 | host 构建 | install | 解释器创建 | parse | 字节码编译 | VM 执行 | IL 编译 | IL 执行 | 总时长 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 1.749 ms | 6.025 ms | 0.019 ms | 0.154 ms | 5.691 ms | 20.680 ms | 14.317 ms | 43.605 ms | 39.435 ms | 3.086 ms | 134.902 ms |
+| 1 | 0.040 ms | 0.017 ms | 0.000 ms | 0.001 ms | 0.017 ms | 0.127 ms | 0.105 ms | 5.624 ms | 1.289 ms | 0.244 ms | 7.465 ms |
+| 2 | 0.040 ms | 0.008 ms | 0.000 ms | 0.000 ms | 0.015 ms | 0.093 ms | 0.060 ms | 5.592 ms | 0.639 ms | 0.224 ms | 6.671 ms |
+
+- 第 0 遍的模块注册阶段 6.03 ms（另有 builder 创建 1.75 ms）包含 `OfficialModules.RegisterAll` 路径的首次 JIT/静态初始化；第 2–3 遍仅 0.008–0.017 ms。模块程序集加载窗口（见 §12.2）约 0.56–1.0 ms，说明“惰性汇编”可节省的上限很小，不能覆盖注册路径的一次性 JIT。
+- 热解析：同一进程第 2–3 遍 `parse` 0.093–0.127 ms，说明解析器热路径本身很轻；重复 `-s` 的 73.6 ms 主要不是解析算法，而是进程启动、程序集加载与首次 JIT。由此不提出“解析结果缓存”候选（语义与失效风险不对等）。
+- 与先前约 1.8 ms 的模块注册估计相比，本次首遍注册为 6.03 ms（含首次 JIT/静态初始化）、热态 0.008–0.017 ms；按本次实测记录，不据此预设惰性汇编的收益。
+- 进程内分解只用于相对定位，不复用为 CLI 总时长的加法模型：`startup-inproc` 的总时长包含 Diagnostics 自身的加载/首次 JIT，与 §12.1 的进程墙钟入口不可相加或相互替代。
+- 多宿主隔离：`Old8Lang.Tests/Architecture/HostModuleIsolationTests` 11/11 通过（2026-12-06 复跑，263 ms）。覆盖三种后端只看到自己宿主的模块目录、两个非空宿主互不可见、自定义模块不泄漏到其他宿主或进程默认、宿主实例不绑定进程默认目录、闭包与生成器体保留宿主目录。未发现跨宿主重复初始化或共享状态污染。
+
+### 12.4 D2 结论与边界
+
+- 启动成本分段明确：host 启动与程序集加载约 25–30 ms（对照 minimal 25.3 ms，`--version` 仅多 7.7 ms），`-s` 的主要增量是解析器首次 JIT（约 30–70 ms 段），`-f/-il/-vm` 的增量是各自后端与 visitor/实例方法的首次 JIT。预编译执行省去约 38.5 ms。
+- 候选判定：没有达到“对总时长有实质影响”的惰性/去重初始化片段。五套官方模块 DLL 的加载窗口约 0.56 ms（含 ILGeneration 约 1.0 ms），模块注册热态 0.008–0.017 ms，均不足以支撑产品改动；解析器 JIT 与后端 JIT 不能在不改变部署/R2R 策略的前提下局部省略。因此 D2 不实施产品代码变更；环境变量实验只作诊断证据。
+- 限制：仅一台 arm64 macOS、单版本运行时；无法清空 OS 页缓存；CPU 样本的托管帧未解析；EventPipe 抬高绝对墙钟。上述限制已在此写明，不把部分归因写成完整根因。
+
+## 13. D 线决策汇总
+
+| 候选 | 证据 | 决策 |
+|---|---|---|
+| D1-1 按执行缓存已验证的 Channel 句柄 | 空轮询 native 19.4 ns vs RM 39.9 ns；单线程 40k 差约 75 ns/条；4/8 workers 的差距主要来自 `TrySend/TryReceive` 的 Monitor 争用（§11.4），强/弱扩展下每消息成本随并发上升（§11.3）；`ResourceManager` 目前是进程级静态字典，执行级缓存需要生命周期/清理钩子；ID 不复用，`Close` 完成 writer，`Dispose` 只移除条目 | 延期。收益上限受争用主导，未证明能跨层缩小差距；实施前需先设计执行域所有权，确保已 Dispose 句柄不可用、无永久强引用、LastAccess 仍更新，并覆盖空/满/超时/关闭/取消回归（当前公共 Channel API 无取消参数） |
+| D1-2 减少重复类型包装/装箱 | VM 与 RM 在 trace 条件下仅约 8% 差距，VM 成本以字节码分派为主；无 ≥15% 的稳定证据 | 否决。不满足冻结收益门槛，且会触及动态值语义 |
+| D1-3 整体改为等价阻塞等待 | RM 阻塞 2.51–2.71M/s vs 轮询 2.42M/s（约 +6%，未达门槛）；timeout>0 仍需定时/超时语义；native 阻塞写入 3/3 次崩溃于 `ValueTaskSourceAsTask`（§11.3） | 否决。保留现有 timeout=0 非阻塞、timeout<0 阻塞、timeout>0 SpinWait 的语义；共享通道阻塞写入风险另案排查 |
+| D2-1 模块惰性加载/避免重复初始化 | 五套官方模块 DLL 加载窗口约 0.56 ms（含 ILGeneration 约 1.0 ms）；注册热态 0.008–0.017 ms；多宿主隔离 11/11 通过；热解析 0.093–0.127 ms | 否决（无实质收益）。不引入惰性描述符或宿主级缓存 |
+| D2-2 解析结果缓存 | 热解析 0.093–0.127 ms；`-s` 主要由进程启动与首次 JIT 构成 | 否决。语义/失效风险与收益不对等 |
+
+D 线出口：D1、D2 均完成归因，候选逐项给出实施/延期/否决结论；本轮不产生产品代码与公开 API 变更，因此不更新 CHANGELOG。未解决项（Dispose 不唤醒阻塞接收者、共享通道阻塞写入的 `ValueTaskSourceAsTask` 异常、跨平台托管 CPU 栈不可得）登记 `changes/Todo.md` 并在 §11.3/§11.4/§12.4 写明风险边界。A3 仍未开始，本轮不以 D 的诊断结果替代最终功能/性能门禁与 30 分钟 soak。
