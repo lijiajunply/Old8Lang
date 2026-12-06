@@ -193,6 +193,9 @@ Old8Lang.Syntax（语法节点 + 解析器）→ Old8Lang.Core（源位置、诊
 | 语言特性清单 | [LANGUAGE_FEATURES](Docs/LANGUAGE_FEATURES.md) | 特性总览 |
 | 语法/API 变更史 | [CHANGELOG](Docs/CHANGELOG.md) | 只收语法与 API（规则见上文） |
 | 待办与已知缺口 | [Todo.md](changes/Todo.md)、[ROADMAP](Docs/ROADMAP.md) | 未完成项与方向 |
+| 弃元与变量删除开发计划（2026-12-06） | [需求](changes/2026-12-06-弃元与变量删除/spec.md)、[设计](changes/2026-12-06-弃元与变量删除/design.md)、[计划](changes/2026-12-06-弃元与变量删除/plan.md)、[任务](changes/2026-12-06-弃元与变量删除/task.md)、[测试](changes/2026-12-06-弃元与变量删除/test.md) | C# 风格弃元、del 绑定失效与恢复、三后端分阶段验收；尚未实现 |
+| 第三轮优化成果与后续方向（2026-12-06） | [第三轮综合评估](changes/2026-12-05-第三轮性能与确定性验证/assessment.md) | 成功与回退候选、A3 横向、第四轮后证据边界及后续优先级 |
+| 第五轮性能再验收与编译生命周期 | [设计](changes/2026-12-06-第五轮性能再验收与编译生命周期/design.md)、[实施计划](changes/2026-12-06-第五轮性能再验收与编译生命周期/plan.md) | 当前树复测、重复编译所有权、VM/应用闭包、await与远程证据 |
 | 全部文档地图 | [Docs/README.md](Docs/README.md) | 完整索引 |
 
 表里没有的问题：先看 [Docs/README.md](Docs/README.md) 找到对应文档，再回到上表的读法。**新写文档时同步在本表补一行**，否则等于没写。
