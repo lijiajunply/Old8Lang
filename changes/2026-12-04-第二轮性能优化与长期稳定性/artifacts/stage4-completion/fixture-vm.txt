@@ -1,6 +1,0 @@
-stage4 collections PASS
-------------------
-Parser Build Time : 184.9637ms
-Bytecode Compile Time : 20.2848ms
-VM Execution Time : 62.5515ms
-Total : 267.79999999999995ms

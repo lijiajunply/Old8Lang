@@ -1,6 +1,0 @@
-load layer=rm workers=4 seconds=5 timeout=-1 pid=3129
-sustained layer=rm workers=4 sent=13648543 received=13648543 dropped=0
-load done rounds=13648543
-real 5.04
-user 26.84
-sys 1.35

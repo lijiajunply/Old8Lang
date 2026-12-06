@@ -1,6 +1,0 @@
-load layer=vm workers=4 seconds=8 timeout=0 pid=2988
-12800000
-load done rounds=12800000
-real 6.14
-user 36.97
-sys 2.50

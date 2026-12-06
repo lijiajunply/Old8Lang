@@ -1,6 +1,0 @@
-load layer=native workers=4 seconds=5 timeout=0 pid=2822
-sustained layer=native workers=4 sent=22942548 received=22942548 dropped=0
-load done rounds=22942548
-real 5.04
-user 26.21
-sys 0.56
