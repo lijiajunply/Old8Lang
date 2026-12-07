@@ -1,0 +1,5 @@
+// concurrency 必须大于 0
+xs <- [1, 2, 3]
+seq <- ParallelMap(xs, async (x) -> x, 0, 2, true)
+PrintLine("不应到达")
+// error

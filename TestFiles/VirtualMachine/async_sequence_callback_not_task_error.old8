@@ -1,0 +1,6 @@
+// 异步数据流回调必须返回任务：普通函数作为回调应报错
+xs <- [1, 2, 3]
+seq <- ParallelMap(xs, (x) -> x * 2, 2, 2, true)
+list <- await ToListAsync(seq)
+PrintLine(list)
+// error

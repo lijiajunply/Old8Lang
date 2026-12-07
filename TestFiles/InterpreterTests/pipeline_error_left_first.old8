@@ -1,0 +1,17 @@
+// 左侧先求值且一旦失败，右侧目标与显式参数都不得求值
+func mark(label:string) -> int {
+    PrintLine(label)
+    return 0
+}
+
+func boom() -> int {
+    throw "boom"
+}
+
+func sink(a:int, b:int) -> int {
+    PrintLine("sink")
+    return a + b
+}
+
+boom() |> sink(mark("argument"))
+// error

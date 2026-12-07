@@ -1024,6 +1024,8 @@ public partial class VirtualMachine : IVirtualMachine
                         MaybePauseOnException(exceptionValue, frame, instruction);
                         if (TryHandleExceptionInline(exceptionValue, frame, function))
                         {
+                            // 已交给本帧 catch，探测阶段执行过的 finally 不再由慢路径消费
+                            frame.InlineExecutedFinallyStarts = null;
                             ip = frame.IP;
                             continue;
                         }
@@ -1051,15 +1053,48 @@ public partial class VirtualMachine : IVirtualMachine
                             }
                         }
 
-                        frame.LeftReturnValue = true;
+                        // 热路径不逐指令回写 frame.IP，异常表仍按 ip 定位，先同步再展开 finally。
+                        // 待返回值先弹出由 pending 携带：finally 内 return/throw 不会把值残留在共享栈上。
+                        frame.IP = ip;
+                        var pending = new PendingReturnState { HasValue = true, Value = stack.Pop() };
+                        if (function.ExceptionTable.Count > 0 &&
+                            !ExecuteFinallyBlocksForReturn(frame, function, ref pending))
+                        {
+                            // finally 内 throw 已被本帧 catch 捕获，继续在 catch 处执行
+                            ip = frame.IP;
+                            continue;
+                        }
+
+                        if (pending.HasValue)
+                        {
+                            stack.Push(pending.Value);
+                        }
+
+                        frame.LeftReturnValue = pending.HasValue;
                         frame.IP = instructionCount;
                         return;
                     }
 
                     case OpCode.ReturnVoid:
-                        frame.LeftReturnValue = false;
+                    {
+                        frame.IP = ip;
+                        var pending = new PendingReturnState { HasValue = false, Value = VmValue.Null };
+                        if (function.ExceptionTable.Count > 0 &&
+                            !ExecuteFinallyBlocksForReturn(frame, function, ref pending))
+                        {
+                            ip = frame.IP;
+                            continue;
+                        }
+
+                        if (pending.HasValue)
+                        {
+                            stack.Push(pending.Value);
+                        }
+
+                        frame.LeftReturnValue = pending.HasValue;
                         frame.IP = instructionCount;
                         return;
+                    }
 
                     case OpCode.LoadThis:
                     {

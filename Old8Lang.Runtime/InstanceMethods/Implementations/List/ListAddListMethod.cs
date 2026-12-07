@@ -6,6 +6,7 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
+using Old8Lang.Runtime;
 
 using Old8Lang.AST.Visitor;
 
@@ -33,6 +34,7 @@ public class ListAddListMethod : BaseInstanceMethod
             throw new Error.TypeError(position, $"AddList 方法的参数必须是列表类型，但实际是 {otherParam.GetType().Name}");
         }
 
+        CapacityListRuntime.EnsureBeforeAdd(list.Values, otherList.Values.Count);
         list.Values.AddRange(otherList.Values);
         return new VoidLangValue();
     }
@@ -61,6 +63,7 @@ protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpres
             // 并发调用会抛「Source array was not long enough」或丢写。
             lock (list)
             {
+                CapacityListRuntime.EnsureBeforeAdd(list, otherList.Count);
                 list.AddRange(otherList);
             }
 

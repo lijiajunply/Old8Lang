@@ -362,6 +362,8 @@ public class ScalarLiteralExpressionTests
         public string VisitForInStatement(AST.Statement.ForInStatement node) => "forin";
         public string VisitAsyncForInStatement(AST.Statement.AsyncForInStatement node) => "asyncforin";
         public string VisitListComprehension(AST.Expression.Intermediates.ListComprehension node) => "comp";
+        public string VisitLazyComprehension(AST.Expression.Intermediates.LazyComprehension node) => "lazycomp";
+        public string VisitPipelineExpression(PipelineExpression node) => node.ToString();
         public string VisitMatchExpression(AST.Expression.Intermediates.MatchExpression node) => "match";
         public string VisitGenericInstanceExpression(GenericInstanceExpression node) => "generic";
         public string VisitStringTemplateValue(AST.Expression.Intermediates.StringTemplateValue node) => "template";

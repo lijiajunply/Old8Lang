@@ -1,0 +1,74 @@
+// P4 列表容量 API - 虚拟机模式验收
+
+// 1. ListWithCapacity：元素数量为 0，超过预留后继续扩容
+reserved <- ListWithCapacity(0)
+Assert.Equal(0, reserved.Count())
+reserved.Add(10)
+Assert.Equal(1, reserved.Count())
+Assert.Equal(10, reserved[0])
+
+few <- ListWithCapacity(5)
+Assert.Equal(0, few.Count())
+for i in [0~7] {
+    few.Add(i)
+}
+Assert.Equal(8, few.Count())
+Assert.Equal(0, few[0])
+Assert.Equal(7, few[7])
+
+// 2. ListWithCapacityHint：创建为空，首次追加按 min，之后渐进增长
+hinted <- ListWithCapacityHint(expected: 1000000, min: 4)
+Assert.Equal(0, hinted.Count())
+for i in [0~99] {
+    hinted.Add(i)
+}
+Assert.Equal(100, hinted.Count())
+Assert.Equal(0, hinted[0])
+Assert.Equal(99, hinted[99])
+
+// 3. expected 位置传参，min 省略时使用默认值
+hintedPositional <- ListWithCapacityHint(10)
+for i in [0~2] {
+    hintedPositional.Add(i)
+}
+Assert.Equal(3, hintedPositional.Count())
+Assert.Equal(2, hintedPositional[2])
+
+// 4. 命名参数可只给 expected（min 取默认 4）
+hintedExpectedOnly <- ListWithCapacityHint(expected: 20)
+hintedExpectedOnly.Add(1)
+Assert.Equal(1, hintedExpectedOnly.Count())
+
+// 5. expected < min 合法，首次分配仍遵循 min
+hintedSmallExpected <- ListWithCapacityHint(expected: 2, min: 100)
+for i in [0~4] {
+    hintedSmallExpected.Add(i)
+}
+Assert.Equal(5, hintedSmallExpected.Count())
+Assert.Equal(4, hintedSmallExpected[4])
+
+// 6. expected=0、min=0 合法；超过 expected 继续正常增长
+zeroHint <- ListWithCapacityHint(expected: 0, min: 0)
+for i in [0~6] {
+    zeroHint.Add(i)
+}
+Assert.Equal(7, zeroHint.Count())
+Assert.Equal(6, zeroHint[6])
+
+// 7. 批量追加与插入同样遵循容量策略
+batch <- ListWithCapacityHint(expected: 4, min: 2)
+batchSource <- ToList([1, 2, 3])
+batch.AddList(batchSource)
+Assert.Equal(3, batch.Count())
+Assert.Equal(3, batch[2])
+batch.Insert(0, 0)
+Assert.Equal(4, batch.Count())
+Assert.Equal(0, batch[0])
+Assert.Equal(1, batch[1])
+
+// 8. 普通列表行为不受影响
+plain <- ToList([1, 2])
+plain.Add(3)
+Assert.Equal(3, plain.Count())
+
+PrintLine("P4 列表容量虚拟机模式验收通过")

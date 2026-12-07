@@ -1,0 +1,9 @@
+// IL：已取消的令牌应在消费时终止异步序列
+xs <- [1, 2, 3]
+cts <- CreateCancellationTokenSource()
+Cancel(cts)
+seq <- WithCancellation(xs, cts)
+list <- await ToListAsync(seq)
+PrintLine(list)
+DisposeCancellationTokenSource(cts)
+// error

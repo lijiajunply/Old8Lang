@@ -1,0 +1,164 @@
+// P5 异步有界数据流 - 虚拟机模式验收
+xs <- [1, 2, 3, 4, 5]
+
+// 1. 有序 ParallelMap：输出顺序与输入一致
+ordered <- await ToListAsync(ParallelMap(xs, async (x) -> x * 2, 2, 2, true))
+Assert.Equal(5, ordered.Count())
+Assert.Equal(2, ordered[0])
+Assert.Equal(10, ordered[4])
+
+// 2. async for 逐项消费
+seen <- {}
+async for item in ParallelMap(xs, async (x) -> x + 100, 2, 2, true) {
+    seen.Add(item)
+}
+Assert.Equal(5, seen.Count())
+Assert.Equal(101, seen[0])
+Assert.Equal(105, seen[4])
+
+// 3. 无序 ParallelMap：元素集合一致（不校验顺序）
+unordered <- await ToListAsync(ParallelMap(xs, async (x) -> x * 3, 3, 3, false))
+Assert.Equal(5, unordered.Count())
+total <- 0
+for v in unordered {
+    total <- total + v
+}
+Assert.Equal(45, total)
+
+// 4. 命名参数
+named <- await ToListAsync(ParallelMap(source := xs, callback := async (x) -> x + 1,
+                                       concurrency := 2, capacity := 2, ordered := true))
+Assert.Equal(2, named[0])
+Assert.Equal(6, named[4])
+
+// 5. Buffer 有界缓冲叠加在 ParallelMap 之后
+staged <- await ToListAsync(Buffer(ParallelMap(xs, async (x) -> x * 10, 2, 2, true), 3))
+Assert.Equal(5, staged.Count())
+Assert.Equal(10, staged[0])
+Assert.Equal(50, staged[4])
+
+// 6. WithCancellation 正常完成
+cts <- CreateCancellationTokenSource()
+guarded <- await ToListAsync(WithCancellation(ParallelMap(xs, async (x) -> x, 2, 2, true), cts))
+Assert.Equal(5, guarded.Count())
+DisposeCancellationTokenSource(cts)
+
+// 7. ForEachAsync 按顺序等待
+visited <- {}
+await ForEachAsync([1, 2, 3], async (x) -> visited.Add(x * 10))
+Assert.Equal(3, visited.Count())
+Assert.Equal(10, visited[0])
+Assert.Equal(30, visited[2])
+
+// 8. 创建期惰性：未消费不执行回调
+lazySeq <- ParallelMap(xs, async (x) -> {
+    throw "创建期不应执行回调"
+}, 2, 2, true)
+PrintLine("创建期惰性验证通过")
+
+// 9. 回调故障可被捕获
+func failOnTwo(x) {
+    if x == 2 {
+        throw "BOOM"
+    }
+    return x
+}
+try {
+    faulted <- await ToListAsync(ParallelMap(xs, async (x) -> failOnTwo(x), 2, 2, true))
+    PrintLine("不应到达")
+} catch (e) {
+    PrintLine("故障已捕获")
+}
+
+// 10. 背压：并发 1 / 容量 1，收到第二项后 break，只应拉取上游两项
+trace <- {}
+func tracedSource() {
+    for i in [1, 2, 3, 4, 5] {
+        trace.Add(i)
+        yield i
+    }
+}
+breakSeen <- {}
+async for item in ParallelMap(tracedSource(), async (x) -> x * 2, 1, 1, true) {
+    breakSeen.Add(item)
+    if item == 4 {
+        break
+    }
+}
+Assert.Equal(2, breakSeen.Count())
+Assert.Equal(2, breakSeen[0])
+Assert.Equal(4, breakSeen[1])
+Assert.Equal(2, trace.Count())
+Assert.Equal(1, trace[0])
+Assert.Equal(2, trace[1])
+
+// 11. 生成器来源 + Buffer 单次消费成功
+func gen() {
+    yield 1
+    yield 2
+    yield 3
+}
+genItems <- await ToListAsync(Buffer(gen(), 2))
+Assert.Equal(3, genItems.Count())
+Assert.Equal(1, genItems[0])
+Assert.Equal(3, genItems[2])
+
+// 12. M3 回归：非 async 包装函数返回任务同样合法
+async func workAsync(x:int) -> int {
+    return x * 10
+}
+
+func wrapAsync(x:int) {
+    return workAsync(x)
+}
+
+wrapped <- await ToListAsync(ParallelMap([1, 2], wrapAsync, 2, 2, true))
+Assert.Equal(2, wrapped.Count())
+Assert.Equal(10, wrapped[0])
+Assert.Equal(20, wrapped[1])
+
+
+// 13. M4 回归：空来源也在构建期校验 ParallelMap 回调
+rejected <- 0
+try {
+    badSeq <- ParallelMap([], 123, 2, 2, true)
+} catch (e) {
+    rejected <- rejected + 1
+}
+Assert.Equal(1, rejected)
+
+
+// 14. L1 回归：异步生成器内 async for 消费异步序列（跨 yield 恢复、逐项惰性、提前结束）
+async func produceAsync() {
+    async for item in ParallelMap([1, 2, 3], async (x) -> x * 10, 2, 2, true) {
+        yield item
+    }
+}
+
+produced <- {}
+async for producedValue in produceAsync() {
+    produced.Add(producedValue)
+}
+Assert.Equal(3, produced.Count())
+Assert.Equal(10, produced[0])
+Assert.Equal(30, produced[2])
+
+trace <- {}
+async func traced(x) {
+    trace.Add(x)
+    return x * 10
+}
+async func produceTraced() {
+    async for item in ParallelMap([1, 2, 3, 4, 5, 6], traced, 1, 1, true) {
+        yield item
+    }
+}
+earlyFirst <- 0
+async for earlyValue in produceTraced() {
+    earlyFirst <- earlyValue
+    break
+}
+Assert.Equal(10, earlyFirst)
+Assert.True(trace.Count() < 4)
+
+PrintLine("P5 虚拟机模式全部检查通过")

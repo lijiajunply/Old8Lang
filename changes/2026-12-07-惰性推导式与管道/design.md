@@ -1,6 +1,6 @@
 # 方案与取舍
 
-状态：推荐设计，尚未实现；API 名称、类型拼写与解析冲突在阶段 0 核实。
+状态：P0–P6 已实现并实测（P0 核对见 §8；验收记录见 [test.md](test.md)）。
 
 ## 1. 四层结构
 
@@ -77,3 +77,31 @@ ToList 不自动把未验证的 hint 当成准确长度；只有不执行用户�
 Syntax 放新 AST/解析和手写 Visitor 方法；CodeGen 重生成 Runtime Visitor。Runtime 放序列值、最小迭代/回调契约与共享生命周期规则；各后端实现自己的执行适配，不互相引用。并发调度资源在 Concurrency，不能引用后端；语言值/错误适配在 Runtime。官方模块绑定仅由 Hosting 组合根注册；派生作用域和捕获传递宿主目录。
 
 先测手写循环、现有列表推导式、yield 和新序列；正确后再做 Where/Select/Take 融合。管道降级不创建运行时管道对象。融合必须保持次数、顺序、异常位置、闭包读写和清理；并发不承诺一定快于同步。分别记录启动、构建/编译、热执行、分配、峰值与释放后存活。
+
+## 8. P0 核对结论（2026-12-07，代码核对）
+
+### 8.1 解析现状与结论
+
+- `(` 由 `PrimaryParser.LambdaAndTuple` 处理：先试 Lambda，再按表达式列表解析元组；空括号报语法错误；单表达式无逗号返回表达式本身；`(e,)` 是单元素元组。结论：惰性推导式必须在「首表达式解析完、检查逗号之前」检测 `For` 关键字，语法固定为 `(projection for id in source [if cond] (for ...)*)`；Lambda 试探优先于推导式，推导式优先于元组。换行在词法层无 token，括号内跨行天然可解析。
+- 调用实参 `ParseArgList` 已支持命名参数（位置参数不得出现在命名参数之后）；全局函数的命名参数经 `ParameterNames` + `ReorderGlobalFunctionArguments` 生效。管道右侧插入首参后仍走同一套重载/默认值/命名参数校验。
+- 词法 `|` 只有 `LangTokenType.Pipe`，表达式解析从不消费；`|>` 当前会被拆成 `Pipe` + `GreaterThan`。结论：在词法器新增 `Pipeline` token（`|>`），在 `ParseExpression` 最外层新增 `ParsePipeline`：左结合，优先级低于三元/`??`/逻辑/比较/算术（即表达式最低优先级），右侧仅接受标识符、点链或调用表达式；不支持 `_`、lambda、任意表达式。
+- 表达式语句白名单当前只接受调用/`await` 等；结论：白名单加入 `PipelineExpression`，使 `xs |> ForEach(f)` 可作语句。
+- `await` 的操作数取完整表达式，`await (x |> RunAsync())` 是显式等待写法，管道本身不隐式 await。
+
+### 8.2 冻结的 API/类型/错误契约
+
+- 新增 Runtime 值类型两枚：解释器侧 `LazySequenceLangValue`，IL/VM 共用的原生值序列 `NativeLazySequenceValue`（同一 Runtime 程序集，不跨后端引用），概念类型 `Sequence<T>`，不新增用户可见类型注解拼写。IL 静态类型推断为 `NativeLazySequenceValue`，无法静态确定元素类型时按 `object`/既有动态对象桥接，不引入元素转换。IL 顶层变量回写不得枚举惰性序列（否则副作用重复、单次来源在程序退出时误报已消费）。
+- 新增 AST：`LazyComprehension`（`Expression`/`Variable`/`Iterable`/`Condition`/`NestedLoops`，与 `ListComprehension` 命名对应）与 `PipelineExpression`（`Left` + 右侧 `LangId` 或调用表达式）。管道三端都先求值左一次，再求值右侧目标与显式参数，最后把左作为首参调用（保序，不做文本替换）。
+- 同步操作是**全局函数**（当前全局名未被占用）：`Where/Select/SelectMany/Take/Skip/ToList/Any/Fold/ForEach`，首参 `source`，回调为语言函数值；惰性操作返回 `LazySequenceLangValue`，`ToList/Any/Fold/ForEach` 调用时立即消费。`Take/Skip` 负数在调用时（序列构建时）报参数错误；`Take(0)` 不获取上游遍历器。既有实例方法（`Where/Map/Take/...`）保持立即求值不动，内部共享同一套迭代/回调语义助手，不改变旧行为。
+- 容量 API 为全局函数：`ListWithCapacity(n)` 构造时立即预留至少 n 个位置；`ListWithCapacityHint(expected, min:4)` 空时不分配元素数组、首次追加分配 `max(1,min)`、其后按 §6 公式渐进。`expected/min/n` 为负或非整数报参数错误；超出 expected 继续正常增长，不缩容。`min` 是命名参数，`expected` 可位置或命名传入。
+- 并发 API（P5）冻结名称：`ParallelMap(source, callback, concurrency, capacity, ordered)`、`Buffer(source, capacity)`、`WithCancellation(source, token)`、`ToListAsync(source)`、`ForEachAsync(source, action)`。`concurrency>0`、`capacity>0` 构建时校验；返回 Runtime 异步序列值，`async for` 在三端消费。`ParallelMap` 的 callback 返回任务；同步 CPU 工作不内联伪称并行。
+- 单次来源（生成器等）在**遍历器获取时**原子标记占用，第二次获取抛 `InvalidOperationError`；可重复来源每次遍历重新计算；`Take(0)` 与构建阶段不占用。
+
+### 8.3 既有实现冲突（记录，不夹带修复）
+
+- IL 的既有列表推导式 `VisitListComprehension` 只生成空 `List<object>`，是空壳；`Docs/MODE_SUPPORT.md` 标为支持，与实际不符。新惰性推导式必须真实实现 IL，不复用该空壳；旧列表推导式的 IL 缺口记入 `changes/Todo.md`。
+- 解释器 `GeneratorLangValue.GetItems()` 返回空枚举，生成器只能经 for-in 专用路径消费（`VisitGeneratorLangValue` 需要活动 manager）。结论：序列枚举不能只靠 `ILangList`；解释器后端需自己的来源枚举适配，IL/VM 分别用 `IEnumerable<object?>`（`IlSyncGenerator`，位于 Runtime 程序集）与 `IEnumerable<LangValueType>`（`BytecodeGeneratorLangValue`）契约。
+- 解释器与 VM 的 for-in/推导式不 Dispose 枚举器；新惰性序列的驱动统一用 `foreach`/`try-finally` 释放已取得的遍历器，嵌套先内后外，提前 `break`、异常与正常结束都要清理。
+- 并发 Channel 现有接收是同步阻塞（`ReadAsync().AsTask().Result`）；新异步流水线的内部背压不复用该阻塞接收，直接在 Runtime 用有界 `Channel<LangValueType>` 实现，并只关闭自建队列，不关闭外部 Channel。
+- 解释器 `async for` 目前只识别 `TaskLangValue/AsyncStreamLangValue/AsyncGeneratorLangValue/GeneratorLangValue/ILangList`；P5 的异步序列值需要在该 Runtime 扩展中增加通用异步序列分支，IL/VM 分别经 `IlAsyncLoopEnumerator` 的 `IAsyncEnumerable` 分支与同步 `IEnumerable` 桥接消费。
+- `Docs/MODE_SUPPORT.md` 的既有矩阵在 P6 按实测修订；本 change 新增行只按实测勾选。

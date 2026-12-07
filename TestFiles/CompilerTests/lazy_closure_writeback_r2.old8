@@ -1,0 +1,14 @@
+// R2-6 回归：函数返回后同帧闭包的写回与惰性推导式共享绑定。
+func makePair() {
+    factor <- 2
+    bump <- () -> { factor <- factor + 5 }
+    seq <- (x * factor for x in [1])
+    return [bump, seq]
+}
+p <- makePair()
+bump <- p[0]
+seq <- p[1]
+bump()
+r <- ToList(seq)
+Assert.Equal(7, r[0])
+PrintLine("lazy_closure_writeback_r2_ok r0=" + r[0].ToStr())

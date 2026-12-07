@@ -49,6 +49,12 @@ public partial class FuncLangValue : ImportInfo
     internal int CapturedHomeThreadId { get; init; }
 
     /// <summary>
+    /// 共享捕获环境句柄：外层帧退出（或跨线程调用）时，闭包写回与同帧惰性推导式读取
+    /// 使用同一组作用域字典，保证“函数返回后共享闭包写回”与惰性消费保持一致。
+    /// </summary>
+    internal FrameCaptureHandle? CapturedFrame { get; init; }
+
+    /// <summary>
     /// 获取捕获的作用域（用于装饰器等场景）
     /// </summary>
     internal VariateManager? GetCapturedScope() => CapturedScope;

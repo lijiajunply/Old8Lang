@@ -90,6 +90,10 @@ public partial class BytecodeVisitor
             Emit(OpCode.StoreLocal, collectionLocalIndex);
         }
 
+        // 迭代器存放在局部变量中，try 范围覆盖取元素与循环体：
+        // 异常时由异常表的 finally 块释放迭代器，正常结束与 break 也各走一次释放。
+        int tryStart = GetCurrentPosition();
+
         // 循环开始标签
         int loopStart = GetCurrentPosition();
         loopLabels.ContinueTarget = loopStart;
@@ -181,16 +185,48 @@ public partial class BytecodeVisitor
         // 跳回循环开始
         Emit(OpCode.Jump, loopStart);
 
+        // try 范围止于循环体之后（Jump 不会抛异常，留在范围外无碍）
+        int tryEnd = GetCurrentPosition();
+
         // 修补跳出循环的跳转
         int loopEnd = GetCurrentPosition();
         PatchJump(jumpIfFalse, loopEnd);
 
-        // 跳出循环时（通过 JumpIfFalse），栈上还有迭代器对象，需要弹出
+        // 正常结束：JumpIfFalse 后栈上还有迭代器对象，先弹出
         Emit(OpCode.Pop);
+
+        // 释放迭代器（正常结束与 break 共用）
+        int disposeLabel = GetCurrentPosition();
+        Emit(OpCode.LoadLocal, iteratorLocalIndex);
+        Emit(OpCode.DisposeResource);
+        int jumpAfterDispose = GetCurrentPosition();
+        Emit(OpCode.Jump, -1);
+
+        // 异常路径的 finally 块：释放迭代器后继续向外传播原异常
+        int finallyStart = GetCurrentPosition();
+        Emit(OpCode.LoadLocal, iteratorLocalIndex);
+        Emit(OpCode.DisposeResource);
+        int finallyEnd = GetCurrentPosition();
+
+        int afterDispose = GetCurrentPosition();
+        PatchJump(jumpAfterDispose, afterDispose);
+
+        _compiler.AddExceptionTableEntry(new ExceptionTableEntry
+        {
+            TryStart = tryStart,
+            TryEnd = tryEnd,
+            CatchStart = -1,
+            CatchEnd = -1,
+            FinallyStart = finallyStart,
+            FinallyEnd = finallyEnd,
+            ExceptionType = null,
+            ExceptionVariable = null,
+            ExceptionVariableIndex = -1
+        });
 
         // 修补所有break跳转
         // break 跳转到这里时，栈上没有迭代器对象（已经在循环体中被弹出了）
-        int breakTarget = GetCurrentPosition();
+        int breakTarget = disposeLabel;
         foreach (var breakJump in loopLabels.BreakJumps)
         {
             PatchJump(breakJump, breakTarget);

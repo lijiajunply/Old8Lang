@@ -267,7 +267,13 @@ decrementStatement = identifier "--" ;
 
 (* ============== Expressions ============== *)
 
-expression = ternaryExpression ;
+expression = pipelineExpression ;
+
+(* 管道：最低优先级（高于语句级赋值），左结合；左侧值作为右侧调用的首个实参 *)
+pipelineExpression = ternaryExpression ( "|>" pipelineTarget )* ;
+
+(* 解析器校验：右侧只能是函数引用（标识符/点链）或调用表达式 *)
+pipelineTarget = memberAccessExpression ( "(" argumentList? ")" )? ;
 
 (* 下面这条链与 ExpressionParser 的实际解析层次一致（越靠后结合越松） *)
 ternaryExpression = nullishCoalescingExpression ( "?" expression ":" expression )? ;
@@ -312,6 +318,7 @@ primaryExpression = literal
                   | dictionaryLiteral
                   | arrayLiteral
                   | tupleLiteral
+                  | lazyComprehension
                   | rangeLiteral
                   | sliceLiteral
                   | stringTemplate
@@ -358,6 +365,10 @@ keyValuePair = expression ":" expression ;
 arrayLiteral = "[" expression ( "," expression )* "]" ;
 
 tupleLiteral = "(" expression "," expression ( "," expression )* ")" ;
+
+(* 圆括号惰性推导式：创建时不读取来源；每段 for 绑定单个变量，可跟多个 if（逻辑与） *)
+lazyComprehension = "(" expression "for" identifier "in" expression ( "if" expression )*
+                    ( "for" identifier "in" expression ( "if" expression )* )* ")" ;
 
 rangeLiteral = "[" expression ( "~" | "~<" | ">~" | ">~<" ) expression [ ":" expression ] "]" ;
 

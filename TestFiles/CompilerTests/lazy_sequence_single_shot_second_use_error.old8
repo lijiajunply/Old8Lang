@@ -1,0 +1,12 @@
+// 单次来源经 Where 二次消费必须报错
+func gen() {
+    yield 1
+    yield 2
+}
+
+seq <- Where(gen(), (x:int) -> true)
+first <- ToList(seq)
+PrintLine("首次消费长度: " + first.Count().ToStr())
+second <- ToList(seq)
+PrintLine("不应到达这里")
+// error

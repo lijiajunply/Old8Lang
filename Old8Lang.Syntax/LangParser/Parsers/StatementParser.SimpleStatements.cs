@@ -168,6 +168,9 @@ public partial class StatementParser
         // 处理链式调用：spawn(worker).Start() 或 func().method().property
         expr = expressionParser.ParseDotExpr(expr);
 
+        // 允许以调用开头的管道语句：boom() |> sink(arg)
+        expr = expressionParser.ParsePipelineContinuation(expr);
+
         return new FuncRunStatement(expr, position);
     }
 }

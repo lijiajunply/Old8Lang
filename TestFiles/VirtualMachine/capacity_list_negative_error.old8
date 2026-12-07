@@ -1,0 +1,4 @@
+// ListWithCapacity 负数必须在调用时报参数错误
+bad <- ListWithCapacity(-1)
+PrintLine("不应到达这里")
+// error

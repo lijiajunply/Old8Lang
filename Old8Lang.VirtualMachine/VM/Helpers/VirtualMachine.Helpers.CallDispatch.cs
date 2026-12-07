@@ -363,6 +363,13 @@ public partial class VirtualMachine
         if (!TryResolveCallableFunction(frame, namedFuncName, namedFunctionIndexHint, position, out var namedFunction,
                 out var namedClosureEnvironment, out var namedClosureConstantPool))
         {
+            if (TryInvokeNamedGlobalFunction(namedFuncName, positionalArgs, namedArgNames, namedArgValues, out var namedGlobalResult))
+            {
+                Stack.PushObject(namedGlobalResult);
+                return;
+            }
+
+            ThrowIfUnknownNamedGlobalArgument(namedFuncName, namedArgNames, position);
             throw new MethodNotFoundError(position, namedFuncName);
         }
 
@@ -370,6 +377,114 @@ public partial class VirtualMachine
         var normalizedNamedArgs = NormalizeArguments(namedFunction, arrangedArgs, position);
         ValidateParameterTypes(namedFunction, normalizedNamedArgs, instruction);
         InvokeResolvedFunction(namedFunction, normalizedNamedArgs, namedClosureEnvironment, namedClosureConstantPool);
+    }
+
+    /// <summary>
+    /// 命名参数调用全局函数：按 <see cref="IGlobalFunction.ParameterNames"/> 重排后走原生
+    /// <see cref="IGlobalFunction.ExecuteInVM"/>，避免落到解释器语义或丢失 IL/VM 原生列表状态。
+    /// </summary>
+    private static bool TryInvokeNamedGlobalFunction(
+        string name,
+        object?[] positionalArgs,
+        string[] namedArgNames,
+        object?[] namedArgValues,
+        out object? result)
+    {
+        result = null;
+        var group = GlobalFunctionRegistry.Instance.GetOverloadGroup(name);
+        if (group is null)
+        {
+            return false;
+        }
+
+        foreach (var overload in group.Overloads)
+        {
+            var parameterNames = overload.ParameterNames;
+            if (parameterNames is null || parameterNames.Length == 0 || positionalArgs.Length > parameterNames.Length)
+            {
+                continue;
+            }
+
+            var ordered = new List<object?>(parameterNames.Length);
+            var used = new bool[parameterNames.Length];
+            for (var i = 0; i < positionalArgs.Length; i++)
+            {
+                ordered.Add(positionalArgs[i]);
+                used[i] = true;
+            }
+
+            var matched = true;
+            for (var i = 0; i < namedArgNames.Length; i++)
+            {
+                var index = Array.FindIndex(parameterNames,
+                    parameter => string.Equals(parameter, namedArgNames[i], StringComparison.Ordinal));
+                if (index < 0 || used[index])
+                {
+                    matched = false;
+                    break;
+                }
+
+                while (ordered.Count <= index)
+                {
+                    ordered.Add(null);
+                }
+
+                ordered[index] = namedArgValues[i];
+                used[index] = true;
+            }
+
+            if (!matched)
+            {
+                continue;
+            }
+
+            if (ordered.Count < overload.MinParameterCount ||
+                (overload.MaxParameterCount != -1 && ordered.Count > overload.MaxParameterCount))
+            {
+                continue;
+            }
+
+            result = overload.ExecuteInVM(ordered.ToArray());
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// 命名参数全局函数没有匹配到任何重载时，若某个参数名不属于任何重载，
+    /// 报参数名错误而不是笼统的「方法未找到」。
+    /// </summary>
+    private static void ThrowIfUnknownNamedGlobalArgument(
+        string name,
+        string[] namedArgNames,
+        SourcePosition position)
+    {
+        var group = GlobalFunctionRegistry.Instance.GetOverloadGroup(name);
+        if (group is null)
+        {
+            return;
+        }
+
+        var knownNames = new HashSet<string>(
+            group.Overloads
+                .Where(overload => overload.ParameterNames is { Length: > 0 })
+                .SelectMany(overload => overload.ParameterNames!),
+            StringComparer.Ordinal);
+        if (knownNames.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var argumentName in namedArgNames)
+        {
+            if (!knownNames.Contains(argumentName))
+            {
+                throw new ArgumentError(position,
+                    $"全局函数 '{name}' 没有名为 '{argumentName}' 的参数。" +
+                    $"可用的参数名称: {string.Join(", ", knownNames)}");
+            }
+        }
     }
 
     private void ExecuteCallDynamicInstruction(Instruction instruction)

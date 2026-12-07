@@ -1,0 +1,19 @@
+// 生成器来源是单次来源：惰性序列第一次消费成功，第二次消费必须报错。
+func gen() {
+    yield 1
+    yield 2
+}
+
+seq <- (x for x in gen())
+first <- {}
+for v in seq {
+    first.Add(v)
+}
+Assert.Equal(2, first.Count())
+
+second <- {}
+for v in seq {
+    second.Add(v)
+}
+PrintLine("重复消费未被拒绝")
+// error

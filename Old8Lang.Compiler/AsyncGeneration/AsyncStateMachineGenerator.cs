@@ -244,14 +244,20 @@ public class AsyncStateMachineGenerator : IAsyncStateMachineGenerator
                         asyncForInStmt.Position);
                 }
 
-                var asyncForState = GetAwaitNodeStateIndex(asyncForInStmt);
-                if (!region.DirectAwaitStates.Contains(asyncForState))
                 {
-                    region.DirectAwaitStates.Add(asyncForState);
-                }
+                    // 循环体被包在 try/finally（释放枚举器）里，MoveNext 与体内 await 都属于该受保护区域。
+                    var asyncForRegion = GetOrCreateRegion(asyncForInStmt);
+                    region.ChildRegions.Add(asyncForInStmt);
 
-                AnalyzeStatement(asyncForInStmt.Body, region, unsupportedContext);
-                return;
+                    var asyncForState = GetAwaitNodeStateIndex(asyncForInStmt);
+                    if (!asyncForRegion.DirectAwaitStates.Contains(asyncForState))
+                    {
+                        asyncForRegion.DirectAwaitStates.Add(asyncForState);
+                    }
+
+                    AnalyzeStatement(asyncForInStmt.Body, asyncForRegion, unsupportedContext);
+                    return;
+                }
 
             case SwitchStatement switchStmt:
                 AnalyzeExpression(switchStmt.SwitchExpression, region, unsupportedContext);
@@ -433,6 +439,33 @@ public class AsyncStateMachineGenerator : IAsyncStateMachineGenerator
 
             // awaitable 表达式本身在挂起前求值完成；外层若有待用值，会一直存在到挂起。
             AnalyzeExpression(awaitExpr.Expression, region, unsupportedContext, pendingValues: false);
+            return;
+        }
+
+        // 管道与惰性推导式中的 await 由 AsyncExpressionAwaitLowerer 在分析前提升到栈空位置
+        // （临时变量赋值）。若此处仍遇到，说明所在位置无法从 MoveNext 入口恢复，
+        // 给出明确错误而不是让代码生成阶段报「分析阶段未登记该节点」。
+        if (expression is PipelineExpression remainingPipeline)
+        {
+            if (AsyncExpressionAwaitLowerer.ContainsAwait(remainingPipeline))
+            {
+                throw new CompilerException(
+                    "IL 模式暂不支持该位置的管道表达式内部的 await：请先把 await 结果赋给变量再使用管道",
+                    remainingPipeline.Position);
+            }
+
+            return;
+        }
+
+        if (expression is AST.Expression.Intermediates.LazyComprehension remainingLazy)
+        {
+            if (AsyncExpressionAwaitLowerer.ContainsAwait(remainingLazy))
+            {
+                throw new CompilerException(
+                    "IL 模式暂不支持该位置的惰性推导式中的 await：请先把 await 结果赋给变量再创建惰性序列",
+                    remainingLazy.Position);
+            }
+
             return;
         }
 

@@ -1,6 +1,8 @@
 using Old8Lang.AST.Expression;
+using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Interpreter;
+using Old8Lang.Runtime;
 using System.Collections;
 
 namespace Old8Lang.Compiler;
@@ -82,6 +84,14 @@ public static class RuntimeGlobalWriter
             return languageValue;
         if (value is null)
             return LangValueType.ObjToValue(null);
+
+        // 惰性序列不能在这里枚举：回写只持久化变量值，枚举会把投影/筛选副作用再执行一遍，
+        // 单次来源（生成器）还会在程序结束时误报"已被消费"。包成原生对象保留同一实例。
+        // 异步序列同理：阻塞枚举会启动数据流并等待任务，破坏回写的即时性。
+        if (value is NativeLazySequenceValue lazySequence)
+            return new NativeAnyLangValue(lazySequence);
+        if (value is NativeAsyncSequenceValue asyncSequence)
+            return new NativeAnyLangValue(asyncSequence);
 
         var converted = _convertedCollections!;
         if (converted.TryGetValue(value, out var existing))

@@ -24,16 +24,80 @@ public class ExpressionParser(ParserContext context, PrimaryParser primaryParser
     //            | notBool
     //            | minusPrefix
     //            | primary ;
+    // 管道：最低优先级（高于赋值），左结合：pipeline = expression ("|>" pipelineTarget)* ;
     public LangExpression ParseExpression()
+    {
+        return ParsePipelineContinuation(ParsePipelineOperand());
+    }
+
+    /// <summary>
+    /// 在已解析的左侧表达式后继续解析 <c>|&gt;</c> 链条（语句形式复用）。
+    /// </summary>
+    public LangExpression ParsePipelineContinuation(LangExpression expr)
+    {
+        while (CurrentToken.Type == LangTokenType.Pipeline)
+        {
+            var operatorToken = CurrentToken;
+            var position = CreateSourcePosition(operatorToken);
+            Expect(LangTokenType.Pipeline);
+            var right = ParsePipelineOperand();
+            ValidatePipelineOperand(right);
+            expr = new PipelineExpression(expr, right, position);
+        }
+
+        return expr;
+    }
+
+    /// <summary>
+    /// 解析管道两侧的操作数（三元及更高优先级的完整表达式）。
+    /// </summary>
+    private LangExpression ParsePipelineOperand()
     {
         // 1. 解析逻辑表达式
         var expr = ParseBoolOpera();
         // 2. 解析空值合并表达式
         expr = ParseNullishCoalescing(expr);
-        // 3. 解析三元表达式（最低优先级）
+        // 3. 解析三元表达式
         expr = ParseTernaryExpression(expr);
         return expr;
     }
+
+    /// <summary>
+    /// 校验管道右侧只允许函数引用（标识符/点链）或调用表达式。
+    /// </summary>
+    private void ValidatePipelineOperand(LangExpression right)
+    {
+        switch (right)
+        {
+            case LangId:
+                return;
+            case CallExpression:
+                return;
+            case FunctionCallExpression call when IsPipelineCallTarget(call.FunctionExpression):
+                return;
+            case Operation { Opera: LangTokenType.Dot or LangTokenType.QuestionDot } member
+                when member.Right is LangId or CallExpression && IsMemberChain(member):
+                return;
+        }
+
+        throw CreateSyntaxError(
+            $"管道右侧必须是函数引用、点链或调用表达式，但得到 '{right}'。" +
+            "例如：x |> F、x |> F(args)、x |> obj.method(args)");
+    }
+
+    private static bool IsPipelineCallTarget(LangExpression target) => target switch
+    {
+        LangId => true,
+        Operation { Opera: LangTokenType.Dot or LangTokenType.QuestionDot } member => IsMemberChain(member),
+        _ => false
+    };
+
+    private static bool IsMemberChain(Operation member) => member.Left switch
+    {
+        LangId or ThisExpression or SuperExpression => true,
+        Operation { Opera: LangTokenType.Dot or LangTokenType.QuestionDot } inner => IsMemberChain(inner),
+        _ => false
+    };
 
     // 逻辑表达式
     public LangExpression ParseBoolOpera()
@@ -91,15 +155,16 @@ public class ExpressionParser(ParserContext context, PrimaryParser primaryParser
                 Expect(LangTokenType.Question);
 
                 // 解析问号后的表达式（true分支）
-                var trueExpr = ParseExpression();
+                // 管道优先级低于三元：分支内不吞 `|>`，`cond ? a : b |> F` 归约为 `(cond ? a : b) |> F`
+                var trueExpr = ParsePipelineOperand();
 
                 // 检查是否有 :，这是三元表达式的分支分隔符
                 if (CurrentToken.Type == LangTokenType.Colon)
                 {
                     Expect(LangTokenType.Colon);
 
-                    // 解析冒号后的表达式（false分支）
-                    var falseExpr = ParseExpression();
+                    // 解析冒号后的表达式（false分支），同样不吞 `|>`
+                    var falseExpr = ParsePipelineOperand();
 
                     // 创建三元表达式节点
                     // 语法：condition ? trueExpr : falseExpr

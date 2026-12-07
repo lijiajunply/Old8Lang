@@ -16,7 +16,9 @@
     "ScalarLiteralExpression",
     "DllPathResolver",
     "ClassFieldSetStatement",
-    "ClassFuncInitStatement"
+    "ClassFuncInitStatement",
+    "DeletedLangValue",
+    "SingleShotEnumerable"
   ],
   "generatePartialClasses": true,
   "addGeneratedCodeAttribute": true

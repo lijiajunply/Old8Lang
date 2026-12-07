@@ -1,3 +1,4 @@
+using System.Collections;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Bytecode.Core;
@@ -245,5 +246,75 @@ public partial class VirtualMachine
                 ExecuteInstruction(instruction, frame);
                 break;
         }
+    }
+
+    /// <summary>
+    /// 提前关闭异步生成器：释放暂停帧中持有的迭代器等资源并从状态表移除。
+    /// 返回首个清理异常，由调用方决定是否在无其他异常时抛出。
+    /// </summary>
+    public Exception? CloseAsyncGenerator(int asyncGeneratorId)
+    {
+        if (!_asyncGenerators.Remove(asyncGeneratorId, out var asyncGeneratorState))
+        {
+            return null;
+        }
+
+        var cleanupError = DisposePausedFrameResources(asyncGeneratorState);
+        asyncGeneratorState.Complete();
+        return cleanupError;
+    }
+
+    /// <summary>
+    /// 重置异步生成器：先释放暂停帧中持有的资源，再回到未开始状态以便重新执行。
+    /// 返回首个清理异常。
+    /// </summary>
+    public Exception? ResetAsyncGenerator(int asyncGeneratorId)
+    {
+        if (!_asyncGenerators.TryGetValue(asyncGeneratorId, out var asyncGeneratorState))
+        {
+            return null;
+        }
+
+        var cleanupError = DisposePausedFrameResources(asyncGeneratorState);
+
+        asyncGeneratorState.Status = GeneratorStatus.NotStarted;
+        asyncGeneratorState.InstructionPointer = 0;
+        asyncGeneratorState.Locals = new object?[asyncGeneratorState.Function.LocalCount];
+        asyncGeneratorState.Stack = new Stack<LangValueType>();
+        asyncGeneratorState.CurrentValue = null;
+        asyncGeneratorState.PendingTask = null;
+
+        return cleanupError;
+    }
+
+    /// <summary>
+    /// 释放暂停帧里持有的可释放迭代器资源（for-in 枚举器等）。
+    /// 只处理迭代器类型，避免误释放用户对象。
+    /// </summary>
+    private static Exception? DisposePausedFrameResources(AsyncGeneratorState asyncGeneratorState)
+    {
+        Exception? firstError = null;
+
+        foreach (var value in asyncGeneratorState.Locals)
+        {
+            try
+            {
+                switch (value)
+                {
+                    case IAsyncEnumerator<object?> asyncEnumerator:
+                        asyncEnumerator.DisposeAsync().AsTask().GetAwaiter().GetResult();
+                        break;
+                    case IEnumerator enumerator:
+                        (enumerator as IDisposable)?.Dispose();
+                        break;
+                }
+            }
+            catch (Exception ex)
+            {
+                firstError ??= ex;
+            }
+        }
+
+        return firstError;
     }
 }

@@ -683,6 +683,16 @@ public static class ResourceManager
         wrapper.Resource.Cancel();
     }
 
+    /// <summary>
+    /// 读取取消令牌源对应的令牌，供异步流水线链接外部取消使用。
+    /// </summary>
+    public static CancellationToken GetCancellationToken(int ctsId)
+    {
+        var wrapper = ValidateAndGetResource(ctsId, CancellationTokenSources, "取消令牌源");
+        wrapper.UpdateLastAccessTime();
+        return wrapper.Resource.Token;
+    }
+
     public static void CancelAfter(int ctsId, int delayMs)
     {
         var wrapper = ValidateAndGetResource(ctsId, CancellationTokenSources, "取消令牌源");

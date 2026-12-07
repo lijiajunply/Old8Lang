@@ -1,0 +1,135 @@
+// P1 惰性推导式 IL 模式验收：懒创建、重复消费、单次来源与嵌套来源
+func twice(x:int) -> int {
+    return x * 2
+}
+
+// 1. 基本惰性序列：创建后不读取元素，消费时投影
+seq1 <- (twice(x) for x in [1, 2, 3])
+collected <- {}
+for v in seq1 {
+    collected.Add(v)
+}
+Assert.Equal(3, collected.Count())
+Assert.Equal(2, collected[0])
+Assert.Equal(4, collected[1])
+Assert.Equal(6, collected[2])
+
+// 2. 列表来源可重复消费
+again <- {}
+for v in seq1 {
+    again.Add(v)
+}
+Assert.Equal(3, again.Count())
+Assert.Equal(6, again[2])
+PrintLine("IL 基本与重复消费通过")
+
+// 3. 筛选与短路
+seq2 <- (x * 10 for x in [1, 2, 3, 4] if x % 2 == 0)
+filtered <- {}
+for v in seq2 {
+    filtered.Add(v)
+}
+Assert.Equal(2, filtered.Count())
+Assert.Equal(20, filtered[0])
+Assert.Equal(40, filtered[1])
+
+// 4. 嵌套来源：内层来源按外层迭代重新求值
+seq3 <- (v for row in [1, 2] for v in [row, row + 1])
+nested <- {}
+for v in seq3 {
+    nested.Add(v)
+}
+Assert.Equal(4, nested.Count())
+Assert.Equal(1, nested[0])
+Assert.Equal(2, nested[1])
+Assert.Equal(2, nested[2])
+Assert.Equal(3, nested[3])
+
+// 5. 生成器来源：创建期不启动，消费一次成功
+func gen() {
+    yield 1
+    yield 2
+}
+seq4 <- (g * 10 for g in gen())
+genCollected <- {}
+for v in seq4 {
+    genCollected.Add(v)
+}
+Assert.Equal(2, genCollected.Count())
+Assert.Equal(10, genCollected[0])
+Assert.Equal(20, genCollected[1])
+// 6. 循环绑定不泄漏（H2 回归）
+x <- 99
+leakSeq <- (x * 2 for x in [1, 2])
+leakItems <- {}
+for v in leakSeq {
+    leakItems.Add(v)
+}
+Assert.Equal(99, x)
+Assert.Equal(2, leakItems[0])
+Assert.Equal(4, leakItems[1])
+
+// 7. 函数返回的惰性推导式保留局部捕获（H2 回归）
+func makeSeq(k:int) {
+    return (x * k for x in [1, 2])
+}
+
+captured <- {}
+for v in makeSeq(10) {
+    captured.Add(v)
+}
+Assert.Equal(10, captured[0])
+Assert.Equal(20, captured[1])
+
+// 8. 外层局部变量按绑定读取：返回后观察最终值（H2 补充）
+func makeLateSeq() {
+    factor <- 2
+    lateSeq <- (x * factor for x in [1])
+    factor <- 3
+    return lateSeq
+}
+
+lateItems <- {}
+for v in makeLateSeq() {
+    lateItems.Add(v)
+}
+Assert.Equal(3, lateItems[0])
+
+// 9. 同帧闭包写回局部绑定后再遍历观察新值（H2 补充）
+func makeBumpedSeq() {
+    factor <- 2
+    bumpedSeq <- (x * factor for x in [1])
+    bump <- () -> { factor <- factor + 5 }
+    bump()
+    return bumpedSeq
+}
+
+bumpedItems <- {}
+for v in makeBumpedSeq() {
+    bumpedItems.Add(v)
+}
+Assert.Equal(7, bumpedItems[0])
+
+// 10. async 内惰性推导式外层来源的 await（H5 回归）
+async func fetchSource() {
+    return [1, 2, 3]
+}
+
+async func lazyAwaitSource() -> int {
+    seq <- (x * 2 for x in await fetchSource())
+    return ToList(seq).Count()
+}
+
+awaitedCount <- await lazyAwaitSource()
+Assert.Equal(3, awaitedCount)
+
+// M5 回归：非布尔筛选条件报 TypeError（可被捕获），不是裸转换异常
+badCaught <- false
+try {
+    badList <- ToList((x for x in [1, 2] if 123))
+} catch (e) {
+    badCaught <- true
+}
+Assert.True(badCaught)
+
+PrintLine("IL P1 全部检查通过")

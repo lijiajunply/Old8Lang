@@ -1,0 +1,57 @@
+// R2-7 回归：异步生成器提前 break/throw/return 退出必须取消并等待内部在途回调。
+started <- {}
+finished <- {}
+func slow(x) -> int {
+    started.Add(x)
+    if x == 2 {
+        Sleep(200)
+    }
+    finished.Add(x)
+    return x
+}
+
+async func produce() {
+    async for item in ParallelMap([1, 2, 3, 4, 5], async (x) -> slow(x), 2, 2, true) {
+        yield item
+    }
+}
+
+// A: break 退出
+async func takeFirstBreak() -> int {
+    async for v in produce() {
+        break
+    }
+    return 0
+}
+await takeFirstBreak()
+Assert.Equal(started.Count(), finished.Count())
+PrintLine("break immediate started=" + started.Count().ToStr() + " finished=" + finished.Count().ToStr())
+
+// B: throw 退出
+caught <- 0
+try {
+    async for v in produce() {
+        throw "EXIT"
+    }
+} catch (e) {
+    caught <- 1
+}
+Assert.Equal(1, caught)
+Assert.Equal(started.Count(), finished.Count())
+PrintLine("throw immediate started=" + started.Count().ToStr() + " finished=" + finished.Count().ToStr())
+
+// C: return 退出
+async func takeFirstReturn() -> int {
+    async for v in produce() {
+        return v
+    }
+    return -1
+}
+r <- await takeFirstReturn()
+Assert.Equal(1, r)
+Assert.Equal(started.Count(), finished.Count())
+PrintLine("return immediate started=" + started.Count().ToStr() + " finished=" + finished.Count().ToStr())
+
+Sleep(300)
+Assert.Equal(started.Count(), finished.Count())
+PrintLine("async_generator_exit_r2_ok started=" + started.Count().ToStr() + " finished=" + finished.Count().ToStr())

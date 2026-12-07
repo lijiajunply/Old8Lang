@@ -932,9 +932,10 @@ public static class ReflectionHelper
 }
 
 /// <summary>
-/// ValueExpression - 用于包装 LangValueType 为 LangExpression
+/// ValueExpression - 用于包装已求值的 LangValueType 为 LangExpression。
+/// Accept 直接返回包装值，避免对已求值结果再次触发 AST 求值（生成器步进、复合字面量重算）。
 /// </summary>
-internal class ValueExpression(LangValueType value) : LangExpression
+public class ValueExpression(LangValueType value) : LangExpression
 {
     public override TResult Accept<TResult>(AST.Visitor.IVisitor<TResult> visitor)
     {

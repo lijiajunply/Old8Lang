@@ -1,0 +1,5 @@
+// Take 负数必须在调用时报参数错误
+numbers <- [1, 2, 3]
+bad <- Take(numbers, -1)
+PrintLine("不应到达这里")
+// error

@@ -1,0 +1,40 @@
+// 管道语法：函数引用、调用降级、优先级、结合性、点链、换行延续与独立语句
+func twice(x:int) -> int {
+    return x * 2
+}
+
+class Box {
+    public value:int
+    func init(v:int) {
+        this.value <- v
+    }
+    func inc(delta:int) -> int {
+        return this.value + delta
+    }
+}
+
+b <- Box(10)
+
+// 函数引用与调用降级
+r1 <- 5 |> twice
+r2 <- 5 |> twice(3)
+
+// 算术、空值合并、三元高于管道
+r3 <- 1 + 2 |> twice
+r4 <- (null ?? 5) |> twice
+r5 <- true ? 1 : 2 |> twice
+
+// 左结合链
+r6 <- 5 |> twice |> twice
+
+// 点链（引用与方法调用）
+r7 <- b |> b.inc
+r8 <- b |> b.inc(5)
+
+// 换行延续
+r9 <- b
+    |> b.inc
+
+// 独立语句形式
+nums <- [1, 2]
+nums |> ForEach(PrintLine)

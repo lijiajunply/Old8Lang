@@ -1,6 +1,7 @@
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
+using Old8Lang.Runtime;
 
 
 using Old8Lang.AST.Visitor;
@@ -289,6 +290,7 @@ public partial class ListLangValue : LangValueType, ILangList
         var valuesList = values.ToList();
         if (valuesList.Count > 0)
         {
+            CapacityListRuntime.EnsureBeforeAdd(Values, valuesList.Count);
             Values.InsertRange(start, valuesList);
         }
     }

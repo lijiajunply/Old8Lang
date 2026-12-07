@@ -1,0 +1,15 @@
+// 惰性推导式语法：圆括号形式，与元组/括号表达式/ lambda 共存
+seq1 <- (x * 2 for x in [1, 2, 3])
+seq2 <- (x for x in [1, 2, 3] if x % 2 == 1)
+seq3 <- (x + y for x in [1, 2] for y in [3, 4])
+seq4 <- ((x, y) for x in [1, 2] for y in [3, 4])
+seq5 <- (x for row in [[1, 2], [3, 4]] for x in row if x > 1)
+
+// 既有括号语法不受影响
+tupleValue <- (1, 2, 3)
+lambdaValue <- (x) -> x + 1
+sumValue <- (1 + 2) * 3
+PrintLine(seq1)
+PrintLine(tupleValue)
+PrintLine(lambdaValue)
+PrintLine(sumValue)

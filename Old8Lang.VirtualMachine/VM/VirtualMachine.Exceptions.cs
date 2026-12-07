@@ -1,5 +1,6 @@
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Metadata;
+using Old8Lang.Error;
 
 namespace Old8Lang.Bytecode.VM;
 
@@ -127,7 +128,16 @@ public partial class VirtualMachine
                 // 异常发生在 catch 块中且有 finally：先执行 finally，继续查找外层处理器
                 if (inCatchBlock && entry.FinallyStart >= 0)
                 {
-                    ExecuteFinallyBlock(frame, function, entry.FinallyStart, entry.FinallyEnd);
+                    RecordInlineExecutedFinally(frame, entry.FinallyStart);
+                    var outcome = ExecuteFinallyBlock(frame, function, entry.FinallyStart, entry.FinallyEnd);
+                    if (outcome == FinallyBodyOutcome.Transferred)
+                    {
+                        frame.InlineExecutedFinallyStarts = null;
+                        return true;
+                    }
+
+                    // finally 体内嵌套分发可能清理过记录，这里补回本次真正执行过的起点
+                    RecordInlineExecutedFinally(frame, entry.FinallyStart);
                     continue;
                 }
 
@@ -140,6 +150,8 @@ public partial class VirtualMachine
                         if (frame.HasDeferredInstructions)
                             ExecuteDefers(frame);
 
+                        // 已交给本帧 catch：此前探测执行的 finally 不会再由慢路径消费
+                        frame.InlineExecutedFinallyStarts = null;
                         Stack.Push(exceptionValue);
                         frame.IP = entry.CatchStart;
                         return true;
@@ -147,7 +159,15 @@ public partial class VirtualMachine
 
                     if (entry.FinallyStart >= 0)
                     {
-                        ExecuteFinallyBlock(frame, function, entry.FinallyStart, entry.FinallyEnd);
+                        RecordInlineExecutedFinally(frame, entry.FinallyStart);
+                        var outcome = ExecuteFinallyBlock(frame, function, entry.FinallyStart, entry.FinallyEnd);
+                        if (outcome == FinallyBodyOutcome.Transferred)
+                        {
+                            frame.InlineExecutedFinallyStarts = null;
+                            return true;
+                        }
+
+                        RecordInlineExecutedFinally(frame, entry.FinallyStart);
                         continue;
                     }
                 }
@@ -155,6 +175,12 @@ public partial class VirtualMachine
         }
 
         return false;
+    }
+
+    private static void RecordInlineExecutedFinally(CallFrame frame, int finallyStart)
+    {
+        frame.InlineExecutedFinallyStarts ??= [];
+        frame.InlineExecutedFinallyStarts.Add(finallyStart);
     }
 
     /// <summary>
@@ -175,6 +201,11 @@ public partial class VirtualMachine
             exceptionValue = vmException.Value;
         }
 
+        // 内联快速路径可能已经执行过部分 finally（探测后未找到本帧 catch）。
+        // 这里消费该记录，避免同一个 finally 被慢路径重复执行。
+        var alreadyExecutedFinallys = frame.InlineExecutedFinallyStarts;
+        frame.InlineExecutedFinallyStarts = null;
+
         // 获取异常发生时的指令位置（已经+1了，所以要-1）
         int exceptionIP = frame.IP - 1;
 
@@ -193,8 +224,19 @@ public partial class VirtualMachine
                 // 如果异常发生在catch块中，且有finally块，先执行finally块
                 if (inCatchBlock && entry.FinallyStart >= 0)
                 {
+                    if (alreadyExecutedFinallys is not null &&
+                        alreadyExecutedFinallys.Contains(entry.FinallyStart))
+                    {
+                        continue;
+                    }
+
                     // 执行finally块
-                    ExecuteFinallyBlock(frame, function, entry.FinallyStart, entry.FinallyEnd);
+                    var outcome = ExecuteFinallyBlock(frame, function, entry.FinallyStart, entry.FinallyEnd);
+                    if (outcome == FinallyBodyOutcome.Transferred)
+                    {
+                        return true;
+                    }
+
                     // finally块执行完后，继续查找外层的异常处理器
                     continue;
                 }
@@ -213,8 +255,18 @@ public partial class VirtualMachine
                     // 如果没有catch块但有finally块（如using语句或try-finally），执行finally块后重新抛出异常
                     else if (entry.FinallyStart >= 0)
                     {
+                        if (alreadyExecutedFinallys is not null &&
+                            alreadyExecutedFinallys.Contains(entry.FinallyStart))
+                        {
+                            continue;
+                        }
+
                         // 执行finally块
-                        ExecuteFinallyBlock(frame, function, entry.FinallyStart, entry.FinallyEnd);
+                        var outcome = ExecuteFinallyBlock(frame, function, entry.FinallyStart, entry.FinallyEnd);
+                        if (outcome == FinallyBodyOutcome.Transferred)
+                        {
+                            return true;
+                        }
 
                         // finally块执行完后，继续查找外层的异常处理器
                         // 不返回true，让异常继续向外传播
@@ -229,9 +281,180 @@ public partial class VirtualMachine
     }
 
     /// <summary>
-    /// 执行finally块
+    /// 待返回状态：return 展开 finally 期间由调用方显式携带，返回值不留在共享求值栈上。
+    /// finally 内的 return 覆盖它，finally 内的 throw 取消它。
     /// </summary>
-    private void ExecuteFinallyBlock(CallFrame frame, FunctionMetadata function, int finallyStart, int finallyEnd)
+    private struct PendingReturnState
+    {
+        public bool HasValue;
+        public VmValue Value;
+    }
+
+    private enum FinallyBodyOutcome
+    {
+        /// <summary>finally 正常执行完（可能已覆盖待返回值）</summary>
+        Completed,
+
+        /// <summary>finally 内 throw 已被本帧 catch 捕获，frame.IP 已指向 catch 块</summary>
+        Transferred
+    }
+
+    /// <summary>
+    /// return/return-void 退出前执行当前指令所在区域的 finally 块（内层在外层之前）。
+    /// 没有这一步，循环体内 return 会跳过迭代器释放等清理逻辑。
+    /// 调用方必须先把待返回值从求值栈弹出放进 <paramref name="state"/>，
+    /// 这样 finally 体内 return/throw 不会把值残留在共享栈上。
+    /// </summary>
+    /// <returns>true 表示仍应以 state 中的待返回值结束函数；false 表示 finally 内的 throw
+    /// 已被本帧 catch 捕获，frame.IP 已指向 catch 块，调用方应继续执行而不是返回。</returns>
+    private bool ExecuteFinallyBlocksForReturn(CallFrame frame, FunctionMetadata function, ref PendingReturnState state)
+    {
+        if (function.ExceptionTable.Count == 0)
+        {
+            return true;
+        }
+
+        // 已执行过的 finally 起点：finally 体内嵌套 return 递归展开时，
+        // 外层 finally 会先被内层递归执行一次，外层循环必须跳过，避免重复执行
+        var executed = new HashSet<int>();
+        return UnwindFinallysForReturn(frame, function, frame.IP - 1, ref state, executed);
+    }
+
+    private bool UnwindFinallysForReturn(
+        CallFrame frame,
+        FunctionMetadata function,
+        int fromIP,
+        ref PendingReturnState state,
+        HashSet<int> executed)
+    {
+        var candidates = function.GetExceptionDispatchCandidates(fromIP);
+        foreach (var candidate in candidates)
+        {
+            var entry = candidate.Entry;
+            if ((!candidate.InTryBlock && !candidate.InCatchBlock) || entry.FinallyStart < 0)
+            {
+                continue;
+            }
+
+            if (!executed.Add(entry.FinallyStart))
+            {
+                continue;
+            }
+
+            var outcome = ExecuteFinallyBodyForReturn(
+                frame, function, entry.FinallyStart, entry.FinallyEnd, ref state, executed);
+            if (outcome == FinallyBodyOutcome.Transferred)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// 执行一个 finally 块体并跟踪其控制流：
+    /// return 覆盖待返回值（递归展开其内层 finally），throw 取消待返回值并按正常异常分发处理。
+    /// </summary>
+    private FinallyBodyOutcome ExecuteFinallyBodyForReturn(
+        CallFrame frame,
+        FunctionMetadata function,
+        int finallyStart,
+        int finallyEnd,
+        ref PendingReturnState state,
+        HashSet<int> executed)
+    {
+        var savedIP = frame.IP;
+        frame.IP = finallyStart;
+
+        while (frame.IP < finallyEnd && frame.IP < function.Instructions.Count)
+        {
+            var instructionIP = frame.IP;
+            var instruction = function.Instructions[instructionIP];
+
+            switch (instruction.OpCode)
+            {
+                case OpCode.Return:
+                {
+                    frame.IP = instructionIP + 1;
+                    var newValue = Stack.Pop();
+                    CheckReturnValueType(function, instruction, newValue);
+                    state.HasValue = true;
+                    state.Value = newValue;
+
+                    // 该 return 位于 finally 体内，可能还有更内层的 try/finally 包围它
+                    if (!UnwindFinallysForReturn(frame, function, instructionIP, ref state, executed))
+                    {
+                        return FinallyBodyOutcome.Transferred;
+                    }
+
+                    frame.IP = savedIP;
+                    return FinallyBodyOutcome.Completed;
+                }
+
+                case OpCode.ReturnVoid:
+                {
+                    frame.IP = instructionIP + 1;
+                    state.HasValue = false;
+                    state.Value = VmValue.Null;
+
+                    if (!UnwindFinallysForReturn(frame, function, instructionIP, ref state, executed))
+                    {
+                        return FinallyBodyOutcome.Transferred;
+                    }
+
+                    frame.IP = savedIP;
+                    return FinallyBodyOutcome.Completed;
+                }
+
+                case OpCode.Throw:
+                {
+                    frame.IP = instructionIP + 1;
+                    var exceptionValue = Stack.Pop();
+                    MaybePauseOnException(exceptionValue, frame, instruction);
+
+                    if (TryHandleExceptionInline(exceptionValue, frame, function))
+                    {
+                        // 命中的 catch 仍在本 finally 体内：内部自捕获不打断 finally，
+                        // 待返回值保持有效，继续在循环里执行内部 catch。
+                        if (frame.IP >= finallyStart && frame.IP < finallyEnd)
+                        {
+                            frame.InlineExecutedFinallyStarts = null;
+                            continue;
+                        }
+
+                        // 异常逃出了本 finally（被外层 catch 接管）：finally 内 throw 取消待返回值
+                        frame.InlineExecutedFinallyStarts = null;
+                        state.HasValue = false;
+                        state.Value = VmValue.Null;
+                        return FinallyBodyOutcome.Transferred;
+                    }
+
+                    // 未被处理：异常取代待返回值继续传播
+                    state.HasValue = false;
+                    state.Value = VmValue.Null;
+                    throw new VmException(exceptionValue.ToObject());
+                }
+
+                default:
+                    frame.IP = instructionIP + 1;
+                    // 执行指令（不捕获异常，让finally块中的异常直接抛出）
+                    ExecuteInstruction(instruction, frame);
+                    break;
+            }
+        }
+
+        // 恢复IP（虽然可能不需要，因为异常会继续传播）
+        frame.IP = savedIP;
+        return FinallyBodyOutcome.Completed;
+    }
+
+    /// <summary>
+    /// 执行finally块（异常传播路径）。
+    /// 与解释器（C# try/finally）语义一致：异常传播期间 finally 内的 return 不会覆盖
+    /// 正在传播的异常，这里只丢弃其返回值以保证求值栈平衡；finally 内的 throw 替换原异常。
+    /// </summary>
+    private FinallyBodyOutcome ExecuteFinallyBlock(CallFrame frame, FunctionMetadata function, int finallyStart, int finallyEnd)
     {
         // 保存当前IP
         int savedIP = frame.IP;
@@ -239,18 +462,84 @@ public partial class VirtualMachine
         // 跳转到finally块
         frame.IP = finallyStart;
 
-        // 执行finally块中的指令
         while (frame.IP < finallyEnd && frame.IP < function.Instructions.Count)
         {
-            var instruction = function.Instructions[frame.IP];
-            frame.IP++;
+            var instructionIP = frame.IP;
+            var instruction = function.Instructions[instructionIP];
 
-            // 执行指令（不捕获异常，让finally块中的异常直接抛出）
-            ExecuteInstruction(instruction, frame);
+            switch (instruction.OpCode)
+            {
+                case OpCode.Return:
+                {
+                    if (Stack.Count > 0)
+                    {
+                        Stack.Pop();
+                    }
+
+                    // 异常传播路径上 finally 内的 return 不覆盖原异常，但会结束 finally 体
+                    frame.IP = savedIP;
+                    return FinallyBodyOutcome.Completed;
+                }
+
+                case OpCode.ReturnVoid:
+                {
+                    // 同 Return：结束 finally 体，原异常继续传播
+                    frame.IP = savedIP;
+                    return FinallyBodyOutcome.Completed;
+                }
+
+                case OpCode.Throw:
+                {
+                    frame.IP = instructionIP + 1;
+                    var exceptionValue = Stack.Pop();
+                    MaybePauseOnException(exceptionValue, frame, instruction);
+                    if (TryHandleExceptionInline(exceptionValue, frame, function))
+                    {
+                        // 命中的 catch 仍在本 finally 体内：内部自捕获，原异常继续传播，继续执行内部 catch
+                        if (frame.IP >= finallyStart && frame.IP < finallyEnd)
+                        {
+                            frame.InlineExecutedFinallyStarts = null;
+                            continue;
+                        }
+
+                        // 新异常已交由 finally 外的 catch 处理，不再恢复原 IP
+                        frame.InlineExecutedFinallyStarts = null;
+                        return FinallyBodyOutcome.Transferred;
+                    }
+
+                    throw new VmException(exceptionValue.ToObject());
+                }
+
+                default:
+                    frame.IP = instructionIP + 1;
+                    // 执行指令（不捕获异常，让finally块中的异常直接抛出）
+                    ExecuteInstruction(instruction, frame);
+                    break;
+            }
         }
 
         // 恢复IP（虽然可能不需要，因为异常会继续传播）
         frame.IP = savedIP;
+        return FinallyBodyOutcome.Completed;
+    }
+
+    /// <summary>
+    /// 校验 return 值是否匹配函数声明的返回类型（快慢路径与 finally 内 return 共用）。
+    /// </summary>
+    private void CheckReturnValueType(FunctionMetadata function, Instruction instruction, VmValue returnValue)
+    {
+        if (!string.IsNullOrEmpty(function.ReturnType) &&
+            function.ReturnType != "void" &&
+            !CheckTypeMatch(function.ReturnType, returnValue))
+        {
+            var actualType = GetValueTypeName(returnValue);
+            throw new TypeError(
+                GetPosition(instruction),
+                function.ReturnType,
+                actualType,
+                $"函数 '{function.Name}' 返回值类型不匹配"
+            );
+        }
     }
 
     /// <summary>

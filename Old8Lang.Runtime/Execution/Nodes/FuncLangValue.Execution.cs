@@ -661,6 +661,11 @@ public partial class FuncLangValue
                 {
                     executionManager = CapturedHomeManager;
                 }
+                else if (CapturedFrame is not null)
+                {
+                    // 外层帧已退出 / 跨线程：与同帧惰性推导式共享同一组绑定字典
+                    executionManager = CapturedFrame.CreateView();
+                }
                 else
                 {
                     executionManager = CapturedScope;

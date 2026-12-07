@@ -63,6 +63,14 @@ public partial class AsyncStreamLangValue : LangValueType, ILangList
     }
 
     /// <summary>
+    /// 提前关闭异步流：释放内部生成器跨 yield 缓存的枚举器（取消并等待在途工作）。
+    /// </summary>
+    public void Close()
+    {
+        _generator.Close();
+    }
+
+    /// <summary>
     /// 获取异步流的当前状态
     /// </summary>
     public AsyncGeneratorLangValue.AsyncGeneratorState State => _generator.State;

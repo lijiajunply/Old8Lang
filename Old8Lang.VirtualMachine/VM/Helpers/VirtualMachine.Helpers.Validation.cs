@@ -251,9 +251,20 @@ public partial class VirtualMachine
         object?[] args,
         ConstantPool? constantPool)
     {
-        int stackBefore = Stack.Count;
-        CallFunction(function, args, constantPool);
-        return Stack.Count > stackBefore ? Stack.PopObject() : null;
+        // worker VM 在任务线程上执行时也必须能通过 VMContext 回查自身，
+        // 否则异步数据流等需要回调 VM 的全局函数会拿不到上下文。
+        var previousVm = VMContext.CurrentVM;
+        VMContext.CurrentVM = this;
+        try
+        {
+            int stackBefore = Stack.Count;
+            CallFunction(function, args, constantPool);
+            return Stack.Count > stackBefore ? Stack.PopObject() : null;
+        }
+        finally
+        {
+            VMContext.CurrentVM = previousVm;
+        }
     }
 
     public object? ExecuteClosureAndGetResult(
@@ -262,8 +273,17 @@ public partial class VirtualMachine
         ClosureEnvironment closureEnvironment,
         ConstantPool? closureConstantPool = null)
     {
-        CallClosureFunction(function, args, closureEnvironment, closureConstantPool);
-        return Stack.Count > 0 ? Stack.PopObject() : null;
+        var previousVm = VMContext.CurrentVM;
+        VMContext.CurrentVM = this;
+        try
+        {
+            CallClosureFunction(function, args, closureEnvironment, closureConstantPool);
+            return Stack.Count > 0 ? Stack.PopObject() : null;
+        }
+        finally
+        {
+            VMContext.CurrentVM = previousVm;
+        }
     }
 }
 

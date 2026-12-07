@@ -7,11 +7,14 @@ using Old8Lang.AST.Expression.Linq;
 using Old8Lang.AST.Expression.StaticValues;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Expression.OperationHelpers;
+using Old8Lang.AST.Statement;
 using Old8Lang.Compiler;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Compiler.Helpers;
 using Old8Lang.Compiler.Specialization;
 using Old8Lang.Error;
+using Old8Lang.GlobalFunctions.Core;
+using Old8Lang.Runtime;
 using Old8Lang.InstanceMethods.Core;
 using System.Reflection;
 using System.Reflection.Emit;
@@ -530,6 +533,13 @@ public partial class CompilerVisitor
     
     }
 
+    public object? VisitAsyncSequenceLangValue(AsyncSequenceLangValue node)
+    {
+        // 异步序列是运行时值：IL 侧由全局函数返回 NativeAsyncSequenceValue，不由 AST 直接生成
+        ilGenerator.Emit(OpCodes.Ldnull);
+        return null;
+    }
+
     public object? VisitCancellationTokenLangValue(CancellationTokenLangValue node)
     {
 
@@ -680,6 +690,41 @@ public partial class CompilerVisitor
                     $"函数 '{functionName}' 的必需参数 '{parameter.IdName}' 未提供值");
             }
         }
+    }
+
+    /// <summary>
+    /// 已注册全局函数的命名实参：按参数名重排成位置参数后直接生成 IL。
+    /// </summary>
+    private static bool TryEmitNamedGlobalFunctionCall(
+        Instance node,
+        ILGenerator ilGenerator,
+        LocalManager local,
+        out Type? returnType)
+    {
+        returnType = null;
+        GlobalFunctionInitializer.EnsureInitialized();
+        var overloadGroup = GlobalFunctionRegistry.Instance.GetOverloadGroup(node.Id.IdName);
+        if (overloadGroup is null || overloadGroup.Overloads.Count == 0)
+        {
+            return false;
+        }
+
+        // 多个重载时优先选择覆盖全部命名参数的重载，避免只看 Overloads[0] 漏匹配；
+        // 若没有任何重载覆盖，仍交给 Overloads[0] 在重排时报参数名错误。
+        var candidate = overloadGroup.Overloads.Count == 1
+            ? overloadGroup.Overloads[0]
+            : overloadGroup.Overloads.FirstOrDefault(overload =>
+                  overload.ParameterNames is { Length: > 0 } &&
+                  node.NamedArgs!.All(named =>
+                      overload.ParameterNames.Contains(named.Name, StringComparer.Ordinal)))
+              ?? overloadGroup.Overloads[0];
+        var ordered = node.ReorderGlobalFunctionArguments(candidate, node.Ids, node.NamedArgs!, node.Position);
+        var globalFunc = overloadGroup.Overloads.Count == 1
+            ? candidate
+            : GlobalFunctionRegistry.Instance.ResolveFunction(node.Id.IdName, ordered, local) ?? candidate;
+        globalFunc.GenerateIl(ordered, ilGenerator, local, node.Position);
+        returnType = globalFunc.GetReturnType(ordered, local);
+        return true;
     }
 
     /// <summary>
@@ -963,6 +1008,13 @@ public partial class CompilerVisitor
                     reordered.Accept(this);
                     return typeof(object);
                 }
+            }
+
+            // 已注册全局函数的命名实参：按参数名重排后直接生成原生 IL，
+            // 不回退到解释器（回退会把原生集合变成解释器值副本，容量提示等状态随之丢失）。
+            if (TryEmitNamedGlobalFunctionCall(node, ilGenerator, local, out var namedGlobalReturnType))
+            {
+                return namedGlobalReturnType;
             }
 
             EmitInstanceCallViaInterpreter(node, ilGenerator, local);
@@ -1907,6 +1959,97 @@ public partial class CompilerVisitor
 
         return null;
     
+    }
+
+    /// <summary>
+    /// 访问惰性推导式节点（IL）：外层来源立即求值，其余回调编译为原生闭包委托。
+    /// </summary>
+    public object? VisitLazyComprehension(LazyComprehension node)
+    {
+        var loops = node.Flatten();
+
+        // 1. 外层来源立即求值并暂存
+        node.Iterable.Accept(this);
+        var outerLocal = ilGenerator.DeclareLocal(typeof(object));
+        ilGenerator.Emit(OpCodes.Stloc, outerLocal);
+
+        // 2. 每层来源提供者（第 0 层不使用）
+        var providersLocal = EmitCallableArray(loops.Count);
+        for (var i = 1; i < loops.Count; i++)
+        {
+            ilGenerator.Emit(OpCodes.Ldloc, providersLocal);
+            ilGenerator.Emit(OpCodes.Ldc_I4, i);
+            EmitLazyCallback(loops[i].Iterable, loops, i);
+            ilGenerator.Emit(OpCodes.Stelem_Ref);
+        }
+
+        // 3. 每层筛选条件
+        var conditionsLocal = EmitCallableArray(loops.Count);
+        for (var i = 0; i < loops.Count; i++)
+        {
+            ilGenerator.Emit(OpCodes.Ldloc, conditionsLocal);
+            ilGenerator.Emit(OpCodes.Ldc_I4, i);
+            if (loops[i].Condition is not null)
+            {
+                EmitLazyCallback(loops[i].Condition!, loops, i + 1);
+            }
+            else
+            {
+                ilGenerator.Emit(OpCodes.Ldnull);
+            }
+
+            ilGenerator.Emit(OpCodes.Stelem_Ref);
+        }
+
+        // 4. 调用 Runtime 工厂；投影最后入栈。
+        // 工厂有两个可选参数（调用钩子与来源枚举钩子），IL 调用必须显式压入全部参数：
+        // IL 后端使用默认委托调用与默认来源规则，二者都传 null。
+        ilGenerator.Emit(OpCodes.Ldloc, outerLocal);
+        ilGenerator.Emit(OpCodes.Ldloc, providersLocal);
+        ilGenerator.Emit(OpCodes.Ldloc, conditionsLocal);
+        EmitLazyCallback(node.Expression, loops, loops.Count);
+        ilGenerator.Emit(OpCodes.Ldnull);
+        ilGenerator.Emit(OpCodes.Ldnull);
+        ilGenerator.Emit(OpCodes.Call,
+            typeof(NativeLazySequenceRuntime).GetMethod(nameof(NativeLazySequenceRuntime.CreateComprehension))!);
+
+        return null;
+    }
+
+    /// <summary>
+    /// 访问 LazySequenceLangValue 节点（IL 不会把语言值序列当作编译期节点）。
+    /// </summary>
+    public object? VisitLazySequenceLangValue(LazySequenceLangValue node) =>
+        throw new InvalidOperationError(node,
+            "IL 模式不支持在编译期使用惰性序列语言值");
+
+    private LocalBuilder EmitCallableArray(int count)
+    {
+        ilGenerator.Emit(OpCodes.Ldc_I4, count);
+        ilGenerator.Emit(OpCodes.Newarr, typeof(object));
+        var local = ilGenerator.DeclareLocal(typeof(object[]));
+        ilGenerator.Emit(OpCodes.Stloc, local);
+        return local;
+    }
+
+    /// <summary>
+    /// 把表达式编译成带 <paramref name="parameterCount"/> 个循环形参的 lambda 闭包。
+    /// 形参依次对应最外层到当前层的循环变量。
+    /// </summary>
+    private void EmitLazyCallback(
+        LangExpression expression,
+        List<LazyComprehension> loops,
+        int parameterCount)
+    {
+        var parameters = new List<LangId>(parameterCount);
+        for (var i = 0; i < parameterCount; i++)
+        {
+            parameters.Add(new LangId(loops[i].Variable.IdName));
+        }
+
+        var body = new BlockStatement([new ReturnStatement(expression, expression.Position)]);
+        var lambda = new LambdaExpression(null, parameters, body, false, expression.Position);
+        lambda.Accept(this);
     }
 
     public object? VisitListLangValue(ListLangValue node)

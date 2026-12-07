@@ -6,6 +6,7 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
+using Old8Lang.Runtime;
 
 using Old8Lang.AST.Visitor;
 
@@ -35,6 +36,7 @@ public class ListInsertMethod : BaseInstanceMethod
         }
 
         var insertIndex = Math.Max(0, Math.Min(indexValue.Value, list.Values.Count));
+        CapacityListRuntime.EnsureBeforeAdd(list.Values, 1);
         list.Values.Insert(insertIndex, element);
         return new VoidLangValue();
     }
@@ -63,6 +65,7 @@ protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpres
             // 否则并发增删会让索引在夹取与插入之间失效。
             lock (list)
             {
+                CapacityListRuntime.EnsureBeforeAdd(list, 1);
                 var insertIndex = Math.Max(0, Math.Min(index, list.Count));
                 list.Insert(insertIndex, arguments[1]);
             }

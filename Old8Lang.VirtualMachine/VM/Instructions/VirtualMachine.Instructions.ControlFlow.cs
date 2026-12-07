@@ -128,19 +128,47 @@ public partial class VirtualMachine
                         );
                     }
                 }
+                // 待返回值弹出后由 pending 携带，finally 内 return/throw 不会污染共享求值栈
+                var pending = new PendingReturnState { HasValue = true, Value = Stack.Pop() };
+                if (frame.Function.ExceptionTable.Count > 0 &&
+                    !ExecuteFinallyBlocksForReturn(frame, frame.Function, ref pending))
+                {
+                    // finally 内 throw 已被本帧 catch 捕获，frame.IP 已指向 catch 块
+                    return;
+                }
+
+                if (pending.HasValue)
+                {
+                    Stack.Push(pending.Value);
+                }
+
                 // 调用者会从栈中获取返回值
-                frame.LeftReturnValue = true;
+                frame.LeftReturnValue = pending.HasValue;
                 // 设置 IP 超出指令范围，终止 CallFunction 中的 while 循环
                 frame.IP = frame.Function.Instructions.Count;
                 return; // 退出当前函数
             }
 
             case OpCode.ReturnVoid:
+            {
+                var pending = new PendingReturnState { HasValue = false, Value = VmValue.Null };
+                if (frame.Function.ExceptionTable.Count > 0 &&
+                    !ExecuteFinallyBlocksForReturn(frame, frame.Function, ref pending))
+                {
+                    return;
+                }
+
+                if (pending.HasValue)
+                {
+                    Stack.Push(pending.Value);
+                }
+
                 // 无返回值：调用方需要一个占位值，由 ExecuteFrame 统一补 VoidLangValue
-                frame.LeftReturnValue = false;
+                frame.LeftReturnValue = pending.HasValue;
                 // 设置 IP 超出指令范围，终止 CallFunction 中的 while 循环
                 frame.IP = frame.Function.Instructions.Count;
                 return; // 退出当前函数
+            }
 
             case OpCode.Break:
                 // Break指令在字节码生成阶段已经被转换为Jump指令

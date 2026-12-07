@@ -1,4 +1,5 @@
 using Old8Lang.AST.Expression;
+using Old8Lang.AST.Expression.Generators;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AsyncGeneration;
 
@@ -19,6 +20,12 @@ public class AsyncGeneratorStateMachine
 
     private int StatePoint;
     private readonly Dictionary<string, LangValueType> Locals = new();
+
+    /// <summary>
+    /// 跨 yield 保存的非语言值流缓存（如异步序列的枚举器）。
+    /// Locals 只能存 LangValueType，枚举器等原生对象在此单独保存。
+    /// </summary>
+    private readonly Dictionary<string, object> PersistentStreamObjects = new();
 
     /// <summary>
     /// 当前值
@@ -92,6 +99,12 @@ public class AsyncGeneratorStateMachine
 
             // 从 locals 中恢复循环状态到 LoopStates
             RestoreLoopStates(context);
+
+            // 恢复非语言值流缓存（枚举器等），使异步序列迭代跨 yield 继续
+            foreach (var pair in PersistentStreamObjects)
+            {
+                context.AsyncStreamCache[pair.Key] = pair.Value;
+            }
         }
 
         try
@@ -119,7 +132,9 @@ public class AsyncGeneratorStateMachine
             }
             else
             {
-                // 函数执行完毕
+                // 函数执行完毕：正常完成时循环自身的 finally 已释放内部枚举器，
+                // 这里再调用一次（DisposeAsync 幂等）以兜底仍未释放的缓存对象。
+                _ = ClosePersistentStreams();
                 return StateExecutor.ExecutionResult.Complete();
             }
         }
@@ -226,6 +241,7 @@ public class AsyncGeneratorStateMachine
         }
 
         // 从 AsyncStreamCache 保存所有异步流实例
+        PersistentStreamObjects.Clear();
         foreach (var kvp in context.AsyncStreamCache)
         {
             var key = "__stream__" + kvp.Key;
@@ -233,7 +249,75 @@ public class AsyncGeneratorStateMachine
             {
                 Locals[key] = langValue;
             }
+            else
+            {
+                // 枚举器等原生对象无法存入 Locals，交由本侧字典跨步保存
+                PersistentStreamObjects[kvp.Key] = kvp.Value;
+            }
         }
+    }
+
+    /// <summary>
+    /// 关闭跨 yield 缓存的流对象（内部枚举器等），返回首个清理异常。
+    /// 外层消费者提前 break/return/异常退出或调用 Reset/Dispose 时必须调用：
+    /// 枚举器的 DisposeAsync 会取消底层来源并等待在途回调完成。
+    /// </summary>
+    internal Exception? ClosePersistentStreams()
+    {
+        Exception? firstError = null;
+        foreach (var value in PersistentStreamObjects.Values)
+        {
+            try
+            {
+                switch (value)
+                {
+                    case IAsyncEnumerator<object?> asyncEnumerator:
+                        asyncEnumerator.DisposeAsync().AsTask().GetAwaiter().GetResult();
+                        break;
+                    case IAsyncDisposable asyncDisposable:
+                        asyncDisposable.DisposeAsync().AsTask().GetAwaiter().GetResult();
+                        break;
+                    case IDisposable disposable:
+                        disposable.Dispose();
+                        break;
+                }
+            }
+            catch (Exception ex)
+            {
+                firstError ??= ex;
+            }
+        }
+
+        PersistentStreamObjects.Clear();
+
+        // 生成器体内被 async-for 缓存的内层异步流/生成器也可能各自持有内部枚举器，
+        // 一并关闭，保证提前退出时整条流水线的来源都被回收。
+        foreach (var pair in Locals)
+        {
+            if (!pair.Key.StartsWith("__stream__"))
+            {
+                continue;
+            }
+
+            try
+            {
+                switch (pair.Value)
+                {
+                    case AsyncGeneratorLangValue nestedGenerator:
+                        nestedGenerator.Close();
+                        break;
+                    case AsyncStreamLangValue nestedStream:
+                        nestedStream.Close();
+                        break;
+                }
+            }
+            catch (Exception ex)
+            {
+                firstError ??= ex;
+            }
+        }
+
+        return firstError;
     }
 
     /// <summary>
@@ -241,8 +325,14 @@ public class AsyncGeneratorStateMachine
     /// </summary>
     public void Reset()
     {
+        var cleanupError = ClosePersistentStreams();
         StatePoint = 0;
         Locals.Clear();
         Current = null;
+
+        if (cleanupError is not null)
+        {
+            throw cleanupError;
+        }
     }
 }

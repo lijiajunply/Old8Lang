@@ -1,0 +1,104 @@
+[
+  {
+    "name": "build",
+    "command": [
+      "dotnet",
+      "build",
+      "Old8Lang.sln"
+    ],
+    "exit": 0,
+    "seconds": 16.91
+  },
+  {
+    "name": "default",
+    "command": [
+      "dotnet",
+      "test",
+      "Old8Lang.Tests/Old8Lang.Tests.csproj",
+      "--no-build"
+    ],
+    "exit": 0,
+    "seconds": 62.75
+  },
+  {
+    "name": "architecture",
+    "command": [
+      "dotnet",
+      "test",
+      "Old8Lang.Tests/Old8Lang.Tests.csproj",
+      "--no-build",
+      "--filter",
+      "FullyQualifiedName~Old8Lang.Tests.Architecture"
+    ],
+    "exit": 0,
+    "seconds": 2.01
+  },
+  {
+    "name": "performance_full",
+    "command": [
+      "dotnet",
+      "test",
+      "Old8Lang.Tests/Old8Lang.Tests.csproj",
+      "--no-build",
+      "--settings",
+      "Old8Lang.Tests/performance.runsettings"
+    ],
+    "exit": 1,
+    "seconds": 25.63
+  },
+  {
+    "name": "performance_without_known_vm_edge",
+    "command": [
+      "dotnet",
+      "test",
+      "Old8Lang.Tests/Old8Lang.Tests.csproj",
+      "--no-build",
+      "--settings",
+      "Old8Lang.Tests/performance.runsettings",
+      "--filter",
+      "FullyQualifiedName!~Old8Lang.Tests.VirtualMachine.Performance.VMEdgePerformanceTests"
+    ],
+    "exit": 0,
+    "seconds": 32.86
+  },
+  {
+    "name": "syntax",
+    "command": [
+      "bash",
+      "run_syntax_tests.sh",
+      "--no-build"
+    ],
+    "exit": 0,
+    "seconds": 122.95
+  },
+  {
+    "name": "interpreter",
+    "command": [
+      "bash",
+      "run_interpreter_tests.sh",
+      "--no-build"
+    ],
+    "exit": 0,
+    "seconds": 290.46
+  },
+  {
+    "name": "compiler",
+    "command": [
+      "bash",
+      "run_compiler_tests.sh",
+      "--no-build"
+    ],
+    "exit": 0,
+    "seconds": 236.79
+  },
+  {
+    "name": "vm",
+    "command": [
+      "bash",
+      "run_vm_tests.sh",
+      "--no-build"
+    ],
+    "exit": 0,
+    "seconds": 161.53
+  }
+]

@@ -1,0 +1,4 @@
+// ListWithCapacityHint 的 min 为负数时必须报参数错误
+bad <- ListWithCapacityHint(expected: 10, min: -1)
+PrintLine("不应到达这里")
+// error

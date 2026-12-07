@@ -60,6 +60,12 @@ public partial class CompilerVisitor
             local.DefineVariable(ilGenerator, enumVarName, typeof(IlAsyncLoopEnumerator));
             local.StoreVariable(ilGenerator, enumVarName, node.Position);
 
+            // 循环（含 MoveNext 挂起点）包进 try/finally：正常结束、break、return 与异常都由 finally 释放枚举器。
+            // 挂起返回时状态字段非负，finally 守卫跳过释放，恢复后从区域派发继续循环。
+            asyncStateMachine.MarkProtectedRegionPreEntry(ilGenerator, node);
+            ilGenerator.BeginExceptionBlock();
+            asyncStateMachine.EnterProtectedRegion(ilGenerator, node);
+
             ilGenerator.MarkLabel(loopStart);
 
             // task = enumerator.MoveNextTask()
@@ -102,15 +108,33 @@ public partial class CompilerVisitor
 
             ilGenerator.MarkLabel(loopEnd);
 
-            // 释放异步枚举器（通知生成器取消）
+            ilGenerator.BeginFinallyBlock();
+            var suspendedDisposeSkipLabel = ilGenerator.DefineLabel();
+            asyncStateMachine.EmitSuspendedFinallyGuard(ilGenerator, suspendedDisposeSkipLabel);
             local.LoadVariable(ilGenerator, enumVarName, node.Position);
             ilGenerator.Emit(OpCodes.Callvirt,
                 typeof(IlAsyncLoopEnumerator).GetMethod(nameof(IlAsyncLoopEnumerator.Dispose))!);
+            ilGenerator.MarkLabel(suspendedDisposeSkipLabel);
+            ilGenerator.EndExceptionBlock();
         }
         else
         {
             var enumLocal = ilGenerator.DeclareLocal(typeof(IlAsyncLoopEnumerator));
             ilGenerator.Emit(OpCodes.Stloc, enumLocal);
+
+            // 函数体的 return 平时直接 ret；包 try/finally 后必须经 leave 才能触发 finally。
+            // 顶层/异步回退编译已自带 ReturnLabel，直接复用；普通函数在此临时建立返回标签。
+            var previousReturnLabel = local.ReturnLabel;
+            Label? tempReturnLabel = null;
+            Label? afterReturnLabel = null;
+            if (previousReturnLabel is null && ContainsReturnStatement(node.Body))
+            {
+                tempReturnLabel = ilGenerator.DefineLabel();
+                afterReturnLabel = ilGenerator.DefineLabel();
+                local.ReturnLabel = tempReturnLabel.Value;
+            }
+
+            ilGenerator.BeginExceptionBlock();
 
             ilGenerator.MarkLabel(loopStart);
 
@@ -133,9 +157,24 @@ public partial class CompilerVisitor
 
             ilGenerator.MarkLabel(loopEnd);
 
+            ilGenerator.BeginFinallyBlock();
             ilGenerator.Emit(OpCodes.Ldloc, enumLocal);
             ilGenerator.Emit(OpCodes.Callvirt,
                 typeof(IlAsyncLoopEnumerator).GetMethod(nameof(IlAsyncLoopEnumerator.Dispose))!);
+            ilGenerator.EndExceptionBlock();
+
+            if (tempReturnLabel is not null)
+            {
+                ilGenerator.Emit(OpCodes.Br, afterReturnLabel!.Value);
+                ilGenerator.MarkLabel(tempReturnLabel.Value);
+                if (local.ReturnValueLocal is not null)
+                {
+                    ilGenerator.Emit(OpCodes.Ldloc, local.ReturnValueLocal);
+                }
+                ilGenerator.Emit(OpCodes.Ret);
+                ilGenerator.MarkLabel(afterReturnLabel!.Value);
+                local.ReturnLabel = previousReturnLabel;
+            }
         }
 
         local.BreakLabel = oldBreakLabel;

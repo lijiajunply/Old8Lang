@@ -1,0 +1,29 @@
+// R2-1/R2-2 回归：finally 内自捕获 try/catch 不得吞掉 return 值或外层正在传播的异常。
+
+func returnInsideTry() -> int {
+    try {
+        return 1
+    } finally {
+        try { throw "ignored" } catch (e) { PrintLine("r2_1_caught:" + e.ToStr()) }
+    }
+    return 999
+}
+Assert.Equal(1, returnInsideTry())
+
+func throwInsideTry() -> int {
+    try {
+        throw "orig"
+    } finally {
+        try { throw "inner" } catch (e) { PrintLine("r2_2_inner_caught") }
+    }
+    return 999
+}
+r2 <- ""
+try {
+    v <- throwInsideTry()
+    r2 <- "ESCAPED:" + v.ToStr()
+} catch (e) {
+    r2 <- "outer:" + e.ToStr()
+}
+Assert.Equal("outer:orig", r2)
+PrintLine("finally_self_catch_r2_ok")

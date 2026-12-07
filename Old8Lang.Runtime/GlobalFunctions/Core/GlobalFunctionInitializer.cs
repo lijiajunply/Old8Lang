@@ -166,6 +166,28 @@ public static class GlobalFunctionInitializer
             registry.Register(new IsInstanceOfFunction());
             registry.Register(new HasMemberFunction());  // 合并了 HasMethod, HasField
 
+            // 注册惰性序列函数
+            registry.Register(new LazyWhereFunction());
+            registry.Register(new LazySelectFunction());
+            registry.Register(new LazySelectManyFunction());
+            registry.Register(new LazyTakeFunction());
+            registry.Register(new LazySkipFunction());
+            registry.Register(new LazyToListFunction());
+            registry.Register(new LazyAnyFunction());
+            registry.Register(new LazyFoldFunction());
+            registry.Register(new LazyForEachFunction());
+
+            // 注册列表容量函数
+            registry.Register(new ListWithCapacityFunction());
+            registry.Register(new ListWithCapacityHintFunction());
+
+            // 注册异步数据流函数
+            registry.Register(new ParallelMapFunction());
+            registry.Register(new BufferFunction());
+            registry.Register(new WithCancellationFunction());
+            registry.Register(new ToListAsyncFunction());
+            registry.Register(new ForEachAsyncFunction());
+
             _initialized = true;
         }
     }

@@ -4,6 +4,7 @@ using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
+using Old8Lang.Runtime;
 using Old8Lang.AST.Visitor;
 
 namespace Old8Lang.AST.Statement;
@@ -37,142 +38,211 @@ internal static partial class AsyncForInStatementRuntimeExtensions
             if (value is AsyncStreamLangValue asyncStream)
             {
                 // 异步流迭代逻辑
-                while (true)
+                var streamCompleted = false;
+                try
                 {
-                    // 在每次循环迭代开始时重置控制流标志
-                    manager.ControlFlowManager.ResetCurrentState();
-
-                    // 运行异步流，获取下一个值（同步等待）
-                    asyncStream.Accept(RuntimeVisitors.CreateInterpreter(manager));
-
-                    // 检查异步流是否已完成
-                    if (asyncStream.State == AsyncGeneratorLangValue.AsyncGeneratorState.Completed)
+                    while (true)
                     {
-                        break;
-                    }
+                        // 在每次循环迭代开始时重置控制流标志
+                        manager.ControlFlowManager.ResetCurrentState();
 
-                    // 检查异步流是否处于Suspended状态，表示有值生成
-                    if (asyncStream.State == AsyncGeneratorLangValue.AsyncGeneratorState.Suspended)
-                    {
-                        // 使用asyncStream.NextValue作为当前值
-                        var currentValue = asyncStream.NextValue;
+                        // 运行异步流，获取下一个值（同步等待）
+                        asyncStream.Accept(RuntimeVisitors.CreateInterpreter(manager));
 
-                        if (currentValue is not null && currentValue is not VoidLangValue)
+                        // 检查异步流是否已完成
+                        if (asyncStream.State == AsyncGeneratorLangValue.AsyncGeneratorState.Completed)
                         {
-                            // 赋值给标识符
-                            if (node.Ids.Count == 1)
+                            streamCompleted = true;
+                            break;
+                        }
+
+                        // 检查异步流是否处于Suspended状态，表示有值生成
+                        if (asyncStream.State == AsyncGeneratorLangValue.AsyncGeneratorState.Suspended)
+                        {
+                            // 使用asyncStream.NextValue作为当前值
+                            var currentValue = asyncStream.NextValue;
+
+                            if (currentValue is not null && currentValue is not VoidLangValue)
                             {
-                                manager.Set(node.Id, currentValue);
-                            }
-                            else
-                            {
-                                // 多个标识符的情况，处理键值对
-                                if (currentValue is TupleLangValue tupleValue)
+                                // 赋值给标识符
+                                if (node.Ids.Count == 1)
                                 {
-                                    // 运行元组，获取实际值
-                                    tupleValue.Accept(RuntimeVisitors.CreateInterpreter(manager));
-
-                                    // 字典键值对，赋值给多个标识符
-                                    var values = tupleValue.GetItems().ToList();
-
-                                    for (int i = 0; i < node.Ids.Count && i < values.Count; i++)
-                                    {
-                                        manager.Set(node.Ids[i], values[i]);
-                                    }
+                                    manager.Set(node.Id, currentValue);
                                 }
                                 else
                                 {
-                                    // 不是键值对，只赋值给第一个标识符
-                                    manager.Set(node.Id, currentValue);
+                                    // 多个标识符的情况，处理键值对
+                                    if (currentValue is TupleLangValue tupleValue)
+                                    {
+                                        // 运行元组，获取实际值
+                                        tupleValue.Accept(RuntimeVisitors.CreateInterpreter(manager));
+
+                                        // 字典键值对，赋值给多个标识符
+                                        var values = tupleValue.GetItems().ToList();
+
+                                        for (int i = 0; i < node.Ids.Count && i < values.Count; i++)
+                                        {
+                                            manager.Set(node.Ids[i], values[i]);
+                                        }
+                                    }
+                                    else
+                                    {
+                                        // 不是键值对，只赋值给第一个标识符
+                                        manager.Set(node.Id, currentValue);
+                                    }
                                 }
-                            }
 
-                            // 执行循环体
-                            node.Body.Accept(RuntimeVisitors.CreateInterpreter(manager));
+                                // 执行循环体
+                                node.Body.Accept(RuntimeVisitors.CreateInterpreter(manager));
 
-                            // 处理break
-                            if (manager.ControlFlowManager.BreakFlag)
-                            {
-                                manager.ControlFlowManager.BreakFlag = false;
-                                break;
-                            }
+                                // return 立即退出循环并经 Close 回收内部枚举器
+                                if (manager.IsReturn)
+                                {
+                                    break;
+                                }
 
-                            // 处理continue
-                            if (manager.ControlFlowManager.ContinueFlag)
-                            {
-                                manager.ControlFlowManager.ContinueFlag = false;
+                                // 处理break
+                                if (manager.ControlFlowManager.BreakFlag)
+                                {
+                                    manager.ControlFlowManager.BreakFlag = false;
+                                    break;
+                                }
+
+                                // 处理continue
+                                if (manager.ControlFlowManager.ContinueFlag)
+                                {
+                                    manager.ControlFlowManager.ContinueFlag = false;
+                                }
                             }
                         }
                     }
+                }
+                catch
+                {
+                    // 已有异常优先：先尽力关闭内部枚举器，清理错误不得遮蔽原异常
+                    try
+                    {
+                        asyncStream.Close();
+                    }
+                    catch
+                    {
+                        // 原异常优先
+                    }
+
+                    throw;
+                }
+
+                if (!streamCompleted)
+                {
+                    // 提前 break/return：释放跨 yield 缓存的内部枚举器（取消并等待在途工作）
+                    asyncStream.Close();
                 }
             }
             // 处理异步生成器对象
             else if (value is AsyncGeneratorLangValue asyncGenerator)
             {
                 // 异步生成器迭代逻辑
-                while (true)
+                var generatorCompleted = false;
+                try
                 {
-                    // 在每次循环迭代开始时重置控制流标志
-                    manager.ControlFlowManager.ResetCurrentState();
-
-                    // 异步运行生成器，获取下一个值的 Task
-                    var nextValueTask = asyncGenerator.RunAsync(manager);
-
-                    // 等待 Task 完成并获取值
-                    nextValueTask.Await();
-
-                    // 检查生成器是否已完成
-                    if (asyncGenerator.State == AsyncGeneratorLangValue.AsyncGeneratorState.Completed)
+                    while (true)
                     {
-                        break;
-                    }
+                        // 在每次循环迭代开始时重置控制流标志
+                        manager.ControlFlowManager.ResetCurrentState();
 
-                    // 检查生成器是否处于Suspended状态，表示有值生成
-                    if (asyncGenerator.State == AsyncGeneratorLangValue.AsyncGeneratorState.Suspended)
-                    {
-                        // 使用asyncGenerator.NextValue作为当前值
-                        var currentValue = asyncGenerator.NextValue;
+                        // 异步运行生成器，获取下一个值的 Task
+                        var nextValueTask = asyncGenerator.RunAsync(manager);
 
-                        if (currentValue is not null && !(currentValue is VoidLangValue))
+                        // 等待 Task 完成并获取值
+                        nextValueTask.Await();
+
+                        // 检查生成器是否已完成
+                        if (asyncGenerator.State == AsyncGeneratorLangValue.AsyncGeneratorState.Completed)
                         {
-                            // 赋值给标识符
-                            if (node.Ids.Count == 1)
+                            generatorCompleted = true;
+                            break;
+                        }
+
+                        // 检查生成器是否处于Suspended状态，表示有值生成
+                        if (asyncGenerator.State == AsyncGeneratorLangValue.AsyncGeneratorState.Suspended)
+                        {
+                            // 使用asyncGenerator.NextValue作为当前值
+                            var currentValue = asyncGenerator.NextValue;
+
+                            if (currentValue is not null && !(currentValue is VoidLangValue))
                             {
-                                manager.Set(node.Id, currentValue);
-                            }
-                            else
-                            {
-                                // 多个标识符的情况，处理键值对
-                                if (currentValue is TupleLangValue tupleValue)
+                                // 赋值给标识符
+                                if (node.Ids.Count == 1)
                                 {
-                                    // 运行元组，获取实际值
-                                    tupleValue.Accept(RuntimeVisitors.CreateInterpreter(manager));
-
-                                    // 字典键值对，赋值给多个标识符
-                                    var values = tupleValue.GetItems().ToList();
-
-                                    for (int i = 0; i < node.Ids.Count && i < values.Count; i++)
-                                    {
-                                        manager.Set(node.Ids[i], values[i]);
-                                    }
+                                    manager.Set(node.Id, currentValue);
                                 }
                                 else
                                 {
-                                    // 不是键值对，只赋值给第一个标识符
-                                    manager.Set(node.Id, currentValue);
+                                    // 多个标识符的情况，处理键值对
+                                    if (currentValue is TupleLangValue tupleValue)
+                                    {
+                                        // 运行元组，获取实际值
+                                        tupleValue.Accept(RuntimeVisitors.CreateInterpreter(manager));
+
+                                        // 字典键值对，赋值给多个标识符
+                                        var values = tupleValue.GetItems().ToList();
+
+                                        for (int i = 0; i < node.Ids.Count && i < values.Count; i++)
+                                        {
+                                            manager.Set(node.Ids[i], values[i]);
+                                        }
+                                    }
+                                    else
+                                    {
+                                        // 不是键值对，只赋值给第一个标识符
+                                        manager.Set(node.Id, currentValue);
+                                    }
                                 }
-                            }
 
-                            // 执行循环体
-                            node.Body.Accept(RuntimeVisitors.CreateInterpreter(manager));
+                                // 执行循环体
+                                node.Body.Accept(RuntimeVisitors.CreateInterpreter(manager));
 
-                            // 处理break
-                            if (manager.ControlFlowManager.BreakFlag)
-                            {
-                                break;
+                                // return 立即退出循环并经 Close 回收内部枚举器
+                                if (manager.IsReturn)
+                                {
+                                    break;
+                                }
+
+                                // 处理break
+                                if (manager.ControlFlowManager.BreakFlag)
+                                {
+                                    manager.ControlFlowManager.BreakFlag = false;
+                                    break;
+                                }
+
+                                // 处理continue
+                                if (manager.ControlFlowManager.ContinueFlag)
+                                {
+                                    manager.ControlFlowManager.ContinueFlag = false;
+                                }
                             }
                         }
                     }
+                }
+                catch
+                {
+                    // 已有异常优先：先尽力关闭内部枚举器，清理错误不得遮蔽原异常
+                    try
+                    {
+                        asyncGenerator.Close();
+                    }
+                    catch
+                    {
+                        // 原异常优先
+                    }
+
+                    throw;
+                }
+
+                if (!generatorCompleted)
+                {
+                    // 提前 break/return：释放跨 yield 缓存的内部枚举器（取消并等待在途工作）
+                    asyncGenerator.Close();
                 }
             }
             // 处理普通生成器对象（向后兼容）
@@ -226,6 +296,67 @@ internal static partial class AsyncForInStatementRuntimeExtensions
                             }
                         }
                     }
+                }
+            }
+            // 处理异步序列对象（任何 IAsyncSequenceProvider，含解释器侧 AsyncSequenceLangValue）
+            else if (value is IAsyncSequenceProvider asyncProvider)
+            {
+                var enumerator = asyncProvider.EnumerateAsync(CancellationToken.None).GetAsyncEnumerator();
+                try
+                {
+                    while (true)
+                    {
+                        manager.ControlFlowManager.ResetCurrentState();
+                        if (!enumerator.MoveNextAsync().AsTask().GetAwaiter().GetResult())
+                        {
+                            break;
+                        }
+
+                        var idValue = enumerator.Current as LangValueType
+                                      ?? LangValueType.ObjToValue(enumerator.Current, node.Position);
+                        if (node.Ids.Count == 1)
+                        {
+                            manager.Set(node.Id, idValue);
+                        }
+                        else if (idValue is TupleLangValue tupleValue)
+                        {
+                            tupleValue.Accept(RuntimeVisitors.CreateInterpreter(manager));
+                            var values = tupleValue.GetItems().ToList();
+
+                            for (int i = 0; i < node.Ids.Count && i < values.Count; i++)
+                            {
+                                manager.Set(node.Ids[i], values[i]);
+                            }
+                        }
+                        else
+                        {
+                            manager.Set(node.Id, idValue);
+                        }
+
+                        node.Body.Accept(RuntimeVisitors.CreateInterpreter(manager));
+
+                        // return 必须立刻退出循环：仍由 finally 释放枚举器，
+                        // 否则会继续消费来源并吞掉外层函数的返回。
+                        if (manager.IsReturn)
+                        {
+                            break;
+                        }
+
+                        if (manager.ControlFlowManager.BreakFlag)
+                        {
+                            manager.ControlFlowManager.BreakFlag = false;
+                            break;
+                        }
+
+                        if (manager.ControlFlowManager.ContinueFlag)
+                        {
+                            manager.ControlFlowManager.ContinueFlag = false;
+                        }
+                    }
+                }
+                finally
+                {
+                    enumerator.DisposeAsync().AsTask().GetAwaiter().GetResult();
                 }
             }
             // 处理普通列表对象
@@ -313,8 +444,9 @@ internal static partial class AsyncForInStatementRuntimeExtensions
                     value = taskValue.Await();
                 }
 
-                // 缓存异步流或异步生成器实例
-                if (value is AsyncStreamLangValue || value is AsyncGeneratorLangValue)
+                // 缓存异步流、异步生成器或异步序列实例
+                if (value is AsyncStreamLangValue || value is AsyncGeneratorLangValue
+                    || value is IAsyncSequenceProvider)
                 {
                     context.AsyncStreamCache[loopPath] = value;
                 }
@@ -334,6 +466,14 @@ internal static partial class AsyncForInStatementRuntimeExtensions
                 return;
             }
 
+            // 处理异步序列对象（IAsyncSequenceProvider）：逐项消费并支持跨 yield 恢复，
+            // 不能退化到 ILangList.GetItems() 一次性阻塞取全部。
+            if (value is IAsyncSequenceProvider asyncProvider)
+            {
+                node.RunGeneratorContextAsyncSequence(manager, asyncProvider, context, loopPath);
+                return;
+            }
+
             // 处理普通列表对象：需要支持从上次 yield 位置恢复
             if (value is ILangList oldList)
             {
@@ -350,6 +490,128 @@ internal static partial class AsyncForInStatementRuntimeExtensions
             manager.ControlFlowManager.PopState();
         }
     }
+    /// <summary>
+    /// 在生成器上下文中迭代异步序列（IAsyncSequenceProvider）。
+    /// 枚举器缓存在上下文中，yield 返回时保留（不释放），恢复后从同一枚举器继续；
+    /// 循环正常结束、break 或异常时释放枚举器。
+    /// </summary>
+    private static void RunGeneratorContextAsyncSequence(
+        this AsyncForInStatement node,
+        VariateManager manager,
+        IAsyncSequenceProvider provider,
+        AsyncGeneration.GeneratorExecutionContext context,
+        string loopPath)
+    {
+        var loopStateKey = loopPath + "/state";
+        var enumeratorKey = loopPath + "/async-enumerator";
+
+        var resumingFromYield = context.LoopStates.TryGetValue(loopStateKey, out var state) && state == 1;
+
+        if (context.LoopStates.TryAdd(loopStateKey, 0))
+        {
+            context.ExecutionPath = "";
+        }
+        else if (resumingFromYield)
+        {
+            context.LoopStates[loopStateKey] = 0;
+            context.ExecutionPath = "";
+        }
+
+        context.PathStack.Push("/async-for-in");
+
+        var keepEnumerator = false;
+        try
+        {
+            while (true)
+            {
+                manager.ControlFlowManager.ResetCurrentState();
+
+                IAsyncEnumerator<object?> enumerator;
+                if (context.AsyncStreamCache.TryGetValue(enumeratorKey, out var cached)
+                    && cached is IAsyncEnumerator<object?> cachedEnumerator)
+                {
+                    enumerator = cachedEnumerator;
+                }
+                else
+                {
+                    enumerator = provider.EnumerateAsync(CancellationToken.None).GetAsyncEnumerator();
+                    context.AsyncStreamCache[enumeratorKey] = enumerator;
+                }
+
+                if (!enumerator.MoveNextAsync().AsTask().GetAwaiter().GetResult())
+                {
+                    break;
+                }
+
+                var currentValue = enumerator.Current as LangValueType
+                                   ?? LangValueType.ObjToValue(enumerator.Current, node.Position);
+
+                if (node.Ids.Count == 1)
+                {
+                    manager.Set(node.Id, currentValue);
+                }
+                else if (currentValue is TupleLangValue tupleValue)
+                {
+                    tupleValue.Accept(RuntimeVisitors.CreateInterpreter(manager));
+                    var values = tupleValue.GetItems().ToList();
+                    for (int i = 0; i < node.Ids.Count && i < values.Count; i++)
+                    {
+                        manager.Set(node.Ids[i], values[i]);
+                    }
+                }
+                else
+                {
+                    manager.Set(node.Id, currentValue);
+                }
+
+                node.Body.Accept(RuntimeVisitors.CreateInterpreter(manager));
+
+                if (context.HasYielded)
+                {
+                    context.LoopStates[loopStateKey] = 1;
+                    context.ExecutionPath = loopPath;
+                    keepEnumerator = true;
+                    return;
+                }
+
+                // 生成器体内 return：立即退出循环，由 finally 释放枚举器
+                if (manager.IsReturn)
+                {
+                    break;
+                }
+
+                if (manager.ControlFlowManager.BreakFlag)
+                {
+                    manager.ControlFlowManager.BreakFlag = false;
+                    break;
+                }
+
+                if (manager.ControlFlowManager.ContinueFlag)
+                {
+                    manager.ControlFlowManager.ContinueFlag = false;
+                }
+            }
+
+            context.ExecutionPath = "";
+        }
+        finally
+        {
+            if (!keepEnumerator)
+            {
+                if (context.AsyncStreamCache.Remove(enumeratorKey, out var cached)
+                    && cached is IAsyncEnumerator<object?> enumerator)
+                {
+                    enumerator.DisposeAsync().AsTask().GetAwaiter().GetResult();
+                }
+
+                context.AsyncStreamCache.Remove(loopPath);
+                context.LoopStates.Remove(loopStateKey);
+            }
+
+            context.PathStack.Pop();
+        }
+    }
+
     /// <summary>
     /// 在生成器上下文中迭代异步流
     /// 异步流自己管理状态，可以跨yield保持状态
@@ -446,12 +708,23 @@ internal static partial class AsyncForInStatementRuntimeExtensions
                             return;
                         }
 
+                        // 生成器体内 return：立即退出循环并回收内层异步流
+                        if (manager.IsReturn)
+                        {
+                            context.AsyncStreamCache.Remove(loopPath);
+                            context.LoopStates.Remove(loopStateKey);
+                            asyncStream.Close();
+                            break;
+                        }
+
                         if (manager.ControlFlowManager.BreakFlag)
                         {
                             manager.ControlFlowManager.BreakFlag = false;
                             // 清除缓存和状态
                             context.AsyncStreamCache.Remove(loopPath);
                             context.LoopStates.Remove(loopStateKey);
+                            // 提前 break：内层异步流不再消费，关闭其内部枚举器
+                            asyncStream.Close();
                             break;
                         }
 
@@ -465,6 +738,20 @@ internal static partial class AsyncForInStatementRuntimeExtensions
 
             // 循环正常完成，清除ExecutionPath
             context.ExecutionPath = "";
+        }
+        catch
+        {
+            // 已有异常优先：先尽力关闭内层异步流，清理错误不得遮蔽原异常
+            try
+            {
+                asyncStream.Close();
+            }
+            catch
+            {
+                // 原异常优先
+            }
+
+            throw;
         }
         finally
         {
@@ -574,12 +861,23 @@ internal static partial class AsyncForInStatementRuntimeExtensions
                                 return;
                             }
 
+                            if (manager.IsReturn)
+                            {
+                                // 生成器体内 return：立即退出循环并回收内层异步生成器
+                                context.AsyncStreamCache.Remove(loopPath);
+                                context.LoopStates.Remove(loopStateKey);
+                                asyncGenerator.Close();
+                                break;
+                            }
+
                             if (manager.ControlFlowManager.BreakFlag)
                             {
                                 manager.ControlFlowManager.BreakFlag = false;
                                 // 清除缓存和状态
                                 context.AsyncStreamCache.Remove(loopPath);
                                 context.LoopStates.Remove(loopStateKey);
+                                // 提前 break：内层异步生成器不再消费，关闭其内部枚举器
+                                asyncGenerator.Close();
                                 break;
                             }
 
@@ -599,6 +897,20 @@ internal static partial class AsyncForInStatementRuntimeExtensions
 
             // 循环正常完成，清除ExecutionPath
             context.ExecutionPath = "";
+        }
+        catch
+        {
+            // 已有异常优先：先尽力关闭内层异步生成器，清理错误不得遮蔽原异常
+            try
+            {
+                asyncGenerator.Close();
+            }
+            catch
+            {
+                // 原异常优先
+            }
+
+            throw;
         }
         finally
         {

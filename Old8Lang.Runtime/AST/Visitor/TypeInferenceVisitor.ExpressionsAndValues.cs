@@ -10,6 +10,7 @@ using Old8Lang.AST.Expression.OperationHelpers;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Compiler.Helpers;
 using Old8Lang.Compiler.Specialization;
+using Old8Lang.Runtime;
 using Old8Lang.TypeSystem;
 using System.Reflection;
 using System.Reflection.Emit;
@@ -868,6 +869,11 @@ return typeof(object);
     
     }
 
+    public Type VisitAsyncSequenceLangValue(AsyncSequenceLangValue node)
+    {
+        return typeof(AsyncSequenceLangValue);
+    }
+
     public Type VisitBoolLangValue(BoolLangValue node)
     {
 
@@ -1167,6 +1173,23 @@ return node.Value.GetType();
         return typeof(List<object>);
     
     
+    }
+
+    /// <summary>
+    /// 惰性推导式：IL 模式以原生 CLR 对象序列表示元素。
+    /// </summary>
+    public Type VisitLazyComprehension(LazyComprehension node)
+    {
+
+        return typeof(NativeLazySequenceValue);
+
+    }
+
+    public Type VisitLazySequenceLangValue(LazySequenceLangValue node)
+    {
+
+        return typeof(LazySequenceLangValue);
+
     }
 
     public Type VisitListLangValue(ListLangValue node)

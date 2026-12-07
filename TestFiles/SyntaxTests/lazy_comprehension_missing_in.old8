@@ -1,0 +1,4 @@
+// 惰性推导式缺少 in 子句时必须报语法错误
+bad <- (x for x)
+PrintLine(bad)
+error

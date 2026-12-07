@@ -1,0 +1,8 @@
+// P4 列表容量 API - 语法验收
+reserved <- ListWithCapacity(0)
+reservedLarge <- ListWithCapacity(1000000)
+hinted <- ListWithCapacityHint(expected: 1000000, min: 4)
+hintedPositional <- ListWithCapacityHint(100)
+hintedNamedOnly <- ListWithCapacityHint(min: 2, expected: 5)
+hintedMixed <- ListWithCapacityHint(3, min: 8)
+PrintLine("P4 语法验收通过")

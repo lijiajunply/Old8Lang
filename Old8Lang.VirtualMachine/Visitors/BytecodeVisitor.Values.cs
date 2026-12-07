@@ -145,6 +145,9 @@ public partial class BytecodeVisitor
     public Instruction? VisitAsyncStreamLangValue(AsyncStreamLangValue node) =>
         throw new VmUnsupportedError(node, "异步流值");
 
+    public Instruction? VisitAsyncSequenceLangValue(AsyncSequenceLangValue node) =>
+        throw new VmUnsupportedError(node, "异步序列值");
+
     public Instruction? VisitCancellationTokenLangValue(CancellationTokenLangValue node) =>
         throw new VmUnsupportedError(node, "CancellationToken");
 
@@ -552,6 +555,68 @@ public partial class BytecodeVisitor
 
         _compiler.FreeLocal(iteratorLocalIndex);
     }
+    /// <summary>
+    /// 访问惰性推导式节点（字节码）：外层来源立即求值，其余回调编译为闭包。
+    /// </summary>
+    public Instruction? VisitLazyComprehension(LazyComprehension node)
+    {
+        MarkPosition(node);
+        var loops = node.Flatten();
+
+        // 1. 外层来源立即求值
+        node.Iterable.Accept(this);
+
+        // 2. 层数
+        Emit(OpCode.LoadConst, _compiler.ConstantPool.AddConstant(loops.Count));
+
+        // 3. 每层：来源提供者（第 0 层占位 null）+ 筛选条件（可空）
+        for (var i = 0; i < loops.Count; i++)
+        {
+            if (i > 0)
+            {
+                EmitLazyCallback(loops[i].Iterable, loops, i);
+            }
+            else
+            {
+                Emit(OpCode.LoadNull);
+            }
+
+            if (loops[i].Condition is not null)
+            {
+                EmitLazyCallback(loops[i].Condition!, loops, i + 1);
+            }
+            else
+            {
+                Emit(OpCode.LoadNull);
+            }
+        }
+
+        // 4. 投影
+        EmitLazyCallback(node.Expression, loops, loops.Count);
+
+        Emit(OpCode.CallNative, new object[] { 2 + loops.Count * 2 + 1, "__lazy_comprehension" });
+        return null;
+    }
+
+    /// <summary>
+    /// 惰性序列语言值是解释器侧的运行时值，字节码模式不直接求值该节点。
+    /// </summary>
+    public Instruction? VisitLazySequenceLangValue(LazySequenceLangValue node) =>
+        throw new VmUnsupportedError(node, "惰性序列值");
+
+    private void EmitLazyCallback(LangExpression expression, List<LazyComprehension> loops, int parameterCount)
+    {
+        var parameters = new List<LangId>(parameterCount);
+        for (var i = 0; i < parameterCount; i++)
+        {
+            parameters.Add(new LangId(loops[i].Variable.IdName));
+        }
+
+        var body = new BlockStatement([new ReturnStatement(expression, expression.Position)]);
+        var lambda = new LambdaExpression(null, parameters, body, false, expression.Position);
+        lambda.Accept(this);
+    }
+
     /// <summary>
     /// 方法重载列表是编译期的元数据集合，本身不是可求值的表达式，因此不产出字节码。
     /// 这里返回 null 是设计如此（与 CompilerVisitor 的处理一致），并非未实现的桩。

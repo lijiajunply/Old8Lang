@@ -1,0 +1,38 @@
+// P5 异步有界数据流语法检查（只需解析通过）
+numbers <- [1, 2, 3, 4, 5]
+
+// 位置参数
+seq <- ParallelMap(numbers, async (x) -> x * 2, 2, 3, true)
+buf <- Buffer(numbers, 2)
+wc <- WithCancellation(numbers, 1)
+listed <- ToListAsync(buf)
+awaited <- await ToListAsync(seq)
+visited <- ForEachAsync(numbers, async (x) -> PrintLine(x))
+await ForEachAsync(buf, async (x) -> PrintLine(x))
+
+// 命名参数
+named <- ParallelMap(source := numbers, callback := async (x) -> x + 1,
+                     concurrency := 2, capacity := 2, ordered := false)
+namedBuf <- Buffer(source := numbers, capacity := 2)
+namedWc <- WithCancellation(source := numbers, token := 1)
+
+// 组合与异步遍历
+staged <- Buffer(ParallelMap(numbers, async (x) -> x * 2, 2, 2, true), 3)
+async for item in staged {
+    PrintLine(item)
+}
+
+// 异步 for + 取消令牌 + break
+async for item in WithCancellation(seq, 1) {
+    if item > 4 {
+        break
+    }
+    PrintLine(item)
+}
+
+PrintLine(listed)
+PrintLine(awaited)
+PrintLine(visited)
+PrintLine(named)
+PrintLine(namedBuf)
+PrintLine(namedWc)

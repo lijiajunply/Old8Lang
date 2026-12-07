@@ -1,0 +1,153 @@
+// P2 同步惰性序列操作 - 解释模式验收
+func double(x:int) -> int {
+    return x * 2
+}
+
+func isEven(x:int) -> bool {
+    return x % 2 == 0
+}
+
+func add(a, b) -> int {
+    return a + b
+}
+
+numbers <- [1, 2, 3, 4, 5]
+
+// Where / Select / SelectMany
+filtered <- ToList(Where(numbers, isEven))
+Assert.Equal(2, filtered.Count())
+Assert.Equal(2, filtered[0])
+Assert.Equal(4, filtered[1])
+
+projected <- ToList(Select(numbers, double))
+Assert.Equal(5, projected.Count())
+Assert.Equal(10, projected[4])
+
+flat <- ToList(SelectMany([1, 2], (x) -> [x, x * 10]))
+Assert.Equal(4, flat.Count())
+Assert.Equal(1, flat[0])
+Assert.Equal(10, flat[1])
+Assert.Equal(2, flat[2])
+Assert.Equal(20, flat[3])
+
+// Take / Skip / Take(0)
+head <- ToList(Take(numbers, 2))
+Assert.Equal(2, head.Count())
+Assert.Equal(1, head[0])
+Assert.Equal(2, head[1])
+
+tail <- ToList(Skip(numbers, 3))
+Assert.Equal(2, tail.Count())
+Assert.Equal(4, tail[0])
+Assert.Equal(5, tail[1])
+
+zero <- ToList(Take(numbers, 0))
+Assert.Equal(0, zero.Count())
+
+// 组合链
+chain <- ToList(Select(Take(Where(numbers, isEven), 2), double))
+Assert.Equal(2, chain.Count())
+Assert.Equal(4, chain[0])
+Assert.Equal(8, chain[1])
+
+// Range 来源
+rangeFiltered <- ToList(Where([1~5], isEven))
+Assert.Equal(2, rangeFiltered.Count())
+Assert.Equal(2, rangeFiltered[0])
+Assert.Equal(4, rangeFiltered[1])
+
+// Any 短路与默认谓词
+Assert.True(Any(numbers, isEven))
+Assert.True(Any(numbers))
+Assert.False(Any(numbers, (x) -> x > 100))
+Assert.False(Any([], isEven))
+
+// Fold 顺序
+Assert.Equal(15, Fold(numbers, add))
+
+// ForEach 顺序
+visited <- {}
+ForEach(numbers, (x) -> visited.Add(x))
+Assert.Equal(5, visited.Count())
+Assert.Equal(1, visited[0])
+Assert.Equal(3, visited[2])
+Assert.Equal(5, visited[4])
+
+// 创建期不执行回调：未消费的惰性链不应触发 throw
+neverConsumed <- Select(numbers, (x) -> {
+    throw "创建期不应执行 Select 回调"
+})
+PrintLine("创建期惰性验证通过")
+
+// Take(0) 不触碰上游：上游回调若执行会抛错
+zeroTouched <- ToList(Take(Select(numbers, (x) -> {
+    throw "Take(0) 不应触碰上游"
+}), 0))
+Assert.Equal(0, zeroTouched.Count())
+
+// 生成器单次来源首次消费成功
+func gen() {
+    yield 1
+    yield 2
+    yield 3
+}
+
+genSeq <- Where(gen(), (x) -> x % 2 == 1)
+genItems <- ToList(genSeq)
+Assert.Equal(2, genItems.Count())
+Assert.Equal(1, genItems[0])
+Assert.Equal(3, genItems[1])
+
+// 可重复来源重复消费
+repeatable <- Select(numbers, double)
+first <- ToList(repeatable)
+second <- ToList(repeatable)
+Assert.Equal(5, first.Count())
+Assert.Equal(5, second.Count())
+Assert.Equal(10, second[4])
+
+// 无限来源 + Take 预算
+func naturals() {
+    n <- 0
+    while true {
+        yield n
+        n <- n + 1
+    }
+}
+
+firstThree <- ToList(Take(naturals(), 3))
+Assert.Equal(3, firstThree.Count())
+Assert.Equal(0, firstThree[0])
+Assert.Equal(1, firstThree[1])
+Assert.Equal(2, firstThree[2])
+
+// Any 短路：第二个元素起若被访问会抛错
+func firstOnly(x:int) -> bool {
+    if x > 1 {
+        throw "Any 未在首个匹配处短路"
+    }
+    return true
+}
+Assert.True(Any(numbers, firstOnly))
+
+
+// M4 回归：空来源也在构建期校验回调合法性
+rejected <- 0
+try {
+    badWhere <- Where([], 123)
+} catch (e) {
+    rejected <- rejected + 1
+}
+try {
+    badSelect <- Select([], 123)
+} catch (e) {
+    rejected <- rejected + 1
+}
+try {
+    badSelectMany <- SelectMany([], 123)
+} catch (e) {
+    rejected <- rejected + 1
+}
+Assert.Equal(3, rejected)
+
+PrintLine("P2 解释模式全部检查通过")

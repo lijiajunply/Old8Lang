@@ -1,0 +1,21 @@
+// 惰性序列全局操作语法检查
+numbers <- [1, 2, 3, 4, 5]
+
+evens <- Where(numbers, (x) -> x % 2 == 0)
+squares <- Select(evens, (x) -> x * x)
+expanded <- SelectMany(numbers, (x) -> [x, x * 10])
+head <- Take(numbers, 2)
+tail <- Skip(numbers, 3)
+all <- ToList(head)
+hasEven <- Any(numbers, (x) -> x % 2 == 0)
+hasAny <- Any(numbers)
+total <- Fold(numbers, (a, b) -> a + b)
+ForEach(numbers, (x) -> PrintLine(x))
+
+PrintLine(all)
+PrintLine(hasEven)
+PrintLine(hasAny)
+PrintLine(total)
+PrintLine(squares)
+PrintLine(expanded)
+PrintLine(tail)

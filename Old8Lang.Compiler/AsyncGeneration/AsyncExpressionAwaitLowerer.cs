@@ -3,6 +3,7 @@ using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Statement;
+using Old8Lang.Error;
 using Old8Lang.LangParser;
 using Old8Lang.Syntax;
 
@@ -220,6 +221,20 @@ internal sealed class AsyncExpressionAwaitLowerer(bool isAsyncGenerator)
                 return listVal.Values.Any(ContainsAwait);
             case ArrayLangValue arrVal:
                 return arrVal.Values.Any(ContainsAwait);
+            case PipelineExpression pipeline:
+                return ContainsAwait(pipeline.Left) || ContainsAwait(pipeline.Right);
+            case LazyComprehension lazy:
+                // 外层来源在创建时立即求值；筛选/投影/内层来源延迟执行。
+                // 任一位置含 await 都需要进入降级器：能提升的按栈空位置提升，延迟部分报明确错误。
+                foreach (var loop in lazy.Flatten())
+                {
+                    if (ContainsAwait(loop.Iterable) || ContainsAwait(loop.Condition))
+                    {
+                        return true;
+                    }
+                }
+
+                return ContainsAwait(lazy.Expression);
             default:
                 return false;
         }
@@ -523,6 +538,54 @@ internal sealed class AsyncExpressionAwaitLowerer(bool isAsyncGenerator)
                 }
 
                 return HoistToTemp(targetAwait, prefix);
+            }
+
+            // 管道：左值先求值并只求值一次，右侧显式参数随后按序求值。
+            // 右侧含 await 时，非纯左值必须提前快照，恢复后不能重求值。
+            case PipelineExpression pipeline:
+            {
+                var rightHasAwait = ContainsAwait(pipeline.Right);
+                var loweredLeft = LowerExpression(pipeline.Left, prefix, hoistDirectAwait: true);
+                if (rightHasAwait && !IsPureIdentifier(loweredLeft))
+                {
+                    loweredLeft = HoistToTemp(loweredLeft, prefix);
+                }
+
+                var loweredRight = LowerExpression(pipeline.Right, prefix, hoistDirectAwait: true);
+                return new PipelineExpression(loweredLeft, loweredRight, pipeline.Position);
+            }
+
+            // 惰性推导式：外层来源在创建时立即求值，其中的 await 可以提升到栈空位置；
+            // 筛选/投影/内层来源由延迟回调执行，await 无法从 MoveNext 入口恢复。
+            case LazyComprehension lazy:
+            {
+                foreach (var loop in lazy.Flatten().Skip(1))
+                {
+                    if (ContainsAwait(loop.Iterable) || ContainsAwait(loop.Condition))
+                    {
+                        throw new CompilerException(
+                            "IL 模式暂不支持惰性推导式延迟部分（内层来源或筛选条件）中的 await",
+                            lazy.Position);
+                    }
+                }
+
+                if (ContainsAwait(lazy.Condition))
+                {
+                    throw new CompilerException(
+                        "IL 模式暂不支持惰性推导式筛选条件中的 await",
+                        lazy.Position);
+                }
+
+                if (ContainsAwait(lazy.Expression))
+                {
+                    throw new CompilerException(
+                        "IL 模式暂不支持惰性推导式投影表达式中的 await",
+                        lazy.Position);
+                }
+
+                var loweredIterable = LowerExpression(lazy.Iterable, prefix, hoistDirectAwait: true);
+                return new LazyComprehension(lazy.Expression, lazy.Variable, loweredIterable,
+                    lazy.Condition, lazy.NestedLoops, lazy.Position);
             }
 
             case Operation op:

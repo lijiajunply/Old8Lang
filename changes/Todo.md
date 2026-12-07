@@ -227,3 +227,50 @@
   - **来源**：`changes/2026-12-07-空值合并与安全访问/` 修复审核缺陷时用 `??` 组合 void 异步调用发现。
   - **现象**：`async func logIt(tag) { PrintLine(tag) }` 后写 `(await logIt("L")) ?? await tick("R")`：解释器与 VM 把 await 结果当成 `VoidLangValue`（不是语言 null），只输出 `L`；IL 把 void 结果视为 null，输出 `L` 与 `R`。
   - **待办**：明确「await 一个无返回值异步函数」的语言语义（void 结果是否等同 null、能否参与 `??`），再统一三模式并补跨模式回归；在此之前不宣称 `??` 对 void await 结果跨模式一致。
+
+## 惰性推导式与管道 P0 核对中发现的其他问题（2026-12-07）
+
+- [ ] **IL 模式既有列表推导式是空壳（生成空 List），与 MODE_SUPPORT 标注不符**
+  - **来源**：`changes/2026-12-07-惰性推导式与管道/` P0 代码核对。
+  - **现象**：`Old8Lang.Compiler/Visitors/CompilerVisitor.ExpressionsAndValues.cs:1899-1910` 的 `VisitListComprehension` 只 emit `newobj List<object>()`，没有循环与 Add；`Docs/MODE_SUPPORT.md` 却把列表推导式标为 IL 支持。解释器与 VM 实现正常。
+  - **影响**：`[x for x in xs]` 在 IL 模式静默得到空列表；本 change 的新惰性推导式（P1）不复用该空壳，将在 IL 真实实现，但旧方括号推导式的缺口不属于本 change 语义范围。
+  - **待办**：按 `ListComprehension` AST 在 IL 生成真实循环（可参考 VM `EmitComprehensionLevel`），补 `TestFiles/CompilerTests` 用例并修订 MODE_SUPPORT。
+
+- [ ] **解释器与 VM 的 for-in / 列表推导式不 Dispose 枚举器**
+  - **来源**：`changes/2026-12-07-惰性推导式与管道/` P0 代码核对。
+  - **现象**：解释器列表推导式与 VM for-in 只 `Pop`/`FreeLocal` 迭代器局部，不对 `IDisposable` 枚举器发 Dispose；提前 break 与异常路径同样不清理。IL for-in 已处理。
+  - **影响**：对带 `finally`/资源释放的自定义迭代器，解释器与 VM 提前退出时清理不确定。本 change 的新惰性序列驱动自带 `try/finally`，不以旧路径为依赖。
+  - **待办**：统一三端 for-in 的枚举器释放契约，并补提前 break / 异常路径回归。
+  - **2026-12-07 更新（P5 收尾）**：VM for-in 的普通结束/break 共享 `DisposeResource` 路径、异常走 finally 表项、return 经快慢两条 `Return`/`ReturnVoid` 分发在退出前按异常表展开 finally，均释放迭代器；`async for` 消费异步序列的四场景（正常/break/throw/return）已在 VM 实测由 `async_consumer_exit_p5.old8` 覆盖。剩余缺口在解释器旧 for-in 与列表推导式路径。
+
+- [ ] **`double` 等内置名遮蔽同名用户函数（解释模式）**
+  - **来源**：`changes/2026-12-07-惰性推导式与管道/` P3 用例调试。
+  - **现象**：定义 `func double(x:int) -> int { return x * 2 }` 后，解释模式 `double(5)` 与 `5 |> double` 均返回 5 而非 10，说明调用解析命中了内置转换而非用户函数；改名 `twice` 后正常。未确认是解析期还是运行期绑定优先级问题，也未在 IL/VM 复核。
+  - **影响**：用户函数若与内置名重名会被静默遮蔽，属既有行为，与本 change 管道语义无关。
+  - **待办**：确认三模式的一致性预期（报错还是用户定义优先），补回归用例并修订文档。
+
+- [ ] **IL 生成器函数体内的 for-in 循环在第二次 MoveNext 抛 NRE（2026-12-07 P5 测试中发现）**
+  - **来源**：`changes/2026-12-07-惰性推导式与管道/` 的 IL 背压用例调试；**不含异步管道的最小程序同样复现**，与本特性无关。
+  - **最小复现**：`func src() { for i in [1, 2, 3, 4, 5] { yield i } }; for v in src() { PrintLine(v) }` 在 `-il` 下仅输出 `1`，随后抛 `NullReferenceException`；解释与 VM 正常输出全部元素。生成器内改用 `while` 循环（含捕获外层列表）则正常。
+  - **影响**：IL 模式下生成器体内不能使用 for-in；P5 IL 用例已改用 while 形式隔离（`TestFiles/CompilerTests/async_sequence_p5.old8` 注释标注）。
+  - **待办**：复查生成器状态机对 for-in 循环体的编译（迭代器槽位与恢复点），补最小回归并修订 MODE_SUPPORT/LANGUAGE_FEATURES 标注。
+
+- [ ] **VM 性能档 `VMEdgePerformanceTests.Edge_DeepRecursion` 在 xUnit 工作线程上栈溢出，崩溃测试宿主（2026-12-07 P6 性能档实测，基线可复现）**
+  - **来源**：`changes/2026-12-07-惰性推导式与管道/` P6 性能档运行。
+  - **现象**：`dotnet test --settings Old8Lang.Tests/performance.runsettings` 运行到 `VMEdgePerformanceTests`（`[Trait("Category","Performance")]`）时测试宿主崩溃，报告 `Stack overflow.`，栈顶为 `FunctionMetadata.get_Instructions()` → `VirtualMachine.ExecuteFrameLoop` → `ExecuteFrame` → `TryInvokeResolvedFunctionPositionalFastFromStack` 的重复递归帧；崩溃前已报 `Passed 171`，运行以 `Test Run Aborted.` 结束（EXIT=1）。用例本身为 `deep(120)` 的简单递归。
+  - **基线对照**：在 `66cbd1a4` 的独立 worktree 中构建整个解决方案后，单独运行 `--filter FullyQualifiedName~VirtualMachine.Performance.VMEdgePerformanceTests` 同样 `Stack overflow.` 且 `Test Run Aborted.`，与本 change 无关。
+  - **旁证**：同一 `deep(120)` 程序直接以 `dotnet run --project Old8Lang.App -- -vm` 在主线程执行成功（VM Execution Time ≈27ms），说明是 xUnit 工作线程栈容量不足时 VM 递归帧开销过大，而非语义错误。
+  - **影响**：性能档无法整体跑绿；排除该类后其余性能/并发用例实测 179/179 通过。本 change 的 P0–P6 验收以「其余全绿 + 该既有崩溃基线复现」记录。
+  - **待办**：为 VM 递归降低每语言调用栈帧开销，或让该性能用例在更大栈线程/子进程运行；确认后恢复性能档整体运行。
+
+## Round 2 回归测试中发现的其他问题（2026-12-07）
+
+- [ ] **IL 模式在 finally 块内禁止 `return`（编译期），解释器与 VM 允许**
+  - **来源**：`changes/2026-12-07-惰性推导式与管道/` 第二轮复审 R2-3 回归用例。
+  - **现象**：`try { throw "orig" } finally { if (flag) { return 2 } }` 在 `-il` 编译期报 `CompilerException: 在finally块中不允许使用return语句`；解释器与 VM 可运行（该 return 不覆盖正在传播的异常，只结束 finally 体）。因此 `finally_return_r2.old8` 只放入 InterpreterTests 与 VirtualMachine，未放 CompilerTests。
+  - **待办**：确认该限制是有意设计还是既有缺口；若与解释器/VM 对齐，需要允许 finally 内 return 并保证异常优先语义。
+
+- [ ] **解释器在 finally 内 `return` 后提前结束外层语句（catch 块只执行首条语句）**
+  - **来源**：同上，编写 R2-3 回归时复现。
+  - **现象**：`try { v <- f() } catch (e) { PrintLine(...); PrintLine(...) }`，其中 `f` 的 finally 内执行 `return 2`：解释器进入 catch 后只执行第一条语句，后续语句以及 try 语句之后的顶层语句都不再执行，程序静默退出（EXIT=0）。R2-3 回归因此把断言合并成 catch 首行的单条 `Assert.Equal`。
+  - **待办**：修正解释器 return 标志在 finally/catch 边界上的泄漏，使 finally 内 return 只结束函数或仅结束 finally 体，不终止外层块；补三模式一致的回归。

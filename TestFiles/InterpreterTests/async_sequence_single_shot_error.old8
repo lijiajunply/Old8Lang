@@ -1,0 +1,11 @@
+// 生成器来源是单次的：异步流水线第二次消费应报错
+func gen() {
+    yield 1
+    yield 2
+}
+seq <- Buffer(gen(), 2)
+first <- await ToListAsync(seq)
+Assert.Equal(2, first.Count())
+second <- await ToListAsync(seq)
+PrintLine(second)
+// error

@@ -1,0 +1,4 @@
+// ListWithCapacity 非整数必须在调用时报参数错误
+bad <- ListWithCapacity("abc")
+PrintLine("不应到达这里")
+// error

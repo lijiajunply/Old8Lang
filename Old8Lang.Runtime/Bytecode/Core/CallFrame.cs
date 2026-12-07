@@ -99,6 +99,7 @@ public class CallFrame
         AsyncGeneratorId = null;
         ClosureEnvironment = null;
         ConstantPool = null;
+        InlineExecutedFinallyStarts = null;
         // 帧是池化复用的，必须清掉上一次调用留下的返回值标记，
         // 否则复用该帧的无返回值函数会被误判为"已留下返回值"，调用方拿到空栈
         LeftReturnValue = false;
@@ -118,7 +119,14 @@ public class CallFrame
         ConstantPool = null;
         Caller = null;
         ProfileSample = null;
+        InlineExecutedFinallyStarts = null;
     }
+
+    /// <summary>
+    /// 内联异常快速路径已经执行过的 finally 起点集合；慢路径分发前消费，
+    /// 避免同一个 finally 在“内联探测 + HandleException”之间被重复执行。
+    /// </summary>
+    internal HashSet<int>? InlineExecutedFinallyStarts { get; set; }
 
     /// <summary>是否存在待执行的 defer 指令</summary>
     public bool HasDeferredInstructions => _deferStack is { Count: > 0 };

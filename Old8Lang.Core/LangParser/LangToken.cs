@@ -260,6 +260,13 @@ public static class LangTokenizer
 
             if (code[i] == '|')
             {
+                if (i + 1 < code.Length && code[i + 1] == '>')
+                {
+                    tokens.Add(new LangToken("|>", LangTokenType.Pipeline, line, i - column));
+                    i++;
+                    continue;
+                }
+
                 if (i + 1 < code.Length && code[i + 1] == '|')
                 {
                     tokens.Add(new LangToken("||", LangTokenType.Or, line, i - column));
@@ -654,6 +661,13 @@ public static class LangTokenizer
 
             if (code[i] == '|')
             {
+                if (i + 1 < code.Length && code[i + 1] == '>')
+                {
+                    tokens.Add(new LangToken("|>", LangTokenType.Pipeline, line, i - column));
+                    i++;
+                    continue;
+                }
+
                 if (i + 1 < code.Length && code[i + 1] == '|')
                 {
                     tokens.Add(new LangToken("||", LangTokenType.Or, line, i - column));

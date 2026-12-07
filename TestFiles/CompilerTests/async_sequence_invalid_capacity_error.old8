@@ -1,0 +1,5 @@
+// IL：capacity 必须大于 0
+xs <- [1, 2, 3]
+buf <- Buffer(xs, 0)
+PrintLine("不应到达")
+// error

@@ -55,6 +55,14 @@ public class BytecodeAsyncStreamLangValue(int asyncGeneratorId, VirtualMachine v
         _asyncGenerator.Reset();
     }
 
+    /// <summary>
+    /// 提前关闭异步流：释放内部生成器暂停帧中的迭代器（取消并等待在途工作）。
+    /// </summary>
+    public void Close()
+    {
+        _asyncGenerator.Close();
+    }
+
     public override string ToString() => $"AsyncStream({_asyncGenerator.AsyncGeneratorId})";
 
     public override TResult Accept<TResult>(AST.Visitor.IVisitor<TResult> visitor)

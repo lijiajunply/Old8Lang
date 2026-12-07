@@ -336,6 +336,8 @@ public partial class InterpreterVisitor
         }
 
         manager.AddChildren();
+        // 循环作用域按「每轮一个共享单元」捕获：闭包/惰性推导式看到的是本轮的值
+        manager.BeginIterationScope();
         // 压入新的控制流状态
         manager.ControlFlowManager.PushState();
 

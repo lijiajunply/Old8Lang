@@ -43,6 +43,11 @@ public enum LangTokenType
     Pipe,
 
     /// <summary>
+    /// |&gt; 管道运算符
+    /// </summary>
+    Pipeline,
+
+    /// <summary>
     /// "~"
     /// </summary>
     String,

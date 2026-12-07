@@ -1,5 +1,6 @@
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
+using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Statement;
 
 namespace Old8Lang.LangParser.Parsers;
@@ -271,6 +272,12 @@ public partial class PrimaryParser
         fieldNames.Add(firstName);
         if (firstName is not null) hasAnyFieldName = true;
 
+        // 惰性推导式：(projection for id in source [if cond] ...)
+        if (firstName is null && CurrentToken.Type == LangTokenType.For)
+        {
+            return ParseLazyComprehension(firstElement, position);
+        }
+
         // 检查是否有逗号
         bool hasComma = CurrentToken.Type == LangTokenType.Comma;
 
@@ -324,6 +331,68 @@ public partial class PrimaryParser
             // 无命名字段，统一使用列表构造函数
             return new TupleLiteralExpression(elements, position: position);
         }
+    }
+
+    /// <summary>
+    /// 解析括号惰性推导式：<c>(projection for id in source [if cond] (for ...)*)</c>。
+    /// 进入本方法时 projection 已解析，当前 token 是第一个 for。
+    /// </summary>
+    private LazyComprehension ParseLazyComprehension(LangExpression projection, SourcePosition position)
+    {
+        var loops = new List<LazyComprehension>();
+
+        while (CurrentToken.Type == LangTokenType.For)
+        {
+            Expect(LangTokenType.For);
+            var variable = ParseIdentifier();
+            Expect(LangTokenType.In);
+
+            var iterable = expressionParserFactory().ParseExpression();
+
+            var conditions = new List<LangExpression>();
+            while (CurrentToken.Type == LangTokenType.If)
+            {
+                Expect(LangTokenType.If);
+                conditions.Add(expressionParserFactory().ParseExpression());
+            }
+
+            LangExpression? condition = null;
+            if (conditions.Count > 0)
+            {
+                condition = conditions[0];
+                for (var i = 1; i < conditions.Count; i++)
+                {
+                    condition = new Operation(
+                        condition,
+                        LangTokenType.And,
+                        conditions[i],
+                        new SourcePosition(CurrentToken.Line, CurrentToken.Column));
+                }
+            }
+
+            loops.Add(new LazyComprehension(projection, variable, iterable, condition, null, position));
+        }
+
+        Expect(LangTokenType.RightParen);
+
+        if (loops.Count == 0)
+        {
+            throw CreateSyntaxError("惰性推导式必须包含至少一个 for 循环");
+        }
+
+        for (var i = loops.Count - 2; i >= 0; i--)
+        {
+            var currentLoop = loops[i];
+            loops[i] = new LazyComprehension(
+                currentLoop.Expression,
+                currentLoop.Variable,
+                currentLoop.Iterable,
+                currentLoop.Condition,
+                [loops[i + 1]],
+                currentLoop.Position);
+        }
+
+        return loops[0];
     }
 
     /// <summary>

@@ -1,0 +1,197 @@
+// P1 惰性推导式解释模式验收：
+// 创建期只求值外层来源一次且不产生元素；重复消费重新执行；晚绑定；
+// 循环变量不外泄；嵌套来源按外层迭代重新求值；生成器来源保持惰性。
+
+// ---------- 1. 创建期：外层来源求值一次，投影/筛选/元素读取均为零 ----------
+outerTrace <- {}
+projectTrace <- {}
+conditionTrace <- {}
+
+func make_source() {
+    outerTrace.Add("source")
+    return [1, 2, 3, 4]
+}
+
+func project(x) {
+    projectTrace.Add(x)
+    return x * 2
+}
+
+func keep(x) {
+    conditionTrace.Add(x)
+    return x % 2 == 1
+}
+
+seq1 <- (project(x) for x in make_source() if keep(x))
+Assert.Equal(1, outerTrace.Count())
+Assert.Equal(0, projectTrace.Count())
+Assert.Equal(0, conditionTrace.Count())
+PrintLine("创建期检查通过")
+
+// ---------- 2. 消费：投影与筛选按需执行，结果正确 ----------
+collected1 <- {}
+for v in seq1 {
+    collected1.Add(v)
+}
+Assert.Equal(2, collected1.Count())
+Assert.Equal(2, collected1[0])
+Assert.Equal(6, collected1[1])
+Assert.Equal(2, projectTrace.Count())
+Assert.Equal(4, conditionTrace.Count())
+
+// ---------- 3. 列表来源可重复消费，每次重新执行投影 ----------
+projectTrace.Clear()
+collected2 <- {}
+for v in seq1 {
+    collected2.Add(v)
+}
+Assert.Equal(2, collected2.Count())
+Assert.Equal(2, projectTrace.Count())
+PrintLine("重复消费检查通过")
+
+// ---------- 4. 晚绑定：消费时读取捕获变量的最新值 ----------
+factor <- 10
+seq2 <- (x * factor for x in [1, 2])
+factor <- 20
+late1 <- {}
+for v in seq2 {
+    late1.Add(v)
+}
+Assert.Equal(20, late1[0])
+Assert.Equal(40, late1[1])
+
+// ---------- 5. 循环绑定不泄漏：不覆盖同名外层变量，也不产生新的外部绑定 ----------
+x <- 99
+seq3 <- (x + 1 for x in [1, 2])
+leakCheck <- {}
+for v in seq3 {
+    leakCheck.Add(v)
+}
+Assert.Equal(99, x)
+Assert.Equal(2, leakCheck[0])
+Assert.Equal(3, leakCheck[1])
+unrelated <- 7
+seq3b <- (x for x in [1])
+for v in seq3b {
+    leakCheck.Add(v)
+}
+Assert.Equal(7, unrelated)
+
+// ---------- 6. 嵌套来源按外层迭代重新求值 ----------
+innerTrace <- {}
+func inner(row) {
+    innerTrace.Add(row)
+    return [row, row + 1]
+}
+seq4 <- (v for row in [1, 2] for v in inner(row))
+Assert.Equal(0, innerTrace.Count())
+nested <- {}
+for v in seq4 {
+    nested.Add(v)
+}
+Assert.Equal(2, innerTrace.Count())
+Assert.Equal(4, nested.Count())
+Assert.Equal(1, nested[0])
+Assert.Equal(2, nested[1])
+Assert.Equal(2, nested[2])
+Assert.Equal(3, nested[3])
+
+// ---------- 7. 生成器来源创建期不启动，消费时才运行 ----------
+genTrace <- {}
+func gen() {
+    genTrace.Add("start")
+    yield 1
+    yield 2
+}
+seq5 <- (g * 10 for g in gen())
+Assert.Equal(0, genTrace.Count())
+genCollected <- {}
+for v in seq5 {
+    genCollected.Add(v)
+}
+Assert.Equal(1, genTrace.Count())
+Assert.Equal(2, genCollected.Count())
+Assert.Equal(10, genCollected[0])
+Assert.Equal(20, genCollected[1])
+
+// ---------- 8. 谓词短路：条件不通过时不执行投影 ----------
+shortTrace <- {}
+func only(x) {
+    shortTrace.Add(x)
+    return x > 1
+}
+func never(x) {
+    shortTrace.Add("proj")
+    return x
+}
+seq6 <- (never(x) for x in [1, 2, 3] if only(x))
+shortCollected <- {}
+for v in seq6 {
+    shortCollected.Add(v)
+}
+Assert.Equal(2, shortCollected.Count())
+Assert.Equal(5, shortTrace.Count())
+// ---------- 9. 函数返回的惰性推导式保留局部捕获（H2 回归） ----------
+func makeSeq(k) {
+    return (x * k for x in [1, 2])
+}
+
+seq7 <- makeSeq(10)
+capturedItems <- {}
+for v in seq7 {
+    capturedItems.Add(v)
+}
+Assert.Equal(10, capturedItems[0])
+Assert.Equal(20, capturedItems[1])
+// ---------- 10. 外层局部变量按绑定读取：返回后观察最终值（H2 补充） ----------
+func makeLateSeq() {
+    factor <- 2
+    lateSeq <- (x * factor for x in [1])
+    factor <- 3
+    return lateSeq
+}
+
+lateItems <- {}
+for v in makeLateSeq() {
+    lateItems.Add(v)
+}
+Assert.Equal(3, lateItems[0])
+
+// ---------- 11. 同帧闭包写回局部绑定后再遍历观察新值（H2 补充） ----------
+func makeBumpedSeq() {
+    factor <- 2
+    bumpedSeq <- (x * factor for x in [1])
+    bump <- () -> { factor <- factor + 5 }
+    bump()
+    return bumpedSeq
+}
+
+bumpedItems <- {}
+for v in makeBumpedSeq() {
+    bumpedItems.Add(v)
+}
+Assert.Equal(7, bumpedItems[0])
+
+// ---------- 12. async 内惰性推导式外层来源的 await（H5 回归） ----------
+async func fetchSource() {
+    return [1, 2, 3]
+}
+
+async func lazyAwaitSource() -> int {
+    seq <- (x * 2 for x in await fetchSource())
+    return ToList(seq).Count()
+}
+
+awaitedCount <- await lazyAwaitSource()
+Assert.Equal(3, awaitedCount)
+
+// M5 回归：非布尔筛选条件报 TypeError（可被捕获），不是裸转换异常
+badCaught <- false
+try {
+    badList <- ToList((x for x in [1, 2] if 123))
+} catch (e) {
+    badCaught <- true
+}
+Assert.True(badCaught)
+
+PrintLine("P1 解释模式全部检查通过")

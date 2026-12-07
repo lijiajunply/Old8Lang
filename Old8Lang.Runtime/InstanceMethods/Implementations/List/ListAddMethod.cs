@@ -5,6 +5,7 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
+using Old8Lang.Runtime;
 
 using Old8Lang.AST.Visitor;
 
@@ -43,6 +44,7 @@ public class ListAddMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
         var item = parameters[0].Accept(RuntimeVisitors.CreateInterpreter(manager));
         lock (list.GetSyncRoot())
         {
+            CapacityListRuntime.EnsureBeforeAdd(list.Values, 1);
             list.Values.Add(item);
         }
 
@@ -153,6 +155,7 @@ public class ListAddMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
             };
             lock (listLangValue.GetSyncRoot())
             {
+                CapacityListRuntime.EnsureBeforeAdd(listLangValue.Values, 1);
                 listLangValue.Values.Add(item);
             }
 
@@ -164,6 +167,7 @@ public class ListAddMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
             var item = arguments[0];
             lock (list)
             {
+                CapacityListRuntime.EnsureBeforeAdd(list, 1);
                 list.Add(item);
             }
 

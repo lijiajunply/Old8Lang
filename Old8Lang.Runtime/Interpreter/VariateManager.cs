@@ -112,6 +112,94 @@ public class VariateManager
     internal List<object> ScopeTokens { get; } = [new()];
 
     /// <summary>
+    /// 作用域即将出栈时的监听器（惰性推导式等延迟求值捕获使用）。
+    /// </summary>
+    /// <remarks>
+    /// 监听器在作用域字典被清空/放回缓存池之前收到通知，可在此刻冻结仍需要的绑定值；
+    /// 未注册监听器时该路径零开销。
+    /// </remarks>
+    private readonly List<IFramePoppingListener> _framePoppingListeners = [];
+
+    /// <summary>当前帧的共享捕获环境（闭包与惰性推导式共用；最后一层局部作用域出栈时解绑）。</summary>
+    private CapturedFrameEnvironment? _capturedFrame;
+
+    /// <summary>
+    /// 处于活动状态的 C 风格 for 循环作用域索引（每轮一个迭代单元）。
+    /// </summary>
+    /// <remarks>
+    /// 捕获发生在这些作用域内时，按捕获时刻复制一份独立副本：
+    /// 循环后续轮次继续写原字典不会污染已捕获的闭包/惰性推导式，
+    /// 同时同一迭代内后创建的捕获能看到先创建捕获之后才声明的变量。
+    /// </remarks>
+    private readonly List<int> _iterationScopes = [];
+
+    /// <summary>把新压入的作用域标记为循环迭代作用域（须在 <see cref="AddChildren"/> 之后调用）。</summary>
+    internal void BeginIterationScope()
+    {
+        lock (_scopeLock)
+        {
+            _iterationScopes.Add(Scopes.Count - 1);
+        }
+    }
+
+    internal void AddFramePoppingListener(IFramePoppingListener listener)
+    {
+        lock (_scopeLock)
+        {
+            _framePoppingListeners.Add(listener);
+        }
+    }
+
+    internal void RemoveFramePoppingListener(IFramePoppingListener listener)
+    {
+        lock (_scopeLock)
+        {
+            _framePoppingListeners.Remove(listener);
+        }
+    }
+
+    /// <summary>
+    /// 取得当前帧的共享捕获句柄：同一帧内创建的闭包和惰性推导式共享同一组作用域字典。
+    /// </summary>
+    internal FrameCaptureHandle CaptureFrame()
+    {
+        lock (_scopeLock)
+        {
+            _capturedFrame ??= new CapturedFrameEnvironment(this);
+            return _capturedFrame.EnsureScopes(this, _iterationScopes);
+        }
+    }
+
+    /// <summary>最后一层局部作用域出栈后解绑共享捕获环境。</summary>
+    internal void ReleaseCapturedFrame(CapturedFrameEnvironment environment)
+    {
+        lock (_scopeLock)
+        {
+            if (ReferenceEquals(_capturedFrame, environment))
+            {
+                _capturedFrame = null;
+            }
+        }
+    }
+
+    /// <summary>在作用域出栈前通知监听器并返回本次通知的快照（调用方需持有作用域锁）。</summary>
+    private IFramePoppingListener[] NotifyFramePopping()
+    {
+        if (_framePoppingListeners.Count == 0)
+        {
+            return [];
+        }
+
+        var listeners = _framePoppingListeners.ToArray();
+        foreach (var listener in listeners)
+        {
+            listener.OnFramePopping(this);
+        }
+
+        return listeners;
+    }
+
+    /// <summary>
     /// 与作用域栈一一对应的导入符号名集合。
     /// </summary>
     /// <remarks>
@@ -942,8 +1030,25 @@ public class VariateManager
             // 移除当前作用域
             if (Scopes.Count > 1)
             {
+                // 通知监听器：此刻作用域字典仍完整，延迟求值捕获可在此接管/冻结绑定
+                var poppingListeners = NotifyFramePopping();
+
+                // 捕获环境接管的作用域字典不得清空或回池，否则逃逸的闭包/惰性序列会读到复用数据
+                var retainScope = false;
+                foreach (var listener in poppingListeners)
+                {
+                    if (listener.RetainsPoppedScope(this))
+                    {
+                        retainScope = true;
+                        break;
+                    }
+                }
+
                 var scopeToRemove = Scopes[^1];
                 Scopes.RemoveAt(Scopes.Count - 1);
+
+                // 移除已出栈作用域对应的迭代标记（本作用域及其上方不可能再有活动循环）
+                _iterationScopes.RemoveAll(index => index >= Scopes.Count);
 
                 // COW: 同步移除共享标记
                 if (ScopeSharedFlags.Count > 0)
@@ -964,12 +1069,15 @@ public class VariateManager
                     ScopeImportedNames.RemoveAt(ScopeImportedNames.Count - 1);
                 }
 
-                // 优化：清空作用域并将其归还到缓存池，以便复用
-                scopeToRemove.Clear();
-                var cache = ScopeCache.Value!;
-                if (cache.Count < MaxScopeCacheSize)
+                // 优化：未被捕获接管时清空作用域并归还到缓存池，以便复用
+                if (!retainScope)
                 {
-                    cache.Push(scopeToRemove);
+                    scopeToRemove.Clear();
+                    var cache = ScopeCache.Value!;
+                    if (cache.Count < MaxScopeCacheSize)
+                    {
+                        cache.Push(scopeToRemove);
+                    }
                 }
 
                 // 作用域变化，清理查找缓存

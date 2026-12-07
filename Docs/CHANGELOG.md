@@ -9,6 +9,19 @@
 
 ---
 
+## 2026-12-07（惰性推导式、管道与集合容量）
+
+**语法**
+
+- 新增圆括号惰性推导式 `(投影 for 变量 in 来源 if 条件)`，支持多段 `for`；方括号列表推导式保持立即求值不变。创建时只求值一次最外层来源，取遍历器、读取、过滤与投影延迟到消费；重复来源每次重新计算，单次来源第二次遍历报错。外层变量按绑定读取：同一帧内闭包在函数返回后的写回对后续消费可见，三模式一致。
+- 新增管道运算符 `|>`：把左侧值作为右侧调用的第一个参数，`a |> F(b)` 等价于 `F(a, b)`；左侧只求值一次且先于右侧显式参数求值，左结合，优先级低于三元/`??`/逻辑/比较/算术；右侧支持函数引用、调用表达式和点链，管道本身不隐式 `await`。
+
+**API**
+
+- 新增惰性序列全局函数 `Where`、`Select`、`SelectMany`、`Take`、`Skip`，均返回可流式组合的惰性序列，回调按需执行；`ToList`、`Any`（短路）、`Fold`、`ForEach` 立即消费。`Take`/`Skip` 负数在调用时即报参数错误，`Take(0)` 不触碰上游。
+- 新增列表容量全局函数 `ListWithCapacity(n)` 立即预留至少 `n` 个位置（元素数量仍为 0，超过 `n` 继续正常扩容）；`ListWithCapacityHint(expected, min: 4)` 空列表不分配元素数组，首次追加按 `min` 分配，之后参考 `expected` 渐进增长，不一次跳到提示值、不缩容。`n`/`expected`/`min` 为负数或非整数报参数错误。
+- 新增异步有界数据流全局函数 `ParallelMap(source, callback, concurrency, capacity, ordered)`、`Buffer(source, capacity)`、`WithCancellation(source, token)`、`ToListAsync(source)`、`ForEachAsync(source, action)`：创建只建流水线不执行回调；`concurrency` 与 `capacity` 必须大于 0，回调必须返回任务；按输入顺序或完成顺序交付，`capacity` 为已接收未交付项数上限形成背压；首个回调故障取消流水线并保留原异常，外部取消单独上报；流水线只关闭自建的 Channel。
+
 ## 2026-12-07（空值合并与安全成员访问）
 
 **语法**

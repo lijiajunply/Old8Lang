@@ -1,0 +1,12 @@
+// R2-5 回归：惰性推导式外层局部变量按绑定读取，跨线程消费不得退回创建期快照。
+async func idAsync(v:int) -> int { return v }
+async func run() -> void {
+    factor <- 2
+    seq <- (x * factor for x in [1, 2])
+    factor <- 10
+    res <- await (seq |> ParallelMap(idAsync, concurrency: 2, capacity: 4, ordered: true) |> ToListAsync())
+    Assert.Equal(10, res[0])
+    Assert.Equal(20, res[1])
+    PrintLine("lazy_late_binding_r2_ok r0=" + res[0].ToStr() + " r1=" + res[1].ToStr())
+}
+await run()

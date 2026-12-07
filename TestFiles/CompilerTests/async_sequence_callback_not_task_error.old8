@@ -1,0 +1,6 @@
+// IL：异步数据流回调必须返回任务
+xs <- [1, 2, 3]
+seq <- ParallelMap(xs, (x:int) -> x * 2, 2, 2, true)
+list <- await ToListAsync(seq)
+PrintLine(list)
+// error

@@ -41,6 +41,11 @@ public partial class AsyncGeneratorLangValue : LangValueType, ILangList
     internal CancellationTokenSource? CancellationTokenSource { get; set; }
 
     /// <summary>
+    /// 生成器是否已被提前关闭；关闭后不再推进。
+    /// </summary>
+    private bool Closed { get; set; }
+
+    /// <summary>
     /// 异步生成器状态枚举
     /// </summary>
     public enum AsyncGeneratorState
@@ -86,6 +91,7 @@ public partial class AsyncGeneratorLangValue : LangValueType, ILangList
     /// </summary>
     public void Reset()
     {
+        Closed = false;
         State = AsyncGeneratorState.Suspended;
         NextValue = null;
         StateMachine?.Reset();
@@ -93,6 +99,30 @@ public partial class AsyncGeneratorLangValue : LangValueType, ILangList
         // 创建新的取消令牌源
         CancellationTokenSource?.Dispose();
         CancellationTokenSource = new CancellationTokenSource();
+    }
+
+    /// <summary>
+    /// 提前关闭生成器：释放跨 yield 缓存的内部枚举器（取消并等待在途工作），
+    /// 并阻止后续推进。外层消费者 break/return/异常退出或 Dispose 时调用。
+    /// 若没有其他待传播异常，清理异常由此抛出。
+    /// </summary>
+    public void Close()
+    {
+        if (Closed)
+        {
+            return;
+        }
+
+        Closed = true;
+        State = AsyncGeneratorState.Completed;
+        NextValue = null;
+        CancellationTokenSource?.Cancel();
+
+        var cleanupError = StateMachine?.ClosePersistentStreams();
+        if (cleanupError is not null)
+        {
+            throw cleanupError;
+        }
     }
 
 
@@ -173,7 +203,14 @@ public partial class AsyncGeneratorLangValue : LangValueType, ILangList
     /// </summary>
     public void Dispose()
     {
-        CancellationTokenSource?.Dispose();
+        try
+        {
+            Close();
+        }
+        finally
+        {
+            CancellationTokenSource?.Dispose();
+        }
     }
 }
 

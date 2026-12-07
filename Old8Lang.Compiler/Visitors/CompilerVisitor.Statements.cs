@@ -438,6 +438,15 @@ public partial class CompilerVisitor
             {
                 local.AddLocalVar(node.Ids[0].IdName, current);
                 local.EmitMarkDeletionFlagValid(ilGenerator, node.Ids[0].IdName);
+
+                // 同名变量可能已被外层 lambda 的捕获单元接管：标识符读取优先走捕获槽位，
+                // 循环变量赋值必须写到同一存储，否则循环体读到的是捕获时的旧值。
+                if (local.TryGetSharedCapturedLocal(node.Ids[0].IdName, out _) ||
+                    local.TryGetCapturedLocal(node.Ids[0].IdName, out _))
+                {
+                    ilGenerator.Emit(OpCodes.Ldloc, current);
+                    EmitDestructuredStore(node.Ids[0].IdName, typeof(object));
+                }
             }
         }
 

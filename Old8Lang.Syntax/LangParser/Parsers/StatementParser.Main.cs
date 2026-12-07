@@ -669,6 +669,12 @@ public partial class StatementParser(
                     return new FuncRunStatement(genericExpr, expr.Position);
                 }
 
+                // 如果是管道表达式，允许作为独立语句（例如 xs |> ForEach(f)）
+                if (expr is PipelineExpression pipelineExpr)
+                {
+                    return new FuncRunStatement(pipelineExpr, expr.Position);
+                }
+
                 // 其他表达式（Operation、LangId 等）不能作为语句
                 throw CreateSyntaxError(
                     $"语法错误：表达式 '{expr}' 不能作为独立语句使用。\n" +

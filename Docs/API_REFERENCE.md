@@ -19,7 +19,7 @@
 ## 目录
 
 - [1. 三种调用形式](#1-三种调用形式)
-- [2. 全局函数（99 个）](#2-全局函数99-个)
+- [2. 全局函数（115 个）](#2-全局函数115-个)
 - [3. 实例方法](#3-实例方法)
 - [4. 标准库模块](#4-标准库模块)
 - [5. 资源管理](#5-资源管理)
@@ -86,7 +86,7 @@ Regex.RegexIsMatch("a1", "\\d+", false)   // true
 
 ---
 
-## 2. 全局函数（99 个）
+## 2. 全局函数（115 个）
 
 ### 2.1 输出与输入
 
@@ -252,6 +252,52 @@ Regex.RegexIsMatch("a1", "\\d+", false)   // true
 
 > `Assert` 的行为各模式不一致：虚拟机下失败抛 `AssertionError`（语言层 `try/catch` **能**捕获），
 > 解释器下抛普通异常（捕获不到）。详见 [MODE_SUPPORT.md](./MODE_SUPPORT.md)。
+
+### 2.7 惰性序列
+
+圆括号惰性推导式 `(e for x in src if c)` 产生的惰性序列可直接传给下列函数；
+它们同样接受数组、列表、范围与同步生成器。语法见
+[Old8Lang_Grammar.md §4.10](./Old8Lang_Grammar.md#410-圆括号惰性推导式)。
+
+| 函数 | 参数 | 说明 |
+|------|------|------|
+| `Where` | `source, predicate` | 惰性过滤，谓词须返回布尔 |
+| `Select` | `source, selector` | 惰性投影 |
+| `SelectMany` | `source, selector` | 惰性展开，内层可为任意可枚举 |
+| `Take` | `source, count` | 惰性取前 `count` 项；负数报 `ARGUMENT_ERROR`，`0` 不触碰上游 |
+| `Skip` | `source, count` | 惰性跳过前 `count` 项；负数报 `ARGUMENT_ERROR` |
+| `ToList` | `source` | 立即消费为列表 |
+| `Any` | `source, predicate?` | 立即判断；谓词可省略（判非空）；命中即短路 |
+| `Fold` | `source, accumulator` | 按输入顺序以 `accumulator(acc, item)` 聚合；空序列报错 |
+| `ForEach` | `source, action` | 立即按顺序消费并执行动作，返回 void |
+
+- 创建不执行回调；过滤、投影与展开在消费时按需执行。
+- 可重复来源每次消费重新执行；单次来源（生成器等）第二次遍历报 `INVALID_OPERATION_ERROR`。
+- 均支持命名参数，三种模式语义一致。
+
+### 2.8 集合容量
+
+| 函数 | 参数 | 说明 |
+|------|------|------|
+| `ListWithCapacity` | `n` | 立即预留至少 `n` 个位置；元素数量仍为 0；超过后正常扩容 |
+| `ListWithCapacityHint` | `expected, min: 4` | 空列表不分配元素数组；首次追加按 `min` 分配；之后参考 `expected` 渐进增长，不缩容 |
+
+`n` / `expected` / `min` 为负数或非整数时报 `ARGUMENT_ERROR`；`min` 可省略，默认 4。
+
+### 2.9 异步数据流
+
+| 函数 | 参数 | 说明 |
+|------|------|------|
+| `ParallelMap` | `source, callback, concurrency, capacity, ordered` | 并发异步投影；`concurrency` 为最大活动回调数，`capacity` 为已接收未交付项数上限（背压）；`ordered=true` 按输入顺序交付，否则按完成顺序 |
+| `Buffer` | `source, capacity` | 有界缓冲阶段；容量满时停止读取上游 |
+| `WithCancellation` | `source, token` | 把 `CreateCancellationTokenSource()` 返回的取消令牌链接到序列 |
+| `ToListAsync` | `source` | 立即异步消费为列表，返回任务 |
+| `ForEachAsync` | `source, action` | 按顺序等待每个异步动作，返回任务 |
+
+- `concurrency` / `capacity` 必须大于 0；回调必须返回任务，否则报 `TYPE_ERROR`。
+- 创建只建立流水线、不执行回调；每个序列每次消费建立独立会话。
+- 首个回调故障取消整条流水线并保留原异常；外部取消单独上报；清理异常不覆盖原故障。
+- 流水线只关闭自建的 Channel，调用方传入的外部 Channel 不被关闭。
 
 ---
 

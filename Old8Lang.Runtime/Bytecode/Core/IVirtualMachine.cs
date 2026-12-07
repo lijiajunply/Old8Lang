@@ -23,6 +23,16 @@ public interface IVirtualMachine
     /// <summary>调用函数值对象。</summary>
     object? CallFunctionObject(object? funcObj, object?[] arguments);
 
+    /// <summary>
+    /// 异步调用函数值对象：异步函数在工作虚拟机中运行并返回任务。
+    /// 默认实现退回同步调用，供非虚拟机实现使用。
+    /// </summary>
+    Task<object?> InvokeFunctionObjectAsync(
+        object? funcObj,
+        object?[] arguments,
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult(CallFunctionObject(funcObj, arguments));
+
     /// <summary>在线程工作项中调用函数值对象。</summary>
     object? ExecuteFunctionObjectInWorker(object? funcObj, object?[] arguments);
 
@@ -33,4 +43,9 @@ public interface IVirtualMachine
 
     /// <summary>按函数元数据执行函数并返回结果。</summary>
     object? ExecuteFunctionAndGetResult(FunctionMetadata function, object?[] args);
+
+    /// <summary>
+    /// 枚举虚拟机后端的单次来源（生成器等）；返回 null 时交给通用来源规则。
+    /// </summary>
+    IEnumerable<object?>? EnumerateSequenceSource(object? source) => null;
 }

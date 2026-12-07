@@ -1,9 +1,11 @@
 using System.Collections;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
+using Old8Lang.Bytecode.Generators;
 using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Error;
 using Old8Lang.GlobalFunctions.Core;
+using Old8Lang.Runtime;
 
 // ReSharper disable once CheckNamespace
 
@@ -169,6 +171,34 @@ public partial class VirtualMachine
                 }
 
                 return null;
+            }
+
+            case "__lazy_comprehension":
+            {
+                // 惰性推导式。参数：
+                // [outerSource, levelCount, provider0, condition0, ..., providerN-1, conditionN-1, projection]
+                if (args.Length < 3)
+                {
+                    throw new ArgumentError(new SourcePosition(), "惰性推导式的参数数量不足");
+                }
+
+                int levelCount = Convert.ToInt32(args[1]);
+                var providers = new object?[levelCount];
+                var conditions = new object?[levelCount];
+                for (int i = 0; i < levelCount; i++)
+                {
+                    providers[i] = args[2 + i * 2];
+                    conditions[i] = args[3 + i * 2];
+                }
+
+                var projection = args[2 + levelCount * 2];
+                return NativeLazySequenceRuntime.CreateComprehension(
+                    args[0],
+                    providers,
+                    conditions,
+                    projection,
+                    (callable, arguments) => CallFunctionObject(callable, arguments),
+                    EnumerateVmLazySource);
             }
 
             case "__for_in_unpack":
@@ -657,4 +687,21 @@ public partial class VirtualMachine
         // 选择分数最高的重载
         return candidates.OrderByDescending(c => c.score).First().func;
     }
+
+    /// <summary>
+    /// 惰性序列的虚拟机来源钩子：生成器是单次来源，必须在取得遍历器时守卫。
+    /// </summary>
+    private static IEnumerable<object?>? EnumerateVmLazySource(object? source)
+    {
+        if (source is BytecodeGeneratorLangValue generator)
+        {
+            return LazySequenceRuntime.GuardSingleShot(
+                generator, () => ((IEnumerable)generator).Cast<object?>());
+        }
+
+        return null;
+    }
+
+    /// <inheritdoc />
+    public IEnumerable<object?>? EnumerateSequenceSource(object? source) => EnumerateVmLazySource(source);
 }

@@ -7,6 +7,7 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Visitor;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Interpreter;
+using Old8Lang.Runtime;
 
 namespace Old8Lang.InstanceMethods.Core;
 
@@ -238,6 +239,7 @@ public static class IlNativeCollectionBridge
                 var item = UnwrapNativeArg(arguments[0]);
                 lock (list)
                 {
+                    CapacityListRuntime.EnsureBeforeAdd(list, 1);
                     list.Add(item);
                 }
 
@@ -302,6 +304,24 @@ public static class IlNativeCollectionBridge
             }
             else if (argCount == 1)
             {
+                if ((methodName.Equals("AddList", StringComparison.OrdinalIgnoreCase) ||
+                     methodName.Equals("AddRange", StringComparison.OrdinalIgnoreCase)) &&
+                    UnwrapNativeArg(arguments[0]) is IList appendedList)
+                {
+                    // 批量追加按元素总数一次性取得许可；容量策略与解释器/VM 的 AddList 一致。
+                    lock (list)
+                    {
+                        CapacityListRuntime.EnsureBeforeAdd(list, appendedList.Count);
+                        foreach (var item in appendedList)
+                        {
+                            list.Add(item);
+                        }
+                    }
+
+                    result = null;
+                    return true;
+                }
+
                 if (methodName.Equals("Contains", StringComparison.OrdinalIgnoreCase))
                 {
                     var item = UnwrapNativeArg(arguments[0]);
@@ -352,6 +372,20 @@ public static class IlNativeCollectionBridge
 
                     throw new InvalidOperationException("找不到要移除的元素");
                 }
+            }
+            else if (argCount == 2 &&
+                     methodName.Equals("Insert", StringComparison.OrdinalIgnoreCase) &&
+                     UnwrapNativeArg(arguments[0]) is int insertIndex)
+            {
+                var insertItem = UnwrapNativeArg(arguments[1]);
+                lock (list)
+                {
+                    CapacityListRuntime.EnsureBeforeAdd(list, 1);
+                    list.Insert(Math.Max(0, Math.Min(insertIndex, list.Count)), insertItem);
+                }
+
+                result = null;
+                return true;
             }
         }
         else if (receiver is IDictionary dict)

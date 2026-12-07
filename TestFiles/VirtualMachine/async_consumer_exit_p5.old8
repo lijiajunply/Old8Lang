@@ -1,0 +1,111 @@
+// 消费者异常/return 退出时的资源回收（虚拟机模式）
+// 每个场景在退出后立刻断言 finished == started（Dispose 已等待在飞回调），
+// 再等待 150ms 断言 started 不再增长（取消后不再启动新回调）。
+xs <- [1, 2, 3, 4, 5, 6, 7, 8]
+
+// ---------- A：异步函数体内 throw ----------
+startedA <- {}
+finishedA <- {}
+func slowA(x) -> int {
+    startedA.Add(x)
+    Sleep(x * 20)
+    finishedA.Add(x)
+    return x
+}
+
+async func throwAfterFirst() -> int {
+    caughtA <- 0
+    try {
+        async for item in ParallelMap(xs, async (x) -> slowA(x), 4, 8, true) {
+            throw "CONSUMER_EXIT"
+        }
+    } catch (e) {
+        caughtA <- 1
+    }
+    return caughtA
+}
+
+rA <- await throwAfterFirst()
+Assert.Equal(1, rA)
+nA <- startedA.Count()
+Assert.Equal(nA, finishedA.Count())
+Sleep(150)
+Assert.Equal(nA, startedA.Count())
+PrintLine("A throw-exit ok started=" + nA)
+
+// ---------- B：异步函数体内 return ----------
+startedB <- {}
+finishedB <- {}
+func slowB(x) -> int {
+    startedB.Add(x)
+    Sleep(x * 20)
+    finishedB.Add(x)
+    return x
+}
+
+async func returnAfterFirst() -> int {
+    async for item in ParallelMap(xs, async (x) -> slowB(x), 4, 8, true) {
+        return 99
+    }
+    return 0
+}
+
+rB <- await returnAfterFirst()
+Assert.Equal(99, rB)
+nB <- startedB.Count()
+Assert.Equal(nB, finishedB.Count())
+Sleep(150)
+Assert.Equal(nB, startedB.Count())
+PrintLine("B return-exit ok started=" + nB)
+
+// ---------- C：顶层同步桥接路径 throw ----------
+startedC <- {}
+finishedC <- {}
+func slowC(x) -> int {
+    startedC.Add(x)
+    Sleep(x * 20)
+    finishedC.Add(x)
+    return x
+}
+
+caughtC <- 0
+try {
+    async for item in ParallelMap(xs, async (x) -> slowC(x), 4, 8, true) {
+        throw "CONSUMER_EXIT_SYNC"
+    }
+} catch (e) {
+    caughtC <- 1
+}
+Assert.Equal(1, caughtC)
+nC <- startedC.Count()
+Assert.Equal(nC, finishedC.Count())
+Sleep(150)
+Assert.Equal(nC, startedC.Count())
+PrintLine("C sync-throw-exit ok started=" + nC)
+
+// ---------- D：普通函数同步桥接路径 return ----------
+startedD <- {}
+finishedD <- {}
+func slowD(x) -> int {
+    startedD.Add(x)
+    Sleep(x * 20)
+    finishedD.Add(x)
+    return x
+}
+
+func returnFromSyncLoop() -> int {
+    async for item in ParallelMap(xs, async (x) -> slowD(x), 4, 8, true) {
+        return 77
+    }
+    return 0
+}
+
+rD <- returnFromSyncLoop()
+Assert.Equal(77, rD)
+nD <- startedD.Count()
+Assert.Equal(nD, finishedD.Count())
+Sleep(150)
+Assert.Equal(nD, startedD.Count())
+PrintLine("D sync-return-exit ok started=" + nD)
+
+PrintLine("consumer exit VM probe passed")

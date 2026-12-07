@@ -7,6 +7,7 @@ using Old8Lang.AST.Expression.StaticValues;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Error;
 using Old8Lang.AsyncGeneration;
+using Old8Lang.Interpreter;
 using Old8Lang.TypeSystem;
 using Old8Lang.Syntax;
 
@@ -732,6 +733,117 @@ public partial class InterpreterVisitor
     }
 
     /// <summary>
+    /// 访问 LazyComprehension 节点：创建惰性序列，外层来源立即求值一次。
+    /// </summary>
+    public LangValueType VisitLazyComprehension(LazyComprehension node)
+    {
+        var outerSource = node.Iterable.Accept(this);
+        // 按绑定捕获定义帧：活帧内读取变量当前值（含同帧闭包写回），
+        // 作用域出栈时冻结最终值，序列逃逸出函数后仍可消费
+        var capture = LazyComprehensionCapture.Capture(manager);
+        var loops = node.Flatten();
+        var levels = new LazyComprehensionLevel[loops.Count];
+
+        for (var i = 0; i < loops.Count; i++)
+        {
+            var index = i;
+            var loop = loops[index];
+            levels[index] = new LazyComprehensionLevel
+            {
+                SourceProvider = index == 0
+                    ? null
+                    : active => EvaluateLazyBound(capture.Resolve(), loop.Iterable, loops, active, index),
+                Condition = loop.Condition is null
+                    ? null
+                    : active => EvaluateLazyCondition(capture.Resolve(), loop.Condition, loops, active, index + 1)
+            };
+        }
+
+        var plan = new LazyComprehensionPlan
+        {
+            OuterSource = outerSource,
+            Levels = levels,
+            Projection = active => EvaluateLazyBound(capture.Resolve(), node.Expression, loops, active, loops.Count),
+            SourceEnumerator = source => EnumerateLazyInterpreterSource(capture.Resolve(), source),
+            Position = node.Position
+        };
+
+        return LazySequenceRuntime.CreateComprehension(plan);
+    }
+
+    /// <summary>
+    /// 访问 LazySequenceLangValue 节点：运行时值直接返回自身。
+    /// </summary>
+    public LangValueType VisitLazySequenceLangValue(LazySequenceLangValue node) => node;
+
+    private LangValueType EvaluateLazyBound(
+        VariateManager scope,
+        LangExpression expression,
+        List<LazyComprehension> loops,
+        LangValueType[] active,
+        int bindCount)
+    {
+        var child = scope.NewManger();
+        // 循环绑定写入独立子作用域：不向上查找、不覆盖外部同名变量
+        child.AddChildren();
+        for (var i = 0; i < bindCount; i++)
+        {
+            child.SetLocal(loops[i].Variable, active[i]);
+        }
+
+        return expression.Accept(RuntimeVisitors.CreateInterpreter(child));
+    }
+
+    private bool EvaluateLazyCondition(
+        VariateManager scope,
+        LangExpression condition,
+        List<LazyComprehension> loops,
+        LangValueType[] active,
+        int bindCount)
+    {
+        var value = EvaluateLazyBound(scope, condition, loops, active, bindCount);
+        if (value is BoolLangValue boolValue) return boolValue.Value;
+
+        throw new TypeError(condition,
+            $"类型不匹配: 期望布尔表达式，但得到 {value.GetType().Name}");
+    }
+
+    private IEnumerable<LangValueType>? EnumerateLazyInterpreterSource(VariateManager scope, LangValueType source)
+    {
+        if (source is GeneratorLangValue generator)
+        {
+            return LazySequenceRuntime.GuardSingleShot(
+                generator,
+                () => EnumerateGeneratorForLazySequence(generator),
+                generator.Position);
+        }
+
+        if (source is RangeLangValue range)
+        {
+            var rangeResult = range.Accept(RuntimeVisitors.CreateInterpreter(scope.NewManger()));
+            return rangeResult is ArrayLangValue rangeArray
+                ? rangeArray.GetItems()
+                : throw new TypeError(range, "范围表达式必须返回数组类型");
+        }
+
+        return null;
+    }
+
+    private IEnumerable<LangValueType> EnumerateGeneratorForLazySequence(GeneratorLangValue generator)
+    {
+        while (generator.State != GeneratorLangValue.GeneratorState.Completed)
+        {
+            var value = generator.Accept(this);
+            if (generator.State == GeneratorLangValue.GeneratorState.Completed)
+            {
+                yield break;
+            }
+
+            yield return value;
+        }
+    }
+
+    /// <summary>
     /// 访问 NestedIndexAccess 节点
     /// </summary>
     public LangValueType VisitNestedIndexAccess(NestedIndexAccess node)
@@ -922,7 +1034,9 @@ public partial class InterpreterVisitor
                 // 闭包内对局部变量的赋值才能写回外层（见 ClosureFrameStillAlive）
                 CapturedHomeManager = canUseHomeFrame ? manager : null,
                 CapturedHomeTokens = canUseHomeFrame ? manager.ScopeTokens.ToArray() : null,
-                CapturedHomeThreadId = Environment.CurrentManagedThreadId
+                CapturedHomeThreadId = Environment.CurrentManagedThreadId,
+                // 局部帧：与同帧惰性推导式共享绑定字典；外层帧退出后闭包写回对序列可见
+                CapturedFrame = canUseHomeFrame && manager.Scopes.Count > 1 ? manager.CaptureFrame() : null
             };
 
             return closureFunc;
@@ -990,6 +1104,17 @@ public partial class InterpreterVisitor
     {
         // 迁移自 AsyncStreamLangValue.Run()
         return node._generator.Accept(this);
+    }
+
+    /// <summary>
+    /// 访问 AsyncSequenceLangValue 节点
+    /// </summary>
+    /// <remarks>
+    /// 异步数据流在解释模式下是可消费的值，由 <c>async for</c> 的运行时扩展负责枚举。
+    /// </remarks>
+    public LangValueType VisitAsyncSequenceLangValue(AsyncSequenceLangValue node)
+    {
+        return node;
     }
 
     // ==================== CancellationToken 相关节点 ====================

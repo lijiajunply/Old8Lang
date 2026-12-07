@@ -136,6 +136,14 @@ public partial class AsyncGeneratorLangValue
     /// <returns>包含下一个值的 TaskLangValue</returns>
     public TaskLangValue RunAsync(VariateManager manager)
     {
+        // 已提前关闭的生成器不再推进：返回已完成的任务，让消费方立即看到结束状态。
+        if (Closed)
+        {
+            return new TaskLangValue(
+                Task.FromResult<LangValueType>(new VoidLangValue()),
+                CancellationTokenSource?.Token ?? CancellationToken.None, Position);
+        }
+
         // 如果状态机还未初始化，则创建它
         if (StateMachine is null)
         {

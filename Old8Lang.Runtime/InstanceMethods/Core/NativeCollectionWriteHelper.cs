@@ -1,6 +1,7 @@
 using System.Collections;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
+using Old8Lang.Runtime;
 
 namespace Old8Lang.InstanceMethods.Core;
 
@@ -14,6 +15,7 @@ public static class NativeCollectionWriteHelper
     {
         lock (list)
         {
+            CapacityListRuntime.EnsureBeforeAdd(list, 1);
             list.Add(item);
         }
     }
@@ -24,6 +26,7 @@ public static class NativeCollectionWriteHelper
     {
         lock (owner.GetSyncRoot())
         {
+            CapacityListRuntime.EnsureBeforeAdd(owner.Values, 1);
             owner.Values.Add(item);
         }
     }

@@ -100,10 +100,50 @@ public class BytecodeAsyncGeneratorLangValue(int asyncGeneratorId, VirtualMachin
     }
 
     /// <summary>
+    /// 提前关闭生成器：释放暂停帧中的内部迭代器（取消并等待在途工作），并阻止后续推进。
+    /// 消费方 break/return/异常退出或 Dispose 时调用。
+    /// </summary>
+    public void Close()
+    {
+        Close(true);
+    }
+
+    private void Close(bool propagateCleanupError)
+    {
+        _cancellationTokenSource?.Cancel();
+
+        var cleanupError = _vm.CloseAsyncGenerator(AsyncGeneratorId);
+
+        IsCompleted = true;
+        State = AsyncGeneratorState.Completed;
+        Current = null;
+
+        if (propagateCleanupError && cleanupError is not null)
+        {
+            throw cleanupError;
+        }
+    }
+
+    private void CloseQuietly()
+    {
+        try
+        {
+            Close(false);
+        }
+        catch
+        {
+            // 枚举器释放路径上已有异常优先，清理错误不遮蔽原异常
+        }
+    }
+
+    /// <summary>
     /// 重置生成器状态
     /// </summary>
     public void Reset()
     {
+        // 先释放暂停帧中持有的内部迭代器等资源
+        var cleanupError = _vm.ResetAsyncGenerator(AsyncGeneratorId);
+
         State = AsyncGeneratorState.Suspended;
         Current = null;
         IsCompleted = false;
@@ -111,6 +151,11 @@ public class BytecodeAsyncGeneratorLangValue(int asyncGeneratorId, VirtualMachin
         // 创建新的取消令牌源
         _cancellationTokenSource?.Dispose();
         _cancellationTokenSource = new CancellationTokenSource();
+
+        if (cleanupError is not null)
+        {
+            throw cleanupError;
+        }
     }
 
     public override string ToString() => $"AsyncGenerator({AsyncGeneratorId})";
@@ -125,20 +170,35 @@ public class BytecodeAsyncGeneratorLangValue(int asyncGeneratorId, VirtualMachin
     // IAsyncEnumerable实现，支持异步for-in循环
     public async IAsyncEnumerator<LangValueType> GetAsyncEnumerator(CancellationToken cancellationToken = default)
     {
-        while (await MoveNextAsync(cancellationToken))
+        try
         {
-            if (Current != null)
-                yield return Current;
+            while (await MoveNextAsync(cancellationToken))
+            {
+                if (Current != null)
+                    yield return Current;
+            }
+        }
+        finally
+        {
+            // 消费方提前释放（break/异常）时回收本生成器暂停帧内的迭代器
+            CloseQuietly();
         }
     }
 
     // 同步枚举器（向后兼容）
     public IEnumerator<LangValueType> GetEnumerator()
     {
-        while (MoveNext())
+        try
         {
-            if (Current != null)
-                yield return Current;
+            while (MoveNext())
+            {
+                if (Current != null)
+                    yield return Current;
+            }
+        }
+        finally
+        {
+            CloseQuietly();
         }
     }
 
@@ -149,16 +209,30 @@ public class BytecodeAsyncGeneratorLangValue(int asyncGeneratorId, VirtualMachin
     /// </summary>
     IEnumerator IEnumerable.GetEnumerator()
     {
-        while (MoveNext())
+        try
         {
-            yield return VirtualMachine.UnwrapToVmValue(Current);
+            while (MoveNext())
+            {
+                yield return VirtualMachine.UnwrapToVmValue(Current);
+            }
+        }
+        finally
+        {
+            CloseQuietly();
         }
     }
 
     // 释放资源
     public void Dispose()
     {
-        _cancellationTokenSource?.Dispose();
+        try
+        {
+            Close();
+        }
+        finally
+        {
+            _cancellationTokenSource?.Dispose();
+        }
     }
 
     // IEnumerator 接口实现（用于同步迭代）：产出栈上的原生表示

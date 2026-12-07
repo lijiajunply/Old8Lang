@@ -1,0 +1,172 @@
+// P3 管道 - 解释模式验收
+trace <- {}
+
+func mark(label:string) -> int {
+    trace.Add(label)
+    return 1
+}
+
+func twice(x:int) -> int {
+    return x * 2
+}
+
+func add(a:int, b:int) -> int {
+    return a + b
+}
+
+func addDefault(a:int, b: 10) -> int {
+    return a + b
+}
+
+class Counter {
+    public base:int <- 100
+    func plus(delta:int) -> int {
+        return this.base + delta
+    }
+    func plusOffset(offset:int, delta:int) -> int {
+        return this.base + offset + delta
+    }
+}
+
+// 1. 函数引用
+Assert.Equal(10, 5 |> twice)
+
+// 2. 调用降级：左值成为首参
+Assert.Equal(8, 5 |> add(3))
+
+// 3. 默认参数
+Assert.Equal(15, 5 |> addDefault())
+
+// 4. 命名参数
+Assert.Equal(8, 5 |> add(b: 3))
+
+// 5. 左结合链
+Assert.Equal(20, 5 |> twice |> twice)
+
+// 6. 算术优先于管道
+Assert.Equal(6, 1 + 2 |> twice)
+
+// 7. 空值合并优先于管道
+missing <- null
+Assert.Equal(10, missing ?? 5 |> twice)
+
+// 8. 三元表达式整体作为左侧
+flag <- true
+Assert.Equal(4, (flag ? 2 : 99) |> twice)
+// H4 回归：无括号时管道低于三元，|> 作用于整个三元而不是假分支
+Assert.Equal(4, flag ? 2 : 99 |> twice)
+
+// 9. 点链：成员引用与方法调用
+c <- Counter()
+Assert.Equal(105, 5 |> c.plus)
+Assert.Equal(107, 7 |> c.plusOffset(0))
+
+// 10. 左侧只求值一次
+one <- mark("left") |> twice
+Assert.Equal(2, one)
+Assert.Equal(1, trace.Count())
+
+// 11. 顺序：左值先于显式参数求值
+trace2 <- {}
+
+func orderMark(label:string, value:int) -> int {
+    trace2.Add(label)
+    return value
+}
+
+func total(a:int, b:int, c:int) -> int {
+    return a + b + c
+}
+
+sum <- orderMark("L", 1) |> total(orderMark("A", 2), orderMark("B", 3))
+Assert.Equal(6, sum)
+Assert.Equal(3, trace2.Count())
+Assert.Equal("L", trace2[0])
+Assert.Equal("A", trace2[1])
+Assert.Equal("B", trace2[2])
+
+// 12. 显式 await：管道本身不等待
+async func asyncDouble(x:int) -> int {
+    return x * 2
+}
+
+waited <- await (5 |> asyncDouble())
+Assert.Equal(10, waited)
+
+// 13. 独立语句形式
+printed <- {}
+
+func show(x) {
+    printed.Add(x)
+}
+
+nums <- [1, 2, 3]
+nums |> ForEach(show)
+Assert.Equal(3, printed.Count())
+Assert.Equal(1, printed[0])
+Assert.Equal(3, printed[2])
+
+// 14. H1 回归：生成器/字典/元组/数组字面量作为左侧只求值一次
+func gen3() {
+    yield 10
+    yield 20
+    yield 30
+}
+
+Assert.Equal(2, (gen3() |> Take(2) |> ToList()).Count())
+
+hitsA <- 0
+func nextA() -> int {
+    hitsA <- hitsA + 1
+    return hitsA
+}
+
+func getKeyA(d) {
+    return d["a"]
+}
+
+Assert.Equal(1, {"a": nextA()} |> getKeyA)
+Assert.Equal(1, hitsA)
+
+hitsB <- 0
+func nextB() -> int {
+    hitsB <- hitsB + 1
+    return hitsB
+}
+
+func firstOf(t) {
+    return t[0]
+}
+
+Assert.Equal(1, (nextB(), 99) |> firstOf)
+Assert.Equal(1, hitsB)
+
+hitsC <- 0
+func nextC() -> int {
+    hitsC <- hitsC + 1
+    return hitsC
+}
+
+Assert.Equal(1, [nextC(), 99] |> firstOf)
+Assert.Equal(1, hitsC)
+
+// 15. H5 回归：async 函数内管道左侧与显式参数中的 await
+async func asyncFive() -> int {
+    return 5
+}
+
+async func asyncPipelineAwait() -> int {
+    return (await asyncFive()) |> add(await asyncFive())
+}
+
+awaitedPipe <- await asyncPipelineAwait()
+Assert.Equal(10, awaitedPipe)
+
+async func asyncArgAwait() -> int {
+    return 5 |> add(await asyncFive())
+}
+
+awaitedArg <- await asyncArgAwait()
+Assert.Equal(10, awaitedArg)
+
+PrintLine("P3 管道解释模式验收通过")

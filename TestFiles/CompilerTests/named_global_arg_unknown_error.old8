@@ -1,0 +1,4 @@
+// 命名参数未知：必须报参数名错误，而不是「方法未找到」
+ListWithCapacity(foo: 2)
+PrintLine("不应到达")
+// error
