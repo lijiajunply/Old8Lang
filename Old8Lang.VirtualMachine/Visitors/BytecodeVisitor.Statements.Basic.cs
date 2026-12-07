@@ -62,6 +62,57 @@ public partial class BytecodeVisitor
         }
     }
 
+    public Instruction? VisitDelStatement(DelStatement node)
+    {
+        MarkPosition(node);
+        var name = node.Id.IdName;
+
+        if (_compiler.IsLocalVariable(name))
+        {
+            EnsureNotReadonly(node, name);
+            Emit(OpCode.DeleteLocal, _compiler.GetLocalIndex(name));
+            return null;
+        }
+
+        if (_compiler.IsCapturedVariable(name))
+        {
+            EnsureNotReadonly(node, name);
+            Emit(OpCode.DeleteGlobal, name);
+            return null;
+        }
+
+        // 以下都不是「变量绑定」：导入、函数/类声明与模块不允许删除。
+        if (_compiler.IsImportedName(name))
+            throw new InvalidOperationError(node, $"不能删除导入的符号 '{name}'");
+
+        if (_compiler.HasFunction(name))
+            throw new InvalidOperationError(node, $"不能删除函数声明 '{name}'");
+
+        if (_compiler.IsClassName(name))
+            throw new InvalidOperationError(node, $"不能删除类声明 '{name}'");
+
+        if (Bytecode.VmStaticClassRegistry.IsStaticClass(name))
+            throw new InvalidOperationError(node, $"不能删除模块 '{name}'");
+
+        if (_compiler.IsClassField(name))
+            throw new InvalidOperationError(node, $"不能删除类字段 '{name}'");
+
+        if (_compiler.IsGlobalVariable(name))
+        {
+            EnsureNotReadonly(node, name);
+            Emit(OpCode.DeleteGlobal, name);
+            return null;
+        }
+
+        throw new NameError(node, name);
+    }
+
+    private void EnsureNotReadonly(OldStatement node, string name)
+    {
+        if (_compiler.IsReadonlyName(name))
+            throw new InvalidOperationError(node, $"不能删除只读变量 '{name}'");
+    }
+
     public Instruction? VisitSetStatement(SetStatement node)
     {
         MarkPosition(node);
@@ -70,6 +121,14 @@ public partial class BytecodeVisitor
         {
             // 普通变量赋值: x <- value
             string varName = node.Id.IdName;
+
+            // 弃元赋值：`_` 永远只是弃元，只求值、不创建变量
+            if (varName == "_")
+            {
+                node.Value.Accept(this);
+                Emit(OpCode.Pop);
+                return null;
+            }
 
             // 生成右侧表达式的代码
             node.Value.Accept(this);
@@ -199,6 +258,13 @@ public partial class BytecodeVisitor
                     Emit(OpCode.LoadLocal, tempLocalIndex);
                     Emit(OpCode.LoadConst, _compiler.AddConstant(i));
                     Emit(OpCode.GetIndex);
+
+                    // `_` 位置：弃元，只取出元素后丢弃
+                    if (identName == "_")
+                    {
+                        Emit(OpCode.Pop);
+                        continue;
+                    }
 
                     if (_compiler.IsLocalVariable(identName))
                     {
@@ -368,7 +434,13 @@ public partial class BytecodeVisitor
                         if (pattern[i] is LangId id)
                         {
                             string name = id.IdName;
-                            if (_compiler.IsLocalVariable(name))
+
+                            // `_` 位置：弃元，只取出元素后丢弃
+                            if (name == "_")
+                            {
+                                Emit(OpCode.Pop);
+                            }
+                            else if (_compiler.IsLocalVariable(name))
                                 Emit(OpCode.StoreLocal, _compiler.GetLocalIndex(name));
                             else if (_compiler.IsGlobalVariable(name))
                                 Emit(OpCode.StoreGlobal, name);

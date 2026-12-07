@@ -57,6 +57,24 @@ public partial class FuncLangValue : ImportInfo
     internal bool IsLambda { get; init; }
 
     /// <summary>
+    /// 函数形参中的 `_` 一律是弃元：不建立绑定、不可读取（具名函数与 Lambda 相同）。
+    /// </summary>
+    internal bool UsesDiscardLambdaParameters =>
+        Ids is { Count: >= 1 } && Ids.Any(id => id.IdName == "_");
+
+    /// <summary>
+    /// 指定位置的参数是否为弃元参数。
+    /// </summary>
+    internal bool IsDiscardLambdaParameter(int index) =>
+        UsesDiscardLambdaParameters && Ids![index].IdName == "_";
+
+    /// <summary>
+    /// 指定名称是否为弃元参数（生成器按名称绑定参数时使用）。
+    /// </summary>
+    internal bool IsDiscardLambdaParameterName(string name) =>
+        UsesDiscardLambdaParameters && name == "_";
+
+    /// <summary>
     /// 是否为匿名函数（lambda 或无名函数字面量），即需要作为「函数值」传递的函数。
     /// </summary>
     public bool IsLambdaExpression => IsLambda || Id is null;

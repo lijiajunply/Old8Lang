@@ -19,6 +19,7 @@ public partial class BytecodeVisitor
         {
             int localIndex = _compiler.GetLocalIndex(varName);
             Emit(OpCode.LoadLocal, localIndex);
+            EmitDeletionGuard(varName);
         }
         // 检查是否是类名（优先于实例字段检查）
         else if (_compiler.IsClassName(varName))
@@ -48,8 +49,21 @@ public partial class BytecodeVisitor
         {
             // 全局变量
             Emit(OpCode.LoadGlobal, varName);
+            EmitDeletionGuard(varName);
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// 变量可能被 `del` 过时，在读取后检测删除标记。
+    /// 没有任何 del 的程序不产生额外指令。
+    /// </summary>
+    private void EmitDeletionGuard(string varName)
+    {
+        if (_compiler.MayBeDeleted(varName))
+        {
+            Emit(OpCode.EnsureNotDeleted, varName);
+        }
     }
 }

@@ -343,7 +343,7 @@ public partial class CompilerVisitor
         local.BreakLabel = oldBreakLabel;
         local.ContinueLabel = oldContinueLabel;
 
-        ForStatementRuntimeExtensions.EndLoopVariableShadow(local, shadow);
+        ForStatementRuntimeExtensions.EndLoopVariableShadow(local, ilGenerator, shadow);
 
         return null;
     
@@ -423,11 +423,11 @@ public partial class CompilerVisitor
 
         ilGenerator.Emit(OpCodes.Stloc, current);
 
-        // 处理标识符赋值
-        if (node.Ids.Count == 1)
+        // 处理标识符赋值；`_` 是弃元，不建立循环变量绑定。
+        if (node.Ids[0].IdName != "_")
         {
-            // 单个标识符，直接赋值
-            // 在异步状态机中，需要定义变量并存储
+            // 单个标识符直接赋值；多标识符时当前实现同样只绑定第一个。
+            // 在异步状态机中，需要定义变量并存储。
             if (local.AsyncStateMachineGenerator != null)
             {
                 local.DefineVariable(ilGenerator, node.Ids[0].IdName, typeof(object));
@@ -437,20 +437,7 @@ public partial class CompilerVisitor
             else
             {
                 local.AddLocalVar(node.Ids[0].IdName, current);
-            }
-        }
-        else
-        {
-            // 多个标识符，只赋值给第一个
-            if (local.AsyncStateMachineGenerator != null)
-            {
-                local.DefineVariable(ilGenerator, node.Ids[0].IdName, typeof(object));
-                ilGenerator.Emit(OpCodes.Ldloc, current);
-                local.StoreVariable(ilGenerator, node.Ids[0].IdName, node.Position);
-            }
-            else
-            {
-                local.AddLocalVar(node.Ids[0].IdName, current);
+                local.EmitMarkDeletionFlagValid(ilGenerator, node.Ids[0].IdName);
             }
         }
 
@@ -597,6 +584,7 @@ public partial class CompilerVisitor
         {
             LoadAs(local.LocalVarTypes.GetValueOrDefault(name, typeof(object)));
             ilGenerator.Emit(OpCodes.Starg, argument);
+            local.EmitMarkDeletionFlagValid(ilGenerator, name);
             return;
         }
 
@@ -613,10 +601,150 @@ public partial class CompilerVisitor
         var target = local.GetOrCreateLocalVar(ilGenerator, name, valueType);
         LoadAs(target.LocalType);
         ilGenerator.Emit(OpCodes.Stloc, target);
+        local.EmitMarkDeletionFlagValid(ilGenerator, name);
+    }
+
+    public object? VisitDelStatement(DelStatement node)
+    {
+        var name = node.Id.IdName;
+
+        if (local.IsReadonlyName(name))
+        {
+            local.ReportError($"不能删除只读变量 '{name}'", node.Position);
+        }
+
+        // 异步／生成器状态机：字段跨挂起点保存，清空旧值并翻转有效性字段。
+        if (local.AsyncStateMachineGenerator is { } asyncState &&
+            asyncState.GetVariableType(name) is not null)
+        {
+            asyncState.EmitCheckDeletionValid(ilGenerator, name);
+            asyncState.EmitDeleteVariable(ilGenerator, name);
+            return null;
+        }
+
+        // 共享捕获单元：写入删除标记后，外层与所有闭包都能观察到删除。
+        if (local.TryGetSharedCapturedLocal(name, out var shared))
+        {
+            local.EmitLoadSharedCaptureCell(ilGenerator, shared);
+            ilGenerator.Emit(OpCodes.Ldc_I4_0);
+            ilGenerator.Emit(OpCodes.Ldelem_Ref);
+            DeletedBindingRuntime.EmitEnsureNotDeleted(ilGenerator, name);
+            ilGenerator.Emit(OpCodes.Pop);
+            local.EmitLoadSharedCaptureCell(ilGenerator, shared);
+            ilGenerator.Emit(OpCodes.Ldc_I4_0);
+            DeletedBindingRuntime.EmitLoadSentinel(ilGenerator);
+            ilGenerator.Emit(OpCodes.Stelem_Ref);
+            return null;
+        }
+
+        // 外层闭包捕获槽位：含删除标记的捕获必须经对象槽承载。
+        if (local.TryGetCapturedLocal(name, out var captured))
+        {
+            if (captured.DirectField is { } directField)
+            {
+                if (directField.FieldType != typeof(object))
+                {
+                    local.ReportError($"可删除的捕获变量 '{name}' 不能使用类型化直存字段", node.Position);
+                }
+
+                ilGenerator.Emit(OpCodes.Ldarg_0);
+                ilGenerator.Emit(OpCodes.Ldfld, directField);
+                DeletedBindingRuntime.EmitEnsureNotDeleted(ilGenerator, name);
+                ilGenerator.Emit(OpCodes.Pop);
+                ilGenerator.Emit(OpCodes.Ldarg_0);
+                DeletedBindingRuntime.EmitLoadSentinel(ilGenerator);
+                ilGenerator.Emit(OpCodes.Stfld, directField);
+                return null;
+            }
+
+            local.EmitLoadCapturedStoreTarget(ilGenerator, captured);
+            ilGenerator.Emit(OpCodes.Ldelem_Ref);
+            DeletedBindingRuntime.EmitEnsureNotDeleted(ilGenerator, name);
+            ilGenerator.Emit(OpCodes.Pop);
+            local.EmitLoadCapturedStoreTarget(ilGenerator, captured);
+            DeletedBindingRuntime.EmitLoadSentinel(ilGenerator);
+            ilGenerator.Emit(OpCodes.Stelem_Ref);
+            return null;
+        }
+
+        // 类字段不是作用域绑定，`del` 不作用于字段。
+        if (!local.LocalVar.ContainsKey(name) && !local.ArgumentIndices.ContainsKey(name) &&
+            local.FieldVar.ContainsKey(name))
+        {
+            local.ReportError($"不能删除类字段 '{name}'", node.Position);
+        }
+
+        if (local.ArgumentIndices.TryGetValue(name, out var argumentIndex))
+        {
+            local.EmitCheckDeletionFlag(ilGenerator, name);
+            var argumentType = local.LocalVarTypes.GetValueOrDefault(name, typeof(object));
+            local.EmitDeleteArgumentValue(ilGenerator, name, argumentType, argumentIndex);
+            return null;
+        }
+
+        if (local.GetLocalVar(name) is { } slot)
+        {
+            local.EmitCheckDeletionFlag(ilGenerator, name);
+            local.EmitDeleteLocalValue(ilGenerator, name, slot);
+            return null;
+        }
+
+        if (local.Globals is { } globals &&
+            (globals.IsSlot(name) || (!local.IsTopLevelScope && globals.IsGlobal(name))))
+        {
+            globals.Promote(name);
+            if (local.IsPersistedAssemblyMode && local.PersistedTypeBuilder is not null)
+            {
+                var field = Old8Lang.Compiler.Persistence.PersistedAssemblyHelper.GetOrCreateGlobalField(
+                    local, name, globals.GetType(name));
+                ilGenerator.Emit(OpCodes.Ldsfld, field);
+                DeletedBindingRuntime.EmitBeginDeleteGlobal(ilGenerator, name);
+                ilGenerator.Emit(OpCodes.Stsfld, field);
+            }
+            else
+            {
+                RuntimeGlobals.EmitDelete(ilGenerator, name);
+            }
+
+            return null;
+        }
+
+        if (local.DelegateVar.ContainsKey(name) || local.PersistedStaticMethods.ContainsKey(name))
+        {
+            local.ReportError($"不能删除函数声明 '{name}'", node.Position);
+            return null;
+        }
+
+        if (local.ClassVar.ContainsKey(name))
+        {
+            local.ReportError($"不能删除类声明 '{name}'", node.Position);
+            return null;
+        }
+
+        if (local.GlobalStaticClasses.ContainsKey(name))
+        {
+            local.ReportError($"不能删除模块 '{name}'", node.Position);
+            return null;
+        }
+
+        local.ReportError($"变量 '{name}' 未声明", node.Position);
+        return null;
     }
 
     public object? VisitSetStatement(SetStatement node)
     {
+        // 弃元赋值：`_` 永远只是弃元，只求值、不创建变量。
+        if (node.Id is LangId { IdName: "_" })
+        {
+            node.Value.Accept(this);
+            var discardType = node.Value.Accept(new TypeInferenceVisitor(local)) ?? typeof(void);
+            if (discardType != typeof(void))
+            {
+                ilGenerator.Emit(OpCodes.Pop);
+            }
+
+            return null;
+        }
 
         var tuplePattern = node.LeftExpression switch
         {
@@ -645,7 +773,15 @@ public partial class CompilerVisitor
                         ilGenerator.Emit(OpCodes.Call, typeof(IlIndexHelper).GetMethod(nameof(IlIndexHelper.GetDestructuringItem))!);
                         if (pattern[i] is LangId id)
                         {
-                            EmitDestructuredStore(id.IdName, typeof(object));
+                            // 弃元目标：跳过绑定，元素访问仍然执行。
+                            if (id.IdName == "_")
+                            {
+                                ilGenerator.Emit(OpCodes.Pop);
+                            }
+                            else
+                            {
+                                EmitDestructuredStore(id.IdName, typeof(object));
+                            }
                         }
                         else if (pattern[i] is TupleLiteralExpression or TupleLangValue)
                         {
@@ -690,6 +826,13 @@ public partial class CompilerVisitor
                 var field = currentType.GetField($"Item{index + 1}") ??
                             throw new InvalidOperationError(node, $"元组解构赋值索引 {i} 超出范围");
                 ilGenerator.Emit(OpCodes.Ldfld, field);
+                // 弃元目标：跳过绑定，成员读取仍然执行。
+                if (id.IdName == "_")
+                {
+                    ilGenerator.Emit(OpCodes.Pop);
+                    continue;
+                }
+
                 EmitDestructuredStore(id.IdName, field.FieldType);
             }
             return null;
@@ -845,6 +988,7 @@ public partial class CompilerVisitor
                 node.Value.Accept(this);
                 var target = local.GetOrCreateLocalVar(ilGenerator, node.Id.IdName, typeof(object));
                 ilGenerator.Emit(OpCodes.Stloc, target);
+                local.EmitMarkDeletionFlagValid(ilGenerator, node.Id.IdName);
             }
             else
             {
@@ -876,6 +1020,8 @@ public partial class CompilerVisitor
                     {
                         var identStr = identStrs[i].Trim();
                         if (identStr == "null") continue; // 跳过空元素
+                        // 弃元目标：跳过绑定。
+                        if (identStr == "_") continue;
 
                         // 加载数组
                         ilGenerator.Emit(OpCodes.Ldloc, arrayLocal);
@@ -889,6 +1035,7 @@ public partial class CompilerVisitor
                         // 将元素赋值给对应的变量
                         var localVar = local.GetOrCreateLocalVar(ilGenerator, identStr, typeof(object));
                         ilGenerator.Emit(OpCodes.Stloc, localVar);
+                        local.EmitMarkDeletionFlagValid(ilGenerator, identStr);
                     }
 
                     return null;
@@ -945,9 +1092,17 @@ public partial class CompilerVisitor
                         // 调用GetPropertyValue方法
                         ilGenerator.Emit(OpCodes.Callvirt, getPropertyMethod);
 
+                        // 显式别名 `_` 是弃元：属性读取仍然执行，只丢弃结果。
+                        if (propStrTrimmed.Contains(":") && aliasName == "_")
+                        {
+                            ilGenerator.Emit(OpCodes.Pop);
+                            continue;
+                        }
+
                         // 将属性值赋值给对应的变量
                         local.DefineVariable(ilGenerator, aliasName, typeof(object));
                         local.StoreVariable(ilGenerator, aliasName, node.Position);
+                        local.EmitMarkDeletionFlagValid(ilGenerator, aliasName);
                     }
 
                     return null;
@@ -1877,8 +2032,8 @@ public partial class CompilerVisitor
                     // 如果 Success == false，跳过此 case
                     ilGenerator.Emit(OpCodes.Brfalse, caseBlockEnd);
 
-                    // Success == true: 设置变量（如果有）并执行块
-                    if (selectCase.VariableName is not null)
+                    // Success == true: 设置变量（如果有）并执行块；`_` 是弃元，不建立绑定
+                    if (selectCase.VariableName is not null && selectCase.VariableName != "_")
                     {
                         // 获取 receiveResult.Value
                         ilGenerator.Emit(OpCodes.Ldloca, receiveResultLocal);
@@ -2080,8 +2235,8 @@ public partial class CompilerVisitor
             var resourceLocal = ilGenerator.DeclareLocal(resourceType);
             ilGenerator.Emit(OpCodes.Stloc, resourceLocal);
 
-            // 2. 如果有变量名，添加到局部变量
-            if (node.VariableName is not null)
+            // 2. 如果有变量名，添加到局部变量（`_` 是弃元，不建立绑定）
+            if (node.VariableName is not null && node.VariableName != "_")
             {
                 local.AddLocalVar(node.VariableName, resourceLocal);
                 local.LocalVarTypes[node.VariableName] = resourceType;

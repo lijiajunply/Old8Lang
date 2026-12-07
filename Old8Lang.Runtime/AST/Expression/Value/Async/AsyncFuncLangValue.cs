@@ -28,6 +28,18 @@ public partial class AsyncFuncLangValue : ImportInfo
     internal Dictionary<int, LangValueType>? CachedDefaultValues { get; set; }
 
     /// <summary>
+    /// 异步函数形参中的 `_` 一律是弃元：不建立绑定、不可读取。
+    /// </summary>
+    internal bool UsesDiscardLambdaParameters =>
+        Ids is { Count: >= 1 } && Ids.Any(id => id.IdName == "_");
+
+    /// <summary>
+    /// 指定位置的参数是否为异步函数的弃元参数。
+    /// </summary>
+    internal bool IsDiscardLambdaParameter(int index) =>
+        UsesDiscardLambdaParameters && Ids![index].IdName == "_";
+
+    /// <summary>
     /// 文档注释内容
     /// 存储通过 /// 语法编写的异步函数文档注释（结构化）
     /// </summary>
@@ -165,6 +177,7 @@ public partial class AsyncFuncLangValue : ImportInfo
                         // 设置参数到作用域
                         for (var i = 0; i < Ids.Count; i++)
                         {
+                            if (IsDiscardLambdaParameter(i)) continue;
                             executionManager.Set(Ids[i], paramValues[i]);
                         }
                     }

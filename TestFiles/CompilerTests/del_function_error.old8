@@ -1,0 +1,8 @@
+// 删除类/函数声明必须报错（IL）
+
+func keepMe() -> int {
+    return 1
+}
+
+del keepMe
+// error

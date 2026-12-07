@@ -435,6 +435,15 @@ public enum OpCode : byte
     /// <summary>局部变量加常量并写回 (操作数: (localIndex &lt;&lt; 16) | constIndex)</summary>
     AddLocalConstStore = 0xEE,
 
+    /// <summary>读取后校验栈顶值不是删除标记 (操作数: 变量名)</summary>
+    EnsureNotDeleted = 0xF2,
+
+    /// <summary>删除局部变量槽位 (操作数: 局部槽位索引)</summary>
+    DeleteLocal = 0xF3,
+
+    /// <summary>删除捕获或全局变量 (操作数: 变量名)</summary>
+    DeleteGlobal = 0xF4,
+
     /// <summary>打印调试信息 (操作数: messageIndex)</summary>
     DebugPrint = 0xF0,
 

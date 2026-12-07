@@ -1,0 +1,12 @@
+// 删除最近的绑定后不得回退读取外层同名变量（IL）
+
+x:int <- 100
+
+func shadowDelete() -> int {
+    x:int <- 2
+    del x
+    // 局部 x 已删除，必须报错，不能回退读取全局 x
+    return x
+}
+PrintLine(shadowDelete())
+// error

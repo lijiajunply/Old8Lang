@@ -39,6 +39,11 @@ public class FunctionParser(
         }
 
         var funcName = ParseIdentifier();
+        if (funcName.IdName == "_")
+        {
+            throw CreateSyntaxError("'_' 是弃元，不能作为函数名");
+        }
+
         var returnType = string.Empty;
 
         // 解析泛型参数（如果有）
@@ -149,6 +154,11 @@ public class FunctionParser(
 
         // 这里假设 async 和 func 关键字已经被消费了
         var funcName = ParseIdentifier();
+        if (funcName.IdName == "_")
+        {
+            throw CreateSyntaxError("'_' 是弃元，不能作为函数名");
+        }
+
         var returnType = string.Empty;
 
         // 解析泛型参数（如果有）

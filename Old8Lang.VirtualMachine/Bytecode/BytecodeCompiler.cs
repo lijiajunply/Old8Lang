@@ -8,6 +8,7 @@ using Old8Lang.AST.Visitor;
 using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Bytecode.Closures;
 using Old8Lang.Bytecode.Core;
+using Old8Lang.Compiler;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Interpreter;
 using Old8Lang.ModuleSystem.StandardLibrary;
@@ -86,6 +87,38 @@ public class BytecodeCompiler : IBytecodeCompiler
     /// </summary>
     public bool EnableTypeInference { get; set; } = true;
 
+    /// <summary>
+    /// 本次编译的删除分析结果（`del` 目标名与 `const` 声明名）。
+    /// </summary>
+    /// <remarks>
+    /// 未使用 `del` 的程序得到空集合，普通变量读写不附加任何检查指令。
+    /// </remarks>
+    public DeletionScope Deletion { get; private set; } = DeletionScope.Empty;
+
+    /// <summary>指定名称是否可能被 `del` 删除。</summary>
+    public bool MayBeDeleted(string name) =>
+        Deletion.DeletedNames.Count > 0 && Deletion.DeletedNames.Contains(name);
+
+    /// <summary>指定名称是否声明为只读（const）。</summary>
+    public bool IsReadonlyName(string name) => Deletion.ReadonlyNames.Contains(name);
+
+    private readonly HashSet<string> _importedNames = new(StringComparer.Ordinal);
+
+    /// <summary>登记模块导入引入的符号名（含别名），这些名字不能删除。</summary>
+    public void RegisterImportedName(string name)
+    {
+        if (!string.IsNullOrEmpty(name))
+            _importedNames.Add(name);
+    }
+
+    /// <summary>查询名称是否由模块导入引入。</summary>
+    public bool IsImportedName(string name) => _importedNames.Contains(name);
+
+    private readonly HashSet<string> _declaredFunctionNames = new(StringComparer.Ordinal);
+
+    /// <summary>查询当前编译单元是否声明了同名用户函数（函数声明不可删除）。</summary>
+    public bool HasFunction(string name) => _declaredFunctionNames.Contains(name);
+
     // ===== 泛型支持 =====
 
     /// <summary>
@@ -140,6 +173,9 @@ public class BytecodeCompiler : IBytecodeCompiler
         }
 
         _bytecodeFile.ConstantPool = ConstantPool;
+
+        // `del` 的保守分析：收集删除目标名与 const 声明名，供读写点决定是否附加删除检查。
+        Deletion = DeletionAnalysis.Analyze(ast);
 
         // 第零阶段：类型检查（如果启用）
         if (EnableTypeChecking && Interpreter != null)
@@ -254,6 +290,13 @@ public class BytecodeCompiler : IBytecodeCompiler
         {
             if (statement is SetStatement { Id: not null } setStatement)
             {
+                // 顶层无注解的 `_ <- ...` 本身就是弃元，不提升为全局绑定；
+                // 带注解（含 const）的声明仍按普通变量处理。
+                if (setStatement.Id.IdName == "_" && string.IsNullOrEmpty(setStatement.Id.AssumptionType))
+                {
+                    continue;
+                }
+
                 // 顶层的变量声明是全局变量
                 DeclareGlobalVariable(setStatement.Id.IdName);
             }
@@ -297,6 +340,20 @@ public class BytecodeCompiler : IBytecodeCompiler
     {
         // 先登记所有函数的返回类型注解：调用点可能前向引用写在后面的函数
         RegisterFunctionSignatures(ast);
+
+        // 登记函数声明名：`del` 不允许删除函数声明
+        foreach (var statement in ast.ImportStatements.Concat(ast.OtherStatements))
+        {
+            switch (statement)
+            {
+                case FuncInit { Id.IdName: { } funcName }:
+                    _declaredFunctionNames.Add(funcName);
+                    break;
+                case AsyncFuncInit { Id.IdName: { } asyncName }:
+                    _declaredFunctionNames.Add(asyncName);
+                    break;
+            }
+        }
 
         // 遍历所有语句，找到函数定义并编译它们
         // 这样在编译 Spawn(funcName) 时，函数索引已经存在
@@ -414,6 +471,12 @@ public class BytecodeCompiler : IBytecodeCompiler
             // 生成唯一的函数名：TargetType$MethodName
             var funcName = $"{extensionDecl.TargetTypeName}${method.Id!.IdName}";
 
+            var extensionDiscards = ComputeDiscardParameters(method.Ids);
+            if (extensionDiscards is not null)
+            {
+                extensionDiscards.Insert(0, false); // 扩展方法的 this 参数占首位
+            }
+
             var funcMetadata = CompileFunction(
                 funcName,
                 parameters,
@@ -422,7 +485,8 @@ public class BytecodeCompiler : IBytecodeCompiler
                 method.BlockStatement,
                 paramsParameterIndex: -1,
                 capturedVars: null,
-                returnType: ""
+                returnType: "",
+                discardParameters: extensionDiscards
             );
 
             // 标记为扩展方法
@@ -462,7 +526,8 @@ public class BytecodeCompiler : IBytecodeCompiler
     /// 编译函数定义
     /// </summary>
     public FunctionMetadata CompileFunction(string funcName, List<string> parameters, List<string> parameterTypes, List<object?> defaultValues,
-        BlockStatement body, int paramsParameterIndex = -1, List<string>? capturedVars = null, string returnType = "")
+        BlockStatement body, int paramsParameterIndex = -1, List<string>? capturedVars = null, string returnType = "",
+        IReadOnlyList<bool>? discardParameters = null)
     {
         // 检测函数是否包含yield语句
         bool isGenerator = ContainsYieldStatement(body);
@@ -487,9 +552,7 @@ public class BytecodeCompiler : IBytecodeCompiler
         // 函数有独立的作用域和局部变量索引空间，不继承父作用域
         _scopes.Push(new Scope(null));
 
-        // 声明参数为局部变量
-        foreach (var param in parameters)
-            DeclareLocalVariable(param);
+        DeclareParameters(parameters, discardParameters);
 
         // 嵌套闭包会按引用捕获本函数的局部变量，提前为这些变量分配槽位
         PredeclareLocalsCapturedByNestedClosures(body, parameters);
@@ -525,7 +588,8 @@ public class BytecodeCompiler : IBytecodeCompiler
     /// 编译异步函数
     /// </summary>
     public FunctionMetadata CompileAsyncFunction(string funcName, List<string> parameters, List<string> parameterTypes, List<object?> defaultValues,
-        BlockStatement body, int paramsParameterIndex = -1, string returnType = "", List<string>? capturedVars = null)
+        BlockStatement body, int paramsParameterIndex = -1, string returnType = "", List<string>? capturedVars = null,
+        IReadOnlyList<bool>? discardParameters = null)
     {
         var func = new FunctionMetadata
         {
@@ -543,9 +607,7 @@ public class BytecodeCompiler : IBytecodeCompiler
         // 函数有独立的作用域和局部变量索引空间，不继承父作用域
         _scopes.Push(new Scope(null));
 
-        // 声明参数为局部变量
-        foreach (var param in parameters)
-            DeclareLocalVariable(param);
+        DeclareParameters(parameters, discardParameters);
 
         // 嵌套闭包会按引用捕获本函数的局部变量，提前为这些变量分配槽位
         PredeclareLocalsCapturedByNestedClosures(body, parameters);
@@ -575,7 +637,8 @@ public class BytecodeCompiler : IBytecodeCompiler
     /// 编译异步生成器函数
     /// </summary>
     public FunctionMetadata CompileAsyncGeneratorFunction(string funcName, List<string> parameters, List<string> parameterTypes,
-        List<object?> defaultValues, BlockStatement body, int paramsParameterIndex = -1, string returnType = "")
+        List<object?> defaultValues, BlockStatement body, int paramsParameterIndex = -1, string returnType = "",
+        IReadOnlyList<bool>? discardParameters = null)
     {
         // 检测函数是否包含yield语句
         bool isGenerator = ContainsYieldStatement(body);
@@ -596,9 +659,7 @@ public class BytecodeCompiler : IBytecodeCompiler
         _currentFunction = func;
         EnterScope();
 
-        // 声明参数为局部变量
-        foreach (var param in parameters)
-            DeclareLocalVariable(param);
+        DeclareParameters(parameters, discardParameters);
 
         // 嵌套闭包会按引用捕获本函数的局部变量，提前为这些变量分配槽位
         PredeclareLocalsCapturedByNestedClosures(body, parameters);
@@ -617,6 +678,32 @@ public class BytecodeCompiler : IBytecodeCompiler
         _bytecodeFile.Functions.Add(func);
 
         return func;
+    }
+
+    /// <summary>
+    /// 声明函数参数为局部变量。
+    /// </summary>
+    /// <remarks>
+    /// 弃元形参仍需占据参数槽位（实参按位置绑定到 <c>Locals[i]</c>），
+    /// 但用一个不可见的隐藏名声明，使函数体内不存在可读的 `_` 绑定。
+    /// </remarks>
+    /// <summary>
+    /// 计算形参中哪些是弃元（所有名为 `_` 的形参）。
+    /// </summary>
+    private static List<bool>? ComputeDiscardParameters(IReadOnlyList<LangId>? ids) =>
+        ids is { Count: > 0 } && ids.Any(id => id.IdName == "_")
+            ? ids.Select(id => id.IdName == "_").ToList()
+            : null;
+
+    private void DeclareParameters(List<string> parameters, IReadOnlyList<bool>? discardParameters)
+    {
+        for (var i = 0; i < parameters.Count; i++)
+        {
+            var isDiscard = discardParameters is not null &&
+                            i < discardParameters.Count &&
+                            discardParameters[i];
+            DeclareLocalVariable(isDiscard ? $"<discard_param_{i}>" : parameters[i]);
+        }
     }
 
     /// <summary>
@@ -1114,12 +1201,19 @@ public class BytecodeCompiler : IBytecodeCompiler
             }
 
             // 编译方法体
+            var classMethodDiscards = ComputeDiscardParameters(funcValue.Ids);
+            if (classMethodDiscards is not null && !isStatic)
+            {
+                classMethodDiscards.Insert(0, false); // 实例方法的 this 参数占首位
+            }
+
             var functionMetadata = CompileFunction(
                 $"{className}.{methodName}",
                 paramNames,
                 paramTypes,
                 defaultValues,
-                funcValue.BlockStatement
+                funcValue.BlockStatement,
+                discardParameters: classMethodDiscards
             );
 
             // 创建方法元数据
@@ -1519,12 +1613,19 @@ public class BytecodeCompiler : IBytecodeCompiler
             paramTypes.Insert(0, mixinName); // this 的类型是 mixin 名
             defaultValues.Insert(0, null);
 
+            var mixinMethodDiscards = ComputeDiscardParameters(funcValue.Ids);
+            if (mixinMethodDiscards is not null)
+            {
+                mixinMethodDiscards.Insert(0, false); // Mixin 方法的 this 参数占首位
+            }
+
             var functionMetadata = CompileFunction(
                 $"{mixinName}.{methodName}",
                 paramNames,
                 paramTypes,
                 defaultValues,
-                funcValue.BlockStatement
+                funcValue.BlockStatement,
+                discardParameters: mixinMethodDiscards
             );
 
             mixinMetadata.Methods.Add(new MethodMetadata

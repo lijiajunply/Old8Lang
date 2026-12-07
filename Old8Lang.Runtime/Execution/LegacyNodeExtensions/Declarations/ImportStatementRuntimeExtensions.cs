@@ -51,6 +51,7 @@ public static class ImportStatementRuntimeExtensions
         if (node.ModuleAlias is not null)
         {
             manager.Scopes[^1][node.ModuleAlias] = moduleValue; // 带别名的导入：使用别名注册
+            manager.MarkImportedSymbol(node.ModuleAlias);
         }
         else if (node.IsSelective && node.Specifiers.Count > 0)
         {
@@ -66,6 +67,7 @@ public static class ImportStatementRuntimeExtensions
                     // 创建懒加载代理：使用 LazySymbolProxy
                     var proxy = new LazySymbolProxy(moduleValue, originalName, node.Position);
                     manager.Scopes[^1][symbolName] = proxy;
+                    manager.MarkImportedSymbol(symbolName);
                 }
             }
             else
@@ -78,6 +80,7 @@ public static class ImportStatementRuntimeExtensions
                     if (symbol is not null)
                     {
                         manager.Scopes[^1][symbolName] = symbol;
+                        manager.MarkImportedSymbol(symbolName);
                     }
                     else
                     {
@@ -100,6 +103,7 @@ public static class ImportStatementRuntimeExtensions
             // 普通导入：使用模块名注册
             var moduleName = Path.GetFileNameWithoutExtension(node.ImportString.Trim('"'));
             manager.Scopes[^1][moduleName] = moduleValue;
+            manager.MarkImportedSymbol(moduleName);
         }
     }
     /// <summary>

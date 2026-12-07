@@ -3,6 +3,7 @@ using System.Reflection.Emit;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Generators;
 using Old8Lang.AST.Expression.Value;
+using Old8Lang.Compiler;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Compiler.Helpers;
 using Old8Lang.TypeSystem;
@@ -231,6 +232,7 @@ public partial class CompilerVisitor
 
             if (argIndex <= 255) ilGenerator.Emit(OpCodes.Starg_S, (byte)argIndex);
             else ilGenerator.Emit(OpCodes.Starg, argIndex);
+            local.EmitMarkDeletionFlagValid(ilGenerator, idName);
             return;
         }
 
@@ -302,6 +304,7 @@ public partial class CompilerVisitor
 
                     ilGenerator.Emit(OpCodes.Stloc, localVar);
                     local.LocalVarTypes[idName] = typeof(object);
+                    local.EmitMarkDeletionFlagValid(ilGenerator, idName);
                     return;
                 }
 
@@ -313,6 +316,7 @@ public partial class CompilerVisitor
                     if (expression is Operation add && TryEmitIntDynamicAdd(add, localVar))
                     {
                         local.LocalVarTypes[idName] = typeof(int);
+                        local.EmitMarkDeletionFlagValid(ilGenerator, idName);
                         return;
                     }
 
@@ -337,6 +341,7 @@ public partial class CompilerVisitor
 
                     ilGenerator.Emit(OpCodes.Stloc, localVar);
                     local.LocalVarTypes[idName] = localVar.LocalType;
+                    local.EmitMarkDeletionFlagValid(ilGenerator, idName);
                     return;
                 }
 
@@ -358,6 +363,7 @@ public partial class CompilerVisitor
             local.AddLocalVar(idName, localVar);
             ilGenerator.Emit(OpCodes.Ldloc, evaluatedValue);
             ilGenerator.Emit(OpCodes.Stloc, localVar);
+            local.EmitMarkDeletionFlagValid(ilGenerator, idName);
             return;
         }
 
@@ -365,6 +371,7 @@ public partial class CompilerVisitor
         // 栈上值的静态类型（exprType）与槽位类型可能不同（汇合后的数值提升/装箱）
         IlTypeCoercion.Emit(ilGenerator, exprType, localVar!.LocalType);
         ilGenerator.Emit(OpCodes.Stloc, localVar);
+        local.EmitMarkDeletionFlagValid(ilGenerator, idName);
     }
 
     private bool TryEmitIntDynamicAdd(Operation operation, LocalBuilder target)
@@ -446,6 +453,7 @@ public partial class CompilerVisitor
         if (accumulator is not null && TryEmitIntDynamicAdd(operation, accumulator))
         {
             local.LocalVarTypes[idName] = typeof(int);
+            local.EmitMarkDeletionFlagValid(ilGenerator, idName);
             return;
         }
 
@@ -470,6 +478,7 @@ public partial class CompilerVisitor
 
                     ilGenerator.Emit(OpCodes.Stloc, existingLocal);
                     local.LocalVarTypes[idName] = typeof(object);
+                    local.EmitMarkDeletionFlagValid(ilGenerator, idName);
                     return;
                 }
 
@@ -493,6 +502,7 @@ public partial class CompilerVisitor
 
                     ilGenerator.Emit(OpCodes.Stloc, existingLocal);
                     local.LocalVarTypes[idName] = existingLocal.LocalType;
+                    local.EmitMarkDeletionFlagValid(ilGenerator, idName);
                     return;
                 }
 
@@ -506,6 +516,8 @@ public partial class CompilerVisitor
             {
                 ilGenerator.Emit(OpCodes.Stloc, existingLocal);
             }
+
+            local.EmitMarkDeletionFlagValid(ilGenerator, idName);
         }
         else
         {
@@ -519,6 +531,7 @@ public partial class CompilerVisitor
             local.AddLocalVar(idName, newLocal);
             local.LocalVarTypes[idName] = slotType;
             ilGenerator.Emit(OpCodes.Stloc, newLocal);
+            local.EmitMarkDeletionFlagValid(ilGenerator, idName);
         }
     }
 
@@ -559,6 +572,7 @@ public partial class CompilerVisitor
         local.LocalVarTypes[idName] = typeof(Delegate);
         local.LocalDelegateReturnTypes[idName] = typeof(Task<object>);
         local.FuncParameters[idName] = asyncFunc.Ids ?? [];
+        local.EmitMarkDeletionFlagValid(ilGenerator, idName);
     }
 
     private void EmitFuncSetValueToIl(FuncLangValue func, string idName)
@@ -600,6 +614,7 @@ public partial class CompilerVisitor
 
         for (var i = 0; i < funcIds.Count; i++)
         {
+            if (funcIds[i].IdName == "_") continue; // `_` 形参是弃元，不建立绑定
             funcLocal.LocalVarTypes[funcIds[i].IdName] = parameterTypes[i];
         }
 
@@ -644,6 +659,7 @@ public partial class CompilerVisitor
             {
                 var lambdaLocal = local.GetOrCreateLocalVar(ilGenerator, idName, typeof(Delegate));
                 ilGenerator.Emit(OpCodes.Stloc, lambdaLocal);
+                local.EmitMarkDeletionFlagValid(ilGenerator, idName);
             }
             local.LocalVarTypes[idName] = typeof(Delegate);
             // 同一槽位可能由不同控制流路径绑定不同返回类型；保守汇合为 object，
@@ -684,6 +700,7 @@ public partial class CompilerVisitor
             for (var i = 0; i < funcIds.Count; i++)
             {
                 var id = funcIds[i];
+                if (id.IdName == "_") continue; // `_` 形参是弃元，不建立局部变量
                 var paramType = parameterTypes[i];
                 var localVar = methodIl.DeclareLocal(paramType);
                 funcLocal.AddLocalVar(id.IdName, localVar);

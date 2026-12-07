@@ -257,6 +257,14 @@ public class ExpressionParser(ParserContext context, PrimaryParser primaryParser
                 var dotToken = CurrentToken;
                 var position = new SourcePosition(dotToken.Line, dotToken.Column, tokenValue: dotToken.Value);
                 Expect(LangTokenType.Dot);
+
+                // `_` 是保留弃元，不能作为成员/属性名；直接检查点号后的名字，
+                // 覆盖读取、调用（`.` 后接 `(`）与赋值等全部形态。
+                if (CurrentToken.Type == LangTokenType.Identifier && CurrentToken.Value == "_")
+                {
+                    throw CreateSyntaxError("'_' 是弃元，不能作为属性名");
+                }
+
                 LangExpression right;
                 if (CurrentToken.Type == LangTokenType.Identifier && Peek().Type == LangTokenType.LeftBracket)
                 {

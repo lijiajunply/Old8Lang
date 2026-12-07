@@ -120,7 +120,7 @@
       "patterns": [
         {
           "name": "keyword.control.old8lang",
-          "match": "\\b(if|elif|else|for|while|for-in|in|switch|case|default|return|break|continue|try|catch|finally|throw|yield|using|defer|match)\\b"
+          "match": "\\b(if|elif|else|for|while|for-in|in|switch|case|default|return|break|continue|try|catch|finally|throw|yield|using|defer|del|match)\\b"
         },
         {
           "name": "keyword.other.old8lang",

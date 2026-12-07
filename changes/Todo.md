@@ -144,3 +144,40 @@
 
 - [x] **CompileChurnRunner 未将预算中止/采样不完整/非预期保留纳入退出码（2026-12-06 已修复）**：源码 Run 最终仅 `return report.FinalRetainedClosuresValid ? 0 : 1`。即使 `StoppedEarly=true` 或未达请求检查点、弱引用/静态注册表存在非预期增长，只要保留闭包校验成功仍可退出0。本次为源码核查，未做故障注入；已有第五轮final原始JSON均完成5,000次，不能因此否定其结果。后续应增加独立验收判定与测试侧故障注入，显式区分retain-closures预期5个存活、并发常量根和异常增长。证据见 `changes/2026-12-06-第五轮性能再验收与编译生命周期/assessment.md` §6。
   - **修复记录**：见 `changes/2026-12-06-第五轮遗留边界与门禁修复/`。在 `Old8Lang.Benchmarks/Tools/CompileChurnRunner.cs` 新增 `AcceptanceResult` 与公开独立判定 `EvaluateAcceptance(ChurnReport)`，将 `StoppedEarly`、检查点完整性、保留闭包校验、静态注册表计数（`!=0` 含 `<0` 与 `>0`）、弱引用追踪与零存活、以及按组策略区分的存活动态程序集数（`retain-closures` 严格 5、`concurrent-2/4` 常量根 `<=2/<=4`、`control-exec` `<=1`、其余 `==0`）统一纳入报告与退出码（`acceptance.Passed ? 0 : 1`）。新增 `Old8Lang.Benchmarks/Tests/CompileChurnAcceptanceTests.cs` 覆盖全量单元测试故障注入与真实 `Run` 退出码验证（`--max-minutes 0` 返回 1、`retain-closures` 返回 0），`Old8Lang.Benchmarks` 67/67 通过。
+
+## IL 模式既有缺口
+
+- [ ] **带参数的静态类方法调用生成无效 IL（2026-12-07 弃元规则测试中发现）**
+  - **来源**：`changes/2026-12-06-弃元与变量删除/` 验证具名函数弃元形参时，扩展到类方法发现。
+  - **现象**：`class C { static func stat(a, b) { return b + 1 } }; PrintLine(C.stat(1, 2))` 在 `-il` 下报 `IL验证错误 [IL001]: 无效的IL代码: Common Language Runtime detected an invalid program`（CLR 在创建委托时检测到无效 IL）；完全不含 `_` 与 `del` 时同样失败，解释与 VM 均输出 3。既有的 `CompilerTests/15_class_declaration.old8` 中静态方法无参数且未实际调用，未覆盖此路径。
+  - **影响**：IL 模式下带参数静态方法的弃元形参无法验证（实例方法的 `_` 形参在 IL 下已验证通过）。
+  - **待办**：复查静态方法参数绑定与调用点的 IL 生成。
+
+## IL/VM 对象解构（2026-12-07 弃元与变量删除开发中发现）
+
+- [ ] **IL/VM 模式对象解构 `{name: n} <- obj` 无法使用（IL 编译期抛 `AnyLangValue类型缺少GetPropertyValue方法`，VM 字节码生成期报「不支持的赋值左侧表达式类型: Operation」）**
+  - **来源**：`changes/2026-12-06-弃元与变量删除/` 补充 IL/VM 弃元测试时发现；不含弃元的普通对象解构同样失败，与弃元/删除特性无关。
+  - **现象**：解释模式输出正常（`Alice` / `30`）；IL 模式编译期在 `CompilerVisitor.Statements.cs` 的对象解构分支调用 `typeof(AnyLangValue).GetMethod("GetPropertyValue", ...)` 返回 null，直接抛 `InvalidOperationError`（`GetPropertyValue` 在 Runtime/Interpreter 中已不存在，疑似历史重构遗留的失效引用）；VM 模式在 `BytecodeVisitor.VisitSetStatement` 把对象解构误当 `Operation` 赋值目标，抛 `NotSupportedException`。
+  - **影响**：IL/VM 模式无法使用对象解构语法，因此对象解构中的显式别名弃元（`{name: _}`）在 IL/VM 也无法验证；解释模式该语义已有测试（`TestFiles/InterpreterTests/discard_destructuring.old8`）。
+  - **待办**：改用当前运行时 API 实现对象解构的属性读取，补齐 VM 对象解构编译，并补 IL/VM 对象解构与别名弃元测试。
+
+## 弃元与变量删除开发中发现的其他问题（2026-12-07）
+
+- [ ] **IL 与解释器/VM 的非 await 异步调用启动时机不同（既有差异）**
+  - **来源**：`changes/2026-12-06-弃元与变量删除/` 验证「丢弃 Task 不隐式等待」时发现。
+  - **现象**：`t <- bump()`（不写 `await`）后立即读取被异步函数修改的全局量：IL 输出 2（调用同步运行到完成），解释器与 VM 输出 1（异步体尚未写回）。改为 `_ <- bump()` 弃元时结果相同，与本特性无关。
+  - **待办**：若需统一三种模式的异步启动/恢复时机，先明确语言语义（eager vs queued），再补跨模式回归。
+
+- [ ] **IL/VM 的 `lock()` 不建立真实锁定语义（既有差异）**
+  - **来源**：`changes/2026-12-06-弃元与变量删除/` 验证「锁定变量不能删除」时发现。
+  - **现象**：解释器 `lock(counter)` 会把原变量名登记为锁定变量，`del counter` 被拒绝；IL 只把值包成 `LockedVariableLangValue` 且不登记锁定名，VM 的 `ExecuteInVMInternal` 直接返回 `null`，因此两模式中 `del counter` 不会被锁定保护拒绝。锁定保护仅解释器生效，已写入 Grammar §5.4.9 与 MODE_SUPPORT 备注。
+  - **待办**：若需三模式一致的锁定语义，先让 `lock()` 在 IL/VM 建立可查询的锁定标记，再补跨模式回归；在此之前不宣称该保护跨模式一致。
+
+- [ ] **IL 异步函数内的闭包捕获该函数局部变量编译失败（既有缺口）**
+  - **来源**：`changes/2026-12-06-弃元与变量删除/` P3 状态机路径验证时发现。
+  - **现象**：`async func f() -> ... { v:int <- 1; g <- () -> v; ... }` 在 IL 模式编译期报「变量 'v' 未声明」；不使用 `del` 时同样失败，与删除特性无关。已写入 `Docs/MODE_SUPPORT.md` IL 已知限制第 11 条。
+  - **待办**：让异步状态机提升后的局部变量可被同函数闭包捕获，并补跨模式回归。
+- [ ] **VM 模式 `const` 仅部分生效**
+  - **来源**：`changes/2026-12-06-弃元与变量删除/` 验证只读变量删除保护时发现。
+  - **现象**：`x : const <- 1; del x` 在 VM 字节码生成期被拒绝（与 IL 一致）；但 `x <- 2` 普通重赋值在运行期以「期望 var 类型不匹配: 期望 const」报错，而非专门的只读赋值诊断，与其他赋值类型错误难以区分。删除路径本身符合预期，记录该诊断差异待统一。
+  - **待办**：为 VM 只读变量重赋值提供与解释器一致的明确诊断，并补回归。

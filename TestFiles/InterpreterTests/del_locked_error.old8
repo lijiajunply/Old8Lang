@@ -1,0 +1,6 @@
+// 锁定变量不能被删除
+
+counter <- 0
+lockedCounter <- lock(counter)
+del counter
+// error

@@ -331,6 +331,7 @@ public static class Compiler
     {
         var previousMap = IlDebugMap.SetCurrent(debugMap);
         var previousSourceProvider = Old8Exception.CurrentSourceContextProvider;
+        var previousDeletionScope = DeletionAnalysis.Current.Value;
         if (i is ISourceContextProvider sourceContextProvider)
         {
             Old8Exception.CurrentSourceContextProvider = sourceContextProvider;
@@ -338,10 +339,12 @@ public static class Compiler
 
         try
         {
+            DeletionAnalysis.Current.Value = DeletionAnalysis.Analyze(statement);
             return CompileCore(statement, path, i, debugMap);
         }
         finally
         {
+            DeletionAnalysis.Current.Value = previousDeletionScope;
             Old8Exception.CurrentSourceContextProvider = previousSourceProvider;
             IlDebugMap.SetCurrent(previousMap);
         }

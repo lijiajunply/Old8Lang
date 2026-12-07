@@ -1,0 +1,11 @@
+// async 函数内重复删除同一变量必须报错（IL 模式）
+
+async func f() -> int {
+    v:int <- 1
+    del v
+    del v
+    return 0
+}
+
+q <- await f()
+// error

@@ -79,7 +79,8 @@ public partial class BytecodeVisitor
         if (!alreadyCompiled)
         {
             _compiler.CompileFunction(funcName, paramNames, paramTypes, defaultValues,
-                funcValue.BlockStatement, paramsIndex, capturedVars, returnType);
+                funcValue.BlockStatement, paramsIndex, capturedVars, returnType,
+                ComputeDiscardParameters(funcValue.Ids));
 
             if (capturedVars.Count > 0)
             {

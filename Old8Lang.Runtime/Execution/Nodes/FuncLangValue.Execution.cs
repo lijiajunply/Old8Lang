@@ -101,6 +101,7 @@ public partial class FuncLangValue
             // 设置参数值到生成器的变量管理器
             for (var i = 0; i < Ids.Count; i++)
             {
+                if (IsDiscardLambdaParameter(i)) continue;
                 generatorManager.SetParameter(Ids[i], paramValues[i]);
             }
         }
@@ -627,6 +628,7 @@ public partial class FuncLangValue
             {
                 for (var i = 0; i < Ids.Count; i++)
                 {
+                    if (IsDiscardLambdaParameter(i)) continue;
                     var paramId = Ids[i];
                     var paramValue = paramValues[i];
                     generator.SetParameter(paramId.IdName, paramValue);
@@ -745,6 +747,7 @@ public partial class FuncLangValue
                 // 使用SetParameter确保参数在当前作用域中创建新变量，保持递归调用中的独立性
                 for (var i = 0; i < Ids.Count; i++)
                 {
+                    if (IsDiscardLambdaParameter(i)) continue;
                     executionManager.SetParameter(Ids[i], paramValues[i]);
                 }
             }

@@ -1,0 +1,9 @@
+// 类声明不能被删除
+
+class Person {
+    name <- ""
+}
+
+PrintLine("class ok")
+del Person
+// error

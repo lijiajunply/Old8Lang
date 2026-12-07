@@ -1,0 +1,13 @@
+// 弃元赋值：只求值一次，不创建变量（IL）
+
+count:int <- 0
+func sideEffect() -> int {
+    count <- count + 1
+    return count
+}
+
+_ <- sideEffect()
+PrintLine(count)
+
+_ <- sideEffect()
+PrintLine(count)

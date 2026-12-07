@@ -99,7 +99,11 @@ internal static class ClosureDisplayClassFactory
                 : null;
             parameterTypes[i] = FuncLangValueIlCompilerExtensions.ResolveParameterType(
                 func.Ids[i], funcLocal, expectedType);
-            funcLocal.LocalVarTypes[func.Ids[i].IdName] = parameterTypes[i];
+            // lambda 的弃元形参不建立绑定，也不参与类型推断。
+            if (!func.IsDiscardLambdaParameter(i))
+            {
+                funcLocal.LocalVarTypes[func.Ids[i].IdName] = parameterTypes[i];
+            }
         }
 
         var returnType = FuncLangValue.GetItemType(func.BlockStatement, funcLocal);
@@ -130,6 +134,7 @@ internal static class ClosureDisplayClassFactory
             capturedValues.Count > 0 &&
             capturedValues.All(c =>
                 !c.IsCell &&
+                !local.MayBeDeleted(c.Name) &&
                 c.Type is not TypeBuilder &&
                 c.Type != typeof(void) &&
                 !c.Type.IsByRef &&
@@ -170,10 +175,16 @@ internal static class ClosureDisplayClassFactory
 
             for (var i = 0; i < func.Ids.Count; i++)
             {
+                if (func.IsDiscardLambdaParameter(i))
+                {
+                    continue;
+                }
+
                 var parameterLocal = invokeIl.DeclareLocal(parameterTypes[i]);
                 funcLocal.AddLocalVar(func.Ids[i].IdName, parameterLocal);
                 invokeIl.Emit(OpCodes.Ldarg, i + 1);
                 invokeIl.Emit(OpCodes.Stloc, parameterLocal);
+                funcLocal.EmitMarkDeletionFlagValid(invokeIl, func.Ids[i].IdName);
             }
 
             EmitBody(func, funcLocal, invokeIl, returnType);
@@ -211,10 +222,16 @@ internal static class ClosureDisplayClassFactory
 
             for (var i = 0; i < func.Ids.Count; i++)
             {
+                if (func.IsDiscardLambdaParameter(i))
+                {
+                    continue;
+                }
+
                 var parameterLocal = invokeIl.DeclareLocal(parameterTypes[i]);
                 funcLocal.AddLocalVar(func.Ids[i].IdName, parameterLocal);
                 invokeIl.Emit(OpCodes.Ldarg, i + 1);
                 invokeIl.Emit(OpCodes.Stloc, parameterLocal);
+                funcLocal.EmitMarkDeletionFlagValid(invokeIl, func.Ids[i].IdName);
             }
 
             EmitBody(func, funcLocal, invokeIl, returnType);
@@ -238,10 +255,16 @@ internal static class ClosureDisplayClassFactory
 
             for (var i = 0; i < func.Ids.Count; i++)
             {
+                if (func.IsDiscardLambdaParameter(i))
+                {
+                    continue;
+                }
+
                 var parameterLocal = invokeIl.DeclareLocal(parameterTypes[i]);
                 funcLocal.AddLocalVar(func.Ids[i].IdName, parameterLocal);
                 invokeIl.Emit(OpCodes.Ldarg, i);
                 invokeIl.Emit(OpCodes.Stloc, parameterLocal);
+                funcLocal.EmitMarkDeletionFlagValid(invokeIl, func.Ids[i].IdName);
             }
 
             EmitBody(func, funcLocal, invokeIl, returnType);

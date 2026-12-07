@@ -23,6 +23,8 @@ public partial class TypeInferenceVisitor
     public Type VisitImportStatement(ImportStatement node) => typeof(void);
     public Type VisitNativeStatement(NativeStatement node) => typeof(void);
     public Type VisitSetStatement(SetStatement node) => typeof(void);
+
+    public Type VisitDelStatement(DelStatement node) => typeof(void);
     public Type VisitSwitchStatement(SwitchStatement node) => typeof(void);
     public Type VisitThrowStatement(ThrowStatement node) => typeof(void);
     public Type VisitTryStatement(TryStatement node) => typeof(void);

@@ -183,6 +183,7 @@ public partial class CompilerVisitor
             var varLocal = ilGenerator.DeclareLocal(typeof(object));
             ilGenerator.Emit(OpCodes.Stloc, varLocal);
             local.AddLocalVar(varName, varLocal);
+            local.EmitMarkDeletionFlagValid(ilGenerator, varName);
         }
     }
 
@@ -260,6 +261,7 @@ public partial class CompilerVisitor
         for (var i = 0; i < asyncIds.Count; i++)
         {
             var id = asyncIds[i];
+            if (id.IdName == "_") continue; // `_` 形参是弃元，不建立绑定
             var paramType = parameterTypes[i];
             // 存储参数类型，用于后续推断返回类型
             funcLocal.LocalVarTypes[id.IdName] = paramType!;
@@ -356,6 +358,7 @@ public partial class CompilerVisitor
         for (var i = 0; i < asyncFuncValue.Ids!.Count; i++)
         {
             var id = asyncFuncValue.Ids[i];
+            if (id.IdName == "_") continue; // `_` 形参是弃元，不建立局部变量
             // 使用实际的参数类型声明局部变量
             var paramType = parameterTypes[i];
             var localVar = methodIl.DeclareLocal(paramType!);
@@ -654,8 +657,9 @@ public partial class CompilerVisitor
                 // 2. 如果有过滤器 (filter)，这里也可以尝试支持 (需要先设置变量)
                 if (filter != null)
                 {
-                    // 设置变量供过滤器使用
-                    if (exceptionVar is not null && !string.IsNullOrEmpty(exceptionVar.IdName))
+                    // 设置变量供过滤器使用；`_` 是弃元，不建立绑定
+                    if (exceptionVar is not null && !string.IsNullOrEmpty(exceptionVar.IdName) &&
+                        exceptionVar.IdName != "_")
                     {
                          ilGenerator.Emit(OpCodes.Ldloc, exceptionLocal);
                          ilGenerator.Emit(OpCodes.Call, typeof(ExceptionWrapper).GetMethod(nameof(ExceptionWrapper.Bind))!);
@@ -716,7 +720,8 @@ public partial class CompilerVisitor
                 // 我们可以检查 local 是否已经有这个变量。
                 // 或者我们可以简单地：如果 filter == null，则设置变量。
                 
-                if (filter == null && exceptionVar is not null && !string.IsNullOrEmpty(exceptionVar.IdName))
+                if (filter == null && exceptionVar is not null && !string.IsNullOrEmpty(exceptionVar.IdName) &&
+                    exceptionVar.IdName != "_")
                 {
                      ilGenerator.Emit(OpCodes.Ldloc, exceptionLocal);
                      // 解包成 catch 变量应持有的值（语言层 throw 的原始值，或异常包装）
@@ -973,7 +978,8 @@ public partial class CompilerVisitor
                 ilGenerator.Emit(OpCodes.Brfalse, nextCatchLabel);
             }
 
-            if (exceptionVar is not null && !string.IsNullOrEmpty(exceptionVar.IdName))
+            if (exceptionVar is not null && !string.IsNullOrEmpty(exceptionVar.IdName) &&
+                exceptionVar.IdName != "_")
             {
                 ilGenerator.Emit(OpCodes.Ldloc, exceptionLocal);
                 ilGenerator.Emit(OpCodes.Call, typeof(ExceptionWrapper).GetMethod(nameof(ExceptionWrapper.Bind))!);
@@ -1056,7 +1062,8 @@ public partial class CompilerVisitor
 
             if (filter is not null)
             {
-                if (exceptionVar is not null && !string.IsNullOrEmpty(exceptionVar.IdName))
+                if (exceptionVar is not null && !string.IsNullOrEmpty(exceptionVar.IdName) &&
+                    exceptionVar.IdName != "_")
                 {
                     ilGenerator.Emit(OpCodes.Ldloc, exceptionLocal);
                     ilGenerator.Emit(OpCodes.Call, typeof(ExceptionWrapper).GetMethod(nameof(ExceptionWrapper.Bind))!);
@@ -1093,7 +1100,8 @@ public partial class CompilerVisitor
             ilGenerator.Emit(OpCodes.Ldc_I4, i);
             ilGenerator.Emit(OpCodes.Bne_Un, nextDispatchLabel);
 
-            if (exceptionVar is not null && !string.IsNullOrEmpty(exceptionVar.IdName))
+            if (exceptionVar is not null && !string.IsNullOrEmpty(exceptionVar.IdName) &&
+                exceptionVar.IdName != "_")
             {
                 local.LoadVariable(ilGenerator, caughtExVar, node.Position);
                 ilGenerator.Emit(OpCodes.Call, typeof(ExceptionWrapper).GetMethod(nameof(ExceptionWrapper.Bind))!);
@@ -1479,6 +1487,7 @@ public partial class CompilerVisitor
         for (var i = 0; i < funcToCompile.Ids!.Count; i++)
         {
             var id = funcToCompile.Ids[i];
+            if (id.IdName == "_") continue; // `_` 形参是弃元，不建立绑定也不参与推断
             var paramType = parameterTypes[i];
             // 创建一个临时的LocalBuilder来表示参数
             // 注意：这里我们不能使用真正的LocalBuilder，因为还没有创建ILGenerator
@@ -1627,6 +1636,7 @@ public partial class CompilerVisitor
             for (var i = 0; i < funcToCompile.Ids!.Count; i++)
             {
                 var id = funcToCompile.Ids[i];
+                if (id.IdName == "_") continue; // `_` 形参是弃元，不建立局部变量
                 var paramType = parameterTypes[i];
                 var localVar = methodIl.DeclareLocal(paramType!);
                 funcLocal.AddLocalVar(id.IdName, localVar);
@@ -1644,12 +1654,19 @@ public partial class CompilerVisitor
             return null;
         }
 
-        // 处理参数：注册到 ArgumentIndices，不生成 IL 副本
+        // 处理参数：注册到 ArgumentIndices，不生成 IL 副本；`_` 形参是弃元，不注册。
         for (var i = 0; i < funcToCompile.Ids!.Count; i++)
         {
             var id = funcToCompile.Ids[i];
+            if (id.IdName == "_") continue;
             // 记录参数索引
             funcLocal.ArgumentIndices[id.IdName] = i;
+        }
+
+        // 可删除的形参在函数入口视为有效；后续赋值与删除会更新标志位。
+        foreach (var argumentName in funcLocal.ArgumentIndices.Keys)
+        {
+            funcLocal.EmitMarkDeletionFlagValid(methodIl, argumentName);
         }
 
         // 为支持defer，使用try-finally包装函数体

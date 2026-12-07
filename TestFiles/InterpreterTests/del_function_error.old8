@@ -1,0 +1,8 @@
+// 删除函数声明必须报错（解释模式）
+
+func keepMe() -> int {
+    return 1
+}
+
+del keepMe
+// error

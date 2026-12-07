@@ -106,6 +106,199 @@ public class LocalManager
     public readonly HashSet<string> CatchAssignedVariables = [];
 
     /// <summary>
+    /// 本次编译的删除分析结果（全局保守集合）。未出现 `del` 时为空，普通访问不做额外检查。
+    /// </summary>
+    public DeletionScope DeletionScope { get; init; } = DeletionAnalysis.Current.Value ?? DeletionScope.Empty;
+
+    /// <summary>指定名称是否可能被 `del` 删除。</summary>
+    public bool MayBeDeleted(string name) =>
+        DeletionScope.DeletedNames.Count > 0 && DeletionScope.DeletedNames.Contains(name);
+
+    /// <summary>指定名称是否声明为只读（const）。</summary>
+    public bool IsReadonlyName(string name) => DeletionScope.ReadonlyNames.Contains(name);
+
+    /// <summary>
+    /// 当前作用域链里是否已有名为 <paramref name="name"/> 的普通绑定（局部、形参、捕获或状态机字段）。
+    /// </summary>
+    /// <remarks>
+    /// 顶层全局槽位不计入：顶层的 `_ &lt;- ...` 本身就是弃元，不会被提升为绑定。
+    /// </remarks>
+    public bool HasLocalBinding(string name) =>
+        SharedCapturedLocals.ContainsKey(name) ||
+        CapturedLocals.ContainsKey(name) ||
+        LocalVar.ContainsKey(name) ||
+        ArgumentIndices.ContainsKey(name) ||
+        AsyncStateMachineGenerator?.GetVariableType(name) is not null;
+
+    /// <summary>
+    /// 类型化局部变量/形参的删除有效性标志位：false 表示已删除。
+    /// </summary>
+    /// <remarks>
+    /// 仅对可能被删除的名称按需创建；对象槽（闭包环境、共享单元、全局槽）改用删除标记单例，
+    /// 不使用标志位。
+    /// </remarks>
+    public readonly Dictionary<string, LocalBuilder> DeletionValidityFlags = [];
+
+    public LocalBuilder GetOrCreateDeletionValidityFlag(ILGenerator il, string name)
+    {
+        if (DeletionValidityFlags.TryGetValue(name, out var existing))
+        {
+            return existing;
+        }
+
+        var flag = il.DeclareLocal(typeof(bool));
+        DeletionValidityFlags[name] = flag;
+        return flag;
+    }
+
+    /// <summary>取已有有效性标志位；从未发射过写入检查的名称没有标志位。</summary>
+    public bool TryGetDeletionValidityFlag(string name, [NotNullWhen(true)] out LocalBuilder? flag) =>
+        DeletionValidityFlags.TryGetValue(name, out flag) && flag is not null;
+
+    /// <summary>写入绑定后调用：把有效性标志位置为 true（未标记删除的名称不发射指令）。</summary>
+    public void EmitMarkDeletionFlagValid(ILGenerator il, string name)
+    {
+        if (!MayBeDeleted(name))
+        {
+            return;
+        }
+
+        // 状态机提升变量跨挂起点保存状态，必须用字段而不是局部标志位。
+        if (AsyncStateMachineGenerator is { } stateMachine && stateMachine.IsDeletionTracked(name))
+        {
+            stateMachine.EmitMarkDeletionValid(il, name);
+            return;
+        }
+
+        var flag = GetOrCreateDeletionValidityFlag(il, name);
+        il.Emit(OpCodes.Ldc_I4_1);
+        il.Emit(OpCodes.Stloc, flag);
+    }
+
+    /// <summary>
+    /// 读取类型化局部变量/形参前调用：标志位已知时检查，为 false 抛出删除错误。
+    /// </summary>
+    public void EmitCheckDeletionFlag(ILGenerator il, string name)
+    {
+        if (!MayBeDeleted(name))
+        {
+            return;
+        }
+
+        if (AsyncStateMachineGenerator is { } stateMachine && stateMachine.IsDeletionTracked(name))
+        {
+            stateMachine.EmitCheckDeletionValid(il, name);
+            return;
+        }
+
+        if (!DeletionValidityFlags.TryGetValue(name, out var flag))
+        {
+            return;
+        }
+
+        var validLabel = il.DefineLabel();
+        il.Emit(OpCodes.Ldloc, flag);
+        il.Emit(OpCodes.Brtrue, validLabel);
+        DeletedBindingRuntime.EmitThrowDeleted(il, name);
+        il.MarkLabel(validLabel);
+    }
+
+    /// <summary>删除类型化局部变量：清空旧值并置无效。</summary>
+    public void EmitDeleteLocalValue(ILGenerator il, string name, LocalBuilder slot)
+    {
+        il.Emit(OpCodes.Ldloca, slot);
+        il.Emit(OpCodes.Initobj, slot.LocalType);
+        var flag = GetOrCreateDeletionValidityFlag(il, name);
+        il.Emit(OpCodes.Ldc_I4_0);
+        il.Emit(OpCodes.Stloc, flag);
+    }
+
+    /// <summary>删除形参：参数槽位清为默认值并置无效。</summary>
+    public void EmitDeleteArgumentValue(ILGenerator il, string name, Type argumentType, int argumentIndex)
+    {
+        var temp = il.DeclareLocal(argumentType);
+        il.Emit(OpCodes.Ldloca, temp);
+        il.Emit(OpCodes.Initobj, argumentType);
+        il.Emit(OpCodes.Ldloc, temp);
+        il.Emit(OpCodes.Starg, argumentIndex);
+        var flag = GetOrCreateDeletionValidityFlag(il, name);
+        il.Emit(OpCodes.Ldc_I4_0);
+        il.Emit(OpCodes.Stloc, flag);
+    }
+
+    /// <summary>
+    /// 闭包捕获槽位读取（感知删除标记）：对象槽命中删除标记时抛出语言错误。
+    /// </summary>
+    internal void EmitLoadCapturedLocalGuarded(ILGenerator il, string name, CapturedLocal captured)
+    {
+        if (!MayBeDeleted(name))
+        {
+            EmitLoadCapturedLocal(il, captured);
+            return;
+        }
+
+        if (captured.DirectField is { } directField)
+        {
+            if (directField.FieldType != typeof(object))
+            {
+                throw new InvalidOperationException(
+                    $"可删除的捕获变量 '{name}' 不能使用类型化直存字段");
+            }
+
+            il.Emit(OpCodes.Ldarg_0);
+            il.Emit(OpCodes.Ldfld, directField);
+            DeletedBindingRuntime.EmitEnsureNotDeleted(il, name);
+            CoerceLoadedObject(il, captured.Type);
+            return;
+        }
+
+        if (captured.IsCell)
+        {
+            EmitLoadCapturedCellRef(il, captured);
+            il.Emit(OpCodes.Ldc_I4_0);
+        }
+        else
+        {
+            EmitLoadCapturedEnvironment(il);
+            il.Emit(OpCodes.Ldc_I4, captured.Index);
+        }
+
+        il.Emit(OpCodes.Ldelem_Ref);
+        DeletedBindingRuntime.EmitEnsureNotDeleted(il, name);
+        CoerceLoadedObject(il, captured.Type);
+    }
+
+    /// <summary>
+    /// 共享捕获单元读取（感知删除标记）。
+    /// </summary>
+    internal void EmitLoadSharedCapturedLocalGuarded(ILGenerator il, string name, SharedCapturedLocal shared)
+    {
+        if (!MayBeDeleted(name))
+        {
+            EmitLoadSharedCapturedLocal(il, shared);
+            return;
+        }
+
+        il.Emit(OpCodes.Ldloc, shared.CellLocal);
+        il.Emit(OpCodes.Ldc_I4_0);
+        il.Emit(OpCodes.Ldelem_Ref);
+        DeletedBindingRuntime.EmitEnsureNotDeleted(il, name);
+        CoerceLoadedObject(il, shared.Type);
+    }
+
+    private void CoerceLoadedObject(ILGenerator il, Type targetType)
+    {
+        if (targetType.IsValueType)
+        {
+            il.Emit(OpCodes.Unbox_Any, targetType);
+        }
+        else if (targetType != typeof(object) && CanUseTypeToken(targetType, IsPersistedAssemblyMode))
+        {
+            il.Emit(OpCodes.Castclass, targetType);
+        }
+    }
+
+    /// <summary>
     /// 顶层变量的全局槽位信息。函数体、lambda 等子作用域共享同一个实例。
     /// </summary>
     public GlobalVariableScope? Globals { get; init; }
@@ -782,7 +975,8 @@ public class LocalManager
             IsTopLevelScope = IsTopLevelScope,
             BuildingClassMethods = BuildingClassMethods,
             CapturedEnvironmentLocal = CapturedEnvironmentLocal,
-            IsInDynamicMethod = IsInDynamicMethod
+            IsInDynamicMethod = IsInDynamicMethod,
+            DeletionScope = DeletionScope
         };
 
         // 克隆局部变量
@@ -805,6 +999,11 @@ public class LocalManager
         foreach (var (name, shared) in SharedCapturedLocals)
         {
             cloned.SharedCapturedLocals[name] = shared;
+        }
+
+        foreach (var (name, flag) in DeletionValidityFlags)
+        {
+            cloned.DeletionValidityFlags[name] = flag;
         }
 
         foreach (var (name, returnType) in LocalDelegateReturnTypes)
@@ -914,6 +1113,12 @@ public class LocalManager
         foreach (var (name, shared) in cloned.SharedCapturedLocals)
         {
             SharedCapturedLocals[name] = shared;
+        }
+
+        DeletionValidityFlags.Clear();
+        foreach (var (name, flag) in cloned.DeletionValidityFlags)
+        {
+            DeletionValidityFlags[name] = flag;
         }
 
         LocalDelegateReturnTypes.Clear();
@@ -1145,6 +1350,7 @@ public class LocalManager
     {
         if (AsyncStateMachineGenerator != null)
         {
+            AsyncStateMachineGenerator.EmitCheckDeletionValid(il, name);
             AsyncStateMachineGenerator.LoadVariable(il, name);
             return;
         }
@@ -1169,6 +1375,7 @@ public class LocalManager
         if (AsyncStateMachineGenerator != null)
         {
             AsyncStateMachineGenerator.StoreVariable(il, name);
+            AsyncStateMachineGenerator.EmitMarkDeletionValid(il, name);
             return;
         }
 

@@ -1,0 +1,6 @@
+// 重复删除同一绑定必须报错（IL）
+
+x:int <- 1
+del x
+del x
+// error

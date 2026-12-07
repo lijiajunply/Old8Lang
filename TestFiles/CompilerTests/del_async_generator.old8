@@ -1,0 +1,24 @@
+// 删除与恢复在 async / 生成器状态机中的生命周期（IL 模式）
+// 状态机字段跨挂起点保存「已删除」状态：删除后读取报错，重新赋值恢复。
+
+async func asyncRestore() -> int {
+    v:int <- 10
+    del v
+    v <- 20
+    return v
+}
+
+r <- await asyncRestore()
+PrintLine(r)
+
+func genTest() {
+    v:int <- 1
+    del v
+    v <- 2
+    yield v
+    v <- 3
+    yield v
+}
+for x in genTest() {
+    PrintLine(x)
+}

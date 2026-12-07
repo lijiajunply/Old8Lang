@@ -1,0 +1,30 @@
+// `for _ in` 的循环变量是弃元：正常遍历，不创建绑定（VM）
+
+total <- 0
+for _ in {1, 2, 3} {
+    total <- total + 1
+}
+PrintLine(total)
+
+// 嵌套循环：内外层都用弃元
+count <- 0
+for _ in {1, 2} {
+    for _ in {1, 2, 3} {
+        count <- count + 1
+    }
+}
+PrintLine(count)
+
+// 字典多标识符解构：任一位置为 `_` 都是弃元
+dict <- {"a": 1, "b": 2}
+sum <- 0
+for _, v in dict {
+    sum <- sum + v
+}
+PrintLine(sum)
+
+pairs <- 0
+for k, _ in dict {
+    pairs <- pairs + 1
+}
+PrintLine(pairs)

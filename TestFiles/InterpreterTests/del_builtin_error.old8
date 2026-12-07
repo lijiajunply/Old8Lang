@@ -1,0 +1,5 @@
+// 内置符号不能被删除
+
+PrintLine("builtin ok")
+del PrintLine
+// error

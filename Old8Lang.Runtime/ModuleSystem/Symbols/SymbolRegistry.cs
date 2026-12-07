@@ -21,6 +21,7 @@ public class SymbolRegistry
         foreach (var (name, value) in symbols)
         {
             currentScope[name] = value;
+            manager.MarkImportedSymbol(name);
         }
     }
 
@@ -47,6 +48,7 @@ public class SymbolRegistry
         foreach (var (name, value) in symbols)
         {
             targetScope[name] = value;
+            manager.MarkImportedSymbolAtScope(actualIndex, name);
         }
     }
 
@@ -75,6 +77,8 @@ public class SymbolRegistry
             {
                 parentScope[name] = value;
             }
+
+            manager.MarkImportedSymbolAtScope(-2, name);
         }
     }
 
@@ -87,6 +91,7 @@ public class SymbolRegistry
     public void RegisterModule(VariateManager manager, string moduleName, LangValueType moduleObject)
     {
         manager.Scopes[^1][moduleName] = moduleObject;
+        manager.MarkImportedSymbol(moduleName);
     }
 
     /// <summary>
@@ -107,6 +112,7 @@ public class SymbolRegistry
             // 如果有别名，使用别名；否则使用原名
             var name = aliases.GetValueOrDefault(originalName, originalName);
             currentScope[name] = value;
+            manager.MarkImportedSymbol(name);
         }
     }
 

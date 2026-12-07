@@ -65,8 +65,12 @@ internal static partial class AsyncForInStatementRuntimeExtensions
         var keyLocal = ilGenerator.DeclareLocal(typeof(object));
         ilGenerator.Emit(OpCodes.Stloc, keyLocal);
 
-        // 将键添加到局部变量管理器
-        local.AddLocalVar(node.Ids[0].IdName, keyLocal);
+        // 将键添加到局部变量管理器；`_` 是弃元，不建立循环变量绑定。
+        if (node.Ids[0].IdName != "_")
+        {
+            local.AddLocalVar(node.Ids[0].IdName, keyLocal);
+            local.EmitMarkDeletionFlagValid(ilGenerator, node.Ids[0].IdName);
+        }
 
         // 如果有多个标识符（键值对遍历），获取值
         if (node.Ids.Count > 1)
@@ -84,8 +88,12 @@ internal static partial class AsyncForInStatementRuntimeExtensions
             var valueLocal = ilGenerator.DeclareLocal(typeof(object));
             ilGenerator.Emit(OpCodes.Stloc, valueLocal);
 
-            // 将值添加到局部变量管理器
-            local.AddLocalVar(node.Ids[1].IdName, valueLocal);
+            // 将值添加到局部变量管理器；`_` 是弃元，不建立循环变量绑定。
+            if (node.Ids[1].IdName != "_")
+            {
+                local.AddLocalVar(node.Ids[1].IdName, valueLocal);
+                local.EmitMarkDeletionFlagValid(ilGenerator, node.Ids[1].IdName);
+            }
         }
 
         // 生成循环体
@@ -158,11 +166,11 @@ internal static partial class AsyncForInStatementRuntimeExtensions
         ilGenerator.Emit(OpCodes.Callvirt, getCurrentMethod);
         ilGenerator.Emit(OpCodes.Stloc, current);
         
-        // 处理标识符赋值
-        if (node.Ids.Count == 1)
+        // 处理标识符赋值；`_` 是弃元，不建立循环变量绑定。
+        if (node.Ids[0].IdName != "_")
         {
-            // 单个标识符，直接赋值
-            // 在异步状态机中，需要定义变量并存储
+            // 单标识符直接赋值；多标识符时当前实现同样只绑定第一个。
+            // 在异步状态机中，需要定义变量并存储。
             if (local.AsyncStateMachineGenerator != null)
             {
                 local.DefineVariable(ilGenerator, node.Ids[0].IdName, typeof(object));
@@ -172,20 +180,7 @@ internal static partial class AsyncForInStatementRuntimeExtensions
             else
             {
                 local.AddLocalVar(node.Ids[0].IdName, current);
-            }
-        }
-        else
-        {
-            // 多个标识符，只赋值给第一个
-            if (local.AsyncStateMachineGenerator != null)
-            {
-                local.DefineVariable(ilGenerator, node.Ids[0].IdName, typeof(object));
-                ilGenerator.Emit(OpCodes.Ldloc, current);
-                local.StoreVariable(ilGenerator, node.Ids[0].IdName, node.Position);
-            }
-            else
-            {
-                local.AddLocalVar(node.Ids[0].IdName, current);
+                local.EmitMarkDeletionFlagValid(ilGenerator, node.Ids[0].IdName);
             }
         }
         

@@ -1,0 +1,10 @@
+// 删除失败后状态不变
+x <- 1
+del x
+try {
+    del x
+} catch (e) {
+    PrintLine("caught")
+}
+x <- 2
+PrintLine(x)

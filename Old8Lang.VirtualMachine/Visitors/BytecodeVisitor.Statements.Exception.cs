@@ -68,8 +68,9 @@ public partial class BytecodeVisitor
                 // --- 过滤器检查 ---
                 if (filter != null)
                 {
-                    // 绑定变量 (供过滤器使用)
-                    if (catchExceptionVar != null && !string.IsNullOrEmpty(catchExceptionVar.IdName))
+                    // 绑定变量 (供过滤器使用)；`_` 是弃元，不建立绑定
+                    if (catchExceptionVar != null && !string.IsNullOrEmpty(catchExceptionVar.IdName) &&
+                        catchExceptionVar.IdName != "_")
                     {
                         int varIndex = _compiler.AllocateLocal(catchExceptionVar.IdName);
                         Emit(OpCode.LoadLocal, exceptionVariableIndex);
@@ -88,7 +89,8 @@ public partial class BytecodeVisitor
                 // 绑定变量 (供 catch 块使用)
                 // 简单起见，重新绑定 (覆盖)。
                 
-                if (catchExceptionVar != null && !string.IsNullOrEmpty(catchExceptionVar.IdName))
+                if (catchExceptionVar != null && !string.IsNullOrEmpty(catchExceptionVar.IdName) &&
+                    catchExceptionVar.IdName != "_")
                 {
                     // 实际上，我们应该在 catch 块开始时声明变量
                     int varIndex = _compiler.DeclareLocalVariable(catchExceptionVar.IdName);

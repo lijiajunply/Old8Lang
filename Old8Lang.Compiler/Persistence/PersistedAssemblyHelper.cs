@@ -31,6 +31,12 @@ internal static class PersistedAssemblyHelper
 
         var field = GetOrCreateGlobalField(local, name, slotType);
         il.Emit(OpCodes.Ldsfld, field);
+        // 可删除的顶层变量用 object 字段承载删除标记单例；先检查再按调用方类型还原。
+        if (local.MayBeDeleted(name))
+        {
+            DeletedBindingRuntime.EmitEnsureNotDeleted(il, name);
+        }
+
         // 字段类型在首次定义后固定；后续动态赋值可能将分析槽位拓宽为 object。
         // 与 RuntimeGlobals.EmitLoad 一样，读取必须留下调用方按 slotType 推断的栈类型。
         IlTypeCoercion.Emit(il, field.FieldType, slotType);
@@ -63,6 +69,12 @@ internal static class PersistedAssemblyHelper
         }
 
         var fieldType = slotType == typeof(void) ? typeof(object) : slotType;
+        // 可删除的顶层变量必须在字段中容纳删除标记单例，因此固定用 object 承载。
+        if (local.MayBeDeleted(name))
+        {
+            fieldType = typeof(object);
+        }
+
         var field = local.PersistedTypeBuilder!.DefineField(
             $"__global_{name}",
             fieldType,
@@ -127,7 +139,11 @@ internal static class PersistedAssemblyHelper
                 : null;
             parameterTypes[i] = FuncLangValueIlCompilerExtensions.ResolveParameterType(item, funcLocal, expectedType);
 
-            funcLocal.LocalVarTypes[item.IdName] = parameterTypes[i];
+            // lambda 的弃元形参不建立绑定，也不参与类型推断。
+            if (!func.IsDiscardLambdaParameter(i))
+            {
+                funcLocal.LocalVarTypes[item.IdName] = parameterTypes[i];
+            }
         }
 
         var returnType = FuncLangValue.GetItemType(func.BlockStatement, funcLocal);
@@ -147,10 +163,16 @@ internal static class PersistedAssemblyHelper
             funcLocal.ReturnValueLocal = returnType == typeof(void) ? null : lambdaIl.DeclareLocal(returnType);
             for (int i = 0; i < func.Ids.Count; i++)
             {
+                if (func.IsDiscardLambdaParameter(i))
+                {
+                    continue;
+                }
+
                 var paramLocal = lambdaIl.DeclareLocal(parameterTypes[i]);
                 funcLocal.AddLocalVar(func.Ids[i].IdName, paramLocal);
                 lambdaIl.Emit(OpCodes.Ldarg, i);
                 lambdaIl.Emit(OpCodes.Stloc, paramLocal);
+                funcLocal.EmitMarkDeletionFlagValid(lambdaIl, func.Ids[i].IdName);
             }
 
             func.BlockStatement.Accept(RuntimeVisitors.CreateCompiler(lambdaIl, funcLocal));
@@ -196,10 +218,16 @@ internal static class PersistedAssemblyHelper
         // 加载 Lambda 自身形参（实例方法 arg0 是 this，形参从 arg1 开始）
         for (int i = 0; i < func.Ids.Count; i++)
         {
+            if (func.IsDiscardLambdaParameter(i))
+            {
+                continue;
+            }
+
             var paramLocal = invokeIl.DeclareLocal(parameterTypes[i]);
             funcLocal.AddLocalVar(func.Ids[i].IdName, paramLocal);
             invokeIl.Emit(OpCodes.Ldarg, i + 1);
             invokeIl.Emit(OpCodes.Stloc, paramLocal);
+            funcLocal.EmitMarkDeletionFlagValid(invokeIl, func.Ids[i].IdName);
         }
 
         func.BlockStatement.Accept(RuntimeVisitors.CreateCompiler(invokeIl, funcLocal));

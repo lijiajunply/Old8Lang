@@ -140,6 +140,15 @@ public class ClosureCaptureAnalyzer
             return;
         }
 
+        // 处理 DelStatement（del 语句）：被删除的名字是一次绑定引用。
+        // 闭包内 `del x` 需要沿闭包环境写回外层共享单元，因此 x 必须被捕获；
+        // 若 x 是本函数自己的局部变量，后面的自由变量过滤会把它排除。
+        if (node is DelStatement delStmt)
+        {
+            _capturedVariables.Add(delStmt.Id.IdName);
+            return;
+        }
+
         // 处理 IfStatement（条件语句）
         if (node is IfStatement ifStmt)
         {

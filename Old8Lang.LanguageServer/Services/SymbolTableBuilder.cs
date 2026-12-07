@@ -192,6 +192,7 @@ public class SymbolTableBuilder(string uri, List<LangToken>? tokens = null)
 
         foreach (var param in syntax.Parameters)
         {
+            if (param.IdName == "_") continue; // `_` 形参是弃元，不进入普通符号表
             var paramLocation = CreateLocation(param.Position, param.IdName.Length, funcInit.Position);
             var paramSymbol = new SymbolInfo
             {
@@ -253,6 +254,7 @@ public class SymbolTableBuilder(string uri, List<LangToken>? tokens = null)
 
         foreach (var param in syntax.Parameters)
         {
+            if (param.IdName == "_") continue; // `_` 形参是弃元，不进入普通符号表
             var paramLocation = CreateLocation(param.Position, param.IdName.Length, asyncFuncInit.Position);
             var paramSymbol = new SymbolInfo
             {
@@ -462,6 +464,7 @@ public class SymbolTableBuilder(string uri, List<LangToken>? tokens = null)
         {
             foreach (var param in funcValue.Ids)
             {
+                if (param.IdName == "_") continue; // `_` 形参是弃元，不进入普通符号表
                 var paramLocation = CreateLocation(param.Position, param.IdName.Length, funcValue.Position);
 
                 var paramSymbol = new SymbolInfo
@@ -602,6 +605,12 @@ public class SymbolTableBuilder(string uri, List<LangToken>? tokens = null)
             }
         }
 
+        // `_` 永远只是弃元：只求值、不进入普通符号表
+        if (varName == "_")
+        {
+            return;
+        }
+
         var location = CreateLocation(setStatement.Id.Position, varName.Length, setStatement.Position);
 
         var varType = hasExplicitType ? setStatement.Id.AssumptionType : null;
@@ -666,8 +675,10 @@ public class SymbolTableBuilder(string uri, List<LangToken>? tokens = null)
     {
         var loopScope = CreateChildScope(ScopeKind.Loop, scope, CreateDeclarationBlockRange(forStatement.Position, forStatement.Block));
 
-        // C 风格 for 循环初始化变量始终在循环作用域内独立声明（遮蔽外层同名变量）
-        if (forStatement.Init?.Id != null && !string.IsNullOrEmpty(forStatement.Init.Id.IdName))
+        // C 风格 for 循环初始化变量始终在循环作用域内独立声明（遮蔽外层同名变量）；
+        // `_` 是弃元，不进入符号表。
+        if (forStatement.Init?.Id != null && !string.IsNullOrEmpty(forStatement.Init.Id.IdName) &&
+            forStatement.Init.Id.IdName != "_")
         {
             var id = forStatement.Init.Id;
             var hasExplicit = !string.IsNullOrEmpty(id.AssumptionType);
@@ -701,7 +712,7 @@ public class SymbolTableBuilder(string uri, List<LangToken>? tokens = null)
 
         foreach (var id in forInStatement.Ids)
         {
-            if (string.IsNullOrEmpty(id.IdName)) continue;
+            if (string.IsNullOrEmpty(id.IdName) || id.IdName == "_") continue;
             loopScope.Declare(new SymbolInfo
             {
                 Name = id.IdName,
@@ -734,7 +745,7 @@ public class SymbolTableBuilder(string uri, List<LangToken>? tokens = null)
 
         foreach (var id in asyncForInStatement.Ids)
         {
-            if (string.IsNullOrEmpty(id.IdName)) continue;
+            if (string.IsNullOrEmpty(id.IdName) || id.IdName == "_") continue;
             loopScope.Declare(new SymbolInfo
             {
                 Name = id.IdName,
@@ -876,6 +887,12 @@ public class SymbolTableBuilder(string uri, List<LangToken>? tokens = null)
 
                 foreach (var param in lambda.Parameters)
                 {
+                    // `_` 形参一律是弃元，不进入普通符号表
+                    if (param.IdName == "_")
+                    {
+                        continue;
+                    }
+
                     lambdaScope.Declare(new SymbolInfo
                     {
                         Name = param.IdName,

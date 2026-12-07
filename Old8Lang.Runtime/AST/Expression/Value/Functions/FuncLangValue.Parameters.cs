@@ -70,6 +70,12 @@ public partial class FuncLangValue
             for (int i = 0; i < Ids.Count; i++)
             {
                 var param = Ids[i];
+                // 弃元参数不创建绑定，无需类型注解。
+                if (IsDiscardLambdaParameter(i))
+                {
+                    continue;
+                }
+
                 if (string.IsNullOrEmpty(param.AssumptionType))
                 {
                     var errorMsg =

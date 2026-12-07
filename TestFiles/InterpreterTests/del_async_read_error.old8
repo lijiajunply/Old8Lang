@@ -1,0 +1,11 @@
+// async 函数内读取已删除变量必须报错（解释模式）
+
+async func f() {
+    v <- 1
+    del v
+    PrintLine(v)
+    return 0
+}
+
+q <- await f()
+// error

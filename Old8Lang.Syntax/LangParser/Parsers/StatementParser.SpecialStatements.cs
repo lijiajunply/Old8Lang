@@ -25,6 +25,11 @@ public partial class StatementParser
 
         var enumNamePos = CreateSourcePosition(CurrentToken);
         var enumName = CurrentToken.Value;
+        if (enumName == "_")
+        {
+            throw CreateSyntaxError("'_' 是弃元，不能作为类型名");
+        }
+
         CurrentIndex++;
 
         // 消费左花括号
@@ -50,6 +55,11 @@ public partial class StatementParser
             }
 
             var memberName = CurrentToken.Value;
+            if (memberName == "_")
+            {
+                throw CreateSyntaxError("'_' 是弃元，不能作为枚举成员名");
+            }
+
             CurrentIndex++;
 
             // 检查是否有显式赋值
@@ -153,6 +163,33 @@ public partial class StatementParser
         }
 
         return new DeferStatement(statement, startPos);
+    }
+
+    /// <summary>
+    /// 解析 del 语句：删除单个变量绑定。
+    /// 首版只支持变量名，不支持成员、索引与多目标删除。
+    /// </summary>
+    private DelStatement ParseDelStatement()
+    {
+        var startPos = CreateSourcePosition(CurrentToken);
+        Expect(LangTokenType.Del);
+
+        if (CurrentToken.Type != LangTokenType.Identifier)
+        {
+            throw CreateSyntaxError("del 语句需要一个变量名");
+        }
+
+        var idPosition = CreateSourcePosition(CurrentToken);
+        var id = new LangId(CurrentToken.Value, position: idPosition);
+        Expect(LangTokenType.Identifier);
+
+        // 明确拒绝首版不支持的形式，避免把剩余部分解析成另一条语句
+        if (CurrentToken.Type is LangTokenType.Dot or LangTokenType.LeftBracket or LangTokenType.Comma)
+        {
+            throw CreateSyntaxError("del 首版只支持删除单个变量名，不支持成员、索引或逗号分隔的多目标");
+        }
+
+        return new DelStatement(id, startPos);
     }
 
 

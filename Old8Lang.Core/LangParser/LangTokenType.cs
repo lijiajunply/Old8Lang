@@ -231,6 +231,11 @@ public enum LangTokenType
     /// </summary>
     Defer,
 
+    /// <summary>
+    /// del
+    /// </summary>
+    Del,
+
     PlusPlus,
     MinusMinus,
     EndOfFile,
@@ -494,6 +499,7 @@ public enum KeywordType
     Finally,
     Using,
     Defer,
+    Del,
     And,
     Or,
     Xor,

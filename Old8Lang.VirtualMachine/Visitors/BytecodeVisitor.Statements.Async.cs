@@ -82,12 +82,14 @@ public partial class BytecodeVisitor
             if (containsYield)
             {
                 // 异步生成器函数
-                _compiler.CompileAsyncGeneratorFunction(funcName, paramNames, paramTypes, defaultValues, funcValue.BlockStatement, paramsIndex, returnType);
+                _compiler.CompileAsyncGeneratorFunction(funcName, paramNames, paramTypes, defaultValues,
+                    funcValue.BlockStatement, paramsIndex, returnType, ComputeDiscardParameters(funcValue.Ids));
             }
             else
             {
                 // 普通异步函数
-                _compiler.CompileAsyncFunction(funcName, paramNames, paramTypes, defaultValues, funcValue.BlockStatement, paramsIndex, returnType);
+                _compiler.CompileAsyncFunction(funcName, paramNames, paramTypes, defaultValues,
+                    funcValue.BlockStatement, paramsIndex, returnType, null, ComputeDiscardParameters(funcValue.Ids));
             }
         }
 

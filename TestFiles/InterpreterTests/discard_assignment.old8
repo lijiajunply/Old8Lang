@@ -1,0 +1,14 @@
+// 弃元赋值：只求值一次，不创建变量
+
+count <- 0
+func sideEffect() {
+    count <- count + 1
+    return count
+}
+
+_ <- sideEffect()
+PrintLine(count)
+
+// 未绑定 `_` 时连续弃元不会产生绑定
+_ <- sideEffect()
+PrintLine(count)

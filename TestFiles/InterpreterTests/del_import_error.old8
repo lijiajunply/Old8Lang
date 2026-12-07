@@ -1,0 +1,6 @@
+// 导入绑定不能被删除
+
+import Time
+PrintLine("import ok")
+del Time
+// error

@@ -32,7 +32,13 @@ public partial class CompilerVisitor
         // 让模块静态类、具名函数值等标识符仍能按普通 IL 路径解析。
         if (local.AsyncStateMachineGenerator is { } asyncStateMachine)
         {
-            if (asyncStateMachine.TryLoadVariable(ilGenerator, node.IdName)) return null;
+            // 被 `del` 过的绑定读取前检查有效性字段（未跟踪的名称不发射指令）。
+            asyncStateMachine.EmitCheckDeletionValid(ilGenerator, node.IdName);
+
+            if (asyncStateMachine.TryLoadVariable(ilGenerator, node.IdName))
+            {
+                return null;
+            }
 
             // 顶层变量由运行期全局槽位承载；异步函数也要和同步函数读同一份槽位，
             // 否则续体线程只能看到自己的状态机字段。
@@ -46,13 +52,13 @@ public partial class CompilerVisitor
 
         if (local.TryGetSharedCapturedLocal(node.IdName, out var sharedCaptured))
         {
-            local.EmitLoadSharedCapturedLocal(ilGenerator, sharedCaptured);
+            local.EmitLoadSharedCapturedLocalGuarded(ilGenerator, node.IdName, sharedCaptured);
             return null;
         }
 
         if (local.TryGetCapturedLocal(node.IdName, out var captured))
         {
-            local.EmitLoadCapturedLocal(ilGenerator, captured);
+            local.EmitLoadCapturedLocalGuarded(ilGenerator, node.IdName, captured);
             return null;
         }
 
@@ -60,6 +66,7 @@ public partial class CompilerVisitor
         var value = local.GetLocalVar(node.IdName);
         if (value is not null)
         {
+            local.EmitCheckDeletionFlag(ilGenerator, node.IdName);
             ilGenerator.Emit(OpCodes.Ldloc, value);
             // 流敏感窄化：槽位通常是 object，分支内按窄化类型补 unbox/cast。
             if (local.NarrowedVarTypes.TryGetValue(node.IdName, out var narrowedType) &&
@@ -73,6 +80,7 @@ public partial class CompilerVisitor
 
         if (local.ArgumentIndices.TryGetValue(node.IdName, out var argIndex))
         {
+            local.EmitCheckDeletionFlag(ilGenerator, node.IdName);
             if (argIndex == 0) ilGenerator.Emit(OpCodes.Ldarg_0);
             else if (argIndex == 1) ilGenerator.Emit(OpCodes.Ldarg_1);
             else if (argIndex == 2) ilGenerator.Emit(OpCodes.Ldarg_2);

@@ -34,6 +34,18 @@ public interface IAsyncStateMachineGenerator
     /// <summary>保存已提升的变量。</summary>
     void StoreVariable(ILGenerator il, string name);
 
+    /// <summary>该名称是否带有删除有效性字段（只有可能被 `del` 的变量需要）。</summary>
+    bool IsDeletionTracked(string name);
+
+    /// <summary>读取前检查有效性字段；已删除时抛出语言错误。未跟踪的名称不做任何事。</summary>
+    void EmitCheckDeletionValid(ILGenerator il, string name);
+
+    /// <summary>写入后把有效性字段置为有效。未跟踪的名称不做任何事。</summary>
+    void EmitMarkDeletionValid(ILGenerator il, string name);
+
+    /// <summary>删除状态机字段：清空旧值并把有效性字段置为无效。</summary>
+    void EmitDeleteVariable(ILGenerator il, string name);
+
     /// <summary>生成状态机的 return 序列。</summary>
     void EmitReturn(ILGenerator il, Type returnType);
 

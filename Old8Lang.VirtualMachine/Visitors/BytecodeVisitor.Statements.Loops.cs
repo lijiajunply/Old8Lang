@@ -132,6 +132,7 @@ public partial class BytecodeVisitor
             for (var i = 0; i < ids.Count; i++)
             {
                 var targetName = ids[i].IdName;
+                if (targetName == "_") continue; // `_` 是弃元，不建立循环变量绑定
 
                 Emit(OpCode.LoadLocal, unpackedLocalIndex);
                 Emit(OpCode.LoadConst, _compiler.AddConstant(i));
@@ -152,16 +153,23 @@ public partial class BytecodeVisitor
         }
         else
         {
-            // 将当前元素存储到循环变量（弹出 current）
+            // 将当前元素存储到循环变量（弹出 current）；`_` 是弃元，直接丢弃
             string varName = ids[0].IdName;
-            // 先换新共享单元，再写入本轮的元素：此后新建的闭包捕获的是本轮绑定。
-            // 下标要在声明之后再取，首轮此处会把变量声明成局部变量（槽位尚未装箱，
-            // 该指令此时是空操作）。
-            int loopVarLocalIndex = _compiler.IsLocalVariable(varName)
-                ? _compiler.GetLocalIndex(varName)
-                : _compiler.DeclareLocalVariable(varName);
-            Emit(OpCode.RefreshLocalBinding, loopVarLocalIndex);
-            Emit(OpCode.StoreLocal, loopVarLocalIndex);
+            if (varName == "_")
+            {
+                Emit(OpCode.Pop);
+            }
+            else
+            {
+                // 先换新共享单元，再写入本轮的元素：此后新建的闭包捕获的是本轮绑定。
+                // 下标要在声明之后再取，首轮此处会把变量声明成局部变量（槽位尚未装箱，
+                // 该指令此时是空操作）。
+                int loopVarLocalIndex = _compiler.IsLocalVariable(varName)
+                    ? _compiler.GetLocalIndex(varName)
+                    : _compiler.DeclareLocalVariable(varName);
+                Emit(OpCode.RefreshLocalBinding, loopVarLocalIndex);
+                Emit(OpCode.StoreLocal, loopVarLocalIndex);
+            }
         }
 
         // 此时栈上还有迭代器对象，需要弹出

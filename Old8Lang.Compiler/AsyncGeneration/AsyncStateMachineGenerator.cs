@@ -40,6 +40,17 @@ public class AsyncStateMachineGenerator : IAsyncStateMachineGenerator
     public Dictionary<string, FieldBuilder> VariableFields { get; } = new Dictionary<string, FieldBuilder>();
     public TypeBuilder? TypeBuilder { get; set; }
 
+    // 可能被 `del` 的变量：每个名称配一个 bool 有效性字段，跨挂起点保存「已删除」状态。
+    private readonly HashSet<string> _deletionTracked = [];
+    private readonly Dictionary<string, FieldBuilder> _deletionValidFields = [];
+    private readonly Func<string, bool>? _mayBeDeleted;
+
+    /// <summary>已登记删除跟踪的变量名（用于在状态机启动处初始化有效性字段）。</summary>
+    public IEnumerable<string> DeletionTrackedNames => _deletionTracked;
+
+    public FieldBuilder? GetDeletionValidField(string name) =>
+        _deletionValidFields.TryGetValue(name, out var field) ? field : null;
+
     // 挂起点节点（AwaitExpression / AsyncForInStatement）到状态索引的映射
     private readonly Dictionary<object, int> AwaitStateMap = new(ReferenceEqualityComparer.Instance);
     
@@ -103,11 +114,13 @@ public class AsyncStateMachineGenerator : IAsyncStateMachineGenerator
         ILGenerator ilGenerator,
         LocalManager localManager,
         BlockStatement blockStatement,
-        bool isAsyncGenerator = false)
+        bool isAsyncGenerator = false,
+        Func<string, bool>? mayBeDeleted = null)
     {
         IlGenerator = ilGenerator;
         LocalManager = localManager;
         IsAsyncGenerator = isAsyncGenerator;
+        _mayBeDeleted = mayBeDeleted;
         BlockStatement = new AsyncExpressionAwaitLowerer(isAsyncGenerator).LowerBlock(blockStatement);
 
         // 初始化：识别 await 位置，并按所在受保护区域分组
@@ -726,6 +739,67 @@ public class AsyncStateMachineGenerator : IAsyncStateMachineGenerator
         
         var field = TypeBuilder.DefineField(name, type, FieldAttributes.Public);
         VariableFields[name] = field;
+
+        if (_mayBeDeleted?.Invoke(name) == true)
+        {
+            TrackDeletion(name);
+        }
+    }
+
+    /// <summary>
+    /// 为可能被 `del` 的变量登记有效性字段。
+    /// </summary>
+    private void TrackDeletion(string name)
+    {
+        if (!_deletionTracked.Add(name)) return;
+        if (TypeBuilder == null) throw new InvalidOperationException("TypeBuilder not initialized");
+        _deletionValidFields[name] = TypeBuilder.DefineField(
+            $"<>d__valid_{name}", typeof(bool), FieldAttributes.Public);
+    }
+
+    public bool IsDeletionTracked(string name) => _deletionTracked.Contains(name);
+
+    public void EmitCheckDeletionValid(ILGenerator il, string name)
+    {
+        if (!_deletionValidFields.TryGetValue(name, out var field)) return;
+
+        var validLabel = il.DefineLabel();
+        il.Emit(OpCodes.Ldarg_0);
+        il.Emit(OpCodes.Ldfld, field);
+        il.Emit(OpCodes.Brtrue, validLabel);
+        Old8Lang.Compiler.DeletedBindingRuntime.EmitThrowDeleted(il, name);
+        il.MarkLabel(validLabel);
+    }
+
+    public void EmitMarkDeletionValid(ILGenerator il, string name)
+    {
+        if (!_deletionValidFields.TryGetValue(name, out var field)) return;
+
+        il.Emit(OpCodes.Ldarg_0);
+        il.Emit(OpCodes.Ldc_I4_1);
+        il.Emit(OpCodes.Stfld, field);
+    }
+
+    public void EmitDeleteVariable(ILGenerator il, string name)
+    {
+        if (!_deletionValidFields.TryGetValue(name, out var validField)) return;
+        if (!VariableFields.TryGetValue(name, out var valueField)) return;
+
+        il.Emit(OpCodes.Ldarg_0);
+        if (valueField.FieldType.IsValueType)
+        {
+            il.Emit(OpCodes.Ldflda, valueField);
+            il.Emit(OpCodes.Initobj, valueField.FieldType);
+        }
+        else
+        {
+            il.Emit(OpCodes.Ldnull);
+            il.Emit(OpCodes.Stfld, valueField);
+        }
+
+        il.Emit(OpCodes.Ldarg_0);
+        il.Emit(OpCodes.Ldc_I4_0);
+        il.Emit(OpCodes.Stfld, validField);
     }
 
     /// <summary>
@@ -746,6 +820,51 @@ public class AsyncStateMachineGenerator : IAsyncStateMachineGenerator
         il.Emit(OpCodes.Ldarg_0);
         il.Emit(OpCodes.Ldfld, field);
         return true;
+    }
+
+    /// <summary>
+    /// 捕获快照读取：已删除的绑定压入删除标记而不是抛错，否则删除后
+    /// 创建不引用该绑定的闭包也会失败；闭包体内真正读取时仍由守卫抛错。
+    /// 恒压入 <see cref="object"/>；未提升为字段时返回 false 且不发射指令。
+    /// </summary>
+    public bool TryLoadVariableSnapshotObject(ILGenerator il, string name)
+    {
+        if (!VariableFields.TryGetValue(name, out var field)) return false;
+
+        if (!_deletionValidFields.TryGetValue(name, out var validField))
+        {
+            il.Emit(OpCodes.Ldarg_0);
+            il.Emit(OpCodes.Ldfld, field);
+            EmitBoxOrCastObject(il, field.FieldType);
+            return true;
+        }
+
+        var loadValue = il.DefineLabel();
+        var done = il.DefineLabel();
+        il.Emit(OpCodes.Ldarg_0);
+        il.Emit(OpCodes.Ldfld, validField);
+        il.Emit(OpCodes.Brtrue, loadValue);
+        Old8Lang.Compiler.DeletedBindingRuntime.EmitLoadSentinel(il);
+        il.Emit(OpCodes.Castclass, typeof(object));
+        il.Emit(OpCodes.Br, done);
+        il.MarkLabel(loadValue);
+        il.Emit(OpCodes.Ldarg_0);
+        il.Emit(OpCodes.Ldfld, field);
+        EmitBoxOrCastObject(il, field.FieldType);
+        il.MarkLabel(done);
+        return true;
+    }
+
+    private static void EmitBoxOrCastObject(ILGenerator il, Type type)
+    {
+        if (type.IsValueType)
+        {
+            il.Emit(OpCodes.Box, type);
+        }
+        else if (type != typeof(object))
+        {
+            il.Emit(OpCodes.Castclass, typeof(object));
+        }
     }
 
     public Type? GetVariableType(string name) =>

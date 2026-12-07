@@ -116,6 +116,7 @@ public class ModuleSystemService
 
                     var localName = options.SymbolAliases?.GetValueOrDefault(specifierName) ?? specifierName;
                     manager.Scopes[^1][localName] = symbol;
+                    manager.MarkImportedSymbol(localName);
                 }
             }
         }
@@ -237,6 +238,7 @@ public class ModuleSystemService
                         {
                             var name = options.SymbolAliases.GetValueOrDefault(originalName, originalName);
                             parentScope[name] = value;
+                            manager.MarkImportedSymbolAtScope(-2, name);
                         }
                     }
                     else
@@ -353,6 +355,7 @@ public class ModuleSystemService
             {
                 var name = options.SymbolAliases?.GetValueOrDefault(originalName) ?? originalName;
                 currentScope[name] = value;
+                manager.MarkImportedSymbol(name);
             }
         }
         else
@@ -375,6 +378,7 @@ public class ModuleSystemService
         foreach (var (symbolName, symbolValue) in symbols)
         {
             currentScope[symbolName] = symbolValue;
+            manager.MarkImportedSymbol(symbolName);
             if (symbolValue is ImportInfo importInfo && !manager.ImportInfos.Contains(importInfo))
             {
                 manager.AddClassAndFunc(importInfo);

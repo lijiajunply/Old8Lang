@@ -72,7 +72,8 @@ internal static class AsyncFuncLangValueIlCompilerExtensions
             typeof(ValueType));
 
         var stateMachineGenerator =
-            new AsyncStateMachineGenerator(ilGenerator, local, func.BlockStatement)
+            new AsyncStateMachineGenerator(ilGenerator, local, func.BlockStatement,
+                mayBeDeleted: local.MayBeDeleted)
             {
                 TypeBuilder = typeBuilder
             };
@@ -113,6 +114,16 @@ internal static class AsyncFuncLangValueIlCompilerExtensions
             ilGenerator.Emit(OpCodes.Ldloca, smLocal);
             ilGenerator.Emit(OpCodes.Ldloc, varLocal);
             ilGenerator.Emit(OpCodes.Stfld, field);
+        }
+
+        // 删除有效性字段初始为有效：未赋值前读取保持原默认值行为，只有 `del` 过的绑定才不可读。
+        foreach (var trackedName in stateMachineGenerator.DeletionTrackedNames)
+        {
+            if (stateMachineGenerator.GetDeletionValidField(trackedName) is not { } validFieldBuilder) continue;
+            var validField = stateMachineType.GetField(validFieldBuilder.Name)!;
+            ilGenerator.Emit(OpCodes.Ldloca, smLocal);
+            ilGenerator.Emit(OpCodes.Ldc_I4_1);
+            ilGenerator.Emit(OpCodes.Stfld, validField);
         }
 
         // 2. sm.builder = AsyncTaskMethodBuilder<object>.Create();
@@ -204,7 +215,8 @@ internal static class AsyncFuncLangValueIlCompilerExtensions
             typeof(ValueType));
 
         var stateMachineGenerator = new AsyncStateMachineGenerator(
-            ilGenerator, local, blockStatement, isAsyncGenerator: true)
+            ilGenerator, local, blockStatement, isAsyncGenerator: true,
+            mayBeDeleted: local.MayBeDeleted)
         {
             TypeBuilder = smTypeBuilder
         };
@@ -270,6 +282,16 @@ internal static class AsyncFuncLangValueIlCompilerExtensions
             startIl.Emit(OpCodes.Ldarg_0);
             startIl.Emit(OpCodes.Ldfld, starterParamFields[argName]);
             startIl.Emit(OpCodes.Stfld, smField);
+        }
+
+        // 删除有效性字段初始为有效（形参在入口处总是已赋值）。
+        foreach (var trackedName in stateMachineGenerator.DeletionTrackedNames)
+        {
+            if (stateMachineGenerator.GetDeletionValidField(trackedName) is not { } validFieldBuilder) continue;
+            var validField = stateMachineType.GetField(validFieldBuilder.Name)!;
+            startIl.Emit(OpCodes.Ldloca, smLocal);
+            startIl.Emit(OpCodes.Ldc_I4_1);
+            startIl.Emit(OpCodes.Stfld, validField);
         }
 
         // sm.<>y__emitter = emitter;

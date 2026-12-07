@@ -149,6 +149,7 @@ class Calculator {
 - 可以包含字母、数字和下划线
 - 区分大小写
 - 不能是关键字
+- 单独一个 `_` 不是可用的变量名，只能作为弃元使用（见 [5.2.1](#521-弃元-)）；`_name`、`__` 等含下划线的名称不受影响
 
 示例：`myVar`, `_private`, `MyClass123`
 
@@ -156,13 +157,13 @@ class Calculator {
 
 **模式支持**: `[✅ | ✅ | ✅]`
 
-全部保留字来自 `KeywordType` 枚举（共 68 个，大小写不敏感，均不可作为标识符使用）：
+全部保留字来自 `KeywordType` 枚举（共 69 个，区分大小写）：小写关键字不可作为标识符使用，`IF`、`DEL` 等大写写法则是普通标识符。
 
 ```
 not null true false
 if elif else then for while switch case default
 func class enum mixin interface extends implements with where
-return break continue throw yield defer
+return break continue throw yield defer del
 try catch finally using
 import from as extern protected public private static abstract
 in is isnot and or xor
@@ -791,6 +792,26 @@ b <- 3.14             // 类型自动推断为 double
 name <- "Alice"       // 类型自动推断为 string
 ```
 
+#### 5.2.1 弃元 `_`
+
+**模式支持**: `[✅ | ✅ | ✅]`
+
+`_` 只能作为弃元存在，不能作为变量名：它从不建立绑定，也不能被读取。右侧表达式照常求值一次（副作用、异常都保留），结果被丢弃，也不进入闭包捕获环境。
+
+```old8
+_ <- Calculate()              // 求值一次并忽略结果
+(value, _) <- GetPair()       // 解构中的元素弃元
+(_, _, result) <- GetTriple()
+(value, (_, result)) <- GetNested()
+{name: _, age: personAge} <- person   // 对象解构：只有显式别名目标 `_` 是弃元，属性键不能写 `_`
+```
+
+- 带类型注解的弃元声明 `_ : int <- ...` 在解析阶段直接报错；需要保存值时请使用正常变量名。
+- 解构仍执行原有的结构、元素数量与类型校验，忽略元素不隐藏错误。
+- 弃元不能作为值读取；`_name`、`__` 等仍是普通标识符。
+- 函数形参（Lambda 与具名函数）以及 `for _ in items` / `async for _ in items` 的循环变量写 `_` 时一律是弃元，规则见 [5.4.4](#544-for-in-循环)、[5.6.6](#566-lambda-表达式)。
+- 成员、属性与类型名同样不能是 `_`：类/接口/mixin 类型名、类字段与方法名、枚举成员名、函数名，以及 `obj._` 形式的读取、调用与赋值和对象解构属性键 `{_: value}` 都在解析阶段报错。普通字典字符串键（如 `d["_"]`）不受影响；`match` 通配符规则不变。
+
 ### 5.3 类型注解
 
 **模式支持**: `[✅ | ✅ | ✅]`
@@ -930,6 +951,8 @@ for x in list {
     x <- x + 1  // ❌ 错误
 }
 ```
+
+**循环变量弃元**：循环变量写 `_` 时一律是弃元（`for _ in items`、`async for _ in items`、字典多标识符解构中的任一位置）：遍历、元素获取及其副作用照常执行，但不创建名为 `_` 的绑定，循环体内不能读取 `_`。
 
 #### 5.4.5 switch 语句
 
@@ -1097,6 +1120,34 @@ func withReturn() -> int {
 **与 using 的区别**：
 - `using`：专门用于自动资源管理（Dispose），作用域为代码块
 - `defer`：通用的延迟执行机制，作用域为函数，支持任意语句
+
+#### 5.4.9 del 语句（变量删除）
+
+**模式支持**: `[✅ | ✅ | ✅]`
+
+`del identifier` 删除最近可见的同名变量绑定：
+
+```old8
+data <- LoadData()
+alias <- data
+del data
+// PrintLine(data)  // ❌ 读取已删除变量报错
+PrintLine(alias)    // ✅ 别名仍指向原对象
+
+data <- LoadData()  // 普通赋值恢复原绑定
+```
+
+**语义**：
+- 删除让绑定进入“已删除”状态，与合法的 `null` 不同；保留名称、类型约束与绑定身份，直到作用域结束。
+- 读取已删除的变量、重复删除、删除不存在的名字都会报错。
+- 删除后不回退查找外层同名变量、导入符号或内置符号；重新赋值恢复同一绑定并沿用已有类型约束。
+- 支持局部变量、参数、全局变量以及闭包捕获的绑定；捕获同一绑定的闭包双向观察删除与恢复。
+- 只读（`const`）变量不能删除；解释器还会拒绝删除锁定变量（IL/VM 的 `lock` 本身不建立真实锁定，属既有差异）。类、函数、模块声明与导入符号不能删除；保存函数值的普通变量可以删除。
+- 删除只清除该绑定保存的旧值引用，不影响别名指向的对象，不清空对象内容、不调用 `Dispose`、不强制 GC。
+- 仅支持单个标识符：`del obj.field`、`del items[index]`、`del a, b` 均不合法。
+- `del` 是保留字，只能小写书写；`Del`、`delX` 等仍是普通标识符。
+
+**模式差异**：IL 模式与 VM 模式在编译期检查删除目标（未声明或只读变量直接编译/字节码生成失败），解释器在运行期报错，可观察结果都是失败。
 
 ### 5.5 函数装饰器
 
@@ -1835,6 +1886,20 @@ greet <- (name:string) -> {
     PrintLine("Hello, " + name)
 }
 ```
+
+**参数弃元**：Lambda 与具名函数的形参写 `_` 时一律是弃元，单个 `_` 参数也不例外：不建立绑定、不可读取；实参照常按位置求值，参数数量与类型检查不变。
+
+```old8
+single <- (_:int) -> 41         // 单个 `_` 也是弃元
+pair <- (_, _) -> 42            // 全部弃元
+mixed <- (a:int, _, b:int) -> a + b
+
+func ignoreFirst(_, b) {        // 具名函数同样适用
+    return b
+}
+```
+
+`_name`、`__` 等写法不参与弃元规则，仍是普通参数名。
 
 #### 5.6.7 访问修饰符
 

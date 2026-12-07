@@ -72,16 +72,20 @@ internal static partial class ForInStatementRuntimeExtensions
         ilGenerator.Emit(OpCodes.Callvirt, getCurrentMethod);
         ilGenerator.Emit(OpCodes.Stloc, keyLocal);
 
-        // 将键添加到局部变量管理器
-        if (local.AsyncStateMachineGenerator != null)
+        // 将键添加到局部变量管理器；`_` 是弃元，不建立循环变量绑定。
+        if (node.Ids[0].IdName != "_")
         {
-            local.DefineVariable(ilGenerator, node.Ids[0].IdName, typeof(object));
-            ilGenerator.Emit(OpCodes.Ldloc, keyLocal);
-            local.StoreVariable(ilGenerator, node.Ids[0].IdName, node.Position);
-        }
-        else
-        {
-            local.AddLocalVar(node.Ids[0].IdName, keyLocal);
+            if (local.AsyncStateMachineGenerator != null)
+            {
+                local.DefineVariable(ilGenerator, node.Ids[0].IdName, typeof(object));
+                ilGenerator.Emit(OpCodes.Ldloc, keyLocal);
+                local.StoreVariable(ilGenerator, node.Ids[0].IdName, node.Position);
+            }
+            else
+            {
+                local.AddLocalVar(node.Ids[0].IdName, keyLocal);
+                local.EmitMarkDeletionFlagValid(ilGenerator, node.Ids[0].IdName);
+            }
         }
 
         // 如果有多个标识符（键值对遍历），获取值
@@ -99,16 +103,20 @@ internal static partial class ForInStatementRuntimeExtensions
             // 保存值到局部变量
             ilGenerator.Emit(OpCodes.Stloc, valueLocal!);
 
-            // 将值添加到局部变量管理器
-            if (local.AsyncStateMachineGenerator != null)
+            // 将值添加到局部变量管理器；`_` 是弃元，不建立循环变量绑定。
+            if (node.Ids[1].IdName != "_")
             {
-                local.DefineVariable(ilGenerator, node.Ids[1].IdName, typeof(object));
-                ilGenerator.Emit(OpCodes.Ldloc, valueLocal!);
-                local.StoreVariable(ilGenerator, node.Ids[1].IdName, node.Position);
-            }
-            else
-            {
-                local.AddLocalVar(node.Ids[1].IdName, valueLocal!);
+                if (local.AsyncStateMachineGenerator != null)
+                {
+                    local.DefineVariable(ilGenerator, node.Ids[1].IdName, typeof(object));
+                    ilGenerator.Emit(OpCodes.Ldloc, valueLocal!);
+                    local.StoreVariable(ilGenerator, node.Ids[1].IdName, node.Position);
+                }
+                else
+                {
+                    local.AddLocalVar(node.Ids[1].IdName, valueLocal!);
+                    local.EmitMarkDeletionFlagValid(ilGenerator, node.Ids[1].IdName);
+                }
             }
         }
 

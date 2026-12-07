@@ -1,0 +1,31 @@
+// 弃元与 del 语句的语法覆盖（只解析，不执行）
+// 语句以 `(` 或 `[` 开头时，与上一行之间用分号分隔，避免被解析成调用/索引。
+
+// 数组解构
+[x, _, y] <- [1, 2, 3];
+
+// 弃元赋值
+_ <- 1
+_ <- 2
+
+// 元组/对象解构中的弃元
+(a, _, b) <- (1, 2, 3);
+(e, (f, _)) <- (1, (2, 3));
+{name: _, age: personAge} <- person
+
+// `_` 形参一律是弃元
+twoDiscards <- (_, _) -> 0
+singleUnderscore <- (_) -> 1
+mixedParams <- (a, _, b) -> a + b
+func ignoreFirst(_, b) {
+    return b
+}
+
+// `for _ in` 的循环变量是弃元
+for _ in {1, 2} {
+    PrintLine("tick")
+}
+
+// del 语句
+variable <- 1
+del variable

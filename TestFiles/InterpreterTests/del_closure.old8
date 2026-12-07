@@ -1,0 +1,28 @@
+// 闭包共享绑定上的删除与恢复
+
+x <- 0
+
+deleteX <- () -> {
+    del x
+}
+
+restoreX <- () -> {
+    x <- 42
+}
+
+deleteX()
+restoreX()
+PrintLine(x)
+
+// 删除一个绑定不影响其他绑定
+a <- 1
+b <- 2
+deleteA <- () -> {
+    del a
+}
+
+deleteA()
+b <- b + 1
+PrintLine(b)
+a <- 11
+PrintLine(a)

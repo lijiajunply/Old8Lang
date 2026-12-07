@@ -350,6 +350,8 @@ public class ScalarLiteralExpressionTests
         public string VisitWhileStatement(AST.Statement.WhileStatement node) => "while";
         public string VisitUsingStatement(AST.Statement.UsingStatement node) => "using";
         public string VisitSetStatement(AST.Statement.SetStatement node) => "assign";
+
+        public string VisitDelStatement(AST.Statement.DelStatement node) => "del";
         public string VisitForStatement(AST.Statement.ForStatement node) => "for";
         public string VisitFuncRunStatement(AST.Statement.FuncRunStatement node) => "run";
         public string VisitSwitchStatement(AST.Statement.SwitchStatement node) => "switch";

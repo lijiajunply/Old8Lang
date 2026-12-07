@@ -1,0 +1,39 @@
+// 闭包共享绑定上的删除与恢复（IL）
+
+x:int <- 0
+
+deleteX <- () -> {
+    del x
+}
+
+restoreX <- () -> {
+    x <- 42
+}
+
+deleteX()
+restoreX()
+PrintLine(x)
+
+// 函数内捕获局部变量的删除与恢复
+func counterTest() -> int {
+    n:int <- 5
+    delN <- () -> {
+        del n
+    }
+    delN()
+    n <- 7
+    return n
+}
+PrintLine(counterTest())
+
+// 删除一个绑定不影响其他绑定
+a:int <- 1
+b:int <- 2
+deleteA <- () -> {
+    del a
+}
+deleteA()
+b <- b + 1
+PrintLine(b)
+a <- 11
+PrintLine(a)

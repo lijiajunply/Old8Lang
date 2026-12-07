@@ -1,0 +1,13 @@
+// 生成器恢复后读取已删除变量必须报错（IL 模式）
+
+func genBroken() {
+    v:int <- 1
+    del v
+    yield 2
+    yield v
+}
+
+for x in genBroken() {
+    PrintLine(x)
+}
+// error

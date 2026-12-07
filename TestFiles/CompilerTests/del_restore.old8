@@ -1,0 +1,48 @@
+// del 的基本恢复语义（IL）：删除后重新赋值恢复同一绑定
+
+// 全局变量
+g:int <- 1
+del g
+g <- 2
+PrintLine(g)
+
+// 函数局部变量
+func localRestore() -> int {
+    v:int <- 10
+    del v
+    v <- 20
+    return v
+}
+PrintLine(localRestore())
+
+// 函数参数
+func paramRestore(p:int) -> int {
+    del p
+    p <- 5
+    return p
+}
+PrintLine(paramRestore(1))
+
+// 删除只影响最近的绑定
+x:int <- 100
+func nearest() -> int {
+    x:int <- 1
+    del x
+    x <- 2
+    return x
+}
+PrintLine(nearest())
+PrintLine(x)
+
+// 块作用域内删除循环变量后重新赋值
+func loopDelete() -> int {
+    total:int <- 0
+    for i in [1, 2, 3] {
+        del i
+        i <- 10
+        total <- total + i
+    }
+
+    return total
+}
+PrintLine(loopDelete())

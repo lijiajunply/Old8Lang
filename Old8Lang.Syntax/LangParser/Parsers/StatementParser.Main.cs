@@ -123,6 +123,12 @@ public partial class StatementParser(
             return ParseDeferStatement();
         }
 
+        // 处理 del 语句（删除变量绑定）
+        if (CurrentToken.Type == LangTokenType.Del)
+        {
+            return ParseDelStatement();
+        }
+
         // 处理循环语句 For 和 For in
         if (CurrentToken.Type == LangTokenType.For)
         {

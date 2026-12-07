@@ -710,6 +710,7 @@ public static class BytecodeOptimizer
                 case OpCode.StoreLocal:
                 case OpCode.IncLocal:
                 case OpCode.DecLocal:
+                case OpCode.DeleteLocal:
                     usedSlots.Add(instr.IntOperand);
                     break;
                 case OpCode.AddLocalConst:
@@ -759,6 +760,7 @@ public static class BytecodeOptimizer
                 case OpCode.StoreLocal:
                 case OpCode.IncLocal:
                 case OpCode.DecLocal:
+                case OpCode.DeleteLocal:
                     instr.Operand = remap[instr.IntOperand];
                     break;
                 case OpCode.AddLocalConst:

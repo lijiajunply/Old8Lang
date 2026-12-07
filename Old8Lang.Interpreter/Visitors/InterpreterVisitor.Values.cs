@@ -946,6 +946,7 @@ public partial class InterpreterVisitor
 
             foreach (var (paramName, paramValue) in node.ParameterValues)
             {
+                if (node.Func.IsDiscardLambdaParameterName(paramName)) continue;
                 var id = new LangId(paramName);
                 generatorManager.Set(id, paramValue);
             }

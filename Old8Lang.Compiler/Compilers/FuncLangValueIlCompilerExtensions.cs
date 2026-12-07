@@ -1,4 +1,6 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection.Emit;
+using Old8Lang.AsyncGeneration;
 using Old8Lang.AST.Statement;
 using Old8Lang.AST.Visitor;
 using Old8Lang.Compiler;
@@ -106,7 +108,11 @@ internal static class FuncLangValueIlCompilerExtensions
         // 先处理参数，将它们添加到 funcLocal 中，这样 GetItemType 才能正确推断返回类型
         for (var i = 0; i < func.Ids!.Count; i++)
         {
-            funcLocal.LocalVarTypes[func.Ids[i].IdName] = parameterTypes[i]!;
+            // lambda 的弃元形参不建立绑定，也不参与类型推断。
+            if (!func.IsDiscardLambdaParameter(i))
+            {
+                funcLocal.LocalVarTypes[func.Ids[i].IdName] = parameterTypes[i]!;
+            }
         }
 
         // 获取返回类型
@@ -124,11 +130,17 @@ internal static class FuncLangValueIlCompilerExtensions
         // 处理参数
         for (var i = 0; i < func.Ids!.Count; i++)
         {
+            if (func.IsDiscardLambdaParameter(i))
+            {
+                continue;
+            }
+
             var paramType = parameterTypes[i];
             var localVar = methodIl.DeclareLocal(paramType!);
             funcLocal.AddLocalVar(func.Ids[i].IdName, localVar);
             methodIl.Emit(OpCodes.Ldarg, i + 1);
             methodIl.Emit(OpCodes.Stloc, localVar);
+            funcLocal.EmitMarkDeletionFlagValid(methodIl, func.Ids[i].IdName);
         }
 
         // 生成方法体的 IL 代码
@@ -341,11 +353,7 @@ internal static class FuncLangValueIlCompilerExtensions
                 ilGenerator.Emit(OpCodes.Newarr, typeof(object));
                 ilGenerator.Emit(OpCodes.Dup);
                 ilGenerator.Emit(OpCodes.Ldc_I4_0);
-                EmitLoadCapturedSourceValue(ilGenerator, local, captured);
-                if (captured.Type.IsValueType)
-                {
-                    ilGenerator.Emit(OpCodes.Box, captured.Type);
-                }
+                EmitLoadCapturedSourceValueAsObject(ilGenerator, local, captured);
                 ilGenerator.Emit(OpCodes.Stelem_Ref);
                 ilGenerator.Emit(OpCodes.Stloc, cellLocal);
 
@@ -390,11 +398,7 @@ internal static class FuncLangValueIlCompilerExtensions
             }
             else
             {
-                EmitLoadCapturedSourceValue(ilGenerator, local, captured);
-                if (captured.Type.IsValueType)
-                {
-                    ilGenerator.Emit(OpCodes.Box, captured.Type);
-                }
+                EmitLoadCapturedSourceValueAsObject(ilGenerator, local, captured);
             }
 
             ilGenerator.Emit(OpCodes.Stelem_Ref);
@@ -419,33 +423,150 @@ internal static class FuncLangValueIlCompilerExtensions
                 ilGenerator.Emit(OpCodes.Ldarg_0);
             }
         }
-        else if (local.AsyncStateMachineGenerator is not null &&
-                 local.AsyncStateMachineGenerator.TryLoadVariable(ilGenerator, captured.Name))
+        else if (local.AsyncStateMachineGenerator is { } asyncState &&
+                 asyncState.TryLoadVariable(ilGenerator, captured.Name))
         {
-            // 当前位于异步状态机 MoveNext 内，变量已提升为状态机字段并由 TryLoadVariable 压栈
+            // 当前位于异步状态机 MoveNext 内，变量已提升为状态机字段并由 TryLoadVariable 压栈。
+            // 可能被 `del` 时先检查有效性字段，避免把已删除的绑定捕获进闭包。
+            asyncState.EmitCheckDeletionValid(ilGenerator, captured.Name);
         }
         else if (local.TryGetSharedCapturedLocal(captured.Name, out var sharedCaptured))
         {
             // 已经升级为共享捕获单元：读取当前值，而不是创建闭包前快照下来的旧局部槽位。
-            local.EmitLoadSharedCapturedLocal(ilGenerator, sharedCaptured);
+            local.EmitLoadSharedCapturedLocalGuarded(ilGenerator, captured.Name, sharedCaptured);
         }
         else if (captured.Local is not null)
         {
+            local.EmitCheckDeletionFlag(ilGenerator, captured.Name);
             ilGenerator.Emit(OpCodes.Ldloc, captured.Local);
         }
         else if (local.ArgumentIndices.TryGetValue(captured.Name, out var capturedArgIndex))
         {
             // 形参没有 LocalBuilder，直接从参数槽位取值做成闭包快照
+            local.EmitCheckDeletionFlag(ilGenerator, captured.Name);
             ilGenerator.Emit(OpCodes.Ldarg, capturedArgIndex);
         }
         else if (local.TryGetCapturedLocal(captured.Name, out var outerCaptured))
         {
             // 外层闭包已经捕获过：从外层闭包槽位（直存字段或环境数组）取出，再打包进新闭包。
-            local.EmitLoadCapturedLocal(ilGenerator, outerCaptured);
+            local.EmitLoadCapturedLocalGuarded(ilGenerator, captured.Name, outerCaptured);
         }
         else
         {
             throw new InvalidOperationException($"无法捕获变量 '{captured.Name}'");
+        }
+    }
+
+    /// <summary>
+    /// 闭包创建时读取捕获源值并统一装箱为 <see cref="object"/>。
+    /// 已删除的绑定以删除标记占位而不是在此抛出：捕获列表覆盖整个词法作用域，
+    /// 若在删除后创建「不引用该绑定」的闭包也抛错，删除语义会波及其它闭包。
+    /// 闭包体内真正读取该名称时仍由读取守卫抛错。
+    /// </summary>
+    private static void EmitLoadCapturedSourceValueAsObject(
+        ILGenerator ilGenerator,
+        LocalManager local,
+        CapturedLocalValue captured)
+    {
+        if (captured.Name == "this" && captured.Local is null)
+        {
+            EmitLoadCapturedSourceValue(ilGenerator, local, captured);
+            EmitBoxOrCastObject(ilGenerator, captured.Type);
+            return;
+        }
+
+        if (local.AsyncStateMachineGenerator is AsyncStateMachineGenerator asyncState &&
+            asyncState.TryLoadVariableSnapshotObject(ilGenerator, captured.Name))
+        {
+            return;
+        }
+
+        if (local.TryGetSharedCapturedLocal(captured.Name, out var sharedCaptured))
+        {
+            // 共享单元里已删除时为删除标记，直接透传该值。
+            ilGenerator.Emit(OpCodes.Ldloc, sharedCaptured.CellLocal);
+            ilGenerator.Emit(OpCodes.Ldc_I4_0);
+            ilGenerator.Emit(OpCodes.Ldelem_Ref);
+            return;
+        }
+
+        if (captured.Local is not null)
+        {
+            if (EmitsDeletedSnapshotBranch(local, captured.Name, out var flag))
+            {
+                EmitDeletedSnapshotBranch(ilGenerator, flag,
+                    () => ilGenerator.Emit(OpCodes.Ldloc, captured.Local), captured.Type);
+                return;
+            }
+
+            ilGenerator.Emit(OpCodes.Ldloc, captured.Local);
+            EmitBoxOrCastObject(ilGenerator, captured.Type);
+            return;
+        }
+
+        if (local.ArgumentIndices.TryGetValue(captured.Name, out var capturedArgIndex))
+        {
+            if (EmitsDeletedSnapshotBranch(local, captured.Name, out var argFlag))
+            {
+                EmitDeletedSnapshotBranch(ilGenerator, argFlag,
+                    () => ilGenerator.Emit(OpCodes.Ldarg, capturedArgIndex), captured.Type);
+                return;
+            }
+
+            ilGenerator.Emit(OpCodes.Ldarg, capturedArgIndex);
+            EmitBoxOrCastObject(ilGenerator, captured.Type);
+            return;
+        }
+
+        if (local.TryGetCapturedLocal(captured.Name, out var outerCaptured))
+        {
+            // 快照不做删除检查：外层槽位里的删除标记原样带入新闭包。
+            local.EmitLoadCapturedLocal(ilGenerator, outerCaptured);
+            EmitBoxOrCastObject(ilGenerator, captured.Type);
+            return;
+        }
+
+        throw new InvalidOperationException($"无法捕获变量 '{captured.Name}'");
+    }
+
+    private static bool EmitsDeletedSnapshotBranch(
+        LocalManager local,
+        string name,
+        [NotNullWhen(true)] out LocalBuilder? flag)
+    {
+        flag = null;
+        return local.MayBeDeleted(name) &&
+               local.TryGetDeletionValidityFlag(name, out flag);
+    }
+
+    private static void EmitDeletedSnapshotBranch(
+        ILGenerator ilGenerator,
+        LocalBuilder flag,
+        Action emitLoadValue,
+        Type valueType)
+    {
+        var loadValue = ilGenerator.DefineLabel();
+        var done = ilGenerator.DefineLabel();
+        ilGenerator.Emit(OpCodes.Ldloc, flag);
+        ilGenerator.Emit(OpCodes.Brtrue, loadValue);
+        DeletedBindingRuntime.EmitLoadSentinel(ilGenerator);
+        ilGenerator.Emit(OpCodes.Castclass, typeof(object));
+        ilGenerator.Emit(OpCodes.Br, done);
+        ilGenerator.MarkLabel(loadValue);
+        emitLoadValue();
+        EmitBoxOrCastObject(ilGenerator, valueType);
+        ilGenerator.MarkLabel(done);
+    }
+
+    private static void EmitBoxOrCastObject(ILGenerator ilGenerator, Type type)
+    {
+        if (type.IsValueType)
+        {
+            ilGenerator.Emit(OpCodes.Box, type);
+        }
+        else if (type != typeof(object))
+        {
+            ilGenerator.Emit(OpCodes.Castclass, typeof(object));
         }
     }
 

@@ -21,7 +21,8 @@ internal static class ForStatementRuntimeExtensions
 
     internal static void EndLoopVariableShadow(
         LocalManager local,
-        (string Name, LocalBuilder? PreviousLocal, bool HadPreviousLocal, Type? PreviousType, bool HadPreviousType)? shadow)
+        ILGenerator ilGenerator,
+        (string Name, LocalBuilder? PreviousLocal, bool HadPreviousLocal, Type? PreviousType, bool HadPreviousType, LocalBuilder? SavedFlag)? shadow)
     {
         if (shadow is not { } info)
         {
@@ -45,6 +46,14 @@ internal static class ForStatementRuntimeExtensions
         {
             local.LocalVarTypes.Remove(info.Name);
         }
+
+        // 恢复外层绑定的删除有效性：循环变量的绑定状态不能泄漏到循环外。
+        if (info.SavedFlag is not null)
+        {
+            var flag = local.GetOrCreateDeletionValidityFlag(ilGenerator, info.Name);
+            ilGenerator.Emit(OpCodes.Ldloc, info.SavedFlag);
+            ilGenerator.Emit(OpCodes.Stloc, flag);
+        }
     }
 
     /// <summary>
@@ -54,7 +63,7 @@ internal static class ForStatementRuntimeExtensions
     /// 初始化表达式在创建循环变量之前求值（解释器语义），因此读取同名外层局部或全局变量时应当看到
     /// 外层值，而不是尚未初始化的循环变量。完成后由 <see cref="EndLoopVariableShadow"/> 恢复外层绑定。
     /// </remarks>
-    internal static (string Name, LocalBuilder? PreviousLocal, bool HadPreviousLocal, Type? PreviousType, bool HadPreviousType)? BeginLoopVariableShadow(
+    internal static (string Name, LocalBuilder? PreviousLocal, bool HadPreviousLocal, Type? PreviousType, bool HadPreviousType, LocalBuilder? SavedFlag)? BeginLoopVariableShadow(
         this ForStatement node,
         ILGenerator ilGenerator,
         LocalManager local)
@@ -62,6 +71,19 @@ internal static class ForStatementRuntimeExtensions
         var name = node.Init.Id?.IdName;
         if (string.IsNullOrEmpty(name))
         {
+            return null;
+        }
+
+        // `_` 循环变量是弃元：只求值初始化表达式，不建立或遮蔽任何绑定。
+        if (name == "_")
+        {
+            node.Init.Value.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+            var discardType = node.Init.Value.Accept(new TypeInferenceVisitor(local)) ?? typeof(void);
+            if (discardType != typeof(void))
+            {
+                ilGenerator.Emit(OpCodes.Pop);
+            }
+
             return null;
         }
 
@@ -96,10 +118,22 @@ internal static class ForStatementRuntimeExtensions
         var loopLocal = ilGenerator.DeclareLocal(type);
         ilGenerator.Emit(OpCodes.Stloc, loopLocal);
 
+        // 遮蔽同名可删除绑定时保存外层有效性标志，循环结束后由 EndLoopVariableShadow 恢复。
+        LocalBuilder? savedFlag = null;
+        if (local.MayBeDeleted(name))
+        {
+            var flag = local.GetOrCreateDeletionValidityFlag(ilGenerator, name);
+            savedFlag = ilGenerator.DeclareLocal(typeof(bool));
+            ilGenerator.Emit(OpCodes.Ldloc, flag);
+            ilGenerator.Emit(OpCodes.Stloc, savedFlag);
+        }
+
+        local.EmitMarkDeletionFlagValid(ilGenerator, name);
+
         var hadPreviousLocal = local.LocalVar.TryGetValue(name, out var previousLocal);
         var hadPreviousType = local.LocalVarTypes.TryGetValue(name, out var previousType);
         local.LocalVar[name] = loopLocal;
         local.LocalVarTypes[name] = type;
-        return (name, previousLocal, hadPreviousLocal, previousType, hadPreviousType);
+        return (name, previousLocal, hadPreviousLocal, previousType, hadPreviousType, savedFlag);
     }
 }

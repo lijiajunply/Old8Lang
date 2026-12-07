@@ -24,6 +24,9 @@ public static class RuntimeGlobals
     {
         public object? Value;
         public bool HasValue;
+
+        /// <summary>已被 `del` 删除；与「尚未赋值」和「值为 null」区分。</summary>
+        public bool Deleted;
     }
 
     private static readonly AsyncLocal<ConcurrentDictionary<string, Slot>?> Slots = new();
@@ -55,6 +58,29 @@ public static class RuntimeGlobals
     private static readonly System.Reflection.MethodInfo SetMethod =
         typeof(RuntimeGlobals).GetMethod(nameof(Set))!;
 
+    private static readonly System.Reflection.MethodInfo DeleteMethod =
+        typeof(RuntimeGlobals).GetMethod(nameof(Delete))!;
+
+    /// <summary>
+    /// 删除一个全局槽位中的值，保留槽位用于后续恢复。
+    /// </summary>
+    public static void Delete(string name)
+    {
+        if (_slots is null || !_slots.TryGetValue(name, out var slot))
+        {
+            throw new NameError(new SourcePosition(0, 0), name);
+        }
+
+        if (slot.Deleted)
+        {
+            throw new VariableDeletedError(new SourcePosition(0, 0), name);
+        }
+
+        slot.Value = null;
+        slot.HasValue = false;
+        slot.Deleted = true;
+    }
+
     /// <summary>
     /// 为一次执行准备全局槽位。每次执行编译产物前调用，清空上一次的值。
     /// </summary>
@@ -71,23 +97,28 @@ public static class RuntimeGlobals
     }
 
     /// <summary>
-    /// 读取一个全局变量的值；尚未赋值时抛出名称错误。
+    /// 读取一个全局变量的值；尚未赋值时抛出名称错误，已删除时抛出删除错误。
     /// </summary>
     public static object? Get(string name)
     {
-        if (_slots is not null && _slots.TryGetValue(name, out var slot) && slot.HasValue)
+        if (_slots is not null && _slots.TryGetValue(name, out var slot))
         {
-            return slot.Value;
+            if (slot.HasValue)
+            {
+                return slot.Value;
+            }
+
+            if (slot.Deleted)
+            {
+                throw new VariableDeletedError(new SourcePosition(0, 0), name);
+            }
         }
 
-        throw new Old8Exception(
-            "NAME_ERROR",
-            $"变量 '{name}' 未声明",
-            new SourcePosition(0, 0));
+        throw new NameError(new SourcePosition(0, 0), name);
     }
 
     /// <summary>
-    /// 写入一个全局变量的值。
+    /// 写入一个全局变量的值；赋值会恢复已删除的绑定。
     /// </summary>
     public static void Set(string name, object? value)
     {
@@ -96,6 +127,7 @@ public static class RuntimeGlobals
 
         slot.Value = value;
         slot.HasValue = true;
+        slot.Deleted = false;
     }
 
     /// <summary>
@@ -162,6 +194,15 @@ public static class RuntimeGlobals
         {
             WriteBack(name);
         }
+    }
+
+    /// <summary>
+    /// 生成「删除全局变量」的 IL。
+    /// </summary>
+    public static void EmitDelete(ILGenerator ilGenerator, string name)
+    {
+        ilGenerator.Emit(OpCodes.Ldstr, name);
+        ilGenerator.Emit(OpCodes.Call, DeleteMethod);
     }
 
     /// <summary>

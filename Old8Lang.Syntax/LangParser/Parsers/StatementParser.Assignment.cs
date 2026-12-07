@@ -16,6 +16,10 @@ public partial class StatementParser
         {
             // 带有类型注解的赋值语句
             var id = functionParser.ParseTypedIdentifier(false); // 使用 ParseTypedIdentifier 处理类型注解
+            if (id.IdName == "_")
+            {
+                throw CreateSyntaxError("'_' 是弃元，不能带类型注解声明为变量");
+            }
 
             // 检查是否有赋值符号
             if (CurrentToken.Type == LangTokenType.Assignment)
@@ -161,6 +165,11 @@ public partial class StatementParser
             }
 
             var propertyName = CurrentToken.Value;
+            if (propertyName == "_")
+            {
+                throw CreateSyntaxError("'_' 是弃元，不能作为属性名");
+            }
+
             Expect(LangTokenType.Identifier);
 
             // 检查是否有别名，如 {name: newName}

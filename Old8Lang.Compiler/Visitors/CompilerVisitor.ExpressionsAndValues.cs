@@ -1069,7 +1069,12 @@ public partial class CompilerVisitor
                 if (local.AsyncStateMachineGenerator is not { } sm ||
                     !sm.TryLoadVariable(ilGenerator, node.Id.IdName))
                 {
+                    local.EmitCheckDeletionFlag(ilGenerator, node.Id.IdName);
                     ilGenerator.Emit(OpCodes.Ldloc, functionLocal);
+                }
+                else
+                {
+                    sm.EmitCheckDeletionValid(ilGenerator, node.Id.IdName);
                 }
 
                 EmitInvokeFunctionValueCall(ilGenerator, local, node.Ids);
@@ -1080,7 +1085,7 @@ public partial class CompilerVisitor
             // 从当前闭包环境数组取值，再按函数值动态调用。
             if (local.TryGetCapturedLocal(node.Id.IdName, out var capturedFunction))
             {
-                local.EmitLoadCapturedLocal(ilGenerator, capturedFunction);
+                local.EmitLoadCapturedLocalGuarded(ilGenerator, node.Id.IdName, capturedFunction);
                 EmitInvokeFunctionValueCall(ilGenerator, local, node.Ids);
                 return typeof(object);
             }
@@ -1089,6 +1094,7 @@ public partial class CompilerVisitor
             // 不在 LocalVar；直接 ldarg 后按函数值动态调用。
             if (local.ArgumentIndices.TryGetValue(node.Id.IdName, out var parameterIndex))
             {
+                local.EmitCheckDeletionFlag(ilGenerator, node.Id.IdName);
                 ilGenerator.Emit(OpCodes.Ldarg, parameterIndex);
                 EmitInvokeFunctionValueCall(ilGenerator, local, node.Ids);
                 return typeof(object);
@@ -1098,6 +1104,8 @@ public partial class CompilerVisitor
             if (local.AsyncStateMachineGenerator is not null &&
                 local.AsyncStateMachineGenerator.TryLoadVariable(ilGenerator, node.Id.IdName))
             {
+                local.AsyncStateMachineGenerator.EmitCheckDeletionValid(ilGenerator, node.Id.IdName);
+
                 EmitInvokeFunctionValueCall(ilGenerator, local, node.Ids);
                 return typeof(object);
             }

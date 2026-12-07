@@ -1,0 +1,59 @@
+// 删除与恢复在 async / 生成器 / defer / finally 中的生命周期（解释模式）
+
+// async 函数内的删除与恢复
+async func asyncRestore() {
+    v <- 10
+    del v
+    v <- 20
+    return v
+}
+
+r <- await asyncRestore()
+PrintLine(r)
+
+// 生成器中的删除与恢复
+func genTest() {
+    v <- 1
+    del v
+    v <- 2
+    yield v
+    v <- 3
+    yield v
+}
+for x in genTest() {
+    PrintLine(x)
+}
+
+// defer 在函数出口读取恢复后的值
+func deferDelete() {
+    v <- "a"
+    defer {
+        PrintLine("defer读: " + v)
+    }
+    del v
+    v <- "b"
+}
+deferDelete()
+
+// defer 内删除后恢复
+func deferDelItself() {
+    v <- 1
+    defer {
+        del v
+        v <- 3
+        PrintLine("defer恢复: " + v)
+    }
+}
+deferDelItself()
+
+// finally 中读取恢复后的值
+func finallyRestore() {
+    v <- 1
+    try {
+        del v
+        v <- 2
+    } finally {
+        PrintLine("finally读: " + v)
+    }
+}
+finallyRestore()

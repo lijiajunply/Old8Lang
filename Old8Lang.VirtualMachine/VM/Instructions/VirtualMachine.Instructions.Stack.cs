@@ -1,5 +1,7 @@
+using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.Bytecode.Closures;
 using Old8Lang.Bytecode.Core;
+using Old8Lang.Error;
 using System.Runtime.CompilerServices;
 
 // ReSharper disable once CheckNamespace
@@ -130,6 +132,97 @@ public partial class VirtualMachine
             case OpCode.Swap:
                 Stack.Swap();
                 break;
+
+            case OpCode.EnsureNotDeleted:
+            {
+                // 变量可能被 `del` 过：读取后立刻校验不是删除标记
+                var guarded = Stack.Peek();
+                if (IsDeletedVmValue(guarded))
+                {
+                    throw new VariableDeletedError(GetPosition(instruction), (string)instruction.Operand!);
+                }
+            }
+                break;
+
+            case OpCode.DeleteLocal:
+            {
+                int localIndex = instruction.IntOperand;
+                var slot = frame.Locals[localIndex];
+                // 被闭包捕获的槽位存共享单元，删除要写进单元，闭包与外层都能观察到
+                var current = slot.Kind == VmValueKind.UpValue ? slot.AsUpValue.Value : slot;
+                if (IsDeletedVmValue(current))
+                {
+                    throw new VariableDeletedError(
+                        GetPosition(instruction), ResolveLocalName(frame, localIndex));
+                }
+
+                var sentinel = VmValue.FromObject(DeletedLangValue.Instance);
+                if (slot.Kind == VmValueKind.UpValue)
+                {
+                    slot.AsUpValue.Value = sentinel;
+                }
+                else
+                {
+                    frame.Locals[localIndex] = sentinel;
+                }
+            }
+                break;
+
+            case OpCode.DeleteGlobal:
+            {
+                // 捕获变量经共享单元删除，其余写全局表（与 StoreGlobal 的解析顺序一致）
+                string varName = (string)instruction.Operand!;
+                var sentinel = VmValue.FromObject(DeletedLangValue.Instance);
+
+                if (frame.ClosureEnvironment is { IsEmpty: false } closureEnv &&
+                    closureEnv.TryGetVmValue(varName, out var capturedValue))
+                {
+                    if (IsDeletedVmValue(capturedValue))
+                    {
+                        throw new VariableDeletedError(GetPosition(instruction), varName);
+                    }
+
+                    closureEnv.TrySetVmValue(varName, sentinel);
+                    break;
+                }
+
+                if (!TryGetGlobalVmValue(varName, out var globalValue))
+                {
+                    throw new NameError(GetPosition(instruction), varName);
+                }
+
+                if (IsDeletedVmValue(globalValue))
+                {
+                    throw new VariableDeletedError(GetPosition(instruction), varName);
+                }
+
+                SetGlobalVmValue(varName, sentinel);
+            }
+                break;
         }
+    }
+
+    /// <summary>
+    /// 判断类型化值是否为删除标记。
+    /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static bool IsDeletedVmValue(VmValue value)
+    {
+        return value.Kind == VmValueKind.Object &&
+               ReferenceEquals(value.AsObject, DeletedLangValue.Instance);
+    }
+
+    /// <summary>
+    /// 解析局部槽位对应的变量名（运行期调试信息缺失时退回参数表或占位名）。
+    /// </summary>
+    private static string ResolveLocalName(CallFrame frame, int index)
+    {
+        if (frame.Function.LocalVariableNames.TryGetValue(index, out var name))
+        {
+            return name;
+        }
+
+        var parameters = frame.Function.Parameters;
+        return index >= 0 && index < parameters.Count ? parameters[index] : $"<local{index}>";
     }
 }

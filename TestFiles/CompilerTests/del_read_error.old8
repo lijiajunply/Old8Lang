@@ -1,0 +1,6 @@
+// del 后读取变量必须报错（IL）
+
+x:int <- 1
+del x
+PrintLine(x)
+// error

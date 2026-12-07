@@ -1,0 +1,4 @@
+// 删除不存在的变量必须报错（IL）
+
+del notDefinedVariable
+// error

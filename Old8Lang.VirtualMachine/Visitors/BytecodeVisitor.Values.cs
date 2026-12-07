@@ -813,6 +813,7 @@ public partial class BytecodeVisitor
         // 2. 提取参数信息
         var paramNames = node.Ids?.Select(id => id.IdName).ToList() ?? [];
         var paramTypes = node.Ids?.Select(id => id.AssumptionType ?? "").ToList() ?? [];
+        var discardParameters = ComputeDiscardParameters(node);
 
         var defaultValues = new List<object?>();
         int paramsIndex = -1;
@@ -842,7 +843,7 @@ public partial class BytecodeVisitor
         string returnType = node.Id?.AssumptionType ?? "";
 
         // 5. 编译 Lambda 函数体，传递捕获的变量列表和返回类型
-        _compiler.CompileFunction(lambdaName, paramNames, paramTypes, defaultValues, node.BlockStatement, paramsIndex, actualCapturedVars, returnType);
+        _compiler.CompileFunction(lambdaName, paramNames, paramTypes, defaultValues, node.BlockStatement, paramsIndex, actualCapturedVars, returnType, discardParameters);
 
         // 6. 获取编译后的函数索引：有捕获则生成 MakeClosure，否则生成 MakeFunction
         int funcIndex = _compiler.GetFunctionIndex(lambdaName);
@@ -850,6 +851,20 @@ public partial class BytecodeVisitor
 
         return null;
     }
+
+    /// <summary>
+    /// 计算形参中哪些是弃元（所有名为 `_` 的形参）。
+    /// </summary>
+    private static List<bool>? ComputeDiscardParameters(IReadOnlyList<LangId>? ids) =>
+        ids is { Count: > 0 } && ids.Any(id => id.IdName == "_")
+            ? ids.Select(id => id.IdName == "_").ToList()
+            : null;
+
+    private static List<bool>? ComputeDiscardParameters(FuncLangValue node) =>
+        ComputeDiscardParameters(node.Ids);
+
+    private static List<bool>? ComputeDiscardParameters(AsyncFuncLangValue node) =>
+        ComputeDiscardParameters(node.Ids);
 
     /// <summary>
     /// 分析函数体（lambda 或嵌套具名函数）对外层变量的捕获。
@@ -969,6 +984,7 @@ public partial class BytecodeVisitor
         var lambdaName = node.Id?.IdName ?? $"<async_lambda_{Guid.NewGuid():N}>";
         var paramNames = node.Ids?.Select(id => id.IdName).ToList() ?? [];
         var paramTypes = node.Ids?.Select(id => id.AssumptionType ?? "").ToList() ?? [];
+        var discardParameters = ComputeDiscardParameters(node);
         var defaultValues = new List<object?>();
         int paramsIndex = -1;
 
@@ -999,7 +1015,8 @@ public partial class BytecodeVisitor
             node.BlockStatement,
             paramsIndex,
             returnType,
-            actualCapturedVars);
+            actualCapturedVars,
+            discardParameters);
 
         int funcIndex = _compiler.GetFunctionIndex(lambdaName);
         EmitClosureOrFunction(funcIndex, actualCapturedVars);

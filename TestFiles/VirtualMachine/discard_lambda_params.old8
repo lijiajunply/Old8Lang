@@ -1,0 +1,27 @@
+// lambda 与具名函数的 `_` 形参一律是弃元（VM）
+
+// 两个 `_` 参数：全部为弃元，实参仍按位置求值
+f <- (_, _) -> 42
+PrintLine(f(1, 2))
+
+// 单个 `_` 参数同样是弃元
+g <- (_) -> 41
+PrintLine(g(41))
+
+// 弃元参数与普通参数混用
+sumIgnoringFirst <- (_, b) -> b + 1
+PrintLine(sumIgnoringFirst(100, 41))
+
+// 具名函数的 `_` 形参也是弃元
+func ignoreFirst(_, b) {
+    return b
+}
+PrintLine(ignoreFirst(100, 41))
+
+// 参数数量校验不因弃元而放宽
+func add(a, b) {
+    return a + b
+}
+
+h <- (_, _) -> add(1, 2)
+PrintLine(h(add(10, 20), add(30, 40)))

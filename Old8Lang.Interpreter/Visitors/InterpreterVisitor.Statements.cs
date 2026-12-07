@@ -588,6 +588,12 @@ public partial class InterpreterVisitor
 
         var result = node.Value.Accept(this);
 
+        // 弃元赋值：`_` 永远只是弃元，只求值、不创建也不覆盖任何绑定。
+        if (node.Id is LangId { IdName: "_" })
+        {
+            return new VoidLangValue();
+        }
+
         var tuplePattern = node.LeftExpression switch
         {
             TupleLiteralExpression syntax => syntax.Elements,
@@ -608,6 +614,11 @@ public partial class InterpreterVisitor
                     switch (pattern[i])
                     {
                         case LangId id:
+                            if (id.IdName == "_")
+                            {
+                                break; // 弃元：跳过绑定，元素访问仍执行
+                            }
+
                             manager.Set(id, items[i]);
                             break;
                         case TupleLiteralExpression nested:
@@ -628,8 +639,7 @@ public partial class InterpreterVisitor
         // 检查是否为首次赋值
         if (node.Id is not null)
         {
-            var existingVariable = manager.GetValue(node.Id);
-            var isInitialAssignment = existingVariable is null;
+            var isInitialAssignment = !manager.IsDefined(node.Id.IdName);
 
             // 如果有类型注解，进行类型检查
             if (!string.IsNullOrEmpty(node.Id.AssumptionType))
@@ -692,6 +702,8 @@ public partial class InterpreterVisitor
                         if (i < listValue.Values.Count)
                         {
                             var elementValue = listValue.Values[i];
+                            // 弃元：跳过绑定
+                            if (identStr == "_") continue;
                             // 执行赋值
                             manager.Set(new LangId(identStr), elementValue);
                         }
@@ -710,6 +722,8 @@ public partial class InterpreterVisitor
                         if (i < items.Count)
                         {
                             var elementValue = items[i];
+                            // 弃元：跳过绑定
+                            if (identStr == "_") continue;
                             // 执行赋值
                             manager.Set(new LangId(identStr), elementValue);
                         }
@@ -753,6 +767,8 @@ public partial class InterpreterVisitor
                         // 获取属性值
                         if (objectValue.InstanceData.TryGetValue(propName, out var propValue))
                         {
+                            // 弃元：显式别名目标为 `_` 时跳过绑定
+                            if (aliasName == "_") continue;
                             // 执行赋值
                             manager.Set(new LangId(aliasName), propValue);
                         }
@@ -1014,6 +1030,15 @@ public partial class InterpreterVisitor
         }
     
     
+        return new VoidLangValue();
+    }
+
+    /// <summary>
+    /// 访问 DelStatement 节点
+    /// </summary>
+    public LangValueType VisitDelStatement(DelStatement node)
+    {
+        manager.DeleteVariable(node.Id);
         return new VoidLangValue();
     }
 

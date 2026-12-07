@@ -1,0 +1,6 @@
+// 具名函数的弃元形参不可读取
+func readFirst(_, b) {
+    return _
+}
+PrintLine(readFirst(1, 2))
+// error

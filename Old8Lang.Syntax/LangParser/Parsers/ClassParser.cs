@@ -51,6 +51,11 @@ public class ClassParser(
 
         var classNamePosition = CreateSourcePosition(CurrentToken);
         var className = CurrentToken.Value;
+        if (className == "_")
+        {
+            throw CreateSyntaxError("'_' 是弃元，不能作为类型名");
+        }
+
         Expect(LangTokenType.Identifier);
 
         // 解析泛型参数（如果有）
@@ -207,6 +212,11 @@ public class ClassParser(
 
         var interfaceNamePosition = CreateSourcePosition(CurrentToken);
         var interfaceName = CurrentToken.Value;
+        if (interfaceName == "_")
+        {
+            throw CreateSyntaxError("'_' 是弃元，不能作为类型名");
+        }
+
         Expect(LangTokenType.Identifier);
 
         // 解析泛型参数（如果有）
@@ -356,6 +366,11 @@ public class ClassParser(
                 // 检查是否是字段声明（带类型假注或多字段）：[modifiers] identifier[:type] [, identifier[:type]]* [<- value]
                 if (CurrentToken.Type == LangTokenType.Identifier)
                 {
+                    if (CurrentToken.Value == "_")
+                    {
+                        throw CreateSyntaxError("'_' 是弃元，不能作为类成员名");
+                    }
+
                     var nextToken = Peek();
                     // 字段声明的特征：
                     // 1. 后面是冒号（类型假注）：identifier:type
@@ -491,6 +506,11 @@ public class ClassParser(
             }
 
             var fieldName = CurrentToken.Value;
+            if (fieldName == "_")
+            {
+                throw CreateSyntaxError("'_' 是弃元，不能作为类成员名");
+            }
+
             var position = CreateSourcePosition(CurrentToken);
             CurrentIndex++;
 
@@ -569,6 +589,11 @@ public class ClassParser(
 
         var methodNamePosition = CreateSourcePosition(CurrentToken);
         var methodName = CurrentToken.Value;
+        if (methodName == "_")
+        {
+            throw CreateSyntaxError("'_' 是弃元，不能作为类成员名");
+        }
+
         Expect(LangTokenType.Identifier);
 
         // 解析参数列表

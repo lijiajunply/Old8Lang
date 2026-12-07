@@ -44,8 +44,11 @@ public static class PersistedIlCompiler
         ILangInterpreter interpreter,
         string? sourceFilePath = null)
     {
+        var previousDeletionScope = DeletionAnalysis.Current.Value;
         try
         {
+            DeletionAnalysis.Current.Value = DeletionAnalysis.Analyze(statement);
+
             var outputPath = Path.GetFullPath(options.OutputPath);
             var outputDir = Path.GetDirectoryName(outputPath) ?? Directory.GetCurrentDirectory();
             Directory.CreateDirectory(outputDir);
@@ -207,6 +210,10 @@ public static class PersistedIlCompiler
                 Success = false,
                 ErrorMessage = ex.Message
             };
+        }
+        finally
+        {
+            DeletionAnalysis.Current.Value = previousDeletionScope;
         }
     }
 

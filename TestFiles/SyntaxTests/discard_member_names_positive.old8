@@ -1,0 +1,15 @@
+// 带下划线前缀的名字仍是普通标识符；普通字典字符串键不受属性名规则影响
+class C {
+    _name <- 40
+    __ <- 2
+
+    func _method() {
+        return 0
+    }
+}
+
+c <- C()
+PrintLine(c._name + c.__ + c._method())
+
+d <- {"_": 10, "__": 5}
+PrintLine(d["_"] + d["__"])

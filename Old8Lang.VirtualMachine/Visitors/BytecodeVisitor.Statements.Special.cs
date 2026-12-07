@@ -79,8 +79,8 @@ public partial class BytecodeVisitor
                 int skipCaseIndex = GetCurrentPosition();
                 Emit(OpCode.JumpIfFalse, -1);
 
-                // Success == true: 设置变量（如果有）并执行块
-                if (selectCase.VariableName != null)
+                // Success == true: 设置变量（如果有）并执行块；`_` 是弃元，不建立绑定
+                if (selectCase.VariableName != null && selectCase.VariableName != "_")
                 {
                     // 获取 Value 字段
                     Emit(OpCode.LoadLocal, resultVarIndex);
@@ -395,9 +395,10 @@ public partial class BytecodeVisitor
         // 1. 执行资源表达式，获取资源ID
         node.ResourceExpression.Accept(this);
 
-        // 2. 将资源存储到局部变量
+        // 2. 将资源存储到局部变量（`_` 是弃元，改用不可见临时槽位，不建立可读绑定）
+        var usingBindingName = node.VariableName == "_" ? null : node.VariableName;
         var resourceLocalIndex =
-            _compiler.AllocateLocal(node.VariableName ?? "<using_resource>"); // 如果有变量名，使用用户指定的变量名；如果没有变量名，使用临时变量
+            _compiler.AllocateLocal(usingBindingName ?? "<using_resource>");
 
         // 存储资源到局部变量
         Emit(OpCode.StoreLocal, resourceLocalIndex);

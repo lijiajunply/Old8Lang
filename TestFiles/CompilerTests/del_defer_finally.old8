@@ -1,0 +1,33 @@
+// 删除与恢复在 defer / finally 中的行为（IL 模式）
+// 异步与生成器状态机场景另见 del_async_generator.old8。
+
+func deferDelete() -> void {
+    v:string <- "a"
+    defer {
+        PrintLine("defer读: " + v)
+    }
+    del v
+    v <- "b"
+}
+deferDelete()
+
+func deferDelItself() -> void {
+    v:int <- 1
+    defer {
+        del v
+        v <- 3
+        PrintLine("defer恢复: " + v)
+    }
+}
+deferDelItself()
+
+func finallyRestore() -> void {
+    v:int <- 1
+    try {
+        del v
+        v <- 2
+    } finally {
+        PrintLine("finally读: " + v)
+    }
+}
+finallyRestore()

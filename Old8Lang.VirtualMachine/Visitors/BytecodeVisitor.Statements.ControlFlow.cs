@@ -188,8 +188,9 @@ public partial class BytecodeVisitor
         var statement = GetPrimaryConstructorParameter<OldStatement>(node, "statement");
         var blockStatement = GetPrimaryConstructorParameter<BlockStatement>(node, "blockStatement");
 
-        // 循环变量在循环作用域中声明为新的局部变量（同名时遮蔽外层同名变量）
-        if (setStatement?.Id is not null)
+        // 循环变量在循环作用域中声明为新的局部变量（同名时遮蔽外层同名变量）；
+        // `_` 是弃元，不建立循环变量绑定。
+        if (setStatement?.Id is not null && setStatement.Id.IdName != "_")
         {
             _compiler.DeclareLocalVariable(setStatement.Id.IdName);
         }

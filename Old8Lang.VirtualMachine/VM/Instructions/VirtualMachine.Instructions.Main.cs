@@ -65,6 +65,9 @@ public partial class VirtualMachine
             case OpCode.LoadFalse:
             case OpCode.Swap:
             case OpCode.RefreshLocalBinding:
+            case OpCode.EnsureNotDeleted:
+            case OpCode.DeleteLocal:
+            case OpCode.DeleteGlobal:
                 ExecuteStackOperation(instruction, frame);
                 break;
 

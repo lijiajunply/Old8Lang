@@ -1,0 +1,4 @@
+// 弃元形参不可读取：lambda 的单个 `_` 参数同样是弃元（IL）
+f <- (_:int) -> _ + 1
+PrintLine(f(41))
+// error

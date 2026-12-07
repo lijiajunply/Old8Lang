@@ -112,6 +112,40 @@ public class VariateManager
     internal List<object> ScopeTokens { get; } = [new()];
 
     /// <summary>
+    /// 与作用域栈一一对应的导入符号名集合。
+    /// </summary>
+    /// <remarks>
+    /// 导入创建的绑定（模块名、别名、选择性导入的符号）随作用域存续，
+    /// 不能用 <c>del</c> 删除；作用域弹出时同步移除对应集合。
+    /// </remarks>
+    private readonly List<HashSet<string>> ScopeImportedNames = [new(StringComparer.Ordinal)];
+
+    /// <summary>把当前作用域中的名字标记为导入绑定。</summary>
+    internal void MarkImportedSymbol(string name) => MarkImportedSymbolAtScope(-1, name);
+
+    /// <summary>把指定作用域中的名字标记为导入绑定（负索引从栈顶计数）。</summary>
+    internal void MarkImportedSymbolAtScope(int scopeIndex, string name)
+    {
+        lock (_scopeLock)
+        {
+            var actualIndex = scopeIndex < 0 ? Scopes.Count + scopeIndex : scopeIndex;
+            if (actualIndex < 0 || actualIndex >= ScopeImportedNames.Count)
+            {
+                return;
+            }
+
+            ScopeImportedNames[actualIndex].Add(name);
+        }
+    }
+
+    private bool IsImportedSymbol(int scopeIndex, string name)
+    {
+        return scopeIndex >= 0
+               && scopeIndex < ScopeImportedNames.Count
+               && ScopeImportedNames[scopeIndex].Contains(name);
+    }
+
+    /// <summary>
     /// 函数局部变量的声明类型注解（按作用域令牌索引），用于无注解的后续赋值校验。
     /// </summary>
     /// <remarks>
@@ -658,6 +692,7 @@ public class VariateManager
     /// </remarks>
     public void Set(LangId id, LangValueType langValueType)
     {
+        if (id.IdName == "_") return; // `_` 只是弃元，任何赋值都不建立绑定
         lock (_scopeLock)
         {
             SetCore(id, langValueType);
@@ -811,6 +846,7 @@ public class VariateManager
     /// <param name="langValueType">参数值</param>
     public void SetParameter(LangId id, LangValueType langValueType)
     {
+        if (id.IdName == "_") return; // `_` 形参是弃元，不建立绑定
         lock (_scopeLock)
         {
             _functionCallCache?.Remove(id.IdName);
@@ -835,6 +871,7 @@ public class VariateManager
     /// <param name="langValueType">变量值</param>
     public void SetLocal(LangId id, LangValueType langValueType)
     {
+        if (id.IdName == "_") return; // `_` 是弃元，循环等局部绑定不建立变量
         lock (_scopeLock)
         {
             _functionCallCache?.Remove(id.IdName);
@@ -883,6 +920,9 @@ public class VariateManager
             // 新的作用域令牌，供闭包判断该帧是否仍然存活
             ScopeTokens.Add(new object());
 
+            // 对应的导入符号名集合（新作用域没有导入绑定）
+            ScopeImportedNames.Add(new HashSet<string>(StringComparer.Ordinal));
+
             // 作用域变化，清理查找缓存
             _lookupCache?.Clear();
             InvalidateFunctionCallCache();
@@ -916,6 +956,12 @@ public class VariateManager
                 {
                     _declaredLocalTypes.Remove(ScopeTokens[^1]);
                     ScopeTokens.RemoveAt(ScopeTokens.Count - 1);
+                }
+
+                // 同步移除导入符号名集合
+                if (ScopeImportedNames.Count > 1)
+                {
+                    ScopeImportedNames.RemoveAt(ScopeImportedNames.Count - 1);
                 }
 
                 // 优化：清空作用域并将其归还到缓存池，以便复用
@@ -962,7 +1008,7 @@ public class VariateManager
             {
                 // 记录性能监控（如果启用）
                 Interpreter?.PerformanceMonitor?.RecordVariableLookup("enhanced_cache", true);
-                return cachedValue as LangValueType;
+                return EnsureNotDeleted(cachedValue as LangValueType, id);
             }
         }
 
@@ -972,7 +1018,7 @@ public class VariateManager
             // 更新增强缓存
             _variableCache?.Set(id.IdName, globalValue, 0);
             Interpreter?.PerformanceMonitor?.RecordVariableLookup("global_cache", true);
-            return globalValue;
+            return EnsureNotDeleted(globalValue, id);
         }
 
         // 快速路径：检查简单缓存
@@ -983,7 +1029,7 @@ public class VariateManager
             // 更新增强缓存
             _variableCache?.Set(id.IdName, cachedValue2, cached.scopeIndex);
             Interpreter?.PerformanceMonitor?.RecordVariableLookup("simple_cache", true);
-            return cachedValue2;
+            return EnsureNotDeleted(cachedValue2, id);
         }
 
         // 慢速路径：完整查找
@@ -1003,7 +1049,7 @@ public class VariateManager
                 }
 
                 Interpreter?.PerformanceMonitor?.RecordVariableLookup($"scope_{i}", false);
-                return value;
+                return EnsureNotDeleted(value, id);
             }
         }
 
@@ -1022,6 +1068,84 @@ public class VariateManager
 
         // 如果还是没有找到，尝试查找导入的函数或类
         return GetAny(id);
+    }
+
+    /// <summary>
+    /// 读取路径的统一守卫：删除标记不可作为值返回。
+    /// </summary>
+    private static LangValueType? EnsureNotDeleted(LangValueType? value, LangId id)
+    {
+        if (DeletedLangValue.IsDeleted(value))
+        {
+            throw new VariableDeletedError(id, id.IdName);
+        }
+
+        return value;
+    }
+
+    /// <summary>
+    /// 判断名称是否在任一作用域中已绑定（包括已删除的绑定，但不包括导入/内置符号）。
+    /// </summary>
+    public bool IsDefined(string name)
+    {
+        for (var i = Scopes.Count - 1; i >= 0; i--)
+        {
+            if (Scopes[i].ContainsKey(name))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// 删除最近的同名变量绑定，保留名称、类型约束与绑定身份。
+    /// </summary>
+    /// <remarks>
+    /// 删除后的绑定在当前作用域结束前保持不可读：读取与重复删除都会报错，
+    /// 重新赋值会把原绑定恢复为普通变量，而不是创建新绑定或回退到外层同名变量。
+    /// </remarks>
+    public void DeleteVariable(LangId id)
+    {
+        lock (_scopeLock)
+        {
+            for (var i = Scopes.Count - 1; i >= 0; i--)
+            {
+                if (!Scopes[i].ContainsKey(id.IdName))
+                {
+                    continue;
+                }
+
+                if (DeletedLangValue.IsDeleted(Scopes[i][id.IdName]))
+                {
+                    throw new VariableDeletedError(id, id.IdName);
+                }
+
+                CheckCanModify(id.IdName, i, id);
+
+                if (LockedVariables.ContainsKey(id.IdName))
+                {
+                    throw new InvalidOperationError(id, $"不能删除被锁定的变量 '{id.IdName}'");
+                }
+
+                if (IsImportedSymbol(i, id.IdName))
+                {
+                    throw new InvalidOperationError(id, $"不能删除导入的符号 '{id.IdName}'");
+                }
+
+                EnsureScopeNotShared(i); // COW: 确保作用域未共享
+                Scopes[i][id.IdName] = DeletedLangValue.Instance;
+
+                _functionCallCache?.Remove(id.IdName);
+                _lookupCache?.Remove(id.IdName);
+                _variableCache?.Remove(id.IdName);
+                _globalVariableCache?.Remove(id.IdName);
+                return;
+            }
+
+            throw new NameError(id, id.IdName);
+        }
     }
 
     /// <summary>
@@ -1238,6 +1362,7 @@ public class VariateManager
         {
             newManager.Scopes.Clear(); // 清除构造函数创建的初始作用域
             newManager.ScopeTokens.Clear();
+            newManager.ScopeImportedNames.Clear();
             for (int i = 0; i < Scopes.Count; i++)
             {
                 var scope = Scopes[i];
@@ -1265,6 +1390,12 @@ public class VariateManager
                 // 克隆出来的作用域是独立帧，令牌也必须是新的，
                 // 否则闭包会把自己创建时捕获的旧帧误判为仍然存活
                 newManager.ScopeTokens.Add(new object());
+
+                // 导入绑定的保护随作用域一起复制（全局帧共享作用域引用时也要保持一致）
+                newManager.ScopeImportedNames.Add(
+                    i < ScopeImportedNames.Count
+                        ? new HashSet<string>(ScopeImportedNames[i], StringComparer.Ordinal)
+                        : new HashSet<string>(StringComparer.Ordinal));
             }
 
             // 模块导出表随管理器一起可见（模块只需执行一次）
@@ -1459,6 +1590,14 @@ public class VariateManager
         captured.ScopeSharedFlags.Clear();
         captured.ScopeSharedFlags.AddRange(ScopeSharedFlags);
 
+        // 导入绑定的保护与作用域保持一致
+        captured.ScopeImportedNames.Clear();
+        foreach (var importedNames in ScopeImportedNames)
+        {
+            captured.ScopeImportedNames.Add(
+                new HashSet<string>(importedNames, StringComparer.Ordinal));
+        }
+
         // 复制导入信息（线程安全）
         lock (ImportInfosLock)
         {
@@ -1507,6 +1646,16 @@ public class VariateManager
         foreach (var _ in generatorManager.Scopes)
         {
             generatorManager.ScopeTokens.Add(new object());
+        }
+
+        // 导入绑定的保护随生成器帧复制
+        generatorManager.ScopeImportedNames.Clear();
+        for (var i = 0; i < generatorManager.Scopes.Count; i++)
+        {
+            generatorManager.ScopeImportedNames.Add(
+                i < ScopeImportedNames.Count
+                    ? new HashSet<string>(ScopeImportedNames[i], StringComparer.Ordinal)
+                    : new HashSet<string>(StringComparer.Ordinal));
         }
 
         // 复制导入信息（线程安全）

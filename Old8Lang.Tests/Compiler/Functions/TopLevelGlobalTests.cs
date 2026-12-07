@@ -230,7 +230,7 @@ public class TopLevelGlobalTests
             """);
         var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter);
 
-        var exception = Assert.Throws<Old8Exception>(() => compiledAction());
+        var exception = Assert.Throws<NameError>(() => compiledAction());
         Assert.Contains("later", exception.Message);
     }
 }

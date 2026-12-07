@@ -21,7 +21,9 @@ public partial class BytecodeVisitor
         if (compiler.StandardLibraries.IsStandardLibrary(moduleName) && !node.GetFromClause())
         {
             Emit(OpCode.GetModuleSymbol, new object[] { moduleName, ModuleRegistry.ModuleObjectSymbol });
-            Emit(OpCode.StoreGlobal, node.GetModuleAlias() ?? moduleName);
+            var standardAlias = node.GetModuleAlias() ?? moduleName;
+            Emit(OpCode.StoreGlobal, standardAlias);
+            _compiler.RegisterImportedName(standardAlias);
             return null;
         }
 
@@ -44,6 +46,8 @@ public partial class BytecodeVisitor
                         // import { item } from "module"
                         Emit(OpCode.ImportSymbol, new object[] { moduleName, specifier.Name });
                     }
+
+                    _compiler.RegisterImportedName(specifier.Alias);
                 }
             }
             else if (importSpecifiers is { Count: 0 })
@@ -60,6 +64,7 @@ public partial class BytecodeVisitor
                 // 模块别名：将模块对象存储到全局变量
                 // 这里我们不生成指令，因为LoadModule已经加载了模块
                 // 模块别名的处理在虚拟机中完成
+                _compiler.RegisterImportedName(node.GetModuleAlias()!);
             }
             else
             {
@@ -95,6 +100,7 @@ public partial class BytecodeVisitor
                 int methodNameIndex = _compiler.ConstantPool.AddConstant(methodName);
                 int aliasIndex = _compiler.ConstantPool.AddConstant(""); // No alias for list import
                 Emit(OpCode.ImportNative, new[] { dllNameIndex, classNameIndex, 0, methodNameIndex, aliasIndex });
+                _compiler.RegisterImportedName(methodName);
             }
         }
         else if (!string.IsNullOrEmpty(node.MethodName))
@@ -103,6 +109,8 @@ public partial class BytecodeVisitor
             int methodNameIndex = _compiler.ConstantPool.AddConstant(node.MethodName);
             int aliasIndex = _compiler.ConstantPool.AddConstant(node.NativeName ?? "");
             Emit(OpCode.ImportNative, new[] { dllNameIndex, classNameIndex, 0, methodNameIndex, aliasIndex });
+            _compiler.RegisterImportedName(
+                string.IsNullOrEmpty(node.NativeName) ? node.MethodName : node.NativeName);
         }
         else
         {
@@ -110,6 +118,7 @@ public partial class BytecodeVisitor
             string alias = node.Name ?? node.ClassAlias ?? "";
             int aliasIndex = _compiler.ConstantPool.AddConstant(alias);
             Emit(OpCode.ImportNative, new[] { dllNameIndex, classNameIndex, 2, aliasIndex, 0 });
+            _compiler.RegisterImportedName(alias);
         }
 
         return null;

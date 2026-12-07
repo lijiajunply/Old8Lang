@@ -43,6 +43,7 @@ statement = blockStatement
           | throwStatement
           | yieldStatement
           | deferStatement
+          | delStatement
           | incrementStatement
           | decrementStatement ;
 
@@ -50,6 +51,8 @@ blockStatement = "{" statement* "}" ;
 
 declarationStatement = identifier ( ":" type )? "<-" expression ;
 
+(* 目标位置写 "_" 时：按弃元求值一次并忽略；带类型注解的 "_ : T <- ..." 声明不合法
+   对象解构只在别名位置允许 "_"（如 {name: _}），属性键不能写 "_" *)
 assignmentStatement = expression ( ":" type )? "<-" expression
                    | tupleAssignment
                    | indexAssignment
@@ -76,6 +79,7 @@ forStatement = "for" declarationStatement "," expression "," statement blockStat
 
 whileStatement = "while" expression blockStatement ;
 
+(* 循环变量写 "_" 时为弃元：正常遍历但不建立绑定 *)
 forInStatement = "for" identifier ( "," identifier )* "in" expression blockStatement ;
 
 asyncForInStatement = "async" "for" identifier ( "," identifier )* "in" expression blockStatement ;
@@ -122,7 +126,7 @@ asyncFunctionDeclaration = decorators
 
 parameterList = parameter ( "," parameter )* ;
 
-(* identifier:type 是类型注解，identifier:default_value 是默认参数（同一个冒号） *)
+(* identifier:type 是类型注解，identifier:default_value 是默认参数（同一个冒号）；形参名写 "_" 时一律是弃元，不能读取 *)
 parameter = "params"? identifier ( ":" ( type | expression ) )? ;
 
 (* Generic Type Parameters *)
@@ -153,6 +157,7 @@ mixinDeclaration = accessModifier*
 
 classBlock = "{" classMember* "}" ;
 
+(* 类型名与类成员名（字段/方法）不能是 "_" *)
 classMember = accessModifier* ( declarationStatement | functionDeclaration | importStatement ) ;
 
 (* Enum Declarations *)
@@ -163,6 +168,7 @@ enumDeclaration = accessModifier*
 
 enumMemberList = enumMember ( "," enumMember )* ","? ;
 
+(* 枚举成员名不能是 "_" *)
 enumMember = identifier ( "<-" integerLiteral )? ;
 
 (* Interface Declarations *)
@@ -252,6 +258,9 @@ yieldStatement = "yield" expression ;
 
 deferStatement = "defer" ( statement | blockStatement ) ;
 
+(* 删除变量绑定；只接受单个标识符 *)
+delStatement = "del" identifier ;
+
 incrementStatement = identifier "++" ;
 
 decrementStatement = identifier "--" ;
@@ -289,6 +298,7 @@ unaryExpression = ( "not" | "-" | "!" ) unaryExpression
 
 powerExpression = memberAccessExpression ( "^" unaryExpression )? ;
 
+(* "." 后的成员/属性名不能是 "_"；普通字典键仍用 d["_"] 访问 *)
 memberAccessExpression = primaryExpression ( "." identifier )* ;
 
 primaryExpression = literal
@@ -357,6 +367,7 @@ templateContent = ( templatePart | "{" expression "}" )* ;
 
 templatePart = ~("{" | "}" | "\\")* | "\\\\" | "\\\{" | "\\\}" ;
 
+(* 形参写 "_" 时一律是弃元（含具名函数与单个 "_"）；不能带类型注解 *)
 lambdaExpression = "(" parameterList? ")" "->" ( expression | blockStatement ) ;
 
 matchExpression = "match" expression "{" matchCase* "}" ;
@@ -424,12 +435,12 @@ EOF = End of input ;
 
 (* ============== Keywords ============== *)
 
-(* 与 KeywordType 枚举一一对应，共 68 个；spawn 不是关键字而是全局函数 *)
+(* 与 KeywordType 枚举一一对应，共 69 个；spawn 不是关键字而是全局函数 *)
 KEYWORDS = "not" | "null" | "true" | "false"
          | "if" | "elif" | "else" | "then" | "for" | "while" | "switch" | "case" | "default"
          | "func" | "class" | "enum" | "mixin" | "interface" | "extends" | "implements"
          | "with" | "where"
-         | "return" | "break" | "continue" | "throw" | "yield" | "defer"
+         | "return" | "break" | "continue" | "throw" | "yield" | "defer" | "del"
          | "try" | "catch" | "finally" | "using"
          | "import" | "from" | "as" | "extern"
          | "protected" | "public" | "private" | "static" | "abstract"
