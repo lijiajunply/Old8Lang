@@ -184,6 +184,11 @@ public partial class StatementParser
         Expect(LangTokenType.Identifier);
 
         // 明确拒绝首版不支持的形式，避免把剩余部分解析成另一条语句
+        if (CurrentToken.Type == LangTokenType.QuestionDot)
+        {
+            throw CreateSyntaxError("del 不支持安全成员访问 '?.' 作为删除目标");
+        }
+
         if (CurrentToken.Type is LangTokenType.Dot or LangTokenType.LeftBracket or LangTokenType.Comma)
         {
             throw CreateSyntaxError("del 首版只支持删除单个变量名，不支持成员、索引或逗号分隔的多目标");

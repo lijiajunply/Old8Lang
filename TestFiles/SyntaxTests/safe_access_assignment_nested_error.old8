@@ -1,0 +1,13 @@
+// 嵌套成员链中的 ?. 同样不能作为赋值目标
+class Inner {
+    public val: int <- 1
+}
+
+class Outer {
+    public inner: Inner <- Inner()
+}
+
+o <- Outer()
+o.inner?.val <- 2
+
+error

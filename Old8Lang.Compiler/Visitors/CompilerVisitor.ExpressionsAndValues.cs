@@ -2600,7 +2600,7 @@ public partial class CompilerVisitor
 
     private Type EmitOperationOutputType(Operation operation)
     {
-        var right = operation.Opera == LangTokenType.Dot
+        var right = operation.Opera is LangTokenType.Dot or LangTokenType.QuestionDot
             ? CallSyntaxAdapter.Normalize(operation.Right)
             : operation.Right;
 
@@ -2687,6 +2687,8 @@ public partial class CompilerVisitor
                     ilGenerator.Emit(OpCodes.Neg);
                     return rightType ?? throw new InvalidOperationError(operation, "右操作数不能为空");
 
+                case LangTokenType.NullIdentityCheck:
+                    return NullIdentityCheckILHelper.GenerateNullIdentityCheck(operation.Right, ilGenerator, local, rightType);
                 default:
                     throw new InvalidOperationError(operation, $"不支持的一元运算符: {operation.Opera}");
             }
@@ -2780,9 +2782,11 @@ public partial class CompilerVisitor
             case LangTokenType.IsNot:
                 return TypeCheckILHelper.GenerateIsNotOperator(operation.Left!, operation.Right!, ilGenerator, local, leftType);
             case LangTokenType.NullishCoalescing:
-                return NullishCoalescingILHelper.GenerateNullishCoalescing(operation.Left!, operation.Right!, ilGenerator, local, leftType!);
+                return NullishCoalescingILHelper.GenerateNullishCoalescing(operation.Left!, operation.Right!, ilGenerator, local, leftType!, rightType);
             case LangTokenType.Dot:
                 return DotOperatorILHelper.GenerateDotOperator(operation.Left, right, ilGenerator, local, leftType, rightType, operation);
+            case LangTokenType.QuestionDot:
+                return SafeMemberAccessILHelper.GenerateSafeMemberAccess(operation.Left!, right, ilGenerator, local, leftType, rightType, operation);
             default:
                 throw new InvalidOperationError(operation, $"不支持的二元运算符: {operation.Opera}");
         }

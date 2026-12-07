@@ -502,7 +502,7 @@ public static class TypeResolver
 
             case FunctionCallExpression funcCall:
             {
-                if (funcCall.FunctionExpression is Operation { Opera: LangTokenType.Dot } dotExpr)
+                if (funcCall.FunctionExpression is Operation { Opera: LangTokenType.Dot or LangTokenType.QuestionDot } dotExpr)
                 {
                     return InferDotAccessType(dotExpr, scope, localSymbols, workspaceIndex, preferredUri);
                 }
@@ -515,7 +515,7 @@ public static class TypeResolver
                 break;
             }
 
-            case Operation { Opera: LangTokenType.Dot } dotOp:
+            case Operation { Opera: LangTokenType.Dot or LangTokenType.QuestionDot } dotOp:
                 return InferDotAccessType(dotOp, scope, localSymbols, workspaceIndex, preferredUri);
 
             case Operation { Opera: LangTokenType.As } asOp:
@@ -634,6 +634,19 @@ public static class TypeResolver
             case LangTokenType.In:
             case LangTokenType.Is:
                 return "bool";
+
+            case LangTokenType.NullishCoalescing:
+            {
+                var left = InferExpressionType(op.Left, scope, localSymbols, workspaceIndex, preferredUri);
+                var right = InferExpressionType(op.Right, scope, localSymbols, workspaceIndex, preferredUri);
+                if (string.IsNullOrEmpty(left) || left == "null") return right;
+                if (string.IsNullOrEmpty(right) || right == "null") return left;
+
+                var leftNorm = NormalizeTypeName(left);
+                var rightNorm = NormalizeTypeName(right);
+                // 两侧同一类型时结果是该类型；类型不相容时结果取决于运行期哪一侧为 null
+                return string.Equals(leftNorm, rightNorm, StringComparison.OrdinalIgnoreCase) ? leftNorm : null;
+            }
 
             case LangTokenType.Plus:
             {

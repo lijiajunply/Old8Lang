@@ -774,6 +774,17 @@ public class SemanticAnalyzer(DocumentParseResult document, WorkspaceIndex? work
     {
         switch (leftExpr)
         {
+            // 与语法解析器保持同步：?. 不能出现在赋值目标中
+            case Operation { Opera: LangTokenType.QuestionDot } safeDotOp:
+            {
+                AddDiagnostic(
+                    DiagnosticSeverity.Error,
+                    "安全成员访问 '?.' 不能作为赋值目标；它只用于读取，赋值请使用普通成员访问 '.'",
+                    safeDotOp.Position);
+                AnalyzeDotOperation(safeDotOp, scope, activeGenerics);
+                break;
+            }
+
             case Operation { Opera: LangTokenType.Dot } dotOp:
             {
                 var member = AnalyzeDotOperation(dotOp, scope, activeGenerics);
@@ -867,7 +878,7 @@ public class SemanticAnalyzer(DocumentParseResult document, WorkspaceIndex? work
                 AnalyzeIdentifierRead(id, scope);
                 break;
 
-            case Operation { Opera: LangTokenType.Dot } dotOp:
+            case Operation { Opera: LangTokenType.Dot or LangTokenType.QuestionDot } dotOp:
                 AnalyzeDotOperation(dotOp, scope, activeGenerics);
                 break;
 
@@ -1288,7 +1299,7 @@ public class SemanticAnalyzer(DocumentParseResult document, WorkspaceIndex? work
             AnalyzeExpression(arg, scope, activeGenerics);
         }
 
-        if (funcCall.FunctionExpression is Operation { Opera: LangTokenType.Dot } dotOp)
+        if (funcCall.FunctionExpression is Operation { Opera: LangTokenType.Dot or LangTokenType.QuestionDot } dotOp)
         {
             var member = AnalyzeDotOperation(dotOp, scope, activeGenerics);
             if (member is { Kind: SymbolKind.Method })
@@ -1892,6 +1903,7 @@ public class SemanticAnalyzer(DocumentParseResult document, WorkspaceIndex? work
         switch (operation.Opera)
         {
             case LangTokenType.Dot:
+            case LangTokenType.QuestionDot:
                 _ = ScanDeletedReads(operation.Left, deleted);
                 return true;
 
@@ -1963,7 +1975,7 @@ public class SemanticAnalyzer(DocumentParseResult document, WorkspaceIndex? work
         LambdaExpression => false,
         CallExpression or Instance or GenericInstanceExpression or FunctionCallExpression
             or AwaitExpression or MatchExpression or ListComprehension or AsyncStreamExpression => true,
-        Operation { Opera: LangTokenType.Dot } => true,
+        Operation { Opera: LangTokenType.Dot or LangTokenType.QuestionDot } => true,
         Operation { Opera: LangTokenType.As or LangTokenType.Is } operation =>
             MayInvokeUserCode(operation.Left),
         Operation operation =>

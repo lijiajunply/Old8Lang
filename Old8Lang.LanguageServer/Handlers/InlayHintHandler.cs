@@ -53,7 +53,7 @@ public class InlayHintHandler(DocumentManager documentManager, WorkspaceIndex? w
             }
 
             // 只为普通调用生成提示；成员调用需要类型推断，暂不处理
-            if (i > 0 && tokens[i - 1].Type == LangTokenType.Dot)
+            if (i > 0 && tokens[i - 1].Type is LangTokenType.Dot or LangTokenType.QuestionDot)
             {
                 continue;
             }

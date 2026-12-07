@@ -1,0 +1,9 @@
+// del 的目标不能使用安全成员访问
+class Box {
+    public val: int <- 1
+}
+
+b <- Box()
+del b?.val
+
+error

@@ -1,5 +1,7 @@
+using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Statement;
+using Old8Lang.Error;
 using Old8Lang.Syntax;
 
 namespace Old8Lang.LangParser.Parsers;
@@ -39,6 +41,13 @@ public partial class StatementParser
 
         // 处理点访问和索引访问等复杂左值表达式
         leftExpr = expressionParser.ParseDotExpr(leftExpr);
+
+        // 安全成员访问 ?. 只用于读取，不能出现在赋值目标链中（含嵌套链）
+        var safeAccessInTarget = FindQuestionDotInAssignmentTarget(leftExpr);
+        if (safeAccessInTarget is not null)
+        {
+            throw CreateQuestionDotAssignmentTargetError(safeAccessInTarget);
+        }
 
         // 检查是否有类型注解
         var assumptionType = "";
@@ -80,6 +89,24 @@ public partial class StatementParser
         // 复杂左值表达式赋值：a[b] <- value 或 a.a <- value 或 this.a <- value
         return new SetStatement(leftExpr, expression, leftExpr.Position);
     }
+
+    /// <summary>
+    /// 沿赋值目标的成员链回溯查找 ?.；索引键与调用实参不属于赋值目标链，不检查。
+    /// </summary>
+    private static Operation? FindQuestionDotInAssignmentTarget(LangExpression target) => target switch
+    {
+        Operation { Opera: LangTokenType.QuestionDot } op => op,
+        Operation { Opera: LangTokenType.Dot, Left: { } chained } => FindQuestionDotInAssignmentTarget(chained),
+        FunctionCallExpression call => FindQuestionDotInAssignmentTarget(call.FunctionExpression),
+        NestedIndexExpression index => FindQuestionDotInAssignmentTarget(index.Target),
+        NestedSliceExpression slice => FindQuestionDotInAssignmentTarget(slice.Target),
+        GenericInstanceExpression generic => FindQuestionDotInAssignmentTarget(generic.BaseExpression),
+        _ => null
+    };
+
+    private SyntaxError CreateQuestionDotAssignmentTargetError(Operation questionDot) =>
+        CreateSyntaxError(questionDot.Position, "?.",
+            "安全成员访问 '?.' 不能作为赋值目标；它只用于读取，赋值请使用普通成员访问 '.'");
 
     /// <summary>
     /// 解析数组解构赋值：[a, b] &lt;- [1, 2]

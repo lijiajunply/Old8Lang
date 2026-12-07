@@ -83,6 +83,18 @@ public class DebugExpressionEvaluatorTests
     }
 
     [Fact]
+    public void SafeMemberAccess_ShouldShortCircuitOnNullReceiver()
+    {
+        Assert.Equal("OK!", Eval("s?.ToUpper()"));
+        Assert.Equal("k!", Eval("s?.Substring(1, 2)"));
+
+        var variables = CreateVariables();
+        variables["none"] = null;
+        Assert.Null(Eval("none?.ToUpper()", variables));
+        Assert.Equal(5L, Convert.ToInt64(Eval("none?.ToUpper() ?? 5", variables)));
+    }
+
+    [Fact]
     public void CollectionContains_NullDictionaryKeyIsFalseAndNullListElementMatches()
     {
         var variables = CreateVariables();

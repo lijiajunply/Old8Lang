@@ -1,0 +1,102 @@
+// ?. 安全成员访问语义测试（虚拟机模式）
+
+class User {
+    name <- "guest"
+
+    func getName() {
+        return name
+    }
+
+    func greet(prefix) {
+        return prefix + name
+    }
+
+    func touch() {
+        voidLog[0] <- voidLog[0] + 1
+    }
+}
+
+class Holder {
+    inner <- null
+}
+
+voidLog <- [0]
+argCount <- [0]
+evalCount <- [0]
+
+func bump() {
+    argCount[0] <- argCount[0] + 1
+    return "hi "
+}
+
+// 1. null 接收者：属性与方法都返回 null
+a <- null
+Assert.Null(a?.name)
+Assert.Null(a?.getName())
+Assert.Null(a?.greet("hi "))
+
+// 2. 非 null 接收者：与普通访问一致
+user <- User()
+Assert.Equal("guest", user?.name)
+Assert.Equal("guest", user?.getName())
+Assert.Equal("hi guest", user?.greet("hi "))
+
+// 3. 接收者只求值一次
+func getTarget() {
+    evalCount[0] <- evalCount[0] + 1
+    return user
+}
+Assert.Equal("guest", getTarget()?.name)
+Assert.Equal(1, evalCount[0])
+
+// 4. 接收者为 null 时实参不参与求值
+nullTarget <- null
+Assert.Null(nullTarget?.greet(bump()))
+Assert.Equal(0, argCount[0])
+
+// 5. 接收者非 null 时实参正常求值
+Assert.Equal("hi guest", getTarget()?.greet(bump()))
+Assert.Equal(1, argCount[0])
+
+// 6. void 方法：null 接收者不执行副作用，非 null 执行
+voidUser <- null
+voidUser?.touch()
+Assert.Equal(0, voidLog[0])
+user?.touch()
+Assert.Equal(1, voidLog[0])
+
+// 7. 只保护紧邻访问：holder?.inner 为 null，后续普通 .name 照常抛错
+holder <- Holder()
+Assert.Null(holder?.inner)
+thrown <- false
+try {
+    r <- holder?.inner.name
+} catch (e) {
+    thrown <- true
+}
+Assert.True(thrown)
+
+// 8. 逐段保护：每段 ?. 都短路
+box <- Holder()
+Assert.Null(box?.inner?.name)
+
+// 9. 非 null 接收者上缺失成员照常抛错
+missingThrown <- false
+try {
+    m <- user?.nope
+} catch (e) {
+    missingThrown <- true
+}
+Assert.True(missingThrown)
+
+// 10. 与 ?? 组合
+Assert.Equal("fallback", a?.name ?? "fallback")
+Assert.Equal("guest", user?.name ?? "fallback")
+
+// 11. 可空注解局部变量
+v:int? <- null
+Assert.Equal("none", v?.ToStr() ?? "none")
+w:int? <- 5
+Assert.Equal("5", w?.ToStr() ?? "none")
+
+PrintLine("safe member access VM tests passed")

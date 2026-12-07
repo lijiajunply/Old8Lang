@@ -1,0 +1,9 @@
+// ?. 不能作为赋值目标：安全访问只用于读取
+class Box {
+    public val: int <- 1
+}
+
+b <- Box()
+b?.val <- 2
+
+error

@@ -181,6 +181,30 @@ func foo() -> int {
     }
 
     [Fact]
+    public void SafeMemberAccess_DoesNotReportFalsePositives()
+    {
+        var code =
+            "class User {\n" +
+            "    public name: string <- \"guest\"\n" +
+            "    public func greet(prefix: string) -> string {\n" +
+            "        return prefix + name\n" +
+            "    }\n" +
+            "}\n" +
+            "func demo() -> string {\n" +
+            "    u <- User()\n" +
+            "    a <- u?.name\n" +
+            "    b <- u?.greet(\"hi \")\n" +
+            "    return b ?? a\n" +
+            "}\n";
+
+        var manager = new DocumentManager();
+        var doc = manager.UpdateDocument("file:///safe-member.old8", code);
+
+        var errors = doc.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error).ToList();
+        Assert.Empty(errors);
+    }
+
+    [Fact]
     public void CrossFileSemanticAnalysis_ResolvesImportedSymbolsAndDetectsMissingExports()
     {
         var root = Path.Combine(Path.GetTempPath(), "old8lang-sem-xfile-" + Guid.NewGuid().ToString("N"));

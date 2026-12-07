@@ -692,6 +692,84 @@ public class AwaitTests
     }
 
     [Fact]
+    public void NullishCoalescingAndSafeAccess_WithAwait_ShortCircuitRightSide()
+    {
+        var code = """
+            seq <- [0]
+            async func step(tag) -> string {
+                seq[0] <- seq[0] + 1
+                return tag
+            }
+            async func boom() -> int {
+                x <- 1 / 0
+                return x
+            }
+            async func choose() -> int {
+                value <- 1 ?? await boom()
+                return value
+            }
+            class User {
+                func one(a) {
+                    return a
+                }
+            }
+            async func safeOne(candidate) -> string {
+                return candidate?.one(await step("arg")) ?? "none"
+            }
+            v1 <- await choose()
+            Assert.Equal(1, v1)
+            // 左侧非 null 时右侧 await 不执行，除零未触发
+            r1 <- await safeOne(null)
+            Assert.Equal("none", r1)
+            Assert.Equal(0, seq[0])
+            // 接收者为 null 时实参中的 await 不执行；非空时执行一次
+            r2 <- await safeOne(User())
+            Assert.Equal("arg", r2)
+            Assert.Equal(1, seq[0])
+            """;
+        var interpreter = new LangInterpreter();
+        var action = Old8Lang.Compiler.Compiler.Compile(interpreter.Build(code), "await-short-circuit.old8", interpreter);
+        action();
+    }
+
+    [Fact]
+    public void AwaitLowering_SnapshotsIdentifierBeforeRightSideMutatesIt()
+    {
+        var code = """
+            class User {
+                func greet(a) {
+                    return "user" + a
+                }
+            }
+            g <- null
+            async func setG() {
+                g <- "changed"
+                return "fallback"
+            }
+            async func coalesceGlobal() {
+                return g ?? await setG()
+            }
+            r1 <- await coalesceGlobal()
+            Assert.Equal("fallback", r1)
+            Assert.Equal("changed", g)
+            target <- User()
+            async func wipeTarget(tag) {
+                target <- null
+                return tag
+            }
+            async func callTarget() {
+                return target?.greet(await wipeTarget("!"))
+            }
+            r2 <- await callTarget()
+            Assert.Equal("user!", r2)
+            Assert.Equal(null, target)
+            """;
+        var interpreter = new LangInterpreter();
+        var action = Old8Lang.Compiler.Compiler.Compile(interpreter.Build(code), "await-snapshot.old8", interpreter);
+        action();
+    }
+
+    [Fact]
     public void AwaitWithMethodChaining_CompilesAndExecutesCorrectly()
     {
         // Arrange

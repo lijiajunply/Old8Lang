@@ -907,7 +907,7 @@ public class SymbolTableBuilder(string uri, List<LangToken>? tokens = null)
                 break;
             }
             case Operation op:
-                if (op.Opera == LangTokenType.Dot)
+                if (op.Opera is LangTokenType.Dot or LangTokenType.QuestionDot)
                 {
                     VisitExpressionForNestedScopes(op.Left, scope);
 

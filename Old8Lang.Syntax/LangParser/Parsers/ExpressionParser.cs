@@ -64,8 +64,8 @@ public class ExpressionParser(ParserContext context, PrimaryParser primaryParser
             var operatorToken = CurrentToken;
             var position = CreateSourcePosition(operatorToken);
             Expect(LangTokenType.NullishCoalescing);
-            // 空值合并运算符的右操作数优先级与逻辑表达式相同
-            var right = ParseBinaryExpression();
+            // 优先级低于 &&/||：a ?? b && c 解析为 a ?? (b && c)
+            var right = ParseBoolOpera();
             left = new Operation(left, operatorToken.Type, right, position);
         }
 
@@ -246,17 +246,18 @@ public class ExpressionParser(ParserContext context, PrimaryParser primaryParser
         }
     }
 
-// dotExpr = expression ( "." expression )* ;
+// dotExpr = expression ( ("." | "?.") expression )* ;
     public LangExpression ParseDotExpr(LangExpression left)
     {
         while (true)
         {
-            if (CurrentToken.Type == LangTokenType.Dot)
+            if (CurrentToken.Type is LangTokenType.Dot or LangTokenType.QuestionDot)
             {
-                // 处理成员访问: left.right
+                // 处理成员访问: left.right / left?.right
                 var dotToken = CurrentToken;
+                var dotKind = dotToken.Type;
                 var position = new SourcePosition(dotToken.Line, dotToken.Column, tokenValue: dotToken.Value);
-                Expect(LangTokenType.Dot);
+                Expect(dotKind);
 
                 // `_` 是保留弃元，不能作为成员/属性名；直接检查点号后的名字，
                 // 覆盖读取、调用（`.` 后接 `(`）与赋值等全部形态。
@@ -277,7 +278,7 @@ public class ExpressionParser(ParserContext context, PrimaryParser primaryParser
                 {
                     right = primaryParser.ParsePrimary();
                 }
-                left = new Operation(left, LangTokenType.Dot, right, position);
+                left = new Operation(left, dotKind, right, position);
             }
             else if (CurrentToken.Type == LangTokenType.LeftBracket)
             {

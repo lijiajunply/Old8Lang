@@ -505,7 +505,8 @@ public sealed class WorkspaceIndex(DocumentManager documentManager)
     /// </summary>
     private static bool IsReferenceLikeToken(List<LangToken> tokens, int index, bool includeMemberAccess)
     {
-        if (!includeMemberAccess && index > 0 && tokens[index - 1].Type == LangTokenType.Dot)
+        if (!includeMemberAccess && index > 0 &&
+            tokens[index - 1].Type is LangTokenType.Dot or LangTokenType.QuestionDot)
         {
             return false;
         }

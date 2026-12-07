@@ -163,6 +163,58 @@ func test() -> void {
     }
 
     [Fact]
+    public async Task TestSemanticTokens_NullishCoalescingAndSafeAccess_AreOperators()
+    {
+        // Arrange - `??` 与 `?.` 都应高亮为 Operator
+        const string code =
+            "none <- null\n" +
+            "value <- none ?? 1\n" +
+            "class User {\n" +
+            "    public func greet() -> int {\n" +
+            "        return 1\n" +
+            "    }\n" +
+            "}\n" +
+            "u <- User()\n" +
+            "r <- u?.greet()\n";
+
+        var documentManager = new DocumentManager();
+        var uri = "file:///nullish-operators.old8";
+        documentManager.UpdateDocument(uri, code);
+
+        var handler = new SemanticTokensHandler(documentManager);
+        var request = new SemanticTokensParams
+        {
+            TextDocument = new TextDocumentIdentifier { Uri = new Uri(uri) }
+        };
+
+        // Act
+        var result = await handler.Handle(request, CancellationToken.None);
+
+        // Assert - Legend 中 Operator 的索引为 22
+        Assert.NotNull(result);
+        Assert.NotNull(result!.Data);
+        var tokens = Decode(result.Data!);
+        Assert.Contains(tokens, token => token is { Line: 1, Start: 14, Length: 2, TokenType: 22 });
+        Assert.Contains(tokens, token => token is { Line: 8, Start: 6, Length: 2, TokenType: 22 });
+    }
+
+    private static List<(int Line, int Start, int Length, int TokenType)> Decode(IEnumerable<int> data)
+    {
+        var values = data.ToArray();
+        var tokens = new List<(int, int, int, int)>();
+        var line = 0;
+        var start = 0;
+        for (var i = 0; i + 4 < values.Length; i += 5)
+        {
+            line += values[i];
+            start = values[i] == 0 ? start + values[i + 1] : values[i + 1];
+            tokens.Add((line, start, values[i + 2], values[i + 3]));
+        }
+
+        return tokens;
+    }
+
+    [Fact]
     public void TestLegendConfiguration()
     {
         // Arrange

@@ -1,0 +1,135 @@
+// ?? / ?. 右侧 await 的短路、求值顺序与单次求值
+// 回归：IL 曾把右侧 await 无条件提升，导致左侧非 null 时仍执行右侧。
+
+seq <- [0]
+leftEvals <- [0]
+userEvals <- [0]
+
+async func step(expected, tag) {
+    Assert.Equal(expected, seq[0])
+    seq[0] <- seq[0] + 1
+    return tag
+}
+
+async func boom() {
+    x <- 1 / 0
+    return x
+}
+
+func getLeft() {
+    leftEvals[0] <- leftEvals[0] + 1
+    return 7
+}
+
+// 1. 左侧非 null：右侧含 await 的表达式完全不求值
+v1 <- 1 ?? await boom()
+Assert.Equal(1, v1)
+Assert.Equal(0, seq[0])
+Assert.Equal(0, leftEvals[0])
+
+// 2. 左侧 null：右侧 await 执行一次
+none <- null
+v2 <- none ?? await step(0, "R")
+Assert.Equal("R", v2)
+Assert.Equal(1, seq[0])
+
+// 3. 左侧只求值一次
+v3 <- getLeft() ?? await boom()
+Assert.Equal(7, v3)
+Assert.Equal(1, leftEvals[0])
+Assert.Equal(1, seq[0])
+
+// await 的优先级低于二元运算符（操作数取整个表达式），需用括号把 await 限定在调用上
+// 4. 右侧嵌套 await：从左到右各执行一次
+v4 <- none ?? ((await step(1, "A")) + (await step(2, "B")))
+Assert.Equal("AB", v4)
+Assert.Equal(3, seq[0])
+
+// 5. 左侧 await 非 null：右侧不再执行
+v5 <- (await step(3, "L")) ?? await boom()
+Assert.Equal("L", v5)
+Assert.Equal(4, seq[0])
+
+// 6. 左侧 await 为 null：右侧执行
+async func nullStep(expected, tag) {
+    Assert.Equal(expected, seq[0])
+    seq[0] <- seq[0] + 1
+    return null
+}
+
+v6 <- (await nullStep(4, "L2")) ?? await step(5, "R2")
+Assert.Equal("R2", v6)
+Assert.Equal(6, seq[0])
+
+class User {
+    func greet(a, b) {
+        return a + b
+    }
+
+    func one(a) {
+        return a
+    }
+}
+
+func makeUser() {
+    userEvals[0] <- userEvals[0] + 1
+    return User()
+}
+
+async func safeGreet(candidate) {
+    return candidate?.greet(await step(6, "a"), await step(7, "b")) ?? "none"
+}
+
+// 7. ?. null 接收者：实参 await 全部不执行
+r1 <- await safeGreet(null)
+Assert.Equal("none", r1)
+Assert.Equal(6, seq[0])
+
+// 8. ?. 非 null 接收者：实参按顺序各执行一次
+r2 <- await safeGreet(User())
+Assert.Equal("ab", r2)
+Assert.Equal(8, seq[0])
+
+// 9. 接收者只求值一次
+r3 <- makeUser()?.one(await step(8, "c"))
+Assert.Equal("c", r3)
+Assert.Equal(1, userEvals[0])
+Assert.Equal(9, seq[0])
+
+// 10. 普通实参与 await 实参混合：null 接收者两者都不执行
+func tick(expected) {
+    Assert.Equal(expected, seq[0])
+    seq[0] <- seq[0] + 1
+    return "T"
+}
+
+async func mixed(candidate) {
+    return candidate?.greet(tick(9), await step(10, "d")) ?? "missing"
+}
+
+r4 <- await mixed(null)
+Assert.Equal("missing", r4)
+Assert.Equal(9, seq[0])
+
+r5 <- await mixed(User())
+Assert.Equal("Td", r5)
+Assert.Equal(11, seq[0])
+
+// 11. ?. 实参中的嵌套 await
+async func echo(s) {
+    return s + s
+}
+
+async func nested(candidate) {
+    return candidate?.one(await echo(await step(11, "x"))) ?? "none"
+}
+
+r6 <- await nested(null)
+Assert.Equal("none", r6)
+Assert.Equal(11, seq[0])
+
+r7 <- await nested(User())
+Assert.Equal("xx", r7)
+Assert.Equal(12, seq[0])
+
+PrintLine("async await short-circuit tests passed")

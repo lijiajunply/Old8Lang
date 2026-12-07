@@ -1,0 +1,41 @@
+// ?. 在异步函数中的组合测试（解释模式）
+// 覆盖：async 函数中的安全访问、await 实参仅在非空分支求值。
+
+import Time
+
+class User {
+    name <- "guest"
+
+    func greet(prefix) {
+        return prefix + name
+    }
+}
+
+async func pickName(candidate) {
+    Sleep(1)
+    return candidate?.name
+}
+
+async func doublePre(s) {
+    Sleep(1)
+    return s + s
+}
+
+async func greetSafe(candidate) {
+    return candidate?.greet(await doublePre("pre"))
+}
+
+r1 <- await pickName(null)
+Assert.Null(r1)
+
+u <- User()
+r2 <- await pickName(u)
+Assert.Equal("guest", r2)
+
+r3 <- await greetSafe(null)
+Assert.Null(r3)
+
+r4 <- await greetSafe(u)
+Assert.Equal("prepreguest", r4)
+
+PrintLine("safe member access async tests passed")

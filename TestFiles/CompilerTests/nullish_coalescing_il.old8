@@ -1,0 +1,45 @@
+// ?? 语义测试（IL 模式）
+
+// 1. 引用/动态值：null 回退、非 null 保留
+a <- null
+Assert.Equal("default", a ?? "default")
+b <- "value"
+Assert.Equal("value", b ?? "default")
+Assert.Equal(0, 0 ?? 42)
+Assert.Equal(false, false ?? true)
+Assert.Equal("", "" ?? "fallback")
+
+// 2. 非可空值类型左侧：右侧不可达
+func pickInt(v: int, fallback: int) -> int {
+    return v ?? fallback
+}
+
+Assert.Equal(5, pickInt(5, 9))
+
+// 3. 短路：左侧非 null 时右侧不求值（除零会抛错）
+func explode() -> int {
+    tmp <- 1 / 0
+    return tmp
+}
+
+r <- 7 ?? explode()
+Assert.Equal(7, r)
+
+// 4. 链式与优先级
+c <- null
+Assert.Equal("c", c ?? null ?? "c")
+Assert.Equal(false, null ?? true && false)
+
+// 5. 可空注解（int?）局部变量的 null 与有值两条路径
+// 注：IL 下形参的字面 `int?` 会被擦成非可空 int（既有缺口，见 changes/Todo.md），
+// 因此这里覆盖槽位为 object 的局部变量路径。
+x:int? <- null
+Assert.Equal(42, x ?? 42)
+y:int? <- 5
+Assert.Equal(5, y ?? 42)
+
+// 6. 可空局部参与的混合类型合并
+z <- x ?? "fallback"
+Assert.Equal("fallback", z)
+
+PrintLine("nullish coalescing IL tests passed")

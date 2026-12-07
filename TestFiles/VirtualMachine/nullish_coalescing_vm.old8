@@ -1,0 +1,45 @@
+// ?? 语义测试（VM 模式）
+
+// 1. 只有 null 才回退
+n <- null
+Assert.Equal("fallback", n ?? "fallback")
+Assert.Equal(false, false ?? true)
+Assert.Equal(0, 0 ?? 42)
+Assert.Equal("", "" ?? "fallback")
+
+// 2. 左侧只求值一次，右侧仅在 null 时求值一次
+counter <- [0]
+
+func bump() -> int {
+    counter[0] <- counter[0] + 1
+    return counter[0]
+}
+
+v1 <- bump() ?? 99
+Assert.Equal(1, counter[0])
+Assert.Equal(1, v1)
+
+v3 <- null ?? bump()
+Assert.Equal(2, counter[0])
+Assert.Equal(2, v3)
+
+// 3. 短路：左侧非 null 时右侧不求值
+func explode() -> int {
+    x <- 1 / 0
+    return x
+}
+
+v4 <- 7 ?? explode()
+Assert.Equal(7, v4)
+
+// 4. 链式与优先级
+Assert.Equal("c", null ?? null ?? "c")
+Assert.Equal(false, null ?? true && false)
+
+// 5. 可空注解的两条路径
+x:int? <- null
+Assert.Equal(42, x ?? 42)
+y:int? <- 5
+Assert.Equal(5, y ?? 42)
+
+PrintLine("nullish coalescing VM tests passed")

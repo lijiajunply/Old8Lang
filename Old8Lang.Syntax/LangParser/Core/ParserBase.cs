@@ -108,6 +108,25 @@ public abstract class ParserBase(ParserContext context)
     }
 
     /// <summary>
+    /// 在已解析节点的位置创建语法错误（用于需要回溯到左值中部定位的场景）
+    /// </summary>
+    /// <param name="position">错误位置</param>
+    /// <param name="tokenValue">错误位置的令牌值</param>
+    /// <param name="message">错误消息</param>
+    /// <returns>语法错误对象</returns>
+    protected SyntaxError CreateSyntaxError(SourcePosition position, string? tokenValue, string message)
+    {
+        var context = GetSourceContextWindow(position.Line);
+        return new SyntaxError(
+            tokenValue,
+            position.Line,
+            position.Column,
+            Context.FileName,
+            message,
+            context);
+    }
+
+    /// <summary>
     /// 创建源代码位置信息
     /// </summary>
     /// <param name="token">令牌</param>

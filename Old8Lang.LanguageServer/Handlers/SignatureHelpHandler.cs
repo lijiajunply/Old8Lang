@@ -98,8 +98,8 @@ public class SignatureHelpHandler(DocumentManager documentManager, WorkspaceInde
         var tokens = document.Tokens!;
         var nameIndex = call.NameTokenIndex;
 
-        // 成员方法调用（obj.method( / Class.staticMethod( / this.method( / super.method(）
-        if (nameIndex > 1 && tokens[nameIndex - 1].Type == LangTokenType.Dot)
+        // 成员方法调用（obj.method( / obj?.method( / Class.staticMethod( / this.method( / super.method(）
+        if (nameIndex > 1 && tokens[nameIndex - 1].Type is LangTokenType.Dot or LangTokenType.QuestionDot)
         {
             var analyzer = new MemberChainAnalyzer(document, new Position(call.Line - 1, call.Column), workspaceIndex);
             var chain = analyzer.AnalyzeChainAtDotIndex(nameIndex - 1);

@@ -737,16 +737,61 @@ internal sealed class AsyncExpressionAwaitLowerer(bool isAsyncGenerator)
 
     private LangExpression LowerOperation(Operation op, List<IOldLangTree> prefix)
     {
-        // 成员访问 / 方法调用：右侧是成员名或方法调用节点，不能把右侧整体提升为独立变量
-        if (op.Opera == LangTokenType.Dot)
+        // 空值合并：右侧含 await 时，右侧只能在左侧为 null 时求值。
+        // 把右侧的 await 与前置求值提升放进 isnull 分支，保持短路、求值顺序与单次求值；
+        // 左侧非 null 时分支不执行，?? 本身仍按语言 null 身份判断并返回左侧。
+        // 纯标识符也必须存快照：右侧 await 期间绑定可能被改写，最终 ?? 不能再次读取该绑定。
+        if (op.Opera == LangTokenType.NullishCoalescing &&
+            op.Left is not null && op.Right is not null && ContainsAwait(op.Right))
+        {
+            var loweredLeft = LowerExpression(op.Left, prefix, hoistDirectAwait: true);
+            if (op.Left is LangId || !IsPureIdentifier(loweredLeft))
+            {
+                loweredLeft = HoistToTemp(loweredLeft, prefix);
+            }
+
+            var rightStmts = new List<IOldLangTree>();
+            var loweredRight = LowerExpression(op.Right, rightStmts, hoistDirectAwait: true);
+            var isNull = new Operation(null, LangTokenType.NullIdentityCheck, loweredLeft, op.Position);
+            prefix.Add(new IfStatement(
+                new IfChild(isNull, new BlockStatement(rightStmts, op.Position), op.Position),
+                [],
+                null,
+                op.Position));
+            return new Operation(loweredLeft, op.Opera, loweredRight, op.Position);
+        }
+
+        // 成员访问 / 方法调用：右侧是成员名或方法调用节点，不能把右侧整体提升为独立变量。
+        // ?. 与 . 结构相同，非空分支的实参 await 仍需正常下沉。
+        if (op.Opera is LangTokenType.Dot or LangTokenType.QuestionDot)
         {
             var rightHasAwait = ContainsAwait(op.Right);
             var loweredLeft = op.Left is not null
                 ? LowerExpression(op.Left, prefix, hoistDirectAwait: true)
                 : null;
-            if (rightHasAwait && loweredLeft is not null && !IsPureIdentifier(loweredLeft))
+            // ?. 右侧含 await 时接收者必须存快照：实参求值期间绑定可能被改写，
+            // 最终访问不能再次读取该绑定（纯标识符也要提升）。
+            if (rightHasAwait && loweredLeft is not null &&
+                (!IsPureIdentifier(loweredLeft) ||
+                 (op.Opera == LangTokenType.QuestionDot && op.Left is LangId)))
             {
                 loweredLeft = HoistToTemp(loweredLeft, prefix);
+            }
+
+            // ?. 右侧实参中的 await 只能在接收者非空时求值：
+            // 把右侧提升放进接收者非空分支，?. 本身继续提供空短路。
+            if (op.Opera == LangTokenType.QuestionDot && rightHasAwait &&
+                loweredLeft is not null && op.Right is not null)
+            {
+                var safeRightStmts = new List<IOldLangTree>();
+                var loweredSafeRight = LowerExpression(op.Right, safeRightStmts, hoistDirectAwait: false);
+                var isNull = new Operation(null, LangTokenType.NullIdentityCheck, loweredLeft, op.Position);
+                prefix.Add(new IfStatement(
+                    new IfChild(isNull, new BlockStatement([], op.Position), op.Position),
+                    [],
+                    new BlockStatement(safeRightStmts, op.Position),
+                    op.Position));
+                return new Operation(loweredLeft, op.Opera, loweredSafeRight, op.Position);
             }
 
             var loweredRight = op.Right is not null

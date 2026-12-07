@@ -1,0 +1,72 @@
+// ?? / ?. 左侧/接收者快照：右侧 await 或实参求值时绑定被改写
+// 回归：降级器曾对纯标识符不存快照，最终 ??/?. 再次读取绑定，拿到改写后的值。
+
+g <- null
+
+async func setG() {
+    g <- "changed"
+    return "fallback"
+}
+
+async func coalesceGlobal() {
+    return g ?? await setG()
+}
+
+// 1. ?? 左侧只读一次：右侧 await 把 g 改成非 null，结果仍取右侧值
+r1 <- await coalesceGlobal()
+Assert.Equal("fallback", r1)
+Assert.Equal("changed", g)
+
+// 2. 左侧非 null 时右侧完全不执行
+keep <- "value"
+
+async func explode() {
+    x <- 1 / 0
+    return x
+}
+
+async func pickKeep() {
+    return keep ?? await explode()
+}
+
+r2 <- await pickKeep()
+Assert.Equal("value", r2)
+
+class User {
+    func greet(a) {
+        return "user" + a
+    }
+}
+
+target <- User()
+
+async func wipeTarget(tag) {
+    target <- null
+    return tag
+}
+
+async func callTarget() {
+    return target?.greet(await wipeTarget("!"))
+}
+
+// 3. ?. 接收者先求值一次：实参 await 把 target 清空，调用仍使用原接收者
+r3 <- await callTarget()
+Assert.Equal("user!", r3)
+Assert.Equal(null, target)
+
+target2 <- User()
+
+async func wipeTarget2(tag) {
+    target2 <- null
+    return tag
+}
+
+async func combined() {
+    return target2?.greet(await wipeTarget2("?")) ?? "none"
+}
+
+// 4. ?. 与 ?? 组合：?. 的接收者快照后，?? 左侧同样只取该结果
+r4 <- await combined()
+Assert.Equal("user?", r4)
+
+PrintLine("async await snapshot tests passed")

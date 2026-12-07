@@ -210,6 +210,8 @@ public class SemanticTokensHandler(DocumentManager documentManager) : SemanticTo
             case LangTokenType.Xor:
             case LangTokenType.Wavy:        // ~
             case LangTokenType.Dot:
+            case LangTokenType.QuestionDot:
+            case LangTokenType.NullishCoalescing:
             case LangTokenType.Arrow:
                 return (Array.IndexOf(TokenTypes, SemanticTokenType.Operator), modifiers.ToArray());
 

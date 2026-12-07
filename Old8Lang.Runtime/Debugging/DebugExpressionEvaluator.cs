@@ -227,6 +227,8 @@ public sealed class DebugExpressionEvaluator
             }
             case LangTokenType.Dot:
                 return EvaluateMember(operation, provider);
+            case LangTokenType.QuestionDot:
+                return EvaluateSafeMember(operation, provider);
             case LangTokenType.Is:
                 return EvaluateIsType(operation, provider, negate: false);
             case LangTokenType.IsNot:
@@ -248,25 +250,39 @@ public sealed class DebugExpressionEvaluator
 
     private object? EvaluateMember(Operation operation, IDebugVariableProvider provider)
     {
+        var target = Evaluate(operation.Left!, provider);
+        return EvaluateMemberAccess(target, operation, provider);
+    }
+
+    private object? EvaluateSafeMember(Operation operation, IDebugVariableProvider provider)
+    {
+        var target = Evaluate(operation.Left!, provider);
+        if (target is null)
+        {
+            return null;
+        }
+
+        return EvaluateMemberAccess(target, operation, provider);
+    }
+
+    private object? EvaluateMemberAccess(object? target, Operation operation, IDebugVariableProvider provider)
+    {
         // 解析器可能把 s.Method(args) 解析成 Operation(s, Dot, Call/CallExpression)，
         // 也可能解析成 FunctionCall(Operation(s, Dot, Method))，两种形态都要支持。
         if (operation.Right is FunctionCallExpression { FunctionExpression: LangId method } functionCall)
         {
-            var target = Evaluate(operation.Left!, provider);
             var arguments = EvaluateElements(functionCall.Arguments, provider);
             return InvokeMethod(target, method.IdName, arguments);
         }
 
         if (operation.Right is CallExpression callExpression)
         {
-            var target = Evaluate(operation.Left!, provider);
             var arguments = EvaluateElements(callExpression.Arguments, provider);
             return InvokeMethod(target, callExpression.Id.IdName, arguments);
         }
 
         if (operation.Right is LangId member)
         {
-            var target = Evaluate(operation.Left!, provider);
             if (provider.TryGetMember(target, member.IdName, out var value))
             {
                 return value;
@@ -295,6 +311,23 @@ public sealed class DebugExpressionEvaluator
         if (call.NamedArguments is { Count: > 0 })
         {
             throw new DebugEvaluationException("调试求值不支持命名参数");
+        }
+
+        // 安全调用：接收者为 null 时实参不参与求值
+        if (call.FunctionExpression is Operation { Opera: LangTokenType.QuestionDot } safeMember)
+        {
+            var target = Evaluate(safeMember.Left!, provider);
+            if (target is null)
+            {
+                return null;
+            }
+
+            if (safeMember.Right is LangId safeMethod)
+            {
+                return InvokeMethod(target, safeMethod.IdName, EvaluateElements(call.Arguments, provider));
+            }
+
+            throw new DebugEvaluationException("安全成员调用只支持 '对象?.方法(...)' 形式");
         }
 
         var arguments = new List<object?>(call.Arguments.Count);

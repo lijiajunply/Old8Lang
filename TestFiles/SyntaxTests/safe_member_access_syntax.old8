@@ -1,0 +1,45 @@
+// ?. 安全成员访问语法测试（仅解析）
+// 覆盖：属性/方法/带参方法、链式安全访问、与普通访问混用、与 ?? 及三元组合、可空注解相邻。
+
+class User {
+    name <- "guest"
+
+    func getName() {
+        return name
+    }
+
+    func greet(prefix) {
+        return prefix + name
+    }
+}
+
+a <- null
+user <- User()
+
+// 1. 基本属性与方法
+x1 <- a?.name
+x2 <- a?.getName()
+x3 <- a?.greet("hi ")
+
+// 2. 每次访问独立保护：a?.b?.c 与 a?.b.c 均可解析
+x4 <- user?.name
+x5 <- user?.getName()?.ToString()
+x6 <- user?.getName().ToString()
+
+// 3. 括号改变分组
+x7 <- (a?.name) ?? "fallback"
+
+// 4. 与空值合并、三元组合
+flag <- true
+x8 <- a?.name ?? "default"
+x9 <- flag ? a?.name : null
+
+// 5. 可空注解与安全访问相邻
+v:int? <- null
+x10 <- v
+x11 <- v ?? 1
+
+// 6. 普通成员访问与三元不受影响
+y <- flag ? user.name : "none"
+
+PrintLine("safe member access syntax ok")

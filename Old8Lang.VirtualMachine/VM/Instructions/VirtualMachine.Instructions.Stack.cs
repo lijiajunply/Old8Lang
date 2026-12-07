@@ -1,4 +1,5 @@
 using Old8Lang.AST.Expression.Intermediates;
+using Old8Lang.AST.Expression.Value;
 using Old8Lang.Bytecode.Closures;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Error;
@@ -131,6 +132,15 @@ public partial class VirtualMachine
 
             case OpCode.Swap:
                 Stack.Swap();
+                break;
+
+            case OpCode.IsNull:
+            {
+                // 语言 null 身份判定：按表示判断，不经过 Equal/_eq 重载
+                var value = Stack.Pop();
+                Stack.PushBool(value.IsNull ||
+                               (value.Kind == VmValueKind.Object && value.AsObject is NullLangValue));
+            }
                 break;
 
             case OpCode.EnsureNotDeleted:

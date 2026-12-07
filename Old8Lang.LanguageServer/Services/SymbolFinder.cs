@@ -59,8 +59,8 @@ public class SymbolFinder
 
         var symbolName = token.Value;
 
-        // 1. 成员访问（obj.member、this.member、super.member、ClassName.staticMember、a.b.c）
-        if (tokenIndex > 0 && document.Tokens[tokenIndex - 1].Type == LangTokenType.Dot)
+        // 1. 成员访问（obj.member、obj?.member、this.member、super.member、ClassName.staticMember、a.b.c）
+        if (tokenIndex > 0 && document.Tokens[tokenIndex - 1].Type is LangTokenType.Dot or LangTokenType.QuestionDot)
         {
             var chainAnalyzer = new MemberChainAnalyzer(
                 document,
@@ -227,7 +227,7 @@ public class SymbolFinder
                 continue;
             }
 
-            var isMemberAccess = i > 0 && document.Tokens[i - 1].Type == LangTokenType.Dot;
+            var isMemberAccess = i > 0 && document.Tokens[i - 1].Type is LangTokenType.Dot or LangTokenType.QuestionDot;
 
             // 类成员（方法/属性/字段/枚举成员）
             if (targetSymbol.Kind is SymbolKind.Method or SymbolKind.Property or SymbolKind.Field or SymbolKind.EnumMember)

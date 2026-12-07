@@ -444,6 +444,9 @@ public enum OpCode : byte
     /// <summary>删除捕获或全局变量 (操作数: 变量名)</summary>
     DeleteGlobal = 0xF4,
 
+    /// <summary>语言空值身份判断: a → (a 是 null)；不经过 Equal/_eq 重载</summary>
+    IsNull = 0xF5,
+
     /// <summary>打印调试信息 (操作数: messageIndex)</summary>
     DebugPrint = 0xF0,
 

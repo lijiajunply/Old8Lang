@@ -399,6 +399,25 @@ public partial class TypeInferenceVisitor
 
     public Type? VisitOperation(Operation node)
     {
+        // 内部 null 身份判定（异步降级器生成）：结果固定为 bool
+        if (node.Opera == LangTokenType.NullIdentityCheck)
+        {
+            return typeof(bool);
+        }
+
+        // ?. 安全成员访问：接收者按物理槽位确定有效类型；object 槽位走动态访问，
+        // 成员结果按共享规则转换（值类型装箱为 object，引用类型保留）。
+        if (node.Opera == LangTokenType.QuestionDot)
+        {
+            var leftInferred = node.Left?.Accept(new TypeInferenceVisitor(local));
+            var effectiveLeft = NullishCoalescingTypeRules.ComputeEffectiveOperandType(node.Left, local, leftInferred);
+            var memberType = effectiveLeft == typeof(object)
+                ? typeof(object)
+                : VisitOperation(new Operation(node.Left, LangTokenType.Dot,
+                    CallSyntaxAdapter.Normalize(node.Right), node.Position));
+            return SafeMemberAccessTypeRules.ComputeResultType(memberType);
+        }
+
         var right = node.Opera == LangTokenType.Dot ? CallSyntaxAdapter.Normalize(node.Right) : node.Right;
 
         // 同一个方法 AST 会被多个泛型函数/泛型类特化复用；缓存按 LocalManager 隔离，避免跨特化污染。
@@ -668,8 +687,11 @@ public partial class TypeInferenceVisitor
         // 处理空值合并运算符 ??
         if (node.Opera == LangTokenType.NullishCoalescing)
         {
-            // 空值合并运算符返回左操作数的类型，如果左操作数是null则返回右操作数的类型
-            return leftType ?? rightType;
+            // 与 IL 发射共用同一规则，避免两份逻辑漂移；
+            // `int?` 注解被擦除为 object 槽位，需按物理槽位推导有效类型。
+            var effectiveLeft = NullishCoalescingTypeRules.ComputeEffectiveOperandType(node.Left, local, leftType);
+            var effectiveRight = NullishCoalescingTypeRules.ComputeEffectiveOperandType(node.Right, local, rightType);
+            return NullishCoalescingTypeRules.ComputeResultType(effectiveLeft, effectiveRight);
         }
 
         // 处理类型转换运算符 as

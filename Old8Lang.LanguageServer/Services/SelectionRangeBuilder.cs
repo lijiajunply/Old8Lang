@@ -319,7 +319,7 @@ public static class SelectionRangeBuilder
         return type is LangTokenType.Plus or LangTokenType.Minus or LangTokenType.Star
             or LangTokenType.Slash or LangTokenType.Percent or LangTokenType.Caret
             or LangTokenType.Ampersand or LangTokenType.Pipe or LangTokenType.Comma
-            or LangTokenType.Dot or LangTokenType.Colon or LangTokenType.Question
+            or LangTokenType.Dot or LangTokenType.QuestionDot or LangTokenType.Colon or LangTokenType.Question
             or LangTokenType.Assignment or LangTokenType.Equals or LangTokenType.LessThan
             or LangTokenType.GreaterThan or LangTokenType.LessThanEquals
             or LangTokenType.GreaterThanEquals or LangTokenType.NotEquals
@@ -330,8 +330,8 @@ public static class SelectionRangeBuilder
     private static bool ContinuesBefore(LangTokenType type)
     {
         return type is LangTokenType.Else or LangTokenType.Elif or LangTokenType.Catch
-            or LangTokenType.Finally or LangTokenType.Dot or LangTokenType.And
-            or LangTokenType.Or;
+            or LangTokenType.Finally or LangTokenType.Dot or LangTokenType.QuestionDot
+            or LangTokenType.And or LangTokenType.Or;
     }
 
     private static bool TryGetMatchingOpen(LangTokenType type, out LangTokenType close)

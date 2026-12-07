@@ -1,0 +1,25 @@
+// ?? 语法解析测试（只检查可解析）
+
+a <- null
+b <- "default"
+r1 <- a ?? b
+r2 <- a ?? b ?? "fallback"
+r3 <- null ?? true && false
+r4 <- true ? null ?? 1 : 2
+r5 <- (a ?? b) ?? "x"
+
+x:int? <- null
+r6 <- x ?? 42
+
+func pick(v:int?, fallback:int) -> int {
+    return v ?? fallback
+}
+
+r7 <- pick(null, 7)
+PrintLine(r1)
+PrintLine(r2)
+PrintLine(r3)
+PrintLine(r4)
+PrintLine(r5)
+PrintLine(r6)
+PrintLine(r7)

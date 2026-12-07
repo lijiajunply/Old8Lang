@@ -58,6 +58,8 @@ public partial class Operation(
             return "!=";
         if (Opera == LangTokenType.Dot)
             return ".";
+        if (Opera == LangTokenType.QuestionDot)
+            return "?.";
         if (Opera == LangTokenType.Percent)
             return "%";
         if (Opera == LangTokenType.LessThanEquals)
@@ -82,6 +84,8 @@ public partial class Operation(
             return "??";
         if (Opera == LangTokenType.Not)
             return "not";
+        if (Opera == LangTokenType.NullIdentityCheck)
+            return "isnull";
         return "";
     }
 

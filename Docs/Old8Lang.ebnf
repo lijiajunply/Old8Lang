@@ -272,7 +272,8 @@ expression = ternaryExpression ;
 (* 下面这条链与 ExpressionParser 的实际解析层次一致（越靠后结合越松） *)
 ternaryExpression = nullishCoalescingExpression ( "?" expression ":" expression )? ;
 
-nullishCoalescingExpression = logicalExpression ( "??" logicalExpression )? ;
+(* 左结合：a ?? b ?? c 解析为 (a ?? b) ?? c *)
+nullishCoalescingExpression = logicalExpression ( "??" logicalExpression )* ;
 
 (* and / xor / or 同级、左结合 *)
 logicalExpression = comparisonExpression
@@ -298,8 +299,9 @@ unaryExpression = ( "not" | "-" | "!" ) unaryExpression
 
 powerExpression = memberAccessExpression ( "^" unaryExpression )? ;
 
-(* "." 后的成员/属性名不能是 "_"；普通字典键仍用 d["_"] 访问 *)
-memberAccessExpression = primaryExpression ( "." identifier )* ;
+(* "." 与 "?." 后的成员/属性名不能是 "_"；普通字典键仍用 d["_"] 访问。
+   "?." 只保护紧随的一次成员访问，a?.b.c 等价于 (a?.b).c *)
+memberAccessExpression = primaryExpression ( ( "." | "?." ) identifier )* ;
 
 primaryExpression = literal
                   | identifier

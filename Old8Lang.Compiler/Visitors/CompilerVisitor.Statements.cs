@@ -1579,8 +1579,10 @@ public partial class CompilerVisitor
                     return null;
                 }
 
-                // 对于非字典类型，按原来的方式加载
-                listItem.Key.Accept(this);
+                // 对于非字典类型，按原来的方式加载。
+                // 索引必须与读取路径一致地转成 int：?. 的值类型结果是装箱 object，
+                // 直接把 object 当原生索引会把引用位错当整数，运行期越界。
+                listItem.EmitIntIndex(ilGenerator, local);
                 node.Value.Accept(this);
 
                 if (listType == typeof(string))

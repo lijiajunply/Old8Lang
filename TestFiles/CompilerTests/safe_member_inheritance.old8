@@ -1,0 +1,25 @@
+// ?. 与 this/super 组合：继承场景下 super?. 必须调用父类实现，this?. 保持动态分派
+class Animal {
+    func speak() -> string {
+        return "A"
+    }
+}
+
+class Dog extends Animal {
+    func speak() -> string {
+        return "B"
+    }
+
+    func callParent() -> string {
+        return super?.speak()
+    }
+
+    func callSelf() -> string {
+        return this?.speak()
+    }
+}
+
+d <- Dog()
+Assert.Equal("B", d.callSelf())
+Assert.Equal("A", d.callParent())
+PrintLine(d.callSelf() + d.callParent())

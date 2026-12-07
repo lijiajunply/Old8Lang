@@ -628,8 +628,11 @@ public partial class StatementParser(
                     return new FuncRunStatement(expr, expr.Position);
                 }
 
-                // 如果是成员方法调用（Operation，且操作符为 Dot，右侧为 CallExpression），返回 FuncRunStatement
-                if (expr is Operation { Opera: LangTokenType.Dot, Right: CallExpression } operation)
+                // 如果是成员方法调用（Operation，且操作符为 Dot/?.，右侧为 CallExpression），返回 FuncRunStatement
+                if (expr is Operation
+                    {
+                        Opera: LangTokenType.Dot or LangTokenType.QuestionDot, Right: CallExpression
+                    } operation)
                     // 检查右侧是否是函数调用（CallExpression）
                 {
                     return new FuncRunStatement(operation, expr.Position);

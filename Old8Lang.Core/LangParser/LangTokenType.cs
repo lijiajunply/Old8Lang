@@ -116,6 +116,11 @@ public enum LangTokenType
     Question,
 
     /// <summary>
+    /// ?.
+    /// </summary>
+    QuestionDot,
+
+    /// <summary>
     /// !
     /// </summary>
     Exclamation,
@@ -465,7 +470,12 @@ public enum LangTokenType
     /// <summary>
     /// 预编译指令 - #endif
     /// </summary>
-    PreprocessorEndif
+    PreprocessorEndif,
+
+    /// <summary>
+    /// 内部运算符：按语言 null 身份判定（仅由异步 await 降级器生成，源码不产生该 token）
+    /// </summary>
+    NullIdentityCheck
 }
 
 public enum KeywordType

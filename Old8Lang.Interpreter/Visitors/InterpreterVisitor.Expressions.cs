@@ -52,6 +52,12 @@ public partial class InterpreterVisitor
     /// </summary>
     public LangValueType VisitOperation(Operation node)
     {
+        // 内部 null 身份判定（异步降级器生成）：按语言 null 表示判断，不经过相等重载
+        if (node.Opera == LangTokenType.NullIdentityCheck)
+        {
+            var operand = node.Right?.Accept(new InterpreterVisitor(manager));
+            return BoolLangValue.Create(operand is null or NullLangValue, node.Position);
+        }
 
         // 处理一元运算符
         if (node.Left is null)
@@ -82,7 +88,7 @@ public partial class InterpreterVisitor
         }
 
         // 处理this.id => dot_value
-        if (node.Opera == LangTokenType.Dot && node.Left is LangId { IdName: "this" } && node.Right is not null)
+        if (node.Opera is LangTokenType.Dot or LangTokenType.QuestionDot && node.Left is LangId { IdName: "this" } && node.Right is not null)
         {
             var thisValue = node.Left.Accept(this);
             if (thisValue is AnyLangValue anyValue)
@@ -123,11 +129,16 @@ public partial class InterpreterVisitor
             return BoolLangValue.Create(leftValue.Value || rightValue.Value, node.Position);
         }
 
-        // 处理点操作
-        if (node.Opera == LangTokenType.Dot)
+        // 处理点操作；?? 安全访问在接收者为 null 时直接返回 null，参数不参与求值
+        if (node.Opera is LangTokenType.Dot or LangTokenType.QuestionDot)
         {
             var dotRight = CallSyntaxAdapter.Normalize(node.Right);
             var dotLeftResult = node.Left.Accept(this);
+            if (node.Opera == LangTokenType.QuestionDot && dotLeftResult is null or NullLangValue)
+            {
+                return new NullLangValue(node.Position);
+            }
+
             if (dotLeftResult is AnyLangValue any)
             {
                 if (dotRight is Instance r1)
@@ -392,6 +403,17 @@ public partial class InterpreterVisitor
         // Set方法已经被修复，只在当前作用域中设置变量，不会修改外部变量
         var leftResult = node.Left.Accept(this);
 
+        // 空值合并：左侧只求值一次，仅当左侧是语言 null 时才求值右侧
+        if (node.Opera == LangTokenType.NullishCoalescing)
+        {
+            if (leftResult is NullLangValue or null)
+            {
+                return node.Right?.Accept(new InterpreterVisitor(manager)) ?? new NullLangValue(node.Position);
+            }
+
+            return leftResult;
+        }
+
         if (node.Opera == LangTokenType.As)
         {
             // 处理安全类型转换操作：left as right
@@ -513,18 +535,6 @@ public partial class InterpreterVisitor
         }
 
         var rightResult = node.Right?.Accept(new InterpreterVisitor(manager)) ?? throw new InvalidOperationError(node, "右操作数不能为空");
-
-        // 处理空值合并运算符 ??
-        if (node.Opera == LangTokenType.NullishCoalescing)
-        {
-            // 如果左侧结果为null或NullLangValue，则返回右侧结果，否则返回左侧结果
-            if (leftResult is NullLangValue or null)
-            {
-                return rightResult;
-            }
-
-            return leftResult;
-        }
 
         // left xor right
         if (leftResult is BoolLangValue boolLeft && rightResult is BoolLangValue boolRight &&

@@ -64,6 +64,7 @@ public partial class VirtualMachine
             case OpCode.LoadTrue:
             case OpCode.LoadFalse:
             case OpCode.Swap:
+            case OpCode.IsNull:
             case OpCode.RefreshLocalBinding:
             case OpCode.EnsureNotDeleted:
             case OpCode.DeleteLocal:

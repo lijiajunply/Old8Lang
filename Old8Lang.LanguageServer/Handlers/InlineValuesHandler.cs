@@ -111,12 +111,13 @@ public class InlineValuesHandler(
                 continue;
             }
 
-            // 处理简单成员读取表达式 `obj.prop` -> InlineValueEvaluatableExpression 或快照 InlineValueText
-            if (i > 1 && tokens[i - 1].Type == LangTokenType.Dot &&
+            // 处理简单成员读取表达式 `obj.prop` / `obj?.prop` -> InlineValueEvaluatableExpression 或快照 InlineValueText
+            if (i > 1 && tokens[i - 1].Type is LangTokenType.Dot or LangTokenType.QuestionDot &&
                 tokens[i - 2].Type is LangTokenType.Identifier or LangTokenType.This)
             {
                 var receiverToken = tokens[i - 2];
-                var exprText = $"{receiverToken.Value}.{token.Value}";
+                var accessOperator = tokens[i - 1].Type == LangTokenType.QuestionDot ? "?." : ".";
+                var exprText = $"{receiverToken.Value}{accessOperator}{token.Value}";
                 if (!emittedPerLine.Add((line, exprText)))
                 {
                     continue;

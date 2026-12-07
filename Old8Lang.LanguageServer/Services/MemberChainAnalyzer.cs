@@ -58,7 +58,7 @@ public class MemberChainAnalyzer(
     /// </summary>
     public MemberChainResult? AnalyzeChainAtDotIndex(int dotIndex)
     {
-        if (dotIndex < 0 || dotIndex >= tokens.Count || tokens[dotIndex].Type != LangTokenType.Dot)
+        if (dotIndex < 0 || dotIndex >= tokens.Count || !IsDotLike(tokens[dotIndex].Type))
         {
             return null;
         }
@@ -122,8 +122,8 @@ public class MemberChainAnalyzer(
             return -1;
         }
 
-        // 1. 光标就在点号上或紧跟在点号后面：obj.|
-        if (tokens[cursorTokenIndex].Type == LangTokenType.Dot && tokens[cursorTokenIndex].Line == line)
+        // 1. 光标就在点号上或紧跟在点号后面：obj.| / obj?.|
+        if (IsDotLike(tokens[cursorTokenIndex].Type) && tokens[cursorTokenIndex].Line == line)
         {
             return cursorTokenIndex;
         }
@@ -134,7 +134,7 @@ public class MemberChainAnalyzer(
             if (tokens[cursorTokenIndex].Type == LangTokenType.Identifier && cursorTokenIndex > 0)
             {
                 var prev = SkipTestMarkersBackward(cursorTokenIndex - 1);
-                if (prev >= 0 && tokens[prev].Type == LangTokenType.Dot && tokens[prev].Line == line)
+                if (prev >= 0 && IsDotLike(tokens[prev].Type) && tokens[prev].Line == line)
                 {
                     return prev;
                 }
@@ -143,7 +143,7 @@ public class MemberChainAnalyzer(
             if (IsTestMarkerToken(cursorTokenIndex))
             {
                 var prev = SkipTestMarkersBackward(cursorTokenIndex);
-                if (prev >= 0 && tokens[prev].Type == LangTokenType.Dot && tokens[prev].Line == line)
+                if (prev >= 0 && IsDotLike(tokens[prev].Type) && tokens[prev].Line == line)
                 {
                     return prev;
                 }
@@ -152,7 +152,7 @@ public class MemberChainAnalyzer(
             // 同行直接紧跟在点号后方的调用（如 obj.$1getValue()）
             for (int i = cursorTokenIndex; i >= 0 && tokens[i].Line == line; i--)
             {
-                if (tokens[i].Type == LangTokenType.Dot)
+                if (IsDotLike(tokens[i].Type))
                 {
                     return i;
                 }
@@ -162,7 +162,7 @@ public class MemberChainAnalyzer(
         // 3. 兼容带 $1 占位标记的历史补全测试（光标行号可能落在源码末尾之后）
         for (int i = cursorTokenIndex; i >= 1; i--)
         {
-            if (tokens[i].Type == LangTokenType.Dollar && tokens[i - 1].Type == LangTokenType.Dot)
+            if (tokens[i].Type == LangTokenType.Dollar && IsDotLike(tokens[i - 1].Type))
             {
                 return i - 1;
             }
@@ -249,7 +249,7 @@ public class MemberChainAnalyzer(
             if (token.Type is LangTokenType.Identifier or LangTokenType.This or LangTokenType.Super)
             {
                 var prevIndex = SkipTestMarkersBackward(currentIndex);
-                if (prevIndex < 0 || tokens[prevIndex].Type != LangTokenType.Dot)
+                if (prevIndex < 0 || !IsDotLike(tokens[prevIndex].Type))
                 {
                     return chainTokens;
                 }
@@ -265,6 +265,7 @@ public class MemberChainAnalyzer(
             or LangTokenType.This
             or LangTokenType.Super
             or LangTokenType.Dot
+            or LangTokenType.QuestionDot
             or LangTokenType.LeftParen
             or LangTokenType.RightParen
             or LangTokenType.Comma
@@ -273,6 +274,9 @@ public class MemberChainAnalyzer(
             or LangTokenType.True
             or LangTokenType.False;
     }
+
+    private static bool IsDotLike(LangTokenType type) =>
+        type is LangTokenType.Dot or LangTokenType.QuestionDot;
 
     private MemberChainResult? InferChainType(List<LangToken> chainTokens, int scopeLine, int scopeColumn)
     {
@@ -371,7 +375,7 @@ public class MemberChainAnalyzer(
         while (i < chainTokens.Count)
         {
             var token = chainTokens[i];
-            if (token.Type == LangTokenType.Dot)
+            if (IsDotLike(token.Type))
             {
                 i++;
                 continue;

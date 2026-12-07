@@ -147,11 +147,50 @@
 
 ## IL 模式既有缺口
 
+- [ ] **IL 下函数局部变量与顶层 `int?` 变量同名时，顶层写 null 崩溃（2026-12-07 空值合并 P1 测试中发现）**
+  - **来源**：`changes/2026-12-07-空值合并与安全访问/` 的 IL 用例；**不含 `??` 的 6 行最小程序即可复现**，与本特性无关。
+  - **最小复现**：`func explode() -> int { x <- 1 / 0; return x }; x:int? <- null; PrintLine("B")` 在 `-il` 下运行期抛 `Old8Exception: Object reference not set to an instance of an object.`（位置指向 `x:int? <- null`），解释与 VM 正常。
+  - **机制判断**：`GlobalVariableAnalysis` 按名字把函数体中出现过的名字归为顶层全局；全局字段类型取函数内赋值 `x <- 1 / 0` 的 `int`（`int?` 注解在推断中被去问号），随后顶层 `x:int? <- null` 向 int 字段写 null 触发崩溃。函数内改名为 `tmp` 即通过。
+  - **影响**：IL 模式顶层可空注解变量若与任意函数局部变量同名，会被错误提升/定型。`??` 测试已通过改用不冲突的局部名隔离该既有缺陷。
+  - **待办**：全局分析应按作用域区分同名局部变量，并对 `?` 注解保留可空槽位；补最小回归。
+
+- [ ] **IL 模式下 `int?` 形参/返回值被擦成非可空 `int`，传 null 即崩溃（2026-12-07 空值合并 P1 测试中发现）**
+  - **来源**：`changes/2026-12-07-空值合并与安全访问/` 验证 `??` 的可空路径时发现；**不含 `??` 的代码同样复现**，与本特性无关。
+  - **现象**：`func idv(v: int?) -> int? { return v }; PrintLine(idv(null))` 在 `-il` 下运行期抛 `Old8Exception: Object reference not set to an instance of an object.`，解释与 VM 正常。`x:int? <- null` 顶层局部变量本身可正常声明与读取（槽位为 object），但函数形参与返回类型经 `TypeInferenceVisitor.VisitLangId` 的注解路径把 `int?` 去问号后返回 `typeof(int)`（`Old8Lang.Runtime/AST/Visitor/TypeInferenceVisitor.ExpressionsAndValues.cs` 约 169-172 行），导致参数槽位/返回转换按非可空 `int` 发射。
+  - **影响**：IL 模式可空注解仅对顶层/局部变量（object 槽位）有效；函数签名上的 `int?`/`string?`（除引用类型外）无法安全承接 null。`??` 已按物理槽位为这类局部变量做了兼容（`NullishCoalescingTypeRules`），但形参表示是独立缺口。
+  - **待办**：统一 `ResolveParameterType`/返回转换对 `?` 注解的降级规则（下沉为 object 或真实 `Nullable<T>`），并补 IL 可空形参 null/有值两路径回归。
+
+- [ ] **IL 异步函数内闭包写回的函数局部变量对 async 函数不可见（2026-12-07 `??`/`?.` 快照回归探针中发现）**
+  - **来源**：`changes/2026-12-07-空值合并与安全访问/` 构造「await 期间修改接收者」回归时的对照探针；**不含 `??`/`?.` 的代码同样复现**，与本特性无关。
+  - **现象**：async 函数内创建闭包并由闭包写回函数局部变量（同步调用、无嵌套 async）后，async 函数继续读取该局部，IL 得到 null/旧值，解释器与 VM 得到写回后的值（探针为 42）。async 状态机把局部提升为字段，闭包写回的目标与状态机字段不是同一存储。
+  - **影响**：IL 模式 async 函数与闭包共享局部变量时语义与另外两模式不一致；快照回归已改用全局变量/全局接收者构造，避开该缺口。
+  - **待办**：让异步状态机提升后的字段与闭包捕获存储统一（与上一条「IL 异步函数内闭包捕获局部编译失败」同属状态机捕获边界），补跨模式回归。
+
+- [ ] **IL 异步函数中「保存局部副本后 await，期间全局类实例被重绑定」触发 MoveNext NRE（2026-12-07 `??`/`?.` 快照回归探针中发现）**
+  - **来源**：`changes/2026-12-07-空值合并与安全访问/` 的对照探针；**不含 `??`/`?.` 同样复现**：`recv <- target; tmp <- await swap("!"); return recv.greet(tmp)`，其中 `swap` 在 await 内把全局 `target <- null`。
+  - **现象**：IL 运行期在 `MoveNext` 抛 `NullReferenceException`（`Old8Exception: Object reference not set to an instance of an object.`），解释器与 VM 正常返回 `user!`。仅在全局为类实例、await 期间被重绑定、且 await 前保存了局部副本时出现；快照回归已改用 `target?.greet(await wipeTarget(...))` 形式避开该组合。
+  - **影响**：IL 模式 async 中「局部持有类实例 + await 改写同名全局」不可用，属状态机字段提升/类型推断边界。
+  - **待办**：复查提升字段的类型与赋值路径（是否被推断为具体类并在重绑定后保存了失效引用），补最小回归。
+
+- [ ] **IL 中「顶层初始化为 null、函数内赋值 int」的全局参与 `??` 时在函数内 NRE（2026-12-07 `??` 探针中发现）**
+  - **来源**：`changes/2026-12-07-空值合并与安全访问/` 的 IL 探针；与「IL 下函数局部变量与顶层 `int?` 变量同名」同属 `GlobalVariableAnalysis` 全局定型问题，此处为独立表现。
+  - **现象**：全局初始化为 `null`、随后在某函数内赋 int 后，该全局被推断为 int 字段；在另一个函数内执行 `g ?? fallback` 运行期抛 NRE，顶层直接 `g ?? fallback` 正常；同一形状改用 string（`g <- "changed"`）在函数内正常。
+  - **影响**：IL 模式函数体内的 `??` 不能安全用于「null 起步、函数内改写为值类型」的全局；快照回归因此使用 string 型全局。
+  - **待办**：随全局作用域/可空性定型修复一并处理，补 int/string 两路径回归。
+
 - [ ] **带参数的静态类方法调用生成无效 IL（2026-12-07 弃元规则测试中发现）**
   - **来源**：`changes/2026-12-06-弃元与变量删除/` 验证具名函数弃元形参时，扩展到类方法发现。
   - **现象**：`class C { static func stat(a, b) { return b + 1 } }; PrintLine(C.stat(1, 2))` 在 `-il` 下报 `IL验证错误 [IL001]: 无效的IL代码: Common Language Runtime detected an invalid program`（CLR 在创建委托时检测到无效 IL）；完全不含 `_` 与 `del` 时同样失败，解释与 VM 均输出 3。既有的 `CompilerTests/15_class_declaration.old8` 中静态方法无参数且未实际调用，未覆盖此路径。
   - **影响**：IL 模式下带参数静态方法的弃元形参无法验证（实例方法的 `_` 形参在 IL 下已验证通过）。
   - **待办**：复查静态方法参数绑定与调用点的 IL 生成。
+
+## 解释器既有缺口
+
+- [ ] **解释模式下异步函数形参与外层同名变量共享绑定，调用后外层变量被改写（2026-12-07 安全成员访问 P2 异步用例中发现）**
+  - **来源**：`changes/2026-12-07-空值合并与安全访问/` 的 `TestFiles/InterpreterTests/safe_member_access_async.old8`；**不含 `?.`/`??` 的纯 `.` 版本同样复现**，与本特性无关。
+  - **最小复现**：`async func plainDot(u) { Sleep(1); return u.greet("hi ") }`（`import Time`），先 `try { await plainDot(null) } catch (e) { }`，随后 `PrintLine("outer u after call: " + u)` 输出 `null`，再 `await plainDot(u)` 抛 `AttributeError: 类型 'NullLangValue' 没有属性 'greet'`。`AsyncFuncLangValue.RunAsync` 的参数绑定写进了定义处的作用域管理器，而不是调用期的新作用域。
+  - **影响**：解释模式下，异步函数形参名与调用方/外层变量同名时会互相覆盖；第一个调用若传 null，外层变量随即变为 null。`?.` 异步用例已通过改用不同形参名隔离。
+  - **待办**：`RunAsync` 为每次调用创建独立作用域再绑定参数；补“异步形参不污染外层同名变量”的回归测试。
 
 ## IL/VM 对象解构（2026-12-07 弃元与变量删除开发中发现）
 
@@ -181,3 +220,10 @@
   - **来源**：`changes/2026-12-06-弃元与变量删除/` 验证只读变量删除保护时发现。
   - **现象**：`x : const <- 1; del x` 在 VM 字节码生成期被拒绝（与 IL 一致）；但 `x <- 2` 普通重赋值在运行期以「期望 var 类型不匹配: 期望 const」报错，而非专门的只读赋值诊断，与其他赋值类型错误难以区分。删除路径本身符合预期，记录该诊断差异待统一。
   - **待办**：为 VM 只读变量重赋值提供与解释器一致的明确诊断，并补回归。
+
+## 空值合并与安全访问审核中发现的其他问题（2026-12-07）
+
+- [ ] **`await` 调用 void 异步函数时三种模式的返回值不一致（既有差异）**
+  - **来源**：`changes/2026-12-07-空值合并与安全访问/` 修复审核缺陷时用 `??` 组合 void 异步调用发现。
+  - **现象**：`async func logIt(tag) { PrintLine(tag) }` 后写 `(await logIt("L")) ?? await tick("R")`：解释器与 VM 把 await 结果当成 `VoidLangValue`（不是语言 null），只输出 `L`；IL 把 void 结果视为 null，输出 `L` 与 `R`。
+  - **待办**：明确「await 一个无返回值异步函数」的语言语义（void 结果是否等同 null、能否参与 `??`），再统一三模式并补跨模式回归；在此之前不宣称 `??` 对 void await 结果跨模式一致。

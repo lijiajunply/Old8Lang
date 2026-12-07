@@ -15,14 +15,23 @@ public partial class BytecodeVisitor
     public Instruction? VisitOperation(Operation node)
     {
         MarkPosition(node);
-        // 特殊处理 Dot 运算符（成员访问和方法调用）
-        if (node.Opera == LangTokenType.Dot)
+        // 内部 null 身份判定（异步降级器生成，源码不产生）：按语言 null 身份判定
+        if (node.Opera == LangTokenType.NullIdentityCheck)
+        {
+            if (node.Right != null)
+                node.Right.Accept(this);
+            Emit(OpCode.IsNull);
+            return null;
+        }
+
+        // 特殊处理 Dot / ?. 运算符（成员访问和方法调用）
+        if (node.Opera is LangTokenType.Dot or LangTokenType.QuestionDot)
         {
             var dotRight = CallSyntaxAdapter.Normalize(node.Right);
             // 静态类 API（Task.Delay / Thread.Sleep / Assert.Equal ...）必须在访问左操作数之前拦截：
             // 解释器把这些静态类注册为全局对象，字节码模式没有对应对象，按普通成员访问走只会报
-            // “名称 'Task' 未定义”。
-            if (TryCompileStaticClassAccess(node))
+            // “名称 'Task' 未定义”。?. 不参与该拦截：静态类名不是可空接收者。
+            if (node.Opera == LangTokenType.Dot && TryCompileStaticClassAccess(node))
             {
                 return null;
             }
@@ -30,90 +39,37 @@ public partial class BytecodeVisitor
             // 检查是否是 super 表达式
             bool isSuperAccess = node.Left is SuperExpression;
 
-            // 生成左操作数代码（对象或super）
+            if (node.Opera == LangTokenType.Dot)
+            {
+                // 生成左操作数代码（对象或super）
+                if (node.Left != null)
+                    node.Left.Accept(this);
+
+                EmitDotAccessBody(dotRight, isSuperAccess);
+                return null;
+            }
+
+            // ?. 安全成员访问：接收者只求值一次，null 时结果为 null，实参不参与求值
             if (node.Left != null)
                 node.Left.Accept(this);
 
-            // 检查右操作数是否是方法调用（Instance）
-            if (dotRight is Instance instance)
-            {
-                // 这是方法调用：object.method(args) 或 super.method(args)
-                // 左操作数（对象或super）已经在栈上
+            // [recv] → [recv, bool]；null 判定用专用指令，不经过 Equal/_eq
+            Emit(OpCode.Dup);
+            Emit(OpCode.IsNull);
+            int nonNullJump = GetCurrentPosition();
+            Emit(OpCode.JumpIfFalse, -1);
 
-                // 生成所有参数的代码（位置参数在前，命名参数的值紧随其后）
-                foreach (var arg in instance.Ids)
-                {
-                    arg.Accept(this);
-                }
+            // 接收者为 null：丢弃接收者，结果为 null
+            Emit(OpCode.Pop);
+            Emit(OpCode.LoadNull);
+            int endJump = GetCurrentPosition();
+            Emit(OpCode.Jump, -1);
 
-                var namedCallArgs = instance.NamedArgs ?? [];
-                foreach (var namedArg in namedCallArgs)
-                {
-                    namedArg.Value.Accept(this);
-                }
-
-                string methodName = instance.Id.IdName;
-                int argCount = instance.Ids.Count + namedCallArgs.Count + 1; // +1 因为对象本身是第一个参数
-
-                if (isSuperAccess)
-                {
-                    // super.method(args) - 调用父类方法
-                    Emit(OpCode.CallSuperMethod, new object[] { argCount, methodName });
-                }
-                else if (namedCallArgs.Count > 0)
-                {
-                    Emit(OpCode.CallMethod,
-                        new object[] { argCount, methodName, namedCallArgs.Select(item => item.Name).ToArray() });
-                }
-                else
-                {
-                    // object.method(args) - 调用对象方法
-                    // 使用 CallMethod 指令，它会在对象的类中查找方法
-                    Emit(OpCode.CallMethod, new object[] { argCount, methodName });
-                }
-            }
-            else if (dotRight is LangId memberId)
-            {
-                // 这是字段访问：object.field 或 super.field
-                // 左操作数（对象或super）已经在栈上
-                string fieldName = memberId.IdName;
-
-                if (isSuperAccess)
-                {
-                    // super.field - 访问父类字段
-                    Emit(OpCode.GetSuperField, fieldName);
-                }
-                else
-                {
-                    // object.field - 访问普通字段
-                    Emit(OpCode.GetField, fieldName);
-                }
-            }
-            else if (dotRight is ClassMemberId classMemberId)
-            {
-                // 这是字段访问：object.field 或 super.field（字段带访问修饰符）
-                // 左操作数（对象或super）已经在栈上
-                string fieldName = classMemberId.IdName;
-
-                if (isSuperAccess)
-                {
-                    // super.field - 访问父类字段
-                    Emit(OpCode.GetSuperField, fieldName);
-                }
-                else
-                {
-                    // object.field - 访问普通字段
-                    Emit(OpCode.GetField, fieldName);
-                }
-            }
-            else
-            {
-                // 其他情况：生成右操作数代码
-                if (dotRight != null)
-                    dotRight.Accept(this);
-                Emit(OpCode.Nop);
-            }
-
+            // 接收者非 null：执行与普通点访问相同的访问/调用；
+            // super 接收者必须走父类非虚调用，否则会错误命中子类 override
+            PatchJump(nonNullJump, GetCurrentPosition());
+            EmitDotAccessBody(dotRight, isSuperAccess);
+            PatchJump(endJump, GetCurrentPosition());
             return null;
         }
 
@@ -219,6 +175,30 @@ public partial class BytecodeVisitor
             return null;
         }
 
+        // 空值合并 ??：左侧只求值一次，仅当左侧是语言 null 时才求值右侧
+        if (node.Opera == LangTokenType.NullishCoalescing)
+        {
+            if (node.Left != null)
+                node.Left.Accept(this);
+
+            // [left] → [left, bool]；null 判定用专用指令，不经过 Equal/_eq
+            Emit(OpCode.Dup);
+            Emit(OpCode.IsNull);
+            int rightBranchJump = GetCurrentPosition();
+            Emit(OpCode.JumpIfTrue, -1);
+            int endJump = GetCurrentPosition();
+            Emit(OpCode.Jump, -1);
+
+            // 左侧为 null：丢弃左侧值，求值右侧
+            PatchJump(rightBranchJump, GetCurrentPosition());
+            Emit(OpCode.Pop);
+            if (node.Right != null)
+                node.Right.Accept(this);
+
+            PatchJump(endJump, GetCurrentPosition());
+            return null;
+        }
+
         // 检查是否是一元运算符
         bool isUnaryOperator = node.Opera == LangTokenType.Exclamation || // !
                                 node is { Opera: LangTokenType.Minus, Left: null }; // 一元负号
@@ -304,6 +284,92 @@ public partial class BytecodeVisitor
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// 发射点访问主体：接收者已在栈顶。?. 的非空分支与普通 . 共用该逻辑，
+    /// 实参只在这里发射，从而保证接收者为 null 时参数不参与求值。
+    /// </summary>
+    private void EmitDotAccessBody(LangExpression? dotRight, bool isSuperAccess)
+    {
+        // 检查右操作数是否是方法调用（Instance）
+        if (dotRight is Instance instance)
+        {
+            // 这是方法调用：object.method(args) 或 super.method(args)
+            // 左操作数（对象或super）已经在栈上
+
+            // 生成所有参数的代码（位置参数在前，命名参数的值紧随其后）
+            foreach (var arg in instance.Ids)
+            {
+                arg.Accept(this);
+            }
+
+            var namedCallArgs = instance.NamedArgs ?? [];
+            foreach (var namedArg in namedCallArgs)
+            {
+                namedArg.Value.Accept(this);
+            }
+
+            string methodName = instance.Id.IdName;
+            int argCount = instance.Ids.Count + namedCallArgs.Count + 1; // +1 因为对象本身是第一个参数
+
+            if (isSuperAccess)
+            {
+                // super.method(args) - 调用父类方法
+                Emit(OpCode.CallSuperMethod, new object[] { argCount, methodName });
+            }
+            else if (namedCallArgs.Count > 0)
+            {
+                Emit(OpCode.CallMethod,
+                    new object[] { argCount, methodName, namedCallArgs.Select(item => item.Name).ToArray() });
+            }
+            else
+            {
+                // object.method(args) - 调用对象方法
+                // 使用 CallMethod 指令，它会在对象的类中查找方法
+                Emit(OpCode.CallMethod, new object[] { argCount, methodName });
+            }
+        }
+        else if (dotRight is LangId memberId)
+        {
+            // 这是字段访问：object.field 或 super.field
+            // 左操作数（对象或super）已经在栈上
+            string fieldName = memberId.IdName;
+
+            if (isSuperAccess)
+            {
+                // super.field - 访问父类字段
+                Emit(OpCode.GetSuperField, fieldName);
+            }
+            else
+            {
+                // object.field - 访问普通字段
+                Emit(OpCode.GetField, fieldName);
+            }
+        }
+        else if (dotRight is ClassMemberId classMemberId)
+        {
+            // 这是字段访问：object.field 或 super.field（字段带访问修饰符）
+            // 左操作数（对象或super）已经在栈上
+            string fieldName = classMemberId.IdName;
+
+            if (isSuperAccess)
+            {
+                Emit(OpCode.GetSuperField, fieldName);
+            }
+            else
+            {
+                // object.field - 访问普通字段
+                Emit(OpCode.GetField, fieldName);
+            }
+        }
+        else
+        {
+            // 其他情况：生成右操作数代码
+            if (dotRight != null)
+                dotRight.Accept(this);
+            Emit(OpCode.Nop);
+        }
     }
 
     private static bool IsGuaranteedBoolExpression(LangExpression expr)

@@ -138,6 +138,7 @@ public partial class BytecodeVisitor(BytecodeCompiler compiler) : IBytecodeVisit
 
             case OpCode.Neg:
             case OpCode.Not:
+            case OpCode.IsNull:
                 // 弹出1个,压入1个,无变化
                 break;
 

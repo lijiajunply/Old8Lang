@@ -1,0 +1,11 @@
+// ?. 作为索引键：读写都必须按 int 处理装箱结果，不能把对象引用当原生索引
+class Box {
+    public val: int <- 1
+}
+
+b <- Box()
+arr <- [1, 2]
+arr[b?.val] <- 9
+Assert.Equal(9, arr[b?.val])
+Assert.Equal(9, arr[1])
+PrintLine(arr[b?.val])
