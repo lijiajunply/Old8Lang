@@ -331,6 +331,7 @@ public sealed record ModeExpectation
 {
     public required ExpectedOutcomeKind OutcomeKind { get; init; }
     public string? ExpectedStdout { get; init; }
+    public string? ExpectedStderr { get; init; }
     public IReadOnlyDictionary<string, ObservedValue> ExpectedGlobals { get; init; } = new Dictionary<string, ObservedValue>();
     public IReadOnlyDictionary<string, string> ExpectedFiles { get; init; } = new Dictionary<string, string>();
     public double? FloatTolerance { get; init; }
@@ -350,6 +351,7 @@ public sealed record ModeExpectation
 
     public bool HasAnySuccessObservation =>
         ExpectedStdout is not null ||
+        ExpectedStderr is not null ||
         ExpectedGlobals.Count > 0 ||
         ExpectedFiles.Count > 0 ||
         CustomVerifier is not null;
@@ -362,10 +364,12 @@ public sealed record ModeExpectation
         bool allowNaNEquality = false,
         bool distinguishNegativeZero = true,
         string? differenceDocAnchor = null,
-        Func<ModeExecutionResult, string?>? customVerifier = null) => new()
+        Func<ModeExecutionResult, string?>? customVerifier = null,
+        string? stderr = null) => new()
         {
             OutcomeKind = ExpectedOutcomeKind.Success,
             ExpectedStdout = stdout,
+            ExpectedStderr = stderr,
             ExpectedGlobals = globals ?? new Dictionary<string, ObservedValue>(),
             ExpectedFiles = files ?? new Dictionary<string, string>(),
             FloatTolerance = floatTolerance,

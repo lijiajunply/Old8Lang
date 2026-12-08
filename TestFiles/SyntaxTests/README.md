@@ -4,7 +4,7 @@ Old8Lang 项目（`o8package.json`）—— 运行时模式：`interpreter`。
 
 ## 内容
 
-- 用例数量：**88** 个 `.old8` 文件
+- 用例数量：**126** 个 `.old8` 文件（2026-12-08 运行器实测 126/126 通过）
 - 入口文件：`12_in_expression.old8`
 
 ## 运行
@@ -28,3 +28,4 @@ old8lang run <file.old8>    # 单文件，模式由 old8lang.runtime 决定
 ## 备注
 
 用例失败判定约定：文件**最后一行**含 `error` 表示期望失败。
+跨模式共享契约见 `TestFiles/Conformance/` 与 [TESTING_GUIDE §3.3](../../Docs/TESTING_GUIDE.md#33-共享文件契约与组合覆盖p4)。

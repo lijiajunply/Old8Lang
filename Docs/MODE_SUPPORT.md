@@ -541,6 +541,11 @@
 13. **Task 实例方法自 2026-10-10 起可用**：`Then` / `Catch` / `Finally` / `ContinueWith` 在
     `TaskLangValue` 上已实现；continuation 会切到 worker 虚拟机执行（`VMContext.CurrentVM` 是
     `[ThreadStatic]`，不能在线程池线程上复用当前 VM 的求值栈）。
+14. **`break` 退出 `try` 时不执行同级 `finally`（2026-12-08 实测）**：解释器与 IL 在 `break`
+    跳出循环时先执行 `try` 的 `finally`；VM 直接跳到循环外，`finally` 被跳过。P4 高风险交互
+    用例 `P4-HRI-002` 固定该差异：解释器/IL 输出 `break=23`，VM 输出 `break=22`。
+    `return`/`throw` 展开路径三模式一致；`continue` 路径未单独探测。已记入 `changes/Todo.md`，
+    Conformance 用例以 VM 模式覆写锁定现状。
 
 ---
 

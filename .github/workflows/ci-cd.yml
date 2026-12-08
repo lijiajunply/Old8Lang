@@ -56,6 +56,10 @@ jobs:
         id: vm
         working-directory: TestFiles
         run: bash run_vm_tests.sh
+      - name: Run shared file contracts
+        id: conformance
+        working-directory: TestFiles/Conformance
+        run: ./run_conformance_tests.sh
       - name: Write test report
         if: always()
         env:
@@ -64,9 +68,10 @@ jobs:
           INTERPRETER_RESULT: ${{ steps.interpreter.outcome }}
           IL_RESULT: ${{ steps.il.outcome }}
           VM_RESULT: ${{ steps.vm.outcome }}
+          CONFORMANCE_RESULT: ${{ steps.conformance.outcome }}
         run: |
-          mkdir -p Reports
-          report="Reports/$(TZ=Asia/Shanghai date +'%Y-%m-%d-%H-%M')-CI测试报告.md"
+          mkdir -p ci-artifacts
+          report="ci-artifacts/CI测试报告.md"
           {
             echo '# Tag release CI 测试报告'
             echo
@@ -77,6 +82,7 @@ jobs:
             echo "- 解释模式: ${INTERPRETER_RESULT:-not run}"
             echo "- IL 模式: ${IL_RESULT:-not run}"
             echo "- VM 模式: ${VM_RESULT:-not run}"
+            echo "- 共享文件契约: ${CONFORMANCE_RESULT:-not run}"
             echo
             echo '单元测试详情见 TRX 文件，各模式测试文件的运行结果见 Actions 日志。'
           } > "$report"
@@ -87,7 +93,7 @@ jobs:
           name: test-results
           path: |
             Old8Lang.Tests/TestResults/**/*.trx
-            Reports/*-CI测试报告.md
+            ci-artifacts/CI测试报告.md
 
   package:
     needs: test

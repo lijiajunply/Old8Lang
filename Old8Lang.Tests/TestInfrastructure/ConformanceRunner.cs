@@ -192,7 +192,7 @@ public sealed class ConformanceRunner
             }
         };
 
-    private static ModeEvaluationResult EvaluateSingleMode(
+    internal static ModeEvaluationResult EvaluateSingleMode(
         ExecutionMode mode,
         ModeExecutionResult execution,
         ModeExpectation expectation)
@@ -247,6 +247,12 @@ public sealed class ConformanceRunner
             !string.Equals(expectation.ExpectedStdout, execution.Stdout, StringComparison.Ordinal))
         {
             failures.Add($"stdout 不匹配。预期: \"{Escape(expectation.ExpectedStdout)}\"，实际: \"{Escape(execution.Stdout)}\"");
+        }
+
+        if (expectation.ExpectedStderr is not null &&
+            !string.Equals(expectation.ExpectedStderr, execution.Stderr, StringComparison.Ordinal))
+        {
+            failures.Add($"stderr 不匹配。预期: \"{Escape(expectation.ExpectedStderr)}\"，实际: \"{Escape(execution.Stderr)}\"");
         }
 
         foreach (var (varName, expectedVal) in expectation.ExpectedGlobals)

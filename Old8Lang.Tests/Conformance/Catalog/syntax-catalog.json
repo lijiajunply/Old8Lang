@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0",
   "generatedDate": "2026-12-08",
-  "phase": "P0",
+  "phase": "P2",
   "sources": [
     "Docs/Old8Lang.ebnf",
     "Docs/Old8Lang_Grammar.md",
@@ -21,10 +21,10 @@
       "ExceptionsResourcesAndAsync": 6,
       "ModulesExternAndTypes": 6
     },
-    "docConflictCount": 15,
-    "knownDefectLinkedCount": 16,
-    "mappedFeatures": 0,
-    "coverageStatus": "P0_Baseline_Pending"
+    "docConflictCount": 16,
+    "knownDefectLinkedCount": 20,
+    "mappedFeatures": 62,
+    "coverageStatus": "P2_Syntax_Mapped"
   },
   "entries": [
     {
@@ -52,8 +52,10 @@
       "knownDifferences": [],
       "knownDefects": [],
       "docConflicts": [],
-      "mappedCases": [],
-      "status": "Pending"
+      "mappedCases": [
+        "SYN-LEX-001-N1"
+      ],
+      "status": "Mapped"
     },
     {
       "id": "SYN-LEX-002",
@@ -81,8 +83,10 @@
       "docConflicts": [
         "Old8Lang.ebnf 注释 #4 声明不包含注释规则，语义以 Grammar.md §2.2 为准"
       ],
-      "mappedCases": [],
-      "status": "Pending"
+      "mappedCases": [
+        "SYN-LEX-002-N1"
+      ],
+      "status": "Mapped"
     },
     {
       "id": "SYN-LEX-003",
@@ -111,8 +115,11 @@
       "knownDifferences": [],
       "knownDefects": [],
       "docConflicts": [],
-      "mappedCases": [],
-      "status": "Pending"
+      "mappedCases": [
+        "SYN-LEX-003-E1",
+        "SYN-LEX-003-N1"
+      ],
+      "status": "Mapped"
     },
     {
       "id": "SYN-LEX-004",
@@ -147,8 +154,11 @@
       "docConflicts": [
         "Old8Lang.ebnf L459 INT 正则误含小数分支 /[0-9]*\\.[0-9]+/"
       ],
-      "mappedCases": [],
-      "status": "Pending"
+      "mappedCases": [
+        "SYN-LEX-004-E1",
+        "SYN-LEX-004-N1"
+      ],
+      "status": "Mapped"
     },
     {
       "id": "SYN-LEX-005",
@@ -178,8 +188,10 @@
       "knownDifferences": [],
       "knownDefects": [],
       "docConflicts": [],
-      "mappedCases": [],
-      "status": "Pending"
+      "mappedCases": [
+        "SYN-LEX-005-N1"
+      ],
+      "status": "Mapped"
     },
     {
       "id": "SYN-LEX-006",
@@ -205,8 +217,10 @@
       "knownDifferences": [],
       "knownDefects": [],
       "docConflicts": [],
-      "mappedCases": [],
-      "status": "Pending"
+      "mappedCases": [
+        "SYN-LEX-006-N1"
+      ],
+      "status": "Mapped"
     },
     {
       "id": "SYN-LEX-007",
@@ -235,8 +249,10 @@
       "knownDifferences": [],
       "knownDefects": [],
       "docConflicts": [],
-      "mappedCases": [],
-      "status": "Pending"
+      "mappedCases": [
+        "SYN-LEX-007-N1"
+      ],
+      "status": "Mapped"
     },
     {
       "id": "SYN-LEX-008",
@@ -264,8 +280,10 @@
       "docConflicts": [
         "Old8Lang.ebnf 未列出预编译指令产生式"
       ],
-      "mappedCases": [],
-      "status": "Pending"
+      "mappedCases": [
+        "SYN-LEX-008-N1"
+      ],
+      "status": "Mapped"
     },
     {
       "id": "SYN-OP-001",
@@ -300,8 +318,11 @@
         "Todo: 无类型标注的大整数乘法在 IL 模式结果与其他模式不一致"
       ],
       "docConflicts": [],
-      "mappedCases": [],
-      "status": "Pending"
+      "mappedCases": [
+        "SYN-OP-001-E1",
+        "SYN-OP-001-N1"
+      ],
+      "status": "Mapped"
     },
     {
       "id": "SYN-OP-002",
@@ -332,8 +353,10 @@
       "docConflicts": [
         "Old8Lang.ebnf KEYWORDS 含 isnot，comparisonExpression 写 \"is\" \"not\""
       ],
-      "mappedCases": [],
-      "status": "Pending"
+      "mappedCases": [
+        "SYN-OP-002-N1"
+      ],
+      "status": "Mapped"
     },
     {
       "id": "SYN-OP-003",
@@ -360,8 +383,10 @@
       "knownDifferences": [],
       "knownDefects": [],
       "docConflicts": [],
-      "mappedCases": [],
-      "status": "Pending"
+      "mappedCases": [
+        "SYN-OP-003-N1"
+      ],
+      "status": "Mapped"
     },
     {
       "id": "SYN-OP-004",
@@ -389,8 +414,10 @@
       "knownDifferences": [],
       "knownDefects": [],
       "docConflicts": [],
-      "mappedCases": [],
-      "status": "Pending"
+      "mappedCases": [
+        "SYN-OP-004-N1"
+      ],
+      "status": "Mapped"
     },
     {
       "id": "SYN-OP-005",
@@ -416,8 +443,10 @@
       "knownDifferences": [],
       "knownDefects": [],
       "docConflicts": [],
-      "mappedCases": [],
-      "status": "Pending"
+      "mappedCases": [
+        "SYN-OP-005-N1"
+      ],
+      "status": "Mapped"
     },
     {
       "id": "SYN-OP-006",
@@ -448,8 +477,10 @@
       "docConflicts": [
         "Old8Lang.ebnf OPERATORS 列表未列出 ??"
       ],
-      "mappedCases": [],
-      "status": "Pending"
+      "mappedCases": [
+        "SYN-OP-006-N1"
+      ],
+      "status": "Mapped"
     },
     {
       "id": "SYN-OP-007",
@@ -483,8 +514,10 @@
       "docConflicts": [
         "Old8Lang.ebnf OPERATORS 列表未列出 ?."
       ],
-      "mappedCases": [],
-      "status": "Pending"
+      "mappedCases": [
+        "SYN-OP-007-N1"
+      ],
+      "status": "Mapped"
     },
     {
       "id": "SYN-OP-008",
@@ -515,8 +548,11 @@
         "Todo: 新起一行以 [ 开头的语句会被解析为上一行的索引访问"
       ],
       "docConflicts": [],
-      "mappedCases": [],
-      "status": "Pending"
+      "mappedCases": [
+        "SYN-OP-008-E1",
+        "SYN-OP-008-N1"
+      ],
+      "status": "Mapped"
     },
     {
       "id": "SYN-OP-009",
@@ -548,8 +584,10 @@
       "docConflicts": [
         "Old8Lang.ebnf OPERATORS 列表未列出 |>"
       ],
-      "mappedCases": [],
-      "status": "Pending"
+      "mappedCases": [
+        "SYN-OP-009-N1"
+      ],
+      "status": "Mapped"
     },
     {
       "id": "SYN-COL-001",
@@ -581,8 +619,10 @@
       "knownDifferences": [],
       "knownDefects": [],
       "docConflicts": [],
-      "mappedCases": [],
-      "status": "Pending"
+      "mappedCases": [
+        "SYN-COL-001-N1"
+      ],
+      "status": "Mapped"
     },
     {
       "id": "SYN-COL-002",
@@ -610,8 +650,10 @@
       "knownDifferences": [],
       "knownDefects": [],
       "docConflicts": [],
-      "mappedCases": [],
-      "status": "Pending"
+      "mappedCases": [
+        "SYN-COL-002-N1"
+      ],
+      "status": "Mapped"
     },
     {
       "id": "SYN-COL-003",
@@ -639,8 +681,10 @@
       "knownDifferences": [],
       "knownDefects": [],
       "docConflicts": [],
-      "mappedCases": [],
-      "status": "Pending"
+      "mappedCases": [
+        "SYN-COL-003-N1"
+      ],
+      "status": "Mapped"
     },
     {
       "id": "SYN-COL-004",
@@ -668,8 +712,10 @@
       "knownDifferences": [],
       "knownDefects": [],
       "docConflicts": [],
-      "mappedCases": [],
-      "status": "Pending"
+      "mappedCases": [
+        "SYN-COL-004-N1"
+      ],
+      "status": "Mapped"
     },
     {
       "id": "SYN-COL-005",
@@ -698,8 +744,10 @@
       "knownDifferences": [],
       "knownDefects": [],
       "docConflicts": [],
-      "mappedCases": [],
-      "status": "Pending"
+      "mappedCases": [
+        "SYN-COL-005-N1"
+      ],
+      "status": "Mapped"
     },
     {
       "id": "SYN-COL-006",
@@ -730,8 +778,10 @@
       "docConflicts": [
         "Old8Lang.ebnf 注释提到对象解构但未给出独立产生式"
       ],
-      "mappedCases": [],
-      "status": "Pending"
+      "mappedCases": [
+        "SYN-COL-006-N1"
+      ],
+      "status": "Mapped"
     },
     {
       "id": "SYN-COL-007",
@@ -764,8 +814,11 @@
         "Todo: 无剩余捕获的旧数组/对象解构在 IL/VM 不检查 const，且 IL 对已定型局部写坏槽位"
       ],
       "docConflicts": [],
-      "mappedCases": [],
-      "status": "Pending"
+      "mappedCases": [
+        "SYN-COL-007-E1",
+        "SYN-COL-007-N1"
+      ],
+      "status": "Mapped"
     },
     {
       "id": "SYN-CTL-001",
@@ -801,8 +854,11 @@
         "Todo: VM 注解守卫异常被 catch 时污染调用方活动操作数栈"
       ],
       "docConflicts": [],
-      "mappedCases": [],
-      "status": "Pending"
+      "mappedCases": [
+        "SYN-CTL-001-E1",
+        "SYN-CTL-001-N1"
+      ],
+      "status": "Mapped"
     },
     {
       "id": "SYN-CTL-002",
@@ -837,8 +893,11 @@
         "Todo: IL/VM 外层 del 后闭包写回 null 仍按捕获注解拒绝"
       ],
       "docConflicts": [],
-      "mappedCases": [],
-      "status": "Pending"
+      "mappedCases": [
+        "SYN-CTL-002-E1",
+        "SYN-CTL-002-N1"
+      ],
+      "status": "Mapped"
     },
     {
       "id": "SYN-CTL-003",
@@ -865,8 +924,10 @@
       "knownDifferences": [],
       "knownDefects": [],
       "docConflicts": [],
-      "mappedCases": [],
-      "status": "Pending"
+      "mappedCases": [
+        "SYN-CTL-003-N1"
+      ],
+      "status": "Mapped"
     },
     {
       "id": "SYN-CTL-004",
@@ -894,8 +955,10 @@
       "knownDifferences": [],
       "knownDefects": [],
       "docConflicts": [],
-      "mappedCases": [],
-      "status": "Pending"
+      "mappedCases": [
+        "SYN-CTL-004-N1"
+      ],
+      "status": "Mapped"
     },
     {
       "id": "SYN-CTL-005",
@@ -924,8 +987,10 @@
       "knownDifferences": [],
       "knownDefects": [],
       "docConflicts": [],
-      "mappedCases": [],
-      "status": "Pending"
+      "mappedCases": [
+        "SYN-CTL-005-N1"
+      ],
+      "status": "Mapped"
     },
     {
       "id": "SYN-CTL-006",
@@ -954,8 +1019,10 @@
       "knownDifferences": [],
       "knownDefects": [],
       "docConflicts": [],
-      "mappedCases": [],
-      "status": "Pending"
+      "mappedCases": [
+        "SYN-CTL-006-N1"
+      ],
+      "status": "Mapped"
     },
     {
       "id": "SYN-CTL-007",
@@ -983,8 +1050,10 @@
       "knownDifferences": [],
       "knownDefects": [],
       "docConflicts": [],
-      "mappedCases": [],
-      "status": "Pending"
+      "mappedCases": [
+        "SYN-CTL-007-N1"
+      ],
+      "status": "Mapped"
     },
     {
       "id": "SYN-FN-001",
@@ -1022,8 +1091,11 @@
         "Todo: VM 1MB 默认线程深递归栈溢出边界 (需 16MB 专用线程/子进程)"
       ],
       "docConflicts": [],
-      "mappedCases": [],
-      "status": "Pending"
+      "mappedCases": [
+        "SYN-FN-001-E1",
+        "SYN-FN-001-N1"
+      ],
+      "status": "Mapped"
     },
     {
       "id": "SYN-FN-002",
@@ -1052,8 +1124,10 @@
       ],
       "knownDefects": [],
       "docConflicts": [],
-      "mappedCases": [],
-      "status": "Pending"
+      "mappedCases": [
+        "SYN-FN-002-N1"
+      ],
+      "status": "Mapped"
     },
     {
       "id": "SYN-FN-003",
@@ -1087,8 +1161,10 @@
         "Todo: IL 方法体内嵌套具名函数捕获 this 编译报错"
       ],
       "docConflicts": [],
-      "mappedCases": [],
-      "status": "Pending"
+      "mappedCases": [
+        "SYN-FN-003-N1"
+      ],
+      "status": "Mapped"
     },
     {
       "id": "SYN-FN-004",
@@ -1116,8 +1192,10 @@
       "knownDifferences": [],
       "knownDefects": [],
       "docConflicts": [],
-      "mappedCases": [],
-      "status": "Pending"
+      "mappedCases": [
+        "SYN-FN-004-N1"
+      ],
+      "status": "Mapped"
     },
     {
       "id": "SYN-FN-005",
@@ -1155,8 +1233,10 @@
       "docConflicts": [
         "Old8Lang.ebnf 注释 #7 称泛型仅解释器模式，与 MODE_SUPPORT §6 冲突"
       ],
-      "mappedCases": [],
-      "status": "Pending"
+      "mappedCases": [
+        "SYN-FN-005-N1"
+      ],
+      "status": "Mapped"
     },
     {
       "id": "SYN-FN-006",
@@ -1185,8 +1265,10 @@
       ],
       "knownDefects": [],
       "docConflicts": [],
-      "mappedCases": [],
-      "status": "Pending"
+      "mappedCases": [
+        "SYN-FN-006-N1"
+      ],
+      "status": "Mapped"
     },
     {
       "id": "SYN-OOP-001",
@@ -1227,8 +1309,13 @@
       "docConflicts": [
         "Old8Lang.ebnf accessModifier 缺少 protected/abstract，但 KEYWORDS 包含两者"
       ],
-      "mappedCases": [],
-      "status": "Pending"
+      "mappedCases": [
+        "SYN-OOP-001-E1",
+        "SYN-OOP-001-E2",
+        "SYN-OOP-001-E3",
+        "SYN-OOP-001-N1"
+      ],
+      "status": "Mapped"
     },
     {
       "id": "SYN-OOP-002",
@@ -1255,8 +1342,10 @@
       "knownDifferences": [],
       "knownDefects": [],
       "docConflicts": [],
-      "mappedCases": [],
-      "status": "Pending"
+      "mappedCases": [
+        "SYN-OOP-002-N1"
+      ],
+      "status": "Mapped"
     },
     {
       "id": "SYN-OOP-003",
@@ -1284,8 +1373,10 @@
       "knownDifferences": [],
       "knownDefects": [],
       "docConflicts": [],
-      "mappedCases": [],
-      "status": "Pending"
+      "mappedCases": [
+        "SYN-OOP-003-N1"
+      ],
+      "status": "Mapped"
     },
     {
       "id": "SYN-OOP-004",
@@ -1311,8 +1402,10 @@
       "knownDifferences": [],
       "knownDefects": [],
       "docConflicts": [],
-      "mappedCases": [],
-      "status": "Pending"
+      "mappedCases": [
+        "SYN-OOP-004-N1"
+      ],
+      "status": "Mapped"
     },
     {
       "id": "SYN-OOP-005",
@@ -1343,8 +1436,10 @@
       ],
       "knownDefects": [],
       "docConflicts": [],
-      "mappedCases": [],
-      "status": "Pending"
+      "mappedCases": [
+        "SYN-OOP-005-N1"
+      ],
+      "status": "Mapped"
     },
     {
       "id": "SYN-OOP-006",
@@ -1372,8 +1467,10 @@
       "knownDifferences": [],
       "knownDefects": [],
       "docConflicts": [],
-      "mappedCases": [],
-      "status": "Pending"
+      "mappedCases": [
+        "SYN-OOP-006-N1"
+      ],
+      "status": "Mapped"
     },
     {
       "id": "SYN-OOP-007",
@@ -1401,8 +1498,11 @@
       "knownDifferences": [],
       "knownDefects": [],
       "docConflicts": [],
-      "mappedCases": [],
-      "status": "Pending"
+      "mappedCases": [
+        "SYN-OOP-007-E1",
+        "SYN-OOP-007-N1"
+      ],
+      "status": "Mapped"
     },
     {
       "id": "SYN-PAT-001",
@@ -1437,8 +1537,10 @@
         "Todo: IL match 守卫内 await 不支持"
       ],
       "docConflicts": [],
-      "mappedCases": [],
-      "status": "Pending"
+      "mappedCases": [
+        "SYN-PAT-001-N1"
+      ],
+      "status": "Mapped"
     },
     {
       "id": "SYN-PAT-002",
@@ -1472,8 +1574,10 @@
         "Todo: VM 的 Tuple 模式绑定会写穿外层同名变量"
       ],
       "docConflicts": [],
-      "mappedCases": [],
-      "status": "Pending"
+      "mappedCases": [
+        "SYN-PAT-002-N1"
+      ],
+      "status": "Mapped"
     },
     {
       "id": "SYN-PAT-003",
@@ -1500,8 +1604,10 @@
       "docConflicts": [
         "Old8Lang.ebnf 缺少方括号列表推导式产生式"
       ],
-      "mappedCases": [],
-      "status": "Pending"
+      "mappedCases": [
+        "SYN-PAT-003-N1"
+      ],
+      "status": "Mapped"
     },
     {
       "id": "SYN-PAT-004",
@@ -1529,8 +1635,11 @@
       "knownDifferences": [],
       "knownDefects": [],
       "docConflicts": [],
-      "mappedCases": [],
-      "status": "Pending"
+      "mappedCases": [
+        "SYN-PAT-004-E1",
+        "SYN-PAT-004-N1"
+      ],
+      "status": "Mapped"
     },
     {
       "id": "SYN-PAT-005",
@@ -1558,8 +1667,10 @@
       "docConflicts": [
         "Old8Lang.ebnf 缺少 LINQ 查询产生式（仅 KEYWORDS 中保留了子句关键字）"
       ],
-      "mappedCases": [],
-      "status": "Pending"
+      "mappedCases": [
+        "SYN-PAT-005-N1"
+      ],
+      "status": "Mapped"
     },
     {
       "id": "SYN-PAT-006",
@@ -1588,8 +1699,10 @@
       ],
       "knownDefects": [],
       "docConflicts": [],
-      "mappedCases": [],
-      "status": "Pending"
+      "mappedCases": [
+        "SYN-PAT-006-N1"
+      ],
+      "status": "Mapped"
     },
     {
       "id": "SYN-ERR-001",
@@ -1624,8 +1737,10 @@
         "Todo: IL try/catch 块内直接 return 报 CLR invalid program (既有边界)"
       ],
       "docConflicts": [],
-      "mappedCases": [],
-      "status": "Pending"
+      "mappedCases": [
+        "SYN-ERR-001-N1"
+      ],
+      "status": "Mapped"
     },
     {
       "id": "SYN-ERR-002",
@@ -1652,8 +1767,10 @@
       "knownDifferences": [],
       "knownDefects": [],
       "docConflicts": [],
-      "mappedCases": [],
-      "status": "Pending"
+      "mappedCases": [
+        "SYN-ERR-002-N1"
+      ],
+      "status": "Mapped"
     },
     {
       "id": "SYN-ERR-003",
@@ -1682,8 +1799,10 @@
       ],
       "knownDefects": [],
       "docConflicts": [],
-      "mappedCases": [],
-      "status": "Pending"
+      "mappedCases": [
+        "SYN-ERR-003-N1"
+      ],
+      "status": "Mapped"
     },
     {
       "id": "SYN-ERR-004",
@@ -1722,8 +1841,10 @@
         "Todo: VM async 函数内同步 lambda 捕获外层局部待复检"
       ],
       "docConflicts": [],
-      "mappedCases": [],
-      "status": "Pending"
+      "mappedCases": [
+        "SYN-ERR-004-N1"
+      ],
+      "status": "Mapped"
     },
     {
       "id": "SYN-ERR-005",
@@ -1753,8 +1874,10 @@
       ],
       "knownDefects": [],
       "docConflicts": [],
-      "mappedCases": [],
-      "status": "Pending"
+      "mappedCases": [
+        "SYN-ERR-005-N1"
+      ],
+      "status": "Mapped"
     },
     {
       "id": "SYN-ERR-006",
@@ -1785,8 +1908,10 @@
       "knownDifferences": [],
       "knownDefects": [],
       "docConflicts": [],
-      "mappedCases": [],
-      "status": "Pending"
+      "mappedCases": [
+        "SYN-ERR-006-N1"
+      ],
+      "status": "Mapped"
     },
     {
       "id": "SYN-MOD-001",
@@ -1814,10 +1939,16 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [],
+      "knownDefects": [
+        "Todo: IL 文件模块别名导入失效",
+        "Todo: VM 文件模块选择性导入顶层变量失败"
+      ],
       "docConflicts": [],
-      "mappedCases": [],
-      "status": "Pending"
+      "mappedCases": [
+        "SYN-MOD-001-E1",
+        "SYN-MOD-001-N1"
+      ],
+      "status": "Mapped"
     },
     {
       "id": "SYN-MOD-002",
@@ -1844,12 +1975,17 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [],
+      "knownDefects": [
+        "Todo: IL/解释器缺失托管程序集错误消息重复 .dll 后缀"
+      ],
       "docConflicts": [
         "Old8Lang_Grammar.md §5.14–§5.15 仍标 [✅ | ❌ | ❌]，已过时，以 MODE_SUPPORT §12 三模式 ✅ 为准"
       ],
-      "mappedCases": [],
-      "status": "Pending"
+      "mappedCases": [
+        "SYN-MOD-002-E1",
+        "SYN-MOD-002-N1"
+      ],
+      "status": "Mapped"
     },
     {
       "id": "SYN-MOD-003",
@@ -1877,12 +2013,17 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [],
+      "knownDefects": [
+        "Todo: 原生 extern 符号解析时点不一（解释器导入即解析，IL/VM 首次调用解析）"
+      ],
       "docConflicts": [
         "Old8Lang_Grammar.md §5.16 仍标 [✅ | ⚠️ | ⚠️]，已过时，以 MODE_SUPPORT §12 三模式 ✅ 为准"
       ],
-      "mappedCases": [],
-      "status": "Pending"
+      "mappedCases": [
+        "SYN-MOD-003-E1",
+        "SYN-MOD-003-N1"
+      ],
+      "status": "Mapped"
     },
     {
       "id": "SYN-MOD-004",
@@ -1913,8 +2054,10 @@
       "docConflicts": [
         "Old8Lang_Grammar.md §5.17 标 [✅ | ❌ | ❌]，MODE_SUPPORT §12 标 [✅ | ❌ | ⚠️]"
       ],
-      "mappedCases": [],
-      "status": "Pending"
+      "mappedCases": [
+        "SYN-MOD-004-N1"
+      ],
+      "status": "MappedEnvironmentGated"
     },
     {
       "id": "SYN-MOD-005",
@@ -1949,11 +2092,17 @@
       "knownDefects": [
         "Todo: IL 未知类型注解的非 null 值放行",
         "Todo: IL list<int> <- null 编译期拒绝，解释器/VM 接受",
-        "Todo: IL 带注解顶层全局/块局部重赋非 null 错误类型校验偏宽"
+        "Todo: IL 带注解顶层全局/块局部重赋非 null 错误类型校验偏宽",
+        "Todo: VM 类型注解守卫错误缺少结构化错误码"
       ],
-      "docConflicts": [],
-      "mappedCases": [],
-      "status": "Pending"
+      "docConflicts": [
+        "MODE_SUPPORT 已知限制称集合元素不匹配 IL/VM 编译期报错，实测 VM 为运行期"
+      ],
+      "mappedCases": [
+        "SYN-MOD-005-E1",
+        "SYN-MOD-005-N1"
+      ],
+      "status": "Mapped"
     },
     {
       "id": "SYN-MOD-006",
@@ -1979,10 +2128,15 @@
       ],
       "excludedDimensions": {},
       "knownDifferences": [],
-      "knownDefects": [],
+      "knownDefects": [
+        "Todo: 解释器字典 as 类转换覆盖同名全局变量"
+      ],
       "docConflicts": [],
-      "mappedCases": [],
-      "status": "Pending"
+      "mappedCases": [
+        "SYN-MOD-006-E1",
+        "SYN-MOD-006-N1"
+      ],
+      "status": "Mapped"
     }
   ]
 }

@@ -86,3 +86,4 @@ VM_*Performance_Report_*.json
 !/archive/*性能*/evidence/**/*.csproj
 !/archive/*性能*/evidence/**/*.old8
 !/archive/*性能*/evidence/**/*.patch
+conformance-artifacts/

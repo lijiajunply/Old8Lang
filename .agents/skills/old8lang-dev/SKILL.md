@@ -124,8 +124,12 @@ dotnet test Old8Lang.Tests/Old8Lang.Tests.csproj --filter "FullyQualifiedName~Ol
 | 解释 | `TestFiles/InterpreterTests/` | `-f` |
 | IL | `TestFiles/CompilerTests/` | `-il` |
 | VM | `TestFiles/VirtualMachine/` | `-vm` |
+| 共享文件契约 | `TestFiles/Conformance/` | `run_conformance_tests.sh` + xUnit 文件桥接 |
 
-整套脚本要先 `cd TestFiles` 再运行：`./run_syntax_tests.sh`、`./run_interpreter_tests.sh`、`./run_compiler_tests.sh`、`./run_vm_tests.sh`。
+- `TestFiles/Conformance/` 的入口、期望 stdout / 错误阶段与行号、依赖资源全部登记在同目录 `manifest.json`；
+  未登记为入口的 `.old8` 只作资源，不会被单独执行。改该目录时必须同步 manifest。
+
+整套脚本要先 `cd TestFiles` 再运行：`./run_syntax_tests.sh`、`./run_interpreter_tests.sh`、`./run_compiler_tests.sh`、`./run_vm_tests.sh`、`./run_conformance_tests.sh`。
 
 ## 5. 测试命令与分档
 

@@ -107,7 +107,7 @@ public static class CaseValidator
             case ExpectedOutcomeKind.Success:
                 if (!expectation.HasAnySuccessObservation)
                 {
-                    errors.Add($"用例 '{caseId}' ({scopeName}) 为成功预期，但未配置任何观察断言（ExpectedStdout / ExpectedGlobals / ExpectedFiles / CustomVerifier）；禁止仅校验无异常退出。");
+                    errors.Add($"用例 '{caseId}' ({scopeName}) 为成功预期，但未配置任何观察断言（ExpectedStdout / ExpectedStderr / ExpectedGlobals / ExpectedFiles / CustomVerifier）；禁止仅校验无异常退出。");
                 }
                 break;
 

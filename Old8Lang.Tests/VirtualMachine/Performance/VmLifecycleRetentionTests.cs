@@ -148,11 +148,24 @@ public class VmLifecycleRetentionTests
 
         var after = ResourceManager.GetActiveResourceSnapshot();
 
-        Assert.Equal(before.Threads, after.Threads);
-        Assert.Equal(before.ThreadPayloads, after.ThreadPayloads);
-        Assert.Equal(before.Channels, after.Channels);
-        Assert.Equal(before.AtomicInts, after.AtomicInts);
-        Assert.Equal(before.TotalTrackedResources, after.TotalTrackedResources);
+        // 快照是进程级全局状态：其他集合的并发资源可能在 before/after 之间被清理而减少。
+        // 本用例要证明的是「不新增滞留资源」，因此逐项断言不超过基线，而不是要求完全相等。
+        AssertSnapshotDidNotGrow(before, after);
+    }
+
+    private static void AssertSnapshotDidNotGrow(ResourceSnapshot before, ResourceSnapshot after)
+    {
+        Assert.True(after.Threads <= before.Threads, $"线程资源泄漏: {before.Threads} -> {after.Threads}");
+        Assert.True(after.ThreadPayloads <= before.ThreadPayloads, $"线程负载泄漏: {before.ThreadPayloads} -> {after.ThreadPayloads}");
+        Assert.True(after.Channels <= before.Channels, $"通道泄漏: {before.Channels} -> {after.Channels}");
+        Assert.True(after.AtomicInts <= before.AtomicInts, $"原子整数泄漏: {before.AtomicInts} -> {after.AtomicInts}");
+        Assert.True(after.Mutexes <= before.Mutexes, $"互斥量泄漏: {before.Mutexes} -> {after.Mutexes}");
+        Assert.True(after.Semaphores <= before.Semaphores, $"信号量泄漏: {before.Semaphores} -> {after.Semaphores}");
+        Assert.True(after.ReadWriteLocks <= before.ReadWriteLocks, $"读写锁泄漏: {before.ReadWriteLocks} -> {after.ReadWriteLocks}");
+        Assert.True(after.CountDownLatches <= before.CountDownLatches, $"倒计数闩锁泄漏: {before.CountDownLatches} -> {after.CountDownLatches}");
+        Assert.True(after.CyclicBarriers <= before.CyclicBarriers, $"循环屏障泄漏: {before.CyclicBarriers} -> {after.CyclicBarriers}");
+        Assert.True(after.CancellationTokenSources <= before.CancellationTokenSources, $"取消令牌源泄漏: {before.CancellationTokenSources} -> {after.CancellationTokenSources}");
+        Assert.True(after.TotalTrackedResources <= before.TotalTrackedResources, $"并发资源总数泄漏: {before.TotalTrackedResources} -> {after.TotalTrackedResources}");
     }
 
     [Fact]

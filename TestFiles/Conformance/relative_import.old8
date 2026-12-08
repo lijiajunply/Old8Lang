@@ -1,0 +1,13 @@
+// 共享文件契约 FILE-IMPORT-001：相对导入、资源读取、文件副作用与完成标记。
+// {{TEMP_DIR}} 由两个运行入口统一替换为各自的工作目录，源码不依赖当前工作目录。
+import "./lib/util.old8"
+import "File"
+
+x <- Twice(4)
+PrintLine("twice=" + x.ToStr())
+
+content <- File.FileRead("{{TEMP_DIR}}/data/input.txt")
+PrintLine("data=" + content.Trim())
+
+File.FileWrite("{{TEMP_DIR}}/result.txt", "pi=" + x.ToStr())
+PrintLine("done")

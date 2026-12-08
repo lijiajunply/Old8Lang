@@ -4,11 +4,11 @@ Old8Lang 项目（`o8package.json`）—— 运行时模式：`vm`。
 
 ## 内容
 
-- 用例数量：**78** 个 `.old8` 文件
+- 用例数量：**209** 个 `.old8` 文件（含 `legacy/`、`bytecode/`；2026-12-08 运行器实测 209/209 通过）
 - 入口文件：`GenericTest.old8`
 - 子目录：
   - `legacy/`（27 个）：原 `TestFiles/VMTests/` 的 `vm_*` 语言特性用例
-  - `bytecode/`（5 个）：原 `TestFiles/BytecodeTests/` 的泛型字节码、LINQ groupBy 等用例
+  - `bytecode/`（6 个）：原 `TestFiles/BytecodeTests/` 的泛型字节码、LINQ groupBy 等用例
 
 ## 运行
 
@@ -33,7 +33,7 @@ old8lang run <file.old8>    # 单文件，模式由 old8lang.runtime 决定
 覆盖解构赋值、异常过滤、泛型集合、闭包、切片、联合类型，以及 `vm_*` 语言特性与字节码泛型用例。
 `run_vm_tests.sh` 会递归扫描本目录（含 `legacy/`、`bytecode/`）并以 `-vm` 模式运行。
 
-全量运行应为 **78/78 通过**（2026-10-24 P2 修复后）。
+全量运行应为 **209/209 通过**（2026-12-08 双跑实测）；跨模式共享契约见 `TestFiles/Conformance/`。
 期望失败的用例在文件最后一行写 `error`（`run_vm_tests.sh` 只看最后一行是否含 `error`）；
 运行期才失败的用例用注释形式 `// error`，避免标记本身被当成语句而产生语法错误。
 

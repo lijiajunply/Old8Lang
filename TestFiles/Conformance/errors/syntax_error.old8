@@ -1,0 +1,5 @@
+// 共享文件契约 FILE-ERROR-001：语法错误应精确停在第 4 行；末行 error 是测试元数据，运行前替换为空行。
+x <- 1
+PrintLine("before")
+PrintLine("x" +)
+error

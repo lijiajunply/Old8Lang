@@ -1,0 +1,2 @@
+// 共享资源模块：只被入口 relative_import.old8 相对导入，不得作为测试入口单独执行。
+func Twice(x:int) -> int { return x * 2 }

@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "description": "共享文件契约套件：entries 是唯一执行入口，resources 只作依赖；xUnit 文件桥接与 run_conformance_tests.sh 共用本清单和期望。",
+  "entries": [
+    {
+      "id": "FILE-IMPORT-001",
+      "file": "relative_import.old8",
+      "modes": ["Interpreter", "Il", "Vm"],
+      "scenario": "SideEffect",
+      "environmentDependencies": ["temp_filesystem"],
+      "timeoutMs": 60000,
+      "resources": [
+        "lib/util.old8",
+        "data/input.txt"
+      ],
+      "expectation": {
+        "kind": "success",
+        "stdout": "twice=8\ndata=hello-resource\ndone\n",
+        "completionMarker": "done",
+        "expectedFiles": {
+          "result.txt": "pi=8"
+        }
+      }
+    },
+    {
+      "id": "FILE-ERROR-001",
+      "file": "errors/syntax_error.old8",
+      "modes": ["Interpreter", "Il", "Vm"],
+      "scenario": "Error",
+      "timeoutMs": 60000,
+      "lastLineErrorMarker": true,
+      "resources": [],
+      "expectation": {
+        "kind": "error",
+        "stage": "Parse",
+        "errorCode": "SYNTAX_ERROR",
+        "exceptionType": "SyntaxError",
+        "line": 4
+      }
+    }
+  ],
+  "resources": [
+    {
+      "path": "lib/util.old8",
+      "kind": "module",
+      "note": "被相对导入 relative_import.old8 导入，不得作为入口单独执行。"
+    },
+    {
+      "path": "data/input.txt",
+      "kind": "data",
+      "note": "File.FileRead 读取的固定输入。"
+    }
+  ]
+}

@@ -20,7 +20,15 @@
     },
     "testFilesBareErrorMarkerCount": 85,
     "migratedCount": 0,
-    "deletedLegacyCount": 0
+    "deletedLegacyCount": 0,
+    "p6ReviewDate": "2026-12-08",
+    "p6Decision": {
+      "reviewedSpecialCases": 9,
+      "deleted": 0,
+      "retainedWithRationale": 6,
+      "keptAsSpecialized": 3,
+      "migrateToConformanceNote": "473 项契约已由 P2/P3 conformance 用例覆盖，旧文件含后端专项与历史回归断言；按 spec §4.7 未做逐条断言替代核验，故不删除，留作后续按需审计。"
+    }
   },
   "xunitFiles": [
     {
@@ -593,7 +601,8 @@
         "SYN-OOP-*"
       ],
       "newCaseIds": [],
-      "status": "Pending"
+      "status": "RetainedWithRationale",
+      "p6Review": "P6：旧版一致性回归，断言未被契约用例逐条覆盖，保留。"
     },
     {
       "legacyPath": "Old8Lang.Tests/Compiler/Classes/MemberAccessTests.cs",
@@ -975,7 +984,8 @@
         "API-*"
       ],
       "newCaseIds": [],
-      "status": "Pending"
+      "status": "RetainedWithRationale",
+      "p6Review": "P6：API 矩阵含跨模式反射/文件副作用断言，与 P3 契约互补，保留。"
     },
     {
       "legacyPath": "Old8Lang.Tests/Compiler/CrossModeDefectsRegressionTests.cs",
@@ -987,7 +997,8 @@
         "UNCLASSIFIED"
       ],
       "newCaseIds": [],
-      "status": "Pending"
+      "status": "RetainedWithRationale",
+      "p6Review": "P6：历史缺陷回归，后端专项，保留。"
     },
     {
       "legacyPath": "Old8Lang.Tests/Compiler/CrossModeGrammarMatrixTests.cs",
@@ -999,7 +1010,8 @@
         "UNCLASSIFIED"
       ],
       "newCaseIds": [],
-      "status": "Pending"
+      "status": "RetainedWithRationale",
+      "p6Review": "P6：Matrix05/06 含 VM 字节码往返断言，语法矩阵覆盖 conformance 未逐项枚举的组合，保留。"
     },
     {
       "legacyPath": "Old8Lang.Tests/Compiler/EdgeCases/BoundaryTests.cs",
@@ -1732,7 +1744,8 @@
         "UNCLASSIFIED"
       ],
       "newCaseIds": [],
-      "status": "Pending"
+      "status": "RetainedWithRationale",
+      "p6Review": "P6：IL 专项回归，保留。"
     },
     {
       "legacyPath": "Old8Lang.Tests/Compiler/Integration/InterpreterIntegrationTests.cs",
@@ -2226,7 +2239,8 @@
         "SYN-MOD-*"
       ],
       "newCaseIds": [],
-      "status": "Pending"
+      "status": "RetainedWithRationale",
+      "p6Review": "P6：模块导入三模式先例，含命名参数与导入边界，保留。"
     },
     {
       "legacyPath": "Old8Lang.Tests/Compiler/Modules/StandardLibraryImportRegressionTests.cs",
@@ -5939,7 +5953,8 @@
         "UNCLASSIFIED"
       ],
       "newCaseIds": [],
-      "status": "Pending"
+      "status": "KeepAsSpecialized",
+      "p6Review": "P6：库内部 Socket/WebSocket/MQTT 实现测试，按 spec 范围不三模式化，保留。"
     },
     {
       "legacyPath": "Old8Lang.Tests/NetLib/SocketClientTests.cs",
@@ -5951,7 +5966,8 @@
         "UNCLASSIFIED"
       ],
       "newCaseIds": [],
-      "status": "Pending"
+      "status": "KeepAsSpecialized",
+      "p6Review": "P6：库内部 Socket/WebSocket/MQTT 实现测试，按 spec 范围不三模式化，保留。"
     },
     {
       "legacyPath": "Old8Lang.Tests/NetLib/WebSocketClientTests.cs",
@@ -5963,7 +5979,8 @@
         "UNCLASSIFIED"
       ],
       "newCaseIds": [],
-      "status": "Pending"
+      "status": "KeepAsSpecialized",
+      "p6Review": "P6：库内部 Socket/WebSocket/MQTT 实现测试，按 spec 范围不三模式化，保留。"
     },
     {
       "legacyPath": "Old8Lang.Tests/Parser/Advanced/LambdaParsingTests.cs",

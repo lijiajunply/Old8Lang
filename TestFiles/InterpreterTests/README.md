@@ -4,7 +4,7 @@ Old8Lang 项目（`o8package.json`）—— 运行时模式：`interpreter`。
 
 ## 内容
 
-- 用例数量：**189** 个 `.old8` 文件
+- 用例数量：**318** 个 `.old8` 文件（2026-12-08 运行器实测 318/318 通过，含 `test_python_*.old8`）
 - 入口文件：`01_basic_literals.old8`
 - 子目录：
   - `Profiler/`（2 个）：性能分析器用例与示例
@@ -33,10 +33,7 @@ old8lang run <file.old8>    # 单文件，模式由 old8lang.runtime 决定
 
 另有 `../test_interpreter_comprehensive.sh`。用例失败判定约定：文件**最后一行**含 `error` 表示期望失败。
 
-⚠️ `test_python_*.old8`（4 个）当前在 runner 中会**超时失败**。
+> 历史记录：`test_python_*.old8`（4 个）曾在旧环境因 pythonnet 退出阶段 GIL 死锁被 10 秒超时杀掉；
+> 2026-12-08 双跑已 318/318 全部通过，复现时按 `changes/Todo.md` 记录处理。
 
-用例逻辑本身是通的（脚本执行完、输出正确），但**进程不退出**，被 runner 的 10 秒超时杀掉（exit 124）。
-采样挂起进程的调用栈显示：CLR 关闭阶段调试器线程执行 `PyGILState_Ensure` → `_PyThreadState_Attach` → `take_gil`，
-永久阻塞在 Python 的 GIL 上。即 pythonnet 互操作在退出阶段发生 GIL 死锁，`PythonEngine.Shutdown()` 自身也会卡住。
-
-本机环境为 pythonnet 3.0.5 + Python 3.13.9（是否为版本组合所致尚未验证）。
+跨模式共享契约见 `TestFiles/Conformance/` 与 [TESTING_GUIDE §3.3](../../Docs/TESTING_GUIDE.md#33-共享文件契约与组合覆盖p4)。

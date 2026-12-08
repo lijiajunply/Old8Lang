@@ -1,0 +1,14 @@
+{
+  "description": "P4 约束成对组合清单：维度取值、非法组合、固定种子与覆盖分母。生成器见 PairwiseGenerationTests.cs。",
+  "seed": 20261208,
+  "dimensions": [
+    { "name": "receiver", "values": ["list", "array"] },
+    { "name": "element", "values": ["int", "string"] },
+    { "name": "size", "values": ["0", "1", "4"] }
+  ],
+  "illegalCombinations": [],
+  "exclusionNotes": "receiver × element × size 的 12 个组合均为合法程序，无需约束排除；高风险三项交互由 HighRiskInteractionConformanceTests 定向覆盖，不依赖 pairwise 代替全组合。",
+  "fullCombinationCount": 12,
+  "pairCount": 16,
+  "generatedCaseCount": 6
+}

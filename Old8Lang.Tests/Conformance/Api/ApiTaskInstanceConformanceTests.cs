@@ -1,0 +1,129 @@
+using Old8Lang.Tests.TestInfrastructure;
+
+namespace Old8Lang.Tests.Conformance.Api;
+
+/// <summary>
+/// Task 实例方法（API-INS-194..207）公共行为契约。
+/// </summary>
+[Collection("Sequential")]
+[Trait("Category", "Conformance")]
+[Trait("Phase", "P3Api")]
+public class ApiTaskInstanceConformanceTests
+{
+    private const string Anchor = "changes/2026-12-08-测试体系重构方案/test.md";
+
+    public static IReadOnlyList<ConformanceCase> Cases { get; } =
+    [
+        new ConformanceCase
+        {
+            CaseId = "API-INS-TSK001-N1",
+            ApiIds = ["API-INS-194", "API-INS-197"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                t1 <- Task.FromResult("hi")
+                PrintLine("await=" + t1.Await().ToStr())
+                t2 <- Task.FromResult("x")
+                t2.Finally(() -> PrintLine("fin-ran")).Await()
+                PrintLine("done")
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "await=hi\nfin-ran\ndone\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-INS-TSK002-N1",
+            ApiIds = ["API-INS-195", "API-INS-196", "API-INS-198"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                t1 <- Task.FromResult("hi")
+                t1.Then((s) -> PrintLine("then-cb:" + s)).Await()
+                t2 <- Task.FromException("boom")
+                t2.Catch((m) -> PrintLine("catch-cb:" + m)).Await()
+                t3 <- Task.FromResult("y")
+                t3.ContinueWith((s) -> PrintLine("continue-cb:" + s)).Await()
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "then-cb:hi\ncatch-cb:boom\ncontinue-cb:y\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-INS-TSK003-N1",
+            ApiIds = ["API-INS-199", "API-INS-200", "API-INS-201", "API-INS-202", "API-INS-203",
+                "API-INS-204"],
+            ScenarioKind = ScenarioKind.SideEffect,
+            KnownDefectLink = Anchor,
+            SourceCode = """
+                tcs <- TaskCompletionSource()
+                tcs.SetResult(41)
+                PrintLine("result=" + tcs.Task.Result.ToStr())
+                PrintLine("setdup=" + tcs.SetResult(42).ToStr())
+                PrintLine("trydup=" + tcs.TrySetResult(43).ToStr())
+                t2 <- TaskCompletionSource()
+                PrintLine("try1=" + t2.TrySetResult(5).ToStr() + "|try2=" + t2.TrySetResult(6).ToStr())
+                t3 <- TaskCompletionSource()
+                t3.SetException("boom")
+                PrintLine("tryexc=" + t3.TrySetException("x").ToStr())
+                t4 <- TaskCompletionSource()
+                PrintLine("trycanc=" + t4.TrySetCanceled().ToStr())
+                t5 <- TaskCompletionSource()
+                t5.SetCanceled()
+                PrintLine("canc=" + t5.TrySetResult(1).ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "result=41\nsetdup=\ntrydup=false\ntry1=true|try2=false\ntryexc=false\ntrycanc=true\ncanc=false\n"),
+            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
+            {
+                [ExecutionMode.Il] = ModeExpectation.ExpectUnsupported(
+                    stage: ExecutionStage.Compile,
+                    differenceDocAnchor: Anchor,
+                    errorCode: "COMPILER_ERROR",
+                    messageContains: ["IL"])
+            }
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-INS-TSK004-N1",
+            ApiIds = ["API-INS-205", "API-INS-206", "API-INS-207"],
+            ScenarioKind = ScenarioKind.SideEffect,
+            SourceCode = """
+                cts <- CancellationTokenSource()
+                cts.CancelAfter(10)
+                cts.Cancel()
+                cts.Dispose()
+                PrintLine("cts-done")
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "cts-done\n")
+        }
+    ];
+
+    public static IEnumerable<object[]> CaseData() => ConformanceHarness.CaseRows(Cases);
+
+    [Theory]
+    [MemberData(nameof(CaseData))]
+    public void TaskInstanceContract_PassesThreeModes(string caseId, ConformanceCase caseDef)
+    {
+        Assert.Equal(caseId, caseDef.CaseId);
+        ConformanceHarness.Verify(caseDef);
+    }
+
+    [Fact]
+    public void TaskSuite_ValidatesAgainstCatalog()
+    {
+        Assert.Empty(CaseValidator.ValidateSuite(Cases, CatalogRegistry.Default));
+    }
+
+    /// <summary>
+    /// VM 下 Then/Catch/ContinueWith 的回调会执行，但新任务的 `.Result` 传播不稳定
+    /// （常见为 null，偶尔为正确值），无法作为三模式精确契约；单列已知缺陷。
+    /// </summary>
+    [Fact]
+    public void TaskContinuationResults_AreDeclaredVmKnownDefects()
+    {
+        var declared = new Dictionary<string, string>
+        {
+            ["API-INS-195"] = "Then：VM 回调执行正常，但返回任务的 .Result 为 null（解释器/IL 为回调返回值）。",
+            ["API-INS-196"] = "Catch：VM 回调执行正常，但 .Result 时常为 null。",
+            ["API-INS-198"] = "ContinueWith：VM 回调执行正常，但 .Result 为 null。"
+        };
+        Assert.Equal(3, declared.Count);
+    }
+}

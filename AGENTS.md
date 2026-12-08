@@ -37,7 +37,8 @@ dotnet run --project Old8Lang.App -- -s  <file.old8>   # 只做语法检查
 ## 必须遵守的硬规则
 
 1. **新增语法必须按顺序测试**：语法测试 → 解释模式 → IL 模式 → 虚拟机模式，逐级推进，前一级不过不进下一级。完整流程见 [Docs/DEVELOPMENT_WORKFLOW.md](Docs/DEVELOPMENT_WORKFLOW.md#1-新功能新语法添加流程)。
-2. **测试用 `.old8` 文件按模式放目录**：语法 → `TestFiles/SyntaxTests/`，解释 → `TestFiles/InterpreterTests/`，IL → `TestFiles/CompilerTests/`，VM → `TestFiles/VirtualMachine/`。
+2. **测试用 `.old8` 文件按模式放目录**：语法 → `TestFiles/SyntaxTests/`，解释 → `TestFiles/InterpreterTests/`，IL → `TestFiles/CompilerTests/`，VM → `TestFiles/VirtualMachine/`；
+   跨模式共享的文件契约 → `TestFiles/Conformance/`（入口与期望登记在 `manifest.json`，未登记为入口的文件只作资源）。
 3. **写 `.old8` 的约定**：注释用 `//` 而不是 `#`；用 `PrintLine` 打印结果；期望失败的用例在**文件最后一行**写 `error`。
 4. **测试报告进对应的 change 文件夹**：报告写成 `changes/<日期>-<简述>/test.md`，**不要**再往 `Reports/` 里放新报告；没有建 change 的一次性小改动，在当次回复里给出测试结论即可。
 5. **性能/并发用例**必须标 `[Trait("Category", "Performance")]`，它们只在 `performance.runsettings` 档下运行。
@@ -194,6 +195,7 @@ Old8Lang.Syntax（语法节点 + 解析器）→ Old8Lang.Core（源位置、诊
 | 语法/API 变更史 | [CHANGELOG](Docs/CHANGELOG.md) | 只收语法与 API（规则见上文） |
 | 待办与已知缺口 | [Todo.md](changes/Todo.md)、[ROADMAP](Docs/ROADMAP.md) | 未完成项与方向 |
 | 语法增强与性能演进：开发和审核 | [需求](changes/2026-12-07-语法增强与性能演进方案/spec.md)、[设计](changes/2026-12-07-语法增强与性能演进方案/design.md)、[任务](changes/2026-12-07-语法增强与性能演进方案/task.md)、[测试](changes/2026-12-07-语法增强与性能演进方案/test.md)、[执行控制](changes/2026-12-07-语法增强与性能演进方案/execution.md)、[审核记录](changes/2026-12-07-语法增强与性能演进方案/review.md)、[修复记录](changes/2026-12-07-语法增强与性能演进方案/fixes.md) | qodercli 开发、agy 审核、定时巡检与最终测试/提交控制 |
+| 测试体系重构（Conformance 三模式契约、共享文件契约、CI 门禁） | [需求](changes/2026-12-08-测试体系重构方案/spec.md)、[设计](changes/2026-12-08-测试体系重构方案/design.md)、[计划](changes/2026-12-08-测试体系重构方案/plan.md)、[任务](changes/2026-12-08-测试体系重构方案/task.md)、[测试](changes/2026-12-08-测试体系重构方案/test.md)、[P0 盘点](changes/2026-12-08-测试体系重构方案/p0-audit.md) | 新增语法/API 的清单与用例流程见 TESTING_GUIDE §4.1；门禁脚本与 CI 分层见 §3.4 |
 | 全部文档地图 | [Docs/README.md](Docs/README.md) | 完整索引 |
 
 表里没有的问题：先看 [Docs/README.md](Docs/README.md) 找到对应文档，再回到上表的读法。**新写文档时同步在本表补一行**，否则等于没写。

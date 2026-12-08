@@ -26,6 +26,13 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- 共享文件契约套件随测试输出复制，文件桥接按清单相对路径定位，不依赖当前工作目录 -->
+    <None Include="..\TestFiles\Conformance\**\*" Link="TestFiles\Conformance\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- P4 约束成对组合清单：测试读取并核对维度、种子与覆盖分母 -->
+    <None Update="Conformance\Combinatorial\pairwise-plan.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Old8Lang.SerializationLib\Old8Lang.SerializationLib.csproj" />
         <ProjectReference Include="..\Old8Lang.Interpreter\Old8Lang.Interpreter.csproj" />
 <ProjectReference Include="..\Old8Lang.Compiler\Old8Lang.Compiler.csproj" />

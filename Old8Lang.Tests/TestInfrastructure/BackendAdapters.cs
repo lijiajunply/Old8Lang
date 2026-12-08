@@ -8,6 +8,7 @@ using Old8Lang.Bytecode;
 using Old8Lang.Error;
 using Old8Lang.Hosting;
 using Old8Lang.Interpreter;
+using Old8Lang.LangParser;
 using Old8Lang.Modules.Official;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
@@ -54,6 +55,9 @@ public sealed class DefaultEnvironmentProbe : IEnvironmentProbe
                             File.Exists(Environment.GetEnvironmentVariable("PYTHONNET_PYDLL")),
         "js_runtime" => true,
         "native_c_abi" => OperatingSystem.IsMacOS() || OperatingSystem.IsLinux() || OperatingSystem.IsWindows(),
+        "env_var" => true,
+        "interactive_console" => true,
+        "os_shell" => true,
         _ => false
     };
 }
@@ -85,7 +89,7 @@ public sealed class DefaultSyntaxGateChecker : ISyntaxGateChecker
         try
         {
             var preparedSource = caseDef.SourceCode.Replace(ConformanceCase.TempDirPlaceholder, "/tmp/syntax_check");
-            _ = interpreter.Build(preparedSource, caseDef.FileName);
+            _ = interpreter.Build(preparedSource, caseDef.FileName, new PreprocessorSymbols());
             return null;
         }
         catch (Exception ex)
@@ -134,6 +138,23 @@ public static class ExceptionClassifier
                     Line = compEx.Position.Line > 0 ? compEx.Position.Line : null,
                     Column = compEx.Position.Column >= 0 ? compEx.Position.Column : null,
                     RawExceptionDetail = compEx.ToString()
+                });
+        }
+
+        // VmException 是虚拟机在 C# 异常机制中传递语言级异常值的包装器，属于预期语言错误。
+        if (unwrapped is Old8Lang.Bytecode.VM.VmException vmEx)
+        {
+            return (
+                ExecutionStatus.LanguageError,
+                new ObservedDiagnostic
+                {
+                    Stage = stage,
+                    ExceptionType = vmEx.GetType().Name,
+                    ErrorCode = null,
+                    Message = vmEx.Message,
+                    Line = null,
+                    Column = null,
+                    RawExceptionDetail = vmEx.ToString()
                 });
         }
 
@@ -435,7 +456,7 @@ public abstract class InProcessBackendAdapter : IBackendAdapter
 
             currentStage = ExecutionStage.Parse;
             var interpreter = host.CreateInterpreter();
-            var ast = interpreter.Build(preparedSource, virtualFilePath);
+            var ast = interpreter.Build(preparedSource, virtualFilePath, new PreprocessorSymbols());
 
             var globals = RunBackend(
                 host,
@@ -624,6 +645,12 @@ public static class OutOfProcessCliAdapter
         using var workspace = new IsolatedTempWorkspace(caseDef.CaseId, mode, caseDef.SupportFiles);
         var preparedSource = workspace.PrepareSource(caseDef.SourceCode);
         var entryPath = Path.Combine(workspace.DirectoryPath, caseDef.FileName);
+        var entryDirectory = Path.GetDirectoryName(entryPath);
+        if (!string.IsNullOrEmpty(entryDirectory))
+        {
+            Directory.CreateDirectory(entryDirectory);
+        }
+
         File.WriteAllText(entryPath, preparedSource, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
 
         var appDll = LocateAppAssembly();
