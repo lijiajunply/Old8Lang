@@ -603,6 +603,10 @@ public partial class InterpreterVisitor
 
         var result = node.Value.Accept(this);
 
+        // 带剩余捕获的数组解构：[head, ..tail] <- 来源
+        if (node.DestructuringPattern is { } destructuring)
+            return ExecuteRestDestructuring(node, destructuring, result);
+
         // 弃元赋值：`_` 永远只是弃元，只求值、不创建也不覆盖任何绑定。
         if (node.Id is LangId { IdName: "_" })
         {
@@ -1734,6 +1738,44 @@ public partial class InterpreterVisitor
     {
         // 迁移自 FuncRunStatement.Run()
         node.Expression?.Accept(this);
+        return new VoidLangValue();
+    }
+
+    /// <summary>
+    /// 执行带剩余捕获的数组解构：先校验长度并暂存元素与 tail，再从左到右写入目标。
+    /// </summary>
+    private LangValueType ExecuteRestDestructuring(SetStatement node, ArrayDestructuringPattern pattern,
+        LangValueType value)
+    {
+        var items = value switch
+        {
+            ListLangValue list => list.Values.ToList(),
+            ArrayLangValue array => array.RunResult.ToList(),
+            _ => throw new TypeError(node, "数组解构赋值右侧必须是数组或列表类型")
+        };
+
+        var fixedCount = pattern.Targets.Count;
+        if (items.Count < fixedCount)
+        {
+            throw new InvalidOperationError(node,
+                $"数组解构赋值元素不足：需要至少 {fixedCount} 个，实际 {items.Count} 个");
+        }
+
+        ListLangValue? tail = null;
+        if (!pattern.Rest.IsDiscard)
+            tail = new ListLangValue(items.Skip(fixedCount).ToList());
+
+        for (var i = 0; i < fixedCount; i++)
+        {
+            var target = pattern.Targets[i];
+            if (target.IsDiscard)
+                continue;
+            manager.Set(new LangId(target.Name), items[i]);
+        }
+
+        if (tail is not null)
+            manager.Set(new LangId(pattern.Rest.Name), tail);
+
         return new VoidLangValue();
     }
 }

@@ -1,5 +1,6 @@
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Visitor;
+using Old8Lang.Execution;
 using Old8Lang.Interpreter;
 
 namespace Old8Lang.AST.Expression.Intermediates;
@@ -55,6 +56,14 @@ internal static class MatchCaseRuntimeExtensions
             case PatternType.TypeMatch:
                 // 类型匹配（带可选守卫条件）
                 return MatchType(node, value, manager, out boundValues);
+
+            case PatternType.Object:
+                // 对象结构模式（带可选守卫条件）
+                return MatchStructural(node.ObjectPattern, node, value, manager, out boundValues);
+
+            case PatternType.List:
+                // 列表结构模式（带可选守卫条件）
+                return MatchStructural(node.ListPattern, node, value, manager, out boundValues);
 
             case PatternType.Range:
                 // 范围匹配
@@ -171,6 +180,47 @@ internal static class MatchCaseRuntimeExtensions
             }
         }
 
+        return true;
+    }
+
+    /// <summary>
+    /// 执行结构模式（对象/列表）匹配，并在守卫条件下使用临时作用域验证绑定。
+    /// 守卫失败或模式不匹配时不返回任何绑定，避免污染外层作用域。
+    /// </summary>
+    private static bool MatchStructural(StructuralPattern? pattern, MatchCase node, LangValueType value,
+        VariateManager manager, out Dictionary<string, LangValueType>? boundValues)
+    {
+        boundValues = null;
+
+        if (pattern is null)
+            return false;
+
+        var rawBindings = StructuralPatternRuntime.TryMatch(pattern, value);
+        if (rawBindings is null)
+            return false;
+
+        var langBindings = StructuralPatternRuntime.ToLangValueBindings(rawBindings);
+
+        if (node.GuardCondition is not null)
+        {
+            manager.AddChildren();
+            try
+            {
+                // 守卫期绑定必须只在本子作用域遮蔽同名外层变量，不能通过 Set 写穿外层。
+                foreach (var (name, boundValue) in langBindings)
+                    manager.SetLocal(new LangId(name), boundValue);
+
+                var guardResult = node.GuardCondition.Accept(RuntimeVisitors.CreateInterpreter(manager));
+                if (guardResult is not BoolLangValue { Value: true })
+                    return false;
+            }
+            finally
+            {
+                manager.RemoveChildren();
+            }
+        }
+
+        boundValues = langBindings;
         return true;
     }
 

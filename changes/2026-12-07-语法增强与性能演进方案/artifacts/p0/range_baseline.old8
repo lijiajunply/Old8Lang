@@ -1,0 +1,31 @@
+// P0: range loop baseline semantics
+func A() -> int {
+    PrintLine("A")
+    return 0
+}
+
+func B() -> int {
+    PrintLine("B")
+    return 3
+}
+
+PrintLine("-- asc --")
+for i in [0~<5] {
+    PrintLine(i)
+}
+PrintLine("-- desc --")
+for i in [5~0] {
+    PrintLine(i)
+}
+PrintLine("-- step --")
+for i in [0~10:3] {
+    PrintLine(i)
+}
+PrintLine("-- char --")
+for c in ['a'~'d'] {
+    PrintLine(c)
+}
+PrintLine("-- endpoint eval order --")
+for i in [A()~<B()] {
+    PrintLine(i)
+}

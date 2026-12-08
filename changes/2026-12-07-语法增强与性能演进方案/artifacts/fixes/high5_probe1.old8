@@ -1,0 +1,9 @@
+async func fetchItems() -> array {
+    return [2, 3]
+}
+async func run() -> int {
+    arr <- [1, ...await fetchItems(), 4]
+    return Len(arr)
+}
+n <- await run()
+PrintLine(n.ToStr())

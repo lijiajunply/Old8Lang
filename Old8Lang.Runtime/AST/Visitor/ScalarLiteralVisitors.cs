@@ -35,6 +35,9 @@ public partial class TypeInferenceVisitor
     /// <summary>推断数组字面量的静态类型。</summary>
     public Type? VisitArrayLiteralExpression(ArrayLiteralExpression node) => typeof(object[]);
 
+    /// <summary>展开元素本身不产生独立值，返回内部表达式的类型。</summary>
+    public Type? VisitSpreadElementExpression(SpreadElementExpression node) => node.Expression.Accept(this);
+
     /// <summary>推断标量字面量的类型。</summary>
     public Type? VisitScalarLiteralExpression(ScalarLiteralExpression node) => node.Kind switch
     {

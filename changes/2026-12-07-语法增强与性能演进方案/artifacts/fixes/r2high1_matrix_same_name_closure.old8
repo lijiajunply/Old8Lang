@@ -1,0 +1,70 @@
+func intParam(v:object, px:int) -> string {
+    hit <- match v {
+        case [px, .._] if px > 10 -> px
+        case _ -> -1
+    }
+    miss <- match v {
+        case [px, .._] if px > 100 -> px
+        case _ -> px
+    }
+    return hit.ToStr() + "," + miss.ToStr() + "," + px.ToStr()
+}
+
+func doubleParam(v:object, py:double) -> string {
+    objHit <- match v {
+        case {y: py} if py > 1.0 -> py
+        case _ -> 0.0
+    }
+    objMiss <- match v {
+        case {y: py} if py > 100.0 -> py
+        case _ -> py
+    }
+    return objHit.ToStr() + "," + objMiss.ToStr() + "," + py.ToStr()
+}
+
+func strParam(v:object, ps:string) -> string {
+    hit <- match v {
+        case [ps, .._] if ps != "" -> ps
+        case _ -> ps
+    }
+    return hit + "," + ps
+}
+
+func nested(v:object, px:int) -> string {
+    r <- match v {
+        case {items: [px, .._]} if px > 10 -> px
+        case _ -> px
+    }
+    return r.ToStr() + "," + px.ToStr()
+}
+
+func constSameName(v:object) -> string {
+    cx : const <- 300
+    r <- match v {
+        case [cx, .._] -> cx
+        case _ -> cx
+    }
+    return r.ToStr() + "," + cx.ToStr()
+}
+
+func closureParam(v:object, px:int) -> string {
+    get <- () -> px
+    r <- match v {
+        case [px, .._] -> px
+        case _ -> -1
+    }
+    return r.ToStr() + "," + px.ToStr() + "," + get().ToStr()
+}
+
+PrintLine(intParam([5, 6], 50))
+PrintLine(intParam([500, 6], 50))
+PrintLine(doubleParam({"y": 2.5}, 7.5))
+PrintLine(doubleParam({"y": 0.5}, 7.5))
+PrintLine(strParam(["a"], "orig"))
+PrintLine(strParam({}, "orig"))
+PrintLine(nested({"items": [99, 1]}, 7))
+PrintLine(nested({"items": [1]}, 7))
+PrintLine(constSameName([9]))
+PrintLine(constSameName([]))
+PrintLine(closureParam([3, 4], 60))
+PrintLine(closureParam([], 60))

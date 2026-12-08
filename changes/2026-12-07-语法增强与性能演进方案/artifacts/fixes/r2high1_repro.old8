@@ -1,0 +1,8 @@
+func f(v:object, px:int) -> string {
+    r3 <- match v {
+        case [px, .._] if px > 10 -> px
+        case _ -> px
+    }
+    return r3.ToStr() + "," + px.ToStr()
+}
+PrintLine(f([1, 2], 50))

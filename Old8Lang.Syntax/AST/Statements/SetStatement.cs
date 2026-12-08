@@ -30,6 +30,11 @@ public partial class SetStatement : OldStatement
     public readonly LangExpression Value;
 
     /// <summary>
+    /// 带剩余目标的数组解构模式；为 null 时沿用既有赋值/解构路径。
+    /// </summary>
+    public ArrayDestructuringPattern? DestructuringPattern { get; }
+
+    /// <summary>
     /// 构造函数：创建普通变量赋值语句
     /// </summary>
     /// <param name="id">变量标识符</param>
@@ -40,6 +45,7 @@ public partial class SetStatement : OldStatement
         Id = id;
         _leftExpression = null;
         Value = value;
+        DestructuringPattern = null;
     }
 
     /// <summary>
@@ -54,6 +60,19 @@ public partial class SetStatement : OldStatement
         Id = null;
         _leftExpression = leftExpression;
         Value = value;
+        DestructuringPattern = null;
+    }
+
+    /// <summary>
+    /// 构造函数：创建带剩余目标的数组解构赋值语句
+    /// </summary>
+    public SetStatement(ArrayDestructuringPattern destructuringPattern, LangExpression value,
+        SourcePosition position = default) : base(position)
+    {
+        Id = null;
+        _leftExpression = null;
+        Value = value;
+        DestructuringPattern = destructuringPattern;
     }
 
     public override TResult Accept<TResult>(IVisitor<TResult> visitor) => visitor.VisitSetStatement(this);

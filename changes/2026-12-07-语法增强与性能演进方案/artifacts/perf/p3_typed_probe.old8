@@ -1,0 +1,17 @@
+// P3 typed probe: lazy chain must run in -f/-il/-vm with annotated callbacks
+func isEven(x:int) -> bool {
+    return x % 2 == 0
+}
+
+func double(x:int) -> int {
+    return x * 2
+}
+
+xs <- [0~<1000]
+r <- ToList(Select(Where(xs, isEven), double))
+total <- 0
+for v in r {
+    total <- total + v
+}
+result:int <- total
+PrintLine(result)

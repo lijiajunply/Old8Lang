@@ -221,6 +221,8 @@ internal sealed class AsyncExpressionAwaitLowerer(bool isAsyncGenerator)
                 return listVal.Values.Any(ContainsAwait);
             case ArrayLangValue arrVal:
                 return arrVal.Values.Any(ContainsAwait);
+            case SpreadElementExpression spread:
+                return ContainsAwait(spread.Expression);
             case PipelineExpression pipeline:
                 return ContainsAwait(pipeline.Left) || ContainsAwait(pipeline.Right);
             case LazyComprehension lazy:
@@ -263,7 +265,9 @@ internal sealed class AsyncExpressionAwaitLowerer(bool isAsyncGenerator)
                 else
                 {
                     var loweredValue = LowerExpression(setStmt.Value, output, hoistDirectAwait: false);
-                    output.Add(new SetStatement(setStmt.Id!, loweredValue, setStmt.Position));
+                    output.Add(setStmt.DestructuringPattern is not null
+                        ? new SetStatement(setStmt.DestructuringPattern, loweredValue, setStmt.Position)
+                        : new SetStatement(setStmt.Id!, loweredValue, setStmt.Position));
                 }
 
                 return;
@@ -793,6 +797,12 @@ internal sealed class AsyncExpressionAwaitLowerer(bool isAsyncGenerator)
                 return new ArrayLangValue(items, position: arrVal.Position);
             }
 
+            case SpreadElementExpression spread:
+            {
+                var loweredInner = LowerExpression(spread.Expression, prefix, hoistDirectAwait);
+                return new SpreadElementExpression(loweredInner, spread.Position);
+            }
+
             default:
                 return expr;
         }
@@ -930,6 +940,25 @@ internal sealed class AsyncExpressionAwaitLowerer(bool isAsyncGenerator)
             var item = items[i];
             if (i <= lastAwaitIndex)
             {
+                if (item is SpreadElementExpression spread)
+                {
+                    // 展开元素不能被整体提升为临时变量（...expr 只在字面量构造中成立）。
+                    // 来源含 await 时先把 await 提升到栈空位置；位于后续 await 之前时，
+                    // 在当前槽位立即把来源复制成独立数组完成快照，后续改写不影响已展开内容。
+                    var loweredInner = LowerExpression(spread.Expression, prefix, hoistDirectAwait: true);
+                    LangExpression loweredSpread = new SpreadElementExpression(loweredInner, spread.Position);
+                    if (i < lastAwaitIndex)
+                    {
+                        var copied = HoistToTemp(
+                            new ArrayLiteralExpression([loweredSpread], spread.Position),
+                            prefix);
+                        loweredSpread = new SpreadElementExpression(copied, spread.Position);
+                    }
+
+                    result.Add(loweredSpread);
+                    continue;
+                }
+
                 var lowered = LowerExpression(item, prefix, hoistDirectAwait: forceHoistAllAwaits || i < lastAwaitIndex);
                 // 若后续项仍含 await 且当前项不是纯变量/字面量，提前求值保存到临时变量以保持从左到右求值顺序
                 if (i < lastAwaitIndex && !IsPureIdentifier(lowered))

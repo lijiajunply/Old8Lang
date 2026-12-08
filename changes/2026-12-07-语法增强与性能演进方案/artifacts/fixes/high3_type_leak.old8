@@ -1,0 +1,9 @@
+func typeLeak(v) {
+    n <- 100
+    r <- match v {
+        case n:int if n > 10 -> n
+        case _ -> n
+    }
+    return r
+}
+PrintLine(typeLeak(5))

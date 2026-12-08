@@ -1,5 +1,6 @@
 using Old8Lang.AST;
 using Old8Lang.AST.Expression.Intermediates;
+using Old8Lang.Error;
 
 namespace Old8Lang.LangParser.Parsers;
 
@@ -46,12 +47,50 @@ public partial class PrimaryParser
                 cases.Add(new MatchCase("_", resultExpr, isWildcard: true));
             }
             // 2. 范围匹配: case [start~end] -> expression
+            //    或列表结构模式: case [first, ..rest] -> expression
             else if (CurrentToken.Type == LangTokenType.LeftBracket)
             {
-                var rangePattern = ParseRangePattern();
-                Expect(LangTokenType.Arrow);
-                var resultExpr = expressionParserFactory().ParseExpression();
-                cases.Add(new MatchCase(rangePattern, resultExpr));
+                if (LooksLikeListPattern())
+                {
+                    var bindings = new List<(string Name, SourcePosition Position)>();
+                    var listPattern = ParseListPattern(bindings);
+                    EnsureUniqueStructuralBindings(bindings);
+                    var guard = ParseOptionalStructuralGuard();
+                    Expect(LangTokenType.Arrow);
+                    var resultExpr = expressionParserFactory().ParseExpression();
+                    cases.Add(new MatchCase(listPattern, resultExpr, guard));
+                }
+                else
+                {
+                    var rangePattern = ParseRangePattern();
+                    Expect(LangTokenType.Arrow);
+                    var resultExpr = expressionParserFactory().ParseExpression();
+                    cases.Add(new MatchCase(rangePattern, resultExpr));
+                }
+            }
+            // 2b. 对象结构模式: case {name: n, age: a} [if guard] -> expression
+            else if (CurrentToken.Type == LangTokenType.LeftBrace)
+            {
+                if (!LooksLikeObjectPattern())
+                {
+                    // 键为字面量/表达式的字典字面量值匹配，回退为普通表达式。
+                    var pattern = expressionParserFactory().ParseExpression();
+                    Expect(LangTokenType.Arrow);
+                    var resultExpr = expressionParserFactory().ParseExpression();
+                    cases.Add(new MatchCase(pattern, resultExpr));
+                }
+                else
+                {
+                    // 已确认对象模式形态：内部错误（如嵌套列表剩余捕获不在末尾）直接上报，
+                    // 不能回退成表达式再报一个无关的诊断。
+                    var bindings = new List<(string Name, SourcePosition Position)>();
+                    var objectPattern = ParseObjectPattern(bindings);
+                    EnsureUniqueStructuralBindings(bindings);
+                    var guard = ParseOptionalStructuralGuard();
+                    Expect(LangTokenType.Arrow);
+                    var resultExpr = expressionParserFactory().ParseExpression();
+                    cases.Add(new MatchCase(objectPattern, resultExpr, guard));
+                }
             }
             // 3. 元组解构: case (x, 0) -> expression
             else if (CurrentToken.Type == LangTokenType.LeftParen)
@@ -227,6 +266,237 @@ public partial class PrimaryParser
         Expect(LangTokenType.RightBracket);
 
         return new RangePattern(startExpr, endExpr, includeStart, includeEnd);
+    }
+
+    /// <summary>
+    /// 前瞻判断 '[' 开头的是列表结构模式还是范围模式。
+    /// 列表模式形态：[]、[第一元素, ...]、[...rest]、[变量] 等；
+    /// 范围模式形态：[start~end]（start 为表达式，随后是范围操作符）。
+    /// </summary>
+    private bool LooksLikeListPattern()
+    {
+        // CurrentToken 为 '['
+        var index = CurrentIndex + 1;
+        if (index >= Context.Tokens.Count)
+            return false;
+
+        var first = Context.Tokens[index].Type;
+        if (first is LangTokenType.RightBracket or LangTokenType.DotDot or LangTokenType.Ellipsis
+            or LangTokenType.LeftBrace or LangTokenType.LeftBracket)
+            return true;
+
+        if (first == LangTokenType.Identifier)
+        {
+            var next = index + 1 < Context.Tokens.Count ? Context.Tokens[index + 1].Type : LangTokenType.EndOfFile;
+            if (next is LangTokenType.Comma or LangTokenType.RightBracket or LangTokenType.DotDot)
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// 前瞻判断 '{' 开头的是对象结构模式还是字典字面量值匹配。
+    /// 模式形态：{}、{name}、{name: <标识符/_/嵌套对象/嵌套列表>, ...}；
+    /// 键为字面量、计算表达式或目标不像结构元素时按值匹配处理。
+    /// </summary>
+    private bool LooksLikeObjectPattern()
+    {
+        // CurrentToken 为 '{'
+        var index = CurrentIndex + 1;
+        if (index >= Context.Tokens.Count)
+            return false;
+
+        var first = Context.Tokens[index].Type;
+        if (first == LangTokenType.RightBrace)
+            return true;
+        if (first != LangTokenType.Identifier)
+            return false;
+
+        var next = index + 1 < Context.Tokens.Count
+            ? Context.Tokens[index + 1].Type
+            : LangTokenType.EndOfFile;
+
+        // 简写绑定 {name} 或后续还有字段
+        if (next is LangTokenType.RightBrace or LangTokenType.Comma)
+            return true;
+        if (next != LangTokenType.Colon)
+            return false;
+
+        var target = index + 2 < Context.Tokens.Count
+            ? Context.Tokens[index + 2].Type
+            : LangTokenType.EndOfFile;
+        return target is LangTokenType.Identifier or LangTokenType.LeftBrace or LangTokenType.LeftBracket;
+    }
+
+    /// <summary>
+    /// 解析列表结构模式：[first, second, ..rest] 或 [] 等。
+    /// </summary>
+    private StructuralListPattern ParseListPattern(List<(string Name, SourcePosition Position)> bindings)
+    {
+        var openToken = CurrentToken;
+        var position = new SourcePosition(openToken.Line, openToken.Column, tokenValue: openToken.Value);
+        Expect(LangTokenType.LeftBracket);
+
+        var elements = new List<StructuralPattern>();
+        StructuralRestPattern? rest = null;
+
+        while (CurrentToken.Type != LangTokenType.RightBracket)
+        {
+            if (CurrentToken.Type == LangTokenType.DotDot)
+            {
+                if (rest is not null)
+                    throw CreateSyntaxError("列表模式最多只能有一个剩余捕获 '..rest'");
+                rest = ParseStructuralRest(bindings);
+                if (CurrentToken.Type != LangTokenType.RightBracket)
+                    throw CreateSyntaxError("列表模式的剩余捕获 '..rest' 必须位于末尾");
+                break;
+            }
+
+            elements.Add(ParseStructuralPatternElement(bindings));
+
+            if (CurrentToken.Type == LangTokenType.Comma)
+            {
+                Expect(LangTokenType.Comma);
+                if (CurrentToken.Type == LangTokenType.RightBracket)
+                    break;
+            }
+            else if (CurrentToken.Type != LangTokenType.RightBracket)
+            {
+                throw CreateSyntaxError($"列表模式元素之间期望 ',' 或 ']'，但得到 {CurrentToken.Type}");
+            }
+        }
+
+        Expect(LangTokenType.RightBracket);
+        return new StructuralListPattern(elements, rest, position);
+    }
+
+    /// <summary>
+    /// 解析对象结构模式：{name: n, age: a}，字段目标支持变量、'_' 与嵌套结构模式。
+    /// </summary>
+    private StructuralObjectPattern ParseObjectPattern(List<(string Name, SourcePosition Position)> bindings)
+    {
+        var openToken = CurrentToken;
+        var position = new SourcePosition(openToken.Line, openToken.Column, tokenValue: openToken.Value);
+        Expect(LangTokenType.LeftBrace);
+
+        var fields = new List<StructuralObjectField>();
+
+        while (CurrentToken.Type != LangTokenType.RightBrace)
+        {
+            if (CurrentToken.Type != LangTokenType.Identifier)
+                throw CreateSyntaxError($"对象模式字段名必须是标识符，但得到 {CurrentToken.Type}");
+
+            var memberToken = CurrentToken;
+            var memberPosition = new SourcePosition(memberToken.Line, memberToken.Column, tokenValue: memberToken.Value);
+            var memberName = memberToken.Value;
+            if (memberName == "_")
+                throw CreateSyntaxError("'_' 不能作为对象模式的字段名");
+            Expect(LangTokenType.Identifier);
+
+            StructuralPattern target;
+            if (CurrentToken.Type == LangTokenType.Colon)
+            {
+                Expect(LangTokenType.Colon);
+                target = ParseStructuralPatternElement(bindings);
+            }
+            else
+            {
+                // 简写 {name} 等价于 {name: name}
+                bindings.Add((memberName, memberPosition));
+                target = new StructuralBindingPattern(memberName, memberPosition);
+            }
+
+            fields.Add(new StructuralObjectField(memberName, target, memberPosition));
+
+            if (CurrentToken.Type == LangTokenType.Comma)
+            {
+                Expect(LangTokenType.Comma);
+                if (CurrentToken.Type == LangTokenType.RightBrace)
+                    break;
+            }
+            else if (CurrentToken.Type != LangTokenType.RightBrace)
+            {
+                throw CreateSyntaxError($"对象模式字段之间期望 ',' 或 '}}'，但得到 {CurrentToken.Type}");
+            }
+        }
+
+        Expect(LangTokenType.RightBrace);
+        return new StructuralObjectPattern(fields, position);
+    }
+
+    /// <summary>
+    /// 解析结构模式的一个元素：变量、'_'、嵌套对象模式或嵌套列表模式。
+    /// </summary>
+    private StructuralPattern ParseStructuralPatternElement(List<(string Name, SourcePosition Position)> bindings)
+    {
+        var token = CurrentToken;
+        var position = new SourcePosition(token.Line, token.Column, tokenValue: token.Value);
+
+        if (token.Type == LangTokenType.Identifier)
+        {
+            Expect(LangTokenType.Identifier);
+            if (token.Value == "_")
+                return new StructuralWildcardPattern(position);
+            bindings.Add((token.Value, position));
+            return new StructuralBindingPattern(token.Value, position);
+        }
+
+        if (token.Type == LangTokenType.LeftBrace)
+            return ParseObjectPattern(bindings);
+
+        if (token.Type == LangTokenType.LeftBracket)
+            return ParseListPattern(bindings);
+
+        throw CreateSyntaxError($"结构模式元素仅支持变量、'_' 或嵌套对象/列表模式，但得到 {token.Type}");
+    }
+
+    /// <summary>
+    /// 解析剩余捕获 '..rest' 或 '.._'。
+    /// </summary>
+    private StructuralRestPattern ParseStructuralRest(List<(string Name, SourcePosition Position)> bindings)
+    {
+        var dotToken = CurrentToken;
+        var position = new SourcePosition(dotToken.Line, dotToken.Column, tokenValue: dotToken.Value);
+        Expect(LangTokenType.DotDot);
+
+        if (CurrentToken.Type != LangTokenType.Identifier)
+            throw CreateSyntaxError($"剩余捕获 '..' 后必须是标识符或 '_'，但得到 {CurrentToken.Type}");
+
+        var nameToken = CurrentToken;
+        var namePosition = new SourcePosition(nameToken.Line, nameToken.Column, tokenValue: nameToken.Value);
+        var name = nameToken.Value;
+        Expect(LangTokenType.Identifier);
+
+        var isDiscard = name == "_";
+        if (!isDiscard)
+            bindings.Add((name, namePosition));
+
+        return new StructuralRestPattern(name, isDiscard, position);
+    }
+
+    /// <summary>
+    /// 解析结构模式 case 的可选守卫：if 条件。
+    /// </summary>
+    private LangExpression? ParseOptionalStructuralGuard()
+    {
+        if (CurrentToken.Type != LangTokenType.If)
+            return null;
+        Expect(LangTokenType.If);
+        return expressionParserFactory().ParseExpression();
+    }
+
+    /// <summary>
+    /// 校验同一结构模式内绑定变量不重复。
+    /// </summary>
+    private void EnsureUniqueStructuralBindings(List<(string Name, SourcePosition Position)> bindings)
+    {
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var (name, position) in bindings)
+        {
+            if (!seen.Add(name))
+                throw CreateSyntaxError($"结构模式中重复绑定变量 '{name}'（行 {position.Line}）");
+        }
     }
 
 }

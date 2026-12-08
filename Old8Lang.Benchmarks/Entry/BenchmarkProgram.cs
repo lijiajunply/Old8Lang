@@ -36,6 +36,7 @@ internal static class BenchmarkProgram
             BenchmarkCommand.VmReportConcurrency => RunConcurrencyVmBenchmarksAndOptionalReport(generateReport: true),
             BenchmarkCommand.CrossMode => RunCrossModeBenchmarks(remainingArgs),
             BenchmarkCommand.CrossModeReport => RunCrossModeReport(remainingArgs),
+            BenchmarkCommand.P2P3Report => RunP2P3Report(remainingArgs),
             BenchmarkCommand.VmObjectDiagnose => RunVmObjectDiagnose(),
             BenchmarkCommand.Phase5Suite => Phase5WorkloadRunner.Run(remainingArgs),
             BenchmarkCommand.CompileChurn => CompileChurnRunner.Run(remainingArgs),
@@ -65,10 +66,26 @@ internal static class BenchmarkProgram
         return 0;
     }
 
-    private static int RunCrossModeReport(string[] remainingArgs)
+    private static int RunCrossModeReport(string[] remainingArgs) =>
+        RunScenarioReport(
+            remainingArgs,
+            Path.Combine(Directory.GetCurrentDirectory(), "Reports", "CrossMode"),
+            scenarios: null);
+
+    private static int RunP2P3Report(string[] remainingArgs) =>
+        RunScenarioReport(
+            remainingArgs,
+            Path.Combine(Directory.GetCurrentDirectory(),
+                "changes", "2026-12-07-语法增强与性能演进方案", "artifacts", "perf", "results"),
+            P2P3ScenarioCatalog.GetScenarios());
+
+    private static int RunScenarioReport(
+        string[] remainingArgs,
+        string defaultOutputDir,
+        IReadOnlyList<CrossModeScenario>? scenarios)
     {
         Console.WriteLine("运行三端（解释器 / IL / VM）与 C# 分层性能基线采集...\n");
-        string outputDir = Path.Combine(Directory.GetCurrentDirectory(), "Reports", "CrossMode");
+        string outputDir = defaultOutputDir;
         string? filter = null;
         string label = "baseline";
         int warmup = 2;
@@ -103,7 +120,8 @@ internal static class BenchmarkProgram
             Filter: filter,
             WarmupIterations: warmup,
             MeasureIterations: rounds,
-            Label: label));
+            Label: label,
+            Scenarios: scenarios));
 
         Console.WriteLine($"三端对照 Markdown 报告: {mdPath}");
         Console.WriteLine($"三端对照 JSON 报告: {jsonPath}");

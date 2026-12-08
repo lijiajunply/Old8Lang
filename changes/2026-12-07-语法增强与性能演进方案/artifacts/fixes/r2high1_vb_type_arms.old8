@@ -1,0 +1,18 @@
+func aliasParam(v:object, px:int) -> string {
+    r <- match v {
+        case px -> px
+    }
+    return r.ToStr() + "," + px.ToStr()
+}
+
+func typeNoGuard(v:object, px:int) -> string {
+    r <- match v {
+        case px:int -> px
+        case _ -> px
+    }
+    return r.ToStr() + "," + px.ToStr()
+}
+
+PrintLine(aliasParam(70, 5))
+PrintLine(typeNoGuard(70, 5))
+PrintLine(typeNoGuard([1], 5))

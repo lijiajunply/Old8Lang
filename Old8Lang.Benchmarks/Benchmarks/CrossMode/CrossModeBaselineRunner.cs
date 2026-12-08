@@ -31,7 +31,8 @@ public static class CrossModeBaselineRunner
         string? Filter = null,
         int WarmupIterations = 2,
         int MeasureIterations = 7,
-        string Label = "baseline");
+        string Label = "baseline",
+        IReadOnlyList<CrossModeScenario>? Scenarios = null);
 
     public sealed record EnvironmentMetadata(
         DateTime GeneratedAtUtc,
@@ -109,7 +110,7 @@ public static class CrossModeBaselineRunner
         Old8Lang.Compiler.Compiler.CurrentLogLevel = Old8Lang.Compiler.Compiler.LogLevel.Error;
         Old8Lang.Compiler.Compiler.IlVerificationEnabled = false;
 
-        var scenarios = CrossModeScenarioCatalog.GetCoreScenarios()
+        var scenarios = (options.Scenarios ?? CrossModeScenarioCatalog.GetCoreScenarios())
             .Where(s => string.IsNullOrWhiteSpace(options.Filter) ||
                         s.Name.Contains(options.Filter, StringComparison.OrdinalIgnoreCase) ||
                         s.Category.Contains(options.Filter, StringComparison.OrdinalIgnoreCase))

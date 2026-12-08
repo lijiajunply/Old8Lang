@@ -1,0 +1,14 @@
+// P3 基准：Where→Select→Take→ToList 惰性链 + 提前停止
+xs <- [0~<200000]
+func isEven(x) {
+    return x % 2 == 0
+}
+func double(x) {
+    return x * 2
+}
+r <- ToList(Take(Select(Where(xs, isEven), double), 1000))
+total <- 0
+for v in r {
+    total <- total + v
+}
+PrintLine(total)

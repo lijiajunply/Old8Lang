@@ -1,0 +1,66 @@
+// 数组剩余解构 [head, ..tail] <- 来源（IL 模式）
+[head, ..tail] <- [1, 2, 3, 4];
+Assert.True(head == 1, "head 应绑定第一个元素");
+Assert.True(Len(tail) == 3, "tail 应包含剩余元素");
+Assert.True(tail[0] == 2, "tail[0] 应为 2");
+Assert.True(tail[2] == 4, "tail[2] 应为 4");
+
+[first, second, ..rest] <- [10, 20, 30];
+Assert.True(first == 10, "first");
+Assert.True(second == 20, "second");
+Assert.True(Len(rest) == 1 && rest[0] == 30, "rest");
+
+[a, b, ..emptied] <- [7, 8];
+Assert.True(a == 7 && b == 8, "恰好相等 a/b");
+Assert.True(Len(emptied) == 0, "恰好相等时 tail 为空列表");
+
+[only, .._] <- [5, 6, 7];
+Assert.True(only == 5, ".._ 不绑定但固定目标正常写入");
+
+[..allItems] <- [4, 5];
+Assert.True(Len(allItems) == 2 && allItems[0] == 4 && allItems[1] == 5, "纯尾部捕获");
+
+evaluations <- 0;
+func makeValues() {
+    evaluations <- evaluations + 1;
+    return [1, 2, 3]
+}
+[x, ..xs] <- makeValues();
+Assert.True(evaluations == 1, "右侧表达式应只求值一次");
+Assert.True(x == 1 && Len(xs) == 2 && xs[0] == 2, "求值一次后绑定正确");
+
+source <- [1, 2, 3];
+[s, ..copied] <- source;
+copied[0] <- 99;
+Assert.True(source[0] == 1, "修改 tail 不应影响原容器");
+Assert.True(copied[0] == 99 && copied[1] == 3, "tail 自身可修改");
+
+listSource <- [4, 5, 6];
+[listSource, ..tail2] <- listSource;
+Assert.True(listSource == 4, "同名目标应写入暂存后的元素");
+Assert.True(Len(tail2) == 2 && tail2[0] == 5, "同名场景 tail 仍基于原来源");
+
+// ===== const 目标：拒绝写入且保留原值，部分写入不回滚 =====
+ro : const <- 1;
+constCaught <- 0
+try {
+    [ro, ..rt] <- [2, 3]
+} catch (e) {
+    constCaught <- 1
+}
+Assert.True(constCaught == 1, "const 元素目标应拒绝写入");
+Assert.True(ro == 1, "const 目标保留原值");
+
+partialFirst <- 0;
+constSecond : const <- 2;
+partialCaught <- 0
+try {
+    [partialFirst, constSecond, .._] <- [5, 6]
+} catch (e) {
+    partialCaught <- 1
+}
+Assert.True(partialCaught == 1, "遇到 const 目标应抛错");
+Assert.True(partialFirst == 5, "此前成功写入不回滚");
+Assert.True(constSecond == 2, "const 目标保持原值");
+
+PrintLine("rest_destructuring (IL): all assertions passed");

@@ -22,12 +22,14 @@ public partial class PrimaryParser
             return new ListLiteralExpression([], position);
         }
 
-        // 解析第一个表达式
-        var firstExpr = expressionParserFactory().ParseExpression();
+        // 解析第一个表达式（数组/列表字面量允许展开元素）
+        var firstExpr = ParseCollectionElement();
 
         // 检查是否是字典（有冒号）
         if (CurrentToken.Type == LangTokenType.Colon)
         {
+            if (firstExpr is SpreadElementExpression)
+                throw CreateSyntaxError("字典字面量不支持展开语法 '...'");
             // 是字典，解析为字典
             var elements = new List<KeyValuePair<LangExpression, LangExpression>>();
 
@@ -46,6 +48,9 @@ public partial class PrimaryParser
                 {
                     break;
                 }
+
+                if (CurrentToken.Type == LangTokenType.Ellipsis)
+                    throw CreateSyntaxError("字典字面量不支持展开语法 '...'");
 
                 var key = expressionParserFactory().ParseExpression();
                 Expect(LangTokenType.Colon);
@@ -72,12 +77,27 @@ public partial class PrimaryParser
                     break;
                 }
 
-                elements.Add(expressionParserFactory().ParseExpression());
+                elements.Add(ParseCollectionElement());
             }
 
             Expect(LangTokenType.RightBrace);
             return new ListLiteralExpression(elements, position);
         }
+    }
+
+    /// <summary>
+    /// 解析数组/列表字面量中的一个元素，支持前缀展开 <c>...expr</c>。
+    /// </summary>
+    private LangExpression ParseCollectionElement()
+    {
+        if (CurrentToken.Type != LangTokenType.Ellipsis)
+            return expressionParserFactory().ParseExpression();
+
+        var ellipsisToken = CurrentToken;
+        var position = new SourcePosition(ellipsisToken.Line, ellipsisToken.Column, tokenValue: ellipsisToken.Value);
+        Expect(LangTokenType.Ellipsis);
+        var inner = expressionParserFactory().ParseExpression();
+        return new SpreadElementExpression(inner, position);
     }
 
     /// <summary>
@@ -105,11 +125,12 @@ public partial class PrimaryParser
         // 保存当前位置，用于回退
         var exprStartIndex = CurrentIndex;
 
-        elements.Add(expressionParserFactory().ParseExpression());
+        var firstIsSpread = CurrentToken.Type == LangTokenType.Ellipsis;
+        elements.Add(ParseCollectionElement());
 
-        // 检查是否是范围表达式（支持包含和排除边界）
+        // 检查是否是范围表达式（支持包含和排除边界）；展开元素不参与范围判定
         var rangeTokenType = CurrentToken.Type;
-        if (rangeTokenType is LangTokenType.Wavy or LangTokenType.WavyLessThan or
+        if (!firstIsSpread && rangeTokenType is LangTokenType.Wavy or LangTokenType.WavyLessThan or
             LangTokenType.GreaterThanWavy or LangTokenType.GreaterThanWavyLessThan)
         {
             var rangeToken = CurrentToken;
@@ -180,6 +201,9 @@ public partial class PrimaryParser
 
         if (isListComprehension)
         {
+            if (firstIsSpread)
+                throw CreateSyntaxError("列表推导式不支持展开语法 '...'");
+
             // 回退到表达式开始位置，准备解析列表推导式
             CurrentIndex = exprStartIndex;
             elements.Clear();
@@ -191,7 +215,7 @@ public partial class PrimaryParser
         while (CurrentToken.Type == LangTokenType.Comma)
         {
             Expect(LangTokenType.Comma);
-            elements.Add(expressionParserFactory().ParseExpression());
+            elements.Add(ParseCollectionElement());
         }
 
         Expect(LangTokenType.RightBracket);

@@ -1,0 +1,20 @@
+// 结构模式语法检查
+values <- [1, 2, 3];
+result <- match values {
+    case [] -> 0
+    case [only] -> only
+    case [head, ..tail] -> head
+    case _ -> -1
+}
+recordValue <- {"name": "old8", "age": 1};
+name <- match recordValue {
+    case {name: n, age: a} -> n
+    case _ -> ""
+}
+nested <- [[1, 2], [3, 4]];
+second <- match nested {
+    case [[firstA, firstB], [secondA, secondB]] -> secondA
+    case _ -> -1
+}
+PrintLine(result + second)
+PrintLine(name)

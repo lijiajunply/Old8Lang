@@ -116,6 +116,16 @@ public enum LangTokenType
     Dot,
 
     /// <summary>
+    /// ..
+    /// </summary>
+    DotDot,
+
+    /// <summary>
+    /// ...
+    /// </summary>
+    Ellipsis,
+
+    /// <summary>
     /// ?
     /// </summary>
     Question,

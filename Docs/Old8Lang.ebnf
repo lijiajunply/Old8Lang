@@ -55,8 +55,13 @@ declarationStatement = identifier ( ":" type )? "<-" expression ;
    对象解构只在别名位置允许 "_"（如 {name: _}），属性键不能写 "_" *)
 assignmentStatement = expression ( ":" type )? "<-" expression
                    | tupleAssignment
+                   | restDestructuringAssignment
                    | indexAssignment
                    | classMemberAssignment ;
+
+(* 剩余解构：[head, ..tail] <- 来源；剩余捕获必须在末尾，目标只能是简单标识符或 "_"，
+   同一模式内不得重复绑定；来源必须是数组或列表 *)
+restDestructuringAssignment = "[" ( identifier ( "," identifier )* "," )? ".." ( identifier | "_" ) "]" "<-" expression ;
 
 tupleAssignment = tupleAssignmentPattern "<-" expression ;
 tupleAssignmentPattern = "(" tupleAssignmentTarget ","
@@ -356,13 +361,18 @@ genericInstantiation = identifier genericTypeArguments ( "(" argumentList? ")" )
 
 classInstantiation = identifier "(" argumentList? ")" ;
 
-listLiteral = "{" ( expression ( "," expression )* )? "}" ;
+listLiteral = "{" ( listElement ( "," listElement )* )? "}" ;
+
+(* 展开元素 ...items 只允许出现在数组/列表字面量中，来源必须是数组或列表 *)
+listElement = expression | "..." expression ;
 
 dictionaryLiteral = "{" keyValuePair ( "," keyValuePair )* "}" ;
 
 keyValuePair = expression ":" expression ;
 
-arrayLiteral = "[" expression ( "," expression )* "]" ;
+arrayLiteral = "[" arrayElement ( "," arrayElement )* "]" ;
+
+arrayElement = expression | "..." expression ;
 
 tupleLiteral = "(" expression "," expression ( "," expression )* ")" ;
 
@@ -390,6 +400,8 @@ matchCase = "case" matchPattern ( "if" expression )? "->" expression
 
 matchPattern = "_"                          (* Wildcard *)
              | rangePattern                 (* Range: [0~10] *)
+             | listPattern                  (* List: [head, ..tail] *)
+             | objectPattern                (* Object: {name: n} *)
              | tuplePattern                 (* Tuple: (x, 0) *)
              | identifier ":" identifier    (* Type Pattern *)
              | identifier                   (* Variable Binding *)
@@ -398,6 +410,16 @@ matchPattern = "_"                          (* Wildcard *)
 rangePattern = "[" expression ( "~" | "~<" | ">~" | ">~<" ) expression "]" ;
 
 tuplePattern = "(" matchPattern ( "," matchPattern )* ")" ;
+
+(* 列表模式：固定元素按序匹配，可选末尾 ..rest；无剩余捕获时要求长度完全相等 *)
+listPattern = "[" [ listPatternElement ( "," listPatternElement )* [ "," ".." ( identifier | "_" ) ] ] "]" ;
+
+listPatternElement = "_" | matchPattern ;
+
+(* 对象模式：按字段名读取成员，缺成员即不匹配；字段目标可嵌套结构模式 *)
+objectPattern = "{" [ objectPatternField ( "," objectPatternField )* ] "}" ;
+
+objectPatternField = identifier ":" matchPattern ;
 
 typeConversion = expression "as" type ;
 

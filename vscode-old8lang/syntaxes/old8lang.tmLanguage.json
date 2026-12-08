@@ -335,6 +335,10 @@
           "match": "~"
         },
         {
+          "name": "keyword.operator.spread.old8lang",
+          "match": "\\.\\.\\.|\\.\\."
+        },
+        {
           "name": "keyword.operator.comparison.old8lang",
           "match": "==|!=|<=|>=|<|>"
         },

@@ -1,0 +1,174 @@
+// R2-High-1 回归：match 绑定遮蔽带类型注解的形参后，恢复槽位与类型元数据必须独立还原。
+// 覆盖 int/double/string 形参、守卫命中/失败、后续 case 与 match 后读取、对象/列表嵌套、const 同名、闭包捕获。
+// R4-High-1：经 `is` 窄化的外层变量被同名结构模式绑定时，分支内按动态 payload 读取，退出后恢复窄化。
+
+func intParam(v:object, px:int) -> string {
+    hit <- match v {
+        case [px, .._] if px > 10 -> px
+        case _ -> -1
+    }
+    miss <- match v {
+        case [px, .._] if px > 100 -> px
+        case _ -> px
+    }
+    return hit.ToStr() + "," + miss.ToStr() + "," + px.ToStr()
+}
+
+func doubleParam(v:object, py:double) -> string {
+    objHit <- match v {
+        case {y: py} if py > 1.0 -> py
+        case _ -> 0.0
+    }
+    objMiss <- match v {
+        case {y: py} if py > 100.0 -> py
+        case _ -> py
+    }
+    return objHit.ToStr() + "," + objMiss.ToStr() + "," + py.ToStr()
+}
+
+func strParam(v:object, ps:string) -> string {
+    hit <- match v {
+        case [ps, .._] if ps != "" -> ps
+        case _ -> ps
+    }
+    return hit + "," + ps
+}
+
+func nested(v:object, px:int) -> string {
+    r <- match v {
+        case {items: [px, .._]} if px > 10 -> px
+        case _ -> px
+    }
+    return r.ToStr() + "," + px.ToStr()
+}
+
+func constSameName(v:object) -> string {
+    cx : const <- 300
+    r <- match v {
+        case [cx, .._] -> cx
+        case _ -> cx
+    }
+    return r.ToStr() + "," + cx.ToStr()
+}
+
+func closureParam(v:object, px:int) -> string {
+    get <- () -> px
+    r <- match v {
+        case [px, .._] -> px
+        case _ -> -1
+    }
+    return r.ToStr() + "," + px.ToStr() + "," + get().ToStr()
+}
+
+func closureLocalShadow(v:object) -> string {
+    x <- 60
+    get <- () -> x
+    r <- match v {
+        case {x: x} if x > 10 -> x
+        case _ -> -1
+    }
+    return r.ToStr() + "," + x.ToStr() + "," + get().ToStr()
+}
+
+func closureLocalRW(v:object) -> string {
+    x <- 60
+    get <- () -> x
+    set <- (n:int) -> { x <- n }
+    r <- match v {
+        case {x: x} if x > 10 -> x
+        case _ -> -1
+    }
+    set(70)
+    return r.ToStr() + "," + x.ToStr() + "," + get().ToStr()
+}
+
+func listStr(v:object, ps:string) -> string {
+    r <- match v {
+        case [ps, .._] -> ps
+        case _ -> ps
+    }
+    return r.ToStr() + "," + ps
+}
+
+PrintLine(intParam([5, 6], 50))
+PrintLine(intParam([500, 6], 50))
+PrintLine(doubleParam({"y": 2.5}, 7.5))
+PrintLine(doubleParam({"y": 0.5}, 7.5))
+PrintLine(strParam(["a"], "orig"))
+PrintLine(strParam({}, "orig"))
+PrintLine(nested({"items": [99, 1]}, 7))
+PrintLine(nested({"items": [1]}, 7))
+PrintLine(constSameName([9]))
+PrintLine(constSameName([]))
+PrintLine(closureParam([3, 4], 60))
+PrintLine(closureParam([], 60))
+PrintLine(closureLocalShadow({"x": 99}))
+PrintLine(closureLocalShadow({"x": 5}))
+PrintLine(closureLocalRW({"x": 99}))
+PrintLine(closureLocalRW({"x": 5}))
+PrintLine(listStr([1, 2], "orig"))
+PrintLine(listStr([], "orig"))
+
+// R4-High-1 回归：外层变量经 `is` 窄化后，对象/列表模式同名绑定必须按动态 payload 读取，
+// 守卫命中/失败、嵌套 match 与闭包捕获都要在分支结束后恢复原窄化状态。
+func narrowedShadow(x:object, v:object) -> string {
+    if (x is int) {
+        r <- match v {
+            case [x, .._] -> x
+            case _ -> x
+        }
+        return r.ToStr() + "," + x.ToStr()
+    }
+    return "no"
+}
+
+func narrowedList(v:object, x:object) -> string {
+    if (x is int) {
+        get <- () -> x
+        r <- match v {
+            case [x, .._] if x is string -> x
+            case [x, .._] -> x
+            case _ -> x
+        }
+        return r.ToStr() + "," + x.ToStr() + "," + get().ToStr()
+    }
+    return "no"
+}
+
+func narrowedObj(v:object, x:object) -> string {
+    if (x is int) {
+        r <- match v {
+            case {value: x} if x is string -> x
+            case {value: x} -> x
+            case _ -> x
+        }
+        return r.ToStr() + "," + x.ToStr()
+    }
+    return "no"
+}
+
+func narrowedNested(v:object, w:object, x:object) -> string {
+    if (x is int) {
+        r <- match v {
+            case [x, .._] -> match w {
+                case [x, .._] -> x
+                case _ -> x
+            }
+            case _ -> -1
+        }
+        return r.ToStr() + "," + x.ToStr()
+    }
+    return "no"
+}
+
+PrintLine(narrowedShadow(42, ["hello"]))
+PrintLine(narrowedShadow(42, []))
+PrintLine(narrowedList(["hello"], 42))
+PrintLine(narrowedList([9], 42))
+PrintLine(narrowedList([], 42))
+PrintLine(narrowedObj({"value": "hi"}, 42))
+PrintLine(narrowedObj({"value": 7}, 42))
+PrintLine(narrowedObj({}, 42))
+PrintLine(narrowedNested([10], [6], 42))
+PrintLine(narrowedNested([10], [], 42))
+PrintLine(narrowedNested([], [6], 42))

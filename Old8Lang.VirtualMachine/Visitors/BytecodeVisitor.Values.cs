@@ -77,6 +77,18 @@ public partial class BytecodeVisitor
     public Instruction? VisitArrayLangValue(ArrayLangValue node)
     {
         MarkPosition(node);
+        if (node.Values.Any(value => value is SpreadElementExpression))
+        {
+            var localIndex = _compiler.AllocateLocal($"<spread_array_{GetCurrentPosition()}>");
+            Emit(OpCode.NewList, 0);
+            Emit(OpCode.StoreLocal, localIndex);
+            EmitSpreadElements(node.Values, localIndex);
+            Emit(OpCode.LoadLocal, localIndex);
+            Emit(OpCode.CallNative, new object[] { 1, "__list_to_array" });
+            _compiler.FreeLocal(localIndex);
+            return null;
+        }
+
         // 为每个元素生成代码
         foreach (var value in node.Values)
         {
@@ -91,6 +103,17 @@ public partial class BytecodeVisitor
     public Instruction? VisitListLangValue(ListLangValue node)
     {
         MarkPosition(node);
+        if (node.Value.Any(expr => expr is SpreadElementExpression))
+        {
+            var localIndex = _compiler.AllocateLocal($"<spread_list_{GetCurrentPosition()}>");
+            Emit(OpCode.NewList, 0);
+            Emit(OpCode.StoreLocal, localIndex);
+            EmitSpreadElements(node.Value, localIndex);
+            Emit(OpCode.LoadLocal, localIndex);
+            _compiler.FreeLocal(localIndex);
+            return null;
+        }
+
         // 为每个元素生成代码
         foreach (var expr in node.Value)
         {
@@ -101,6 +124,32 @@ public partial class BytecodeVisitor
         Emit(OpCode.NewList, node.Value.Count);
         return null;
     }
+
+    /// <summary>
+    /// 逐个生成集合元素并追加到目标列表局部变量；展开元素走运行期追加辅助。
+    /// </summary>
+    private void EmitSpreadElements(IReadOnlyList<LangExpression> elements, int listLocalIndex)
+    {
+        foreach (var element in elements)
+        {
+            Emit(OpCode.LoadLocal, listLocalIndex);
+            if (element is SpreadElementExpression spread)
+            {
+                spread.Expression.Accept(this);
+                Emit(OpCode.CallNative, new object[] { 2, "__spread_append" });
+            }
+            else
+            {
+                element.Accept(this);
+                Emit(OpCode.CallNative, new object[] { 2, "__list_append" });
+            }
+
+            Emit(OpCode.Pop);
+        }
+    }
+
+    public Instruction? VisitSpreadElementExpression(SpreadElementExpression node) =>
+        throw new InvalidOperationError(node, "展开元素 '...' 只能出现在数组或列表字面量中");
 
     public Instruction? VisitDictionaryLangValue(DictionaryLangValue node)
     {

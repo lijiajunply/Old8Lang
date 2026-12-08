@@ -953,6 +953,10 @@ public class SemanticAnalyzer(DocumentParseResult document, WorkspaceIndex? work
                 }
                 break;
 
+            case SpreadElementExpression spreadExpr:
+                AnalyzeExpression(spreadExpr.Expression, scope, activeGenerics);
+                break;
+
             case DictionaryLiteralExpression dictLit:
                 foreach (var (k, v) in dictLit.Entries)
                 {
@@ -1045,6 +1049,9 @@ public class SemanticAnalyzer(DocumentParseResult document, WorkspaceIndex? work
                 DeclareTuplePatternBindings(matchCase.TuplePattern, caseScope, matchExpr.Position);
             }
 
+            DeclareStructuralPatternBindings(matchCase.ObjectPattern, caseScope);
+            DeclareStructuralPatternBindings(matchCase.ListPattern, caseScope);
+
             if (matchCase.GuardCondition != null)
             {
                 AnalyzeExpression(matchCase.GuardCondition, caseScope, activeGenerics);
@@ -1052,6 +1059,61 @@ public class SemanticAnalyzer(DocumentParseResult document, WorkspaceIndex? work
 
             AnalyzeExpression(matchCase.ResultExpression, caseScope, activeGenerics);
         }
+    }
+
+    /// <summary>
+    /// 把对象/列表结构模式的绑定变量递归声明到 case 作用域：
+    /// 守卫与分支结果都按遮蔽后的绑定名解析，不做声明会被误报未定义。
+    /// </summary>
+    private void DeclareStructuralPatternBindings(StructuralPattern? pattern, SymbolScope scope)
+    {
+        switch (pattern)
+        {
+            case StructuralBindingPattern binding
+                when !string.IsNullOrEmpty(binding.Name) && binding.Name != "_":
+                DeclarePatternBinding(binding.Name, binding.Position, scope);
+                break;
+
+            case StructuralObjectPattern objectPattern:
+                foreach (var field in objectPattern.Fields)
+                {
+                    DeclareStructuralPatternBindings(field.Target, scope);
+                }
+                break;
+
+            case StructuralListPattern listPattern:
+                foreach (var element in listPattern.Elements)
+                {
+                    DeclareStructuralPatternBindings(element, scope);
+                }
+
+                if (listPattern.Rest is { IsDiscard: false } rest &&
+                    !string.IsNullOrEmpty(rest.Name))
+                {
+                    DeclarePatternBinding(rest.Name, rest.Position, scope);
+                }
+                break;
+        }
+    }
+
+    private void DeclarePatternBinding(string name, SourcePosition position, SymbolScope scope)
+    {
+        var binding = new SymbolInfo
+        {
+            Name = name,
+            Kind = SymbolKind.Variable,
+            Type = "any",
+            Location = new SourceLocation
+            {
+                Uri = document.Uri,
+                Line = Math.Max(0, position.Line - 1),
+                Column = Math.Max(0, position.Column),
+                EndLine = Math.Max(0, position.Line - 1),
+                EndColumn = Math.Max(0, position.Column + name.Length)
+            }
+        };
+        scope.Declare(binding, recordDuplicateCheck: false);
+        _readSymbols.Add(binding);
     }
 
     private void DeclareTuplePatternBindings(TuplePattern pattern, SymbolScope scope, SourcePosition fallbackPos)
@@ -1841,6 +1903,9 @@ public class SemanticAnalyzer(DocumentParseResult document, WorkspaceIndex? work
             case TupleLiteralExpression tuple:
                 return ScanSequence(tuple.Elements, deleted);
 
+            case SpreadElementExpression spread:
+                return ScanDeletedReads(spread.Expression, deleted);
+
             case DictionaryLiteralExpression dictionary:
                 foreach (var entry in dictionary.Entries)
                 {
@@ -1982,6 +2047,7 @@ public class SemanticAnalyzer(DocumentParseResult document, WorkspaceIndex? work
             MayInvokeUserCode(operation.Left) || MayInvokeUserCode(operation.Right),
         ListLiteralExpression list => list.Elements.Any(MayInvokeUserCode),
         ArrayLiteralExpression array => array.Elements.Any(MayInvokeUserCode),
+        SpreadElementExpression spread => MayInvokeUserCode(spread.Expression),
         TupleLiteralExpression tuple => tuple.Elements.Any(MayInvokeUserCode),
         DictionaryLiteralExpression dictionary => dictionary.Entries.Any(
             entry => MayInvokeUserCode(entry.Key) || MayInvokeUserCode(entry.Value)),

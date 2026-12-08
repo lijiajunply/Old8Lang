@@ -1,0 +1,14 @@
+// P3 基准：Where→Select→ToList 惰性链完整消费
+xs <- [0~<200000]
+func isEven(x) {
+    return x % 2 == 0
+}
+func double(x) {
+    return x * 2
+}
+r <- ToList(Select(Where(xs, isEven), double))
+total <- 0
+for v in r {
+    total <- total + v
+}
+PrintLine(total)

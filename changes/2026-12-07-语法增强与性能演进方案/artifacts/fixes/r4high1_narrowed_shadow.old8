@@ -1,0 +1,48 @@
+func narrowedList(v:object, x:object) -> string {
+    if (x is int) {
+        get <- () -> x
+        r <- match v {
+            case [x, .._] if x is string -> x
+            case [x, .._] -> x
+            case _ -> x
+        }
+        return r.ToStr() + "," + x.ToStr() + "," + get().ToStr()
+    }
+    return "no"
+}
+
+func narrowedObj(v:object, x:object) -> string {
+    if (x is int) {
+        r <- match v {
+            case {value: x} if x is string -> x
+            case {value: x} -> x
+            case _ -> x
+        }
+        return r.ToStr() + "," + x.ToStr()
+    }
+    return "no"
+}
+
+func narrowedNested(v:object, w:object, x:object) -> string {
+    if (x is int) {
+        r <- match v {
+            case [x, .._] -> match w {
+                case [x, .._] -> x
+                case _ -> x
+            }
+            case _ -> -1
+        }
+        return r.ToStr() + "," + x.ToStr()
+    }
+    return "no"
+}
+
+PrintLine(narrowedList(["hello"], 42))
+PrintLine(narrowedList([9], 42))
+PrintLine(narrowedList([], 42))
+PrintLine(narrowedObj({"value": "hi"}, 42))
+PrintLine(narrowedObj({"value": 7}, 42))
+PrintLine(narrowedObj({}, 42))
+PrintLine(narrowedNested([10], [6], 42))
+PrintLine(narrowedNested([10], [], 42))
+PrintLine(narrowedNested([], [6], 42))

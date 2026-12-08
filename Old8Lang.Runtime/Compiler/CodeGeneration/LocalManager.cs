@@ -547,6 +547,26 @@ public class LocalManager
         return SharedCapturedLocals.TryGetValue(name, out captured) && captured is not null;
     }
 
+    /// <summary>
+    /// 临时摘下同名的共享捕获单元与闭包捕获映射，供结构模式绑定遮蔽期间的名字解析使用。
+    /// 只移除名称映射，物理捕获单元/闭包环境保持原样，恢复时原样放回。
+    /// </summary>
+    internal (SharedCapturedLocal? Shared, CapturedLocal? Captured) DetachCapturedLocal(string name)
+    {
+        SharedCapturedLocals.TryGetValue(name, out var shared);
+        CapturedLocals.TryGetValue(name, out var captured);
+        if (shared is not null) SharedCapturedLocals.Remove(name);
+        if (captured is not null) CapturedLocals.Remove(name);
+        return (shared, captured);
+    }
+
+    /// <summary>恢复 <see cref="DetachCapturedLocal"/> 摘下的同名捕获映射。</summary>
+    internal void RestoreCapturedLocal(string name, SharedCapturedLocal? shared, CapturedLocal? captured)
+    {
+        if (shared is not null) SharedCapturedLocals[name] = shared;
+        if (captured is not null) CapturedLocals[name] = captured;
+    }
+
 
     /// <summary>
     /// 保存局部委托变量的返回类型，使调用点无需依赖运行时反射推断类型。

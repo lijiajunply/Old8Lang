@@ -1,0 +1,31 @@
+// ===== 结构模式绑定不泄漏外层作用域 =====
+func guardFail(v) {
+    lx <- 100
+    lr <- match v {
+        case [lx, ..rest] if lx > 10 -> lx
+        case _ -> lx
+    }
+    return lr
+}
+Assert.True(guardFail([1, 2]) == 100, "守卫失败不得改写外层变量");
+
+func shadowAfterMatch(v) {
+    sx <- 100
+    sr <- match v {
+        case [sx, ..rest] -> sx
+        case _ -> 0
+    }
+    Assert.True(sr == 1, "匹配分支结果使用遮蔽绑定");
+    return sx
+}
+Assert.True(shadowAfterMatch([1, 2]) == 100, "无守卫匹配不得泄漏外层变量");
+
+func objectGuardLeak(v) {
+    tag <- "outer"
+    or <- match v {
+        case {tag: tag} if tag == "no" -> tag
+        case _ -> tag
+    }
+    return or
+}
+Assert.True(objectGuardLeak({"tag": "inner"}) == "outer", "对象模式守卫失败不得污染外层");

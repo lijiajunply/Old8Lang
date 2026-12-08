@@ -1,0 +1,16 @@
+func aliasDyn(v:object, px:int) -> string {
+    r <- match v {
+        case px -> px
+    }
+    return r.ToStr() + "," + px.ToStr()
+}
+func typeDyn(v:object, px:int) -> string {
+    r <- match v {
+        case q:int -> q
+        case _ -> px
+    }
+    return r.ToStr() + "," + px.ToStr()
+}
+PrintLine(aliasDyn("hello", 5))
+PrintLine(typeDyn("hello", 5))
+PrintLine(typeDyn(7, 5))

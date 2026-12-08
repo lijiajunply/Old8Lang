@@ -1,0 +1,11 @@
+func narrowedShadow(x:object, v:object) -> string {
+    if (x is int) {
+        r <- match v {
+            case [x, .._] -> x
+            case _ -> x
+        }
+        return r.ToStr() + "," + x.ToStr()
+    }
+    return "no"
+}
+PrintLine(narrowedShadow(42, ["hello"]))

@@ -1,0 +1,17 @@
+func vbCapture(v:object, px:int) -> string {
+    get <- () -> px
+    r <- match v {
+        case px -> px
+    }
+    return r.ToStr() + "," + px.ToStr() + "," + get().ToStr()
+}
+func typeCapture(v:object, px:int) -> string {
+    get <- () -> px
+    r <- match v {
+        case px:int -> px
+        case _ -> -1
+    }
+    return r.ToStr() + "," + px.ToStr() + "," + get().ToStr()
+}
+PrintLine(vbCapture(70, 5))
+PrintLine(typeCapture(70, 5))

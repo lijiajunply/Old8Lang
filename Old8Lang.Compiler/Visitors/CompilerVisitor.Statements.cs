@@ -856,6 +856,124 @@ public partial class CompilerVisitor
         local.EmitMarkDeletionFlagValid(ilGenerator, name);
     }
 
+    /// <summary>
+    /// 数组剩余解构 <c>[head, ..tail] &lt;- 来源</c>：
+    /// 右值只求值一次，长度/类型校验与暂存由 Runtime 统一完成，再逐项写回目标。
+    /// </summary>
+    private void EmitRestDestructuring(SetStatement node, ArrayDestructuringPattern pattern)
+    {
+        PrepareRestDestructuredTargetSlots(pattern);
+        node.Value.Accept(this);
+        var valueType = node.Value.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
+        if (valueType.IsValueType)
+        {
+            ilGenerator.Emit(OpCodes.Box, valueType);
+        }
+
+        ilGenerator.Emit(OpCodes.Ldc_I4, pattern.Targets.Count);
+        ilGenerator.Emit(pattern.Rest.IsDiscard ? OpCodes.Ldc_I4_0 : OpCodes.Ldc_I4_1);
+        ilGenerator.Emit(OpCodes.Call,
+            typeof(Old8Lang.Execution.RestDestructuringRuntime).GetMethod(
+                nameof(Old8Lang.Execution.RestDestructuringRuntime.Stage))!);
+
+        var stagedLocal = ilGenerator.DeclareLocal(typeof(object[]));
+        ilGenerator.Emit(OpCodes.Stloc, stagedLocal);
+
+        for (var index = 0; index < pattern.Targets.Count; index++)
+        {
+            var target = pattern.Targets[index];
+            if (target.IsDiscard) continue;
+
+            EmitReadonlyAssignmentGuard(target.Name);
+            ilGenerator.Emit(OpCodes.Ldloc, stagedLocal);
+            ilGenerator.Emit(OpCodes.Ldc_I4, index);
+            ilGenerator.Emit(OpCodes.Ldelem_Ref);
+            // const 目标只落守卫异常：不能再进入存储路径，否则其重定型逻辑会
+            // 在本函数后续读取处换成未初始化的新槽，读到 null。
+            if (local.IsReadonlyName(target.Name))
+            {
+                ilGenerator.Emit(OpCodes.Pop);
+                continue;
+            }
+
+            EmitRestDestructuredTargetStore(target.Name, node.Position);
+        }
+
+        if (!pattern.Rest.IsDiscard)
+        {
+            EmitReadonlyAssignmentGuard(pattern.Rest.Name);
+            ilGenerator.Emit(OpCodes.Ldloc, stagedLocal);
+            ilGenerator.Emit(OpCodes.Ldc_I4, pattern.Targets.Count);
+            ilGenerator.Emit(OpCodes.Ldelem_Ref);
+            if (local.IsReadonlyName(pattern.Rest.Name))
+            {
+                ilGenerator.Emit(OpCodes.Pop);
+                return;
+            }
+
+            EmitRestDestructuredTargetStore(pattern.Rest.Name, node.Position);
+        }
+    }
+
+    /// <summary>
+    /// 剩余解构的目标可能改变变量的静态类型（例如列表来源解构到同名变量），
+    /// 与普通赋值一致改用 object 槽承载。迁移发生在求值与校验之前，先把当前值
+    /// 复制进新槽：这样 Stage 抛错（类型/长度校验）后读取目标仍是原值，满足
+    /// 「校验失败不改目标」；同时避免 try 块内改换槽位后外层读到未初始化的新槽。
+    /// </summary>
+    private void PrepareRestDestructuredTargetSlots(ArrayDestructuringPattern pattern)
+    {
+        void Prepare(string name)
+        {
+            if (name == "_" || local.IsReadonlyName(name)) return;
+            if (local.GetLocalVar(name) is not { } existing) return;
+            var existingType = existing.LocalType;
+            if (existingType is null || existingType == typeof(object)) return;
+            if (local.TryGetSharedCapturedLocal(name, out _) ||
+                local.TryGetCapturedLocal(name, out _) ||
+                local.ArgumentIndices.ContainsKey(name))
+            {
+                return;
+            }
+
+            ilGenerator.Emit(OpCodes.Ldloc, existing);
+            if (existingType.IsValueType) ilGenerator.Emit(OpCodes.Box, existingType);
+
+            local.RemoveLocalVar(name);
+            var slot = ilGenerator.DeclareLocal(typeof(object));
+            local.AddLocalVar(name, slot);
+            local.LocalVarTypes[name] = typeof(object);
+            ilGenerator.Emit(OpCodes.Stloc, slot);
+        }
+
+        foreach (var target in pattern.Targets)
+        {
+            if (!target.IsDiscard) Prepare(target.Name);
+        }
+
+        if (!pattern.Rest.IsDiscard) Prepare(pattern.Rest.Name);
+    }
+
+    /// <summary>
+    /// 剩余解构的目标可能改变变量的静态类型（例如列表来源解构到同名变量），
+    /// 与普通赋值一致改用 object 槽承载，避免把新值硬转成旧槽类型。
+    /// </summary>
+    private void EmitRestDestructuredTargetStore(string name, SourcePosition position)
+    {
+        EmitDestructuredObjectFieldStore(name, position);
+    }
+
+    private void EmitReadonlyAssignmentGuard(string name)
+    {
+        if (!local.IsReadonlyName(name)) return;
+
+        ilGenerator.Emit(OpCodes.Ldstr, "object");
+        ilGenerator.Emit(OpCodes.Ldstr, name);
+        ilGenerator.Emit(OpCodes.Call,
+            typeof(IlTypeErrors).GetMethod(nameof(IlTypeErrors.ThrowReadonlyAssignment))!);
+        ilGenerator.Emit(OpCodes.Pop);
+    }
+
     public object? VisitDelStatement(DelStatement node)
     {
         var name = node.Id.IdName;
@@ -1002,6 +1120,13 @@ public partial class CompilerVisitor
 
     public object? VisitSetStatement(SetStatement node)
     {
+        // 数组剩余解构：[head, ..tail] <- 来源
+        if (node.DestructuringPattern is { } restDestructuring)
+        {
+            EmitRestDestructuring(node, restDestructuring);
+            return null;
+        }
+
         // 弃元赋值：`_` 永远只是弃元，只求值、不创建变量。
         if (node.Id is LangId { IdName: "_" })
         {
@@ -1847,7 +1972,15 @@ public partial class CompilerVisitor
                     ilGenerator.Emit(OpCodes.Call,
                         typeof(IlIndexHelper).GetMethod(nameof(IlIndexHelper.SetObjectItem))!);
 
-                    if (local.GetLocalVar(listItem.ListId.IdName) is { } target)
+                    // SetObjectItem 可能把空集合提升并返回新对象，需要写回绑定。
+                    // 异步状态机里绑定已提升为 MoveNext 外的字段，LocalVar 中的
+                    // LocalBuilder 属于启动方法，不能用于 MoveNext 发射。
+                    if (local.AsyncStateMachineGenerator is not null &&
+                        local.AsyncStateMachineGenerator.GetVariableType(listItem.ListId.IdName) is not null)
+                    {
+                        local.StoreVariable(ilGenerator, listItem.ListId.IdName, node.Position);
+                    }
+                    else if (local.GetLocalVar(listItem.ListId.IdName) is { } target)
                     {
                         ilGenerator.Emit(OpCodes.Stloc, target);
                     }

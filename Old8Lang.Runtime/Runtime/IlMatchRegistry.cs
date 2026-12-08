@@ -3,6 +3,7 @@ using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Compiler;
+using Old8Lang.Execution;
 using Old8Lang.Interpreter;
 
 namespace Old8Lang.Runtime;
@@ -20,6 +21,7 @@ namespace Old8Lang.Runtime;
 public static class IlMatchRegistry
 {
     private static readonly Dictionary<int, (MatchCase Case, string[] Bindings)> Cases = [];
+    private static readonly Dictionary<int, object?[]> StructuralDescriptors = [];
     private static readonly Lock RegistryLock = new();
     private static int _nextId;
 
@@ -106,5 +108,44 @@ public static class IlMatchRegistry
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// 登记一个结构模式（编码为常量池描述符），返回运行期使用的 id。
+    /// IL 原生结构分支只传描述符与匹配值，不再需要打包调用点局部变量。
+    /// </summary>
+    public static int RegisterStructuralPattern(StructuralPattern pattern)
+    {
+        var descriptor = StructuralPatternDescriptor.Encode(pattern);
+        lock (RegistryLock)
+        {
+            var id = ++_nextId;
+            StructuralDescriptors[id] = descriptor;
+            return id;
+        }
+    }
+
+    /// <summary>
+    /// 按结构模式描述符匹配原生值，返回按绑定名顺序排列的原始绑定；不匹配返回 false。
+    /// 匹配语义与解释器/VM 共用 <see cref="StructuralPatternDescriptor.TryMatch"/>，
+    /// 原生值与语言值（字典/数组/List/类实例）均由共享运行时直接识别。
+    /// </summary>
+    public static bool TryMatchStructural(int id, object? value,
+        [NotNullWhen(true)] out object?[]? boundValues)
+    {
+        boundValues = null;
+        object?[] descriptor;
+        lock (RegistryLock)
+        {
+            if (!StructuralDescriptors.TryGetValue(id, out var registered))
+            {
+                return false;
+            }
+
+            descriptor = registered;
+        }
+
+        boundValues = StructuralPatternDescriptor.TryMatch(descriptor, value);
+        return boundValues is not null;
     }
 }

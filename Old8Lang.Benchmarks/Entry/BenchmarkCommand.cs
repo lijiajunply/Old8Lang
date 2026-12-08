@@ -21,6 +21,7 @@ public enum BenchmarkCommand
     VmReportConcurrency,
     CrossMode,
     CrossModeReport,
+    P2P3Report,
     VmObjectDiagnose,
     Phase5Suite,
     CompileChurn,

@@ -1,0 +1,7 @@
+// 剩余解构语法检查
+values <- [1, 2, 3];
+[head, ..tail] <- values;
+[first, second, ..rest] <- values;
+[only, .._] <- values;
+[last, .._] <- [9]
+PrintLine(head + last)

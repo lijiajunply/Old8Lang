@@ -1,0 +1,9 @@
+// 集合展开语法检查
+items <- [1, 2];
+merged <- [0, ...items, 3];
+pair <- [4, 5];
+nested <- [[...items], ...pair];
+empty <- [...items, ...pair]
+PrintLine(merged)
+PrintLine(nested)
+PrintLine(empty)

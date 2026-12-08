@@ -28,6 +28,15 @@ public interface IAsyncStateMachineGenerator
     /// </remarks>
     bool TryLoadVariable(ILGenerator il, string name);
 
+    /// <summary>在编译模式绑定分支期间遮蔽同名提升变量，使名字解析落到分支槽位。</summary>
+    void BeginShadowVariables(IEnumerable<string> names);
+
+    /// <summary>结束分支绑定期间的提升变量遮蔽，支持嵌套计数。</summary>
+    void EndShadowVariables(IEnumerable<string> names);
+
+    /// <summary>该名称当前是否被模式绑定遮蔽（被遮蔽时提升字段与删除检查都不应生效）。</summary>
+    bool IsVariableShadowed(string name);
+
     /// <summary>获取已提升变量的字段类型；不存在时返回 null。</summary>
     Type? GetVariableType(string name);
 

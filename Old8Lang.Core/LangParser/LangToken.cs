@@ -541,6 +541,20 @@ public static class LangTokenizer
 
             if (code[i] == '.')
             {
+                if (i + 2 < code.Length && code[i + 1] == '.' && code[i + 2] == '.')
+                {
+                    tokens.Add(new LangToken("...", LangTokenType.Ellipsis, line, i - column));
+                    i += 2;
+                    continue;
+                }
+
+                if (i + 1 < code.Length && code[i + 1] == '.')
+                {
+                    tokens.Add(new LangToken("..", LangTokenType.DotDot, line, i - column));
+                    i++;
+                    continue;
+                }
+
                 tokens.Add(new LangToken(".", LangTokenType.Dot, line, i - column));
                 continue;
             }

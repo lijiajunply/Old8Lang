@@ -1,0 +1,4 @@
+// P0: count above Array.MaxLength must fail before loop body
+for i in [0~2147483647] {
+    PrintLine(i)
+}

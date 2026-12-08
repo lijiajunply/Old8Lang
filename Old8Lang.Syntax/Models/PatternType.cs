@@ -33,5 +33,15 @@ public enum PatternType
     /// <summary>
     /// 范围匹配: case [0~12] -> "child"
     /// </summary>
-    Range
+    Range,
+
+    /// <summary>
+    /// 对象结构模式: case {name: n} -> ...
+    /// </summary>
+    Object,
+
+    /// <summary>
+    /// 列表结构模式: case [first, ..rest] -> ...
+    /// </summary>
+    List
 }

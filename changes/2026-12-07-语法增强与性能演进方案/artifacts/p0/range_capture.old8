@@ -1,0 +1,15 @@
+// P0: per-iteration binding capture and loop variable mutation
+fs <- {}
+for i in [0~<3] {
+    fs.Add(() -> i)
+}
+PrintLine("-- closures after loop --")
+for f in fs {
+    PrintLine(f())
+}
+PrintLine("-- mutate loop variable --")
+for j in [0~<3] {
+    PrintLine(j)
+    j <- j + 10
+    PrintLine(j)
+}

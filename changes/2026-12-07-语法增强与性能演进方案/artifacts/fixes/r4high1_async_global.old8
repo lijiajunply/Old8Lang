@@ -1,0 +1,21 @@
+gx <- 100
+
+async func distinctBinding(v:object) -> string {
+    r <- match v {
+        case [q, .._] -> q
+        case _ -> 0
+    }
+    return r.ToStr() + "," + gx.ToStr()
+}
+
+async func sameBindingNoTail(v:object) -> string {
+    r <- match v {
+        case [gx, .._] -> gx
+        case _ -> gx
+    }
+    return r.ToStr()
+}
+
+PrintLine(await distinctBinding([5]))
+PrintLine(await sameBindingNoTail([5]))
+PrintLine(await sameBindingNoTail([]))

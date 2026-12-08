@@ -1,0 +1,8 @@
+func listStr(v:object, ps:string) -> string {
+    r <- match v {
+        case [ps, .._] -> ps
+        case _ -> ps
+    }
+    return r.ToStr() + "," + ps
+}
+PrintLine(listStr([1, 2], "orig"))

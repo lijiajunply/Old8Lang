@@ -1,0 +1,42 @@
+// shape probe A: direct range with modulo body
+accA <- 0
+for i in [0~<1000] {
+    accA <- accA + i % 128
+}
+
+// shape probe B: bound range then iterate
+rB <- [0~<1000]
+accB <- 0
+for i in rB {
+    accB <- accB + i % 128
+}
+
+// shape probe C: lazy chain with modulo accumulation
+func isEven(x:int) -> bool {
+    return x % 2 == 0
+}
+
+func double(x:int) -> int {
+    return x * 2
+}
+
+xs <- [0~<1000]
+rC <- ToList(Select(Where(xs, isEven), double))
+accC <- 0
+for v in rC {
+    accC <- (accC + v) % 1000000007
+}
+
+// shape probe D: lazy short chain
+rD <- ToList(Take(Select(Where(xs, isEven), double), 1000))
+accD <- 0
+for v in rD {
+    accD <- (accD + v) % 1000000007
+}
+
+result <- accA * 1000000000000 + accB * 1000000 + accC
+PrintLine(accA)
+PrintLine(accB)
+PrintLine(accC)
+PrintLine(accD)
+PrintLine(result)

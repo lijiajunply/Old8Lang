@@ -1,0 +1,6 @@
+async func bump(arr) {
+    arr[0] <- 99
+    return arr[0]
+}
+n <- await bump([1, 2])
+PrintLine(n.ToStr())

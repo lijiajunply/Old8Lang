@@ -33,7 +33,11 @@ public partial class CompilerVisitor
         if (local.AsyncStateMachineGenerator is { } asyncStateMachine)
         {
             // 被 `del` 过的绑定读取前检查有效性字段（未跟踪的名称不发射指令）。
-            asyncStateMachine.EmitCheckDeletionValid(ilGenerator, node.IdName);
+            // match 分支绑定遮蔽同名提升变量期间，删除状态属于外层变量，不适用于分支绑定。
+            if (!asyncStateMachine.IsVariableShadowed(node.IdName))
+            {
+                asyncStateMachine.EmitCheckDeletionValid(ilGenerator, node.IdName);
+            }
 
             if (asyncStateMachine.TryLoadVariable(ilGenerator, node.IdName))
             {
@@ -41,8 +45,9 @@ public partial class CompilerVisitor
             }
 
             // 顶层变量由运行期全局槽位承载；异步函数也要和同步函数读同一份槽位，
-            // 否则续体线程只能看到自己的状态机字段。
-            if (local.Globals is { } globalScope && globalScope.IsSlot(node.IdName))
+            // 否则续体线程只能看到自己的状态机字段。模式绑定遮蔽同名全局时让位给分支槽位。
+            if (!asyncStateMachine.IsVariableShadowed(node.IdName) &&
+                local.Globals is { } globalScope && globalScope.IsSlot(node.IdName))
             {
                 Old8Lang.Compiler.Persistence.PersistedAssemblyHelper.EmitLoadGlobal(
                     ilGenerator, local, node.IdName, globalScope.GetType(node.IdName));
@@ -197,7 +202,8 @@ public partial class CompilerVisitor
         LocalBuilder? scopeValuesLocal = null;
 
         bool needsBoxedLocal = anyFallbackCase ||
-            node.Cases.Any(c => c.Type == PatternType.TypeMatch && matchValueType == typeof(object));
+            node.Cases.Any(c => c.Type == PatternType.TypeMatch && matchValueType == typeof(object)) ||
+            node.Cases.Any(c => c.Type is PatternType.Object or PatternType.List);
 
         if (needsBoxedLocal)
         {
@@ -221,75 +227,115 @@ public partial class CompilerVisitor
         foreach (var matchCase in node.Cases)
         {
             var nextCaseLabel = ilGenerator.DefineLabel();
-            var shadowedLocals = new Dictionary<string, (LocalBuilder Local, Type? Type)>();
+            var shadowedLocals = new Dictionary<string, (LocalBuilder? Local, bool HasType, Type? Type, bool HasNarrowed, Type? Narrowed)>();
             var addedBindings = new List<string>();
 
-            if (CanCompileMatchCaseNatively(matchCase, matchValueType))
+            // 分支绑定会遮蔽同名闭包捕获与流敏感窄化：编译守卫/结果期间摘下捕获映射、
+            // 移除窄化条目，让名字解析落到模式绑定槽位；分支编译结束原样放回。
+            var detachedCaptured = DetachCapturedLocalsForCase(matchCase);
+            var caseBindingNames = CollectMatchBindingNames(matchCase);
+            // 异步状态机把外层变量提升为字段，绑定同名时守卫/结果必须读分支槽位而非字段。
+            local.AsyncStateMachineGenerator?.BeginShadowVariables(caseBindingNames);
+            try
             {
-                EmitNativeMatchCaseCheckAndBind(
-                    matchCase,
-                    typedMatchValueLocal,
-                    matchValueType,
-                    boxedMatchValueLocal,
-                    nextCaseLabel,
-                    shadowedLocals,
-                    addedBindings);
-            }
-            else
-            {
-                var bindingNames = CollectMatchBindingNames(matchCase);
-                var caseId = IlMatchRegistry.Register(matchCase, bindingNames);
-
-                ilGenerator.Emit(OpCodes.Ldc_I4, caseId);
-                ilGenerator.Emit(OpCodes.Ldloc, boxedMatchValueLocal!);
-                ilGenerator.Emit(OpCodes.Ldloc, scopeNamesLocal!);
-                ilGenerator.Emit(OpCodes.Ldloc, scopeValuesLocal!);
-                ilGenerator.Emit(OpCodes.Ldloca, boundValuesLocal!);
-                ilGenerator.Emit(OpCodes.Call, typeof(IlMatchRegistry).GetMethod(nameof(IlMatchRegistry.TryMatch))!);
-                ilGenerator.Emit(OpCodes.Brfalse, nextCaseLabel);
-
-                for (var index = 0; index < bindingNames.Length; index++)
+                if (CanCompileMatchCaseNatively(matchCase, matchValueType))
                 {
-                    var bindingName = bindingNames[index];
-                    SaveShadowedLocal(bindingName, shadowedLocals);
-                    addedBindings.Add(bindingName);
-
-                    var bindingLocal = ilGenerator.DeclareLocal(typeof(object));
-                    ilGenerator.Emit(OpCodes.Ldloc, boundValuesLocal!);
-                    ilGenerator.Emit(OpCodes.Ldc_I4, index);
-                    ilGenerator.Emit(OpCodes.Ldelem_Ref);
-                    ilGenerator.Emit(OpCodes.Stloc, bindingLocal);
-                    local.AddLocalVar(bindingName, bindingLocal);
-                    local.LocalVarTypes[bindingName] = typeof(object);
+                    EmitNativeMatchCaseCheckAndBind(
+                        matchCase,
+                        typedMatchValueLocal,
+                        matchValueType,
+                        boxedMatchValueLocal,
+                        nextCaseLabel,
+                        shadowedLocals,
+                        addedBindings);
                 }
-            }
+                else
+                {
+                    var bindingNames = CollectMatchBindingNames(matchCase);
+                    var caseId = IlMatchRegistry.Register(matchCase, bindingNames);
 
-            // 计算并存储结果：先转换成汇合类型，再装箱进 object 槽位。
-            var resultType = matchCase.ResultExpression.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
-            matchCase.ResultExpression.Accept(this);
-            IlTypeCoercion.Emit(ilGenerator, resultType, matchResultType);
-            if (matchResultType.IsValueType)
+                    ilGenerator.Emit(OpCodes.Ldc_I4, caseId);
+                    ilGenerator.Emit(OpCodes.Ldloc, boxedMatchValueLocal!);
+                    ilGenerator.Emit(OpCodes.Ldloc, scopeNamesLocal!);
+                    ilGenerator.Emit(OpCodes.Ldloc, scopeValuesLocal!);
+                    ilGenerator.Emit(OpCodes.Ldloca, boundValuesLocal!);
+                    ilGenerator.Emit(OpCodes.Call, typeof(IlMatchRegistry).GetMethod(nameof(IlMatchRegistry.TryMatch))!);
+                    ilGenerator.Emit(OpCodes.Brfalse, nextCaseLabel);
+
+                    for (var index = 0; index < bindingNames.Length; index++)
+                    {
+                        var bindingName = bindingNames[index];
+                        SaveShadowedLocal(bindingName, shadowedLocals);
+                        addedBindings.Add(bindingName);
+
+                        var bindingLocal = ilGenerator.DeclareLocal(typeof(object));
+                        ilGenerator.Emit(OpCodes.Ldloc, boundValuesLocal!);
+                        ilGenerator.Emit(OpCodes.Ldc_I4, index);
+                        ilGenerator.Emit(OpCodes.Ldelem_Ref);
+                        ilGenerator.Emit(OpCodes.Stloc, bindingLocal);
+                        local.AddLocalVar(bindingName, bindingLocal);
+                        local.LocalVarTypes[bindingName] = typeof(object);
+                        local.NarrowedVarTypes.Remove(bindingName);
+                    }
+                }
+
+                // 计算并存储结果：先转换成汇合类型，再装箱进 object 槽位。
+                var resultType = matchCase.ResultExpression.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
+                matchCase.ResultExpression.Accept(this);
+                IlTypeCoercion.Emit(ilGenerator, resultType, matchResultType);
+                if (matchResultType.IsValueType)
+                {
+                    ilGenerator.Emit(OpCodes.Box, matchResultType);
+                }
+
+                ilGenerator.Emit(OpCodes.Stloc, resultLocal);
+                ilGenerator.Emit(OpCodes.Br, endLabel);
+            }
+            finally
             {
-                ilGenerator.Emit(OpCodes.Box, matchResultType);
+                local.AsyncStateMachineGenerator?.EndShadowVariables(caseBindingNames);
+                RestoreCapturedLocals(detachedCaptured);
             }
-
-            ilGenerator.Emit(OpCodes.Stloc, resultLocal);
-            ilGenerator.Emit(OpCodes.Br, endLabel);
 
             ilGenerator.MarkLabel(nextCaseLabel);
             foreach (var bindingName in addedBindings)
             {
                 if (shadowedLocals.TryGetValue(bindingName, out var shadowed))
                 {
-                    local.AddLocalVar(bindingName, shadowed.Local);
-                    if (shadowed.Type is not null)
+                    // 槽位映射与类型元数据分开恢复：形参没有 LocalVar 槽位，
+                    // 但它的 LocalVarTypes 仍可能被绑定写入 object，必须一并还原。
+                    if (shadowed.Local is not null)
                     {
-                        local.LocalVarTypes[bindingName] = shadowed.Type;
+                        local.AddLocalVar(bindingName, shadowed.Local);
+                    }
+                    else
+                    {
+                        local.RemoveLocalVar(bindingName);
+                    }
+
+                    if (shadowed.HasType)
+                    {
+                        local.LocalVarTypes[bindingName] = shadowed.Type!;
+                    }
+                    else
+                    {
+                        local.LocalVarTypes.Remove(bindingName);
+                    }
+
+                    if (shadowed.HasNarrowed)
+                    {
+                        local.NarrowedVarTypes[bindingName] = shadowed.Narrowed!;
+                    }
+                    else
+                    {
+                        local.NarrowedVarTypes.Remove(bindingName);
                     }
                 }
                 else
                 {
                     local.RemoveLocalVar(bindingName);
+                    local.LocalVarTypes.Remove(bindingName);
+                    local.NarrowedVarTypes.Remove(bindingName);
                 }
             }
         }
@@ -314,13 +360,51 @@ public partial class CompilerVisitor
         return null;
     }
 
-    private void SaveShadowedLocal(string bindingName, Dictionary<string, (LocalBuilder Local, Type? Type)> shadowedLocals)
+    private void SaveShadowedLocal(string bindingName, Dictionary<string, (LocalBuilder? Local, bool HasType, Type? Type, bool HasNarrowed, Type? Narrowed)> shadowedLocals)
     {
         var outerLocal = local.GetLocalVar(bindingName);
-        if (outerLocal is not null)
+        var hasType = local.LocalVarTypes.TryGetValue(bindingName, out var outerType);
+        var hasNarrowed = local.NarrowedVarTypes.TryGetValue(bindingName, out var outerNarrowed);
+        if (hasType || hasNarrowed || outerLocal is not null)
         {
-            shadowedLocals[bindingName] = (outerLocal,
-                local.LocalVarTypes.TryGetValue(bindingName, out var outerType) ? outerType : outerLocal.LocalType);
+            // 槽位、声明类型与窄化类型各自独立记录是否存在，恢复时逐项还原，
+            // 避免「有槽位无类型」或「有窄化无槽位」等组合被合并写错。
+            shadowedLocals[bindingName] = (outerLocal, hasType, outerType, hasNarrowed, outerNarrowed);
+        }
+        else
+        {
+            shadowedLocals[bindingName] = (null, false, null, false, null);
+        }
+    }
+
+    /// <summary>
+    /// 分支编译前摘下同名闭包捕获映射。只影响编译期的名称解析，
+    /// 不读写捕获环境或共享单元；无绑定名的分支返回空表。
+    /// </summary>
+    private List<(string Name, SharedCapturedLocal? Shared, CapturedLocal? Captured)> DetachCapturedLocalsForCase(
+        MatchCase matchCase)
+    {
+        var detached = new List<(string Name, SharedCapturedLocal? Shared, CapturedLocal? Captured)>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var bindingName in CollectMatchBindingNames(matchCase))
+        {
+            if (!seen.Add(bindingName)) continue;
+            var (shared, captured) = local.DetachCapturedLocal(bindingName);
+            if (shared is not null || captured is not null)
+            {
+                detached.Add((bindingName, shared, captured));
+            }
+        }
+
+        return detached;
+    }
+
+    private void RestoreCapturedLocals(
+        List<(string Name, SharedCapturedLocal? Shared, CapturedLocal? Captured)> detached)
+    {
+        foreach (var (name, shared, captured) in detached)
+        {
+            local.RestoreCapturedLocal(name, shared, captured);
         }
     }
 
@@ -341,6 +425,12 @@ public partial class CompilerVisitor
 
             case PatternType.TypeMatch:
                 return TryResolveNativeMatchClrType(matchCase.TypeAnnotation, out _);
+
+            case PatternType.Object:
+                return matchCase.ObjectPattern is not null;
+
+            case PatternType.List:
+                return matchCase.ListPattern is not null;
 
             default:
                 return false;
@@ -369,7 +459,7 @@ public partial class CompilerVisitor
         Type matchValueType,
         LocalBuilder? boxedMatchValueLocal,
         Label nextCaseLabel,
-        Dictionary<string, (LocalBuilder Local, Type? Type)> shadowedLocals,
+        Dictionary<string, (LocalBuilder? Local, bool HasType, Type? Type, bool HasNarrowed, Type? Narrowed)> shadowedLocals,
         List<string> addedBindings)
     {
         switch (matchCase.Type)
@@ -388,6 +478,7 @@ public partial class CompilerVisitor
                     ilGenerator.Emit(OpCodes.Stloc, bindLocal);
                     local.AddLocalVar(name, bindLocal);
                     local.LocalVarTypes[name] = matchValueType;
+                    local.NarrowedVarTypes.Remove(name);
                 }
                 break;
 
@@ -461,6 +552,7 @@ public partial class CompilerVisitor
                         ilGenerator.Emit(OpCodes.Stloc, bindLocal);
                         local.AddLocalVar(name, bindLocal);
                         local.LocalVarTypes[name] = targetClrType;
+                        local.NarrowedVarTypes.Remove(name);
                     }
                 }
                 else if (matchValueType == typeof(object))
@@ -480,6 +572,7 @@ public partial class CompilerVisitor
                         ilGenerator.Emit(OpCodes.Stloc, bindLocal);
                         local.AddLocalVar(name, bindLocal);
                         local.LocalVarTypes[name] = targetClrType;
+                        local.NarrowedVarTypes.Remove(name);
                     }
                 }
                 else
@@ -487,6 +580,45 @@ public partial class CompilerVisitor
                     // 静态类型明确不匹配，直接跳到下一个分支
                     ilGenerator.Emit(OpCodes.Br, nextCaseLabel);
                     return;
+                }
+                break;
+            }
+
+            case PatternType.Object:
+            case PatternType.List:
+            {
+                // 结构模式在本端编译：描述符进共享注册表，运行期由
+                // StructuralPatternDescriptor.TryMatch 返回原始绑定；
+                // 守卫条件随后由 ConditionIlHelper 原生编译，因此可访问形参、this、
+                // 闭包捕获与 IL 编译函数，不再经过解释器桥接的局部变量打包。
+                var pattern = matchCase.Type == PatternType.Object
+                    ? (StructuralPattern)matchCase.ObjectPattern!
+                    : matchCase.ListPattern!;
+                var patternId = IlMatchRegistry.RegisterStructuralPattern(pattern);
+                var bindingNames = Old8Lang.Execution.StructuralPatternRuntime.CollectBindingNames(pattern);
+
+                ilGenerator.Emit(OpCodes.Ldc_I4, patternId);
+                ilGenerator.Emit(OpCodes.Ldloc, boxedMatchValueLocal!);
+                var structuralBindingsLocal = ilGenerator.DeclareLocal(typeof(object[]));
+                ilGenerator.Emit(OpCodes.Ldloca, structuralBindingsLocal);
+                ilGenerator.Emit(OpCodes.Call,
+                    typeof(IlMatchRegistry).GetMethod(nameof(IlMatchRegistry.TryMatchStructural))!);
+                ilGenerator.Emit(OpCodes.Brfalse, nextCaseLabel);
+
+                for (var index = 0; index < bindingNames.Length; index++)
+                {
+                    var bindingName = bindingNames[index];
+                    SaveShadowedLocal(bindingName, shadowedLocals);
+                    addedBindings.Add(bindingName);
+
+                    var bindingLocal = ilGenerator.DeclareLocal(typeof(object));
+                    ilGenerator.Emit(OpCodes.Ldloc, structuralBindingsLocal);
+                    ilGenerator.Emit(OpCodes.Ldc_I4, index);
+                    ilGenerator.Emit(OpCodes.Ldelem_Ref);
+                    ilGenerator.Emit(OpCodes.Stloc, bindingLocal);
+                    local.AddLocalVar(bindingName, bindingLocal);
+                    local.LocalVarTypes[bindingName] = typeof(object);
+                    local.NarrowedVarTypes.Remove(bindingName);
                 }
                 break;
             }
@@ -557,6 +689,8 @@ public partial class CompilerVisitor
                     .Where(element => element.Variable is not null)
                     .Select(element => element.Variable!)
                     .ToArray() ?? [],
+            PatternType.Object => Old8Lang.Execution.StructuralPatternRuntime.CollectBindingNames(matchCase.ObjectPattern),
+            PatternType.List => Old8Lang.Execution.StructuralPatternRuntime.CollectBindingNames(matchCase.ListPattern),
             _ => []
         };
     }

@@ -51,6 +51,31 @@ public class AsyncStateMachineGenerator : IAsyncStateMachineGenerator
     public Dictionary<string, FieldBuilder> VariableFields { get; } = new Dictionary<string, FieldBuilder>();
     public TypeBuilder? TypeBuilder { get; set; }
 
+    // match 分支绑定遮蔽同名提升变量期间，暂时让名字解析落到分支绑定槽位。
+    private readonly Dictionary<string, int> _shadowedVariableNames = new(StringComparer.Ordinal);
+
+    /// <summary>分支绑定遮蔽窗口内，同名提升字段不得参与名字解析。</summary>
+    public bool IsVariableShadowed(string name) => _shadowedVariableNames.ContainsKey(name);
+
+    public void BeginShadowVariables(IEnumerable<string> names)
+    {
+        foreach (var name in names)
+        {
+            _shadowedVariableNames.TryGetValue(name, out var depth);
+            _shadowedVariableNames[name] = depth + 1;
+        }
+    }
+
+    public void EndShadowVariables(IEnumerable<string> names)
+    {
+        foreach (var name in names)
+        {
+            if (!_shadowedVariableNames.TryGetValue(name, out var depth)) continue;
+            if (depth <= 1) _shadowedVariableNames.Remove(name);
+            else _shadowedVariableNames[name] = depth - 1;
+        }
+    }
+
     // 可能被 `del` 的变量：每个名称配一个 bool 有效性字段，跨挂起点保存「已删除」状态。
     private readonly HashSet<string> _deletionTracked = [];
     private readonly Dictionary<string, FieldBuilder> _deletionValidFields = [];
@@ -686,6 +711,12 @@ public class AsyncStateMachineGenerator : IAsyncStateMachineGenerator
             return;
         }
 
+        if (expression is SpreadElementExpression spreadSyntax)
+        {
+            AnalyzeExpression(spreadSyntax.Expression, region, unsupportedContext, pendingValues);
+            return;
+        }
+
         if (expression is AST.Expression.Value.ListLangValue { Values: not null } listVal)
         {
             for (int i = 0; i < listVal.Values.Count; i++)
@@ -968,6 +999,7 @@ public class AsyncStateMachineGenerator : IAsyncStateMachineGenerator
     /// </summary>
     public bool TryLoadVariable(ILGenerator il, string name)
     {
+        if (IsVariableShadowed(name)) return false;
         if (!VariableFields.TryGetValue(name, out var field)) return false;
 
         if (_captureCellFields.TryGetValue(name, out var cellField))
@@ -1005,6 +1037,7 @@ public class AsyncStateMachineGenerator : IAsyncStateMachineGenerator
     /// </summary>
     public bool TryLoadVariableSnapshotObject(ILGenerator il, string name)
     {
+        if (IsVariableShadowed(name)) return false;
         if (!VariableFields.TryGetValue(name, out var field)) return false;
 
         if (_captureCellFields.TryGetValue(name, out var cellField))

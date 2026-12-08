@@ -1,0 +1,6 @@
+// P2 基准：直接范围字面量作为 for-in 来源（计数循环快路径）
+total <- 0
+for i in [0~<1000000] {
+    total <- total + i
+}
+PrintLine(total)

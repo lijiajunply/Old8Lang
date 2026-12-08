@@ -1,6 +1,7 @@
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.Bytecode.Core;
+using Old8Lang.Execution;
 
 namespace Old8Lang.AST.Visitor;
 
@@ -55,6 +56,8 @@ public partial class BytecodeVisitor
 
         // 2. 为每个 case 创建标签
         var caseLabels = new List<int>();
+        // 结构模式 case 的匹配结果槽位：case 下标 → (暂存对局部变量, 模式)
+        var structuralCases = new Dictionary<int, (int PairLocal, StructuralPattern Pattern)>();
 
         // 3. 生成每个 case 的匹配判断
         for (int i = 0; i < node.Cases.Count; i++)
@@ -110,6 +113,21 @@ public partial class BytecodeVisitor
                     caseLabels.Add(tupleMatchJumpIndex);
                     break;
 
+                case PatternType.Object:
+                case PatternType.List:
+                {
+                    // 结构模式：模式描述进常量池，匹配语义与解释器/IL 共用共享运行时。
+                    var pattern = matchCase.Type == PatternType.Object
+                        ? (StructuralPattern)matchCase.ObjectPattern!
+                        : matchCase.ListPattern!;
+                    var pairLocal = GenerateStructuralMatchCode(matchCase, pattern, matchValueLocal);
+                    structuralCases[i] = (pairLocal, pattern);
+                    int structuralJumpIndex = GetCurrentPosition();
+                    Emit(OpCode.JumpIfTrue, -1); // 占位，稍后修补
+                    caseLabels.Add(structuralJumpIndex);
+                    break;
+                }
+
                 default:
                     throw new NotSupportedException($"虚拟机模式暂不支持模式类型: {matchCase.Type}");
             }
@@ -129,16 +147,38 @@ public partial class BytecodeVisitor
             // 修补跳转到此 case 的指令
             PatchJump(caseLabels[i], GetCurrentPosition());
 
-            // 如果有变量绑定，将 match 值赋给局部变量
-            if (matchCase.BindingVariable != null)
-            {
-                Emit(OpCode.LoadLocal, matchValueLocal);
-                int bindingLocal = _compiler.AllocateLocal(matchCase.BindingVariable);
-                Emit(OpCode.StoreLocal, bindingLocal);
-            }
+            // 结构模式：绑定写进独立的编译期子作用域，遮蔽同名外层局部变量，
+            // 守卫失败或分支结束都不改写外层槽位。
+            var structural = structuralCases.TryGetValue(i, out var pendingStructural)
+                ? pendingStructural
+                : default;
 
-            // 执行 case 的结果表达式
-            matchCase.ResultExpression.Accept(this);
+            if (structural.Pattern is not null)
+            {
+                _compiler.EnterScope();
+                try
+                {
+                    PublishStructuralBindings(structural.PairLocal, structural.Pattern);
+                    matchCase.ResultExpression.Accept(this);
+                }
+                finally
+                {
+                    _compiler.LeaveScope();
+                }
+            }
+            else
+            {
+                // 如果有变量绑定，将 match 值赋给局部变量
+                if (matchCase.BindingVariable != null)
+                {
+                    Emit(OpCode.LoadLocal, matchValueLocal);
+                    int bindingLocal = _compiler.AllocateLocal(matchCase.BindingVariable);
+                    Emit(OpCode.StoreLocal, bindingLocal);
+                }
+
+                // 执行 case 的结果表达式
+                matchCase.ResultExpression.Accept(this);
+            }
 
             // 跳转到结束
             int jumpToEndIndex = GetCurrentPosition();
@@ -305,6 +345,72 @@ public partial class BytecodeVisitor
 
         // 释放临时变量
         _compiler.FreeLocal(flattenedLocal);
+    }
+
+    /// <summary>
+    /// 生成结构模式（对象/列表）的匹配代码。
+    /// 匹配语义交给共享运行时；这里只负责暂存结果、把守卫条件纳入判断，
+    /// 并保证两条路径都恰好压入一个布尔值给外层的 JumpIfTrue 消费。
+    /// </summary>
+    private int GenerateStructuralMatchCode(MatchCase matchCase, StructuralPattern pattern, int matchValueLocal)
+    {
+        var descriptor = StructuralPatternDescriptor.Encode(pattern);
+        Emit(OpCode.LoadLocal, matchValueLocal);
+        Emit(OpCode.LoadConst, _compiler.AddConstant(descriptor));
+        Emit(OpCode.CallNative, new object[] { 2, "__structural_match" });
+
+        var pairLocal = _compiler.AllocateLocal("<temp_structural_match>");
+        Emit(OpCode.StoreLocal, pairLocal);
+
+        // 不匹配时运行时返回 null；匹配时返回按绑定名顺序排列的绑定数组
+        Emit(OpCode.LoadLocal, pairLocal);
+        Emit(OpCode.IsNull);
+        Emit(OpCode.Not);
+
+        if (matchCase.GuardCondition == null)
+        {
+            return pairLocal;
+        }
+
+        int notMatchedJump = GetCurrentPosition();
+        Emit(OpCode.JumpIfFalse, -1); // 不匹配：跳到压 false 的分支
+
+        // 匹配成功，在独立子作用域写回绑定，守卫表达式按遮蔽后的绑定名读取局部变量
+        _compiler.EnterScope();
+        try
+        {
+            PublishStructuralBindings(pairLocal, pattern);
+            matchCase.GuardCondition.Accept(this);
+        }
+        finally
+        {
+            _compiler.LeaveScope();
+        }
+        int guardEndJump = GetCurrentPosition();
+        Emit(OpCode.Jump, -1); // 守卫结果已在栈顶，跳过 false 分支
+
+        PatchJump(notMatchedJump, GetCurrentPosition());
+        Emit(OpCode.LoadFalse);
+
+        PatchJump(guardEndJump, GetCurrentPosition());
+        return pairLocal;
+    }
+
+    /// <summary>
+    /// 把结构模式匹配收集到的绑定按源码顺序写回同名局部变量。
+    /// 匹配结果槽位存放的是按 <see cref="StructuralPatternRuntime.CollectBindingNames"/>
+    /// 顺序排列的绑定数组。
+    /// </summary>
+    private void PublishStructuralBindings(int pairLocal, StructuralPattern pattern)
+    {
+        var names = StructuralPatternRuntime.CollectBindingNames(pattern);
+        for (int index = 0; index < names.Length; index++)
+        {
+            Emit(OpCode.LoadLocal, pairLocal);
+            Emit(OpCode.LoadConst, _compiler.AddConstant(index));
+            Emit(OpCode.GetIndex);
+            Emit(OpCode.StoreLocal, _compiler.AllocateLocal(names[index]));
+        }
     }
 
 

@@ -1,0 +1,12 @@
+func classify(v) {
+    return match v {
+        case {} -> "matched_obj"
+        case _ -> "other"
+    }
+}
+PrintLine(classify(42))
+PrintLine(classify("hi"))
+PrintLine(classify([1, 2]))
+PrintLine(classify({1, 2}))
+PrintLine(classify(null))
+PrintLine(classify({"a": 1}))

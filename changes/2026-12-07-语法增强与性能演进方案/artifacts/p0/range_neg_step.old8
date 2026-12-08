@@ -1,0 +1,4 @@
+// P0: negative step must be rejected
+for i in [0~5:-1] {
+    PrintLine(i)
+}

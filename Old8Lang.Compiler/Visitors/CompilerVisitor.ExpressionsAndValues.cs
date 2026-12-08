@@ -14,6 +14,7 @@ using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Compiler.Helpers;
 using Old8Lang.Compiler.Specialization;
 using Old8Lang.Error;
+using Old8Lang.Execution;
 using Old8Lang.GlobalFunctions.Core;
 using Old8Lang.Runtime;
 using Old8Lang.InstanceMethods.Core;
@@ -392,6 +393,8 @@ public partial class CompilerVisitor
 
     public object? VisitArrayLangValue(ArrayLangValue node)
     {
+        if (node.Values.Any(element => element is SpreadElementExpression))
+            return EmitSpreadCollection(node.Values, asArray: true);
 
         // 创建一个长度为 len 的对象数组
         var len = node.RunResult.Length;
@@ -434,6 +437,56 @@ public partial class CompilerVisitor
         return null;
     
     }
+
+    /// <summary>
+    /// 含展开元素的数组/列表字面量：先构建 List&lt;object&gt;，数组再转 object[]。
+    /// </summary>
+    private object? EmitSpreadCollection(IReadOnlyList<LangExpression> elements, bool asArray)
+    {
+        var listType = typeof(List<object>);
+        var listConstructor = listType.GetConstructor(Type.EmptyTypes)!;
+        var addMethod = listType.GetMethod("Add", [typeof(object)])!;
+        var appendSpreadMethod = typeof(SpreadRuntime).GetMethod(
+            nameof(SpreadRuntime.AppendObjectList),
+            [typeof(List<object>), typeof(object)])!;
+
+        ilGenerator.Emit(OpCodes.Newobj, listConstructor);
+        var listLocal = ilGenerator.DeclareLocal(listType);
+        ilGenerator.Emit(OpCodes.Stloc, listLocal);
+
+        foreach (var element in elements)
+        {
+            ilGenerator.Emit(OpCodes.Ldloc, listLocal);
+            if (element is SpreadElementExpression spread)
+            {
+                spread.Expression.Accept(this);
+                EmitBoxForObject(spread.Expression);
+                ilGenerator.Emit(OpCodes.Call, appendSpreadMethod);
+            }
+            else
+            {
+                element.Accept(this);
+                EmitBoxForObject(element);
+                ilGenerator.Emit(OpCodes.Callvirt, addMethod);
+            }
+        }
+
+        ilGenerator.Emit(OpCodes.Ldloc, listLocal);
+        if (asArray)
+            ilGenerator.Emit(OpCodes.Callvirt, listType.GetMethod("ToArray")!);
+        return null;
+    }
+
+    /// <summary>表达式结果若为值类型，装箱成 object 以匹配 List&lt;object&gt;/展开辅助的形参。</summary>
+    private void EmitBoxForObject(LangExpression expression)
+    {
+        var inferredType = expression.Accept(new TypeInferenceVisitor(local));
+        if (inferredType is { IsValueType: true })
+            ilGenerator.Emit(OpCodes.Box, inferredType);
+    }
+
+    public object? VisitSpreadElementExpression(SpreadElementExpression node) =>
+        throw new InvalidOperationError(node, "展开元素 '...' 只能出现在数组或列表字面量中");
 
     public object? VisitAsyncGeneratorLangValue(AsyncGeneratorLangValue node)
     {
@@ -2163,6 +2216,8 @@ public partial class CompilerVisitor
 
     public object? VisitListLangValue(ListLangValue node)
     {
+        if (node.Value.Any(expr => expr is SpreadElementExpression))
+            return EmitSpreadCollection(node.Value, asArray: false);
 
         // IL 模式下统一用 List<object> 表示列表字面量。
         // 之前会按元素推断出 List<int> / List<string>，但 `list` 参数的静态类型是 List<object>，

@@ -578,6 +578,12 @@ public class SymbolTableBuilder(string uri, List<LangToken>? tokens = null)
     {
         VisitExpressionForNestedScopes(setStatement.Value, scope);
 
+        if (setStatement.Id == null && setStatement.DestructuringPattern is { } destructuring)
+        {
+            DeclareDestructuringBindings(destructuring, setStatement, scope);
+            return;
+        }
+
         if (setStatement.Id == null || string.IsNullOrEmpty(setStatement.Id.IdName))
         {
             return;
@@ -632,6 +638,47 @@ public class SymbolTableBuilder(string uri, List<LangToken>? tokens = null)
 
         // 显式类型注解在同一作用域重复声明时记入重复检查；无注解的顶层重赋上面已过滤
         scope.Declare(varSymbol, recordDuplicateCheck: hasExplicitType);
+    }
+
+    /// <summary>
+    /// 数组剩余解构 <c>[a, ..tail] &lt;- value</c> 会把非弃元目标引入当前作用域。
+    /// </summary>
+    private void DeclareDestructuringBindings(
+        ArrayDestructuringPattern pattern,
+        SetStatement statement,
+        SymbolScope scope)
+    {
+        foreach (var target in pattern.Targets)
+        {
+            DeclareDestructuredName(target.Name, target.Position, statement, scope);
+        }
+
+        DeclareDestructuredName(pattern.Rest.Name, pattern.Rest.Position, statement, scope);
+    }
+
+    private void DeclareDestructuredName(
+        string name,
+        SourcePosition position,
+        SetStatement statement,
+        SymbolScope scope)
+    {
+        if (string.IsNullOrEmpty(name) || name == "_")
+        {
+            return;
+        }
+
+        if (scope.ResolveInCurrentFunction(name) != null)
+        {
+            return;
+        }
+
+        scope.Declare(new SymbolInfo
+        {
+            Name = name,
+            Kind = SymbolKind.Variable,
+            Type = "any",
+            Location = CreateLocation(position, name.Length, statement.Position)
+        }, recordDuplicateCheck: false);
     }
 
     private void VisitIfStatement(IfStatement ifStatement, SymbolScope scope)
@@ -969,6 +1016,9 @@ public class SymbolTableBuilder(string uri, List<LangToken>? tokens = null)
                 break;
             case ArrayLiteralExpression arrLit:
                 foreach (var el in arrLit.Elements) VisitExpressionForNestedScopes(el, scope);
+                break;
+            case SpreadElementExpression spread:
+                VisitExpressionForNestedScopes(spread.Expression, scope);
                 break;
             case TupleLiteralExpression tupleLit:
                 foreach (var el in tupleLit.Elements) VisitExpressionForNestedScopes(el, scope);

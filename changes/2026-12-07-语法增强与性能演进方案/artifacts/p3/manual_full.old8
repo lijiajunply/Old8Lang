@@ -1,0 +1,12 @@
+// P3 基准：手写完整循环（Where→Select→ToList 的等价手写形态）
+xs <- [0~<200000]
+func isEven(x) {
+    return x % 2 == 0
+}
+total <- 0
+for x in xs {
+    if (isEven(x)) {
+        total <- total + x * 2
+    }
+}
+PrintLine(total)

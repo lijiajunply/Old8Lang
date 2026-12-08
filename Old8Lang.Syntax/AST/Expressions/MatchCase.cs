@@ -53,6 +53,16 @@ public partial class MatchCase
     public RangePattern? RangePattern { get; }
 
     /// <summary>
+    /// 对象结构模式（用于对象匹配）
+    /// </summary>
+    public StructuralObjectPattern? ObjectPattern { get; }
+
+    /// <summary>
+    /// 列表结构模式（用于列表匹配）
+    /// </summary>
+    public StructuralListPattern? ListPattern { get; }
+
+    /// <summary>
     /// case 匹配后执行的表达式
     /// </summary>
     public LangExpression ResultExpression { get; }
@@ -120,6 +130,34 @@ public partial class MatchCase
     {
         Type = PatternType.Range;
         RangePattern = rangePattern;
+        ResultExpression = resultExpression;
+    }
+
+    /// <summary>
+    /// 构造函数 - 对象结构模式（带可选守卫条件）
+    /// </summary>
+    public MatchCase(
+        StructuralObjectPattern objectPattern,
+        LangExpression resultExpression,
+        LangExpression? guardCondition = null)
+    {
+        Type = PatternType.Object;
+        ObjectPattern = objectPattern;
+        GuardCondition = guardCondition;
+        ResultExpression = resultExpression;
+    }
+
+    /// <summary>
+    /// 构造函数 - 列表结构模式（带可选守卫条件）
+    /// </summary>
+    public MatchCase(
+        StructuralListPattern listPattern,
+        LangExpression resultExpression,
+        LangExpression? guardCondition = null)
+    {
+        Type = PatternType.List;
+        ListPattern = listPattern;
+        GuardCondition = guardCondition;
         ResultExpression = resultExpression;
     }
 }

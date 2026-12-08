@@ -6,6 +6,7 @@ using Old8Lang.AST.Expression.Linq;
 using Old8Lang.AST.Expression.StaticValues;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Error;
+using Old8Lang.Execution;
 using Old8Lang.AsyncGeneration;
 using Old8Lang.Interpreter;
 using Old8Lang.TypeSystem;
@@ -80,6 +81,21 @@ public partial class InterpreterVisitor
     /// </summary>
     public LangValueType VisitArrayLangValue(ArrayLangValue node)
     {
+        // 含展开元素时长度在运行期才确定，按展开后的元素重建数组。
+        if (node.Values.Any(element => element is SpreadElementExpression))
+        {
+            var items = new List<LangValueType>();
+            foreach (var element in node.Values)
+            {
+                if (element is SpreadElementExpression spread)
+                    SpreadRuntime.AppendValueList(items, spread.Expression.Accept(this));
+                else
+                    items.Add(element.Accept(this));
+            }
+
+            return new ArrayLangValue(items, node.ElementType, node.Position);
+        }
+
         // 完整迁移自 ArrayLangValue.Run()
         // 执行数组中的表达式并返回自身
         for (var i = 0; i < node.Values.Count; i++)
@@ -92,6 +108,21 @@ public partial class InterpreterVisitor
     /// </summary>
     public LangValueType VisitListLangValue(ListLangValue node)
     {
+        // 含展开元素时按展开后的元素重建列表（左到右单次求值，浅拷贝）。
+        if (node.Value.Any(expr => expr is SpreadElementExpression))
+        {
+            var items = new List<LangValueType>();
+            foreach (var expr in node.Value)
+            {
+                if (expr is SpreadElementExpression spread)
+                    SpreadRuntime.AppendValueList(items, spread.Expression.Accept(this));
+                else
+                    items.Add(expr.Accept(this));
+            }
+
+            return new ListLangValue(items, node.ElementType, node.Position);
+        }
+
         // 完整迁移自 ListLangValue.Run()
         // 只有当Values为空且Value中有表达式时才需要执行，且没有被手动清空过
         if (node.Values.Count == 0 && node.Value.Count > 0 && !IsListCleared(node))
@@ -102,6 +133,12 @@ public partial class InterpreterVisitor
 
         return node;
     }
+
+    /// <summary>
+    /// 展开元素只能由数组/列表字面量消费，不应被单独求值。
+    /// </summary>
+    public LangValueType VisitSpreadElementExpression(SpreadElementExpression node) =>
+        throw new InvalidOperationError(node, "展开元素 '...' 只能出现在数组或列表字面量中");
 
     /// <summary>
     /// 检查列表是否被清空（通过反射访问私有字段）

@@ -39,6 +39,9 @@ public interface IVisitor<out TResult>
     /// <summary>访问数组字面量表达式。</summary>
     TResult VisitArrayLiteralExpression(ArrayLiteralExpression node);
 
+    /// <summary>访问集合展开元素表达式。</summary>
+    TResult VisitSpreadElementExpression(SpreadElementExpression node);
+
     /// <summary>访问 await 表达式。</summary>
     TResult VisitAwaitExpression(AwaitExpression node);
 

@@ -129,6 +129,13 @@ public partial class BytecodeVisitor
     public Instruction? VisitSetStatement(SetStatement node)
     {
         MarkPosition(node);
+        // 数组剩余解构：[head, ..tail] <- 来源
+        if (node.DestructuringPattern is { } restDestructuring)
+        {
+            EmitRestDestructuring(node, restDestructuring);
+            return null;
+        }
+
         // 检查是普通变量赋值还是索引/成员访问赋值
         if (node.Id != null)
         {
@@ -636,6 +643,130 @@ public partial class BytecodeVisitor
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// 生成数组剩余解构 <c>[head, ..tail] &lt;- 来源</c> 的字节码：
+    /// 来源只求值一次，经共享运行时校验长度并暂存定长元素与独立尾部列表，再逐个写回目标。
+    /// </summary>
+    private void EmitRestDestructuring(SetStatement node, ArrayDestructuringPattern pattern)
+    {
+        node.Value.Accept(this);
+        Emit(OpCode.LoadConst, _compiler.AddConstant(pattern.Targets.Count));
+        Emit(OpCode.LoadConst, _compiler.AddConstant(!pattern.Rest.IsDiscard));
+        Emit(OpCode.CallNative, new object[] { 3, "__rest_destructure" });
+
+        int stagedLocal = _compiler.AllocateLocal("<temp_rest_destruct>");
+        Emit(OpCode.StoreLocal, stagedLocal);
+
+        for (int index = 0; index < pattern.Targets.Count; index++)
+        {
+            var target = pattern.Targets[index];
+            if (target.IsDiscard) continue;
+
+            Emit(OpCode.LoadLocal, stagedLocal);
+            Emit(OpCode.LoadConst, _compiler.AddConstant(index));
+            Emit(OpCode.GetIndex);
+            EmitRestDestructuredTargetStore(target.Name);
+        }
+
+        if (!pattern.Rest.IsDiscard)
+        {
+            Emit(OpCode.LoadLocal, stagedLocal);
+            Emit(OpCode.LoadConst, _compiler.AddConstant(pattern.Targets.Count));
+            Emit(OpCode.GetIndex);
+            EmitRestDestructuredTargetStore(pattern.Rest.Name);
+        }
+
+        _compiler.FreeLocal(stagedLocal);
+    }
+
+    private void EmitRestDestructuredTargetStore(string name)
+    {
+        if (_compiler.IsReadonlyName(name))
+        {
+            var readonlyMsg = $"不能修改 const 变量 '{name}'（只读变量不可重新赋值）";
+            Emit(OpCode.LoadConst, _compiler.AddConstant(readonlyMsg));
+            Emit(OpCode.Throw);
+            return;
+        }
+
+        // 已绑定变量沿用其声明注解：解构写入与普通赋值一样受既有类型约束。
+        EmitRestDestructuredTypeCheck(name);
+
+        if (_compiler.IsLocalVariable(name))
+        {
+            Emit(OpCode.StoreLocal, _compiler.GetLocalIndex(name));
+        }
+        else if (_compiler.IsCapturedVariable(name))
+        {
+            Emit(OpCode.StoreGlobal, name);
+        }
+        else if (_compiler.IsGlobalVariable(name))
+        {
+            Emit(OpCode.StoreGlobal, name);
+        }
+        else if (_compiler.IsClassField(name))
+        {
+            // SetField 期望栈顶为 value、其下为对象
+            Emit(OpCode.LoadLocal, 0);
+            Emit(OpCode.Swap);
+            Emit(OpCode.SetField, name);
+        }
+        else if (_compiler.IsInMainFunctionTopLevel())
+        {
+            _compiler.DeclareGlobalVariable(name);
+            Emit(OpCode.StoreGlobal, name);
+        }
+        else
+        {
+            Emit(OpCode.StoreLocal, _compiler.DeclareLocalVariable(name));
+        }
+    }
+
+    /// <summary>
+    /// 解构目标若已带类型注解（局部/捕获/全局），在写回前做与普通赋值一致的检查；
+    /// 注解可能已被运行期 del 清除，此时按无注解处理。
+    /// 栈要求：进入时栈顶为待写入值，退出时该值仍在栈顶。
+    /// </summary>
+    private void EmitRestDestructuredTypeCheck(string name)
+    {
+        string? typeToCheck = null;
+        if (_compiler.IsLocalVariable(name))
+        {
+            typeToCheck = _compiler.GetLocalType(name);
+        }
+        else if (_compiler.IsCapturedVariable(name))
+        {
+            typeToCheck = _compiler.GetCapturedVariableType(name);
+        }
+        else if (_compiler.IsGlobalVariable(name))
+        {
+            typeToCheck = _compiler.GetGlobalVariableType(name);
+        }
+
+        if (DeletionAnalysis.IsConstAnnotation(typeToCheck))
+            typeToCheck = typeToCheck!["const".Length..].Trim();
+
+        if (string.IsNullOrEmpty(typeToCheck)) return;
+
+        var clearedOperand = _compiler.IsLocalVariable(name)
+            ? (object)_compiler.GetLocalIndex(name)
+            : name;
+        Emit(OpCode.LoadAnnotationCleared, clearedOperand);
+        int skipClearedJump = GetCurrentPosition();
+        Emit(OpCode.JumpIfTrue, -1);
+
+        Emit(OpCode.Dup);
+        Emit(OpCode.IsType, typeToCheck);
+        int jumpIfTrue = GetCurrentPosition();
+        Emit(OpCode.JumpIfTrue, -1);
+
+        Emit(OpCode.LoadConst, _compiler.AddConstant($"变量 '{name}' 类型不匹配: 期望 {typeToCheck}"));
+        Emit(OpCode.Throw);
+
+        PatchJump(jumpIfTrue, GetCurrentPosition());
+        PatchJump(skipClearedJump, GetCurrentPosition());
     }
 
 

@@ -1,0 +1,29 @@
+func testLeak(v) {
+    x <- 100
+    r <- match v {
+        case [x, ..rest] if x > 10 -> x
+        case _ -> x
+    }
+    return r
+}
+PrintLine(testLeak([1, 2]))
+
+func testShadow(v) {
+    x <- 100
+    r <- match v {
+        case [x, ..rest] -> x
+        case _ -> 0
+    }
+    return x
+}
+PrintLine(testShadow([1, 2]))
+
+func objectLeak(v) {
+    tag <- "outer"
+    r <- match v {
+        case {tag: tag} if tag == "no" -> tag
+        case _ -> tag
+    }
+    return r
+}
+PrintLine(objectLeak({"tag": "inner"}))

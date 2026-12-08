@@ -1,0 +1,23 @@
+func closureShadow(v:object, px:int) -> string {
+    get <- () -> px
+    r <- match v {
+        case [px, .._] if px > 10 -> px
+        case _ -> -1
+    }
+    return r.ToStr() + "," + px.ToStr() + "," + get().ToStr()
+}
+
+func closureLocalShadow(v:object) -> string {
+    x <- 60
+    get <- () -> x
+    r <- match v {
+        case {x: x} if x > 10 -> x
+        case _ -> -1
+    }
+    return r.ToStr() + "," + x.ToStr() + "," + get().ToStr()
+}
+
+PrintLine(closureShadow([99, 4], 60))
+PrintLine(closureShadow([5, 4], 60))
+PrintLine(closureLocalShadow({"x": 99}))
+PrintLine(closureLocalShadow({"x": 5}))

@@ -1,0 +1,12 @@
+// P1 regression: object destructuring
+class Person {
+    name <- ""
+    age <- 0
+}
+p <- Person()
+p.name <- "Alice"
+p.age <- 30
+{name, age} <- p
+PrintLine(name + ":" + age.ToString())
+{name: n} <- p
+PrintLine(n)

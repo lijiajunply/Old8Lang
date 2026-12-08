@@ -1,0 +1,69 @@
+// P3 融合语义边界探针：Take 边界不额外拉取上游、Take(0) 零触碰、回调逐事件顺序、Any 早停。
+pulled <- {}
+func gen() {
+    i <- 1
+    while i <= 10 {
+        pulled.Add(i)
+        yield i
+        i <- i + 1
+    }
+}
+
+r <- ToList(Take(Where(gen(), (x) -> x % 2 == 0), 2))
+PrintLine("take_result:" + r[0].ToString() + "," + r[1].ToString())
+PrintLine("take_pulled:" + pulled.Count().ToString())
+pulledText <- ""
+for v in pulled {
+    pulledText <- pulledText + v.ToString() + ";"
+}
+PrintLine("take_pulled_values:" + pulledText)
+
+pulled2 <- {}
+func gen2() {
+    i <- 1
+    while i <= 10 {
+        pulled2.Add(i)
+        yield i
+        i <- i + 1
+    }
+}
+
+z <- ToList(Take(Select(Where(gen2(), (x) -> x > 0), (x) -> x * 2), 0))
+PrintLine("zero_result:" + z.Count().ToString())
+PrintLine("zero_pulled:" + pulled2.Count().ToString())
+
+order <- {}
+func p(x:int) -> bool {
+    order.Add("p" + x.ToString())
+    return x % 2 == 0
+}
+func f(x:int) -> int {
+    order.Add("f" + x.ToString())
+    return x * 10
+}
+
+r2 <- ToList(Select(Where([1, 2, 3, 4, 5], p), f))
+seq <- ""
+for v in r2 {
+    seq <- seq + v.ToString() + ";"
+}
+orderText <- ""
+for v in order {
+    orderText <- orderText + v + ";"
+}
+PrintLine("chain_result:" + seq)
+PrintLine("chain_order:" + orderText)
+
+pulled3 <- {}
+func gen3() {
+    i <- 1
+    while i <= 10 {
+        pulled3.Add(i)
+        yield i
+        i <- i + 1
+    }
+}
+
+found <- Any(Select(Where(gen3(), (x) -> x % 2 == 1), (x) -> x + 100), (x) -> x > 104)
+PrintLine("any_found:" + found.ToString())
+PrintLine("any_pulled:" + pulled3.Count().ToString())

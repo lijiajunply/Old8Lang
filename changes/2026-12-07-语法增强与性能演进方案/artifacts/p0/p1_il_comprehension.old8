@@ -1,0 +1,7 @@
+// P1 regression: IL list comprehension
+r <- [x * x for x in [1, 2, 3, 4]]
+PrintLine(r)
+r2 <- [x + y for x in [1, 2] for y in [10, 20]]
+PrintLine(r2)
+r3 <- [x for x in [1, 2, 3, 4] if x > 2]
+PrintLine(r3)

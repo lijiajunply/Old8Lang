@@ -199,3 +199,76 @@
 
 - [ ] **VM 性能测试使用全进程内存净增量断言，结果受 GC 等影响**
   - `VMMemoryUsageTests.MemoryUsage_AsyncOperation_MemoryIncreases` 性能档首次运行时报告净变化 -13975696 字节而失败；单独重跑完整性能档 210/210 通过。尚未确认失败根因；依据 `Docs/TESTING_GUIDE.md §1.1` 检查测量方法及测试隔离。
+
+## 语法增强与性能演进方案测试中发现的问题（2026-12-08）
+
+- [ ] **`.old8` 失败用例末行 `error` 标记会先触发语法错误，运行期错误未被真正执行**
+  - **来源**：本方案执行 `TestFiles/run_*_tests.sh` 约定核对时发现。
+  - **现象**：文件最后一行单写 `error` 时，解析器把它当作非法语句直接报 `SyntaxError`，测试脚本据退出码判为“预期失败”，但目标运行期错误（如类型不匹配、越界）根本没有执行到；因此 `.old8` 无法验证运行时失败路径。
+  - **影响**：现有以 `error` 结尾的运行时失败用例只证明了“解析会失败”，不是真正的运行期断言；本方案的运行时错误改用 xUnit 覆盖。
+  - **待办**：与测试脚本/解析器约定统一（例如专用注释标记或脚本侧期望错误码），迁移受影响用例后复跑四套脚本。
+
+- [ ] **无剩余捕获的旧数组/对象解构在 IL/VM 不检查 const，且 IL 对已定型局部写坏槽位**
+  - **来源**：本方案 P5 编写「const 部分写入」回归时发现：`[partialFirst, constSecond] <- [5, 6]`（无 `..rest`）走的是 P5 之前的旧解构路径（`array_destruct` Operation），与 `[a, ..tail]` 的新路径不同。
+  - **现象 1**：const 目标不被拒绝。`c : const <- 1; {x: c} <- P(9)` 在 `-f` 抛异常并保留 `c=1`，`-il`/`-vm` 直接写入 `c=9`；数组形态同理（`a <- 0; c : const <- 2; [a, c] <- [5, 6]` 在 VM 写入成功）。
+  - **现象 2**：IL 旧数组解构向已声明定型局部写 object 引用。`a <- 0;\nc <- 1;\n[a, c] <- [5, 6]` 在 `-il` 打印垃圾值（如 `881312`/`881336`），`-f`/`-vm` 输出 `5`/`6`；原因是旧路径 `GetOrCreateLocalVar(name, typeof(object))` 复用已有 int 槽后直接 `stloc` 对象引用。
+  - **影响**：仅限无剩余捕获的旧解构；P5 的 `[a, ..tail]` 新路径三模式一致（含 const 守卫与槽位迁移）。P5 回归已改用 `.._` 保持新路径，未改动旧路径。
+  - **待办**：把旧解构路径并入 P5 的 `Stage`/槽位迁移与 const 守卫（或解析期统一到 `ArrayDestructuringPattern`），补三模式回归。
+
+- [ ] **新起一行以 `[` 开头的语句会被解析为上一行的索引访问**
+  - **来源**：本方案编写 `[head, ..tail] <- ...` 测试时发现。
+  - **现象**：上一行以表达式/赋值结束、下一行以 `[` 开头时，换行不终止表达式，`[` 被当作索引；必须在上一行补 `;` 才能开始新的解构/字面量语句。
+  - **影响**：书写自然换行代码时行为反直觉；现有测试用分号规避，未改解析器。
+  - **待办**：评估是否在换行 + `[` 后跟解构/字面量特征时优先断句，或至少在 Grammar 文档中明确该歧义与规避写法。
+- 既有类型模式 `case n:int if ...` 的守卫绑定在解释器/VM 会写穿外层同名变量（`-f`/`-vm` 输出 5，`-il` 输出 100）；与 P4 结构模式绑定隔离同类但属既有缺陷，未在本方案修改。探针：`func typeLeak(v) { n <- 100; r <- match v { case n:int if n > 10 -> n; case _ -> n }; return r }; PrintLine(typeLeak(5))`。
+
+- [ ] **无类型标注的大整数乘法在 IL 模式结果与其他模式不一致**
+  - **来源**：本方案 P2/P3 基准（`P2P3ScenarioCatalog`）合并多段结果时发现：`accA * 1000000000000 + accB` 在 `-il` 输出 `62252002122956856`，`-f`/`-vm` 输出 `62252062252499000`（long 溢出后的截断方式不同），改用逐场景结果后一致。
+  - **现象**：未声明类型的整数运算超出 64 位或乘积溢出时，IL 后端与解释/VM 尾数的语义不同；非本方案范围。
+  - **待办**：定位 IL 无类型整数乘法选择的操作码/转换路径，与大整数提升规则对齐，补三模式回归。
+
+- [ ] **VM 的 Tuple 模式绑定会写穿外层同名变量（既有缺陷）**
+  - **来源**：审核报告残留风险条目（High-3 修复时要求顺带确认 TuplePattern），2026-12-08 探针复核。
+  - **现象**：`func testPair(v) { a <- 100; b <- 100; r <- match v { case (a, b) -> a + b; case _ -> 0 }; return a }; PrintLine(testPair((1, 2)))` 在 `-f`/`-il` 输出 `100`，`-vm` 输出 `1`。
+  - **判定**：HEAD `5449a337` 的 `BytecodeVisitor.Expressions.Conditional.cs` 已有 `GenerateTupleMatchCode` 按名 `AllocateLocal`，本次 diff 未触碰该路径；属既有缺陷，与 P4 结构模式绑定隔离同类但未扩大修改范围。
+  - **待办**：Tuple 分支改用遮蔽槽位/作用域隔离（与结构模式相同的 `EnterScope`/`LeaveScope` 方案），补三模式回归。
+
+- [ ] **IL 模式的 match 守卫内 `await` 不支持（既有缺陷）**
+  - **来源**：审核报告残留风险条目（High-4 修复时要求确认 IL 异步状态机对 MatchExpression 的兼容边界），2026-12-08 探针复核。
+  - **现象**：`async func judge(v) { return match v { case n:int if await gt(n, 3) -> n; case _ -> 0 } }` 在 `-f`/`-vm` 输出 `5`，`-il` 报 `CompilerException: IL 模式暂不支持表达式内部的 await（挂起时求值栈非空）`；结构模式守卫 `case [x, .._] if await gt(x, 10)` 同样如此。match 主体位置的 `await`（`match await five() { ... }`）三模式均正常。
+  - **判定**：type 模式守卫在 HEAD 即走同一 IL 守卫生成路径，说明是既有异步降级限制（守卫在非空求值栈上求值），非 P4/P5 引入。
+  - **待办**：在异步状态机中把守卫 `await` 提升到栈空位置（参考 Spread 元素的降级方式），或按 MODE_SUPPORT 记录该限制。
+
+## R2-High-1 修复过程中的关联检查与 R3 修复（2026-12-08）
+
+- [x] **IL：match 绑定遮蔽闭包捕获的同名形参时 `VisitLangId` 先查捕获导致 NPE（R3-High-1 已修复）**
+  - **来源**：R2 探针 `artifacts/fixes/r2high1_closure_iso.old8`、`r2high1_closure_vb.old8`；绑定名改为 `q` 后三模式正常。
+  - **现象**：`func f(v:object, px:int) { get <- () -> px; r <- match v { case [px, .._] -> px; case _ -> -1 } ... }` 在 `-il` 抛 `NullReferenceException: Object reference not set to an instance of an object.`，`-f`/`-vm` 正常；`case px -> px`（纯变量绑定）同样复现，非结构模式特有。
+  - **更正**：第三轮复审认定该项直接破坏 P4/P5 的对象/列表模式契约，不再按无关既有豁免处理。
+  - **修复**：`LocalManager.DetachCapturedLocal`/`RestoreCapturedLocal` + `CompilerVisitor.VisitMatchExpression` 结构模式分支编译窗口（try/finally）保存、屏蔽、恢复同名 `SharedCapturedLocals`/`CapturedLocals`。
+  - **验证**：`artifacts/fixes/r3high1_closure_capture.old8`、`TestFiles/*/param_shadow.old8`、`StructuralPattern_ShadowedCapturedSymbols_RestoreCaptureMetadata_ThreeModes` 三模式通过；详见本 change `fixes.md`、`test.md §16`。
+
+- [ ] **VM：match 的纯变量/类型绑定遮蔽形参后不恢复原值（既有缺陷）**
+  - **来源**：`artifacts/fixes/r2high1_vb_type_arms.old8`。
+  - **现象**：`func aliasParam(v:object, px:int) { r <- match v { case px -> px }; return r.ToStr() + "," + px.ToStr() }; PrintLine(aliasParam(70, 5))` 在 `-f`/`-il` 输出 `70,5`，`-vm` 输出 `70,70`；`case px:int` 分支同样。
+  - **判定**：与上文「type 模式守卫绑定在解释器/VM 写穿外层同名变量」同类；VM 绑定槽位未按分支作用域恢复，非本轮引入。
+  - **待办**：VM 绑定改用遮蔽槽位/作用域隔离（同结构模式方案），修复后补三模式回归。
+
+- [ ] **VM：类型模式守卫在类型不匹配时求值栈为空（既有缺陷）**
+  - **来源**：R2 探针 `case px:int if px > 10` 传入非 int 值。
+  - **现象**：`-vm` 报 `STATE_ERROR: 求值栈为空：指令 JumpIfTrue`；`-f`/`-il` 正常。
+  - **判定**：`GenerateTypeMatchCode` 守卫路径在类型不匹配时 `JumpIfFalse` 弹出布尔后跳到守卫之后，外层 `JumpIfTrue` 读空栈；`git show HEAD` 同一代码，非本次引入。
+  - **待办**：类型不匹配分支补齐外层判定所需布尔值（或调整跳转目标），修复后补三模式回归。
+
+- [x] **IL：match 结果类型统一在绑定注册前计算，动态 payload 触发强制转换失败（R3-High-2 已修复，R4 推广至全部绑定模式）**
+  - **来源**：R2 探测（`alias <- match v { case px -> px }` 传入 list；`listStr([1, 2], "orig")` 场景）。
+  - **现象**：`-il` 抛 `Unable to cast object of type 'System.Int32' to type 'System.String'` 或 `Object[]`→`Int32`；`-f`/`-vm` 不报同错。
+  - **更正**：第三轮复审认定该项直接破坏 P4/P5 的对象/列表模式契约，不再按无关既有豁免处理。
+  - **修复**：`TypeInferenceVisitor.VisitMatchExpression` 对每个对象/列表结构模式分支临时移除同名 `LocalVar`/`NarrowedVarTypes` 并将 `LocalVarTypes` 置为 `object`，推断 result 后完整恢复三项元数据；R4 审计将同一遮蔽推广到变量/类型/元组绑定（`aliasDyn` 动态 payload 回归）。
+  - **验证**：`artifacts/fixes/r3high2_result_type.old8`、`r4high1_vb_dyn.old8`、`TestFiles/*/param_shadow.old8`、`StructuralPattern_ShadowedCapturedSymbols_RestoreCaptureMetadata_ThreeModes` 三模式通过（VM 纯变量绑定不恢复仍见下条）；详见本 change `fixes.md`、`test.md §16–§17`。
+
+## IL 闭包捕获与 is 窄化交互（2026-12-08 agy第五轮审核）
+
+- [ ] 不含match时，`func noMatch(x:object) -> string { get <- () -> x; if (x is int) { return (x + 2).ToStr() + "," + get().ToStr() }; return "no" }` 的 IL 捕获加载未按窄化信息拆箱，`noMatch(42)` 的算术输出错误，后半仍为42。agy独立探针确认与本任务无关，记录于语法增强change review.md §18；未顺手修复，后续需在当前版本重新复现并补回归。
+
+- [ ] **语法增强最终性能档 ObjectRelease 内存回收断言失败（2026-12-08）**：完整性能档209/210通过，`VMMemoryUsageTests.MemoryUsage_ObjectRelease_MemoryReclaimed`报peak21320、afterGC41696；测试文件本任务未修改，使用全进程净内存测量，尚未归因。证据见语法增强change `artifacts/final-verification/performance-full.log`。不得通过放宽断言处理，需独立复现/基线对照；本次未顺手修测试。

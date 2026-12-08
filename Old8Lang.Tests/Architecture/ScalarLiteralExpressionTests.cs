@@ -338,6 +338,7 @@ public class ScalarLiteralExpressionTests
         public string VisitDictionaryLiteralExpression(DictionaryLiteralExpression node) => node.ToString();
         public string VisitListLiteralExpression(ListLiteralExpression node) => node.ToString();
         public string VisitArrayLiteralExpression(ArrayLiteralExpression node) => node.ToString();
+        public string VisitSpreadElementExpression(SpreadElementExpression node) => $"...{node.Expression.Accept(this)}";
         public string VisitAwaitExpression(AwaitExpression node) => $"await {node.Expression.Accept(this)}";
         public string VisitThrowStatement(AST.Statement.ThrowStatement node) => $"throw {node.Expression.Accept(this)}";
         public string VisitReturnStatement(AST.Statement.ReturnStatement node) => $"return {node.Expression.Accept(this)}";

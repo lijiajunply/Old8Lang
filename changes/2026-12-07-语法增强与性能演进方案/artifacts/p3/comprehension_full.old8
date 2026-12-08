@@ -1,0 +1,8 @@
+// P3 基准：方括号推导式完整消费（Where→Select 的即时形态）
+xs <- [0~<200000]
+r <- [x * 2 for x in xs if x % 2 == 0]
+total <- 0
+for v in r {
+    total <- total + v
+}
+PrintLine(total)

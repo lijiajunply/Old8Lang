@@ -1,0 +1,4 @@
+// P0: existing no-rest destructuring with too few elements
+[a, b] <- [1]
+PrintLine(a)
+PrintLine(b)

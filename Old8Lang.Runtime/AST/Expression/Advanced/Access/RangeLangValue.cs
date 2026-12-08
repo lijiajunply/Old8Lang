@@ -61,6 +61,23 @@ public partial class RangeLangValue(
         };
     }
 
+    /// <summary>
+    /// 范围迭代计划：与物化共用同一套端点、步长与数量校验，供 for-in 直接范围时免物化。
+    /// </summary>
+    internal readonly record struct RangePlan(long Count, int Direction, int Start, int Step, bool IsChar);
+
+    internal static RangePlan CreatePlan(object? start, object? end, object? step, bool includeStart,
+        bool includeEnd, SourcePosition position)
+    {
+        var stride = RequireRangeStep(step, position);
+        return (start, end) switch
+        {
+            (int first, int last) => ComputePlan(first, last, stride, includeStart, includeEnd, false, position),
+            (char first, char last) => ComputePlan(first, last, stride, includeStart, includeEnd, true, position),
+            _ => throw new TypeError(position, "范围端点必须同为整数或同为字符")
+        };
+    }
+
     /// <summary>校验 IL 模式下运行期确定类型的步长。</summary>
     public static int RequireRangeStep(object? step) => RequireRangeStep(step, default);
 
@@ -70,26 +87,33 @@ public partial class RangeLangValue(
     private static T[] CreateElements<T>(int start, int end, int step, bool includeStart, bool includeEnd,
         Func<int, T> convert, SourcePosition position = default)
     {
+        var plan = ComputePlan(start, end, step, includeStart, includeEnd, typeof(T) == typeof(char), position);
+        var results = new T[(int)plan.Count];
+        var offset = (long)(includeStart ? 0 : plan.Step);
+        for (var index = 0; index < results.Length; index++, offset += plan.Step)
+            results[index] = convert((int)(start + plan.Direction * offset));
+
+        return results;
+    }
+
+    private static RangePlan ComputePlan(int start, int end, int step, bool includeStart, bool includeEnd,
+        bool isChar, SourcePosition position)
+    {
         if (step <= 0)
             throw new InvalidOperationError(position, "范围步长必须大于 0");
 
         // 使用 long 计算距离与偏移，避免触及 int 边界时回绕。
         var distance = Math.Abs((long)end - start) - (includeEnd ? 0 : 1);
         var firstOffset = includeStart ? 0 : step;
+        var direction = start <= end ? 1 : -1;
         if (distance < firstOffset)
-            return [];
+            return new RangePlan(0, direction, start, step, isChar);
 
         var count = (distance - firstOffset) / step + 1;
         if (count > Array.MaxLength)
             throw new OutOfMemoryError(position, "范围元素数超过数组长度上限");
 
-        var direction = start <= end ? 1 : -1;
-        var results = new T[(int)count];
-        var offset = (long)firstOffset;
-        for (var index = 0; index < results.Length; index++, offset += step)
-            results[index] = convert((int)(start + direction * offset));
-
-        return results;
+        return new RangePlan(count, direction, start, step, isChar);
     }
 
     public override string ToString()

@@ -1,0 +1,45 @@
+func check(v:object, limit:int) -> int {
+    return match v {
+        case [x, .._] if x > limit -> x
+        case _ -> -1
+    }
+}
+PrintLine(check([20, 30], 10))
+PrintLine(check([5, 30], 10))
+
+class Threshold {
+    bound <- 10
+    func init(b) {
+        this.bound <- b
+    }
+    func pick(v:object) -> int {
+        return match v {
+            case {value: n} if n > this.bound -> n
+            case _ -> -1
+        }
+    }
+}
+PrintLine(Threshold(20).pick({"value": 30}))
+PrintLine(Threshold(40).pick({"value": 30}))
+
+limit <- 15
+g <- (v:object) -> {
+    return match v {
+        case [x, .._] if x > limit -> x
+        case _ -> -1
+    }
+}
+PrintLine(g([100]))
+PrintLine(g([3]))
+
+func isBig(n) {
+    return n > 10
+}
+func viaCall(v:object) -> int {
+    return match v {
+        case [x, .._] if isBig(x) -> x
+        case _ -> -1
+    }
+}
+PrintLine(viaCall([50]))
+PrintLine(viaCall([1]))

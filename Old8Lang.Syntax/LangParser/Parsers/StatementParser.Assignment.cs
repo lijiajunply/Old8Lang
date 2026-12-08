@@ -109,21 +109,45 @@ public partial class StatementParser
             "安全成员访问 '?.' 不能作为赋值目标；它只用于读取，赋值请使用普通成员访问 '.'");
 
     /// <summary>
-    /// 解析数组解构赋值：[a, b] &lt;- [1, 2]
+    /// 解析数组解构赋值：[a, b] &lt;- [1, 2] 或 [head, ..tail] &lt;- values
     /// </summary>
     private SetStatement ParseArrayDestructuring()
     {
         Expect(LangTokenType.LeftBracket);
         var position = CreateSourcePosition(CurrentToken);
 
-        // 解析解构的标识符列表
-        var identifiers = new List<string>();
+        // 解析解构的标识符列表；空槽用 "_" 表示弃元
+        var identifiers = new List<(string Name, SourcePosition Position)>();
+        string? restName = null;
+        var restPosition = position;
+
         while (CurrentToken.Type != LangTokenType.RightBracket)
         {
+            // 剩余捕获：..tail
+            if (CurrentToken.Type == LangTokenType.DotDot)
+            {
+                if (restName is not null)
+                    throw CreateSyntaxError("数组解构最多只能有一个剩余捕获 '..name'");
+
+                Expect(LangTokenType.DotDot);
+                if (CurrentToken.Type != LangTokenType.Identifier)
+                    throw CreateSyntaxError("数组解构的剩余捕获 '..' 后必须是标识符或 '_'");
+
+                restPosition = CreateSourcePosition(CurrentToken);
+                restName = CurrentToken.Value;
+                Expect(LangTokenType.Identifier);
+
+                if (CurrentToken.Type == LangTokenType.Comma)
+                    Expect(LangTokenType.Comma);
+                if (CurrentToken.Type != LangTokenType.RightBracket)
+                    throw CreateSyntaxError("数组解构的剩余捕获 '..name' 必须位于末尾");
+                break;
+            }
+
             // 允许跳过空元素，如 [a, , b]
             if (CurrentToken.Type == LangTokenType.Comma)
             {
-                identifiers.Add("null");
+                identifiers.Add(("_", CreateSourcePosition(CurrentToken)));
                 Expect(LangTokenType.Comma);
                 continue;
             }
@@ -135,13 +159,18 @@ public partial class StatementParser
             }
 
             var ident = CurrentToken.Value;
-            identifiers.Add(ident);
+            identifiers.Add((ident, CreateSourcePosition(CurrentToken)));
             Expect(LangTokenType.Identifier);
 
-            // 检查是否还有更多元素
+            // 元素之间必须由 ',' 分隔；缺逗号（如 [a ..tail]）不能静默接受
             if (CurrentToken.Type == LangTokenType.Comma)
             {
                 Expect(LangTokenType.Comma);
+            }
+            else if (CurrentToken.Type != LangTokenType.RightBracket)
+            {
+                throw CreateSyntaxError(
+                    $"数组解构元素之间期望 ',' 或 ']'，但得到 {CurrentToken.Type}");
             }
         }
 
@@ -163,14 +192,45 @@ public partial class StatementParser
         Expect(LangTokenType.Assignment);
         var expression = expressionParser.ParseExpression();
 
+        if (restName is not null)
+        {
+            EnsureUniqueDestructuringNames(identifiers, restName, restPosition);
+            var pattern = new ArrayDestructuringPattern(
+                identifiers.Select(item => new DestructuringTarget(item.Name, item.Position)).ToArray(),
+                new DestructuringRestTarget(restName, restPosition),
+                position);
+            return new SetStatement(pattern, expression, position);
+        }
+
         // 创建一个特殊的SetStatement，其中Id是一个Operation，表示数组解构
         var destructExpr = new Operation(
             new LangId("array_destruct"),
             LangTokenType.LeftBracket,
-            new LangId(string.Join(",", identifiers)),
+            new LangId(string.Join(",", identifiers.Select(item => item.Name == "_" ? "null" : item.Name))),
             position);
 
         return new SetStatement(destructExpr, expression, position);
+    }
+
+    /// <summary>
+    /// 带剩余捕获的解构要求所有目标名互不重复（不含弃元）。
+    /// </summary>
+    private void EnsureUniqueDestructuringNames(
+        List<(string Name, SourcePosition Position)> identifiers,
+        string restName,
+        SourcePosition restPosition)
+    {
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var (name, identPosition) in identifiers)
+        {
+            if (name == "_")
+                continue;
+            if (!seen.Add(name))
+                throw CreateSyntaxError(identPosition, name, $"数组解构中重复绑定变量 '{name}'");
+        }
+
+        if (restName != "_" && !seen.Add(restName))
+            throw CreateSyntaxError(restPosition, restName, $"数组解构中重复绑定变量 '{restName}'");
     }
 
     /// <summary>

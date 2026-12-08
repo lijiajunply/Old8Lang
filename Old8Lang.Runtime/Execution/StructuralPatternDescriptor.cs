@@ -1,0 +1,118 @@
+using System.Runtime.CompilerServices;
+using Old8Lang.AST.Expression.Intermediates;
+
+namespace Old8Lang.Execution;
+
+/// <summary>
+/// 结构模式的字节码/常量池编码。
+/// 以 <see cref="object"/>[] 树描述模式（常量池本身支持嵌套数组的序列化），
+/// VM 与其它无法直接携带语法节点的执行路径解码后复用 <see cref="StructuralPatternRuntime"/> 的匹配语义。
+/// </summary>
+public static class StructuralPatternDescriptor
+{
+    private static readonly ConditionalWeakTable<object, StructuralPattern> DecodedPatterns = new();
+
+    /// <summary>把语法树中的结构模式编码为可放入常量池的 object[] 树。</summary>
+    public static object?[] Encode(StructuralPattern pattern)
+    {
+        return pattern switch
+        {
+            StructuralWildcardPattern => ["w"],
+            StructuralBindingPattern binding => ["b", binding.Name],
+            StructuralObjectPattern objectPattern =>
+            [
+                "o",
+                objectPattern.Fields
+                    .Select(field => (object?)new object?[] { field.MemberName, Encode(field.Target) })
+                    .ToArray()
+            ],
+            StructuralListPattern listPattern =>
+            [
+                "l",
+                listPattern.Elements.Select(element => (object?)Encode(element)).ToArray(),
+                listPattern.Rest is null ? null : Encode(listPattern.Rest)
+            ],
+            StructuralRestPattern rest => ["r", rest.Name, rest.IsDiscard],
+            _ => throw new InvalidOperationException($"无法编码结构模式 {pattern.GetType().Name}")
+        };
+    }
+
+    /// <summary>解码并缓存常用模式；常量池中的同一模式每次求值都复用同一实例。</summary>
+    public static StructuralPattern Decode(object?[] descriptor)
+    {
+        return DecodedPatterns.GetValue(descriptor, key => DecodeCore((object?[])key));
+    }
+
+    private static StructuralPattern DecodeCore(object?[] descriptor)
+    {
+        var kind = descriptor[0] as string
+                   ?? throw new InvalidOperationException("结构模式描述缺少类型标记");
+        switch (kind)
+        {
+            case "w":
+                return new StructuralWildcardPattern();
+
+            case "b":
+                return new StructuralBindingPattern(RequireText(descriptor, 1));
+
+            case "o":
+            {
+                var fields = (object?[])(descriptor[1]
+                                          ?? throw new InvalidOperationException("对象模式描述缺少字段表"));
+                return new StructuralObjectPattern(fields.Select(field =>
+                {
+                    var pair = (object?[])field!;
+                    return new StructuralObjectField(
+                        (string)pair[0]!,
+                        Decode((object?[])pair[1]!));
+                }).ToArray());
+            }
+
+            case "l":
+            {
+                var elements = (object?[])(descriptor[1]
+                                            ?? throw new InvalidOperationException("列表模式描述缺少元素表"));
+                var rest = descriptor[2] is object?[] restDescriptor
+                    ? (StructuralRestPattern)Decode(restDescriptor)
+                    : null;
+                return new StructuralListPattern(
+                    elements.Select(element => Decode((object?[])element!)).ToArray(),
+                    rest);
+            }
+
+            case "r":
+                return new StructuralRestPattern(
+                    RequireText(descriptor, 1),
+                    descriptor[2] is true);
+
+            default:
+                throw new InvalidOperationException($"未知的结构模式描述标记 '{kind}'");
+        }
+    }
+
+    private static string RequireText(object?[] descriptor, int index)
+    {
+        return descriptor[index] as string
+               ?? throw new InvalidOperationException("结构模式描述缺少名称");
+    }
+
+    /// <summary>
+    /// 按描述符匹配，并按绑定收集顺序返回原始绑定数组；不匹配返回 null。
+    /// </summary>
+    public static object?[]? TryMatch(object?[] descriptor, object? value)
+    {
+        var pattern = Decode(descriptor);
+        var bindings = StructuralPatternRuntime.TryMatch(pattern, value);
+        if (bindings is null)
+            return null;
+
+        var names = StructuralPatternRuntime.CollectBindingNames(pattern);
+        var result = new object?[names.Length];
+        for (var index = 0; index < names.Length; index++)
+        {
+            result[index] = bindings.TryGetValue(names[index], out var boundValue) ? boundValue : null;
+        }
+
+        return result;
+    }
+}

@@ -1,0 +1,200 @@
+// 结构模式匹配（IL 模式）：列表定长/尾捕获/嵌套、对象模式与守卫
+class Point {
+    x <- 0
+    y <- 0
+    func init(x, y) {
+        this.x <- x
+        this.y <- y
+    }
+}
+empty <- [];
+r1 <- match empty {
+    case [] -> "empty"
+    case _ -> "other"
+}
+Assert.True(r1 == "empty", "空列表模式应匹配空列表");
+
+values <- [1, 2, 3];
+r2 <- match values {
+    case [] -> "empty"
+    case [only] -> "one"
+    case [a, b, c] -> a + b + c
+    case _ -> "other"
+}
+Assert.True(r2 == 6, "定长列表模式应绑定三个元素");
+
+r3 <- match values {
+    case [a, b] -> "two"
+    case _ -> "fallback"
+}
+Assert.True(r3 == "fallback", "长度不符时应继续下一分支");
+
+r4 <- match values {
+    case [head, ..tail] -> head * 10 + Len(tail)
+    case _ -> -1
+}
+Assert.True(r4 == 12, "尾捕获应绑定剩余元素列表");
+
+r5 <- match values {
+    case [first, .._] -> first
+    case _ -> -1
+}
+Assert.True(r5 == 1, ".._ 只检查最低长度");
+
+nested <- [1, [2, 3]];
+r7 <- match nested {
+    case [head, [left, right]] -> head + left + right
+    case _ -> -1
+}
+Assert.True(r7 == 6, "嵌套列表模式应递归绑定");
+
+point <- Point(2, 5);
+r8 <- match point {
+    case {x: px, y: py} -> px + py
+    case _ -> -1
+}
+Assert.True(r8 == 7, "对象模式应读取类实例字段");
+
+r9 <- match point {
+    case {x: px, missing: pm} -> -1
+    case {x: px} -> px
+    case _ -> -2
+}
+Assert.True(r9 == 2, "缺少字段应视为不匹配并继续");
+
+r11 <- match point {
+    case {x: px} if px > 100 -> -1
+    case {x: px} if px < 100 -> px
+    case _ -> -2
+}
+Assert.True(r11 == 2, "守卫失败应尝试后续分支");
+
+person <- {"name": "Alice", "age": 30};
+r12 <- match person {
+    case {name: n, age: a} -> n + "/" + a
+    case _ -> "other"
+}
+Assert.True(r12 == "Alice/30", "对象模式应读取字符串键字典");
+
+r14 <- match 5 {
+    case [0~3] -> "low"
+    case [4~9] -> "high"
+    case _ -> "other"
+}
+Assert.True(r14 == "high", "范围模式应保持原有语义");
+
+r15 <- match 42 {
+    case {x: px} -> "object"
+    case [a] -> "list"
+    case _ -> "scalar"
+}
+Assert.True(r15 == "scalar", "标量值不应匹配对象或列表模式");
+
+// ===== 私有字段访问不能被对象模式绕过 =====
+class Secret {
+    private hidden:int <- 1
+    visible <- 2
+}
+secret <- Secret()
+privateCaught <- 0
+try {
+    r16 <- match secret {
+        case {hidden: h} -> "hidden"
+        case _ -> "other"
+    }
+} catch (e) {
+    privateCaught <- 1
+}
+Assert.True(privateCaught == 1, "对象模式读取私有字段应传播访问错误")
+
+r17 <- match secret {
+    case {visible: v} -> v
+    case _ -> -1
+}
+Assert.True(r17 == 2, "对象模式的公有字段仍可匹配")
+
+// ===== 空对象模式只匹配对象/字典 =====
+func classifyEmpty(v) {
+    return match v {
+        case {} -> "obj"
+        case _ -> "other"
+    }
+}
+Assert.True(classifyEmpty(42) == "other", "空对象模式不应匹配整数");
+Assert.True(classifyEmpty("hi") == "other", "空对象模式不应匹配字符串");
+Assert.True(classifyEmpty([1, 2]) == "other", "空对象模式不应匹配数组");
+Assert.True(classifyEmpty({1, 2}) == "other", "空对象模式不应匹配列表");
+Assert.True(classifyEmpty(null) == "other", "空对象模式不应匹配 null");
+Assert.True(classifyEmpty({"a": 1}) == "obj", "空对象模式应匹配字典");
+Assert.True(classifyEmpty(Point(0, 0)) == "obj", "空对象模式应匹配类实例");
+
+// ===== 结构模式绑定不泄漏外层作用域 =====
+func guardFail(v) {
+    lx <- 100
+    lr <- match v {
+        case [lx, ..rest] if lx > 10 -> lx
+        case _ -> lx
+    }
+    return lr
+}
+Assert.True(guardFail([1, 2]) == 100, "守卫失败不得改写外层变量");
+
+func shadowAfterMatch(v) {
+    sx <- 100
+    sr <- match v {
+        case [sx, ..rest] -> sx
+        case _ -> 0
+    }
+    Assert.True(sr == 1, "匹配分支结果使用遮蔽绑定");
+    return sx
+}
+Assert.True(shadowAfterMatch([1, 2]) == 100, "无守卫匹配不得泄漏外层变量");
+
+func objectGuardLeak(v) {
+    tag <- "outer"
+    objResult <- match v {
+        case {tag: tag} if tag == "no" -> tag
+        case _ -> tag
+    }
+    return objResult
+}
+Assert.True(objectGuardLeak({"tag": "inner"}) == "outer", "对象模式守卫失败不得污染外层");
+
+// ===== 结构模式守卫上下文：形参 / this / 函数调用 =====
+func guardByParam(v:object, limit:int) -> int {
+    return match v {
+        case [gx, .._] if gx > limit -> gx
+        case _ -> -1
+    }
+}
+Assert.True(guardByParam([20, 30], 10) == 20, "守卫可引用形参");
+Assert.True(guardByParam([5, 30], 10) == -1, "形参守卫失败走下一分支");
+
+class GuardHolder {
+    bound <- 10
+    func init(b) {
+        this.bound <- b
+    }
+    func pick(v:object) -> int {
+        return match v {
+            case {value: n} if n > this.bound -> n
+            case _ -> -1
+        }
+    }
+}
+Assert.True(GuardHolder(20).pick({"value": 30}) == 30, "守卫可引用 this 字段");
+Assert.True(GuardHolder(40).pick({"value": 30}) == -1, "this 守卫失败走下一分支");
+
+func isBigGuard(n) {
+    return n > 10
+}
+func guardByCall(v:object) -> int {
+    return match v {
+        case [gx, .._] if isBigGuard(gx) -> gx
+        case _ -> -1
+    }
+}
+Assert.True(guardByCall([50]) == 50, "守卫可调用其他函数");
+Assert.True(guardByCall([1]) == -1, "函数调用守卫失败走下一分支");
+
+PrintLine("structural_match (IL): all assertions passed");

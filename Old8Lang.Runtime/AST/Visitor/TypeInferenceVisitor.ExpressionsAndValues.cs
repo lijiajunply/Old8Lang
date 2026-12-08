@@ -10,6 +10,7 @@ using Old8Lang.AST.Expression.OperationHelpers;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Compiler.Helpers;
 using Old8Lang.Compiler.Specialization;
+using Old8Lang.Execution;
 using Old8Lang.Runtime;
 using Old8Lang.TypeSystem;
 using System.Reflection;
@@ -1431,13 +1432,75 @@ return node.Value.GetType();
             return typeof(object);
         }
 
-        var caseTypes = node.Cases
-            .Select(matchCase => matchCase.ResultExpression.Accept(this))
-            .ToList();
+        var caseTypes = new List<Type?>(node.Cases.Count);
+        foreach (var matchCase in node.Cases)
+        {
+            // 分支绑定在分支内遮蔽外层同名变量；推断分支结果前把绑定名临时视作
+            // object（与 IL 实际写入的动态绑定槽一致），推断完完整恢复。
+            var shadowed = ShadowStructuralPatternBindings(matchCase);
+            try
+            {
+                caseTypes.Add(matchCase.ResultExpression.Accept(this));
+            }
+            finally
+            {
+                RestoreStructuralPatternBindings(shadowed);
+            }
+        }
 
         return TypeUnifier.FindCommonType(caseTypes);
     
     
+    }
+
+    private List<(string Name, bool HadLocal, LocalBuilder? Local, bool HadNarrowed, Type? Narrowed, bool HadType, Type? Type)>
+        ShadowStructuralPatternBindings(MatchCase matchCase)
+    {
+        var saved = new List<(string Name, bool HadLocal, LocalBuilder? Local, bool HadNarrowed, Type? Narrowed, bool HadType, Type? Type)>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var name in CollectShadowBindingNames(matchCase))
+        {
+            if (!seen.Add(name)) continue;
+            var hadLocal = local.LocalVar.TryGetValue(name, out var previousLocal);
+            var hadNarrowed = local.NarrowedVarTypes.TryGetValue(name, out var previousNarrowed);
+            var hadType = local.LocalVarTypes.TryGetValue(name, out var previousType);
+            saved.Add((name, hadLocal, previousLocal, hadNarrowed, previousNarrowed, hadType, previousType));
+            local.LocalVar.Remove(name);
+            local.NarrowedVarTypes.Remove(name);
+            local.LocalVarTypes[name] = typeof(object);
+        }
+
+        return saved;
+    }
+
+    private static IEnumerable<string> CollectShadowBindingNames(MatchCase matchCase)
+    {
+        return matchCase.Type switch
+        {
+            PatternType.VariableBinding or PatternType.TypeMatch =>
+                matchCase.BindingVariable is { Length: > 0 } name ? [name] : [],
+            PatternType.Tuple =>
+                matchCase.TuplePattern?.Elements
+                    .Where(element => element.Variable is not null)
+                    .Select(element => element.Variable!) ?? [],
+            PatternType.Object => StructuralPatternRuntime.CollectBindingNames(matchCase.ObjectPattern),
+            PatternType.List => StructuralPatternRuntime.CollectBindingNames(matchCase.ListPattern),
+            _ => []
+        };
+    }
+
+    private void RestoreStructuralPatternBindings(
+        List<(string Name, bool HadLocal, LocalBuilder? Local, bool HadNarrowed, Type? Narrowed, bool HadType, Type? Type)> saved)
+    {
+        foreach (var (name, hadLocal, previousLocal, hadNarrowed, previousNarrowed, hadType, previousType) in saved)
+        {
+            if (hadLocal && previousLocal is not null) local.LocalVar[name] = previousLocal;
+            else local.LocalVar.Remove(name);
+            if (hadNarrowed && previousNarrowed is not null) local.NarrowedVarTypes[name] = previousNarrowed;
+            else local.NarrowedVarTypes.Remove(name);
+            if (hadType && previousType is not null) local.LocalVarTypes[name] = previousType;
+            else local.LocalVarTypes.Remove(name);
+        }
     }
 
     public Type VisitEnumLangValue(EnumLangValue node)

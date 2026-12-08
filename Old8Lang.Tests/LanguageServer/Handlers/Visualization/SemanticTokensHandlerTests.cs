@@ -198,6 +198,33 @@ func test() -> void {
         Assert.Contains(tokens, token => token is { Line: 8, Start: 6, Length: 2, TokenType: 22 });
     }
 
+    [Fact]
+    public async Task TestSemanticTokens_RestAndSpreadOperators()
+    {
+        var code =
+            "values <- [1, 2, 3];\n" +
+            "[head, ..tail] <- values;\n" +
+            "merged <- [0, ...tail];\n";
+
+        var documentManager = new DocumentManager();
+        var uri = "file:///rest-spread-operators.old8";
+        documentManager.UpdateDocument(uri, code);
+
+        var handler = new SemanticTokensHandler(documentManager);
+        var request = new SemanticTokensParams
+        {
+            TextDocument = new TextDocumentIdentifier { Uri = new Uri(uri) }
+        };
+
+        var result = await handler.Handle(request, CancellationToken.None);
+
+        // Assert - Operator 索引为 22，分别定位 `..` 与 `...`
+        Assert.NotNull(result);
+        var tokens = Decode(result!.Data);
+        Assert.Contains(tokens, token => token is { Line: 1, Start: 7, Length: 2, TokenType: 22 });
+        Assert.Contains(tokens, token => token is { Line: 2, Start: 14, Length: 3, TokenType: 22 });
+    }
+
     private static List<(int Line, int Start, int Length, int TokenType)> Decode(IEnumerable<int> data)
     {
         var values = data.ToArray();

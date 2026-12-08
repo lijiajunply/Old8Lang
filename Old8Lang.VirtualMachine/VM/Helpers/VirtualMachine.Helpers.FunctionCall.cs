@@ -4,6 +4,7 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.Bytecode.Generators;
 using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Error;
+using Old8Lang.Execution;
 using Old8Lang.GlobalFunctions.Core;
 using Old8Lang.Runtime;
 
@@ -173,6 +174,27 @@ public partial class VirtualMachine
                 return null;
             }
 
+            case "__spread_append":
+            {
+                // 数组/列表字面量展开。参数：[目标列表, 展开来源]，原地追加，无返回值
+                if (args.Length >= 2 && args[0] is List<object?> targetList)
+                {
+                    SpreadRuntime.AppendObjectList(targetList, args[1]);
+                    return null;
+                }
+
+                throw new TypeError(new SourcePosition(), "展开辅助函数的目标必须是列表");
+            }
+
+            case "__list_to_array":
+            {
+                // 展开后的数组构造。参数：[列表]，返回 object[] 浅拷贝
+                if (args.Length >= 1 && args[0] is List<object?> sourceList)
+                    return sourceList.ToArray();
+
+                throw new TypeError(new SourcePosition(), "数组构造辅助函数的参数必须是列表");
+            }
+
             case "__object_destruct_field":
             {
                 // 对象解构赋值读取实例字段。参数：[对象, 字段名]
@@ -183,6 +205,33 @@ public partial class VirtualMachine
 
                 return Old8Lang.Execution.ObjectDestructuringRuntime.GetField(
                     args[0], args[1] as string ?? args[1]?.ToString() ?? string.Empty);
+            }
+
+            case "__structural_match":
+            {
+                // 结构模式匹配。参数：[匹配值, 常量池中的模式描述]
+                // 返回 null（不匹配）或按绑定名顺序排列的绑定数组（匹配）。
+                if (args.Length < 2 || args[1] is not object?[] descriptor)
+                {
+                    throw new ArgumentError(new SourcePosition(), "结构模式匹配缺少可解码的模式描述");
+                }
+
+                return StructuralPatternDescriptor.TryMatch(descriptor, args[0]);
+            }
+
+            case "__rest_destructure":
+            {
+                // 数组剩余解构。参数：[来源, 定长元素数, 是否捕获尾部]
+                // 返回 [定长元素..., 尾部列表或 null]，来源只在这里求值一次。
+                if (args.Length < 3)
+                {
+                    throw new ArgumentError(new SourcePosition(), "数组剩余解构的参数数量不足");
+                }
+
+                return RestDestructuringRuntime.Stage(
+                    args[0],
+                    Convert.ToInt32(args[1]),
+                    Convert.ToBoolean(args[2]));
             }
 
             case "__lazy_comprehension":

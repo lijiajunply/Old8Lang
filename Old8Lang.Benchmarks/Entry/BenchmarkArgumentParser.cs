@@ -29,6 +29,7 @@ internal static class BenchmarkArgumentParser
             "--vm-report-concurrency" => BenchmarkCommand.VmReportConcurrency,
             "--cross-mode" => BenchmarkCommand.CrossMode,
             "--cross-mode-report" => BenchmarkCommand.CrossModeReport,
+            "--p2p3-report" => BenchmarkCommand.P2P3Report,
             "--vm-object-diagnose" => BenchmarkCommand.VmObjectDiagnose,
             "--phase5-suite" => BenchmarkCommand.Phase5Suite,
             "--compile-churn" => BenchmarkCommand.CompileChurn,

@@ -1,0 +1,9 @@
+async func fetchVal() -> int {
+    return 20
+}
+async func run() -> int {
+    [h, ..t] <- [10, await fetchVal(), 30]
+    return h + t[0] + t[1]
+}
+n <- await run()
+PrintLine(n.ToStr())

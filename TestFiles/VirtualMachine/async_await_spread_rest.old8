@@ -1,0 +1,49 @@
+// High-5 探针：IL 异步状态机中的集合展开与剩余解构
+// 1) 数组字面量展开来源含 await
+// 2) 展开快照时点：前序展开先复制，后续 await 改写来源不影响已展开槽位
+// 3) 剩余解构目标右侧数组含 await
+
+async func fetchItems() -> array {
+    return [2, 3]
+}
+
+async func fetchVal() -> int {
+    return 20
+}
+
+async func bump(arr) {
+    arr[0] <- 99
+    return 0
+}
+
+async func probeSpread() -> int {
+    arr <- [1, ...await fetchItems(), 4]
+    Assert.Equal(4, Len(arr))
+    Assert.Equal(1, arr[0])
+    Assert.Equal(2, arr[1])
+    Assert.Equal(3, arr[2])
+    Assert.Equal(4, arr[3])
+
+    src <- [1, 2]
+    snap <- [...src, await bump(src)]
+    Assert.Equal(1, snap[0])
+    Assert.Equal(2, snap[1])
+    Assert.Equal(0, snap[2])
+    Assert.Equal(99, src[0])
+    return Len(snap)
+}
+
+async func probeRest() -> int {
+    [h, ..t] <- [10, await fetchVal(), 30]
+    Assert.Equal(10, h)
+    Assert.Equal(2, Len(t))
+    Assert.Equal(20, t[0])
+    Assert.Equal(30, t[1])
+    return h + t[0] + t[1]
+}
+
+n <- await probeSpread()
+Assert.Equal(3, n)
+total <- await probeRest()
+Assert.Equal(60, total)
+PrintLine("async_await_spread_rest: all assertions passed")

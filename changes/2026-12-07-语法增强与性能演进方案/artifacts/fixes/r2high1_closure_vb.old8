@@ -1,0 +1,19 @@
+func vbClosure(v:object, px:int) -> string {
+    get <- () -> px
+    r <- match v {
+        case px -> px
+    }
+    return r.ToStr() + "," + px.ToStr() + "," + get().ToStr()
+}
+
+func typeClosure(v:object, px:int) -> string {
+    get <- () -> px
+    r <- match v {
+        case px:int -> px
+        case _ -> -1
+    }
+    return r.ToStr() + "," + px.ToStr() + "," + get().ToStr()
+}
+
+PrintLine(vbClosure(70, 5))
+PrintLine(typeClosure(70, 5))

@@ -1,0 +1,8 @@
+a <- [0, ...[1~3], 4]
+PrintLine(Len(a))
+PrintLine(a[1])
+PrintLine(a[3])
+b <- {0, ...['a'~'c']}
+PrintLine(Len(b))
+c <- [...["x", "y"], ...["z"]]
+PrintLine(c[2])

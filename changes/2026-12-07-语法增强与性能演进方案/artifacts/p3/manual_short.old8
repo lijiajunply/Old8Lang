@@ -1,0 +1,17 @@
+// P3 基准：手写循环 + 提前停止（Where→Select→Take(1000) 的等价手写形态）
+xs <- [0~<200000]
+func isEven(x) {
+    return x % 2 == 0
+}
+total <- 0
+taken <- 0
+for x in xs {
+    if (isEven(x)) {
+        if (taken >= 1000) {
+            break
+        }
+        total <- total + x * 2
+        taken <- taken + 1
+    }
+}
+PrintLine(total)

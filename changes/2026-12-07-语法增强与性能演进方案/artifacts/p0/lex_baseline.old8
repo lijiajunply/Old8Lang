@@ -1,0 +1,10 @@
+// P0: decimal, dot chain, dict index, range must stay intact
+PrintLine(1.5)
+class Point {
+    public x:int <- 3
+}
+p <- Point()
+PrintLine(p.x)
+d <- {"k": 7}
+PrintLine(d["k"])
+PrintLine([1~3])

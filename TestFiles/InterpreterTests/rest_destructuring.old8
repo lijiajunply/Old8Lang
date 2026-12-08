@@ -1,0 +1,75 @@
+// 数组剩余解构 [head, ..tail] <- 来源 的解释器语义测试
+
+// ===== 列表来源 =====
+[head, ..tail] <- [1, 2, 3, 4]
+Assert.True(head == 1, "head 应绑定第一个元素");
+Assert.True(tail.ToString() == "[2, 3, 4]", "tail 应绑定剩余元素列表");
+
+// ===== 数组来源 =====
+[first, second, ..rest] <- [10, 20, 30]
+Assert.True(first == 10, "数组来源 first");
+Assert.True(second == 20, "数组来源 second");
+Assert.True(rest.ToString() == "[30]", "数组来源 rest");
+
+// ===== 恰好相等时 tail 为空列表 =====
+[a, b, ..emptied] <- [7, 8]
+Assert.True(a == 7, "恰好相等 a");
+Assert.True(b == 8, "恰好相等 b");
+Assert.True(emptied.ToString() == "[]", "恰好相等时 tail 为空列表");
+
+// ===== 剩余丢弃 .._ =====
+[only, .._] <- [5, 6, 7]
+Assert.True(only == 5, ".._ 不绑定但固定目标正常写入");
+
+// ===== 纯尾部捕获 =====
+[..allItems] <- [4, 5]
+Assert.True(allItems.ToString() == "[4, 5]", "[..tail] 应捕获全部元素");
+
+[.._] <- [1, 2, 3]
+
+// ===== 右侧只求值一次 =====
+evaluations <- 0
+func makeValues() {
+    evaluations <- evaluations + 1
+    return [1, 2, 3]
+};
+[x, ..xs] <- makeValues()
+Assert.True(evaluations == 1, "右侧表达式应只求值一次");
+Assert.True(x == 1 && xs.ToString() == "[2, 3]", "求值一次后绑定正确");
+
+// ===== tail 是独立浅拷贝容器 =====
+source <- [1, 2, 3];
+[s, ..copied] <- source
+copied[0] <- 99
+Assert.True(source == [1, 2, 3], "修改 tail 不应影响原容器");
+Assert.True(copied.ToString() == "[99, 3]", "tail 自身可修改");
+
+// ===== 目标与来源同名时先暂存 =====
+[source, ..tail2] <- source
+Assert.True(source == 1, "同名目标应写入暂存后的元素");
+Assert.True(tail2.ToString() == "[2, 3]", "同名场景 tail 仍基于原来源");
+
+// ===== const 目标：拒绝写入且保留原值，部分写入不回滚 =====
+ro : const <- 1;
+constCaught <- 0
+try {
+    [ro, ..rt] <- [2, 3]
+} catch (e) {
+    constCaught <- 1
+}
+Assert.True(constCaught == 1, "const 元素目标应拒绝写入")
+Assert.True(ro == 1, "const 目标保留原值")
+
+partialFirst <- 0;
+constSecond : const <- 2;
+partialCaught <- 0
+try {
+    [partialFirst, constSecond, .._] <- [5, 6]
+} catch (e) {
+    partialCaught <- 1
+}
+Assert.True(partialCaught == 1, "遇到 const 目标应抛错")
+Assert.True(partialFirst == 5, "此前成功写入不回滚")
+Assert.True(constSecond == 2, "const 目标保持原值")
+
+PrintLine("rest_destructuring: all assertions passed")

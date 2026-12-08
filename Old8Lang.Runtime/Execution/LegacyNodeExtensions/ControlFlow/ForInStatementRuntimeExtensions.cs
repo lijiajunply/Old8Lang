@@ -1,6 +1,8 @@
+using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Generators;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
+using Old8Lang.Syntax;
 using Old8Lang.Error;
 using Old8Lang.AsyncGeneration;
 using Old8Lang.Interpreter;
@@ -24,6 +26,14 @@ internal static partial class ForInStatementRuntimeExtensions
 
         try
         {
+            // 直接范围字面量作为来源时按计数迭代，不物化整个数组；
+            // 端点/步长/数量校验沿用 RangeLangValue 的同一套规则且在循环体之前完成。
+            if (node.Ids.Count == 1 && node.Expression is RangeLiteralExpression directRange)
+            {
+                RunDirectRange(node, manager, directRange);
+                return;
+            }
+
             var value = node.Expression.Accept(RuntimeVisitors.CreateInterpreter(manager));
 
             // 处理异步生成器对象（异步流）
@@ -303,6 +313,47 @@ internal static partial class ForInStatementRuntimeExtensions
             manager.RemoveChildren();
         }
     }
+    /// <summary>
+    /// 直接范围字面量作为 for-in 来源时的计数循环：只求值端点与步长，
+    /// 不分配元素数组；绑定类型（整数/字符）、迭代顺序与循环体控制流同原路径。
+    /// </summary>
+    private static void RunDirectRange(ForInStatement node, VariateManager manager, RangeLiteralExpression range)
+    {
+        var visitor = RuntimeVisitors.CreateInterpreter(manager);
+        var start = (range.Start?.Accept(visitor) as ILiteralSyntax)?.LiteralValue;
+        var end = (range.End?.Accept(visitor) as ILiteralSyntax)?.LiteralValue;
+        var step = range.Step is null ? 1 : (range.Step.Accept(visitor) as IntLangValue)?.Value;
+        var plan = RangeLangValue.CreatePlan(start, end, step, range.IncludeStart, range.IncludeEnd, range.Position);
+
+        var offset = (long)(range.IncludeStart ? 0 : plan.Step);
+        for (var index = 0L; index < plan.Count; index++, offset += plan.Step)
+        {
+            var number = (int)(plan.Start + plan.Direction * offset);
+            LangValueType current = plan.IsChar
+                ? new CharLangValue((char)number)
+                : new IntLangValue(number);
+            manager.Set(node.Id, current);
+
+            node.Body.Accept(RuntimeVisitors.CreateInterpreter(manager));
+
+            if (manager.IsReturn)
+            {
+                break;
+            }
+
+            if (manager.ControlFlowManager.BreakFlag)
+            {
+                manager.ControlFlowManager.BreakFlag = false;
+                break;
+            }
+
+            if (manager.ControlFlowManager.ContinueFlag)
+            {
+                manager.ControlFlowManager.ContinueFlag = false;
+            }
+        }
+    }
+
     /// <summary>
     /// 生成器上下文中的 for-in 循环（新架构）
     /// </summary>

@@ -1,0 +1,10 @@
+async func asyncClosureShadow(v:object, px:int) -> string {
+    get <- () -> px
+    r <- match v {
+        case [px, .._] -> px
+        case _ -> -1
+    }
+    return r.ToStr() + "," + px.ToStr() + "," + get().ToStr()
+}
+PrintLine(await asyncClosureShadow([99, 4], 60))
+PrintLine(await asyncClosureShadow([5, 4], 60))

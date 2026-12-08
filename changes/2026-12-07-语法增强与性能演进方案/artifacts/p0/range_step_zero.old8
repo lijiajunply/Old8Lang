@@ -1,0 +1,4 @@
+// P0: step must be > 0
+for i in [0~5:0] {
+    PrintLine(i)
+}
