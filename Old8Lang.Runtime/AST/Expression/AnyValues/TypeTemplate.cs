@@ -314,7 +314,7 @@ public partial class TypeTemplate(
                 }
 
                 // 在临时管理器中执行静态方法
-                var result = func.Run(tempManager, instance.Ids);
+                var result = func.Run(tempManager, instance.Ids, instance.NamedArgs, instance.Position);
 
                 // 从临时管理器中提取更新后的静态变量值，并保存到类中
                 // 注意:如果静态方法内部通过 ClassName.staticField <- value 进行赋值,
@@ -365,7 +365,7 @@ public partial class TypeTemplate(
             if (key.IdName == instance.Id.IdName && value is FuncLangValue func)
             {
                 // 静态调用实例方法，传入null作为this
-                return func.Run(manager, instance.Ids);
+                return func.Run(manager, instance.Ids, instance.NamedArgs, instance.Position);
             }
         }
 

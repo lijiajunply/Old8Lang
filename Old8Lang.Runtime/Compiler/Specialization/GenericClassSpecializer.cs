@@ -137,6 +137,7 @@ public static class GenericClassSpecializer
 
             // 创建类型并将缓存更新为最终类型。
             var specializedType = typeBuilder.CreateType();
+            local.CommitClassMethodDefaults(typeBuilder, specializedType);
             local.GenericClassSpecializations[specializationKey] = specializedType;
             return specializedType;
         }
@@ -336,6 +337,11 @@ public static class GenericClassSpecializer
                 returnType,
                 IsStatic: false));
 
+            local.RegisterClassMethodDefaults(typeBuilder, new ClassMethodDefaults(
+                memberId.IdName,
+                funcValue.Ids?.Select(param => param.DefaultValue).ToArray() ?? [],
+                IsStatic: false));
+
             if (memberId.IdName == "init")
             {
                 local.GenericClassInitializers[typeBuilder] = methodBuilder;
@@ -401,6 +407,11 @@ public static class GenericClassSpecializer
                 parameterTypes,
                 parameterNames,
                 returnType,
+                IsStatic: true));
+
+            local.RegisterClassMethodDefaults(typeBuilder, new ClassMethodDefaults(
+                memberId.IdName,
+                funcValue.Ids?.Select(param => param.DefaultValue).ToArray() ?? [],
                 IsStatic: true));
 
             declared.Add((funcValue, methodBuilder, parameterTypes, returnType));

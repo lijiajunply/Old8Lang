@@ -2,6 +2,7 @@ using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Statement;
 using Old8Lang.Bytecode.Core;
+using Old8Lang.Compiler;
 using Old8Lang.Error;
 using Old8Lang.LangParser;
 
@@ -66,6 +67,12 @@ public partial class BytecodeVisitor
     {
         MarkPosition(node);
         var name = node.Id.IdName;
+
+        // 锁定保护（T10）：lock() 登记过的绑定在作用域结束前不可 del
+        if (_compiler.IsLockedVariable(name))
+        {
+            throw new InvalidOperationError(node, $"不能删除被锁定的变量 '{name}'");
+        }
 
         if (_compiler.IsLocalVariable(name))
         {
@@ -135,6 +142,24 @@ public partial class BytecodeVisitor
 
             string typeToCheck = node.Id.AssumptionType;
 
+            // const 是只读标记而不是可校验的值类型；`const int` 形式取剩余部分作为类型约束。
+            var isConstDeclaration = DeletionAnalysis.IsConstAnnotation(typeToCheck);
+            if (isConstDeclaration)
+            {
+                typeToCheck = typeToCheck!["const".Length..].Trim();
+            }
+            else if (_compiler.IsReadonlyName(varName))
+            {
+                // 重赋值只读变量：给出专门诊断，不落到通用「类型不匹配: 期望 const」。
+                // 右值已在上面求值，保持解释器「先求值、后报错」的顺序。
+                Emit(OpCode.Pop);
+                var readonlyMsg = $"不能修改 const 变量 '{varName}'（只读变量不可重新赋值）";
+                var readonlyIndex = _compiler.ConstantPool.AddConstant(readonlyMsg);
+                Emit(OpCode.LoadConst, readonlyIndex);
+                Emit(OpCode.Throw);
+                return null;
+            }
+
             // DEBUG: 输出类型注解信息
             // Console.WriteLine($"[DEBUG] Variable: {varName}, TypeAnnotation: '{typeToCheck}'");
 
@@ -142,6 +167,8 @@ public partial class BytecodeVisitor
             if (string.IsNullOrEmpty(typeToCheck) && _compiler.IsLocalVariable(varName))
             {
                 typeToCheck = _compiler.GetLocalType(varName);
+                // const 标记不是值类型约束
+                if (DeletionAnalysis.IsConstAnnotation(typeToCheck)) typeToCheck = "";
             }
 
             // 检查是否有类型注解
@@ -286,6 +313,81 @@ public partial class BytecodeVisitor
                     else
                     {
                         int newLocal = _compiler.DeclareLocalVariable(identName);
+                        Emit(OpCode.StoreLocal, newLocal);
+                    }
+                }
+
+                _compiler.FreeLocal(tempLocalIndex);
+            }
+            else if (leftExpr is Operation { Left: LangId { IdName: "object_destruct" }, Opera: LangTokenType.LeftBrace }
+                     objectDestruct)
+            {
+                // 对象解构赋值: {name, age} <- person
+                // RHS 只求值一次，存进临时槽后经 Runtime 统一入口按解释器基线读取实例字段。
+                var propertiesStr = objectDestruct.Right?.ToString()
+                                    ?? throw new InvalidOperationError(node, "对象解构赋值需要有效的属性列表");
+                var propStrs = propertiesStr.Split(',');
+
+                node.Value.Accept(this);
+
+                int tempLocalIndex = _compiler.AllocateLocal("<temp_object_destruct>");
+                Emit(OpCode.StoreLocal, tempLocalIndex);
+
+                foreach (var propStr in propStrs)
+                {
+                    var propStrTrimmed = propStr.Trim();
+                    string propName, aliasName;
+
+                    if (propStrTrimmed.Contains(":"))
+                    {
+                        var parts = propStrTrimmed.Split(':');
+                        propName = parts[0].Trim();
+                        aliasName = parts[1].Trim();
+                    }
+                    else
+                    {
+                        propName = propStrTrimmed;
+                        aliasName = propStrTrimmed;
+                    }
+
+                    Emit(OpCode.LoadLocal, tempLocalIndex);
+                    Emit(OpCode.LoadConst, _compiler.AddConstant(propName));
+                    Emit(OpCode.CallNative, new object[] { 2, "__object_destruct_field" });
+
+                    // 显式别名 `_` 是弃元：属性读取仍然执行，只丢弃结果。
+                    if (propStrTrimmed.Contains(":") && aliasName == "_")
+                    {
+                        Emit(OpCode.Pop);
+                        continue;
+                    }
+
+                    if (_compiler.IsLocalVariable(aliasName))
+                    {
+                        Emit(OpCode.StoreLocal, _compiler.GetLocalIndex(aliasName));
+                    }
+                    else if (_compiler.IsCapturedVariable(aliasName))
+                    {
+                        Emit(OpCode.StoreGlobal, aliasName);
+                    }
+                    else if (_compiler.IsGlobalVariable(aliasName))
+                    {
+                        Emit(OpCode.StoreGlobal, aliasName);
+                    }
+                    else if (_compiler.IsClassField(aliasName))
+                    {
+                        // 字段赋值：this.field <- value（SetField 期望栈顶为 value、其下为对象）
+                        Emit(OpCode.LoadLocal, 0);
+                        Emit(OpCode.Swap);
+                        Emit(OpCode.SetField, aliasName);
+                    }
+                    else if (_compiler.IsInMainFunctionTopLevel())
+                    {
+                        _compiler.DeclareGlobalVariable(aliasName);
+                        Emit(OpCode.StoreGlobal, aliasName);
+                    }
+                    else
+                    {
+                        int newLocal = _compiler.DeclareLocalVariable(aliasName);
                         Emit(OpCode.StoreLocal, newLocal);
                     }
                 }

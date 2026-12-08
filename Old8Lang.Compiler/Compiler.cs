@@ -378,6 +378,16 @@ public static class Compiler
         // 分析哪些顶层变量会被函数体访问，需要作为运行期全局槽位共享。
         var globals = GlobalVariableAnalysis.Analyze(statement, path, i);
 
+        // 顶层 lock(全局标识符) 的锁定标记提前登记（T10）：函数体先于顶层语句编译，
+        // 顺序登记会漏掉函数体里对同名全局的 del 检查。
+        foreach (var lockedName in LockedBindingAnalysis.CollectTopLevelLockedNames(statement))
+        {
+            if (globals.IsSlot(lockedName) || globals.IsGlobal(lockedName))
+            {
+                globals.LockedNames.Add(lockedName);
+            }
+        }
+
         // 创建动态方法，用于生成和执行IL代码
         var session = new CompilationSession();
         var dynamicMethod = new DynamicMethod("OldLangRun", null, null, true);

@@ -28,26 +28,36 @@ internal static class IlReturnTypeHelper
             return typeof(object);
         }
 
-        var annotation = id?.AssumptionType?.Trim();
-        if (string.IsNullOrEmpty(annotation))
+        return ResolveStorage(resolvedType, id?.AssumptionType);
+    }
+
+    /// <summary>
+    /// 按类型注解给出值在 IL 中的物理存储类型。
+    /// </summary>
+    /// <remarks>
+    /// 可空值类型（<c>int?</c> / <c>bool?</c> 等）统一退化为 <c>object</c>：null 是空引用，
+    /// 有值时装箱，与「可空」语义一致；引用类型与联合/交叉类型别的规则不变。
+    /// 注解仍由调用方按基础类型校验，object 存储不代表允许任意赋值。
+    /// </remarks>
+    public static Type ResolveStorage(Type resolvedType, string? annotation)
+    {
+        var trimmed = annotation?.Trim();
+        if (string.IsNullOrEmpty(trimmed))
         {
             return resolvedType;
         }
 
-        // 联合类型 / 交叉类型（`int | string`、`A & B`）没有单一 CLR 载体，
-        // 必须用 object 承载。否则注解被解析成 object 后又会回退到「按函数体第一个
-        // return 推断」，得到 Int32 这类单一类型，另一个分支的返回值就会报类型不匹配。
-        if (annotation.Contains('|') || annotation.Contains('&'))
+        // 联合类型 / 交叉类型没有单一 CLR 载体，必须用 object 承载。
+        if (trimmed.Contains('|') || trimmed.Contains('&'))
         {
             return typeof(object);
         }
 
-        if (!annotation.EndsWith('?'))
+        if (!trimmed.EndsWith('?'))
         {
             return resolvedType;
         }
 
-        // 联合类型等在前面已解析为 object/引用类型；这里只处理「单个可空值类型」。
         // Nullable<T> 本身能承载 null，不需要再退化。
         return resolvedType.IsValueType && Nullable.GetUnderlyingType(resolvedType) is null
             ? typeof(object)

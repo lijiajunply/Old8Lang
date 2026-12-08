@@ -1,7 +1,6 @@
-// C1 回归：return 展开 finally 时，finally 内 return/throw 的语义与求值栈平衡
-// 参考语义与解释器一致：finally 内 return 覆盖待返回值；finally 内 throw 取消待返回值，
+// C1/T19 回归：return 展开 finally 时，finally 内 return/throw 的语义与求值栈平衡
+// 三种模式一致：finally 内 return 覆盖待返回值；finally 内 throw 取消待返回值，
 // 可被外层 catch 捕获；异常展开期间 finally 内 return 不覆盖正在传播的异常。
-// 注意：IL 模式禁止 finally 内 return（CompilerException），本文件只由解释器与 VM 运行。
 
 func f1() -> int {
     try { return 1 } finally { return 2 }

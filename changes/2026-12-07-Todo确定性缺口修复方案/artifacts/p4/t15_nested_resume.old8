@@ -1,0 +1,16 @@
+func inner() {
+    yield 1
+    yield 2
+}
+
+func outer() {
+    for v in inner() {
+        PrintLine("head " + v.ToStr())
+        yield v
+        PrintLine("tail " + v.ToStr())
+    }
+}
+
+for x in outer() {
+    PrintLine("got " + x.ToStr())
+}

@@ -1,0 +1,6 @@
+// T12：const 声明与读取
+x : const <- 1
+y <- x + 1
+Assert.Equal(1, x)
+Assert.Equal(2, y)
+PrintLine("const_declaration ok")

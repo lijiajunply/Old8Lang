@@ -1,0 +1,34 @@
+// T09: async 调用 eager 启动——同步段在调用返回前执行；已完成任务的 await 不切换线程
+counter <- 0
+tcs <- TaskCompletionSource()
+
+async func waitThenBump() -> int {
+    counter <- counter + 1
+    await tcs.Task
+    counter <- counter + 1
+    return counter
+}
+
+t <- waitThenBump()
+PrintLine("sync:" + counter.ToStr())
+tcs.TrySetResult(0)
+r <- await t
+PrintLine("final:" + counter.ToStr() + ":" + r.ToStr())
+
+counter2 <- 0
+
+async func inner() -> int {
+    counter2 <- counter2 + 1
+    return 1
+}
+
+async func outer() -> int {
+    await inner()
+    counter2 <- counter2 + 1
+    return counter2
+}
+
+t2 <- outer()
+PrintLine("completed:" + counter2.ToStr())
+rv <- await t2
+PrintLine("outer:" + rv.ToStr())

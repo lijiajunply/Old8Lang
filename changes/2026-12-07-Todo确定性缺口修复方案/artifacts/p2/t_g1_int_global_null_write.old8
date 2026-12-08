@@ -1,0 +1,10 @@
+// 非空起步的 int 全局被函数写入 null：三模式对照
+g:int <- 5
+
+func clearG() -> void {
+    g <- null
+}
+
+PrintLine(g)
+clearG()
+PrintLine(g ?? -1)

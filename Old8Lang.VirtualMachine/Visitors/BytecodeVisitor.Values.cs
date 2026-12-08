@@ -266,6 +266,14 @@ public partial class BytecodeVisitor
             bool isLambdaVariable = isLocalVariable || isGlobalVariable;
             bool isFunctionDefined = _compiler.GetFunctionIndex(funcName) >= 0;
 
+            // 锁定保护（T10）：未被用户绑定遮蔽时，lock(标识符) 在编译期登记绑定锁定标记
+            if (!isLambdaVariable && !isFunctionDefined &&
+                (funcName == "Lock" || funcName == "lock") &&
+                node.Ids.Count == 1 && node.Ids[0] is LangId lockedId)
+            {
+                _compiler.MarkLockedVariable(lockedId.IdName);
+            }
+
             // 如果是 Lambda 变量，使用 CallDynamic 指令
             if (isLambdaVariable && !isFunctionDefined)
             {

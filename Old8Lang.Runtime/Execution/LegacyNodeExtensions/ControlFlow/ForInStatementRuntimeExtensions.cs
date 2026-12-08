@@ -29,7 +29,9 @@ internal static partial class ForInStatementRuntimeExtensions
             // 处理异步生成器对象（异步流）
             if (value is AsyncGeneratorLangValue asyncGenerator)
             {
-                // 异步生成器迭代逻辑
+                // 异步生成器迭代逻辑：提前退出或异常时释放（Dispose 会运行语言 finally）
+                try
+                {
                 while (true)
                 {
                     // 在每次循环迭代开始时重置控制流标志
@@ -79,11 +81,21 @@ internal static partial class ForInStatementRuntimeExtensions
                         }
                     }
                 }
+                }
+                finally
+                {
+                    if (asyncGenerator.State != AsyncGeneratorLangValue.AsyncGeneratorState.Completed)
+                    {
+                        asyncGenerator.Dispose();
+                    }
+                }
             }
             // 处理AsyncStreamLangValue（也是异步生成器的包装）
             else if (value is AsyncStreamLangValue asyncStream)
             {
-                // 异步流迭代逻辑
+                // 异步流迭代逻辑：提前退出或异常时释放
+                try
+                {
                 while (true)
                 {
                     // 在每次循环迭代开始时重置控制流标志
@@ -133,11 +145,21 @@ internal static partial class ForInStatementRuntimeExtensions
                         }
                     }
                 }
+                }
+                finally
+                {
+                    if (asyncStream.State != AsyncGeneratorLangValue.AsyncGeneratorState.Completed)
+                    {
+                        asyncStream.Dispose();
+                    }
+                }
             }
             // 处理生成器对象
             else if (value is GeneratorLangValue generator)
             {
-                // 生成器迭代逻辑
+                // 生成器迭代逻辑：提前退出或异常时中止并运行语言 finally
+                try
+                {
                 while (true)
                 {
                      // 在每次循环迭代开始时重置控制流标志
@@ -196,6 +218,14 @@ internal static partial class ForInStatementRuntimeExtensions
                     {
                         // 如果既不是Completed也不是Suspended，则退出循环
                         break;
+                    }
+                }
+                }
+                finally
+                {
+                    if (generator.State != GeneratorLangValue.GeneratorState.Completed)
+                    {
+                        generator.Dispose();
                     }
                 }
             }
@@ -457,36 +487,60 @@ internal static partial class ForInStatementRuntimeExtensions
     /// </summary>
     private static void RunStandardAsyncGenerator(this ForInStatement node, VariateManager manager, AsyncGeneratorLangValue asyncGenerator)
     {
-        while (true)
+        var context = manager.GeneratorContext!;
+        var suspended = false;
+        try
         {
-            manager.ControlFlowManager.ResetCurrentState();
-            asyncGenerator.Accept(RuntimeVisitors.CreateInterpreter(manager));
-
-            if (asyncGenerator.State == AsyncGeneratorLangValue.AsyncGeneratorState.Completed)
+            while (true)
             {
-                break;
-            }
+                manager.ControlFlowManager.ResetCurrentState();
+                asyncGenerator.Accept(RuntimeVisitors.CreateInterpreter(manager));
 
-            if (asyncGenerator.State == AsyncGeneratorLangValue.AsyncGeneratorState.Suspended)
-            {
-                var currentValue = asyncGenerator.NextValue;
-
-                if (currentValue is not null && currentValue is not VoidLangValue)
+                if (asyncGenerator.State == AsyncGeneratorLangValue.AsyncGeneratorState.Completed)
                 {
-                    manager.Set(node.Id, currentValue);
-                    node.Body.Accept(RuntimeVisitors.CreateInterpreter(manager));
+                    break;
+                }
 
-                    if (manager.ControlFlowManager.BreakFlag)
-                    {
-                        manager.ControlFlowManager.BreakFlag = false;
-                        break;
-                    }
+                if (asyncGenerator.State == AsyncGeneratorLangValue.AsyncGeneratorState.Suspended)
+                {
+                    var currentValue = asyncGenerator.NextValue;
 
-                    if (manager.ControlFlowManager.ContinueFlag)
+                    if (currentValue is not null and not VoidLangValue)
                     {
-                        manager.ControlFlowManager.ContinueFlag = false;
+                        manager.Set(node.Id, currentValue);
+                        node.Body.Accept(RuntimeVisitors.CreateInterpreter(manager));
+
+                        if (context.HasYielded)
+                        {
+                            suspended = true;
+                            return;
+                        }
+
+                        if (manager.IsReturn)
+                        {
+                            break;
+                        }
+
+                        if (manager.ControlFlowManager.BreakFlag)
+                        {
+                            manager.ControlFlowManager.BreakFlag = false;
+                            break;
+                        }
+
+                        if (manager.ControlFlowManager.ContinueFlag)
+                        {
+                            manager.ControlFlowManager.ContinueFlag = false;
+                        }
                     }
                 }
+            }
+        }
+        finally
+        {
+            if (!suspended &&
+                asyncGenerator.State != AsyncGeneratorLangValue.AsyncGeneratorState.Completed)
+            {
+                asyncGenerator.Dispose();
             }
         }
     }
@@ -495,36 +549,60 @@ internal static partial class ForInStatementRuntimeExtensions
     /// </summary>
     private static void RunStandardAsyncStream(this ForInStatement node, VariateManager manager, AsyncStreamLangValue asyncStream)
     {
-        while (true)
+        var context = manager.GeneratorContext!;
+        var suspended = false;
+        try
         {
-            manager.ControlFlowManager.ResetCurrentState();
-            asyncStream.Accept(RuntimeVisitors.CreateInterpreter(manager));
-
-            if (asyncStream.State == AsyncGeneratorLangValue.AsyncGeneratorState.Completed)
+            while (true)
             {
-                break;
-            }
+                manager.ControlFlowManager.ResetCurrentState();
+                asyncStream.Accept(RuntimeVisitors.CreateInterpreter(manager));
 
-            if (asyncStream.State == AsyncGeneratorLangValue.AsyncGeneratorState.Suspended)
-            {
-                var currentValue = asyncStream.NextValue;
-
-                if (currentValue is not null && currentValue is not VoidLangValue)
+                if (asyncStream.State == AsyncGeneratorLangValue.AsyncGeneratorState.Completed)
                 {
-                    manager.Set(node.Id, currentValue);
-                    node.Body.Accept(RuntimeVisitors.CreateInterpreter(manager));
+                    break;
+                }
 
-                    if (manager.ControlFlowManager.BreakFlag)
-                    {
-                        manager.ControlFlowManager.BreakFlag = false;
-                        break;
-                    }
+                if (asyncStream.State == AsyncGeneratorLangValue.AsyncGeneratorState.Suspended)
+                {
+                    var currentValue = asyncStream.NextValue;
 
-                    if (manager.ControlFlowManager.ContinueFlag)
+                    if (currentValue is not null and not VoidLangValue)
                     {
-                        manager.ControlFlowManager.ContinueFlag = false;
+                        manager.Set(node.Id, currentValue);
+                        node.Body.Accept(RuntimeVisitors.CreateInterpreter(manager));
+
+                        if (context.HasYielded)
+                        {
+                            suspended = true;
+                            return;
+                        }
+
+                        if (manager.IsReturn)
+                        {
+                            break;
+                        }
+
+                        if (manager.ControlFlowManager.BreakFlag)
+                        {
+                            manager.ControlFlowManager.BreakFlag = false;
+                            break;
+                        }
+
+                        if (manager.ControlFlowManager.ContinueFlag)
+                        {
+                            manager.ControlFlowManager.ContinueFlag = false;
+                        }
                     }
                 }
+            }
+        }
+        finally
+        {
+            if (!suspended &&
+                asyncStream.State != AsyncGeneratorLangValue.AsyncGeneratorState.Completed)
+            {
+                asyncStream.Dispose();
             }
         }
     }
@@ -554,76 +632,104 @@ internal static partial class ForInStatementRuntimeExtensions
         // 将循环路径压栈
         context.PathStack.Push("/for-in");
 
+        var suspended = false;
+
+        // 外层从本循环体内部的 yield 恢复时，内层生成器保持上次产出的值，
+        // 不能再推进一次；循环变量已由局部变量恢复。
+        var resumingInsideIteration = !string.IsNullOrEmpty(context.ExecutionPath) &&
+                                      context.ExecutionPath.StartsWith(loopPath + "/");
         try
         {
             while (true)
             {
                 manager.ControlFlowManager.ResetCurrentState();
 
-                // 关键修复：在每次迭代开始时，如果上一次迭代完成了 yield，清除 ExecutionPath
-                // 这样新的迭代可以完整执行，不会被 BlockStatement 的恢复逻辑跳过
-                if (!string.IsNullOrEmpty(context.ExecutionPath) && !context.HasYielded)
+                if (resumingInsideIteration)
                 {
-                    context.ExecutionPath = "";
+                    resumingInsideIteration = false;
                 }
-
-                // 调用生成器的 Run 方法获取下一个值
-                generator.Accept(RuntimeVisitors.CreateInterpreter(manager));
-
-                if (generator.State == GeneratorLangValue.GeneratorState.Completed)
+                else
                 {
-                    // 生成器完成，从缓存中移除
-                    context.AsyncStreamCache.Remove(cacheKey);
-                    break;
-                }
+                    // 新的迭代：清除指向已完成迭代的恢复路径，
+                    // 避免循环体语句被 BlockStatement 的恢复逻辑跳过。
+                    if (!string.IsNullOrEmpty(context.ExecutionPath) && !context.HasYielded)
+                    {
+                        context.ExecutionPath = "";
+                    }
 
-                if (generator.State == GeneratorLangValue.GeneratorState.Suspended)
-                {
+                    // 调用生成器的 Run 方法获取下一个值
+                    generator.Accept(RuntimeVisitors.CreateInterpreter(manager));
+
+                    if (generator.State == GeneratorLangValue.GeneratorState.Completed)
+                    {
+                        // 生成器完成，从缓存中移除
+                        context.AsyncStreamCache.Remove(cacheKey);
+                        break;
+                    }
+
+                    if (generator.State != GeneratorLangValue.GeneratorState.Suspended)
+                    {
+                        // 如果既不是Completed也不是Suspended，则退出循环
+                        context.AsyncStreamCache.Remove(cacheKey);
+                        break;
+                    }
+
                     var currentValue = generator.NextValue;
 
-                    if (currentValue is not null && currentValue is not VoidLangValue)
-                    {
-                        manager.Set(node.Id, currentValue);
-                        node.Body.Accept(RuntimeVisitors.CreateInterpreter(manager));
-
-                        // 检查外部生成器是否 yield
-                        if (context.HasYielded)
-                        {
-                            // 外部生成器 yield 了，需要保存当前状态并退出
-                            // 生成器已经在缓存中，下次恢复时会继续
-                            return;
-                        }
-
-                        if (manager.ControlFlowManager.BreakFlag)
-                        {
-                            manager.ControlFlowManager.BreakFlag = false;
-                            // Break 时也要清除缓存
-                            context.AsyncStreamCache.Remove(cacheKey);
-                            break;
-                        }
-
-                        if (manager.ControlFlowManager.ContinueFlag)
-                        {
-                            manager.ControlFlowManager.ContinueFlag = false;
-                        }
-                    }
-                    else
+                    if (currentValue is null || currentValue is VoidLangValue)
                     {
                         // 如果返回 VoidLangValue，生成器已完成
                         context.AsyncStreamCache.Remove(cacheKey);
                         break;
                     }
+
+                    manager.Set(node.Id, currentValue);
                 }
-                else
+
+                node.Body.Accept(RuntimeVisitors.CreateInterpreter(manager));
+
+                // 检查外部生成器是否 yield
+                if (context.HasYielded)
                 {
-                    // 如果既不是Completed也不是Suspended，则退出循环
+                    // 外部生成器 yield 了，需要保存当前状态并退出
+                    // 生成器已经在缓存中，下次恢复时会继续
+                    suspended = true;
+                    return;
+                }
+
+                // 外层生成器 return：循环必须退出并释放内层生成器
+                if (manager.IsReturn)
+                {
+                    break;
+                }
+
+                if (manager.ControlFlowManager.BreakFlag)
+                {
+                    manager.ControlFlowManager.BreakFlag = false;
+                    // Break 时也要清除缓存
                     context.AsyncStreamCache.Remove(cacheKey);
                     break;
+                }
+
+                if (manager.ControlFlowManager.ContinueFlag)
+                {
+                    manager.ControlFlowManager.ContinueFlag = false;
                 }
             }
         }
         finally
         {
+            // 挂起（外层 yield）时保留内层生成器与缓存；真正退出时中止并运行其 finally
+            if (!suspended)
+            {
+                if (generator.State != GeneratorLangValue.GeneratorState.Completed)
+                {
+                    generator.Dispose();
+                }
+
+                context.AsyncStreamCache.Remove(cacheKey);
+            }
+
             // 弹出循环路径
             context.PathStack.Pop();
         }

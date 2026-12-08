@@ -36,6 +36,9 @@ public sealed class IlAsyncYieldEmitter
 
     internal bool IsCancellationRequested => _cancellationToken.IsCancellationRequested || _cancelled;
 
+    /// <summary>生成器体（含 finally）的执行异常，供迭代器提前释放时抛给调用方。</summary>
+    internal Exception? Failure { get; private set; }
+
     internal bool HasYielded => _hasYielded;
 
     internal object? YieldedValue => _yieldedValue;
@@ -121,7 +124,11 @@ public sealed class IlAsyncYieldEmitter
 
     internal void Complete() => _channel.Writer.TryComplete();
 
-    internal void Fail(Exception exception) => _channel.Writer.TryComplete(exception);
+    internal void Fail(Exception exception)
+    {
+        Failure = exception;
+        _channel.Writer.TryComplete(exception);
+    }
 }
 
 /// <summary>
@@ -212,6 +219,12 @@ public sealed class IlAsyncGeneratorStream(Func<IlAsyncYieldEmitter, Task<object
             if (_producerTask is not null) await _producerTask.ConfigureAwait(false);
             await _cancelRegistration.DisposeAsync().ConfigureAwait(false);
             _cts.Dispose();
+
+            // 与解释器/VM 的提前关闭语义一致：finally 内的异常抛给调用方
+            if (_emitter.Failure is not null)
+            {
+                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(_emitter.Failure).Throw();
+            }
         }
     }
 }
@@ -293,9 +306,22 @@ public sealed class IlSyncGenerator(Func<IlAsyncYieldEmitter, Task<object?>> pro
         }
 
         _disposed = true;
-        if (!_completed && _producerTask is not null && !_producerTask.IsCompleted)
+        if (!_completed && _producerTask is not null)
         {
-            _emitter.Cancel();
+            if (!_producerTask.IsCompleted)
+            {
+                // 取消会在当前线程同步恢复状态机，语言 finally 随之执行
+                _emitter.Cancel();
+            }
+
+            // 与解释器/VM 的 Dispose 语义一致：finally 内的异常抛给调用方
+            if (_producerTask.IsFaulted && _producerTask.Exception is not null)
+            {
+                var inner = _producerTask.Exception.InnerExceptions.Count == 1
+                    ? _producerTask.Exception.InnerExceptions[0]
+                    : _producerTask.Exception;
+                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(inner).Throw();
+            }
         }
 
         _completed = true;

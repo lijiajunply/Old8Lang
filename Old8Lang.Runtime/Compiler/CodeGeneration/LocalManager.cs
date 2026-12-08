@@ -114,8 +114,20 @@ public class LocalManager
     public bool MayBeDeleted(string name) =>
         DeletionScope.DeletedNames.Count > 0 && DeletionScope.DeletedNames.Contains(name);
 
+    /// <summary>指定名称是否在当前编译单元里被 lock() 登记为锁定绑定（T10）。</summary>
+    public bool IsLockedName(string name) => LockedNames.Contains(name);
+
     /// <summary>指定名称是否声明为只读（const）。</summary>
     public bool IsReadonlyName(string name) => DeletionScope.ReadonlyNames.Contains(name);
+
+    /// <summary>
+    /// 当前编译单元里调用过 <c>lock(name)</c> 的绑定名（T10）。
+    /// </summary>
+    /// <remarks>
+    /// IL 模式在编译期检查删除目标，锁定保护同样在编译期生效：
+    /// 同一编译单元里登记过的锁定绑定，其 `del` 会在编译期报错。
+    /// </remarks>
+    public readonly HashSet<string> LockedNames = [];
 
     /// <summary>
     /// 当前作用域链里是否已有名为 <paramref name="name"/> 的普通绑定（局部、形参、捕获或状态机字段）。
@@ -279,7 +291,7 @@ public class LocalManager
             return;
         }
 
-        il.Emit(OpCodes.Ldloc, shared.CellLocal);
+        EmitLoadSharedCaptureCellRef(il, shared);
         il.Emit(OpCodes.Ldc_I4_0);
         il.Emit(OpCodes.Ldelem_Ref);
         DeletedBindingRuntime.EmitEnsureNotDeleted(il, name);
@@ -414,12 +426,25 @@ public class LocalManager
 
     internal void EmitLoadSharedCaptureCell(ILGenerator il, SharedCapturedLocal shared)
     {
-        il.Emit(OpCodes.Ldloc, shared.CellLocal);
+        EmitLoadSharedCaptureCellRef(il, shared);
+    }
+
+    private static void EmitLoadSharedCaptureCellRef(ILGenerator il, SharedCapturedLocal shared)
+    {
+        if (shared.CellField is { } cellField)
+        {
+            // 异步状态机：单元本身是状态机字段，ldarg.0 指向当前 MoveNext 实例。
+            il.Emit(OpCodes.Ldarg_0);
+            il.Emit(OpCodes.Ldfld, cellField);
+            return;
+        }
+
+        il.Emit(OpCodes.Ldloc, shared.CellLocal!);
     }
 
     internal void EmitLoadSharedCapturedLocal(ILGenerator il, SharedCapturedLocal shared)
     {
-        il.Emit(OpCodes.Ldloc, shared.CellLocal);
+        EmitLoadSharedCaptureCellRef(il, shared);
         il.Emit(OpCodes.Ldc_I4_0);
         il.Emit(OpCodes.Ldelem_Ref);
         if (shared.Type.IsValueType)
@@ -495,6 +520,12 @@ public class LocalManager
     /// 在 <c>CreateType()</c> 之前直接发射 <c>callvirt</c> / <c>call</c> 与精确返回类型。
     /// </summary>
     public Dictionary<TypeBuilder, List<PendingClassMethod>> BuildingClassMethods { get; init; } = [];
+
+    /// <summary>
+    /// 已完成类方法的默认值表达式表（类型 → 登记项），供类方法调用省略带默认值的实参时补全。
+    /// 类定义期间以 <see cref="TypeBuilder"/> 为键，<c>CreateType()</c> 后由编译器转移到完成类型。
+    /// </summary>
+    public Dictionary<Type, List<ClassMethodDefaults>> ClassMethodDefaults { get; init; } = [];
 
     /// <summary>
     /// 当前是否正在向独立的 <see cref="DynamicMethod"/>（如闭包 lambda）发射 IL。
@@ -657,6 +688,41 @@ public class LocalManager
     /// 标记是否在finally块中生成IL代码
     /// </summary>
     public bool IsInFinallyBlock { get; set; }
+
+    /// <summary>
+    /// 语言 finally 的完成状态上下文（T19）：CLR finally 处理器内不能直接 ret/leave
+    /// 出处理器，语言 return/break/continue 改写完成标志并跳到 finally 体末尾，
+    /// 由合法的 endfinally 与外层出口统一派发。
+    /// </summary>
+    public sealed class FinallyCompletionContext
+    {
+        /// <summary>return 完成标志（非 0 表示 finally 体内执行了 return）。</summary>
+        public required LocalBuilder ReturnFlag { get; init; }
+
+        /// <summary>循环控制完成标志：0 无、2 break、3 continue。</summary>
+        public required LocalBuilder LoopKind { get; init; }
+
+        /// <summary>finally 体内控制转移的结束标签。</summary>
+        public required Label EndLabel { get; init; }
+
+        /// <summary>进入 finally 体时的外层 break 目标；与之相等说明 break 要跳出处理器。</summary>
+        public Label? OuterBreakTarget { get; init; }
+
+        /// <summary>进入 finally 体时的外层 continue 目标。</summary>
+        public Label? OuterContinueTarget { get; init; }
+    }
+
+    /// <summary>
+    /// 当前正在生成的 CLR finally 处理器上下文栈（最内层在栈顶）。
+    /// </summary>
+    public Stack<FinallyCompletionContext> FinallyCompletionStack { get; } = new();
+
+    /// <summary>
+    /// finally 处理器内嵌套 try 构造的结束标签栈（最内层在栈顶）：
+    /// 处理器里的 return/break/continue 若要离开内层 try，必须先 leave 到该构造的
+    /// 结束标签，再由构造后的续传检查继续向 finally 末尾传递，不能直接跨区域 br。
+    /// </summary>
+    public Stack<Label> FinallyExitLabels { get; } = new();
 
     /// <summary>
     /// 当前是否正在生成受保护区域（try 块或 catch 块）内的代码。
@@ -974,6 +1040,7 @@ public class LocalManager
             Globals = Globals,
             IsTopLevelScope = IsTopLevelScope,
             BuildingClassMethods = BuildingClassMethods,
+            ClassMethodDefaults = ClassMethodDefaults,
             CapturedEnvironmentLocal = CapturedEnvironmentLocal,
             IsInDynamicMethod = IsInDynamicMethod,
             DeletionScope = DeletionScope
@@ -1004,6 +1071,11 @@ public class LocalManager
         foreach (var (name, flag) in DeletionValidityFlags)
         {
             cloned.DeletionValidityFlags[name] = flag;
+        }
+
+        foreach (var name in LockedNames)
+        {
+            cloned.LockedNames.Add(name);
         }
 
         foreach (var (name, returnType) in LocalDelegateReturnTypes)
@@ -1502,6 +1574,65 @@ public class LocalManager
         return false;
     }
 
+    /// <summary>
+    /// 登记类方法的默认值表达式（与形参一一对应，无默认值为 null）。
+    /// </summary>
+    public void RegisterClassMethodDefaults(Type classType, ClassMethodDefaults defaults)
+    {
+        if (!ClassMethodDefaults.TryGetValue(classType, out var list))
+        {
+            list = [];
+            ClassMethodDefaults[classType] = list;
+        }
+
+        list.Add(defaults);
+    }
+
+    /// <summary>
+    /// 把 <see cref="TypeBuilder"/> 键下的默认值登记转移到 <c>CreateType()</c> 得到的完成类型。
+    /// </summary>
+    public void CommitClassMethodDefaults(TypeBuilder typeBuilder, Type completedType)
+    {
+        if (ReferenceEquals(typeBuilder, completedType) ||
+            !ClassMethodDefaults.Remove(typeBuilder, out var defaults))
+        {
+            return;
+        }
+
+        ClassMethodDefaults[completedType] = defaults;
+    }
+
+    /// <summary>
+    /// 查找指定类型与参数个数的方法默认值登记。
+    /// </summary>
+    public bool TryGetClassMethodDefaults(Type classType, string methodName, int parameterCount,
+        out LangExpression?[] defaults)
+    {
+        defaults = [];
+        if (!ClassMethodDefaults.TryGetValue(classType, out var list))
+        {
+            // 持久化模式会把 Compile 期的 TypeBuilder 烘焙成同名 RuntimeType，
+            // 调用点见到的是新实例；键不一致时按类型名回退。
+            list = ClassMethodDefaults
+                .FirstOrDefault(pair => pair.Key.Name == classType.Name)
+                .Value;
+            if (list is null)
+            {
+                return false;
+            }
+        }
+
+        var entry = list.FirstOrDefault(item =>
+            item.Name == methodName && item.Defaults.Length == parameterCount);
+        if (entry is null)
+        {
+            return false;
+        }
+
+        defaults = entry.Defaults;
+        return true;
+    }
+
     private static PendingClassMethod? SelectBestPendingCandidate(
         List<PendingClassMethod> candidates,
         IReadOnlyList<string>? namedArgNames,
@@ -1605,3 +1736,8 @@ public sealed record PendingClassMethod(
     string[] ParameterNames,
     Type ReturnType,
     bool IsStatic);
+
+/// <summary>
+/// 已完成类方法的默认值表达式登记：<see cref="Defaults"/> 与形参一一对应，无默认值为 null。
+/// </summary>
+public sealed record ClassMethodDefaults(string Name, LangExpression?[] Defaults, bool IsStatic);

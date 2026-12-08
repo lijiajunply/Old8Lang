@@ -78,6 +78,7 @@ public class FlatGeneratorExecutor(FuncLangValue function, GeneratorAstScanner.S
 
             // 创建生成器上下文
             var context = new GeneratorExecutionContext();
+            context.AbortRequested = AbortRequested;
             manager.GeneratorContext = context;
 
             // 如果不是首次执行，设置恢复信息

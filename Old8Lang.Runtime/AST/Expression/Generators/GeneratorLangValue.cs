@@ -146,6 +146,27 @@ public partial class GeneratorLangValue : LangValueType, ILangList
     }
 
     /// <summary>
+    /// 释放生成器：未完成时中止执行并运行 finally（for-in 提前退出、Dispose 路径）。
+    /// </summary>
+    public void Dispose()
+    {
+        if (State == GeneratorState.Completed)
+        {
+            return;
+        }
+
+        try
+        {
+            StateMachine?.Abort();
+        }
+        finally
+        {
+            State = GeneratorState.Completed;
+            NextValue = null;
+        }
+    }
+
+    /// <summary>
     /// 检查值是否在生成器中
     /// </summary>
     /// <param name="value">要检查的值</param>

@@ -1,0 +1,7 @@
+// 动态 null 写进非可空值类型槽：三模式错误类别对照
+func getNull() -> object {
+    return null
+}
+
+n:int <- getNull()
+PrintLine(n)

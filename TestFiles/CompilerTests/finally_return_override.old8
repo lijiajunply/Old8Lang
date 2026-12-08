@@ -1,0 +1,67 @@
+// C1/T19 回归：return 展开 finally 时，finally 内 return/throw 的语义与求值栈平衡
+// 三种模式一致：finally 内 return 覆盖待返回值；finally 内 throw 取消待返回值，
+// 可被外层 catch 捕获；异常展开期间 finally 内 return 不覆盖正在传播的异常。
+
+func f1() -> int {
+    try { return 1 } finally { return 2 }
+}
+
+// 连续调用两次：若待返回值残留栈上，第二次结果会被污染
+func g1() -> int {
+    a <- f1()
+    b <- f1()
+    return a + b
+}
+
+func f2() -> int {
+    try {
+        try { return 1 } finally { throw "boom" }
+    } catch (e) {
+        return 99
+    }
+}
+
+func g2() -> int {
+    a <- f2()
+    b <- f2()
+    return a + b
+}
+
+// 异常传播期间 finally 内 return 不覆盖原异常（与解释器 C# try/finally 行为一致）
+func f3() -> int {
+    try { throw "x" } finally { return 2 }
+}
+
+func g3() -> int {
+    try {
+        r <- f3()
+        return 0
+    } catch (e) {
+        return 1
+    }
+}
+
+// 循环体内 return 展开含 return 的 finally
+func f4() -> int {
+    i <- 0
+    while i < 3 {
+        try { return i + 10 } finally { return 100 }
+    }
+    return -1
+}
+
+// finally 体内的嵌套 try/finally 与 return：内层 return 覆盖外层待返回值
+hits <- 0
+func f5() -> int {
+    try { return 1 } finally {
+        try { return 5 } finally { hits <- hits + 1 }
+    }
+}
+
+Assert.Equal(4, g1())
+Assert.Equal(198, g2())
+Assert.Equal(1, g3())
+Assert.Equal(100, f4())
+Assert.Equal(5, f5())
+Assert.Equal(1, hits)
+PrintLine("finally return override ok")

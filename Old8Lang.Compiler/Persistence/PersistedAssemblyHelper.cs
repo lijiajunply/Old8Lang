@@ -152,10 +152,11 @@ internal static class PersistedAssemblyHelper
 
         if (capturedValues.Count == 0)
         {
-            // 无捕获变量：直接发射为入口类的 private static 方法
+            // 无捕获变量：直接发射为入口类的 static 方法。
+            // 异步状态机是独立类型，会从 MoveNext 直接 ldftn 到这里，必须是 public。
             var staticLambda = entryType.DefineMethod(
                 $"__lambda_{methodName}_{closureId}",
-                MethodAttributes.Private | MethodAttributes.Static,
+                MethodAttributes.Public | MethodAttributes.Static,
                 returnType,
                 parameterTypes);
 
@@ -184,10 +185,12 @@ internal static class PersistedAssemblyHelper
             return staticLambda;
         }
 
-        // 有捕获变量：生成标准嵌套显示类 <>c__DisplayClass_{id}
+        // 有捕获变量：生成标准嵌套显示类 <>c__DisplayClass_{id}。
+        // 异步状态机是模块级独立类型，MoveNext 需要在同模块内 newobj 这个显示类，
+        // 持久化程序集按真实可见性做访问检查，因此这里不能再用 NestedPrivate。
         var displayClass = entryType.DefineNestedType(
             $"<>c__DisplayClass_{closureId}",
-            TypeAttributes.NestedPrivate | TypeAttributes.Sealed | TypeAttributes.BeforeFieldInit,
+            TypeAttributes.NestedPublic | TypeAttributes.Sealed | TypeAttributes.BeforeFieldInit,
             typeof(object));
 
         var displayCtor = displayClass.DefineDefaultConstructor(MethodAttributes.Public);

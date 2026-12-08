@@ -1,6 +1,7 @@
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Statement;
 using Old8Lang.Error;
+using Old8Lang.Execution;
 using Old8Lang.AST.Visitor;
 using Old8Lang.Interpreter;
 
@@ -108,8 +109,14 @@ public partial class AsyncFuncLangValue : ImportInfo
         var baseManager = CapturedScope ?? variateManagerFunc;
         var executionManager = baseManager.Clone();
 
-        // 创建 .NET Task
-        var task = Task.Run(() =>
+        // eager 启动：执行体在专用线程上立即开始，发起调用的线程等到
+        // 「同步段结束」——首次真正阻塞的等待点或执行体完成——再返回 TaskLangValue。
+        // 这样同步段副作用先于调用返回可见；已完成目标的 await 不视为挂起点。
+        var startupSignal = new AsyncStartupSignal();
+        var completion = new TaskCompletionSource<LangValueType>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+
+        LangValueType ExecuteBody()
         {
             // 检查取消请求
             cancellationToken.ThrowIfCancellationRequested();
@@ -174,11 +181,12 @@ public partial class AsyncFuncLangValue : ImportInfo
                             }
                         }
 
-                        // 设置参数到作用域
+                        // 设置参数到作用域：形参必须绑定到本次调用的新帧，
+                        // 不能用 Set（会写回外层同名变量，造成调用间串扰）
                         for (var i = 0; i < Ids.Count; i++)
                         {
                             if (IsDiscardLambdaParameter(i)) continue;
-                            executionManager.Set(Ids[i], paramValues[i]);
+                            executionManager.SetParameter(Ids[i], paramValues[i]);
                         }
                     }
 
@@ -199,9 +207,7 @@ public partial class AsyncFuncLangValue : ImportInfo
                     }
 
                     // 保存返回值（在清理之前）
-                    var result = executionManager.Result;
-
-                    return result;
+                    return executionManager.Result;
                 }
                 finally
                 {
@@ -218,10 +224,39 @@ public partial class AsyncFuncLangValue : ImportInfo
                 executionManager.RecursionDepth--;
                 Old8Exception.PopCallStack();
             }
-        }, cancellationToken);
+        }
+
+        var executionThread = new Thread(() =>
+        {
+            AsyncStartupContext.Active = startupSignal;
+            try
+            {
+                completion.SetResult(ExecuteBody());
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                completion.SetCanceled(cancellationToken);
+            }
+            catch (System.Exception ex)
+            {
+                completion.SetException(ex);
+            }
+            finally
+            {
+                startupSignal.Signal();
+                AsyncStartupContext.Active = null;
+            }
+        })
+        {
+            IsBackground = true,
+            Name = "old8lang-async"
+        };
+        executionThread.Start();
+        startupSignal.WaitUntilStarted();
+        startupSignal.Dispose();
 
         // 创建 TaskLangValue 对象并设置 ExternalManager
-        var taskLangValue = new TaskLangValue(task, cancellationToken, Position)
+        var taskLangValue = new TaskLangValue(completion.Task, cancellationToken, Position)
         {
             ExternalManager = CapturedScope ?? variateManagerFunc
         };

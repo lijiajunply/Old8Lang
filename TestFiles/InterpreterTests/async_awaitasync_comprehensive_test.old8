@@ -15,8 +15,10 @@ Assert.Equal("Success", result1)
 PrintLine("状态: " + task1)
 
 // 测试2：AwaitAsync超时测试
+// eager 启动契约：调用同步执行到首个未完成 await；用 Task.Delay 构造真实挂起，
+// 不能再用 Sleep 轮询墙钟（Sleep 会在调用返回前同步跑完）。
 async func slowTask() {
-    Sleep(500)
+    await Task.Delay(500)
     return "TooLate"
 }
 
@@ -48,6 +50,11 @@ if isTimeout {
     PrintLine("任务未超时，状态: " + task2)
 }
 Assert.True(isTimeout)
+
+// 超时断言后等待任务真正完成，确认挂起任务仍能正常返回
+result2 <- await task2
+Assert.Equal("TooLate", result2)
+PrintLine("超时后完成结果: " + result2)
 
 // 测试3：AwaitAsync异常传播测试
 async func exceptionAwait() {

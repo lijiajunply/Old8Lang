@@ -2,6 +2,7 @@ using Old8Lang.AST.Expression;
 using Old8Lang.Bytecode.Closures;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Generators;
+using Old8Lang.Bytecode.Metadata;
 
 namespace Old8Lang.Bytecode.VM;
 
@@ -140,6 +141,72 @@ public partial class VirtualMachine
             CallStack.Pop();
 
             // 恢复调用者的栈状态
+            Stack.RestoreFromBottom(callerStack);
+        }
+    }
+
+    /// <summary>
+    /// 释放挂起的同步生成器：在挂起点展开尚未执行的 finally 并移除状态。
+    /// 用户 catch 不参与（与 C# 迭代器 Dispose 语义一致），清理异常直接抛给调用方。
+    /// </summary>
+    public void DisposeGenerator(int generatorId)
+    {
+        if (!_generators.Remove(generatorId, out var generatorState))
+        {
+            return;
+        }
+
+        try
+        {
+            // 未开始：函数体尚未执行，没有需要展开的清理
+            if (generatorState.Status == GeneratorStatus.Suspended)
+            {
+                generatorState.RestoreState(out var ip, out var locals, out var stack);
+                AbortSuspendedGenerator(generatorState.Function, generatorId, null, ip, locals, stack);
+            }
+        }
+        finally
+        {
+            generatorState.Complete();
+        }
+    }
+
+    /// <summary>
+    /// 在挂起点展开生成器尚未执行的 finally（内层在外层之前）。
+    /// </summary>
+    /// <param name="ip">挂起时保存的下一条指令位置（-1 即 yield/await 本身，用于定位所在受保护区域）</param>
+    private void AbortSuspendedGenerator(
+        FunctionMetadata function,
+        int? generatorId,
+        int? asyncGeneratorId,
+        int ip,
+        object?[] locals,
+        Stack<LangValueType> stack)
+    {
+        var frame = new CallFrame(function, function.LocalCount)
+        {
+            IP = ip,
+            GeneratorId = generatorId,
+            AsyncGeneratorId = asyncGeneratorId
+        };
+        RestoreLocalsFromObjects(locals, frame.Locals);
+
+        var callerStack = Stack.SnapshotBottomToTop();
+        Stack.Clear();
+        foreach (var item in stack.Reverse())
+        {
+            Stack.PushObject(item);
+        }
+
+        CallStack.Push(frame);
+        try
+        {
+            var pending = new PendingReturnState();
+            ExecuteFinallyBlocksForReturn(frame, function, ref pending);
+        }
+        finally
+        {
+            CallStack.Pop();
             Stack.RestoreFromBottom(callerStack);
         }
     }

@@ -575,10 +575,10 @@ public class AsyncGeneratorTests
             }
             values <- {}
             generator <- lazyGenerator()
-            // Only consume first 3 values
-            for i in [1~3] {
-                for value in generator {
-                    values.Add(value)
+            // 只消费前 3 个值后 break；break 会释放生成器（T15 契约），不能跨循环续读
+            for value in generator {
+                values.Add(value)
+                if len(values) >= 3 {
                     break
                 }
             }

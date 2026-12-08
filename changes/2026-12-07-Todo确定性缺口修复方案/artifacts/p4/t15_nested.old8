@@ -1,0 +1,41 @@
+// T15：嵌套生成器提前退出时的逆序清理，以及正常耗尽各清理一次
+func inner() {
+    try {
+        yield 1
+        yield 2
+    } finally {
+        PrintLine("inner cleanup")
+    }
+}
+
+func outer() {
+    try {
+        for v in inner() {
+            yield v
+        }
+    } finally {
+        PrintLine("outer cleanup")
+    }
+}
+
+func counting() {
+    try {
+        yield 1
+        yield 2
+    } finally {
+        PrintLine("done")
+    }
+}
+
+// 提前退出：应先内后外各清理一次
+for v in outer() {
+    break
+}
+PrintLine("after nested break")
+
+// 正常耗尽：各清理一次
+total <- 0
+for v in counting() {
+    total <- total + v
+}
+PrintLine("total: " + total.ToStr())

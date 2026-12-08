@@ -11,7 +11,7 @@ namespace Old8Lang.Bytecode.Generators;
 /// 表示一个可以暂停和恢复执行的生成器函数
 /// </summary>
 public class BytecodeGeneratorLangValue(int generatorId, VirtualMachine vm, SourcePosition position = default)
-    : LangValueType(position), IEnumerable<LangValueType>
+    : LangValueType(position), IEnumerable<LangValueType>, IDisposable
 {
     /// <summary>生成器ID</summary>
     public int GeneratorId { get; } = generatorId;
@@ -70,13 +70,42 @@ public class BytecodeGeneratorLangValue(int generatorId, VirtualMachine vm, Sour
     }
 
     public override object GetValue() => this;
+    /// <summary>
+    /// 释放生成器：未完成时在虚拟机中展开挂起点的 finally（for-in 提前退出、
+    /// return/throw 与枚举器释放路径都会经此触发）。
+    /// </summary>
+    public void Dispose()
+    {
+        if (IsCompleted)
+            return;
+
+        try
+        {
+            _vm.DisposeGenerator(GeneratorId);
+        }
+        finally
+        {
+            IsCompleted = true;
+            Current = null;
+            _currentRaw = null;
+        }
+    }
+
     // IEnumerable实现，支持for-in循环
     public IEnumerator<LangValueType> GetEnumerator()
     {
-        while (MoveNext())
+        try
         {
-            if (Current != null)
-                yield return Current;
+            while (MoveNext())
+            {
+                if (Current != null)
+                    yield return Current;
+            }
+        }
+        finally
+        {
+            // 消费方提前释放（break/return/异常）时中止生成器并运行语言 finally
+            Dispose();
         }
     }
 
@@ -86,9 +115,16 @@ public class BytecodeGeneratorLangValue(int generatorId, VirtualMachine vm, Sour
     /// </summary>
     IEnumerator IEnumerable.GetEnumerator()
     {
-        while (MoveNext())
+        try
         {
-            yield return _currentRaw;
+            while (MoveNext())
+            {
+                yield return _currentRaw;
+            }
+        }
+        finally
+        {
+            Dispose();
         }
     }
 

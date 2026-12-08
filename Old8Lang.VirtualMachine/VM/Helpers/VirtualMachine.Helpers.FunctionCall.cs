@@ -173,6 +173,18 @@ public partial class VirtualMachine
                 return null;
             }
 
+            case "__object_destruct_field":
+            {
+                // 对象解构赋值读取实例字段。参数：[对象, 字段名]
+                if (args.Length < 2)
+                {
+                    throw new ArgumentError(new SourcePosition(), "对象解构字段读取的参数数量不足");
+                }
+
+                return Old8Lang.Execution.ObjectDestructuringRuntime.GetField(
+                    args[0], args[1] as string ?? args[1]?.ToString() ?? string.Empty);
+            }
+
             case "__lazy_comprehension":
             {
                 // 惰性推导式。参数：

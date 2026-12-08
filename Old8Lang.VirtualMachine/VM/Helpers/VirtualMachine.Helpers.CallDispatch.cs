@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Bytecode.Closures;
 using Old8Lang.Bytecode.Core;
@@ -6,6 +7,7 @@ using Old8Lang.Bytecode.Generators;
 using Old8Lang.Bytecode.Interop;
 using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Error;
+using Old8Lang.Execution;
 using Old8Lang.GlobalFunctions.Core;
 using ClassMetadata = Old8Lang.Bytecode.Metadata.ClassMetadata;
 
@@ -604,15 +606,45 @@ public partial class VirtualMachine
         ConstantPool? closureConstantPool)
     {
         _globalsState.IsConcurrent = true;
-        var task = Task.Run(() =>
+
+        // eager 启动：异步函数体在专用线程上立即开始，发起调用的线程等到
+        // 「同步段结束」——首次真正阻塞的等待点或执行体完成——再继续。
+        // 这样同步段副作用先于调用返回可见；已完成目标的 await 不视为挂起点。
+        var startupSignal = new AsyncStartupSignal();
+        var completion = new TaskCompletionSource<LangValueType>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+
+        var executionThread = new Thread(() =>
         {
-            var asyncVm = CreateWorkerVirtualMachine();
-            var result = closureEnvironment != null
-                ? asyncVm.ExecuteClosureAndGetResult(function, args, closureEnvironment, closureConstantPool)
-                : asyncVm.ExecuteFunctionAndGetResult(function, args);
-            return asyncVm.ConvertResultToLangValue(result);
-        });
-        Stack.PushRef(new TaskLangValue(task));
+            AsyncStartupContext.Active = startupSignal;
+            try
+            {
+                var asyncVm = CreateWorkerVirtualMachine();
+                var result = closureEnvironment != null
+                    ? asyncVm.ExecuteClosureAndGetResult(function, args, closureEnvironment, closureConstantPool)
+                    : asyncVm.ExecuteFunctionAndGetResult(function, args);
+                completion.SetResult(asyncVm.ConvertResultToLangValue(result));
+            }
+            catch (System.Exception ex)
+            {
+                completion.SetException(ex);
+            }
+            finally
+            {
+                startupSignal.Signal();
+                AsyncStartupContext.Active = null;
+            }
+        })
+        {
+            IsBackground = true,
+            Name = "old8lang-async"
+        };
+
+        executionThread.Start();
+        startupSignal.WaitUntilStarted();
+        startupSignal.Dispose();
+
+        Stack.PushRef(new TaskLangValue(completion.Task));
     }
 
     private void PushGeneratorForFunction(FunctionMetadata function, object?[] args)

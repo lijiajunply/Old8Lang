@@ -21,6 +21,10 @@ public class AsyncGeneratorStateMachine
     private int StatePoint;
     private readonly Dictionary<string, LangValueType> Locals = new();
 
+    /// <summary>中止标志：恢复挂起点时抛出哨兵，展开生成器体内尚未执行的 finally。</summary>
+    private bool _abortRequested;
+    private bool _completed;
+
     /// <summary>
     /// 跨 yield 保存的非语言值流缓存（如异步序列的枚举器）。
     /// Locals 只能存 LangValueType，枚举器等原生对象在此单独保存。
@@ -70,7 +74,36 @@ public class AsyncGeneratorStateMachine
             return true;
         }
 
+        _completed = true;
         return false;
+    }
+
+    /// <summary>
+    /// 中止挂起的生成器：在挂起点展开语言 finally（用户 catch 不参与，与同步生成器一致）。
+    /// 清理异常直接抛给调用方。
+    /// </summary>
+    public void Abort()
+    {
+        if (_completed || StatePoint <= 0)
+        {
+            _completed = true;
+            return;
+        }
+
+        _abortRequested = true;
+        try
+        {
+            ExecuteStep();
+        }
+        catch (GeneratorAbortException)
+        {
+            // 哨兵只用于展开 finally，展开完成即视为中止成功
+        }
+        finally
+        {
+            _abortRequested = false;
+            _completed = true;
+        }
     }
 
     /// <summary>
@@ -85,7 +118,7 @@ public class AsyncGeneratorStateMachine
         RestoreLocals();
 
         // 创建生成器上下文
-        var context = new GeneratorExecutionContext();
+        var context = new GeneratorExecutionContext { AbortRequested = _abortRequested };
         Manager.GeneratorContext = context;
 
         // 如果不是首次执行，设置恢复信息
@@ -329,6 +362,8 @@ public class AsyncGeneratorStateMachine
         StatePoint = 0;
         Locals.Clear();
         Current = null;
+        _abortRequested = false;
+        _completed = false;
 
         if (cleanupError is not null)
         {

@@ -2,6 +2,7 @@ using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Statement;
+using Old8Lang.AsyncGeneration;
 using Old8Lang.Error;
 using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.ExternProviders;
@@ -234,6 +235,12 @@ public partial class InterpreterVisitor
                     // 应该跳过这个语句，从下一个语句开始执行
                     if (context.ExecutionPath == currentPath + "/yield")
                     {
+                        // Dispose 中止：在挂起点抛哨兵，让途经的 finally 正常收尾
+                        if (context.AbortRequested)
+                        {
+                            throw new GeneratorAbortException();
+                        }
+
                         // 清除 ExecutionPath 和恢复标志，从下一个语句开始正常执行
                         context.ExecutionPath = "";
                         isResuming = false;
@@ -270,6 +277,12 @@ public partial class InterpreterVisitor
                 // 此时应该取消恢复模式，继续正常执行后续语句
                 if (isResuming && string.IsNullOrEmpty(context.ExecutionPath))
                 {
+                    // 中止时不允许继续执行 yield 之后的语句，立即展开
+                    if (context.AbortRequested)
+                    {
+                        throw new GeneratorAbortException();
+                    }
+
                     isResuming = false;
                 }
 

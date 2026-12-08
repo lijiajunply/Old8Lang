@@ -1,0 +1,30 @@
+// T17：生成器函数体内的 for-in 跨 yield 恢复，枚举器与循环状态不丢失
+func src() {
+    for i in [1, 2, 3, 4, 5] {
+        yield i
+    }
+}
+
+total <- 0
+count <- 0
+for v in src() {
+    total <- total + v
+    count <- count + 1
+}
+Assert.Equal(15, total)
+Assert.Equal(5, count)
+
+// 提前 break 后重新创建生成器仍可完整迭代
+first <- 0
+for v in src() {
+    first <- v
+    break
+}
+Assert.Equal(1, first)
+
+count2 <- 0
+for v in src() {
+    count2 <- count2 + 1
+}
+Assert.Equal(5, count2)
+PrintLine("t17-ok")

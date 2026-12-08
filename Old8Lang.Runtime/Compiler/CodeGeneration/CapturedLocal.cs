@@ -16,6 +16,8 @@ public sealed record CapturedLocal(
 
 /// <summary>
 /// 外层函数已升级为共享捕获单元（<c>object[1]</c>）的局部变量/形参描述。
-/// 同函数内的多个闭包与外层函数读写同一个 <see cref="CellLocal"/>，保证写回实时共享。
+/// 同函数内的多个闭包与外层函数读写同一个单元，保证写回实时共享。
+/// 同步函数的单元是局部变量 <see cref="CellLocal"/>；异步状态机中单元存放在
+/// <see cref="CellField"/>（<c>object[]</c> 字段）里，挂起恢复后仍然有效。
 /// </summary>
-internal sealed record SharedCapturedLocal(LocalBuilder CellLocal, Type Type);
+internal sealed record SharedCapturedLocal(LocalBuilder? CellLocal, Type Type, FieldBuilder? CellField = null);

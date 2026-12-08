@@ -1,0 +1,8 @@
+// T16 反例：局部变量遮蔽内置名后，按用户绑定解析，不能回落到内置函数
+func shadowLocal() -> int {
+    double <- 3
+    return double(5)
+}
+
+PrintLine(shadowLocal().ToStr())
+error

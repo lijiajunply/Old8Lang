@@ -1,5 +1,6 @@
 using System.Reflection.Emit;
 using System.Diagnostics.CodeAnalysis;
+using Old8Lang.AST.Expression.StaticValues;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.GlobalFunctions.Core;
@@ -20,6 +21,17 @@ public partial class Instance
     /// <returns>如果找到并执行了全局函数返回 true，否则返回 false</returns>
     internal bool TryExecuteGlobalFunction(VariateManager manager, [NotNullWhen(true)] out LangValueType? result)
     {
+        // 词法用户绑定优先于同名内置函数（T16）：只要当前作用域或导入表里存在
+        // 同名变量/函数/类，调用就按用户绑定解析，不回落到全局函数注册表。
+        // 解释器启动时预注册的静态类单例（Assert 等）不算用户绑定：Assert 本身
+        // 同时是内置函数，`Assert(actual, expected)` 必须仍按函数调用执行。
+        if ((manager.GetValue(Id) is { } existing && !IsPreRegisteredBuiltinObject(existing)) ||
+            manager.GetAny(Id) is not null)
+        {
+            result = null;
+            return false;
+        }
+
         // 确保全局函数已初始化
         GlobalFunctionInitializer.EnsureInitialized();
 
@@ -61,11 +73,42 @@ public partial class Instance
     }
 
     /// <summary>
+    /// 解释器启动时预注册的静态类单例（Task/Thread/Assert 等）。它们是内置设施，
+    /// 不是用户绑定，不应阻止同名内置函数的调用解析。
+    /// </summary>
+    private static bool IsPreRegisteredBuiltinObject(LangValueType value) => value is
+        AssertClassLangValue or TaskClassLangValue or ThreadClassLangValue or
+        TaskSchedulerClassLangValue or TestRunnerClassLangValue or MockLibClassLangValue or
+        CancellationTokenSourceConstructor or TaskCompletionSourceConstructor;
+
+    /// <summary>
+    /// 词法用户绑定优先于同名内置函数（T16）：IL 模式下存在用户函数/局部委托/类/泛型函数
+    /// 等绑定时，调用与返回类型推断都不查全局函数注册表。
+    /// 顶层函数按 `name$参数类型` 注册，故同时做前缀匹配。
+    /// </summary>
+    internal bool HasUserBinding(LocalManager local)
+    {
+        var name = Id.IdName;
+        return local.DelegateVar.ContainsKey(name) ||
+               local.DelegateVar.Keys.Any(key => key.StartsWith($"{name}$", StringComparison.Ordinal)) ||
+               local.LocalDelegateTypes.ContainsKey(name) ||
+               local.FuncParameters.ContainsKey(name) ||
+               local.FuncParameters.Keys.Any(key => key.StartsWith($"{name}$", StringComparison.Ordinal)) ||
+               local.HasLocalBinding(name) ||
+               local.ClassVar.ContainsKey(name) ||
+               local.GenericFunctions.ContainsKey(name);
+    }
+
+    /// <summary>
     /// 尝试通过全局函数注册器生成 IL 代码（IL 模式）
     /// </summary>
     /// <returns>如果找到并生成了 IL 代码返回 true，否则返回 false</returns>
     internal bool TryGenerateGlobalFunctionIl(ILGenerator ilGenerator, LocalManager local)
     {
+        // 词法用户绑定优先（T16）
+        if (HasUserBinding(local))
+            return false;
+
         // 确保全局函数已初始化
         GlobalFunctionInitializer.EnsureInitialized();
 
@@ -97,6 +140,10 @@ public partial class Instance
     /// <returns>如果找到了全局函数返回其返回类型，否则返回 null</returns>
     internal Type? TryGetGlobalFunctionReturnType(LocalManager local)
     {
+        // 词法用户绑定优先（T16）：返回类型按用户绑定推断
+        if (HasUserBinding(local))
+            return null;
+
         // 确保全局函数已初始化
         GlobalFunctionInitializer.EnsureInitialized();
 

@@ -5,6 +5,7 @@ using Old8Lang.Error;
 using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.AST.Expression.Generators;
 using Old8Lang.AST.Expression.StaticValues;
+using Old8Lang.Execution;
 using Old8Lang.LangParser;
 
 namespace Old8Lang.AST.Visitor;
@@ -789,6 +790,13 @@ public partial class InterpreterVisitor
         // 任务可能在未被 await 的情况下于后台完成，那种写法会把已完成任务的结果当成 null。
         try
         {
+            // 首个实际挂起点：目标未完成时才放行发起 async 调用的线程（eager 启动契约）；
+            // 已完成的任务继续同步执行，不把线程池排队时机当成语言顺序。
+            if (!taskValue.Task.IsCompleted)
+            {
+                AsyncStartupContext.Signal();
+            }
+
             var awaitTask = taskValue.AwaitAsync();
             var taskResult = awaitTask.GetAwaiter().GetResult();
             return taskResult;

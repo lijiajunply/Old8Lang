@@ -1,0 +1,7 @@
+func explode() -> int {
+    x <- 1 / 0
+    return x
+}
+
+x:int? <- null
+PrintLine("t01 probe ok")

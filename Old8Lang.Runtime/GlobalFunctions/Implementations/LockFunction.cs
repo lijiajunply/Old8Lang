@@ -63,6 +63,23 @@ public sealed class LockFunction : BaseGlobalFunction
         }
 
         var variableName = value is LangId id ? id.IdName : "anonymous";
+        if (value is LangId idRef)
+        {
+            // 登记绑定锁定标记（T10）：对该绑定的 `del` 会在编译期被拒绝。
+            // 全局槽位由顶层代码与所有函数共享，标记放进共享的 GlobalVariableScope；
+            // 函数局部绑定只在本函数的 LocalManager 内有效。
+            if (local.Globals is { } globals &&
+                (globals.IsSlot(idRef.IdName) ||
+                 (!local.IsTopLevelScope && globals.IsGlobal(idRef.IdName))))
+            {
+                globals.LockedNames.Add(idRef.IdName);
+            }
+            else
+            {
+                local.LockedNames.Add(idRef.IdName);
+            }
+        }
+
         ilGenerator.Emit(OpCodes.Ldstr, variableName);
         ilGenerator.Emit(OpCodes.Call,
             typeof(LockedVariableLangValue).GetMethod(nameof(LockedVariableLangValue.CreateForIl))!);
@@ -74,7 +91,6 @@ public sealed class LockFunction : BaseGlobalFunction
     }
     protected override object? ExecuteInVMInternal(object?[] arguments)
     {
-        // VM 模式下不支持 Lock,返回 null
-        return null;
+        return LockedVariableLangValue.CreateForIl(arguments[0], "anonymous");
     }
 }

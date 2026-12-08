@@ -645,6 +645,10 @@ public partial class FuncLangValue
         // 提前声明executionManager以便在finally中使用
         VariateManager? executionManager = null;
 
+        // 函数出口在异常路径同样要恢复调用者的返回值槽与控制标志（T20）：
+        // 函数体内 finally 的 return 不得停留在调用者的完成状态上。
+        Action? restoreCallerState = null;
+
         try
         {
             // 入栈：记录函数调用
@@ -696,6 +700,16 @@ public partial class FuncLangValue
             // 函数应该以标准模式执行，即使它是在生成器中被调用的
             var originalGeneratorContext = executionManager.GeneratorContext;
             executionManager.GeneratorContext = null;
+
+            var callerStateManager = executionManager;
+            restoreCallerState = () =>
+            {
+                callerStateManager.Result = originalResult;
+                callerStateManager.IsReturn = originalIsReturn;
+                callerStateManager.GeneratorContext = originalGeneratorContext;
+                callerStateManager.CurrentFunctionReturnType = originalReturnType;
+                callerStateManager.CurrentFunctionTypeArgumentMapping = originalTypeArgumentMapping;
+            };
 
             executionManager.IsFunc = true; // 设置为函数上下文
             executionManager.CurrentFunctionReturnType = Id?.AssumptionType; // 设置当前函数的返回类型注解（Id.AssumptionType包含了返回类型）
@@ -799,6 +813,10 @@ public partial class FuncLangValue
                 // 移除子作用域，但是要注意，在init方法中使用this关键字设置的值已经被保存到实例中了
                 // 所以这里移除子作用域不会影响实例的状态
                 executionManager.RemoveChildren();
+
+                // 正常路径此前已恢复过；异常路径也必须恢复，否则异常展开时
+                // finally 的 return 会把 IsReturn/Result 泄漏给调用者。
+                restoreCallerState?.Invoke();
             }
 
             // 确保递归深度总是被递减

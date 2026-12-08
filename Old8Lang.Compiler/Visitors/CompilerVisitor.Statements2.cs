@@ -252,7 +252,11 @@ public partial class CompilerVisitor
             }
             else
             {
-                parameterTypes[i] = item.Accept(new TypeInferenceVisitor(local));
+                var resolved = item.Accept(new TypeInferenceVisitor(local));
+                // 可空值类型形参用 object 承载 null 与已装箱的值。
+                parameterTypes[i] = resolved is null
+                    ? typeof(object)
+                    : IlReturnTypeHelper.ResolveStorage(resolved, item.AssumptionType);
             }
         }
 
@@ -638,6 +642,15 @@ public partial class CompilerVisitor
         // 定义结束标签
         var endOfTryCatchLabel = ilGenerator.DefineLabel();
 
+        // 语言 finally 处理器内的嵌套 try 构造：登记结束标签。处理器内的
+        // return/break/continue 不能直接跨区域 br，先 leave 到这里，
+        // 再由构造后的续传检查继续向 finally 末尾传递（T19）。
+        var nestedInFinallyHandler = local.IsInFinallyBlock && local.FinallyCompletionStack.Count > 0;
+        if (nestedInFinallyHandler)
+        {
+            local.FinallyExitLabels.Push(endOfTryCatchLabel);
+        }
+
         // 父区域派发跳到 try 之前的落点，再顺序进入 try 首指令，
         // 避免外层派发直接分支进受保护区域（部分 JIT 会生成损坏的流图）。
         if (local.AsyncStateMachineGenerator is not null)
@@ -803,7 +816,15 @@ public partial class CompilerVisitor
             ilGenerator.Emit(OpCodes.Rethrow);
         }
 
+        // try/catch 已生成完：finally 体内（或构造后）属于处理器自身的控制转移，
+        // 不再需要经过本构造的结束标签。
+        if (nestedInFinallyHandler)
+        {
+            local.FinallyExitLabels.Pop();
+        }
+
         // 生成finally块
+        LocalManager.FinallyCompletionContext? completionContext = null;
         if (node.FinallyBlock is not null)
         {
             ilGenerator.BeginFinallyBlock();
@@ -819,9 +840,47 @@ public partial class CompilerVisitor
                     ilGenerator, suspendedSkipLabel.Value);
             }
 
+            // 语言 finally 的完成状态上下文（T19）：处理器内不能 leave，
+            // return/break/continue 先记录完成类型，endfinally 之后统一派发。
+            if (local.AsyncStateMachineGenerator is null)
+            {
+                var returnFlag = ilGenerator.DeclareLocal(typeof(int));
+                var loopKind = ilGenerator.DeclareLocal(typeof(int));
+                completionContext = new LocalManager.FinallyCompletionContext
+                {
+                    ReturnFlag = returnFlag,
+                    LoopKind = loopKind,
+                    EndLabel = ilGenerator.DefineLabel(),
+                    OuterBreakTarget = local.BreakLabel,
+                    OuterContinueTarget = local.ContinueLabel
+                };
+
+                ilGenerator.Emit(OpCodes.Ldc_I4_0);
+                ilGenerator.Emit(OpCodes.Stloc, returnFlag);
+                ilGenerator.Emit(OpCodes.Ldc_I4_0);
+                ilGenerator.Emit(OpCodes.Stloc, loopKind);
+                local.FinallyCompletionStack.Push(completionContext);
+            }
+
+            var wasInFinallyBlock = local.IsInFinallyBlock;
+            var wasProtectedForFinally = local.IsInProtectedRegion;
             local.IsInFinallyBlock = true;
-            node.FinallyBlock.Accept(this);
-            local.IsInFinallyBlock = false;
+            // 处理器内任何向外跳出都必须经由完成标志；处理器内的内层循环转移用 br。
+            local.IsInProtectedRegion = false;
+            try
+            {
+                node.FinallyBlock.Accept(this);
+            }
+            finally
+            {
+                local.IsInFinallyBlock = wasInFinallyBlock;
+                local.IsInProtectedRegion = wasProtectedForFinally;
+                if (completionContext is not null)
+                {
+                    local.FinallyCompletionStack.Pop();
+                    ilGenerator.MarkLabel(completionContext.EndLabel);
+                }
+            }
 
             if (suspendedSkipLabel is not null)
             {
@@ -833,8 +892,106 @@ public partial class CompilerVisitor
         
         // 标记结束标签
         ilGenerator.MarkLabel(endOfTryCatchLabel);
-        
+
+        // finally 完成派发（T19）：正常沿途（try/catch 正常完成）在 endfinally 之后
+        // 按完成标志执行真正的 return/break/continue；异常展开不会走到这里。
+        if (completionContext is not null)
+        {
+            EmitFinallyCompletionDispatch(completionContext, node);
+        }
+
+        // 构造后的续传检查（T19）：处理器内嵌套构造完成时若外层完成标志已置位，
+        // 立即继续向 finally 末尾传递，跳过处理器内构造之后的剩余语句。
+        if (nestedInFinallyHandler)
+        {
+            var enclosingContext = local.FinallyCompletionStack.Peek();
+            var checkLoopLabel = ilGenerator.DefineLabel();
+            var resumeDoneLabel = ilGenerator.DefineLabel();
+
+            ilGenerator.Emit(OpCodes.Ldloc, enclosingContext.ReturnFlag);
+            ilGenerator.Emit(OpCodes.Brfalse, checkLoopLabel);
+            EmitHandlerSafeCompletionTransfer(enclosingContext);
+            ilGenerator.MarkLabel(checkLoopLabel);
+
+            ilGenerator.Emit(OpCodes.Ldloc, enclosingContext.LoopKind);
+            ilGenerator.Emit(OpCodes.Brfalse, resumeDoneLabel);
+            EmitHandlerSafeCompletionTransfer(enclosingContext);
+            ilGenerator.MarkLabel(resumeDoneLabel);
+        }
+
         return null;
+    }
+
+    /// <summary>
+    /// 发出语言 finally 完成派发（T19）：return 优先于 break/continue；
+    /// 嵌套在更外层 finally 的处理器里时把完成类型向上传递，不能直接 leave 出处理器。
+    /// </summary>
+    private void EmitFinallyCompletionDispatch(LocalManager.FinallyCompletionContext context, TryStatement node)
+    {
+        var enclosing = local.FinallyCompletionStack.Count > 0
+            ? local.FinallyCompletionStack.Peek()
+            : null;
+
+        var noReturnLabel = ilGenerator.DefineLabel();
+        var noLoopLabel = ilGenerator.DefineLabel();
+
+        // return：标志为 1（只有 ReturnLabel 存在时 VisitReturnStatement 才允许生成）
+        if (local.ReturnLabel is not null)
+        {
+            ilGenerator.Emit(OpCodes.Ldloc, context.ReturnFlag);
+            ilGenerator.Emit(OpCodes.Brfalse, noReturnLabel);
+            if (enclosing is not null)
+            {
+                ilGenerator.Emit(OpCodes.Ldc_I4_1);
+                ilGenerator.Emit(OpCodes.Stloc, enclosing.ReturnFlag);
+                EmitHandlerSafeCompletionTransfer(enclosing);
+            }
+            else
+            {
+                ilGenerator.Emit(OpCodes.Leave, local.ReturnLabel.Value);
+            }
+
+            ilGenerator.MarkLabel(noReturnLabel);
+        }
+
+        // break(2) / continue(3)
+        ilGenerator.Emit(OpCodes.Ldloc, context.LoopKind);
+        ilGenerator.Emit(OpCodes.Brfalse, noLoopLabel);
+        if (enclosing is not null)
+        {
+            ilGenerator.Emit(OpCodes.Ldloc, context.LoopKind);
+            ilGenerator.Emit(OpCodes.Stloc, enclosing.LoopKind);
+            EmitHandlerSafeCompletionTransfer(enclosing);
+        }
+        else if (context.OuterBreakTarget is not null && context.OuterContinueTarget is not null)
+        {
+            var breakDispatchLabel = ilGenerator.DefineLabel();
+            ilGenerator.Emit(OpCodes.Ldloc, context.LoopKind);
+            ilGenerator.Emit(OpCodes.Ldc_I4_2);
+            ilGenerator.Emit(OpCodes.Beq, breakDispatchLabel);
+
+            EmitLoopTransfer(context.OuterContinueTarget.Value);
+
+            ilGenerator.MarkLabel(breakDispatchLabel);
+            EmitLoopTransfer(context.OuterBreakTarget.Value);
+        }
+        else if (context.OuterBreakTarget is not null)
+        {
+            // 只有 break 目标（如 switch）：完成标志只可能是 2
+            EmitLoopTransfer(context.OuterBreakTarget.Value);
+        }
+        else if (context.OuterContinueTarget is not null)
+        {
+            EmitLoopTransfer(context.OuterContinueTarget.Value);
+        }
+        // 无循环目标时标志不可能非 0，不需要派发。
+
+        ilGenerator.MarkLabel(noLoopLabel);
+    }
+
+    private void EmitLoopTransfer(Label target)
+    {
+        ilGenerator.Emit(local.IsInProtectedRegion ? OpCodes.Leave : OpCodes.Br, target);
     }
 
     /// <summary>
@@ -1349,7 +1506,8 @@ public partial class CompilerVisitor
             CompilationSession = local.CompilationSession,
             SessionModuleProvider = local.SessionModuleProvider,
             DynamicAssembly = local.DynamicAssembly,
-            DynamicModule = local.DynamicModule
+            DynamicModule = local.DynamicModule,
+            ClassMethodDefaults = local.ClassMethodDefaults
         };
 
         // 类体中的方法、字段初始化器同样需要可见此前已创建的类（例如
@@ -1387,6 +1545,9 @@ public partial class CompilerVisitor
 
         // 8. 创建类型
         var createdType = typeBuilder.CreateType();
+
+        // 方法默认值登记随类型完成转移键，供类外调用点按默认值补全实参。
+        classLocal.CommitClassMethodDefaults(typeBuilder, createdType);
 
         // 9. 将类型添加到原始LocalManager中，以便其他类可以访问
         local.ClassVar[node.GetTypeTemplate().ClassName] = createdType;
@@ -1455,7 +1616,12 @@ public partial class CompilerVisitor
 
         // 使用参数的类型注解来确定参数类型
         // 对于 params 参数，类型应该是数组类型（已经是 array<T>）
-        var parameterTypes = funcToCompile.Ids!.Select(item => item.Accept(new TypeInferenceVisitor(local))).ToArray();
+        var parameterTypes = funcToCompile.Ids!.Select(item =>
+        {
+            var resolved = item.Accept(new TypeInferenceVisitor(local));
+            // 可空值类型形参用 object 承载 null 与已装箱的值；引用可空类型维持原表示。
+            return resolved is null ? null : IlReturnTypeHelper.ResolveStorage(resolved, item.AssumptionType);
+        }).ToArray();
 
         // 消费程序级推断得到的参数类型；显式注解与默认值始终优先。
         if (TypeInferenceConfig.Instance.EnableTypeInference &&

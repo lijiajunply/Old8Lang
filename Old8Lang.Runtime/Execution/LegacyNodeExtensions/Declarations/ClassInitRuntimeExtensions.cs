@@ -581,6 +581,13 @@ public static partial class ClassInitRuntimeExtensions
         }
 
         var isStatic = (attributes & MethodAttributes.Static) != 0;
+
+        // 登记默认值表达式，供 IL 调用点省略带默认值的实参时补全。
+        local.RegisterClassMethodDefaults(typeBuilder, new ClassMethodDefaults(
+            methodName,
+            funcValue.Ids?.Select(param => param.DefaultValue).ToArray() ?? [],
+            isStatic));
+
         local.RegisterBuildingClassMethod(typeBuilder, new PendingClassMethod(
             methodBuilder,
             methodName,

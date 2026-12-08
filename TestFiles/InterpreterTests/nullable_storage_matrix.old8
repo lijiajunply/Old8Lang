@@ -1,0 +1,46 @@
+// 可空值类型存储：全局 null 起步、函数读写、局部/形参/返回值、闭包写回
+g <- null
+
+func setG() -> void {
+    g <- 7
+}
+
+func readGPlain() -> object {
+    return g
+}
+
+PrintLine(readGPlain() ?? 99)
+setG()
+PrintLine(readGPlain() ?? 99)
+
+func noValue() -> int? {
+    v:int? <- null
+    return v
+}
+
+func valueOf(v: int?) -> int {
+    return v ?? -1
+}
+
+PrintLine(noValue() ?? 7)
+PrintLine(valueOf(null))
+PrintLine(valueOf(9))
+
+func capture() -> int {
+    v:int? <- null
+    f <- () -> {
+        v <- 41
+        return (v ?? 0) + 1
+    }
+    r <- f()
+    return r + (v ?? 0)
+}
+
+PrintLine(capture())
+
+func paramCase(n: int?) -> int {
+    n <- 41
+    return n ?? 0
+}
+
+PrintLine(paramCase(null))

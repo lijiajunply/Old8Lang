@@ -26,7 +26,15 @@ internal static class FuncLangValueIlCompilerExtensions
     {
         if (!string.IsNullOrEmpty(parameter.AssumptionType) || parameter.DefaultValue is not null)
         {
-            return parameter.Accept(new TypeInferenceVisitor(funcLocal)) ?? typeof(object);
+            var resolved = parameter.Accept(new TypeInferenceVisitor(funcLocal));
+            if (resolved is null)
+            {
+                return typeof(object);
+            }
+
+            // int? / bool? 等可空值类型没有 CLR 载体：统一用 object 承载 null 与已装箱的值，
+            // 否则调用点传 null 会对值类型形参 unbox 崩溃。
+            return IlReturnTypeHelper.ResolveStorage(resolved, parameter.AssumptionType);
         }
 
         return expectedType ?? typeof(object);
@@ -343,6 +351,19 @@ internal static class FuncLangValueIlCompilerExtensions
                 continue;
             }
 
+            // 异步状态机：被闭包捕获的已提升变量改用状态机字段里的 object[1] 单元，
+            // MoveNext 与闭包读写同一份存储，闭包写回才能跨 await 可见。
+            if (local.AsyncStateMachineGenerator is AsyncStateMachineGenerator asyncState &&
+                asyncState.IsCaptureCellVariable(captured.Name))
+            {
+                // 形参等尚未经过赋值语句的变量：单元可能还是 null，捕获前先按当前值分配。
+                asyncState.EmitEnsureCaptureCellInitialized(ilGenerator, captured.Name);
+                local.SharedCapturedLocals[captured.Name] = new SharedCapturedLocal(
+                    null, captured.Type, asyncState.GetOrCreateCaptureCellField(captured.Name));
+                resolved.Add(captured with { IsCell = true });
+                continue;
+            }
+
             if (canPromoteNewCells &&
                 captured.Name != "this" &&
                 !local.CapturedLocals.ContainsKey(captured.Name) &&
@@ -484,7 +505,7 @@ internal static class FuncLangValueIlCompilerExtensions
         if (local.TryGetSharedCapturedLocal(captured.Name, out var sharedCaptured))
         {
             // 共享单元里已删除时为删除标记，直接透传该值。
-            ilGenerator.Emit(OpCodes.Ldloc, sharedCaptured.CellLocal);
+            local.EmitLoadSharedCaptureCell(ilGenerator, sharedCaptured);
             ilGenerator.Emit(OpCodes.Ldc_I4_0);
             ilGenerator.Emit(OpCodes.Ldelem_Ref);
             return;
@@ -604,6 +625,21 @@ internal static class FuncLangValueIlCompilerExtensions
             }
 
             captured.Add(new CapturedLocalValue(capturedName, null, capturedLocal.Type));
+        }
+
+        // 异步状态机中没有 LocalBuilder 局部变量：已提升的变量也必须进入捕获列表，
+        // 否则闭包体解析不到该名称（只读引用直接报「变量未声明」）。
+        if (local.AsyncStateMachineGenerator is AsyncStateMachineGenerator asyncHoisted)
+        {
+            foreach (var (hoistedName, hoistedType) in asyncHoisted.GetHoistedVariables())
+            {
+                if (hoistedName == "this" || captured.Any(value => value.Name == hoistedName))
+                {
+                    continue;
+                }
+
+                captured.Add(new CapturedLocalValue(hoistedName, null, hoistedType));
+            }
         }
 
         if (local.InClassEnv is not null && captured.All(value => value.Name != "this"))

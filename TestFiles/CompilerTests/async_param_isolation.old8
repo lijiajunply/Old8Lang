@@ -1,0 +1,42 @@
+// T07：async 形参隔离（null/异常后外层变量不变，连续调用互不污染）
+import Time
+
+class User {
+    name <- ""
+    func init(n) {
+        this.name <- n
+    }
+    func greet(s) {
+        return this.name + s
+    }
+}
+
+async func plainDot(u) {
+    Sleep(1)
+    return u.greet("hi ")
+}
+
+u <- User("outer")
+try {
+    await plainDot(null)
+} catch (e) {
+}
+
+Assert.Equal("outer", u.name)
+Assert.Equal("outerhi ", await plainDot(u))
+Assert.Equal("outer", u.name)
+async func echo(value) {
+    Sleep(2)
+    kept <- value
+    Sleep(2)
+    return kept
+}
+
+outer <- "keep"
+first <- echo("one")
+second <- echo("two")
+Assert.Equal("one", await first)
+Assert.Equal("two", await second)
+Assert.Equal("keep", outer)
+
+PrintLine("async_param_isolation ok")

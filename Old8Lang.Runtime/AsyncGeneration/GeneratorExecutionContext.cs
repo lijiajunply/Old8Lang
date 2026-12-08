@@ -51,6 +51,13 @@ public class GeneratorExecutionContext
     public bool IsCompleted { get; set; }
 
     /// <summary>
+    /// 是否已请求中止生成器（Dispose 时设置）。
+    /// 恢复执行到达上次 yield 位置时抛出 <see cref="GeneratorAbortException"/>，
+    /// 让途经的 try/finally 正常收尾。
+    /// </summary>
+    public bool AbortRequested { get; set; }
+
+    /// <summary>
     /// 当前执行的路径栈
     /// 用于在执行过程中构建完整路径
     /// 例如：执行到 for-in 循环时会 push "/for-in"，退出时 pop
@@ -65,6 +72,7 @@ public class GeneratorExecutionContext
         HasYielded = false;
         CurrentValue = null;
         IsCompleted = false;
+        AbortRequested = false;
         ExecutionPath = null;
         LoopStates.Clear();
         AsyncStreamCache.Clear();

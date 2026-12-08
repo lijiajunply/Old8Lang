@@ -1,0 +1,7 @@
+// T02: IL 可空形参/返回值被擦为非可空类型
+func idv(v: int?) -> int? {
+    return v
+}
+
+PrintLine(idv(null))
+PrintLine(idv(42))

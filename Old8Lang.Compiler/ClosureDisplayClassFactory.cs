@@ -107,6 +107,7 @@ internal static class ClosureDisplayClassFactory
         }
 
         var returnType = FuncLangValue.GetItemType(func.BlockStatement, funcLocal);
+
         Type delegateType;
         try
         {

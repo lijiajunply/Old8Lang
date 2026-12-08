@@ -44,6 +44,10 @@ public static class GlobalVariableAnalysis
 
             InferTopLevelTypes(assignments, functions, scope, path, interpreter);
 
+            // 函数体对已声明全局的写入也参与保守类型合并：
+            // null 写入或类型冲突必须把槽位保留为 object，不能按某个 int 写入收窄。
+            MergeGlobalWriteTypes(program, assignments, scope, path, interpreter);
+
             foreach (var assignment in assignments)
             {
                 if (referencedNames.Contains(assignment.Name))
@@ -151,19 +155,131 @@ public static class GlobalVariableAnalysis
     }
 
     /// <summary>
-    /// 递归收集 AST 子树的标识符名称。
+    /// 递归收集 AST 子树中的自由标识符名称。
+    /// 进入函数、方法或 lambda 作用域时，形参与成员声明名不算对顶层变量的引用，
+    /// 否则同名形参会把顶层变量误提升为 object 槽位。
     /// </summary>
     private static void CollectIdentifiers(IOldLangTree root, HashSet<string> names)
     {
-        WalkTree(root, node =>
+        var visited = new HashSet<object>(ReferenceEqualityComparer.Instance);
+        var stack = new Stack<(object? Node, HashSet<string> Bound)>();
+        stack.Push((root, []));
+
+        while (stack.Count > 0)
         {
-            if (node is LangId id && !string.IsNullOrEmpty(id.IdName))
+            var (current, bound) = stack.Pop();
+            if (current is null || current is string || !visited.Add(current))
             {
-                names.Add(id.IdName);
+                continue;
             }
 
-            return false;
-        });
+            if (current is LangId id)
+            {
+                if (!string.IsNullOrEmpty(id.IdName) && !bound.Contains(id.IdName))
+                {
+                    names.Add(id.IdName);
+                }
+
+                // 形参默认值等子表达式仍按当前作用域收集。
+                foreach (var child in GetChildren(id))
+                {
+                    stack.Push((child, bound));
+                }
+
+                continue;
+            }
+
+            var inner = bound;
+            switch (current)
+            {
+                case FuncLangValue function:
+                    inner = BindParameters(bound, function.Ids, function.Id?.IdName);
+                    break;
+
+                case AsyncFuncLangValue asyncFunction:
+                    inner = BindParameters(bound, asyncFunction.Ids, asyncFunction.Id?.IdName);
+                    break;
+
+                case LambdaExpression lambda:
+                    inner = BindParameters(bound, lambda.Parameters, lambda.Id?.IdName);
+                    break;
+
+                case FuncInit funcInit:
+                    inner = BindParameters(bound, funcInit.Parameters, funcInit.Id?.IdName);
+                    break;
+
+                case AsyncFuncInit asyncFuncInit:
+                    inner = BindParameters(bound, asyncFuncInit.Parameters, asyncFuncInit.Id?.IdName);
+                    break;
+
+                case FunctionSyntax syntax:
+                    inner = BindParameters(bound, syntax.Parameters, syntax.Id?.IdName);
+                    break;
+
+                case ClassFuncInitStatement classFunction:
+                {
+                    var methodBound = BindParameters(
+                        bound, classFunction.Function.Parameters, classFunction.Id.IdName);
+                    foreach (var child in GetChildren(classFunction.Function))
+                    {
+                        stack.Push((child, methodBound));
+                    }
+
+                    continue;
+                }
+
+                case ClassFieldSetStatement classField:
+                {
+                    var fieldBound = BindMemberName(bound, classField.Id.IdName);
+                    if (classField.Value is not null)
+                    {
+                        stack.Push((classField.Value, fieldBound));
+                    }
+
+                    continue;
+                }
+            }
+
+            foreach (var child in GetChildren(current))
+            {
+                stack.Push((child, inner));
+            }
+        }
+    }
+
+    private static HashSet<string> BindParameters(
+        HashSet<string> bound, List<LangId>? parameters, string? declarationName)
+    {
+        var inner = new HashSet<string>(bound, StringComparer.Ordinal);
+        if (!string.IsNullOrEmpty(declarationName))
+        {
+            inner.Add(declarationName);
+        }
+
+        if (parameters is null)
+        {
+            return inner;
+        }
+
+        foreach (var parameter in parameters)
+        {
+            if (!string.IsNullOrEmpty(parameter.IdName))
+            {
+                inner.Add(parameter.IdName);
+            }
+        }
+
+        return inner;
+    }
+
+    private static HashSet<string> BindMemberName(HashSet<string> bound, string name)
+    {
+        if (string.IsNullOrEmpty(name))
+        {
+            return bound;
+        }
+
+        return new HashSet<string>(bound, StringComparer.Ordinal) { name };
     }
 
     /// <summary>
@@ -324,6 +440,8 @@ public static class GlobalVariableAnalysis
             }
         }
 
+        var decided = new HashSet<string>(StringComparer.Ordinal);
+
         for (var pass = 0; pass < 4; pass++)
         {
             var changed = false;
@@ -331,13 +449,20 @@ public static class GlobalVariableAnalysis
             foreach (var assignment in assignments)
             {
                 Type? type = null;
+                var keepStorageType = false;
 
                 if (!string.IsNullOrEmpty(assignment.Id.AssumptionType))
                 {
-                    type = assignment.Id.Accept(new TypeInferenceVisitor(analysisLocal));
+                    var annotated = assignment.Id.Accept(new TypeInferenceVisitor(analysisLocal));
+                    if (annotated is not null && annotated != typeof(void))
+                    {
+                        // 可空值类型用 object 承载 null；该结论不能被右值推断覆盖。
+                        type = IlReturnTypeHelper.ResolveStorage(annotated, assignment.Id.AssumptionType);
+                        keepStorageType = type != annotated;
+                    }
                 }
 
-                if (type is null || type == typeof(object) || type == typeof(void))
+                if (!keepStorageType && (type is null || type == typeof(object) || type == typeof(void)))
                 {
                     type = assignment.Value.Accept(new TypeInferenceVisitor(analysisLocal));
                 }
@@ -347,13 +472,19 @@ public static class GlobalVariableAnalysis
                     type = typeof(object);
                 }
 
-                if (!scope.Types.TryGetValue(assignment.Name, out var existing) || existing != type)
+                scope.Types.TryGetValue(assignment.Name, out var existing);
+                var firstDecision = !decided.Contains(assignment.Name);
+                var merged = firstDecision || keepStorageType
+                    ? type
+                    : MergeStorageType(existing ?? typeof(object), type);
+                if (merged != existing)
                 {
-                    scope.Types[assignment.Name] = type;
+                    scope.Types[assignment.Name] = merged;
                     changed = true;
                 }
 
-                analysisLocal.LocalVarTypes[assignment.Name] = type;
+                decided.Add(assignment.Name);
+                analysisLocal.LocalVarTypes[assignment.Name] = scope.Types[assignment.Name];
             }
 
             if (!changed)
@@ -361,5 +492,93 @@ public static class GlobalVariableAnalysis
                 break;
             }
         }
+    }
+
+    /// <summary>
+    /// 合并同一全局变量多路写入的存储类型。类型不一致、或出现 object（含 null 起步）时保持 object。
+    /// </summary>
+    private static Type MergeStorageType(Type existing, Type incoming)
+    {
+        if (existing == incoming)
+        {
+            return existing;
+        }
+
+        if (existing == typeof(object) || incoming == typeof(object))
+        {
+            return typeof(object);
+        }
+
+        // int 与 double 可安全共存于 double 槽位；其余不一致一律退化为 object。
+        if ((existing == typeof(int) && incoming == typeof(double)) ||
+            (existing == typeof(double) && incoming == typeof(int)))
+        {
+            return typeof(double);
+        }
+
+        return typeof(object);
+    }
+
+    /// <summary>
+    /// 扫描整个程序（含函数、lambda、类方法体）中对已声明顶层变量的赋值，
+    /// 把写入类型保守并入全局槽位类型。
+    /// </summary>
+    private static void MergeGlobalWriteTypes(
+        BlockStatement program,
+        List<TopLevelAssignment> assignments,
+        GlobalVariableScope scope,
+        string path,
+        ILangInterpreter interpreter)
+    {
+        var declaredNames = new HashSet<string>(
+            assignments.Select(assignment => assignment.Name), StringComparer.Ordinal);
+        if (declaredNames.Count == 0)
+        {
+            return;
+        }
+
+        var analysisLocal = new LocalManager
+        {
+            FilePath = path,
+            Interpreter = interpreter,
+            Globals = scope
+        };
+        Compiler.RegisterGlobalStaticClasses(analysisLocal);
+
+        foreach (var (name, type) in scope.Types)
+        {
+            analysisLocal.LocalVarTypes[name] = type;
+        }
+
+        WalkTree(program, node =>
+        {
+            if (node is not SetStatement set || set.Id is not { } id ||
+                string.IsNullOrEmpty(id.IdName) || !declaredNames.Contains(id.IdName))
+            {
+                return false;
+            }
+
+            Type? writeType = null;
+            if (!string.IsNullOrEmpty(id.AssumptionType))
+            {
+                var annotated = id.Accept(new TypeInferenceVisitor(analysisLocal));
+                if (annotated is not null && annotated != typeof(void))
+                {
+                    writeType = IlReturnTypeHelper.ResolveStorage(annotated, id.AssumptionType);
+                }
+            }
+
+            writeType ??= set.Value.Accept(new TypeInferenceVisitor(analysisLocal));
+
+            // 函数体内的局部类型信息在分析阶段不完整，未知类型按 object 保守处理。
+            if (writeType is null || writeType == typeof(void))
+            {
+                writeType = typeof(object);
+            }
+
+            var existing = scope.GetType(id.IdName);
+            scope.Types[id.IdName] = MergeStorageType(existing, writeType);
+            return false;
+        });
     }
 }

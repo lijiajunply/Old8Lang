@@ -3,7 +3,9 @@ using System.Reflection.Emit;
 using System.Runtime.CompilerServices;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
+using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Statement;
+using Old8Lang.Bytecode.Closures;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Compiler.Helpers;
 using Old8Lang.Error;
@@ -32,9 +34,18 @@ public class AsyncStateMachineGenerator : IAsyncStateMachineGenerator
     // 每个 await 表达式对应一个专用的 awaiter 字段
     private readonly Dictionary<int, FieldBuilder> AwaiterFields = [];
 
+    // 被嵌套闭包捕获的局部变量改用 object[1] 共享单元存储：
+    // MoveNext 与闭包读写同一个单元，闭包写回在 await 前后都可见。
+    private readonly HashSet<string> _captureCellNames;
+    private readonly Dictionary<string, FieldBuilder> _captureCellFields = [];
+
     // 状态常量
     private const int StateNotStarted = -1;
     private const int StateCompleted = -2;
+
+    // void 任务结果的表示边界哨兵（无返回值 async 的 await 结果为 void，而不是语言 null）
+    private static readonly FieldInfo VoidLangValueInstanceField =
+        typeof(VoidLangValue).GetField(nameof(VoidLangValue.Instance))!;
 
     // 变量提升字段映射
     public Dictionary<string, FieldBuilder> VariableFields { get; } = new Dictionary<string, FieldBuilder>();
@@ -126,6 +137,32 @@ public class AsyncStateMachineGenerator : IAsyncStateMachineGenerator
         // 初始化：识别 await 位置，并按所在受保护区域分组
         AnalyzeStatement(BlockStatement, _rootRegion, unsupportedContext: null);
         _analysisComplete = true;
+
+        // 预扫描嵌套闭包需要的本层绑定：这些变量必须从第一处读写起就走共享单元，
+        // 否则闭包创建之后编译的读写与之前编译的读写会落到两份存储上。
+        _captureCellNames = ComputeCaptureCellNames(BlockStatement);
+    }
+
+    /// <summary>
+    /// 计算需要改为共享单元存储的本层变量：嵌套闭包引用或写回、且由本层声明/赋值的名字。
+    /// </summary>
+    private HashSet<string> ComputeCaptureCellNames(BlockStatement blockStatement)
+    {
+        var analyzer = new ClosureCaptureAnalyzer();
+        analyzer.AnalyzeCaptures(blockStatement, LocalManager.LocalVar.Keys.ToList());
+
+        var names = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var name in analyzer.NamesNeededByNestedClosures)
+        {
+            if (analyzer.AssignedVariables.Contains(name) ||
+                LocalManager.LocalVar.ContainsKey(name) ||
+                LocalManager.ArgumentIndices.ContainsKey(name))
+            {
+                names.Add(name);
+            }
+        }
+
+        return names;
     }
 
     /// <summary>
@@ -232,7 +269,14 @@ public class AsyncStateMachineGenerator : IAsyncStateMachineGenerator
 
             case ForInStatement forInStmt:
                 AnalyzeExpression(forInStmt.Expression, region, unsupportedContext);
-                AnalyzeStatement(forInStmt.Body, region, unsupportedContext);
+                {
+                    // 同步 for-in 的循环体在编译器里被包进 try/finally（释放枚举器），
+                    // 体内 yield/await 都属于该受保护区域，恢复时经区域入口重新派发。
+                    var forInRegion = GetOrCreateRegion(forInStmt);
+                    region.ChildRegions.Add(forInStmt);
+                    AnalyzeStatement(forInStmt.Body, forInRegion, unsupportedContext);
+                }
+
                 return;
 
             case AsyncForInStatement asyncForInStmt:
@@ -773,9 +817,84 @@ public class AsyncStateMachineGenerator : IAsyncStateMachineGenerator
         var field = TypeBuilder.DefineField(name, type, FieldAttributes.Public);
         VariableFields[name] = field;
 
+        if (_captureCellNames.Contains(name))
+        {
+            GetOrCreateCaptureCellField(name);
+        }
+
         if (_mayBeDeleted?.Invoke(name) == true)
         {
             TrackDeletion(name);
+        }
+    }
+
+    /// <summary>
+    /// 当前变量是否改用 <c>object[1]</c> 共享单元存储（被嵌套闭包捕获）。
+    /// </summary>
+    public bool IsCaptureCellVariable(string name) => _captureCellFields.ContainsKey(name);
+
+    /// <summary>
+    /// 取得或创建变量的共享单元字段（<c>object[1]</c>）。
+    /// </summary>
+    public FieldBuilder GetOrCreateCaptureCellField(string name)
+    {
+        if (_captureCellFields.TryGetValue(name, out var existing))
+        {
+            return existing;
+        }
+
+        if (TypeBuilder is null)
+        {
+            throw new InvalidOperationException("TypeBuilder not initialized");
+        }
+
+        var field = TypeBuilder.DefineField($"<>c__cell_{name}", typeof(object[]), FieldAttributes.Public);
+        _captureCellFields[name] = field;
+        return field;
+    }
+
+    /// <summary>
+    /// 保证共享单元字段已分配：首次使用时从提升字段复制当前默认值/形参值。
+    /// </summary>
+    public void EmitEnsureCaptureCellInitialized(ILGenerator il, string name)
+    {
+        if (_captureCellFields.ContainsKey(name) && VariableFields.TryGetValue(name, out var valueField))
+        {
+            EmitEnsureCaptureCellInitialized(il, name, valueField);
+        }
+    }
+
+    private void EmitEnsureCaptureCellInitialized(ILGenerator il, string name, FieldBuilder valueField)
+    {
+        var cellField = _captureCellFields[name];
+        var done = il.DefineLabel();
+
+        il.Emit(OpCodes.Ldarg_0);
+        il.Emit(OpCodes.Ldfld, cellField);
+        il.Emit(OpCodes.Brtrue, done);
+
+        il.Emit(OpCodes.Ldarg_0);
+        il.Emit(OpCodes.Ldc_I4_1);
+        il.Emit(OpCodes.Newarr, typeof(object));
+        il.Emit(OpCodes.Dup);
+        il.Emit(OpCodes.Ldc_I4_0);
+        il.Emit(OpCodes.Ldarg_0);
+        il.Emit(OpCodes.Ldfld, valueField);
+        EmitBoxOrCastObject(il, valueField.FieldType);
+        il.Emit(OpCodes.Stelem_Ref);
+        il.Emit(OpCodes.Stfld, cellField);
+
+        il.MarkLabel(done);
+    }
+
+    /// <summary>
+    /// 所有已提升变量的名称与逻辑类型（用于把整个词法作用域打包进闭包）。
+    /// </summary>
+    public IEnumerable<(string Name, Type Type)> GetHoistedVariables()
+    {
+        foreach (var (name, field) in VariableFields)
+        {
+            yield return (name, field.FieldType);
         }
     }
 
@@ -850,9 +969,33 @@ public class AsyncStateMachineGenerator : IAsyncStateMachineGenerator
     public bool TryLoadVariable(ILGenerator il, string name)
     {
         if (!VariableFields.TryGetValue(name, out var field)) return false;
+
+        if (_captureCellFields.TryGetValue(name, out var cellField))
+        {
+            EmitEnsureCaptureCellInitialized(il, name, field);
+            il.Emit(OpCodes.Ldarg_0);
+            il.Emit(OpCodes.Ldfld, cellField);
+            il.Emit(OpCodes.Ldc_I4_0);
+            il.Emit(OpCodes.Ldelem_Ref);
+            EmitUnboxOrCast(il, field.FieldType);
+            return true;
+        }
+
         il.Emit(OpCodes.Ldarg_0);
         il.Emit(OpCodes.Ldfld, field);
         return true;
+    }
+
+    private static void EmitUnboxOrCast(ILGenerator il, Type type)
+    {
+        if (type.IsValueType)
+        {
+            il.Emit(OpCodes.Unbox_Any, type);
+        }
+        else if (type != typeof(object))
+        {
+            il.Emit(OpCodes.Castclass, type);
+        }
     }
 
     /// <summary>
@@ -863,6 +1006,16 @@ public class AsyncStateMachineGenerator : IAsyncStateMachineGenerator
     public bool TryLoadVariableSnapshotObject(ILGenerator il, string name)
     {
         if (!VariableFields.TryGetValue(name, out var field)) return false;
+
+        if (_captureCellFields.TryGetValue(name, out var cellField))
+        {
+            EmitEnsureCaptureCellInitialized(il, name, field);
+            il.Emit(OpCodes.Ldarg_0);
+            il.Emit(OpCodes.Ldfld, cellField);
+            il.Emit(OpCodes.Ldc_I4_0);
+            il.Emit(OpCodes.Ldelem_Ref);
+            return true;
+        }
 
         if (!_deletionValidFields.TryGetValue(name, out var validField))
         {
@@ -910,6 +1063,21 @@ public class AsyncStateMachineGenerator : IAsyncStateMachineGenerator
     {
         if (VariableFields.TryGetValue(name, out var field))
         {
+            if (_captureCellFields.TryGetValue(name, out var cellField))
+            {
+                // 闭包与 MoveNext 共享同一单元：写入单元前先装箱为 object。
+                var boxedValue = il.DeclareLocal(typeof(object));
+                EmitBoxOrCastObject(il, field.FieldType);
+                il.Emit(OpCodes.Stloc, boxedValue);
+                EmitEnsureCaptureCellInitialized(il, name, field);
+                il.Emit(OpCodes.Ldarg_0);
+                il.Emit(OpCodes.Ldfld, cellField);
+                il.Emit(OpCodes.Ldc_I4_0);
+                il.Emit(OpCodes.Ldloc, boxedValue);
+                il.Emit(OpCodes.Stelem_Ref);
+                return;
+            }
+
             var tempLocal = il.DeclareLocal(field.FieldType);
             il.Emit(OpCodes.Stloc, tempLocal);
             il.Emit(OpCodes.Ldarg_0);
@@ -1349,7 +1517,10 @@ public class AsyncStateMachineGenerator : IAsyncStateMachineGenerator
         var tempResult = il.DeclareLocal(typeof(object));
         if (returnType == typeof(void))
         {
-            il.Emit(OpCodes.Ldnull);
+            // void 与语言 null 在任务结果是 object 的表示边界上必须可区分：
+            // 无返回值 async 的 await 结果用 VoidLangValue 单例承载，
+            // 使 ?? 不把 void 当 null 处理（与解释器/VM 一致）。
+            il.Emit(OpCodes.Ldsfld, VoidLangValueInstanceField);
         }
         else if (returnType.IsValueType)
         {
@@ -1377,8 +1548,16 @@ public class AsyncStateMachineGenerator : IAsyncStateMachineGenerator
     private void EmitReturnInternal(ILGenerator il, LocalBuilder? resultLocal = null)
     {
         il.Emit(OpCodes.Ldarg_0);
-        if (resultLocal != null) il.Emit(OpCodes.Ldloc, resultLocal);
-        else il.Emit(OpCodes.Ldnull);
+        if (resultLocal != null)
+        {
+            il.Emit(OpCodes.Ldloc, resultLocal);
+        }
+        else
+        {
+            // 隐式完成 = 无返回值：与显式裸 return 相同，用 VoidLangValue 哨兵而非 null
+            il.Emit(OpCodes.Ldsfld, VoidLangValueInstanceField);
+        }
+
         il.Emit(OpCodes.Stfld, _returnValueField!);
 
         il.Emit(OpCodes.Leave, _completeLabel!.Value);

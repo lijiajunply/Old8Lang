@@ -3034,6 +3034,22 @@ try {
 }
 ```
 
+**finally 完成语句**（2026-12-08，三模式一致）：`finally` 块内允许 `return`、`break`、`continue`。
+`try` 正常完成时它们照常生效；若有异常正在传播，则只结束 `finally` 体，原异常继续传播。
+优先级固定为：异常 > `return` > `break`/`continue`。
+
+```old8
+func demo() -> int {
+    try {
+        return 1
+    } finally {
+        return 2   // 正常完成时覆盖待返回的 1
+    }
+}
+```
+
+模式差异：生成器与异步状态机 `finally` 内的 `return` 在 IL 模式编译期报错（解释器与虚拟机允许）。
+
 #### 5.11.2 throw 语句
 
 **模式支持**: `[✅ | ✅ | ✅]`

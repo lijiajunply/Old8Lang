@@ -249,7 +249,7 @@ public partial class VirtualMachine
     }
 
     /// <summary>
-    /// 提前关闭异步生成器：释放暂停帧中持有的迭代器等资源并从状态表移除。
+    /// 提前关闭异步生成器：在挂起点展开尚存的语言 finally，并从状态表移除。
     /// 返回首个清理异常，由调用方决定是否在无其他异常时抛出。
     /// </summary>
     public Exception? CloseAsyncGenerator(int asyncGeneratorId)
@@ -259,8 +259,25 @@ public partial class VirtualMachine
             return null;
         }
 
-        var cleanupError = DisposePausedFrameResources(asyncGeneratorState);
-        asyncGeneratorState.Complete();
+        Exception? cleanupError = null;
+        try
+        {
+            // 挂起中：从挂起点展开 finally（含 for-in 迭代器释放）；未开始则无需清理
+            if (asyncGeneratorState.Status == GeneratorStatus.Suspended)
+            {
+                asyncGeneratorState.RestoreState(out var ip, out var locals, out var stack);
+                AbortSuspendedGenerator(asyncGeneratorState.Function, null, asyncGeneratorId, ip, locals, stack);
+            }
+        }
+        catch (Exception ex)
+        {
+            cleanupError = ex;
+        }
+        finally
+        {
+            asyncGeneratorState.Complete();
+        }
+
         return cleanupError;
     }
 

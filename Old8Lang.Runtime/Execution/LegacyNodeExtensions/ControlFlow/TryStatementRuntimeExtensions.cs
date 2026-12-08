@@ -19,6 +19,18 @@ internal static class TryStatementRuntimeExtensions
     {
         var context = manager.GeneratorContext!;
 
+        // yield 挂起时不执行 finally；其余出口（正常完成、return/break/continue、
+        // 异常、Dispose 中止）都要执行语言 finally。
+        var suspended = false;
+
+        // 异常穿越本语句时，finally 内的完成标志不能泄漏到外层（T20）。
+        var exceptionInFlight = false;
+
+        try
+        {
+            try
+            {
+
         // 检查是否从 catch 块恢复
         bool isResumingFromCatch = !string.IsNullOrEmpty(context.ExecutionPath) &&
                                    context.ExecutionPath.Contains("/catch");
@@ -40,6 +52,7 @@ internal static class TryStatementRuntimeExtensions
                     // 检查是否 yield
                     if (context.HasYielded)
                     {
+                        suspended = true;
                         return;
                     }
 
@@ -65,6 +78,7 @@ internal static class TryStatementRuntimeExtensions
                 // 检查是否 yield
                 if (context.HasYielded)
                 {
+                    suspended = true;
                     return;
                 }
 
@@ -125,6 +139,7 @@ internal static class TryStatementRuntimeExtensions
                             // 检查是否 yield
                             if (context.HasYielded)
                             {
+                                suspended = true;
                                 return;
                             }
 
@@ -161,90 +176,153 @@ internal static class TryStatementRuntimeExtensions
                 }
             }
         }
-
-        // 注意：在生成器上下文中，finally 块不应该在 try 块执行过程中执行
-        // finally 块应该由生成器框架在适当的时机调用（比如生成器完成或异常时）
-        // 这里不执行 finally 块，因为：
-        // 1. 如果 try 块中 yield 了，生成器会暂停，不应该执行 finally
-        // 2. finally 块需要在生成器真正完成时才执行
-        // 目前的架构中，生成器状态机会负责在适当时机执行 finally 块
+            }
+            catch
+            {
+                exceptionInFlight = true;
+                throw;
+            }
+        }
+        finally
+        {
+            // 语言 finally：yield 挂起时由恢复/中止路径在真正退出时执行。
+            // 执行前临时清空恢复路径与中止标记，让 finally 语句完整执行而不是被恢复逻辑跳过。
+            if (!suspended && node.FinallyBlock is not null)
+            {
+                var savedPath = context.ExecutionPath;
+                var savedAbort = context.AbortRequested;
+                context.ExecutionPath = null;
+                context.AbortRequested = false;
+                var savedIsReturn = manager.IsReturn;
+                var savedResult = manager.Result;
+                var savedBreak = manager.ControlFlowManager.BreakFlag;
+                var savedContinue = manager.ControlFlowManager.ContinueFlag;
+                try
+                {
+                    node.FinallyBlock.Accept(RuntimeVisitors.CreateInterpreter(manager));
+                }
+                finally
+                {
+                    context.ExecutionPath = savedPath;
+                    context.AbortRequested = savedAbort;
+                    if (exceptionInFlight)
+                    {
+                        // 待传播异常优先：finally 内 return/break/continue 只结束 finally 体。
+                        manager.IsReturn = savedIsReturn;
+                        manager.Result = savedResult;
+                        manager.ControlFlowManager.BreakFlag = savedBreak;
+                        manager.ControlFlowManager.ContinueFlag = savedContinue;
+                    }
+                }
+            }
+        }
     }
     /// <summary>
     /// 标准模式执行（非生成器）
     /// </summary>
     internal static void RunStandard(this TryStatement node, VariateManager manager)
     {
+        // 异常正在穿越本语句时，finally 里的 return/break/continue 只结束 finally 体，
+        // 不能把控制标志留给外层 catch/try 后续语句（T20）。
+        var exceptionInFlight = false;
+
         try
         {
-            node.TryBlock.Accept(RuntimeVisitors.CreateInterpreter(manager));
-            // 检查try块是否执行了return语句
-            if (manager.IsReturn)
+            try
             {
+                node.TryBlock.Accept(RuntimeVisitors.CreateInterpreter(manager));
+            }
+            catch (Old8Exception ex)
+            {
+                // 遍历所有catch块，查找匹配的异常类型
+                foreach (var (exceptionType, exceptionVar, filter, catchBlock) in node.CatchBlocks)
+                {
+                    // 如果异常类型为null，则匹配所有异常
+                    if (exceptionType is not null &&
+                        !IsMatch(ex, exceptionType)) continue;
+                    // 检查过滤器
+                    if (filter != null)
+                    {
+                        // 需要先将异常赋值给变量，以便过滤器可以使用它
+                        // 注意：这里需要保存之前的变量状态，以便在过滤器不匹配时恢复
+                        // 但为了简单起见，我们假设变量名不会冲突，或者接受副作用
+
+                        if (exceptionVar is not null && !string.IsNullOrEmpty(exceptionVar.IdName))
+                        {
+                            manager.Set(exceptionVar, new ErrorLangValue(ex));
+                        }
+                        else
+                        {
+                            var defaultExceptionVar = new LangId("exception");
+                            manager.Set(defaultExceptionVar, new ErrorLangValue(ex));
+                        }
+
+                        var filterResult = filter.Accept(RuntimeVisitors.CreateInterpreter(manager));
+                        if (filterResult is not BoolLangValue boolValue || !boolValue.Value)
+                        {
+                            // 过滤器不匹配，继续下一个catch块
+                            continue;
+                        }
+                    }
+                    else
+                    {
+                        // 没有过滤器，直接赋值变量
+                        if (exceptionVar is not null && !string.IsNullOrEmpty(exceptionVar.IdName))
+                        {
+                            manager.Set(exceptionVar, new ErrorLangValue(ex));
+                        }
+                        else
+                        {
+                            var defaultExceptionVar = new LangId("exception");
+                            manager.Set(defaultExceptionVar, new ErrorLangValue(ex));
+                        }
+                    }
+
+                    // 执行catch块
+                    catchBlock.Accept(RuntimeVisitors.CreateInterpreter(manager));
+
+                    return; // 只执行第一个匹配的catch块
+                }
+
+                // 如果没有匹配的catch块，则重新抛出异常
+                throw;
             }
         }
-        catch (Old8Exception ex)
+        catch
         {
-            // 遍历所有catch块，查找匹配的异常类型
-            foreach (var (exceptionType, exceptionVar, filter, catchBlock) in node.CatchBlocks)
-            {
-                // 如果异常类型为null，则匹配所有异常
-                if (exceptionType is not null &&
-                    !IsMatch(ex, exceptionType)) continue;
-                // 检查过滤器
-                if (filter != null)
-                {
-                    // 需要先将异常赋值给变量，以便过滤器可以使用它
-                    // 注意：这里需要保存之前的变量状态，以便在过滤器不匹配时恢复
-                    // 但为了简单起见，我们假设变量名不会冲突，或者接受副作用
-
-                    if (exceptionVar is not null && !string.IsNullOrEmpty(exceptionVar.IdName))
-                    {
-                        manager.Set(exceptionVar, new ErrorLangValue(ex));
-                    }
-                    else
-                    {
-                        var defaultExceptionVar = new LangId("exception");
-                        manager.Set(defaultExceptionVar, new ErrorLangValue(ex));
-                    }
-
-                    var filterResult = filter.Accept(RuntimeVisitors.CreateInterpreter(manager));
-                    if (filterResult is not BoolLangValue boolValue || !boolValue.Value)
-                    {
-                        // 过滤器不匹配，继续下一个catch块
-                        continue;
-                    }
-                }
-                else
-                {
-                    // 没有过滤器，直接赋值变量
-                    if (exceptionVar is not null && !string.IsNullOrEmpty(exceptionVar.IdName))
-                    {
-                        manager.Set(exceptionVar, new ErrorLangValue(ex));
-                    }
-                    else
-                    {
-                        var defaultExceptionVar = new LangId("exception");
-                        manager.Set(defaultExceptionVar, new ErrorLangValue(ex));
-                    }
-                }
-
-                // 执行catch块
-                catchBlock.Accept(RuntimeVisitors.CreateInterpreter(manager));
-                // 检查catch块是否执行了return语句
-                if (manager.IsReturn)
-                {
-                }
-
-                return; // 只执行第一个匹配的catch块
-            }
-
-            // 如果没有匹配的catch块，则重新抛出异常
+            exceptionInFlight = true;
             throw;
         }
         finally
         {
-            // 执行finally块（如果存在）
-            node.FinallyBlock?.Accept(RuntimeVisitors.CreateInterpreter(manager));
+            if (node.FinallyBlock is not null)
+            {
+                if (!exceptionInFlight)
+                {
+                    // 执行finally块（如果存在）
+                    node.FinallyBlock.Accept(RuntimeVisitors.CreateInterpreter(manager));
+                }
+                else
+                {
+                    // 待传播异常优先：finally 内 return/break/continue 只结束 finally 体，
+                    // 执行完恢复进入 finally 前的完成状态，让原异常继续传播。
+                    var savedIsReturn = manager.IsReturn;
+                    var savedResult = manager.Result;
+                    var savedBreak = manager.ControlFlowManager.BreakFlag;
+                    var savedContinue = manager.ControlFlowManager.ContinueFlag;
+                    try
+                    {
+                        node.FinallyBlock.Accept(RuntimeVisitors.CreateInterpreter(manager));
+                    }
+                    finally
+                    {
+                        manager.IsReturn = savedIsReturn;
+                        manager.Result = savedResult;
+                        manager.ControlFlowManager.BreakFlag = savedBreak;
+                        manager.ControlFlowManager.ContinueFlag = savedContinue;
+                    }
+                }
+            }
         }
     }
 

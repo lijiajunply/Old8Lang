@@ -902,6 +902,12 @@ public partial class VirtualMachine
                         }
                     }
 
+                    // 命名参数按方法形参名重排并补默认值
+                    if (callNamedNames is { Length: > 0 } && callNamedValues is not null)
+                    {
+                        args = ArrangeArgumentsWithNamed(staticMethod.Function, args, callNamedNames, callNamedValues);
+                    }
+
                     // 检查参数类型
                     ValidateParameterTypes(staticMethod.Function, args, instruction);
 
@@ -1080,9 +1086,22 @@ public partial class VirtualMachine
                     }
 
                     // 准备方法调用参数：第一个参数是 this（对象本身）
-                    var methodArgs = new object?[args.Length + 1];
-                    methodArgs[0] = bytecodeObj;
-                    Array.Copy(args, 0, methodArgs, 1, args.Length);
+                    object?[] methodArgs;
+                    if (callNamedNames is { Length: > 0 } && callNamedValues is not null)
+                    {
+                        // 命名参数按形参名重排并补默认值；this 占形参首位，一并参与排列
+                        var argsWithThis = new object?[args.Length + 1];
+                        argsWithThis[0] = bytecodeObj;
+                        Array.Copy(args, 0, argsWithThis, 1, args.Length);
+                        methodArgs = ArrangeArgumentsWithNamed(
+                            methodMetadata.Function, argsWithThis, callNamedNames, callNamedValues);
+                    }
+                    else
+                    {
+                        methodArgs = new object?[args.Length + 1];
+                        methodArgs[0] = bytecodeObj;
+                        Array.Copy(args, 0, methodArgs, 1, args.Length);
+                    }
 
                     // 检查参数类型
                     ValidateParameterTypes(methodMetadata.Function, methodArgs, instruction);

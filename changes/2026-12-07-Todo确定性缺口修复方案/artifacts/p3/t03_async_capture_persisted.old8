@@ -1,0 +1,23 @@
+// G3：持久化 DLL 中 async 内闭包写回
+async func inner() -> int {
+    Sleep(10)
+    return 3
+}
+
+async func probe() -> int {
+    v:int <- 1
+    bump <- () -> { v <- 42 }
+    t <- inner()
+    r <- await t
+    bump()
+    return (v ?? 0) + r
+}
+
+// 无捕获闭包同样从 MoveNext 直接调用
+async func plainLambda() -> int {
+    f <- () -> 9
+    return f()
+}
+
+PrintLine(await probe())
+PrintLine(await plainLambda())

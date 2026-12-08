@@ -1,0 +1,28 @@
+// T16: 词法用户绑定优先于同名内置函数；未遮蔽的内置与类型注解中的内置类型名不受影响
+func double(x:int) -> int {
+    return x * 2
+}
+
+func area(r:double) -> double {
+    return r * r
+}
+
+a <- double(5)
+b <- 5 |> double
+c <- double(4)
+d <- double(x: 6)
+e <- Double("3.5")
+
+Assert.Equal(10, a)
+Assert.Equal(10, b)
+Assert.Equal(8, c)
+Assert.Equal(12, d)
+Assert.Equal(3.5, e)
+Assert.Equal(6.25, area(2.5))
+
+PrintLine("direct:" + a.ToStr())
+PrintLine("pipe:" + b.ToStr())
+PrintLine("again:" + c.ToStr())
+PrintLine("named:" + d.ToStr())
+PrintLine("builtin:" + e.ToStr())
+PrintLine("annotation:" + area(2.5).ToStr())

@@ -293,6 +293,24 @@ public static class DotOperatorILHelper
         // 用户定义类的静态方法需要直接从类型调用，不能把类名当作局部变量加载。
         if ((left is LangId || left is GenericInstanceExpression { IsFunctionCall: false }) && leftType is not null)
         {
+            // 命名实参必须先按形参名重排；普通实参走精确匹配，匹配不到再看默认值登记。
+            if (instance.NamedArgs is { Count: > 0 })
+            {
+                var namedResolution = ResolveCallWithDefaults(leftType, instance, local, isStatic: true);
+                if (namedResolution is not null)
+                {
+                    var (namedMethod, namedArguments, namedTypes) = namedResolution.Value;
+                    foreach (var argument in namedArguments)
+                    {
+                        argument.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+                    }
+
+                    EmitInstanceArgumentConversions(ilGenerator, namedMethod, namedTypes);
+                    ilGenerator.Emit(OpCodes.Call, namedMethod);
+                    return namedMethod.ReturnType;
+                }
+            }
+
             var argumentTypes = instance.Ids
                 .Select(argument => argument.Accept(new TypeInferenceVisitor(local)) ?? typeof(object))
                 .ToArray();
@@ -300,6 +318,25 @@ public static class DotOperatorILHelper
                 .GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.FlattenHierarchy)
                 .Where(candidate => candidate.Name == instance.Id.IdName)
                 .FirstOrDefault(candidate => ParametersMatch(candidate.GetParameters(), argumentTypes));
+
+            // 省略了带默认值的尾部实参：按类定义时的默认值表达式补全。
+            if (staticMethod is null && instance.NamedArgs.Count == 0)
+            {
+                var defaultResolution = ResolveCallWithDefaults(leftType, instance, local, isStatic: true);
+                if (defaultResolution is not null)
+                {
+                    var (defaultMethod, defaultArguments, defaultTypes) = defaultResolution.Value;
+                    foreach (var argument in defaultArguments)
+                    {
+                        argument.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+                    }
+
+                    EmitInstanceArgumentConversions(ilGenerator, defaultMethod, defaultTypes);
+                    ilGenerator.Emit(OpCodes.Call, defaultMethod);
+                    return defaultMethod.ReturnType;
+                }
+            }
+
             if (staticMethod is not null)
             {
                 foreach (var argument in instance.Ids)
@@ -307,6 +344,8 @@ public static class DotOperatorILHelper
                     argument.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
                 }
 
+                // 未标注类型的形参是 object，值类型实参不装箱会生成无效 IL。
+                EmitInstanceArgumentConversions(ilGenerator, staticMethod, argumentTypes.ToList());
                 ilGenerator.Emit(OpCodes.Call, staticMethod);
                 return staticMethod.ReturnType;
             }
@@ -364,6 +403,113 @@ public static class DotOperatorILHelper
             pair.First.ParameterType == pair.Second ||
             pair.First.ParameterType.IsAssignableFrom(pair.Second) ||
             pair.Second == typeof(object));
+    }
+
+    /// <summary>
+    /// 按类定义时登记的默认值表达式解析可省略尾部实参或带命名实参的类方法调用。
+    /// 返回按形参顺序排好的完整实参列表；找不到可用重载时返回 null。
+    /// </summary>
+    private static (MethodInfo Method, LangExpression[] Arguments, List<Type> ArgumentTypes)?
+        ResolveCallWithDefaults(Type targetType, Instance instance, LocalManager local, bool isStatic)
+    {
+        // CreateType 之前无法可靠枚举方法；类体内调用仍走预登记方法表。
+        if (targetType is TypeBuilder)
+        {
+            return null;
+        }
+
+        var positional = instance.Ids;
+        var named = instance.NamedArgs;
+        var providedCount = positional.Count + named.Count;
+        var flags = BindingFlags.Public | (isStatic ? BindingFlags.Static | BindingFlags.FlattenHierarchy : BindingFlags.Instance);
+
+        foreach (var candidate in targetType.GetMethods(flags))
+        {
+            if (candidate.Name != instance.Id.IdName)
+            {
+                continue;
+            }
+
+            var parameters = candidate.GetParameters();
+            if (parameters.Length < providedCount)
+            {
+                continue;
+            }
+
+            if (!local.TryGetClassMethodDefaults(targetType, instance.Id.IdName, parameters.Length,
+                    out var defaults))
+            {
+                continue;
+            }
+
+            var slots = new LangExpression?[parameters.Length];
+            for (var i = 0; i < positional.Count; i++)
+            {
+                slots[i] = positional[i];
+            }
+
+            var orderValid = true;
+            foreach (var namedArg in named)
+            {
+                var index = Array.FindIndex(parameters, parameter => parameter.Name == namedArg.Name);
+                if (index < 0 || slots[index] is not null)
+                {
+                    orderValid = false;
+                    break;
+                }
+
+                slots[index] = namedArg.Value;
+            }
+
+            if (!orderValid)
+            {
+                continue;
+            }
+
+            var complete = true;
+            for (var i = 0; i < parameters.Length; i++)
+            {
+                slots[i] ??= defaults[i];
+                if (slots[i] is null)
+                {
+                    complete = false;
+                    break;
+                }
+            }
+
+            if (!complete)
+            {
+                continue;
+            }
+
+            var arguments = slots.Select(slot => slot!).ToArray();
+            var argumentTypes = new List<Type>(arguments.Length);
+            for (var i = 0; i < arguments.Length; i++)
+            {
+                var argumentType = arguments[i].Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
+
+                // 显式提供的实参必须能落到对应形参；尾部默认值在调用点求值，不做静态过滤。
+                if (i < positional.Count &&
+                    parameters[i].ParameterType != typeof(object) &&
+                    argumentType != typeof(object) &&
+                    !parameters[i].ParameterType.IsAssignableFrom(argumentType))
+                {
+                    complete = false;
+                    break;
+                }
+
+                argumentTypes.Add(argumentType);
+            }
+
+            if (!complete)
+            {
+                continue;
+            }
+
+            return (candidate, arguments, argumentTypes);
+        }
+
+        return null;
     }
 
     /// <summary>
@@ -1162,6 +1308,23 @@ public static class DotOperatorILHelper
 
         if (m is null)
         {
+            // 省略了带默认值的尾部实参：按登记表补全（接收者与已提供实参已在栈上）。
+            if (instance.NamedArgs.Count == 0)
+            {
+                var defaultResolution = ResolveCallWithDefaults(leftType!, instance, local, isStatic: false);
+                if (defaultResolution is not null)
+                {
+                    var (defaultMethod, defaultArguments, _) = defaultResolution.Value;
+                    for (var i = instance.Ids.Count; i < defaultArguments.Length; i++)
+                    {
+                        defaultArguments[i].Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+                        types.Add(defaultArguments[i].Accept(new TypeInferenceVisitor(local)) ?? typeof(object));
+                    }
+
+                    m = defaultMethod;
+                }
+            }
+
             // 尝试查找扩展方法
             Type? extensionType = null;
 
@@ -1440,6 +1603,7 @@ public static class DotOperatorILHelper
         var totalArgs = instance.Ids.Count + namedArgs.Count;
 
         // 先按名字与参数总数找候选方法；若有重载，优先所有命名参数名都匹配的那个。
+        // 形参多于实参时，缺位必须能在默认值登记表中补齐。
         var candidates = leftType.GetMethods()
             .Where(method => method.Name == instance.Id.IdName)
             .ToList();
@@ -1447,8 +1611,10 @@ public static class DotOperatorILHelper
         var m = candidates.FirstOrDefault(method =>
                 {
                     var ps = method.GetParameters();
-                    return ps.Length == totalArgs &&
-                           namedArgs.All(na => ps.Any(p => p.Name == na.Name));
+                    return ps.Length >= totalArgs &&
+                           namedArgs.All(na => ps.Any(p => p.Name == na.Name)) &&
+                           (ps.Length == totalArgs ||
+                            local.TryGetClassMethodDefaults(leftType, instance.Id.IdName, ps.Length, out _));
                 })
                 ?? candidates.FirstOrDefault(method => method.GetParameters().Length == totalArgs);
 
@@ -1490,8 +1656,10 @@ public static class DotOperatorILHelper
             reordered[paramIndex] = namedArg.Value;
         }
 
+        local.TryGetClassMethodDefaults(leftType, instance.Id.IdName, parameters.Length, out var defaults);
         for (var i = 0; i < parameters.Length; i++)
         {
+            reordered[i] ??= defaults is not null && i < defaults.Length ? defaults[i] : null;
             if (reordered[i] is null)
             {
                 throw new ArgumentError(operation.Position,

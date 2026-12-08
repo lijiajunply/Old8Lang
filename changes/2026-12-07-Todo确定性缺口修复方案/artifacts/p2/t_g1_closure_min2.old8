@@ -1,0 +1,33 @@
+// 闭包返回值与可空捕获组合
+func captureA() -> int {
+    v:int? <- null
+    f <- () -> {
+        v <- 41
+        return (v ?? 0) + 1
+    }
+    r <- f()
+    return r
+}
+PrintLine(captureA())
+
+func captureB() -> int {
+    v:int <- 0
+    f <- () -> {
+        v <- 41
+        return v + 1
+    }
+    r <- f()
+    return r
+}
+PrintLine(captureB())
+
+func captureC() -> int {
+    v:int? <- null
+    f <- () -> {
+        v <- 41
+        return v ?? 0
+    }
+    r <- f()
+    return r + (v ?? 0)
+}
+PrintLine(captureC())

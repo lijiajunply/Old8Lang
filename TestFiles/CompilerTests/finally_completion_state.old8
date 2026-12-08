@@ -1,0 +1,103 @@
+// T19/T20：finally 完成状态语义（三模式一致）
+// finally 内 return/break/continue 在正常完成时生效；
+// 异常展开期间只结束 finally 体，不覆盖正在传播的异常。
+
+func normalFinish() -> int {
+    try {
+        PrintLine("normal-try")
+    } finally {
+        return 2
+    }
+    return 999
+}
+Assert.Equal(2, normalFinish())
+
+func breakFromFinally() -> int {
+    i <- 0
+    while i < 3 {
+        i <- i + 1
+        try {
+            PrintLine("body:" + i.ToStr())
+        } finally {
+            break
+        }
+        PrintLine("after-try")
+    }
+    return i
+}
+Assert.Equal(1, breakFromFinally())
+
+func continueFromFinally() -> int {
+    i <- 0
+    while i < 3 {
+        i <- i + 1
+        try {
+        } finally {
+            continue
+        }
+        PrintLine("after-try:" + i.ToStr())
+    }
+    return i
+}
+Assert.Equal(3, continueFromFinally())
+
+// 待返回 + finally 内 break：return 优先
+func returnThenBreakInFinally() -> int {
+    i <- 0
+    while i < 3 {
+        i <- i + 1
+        try { return 1 } finally { break }
+    }
+    return 999
+}
+Assert.Equal(1, returnThenBreakInFinally())
+
+// 异常传播期间 finally 内 return：异常优先，外层 catch 完整执行
+after <- 0
+func exceptionThenFinallyReturn() -> int {
+    try {
+        throw "orig"
+    } finally {
+        if (true) { return 2 }
+        after <- 1
+    }
+    return 999
+}
+try {
+    v <- exceptionThenFinallyReturn()
+    PrintLine("ESCAPED:" + v.ToStr())
+} catch (e) {
+    PrintLine("catch-1:" + e.ToStr())
+    PrintLine("catch-2:after=" + after.ToStr())
+}
+Assert.Equal(0, after)
+
+// 异常传播期间 finally 内 break：异常优先
+i6 <- 0
+func exceptionThenFinallyBreak() -> int {
+    while i6 < 3 {
+        i6 <- i6 + 1
+        try { throw "x" } finally { break }
+    }
+    return 999
+}
+r <- ""
+try {
+    v <- exceptionThenFinallyBreak()
+    r <- "escaped"
+} catch (e) {
+    r <- "caught:" + e.ToStr()
+}
+Assert.Equal("caught:x", r)
+Assert.Equal(1, i6)
+
+// defer 与 finally-return 共存：defer 仍执行
+deferRan <- 0
+func deferAndFinallyReturn() -> int {
+    defer { deferRan <- deferRan + 1 }
+    try { return 1 } finally { return 2 }
+}
+Assert.Equal(2, deferAndFinallyReturn())
+Assert.Equal(1, deferRan)
+
+PrintLine("finally completion state ok")

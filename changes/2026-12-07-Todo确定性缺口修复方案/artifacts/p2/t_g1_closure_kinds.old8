@@ -1,0 +1,41 @@
+// G1 扩展验证：可空值类型覆盖 bool?/double?/char?，以及闭包捕获可空局部变量
+b:bool? <- null
+PrintLine(b ?? true)
+b <- false
+PrintLine(b ?? true)
+
+d:double? <- null
+PrintLine(d ?? 1.5)
+d <- 2.5
+PrintLine(d ?? 1.5)
+
+c:char? <- null
+PrintLine(c ?? "x")
+c <- "y"
+PrintLine(c ?? "x")
+
+func capture() -> int {
+    v:int? <- null
+    f <- () -> {
+        v <- 41
+        return (v ?? 0) + 1
+    }
+    r <- f()
+    return (r + (v ?? 0))
+}
+
+PrintLine(capture())
+
+// 可空全局被函数读写
+g:int? <- null
+func readG() -> int {
+    return g ?? -1
+}
+func writeG(x: int?) -> void {
+    g <- x
+}
+PrintLine(readG())
+writeG(8)
+PrintLine(readG())
+writeG(null)
+PrintLine(readG())

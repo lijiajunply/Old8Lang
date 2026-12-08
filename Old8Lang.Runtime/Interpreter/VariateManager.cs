@@ -403,11 +403,11 @@ public class VariateManager
     private readonly Dictionary<string, int> ReadonlyVariables = new();
 
     /// <summary>
-    /// 锁定变量集合，记录哪些变量是通过 lock() 创建的
-    /// 键为变量名，值为 LockedVariableLangValue 实例
-    /// 在 Clone 时这些变量会被共享引用而非拷贝
+    /// 与作用域栈一一对应的锁定标记：<c>LockedScopes[i]</c> 记录第 i 层作用域里被 <c>lock()</c>
+    /// 锁定的绑定名（T10）。标记按绑定所在作用域保存，随作用域退出一起弹出；
+    /// 同名遮蔽只看最近绑定所在层，互不影响。
     /// </summary>
-    private readonly Dictionary<string, LockedVariableLangValue> LockedVariables = new();
+    private readonly List<Dictionary<string, LockedVariableLangValue>> LockedScopes = [new()];
 
     /// <summary>
     /// 导入信息列表，包含导入的函数、类和原生类型
@@ -498,9 +498,12 @@ public class VariateManager
     public GeneratorExecutionContext? GeneratorContext { get; set; }
 
     /// <summary>
-    /// Defer条目，包含语句和捕获的局部作用域
+    /// Defer条目，包含语句、捕获的局部作用域与锁定标记
     /// </summary>
-    private record DeferEntry(OldStatement Statement, List<Dictionary<string, LangValueType>> CapturedScopes);
+    private record DeferEntry(
+        OldStatement Statement,
+        List<Dictionary<string, LangValueType>> CapturedScopes,
+        List<Dictionary<string, LockedVariableLangValue>> CapturedLockScopes);
 
     /// <summary>
     /// defer语句栈，用于延迟执行（后进先出LIFO）
@@ -521,13 +524,17 @@ public class VariateManager
         // 捕获当前的局部作用域（不包括全局作用域）
         // 这样defer可以访问注册时的局部变量（如循环变量）
         var capturedScopes = new List<Dictionary<string, LangValueType>>();
+        var capturedLockScopes = new List<Dictionary<string, LockedVariableLangValue>>();
         for (int i = 0; i < Scopes.Count; i++)
         {
             // 深拷贝每个作用域，保存变量的当前值
             capturedScopes.Add(new Dictionary<string, LangValueType>(Scopes[i]));
+            capturedLockScopes.Add(i < LockedScopes.Count
+                ? new Dictionary<string, LockedVariableLangValue>(LockedScopes[i], StringComparer.Ordinal)
+                : new Dictionary<string, LockedVariableLangValue>(StringComparer.Ordinal));
         }
 
-        DeferStack.Push(new DeferEntry(statement, capturedScopes));
+        DeferStack.Push(new DeferEntry(statement, capturedScopes, capturedLockScopes));
     }
 
     /// <summary>
@@ -569,12 +576,21 @@ public class VariateManager
                     mergedScopes.Add(capturedScope);
                 }
 
-                // 保存当前作用域栈
+                // 保存当前作用域栈与锁定标记
                 var currentScopes = Scopes.ToList();
+                var currentLockedScopes = LockedScopes.ToList();
 
                 // 临时替换为混合的作用域
                 Scopes.Clear();
                 Scopes.AddRange(mergedScopes);
+                LockedScopes.Clear();
+                for (int i = 0; i < mergedScopes.Count; i++)
+                {
+                    LockedScopes.Add(i < deferEntry.CapturedLockScopes.Count
+                        ? new Dictionary<string, LockedVariableLangValue>(
+                            deferEntry.CapturedLockScopes[i], StringComparer.Ordinal)
+                        : new Dictionary<string, LockedVariableLangValue>(StringComparer.Ordinal));
+                }
 
                 // 清除缓存，因为作用域已改变
                 _lookupCache?.Clear();
@@ -603,9 +619,11 @@ public class VariateManager
                         }
                     }
 
-                    // 恢复当前作用域栈（包含了defer的修改）
+                    // 恢复当前作用域栈（包含了defer的修改）与锁定标记
                     Scopes.Clear();
                     Scopes.AddRange(currentScopes);
+                    LockedScopes.Clear();
+                    LockedScopes.AddRange(currentLockedScopes);
 
                     // 清除缓存
                     _lookupCache?.Clear();
@@ -1011,6 +1029,9 @@ public class VariateManager
             // 对应的导入符号名集合（新作用域没有导入绑定）
             ScopeImportedNames.Add(new HashSet<string>(StringComparer.Ordinal));
 
+            // 新作用域没有锁定绑定
+            LockedScopes.Add(new Dictionary<string, LockedVariableLangValue>(StringComparer.Ordinal));
+
             // 作用域变化，清理查找缓存
             _lookupCache?.Clear();
             InvalidateFunctionCallCache();
@@ -1067,6 +1088,12 @@ public class VariateManager
                 if (ScopeImportedNames.Count > 1)
                 {
                     ScopeImportedNames.RemoveAt(ScopeImportedNames.Count - 1);
+                }
+
+                // 锁定标记随作用域退出一起失效
+                if (LockedScopes.Count > 1)
+                {
+                    LockedScopes.RemoveAt(LockedScopes.Count - 1);
                 }
 
                 // 优化：未被捕获接管时清空作用域并归还到缓存池，以便复用
@@ -1232,7 +1259,7 @@ public class VariateManager
 
                 CheckCanModify(id.IdName, i, id);
 
-                if (LockedVariables.ContainsKey(id.IdName))
+                if (i < LockedScopes.Count && LockedScopes[i].ContainsKey(id.IdName))
                 {
                     throw new InvalidOperationError(id, $"不能删除被锁定的变量 '{id.IdName}'");
                 }
@@ -1469,30 +1496,31 @@ public class VariateManager
         lock (_scopeLock)
         {
             newManager.Scopes.Clear(); // 清除构造函数创建的初始作用域
+            newManager.LockedScopes.Clear();
             newManager.ScopeTokens.Clear();
             newManager.ScopeImportedNames.Clear();
             for (int i = 0; i < Scopes.Count; i++)
             {
                 var scope = Scopes[i];
+                var lockedScope = i < LockedScopes.Count
+                    ? LockedScopes[i]
+                    : new Dictionary<string, LockedVariableLangValue>(StringComparer.Ordinal);
 
                 if (i == 0)
                 {
                     // 全局作用域：直接共享引用，使闭包可以修改全局变量
                     newManager.Scopes.Add(scope);
+                    // 全局锁定标记随共享作用域一起共享
+                    newManager.LockedScopes.Add(lockedScope);
                 }
                 else
                 {
                     // 其他作用域：深拷贝，保持局部变量独立
                     var newScope = new Dictionary<string, LangValueType>(scope);
                     newManager.Scopes.Add(newScope);
-                    // 注册锁定变量（共享引用）
-                    foreach (var (varName, varValue) in newScope)
-                    {
-                        if (varValue is LockedVariableLangValue lockedVar)
-                        {
-                            newManager.LockedVariables[varName] = lockedVar;
-                        }
-                    }
+                    // 锁定标记按层复制，不通过值形态反推（T10）
+                    newManager.LockedScopes.Add(
+                        new Dictionary<string, LockedVariableLangValue>(lockedScope, StringComparer.Ordinal));
                 }
 
                 // 克隆出来的作用域是独立帧，令牌也必须是新的，
@@ -1560,7 +1588,25 @@ public class VariateManager
     /// <param name="lockedVar">锁定变量实例</param>
     public void RegisterLockedVariable(string varName, LockedVariableLangValue lockedVar)
     {
-        LockedVariables[varName] = lockedVar;
+        lock (_scopeLock)
+        {
+            // 标记落在最近绑定所在的作用域层：同名遮蔽互不影响
+            for (var i = Scopes.Count - 1; i >= 0; i--)
+            {
+                if (!Scopes[i].ContainsKey(varName))
+                {
+                    continue;
+                }
+
+                while (LockedScopes.Count <= i)
+                {
+                    LockedScopes.Add(new Dictionary<string, LockedVariableLangValue>(StringComparer.Ordinal));
+                }
+
+                LockedScopes[i][varName] = lockedVar;
+                return;
+            }
+        }
     }
 
     /// <summary>
@@ -1568,19 +1614,34 @@ public class VariateManager
     /// </summary>
     /// <param name="varName">变量名</param>
     /// <returns>如果是锁定变量返回true，否则返回false</returns>
-    public bool IsLockedVariable(string varName)
-    {
-        return LockedVariables.ContainsKey(varName);
-    }
+    public bool IsLockedVariable(string varName) => FindLockedBinding(varName) is not null;
 
     /// <summary>
     /// 获取锁定变量实例
     /// </summary>
     /// <param name="varName">变量名</param>
     /// <returns>锁定变量实例，如果不存在返回null</returns>
-    public LockedVariableLangValue? GetLockedVariable(string varName)
+    public LockedVariableLangValue? GetLockedVariable(string varName) => FindLockedBinding(varName);
+
+    /// <summary>
+    /// 查找最近绑定所在作用域层的锁定标记；内层同名未锁定绑定会遮住外层锁定标记。
+    /// </summary>
+    private LockedVariableLangValue? FindLockedBinding(string varName)
     {
-        return LockedVariables.GetValueOrDefault(varName);
+        lock (_scopeLock)
+        {
+            for (var i = Scopes.Count - 1; i >= 0; i--)
+            {
+                if (!Scopes[i].ContainsKey(varName))
+                {
+                    continue;
+                }
+
+                return i < LockedScopes.Count ? LockedScopes[i].GetValueOrDefault(varName) : null;
+            }
+
+            return null;
+        }
     }
 
     #endregion
@@ -1650,6 +1711,12 @@ public class VariateManager
         // 清理只读变量记录
         ReadonlyVariables.Clear();
 
+        // 清理全局锁定标记（局部层已随 RemoveChildren 弹出）
+        if (LockedScopes.Count > 0)
+        {
+            LockedScopes[0].Clear();
+        }
+
         // 临时管理器归还池中后不得保留上一个宿主的模块目录。
         StandardLibraries = StandardLibraryCatalog.Empty;
     }
@@ -1690,6 +1757,8 @@ public class VariateManager
         // COW优化：直接引用所有作用域（零拷贝），并标记为共享
         captured.Scopes.Clear(); // 清除构造函数创建的初始作用域
         captured.Scopes.AddRange(Scopes); // 直接添加对原始作用域的引用
+        captured.LockedScopes.Clear();
+        captured.LockedScopes.AddRange(LockedScopes); // 锁定标记随共享作用域共享
 
         // 标记原管理器的作用域为共享状态
         MarkScopesAsShared();
@@ -1744,9 +1813,14 @@ public class VariateManager
 
         // 深拷贝作用域栈（生成器需要独立副本）
         generatorManager.Scopes.Clear(); // 清除构造函数创建的初始作用域
-        foreach (var newScope in Scopes.Select(scope => new Dictionary<string, LangValueType>(scope)))
+        generatorManager.LockedScopes.Clear();
+        for (var i = 0; i < Scopes.Count; i++)
         {
-            generatorManager.Scopes.Add(newScope);
+            generatorManager.Scopes.Add(new Dictionary<string, LangValueType>(Scopes[i]));
+            // 锁定标记按层深拷贝
+            generatorManager.LockedScopes.Add(i < LockedScopes.Count
+                ? new Dictionary<string, LockedVariableLangValue>(LockedScopes[i], StringComparer.Ordinal)
+                : new Dictionary<string, LockedVariableLangValue>(StringComparer.Ordinal));
         }
 
         // 作用域令牌与作用域一一对应（闭包据此判断外层帧是否存活）

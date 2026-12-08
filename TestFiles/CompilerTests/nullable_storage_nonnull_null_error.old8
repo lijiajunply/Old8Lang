@@ -1,0 +1,4 @@
+// 非可空值类型显式赋 null：三种模式都应抛类型不匹配
+n:int <- null
+PrintLine(n)
+error

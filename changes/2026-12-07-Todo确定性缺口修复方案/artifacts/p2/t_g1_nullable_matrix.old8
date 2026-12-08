@@ -1,0 +1,30 @@
+y:int? <- 1
+PrintLine(y ?? 5)
+y <- null
+PrintLine(y ?? 5)
+
+func noValue() -> int? {
+    v:int? <- null
+    return v
+}
+
+func valueOf(v: int?) -> int {
+    return v ?? -1
+}
+
+PrintLine(noValue() ?? 7)
+PrintLine(valueOf(null))
+PrintLine(valueOf(9))
+
+s:string? <- null
+PrintLine(s ?? "none")
+s <- "ok"
+PrintLine(s ?? "none")
+
+value <- 100
+func shadow(value: int?) -> int {
+    return value ?? 0
+}
+PrintLine(shadow(null))
+PrintLine(shadow(9))
+PrintLine(value)

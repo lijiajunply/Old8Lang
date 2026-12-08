@@ -5,6 +5,7 @@ using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Generators;
 using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Error;
+using Old8Lang.Execution;
 
 // ReSharper disable once CheckNamespace
 namespace Old8Lang.Bytecode.VM;
@@ -188,18 +189,35 @@ public partial class VirtualMachine
                 var value = Stack.PopObject();
                 if (value is TaskLangValue taskValue)
                 {
+                    // 首个实际挂起点：目标未完成时才放行发起 async 调用的线程（eager 启动契约）；
+                    // 已完成的任务继续同步执行，不把线程池排队时机当成语言顺序。
+                    if (!taskValue.Task.IsCompleted)
+                    {
+                        AsyncStartupContext.Signal();
+                    }
+
                     // 阻塞等待任务完成
                     var result = taskValue.Await();
                     Stack.PushObject(UnwrapToVmValue(result));
                 }
                 else if (value is VMThreadLangValue vmThreadValue)
                 {
+                    if (vmThreadValue.IsAlive())
+                    {
+                        AsyncStartupContext.Signal();
+                    }
+
                     // 等待虚拟机线程完成
                     var result = vmThreadValue.Join();
                     Stack.PushObject(UnwrapToVmValue(result));
                 }
                 else if (value is Task task)
                 {
+                    if (!task.IsCompleted)
+                    {
+                        AsyncStartupContext.Signal();
+                    }
+
                     task.GetAwaiter().GetResult();
                     Stack.PushObject(UnwrapToVmValue(task is Task<object?> objectTask ? objectTask.Result : null));
                 }

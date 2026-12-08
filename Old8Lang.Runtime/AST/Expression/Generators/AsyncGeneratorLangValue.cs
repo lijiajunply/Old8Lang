@@ -102,8 +102,9 @@ public partial class AsyncGeneratorLangValue : LangValueType, ILangList
     }
 
     /// <summary>
-    /// 提前关闭生成器：释放跨 yield 缓存的内部枚举器（取消并等待在途工作），
-    /// 并阻止后续推进。外层消费者 break/return/异常退出或 Dispose 时调用。
+    /// 提前关闭生成器：先在挂起点展开生成器体的语言 finally，
+    /// 再释放跨 yield 缓存的内部枚举器（取消并等待在途工作），并阻止后续推进。
+    /// 外层消费者 break/return/异常退出或 Dispose 时调用。
     /// 若没有其他待传播异常，清理异常由此抛出。
     /// </summary>
     public void Close()
@@ -118,7 +119,25 @@ public partial class AsyncGeneratorLangValue : LangValueType, ILangList
         NextValue = null;
         CancellationTokenSource?.Cancel();
 
-        var cleanupError = StateMachine?.ClosePersistentStreams();
+        Exception? cleanupError = null;
+        try
+        {
+            StateMachine?.Abort();
+        }
+        catch (Exception ex)
+        {
+            cleanupError = ex;
+        }
+
+        try
+        {
+            cleanupError ??= StateMachine?.ClosePersistentStreams();
+        }
+        catch (Exception ex)
+        {
+            cleanupError ??= ex;
+        }
+
         if (cleanupError is not null)
         {
             throw cleanupError;

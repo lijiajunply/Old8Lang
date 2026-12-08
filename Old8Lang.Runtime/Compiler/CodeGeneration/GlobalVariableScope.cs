@@ -16,6 +16,12 @@ public sealed class GlobalVariableScope
     /// <summary>需要提升为全局槽位的变量名。</summary>
     public HashSet<string> SlotNames { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>
+    /// 被 <c>lock()</c> 锁定的全局绑定名（T10）。全局槽位由顶层代码和所有函数共享，
+    /// 锁定标记也随本实例存活，函数体里的 <c>del</c> 据此拒绝删除被锁定的全局绑定。
+    /// </summary>
+    public HashSet<string> LockedNames { get; } = new(StringComparer.Ordinal);
+
     public bool IsGlobal(string name) => Types.ContainsKey(name);
 
     public bool IsSlot(string name) => SlotNames.Contains(name);

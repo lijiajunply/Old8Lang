@@ -1,0 +1,10 @@
+// G8 决策探针：原 return + finally return 的优先级（冻结规则用）
+func g() -> int {
+    try {
+        return 1
+    } finally {
+        return 2
+    }
+}
+
+PrintLine(g())

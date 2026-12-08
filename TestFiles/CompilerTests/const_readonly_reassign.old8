@@ -1,0 +1,5 @@
+// T12：const 重新赋值必须失败
+x : const <- 1
+Assert.Equal(1, x)
+x <- 2
+// error

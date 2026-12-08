@@ -1,0 +1,6 @@
+// 锁定绑定不可 del（VM 在字节码生成期拒绝；具体消息由 xUnit LockBindingTests 校验）
+
+x <- 0
+lock(x)
+del x
+// error

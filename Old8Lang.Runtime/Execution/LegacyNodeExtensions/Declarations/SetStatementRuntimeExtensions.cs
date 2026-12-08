@@ -110,17 +110,23 @@ internal static class SetStatementRuntimeExtensions
         }
 
         var slotType = globals.GetType(name);
-        if (slotType == typeof(object) || slotType == typeof(void))
+        if (slotType == typeof(void))
         {
-            slotType = targetType;
-            globals.Types[name] = slotType;
-        }
-        else if (slotType != targetType && !slotType.IsAssignableFrom(targetType))
-        {
-            // 同名变量在不同路径上类型不一致（如函数内 double、顶层 Join 结果是语言值）：
-            // 槽位退化为 object，避免把值强转成槽位类型。
             slotType = typeof(object);
-            globals.Types[name] = slotType;
+        }
+
+        // 分析阶段可能因 null 起步或类型合并而保守保留 object（may-be-null），
+        // 不能按单次赋值的右值类型把槽位收窄：否则后续 null 写入会对值类型槽 unbox 崩溃。
+        if (slotType != targetType && slotType != typeof(object))
+        {
+            var compatible =
+                (slotType == typeof(double) && targetType == typeof(int)) ||
+                (!slotType.IsValueType && slotType.IsAssignableFrom(targetType));
+            if (!compatible)
+            {
+                slotType = typeof(object);
+                globals.Types[name] = slotType;
+            }
         }
 
         local.LocalVarTypes[name] = slotType;

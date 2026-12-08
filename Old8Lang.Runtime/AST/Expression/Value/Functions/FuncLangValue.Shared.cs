@@ -39,10 +39,23 @@ public partial class FuncLangValue
 
                 case SetStatement { Id: not null } setStatement:
                 {
+                    var name = setStatement.Id.IdName;
+
+                    // 捕获槽、形参和全局槽的物理存储由各自创建点固定（可能是 object 承载可空值）。
+                    // 这里只按右值改写局部类型表，会把 object 槽错误收窄成 int，读取端按 int 解引用对象引用。
+                    if (local.CapturedLocals.ContainsKey(name) ||
+                        local.SharedCapturedLocals.ContainsKey(name) ||
+                        local.ArgumentIndices.ContainsKey(name) ||
+                        (local.Globals?.Types.ContainsKey(name) ?? false))
+                    {
+                        break;
+                    }
+
                     var varType = setStatement.Value.Accept(new TypeInferenceVisitor(local));
                     if (varType is not null)
                     {
-                        local.LocalVarTypes[setStatement.Id.IdName] = varType;
+                        // 可空值类型注解用 object 承载 null 与装箱值，记录物理存储类型。
+                        local.LocalVarTypes[name] = IlReturnTypeHelper.ResolveStorage(varType, setStatement.Id.AssumptionType);
                     }
 
                     break;

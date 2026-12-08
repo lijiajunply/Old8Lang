@@ -1,5 +1,6 @@
-using Old8Lang.AST.Expression.Value;
 using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Text.RegularExpressions;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
 namespace Old8Lang.Tests.VirtualMachine.Performance;
@@ -11,20 +12,15 @@ public class VMEdgePerformanceTests
     [Fact]
     public void Edge_DeepRecursion_CompletesAndReturnsExpected()
     {
-        var code = @"
-            func deep(n:int) -> int {
-                if n <= 0 {
-                    return 0
-                }
-                return 1 + deep(n - 1)
-            }
-
-            result <- deep(120)
-        ";
-
-        var (result, elapsed) = ExecuteWithTiming(code);
-        Assert.Equal(120, GetIntValue(result));
-        Assert.True(elapsed.TotalSeconds < 3, $"Deep recursion took {elapsed.TotalSeconds:F2}s, expected < 3s");
+        // T18：deep(120) 在 xUnit 工作线程（约 1MB 栈）上会直接栈溢出并终止宿主，
+        // 因此把执行体放到独立子进程里的 16MB 专用线程（VmDeepRecursionChildTests），
+        // 父测试只断言子进程退出码与结果摘要；崩溃只会让本用例失败，不会拖垮测试宿主。
+        var (exitCode, output) = RunDeepRecursionChildProcess();
+        Assert.True(exitCode == 0,
+            $"深递归子进程失败 (exit={exitCode}, {RuntimeInformation.RuntimeIdentifier}, " +
+            $"{RuntimeInformation.FrameworkDescription})：\n{output}");
+        Assert.True(Regex.IsMatch(output, @"Failed:\s+0,") && Regex.IsMatch(output, @"Passed:\s+1,"),
+            $"深递归子进程未报告一条通过的用例：\n{output}");
     }
 
     [Fact]
@@ -76,6 +72,69 @@ public class VMEdgePerformanceTests
         Assert.True(elapsed.TotalSeconds < 6, $"High arg count + named args took {elapsed.TotalSeconds:F2}s, expected < 6s");
     }
 
+    /// <summary>
+    /// 以子进程运行 VmDeepRecursionChildTests：独立进程 + 性能档 + 名称过滤。
+    /// 子进程内由专用 16MB 栈线程执行 deep(120)；超时或栈溢出都收敛为本测试的断言失败。
+    /// </summary>
+    private static (int exitCode, string output) RunDeepRecursionChildProcess()
+    {
+        var repoRoot = RequireRepositoryRoot();
+        var baseDir = new DirectoryInfo(AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar));
+        var targetFramework = baseDir.Name;                  // 例如 net10.0
+        var configuration = baseDir.Parent?.Name ?? "Debug"; // Debug / Release
+
+        var psi = new ProcessStartInfo("dotnet")
+        {
+            WorkingDirectory = repoRoot,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            StandardOutputEncoding = System.Text.Encoding.UTF8,
+            StandardErrorEncoding = System.Text.Encoding.UTF8
+        };
+        psi.ArgumentList.Add("test");
+        psi.ArgumentList.Add(Path.Combine(repoRoot, "Old8Lang.Tests", "Old8Lang.Tests.csproj"));
+        psi.ArgumentList.Add("--no-build");
+        psi.ArgumentList.Add("-c");
+        psi.ArgumentList.Add(configuration);
+        psi.ArgumentList.Add("-f");
+        psi.ArgumentList.Add(targetFramework);
+        psi.ArgumentList.Add("--settings");
+        psi.ArgumentList.Add(Path.Combine(repoRoot, "Old8Lang.Tests", "performance.runsettings"));
+        psi.ArgumentList.Add("--filter");
+        psi.ArgumentList.Add("FullyQualifiedName~VmDeepRecursionChildTests");
+
+        using var process = Process.Start(psi)
+                            ?? throw new InvalidOperationException("无法启动深递归子进程");
+        var stdoutTask = process.StandardOutput.ReadToEndAsync();
+        var stderrTask = process.StandardError.ReadToEndAsync();
+        if (!process.WaitForExit(180_000))
+        {
+            process.Kill(entireProcessTree: true);
+            return (-1, "深递归子进程超时（180s）");
+        }
+
+        var output = stdoutTask.GetAwaiter().GetResult() + "\n" + stderrTask.GetAwaiter().GetResult();
+        return (process.ExitCode, output);
+    }
+
+    private static string RequireRepositoryRoot()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null)
+        {
+            if (File.Exists(Path.Combine(dir.FullName, "Old8Lang.sln")))
+            {
+                return dir.FullName;
+            }
+
+            dir = dir.Parent;
+        }
+
+        throw new DirectoryNotFoundException("找不到 Old8Lang.sln。");
+    }
+
     private static (object? result, TimeSpan elapsed) ExecuteWithTiming(string code)
     {
         var sw = Stopwatch.StartNew();
@@ -84,16 +143,5 @@ public class VMEdgePerformanceTests
         vm.Execute();
         sw.Stop();
         return (vm.GetGlobalVariable("result"), sw.Elapsed);
-    }
-
-    private static int GetIntValue(object? value)
-    {
-        return value switch
-        {
-            int i => i,
-            long l => (int)l,
-            IntLangValue ilv => ilv.Value,
-            _ => Convert.ToInt32(value)
-        };
     }
 }

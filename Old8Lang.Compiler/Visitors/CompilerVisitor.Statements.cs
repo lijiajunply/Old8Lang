@@ -10,6 +10,7 @@ using Old8Lang.Compiler;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Compiler.Helpers;
 using Old8Lang.Concurrency;
+using Old8Lang.Execution;
 using Old8Lang.ExternProviders;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.TypeSystem;
@@ -42,6 +43,15 @@ public partial class CompilerVisitor
         // 迁移自 BreakStatement.GenerateIl()
         if (local.BreakLabel.HasValue)
         {
+            // 语言 finally 处理器内不能 leave 出处理器：指向处理器外循环的 break
+            // 改写为完成标志，由 endfinally 之后的派发统一跳转（T19）。
+            if (local.IsInFinallyBlock && local.FinallyCompletionStack.Count > 0 &&
+                local.FinallyCompletionStack.Peek().OuterBreakTarget == local.BreakLabel.Value)
+            {
+                EmitFinallyLoopCompletion(2);
+                return null;
+            }
+
             // 从 try/catch 内部跳出必须用 leave（br 不能跨越受保护区域边界）
             ilGenerator.Emit(local.IsInProtectedRegion ? OpCodes.Leave : OpCodes.Br, local.BreakLabel.Value);
         }
@@ -61,6 +71,14 @@ public partial class CompilerVisitor
         // 迁移自 ContinueStatement.GenerateIl()
         if (local.ContinueLabel.HasValue)
         {
+            // 同 break：处理器内不能 leave，用完成标志交给 endfinally 之后的派发（T19）。
+            if (local.IsInFinallyBlock && local.FinallyCompletionStack.Count > 0 &&
+                local.FinallyCompletionStack.Peek().OuterContinueTarget == local.ContinueLabel.Value)
+            {
+                EmitFinallyLoopCompletion(3);
+                return null;
+            }
+
             ilGenerator.Emit(local.IsInProtectedRegion ? OpCodes.Leave : OpCodes.Br, local.ContinueLabel.Value);
         }
         else
@@ -69,6 +87,35 @@ public partial class CompilerVisitor
                 "continue语句只能在循环内部使用");
         }
         return null;
+    }
+
+    /// <summary>
+    /// 语言 finally 内 break(2)/continue(3) 指向处理器外的循环：记录循环完成类型并
+    /// 跳到 finally 体末尾，让 CLR 走合法的 endfinally（T19）。
+    /// </summary>
+    private void EmitFinallyLoopCompletion(int loopKind)
+    {
+        var context = local.FinallyCompletionStack.Peek();
+        ilGenerator.Emit(OpCodes.Ldc_I4, loopKind);
+        ilGenerator.Emit(OpCodes.Stloc, context.LoopKind);
+        EmitHandlerSafeCompletionTransfer(context);
+    }
+
+    /// <summary>
+    /// finally 处理器内设置完成标志后的转移：先离开处理器内的嵌套 try 构造
+    /// （leave 到它的结束标签，交由构造后的续传检查继续传递），
+    /// 直接位于处理器内时跳 finally 体末尾的完成标签。
+    /// </summary>
+    private void EmitHandlerSafeCompletionTransfer(LocalManager.FinallyCompletionContext context)
+    {
+        if (local.FinallyExitLabels.Count > 0)
+        {
+            ilGenerator.Emit(OpCodes.Leave, local.FinallyExitLabels.Peek());
+        }
+        else
+        {
+            ilGenerator.Emit(OpCodes.Br, context.EndLabel);
+        }
     }
 
     /// <summary>
@@ -365,14 +412,12 @@ public partial class CompilerVisitor
         }
 
         // 非字典类型，使用普通的IEnumerator处理
-        var enumerator = ilGenerator.DeclareLocal(typeof(IEnumerator));
         var current = ilGenerator.DeclareLocal(typeof(object));
 
         // 获取枚举器
         var getEnumeratorMethod = typeof(IEnumerable).GetMethod("GetEnumerator")!;
-        node.Expression.Accept(this);
-        ilGenerator.Emit(OpCodes.Callvirt, getEnumeratorMethod);
-        ilGenerator.Emit(OpCodes.Stloc, enumerator);
+        var moveNextMethod = typeof(IEnumerator).GetMethod("MoveNext")!;
+        var getCurrentMethod = typeof(IEnumerator).GetProperty("Current")!.GetGetMethod()!;
 
         // 定义循环标签
         var loopStart = ilGenerator.DefineLabel();
@@ -387,92 +432,127 @@ public partial class CompilerVisitor
         local.BreakLabel = loopEnd;
         local.ContinueLabel = continueLabel;
 
-        // 循环开始
-        ilGenerator.MarkLabel(loopStart);
-
-        // 调用MoveNext
-        var moveNextMethod = typeof(IEnumerator).GetMethod("MoveNext")!;
-        ilGenerator.Emit(OpCodes.Ldloc, enumerator);
-        ilGenerator.Emit(OpCodes.Callvirt, moveNextMethod);
-        ilGenerator.Emit(OpCodes.Brfalse, loopEnd);
-
-        // 获取当前元素
-        var currentProperty = typeof(IEnumerator).GetProperty("Current")!;
-        var getCurrentMethod = currentProperty.GetGetMethod()!;
-        ilGenerator.Emit(OpCodes.Ldloc, enumerator);
-        ilGenerator.Emit(OpCodes.Callvirt, getCurrentMethod);
-
-        // 尝试确定元素类型并进行类型转换
-        var exprType = node.Expression.Accept(new TypeInferenceVisitor(local));
-        if (exprType is not null)
+        var asyncStateMachine = local.AsyncStateMachineGenerator;
+        if (asyncStateMachine is not null)
         {
-            // 如果是数组类型
-            if (exprType.IsArray && exprType.GetElementType() == typeof(int))
-            {
-                ilGenerator.Emit(OpCodes.Unbox_Any, typeof(int));
-                ilGenerator.Emit(OpCodes.Box, typeof(int)); // 重新装箱以保持统一性
-            }
-            // 如果是泛型集合且元素类型是 int
-            else if (exprType.IsGenericType && exprType.GetGenericArguments().Length > 0
-                     && exprType.GetGenericArguments()[0] == typeof(int))
-            {
-                ilGenerator.Emit(OpCodes.Unbox_Any, typeof(int));
-                ilGenerator.Emit(OpCodes.Box, typeof(int)); // 重新装箱以保持统一性
-            }
+            // T17：枚举器必须跨 yield/await 存活，提升为状态机字段（CLR 局部槽在挂起恢复后丢失）。
+            var enumVarName = $"<>forin_enum_{_forInEnumSequence++}";
+            local.DefineVariable(ilGenerator, enumVarName, typeof(IEnumerator));
+            node.Expression.Accept(this);
+            ilGenerator.Emit(OpCodes.Callvirt, getEnumeratorMethod);
+            local.StoreVariable(ilGenerator, enumVarName, node.Position);
+
+            // T15：循环（含体内挂起点）包进 try/finally：正常耗尽、break、return 与异常都由 finally 释放枚举器；
+            // 挂起返回时状态字段非负，finally 守卫跳过释放，恢复后从区域派发继续循环。
+            asyncStateMachine.MarkProtectedRegionPreEntry(ilGenerator, node);
+            ilGenerator.BeginExceptionBlock();
+            asyncStateMachine.EnterProtectedRegion(ilGenerator, node);
+
+            // 循环开始
+            ilGenerator.MarkLabel(loopStart);
+
+            // 调用MoveNext
+            local.LoadVariable(ilGenerator, enumVarName, node.Position);
+            ilGenerator.Emit(OpCodes.Callvirt, moveNextMethod);
+            ilGenerator.Emit(OpCodes.Brfalse, loopEnd);
+
+            // 获取当前元素
+            local.LoadVariable(ilGenerator, enumVarName, node.Position);
+            ilGenerator.Emit(OpCodes.Callvirt, getCurrentMethod);
+            EmitForInElementConversion(node);
+            ilGenerator.Emit(OpCodes.Stloc, current);
+
+            EmitForInVariableBinding(node, current);
+
+            // 生成循环体
+            node.Body.Accept(this);
+
+            // 继续标签
+            ilGenerator.MarkLabel(continueLabel);
+
+            // 跳回循环开始
+            ilGenerator.Emit(OpCodes.Br, loopStart);
+
+            // 循环结束
+            ilGenerator.MarkLabel(loopEnd);
+
+            ilGenerator.BeginFinallyBlock();
+            var suspendedDisposeSkipLabel = ilGenerator.DefineLabel();
+            asyncStateMachine.EmitSuspendedFinallyGuard(ilGenerator, suspendedDisposeSkipLabel);
+            EmitDisposeEnumerator(() => local.LoadVariable(ilGenerator, enumVarName, node.Position));
+            ilGenerator.MarkLabel(suspendedDisposeSkipLabel);
+            ilGenerator.EndExceptionBlock();
         }
-
-        ilGenerator.Emit(OpCodes.Stloc, current);
-
-        // 处理标识符赋值；`_` 是弃元，不建立循环变量绑定。
-        if (node.Ids[0].IdName != "_")
+        else
         {
-            // 单个标识符直接赋值；多标识符时当前实现同样只绑定第一个。
-            // 在异步状态机中，需要定义变量并存储。
-            if (local.AsyncStateMachineGenerator != null)
-            {
-                local.DefineVariable(ilGenerator, node.Ids[0].IdName, typeof(object));
-                ilGenerator.Emit(OpCodes.Ldloc, current);
-                local.StoreVariable(ilGenerator, node.Ids[0].IdName, node.Position);
-            }
-            else
-            {
-                local.AddLocalVar(node.Ids[0].IdName, current);
-                local.EmitMarkDeletionFlagValid(ilGenerator, node.Ids[0].IdName);
+            var enumerator = ilGenerator.DeclareLocal(typeof(IEnumerator));
 
-                // 同名变量可能已被外层 lambda 的捕获单元接管：标识符读取优先走捕获槽位，
-                // 循环变量赋值必须写到同一存储，否则循环体读到的是捕获时的旧值。
-                if (local.TryGetSharedCapturedLocal(node.Ids[0].IdName, out _) ||
-                    local.TryGetCapturedLocal(node.Ids[0].IdName, out _))
+            // 获取枚举器
+            node.Expression.Accept(this);
+            ilGenerator.Emit(OpCodes.Callvirt, getEnumeratorMethod);
+            ilGenerator.Emit(OpCodes.Stloc, enumerator);
+
+            // 函数体的 return 平时直接 ret；包 try/finally 后必须经 leave 才能触发 finally。
+            // 顶层/异步回退编译已自带 ReturnLabel，直接复用；普通函数在此临时建立返回标签。
+            var previousReturnLabel = local.ReturnLabel;
+            Label? tempReturnLabel = null;
+            Label? afterReturnLabel = null;
+            if (previousReturnLabel is null && ContainsReturnStatement(node.Body))
+            {
+                tempReturnLabel = ilGenerator.DefineLabel();
+                afterReturnLabel = ilGenerator.DefineLabel();
+                local.ReturnLabel = tempReturnLabel.Value;
+            }
+
+            ilGenerator.BeginExceptionBlock();
+
+            // 循环开始
+            ilGenerator.MarkLabel(loopStart);
+
+            // 调用MoveNext
+            ilGenerator.Emit(OpCodes.Ldloc, enumerator);
+            ilGenerator.Emit(OpCodes.Callvirt, moveNextMethod);
+            ilGenerator.Emit(OpCodes.Brfalse, loopEnd);
+
+            // 获取当前元素
+            ilGenerator.Emit(OpCodes.Ldloc, enumerator);
+            ilGenerator.Emit(OpCodes.Callvirt, getCurrentMethod);
+            EmitForInElementConversion(node);
+            ilGenerator.Emit(OpCodes.Stloc, current);
+
+            EmitForInVariableBinding(node, current);
+
+            // 生成循环体
+            node.Body.Accept(this);
+
+            // 继续标签
+            ilGenerator.MarkLabel(continueLabel);
+
+            // 跳回循环开始
+            ilGenerator.Emit(OpCodes.Br, loopStart);
+
+            // 循环结束
+            ilGenerator.MarkLabel(loopEnd);
+
+            // 若枚举器实现了 IDisposable（如同步生成器 IlSyncGenerator），
+            // 正常耗尽、break、return 与异常都经 finally 释放以触发 finally/using 清理
+            ilGenerator.BeginFinallyBlock();
+            EmitDisposeEnumerator(() => ilGenerator.Emit(OpCodes.Ldloc, enumerator));
+            ilGenerator.EndExceptionBlock();
+
+            if (tempReturnLabel is not null)
+            {
+                ilGenerator.Emit(OpCodes.Br, afterReturnLabel!.Value);
+                ilGenerator.MarkLabel(tempReturnLabel.Value);
+                if (local.ReturnValueLocal is not null)
                 {
-                    ilGenerator.Emit(OpCodes.Ldloc, current);
-                    EmitDestructuredStore(node.Ids[0].IdName, typeof(object));
+                    ilGenerator.Emit(OpCodes.Ldloc, local.ReturnValueLocal);
                 }
+                ilGenerator.Emit(OpCodes.Ret);
+                ilGenerator.MarkLabel(afterReturnLabel!.Value);
+                local.ReturnLabel = previousReturnLabel;
             }
         }
-
-        // 生成循环体
-        node.Body.Accept(this);
-
-        // 继续标签
-        ilGenerator.MarkLabel(continueLabel);
-
-        // 跳回循环开始
-        ilGenerator.Emit(OpCodes.Br, loopStart);
-
-        // 循环结束
-        ilGenerator.MarkLabel(loopEnd);
-
-        // 若枚举器实现了 IDisposable（如同步生成器 IlSyncGenerator），在循环退出（含 break）时释放以触发 finally/using 清理
-        var disposeDoneLabel = ilGenerator.DefineLabel();
-        var disposableLocal = ilGenerator.DeclareLocal(typeof(IDisposable));
-        ilGenerator.Emit(OpCodes.Ldloc, enumerator);
-        ilGenerator.Emit(OpCodes.Isinst, typeof(IDisposable));
-        ilGenerator.Emit(OpCodes.Stloc, disposableLocal);
-        ilGenerator.Emit(OpCodes.Ldloc, disposableLocal);
-        ilGenerator.Emit(OpCodes.Brfalse, disposeDoneLabel);
-        ilGenerator.Emit(OpCodes.Ldloc, disposableLocal);
-        ilGenerator.Emit(OpCodes.Callvirt, typeof(IDisposable).GetMethod(nameof(IDisposable.Dispose))!);
-        ilGenerator.MarkLabel(disposeDoneLabel);
 
         // 恢复之前的break和continue标签
         local.BreakLabel = oldBreakLabel;
@@ -480,6 +560,159 @@ public partial class CompilerVisitor
     
     
         return null;
+    }
+
+    /// <summary>
+    /// 同一方法内多个同步 for-in 的状态机字段编号。
+    /// </summary>
+    private int _forInEnumSequence;
+
+    /// <summary>
+    /// for-in 元素类型适配（int 数组/泛型集合先拆箱再装箱以保持统一性）。
+    /// </summary>
+    private void EmitForInElementConversion(ForInStatement node)
+    {
+        var exprType = node.Expression.Accept(new TypeInferenceVisitor(local));
+        if (exprType is null) return;
+
+        if (exprType.IsArray && exprType.GetElementType() == typeof(int))
+        {
+            ilGenerator.Emit(OpCodes.Unbox_Any, typeof(int));
+            ilGenerator.Emit(OpCodes.Box, typeof(int)); // 重新装箱以保持统一性
+        }
+        else if (exprType.IsGenericType && exprType.GetGenericArguments().Length > 0 &&
+                 exprType.GetGenericArguments()[0] == typeof(int))
+        {
+            ilGenerator.Emit(OpCodes.Unbox_Any, typeof(int));
+            ilGenerator.Emit(OpCodes.Box, typeof(int)); // 重新装箱以保持统一性
+        }
+    }
+
+    /// <summary>
+    /// for-in 循环变量绑定（`_` 是弃元，不建立绑定）。
+    /// </summary>
+    private void EmitForInVariableBinding(ForInStatement node, LocalBuilder current)
+    {
+        if (node.Ids[0].IdName == "_")
+        {
+            return;
+        }
+
+        // 单个标识符直接赋值；多标识符时当前实现同样只绑定第一个。
+        if (local.AsyncStateMachineGenerator != null)
+        {
+            local.DefineVariable(ilGenerator, node.Ids[0].IdName, typeof(object));
+            ilGenerator.Emit(OpCodes.Ldloc, current);
+            local.StoreVariable(ilGenerator, node.Ids[0].IdName, node.Position);
+            return;
+        }
+
+        local.AddLocalVar(node.Ids[0].IdName, current);
+        local.EmitMarkDeletionFlagValid(ilGenerator, node.Ids[0].IdName);
+
+        // 同名变量可能已被外层 lambda 的捕获单元接管：标识符读取优先走捕获槽位，
+        // 循环变量赋值必须写到同一存储，否则循环体读到的是捕获时的旧值。
+        if (local.TryGetSharedCapturedLocal(node.Ids[0].IdName, out _) ||
+            local.TryGetCapturedLocal(node.Ids[0].IdName, out _))
+        {
+            ilGenerator.Emit(OpCodes.Ldloc, current);
+            EmitDestructuredStore(node.Ids[0].IdName, typeof(object));
+        }
+    }
+
+    /// <summary>
+    /// 释放枚举器（仅当它实现 IDisposable，如同步生成器 IlSyncGenerator）。
+    /// <paramref name="loadEnumerator"/> 负责发射加载枚举器的指令。
+    /// </summary>
+    private void EmitDisposeEnumerator(Action loadEnumerator)
+    {
+        var disposeDoneLabel = ilGenerator.DefineLabel();
+        var disposableLocal = ilGenerator.DeclareLocal(typeof(IDisposable));
+        loadEnumerator();
+        ilGenerator.Emit(OpCodes.Isinst, typeof(IDisposable));
+        ilGenerator.Emit(OpCodes.Stloc, disposableLocal);
+        ilGenerator.Emit(OpCodes.Ldloc, disposableLocal);
+        ilGenerator.Emit(OpCodes.Brfalse, disposeDoneLabel);
+        ilGenerator.Emit(OpCodes.Ldloc, disposableLocal);
+        ilGenerator.Emit(OpCodes.Callvirt, typeof(IDisposable).GetMethod(nameof(IDisposable.Dispose))!);
+        ilGenerator.MarkLabel(disposeDoneLabel);
+    }
+
+    /// <summary>
+    /// 对象解构把栈顶字段值写入目标绑定：捕获槽按槽位写入、已有局部/字段/形参按原类型还原、
+    /// 新变量按 object 声明。逐项赋值，中途失败时已完成的绑定保留。
+    /// </summary>
+    private void EmitDestructuredObjectFieldStore(string aliasName, SourcePosition position)
+    {
+        var valueLocal = ilGenerator.DeclareLocal(typeof(object));
+        ilGenerator.Emit(OpCodes.Stloc, valueLocal);
+
+        if (local.TryGetSharedCapturedLocal(aliasName, out var sharedCaptured))
+        {
+            local.EmitLoadSharedCaptureCell(ilGenerator, sharedCaptured);
+            ilGenerator.Emit(OpCodes.Ldc_I4_0);
+            ilGenerator.Emit(OpCodes.Ldloc, valueLocal);
+            ilGenerator.Emit(OpCodes.Stelem_Ref);
+            local.EmitMarkDeletionFlagValid(ilGenerator, aliasName);
+            return;
+        }
+
+        if (local.TryGetCapturedLocal(aliasName, out var captured))
+        {
+            if (captured.DirectField is { } directField)
+            {
+                ilGenerator.Emit(OpCodes.Ldarg_0);
+                ilGenerator.Emit(OpCodes.Ldloc, valueLocal);
+                IlTypeCoercion.Emit(ilGenerator, typeof(object), directField.FieldType);
+                ilGenerator.Emit(OpCodes.Stfld, directField);
+            }
+            else
+            {
+                local.EmitLoadCapturedStoreTarget(ilGenerator, captured);
+                ilGenerator.Emit(OpCodes.Ldloc, valueLocal);
+                ilGenerator.Emit(OpCodes.Stelem_Ref);
+            }
+
+            local.EmitMarkDeletionFlagValid(ilGenerator, aliasName);
+            return;
+        }
+
+        if (!local.LocalVar.ContainsKey(aliasName) && !local.ArgumentIndices.ContainsKey(aliasName) &&
+            local.FieldVar.TryGetValue(aliasName, out var fieldInfo))
+        {
+            ilGenerator.Emit(OpCodes.Ldarg_0);
+            ilGenerator.Emit(OpCodes.Ldloc, valueLocal);
+            IlTypeCoercion.Emit(ilGenerator, typeof(object), fieldInfo.FieldType);
+            ilGenerator.Emit(OpCodes.Stfld, fieldInfo);
+            return;
+        }
+
+        if (local.ArgumentIndices.TryGetValue(aliasName, out var argIndex))
+        {
+            var parameterType = local.GetVarType(aliasName) ?? typeof(object);
+            ilGenerator.Emit(OpCodes.Ldloc, valueLocal);
+            IlTypeCoercion.Emit(ilGenerator, typeof(object), parameterType);
+            if (argIndex <= 255) ilGenerator.Emit(OpCodes.Starg_S, (byte)argIndex);
+            else ilGenerator.Emit(OpCodes.Starg, argIndex);
+            local.EmitMarkDeletionFlagValid(ilGenerator, aliasName);
+            return;
+        }
+
+        var existingLocal = local.AsyncStateMachineGenerator is null ? local.GetLocalVar(aliasName) : null;
+        var targetType = existingLocal?.LocalType ?? local.GetVarType(aliasName);
+        if (targetType is not null && targetType != typeof(object) && targetType != typeof(void))
+        {
+            ilGenerator.Emit(OpCodes.Ldloc, valueLocal);
+            IlTypeCoercion.Emit(ilGenerator, typeof(object), targetType);
+            local.StoreVariable(ilGenerator, aliasName, position);
+            local.EmitMarkDeletionFlagValid(ilGenerator, aliasName);
+            return;
+        }
+
+        local.DefineVariable(ilGenerator, aliasName, typeof(object));
+        ilGenerator.Emit(OpCodes.Ldloc, valueLocal);
+        local.StoreVariable(ilGenerator, aliasName, position);
+        local.EmitMarkDeletionFlagValid(ilGenerator, aliasName);
     }
 
     /// <summary>
@@ -622,6 +855,12 @@ public partial class CompilerVisitor
             local.ReportError($"不能删除只读变量 '{name}'", node.Position);
         }
 
+        // 锁定保护（T10）：同一编译单元里 lock() 登记过的绑定不可 del
+        if (local.IsLockedName(name))
+        {
+            local.ReportError($"不能删除被锁定的变量 '{name}'", node.Position);
+        }
+
         // 异步／生成器状态机：字段跨挂起点保存，清空旧值并翻转有效性字段。
         if (local.AsyncStateMachineGenerator is { } asyncState &&
             asyncState.GetVariableType(name) is not null)
@@ -701,6 +940,12 @@ public partial class CompilerVisitor
         if (local.Globals is { } globals &&
             (globals.IsSlot(name) || (!local.IsTopLevelScope && globals.IsGlobal(name))))
         {
+            // 全局槽位被 lock() 锁定时，函数体里的 del 同样被拒绝（T10）
+            if (globals.LockedNames.Contains(name))
+            {
+                local.ReportError($"不能删除被锁定的变量 '{name}'", node.Position);
+            }
+
             globals.Promote(name);
             if (local.IsPersistedAssemblyMode && local.PersistedTypeBuilder is not null)
             {
@@ -881,6 +1126,54 @@ public partial class CompilerVisitor
 
         if (node.Id is not null && !string.IsNullOrEmpty(node.Id.IdName))
         {
+            // const 变量重赋值：给出专门的只读诊断，不能静默写入。
+            // 右值先求值，保持与解释器「先求值、后报错」的顺序。
+            if (local.IsReadonlyName(node.Id.IdName) &&
+                !DeletionAnalysis.IsConstAnnotation(node.Id.AssumptionType))
+            {
+                node.Value.Accept(this);
+                var readonlyValueType = node.Value.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
+                if (readonlyValueType != typeof(void))
+                {
+                    ilGenerator.Emit(OpCodes.Pop);
+                }
+
+                ilGenerator.Emit(OpCodes.Ldstr, IlTypeErrors.TypeName(readonlyValueType));
+                ilGenerator.Emit(OpCodes.Ldstr, node.Id.IdName);
+                ilGenerator.Emit(OpCodes.Call,
+                    typeof(IlTypeErrors).GetMethod(nameof(IlTypeErrors.ThrowReadonlyAssignment))!);
+                ilGenerator.Emit(OpCodes.Pop);
+                return null;
+            }
+
+            // 非可空值类型显式赋 null：与解释器/VM 一致，运行期抛 TYPE_ERROR。
+            // 注解本身是静态信息，无需先求值右值（null 字面量没有副作用）。
+            if (!string.IsNullOrEmpty(node.Id.AssumptionType) &&
+                node.Value is NullLangValue or ScalarLiteralExpression { Kind: LiteralKind.Null })
+            {
+                var declaredType = node.Id.Accept(new TypeInferenceVisitor(local));
+                var declaredAnnotation = node.Id.AssumptionType.Trim();
+                if (declaredType is { IsValueType: true } &&
+                    Nullable.GetUnderlyingType(declaredType) is null &&
+                    !declaredAnnotation.EndsWith('?') &&
+                    !declaredAnnotation.Contains('|') &&
+                    !declaredAnnotation.Contains('&'))
+                {
+                    ilGenerator.Emit(OpCodes.Ldstr, IlTypeErrors.TypeName(declaredType));
+                    ilGenerator.Emit(OpCodes.Ldstr, "null");
+                    ilGenerator.Emit(OpCodes.Ldstr, node.Id.IdName);
+                    ilGenerator.Emit(OpCodes.Call,
+                        typeof(IlTypeErrors).GetMethod(nameof(IlTypeErrors.ThrowAssignmentMismatch))!);
+                    ilGenerator.Emit(OpCodes.Pop);
+
+                    // 运行期必然抛错；声明占位局部变量，保证后续读取仍能通过编译。
+                    var fallbackLocal = ilGenerator.DeclareLocal(declaredType);
+                    local.AddLocalVar(node.Id.IdName, fallbackLocal);
+                    local.LocalVarTypes[node.Id.IdName] = declaredType;
+                    return null;
+                }
+            }
+
             // 如果有类型注解,进行编译时类型检查
             if (!string.IsNullOrEmpty(node.Id.AssumptionType))
             {
@@ -909,7 +1202,11 @@ public partial class CompilerVisitor
                     annotatedType != typeof(object) && assignedType != typeof(object) &&
                     !IsTypeCompatibleForAssignment(annotatedType, assignedType))
                 {
-                    ilGenerator.Emit(OpCodes.Ldstr, IlTypeErrors.TypeName(annotatedType));
+                    // 报错信息优先使用源码注解原文（如 int?），与解释器可观察诊断一致。
+                    var expectedTypeName = string.IsNullOrWhiteSpace(node.Id.AssumptionType)
+                        ? IlTypeErrors.TypeName(annotatedType)
+                        : node.Id.AssumptionType.Trim();
+                    ilGenerator.Emit(OpCodes.Ldstr, expectedTypeName);
                     ilGenerator.Emit(OpCodes.Ldstr, IlTypeErrors.TypeName(assignedType));
                     ilGenerator.Emit(OpCodes.Ldstr, node.Id.IdName);
                     ilGenerator.Emit(OpCodes.Call,
@@ -1002,7 +1299,7 @@ public partial class CompilerVisitor
             else
             {
                 // 普通变量赋值: name <- value
-                EmitSetValueToIl(node.Value, node.Id.IdName);
+                EmitSetValueToIl(node.Value, node.Id.IdName, node.Id.AssumptionType);
             }
         }
         else if (node.LeftExpression is not null)
@@ -1085,21 +1382,12 @@ public partial class CompilerVisitor
                             aliasName = propStrTrimmed;
                         }
 
-                        // 加载对象
+                        // 加载对象与字段名，经 Runtime 统一入口按解释器基线读取实例字段
                         ilGenerator.Emit(OpCodes.Ldloc, objLocal);
-
-                        // 获取属性值（假设是AnyLangValue类型，有Result字典）
-                        // 这里简化处理，直接调用反射获取属性值
-                        var getPropertyMethod = typeof(AnyLangValue).GetMethod("GetPropertyValue",
-                                                    BindingFlags.Public | BindingFlags.Instance) ??
-                                                throw new InvalidOperationError(node,
-                                                    "AnyLangValue类型缺少GetPropertyValue方法");
-
-                        // 加载属性名
                         ilGenerator.Emit(OpCodes.Ldstr, propName);
-
-                        // 调用GetPropertyValue方法
-                        ilGenerator.Emit(OpCodes.Callvirt, getPropertyMethod);
+                        ilGenerator.Emit(OpCodes.Call,
+                            typeof(ObjectDestructuringRuntime).GetMethod(
+                                nameof(ObjectDestructuringRuntime.GetField))!);
 
                         // 显式别名 `_` 是弃元：属性读取仍然执行，只丢弃结果。
                         if (propStrTrimmed.Contains(":") && aliasName == "_")
@@ -1108,10 +1396,7 @@ public partial class CompilerVisitor
                             continue;
                         }
 
-                        // 将属性值赋值给对应的变量
-                        local.DefineVariable(ilGenerator, aliasName, typeof(object));
-                        local.StoreVariable(ilGenerator, aliasName, node.Position);
-                        local.EmitMarkDeletionFlagValid(ilGenerator, aliasName);
+                        EmitDestructuredObjectFieldStore(aliasName, node.Position);
                     }
 
                     return null;
@@ -1519,6 +1804,12 @@ public partial class CompilerVisitor
                     {
                         ilGenerator.Emit(OpCodes.Stloc, target);
                     }
+                    else if (local.ArgumentIndices.TryGetValue(listItem.ListId.IdName, out var argumentIndex))
+                    {
+                        // 形参不是局部槽：空列表提升为字典时 SetObjectItem 会返回新集合，
+                        // 必须写回参数槽，函数内后续读取才能看到提升后的对象。
+                        ilGenerator.Emit(OpCodes.Starg, argumentIndex);
+                    }
                     else if (local.Globals is { } globals && globals.IsSlot(listItem.ListId.IdName))
                     {
                         Old8Lang.Compiler.Persistence.PersistedAssemblyHelper.EmitStoreGlobal(
@@ -1773,8 +2064,14 @@ public partial class CompilerVisitor
     public object? VisitReturnStatement(ReturnStatement node)
     {
 
-        // 检查是否在finally块中使用了return语句，这在.NET IL中是不允许的
-        if (local.IsInFinallyBlock)
+        // 检查是否在finally块中使用了return语句，这在.NET IL中是不允许的。
+        // 语言 try-finally 的 finally 体（有完成状态上下文）例外：改写为完成标志，
+        // 由 endfinally 之后的派发执行真正的返回（T19）。defer 的 finally 与
+        // 异步 finally 没有上下文，仍按原规则拒绝。
+        var inLanguageFinally = local.IsInFinallyBlock &&
+                                local.FinallyCompletionStack.Count > 0 &&
+                                local.ReturnLabel is not null;
+        if (local.IsInFinallyBlock && !inLanguageFinally)
         {
             throw new CompilerException("在finally块中不允许使用return语句", node.Position);
         }
@@ -1890,8 +2187,20 @@ public partial class CompilerVisitor
                 // 否则 Leave 指令会因为堆栈非空而导致无效 IL
                 ilGenerator.Emit(OpCodes.Pop);
             }
-            // 使用Leave指令退出try块，跳转到函数结束标签
-            ilGenerator.Emit(OpCodes.Leave, local.ReturnLabel.Value);
+            // 语言 finally 内不能 leave 出处理器：设置返回完成标志并跳到 finally 体末尾，
+            // 由 endfinally 之后的派发执行 Leave ReturnLabel（T19）。
+            if (inLanguageFinally)
+            {
+                var finallyContext = local.FinallyCompletionStack.Peek();
+                ilGenerator.Emit(OpCodes.Ldc_I4_1);
+                ilGenerator.Emit(OpCodes.Stloc, finallyContext.ReturnFlag);
+                EmitHandlerSafeCompletionTransfer(finallyContext);
+            }
+            else
+            {
+                // 使用Leave指令退出try块，跳转到函数结束标签
+                ilGenerator.Emit(OpCodes.Leave, local.ReturnLabel.Value);
+            }
         }
         else
         {

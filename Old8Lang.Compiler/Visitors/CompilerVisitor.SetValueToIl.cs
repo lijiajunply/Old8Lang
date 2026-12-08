@@ -3,6 +3,7 @@ using System.Reflection.Emit;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Generators;
 using Old8Lang.AST.Expression.Value;
+using Old8Lang.AST.Statement;
 using Old8Lang.Compiler;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Compiler.Helpers;
@@ -20,7 +21,7 @@ public partial class CompilerVisitor
     /// <summary>
     /// 将表达式求值结果写入指定变量、参数、字段或闭包捕获槽。
     /// </summary>
-    internal void EmitSetValueToIl(LangExpression expression, string idName)
+    internal void EmitSetValueToIl(LangExpression expression, string idName, string? annotation = null)
     {
         switch (expression)
         {
@@ -63,11 +64,11 @@ public partial class CompilerVisitor
                 return;
             }
             case Operation operation:
-                EmitOperationSetValueToIl(operation, idName);
+                EmitOperationSetValueToIl(operation, idName, annotation);
                 ForgetDelegateSignature(idName);
                 return;
             default:
-                EmitDefaultSetValueToIl(expression, idName);
+                EmitDefaultSetValueToIl(expression, idName, annotation);
                 ForgetDelegateSignature(idName);
                 return;
         }
@@ -126,7 +127,7 @@ public partial class CompilerVisitor
         return slotType;
     }
 
-    private void EmitDefaultSetValueToIl(LangExpression expression, string idName)
+    private void EmitDefaultSetValueToIl(LangExpression expression, string idName, string? annotation = null)
     {
         if (local.TryGetSharedCapturedLocal(idName, out var sharedCaptured))
         {
@@ -229,6 +230,9 @@ public partial class CompilerVisitor
             }
 
             expression.Accept(this);
+            // 形参槽位可能因可空值类型注解而降级为 object：值类型实参必须先装箱，
+            // 否则会把 int 位模式直接写进引用槽。
+            IlTypeCoercion.Emit(ilGenerator, argValueType, targetType);
 
             if (argIndex <= 255) ilGenerator.Emit(OpCodes.Starg_S, (byte)argIndex);
             else ilGenerator.Emit(OpCodes.Starg, argIndex);
@@ -239,6 +243,14 @@ public partial class CompilerVisitor
         // 3. 局部变量赋值处理
         var exprType = expression.Accept(new TypeInferenceVisitor(local)) ?? typeof(int);
         var valueType = exprType;
+
+        // 可空值类型注解（int? / bool? 等）没有 CLR 载体：局部槽位用 object 承载 null 与装箱值，
+        // 与全局槽位、形参和返回值的物理表示一致。
+        var annotatedStorageType = IlReturnTypeHelper.ResolveStorage(valueType, annotation);
+        if (annotatedStorageType != valueType)
+        {
+            valueType = annotatedStorageType;
+        }
 
         // catch 块会把捕获的异常赋给外层变量（类型可能与初始值不同，包括值类型变量）。
         // 这类变量的槽位一律用 object 承载：否则 catch 处的赋值会在编译期换掉槽位，
@@ -398,7 +410,7 @@ public partial class CompilerVisitor
         return true;
     }
 
-    private void EmitOperationSetValueToIl(Operation operation, string idName)
+    private void EmitOperationSetValueToIl(Operation operation, string idName, string? annotation = null)
     {
         if (local.TryGetSharedCapturedLocal(idName, out var sharedCaptured))
         {
@@ -522,6 +534,7 @@ public partial class CompilerVisitor
         else
         {
             var slotType = local.CatchAssignedVariables.Contains(idName) ? typeof(object) : type;
+            slotType = IlReturnTypeHelper.ResolveStorage(slotType, annotation);
             if (slotType == typeof(object) && type.IsValueType)
             {
                 ilGenerator.Emit(OpCodes.Box, type);

@@ -1,0 +1,52 @@
+// G3 扩展：真实挂起点、闭包逃逸、形参捕获与多次调用
+async func inner() -> int {
+    Sleep(20)
+    return 7
+}
+
+// 闭包在 await 前创建，写回在恢复后生效
+async func beforeAwait() -> int {
+    v:int <- 1
+    bump <- () -> { v <- 42 }
+    t <- inner()
+    r <- await t
+    bump()
+    return (v ?? 0) + r
+}
+
+// 闭包在 await 后创建并写回
+async func afterAwait() -> int {
+    v:int <- 1
+    t <- inner()
+    r <- await t
+    bump <- () -> { v <- 40 }
+    bump()
+    return (v ?? 0) + r
+}
+
+// 形参被闭包捕获并多次写回
+async func paramCase(n:int) -> int {
+    bump <- () -> { n <- n + 1 }
+    t <- inner()
+    r <- await t
+    bump()
+    bump()
+    return (n ?? 0) + r
+}
+
+// 闭包逃逸出 async：共享单元必须存活
+async func makeCounter() -> function {
+    v:int <- 10
+    return () -> {
+        v <- v + 1
+        return v
+    }
+}
+
+PrintLine(await beforeAwait())
+PrintLine(await beforeAwait())
+PrintLine(await afterAwait())
+PrintLine(await paramCase(5))
+c <- await makeCounter()
+PrintLine(c())
+PrintLine(c())

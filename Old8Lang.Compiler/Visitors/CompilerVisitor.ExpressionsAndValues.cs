@@ -1,3 +1,4 @@
+using System.Collections;
 using Old8Lang.Syntax;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.AnyValues;
@@ -441,7 +442,11 @@ public partial class CompilerVisitor
         // 我们创建一个委托，当调用时会返回一个IAsyncEnumerable<object>
         
         // 1. 确定参数类型和返回类型
-        var parameterTypes = node.AsyncFunc.Ids?.Select(item => item.Accept(new TypeInferenceVisitor(local))).ToArray() ?? Array.Empty<Type>();
+        var parameterTypes = node.AsyncFunc.Ids?.Select(item =>
+        {
+            var resolved = item.Accept(new TypeInferenceVisitor(local));
+            return resolved is null ? typeof(object) : IlReturnTypeHelper.ResolveStorage(resolved, item.AssumptionType);
+        }).ToArray() ?? Array.Empty<Type>();
         var returnType = typeof(IAsyncEnumerable<object>);
 
         // 2. 创建 DynamicMethod
@@ -943,6 +948,10 @@ public partial class CompilerVisitor
             }
         }
 
+        // 词法用户绑定优先于同名内置函数（T16）：已有用户函数/局部委托/类/泛型函数
+        // 等绑定时，调用按用户绑定编译，不再回落到全局函数注册表。
+        var hasUserBinding = node.HasUserBinding(local);
+
         // 命名实参统一交给解释器语义执行：编译后的委托按位置调用，
         // 这里由 IlRuntimeFunctions.InvokeInstance 重建 Instance，
         // 完成命名重排/默认值/重复参数等校验（与解释器一致）。
@@ -1012,7 +1021,7 @@ public partial class CompilerVisitor
 
             // 已注册全局函数的命名实参：按参数名重排后直接生成原生 IL，
             // 不回退到解释器（回退会把原生集合变成解释器值副本，容量提示等状态随之丢失）。
-            if (TryEmitNamedGlobalFunctionCall(node, ilGenerator, local, out var namedGlobalReturnType))
+            if (!hasUserBinding && TryEmitNamedGlobalFunctionCall(node, ilGenerator, local, out var namedGlobalReturnType))
             {
                 return namedGlobalReturnType;
             }
@@ -1022,7 +1031,7 @@ public partial class CompilerVisitor
         }
 
         // 首先尝试通过全局函数注册器生成 IL 代码
-        if (node.TryGenerateGlobalFunctionIl(ilGenerator, local))
+        if (!hasUserBinding && node.TryGenerateGlobalFunctionIl(ilGenerator, local))
         {
             return null;
         }
@@ -1950,15 +1959,113 @@ public partial class CompilerVisitor
 
     public object? VisitListComprehension(ListComprehension node)
     {
-
-        // 为列表推导式创建一个空的List<object>实例
-        // 这是一个简化的实现，实际的列表推导式IL生成需要更复杂的逻辑
+        // 立即求值并收集为 List<object>（与列表字面量一致：动态列表异构、统一装箱）。
         var listType = typeof(List<object>);
         var listConstructor = listType.GetConstructor(Type.EmptyTypes)!;
         ilGenerator.Emit(OpCodes.Newobj, listConstructor);
+        var resultLocal = ilGenerator.DeclareLocal(listType);
+        ilGenerator.Emit(OpCodes.Stloc, resultLocal);
 
+        EmitComprehensionLevel(node, resultLocal);
+
+        // 推导式整体的值就是收集到的列表
+        ilGenerator.Emit(OpCodes.Ldloc, resultLocal);
         return null;
-    
+    }
+
+    /// <summary>
+    /// 列表推导式一层 for 子句的 IL：内联枚举循环 + 条件筛选 + 递归嵌套来源。
+    /// 不包 try/finally：推导式可能作为调用实参在非空求值栈上展开，
+    /// 而受保护区域入口要求空栈；解释器与 VM 的推导式同样不在投影异常时释放枚举器。
+    /// </summary>
+    private void EmitComprehensionLevel(ListComprehension level, LocalBuilder resultLocal)
+    {
+        var iterableType = level.Iterable.Accept(new TypeInferenceVisitor(local));
+        var enumerator = ilGenerator.DeclareLocal(typeof(IEnumerator));
+
+        level.Iterable.Accept(this);
+        ilGenerator.Emit(OpCodes.Callvirt, typeof(IEnumerable).GetMethod(nameof(IEnumerable.GetEnumerator))!);
+        ilGenerator.Emit(OpCodes.Stloc, enumerator);
+
+        var loopStart = ilGenerator.DefineLabel();
+        var loopEnd = ilGenerator.DefineLabel();
+        var continueLabel = ilGenerator.DefineLabel();
+
+        ilGenerator.MarkLabel(loopStart);
+        ilGenerator.Emit(OpCodes.Ldloc, enumerator);
+        ilGenerator.Emit(OpCodes.Callvirt, typeof(IEnumerator).GetMethod(nameof(IEnumerator.MoveNext))!);
+        ilGenerator.Emit(OpCodes.Brfalse, loopEnd);
+
+        ilGenerator.Emit(OpCodes.Ldloc, enumerator);
+        ilGenerator.Emit(OpCodes.Callvirt,
+            typeof(IEnumerator).GetProperty(nameof(IEnumerator.Current))!.GetGetMethod()!);
+        EmitComprehensionElementConversion(iterableType);
+
+        var variableName = level.Variable.IdName;
+        if (variableName == "_")
+        {
+            ilGenerator.Emit(OpCodes.Pop);
+        }
+        else
+        {
+            EmitDestructuredStore(variableName, typeof(object));
+        }
+
+        if (level.Condition is not null)
+        {
+            level.Condition.Accept(this);
+            ilGenerator.Emit(OpCodes.Brfalse, continueLabel);
+        }
+
+        if (level.NestedLoops is { Count: > 0 })
+        {
+            foreach (var nested in level.NestedLoops)
+            {
+                EmitComprehensionLevel(nested, resultLocal);
+            }
+        }
+        else
+        {
+            ilGenerator.Emit(OpCodes.Ldloc, resultLocal);
+            level.Expression.Accept(this);
+            var expressionType = level.Expression.Accept(new TypeInferenceVisitor(local));
+            if (expressionType is { IsValueType: true })
+            {
+                ilGenerator.Emit(OpCodes.Box, expressionType);
+            }
+
+            ilGenerator.Emit(OpCodes.Callvirt, typeof(List<object>).GetMethod(nameof(List<object>.Add))!);
+        }
+
+        ilGenerator.MarkLabel(continueLabel);
+        ilGenerator.Emit(OpCodes.Br, loopStart);
+
+        ilGenerator.MarkLabel(loopEnd);
+    }
+
+    /// <summary>
+    /// 推导式来源元素适配（int 数组/泛型集合经非泛型 Current 装箱后的拆箱回装箱）。
+    /// </summary>
+    private void EmitComprehensionElementConversion(Type? sourceType)
+    {
+        if (sourceType is null) return;
+
+        if (sourceType.IsArray && sourceType.GetElementType() == typeof(int))
+        {
+            ilGenerator.Emit(OpCodes.Unbox_Any, typeof(int));
+            ilGenerator.Emit(OpCodes.Box, typeof(int));
+        }
+        else if (sourceType.IsGenericType && sourceType.GetGenericArguments().Length > 0 &&
+                 sourceType.GetGenericArguments()[0] == typeof(int))
+        {
+            ilGenerator.Emit(OpCodes.Unbox_Any, typeof(int));
+            ilGenerator.Emit(OpCodes.Box, typeof(int));
+        }
+        else if (sourceType == typeof(string))
+        {
+            // string 的非泛型枚举 Current 得到装箱 char；转成单字符 string 以对齐解释器语义
+            ilGenerator.Emit(OpCodes.Callvirt, typeof(object).GetMethod(nameof(ToString))!);
+        }
     }
 
     /// <summary>

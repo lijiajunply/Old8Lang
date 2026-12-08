@@ -186,6 +186,16 @@ public class BytecodeCompiler : IBytecodeCompiler
         // 第一阶段：预处理，扫描所有顶层变量声明（全局变量）
         PreprocessGlobalVariables(ast);
 
+        // 顶层 lock(全局标识符) 的锁定标记提前登记（T10）：函数体先于顶层语句编译，
+        // 顺序登记会漏掉函数体里对同名全局的 del 检查。
+        foreach (var lockedName in LockedBindingAnalysis.CollectTopLevelLockedNames(ast))
+        {
+            if (IsGlobalVariable(lockedName))
+            {
+                _lockedGlobals.Add(lockedName);
+            }
+        }
+
         // 第二阶段：预处理，注册所有类定义
         PreprocessClassDefinitions(ast);
 
@@ -818,6 +828,30 @@ public class BytecodeCompiler : IBytecodeCompiler
         return _scopes.Peek().HasLocal(name);
     }
 
+    /// <summary>全局绑定被 lock() 锁定的名字（T10）：全局槽位跨函数共享，标记随编译单元存活。</summary>
+    private readonly HashSet<string> _lockedGlobals = new(StringComparer.Ordinal);
+
+    /// <summary>在当前最近绑定所在作用域登记锁定标记（T10）。</summary>
+    public void MarkLockedVariable(string name)
+    {
+        if (_scopes.Peek().TryGetBindingScope(name, out var bindingScope))
+        {
+            bindingScope.MarkLockedHere(name);
+            return;
+        }
+
+        // 非局部绑定（全局变量）：函数体编译使用独立作用域链，标记放在编译单元级
+        _lockedGlobals.Add(name);
+    }
+
+    /// <summary>最近绑定是否带锁定标记（T10）；局部组合同名遮蔽互不影响。</summary>
+    public bool IsLockedVariable(string name)
+    {
+        return _scopes.Peek().TryGetBindingScope(name, out var bindingScope)
+            ? bindingScope.IsLockedHere(name)
+            : _lockedGlobals.Contains(name);
+    }
+
     public int GetLocalIndex(string name)
     {
         return _scopes.Peek().GetLocalIndex(name);
@@ -1331,6 +1365,7 @@ public class BytecodeCompiler : IBytecodeCompiler
     {
         private readonly Dictionary<string, int> _locals = new();
         private readonly Dictionary<string, string> _localTypes = new();
+        private readonly HashSet<string> _lockedNames = new(StringComparer.Ordinal);
         private readonly LocalSlotAllocator _allocator;
         private readonly Scope? _parent;
 
@@ -1339,6 +1374,27 @@ public class BytecodeCompiler : IBytecodeCompiler
             _parent = parent;
             _allocator = parent?._allocator ?? new LocalSlotAllocator();
         }
+
+        /// <summary>查找最近绑定所在的作用域（含自身）。（T10）</summary>
+        public bool TryGetBindingScope(string name, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out Scope? bindingScope)
+        {
+            for (var scope = this; scope is not null; scope = scope._parent)
+            {
+                if (!scope._locals.ContainsKey(name))
+                    continue;
+                bindingScope = scope;
+                return true;
+            }
+
+            bindingScope = null;
+            return false;
+        }
+
+        /// <summary>在本作用域登记锁定标记。（T10）</summary>
+        public void MarkLockedHere(string name) => _lockedNames.Add(name);
+
+        /// <summary>本作用域是否带该名字的锁定标记。（T10）</summary>
+        public bool IsLockedHere(string name) => _lockedNames.Contains(name);
 
         public int DeclareLocal(string name, string type = "")
         {

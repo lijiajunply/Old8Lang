@@ -1,0 +1,15 @@
+// T08: 对象解构
+class Person {
+    name <- ""
+    age <- 0
+    func init(n, a) {
+        this.name <- n
+        this.age <- a
+    }
+}
+
+p <- Person("Alice", 30)
+
+{name: n, age: a} <- p
+PrintLine(n)
+PrintLine(a)

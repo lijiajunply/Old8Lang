@@ -112,6 +112,43 @@ public class GeneratorStateMachine
     }
 
     /// <summary>
+    /// 中止生成器（用于 for-in 提前退出与 Dispose）。
+    /// 恢复执行到上次挂起点，在 yield 处抛出内部哨兵，使途经的 finally 依次执行。
+    /// 对未启动或已完成的生成器是无操作（与 C# 迭代器语义一致）。
+    /// </summary>
+    public void Abort()
+    {
+        if (CurrentState is MachineState.NotStarted or MachineState.Completed)
+        {
+            CurrentState = MachineState.Completed;
+            return;
+        }
+
+        if (CurrentState == MachineState.Running)
+        {
+            // 生成器在自己的执行过程中被 Dispose：不能重入，直接标记完成。
+            CurrentState = MachineState.Completed;
+            return;
+        }
+
+        try
+        {
+            Executor.AbortRequested = true;
+            Executor.Execute(StatePoint, Locals, Manager);
+        }
+        catch (GeneratorAbortException)
+        {
+            // 预期路径：哨兵穿过所有 finally 后由 Abort 捕获。
+        }
+        finally
+        {
+            Executor.AbortRequested = false;
+            CurrentState = MachineState.Completed;
+            CurrentValue = null;
+        }
+    }
+
+    /// <summary>
     /// 重置状态机（不支持）
     /// </summary>
     public void Reset()
@@ -126,6 +163,11 @@ public class GeneratorStateMachine
 /// </summary>
 public abstract class StateExecutor
 {
+    /// <summary>
+    /// 本次执行是否用于中止生成器（恢复路径上的 yield 位置抛哨兵展开 finally）
+    /// </summary>
+    public bool AbortRequested { get; set; }
+
     /// <summary>
     /// 执行结果
     /// </summary>

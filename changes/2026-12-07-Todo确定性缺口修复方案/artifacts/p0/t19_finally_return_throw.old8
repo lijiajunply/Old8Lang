@@ -1,0 +1,23 @@
+// T19/T20: finally 完成状态
+func f(flag:bool) -> int {
+    try {
+        throw "orig"
+    } finally {
+        if flag {
+            return 2
+        }
+    }
+    return 1
+}
+
+try {
+    PrintLine(f(false))
+} catch (e) {
+    PrintLine("caught false")
+}
+try {
+    PrintLine(f(true))
+} catch (e) {
+    PrintLine("caught true")
+}
+PrintLine("end")

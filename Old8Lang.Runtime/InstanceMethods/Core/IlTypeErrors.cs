@@ -172,4 +172,9 @@ public static class IlTypeErrors
     public static object? ThrowAssignmentMismatch(string expected, string actual, string variableName)
         => throw new TypeError(new SourcePosition(), expected, actual,
             $"变量 '{variableName}' 赋值类型不匹配");
+
+    /// <summary>对 const（只读）变量重赋值；与解释器的只读诊断保持一致。</summary>
+    public static object? ThrowReadonlyAssignment(string actualType, string variableName)
+        => throw new TypeError(new SourcePosition(), "any", actualType,
+            $"不能修改 const 变量 '{variableName}'（只读变量不可重新赋值）");
 }

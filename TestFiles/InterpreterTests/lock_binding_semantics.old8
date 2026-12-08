@@ -1,0 +1,42 @@
+// lock 绑定语义：锁定绑定不可 del（运行期可捕获）、参数遮蔽独立、
+// 块作用域退出释放标记、多次 lock 与非标识符参数、包装器读写与原子操作。
+
+x <- 0
+lx <- lock(x)
+try {
+    del x
+    PrintLine("bad")
+} catch (e) {
+    PrintLine("locked-rejected")
+}
+
+// 参数遮蔽同名全局绑定：删除参数不受全局锁定影响
+func withParam(x: int) -> int {
+    del x
+    return 9
+}
+PrintLine(withParam(5).ToStr())
+PrintLine(x.ToStr())
+
+// 块作用域退出后同名绑定重新创建，锁定标记不残留
+if (true) {
+    w <- 1
+    lw <- lock(w)
+}
+w <- 2
+del w
+PrintLine("block-exit-ok")
+
+// 同一绑定多次 lock 与非标识符参数均合法
+lock(x)
+lock(x)
+lock(x + 1)
+PrintLine("multi-lock-ok")
+
+// 包装器读写与原子操作
+lx.Set(5)
+PrintLine(lx.Value.ToStr())
+PrintLine(lx.Get().ToStr())
+PrintLine(lx.Increment().ToStr())
+PrintLine(lx.Add(3).ToStr())
+PrintLine(lx.Decrement().ToStr())

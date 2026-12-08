@@ -333,4 +333,149 @@ public class CrossModeDefectsRegressionTests
             Assert.Equal(9, fn(4, 5))
             """);
     }
+
+    [Fact]
+    public void ClassMethodArguments_PositionalTypedDefaultDiscardNamed_WorkAcrossAllThreeModes()
+    {
+        // T06：位置/命名/默认/弃元参数，静态与实例方法一致
+        RunAllThreeModes("""
+            class C {
+                static func add(a, b) {
+                    return b + 1
+                }
+
+                static func typed(a:int, b:int) -> int {
+                    return a * 10 + b
+                }
+
+                static func withDefault(a:int, b: 7) -> int {
+                    return a * 10 + b
+                }
+
+                static func discard(a:int, _:int, c:int) -> int {
+                    return a + c
+                }
+
+                static func refParam(s:string) -> string {
+                    return s + "!"
+                }
+
+                func scaled(a:int, b: 3) -> int {
+                    return a * b
+                }
+            }
+
+            Assert.Equal(3, C.add(1, 2))
+            Assert.Equal(12, C.typed(1, 2))
+            Assert.Equal(12, C.typed(b: 2, a: 1))
+            Assert.Equal(17, C.withDefault(1))
+            Assert.Equal(13, C.withDefault(1, 3))
+            Assert.Equal(13, C.withDefault(b: 3, a: 1))
+            Assert.Equal(9, C.discard(4, 99, 5))
+            Assert.Equal("hi!", C.refParam("hi"))
+
+            c <- C()
+            Assert.Equal(3, c.scaled(1))
+            Assert.Equal(12, c.scaled(4))
+            Assert.Equal(21, c.scaled(b: 7, a: 3))
+            """);
+    }
+
+    [Fact]
+    public void ClassMethodParameterName_MatchingTopLevelVariable_KeepsGlobalTypeAcrossAllThreeModes()
+    {
+        // T01：类方法形参与顶层变量同名时，顶层变量不应被提升为 object 槽位
+        RunAllThreeModes("""
+            class C {
+                static func discard(a:int, b:int, c:int) -> int {
+                    return a + c
+                }
+
+                func scaled(a:int, b: 3) -> int {
+                    return a * b
+                }
+            }
+
+            c <- C()
+            Assert.Equal(3, c.scaled(1))
+            Assert.Equal(12, c.scaled(4))
+            Assert.Equal(9, C.discard(4, 0, 5))
+            """);
+    }
+
+    [Fact]
+    public void AsyncParameters_StayIsolatedAndInterleavedCallsKeepTheirOwnValues_AcrossAllThreeModes()
+    {
+        // T07：形参不得污染外层同名变量；并发/交错调用的形参互不串值
+        RunAllThreeModes("""
+            import Time
+
+            class User {
+                name <- ""
+                func init(n) {
+                    this.name <- n
+                }
+                func greet(s) {
+                    return this.name + s
+                }
+            }
+
+            async func plainDot(u) {
+                Sleep(1)
+                return u.greet("hi ")
+            }
+
+            u <- User("outer")
+            try {
+                await plainDot(null)
+            } catch (e) {
+            }
+
+            Assert.Equal("outer", u.name)
+            Assert.Equal("outerhi ", await plainDot(u))
+            Assert.Equal("outer", u.name)
+
+            async func echo(value) {
+                Sleep(2)
+                kept <- value
+                Sleep(2)
+                return kept
+            }
+
+            outer <- "keep"
+            first <- echo("one")
+            second <- echo("two")
+            Assert.Equal("one", await first)
+            Assert.Equal("two", await second)
+            Assert.Equal("keep", outer)
+            """);
+    }
+
+    [Fact]
+    public void ConstDeclaration_ReadsNormally_AndReassignmentRejectedAcrossAllThreeModes()
+    {
+        // T12：const 声明可读，重新赋值在三种模式都必须报错
+        RunAllThreeModes("""
+            x : const <- 1
+            y <- x + 1
+            Assert.Equal(1, x)
+            Assert.Equal(2, y)
+            """);
+
+        const string invalid = """
+            x : const <- 1
+            x <- 2
+            """;
+
+        var interpreter = new LangInterpreter();
+        Assert.Contains("不能修改 const 变量 'x'", Assert.ThrowsAny<Exception>(() =>
+            interpreter.Build(invalid).Run(interpreter.Manager)).Message);
+
+        var ilInterpreter = new LangInterpreter();
+        Assert.Contains("不能修改 const 变量 'x'", Assert.ThrowsAny<Exception>(() =>
+            Old8Lang.Compiler.Compiler.Compile(ilInterpreter.Build(invalid), "test", ilInterpreter)()).Message);
+
+        var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(invalid));
+        Assert.Contains("不能修改 const 变量 'x'", Assert.ThrowsAny<Exception>(() => new VM(bytecode).Execute()).Message);
+    }
 }

@@ -1,0 +1,10 @@
+// T09: 非 await 异步调用启动时机
+counter <- 0
+
+async func bump() -> int {
+    counter <- counter + 1
+    return counter
+}
+
+t <- bump()
+PrintLine(counter)

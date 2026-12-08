@@ -1,0 +1,5 @@
+// T12: VM const 重赋值应给出专门的只读赋值诊断
+x : const <- 1
+x <- 2
+PrintLine(x)
+error

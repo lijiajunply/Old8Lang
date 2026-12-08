@@ -1,0 +1,53 @@
+// 对象解构赋值三模式一致性：字段读取、弃元、缺失键、非对象右侧、部分赋值与右侧单次求值
+class Person {
+    name <- ""
+    age <- 0
+}
+person <- Person()
+person.name <- "Alice"
+person.age <- 30
+
+// 1. 基础解构 + 别名
+{name: n, age: a} <- person
+PrintLine(n)
+PrintLine(a)
+
+// 2. 弃元仍读取属性但不绑定
+{name: display, age: _} <- person
+PrintLine(display)
+
+// 3. 缺失键在已完成赋值之后抛错：部分赋值保留
+marker <- -1
+try {
+    {age: marker, missing: m} <- person
+} catch (e) {
+    PrintLine("missing-caught")
+}
+PrintLine(marker)
+
+// 4. 非对象右侧
+try {
+    {name: q} <- 42
+} catch (e) {
+    PrintLine("rhs-type-caught")
+}
+
+// 5. 缺失键即使目标为弃元也抛错
+try {
+    {nope: _} <- person
+} catch (e) {
+    PrintLine("discard-missing-caught")
+}
+
+// 6. 右侧只求值一次
+events <- {}
+class Factory {
+    func make(p: object) -> object {
+        events.Add("call")
+        return p
+    }
+}
+f <- Factory()
+{name: m2} <- f.make(person)
+PrintLine(m2)
+PrintLine(events.Count())

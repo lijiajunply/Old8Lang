@@ -1,0 +1,37 @@
+// T13: await 无返回值异步函数产生 void，与语言 null 区分（三种模式一致）
+async func fallThrough() {
+    PrintLine("F")
+}
+
+async func bareReturn() {
+    return
+}
+
+async func annotatedVoid() -> void {
+    return
+}
+
+async func explicitNull() {
+    return null
+}
+
+async func relayVoid() {
+    return await bareReturn()
+}
+
+a <- await fallThrough()
+b <- await bareReturn()
+c <- await annotatedVoid()
+d <- await explicitNull()
+e <- await relayVoid()
+
+ra <- a ?? "rhsA"
+rb <- b ?? "rhsB"
+rc <- c ?? "rhsC"
+rd <- d ?? "rhsD"
+re <- e ?? "rhsE"
+PrintLine("a:" + ra.ToStr())
+PrintLine("b:" + rb.ToStr())
+PrintLine("c:" + rc.ToStr())
+PrintLine("d:" + rd.ToStr())
+PrintLine("e:" + re.ToStr())

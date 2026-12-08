@@ -1,0 +1,8 @@
+// T01: 函数局部变量与顶层 int? 同名时，顶层写 null 崩溃
+func explode() -> int {
+    x <- 1 / 0
+    return x
+}
+
+x:int? <- null
+PrintLine("T01 ok")

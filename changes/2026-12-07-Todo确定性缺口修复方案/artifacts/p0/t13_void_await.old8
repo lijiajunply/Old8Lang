@@ -1,0 +1,11 @@
+// T13: await 无返回值异步函数的结果参与 ??
+async func logIt(tag) {
+    PrintLine(tag)
+}
+
+async func tick(tag) -> string {
+    return tag
+}
+
+r <- (await logIt("L")) ?? await tick("R")
+PrintLine("result: " + r.ToStr())

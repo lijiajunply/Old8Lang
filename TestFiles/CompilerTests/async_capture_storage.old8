@@ -1,0 +1,79 @@
+// G3：async 内闭包与状态机共享捕获存储（T03 / T11）
+async func inner() -> int {
+    await Task.Delay(10)
+    return 7
+}
+
+// 闭包在 await 前创建，写回在恢复后生效
+async func beforeAwait() -> int {
+    v:int <- 1
+    bump <- () -> { v <- 42 }
+    t <- inner()
+    r <- await t
+    bump()
+    return (v ?? 0) + r
+}
+
+// 闭包在 await 后创建并写回
+async func afterAwait() -> int {
+    v:int <- 1
+    t <- inner()
+    r <- await t
+    bump <- () -> { v <- 40 }
+    bump()
+    return (v ?? 0) + r
+}
+
+// 双层闭包与两个闭包共享同一捕获单元
+async func layered() -> int {
+    v:int <- 1
+    outer <- () -> {
+        mid <- () -> { v <- v + 10 }
+        mid()
+        return v
+    }
+    t <- inner()
+    r <- await t
+    outer()
+    outer()
+    return (v ?? 0) + r
+}
+
+async func twoClosures() -> int {
+    v:int <- 0
+    inc <- () -> { v <- v + 1 }
+    read <- () -> v
+    t <- inner()
+    r <- await t
+    inc()
+    inc()
+    return (read() ?? 0) * 10 + r
+}
+
+// 形参被闭包捕获并多次写回
+async func paramCase(n:int) -> int {
+    bump <- () -> { n <- n + 1 }
+    t <- inner()
+    r <- await t
+    bump()
+    bump()
+    return (n ?? 0) + r
+}
+
+// 闭包逃逸出 async：共享单元必须存活
+async func makeCounter() -> function {
+    v:int <- 10
+    return () -> {
+        v <- v + 1
+        return v
+    }
+}
+
+PrintLine(await beforeAwait())   // 49
+PrintLine(await afterAwait())    // 47
+PrintLine(await layered())       // 28
+PrintLine(await twoClosures())   // 27
+PrintLine(await paramCase(5))    // 14
+c <- await makeCounter()
+PrintLine(c())                   // 11
+PrintLine(c())                   // 12

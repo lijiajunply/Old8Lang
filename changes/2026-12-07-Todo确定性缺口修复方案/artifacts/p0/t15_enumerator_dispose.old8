@@ -1,0 +1,22 @@
+// T15: 提前 break 时枚举器应释放（生成器 finally 应执行）
+func gen() {
+    try {
+        yield 1
+        yield 2
+        yield 3
+    } finally {
+        PrintLine("cleanup")
+    }
+}
+
+for v in gen() {
+    PrintLine(v)
+    break
+}
+PrintLine("after break")
+
+total <- 0
+for v in gen() {
+    total <- total + v
+}
+PrintLine("total: " + total.ToStr())

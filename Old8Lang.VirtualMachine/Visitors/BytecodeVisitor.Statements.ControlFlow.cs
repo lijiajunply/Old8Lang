@@ -298,14 +298,18 @@ public partial class BytecodeVisitor
         // 在返回前执行所有 defer 块
         Emit(OpCode.ExecuteDefers);
 
-        if (returnExpression != null)
+        // 裸 return 被解析为 void 字面量；按无返回值处理，不能落到 LoadNull，
+        // 否则 await 结果会把 void 和语言 null 混为一谈（T13）。
+        if (returnExpression is null ||
+            returnExpression is Old8Lang.AST.Expression.ScalarLiteralExpression
+                { Kind: Old8Lang.Syntax.LiteralKind.Void })
         {
-            returnExpression.Accept(this);
-            Emit(OpCode.Return);
+            Emit(OpCode.ReturnVoid);
         }
         else
         {
-            Emit(OpCode.ReturnVoid);
+            returnExpression.Accept(this);
+            Emit(OpCode.Return);
         }
 
         return null;

@@ -1,0 +1,19 @@
+// R2-3 回归：异常传播路径上 finally 内 return 只结束 finally 体，异常优先继续传播；
+// finally 内 return 之后的语句不得执行（after 保持 0）。
+after <- 0
+func throwWithReturnFinally() -> int {
+    flag <- true
+    try {
+        throw "orig"
+    } finally {
+        if (flag) { return 2 }
+        after <- 1
+    }
+    return 999
+}
+try {
+    v <- throwWithReturnFinally()
+    Assert.Equal("MUST-NOT-ESCAPE", "got:" + v.ToStr())
+} catch (e) {
+    Assert.Equal("orig|0", e.ToStr() + "|" + after.ToStr())
+}

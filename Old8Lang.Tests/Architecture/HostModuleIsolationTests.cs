@@ -183,6 +183,22 @@ public class HostModuleIsolationTests
     }
 
     [Fact]
+    public void AsyncBodyAndAwait_SeeHostCatalog()
+    {
+        const string code = """
+            async func asyncImport() -> double {
+                await Task.Delay(1)
+                import HostOnlyMath
+                return HostOnlyMath.Abs(-5)
+            }
+            Assert.Equal(5.0, await asyncImport())
+            """;
+
+        var interpreter = CreateHostWithTestModule().Build().CreateInterpreter();
+        interpreter.Build(code).Run(interpreter.Manager);
+    }
+
+    [Fact]
     public void CatalogDependentDefaults_DoNotReadProcessDefault()
     {
         Assert.False(StandardLibraryLoader.ValidateStandardLibrary("Math", out var error));
