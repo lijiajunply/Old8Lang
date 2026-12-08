@@ -1,0 +1,10 @@
+// R10: 内层形参与外层同名时形参优先，其余外层绑定正常捕获
+func outer(v: string) -> string {
+    suffix <- "?"
+    func inner(v: string) -> string {
+        return v + suffix
+    }
+    return inner("inner")
+}
+
+PrintLine(outer("outer"))

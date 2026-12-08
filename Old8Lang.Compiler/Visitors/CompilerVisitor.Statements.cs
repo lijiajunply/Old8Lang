@@ -459,7 +459,7 @@ public partial class CompilerVisitor
             // 获取当前元素
             local.LoadVariable(ilGenerator, enumVarName, node.Position);
             ilGenerator.Emit(OpCodes.Callvirt, getCurrentMethod);
-            EmitForInElementConversion(node);
+            EmitForInElementConversion(node, () => local.LoadVariable(ilGenerator, enumVarName, node.Position));
             ilGenerator.Emit(OpCodes.Stloc, current);
 
             EmitForInVariableBinding(node, current);
@@ -517,7 +517,7 @@ public partial class CompilerVisitor
             // 获取当前元素
             ilGenerator.Emit(OpCodes.Ldloc, enumerator);
             ilGenerator.Emit(OpCodes.Callvirt, getCurrentMethod);
-            EmitForInElementConversion(node);
+            EmitForInElementConversion(node, () => ilGenerator.Emit(OpCodes.Ldloc, enumerator));
             ilGenerator.Emit(OpCodes.Stloc, current);
 
             EmitForInVariableBinding(node, current);
@@ -568,9 +568,10 @@ public partial class CompilerVisitor
     private int _forInEnumSequence;
 
     /// <summary>
-    /// for-in 元素类型适配（int 数组/泛型集合先拆箱再装箱以保持统一性）。
+    /// for-in 元素类型适配（int 数组/泛型集合先拆箱再装箱以保持统一性；
+    /// 字符串迭代的装箱 char 转成单字符 string，动态来源按运行期枚举器类型识别）。
     /// </summary>
-    private void EmitForInElementConversion(ForInStatement node)
+    private void EmitForInElementConversion(ForInStatement node, Action loadEnumerator)
     {
         var exprType = node.Expression.Accept(new TypeInferenceVisitor(local));
         if (exprType is null) return;
@@ -585,6 +586,15 @@ public partial class CompilerVisitor
         {
             ilGenerator.Emit(OpCodes.Unbox_Any, typeof(int));
             ilGenerator.Emit(OpCodes.Box, typeof(int)); // 重新装箱以保持统一性
+        }
+        else if (exprType == typeof(string) || exprType == typeof(object))
+        {
+            // 静态 string 与动态来源共用同一运行期适配：只有字符串的非泛型枚举
+            // （CharEnumerator）产出的 char 才转 string，语言中的独立 char 值不受影响。
+            loadEnumerator();
+            ilGenerator.Emit(OpCodes.Call,
+                typeof(Old8Lang.Execution.ForInElementConverter).GetMethod(
+                    nameof(Old8Lang.Execution.ForInElementConverter.ConvertDynamicElement))!);
         }
     }
 
@@ -902,6 +912,7 @@ public partial class CompilerVisitor
                 ilGenerator.Emit(OpCodes.Ldarg_0);
                 DeletedBindingRuntime.EmitLoadSentinel(ilGenerator);
                 ilGenerator.Emit(OpCodes.Stfld, directField);
+                local.EmitMarkAnnotationCleared(ilGenerator, name);
                 return null;
             }
 
@@ -912,6 +923,7 @@ public partial class CompilerVisitor
             local.EmitLoadCapturedStoreTarget(ilGenerator, captured);
             DeletedBindingRuntime.EmitLoadSentinel(ilGenerator);
             ilGenerator.Emit(OpCodes.Stelem_Ref);
+            local.EmitMarkAnnotationCleared(ilGenerator, name);
             return null;
         }
 
@@ -927,6 +939,7 @@ public partial class CompilerVisitor
             local.EmitCheckDeletionFlag(ilGenerator, name);
             var argumentType = local.LocalVarTypes.GetValueOrDefault(name, typeof(object));
             local.EmitDeleteArgumentValue(ilGenerator, name, argumentType, argumentIndex);
+            local.EmitMarkAnnotationCleared(ilGenerator, name);
             return null;
         }
 
@@ -934,6 +947,7 @@ public partial class CompilerVisitor
         {
             local.EmitCheckDeletionFlag(ilGenerator, name);
             local.EmitDeleteLocalValue(ilGenerator, name, slot);
+            local.EmitMarkAnnotationCleared(ilGenerator, name);
             return null;
         }
 
@@ -960,6 +974,7 @@ public partial class CompilerVisitor
                 RuntimeGlobals.EmitDelete(ilGenerator, name);
             }
 
+            RuntimeGlobals.EmitMarkAnnotationCleared(ilGenerator, name);
             return null;
         }
 
@@ -1531,9 +1546,9 @@ public partial class CompilerVisitor
                         if (fieldInfo.IsStatic)
                         {
                             node.Value.Accept(this);
-                            EmitFieldValueConversion(
-                                fieldInfo.FieldType,
-                                node.Value.Accept(new TypeInferenceVisitor(local)));
+                            var staticFieldValueType = node.Value.Accept(new TypeInferenceVisitor(local));
+                            EmitMemberNullGuard(fieldInfo.FieldType, memberId.IdName, staticFieldValueType);
+                            EmitFieldValueConversion(fieldInfo.FieldType, staticFieldValueType);
                             ilGenerator.Emit(OpCodes.Stsfld, fieldInfo);
                             return null;
                         }
@@ -1558,60 +1573,92 @@ public partial class CompilerVisitor
 
                         // 加载右值
                         node.Value.Accept(this);
+                        var thisFieldValueType = node.Value.Accept(new TypeInferenceVisitor(local));
+                        EmitMemberNullGuard(fieldInfo.FieldType, memberId.IdName, thisFieldValueType);
 
                         // 值类型与字段类型不匹配时按字段类型转换（含语言值解包）
-                        EmitFieldValueConversion(
-                            fieldInfo.FieldType,
-                            node.Value.Accept(new TypeInferenceVisitor(local)));
+                        EmitFieldValueConversion(fieldInfo.FieldType, thisFieldValueType);
 
                         ilGenerator.Emit(OpCodes.Stfld, fieldInfo);
 
                         return null;
                     }
 
-                    // 非this访问，正常处理
-                    // 加载左对象
-                    operation.Left!.Accept(new CompilerVisitor(ilGenerator, local));
-                    // 加载右值
-                    node.Value.Accept(this);
-                    // 获取字段或属性
-                    var leftType = operation.Left.Accept(new TypeInferenceVisitor(local))!;
+                    // 非this访问，正常处理。先确定接收者静态类型，再按三条路径发射：
+                    // 静态字段/属性写入；类体内尚未 CreateType 的字段；运行期动态写入。
+                    // 接收者与右值一旦入栈都必须被消费，否则顶层方法会因栈失衡被 CLR 拒绝。
+                    var leftType = operation.Left!.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
 
+                    FieldInfo? memberField = null;
+                    PropertyInfo? memberProperty = null;
+                    FieldInfo? pendingMember = null;
                     // 持久化模式下 CreateType() 返回的仍是 TypeBuilder，IsCreated() 为 true 时可直接反射字段并发射 stfld。
                     if (LocalManager.CanUseTypeToken(leftType, local.IsPersistedAssemblyMode) && leftType != typeof(object))
                     {
-                        var field = leftType.GetField(memberId.IdName);
-                        if (field is not null)
+                        memberField = leftType.GetField(memberId.IdName);
+                        if (memberField is null)
                         {
-                            // 非 this 形式的字段写入同样要按字段类型转换：
-                            // 未标注类型的字段是 object，写入 int 时若不装箱，
-                            // 字段里存的就是裸 int32，读取时会被当作对象引用，
-                            // 运行期直接段错误（而不是抛托管异常）。
-                            EmitFieldValueConversion(
-                                field.FieldType,
-                                node.Value.Accept(new TypeInferenceVisitor(local)));
-
-                            ilGenerator.Emit(OpCodes.Stfld, field);
-                        }
-                        else
-                        {
-                            var property = leftType.GetProperty(memberId.IdName);
-                            if (property is not null && property.GetSetMethod() is not null)
+                            var candidate = leftType.GetProperty(memberId.IdName);
+                            if (candidate is not null && candidate.GetSetMethod() is not null)
                             {
-                                EmitFieldValueConversion(
-                                    property.PropertyType,
-                                    node.Value.Accept(new TypeInferenceVisitor(local)));
-                                ilGenerator.Emit(OpCodes.Callvirt, property.GetSetMethod()!);
+                                memberProperty = candidate;
                             }
                         }
                     }
                     else if (leftType is TypeBuilder && leftType == local.InClassEnv &&
                              local.FieldVar.TryGetValue(memberId.IdName, out var pendingField))
                     {
-                        EmitFieldValueConversion(
-                            pendingField.FieldType,
-                            node.Value.Accept(new TypeInferenceVisitor(local)));
-                        ilGenerator.Emit(OpCodes.Stfld, pendingField);
+                        pendingMember = pendingField;
+                    }
+
+                    // 加载左对象
+                    operation.Left!.Accept(new CompilerVisitor(ilGenerator, local));
+
+                    if (memberField is not null)
+                    {
+                        // 加载右值
+                        node.Value.Accept(this);
+                        var memberValueType = node.Value.Accept(new TypeInferenceVisitor(local));
+                        EmitMemberNullGuard(memberField.FieldType, memberId.IdName, memberValueType);
+                        // 非 this 形式的字段写入同样要按字段类型转换：
+                        // 未标注类型的字段是 object，写入 int 时若不装箱，
+                        // 字段里存的就是裸 int32，读取时会被当作对象引用，
+                        // 运行期直接段错误（而不是抛托管异常）。
+                        EmitFieldValueConversion(memberField.FieldType, memberValueType);
+
+                        ilGenerator.Emit(OpCodes.Stfld, memberField);
+                    }
+                    else if (memberProperty is not null)
+                    {
+                        node.Value.Accept(this);
+                        var propertyValueType = node.Value.Accept(new TypeInferenceVisitor(local));
+                        EmitMemberNullGuard(memberProperty.PropertyType, memberId.IdName, propertyValueType);
+                        EmitFieldValueConversion(memberProperty.PropertyType, propertyValueType);
+                        ilGenerator.Emit(OpCodes.Callvirt, memberProperty.GetSetMethod()!);
+                    }
+                    else if (pendingMember is not null)
+                    {
+                        node.Value.Accept(this);
+                        var pendingValueType = node.Value.Accept(new TypeInferenceVisitor(local));
+                        EmitMemberNullGuard(pendingMember.FieldType, memberId.IdName, pendingValueType);
+                        EmitFieldValueConversion(pendingMember.FieldType, pendingValueType);
+                        ilGenerator.Emit(OpCodes.Stfld, pendingMember);
+                    }
+                    else
+                    {
+                        // object 接收者（如被提升为全局槽位的变量）或静态类型上找不到可写成员：
+                        // 与成员读取一致，交给运行期按实例实际类型写入。不能什么都不发射，
+                        // 否则接收者与右值留在求值栈上，生成无效 IL（R08）。
+                        ilGenerator.Emit(OpCodes.Ldstr, memberId.IdName);
+                        node.Value.Accept(this);
+                        var dynamicValueType = node.Value.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
+                        if (dynamicValueType.IsValueType)
+                        {
+                            ilGenerator.Emit(OpCodes.Box, dynamicValueType);
+                        }
+
+                        ilGenerator.Emit(OpCodes.Call,
+                            typeof(DotOperatorILHelper).GetMethod(nameof(DotOperatorILHelper.SetDynamicObjectProperty))!);
                     }
                 }
                 else if (operation.Opera == LangTokenType.Dot && Runtime.LiteralCollectionRuntimeFactory.TryCreateIndex(operation.Right, out var nestedListItem))
@@ -1964,6 +2011,25 @@ public partial class CompilerVisitor
     /// 未标注类型的字段在 IL 里是 <c>object</c>；写入值类型时必须装箱，
     /// 否则字段保存的是裸值类型，后续读取会把它当作对象引用，直接使进程崩溃。
     /// </remarks>
+    /// <summary>
+    /// 成员写入的 null 守卫（G1）：非可空值类型字段拒绝动态 null，
+    /// 在字段转换/写入前抛 TYPE_ERROR，而不是退化为拆箱 NRE。
+    /// </summary>
+    private void EmitMemberNullGuard(Type memberType, string memberName, Type? valueType)
+    {
+        if (valueType != typeof(object) || !memberType.IsValueType ||
+            Nullable.GetUnderlyingType(memberType) is not null)
+        {
+            return;
+        }
+
+        ilGenerator.Emit(OpCodes.Dup);
+        ilGenerator.Emit(OpCodes.Ldstr, memberName);
+        ilGenerator.Emit(OpCodes.Ldstr, memberType.Name);
+        ilGenerator.Emit(OpCodes.Call,
+            typeof(IlTypeErrors).GetMethod(nameof(IlTypeErrors.GuardNonNullableValueTypeWrite))!);
+    }
+
     private void EmitFieldValueConversion(Type targetType, Type? valueType)
     {
         if (valueType is null || valueType == targetType) return;

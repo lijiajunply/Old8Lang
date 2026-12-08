@@ -143,6 +143,54 @@ public partial class VirtualMachine
             }
                 break;
 
+            case OpCode.LoadAnnotationCleared:
+            {
+                Stack.PushBool(IsAnnotationCleared(frame, instruction));
+            }
+                break;
+
+            case OpCode.MarkAnnotationCleared:
+            {
+                if (instruction.Operand is int clearedLocalIndex)
+                {
+                    (frame.ClearedAnnotationLocals ??= new HashSet<int>()).Add(clearedLocalIndex);
+                }
+                else
+                {
+                    var name = (string)instruction.Operand!;
+                    if (frame.ClosureEnvironment is { } closureEnv && closureEnv.HasCapturedBinding(name))
+                    {
+                        closureEnv.MarkAnnotationCleared(name);
+                    }
+                    else
+                    {
+                        _globalsState.ClearedAnnotations[name] = 0;
+                    }
+                }
+            }
+                break;
+
+            case OpCode.MarkAnnotationActive:
+            {
+                if (instruction.Operand is int activeLocalIndex)
+                {
+                    frame.ClearedAnnotationLocals?.Remove(activeLocalIndex);
+                }
+                else
+                {
+                    var name = (string)instruction.Operand!;
+                    if (frame.ClosureEnvironment is { } closureEnv && closureEnv.HasCapturedBinding(name))
+                    {
+                        closureEnv.MarkAnnotationActive(name);
+                    }
+                    else
+                    {
+                        _globalsState.ClearedAnnotations.TryRemove(name, out _);
+                    }
+                }
+            }
+                break;
+
             case OpCode.EnsureNotDeleted:
             {
                 // 变量可能被 `del` 过：读取后立刻校验不是删除标记
@@ -220,6 +268,26 @@ public partial class VirtualMachine
     {
         return value.Kind == VmValueKind.Object &&
                ReferenceEquals(value.AsObject, DeletedLangValue.Instance);
+    }
+
+    /// <summary>
+    /// 绑定注解是否已在运行期被 `del` 清除：整数操作数是当前帧局部槽位；
+    /// 字符串操作数先按闭包捕获绑定解析（归属环境各自隔离），未捕获时才是全局绑定。
+    /// </summary>
+    private bool IsAnnotationCleared(CallFrame frame, Instruction instruction)
+    {
+        if (instruction.Operand is int localIndex)
+        {
+            return frame.ClearedAnnotationLocals?.Contains(localIndex) == true;
+        }
+
+        var name = (string)instruction.Operand!;
+        if (frame.ClosureEnvironment is { } closureEnv && closureEnv.HasCapturedBinding(name))
+        {
+            return closureEnv.IsAnnotationCleared(name);
+        }
+
+        return _globalsState.ClearedAnnotations.ContainsKey(name);
     }
 
     /// <summary>

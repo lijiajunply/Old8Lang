@@ -1,0 +1,21 @@
+// R18：全局 del 的注解清除不得污染闭包捕获的同名局部（三模式）
+// 期望输出：REJECTED:10
+func getNull() -> object {
+    return null
+}
+
+x:int <- 1
+del x
+
+func outer() -> string {
+    x:int <- 10
+    f <- () -> { x <- getNull() }
+    try {
+        f()
+        return "ACCEPTED-BUG"
+    } catch (e) {
+        return "REJECTED:" + x.ToStr()
+    }
+}
+
+PrintLine(outer())

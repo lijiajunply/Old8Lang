@@ -1,0 +1,7 @@
+// R05: 动态 null 写进非可空值类型槽（三模式应拒绝）
+func getNull() -> object {
+    return null
+}
+
+n:int <- getNull()
+PrintLine(n)

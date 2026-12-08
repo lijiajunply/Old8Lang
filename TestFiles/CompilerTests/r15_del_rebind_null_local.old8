@@ -1,0 +1,14 @@
+// R15：局部 del 后普通重绑定 null 成功，注解不复活（三模式）
+// 期望输出：was-null
+func getNull() -> object {
+    return null
+}
+
+func t() -> string {
+    x:int <- 5
+    del x
+    x <- getNull()
+    return x ?? "was-null"
+}
+
+PrintLine(t())

@@ -1,0 +1,16 @@
+// G1：方法内写 null 到 int 字段（R05/R07，三模式应拒绝）
+func getNull() -> object {
+    return null
+}
+
+class C {
+    public x:int <- 5
+    func Clear() -> void {
+        x <- getNull()
+    }
+}
+
+c <- C()
+c.Clear()
+PrintLine(c.x)
+error

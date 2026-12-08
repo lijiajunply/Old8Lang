@@ -1,0 +1,83 @@
+// R10: 同步嵌套具名函数的闭包捕获（三模式通用）
+// 期望输出：hi / inner? / 5 / 21 / 2 / 7 / 111
+
+func makeGrabber(o: object) -> object {
+    result <- ""
+    func grabberInner() -> object {
+        result <- o
+        return result
+    }
+    return grabberInner()
+}
+
+PrintLine(makeGrabber("hi"))
+
+func outer(v: string) -> string {
+    suffix <- "?"
+    func flaggedInner(v: string) -> string {
+        return v + suffix
+    }
+    return flaggedInner("inner")
+}
+
+PrintLine(outer("outer"))
+
+func pair() -> int {
+    total: int <- 0
+    func add(n: int) -> int {
+        total <- total + n
+        return total
+    }
+    func get() -> int {
+        return total
+    }
+    add(2)
+    add(3)
+    return get()
+}
+
+PrintLine(pair())
+
+func layer1(a: int) -> int {
+    func layer2(b: int) -> int {
+        func layer3() -> int {
+            return a + b
+        }
+        return layer3()
+    }
+    return layer2(20)
+}
+
+PrintLine(layer1(1))
+
+func demo() -> object {
+    x <- 1
+    func inc() -> object {
+        x <- x + 1
+        return x
+    }
+    inc()
+    return x
+}
+
+PrintLine(demo())
+
+func forward() -> int {
+    r <- helper()
+    func helper() -> int {
+        return 7
+    }
+    return r
+}
+
+PrintLine(forward())
+
+func mix(n: int) -> int {
+    off <- 100
+    func calc(k: int) -> int {
+        return n + off + k
+    }
+    return calc(1)
+}
+
+PrintLine(mix(10))

@@ -1,0 +1,12 @@
+// R02: LockedVariable 七个成员
+counter <- 0
+locked <- lock(counter)
+PrintLine("start:" + locked.Value.ToStr())
+locked.Set(10)
+PrintLine("get:" + locked.Get().ToStr())
+PrintLine("inc:" + locked.Increment().ToStr())
+PrintLine("dec:" + locked.Decrement().ToStr())
+PrintLine("add:" + locked.Add(5).ToStr())
+u <- locked.Update((x) -> x + 1)
+PrintLine("update:" + u.ToStr())
+PrintLine("value:" + locked.Value.ToStr())

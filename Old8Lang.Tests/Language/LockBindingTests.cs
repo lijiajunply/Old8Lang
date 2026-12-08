@@ -119,25 +119,138 @@ public class LockBindingTests
     }
 
     [Fact]
-    public void Il_WrapperSupportsValueGetSetAndAdd()
+    public void AllModes_WrapperSupportsAllMembers()
     {
-        // IL 的 Increment/Decrement 尚未接入（既有缺口，记录于 changes/Todo.md）。
         const string code = """
             x <- 0
             lx <- lock(x)
             lx.Set(5)
-            v <- lx.Value
-            Assert.Equal(5, v)
-            g <- lx.Get()
-            Assert.Equal(5, g)
-            lx.Add(2)
-            w <- lx.Value
-            Assert.Equal(7, w)
+            Assert.Equal(5, lx.Value)
+            Assert.Equal(5, lx.Get())
+            Assert.Equal(6, lx.Increment())
+            Assert.Equal(9, lx.Add(3))
+            Assert.Equal(8, lx.Decrement())
+            Assert.Equal(9, lx.Update((n) -> n + 1))
+            Assert.Equal(9, lx.Value)
             """;
 
+        RunAllThreeModes(code);
+    }
+
+    [Fact]
+    public void Update_NonFunction_ThrowsTypeErrorInAllModes()
+    {
+        const string code = """
+            lx <- lock(1)
+            lx.Update(42)
+            PrintLine("unreachable")
+            """;
+
+        var interp = new LangInterpreter();
+        Assert.Throws<TypeError>(() => interp.Build(code).Run(interp.Manager));
+
         var ilInterp = new LangInterpreter();
-        var action = Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "lock_wrapper_il", ilInterp);
-        action();
+        var ilAction = Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "lock_update_type_il", ilInterp);
+        Assert.Throws<TypeError>(ilAction);
+
+        var vmInterp = new LangInterpreter();
+        var bytecodeFile = new BytecodeCompiler().Compile(vmInterp.Build(code));
+        Assert.Throws<TypeError>(() => new Old8Lang.Bytecode.VM.VirtualMachine(bytecodeFile).Execute());
+    }
+
+    [Fact]
+    public void IncrementDecrement_OnNonInt_ThrowsTypeErrorInAllModes()
+    {
+        const string incrementCode = """
+            lx <- lock("abc")
+            lx.Increment()
+            """;
+        const string decrementCode = """
+            lx <- lock("abc")
+            lx.Decrement()
+            """;
+
+        foreach (var code in new[] { incrementCode, decrementCode })
+        {
+            var interp = new LangInterpreter();
+            Assert.Throws<TypeError>(() => interp.Build(code).Run(interp.Manager));
+
+            var ilInterp = new LangInterpreter();
+            var ilAction = Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "lock_int_type_il", ilInterp);
+            Assert.Throws<TypeError>(ilAction);
+
+            var vmInterp = new LangInterpreter();
+            var bytecodeFile = new BytecodeCompiler().Compile(vmInterp.Build(code));
+            Assert.Throws<TypeError>(() => new Old8Lang.Bytecode.VM.VirtualMachine(bytecodeFile).Execute());
+        }
+    }
+
+    [Fact]
+    public void WrongArity_IlRejectsAtCompileTime_InterpreterAndVmThrowAtRuntime()
+    {
+        const string code = """
+            lx <- lock(1)
+            lx.Increment(1)
+            """;
+
+        var interp = new LangInterpreter();
+        Assert.Throws<AttributeError>(() => interp.Build(code).Run(interp.Manager));
+
+        var vmInterp = new LangInterpreter();
+        var bytecodeFile = new BytecodeCompiler().Compile(vmInterp.Build(code));
+        Assert.Throws<MethodNotFoundError>(() => new Old8Lang.Bytecode.VM.VirtualMachine(bytecodeFile).Execute());
+
+        // IL 对未支持的成员签名沿用编译期拒绝契约，脚本不会执行。
+        var ilInterp = new LangInterpreter();
+        var ilEx = Assert.Throws<InvalidOperationError>(() =>
+            Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "lock_arity_il", ilInterp));
+        Assert.Contains("锁定变量不支持方法", ilEx.Message);
+    }
+
+    [Fact]
+    public void AfterCallbackException_LockRemainsUsableInAllModes()
+    {
+        const string code = """
+            func fail(x) {
+                throw "boom"
+            }
+            lx <- lock(5)
+            try {
+                lx.Update(fail)
+            } catch (e) {
+                Assert.Equal(true, true)
+            }
+            Assert.Equal(5, lx.Get())
+            lx.Set(7)
+            Assert.Equal(7, lx.Value)
+            Assert.Equal(8, lx.Increment())
+            """;
+
+        RunAllThreeModes(code);
+    }
+
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void LockedVariable_ConcurrentIncrements_AreAtomic()
+    {
+        var locked = Old8Lang.AST.Expression.Value.LockedVariableLangValue.CreateForIl(0, "counter");
+        const int threadCount = 8;
+        const int iterations = 2000;
+
+        var workers = Enumerable.Range(0, threadCount)
+            .Select(_ => new Thread(() =>
+            {
+                for (var i = 0; i < iterations; i++)
+                {
+                    locked.IncrementCore();
+                }
+            }))
+            .ToArray();
+
+        foreach (var worker in workers) worker.Start();
+        foreach (var worker in workers) worker.Join();
+
+        Assert.Equal(threadCount * iterations, (int)locked.GetIlValue()!);
     }
 
     [Fact]

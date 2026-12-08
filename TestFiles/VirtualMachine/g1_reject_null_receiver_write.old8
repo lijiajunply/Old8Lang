@@ -1,0 +1,13 @@
+// R08：null 接收者成员写入三模式均应报错（不得退化为托管 NRE）
+class P {
+    name <- ""
+}
+
+person <- P()
+func readPerson() -> object {
+    return person
+}
+person <- null
+readPerson().name <- "Bob"
+PrintLine("done")
+error

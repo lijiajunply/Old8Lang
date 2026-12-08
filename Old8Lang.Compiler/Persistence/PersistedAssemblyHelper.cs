@@ -277,6 +277,7 @@ internal static class PersistedAssemblyHelper
         foreach (var (k, v) in parent.GenericFunctions) child.GenericFunctions.TryAdd(k, v);
         foreach (var (k, v) in parent.GenericClasses) child.GenericClasses.TryAdd(k, v);
         foreach (var (k, v) in parent.FieldVar) child.FieldVar.TryAdd(k, v);
+        child.InheritLocalVarAnnotations(parent);
 
         return child;
     }

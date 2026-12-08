@@ -100,12 +100,96 @@ public partial class LockedVariableLangValue : LangValueType
     /// </summary>
     public object? AddIlValue(object? value)
     {
+        return IlValueBridge.Unwrap(AddCore(IlValueBridge.Wrap(value)));
+    }
+
+    /// <summary>
+    /// 原子更新：在锁内执行回调，并返回新值（后端无关核心）。
+    /// </summary>
+    public LangValueType UpdateCore(Func<LangValueType, LangValueType> updater)
+    {
         lock (_lock)
         {
-            _value = _value.Plus(IlValueBridge.Wrap(value));
-            return IlValueBridge.Unwrap(_value);
+            var newValue = updater(_value);
+            _value = newValue;
+            return newValue;
         }
     }
+
+    /// <summary>
+    /// 原子递增（后端无关核心）：只接受 IntLangValue，失败时抛出与解释器一致的 TypeError。
+    /// </summary>
+    public LangValueType IncrementCore()
+    {
+        lock (_lock)
+        {
+            if (_value is not IntLangValue intValue)
+            {
+                throw new TypeError(this, "Int", _value.GetType().Name);
+            }
+
+            var newValue = IntLangValue.Create(intValue.Value + 1);
+            _value = newValue;
+            return newValue;
+        }
+    }
+
+    /// <summary>
+    /// 原子递减（后端无关核心）：只接受 IntLangValue，失败时抛出与解释器一致的 TypeError。
+    /// </summary>
+    public LangValueType DecrementCore()
+    {
+        lock (_lock)
+        {
+            if (_value is not IntLangValue intValue)
+            {
+                throw new TypeError(this, "Int", _value.GetType().Name);
+            }
+
+            var newValue = IntLangValue.Create(intValue.Value - 1);
+            _value = newValue;
+            return newValue;
+        }
+    }
+
+    /// <summary>
+    /// 原子加法（后端无关核心）。
+    /// </summary>
+    public LangValueType AddCore(LangValueType delta)
+    {
+        lock (_lock)
+        {
+            var newValue = _value.Plus(delta);
+            _value = newValue;
+            return newValue;
+        }
+    }
+
+    /// <summary>
+    /// 以 IL 原生值执行原子更新：回调是编译后的委托，调用前后走 IlValueBridge 转换。
+    /// </summary>
+    public object? UpdateIlValue(object? callback)
+    {
+        var function = callback switch
+        {
+            Delegate del => del,
+            IlDelegateFuncLangValue wrapped => wrapped.Function,
+            _ => throw new TypeError(this, "Function", callback?.GetType().Name ?? "null")
+        };
+
+        return IlValueBridge.Unwrap(UpdateCore(current =>
+            IlValueBridge.Wrap(IlValueBridge.InvokeDelegate(function, IlValueBridge.Unwrap(current)))));
+    }
+
+    /// <summary>
+    /// 以 IL 原生值执行原子递增。
+    /// </summary>
+    public object? IncrementIlValue() => IlValueBridge.Unwrap(IncrementCore());
+
+    /// <summary>
+    /// 以 IL 原生值执行原子递减。
+    /// </summary>
+    public object? DecrementIlValue() => IlValueBridge.Unwrap(DecrementCore());
 
     /// <summary>
     /// 点操作支持，处理 .Value 属性访问
@@ -150,58 +234,27 @@ public partial class LockedVariableLangValue : LangValueType
                     throw new TypeError(this, "Function", funcExpr.GetType().Name);
                 }
 
-                lock (_lock)
-                {
-                    // 在锁内调用函数，传入当前值
-                    var currentValue = _value;
-                    var newValue = func.Run(manager, [currentValue]);
-                    _value = newValue;
-                    return newValue;
-                }
+                // 在锁内调用函数，传入当前值
+                return UpdateCore(currentValue => func.Run(manager, [currentValue]));
             }
 
             // 处理 .Increment() 方法 - 原子递增
             if (instance.Id.IdName == "Increment" && instance.Ids.Count == 0)
             {
-                lock (_lock)
-                {
-                    if (_value is not IntLangValue intValue)
-                    {
-                        throw new TypeError(this, "Int", _value.GetType().Name);
-                    }
-
-                    var newValue = IntLangValue.Create(intValue.Value + 1);
-                    _value = newValue;
-                    return newValue;
-                }
+                return IncrementCore();
             }
 
             // 处理 .Decrement() 方法 - 原子递减
             if (instance.Id.IdName == "Decrement" && instance.Ids.Count == 0)
             {
-                lock (_lock)
-                {
-                    if (_value is not IntLangValue intValue)
-                    {
-                        throw new TypeError(this, "Int", _value.GetType().Name);
-                    }
-
-                    var newValue = IntLangValue.Create(intValue.Value - 1);
-                    _value = newValue;
-                    return newValue;
-                }
+                return DecrementCore();
             }
 
             // 处理 .Add() 方法 - 原子加法
             if (instance.Id.IdName == "Add" && instance.Ids.Count == 1)
             {
                 var deltaExpr = instance.Ids[0].Accept(RuntimeVisitors.CreateInterpreter(manager));
-                lock (_lock)
-                {
-                    var newValue = _value.Plus(deltaExpr);
-                    _value = newValue;
-                    return newValue;
-                }
+                return AddCore(deltaExpr);
             }
 
             // 其他方法转发到内部值

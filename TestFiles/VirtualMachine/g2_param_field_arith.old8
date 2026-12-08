@@ -1,0 +1,25 @@
+// R04/R09：形参与实例字段的算术赋值写回（三模式）
+// 期望输出：3 / 1 / 1 / 1 / 1 / 1
+func count(i:int) -> int {
+    while i < 3 {
+        i <- i + 1
+    }
+    return i
+}
+PrintLine(count(0))
+
+class F {
+    calls <- 0
+    func bump() -> int {
+        calls <- calls + 1
+        return calls
+    }
+}
+
+f <- F()
+g <- F()
+PrintLine(f.bump())
+PrintLine(f.calls)
+PrintLine(g.bump())
+PrintLine(g.calls)
+PrintLine(f.calls)

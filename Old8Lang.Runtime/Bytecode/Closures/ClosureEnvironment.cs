@@ -24,6 +24,12 @@ public sealed class ClosureEnvironment
     private Dictionary<string, int>? _nameToIndex;
 
     /// <summary>
+    /// 本环境捕获绑定中被运行期 `del` 清除注解的名字。
+    /// 与全局变量的清除状态分离：同名全局与被捕获局部互不影响，各闭包实例之间也互不串扰。
+    /// </summary>
+    private HashSet<string>? _clearedAnnotations;
+
+    /// <summary>
     /// 父级闭包环境（用于嵌套闭包按需回溯查找）
     /// </summary>
     public ClosureEnvironment? Parent { get; }
@@ -330,6 +336,49 @@ public sealed class ClosureEnvironment
 
         cell!.ObjectValue = value;
         return true;
+    }
+
+    /// <summary>
+    /// 沿父级链查找名字所属的捕获环境；未捕获该名字时返回 null（此时它是全局绑定）。
+    /// </summary>
+    private ClosureEnvironment? FindAnnotationOwner(string variableName)
+    {
+        for (var current = this; current != null; current = current.Parent)
+        {
+            if (current.TryGetLocalIndex(variableName, out _))
+            {
+                return current;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>本环境（含父级）是否捕获了该名字。</summary>
+    public bool HasCapturedBinding(string variableName) => FindAnnotationOwner(variableName) is not null;
+
+    /// <summary>
+    /// 被捕获绑定的注解是否已被运行期 `del` 清除（只看该绑定的归属环境）。
+    /// </summary>
+    public bool IsAnnotationCleared(string variableName) =>
+        FindAnnotationOwner(variableName)?._clearedAnnotations?.Contains(variableName) == true;
+
+    /// <summary>标记被捕获绑定的注解已被运行期 `del` 清除。</summary>
+    public void MarkAnnotationCleared(string variableName)
+    {
+        var owner = FindAnnotationOwner(variableName);
+        if (owner is null)
+        {
+            return;
+        }
+
+        (owner._clearedAnnotations ??= new HashSet<string>(StringComparer.Ordinal)).Add(variableName);
+    }
+
+    /// <summary>带注解的重新声明恢复被捕获绑定的注解守卫。</summary>
+    public void MarkAnnotationActive(string variableName)
+    {
+        FindAnnotationOwner(variableName)?._clearedAnnotations?.Remove(variableName);
     }
 
     /// <summary>

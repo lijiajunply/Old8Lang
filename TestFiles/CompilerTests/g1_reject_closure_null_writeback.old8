@@ -1,0 +1,14 @@
+// G1：闭包写回 null 到带注解外层局部（R05/R06，三模式应在写回点拒绝）
+func getNull() -> object {
+    return null
+}
+
+func f() -> int {
+    x:int <- 5
+    g <- () -> { x <- getNull() }
+    g()
+    return x
+}
+
+PrintLine(f())
+error

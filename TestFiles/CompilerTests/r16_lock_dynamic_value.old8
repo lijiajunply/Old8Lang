@@ -1,0 +1,8 @@
+// R16：静态类型 object 的 lock() 包装器读取 .Value 必须解包内层值（三模式）
+// 期望输出：7
+func readVal(l: object) -> int {
+    return l.Value
+}
+
+lx <- lock(7)
+PrintLine(readVal(lx))

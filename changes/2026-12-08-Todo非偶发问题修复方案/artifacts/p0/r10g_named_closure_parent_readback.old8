@@ -1,0 +1,12 @@
+// R10: 父层在具名闭包写回后直接读取外层局部
+func demo() -> object {
+    x <- 1
+    func inc() -> object {
+        x <- x + 1
+        return x
+    }
+    inc()
+    return x
+}
+
+PrintLine(demo())

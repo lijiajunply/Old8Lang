@@ -1,0 +1,11 @@
+// R02：字符串锁解包成员与 object 接收者锁成员调用（三模式）
+// 期望输出：ABC / ABC / 2
+ls <- lock("abc")
+PrintLine(ls.Value.ToUpper())
+PrintLine(ls.Update((s: string) -> s.ToUpper()))
+
+func bump(l: object) -> int {
+    return l.Increment()
+}
+lx <- lock(1)
+PrintLine(bump(lx))

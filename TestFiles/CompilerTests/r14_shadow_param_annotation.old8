@@ -1,0 +1,20 @@
+// R14：内层具名函数或 lambda 的形参与外层局部同名时不继承外层注解，写入 null 必须成功（三模式）
+// 期望输出：named-ok,lambda-ok
+func getNull() -> object {
+    return null
+}
+
+func outer() -> string {
+    x:int <- 5
+    func inner(x: object) -> string {
+        x <- getNull()
+        return "named-ok"
+    }
+    f <- (x: object) -> {
+        x <- getNull()
+        return "lambda-ok"
+    }
+    return inner("s") + "," + f("hi")
+}
+
+PrintLine(outer())

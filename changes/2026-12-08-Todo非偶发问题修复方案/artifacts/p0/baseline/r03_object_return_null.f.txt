@@ -1,0 +1,29 @@
+sync:fallback
+命令执行错误: [31m[TYPE_ERROR][0m 类型不匹配: 期望 object，但得到 null。函数 'anonymous' 返回值类型不匹配
+[34m时间:[0m 2026-12-08 08:19:33.443
+[34m请求ID:[0m bcbb064a-350d-42e6-ba49-692faca4ca54
+[34m位置:[0m 7:5
+[32m建议:[0m 请检查变量类型或转换操作
+[36mOld8Lang调用栈:[0m
+asyncNull at changes/2026-12-08-Todo非偶发问题修复方案/artifacts/p0/r03_object_return_null.old8(6:1)
+
+错误类型: TypeError
+堆栈跟踪:    at Old8Lang.TypeSystem.TypeChecker.ValidateAndConvertReturnType(String expectedReturnType, LangValueType actualReturnValue, IOldLangTree returnStatement, String functionName, Dictionary`2 typeArgumentMapping) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Runtime/TypeSystem/TypeChecker.cs:line 837
+   at Old8Lang.AST.Visitor.InterpreterVisitor.VisitReturnStatement(ReturnStatement node) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Interpreter/Visitors/InterpreterVisitor.Statements.cs:line 1077
+   at Old8Lang.AST.Statement.ReturnStatement.Accept[TResult](IVisitor`1 visitor) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Syntax/AST/Statements/ReturnStatement.cs:line 11
+   at Old8Lang.AST.Visitor.InterpreterVisitor.VisitBlockStatement(BlockStatement node) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Interpreter/Visitors/InterpreterVisitor.Statements.cs:line 176
+   at Old8Lang.AST.Statement.BlockStatement.Accept[TResult](IVisitor`1 visitor) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Syntax/AST/Statements/BlockStatement.cs:line 61
+   at Old8Lang.AST.Expression.Value.AsyncFuncLangValue.<>c__DisplayClass27_0.<RunAsync>g__ExecuteBody|1() in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Runtime/AST/Expression/Value/Async/AsyncFuncLangValue.cs:line 202
+   at Old8Lang.AST.Expression.Value.AsyncFuncLangValue.<>c__DisplayClass27_0.<RunAsync>b__3() in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Runtime/AST/Expression/Value/Async/AsyncFuncLangValue.cs:line 234
+--- End of stack trace from previous location ---
+   at Old8Lang.AST.Expression.Value.TaskLangValue.AwaitAsync(Int32 timeoutMs) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Runtime/AST/Expression/Value/Async/TaskLangValue.cs:line 181
+   at Old8Lang.AST.Expression.Value.TaskLangValue.AwaitAsync() in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Runtime/AST/Expression/Value/Async/TaskLangValue.cs:line 160
+   at Old8Lang.AST.Visitor.InterpreterVisitor.VisitAwaitExpression(AwaitExpression node) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Interpreter/Visitors/InterpreterVisitor.Expressions.cs:line 801
+   at Old8Lang.AST.Expression.AwaitExpression.Accept[TResult](IVisitor`1 visitor) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Syntax/AST/Expressions/AwaitExpression.cs:line 12
+   at Old8Lang.AST.Visitor.InterpreterVisitor.VisitSetStatement(SetStatement node) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Interpreter/Visitors/InterpreterVisitor.Statements.cs:line 604
+   at Old8Lang.AST.Statement.SetStatement.Accept[TResult](IVisitor`1 visitor) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Syntax/AST/Statements/SetStatement.cs:line 59
+   at Old8Lang.AST.Visitor.InterpreterVisitor.VisitBlockStatement(BlockStatement node) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Interpreter/Visitors/InterpreterVisitor.Statements.cs:line 176
+   at Old8Lang.AST.Statement.BlockStatement.Accept[TResult](IVisitor`1 visitor) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Syntax/AST/Statements/BlockStatement.cs:line 61
+   at Old8Lang.Execution.ExecutionModeDispatcher.Execute(BlockStatement statement, VariateManager manager) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Runtime/Execution/ExecutionModeDispatcher.cs:line 26
+   at Old8Lang.App.Commands.FromFileCommand.Execute(String[] args) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.App/Commands/FromFileCommand.cs:line 107
+   at Old8Lang.App.Program.Main(String[] args) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.App/Program.cs:line 102

@@ -1,0 +1,22 @@
+0
+虚拟机执行错误: [31m[INDEX_ERROR][0m 索引越界: 索引 0 超出范围 [0, -1]
+[34m时间:[0m 2026-12-08 08:20:01.184
+[34m请求ID:[0m ff766ab6-e8e4-4fd0-bf1a-064220a2385a
+[34m位置:[0m changes/2026-12-08-Todo非偶发问题修复方案/artifacts/p0/r11_nested_comprehension.old8(4:13)
+[34m上下文:[0m
+[34m  2[0m | r <- [[y for y in [1, 2]] for x in [1, 2]]
+[34m  3[0m | PrintLine(r.Length)
+[34m  4[0m | PrintLine(r[0].Length)
+[34m      [0m |             [31m^ 错误发生在这里[0m
+[34m  5[0m | PrintLine(r[0][0])
+[34m  6[0m | PrintLine(r[0][1])
+[32m建议:[0m 请检查索引值是否在有效范围内
+
+错误类型: IndexError
+堆栈跟踪:    at Old8Lang.Bytecode.VM.VirtualMachine.NormalizeIndex(Int32 index, Int32 count, SourcePosition position) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.VirtualMachine/VM/Instructions/VirtualMachine.Instructions.Container.cs:line 26
+   at Old8Lang.Bytecode.VM.VirtualMachine.ExecuteContainerOperation(Instruction instruction) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.VirtualMachine/VM/Instructions/VirtualMachine.Instructions.Container.cs:line 199
+   at Old8Lang.Bytecode.VM.VirtualMachine.ExecuteFrameLoop(CallFrame frame, VmStack cachedStack) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.VirtualMachine/VM/VirtualMachine.Core.cs:line 1563
+   at Old8Lang.Bytecode.VM.VirtualMachine.ExecuteFrame(CallFrame frame, VmStack cachedStack) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.VirtualMachine/VM/VirtualMachine.Core.cs:line 1718
+   at Old8Lang.Bytecode.VM.VirtualMachine.CallFunction(FunctionMetadata function, Object[] arguments, ConstantPool constantPool) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.VirtualMachine/VM/VirtualMachine.Core.cs:line 1765
+   at Old8Lang.Bytecode.VM.VirtualMachine.Execute() in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.VirtualMachine/VM/VirtualMachine.Core.cs:line 307
+   at Old8Lang.App.Commands.VMCommand.Execute(String[] args) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.App/Commands/VMCommand.cs:line 189

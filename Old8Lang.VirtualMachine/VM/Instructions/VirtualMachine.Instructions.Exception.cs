@@ -1,8 +1,10 @@
 using System.Collections;
 using Old8Lang.AST.Expression.AnyValues;
+using Old8Lang.AST.Expression.Value;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Error;
+using Old8Lang.InstanceMethods.Core;
 using ClassMetadata = Old8Lang.Bytecode.Metadata.ClassMetadata;
 
 // ReSharper disable once CheckNamespace
@@ -367,6 +369,19 @@ public partial class VirtualMachine
                 {
                     // 字典：Length 与 Count 等价（其他属性继续走下面的反射路径）
                     Stack.PushInt(dictionaryAttr.Count);
+                }
+                // 锁定变量：.Value 读取内部值（R02），其余属性按解释器之外的成员矩阵拒绝
+                else if (obj is LockedVariableLangValue lockedVar)
+                {
+                    if (fieldName == "Value")
+                    {
+                        // VM 栈只存原生 CLR 值；Runtime 核心返回的 LangValueType 必须解包。
+                        Stack.PushObject(IlValueBridge.Unwrap(lockedVar.GetLockedValue()));
+                    }
+                    else
+                    {
+                        throw new AttributeError(GetPosition(instruction), fieldName, "LockedVariable");
+                    }
                 }
                 else
                 {
@@ -1108,6 +1123,11 @@ public partial class VirtualMachine
 
                     // 调用方法（返回值会自动压入栈）
                     CallFunction(methodMetadata.Function, methodArgs, moduleFile?.ConstantPool);
+                }
+                // 锁定变量成员（R02）：原子操作在 Runtime 核心方法内加锁，与解释器语义一致
+                else if (obj is LockedVariableLangValue lockedVar)
+                {
+                    Stack.PushObject(InvokeLockedVariableMember(lockedVar, methodName, args, instruction));
                 }
                 else
                 {

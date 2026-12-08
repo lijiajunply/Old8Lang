@@ -64,27 +64,37 @@ public class VMAnnotatedLocalAssignmentTests
     }
 
     [Fact]
-    public void TopLevelAnnotatedReassignment_NotChecked()
+    public void TopLevelAnnotatedReassignment_Throws()
     {
-        RunVm("""
+        // R06 契约：顶层绑定保留声明注解，后续写入持续遵守。
+        const string code = """
             x:int <- 1
             x <- "hello"
             Assert.Equal("hello", x)
-            """);
+            """;
+
+        var bytecodeFile = CompileHelper.CompileToBytecode(code);
+        var error = Assert.ThrowsAny<System.Exception>(() => new VM(bytecodeFile).Execute());
+        Assert.Contains("类型不匹配", error.Message);
     }
 
     [Fact]
-    public void ClosureWriteback_NotCheckedAgainstOuterAnnotation()
+    public void ClosureWriteback_CheckedAgainstOuterAnnotation()
     {
-        RunVm("""
+        // G1 契约：闭包写回外层带注解局部同样按注解校验（不再豁免）。
+        const string code = """
             func f() -> string {
                 x:int <- 1
                 g <- () -> { x <- "s"; return 0 }
                 g()
-                return x
+                return x.ToStr()
             }
-            Assert.Equal("s", f())
-            """);
+            Assert.Equal("1", f())
+            """;
+
+        var bytecodeFile = CompileHelper.CompileToBytecode(code);
+        var error = Assert.ThrowsAny<System.Exception>(() => new VM(bytecodeFile).Execute());
+        Assert.Contains("类型不匹配", error.Message);
     }
 
     [Fact]

@@ -1,0 +1,25 @@
+// R21：方法体内嵌套 lambda 的形参遮蔽类字段时按形参处理；init 形参同理（三模式）
+// 期望输出：ok / field:5 / init-field:5
+class C {
+    public x:int <- 5
+    func run() -> string {
+        f <- (x: object) -> {
+            x <- null
+            return x ?? "ok"
+        }
+        return f("hi")
+    }
+}
+
+class D {
+    public x:int <- 5
+    func init(x: object) {
+        x <- null
+    }
+}
+
+c <- C()
+PrintLine(c.run())
+PrintLine("field:" + c.x.ToStr())
+d <- D("hi")
+PrintLine("init-field:" + d.x.ToStr())

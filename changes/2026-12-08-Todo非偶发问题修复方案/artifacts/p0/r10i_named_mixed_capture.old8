@@ -1,0 +1,10 @@
+// R10: 内层函数同时捕获外层形参与稍后赋值的局部
+func mix(n: int) -> int {
+    off <- 100
+    func calc(k: int) -> int {
+        return n + off + k
+    }
+    return calc(1)
+}
+
+PrintLine(mix(10))

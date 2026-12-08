@@ -128,6 +128,11 @@ public static class PersistedIlCompiler
             var returnLabel = execIl.DefineLabel();
             local.ReturnLabel = returnLabel;
 
+            // 每次执行前重置持久化模式的注解运行期状态（del 清除/有效注解），
+            // 避免同一进程内重复加载持久化产物时互相污染。
+            execIl.Emit(OpCodes.Call,
+                typeof(RuntimeGlobals).GetMethod(nameof(RuntimeGlobals.ResetPersistedAnnotationState))!);
+
             foreach (var topLevelStatement in statement.OtherStatements)
             {
                 if (topLevelStatement is EnumInit enumInit)

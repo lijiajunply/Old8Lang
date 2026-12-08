@@ -1,0 +1,16 @@
+// R20：全局 del 后换类型重声明，无注解写入按新注解校验（三模式）
+// 期望输出：ok:was-null
+func getNull() -> object {
+    return null
+}
+
+g:int <- 5
+
+func readG() -> object {
+    return g
+}
+
+del g
+g:string <- "hi"
+g <- getNull()
+PrintLine("ok:" + (readG() ?? "was-null").ToStr())

@@ -1,0 +1,16 @@
+// R06：函数写 null 到 int 全局应拒绝且旧值不变（三模式）
+// 期望输出：5 / write-rejected / 5
+g:int <- 5
+
+func clearG() -> void {
+    g <- null
+}
+
+PrintLine(g)
+try {
+    clearG()
+    PrintLine("write-accepted")
+} catch (e) {
+    PrintLine("write-rejected")
+}
+PrintLine(g ?? -1)

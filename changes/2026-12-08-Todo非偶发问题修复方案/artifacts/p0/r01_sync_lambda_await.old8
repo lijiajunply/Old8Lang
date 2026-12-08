@@ -1,0 +1,24 @@
+// R01: 异步体内调用含 await 的同步 lambda
+counter <- 0
+tcs <- TaskCompletionSource()
+
+async func waitThenBump() -> int {
+    counter <- counter + 1
+    await tcs.Task
+    counter <- counter + 1
+    return counter
+}
+
+async func run() {
+    f <- () -> {
+        t <- waitThenBump()
+        PrintLine("sync:" + counter.ToStr())
+        tcs.TrySetResult(0)
+        r <- await t
+        PrintLine("final:" + counter.ToStr() + ":" + r.ToStr())
+    }
+    f()
+}
+
+await run()
+PrintLine("done")

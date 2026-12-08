@@ -1,0 +1,21 @@
+虚拟机执行错误: [31m[ATTRIBUTE_ERROR][0m 类型 'LockedVariable' 没有属性 'Value'
+[34m时间:[0m 2026-12-08 08:19:33.262
+[34m请求ID:[0m 097aab48-ef02-4201-aa18-04ab8283c0b6
+[34m位置:[0m 4:22
+[34m上下文:[0m
+[34m  2[0m | counter <- 0
+[34m  3[0m | locked <- lock(counter)
+[34m  4[0m | PrintLine("start:" + locked.Value.ToStr())
+[34m      [0m |                      [31m^ 错误发生在这里[0m
+[34m  5[0m | locked.Set(10)
+[34m  6[0m | PrintLine("get:" + locked.Get().ToStr())
+[32m建议:[0m 请检查属性名称是否正确
+
+错误类型: AttributeError
+堆栈跟踪:    at Old8Lang.Bytecode.VM.VirtualMachine.ExecuteExceptionOperation(Instruction instruction, CallFrame frame) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.VirtualMachine/VM/Instructions/VirtualMachine.Instructions.Exception.cs:line 399
+   at Old8Lang.Bytecode.VM.VirtualMachine.ExecuteInstruction(Instruction instruction, CallFrame frame) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.VirtualMachine/VM/Instructions/VirtualMachine.Instructions.Main.cs:line 220
+   at Old8Lang.Bytecode.VM.VirtualMachine.ExecuteFrameLoop(CallFrame frame, VmStack cachedStack) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.VirtualMachine/VM/VirtualMachine.Core.cs:line 1160
+   at Old8Lang.Bytecode.VM.VirtualMachine.ExecuteFrame(CallFrame frame, VmStack cachedStack) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.VirtualMachine/VM/VirtualMachine.Core.cs:line 1718
+   at Old8Lang.Bytecode.VM.VirtualMachine.CallFunction(FunctionMetadata function, Object[] arguments, ConstantPool constantPool) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.VirtualMachine/VM/VirtualMachine.Core.cs:line 1765
+   at Old8Lang.Bytecode.VM.VirtualMachine.Execute() in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.VirtualMachine/VM/VirtualMachine.Core.cs:line 307
+   at Old8Lang.App.Commands.VMCommand.Execute(String[] args) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.App/Commands/VMCommand.cs:line 189

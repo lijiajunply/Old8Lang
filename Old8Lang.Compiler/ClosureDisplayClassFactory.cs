@@ -57,8 +57,11 @@ internal static class ClosureDisplayClassFactory
             CompilationSession = local.CompilationSession,
             SessionModuleProvider = local.SessionModuleProvider,
             DynamicAssembly = local.DynamicAssembly,
-            DynamicModule = local.DynamicModule
+            DynamicModule = local.DynamicModule,
+            OwnBody = func.BlockStatement
         };
+
+        funcLocal.InheritLocalVarAnnotations(local);
 
         foreach (var (key, value) in local.GlobalStaticClasses)
             funcLocal.GlobalStaticClasses[key] = value;

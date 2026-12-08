@@ -27,9 +27,28 @@ public static class RuntimeGlobals
 
         /// <summary>已被 `del` 删除；与「尚未赋值」和「值为 null」区分。</summary>
         public bool Deleted;
+
+        /// <summary>绑定注解已被运行期 `del` 清除；无注解写入不再受注解守卫约束。</summary>
+        public bool AnnotationCleared;
+
+        /// <summary>最近一次带注解声明生效的注解；无注解写入按它校验（换类型重声明后随之切换）。</summary>
+        public string? ActiveAnnotation;
+
+        /// <summary>当前有效注解是否接受 null；可空注解跳过空值守卫。</summary>
+        public bool ActiveAcceptsNull;
     }
 
     private static readonly AsyncLocal<ConcurrentDictionary<string, Slot>?> Slots = new();
+
+    /// <summary>
+    /// 持久化 DLL 模式把顶层变量编译成生成类的静态字段，不创建槽位字典；
+    /// 注解清除/激活状态退回到进程级静态存储。持久化产物是独立入口程序，主流程只执行一次。
+    /// </summary>
+    private static readonly ConcurrentDictionary<string, byte> PersistedClearedAnnotations =
+        new(StringComparer.Ordinal);
+
+    private static readonly ConcurrentDictionary<string, (string Annotation, bool AcceptsNull)> PersistedActiveAnnotations =
+        new(StringComparer.Ordinal);
 
     private static ConcurrentDictionary<string, Slot>? _slots
     {
@@ -61,6 +80,15 @@ public static class RuntimeGlobals
     private static readonly System.Reflection.MethodInfo DeleteMethod =
         typeof(RuntimeGlobals).GetMethod(nameof(Delete))!;
 
+    private static readonly System.Reflection.MethodInfo MarkAnnotationClearedMethod =
+        typeof(RuntimeGlobals).GetMethod(nameof(MarkAnnotationCleared))!;
+
+    private static readonly System.Reflection.MethodInfo MarkAnnotationActiveMethod =
+        typeof(RuntimeGlobals).GetMethod(nameof(MarkAnnotationActive))!;
+
+    private static readonly System.Reflection.MethodInfo GetGuardAnnotationMethod =
+        typeof(RuntimeGlobals).GetMethod(nameof(GetGuardAnnotation))!;
+
     /// <summary>
     /// 删除一个全局槽位中的值，保留槽位用于后续恢复。
     /// </summary>
@@ -79,6 +107,95 @@ public static class RuntimeGlobals
         slot.Value = null;
         slot.HasValue = false;
         slot.Deleted = true;
+        slot.AnnotationCleared = true;
+    }
+
+    /// <summary>
+    /// 标记全局绑定的注解已被运行期 `del` 清除；无注解写入不再受注解空值守卫约束。
+    /// </summary>
+    public static void MarkAnnotationCleared(string name)
+    {
+        if (_slots is not null && _slots.TryGetValue(name, out var slot))
+        {
+            slot.AnnotationCleared = true;
+            return;
+        }
+
+        PersistedClearedAnnotations[name] = 0;
+    }
+
+    /// <summary>
+    /// 带注解的显式声明重新启用注解守卫，并记录该声明生效的注解与可空性，
+    /// 供后续无注解写入按「当前有效注解」校验（换类型重声明后不再沿用旧注解）。
+    /// </summary>
+    public static void MarkAnnotationActive(string name, string annotation, bool acceptsNull)
+    {
+        if (_slots is not null && _slots.TryGetValue(name, out var slot))
+        {
+            slot.AnnotationCleared = false;
+            slot.ActiveAnnotation = annotation;
+            slot.ActiveAcceptsNull = acceptsNull;
+            return;
+        }
+
+        PersistedClearedAnnotations.TryRemove(name, out _);
+        PersistedActiveAnnotations[name] = (annotation, acceptsNull);
+    }
+
+    /// <summary>
+    /// 查询全局绑定的注解是否已被运行期 `del` 清除（死分支里的 `del` 不执行，因此不清除）。
+    /// </summary>
+    public static bool IsAnnotationCleared(string name)
+    {
+        if (_slots is not null && _slots.TryGetValue(name, out var slot))
+        {
+            return slot.AnnotationCleared;
+        }
+
+        return PersistedClearedAnnotations.ContainsKey(name);
+    }
+
+    /// <summary>
+    /// 解析一次无注解写入应使用的空值守卫注解：返回 <c>null</c> 表示跳过守卫。
+    /// 优先使用运行期最近一次带注解声明的有效注解；尚未执行过带注解声明时退回编译期注解。
+    /// </summary>
+    public static string? GetGuardAnnotation(string name, string fallbackAnnotation, bool fallbackAcceptsNull)
+    {
+        if (_slots is not null && _slots.TryGetValue(name, out var slot))
+        {
+            if (slot.AnnotationCleared)
+            {
+                return null;
+            }
+
+            if (slot.ActiveAnnotation is not null)
+            {
+                return slot.ActiveAcceptsNull ? null : slot.ActiveAnnotation;
+            }
+
+            return fallbackAcceptsNull ? null : fallbackAnnotation;
+        }
+
+        if (PersistedClearedAnnotations.ContainsKey(name))
+        {
+            return null;
+        }
+
+        if (PersistedActiveAnnotations.TryGetValue(name, out var active))
+        {
+            return active.AcceptsNull ? null : active.Annotation;
+        }
+
+        return fallbackAcceptsNull ? null : fallbackAnnotation;
+    }
+
+    /// <summary>
+    /// 重置持久化 DLL 模式的注解运行期状态；生成的入口方法在每次执行前调用。
+    /// </summary>
+    public static void ResetPersistedAnnotationState()
+    {
+        PersistedClearedAnnotations.Clear();
+        PersistedActiveAnnotations.Clear();
     }
 
     /// <summary>
@@ -94,6 +211,7 @@ public static class RuntimeGlobals
         }
 
         _slots = slots;
+        ResetPersistedAnnotationState();
     }
 
     /// <summary>
@@ -203,6 +321,39 @@ public static class RuntimeGlobals
     {
         ilGenerator.Emit(OpCodes.Ldstr, name);
         ilGenerator.Emit(OpCodes.Call, DeleteMethod);
+    }
+
+    /// <summary>
+    /// 生成「标记全局注解已清除」的 IL。
+    /// </summary>
+    public static void EmitMarkAnnotationCleared(ILGenerator ilGenerator, string name)
+    {
+        ilGenerator.Emit(OpCodes.Ldstr, name);
+        ilGenerator.Emit(OpCodes.Call, MarkAnnotationClearedMethod);
+    }
+
+    /// <summary>
+    /// 生成「重新启用全局注解守卫」的 IL，并携带该声明生效的注解与可空性。
+    /// </summary>
+    public static void EmitMarkAnnotationActive(
+        ILGenerator ilGenerator, string name, string annotation, bool acceptsNull)
+    {
+        ilGenerator.Emit(OpCodes.Ldstr, name);
+        ilGenerator.Emit(OpCodes.Ldstr, annotation);
+        ilGenerator.Emit(acceptsNull ? OpCodes.Ldc_I4_1 : OpCodes.Ldc_I4_0);
+        ilGenerator.Emit(OpCodes.Call, MarkAnnotationActiveMethod);
+    }
+
+    /// <summary>
+    /// 生成「解析当前有效守卫注解」的 IL：返回注解字符串表示需要守卫，返回 null 表示跳过。
+    /// </summary>
+    public static void EmitLoadGuardAnnotation(
+        ILGenerator ilGenerator, string name, string fallbackAnnotation, bool fallbackAcceptsNull)
+    {
+        ilGenerator.Emit(OpCodes.Ldstr, name);
+        ilGenerator.Emit(OpCodes.Ldstr, fallbackAnnotation);
+        ilGenerator.Emit(fallbackAcceptsNull ? OpCodes.Ldc_I4_1 : OpCodes.Ldc_I4_0);
+        ilGenerator.Emit(OpCodes.Call, GetGuardAnnotationMethod);
     }
 
     /// <summary>

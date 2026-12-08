@@ -287,9 +287,8 @@ public static class TypeChecker
         // object 类型可以匹配任何类型（类似于 any）
         if (expectedType == "object") return true;
 
-        // null 可以赋值给任何引用类型
-        if (actualType == "null" && expectedType != "int" && expectedType != "double" && expectedType != "bool" &&
-            expectedType != "char") return true;
+        // null 可以赋值给引用类型；非可空值类型（int/double/bool/char/byte 等）与无法解析的类型名拒绝
+        if (actualType == "null" && AcceptsNullAnnotation(expectedType)) return true;
 
         // 数值类型的兼容性（int 可以隐式转换为 double，但反之不行）
         if (expectedType == "double" && actualType == "int") return true; // int 可以隐式转换为 double
@@ -968,6 +967,117 @@ public static class TypeChecker
     }
 
     /// <summary>
+    /// 注解的基础类型是否为不可空值类型：这类声明与后续写入都不接受 null。
+    /// </summary>
+    /// <remarks>
+    /// 可空注解（T?）与引用类型返回 false；联合/交叉类型要求所有分支都是不可空值类型；
+    /// const 前缀只取基础类型部分判断。
+    /// </remarks>
+    public static bool IsNonNullableValueTypeAnnotation(string? annotation)
+    {
+        var trimmed = annotation?.Trim() ?? "";
+        if (trimmed.Length == 0) return false;
+        if (trimmed.StartsWith("const ", StringComparison.OrdinalIgnoreCase))
+            trimmed = trimmed["const ".Length..].Trim();
+        else if (trimmed.Equals("const", StringComparison.OrdinalIgnoreCase))
+            return false;
+        if (trimmed.EndsWith('?')) return false;
+
+        var unionParts = SplitTopLevel(trimmed, '|');
+        if (unionParts.Count > 1)
+        {
+            return unionParts.All(IsNonNullableValueTypeAnnotation);
+        }
+
+        var intersectionParts = SplitTopLevel(trimmed, '&');
+        if (intersectionParts.Count > 1)
+        {
+            return intersectionParts.All(IsNonNullableValueTypeAnnotation);
+        }
+
+        return trimmed.ToLowerInvariant() is "int" or "double" or "bool" or "char"
+            or "byte" or "sbyte" or "short" or "ushort" or "uint" or "long" or "ulong"
+            or "float" or "decimal";
+    }
+
+    /// <summary>
+    /// 注解是否接受 null（G1 契约）：可空注解、可识别引用类型与含可空分支的联合类型接受；
+    /// 非可空值类型与无法解析的未知类型名不接受（保留类型解析错误）。
+    /// </summary>
+    /// <param name="annotation">类型注解</param>
+    /// <param name="isKnownCustomType">解析用户自定义类型名的回调；为空时通过注解管理器全局作用域解析</param>
+    public static bool AcceptsNullAnnotation(string? annotation, Func<string, bool>? isKnownCustomType = null)
+    {
+        var trimmed = annotation?.Trim() ?? "";
+        if (trimmed.Length == 0) return true;
+        if (trimmed.StartsWith("const ", StringComparison.OrdinalIgnoreCase))
+            trimmed = trimmed["const ".Length..].Trim();
+        else if (trimmed.Equals("const", StringComparison.OrdinalIgnoreCase))
+            return true;
+        if (trimmed.EndsWith('?')) return true;
+
+        // 联合类型任一分支接受 null 即可；交叉类型要求所有分支都接受。
+        var unionParts = SplitTopLevel(trimmed, '|');
+        if (unionParts.Count > 1)
+        {
+            return unionParts.Any(part => AcceptsNullAnnotation(part, isKnownCustomType));
+        }
+
+        var intersectionParts = SplitTopLevel(trimmed, '&');
+        if (intersectionParts.Count > 1)
+        {
+            return intersectionParts.All(part => AcceptsNullAnnotation(part, isKnownCustomType));
+        }
+
+        if (IsNonNullableValueTypeAnnotation(trimmed)) return false;
+
+        var baseName = GetBaseTypeName(trimmed).Trim();
+        if (IsKnownReferenceTypeName(baseName)) return true;
+
+        if (isKnownCustomType is not null)
+        {
+            return isKnownCustomType(trimmed) || isKnownCustomType(baseName);
+        }
+
+        return IsKnownCustomTypeAnnotation(trimmed);
+    }
+
+    private static bool IsKnownReferenceTypeName(string baseName)
+    {
+        return baseName.ToLowerInvariant() is "string" or "object" or "any" or "void" or "null"
+            or "list" or "array" or "dict" or "dictionary" or "tuple"
+            or "function" or "async_func" or "cancellationtoken" or "cancellationtokensource";
+    }
+
+    /// <summary>
+    /// 通过注解管理器解析用户类/接口/枚举等自定义类型名。管理器缺失（异步执行线程等）
+    /// 时无法解析，保持原有宽松行为。
+    /// </summary>
+    private static bool IsKnownCustomTypeAnnotation(string typeName)
+    {
+        if (_annotationManager is null)
+        {
+            return true;
+        }
+
+        try
+        {
+            var manager = _annotationManager.GetGlobalManager();
+            var value = manager.GetValue(new LangId(typeName));
+            if (value is TypeTemplate or EnumTemplate or NativeAnyLangValue or NativeStaticAny)
+            {
+                return true;
+            }
+
+            return manager.GetAny(new LangId(typeName)) is TypeTemplate or EnumTemplate;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
     /// 检查类型是否兼容（支持多态）
     /// </summary>
     /// <param name="sourceTypeName">源类型名称</param>
@@ -984,11 +1094,13 @@ public static class TypeChecker
         if (targetTypeName.StartsWith("const ", StringComparison.OrdinalIgnoreCase) ||
             targetTypeName.Equals("const", StringComparison.OrdinalIgnoreCase))
         {
-            return IsTypeCompatible(sourceTypeName, targetTypeName);
+            return IsTypeCompatible(targetTypeName, sourceTypeName);
         }
 
+        // 注解管理器缺失时（如异步体在独立线程执行：_annotationManager 是 ThreadStatic）
+        // 回退到基础兼容检查，注意 IsTypeCompatible 的参数顺序是 (expected, actual)。
         return _annotationManager?.IsTypeCompatible(sourceTypeName, targetTypeName) ??
-               IsTypeCompatible(sourceTypeName, targetTypeName);
+               IsTypeCompatible(targetTypeName, sourceTypeName);
     }
 
     /// <summary>

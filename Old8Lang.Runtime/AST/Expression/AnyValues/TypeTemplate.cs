@@ -558,7 +558,8 @@ public partial class TypeTemplate(
                     initialValueExpression: expr,
                     modifiers: memberId.Modifiers,
                     isStatic: memberId.HasModifier(AccessModifierType.Static),
-                    originClassName: type.ClassName
+                    originClassName: type.ClassName,
+                    typeAnnotation: memberId.AssumptionType
                 );
 
                 fieldTable.AddField(fieldDef);

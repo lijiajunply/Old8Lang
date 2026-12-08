@@ -1,0 +1,12 @@
+// R15：死分支 del 不执行，注解仍生效，null 写入被拒绝（三模式应拒绝）
+func getNull() -> object {
+    return null
+}
+
+g:int <- 5
+if false {
+    del g
+}
+g <- getNull()
+PrintLine(g)
+error

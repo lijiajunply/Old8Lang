@@ -1,0 +1,8 @@
+5
+write-rejected
+5
+------------------
+Parser Build Time : 28.7839ms
+Bytecode Compile Time : 15.1792ms
+VM Execution Time : 27.7543ms
+Total : 71.7174ms

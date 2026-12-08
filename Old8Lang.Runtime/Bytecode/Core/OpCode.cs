@@ -447,6 +447,15 @@ public enum OpCode : byte
     /// <summary>语言空值身份判断: a → (a 是 null)；不经过 Equal/_eq 重载</summary>
     IsNull = 0xF5,
 
+    /// <summary>查询绑定注解是否已被运行期 del 清除 (操作数: 局部槽位索引或变量名) → bool</summary>
+    LoadAnnotationCleared = 0xF6,
+
+    /// <summary>标记绑定注解已被运行期 del 清除 (操作数: 局部槽位索引或变量名)</summary>
+    MarkAnnotationCleared = 0xF7,
+
+    /// <summary>带注解的显式声明重新启用注解守卫 (操作数: 局部槽位索引或变量名)</summary>
+    MarkAnnotationActive = 0xF8,
+
     /// <summary>打印调试信息 (操作数: messageIndex)</summary>
     DebugPrint = 0xF0,
 

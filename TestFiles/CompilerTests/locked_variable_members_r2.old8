@@ -1,0 +1,44 @@
+// R02: 锁包装器七个成员与错误恢复（三模式通用）
+// 期望输出：v0:0 / v1:5 / inc:6 / dec:5 / add:8 / upd:18 / v2:18 / upd2:28 / calls:1 /
+// update-type-error / inc-type-error / text:abc! / after:28
+
+calls <- 0
+
+func bump(x: int) -> int {
+    return x + 10
+}
+
+func bumpOnce(x: int) -> int {
+    calls <- calls + 1
+    return x + 10
+}
+
+counter <- 0
+locked <- lock(counter)
+PrintLine("v0:" + locked.Value.ToStr())
+
+locked.Set(5)
+PrintLine("v1:" + locked.Get().ToStr())
+PrintLine("inc:" + locked.Increment().ToStr())
+PrintLine("dec:" + locked.Decrement().ToStr())
+PrintLine("add:" + locked.Add(3).ToStr())
+PrintLine("upd:" + locked.Update(bump).ToStr())
+PrintLine("v2:" + locked.Value.ToStr())
+PrintLine("upd2:" + locked.Update(bumpOnce).ToStr())
+PrintLine("calls:" + calls.ToStr())
+
+try {
+    locked.Update(42)
+} catch (e) {
+    PrintLine("update-type-error")
+}
+
+text <- lock("abc")
+try {
+    text.Increment()
+} catch (e) {
+    PrintLine("inc-type-error")
+}
+text.Add("!")
+PrintLine("text:" + text.Value.ToStr())
+PrintLine("after:" + locked.Value.ToStr())

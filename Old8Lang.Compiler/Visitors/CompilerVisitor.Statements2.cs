@@ -278,6 +278,8 @@ public partial class CompilerVisitor
             PersistedStaticMethods = local.PersistedStaticMethods
         };
 
+        funcLocal.InheritLocalVarAnnotations(local);
+
         foreach (var (key, value) in local.DelegateVar)
         {
             funcLocal.DelegateVar[key] = value;
@@ -1654,8 +1656,11 @@ public partial class CompilerVisitor
             IsPersistedAssemblyMode = local.IsPersistedAssemblyMode,
             PersistedTypeBuilder = local.PersistedTypeBuilder,
             PersistedGlobalFields = local.PersistedGlobalFields,
-            PersistedStaticMethods = local.PersistedStaticMethods
+            PersistedStaticMethods = local.PersistedStaticMethods,
+            OwnBody = funcToCompile.BlockStatement
         };
+
+        funcLocal.InheritLocalVarAnnotations(local);
 
         // 复制全局信息：委托、类、全局静态类、泛型函数
         foreach (var (key, value) in local.DelegateVar)
@@ -1780,6 +1785,17 @@ public partial class CompilerVisitor
                 local.FuncParameters.TryAdd(forwarderKey, funcToCompile.Ids);
             }
 
+            return null;
+        }
+
+        // 嵌套具名函数引用外层局部变量/形参：独立 DynamicMethod 看不到这些绑定，
+        // 函数体内会解析失败（R10）。与 lambda 一致改为闭包编译，并把委托绑定到
+        // 当前局部槽位，调用点沿用已有的局部委托直调路径。
+        if (!isSyncGenerator &&
+            !local.IsTopLevelScope &&
+            local.AsyncStateMachineGenerator is null &&
+            TryEmitNamedFunctionClosure(ilGenerator, local, funcToCompile, methodName, parameterTypes))
+        {
             return null;
         }
 
@@ -1984,6 +2000,151 @@ public partial class CompilerVisitor
     
     
         return null;
+    }
+
+    /// <summary>
+    /// 嵌套具名函数引用外层局部变量/形参时，按闭包编译并把委托绑定到当前局部槽位。
+    /// 返回 false 时保持原来的独立 DynamicMethod 路径（顶层函数、无外层引用、自递归函数）。
+    /// </summary>
+    private bool TryEmitNamedFunctionClosure(
+        ILGenerator ilGenerator,
+        LocalManager local,
+        FuncLangValue func,
+        string methodName,
+        Type?[] parameterTypes)
+    {
+        if (func.Ids is null)
+        {
+            return false;
+        }
+
+        // 自递归函数在闭包环境里引用自身名字时尚无委托可捕获，保留原独立方法路径。
+        if (GlobalVariableAnalysis.ReferencesName(func.BlockStatement, methodName))
+        {
+            return false;
+        }
+
+        var freeNames = GlobalVariableAnalysis.CollectFreeNames(func);
+        var capturesOuterBinding = freeNames.Any(name =>
+            name != "this" &&
+            (local.LocalVar.ContainsKey(name) ||
+             local.ArgumentIndices.ContainsKey(name) ||
+             local.CapturedLocals.ContainsKey(name) ||
+             local.SharedCapturedLocals.ContainsKey(name)));
+
+        // 块内声明会先于同块赋值语句编译（GenerateImportIl 提升），此刻外层局部还不在
+        // LocalVar 里。对「本函数稍后会赋值」的名字先建共享捕获单元，后续赋值语句
+        // （EmitDefaultSetValueToIl 优先写共享单元）与闭包读写同一份存储（R10）。
+        var preparedPendingCapture = PreparePendingCaptureCells(ilGenerator, local, freeNames);
+
+        if (!capturesOuterBinding && !preparedPendingCapture)
+        {
+            return false;
+        }
+
+        var closureMethod = func.EmitLambdaClosure(ilGenerator, local, methodName);
+        EmitAssignDelegateToLocalSlot(methodName);
+
+        local.LocalVarTypes[methodName] = typeof(Delegate);
+
+        // 与 lambda 赋值一致：登记委托签名供调用点直调；不同路径返回类型不一致时汇合为 object。
+        var delegateReturnType = closureMethod.ReturnType;
+        if (local.LocalDelegateReturnTypes.TryGetValue(methodName, out var previousReturnType) &&
+            previousReturnType != delegateReturnType)
+        {
+            delegateReturnType = typeof(object);
+        }
+        local.LocalDelegateReturnTypes[methodName] = delegateReturnType;
+
+        var closureParameterTypes = parameterTypes.Select(type => type ?? typeof(object)).ToArray();
+        if (closureMethod is MethodInfo closureMethodInfo)
+        {
+            // 显示类/持久化方法的真实形参可能比调用点推断更保守，按实际签名登记；
+            // DynamicMethod 不支持读取形参信息，沿用 VisitFuncInit 推断的类型。
+            try
+            {
+                closureParameterTypes = closureMethodInfo.GetParameters()
+                    .Select(parameter => parameter.ParameterType)
+                    .ToArray();
+            }
+            catch (NotSupportedException)
+            {
+            }
+        }
+
+        if (closureParameterTypes.Length <= 16 &&
+            !closureParameterTypes.Any(static type => type.IsByRef || type.IsPointer) &&
+            !closureMethod.ReturnType.IsByRef)
+        {
+            local.LocalDelegateTypes[methodName] =
+                System.Linq.Expressions.Expression.GetDelegateType([.. closureParameterTypes, closureMethod.ReturnType]);
+        }
+        else
+        {
+            local.LocalDelegateTypes.Remove(methodName);
+        }
+
+        local.FuncParameters[methodName] = func.Ids;
+        return true;
+    }
+
+    /// <summary>
+    /// 为「本函数稍后会赋值、此刻尚未建立」的外层局部预建共享捕获单元（<c>object[1]</c>）。
+    /// 只在名字属于当前函数体赋值集合（<see cref="LocalManager.OwnBody"/>）时预建；
+    /// 返回是否至少预建了一个单元。
+    /// </summary>
+    private static bool PreparePendingCaptureCells(
+        ILGenerator ilGenerator,
+        LocalManager local,
+        HashSet<string> freeNames)
+    {
+        var assignedLocals = local.OwnBody is { } ownBody
+            ? GlobalVariableAnalysis.CollectAssignedLocalNames(ownBody)
+            : null;
+        if (assignedLocals is { Count: 0 } && local.LocalVarTypes.Count == 0)
+        {
+            return false;
+        }
+
+        var prepared = false;
+        foreach (var name in freeNames)
+        {
+            if (name == "this" ||
+                local.LocalVar.ContainsKey(name) ||
+                local.ArgumentIndices.ContainsKey(name) ||
+                local.CapturedLocals.ContainsKey(name) ||
+                local.SharedCapturedLocals.ContainsKey(name) ||
+                local.HasLocalBinding(name))
+            {
+                continue;
+            }
+
+            if (local.Globals is { } globals &&
+                (globals.IsSlot(name) || globals.IsGlobal(name)))
+            {
+                continue;
+            }
+
+            var willBeLocal = assignedLocals is null
+                ? local.LocalVarTypes.ContainsKey(name)
+                : assignedLocals.Contains(name);
+            if (!willBeLocal)
+            {
+                continue;
+            }
+
+            var cellType = local.LocalVarTypes.TryGetValue(name, out var knownType) && knownType is not null
+                ? knownType
+                : typeof(object);
+            var cellLocal = ilGenerator.DeclareLocal(typeof(object[]));
+            ilGenerator.Emit(OpCodes.Ldc_I4_1);
+            ilGenerator.Emit(OpCodes.Newarr, typeof(object));
+            ilGenerator.Emit(OpCodes.Stloc, cellLocal);
+            local.SharedCapturedLocals[name] = new SharedCapturedLocal(cellLocal, cellType);
+            prepared = true;
+        }
+
+        return prepared;
     }
 
 

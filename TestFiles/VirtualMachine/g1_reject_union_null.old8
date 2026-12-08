@@ -1,0 +1,4 @@
+// G1：含值类型的联合注解拒绝 null（R07，三模式应拒绝）
+x:int|double <- null
+PrintLine(x ?? -1)
+error

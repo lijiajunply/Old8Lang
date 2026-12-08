@@ -1,0 +1,16 @@
+// R15：del 后放行普通写入，带注解的显式声明重新启用校验（三模式应拒绝）
+func getNull() -> object {
+    return null
+}
+
+func readG() -> object {
+    return g
+}
+
+g:int <- 5
+del g
+g <- getNull()
+PrintLine(readG() ?? "was-null")
+del g
+g:int <- getNull()
+error

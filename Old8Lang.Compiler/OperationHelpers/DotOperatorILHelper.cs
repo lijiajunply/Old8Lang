@@ -1951,6 +1951,12 @@ public static class DotOperatorILHelper
                 .GetMethod(nameof(LockedVariableLangValue.GetIlValue)),
             "Add" when instance.Ids.Count == 1 => typeof(LockedVariableLangValue)
                 .GetMethod(nameof(LockedVariableLangValue.AddIlValue)),
+            "Update" when instance.Ids.Count == 1 => typeof(LockedVariableLangValue)
+                .GetMethod(nameof(LockedVariableLangValue.UpdateIlValue)),
+            "Increment" when instance.Ids.Count == 0 => typeof(LockedVariableLangValue)
+                .GetMethod(nameof(LockedVariableLangValue.IncrementIlValue)),
+            "Decrement" when instance.Ids.Count == 0 => typeof(LockedVariableLangValue)
+                .GetMethod(nameof(LockedVariableLangValue.DecrementIlValue)),
             _ => null
         };
 
@@ -2131,6 +2137,31 @@ public static class DotOperatorILHelper
             {
                 return InstanceMethods.Implementations.Generic.LangListReduceMethod
                     .ReduceWithInitialHelper(collection, second, first);
+            }
+        }
+
+        // 锁定包装器（R02）：动态接收者也要提供与解释器一致的成员矩阵；
+        // CLR 方法名是 *IlValue，按语言成员名反射找不到，需显式分派。
+        if (receiver is LockedVariableLangValue lockedVariable)
+        {
+            switch (methodName)
+            {
+                case "Get" when arguments.Length == 0:
+                    return lockedVariable.GetIlValue();
+                case "Set" when arguments.Length == 1:
+                    lockedVariable.SetIlValue(arguments[0]);
+                    return null;
+                case "Update" when arguments.Length == 1:
+                    return lockedVariable.UpdateIlValue(arguments[0]);
+                case "Increment" when arguments.Length == 0:
+                    return lockedVariable.IncrementIlValue();
+                case "Decrement" when arguments.Length == 0:
+                    return lockedVariable.DecrementIlValue();
+                case "Add" when arguments.Length == 1:
+                    return lockedVariable.AddIlValue(arguments[0]);
+                default:
+                    // 解释器把未知成员转发给内部值处理，动态路径保持同一语义。
+                    return InvokeDynamicObjectMethod(lockedVariable.GetIlValue(), methodName, arguments);
             }
         }
 
@@ -2419,6 +2450,13 @@ public static class DotOperatorILHelper
             throw new NullReferenceException($"无法在 null 上访问属性 '{propertyName}'");
         }
 
+        // lock() 包装器的 .Value 是语言层的内层值；反射看不到同名公共成员，必须解包，
+        // 否则把包装器当普通对象反射会报 Member '.Value' not found（G1/T10）。
+        if (receiver is LockedVariableLangValue locked && propertyName == "Value")
+        {
+            return locked.GetIlValue();
+        }
+
         if (receiver is IDictionary dictionary && dictionary.Contains(propertyName))
         {
             return dictionary[propertyName];
@@ -2467,6 +2505,7 @@ public static class DotOperatorILHelper
         var field = type.GetField(propertyName, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
         if (field is not null)
         {
+            GuardNonNullableFieldWrite(type, propertyName, field.FieldType, value);
             field.SetValue(receiver, value);
             return;
         }
@@ -2474,11 +2513,32 @@ public static class DotOperatorILHelper
         var property = type.GetProperty(propertyName, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
         if (property?.CanWrite == true)
         {
+            GuardNonNullableFieldWrite(type, propertyName, property.PropertyType, value);
             property.SetValue(receiver, value);
             return;
         }
 
         throw new MissingMemberException(type.FullName, propertyName);
+    }
+
+    /// <summary>
+    /// 动态成员写入的 null 守卫：非可空值类型字段拒绝 null（G1），
+    /// 避免 FieldInfo.SetValue 在拆箱 null 时退化为 NRE。
+    /// </summary>
+    private static void GuardNonNullableFieldWrite(Type declaringType, string memberName, Type memberType, object? value)
+    {
+        if (value is not (null or NullLangValue))
+        {
+            return;
+        }
+
+        if (!memberType.IsValueType || Nullable.GetUnderlyingType(memberType) is not null)
+        {
+            return;
+        }
+
+        throw new TypeError(new SourcePosition(), memberType.Name, "null",
+            $"字段 '{declaringType.Name}.{memberName}' 类型不匹配");
     }
 
     /// <summary>

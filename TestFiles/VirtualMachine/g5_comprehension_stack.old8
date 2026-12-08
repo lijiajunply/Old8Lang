@@ -1,0 +1,15 @@
+// R11/R12：嵌套推导式与推导式实参的栈平衡（三模式）
+// 期望输出：2 / 2 / 1 / 2 / 1 / 2 / before / after
+r <- [[y for y in [1, 2]] for x in [1, 2]]
+PrintLine(r.Length)
+PrintLine(r[0].Length)
+PrintLine(r[0][0])
+PrintLine(r[0][1])
+PrintLine(r[1][0])
+PrintLine(r[1][1])
+
+PrintLine("before")
+Assert.Equal(3, [x + 1 for x in [1, 2, 3]].Length)
+n <- [x + 1 for x in [1, 2, 3]].Length
+Assert.Equal(3, n)
+PrintLine("after")

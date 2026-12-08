@@ -107,6 +107,7 @@ public partial class BytecodeVisitor(BytecodeCompiler compiler) : IBytecodeVisit
             case OpCode.Dup:
             case OpCode.LoadSuper:  // 加载 super 引用（压入 this）
             case OpCode.LoadThis:   // 加载 this 引用
+            case OpCode.LoadAnnotationCleared: // 压入「注解已被 del 清除」布尔值
                 _currentStackSize++;
                 break;
 

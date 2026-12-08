@@ -1,0 +1,18 @@
+[编译信息] 编译成功
+命令执行错误: [31m[TYPE_ERROR][0m 类型不匹配: 期望 int，但得到 null。变量 'n' 赋值类型不匹配
+[34m时间:[0m 2026-12-08 08:35:02.207
+[34m请求ID:[0m 3a237860-62c1-4480-b268-9cef7a672b25
+[34m位置:[0m 0:0
+[34m上下文:[0m
+[34m  1[0m | // R05: 动态 null 写进非可空值类型槽（三模式应拒绝）
+[34m  2[0m | func getNull() -> object {
+[34m  3[0m |     return null
+[32m建议:[0m 请检查变量类型或转换操作
+
+错误类型: TypeError
+堆栈跟踪:    at Old8Lang.InstanceMethods.Core.IlTypeErrors.ThrowAssignmentMismatch(String expected, String actual, String variableName) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Runtime/InstanceMethods/Core/IlTypeErrors.cs:line 173
+   at Old8Lang.InstanceMethods.Core.IlTypeErrors.GuardNonNullableValueTypeWrite(Object value, String variableName, String annotation) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Runtime/InstanceMethods/Core/IlTypeErrors.cs:line 187
+   at OldLangRun()
+   at Old8Lang.Compiler.Compiler.<>c__DisplayClass29_1.<CompileCore>b__0() in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.Compiler/Compiler.cs:line 547
+   at Old8Lang.App.Commands.CompilerCommand.Execute(String[] args) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.App/Commands/CompilerCommand.cs:line 141
+   at Old8Lang.App.Program.Main(String[] args) in /Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/Old8Lang.App/Program.cs:line 102

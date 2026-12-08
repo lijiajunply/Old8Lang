@@ -1,0 +1,12 @@
+// R10: 两层具名函数嵌套捕获外层形参与本层形参
+func layer1(a: int) -> int {
+    func layer2(b: int) -> int {
+        func layer3() -> int {
+            return a + b
+        }
+        return layer3()
+    }
+    return layer2(20)
+}
+
+PrintLine(layer1(1))

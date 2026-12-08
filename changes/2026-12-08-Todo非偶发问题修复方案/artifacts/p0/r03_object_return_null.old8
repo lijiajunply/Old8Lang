@@ -1,0 +1,13 @@
+// R03: 显式 return null 到 -> object（同步与异步）
+func syncNull() -> object {
+    return null
+}
+
+async func asyncNull() -> object {
+    return null
+}
+
+a <- syncNull()
+PrintLine("sync:" + (a ?? "fallback"))
+b <- await asyncNull()
+PrintLine("async:" + (b ?? "fallback"))

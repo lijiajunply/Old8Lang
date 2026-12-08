@@ -1,0 +1,6 @@
+// R06：del 后注解随绑定清除，重绑定不再受旧注解约束（三模式）
+// 期望输出：hello
+g:int <- 5
+del g
+g <- "hello"
+PrintLine(g)

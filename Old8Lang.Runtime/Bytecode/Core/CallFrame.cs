@@ -49,6 +49,12 @@ public class CallFrame
     /// <summary>闭包捕获的变量环境（用于闭包函数）</summary>
     public ClosureEnvironment? ClosureEnvironment { get; set; }
 
+    /// <summary>
+    /// 注解已在运行期被 `del` 清除的局部槽位索引集合（按需分配）。
+    /// 无注解写入不再受声明注解的类型检查约束；带注解的显式声明重新启用。
+    /// </summary>
+    public HashSet<int>? ClearedAnnotationLocals { get; set; }
+
     /// <summary>常量池（用于模块导入的函数）</summary>
     public ConstantPool? ConstantPool { get; set; }
 
@@ -100,6 +106,7 @@ public class CallFrame
         ClosureEnvironment = null;
         ConstantPool = null;
         InlineExecutedFinallyStarts = null;
+        ClearedAnnotationLocals?.Clear();
         // 帧是池化复用的，必须清掉上一次调用留下的返回值标记，
         // 否则复用该帧的无返回值函数会被误判为"已留下返回值"，调用方拿到空栈
         LeftReturnValue = false;
@@ -120,6 +127,7 @@ public class CallFrame
         Caller = null;
         ProfileSample = null;
         InlineExecutedFinallyStarts = null;
+        ClearedAnnotationLocals = null;
     }
 
     /// <summary>

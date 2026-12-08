@@ -1,0 +1,4 @@
+// G1：未解析类型名不默认可空（R07，三模式应拒绝）
+y:NonExistentType <- null
+PrintLine("accepted")
+error

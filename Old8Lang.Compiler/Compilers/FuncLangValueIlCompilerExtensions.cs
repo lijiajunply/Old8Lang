@@ -61,8 +61,11 @@ internal static class FuncLangValueIlCompilerExtensions
             CompilationSession = local.CompilationSession,
             SessionModuleProvider = local.SessionModuleProvider,
             DynamicAssembly = local.DynamicAssembly,
-            DynamicModule = local.DynamicModule
+            DynamicModule = local.DynamicModule,
+            OwnBody = func.BlockStatement
         };
+
+        funcLocal.InheritLocalVarAnnotations(local);
 
         foreach (var (key, value) in local.GlobalStaticClasses)
             funcLocal.GlobalStaticClasses[key] = value;
@@ -625,6 +628,18 @@ internal static class FuncLangValueIlCompilerExtensions
             }
 
             captured.Add(new CapturedLocalValue(capturedName, null, capturedLocal.Type));
+        }
+
+        // 已升级/预建的共享捕获单元即使还没有对应 LocalBuilder（声明提升阶段先于赋值语句），
+        // 也必须进入捕获列表，否则闭包体解析不到该名字（R10）。
+        foreach (var (sharedName, sharedLocal) in local.SharedCapturedLocals)
+        {
+            if (sharedName == "this" || captured.Any(value => value.Name == sharedName))
+            {
+                continue;
+            }
+
+            captured.Add(new CapturedLocalValue(sharedName, sharedLocal.CellLocal, sharedLocal.Type));
         }
 
         // 异步状态机中没有 LocalBuilder 局部变量：已提升的变量也必须进入捕获列表，

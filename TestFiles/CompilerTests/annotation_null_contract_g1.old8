@@ -1,0 +1,36 @@
+// G1：object/已识别引用类型接受 null，闭包合法写回不回归（R03/R05/R07）
+// 期望输出：sync:fallback / async:fallback / str:fallback / class:true / closure:7
+
+func syncNull() -> object {
+    return null
+}
+
+async func asyncNull() -> object {
+    return null
+}
+
+class Person {
+    public name:string <- "x"
+}
+
+a <- syncNull()
+PrintLine("sync:" + (a ?? "fallback"))
+b <- await asyncNull()
+PrintLine("async:" + (b ?? "fallback"))
+
+s:string <- null
+PrintLine("str:" + (s ?? "fallback"))
+p:Person <- null
+if p == null {
+    PrintLine("class:true")
+} else {
+    PrintLine("class:false")
+}
+
+func closureValid() -> int {
+    x:int <- 5
+    g <- () -> { x <- 7 }
+    g()
+    return x
+}
+PrintLine("closure:" + closureValid().ToStr())

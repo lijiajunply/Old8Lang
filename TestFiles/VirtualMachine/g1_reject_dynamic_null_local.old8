@@ -1,0 +1,13 @@
+// G1：动态 null 经 Operation 写入非可空值类型局部（R05，三模式应拒绝）
+func getNull() -> object {
+    return null
+}
+
+func t1() -> void {
+    x:int <- 5
+    x <- getNull() ?? getNull()
+    PrintLine(x)
+}
+
+t1()
+error

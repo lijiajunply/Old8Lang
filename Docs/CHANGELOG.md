@@ -15,10 +15,12 @@
 
 - `finally` 块内允许 `return` / `break` / `continue`：`try` 正常完成时生效；有异常正在传播时只结束 `finally` 体，原异常继续传播（异常 > return > break/continue）。IL 模式不再在编译期拒绝 `finally` 内 `return`；生成器与异步状态机 `finally` 内的 `return` 在 IL 仍为编译错误（解释器与虚拟机允许）。
 - 对象解构赋值 `{field: name} <- obj` 在 IL 与虚拟机模式可用，三模式行为一致。
+- 非可空注解写入 `null` 的契约三模式对齐：值类型拒绝 `null`；联合类型任一成员接受 `null` 即接受（`int|string` 接受，`int|double` 拒绝），交叉类型要求所有成员接受；`string`、用户类等已解析引用类型接受 `null`；`object`/`any`/无注解接受；未解析类型名不默认可空。声明后的后续写入（函数写全局、闭包写回外层局部、方法写字段）持续按声明注解校验，`del` 后注解随绑定清除，重绑定不再受旧注解约束，带注解的显式声明重新启用校验。
 
 **API**
 
 - `lock(x)` 的锁定标记三模式一致：被锁定的绑定不可 `del`（IL/VM 编译期拒绝，解释器运行期报错）。
+- `lock(x)` 返回的锁定包装器在 IL 与虚拟机模式补齐 `.Update(callback)`、`.Increment()`、`.Decrement()`：七个成员（`Value`、`Get`、`Set`、`Update`、`Increment`、`Decrement`、`Add`）三模式行为一致；非 `int` 值上增减、`Update` 传非函数会抛可捕获的 `TypeError`，锁在异常后保持可用。
 - 非 `await` 的异步调用在被调用时立即启动；`await` 一个无返回值异步函数得到 `void`（与语言 `null` 不同，`??` 不触发右侧）。
 
 ## 2026-12-07（惰性推导式、管道与集合容量）

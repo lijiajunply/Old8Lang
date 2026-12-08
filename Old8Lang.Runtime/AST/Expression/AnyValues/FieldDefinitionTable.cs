@@ -99,12 +99,18 @@ public class FieldDefinition(
     LangExpression initialValueExpression,
     HashSet<AccessModifierType>? modifiers = null,
     bool isStatic = false,
-    string? originClassName = null)
+    string? originClassName = null,
+    string? typeAnnotation = null)
 {
     /// <summary>
     /// 字段名
     /// </summary>
     public string FieldName { get; } = fieldName;
+
+    /// <summary>
+    /// 声明时的类型注解（如 <c>x:int</c> 的 <c>int</c>）；无注解为 null。
+    /// </summary>
+    public string? TypeAnnotation { get; } = typeAnnotation;
 
     /// <summary>
     /// 初始值表达式

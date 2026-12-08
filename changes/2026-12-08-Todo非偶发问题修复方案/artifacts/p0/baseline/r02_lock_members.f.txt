@@ -1,0 +1,7 @@
+start:0
+get:10
+inc:11
+dec:10
+add:15
+update:16
+value:16

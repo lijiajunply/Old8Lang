@@ -136,6 +136,8 @@ public partial class CompilerVisitor
             DynamicModule = local.DynamicModule
         };
 
+        funcLocal.InheritLocalVarAnnotations(local);
+
         foreach (var (key, value) in local.DelegateVar)
         {
             funcLocal.DelegateVar[key] = value;

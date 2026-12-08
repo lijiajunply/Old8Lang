@@ -1,0 +1,5 @@
+// R13: for-in 遍历字符串元素为语言字符串
+text <- "hello"
+for c in text {
+    PrintLine(c.ToUpper())
+}

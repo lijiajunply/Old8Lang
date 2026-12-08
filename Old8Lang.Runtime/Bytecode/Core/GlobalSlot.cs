@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
 using Old8Lang.Bytecode.Core;
 
@@ -15,6 +16,13 @@ namespace Old8Lang.Bytecode.VM;
 internal sealed class GlobalTableState
 {
     internal volatile bool IsConcurrent;
+
+    /// <summary>
+    /// 注解已被运行期 `del` 清除的全局/捕获绑定名。
+    /// 与全局表同生命周期、跨 worker 共享；无注解写入不再受声明注解约束。
+    /// </summary>
+    internal readonly ConcurrentDictionary<string, byte> ClearedAnnotations =
+        new(StringComparer.Ordinal);
 }
 
 /// <summary>

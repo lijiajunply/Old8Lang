@@ -173,6 +173,21 @@ public static class IlTypeErrors
         => throw new TypeError(new SourcePosition(), expected, actual,
             $"变量 '{variableName}' 赋值类型不匹配");
 
+    /// <summary>
+    /// 写入非可空值类型绑定的运行期空值守卫（G1）：动态值为 null 时按声明注解抛 TYPE_ERROR。
+    /// </summary>
+    /// <remarks>
+    /// 编译器对注解全局变量的动态写入在槽位写入前调用本方法；非空值继续写槽，
+    /// 失败时不修改槽位（旧值保持）。
+    /// </remarks>
+    public static void GuardNonNullableValueTypeWrite(object? value, string variableName, string annotation)
+    {
+        if (value is null or NullLangValue)
+        {
+            ThrowAssignmentMismatch(annotation, "null", variableName);
+        }
+    }
+
     /// <summary>对 const（只读）变量重赋值；与解释器的只读诊断保持一致。</summary>
     public static object? ThrowReadonlyAssignment(string actualType, string variableName)
         => throw new TypeError(new SourcePosition(), "any", actualType,

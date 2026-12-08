@@ -8,6 +8,7 @@ using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Interpreter;
 
 using Old8Lang.AST.Visitor;
+using Old8Lang.LangParser;
 
 namespace Old8Lang.Compiler;
 
@@ -37,6 +38,13 @@ public static class GlobalVariableAnalysis
             foreach (var assignment in assignments)
             {
                 scope.Types.TryAdd(assignment.Name, typeof(object));
+
+                // 保留声明注解：后续无注解写入（含函数体写全局）继续按原注解校验（G1）。
+                var annotation = assignment.Id.AssumptionType;
+                if (!string.IsNullOrEmpty(annotation))
+                {
+                    scope.Annotations.TryAdd(assignment.Name, annotation.Trim());
+                }
             }
 
             var referencedNames = new HashSet<string>(StringComparer.Ordinal);
@@ -47,6 +55,20 @@ public static class GlobalVariableAnalysis
             // 函数体对已声明全局的写入也参与保守类型合并：
             // null 写入或类型冲突必须把槽位保留为 object，不能按某个 int 写入收窄。
             MergeGlobalWriteTypes(program, assignments, scope, path, interpreter);
+
+            // 可能被 `del` 的全局在删除后注解失效，可能重新绑定 null 等任意值；
+            // 槽位一律用 object，否则读回时按声明类型拆箱会把 null 变成默认值。
+            var deletedNames = DeletionAnalysis.Current.Value?.DeletedNames;
+            if (deletedNames is { Count: > 0 })
+            {
+                foreach (var name in deletedNames)
+                {
+                    if (scope.Types.ContainsKey(name))
+                    {
+                        scope.Types[name] = typeof(object);
+                    }
+                }
+            }
 
             foreach (var assignment in assignments)
             {
@@ -152,6 +174,133 @@ public static class GlobalVariableAnalysis
                     return false;
             }
         });
+    }
+
+    /// <summary>
+    /// 收集函数体中引用的自由标识符（形参、函数自身名字与嵌套声明都已绑定）。
+    /// </summary>
+    internal static HashSet<string> CollectFreeNames(IOldLangTree root)
+    {
+        var names = new HashSet<string>(StringComparer.Ordinal);
+        CollectIdentifiers(root, names);
+        return names;
+    }
+
+    /// <summary>
+    /// 收集函数体（不含嵌套函数/lambda/类自身作用域）中会建立局部绑定的名字：
+    /// <c>SetStatement</c> 的目标名与 for-in 循环变量。
+    /// 这些名字在函数体内稍后赋值时成为该函数的局部变量。
+    /// </summary>
+    internal static HashSet<string> CollectAssignedLocalNames(IOldLangTree body)
+    {
+        var names = new HashSet<string>(StringComparer.Ordinal);
+        WalkTree(body, tree =>
+        {
+            switch (tree)
+            {
+                case FuncInit:
+                case AsyncFuncInit:
+                case FuncLangValue:
+                case AsyncFuncLangValue:
+                case LambdaExpression:
+                case ClassInit:
+                    // 嵌套函数/lambda/类内部的赋值属于其自身作用域。
+                    return true;
+
+                case SetStatement { Id: { } id } when !string.IsNullOrEmpty(id.IdName):
+                    names.Add(id.IdName);
+                    return false;
+
+                case ForInStatement forIn when !string.IsNullOrEmpty(forIn.Id.IdName):
+                    names.Add(forIn.Id.IdName);
+                    return false;
+
+                default:
+                    return false;
+            }
+        });
+        return names;
+    }
+
+    /// <summary>
+    /// 判断 AST 子树的任意位置是否出现指定名字的标识符引用（不做作用域绑定判断）。
+    /// 成员位置的名字（<c>b.get</c> 的 <c>get</c>、<c>b.c</c> 的 <c>c</c>）不是对同名函数的引用，
+    /// 遍历时跳过，避免与嵌套函数同名时误判为自递归。
+    /// </summary>
+    internal static bool ReferencesName(IOldLangTree root, string name)
+    {
+        var visited = new HashSet<object>(ReferenceEqualityComparer.Instance);
+        var stack = new Stack<object>();
+        stack.Push(root);
+
+        while (stack.Count > 0)
+        {
+            var current = stack.Pop();
+            if (current is null || current is string || !visited.Add(current))
+            {
+                continue;
+            }
+
+            if (current is LangId id)
+            {
+                if (id.IdName == name)
+                {
+                    return true;
+                }
+
+                foreach (var child in GetChildren(id))
+                {
+                    stack.Push(child);
+                }
+
+                continue;
+            }
+
+            if (current is Operation { Opera: LangTokenType.Dot or LangTokenType.QuestionDot } operation)
+            {
+                if (operation.Left is not null)
+                {
+                    stack.Push(operation.Left);
+                }
+                switch (operation.Right)
+                {
+                    // 成员调用的参数仍参与引用判断，成员名本身不算。
+                    case Instance instance:
+                        foreach (var argument in instance.Ids)
+                        {
+                            if (argument is not null)
+                            {
+                                stack.Push(argument);
+                            }
+                        }
+
+                        foreach (var namedArgument in instance.NamedArgs)
+                        {
+                            stack.Push(namedArgument);
+                        }
+
+                        break;
+                    case LangId:
+                        break;
+                    default:
+                        if (operation.Right is not null)
+                        {
+                            stack.Push(operation.Right);
+                        }
+
+                        break;
+                }
+
+                continue;
+            }
+
+            foreach (var child in GetChildren(current))
+            {
+                stack.Push(child);
+            }
+        }
+
+        return false;
     }
 
     /// <summary>

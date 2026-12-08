@@ -77,7 +77,11 @@ public partial class BytecodeVisitor
         if (_compiler.IsLocalVariable(name))
         {
             EnsureNotReadonly(node, name);
-            Emit(OpCode.DeleteLocal, _compiler.GetLocalIndex(name));
+            int localIndex = _compiler.GetLocalIndex(name);
+            Emit(OpCode.DeleteLocal, localIndex);
+            // del 后注解在运行期失效（不是编译期注销）：死分支里的 del 不执行，
+            // 因此不能在这里删掉类型表——否则没执行的 del 也会关掉后续写入的类型检查。
+            Emit(OpCode.MarkAnnotationCleared, localIndex);
             return null;
         }
 
@@ -85,6 +89,7 @@ public partial class BytecodeVisitor
         {
             EnsureNotReadonly(node, name);
             Emit(OpCode.DeleteGlobal, name);
+            Emit(OpCode.MarkAnnotationCleared, name);
             return null;
         }
 
@@ -108,6 +113,7 @@ public partial class BytecodeVisitor
         {
             EnsureNotReadonly(node, name);
             Emit(OpCode.DeleteGlobal, name);
+            Emit(OpCode.MarkAnnotationCleared, name);
             return null;
         }
 
@@ -141,6 +147,9 @@ public partial class BytecodeVisitor
             node.Value.Accept(this);
 
             string typeToCheck = node.Id.AssumptionType;
+            // 无注解写入沿用绑定注解；该注解可能已在运行期被 del 清除（死分支里的 del 不执行）。
+            var hasOwnAnnotation = !string.IsNullOrEmpty(node.Id.AssumptionType);
+            var skipWhenCleared = !hasOwnAnnotation;
 
             // const 是只读标记而不是可校验的值类型；`const int` 形式取剩余部分作为类型约束。
             var isConstDeclaration = DeletionAnalysis.IsConstAnnotation(typeToCheck);
@@ -170,10 +179,36 @@ public partial class BytecodeVisitor
                 // const 标记不是值类型约束
                 if (DeletionAnalysis.IsConstAnnotation(typeToCheck)) typeToCheck = "";
             }
+            else if (string.IsNullOrEmpty(typeToCheck) && _compiler.IsCapturedVariable(varName))
+            {
+                // 闭包写回外层带注解变量：注解由编译闭包时从外层声明快照而来（G1）
+                typeToCheck = _compiler.GetCapturedVariableType(varName);
+            }
+            else if (string.IsNullOrEmpty(typeToCheck) && _compiler.IsGlobalVariable(varName) &&
+                     !_compiler.IsCapturedVariable(varName))
+            {
+                // 全局绑定的后续写入持续遵守声明注解（含函数体写全局，G1/R06）；
+                // `const` 前缀只是只读标记，取剩余部分作为类型约束。
+                typeToCheck = _compiler.GetGlobalVariableType(varName);
+                if (DeletionAnalysis.IsConstAnnotation(typeToCheck))
+                    typeToCheck = typeToCheck!["const".Length..].Trim();
+            }
 
             // 检查是否有类型注解
             if (!string.IsNullOrEmpty(typeToCheck))
             {
+                // 绑定注解已被运行期 del 清除时跳过检查；带注解的显式声明永远检查。
+                int? skipClearedJump = null;
+                if (skipWhenCleared)
+                {
+                    var clearedOperand = _compiler.IsLocalVariable(varName)
+                        ? (object)_compiler.GetLocalIndex(varName)
+                        : varName;
+                    Emit(OpCode.LoadAnnotationCleared, clearedOperand);
+                    skipClearedJump = GetCurrentPosition();
+                    Emit(OpCode.JumpIfTrue, -1);
+                }
+
                 // 复制栈顶值用于检查
                 Emit(OpCode.Dup);
                 
@@ -193,6 +228,11 @@ public partial class BytecodeVisitor
                 
                 // 修补跳转
                 PatchJump(jumpIfTrue, GetCurrentPosition());
+
+                if (skipClearedJump is not null)
+                {
+                    PatchJump(skipClearedJump.Value, GetCurrentPosition());
+                }
             }
 
             // 检查是否是局部变量
@@ -207,12 +247,20 @@ public partial class BytecodeVisitor
                 }
 
                 Emit(OpCode.StoreLocal, localIndex);
+                if (hasOwnAnnotation)
+                {
+                    Emit(OpCode.MarkAnnotationActive, localIndex);
+                }
             }
             else if (_compiler.IsCapturedVariable(varName))
             {
                 // 闭包捕获来的变量：走环境按名写入，运行期会写进与外层共用的共享单元，
                 // 因此闭包内的赋值对外层可见（这是闭包写回外层局部变量的实现基础）
                 Emit(OpCode.StoreGlobal, varName);
+                if (hasOwnAnnotation)
+                {
+                    Emit(OpCode.MarkAnnotationActive, varName);
+                }
             }
             else if (_compiler.IsGlobalVariable(varName))
             {
@@ -223,6 +271,10 @@ public partial class BytecodeVisitor
                 }
 
                 Emit(OpCode.StoreGlobal, varName);
+                if (hasOwnAnnotation)
+                {
+                    Emit(OpCode.MarkAnnotationActive, varName);
+                }
             }
             else if (_compiler.IsClassField(varName))
             {
@@ -249,6 +301,10 @@ public partial class BytecodeVisitor
                     // 在主函数顶层：声明为全局变量（顺带记录类型注解，供泛型调用点推断）
                     _compiler.DeclareGlobalVariable(varName, node.Id.AssumptionType);
                     Emit(OpCode.StoreGlobal, varName);
+                    if (hasOwnAnnotation)
+                    {
+                        Emit(OpCode.MarkAnnotationActive, varName);
+                    }
                 }
                 else
                 {

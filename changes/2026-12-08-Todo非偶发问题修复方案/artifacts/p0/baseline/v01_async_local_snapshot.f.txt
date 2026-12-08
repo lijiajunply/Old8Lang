@@ -1,0 +1,2 @@
+user!
+global target: null

@@ -1,0 +1,20 @@
+// R08: 全局对象经函数返回后的成员读写（三模式通用）
+// 期望输出：Alice / Bob / Bob
+
+class P {
+    name <- ""
+}
+
+person <- P()
+person.name <- "Alice"
+
+func readPerson() -> object {
+    return person
+}
+
+PrintLine(readPerson().name)
+
+writer <- readPerson()
+writer.name <- "Bob"
+PrintLine(person.name)
+PrintLine(readPerson().name)

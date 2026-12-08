@@ -1,5 +1,5 @@
 // 注解局部变量的后续赋值：可隐式提升的 int -> double 接受；
-// 顶层的块作用域与闭包写回外层变量不做守卫。
+// 块作用域与闭包写回外层变量的不兼容赋值必须拒绝（G1 类型守卫）。
 // 拒绝用例见 AnnotatedLocalAssignmentErrorTest.old8。
 
 func intToDouble() -> string {
@@ -12,10 +12,15 @@ Assert.Equal("2", intToDouble())
 func closureWriteback() -> string {
     x:int <- 1
     g <- () -> { x <- "s"; return 0 }
-    g()
-    return x
+    try {
+        g()
+        return "ACCEPTED-BUG"
+    } catch (e) {
+        return "REJECTED:" + x.ToStr()
+    }
 }
-Assert.Equal("s", closureWriteback())
+closureResult <- closureWriteback()
+Assert.Equal("REJECTED:1", closureResult)
 
 func takeDouble(x:double) -> string {
     return x.ToStr()
@@ -25,9 +30,13 @@ Assert.Equal("1", takeDouble(1))
 result <- ""
 if true {
     x:int <- 1
-    x <- "bad"
-    result <- x
+    try {
+        x <- "bad"
+        result <- "ACCEPTED-BUG"
+    } catch (e) {
+        result <- "REJECTED:" + x.ToStr()
+    }
 }
-Assert.Equal("bad", result)
+Assert.Equal("REJECTED:1", result)
 
 PrintLine("annotated local assignment ok")

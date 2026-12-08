@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
@@ -243,6 +244,16 @@ public class VariateManager
     private readonly Dictionary<object, Dictionary<string, (string Type, int Depth)>> _declaredLocalTypes = new();
 
     /// <summary>
+    /// 全局变量的声明类型注解（全局作用域共享），用于无注解的后续写入校验。
+    /// </summary>
+    /// <remarks>
+    /// 全局绑定被函数体、闭包和异步体写入时都必须继续遵守声明注解；
+    /// 克隆管理器共享同一份线程安全表：既保证闭包/异步体看到最新声明，
+    /// 也避免多线程并发写同一个 Dictionary 的竞态。
+    /// </remarks>
+    private ConcurrentDictionary<string, string> _declaredGlobalTypes = new(StringComparer.Ordinal);
+
+    /// <summary>
     /// 已在本管理器（或其克隆）中执行过的模块导出表：模块绝对路径 → 导出符号。
     /// </summary>
     /// <remarks>
@@ -476,6 +487,19 @@ public class VariateManager
     /// 当前是否处于类内部
     /// </summary>
     public bool IsClass { get; set; }
+
+    /// <summary>
+    /// 方法形参与实例字段同名而被遮蔽的字段名集合：
+    /// 方法体内对这些名字的赋值作用于形参而非字段，字段校验与回写都要跳过。
+    /// </summary>
+    public HashSet<string>? ParameterShadowedFields { get; set; }
+
+    /// <summary>
+    /// 方法/init 执行帧注入实例字段克隆时使用的作用域深度；-1 表示当前帧没有字段绑定。
+    /// 用于区分「按名直写字段」与「内层 lambda/嵌套函数形参或局部遮蔽字段」：
+    /// 只有该名字最近的绑定恰好落在字段帧时才做字段校验。
+    /// </summary>
+    public int FieldBindingScopeDepth { get; set; } = -1;
 
     /// <summary>
     /// 导入栈，用于检测循环依赖
@@ -819,12 +843,32 @@ public class VariateManager
     /// </remarks>
     private void ApplyDeclaredLocalTypePolicy(int scopeIndex, LangId id, LangValueType langValueType)
     {
-        // 只处理函数执行帧内的局部作用域：文件顶层的块作用域在 VM 中仍是全局变量，不做守卫。
-        if (scopeIndex <= 0 || RecursionDepth <= 0) return;
-
         var annotation = id.AssumptionType;
         var hasAnnotation = !string.IsNullOrWhiteSpace(annotation);
+        var actualType = TypeChecker.GetLangValueType(langValueType);
 
+        // 全局绑定（作用域 0）：声明注解持久化，后续无注解写入持续校验。
+        // 函数体、闭包与异步体写全局时都经过这里（全局作用域按引用共享）。
+        if (scopeIndex == 0)
+        {
+            if (hasAnnotation)
+            {
+                if (!IsConstTypeAnnotation(annotation!))
+                    _declaredGlobalTypes[id.IdName] = annotation!.Trim();
+                return;
+            }
+
+            if (_declaredGlobalTypes.TryGetValue(id.IdName, out var declaredGlobal) &&
+                !TypeChecker.IsAssignmentCompatible(declaredGlobal, actualType))
+            {
+                throw new TypeError(id, declaredGlobal, actualType, $"变量 '{id.IdName}' 赋值类型不匹配");
+            }
+
+            return;
+        }
+
+        // 函数帧外（文件顶层的块作用域）同样按声明注解校验：VM 把这些绑定视为全局，
+        // 统一守卫可以避免「顶层块内赋值不校验、函数内赋值校验」的跨模式差异。
         if (!_declaredLocalTypes.TryGetValue(ScopeTokens[scopeIndex], out var declaredTypes))
         {
             if (!hasAnnotation) return;
@@ -842,10 +886,8 @@ public class VariateManager
 
         if (!declaredTypes.TryGetValue(id.IdName, out var declared)) return;
 
-        // 闭包写回外层帧时递归深度不同，与 VM 的捕获变量语义一致地跳过校验。
-        if (declared.Depth != RecursionDepth) return;
-
-        var actualType = TypeChecker.GetLangValueType(langValueType);
+        // 闭包写回外层帧同样遵守外层声明注解（G1）：此前按递归深度跳过，
+        // 会让捕获变量绕过 null 契约；写回的是同一绑定，校验依据不变。
         if (!TypeChecker.IsAssignmentCompatible(declared.Type, actualType))
         {
             throw new TypeError(id, declared.Type, actualType, $"变量 '{id.IdName}' 赋值类型不匹配");
@@ -1235,6 +1277,30 @@ public class VariateManager
     }
 
     /// <summary>
+    /// 把当前最内层作用域标记为实例字段克隆所在帧（方法/init 注入字段后调用）。
+    /// </summary>
+    public void MarkFieldBindingScope()
+    {
+        FieldBindingScopeDepth = Scopes.Count - 1;
+    }
+
+    /// <summary>
+    /// 最近一层绑定该名称的作用域深度；未绑定时返回 -1。
+    /// </summary>
+    public int GetBindingScopeDepth(string name)
+    {
+        for (var i = Scopes.Count - 1; i >= 0; i--)
+        {
+            if (Scopes[i].ContainsKey(name))
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    /// <summary>
     /// 删除最近的同名变量绑定，保留名称、类型约束与绑定身份。
     /// </summary>
     /// <remarks>
@@ -1271,6 +1337,7 @@ public class VariateManager
 
                 EnsureScopeNotShared(i); // COW: 确保作用域未共享
                 Scopes[i][id.IdName] = DeletedLangValue.Instance;
+                ClearDeclaredType(i, id.IdName);
 
                 _functionCallCache?.Remove(id.IdName);
                 _lookupCache?.Remove(id.IdName);
@@ -1280,6 +1347,29 @@ public class VariateManager
             }
 
             throw new NameError(id, id.IdName);
+        }
+    }
+
+    /// <summary>
+    /// 删除绑定后清理声明注解：重新赋值恢复的是无注解绑定（G1），
+    /// 不能继续按已删除声明的旧类型校验。
+    /// </summary>
+    private void ClearDeclaredType(int scopeIndex, string name)
+    {
+        if (scopeIndex == 0)
+        {
+            _declaredGlobalTypes.TryRemove(name, out _);
+            return;
+        }
+
+        if (scopeIndex < ScopeTokens.Count &&
+            _declaredLocalTypes.TryGetValue(ScopeTokens[scopeIndex], out var declaredTypes))
+        {
+            declaredTypes.Remove(name);
+            if (declaredTypes.Count == 0)
+            {
+                _declaredLocalTypes.Remove(ScopeTokens[scopeIndex]);
+            }
         }
     }
 
@@ -1480,6 +1570,8 @@ public class VariateManager
             IsClass = IsClass,
             IsReturn = IsReturn,
             Result = Result,
+            ParameterShadowedFields = ParameterShadowedFields,
+            FieldBindingScopeDepth = FieldBindingScopeDepth,
             // 调试钩子必须随管理器克隆传播：闭包捕获作用域、模块函数和生成器
             // 都在克隆出来的管理器上执行，否则其中的断点会被静默跳过。
             DebugHook = DebugHook
@@ -1539,6 +1631,10 @@ public class VariateManager
             {
                 newManager.LoadedModuleExports[modulePath] = exports;
             }
+
+            // 全局声明注解随共享的全局作用域一起可见，闭包/异步体写全局时继续遵守。
+            // 整表按引用共享且线程安全：晚于克隆的声明也能被闭包看到，并发写无竞态。
+            newManager._declaredGlobalTypes = _declaredGlobalTypes;
         }
 
         // 复制导入信息（线程安全）

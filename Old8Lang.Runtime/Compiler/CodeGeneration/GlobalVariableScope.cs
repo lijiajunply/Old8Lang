@@ -13,6 +13,12 @@ public sealed class GlobalVariableScope
     /// <summary>顶层变量名 → 静态类型。</summary>
     public Dictionary<string, Type> Types { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>
+    /// 顶层变量名 → 声明注解（如 <c>g:int</c> 的 <c>int</c>）。
+    /// 后续无注解写入（含函数体写全局）按该注解做运行期空值校验（G1）。
+    /// </summary>
+    public Dictionary<string, string> Annotations { get; } = new(StringComparer.Ordinal);
+
     /// <summary>需要提升为全局槽位的变量名。</summary>
     public HashSet<string> SlotNames { get; } = new(StringComparer.Ordinal);
 
@@ -27,6 +33,10 @@ public sealed class GlobalVariableScope
     public bool IsSlot(string name) => SlotNames.Contains(name);
 
     public Type GetType(string name) => Types.TryGetValue(name, out var type) ? type : typeof(object);
+
+    /// <summary>查询顶层变量的声明注解；没有注解时返回空串。</summary>
+    public string GetAnnotation(string name) =>
+        Annotations.TryGetValue(name, out var annotation) ? annotation : "";
 
     /// <summary>把一个顶层变量提升为全局槽位，返回是否是本次新提升。</summary>
     public bool Promote(string name) => SlotNames.Add(name);

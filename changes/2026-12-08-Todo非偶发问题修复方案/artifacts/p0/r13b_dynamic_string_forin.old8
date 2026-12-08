@@ -1,0 +1,5 @@
+// R13 补充：动态 object 持有字符串，IL 运行期识别字符串来源
+text:object <- "hi"
+for c in text {
+    PrintLine(c.ToUpper())
+}

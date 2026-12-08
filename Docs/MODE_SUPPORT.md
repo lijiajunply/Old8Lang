@@ -49,6 +49,7 @@
 ### 2026-12-08（Todo 确定性缺口修复：G1–G8）
 
 - **可空物理表示与全局作用域（G1/T01/T02/T05）**：IL 的 `int?`/`double?`/`bool?` 形参、返回值、局部与全局统一用 `object` 槽承载 null 与装箱值；null 起步的全局在赋值前后读取一致；同名的函数局部/形参不再污染顶层全局槽与字段类型。三模式结果一致，证据见 `changes/2026-12-07-Todo确定性缺口修复方案/test.md` §8。
+- **非可空注解 null 写入契约（G1/R05/R06/R07，2026-12-08 复审补齐）**：值类型拒绝 `null`；联合类型任一成员接受 `null` 即接受（`int|string` 接受，`int|double` 拒绝），交叉类型要求所有成员接受；`string`、用户类等已解析引用类型接受；`object`/`any`/无注解接受；未解析类型名不默认可空。声明后的持续写入（函数写全局、闭包写回外层局部、方法写字段）同样按注解校验；`del` 后注解在运行期清除（死分支里的 `del` 不执行、不清除），带注解的显式声明重新启用校验。动态 null 经 `??` 等 Operation 赋值、闭包写回、字段写入在 IL 均不再退化为 CLR 默认值或 NRE，三模式统一抛类型不匹配。证据见本 change `test.md` §5 P9–P10。
 - **调用绑定与诊断（G2/T06/T07/T12）**：IL 带参静态类方法（位置/命名/默认参数与弃元形参）生成有效 IL；解释器 async 形参不再污染外层同名变量；VM `const` 重赋值给出专用只读诊断，普通类型错误仍可区分。证据见 test.md §7。
 - **async 捕获存储（G3/T03/T04/T11）**：IL async 内闭包捕获局部/参数只读与可写均可用，写回在 await 前后对外层可见；保存局部类实例后 await 重绑定全局不再产生 NRE（T04 复检未复现）。证据见 test.md §9。
 - **枚举清理与生成器恢复（G4/T15/T17）**：旧遍历路径在正常完成、`break`、`return`、`throw` 及获取/推进异常时均释放枚举器，嵌套按逆序清理；IL 生成器体内 for-in 跨 `yield` 保存枚举器，第二次 `MoveNext` 不再 NRE。证据见 test.md §10。
@@ -321,6 +322,7 @@
 | `TaskCompletionSource`（类形式） | ✅ | ✅ | ✅ | 三模式均支持构造、`Task` 属性及 6 个实例方法（`SetResult` / `SetException` / `SetCanceled` / `TrySet*`） |
 | `CancellationTokenSource`（类形式） | ✅ | ✅ | ✅ | 三模式均支持 `CancellationTokenSource()` / `(timeout)` 及 `Token` / `IsCancellationRequested` / `Cancel` / `CancelAfter` / `Dispose` |
 | `spawn` | ✅ | ✅ | ✅ | **只创建线程，必须再调用 `Start()` 才会执行**，之后 `Join()` 等待并取回返回值；三种模式一致 |
+| `Lock(value)` 锁定包装器 | ✅ | ✅ | ✅ | 七个成员 `Value` / `Get` / `Set` / `Update` / `Increment` / `Decrement` / `Add` 三模式一致（IL/VM 的 `Update` / `Increment` / `Decrement` 自 2026-12-08 起补齐）；非 `int` 值上增减、`Update` 传非函数抛可捕获的 `TypeError`，锁在异常后保持可用；未知成员：解释器转发内部值，IL 在编译期拒绝（含错误的实参数量），VM 运行期抛 `MethodNotFoundError` |
 | `Sleep` / `GetCurrentThreadId` / `GetProcessorCount` | ✅ | ✅ | ✅ | 全局函数形式，无需 `Thread.` 前缀 |
 | Thread API（静态类） | ✅ | ✅ | ✅ | 三种模式均支持 `Thread.Sleep`、`Thread.CurrentThread`（属性及无参调用）、`Lock` 共享锁变量及 `spawn` 全局上下文同步 |
 | Thread 实例方法 `Then` / `Cancel` / `Retry` / `WithTimeout` | ✅ | ✅ | ✅ | IL 自 2026-10-10 起可用（配合 `spawn`）；虚拟机同日起可用（`VMThreadLangValue` 专属实现）。`Cancel` 是**协作式**的：只对尚未 `Start()` 的线程生效；`Retry` 只能用于 `spawn(...)` 创建的线程 |
@@ -481,6 +483,9 @@
 9. **顶层 C 风格 `for` 循环变量作用域（已于 2026-11-13~15 修复）**：IL 模式现已将循环初始化变量收敛到独立局部绑定并在循环退出后恢复外层作用域，同名嵌套循环与每轮闭包捕获语义均与解释器、虚拟机一致。
 10. **类内 `this.method()` 直接分派（2026-11-28 优化）**：普通类与泛型特化类在构建期间预先登记所有 `MethodBuilder`，类内 `this.method()`（含前向调用、私有方法、重载、命名实参与继承父类方法）直接发射 `callvirt`/`call` 并保留精确返回类型推断；闭包 `DynamicMethod`、异步状态机及函数值字段仍安全回退运行期分派。
 11. **异步函数内的闭包捕获其局部变量**：`async func` 内定义并捕获该函数局部变量的 lambda 在 IL 下编译报「变量 … 未声明」；不使用 `del` 时同样失败，属既有缺口（记录于 `changes/Todo.md`），与变量删除无关。
+12. **非可空注解错误消息差异（2026-12-08）**：动态 null 写入的拒绝时机三模式一致（均在写入点抛类型不匹配），但 IL 对闭包写回与字段写入复用局部变量守卫，消息为「变量 'x' 赋值类型不匹配」；解释器/VM 字段写入报「字段 'C.x' 类型不匹配」。按消息文本断言时需按模式区分。
+13. **无注解动态变量写 null（2026-12-08 复审记录）**：`x <- 5` 后再经闭包写回动态 null，IL 运行期报托管 NRE，解释器/VM 接受写入；属无注解时 IL 静态槽与动态值分裂的既有缺口，已记入 `changes/Todo.md`，不属 G1 注解契约范围。
+14. **未知类型注解与其他注解边界（2026-12-08 复审记录）**：`y:NonExistentType <- 1` 在 IL 放行（解释器/VM 拒绝）；`l:list<int> <- null` 在 IL 编译期拒绝（解释器/VM 接受）。均为既有清单/类型解析检查差异，已记入 `changes/Todo.md`。
 
 ### 虚拟机模式
 

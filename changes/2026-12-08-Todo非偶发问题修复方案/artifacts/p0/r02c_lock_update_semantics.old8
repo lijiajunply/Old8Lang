@@ -1,0 +1,30 @@
+// R02: Update 回调只执行一次、拿到当前值、返回值写回；Add 返回新值
+calls <- 0
+func bump(x) {
+    calls <- calls + 1
+    return x + 10
+}
+
+locked <- lock(1)
+first <- locked.Update(bump)
+PrintLine("first:" + first.ToStr())
+PrintLine("calls:" + calls.ToStr())
+PrintLine("value:" + locked.Value.ToStr())
+
+second <- locked.Add(5)
+PrintLine("second:" + second.ToStr())
+PrintLine("value2:" + locked.Value.ToStr())
+
+text <- lock("abc")
+PrintLine("text:" + text.Get().ToStr())
+text.Set("xyz")
+PrintLine("text2:" + text.Value.ToStr())
+
+try {
+    text.Increment()
+} catch (e) {
+    PrintLine("text-inc-error")
+}
+
+text.Add("!")
+PrintLine("text3:" + text.Value.ToStr())

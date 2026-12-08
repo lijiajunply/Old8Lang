@@ -4,6 +4,8 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Visitor;
 using Old8Lang.Compiler;
 using Old8Lang.Compiler.CodeGeneration;
+using Old8Lang.InstanceMethods.Core;
+using Old8Lang.TypeSystem;
 
 namespace Old8Lang.AST.Statement;
 
@@ -130,6 +132,62 @@ internal static class SetStatementRuntimeExtensions
         }
 
         local.LocalVarTypes[name] = slotType;
+
+        // 全局绑定保留声明注解：动态推断为 object 的空值写入必须在写槽前按原注解拒绝，
+        // 不能靠 object 槽、拆箱或 CLR 默认值代替语言校验（G1/R05、R06）。
+        // 栈上已是值类型时不可能为 null，无需守卫；未知类型名同样不接受 null。
+        // 无注解写入按运行期「当前有效注解」校验：del 清除后跳过，换类型重声明后改用新注解；
+        // 带注解的显式声明永远按自身注解守卫，并在写槽后记录为当前有效注解。
+        var annotation = globals.GetAnnotation(name);
+        var guardAnnotation = DeletionAnalysis.IsConstAnnotation(annotation)
+            ? annotation["const".Length..].Trim()
+            : annotation;
+        var hasOwnAnnotation = !string.IsNullOrEmpty(node.Id.AssumptionType);
+        if (hasOwnAnnotation)
+        {
+            guardAnnotation = node.Id.AssumptionType!.Trim();
+            if (DeletionAnalysis.IsConstAnnotation(guardAnnotation))
+            {
+                guardAnnotation = guardAnnotation["const".Length..].Trim();
+            }
+        }
+
+        var guardAcceptsNull = TypeChecker.AcceptsNullAnnotation(guardAnnotation, IsKnownDeclaredType(local));
+        if (!stackType.IsValueType)
+        {
+            if (hasOwnAnnotation)
+            {
+                if (!guardAcceptsNull)
+                {
+                    ilGenerator.Emit(OpCodes.Dup);
+                    ilGenerator.Emit(OpCodes.Ldstr, name);
+                    ilGenerator.Emit(OpCodes.Ldstr, guardAnnotation);
+                    ilGenerator.Emit(OpCodes.Call,
+                        typeof(IlTypeErrors).GetMethod(nameof(IlTypeErrors.GuardNonNullableValueTypeWrite))!);
+                }
+            }
+            else if (guardAnnotation.Length > 0)
+            {
+                var guardAnnotationLocal = ilGenerator.DeclareLocal(typeof(string));
+                var guardDoneLabel = ilGenerator.DefineLabel();
+                RuntimeGlobals.EmitLoadGuardAnnotation(ilGenerator, name, guardAnnotation, guardAcceptsNull);
+                ilGenerator.Emit(OpCodes.Stloc, guardAnnotationLocal);
+                ilGenerator.Emit(OpCodes.Ldloc, guardAnnotationLocal);
+                ilGenerator.Emit(OpCodes.Brfalse, guardDoneLabel);
+                ilGenerator.Emit(OpCodes.Dup);
+                ilGenerator.Emit(OpCodes.Ldstr, name);
+                ilGenerator.Emit(OpCodes.Ldloc, guardAnnotationLocal);
+                ilGenerator.Emit(OpCodes.Call,
+                    typeof(IlTypeErrors).GetMethod(nameof(IlTypeErrors.GuardNonNullableValueTypeWrite))!);
+                ilGenerator.MarkLabel(guardDoneLabel);
+            }
+        }
+
+        if (hasOwnAnnotation)
+        {
+            RuntimeGlobals.EmitMarkAnnotationActive(ilGenerator, name, guardAnnotation, guardAcceptsNull);
+        }
+
         if (local.IsPersistedAssemblyMode && local.PersistedTypeBuilder is not null)
         {
             if (!local.PersistedGlobalFields.TryGetValue(name, out var field))
@@ -173,4 +231,13 @@ internal static class SetStatementRuntimeExtensions
         RuntimeGlobals.EmitStore(ilGenerator, name, slotType, stackType);
         return true;
     }
+
+    /// <summary>
+    /// IL 编译期可解析的自定义类型名：类、泛型类与全局静态类注册表。
+    /// 未知名字不当作可空引用，空值写入按非可空处理。
+    /// </summary>
+    private static Func<string, bool> IsKnownDeclaredType(LocalManager local) => name =>
+        local.ClassVar.ContainsKey(name) ||
+        local.GenericClasses.ContainsKey(name) ||
+        local.GlobalStaticClasses.ContainsKey(name);
 }

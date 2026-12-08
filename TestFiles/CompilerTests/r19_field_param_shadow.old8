@@ -1,0 +1,14 @@
+// R19：方法形参遮蔽同名字段时按形参处理，不触发字段注解校验（三模式）
+// 期望输出：ok / field:5
+class C {
+    public x:int <- 5
+
+    func foo(x: object) -> string {
+        x <- null
+        return x ?? "ok"
+    }
+}
+
+c <- C()
+PrintLine(c.foo("hi"))
+PrintLine("field:" + c.x.ToStr())

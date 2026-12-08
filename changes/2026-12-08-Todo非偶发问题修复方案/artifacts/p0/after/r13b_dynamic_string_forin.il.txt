@@ -1,0 +1,7 @@
+H
+I
+------------------
+Parser Build Time : 27.8964ms
+IL Compile Time : 37.7446ms
+Process Run Time : 3.4032ms
+Total : 69.04419999999999ms

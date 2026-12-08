@@ -713,6 +713,13 @@ public static class BytecodeOptimizer
                 case OpCode.DeleteLocal:
                     usedSlots.Add(instr.IntOperand);
                     break;
+                case OpCode.LoadAnnotationCleared:
+                case OpCode.MarkAnnotationCleared:
+                case OpCode.MarkAnnotationActive:
+                    // 字符串操作数指向全局/捕获绑定，不占局部槽位
+                    if (instr.Operand is int annotationSlot)
+                        usedSlots.Add(annotationSlot);
+                    break;
                 case OpCode.AddLocalConst:
                 case OpCode.SubLocalConst:
                 case OpCode.AddLocalConstStore:
@@ -762,6 +769,12 @@ public static class BytecodeOptimizer
                 case OpCode.DecLocal:
                 case OpCode.DeleteLocal:
                     instr.Operand = remap[instr.IntOperand];
+                    break;
+                case OpCode.LoadAnnotationCleared:
+                case OpCode.MarkAnnotationCleared:
+                case OpCode.MarkAnnotationActive:
+                    if (instr.Operand is int annotationSlot)
+                        instr.Operand = remap[annotationSlot];
                     break;
                 case OpCode.AddLocalConst:
                 case OpCode.SubLocalConst:

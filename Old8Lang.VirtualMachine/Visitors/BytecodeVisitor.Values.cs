@@ -540,10 +540,13 @@ public partial class BytecodeVisitor
         }
         else
         {
-            // 最内层：求值元素表达式并追加到结果列表
+            // 最内层：求值元素表达式并追加到结果列表。
+            // CallNative 按约定无条件压回返回值（__list_append 返回 null），
+            // 这里是语句位置，净增必须为 0，否则每轮迭代都在栈上留下残值（R11/R12）。
             Emit(OpCode.LoadLocal, resultLocalIndex);
             level.Expression.Accept(this);
             Emit(OpCode.CallNative, new object[] { 2, "__list_append" });
+            Emit(OpCode.Pop);
         }
 
         // 本轮结束：条件不满足时直接跳到循环末尾

@@ -1,0 +1,13 @@
+// R08: 函数返回全局对象后调用方访问成员
+class P {
+    name <- ""
+}
+
+person <- P()
+person.name <- "Alice"
+
+func readPerson() -> object {
+    return person
+}
+
+PrintLine(readPerson().name)

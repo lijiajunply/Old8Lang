@@ -1,0 +1,26 @@
+// V01: 保存局部类实例后 await 重绑定全局，局部应仍指向原实例
+class User {
+    name <- ""
+    func init(n) {
+        this.name <- n
+    }
+    func greet(s) {
+        return this.name + s
+    }
+}
+
+target <- User("user")
+
+async func swap(s) -> string {
+    target <- null
+    return s
+}
+
+async func run() -> string {
+    recv <- target
+    tmp <- await swap("!")
+    return recv.greet(tmp)
+}
+
+PrintLine(await run())
+PrintLine("global target: " + target)

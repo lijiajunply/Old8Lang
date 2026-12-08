@@ -1,0 +1,15 @@
+// R10: 具名内层函数逃逸，返回后多次调用共享可写捕获
+func makeCounter(seed: int) -> object {
+    count: int <- seed
+    func bump() -> int {
+        count <- count + 1
+        return count
+    }
+    return bump
+}
+
+f <- makeCounter(10)
+a:int <- f()
+b:int <- f()
+PrintLine(a)
+PrintLine(b)

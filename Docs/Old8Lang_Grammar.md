@@ -927,6 +927,14 @@ func findValue(arr:list, target:int) -> int? {
 - 非可空类型（如 `int`）不能被赋值为 `null`
 - 可空类型在运行时会进行类型检查，确保类型安全
 
+**非可空注解接受 `null` 的范围（三模式一致）：**
+- 值类型注解（`int`、`double`、`bool`、`char` 等）拒绝 `null`。
+- 联合类型任一成员接受 `null` 即接受：`int|string` 接受 `null`，`int|double` 拒绝；交叉类型 `A & B` 要求所有成员都接受。
+- 已解析的引用类型注解（`string`、用户类等）接受 `null`。
+- `object`、`any` 与省略注解的绑定接受 `null`。
+- 未解析的类型名（如 `NonExistentType <- null`）**不**默认可空，按原有类型解析错误处理，不因赋 `null` 而放行。
+- 声明后的后续赋值（含函数写全局、闭包写回外层局部、方法写字段）持续按声明注解校验，`del` 后注解随绑定一起清除。
+
 **支持的可空类型：**
 - `int?` - 可空整数
 - `double?` - 可空双精度浮点数
@@ -3787,7 +3795,7 @@ map: Map<string, int | string> <- {"age": 25, "name": "Alice"}
 **兼容性规则**:
 - `A | B` 兼容于 `A`（联合类型可以赋值给任一成员类型）
 - `A` 兼容于 `A | B`（任一成员类型可以赋值给联合类型）
-- `null` 兼容于任何包含可空类型的联合类型（如 `int? | string?`）
+- `null` 可赋给任一成员接受 `null` 的联合类型：`int? | string?`、`int | string` 都接受，`int | double` 拒绝（与可空注解规则一致）
 
 ### 6.5 交叉类型 (Intersection Types)
 

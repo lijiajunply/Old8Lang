@@ -4,6 +4,7 @@ using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Closures;
 using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Error;
+using Old8Lang.TypeSystem;
 
 // ReSharper disable once CheckNamespace
 namespace Old8Lang.Bytecode.VM;
@@ -65,6 +66,9 @@ public partial class VirtualMachine
             case OpCode.LoadFalse:
             case OpCode.Swap:
             case OpCode.IsNull:
+            case OpCode.LoadAnnotationCleared:
+            case OpCode.MarkAnnotationCleared:
+            case OpCode.MarkAnnotationActive:
             case OpCode.RefreshLocalBinding:
             case OpCode.EnsureNotDeleted:
             case OpCode.DeleteLocal:
@@ -470,6 +474,15 @@ public partial class VirtualMachine
     /// </summary>
     private bool CheckTypeMatch(string typeName, VmValue val)
     {
+        // 空值走统一的 null 契约（与解释器 TypeChecker 一致）：
+        // 非可空值类型注解拒绝，引用类型注解与 any/object 接受。
+        if (val.Kind == VmValueKind.Null ||
+            (val.Kind == VmValueKind.Object &&
+             val.ObjectRef is null or AST.Expression.Value.NullLangValue))
+        {
+            return CheckTypeMatch(typeName, (object?)null);
+        }
+
         switch (typeName)
         {
             case "int":
@@ -537,6 +550,24 @@ public partial class VirtualMachine
         // 而类型注解校验按底层 CLR 值判断；先拆包，否则 `func f() -> int { return await g() }`
         // 会误报「期望 int，但得到 IntLangValue」。
         val = UnwrapValueWrapper(val);
+
+        // null 契约（G1）：非可空值类型注解与无法解析的未知类型名拒绝 null；string、容器、
+        // 已定义类/枚举等引用类型注解与 any/object/含 null 的联合类型接受 null。
+        if (val == null)
+        {
+            var nullTarget = typeName.Trim();
+            if (ContainsTopLevelChar(nullTarget, '&'))
+            {
+                return SplitTopLevel(nullTarget, '&').All(type => CheckTypeMatch(type, (object?)null));
+            }
+
+            if (ContainsTopLevelChar(nullTarget, '|'))
+            {
+                return SplitTopLevel(nullTarget, '|').Any(type => CheckTypeMatch(type, (object?)null));
+            }
+
+            return TypeChecker.AcceptsNullAnnotation(nullTarget, IsKnownVmTypeName);
+        }
 
         // 基础类型零分配快速判定。
         // 通用分支会对类型名调用多次 ToLower()（每次都会分配一个新字符串），而
@@ -668,6 +699,32 @@ public partial class VirtualMachine
     }
 
     /// <summary>
+    /// 供 null 注解契约判定自定义类型名是否已定义：字节码类/接口/mixin，
+    /// 以及运行期已注册的枚举/类型模板全局。未定义的名字不得默认当作可空引用。
+    /// </summary>
+    private bool IsKnownVmTypeName(string typeName)
+    {
+        var normalized = NormalizeGenericTypeName(typeName.Trim()).TrimEnd('?');
+        foreach (var cls in _bytecodeFile.Classes)
+        {
+            if (cls.Name == typeName || cls.Name == normalized) return true;
+        }
+
+        foreach (var iface in _bytecodeFile.Interfaces)
+        {
+            if (iface.Name == typeName || iface.Name == normalized) return true;
+        }
+
+        foreach (var mixin in _bytecodeFile.Mixins)
+        {
+            if (mixin.Name == typeName || mixin.Name == normalized) return true;
+        }
+
+        return _globals.TryGetValue(typeName, out var slot) &&
+               slot.Value is AST.Expression.AnyValues.EnumTemplate or AST.Expression.AnyValues.TypeTemplate;
+    }
+
+    /// <summary>
     /// 验证函数参数类型
     /// </summary>
     private void ValidateParameterTypes(FunctionMetadata function, object?[] args, Instruction instruction)
@@ -750,7 +807,11 @@ public partial class VirtualMachine
         {
             FunctionMetadata.FastParameterTypeKind.Int => value.Kind == VmValueKind.Int,
             FunctionMetadata.FastParameterTypeKind.Double => value.Kind is VmValueKind.Double or VmValueKind.Int,
-            FunctionMetadata.FastParameterTypeKind.String => value.Kind == VmValueKind.Object && value.ObjectRef is string,
+            // string 是引用类型：null 按 G1 契约放行（与 CheckTypeMatch 一致）。
+            FunctionMetadata.FastParameterTypeKind.String =>
+                value.Kind == VmValueKind.Null ||
+                (value.Kind == VmValueKind.Object &&
+                 value.ObjectRef is null or string or AST.Expression.Value.NullLangValue),
             FunctionMetadata.FastParameterTypeKind.Bool => value.Kind == VmValueKind.Bool,
             FunctionMetadata.FastParameterTypeKind.Char => value.Kind == VmValueKind.Char,
             FunctionMetadata.FastParameterTypeKind.Any => true,
@@ -765,7 +826,9 @@ public partial class VirtualMachine
         {
             FunctionMetadata.FastParameterTypeKind.Int => value is int,
             FunctionMetadata.FastParameterTypeKind.Double => value is double or int,
-            FunctionMetadata.FastParameterTypeKind.String => value is string,
+            // string 是引用类型：null 按 G1 契约放行（与 CheckTypeMatch 一致）。
+            FunctionMetadata.FastParameterTypeKind.String =>
+                value is null or string or AST.Expression.Value.NullLangValue,
             FunctionMetadata.FastParameterTypeKind.Bool => value is bool,
             FunctionMetadata.FastParameterTypeKind.Char => value is char,
             FunctionMetadata.FastParameterTypeKind.Any => true,

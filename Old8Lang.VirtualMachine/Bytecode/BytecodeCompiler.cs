@@ -307,8 +307,9 @@ public class BytecodeCompiler : IBytecodeCompiler
                     continue;
                 }
 
-                // 顶层的变量声明是全局变量
-                DeclareGlobalVariable(setStatement.Id.IdName);
+                // 顶层的变量声明是全局变量；保留类型注解，
+                // 供函数体等后续无注解写入时继续按原注解校验（G1/R06）。
+                DeclareGlobalVariable(setStatement.Id.IdName, setStatement.Id.AssumptionType);
             }
         }
     }
@@ -559,6 +560,9 @@ public class BytecodeCompiler : IBytecodeCompiler
 
         var oldFunc = _currentFunction;
         _currentFunction = func;
+        // 捕获变量的声明注解从外层作用域快照进来（必须在压入隔离作用域前读取）
+        _capturedVarAnnotationStack.Push(_currentCapturedVarAnnotations);
+        _currentCapturedVarAnnotations = SnapshotCapturedVarAnnotations(capturedVars);
         // 函数有独立的作用域和局部变量索引空间，不继承父作用域
         _scopes.Push(new Scope(null));
 
@@ -587,6 +591,7 @@ public class BytecodeCompiler : IBytecodeCompiler
         func.LocalCount = _scopes.Peek().LocalCount;
 
         LeaveScope();
+        _currentCapturedVarAnnotations = _capturedVarAnnotationStack.Pop();
         _currentFunction = oldFunc;
 
         _bytecodeFile.Functions.Add(func);
@@ -614,6 +619,9 @@ public class BytecodeCompiler : IBytecodeCompiler
 
         var oldFunc = _currentFunction;
         _currentFunction = func;
+        // 捕获变量的声明注解从外层作用域快照进来（必须在压入隔离作用域前读取）
+        _capturedVarAnnotationStack.Push(_currentCapturedVarAnnotations);
+        _currentCapturedVarAnnotations = SnapshotCapturedVarAnnotations(capturedVars);
         // 函数有独立的作用域和局部变量索引空间，不继承父作用域
         _scopes.Push(new Scope(null));
 
@@ -636,6 +644,7 @@ public class BytecodeCompiler : IBytecodeCompiler
         func.LocalCount = _scopes.Peek().LocalCount;
 
         LeaveScope();
+        _currentCapturedVarAnnotations = _capturedVarAnnotationStack.Pop();
         _currentFunction = oldFunc;
 
         _bytecodeFile.Functions.Add(func);
@@ -667,6 +676,8 @@ public class BytecodeCompiler : IBytecodeCompiler
 
         var oldFunc = _currentFunction;
         _currentFunction = func;
+        _capturedVarAnnotationStack.Push(_currentCapturedVarAnnotations);
+        _currentCapturedVarAnnotations = SnapshotCapturedVarAnnotations(null);
         EnterScope();
 
         DeclareParameters(parameters, discardParameters);
@@ -683,6 +694,7 @@ public class BytecodeCompiler : IBytecodeCompiler
         func.LocalCount = _scopes.Peek().LocalCount;
 
         LeaveScope();
+        _currentCapturedVarAnnotations = _capturedVarAnnotationStack.Pop();
         _currentFunction = oldFunc;
 
         _bytecodeFile.Functions.Add(func);
@@ -860,6 +872,49 @@ public class BytecodeCompiler : IBytecodeCompiler
     public string GetLocalType(string name)
     {
         return _scopes.Peek().GetLocalType(name);
+    }
+
+    /// <summary>
+    /// 当前正在编译的函数所捕获变量的声明注解：变量名 → 注解（G1）。
+    /// </summary>
+    /// <remarks>
+    /// 捕获来的变量不在本函数作用域里声明，写回校验只能从这张表取注解；
+    /// 注解在编译闭包时从外层作用域快照进来，并沿嵌套闭包继续传递。
+    /// </remarks>
+    private Dictionary<string, string> _currentCapturedVarAnnotations = new(StringComparer.Ordinal);
+
+    /// <summary>嵌套编译闭包时保存外层函数的捕获注解表。</summary>
+    private readonly Stack<Dictionary<string, string>> _capturedVarAnnotationStack = new();
+
+    /// <summary>
+    /// 查询当前函数捕获变量的声明注解；没有注解时返回空串。
+    /// </summary>
+    public string GetCapturedVariableType(string name)
+    {
+        return _currentCapturedVarAnnotations.GetValueOrDefault(name, "");
+    }
+
+    private Dictionary<string, string> SnapshotCapturedVarAnnotations(List<string>? capturedVars)
+    {
+        var annotations = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (capturedVars is null)
+            return annotations;
+
+        foreach (var name in capturedVars)
+        {
+            // 直接捕获外层局部：从调用方作用域取；外层也是捕获来的：沿捕获注解表传递。
+            var type = _scopes.Peek().GetLocalType(name);
+            if (string.IsNullOrEmpty(type))
+                type = _currentCapturedVarAnnotations.GetValueOrDefault(name, "");
+
+            if (DeletionAnalysis.IsConstAnnotation(type))
+                type = type["const".Length..].Trim();
+
+            if (!string.IsNullOrEmpty(type))
+                annotations[name] = type;
+        }
+
+        return annotations;
     }
 
     /// <summary>

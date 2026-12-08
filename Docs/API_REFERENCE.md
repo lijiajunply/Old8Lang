@@ -234,7 +234,25 @@ Regex.RegexIsMatch("a1", "\\d+", false)   // true
 **CancellationTokenSource**：`CreateCancellationTokenSource()` · `Cancel(ctsId)` · `CancelAfter(ctsId, delayMs)` ·
 `DisposeCancellationTokenSource(ctsId)`
 
-并发相关的还有 `Lock(value)`、`Spawn(func, args...)`。
+**LockedVariable（`Lock(value)` 的返回值）**
+
+`Lock(value)` 返回锁定包装器，三种执行模式均支持以下成员：
+
+| 成员 | 参数 | 返回 | 说明 |
+|------|------|------|------|
+| `.Value` | — | 当前值 | 读取受锁保护的值 |
+| `.Get()` | — | 当前值 | 同 `.Value` |
+| `.Set(newValue)` | 1 | void | 写入新值 |
+| `.Update(callback)` | 1 个函数 | 新值 | 以当前值为实参调用 `callback`，把返回值写回并返回；`callback` 不是函数时抛 `TypeError` |
+| `.Increment()` | — | 新值 | 仅对 `int` 生效，其他类型抛 `TypeError` |
+| `.Decrement()` | — | 新值 | 同上，减 1 |
+| `.Add(delta)` | 1 | 新值 | 等价于 `Update(x => x + delta)` |
+
+未知成员的支持程度不同：解释模式把未知成员转发给内部值处理；
+IL 模式在编译期拒绝未知成员和错误的实参数量（`InvalidOperationError`）；
+虚拟机模式运行期抛 `MethodNotFoundError`。`Update` 回调抛出的异常可被语言级 `try/catch` 捕获，锁在异常后保持可用。
+
+并发相关的还有 `Spawn(func, args...)`。
 `Spawn` **只创建线程，必须再调用 `Start()` 才会执行**，之后用 `Join()` 等待并取回返回值——
 详见语法文档的多线程一节。
 

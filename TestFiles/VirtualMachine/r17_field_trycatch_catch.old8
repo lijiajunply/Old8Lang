@@ -1,0 +1,20 @@
+// R17：方法内字段写入 null 的校验在赋值处抛出，可被同一个 try/catch 捕获（三模式）
+// 期望输出：caught:5
+func getNull() -> object {
+    return null
+}
+
+class C {
+    public x:int <- 5
+    func tryClear() -> string {
+        res <- "no-throw"
+        try {
+            x <- getNull()
+        } catch (e) {
+            res <- "caught:" + x.ToStr()
+        }
+        return res
+    }
+}
+
+PrintLine(C().tryClear())

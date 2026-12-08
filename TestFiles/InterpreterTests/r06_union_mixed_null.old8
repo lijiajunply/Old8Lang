@@ -1,0 +1,4 @@
+// R06：联合类型任一成员接受 null 即接受（int|string 可空，三模式）
+// 期望输出：was-null
+x:int|string <- null
+PrintLine(x ?? "was-null")

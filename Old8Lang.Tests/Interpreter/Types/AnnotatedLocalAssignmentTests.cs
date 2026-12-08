@@ -61,41 +61,55 @@ public class AnnotatedLocalAssignmentTests
     }
 
     [Fact]
-    public void TopLevelAnnotatedReassignment_NotChecked()
+    public void TopLevelAnnotatedReassignment_ThrowsTypeError()
     {
-        RunInterpreter("""
+        // R06 契约：顶层绑定保留声明注解，后续写入持续遵守。
+        const string code = """
             x:int <- 1
             x <- "hello"
             Assert.Equal("hello", x)
-            """);
+            """;
+
+        var interpreter = new LangInterpreter();
+        var error = Assert.Throws<TypeError>(() => interpreter.Build(code).Run(interpreter.Manager));
+        Assert.Contains("变量 'x' 赋值类型不匹配", error.Message);
     }
 
     [Fact]
-    public void TopLevelBlockAnnotatedReassignment_NotChecked()
+    public void TopLevelBlockAnnotatedReassignment_ThrowsTypeError()
     {
-        RunInterpreter("""
+        const string code = """
             result <- ""
             if true {
                 x:int <- 1
                 x <- "bad"
                 result <- x
             }
-            Assert.Equal("bad", result)
-            """);
+            PrintLine(result)
+            """;
+
+        var interpreter = new LangInterpreter();
+        var error = Assert.Throws<TypeError>(() => interpreter.Build(code).Run(interpreter.Manager));
+        Assert.Contains("变量 'x' 赋值类型不匹配", error.Message);
     }
 
     [Fact]
-    public void ClosureWriteback_NotCheckedAgainstOuterAnnotation()
+    public void ClosureWriteback_CheckedAgainstOuterAnnotation()
     {
-        RunInterpreter("""
+        // G1 契约：闭包写回外层带注解局部同样按注解校验（不再豁免）。
+        const string code = """
             func f() -> string {
                 x:int <- 1
                 g <- () -> { x <- "s"; return 0 }
                 g()
-                return x
+                return x.ToStr()
             }
-            Assert.Equal("s", f())
-            """);
+            Assert.Equal("1", f())
+            """;
+
+        var interpreter = new LangInterpreter();
+        var error = Assert.Throws<TypeError>(() => interpreter.Build(code).Run(interpreter.Manager));
+        Assert.Contains("变量 'x' 赋值类型不匹配", error.Message);
     }
 
     [Fact]

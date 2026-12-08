@@ -5,6 +5,7 @@ using System.Text;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
+using Old8Lang.AST.Statement;
 using Old8Lang.Error;
 using Old8Lang.AsyncGeneration;
 using Old8Lang.Interpreter;
@@ -52,6 +53,40 @@ public class LocalManager
     /// 局部变量类型字典，键为变量名，值为Type实例
     /// </summary>
     public readonly Dictionary<string, Type> LocalVarTypes = [];
+
+    /// <summary>
+    /// 局部变量声明注解：变量名 → 声明时的注解（如 <c>x:int</c> 的 <c>int</c>）。
+    /// 后续无注解写入按该注解做运行期空值校验（G1）。
+    /// </summary>
+    public readonly Dictionary<string, string> LocalVarAnnotations = [];
+
+    /// <summary>
+    /// 外层作用域继承进来的声明注解：变量名 → 注解。
+    /// </summary>
+    /// <remarks>
+    /// 只对真正被闭包捕获的外层变量生效（见 <see cref="GetEffectiveLocalAnnotation"/>）；
+    /// 内层同名形参/局部变量会遮蔽外层声明，不能套用外层注解。
+    /// </remarks>
+    public readonly Dictionary<string, string> InheritedLocalVarAnnotations = [];
+
+    /// <summary>
+    /// 查询变量写入时应采用的声明注解：本作用域声明优先；
+    /// 继承注解只作用于被捕获的外层变量，避免内层同名形参被外层注解误杀。
+    /// </summary>
+    public string GetEffectiveLocalAnnotation(string name)
+    {
+        if (LocalVarAnnotations.TryGetValue(name, out var own))
+        {
+            return own;
+        }
+
+        if (CapturedLocals.ContainsKey(name) || SharedCapturedLocals.ContainsKey(name))
+        {
+            return InheritedLocalVarAnnotations.GetValueOrDefault(name, "");
+        }
+
+        return "";
+    }
 
     /// <summary>
     /// 程序级类型推断得到的函数参数类型：函数名 → 按参数序号排列的 CLR 类型。
@@ -150,6 +185,50 @@ public class LocalManager
     /// 不使用标志位。
     /// </remarks>
     public readonly Dictionary<string, LocalBuilder> DeletionValidityFlags = [];
+
+    /// <summary>
+    /// 注解是否已被运行期 `del` 清除的标志位：true 表示后续写入按全新绑定处理，不再套用声明注解。
+    /// </summary>
+    /// <remarks>
+    /// 由 `del` 站点置 true、带注解的显式声明置 false。守卫按标志位决定是否跳过空值校验，
+    /// 因此死分支里的 `del` 不会在编译期关闭后续写入的校验。
+    /// </remarks>
+    public readonly Dictionary<string, LocalBuilder> AnnotationClearedFlags = [];
+
+    public bool TryGetAnnotationClearedFlag(string name, [NotNullWhen(true)] out LocalBuilder? flag) =>
+        AnnotationClearedFlags.TryGetValue(name, out flag) && flag is not null;
+
+    public LocalBuilder GetOrCreateAnnotationClearedFlag(ILGenerator il, string name)
+    {
+        if (AnnotationClearedFlags.TryGetValue(name, out var existing))
+        {
+            return existing;
+        }
+
+        var flag = il.DeclareLocal(typeof(bool));
+        AnnotationClearedFlags[name] = flag;
+        return flag;
+    }
+
+    /// <summary>删除绑定后调用：运行期已执行 `del`，注解对后续写入失效。</summary>
+    public void EmitMarkAnnotationCleared(ILGenerator il, string name)
+    {
+        var flag = GetOrCreateAnnotationClearedFlag(il, name);
+        il.Emit(OpCodes.Ldc_I4_1);
+        il.Emit(OpCodes.Stloc, flag);
+    }
+
+    /// <summary>带注解的显式声明后调用：重新启用声明注解。</summary>
+    public void EmitMarkAnnotationActive(ILGenerator il, string name)
+    {
+        if (!AnnotationClearedFlags.TryGetValue(name, out var flag))
+        {
+            return;
+        }
+
+        il.Emit(OpCodes.Ldc_I4_0);
+        il.Emit(OpCodes.Stloc, flag);
+    }
 
     public LocalBuilder GetOrCreateDeletionValidityFlag(ILGenerator il, string name)
     {
@@ -334,6 +413,12 @@ public class LocalManager
     /// 同一函数内创建的多个闭包共享同一物理单元，保证跨闭包与外层直接读写的实时可见性。
     /// </summary>
     internal readonly Dictionary<string, SharedCapturedLocal> SharedCapturedLocals = [];
+
+    /// <summary>
+    /// 当前函数体块语句：嵌套具名函数在提升阶段判断所引用的名字是否属于本函数稍后才建立的局部。
+    /// 仅在函数/方法/lambda 体编译的 <see cref="LocalManager"/> 上设置。
+    /// </summary>
+    internal BlockStatement? OwnBody { get; set; }
 
     /// <summary>
     /// 当前语句嵌套的块深度：函数体顶层为 1，if/loop/try 等内部为 2+。
@@ -1018,6 +1103,23 @@ public class LocalManager
     }
 
     /// <summary>
+    /// 把外层作用域的声明注解带入内层作用域（闭包体、子块），
+    /// 使内层写回外层带注解变量时仍按原注解拒绝 null（G1）。
+    /// </summary>
+    public void InheritLocalVarAnnotations(LocalManager parent)
+    {
+        foreach (var (name, annotation) in parent.LocalVarAnnotations)
+        {
+            InheritedLocalVarAnnotations[name] = annotation;
+        }
+
+        foreach (var (name, annotation) in parent.InheritedLocalVarAnnotations)
+        {
+            InheritedLocalVarAnnotations.TryAdd(name, annotation);
+        }
+    }
+
+    /// <summary>
     /// 克隆当前LocalManager实例
     /// </summary>
     /// <returns>克隆后的LocalManager实例</returns>
@@ -1066,6 +1168,22 @@ public class LocalManager
         foreach (var (name, shared) in SharedCapturedLocals)
         {
             cloned.SharedCapturedLocals[name] = shared;
+        }
+
+        // 绑定注解随捕获进入内层函数：闭包写回仍按外层声明注解拒绝 null（G1）。
+        foreach (var (name, annotation) in LocalVarAnnotations)
+        {
+            cloned.LocalVarAnnotations[name] = annotation;
+        }
+
+        foreach (var (name, annotation) in InheritedLocalVarAnnotations)
+        {
+            cloned.InheritedLocalVarAnnotations[name] = annotation;
+        }
+
+        foreach (var (name, flag) in AnnotationClearedFlags)
+        {
+            cloned.AnnotationClearedFlags[name] = flag;
         }
 
         foreach (var (name, flag) in DeletionValidityFlags)

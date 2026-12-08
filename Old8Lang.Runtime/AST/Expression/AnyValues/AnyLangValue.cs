@@ -2,6 +2,7 @@ using System.Text;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
+using Old8Lang.TypeSystem;
 
 using Old8Lang.AST.Visitor;
 
@@ -304,6 +305,10 @@ public partial class AnyLangValue : LangValueType
                 executionManager.SetLocal(new LangId(fieldName), fieldValue);
             }
 
+            // 记录字段克隆所在帧：内层 lambda/嵌套函数形参遮蔽同名时，
+            // 最近绑定不在该帧，字段即时校验要跳过。
+            executionManager.MarkFieldBindingScope();
+
             // 3. 将类的所有方法添加到执行作用域
             //    （方法内部可以直接调用其他方法，不需要 this.method()）
             //    使用 SetLocal，避免覆盖外层同名变量（例如外部定义了 count 变量）
@@ -331,6 +336,22 @@ public partial class AnyLangValue : LangValueType
 
             // 6. 执行方法，传入参数表达式和命名参数（确保不传递 null）
             var funcValue = methodInfo.Implementation;
+
+            // 形参与实例字段同名时，方法体内的该名字绑定到形参；字段的即时校验与结束回写都要跳过。
+            if (InstanceData.Count > 0 && funcValue.Ids is { Count: > 0 })
+            {
+                HashSet<string>? shadowedFields = null;
+                foreach (var parameter in funcValue.Ids)
+                {
+                    if (!string.IsNullOrEmpty(parameter.IdName) && InstanceData.ContainsKey(parameter.IdName))
+                    {
+                        (shadowedFields ??= new HashSet<string>(StringComparer.Ordinal)).Add(parameter.IdName);
+                    }
+                }
+
+                executionManager.ParameterShadowedFields = shadowedFields;
+            }
+
             // 参数表达式必须在调用方作用域中先求值，避免 this 绑定到被调对象后导致作用域错位。
             var evaluatedArguments = arguments
                 .Select(arg => arg is LangValueType value ? value : arg.Accept(RuntimeVisitors.CreateInterpreter(manager)))
@@ -376,8 +397,9 @@ public partial class AnyLangValue : LangValueType
         // 遍历所有实例字段，检查是否被修改
         foreach (var fieldName in InstanceData.Keys.ToList())
         {
-            // 跳过已经通过SetField修改过的字段
-            if (FieldsModifiedBySetField.Contains(fieldName))
+            // 跳过已经通过SetField修改过的字段，以及被方法形参遮蔽的同名“字段”
+            if (FieldsModifiedBySetField.Contains(fieldName) ||
+                executionManager.ParameterShadowedFields?.Contains(fieldName) == true)
             {
                 continue;
             }
@@ -387,15 +409,77 @@ public partial class AnyLangValue : LangValueType
                 var updatedValue = executionManager.GetValue(new LangId(fieldName));
                 if (updatedValue is not null)
                 {
+                    // 方法体内按名直写字段同样遵守字段声明注解（G1）
+                    ValidateFieldValue(fieldName, updatedValue, Position);
                     // 直接同步值，不需要比较
                     InstanceData[fieldName] = updatedValue;
                 }
+            }
+            catch (TypeError)
+            {
+                throw;
             }
             catch
             {
                 // 如果字段在执行作用域中不存在，跳过
             }
         }
+    }
+
+    /// <summary>
+    /// 方法体内按名直写字段的即时校验：写入执行作用域前按字段声明注解检查（G1）。
+    /// 若延迟到方法结束才校验，包住该赋值的 try/catch 将捕获不到错误。
+    /// </summary>
+    public void ValidateDirectFieldWrite(string fieldName, LangValueType value, SourcePosition position)
+    {
+        if (!InstanceData.ContainsKey(fieldName))
+        {
+            return;
+        }
+
+        ValidateFieldValue(fieldName, value, position);
+    }
+
+    /// <summary>
+    /// 字段写入按声明注解校验：值类型字段拒绝 null，引用/无注解按既有契约。
+    /// </summary>
+    private void ValidateFieldValue(string fieldName, LangValueType value, SourcePosition position)
+    {        var annotation = Metadata.FieldTable.LookupField(fieldName)?.TypeAnnotation;
+        if (string.IsNullOrEmpty(annotation))
+        {
+            return;
+        }
+
+        // 泛型类字段注解引用类型参数（如 T、T?、list<T>），按实例的类型实参替换后再校验。
+        if (TypeArgumentMapping is { Count: > 0 })
+        {
+            annotation = ResolveGenericAnnotation(annotation);
+        }
+
+        var actualType = TypeChecker.GetLangValueType(value);
+        if (!TypeChecker.IsAssignmentCompatible(annotation, actualType))
+        {
+            throw new TypeError(position, annotation, actualType,
+                $"字段 '{ClassId.IdName}.{fieldName}' 类型不匹配");
+        }
+    }
+
+    private string ResolveGenericAnnotation(string annotation)
+    {
+        if (TypeArgumentMapping is null || TypeArgumentMapping.Count == 0) return annotation;
+        if (TypeArgumentMapping.TryGetValue(annotation, out var direct)) return direct.Name;
+
+        var resolved = annotation;
+        foreach (var (parameter, argument) in TypeArgumentMapping)
+        {
+            if (!resolved.Contains(parameter, StringComparison.Ordinal)) continue;
+            resolved = System.Text.RegularExpressions.Regex.Replace(
+                resolved,
+                $@"\b{System.Text.RegularExpressions.Regex.Escape(parameter)}\b",
+                _ => argument.Name);
+        }
+
+        return resolved;
     }
 
     internal LangValueType AccessCollectionItem(LangListItem listItem, VariateManager manager)
@@ -714,6 +798,9 @@ public partial class AnyLangValue : LangValueType
                 }
             }
 
+            // init 形参与字段同名时同样按形参处理：字段帧深度用于即时校验的遮蔽判断。
+            initManager.MarkFieldBindingScope();
+
             // 4. 将类型信息添加到字段作用域（从 InstanceScope 继承）
             initManager.AddImportInfoRange(InstanceScope.ImportInfos);
 
@@ -775,6 +862,9 @@ public partial class AnyLangValue : LangValueType
         {
             throw new AttributeError(this, fieldName, ClassId.IdName);
         }
+
+        // 字段声明带类型注解时，写入持续遵守该注解（含 null 拒绝，G1）
+        ValidateFieldValue(fieldName, value, Position);
 
         // 更新字段值
         InstanceData[fieldName] = value;

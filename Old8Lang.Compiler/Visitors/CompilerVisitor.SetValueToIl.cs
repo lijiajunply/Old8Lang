@@ -127,8 +127,36 @@ public partial class CompilerVisitor
         return slotType;
     }
 
+    /// <summary>
+    /// 声明注解是否接受 null（G1）：引用类型与可空注解放行；非可空值类型与
+    /// 编译期无法解析的类型名不接受，动态 null 写入必须在写槽前拒绝。
+    /// </summary>
+    private bool AcceptsNullByAnnotation(string annotation) =>
+        TypeChecker.AcceptsNullAnnotation(annotation, name =>
+            local.ClassVar.ContainsKey(name) ||
+            local.GenericClasses.ContainsKey(name) ||
+            local.GlobalStaticClasses.ContainsKey(name));
+
     private void EmitDefaultSetValueToIl(LangExpression expression, string idName, string? annotation = null)
     {
+        var declaredAnnotation = DeletionAnalysis.IsConstAnnotation(annotation)
+            ? annotation!["const".Length..].Trim()
+            : annotation;
+        if (!string.IsNullOrEmpty(declaredAnnotation))
+        {
+            local.LocalVarAnnotations[idName] = declaredAnnotation;
+            // 带注解的显式声明重新启用注解：覆盖此前 del 造成的运行期清除。
+            local.EmitMarkAnnotationActive(ilGenerator, idName);
+        }
+
+        var effectiveAnnotation = !string.IsNullOrEmpty(declaredAnnotation)
+            ? declaredAnnotation
+            : local.GetEffectiveLocalAnnotation(idName);
+        // 无注解写入沿用绑定注解，但绑定可能已在运行期被 del 清除（死分支里的 del 不执行，因此不会清除）。
+        var skipWhenCleared = string.IsNullOrEmpty(declaredAnnotation);
+        bool NeedsNullGuard(Type valueType) =>
+            valueType == typeof(object) && !AcceptsNullByAnnotation(effectiveAnnotation);
+
         if (local.TryGetSharedCapturedLocal(idName, out var sharedCaptured))
         {
             var sharedValueType = expression.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
@@ -137,6 +165,10 @@ public partial class CompilerVisitor
             local.EmitLoadSharedCaptureCell(ilGenerator, sharedCaptured);
             ilGenerator.Emit(OpCodes.Ldc_I4_0);
             expression.Accept(this);
+            if (NeedsNullGuard(sharedValueType))
+            {
+                EmitAnnotatedNullGuard(idName, effectiveAnnotation, skipWhenCleared);
+            }
 
             // 写入值类型可能与创建闭包时的槽位类型不同（如 int 槽位改写 double）。
             // 必须先把共享槽位拓宽到能同时承载两者的类型，否则读取端仍按旧类型拆箱。
@@ -160,6 +192,10 @@ public partial class CompilerVisitor
             {
                 ilGenerator.Emit(OpCodes.Ldarg_0);
                 expression.Accept(this);
+                if (NeedsNullGuard(capturedValueType))
+                {
+                    EmitAnnotatedNullGuard(idName, effectiveAnnotation, skipWhenCleared);
+                }
                 if (capturedValueType != directField.FieldType)
                 {
                     IlTypeCoercion.Emit(ilGenerator, capturedValueType, directField.FieldType);
@@ -170,6 +206,10 @@ public partial class CompilerVisitor
 
             local.EmitLoadCapturedStoreTarget(ilGenerator, captured);
             expression.Accept(this);
+            if (NeedsNullGuard(capturedValueType))
+            {
+                EmitAnnotatedNullGuard(idName, effectiveAnnotation, skipWhenCleared);
+            }
             if (capturedValueType.IsValueType)
             {
                 ilGenerator.Emit(OpCodes.Box, capturedValueType);
@@ -195,6 +235,8 @@ public partial class CompilerVisitor
                 }
                 else if (fieldInfo.FieldType.IsValueType && fieldValueType == typeof(object))
                 {
+                    // G1：动态 null 写入非可空值类型字段时在拆箱前拒绝，不能用 CLR 默认值代替语言校验。
+                    EmitAnnotatedNullGuard(idName, IlTypeErrors.TypeName(fieldInfo.FieldType));
                     ilGenerator.Emit(OpCodes.Unbox_Any, fieldInfo.FieldType);
                 }
                 else if (fieldInfo.FieldType.IsValueType &&
@@ -230,6 +272,14 @@ public partial class CompilerVisitor
             }
 
             expression.Accept(this);
+            // G1：动态值写回非可空值类型形参时，写槽前拒绝运行期 null，
+            // 不能用拆箱崩溃（NRE）或 CLR 默认值代替语言校验。
+            if (argValueType == typeof(object) &&
+                targetType.IsValueType && Nullable.GetUnderlyingType(targetType) is null)
+            {
+                EmitAnnotatedNullGuard(idName, IlTypeErrors.TypeName(targetType));
+            }
+
             // 形参槽位可能因可空值类型注解而降级为 object：值类型实参必须先装箱，
             // 否则会把 int 位模式直接写进引用槽。
             IlTypeCoercion.Emit(ilGenerator, argValueType, targetType);
@@ -244,6 +294,8 @@ public partial class CompilerVisitor
         var exprType = expression.Accept(new TypeInferenceVisitor(local)) ?? typeof(int);
         var valueType = exprType;
 
+        var needsNullGuard = NeedsNullGuard(exprType);
+
         // 可空值类型注解（int? / bool? 等）没有 CLR 载体：局部槽位用 object 承载 null 与装箱值，
         // 与全局槽位、形参和返回值的物理表示一致。
         var annotatedStorageType = IlReturnTypeHelper.ResolveStorage(valueType, annotation);
@@ -255,7 +307,9 @@ public partial class CompilerVisitor
         // catch 块会把捕获的异常赋给外层变量（类型可能与初始值不同，包括值类型变量）。
         // 这类变量的槽位一律用 object 承载：否则 catch 处的赋值会在编译期换掉槽位，
         // 成功路径上写入的值在后续读取时变成未初始化的 null。
-        if (local.CatchAssignedVariables.Contains(idName))
+        // 同理，可能被 `del` 的变量在删除后注解失效，可能重新绑定 null 等任意值，
+        // 物理槽位必须是 object，否则 null 会被按值类型拆箱成默认值。
+        if (local.CatchAssignedVariables.Contains(idName) || local.MayBeDeleted(idName))
         {
             valueType = typeof(object);
         }
@@ -264,7 +318,8 @@ public partial class CompilerVisitor
         // 不能再按当前表达式的类型换槽位（换槽位会让其它分支写入的值丢失）。
         if (local.PrecomputedSlotTypes.TryGetValue(idName, out var precomputedSlotType) &&
             precomputedSlotType != typeof(void) &&
-            !local.CatchAssignedVariables.Contains(idName))
+            !local.CatchAssignedVariables.Contains(idName) &&
+            !local.MayBeDeleted(idName))
         {
             var slotVar = local.GetLocalVar(idName);
             if (slotVar is null || slotVar.LocalType == precomputedSlotType)
@@ -314,6 +369,7 @@ public partial class CompilerVisitor
                         ilGenerator.Emit(OpCodes.Box, exprType);
                     }
 
+                    if (needsNullGuard) EmitAnnotatedNullGuard(idName, effectiveAnnotation, skipWhenCleared);
                     ilGenerator.Emit(OpCodes.Stloc, localVar);
                     local.LocalVarTypes[idName] = typeof(object);
                     local.EmitMarkDeletionFlagValid(ilGenerator, idName);
@@ -337,6 +393,7 @@ public partial class CompilerVisitor
                     {
                         ilGenerator.Emit(OpCodes.Box, exprType);
                     }
+                    if (needsNullGuard) EmitAnnotatedNullGuard(idName, effectiveAnnotation, skipWhenCleared);
                     ilGenerator.Emit(OpCodes.Ldtoken, localVar.LocalType);
                     ilGenerator.Emit(OpCodes.Call,
                         typeof(Type).GetMethod(nameof(Type.GetTypeFromHandle))!);
@@ -368,6 +425,7 @@ public partial class CompilerVisitor
             // 先求值到不进入 LocalManager 的临时槽，避免 lambda 捕获尚未初始化的目标槽。
             var evaluatedValue = ilGenerator.DeclareLocal(valueType);
             expression.Accept(this);
+            if (needsNullGuard) EmitAnnotatedNullGuard(idName, effectiveAnnotation, skipWhenCleared);
             IlTypeCoercion.Emit(ilGenerator, exprType, valueType);
             ilGenerator.Emit(OpCodes.Stloc, evaluatedValue);
 
@@ -380,10 +438,43 @@ public partial class CompilerVisitor
         }
 
         expression.Accept(this);
+        if (needsNullGuard) EmitAnnotatedNullGuard(idName, effectiveAnnotation, skipWhenCleared);
         // 栈上值的静态类型（exprType）与槽位类型可能不同（汇合后的数值提升/装箱）
         IlTypeCoercion.Emit(ilGenerator, exprType, localVar!.LocalType);
         ilGenerator.Emit(OpCodes.Stloc, localVar);
         local.EmitMarkDeletionFlagValid(ilGenerator, idName);
+    }
+
+    /// <summary>
+    /// 写槽前的运行期空值守卫（G1）：栈顶为被写入值，命中 null 时按注解抛 TYPE_ERROR。
+    /// skipWhenAnnotationCleared 为 true 时，若该绑定的注解已在运行期被 del 清除则跳过守卫；
+    /// 死分支里的 del 不执行，因此不会清除注解。
+    /// </summary>
+    private void EmitAnnotatedNullGuard(string idName, string annotation, bool skipWhenAnnotationCleared = false)
+    {
+        if (skipWhenAnnotationCleared && local.TryGetAnnotationClearedFlag(idName, out var clearedFlag))
+        {
+            var guardLabel = ilGenerator.DefineLabel();
+            var doneLabel = ilGenerator.DefineLabel();
+            ilGenerator.Emit(OpCodes.Ldloc, clearedFlag);
+            ilGenerator.Emit(OpCodes.Brfalse, guardLabel);
+            ilGenerator.Emit(OpCodes.Br, doneLabel);
+            ilGenerator.MarkLabel(guardLabel);
+            EmitAnnotatedNullGuardCore(idName, annotation);
+            ilGenerator.MarkLabel(doneLabel);
+            return;
+        }
+
+        EmitAnnotatedNullGuardCore(idName, annotation);
+    }
+
+    private void EmitAnnotatedNullGuardCore(string idName, string annotation)
+    {
+        ilGenerator.Emit(OpCodes.Dup);
+        ilGenerator.Emit(OpCodes.Ldstr, idName);
+        ilGenerator.Emit(OpCodes.Ldstr, annotation);
+        ilGenerator.Emit(OpCodes.Call,
+            typeof(IlTypeErrors).GetMethod(nameof(IlTypeErrors.GuardNonNullableValueTypeWrite))!);
     }
 
     private bool TryEmitIntDynamicAdd(Operation operation, LocalBuilder target)
@@ -412,6 +503,25 @@ public partial class CompilerVisitor
 
     private void EmitOperationSetValueToIl(Operation operation, string idName, string? annotation = null)
     {
+        // G1：运算/动态 RHS 与普通赋值共用同一绑定注解；声明后无注解写入也持续遵守。
+        var declaredAnnotation = DeletionAnalysis.IsConstAnnotation(annotation)
+            ? annotation!["const".Length..].Trim()
+            : annotation;
+        if (!string.IsNullOrEmpty(declaredAnnotation))
+        {
+            local.LocalVarAnnotations[idName] = declaredAnnotation;
+            // 带注解的显式声明重新启用注解：覆盖此前 del 造成的运行期清除。
+            local.EmitMarkAnnotationActive(ilGenerator, idName);
+        }
+
+        var effectiveAnnotation = !string.IsNullOrEmpty(declaredAnnotation)
+            ? declaredAnnotation
+            : local.GetEffectiveLocalAnnotation(idName);
+        // 无注解写入沿用绑定注解，但绑定可能已在运行期被 del 清除（死分支里的 del 不执行，因此不会清除）。
+        var skipWhenCleared = string.IsNullOrEmpty(declaredAnnotation);
+        bool NeedsNullGuard(Type valueType) =>
+            valueType == typeof(object) && !AcceptsNullByAnnotation(effectiveAnnotation);
+
         if (local.TryGetSharedCapturedLocal(idName, out var sharedCaptured))
         {
             var sharedValueType = operation.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
@@ -420,6 +530,10 @@ public partial class CompilerVisitor
             local.EmitLoadSharedCaptureCell(ilGenerator, sharedCaptured);
             ilGenerator.Emit(OpCodes.Ldc_I4_0);
             operation.Accept(this);
+            if (NeedsNullGuard(sharedValueType))
+            {
+                EmitAnnotatedNullGuard(idName, effectiveAnnotation, skipWhenCleared);
+            }
 
             var slotType = WidenSharedCapturedSlot(idName, sharedCaptured, sharedValueType);
             IlTypeCoercion.Emit(ilGenerator, sharedValueType, slotType);
@@ -441,6 +555,10 @@ public partial class CompilerVisitor
             {
                 ilGenerator.Emit(OpCodes.Ldarg_0);
                 operation.Accept(this);
+                if (NeedsNullGuard(capturedValueType))
+                {
+                    EmitAnnotatedNullGuard(idName, effectiveAnnotation, skipWhenCleared);
+                }
                 if (capturedValueType != directField.FieldType)
                 {
                     IlTypeCoercion.Emit(ilGenerator, capturedValueType, directField.FieldType);
@@ -451,12 +569,84 @@ public partial class CompilerVisitor
 
             local.EmitLoadCapturedStoreTarget(ilGenerator, captured);
             operation.Accept(this);
+            if (NeedsNullGuard(capturedValueType))
+            {
+                EmitAnnotatedNullGuard(idName, effectiveAnnotation, skipWhenCleared);
+            }
             if (capturedValueType.IsValueType)
             {
                 ilGenerator.Emit(OpCodes.Box, capturedValueType);
             }
 
             ilGenerator.Emit(OpCodes.Stelem_Ref);
+            return;
+        }
+
+        // 2. 字段运算赋值：`calls <- calls + 1` 必须写回实例字段（R09），
+        // 不能落到下面新建同名局部，否则字段值永远不变。
+        if (!local.LocalVar.ContainsKey(idName) && !local.ArgumentIndices.ContainsKey(idName) &&
+            local.FieldVar.TryGetValue(idName, out var fieldInfo))
+        {
+            var fieldValueType = operation.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
+            local.ValidateType(fieldInfo.FieldType, fieldValueType, operation.Position);
+
+            ilGenerator.Emit(OpCodes.Ldarg_0);
+            operation.Accept(this);
+            if (fieldInfo.FieldType != fieldValueType)
+            {
+                if (fieldInfo.FieldType == typeof(object) && fieldValueType.IsValueType)
+                {
+                    ilGenerator.Emit(OpCodes.Box, fieldValueType);
+                }
+                else if (fieldInfo.FieldType.IsValueType && fieldValueType == typeof(object))
+                {
+                    EmitAnnotatedNullGuard(idName, IlTypeErrors.TypeName(fieldInfo.FieldType));
+                    ilGenerator.Emit(OpCodes.Unbox_Any, fieldInfo.FieldType);
+                }
+                else if (fieldInfo.FieldType.IsValueType &&
+                         typeof(LangValueType).IsAssignableFrom(fieldValueType))
+                {
+                    ilGenerator.Emit(OpCodes.Call,
+                        typeof(IlValueBridge).GetMethod(nameof(IlValueBridge.UnwrapDynamic))!);
+                    ilGenerator.Emit(OpCodes.Unbox_Any, fieldInfo.FieldType);
+                }
+            }
+
+            ilGenerator.Emit(OpCodes.Stfld, fieldInfo);
+            local.EmitMarkDeletionFlagValid(ilGenerator, idName);
+            return;
+        }
+
+        // 3. 形参运算赋值：`i <- i + 1` 必须写回原实参槽（starg）（R04），
+        // 不能新建同名局部遮蔽参数，否则循环条件永远读到旧值。
+        if (local.ArgumentIndices.TryGetValue(idName, out var argIndex))
+        {
+            var targetType = local.LocalVarTypes.TryGetValue(idName, out var paramType)
+                ? paramType
+                : typeof(object);
+            var argValueType = operation.Accept(new TypeInferenceVisitor(local)) ?? typeof(int);
+            local.ValidateType(targetType, argValueType, operation.Position);
+
+            // 参数被重新赋值后，分支里的窄化结论不再成立。
+            var parameterLogicalType = LogicalTypeResolver.Resolve(operation, local);
+            local.LogicalVarTypes[idName] = parameterLogicalType;
+            if (local.NarrowedVarTypes.TryGetValue(idName, out var narrowedParameter) &&
+                ClrTypeLowering.ToClrType(parameterLogicalType) != narrowedParameter)
+            {
+                local.NarrowedVarTypes.Remove(idName);
+            }
+
+            operation.Accept(this);
+            if (argValueType == typeof(object) &&
+                targetType.IsValueType && Nullable.GetUnderlyingType(targetType) is null)
+            {
+                EmitAnnotatedNullGuard(idName, IlTypeErrors.TypeName(targetType));
+            }
+
+            IlTypeCoercion.Emit(ilGenerator, argValueType, targetType);
+            if (argIndex <= 255) ilGenerator.Emit(OpCodes.Starg_S, (byte)argIndex);
+            else ilGenerator.Emit(OpCodes.Starg, argIndex);
+            local.EmitMarkDeletionFlagValid(ilGenerator, idName);
             return;
         }
 
@@ -483,6 +673,10 @@ public partial class CompilerVisitor
                 // 否则其它路径（例如 try 成功分支）上写入的值会丢失。
                 if (existingLocal.LocalType == typeof(object))
                 {
+                    if (NeedsNullGuard(type))
+                    {
+                        EmitAnnotatedNullGuard(idName, effectiveAnnotation, skipWhenCleared);
+                    }
                     if (type.IsValueType)
                     {
                         ilGenerator.Emit(OpCodes.Box, type);
@@ -498,6 +692,10 @@ public partial class CompilerVisitor
                 // 运行期收敛到原槽位类型，不能替换 LocalBuilder，否则循环开头已生成的 ldloc 仍读旧槽。
                 if (type == typeof(object) && existingLocal.LocalType != typeof(object))
                 {
+                    if (NeedsNullGuard(type))
+                    {
+                        EmitAnnotatedNullGuard(idName, effectiveAnnotation, skipWhenCleared);
+                    }
                     ilGenerator.Emit(OpCodes.Ldtoken, existingLocal.LocalType);
                     ilGenerator.Emit(OpCodes.Call,
                         typeof(Type).GetMethod(nameof(Type.GetTypeFromHandle))!);
@@ -535,6 +733,10 @@ public partial class CompilerVisitor
         {
             var slotType = local.CatchAssignedVariables.Contains(idName) ? typeof(object) : type;
             slotType = IlReturnTypeHelper.ResolveStorage(slotType, annotation);
+            if (NeedsNullGuard(type))
+            {
+                EmitAnnotatedNullGuard(idName, effectiveAnnotation, skipWhenCleared);
+            }
             if (slotType == typeof(object) && type.IsValueType)
             {
                 ilGenerator.Emit(OpCodes.Box, type);
@@ -614,8 +816,11 @@ public partial class CompilerVisitor
             CompilationSession = local.CompilationSession,
             SessionModuleProvider = local.SessionModuleProvider,
             DynamicAssembly = local.DynamicAssembly,
-            DynamicModule = local.DynamicModule
+            DynamicModule = local.DynamicModule,
+            OwnBody = func.BlockStatement
         };
+
+        funcLocal.InheritLocalVarAnnotations(local);
 
         foreach (var (key, value) in local.GlobalStaticClasses)
             funcLocal.GlobalStaticClasses[key] = value;
@@ -637,43 +842,7 @@ public partial class CompilerVisitor
         {
             // Lambda：在运行时创建绑定当前局部变量的委托实例
             var lambdaDynamic = func.EmitLambdaClosure(ilGenerator, local, methodName);
-            if (local.TryGetSharedCapturedLocal(idName, out var sharedCaptured))
-            {
-                var assignedDelegate = ilGenerator.DeclareLocal(typeof(Delegate));
-                ilGenerator.Emit(OpCodes.Stloc, assignedDelegate);
-                local.EmitLoadSharedCaptureCell(ilGenerator, sharedCaptured);
-                ilGenerator.Emit(OpCodes.Ldc_I4_0);
-                ilGenerator.Emit(OpCodes.Ldloc, assignedDelegate);
-                ilGenerator.Emit(OpCodes.Stelem_Ref);
-            }
-            else if (local.TryGetCapturedLocal(idName, out var captured))
-            {
-                // RHS 按旧绑定求值一次，再写回原捕获槽；新建同名局部会被捕获读取遮蔽。
-                var assignedDelegate = ilGenerator.DeclareLocal(typeof(Delegate));
-                ilGenerator.Emit(OpCodes.Stloc, assignedDelegate);
-                if (captured.DirectField is { } directField)
-                {
-                    ilGenerator.Emit(OpCodes.Ldarg_0);
-                    ilGenerator.Emit(OpCodes.Ldloc, assignedDelegate);
-                    if (directField.FieldType != typeof(object) && directField.FieldType != typeof(Delegate))
-                    {
-                        ilGenerator.Emit(OpCodes.Castclass, directField.FieldType);
-                    }
-                    ilGenerator.Emit(OpCodes.Stfld, directField);
-                }
-                else
-                {
-                    local.EmitLoadCapturedStoreTarget(ilGenerator, captured);
-                    ilGenerator.Emit(OpCodes.Ldloc, assignedDelegate);
-                    ilGenerator.Emit(OpCodes.Stelem_Ref);
-                }
-            }
-            else
-            {
-                var lambdaLocal = local.GetOrCreateLocalVar(ilGenerator, idName, typeof(Delegate));
-                ilGenerator.Emit(OpCodes.Stloc, lambdaLocal);
-                local.EmitMarkDeletionFlagValid(ilGenerator, idName);
-            }
+            EmitAssignDelegateToLocalSlot(idName);
             local.LocalVarTypes[idName] = typeof(Delegate);
             // 同一槽位可能由不同控制流路径绑定不同返回类型；保守汇合为 object，
             // 避免调用点按最后发射分支的类型强转另一条路径的返回值。
@@ -783,6 +952,50 @@ public partial class CompilerVisitor
 
             var key = $"{methodName}${paramTypeNames}";
             local.FuncParameters.TryAdd(key, funcIds);
+        }
+    }
+
+    /// <summary>
+    /// 把求值栈顶的委托写入 <paramref name="idName"/> 对应的共享捕获单元、外层捕获槽或当前局部槽位。
+    /// </summary>
+    private void EmitAssignDelegateToLocalSlot(string idName)
+    {
+        if (local.TryGetSharedCapturedLocal(idName, out var sharedCaptured))
+        {
+            var assignedDelegate = ilGenerator.DeclareLocal(typeof(Delegate));
+            ilGenerator.Emit(OpCodes.Stloc, assignedDelegate);
+            local.EmitLoadSharedCaptureCell(ilGenerator, sharedCaptured);
+            ilGenerator.Emit(OpCodes.Ldc_I4_0);
+            ilGenerator.Emit(OpCodes.Ldloc, assignedDelegate);
+            ilGenerator.Emit(OpCodes.Stelem_Ref);
+        }
+        else if (local.TryGetCapturedLocal(idName, out var captured))
+        {
+            // RHS 按旧绑定求值一次，再写回原捕获槽；新建同名局部会被捕获读取遮蔽。
+            var assignedDelegate = ilGenerator.DeclareLocal(typeof(Delegate));
+            ilGenerator.Emit(OpCodes.Stloc, assignedDelegate);
+            if (captured.DirectField is { } directField)
+            {
+                ilGenerator.Emit(OpCodes.Ldarg_0);
+                ilGenerator.Emit(OpCodes.Ldloc, assignedDelegate);
+                if (directField.FieldType != typeof(object) && directField.FieldType != typeof(Delegate))
+                {
+                    ilGenerator.Emit(OpCodes.Castclass, directField.FieldType);
+                }
+                ilGenerator.Emit(OpCodes.Stfld, directField);
+            }
+            else
+            {
+                local.EmitLoadCapturedStoreTarget(ilGenerator, captured);
+                ilGenerator.Emit(OpCodes.Ldloc, assignedDelegate);
+                ilGenerator.Emit(OpCodes.Stelem_Ref);
+            }
+        }
+        else
+        {
+            var lambdaLocal = local.GetOrCreateLocalVar(ilGenerator, idName, typeof(Delegate));
+            ilGenerator.Emit(OpCodes.Stloc, lambdaLocal);
+            local.EmitMarkDeletionFlagValid(ilGenerator, idName);
         }
     }
 }

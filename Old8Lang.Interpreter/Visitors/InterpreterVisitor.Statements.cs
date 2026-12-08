@@ -911,6 +911,11 @@ public partial class InterpreterVisitor
                         anyObjV2.SetField(memberNameObj.IdName, result, manager);
                         return new VoidLangValue();
                     }
+                    // null 接收者的成员写入必须是错误；静默成功会掩盖空引用（R08）。
+                    if (leftValue is NullLangValue)
+                    {
+                        throw new NullReferenceError(node, memberNameObj.IdName);
+                    }
                     // 处理内置类型（ThreadLangValue 等）的属性设置
                     else if (leftValue is ThreadLangValue threadValue)
                     {
@@ -1041,6 +1046,19 @@ public partial class InterpreterVisitor
         // 处理普通变量赋值：name <- value
         if (node.Id is not null && !string.IsNullOrEmpty(node.Id.IdName))
         {
+            // 方法体内按名直写字段：先按字段注解校验再写入执行作用域，
+            // 否则错误要等到方法结束同步字段时才抛出，包住该赋值的 try/catch 捕获不到（G1）。
+            // 只有当该名字最近的绑定恰好落在字段克隆帧时才校验：
+            // 方法形参、内层 lambda/嵌套函数的形参或局部遮蔽字段时跳过。
+            if (manager.IsDefined("this") &&
+                manager.GetValue(new LangId("this")) is AnyLangValue thisInstance &&
+                manager.ParameterShadowedFields?.Contains(node.Id.IdName) != true &&
+                manager.FieldBindingScopeDepth >= 0 &&
+                manager.GetBindingScopeDepth(node.Id.IdName) == manager.FieldBindingScopeDepth)
+            {
+                thisInstance.ValidateDirectFieldWrite(node.Id.IdName, result, node.Position);
+            }
+
             manager.Set(node.Id, result);
         }
     
