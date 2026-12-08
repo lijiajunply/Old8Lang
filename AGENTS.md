@@ -193,10 +193,6 @@ Old8Lang.Syntax（语法节点 + 解析器）→ Old8Lang.Core（源位置、诊
 | 语言特性清单 | [LANGUAGE_FEATURES](Docs/LANGUAGE_FEATURES.md) | 特性总览 |
 | 语法/API 变更史 | [CHANGELOG](Docs/CHANGELOG.md) | 只收语法与 API（规则见上文） |
 | 待办与已知缺口 | [Todo.md](changes/Todo.md)、[ROADMAP](Docs/ROADMAP.md) | 未完成项与方向 |
-| 弃元 `_` 与变量删除 `del` 的规格与进度 | [changes/2026-12-06-弃元与变量删除/](changes/2026-12-06-弃元与变量删除/spec.md) | 当前 change：spec/design/plan/task/test 与实测记录 |
-| 空值合并 `??` 与安全成员访问 `?.` 的规划 | [changes/2026-12-07-空值合并与安全访问/](changes/2026-12-07-空值合并与安全访问/spec.md) | 已有实现基线、语义决策与分阶段验收 |
-| 惰性推导式、管道与数据流开发及审核 | [需求](changes/2026-12-07-惰性推导式与管道/spec.md)、[设计](changes/2026-12-07-惰性推导式与管道/design.md)、[计划](changes/2026-12-07-惰性推导式与管道/plan.md)、[任务](changes/2026-12-07-惰性推导式与管道/task.md)、[测试](changes/2026-12-07-惰性推导式与管道/test.md)、[审核](changes/2026-12-07-惰性推导式与管道/review.md)、[修复](changes/2026-12-07-惰性推导式与管道/fixes.md) | 三轮审核已通过；最终功能测试通过，完整性能档有基线既有崩溃，见测试报告 |
-| Todo 确定性缺口修复（T01–T20）实施与验收 | [changes/2026-12-07-Todo确定性缺口修复方案/](changes/2026-12-07-Todo确定性缺口修复方案/spec.md) | G1–G8 已实施；P9 收口：默认档 7808/7811、性能 209/209、Architecture 74/74 全通过；T04 未复现保留条目，见 test.md §18 |
 | 全部文档地图 | [Docs/README.md](Docs/README.md) | 完整索引 |
 
 表里没有的问题：先看 [Docs/README.md](Docs/README.md) 找到对应文档，再回到上表的读法。**新写文档时同步在本表补一行**，否则等于没写。

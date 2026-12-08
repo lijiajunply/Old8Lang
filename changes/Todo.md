@@ -21,15 +21,6 @@
   - **待办**：复查提升字段的类型与赋值路径（是否被推断为具体类并在重绑定后保存了失效引用），补最小回归。
   - **复检（2026-12-07，G3/T04）**：G3 状态机捕获改造后重跑 `artifacts/p0/t04_async_local_snapshot.old8`，三模式仍输出 `user!` 与 `global target: null`，原 NRE **未复现**；按「未复现保留条目」规则不标已修，后续入口为该 probe。详见 `changes/2026-12-07-Todo确定性缺口修复方案/test.md` §9。
 
-## 解释器既有缺口
-
-- [x] **解释模式下异步函数形参与外层同名变量共享绑定，调用后外层变量被改写（2026-12-07 安全成员访问 P2 异步用例中发现）**
-  - **来源**：`changes/2026-12-07-空值合并与安全访问/` 的 `TestFiles/InterpreterTests/safe_member_access_async.old8`；**不含 `?.`/`??` 的纯 `.` 版本同样复现**，与本特性无关。
-  - **最小复现**：`async func plainDot(u) { Sleep(1); return u.greet("hi ") }`（`import Time`），先 `try { await plainDot(null) } catch (e) { }`，随后 `PrintLine("outer u after call: " + u)` 输出 `null`，再 `await plainDot(u)` 抛 `AttributeError: 类型 'NullLangValue' 没有属性 'greet'`。`AsyncFuncLangValue.RunAsync` 的参数绑定写进了定义处的作用域管理器，而不是调用期的新作用域。
-  - **影响**：解释模式下，异步函数形参名与调用方/外层变量同名时会互相覆盖；第一个调用若传 null，外层变量随即变为 null。`?.` 异步用例已通过改用不同形参名隔离。
-  - **待办**：`RunAsync` 为每次调用创建独立作用域再绑定参数；补“异步形参不污染外层同名变量”的回归测试。
-  - **修复（2026-12-07，G2/T07）**：`AsyncFuncLangValue.RunAsync` 参数绑定由 `Set` 改为 `SetParameter`，只写本次调用新帧，不再回写外层同名变量。null/异常后外层不变、两个交错 async 调用各自保值；`async_param_isolation.old8` 三模式与 `AsyncParameters_StayIsolatedAndInterleavedCallsKeepTheirOwnValues_...` xUnit 通过。详见 `changes/2026-12-07-Todo确定性缺口修复方案/test.md` §7。
-
 ## 弃元与变量删除开发中发现的其他问题（2026-12-07）
 
 - [ ] **IL 在同步 lambda 中 await 时整个调用被静默跳过（T09 验证时发现）**
