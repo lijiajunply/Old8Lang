@@ -272,3 +272,21 @@
 - [ ] 不含match时，`func noMatch(x:object) -> string { get <- () -> x; if (x is int) { return (x + 2).ToStr() + "," + get().ToStr() }; return "no" }` 的 IL 捕获加载未按窄化信息拆箱，`noMatch(42)` 的算术输出错误，后半仍为42。agy独立探针确认与本任务无关，记录于语法增强change review.md §18；未顺手修复，后续需在当前版本重新复现并补回归。
 
 - [ ] **语法增强最终性能档 ObjectRelease 内存回收断言失败（2026-12-08）**：完整性能档209/210通过，`VMMemoryUsageTests.MemoryUsage_ObjectRelease_MemoryReclaimed`报peak21320、afterGC41696；测试文件本任务未修改，使用全进程净内存测量，尚未归因。证据见语法增强change `artifacts/final-verification/performance-full.log`。不得通过放宽断言处理，需独立复现/基线对照；本次未顺手修测试。
+
+
+## 测试体系重构 P1 试点中发现的既有跨模式差异（2026-12-08）
+
+- [ ] **整数幂运算 `2 ^ 3` 返回类型三模式不一致（VM 返回 `double`，解释器/IL 返回 `int`）**
+  - **来源**：`changes/2026-12-08-测试体系重构方案/` P1 试点 `P1-SYN-ARITH-001`（宿主侧严格类型化观察 `ObservedValue` 检出，既有 `Assert.Equal(8.0, 2 ^ 3)` 因数值宽松相等未暴露）。
+  - **现象**：`e <- 2 ^ 3` 在解释器与 IL 中为 `Int(8)`，在 VM 中为 `Double(8.0)`；`2.0 ^ 3` 三模式一致为 `Double(8.0)`。
+  - **待办**：明确 `int ^ int` 的语言返回类型契约并对齐三端，补跨模式类型回归。
+
+- [ ] **VM 集合注解元素类型不匹配（`items:list<int> <- {1, "x"}`）在运行期抛未包装 CLR 异常而非 `Old8Exception`**
+  - **来源**：`changes/2026-12-08-测试体系重构方案/` P1 试点 `P1-DIFF-ERRTIMING-001`。
+  - **现象**：解释器在运行期抛 `Old8Exception (TYPE_ERROR)`，IL 在编译期抛 `CompilerException`，而 VM 在运行期抛出非 `Old8Exception` 的普通异常（`变量 'items' 类型不匹配: 期望 list<int>`），且与 `Docs/MODE_SUPPORT.md` 描述的“VM 编译期报错”不一致。
+  - **待办**：确认 VM 集合元素注解检查的预期阶段（编译期 vs 运行期）并统一抛出结构化 `Old8Exception`/`CompilerException`，同步 `MODE_SUPPORT.md`。
+
+- [ ] **`Docs/MODE_SUPPORT.md` 对 VM 32 位 `int` 溢出结果类型的表述需细化**
+  - **来源**：`changes/2026-12-08-测试体系重构方案/` P1 试点 `P1-DIFF-INTOVERFLOW-001`。
+  - **现象**：`2147483647 + 2147483646` 在解释器返回 `Double(4294967293.0)`，IL 为 32 位回绕 `Int(-3)`，而 VM 实际以 64 位整数 `Int(4294967293)` 保留（非 `double`）。
+  - **待办**：在后续文档/语义对齐任务中明确 VM 64 位整数语义并更新 `Docs/MODE_SUPPORT.md`。
