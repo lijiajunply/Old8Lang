@@ -20,6 +20,8 @@ permissions:
 
 env:
   DOTNET_VERSION: '10.0.100'
+  O8_CONFORMANCE_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+  O8_CONFORMANCE_EVIDENCE_FILE: TestResults/conformance-evidence
 
 jobs:
   conformance:
@@ -57,7 +59,9 @@ jobs:
         run: >-
           python3 Old8Lang.Tests/Conformance/Tools/conformance_report.py
           --trx TestResults/conformance.trx
+          --app Old8Lang.App/bin/Release/net10.0/Old8Lang.App.dll
           --output conformance-artifacts
+          --self-test
 
       # Full tier (weekly schedule or workflow_dispatch tier=full) adds the
       # four legacy file suites in syntax -> interpreter -> IL -> VM order.
@@ -87,4 +91,5 @@ jobs:
           name: conformance-evidence
           path: |
             TestResults/**/*.trx
+            TestResults/conformance-evidence/**
             conformance-artifacts/**

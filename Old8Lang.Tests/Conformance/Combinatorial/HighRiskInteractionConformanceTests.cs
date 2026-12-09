@@ -4,14 +4,13 @@ namespace Old8Lang.Tests.Conformance.Combinatorial;
 
 /// <summary>
 /// P4 高风险交互：闭包写回 × 循环捕获、return/break × try-finally。
-/// 每个交互固定一份内联源码与精确 stdout；既定的三模式差异用模式覆写 + 文档锚点锁定。
+/// 每个交互固定一份内联源码与精确 stdout；已知缺陷保留正确预期并由 KnownDefectLink 标记。
 /// </summary>
 [Collection("Sequential")]
 [Trait("Category", "Conformance")]
 [Trait("Phase", "P4HighRisk")]
 public class HighRiskInteractionConformanceTests
 {
-    private const string VmFinallyAnchor = "Docs/MODE_SUPPORT.md#虚拟机模式";
     private static readonly ConformanceRunner Runner = new(catalog: null);
 
     public static IReadOnlyList<ConformanceCase> Cases { get; } =
@@ -92,13 +91,6 @@ public class HighRiskInteractionConformanceTests
                 """,
             CommonExpectation = ModeExpectation.Success(
                 stdout: "finally1\npos=1\nfinally-1\nneg=2|orig\nbreak=23\n"),
-            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
-            {
-                // 已实测的 VM 差异：break 退出 try 时不执行 finally，total 停在 22
-                [ExecutionMode.Vm] = ModeExpectation.Success(
-                    stdout: "finally1\npos=1\nfinally-1\nneg=2|orig\nbreak=22\n",
-                    differenceDocAnchor: VmFinallyAnchor)
-            },
             KnownDefectLink = "changes/Todo.md"
         }
     ];
@@ -114,15 +106,14 @@ public class HighRiskInteractionConformanceTests
     }
 
     [Fact]
-    public void VmBreakFinallyOverride_IsDocumentedAndPinned()
+    public void VmBreakFinallyDefect_KeepsCorrectContractWithoutOverride()
     {
         var caseDef = Cases.Single(c => c.CaseId == "P4-HRI-002");
         var vmExpectation = caseDef.GetExpectationFor(ExecutionMode.Vm);
 
-        Assert.True(caseDef.HasDocumentedOverride(ExecutionMode.Vm));
-        Assert.Equal(VmFinallyAnchor, vmExpectation.DifferenceDocAnchor);
-        Assert.NotEqual(caseDef.CommonExpectation.ExpectedStdout, vmExpectation.ExpectedStdout);
-        Assert.Contains("break=22", vmExpectation.ExpectedStdout, StringComparison.Ordinal);
-        Assert.Contains("break=23", caseDef.CommonExpectation.ExpectedStdout, StringComparison.Ordinal);
+        Assert.False(caseDef.ModeOverrides.ContainsKey(ExecutionMode.Vm));
+        Assert.Equal(caseDef.CommonExpectation.ExpectedStdout, vmExpectation.ExpectedStdout);
+        Assert.Contains("break=23", vmExpectation.ExpectedStdout, StringComparison.Ordinal);
+        Assert.Equal("changes/Todo.md", caseDef.KnownDefectLink);
     }
 }

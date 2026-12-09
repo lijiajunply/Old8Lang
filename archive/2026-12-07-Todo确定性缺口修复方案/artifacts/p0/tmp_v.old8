@@ -1,6 +1,0 @@
-class C {
-    static func ident(a) {
-        return a
-    }
-}
-PrintLine(C.ident(true))

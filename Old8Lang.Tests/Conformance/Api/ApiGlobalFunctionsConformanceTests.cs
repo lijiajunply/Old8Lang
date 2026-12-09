@@ -10,6 +10,9 @@ namespace Old8Lang.Tests.Conformance.Api;
 [Trait("Phase", "P3Api")]
 public class ApiGlobalFunctionsConformanceTests
 {
+    private static string[] Dims(string[] apiIds, params string[] dimensions) =>
+        [.. apiIds.SelectMany(id => dimensions.Select(d => $"{id}:{d}"))];
+
     public static IReadOnlyList<ConformanceCase> Cases { get; } =
     [
         new ConformanceCase
@@ -17,6 +20,7 @@ public class ApiGlobalFunctionsConformanceTests
             CaseId = "API-GLB-001-N1",
             ApiIds = ["API-GLB-062", "API-GLB-106", "API-GLB-107", "API-GLB-108", "API-GLB-109",
                 "API-GLB-110", "API-GLB-111", "API-GLB-112", "API-GLB-113"],
+            ScenarioIds = [.. Dims(["API-GLB-062", "API-GLB-107", "API-GLB-108", "API-GLB-109", "API-GLB-110", "API-GLB-111", "API-GLB-112", "API-GLB-113"], "normal", "return_value_and_type"), "API-GLB-106:normal"],
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
                 a <- int("42")
@@ -51,6 +55,7 @@ public class ApiGlobalFunctionsConformanceTests
             CaseId = "API-GLB-002-N1",
             ApiIds = ["API-GLB-070", "API-GLB-071", "API-GLB-074", "API-GLB-075",
                 "API-GLB-076", "API-GLB-077", "API-GLB-078", "API-GLB-079"],
+            ScenarioIds = Dims(["API-GLB-070", "API-GLB-071", "API-GLB-074", "API-GLB-075", "API-GLB-076", "API-GLB-077", "API-GLB-078", "API-GLB-079"], "normal", "return_value_and_type"),
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
                 j1 <- JsonSerialize({"a": 1, "b": {2, 3}})
@@ -71,6 +76,7 @@ public class ApiGlobalFunctionsConformanceTests
         {
             CaseId = "API-GLB-003-N1",
             ApiIds = ["API-GLB-072", "API-GLB-073"],
+            ScenarioIds = [.. Dims(["API-GLB-072"], "normal", "return_value_and_type"), "API-GLB-073:normal"],
             ScenarioKind = ScenarioKind.Environment,
             EnvironmentDependencies = ["temp_filesystem"],
             SourceCode = """
@@ -92,6 +98,7 @@ public class ApiGlobalFunctionsConformanceTests
             CaseId = "API-GLB-004-N1",
             ApiIds = ["API-GLB-080", "API-GLB-081", "API-GLB-082", "API-GLB-083",
                 "API-GLB-084", "API-GLB-085", "API-GLB-086", "API-GLB-087", "API-GLB-088"],
+            ScenarioIds = [.. Dims(["API-GLB-080", "API-GLB-081", "API-GLB-082", "API-GLB-083", "API-GLB-084", "API-GLB-085", "API-GLB-086", "API-GLB-087"], "normal", "return_value_and_type"), "API-GLB-088:normal"],
             ScenarioKind = ScenarioKind.SideEffect,
             SourceCode = """
                 src <- {1, 2, 3, 4, 5}
@@ -126,6 +133,7 @@ public class ApiGlobalFunctionsConformanceTests
         {
             CaseId = "API-GLB-005-N1",
             ApiIds = ["API-GLB-006", "API-GLB-007"],
+            ScenarioIds = Dims(["API-GLB-006", "API-GLB-007"], "normal", "return_value_and_type"),
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
                 c1 <- ListWithCapacity(10)
@@ -145,6 +153,7 @@ public class ApiGlobalFunctionsConformanceTests
                 "API-GLB-025", "API-GLB-026", "API-GLB-027", "API-GLB-028",
                 "API-GLB-044", "API-GLB-045", "API-GLB-046", "API-GLB-047", "API-GLB-048",
                 "API-GLB-057", "API-GLB-058", "API-GLB-059", "API-GLB-060", "API-GLB-061"],
+            ScenarioIds = [.. Dims(["API-GLB-009", "API-GLB-010", "API-GLB-011", "API-GLB-012", "API-GLB-013", "API-GLB-014", "API-GLB-015", "API-GLB-016", "API-GLB-021", "API-GLB-022", "API-GLB-023", "API-GLB-024", "API-GLB-025", "API-GLB-026", "API-GLB-027", "API-GLB-028", "API-GLB-044", "API-GLB-045", "API-GLB-046", "API-GLB-047", "API-GLB-048", "API-GLB-057", "API-GLB-058", "API-GLB-059", "API-GLB-060", "API-GLB-061"], "normal"), .. Dims(["API-GLB-010", "API-GLB-012", "API-GLB-013", "API-GLB-014", "API-GLB-015", "API-GLB-024", "API-GLB-025", "API-GLB-026", "API-GLB-046", "API-GLB-059"], "return_value_and_type")],
             ScenarioKind = ScenarioKind.SideEffect,
             SourceCode = """
                 m <- MutexCreate()
@@ -190,6 +199,7 @@ public class ApiGlobalFunctionsConformanceTests
                 "API-GLB-040", "API-GLB-041", "API-GLB-042", "API-GLB-043",
                 "API-GLB-049", "API-GLB-050", "API-GLB-051", "API-GLB-052",
                 "API-GLB-053", "API-GLB-054", "API-GLB-055", "API-GLB-056"],
+            ScenarioIds = [.. Dims(["API-GLB-017", "API-GLB-018", "API-GLB-019", "API-GLB-020", "API-GLB-032", "API-GLB-033", "API-GLB-034", "API-GLB-035", "API-GLB-036", "API-GLB-037", "API-GLB-038", "API-GLB-039", "API-GLB-040", "API-GLB-041", "API-GLB-042", "API-GLB-043", "API-GLB-049", "API-GLB-050", "API-GLB-051", "API-GLB-052", "API-GLB-053", "API-GLB-054", "API-GLB-055", "API-GLB-056"], "normal"), .. Dims(["API-GLB-035", "API-GLB-036", "API-GLB-040", "API-GLB-041", "API-GLB-042", "API-GLB-054", "API-GLB-055"], "return_value_and_type")],
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
                 rw <- ReadWriteLockCreate()
@@ -223,6 +233,7 @@ public class ApiGlobalFunctionsConformanceTests
         {
             CaseId = "API-GLB-008-N1",
             ApiIds = ["API-GLB-065", "API-GLB-089", "API-GLB-090", "API-GLB-104"],
+            ScenarioIds = [.. Dims(["API-GLB-065", "API-GLB-089", "API-GLB-090", "API-GLB-104"], "normal"), .. Dims(["API-GLB-089", "API-GLB-104"], "return_value_and_type")],
             ScenarioKind = ScenarioKind.SideEffect,
             SourceCode = """
                 lv <- Lock(10)
@@ -251,6 +262,7 @@ public class ApiGlobalFunctionsConformanceTests
         {
             CaseId = "API-GLB-009-N1",
             ApiIds = ["API-GLB-001", "API-GLB-002", "API-GLB-003", "API-GLB-004", "API-GLB-005"],
+            ScenarioIds = Dims(["API-GLB-001", "API-GLB-002", "API-GLB-003", "API-GLB-004", "API-GLB-005"], "normal", "return_value_and_type"),
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
                 async func twice(x:int) -> int {
@@ -291,6 +303,7 @@ public class ApiGlobalFunctionsConformanceTests
             ApiIds = ["API-GLB-091", "API-GLB-092", "API-GLB-093", "API-GLB-095",
                 "API-GLB-096", "API-GLB-097", "API-GLB-098", "API-GLB-099",
                 "API-GLB-100", "API-GLB-101", "API-GLB-102", "API-GLB-103"],
+            ScenarioIds = [.. Dims(["API-GLB-091", "API-GLB-092", "API-GLB-093", "API-GLB-095", "API-GLB-096", "API-GLB-097", "API-GLB-098", "API-GLB-099", "API-GLB-100", "API-GLB-101", "API-GLB-102", "API-GLB-103"], "normal"), .. Dims(["API-GLB-091", "API-GLB-092", "API-GLB-093", "API-GLB-095", "API-GLB-096", "API-GLB-097", "API-GLB-098", "API-GLB-099", "API-GLB-100", "API-GLB-102", "API-GLB-103"], "return_value_and_type")],
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
                 class Foo {
@@ -324,6 +337,7 @@ public class ApiGlobalFunctionsConformanceTests
         {
             CaseId = "API-GLB-011-N1",
             ApiIds = ["API-GLB-094"],
+            ScenarioIds = Dims(["API-GLB-094"], "normal", "return_value_and_type"),
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
                 class Foo {
@@ -338,20 +352,13 @@ public class ApiGlobalFunctionsConformanceTests
                 PrintLine($"{n}|{t}|{p}")
                 """,
             KnownDefectLink = "changes/2026-12-08-测试体系重构方案/test.md",
-            CommonExpectation = ModeExpectation.Success(stdout: "bar|method|true\n"),
-            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
-            {
-                [ExecutionMode.Il] = ModeExpectation.ExpectError(
-                    stage: ExecutionStage.Execute,
-                    errorCode: "RUNTIME_ERROR",
-                    messageContains: ["对象不是类实例"],
-                    differenceDocAnchor: "changes/2026-12-08-测试体系重构方案/test.md")
-            }
+            CommonExpectation = ModeExpectation.Success(stdout: "bar|method|true\n")
         },
         new ConformanceCase
         {
             CaseId = "API-GLB-012-N1",
             ApiIds = ["API-GLB-066", "API-GLB-067"],
+            ScenarioIds = Dims(["API-GLB-066", "API-GLB-067"], "normal", "return_value_and_type"),
             ScenarioKind = ScenarioKind.Environment,
             EnvironmentDependencies = ["interactive_console"],
             StandardInput = "line1\nline2\n",
@@ -361,18 +368,13 @@ public class ApiGlobalFunctionsConformanceTests
                 PrintLine($"[{a}][{b}]")
                 """,
             KnownDefectLink = "changes/2026-12-08-测试体系重构方案/test.md",
-            CommonExpectation = ModeExpectation.Success(stdout: "P?[line1][line2]\n"),
-            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
-            {
-                [ExecutionMode.Il] = ModeExpectation.Success(
-                    stdout: "[][]\n",
-                    differenceDocAnchor: "changes/2026-12-08-测试体系重构方案/test.md")
-            }
+            CommonExpectation = ModeExpectation.Success(stdout: "P?[line1][line2]\n")
         },
         new ConformanceCase
         {
             CaseId = "API-GLB-013-N1",
             ApiIds = ["API-GLB-068"],
+            ScenarioIds = ["API-GLB-068:normal"],
             ScenarioKind = ScenarioKind.SideEffect,
             SourceCode = """
                 Print("a")
@@ -383,20 +385,13 @@ public class ApiGlobalFunctionsConformanceTests
             KnownDefectLink = "changes/2026-12-08-测试体系重构方案/test.md",
             CommonExpectation = ModeExpectation.Success(
                 stdout: "ab\nok\n",
-                stderr: "err-line\n"),
-            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
-            {
-                [ExecutionMode.Il] = ModeExpectation.ExpectError(
-                    stage: ExecutionStage.Compile,
-                    exceptionTypeName: "CompilerException",
-                    messageContains: ["IL代码验证失败"],
-                    differenceDocAnchor: "changes/2026-12-08-测试体系重构方案/test.md")
-            }
+                stderr: "err-line\n")
         },
         new ConformanceCase
         {
             CaseId = "API-GLB-014-N1",
             ApiIds = ["API-GLB-064", "API-GLB-069"],
+            ScenarioIds = [.. Dims(["API-GLB-064"], "normal", "return_value_and_type"), "API-GLB-069:normal"],
             ScenarioKind = ScenarioKind.Environment,
             EnvironmentDependencies = ["env_var"],
             SourceCode = """
@@ -410,6 +405,7 @@ public class ApiGlobalFunctionsConformanceTests
         {
             CaseId = "API-GLB-015-N1",
             ApiIds = ["API-GLB-029", "API-GLB-030", "API-GLB-031"],
+            ScenarioIds = [.. Dims(["API-GLB-029", "API-GLB-030", "API-GLB-031"], "normal"), .. Dims(["API-GLB-030", "API-GLB-031"], "return_value_and_type")],
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
                 Sleep(1)
@@ -423,6 +419,7 @@ public class ApiGlobalFunctionsConformanceTests
         {
             CaseId = "API-GLB-016-N1",
             ApiIds = ["API-GLB-105"],
+            ScenarioIds = Dims(["API-GLB-105"], "normal", "return_value_and_type"),
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
                 o <- ToObj("{\"a\":1,\"s\":\"hi\"}")
@@ -437,6 +434,7 @@ public class ApiGlobalFunctionsConformanceTests
         {
             CaseId = "API-GLB-017-N1",
             ApiIds = ["API-GLB-114"],
+            ScenarioIds = ["API-GLB-114:invalid_args_negative"],
             ScenarioKind = ScenarioKind.Error,
             KnownDefectLink = "changes/2026-12-08-测试体系重构方案/test.md",
             SourceCode = """
@@ -448,16 +446,184 @@ public class ApiGlobalFunctionsConformanceTests
                 stage: ExecutionStage.Execute,
                 errorCode: "ASSERTION_ERROR",
                 exceptionTypeName: "AssertionError",
-                messageContains: ["断言失败"]),
-            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
-            {
-                [ExecutionMode.Il] = ModeExpectation.Success(
-                    stdout: "ok=true\nunreachable\n",
-                    differenceDocAnchor: "changes/2026-12-08-测试体系重构方案/test.md"),
-                [ExecutionMode.Vm] = ModeExpectation.Success(
-                    stdout: "ok=true\nunreachable\n",
-                    differenceDocAnchor: "changes/2026-12-08-测试体系重构方案/test.md")
-            }
+                messageContains: ["断言失败"])
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-GLB-018-N1",
+            ApiIds = ["API-GLB-062", "API-GLB-107", "API-GLB-108", "API-GLB-110", "API-GLB-112",
+                "API-GLB-111", "API-GLB-109", "API-GLB-113", "API-GLB-070", "API-GLB-074",
+                "API-GLB-075", "API-GLB-077", "API-GLB-078", "API-GLB-079", "API-GLB-076",
+                "API-GLB-065", "API-GLB-090", "API-GLB-083", "API-GLB-084", "API-GLB-080",
+                "API-GLB-081", "API-GLB-087", "API-GLB-086", "API-GLB-082", "API-GLB-088",
+                "API-GLB-006", "API-GLB-007", "API-GLB-097", "API-GLB-099", "API-GLB-103",
+                "API-GLB-105", "API-GLB-089", "API-GLB-029", "API-GLB-104", "API-GLB-064",
+                "API-GLB-044", "API-GLB-046", "API-GLB-047", "API-GLB-048", "API-GLB-057",
+                "API-GLB-059", "API-GLB-060", "API-GLB-061", "API-GLB-022", "API-GLB-023",
+                "API-GLB-024", "API-GLB-025", "API-GLB-028", "API-GLB-021", "API-GLB-026",
+                "API-GLB-027", "API-GLB-032", "API-GLB-035", "API-GLB-034", "API-GLB-036",
+                "API-GLB-037", "API-GLB-038", "API-GLB-040", "API-GLB-041", "API-GLB-042",
+                "API-GLB-043", "API-GLB-009", "API-GLB-015", "API-GLB-010", "API-GLB-016",
+                "API-GLB-049", "API-GLB-054", "API-GLB-051", "API-GLB-055", "API-GLB-053",
+                "API-GLB-056", "API-GLB-017", "API-GLB-019", "API-GLB-018", "API-GLB-020"],
+                        ScenarioIds = Dims(["API-GLB-062", "API-GLB-107", "API-GLB-108", "API-GLB-110", "API-GLB-112", "API-GLB-111", "API-GLB-109", "API-GLB-113",
+                "API-GLB-070", "API-GLB-074", "API-GLB-075", "API-GLB-077", "API-GLB-078", "API-GLB-079", "API-GLB-076", "API-GLB-065",
+                "API-GLB-090", "API-GLB-083", "API-GLB-084", "API-GLB-080", "API-GLB-081", "API-GLB-087", "API-GLB-086", "API-GLB-082",
+                "API-GLB-088", "API-GLB-006", "API-GLB-007", "API-GLB-097", "API-GLB-099", "API-GLB-103", "API-GLB-105", "API-GLB-089",
+                "API-GLB-029", "API-GLB-104", "API-GLB-064", "API-GLB-046", "API-GLB-057", "API-GLB-059", "API-GLB-022", "API-GLB-024",
+                "API-GLB-026", "API-GLB-032", "API-GLB-035", "API-GLB-034", "API-GLB-036", "API-GLB-038", "API-GLB-040", "API-GLB-041",
+                "API-GLB-042", "API-GLB-009", "API-GLB-015", "API-GLB-054", "API-GLB-055", "API-GLB-018", "API-GLB-019"], "boundary"),
+            ScenarioKind = ScenarioKind.Boundary,
+            SourceCode = """
+                class Foo {
+                    public x:int <- 1
+                }
+                f <- Foo()
+                d0 <- Dict()
+                PrintLine("dict0=" + d0.Count().ToStr())
+                PrintLine("int0=" + int("0").ToStr() + "|dbl0=" + double("0").ToStr())
+                PrintLine("boolF=" + bool("false").ToStr())
+                PrintLine("rangeNeg=" + ToList(Range(5, 1, -2)).Join(","))
+                PrintLine("lenEmpty=" + Len("").ToStr())
+                PrintLine("charStr=" + (char(65).ToStr() == "A").ToStr())
+                PrintLine("typeD=" + Type(1.5) + "|typeS=" + Type("s"))
+                PrintLine("jsonEmptyValid=" + JsonIsValid("{}").ToStr() + "|jsonBadValid=" + JsonIsValid("nope").ToStr())
+                PrintLine("minEmpty=" + JsonMinify("{}") + "|mergeEmpty=" + JsonMerge("{}", "{}"))
+                PrintLine("cmpEmpty=" + JsonCompare("{}", "{}").ToStr())
+                PrintLine("getNest=" + JsonGetValue("{\"a\":{\"b\":2}}", "a.b").ToStr())
+                PrintLine("serEmpty=" + JsonSerialize([]))
+                PrintLine("preEmptyLen=" + JsonPrettify("{}").Length().ToStr())
+                Print("")
+                PrintLine("")
+                PrintLine("afterBlank")
+                src <- {}
+                PrintLine("take0=" + ToList(Take(src, 0)).Count().ToStr() + "|skipAll=" + ToList(Skip(src, 5)).Count().ToStr())
+                PrintLine("whereNone=" + ToList(Where(src, (x) -> true)).Count().ToStr() + "|selectOne=" + ToList(Select({1}, (x) -> x)).Join(","))
+                PrintLine("foldOne=" + Fold({5}, (a, x) -> a + x).ToStr() + "|anyEmpty=" + Any(src).ToStr())
+                PrintLine("smEmpty=" + ToList(SelectMany(src, (x) -> [x])).Count().ToStr())
+                ForEach(src, (x) -> PrintLine("never"))
+                c0 <- ListWithCapacity(0)
+                c0.Add(1)
+                c1 <- ListWithCapacityHint(0, 0)
+                c1.Add(2)
+                PrintLine("cap0=" + c0.Count().ToStr() + "," + c1.Count().ToStr())
+                PrintLine("hasMissing=" + HasMember(f, "nope").ToStr() + "|isInstMissing=" + IsInstanceOf(f, "NoSuch").ToStr())
+                PrintLine("typeOfNull=" + TypeOf(null).ToStr())
+                PrintLine("toObjEmpty=" + JsonSerialize(ToObj("{}")))
+                lk <- Lock(0)
+                lk.Increment()
+                PrintLine("lockZero=" + lk.Get().ToStr())
+                Sleep(0)
+                sp <- Spawn(() -> 41 + 1)
+                sp.Start()
+                PrintLine("spawn=" + sp.Join().ToStr())
+                PrintLine("getEnvEmpty=" + (GetEnv("") == null).ToStr())
+                m <- MutexCreate()
+                t1 <- MutexTryLock(m, 0)
+                MutexUnlock(m)
+                t2 <- MutexTryLock(m, 0)
+                MutexUnlock(m)
+                MutexDispose(m)
+                s <- SemaphoreCreate(0, 10)
+                sa1 <- SemaphoreTryAcquire(s, 0)
+                SemaphoreRelease(s)
+                sa2 <- SemaphoreTryAcquire(s, 0)
+                SemaphoreDispose(s)
+                ch <- ChannelCreateBounded(1)
+                ChannelSend(ch, 1)
+                ts1 <- ChannelTrySend(ch, 2, 0)
+                r1 <- ChannelReceive(ch)
+                ts2 <- ChannelTrySend(ch, 3, 0)
+                r2 <- ChannelReceive(ch)
+                ChannelDispose(ch)
+                ch2 <- ChannelCreate()
+                ChannelSend(ch2, 7)
+                tr2 <- ChannelTryReceive(ch2, 0)
+                ChannelClose(ch2)
+                ChannelDispose(ch2)
+                lat <- CountDownLatchCreate(0)
+                w0 <- CountDownLatchWaitTimeout(lat, 0)
+                CountDownLatchWait(lat)
+                c0c <- CountDownLatchGetCount(lat)
+                CountDownLatchDispose(lat)
+                bar <- CyclicBarrierCreate(1)
+                bt <- CyclicBarrierAwaitTimeout(bar, 0)
+                bp <- CyclicBarrierGetParticipantCount(bar)
+                bw <- CyclicBarrierGetWaitingCount(bar)
+                CyclicBarrierDispose(bar)
+                ai <- AtomicIntCreate(0)
+                cas1 <- AtomicIntCompareAndSet(ai, 0, 5)
+                cas2 <- AtomicIntCompareAndSet(ai, 0, 9)
+                g <- AtomicIntGet(ai)
+                AtomicIntDispose(ai)
+                rw <- ReadWriteLockCreate()
+                rr1 <- ReadLockTryAcquire(rw, 0)
+                ReadLockRelease(rw)
+                rr2 <- WriteLockTryAcquire(rw, 0)
+                WriteLockRelease(rw)
+                ReadWriteLockDispose(rw)
+                cts <- CreateCancellationTokenSource()
+                CancelAfter(cts, 0)
+                Cancel(cts)
+                Cancel(cts)
+                DisposeCancellationTokenSource(cts)
+                PrintLine($"{t1},{t2}|{sa1},{sa2}|{ts1},{r1},{ts2},{r2}|{tr2}|{w0},{c0c}|{bt},{bp},{bw}|{cas1},{cas2},{g}|{rr1},{rr2}")
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "dict0=0\nint0=0|dbl0=0\nboolF=false\nrangeNeg=5,3\nlenEmpty=0\ncharStr=true\ntypeD=Double|typeS=String\njsonEmptyValid=true|jsonBadValid=false\nminEmpty={}|mergeEmpty={}\ncmpEmpty=true\ngetNest=2\nserEmpty=[]\npreEmptyLen=2\n\nafterBlank\ntake0=0|skipAll=0\nwhereNone=0|selectOne=1\nfoldOne=5|anyEmpty=false\nsmEmpty=0\ncap0=1,1\nhasMissing=false|isInstMissing=false\ntypeOfNull=Null\ntoObjEmpty={}\nlockZero=1\nspawn=42\ngetEnvEmpty=true\ntrue,true|false,true|false,1,true,3|7|true,0|true,1,0|true,false,5|true,true\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-GLB-019-N1",
+            ApiIds = ["API-GLB-107", "API-GLB-108", "API-GLB-110", "API-GLB-112", "API-GLB-085",
+                "API-GLB-080", "API-GLB-081", "API-GLB-082", "API-GLB-083", "API-GLB-084",
+                "API-GLB-086", "API-GLB-087", "API-GLB-088", "API-GLB-075", "API-GLB-077",
+                "API-GLB-079", "API-GLB-071", "API-GLB-076", "API-GLB-006", "API-GLB-007",
+                "API-GLB-093"],
+            ScenarioIds = Dims(["API-GLB-107", "API-GLB-108", "API-GLB-110", "API-GLB-112", "API-GLB-085",
+                "API-GLB-080", "API-GLB-081", "API-GLB-082", "API-GLB-083", "API-GLB-084",
+                "API-GLB-086", "API-GLB-087", "API-GLB-088", "API-GLB-075", "API-GLB-077",
+                "API-GLB-079", "API-GLB-071", "API-GLB-076", "API-GLB-006", "API-GLB-007",
+                "API-GLB-093"], "invalid_args_negative"),
+            ScenarioKind = ScenarioKind.Error,
+            SourceCode = """
+                try { int("abc"); PrintLine("int=no") } catch (x) { PrintLine("int=err") }
+                try { double("abc"); PrintLine("double=no") } catch (x) { PrintLine("double=err") }
+                try { bool("notabool"); PrintLine("bool=no") } catch (x) { PrintLine("bool=err") }
+                try { Range("a", 2, 1); PrintLine("range=no") } catch (x) { PrintLine("range=err") }
+                try { ToList(42); PrintLine("tolist=no") } catch (x) { PrintLine("tolist=err") }
+                try { ToList(Where(42, (x) -> true)); PrintLine("where=no") } catch (x) { PrintLine("where=err") }
+                try { ToList(Select(42, (x) -> x)); PrintLine("select=no") } catch (x) { PrintLine("select=err") }
+                try { ToList(SelectMany(42, (x) -> [x])); PrintLine("selectmany=no") } catch (x) { PrintLine("selectmany=err") }
+                try { ToList(Take(42, 1)); PrintLine("take=no") } catch (x) { PrintLine("take=err") }
+                try { ToList(Skip(42, 1)); PrintLine("skip=no") } catch (x) { PrintLine("skip=err") }
+                try { Any(42); PrintLine("any=no") } catch (x) { PrintLine("any=err") }
+                try { Fold(42, (a, x) -> a); PrintLine("fold=no") } catch (x) { PrintLine("fold=err") }
+                try { ForEach(42, (x) -> PrintLine(x)); PrintLine("foreach=no") } catch (x) { PrintLine("foreach=err") }
+                try { JsonMinify(42); PrintLine("jmin=no") } catch (x) { PrintLine("jmin=err") }
+                try { JsonMerge(42, "{}"); PrintLine("jmerge=no") } catch (x) { PrintLine("jmerge=err") }
+                try { JsonGetValue(42, "a"); PrintLine("jget=no") } catch (x) { PrintLine("jget=err") }
+                try { JsonDeserialize(42); PrintLine("jdes=no") } catch (x) { PrintLine("jdes=err") }
+                try { JsonPrettify(42); PrintLine("jpre=no") } catch (x) { PrintLine("jpre=err") }
+                try { ListWithCapacity(-1); PrintLine("capneg=no") } catch (x) { PrintLine("capneg=err") }
+                try { ListWithCapacityHint(-1, 0); PrintLine("caphint=no") } catch (x) { PrintLine("caphint=err") }
+                try { GetFunctionInfo("nofn"); PrintLine("gfi=no") } catch (x) { PrintLine("gfi=err") }
+                PrintLine("done")
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "int=err\ndouble=err\nbool=err\nrange=err\ntolist=err\nwhere=err\nselect=err\nselectmany=err\ntake=err\nskip=err\nany=err\nfold=err\nforeach=err\njmin=err\njmerge=err\njget=err\njdes=err\njpre=err\ncapneg=err\ncaphint=err\ngfi=err\ndone\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-GLB-020-N1",
+            ApiIds = ["API-GLB-114"],
+            ScenarioIds = ["API-GLB-114:normal"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                Assert(true, true)
+                PrintLine("assertOk")
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "assertOk\n")
         }
     ];
 

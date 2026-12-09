@@ -1,9 +1,0 @@
-// T03: async 内闭包写回函数局部变量，async 函数应读到新值
-async func probe() -> int {
-    v:int <- 1
-    bump <- () -> { v <- 42 }
-    bump()
-    return v
-}
-
-PrintLine(await probe())

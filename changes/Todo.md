@@ -433,6 +433,11 @@ EOF
   - **现象**：`(("a",1),("b",2)).ToDict()` 在 VM 抛宿主 `InvalidOperationException`（「ToDict 要求列表元素是键值对（元组或包含两个元素的列表）」），解释器/IL 正常；改为数组对 `(["a",1],...)` 仍然失败。用例已单列为已知缺陷。
   - **待办**：修正 `LangListToDictMethod.ExecuteInVMInternal` 对 Tuple 实例的元素解包。
 
+- [ ] **VM：空元组的 `First()`/`Last()`/`Reduce()`/`ElementAt()` 泄漏宿主异常**
+  - **来源**：`changes/2026-12-08-测试体系重构方案/` P3 `API-INS-225/227/238/249` 探针。
+  - **现象**：对 `(1,2).Slice(1,1)` 得到的空元组，`First()`/`Last()` 在解释器/IL 报 `INVALID_OPERATION_ERROR`，VM 泄漏原始 `InvalidOperationException`；`Reduce(fn)` 解释器报带「执行实例方法」前缀的 `INVALID_OPERATION_ERROR`、IL 为 `RUNTIME_ERROR`、VM 泄漏 `InvalidOperationException`；`ElementAt(0)` 解释器/IL 报 `INDEX_ERROR`，VM 泄漏 `IndexOutOfRangeException`。用例 `API-INS-T008/T009/T013/T014-N1` 以解释器契约（Reduce 含 IL 文档锚点）为准并挂 `KnownDefectLink`。
+  - **待办**：VM 空序列分支统一转成语言级错误（`VmException`），或在实例方法层先行判空。
+
 - [ ] **IL：空元组 `Tuple()` 产出的值为 NullLangValue，实例方法报 RUNTIME_ERROR**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P3 `API-INS-226` 探针。
   - **现象**：`Tuple().FirstOrDefault(7)` 在 IL 抛 `RUNTIME_ERROR: 实例必须实现 ILangList 接口，实际是 NullLangValue`；解释器/VM 返回 7。用例改用单元素元组覆盖重载，空元组缺省回退路径暂未计入三模式契约。
@@ -534,3 +539,300 @@ EOF
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P6 全量验收（默认档 8163 项并行运行）。
   - **现象**：`VmLifecycleRetentionTests.ThreadAndChannelLifecycle_ReleasesAllTrackedConcurrencyResources` 断言 `ResourceManager.GetActiveResourceSnapshot()` 前后相等，实测 `Expected: 2, Actual: 0`；单跑该套件 3/3 通过。其他并行集合在本测试的 before/after 快照之间创建并释放并发资源，导致全局计数漂移。
   - **处置**：P6 已把全局快照断言从「完全相等」改为「逐项不超过基线」，仍能检出本用例新增的滞留资源；完全按「本测试自有资源」比对仍待后续改造。
+
+## R3 场景覆盖扩展中发现的问题（2026-12-08）
+
+- [ ] **VM：String 实例方法越界参数泄漏原始 CLR 异常**
+  - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 字符串边界探针（`API-INS-S005-N1`）。
+  - **现象**：`"abc".Substring(5)` 解释器报 `ARGUMENT_ERROR/ArgumentError`，IL 包装为 `RUNTIME_ERROR/Old8Exception`；VM 直接抛 `ArgumentOutOfRangeException`，未包装为语言错误，进程内分类为 `HostException`。用例以正确契约（`ARGUMENT_ERROR`）锁定并挂 `KnownDefectLink`，VM 记为 `KnownFailure`，不计通过。
+  - **待办**：VM 实例方法调用路径应把越界/参数异常包装为语言级错误（与 IL 一致的 `RUNTIME_ERROR` 或统一 `ARGUMENT_ERROR`），修复后移除用例的 `KnownDefectLink`。
+
+- [ ] **IL：native 数组元素赋值生成无效 IL**
+  - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 字符串副作用探针。
+  - **现象**：`a <- "xy".ToCharArray(); a[0] <- "Q"` 在解释器/VM 正常；IL 编译通过但运行时报 `IL代码验证失败 [IL001] Common Language Runtime detected an invalid program`（委托创建期）。R3 用例已改用不含 native 数组元素赋值的副作用断言。
+  - **待办**：复查 IL 对 `object[]`/`char[]` 元素赋值的取值与存回指令类型。
+
+- [ ] **VM：值类型转换/约束错误泄漏宿主异常，且 `ToInt` 返回值类型名为 `Int64`**
+  - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 值类型探针（`API-INS-V004/V005/V006`）。
+  - **现象**：`(-1).ToChar()`、`(-4).Sqrt()` 在解释器/IL 为语言错误，VM 抛原始 `FormatException`/`ArgumentOutOfRangeException`（进程内 `HostException`）；`TypeOf((42).ToInt())` 在 VM 为 `Int64`，与 MODE_SUPPORT「类型名统一为 Int」不符。
+  - **待办**：VM 实例方法调用将转换异常包装为语言错误；VM 的 `ToInt` 结果归一为语言 `Int` 类型名。
+
+- [ ] **`TypeValue.IsAssignableFrom` 非类型实参三模式不一致**
+  - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 TypeValue 探针（`API-INS-TV004-N1`）。
+  - **现象**：`TypeOf(42).IsAssignableFrom(42)`：解释器 `INVALID_OPERATION_ERROR`；IL 编译期生成无效 IL（`[IL001]`）；VM 返回 `false` 不报错。
+  - **待办**：统一为语言级类型错误（解释器契约），并复查 IL 对 `TypeLangValue` 实参的调用生成。
+
+- [ ] **List：`ToTuple()` 在解释器/IL 返回空元组**
+  - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 List 实例方法探针（`API-INS-092`）。
+  - **现象**：`{1, 2}.ToTuple()` 解释器/IL 得到 `Count()=0`、`ToStr()=()`；VM 返回 `(1, 2)`。空列表形态三模式一致。
+  - **待办**：把 List→Tuple 的转换在解释器与 IL 后端补成真实拷贝；修好后移除声明 Fact `ListToTuple_IsDeclaredEmptyInInterpreterAndIl` 并恢复可执行用例。
+
+- [ ] **IL：捕获 void 返回的实例方法结果生成无效 IL**
+  - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 List 实例方法探针（`Insert`）。
+  - **现象**：`r <- a.Insert(0, 9)` 后使用 `r`（如 `r.ToStr()`）在 IL 编译期报 `[IL001] invalid program`（委托创建期）；解释器得到空值、VM 得到 `null`。
+  - **待办**：对返回 void 的实例方法调用不生成结果值或生成统一 `NullLangValue`，避免非法 IL；Conformance 用例目前只断言 Insert 的列表状态。
+
+- [ ] **解释器：全局函数抛出的宿主异常不被 try/catch 捕获**
+  - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 全局函数非法实参探针（`API-GLB` 并发/原子族）。
+  - **现象**：`MutexTryLock(42, 10)`、`Cancel(42)`、`ChannelCreateBounded(0)`、`SemaphoreCreate(-1, 5)`、`CyclicBarrierCreate(0)`、`CountDownLatchCreate(-1)` 在 try/catch 内仍直接终止解释器（宿主 `ArgumentException`/`ArgumentOutOfRangeException` 逃逸）；`Sleep(1.5)`、`AtomicIntCreate("x")` 抛宿主 `InvalidCastException` 同样逃逸。IL/VM 对同一调用能返回语言错误或正常执行。
+  - **待办**：解释器在全局函数调用边界把宿主异常包装为语言级错误（与实例方法 `Old8Exception` 路径一致），使 try/catch 可捕获。
+
+- [ ] **IL：void 返回全局函数结果被捕获时生成无效 IL**
+  - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 全局函数返回语义探针（`API-GLB` 并发族）。
+  - **现象**：`r <- MutexLock(m)`、`r <- SemaphoreAcquire(s)` 等把 void 全局函数结果赋给变量，IL 编译期报 `[IL001] invalid program`（委托创建期）；解释器/VM 返回空 `Value`。与上方 Insert 的实例方法缺陷同类，但发生点在 `BaseGlobalFunction.GenerateIl`。
+  - **待办**：全局函数 IL 生成同样对 void 结果统一返回 `NullLangValue` 或禁止结果入栈，消除非法 IL。
+
+- [ ] **IL：反射函数以基元接收者调用生成无效 IL**
+  - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 反射非法实参探针（`API-GLB-092/094/096/100/101`）。
+  - **现象**：`GetField(42, "x")`、`SetField(42, "x", 1)`、`GetClassInfo(42)`、`GetTypeInfo(42)`、`GetMemberInfo(42, "x")` 在 IL 编译期报 `[IL001] invalid program`；解释器/VM 抛 `ATTRIBUTE_ERROR`/`ArgumentError`。以类实例为接收者时三模式正常（`API-GLB-010/011`）。
+  - **待办**：复查反射函数的 IL 生成对非类实例接收者的类型分支，统一走语言级错误路径。
+
+- [ ] **IL：零参 `Tuple()` 返回 null，`.Count()` 直接抛 ILangList 断言**
+  - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 全局函数边界探针（`API-GLB-106`）。
+  - **现象**：`Tuple().Count()` 解释器/VM 得 0，IL 报 `RUNTIME_ERROR`（`实例必须实现 ILangList 接口，实际是 NullLangValue`）。带参 `Tuple(...)` 三模式正常。
+  - **待办**：零参 `Tuple()` 在 IL 返回真实空元组而非 null；修好后恢复 `API-GLB-106` 的 boundary 用例。
+
+- [ ] **全局函数非法实参的跨模式行为差异（静默接受/异常类型不一致）**
+  - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 全局函数非法实参探针。
+  - **现象**：`char("A")`、`Len(42)`、`Sleep(1.5)`、`GetEnv(42)`、`Lock("abc")`、`Spawn(42)`、`Assert(false, "x")`、`ToObj(42)` 在 VM 被静默接受或返回非错误结果，解释器/IL 抛错或崩溃；`GetType("NoSuch")` 解释器/IL 抛错、VM 返回 null。这些维度的 Conformance 用例已按「无三模式统一契约」逐项排除并记录原因。
+  - **待办**：逐个入口明确「接受任意值」还是「抛语言错误」，对齐三种模式后再恢复覆盖。
+
+- [ ] **静态类方法命名参数的跨模式行为不一致（API-STC）**
+  - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 静态类族探针（Assert / Task / Thread / TaskScheduler / TestRunner / Mock）。
+  - **现象**：解释器在静态类路径丢弃命名实参（Assert 24/24 全报「提供 0 个」；Task/TR/Mock 命名调用报元数错误）；VM 对 Assert/Task/Thread.Sleep/TestRunner.Describe|It|Test|RunTest|RunSuite/Mock.CreateMock|Verify*|CreateStub|GetCallSummary 均可命名调用，但 PrintSummary/PrintDetailed/GetStatistics 命名调用在字节码编译期报「不支持命名参数」，Mock.StubReturns/PrintCalls 因参数名表与实现签名不一致报元数错误；IL 对 Assert 命名/空元数报编译期 `INVALID_OPERATION_ERROR`，对 Task/Thread 静态类命名调用报 `IL代码验证失败` 或编译期 `ARGUMENT_ERROR`。对应维度用例按实际行为登记为 Difference/排除，见 `update-api-catalog.py` 的 STC 块。
+  - **待办**：统一静态类方法命名参数解析（解释器补齐、VM 参数名表与实现对齐、IL 生成按期次实参），并统一错误阶段与错误码。
+
+- [ ] **Mock 验证失败抛宿主 Exception，语言 try/catch 不可捕获**
+  - **来源**：R3 静态类族探针（`Mock.VerifyCalled/VerifyNotCalled/VerifyCallCount/VerifyCalledOnce/VerifyLastCallArgs`）。
+  - **现象**：解释器与 VM 的验证失败输出 `Mock 验证失败: ...` 且 `错误类型: Exception`，无结构错误码；框架将其判为 HostException，不能作为语言级负例。IL 在 `CreateMock` 阶段即 `RUNTIME_ERROR`（静态类未实现）。
+  - **待办**：验证失败改为抛语言级 `Old8Exception`（给出稳定错误码），使 `error_behavior` 维度可按语言错误断言；修好后恢复 API-STC-056..060 的负例。
+
+- [ ] **MockObject 实例方法在 VM 未分派**
+  - **来源**：R3 静态类族探针（`m.Call(...)` 后接 Verify* 的场景）。
+  - **现象**：VM 下 `m.Call("foo", ...)` 报 `METHOD_NOT_FOUND_ERROR: 类 'MockObject' 中未找到方法 'Call'`，导致 `VerifyNotCalled/VerifyCalledOnce/VerifyLastCallArgs` 的正向与失败路径无法在 VM 构造调用记录；解释器正常。
+  - **待办**：VM 补齐 MockObject 的 Call/RecordCall/GetCallCount 等实例方法分派。
+
+- [ ] **Task 故障任务传播在解释器/VM 抛宿主 Exception**
+  - **来源**：R3 静态类族探针（`Task.WaitAll([Task.FromException("e1")])`）。
+  - **现象**：解释器/VM 输出 `命令执行错误/虚拟机执行错误: e1` 且 `错误类型: Exception`（无结构错误码），框架判为 HostException；IL 为 `RUNTIME_ERROR`。`Task.FromException(...).Await()` 三模式均为语言错误，正常覆盖。
+  - **待办**：WaitAll/WaitAny 的故障任务聚合异常统一包装为语言级 RUNTIME_ERROR。
+
+- [ ] **JSON/通道小差异：`JsonDeserialize("{}")`、`ToObj("[]")`、空通道 `TryReceive`**
+  - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 全局函数边界探针。
+  - **现象**：`JsonDeserialize("{}")` 解释器返回无 `Count` 方法的 `__JsonObject__`（IL/VM 返回 0）；`ToObj("[]")` 在 VM 序列化为 `null`（解释器/IL 为 `[]`）；空通道 `ChannelTryReceive(ch, 0)` 解释器返回空字符串、IL/VM 返回 null。对应维度的用例已规避这些形态并记录排除原因。
+  - **待办**：统一 JSON 对象包装与空值返回契约；空通道非阻塞接收统一返回 null。
+
+- [ ] **OS.Process 空命令的跨模式行为差异**
+  - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 OS 模块边界探针。
+  - **现象**：`OS.Process("")` 在解释器抛宿主异常（带 .NET 堆栈，语言 try/catch 不可捕获），VM/IL 抛可捕获的语言错误。对应 `API-MOD-002:boundary` 维度按「无三模式统一契约」排除。
+  - **待办**：空命令统一为语言级 `ARGUMENT_ERROR`（或一致的返回值契约），再恢复边界覆盖。
+
+- [ ] **Time.GetLocalTime/GetUtcTime 额外实参在解释器抛宿主 FormatException**
+  - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 Time 模块非法实参探针。
+  - **现象**：`Time.GetLocalTime(1)`、`Time.GetUtcTime(1)` 在解释器把额外实参当格式串，抛宿主 `FormatException`（不可被语言 try/catch 捕获）；VM/IL 抛可捕获的语言元数错误。对应 `API-MOD-045/046:invalid_args_negative` 维度按「无三模式统一契约」排除。
+  - **待办**：解释器对零参时间入口的额外实参做元数校验，或统一为可选格式串的语言级错误。
+
+- [ ] **Csv 空内容/空文件解析抛宿主异常**
+  - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 Csv 模块边界探针。
+  - **现象**：`Csv.ConvertCsvToJson("")` 与 `Csv.ConvertCsvToJsonFile(空文件)` 在解释器抛宿主异常（CsvException/ArgumentNullException，语言 try/catch 不可捕获），VM/IL 为可捕获的 RUNTIME_ERROR。对应 `API-MOD-134/136:boundary` 维度按「无三模式统一契约」排除。
+  - **待办**：空内容解析统一为语言级参数错误或返回空结果的确定性契约。
+
+- [ ] **TemplateEngine 空模板文本抛宿主异常**
+  - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 Regex/Template 模块边界探针。
+  - **现象**：`TemplateEngine.RenderHtml("")`/`RenderConfig("")` 在解释器/VM 抛宿主异常（「模板未加载」InvalidOperationException，不可捕获），IL 为 RUNTIME_ERROR。对应 `API-MOD-148/149:boundary` 维度按「无三模式统一契约」排除。
+  - **待办**：空模板输入统一为语言级参数错误，或把「模板未加载」改为可捕获的语言错误码。
+
+- [ ] **Vector 静态成员经模块别名/选择性导入访问的跨模式差异**
+  - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 Vector 模块探针。
+  - **现象**：`V.Vector2.Zero`（别名链式访问）解释器正常、IL 正常（需同名选择性导入）、VM 报 `ATTRIBUTE_ERROR: 类型 'Value' 没有属性 'Vector2'`；`VectorN.Zero/Unit` 选择性导入形式 VM 报 `METHOD_NOT_FOUND_ERROR`；`Vector2.Zero` 等选择性导入在 IL 触发 `IL001 无效的 IL 代码` 编译失败。直接模块路径 `Vector.Vector2.Zero` 三模式正常（normal 已覆盖）。对应 5 个静态入口的 alias 维度按「无统一导入形态契约」排除。
+  - **待办**：统一静态成员在别名链、选择性导入、直接模块路径三种形态下的解析与分派。
+
+- [ ] **Vector 零参方法多余实参的跨模式差异**
+  - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 Vector 模块非法实参探针。
+  - **现象**：`GetHashCode(1)`、`ToString(1)`、`Normalize(1)`、`ToArray(1)` 在解释器被忽略（正常返回），VM/IL 抛可捕获语言错误。对应 12 个入口的 `invalid_args_negative` 维度按「无三模式统一契约」排除。
+  - **待办**：解释器对零参实例方法的多余实参做元数校验。
+
+- [ ] **Vector 构造与静态工厂非法实参的跨模式差异**
+  - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 Vector 模块非法实参探针。
+  - **现象**：`Vector2(1.0)`/`Vector3(1.0)`/`Vector4(1.0)`（半参构造）、`VectorN()`、`VectorN("x")` 在解释器抛宿主异常（不可捕获），VM/IL 抛语言错误；`VectorN.Unit()`/`Unit(3)`/`Unit(3,9)` 在 IL 抛宿主异常，解释器/VM 为语言错误。对应 `API-MOD-212:invalid_args_negative` 等维度已排除；构造本身不单列入口。
+  - **待办**：统一构造器与静态工厂的参数校验错误为语言级错误。
+
+- [ ] **MachineLearning 缺参调用在解释器/VM 抛宿主异常**
+  - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 MachineLearning 模块非法实参探针。
+  - **现象**：`InitMlContext()`、`LoadDataFromCsv()`、`SplitData()`、`SplitData(data)`（缺 testFraction）在解释器与 VM 抛宿主异常（不可被语言 try/catch 捕获，脚本中止），IL 为可捕获的语言错误。对应 `API-MOD-263/264/267:invalid_args_negative` 维度按「无三模式统一契约」排除。
+  - **待办**：模块桥接层对缺参调用统一做元数校验并抛语言级 ARGUMENT_ERROR。
+
+- [ ] **后缀自增/自减作为表达式时值语义与语句形式矛盾**
+  - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-OP 运算符探针。
+  - **现象**：`i++ * 2`（无括号）三模式均报 SYNTAX_ERROR；`x <- (i++) * 2` 三模式一致返回 `(i+1)*2` 且 `i` 不变（如 i=3 得 8,3；`2 * (i--)` 在 i=5 时得 8,5），自增自减的副作用被丢弃。对应 `SYN-OP-004:precedence_with_mul` 维度按「无稳定意图契约」排除。
+  - **待办**：明确后缀表达式语义（应返回旧值并修改变量），统一无括号表达式的语法支持，再恢复该维度。
+
+- [ ] **IL：布尔/列表执行 `++` 静默产出数值垃圾**
+  - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-OP 运算符探针。
+  - **现象**：`true++` 在解释器/VM 报 INVALID_OPERATION_ERROR，IL 正常退出并得到 `2`；`[1, 2]++` 在解释器/VM 报错，IL 得到 `828737`。字符串 `++` 三模式一致拼接 `"a1"`。对应 `SYN-OP-004:non_numeric_negative` 维度按「无三模式统一负例契约」排除。
+  - **待办**：IL 对非数值类型自增做类型校验并抛语言错误。
+
+- [ ] **IL：字典相加静默产出数值垃圾**
+  - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-OP 运算符探针。
+  - **现象**：`{"a": 1} + {"b": 2}` 在解释器/VM 报 INVALID_OPERATION_ERROR，IL 正常退出并得到 `1054619200`；列表/集合相加三模式一致。对应集合拼接维度只覆盖列表与集合。
+  - **待办**：IL 对字典 `+` 抛语言级操作错误。
+
+- [ ] **void 表达式参与空值合并 `??` 的跨模式差异**
+  - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-OP 运算符探针。
+  - **现象**：`r <- v() ?? 1`（v 返回 void 并打印）在解释器/VM 继续执行且 `r` 为空串（输出 `after=`），IL 编译期抛 CompilerException「空值合并 '??' 的操作数不能是 void 表达式」。对应 `SYN-OP-006:void_not_null` 维度按「无三模式统一契约」排除。
+  - **待办**：统一 void 表达式参与 `??` 的行为（建议三模式一致的语言级错误）。
+
+- [ ] **安全成员访问 `?.` 单跳保护的跨模式差异**
+  - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-OP 运算符探针。
+  - **现象**：`b?.child.tag`（b 非空、child 为 null）解释器报 ATTRIBUTE_ERROR（NullLangValue 没有属性 tag），IL 抛宿主 `NullReferenceException`（RUNTIME_ERROR），VM 报 NULL_REFERENCE_ERROR；三者错误码与阶段均不相同。对应 `SYN-OP-007:single_hop_protection` 维度按「无三模式统一语言错误契约」排除。
+  - **待办**：明确 `?.` 只保护一跳后的缺失成员语义，统一为语言级 NULL 引用错误。
+
+- [ ] **VM：`42 is double` 返回 true**
+  - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-OP 运算符探针。
+  - **现象**：`42 is double` 在解释器/IL 为 false，VM 为 true；`42 is int`、`"s" is string`、`42 is string` 三模式一致。当前 `SYN-OP-002:is_type_narrowing` 只覆盖三模式一致的 `is` 形态。
+  - **待办**：修复 VM 整数的 `is double` 判定并补三模式回归。
+
+- [ ] **管道运算符把下一行表达式当作目标的跨模式差异**
+  - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-OP 运算符探针。
+  - **现象**：`r <- 5 |>` 后换行接 `PrintLine("x")` 时，解释器/VM 将下一行作为管道目标执行（输出 `5x`），IL 编译失败（IL001 无效的 IL 代码）；`5 |> 3` 三模式一致在 Parse 阶段报 SYNTAX_ERROR（已覆盖）。
+  - **待办**：让行尾悬空 `|>` 三模式一致报语法错误，禁止跨行吞掉下一条语句。
+
+- [ ] **字典重复键的跨模式差异**
+  - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-COL 集合语法族探针。
+  - **现象**：`{"a": 1, "a": 2}` 在解释器正常执行且 Count 为 2（首次值生效、第二次被忽略但占位），IL 抛 RUNTIME_ERROR（重复键），VM 后者覆盖（Count 为 1，取值为 2）。对应 `SYN-COL-001:duplicate_dict_key` 维度按「无三模式统一契约」排除。
+  - **待办**：确定重复键语义（报错或固定覆盖方向）并三模式统一。
+
+- [ ] **集合解构失败非原子且 IL 无法在 try/catch 中捕获**
+  - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-COL 集合语法族探针。
+  - **现象**：`(a, b, c) <- (1, 2)` 与 `[n, a, b, ..t] <- [9]` 报错前已部分写入目标（解释器/VM 输出 `1,1,2`），非「原子失败」；IL 中对解构错误执行 try/catch 无法捕获、进程直接退出。对应 `SYN-COL-007:insufficient_elements_atomic_negative` 维度暂不覆盖。
+  - **待办**：解构先校验后写入（原子语义），并让 IL 的 try/catch 能捕获解构错误。
+
+- [ ] **分支作用域隔离的跨模式差异**
+  - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-CTL 控制流语法族探针。
+  - **现象**：`if true { innerVar <- "in" }` 之后读 `innerVar`，解释器报 NAME_ERROR，IL/VM 泄漏为全局可见（输出 `in`）。对应 `SYN-CTL-003:branch_scope_isolation` 维度按「无三模式统一作用域契约」排除。
+  - **待办**：统一分支体内新声明的可见范围（隔离或提升为全局，三模式一致）。
+
+- [ ] **非布尔条件判断的跨模式差异**
+  - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-CTL 控制流语法族探针。
+  - **现象**：`if 1 { PrintLine("truthy") }` 在解释器静默判假（无输出、退出 0），IL/VM 判真执行分支；三模式均不报错。对应 `SYN-CTL-003:non_bool_condition_negative` 维度按「无统一负例契约」排除。
+  - **待办**：明确非布尔条件语义（建议统一语言级类型错误）。
+
+- [ ] **循环外 break/continue 的跨模式差异**
+  - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-CTL 控制流语法族探针。
+  - **现象**：顶层 `break`/`continue` 及函数体内 `break` 在解释器静默忽略并继续执行（退出 0），IL 抛 INVALID_OPERATION_ERROR、VM 抛不带语言错误码的 VmException。对应 `SYN-CTL-007:outside_loop_or_func_negative` 维度按「无统一负例契约」排除。
+  - **待办**：三模式一致报语言级错误。
+
+- [ ] **顶层 defer 的跨模式差异**
+  - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-ERR 异常与异步语法族探针。
+  - **现象**：函数外 `defer PrintLine("d")` 在解释器/IL 静默忽略（只输出 body），VM 在程序结束时执行（输出 body 后追加 d）；均不报错。对应 `SYN-ERR-003:outside_function_negative` 维度按「无统一负例契约」排除。
+  - **待办**：明确函数外 defer 语义（建议三模式一致报语法/语义错误）。
+
+- [ ] **async for 提前 break 时生成器 finally 清理的跨模式差异**
+  - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-ERR 异常与异步语法族探针。
+  - **现象**：异步生成器内 `try { yield ... } finally { ... }`，消费者取到首个元素后 break：解释器不执行 finally 清理，IL/VM 执行。对应 `SYN-ERR-005:early_break_cleanup` 维度按「无统一清理契约」排除。
+  - **待办**：统一提前退出时异步生成器的清理时机。
+
+- [ ] **解释器无法在语言 try/catch 中捕获 Channel 宿主异常**
+  - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-ERR 异常与异步语法族探针。
+  - **现象**：using 释放后的 `ChannelSend` 抛宿主 ArgumentException：解释器不进入语言 catch 直接崩溃，IL/VM 可捕获并继续（输出 normal-disposed/exc-disposed）。框架禁止把未识别宿主异常记为预期语言错误，故 `dispose_on_normal_and_exception` 与 `concurrency_resource_auto_dispose` 两个维度按「无三模式可断言契约」排除。
+  - **待办**：解释器把资源 API 的宿主异常包装为语言异常，使 try/catch 行为与 IL/VM 一致。
+
+- [ ] **同名函数遮蔽内置函数的跨模式差异**
+  - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-FN 函数语法族探针。
+  - **现象**：`func PrintLine(x:string) -> void { }` 后调用 `PrintLine("hidden")`，解释器/IL 屏蔽内置（无输出），VM 仍调用内置（输出 hidden）；变量形式 `PrintLine <- ...` 三模式一致忽略局部变量、继续调用内置。对应 `SYN-FN-001:lexical_shadow_builtin` 维度按「无统一词法遮蔽契约」排除。
+  - **待办**：明确用户声明与内置符号的解析优先级，三模式一致。
+
+- [ ] **解释器丢失逃逸具名函数的闭包环境**
+  - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-FN 函数语法族探针。
+  - **现象**：函数内定义具名函数 `inner` 捕获外层局部 `x` 并作为返回值逃逸，调用时 f 报 NAME_ERROR（名称 'x' 未定义），IL/VM 返回 10。对应 `SYN-FN-003:escaping_named_closure` 维度按「无统一契约」排除。
+  - **待办**：解释器为逃逸的具名函数保留捕获环境。
+
+- [ ] **VM 静默忽略多余位置实参；泛型约束失败与 T() 构造三模式分歧**
+  - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-FN 函数语法族探针。
+  - **现象**：`greet("a", "b")` 在 f/IL 报 ARGUMENT_ERROR，VM 正常返回 `Hi a`；违反 `where T: class/new()` 约束时 f 抛宿主 ArgumentException、IL 报 NAME_ERROR/编译错误、VM 报 METHOD_NOT_FOUND（消息不同）；`T()` 构造调用三模式均失败（f/IL NAME_ERROR 'T'，VM METHOD_NOT_FOUND）。对应缺参负例只断言三模式一致的 ARGUMENT_ERROR，多余实参与约束失败不作断言。
+  - **待办**：VM 对多余实参报错；统一约束失败的语言错误；支持 `T()` 构造或给出统一语法错误。
+
+- [ ] **用户类扩展方法在解释器/IL 不可用**
+  - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-FN 函数语法族探针。
+  - **现象**：`extension Box { func label() ... }` 后调用 `b.label()`，f/IL 报 INVALID_OPERATION_ERROR「无法找到类型 'Box'」，VM 正常返回 class；内置类型（int/string/list<T>）扩展三模式一致。对应 `SYN-FN-006:method_resolution_precedence` 维度以内置类型的覆盖行为覆盖（扩展 ToStr 覆盖内置，三模式一致）。
+  - **待办**：f/IL 支持用户类扩展方法注册与解析。
+
+- [ ] **VM 不支持接口默认方法**
+  - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-OOP 类与面向对象语法族探针。
+  - **现象**：接口方法带默认实现 `func hi() -> string { return "default" }`，实现类未覆盖时 VM 报 METHOD_NOT_FOUND_ERROR（类中未找到方法 'hi'），解释器/IL 返回 default。对应 `SYN-OOP-003:default_method_and_override` 维度以 VM 分层期望记录差异。
+  - **待办**：VM 在分派失败时回退到接口默认实现。
+
+- [ ] **VM 不展开父 mixin 的方法**
+  - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-OOP 类与面向对象语法族探针。
+  - **现象**：`mixin Child extends Base` 后 `class User with Child`，调用继承自 Base 的 `baseTag()`：解释器/IL 正常，VM 报 METHOD_NOT_FOUND_ERROR。对应 `SYN-OOP-004:parent_mixin_inheritance` 维度以 VM 分层期望记录差异。
+  - **待办**：VM 织入 mixin 时递归展开父 mixin 方法集。
+
+- [ ] **IL/VM 不支持泛型类静态成员访问**
+  - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-OOP 类与面向对象语法族探针。
+  - **现象**：`class G<T> { static count:int <- 0 }` 后读写 `G.count`：解释器正常（特化共享计数=2），IL/VM 报 NAME_ERROR「变量 'G' 未声明」。对应 `SYN-OOP-005:static_member` 维度以 IL/VM 分层期望记录差异。
+  - **待办**：IL/VM 解析泛型类名下的静态成员访问。
+
+- [ ] **VM 多级继承链上 super 方法调用栈溢出**
+  - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-OOP 类与面向对象语法族探针。
+  - **现象**：A←B←C 三层，`C.viaSuper()` 调 `super.viaSuper()`、B 再调 `super.viaSuper()`（各层拼接字符串）：解释器/IL 输出 A-super+B+C，VM 栈溢出崩溃。框架禁止把崩溃记为预期错误，`multi_level_inheritance` 维度用不含 super 的三层链覆盖。
+  - **待办**：修复 VM 跨层 super 调用的分派目标。
+
+- [ ] **接口缺失实现三模式均不报错**
+  - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-OOP 类与面向对象语法族探针。
+  - **现象**：`interface IReq { func need() -> string }` 后 `class Missing implements IReq { }` 可实例化且不报错，三模式都输出 after。对应 `SYN-OOP-003:missing_implementation_negative` 维度按「无负例契约」排除。
+  - **待办**：实现类缺失接口方法时给出语言级错误（或明确允许并写入语法文档）。
+
+- [ ] **泛型类约束失败抛宿主异常**
+  - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-OOP 类与面向对象语法族探针。
+  - **现象**：`class NeedsRef<T> where T: class` 后 `NeedsRef<int>(5)`：三模式均抛宿主 ArgumentException（类型 'int' 不满足 class 约束），无语言级错误码；与 SYN-FN 泛型函数约束失败同源。对应 `SYN-OOP-005:constraint_failure_negative` 维度排除。
+  - **待办**：同「VM 静默忽略多余位置实参；泛型约束失败与 T() 构造三模式分歧」条目，统一约束失败为语言级错误。
+
+- [ ] **Match 无匹配分支的三模式错误形态不一致**
+  - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-PAT 模式与查询语法族探针。
+  - **现象**：无 default 且无 case 匹配时，解释器抛 INVALID_OPERATION_ERROR（Match 表达式没有匹配的分支，值为: 5），IL 抛 RUNTIME_ERROR（NullReferenceException 消息），VM 抛无错误码的 VmException。语法文档 §4.9.5 仅说明会抛 InvalidOperationError，未给出可跨模式断言的契约。对应 `SYN-PAT-001:no_match_error` 维度按「无统一负例契约」排除。
+  - **待办**：三模式统一为带错误码的语言异常（建议 INVALID_OPERATION_ERROR），并在 MODE_SUPPORT 记录。
+
+- [ ] **Match case 绑定的作用域在解释器/VM 泄漏**
+  - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-PAT 模式与查询语法族探针。
+  - **现象**：`x <- 100` 后 `match v { case x:int if x < 10 -> ... }`，解释器/VM 输出 x=4（绑定覆盖外层变量），IL 保持 x=100。语法文档 §4.9.6 规定「变量绑定作用域仅限于该 case」。对应 `SYN-PAT-001:binding_scope_isolation` 与 `SYN-PAT-002:shadowed_outer_and_captured_var` 维度排除。
+  - **待办**：解释器/VM 为 case 绑定建立独立作用域，不写回外层同名变量。
+
+- [ ] **VM 带 guard 的 match 在非 int 实参上崩溃**
+  - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-PAT 模式与查询语法族探针。
+  - **现象**：`case n:int if n > 10 ->` 所在 match 以 double 0.5 调用时，解释器/IL 返回 other，VM 抛 STATE_ERROR「求值栈为空：指令 JumpIfTrue…」。框架禁止把崩溃记为预期错误，first_match_order 用例改用 int 实参覆盖。
+  - **待办**：VM 生成 guard 分支时保证类型不匹配路径也有确定值，避免求值栈失衡。
+
+- [ ] **惰性推导式提前退出时解释器不执行来源生成器的 finally**
+  - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-PAT 模式与查询语法族探针。
+  - **现象**：`(x for x in src())` 消费到第二个元素后 break，来源生成器 `try { yield ... } finally { trace.Add("fin") }`：解释器 trace=0，IL/VM trace=1。对应 `SYN-PAT-004:early_exit_cleanup` 维度以解释器分层期望（0）记录差异。
+  - **待办**：解释器在惰性管道提前终止时释放上游生成器并执行 finally。
+
+- [ ] **IL 的 group join 分组对象不暴露 Length/Count 成员**
+  - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-PAT 模式与查询语法族探针。
+  - **现象**：`join b in ... on ... into g` 后 `g.Length`（或 `g.Count()`）：解释器/VM 正常（如 12/20），IL 报 INVALID_OPERATION_ERROR「类型 LangValueType 没有属性 Length」或「方法 'Count' 未找到」。对应 `SYN-PAT-005:join_and_group_join` 维度以 IL 分层期望记录差异。
+  - **待办**：IL 的分组结果对象对齐解释器/VM 的为长度/计数成员。
+
+- [ ] **模块导入后全局变量作用域不一致**
+  - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-MOD 模块与类型语法族探针。
+  - **现象**：`import "./modhelper.old8"` 后直接 PrintLine(helpValue)：解释器/IL 输出模块内全局变量值 21，VM 报 NAME_ERROR「名称 'helpValue' 未定义」。语法文档未规定导入模块的全局变量是否进入当前作用域。对应 `SYN-MOD-001:scope_isolation` 维度按「无统一作用域契约」排除。
+  - **待办**：明确 import 的名称可见性（建议只导出显式 import 的名称），三模式一致。
+
+- [ ] **IL 重复 import 不幂等**
+  - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-MOD 模块与类型语法族探针。
+  - **现象**：同一文件被 import 两次，模块体 `PrintLine("loaded")` 在解释器/VM 只执行一次，IL 执行两次。对应 `SYN-MOD-001:nested_and_repeated_import_idempotent` 维度以 IL 分层期望记录差异（嵌套 import 三模式一致）。
+  - **待办**：IL 为已加载模块路径建立缓存，重复 import 跳过模块体。
+
+- [ ] **VM 的 JavaScript extern 未剥离 "js:" 前缀**
+  - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-MOD 模块与类型语法族探针。
+  - **现象**：`extern "js:mod.js" { ... }` 在解释器返回 12，IL 明确拒绝，VM 按字面路径找 `.../js:mod.js` 并抛宿主 FileNotFoundException（改为 "mod.js" 则按普通文件解析）。框架禁止把宿主异常记为预期错误，JS extern 的三模式契约未建立。
+  - **待办**：VM 加载器识别并剥离 `js:` 前缀，与解释器 JavaScriptProvider 对齐。
+
+- [ ] **IL 允许 int 变量接受 double 赋值**
+  - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-MOD 模块与类型语法族探针。
+  - **现象**：`y:int <- 2.5`：解释器报 TYPE_ERROR，VM 报 VmException 类型不匹配，IL 静默接受并输出 2.5。`x:int <- "s"` 三模式都报错，因此 type_mismatch_negative 只覆盖字符串用例。
+  - **待办**：IL 对 int 注解的赋值执行数值收窄检查，与解释器/VM 对齐（或明确允许并写入文档）。
+
+- [ ] **扩展方法覆盖内置原生方法，与文档优先级相反**
+  - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-FN 扩展方法族探针。
+  - **现象**：`extension string { func ToStr() -> string { return "ext" } }` 后 `"x".ToStr()` 三模式均返回 `ext`；`Docs/Old8Lang_Grammar.md` §5.6 规定「扩展方法的优先级低于类型本身定义的方法」。该覆写还注册进全局 `InstanceMethodRegistry`，进程内会污染后续用例（实测导致 35 个历史用例失败），因此 `SYN-FN-006:method_resolution_precedence` 维度排除，未纳入默认套件。
+  - **待办**：调用点解析先匹配类型原生方法，再回退扩展方法；同时为注册表提供按用例回收扩展的能力，恢复该维度覆盖。

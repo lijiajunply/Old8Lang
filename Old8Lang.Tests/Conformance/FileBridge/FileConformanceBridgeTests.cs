@@ -128,6 +128,7 @@ internal static class CliOutputNormalizer
     private static readonly Regex ErrorCodePattern = new(@"\[([A-Z][A-Z0-9_]+)\]", RegexOptions.Compiled);
     private static readonly Regex PositionParenPattern = new(@"(?:位置|错误位置)\s*[:：][^\r\n]*?\((\d+):(\d+)\)", RegexOptions.Compiled);
     private static readonly Regex PositionColonPattern = new(@"(?:位置|错误位置)\s*[:：][^\r\n]*?:(\d+):(\d+)", RegexOptions.Compiled);
+    private static readonly Regex PositionSimplePattern = new(@"(?:位置|错误位置)\s*[:：]\s*(\d+):(\d+)", RegexOptions.Compiled);
     private static readonly Regex ErrorTypePattern = new(@"错误类型\s*[:：]\s*([A-Za-z_][A-Za-z0-9_.]*)", RegexOptions.Compiled);
 
     public static ModeExecutionResult Normalize(ModeExecutionResult raw)
@@ -150,6 +151,11 @@ internal static class CliOutputNormalizer
             position = PositionColonPattern.Match(text);
         }
 
+        if (!position.Success)
+        {
+            position = PositionSimplePattern.Match(text);
+        }
+
         var errorType = ErrorTypePattern.Match(text);
         var messageLine = text
             .Split('\n')
@@ -160,9 +166,7 @@ internal static class CliOutputNormalizer
         {
             Diagnostic = new ObservedDiagnostic
             {
-                Stage = code.Success && string.Equals(code.Groups[1].Value, "SYNTAX_ERROR", StringComparison.OrdinalIgnoreCase)
-                    ? ExecutionStage.Parse
-                    : raw.ActualStage,
+                Stage = CliStageDetector.Detect(raw.Stdout, raw.Stderr, raw.Status == ExecutionStatus.Succeeded),
                 ExceptionType = errorType.Success ? errorType.Groups[1].Value : raw.Diagnostic?.ExceptionType ?? "CliNonZeroExit",
                 ErrorCode = code.Success ? code.Groups[1].Value : null,
                 Message = messageLine.Trim(),

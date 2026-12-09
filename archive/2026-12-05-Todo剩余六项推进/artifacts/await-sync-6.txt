@@ -1,3 +1,0 @@
-[编译信息] 编译成功
-await-probe total=0
-{"iterations":2000,"rounds":1,"slowDelayMs":0,"calls":4000,"ms":12.289,"processId":43196}

@@ -48,6 +48,9 @@ public class ApiTestRunnerStaticClassConformanceTests
         ""
     ]);
 
+    private static string[] Dims(string[] apiIds, string dimension) =>
+        [.. apiIds.Select(id => $"{id}:{dimension}")];
+
     public static IReadOnlyList<ConformanceCase> Cases { get; } =
     [
         new ConformanceCase
@@ -89,6 +92,7 @@ public class ApiTestRunnerStaticClassConformanceTests
         {
             CaseId = "API-STC-TR002-N1",
             ApiIds = ["API-STC-048", "API-STC-049", "API-STC-050"],
+            ScenarioIds = Dims(["API-STC-048", "API-STC-049", "API-STC-050"], "normal"),
             ScenarioKind = ScenarioKind.SideEffect,
             SourceCode = """
                 TestRunner.Clear()
@@ -128,6 +132,187 @@ public class ApiTestRunnerStaticClassConformanceTests
                     differenceDocAnchor: Anchor,
                     errorCode: "RUNTIME_ERROR",
                     messageContains: ["GetStatistics"])
+            }
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-STC-TR004-N1",
+            ApiIds = ["API-STC-039", "API-STC-040", "API-STC-041", "API-STC-042", "API-STC-044"],
+            ScenarioIds = Dims(["API-STC-039", "API-STC-040", "API-STC-041", "API-STC-042", "API-STC-044"], "named_args"),
+            ScenarioKind = ScenarioKind.Difference,
+            SourceCode = """
+                n <- 0
+                try { TestRunner.Clear() } catch (x) { }
+                try {
+                    TestRunner.Describe(name: "s", body: () -> {
+                        try { TestRunner.It(name: "t", body: () -> { }); n <- n + 1 } catch (x) { }
+                        try { TestRunner.Test(name: "t2", body: () -> { }); n <- n + 1 } catch (x) { }
+                    })
+                    n <- n + 1
+                } catch (x) { }
+                try {
+                    TestRunner.Describe(name: "s2", body: () -> { })
+                    n <- n + 1
+                } catch (x) { }
+                try { TestRunner.RunTest(name: "solo", body: () -> { }); n <- n + 1 } catch (x) { }
+                try { TestRunner.RunSuite(suiteName: "s2"); n <- n + 1 } catch (x) { }
+                PrintLine("n=" + n.ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "n=0\n"),
+            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
+            {
+                [ExecutionMode.Vm] = ModeExpectation.Success(
+                    stdout: "n=6\n",
+                    differenceDocAnchor: Anchor)
+            }
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-STC-TR005-N1",
+            ApiIds = ["API-STC-048"],
+            ScenarioIds = ["API-STC-048:named_args"],
+            ScenarioKind = ScenarioKind.Error,
+            SourceCode = """
+                TestRunner.PrintSummary(results: [])
+                PrintLine("unreachable")
+                """,
+            CommonExpectation = ModeExpectation.ExpectError(
+                stage: ExecutionStage.Execute,
+                errorCode: "ARGUMENT_ERROR",
+                messageContains: ["PrintSummary 期望 1 个参数"]),
+            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
+            {
+                [ExecutionMode.Vm] = ModeExpectation.ExpectError(
+                    stage: ExecutionStage.Compile,
+                    errorCode: "ARGUMENT_ERROR",
+                    messageContains: ["不支持命名参数"],
+                    differenceDocAnchor: Anchor),
+                [ExecutionMode.Il] = ModeExpectation.ExpectError(
+                    stage: ExecutionStage.Execute,
+                    errorCode: "RUNTIME_ERROR",
+                    messageContains: ["PrintSummary"],
+                    differenceDocAnchor: Anchor)
+            }
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-STC-TR006-N1",
+            ApiIds = ["API-STC-049"],
+            ScenarioIds = ["API-STC-049:named_args"],
+            ScenarioKind = ScenarioKind.Error,
+            SourceCode = """
+                TestRunner.PrintDetailed(results: [])
+                PrintLine("unreachable")
+                """,
+            CommonExpectation = ModeExpectation.ExpectError(
+                stage: ExecutionStage.Execute,
+                errorCode: "ARGUMENT_ERROR",
+                messageContains: ["PrintDetailed 期望 1 个参数"]),
+            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
+            {
+                [ExecutionMode.Vm] = ModeExpectation.ExpectError(
+                    stage: ExecutionStage.Compile,
+                    errorCode: "ARGUMENT_ERROR",
+                    messageContains: ["不支持命名参数"],
+                    differenceDocAnchor: Anchor),
+                [ExecutionMode.Il] = ModeExpectation.ExpectError(
+                    stage: ExecutionStage.Execute,
+                    errorCode: "RUNTIME_ERROR",
+                    messageContains: ["PrintDetailed"],
+                    differenceDocAnchor: Anchor)
+            }
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-STC-TR007-N1",
+            ApiIds = ["API-STC-051"],
+            ScenarioIds = ["API-STC-051:named_args"],
+            ScenarioKind = ScenarioKind.Error,
+            SourceCode = """
+                TestRunner.GetStatistics(results: [])
+                PrintLine("unreachable")
+                """,
+            CommonExpectation = ModeExpectation.ExpectError(
+                stage: ExecutionStage.Execute,
+                errorCode: "ARGUMENT_ERROR",
+                messageContains: ["GetStatistics 期望 1 个参数"]),
+            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
+            {
+                [ExecutionMode.Vm] = ModeExpectation.ExpectError(
+                    stage: ExecutionStage.Compile,
+                    errorCode: "ARGUMENT_ERROR",
+                    messageContains: ["不支持命名参数"],
+                    differenceDocAnchor: Anchor),
+                [ExecutionMode.Il] = ModeExpectation.ExpectError(
+                    stage: ExecutionStage.Execute,
+                    errorCode: "RUNTIME_ERROR",
+                    messageContains: ["GetStatistics"],
+                    differenceDocAnchor: Anchor)
+            }
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-STC-TR008-N1",
+            ApiIds = [.. Enumerable.Range(39, 13).Select(n => $"API-STC-{n:000}")],
+            ScenarioIds = Dims([.. Enumerable.Range(39, 13).Select(n => $"API-STC-{n:000}")], "invalid_args_negative"),
+            ScenarioKind = ScenarioKind.Error,
+            SourceCode = """
+                n <- 0
+                try { TestRunner.Describe("a", () -> { }, 1) } catch (x) { n <- n + 1 }
+                try { TestRunner.It("a", () -> { }, 1) } catch (x) { n <- n + 1 }
+                try { TestRunner.Test("a", () -> { }, 1) } catch (x) { n <- n + 1 }
+                try { TestRunner.RunTest("a", () -> { }, 1) } catch (x) { n <- n + 1 }
+                try { TestRunner.RunAll(1) } catch (x) { n <- n + 1 }
+                try { TestRunner.RunSuite("a", 1) } catch (x) { n <- n + 1 }
+                try { TestRunner.Clear(1) } catch (x) { n <- n + 1 }
+                try { TestRunner.GetSuiteCount(1) } catch (x) { n <- n + 1 }
+                try { TestRunner.GetTestCount(1) } catch (x) { n <- n + 1 }
+                try { TestRunner.PrintSummary([], 1) } catch (x) { n <- n + 1 }
+                try { TestRunner.PrintDetailed([], 1) } catch (x) { n <- n + 1 }
+                try { TestRunner.RunAllWithReport(1) } catch (x) { n <- n + 1 }
+                try { TestRunner.GetStatistics([], 1) } catch (x) { n <- n + 1 }
+                PrintLine("inv=" + n.ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "inv=13\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-STC-TR009-N1",
+            ApiIds = [
+                "API-STC-039", "API-STC-040", "API-STC-041", "API-STC-042", "API-STC-043",
+                "API-STC-044", "API-STC-045", "API-STC-046", "API-STC-047", "API-STC-051"],
+            ScenarioIds = Dims(
+                [
+                    "API-STC-039", "API-STC-040", "API-STC-041", "API-STC-042", "API-STC-043",
+                    "API-STC-044", "API-STC-045", "API-STC-046", "API-STC-047", "API-STC-051"
+                ],
+                "error_behavior"),
+            ScenarioKind = ScenarioKind.Error,
+            SourceCode = """
+                TestRunner.Clear()
+                TestRunner.Describe("s", () -> {
+                    TestRunner.It("ok", () -> { x <- 1 })
+                    TestRunner.Test("bad", () -> { throw "boom" })
+                })
+                all <- TestRunner.RunAll()
+                st <- TestRunner.GetStatistics(all)
+                PrintLine("total=" + st["total"].ToStr() + "|passed=" + st["passed"].ToStr() + "|failed=" + st["failed"].ToStr())
+                PrintLine("suites=" + TestRunner.GetSuiteCount().ToStr() + "|tests=" + TestRunner.GetTestCount().ToStr())
+                PrintLine("suite=" + TestRunner.RunSuite("s").Count().ToStr())
+                r <- TestRunner.RunTest("solo", () -> { throw "boom" })
+                PrintLine("runtest=" + r["passed"].ToStr())
+                TestRunner.Clear()
+                PrintLine("cleared=" + TestRunner.GetTestCount().ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "total=2|passed=1|failed=1\nsuites=1|tests=2\nsuite=0\nruntest=false\ncleared=0\n"),
+            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
+            {
+                [ExecutionMode.Il] = ModeExpectation.ExpectUnsupported(
+                    stage: ExecutionStage.Execute,
+                    differenceDocAnchor: Anchor,
+                    errorCode: "RUNTIME_ERROR",
+                    messageContains: ["Clear"])
             }
         }
     ];

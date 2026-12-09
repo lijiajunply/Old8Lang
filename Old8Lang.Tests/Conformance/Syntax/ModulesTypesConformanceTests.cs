@@ -16,6 +16,7 @@ public class ModulesTypesConformanceTests
         {
             CaseId = "SYN-MOD-001-N1",
             FeatureIds = ["SYN-MOD-001"],
+            ScenarioIds = ["SYN-MOD-001:normal", "SYN-MOD-001:stdlib_and_file_import", "SYN-MOD-001:alias_and_selective_import"],
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
                 import "./modhelper.old8"
@@ -48,6 +49,7 @@ public class ModulesTypesConformanceTests
         {
             CaseId = "SYN-MOD-001-E1",
             FeatureIds = ["SYN-MOD-001"],
+            ScenarioIds = ["SYN-MOD-001:missing_module_negative"],
             ScenarioKind = ScenarioKind.Error,
             SourceCode = """
                 import "./missing_module.old8"
@@ -70,6 +72,7 @@ public class ModulesTypesConformanceTests
         {
             CaseId = "SYN-MOD-002-N1",
             FeatureIds = ["SYN-MOD-002"],
+            ScenarioIds = ["SYN-MOD-002:normal", "SYN-MOD-002:single_selective_wildcard_alias"],
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
                 extern "Old8LangLib" MathLib Sqrt csqrt
@@ -90,6 +93,7 @@ public class ModulesTypesConformanceTests
         {
             CaseId = "SYN-MOD-002-E1",
             FeatureIds = ["SYN-MOD-002"],
+            ScenarioIds = ["SYN-MOD-002:missing_assembly_or_method_negative"],
             ScenarioKind = ScenarioKind.Error,
             SourceCode = """
                 extern "NoSuchAssembly.dll" GhostLib Nope ghost
@@ -117,6 +121,7 @@ public class ModulesTypesConformanceTests
         {
             CaseId = "SYN-MOD-003-N1",
             FeatureIds = ["SYN-MOD-003"],
+            ScenarioIds = ["SYN-MOD-003:normal", "SYN-MOD-003:calling_conventions", "SYN-MOD-003:block_and_alias", "SYN-MOD-003:platform_env_dependent"],
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
                 extern "libc.dylib" func abs(x:int) -> int as cabs
@@ -134,6 +139,7 @@ public class ModulesTypesConformanceTests
         {
             CaseId = "SYN-MOD-003-E1",
             FeatureIds = ["SYN-MOD-003"],
+            ScenarioIds = ["SYN-MOD-003:missing_dll_or_symbol_negative"],
             ScenarioKind = ScenarioKind.Error,
             SourceCode = """
                 extern "libc.dylib" func definitely_not_a_symbol_98765() -> int
@@ -163,6 +169,7 @@ public class ModulesTypesConformanceTests
         {
             CaseId = "SYN-MOD-004-N1",
             FeatureIds = ["SYN-MOD-004"],
+            ScenarioIds = ["SYN-MOD-004:normal_when_env_ready", "SYN-MOD-004:il_explicit_rejection"],
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
                 extern "pymodule:math" {
@@ -186,6 +193,7 @@ public class ModulesTypesConformanceTests
         {
             CaseId = "SYN-MOD-005-N1",
             FeatureIds = ["SYN-MOD-005"],
+            ScenarioIds = ["SYN-MOD-005:normal", "SYN-MOD-005:nullable_value_and_ref_null_contract", "SYN-MOD-005:union_and_intersection_null_contract", "SYN-MOD-005:generic_collection_element_check"],
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
                 a:int <- 1
@@ -217,6 +225,7 @@ public class ModulesTypesConformanceTests
         {
             CaseId = "SYN-MOD-005-E1",
             FeatureIds = ["SYN-MOD-005"],
+            ScenarioIds = ["SYN-MOD-005:generic_collection_element_check"],
             ScenarioKind = ScenarioKind.Error,
             SourceCode = """
                 items:list<int> <- {1, "x", 3}
@@ -244,6 +253,7 @@ public class ModulesTypesConformanceTests
         {
             CaseId = "SYN-MOD-006-N1",
             FeatureIds = ["SYN-MOD-006"],
+            ScenarioIds = ["SYN-MOD-006:normal", "SYN-MOD-006:primitive_conversions", "SYN-MOD-006:dict_to_class_conversion", "SYN-MOD-006:precedence_between_mul_and_add"],
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
                 class Point {
@@ -277,6 +287,7 @@ public class ModulesTypesConformanceTests
         {
             CaseId = "SYN-MOD-006-E1",
             FeatureIds = ["SYN-MOD-006"],
+            ScenarioIds = ["SYN-MOD-006:invalid_conversion_negative"],
             ScenarioKind = ScenarioKind.Error,
             SourceCode = """
                 x <- "abc" as int
@@ -294,7 +305,108 @@ public class ModulesTypesConformanceTests
                     messageContains: ["abc"],
                     differenceDocAnchor: "changes/2026-12-08-测试体系重构方案/test.md")
             }
-        }
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-MOD-001-N2",
+            FeatureIds = ["SYN-MOD-001"],
+            ScenarioKind = ScenarioKind.SideEffect,
+            ScenarioIds = ["SYN-MOD-001:nested_and_repeated_import_idempotent"],
+            SourceCode = """
+                import "./a.old8"
+                import "./modprint.old8"
+                import "./modprint.old8"
+                PrintLine(af(2).ToStr())
+                PrintLine("main")
+                """,
+            SupportFiles = new Dictionary<string, string>
+            {
+                ["a.old8"] = """
+                    import "./b.old8"
+                    func af(x:int) -> int { return bf(x) + 1 }
+                    """,
+                ["b.old8"] = """
+                    func bf(x:int) -> int { return x * 10 }
+                    """,
+                ["modprint.old8"] = """
+                    PrintLine("loaded")
+                    """
+            },
+            CommonExpectation = ModeExpectation.Success(stdout: "loaded\n21\nmain\n"),
+            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
+            {
+                // IL 对重复 import 不幂等，模块体被执行两次。
+                [ExecutionMode.Il] = ModeExpectation.Success(
+                    stdout: "loaded\nloaded\n21\nmain\n",
+                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
+            }
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-MOD-002-N2",
+            FeatureIds = ["SYN-MOD-002"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-MOD-002:single_selective_wildcard_alias"],
+            SourceCode = """
+                extern "Old8LangLib" MathLib *
+                PrintLine(Sqrt(16.0).ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "4\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-MOD-002-E2",
+            FeatureIds = ["SYN-MOD-002"],
+            ScenarioKind = ScenarioKind.Error,
+            ScenarioIds = ["SYN-MOD-002:missing_assembly_or_method_negative"],
+            SourceCode = """
+                extern "Old8LangLib" MathLib NoSuchFn fnx
+                y <- fnx(1)
+                PrintLine(y.ToStr())
+                """,
+            CommonExpectation = ModeExpectation.ExpectError(
+                stage: ExecutionStage.Execute,
+                errorCode: "INVALID_OPERATION_ERROR",
+                messageContains: ["NoSuchFn", "MathLib"]),
+            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
+            {
+                // IL 在编译期解析托管库方法。
+                [ExecutionMode.Il] = ModeExpectation.ExpectError(
+                    stage: ExecutionStage.Compile,
+                    errorCode: "INVALID_OPERATION_ERROR",
+                    messageContains: ["NoSuchFn", "MathLib"],
+                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#12-外部互操作"),
+                [ExecutionMode.Vm] = ModeExpectation.ExpectError(
+                    stage: ExecutionStage.Execute,
+                    errorCode: "METHOD_NOT_FOUND_ERROR",
+                    messageContains: ["NoSuchFn"],
+                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#12-外部互操作")
+            }
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-MOD-005-E2",
+            FeatureIds = ["SYN-MOD-005"],
+            ScenarioKind = ScenarioKind.Error,
+            ScenarioIds = ["SYN-MOD-005:type_mismatch_negative"],
+            SourceCode = """
+                x:int <- "s"
+                PrintLine(x.ToStr())
+                """,
+            CommonExpectation = ModeExpectation.ExpectError(
+                stage: ExecutionStage.Execute,
+                errorCode: "TYPE_ERROR",
+                messageContains: ["类型不匹配"]),
+            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
+            {
+                // VM 以 VmException 报告赋值类型不符，不带语言错误码。
+                [ExecutionMode.Vm] = ModeExpectation.ExpectError(
+                    stage: ExecutionStage.Execute,
+                    exceptionTypeName: "VmException",
+                    messageContains: ["类型不匹配"],
+                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
+            }
+        },
     ];
 
     /// <summary>

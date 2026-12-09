@@ -1,8 +1,0 @@
-// R04: 形参算术赋值写回原参数
-func count(i:int) -> int {
-    while i < 3 {
-        i <- i + 1
-    }
-    return i
-}
-PrintLine(count(0))

@@ -712,7 +712,7 @@ public static class OutOfProcessCliAdapter
                 Mode = mode,
                 Status = ExecutionStatus.Timeout,
                 ActualStage = ExecutionStage.Execute,
-                Stdout = IsolatedTempWorkspace.NormalizeLineEndings(stdoutBuilder.ToString()),
+                Stdout = NormalizeCliStdout(stdoutBuilder.ToString()),
                 Stderr = stderrBuilder.ToString(),
                 ObservedFiles = filesOnTimeout,
                 Duration = stopwatch.Elapsed,
@@ -732,7 +732,7 @@ public static class OutOfProcessCliAdapter
         process.WaitForExit();
         stopwatch.Stop();
 
-        var stdout = IsolatedTempWorkspace.NormalizeLineEndings(stdoutBuilder.ToString());
+        var stdout = NormalizeCliStdout(stdoutBuilder.ToString());
         var stderr = stderrBuilder.ToString();
         var fileSnapshots = workspace.SnapshotFiles(caseDef.ObservedFiles);
         workspace.Dispose();
@@ -780,6 +780,39 @@ public static class OutOfProcessCliAdapter
             CleanupSucceeded = workspace.CleanupSucceeded,
             TempDirectoryPath = workspace.DirectoryPath
         };
+    }
+
+    /// <summary>
+    /// 与 TestFiles/Conformance/run_conformance_tests.py 的 normalize_stdout 保持同一契约：
+    /// 去除 ANSI 颜色、[编译信息] 行与 “------/Parser Build Time” 起的构建横幅。
+    /// </summary>
+    internal static string NormalizeCliStdout(string raw)
+    {
+        var text = System.Text.RegularExpressions.Regex.Replace(raw, "\x1b\\[[0-9;]*m", "");
+        var lines = IsolatedTempWorkspace.NormalizeLineEndings(text).Split('\n').ToList();
+        if (lines.Count > 0 && lines[^1].Length == 0)
+        {
+            lines.RemoveAt(lines.Count - 1);
+        }
+        var kept = new List<string>();
+        for (var i = 0; i < lines.Count; i++)
+        {
+            var line = lines[i];
+            if (line.StartsWith("[编译信息]", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            if (System.Text.RegularExpressions.Regex.IsMatch(line, "^-{10,}\\s*$") &&
+                i + 1 < lines.Count && lines[i + 1].StartsWith("Parser Build Time", StringComparison.Ordinal))
+            {
+                break;
+            }
+
+            kept.Add(line);
+        }
+
+        return string.Join("\n", kept) + (kept.Count > 0 ? "\n" : "");
     }
 
     private static string LocateAppAssembly()

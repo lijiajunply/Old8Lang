@@ -1,2 +1,0 @@
-sync:fallback
-async:fallback

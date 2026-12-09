@@ -69,15 +69,7 @@ public class ApiTaskInstanceConformanceTests
                 PrintLine("canc=" + t5.TrySetResult(1).ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(
-                stdout: "result=41\nsetdup=\ntrydup=false\ntry1=true|try2=false\ntryexc=false\ntrycanc=true\ncanc=false\n"),
-            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
-            {
-                [ExecutionMode.Il] = ModeExpectation.ExpectUnsupported(
-                    stage: ExecutionStage.Compile,
-                    differenceDocAnchor: Anchor,
-                    errorCode: "COMPILER_ERROR",
-                    messageContains: ["IL"])
-            }
+                stdout: "result=41\nsetdup=\ntrydup=false\ntry1=true|try2=false\ntryexc=false\ntrycanc=true\ncanc=false\n")
         },
         new ConformanceCase
         {
@@ -92,6 +84,118 @@ public class ApiTaskInstanceConformanceTests
                 PrintLine("cts-done")
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "cts-done\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-INS-TSK005-N1",
+            ApiIds = [.. Enumerable.Range(199, 9).Select(n => $"API-INS-{n}")],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = [.. Enumerable.Range(199, 9).Select(n => $"API-INS-{n}:normal")],
+            SourceCode = """
+                t1 <- TaskCompletionSource()
+                t1.SetResult(41)
+                PrintLine("sr=" + t1.Task.Result.ToStr())
+                t2 <- TaskCompletionSource()
+                t2.SetException("boom")
+                PrintLine("se=" + t2.TrySetResult(1).ToStr())
+                t3 <- TaskCompletionSource()
+                t3.SetCanceled()
+                PrintLine("sc=" + t3.TrySetResult(1).ToStr())
+                t4 <- TaskCompletionSource()
+                ok <- t4.TrySetResult(5)
+                PrintLine("tsr=" + ok.ToStr() + "," + t4.Task.Result.ToStr())
+                t5 <- TaskCompletionSource()
+                PrintLine("tse=" + t5.TrySetException("x").ToStr() + ":" + t5.TrySetResult(1).ToStr())
+                t6 <- TaskCompletionSource()
+                PrintLine("tsc=" + t6.TrySetCanceled().ToStr() + ":" + t6.TrySetResult(1).ToStr())
+                cts <- CancellationTokenSource()
+                cts.CancelAfter(1)
+                cts.Cancel()
+                PrintLine("ctsc=ok")
+                cts2 <- CancellationTokenSource()
+                cts2.Dispose()
+                PrintLine("ctsd=ok")
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "sr=41\nse=false\nsc=false\ntsr=true,5\ntse=true:false\ntsc=true:false\nctsc=ok\nctsd=ok\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-INS-TSK006-N1",
+            ApiIds = [.. Enumerable.Range(194, 14).Select(n => $"API-INS-{n}")],
+            ScenarioKind = ScenarioKind.Boundary,
+            ScenarioIds = [.. Enumerable.Range(194, 14).Select(n => $"API-INS-{n}:boundary")],
+            SourceCode = """
+                t <- Task.FromResult("hi")
+                PrintLine("await=" + t.Await().ToStr())
+                fal <- Task.FromException("boom")
+                try {
+                  PrintLine("fawait=" + fal.Await().ToStr())
+                } catch (e) {
+                  PrintLine("fawait-err")
+                }
+                tcs <- TaskCompletionSource()
+                tcs.SetResult(1)
+                PrintLine("again1=" + tcs.TrySetResult(2).ToStr())
+                PrintLine("again2=" + tcs.TrySetException("x").ToStr())
+                PrintLine("again3=" + tcs.TrySetCanceled().ToStr())
+                PrintLine("result=" + tcs.Task.Result.ToStr())
+                t2 <- TaskCompletionSource()
+                t2.SetException("e1")
+                PrintLine("excTry=" + t2.TrySetResult(1).ToStr())
+                try {
+                  t2.Task.Await()
+                  PrintLine("excawait=none")
+                } catch (e) {
+                  PrintLine("excawait-err")
+                }
+                t3 <- TaskCompletionSource()
+                t3.SetCanceled()
+                PrintLine("cancTry=" + t3.TrySetResult(1).ToStr())
+                cts <- CancellationTokenSource()
+                cts.CancelAfter(1000000)
+                cts.Cancel()
+                cts.Cancel()
+                cts.Dispose()
+                cts.Dispose()
+                PrintLine("cts=ok")
+                fin <- Task.FromResult("z")
+                r1 <- fin.Finally(() -> PrintLine("fin1")).Await()
+                PrintLine("finret=" + TypeOf(r1).ToStr())
+                keep <- Task.FromResult("keep")
+                r2 <- keep.Then((s) -> s + "!").Await()
+                PrintLine("thenret=" + r2.ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "await=hi\nfawait-err\nagain1=false\nagain2=false\nagain3=false\nresult=1\nexcTry=false\nexcawait-err\ncancTry=false\ncts=ok\nfin1\nfinret=String\nthenret=keep!\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-INS-TSK007-N1",
+            ApiIds = ["API-INS-194", "API-INS-195", "API-INS-196", "API-INS-197", "API-INS-198"],
+            ScenarioKind = ScenarioKind.SideEffect,
+            ScenarioIds = ["API-INS-194:return_value_and_side_effect", "API-INS-195:return_value_and_side_effect",
+                "API-INS-196:return_value_and_side_effect", "API-INS-197:return_value_and_side_effect",
+                "API-INS-198:return_value_and_side_effect"],
+            SourceCode = """
+                t1 <- Task.FromResult("hi")
+                r1 <- t1.Await()
+                PrintLine("await=" + r1.ToStr() + ":" + TypeOf(r1).ToStr())
+                t2 <- Task.FromResult("x")
+                r2 <- t2.Then((s) -> s + "!").Await()
+                PrintLine("then=" + r2.ToStr())
+                t3 <- Task.FromException("boom")
+                r3 <- t3.Catch((m) -> "caught:" + m).Await()
+                PrintLine("catch=" + r3.ToStr())
+                t4 <- Task.FromResult("y")
+                r4 <- t4.Finally(() -> PrintLine("fin")).Await()
+                PrintLine("finally=" + r4.ToStr())
+                t5 <- Task.FromResult("z")
+                r5 <- t5.ContinueWith((s) -> s + "?").Await()
+                PrintLine("continue=" + r5.ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "await=hi:String\nthen=x!\ncatch=caught:boom\nfin\nfinally=y\ncontinue=z?\n")
         }
     ];
 

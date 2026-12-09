@@ -1,5 +1,0 @@
-// R13 否定对照：列表里的独立 char 值不因字符串适配而变成 string
-items:object <- ["a", "b"]
-for c in items {
-    PrintLine(c.ToUpper())
-}

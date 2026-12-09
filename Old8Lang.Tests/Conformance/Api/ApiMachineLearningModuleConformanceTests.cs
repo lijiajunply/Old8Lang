@@ -11,12 +11,16 @@ namespace Old8Lang.Tests.Conformance.Api;
 [Trait("Phase", "P3Api")]
 public class ApiMachineLearningModuleConformanceTests
 {
+    private static string[] Dims(int[] numbers, string dimension) =>
+        [.. numbers.Select(n => $"API-MOD-{n:000}:{dimension}")];
+
     public static IReadOnlyList<ConformanceCase> Cases { get; } =
     [
         new ConformanceCase
         {
             CaseId = "API-MOD-ML001-N1",
             ApiIds = ["API-MOD-263", "API-MOD-264", "API-MOD-267"],
+            ScenarioIds = Dims([263, 264, 267], "normal"),
             ScenarioKind = ScenarioKind.SideEffect,
             EnvironmentDependencies = ["temp_filesystem"],
             SourceCode = """
@@ -32,6 +36,59 @@ public class ApiMachineLearningModuleConformanceTests
                 PrintLine("ml-load-ok")
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "parts=2\nml-load-ok\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-MOD-ML002-N1",
+            ApiIds = [
+                "API-MOD-263", "API-MOD-264", "API-MOD-267"
+            ],
+            ScenarioIds = [
+                "API-MOD-263:import_alias_and_selective", "API-MOD-264:import_alias_and_selective",
+                "API-MOD-267:import_alias_and_selective"
+            ],
+            ScenarioKind = ScenarioKind.Normal,
+            EnvironmentDependencies = ["temp_filesystem"],
+            SourceCode = """
+                import MachineLearning as ML
+                import { SplitData } from MachineLearning
+                import File
+                csv <- "Feature1,Feature2,Feature3,Feature4,Label\n1,0,0,0,1\n0,1,0,0,2\n1,1,0,0,3\n0,0,1,0,4\n1,0,1,0,5\n0,1,1,0,6\n1,0,0,1,7\n0,1,0,1,8\n"
+                File.FileWrite("o8conf-ml-alias.csv", csv)
+                ML.InitMlContext(42)
+                data <- ML.LoadDataFromCsv("o8conf-ml-alias.csv")
+                parts <- SplitData(data, 0.5)
+                PrintLine("parts=" + parts.Length.ToStr())
+                File.DeleteFile("o8conf-ml-alias.csv")
+                PrintLine("ml-alias-ok")
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "parts=2\n" + "ml-alias-ok\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-MOD-ML003-N1",
+            ApiIds = [
+                "API-MOD-263", "API-MOD-264", "API-MOD-267"
+            ],
+            ScenarioIds = [
+                "API-MOD-263:boundary", "API-MOD-264:boundary", "API-MOD-267:boundary"
+            ],
+            ScenarioKind = ScenarioKind.Boundary,
+            EnvironmentDependencies = ["temp_filesystem"],
+            SourceCode = """
+                import MachineLearning
+                import File
+                MachineLearning.InitMlContext(0)
+                File.FileWrite("o8conf-ml-bnd.csv", "Feature1,Feature2,Feature3,Feature4,Label\n1,0,0,0,1\n")
+                d <- MachineLearning.LoadDataFromCsv("o8conf-ml-bnd.csv")
+                p <- MachineLearning.SplitData(d, 0.5)
+                PrintLine("parts=" + p.Length.ToStr())
+                File.DeleteFile("o8conf-ml-bnd.csv")
+                PrintLine("ml-bnd-done")
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "parts=2\n" + "ml-bnd-done\n")
         }
     ];
 

@@ -1,8 +1,0 @@
-// T11: async 内闭包捕获函数局部变量
-async func f() -> int {
-    v:int <- 1
-    g <- () -> v
-    return g()
-}
-
-PrintLine(await f())

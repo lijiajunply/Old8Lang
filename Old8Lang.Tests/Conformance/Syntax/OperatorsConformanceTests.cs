@@ -47,6 +47,7 @@ public class OperatorsConformanceTests
         {
             CaseId = "SYN-OP-001-E1",
             FeatureIds = ["SYN-OP-001"],
+            ScenarioIds = ["SYN-OP-001:div_mod_zero_negative"],
             ScenarioKind = ScenarioKind.Error,
             SourceCode = """
                 x <- 10
@@ -88,6 +89,7 @@ public class OperatorsConformanceTests
         {
             CaseId = "SYN-OP-003-N1",
             FeatureIds = ["SYN-OP-003"],
+            ScenarioIds = ["SYN-OP-003:short_circuit_side_effect"],
             ScenarioKind = ScenarioKind.SideEffect,
             SourceCode = """
                 calls <- 0
@@ -119,6 +121,7 @@ public class OperatorsConformanceTests
         {
             CaseId = "SYN-OP-004-N1",
             FeatureIds = ["SYN-OP-004"],
+            ScenarioIds = ["SYN-OP-004:normal", "SYN-OP-004:side_effect"],
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
                 i <- 5
@@ -163,6 +166,7 @@ public class OperatorsConformanceTests
         {
             CaseId = "SYN-OP-006-N1",
             FeatureIds = ["SYN-OP-006"],
+            ScenarioIds = ["SYN-OP-006:lazy_rhs_side_effect"],
             ScenarioKind = ScenarioKind.SideEffect,
             SourceCode = """
                 calls <- 0
@@ -192,6 +196,7 @@ public class OperatorsConformanceTests
         {
             CaseId = "SYN-OP-007-N1",
             FeatureIds = ["SYN-OP-007"],
+            ScenarioIds = ["SYN-OP-007:null_short_circuit", "SYN-OP-007:args_not_eval_on_null"],
             ScenarioKind = ScenarioKind.SideEffect,
             SourceCode = """
                 class User {
@@ -239,6 +244,7 @@ public class OperatorsConformanceTests
         {
             CaseId = "SYN-OP-008-N1",
             FeatureIds = ["SYN-OP-008"],
+            ScenarioIds = ["SYN-OP-008:negative_index"],
             ScenarioKind = ScenarioKind.Boundary,
             SourceCode = """
                 arr <- [10, 20, 30]
@@ -272,6 +278,7 @@ public class OperatorsConformanceTests
         {
             CaseId = "SYN-OP-008-E1",
             FeatureIds = ["SYN-OP-008"],
+            ScenarioIds = ["SYN-OP-008:out_of_bounds_negative"],
             ScenarioKind = ScenarioKind.Error,
             SourceCode = """
                 a <- [1, 2, 3]
@@ -286,6 +293,7 @@ public class OperatorsConformanceTests
         {
             CaseId = "SYN-OP-009-N1",
             FeatureIds = ["SYN-OP-009"],
+            ScenarioIds = ["SYN-OP-009:single_eval_lhs_first", "SYN-OP-009:named_default_args"],
             ScenarioKind = ScenarioKind.SideEffect,
             SourceCode = """
                 leftHits <- 0
@@ -324,7 +332,649 @@ public class OperatorsConformanceTests
                     ["r6"] = ObservedValue.Int(10),
                     ["leftHits"] = ObservedValue.Int(1)
                 })
-        }
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-OP-001-P1",
+            FeatureIds = ["SYN-OP-001"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-OP-001:precedence_associativity"],
+            SourceCode = """
+                a <- 2 + 3 * 4
+                b <- 100 / 10 / 2
+                c <- 10 - 3 - 2
+                d <- 2.0 ^ 3.0 ^ 2.0
+                e <- -2.0 ^ 2.0
+                f <- 2 * 3 % 4
+                PrintLine($"{a},{b},{c},{d},{e},{f}")
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "14,5,5,512,4,2\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-OP-001-T1",
+            FeatureIds = ["SYN-OP-001"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-OP-001:type_combinations"],
+            SourceCode = """
+                a <- 1 + 2.5
+                b <- "a" + "b"
+                c <- 2 * 1.5
+                d <- 5 - 2.0
+                e <- "ab" + 1
+                PrintLine($"{a},{b},{c},{d}")
+                PrintLine(e)
+                PrintLine((a is double).ToStr() + "," + (c is double).ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "3.5,ab,3,3\nab1\ntrue,true\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-OP-001-D1",
+            FeatureIds = ["SYN-OP-001"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-OP-001:div_mod_zero_negative"],
+            SourceCode = """
+                a <- -7 / 2
+                b <- -7 % 2
+                c <- 7 % -2
+                d <- -7.5 / 2.5
+                e <- 7.0 % 2.0
+                PrintLine($"{a},{b},{c},{d},{e}")
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "-3,-1,1,-3,1\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-OP-001-O1",
+            FeatureIds = ["SYN-OP-001"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-OP-001:int32_overflow_diff"],
+            SourceCode = """
+                a <- 2147483647
+                b <- a + 1
+                PrintLine(b.ToStr())
+                PrintLine((b is double).ToStr() + "," + (b is int).ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "2147483648\ntrue,false\n"),
+            // 已知差异（MODE_SUPPORT 已知限制）：解释器/VM 溢出提升，IL 32 位 unchecked 回绕；
+            // VM 提升后的数值既不满足 is double 也不满足 is int。
+            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
+            {
+                [ExecutionMode.Il] = ModeExpectation.Success(
+                    stdout: "-2147483648\nfalse,true\n",
+                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制"),
+                [ExecutionMode.Vm] = ModeExpectation.Success(
+                    stdout: "2147483648\nfalse,false\n",
+                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
+            }
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-OP-001-C1",
+            FeatureIds = ["SYN-OP-001"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-OP-001:collection_concat"],
+            SourceCode = """
+                a <- [1, 2] + [3, 4]
+                b <- {1, 2} + {3}
+                PrintLine(a.ToStr())
+                PrintLine(b.ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "[1, 2, 3, 4]\n[1, 2, 3]\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-OP-002-T1",
+            FeatureIds = ["SYN-OP-002"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-OP-002:type_combinations"],
+            SourceCode = """
+                r1 <- 1 == 1.0
+                r2 <- 1 != 2
+                r3 <- "1" == 1
+                r4 <- null == null
+                r5 <- true == true
+                r6 <- 2.5 < 3
+                PrintLine($"{r1},{r2},{r3},{r4},{r5},{r6}")
+                """,
+            ObservedGlobals = ["r1", "r3", "r4"],
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "true,true,false,true,true,true\n",
+                globals: new Dictionary<string, ObservedValue>
+                {
+                    ["r1"] = ObservedValue.Bool(true),
+                    ["r3"] = ObservedValue.Bool(false),
+                    ["r4"] = ObservedValue.Bool(true)
+                })
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-OP-002-I1",
+            FeatureIds = ["SYN-OP-002"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-OP-002:in_collection_dict_string"],
+            SourceCode = """
+                r1 <- 2 in [1, 2, 3]
+                r2 <- "b" in {"a": 1, "b": 2}
+                r3 <- "ell" in "hello"
+                r4 <- !(9 in [1, 2])
+                PrintLine($"{r1},{r2},{r3},{r4}")
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "true,true,true,true\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-OP-002-S1",
+            FeatureIds = ["SYN-OP-002"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-OP-002:is_type_narrowing"],
+            SourceCode = """
+                x <- 42
+                s <- "str"
+                r1 <- x is int
+                r2 <- x is string
+                r3 <- s is string
+                PrintLine($"{r1},{r2},{r3}")
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "true,false,true\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-OP-002-E1",
+            FeatureIds = ["SYN-OP-002"],
+            ScenarioKind = ScenarioKind.Error,
+            ScenarioIds = ["SYN-OP-002:chained_comparison_negative"],
+            SourceCode = """
+                r <- 1 < 2 < 3
+                PrintLine(r.ToStr())
+                """,
+            CommonExpectation = ModeExpectation.ExpectError(
+                stage: ExecutionStage.Execute,
+                errorCode: "INVALID_OPERATION_ERROR"),
+            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
+            {
+                // IL 在编译期做布尔比较检查，报同一错误码但阶段为 Compile。
+                [ExecutionMode.Il] = ModeExpectation.ExpectError(
+                    stage: ExecutionStage.Compile,
+                    errorCode: "INVALID_OPERATION_ERROR",
+                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
+            }
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-OP-003-N2",
+            FeatureIds = ["SYN-OP-003"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-OP-003:normal"],
+            SourceCode = """
+                a <- true && false
+                b <- true || false
+                c <- true xor false
+                d <- not false
+                e <- !true
+                f <- true and false
+                g <- false or true
+                PrintLine($"{a},{b},{c},{d},{e},{f},{g}")
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "false,true,true,true,false,false,true\n"),
+            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
+            {
+                // 已知缺陷（changes/Todo.md）：VM `true xor false` 返回 false。
+                [ExecutionMode.Vm] = ModeExpectation.Success(
+                    stdout: "false,true,false,true,false,false,true\n",
+                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
+            }
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-OP-003-P1",
+            FeatureIds = ["SYN-OP-003"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-OP-003:precedence_associativity"],
+            SourceCode = """
+                a <- true || false && false
+                b <- false && true || true
+                c <- not true && false
+                p <- 1 + 2 * 3 == 7 && true
+                PrintLine($"{a},{b},{c},{p}")
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "false,true,false,true\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-OP-003-E1",
+            FeatureIds = ["SYN-OP-003"],
+            ScenarioKind = ScenarioKind.Error,
+            ScenarioIds = ["SYN-OP-003:non_bool_negative"],
+            SourceCode = """
+                r <- 1 && true
+                PrintLine(r.ToStr())
+                """,
+            CommonExpectation = ModeExpectation.ExpectError(
+                stage: ExecutionStage.Execute,
+                errorCode: "INVALID_OPERATION_ERROR"),
+            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
+            {
+                [ExecutionMode.Il] = ModeExpectation.ExpectError(
+                    stage: ExecutionStage.Execute,
+                    errorCode: "TYPE_ERROR",
+                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制"),
+                [ExecutionMode.Vm] = ModeExpectation.ExpectError(
+                    stage: ExecutionStage.Execute,
+                    errorCode: "TYPE_ERROR",
+                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
+            }
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-OP-005-T1",
+            FeatureIds = ["SYN-OP-005"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-OP-005:nested_ternary"],
+            SourceCode = """
+                a <- true ? false ? 1 : 2 : 3
+                b <- false ? 1 : true ? 2 : 3
+                PrintLine($"{a},{b}")
+                """,
+            ObservedGlobals = ["a", "b"],
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "2,2\n",
+                globals: new Dictionary<string, ObservedValue>
+                {
+                    ["a"] = ObservedValue.Int(2),
+                    ["b"] = ObservedValue.Int(2)
+                })
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-OP-005-L1",
+            FeatureIds = ["SYN-OP-005"],
+            ScenarioKind = ScenarioKind.SideEffect,
+            ScenarioIds = ["SYN-OP-005:branch_lazy_side_effect"],
+            SourceCode = """
+                calls <- 0
+
+                func bump() -> int {
+                    calls <- calls + 1
+                    return calls
+                }
+
+                a <- true ? 10 : bump()
+                b <- false ? bump() : 20
+                PrintLine($"{a},{b},{calls}")
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "10,20,0\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-OP-005-M1",
+            FeatureIds = ["SYN-OP-005"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-OP-005:mixed_branch_types"],
+            SourceCode = """
+                a <- true ? 1 : "x"
+                b <- false ? 1 : "x"
+                PrintLine(a.ToStr() + "|" + b.ToStr())
+                PrintLine((a is int).ToStr() + "," + (b is string).ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "1|x\ntrue,true\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-OP-006-N2",
+            FeatureIds = ["SYN-OP-006"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-OP-006:normal"],
+            SourceCode = """
+                a <- 5 ?? 9
+                b <- null ?? 9
+                PrintLine($"{a},{b}")
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "5,9\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-OP-006-S1",
+            FeatureIds = ["SYN-OP-006"],
+            ScenarioKind = ScenarioKind.SideEffect,
+            ScenarioIds = ["SYN-OP-006:single_eval_lhs"],
+            SourceCode = """
+                calls <- 0
+
+                func lhs() -> string {
+                    calls <- calls + 1
+                    return "v"
+                }
+
+                r <- lhs() ?? "fb"
+                PrintLine($"{r},{calls}")
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "v,1\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-OP-006-F1",
+            FeatureIds = ["SYN-OP-006"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-OP-006:falsy_non_null_preserved"],
+            SourceCode = """
+                a <- 0 ?? 5
+                b <- "" ?? "x"
+                c <- false ?? true
+                PrintLine($"{a}|{b}|{c}")
+                """,
+            ObservedGlobals = ["a", "c"],
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "0||false\n",
+                globals: new Dictionary<string, ObservedValue>
+                {
+                    ["a"] = ObservedValue.Int(0),
+                    ["c"] = ObservedValue.Bool(false)
+                })
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-OP-006-A1",
+            FeatureIds = ["SYN-OP-006"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-OP-006:left_associative"],
+            SourceCode = """
+                a <- null ?? null ?? 3
+                b <- 10 ?? null ?? 2
+                PrintLine($"{a},{b}")
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "3,10\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-OP-006-Y1",
+            FeatureIds = ["SYN-OP-006"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-OP-006:nullable_value_type"],
+            SourceCode = """
+                x:int? <- null
+                y <- x ?? 7
+                PrintLine(y.ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "7\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-OP-007-N2",
+            FeatureIds = ["SYN-OP-007"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-OP-007:normal"],
+            SourceCode = """
+                class User {
+                    public name:string
+
+                    func init(n:string) -> void {
+                        this.name <- n
+                    }
+
+                    public func greet(x:string) -> string {
+                        return "hi-" + x
+                    }
+                }
+
+                u <- User("ann")
+                a <- u.name
+                b <- u.greet("bob")
+                PrintLine($"{a},{b}")
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "ann,hi-bob\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-OP-007-S1",
+            FeatureIds = ["SYN-OP-007"],
+            ScenarioKind = ScenarioKind.SideEffect,
+            ScenarioIds = ["SYN-OP-007:single_eval_receiver"],
+            SourceCode = """
+                class User {
+                    public name:string
+
+                    func init(n:string) -> void {
+                        this.name <- n
+                    }
+                }
+
+                calls <- 0
+
+                func recv() -> User {
+                    calls <- calls + 1
+                    return User("a")
+                }
+
+                r <- recv()?.name
+                PrintLine($"{r},{calls}")
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "a,1\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-OP-007-E1",
+            FeatureIds = ["SYN-OP-007"],
+            ScenarioKind = ScenarioKind.Error,
+            ScenarioIds = ["SYN-OP-007:missing_member_negative"],
+            SourceCode = """
+                class User {
+                    public name:string
+
+                    func init(n:string) -> void {
+                        this.name <- n
+                    }
+                }
+
+                u <- User("ann")
+                x <- u.nope
+                PrintLine(x.ToStr())
+                """,
+            CommonExpectation = ModeExpectation.ExpectError(
+                stage: ExecutionStage.Execute,
+                errorCode: "ATTRIBUTE_ERROR",
+                messageContains: ["nope"]),
+            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
+            {
+                // 已知差异（MODE_SUPPORT 已知限制）：IL 在编译期报 INVALID_OPERATION_ERROR。
+                [ExecutionMode.Il] = ModeExpectation.ExpectError(
+                    stage: ExecutionStage.Compile,
+                    errorCode: "INVALID_OPERATION_ERROR",
+                    messageContains: ["nope"],
+                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
+            }
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-OP-007-E2",
+            FeatureIds = ["SYN-OP-007"],
+            ScenarioKind = ScenarioKind.Error,
+            ScenarioIds = ["SYN-OP-007:underscore_member_negative_syntax"],
+            SourceCode = """
+                class User {
+                    public name:string
+
+                    func init(n:string) -> void {
+                        this.name <- n
+                    }
+                }
+
+                u <- User("ann")
+                x <- u._x
+                PrintLine(x.ToStr())
+                """,
+            CommonExpectation = ModeExpectation.ExpectError(
+                stage: ExecutionStage.Execute,
+                errorCode: "ATTRIBUTE_ERROR",
+                messageContains: ["_x"]),
+            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
+            {
+                // 下划线成员并非语法错误：三模式都按「成员不存在」拒绝，IL 在编译期报不同错误码。
+                [ExecutionMode.Il] = ModeExpectation.ExpectError(
+                    stage: ExecutionStage.Compile,
+                    errorCode: "INVALID_OPERATION_ERROR",
+                    messageContains: ["_x"],
+                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
+            }
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-OP-008-N2",
+            FeatureIds = ["SYN-OP-008"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-OP-008:normal"],
+            SourceCode = """
+                arr <- [1, 2, 3]
+                d <- {"k": 10}
+                lst <- {4, 5}
+                a <- arr[0]
+                b <- d["k"]
+                c <- lst[1]
+                PrintLine($"{a},{b},{c}")
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "1,10,5\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-OP-008-E2",
+            FeatureIds = ["SYN-OP-008"],
+            ScenarioKind = ScenarioKind.Error,
+            ScenarioIds = ["SYN-OP-008:dict_missing_key_error"],
+            SourceCode = """
+                d <- {"a": 1}
+                x <- d["zzz"]
+                PrintLine(x.ToStr())
+                """,
+            CommonExpectation = ModeExpectation.ExpectError(
+                stage: ExecutionStage.Execute,
+                errorCode: "KEY_ERROR",
+                messageContains: ["zzz"])
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-OP-008-S1",
+            FeatureIds = ["SYN-OP-008"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-OP-008:string_tuple_index"],
+            SourceCode = """
+                s <- "hello"
+                c1 <- s[0]
+                c2 <- s[-1]
+                t <- (1, 2, 3)
+                tv <- t[0]
+                PrintLine($"{c1},{c2},{tv}")
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "h,o,1\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-OP-009-N2",
+            FeatureIds = ["SYN-OP-009"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-OP-009:normal"],
+            SourceCode = """
+                func twice(x:int) -> int {
+                    return x * 2
+                }
+
+                r <- 5 |> twice
+                PrintLine(r.ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "10\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-OP-009-C1",
+            FeatureIds = ["SYN-OP-009"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-OP-009:chained_left_assoc"],
+            SourceCode = """
+                func twice(x:int) -> int {
+                    return x * 2
+                }
+
+                func inc(x:int) -> int {
+                    return x + 1
+                }
+
+                r <- 5 |> twice |> inc |> twice
+                PrintLine(r.ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "22\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-OP-009-D1",
+            FeatureIds = ["SYN-OP-009"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-OP-009:func_ref_and_call_and_dot_chain"],
+            SourceCode = """
+                class Calc {
+                    public func twice(x:int) -> int {
+                        return x * 2
+                    }
+                }
+
+                func add(a:int, b:int) -> int {
+                    return a + b
+                }
+
+                c <- Calc()
+                a <- 5 |> c.twice
+                b <- 5 |> add(3)
+                PrintLine($"{a},{b}")
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "10,8\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-OP-009-E1",
+            FeatureIds = ["SYN-OP-009"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-OP-009:error_short_circuit_args"],
+            SourceCode = """
+                calls <- 0
+
+                func arg() -> int {
+                    calls <- calls + 1
+                    return 1
+                }
+
+                func bomb() -> int {
+                    x <- 1 / 0
+                    return x
+                }
+
+                func add(a:int, b:int) -> int {
+                    return a + b
+                }
+
+                n <- 0
+                try {
+                    r <- bomb() |> add(arg())
+                } catch (e) {
+                    n <- n + 1
+                }
+                PrintLine($"{n},{calls}")
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "1,0\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-OP-009-E2",
+            FeatureIds = ["SYN-OP-009"],
+            ScenarioKind = ScenarioKind.Error,
+            ScenarioIds = ["SYN-OP-009:invalid_target_negative_syntax"],
+            SourceCode = """
+                r <- 5 |> 3
+                PrintLine(r.ToStr())
+                """,
+            CommonExpectation = ModeExpectation.ExpectError(
+                stage: ExecutionStage.Parse,
+                errorCode: "SYNTAX_ERROR",
+                messageContains: ["管道右侧"])
+        },
     ];
 
     public static IEnumerable<object[]> CaseData() => ConformanceHarness.CaseRows(Cases);

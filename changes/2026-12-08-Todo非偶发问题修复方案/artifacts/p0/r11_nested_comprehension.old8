@@ -1,8 +1,0 @@
-// R11: 嵌套推导式作为投影表达式
-r <- [[y for y in [1, 2]] for x in [1, 2]]
-PrintLine(r.Length)
-PrintLine(r[0].Length)
-PrintLine(r[0][0])
-PrintLine(r[0][1])
-PrintLine(r[1][0])
-PrintLine(r[1][1])

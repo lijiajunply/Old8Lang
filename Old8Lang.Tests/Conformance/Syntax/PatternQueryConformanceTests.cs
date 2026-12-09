@@ -16,6 +16,7 @@ public class PatternQueryConformanceTests
         {
             CaseId = "SYN-PAT-001-N1",
             FeatureIds = ["SYN-PAT-001"],
+            ScenarioIds = ["SYN-PAT-001:normal", "SYN-PAT-001:guard_true_false"],
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
                 func bucket(v) -> string {
@@ -50,6 +51,7 @@ public class PatternQueryConformanceTests
         {
             CaseId = "SYN-PAT-002-N1",
             FeatureIds = ["SYN-PAT-002"],
+            ScenarioIds = ["SYN-PAT-002:normal", "SYN-PAT-002:empty_and_rest_list", "SYN-PAT-002:missing_object_member_no_match", "SYN-PAT-002:guard_with_structural_pattern"],
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
                 class Person {
@@ -89,6 +91,7 @@ public class PatternQueryConformanceTests
         {
             CaseId = "SYN-PAT-003-N1",
             FeatureIds = ["SYN-PAT-003"],
+            ScenarioIds = ["SYN-PAT-003:normal", "SYN-PAT-003:empty_source", "SYN-PAT-003:multi_for_and_filter", "SYN-PAT-003:nested_comprehension", "SYN-PAT-003:eager_side_effect_order"],
             ScenarioKind = ScenarioKind.SideEffect,
             SourceCode = """
                 nums <- [1, 2, 3, 4]
@@ -117,6 +120,7 @@ public class PatternQueryConformanceTests
         {
             CaseId = "SYN-PAT-004-N1",
             FeatureIds = ["SYN-PAT-004"],
+            ScenarioIds = ["SYN-PAT-004:normal", "SYN-PAT-004:repeatable_vs_single_shot_source", "SYN-PAT-004:late_binding_closure_writeback"],
             ScenarioKind = ScenarioKind.SideEffect,
             SourceCode = """
                 calls <- 0
@@ -163,6 +167,7 @@ public class PatternQueryConformanceTests
         {
             CaseId = "SYN-PAT-005-N1",
             FeatureIds = ["SYN-PAT-005"],
+            ScenarioIds = ["SYN-PAT-005:normal", "SYN-PAT-005:empty_source", "SYN-PAT-005:where_orderby_select", "SYN-PAT-005:group_by_and_into", "SYN-PAT-005:let_binding"],
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
                 nums <- {5, 1, 4, 2, 3}
@@ -201,6 +206,7 @@ public class PatternQueryConformanceTests
         {
             CaseId = "SYN-PAT-006-N1",
             FeatureIds = ["SYN-PAT-006"],
+            ScenarioIds = ["SYN-PAT-006:normal", "SYN-PAT-006:for_in_inside_generator", "SYN-PAT-006:early_break_finally_using_cleanup"],
             ScenarioKind = ScenarioKind.SideEffect,
             SourceCode = """
                 func genNumbers(n:int) {
@@ -240,7 +246,177 @@ public class PatternQueryConformanceTests
                 PrintLine($"{collected.Count()},{collected[2]},{inner.Length},{inner[3]},{partial.Count()},{trace.Count()},{trace[0]}")
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "3,30,4,22,1,1,fin\n")
-        }
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-PAT-001-N2",
+            FeatureIds = ["SYN-PAT-001"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-PAT-001:first_match_order"],
+            SourceCode = """
+                func f(v) -> string {
+                    return match v {
+                        case 1 -> "one"
+                        case n:int if n > 10 -> "big"
+                        case n:int -> "int"
+                        default -> "other"
+                    }
+                }
+                PrintLine(f(1) + "," + f(50) + "," + f(5))
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "one,big,int\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-PAT-002-N2",
+            FeatureIds = ["SYN-PAT-002"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-PAT-002:nested_patterns"],
+            SourceCode = """
+                r1 <- match [[1, 2], [3, 4]] {
+                    case [[a, b], [c, d]] -> a + b + c + d
+                    default -> -1
+                }
+                r2 <- match {"pts": [1, 2]} {
+                    case {pts: [a, b]} -> a * 10 + b
+                    default -> -2
+                }
+                PrintLine($"{r1},{r2}")
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "10,12\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-PAT-004-N2",
+            FeatureIds = ["SYN-PAT-004"],
+            ScenarioKind = ScenarioKind.SideEffect,
+            ScenarioIds = ["SYN-PAT-004:zero_pull_on_creation"],
+            SourceCode = """
+                calls <- 0
+                func tick() { calls <- calls + 1; return true }
+                seq <- (x for x in [1, 2, 3] if tick())
+                c0 <- calls
+                n <- ToList(seq).Length
+                c1 <- calls
+                PrintLine($"{c0},{n},{c1}")
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "0,3,3\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-PAT-004-N3",
+            FeatureIds = ["SYN-PAT-004"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-PAT-004:nested_and_generator_source"],
+            SourceCode = """
+                inner <- [x for x in [1, 2, 3]]
+                seq <- (y * 10 for y in inner if y > 1)
+                func gen() { yield 1; yield 2; yield 3 }
+                seq2 <- (x * 2 for x in gen() if x > 1)
+                r <- ToList(seq2)
+                PrintLine(ToList(seq)[0].ToStr() + "," + inner.Count().ToStr() + "," + r.Length.ToStr() + "," + r[0].ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "20,3,2,4\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-PAT-004-D1",
+            FeatureIds = ["SYN-PAT-004"],
+            ScenarioKind = ScenarioKind.SideEffect,
+            ScenarioIds = ["SYN-PAT-004:early_exit_cleanup"],
+            SourceCode = """
+                trace <- {}
+                func src() {
+                    try {
+                        yield 1
+                        yield 2
+                        yield 3
+                    } finally {
+                        trace.Add("fin")
+                    }
+                }
+                seq <- (x for x in src())
+                for v in seq {
+                    if v == 2 { break }
+                }
+                PrintLine(trace.Count().ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "1\n"),
+            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
+            {
+                // 解释器在惰性推导式提前退出时不执行来源生成器的 finally。
+                [ExecutionMode.Interpreter] = ModeExpectation.Success(
+                    stdout: "0\n",
+                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
+            }
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-PAT-005-N2",
+            FeatureIds = ["SYN-PAT-005"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-PAT-005:join_and_group_join"],
+            SourceCode = """
+                r <- from a in {1, 2, 3}
+                     join b in {1, 2, 3, 4} on a == b % 2 into g
+                     select a * 10 + g.Length
+                joined <- from c in {1, 2, 3}
+                          join i in {1, 1, 2, 2, 2, 3} on c == i
+                          select c
+                PrintLine(joined.Count().ToStr() + "," + r.Count().ToStr() + "," + r[0].ToStr() + "," + r[1].ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "6,3,12,20\n"),
+            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
+            {
+                // IL 的 group join 分组对象不暴露 Length/Count 成员（编译期检查）。
+                [ExecutionMode.Il] = ModeExpectation.ExpectError(
+                    stage: ExecutionStage.Compile,
+                    errorCode: "INVALID_OPERATION_ERROR",
+                    messageContains: ["Length"],
+                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
+            }
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-PAT-006-N2",
+            FeatureIds = ["SYN-PAT-006"],
+            ScenarioKind = ScenarioKind.SideEffect,
+            ScenarioIds = ["SYN-PAT-006:lazy_step_by_step"],
+            SourceCode = """
+                trace <- {}
+                func g() {
+                    trace.Add("a")
+                    yield 1
+                    trace.Add("b")
+                    yield 2
+                    trace.Add("c")
+                    yield 3
+                }
+                for v in g() {
+                    if v == 2 { break }
+                }
+                PrintLine(trace.Count().ToStr() + "," + trace[1])
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "2,b\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-PAT-006-E1",
+            FeatureIds = ["SYN-PAT-006"],
+            ScenarioKind = ScenarioKind.Error,
+            ScenarioIds = ["SYN-PAT-006:single_consumption"],
+            SourceCode = """
+                func g() { yield 1; yield 2 }
+                it <- g()
+                a <- ToList(it).Length
+                b <- ToList(it)
+                PrintLine($"{a},{b.Length}")
+                """,
+            CommonExpectation = ModeExpectation.ExpectError(
+                stage: ExecutionStage.Execute,
+                errorCode: "INVALID_OPERATION_ERROR",
+                messageContains: ["单次来源"])
+        },
     ];
 
     public static IEnumerable<object[]> CaseData() => ConformanceHarness.CaseRows(Cases);

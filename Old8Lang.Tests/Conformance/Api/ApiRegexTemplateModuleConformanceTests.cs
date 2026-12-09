@@ -10,6 +10,9 @@ namespace Old8Lang.Tests.Conformance.Api;
 [Trait("Phase", "P3Api")]
 public class ApiRegexTemplateModuleConformanceTests
 {
+    private static string[] Dims(int[] numbers, string dimension) =>
+        [.. numbers.Select(n => $"API-MOD-{n:000}:{dimension}")];
+
     public static IReadOnlyList<ConformanceCase> Cases { get; } =
     [
         new ConformanceCase
@@ -30,6 +33,58 @@ public class ApiRegexTemplateModuleConformanceTests
         },
         new ConformanceCase
         {
+            CaseId = "API-MOD-REGEX002-N1",
+            ApiIds = ["API-MOD-140", "API-MOD-141", "API-MOD-142", "API-MOD-143"],
+            ScenarioIds = Dims([140, 141, 142, 143], "import_alias_and_selective"),
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                import Regex as R
+                import { RegexIsMatch } from Regex
+                PrintLine("is=" + R.RegexIsMatch("abc123", "^[a-z]+[0-9]+$").ToStr())
+                PrintLine("one=" + R.RegexMatch("abc123", "[0-9]+"))
+                PrintLine("all=" + R.RegexMatches("a1b2", "[0-9]").Length.ToStr())
+                PrintLine("rep=" + R.RegexReplace("a1b2", "[0-9]", "#"))
+                PrintLine("isic=" + R.RegexIsMatch("ABC", "^[a-z]+$", true).ToStr())
+                PrintLine("sel=" + RegexIsMatch("abc", "b").ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "is=true\none=123\nall=2\nrep=a#b#\nisic=true\nsel=true\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-MOD-REGEX003-N1",
+            ApiIds = ["API-MOD-140", "API-MOD-141", "API-MOD-142", "API-MOD-143"],
+            ScenarioIds = Dims([140, 141, 142, 143], "boundary"),
+            ScenarioKind = ScenarioKind.Boundary,
+            SourceCode = """
+                import Regex
+                PrintLine("isnm=" + Regex.RegexIsMatch("abc", "z").ToStr())
+                PrintLine("onenm=[" + Regex.RegexMatch("abc", "z") + "]")
+                PrintLine("allnm=" + Regex.RegexMatches("abc", "z").Length.ToStr())
+                PrintLine("repnm=[" + Regex.RegexReplace("abc", "z", "-") + "]")
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "isnm=false\nonenm=[]\nallnm=0\nrepnm=[abc]\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-MOD-REGEX004-N1",
+            ApiIds = ["API-MOD-140", "API-MOD-141", "API-MOD-142", "API-MOD-143"],
+            ScenarioIds = Dims([140, 141, 142, 143], "invalid_args_negative"),
+            ScenarioKind = ScenarioKind.Error,
+            SourceCode = """
+                import Regex
+                n <- 0
+                try { Regex.RegexIsMatch() } catch (x) { n <- n + 1 }
+                try { Regex.RegexMatch() } catch (x) { n <- n + 1 }
+                try { Regex.RegexMatches() } catch (x) { n <- n + 1 }
+                try { Regex.RegexReplace() } catch (x) { n <- n + 1 }
+                PrintLine("arity=" + n.ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "arity=4\n")
+        },
+        new ConformanceCase
+        {
             CaseId = "API-MOD-TEMPLATE001-N1",
             ApiIds = ["API-MOD-148", "API-MOD-149"],
             ScenarioKind = ScenarioKind.Normal,
@@ -39,6 +94,36 @@ public class ApiRegexTemplateModuleConformanceTests
                 PrintLine("conf=" + TemplateEngine.RenderConfig("k=v"))
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "html=plain\nconf=k=v\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-MOD-TEMPLATE002-N1",
+            ApiIds = ["API-MOD-148", "API-MOD-149"],
+            ScenarioIds = Dims([148, 149], "import_alias_and_selective"),
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                import TemplateEngine as TE
+                import { RenderHtml } from TemplateEngine
+                PrintLine("html=" + TE.RenderHtml("plain"))
+                PrintLine("conf=" + TE.RenderConfig("k=v"))
+                PrintLine("sel=" + RenderHtml("x"))
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "html=plain\nconf=k=v\nsel=x\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-MOD-TEMPLATE003-N1",
+            ApiIds = ["API-MOD-148", "API-MOD-149"],
+            ScenarioIds = Dims([148, 149], "invalid_args_negative"),
+            ScenarioKind = ScenarioKind.Error,
+            SourceCode = """
+                import TemplateEngine
+                n <- 0
+                try { TemplateEngine.RenderHtml() } catch (x) { n <- n + 1 }
+                try { TemplateEngine.RenderConfig() } catch (x) { n <- n + 1 }
+                PrintLine("arity=" + n.ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "arity=2\n")
         }
     ];
 

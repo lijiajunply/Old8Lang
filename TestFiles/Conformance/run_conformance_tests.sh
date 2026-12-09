@@ -24,4 +24,8 @@ if [ -z "$APP_DLL" ] || [ ! -f "$APP_DLL" ]; then
     exit 1
 fi
 
-exec python3 "$SCRIPT_DIR/run_conformance_tests.py" --manifest "$SCRIPT_DIR/manifest.json" --app "$APP_DLL"
+exec python3 "$SCRIPT_DIR/run_conformance_tests.py" \
+    --manifest "$SCRIPT_DIR/manifest.json" \
+    --app "$APP_DLL" \
+    --stage-vectors "$SCRIPT_DIR/stage-vectors.json" \
+    --self-test

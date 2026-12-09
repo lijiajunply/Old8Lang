@@ -38,6 +38,48 @@ public class ApiValueInstancesConformanceTests
         },
         new ConformanceCase
         {
+            CaseId = "API-INS-C002-N1",
+            ApiIds = ["API-INS-261", "API-INS-262", "API-INS-263", "API-INS-264", "API-INS-265",
+                "API-INS-266", "API-INS-267", "API-INS-268", "API-INS-269", "API-INS-270",
+                "API-INS-271", "API-INS-272", "API-INS-273", "API-INS-274"],
+            ScenarioKind = ScenarioKind.Boundary,
+            SourceCode = """
+                PrintLine("upperZ=" + 'z'.ToUpper() + "|lowerA=" + 'A'.ToLower())
+                PrintLine("digit0=" + '0'.IsDigit().ToStr() + "|digit9=" + '9'.IsDigit().ToStr())
+                PrintLine("letterAZ=" + 'A'.IsLetter().ToStr() + "," + 'z'.IsLetter().ToStr())
+                PrintLine("flags=" + 'Z'.IsUpper().ToStr() + "," + 'z'.IsLower().ToStr())
+                PrintLine("lodd=" + '0'.IsLetterOrDigit().ToStr())
+                PrintLine("punctDot=" + '.'.IsPunctuation().ToStr() + "|symbolDollar=" + '$'.IsSymbol().ToStr())
+                PrintLine("controlTab=" + '\t'.IsControl().ToStr())
+                PrintLine("int0=" + '0'.ToInt().ToStr() + "|intMax=" + '~'.ToInt().ToStr())
+                PrintLine("numericA=" + 'A'.GetNumericValue().ToStr())
+                PrintLine("cmpeq=" + 'a'.CompareTo('a').ToStr())
+                PrintLine("cmpmin=" + 'A'.CompareTo('Z').ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "upperZ=Z|lowerA=a\ndigit0=true|digit9=true\nletterAZ=true,true\nflags=true,true\nlodd=true\npunctDot=true|symbolDollar=true\ncontrolTab=true\nint0=48|intMax=126\nnumericA=-1\ncmpeq=0\ncmpmin=-25\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-INS-C003-N1",
+            ApiIds = ["API-INS-261", "API-INS-262", "API-INS-263", "API-INS-264", "API-INS-265",
+                "API-INS-266", "API-INS-267", "API-INS-268", "API-INS-269", "API-INS-270",
+                "API-INS-271", "API-INS-272", "API-INS-273", "API-INS-274"],
+            ScenarioKind = ScenarioKind.SideEffect,
+            SourceCode = """
+                c <- 'a'
+                u <- c.ToUpper()
+                d <- c.IsDigit()
+                n <- c.ToInt()
+                PrintLine("origin=" + c + "|upper=" + u + "|digit=" + d.ToStr() + "|int=" + n.ToStr())
+                PrintLine("types=" + TypeOf(c).ToStr() + "," + TypeOf(u).ToStr() + "," + TypeOf(d).ToStr() + "," + TypeOf(n).ToStr())
+                PrintLine("cmpType=" + TypeOf(c.CompareTo('b')).ToStr() + "|numType=" + TypeOf(c.GetNumericValue()).ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "origin=a|upper=A|digit=false|int=97\ntypes=Char,Char,Bool,Int\ncmpType=Int|numType=Double\n")
+        },
+        new ConformanceCase
+        {
             CaseId = "API-INS-V001-N1",
             ApiIds = ["API-INS-284", "API-INS-285", "API-INS-286", "API-INS-287", "API-INS-288",
                 "API-INS-289", "API-INS-290", "API-INS-291", "API-INS-292", "API-INS-293"],
@@ -57,7 +99,115 @@ public class ApiValueInstancesConformanceTests
         },
         new ConformanceCase
         {
-            CaseId = "API-INS-T001-N1",
+            CaseId = "API-INS-V002-N1",
+            ApiIds = ["API-INS-284", "API-INS-285", "API-INS-286", "API-INS-287", "API-INS-288",
+                "API-INS-289", "API-INS-290", "API-INS-291", "API-INS-292", "API-INS-293"],
+            ScenarioKind = ScenarioKind.Boundary,
+            SourceCode = """
+                PrintLine("zero=int:" + (0).ToStr() + ",bool:" + (0).ToBool().ToStr() + ",neg:" + (-1).ToBool().ToStr() + ",two:" + (2).ToBool().ToStr())
+                PrintLine("char65=" + (65).ToChar().ToStr())
+                PrintLine("char255=" + (255).ToChar().ToStr())
+                PrintLine("hashneg=" + (-42).ToHash().ToStr())
+                PrintLine("equalcross=" + (1).Equal(1.0).ToStr())
+                PrintLine("sqrt0=" + (0).Sqrt().ToStr() + "|sqrt1=" + (1).Sqrt().ToStr() + "|sqrtbig=" + (1000000).Sqrt().ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "zero=int:0,bool:false,neg:true,two:true\nchar65=A\nchar255=ÿ\nhashneg=-42\nequalcross=true\nsqrt0=0|sqrt1=1|sqrtbig=1000\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-INS-V003-N1",
+            ApiIds = ["API-INS-284", "API-INS-285", "API-INS-286", "API-INS-287", "API-INS-288",
+                "API-INS-289", "API-INS-290", "API-INS-291", "API-INS-292", "API-INS-293"],
+            ScenarioKind = ScenarioKind.SideEffect,
+            SourceCode = """
+                x <- 42
+                y <- x.ToInt()
+                d <- x.ToDouble()
+                b <- x.ToBool()
+                s <- x.ToStr()
+                t <- x.ToType()
+                e <- x.Equal(42)
+                h1 <- x.ToHash()
+                h2 <- x.ToHash()
+                PrintLine("orig=" + x.ToStr() + "|int=" + y.ToStr() + "|double=" + d.ToStr() + "|bool=" + b.ToStr() + "|str=" + s + "|type=" + t.ToStr())
+                PrintLine("types=" + TypeOf(d).ToStr() + "," + TypeOf(b).ToStr() + "," + TypeOf(s).ToStr() + "," + TypeOf(t).ToStr() + "," + TypeOf(e).ToStr())
+                PrintLine("eq=" + e.ToStr() + "|hashStable=" + (h1 == h2).ToStr())
+                """,
+            ObservedGlobals = ["x"],
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "orig=42|int=42|double=42|bool=true|str=42|type=Int\ntypes=Double,Bool,String,Type,Bool\neq=true|hashStable=true\n",
+                globals: new Dictionary<string, ObservedValue>
+                {
+                    ["x"] = ObservedValue.Int(42)
+                })
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-INS-V004-N1",
+            ApiIds = ["API-INS-284"],
+            ScenarioKind = ScenarioKind.SideEffect,
+            KnownDefectLink = "changes/Todo.md",
+            SourceCode = """
+                PrintLine("intType=" + TypeOf((42).ToInt()).ToStr())
+                """,
+            // ToInt 的返回类型属于契约；VM 泄漏 CLR Int64，与 MODE_SUPPORT §类型名统一 的说明不符。
+            CommonExpectation = ModeExpectation.Success(stdout: "intType=Int\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-INS-V005-N1",
+            ApiIds = ["API-INS-287"],
+            ScenarioKind = ScenarioKind.Error,
+            ScenarioIds = ["API-INS-287:empty_or_null_negative"],
+            KnownDefectLink = "changes/Todo.md",
+            SourceCode = """
+                PrintLine((-1).ToChar().ToStr())
+                """,
+            CommonExpectation = ModeExpectation.ExpectError(
+                stage: ExecutionStage.Execute,
+                errorCode: "INVALID_OPERATION_ERROR",
+                exceptionTypeName: "InvalidOperationError",
+                messageContains: ["out of valid character range"]),
+            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
+            {
+                // IL 把原生调用的参数异常统一包装为 RUNTIME_ERROR/Old8Exception，消息保留 .NET 原文。
+                [ExecutionMode.Il] = ModeExpectation.ExpectError(
+                    stage: ExecutionStage.Execute,
+                    errorCode: "RUNTIME_ERROR",
+                    exceptionTypeName: "Old8Exception",
+                    messageContains: ["out of valid character range"],
+                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
+            }
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-INS-V006-N1",
+            ApiIds = ["API-INS-292", "API-INS-293"],
+            ScenarioKind = ScenarioKind.Error,
+            ScenarioIds = ["API-INS-292:empty_or_null_negative", "API-INS-293:empty_or_null_negative"],
+            KnownDefectLink = "changes/Todo.md",
+            SourceCode = """
+                PrintLine((-4).Sqrt().ToStr())
+                """,
+            CommonExpectation = ModeExpectation.ExpectError(
+                stage: ExecutionStage.Execute,
+                errorCode: "INVALID_OPERATION_ERROR",
+                exceptionTypeName: "InvalidOperationError",
+                messageContains: ["平方根函数的参数必须是非负数"]),
+            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
+            {
+                [ExecutionMode.Il] = ModeExpectation.ExpectError(
+                    stage: ExecutionStage.Execute,
+                    errorCode: "RUNTIME_ERROR",
+                    exceptionTypeName: "Old8Exception",
+                    messageContains: ["平方根函数的参数必须是非负数"],
+                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
+            }
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-INS-VAL001-N1",
             ApiIds = ["API-INS-275", "API-INS-276", "API-INS-277", "API-INS-278", "API-INS-279",
                 "API-INS-280", "API-INS-281", "API-INS-282", "API-INS-283"],
             ScenarioKind = ScenarioKind.Normal,
@@ -82,10 +232,74 @@ public class ApiValueInstancesConformanceTests
         },
         new ConformanceCase
         {
+            CaseId = "API-INS-TV002-N1",
+            ApiIds = ["API-INS-275", "API-INS-276", "API-INS-277", "API-INS-278", "API-INS-279",
+                "API-INS-280", "API-INS-281", "API-INS-282", "API-INS-283"],
+            ScenarioKind = ScenarioKind.Boundary,
+            SourceCode = """
+                class Foo {
+                    public x:int <- 1
+                    public func bar() -> int { return this.x + 1 }
+                }
+                f <- Foo()
+                t <- TypeOf(f)
+                PrintLine("methods=" + t.GetMethodNames().Join(",") + "|fields=" + t.GetFieldNames().Join(","))
+                PrintLine("base=" + t.GetBaseType().ToStr() + "|interfaces=" + t.GetInterfaces().Count().ToStr())
+                PrintLine("class=" + t.IsClass().ToStr() + "|interface=" + t.IsInterface().ToStr() + "|generic=" + t.IsGeneric().ToStr())
+                PrintLine("assignSelf=" + t.IsAssignableFrom(t).ToStr())
+                PrintLine("prim=" + TypeOf(42).IsPrimitive().ToStr() + "," + TypeOf("s").IsPrimitive().ToStr() + "," + TypeOf(true).IsPrimitive().ToStr() + "," + TypeOf('c').IsPrimitive().ToStr())
+                PrintLine("listFlags=" + TypeOf([1, 2]).IsClass().ToStr() + "," + TypeOf([1, 2]).IsGeneric().ToStr())
+                PrintLine("strBase=" + TypeOf("s").GetBaseType().ToStr() + "|strIfaces=" + TypeOf("s").GetInterfaces().Count().ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "methods=bar|fields=x\nbase=null|interfaces=0\nclass=true|interface=false|generic=false\nassignSelf=true\nprim=true,true,true,true\nlistFlags=false,false\nstrBase=null|strIfaces=0\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-INS-TV003-N1",
+            ApiIds = ["API-INS-275", "API-INS-276", "API-INS-277", "API-INS-278", "API-INS-279",
+                "API-INS-280", "API-INS-281", "API-INS-282", "API-INS-283"],
+            ScenarioKind = ScenarioKind.SideEffect,
+            SourceCode = """
+                class Foo {
+                    public x:int <- 1
+                    public func bar() -> int { return this.x + 1 }
+                }
+                t <- TypeOf(Foo())
+                m <- t.GetMethodNames()
+                f <- t.GetFieldNames()
+                b <- t.GetBaseType()
+                i <- t.GetInterfaces()
+                PrintLine("types=" + TypeOf(m).ToStr() + "," + TypeOf(f).ToStr() + "," + TypeOf(b).ToStr() + "," + TypeOf(i).ToStr())
+                PrintLine("bools=" + TypeOf(t.IsClass()).ToStr() + "," + TypeOf(t.IsGeneric()).ToStr() + "," + TypeOf(t.IsAssignableFrom(t)).ToStr())
+                t2 <- TypeOf(Foo())
+                PrintLine("same=" + (t == t2).ToStr() + "|names=" + t.GetMethodNames().Join(","))
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "types=List,List,Null,List\nbools=Bool,Bool,Bool\nsame=true|names=bar\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-INS-TV004-N1",
+            ApiIds = ["API-INS-283"],
+            ScenarioKind = ScenarioKind.Error,
+            ScenarioIds = ["API-INS-283:empty_or_null_negative"],
+            KnownDefectLink = "changes/Todo.md",
+            SourceCode = """
+                PrintLine(TypeOf(42).IsAssignableFrom(42).ToStr())
+                """,
+            CommonExpectation = ModeExpectation.ExpectError(
+                stage: ExecutionStage.Execute,
+                errorCode: "INVALID_OPERATION_ERROR",
+                exceptionTypeName: "InvalidOperationError",
+                messageContains: ["必须是 TypeLangValue"])
+        },
+        new ConformanceCase
+        {
             CaseId = "API-LCK-001-N1",
             ApiIds = ["API-LCK-001", "API-LCK-002", "API-LCK-003", "API-LCK-004", "API-LCK-005",
                 "API-LCK-006", "API-LCK-007"],
-            ScenarioKind = ScenarioKind.SideEffect,
+            ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
                 lv <- Lock(10)
                 PrintLine("value=" + lv.Value.ToStr())
@@ -103,6 +317,91 @@ public class ApiValueInstancesConformanceTests
                 """,
             CommonExpectation = ModeExpectation.Success(
                 stdout: "value=10\nget=10\nset=20\nupdate=25\ninc=26\ndec=25\nadd=35\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-LCK-002-N1",
+            ApiIds = ["API-LCK-004"],
+            ScenarioKind = ScenarioKind.Error,
+            ScenarioIds = ["API-LCK-004:type_error_negative"],
+            SourceCode = """
+                lx <- lock(1)
+                lx.Update(42)
+                PrintLine("unreachable")
+                """,
+            CommonExpectation = ModeExpectation.ExpectError(
+                stage: ExecutionStage.Execute,
+                errorCode: "TYPE_ERROR",
+                exceptionTypeName: "TypeError",
+                messageContains: ["类型不匹配"])
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-LCK-003-N1",
+            ApiIds = ["API-LCK-005"],
+            ScenarioKind = ScenarioKind.Error,
+            ScenarioIds = ["API-LCK-005:type_error_negative"],
+            SourceCode = """
+                lx <- lock("abc")
+                lx.Increment()
+                PrintLine("unreachable")
+                """,
+            CommonExpectation = ModeExpectation.ExpectError(
+                stage: ExecutionStage.Execute,
+                errorCode: "TYPE_ERROR",
+                exceptionTypeName: "TypeError",
+                messageContains: ["类型不匹配"])
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-LCK-004-N1",
+            ApiIds = ["API-LCK-006"],
+            ScenarioKind = ScenarioKind.Error,
+            ScenarioIds = ["API-LCK-006:type_error_negative"],
+            SourceCode = """
+                lx <- lock("abc")
+                lx.Decrement()
+                PrintLine("unreachable")
+                """,
+            CommonExpectation = ModeExpectation.ExpectError(
+                stage: ExecutionStage.Execute,
+                errorCode: "TYPE_ERROR",
+                exceptionTypeName: "TypeError",
+                messageContains: ["类型不匹配"])
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-LCK-005-N1",
+            ApiIds = ["API-LCK-001", "API-LCK-002", "API-LCK-003", "API-LCK-004", "API-LCK-005",
+                "API-LCK-006", "API-LCK-007"],
+            ScenarioKind = ScenarioKind.SideEffect,
+            ScenarioIds =
+            [
+                "API-LCK-001:lock_usable_after_callback_exception", "API-LCK-002:lock_usable_after_callback_exception",
+                "API-LCK-003:lock_usable_after_callback_exception", "API-LCK-004:lock_usable_after_callback_exception",
+                "API-LCK-005:lock_usable_after_callback_exception", "API-LCK-006:lock_usable_after_callback_exception",
+                "API-LCK-007:lock_usable_after_callback_exception"
+            ],
+            SourceCode = """
+                func fail(x) {
+                    throw "boom"
+                }
+                lx <- lock(5)
+                try {
+                    lx.Update(fail)
+                } catch (e) {
+                    PrintLine("caught")
+                }
+                PrintLine("after=" + lx.Get().ToStr())
+                lx.Set(7)
+                PrintLine("set=" + lx.Value.ToStr())
+                PrintLine("inc=" + lx.Increment().ToStr())
+                PrintLine("dec=" + lx.Decrement().ToStr())
+                PrintLine("add=" + lx.Add(3).ToStr())
+                PrintLine("upd=" + lx.Update((x) -> x * 2).ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "caught\nafter=5\nset=7\ninc=8\ndec=7\nadd=10\nupd=20\n")
         }
     ];
 

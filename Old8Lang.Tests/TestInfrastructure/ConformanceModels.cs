@@ -25,7 +25,8 @@ public enum ExecutionStage
     Compile,
     Execute,
     Observe,
-    Cleanup
+    Cleanup,
+    Unknown
 }
 
 /// <summary>
@@ -419,6 +420,19 @@ public sealed record ModeExpectation
 }
 
 /// <summary>
+/// 逻辑用例的最终结果分类。KnownFailure 只表示产品缺陷已按正确契约复现，不计入通过。
+/// </summary>
+public enum ConformanceOutcome
+{
+    Passed,
+    Failed,
+    KnownFailure,
+    KnownDefectRecovered,
+    SkippedEnvironment,
+    Blocked
+}
+
+/// <summary>
 /// 一份逻辑契约测试用例定义。
 /// </summary>
 public sealed record ConformanceCase
@@ -427,6 +441,12 @@ public sealed record ConformanceCase
     public IReadOnlyList<string> FeatureIds { get; init; } = [];
     public IReadOnlyList<string> ApiIds { get; init; } = [];
     public required ScenarioKind ScenarioKind { get; init; }
+
+    /// <summary>
+    /// 显式覆盖的场景 ID（格式 <c>{入口 ID}:{维度名}</c>，维度名取自清单 applicableDimensions）。
+    /// 未显式声明时按 ScenarioKind 推导常用维度，推导不到的维度必须显式补充。
+    /// </summary>
+    public IReadOnlyList<string> ScenarioIds { get; init; } = [];
     public required string SourceCode { get; init; }
     public string FileName { get; init; } = "case.old8";
     public IReadOnlyDictionary<string, string> SupportFiles { get; init; } = new Dictionary<string, string>();
@@ -473,6 +493,49 @@ public sealed record ConformanceCase
         IncludeVmRoundTrip
             ? [ExecutionMode.Interpreter, ExecutionMode.Il, ExecutionMode.Vm, ExecutionMode.VmRoundTrip]
             : [ExecutionMode.Interpreter, ExecutionMode.Il, ExecutionMode.Vm];
+
+    /// <summary>
+    /// 解析用例覆盖的场景 ID：显式声明优先，否则按 ScenarioKind 推导常用维度。
+    /// </summary>
+    public IReadOnlyList<string> ResolveScenarioIds()
+    {
+        if (ScenarioIds.Count > 0)
+        {
+            return ScenarioIds;
+        }
+
+        List<string> ids = [];
+        foreach (var entryId in FeatureIds.Concat(ApiIds))
+        {
+            switch (ScenarioKind)
+            {
+                case ScenarioKind.Normal:
+                    ids.Add($"{entryId}:normal");
+                    break;
+                case ScenarioKind.Boundary:
+                    ids.Add($"{entryId}:boundary");
+                    break;
+                case ScenarioKind.SideEffect:
+                    ids.Add($"{entryId}:side_effect");
+                    ids.Add($"{entryId}:return_value_and_side_effect");
+                    break;
+                case ScenarioKind.Error:
+                    ids.Add($"{entryId}:error");
+                    break;
+                case ScenarioKind.Difference:
+                    ids.Add($"{entryId}:difference");
+                    break;
+                case ScenarioKind.Unsupported:
+                    ids.Add($"{entryId}:unsupported");
+                    break;
+                case ScenarioKind.Environment:
+                    ids.Add($"{entryId}:environment");
+                    break;
+            }
+        }
+
+        return ids;
+    }
 }
 
 /// <summary>
@@ -531,10 +594,21 @@ public sealed record ConformanceReport
     public IReadOnlyList<string> MissingEnvironmentDependencies { get; init; } = [];
     public bool IsSkippedEnvironment => MissingEnvironmentDependencies.Count > 0;
     public bool IsKnownFailure => !string.IsNullOrWhiteSpace(Case.KnownDefectLink) && !RawPassed;
+    public bool IsKnownDefectRecovered => !string.IsNullOrWhiteSpace(Case.KnownDefectLink) && RawPassed;
     public bool RawPassed =>
         !IsSkippedEnvironment &&
         ModeResults.All(r => r.Passed) &&
         Discrepancies.Count == 0;
+
+    /// <summary>
+    /// 最终结果分类：产品缺陷按 KnownFailure/KnownDefectRecovered 单列，绝不折算为通过。
+    /// </summary>
+    public ConformanceOutcome Outcome =>
+        IsSkippedEnvironment ? ConformanceOutcome.SkippedEnvironment
+        : IsKnownDefectRecovered ? ConformanceOutcome.KnownDefectRecovered
+        : IsKnownFailure ? ConformanceOutcome.KnownFailure
+        : RawPassed ? ConformanceOutcome.Passed
+        : ConformanceOutcome.Failed;
 
     /// <summary>
     /// 生成面向诊断的完整跨模式报告，列出全部模式的状态、预期、实际与差异。
@@ -543,7 +617,7 @@ public sealed record ConformanceReport
     {
         var sb = new StringBuilder();
         sb.AppendLine($"=== Conformance Report: {Case.CaseId} ===");
-        sb.AppendLine($"Scenario: {Case.ScenarioKind} | Policy: {Case.Policy} | Isolation: {Case.IsolationLevel}");
+        sb.AppendLine($"Scenario: {Case.ScenarioKind} | Policy: {Case.Policy} | Isolation: {Case.IsolationLevel} | Outcome: {Outcome}");
         if (Case.FeatureIds.Count > 0)
         {
             sb.AppendLine($"Features: {string.Join(", ", Case.FeatureIds)}");
@@ -551,6 +625,11 @@ public sealed record ConformanceReport
         if (Case.ApiIds.Count > 0)
         {
             sb.AppendLine($"APIs: {string.Join(", ", Case.ApiIds)}");
+        }
+        var scenarioIds = Case.ResolveScenarioIds();
+        if (scenarioIds.Count > 0)
+        {
+            sb.AppendLine($"Scenarios: {string.Join(", ", scenarioIds)}");
         }
         if (Case.Seed is { } seed)
         {

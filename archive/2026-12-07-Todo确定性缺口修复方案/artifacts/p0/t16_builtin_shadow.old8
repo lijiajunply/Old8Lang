@@ -1,7 +1,0 @@
-// T16: 用户函数与内置名 double 重名
-func double(x:int) -> int {
-    return x * 2
-}
-
-PrintLine(double(5))
-PrintLine(5 |> double)

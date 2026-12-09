@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "description": "Python CLI runner 与 C# 文件桥接共用的阶段契约向量；任何一端判定不一致或为 Unknown 都必须失败。",
+  "vectors": [
+    {
+      "id": "SV-PARSE-ERROR",
+      "mode": "Interpreter",
+      "source": "x <- (1 + \n",
+      "expectFailure": true,
+      "expectedStage": "Parse",
+      "expectedErrorCode": "SYNTAX_ERROR",
+      "expectedExceptionType": "SyntaxError",
+      "expectedLine": 1
+    },
+    {
+      "id": "SV-IL-COMPILE-ERROR",
+      "mode": "Il",
+      "source": "x <- missing_symbol_98765\nPrintLine(x)\n",
+      "expectFailure": true,
+      "expectedStage": "Compile",
+      "expectedExceptionType": "CompilerException",
+      "messageContains": "missing_symbol_98765"
+    },
+    {
+      "id": "SV-VM-RUNTIME-ERROR",
+      "mode": "Vm",
+      "source": "x <- 1\nPrintLine(missing_symbol_98765)\n",
+      "expectFailure": true,
+      "expectedStage": "Execute",
+      "expectedErrorCode": "NAME_ERROR",
+      "expectedExceptionType": "NameError",
+      "expectedLine": 2
+    },
+    {
+      "id": "SV-INTERPRETER-RUNTIME-ERROR",
+      "mode": "Interpreter",
+      "source": "x <- 1\ny <- x / 0\nPrintLine(y)\n",
+      "expectFailure": true,
+      "expectedStage": "Execute",
+      "expectedErrorCode": "ZERO_DIVISION_ERROR"
+    },
+    {
+      "id": "SV-INTERPRETER-SUCCESS",
+      "mode": "Interpreter",
+      "source": "PrintLine(\"ok\")\n",
+      "expectFailure": false,
+      "expectedStage": "Execute"
+    },
+    {
+      "id": "SV-IL-SUCCESS",
+      "mode": "Il",
+      "source": "func add(a:int, b:int) -> int { return a + b }\nPrintLine(add(1, 2))\n",
+      "expectFailure": false,
+      "expectedStage": "Execute"
+    }
+  ]
+}

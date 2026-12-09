@@ -16,6 +16,7 @@ public class ClassesConformanceTests
         {
             CaseId = "SYN-OOP-001-N1",
             FeatureIds = ["SYN-OOP-001"],
+            ScenarioIds = ["SYN-OOP-001:normal", "SYN-OOP-001:public_private_static", "SYN-OOP-001:instance_collection_field_isolation"],
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
                 class Counter {
@@ -51,6 +52,7 @@ public class ClassesConformanceTests
         {
             CaseId = "SYN-OOP-001-E1",
             FeatureIds = ["SYN-OOP-001"],
+            ScenarioIds = ["SYN-OOP-001:undeclared_field_negative"],
             ScenarioKind = ScenarioKind.Error,
             SourceCode = """
                 class Box {
@@ -79,6 +81,7 @@ public class ClassesConformanceTests
         {
             CaseId = "SYN-OOP-001-E2",
             FeatureIds = ["SYN-OOP-001"],
+            ScenarioIds = ["SYN-OOP-001:private_access_negative"],
             ScenarioKind = ScenarioKind.Error,
             SourceCode = """
                 class Secret {
@@ -109,6 +112,7 @@ public class ClassesConformanceTests
         {
             CaseId = "SYN-OOP-001-E3",
             FeatureIds = ["SYN-OOP-001"],
+            ScenarioIds = ["SYN-OOP-001:underscore_member_negative_syntax"],
             ScenarioKind = ScenarioKind.Error,
             SourceCode = """
                 class Weird {
@@ -125,6 +129,7 @@ public class ClassesConformanceTests
         {
             CaseId = "SYN-OOP-002-N1",
             FeatureIds = ["SYN-OOP-002"],
+            ScenarioIds = ["SYN-OOP-002:normal", "SYN-OOP-002:override_dispatch", "SYN-OOP-002:super_init_and_method", "SYN-OOP-002:polymorphism"],
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
                 class Animal {
@@ -164,6 +169,7 @@ public class ClassesConformanceTests
         {
             CaseId = "SYN-OOP-003-N1",
             FeatureIds = ["SYN-OOP-003"],
+            ScenarioIds = ["SYN-OOP-003:normal", "SYN-OOP-003:multiple_interfaces"],
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
                 interface IDescribable {
@@ -201,6 +207,7 @@ public class ClassesConformanceTests
         {
             CaseId = "SYN-OOP-004-N1",
             FeatureIds = ["SYN-OOP-004"],
+            ScenarioIds = ["SYN-OOP-004:normal", "SYN-OOP-004:multiple_mixins", "SYN-OOP-004:instance_field_isolation"],
             ScenarioKind = ScenarioKind.SideEffect,
             SourceCode = """
                 mixin Tagged {
@@ -224,6 +231,7 @@ public class ClassesConformanceTests
         {
             CaseId = "SYN-OOP-005-N1",
             FeatureIds = ["SYN-OOP-005"],
+            ScenarioIds = ["SYN-OOP-005:normal", "SYN-OOP-005:explicit_instantiation", "SYN-OOP-005:inferred_instantiation", "SYN-OOP-005:nullable_generic_field"],
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
                 class Box<T> {
@@ -250,6 +258,7 @@ public class ClassesConformanceTests
         {
             CaseId = "SYN-OOP-006-N1",
             FeatureIds = ["SYN-OOP-006"],
+            ScenarioIds = ["SYN-OOP-006:normal", "SYN-OOP-006:binary_arithmetic_comparison", "SYN-OOP-006:auto_not_equal", "SYN-OOP-006:index_get_set", "SYN-OOP-006:generic_class_overload"],
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
                 class Vec2 {
@@ -283,6 +292,7 @@ public class ClassesConformanceTests
         {
             CaseId = "SYN-OOP-007-N1",
             FeatureIds = ["SYN-OOP-007"],
+            ScenarioIds = ["SYN-OOP-007:normal", "SYN-OOP-007:auto_and_explicit_values", "SYN-OOP-007:enum_comparison_and_type_name"],
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
                 enum Color {
@@ -319,6 +329,7 @@ public class ClassesConformanceTests
         {
             CaseId = "SYN-OOP-007-E1",
             FeatureIds = ["SYN-OOP-007"],
+            ScenarioIds = ["SYN-OOP-007:underscore_member_negative_syntax"],
             ScenarioKind = ScenarioKind.Error,
             SourceCode = """
                 enum Bad {
@@ -331,7 +342,162 @@ public class ClassesConformanceTests
                 stage: ExecutionStage.Parse,
                 errorCode: "SYNTAX_ERROR",
                 messageContains: ["弃元"])
-        }
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-OOP-001-N2",
+            FeatureIds = ["SYN-OOP-001"],
+            ScenarioKind = ScenarioKind.SideEffect,
+            ScenarioIds = ["SYN-OOP-001:this_static_field"],
+            SourceCode = """
+                class Counter2 {
+                    static total:int <- 0
+                    func bump() -> int {
+                        this.total <- this.total + 1
+                        return this.total
+                    }
+                }
+                c1 <- Counter2()
+                c2 <- Counter2()
+                a <- c1.bump()
+                b <- c2.bump()
+                PrintLine($"{a},{b},{Counter2.total}")
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "1,2,2\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-OOP-002-N2",
+            FeatureIds = ["SYN-OOP-002"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-OOP-002:multi_level_inheritance"],
+            SourceCode = """
+                class A {
+                    public func name() -> string { return "A" }
+                }
+                class B extends A {
+                    public func name() -> string { return "B" }
+                }
+                class C extends B {
+                    public func name() -> string { return "C" }
+                }
+                c <- C()
+                b <- B()
+                a <- A()
+                PrintLine($"{c.name()},{b.name()},{a.name()}")
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "C,B,A\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-OOP-003-N2",
+            FeatureIds = ["SYN-OOP-003"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-OOP-003:default_method_and_override"],
+            SourceCode = """
+                interface IGreet {
+                    func hi() -> string { return "default" }
+                    func name() -> string
+                }
+                class Uses implements IGreet {
+                    func name() -> string { return "uses" }
+                }
+                class Over implements IGreet {
+                    func name() -> string { return "over" }
+                    func hi() -> string { return "override" }
+                }
+                PrintLine(Uses().hi() + "," + Over().hi() + "," + Uses().name())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "default,override,uses\n"),
+            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
+            {
+                // VM 不支持接口默认方法：未覆盖时按缺失方法报错。
+                [ExecutionMode.Vm] = ModeExpectation.ExpectError(
+                    stage: ExecutionStage.Execute,
+                    errorCode: "METHOD_NOT_FOUND_ERROR",
+                    messageContains: ["hi"],
+                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
+            }
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-OOP-004-N2",
+            FeatureIds = ["SYN-OOP-004"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-OOP-004:parent_mixin_inheritance"],
+            SourceCode = """
+                mixin BaseMix { public func baseTag() -> string { return "base" } }
+                mixin ChildMix extends BaseMix { public func childTag() -> string { return this.baseTag() + "+child" } }
+                class User with ChildMix { public name:string <- "u" }
+                u <- User()
+                PrintLine(u.childTag() + "," + u.name)
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "base+child,u\n"),
+            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
+            {
+                // VM 不展开父 mixin 的方法。
+                [ExecutionMode.Vm] = ModeExpectation.ExpectError(
+                    stage: ExecutionStage.Execute,
+                    errorCode: "METHOD_NOT_FOUND_ERROR",
+                    messageContains: ["baseTag"],
+                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
+            }
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-OOP-005-N2",
+            FeatureIds = ["SYN-OOP-005"],
+            ScenarioKind = ScenarioKind.SideEffect,
+            ScenarioIds = ["SYN-OOP-005:static_member"],
+            SourceCode = """
+                class G<T> {
+                    static count:int <- 0
+                    public v:T
+                    func init(x:T) -> void { this.v <- x; G.count <- G.count + 1 }
+                    public func get() -> T { return this.v }
+                }
+                a <- G<int>(1)
+                b <- G<string>("s")
+                PrintLine(a.get().ToStr() + "," + b.get() + "," + G.count.ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "1,s,2\n"),
+            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
+            {
+                // IL/VM 不支持以泛型类名访问静态成员。
+                [ExecutionMode.Il] = ModeExpectation.ExpectError(
+                    stage: ExecutionStage.Compile,
+                    exceptionTypeName: "CompilerException",
+                    messageContains: ["G"],
+                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制"),
+                [ExecutionMode.Vm] = ModeExpectation.ExpectError(
+                    stage: ExecutionStage.Execute,
+                    errorCode: "NAME_ERROR",
+                    messageContains: ["G"],
+                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
+            }
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-OOP-006-N2",
+            FeatureIds = ["SYN-OOP-006"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-OOP-006:unary_neg_not"],
+            SourceCode = """
+                class Truthy {
+                    public v:bool
+                    func init(v:bool) -> void { this.v <- v }
+                    func _not() -> bool { return !this.v }
+                    func _sub(other:Truthy) -> int { return 1 }
+                    func _mul(other:Truthy) -> int { return 2 }
+                    func _lt(other:Truthy) -> bool { return true }
+                }
+                a <- Truthy(true)
+                b <- Truthy(false)
+                PrintLine(not a)
+                PrintLine((a - b).ToStr() + "," + (a * b).ToStr() + "," + (a < b).ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "false\n1,2,true\n")
+        },
     ];
 
     public static IEnumerable<object[]> CaseData() => ConformanceHarness.CaseRows(Cases);

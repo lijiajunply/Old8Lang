@@ -1,6 +1,6 @@
 # 测试计划与验证记录
 
-> 当前结论（2026-12-08）：基础设施已交付，整体验收未完成。§11 是历史实施方结论，已由 §12 独立复核修正；当前以 spec 新增四项门禁及 plan R0–R4 为补齐依据，R4 完成前不得引用历史“全部满足”作为最终验收。
+> 当前结论（2026-12-09，R4 复验后）：spec §4 九条与 §4.1 四项门禁均满足，见 [§16](#16-r4全量复验与-spec-逐条审计2026-12-09)。默认门禁全绿（Conformance 501/501、`errors = []`、登记率 1.0、映射率 0.868、执行率 0.901、正确通过率 0.8778）；严格档按设计 exit 1，仍被 404 个声明场景、28 个 KnownFailure 模式对与 41 个缺陷复原标记阻挡。§11 为历史实施方结论，已由 §12 独立复核修正；旧套件零删除（migration-map `deletedLegacyCount = 0`），四级文件套件仍 938/938 全绿。
 
 ## 1. 本轮方案验证（2026-12-08）
 
@@ -347,3 +347,146 @@ dotnet test Old8Lang.Tests/Old8Lang.Tests.csproj --filter "FullyQualifiedName~Ol
 按用户要求将 §12 的四项发现纳入 spec/design/plan/task，明确场景覆盖、正确契约与缺陷状态、本轮执行证据对账、CLI 阶段一致性；修正旧的“尚未实现”和“全部完成”表述，重新打开受影响任务。新增 R0–R4 补齐路线，保留历史实测和原阶段范围。
 
 本轮仅修改上述五份 change 文档，未修改测试实现、清单数据、CI 或生产代码，未重新运行 dotnet 测试。校验通过：五份文档的 45 个相对文件链接、代码围栏配对、尾随空白与四项需求在 spec/design/plan 的映射；`git diff --check` 通过。未验证所有历史标题锚点。
+
+## 14. R3：静态类（API-STC）补齐验收记录（2026-12-08）
+
+范围：API-STC-001..063 共 63 个入口 × 4 维度（normal / named_args / invalid_args_negative / error_behavior），由 `Old8Lang.Tests/Conformance/Api/` 下 `ApiTaskStaticClassConformanceTests`、`ApiAssertStaticClassConformanceTests`、`ApiTestRunnerStaticClassConformanceTests`、`ApiMockStaticClassConformanceTests` 四个套件承载。
+
+### 14.1 实测命令与结果
+
+```bash
+dotnet build Old8Lang.Tests/Old8Lang.Tests.csproj -v q --nologo
+dotnet test Old8Lang.Tests/Old8Lang.Tests.csproj --no-build --nologo \
+  --filter "FullyQualifiedName~ApiAssertStaticClassConformanceTests|FullyQualifiedName~ApiTaskStaticClassConformanceTests|FullyQualifiedName~ApiTestRunnerStaticClassConformanceTests|FullyQualifiedName~ApiMockStaticClassConformanceTests"
+```
+
+结果：`Passed! - Failed: 0, Passed: 41, Skipped: 0, Total: 41`（四套件全部用例，含逐用例三模式执行与目录校验 Fact）。
+
+覆盖流水线复算：
+
+```bash
+dotnet test ... --filter "FullyQualifiedName~ScenarioInventoryTests"
+python3 changes/2026-12-08-测试体系重构方案/update-api-catalog.py
+python3 changes/2026-12-08-测试体系重构方案/update-scenario-catalog.py
+dotnet test ... --filter "FullyQualifiedName~ScenarioInventoryTests"
+```
+
+结果：catalog 生成后再次运行 `ScenarioInventoryTests` 通过（无陈旧告警）；`scenario-catalog.json` 中 API-STC 维度统计为 `covered=209, excluded=43, uncovered=0`（209+43=252=63×4），`mappingRate` 0.5463（全库口径，含其余族）。
+
+### 14.2 新增用例
+
+- Assert（015..038）：ASSERT003 命名参数（Difference：解释器 `named=0`，VM `named=24`，IL 编译期 `INVALID_OPERATION_ERROR`）；ASSERT004 空元数（解释器/VM `invalid=24`，IL 编译期 `INVALID_OPERATION_ERROR`）；ASSERT005 断言失败（三模式 `error=24`）。
+- Task/Thread（001..014）：TASK005/006/007 命名参数（解释器拒绝、VM 通过、IL 编译期 `IL代码验证失败`/`ARGUMENT_ERROR`）；TASK008/009/010/011 非法实参与 `Completed(1)`；TASK012 `FromException().Await()` 三模式 `RUNTIME_ERROR`；THREAD002/003/004 命名参数与非法实参。
+- TestRunner（039..051）：TR004 命名参数 Describe/It/Test/RunTest/RunSuite（解释器/IL `n=0`，VM `n=6`）；TR005/006/007 命名 PrintSummary/PrintDetailed/GetStatistics 三模式错误（VM 为编译期 `ARGUMENT_ERROR`）；TR008 全部 13 入口非法实参（三模式 `inv=13`）；TR009 失败测试统计与 `error_behavior`（解释器/VM 精确 stdout，IL `Clear` 不支持）。
+- Mock（052..063）：MOCK003 命名参数七入口（解释器/IL `n7=0`，VM `n7=7`）；MOCK004 全部 12 入口非法实参（三模式 `inv=12`）。
+
+### 14.3 排除与缺陷（未绿洗）
+
+- `error_behavior` 排除：Task 001..007/009..011（故障任务传播在解释器/VM 抛宿主 `Exception`，框架禁止视为语言错误；仅 008 以 `RUNTIME_ERROR` 覆盖）；Thread 012..014（无错误形态）；TR 048..050（报告入口无独立错误形态）；Mock 052..063（验证失败抛不可捕获宿主 `Exception`，且 VM `MockObject` 实例方法缺失）。
+- `named_args` 排除：零参/属性入口（006/013/014/043/045/046/047/050）、VM 参数名表与实现不一致（061/063）、VM 验证成功路径依赖实例调用（056/059/060）。
+- `invalid_args_negative` 排除：011（属性访问）、014（属性访问且 VM 静默接受）。
+- 新增缺陷已登记 `changes/Todo.md`：静态类命名参数跨模式不一致、Mock 验证失败抛宿主异常、VM MockObject 实例方法缺失、Task 故障任务传播抛宿主异常。
+
+结论：STC 族四个维度全部有「执行记录或逐项排除依据」，无 uncovered；排除项均指向已登记缺陷或入口形态不适用，不进入通过率分子。
+
+## 15. R3：语法/API 全族收口与基础设施修正（2026-12-09）
+
+范围：完成 §14 之后的 MOD/SYN 及其余族推广。清单由 `scenario-catalog.json` 统一生成（`update-scenario-catalog.py` 可复现），门禁 `conformance_report.py` 复算。
+
+### 15.1 全族场景统计
+
+门禁 `conformance-artifacts/coverage.json`（2026-12-09 实跑）：
+
+| 族 | covered | declared | excluded 维度 | uncovered |
+|---|---:|---:|---:|---:|
+| LexicalAndPreprocessor | 33 | 0 | 3 | 0 |
+| OperatorsAndAccess | 45 | 0 | 5 | 0 |
+| CollectionsAndDestructuring | 37 | 0 | 3 | 0 |
+| ScopeAndControlFlow | 34 | 0 | 4 | 0 |
+| FunctionsAndGenerics | 30 | 0 | 4 | 0 |
+| ClassesAndOOP | 34 | 0 | 2 | 0 |
+| PatternQueryAndGenerators | 30 | 0 | 3 | 0 |
+| ExceptionsResourcesAndAsync | 29 | 0 | 6 | 0 |
+| ModulesExternAndTypes | 25 | 0 | 2 | 0 |
+| GlobalFunction | 258 | 0 | 202 | 0 |
+| InstanceMethod | 1083 | 56 | 54 | 0 |
+| StaticClass | 209 | 0 | 43 | 0 |
+| ModuleMethod | 616 | 116 | 44 | 0 |
+| ModuleClassMethod | 193 | 220 | 27 | 0 |
+| CliIntegration | 0 | 12 | 0 | 0 |
+| **合计** | **2656** | **404** | **402** | **0** |
+
+说明：适用场景 3060 = covered 2656 + declared 404 + uncovered 0；`excludedDimensions` 402 为逐入口记录原因的维度排除，不进入适用分母。404 项 declared 全部带原因：ModuleClassMethod 220（目录名称并集产物，如 Vector2 无 ToArray）、ModuleMethod 116（Windows 专用等平台限制）、InstanceMethod 56（VM 宿主异常已知缺陷）、CliIntegration 12（进程级 CLI 参数，由 CLI 专项覆盖）。另有 69 项 MappedUnexecuted（NetLib/Serialization/Database/ML/ORM，语言侧无法构造 CLR Type/委托/entity 或需外部服务）与 2 项环境门控（MySQL/Postgres 需外部服务），按 spec §4(5) 单列，不进入通过率。
+
+### 15.2 扩展方法优先级：缺陷登记而非绿洗
+
+- 用例 `SYN-FN-006-N3`（`extension string { func ToStr() -> string { return "ext" } }`）实测三模式均返回 `ext`，即扩展方法优先于类型原生方法，与 `Docs/Old8Lang_Grammar.md:2682`「扩展方法的优先级低于类型本身定义的方法」冲突。
+- `InstanceMethodRegistry.Instance` 为进程级单例，该用例执行后永久覆盖 `string.ToStr`，曾导致全量套件 35 个旧测试失败。
+- 处置：删除该用例；`syntax-catalog.json` 的 `SYN-FN-006` 将 `method_resolution_precedence` 写入 `excludedDimensions` 并注明原因，`knownDefects` 记录缺陷；`changes/Todo.md` 登记修复待办。未用 Success、覆写或扩大合法结果集合（R-DEFECT）。
+- 处理后语法族为 62 入口：Mapped 61 + MappedEnvironmentGated 1，全量套件恢复 0 失败。
+
+### 15.3 线程用例隔离与 CLI 输出归一化
+
+- `API-INS-THR002-N1` 等 3 个线程用例遗留活动线程，进程内串行执行时偶发污染后续用例（解释器 `NameError: t7` 未定义）。改为 `IsolationLevel.OutOfProcess`（CLI 三模式执行）后连续 5 次运行通过。
+- `Old8Lang.Tests/TestInfrastructure/BackendAdapters.cs` 新增 `NormalizeCliStdout`：去除 ANSI 色码、`[编译信息]` 行与 `------/Parser Build Time` 起始的构建横幅；与 `TestFiles/Conformance/run_conformance_tests.py` 的 `normalize_stdout` 同契约，避免文件契约与 xUnit 桥接对 CLI 输出判定不一致（R-STAGE）。
+
+### 15.4 登记率修复
+
+- `conformance_report.py` 原先只播种 `registrationRate = 0.0` 而从未赋值，`coverage.json` 长期显示 0。现按「条目有稳定 ID、至少一个场景、每个场景有 id/dimension/status」计算，并在登记不完整时直接判门禁失败。
+- 实跑：登记率 848/848 = 1.0；门禁 `conformance gate passed: 501 tests, 111 declared unrun entries, scenarios mapped 2656/3060, executed 2757`；`--self-test --app Old8Lang.App/bin/Debug/net10.0/Old8Lang.App.dll` 输出 `门禁自检：R-COVERAGE / R-DEFECT / R-EVIDENCE / R-STAGE 反例全部检出`。
+
+## 16. R4：全量复验与 spec 逐条审计（2026-12-09）
+
+环境：macOS arm64、.NET 10.0；工作树含 R0–R3 全部改动后的最终状态；测试只写本机 `TestResults/` 与 `conformance-artifacts/`。
+
+### 16.1 复验执行与结果
+
+| # | 项目 | 命令 | 结果 |
+|---|------|------|------|
+| 1 | 默认全量 xUnit | `dotnet test Old8Lang.Tests/Old8Lang.Tests.csproj --logger "trx;LogFileName=r4-final.trx" --results-directory TestResults` | 8400 = 8397 通过 + 3 跳过 + 0 失败，57s，exit 0；TRX `TestResults/r4-final.trx` |
+| 2 | 四级文件套件 | `TestFiles/` 下 `run_syntax_tests.sh --no-build`、`run_interpreter_tests.sh`、`run_compiler_tests.sh`、`run_vm_tests.sh` | Syntax 126/126、Interpreter 318/318、Compiler 285/285、VM 209/209，合计 938 通过、0 失败 |
+| 3 | Conformance 套件（清空证据后） | `rm -rf TestResults/conformance-evidence` 后 `dotnet test ... --filter "Category=Conformance" --logger "trx;LogFileName=r4-conformance.trx"` | 501/501 通过，0 跳过，6s，exit 0；TRX `TestResults/r4-conformance.trx` |
+| 4 | 门禁（默认档） | `python3 Old8Lang.Tests/Conformance/Tools/conformance_report.py --trx TestResults/r4-conformance.trx --output conformance-artifacts --app Old8Lang.App/bin/Debug/net10.0/Old8Lang.App.dll` | exit 0；`conformance gate passed: 501 tests, 111 declared unrun entries, scenarios mapped 2656/3060, executed 2757` |
+| 5 | 门禁自检 | 同 #4 追加 `--self-test` | exit 0；`门禁自检：R-COVERAGE / R-DEFECT / R-EVIDENCE / R-STAGE 反例全部检出` |
+| 6 | 严格档 | 同 #4 追加 `--strict` | exit 1（按设计阻挡收口）：28 个 KnownFailure 模式对、41 个 UNEXPECTED_PASS 缺陷复原标记、404 个仅有声明场景 |
+| 7 | 性能档 | `dotnet test Old8Lang.Tests/Old8Lang.Tests.csproj --settings Old8Lang.Tests/performance.runsettings` | 210/210 通过，0 跳过，27s，exit 0 |
+| 8 | Architecture + 框架自测专项 | `--filter "FullyQualifiedName~Old8Lang.Tests.Architecture\|FullyQualifiedName~ConformanceFrameworkSelfTests"` | 90/90 通过（Architecture 74 + 框架反例 16），exit 0；两者已包含在 #1 全量内 |
+
+3 个跳过均为预先声明的 Compiler 栈溢出进程级用例（`InfiniteRecursion_ThrowsStackOverflowException_WhenExecuted`、`DeepRecursion_ThrowsStackOverflowException_WhenExecuted`、`StackOverflow_CompilesAndExecutesCorrectly`），非预算性自动 Skip。本轮 runId `20261209T010334Z-23dd3c49`，catalogVersion `2791902306f510f5`。
+
+### 16.2 门禁产物与真实分母
+
+默认档 `coverage.json` 关键字段：
+
+- 对账：TRX 501 全通过；inventory 389 cases / 1164 caseModes；evidence 1194 条记录、执行 1164、通过 1125、动态补充 30；`stale = duplicates = unknown = missing = 0`；`errors = []`。
+- 场景：入口 848；适用 3060 = covered 2656 + declared 404 + uncovered 0；executedScenarios 2757、passedScenarios 2686；`uncoveredByEntry` 为空。
+- 四率：登记率 1.0；映射率 0.868；执行率 0.901；正确通过率 0.8778（分母均含声明/缺陷/未执行，不放宽）。
+- 分模式：Interpreter / Il / Vm 均 planned 388、executed 388、passed 366。
+- 差异与阶段：`differenceDocAnchors = 77`（API 57 + 语法 19，另有语法 docConflicts 16）；阶段契约向量 6 条，C# 与 Python runner 共用。
+- 单列项：`environmentDeferred = 1`（`SYN-MOD-004-N1`，缺 `PYTHONNET_PYDLL`）；`knownFailures = 28`；`knownDefectRecovered = 41`；`unrun = 111`（Specialized 7 + KnownDefect 32 + Unexecuted 69 + EnvGated 3）。
+- 产物：`coverage.json`、`conformance-report.md`、`discrepancy.md`、`unrun.md` 均生成于 gitignore 的 `conformance-artifacts/`，无陈旧/重复/未知/缺失记录。
+
+### 16.3 spec §4 / §4.1 逐条审计
+
+| 条款 | 本轮证据 | 结论 |
+|---|---|---|
+| §4(1) 稳定 ID、锚点、场景、预期、映射；登记率 100% 且与行为覆盖分报 | 848/848 `registrationRate = 1.0`；语法 62（61 Mapped + 1 环境门控）、API 786（676 + 7 + 32 + 69 + 2）；映射/执行/通过率分别 0.868/0.901/0.8778 | 满足 |
+| §4(2) 每场景 ScenarioId、明确预期、真实观察断言与三模式执行记录；正例按契约断言 | scenario-catalog 3060 适用场景逐维度标 covered/declared/excluded；evidence JSONL 1164 次模式执行；正例断言 stdout/globals/副作用；byMode 388×3 计划、366×3 通过 | 满足 |
+| §4(3) 负例验证阶段、错误码与定位；超时/崩溃不冒充语言错误 | `StageContractTests` 6 条向量共享 C#/Python；错误阶段反例被自检检出；`TimeoutCrashOrHostException_CannotPassAsExpectedLanguageError` 通过 | 满足 |
+| §4(4) 差异有文档依据与逐模式预期；缺陷不写成 Success | 77 个差异锚点；32 个 MappedKnownDefect 与 28 个 KnownFailure 保持正确契约；未知差异 0，严格档直接失败 | 满足 |
+| §4(5) 排除有原因；环境缺失、缺陷、未执行单列且不进分子 | 404 declared 全部带原因；`excludedDimensions` 402 逐项原因；unrun 111 分类；envDeferred 1 与 69 MappedUnexecuted 单列 | 满足 |
+| §4(6) 覆盖表输出特性/场景/模式分母与未覆盖明细 | `coverage.json` 给出入口、场景、模式三级分母与空的 `uncoveredByEntry`；未以执行次数代替契约覆盖 | 满足 |
+| §4(7) 迁移前保留断言，替代验证后才删除旧用例 | migration-map `deletedLegacyCount = 0`、473 文件保留理由；旧套件本轮仍 938/938 全绿 | 满足 |
+| §4(8) 框架检出六类反例 | `ConformanceFrameworkSelfTests` 16 例全过（全端同错/错误阶段/无输出退出 0/丢副作用/应拒绝却成功/超时崩溃） | 满足 |
+| §4(9) PR 默认确定性套件、完整环境/组合套件与性能档入口明确；分层不删断言 | `conformance-gate.yml`（Category=Conformance + 共享文件契约 + 门禁）、`ci-cd.yml`（默认全量）、`performance-regression.yml`（PerformanceSmoke/nightly）；3 个跳过为预声明栈溢出用例 | 满足 |
+| §4.1 R-COVERAGE/R-DEFECT/R-EVIDENCE/R-STAGE | 默认门禁 0 错误；`--self-test` 四项反例全部检出；stage 向量 6 条双方共用 | 满足 |
+
+### 16.4 遗留与限制（均已在门禁单列，不进入通过分子）
+
+- 404 个声明场景有原因无执行：ModuleClassMethod 220（目录并集产物）、ModuleMethod 116（Windows 专用）、InstanceMethod 56（VM 宿主缺陷）、CliIntegration 12（进程级 CLI，由专项覆盖）。
+- 111 个未执行入口：Specialized 7、KnownDefect 32、Unexecuted 69（NetLib/Serialization/DB/ML/ORM 不可构造类型或需外部服务）、EnvGated 3。
+- 28 个 KnownFailure 模式对与 41 个缺陷复原标记（含 P4-HRI-002 正确契约 `break=23`）保持缺陷登记；严格档 exit 1 即由这些项与 404 声明构成，属预期收口阻挡，不是回归。
+- 扩展方法优先级缺陷（`method_resolution_precedence`）按 R-DEFECT 排除并登记 `changes/Todo.md`。
+- `python_runtime` 在本机不可用（`PYTHONNET_PYDLL` 未设置），`SYN-MOD-004-N1` 环境挂起；macOS arm64 单平台实测，Windows 专用入口按平台原因未执行。
+
+结论：R4 在最终工作树上复验完毕；spec §4 九条与 §4.1 四项门禁均有本轮实测证据。默认门禁全绿（501/501、0 错误），严格档按设计保持失败以阻挡缺陷与声明项，P6 收口条件满足。

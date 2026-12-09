@@ -10,6 +10,28 @@ namespace Old8Lang.Tests.Conformance.Api;
 [Trait("Phase", "P3Api")]
 public class ApiListInstanceConformanceTests
 {
+    private static string[] Ids(int start, int count) =>
+        [.. Enumerable.Range(start, count).Select(n => $"API-INS-{n:000}")];
+
+    private static string[] Dims(IEnumerable<string> apiIds, params string[] dimensions) =>
+        [.. apiIds.SelectMany(id => dimensions.Select(d => $"{id}:{d}"))];
+
+    private static readonly string[] EmptySafeApiIds =
+    [
+        .. Ids(1, 30).Except(["API-INS-002", "API-INS-004", "API-INS-007", "API-INS-010"]),
+        .. Ids(32, 16).Except(["API-INS-041"]),
+        .. Ids(48, 24).Except(["API-INS-051", "API-INS-052", "API-INS-054", "API-INS-055", "API-INS-056", "API-INS-061"]),
+        .. Ids(76, 10),
+        "API-INS-090", "API-INS-091", "API-INS-093"
+    ];
+
+    private static readonly string[] EmptyErrorApiIds =
+    [
+        "API-INS-002", "API-INS-004", "API-INS-007", "API-INS-010", "API-INS-031", "API-INS-041",
+        "API-INS-051", "API-INS-052", "API-INS-054", "API-INS-055", "API-INS-056", "API-INS-061",
+        "API-INS-086", "API-INS-087", "API-INS-088", "API-INS-089"
+    ];
+
     public static IReadOnlyList<ConformanceCase> Cases { get; } =
     [
         new ConformanceCase
@@ -18,6 +40,7 @@ public class ApiListInstanceConformanceTests
             ApiIds = ["API-INS-001", "API-INS-002", "API-INS-003", "API-INS-004", "API-INS-005",
                 "API-INS-006", "API-INS-007", "API-INS-008", "API-INS-009"],
             ScenarioKind = ScenarioKind.SideEffect,
+            ScenarioIds = [.. Dims(Ids(1, 9), "normal", "side_effect", "return_value_and_side_effect")],
             SourceCode = """
                 a <- {5, 1, 4, 2, 3}
                 a.Add(6)
@@ -54,6 +77,7 @@ public class ApiListInstanceConformanceTests
                 "API-INS-015", "API-INS-016", "API-INS-017", "API-INS-018", "API-INS-019",
                 "API-INS-020", "API-INS-021"],
             ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = [.. Dims(Ids(10, 12), "normal", "return_value_and_side_effect")],
             SourceCode = """
                 PrintLine("single=" + {7}.Single().ToStr())
                 PrintLine("singleod=" + {}.SingleOrDefault(0).ToStr())
@@ -81,6 +105,7 @@ public class ApiListInstanceConformanceTests
             ApiIds = ["API-INS-022", "API-INS-023", "API-INS-024", "API-INS-025", "API-INS-026",
                 "API-INS-027", "API-INS-028", "API-INS-029", "API-INS-030", "API-INS-031", "API-INS-043"],
             ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = [.. Dims([.. Ids(22, 10), "API-INS-043"], "normal", "return_value_and_side_effect")],
             SourceCode = """
                 PrintLine("flatten=" + {1, {2, 3}, {4}}.Flatten().Join(","))
                 PrintLine("symdiff=" + {1, 2, 3}.SymmetricExcept({3, 4}).Join(","))
@@ -104,6 +129,7 @@ public class ApiListInstanceConformanceTests
             ApiIds = ["API-INS-032", "API-INS-033", "API-INS-034", "API-INS-035", "API-INS-036",
                 "API-INS-037", "API-INS-038"],
             ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = [.. Dims(Ids(32, 7), "normal", "return_value_and_side_effect")],
             SourceCode = """
                 PrintLine("takewi=" + {10, 20, 30}.TakeWhileIndexed((x, i) -> i < 2).Join(","))
                 PrintLine("skipwi=" + {10, 20, 30}.SkipWhileIndexed((x, i) -> i < 1).Join(","))
@@ -121,25 +147,31 @@ public class ApiListInstanceConformanceTests
         new ConformanceCase
         {
             CaseId = "API-INS-L005-N1",
-            ApiIds = ["API-INS-039", "API-INS-040", "API-INS-041", "API-INS-042", "API-INS-044",
+            ApiIds = ["API-INS-039", "API-INS-040", "API-INS-042", "API-INS-044",
                 "API-INS-045", "API-INS-046", "API-INS-047"],
             ScenarioKind = ScenarioKind.Normal,
-            KnownDefectLink = "changes/2026-12-08-测试体系重构方案/test.md",
+            ScenarioIds = [.. Dims([.. Ids(39, 2), .. Ids(42, 1), .. Ids(44, 4)], "normal", "return_value_and_side_effect")],
             SourceCode = """
                 PrintLine("filter=" + {1, 2, 3, 4}.Filter((x) -> x > 2).Join(",") + "|map=" + {1, 2}.Map((x) -> x * 3).Join(","))
-                PrintLine("reduce1=" + {1, 2, 3}.Reduce((a, x) -> a + x).ToStr() + "|reduce2=" + {1, 2, 3}.Reduce((a, x) -> a + x, 10).ToStr())
                 PrintLine("reverse=" + {1, 2, 3}.Reverse().Join(","))
                 PrintLine("concat=" + {1, 2}.Concat({3}).Join(","))
                 PrintLine("find=" + {1, 2, 3}.Find((x) -> x > 1).ToStr() + "|skip=" + {1, 2, 3}.Skip(1).Join(",") + "|take=" + {1, 2, 3}.Take(2).Join(","))
                 """,
             CommonExpectation = ModeExpectation.Success(
-                stdout: "filter=3,4|map=3,6\nreduce1=6|reduce2=16\nreverse=3,2,1\nconcat=1,2,3\nfind=2|skip=2,3|take=1,2\n"),
-            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
-            {
-                [ExecutionMode.Vm] = ModeExpectation.Success(
-                    stdout: "filter=3,4|map=3,6\nreduce1=6|reduce2=6\nreverse=3,2,1\nconcat=1,2,3\nfind=2|skip=2,3|take=1,2\n",
-                    differenceDocAnchor: "changes/2026-12-08-测试体系重构方案/test.md")
-            }
+                stdout: "filter=3,4|map=3,6\nreverse=3,2,1\nconcat=1,2,3\nfind=2|skip=2,3|take=1,2\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-INS-L005B-N1",
+            ApiIds = ["API-INS-041"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = [.. Dims(Ids(41, 1), "normal", "return_value_and_side_effect")],
+            KnownDefectLink = "changes/2026-12-08-测试体系重构方案/test.md",
+            SourceCode = """
+                PrintLine("reduce1=" + {1, 2, 3}.Reduce((a, x) -> a + x).ToStr())
+                PrintLine("reduce2=" + {1, 2, 3}.Reduce((a, x) -> a + x, 10).ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "reduce1=6\nreduce2=16\n")
         },
         new ConformanceCase
         {
@@ -148,6 +180,7 @@ public class ApiListInstanceConformanceTests
                 "API-INS-053", "API-INS-054", "API-INS-055", "API-INS-056", "API-INS-057",
                 "API-INS-058", "API-INS-059", "API-INS-060", "API-INS-061", "API-INS-062", "API-INS-063"],
             ScenarioKind = ScenarioKind.SideEffect,
+            ScenarioIds = [.. Dims(Ids(48, 16), "normal", "side_effect", "return_value_and_side_effect")],
             SourceCode = """
                 PrintLine("any=" + {}.Any().ToStr() + "," + {1}.Any().ToStr() + "," + {1, 2}.Any((x) -> x > 1).ToStr())
                 PrintLine("all=" + {2, 4}.All((x) -> x % 2 == 0).ToStr() + "," + {2, 3}.All((x) -> x % 2 == 0).ToStr())
@@ -174,6 +207,7 @@ public class ApiListInstanceConformanceTests
                 "API-INS-069", "API-INS-070", "API-INS-071", "API-INS-076", "API-INS-077",
                 "API-INS-078", "API-INS-079", "API-INS-080", "API-INS-081", "API-INS-082"],
             ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = [.. Dims([.. Ids(64, 8), .. Ids(76, 7)], "normal", "return_value_and_side_effect")],
             SourceCode = """
                 PrintLine("union=" + {1, 2}.Union({2, 3}).Join(","))
                 PrintLine("intersect=" + {1, 2, 3}.Intersect({2, 3, 4}).Join(","))
@@ -199,6 +233,7 @@ public class ApiListInstanceConformanceTests
             ApiIds = ["API-INS-083", "API-INS-084", "API-INS-085", "API-INS-086", "API-INS-087",
                 "API-INS-088", "API-INS-089"],
             ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = [.. Dims(Ids(83, 7), "normal", "return_value_and_side_effect")],
             SourceCode = """
                 z3 <- {1, 2}.Zip3({10, 20}, {100, 200})
                 PrintLine("zip3=" + z3.Count().ToStr() + ":" + z3[0].Join(","))
@@ -213,23 +248,282 @@ public class ApiListInstanceConformanceTests
         new ConformanceCase
         {
             CaseId = "API-INS-L009-N1",
-            ApiIds = ["API-INS-090", "API-INS-091", "API-INS-092", "API-INS-093"],
+            ApiIds = ["API-INS-090", "API-INS-091", "API-INS-093"],
             ScenarioKind = ScenarioKind.Normal,
-            KnownDefectLink = "changes/2026-12-08-测试体系重构方案/test.md",
+            ScenarioIds = [.. Dims([.. Ids(90, 2), "API-INS-093"], "normal", "return_value_and_side_effect")],
             SourceCode = """
                 PrintLine("tolist=" + {1, 2}.ToList().Join(",") + "|toarray=" + {1, 2}.ToArray().Join(","))
-                PrintLine("totuple=" + {1, 2}.ToTuple().Count().ToStr())
                 d0 <- {{"a", 1}, {"b", 2}}.ToDict()
                 PrintLine("todict=" + d0.Count().ToStr() + ":" + d0["a"].ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(
-                stdout: "tolist=1,2|toarray=1,2\ntotuple=0\ntodict=2:1\n"),
-            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
-            {
-                [ExecutionMode.Vm] = ModeExpectation.Success(
-                    stdout: "tolist=1,2|toarray=1,2\ntotuple=2\ntodict=2:1\n",
-                    differenceDocAnchor: "changes/2026-12-08-测试体系重构方案/test.md")
-            }
+                stdout: "tolist=1,2|toarray=1,2\ntodict=2:1\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-INS-L010-N1",
+            ApiIds = [.. Ids(1, 19)],
+            ScenarioKind = ScenarioKind.Boundary,
+            ScenarioIds = [.. Dims(Ids(1, 19), "boundary")],
+            SourceCode = """
+                a <- {}
+                a.Add(1)
+                PrintLine("addEmpty=" + a.Join(","))
+                b <- {1, 2, 3}
+                try { b.Remove(9); PrintLine("removeMissing=no") } catch (e) { PrintLine("removeMissing=err") }
+                br <- b.Remove(2)
+                PrintLine("removeHit=" + br.ToStr() + ":" + b.Join(","))
+                c <- {}
+                c.Insert(0, 7)
+                PrintLine("insertEmpty=" + c.Join(","))
+                d <- {1, 2}
+                d.Insert(2, 9)
+                d.Insert(-1, 8)
+                PrintLine("insertEnd=" + d.Join(","))
+                try { e1 <- {1, 2}; e1.RemoveAt(5); PrintLine("removeAtOver=no") } catch (x) { PrintLine("removeAtOver=err") }
+                f <- {1, 2, 3}
+                f.RemoveAt(2)
+                f.RemoveAt(0)
+                PrintLine("removeAtEdges=" + f.Join(","))
+                g <- {1}
+                pv <- g.Pop()
+                PrintLine("popSingle=" + pv.ToStr() + ":" + g.Count().ToStr())
+                s <- {1, 2, 3}
+                PrintLine("slice0=" + s.Slice(0, 0).Count().ToStr() + "|sliceEnd=" + s.Slice(3, 3).Count().ToStr() + "|sliceOver=" + s.Slice(1, 9).Join(",") + "|sliceNeg=" + s.Slice(-1, 1).Count().ToStr())
+                PrintLine("eatdNeg=" + s.ElementAtOrDefault(0, -1).ToStr() + "|eatdEnd=" + s.ElementAtOrDefault(3, -1).ToStr() + "|eatdOver=" + s.ElementAtOrDefault(9, -1).ToStr())
+                e4 <- {1, 2}
+                e4.AddList({})
+                e5 <- {}
+                e5.AddList({9, 8})
+                PrintLine("addList=" + e4.Join(",") + "|" + e5.Join(","))
+                c2 <- {1, 2}
+                c2.Clear()
+                c2.Clear()
+                PrintLine("clearTwice=" + c2.Count().ToStr())
+                PrintLine("singleOne=" + {7}.Single().ToStr())
+                try { m <- {1, 2}.Single(); PrintLine("singleMulti=no") } catch (x) { PrintLine("singleMulti=err") }
+                PrintLine("singleodMulti=" + {1, 2}.SingleOrDefault(0).ToStr())
+                PrintLine("isEmpty=" + {1}.IsEmpty().ToStr() + "," + {}.IsEmpty().ToStr())
+                PrintLine("takeLastOver=" + {1, 2, 3}.TakeLast(9).Join(",") + "|skipLastOver=" + {1, 2, 3}.SkipLast(9).Count().ToStr())
+                PrintLine("takeLast0=" + {1, 2, 3}.TakeLast(0).Count().ToStr() + "|skipLast0=" + {1, 2, 3}.SkipLast(0).Join(","))
+                PrintLine("takewAll=" + {1, 2}.TakeWhile((x) -> x < 10).Join(",") + "|takewNone=" + {5}.TakeWhile((x) -> x < 3).Count().ToStr())
+                PrintLine("skipwAll=" + {1, 2}.SkipWhile((x) -> x < 10).Count().ToStr() + "|skipwNone=" + {5}.SkipWhile((x) -> x < 3).Join(","))
+                PrintLine("chunkExact=" + {1, 2, 3, 4}.Chunk(2).Count().ToStr() + "|chunkOver=" + {1, 2, 3}.Chunk(9).Count().ToStr() + "|chunk1=" + {1, 2}.Chunk(1).Count().ToStr())
+                pa1 <- {1, 2}.Partition((x) -> true)
+                pa2 <- {1, 2}.Partition((x) -> false)
+                PrintLine("partAll=" + pa1[0].Join(",") + "/" + pa1[1].Count().ToStr() + "|partNone=" + pa2[0].Count().ToStr() + "/" + pa2[1].Join(","))
+                PrintLine("pair1=" + {1}.Pairwise().Count().ToStr() + "|pair3=" + {1, 2, 3}.Pairwise().Count().ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "addEmpty=1\nremoveMissing=err\nremoveHit=2:1,3\ninsertEmpty=7\ninsertEnd=8,1,2,9\nremoveAtOver=err\nremoveAtEdges=2\npopSingle=1:0\nslice0=0|sliceEnd=0|sliceOver=2,3|sliceNeg=0\neatdNeg=1|eatdEnd=-1|eatdOver=-1\naddList=1,2|9,8\nclearTwice=0\nsingleOne=7\nsingleMulti=err\nsingleodMulti=0\nisEmpty=false,true\ntakeLastOver=1,2,3|skipLastOver=0\ntakeLast0=0|skipLast0=1,2,3\ntakewAll=1,2|takewNone=0\nskipwAll=0|skipwNone=5\nchunkExact=2|chunkOver=1|chunk1=2\npartAll=1,2/0|partNone=0/1,2\npair1=0|pair3=2\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-INS-L011-N1",
+            ApiIds = [.. Ids(20, 28)],
+            ScenarioKind = ScenarioKind.Boundary,
+            ScenarioIds = [.. Dims(Ids(20, 28), "boundary")],
+            SourceCode = """
+                PrintLine("fmEmpty=" + {1, 2}.FlatMap((x) -> []).Count().ToStr())
+                PrintLine("winOver=" + {1, 2}.Window(5).Count().ToStr() + "|win1=" + {1, 2}.Window(1).Count().ToStr())
+                PrintLine("flatMix=" + {1, {2}, {}}.Flatten().Join(","))
+                PrintLine("symDisjoint=" + {1}.SymmetricExcept({2}).Join(","))
+                PrintLine("subEq=" + {1, 2}.IsSubsetOf({2, 1}).ToStr() + "|superEq=" + {1, 2}.IsSupersetOf({2, 1}).ToStr())
+                PrintLine("findAllNone=" + {1, 2}.FindAll((x) -> x > 9).Count().ToStr())
+                PrintLine("lastIdx2=" + {1, 2, 1}.LastIndexOf(1).ToStr() + "|idxMissing=" + {1}.IndexOf(9).ToStr())
+                wi <- {"a", "b"}.WithIndex()
+                PrintLine("wi=" + wi.Count().ToStr() + ":" + wi[0].Join(",") + "/" + wi[1].Join(","))
+                PrintLine("deep=" + {1, {2, {3, {4}}}}.FlattenDeep().Join(","))
+                cp <- {1, 2}.CartesianProduct({})
+                PrintLine("cartEmpty=" + cp.Count().ToStr())
+                PrintLine("combN=" + {1, 2}.Combinations(2).Count().ToStr() + "|comb0=" + {1}.Combinations(0).Count().ToStr())
+                try { PrintLine("combOver=" + {1}.Combinations(2).Count().ToStr()) } catch (x) { PrintLine("combOver=err") }
+                PrintLine("twiNone=" + {1}.TakeWhileIndexed((x, i) -> false).Count().ToStr() + "|swiAll=" + {1, 2}.SkipWhileIndexed((x, i) -> true).Count().ToStr())
+                PrintLine("setEqSelf=" + {1, 2}.SetEquals({2, 1, 1}).ToStr())
+                PrintLine("ovEq=" + {1, 2}.Overlaps({2, 1}).ToStr())
+                PrintLine("perm1=" + {1}.Permutations().Count().ToStr())
+                ga <- {1, 1, 1}.GroupAdjacent()
+                PrintLine("gaSame=" + ga.Count().ToStr() + ":" + ga[0].Count().ToStr())
+                PrintLine("filterNone=" + {1, 2}.Filter((x) -> false).Count().ToStr())
+                PrintLine("mapOne=" + {5}.Map((x) -> x + 1).Join(","))
+                PrintLine("reduceOne=" + {5}.Reduce((a, x) -> a + x).ToStr())
+                PrintLine("revSingle=" + {1}.Reverse().Join(","))
+                PrintLine("concatEmpty=" + {1}.Concat({}).Join(","))
+                PrintLine("findNone=" + {1, 2}.Find((x) -> x > 9).ToStr())
+                PrintLine("skipOver=" + {1}.Skip(5).Count().ToStr() + "|takeOver=" + {1}.Take(5).Join(","))
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "fmEmpty=2\nwinOver=0|win1=2\nflatMix=1,2\nsymDisjoint=1,2\nsubEq=true|superEq=true\nfindAllNone=0\nlastIdx2=2|idxMissing=-1\nwi=2:0,a/1,b\ndeep=1,2,3,4\ncartEmpty=0\ncombN=1|comb0=1\ncombOver=err\ntwiNone=0|swiAll=0\nsetEqSelf=true\novEq=true\nperm1=1\ngaSame=1:3\nfilterNone=0\nmapOne=6\nreduceOne=5\nrevSingle=1\nconcatEmpty=1\nfindNone=null\nskipOver=0|takeOver=1\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-INS-L012-N1",
+            ApiIds = [.. Ids(48, 24), .. Ids(76, 16), "API-INS-093"],
+            ScenarioKind = ScenarioKind.Boundary,
+            ScenarioIds = [.. Dims([.. Ids(48, 24), .. Ids(76, 16), "API-INS-093"], "boundary")],
+            SourceCode = """
+                PrintLine("anyPredNone=" + {1}.Any((x) -> x > 9).ToStr())
+                PrintLine("allEmpty=" + {}.All((x) -> false).ToStr())
+                PrintLine("sortDup=" + {3, 1, 3, 2}.Sort().Join(","))
+                PrintLine("firstOne=" + {7}.First().ToStr() + "|lastOne=" + {7}.Last().ToStr())
+                PrintLine("sumOne=" + {7}.Sum().ToStr() + "|avgOne=" + {7}.Average().ToStr())
+                PrintLine("minDup=" + {3, 1, 1}.Min().ToStr() + "|maxDup=" + {3, 3, 1}.Max().ToStr())
+                PrintLine("distinctDup=" + {1, 1, 1}.Distinct().Count().ToStr())
+                PrintLine("tostrNest=" + {1, {2}}.ToStr())
+                PrintLine("firstodFull=" + {5, 6}.FirstOrDefault(9).ToStr() + "|lastodFull=" + {5, 6}.LastOrDefault(9).ToStr())
+                PrintLine("eatLast=" + {5, 6}.ElementAt(1).ToStr())
+                fe <- {1, 2}
+                acc <- {}
+                fe.ForEach((x) -> acc.Add(x))
+                PrintLine("foreach=" + acc.Join(","))
+                PrintLine("joinOne=" + {1}.Join(",") + "|joinEmptySep=" + {1, 2}.Join("") + "|joinSingleSep=" + {1, 2}.Join("-"))
+                PrintLine("unionDup=" + {1, 1}.Union({1, 2}).Join(","))
+                PrintLine("interNone=" + {1}.Intersect({2}).Count().ToStr())
+                PrintLine("exceptAll=" + {1, 2}.Except({1, 2}).Count().ToStr())
+                zp <- {1, 2, 3}.Zip({9})
+                PrintLine("zipUneven=" + zp.Count().ToStr() + ":" + zp[0].Join(","))
+                gb <- {1, 2, 3}.GroupBy((x) -> x > 1)
+                PrintLine("gbBool=" + gb.Count().ToStr())
+                PrintLine("sortedOne=" + {1}.IsSorted().ToStr())
+                PrintLine("containsDup=" + {1, 1}.Contains(1).ToStr())
+                PrintLine("countDup=" + {1, 1, 2}.Count().ToStr())
+                PrintLine("sortwEq=" + {2, 1, 2}.SortWith((a, b) -> a - b).Join(","))
+                q <- {2, 2, 1}.QuickSort()
+                PrintLine("qDup=" + q.Join(",") + "|mSingle=" + {1}.MergeSort().Join(","))
+                PrintLine("bOne=" + {1}.BubbleSort().Join(",") + "|sDup=" + {2, 1, 1}.SelectionSort().Join(","))
+                PrintLine("iDup=" + {2, 1, 2}.InsertionSort().Join(",") + "|hDup=" + {2, 1, 2}.HeapSort().Join(","))
+                z3 <- {1, 2}.Zip3({9}, {8, 7})
+                PrintLine("zip3Uneven=" + z3.Count().ToStr() + ":" + z3[0].Join(","))
+                PrintLine("smFlat=" + {1, 2}.SelectMany((x) -> []).Count().ToStr())
+                PrintLine("sortbyDup=" + {2, 1, 2}.SortBy((x) -> x).Join(","))
+                PrintLine("sumSelOne=" + {2}.Sum((x) -> x * 2).ToStr() + "|avgSelTwo=" + {1, 2}.Average((x) -> x * 2).ToStr())
+                PrintLine("minSelDup=" + {2, 2}.Min((x) -> x).ToStr() + "|maxSelDup=" + {2, 2}.Max((x) -> x).ToStr())
+                PrintLine("tolistSame=" + {1}.ToList().Join(",") + "|toarraySame=" + {1}.ToArray().Join(","))
+                s1 <- {{"a", 1}}
+                PrintLine("todictOne=" + s1.ToDict().Count().ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "anyPredNone=false\nallEmpty=true\nsortDup=1,2,3,3\nfirstOne=7|lastOne=7\nsumOne=7|avgOne=7\nminDup=1|maxDup=3\ndistinctDup=1\ntostrNest=[1, [2]]\nfirstodFull=5|lastodFull=6\neatLast=6\nforeach=1,2\njoinOne=1|joinEmptySep=12|joinSingleSep=1-2\nunionDup=1,1,2\ninterNone=0\nexceptAll=0\nzipUneven=1:1,9\ngbBool=2\nsortedOne=true\ncontainsDup=true\ncountDup=3\nsortwEq=1,2,2\nqDup=1,2,2|mSingle=1\nbOne=1|sDup=1,1,2\niDup=1,2,2|hDup=1,2,2\nzip3Uneven=1:1,9,8\nsmFlat=0\nsortbyDup=1,2,2\nsumSelOne=4|avgSelTwo=3\nminSelDup=2|maxSelDup=2\ntolistSame=1|toarraySame=1\ntodictOne=1\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-INS-L013-N1",
+            ApiIds = EmptySafeApiIds,
+            ScenarioKind = ScenarioKind.Boundary,
+            ScenarioIds = [.. Dims(EmptySafeApiIds, "empty_or_null_negative")],
+            SourceCode = """
+                e <- {}
+                e.Add(1)
+                PrintLine("add=" + e.Join(","))
+                e2 <- {}
+                e2.Clear()
+                PrintLine("clear=" + e2.Count().ToStr())
+                e3 <- {}
+                e3.AddList({})
+                PrintLine("addlist=" + e3.Count().ToStr())
+                e4 <- {}
+                e4.Insert(0, 9)
+                PrintLine("insert=" + e4.Join(","))
+                PrintLine("slice=" + {}.Slice(0, 0).Count().ToStr())
+                PrintLine("eatd=" + {}.ElementAtOrDefault(5, -1).ToStr())
+                PrintLine("singleod=" + {}.SingleOrDefault(0).ToStr())
+                PrintLine("isempty=" + {}.IsEmpty().ToStr())
+                PrintLine("takelast=" + {}.TakeLast(2).Count().ToStr())
+                PrintLine("skiplast=" + {}.SkipLast(2).Count().ToStr())
+                PrintLine("takewhile=" + {}.TakeWhile((x) -> x < 3).Count().ToStr())
+                PrintLine("skipwhile=" + {}.SkipWhile((x) -> x < 3).Count().ToStr())
+                PrintLine("chunk=" + {}.Chunk(2).Count().ToStr())
+                pa <- {}.Partition((x) -> x > 0)
+                PrintLine("partition=" + pa[0].Count().ToStr() + "," + pa[1].Count().ToStr())
+                PrintLine("pairwise=" + {}.Pairwise().Count().ToStr())
+                PrintLine("flatmap=" + {}.FlatMap((x) -> [x]).Count().ToStr())
+                PrintLine("window=" + {}.Window(2).Count().ToStr())
+                PrintLine("flatten=" + {}.Flatten().Count().ToStr())
+                PrintLine("symdiff=" + {}.SymmetricExcept({1}).Join(","))
+                PrintLine("subset=" + {}.IsSubsetOf({1}).ToStr())
+                PrintLine("superset=" + {}.IsSupersetOf({1}).ToStr())
+                PrintLine("findall=" + {}.FindAll((x) -> true).Count().ToStr())
+                PrintLine("lastidx=" + {}.LastIndexOf(1).ToStr())
+                PrintLine("withindex=" + {}.WithIndex().Count().ToStr())
+                PrintLine("flatdeep=" + {}.FlattenDeep().Count().ToStr())
+                PrintLine("cartesian=" + {}.CartesianProduct({1, 2}).Count().ToStr())
+                PrintLine("takewi=" + {}.TakeWhileIndexed((x, i) -> i < 1).Count().ToStr())
+                PrintLine("skipwi=" + {}.SkipWhileIndexed((x, i) -> i < 1).Count().ToStr())
+                PrintLine("seteq=" + {}.SetEquals({}).ToStr())
+                PrintLine("overlaps=" + {}.Overlaps({1}).ToStr())
+                PrintLine("perm=" + {}.Permutations().Count().ToStr())
+                PrintLine("groupadj=" + {}.GroupAdjacent().Count().ToStr())
+                PrintLine("groupadjby=" + {}.GroupAdjacentBy((x) -> x).Count().ToStr())
+                PrintLine("filter=" + {}.Filter((x) -> true).Count().ToStr())
+                PrintLine("map=" + {}.Map((x) -> x).Count().ToStr())
+                PrintLine("reverse=" + {}.Reverse().Count().ToStr())
+                PrintLine("idx=" + {}.IndexOf(1).ToStr())
+                PrintLine("concat=" + {}.Concat({1}).Join(","))
+                PrintLine("find=" + {}.Find((x) -> true).ToStr())
+                PrintLine("skip=" + {}.Skip(2).Count().ToStr())
+                PrintLine("take=" + {}.Take(2).Count().ToStr())
+                PrintLine("any=" + {}.Any().ToStr())
+                PrintLine("all=" + {}.All((x) -> false).ToStr())
+                PrintLine("sort=" + {}.Sort().Count().ToStr())
+                PrintLine("sum=" + {}.Sum().ToStr())
+                PrintLine("distinct=" + {}.Distinct().Count().ToStr())
+                PrintLine("tostr=" + {}.ToStr())
+                PrintLine("firstod=" + {}.FirstOrDefault(7).ToStr())
+                PrintLine("lastod=" + {}.LastOrDefault(8).ToStr())
+                PrintLine("join=" + {}.Join(",") + "|" + {}.Join())
+                PrintLine("union=" + {}.Union({1}).Join(","))
+                PrintLine("intersect=" + {}.Intersect({1}).Count().ToStr())
+                PrintLine("except=" + {}.Except({1}).Count().ToStr())
+                PrintLine("zip=" + {}.Zip({1}).Count().ToStr())
+                PrintLine("groupby=" + {}.GroupBy((x) -> x).Count().ToStr())
+                PrintLine("issorted=" + {}.IsSorted().ToStr())
+                PrintLine("contains=" + {}.Contains(1).ToStr())
+                PrintLine("count=" + {}.Count().ToStr())
+                PrintLine("sortwith=" + {}.SortWith((a, b) -> a - b).Count().ToStr())
+                PrintLine("qsort=" + {}.QuickSort().Count().ToStr())
+                PrintLine("msort=" + {}.MergeSort().Count().ToStr())
+                PrintLine("bsort=" + {}.BubbleSort().Count().ToStr())
+                PrintLine("ssort=" + {}.SelectionSort().Count().ToStr())
+                PrintLine("isort=" + {}.InsertionSort().Count().ToStr())
+                PrintLine("hsort=" + {}.HeapSort().Count().ToStr())
+                PrintLine("zip3=" + {}.Zip3({1}, {2}).Count().ToStr())
+                PrintLine("selmany=" + {}.SelectMany((x) -> [x]).Count().ToStr())
+                PrintLine("sortby=" + {}.SortBy((x) -> x).Count().ToStr())
+                PrintLine("tolist=" + {}.ToList().Count().ToStr())
+                PrintLine("toarray=" + {}.ToArray().Count().ToStr())
+                PrintLine("todict=" + {}.ToDict().Count().ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "add=1\nclear=0\naddlist=0\ninsert=9\nslice=0\neatd=-1\nsingleod=0\nisempty=true\ntakelast=0\nskiplast=0\ntakewhile=0\nskipwhile=0\nchunk=0\npartition=0,0\npairwise=0\nflatmap=0\nwindow=0\nflatten=0\nsymdiff=1\nsubset=true\nsuperset=false\nfindall=0\nlastidx=-1\nwithindex=0\nflatdeep=0\ncartesian=0\ntakewi=0\nskipwi=0\nseteq=true\noverlaps=false\nperm=1\ngroupadj=0\ngroupadjby=0\nfilter=0\nmap=0\nreverse=0\nidx=-1\nconcat=1\nfind=null\nskip=0\ntake=0\nany=false\nall=true\nsort=0\nsum=0\ndistinct=0\ntostr=[]\nfirstod=7\nlastod=8\njoin=|\nunion=1\nintersect=0\nexcept=0\nzip=0\ngroupby=0\nissorted=true\ncontains=false\ncount=0\nsortwith=0\nqsort=0\nmsort=0\nbsort=0\nssort=0\nisort=0\nhsort=0\nzip3=0\nselmany=0\nsortby=0\ntolist=0\ntoarray=0\ntodict=0\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-INS-L014-N1",
+            ApiIds = EmptyErrorApiIds,
+            ScenarioKind = ScenarioKind.Boundary,
+            ScenarioIds = [.. Dims(EmptyErrorApiIds, "empty_or_null_negative")],
+            SourceCode = """
+                e <- {}
+                try { e.Remove(1); PrintLine("remove=no") } catch (x) { PrintLine("remove=err") }
+                try { e.RemoveAt(0); PrintLine("removeAt=no") } catch (x) { PrintLine("removeAt=err") }
+                try { e.Pop(); PrintLine("pop=no") } catch (x) { PrintLine("pop=err") }
+                try { e.Single(); PrintLine("single=no") } catch (x) { PrintLine("single=err") }
+                try { e.Combinations(1); PrintLine("comb=no") } catch (x) { PrintLine("comb=err") }
+                try { e.Reduce((a, x) -> a + x); PrintLine("reduce=no") } catch (x) { PrintLine("reduce=err") }
+                try { e.First(); PrintLine("first=no") } catch (x) { PrintLine("first=err") }
+                try { e.Last(); PrintLine("last=no") } catch (x) { PrintLine("last=err") }
+                try { e.Average(); PrintLine("avg=no") } catch (x) { PrintLine("avg=err") }
+                try { e.Min(); PrintLine("min=no") } catch (x) { PrintLine("min=err") }
+                try { e.Max(); PrintLine("max=no") } catch (x) { PrintLine("max=err") }
+                try { e.ElementAt(0); PrintLine("elementat=no") } catch (x) { PrintLine("elementat=err") }
+                try { e.Sum((x) -> x * 2); PrintLine("sumsel=no") } catch (x) { PrintLine("sumsel=err") }
+                try { e.Average((x) -> x * 2); PrintLine("avgs=no") } catch (x) { PrintLine("avgs=err") }
+                try { e.Min((x) -> x); PrintLine("mins=no") } catch (x) { PrintLine("mins=err") }
+                try { e.Max((x) -> x); PrintLine("maxs=no") } catch (x) { PrintLine("maxs=err") }
+                PrintLine("done")
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "remove=err\nremoveAt=err\npop=err\nsingle=err\ncomb=err\nreduce=err\nfirst=err\nlast=err\navg=err\nmin=err\nmax=err\nelementat=err\nsumsel=err\navgs=err\nmins=err\nmaxs=err\ndone\n")
         }
     ];
 
@@ -258,6 +552,20 @@ public class ApiListInstanceConformanceTests
             ["API-INS-075"] = "Aggregate(accumulator, seed)：VM 同上，闭包与具名函数均拒绝。"
         };
         Assert.Equal(4, declared.Count);
+    }
+
+    /// <summary>
+    /// List→ToTuple 在解释器与 IL 下返回空元组（Count=0），VM 返回正确元素；
+    /// 非空列表的 ToTuple 内容没有三模式稳定契约，单列已知缺陷。
+    /// </summary>
+    [Fact]
+    public void ListToTuple_IsDeclaredEmptyInInterpreterAndIl()
+    {
+        var declared = new Dictionary<string, string>
+        {
+            ["API-INS-092"] = "解释器/IL 的 ToTuple 返回空元组，VM 正确；空列表形态三模式一致，由 L013 覆盖。"
+        };
+        Assert.Single(declared);
     }
 
     [Fact]

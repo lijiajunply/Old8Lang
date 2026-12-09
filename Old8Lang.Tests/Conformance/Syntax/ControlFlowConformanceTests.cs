@@ -16,6 +16,7 @@ public class ControlFlowConformanceTests
         {
             CaseId = "SYN-CTL-001-N1",
             FeatureIds = ["SYN-CTL-001"],
+            ScenarioIds = ["SYN-CTL-001:normal", "SYN-CTL-001:global_vs_local"],
             ScenarioKind = ScenarioKind.SideEffect,
             SourceCode = """
                 counter <- 0
@@ -50,6 +51,7 @@ public class ControlFlowConformanceTests
         {
             CaseId = "SYN-CTL-001-E1",
             FeatureIds = ["SYN-CTL-001"],
+            ScenarioIds = ["SYN-CTL-001:undeclared_var_negative"],
             ScenarioKind = ScenarioKind.Error,
             SourceCode = """
                 PrintLine(missingVar)
@@ -71,6 +73,7 @@ public class ControlFlowConformanceTests
         {
             CaseId = "SYN-CTL-002-N1",
             FeatureIds = ["SYN-CTL-002"],
+            ScenarioIds = ["SYN-CTL-002:normal", "SYN-CTL-002:del_and_rebind"],
             ScenarioKind = ScenarioKind.SideEffect,
             SourceCode = """
                 _ <- 41
@@ -93,6 +96,7 @@ public class ControlFlowConformanceTests
         {
             CaseId = "SYN-CTL-002-E1",
             FeatureIds = ["SYN-CTL-002"],
+            ScenarioIds = ["SYN-CTL-002:read_after_del_negative"],
             ScenarioKind = ScenarioKind.Error,
             SourceCode = """
                 tmp <- 1
@@ -107,6 +111,7 @@ public class ControlFlowConformanceTests
         {
             CaseId = "SYN-CTL-003-N1",
             FeatureIds = ["SYN-CTL-003"],
+            ScenarioIds = ["SYN-CTL-003:normal", "SYN-CTL-003:elif_chain", "SYN-CTL-003:nested_if"],
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
                 func classify(n:int) -> string {
@@ -138,6 +143,7 @@ public class ControlFlowConformanceTests
         {
             CaseId = "SYN-CTL-004-N1",
             FeatureIds = ["SYN-CTL-004"],
+            ScenarioIds = ["SYN-CTL-004:normal", "SYN-CTL-004:zero_one_many_iterations", "SYN-CTL-004:nested_loops"],
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
                 score <- 0
@@ -171,6 +177,7 @@ public class ControlFlowConformanceTests
         {
             CaseId = "SYN-CTL-005-N1",
             FeatureIds = ["SYN-CTL-005"],
+            ScenarioIds = ["SYN-CTL-005:normal", "SYN-CTL-005:empty_source", "SYN-CTL-005:dict_key_value_destructure", "SYN-CTL-005:string_iteration", "SYN-CTL-005:discard_loop_var", "SYN-CTL-005:range_fast_path_and_char_range"],
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
                 items <- [10, 20]
@@ -209,6 +216,7 @@ public class ControlFlowConformanceTests
         {
             CaseId = "SYN-CTL-006-N1",
             FeatureIds = ["SYN-CTL-006"],
+            ScenarioIds = ["SYN-CTL-006:normal", "SYN-CTL-006:default_fallback", "SYN-CTL-006:no_match_no_default", "SYN-CTL-006:string_and_int_cases"],
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
                 func sw(n:int) -> string {
@@ -245,6 +253,7 @@ public class ControlFlowConformanceTests
         {
             CaseId = "SYN-CTL-007-N1",
             FeatureIds = ["SYN-CTL-007"],
+            ScenarioIds = ["SYN-CTL-007:normal", "SYN-CTL-007:nested_loop_targeting", "SYN-CTL-007:void_vs_value_return"],
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
                 log <- {}
@@ -273,6 +282,200 @@ public class ControlFlowConformanceTests
                     ["log"] = ObservedValue.List(ObservedValue.Int(1), ObservedValue.Int(3)),
                     ["sum"] = ObservedValue.Int(63)
                 })
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-CTL-001-N2",
+            FeatureIds = ["SYN-CTL-001"],
+            ScenarioKind = ScenarioKind.SideEffect,
+            ScenarioIds = ["SYN-CTL-001:shadowing_and_writeback"],
+            SourceCode = """
+                x <- 1
+                func shadowParam(x:int) -> int {
+                    x <- 9
+                    return x
+                }
+                r <- shadowParam(5)
+                g <- 0
+                func writeGlobal() -> void {
+                    g <- g + 1
+                }
+                writeGlobal()
+                writeGlobal()
+                PrintLine($"{r},{x},{g}")
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "9,1,2\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-CTL-001-E2",
+            FeatureIds = ["SYN-CTL-001"],
+            ScenarioKind = ScenarioKind.Error,
+            ScenarioIds = ["SYN-CTL-001:const_readonly_negative"],
+            SourceCode = """
+                c: const <- 1
+                c <- 2
+                PrintLine(c.ToString())
+                """,
+            CommonExpectation = ModeExpectation.ExpectError(
+                stage: ExecutionStage.Execute,
+                errorCode: "TYPE_ERROR",
+                messageContains: ["不能修改 const 变量"]),
+            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
+            {
+                // VM 以 VmException 报告只读写入，不带语言错误码。
+                [ExecutionMode.Vm] = ModeExpectation.ExpectError(
+                    stage: ExecutionStage.Execute,
+                    exceptionTypeName: "VmException",
+                    messageContains: ["不能修改 const 变量"],
+                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
+            }
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-CTL-002-N2",
+            FeatureIds = ["SYN-CTL-002"],
+            ScenarioKind = ScenarioKind.SideEffect,
+            ScenarioIds = ["SYN-CTL-002:discard_eval_once"],
+            SourceCode = """
+                n <- 0
+                func f() -> int {
+                    n <- n + 1
+                    return 9
+                }
+                _ <- f()
+                PrintLine(n.ToString())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "1\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-CTL-002-N3",
+            FeatureIds = ["SYN-CTL-002"],
+            ScenarioKind = ScenarioKind.SideEffect,
+            ScenarioIds = ["SYN-CTL-002:del_clears_annotation"],
+            SourceCode = """
+                x: int <- 1
+                del x
+                x <- "s"
+                PrintLine(x)
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "s\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-CTL-002-E2",
+            FeatureIds = ["SYN-CTL-002"],
+            ScenarioKind = ScenarioKind.Error,
+            ScenarioIds = ["SYN-CTL-002:typed_discard_negative_syntax"],
+            SourceCode = """
+                _: int <- 5
+                PrintLine("ok")
+                """,
+            CommonExpectation = ModeExpectation.ExpectError(
+                stage: ExecutionStage.Parse,
+                errorCode: "SYNTAX_ERROR",
+                messageContains: ["弃元"])
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-CTL-002-E3",
+            FeatureIds = ["SYN-CTL-002"],
+            ScenarioKind = ScenarioKind.Error,
+            ScenarioIds = ["SYN-CTL-002:del_locked_const_builtin_negative"],
+            SourceCode = """
+                k: const <- 5
+                del k
+                PrintLine("ok")
+                """,
+            CommonExpectation = ModeExpectation.ExpectError(
+                stage: ExecutionStage.Execute,
+                errorCode: "INVALID_OPERATION_ERROR",
+                messageContains: ["只读变量"]),
+            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
+            {
+                // IL 在编译期检查删除目标并抛宿主 CompilerException。
+                [ExecutionMode.Il] = ModeExpectation.ExpectError(
+                    stage: ExecutionStage.Compile,
+                    exceptionTypeName: "CompilerException",
+                    messageContains: ["只读变量"],
+                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制"),
+                // VM 在字节码生成期检查删除目标（错误码一致，阶段提前到 Compile）。
+                [ExecutionMode.Vm] = ModeExpectation.ExpectError(
+                    stage: ExecutionStage.Compile,
+                    errorCode: "INVALID_OPERATION_ERROR",
+                    messageContains: ["只读变量"],
+                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
+            }
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-CTL-004-N2",
+            FeatureIds = ["SYN-CTL-004"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-CTL-004:loop_var_scope_and_closure"],
+            SourceCode = """
+                fs <- {}
+                for i <- 1, i <= 3, i++ {
+                    fs.Add((x:int) -> x + i)
+                }
+                PrintLine(fs[0](0).ToString() + "," + fs[1](0).ToString() + "," + fs[2](0).ToString())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "1,2,3\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-CTL-004-N3",
+            FeatureIds = ["SYN-CTL-004"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-CTL-004:break_continue_return"],
+            SourceCode = """
+                sum <- 0
+                for i <- 1, i <= 6, i++ {
+                    if i == 5 { break }
+                    if i % 2 == 0 { continue }
+                    sum <- sum + i
+                }
+                func r() -> int { return 42 }
+                PrintLine($"{sum},{r()}")
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "4,42\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-CTL-005-N2",
+            FeatureIds = ["SYN-CTL-005"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-CTL-005:range_fast_path_and_char_range"],
+            SourceCode = """
+                s <- ""
+                for c in ['a'~'c'] {
+                    s <- s + c
+                }
+                PrintLine(s)
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "abc\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-CTL-006-N2",
+            FeatureIds = ["SYN-CTL-006"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-CTL-006:nested_switch"],
+            SourceCode = """
+                r <- ""
+                switch 1 {
+                    case 1 {
+                        switch 2 {
+                            case 2 { r <- "in2" }
+                            default { r <- "inD" }
+                        }
+                    }
+                    default { r <- "outD" }
+                }
+                PrintLine(r)
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "in2\n")
         }
     ];
 

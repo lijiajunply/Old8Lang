@@ -1,2142 +1,2201 @@
 {
-  "schemaVersion": "1.0",
-  "generatedDate": "2026-12-08",
-  "phase": "P2",
-  "sources": [
-    "Docs/Old8Lang.ebnf",
-    "Docs/Old8Lang_Grammar.md",
-    "Docs/MODE_SUPPORT.md",
-    "changes/Todo.md"
-  ],
-  "summary": {
-    "totalFeatures": 62,
-    "byFamily": {
-      "LexicalAndPreprocessor": 8,
-      "OperatorsAndAccess": 9,
-      "CollectionsAndDestructuring": 7,
-      "ScopeAndControlFlow": 7,
-      "FunctionsAndGenerics": 6,
-      "ClassesAndOOP": 7,
-      "PatternQueryAndGenerators": 6,
-      "ExceptionsResourcesAndAsync": 6,
-      "ModulesExternAndTypes": 6
-    },
-    "docConflictCount": 16,
-    "knownDefectLinkedCount": 20,
-    "mappedFeatures": 62,
-    "coverageStatus": "P2_Syntax_Mapped"
+ "schemaVersion": "1.0",
+ "generatedDate": "2026-12-08",
+ "phase": "P2",
+ "sources": [
+  "Docs/Old8Lang.ebnf",
+  "Docs/Old8Lang_Grammar.md",
+  "Docs/MODE_SUPPORT.md",
+  "changes/Todo.md"
+ ],
+ "summary": {
+  "totalFeatures": 62,
+  "byFamily": {
+   "LexicalAndPreprocessor": 8,
+   "OperatorsAndAccess": 9,
+   "CollectionsAndDestructuring": 7,
+   "ScopeAndControlFlow": 7,
+   "FunctionsAndGenerics": 6,
+   "ClassesAndOOP": 7,
+   "PatternQueryAndGenerators": 6,
+   "ExceptionsResourcesAndAsync": 6,
+   "ModulesExternAndTypes": 6
   },
-  "entries": [
-    {
-      "id": "SYN-LEX-001",
-      "family": "LexicalAndPreprocessor",
-      "name": "文件头指令 (#!)",
-      "ebnfRules": [
-        "fileHeaderDirective",
-        "directiveValue"
-      ],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#21-文件头指令",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#1-词法规则",
-      "modeExpectation": {
-        "interpreter": "supported",
-        "il": "supported",
-        "vm": "supported"
-      },
-      "applicableDimensions": [
-        "normal",
-        "case_insensitive",
-        "position_restriction",
-        "negative_syntax"
-      ],
-      "excludedDimensions": {},
-      "knownDifferences": [],
-      "knownDefects": [],
-      "docConflicts": [],
-      "mappedCases": [
-        "SYN-LEX-001-N1"
-      ],
-      "status": "Mapped"
-    },
-    {
-      "id": "SYN-LEX-002",
-      "family": "LexicalAndPreprocessor",
-      "name": "单行注释 (//) 与文档注释 (///)",
-      "ebnfRules": [
-        "root"
-      ],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#22-注释",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#1-词法规则",
-      "modeExpectation": {
-        "interpreter": "supported",
-        "il": "supported",
-        "vm": "supported"
-      },
-      "applicableDimensions": [
-        "normal",
-        "unicode",
-        "eof_without_newline",
-        "doc_comment_attachment"
-      ],
-      "excludedDimensions": {},
-      "knownDifferences": [],
-      "knownDefects": [],
-      "docConflicts": [
-        "Old8Lang.ebnf 注释 #4 声明不包含注释规则，语义以 Grammar.md §2.2 为准"
-      ],
-      "mappedCases": [
-        "SYN-LEX-002-N1"
-      ],
-      "status": "Mapped"
-    },
-    {
-      "id": "SYN-LEX-003",
-      "family": "LexicalAndPreprocessor",
-      "name": "标识符、保留字与弃元 (_) 词法边界",
-      "ebnfRules": [
-        "identifier",
-        "IDENTIFIER",
-        "KEYWORDS"
-      ],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#23-标识符",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#1-词法规则",
-      "modeExpectation": {
-        "interpreter": "supported",
-        "il": "supported",
-        "vm": "supported"
-      },
-      "applicableDimensions": [
-        "normal",
-        "reserved_keywords",
-        "underscore_prefix",
-        "unicode",
-        "negative_syntax"
-      ],
-      "excludedDimensions": {},
-      "knownDifferences": [],
-      "knownDefects": [],
-      "docConflicts": [],
-      "mappedCases": [
-        "SYN-LEX-003-E1",
-        "SYN-LEX-003-N1"
-      ],
-      "status": "Mapped"
-    },
-    {
-      "id": "SYN-LEX-004",
-      "family": "LexicalAndPreprocessor",
-      "name": "数值字面量 (int / double)",
-      "ebnfRules": [
-        "integerLiteral",
-        "doubleLiteral",
-        "INT",
-        "DOUBLE"
-      ],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#25-字面量",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#1-词法规则",
-      "modeExpectation": {
-        "interpreter": "supported",
-        "il": "supported",
-        "vm": "supported"
-      },
-      "applicableDimensions": [
-        "normal",
-        "boundary_int32_max_min",
-        "scientific_notation",
-        "negative_syntax"
-      ],
-      "excludedDimensions": {},
-      "knownDifferences": [
-        "32 位 int 溢出算术：解释器/VM 提升为 double，IL 为 unchecked Int32 回绕 (MODE_SUPPORT 已知限制)"
-      ],
-      "knownDefects": [
-        "Todo: 无类型标注的大整数乘法在 IL 模式结果与其他模式不一致"
-      ],
-      "docConflicts": [
-        "Old8Lang.ebnf L459 INT 正则误含小数分支 /[0-9]*\\.[0-9]+/"
-      ],
-      "mappedCases": [
-        "SYN-LEX-004-E1",
-        "SYN-LEX-004-N1"
-      ],
-      "status": "Mapped"
-    },
-    {
-      "id": "SYN-LEX-005",
-      "family": "LexicalAndPreprocessor",
-      "name": "字符串与字符字面量 (含转义与 Unicode)",
-      "ebnfRules": [
-        "stringLiteral",
-        "charLiteral",
-        "STRING",
-        "CHAR"
-      ],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#25-字面量",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#1-词法规则",
-      "modeExpectation": {
-        "interpreter": "supported",
-        "il": "supported",
-        "vm": "supported"
-      },
-      "applicableDimensions": [
-        "normal",
-        "escape_sequences",
-        "unicode",
-        "empty_string",
-        "unterminated_negative_syntax"
-      ],
-      "excludedDimensions": {},
-      "knownDifferences": [],
-      "knownDefects": [],
-      "docConflicts": [],
-      "mappedCases": [
-        "SYN-LEX-005-N1"
-      ],
-      "status": "Mapped"
-    },
-    {
-      "id": "SYN-LEX-006",
-      "family": "LexicalAndPreprocessor",
-      "name": "布尔与 null 字面量",
-      "ebnfRules": [
-        "booleanLiteral",
-        "nullLiteral"
-      ],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#25-字面量",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#1-词法规则",
-      "modeExpectation": {
-        "interpreter": "supported",
-        "il": "supported",
-        "vm": "supported"
-      },
-      "applicableDimensions": [
-        "normal",
-        "display_format",
-        "equality_and_null_identity"
-      ],
-      "excludedDimensions": {},
-      "knownDifferences": [],
-      "knownDefects": [],
-      "docConflicts": [],
-      "mappedCases": [
-        "SYN-LEX-006-N1"
-      ],
-      "status": "Mapped"
-    },
-    {
-      "id": "SYN-LEX-007",
-      "family": "LexicalAndPreprocessor",
-      "name": "字符串模板 ($\"...\")",
-      "ebnfRules": [
-        "stringTemplate",
-        "templateContent",
-        "templatePart"
-      ],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#48-string-templates字符串模板",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#4-表达式",
-      "modeExpectation": {
-        "interpreter": "supported",
-        "il": "supported",
-        "vm": "supported"
-      },
-      "applicableDimensions": [
-        "normal",
-        "nested_expression",
-        "escaped_braces",
-        "null_and_collection_interpolation",
-        "negative_syntax"
-      ],
-      "excludedDimensions": {},
-      "knownDifferences": [],
-      "knownDefects": [],
-      "docConflicts": [],
-      "mappedCases": [
-        "SYN-LEX-007-N1"
-      ],
-      "status": "Mapped"
-    },
-    {
-      "id": "SYN-LEX-008",
-      "family": "LexicalAndPreprocessor",
-      "name": "预编译指令 (#define/#undef/#if/#elif/#else/#endif 与 -D)",
-      "ebnfRules": [],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#8-预编译指令",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#13-预编译指令",
-      "modeExpectation": {
-        "interpreter": "supported",
-        "il": "supported",
-        "vm": "supported"
-      },
-      "applicableDimensions": [
-        "normal",
-        "nested_if",
-        "boolean_expr_and_or_not",
-        "disabled_branch_skipped",
-        "cli_define_flag",
-        "negative_syntax"
-      ],
-      "excludedDimensions": {},
-      "knownDifferences": [],
-      "knownDefects": [],
-      "docConflicts": [
-        "Old8Lang.ebnf 未列出预编译指令产生式"
-      ],
-      "mappedCases": [
-        "SYN-LEX-008-N1"
-      ],
-      "status": "Mapped"
-    },
-    {
-      "id": "SYN-OP-001",
-      "family": "OperatorsAndAccess",
-      "name": "算术运算 (+ - * / % ^) 与幂右结合/一元优先级",
-      "ebnfRules": [
-        "additiveExpression",
-        "multiplicativeExpression",
-        "unaryExpression",
-        "powerExpression"
-      ],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#41-运算符优先级从高到低",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#2-运算符",
-      "modeExpectation": {
-        "interpreter": "supported",
-        "il": "known_diff",
-        "vm": "supported"
-      },
-      "applicableDimensions": [
-        "normal",
-        "precedence_associativity",
-        "type_combinations",
-        "div_mod_zero_negative",
-        "int32_overflow_diff",
-        "collection_concat"
-      ],
-      "excludedDimensions": {},
-      "knownDifferences": [
-        "32 位 int 溢出：解释器/VM 提升为 double，IL 32 位 unchecked 回绕 (MODE_SUPPORT 已知限制)"
-      ],
-      "knownDefects": [
-        "Todo: 无类型标注的大整数乘法在 IL 模式结果与其他模式不一致"
-      ],
-      "docConflicts": [],
-      "mappedCases": [
-        "SYN-OP-001-E1",
-        "SYN-OP-001-N1"
-      ],
-      "status": "Mapped"
-    },
-    {
-      "id": "SYN-OP-002",
-      "family": "OperatorsAndAccess",
-      "name": "比较、相等与成员/类型判断 (== != < > <= >= in is 'is not')",
-      "ebnfRules": [
-        "comparisonExpression"
-      ],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#26-运算符和分隔符",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#2-运算符",
-      "modeExpectation": {
-        "interpreter": "supported",
-        "il": "supported",
-        "vm": "supported"
-      },
-      "applicableDimensions": [
-        "normal",
-        "type_combinations",
-        "in_collection_dict_string",
-        "is_type_narrowing",
-        "chained_comparison_negative"
-      ],
-      "excludedDimensions": {},
-      "knownDifferences": [],
-      "knownDefects": [
-        "Todo: IL 闭包捕获与 is 窄化交互 (noMatch 算术输出错误)"
-      ],
-      "docConflicts": [
-        "Old8Lang.ebnf KEYWORDS 含 isnot，comparisonExpression 写 \"is\" \"not\""
-      ],
-      "mappedCases": [
-        "SYN-OP-002-N1"
-      ],
-      "status": "Mapped"
-    },
-    {
-      "id": "SYN-OP-003",
-      "family": "OperatorsAndAccess",
-      "name": "逻辑运算 (and/&&, or/||, xor, not/!) 与短路求值",
-      "ebnfRules": [
-        "logicalExpression",
-        "unaryExpression"
-      ],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#26-运算符和分隔符",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#2-运算符",
-      "modeExpectation": {
-        "interpreter": "supported",
-        "il": "supported",
-        "vm": "supported"
-      },
-      "applicableDimensions": [
-        "normal",
-        "precedence_associativity",
-        "short_circuit_side_effect",
-        "non_bool_negative"
-      ],
-      "excludedDimensions": {},
-      "knownDifferences": [],
-      "knownDefects": [],
-      "docConflicts": [],
-      "mappedCases": [
-        "SYN-OP-003-N1"
-      ],
-      "status": "Mapped"
-    },
-    {
-      "id": "SYN-OP-004",
-      "family": "OperatorsAndAccess",
-      "name": "自增自减 (++/--) 语句与后缀表达式",
-      "ebnfRules": [
-        "incrementStatement",
-        "decrementStatement",
-        "postfixExpression"
-      ],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#512-其他语句",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#2-运算符",
-      "modeExpectation": {
-        "interpreter": "supported",
-        "il": "supported",
-        "vm": "supported"
-      },
-      "applicableDimensions": [
-        "normal",
-        "precedence_with_mul",
-        "side_effect",
-        "non_numeric_negative"
-      ],
-      "excludedDimensions": {},
-      "knownDifferences": [],
-      "knownDefects": [],
-      "docConflicts": [],
-      "mappedCases": [
-        "SYN-OP-004-N1"
-      ],
-      "status": "Mapped"
-    },
-    {
-      "id": "SYN-OP-005",
-      "family": "OperatorsAndAccess",
-      "name": "三元条件表达式 (? :)",
-      "ebnfRules": [
-        "ternaryExpression"
-      ],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#47-三元表达式",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#2-运算符",
-      "modeExpectation": {
-        "interpreter": "supported",
-        "il": "supported",
-        "vm": "supported"
-      },
-      "applicableDimensions": [
-        "normal",
-        "nested_ternary",
-        "branch_lazy_side_effect",
-        "mixed_branch_types"
-      ],
-      "excludedDimensions": {},
-      "knownDifferences": [],
-      "knownDefects": [],
-      "docConflicts": [],
-      "mappedCases": [
-        "SYN-OP-005-N1"
-      ],
-      "status": "Mapped"
-    },
-    {
-      "id": "SYN-OP-006",
-      "family": "OperatorsAndAccess",
-      "name": "空值合并运算符 (??)",
-      "ebnfRules": [
-        "nullishCoalescingExpression"
-      ],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#41-运算符优先级从高到低",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#2-运算符",
-      "modeExpectation": {
-        "interpreter": "supported",
-        "il": "supported",
-        "vm": "supported"
-      },
-      "applicableDimensions": [
-        "normal",
-        "single_eval_lhs",
-        "lazy_rhs_side_effect",
-        "falsy_non_null_preserved",
-        "left_associative",
-        "nullable_value_type",
-        "void_not_null"
-      ],
-      "excludedDimensions": {},
-      "knownDifferences": [],
-      "knownDefects": [],
-      "docConflicts": [
-        "Old8Lang.ebnf OPERATORS 列表未列出 ??"
-      ],
-      "mappedCases": [
-        "SYN-OP-006-N1"
-      ],
-      "status": "Mapped"
-    },
-    {
-      "id": "SYN-OP-007",
-      "family": "OperatorsAndAccess",
-      "name": "成员访问 (.) 与安全成员访问 (?.)",
-      "ebnfRules": [
-        "memberAccessExpression",
-        "classMemberAccessStatement"
-      ],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#43-成员访问",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#2-运算符",
-      "modeExpectation": {
-        "interpreter": "supported",
-        "il": "known_diff",
-        "vm": "supported"
-      },
-      "applicableDimensions": [
-        "normal",
-        "null_short_circuit",
-        "single_eval_receiver",
-        "args_not_eval_on_null",
-        "single_hop_protection",
-        "missing_member_negative",
-        "underscore_member_negative_syntax"
-      ],
-      "excludedDimensions": {},
-      "knownDifferences": [
-        "缺失成员/未知方法：IL 在编译期报错，解释器/VM 在运行期报错 (MODE_SUPPORT 已知限制)"
-      ],
-      "knownDefects": [],
-      "docConflicts": [
-        "Old8Lang.ebnf OPERATORS 列表未列出 ?."
-      ],
-      "mappedCases": [
-        "SYN-OP-007-N1"
-      ],
-      "status": "Mapped"
-    },
-    {
-      "id": "SYN-OP-008",
-      "family": "OperatorsAndAccess",
-      "name": "索引访问与索引赋值 ([])",
-      "ebnfRules": [
-        "indexAccess",
-        "indexAssignment"
-      ],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#44-索引访问",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#2-运算符",
-      "modeExpectation": {
-        "interpreter": "supported",
-        "il": "supported",
-        "vm": "supported"
-      },
-      "applicableDimensions": [
-        "normal",
-        "negative_index",
-        "out_of_bounds_negative",
-        "dict_missing_key_error",
-        "string_tuple_index",
-        "newline_bracket_ambiguity"
-      ],
-      "excludedDimensions": {},
-      "knownDifferences": [],
-      "knownDefects": [
-        "Todo: 新起一行以 [ 开头的语句会被解析为上一行的索引访问"
-      ],
-      "docConflicts": [],
-      "mappedCases": [
-        "SYN-OP-008-E1",
-        "SYN-OP-008-N1"
-      ],
-      "status": "Mapped"
-    },
-    {
-      "id": "SYN-OP-009",
-      "family": "OperatorsAndAccess",
-      "name": "管道运算符 (|>)",
-      "ebnfRules": [
-        "pipelineExpression",
-        "pipelineTarget"
-      ],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#411-管道运算符-",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#2-运算符",
-      "modeExpectation": {
-        "interpreter": "supported",
-        "il": "supported",
-        "vm": "supported"
-      },
-      "applicableDimensions": [
-        "normal",
-        "single_eval_lhs_first",
-        "chained_left_assoc",
-        "func_ref_and_call_and_dot_chain",
-        "named_default_args",
-        "error_short_circuit_args",
-        "invalid_target_negative_syntax"
-      ],
-      "excludedDimensions": {},
-      "knownDifferences": [],
-      "knownDefects": [],
-      "docConflicts": [
-        "Old8Lang.ebnf OPERATORS 列表未列出 |>"
-      ],
-      "mappedCases": [
-        "SYN-OP-009-N1"
-      ],
-      "status": "Mapped"
-    },
-    {
-      "id": "SYN-COL-001",
-      "family": "CollectionsAndDestructuring",
-      "name": "数组 ([])、列表 ({})、字典 ({k:v}) 与元组 ((a, b)) 字面量",
-      "ebnfRules": [
-        "arrayLiteral",
-        "listLiteral",
-        "dictionaryLiteral",
-        "keyValuePair",
-        "tupleLiteral"
-      ],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#32-复合数据类型",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#3-数据类型",
-      "modeExpectation": {
-        "interpreter": "supported",
-        "il": "supported",
-        "vm": "supported"
-      },
-      "applicableDimensions": [
-        "normal",
-        "empty_single_multi",
-        "nested_collections",
-        "duplicate_dict_key",
-        "display_format",
-        "alias_vs_copy"
-      ],
-      "excludedDimensions": {},
-      "knownDifferences": [],
-      "knownDefects": [],
-      "docConflicts": [],
-      "mappedCases": [
-        "SYN-COL-001-N1"
-      ],
-      "status": "Mapped"
-    },
-    {
-      "id": "SYN-COL-002",
-      "family": "CollectionsAndDestructuring",
-      "name": "集合展开 (...items) 于数组/列表字面量",
-      "ebnfRules": [
-        "listElement",
-        "arrayElement"
-      ],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#32-复合数据类型",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#4-表达式",
-      "modeExpectation": {
-        "interpreter": "supported",
-        "il": "supported",
-        "vm": "supported"
-      },
-      "applicableDimensions": [
-        "normal",
-        "empty_source",
-        "multiple_spreads_left_to_right",
-        "shallow_copy",
-        "null_or_non_sequence_negative"
-      ],
-      "excludedDimensions": {},
-      "knownDifferences": [],
-      "knownDefects": [],
-      "docConflicts": [],
-      "mappedCases": [
-        "SYN-COL-002-N1"
-      ],
-      "status": "Mapped"
-    },
-    {
-      "id": "SYN-COL-003",
-      "family": "CollectionsAndDestructuring",
-      "name": "范围字面量 ([a~b], ~<, >~, >~<, 步长与字符范围)",
-      "ebnfRules": [
-        "rangeLiteral"
-      ],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#32-复合数据类型",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#3-数据类型",
-      "modeExpectation": {
-        "interpreter": "supported",
-        "il": "supported",
-        "vm": "supported"
-      },
-      "applicableDimensions": [
-        "normal",
-        "inclusive_exclusive_endpoints",
-        "step_positive_negative",
-        "char_range",
-        "empty_range",
-        "zero_step_negative"
-      ],
-      "excludedDimensions": {},
-      "knownDifferences": [],
-      "knownDefects": [],
-      "docConflicts": [],
-      "mappedCases": [
-        "SYN-COL-003-N1"
-      ],
-      "status": "Mapped"
-    },
-    {
-      "id": "SYN-COL-004",
-      "family": "CollectionsAndDestructuring",
-      "name": "切片表达式 (arr[start:end])",
-      "ebnfRules": [
-        "sliceLiteral"
-      ],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#45-切片slice",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#4-表达式",
-      "modeExpectation": {
-        "interpreter": "supported",
-        "il": "supported",
-        "vm": "supported"
-      },
-      "applicableDimensions": [
-        "normal",
-        "negative_indices",
-        "omitted_bounds",
-        "nested_slice",
-        "out_of_bounds_behavior",
-        "shallow_copy"
-      ],
-      "excludedDimensions": {},
-      "knownDifferences": [],
-      "knownDefects": [],
-      "docConflicts": [],
-      "mappedCases": [
-        "SYN-COL-004-N1"
-      ],
-      "status": "Mapped"
-    },
-    {
-      "id": "SYN-COL-005",
-      "family": "CollectionsAndDestructuring",
-      "name": "元组解构赋值 ((a, b) <- expr，含嵌套与弃元 _)",
-      "ebnfRules": [
-        "tupleAssignment",
-        "tupleAssignmentPattern",
-        "tupleAssignmentTarget"
-      ],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#52-变量声明",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#5-语句与控制流",
-      "modeExpectation": {
-        "interpreter": "supported",
-        "il": "supported",
-        "vm": "supported"
-      },
-      "applicableDimensions": [
-        "normal",
-        "nested_tuple",
-        "discard_target",
-        "arity_mismatch_negative",
-        "rhs_single_eval"
-      ],
-      "excludedDimensions": {},
-      "knownDifferences": [],
-      "knownDefects": [],
-      "docConflicts": [],
-      "mappedCases": [
-        "SYN-COL-005-N1"
-      ],
-      "status": "Mapped"
-    },
-    {
-      "id": "SYN-COL-006",
-      "family": "CollectionsAndDestructuring",
-      "name": "对象解构赋值 ({field: name} <- obj，含别名与弃元)",
-      "ebnfRules": [
-        "assignmentStatement"
-      ],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#52-变量声明",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#5-语句与控制流",
-      "modeExpectation": {
-        "interpreter": "supported",
-        "il": "supported",
-        "vm": "supported"
-      },
-      "applicableDimensions": [
-        "normal",
-        "alias_and_discard",
-        "rhs_single_eval",
-        "missing_property_negative",
-        "underscore_key_negative_syntax"
-      ],
-      "excludedDimensions": {},
-      "knownDifferences": [],
-      "knownDefects": [
-        "Todo: 无剩余捕获的旧数组/对象解构在 IL/VM 不检查 const"
-      ],
-      "docConflicts": [
-        "Old8Lang.ebnf 注释提到对象解构但未给出独立产生式"
-      ],
-      "mappedCases": [
-        "SYN-COL-006-N1"
-      ],
-      "status": "Mapped"
-    },
-    {
-      "id": "SYN-COL-007",
-      "family": "CollectionsAndDestructuring",
-      "name": "数组与剩余解构 ([a, b] / [head, ..tail] <- seq)",
-      "ebnfRules": [
-        "restDestructuringAssignment"
-      ],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#52-变量声明",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#5-语句与控制流",
-      "modeExpectation": {
-        "interpreter": "supported",
-        "il": "supported",
-        "vm": "supported"
-      },
-      "applicableDimensions": [
-        "normal",
-        "empty_rest",
-        "discard_rest",
-        "rhs_single_eval",
-        "tail_shallow_copy",
-        "insufficient_elements_atomic_negative",
-        "duplicate_binding_negative_syntax"
-      ],
-      "excludedDimensions": {},
-      "knownDifferences": [
-        "目标已有注解时 IL 对后续错误类型赋值的校验偏宽 (MODE_SUPPORT)"
-      ],
-      "knownDefects": [
-        "Todo: 无剩余捕获的旧数组/对象解构在 IL/VM 不检查 const，且 IL 对已定型局部写坏槽位"
-      ],
-      "docConflicts": [],
-      "mappedCases": [
-        "SYN-COL-007-E1",
-        "SYN-COL-007-N1"
-      ],
-      "status": "Mapped"
-    },
-    {
-      "id": "SYN-CTL-001",
-      "family": "ScopeAndControlFlow",
-      "name": "变量声明 (<-)、重新赋值、块作用域与遮蔽",
-      "ebnfRules": [
-        "blockStatement",
-        "declarationStatement",
-        "assignmentStatement"
-      ],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#52-变量声明",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#5-语句与控制流",
-      "modeExpectation": {
-        "interpreter": "supported",
-        "il": "known_diff",
-        "vm": "supported"
-      },
-      "applicableDimensions": [
-        "normal",
-        "shadowing_and_writeback",
-        "global_vs_local",
-        "const_readonly_negative",
-        "undeclared_var_negative"
-      ],
-      "excludedDimensions": {},
-      "knownDifferences": [
-        "未声明变量：IL 编译期报错，解释器/VM 运行期报错；IL 带注解局部变量/全局的后续非 null 错误类型赋值校验偏宽"
-      ],
-      "knownDefects": [
-        "Todo: IL 带注解顶层全局重赋非 null 的错误类型仍不报错",
-        "Todo: IL 无注解动态变量经闭包写回 null 报托管 NRE / 普通重赋静默保留旧值",
-        "Todo: IL 块作用域/闭包写回注解局部变量不做类型守卫",
-        "Todo: VM 注解守卫异常被 catch 时污染调用方活动操作数栈"
-      ],
-      "docConflicts": [],
-      "mappedCases": [
-        "SYN-CTL-001-E1",
-        "SYN-CTL-001-N1"
-      ],
-      "status": "Mapped"
-    },
-    {
-      "id": "SYN-CTL-002",
-      "family": "ScopeAndControlFlow",
-      "name": "弃元赋值 (_ <- expr) 与变量删除 (del identifier)",
-      "ebnfRules": [
-        "delStatement",
-        "assignmentStatement"
-      ],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#512-其他语句",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#5-语句与控制流",
-      "modeExpectation": {
-        "interpreter": "supported",
-        "il": "known_diff",
-        "vm": "known_diff"
-      },
-      "applicableDimensions": [
-        "normal",
-        "discard_eval_once",
-        "del_and_rebind",
-        "del_clears_annotation",
-        "del_locked_const_builtin_negative",
-        "read_after_del_negative",
-        "typed_discard_negative_syntax"
-      ],
-      "excludedDimensions": {},
-      "knownDifferences": [
-        "del 未声明/只读目标：IL 与 VM 在编译期拒绝，解释器在运行期报错 (MODE_SUPPORT §5)"
-      ],
-      "knownDefects": [
-        "Todo: IL del 形参后重绑定 null 仍被原形参注解拒绝",
-        "Todo: IL/VM 外层 del 后闭包写回 null 仍按捕获注解拒绝"
-      ],
-      "docConflicts": [],
-      "mappedCases": [
-        "SYN-CTL-002-E1",
-        "SYN-CTL-002-N1"
-      ],
-      "status": "Mapped"
-    },
-    {
-      "id": "SYN-CTL-003",
-      "family": "ScopeAndControlFlow",
-      "name": "条件分支 (if / elif / else)",
-      "ebnfRules": [
-        "ifStatement"
-      ],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#54-控制流语句",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#5-语句与控制流",
-      "modeExpectation": {
-        "interpreter": "supported",
-        "il": "supported",
-        "vm": "supported"
-      },
-      "applicableDimensions": [
-        "normal",
-        "elif_chain",
-        "nested_if",
-        "branch_scope_isolation",
-        "non_bool_condition_negative"
-      ],
-      "excludedDimensions": {},
-      "knownDifferences": [],
-      "knownDefects": [],
-      "docConflicts": [],
-      "mappedCases": [
-        "SYN-CTL-003-N1"
-      ],
-      "status": "Mapped"
-    },
-    {
-      "id": "SYN-CTL-004",
-      "family": "ScopeAndControlFlow",
-      "name": "C 风格 for 循环与 while 循环",
-      "ebnfRules": [
-        "forStatement",
-        "whileStatement"
-      ],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#54-控制流语句",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#5-语句与控制流",
-      "modeExpectation": {
-        "interpreter": "supported",
-        "il": "supported",
-        "vm": "supported"
-      },
-      "applicableDimensions": [
-        "normal",
-        "zero_one_many_iterations",
-        "loop_var_scope_and_closure",
-        "nested_loops",
-        "break_continue_return"
-      ],
-      "excludedDimensions": {},
-      "knownDifferences": [],
-      "knownDefects": [],
-      "docConflicts": [],
-      "mappedCases": [
-        "SYN-CTL-004-N1"
-      ],
-      "status": "Mapped"
-    },
-    {
-      "id": "SYN-CTL-005",
-      "family": "ScopeAndControlFlow",
-      "name": "for-in 迭代循环 (含多变量解构、范围快路径与弃元 _)",
-      "ebnfRules": [
-        "forInStatement"
-      ],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#54-控制流语句",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#5-语句与控制流",
-      "modeExpectation": {
-        "interpreter": "supported",
-        "il": "supported",
-        "vm": "supported"
-      },
-      "applicableDimensions": [
-        "normal",
-        "empty_source",
-        "range_fast_path_and_char_range",
-        "dict_key_value_destructure",
-        "string_iteration",
-        "discard_loop_var",
-        "enumerator_dispose_on_break_return_throw"
-      ],
-      "excludedDimensions": {},
-      "knownDifferences": [],
-      "knownDefects": [],
-      "docConflicts": [],
-      "mappedCases": [
-        "SYN-CTL-005-N1"
-      ],
-      "status": "Mapped"
-    },
-    {
-      "id": "SYN-CTL-006",
-      "family": "ScopeAndControlFlow",
-      "name": "switch-case-default 语句",
-      "ebnfRules": [
-        "switchStatement",
-        "switchCase",
-        "switchDefault"
-      ],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#54-控制流语句",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#5-语句与控制流",
-      "modeExpectation": {
-        "interpreter": "supported",
-        "il": "supported",
-        "vm": "supported"
-      },
-      "applicableDimensions": [
-        "normal",
-        "default_fallback",
-        "no_match_no_default",
-        "nested_switch",
-        "string_and_int_cases"
-      ],
-      "excludedDimensions": {},
-      "knownDifferences": [],
-      "knownDefects": [],
-      "docConflicts": [],
-      "mappedCases": [
-        "SYN-CTL-006-N1"
-      ],
-      "status": "Mapped"
-    },
-    {
-      "id": "SYN-CTL-007",
-      "family": "ScopeAndControlFlow",
-      "name": "跳转控制 (break / continue / return)",
-      "ebnfRules": [
-        "breakStatement",
-        "continueStatement",
-        "returnStatement"
-      ],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#54-控制流语句",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#5-语句与控制流",
-      "modeExpectation": {
-        "interpreter": "supported",
-        "il": "supported",
-        "vm": "supported"
-      },
-      "applicableDimensions": [
-        "normal",
-        "nested_loop_targeting",
-        "void_vs_value_return",
-        "outside_loop_or_func_negative"
-      ],
-      "excludedDimensions": {},
-      "knownDifferences": [],
-      "knownDefects": [],
-      "docConflicts": [],
-      "mappedCases": [
-        "SYN-CTL-007-N1"
-      ],
-      "status": "Mapped"
-    },
-    {
-      "id": "SYN-FN-001",
-      "family": "FunctionsAndGenerics",
-      "name": "函数声明、调用、位置/命名/默认/可变参数与弃元形参",
-      "ebnfRules": [
-        "functionDeclaration",
-        "parameterList",
-        "parameter",
-        "functionCall",
-        "functionCallStatement",
-        "argumentList"
-      ],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#56-函数声明",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#6-函数",
-      "modeExpectation": {
-        "interpreter": "supported",
-        "il": "supported",
-        "vm": "supported"
-      },
-      "applicableDimensions": [
-        "normal",
-        "named_and_default_args",
-        "params_varargs",
-        "discard_param",
-        "recursion",
-        "missing_extra_duplicate_arg_negative",
-        "lexical_shadow_builtin"
-      ],
-      "excludedDimensions": {},
-      "knownDifferences": [
-        "IL 模式对复杂函数形参/返回值建议显式类型注解 (MODE_SUPPORT 已知限制)"
-      ],
-      "knownDefects": [
-        "Todo: VM 1MB 默认线程深递归栈溢出边界 (需 16MB 专用线程/子进程)"
-      ],
-      "docConflicts": [],
-      "mappedCases": [
-        "SYN-FN-001-E1",
-        "SYN-FN-001-N1"
-      ],
-      "status": "Mapped"
-    },
-    {
-      "id": "SYN-FN-002",
-      "family": "FunctionsAndGenerics",
-      "name": "Lambda 表达式与高阶函数",
-      "ebnfRules": [
-        "lambdaExpression"
-      ],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#56-函数声明",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#6-函数",
-      "modeExpectation": {
-        "interpreter": "supported",
-        "il": "supported",
-        "vm": "supported"
-      },
-      "applicableDimensions": [
-        "normal",
-        "expr_and_block_body",
-        "discard_param",
-        "higher_order_pass_return",
-        "typed_discard_negative_syntax"
-      ],
-      "excludedDimensions": {},
-      "knownDifferences": [
-        "IL 模式 lambda 参数无注解时默认 object，高阶方法常需参数类型注解 (MODE_SUPPORT)"
-      ],
-      "knownDefects": [],
-      "docConflicts": [],
-      "mappedCases": [
-        "SYN-FN-002-N1"
-      ],
-      "status": "Mapped"
-    },
-    {
-      "id": "SYN-FN-003",
-      "family": "FunctionsAndGenerics",
-      "name": "闭包只读捕获与写回外层变量/形参/嵌套闭包",
-      "ebnfRules": [
-        "lambdaExpression",
-        "functionDeclaration"
-      ],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#56-函数声明",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#6-函数",
-      "modeExpectation": {
-        "interpreter": "supported",
-        "il": "supported",
-        "vm": "supported"
-      },
-      "applicableDimensions": [
-        "normal",
-        "read_capture",
-        "writeback_local_and_global",
-        "param_capture",
-        "nested_closure_isolation",
-        "loop_capture_per_iteration",
-        "escaping_named_closure"
-      ],
-      "excludedDimensions": {},
-      "knownDifferences": [],
-      "knownDefects": [
-        "Todo: 解释器内层具名函数逃逸后写回外层局部报 NAME_ERROR",
-        "Todo: VM 不同外层函数中的同名嵌套函数按名冲突",
-        "Todo: IL 方法体内嵌套具名函数捕获 this 编译报错"
-      ],
-      "docConflicts": [],
-      "mappedCases": [
-        "SYN-FN-003-N1"
-      ],
-      "status": "Mapped"
-    },
-    {
-      "id": "SYN-FN-004",
-      "family": "FunctionsAndGenerics",
-      "name": "函数装饰器 (@decorator，含参数化、堆叠与异步装饰器)",
-      "ebnfRules": [
-        "decorator",
-        "decorators"
-      ],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#55-函数装饰器",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#6-函数",
-      "modeExpectation": {
-        "interpreter": "supported",
-        "il": "supported",
-        "vm": "supported"
-      },
-      "applicableDimensions": [
-        "normal",
-        "parameterized_decorator",
-        "stacked_order",
-        "async_decorator",
-        "return_type_transform"
-      ],
-      "excludedDimensions": {},
-      "knownDifferences": [],
-      "knownDefects": [],
-      "docConflicts": [],
-      "mappedCases": [
-        "SYN-FN-004-N1"
-      ],
-      "status": "Mapped"
-    },
-    {
-      "id": "SYN-FN-005",
-      "family": "FunctionsAndGenerics",
-      "name": "泛型函数、类型推断与泛型约束 (where / new() / class / struct)",
-      "ebnfRules": [
-        "genericTypeParameters",
-        "genericParameter",
-        "genericTypeArguments",
-        "genericConstraints",
-        "constraint",
-        "whereClause",
-        "genericInstantiation"
-      ],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#56-函数声明",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#6-函数",
-      "modeExpectation": {
-        "interpreter": "supported",
-        "il": "supported",
-        "vm": "supported"
-      },
-      "applicableDimensions": [
-        "normal",
-        "explicit_type_args",
-        "inferred_type_args",
-        "nullable_type_param",
-        "constraint_satisfaction_and_failure",
-        "forwarding_type_param"
-      ],
-      "excludedDimensions": {},
-      "knownDifferences": [
-        "VM 省略类型参数推断要求实参带静态类型信息，否则显式要求类型参数 (MODE_SUPPORT §6)"
-      ],
-      "knownDefects": [],
-      "docConflicts": [
-        "Old8Lang.ebnf 注释 #7 称泛型仅解释器模式，与 MODE_SUPPORT §6 冲突"
-      ],
-      "mappedCases": [
-        "SYN-FN-005-N1"
-      ],
-      "status": "Mapped"
-    },
-    {
-      "id": "SYN-FN-006",
-      "family": "FunctionsAndGenerics",
-      "name": "扩展方法声明 (extension Type { ... })",
-      "ebnfRules": [
-        "extensionDeclaration",
-        "extensionMember"
-      ],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#56-函数声明",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#6-函数",
-      "modeExpectation": {
-        "interpreter": "supported",
-        "il": "supported",
-        "vm": "supported"
-      },
-      "applicableDimensions": [
-        "normal",
-        "builtin_and_user_type",
-        "generic_extension_with_constraints",
-        "method_resolution_precedence"
-      ],
-      "excludedDimensions": {},
-      "knownDifferences": [
-        "IL 扩展方法体经预执行注册并在运行期由解释器执行 (MODE_SUPPORT IL 已知限制 #7)"
-      ],
-      "knownDefects": [],
-      "docConflicts": [],
-      "mappedCases": [
-        "SYN-FN-006-N1"
-      ],
-      "status": "Mapped"
-    },
-    {
-      "id": "SYN-OOP-001",
-      "family": "ClassesAndOOP",
-      "name": "类声明、字段、方法、构造函数 (init)、this 与访问修饰符",
-      "ebnfRules": [
-        "classDeclaration",
-        "classBlock",
-        "classMember",
-        "accessModifier",
-        "classInstantiation",
-        "classMemberAssignment",
-        "thisExpression"
-      ],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#57-类声明",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#7-类和面向对象",
-      "modeExpectation": {
-        "interpreter": "supported",
-        "il": "known_diff",
-        "vm": "supported"
-      },
-      "applicableDimensions": [
-        "normal",
-        "public_private_static",
-        "instance_collection_field_isolation",
-        "this_static_field",
-        "undeclared_field_negative",
-        "private_access_negative",
-        "underscore_member_negative_syntax"
-      ],
-      "excludedDimensions": {},
-      "knownDifferences": [
-        "未声明字段与私有成员访问：IL 编译期报错，解释器/VM 运行期报错 (MODE_SUPPORT 已知限制)"
-      ],
-      "knownDefects": [
-        "Todo: IL 方法体内嵌套具名函数捕获 this 编译报错"
-      ],
-      "docConflicts": [
-        "Old8Lang.ebnf accessModifier 缺少 protected/abstract，但 KEYWORDS 包含两者"
-      ],
-      "mappedCases": [
-        "SYN-OOP-001-E1",
-        "SYN-OOP-001-E2",
-        "SYN-OOP-001-E3",
-        "SYN-OOP-001-N1"
-      ],
-      "status": "Mapped"
-    },
-    {
-      "id": "SYN-OOP-002",
-      "family": "ClassesAndOOP",
-      "name": "类继承 (extends)、方法覆盖与 super",
-      "ebnfRules": [
-        "classDeclaration"
-      ],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#57-类声明",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#7-类和面向对象",
-      "modeExpectation": {
-        "interpreter": "supported",
-        "il": "supported",
-        "vm": "supported"
-      },
-      "applicableDimensions": [
-        "normal",
-        "override_dispatch",
-        "super_init_and_method",
-        "multi_level_inheritance",
-        "polymorphism"
-      ],
-      "excludedDimensions": {},
-      "knownDifferences": [],
-      "knownDefects": [],
-      "docConflicts": [],
-      "mappedCases": [
-        "SYN-OOP-002-N1"
-      ],
-      "status": "Mapped"
-    },
-    {
-      "id": "SYN-OOP-003",
-      "family": "ClassesAndOOP",
-      "name": "接口声明 (interface) 与实现 (implements，含默认方法)",
-      "ebnfRules": [
-        "interfaceDeclaration",
-        "interfaceBlock",
-        "interfaceMember"
-      ],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#57-类声明",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#7-类和面向对象",
-      "modeExpectation": {
-        "interpreter": "supported",
-        "il": "supported",
-        "vm": "supported"
-      },
-      "applicableDimensions": [
-        "normal",
-        "multiple_interfaces",
-        "default_method_and_override",
-        "missing_implementation_negative"
-      ],
-      "excludedDimensions": {},
-      "knownDifferences": [],
-      "knownDefects": [],
-      "docConflicts": [],
-      "mappedCases": [
-        "SYN-OOP-003-N1"
-      ],
-      "status": "Mapped"
-    },
-    {
-      "id": "SYN-OOP-004",
-      "family": "ClassesAndOOP",
-      "name": "Mixin 声明 (mixin) 与混入 (with，含父 mixin 与字段隔离)",
-      "ebnfRules": [
-        "mixinDeclaration"
-      ],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#57-类声明",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#7-类和面向对象",
-      "modeExpectation": {
-        "interpreter": "supported",
-        "il": "supported",
-        "vm": "supported"
-      },
-      "applicableDimensions": [
-        "normal",
-        "multiple_mixins",
-        "parent_mixin_inheritance",
-        "instance_field_isolation"
-      ],
-      "excludedDimensions": {},
-      "knownDifferences": [],
-      "knownDefects": [],
-      "docConflicts": [],
-      "mappedCases": [
-        "SYN-OOP-004-N1"
-      ],
-      "status": "Mapped"
-    },
-    {
-      "id": "SYN-OOP-005",
-      "family": "ClassesAndOOP",
-      "name": "泛型类 (class Box<T> 与构造实参类型推断)",
-      "ebnfRules": [
-        "classDeclaration",
-        "genericInstantiation"
-      ],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#57-类声明",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#7-类和面向对象",
-      "modeExpectation": {
-        "interpreter": "supported",
-        "il": "supported",
-        "vm": "supported"
-      },
-      "applicableDimensions": [
-        "normal",
-        "explicit_instantiation",
-        "inferred_instantiation",
-        "nullable_generic_field",
-        "static_member",
-        "constraint_failure_negative"
-      ],
-      "excludedDimensions": {},
-      "knownDifferences": [
-        "VM 省略泛型类类型参数推断不支持命名参数且要求实参带静态类型信息 (MODE_SUPPORT §7)"
-      ],
-      "knownDefects": [],
-      "docConflicts": [],
-      "mappedCases": [
-        "SYN-OOP-005-N1"
-      ],
-      "status": "Mapped"
-    },
-    {
-      "id": "SYN-OOP-006",
-      "family": "ClassesAndOOP",
-      "name": "用户定义运算符重载 (_add/_eq/_neg/_getitem/_setitem 等)",
-      "ebnfRules": [
-        "classDeclaration"
-      ],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#57-类声明",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#2-运算符",
-      "modeExpectation": {
-        "interpreter": "supported",
-        "il": "supported",
-        "vm": "supported"
-      },
-      "applicableDimensions": [
-        "normal",
-        "binary_arithmetic_comparison",
-        "auto_not_equal",
-        "unary_neg_not",
-        "index_get_set",
-        "generic_class_overload"
-      ],
-      "excludedDimensions": {},
-      "knownDifferences": [],
-      "knownDefects": [],
-      "docConflicts": [],
-      "mappedCases": [
-        "SYN-OOP-006-N1"
-      ],
-      "status": "Mapped"
-    },
-    {
-      "id": "SYN-OOP-007",
-      "family": "ClassesAndOOP",
-      "name": "枚举声明 (enum，含显式值/混合值与成员访问)",
-      "ebnfRules": [
-        "enumDeclaration",
-        "enumMemberList",
-        "enumMember"
-      ],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#58-枚举声明",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#7-类和面向对象",
-      "modeExpectation": {
-        "interpreter": "supported",
-        "il": "supported",
-        "vm": "supported"
-      },
-      "applicableDimensions": [
-        "normal",
-        "auto_and_explicit_values",
-        "enum_comparison_and_type_name",
-        "underscore_member_negative_syntax"
-      ],
-      "excludedDimensions": {},
-      "knownDifferences": [],
-      "knownDefects": [],
-      "docConflicts": [],
-      "mappedCases": [
-        "SYN-OOP-007-E1",
-        "SYN-OOP-007-N1"
-      ],
-      "status": "Mapped"
-    },
-    {
-      "id": "SYN-PAT-001",
-      "family": "PatternQueryAndGenerators",
-      "name": "Match 基础模式 (常量/通配 _/变量绑定/范围/类型/guard/default)",
-      "ebnfRules": [
-        "matchExpression",
-        "matchCase",
-        "matchPattern",
-        "rangePattern"
-      ],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#49-match-表达式",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#4-表达式",
-      "modeExpectation": {
-        "interpreter": "supported",
-        "il": "supported",
-        "vm": "supported"
-      },
-      "applicableDimensions": [
-        "normal",
-        "first_match_order",
-        "guard_true_false",
-        "no_match_error",
-        "binding_scope_isolation"
-      ],
-      "excludedDimensions": {},
-      "knownDifferences": [],
-      "knownDefects": [
-        "Todo: 既有类型模式守卫绑定在解释器/VM 写穿外层同名变量",
-        "Todo: VM match 纯变量/类型绑定遮蔽形参后不恢复原值",
-        "Todo: VM 类型模式守卫在类型不匹配时求值栈为空",
-        "Todo: IL match 守卫内 await 不支持"
-      ],
-      "docConflicts": [],
-      "mappedCases": [
-        "SYN-PAT-001-N1"
-      ],
-      "status": "Mapped"
-    },
-    {
-      "id": "SYN-PAT-002",
-      "family": "PatternQueryAndGenerators",
-      "name": "Match 结构模式 (元组/列表 [head, ..tail]/对象 {k: p} 及嵌套)",
-      "ebnfRules": [
-        "tuplePattern",
-        "listPattern",
-        "listPatternElement",
-        "objectPattern",
-        "objectPatternField"
-      ],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#49-match-表达式",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#4-表达式",
-      "modeExpectation": {
-        "interpreter": "supported",
-        "il": "supported",
-        "vm": "supported"
-      },
-      "applicableDimensions": [
-        "normal",
-        "empty_and_rest_list",
-        "missing_object_member_no_match",
-        "nested_patterns",
-        "shadowed_outer_and_captured_var",
-        "guard_with_structural_pattern"
-      ],
-      "excludedDimensions": {},
-      "knownDifferences": [],
-      "knownDefects": [
-        "Todo: VM 的 Tuple 模式绑定会写穿外层同名变量"
-      ],
-      "docConflicts": [],
-      "mappedCases": [
-        "SYN-PAT-002-N1"
-      ],
-      "status": "Mapped"
-    },
-    {
-      "id": "SYN-PAT-003",
-      "family": "PatternQueryAndGenerators",
-      "name": "方括号列表推导式 ([expr for x in src if cond])",
-      "ebnfRules": [],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#32-复合数据类型",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#4-表达式",
-      "modeExpectation": {
-        "interpreter": "supported",
-        "il": "supported",
-        "vm": "supported"
-      },
-      "applicableDimensions": [
-        "normal",
-        "empty_source",
-        "multi_for_and_filter",
-        "nested_comprehension",
-        "eager_side_effect_order"
-      ],
-      "excludedDimensions": {},
-      "knownDifferences": [],
-      "knownDefects": [],
-      "docConflicts": [
-        "Old8Lang.ebnf 缺少方括号列表推导式产生式"
-      ],
-      "mappedCases": [
-        "SYN-PAT-003-N1"
-      ],
-      "status": "Mapped"
-    },
-    {
-      "id": "SYN-PAT-004",
-      "family": "PatternQueryAndGenerators",
-      "name": "圆括号惰性推导式 ((expr for x in src if cond))",
-      "ebnfRules": [
-        "lazyComprehension"
-      ],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#410-圆括号惰性推导式",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#4-表达式",
-      "modeExpectation": {
-        "interpreter": "supported",
-        "il": "supported",
-        "vm": "supported"
-      },
-      "applicableDimensions": [
-        "normal",
-        "zero_pull_on_creation",
-        "repeatable_vs_single_shot_source",
-        "late_binding_closure_writeback",
-        "early_exit_cleanup",
-        "nested_and_generator_source"
-      ],
-      "excludedDimensions": {},
-      "knownDifferences": [],
-      "knownDefects": [],
-      "docConflicts": [],
-      "mappedCases": [
-        "SYN-PAT-004-E1",
-        "SYN-PAT-004-N1"
-      ],
-      "status": "Mapped"
-    },
-    {
-      "id": "SYN-PAT-005",
-      "family": "PatternQueryAndGenerators",
-      "name": "LINQ 查询表达式 (from/where/select/orderby/group by/join/into/let)",
-      "ebnfRules": [],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#4-表达式",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#16-其他特性",
-      "modeExpectation": {
-        "interpreter": "supported",
-        "il": "supported",
-        "vm": "supported"
-      },
-      "applicableDimensions": [
-        "normal",
-        "empty_source",
-        "where_orderby_select",
-        "group_by_and_into",
-        "join_and_group_join",
-        "let_binding"
-      ],
-      "excludedDimensions": {},
-      "knownDifferences": [],
-      "knownDefects": [],
-      "docConflicts": [
-        "Old8Lang.ebnf 缺少 LINQ 查询产生式（仅 KEYWORDS 中保留了子句关键字）"
-      ],
-      "mappedCases": [
-        "SYN-PAT-005-N1"
-      ],
-      "status": "Mapped"
-    },
-    {
-      "id": "SYN-PAT-006",
-      "family": "PatternQueryAndGenerators",
-      "name": "同步生成器 (yield)",
-      "ebnfRules": [
-        "yieldStatement"
-      ],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#512-其他语句",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#5-语句与控制流",
-      "modeExpectation": {
-        "interpreter": "supported",
-        "il": "supported",
-        "vm": "supported"
-      },
-      "applicableDimensions": [
-        "normal",
-        "lazy_step_by_step",
-        "for_in_inside_generator",
-        "early_break_finally_using_cleanup",
-        "single_consumption"
-      ],
-      "excludedDimensions": {},
-      "knownDifferences": [
-        "IL 生成器 finally 内 return 为编译期错误 (MODE_SUPPORT §8/§10)"
-      ],
-      "knownDefects": [],
-      "docConflicts": [],
-      "mappedCases": [
-        "SYN-PAT-006-N1"
-      ],
-      "status": "Mapped"
-    },
-    {
-      "id": "SYN-ERR-001",
-      "family": "ExceptionsResourcesAndAsync",
-      "name": "异常处理 (try / catch / finally / throw 与完成状态优先级)",
-      "ebnfRules": [
-        "tryStatement",
-        "catchBlock",
-        "throwStatement"
-      ],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#511-异常处理",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#10-异常处理",
-      "modeExpectation": {
-        "interpreter": "supported",
-        "il": "supported",
-        "vm": "supported"
-      },
-      "applicableDimensions": [
-        "normal",
-        "typed_and_untyped_catch",
-        "discard_catch_var",
-        "finally_always_runs",
-        "finally_return_break_continue_precedence",
-        "nested_rethrow",
-        "local_var_preserved_in_catch"
-      ],
-      "excludedDimensions": {},
-      "knownDifferences": [
-        "IL 生成器与异步状态机 finally 内 return 为编译期错误 (MODE_SUPPORT §10)"
-      ],
-      "knownDefects": [
-        "Todo: IL try/catch 块内直接 return 报 CLR invalid program (既有边界)"
-      ],
-      "docConflicts": [],
-      "mappedCases": [
-        "SYN-ERR-001-N1"
-      ],
-      "status": "Mapped"
-    },
-    {
-      "id": "SYN-ERR-002",
-      "family": "ExceptionsResourcesAndAsync",
-      "name": "资源管理语句 (using)",
-      "ebnfRules": [
-        "usingStatement"
-      ],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#512-其他语句",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#5-语句与控制流",
-      "modeExpectation": {
-        "interpreter": "supported",
-        "il": "supported",
-        "vm": "supported"
-      },
-      "applicableDimensions": [
-        "normal",
-        "dispose_on_normal_and_exception",
-        "nested_lifo_order",
-        "discard_binding",
-        "concurrency_resource_auto_dispose"
-      ],
-      "excludedDimensions": {},
-      "knownDifferences": [],
-      "knownDefects": [],
-      "docConflicts": [],
-      "mappedCases": [
-        "SYN-ERR-002-N1"
-      ],
-      "status": "Mapped"
-    },
-    {
-      "id": "SYN-ERR-003",
-      "family": "ExceptionsResourcesAndAsync",
-      "name": "延迟执行语句 (defer)",
-      "ebnfRules": [
-        "deferStatement"
-      ],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#512-其他语句",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#5-语句与控制流",
-      "modeExpectation": {
-        "interpreter": "supported",
-        "il": "supported",
-        "vm": "supported"
-      },
-      "applicableDimensions": [
-        "normal",
-        "lifo_order",
-        "runs_on_return_and_throw",
-        "block_and_single_stmt",
-        "outside_function_negative"
-      ],
-      "excludedDimensions": {},
-      "knownDifferences": [
-        "IL defer 内不允许 await/yield (MODE_SUPPORT IL 已知限制 #4)"
-      ],
-      "knownDefects": [],
-      "docConflicts": [],
-      "mappedCases": [
-        "SYN-ERR-003-N1"
-      ],
-      "status": "Mapped"
-    },
-    {
-      "id": "SYN-ERR-004",
-      "family": "ExceptionsResourcesAndAsync",
-      "name": "异步函数 (async func) 与 await 表达式",
-      "ebnfRules": [
-        "asyncFunctionDeclaration",
-        "awaitExpression"
-      ],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#59-异步编程",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#8-异步编程",
-      "modeExpectation": {
-        "interpreter": "supported",
-        "il": "partial",
-        "vm": "supported"
-      },
-      "applicableDimensions": [
-        "normal",
-        "sync_and_async_completion",
-        "compound_expr_await",
-        "try_catch_finally_using_await",
-        "eager_start_without_await",
-        "await_void_vs_null",
-        "closure_capture_across_await",
-        "forbidden_positions_negative"
-      ],
-      "excludedDimensions": {},
-      "knownDifferences": [
-        "IL 在 catch 过滤器、defer、非异步生成器 yield 及异步状态机 finally 内 return 编译期拒绝 (MODE_SUPPORT §8)"
-      ],
-      "knownDefects": [
-        "Todo: 默认档 await 条件分支偶发返回空字符串 (未稳定复现)",
-        "Todo: IL 异步函数中保存局部副本后 await 重绑定全局类实例触发 MoveNext NRE (复检未复现)",
-        "Todo: IL 同步 lambda 中 await 静默跳过 (复检未复现)",
-        "Todo: IL 异步函数内闭包捕获局部变量编译失败 (MODE_SUPPORT IL #11)",
-        "Todo: VM async 函数内同步 lambda 捕获外层局部待复检"
-      ],
-      "docConflicts": [],
-      "mappedCases": [
-        "SYN-ERR-004-N1"
-      ],
-      "status": "Mapped"
-    },
-    {
-      "id": "SYN-ERR-005",
-      "family": "ExceptionsResourcesAndAsync",
-      "name": "异步生成器 (async func + yield) 与 async for-in",
-      "ebnfRules": [
-        "asyncForInStatement",
-        "yieldStatement"
-      ],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#59-异步编程",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#8-异步编程",
-      "modeExpectation": {
-        "interpreter": "supported",
-        "il": "supported",
-        "vm": "supported"
-      },
-      "applicableDimensions": [
-        "normal",
-        "await_and_yield_interleaved",
-        "multi_var_and_discard_destructure",
-        "early_break_cleanup",
-        "exception_propagation"
-      ],
-      "excludedDimensions": {},
-      "knownDifferences": [
-        "VM 异步生成器采用同步恢复（await 阻塞等待）以避免线程本地求值栈切线程 (MODE_SUPPORT VM #1)"
-      ],
-      "knownDefects": [],
-      "docConflicts": [],
-      "mappedCases": [
-        "SYN-ERR-005-N1"
-      ],
-      "status": "Mapped"
-    },
-    {
-      "id": "SYN-ERR-006",
-      "family": "ExceptionsResourcesAndAsync",
-      "name": "Channel 多路选择语句 (select)",
-      "ebnfRules": [
-        "selectStatement",
-        "selectCase",
-        "selectSendCase",
-        "selectReceiveCase",
-        "selectDefault"
-      ],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#510-多线程编程",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#5-语句与控制流",
-      "modeExpectation": {
-        "interpreter": "supported",
-        "il": "supported",
-        "vm": "supported"
-      },
-      "applicableDimensions": [
-        "normal",
-        "send_and_receive_cases",
-        "default_non_blocking",
-        "discard_receive_var",
-        "closed_channel_behavior"
-      ],
-      "excludedDimensions": {},
-      "knownDifferences": [],
-      "knownDefects": [],
-      "docConflicts": [],
-      "mappedCases": [
-        "SYN-ERR-006-N1"
-      ],
-      "status": "Mapped"
-    },
-    {
-      "id": "SYN-MOD-001",
-      "family": "ModulesExternAndTypes",
-      "name": "模块导入 (import / 别名 as / 选择性 {a, b as c} from)",
-      "ebnfRules": [
-        "importStatement",
-        "importSpecifier",
-        "importItem"
-      ],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#513-导入语句",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
-      "modeExpectation": {
-        "interpreter": "supported",
-        "il": "supported",
-        "vm": "supported"
-      },
-      "applicableDimensions": [
-        "normal",
-        "stdlib_and_file_import",
-        "alias_and_selective_import",
-        "nested_and_repeated_import_idempotent",
-        "scope_isolation",
-        "missing_module_negative"
-      ],
-      "excludedDimensions": {},
-      "knownDifferences": [],
-      "knownDefects": [
-        "Todo: IL 文件模块别名导入失效",
-        "Todo: VM 文件模块选择性导入顶层变量失败"
-      ],
-      "docConflicts": [],
-      "mappedCases": [
-        "SYN-MOD-001-E1",
-        "SYN-MOD-001-N1"
-      ],
-      "status": "Mapped"
-    },
-    {
-      "id": "SYN-MOD-002",
-      "family": "ModulesExternAndTypes",
-      "name": "Extern 托管库与 C# DLL 导入 (Old8LangLib / C#: / dotnetdll:)",
-      "ebnfRules": [
-        "externStatement",
-        "className",
-        "nativeBody",
-        "externBody",
-        "externFuncDecl"
-      ],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#514-原生库导入",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#12-外部互操作",
-      "modeExpectation": {
-        "interpreter": "supported",
-        "il": "supported",
-        "vm": "supported"
-      },
-      "applicableDimensions": [
-        "normal",
-        "single_selective_wildcard_alias",
-        "missing_assembly_or_method_negative"
-      ],
-      "excludedDimensions": {},
-      "knownDifferences": [],
-      "knownDefects": [
-        "Todo: IL/解释器缺失托管程序集错误消息重复 .dll 后缀"
-      ],
-      "docConflicts": [
-        "Old8Lang_Grammar.md §5.14–§5.15 仍标 [✅ | ❌ | ❌]，已过时，以 MODE_SUPPORT §12 三模式 ✅ 为准"
-      ],
-      "mappedCases": [
-        "SYN-MOD-002-E1",
-        "SYN-MOD-002-N1"
-      ],
-      "status": "Mapped"
-    },
-    {
-      "id": "SYN-MOD-003",
-      "family": "ModulesExternAndTypes",
-      "name": "Extern 原生 C 库导入 (P/Invoke, cdecl/stdcall/winapi)",
-      "ebnfRules": [
-        "externStatement",
-        "callingConvention",
-        "externBody",
-        "externFuncDecl"
-      ],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#516-extern-原生函数导入pinvoke",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#12-外部互操作",
-      "modeExpectation": {
-        "interpreter": "supported",
-        "il": "supported",
-        "vm": "supported"
-      },
-      "applicableDimensions": [
-        "normal",
-        "calling_conventions",
-        "block_and_alias",
-        "missing_dll_or_symbol_negative",
-        "platform_env_dependent"
-      ],
-      "excludedDimensions": {},
-      "knownDifferences": [],
-      "knownDefects": [
-        "Todo: 原生 extern 符号解析时点不一（解释器导入即解析，IL/VM 首次调用解析）"
-      ],
-      "docConflicts": [
-        "Old8Lang_Grammar.md §5.16 仍标 [✅ | ⚠️ | ⚠️]，已过时，以 MODE_SUPPORT §12 三模式 ✅ 为准"
-      ],
-      "mappedCases": [
-        "SYN-MOD-003-E1",
-        "SYN-MOD-003-N1"
-      ],
-      "status": "Mapped"
-    },
-    {
-      "id": "SYN-MOD-004",
-      "family": "ModulesExternAndTypes",
-      "name": "Extern 动态脚本运行时 (Python / JavaScript)",
-      "ebnfRules": [
-        "externStatement"
-      ],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#517-extern-python-函数导入",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#12-外部互操作",
-      "modeExpectation": {
-        "interpreter": "supported",
-        "il": "unsupported",
-        "vm": "partial"
-      },
-      "applicableDimensions": [
-        "normal_when_env_ready",
-        "il_explicit_rejection",
-        "env_dependency_python_js"
-      ],
-      "excludedDimensions": {
-        "il_runtime_execution": "IL 模式明确不支持动态脚本 extern (SupportsCompilation == false)"
-      },
-      "knownDifferences": [
-        "IL 编译期明确拒绝；VM 依赖宿主机 PythonNet/Jint 环境 (MODE_SUPPORT §12)"
-      ],
-      "knownDefects": [],
-      "docConflicts": [
-        "Old8Lang_Grammar.md §5.17 标 [✅ | ❌ | ❌]，MODE_SUPPORT §12 标 [✅ | ❌ | ⚠️]"
-      ],
-      "mappedCases": [
-        "SYN-MOD-004-N1"
-      ],
-      "status": "MappedEnvironmentGated"
-    },
-    {
-      "id": "SYN-MOD-005",
-      "family": "ModulesExternAndTypes",
-      "name": "类型注解、可空类型 (T?)、联合类型 (A|B)、交叉类型 (A&B) 与泛型集合注解",
-      "ebnfRules": [
-        "type",
-        "unionType",
-        "intersectionType",
-        "baseType",
-        "genericTypeArguments"
-      ],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#6-类型系统",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#15-类型系统",
-      "modeExpectation": {
-        "interpreter": "supported",
-        "il": "known_diff",
-        "vm": "supported"
-      },
-      "applicableDimensions": [
-        "normal",
-        "nullable_value_and_ref_null_contract",
-        "union_and_intersection_null_contract",
-        "generic_collection_element_check",
-        "type_mismatch_negative"
-      ],
-      "excludedDimensions": {},
-      "knownDifferences": [
-        "集合注解元素不匹配：解释器运行期 TYPE_ERROR，IL/VM 编译期报错 (MODE_SUPPORT 已知限制)",
-        "非可空注解写 null 错误消息文本在 IL 与解释器/VM 不同 (MODE_SUPPORT IL #12)"
-      ],
-      "knownDefects": [
-        "Todo: IL 未知类型注解的非 null 值放行",
-        "Todo: IL list<int> <- null 编译期拒绝，解释器/VM 接受",
-        "Todo: IL 带注解顶层全局/块局部重赋非 null 错误类型校验偏宽",
-        "Todo: VM 类型注解守卫错误缺少结构化错误码"
-      ],
-      "docConflicts": [
-        "MODE_SUPPORT 已知限制称集合元素不匹配 IL/VM 编译期报错，实测 VM 为运行期"
-      ],
-      "mappedCases": [
-        "SYN-MOD-005-E1",
-        "SYN-MOD-005-N1"
-      ],
-      "status": "Mapped"
-    },
-    {
-      "id": "SYN-MOD-006",
-      "family": "ModulesExternAndTypes",
-      "name": "显式类型转换 (expr as Type)",
-      "ebnfRules": [
-        "typeConversion",
-        "typeConversionExpression"
-      ],
-      "grammarAnchor": "Docs/Old8Lang_Grammar.md#46-类型转换",
-      "modeSupportAnchor": "Docs/MODE_SUPPORT.md#4-表达式",
-      "modeExpectation": {
-        "interpreter": "supported",
-        "il": "supported",
-        "vm": "supported"
-      },
-      "applicableDimensions": [
-        "normal",
-        "primitive_conversions",
-        "dict_to_class_conversion",
-        "precedence_between_mul_and_add",
-        "invalid_conversion_negative"
-      ],
-      "excludedDimensions": {},
-      "knownDifferences": [],
-      "knownDefects": [
-        "Todo: 解释器字典 as 类转换覆盖同名全局变量"
-      ],
-      "docConflicts": [],
-      "mappedCases": [
-        "SYN-MOD-006-E1",
-        "SYN-MOD-006-N1"
-      ],
-      "status": "Mapped"
-    }
-  ]
+  "docConflictCount": 16,
+  "knownDefectLinkedCount": 20,
+  "mappedFeatures": 62,
+  "coverageStatus": "P2_Syntax_Mapped"
+ },
+ "entries": [
+  {
+   "id": "SYN-LEX-001",
+   "family": "LexicalAndPreprocessor",
+   "name": "文件头指令 (#!)",
+   "ebnfRules": [
+    "fileHeaderDirective",
+    "directiveValue"
+   ],
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#21-文件头指令",
+   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#1-词法规则",
+   "modeExpectation": {
+    "interpreter": "supported",
+    "il": "supported",
+    "vm": "supported"
+   },
+   "applicableDimensions": [
+    "normal",
+    "case_insensitive",
+    "position_restriction",
+    "negative_syntax"
+   ],
+   "excludedDimensions": {
+    "negative_syntax": "文件头指令按行首前缀整行识别、内容为自由格式，无语法错误形态；位置违规由 position_restriction 覆盖。"
+   },
+   "knownDifferences": [],
+   "knownDefects": [],
+   "docConflicts": [],
+   "mappedCases": [
+    "SYN-LEX-001-N1"
+   ],
+   "status": "Mapped"
+  },
+  {
+   "id": "SYN-LEX-002",
+   "family": "LexicalAndPreprocessor",
+   "name": "单行注释 (//) 与文档注释 (///)",
+   "ebnfRules": [
+    "root"
+   ],
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#22-注释",
+   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#1-词法规则",
+   "modeExpectation": {
+    "interpreter": "supported",
+    "il": "supported",
+    "vm": "supported"
+   },
+   "applicableDimensions": [
+    "normal",
+    "unicode",
+    "eof_without_newline",
+    "doc_comment_attachment"
+   ],
+   "excludedDimensions": {
+    "doc_comment_attachment": "文档注释仅服务于 LSP 与文档模型，三种执行模式均无可观测的运行时契约。"
+   },
+   "knownDifferences": [],
+   "knownDefects": [],
+   "docConflicts": [
+    "Old8Lang.ebnf 注释 #4 声明不包含注释规则，语义以 Grammar.md §2.2 为准"
+   ],
+   "mappedCases": [
+    "SYN-LEX-002-N1"
+   ],
+   "status": "Mapped"
+  },
+  {
+   "id": "SYN-LEX-003",
+   "family": "LexicalAndPreprocessor",
+   "name": "标识符、保留字与弃元 (_) 词法边界",
+   "ebnfRules": [
+    "identifier",
+    "IDENTIFIER",
+    "KEYWORDS"
+   ],
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#23-标识符",
+   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#1-词法规则",
+   "modeExpectation": {
+    "interpreter": "supported",
+    "il": "supported",
+    "vm": "supported"
+   },
+   "applicableDimensions": [
+    "normal",
+    "reserved_keywords",
+    "underscore_prefix",
+    "unicode",
+    "negative_syntax"
+   ],
+   "excludedDimensions": {},
+   "knownDifferences": [],
+   "knownDefects": [],
+   "docConflicts": [],
+   "mappedCases": [
+    "SYN-LEX-003-E1",
+    "SYN-LEX-003-N1"
+   ],
+   "status": "Mapped"
+  },
+  {
+   "id": "SYN-LEX-004",
+   "family": "LexicalAndPreprocessor",
+   "name": "数值字面量 (int / double)",
+   "ebnfRules": [
+    "integerLiteral",
+    "doubleLiteral",
+    "INT",
+    "DOUBLE"
+   ],
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#25-字面量",
+   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#1-词法规则",
+   "modeExpectation": {
+    "interpreter": "supported",
+    "il": "supported",
+    "vm": "supported"
+   },
+   "applicableDimensions": [
+    "normal",
+    "boundary_int32_max_min",
+    "scientific_notation",
+    "negative_syntax"
+   ],
+   "excludedDimensions": {},
+   "knownDifferences": [
+    "32 位 int 溢出算术：解释器/VM 提升为 double，IL 为 unchecked Int32 回绕 (MODE_SUPPORT 已知限制)"
+   ],
+   "knownDefects": [
+    "Todo: 无类型标注的大整数乘法在 IL 模式结果与其他模式不一致"
+   ],
+   "docConflicts": [
+    "Old8Lang.ebnf L459 INT 正则误含小数分支 /[0-9]*\\.[0-9]+/"
+   ],
+   "mappedCases": [
+    "SYN-LEX-004-E1",
+    "SYN-LEX-004-N1"
+   ],
+   "status": "Mapped"
+  },
+  {
+   "id": "SYN-LEX-005",
+   "family": "LexicalAndPreprocessor",
+   "name": "字符串与字符字面量 (含转义与 Unicode)",
+   "ebnfRules": [
+    "stringLiteral",
+    "charLiteral",
+    "STRING",
+    "CHAR"
+   ],
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#25-字面量",
+   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#1-词法规则",
+   "modeExpectation": {
+    "interpreter": "supported",
+    "il": "supported",
+    "vm": "supported"
+   },
+   "applicableDimensions": [
+    "normal",
+    "escape_sequences",
+    "unicode",
+    "empty_string",
+    "unterminated_negative_syntax"
+   ],
+   "excludedDimensions": {},
+   "knownDifferences": [],
+   "knownDefects": [],
+   "docConflicts": [],
+   "mappedCases": [
+    "SYN-LEX-005-N1"
+   ],
+   "status": "Mapped"
+  },
+  {
+   "id": "SYN-LEX-006",
+   "family": "LexicalAndPreprocessor",
+   "name": "布尔与 null 字面量",
+   "ebnfRules": [
+    "booleanLiteral",
+    "nullLiteral"
+   ],
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#25-字面量",
+   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#1-词法规则",
+   "modeExpectation": {
+    "interpreter": "supported",
+    "il": "supported",
+    "vm": "supported"
+   },
+   "applicableDimensions": [
+    "normal",
+    "display_format",
+    "equality_and_null_identity"
+   ],
+   "excludedDimensions": {},
+   "knownDifferences": [],
+   "knownDefects": [],
+   "docConflicts": [],
+   "mappedCases": [
+    "SYN-LEX-006-N1"
+   ],
+   "status": "Mapped"
+  },
+  {
+   "id": "SYN-LEX-007",
+   "family": "LexicalAndPreprocessor",
+   "name": "字符串模板 ($\"...\")",
+   "ebnfRules": [
+    "stringTemplate",
+    "templateContent",
+    "templatePart"
+   ],
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#48-string-templates字符串模板",
+   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#4-表达式",
+   "modeExpectation": {
+    "interpreter": "supported",
+    "il": "supported",
+    "vm": "supported"
+   },
+   "applicableDimensions": [
+    "normal",
+    "nested_expression",
+    "escaped_braces",
+    "null_and_collection_interpolation",
+    "negative_syntax"
+   ],
+   "excludedDimensions": {},
+   "knownDifferences": [],
+   "knownDefects": [],
+   "docConflicts": [],
+   "mappedCases": [
+    "SYN-LEX-007-N1"
+   ],
+   "status": "Mapped"
+  },
+  {
+   "id": "SYN-LEX-008",
+   "family": "LexicalAndPreprocessor",
+   "name": "预编译指令 (#define/#undef/#if/#elif/#else/#endif 与 -D)",
+   "ebnfRules": [],
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#8-预编译指令",
+   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#13-预编译指令",
+   "modeExpectation": {
+    "interpreter": "supported",
+    "il": "supported",
+    "vm": "supported"
+   },
+   "applicableDimensions": [
+    "normal",
+    "nested_if",
+    "boolean_expr_and_or_not",
+    "disabled_branch_skipped",
+    "cli_define_flag",
+    "negative_syntax"
+   ],
+   "excludedDimensions": {
+    "cli_define_flag": "执行适配器不提供命令行 -D 注入通道；#define 等价能力已由 normal 与 nested_if 覆盖。"
+   },
+   "knownDifferences": [],
+   "knownDefects": [],
+   "docConflicts": [
+    "Old8Lang.ebnf 未列出预编译指令产生式"
+   ],
+   "mappedCases": [
+    "SYN-LEX-008-N1"
+   ],
+   "status": "Mapped"
+  },
+  {
+   "id": "SYN-OP-001",
+   "family": "OperatorsAndAccess",
+   "name": "算术运算 (+ - * / % ^) 与幂右结合/一元优先级",
+   "ebnfRules": [
+    "additiveExpression",
+    "multiplicativeExpression",
+    "unaryExpression",
+    "powerExpression"
+   ],
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#41-运算符优先级从高到低",
+   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#2-运算符",
+   "modeExpectation": {
+    "interpreter": "supported",
+    "il": "known_diff",
+    "vm": "supported"
+   },
+   "applicableDimensions": [
+    "normal",
+    "precedence_associativity",
+    "type_combinations",
+    "div_mod_zero_negative",
+    "int32_overflow_diff",
+    "collection_concat"
+   ],
+   "excludedDimensions": {},
+   "knownDifferences": [
+    "32 位 int 溢出：解释器/VM 提升为 double，IL 32 位 unchecked 回绕 (MODE_SUPPORT 已知限制)"
+   ],
+   "knownDefects": [
+    "Todo: 无类型标注的大整数乘法在 IL 模式结果与其他模式不一致"
+   ],
+   "docConflicts": [],
+   "mappedCases": [
+    "SYN-OP-001-E1",
+    "SYN-OP-001-N1"
+   ],
+   "status": "Mapped"
+  },
+  {
+   "id": "SYN-OP-002",
+   "family": "OperatorsAndAccess",
+   "name": "比较、相等与成员/类型判断 (== != < > <= >= in is 'is not')",
+   "ebnfRules": [
+    "comparisonExpression"
+   ],
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#26-运算符和分隔符",
+   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#2-运算符",
+   "modeExpectation": {
+    "interpreter": "supported",
+    "il": "supported",
+    "vm": "supported"
+   },
+   "applicableDimensions": [
+    "normal",
+    "type_combinations",
+    "in_collection_dict_string",
+    "is_type_narrowing",
+    "chained_comparison_negative"
+   ],
+   "excludedDimensions": {},
+   "knownDifferences": [],
+   "knownDefects": [
+    "Todo: IL 闭包捕获与 is 窄化交互 (noMatch 算术输出错误)"
+   ],
+   "docConflicts": [
+    "Old8Lang.ebnf KEYWORDS 含 isnot，comparisonExpression 写 \"is\" \"not\""
+   ],
+   "mappedCases": [
+    "SYN-OP-002-N1"
+   ],
+   "status": "Mapped"
+  },
+  {
+   "id": "SYN-OP-003",
+   "family": "OperatorsAndAccess",
+   "name": "逻辑运算 (and/&&, or/||, xor, not/!) 与短路求值",
+   "ebnfRules": [
+    "logicalExpression",
+    "unaryExpression"
+   ],
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#26-运算符和分隔符",
+   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#2-运算符",
+   "modeExpectation": {
+    "interpreter": "supported",
+    "il": "supported",
+    "vm": "supported"
+   },
+   "applicableDimensions": [
+    "normal",
+    "precedence_associativity",
+    "short_circuit_side_effect",
+    "non_bool_negative"
+   ],
+   "excludedDimensions": {},
+   "knownDifferences": [],
+   "knownDefects": [],
+   "docConflicts": [],
+   "mappedCases": [
+    "SYN-OP-003-N1"
+   ],
+   "status": "Mapped"
+  },
+  {
+   "id": "SYN-OP-004",
+   "family": "OperatorsAndAccess",
+   "name": "自增自减 (++/--) 语句与后缀表达式",
+   "ebnfRules": [
+    "incrementStatement",
+    "decrementStatement",
+    "postfixExpression"
+   ],
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#512-其他语句",
+   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#2-运算符",
+   "modeExpectation": {
+    "interpreter": "supported",
+    "il": "supported",
+    "vm": "supported"
+   },
+   "applicableDimensions": [
+    "normal",
+    "precedence_with_mul",
+    "side_effect",
+    "non_numeric_negative"
+   ],
+   "excludedDimensions": {
+    "precedence_with_mul": "无括号后缀表达式 `i++ * 2` 三模式均为 SYNTAX_ERROR（仅语句与括号内取值形式）；括号形式 `(i++) * 2` 一致返回 (i+1)*2 但变量不自增，值语义未定，见 changes/Todo.md。",
+    "non_numeric_negative": "字符串 `++` 三模式一致拼接 \"1\"（非错误）；布尔/列表 `++` 在解释器/VM 报 INVALID_OPERATION_ERROR，IL 静默产出数值垃圾，无三模式统一负例契约，见 changes/Todo.md。"
+   },
+   "knownDifferences": [],
+   "knownDefects": [],
+   "docConflicts": [],
+   "mappedCases": [
+    "SYN-OP-004-N1"
+   ],
+   "status": "Mapped"
+  },
+  {
+   "id": "SYN-OP-005",
+   "family": "OperatorsAndAccess",
+   "name": "三元条件表达式 (? :)",
+   "ebnfRules": [
+    "ternaryExpression"
+   ],
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#47-三元表达式",
+   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#2-运算符",
+   "modeExpectation": {
+    "interpreter": "supported",
+    "il": "supported",
+    "vm": "supported"
+   },
+   "applicableDimensions": [
+    "normal",
+    "nested_ternary",
+    "branch_lazy_side_effect",
+    "mixed_branch_types"
+   ],
+   "excludedDimensions": {},
+   "knownDifferences": [],
+   "knownDefects": [],
+   "docConflicts": [],
+   "mappedCases": [
+    "SYN-OP-005-N1"
+   ],
+   "status": "Mapped"
+  },
+  {
+   "id": "SYN-OP-006",
+   "family": "OperatorsAndAccess",
+   "name": "空值合并运算符 (??)",
+   "ebnfRules": [
+    "nullishCoalescingExpression"
+   ],
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#41-运算符优先级从高到低",
+   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#2-运算符",
+   "modeExpectation": {
+    "interpreter": "supported",
+    "il": "supported",
+    "vm": "supported"
+   },
+   "applicableDimensions": [
+    "normal",
+    "single_eval_lhs",
+    "lazy_rhs_side_effect",
+    "falsy_non_null_preserved",
+    "left_associative",
+    "nullable_value_type",
+    "void_not_null"
+   ],
+   "excludedDimensions": {
+    "void_not_null": "void 表达式参与 `??`：解释器/VM 视为空串继续执行，IL 编译期抛 CompilerException，无三模式统一契约，见 changes/Todo.md。"
+   },
+   "knownDifferences": [],
+   "knownDefects": [],
+   "docConflicts": [
+    "Old8Lang.ebnf OPERATORS 列表未列出 ??"
+   ],
+   "mappedCases": [
+    "SYN-OP-006-N1"
+   ],
+   "status": "Mapped"
+  },
+  {
+   "id": "SYN-OP-007",
+   "family": "OperatorsAndAccess",
+   "name": "成员访问 (.) 与安全成员访问 (?.)",
+   "ebnfRules": [
+    "memberAccessExpression",
+    "classMemberAccessStatement"
+   ],
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#43-成员访问",
+   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#2-运算符",
+   "modeExpectation": {
+    "interpreter": "supported",
+    "il": "known_diff",
+    "vm": "supported"
+   },
+   "applicableDimensions": [
+    "normal",
+    "null_short_circuit",
+    "single_eval_receiver",
+    "args_not_eval_on_null",
+    "single_hop_protection",
+    "missing_member_negative",
+    "underscore_member_negative_syntax"
+   ],
+   "excludedDimensions": {
+    "single_hop_protection": "`b?.child.tag`（b 非空、child 为空）解释器报 ATTRIBUTE_ERROR、IL 抛宿主 NullReferenceException、VM 报 NULL_REFERENCE_ERROR，无三模式统一语言错误契约，见 changes/Todo.md。"
+   },
+   "knownDifferences": [
+    "缺失成员/未知方法：IL 在编译期报错，解释器/VM 在运行期报错 (MODE_SUPPORT 已知限制)"
+   ],
+   "knownDefects": [],
+   "docConflicts": [
+    "Old8Lang.ebnf OPERATORS 列表未列出 ?."
+   ],
+   "mappedCases": [
+    "SYN-OP-007-N1"
+   ],
+   "status": "Mapped"
+  },
+  {
+   "id": "SYN-OP-008",
+   "family": "OperatorsAndAccess",
+   "name": "索引访问与索引赋值 ([])",
+   "ebnfRules": [
+    "indexAccess",
+    "indexAssignment"
+   ],
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#44-索引访问",
+   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#2-运算符",
+   "modeExpectation": {
+    "interpreter": "supported",
+    "il": "supported",
+    "vm": "supported"
+   },
+   "applicableDimensions": [
+    "normal",
+    "negative_index",
+    "out_of_bounds_negative",
+    "dict_missing_key_error",
+    "string_tuple_index",
+    "newline_bracket_ambiguity"
+   ],
+   "excludedDimensions": {
+    "newline_bracket_ambiguity": "已知缺陷：新起一行以 `[` 开头的语句被解析为上一行的索引访问，无法构造独立可执行契约，见 changes/Todo.md。"
+   },
+   "knownDifferences": [],
+   "knownDefects": [
+    "Todo: 新起一行以 [ 开头的语句会被解析为上一行的索引访问"
+   ],
+   "docConflicts": [],
+   "mappedCases": [
+    "SYN-OP-008-E1",
+    "SYN-OP-008-N1"
+   ],
+   "status": "Mapped"
+  },
+  {
+   "id": "SYN-OP-009",
+   "family": "OperatorsAndAccess",
+   "name": "管道运算符 (|>)",
+   "ebnfRules": [
+    "pipelineExpression",
+    "pipelineTarget"
+   ],
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#411-管道运算符-",
+   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#2-运算符",
+   "modeExpectation": {
+    "interpreter": "supported",
+    "il": "supported",
+    "vm": "supported"
+   },
+   "applicableDimensions": [
+    "normal",
+    "single_eval_lhs_first",
+    "chained_left_assoc",
+    "func_ref_and_call_and_dot_chain",
+    "named_default_args",
+    "error_short_circuit_args",
+    "invalid_target_negative_syntax"
+   ],
+   "excludedDimensions": {},
+   "knownDifferences": [],
+   "knownDefects": [],
+   "docConflicts": [
+    "Old8Lang.ebnf OPERATORS 列表未列出 |>"
+   ],
+   "mappedCases": [
+    "SYN-OP-009-N1"
+   ],
+   "status": "Mapped"
+  },
+  {
+   "id": "SYN-COL-001",
+   "family": "CollectionsAndDestructuring",
+   "name": "数组 ([])、列表 ({})、字典 ({k:v}) 与元组 ((a, b)) 字面量",
+   "ebnfRules": [
+    "arrayLiteral",
+    "listLiteral",
+    "dictionaryLiteral",
+    "keyValuePair",
+    "tupleLiteral"
+   ],
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#32-复合数据类型",
+   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#3-数据类型",
+   "modeExpectation": {
+    "interpreter": "supported",
+    "il": "supported",
+    "vm": "supported"
+   },
+   "applicableDimensions": [
+    "normal",
+    "empty_single_multi",
+    "nested_collections",
+    "duplicate_dict_key",
+    "display_format",
+    "alias_vs_copy"
+   ],
+   "excludedDimensions": {
+    "duplicate_dict_key": "三模式无统一契约：f 重复键首次生效（Count 仍为 2），IL 抛 RUNTIME_ERROR，VM 后者覆盖（Count 为 1）；已记录 changes/Todo.md，待语言规范明确后补用例。"
+   },
+   "knownDifferences": [],
+   "knownDefects": [],
+   "docConflicts": [],
+   "mappedCases": [
+    "SYN-COL-001-N1"
+   ],
+   "status": "Mapped"
+  },
+  {
+   "id": "SYN-COL-002",
+   "family": "CollectionsAndDestructuring",
+   "name": "集合展开 (...items) 于数组/列表字面量",
+   "ebnfRules": [
+    "listElement",
+    "arrayElement"
+   ],
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#32-复合数据类型",
+   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#4-表达式",
+   "modeExpectation": {
+    "interpreter": "supported",
+    "il": "supported",
+    "vm": "supported"
+   },
+   "applicableDimensions": [
+    "normal",
+    "empty_source",
+    "multiple_spreads_left_to_right",
+    "shallow_copy",
+    "null_or_non_sequence_negative"
+   ],
+   "excludedDimensions": {},
+   "knownDifferences": [],
+   "knownDefects": [],
+   "docConflicts": [],
+   "mappedCases": [
+    "SYN-COL-002-N1"
+   ],
+   "status": "Mapped"
+  },
+  {
+   "id": "SYN-COL-003",
+   "family": "CollectionsAndDestructuring",
+   "name": "范围字面量 ([a~b], ~<, >~, >~<, 步长与字符范围)",
+   "ebnfRules": [
+    "rangeLiteral"
+   ],
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#32-复合数据类型",
+   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#3-数据类型",
+   "modeExpectation": {
+    "interpreter": "supported",
+    "il": "supported",
+    "vm": "supported"
+   },
+   "applicableDimensions": [
+    "normal",
+    "inclusive_exclusive_endpoints",
+    "step_positive_negative",
+    "char_range",
+    "empty_range",
+    "zero_step_negative"
+   ],
+   "excludedDimensions": {},
+   "knownDifferences": [],
+   "knownDefects": [],
+   "docConflicts": [],
+   "mappedCases": [
+    "SYN-COL-003-N1"
+   ],
+   "status": "Mapped"
+  },
+  {
+   "id": "SYN-COL-004",
+   "family": "CollectionsAndDestructuring",
+   "name": "切片表达式 (arr[start:end])",
+   "ebnfRules": [
+    "sliceLiteral"
+   ],
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#45-切片slice",
+   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#4-表达式",
+   "modeExpectation": {
+    "interpreter": "supported",
+    "il": "supported",
+    "vm": "supported"
+   },
+   "applicableDimensions": [
+    "normal",
+    "negative_indices",
+    "omitted_bounds",
+    "nested_slice",
+    "out_of_bounds_behavior",
+    "shallow_copy"
+   ],
+   "excludedDimensions": {},
+   "knownDifferences": [],
+   "knownDefects": [],
+   "docConflicts": [],
+   "mappedCases": [
+    "SYN-COL-004-N1"
+   ],
+   "status": "Mapped"
+  },
+  {
+   "id": "SYN-COL-005",
+   "family": "CollectionsAndDestructuring",
+   "name": "元组解构赋值 ((a, b) <- expr，含嵌套与弃元 _)",
+   "ebnfRules": [
+    "tupleAssignment",
+    "tupleAssignmentPattern",
+    "tupleAssignmentTarget"
+   ],
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#52-变量声明",
+   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#5-语句与控制流",
+   "modeExpectation": {
+    "interpreter": "supported",
+    "il": "supported",
+    "vm": "supported"
+   },
+   "applicableDimensions": [
+    "normal",
+    "nested_tuple",
+    "discard_target",
+    "arity_mismatch_negative",
+    "rhs_single_eval"
+   ],
+   "excludedDimensions": {},
+   "knownDifferences": [],
+   "knownDefects": [],
+   "docConflicts": [],
+   "mappedCases": [
+    "SYN-COL-005-N1"
+   ],
+   "status": "Mapped"
+  },
+  {
+   "id": "SYN-COL-006",
+   "family": "CollectionsAndDestructuring",
+   "name": "对象解构赋值 ({field: name} <- obj，含别名与弃元)",
+   "ebnfRules": [
+    "assignmentStatement"
+   ],
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#52-变量声明",
+   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#5-语句与控制流",
+   "modeExpectation": {
+    "interpreter": "supported",
+    "il": "supported",
+    "vm": "supported"
+   },
+   "applicableDimensions": [
+    "normal",
+    "alias_and_discard",
+    "rhs_single_eval",
+    "missing_property_negative",
+    "underscore_key_negative_syntax"
+   ],
+   "excludedDimensions": {},
+   "knownDifferences": [],
+   "knownDefects": [
+    "Todo: 无剩余捕获的旧数组/对象解构在 IL/VM 不检查 const"
+   ],
+   "docConflicts": [
+    "Old8Lang.ebnf 注释提到对象解构但未给出独立产生式"
+   ],
+   "mappedCases": [
+    "SYN-COL-006-N1"
+   ],
+   "status": "Mapped"
+  },
+  {
+   "id": "SYN-COL-007",
+   "family": "CollectionsAndDestructuring",
+   "name": "数组与剩余解构 ([a, b] / [head, ..tail] <- seq)",
+   "ebnfRules": [
+    "restDestructuringAssignment"
+   ],
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#52-变量声明",
+   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#5-语句与控制流",
+   "modeExpectation": {
+    "interpreter": "supported",
+    "il": "supported",
+    "vm": "supported"
+   },
+   "applicableDimensions": [
+    "normal",
+    "empty_rest",
+    "discard_rest",
+    "rhs_single_eval",
+    "tail_shallow_copy",
+    "insufficient_elements_atomic_negative",
+    "duplicate_binding_negative_syntax"
+   ],
+   "excludedDimensions": {
+    "duplicate_binding_negative_syntax": "三模式一致允许重复绑定且后者覆盖（[a, a] <- [1, 2] 得 a=2），不存在语法拒绝形态；该维度无负向契约可断言。",
+    "insufficient_elements_atomic_negative": "元素不足时三模式一致抛 INVALID_OPERATION_ERROR，但绑定非原子：f/VM 在报错前已部分写入前置目标（n=1, a=1, b=2），与维度“原子失败”契约不符；缺陷已记录 changes/Todo.md，暂不计入覆盖。"
+   },
+   "knownDifferences": [
+    "目标已有注解时 IL 对后续错误类型赋值的校验偏宽 (MODE_SUPPORT)"
+   ],
+   "knownDefects": [
+    "Todo: 无剩余捕获的旧数组/对象解构在 IL/VM 不检查 const，且 IL 对已定型局部写坏槽位"
+   ],
+   "docConflicts": [],
+   "mappedCases": [
+    "SYN-COL-007-E1",
+    "SYN-COL-007-N1"
+   ],
+   "status": "Mapped"
+  },
+  {
+   "id": "SYN-CTL-001",
+   "family": "ScopeAndControlFlow",
+   "name": "变量声明 (<-)、重新赋值、块作用域与遮蔽",
+   "ebnfRules": [
+    "blockStatement",
+    "declarationStatement",
+    "assignmentStatement"
+   ],
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#52-变量声明",
+   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#5-语句与控制流",
+   "modeExpectation": {
+    "interpreter": "supported",
+    "il": "known_diff",
+    "vm": "supported"
+   },
+   "applicableDimensions": [
+    "normal",
+    "shadowing_and_writeback",
+    "global_vs_local",
+    "const_readonly_negative",
+    "undeclared_var_negative"
+   ],
+   "excludedDimensions": {},
+   "knownDifferences": [
+    "未声明变量：IL 编译期报错，解释器/VM 运行期报错；IL 带注解局部变量/全局的后续非 null 错误类型赋值校验偏宽"
+   ],
+   "knownDefects": [
+    "Todo: IL 带注解顶层全局重赋非 null 的错误类型仍不报错",
+    "Todo: IL 无注解动态变量经闭包写回 null 报托管 NRE / 普通重赋静默保留旧值",
+    "Todo: IL 块作用域/闭包写回注解局部变量不做类型守卫",
+    "Todo: VM 注解守卫异常被 catch 时污染调用方活动操作数栈"
+   ],
+   "docConflicts": [],
+   "mappedCases": [
+    "SYN-CTL-001-E1",
+    "SYN-CTL-001-N1"
+   ],
+   "status": "Mapped"
+  },
+  {
+   "id": "SYN-CTL-002",
+   "family": "ScopeAndControlFlow",
+   "name": "弃元赋值 (_ <- expr) 与变量删除 (del identifier)",
+   "ebnfRules": [
+    "delStatement",
+    "assignmentStatement"
+   ],
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#512-其他语句",
+   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#5-语句与控制流",
+   "modeExpectation": {
+    "interpreter": "supported",
+    "il": "known_diff",
+    "vm": "known_diff"
+   },
+   "applicableDimensions": [
+    "normal",
+    "discard_eval_once",
+    "del_and_rebind",
+    "del_clears_annotation",
+    "del_locked_const_builtin_negative",
+    "read_after_del_negative",
+    "typed_discard_negative_syntax"
+   ],
+   "excludedDimensions": {},
+   "knownDifferences": [
+    "del 未声明/只读目标：IL 与 VM 在编译期拒绝，解释器在运行期报错 (MODE_SUPPORT §5)"
+   ],
+   "knownDefects": [
+    "Todo: IL del 形参后重绑定 null 仍被原形参注解拒绝",
+    "Todo: IL/VM 外层 del 后闭包写回 null 仍按捕获注解拒绝"
+   ],
+   "docConflicts": [],
+   "mappedCases": [
+    "SYN-CTL-002-E1",
+    "SYN-CTL-002-N1"
+   ],
+   "status": "Mapped"
+  },
+  {
+   "id": "SYN-CTL-003",
+   "family": "ScopeAndControlFlow",
+   "name": "条件分支 (if / elif / else)",
+   "ebnfRules": [
+    "ifStatement"
+   ],
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#54-控制流语句",
+   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#5-语句与控制流",
+   "modeExpectation": {
+    "interpreter": "supported",
+    "il": "supported",
+    "vm": "supported"
+   },
+   "applicableDimensions": [
+    "normal",
+    "elif_chain",
+    "nested_if",
+    "branch_scope_isolation",
+    "non_bool_condition_negative"
+   ],
+   "excludedDimensions": {
+    "branch_scope_isolation": "分支体内声明不隔离：解释器在分支结束后读 innerVar 报 NAME_ERROR，IL/VM 泄漏为全局可见（输出 \"in\"）；三模式无统一作用域契约，见 changes/Todo.md。",
+    "non_bool_condition_negative": "非布尔条件无统一负例：`if 1` 在解释器静默判假（无输出、退出 0），IL/VM 判真执行分支；三模式均不报错，无法断言统一负向契约，见 changes/Todo.md。"
+   },
+   "knownDifferences": [],
+   "knownDefects": [],
+   "docConflicts": [],
+   "mappedCases": [
+    "SYN-CTL-003-N1"
+   ],
+   "status": "Mapped"
+  },
+  {
+   "id": "SYN-CTL-004",
+   "family": "ScopeAndControlFlow",
+   "name": "C 风格 for 循环与 while 循环",
+   "ebnfRules": [
+    "forStatement",
+    "whileStatement"
+   ],
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#54-控制流语句",
+   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#5-语句与控制流",
+   "modeExpectation": {
+    "interpreter": "supported",
+    "il": "supported",
+    "vm": "supported"
+   },
+   "applicableDimensions": [
+    "normal",
+    "zero_one_many_iterations",
+    "loop_var_scope_and_closure",
+    "nested_loops",
+    "break_continue_return"
+   ],
+   "excludedDimensions": {},
+   "knownDifferences": [],
+   "knownDefects": [],
+   "docConflicts": [],
+   "mappedCases": [
+    "SYN-CTL-004-N1"
+   ],
+   "status": "Mapped"
+  },
+  {
+   "id": "SYN-CTL-005",
+   "family": "ScopeAndControlFlow",
+   "name": "for-in 迭代循环 (含多变量解构、范围快路径与弃元 _)",
+   "ebnfRules": [
+    "forInStatement"
+   ],
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#54-控制流语句",
+   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#5-语句与控制流",
+   "modeExpectation": {
+    "interpreter": "supported",
+    "il": "supported",
+    "vm": "supported"
+   },
+   "applicableDimensions": [
+    "normal",
+    "empty_source",
+    "range_fast_path_and_char_range",
+    "dict_key_value_destructure",
+    "string_iteration",
+    "discard_loop_var",
+    "enumerator_dispose_on_break_return_throw"
+   ],
+   "excludedDimensions": {
+    "enumerator_dispose_on_break_return_throw": "语言层没有可观测的枚举器释放钩子（无 IDisposable/finalizer 回调语法），三模式均无法在 .old8 用例中验证 Dispose 时机。"
+   },
+   "knownDifferences": [],
+   "knownDefects": [],
+   "docConflicts": [],
+   "mappedCases": [
+    "SYN-CTL-005-N1"
+   ],
+   "status": "Mapped"
+  },
+  {
+   "id": "SYN-CTL-006",
+   "family": "ScopeAndControlFlow",
+   "name": "switch-case-default 语句",
+   "ebnfRules": [
+    "switchStatement",
+    "switchCase",
+    "switchDefault"
+   ],
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#54-控制流语句",
+   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#5-语句与控制流",
+   "modeExpectation": {
+    "interpreter": "supported",
+    "il": "supported",
+    "vm": "supported"
+   },
+   "applicableDimensions": [
+    "normal",
+    "default_fallback",
+    "no_match_no_default",
+    "nested_switch",
+    "string_and_int_cases"
+   ],
+   "excludedDimensions": {},
+   "knownDifferences": [],
+   "knownDefects": [],
+   "docConflicts": [],
+   "mappedCases": [
+    "SYN-CTL-006-N1"
+   ],
+   "status": "Mapped"
+  },
+  {
+   "id": "SYN-CTL-007",
+   "family": "ScopeAndControlFlow",
+   "name": "跳转控制 (break / continue / return)",
+   "ebnfRules": [
+    "breakStatement",
+    "continueStatement",
+    "returnStatement"
+   ],
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#54-控制流语句",
+   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#5-语句与控制流",
+   "modeExpectation": {
+    "interpreter": "supported",
+    "il": "supported",
+    "vm": "supported"
+   },
+   "applicableDimensions": [
+    "normal",
+    "nested_loop_targeting",
+    "void_vs_value_return",
+    "outside_loop_or_func_negative"
+   ],
+   "excludedDimensions": {
+    "outside_loop_or_func_negative": "循环外 break/continue 无统一负例：解释器静默忽略并继续执行（退出 0），IL 抛 INVALID_OPERATION_ERROR、VM 抛不带语言错误码的 VmException；函数体内 break 同样分歧，见 changes/Todo.md。"
+   },
+   "knownDifferences": [],
+   "knownDefects": [],
+   "docConflicts": [],
+   "mappedCases": [
+    "SYN-CTL-007-N1"
+   ],
+   "status": "Mapped"
+  },
+  {
+   "id": "SYN-FN-001",
+   "family": "FunctionsAndGenerics",
+   "name": "函数声明、调用、位置/命名/默认/可变参数与弃元形参",
+   "ebnfRules": [
+    "functionDeclaration",
+    "parameterList",
+    "parameter",
+    "functionCall",
+    "functionCallStatement",
+    "argumentList"
+   ],
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#56-函数声明",
+   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#6-函数",
+   "modeExpectation": {
+    "interpreter": "supported",
+    "il": "supported",
+    "vm": "supported"
+   },
+   "applicableDimensions": [
+    "normal",
+    "named_and_default_args",
+    "params_varargs",
+    "discard_param",
+    "recursion",
+    "missing_extra_duplicate_arg_negative",
+    "lexical_shadow_builtin"
+   ],
+   "excludedDimensions": {
+    "lexical_shadow_builtin": "函数声明遮蔽内置函数无统一契约：f/IL 中同名 func 声明会屏蔽内置（无输出），VM 仍解析到内置（输出 hidden）；变量形式 `PrintLine <- ...` 三模式一致忽略局部变量、继续调用内置，不构成「词法遮蔽生效」契约，见 changes/Todo.md。"
+   },
+   "knownDifferences": [
+    "IL 模式对复杂函数形参/返回值建议显式类型注解 (MODE_SUPPORT 已知限制)"
+   ],
+   "knownDefects": [
+    "Todo: VM 1MB 默认线程深递归栈溢出边界 (需 16MB 专用线程/子进程)"
+   ],
+   "docConflicts": [],
+   "mappedCases": [
+    "SYN-FN-001-E1",
+    "SYN-FN-001-N1"
+   ],
+   "status": "Mapped"
+  },
+  {
+   "id": "SYN-FN-002",
+   "family": "FunctionsAndGenerics",
+   "name": "Lambda 表达式与高阶函数",
+   "ebnfRules": [
+    "lambdaExpression"
+   ],
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#56-函数声明",
+   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#6-函数",
+   "modeExpectation": {
+    "interpreter": "supported",
+    "il": "supported",
+    "vm": "supported"
+   },
+   "applicableDimensions": [
+    "normal",
+    "expr_and_block_body",
+    "discard_param",
+    "higher_order_pass_return",
+    "typed_discard_negative_syntax"
+   ],
+   "excludedDimensions": {
+    "typed_discard_negative_syntax": "Lambda 弃元形参带类型注解是合法形态（语法文档 5.6.6：`(_:int) -> ...`、`(_, _) -> ...` 均为弃元），三模式一致执行，无负例语法可断言。"
+   },
+   "knownDifferences": [
+    "IL 模式 lambda 参数无注解时默认 object，高阶方法常需参数类型注解 (MODE_SUPPORT)"
+   ],
+   "knownDefects": [],
+   "docConflicts": [],
+   "mappedCases": [
+    "SYN-FN-002-N1"
+   ],
+   "status": "Mapped"
+  },
+  {
+   "id": "SYN-FN-003",
+   "family": "FunctionsAndGenerics",
+   "name": "闭包只读捕获与写回外层变量/形参/嵌套闭包",
+   "ebnfRules": [
+    "lambdaExpression",
+    "functionDeclaration"
+   ],
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#56-函数声明",
+   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#6-函数",
+   "modeExpectation": {
+    "interpreter": "supported",
+    "il": "supported",
+    "vm": "supported"
+   },
+   "applicableDimensions": [
+    "normal",
+    "read_capture",
+    "writeback_local_and_global",
+    "param_capture",
+    "nested_closure_isolation",
+    "loop_capture_per_iteration",
+    "escaping_named_closure"
+   ],
+   "excludedDimensions": {
+    "escaping_named_closure": "具名函数作为返回值逃逸时解释器丢失捕获环境：`inner` 返回后读取外层局部 `x` 在 f 报 NAME_ERROR，IL/VM 正常返回 10；三模式无统一契约，见 changes/Todo.md。"
+   },
+   "knownDifferences": [],
+   "knownDefects": [
+    "Todo: 解释器内层具名函数逃逸后写回外层局部报 NAME_ERROR",
+    "Todo: VM 不同外层函数中的同名嵌套函数按名冲突",
+    "Todo: IL 方法体内嵌套具名函数捕获 this 编译报错"
+   ],
+   "docConflicts": [],
+   "mappedCases": [
+    "SYN-FN-003-N1"
+   ],
+   "status": "Mapped"
+  },
+  {
+   "id": "SYN-FN-004",
+   "family": "FunctionsAndGenerics",
+   "name": "函数装饰器 (@decorator，含参数化、堆叠与异步装饰器)",
+   "ebnfRules": [
+    "decorator",
+    "decorators"
+   ],
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#55-函数装饰器",
+   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#6-函数",
+   "modeExpectation": {
+    "interpreter": "supported",
+    "il": "supported",
+    "vm": "supported"
+   },
+   "applicableDimensions": [
+    "normal",
+    "parameterized_decorator",
+    "stacked_order",
+    "async_decorator",
+    "return_type_transform"
+   ],
+   "excludedDimensions": {},
+   "knownDifferences": [],
+   "knownDefects": [],
+   "docConflicts": [],
+   "mappedCases": [
+    "SYN-FN-004-N1"
+   ],
+   "status": "Mapped"
+  },
+  {
+   "id": "SYN-FN-005",
+   "family": "FunctionsAndGenerics",
+   "name": "泛型函数、类型推断与泛型约束 (where / new() / class / struct)",
+   "ebnfRules": [
+    "genericTypeParameters",
+    "genericParameter",
+    "genericTypeArguments",
+    "genericConstraints",
+    "constraint",
+    "whereClause",
+    "genericInstantiation"
+   ],
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#56-函数声明",
+   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#6-函数",
+   "modeExpectation": {
+    "interpreter": "supported",
+    "il": "supported",
+    "vm": "supported"
+   },
+   "applicableDimensions": [
+    "normal",
+    "explicit_type_args",
+    "inferred_type_args",
+    "nullable_type_param",
+    "constraint_satisfaction_and_failure",
+    "forwarding_type_param"
+   ],
+   "excludedDimensions": {},
+   "knownDifferences": [
+    "VM 省略类型参数推断要求实参带静态类型信息，否则显式要求类型参数 (MODE_SUPPORT §6)"
+   ],
+   "knownDefects": [],
+   "docConflicts": [
+    "Old8Lang.ebnf 注释 #7 称泛型仅解释器模式，与 MODE_SUPPORT §6 冲突"
+   ],
+   "mappedCases": [
+    "SYN-FN-005-N1"
+   ],
+   "status": "Mapped"
+  },
+  {
+   "id": "SYN-FN-006",
+   "family": "FunctionsAndGenerics",
+   "name": "扩展方法声明 (extension Type { ... })",
+   "ebnfRules": [
+    "extensionDeclaration",
+    "extensionMember"
+   ],
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#56-函数声明",
+   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#6-函数",
+   "modeExpectation": {
+    "interpreter": "supported",
+    "il": "supported",
+    "vm": "supported"
+   },
+   "applicableDimensions": [
+    "normal",
+    "builtin_and_user_type",
+    "generic_extension_with_constraints",
+    "method_resolution_precedence"
+   ],
+   "excludedDimensions": {
+    "method_resolution_precedence": "扩展方法重写内置 ToStr 时实际优先于类型原生方法（三模式一致），与 Grammar §5.6「扩展方法优先级低于类型本身定义的方法」冲突；属语言缺陷，见 changes/Todo.md；全局注册表无法按用例安全回收该覆写，暂不纳入默认套件"
+   },
+   "knownDifferences": [
+    "IL 扩展方法体经预执行注册并在运行期由解释器执行 (MODE_SUPPORT IL 已知限制 #7)"
+   ],
+   "knownDefects": [
+    "扩展方法可覆盖内置原生方法（如 string.ToStr），与文档优先级相反；三模式一致复现，见 changes/Todo.md"
+   ],
+   "docConflicts": [],
+   "mappedCases": [
+    "SYN-FN-006-N1"
+   ],
+   "status": "Mapped"
+  },
+  {
+   "id": "SYN-OOP-001",
+   "family": "ClassesAndOOP",
+   "name": "类声明、字段、方法、构造函数 (init)、this 与访问修饰符",
+   "ebnfRules": [
+    "classDeclaration",
+    "classBlock",
+    "classMember",
+    "accessModifier",
+    "classInstantiation",
+    "classMemberAssignment",
+    "thisExpression"
+   ],
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#57-类声明",
+   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#7-类和面向对象",
+   "modeExpectation": {
+    "interpreter": "supported",
+    "il": "known_diff",
+    "vm": "supported"
+   },
+   "applicableDimensions": [
+    "normal",
+    "public_private_static",
+    "instance_collection_field_isolation",
+    "this_static_field",
+    "undeclared_field_negative",
+    "private_access_negative",
+    "underscore_member_negative_syntax"
+   ],
+   "excludedDimensions": {},
+   "knownDifferences": [
+    "未声明字段与私有成员访问：IL 编译期报错，解释器/VM 运行期报错 (MODE_SUPPORT 已知限制)"
+   ],
+   "knownDefects": [
+    "Todo: IL 方法体内嵌套具名函数捕获 this 编译报错"
+   ],
+   "docConflicts": [
+    "Old8Lang.ebnf accessModifier 缺少 protected/abstract，但 KEYWORDS 包含两者"
+   ],
+   "mappedCases": [
+    "SYN-OOP-001-E1",
+    "SYN-OOP-001-E2",
+    "SYN-OOP-001-E3",
+    "SYN-OOP-001-N1"
+   ],
+   "status": "Mapped"
+  },
+  {
+   "id": "SYN-OOP-002",
+   "family": "ClassesAndOOP",
+   "name": "类继承 (extends)、方法覆盖与 super",
+   "ebnfRules": [
+    "classDeclaration"
+   ],
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#57-类声明",
+   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#7-类和面向对象",
+   "modeExpectation": {
+    "interpreter": "supported",
+    "il": "supported",
+    "vm": "supported"
+   },
+   "applicableDimensions": [
+    "normal",
+    "override_dispatch",
+    "super_init_and_method",
+    "multi_level_inheritance",
+    "polymorphism"
+   ],
+   "excludedDimensions": {},
+   "knownDifferences": [],
+   "knownDefects": [],
+   "docConflicts": [],
+   "mappedCases": [
+    "SYN-OOP-002-N1"
+   ],
+   "status": "Mapped"
+  },
+  {
+   "id": "SYN-OOP-003",
+   "family": "ClassesAndOOP",
+   "name": "接口声明 (interface) 与实现 (implements，含默认方法)",
+   "ebnfRules": [
+    "interfaceDeclaration",
+    "interfaceBlock",
+    "interfaceMember"
+   ],
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#57-类声明",
+   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#7-类和面向对象",
+   "modeExpectation": {
+    "interpreter": "supported",
+    "il": "supported",
+    "vm": "supported"
+   },
+   "applicableDimensions": [
+    "normal",
+    "multiple_interfaces",
+    "default_method_and_override",
+    "missing_implementation_negative"
+   ],
+   "excludedDimensions": {
+    "missing_implementation_negative": "三模式均不校验接口方法实现：类声明 implements 而未实现方法仍可实例化并调用（见 changes/Todo.md）。"
+   },
+   "knownDifferences": [],
+   "knownDefects": [],
+   "docConflicts": [],
+   "mappedCases": [
+    "SYN-OOP-003-N1"
+   ],
+   "status": "Mapped"
+  },
+  {
+   "id": "SYN-OOP-004",
+   "family": "ClassesAndOOP",
+   "name": "Mixin 声明 (mixin) 与混入 (with，含父 mixin 与字段隔离)",
+   "ebnfRules": [
+    "mixinDeclaration"
+   ],
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#57-类声明",
+   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#7-类和面向对象",
+   "modeExpectation": {
+    "interpreter": "supported",
+    "il": "supported",
+    "vm": "supported"
+   },
+   "applicableDimensions": [
+    "normal",
+    "multiple_mixins",
+    "parent_mixin_inheritance",
+    "instance_field_isolation"
+   ],
+   "excludedDimensions": {},
+   "knownDifferences": [],
+   "knownDefects": [],
+   "docConflicts": [],
+   "mappedCases": [
+    "SYN-OOP-004-N1"
+   ],
+   "status": "Mapped"
+  },
+  {
+   "id": "SYN-OOP-005",
+   "family": "ClassesAndOOP",
+   "name": "泛型类 (class Box<T> 与构造实参类型推断)",
+   "ebnfRules": [
+    "classDeclaration",
+    "genericInstantiation"
+   ],
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#57-类声明",
+   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#7-类和面向对象",
+   "modeExpectation": {
+    "interpreter": "supported",
+    "il": "supported",
+    "vm": "supported"
+   },
+   "applicableDimensions": [
+    "normal",
+    "explicit_instantiation",
+    "inferred_instantiation",
+    "nullable_generic_field",
+    "static_member",
+    "constraint_failure_negative"
+   ],
+   "excludedDimensions": {
+    "constraint_failure_negative": "泛型类约束不满足时三模式均抛宿主 ArgumentException，无语言级错误码，框架禁止记为预期语言错误（见 changes/Todo.md）。"
+   },
+   "knownDifferences": [
+    "VM 省略泛型类类型参数推断不支持命名参数且要求实参带静态类型信息 (MODE_SUPPORT §7)"
+   ],
+   "knownDefects": [],
+   "docConflicts": [],
+   "mappedCases": [
+    "SYN-OOP-005-N1"
+   ],
+   "status": "Mapped"
+  },
+  {
+   "id": "SYN-OOP-006",
+   "family": "ClassesAndOOP",
+   "name": "用户定义运算符重载 (_add/_eq/_neg/_getitem/_setitem 等)",
+   "ebnfRules": [
+    "classDeclaration"
+   ],
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#57-类声明",
+   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#2-运算符",
+   "modeExpectation": {
+    "interpreter": "supported",
+    "il": "supported",
+    "vm": "supported"
+   },
+   "applicableDimensions": [
+    "normal",
+    "binary_arithmetic_comparison",
+    "auto_not_equal",
+    "unary_neg_not",
+    "index_get_set",
+    "generic_class_overload"
+   ],
+   "excludedDimensions": {},
+   "knownDifferences": [],
+   "knownDefects": [],
+   "docConflicts": [],
+   "mappedCases": [
+    "SYN-OOP-006-N1"
+   ],
+   "status": "Mapped"
+  },
+  {
+   "id": "SYN-OOP-007",
+   "family": "ClassesAndOOP",
+   "name": "枚举声明 (enum，含显式值/混合值与成员访问)",
+   "ebnfRules": [
+    "enumDeclaration",
+    "enumMemberList",
+    "enumMember"
+   ],
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#58-枚举声明",
+   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#7-类和面向对象",
+   "modeExpectation": {
+    "interpreter": "supported",
+    "il": "supported",
+    "vm": "supported"
+   },
+   "applicableDimensions": [
+    "normal",
+    "auto_and_explicit_values",
+    "enum_comparison_and_type_name",
+    "underscore_member_negative_syntax"
+   ],
+   "excludedDimensions": {},
+   "knownDifferences": [],
+   "knownDefects": [],
+   "docConflicts": [],
+   "mappedCases": [
+    "SYN-OOP-007-E1",
+    "SYN-OOP-007-N1"
+   ],
+   "status": "Mapped"
+  },
+  {
+   "id": "SYN-PAT-001",
+   "family": "PatternQueryAndGenerators",
+   "name": "Match 基础模式 (常量/通配 _/变量绑定/范围/类型/guard/default)",
+   "ebnfRules": [
+    "matchExpression",
+    "matchCase",
+    "matchPattern",
+    "rangePattern"
+   ],
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#49-match-表达式",
+   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#4-表达式",
+   "modeExpectation": {
+    "interpreter": "supported",
+    "il": "supported",
+    "vm": "supported"
+   },
+   "applicableDimensions": [
+    "normal",
+    "first_match_order",
+    "guard_true_false",
+    "no_match_error",
+    "binding_scope_isolation"
+   ],
+   "excludedDimensions": {
+    "no_match_error": "三模式错误形态不一致：解释器 INVALID_OPERATION_ERROR、IL RUNTIME_ERROR（NullReference）、VM 无错误码 VmException；无统一负例契约（见 changes/Todo.md）。",
+    "binding_scope_isolation": "解释器/VM 的 case 绑定泄漏并覆盖同名外层变量，IL 保持隔离；无统一作用域契约（见 changes/Todo.md）。"
+   },
+   "knownDifferences": [],
+   "knownDefects": [
+    "Todo: 既有类型模式守卫绑定在解释器/VM 写穿外层同名变量",
+    "Todo: VM match 纯变量/类型绑定遮蔽形参后不恢复原值",
+    "Todo: VM 类型模式守卫在类型不匹配时求值栈为空",
+    "Todo: IL match 守卫内 await 不支持"
+   ],
+   "docConflicts": [],
+   "mappedCases": [
+    "SYN-PAT-001-N1"
+   ],
+   "status": "Mapped"
+  },
+  {
+   "id": "SYN-PAT-002",
+   "family": "PatternQueryAndGenerators",
+   "name": "Match 结构模式 (元组/列表 [head, ..tail]/对象 {k: p} 及嵌套)",
+   "ebnfRules": [
+    "tuplePattern",
+    "listPattern",
+    "listPatternElement",
+    "objectPattern",
+    "objectPatternField"
+   ],
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#49-match-表达式",
+   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#4-表达式",
+   "modeExpectation": {
+    "interpreter": "supported",
+    "il": "supported",
+    "vm": "supported"
+   },
+   "applicableDimensions": [
+    "normal",
+    "empty_and_rest_list",
+    "missing_object_member_no_match",
+    "nested_patterns",
+    "shadowed_outer_and_captured_var",
+    "guard_with_structural_pattern"
+   ],
+   "excludedDimensions": {
+    "shadowed_outer_and_captured_var": "解释器/VM 的 case 绑定泄漏并覆盖同名外层变量，IL 保持隔离；无统一作用域契约（见 changes/Todo.md）。"
+   },
+   "knownDifferences": [],
+   "knownDefects": [
+    "Todo: VM 的 Tuple 模式绑定会写穿外层同名变量"
+   ],
+   "docConflicts": [],
+   "mappedCases": [
+    "SYN-PAT-002-N1"
+   ],
+   "status": "Mapped"
+  },
+  {
+   "id": "SYN-PAT-003",
+   "family": "PatternQueryAndGenerators",
+   "name": "方括号列表推导式 ([expr for x in src if cond])",
+   "ebnfRules": [],
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#32-复合数据类型",
+   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#4-表达式",
+   "modeExpectation": {
+    "interpreter": "supported",
+    "il": "supported",
+    "vm": "supported"
+   },
+   "applicableDimensions": [
+    "normal",
+    "empty_source",
+    "multi_for_and_filter",
+    "nested_comprehension",
+    "eager_side_effect_order"
+   ],
+   "excludedDimensions": {},
+   "knownDifferences": [],
+   "knownDefects": [],
+   "docConflicts": [
+    "Old8Lang.ebnf 缺少方括号列表推导式产生式"
+   ],
+   "mappedCases": [
+    "SYN-PAT-003-N1"
+   ],
+   "status": "Mapped"
+  },
+  {
+   "id": "SYN-PAT-004",
+   "family": "PatternQueryAndGenerators",
+   "name": "圆括号惰性推导式 ((expr for x in src if cond))",
+   "ebnfRules": [
+    "lazyComprehension"
+   ],
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#410-圆括号惰性推导式",
+   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#4-表达式",
+   "modeExpectation": {
+    "interpreter": "supported",
+    "il": "supported",
+    "vm": "supported"
+   },
+   "applicableDimensions": [
+    "normal",
+    "zero_pull_on_creation",
+    "repeatable_vs_single_shot_source",
+    "late_binding_closure_writeback",
+    "early_exit_cleanup",
+    "nested_and_generator_source"
+   ],
+   "excludedDimensions": {},
+   "knownDifferences": [],
+   "knownDefects": [],
+   "docConflicts": [],
+   "mappedCases": [
+    "SYN-PAT-004-E1",
+    "SYN-PAT-004-N1"
+   ],
+   "status": "Mapped"
+  },
+  {
+   "id": "SYN-PAT-005",
+   "family": "PatternQueryAndGenerators",
+   "name": "LINQ 查询表达式 (from/where/select/orderby/group by/join/into/let)",
+   "ebnfRules": [],
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#4-表达式",
+   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#16-其他特性",
+   "modeExpectation": {
+    "interpreter": "supported",
+    "il": "supported",
+    "vm": "supported"
+   },
+   "applicableDimensions": [
+    "normal",
+    "empty_source",
+    "where_orderby_select",
+    "group_by_and_into",
+    "join_and_group_join",
+    "let_binding"
+   ],
+   "excludedDimensions": {},
+   "knownDifferences": [],
+   "knownDefects": [],
+   "docConflicts": [
+    "Old8Lang.ebnf 缺少 LINQ 查询产生式（仅 KEYWORDS 中保留了子句关键字）"
+   ],
+   "mappedCases": [
+    "SYN-PAT-005-N1"
+   ],
+   "status": "Mapped"
+  },
+  {
+   "id": "SYN-PAT-006",
+   "family": "PatternQueryAndGenerators",
+   "name": "同步生成器 (yield)",
+   "ebnfRules": [
+    "yieldStatement"
+   ],
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#512-其他语句",
+   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#5-语句与控制流",
+   "modeExpectation": {
+    "interpreter": "supported",
+    "il": "supported",
+    "vm": "supported"
+   },
+   "applicableDimensions": [
+    "normal",
+    "lazy_step_by_step",
+    "for_in_inside_generator",
+    "early_break_finally_using_cleanup",
+    "single_consumption"
+   ],
+   "excludedDimensions": {},
+   "knownDifferences": [
+    "IL 生成器 finally 内 return 为编译期错误 (MODE_SUPPORT §8/§10)"
+   ],
+   "knownDefects": [],
+   "docConflicts": [],
+   "mappedCases": [
+    "SYN-PAT-006-N1"
+   ],
+   "status": "Mapped"
+  },
+  {
+   "id": "SYN-ERR-001",
+   "family": "ExceptionsResourcesAndAsync",
+   "name": "异常处理 (try / catch / finally / throw 与完成状态优先级)",
+   "ebnfRules": [
+    "tryStatement",
+    "catchBlock",
+    "throwStatement"
+   ],
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#511-异常处理",
+   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#10-异常处理",
+   "modeExpectation": {
+    "interpreter": "supported",
+    "il": "supported",
+    "vm": "supported"
+   },
+   "applicableDimensions": [
+    "normal",
+    "typed_and_untyped_catch",
+    "discard_catch_var",
+    "finally_always_runs",
+    "finally_return_break_continue_precedence",
+    "nested_rethrow",
+    "local_var_preserved_in_catch"
+   ],
+   "excludedDimensions": {},
+   "knownDifferences": [
+    "IL 生成器与异步状态机 finally 内 return 为编译期错误 (MODE_SUPPORT §10)"
+   ],
+   "knownDefects": [
+    "Todo: IL try/catch 块内直接 return 报 CLR invalid program (既有边界)"
+   ],
+   "docConflicts": [],
+   "mappedCases": [
+    "SYN-ERR-001-N1"
+   ],
+   "status": "Mapped"
+  },
+  {
+   "id": "SYN-ERR-002",
+   "family": "ExceptionsResourcesAndAsync",
+   "name": "资源管理语句 (using)",
+   "ebnfRules": [
+    "usingStatement"
+   ],
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#512-其他语句",
+   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#5-语句与控制流",
+   "modeExpectation": {
+    "interpreter": "supported",
+    "il": "supported",
+    "vm": "supported"
+   },
+   "applicableDimensions": [
+    "normal",
+    "dispose_on_normal_and_exception",
+    "nested_lifo_order",
+    "discard_binding",
+    "concurrency_resource_auto_dispose"
+   ],
+   "excludedDimensions": {
+    "nested_lifo_order": "资源 ID 为宿主整数句柄，释放顺序不可在语言层观测（Dispose 只移除 ID，无回调钩子）；释放本身已由 dispose_on_normal_and_exception 的失效检查覆盖，LIFO 顺序无断言入口。",
+    "dispose_on_normal_and_exception": "解释器在释放后继续使用资源时抛出宿主 ArgumentException 且无法被语言 try/catch 捕获；框架禁止把未识别宿主异常记为预期语言错误，IL/VM 虽可观测（RUNTIME_ERROR/INVALID_OPERATION_ERROR）但无三模式可断言契约，见 changes/Todo.md。",
+    "concurrency_resource_auto_dispose": "Channel/Mutex 释放后唯一可观测行为是再次使用时抛宿主异常：解释器直接崩溃为未识别宿主异常（框架禁止记为预期错误），无法构造三模式统一的释放断言，见 changes/Todo.md。"
+   },
+   "knownDifferences": [],
+   "knownDefects": [],
+   "docConflicts": [],
+   "mappedCases": [
+    "SYN-ERR-002-N1"
+   ],
+   "status": "Mapped"
+  },
+  {
+   "id": "SYN-ERR-003",
+   "family": "ExceptionsResourcesAndAsync",
+   "name": "延迟执行语句 (defer)",
+   "ebnfRules": [
+    "deferStatement"
+   ],
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#512-其他语句",
+   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#5-语句与控制流",
+   "modeExpectation": {
+    "interpreter": "supported",
+    "il": "supported",
+    "vm": "supported"
+   },
+   "applicableDimensions": [
+    "normal",
+    "lifo_order",
+    "runs_on_return_and_throw",
+    "block_and_single_stmt",
+    "outside_function_negative"
+   ],
+   "excludedDimensions": {
+    "outside_function_negative": "函数外 defer 无统一负例：解释器/IL 静默忽略顶层 defer，VM 在程序结束时执行（输出多一行 \"d\"）；三模式行为不一致且均不报错，见 changes/Todo.md。"
+   },
+   "knownDifferences": [
+    "IL defer 内不允许 await/yield (MODE_SUPPORT IL 已知限制 #4)"
+   ],
+   "knownDefects": [],
+   "docConflicts": [],
+   "mappedCases": [
+    "SYN-ERR-003-N1"
+   ],
+   "status": "Mapped"
+  },
+  {
+   "id": "SYN-ERR-004",
+   "family": "ExceptionsResourcesAndAsync",
+   "name": "异步函数 (async func) 与 await 表达式",
+   "ebnfRules": [
+    "asyncFunctionDeclaration",
+    "awaitExpression"
+   ],
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#59-异步编程",
+   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#8-异步编程",
+   "modeExpectation": {
+    "interpreter": "supported",
+    "il": "partial",
+    "vm": "supported"
+   },
+   "applicableDimensions": [
+    "normal",
+    "sync_and_async_completion",
+    "compound_expr_await",
+    "try_catch_finally_using_await",
+    "eager_start_without_await",
+    "await_void_vs_null",
+    "closure_capture_across_await",
+    "forbidden_positions_negative"
+   ],
+   "excludedDimensions": {
+    "forbidden_positions_negative": "不存在禁止位置：`await` 在非 async 函数与顶层均可执行（三模式一致输出结果），无负例语法形态可断言。"
+   },
+   "knownDifferences": [
+    "IL 在 catch 过滤器、defer、非异步生成器 yield 及异步状态机 finally 内 return 编译期拒绝 (MODE_SUPPORT §8)"
+   ],
+   "knownDefects": [
+    "Todo: 默认档 await 条件分支偶发返回空字符串 (未稳定复现)",
+    "Todo: IL 异步函数中保存局部副本后 await 重绑定全局类实例触发 MoveNext NRE (复检未复现)",
+    "Todo: IL 同步 lambda 中 await 静默跳过 (复检未复现)",
+    "Todo: IL 异步函数内闭包捕获局部变量编译失败 (MODE_SUPPORT IL #11)",
+    "Todo: VM async 函数内同步 lambda 捕获外层局部待复检"
+   ],
+   "docConflicts": [],
+   "mappedCases": [
+    "SYN-ERR-004-N1"
+   ],
+   "status": "Mapped"
+  },
+  {
+   "id": "SYN-ERR-005",
+   "family": "ExceptionsResourcesAndAsync",
+   "name": "异步生成器 (async func + yield) 与 async for-in",
+   "ebnfRules": [
+    "asyncForInStatement",
+    "yieldStatement"
+   ],
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#59-异步编程",
+   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#8-异步编程",
+   "modeExpectation": {
+    "interpreter": "supported",
+    "il": "supported",
+    "vm": "supported"
+   },
+   "applicableDimensions": [
+    "normal",
+    "await_and_yield_interleaved",
+    "multi_var_and_discard_destructure",
+    "early_break_cleanup",
+    "exception_propagation"
+   ],
+   "excludedDimensions": {
+    "early_break_cleanup": "async for 提前 break 时生成器 finally 清理行为分歧：解释器不执行清理，IL/VM 执行（输出 cleanup;1）；无三模式统一清理契约，见 changes/Todo.md。"
+   },
+   "knownDifferences": [
+    "VM 异步生成器采用同步恢复（await 阻塞等待）以避免线程本地求值栈切线程 (MODE_SUPPORT VM #1)"
+   ],
+   "knownDefects": [],
+   "docConflicts": [],
+   "mappedCases": [
+    "SYN-ERR-005-N1"
+   ],
+   "status": "Mapped"
+  },
+  {
+   "id": "SYN-ERR-006",
+   "family": "ExceptionsResourcesAndAsync",
+   "name": "Channel 多路选择语句 (select)",
+   "ebnfRules": [
+    "selectStatement",
+    "selectCase",
+    "selectSendCase",
+    "selectReceiveCase",
+    "selectDefault"
+   ],
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#510-多线程编程",
+   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#5-语句与控制流",
+   "modeExpectation": {
+    "interpreter": "supported",
+    "il": "supported",
+    "vm": "supported"
+   },
+   "applicableDimensions": [
+    "normal",
+    "send_and_receive_cases",
+    "default_non_blocking",
+    "discard_receive_var",
+    "closed_channel_behavior"
+   ],
+   "excludedDimensions": {},
+   "knownDifferences": [],
+   "knownDefects": [],
+   "docConflicts": [],
+   "mappedCases": [
+    "SYN-ERR-006-N1"
+   ],
+   "status": "Mapped"
+  },
+  {
+   "id": "SYN-MOD-001",
+   "family": "ModulesExternAndTypes",
+   "name": "模块导入 (import / 别名 as / 选择性 {a, b as c} from)",
+   "ebnfRules": [
+    "importStatement",
+    "importSpecifier",
+    "importItem"
+   ],
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#513-导入语句",
+   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
+   "modeExpectation": {
+    "interpreter": "supported",
+    "il": "supported",
+    "vm": "supported"
+   },
+   "applicableDimensions": [
+    "normal",
+    "stdlib_and_file_import",
+    "alias_and_selective_import",
+    "nested_and_repeated_import_idempotent",
+    "scope_isolation",
+    "missing_module_negative"
+   ],
+   "excludedDimensions": {
+    "scope_isolation": "解释器/IL 在导入后可直接访问模块内全局变量（如 helpValue），VM 报 NAME_ERROR；无统一导入作用域契约（见 changes/Todo.md）。"
+   },
+   "knownDifferences": [],
+   "knownDefects": [
+    "Todo: IL 文件模块别名导入失效",
+    "Todo: VM 文件模块选择性导入顶层变量失败"
+   ],
+   "docConflicts": [],
+   "mappedCases": [
+    "SYN-MOD-001-E1",
+    "SYN-MOD-001-N1"
+   ],
+   "status": "Mapped"
+  },
+  {
+   "id": "SYN-MOD-002",
+   "family": "ModulesExternAndTypes",
+   "name": "Extern 托管库与 C# DLL 导入 (Old8LangLib / C#: / dotnetdll:)",
+   "ebnfRules": [
+    "externStatement",
+    "className",
+    "nativeBody",
+    "externBody",
+    "externFuncDecl"
+   ],
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#514-原生库导入",
+   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#12-外部互操作",
+   "modeExpectation": {
+    "interpreter": "supported",
+    "il": "supported",
+    "vm": "supported"
+   },
+   "applicableDimensions": [
+    "normal",
+    "single_selective_wildcard_alias",
+    "missing_assembly_or_method_negative"
+   ],
+   "excludedDimensions": {},
+   "knownDifferences": [],
+   "knownDefects": [
+    "Todo: IL/解释器缺失托管程序集错误消息重复 .dll 后缀"
+   ],
+   "docConflicts": [
+    "Old8Lang_Grammar.md §5.14–§5.15 仍标 [✅ | ❌ | ❌]，已过时，以 MODE_SUPPORT §12 三模式 ✅ 为准"
+   ],
+   "mappedCases": [
+    "SYN-MOD-002-E1",
+    "SYN-MOD-002-N1"
+   ],
+   "status": "Mapped"
+  },
+  {
+   "id": "SYN-MOD-003",
+   "family": "ModulesExternAndTypes",
+   "name": "Extern 原生 C 库导入 (P/Invoke, cdecl/stdcall/winapi)",
+   "ebnfRules": [
+    "externStatement",
+    "callingConvention",
+    "externBody",
+    "externFuncDecl"
+   ],
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#516-extern-原生函数导入pinvoke",
+   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#12-外部互操作",
+   "modeExpectation": {
+    "interpreter": "supported",
+    "il": "supported",
+    "vm": "supported"
+   },
+   "applicableDimensions": [
+    "normal",
+    "calling_conventions",
+    "block_and_alias",
+    "missing_dll_or_symbol_negative",
+    "platform_env_dependent"
+   ],
+   "excludedDimensions": {},
+   "knownDifferences": [],
+   "knownDefects": [
+    "Todo: 原生 extern 符号解析时点不一（解释器导入即解析，IL/VM 首次调用解析）"
+   ],
+   "docConflicts": [
+    "Old8Lang_Grammar.md §5.16 仍标 [✅ | ⚠️ | ⚠️]，已过时，以 MODE_SUPPORT §12 三模式 ✅ 为准"
+   ],
+   "mappedCases": [
+    "SYN-MOD-003-E1",
+    "SYN-MOD-003-N1"
+   ],
+   "status": "Mapped"
+  },
+  {
+   "id": "SYN-MOD-004",
+   "family": "ModulesExternAndTypes",
+   "name": "Extern 动态脚本运行时 (Python / JavaScript)",
+   "ebnfRules": [
+    "externStatement"
+   ],
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#517-extern-python-函数导入",
+   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#12-外部互操作",
+   "modeExpectation": {
+    "interpreter": "supported",
+    "il": "unsupported",
+    "vm": "partial"
+   },
+   "applicableDimensions": [
+    "normal_when_env_ready",
+    "il_explicit_rejection",
+    "env_dependency_python_js"
+   ],
+   "excludedDimensions": {
+    "il_runtime_execution": "IL 模式明确不支持动态脚本 extern (SupportsCompilation == false)",
+    "env_dependency_python_js": "本机无 PYTHONNET_PYDLL（python_runtime 不可用），Python extern 无法执行；JavaScript extern 在 VM 上因 \"js:\" 前缀未剥离报宿主 FileNotFoundException（见 changes/Todo.md）。normal_when_env_ready 与 il_explicit_rejection 由环境门控用例声明。"
+   },
+   "knownDifferences": [
+    "IL 编译期明确拒绝；VM 依赖宿主机 PythonNet/Jint 环境 (MODE_SUPPORT §12)"
+   ],
+   "knownDefects": [],
+   "docConflicts": [
+    "Old8Lang_Grammar.md §5.17 标 [✅ | ❌ | ❌]，MODE_SUPPORT §12 标 [✅ | ❌ | ⚠️]"
+   ],
+   "mappedCases": [
+    "SYN-MOD-004-N1"
+   ],
+   "status": "MappedEnvironmentGated"
+  },
+  {
+   "id": "SYN-MOD-005",
+   "family": "ModulesExternAndTypes",
+   "name": "类型注解、可空类型 (T?)、联合类型 (A|B)、交叉类型 (A&B) 与泛型集合注解",
+   "ebnfRules": [
+    "type",
+    "unionType",
+    "intersectionType",
+    "baseType",
+    "genericTypeArguments"
+   ],
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#6-类型系统",
+   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#15-类型系统",
+   "modeExpectation": {
+    "interpreter": "supported",
+    "il": "known_diff",
+    "vm": "supported"
+   },
+   "applicableDimensions": [
+    "normal",
+    "nullable_value_and_ref_null_contract",
+    "union_and_intersection_null_contract",
+    "generic_collection_element_check",
+    "type_mismatch_negative"
+   ],
+   "excludedDimensions": {},
+   "knownDifferences": [
+    "集合注解元素不匹配：解释器运行期 TYPE_ERROR，IL/VM 编译期报错 (MODE_SUPPORT 已知限制)",
+    "非可空注解写 null 错误消息文本在 IL 与解释器/VM 不同 (MODE_SUPPORT IL #12)"
+   ],
+   "knownDefects": [
+    "Todo: IL 未知类型注解的非 null 值放行",
+    "Todo: IL list<int> <- null 编译期拒绝，解释器/VM 接受",
+    "Todo: IL 带注解顶层全局/块局部重赋非 null 错误类型校验偏宽",
+    "Todo: VM 类型注解守卫错误缺少结构化错误码"
+   ],
+   "docConflicts": [
+    "MODE_SUPPORT 已知限制称集合元素不匹配 IL/VM 编译期报错，实测 VM 为运行期"
+   ],
+   "mappedCases": [
+    "SYN-MOD-005-E1",
+    "SYN-MOD-005-N1"
+   ],
+   "status": "Mapped"
+  },
+  {
+   "id": "SYN-MOD-006",
+   "family": "ModulesExternAndTypes",
+   "name": "显式类型转换 (expr as Type)",
+   "ebnfRules": [
+    "typeConversion",
+    "typeConversionExpression"
+   ],
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#46-类型转换",
+   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#4-表达式",
+   "modeExpectation": {
+    "interpreter": "supported",
+    "il": "supported",
+    "vm": "supported"
+   },
+   "applicableDimensions": [
+    "normal",
+    "primitive_conversions",
+    "dict_to_class_conversion",
+    "precedence_between_mul_and_add",
+    "invalid_conversion_negative"
+   ],
+   "excludedDimensions": {},
+   "knownDifferences": [],
+   "knownDefects": [
+    "Todo: 解释器字典 as 类转换覆盖同名全局变量"
+   ],
+   "docConflicts": [],
+   "mappedCases": [
+    "SYN-MOD-006-E1",
+    "SYN-MOD-006-N1"
+   ],
+   "status": "Mapped"
+  }
+ ]
 }

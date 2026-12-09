@@ -1,6 +1,0 @@
-fallback
-------------------
-Parser Build Time : 28.2097ms
-Bytecode Compile Time : 11.148ms
-VM Execution Time : 25.6438ms
-Total : 65.0015ms

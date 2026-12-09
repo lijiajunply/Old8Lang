@@ -462,6 +462,12 @@ public sealed class ConformanceRunner
 /// </summary>
 public static class ConformanceAssert
 {
+    /// <summary>
+    /// 严格档：已知缺陷与“缺陷已修复”均视为失败，供 CI 收口使用。默认档只记录状态。
+    /// </summary>
+    public static bool StrictMode =>
+        Environment.GetEnvironmentVariable("O8_CONFORMANCE_STRICT") == "1";
+
     public static void Pass(ConformanceReport report)
     {
         if (report.IsSkippedEnvironment)
@@ -471,9 +477,28 @@ public static class ConformanceAssert
                 $"环境缺失不能计为通过。\n{report.FormatDiagnosticReport()}");
         }
 
-        if (!report.RawPassed)
+        if (report.Outcome == ConformanceOutcome.Failed)
         {
             Assert.Fail(report.FormatDiagnosticReport());
+        }
+
+        if (!StrictMode)
+        {
+            return;
+        }
+
+        if (report.Outcome == ConformanceOutcome.KnownFailure)
+        {
+            Assert.Fail(
+                "严格档不允许已知缺陷计为通过；请在修复后移除 KnownDefectLink，" +
+                $"或从本轮计划中排除。\n{report.FormatDiagnosticReport()}");
+        }
+
+        if (report.Outcome == ConformanceOutcome.KnownDefectRecovered)
+        {
+            Assert.Fail(
+                "严格档检测到已知缺陷已被修复（UNEXPECTED_PASS），请更新用例并移除 KnownDefectLink。\n" +
+                report.FormatDiagnosticReport());
         }
     }
 }

@@ -1,3 +1,0 @@
-// R07: 非可空引用类型赋 null 的三模式行为（按兼容契约统一）
-s:string <- null
-PrintLine(s ?? "fallback")

@@ -1,6 +1,0 @@
-// T10: lock() 锁定的变量不能被 del
-counter <- 0
-lockedCounter <- lock(counter)
-del counter
-PrintLine("deleted")
-error

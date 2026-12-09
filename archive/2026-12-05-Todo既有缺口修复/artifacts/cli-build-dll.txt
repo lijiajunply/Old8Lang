@@ -1,7 +1,0 @@
-✅ CLI DLL 编译成功 (362.2 ms)
-   输出程序集: /tmp/old8-todo-dll-validation/program.dll
-   入口类型:   Old8Program
-   输出模式:   ConsoleApplication (exe)
-   运行配置:   /tmp/old8-todo-dll-validation/program.runtimeconfig.json
-   依赖清单:   /tmp/old8-todo-dll-validation/program.deps.json
-   运行方式:   dotnet "/tmp/old8-todo-dll-validation/program.dll"

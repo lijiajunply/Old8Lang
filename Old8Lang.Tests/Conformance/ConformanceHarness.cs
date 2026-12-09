@@ -10,6 +10,7 @@ public static class ConformanceHarness
     public static void Verify(ConformanceCase caseDef, ConformanceRunner? runner = null)
     {
         var report = (runner ?? ConformanceRunner.Default).Run(caseDef);
+        EvidenceRecorder.Record(report);
         ConformanceAssert.Pass(report);
 
         var executedModes = report.ModeResults.Select(r => r.Mode).ToArray();

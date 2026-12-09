@@ -12,6 +12,9 @@ public class ApiMockStaticClassConformanceTests
 {
     private const string Anchor = "changes/2026-12-08-测试体系重构方案/test.md";
 
+    private static string[] Dims(string[] apiIds, string dimension) =>
+        [.. apiIds.Select(id => $"{id}:{dimension}")];
+
     public static IReadOnlyList<ConformanceCase> Cases { get; } =
     [
         new ConformanceCase
@@ -52,8 +55,8 @@ public class ApiMockStaticClassConformanceTests
         {
             CaseId = "API-STC-MOCK002-N1",
             ApiIds = ["API-STC-053", "API-STC-056", "API-STC-059", "API-STC-060"],
+            ScenarioIds = Dims(["API-STC-053", "API-STC-056", "API-STC-059", "API-STC-060"], "normal"),
             ScenarioKind = ScenarioKind.SideEffect,
-            KnownDefectLink = Anchor,
             SourceCode = """
                 m <- Mock.CreateMock("m")
                 m.Call("foo", 1, 2)
@@ -89,7 +92,59 @@ public class ApiMockStaticClassConformanceTests
                     errorCode: "METHOD_NOT_FOUND_ERROR",
                     messageContains: ["Call"])
             }
-        }
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-STC-MOCK003-N1",
+            ApiIds = ["API-STC-052", "API-STC-053", "API-STC-054", "API-STC-055", "API-STC-057",
+                "API-STC-058", "API-STC-062"],
+            ScenarioIds = Dims(
+                ["API-STC-052", "API-STC-053", "API-STC-054", "API-STC-055", "API-STC-057", "API-STC-058", "API-STC-062"],
+                "named_args"),
+            ScenarioKind = ScenarioKind.Difference,
+            SourceCode = """
+                n <- 0
+                try { m <- Mock.CreateMock(name: "m"); n <- n + 1 } catch (x) { }
+                try { m2 <- Mock.CreateMock("m2"); Mock.VerifyNotCalled(mock: m2, methodName: "foo"); n <- n + 1 } catch (x) { }
+                try { m3 <- Mock.CreateMock("m3"); Mock.VerifyCallCount(mock: m3, methodName: "foo", expectedCount: 0); n <- n + 1 } catch (x) { }
+                try { s <- Mock.CreateStub(name: "s"); n <- n + 1 } catch (x) { }
+                try { sp <- Mock.CreateSpy(name: "sp"); n <- n + 1 } catch (x) { }
+                try { w <- Mock.CreateMockWithReturns(name: "w", returns: {"b": 7}); n <- n + 1 } catch (x) { }
+                try { m4 <- Mock.CreateMock("m4"); Mock.GetCallSummary(mock: m4); n <- n + 1 } catch (x) { }
+                PrintLine("n7=" + n.ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "n7=0\n"),
+            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
+            {
+                [ExecutionMode.Vm] = ModeExpectation.Success(
+                    stdout: "n7=7\n",
+                    differenceDocAnchor: Anchor)
+            }
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-STC-MOCK004-N1",
+            ApiIds = [.. Enumerable.Range(52, 12).Select(n => $"API-STC-{n:000}")],
+            ScenarioIds = Dims([.. Enumerable.Range(52, 12).Select(n => $"API-STC-{n:000}")], "invalid_args_negative"),
+            ScenarioKind = ScenarioKind.Error,
+            SourceCode = """
+                n <- 0
+                try { Mock.CreateMock("a", "b") } catch (x) { n <- n + 1 }
+                try { Mock.VerifyCalled() } catch (x) { n <- n + 1 }
+                try { Mock.VerifyNotCalled() } catch (x) { n <- n + 1 }
+                try { Mock.VerifyCallCount() } catch (x) { n <- n + 1 }
+                try { Mock.VerifyCalledOnce() } catch (x) { n <- n + 1 }
+                try { Mock.VerifyLastCallArgs() } catch (x) { n <- n + 1 }
+                try { Mock.StubReturns() } catch (x) { n <- n + 1 }
+                try { Mock.GetCallSummary() } catch (x) { n <- n + 1 }
+                try { Mock.PrintCalls() } catch (x) { n <- n + 1 }
+                try { Mock.CreateStub("a", "b") } catch (x) { n <- n + 1 }
+                try { Mock.CreateSpy("a", "b") } catch (x) { n <- n + 1 }
+                try { Mock.CreateMockWithReturns("a", {}, 3) } catch (x) { n <- n + 1 }
+                PrintLine("inv=" + n.ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "inv=12\n")
+        },
     ];
 
     public static IEnumerable<object[]> CaseData() => ConformanceHarness.CaseRows(Cases);

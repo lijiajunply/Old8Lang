@@ -1,7 +1,0 @@
-[编译信息] 编译成功
-PASS
-------------------
-Parser Build Time : 179.0058ms
-IL Compile Time : 53.1565ms
-Process Run Time : 4.4572ms
-Total : 236.6195ms

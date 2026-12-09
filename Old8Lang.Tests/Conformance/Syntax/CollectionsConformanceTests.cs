@@ -17,6 +17,7 @@ public class CollectionsConformanceTests
             CaseId = "SYN-COL-001-N1",
             FeatureIds = ["SYN-COL-001"],
             ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-COL-001:normal"],
             SourceCode = """
                 emptyArr <- []
                 single <- [42]
@@ -52,6 +53,12 @@ public class CollectionsConformanceTests
             CaseId = "SYN-COL-002-N1",
             FeatureIds = ["SYN-COL-002"],
             ScenarioKind = ScenarioKind.SideEffect,
+            ScenarioIds =
+            [
+                "SYN-COL-002:normal",
+                "SYN-COL-002:empty_source",
+                "SYN-COL-002:multiple_spreads_left_to_right"
+            ],
             SourceCode = """
                 items <- [2, 3]
                 combined <- [1, ...items, 4]
@@ -88,6 +95,12 @@ public class CollectionsConformanceTests
             CaseId = "SYN-COL-003-N1",
             FeatureIds = ["SYN-COL-003"],
             ScenarioKind = ScenarioKind.Boundary,
+            ScenarioIds =
+            [
+                "SYN-COL-003:inclusive_exclusive_endpoints",
+                "SYN-COL-003:step_positive_negative",
+                "SYN-COL-003:char_range"
+            ],
             SourceCode = """
                 r1 <- [1~5]
                 r2 <- [1~<5]
@@ -135,6 +148,12 @@ public class CollectionsConformanceTests
             CaseId = "SYN-COL-005-N1",
             FeatureIds = ["SYN-COL-005"],
             ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds =
+            [
+                "SYN-COL-005:normal",
+                "SYN-COL-005:nested_tuple",
+                "SYN-COL-005:discard_target"
+            ],
             // VM 将顶层元组解构目标绑定为局部量，执行结束后不进入全局表（已记录 changes/Todo.md），故以 stdout 观察取值。
             SourceCode = """
                 (a, b) <- (1, 2);
@@ -149,6 +168,12 @@ public class CollectionsConformanceTests
             CaseId = "SYN-COL-006-N1",
             FeatureIds = ["SYN-COL-006"],
             ScenarioKind = ScenarioKind.SideEffect,
+            ScenarioIds =
+            [
+                "SYN-COL-006:normal",
+                "SYN-COL-006:alias_and_discard",
+                "SYN-COL-006:rhs_single_eval"
+            ],
             SourceCode = """
                 class Person {
                     name <- ""
@@ -192,6 +217,13 @@ public class CollectionsConformanceTests
             CaseId = "SYN-COL-007-N1",
             FeatureIds = ["SYN-COL-007"],
             ScenarioKind = ScenarioKind.SideEffect,
+            ScenarioIds =
+            [
+                "SYN-COL-007:normal",
+                "SYN-COL-007:empty_rest",
+                "SYN-COL-007:discard_rest",
+                "SYN-COL-007:rhs_single_eval"
+            ],
             SourceCode = """
                 [head, ..tail] <- [1, 2, 3, 4];
                 [first, second, ..rest] <- [10, 20, 30];
@@ -240,6 +272,311 @@ public class CollectionsConformanceTests
             CommonExpectation = ModeExpectation.ExpectError(
                 stage: ExecutionStage.Execute,
                 errorCode: "INVALID_OPERATION_ERROR")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-COL-001-N2",
+            FeatureIds = ["SYN-COL-001"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-COL-001:empty_single_multi", "SYN-COL-001:nested_collections"],
+            SourceCode = """
+                e <- []
+                s <- [42]
+                l <- {1, 2}
+                d <- {"a": 1}
+                t <- (7, "ok", true)
+                n <- [[1, 2], [3]]
+                nn <- {"k": [1, 2], "m": {"x": 3}}
+                PrintLine(e.Length.ToStr() + "," + s[0].ToStr() + "," + l.Count().ToStr() + "," + d.Count().ToStr() + "," + t[2].ToStr())
+                PrintLine(n[0][1].ToStr() + "," + n[1][0].ToStr() + "," + nn["k"][1].ToStr() + "," + nn["m"]["x"].ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "0,42,2,1,true\n2,3,2,3\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-COL-001-D1",
+            FeatureIds = ["SYN-COL-001"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-COL-001:display_format"],
+            // 元组插值在 IL 的宿主侧显示不同（见 changes/Todo.md），此处只断言直接 ToStr 的渲染。
+            SourceCode = """
+                a <- [1, 2]
+                l <- {1, 2}
+                d <- {"a": 1, "b": 2}
+                t <- (1, "x", true)
+                n <- [[1], [2, 3]]
+                PrintLine(a.ToStr())
+                PrintLine(l.ToStr())
+                PrintLine(d.ToStr())
+                PrintLine(t.ToStr())
+                PrintLine(n.ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "[1, 2]\n[1, 2]\n{\"a\": 1, \"b\": 2}\n(1, \"x\", true)\n[[1], [2, 3]]\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-COL-001-S1",
+            FeatureIds = ["SYN-COL-001"],
+            ScenarioKind = ScenarioKind.SideEffect,
+            ScenarioIds = ["SYN-COL-001:alias_vs_copy"],
+            SourceCode = """
+                a <- [1, 2]
+                b <- a
+                b[0] <- 9
+                l <- {1, 2}
+                m <- l
+                m[0] <- 8
+                d <- {"k": 1}
+                e <- d
+                e["k"] <- 7
+                PrintLine(a[0].ToStr() + "," + l[0].ToStr() + "," + d["k"].ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "9,8,7\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-COL-002-S1",
+            FeatureIds = ["SYN-COL-002"],
+            ScenarioKind = ScenarioKind.SideEffect,
+            ScenarioIds = ["SYN-COL-002:shallow_copy"],
+            SourceCode = """
+                src <- [[1], [2]]
+                s <- [...src]
+                src[0][0] <- 9
+                PrintLine(s[0][0].ToStr())
+                src[0] <- [7]
+                PrintLine(s[0][0].ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "9\n9\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-COL-002-E1",
+            FeatureIds = ["SYN-COL-002"],
+            ScenarioKind = ScenarioKind.Error,
+            ScenarioIds = ["SYN-COL-002:null_or_non_sequence_negative"],
+            SourceCode = """
+                a <- [1, ...null]
+                PrintLine(a.ToStr())
+                """,
+            // Null 的宿主显示在 f/IL 为 Null、VM 为 null，仅断言错误码与消息公共部分。
+            CommonExpectation = ModeExpectation.ExpectError(
+                stage: ExecutionStage.Execute,
+                errorCode: "TYPE_ERROR",
+                messageContains: ["展开语法"])
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-COL-003-N2",
+            FeatureIds = ["SYN-COL-003"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-COL-003:normal"],
+            SourceCode = """
+                r <- [2~6]
+                PrintLine(r.Length.ToStr() + "," + r[0].ToStr() + "," + r[4].ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "5,2,6\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-COL-003-B1",
+            FeatureIds = ["SYN-COL-003"],
+            ScenarioKind = ScenarioKind.Boundary,
+            ScenarioIds = ["SYN-COL-003:empty_range"],
+            SourceCode = """
+                a <- [5~<5]
+                b <- [5>~5]
+                c <- [1>~<1]
+                PrintLine(a.Length.ToStr() + "," + b.Length.ToStr() + "," + c.Length.ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "0,0,0\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-COL-003-E1",
+            FeatureIds = ["SYN-COL-003"],
+            ScenarioKind = ScenarioKind.Error,
+            ScenarioIds = ["SYN-COL-003:zero_step_negative"],
+            SourceCode = """
+                n <- 0
+                try { a <- [1~5:0] } catch (e) { n <- n + 1 }
+                try { b <- [5~1:-1] } catch (e) { n <- n + 1 }
+                PrintLine(n.ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "2\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-COL-004-N2",
+            FeatureIds = ["SYN-COL-004"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-COL-004:normal", "SYN-COL-004:omitted_bounds"],
+            SourceCode = """
+                n <- [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+                a <- n[2:4]
+                b <- n[:3]
+                c <- n[7:]
+                d <- n[:]
+                PrintLine(a.Length.ToStr() + "," + a[0].ToStr() + "," + a[1].ToStr())
+                PrintLine(b.Length.ToStr() + "," + b[2].ToStr())
+                PrintLine(c.Length.ToStr() + "," + c[0].ToStr())
+                PrintLine(d.Length.ToStr() + "," + d[9].ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "2,2,3\n3,2\n3,7\n10,9\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-COL-004-N3",
+            FeatureIds = ["SYN-COL-004"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-COL-004:negative_indices"],
+            SourceCode = """
+                n <- [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+                a <- n[-3:-1]
+                b <- n[-2:]
+                c <- n[:-2]
+                PrintLine(a.Length.ToStr() + "," + a[0].ToStr() + "," + a[1].ToStr())
+                PrintLine(b.Length.ToStr() + "," + b[0].ToStr() + "," + b[1].ToStr())
+                PrintLine(c.Length.ToStr() + "," + c[7].ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "2,7,8\n2,8,9\n8,7\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-COL-004-N4",
+            FeatureIds = ["SYN-COL-004"],
+            ScenarioKind = ScenarioKind.SideEffect,
+            ScenarioIds = ["SYN-COL-004:nested_slice", "SYN-COL-004:shallow_copy"],
+            SourceCode = """
+                m <- [[1, 2, 3], [4, 5, 6], [7, 8, 9]]
+                row <- m[1]
+                part <- row[1:3]
+                grid <- m[0:2]
+                PrintLine(part.Length.ToStr() + "," + part[0].ToStr())
+                PrintLine(grid.Length.ToStr() + "," + grid[1][2].ToStr())
+                a <- [[1], [2]]
+                s <- a[0:2]
+                a[0][0] <- 9
+                PrintLine(s[0][0].ToStr())
+                a[0] <- [7]
+                PrintLine(s[0][0].ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "2,5\n2,6\n9\n9\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-COL-004-B2",
+            FeatureIds = ["SYN-COL-004"],
+            ScenarioKind = ScenarioKind.Boundary,
+            ScenarioIds = ["SYN-COL-004:out_of_bounds_behavior"],
+            SourceCode = """
+                n <- [0, 1, 2, 3, 4]
+                a <- n[3:20]
+                b <- n[20:25]
+                PrintLine(a.Length.ToStr() + "," + b.Length.ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "2,0\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-COL-005-N2",
+            FeatureIds = ["SYN-COL-005"],
+            ScenarioKind = ScenarioKind.SideEffect,
+            ScenarioIds = ["SYN-COL-005:rhs_single_eval"],
+            SourceCode = """
+                calls <- 0
+
+                func mk() {
+                    calls <- calls + 1
+                    return (1, 2)
+                }
+
+                (a, b) <- mk()
+                PrintLine($"{a},{b},{calls}")
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "1,2,1\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-COL-005-E1",
+            FeatureIds = ["SYN-COL-005"],
+            ScenarioKind = ScenarioKind.Error,
+            ScenarioIds = ["SYN-COL-005:arity_mismatch_negative"],
+            SourceCode = """
+                (a, b, c) <- (1, 2)
+                PrintLine(a.ToStr())
+                """,
+            CommonExpectation = ModeExpectation.ExpectError(
+                stage: ExecutionStage.Execute,
+                errorCode: "INVALID_OPERATION_ERROR",
+                messageContains: ["索引 2 超出范围"]),
+            // 常量元组在 IL 编译期即校验解构元数，报错阶段提前到 Compile（错误码一致）。
+            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
+            {
+                [ExecutionMode.Il] = ModeExpectation.ExpectError(
+                    stage: ExecutionStage.Compile,
+                    errorCode: "INVALID_OPERATION_ERROR",
+                    messageContains: ["索引 2 超出范围"],
+                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
+            }
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-COL-006-E1",
+            FeatureIds = ["SYN-COL-006"],
+            ScenarioKind = ScenarioKind.Error,
+            ScenarioIds = ["SYN-COL-006:missing_property_negative"],
+            SourceCode = """
+                class P {
+                    name <- ""
+                }
+
+                p <- P()
+                {nope: x} <- p
+                PrintLine(x.ToStr())
+                """,
+            CommonExpectation = ModeExpectation.ExpectError(
+                stage: ExecutionStage.Execute,
+                errorCode: "NAME_ERROR",
+                messageContains: ["nope"])
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-COL-006-E2",
+            FeatureIds = ["SYN-COL-006"],
+            ScenarioKind = ScenarioKind.Error,
+            ScenarioIds = ["SYN-COL-006:underscore_key_negative_syntax"],
+            SourceCode = """
+                class P {
+                    name <- "n"
+                }
+
+                p <- P()
+                {_: v} <- p
+                PrintLine(v.ToStr())
+                """,
+            CommonExpectation = ModeExpectation.ExpectError(
+                stage: ExecutionStage.Parse,
+                errorCode: "SYNTAX_ERROR",
+                messageContains: ["弃元"])
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-COL-007-S1",
+            FeatureIds = ["SYN-COL-007"],
+            ScenarioKind = ScenarioKind.SideEffect,
+            ScenarioIds = ["SYN-COL-007:tail_shallow_copy"],
+            SourceCode = """
+                src <- [1, 2, 3];
+                [h, ..t] <- src;
+                t[0] <- 9
+                PrintLine(src[1].ToStr() + "," + t[0].ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "2,9\n")
         }
     ];
 

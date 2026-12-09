@@ -30,6 +30,7 @@ public class LexicalConformanceTests
         {
             CaseId = "SYN-LEX-002-N1",
             FeatureIds = ["SYN-LEX-002"],
+            ScenarioIds = ["SYN-LEX-002:normal", "SYN-LEX-002:unicode"],
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
                 // 单行注释：中文与 emoji 不影响词法
@@ -45,6 +46,7 @@ public class LexicalConformanceTests
         {
             CaseId = "SYN-LEX-003-N1",
             FeatureIds = ["SYN-LEX-003"],
+            ScenarioIds = ["SYN-LEX-003:normal", "SYN-LEX-003:underscore_prefix"],
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
                 _name <- 1
@@ -107,6 +109,7 @@ public class LexicalConformanceTests
         {
             CaseId = "SYN-LEX-004-E1",
             FeatureIds = ["SYN-LEX-004"],
+            ScenarioIds = ["SYN-LEX-004:negative_syntax"],
             ScenarioKind = ScenarioKind.Error,
             SourceCode = """
                 x <- 0x12
@@ -120,6 +123,7 @@ public class LexicalConformanceTests
         {
             CaseId = "SYN-LEX-005-N1",
             FeatureIds = ["SYN-LEX-005"],
+            ScenarioIds = ["SYN-LEX-005:normal", "SYN-LEX-005:escape_sequences", "SYN-LEX-005:unicode"],
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
                 s <- "line1\nline2\tTAB\\slash\"quote"
@@ -205,6 +209,295 @@ public class LexicalConformanceTests
                 #endif
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "release-a\nno-feature-b\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-LEX-001-C1",
+            FeatureIds = ["SYN-LEX-001"],
+            ScenarioIds = ["SYN-LEX-001:case_insensitive"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                #!ENCODING utf-8
+                #!Author Me
+                PrintLine("ci-ok")
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout:                         "ci-ok\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-LEX-001-P1",
+            FeatureIds = ["SYN-LEX-001"],
+            ScenarioIds = ["SYN-LEX-001:position_restriction"],
+            ScenarioKind = ScenarioKind.Error,
+            SourceCode = """
+                x <- 1
+                #!encoding utf-8
+                PrintLine("pos-ok")
+                """,
+            CommonExpectation = ModeExpectation.ExpectError(
+                stage: ExecutionStage.Parse,
+                errorCode: "SYNTAX_ERROR")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-LEX-002-E1",
+            FeatureIds = ["SYN-LEX-002"],
+            ScenarioIds = ["SYN-LEX-002:eof_without_newline"],
+            ScenarioKind = ScenarioKind.Normal,
+            FileName = "eof.old8",
+            SourceCode = """
+                x <- 1
+                PrintLine("eof-ok")
+                // tail-comment
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout:                         "eof-ok\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-LEX-003-U1",
+            FeatureIds = ["SYN-LEX-003"],
+            ScenarioIds = ["SYN-LEX-003:unicode"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                变量 <- 1
+                名字 <- 2
+                PrintLine("uni=" + (变量 + 名字).ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout:                         "uni=3\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-LEX-003-X1",
+            FeatureIds = ["SYN-LEX-003"],
+            ScenarioIds = ["SYN-LEX-003:negative_syntax", "SYN-LEX-003:reserved_keywords"],
+            ScenarioKind = ScenarioKind.Error,
+            SourceCode = """
+                if <- 1
+                PrintLine(if)
+                """,
+            CommonExpectation = ModeExpectation.ExpectError(
+                stage: ExecutionStage.Parse,
+                errorCode: "SYNTAX_ERROR")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-LEX-004-B1",
+            FeatureIds = ["SYN-LEX-004"],
+            ScenarioIds = ["SYN-LEX-004:boundary_int32_max_min"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                mx <- 2147483647
+                mn <- -2147483648
+                PrintLine("mx=" + mx.ToStr() + "|" + Type(mx) + "|mn=" + mn.ToStr() + "|" + Type(mn))
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout:                         "mx=2147483647|Int|mn=-2147483648|Int\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-LEX-004-S1",
+            FeatureIds = ["SYN-LEX-004"],
+            ScenarioIds = ["SYN-LEX-004:scientific_notation"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                a <- 1e3
+                b <- 2.5E-2
+                c <- 1.5e+2
+                PrintLine("sci=" + a.ToStr() + "|" + b.ToStr() + "|" + c.ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout:                         "sci=1000|0.025|150\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-LEX-005-E5",
+            FeatureIds = ["SYN-LEX-005"],
+            ScenarioIds = ["SYN-LEX-005:empty_string"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                e <- ""
+                PrintLine("len=" + Len(e).ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout:                         "len=0\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-LEX-005-U1",
+            FeatureIds = ["SYN-LEX-005"],
+            ScenarioIds = ["SYN-LEX-005:unterminated_negative_syntax"],
+            ScenarioKind = ScenarioKind.Error,
+            SourceCode = """
+                s <- "abc
+                PrintLine(s)
+                """,
+            CommonExpectation = ModeExpectation.ExpectError(
+                stage: ExecutionStage.Parse,
+                errorCode: "SYNTAX_ERROR")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-LEX-006-D1",
+            FeatureIds = ["SYN-LEX-006"],
+            ScenarioIds = ["SYN-LEX-006:display_format"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                PrintLine(true)
+                PrintLine(false)
+                PrintLine(null)
+                PrintLine(true.ToStr() + "|" + false.ToStr() + "|" + null.ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout:                         "true\n" +
+                        "false\n" +
+                        "null\n" +
+                        "true|false|null\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-LEX-006-Q1",
+            FeatureIds = ["SYN-LEX-006"],
+            ScenarioIds = ["SYN-LEX-006:equality_and_null_identity"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                PrintLine("eq=" + (null == null).ToStr())
+                PrintLine("ne=" + (null != false).ToStr())
+                PrintLine("tn=" + (Type(null) == Type(null)).ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout:                         "eq=true\n" +
+                        "ne=true\n" +
+                        "tn=true\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-LEX-007-N2",
+            FeatureIds = ["SYN-LEX-007"],
+            ScenarioIds = ["SYN-LEX-007:nested_expression"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                a <- 2
+                b <- 3
+                PrintLine($"calc={a + b * 2}, sq={a * a}")
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout:                         "calc=8, sq=4\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-LEX-007-E2",
+            FeatureIds = ["SYN-LEX-007"],
+            ScenarioIds = ["SYN-LEX-007:escaped_braces"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                PrintLine($"lit={{x}}")
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout:                         "lit={x}\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-LEX-007-C2",
+            FeatureIds = ["SYN-LEX-007"],
+            ScenarioIds = ["SYN-LEX-007:null_and_collection_interpolation"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                l <- [1, 2]
+                PrintLine($"n={null},l={l}")
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout:                         "n=null,l=[1, 2]\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-LEX-007-X1",
+            FeatureIds = ["SYN-LEX-007"],
+            ScenarioIds = ["SYN-LEX-007:negative_syntax"],
+            ScenarioKind = ScenarioKind.Error,
+            SourceCode = """
+                x <- 1
+                PrintLine($"{}")
+                """,
+            CommonExpectation = ModeExpectation.ExpectError(
+                stage: ExecutionStage.Parse,
+                errorCode: "SYNTAX_ERROR")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-LEX-008-N2",
+            FeatureIds = ["SYN-LEX-008"],
+            ScenarioIds = ["SYN-LEX-008:nested_if"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                #define A
+                #if A
+                #define B
+                #if B
+                PrintLine("nested-ab")
+                #else
+                PrintLine("no-b")
+                #endif
+                #else
+                PrintLine("no-a")
+                #endif
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout:                         "nested-ab\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-LEX-008-B2",
+            FeatureIds = ["SYN-LEX-008"],
+            ScenarioIds = ["SYN-LEX-008:boolean_expr_and_or_not"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                #define A
+                #define C
+                #if A && (C || !C)
+                PrintLine("bool-ok")
+                #else
+                PrintLine("bool-no")
+                #endif
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout:                         "bool-ok\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-LEX-008-S2",
+            FeatureIds = ["SYN-LEX-008"],
+            ScenarioIds = ["SYN-LEX-008:disabled_branch_skipped"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                #define ON
+                #if ON
+                PrintLine("on")
+                #else
+                this is not valid code @@@
+                #endif
+                PrintLine("skip-ok")
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout:                         "on\n" +
+                        "skip-ok\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-LEX-008-X1",
+            FeatureIds = ["SYN-LEX-008"],
+            ScenarioIds = ["SYN-LEX-008:negative_syntax"],
+            ScenarioKind = ScenarioKind.Error,
+            SourceCode = """
+                #define A
+                #if A
+                PrintLine("x")
+                """,
+            CommonExpectation = ModeExpectation.ExpectError(
+                stage: ExecutionStage.Parse,
+                errorCode: "SYNTAX_ERROR")
         }
     ];
 

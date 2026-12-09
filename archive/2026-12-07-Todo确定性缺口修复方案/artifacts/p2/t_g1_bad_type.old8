@@ -1,2 +1,0 @@
-bad:int? <- "text"
-PrintLine(bad)

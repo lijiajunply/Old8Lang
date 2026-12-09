@@ -16,6 +16,7 @@ public class ExceptionsAsyncConformanceTests
         {
             CaseId = "SYN-ERR-001-N1",
             FeatureIds = ["SYN-ERR-001"],
+            ScenarioIds = ["SYN-ERR-001:normal", "SYN-ERR-001:typed_and_untyped_catch", "SYN-ERR-001:discard_catch_var", "SYN-ERR-001:finally_always_runs", "SYN-ERR-001:nested_rethrow", "SYN-ERR-001:local_var_preserved_in_catch"],
             ScenarioKind = ScenarioKind.SideEffect,
             SourceCode = """
                 trace <- {}
@@ -85,6 +86,7 @@ public class ExceptionsAsyncConformanceTests
         {
             CaseId = "SYN-ERR-002-N1",
             FeatureIds = ["SYN-ERR-002"],
+            ScenarioIds = ["SYN-ERR-002:normal"],
             ScenarioKind = ScenarioKind.SideEffect,
             SourceCode = """
                 trace <- {}
@@ -121,6 +123,7 @@ public class ExceptionsAsyncConformanceTests
         {
             CaseId = "SYN-ERR-003-N1",
             FeatureIds = ["SYN-ERR-003"],
+            ScenarioIds = ["SYN-ERR-003:normal", "SYN-ERR-003:lifo_order", "SYN-ERR-003:runs_on_return_and_throw", "SYN-ERR-003:block_and_single_stmt"],
             ScenarioKind = ScenarioKind.SideEffect,
             SourceCode = """
                 log <- {}
@@ -167,6 +170,7 @@ public class ExceptionsAsyncConformanceTests
         {
             CaseId = "SYN-ERR-004-N1",
             FeatureIds = ["SYN-ERR-004"],
+            ScenarioIds = ["SYN-ERR-004:normal", "SYN-ERR-004:compound_expr_await"],
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
                 async func compute(n:int) -> int {
@@ -204,6 +208,7 @@ public class ExceptionsAsyncConformanceTests
         {
             CaseId = "SYN-ERR-005-N1",
             FeatureIds = ["SYN-ERR-005"],
+            ScenarioIds = ["SYN-ERR-005:normal", "SYN-ERR-005:await_and_yield_interleaved", "SYN-ERR-005:multi_var_and_discard_destructure"],
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
                 async func asyncGen() {
@@ -239,6 +244,7 @@ public class ExceptionsAsyncConformanceTests
         {
             CaseId = "SYN-ERR-006-N1",
             FeatureIds = ["SYN-ERR-006"],
+            ScenarioIds = ["SYN-ERR-006:normal", "SYN-ERR-006:send_and_receive_cases", "SYN-ERR-006:default_non_blocking", "SYN-ERR-006:discard_receive_var"],
             ScenarioKind = ScenarioKind.SideEffect,
             SourceCode = """
                 ch <- ChannelCreateBounded(1)
@@ -274,6 +280,214 @@ public class ExceptionsAsyncConformanceTests
                     ["r3"] = ObservedValue.String("idle"),
                     ["r4"] = ObservedValue.Int(1)
                 })
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-ERR-001-N2",
+            FeatureIds = ["SYN-ERR-001"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-ERR-001:finally_return_break_continue_precedence"],
+            SourceCode = """
+                trace <- ""
+                for i <- 1, i <= 3, i++ {
+                    try {
+                        trace <- trace + "b"
+                        if i == 2 { throw "x" }
+                    } catch (e) {
+                        trace <- trace + "c"
+                    } finally {
+                        if i == 1 { continue }
+                        if i == 3 { break }
+                    }
+                    trace <- trace + "a" + i.ToStr()
+                }
+                PrintLine(trace)
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "bbca2b\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-ERR-002-N2",
+            FeatureIds = ["SYN-ERR-002"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-ERR-002:discard_binding"],
+            SourceCode = """
+                using _ <- ChannelCreate() {
+                    PrintLine("body")
+                }
+                PrintLine("done")
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "body\ndone\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-ERR-004-N2",
+            FeatureIds = ["SYN-ERR-004"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-ERR-004:eager_start_without_await"],
+            SourceCode = """
+                log <- ""
+                async func work() -> int {
+                    log <- log + "start;"
+                    await Task.Delay(30)
+                    log <- log + "end;"
+                    return 1
+                }
+                t <- work()
+                log <- log + "after-call;"
+                v <- await t
+                PrintLine(log)
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "start;after-call;end;\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-ERR-004-N3",
+            FeatureIds = ["SYN-ERR-004"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-ERR-004:sync_and_async_completion"],
+            SourceCode = """
+                async func q() -> int {
+                    return 5
+                }
+                t <- q()
+                await Task.Delay(10)
+                PrintLine((await t).ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "5\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-ERR-004-N4",
+            FeatureIds = ["SYN-ERR-004"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-ERR-004:closure_capture_across_await"],
+            SourceCode = """
+                async func f() -> int {
+                    x <- 1
+                    g <- (unused:int) -> x + 1
+                    await Task.Delay(1)
+                    x <- 5
+                    return g(0)
+                }
+                PrintLine((await f()).ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "6\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-ERR-004-N5",
+            FeatureIds = ["SYN-ERR-004"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-ERR-004:await_void_vs_null"],
+            SourceCode = """
+                async func noret() {
+                    await Task.Delay(1)
+                }
+                r <- await noret()
+                PrintLine((r == null).ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "false\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-ERR-004-N6",
+            FeatureIds = ["SYN-ERR-004"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-ERR-004:try_catch_finally_using_await"],
+            SourceCode = """
+                log <- ""
+                async func g() -> string {
+                    try {
+                        using ch <- ChannelCreate() {
+                            await Task.Delay(1)
+                            throw "boom"
+                        }
+                    } catch (e) {
+                        return "c:" + e
+                    } finally {
+                        log <- log + "f"
+                    }
+                    return "ok"
+                }
+                r <- await g()
+                PrintLine(r + "|" + log)
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "c:boom|f\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-ERR-005-N2",
+            FeatureIds = ["SYN-ERR-005"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-ERR-005:multi_var_and_discard_destructure"],
+            SourceCode = """
+                async func gen() {
+                    yield 1
+                    yield 2
+                }
+                async func run() -> int {
+                    n <- 0
+                    async for _ in gen() {
+                        n <- n + 1
+                    }
+                    return n
+                }
+                async func run2() -> int {
+                    total <- 0
+                    async for _, v in {"a": 1, "b": 2} {
+                        total <- total + v
+                    }
+                    return total
+                }
+                PrintLine((await run()).ToStr() + "," + (await run2()).ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "2,3\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-ERR-005-N3",
+            FeatureIds = ["SYN-ERR-005"],
+            ScenarioKind = ScenarioKind.Error,
+            ScenarioIds = ["SYN-ERR-005:exception_propagation"],
+            SourceCode = """
+                async func gen() {
+                    yield 1
+                    throw "boom"
+                    yield 2
+                }
+                async func run() -> string {
+                    total <- 0
+                    try {
+                        async for x in gen() {
+                            total <- total + x
+                        }
+                    } catch (e) {
+                        return "caught:" + e + ":" + total.ToStr()
+                    }
+                    return "noerr"
+                }
+                PrintLine(await run())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "caught:boom:1\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-ERR-006-N2",
+            FeatureIds = ["SYN-ERR-006"],
+            ScenarioKind = ScenarioKind.Boundary,
+            ScenarioIds = ["SYN-ERR-006:closed_channel_behavior"],
+            SourceCode = """
+                ch <- ChannelCreate()
+                ChannelClose(ch)
+                r <- ""
+                select {
+                    case v from ch -> { r <- "got:" + v.ToStr() }
+                    default -> { r <- "closed-default" }
+                }
+                PrintLine(r)
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "closed-default\n")
         }
     ];
 

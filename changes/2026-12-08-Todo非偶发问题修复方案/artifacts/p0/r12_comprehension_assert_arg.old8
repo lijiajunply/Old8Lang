@@ -1,7 +1,0 @@
-// R12: 推导式内联作为 Assert.Equal 实参
-PrintLine("before")
-Assert.Equal(3, [x + 1 for x in [1, 2, 3]].Length)
-Assert.Equal(1, 1)
-n <- [x + 1 for x in [1, 2, 3]].Length
-Assert.Equal(3, n)
-PrintLine("after")

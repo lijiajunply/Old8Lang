@@ -10,6 +10,9 @@ namespace Old8Lang.Tests.Conformance.Api;
 [Trait("Phase", "P3Api")]
 public class ApiMathModuleConformanceTests
 {
+    private static string[] Dims(int[] numbers, string dimension) =>
+        [.. numbers.Select(n => $"API-MOD-{n:000}:{dimension}")];
+
     public static IReadOnlyList<ConformanceCase> Cases { get; } =
     [
         new ConformanceCase
@@ -80,6 +83,139 @@ public class ApiMathModuleConformanceTests
                         "kg2lb=2.20462|lb2kg=0.45359290943563974\nrand=true\nrandint=true\nvmag=5\nvdot=11\n" +
                         "vsub=[-2, -2]\nvmul=[2, 4]\nvnorm=[0.6000000000000001, 0.8]\nvangle=1.5707963267948966\n" +
                         "vsin=[0]|vcos=[1]|vtan=[0]\nvexp=[1]|vlog=[0]\nvabs=[1]|vsqrt=[2]\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-MOD-MATH003-N1",
+            ApiIds = [.. Enumerable.Range(64, 39).Select(n => $"API-MOD-{n:000}"),
+                "API-MOD-103", .. Enumerable.Range(105, 12).Select(n => $"API-MOD-{n:000}")],
+            ScenarioIds = Dims([.. Enumerable.Range(64, 39), 103, .. Enumerable.Range(105, 12)], "import_alias_and_selective"),
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                import Math as M
+                import { Sqrt } from Math
+                PrintLine("sqrt=" + M.Sqrt(16.0).ToStr() + "|abs=" + M.Abs(-2.5).ToStr() + "|acos=" + M.Acos(1.0).ToStr())
+                PrintLine("asin=" + M.Asin(0.0).ToStr() + "|atan=" + M.Atan(0.0).ToStr() + "|atan2=" + M.Atan2(0.0, 1.0).ToStr())
+                PrintLine("beta=" + M.Beta(2.0, 3.0).ToStr() + "|ceil=" + M.Ceil(2.1).ToStr() + "|c2f=" + M.CelsiusToFahrenheit(0.0).ToStr())
+                PrintLine("cos=" + M.Cos(0.0).ToStr() + "|cosh=" + M.Cosh(0.0).ToStr() + "|d2r=" + M.DegreesToRadians(180.0).ToStr())
+                PrintLine("exp=" + M.Exp(0.0).ToStr() + "|fact=" + M.Factorial(5).ToStr() + "|f2c=" + M.FahrenheitToCelsius(32.0).ToStr())
+                PrintLine("f2m=" + M.FeetToMeters(1.0).ToStr() + "|floor=" + M.Floor(2.9).ToStr() + "|gamma=" + M.Gamma(5.0).ToStr())
+                PrintLine("e=" + M.GetE().ToStr() + "|pi=" + M.GetPi().ToStr() + "|kg2lb=" + M.KilogramsToPounds(1.0).ToStr())
+                PrintLine("log=" + M.Log(1.0).ToStr() + "|log10=" + M.Log10(100.0).ToStr() + "|logb=" + M.LogBase(8.0, 2.0).ToStr())
+                PrintLine("max=" + M.Max(3.0, 7.0).ToStr() + "|m2f=" + M.MetersToFeet(1.0).ToStr() + "|min=" + M.Min(3.0, 7.0).ToStr())
+                PrintLine("lb2kg=" + M.PoundsToKilograms(1.0).ToStr() + "|pow=" + M.Pow(2.0, 10.0).ToStr() + "|r2d=" + M.RadiansToDegrees(3.141592653589793).ToStr())
+                PrintLine("rand=" + (M.Random() < 1.0).ToStr() + "|randint=" + (M.RandomInt(2, 5) >= 2).ToStr())
+                PrintLine("round=" + M.Round(2.6).ToStr() + "|sign=" + M.Sign(-4.2).ToStr() + "|sin=" + M.Sin(0.0).ToStr())
+                PrintLine("sinh=" + M.Sinh(0.0).ToStr() + "|tan=" + M.Tan(0.0).ToStr() + "|tanh=" + M.Tanh(0.0).ToStr())
+                PrintLine("trunc=" + M.Trunc(-2.9).ToStr() + "|sel=" + Sqrt(16.0).ToStr())
+                PrintLine("vabs=" + M.VectorAbs([-1.0]).ToStr() + "|vangle=" + M.VectorAngle([1.0, 0.0], [0.0, 1.0]).ToStr())
+                PrintLine("vcos=" + M.VectorCos([0.0]).ToStr() + "|vdot=" + M.VectorDotProduct([1.0, 2.0], [3.0, 4.0]).ToStr())
+                PrintLine("vexp=" + M.VectorExp([0.0]).ToStr() + "|vlog=" + M.VectorLog([1.0]).ToStr() + "|vmag=" + M.VectorMagnitude([3.0, 4.0]).ToStr())
+                PrintLine("vmul=" + M.VectorMultiply([1.0, 2.0], 2.0).ToStr() + "|vnorm=" + M.VectorNormalize([3.0, 4.0]).ToStr())
+                PrintLine("vsin=" + M.VectorSin([0.0]).ToStr() + "|vsqrt=" + M.VectorSqrt([4.0]).ToStr() + "|vsub=" + M.VectorSubtract([1.0, 2.0], [3.0, 4.0]).ToStr())
+                PrintLine("vtan=" + M.VectorTan([0.0]).ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "sqrt=4|abs=2.5|acos=0\nasin=0|atan=0|atan2=0\nbeta=0.08333333333333333|ceil=3|c2f=32\n" +
+                        "cos=1|cosh=1|d2r=3.141592653589793\nexp=1|fact=120|f2c=0\n" +
+                        "f2m=0.3047999902464003|floor=2|gamma=24\ne=2.718281828459045|pi=3.141592653589793|kg2lb=2.20462\n" +
+                        "log=0|log10=2|logb=3\nmax=7|m2f=3.28084|min=3\n" +
+                        "lb2kg=0.45359290943563974|pow=1024|r2d=180\nrand=true|randint=true\n" +
+                        "round=3|sign=-1|sin=0\nsinh=0|tan=0|tanh=0\ntrunc=-2|sel=4\n" +
+                        "vabs=[1]|vangle=1.5707963267948966\nvcos=[1]|vdot=11\nvexp=[1]|vlog=[0]|vmag=5\n" +
+                        "vmul=[2, 4]|vnorm=[0.6000000000000001, 0.8]\nvsin=[0]|vsqrt=[2]|vsub=[-2, -2]\nvtan=[0]\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-MOD-MATH004-N1",
+            ApiIds = [.. Enumerable.Range(64, 17).Select(n => $"API-MOD-{n:000}"),
+                "API-MOD-093", "API-MOD-094",
+                .. Enumerable.Range(83, 10).Select(n => $"API-MOD-{n:000}"),
+                .. Enumerable.Range(95, 6).Select(n => $"API-MOD-{n:000}"),
+                "API-MOD-103", .. Enumerable.Range(105, 12).Select(n => $"API-MOD-{n:000}")],
+            ScenarioIds = Dims(
+                [.. Enumerable.Range(64, 17), 93, 94, .. Enumerable.Range(83, 10), .. Enumerable.Range(95, 6), 103, .. Enumerable.Range(105, 12)],
+                "boundary"),
+            ScenarioKind = ScenarioKind.Boundary,
+            SourceCode = """
+                import Math
+                PrintLine("abs0=" + Math.Abs(0.0).ToStr() + "|acos1=" + Math.Acos(1.0).ToStr() + "|asin1=" + Math.Asin(1.0).ToStr() + "|atan0=" + Math.Atan(0.0).ToStr())
+                PrintLine("atan2=" + Math.Atan2(0.0, 1.0).ToStr() + "|beta11=" + Math.Beta(1.0, 1.0).ToStr() + "|ceil0=" + Math.Ceil(0.0).ToStr())
+                PrintLine("c2f0=" + Math.CelsiusToFahrenheit(0.0).ToStr() + "|cos0=" + Math.Cos(0.0).ToStr() + "|cosh0=" + Math.Cosh(0.0).ToStr())
+                PrintLine("d2r0=" + Math.DegreesToRadians(0.0).ToStr() + "|exp0=" + Math.Exp(0.0).ToStr() + "|fact0=" + Math.Factorial(0).ToStr())
+                PrintLine("f2c=" + Math.FahrenheitToCelsius(-40.0).ToStr() + "|f2m0=" + Math.FeetToMeters(0.0).ToStr() + "|floor0=" + Math.Floor(0.0).ToStr())
+                PrintLine("gamma1=" + Math.Gamma(1.0).ToStr() + "|kg2lb0=" + Math.KilogramsToPounds(0.0).ToStr() + "|log1=" + Math.Log(1.0).ToStr())
+                PrintLine("log10_1=" + Math.Log10(1.0).ToStr() + "|logb=" + Math.LogBase(1.0, 10.0).ToStr() + "|maxEq=" + Math.Max(1.0, 1.0).ToStr())
+                PrintLine("m2f0=" + Math.MetersToFeet(0.0).ToStr() + "|minEq=" + Math.Min(1.0, 1.0).ToStr() + "|lb2kg0=" + Math.PoundsToKilograms(0.0).ToStr())
+                PrintLine("pow00=" + Math.Pow(0.0, 0.0).ToStr() + "|r2d0=" + Math.RadiansToDegrees(0.0).ToStr())
+                PrintLine("round5=" + Math.Round(0.5).ToStr() + "|sign0=" + Math.Sign(0.0).ToStr() + "|sin0=" + Math.Sin(0.0).ToStr())
+                PrintLine("sinh0=" + Math.Sinh(0.0).ToStr() + "|sqrt0=" + Math.Sqrt(0.0).ToStr() + "|tan0=" + Math.Tan(0.0).ToStr())
+                PrintLine("tanh0=" + Math.Tanh(0.0).ToStr() + "|trunc=" + Math.Trunc(0.9).ToStr())
+                PrintLine("vabs0=" + Math.VectorAbs([0.0]).ToStr() + "|vangle=" + Math.VectorAngle([1.0], [1.0]).ToStr())
+                PrintLine("vcos0=" + Math.VectorCos([0.0]).ToStr() + "|vdot0=" + Math.VectorDotProduct([0.0], [0.0]).ToStr() + "|vexp0=" + Math.VectorExp([0.0]).ToStr())
+                PrintLine("vlog1=" + Math.VectorLog([1.0]).ToStr() + "|vmag0=" + Math.VectorMagnitude([0.0]).ToStr() + "|vmul0=" + Math.VectorMultiply([0.0], 0.0).ToStr())
+                PrintLine("vnorm1=" + Math.VectorNormalize([1.0]).ToStr() + "|vsin0=" + Math.VectorSin([0.0]).ToStr() + "|vsqrt0=" + Math.VectorSqrt([0.0]).ToStr())
+                PrintLine("vsub0=" + Math.VectorSubtract([0.0], [0.0]).ToStr() + "|vtan0=" + Math.VectorTan([0.0]).ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "abs0=0|acos1=0|asin1=1.5707963267948966|atan0=0\natan2=0|beta11=1|ceil0=0\n" +
+                        "c2f0=32|cos0=1|cosh0=1\nd2r0=0|exp0=1|fact0=1\nf2c=-40|f2m0=0|floor0=0\n" +
+                        "gamma1=1|kg2lb0=0|log1=0\nlog10_1=0|logb=0|maxEq=1\nm2f0=0|minEq=1|lb2kg0=0\n" +
+                        "pow00=1|r2d0=0\nround5=0|sign0=0|sin0=0\nsinh0=0|sqrt0=0|tan0=0\ntanh0=0|trunc=0\n" +
+                        "vabs0=[0]|vangle=0\nvcos0=[1]|vdot0=0|vexp0=[1]\nvlog1=[0]|vmag0=0|vmul0=[0]\n" +
+                        "vnorm1=[1]|vsin0=[0]|vsqrt0=[0]\nvsub0=[0]|vtan0=[0]\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-MOD-MATH005-N1",
+            ApiIds = [.. Enumerable.Range(64, 39).Select(n => $"API-MOD-{n:000}")],
+            ScenarioIds = Dims([.. Enumerable.Range(64, 39)], "invalid_args_negative"),
+            ScenarioKind = ScenarioKind.Error,
+            SourceCode = """
+                import Math
+                n <- 0
+                try { Math.Abs() } catch (x) { n <- n + 1 }
+                try { Math.Acos() } catch (x) { n <- n + 1 }
+                try { Math.Asin() } catch (x) { n <- n + 1 }
+                try { Math.Atan() } catch (x) { n <- n + 1 }
+                try { Math.Atan2(0.0) } catch (x) { n <- n + 1 }
+                try { Math.Beta(1.0) } catch (x) { n <- n + 1 }
+                try { Math.Ceil() } catch (x) { n <- n + 1 }
+                try { Math.CelsiusToFahrenheit() } catch (x) { n <- n + 1 }
+                try { Math.Cos() } catch (x) { n <- n + 1 }
+                try { Math.Cosh() } catch (x) { n <- n + 1 }
+                try { Math.DegreesToRadians() } catch (x) { n <- n + 1 }
+                try { Math.Exp() } catch (x) { n <- n + 1 }
+                try { Math.Factorial() } catch (x) { n <- n + 1 }
+                try { Math.FahrenheitToCelsius() } catch (x) { n <- n + 1 }
+                try { Math.FeetToMeters() } catch (x) { n <- n + 1 }
+                try { Math.Floor() } catch (x) { n <- n + 1 }
+                try { Math.Gamma() } catch (x) { n <- n + 1 }
+                try { Math.GetE(1) } catch (x) { n <- n + 1 }
+                try { Math.GetPi(1) } catch (x) { n <- n + 1 }
+                try { Math.KilogramsToPounds() } catch (x) { n <- n + 1 }
+                try { Math.Log() } catch (x) { n <- n + 1 }
+                try { Math.Log10() } catch (x) { n <- n + 1 }
+                try { Math.LogBase(8.0) } catch (x) { n <- n + 1 }
+                try { Math.Max(1.0) } catch (x) { n <- n + 1 }
+                try { Math.MetersToFeet() } catch (x) { n <- n + 1 }
+                try { Math.Min(1.0) } catch (x) { n <- n + 1 }
+                try { Math.PoundsToKilograms() } catch (x) { n <- n + 1 }
+                try { Math.Pow(2.0) } catch (x) { n <- n + 1 }
+                try { Math.RadiansToDegrees() } catch (x) { n <- n + 1 }
+                try { Math.Random(1) } catch (x) { n <- n + 1 }
+                try { Math.RandomInt(1) } catch (x) { n <- n + 1 }
+                try { Math.Round() } catch (x) { n <- n + 1 }
+                try { Math.Sign() } catch (x) { n <- n + 1 }
+                try { Math.Sin() } catch (x) { n <- n + 1 }
+                try { Math.Sinh() } catch (x) { n <- n + 1 }
+                try { Math.Sqrt() } catch (x) { n <- n + 1 }
+                try { Math.Tan() } catch (x) { n <- n + 1 }
+                try { Math.Tanh() } catch (x) { n <- n + 1 }
+                try { Math.Trunc() } catch (x) { n <- n + 1 }
+                PrintLine("arity=" + n.ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "arity=39\n")
         }
     ];
 

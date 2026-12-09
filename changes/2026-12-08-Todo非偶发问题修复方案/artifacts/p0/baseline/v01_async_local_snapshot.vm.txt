@@ -1,7 +1,0 @@
-user!
-global target: null
-------------------
-Parser Build Time : 30.2344ms
-Bytecode Compile Time : 20.4741ms
-VM Execution Time : 35.4991ms
-Total : 86.2076ms

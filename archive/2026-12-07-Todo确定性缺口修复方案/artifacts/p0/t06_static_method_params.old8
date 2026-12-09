@@ -1,8 +1,0 @@
-// T06: 带参数的静态类方法调用生成无效 IL
-class C {
-    static func stat(a, b) {
-        return b + 1
-    }
-}
-
-PrintLine(C.stat(1, 2))

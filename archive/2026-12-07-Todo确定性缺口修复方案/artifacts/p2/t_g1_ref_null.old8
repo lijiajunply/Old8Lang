@@ -1,3 +1,0 @@
-// 非可空引用类型赋 null 的三模式行为
-s:string <- null
-PrintLine(s ?? "fallback")

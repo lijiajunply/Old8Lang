@@ -196,6 +196,7 @@ Old8Lang.Syntax（语法节点 + 解析器）→ Old8Lang.Core（源位置、诊
 | 待办与已知缺口 | [Todo.md](changes/Todo.md)、[ROADMAP](Docs/ROADMAP.md) | 未完成项与方向 |
 | 语法增强与性能演进：开发和审核 | [需求](changes/2026-12-07-语法增强与性能演进方案/spec.md)、[设计](changes/2026-12-07-语法增强与性能演进方案/design.md)、[任务](changes/2026-12-07-语法增强与性能演进方案/task.md)、[测试](changes/2026-12-07-语法增强与性能演进方案/test.md)、[执行控制](changes/2026-12-07-语法增强与性能演进方案/execution.md)、[审核记录](changes/2026-12-07-语法增强与性能演进方案/review.md)、[修复记录](changes/2026-12-07-语法增强与性能演进方案/fixes.md) | qodercli 开发、agy 审核、定时巡检与最终测试/提交控制 |
 | 测试体系重构（Conformance 三模式契约、共享文件契约、CI 门禁） | [需求](changes/2026-12-08-测试体系重构方案/spec.md)、[设计](changes/2026-12-08-测试体系重构方案/design.md)、[计划](changes/2026-12-08-测试体系重构方案/plan.md)、[任务](changes/2026-12-08-测试体系重构方案/task.md)、[测试](changes/2026-12-08-测试体系重构方案/test.md)、[P0 盘点](changes/2026-12-08-测试体系重构方案/p0-audit.md) | 新增语法/API 的清单与用例流程见 TESTING_GUIDE §4.1；门禁脚本与 CI 分层见 §3.4 |
+| 测试职责收敛与去重（问答规划中） | [方案](changes/2026-12-08-测试职责收敛与去重方案/spec.md) | Parser、Conformance、库能力、后端专项的职责、目录与文件设计及迁移验收；范围待问答确定 |
 | 全部文档地图 | [Docs/README.md](Docs/README.md) | 完整索引 |
 
 表里没有的问题：先看 [Docs/README.md](Docs/README.md) 找到对应文档，再回到上表的读法。**新写文档时同步在本表补一行**，否则等于没写。

@@ -1,3 +1,0 @@
-load layer=native workers=4 seconds=8 timeout=0 pid=53910
-sustained layer=native workers=4 sent=37712677 received=37712677 dropped=0
-load done rounds=37712677

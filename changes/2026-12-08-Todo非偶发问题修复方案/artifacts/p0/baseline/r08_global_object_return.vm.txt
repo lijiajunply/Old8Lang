@@ -1,6 +1,0 @@
-Alice
-------------------
-Parser Build Time : 29.6034ms
-Bytecode Compile Time : 18.9007ms
-VM Execution Time : 32.3814ms
-Total : 80.88550000000001ms
