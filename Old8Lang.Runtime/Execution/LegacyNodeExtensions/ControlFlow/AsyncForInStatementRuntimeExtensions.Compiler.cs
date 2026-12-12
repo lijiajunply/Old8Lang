@@ -65,19 +65,18 @@ internal static partial class AsyncForInStatementRuntimeExtensions
         var keyLocal = ilGenerator.DeclareLocal(typeof(object));
         ilGenerator.Emit(OpCodes.Stloc, keyLocal);
 
-        // 将键添加到局部变量管理器；`_` 是弃元，不建立循环变量绑定。
-        if (node.Ids[0].IdName != "_")
-        {
-            local.AddLocalVar(node.Ids[0].IdName, keyLocal);
-            local.EmitMarkDeletionFlagValid(ilGenerator, node.Ids[0].IdName);
-        }
+        // 获取字典的索引器方法（单标识符要取键对应的值组装二元素元组）
+        var itemProperty = typeof(Dictionary<object, object>).GetProperty("Item")!;
+        var getItemMethod = itemProperty.GetGetMethod()!;
 
-        // 如果有多个标识符（键值对遍历），获取值
         if (node.Ids.Count > 1)
         {
-            // 获取字典的索引器方法
-            var itemProperty = typeof(Dictionary<object, object>).GetProperty("Item")!;
-            var getItemMethod = itemProperty.GetGetMethod()!;
+            // 多标识符（键值对遍历）：第一个标识符绑定键
+            if (node.Ids[0].IdName != "_")
+            {
+                local.AddLocalVar(node.Ids[0].IdName, keyLocal);
+                local.EmitMarkDeletionFlagValid(ilGenerator, node.Ids[0].IdName);
+            }
 
             // 加载字典和键，调用索引器获取值
             ilGenerator.Emit(OpCodes.Ldloc, dictLocal);
@@ -93,6 +92,30 @@ internal static partial class AsyncForInStatementRuntimeExtensions
             {
                 local.AddLocalVar(node.Ids[1].IdName, valueLocal);
                 local.EmitMarkDeletionFlagValid(ilGenerator, node.Ids[1].IdName);
+            }
+        }
+        else
+        {
+            // 单标识符：与解释器/VM 一致，循环变量是二元素键值对元组（[0] 键、[1] 值）。
+            if (node.Ids[0].IdName != "_")
+            {
+                var pairValueLocal = ilGenerator.DeclareLocal(typeof(object));
+                ilGenerator.Emit(OpCodes.Ldloc, dictLocal);
+                ilGenerator.Emit(OpCodes.Ldloc, keyLocal);
+                ilGenerator.Emit(OpCodes.Callvirt, getItemMethod);
+                ilGenerator.Emit(OpCodes.Stloc, pairValueLocal);
+
+                var pairLocal = ilGenerator.DeclareLocal(typeof(object));
+                var pairType = typeof(ValueTuple<object, object>);
+                ilGenerator.Emit(OpCodes.Ldloc, keyLocal);
+                ilGenerator.Emit(OpCodes.Ldloc, pairValueLocal);
+                ilGenerator.Emit(OpCodes.Newobj,
+                    pairType.GetConstructor([typeof(object), typeof(object)])!);
+                ilGenerator.Emit(OpCodes.Box, pairType);
+                ilGenerator.Emit(OpCodes.Stloc, pairLocal);
+
+                local.AddLocalVar(node.Ids[0].IdName, pairLocal);
+                local.EmitMarkDeletionFlagValid(ilGenerator, node.Ids[0].IdName);
             }
         }
 

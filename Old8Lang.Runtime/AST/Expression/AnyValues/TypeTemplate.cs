@@ -450,6 +450,9 @@ public partial class TypeTemplate(
         // 构建方法表和字段表
         BuildMethodTableAndFieldTable(manager, this, MetadataCache.MethodTable, MetadataCache.FieldTable);
 
+        // 记录静态成员名（静态成员不进实例表，反射判断成员存在性时使用）
+        CollectStaticMemberNames(manager, this, MetadataCache.StaticMemberNames);
+
         // 初始化静态成员
         foreach (var (memberId, expr) in StaticVariates)
         {
@@ -502,6 +505,30 @@ public partial class TypeTemplate(
 
         // 4. 最后添加当前类的成员（子类成员可以覆盖父类）
         AddMembersToTables(type, methodTable, fieldTable);
+    }
+
+    /// <summary>
+    /// 递归收集静态成员名（含父类静态成员）
+    /// </summary>
+    /// <remarks>
+    /// 静态字段与静态方法都存放在 <see cref="StaticVariates"/> 中，不进入实例的字段/方法表；
+    /// 这里按与实例成员表相同的继承顺序单独收集一份名字，供反射判断成员是否存在。
+    /// </remarks>
+    private static void CollectStaticMemberNames(
+        VariateManager manager,
+        TypeTemplate type,
+        HashSet<string> staticMemberNames)
+    {
+        if (type.ParentClassName is not null &&
+            manager.GetAny(new LangId(type.ParentClassName)) is TypeTemplate parentType)
+        {
+            CollectStaticMemberNames(manager, parentType, staticMemberNames);
+        }
+
+        foreach (var (memberId, _) in type.StaticVariates)
+        {
+            staticMemberNames.Add(memberId.IdName);
+        }
     }
 
     /// <summary>

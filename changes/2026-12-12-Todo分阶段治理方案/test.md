@@ -1768,3 +1768,118 @@ finally 完成状态回归：批次 22 的「finally 内 await 完整执行」�
 回归：`SliceAssignmentCrossModeTests` 2 例通过（列表全场景 + 三类错误逐模式断言）。
 
 残余：元组切片 ToStr 格式（Todo 1684 剩余）仍待处理；嵌套切片写（`a[0][1:3] <- …`）未单独实测。
+
+### 8.53 第二十三批：元组索引赋值只读化（2026-12-13）
+
+探针 `/tmp/b23tup/idx.old8`（`t <- (1, 2, 3)` 后 `t[0] <- 9`）：
+
+| 模式 | 结果 |
+|---|---|
+| `-f` | `TYPE_ERROR 无法对类型 Tuple 执行索引赋值` |
+| `-il` | 编译期 `TYPE_ERROR 无法对类型 Tuple 执行索引赋值` |
+| `-vm` | 运行期 `TYPE_ERROR 无法对类型 Tuple 执行索引赋值` |
+
+改动：解释器索引赋值分支在取到集合值后对 `TupleLangValue` 直接抛 `TypeError`（`InterpreterVisitor.Statements.cs`）；IL 原先的 `INVALID_OPERATION_ERROR 无法对类型 tuple…` 改为 `TypeError 无法对类型 Tuple…`（`CompilerVisitor.Statements.cs`），VM 原生实现不变。三模式错误类型与消息一致。
+
+回归：`E2ExecutionIntegrityRegressionsTests` 新增解释器用例并收紧 IL 用例为 `TypeError` 断言；`E2ExecutionIntegrityRegressionsTests` 与 `SliceAssignmentCrossModeTests` 合计 11 例通过。
+
+### 8.54 第二十三批：嵌套切片赋值三模式可用（2026-12-13）
+
+探针 `/tmp/b23nested/main.old8`：
+
+| 场景 | `-f` | `-il` | `-vm` |
+|---|---|---|---|
+| `a[0][1:3] <- {9}`（`a = {{1,2,3},{4,5,6}}`） | `1,9` / `4,5,6` | 同左 | 同左 |
+| `m[1][0:2] <- {8,8}`（`m = [[1,2,3],[4,5,6]]`） | `8,8,6` | 同左 | 同左 |
+
+修复前：解释器与 IL 静默不写入（输出仍为原值），VM 报「字节码模式下不支持的赋值左侧表达式类型: NestedSliceExpression」。
+
+改动：解释器抽出 `ApplySliceAssignment` 供直接切片与 `NestedSliceExpression` 共用（`InterpreterVisitor.Statements.cs`）；IL 的 `EmitSliceAssignment` 拆出 `EmitSliceAssignmentCore(collectionExpr, start, end, step)`，新增 `EmitNestedSliceAssignment`（`CompilerVisitor.Statements.cs`）；VM 同样拆出核心方法并向 `NestedSliceExpression` 分派（`BytecodeVisitor.Statements.Basic.cs`）。内层集合按表达式求出后复用 `SliceAssignmentRuntime.Assign`，语义与直接切片一致。
+
+回归：`SliceAssignmentCrossModeTests.NestedSliceAssignment_MutatesInnerCollection_AcrossAllModes`；连同元组与反射用例合计 14 例通过。
+
+### 8.55 第二十三批：反射 IsInstanceOf 与 HasMember 三模式统一（2026-12-13）
+
+探针 `/tmp/b23r/`：
+
+| 场景 | 修复前 | 修复后（三模式一致） |
+|---|---|---|
+| `IsInstanceOf(Dog(), "Animal"/"Dog"/"Cat")` | `-f false/true/false`；`-il true/true/false` | `false/true/false` |
+| `HasMember(c, "label"/"bump"/"count"/"increment"/"nope")` | `-f true,true,false,false,false` | `true,true,true,true,false` |
+| 继承静态成员 `HasMember(d, "baseCount"/"baseReset")` | — | `true,true` |
+
+裁决：`IsInstanceOf` 按 `API_REFERENCE` 的精确类名匹配；`HasMember` 包含静态成员（与 `GetMemberInfo` 的 `isStatic` 及 IL/VM 现状一致）。
+
+改动：`ReflectionHelper.IsInstanceOf` 移除基类链/接口遍历；`ReflectionHelper.HasMember`、`HasMemberFunction` 增加静态成员判断；`ClassMetadata` 新增 `StaticMemberNames`，`TypeTemplate` 递归收集静态字段/方法名。
+
+回归：`ReflectionSemanticsCrossModeTests` 2 例通过；`tests/Old8Lang.Tests.Backends` 全量 1650 通过、2 跳过（代理复验）；主树复跑 Slice/Reflection/E2 合计 14 例通过。
+
+残余：解释器 `GetMemberInfo` 仍查不到静态成员（超出本条范围）；原始值 `IsInstanceOf` 的 `DescribeValueType` 兜底差异未动。
+
+### 8.56 第二十三批：JSON 顶层数组/标量与空通道接收三模式统一（2026-12-13）
+
+探针 `/tmp/b23js/toobj.old8`、`/tmp/b23js2/main.old8`、`/tmp/b23js/main.old8`：
+
+| 场景 | 修复前 | 修复后（三模式逐字一致） |
+|---|---|---|
+| `ToObj("[]")` | VM 得 `null` | `toobj=false,true,0`（非 null、`is list`、`Count=0`） |
+| `ToObj("42")` / `ToObj("{\"a\":1}")` | — | `num=42`；`obj=1,1` |
+| `JsonDeserialize("[1,2]")` | 解释器 `ToObj` 路径只接受对象 | `arr=true,false,2`（`is list` 真、`is array` 假、`Len=2`） |
+| 对象内嵌数组 `{"a":[1,2]}` | — | `objCount=1,a=true,false` |
+| 空通道 `ChannelTryReceive(ch, 0)` | 解释器返回空字符串 | `recv=true`（语言 `null`） |
+
+改动：`AnyValueFuncStatic.GetJsonElement` 按 `JsonValueKind` 分派，数组用 `ListLangValue(List<LangValueType>)` 构造（`Values` 被填充，`Len` 正确），对象经 `ToJsonObject` 合成 `JsonObjectLangValue`；`StringLangValue.ToObj` 返回类型放宽为 `LangValueType` 并按顶层种类返回；`ChannelTryReceiveFunction.ExecuteInternal` 超时/空通道返回 `NullLangValue`。
+
+回归：`CrossModeCollectionValueSemanticsTests.JsonDeserializeAndToObj_TopLevelArrayAndScalar_MatchAcrossModes`（含原有 5 例共 6 例通过）；`ConcurrentPrimitiveTests` 中空接收断言改 `NullLangValue`。
+
+残余：通道 dispose 后发送的报错信息仅 IL 少一层「调用全局函数 ChannelSend 时发生错误」前缀（IL 全局函数宿主异常包装，见 `changes/Todo.md` 对应条目），异常类型与可捕获性一致。
+
+### 8.57 第二十三批：命名实参、空列表下标赋值与元组/字典收口（2026-12-13）
+
+**命名实参（Todo 1602）**
+
+探针 `/tmp/b23p/valid.old8`（默认值 + params + 部分命名覆盖）：
+
+| 模式 | 输出 |
+|---|---|
+| `-f` / `-il` / `-vm` | `h_b=703 / h_1=108 / h_0=708 / g_0=0 / g_3=3 / m_c=129 / m_ac=426`（逐行一致） |
+
+探针 `/tmp/b23p2/params_named.old8`、`/tmp/b23p2/missing.old8`：
+
+| 场景 | 三模式结果 |
+|---|---|
+| `g(xs: 1)`（params 命名） | `ARGUMENT_ERROR 参数错误：不支持对 params 参数 'xs' 使用命名参数` |
+| `f(a: 1)`（缺少必需 b） | `ARGUMENT_ERROR 参数错误：函数 'f' 的必需参数 'b' (第2个参数) 未提供值` |
+| `f(1, 2, 3)`（位置实参超量） | `ARGUMENT_ERROR 参数错误：函数 'f' 期望最多 2 个参数，但实际提供了 3 个参数` |
+
+IL 在编译期报同一码同一文（阶段差异已登记），解释器/VM 在运行期。修复：`CompilerVisitor.ExpressionsAndValues.ValidateNamedArguments` 按统一顺序校验，`VirtualMachine.Helpers.FunctionCall.ArrangeArgumentsWithNamed` 同步；`TypeInferenceVisitor` 对命名实参调用按 `object`（或已知类类型）推断返回类型，消除 IL 全默认部分覆盖时的二次装箱错误值。
+
+**空列表字符串下标赋值（Todo 1640）**
+
+探针 `/tmp/b23p/emptyb.old8`：`x <- {}` 后 `x["k"] <- 1`，三模式逐行一致：
+`caught / 类型不匹配: 期望 IntValue，但得到 StringLangValue / done`。
+
+修复：IL 的 `SetStatement` 对 Array/List 走 `IlIndexHelper.SetArrayItem/SetListItem`（非整数键 `TypeError("IntValue", 实际类型名)`）；VM 的 `GetIndex`/`SetIndex` 统一经 `ToIntIndex`，并移除先于它的旧「索引类型不匹配」守卫（此前 VM 先报 `期望 int，但得到 String`）。
+
+**元组与字典收口（Todo 1691 / 1698 / 1705）**
+
+- `/tmp/b23c/tuple_slice.old8`：三模式 `(2, 3) / (2, 3) / (1, 2) / [2, 3] / [2, 3]`。`CollectionHelper.Slice` 对 `ITuple` 用 `CreateNativeTuple` 重建 ValueTuple；`VMValueFormatter` 对 `ITuple` 按 `(…)` 展开。
+- `/tmp/b23c/tuple_eq.old8`：三模式 `false/true/false/false/true/false`。IL 相等性改由 `ComparisonOpHelper.IsValueTupleType` + `IlValueBridge.ValuesEqual` 逐元素比较（`==` 与 `!=` 两处）。
+- `/tmp/b23c/dict_pair.old8`：三模式 `a 10 b 20 a 10 b 20`。IL 单标识符 for-in 构造 `ValueTuple<object, object>` 键值对（普通/async 两处）。
+- `/tmp/b23t/t.old8`：三模式 `[3, 2, 1];[1, 2, 3];[5, 2];1;9;`（VM `Sort` 比较器、`-> tuple` 返回）。
+
+回归：新增 `NamedArgumentsAndListIndexCrossModeTests`（3 例）、`TupleAndDictionaryCrossModeContractTests`（5 例）、`TupleCrossModeConsistencyTests`（2 例）；定向运行 42 例全过。
+
+### 8.58 第二十三批门禁与提交（2026-12-13）
+
+| 步骤 | 结果 |
+|---|---|
+| `dotnet build Old8Lang.sln -c Release` | 0 错误 |
+| Parser | 957/957 通过 |
+| Backends 全量 | 2046 通过 / 2 跳过（首轮曾出现 1 例失败，为元组可变性契约更新前的旧用例 `TupleTests.TupleAssignment_ByIndex_ModifiesElement`，已改写为 `TupleAssignment_ByIndex_ThrowsTypeError` 并按新契约通过；随后两次全量复跑均 0 失败） |
+| Conformance | 996/996 通过 |
+| Conformance 严格档（`O8_CONFORMANCE_STRICT=1`） | 992 通过 / 4 失败，恰为已登记缺陷 `API-MOD-VECTOR-STATIC-N1`、`API-STC-TASK002-N1`、`API-STC-TASK004-N1`、`API-STC-THREAD001-N1` |
+| 场景目录 | `uncoveredScenarios=0`，848 条目 |
+| `run_tests.py --gate pr` | `failures=[]`、`knownFailures=[]`、`unregisteredFailure=0` |
+
+提交范围：本批 12 项（batch23.md §1），排除 `.qoder/` 与 `o8probe-ml*.csv`。

@@ -453,6 +453,11 @@ public partial class BytecodeVisitor
                 // 由它按解释器语义完成替换/插入/删除与错误表面。
                 EmitSliceAssignment(node, leftExpr);
             }
+            else if (leftExpr is NestedSliceExpression nestedSliceTarget)
+            {
+                // 嵌套切片赋值: matrix[0][start:end] <- values
+                EmitNestedSliceAssignment(node, nestedSliceTarget);
+            }
             else if (Runtime.LiteralCollectionRuntimeFactory.TryCreateIndex(leftExpr, out var listItem))
             {
                 // 简单索引赋值: array[index] <- value
@@ -611,12 +616,24 @@ public partial class BytecodeVisitor
             ? Runtime.LiteralCollectionRuntimeFactory.CreateSlice(syntax)
             : (SliceLangValue)target;
 
-        slice.Id.Accept(this);
-        EmitSliceBound(slice.Start, 0);
-        EmitSliceBound(slice.End, 0);
-        EmitSliceBound(slice.Step, 1);
-        Emit(slice.Start is not null ? OpCode.LoadTrue : OpCode.LoadFalse);
-        Emit(slice.End is not null ? OpCode.LoadTrue : OpCode.LoadFalse);
+        EmitSliceAssignmentCore(node, slice.Id, slice.Start, slice.End, slice.Step);
+    }
+
+    /// <summary>嵌套切片赋值 <c>matrix[0][start:end] &lt;- values</c>：内层集合按表达式求出后复用同一助手。</summary>
+    private void EmitNestedSliceAssignment(SetStatement node, NestedSliceExpression nested)
+    {
+        EmitSliceAssignmentCore(node, nested.Target, nested.Start, nested.End, nested.Step);
+    }
+
+    private void EmitSliceAssignmentCore(SetStatement node, LangExpression collectionExpr,
+        LangExpression? start, LangExpression? end, LangExpression? step)
+    {
+        collectionExpr.Accept(this);
+        EmitSliceBound(start, 0);
+        EmitSliceBound(end, 0);
+        EmitSliceBound(step, 1);
+        Emit(start is not null ? OpCode.LoadTrue : OpCode.LoadFalse);
+        Emit(end is not null ? OpCode.LoadTrue : OpCode.LoadFalse);
         node.Value.Accept(this);
 
         Emit(OpCode.CallNative, new object[] { 7, "__slice_assign" });

@@ -179,6 +179,18 @@ public static class IlValueBridge
     public static object? UnwrapDynamic(object? value) =>
         value is LangValueType langValue ? Unwrap(langValue) : value;
 
+    /// <summary>
+    /// 按语言语义比较两个 IL 原生值是否相等，供 <c>==</c> / <c>!=</c> 在元组等结构值上使用。
+    /// </summary>
+    /// <remarks>
+    /// 解释器的元组相等性由 <see cref="AST.Expression.Value.TupleLangValue.Equal"/> 逐元素递归比较，
+    /// 而 CLR 的 <c>ceq</c> 只对引用/基元有意义（对值类型元组是未定义结果）。
+    /// 这里先把两侧包装成语言值（<see cref="ValueTuple"/> 会递归变成带 ItemValues 的
+    /// <see cref="AST.Expression.Value.TupleLangValue"/>），再复用同一套语言层比较，
+    /// 因此长度不同、末元素不同、嵌套元组与 int/double 混合都能与解释器一致。
+    /// </remarks>
+    public static bool ValuesEqual(object? left, object? right) => Wrap(left).Equal(Wrap(right));
+
     public static object? Unwrap(LangValueType value)
     {
         switch (value)

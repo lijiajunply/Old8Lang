@@ -30,12 +30,42 @@ public static class AnyValueFuncStatic
             JsonValueKind.True => new BoolLangValue(true),
             JsonValueKind.False => new BoolLangValue(),
             JsonValueKind.Null => new NullLangValue(),
-            JsonValueKind.Array => new ArrayLangValue(
+            // JSON 数组与 IL/VM 的原生 List 对齐：语言层按列表识别（`is list`），不是 `array`。
+            JsonValueKind.Array => new ListLangValue(
                 element.EnumerateArray().Select(x => GetJsonElement(x, node)).ToList()),
             JsonValueKind.Undefined => new VoidLangValue(),
-            JsonValueKind.Object => new StringLangValue(element.ToString()).ToObj(),
+            JsonValueKind.Object => ToJsonObject(element, node),
             _ => throw new InvalidOperationError(node, "不支持的JSON值类型")
         };
+    }
+
+    /// <summary>把 JSON 对象转换为合成类实例；字段值按 <see cref="GetJsonElement"/> 递归转换。</summary>
+    private static JsonObjectLangValue ToJsonObject(JsonElement element, IOldLangTree node)
+    {
+        // 创建一个临时的ClassMetadata用于JSON对象
+        var metadata = new ClassMetadata(
+            className: "__JsonObject__",
+            parentClassName: null,
+            interfaceNames: [],
+            mixinNames: [],
+            isInterface: false,
+            isAbstract: false,
+            isMixin: false
+        );
+
+        // 用 JsonObjectLangValue：JSON 对象除了按字段访问外，还要像 IL/VM 模式的字典一样
+        // 支持 Count() / Length（合成的类元数据里没有方法，基类会抛 ATTRIBUTE_ERROR）。
+        var anyValue = new JsonObjectLangValue(
+            metadata: metadata,
+            position: default
+        );
+
+        foreach (var property in element.EnumerateObject())
+        {
+            anyValue.InstanceData[property.Name] = GetJsonElement(property.Value, node);
+        }
+
+        return anyValue;
     }
 
     /// <summary>
@@ -50,50 +80,17 @@ public static class AnyValueFuncStatic
     }
 
     /// <summary>
-    /// 将JSON字符串转换为AnyLangValue对象
+    /// 将JSON字符串转换为语言值
     /// </summary>
+    /// <remarks>
+    /// 顶层按 JSON 种类分派：对象得到合成的 <see cref="JsonObjectLangValue"/>，
+    /// 数组得到 <see cref="ListLangValue"/>，标量得到对应原始值，与 IL/VM 的
+    /// <c>JsonDeserialize</c> 原生结果一致（此前只接受对象，数组会报反序列化失败）。
+    /// </remarks>
     /// <param name="json">包含JSON数据的StringLangValue</param>
-    /// <returns>转换后的AnyLangValue对象</returns>
-    public static AnyLangValue ToObj(this StringLangValue json)
+    public static LangValueType ToObj(this StringLangValue json)
     {
-        var jsonObject = JsonSerializer.Deserialize<Dictionary<string, object>>(json.Value) ??
-                         new Dictionary<string, object>();
-
-        // 创建一个临时的ClassMetadata用于JSON对象
-        var metadata = new ClassMetadata(
-            className: "__JsonObject__",
-            parentClassName: null,
-            interfaceNames: [],
-            mixinNames: [],
-            isInterface: false,
-            isAbstract: false,
-            isMixin: false
-        );
-
-        // 创建AnyLangValue实例。
-        // 用 JsonObjectLangValue：JSON 对象除了按字段访问外，还要像 IL/VM 模式的字典一样
-        // 支持 Count() / Length（合成的类元数据里没有方法，基类会抛 ATTRIBUTE_ERROR）。
-        var anyValue = new JsonObjectLangValue(
-            metadata: metadata,
-            position: default
-        );
-
-        // 填充InstanceData
-        foreach (var (key, value) in jsonObject)
-        {
-            LangValueType langValue;
-            if (value is JsonElement element)
-            {
-                langValue = GetJsonElement(element, json);
-            }
-            else
-            {
-                langValue = LangValueType.ObjToValue(value);
-            }
-
-            anyValue.InstanceData[key] = langValue;
-        }
-
-        return anyValue;
+        using var document = JsonDocument.Parse(json.Value);
+        return GetJsonElement(document.RootElement, json);
     }
 }

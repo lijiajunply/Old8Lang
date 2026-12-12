@@ -54,6 +54,12 @@ public class ClassMetadata(
     public Dictionary<string, LangValueType> StaticMembers { get; } = new();
 
     /// <summary>
+    /// 静态成员名集合（字段与方法，含沿继承链继承的静态成员）
+    /// 静态成员不进入实例的 MethodTable / FieldTable，反射判断成员是否存在时单独查看这里
+    /// </summary>
+    public HashSet<string> StaticMemberNames { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>
     /// 类是否为接口
     /// </summary>
     public bool IsInterface { get; } = isInterface;

@@ -265,7 +265,7 @@ ChannelDispose(ch)
         Assert.False(Assert.IsType<BoolLangValue>(interpreter.Manager.GetValue(new LangId("s3"))).Value);
         Assert.Equal(10, Assert.IsType<IntLangValue>(interpreter.Manager.GetValue(new LangId("v1"))).Value);
         Assert.Equal(20, Assert.IsType<IntLangValue>(interpreter.Manager.GetValue(new LangId("v2"))).Value);
-        Assert.IsType<VoidLangValue>(interpreter.Manager.GetValue(new LangId("vEmpty")));
+        Assert.IsType<NullLangValue>(interpreter.Manager.GetValue(new LangId("vEmpty")));
     }
 
     #endregion

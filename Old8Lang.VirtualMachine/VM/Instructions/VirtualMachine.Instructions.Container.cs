@@ -1,4 +1,5 @@
 using System.Collections;
+using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Bytecode.Core;
@@ -24,6 +25,53 @@ public partial class VirtualMachine
         }
 
         return normalized;
+    }
+
+    /// <summary>
+    /// 校验下标值必须是整数（<c>int</c> 或落在 int 范围内的 <c>long</c>）。
+    /// 非整数下标抛语言层 <see cref="TypeError"/>，消息与解释器列表索引访问/赋值
+    /// （<c>ListLangValue.Get/Set</c>）完全一致，避免裸 <see cref="FormatException"/> /
+    /// <see cref="InvalidCastException"/> 泄漏到使用者。
+    /// </summary>
+    private static int ToIntIndex(VmValue indexVal, SourcePosition position)
+    {
+        var raw = indexVal.ToObject();
+        return raw switch
+        {
+            int index => index,
+            long index when index is >= int.MinValue and <= int.MaxValue => (int)index,
+            _ => throw new TypeError(position, "IntValue", GetLanguageTypeName(raw))
+        };
+    }
+
+    /// <summary>
+    /// 把运行期值映射成解释器的类型名（如 <c>StringLangValue</c>），用于错误消息对齐。
+    /// </summary>
+    private static string GetLanguageTypeName(object? value)
+    {
+        return value switch
+        {
+            null => nameof(NullLangValue),
+            LangValueType langValue => langValue.GetType().Name,
+            int or short or byte or sbyte or ushort => nameof(IntLangValue),
+            long or uint or ulong => nameof(IntLangValue),
+            double or float or decimal => nameof(DoubleLangValue),
+            bool => nameof(BoolLangValue),
+            string => nameof(StringLangValue),
+            char => nameof(CharLangValue),
+            Array => nameof(ArrayLangValue),
+            IList => nameof(ListLangValue),
+            IDictionary => nameof(DictionaryLangValue),
+            _ => value.GetType().Name
+        };
+    }
+
+    /// <summary>
+    /// 归一化并检查整数下标，越界时抛 <see cref="IndexError"/>。
+    /// </summary>
+    private static int NormalizeIndex(VmValue indexVal, int count, SourcePosition position)
+    {
+        return NormalizeIndex(ToIntIndex(indexVal, position), count, position);
     }
 
     /// <summary>
@@ -145,22 +193,14 @@ public partial class VirtualMachine
                 var indexVal = Stack.Pop();
                 var collection = Stack.PopObject();
 
-                if (collection is Array or IList or string or ListLangValue or ArrayLangValue or TupleLangValue
-                        or Tuple<object?, object?> &&
-                    !indexVal.IsInt && !indexVal.IsLong)
-                {
-                    throw new TypeError(GetPosition(instruction), "int",
-                        DescribeValueType(indexVal.ToObject()), "索引类型不匹配");
-                }
-
                 if (collection is Array array)
                 {
-                    Stack.PushObject(array.GetValue(NormalizeIndex(indexVal.ToInt32(), array.Length,
+                    Stack.PushObject(array.GetValue(NormalizeIndex(ToIntIndex(indexVal, GetPosition(instruction)), array.Length,
                         GetPosition(instruction))));
                 }
                 else if (collection is IList list)
                 {
-                    Stack.PushObject(list[NormalizeIndex(indexVal.ToInt32(), list.Count, GetPosition(instruction))]);
+                    Stack.PushObject(list[NormalizeIndex(ToIntIndex(indexVal, GetPosition(instruction)), list.Count, GetPosition(instruction))]);
                 }
                 else if (collection is IDictionary dict)
                 {
@@ -196,7 +236,7 @@ public partial class VirtualMachine
                 else if (collection is ILangList langList)
                 {
                     var items = langList.GetItems().ToList();
-                    int idx = indexVal.ToInt32();
+                    int idx = ToIntIndex(indexVal, GetPosition(instruction));
                     if (idx < 0)
                     {
                         idx += items.Count;
@@ -211,7 +251,7 @@ public partial class VirtualMachine
                 }
                 else if (collection is string str)
                 {
-                    Stack.PushChar(str[NormalizeIndex(indexVal.ToInt32(), str.Length, GetPosition(instruction))]);
+                    Stack.PushChar(str[NormalizeIndex(ToIntIndex(indexVal, GetPosition(instruction)), str.Length, GetPosition(instruction))]);
                 }
                 else if (collection is Tuple<object?, object?> tuple)
                 {
@@ -220,7 +260,7 @@ public partial class VirtualMachine
                         throw new TypeError(GetPosition(instruction), "无法读取元组元素");
                     }
 
-                    Stack.PushObject(tupleItems[NormalizeIndex(indexVal.ToInt32(), tupleItems.Length,
+                    Stack.PushObject(tupleItems[NormalizeIndex(ToIntIndex(indexVal, GetPosition(instruction)), tupleItems.Length,
                         GetPosition(instruction))]);
                 }
                 else if (collection is BytecodeObjectInstance objInstance)
@@ -255,21 +295,14 @@ public partial class VirtualMachine
                 var indexVal = Stack.Pop();
                 var collection = Stack.PopObject();
 
-                if (collection is Array or IList or ListLangValue or ArrayLangValue &&
-                    !indexVal.IsInt && !indexVal.IsLong)
-                {
-                    throw new TypeError(GetPosition(instruction), "int",
-                        DescribeValueType(indexVal.ToObject()), "索引类型不匹配");
-                }
-
                 if (collection is Array array)
                 {
-                    array.SetValue(value, NormalizeIndex(indexVal.ToInt32(), array.Length,
+                    array.SetValue(value, NormalizeIndex(ToIntIndex(indexVal, GetPosition(instruction)), array.Length,
                         GetPosition(instruction)));
                 }
                 else if (collection is IList list)
                 {
-                    int index = NormalizeIndex(indexVal.ToInt32(), list.Count, GetPosition(instruction));
+                    int index = NormalizeIndex(ToIntIndex(indexVal, GetPosition(instruction)), list.Count, GetPosition(instruction));
                     // 与 Add 快路径一致：并发模式下原生列表写入必须与其它写操作同锁。
                     if (_globalsState.IsConcurrent)
                     {

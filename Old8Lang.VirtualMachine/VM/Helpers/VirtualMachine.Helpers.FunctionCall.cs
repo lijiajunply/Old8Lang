@@ -721,57 +721,88 @@ public partial class VirtualMachine
         var args = new object?[paramCount];
         var filled = new bool[paramCount]; // 跟踪哪些参数位置已被填充
 
+        // 检查顺序与错误消息与解释器（FuncLangValue.ValidateNamedArguments /
+        // ReorderArgumentsWithNamedParameters）保持一致，保证三模式同码同文案。
+        // 1. 位置参数过多
         if (positionalArgs.Length > paramCount)
         {
-            throw new ArgumentError(new SourcePosition(), $"函数 {function.Name} 期望 {paramCount} 个参数，但提供了过多的参数");
+            throw new ArgumentError(new SourcePosition(),
+                $"函数 '{function.Name}' 期望最多 {paramCount} 个参数，但位置参数提供了 {positionalArgs.Length} 个");
         }
 
-        // 首先填充位置参数
+        // 2. 重复命名参数
+        var seenNames = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var name in namedArgNames)
+        {
+            if (!seenNames.Add(name))
+            {
+                throw new ArgumentError(new SourcePosition(), $"命名参数 '{name}' 重复指定");
+            }
+        }
+
+        // 3. 命名参数指向 params 参数
+        if (function.ParamsParameterIndex >= 0 &&
+            function.ParamsParameterIndex < paramCount)
+        {
+            var paramsName = function.Parameters[function.ParamsParameterIndex];
+            if (namedArgNames.Contains(paramsName, StringComparer.Ordinal))
+            {
+                throw new ArgumentError(new SourcePosition(),
+                    $"不支持对 params 参数 '{paramsName}' 使用命名参数");
+            }
+        }
+
+        // 4. 先填充位置参数
         if (positionalArgs.Length > 0)
         {
             Array.Copy(positionalArgs, args, positionalArgs.Length);
             Array.Fill(filled, true, 0, positionalArgs.Length);
         }
 
-        // 然后根据命名参数填充剩余位置
+        // 5. 再按参数名填充（未知参数名、与位置参数冲突）
         for (int i = 0; i < namedArgNames.Length; i++)
         {
             string paramName = namedArgNames[i];
             object? paramValue = namedArgValues[i];
 
-            // 查找参数在函数参数列表中的位置
             if (!function.TryGetParameterIndex(paramName, out var paramIndex))
             {
-                throw new ArgumentError(new SourcePosition(), $"函数 {function.Name} 没有名为 '{paramName}' 的参数");
+                throw new ArgumentError(new SourcePosition(),
+                    $"函数 '{function.Name}' 没有名为 '{paramName}' 的参数");
             }
 
-            // 检查该位置是否已被位置参数占用
-            if (filled[paramIndex])
+            if (paramIndex < positionalArgs.Length)
             {
-                throw new ArgumentError(new SourcePosition(), $"参数 '{paramName}' 已通过位置参数提供");
+                throw new ArgumentError(new SourcePosition(),
+                    $"参数 '{paramName}' 已经通过位置参数提供，不能重复指定");
             }
 
             args[paramIndex] = paramValue;
             filled[paramIndex] = true;
         }
 
-        // 检查是否所有参数都已提供，如果没有则使用默认值
+        // 6. 剩余槽位用默认值；params 槽位补空数组（与解释器一致），其余视为必需参数
         for (int i = 0; i < paramCount; i++)
         {
-            if (!filled[i])
+            if (filled[i])
             {
-                // 参数未提供，检查是否有默认值
-                if (i < function.DefaultValues.Count && function.DefaultValues[i] != null)
-                {
-                    // 使用默认值
-                    args[i] = function.DefaultValues[i];
-                    filled[i] = true;
-                }
-                else
-                {
-                    // 没有默认值，抛出错误
-                    throw new ArgumentError(new SourcePosition(), $"函数 {function.Name} 的参数 '{function.Parameters[i]}' 未提供值且没有默认值");
-                }
+                continue;
+            }
+
+            if (i < function.DefaultValues.Count && function.DefaultValues[i] != null)
+            {
+                args[i] = function.DefaultValues[i];
+                filled[i] = true;
+            }
+            else if (i == function.ParamsParameterIndex)
+            {
+                args[i] = Array.Empty<object?>();
+                filled[i] = true;
+            }
+            else
+            {
+                throw new ArgumentError(new SourcePosition(),
+                    $"函数 '{function.Name}' 的必需参数 '{function.Parameters[i]}' (第{i + 1}个参数) 未提供值");
             }
         }
 

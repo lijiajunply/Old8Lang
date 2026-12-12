@@ -38,6 +38,7 @@
 - [x] 批次 20：用户类扩展方法三模式（`InstanceMethodRegistry` 类名表 / VM 私有表）、分支体变量块作用域隔离（if/elif/else/while/for/for-in）、整数边界与显示统一（超 Int32 字面量按 Double、最短往返格式、VM 减法提升）、IL 类方法体内嵌套具名函数捕获 `this`、解构失败原子性与 IL 可捕获性、解释器泛型返回参数化 lambda、同步生成器 `async for` 的 `BreakFlag` 复位与生成器上下文消费（四代理并行，见 batch20.md）。
 - [x] 批次 21：扩展方法「原生优先、扩展兜底」与按类型回收；带约束的泛型扩展在 VM 注册不再污染解释器/IL；解释器显式泛型按完整重载表解析；IL 重载按实参静态类型打分（double 不再落 int）；IL 泛型 void 无效 IL；顶层嵌套元组解构解析；IL 带注解目标解构校验（原子失败）；`ATTRIBUTE_ERROR` 语言类型名；模块桥接 `CAST_ERROR`；锁定变量未知成员类型名与位置；缺失方法统一 `METHOD_NOT_FOUND_ERROR`。共 11 项，见 batch21.md 与 test.md §8.44–§8.45。
 - [x] 批次 22：解释器集合 `Length()`、IL 缺失属性 `ATTRIBUTE_ERROR`、VM 类实例缺失属性类型名；反射元数据四项（缺失类型 `GetType`、接口元数据、`GetAllTypes`、`baseClass`）；集合语义三项（混合拼接、深度相等、VM 双参数比较器）；字典点访问契约统一；私有成员 `ACCESS_VIOLATION_ERROR`；异步边界三项（finally 内 await、defer await、守卫 await）与 finally 完成状态回归；错误对象 `ToString()`；VM 文件模块别名、IL 条件导入与动态导入裁决；反向切片边界与零步长校验。共 22 项，见 batch22.md 与 test.md §8.46–§8.51。
+- [x] 批次 23：切片赋值/删除三模式统一、元组索引赋值只读化、`IsInstanceOf`/`HasMember` 反射判定、JSON 顶层数组/标量与空通道接收、命名实参/默认值/params 统一（含 IL 默认值二次装箱）、`{}` 字符串下标统一 `TYPE_ERROR`、元组切片形态与相等性、字典单标识符迭代、VM `Sort(comparator)` 与 `-> tuple` 返回。共 12 项，见 batch23.md 与 test.md §8.53–§8.57。
 - [ ] E7：全量和平台验收、移除已修精确基线、恢复覆盖并逐变体更新 Todo。
 
 每阶段完成时还需逐子项核对 [spec.md §4](spec.md#4-完成与保留规则)，不能仅勾选阶段标题。

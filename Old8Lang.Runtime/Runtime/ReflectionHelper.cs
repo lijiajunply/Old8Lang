@@ -243,7 +243,9 @@ public static class ReflectionHelper
         {
             bool hasMethod = anyValue.Metadata.MethodTable.ContainsMethod(memberName);
             bool hasField = anyValue.Metadata.FieldTable.ContainsField(memberName);
-            return hasMethod || hasField;
+            // 静态成员不进实例的字段/方法表，但与 IL/VM 一致也算「存在该成员」。
+            bool hasStatic = anyValue.Metadata.StaticMemberNames.Contains(memberName);
+            return hasMethod || hasField || hasStatic;
         }
         if (obj is BytecodeObjectInstance instance)
         {
@@ -728,23 +730,11 @@ public static class ReflectionHelper
         }
         if (obj is not null && !string.IsNullOrEmpty(className))
         {
-            var type = obj.GetType();
-            // 沿继承链检查自身与父类
-            for (var current = type; current is not null && current != typeof(object); current = current.BaseType)
+            // 契约（Docs/API_REFERENCE.md §2.4）：类名精确匹配，
+            // 不沿继承链或接口实现链判断，因此只比较对象自身的 CLR 类型名。
+            if (MatchesClrTypeName(obj.GetType(), className))
             {
-                if (MatchesClrTypeName(current, className))
-                {
-                    return true;
-                }
-            }
-
-            // 检查实现的接口
-            foreach (var iface in type.GetInterfaces())
-            {
-                if (MatchesClrTypeName(iface, className))
-                {
-                    return true;
-                }
+                return true;
             }
 
             // 兜底匹配 Old8Lang 逻辑类型名（例如内置值类型）

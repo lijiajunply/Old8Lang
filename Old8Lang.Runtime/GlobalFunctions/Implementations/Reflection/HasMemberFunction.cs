@@ -35,10 +35,12 @@ public sealed class HasMemberFunction : BaseGlobalFunction
 
         if (obj is AnyLangValue anyValue)
         {
-            // 检查是否有该方法或字段
+            // 检查是否有该方法或字段；
+            // 静态成员只记录在 ClassMetadata.StaticMemberNames，也要算作成员。
             bool hasMethod = anyValue.Metadata.MethodTable.ContainsMethod(memberName);
             bool hasField = anyValue.Metadata.FieldTable.ContainsField(memberName);
-            return new BoolLangValue(hasMethod || hasField);
+            bool hasStatic = anyValue.Metadata.StaticMemberNames.Contains(memberName);
+            return new BoolLangValue(hasMethod || hasField || hasStatic);
         }
 
         return new BoolLangValue(false);

@@ -2327,6 +2327,13 @@ public static class DotOperatorILHelper
         var type = receiver.GetType();
         if (arguments.Length == 0 && methodName is "Count" or "Length")
         {
+            // 静态类型为 object 的元组（切片结果、字典键值对）是原生 ValueTuple，
+            // 其 Length 只以 ITuple 显式实现存在，反射查不到属性。
+            if (receiver is System.Runtime.CompilerServices.ITuple dynamicTuple)
+            {
+                return dynamicTuple.Length;
+            }
+
             var property = type.GetProperty(methodName, BindingFlags.Public | BindingFlags.Instance);
             if (property?.CanRead == true)
             {
@@ -2877,6 +2884,14 @@ public static class DotOperatorILHelper
         if (propertyName == "Length" && receiver is ICollection collection)
         {
             return collection.Count;
+        }
+
+        // 静态类型为 object 的元组（切片结果、字典键值对）是原生 ValueTuple，
+        // 其 Length 只以 ITuple 显式实现存在，反射查不到公共属性。
+        if (propertyName is "Length" or "Count" &&
+            receiver is System.Runtime.CompilerServices.ITuple dynamicTuple)
+        {
+            return dynamicTuple.Length;
         }
 
         var receiverType = receiver.GetType();

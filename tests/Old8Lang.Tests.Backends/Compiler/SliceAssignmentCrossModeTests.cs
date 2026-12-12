@@ -57,6 +57,22 @@ public class SliceAssignmentCrossModeTests
     }
 
     [Fact]
+    public void NestedSliceAssignment_MutatesInnerCollection_AcrossAllModes()
+    {
+        const string code = """
+            a <- {{1, 2, 3}, {4, 5, 6}}
+            a[0][1:3] <- {9}
+            Assert.Equal("1,9", a[0].Join(","))
+            Assert.Equal("4,5,6", a[1].Join(","))
+            m <- [[1, 2, 3], [4, 5, 6]]
+            m[1][0:2] <- {8, 8}
+            Assert.Equal("8,8,6", m[1].Join(","))
+            """;
+
+        RunAllThreeModes(code);
+    }
+
+    [Fact]
     public void SliceAssignment_RejectsStepStringAndArrayResize_AcrossAllModes()
     {
         AssertAllThreeModesThrow("""

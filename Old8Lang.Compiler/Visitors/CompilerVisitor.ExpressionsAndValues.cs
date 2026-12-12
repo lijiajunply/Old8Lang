@@ -845,26 +845,45 @@ public partial class CompilerVisitor
     }
 
     /// <summary>
-    /// 命名实参的编译期校验：参数名存在、不重复、不与位置参数冲突、必需参数已提供。
+    /// 命名实参的编译期校验：与解释器（<c>FuncLangValue.ValidateNamedArguments</c> /
+    /// <c>ReorderArgumentsWithNamedParameters</c>）保持相同的检查顺序与错误消息，
+    /// 保证同一段源码在三种模式下报同样的 ARGUMENT_ERROR 文本。
     /// </summary>
     private static void ValidateNamedArguments(Instance node, List<LangId> parameters)
     {
         var functionName = node.Id.IdName;
-        if (parameters.Any(parameter => parameter.IsParams))
-        {
-            throw new ArgumentError(node.Position,
-                $"函数 '{functionName}' 不支持对 params 参数使用命名参数");
-        }
+        var namedArguments = node.NamedArgs!;
 
+        // 1. 重复命名参数
         var seenNames = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var namedArgument in node.NamedArgs!)
+        foreach (var namedArgument in namedArguments)
         {
             if (!seenNames.Add(namedArgument.Name))
             {
                 throw new ArgumentError(node.Position,
                     $"命名参数 '{namedArgument.Name}' 重复指定");
             }
+        }
 
+        // 2. 命名参数指向 params 参数
+        var paramsParameter = parameters.FirstOrDefault(parameter =>
+            parameter.IsParams && namedArguments.Any(named => named.Name == parameter.IdName));
+        if (paramsParameter is not null)
+        {
+            throw new ArgumentError(node.Position,
+                $"不支持对 params 参数 '{paramsParameter.IdName}' 使用命名参数");
+        }
+
+        // 3. 位置参数过多
+        if (node.Ids.Count > parameters.Count)
+        {
+            throw new ArgumentError(node.Position,
+                $"函数 '{functionName}' 期望最多 {parameters.Count} 个参数，但位置参数提供了 {node.Ids.Count} 个");
+        }
+
+        // 4. 参数名不存在 / 与位置参数冲突
+        foreach (var namedArgument in namedArguments)
+        {
             var index = parameters.FindIndex(parameter => parameter.IdName == namedArgument.Name);
             if (index < 0)
             {
@@ -875,29 +894,23 @@ public partial class CompilerVisitor
             if (index < node.Ids.Count)
             {
                 throw new ArgumentError(node.Position,
-                    $"参数 '{namedArgument.Name}' 已经通过位置参数提供");
+                    $"参数 '{namedArgument.Name}' 已经通过位置参数提供，不能重复指定");
             }
         }
 
-        if (node.Ids.Count + node.NamedArgs!.Count > parameters.Count)
-        {
-            throw new ArgumentError(node.Position,
-                $"函数 '{functionName}' 的参数数量不匹配：期望最多 {parameters.Count} 个，" +
-                $"实际 {node.Ids.Count + node.NamedArgs.Count} 个");
-        }
-
+        // 5. 必需参数未提供（params 参数由解释器补空数组，不算必需）
         for (var index = node.Ids.Count; index < parameters.Count; index++)
         {
             var parameter = parameters[index];
-            if (node.NamedArgs.Any(named => named.Name == parameter.IdName))
+            if (namedArguments.Any(named => named.Name == parameter.IdName))
             {
                 continue;
             }
 
-            if (parameter.DefaultValue is null)
+            if (parameter.DefaultValue is null && !parameter.IsParams)
             {
                 throw new ArgumentError(node.Position,
-                    $"函数 '{functionName}' 的必需参数 '{parameter.IdName}' 未提供值");
+                    $"函数 '{functionName}' 的必需参数 '{parameter.IdName}' (第{index + 1}个参数) 未提供值");
             }
         }
     }
@@ -1292,6 +1305,15 @@ public partial class CompilerVisitor
 
                         var named = node.NamedArgs!.FirstOrDefault(argument =>
                             argument.Name == declared[index].IdName);
+                        // params 参数没有默认值：与解释器一致地补一个空数组，
+                        // 否则会把 null 当成实参节点传入。
+                        if (named is null && declared[index].DefaultValue is null && declared[index].IsParams)
+                        {
+                            ordered.Add(new ArrayLangValue(new List<LangExpression>(), elementType: null,
+                                declared[index].Position));
+                            continue;
+                        }
+
                         ordered.Add(named?.Value ?? declared[index].DefaultValue!);
                     }
 

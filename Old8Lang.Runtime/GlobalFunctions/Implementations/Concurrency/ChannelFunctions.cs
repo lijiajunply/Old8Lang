@@ -286,7 +286,8 @@ public sealed class ChannelTryReceiveFunction : BaseGlobalFunction
         int channelId = ((IntLangValue)results[0]).Value;
         int timeoutMs = ((IntLangValue)results[1]).Value;
         var result = ResourceManager.TryReceiveChannel(channelId, timeoutMs);
-        return result.Success ? LangValueType.ObjToValue(result.Value) : new VoidLangValue();
+        // 超时/空通道统一返回语言 null（IL/VM 同为此契约），不再是 VoidLangValue。
+        return result.Success ? LangValueType.ObjToValue(result.Value) : new NullLangValue();
     }
 
     protected override void GenerateIlInternal(

@@ -978,58 +978,27 @@ public partial class InterpreterVisitor
             var sliceValue = node.LeftExpression is SliceExpression syntax
                 ? Runtime.LiteralCollectionRuntimeFactory.CreateSlice(syntax)
                 : (SliceLangValue)node.LeftExpression;
-            // 获取集合对象
-            var collectionValue = sliceValue.Id.Accept(this);
-
-            // 检查集合是否是ILangList类型
-            if (collectionValue is not ILangList listCollection)
-            {
-                throw new InvalidOperationError(node,
-                    $"类型 '{collectionValue.GetType().Name}' 不支持切片赋值操作");
-            }
-
-            // 计算切片参数
-            var length = listCollection.GetLength();
-            var start1 = sliceValue.Start?.Accept(new InterpreterVisitor(manager));
-            var end1 = sliceValue.End?.Accept(new InterpreterVisitor(manager));
-            var step1 = sliceValue.Step?.Accept(new InterpreterVisitor(manager));
-
-            var stepValue = step1?.GetValue<int>() ?? 1;
-
-            if (stepValue == 0)
-                throw new InvalidOperationError(node, "切片步长不能为0");
-
-            if (stepValue != 1)
-            {
-                throw new InvalidOperationError(node,
-                    "切片赋值不支持步长参数。如果需要使用步长，请使用循环逐个赋值");
-            }
-
-            // 计算起始和结束索引
-            var startValue = start1?.GetValue<int>() ?? 0;
-            var endValue = end1?.GetValue<int>() ?? length;
-
-            // 获取要赋值的值列表
-            IEnumerable<LangValueType> valuesList;
-            if (result is ILangList resultList)
-            {
-                valuesList = resultList.GetItems();
-            }
-            else
-            {
-                throw new TypeError(node, "ILangList", result.GetType().Name,
-                    "切片赋值的右侧必须是列表、数组或其他可迭代类型");
-            }
-
-            // 调用SetSlice方法
-            listCollection.SetSlice(startValue, endValue, valuesList);
-            return new VoidLangValue();
+            return ApplySliceAssignment(node, sliceValue.Id.Accept(this), sliceValue.Start, sliceValue.End,
+                sliceValue.Step, result);
+        }
+        // 处理嵌套切片赋值：matrix[0][start:end] <- values
+        else if (node.LeftExpression is NestedSliceExpression nestedSlice)
+        {
+            return ApplySliceAssignment(node, nestedSlice.Target.Accept(this), nestedSlice.Start, nestedSlice.End,
+                nestedSlice.Step, result);
         }
         // 处理索引访问赋值：array[index] <- value, list[index] <- value, dict[key] <- value
         else if (Runtime.LiteralCollectionRuntimeFactory.TryCreateIndex(node.LeftExpression, out var listItem))
         {
             // 获取集合对象
             var collectionValue = manager.GetValue(listItem.ListId);
+
+            // 元组不可变：与 IL（编译期）/VM（运行期）统一为 TYPE_ERROR。
+            if (collectionValue is TupleLangValue)
+            {
+                throw new TypeError(node, "无法对类型 Tuple 执行索引赋值");
+            }
+
             // 获取索引或键
             var indexValue = listItem.Key.Accept(this);
 
@@ -1083,6 +1052,53 @@ public partial class InterpreterVisitor
         }
     
     
+        return new VoidLangValue();
+    }
+
+    /// <summary>
+    /// 对已求值的集合执行切片赋值，供直接切片与嵌套切片共用。
+    /// 区间语义（负索引、裁剪、start&gt;end 交换）由 <see cref="ILangList.SetSlice"/> 负责。
+    /// </summary>
+    private LangValueType ApplySliceAssignment(SetStatement node, LangValueType collectionValue,
+        LangExpression? startExpr, LangExpression? endExpr, LangExpression? stepExpr, LangValueType result)
+    {
+        if (collectionValue is not ILangList listCollection)
+        {
+            throw new InvalidOperationError(node,
+                $"类型 '{collectionValue.GetType().Name}' 不支持切片赋值操作");
+        }
+
+        var length = listCollection.GetLength();
+        var start1 = startExpr?.Accept(new InterpreterVisitor(manager));
+        var end1 = endExpr?.Accept(new InterpreterVisitor(manager));
+        var step1 = stepExpr?.Accept(new InterpreterVisitor(manager));
+
+        var stepValue = step1?.GetValue<int>() ?? 1;
+
+        if (stepValue == 0)
+            throw new InvalidOperationError(node, "切片步长不能为0");
+
+        if (stepValue != 1)
+        {
+            throw new InvalidOperationError(node,
+                "切片赋值不支持步长参数。如果需要使用步长，请使用循环逐个赋值");
+        }
+
+        var startValue = start1?.GetValue<int>() ?? 0;
+        var endValue = end1?.GetValue<int>() ?? length;
+
+        IEnumerable<LangValueType> valuesList;
+        if (result is ILangList resultList)
+        {
+            valuesList = resultList.GetItems();
+        }
+        else
+        {
+            throw new TypeError(node, "ILangList", result.GetType().Name,
+                "切片赋值的右侧必须是列表、数组或其他可迭代类型");
+        }
+
+        listCollection.SetSlice(startValue, endValue, valuesList);
         return new VoidLangValue();
     }
 

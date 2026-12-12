@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Runtime.CompilerServices;
 using Old8Lang.Error;
+using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.InstanceMethods.Core;
@@ -158,8 +159,68 @@ public static class IlIndexHelper
     }
 
     /// <summary>
+    /// 把运行期索引键转成非负下标并做范围检查；键不是整数时抛语言层
+    /// <see cref="TypeError"/>。消息与解释器列表索引赋值（<c>ListLangValue.Set</c>）
+    /// 完全一致，保证三模式同码同文案。
+    /// </summary>
+    private static int NormalizeKey(object? key, int length)
+    {
+        return NormalizeChecked(ToIntIndexKey(key), length);
+    }
+
+    /// <summary>
+    /// 校验索引键必须是整数（<c>int</c> 或落在 int 范围内的 <c>long</c>）。
+    /// 非整数键抛 <see cref="TypeError"/>：类型不匹配: 期望 IntValue，但得到 XxxLangValue。
+    /// </summary>
+    public static int ToIntIndexKey(object? key)
+    {
+        return key switch
+        {
+            int index => index,
+            long index when index is >= int.MinValue and <= int.MaxValue => (int)index,
+            _ => throw new TypeError(default(SourcePosition), "IntValue", GetLanguageTypeName(key))
+        };
+    }
+
+    private static string GetLanguageTypeName(object? value)
+    {
+        return value switch
+        {
+            null => nameof(NullLangValue),
+            LangValueType langValue => langValue.GetType().Name,
+            int or short or byte or sbyte or ushort => nameof(IntLangValue),
+            long or uint or ulong => nameof(IntLangValue),
+            double or float or decimal => nameof(DoubleLangValue),
+            bool => nameof(BoolLangValue),
+            string => nameof(StringLangValue),
+            char => nameof(CharLangValue),
+            Array => nameof(ArrayLangValue),
+            IList => nameof(ListLangValue),
+            IDictionary => nameof(DictionaryLangValue),
+            _ => value.GetType().Name
+        };
+    }
+
+    /// <summary>
+    /// 写入列表元素（支持负索引）；索引键不是整数时抛 <see cref="TypeError"/>。
+    /// </summary>
+    public static void SetListItem(IList list, object? key, object? value)
+    {
+        list[NormalizeKey(key, list.Count)] = value;
+    }
+
+    /// <summary>
+    /// 写入数组元素（支持负索引）；索引键不是整数时抛 <see cref="TypeError"/>。
+    /// </summary>
+    public static void SetArrayItem(Array array, object? key, object? value)
+    {
+        array.SetValue(value, NormalizeKey(key, array.Length));
+    }
+
+    /// <summary>
     /// 写入静态类型未知的集合，并返回实际承载写入结果的集合。
-    /// 空列表以非整数键首次写入时会提升为字典，保留空花括号的延迟类型语义。
+    /// 列表/数组只接受整数下标（与解释器一致），非整数键一律抛 <see cref="TypeError"/>，
+    /// 不再把空列表按非整数键提升为字典。
     /// </summary>
     public static object SetObjectItem(object? collection, object? key, object? value)
     {
@@ -183,28 +244,19 @@ public static class IlIndexHelper
             return collection;
         }
 
-        if (collection is IList list)
+        if (collection is Array array)
         {
-            if (key is int index)
-            {
-                list[NormalizeChecked(index, list.Count)] = value;
-                return collection;
-            }
-
-            if (list.Count == 0)
-            {
-                var dictionaryResult = new Dictionary<object, object>
-                {
-                    [key!] = value!
-                };
-                return dictionaryResult;
-            }
-
-            throw new InvalidOperationException(
-                $"不能用 {key?.GetType().Name ?? "null"} 索引非空列表");
+            array.SetValue(value, NormalizeKey(key, array.Length));
+            return collection;
         }
 
-        throw new InvalidOperationException(
-            $"类型 '{collection?.GetType().Name ?? "null"}' 不支持索引赋值");
+        if (collection is IList list)
+        {
+            list[NormalizeKey(key, list.Count)] = value;
+            return collection;
+        }
+
+        throw new TypeError(default(SourcePosition),
+            $"类型 '{GetLanguageTypeName(collection)}' 不支持索引赋值");
     }
 }

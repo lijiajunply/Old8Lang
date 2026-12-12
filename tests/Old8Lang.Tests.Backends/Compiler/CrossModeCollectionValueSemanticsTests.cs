@@ -122,7 +122,6 @@ public class CrossModeCollectionValueSemanticsTests
     public void JsonObjectWithArrayValue_NestedShapeIsUnaffectedByObjectFix()
     {
         // 约束检查：对象修复不改变嵌套数组的集合形状；对象的形状查询仍等于属性个数。
-        // 顶层 JSON 数组解释器不支持（ToObj 只接收对象），属于既有缺口，不在此断言。
         var output = RunAllThreeModes("""
             o <- JsonDeserialize("{\"a\": [1, 2, 3]}")
             Assert.Equal(1, o.Count())
@@ -133,5 +132,31 @@ public class CrossModeCollectionValueSemanticsTests
             """);
 
         Assert.Equal("1\n3\n", output);
+    }
+
+    [Fact]
+    public void JsonDeserializeAndToObj_TopLevelArrayAndScalar_MatchAcrossModes()
+    {
+        // 解释器的 ToObj 曾只接受对象，顶层数组/标量会报反序列化失败；
+        // 现在与 IL / VM 的原生结果对齐：数组是 list（Len 为元素数），标量是原始值。
+        var output = RunAllThreeModes("""
+            arr <- JsonDeserialize("[1, 2]")
+            Assert.True(arr is list)
+            Assert.False(arr is array)
+            Assert.Equal(2, Len(arr))
+            Assert.Equal("1,2", arr.Join(","))
+            empty <- ToObj("[]")
+            Assert.False(empty == null)
+            Assert.True(empty is list)
+            Assert.Equal(0, empty.Count())
+            num <- ToObj("42")
+            obj <- ToObj("{\"a\": 1}")
+            PrintLine(arr.Join(","))
+            PrintLine(empty.Count().ToStr())
+            PrintLine(num.ToStr())
+            PrintLine((obj.Count().ToStr() + "," + obj.a.ToStr()))
+            """);
+
+        Assert.Equal("1,2\n0\n42\n1,1\n", output);
     }
 }

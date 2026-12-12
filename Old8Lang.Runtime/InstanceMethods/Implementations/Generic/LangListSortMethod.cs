@@ -197,7 +197,16 @@ public class LangListSortMethod : BaseLangListMethod, IIlNativeValueInstanceMeth
     {
         if (instance is ILangList langList)
         {
-            return new ListLangValue(SortHelper((LangValueType)langList, null).Select(IlValueBridge.Wrap).ToList());
+            // VM 的元组会先被 InvokeTypeMethod 包装成 TupleLangValue（实现 ILangList）再进入这里。
+            // 无参时沿用语言值排序；带比较器时必须让比较器生效，否则 VM 会静默按默认序排序。
+            if (arguments.Length == 0)
+            {
+                return new ListLangValue(SortHelper((LangValueType)langList, null)
+                    .Select(IlValueBridge.Wrap).ToList());
+            }
+
+            var comparerItems = GetItemsForVM(instance).Select(IlValueBridge.UnwrapDynamic).ToList();
+            return SortNative(comparerItems, BuildVmComparison(arguments[0]));
         }
 
         // VM 模式下数组字面量是原生 object?[]、列表是 List<object?>，都不实现 ILangList；

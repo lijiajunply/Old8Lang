@@ -97,6 +97,20 @@ public static class VMValueFormatter
             return FormatTuple((Tuple<object?, object?>)value);
         }
 
+        // IL 模式的元组是原生 ValueTuple（以及元组切片/字典键值对产出的 ValueTuple）。
+        // 不按 ITuple 展开会落到 value.ToString()：字符串元素不带引号，
+        // 与解释器/VM 的 ("a", 1) 显示口径不一致。
+        if (value is System.Runtime.CompilerServices.ITuple nativeTuple)
+        {
+            var parts = new List<string>();
+            for (var index = 0; index < nativeTuple.Length; index++)
+            {
+                parts.Add(FormatValueForDisplay(nativeTuple[index]));
+            }
+
+            return "(" + string.Join(", ", parts) + ")";
+        }
+
         // 对于 Task 类型（System.Threading.Tasks.Task）
         if (value is Task task)
         {
@@ -185,7 +199,8 @@ public static class VMValueFormatter
 
         // 递归处理嵌套集合（强类型数组 / 非 object 元素的 List<T> 同样要按语言格式展开）
         if (value is Dictionary<object, object?> || value is object?[] || value is List<object?> ||
-            IsTuple(value) || value is Array || value is System.Collections.IList)
+            IsTuple(value) || value is System.Runtime.CompilerServices.ITuple ||
+            value is Array || value is System.Collections.IList)
         {
             return ToDisplayString(value);
         }

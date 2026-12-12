@@ -104,6 +104,13 @@ internal static class ComparisonOpHelper
     }
 
     /// <summary>
+    /// 静态类型是否是 CLR 值元组（<c>System.ValueTuple</c> 系列）。
+    /// IL 模式把语言元组编译成 ValueTuple，相等性必须按内容比较而不是 <c>ceq</c>。
+    /// </summary>
+    internal static bool IsValueTupleType(Type? type) =>
+        type?.FullName?.StartsWith("System.ValueTuple", StringComparison.Ordinal) == true;
+
+    /// <summary>
     /// 在 object 与数值混合比较时，按「发射一个操作数、立即装箱一个」的顺序压栈。
     /// </summary>
     /// <remarks>
@@ -411,6 +418,16 @@ internal static class ComparisonOpHelper
             return typeof(bool);
         }
 
+        // 元组：CLR 的 ceq 对值类型元组会按位/未定义结果比较，
+        // 会把 (1, 2) == (1, 3) 判成 true。改走语言层逐元素递归比较（与解释器一致）。
+        if (IsValueTupleType(leftOpType) || IsValueTupleType(rightOpType))
+        {
+            EmitBoxedOperands(left, right, leftOpType, rightOpType, ilGenerator, local);
+            ilGenerator.Emit(OpCodes.Call,
+                typeof(IlValueBridge).GetMethod(nameof(IlValueBridge.ValuesEqual))!);
+            return typeof(bool);
+        }
+
         // 如果都是字符串，使用字符串比较
         if (leftOpType == typeof(string) && rightOpType == typeof(string))
         {
@@ -489,6 +506,13 @@ internal static class ComparisonOpHelper
             var equalMethod = typeof(LangValueType).GetMethod(
                 nameof(LangValueType.Equal), [typeof(LangValueType)])!;
             ilGenerator.Emit(OpCodes.Callvirt, equalMethod);
+        }
+        // 元组：与 == 同一套语言层逐元素比较，再取反。
+        else if (IsValueTupleType(leftOpType) || IsValueTupleType(rightOpType))
+        {
+            EmitBoxedOperands(left, right, leftOpType, rightOpType, ilGenerator, local);
+            ilGenerator.Emit(OpCodes.Call,
+                typeof(IlValueBridge).GetMethod(nameof(IlValueBridge.ValuesEqual))!);
         }
         // 数组 / 列表 / 字典按集合深度值相等（与解释器一致），末尾统一取反
         else if (Old8Lang.Runtime.LangCollectionEquality.IsCollectionType(leftOpType) ||

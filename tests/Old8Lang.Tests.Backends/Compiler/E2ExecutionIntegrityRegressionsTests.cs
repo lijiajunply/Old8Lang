@@ -150,7 +150,25 @@ public class E2ExecutionIntegrityRegressionsTests
         var error = Assert.ThrowsAny<Exception>(() =>
             Old8Lang.Compiler.Compiler.Compile(
                 interpreter.Build(code, "t244_tuple_il.old8"), "t244_tuple_il", interpreter));
-        Assert.Contains("无法对类型 tuple 执行索引赋值", error.Message);
+        var unwrapped = Unwrap(error);
+        Assert.IsType<TypeError>(unwrapped);
+        Assert.Contains("无法对类型 Tuple 执行索引赋值", unwrapped.Message);
+    }
+
+    [Fact]
+    public void T244_TupleIndexAssignment_InterpreterThrowsTypeError()
+    {
+        const string code = """
+            t <- (1, 2, 3)
+            t[0] <- 9
+            """;
+
+        var interpreter = new LangInterpreter();
+        var error = Assert.ThrowsAny<Exception>(() =>
+            interpreter.Build(code, "t244_tuple_interp.old8").Run(interpreter.Manager));
+        var unwrapped = Unwrap(error);
+        Assert.IsType<TypeError>(unwrapped);
+        Assert.Contains("无法对类型 Tuple 执行索引赋值", unwrapped.Message);
     }
 
     [Fact]

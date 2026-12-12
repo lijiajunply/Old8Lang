@@ -1611,9 +1611,21 @@ public partial class CompilerVisitor
             ? Runtime.LiteralCollectionRuntimeFactory.CreateSlice(syntax)
             : (SliceLangValue)target;
 
+        EmitSliceAssignmentCore(node, slice.Id, slice.Start, slice.End, slice.Step);
+    }
+
+    /// <summary>嵌套切片赋值 <c>matrix[0][start:end] &lt;- values</c>：内层集合按表达式求出后复用同一助手。</summary>
+    private void EmitNestedSliceAssignment(SetStatement node, NestedSliceExpression nested)
+    {
+        EmitSliceAssignmentCore(node, nested.Target, nested.Start, nested.End, nested.Step);
+    }
+
+    private void EmitSliceAssignmentCore(SetStatement node, LangExpression collectionExpr,
+        LangExpression? start, LangExpression? end, LangExpression? step)
+    {
         // 目标集合（值类型集合先装箱，助手按 object 接收）
-        slice.Id.Accept(this);
-        var collectionType = slice.Id.Accept(new TypeInferenceVisitor(local));
+        collectionExpr.Accept(this);
+        var collectionType = collectionExpr.Accept(new TypeInferenceVisitor(local));
         if (collectionType is { IsValueType: true })
         {
             ilGenerator.Emit(OpCodes.Box, collectionType);
@@ -1621,12 +1633,12 @@ public partial class CompilerVisitor
 
         // 起止边界与步长：省略边界时占位 0，由助手按解释器口径补默认值；
         // 是否给出边界的标记紧跟其后，助手据此区分「显式 0」与「缺省」。
-        EmitSliceBound(slice.Start, 0);
-        EmitSliceBound(slice.End, 0);
-        EmitSliceBound(slice.Step, 1);
+        EmitSliceBound(start, 0);
+        EmitSliceBound(end, 0);
+        EmitSliceBound(step, 1);
 
-        ilGenerator.Emit(slice.Start is not null ? OpCodes.Ldc_I4_1 : OpCodes.Ldc_I4_0);
-        ilGenerator.Emit(slice.End is not null ? OpCodes.Ldc_I4_1 : OpCodes.Ldc_I4_0);
+        ilGenerator.Emit(start is not null ? OpCodes.Ldc_I4_1 : OpCodes.Ldc_I4_0);
+        ilGenerator.Emit(end is not null ? OpCodes.Ldc_I4_1 : OpCodes.Ldc_I4_0);
 
         // 右侧值
         node.Value.Accept(this);
@@ -1813,6 +1825,13 @@ public partial class CompilerVisitor
         if (node.LeftExpression is SliceExpression or SliceLangValue)
         {
             EmitSliceAssignment(node, node.LeftExpression);
+            return null;
+        }
+
+        // 嵌套切片赋值：matrix[0][start:end] <- values
+        if (node.LeftExpression is NestedSliceExpression nestedSliceTarget)
+        {
+            EmitNestedSliceAssignment(node, nestedSliceTarget);
             return null;
         }
 
@@ -2630,7 +2649,7 @@ public partial class CompilerVisitor
                 if (listType is { IsGenericType: true } &&
                     listType.GetGenericTypeDefinition().FullName?.StartsWith("System.ValueTuple`", StringComparison.Ordinal) == true)
                 {
-                    throw new InvalidOperationError(node, "无法对类型 tuple 执行索引赋值");
+                    throw new TypeError(node, "无法对类型 Tuple 执行索引赋值");
                 }
 
                 // 加载集合对象
@@ -2776,76 +2795,42 @@ public partial class CompilerVisitor
                 }
 
                 // 对于非字典类型，按原来的方式加载。
-                // 索引必须与读取路径一致地转成 int：?. 的值类型结果是装箱 object，
-                // 直接把 object 当原生索引会把引用位错当整数，运行期越界。
-                listItem.EmitIntIndex(ilGenerator, local);
-                node.Value.Accept(this);
-
                 if (listType == typeof(string))
                 {
                     // 字符串是不可变的，不支持赋值
                     throw new InvalidOperationError(node, "字符串是不可变的，不支持索引赋值");
                 }
-                else if (listType.IsArray)
+
+                if (listType.IsArray ||
+                    listType.IsGenericType && listType.GetGenericTypeDefinition() == typeof(List<>))
                 {
-                    // 数组索引赋值
-                    var elementType = listType.GetElementType()!;
-                    // 获取值的类型
-                    var valueType = node.Value.Accept(new TypeInferenceVisitor(local))!;
-                    // 如果值类型与元素类型不匹配，添加类型转换或装箱指令
-                    if (valueType != elementType)
+                    // 索引键按 object 传入，由运行期辅助器校验必须是整数并归一化负索引：
+                    // 直接把键 Unbox_Any 成 int 会在字符串键时生成无效 IL（IL 静默得到错误结果），
+                    // 或抛出裸 CLR 异常。错误码与解释器一致（TYPE_ERROR）。
+                    listItem.Key.Accept(this);
+                    var keyType = listItem.Key.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
+                    if (keyType.IsValueType)
                     {
-                        if (elementType.IsValueType && !valueType.IsValueType)
-                        {
-                            // 值类型数组，引用类型值需要拆箱
-                            ilGenerator.Emit(OpCodes.Unbox_Any, elementType);
-                        }
-                        else if (!elementType.IsValueType && valueType.IsValueType)
-                        {
-                            // 引用类型数组，值类型值需要装箱
-                            ilGenerator.Emit(OpCodes.Box, valueType);
-                        }
-                        // 对于其他类型不匹配情况，IL会在运行时处理
+                        ilGenerator.Emit(OpCodes.Box, keyType);
                     }
 
-                    // 根据元素类型选择适当的 Stelem 指令
-                    if (elementType.IsValueType)
+                    node.Value.Accept(this);
+                    var assignedType = node.Value.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
+                    if (assignedType.IsValueType)
                     {
-                        // 对于值类型数组，使用 Stelem 指令
-                        ilGenerator.Emit(OpCodes.Stelem, elementType);
-                    }
-                    else
-                    {
-                        // 对于引用类型数组，使用 Stelem_Ref 指令
-                        ilGenerator.Emit(OpCodes.Stelem_Ref);
-                    }
-                }
-                else if (listType.IsGenericType && listType.GetGenericTypeDefinition() == typeof(List<>))
-                {
-                    // List<T>索引赋值
-                    var genericArguments = listType.GetGenericArguments();
-                    var itemType = genericArguments[0];
-                    // 获取值的类型
-                    var valueType = node.Value.Accept(new TypeInferenceVisitor(local))!;
-                    // 如果值类型与列表元素类型不匹配，添加类型转换或装箱指令
-                    if (valueType != itemType)
-                    {
-                        if (itemType.IsValueType && !valueType.IsValueType)
-                        {
-                            // 值类型列表，引用类型值需要拆箱
-                            ilGenerator.Emit(OpCodes.Unbox_Any, itemType);
-                        }
-                        else if (!itemType.IsValueType && valueType.IsValueType)
-                        {
-                            // 引用类型列表，值类型值需要装箱
-                            ilGenerator.Emit(OpCodes.Box, valueType);
-                        }
-                        // 对于其他类型不匹配情况，IL会在运行时处理
+                        ilGenerator.Emit(OpCodes.Box, assignedType);
                     }
 
-                    var indexer = listType.GetProperty("Item")!;
-                    ilGenerator.Emit(OpCodes.Callvirt, indexer.GetSetMethod()!);
+                    ilGenerator.Emit(OpCodes.Call,
+                        typeof(IlIndexHelper).GetMethod(listType.IsArray
+                            ? nameof(IlIndexHelper.SetArrayItem)
+                            : nameof(IlIndexHelper.SetListItem))!);
+                    return null;
                 }
+
+                // 其它集合类型沿用历史行为：按 int 下标发射键与值。
+                listItem.EmitIntIndex(ilGenerator, local);
+                node.Value.Accept(this);
             }
         }
     

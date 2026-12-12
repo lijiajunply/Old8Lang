@@ -107,33 +107,22 @@ public class TupleTests
     }
 
     [Fact]
-    public void TupleAssignment_ByIndex_ModifiesElement()
+    public void TupleAssignment_ByIndex_ThrowsTypeError()
     {
-        // Arrange
+        // 元组是只读值：索引赋值在三种模式都报 TYPE_ERROR（契约见 MODE_SUPPORT 第二十三批）。
         var code = @"
             numbers <- (10, 20, 30, 40, 50)
             numbers[1] <- 25
-            numbers[3] <- 45
-            result1 <- numbers[1]
-            result2 <- numbers[3]
         ";
         var interpreter = new LangInterpreter();
 
-        // Act
         var ast = interpreter.Build(code);
-        ast.Run(interpreter.Manager);
-
-        // Assert
-        var result1 = interpreter.Manager.GetValue(new LangId("result1"));
-        var result2 = interpreter.Manager.GetValue(new LangId("result2"));
-
-        Assert.NotNull(result1);
-        Assert.IsType<IntLangValue>(result1);
-        Assert.Equal(25, ((IntLangValue)result1).Value);
-
-        Assert.NotNull(result2);
-        Assert.IsType<IntLangValue>(result2);
-        Assert.Equal(45, ((IntLangValue)result2).Value);
+        var error = Assert.ThrowsAny<Exception>(() => ast.Run(interpreter.Manager));
+        var unwrapped = error is Old8Lang.Error.Old8Exception
+            ? error
+            : (error.InnerException is Old8Lang.Error.Old8Exception inner ? inner : error);
+        Assert.IsType<Old8Lang.Error.TypeError>(unwrapped);
+        Assert.Contains("无法对类型 Tuple 执行索引赋值", unwrapped.Message);
     }
 
     [Fact]

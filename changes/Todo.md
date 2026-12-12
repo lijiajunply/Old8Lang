@@ -804,11 +804,12 @@ EOF
   - **待办**：WaitAll/WaitAny 的故障任务聚合异常统一包装为语言级 RUNTIME_ERROR。
   - **处置（2026-12-13 批次 14）**：解释器 `TaskClassLangValue` 与 IL 等待路径捕获整段 `AggregateException`，经 `TaskFaultError.FromAggregate` 折叠为 `RUNTIME_ERROR`（消息带各故障任务信息），三模式均可被语言 `try/catch` 捕获（探针 `caught/done`）。`WaitAny` 三模式本就返回不抛（`done`），维持既有语义。IL 里读取 `e.ErrorCode`/`e.Message` 仍是既有 `ExceptionWrapper` 成员缺口，见本文件对应待办。回归同上文件 `TaskWaitAllFault_IsCatchableRuntimeError_InAllThreeModes`。
 
-- [ ] **JSON/通道小差异：`JsonDeserialize("{}")`、`ToObj("[]")`、空通道 `TryReceive`**
+- [x] **JSON/通道小差异：`JsonDeserialize("{}")`、`ToObj("[]")`、空通道 `TryReceive`**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 全局函数边界探针。
   - **现象**：`JsonDeserialize("{}")` 解释器返回无 `Count` 方法的 `__JsonObject__`（IL/VM 返回 0）；`ToObj("[]")` 在 VM 序列化为 `null`（解释器/IL 为 `[]`）；空通道 `ChannelTryReceive(ch, 0)` 解释器返回空字符串、IL/VM 返回 null。对应维度的用例已规避这些形态并记录排除原因。
   - **待办**：统一 JSON 对象包装与空值返回契约；空通道非阻塞接收统一返回 null。
   - **进展（2026-12-13 批次 16）**：`JsonDeserialize("{}")` 已三模式 `Count=0`（新增运行时值 `JsonObjectLangValue`，`ToObj` 产出该类型）。`ToObj("[]")` 在 VM 仍为 `null`、空通道解释器仍返回空字符串两项未动，本项保持打开。
+  - **处置（2026-12-13 批次 23）**：解释器 `StringLangValue.ToObj` 改为按 `JsonDocument` 顶层种类分派：对象得 `JsonObjectLangValue`、数组得填充 `Values` 的 `ListLangValue`、标量得原始值，与 IL/VM 原生结果一致；`ChannelTryReceive` 超时/空通道解释器改回 `null`。探针 `/tmp/b23js/toobj.old8`（`toobj=false,true,0`，`num=42`，`obj=1,1`）、`/tmp/b23js2/main.old8`（`arr=true,false,2`；`objCount=1,a=true,false`）、`/tmp/b23js/main.old8`（`recv=true`）三模式逐字一致；回归 `CrossModeCollectionValueSemanticsTests.JsonDeserializeAndToObj_TopLevelArrayAndScalar_MatchAcrossModes` 与 `ConcurrentPrimitiveTests.Channel_BoundedTrySendAndTryReceive_HandleCapacityAndTimeout`（`null` 断言）。
 
 - [x] **OS.Process 空命令的跨模式行为差异**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 OS 模块边界探针。
@@ -1598,10 +1599,12 @@ EOF
   - **现象**：`-> tuple` 返回在 IL 报 `TYPE_ERROR`；字符范围比较与字符串迭代在 IL 返回 0,0,11、VM 报 `INVALID_OPERATION_ERROR`；`^` 在 `-f`/`-il` 为 int、VM 为 double；读取未赋值全局在 `-f`/`-vm` 为 `NAME_ERROR`、IL 为编译期 `COMPILER_ERROR`；类字段初始化读取顶层变量被 VM 拒绝。
   - **待办**：统一上述边界的类型与错误阶段，登记 MODE_SUPPORT。
 
-- [ ] **命名参数边界差异与 IL 静默错误值**
+- [x] **命名参数边界差异与 IL 静默错误值**
   - **来源**：批次 13 函数域去重（命名参数保留片段）。
   - **现象**：params 命名实参在 `-f`/`-il` 报 `ARGUMENT_ERROR`、VM 报 `TYPE_ERROR`；重复/冲突参数消息文本不同；全默认参数部分覆盖时 IL 返回错误值 949988840。
   - **待办**：统一命名参数错误码与消息，修复 IL 全默认部分覆盖的绑定。
+  - **处置（2026-12-13 批次 23）**：解释器、IL、VM 的命名实参校验统一为同一顺序与同一 `ARGUMENT_ERROR` 消息（位置实参超量 → 重复命名 → params 命名 → 未知/冲突 → 缺失必需参数），默认值填充与 params 收集三端一致；IL 全默认部分覆盖的错误值由 `TypeInferenceVisitor` 对命名实参调用按 `object` 推断返回类型（原先按位置实参数量推导委托返回类型导致二次装箱）修复。IL 仍在编译期报错、解释器/VM 在运行期报错，属已登记的阶段差异。
+  - **证据**：`/tmp/b23p/valid.old8` 三模式逐行一致（`h_b=703;h_1=108;h_0=708;g_0=0;g_3=3;m_c=129;m_ac=426`）；`/tmp/b23p2/params_named.old8`、`missing.old8` 三模式同码同文（`不支持对 params 参数 'xs' 使用命名参数`、`必需参数 'b' (第2个参数) 未提供值`、`期望最多 2 个参数，但实际提供了 3 个参数`）；回归 `NamedArgumentsAndListIndexCrossModeTests` 3/3。
 
 - [ ] **函数内循环变量覆写同名顶层变量**
   - **来源**：批次 13 函数域去重（高阶函数探针）。
@@ -1636,10 +1639,12 @@ EOF
   - **现象**：`stream <- async { yield }` 解释器求和 6；IL async for-in 目标为 null；VM 报 `STATE_ERROR`。
   - **处置（2026-12-12）**：`TypeInferenceVisitor` 对 `async { }` 返回 `IAsyncEnumerable<object>`，使变量槽与普通/异步 for-in 分支一致；同一程序多个匿名 async 块的 IL 启动器类型名补 Guid 去重。普通 for-in、`async for-in`、break/异常清理三模式均得 `sum=6`。见 `changes/2026-12-12-Todo分阶段治理方案/test.md §8.12`。
 
-- [ ] **空字面量 `{}` 按字符串 key 赋值的三模式错误形态**
+- [x] **空字面量 `{}` 按字符串 key 赋值的三模式错误形态**
   - **来源**：批次 14 async 域去重（async 函数流形状探针）。
   - **现象**：异步函数内 `results <- {}` 后按字符串 key 赋值，解释器 `TYPE_ERROR`（`ListLangValue.Set` 需 Int）、IL String→Int 转换错误、VM key 格式错误；`{}` 是列表字面量而非字典。
   - **待办**：统一 `{}` 的类型推断与按 key 赋值的错误消息。
+  - **处置（2026-12-13 批次 23）**：`{}` 仍按列表字面量处理（字典形态由 `:dict` 注解显式声明），字符串下标赋值三模式统一为可捕获的 `TYPE_ERROR`：IL 的 `SetStatement` 对 Array/List 走 `IlIndexHelper.SetArrayItem/SetListItem`（非整数键报 `TypeError("IntValue", 实际类型名)`），VM 的 `GetIndex`/`SetIndex` 统一经 `ToIntIndex` 并移除先于它的旧守卫。
+  - **证据**：`/tmp/b23p/emptyb.old8` 三模式逐行一致：`caught / 类型不匹配: 期望 IntValue，但得到 StringLangValue / done`；回归 `NamedArgumentsAndListIndexCrossModeTests.EmptyListStringKeyAssignment_IsCatchableTypeErrorWithIdenticalMessage`。
 
 - [x] **await WhenAny 的跨模式返回形态差异**
   - **来源**：批次 14 async 域去重（TaskAPI/await 探针）。
@@ -1687,33 +1692,42 @@ EOF
   - **处置（2026-12-13 批次 22 集合代理）**：VM 的 `SortBy` 按委托形参数量选择排序重载，双参数按比较器排序、单参数仍按选择器升序。
   - **证据**：`CollectionSemanticsCrossModeTests.SortBy_*` 三模式通过；Batch 22 test.md §8.48。
 
-- [ ] **切片赋值/删除与反向切片三模式差异**
+- [x] **切片赋值/删除与反向切片三模式差异**
   - **来源**：批次 15 集合域去重（SliceTests 保留）。
   - **现象**：切片赋值/删除在 `-f` 生效、`-il` 静默无操作、`-vm` 编译失败（不支持的赋值左侧 `SliceExpression`）；`text[14::-1]` 在 `-f` 完整反转、`-il`/`-vm` 为空；元组切片 ToStr 在 `-f`/`-vm` 为 `(…)`、`-il` 为 `[…]`。
   - **待办**：统一切片写与反向切片支持，统一元组切片格式。
   - **进展（2026-12-13）**：反向切片已统一——省略起点/终点时 IL/VM 按步长方向补默认边界（反向：末尾 → 开头之前，哨兵 -1 保留），`text[14::-1]`、`xs[::-1]`、`xs[4::-1]` 三模式一致；VM 顺带把步长 0 统一为 `INVALID_OPERATION_ERROR`。回归 `CollectionSemanticsCrossModeTests.ReverseSlice_WithOmittedBounds_MatchesInterpreterInAllModes`，见 test.md §8.51。
-  - **进展（2026-12-13 批次 23）**：切片赋值/删除已三模式统一——IL 的 `SetStatement` 与 VM 的赋值降级到共享 `SliceAssignmentRuntime.Assign`（Runtime/Execution），列表支持替换/插入/空右侧删除与省略边界，数组只允许等长替换，字符串不可写，步长非 1 报 `INVALID_OPERATION_ERROR`；探针 `/tmp/b23s/slice.old8` 三模式逐行一致，回归 `SliceAssignmentCrossModeTests`。元组切片 ToStr 格式仍待处理。
+  - **进展（2026-12-13 批次 23）**：切片赋值/删除已三模式统一——IL 的 `SetStatement` 与 VM 的赋值降级到共享 `SliceAssignmentRuntime.Assign`（Runtime/Execution），列表支持替换/插入/空右侧删除与省略边界，数组只允许等长替换，字符串不可写，步长非 1 报 `INVALID_OPERATION_ERROR`；探针 `/tmp/b23s/slice.old8` 三模式逐行一致，回归 `SliceAssignmentCrossModeTests`。
+  - **处置（2026-12-13 批次 23 收口）**：元组切片 ToStr 已统一——`CollectionHelper.Slice` 对 `ITuple` 切片后用 `CreateNativeTuple` 重建原生 ValueTuple，`VMValueFormatter` 对 `ITuple` 按 `(…)` 展开（字符串元素带引号）并在嵌套集合分支中识别原生元组。
+  - **证据**：`/tmp/b23c/tuple_slice.old8` 三模式逐行一致（`(2, 3)/(2, 3)/(1, 2)/[2, 3]/[2, 3]`）；回归 `TupleAndDictionaryCrossModeContractTests`。
 
-- [ ] **元组索引赋值/比较器排序/相等性与 `-> tuple` 返回差异**
+- [x] **元组索引赋值/比较器排序/相等性与 `-> tuple` 返回差异**
   - **来源**：批次 15 集合域去重（TupleTests 保留）。
   - **现象**：元组索引赋值在 `-f` 生效、`-vm` 报 `TYPE_ERROR` 无法对类型 Tuple 执行索引赋值、`-il` 生成无效程序；`Sort(comparator)` 被 VM 忽略；长度相同仅末元素不同的元组相等性仅在 `-il` 为 true；`-> tuple` 返回在 `-il` 报 `TYPE_ERROR` 期望 `ValueTuple\`2`。
   - **待办**：统一元组可变性、排序比较器、相等性与返回类型校验。
   - **进展**：元组索引赋值的 IL 无效程序已改为编译期 `INVALID_OPERATION_ERROR`，VM 维持 `TYPE_ERROR`；解释器仍允许写入元组，可变性统一留待 E4；排序比较器、相等性、`-> tuple` 返回未动。证据见 test.md §8.8。
+  - **进展（2026-12-13 批次 23）**：元组索引赋值已只读化，三模式统一 `TYPE_ERROR 无法对类型 Tuple 执行索引赋值`（解释器在索引赋值分支拒绝 `TupleLangValue`，IL 由 `INVALID_OPERATION_ERROR` 改 `TypeError`）；探针 `/tmp/b23tup/idx.old8` 三模式一致，回归 `E2ExecutionIntegrityRegressionsTests` 新增解释器用例并收紧 IL 断言。见 test.md §8.53。
+  - **处置（2026-12-13 批次 23 收口）**：`Sort(comparator)` 在 VM 走 `SortNative + BuildVmComparison` 后按比较器排序；元组相等性在 IL 改由 `ComparisonOpHelper.IsValueTupleType` 识别原生 `ValueTuple` 并调用 `IlValueBridge.ValuesEqual`（语言层逐元素递归比较），不再用 `ceq`；`-> tuple` 返回注解在 `TypeInferenceVisitor` 映射为 `typeof(object)`，不再按 `ValueTuple\`2` 校验。
+  - **证据**：`/tmp/b23t/t.old8` 三模式逐行一致（`[3, 2, 1];[1, 2, 3];[5, 2];1;9;`）；`/tmp/b23c/tuple_eq.old8` 三模式一致（`false/true/false/false/true/false`）；回归 `TupleCrossModeConsistencyTests` 与 `TupleAndDictionaryCrossModeContractTests`。
 
-- [ ] **单标识符字典 for-in 的 `pair[1]` 在 IL 越界**
+- [x] **单标识符字典 for-in 的 `pair[1]` 在 IL 越界**
   - **来源**：批次 15 集合域去重（VMDictionaryTests 保留）。
   - **现象**：`for pair in dict` 时 `pair[1]` 在 `-f`/`-vm` 得 30，`-il` 报 `INDEX_ERROR` 索引 1 超出范围 `[0, 0]`（探针 p06h）；双标识符与 `pair[0]` 一致。
   - **待办**：统一单标识符字典迭代的键值对形态。
+  - **处置（2026-12-13 批次 23）**：IL 的单标识符 for-in 迭代项改由 `ForInStatementRuntimeExtensions.Compiler` 构造 `ValueTuple<object, object>` 键值对（原先只包装键），字典与列表路径一致；普通与 async for-in 两处同步。
+  - **证据**：`/tmp/b23c/dict_pair.old8` 三模式逐行一致（`a 10 b 20 a 10 b 20`）；回归 `TupleAndDictionaryCrossModeContractTests`。
 
-- [ ] **IsInstanceOf 继承判断三模式不一致**
+- [x] **IsInstanceOf 继承判断三模式不一致**
   - **来源**：批次 16 反射/诊断域去重（VMReflectionTests 保留片段）。
   - **现象**：`IsInstanceOf(Dog(), "Animal")` 在 `-f` 为 false、`-il` 为 true、`-vm` 为 false；`Docs/API_REFERENCE.md` 要求精确类名匹配。
   - **待办**：统一为精确匹配语义，IL 不应返回 true。
+  - **处置（2026-12-13 批次 23）**：按 API_REFERENCE 定为精确类名匹配；`ReflectionHelper.IsInstanceOf` 对原生 CLR 对象只比较自身类型名，移除基类链与接口遍历。探针 `/tmp/b23r/isinstanceof.old8` 三模式均 `false/true/false`，回归 `ReflectionSemanticsCrossModeTests`。
 
-- [ ] **HasMember 对静态成员三模式不一致**
+- [x] **HasMember 对静态成员三模式不一致**
   - **来源**：批次 16 反射/诊断域去重（反射 API 用例）。
   - **现象**：静态 `count`/`increment` 的 `HasMember` 在 `-f` 为 false,false，`-il`/`-vm` 为 true,true。
   - **待办**：明确静态成员是否应被 HasMember 命中并统一三模式。
+  - **处置（2026-12-13 批次 23）**：裁决为「包含静态成员」（与 `GetMemberInfo` 的 `isStatic` 属性及 IL/VM 现状一致）；`ReflectionHelper.HasMember` 与解释器 `HasMemberFunction` 增加静态成员判断，`ClassMetadata` 新增 `StaticMemberNames`，`TypeTemplate` 递归（含父类）收集静态字段/方法名。探针 `/tmp/b23r/hasmember*.old8` 三模式均 `true,true,true,true,false` 且继承静态成员为 true，回归 `ReflectionSemanticsCrossModeTests`。
 
 - [x] **GetMemberInfo 对实例在 IL 报「对象不是类实例」**
   - **来源**：批次 16 反射/诊断域去重（既有 known defect `API-GLB-011-N1`，本批扩展字段探针）。

@@ -312,7 +312,11 @@ public partial class TypeInferenceVisitor
                 "array" => typeof(object[]),
                 "dict" => typeof(Dictionary<object, object>),
                 "dictionary" => typeof(Dictionary<object, object>),
-                "tuple" => typeof(ValueTuple<object, object>),
+                // `tuple` 注解不携带元素类型与元数，任何固定的 ValueTuple`N 都会与
+                // 其它元数的返回值/实参不兼容（此前固定为 ValueTuple<object, object>，
+                // 导致 `-> tuple` 返回三元组时报「找不到元组字段 Item3」）。按 `object`
+                // 承载，索引/成员调用走运行期 ITuple 分派。
+                "tuple" => typeof(object),
                 "cancellationtoken" => typeof(CancellationToken),
                 "cancellationtokensource" => typeof(CancellationTokenSource),
                 "object" => typeof(object),
@@ -1118,6 +1122,16 @@ return typeof(object);
                 // 推断若仍报 void，语句丢弃就不会 pop，求值栈残留一个值。
                 return returnType == typeof(void) ? typeof(VoidLangValue) : returnType;
             }
+        }
+
+        // 命名实参的调用由编译器重建为解释器 Instance 执行（参数按名重排、默认值填充都在运行期完成），
+        // 生成的方法返回 object。这里若按位置实参数量推导委托返回类型，调用点会按 int/double
+        // 再装箱一次，把已装箱的返回值当成新对象，得到错误数值。
+        // 局部委托（lambda 赋值）的返回类型已在上面的 LocalDelegateReturnTypes 分支得到，
+        // 走不到这里，因此命名实参调用统一按 object（或已知类类型）推断。
+        if (node.NamedArgs is { Count: > 0 })
+        {
+            return local.ClassVar.GetValueOrDefault(node.Id.IdName) ?? typeof(object);
         }
 
         // 尝试使用函数名+参数类型查找（支持重载）
