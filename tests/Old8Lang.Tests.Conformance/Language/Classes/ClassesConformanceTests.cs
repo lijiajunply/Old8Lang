@@ -575,6 +575,174 @@ public class ClassesConformanceTests
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "0,1,2,3,1,green\n")
         },
+        new ConformanceCase
+        {
+            CaseId = "SYN-OOP-001-N3",
+            FeatureIds = ["SYN-OOP-001"],
+            ScenarioIds = ["SYN-OOP-001:normal", "SYN-OOP-001:public_private_static"],
+            ScenarioKind = ScenarioKind.Normal,
+            // private static 字段可被同类静态方法读写，且被所有实例共享。
+            SourceCode = """
+                class Counter {
+                    private static count <- 0
+
+                    public static func inc() -> int {
+                        Counter.count <- Counter.count + 1
+                        return Counter.count
+                    }
+                }
+
+                PrintLine(Counter.inc().ToStr() + "," + Counter.inc().ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "1,2\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-OOP-001-N4",
+            FeatureIds = ["SYN-OOP-001"],
+            ScenarioIds = ["SYN-OOP-001:normal"],
+            ScenarioKind = ScenarioKind.SideEffect,
+            // 字段自增写回当前实例：不同实例的字段互不串值。
+            SourceCode = """
+                class F {
+                    calls <- 0
+                    func bump() -> int {
+                        calls <- calls + 1
+                        return calls
+                    }
+                }
+
+                f <- F()
+                g <- F()
+                r1 <- f.bump()
+                r2 <- g.bump()
+                PrintLine(r1.ToStr() + "," + f.calls.ToStr() + "|" + r2.ToStr() + "," + g.calls.ToStr() + "|" + f.calls.ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "1,1|1,1|1\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-OOP-001-N5",
+            FeatureIds = ["SYN-OOP-001"],
+            ScenarioIds = ["SYN-OOP-001:normal"],
+            ScenarioKind = ScenarioKind.Normal,
+            // 形参遮蔽同名字段时按形参处理，不触发字段注解校验，字段值保持不变。
+            SourceCode = """
+                class C {
+                    public x:int <- 5
+
+                    func foo(x: object) -> string {
+                        x <- null
+                        return x ?? "ok"
+                    }
+
+                    func run() -> string {
+                        f <- (x: object) -> {
+                            x <- null
+                            return x ?? "ok"
+                        }
+                        return f("hi")
+                    }
+                }
+
+                class D {
+                    public x:int <- 5
+                    func init(x: object) {
+                        x <- null
+                    }
+                }
+
+                c <- C()
+                r1 <- c.foo("hi")
+                r2 <- c.run()
+                d <- D("hi")
+                PrintLine(r1 + "," + c.x.ToStr() + "|" + r2 + "," + d.x.ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "ok,5|ok,5\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-OOP-005-N3",
+            FeatureIds = ["SYN-OOP-005"],
+            ScenarioIds = ["SYN-OOP-005:normal"],
+            ScenarioKind = ScenarioKind.Normal,
+            // 泛型类持有可调用函数字段，方法内通过字段调用与属性式调用都可用。
+            SourceCode = """
+                class ValidatedBox<T> {
+                    private value: T
+                    public validator: object
+
+                    func init(v: T, fn: object) -> void {
+                        this.value <- v
+                        this.validator <- fn
+                    }
+
+                    func isValid() -> bool {
+                        return this.validator(this.value)
+                    }
+
+                    func check(x: T) -> bool {
+                        return this.validator(x)
+                    }
+                }
+
+                box <- ValidatedBox<int>(10, (n: int) -> n > 0)
+                PrintLine(box.isValid().ToStr() + "," + box.check(5).ToStr() + "," + (!box.check(-3)).ToStr() + "," + box.validator(42).ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "true,true,true,true\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-OOP-007-N4",
+            FeatureIds = ["SYN-OOP-007"],
+            ScenarioIds = ["SYN-OOP-007:enum_as_function_argument", "SYN-OOP-007:enum_tostr_and_cast", "SYN-OOP-007:enum_in_switch", "SYN-OOP-007:enum_boundary_values", "SYN-OOP-007:enum_cast_arithmetic"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                enum Status {
+                    Active <- 1,
+                    Inactive <- 0
+                }
+                enum Empty {
+                }
+                enum Single {
+                    Only <- 42
+                }
+                enum Signed {
+                    Neg <- -5
+                }
+                enum Big {
+                    Huge <- 1000000
+                }
+                status <- Status.Active
+                func getStatusName(level) -> string {
+                    if level == 0 {
+                        return "INACTIVE"
+                    } elif level == 1 {
+                        return "ACTIVE"
+                    }
+                    return "UNKNOWN"
+                }
+                name <- getStatusName(status)
+                statusStr <- status.ToStr()
+                statusDouble <- status as double
+                value <- Status.Active
+                value <- 100
+                branch <- ""
+                switch status {
+                    case Status.Inactive {
+                        branch <- "inactive"
+                    }
+                    case Status.Active {
+                        branch <- "active"
+                    }
+                }
+                sum <- (Status.Active as int) + (Status.Active as int)
+                product <- (Status.Active as int) * 3
+                PrintLine($"{status},{name},{statusStr},{statusDouble},{value},{branch},{Single.Only},{Signed.Neg},{Big.Huge},{sum},{product}")
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "1,ACTIVE,1,1,100,active,42,-5,1000000,2,3\n")
+        },
     ];
 
     public static IEnumerable<object[]> CaseData() => ConformanceHarness.CaseRows(Cases);

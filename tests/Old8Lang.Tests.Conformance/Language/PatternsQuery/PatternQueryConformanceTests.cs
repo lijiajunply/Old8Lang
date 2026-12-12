@@ -591,6 +591,40 @@ public class PatternQueryConformanceTests
                     differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
             }
         },
+        new ConformanceCase
+        {
+            CaseId = "SYN-PAT-002-N3",
+            FeatureIds = ["SYN-PAT-002"],
+            ScenarioIds = ["SYN-PAT-002:normal", "SYN-PAT-002:nested_patterns"],
+            ScenarioKind = ScenarioKind.Normal,
+            // 三元与四元元组解构匹配：逐位绑定、字面量匹配与通配符在各模式一致。
+            SourceCode = """
+                r3 <- match (1, 2, 3) {
+                    case (x, y, z) -> x + y * 10 + z * 100
+                    case _ -> -1
+                }
+                r4 <- match (10, 20, 30, 40) {
+                    case (10, a, _, b) -> a + b
+                    case _ -> -1
+                }
+                PrintLine(r3.ToStr() + "," + r4.ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "321,60\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-PAT-003-N3",
+            FeatureIds = ["SYN-PAT-003"],
+            ScenarioIds = ["SYN-PAT-003:normal", "SYN-PAT-003:nested_comprehension"],
+            ScenarioKind = ScenarioKind.Normal,
+            // 嵌套推导式保留二维结构，推导式作为调用实参时长度正确。
+            SourceCode = """
+                r <- [[y for y in [1, 2]] for x in [1, 2]]
+                n <- [x + 1 for x in [1, 2, 3]].Length
+                PrintLine(r.Length.ToStr() + "," + r[0].Length.ToStr() + "," + r[0][0].ToStr() + "," + r[0][1].ToStr() + "," + r[1][0].ToStr() + "," + r[1][1].ToStr() + "|" + n.ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "2,2,1,2,1,2|3\n")
+        },
     ];
 
     public static IEnumerable<object[]> CaseData() => ConformanceHarness.CaseRows(Cases);

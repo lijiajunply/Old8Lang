@@ -4,19 +4,19 @@
     "syntaxCatalog": "syntax-catalog.json",
     "apiCatalog": "api-catalog.json",
     "inventory": "TestResults/conformance-inventory.json",
-    "inventoryRunId": "20261212T085449Z-8383bd58",
-    "catalogVersion": "aef64694bf4d47a6"
+    "inventoryRunId": "20261212T091232Z-18506442",
+    "catalogVersion": "9a5a82eb1c08e802"
   },
   "summary": {
     "entries": 848,
     "declarationEntries": 105,
-    "executableCases": 489,
+    "executableCases": 530,
     "applicableScenarios": 3060,
     "coveredScenarios": 2656,
     "declaredScenarios": 404,
     "excludedDimensions": 402,
     "uncoveredScenarios": 0,
-    "extraScenarios": 124,
+    "extraScenarios": 181,
     "mappingRate": 0.868
   },
   "caseIndex": {
@@ -892,6 +892,63 @@
       ],
       "scenarioIds": [
         "API-GLB-114:normal"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "API-GLB-021-N1": {
+      "caseId": "API-GLB-021-N1",
+      "suite": "Old8Lang.Tests.Conformance.Api.ApiGlobalFunctionsConformanceTests",
+      "entryIds": [
+        "API-GLB-030",
+        "API-GLB-031"
+      ],
+      "scenarioIds": [
+        "API-GLB-030:normal",
+        "API-GLB-031:normal"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "API-GLB-022-N1": {
+      "caseId": "API-GLB-022-N1",
+      "suite": "Old8Lang.Tests.Conformance.Api.ApiGlobalFunctionsConformanceTests",
+      "entryIds": [
+        "API-GLB-095",
+        "API-GLB-097",
+        "API-GLB-098",
+        "API-GLB-099",
+        "API-GLB-100",
+        "API-GLB-101",
+        "API-GLB-102",
+        "API-GLB-103",
+        "API-INS-275",
+        "API-INS-276",
+        "API-INS-279",
+        "API-INS-280",
+        "API-INS-281"
+      ],
+      "scenarioIds": [
+        "API-GLB-095:normal",
+        "API-GLB-097:normal",
+        "API-GLB-098:normal",
+        "API-GLB-099:normal",
+        "API-GLB-100:normal",
+        "API-GLB-101:normal",
+        "API-GLB-102:normal",
+        "API-GLB-103:normal"
       ],
       "modes": [
         "Interpreter",
@@ -4318,6 +4375,28 @@
       "policy": "FullRegression",
       "environmentDependencies": []
     },
+    "API-LCK-006-N1": {
+      "caseId": "API-LCK-006-N1",
+      "suite": "Old8Lang.Tests.Conformance.Api.ApiValueInstancesConformanceTests",
+      "entryIds": [
+        "API-LCK-001",
+        "API-LCK-004",
+        "API-LCK-005"
+      ],
+      "scenarioIds": [
+        "API-LCK-001:normal",
+        "API-LCK-004:normal",
+        "API-LCK-005:normal"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
     "API-MOD-COLOR001-N1": {
       "caseId": "API-MOD-COLOR001-N1",
       "suite": "Old8Lang.Tests.Conformance.Api.ApiColorfulTerminalModuleConformanceTests",
@@ -7240,6 +7319,47 @@
       "policy": "FullRegression",
       "environmentDependencies": []
     },
+    "API-STC-ASSERT006-N1": {
+      "caseId": "API-STC-ASSERT006-N1",
+      "suite": "Old8Lang.Tests.Conformance.Api.ApiAssertStaticClassConformanceTests",
+      "entryIds": [
+        "API-STC-015",
+        "API-STC-016",
+        "API-STC-017",
+        "API-STC-018",
+        "API-STC-019",
+        "API-STC-020",
+        "API-STC-021",
+        "API-STC-022",
+        "API-STC-023",
+        "API-STC-024",
+        "API-STC-025",
+        "API-STC-026",
+        "API-STC-027",
+        "API-STC-028",
+        "API-STC-029",
+        "API-STC-030",
+        "API-STC-031",
+        "API-STC-032",
+        "API-STC-033",
+        "API-STC-034",
+        "API-STC-035",
+        "API-STC-036",
+        "API-STC-037",
+        "API-STC-038"
+      ],
+      "scenarioIds": [
+        "API-STC-015:error_behavior"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
     "API-STC-MOCK001-N1": {
       "caseId": "API-STC-MOCK001-N1",
       "suite": "Old8Lang.Tests.Conformance.Api.ApiMockStaticClassConformanceTests",
@@ -9015,6 +9135,24 @@
       "policy": "FullRegression",
       "environmentDependencies": []
     },
+    "SYN-COL-003-E2": {
+      "caseId": "SYN-COL-003-E2",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.CollectionsConformanceTests",
+      "entryIds": [
+        "SYN-COL-003"
+      ],
+      "scenarioIds": [
+        "SYN-COL-003:zero_step_negative"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
     "SYN-COL-003-N1": {
       "caseId": "SYN-COL-003-N1",
       "suite": "Old8Lang.Tests.Conformance.Syntax.CollectionsConformanceTests",
@@ -9061,6 +9199,25 @@
       ],
       "scenarioIds": [
         "SYN-COL-003:inclusive_exclusive_endpoints",
+        "SYN-COL-003:char_range"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-COL-003-N4": {
+      "caseId": "SYN-COL-003-N4",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.CollectionsConformanceTests",
+      "entryIds": [
+        "SYN-COL-003"
+      ],
+      "scenarioIds": [
+        "SYN-COL-003:step_positive_negative",
         "SYN-COL-003:char_range"
       ],
       "modes": [
@@ -9500,6 +9657,42 @@
       "policy": "FullRegression",
       "environmentDependencies": []
     },
+    "SYN-CTL-002-E4": {
+      "caseId": "SYN-CTL-002-E4",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.ControlFlowConformanceTests",
+      "entryIds": [
+        "SYN-CTL-002"
+      ],
+      "scenarioIds": [
+        "SYN-CTL-002:del_clears_annotation"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-CTL-002-E5": {
+      "caseId": "SYN-CTL-002-E5",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.ControlFlowConformanceTests",
+      "entryIds": [
+        "SYN-CTL-002"
+      ],
+      "scenarioIds": [
+        "SYN-CTL-002:del_clears_annotation"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
     "SYN-CTL-002-N1": {
       "caseId": "SYN-CTL-002-N1",
       "suite": "Old8Lang.Tests.Conformance.Syntax.ControlFlowConformanceTests",
@@ -9539,6 +9732,43 @@
     },
     "SYN-CTL-002-N3": {
       "caseId": "SYN-CTL-002-N3",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.ControlFlowConformanceTests",
+      "entryIds": [
+        "SYN-CTL-002"
+      ],
+      "scenarioIds": [
+        "SYN-CTL-002:del_clears_annotation"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-CTL-002-N4": {
+      "caseId": "SYN-CTL-002-N4",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.ControlFlowConformanceTests",
+      "entryIds": [
+        "SYN-CTL-002"
+      ],
+      "scenarioIds": [
+        "SYN-CTL-002:del_and_rebind",
+        "SYN-CTL-002:del_clears_annotation"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-CTL-002-N5": {
+      "caseId": "SYN-CTL-002-N5",
       "suite": "Old8Lang.Tests.Conformance.Syntax.ControlFlowConformanceTests",
       "entryIds": [
         "SYN-CTL-002"
@@ -9613,6 +9843,45 @@
       "policy": "FullRegression",
       "environmentDependencies": []
     },
+    "SYN-CTL-003-N4": {
+      "caseId": "SYN-CTL-003-N4",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.ControlFlowConformanceTests",
+      "entryIds": [
+        "SYN-CTL-003"
+      ],
+      "scenarioIds": [
+        "SYN-CTL-003:elif_chain",
+        "SYN-CTL-003:if_expression",
+        "SYN-CTL-003:function_and_array_conditions",
+        "SYN-CTL-003:logical_operators"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-CTL-004-E1": {
+      "caseId": "SYN-CTL-004-E1",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.ControlFlowConformanceTests",
+      "entryIds": [
+        "SYN-CTL-004"
+      ],
+      "scenarioIds": [
+        "SYN-CTL-004:loop_variable_not_visible_after_loop"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
     "SYN-CTL-004-N1": {
       "caseId": "SYN-CTL-004-N1",
       "suite": "Old8Lang.Tests.Conformance.Syntax.ControlFlowConformanceTests",
@@ -9659,6 +9928,66 @@
       ],
       "scenarioIds": [
         "SYN-CTL-004:break_continue_return"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-CTL-004-N4": {
+      "caseId": "SYN-CTL-004-N4",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.ControlFlowConformanceTests",
+      "entryIds": [
+        "SYN-CTL-004"
+      ],
+      "scenarioIds": [
+        "SYN-CTL-004:step_form",
+        "SYN-CTL-004:while_compound_condition",
+        "SYN-CTL-004:for_in_break",
+        "SYN-CTL-004:infinite_loop_break",
+        "SYN-CTL-004:factorial",
+        "SYN-CTL-004:multiple_breaks",
+        "SYN-CTL-004:string_build"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-CTL-004-N5": {
+      "caseId": "SYN-CTL-004-N5",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.ControlFlowConformanceTests",
+      "entryIds": [
+        "SYN-CTL-004"
+      ],
+      "scenarioIds": [
+        "SYN-CTL-004:matrix_multiplication"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-CTL-004-N6": {
+      "caseId": "SYN-CTL-004-N6",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.ControlFlowConformanceTests",
+      "entryIds": [
+        "SYN-CTL-004"
+      ],
+      "scenarioIds": [
+        "SYN-CTL-004:nested_same_variable_scope"
       ],
       "modes": [
         "Interpreter",
@@ -9767,6 +10096,52 @@
       "policy": "FullRegression",
       "environmentDependencies": []
     },
+    "SYN-CTL-006-N3": {
+      "caseId": "SYN-CTL-006-N3",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.ControlFlowConformanceTests",
+      "entryIds": [
+        "SYN-CTL-006"
+      ],
+      "scenarioIds": [
+        "SYN-CTL-006:boolean_subject",
+        "SYN-CTL-006:double_subject",
+        "SYN-CTL-006:char_subject",
+        "SYN-CTL-006:empty_switch",
+        "SYN-CTL-006:duplicate_case_first_wins",
+        "SYN-CTL-006:expression_subject",
+        "SYN-CTL-006:function_call_subject"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-CTL-006-N4": {
+      "caseId": "SYN-CTL-006-N4",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.ControlFlowConformanceTests",
+      "entryIds": [
+        "SYN-CTL-006"
+      ],
+      "scenarioIds": [
+        "SYN-CTL-006:return_inside_case",
+        "SYN-CTL-006:empty_case_block",
+        "SYN-CTL-006:case_null",
+        "SYN-CTL-006:exception_propagation",
+        "SYN-CTL-006:defer_with_return"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
     "SYN-CTL-007-N1": {
       "caseId": "SYN-CTL-007-N1",
       "suite": "Old8Lang.Tests.Conformance.Syntax.ControlFlowConformanceTests",
@@ -9777,6 +10152,45 @@
         "SYN-CTL-007:normal",
         "SYN-CTL-007:nested_loop_targeting",
         "SYN-CTL-007:void_vs_value_return"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-CTL-007-N2": {
+      "caseId": "SYN-CTL-007-N2",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.ControlFlowConformanceTests",
+      "entryIds": [
+        "SYN-CTL-007"
+      ],
+      "scenarioIds": [
+        "SYN-CTL-007:return_exits_function_not_loop",
+        "SYN-CTL-007:return_vs_break_continue_precedence",
+        "SYN-CTL-007:nested_continue"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-CTL-007-N3": {
+      "caseId": "SYN-CTL-007-N3",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.ControlFlowConformanceTests",
+      "entryIds": [
+        "SYN-CTL-007"
+      ],
+      "scenarioIds": [
+        "SYN-CTL-007:break_inside_switch_in_loop",
+        "SYN-CTL-007:continue_inside_switch_in_loop"
       ],
       "modes": [
         "Interpreter",
@@ -9937,6 +10351,49 @@
       "policy": "FullRegression",
       "environmentDependencies": []
     },
+    "SYN-ERR-002-N3": {
+      "caseId": "SYN-ERR-002-N3",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.ExceptionsAsyncConformanceTests",
+      "entryIds": [
+        "SYN-ERR-002"
+      ],
+      "scenarioIds": [
+        "SYN-ERR-002:using_without_binding",
+        "SYN-ERR-002:return_inside_using",
+        "SYN-ERR-002:atomic_int_return",
+        "SYN-ERR-002:exception_releases_resource"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-ERR-002-N4": {
+      "caseId": "SYN-ERR-002-N4",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.ExceptionsAsyncConformanceTests",
+      "entryIds": [
+        "SYN-ERR-002"
+      ],
+      "scenarioIds": [
+        "SYN-ERR-002:mutex_labels",
+        "SYN-ERR-002:channel_existing_variable",
+        "SYN-ERR-002:readwrite_lock",
+        "SYN-ERR-002:latch_barrier_cancellation",
+        "SYN-ERR-002:nested_semaphore_channel_mutex_dispose_order"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
     "SYN-ERR-003-N1": {
       "caseId": "SYN-ERR-003-N1",
       "suite": "Old8Lang.Tests.Conformance.Syntax.ExceptionsAsyncConformanceTests",
@@ -9948,6 +10405,27 @@
         "SYN-ERR-003:lifo_order",
         "SYN-ERR-003:runs_on_return_and_throw",
         "SYN-ERR-003:block_and_single_stmt"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-ERR-003-N2": {
+      "caseId": "SYN-ERR-003-N2",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.ExceptionsAsyncConformanceTests",
+      "entryIds": [
+        "SYN-ERR-003"
+      ],
+      "scenarioIds": [
+        "SYN-ERR-003:sees_latest_local_value",
+        "SYN-ERR-003:function_call_defer",
+        "SYN-ERR-003:using_and_defer_order",
+        "SYN-ERR-003:nested_function_defer_order"
       ],
       "modes": [
         "Interpreter",
@@ -10067,6 +10545,25 @@
       "policy": "FullRegression",
       "environmentDependencies": []
     },
+    "SYN-ERR-004-N7": {
+      "caseId": "SYN-ERR-004-N7",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.ExceptionsAsyncConformanceTests",
+      "entryIds": [
+        "SYN-ERR-004"
+      ],
+      "scenarioIds": [
+        "SYN-ERR-004:sync_and_async_completion",
+        "SYN-ERR-004:closure_capture_across_await"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
     "SYN-ERR-005-N1": {
       "caseId": "SYN-ERR-005-N1",
       "suite": "Old8Lang.Tests.Conformance.Syntax.ExceptionsAsyncConformanceTests",
@@ -10162,6 +10659,32 @@
       "policy": "FullRegression",
       "environmentDependencies": []
     },
+    "SYN-ERR-006-N3": {
+      "caseId": "SYN-ERR-006-N3",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.ExceptionsAsyncConformanceTests",
+      "entryIds": [
+        "SYN-ERR-006"
+      ],
+      "scenarioIds": [
+        "SYN-ERR-006:receive_ready_channel",
+        "SYN-ERR-006:multiple_receive_first_ready",
+        "SYN-ERR-006:send_in_loop",
+        "SYN-ERR-006:case_block_for_loop",
+        "SYN-ERR-006:dictionary_send",
+        "SYN-ERR-006:exception_in_case",
+        "SYN-ERR-006:empty_case_block",
+        "SYN-ERR-006:switch_in_case",
+        "SYN-ERR-006:return_in_case"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
     "SYN-FN-001-E1": {
       "caseId": "SYN-FN-001-E1",
       "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
@@ -10230,6 +10753,43 @@
         "SYN-FN-001:normal",
         "SYN-FN-001:named_and_default_args",
         "SYN-FN-001:params_varargs"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-FN-001-N3": {
+      "caseId": "SYN-FN-001-N3",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
+      "entryIds": [
+        "SYN-FN-001"
+      ],
+      "scenarioIds": [
+        "SYN-FN-001:normal",
+        "SYN-FN-001:named_and_default_args"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-FN-001-N4": {
+      "caseId": "SYN-FN-001-N4",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
+      "entryIds": [
+        "SYN-FN-001"
+      ],
+      "scenarioIds": [
+        "SYN-FN-001:normal"
       ],
       "modes": [
         "Interpreter",
@@ -10334,6 +10894,25 @@
       "policy": "FullRegression",
       "environmentDependencies": []
     },
+    "SYN-FN-002-N5": {
+      "caseId": "SYN-FN-002-N5",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
+      "entryIds": [
+        "SYN-FN-002"
+      ],
+      "scenarioIds": [
+        "SYN-FN-002:normal",
+        "SYN-FN-002:higher_order_pass_return"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
     "SYN-FN-003-CAPTURE-REGRESSION": {
       "caseId": "SYN-FN-003-CAPTURE-REGRESSION",
       "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
@@ -10362,6 +10941,25 @@
         "SYN-FN-003:normal",
         "SYN-FN-003:read_capture",
         "SYN-FN-003:param_capture"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-FN-003-N10": {
+      "caseId": "SYN-FN-003-N10",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
+      "entryIds": [
+        "SYN-FN-003"
+      ],
+      "scenarioIds": [
+        "SYN-FN-003:param_capture",
+        "SYN-FN-003:nested_closure_isolation"
       ],
       "modes": [
         "Interpreter",
@@ -10666,6 +11264,25 @@
       "scenarioIds": [
         "SYN-FN-005:normal",
         "SYN-FN-005:explicit_type_args",
+        "SYN-FN-005:inferred_type_args"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-FN-005-N6": {
+      "caseId": "SYN-FN-005-N6",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
+      "entryIds": [
+        "SYN-FN-005"
+      ],
+      "scenarioIds": [
+        "SYN-FN-005:normal",
         "SYN-FN-005:inferred_type_args"
       ],
       "modes": [
@@ -11525,6 +12142,60 @@
       "policy": "FullRegression",
       "environmentDependencies": []
     },
+    "SYN-MOD-005-E3": {
+      "caseId": "SYN-MOD-005-E3",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.ModulesTypesConformanceTests",
+      "entryIds": [
+        "SYN-MOD-005"
+      ],
+      "scenarioIds": [
+        "SYN-MOD-005:type_mismatch_negative"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-MOD-005-E4": {
+      "caseId": "SYN-MOD-005-E4",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.ModulesTypesConformanceTests",
+      "entryIds": [
+        "SYN-MOD-005"
+      ],
+      "scenarioIds": [
+        "SYN-MOD-005:type_mismatch_negative"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-MOD-005-E5": {
+      "caseId": "SYN-MOD-005-E5",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.ModulesTypesConformanceTests",
+      "entryIds": [
+        "SYN-MOD-005"
+      ],
+      "scenarioIds": [
+        "SYN-MOD-005:type_mismatch_negative"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
     "SYN-MOD-005-N1": {
       "caseId": "SYN-MOD-005-N1",
       "suite": "Old8Lang.Tests.Conformance.Syntax.ModulesTypesConformanceTests",
@@ -11593,6 +12264,25 @@
       "scenarioIds": [
         "SYN-MOD-005:normal",
         "SYN-MOD-005:generic_collection_element_check"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-MOD-005-N5": {
+      "caseId": "SYN-MOD-005-N5",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.ModulesTypesConformanceTests",
+      "entryIds": [
+        "SYN-MOD-005"
+      ],
+      "scenarioIds": [
+        "SYN-MOD-005:normal",
+        "SYN-MOD-005:nullable_value_and_ref_null_contract"
       ],
       "modes": [
         "Interpreter",
@@ -11771,6 +12461,61 @@
       "policy": "FullRegression",
       "environmentDependencies": []
     },
+    "SYN-OOP-001-N3": {
+      "caseId": "SYN-OOP-001-N3",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.ClassesConformanceTests",
+      "entryIds": [
+        "SYN-OOP-001"
+      ],
+      "scenarioIds": [
+        "SYN-OOP-001:normal",
+        "SYN-OOP-001:public_private_static"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-OOP-001-N4": {
+      "caseId": "SYN-OOP-001-N4",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.ClassesConformanceTests",
+      "entryIds": [
+        "SYN-OOP-001"
+      ],
+      "scenarioIds": [
+        "SYN-OOP-001:normal"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-OOP-001-N5": {
+      "caseId": "SYN-OOP-001-N5",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.ClassesConformanceTests",
+      "entryIds": [
+        "SYN-OOP-001"
+      ],
+      "scenarioIds": [
+        "SYN-OOP-001:normal"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
     "SYN-OOP-002-N1": {
       "caseId": "SYN-OOP-002-N1",
       "suite": "Old8Lang.Tests.Conformance.Syntax.ClassesConformanceTests",
@@ -11924,6 +12669,24 @@
       "policy": "FullRegression",
       "environmentDependencies": []
     },
+    "SYN-OOP-005-N3": {
+      "caseId": "SYN-OOP-005-N3",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.ClassesConformanceTests",
+      "entryIds": [
+        "SYN-OOP-005"
+      ],
+      "scenarioIds": [
+        "SYN-OOP-005:normal"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
     "SYN-OOP-006-N1": {
       "caseId": "SYN-OOP-006-N1",
       "suite": "Old8Lang.Tests.Conformance.Syntax.ClassesConformanceTests",
@@ -12030,6 +12793,28 @@
       "scenarioIds": [
         "SYN-OOP-007:normal",
         "SYN-OOP-007:auto_and_explicit_values"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-OOP-007-N4": {
+      "caseId": "SYN-OOP-007-N4",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.ClassesConformanceTests",
+      "entryIds": [
+        "SYN-OOP-007"
+      ],
+      "scenarioIds": [
+        "SYN-OOP-007:enum_as_function_argument",
+        "SYN-OOP-007:enum_tostr_and_cast",
+        "SYN-OOP-007:enum_in_switch",
+        "SYN-OOP-007:enum_boundary_values",
+        "SYN-OOP-007:enum_cast_arithmetic"
       ],
       "modes": [
         "Interpreter",
@@ -12564,6 +13349,25 @@
       "policy": "FullRegression",
       "environmentDependencies": []
     },
+    "SYN-OP-006-N3": {
+      "caseId": "SYN-OP-006-N3",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.OperatorsConformanceTests",
+      "entryIds": [
+        "SYN-OP-006"
+      ],
+      "scenarioIds": [
+        "SYN-OP-006:normal",
+        "SYN-OP-006:nullable_value_type"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
     "SYN-OP-006-S1": {
       "caseId": "SYN-OP-006-S1",
       "suite": "Old8Lang.Tests.Conformance.Syntax.OperatorsConformanceTests",
@@ -13020,6 +13824,25 @@
       "policy": "FullRegression",
       "environmentDependencies": []
     },
+    "SYN-PAT-002-N3": {
+      "caseId": "SYN-PAT-002-N3",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.PatternQueryConformanceTests",
+      "entryIds": [
+        "SYN-PAT-002"
+      ],
+      "scenarioIds": [
+        "SYN-PAT-002:normal",
+        "SYN-PAT-002:nested_patterns"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
     "SYN-PAT-003-N1": {
       "caseId": "SYN-PAT-003-N1",
       "suite": "Old8Lang.Tests.Conformance.Syntax.PatternQueryConformanceTests",
@@ -13050,6 +13873,25 @@
       ],
       "scenarioIds": [
         "SYN-PAT-003:normal"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-PAT-003-N3": {
+      "caseId": "SYN-PAT-003-N3",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.PatternQueryConformanceTests",
+      "entryIds": [
+        "SYN-PAT-003"
+      ],
+      "scenarioIds": [
+        "SYN-PAT-003:normal",
+        "SYN-PAT-003:nested_comprehension"
       ],
       "modes": [
         "Interpreter",
@@ -15716,7 +16558,8 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
-            "SYN-OP-006-N2"
+            "SYN-OP-006-N2",
+            "SYN-OP-006-N3"
           ]
         },
         {
@@ -15761,6 +16604,7 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
+            "SYN-OP-006-N3",
             "SYN-OP-006-Y1"
           ]
         },
@@ -15817,6 +16661,20 @@
           "caseId": "SYN-OP-006-N2",
           "scenarioIds": [
             "SYN-OP-006:normal"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-OP-006-N3",
+          "scenarioIds": [
+            "SYN-OP-006:normal",
+            "SYN-OP-006:nullable_value_type"
           ],
           "modes": [
             "Interpreter",
@@ -16737,7 +17595,8 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
-            "SYN-COL-003-N1"
+            "SYN-COL-003-N1",
+            "SYN-COL-003-N4"
           ]
         },
         {
@@ -16747,7 +17606,8 @@
           "reason": null,
           "caseIds": [
             "SYN-COL-003-N1",
-            "SYN-COL-003-N3"
+            "SYN-COL-003-N3",
+            "SYN-COL-003-N4"
           ]
         },
         {
@@ -16765,7 +17625,8 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
-            "SYN-COL-003-E1"
+            "SYN-COL-003-E1",
+            "SYN-COL-003-E2"
           ]
         }
       ],
@@ -16786,6 +17647,19 @@
         },
         {
           "caseId": "SYN-COL-003-E1",
+          "scenarioIds": [
+            "SYN-COL-003:zero_step_negative"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-COL-003-E2",
           "scenarioIds": [
             "SYN-COL-003:zero_step_negative"
           ],
@@ -16829,6 +17703,20 @@
           "caseId": "SYN-COL-003-N3",
           "scenarioIds": [
             "SYN-COL-003:inclusive_exclusive_endpoints",
+            "SYN-COL-003:char_range"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-COL-003-N4",
+          "scenarioIds": [
+            "SYN-COL-003:step_positive_negative",
             "SYN-COL-003:char_range"
           ],
           "modes": [
@@ -17607,7 +18495,8 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
-            "SYN-CTL-002-N1"
+            "SYN-CTL-002-N1",
+            "SYN-CTL-002-N4"
           ]
         },
         {
@@ -17616,7 +18505,11 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
-            "SYN-CTL-002-N3"
+            "SYN-CTL-002-E4",
+            "SYN-CTL-002-E5",
+            "SYN-CTL-002-N3",
+            "SYN-CTL-002-N4",
+            "SYN-CTL-002-N5"
           ]
         },
         {
@@ -17689,6 +18582,32 @@
           "policy": "FullRegression"
         },
         {
+          "caseId": "SYN-CTL-002-E4",
+          "scenarioIds": [
+            "SYN-CTL-002:del_clears_annotation"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-CTL-002-E5",
+          "scenarioIds": [
+            "SYN-CTL-002:del_clears_annotation"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
           "caseId": "SYN-CTL-002-N1",
           "scenarioIds": [
             "SYN-CTL-002:normal",
@@ -17717,6 +18636,33 @@
         },
         {
           "caseId": "SYN-CTL-002-N3",
+          "scenarioIds": [
+            "SYN-CTL-002:del_clears_annotation"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-CTL-002-N4",
+          "scenarioIds": [
+            "SYN-CTL-002:del_and_rebind",
+            "SYN-CTL-002:del_clears_annotation"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-CTL-002-N5",
           "scenarioIds": [
             "SYN-CTL-002:del_clears_annotation"
           ],
@@ -17772,7 +18718,8 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
-            "SYN-CTL-003-N1"
+            "SYN-CTL-003-N1",
+            "SYN-CTL-003-N4"
           ]
         },
         {
@@ -17807,6 +18754,33 @@
           "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
           "caseIds": [
             "SYN-CTL-003-N3"
+          ]
+        },
+        {
+          "id": "SYN-CTL-003:function_and_array_conditions",
+          "dimension": "function_and_array_conditions",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-CTL-003-N4"
+          ]
+        },
+        {
+          "id": "SYN-CTL-003:if_expression",
+          "dimension": "if_expression",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-CTL-003-N4"
+          ]
+        },
+        {
+          "id": "SYN-CTL-003:logical_operators",
+          "dimension": "logical_operators",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-CTL-003-N4"
           ]
         }
       ],
@@ -17843,6 +18817,22 @@
           "caseId": "SYN-CTL-003-N3",
           "scenarioIds": [
             "SYN-CTL-003:empty_bodies"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-CTL-003-N4",
+          "scenarioIds": [
+            "SYN-CTL-003:elif_chain",
+            "SYN-CTL-003:if_expression",
+            "SYN-CTL-003:function_and_array_conditions",
+            "SYN-CTL-003:logical_operators"
           ],
           "modes": [
             "Interpreter",
@@ -17923,8 +18913,112 @@
           ]
         }
       ],
-      "extraScenarios": [],
+      "extraScenarios": [
+        {
+          "id": "SYN-CTL-004:factorial",
+          "dimension": "factorial",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-CTL-004-N4"
+          ]
+        },
+        {
+          "id": "SYN-CTL-004:for_in_break",
+          "dimension": "for_in_break",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-CTL-004-N4"
+          ]
+        },
+        {
+          "id": "SYN-CTL-004:infinite_loop_break",
+          "dimension": "infinite_loop_break",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-CTL-004-N4"
+          ]
+        },
+        {
+          "id": "SYN-CTL-004:loop_variable_not_visible_after_loop",
+          "dimension": "loop_variable_not_visible_after_loop",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-CTL-004-E1"
+          ]
+        },
+        {
+          "id": "SYN-CTL-004:matrix_multiplication",
+          "dimension": "matrix_multiplication",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-CTL-004-N5"
+          ]
+        },
+        {
+          "id": "SYN-CTL-004:multiple_breaks",
+          "dimension": "multiple_breaks",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-CTL-004-N4"
+          ]
+        },
+        {
+          "id": "SYN-CTL-004:nested_same_variable_scope",
+          "dimension": "nested_same_variable_scope",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-CTL-004-N6"
+          ]
+        },
+        {
+          "id": "SYN-CTL-004:step_form",
+          "dimension": "step_form",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-CTL-004-N4"
+          ]
+        },
+        {
+          "id": "SYN-CTL-004:string_build",
+          "dimension": "string_build",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-CTL-004-N4"
+          ]
+        },
+        {
+          "id": "SYN-CTL-004:while_compound_condition",
+          "dimension": "while_compound_condition",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-CTL-004-N4"
+          ]
+        }
+      ],
       "cases": [
+        {
+          "caseId": "SYN-CTL-004-E1",
+          "scenarioIds": [
+            "SYN-CTL-004:loop_variable_not_visible_after_loop"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
         {
           "caseId": "SYN-CTL-004-N1",
           "scenarioIds": [
@@ -17957,6 +19051,51 @@
           "caseId": "SYN-CTL-004-N3",
           "scenarioIds": [
             "SYN-CTL-004:break_continue_return"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-CTL-004-N4",
+          "scenarioIds": [
+            "SYN-CTL-004:step_form",
+            "SYN-CTL-004:while_compound_condition",
+            "SYN-CTL-004:for_in_break",
+            "SYN-CTL-004:infinite_loop_break",
+            "SYN-CTL-004:factorial",
+            "SYN-CTL-004:multiple_breaks",
+            "SYN-CTL-004:string_build"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-CTL-004-N5",
+          "scenarioIds": [
+            "SYN-CTL-004:matrix_multiplication"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-CTL-004-N6",
+          "scenarioIds": [
+            "SYN-CTL-004:nested_same_variable_scope"
           ],
           "modes": [
             "Interpreter",
@@ -18177,7 +19316,116 @@
           ]
         }
       ],
-      "extraScenarios": [],
+      "extraScenarios": [
+        {
+          "id": "SYN-CTL-006:boolean_subject",
+          "dimension": "boolean_subject",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-CTL-006-N3"
+          ]
+        },
+        {
+          "id": "SYN-CTL-006:case_null",
+          "dimension": "case_null",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-CTL-006-N4"
+          ]
+        },
+        {
+          "id": "SYN-CTL-006:char_subject",
+          "dimension": "char_subject",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-CTL-006-N3"
+          ]
+        },
+        {
+          "id": "SYN-CTL-006:defer_with_return",
+          "dimension": "defer_with_return",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-CTL-006-N4"
+          ]
+        },
+        {
+          "id": "SYN-CTL-006:double_subject",
+          "dimension": "double_subject",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-CTL-006-N3"
+          ]
+        },
+        {
+          "id": "SYN-CTL-006:duplicate_case_first_wins",
+          "dimension": "duplicate_case_first_wins",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-CTL-006-N3"
+          ]
+        },
+        {
+          "id": "SYN-CTL-006:empty_case_block",
+          "dimension": "empty_case_block",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-CTL-006-N4"
+          ]
+        },
+        {
+          "id": "SYN-CTL-006:empty_switch",
+          "dimension": "empty_switch",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-CTL-006-N3"
+          ]
+        },
+        {
+          "id": "SYN-CTL-006:exception_propagation",
+          "dimension": "exception_propagation",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-CTL-006-N4"
+          ]
+        },
+        {
+          "id": "SYN-CTL-006:expression_subject",
+          "dimension": "expression_subject",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-CTL-006-N3"
+          ]
+        },
+        {
+          "id": "SYN-CTL-006:function_call_subject",
+          "dimension": "function_call_subject",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-CTL-006-N3"
+          ]
+        },
+        {
+          "id": "SYN-CTL-006:return_inside_case",
+          "dimension": "return_inside_case",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-CTL-006-N4"
+          ]
+        }
+      ],
       "cases": [
         {
           "caseId": "SYN-CTL-003-N3",
@@ -18212,6 +19460,42 @@
           "caseId": "SYN-CTL-006-N2",
           "scenarioIds": [
             "SYN-CTL-006:nested_switch"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-CTL-006-N3",
+          "scenarioIds": [
+            "SYN-CTL-006:boolean_subject",
+            "SYN-CTL-006:double_subject",
+            "SYN-CTL-006:char_subject",
+            "SYN-CTL-006:empty_switch",
+            "SYN-CTL-006:duplicate_case_first_wins",
+            "SYN-CTL-006:expression_subject",
+            "SYN-CTL-006:function_call_subject"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-CTL-006-N4",
+          "scenarioIds": [
+            "SYN-CTL-006:return_inside_case",
+            "SYN-CTL-006:empty_case_block",
+            "SYN-CTL-006:case_null",
+            "SYN-CTL-006:exception_propagation",
+            "SYN-CTL-006:defer_with_return"
           ],
           "modes": [
             "Interpreter",
@@ -18282,7 +19566,53 @@
           "caseIds": []
         }
       ],
-      "extraScenarios": [],
+      "extraScenarios": [
+        {
+          "id": "SYN-CTL-007:break_inside_switch_in_loop",
+          "dimension": "break_inside_switch_in_loop",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-CTL-007-N3"
+          ]
+        },
+        {
+          "id": "SYN-CTL-007:continue_inside_switch_in_loop",
+          "dimension": "continue_inside_switch_in_loop",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-CTL-007-N3"
+          ]
+        },
+        {
+          "id": "SYN-CTL-007:nested_continue",
+          "dimension": "nested_continue",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-CTL-007-N2"
+          ]
+        },
+        {
+          "id": "SYN-CTL-007:return_exits_function_not_loop",
+          "dimension": "return_exits_function_not_loop",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-CTL-007-N2"
+          ]
+        },
+        {
+          "id": "SYN-CTL-007:return_vs_break_continue_precedence",
+          "dimension": "return_vs_break_continue_precedence",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-CTL-007-N2"
+          ]
+        }
+      ],
       "cases": [
         {
           "caseId": "SYN-CTL-007-N1",
@@ -18290,6 +19620,35 @@
             "SYN-CTL-007:normal",
             "SYN-CTL-007:nested_loop_targeting",
             "SYN-CTL-007:void_vs_value_return"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-CTL-007-N2",
+          "scenarioIds": [
+            "SYN-CTL-007:return_exits_function_not_loop",
+            "SYN-CTL-007:return_vs_break_continue_precedence",
+            "SYN-CTL-007:nested_continue"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-CTL-007-N3",
+          "scenarioIds": [
+            "SYN-CTL-007:break_inside_switch_in_loop",
+            "SYN-CTL-007:continue_inside_switch_in_loop"
           ],
           "modes": [
             "Interpreter",
@@ -18335,7 +19694,9 @@
           "reason": null,
           "caseIds": [
             "SYN-FN-001-N1",
-            "SYN-FN-001-N2"
+            "SYN-FN-001-N2",
+            "SYN-FN-001-N3",
+            "SYN-FN-001-N4"
           ]
         },
         {
@@ -18345,7 +19706,8 @@
           "reason": null,
           "caseIds": [
             "SYN-FN-001-N1",
-            "SYN-FN-001-N2"
+            "SYN-FN-001-N2",
+            "SYN-FN-001-N3"
           ]
         },
         {
@@ -18462,6 +19824,33 @@
           ],
           "knownDefectLink": null,
           "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-FN-001-N3",
+          "scenarioIds": [
+            "SYN-FN-001:normal",
+            "SYN-FN-001:named_and_default_args"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-FN-001-N4",
+          "scenarioIds": [
+            "SYN-FN-001:normal"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
         }
       ]
     },
@@ -18498,7 +19887,8 @@
           "caseIds": [
             "SYN-FN-002-N1",
             "SYN-FN-002-N3",
-            "SYN-FN-002-N4"
+            "SYN-FN-002-N4",
+            "SYN-FN-002-N5"
           ]
         },
         {
@@ -18528,7 +19918,8 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
-            "SYN-FN-002-N1"
+            "SYN-FN-002-N1",
+            "SYN-FN-002-N5"
           ]
         },
         {
@@ -18601,6 +19992,20 @@
           "scenarioIds": [
             "SYN-FN-002:normal",
             "SYN-FN-002:expr_and_block_body"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-FN-002-N5",
+          "scenarioIds": [
+            "SYN-FN-002:normal",
+            "SYN-FN-002:higher_order_pass_return"
           ],
           "modes": [
             "Interpreter",
@@ -18687,7 +20092,8 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
-            "SYN-FN-003-N1"
+            "SYN-FN-003-N1",
+            "SYN-FN-003-N10"
           ]
         },
         {
@@ -18696,6 +20102,7 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
+            "SYN-FN-003-N10",
             "SYN-FN-003-N2",
             "SYN-FN-003-N8"
           ]
@@ -18739,6 +20146,20 @@
             "SYN-FN-003:normal",
             "SYN-FN-003:read_capture",
             "SYN-FN-003:param_capture"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-FN-003-N10",
+          "scenarioIds": [
+            "SYN-FN-003:param_capture",
+            "SYN-FN-003:nested_closure_isolation"
           ],
           "modes": [
             "Interpreter",
@@ -19010,7 +20431,8 @@
           "reason": null,
           "caseIds": [
             "SYN-FN-005-N1",
-            "SYN-FN-005-N5"
+            "SYN-FN-005-N5",
+            "SYN-FN-005-N6"
           ]
         },
         {
@@ -19030,7 +20452,8 @@
           "reason": null,
           "caseIds": [
             "SYN-FN-005-N1",
-            "SYN-FN-005-N5"
+            "SYN-FN-005-N5",
+            "SYN-FN-005-N6"
           ]
         },
         {
@@ -19122,6 +20545,20 @@
           "scenarioIds": [
             "SYN-FN-005:normal",
             "SYN-FN-005:explicit_type_args",
+            "SYN-FN-005:inferred_type_args"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-FN-005-N6",
+          "scenarioIds": [
+            "SYN-FN-005:normal",
             "SYN-FN-005:inferred_type_args"
           ],
           "modes": [
@@ -19255,7 +20692,10 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
-            "SYN-OOP-001-N1"
+            "SYN-OOP-001-N1",
+            "SYN-OOP-001-N3",
+            "SYN-OOP-001-N4",
+            "SYN-OOP-001-N5"
           ]
         },
         {
@@ -19264,7 +20704,8 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
-            "SYN-OOP-001-N1"
+            "SYN-OOP-001-N1",
+            "SYN-OOP-001-N3"
           ]
         },
         {
@@ -19373,6 +20814,46 @@
           "caseId": "SYN-OOP-001-N2",
           "scenarioIds": [
             "SYN-OOP-001:this_static_field"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-OOP-001-N3",
+          "scenarioIds": [
+            "SYN-OOP-001:normal",
+            "SYN-OOP-001:public_private_static"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-OOP-001-N4",
+          "scenarioIds": [
+            "SYN-OOP-001:normal"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-OOP-001-N5",
+          "scenarioIds": [
+            "SYN-OOP-001:normal"
           ],
           "modes": [
             "Interpreter",
@@ -19699,7 +21180,8 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
-            "SYN-OOP-005-N1"
+            "SYN-OOP-005-N1",
+            "SYN-OOP-005-N3"
           ]
         },
         {
@@ -19768,6 +21250,19 @@
           "caseId": "SYN-OOP-005-N2",
           "scenarioIds": [
             "SYN-OOP-005:static_member"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-OOP-005-N3",
+          "scenarioIds": [
+            "SYN-OOP-005:normal"
           ],
           "modes": [
             "Interpreter",
@@ -19955,7 +21450,53 @@
           ]
         }
       ],
-      "extraScenarios": [],
+      "extraScenarios": [
+        {
+          "id": "SYN-OOP-007:enum_as_function_argument",
+          "dimension": "enum_as_function_argument",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-OOP-007-N4"
+          ]
+        },
+        {
+          "id": "SYN-OOP-007:enum_boundary_values",
+          "dimension": "enum_boundary_values",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-OOP-007-N4"
+          ]
+        },
+        {
+          "id": "SYN-OOP-007:enum_cast_arithmetic",
+          "dimension": "enum_cast_arithmetic",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-OOP-007-N4"
+          ]
+        },
+        {
+          "id": "SYN-OOP-007:enum_in_switch",
+          "dimension": "enum_in_switch",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-OOP-007-N4"
+          ]
+        },
+        {
+          "id": "SYN-OOP-007:enum_tostr_and_cast",
+          "dimension": "enum_tostr_and_cast",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-OOP-007-N4"
+          ]
+        }
+      ],
       "cases": [
         {
           "caseId": "SYN-OOP-007-E1",
@@ -20004,6 +21545,23 @@
           "scenarioIds": [
             "SYN-OOP-007:normal",
             "SYN-OOP-007:auto_and_explicit_values"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-OOP-007-N4",
+          "scenarioIds": [
+            "SYN-OOP-007:enum_as_function_argument",
+            "SYN-OOP-007:enum_tostr_and_cast",
+            "SYN-OOP-007:enum_in_switch",
+            "SYN-OOP-007:enum_boundary_values",
+            "SYN-OOP-007:enum_cast_arithmetic"
           ],
           "modes": [
             "Interpreter",
@@ -20160,7 +21718,8 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
-            "SYN-PAT-002-N1"
+            "SYN-PAT-002-N1",
+            "SYN-PAT-002-N3"
           ]
         },
         {
@@ -20187,7 +21746,8 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
-            "SYN-PAT-002-N2"
+            "SYN-PAT-002-N2",
+            "SYN-PAT-002-N3"
           ]
         },
         {
@@ -20237,6 +21797,20 @@
           ],
           "knownDefectLink": null,
           "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-PAT-002-N3",
+          "scenarioIds": [
+            "SYN-PAT-002:normal",
+            "SYN-PAT-002:nested_patterns"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
         }
       ]
     },
@@ -20270,7 +21844,8 @@
           "reason": null,
           "caseIds": [
             "SYN-PAT-003-N1",
-            "SYN-PAT-003-N2"
+            "SYN-PAT-003-N2",
+            "SYN-PAT-003-N3"
           ]
         },
         {
@@ -20297,7 +21872,8 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
-            "SYN-PAT-003-N1"
+            "SYN-PAT-003-N1",
+            "SYN-PAT-003-N3"
           ]
         },
         {
@@ -20333,6 +21909,20 @@
           "caseId": "SYN-PAT-003-N2",
           "scenarioIds": [
             "SYN-PAT-003:normal"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-PAT-003-N3",
+          "scenarioIds": [
+            "SYN-PAT-003:normal",
+            "SYN-PAT-003:nested_comprehension"
           ],
           "modes": [
             "Interpreter",
@@ -21089,7 +22679,89 @@
           "caseIds": []
         }
       ],
-      "extraScenarios": [],
+      "extraScenarios": [
+        {
+          "id": "SYN-ERR-002:atomic_int_return",
+          "dimension": "atomic_int_return",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-ERR-002-N3"
+          ]
+        },
+        {
+          "id": "SYN-ERR-002:channel_existing_variable",
+          "dimension": "channel_existing_variable",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-ERR-002-N4"
+          ]
+        },
+        {
+          "id": "SYN-ERR-002:exception_releases_resource",
+          "dimension": "exception_releases_resource",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-ERR-002-N3"
+          ]
+        },
+        {
+          "id": "SYN-ERR-002:latch_barrier_cancellation",
+          "dimension": "latch_barrier_cancellation",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-ERR-002-N4"
+          ]
+        },
+        {
+          "id": "SYN-ERR-002:mutex_labels",
+          "dimension": "mutex_labels",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-ERR-002-N4"
+          ]
+        },
+        {
+          "id": "SYN-ERR-002:nested_semaphore_channel_mutex_dispose_order",
+          "dimension": "nested_semaphore_channel_mutex_dispose_order",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-ERR-002-N4"
+          ]
+        },
+        {
+          "id": "SYN-ERR-002:readwrite_lock",
+          "dimension": "readwrite_lock",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-ERR-002-N4"
+          ]
+        },
+        {
+          "id": "SYN-ERR-002:return_inside_using",
+          "dimension": "return_inside_using",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-ERR-002-N3"
+          ]
+        },
+        {
+          "id": "SYN-ERR-002:using_without_binding",
+          "dimension": "using_without_binding",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-ERR-002-N3"
+          ]
+        }
+      ],
       "cases": [
         {
           "caseId": "SYN-ERR-002-N1",
@@ -21108,6 +22780,39 @@
           "caseId": "SYN-ERR-002-N2",
           "scenarioIds": [
             "SYN-ERR-002:discard_binding"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-ERR-002-N3",
+          "scenarioIds": [
+            "SYN-ERR-002:using_without_binding",
+            "SYN-ERR-002:return_inside_using",
+            "SYN-ERR-002:atomic_int_return",
+            "SYN-ERR-002:exception_releases_resource"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-ERR-002-N4",
+          "scenarioIds": [
+            "SYN-ERR-002:mutex_labels",
+            "SYN-ERR-002:channel_existing_variable",
+            "SYN-ERR-002:readwrite_lock",
+            "SYN-ERR-002:latch_barrier_cancellation",
+            "SYN-ERR-002:nested_semaphore_channel_mutex_dispose_order"
           ],
           "modes": [
             "Interpreter",
@@ -21188,7 +22893,44 @@
           "caseIds": []
         }
       ],
-      "extraScenarios": [],
+      "extraScenarios": [
+        {
+          "id": "SYN-ERR-003:function_call_defer",
+          "dimension": "function_call_defer",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-ERR-003-N2"
+          ]
+        },
+        {
+          "id": "SYN-ERR-003:nested_function_defer_order",
+          "dimension": "nested_function_defer_order",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-ERR-003-N2"
+          ]
+        },
+        {
+          "id": "SYN-ERR-003:sees_latest_local_value",
+          "dimension": "sees_latest_local_value",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-ERR-003-N2"
+          ]
+        },
+        {
+          "id": "SYN-ERR-003:using_and_defer_order",
+          "dimension": "using_and_defer_order",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-ERR-003-N2"
+          ]
+        }
+      ],
       "cases": [
         {
           "caseId": "SYN-ERR-003-N1",
@@ -21197,6 +22939,22 @@
             "SYN-ERR-003:lifo_order",
             "SYN-ERR-003:runs_on_return_and_throw",
             "SYN-ERR-003:block_and_single_stmt"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-ERR-003-N2",
+          "scenarioIds": [
+            "SYN-ERR-003:sees_latest_local_value",
+            "SYN-ERR-003:function_call_defer",
+            "SYN-ERR-003:using_and_defer_order",
+            "SYN-ERR-003:nested_function_defer_order"
           ],
           "modes": [
             "Interpreter",
@@ -21251,7 +23009,8 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
-            "SYN-ERR-004-N3"
+            "SYN-ERR-004-N3",
+            "SYN-ERR-004-N7"
           ]
         },
         {
@@ -21296,7 +23055,8 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
-            "SYN-ERR-004-N4"
+            "SYN-ERR-004-N4",
+            "SYN-ERR-004-N7"
           ]
         },
         {
@@ -21379,6 +23139,20 @@
           "caseId": "SYN-ERR-004-N6",
           "scenarioIds": [
             "SYN-ERR-004:try_catch_finally_using_await"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-ERR-004-N7",
+          "scenarioIds": [
+            "SYN-ERR-004:sync_and_async_completion",
+            "SYN-ERR-004:closure_capture_across_await"
           ],
           "modes": [
             "Interpreter",
@@ -21574,7 +23348,89 @@
           ]
         }
       ],
-      "extraScenarios": [],
+      "extraScenarios": [
+        {
+          "id": "SYN-ERR-006:case_block_for_loop",
+          "dimension": "case_block_for_loop",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-ERR-006-N3"
+          ]
+        },
+        {
+          "id": "SYN-ERR-006:dictionary_send",
+          "dimension": "dictionary_send",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-ERR-006-N3"
+          ]
+        },
+        {
+          "id": "SYN-ERR-006:empty_case_block",
+          "dimension": "empty_case_block",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-ERR-006-N3"
+          ]
+        },
+        {
+          "id": "SYN-ERR-006:exception_in_case",
+          "dimension": "exception_in_case",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-ERR-006-N3"
+          ]
+        },
+        {
+          "id": "SYN-ERR-006:multiple_receive_first_ready",
+          "dimension": "multiple_receive_first_ready",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-ERR-006-N3"
+          ]
+        },
+        {
+          "id": "SYN-ERR-006:receive_ready_channel",
+          "dimension": "receive_ready_channel",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-ERR-006-N3"
+          ]
+        },
+        {
+          "id": "SYN-ERR-006:return_in_case",
+          "dimension": "return_in_case",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-ERR-006-N3"
+          ]
+        },
+        {
+          "id": "SYN-ERR-006:send_in_loop",
+          "dimension": "send_in_loop",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-ERR-006-N3"
+          ]
+        },
+        {
+          "id": "SYN-ERR-006:switch_in_case",
+          "dimension": "switch_in_case",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-ERR-006-N3"
+          ]
+        }
+      ],
       "cases": [
         {
           "caseId": "SYN-ERR-006-N1",
@@ -21596,6 +23452,27 @@
           "caseId": "SYN-ERR-006-N2",
           "scenarioIds": [
             "SYN-ERR-006:closed_channel_behavior"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-ERR-006-N3",
+          "scenarioIds": [
+            "SYN-ERR-006:receive_ready_channel",
+            "SYN-ERR-006:multiple_receive_first_ready",
+            "SYN-ERR-006:send_in_loop",
+            "SYN-ERR-006:case_block_for_loop",
+            "SYN-ERR-006:dictionary_send",
+            "SYN-ERR-006:exception_in_case",
+            "SYN-ERR-006:empty_case_block",
+            "SYN-ERR-006:switch_in_case",
+            "SYN-ERR-006:return_in_case"
           ],
           "modes": [
             "Interpreter",
@@ -22042,7 +23919,8 @@
             "SYN-MOD-005-N1",
             "SYN-MOD-005-N2",
             "SYN-MOD-005-N3",
-            "SYN-MOD-005-N4"
+            "SYN-MOD-005-N4",
+            "SYN-MOD-005-N5"
           ]
         },
         {
@@ -22051,7 +23929,8 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
-            "SYN-MOD-005-N1"
+            "SYN-MOD-005-N1",
+            "SYN-MOD-005-N5"
           ]
         },
         {
@@ -22082,7 +23961,10 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
-            "SYN-MOD-005-E2"
+            "SYN-MOD-005-E2",
+            "SYN-MOD-005-E3",
+            "SYN-MOD-005-E4",
+            "SYN-MOD-005-E5"
           ]
         }
       ],
@@ -22103,6 +23985,45 @@
         },
         {
           "caseId": "SYN-MOD-005-E2",
+          "scenarioIds": [
+            "SYN-MOD-005:type_mismatch_negative"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-MOD-005-E3",
+          "scenarioIds": [
+            "SYN-MOD-005:type_mismatch_negative"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-MOD-005-E4",
+          "scenarioIds": [
+            "SYN-MOD-005:type_mismatch_negative"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-MOD-005-E5",
           "scenarioIds": [
             "SYN-MOD-005:type_mismatch_negative"
           ],
@@ -22163,6 +24084,20 @@
           "scenarioIds": [
             "SYN-MOD-005:normal",
             "SYN-MOD-005:generic_collection_element_check"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-MOD-005-N5",
+          "scenarioIds": [
+            "SYN-MOD-005:normal",
+            "SYN-MOD-005:nullable_value_and_ref_null_contract"
           ],
           "modes": [
             "Interpreter",
@@ -25031,7 +26966,8 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
-            "API-GLB-015-N1"
+            "API-GLB-015-N1",
+            "API-GLB-021-N1"
           ]
         },
         {
@@ -25065,6 +27001,19 @@
           "scenarioIds": [
             "API-GLB-030:normal",
             "API-GLB-030:return_value_and_type"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-GLB-021-N1",
+          "scenarioIds": [
+            "API-GLB-030:normal"
           ],
           "modes": [
             "Interpreter",
@@ -25107,7 +27056,8 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
-            "API-GLB-015-N1"
+            "API-GLB-015-N1",
+            "API-GLB-021-N1"
           ]
         },
         {
@@ -25141,6 +27091,19 @@
           "scenarioIds": [
             "API-GLB-031:normal",
             "API-GLB-031:return_value_and_type"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-GLB-021-N1",
+          "scenarioIds": [
+            "API-GLB-031:normal"
           ],
           "modes": [
             "Interpreter",
@@ -31048,7 +33011,8 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
-            "API-GLB-010-N1"
+            "API-GLB-010-N1",
+            "API-GLB-022-N1"
           ]
         },
         {
@@ -31082,6 +33046,19 @@
           "scenarioIds": [
             "API-GLB-095:normal",
             "API-GLB-095:return_value_and_type"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-GLB-022-N1",
+          "scenarioIds": [
+            "API-GLB-095:normal"
           ],
           "modes": [
             "Interpreter",
@@ -31199,7 +33176,8 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
-            "API-GLB-010-N1"
+            "API-GLB-010-N1",
+            "API-GLB-022-N1"
           ]
         },
         {
@@ -31256,6 +33234,19 @@
           ],
           "knownDefectLink": null,
           "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-GLB-022-N1",
+          "scenarioIds": [
+            "API-GLB-097:normal"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
         }
       ]
     },
@@ -31290,7 +33281,8 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
-            "API-GLB-010-N1"
+            "API-GLB-010-N1",
+            "API-GLB-022-N1"
           ]
         },
         {
@@ -31332,6 +33324,19 @@
           ],
           "knownDefectLink": null,
           "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-GLB-022-N1",
+          "scenarioIds": [
+            "API-GLB-098:normal"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
         }
       ]
     },
@@ -31365,7 +33370,8 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
-            "API-GLB-010-N1"
+            "API-GLB-010-N1",
+            "API-GLB-022-N1"
           ]
         },
         {
@@ -31422,6 +33428,19 @@
           ],
           "knownDefectLink": null,
           "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-GLB-022-N1",
+          "scenarioIds": [
+            "API-GLB-099:normal"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
         }
       ]
     },
@@ -31456,7 +33475,8 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
-            "API-GLB-010-N1"
+            "API-GLB-010-N1",
+            "API-GLB-022-N1"
           ]
         },
         {
@@ -31490,6 +33510,19 @@
           "scenarioIds": [
             "API-GLB-100:normal",
             "API-GLB-100:return_value_and_type"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-GLB-022-N1",
+          "scenarioIds": [
+            "API-GLB-100:normal"
           ],
           "modes": [
             "Interpreter",
@@ -31533,7 +33566,8 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
-            "API-GLB-010-N1"
+            "API-GLB-010-N1",
+            "API-GLB-022-N1"
           ]
         },
         {
@@ -31562,6 +33596,19 @@
       "cases": [
         {
           "caseId": "API-GLB-010-N1",
+          "scenarioIds": [
+            "API-GLB-101:normal"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-GLB-022-N1",
           "scenarioIds": [
             "API-GLB-101:normal"
           ],
@@ -31606,7 +33653,8 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
-            "API-GLB-010-N1"
+            "API-GLB-010-N1",
+            "API-GLB-022-N1"
           ]
         },
         {
@@ -31648,6 +33696,19 @@
           ],
           "knownDefectLink": null,
           "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-GLB-022-N1",
+          "scenarioIds": [
+            "API-GLB-102:normal"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
         }
       ]
     },
@@ -31681,7 +33742,8 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
-            "API-GLB-010-N1"
+            "API-GLB-010-N1",
+            "API-GLB-022-N1"
           ]
         },
         {
@@ -31730,6 +33792,19 @@
           "caseId": "API-GLB-018-N1",
           "scenarioIds": [
             "API-GLB-103:boundary"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-GLB-022-N1",
+          "scenarioIds": [
+            "API-GLB-103:normal"
           ],
           "modes": [
             "Interpreter",
@@ -62111,6 +64186,17 @@
       ],
       "cases": [
         {
+          "caseId": "API-GLB-022-N1",
+          "scenarioIds": [],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
           "caseId": "API-INS-TV002-N1",
           "scenarioIds": [
             "API-INS-275:boundary"
@@ -62223,6 +64309,17 @@
         }
       ],
       "cases": [
+        {
+          "caseId": "API-GLB-022-N1",
+          "scenarioIds": [],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
         {
           "caseId": "API-INS-TV002-N1",
           "scenarioIds": [
@@ -62563,6 +64660,17 @@
       ],
       "cases": [
         {
+          "caseId": "API-GLB-022-N1",
+          "scenarioIds": [],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
           "caseId": "API-INS-TV002-N1",
           "scenarioIds": [
             "API-INS-279:boundary"
@@ -62676,6 +64784,17 @@
       ],
       "cases": [
         {
+          "caseId": "API-GLB-022-N1",
+          "scenarioIds": [],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
           "caseId": "API-INS-TV002-N1",
           "scenarioIds": [
             "API-INS-280:boundary"
@@ -62788,6 +64907,17 @@
         }
       ],
       "cases": [
+        {
+          "caseId": "API-GLB-022-N1",
+          "scenarioIds": [],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
         {
           "caseId": "API-INS-TV002-N1",
           "scenarioIds": [
@@ -64283,7 +66413,8 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
-            "API-LCK-001-N1"
+            "API-LCK-001-N1",
+            "API-LCK-006-N1"
           ]
         },
         {
@@ -64322,6 +66453,19 @@
           "caseId": "API-LCK-005-N1",
           "scenarioIds": [
             "API-LCK-001:lock_usable_after_callback_exception"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-LCK-006-N1",
+          "scenarioIds": [
+            "API-LCK-001:normal"
           ],
           "modes": [
             "Interpreter",
@@ -64518,7 +66662,8 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
-            "API-LCK-001-N1"
+            "API-LCK-001-N1",
+            "API-LCK-006-N1"
           ]
         },
         {
@@ -64580,6 +66725,19 @@
           ],
           "knownDefectLink": null,
           "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-LCK-006-N1",
+          "scenarioIds": [
+            "API-LCK-004:normal"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
         }
       ]
     },
@@ -64610,7 +66768,8 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
-            "API-LCK-001-N1"
+            "API-LCK-001-N1",
+            "API-LCK-006-N1"
           ]
         },
         {
@@ -64664,6 +66823,19 @@
           "caseId": "API-LCK-005-N1",
           "scenarioIds": [
             "API-LCK-005:lock_usable_after_callback_exception"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-LCK-006-N1",
+          "scenarioIds": [
+            "API-LCK-005:normal"
           ],
           "modes": [
             "Interpreter",
@@ -66272,7 +68444,8 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
-            "API-STC-ASSERT005-N1"
+            "API-STC-ASSERT005-N1",
+            "API-STC-ASSERT006-N1"
           ]
         }
       ],
@@ -66342,6 +68515,19 @@
         },
         {
           "caseId": "API-STC-ASSERT005-N1",
+          "scenarioIds": [
+            "API-STC-015:error_behavior"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-STC-ASSERT006-N1",
           "scenarioIds": [
             "API-STC-015:error_behavior"
           ],
@@ -66467,6 +68653,17 @@
           ],
           "knownDefectLink": null,
           "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-STC-ASSERT006-N1",
+          "scenarioIds": [],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
         }
       ]
     },
@@ -66575,6 +68772,17 @@
           "scenarioIds": [
             "API-STC-017:error_behavior"
           ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-STC-ASSERT006-N1",
+          "scenarioIds": [],
           "modes": [
             "Interpreter",
             "Il",
@@ -66697,6 +68905,17 @@
           ],
           "knownDefectLink": null,
           "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-STC-ASSERT006-N1",
+          "scenarioIds": [],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
         }
       ]
     },
@@ -66805,6 +69024,17 @@
           "scenarioIds": [
             "API-STC-019:error_behavior"
           ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-STC-ASSERT006-N1",
+          "scenarioIds": [],
           "modes": [
             "Interpreter",
             "Il",
@@ -66927,6 +69157,17 @@
           ],
           "knownDefectLink": null,
           "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-STC-ASSERT006-N1",
+          "scenarioIds": [],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
         }
       ]
     },
@@ -67035,6 +69276,17 @@
           "scenarioIds": [
             "API-STC-021:error_behavior"
           ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-STC-ASSERT006-N1",
+          "scenarioIds": [],
           "modes": [
             "Interpreter",
             "Il",
@@ -67157,6 +69409,17 @@
           ],
           "knownDefectLink": null,
           "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-STC-ASSERT006-N1",
+          "scenarioIds": [],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
         }
       ]
     },
@@ -67265,6 +69528,17 @@
           "scenarioIds": [
             "API-STC-023:error_behavior"
           ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-STC-ASSERT006-N1",
+          "scenarioIds": [],
           "modes": [
             "Interpreter",
             "Il",
@@ -67387,6 +69661,17 @@
           ],
           "knownDefectLink": null,
           "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-STC-ASSERT006-N1",
+          "scenarioIds": [],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
         }
       ]
     },
@@ -67495,6 +69780,17 @@
           "scenarioIds": [
             "API-STC-025:error_behavior"
           ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-STC-ASSERT006-N1",
+          "scenarioIds": [],
           "modes": [
             "Interpreter",
             "Il",
@@ -67617,6 +69913,17 @@
           ],
           "knownDefectLink": null,
           "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-STC-ASSERT006-N1",
+          "scenarioIds": [],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
         }
       ]
     },
@@ -67725,6 +70032,17 @@
           "scenarioIds": [
             "API-STC-027:error_behavior"
           ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-STC-ASSERT006-N1",
+          "scenarioIds": [],
           "modes": [
             "Interpreter",
             "Il",
@@ -67847,6 +70165,17 @@
           ],
           "knownDefectLink": null,
           "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-STC-ASSERT006-N1",
+          "scenarioIds": [],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
         }
       ]
     },
@@ -67955,6 +70284,17 @@
           "scenarioIds": [
             "API-STC-029:error_behavior"
           ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-STC-ASSERT006-N1",
+          "scenarioIds": [],
           "modes": [
             "Interpreter",
             "Il",
@@ -68077,6 +70417,17 @@
           ],
           "knownDefectLink": null,
           "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-STC-ASSERT006-N1",
+          "scenarioIds": [],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
         }
       ]
     },
@@ -68185,6 +70536,17 @@
           "scenarioIds": [
             "API-STC-031:error_behavior"
           ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-STC-ASSERT006-N1",
+          "scenarioIds": [],
           "modes": [
             "Interpreter",
             "Il",
@@ -68307,6 +70669,17 @@
           ],
           "knownDefectLink": null,
           "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-STC-ASSERT006-N1",
+          "scenarioIds": [],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
         }
       ]
     },
@@ -68415,6 +70788,17 @@
           "scenarioIds": [
             "API-STC-033:error_behavior"
           ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-STC-ASSERT006-N1",
+          "scenarioIds": [],
           "modes": [
             "Interpreter",
             "Il",
@@ -68537,6 +70921,17 @@
           ],
           "knownDefectLink": null,
           "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-STC-ASSERT006-N1",
+          "scenarioIds": [],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
         }
       ]
     },
@@ -68645,6 +71040,17 @@
           "scenarioIds": [
             "API-STC-035:error_behavior"
           ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-STC-ASSERT006-N1",
+          "scenarioIds": [],
           "modes": [
             "Interpreter",
             "Il",
@@ -68767,6 +71173,17 @@
           ],
           "knownDefectLink": null,
           "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-STC-ASSERT006-N1",
+          "scenarioIds": [],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
         }
       ]
     },
@@ -68882,6 +71299,17 @@
           ],
           "knownDefectLink": null,
           "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-STC-ASSERT006-N1",
+          "scenarioIds": [],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
         }
       ]
     },
@@ -68990,6 +71418,17 @@
           "scenarioIds": [
             "API-STC-038:error_behavior"
           ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-STC-ASSERT006-N1",
+          "scenarioIds": [],
           "modes": [
             "Interpreter",
             "Il",

@@ -735,6 +735,67 @@ public class ApiGlobalFunctionsConformanceTests
                 PrintLine("assertOk")
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "assertOk\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-GLB-021-N1",
+            ApiIds = ["API-GLB-030", "API-GLB-031"],
+            ScenarioIds = ["API-GLB-030:normal", "API-GLB-031:normal"],
+            ScenarioKind = ScenarioKind.Normal,
+            // 宿主并发信息入口：处理器数与当前线程 ID 在三种模式都返回正数。
+            SourceCode = """
+                PrintLine((GetProcessorCount() > 0).ToStr() + "," + (GetCurrentThreadId() > 0).ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "true,true\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-GLB-022-N1",
+            ApiIds = ["API-GLB-095", "API-GLB-097", "API-GLB-098", "API-GLB-099", "API-GLB-100",
+                "API-GLB-101", "API-GLB-102", "API-GLB-103", "API-INS-275", "API-INS-276",
+                "API-INS-279", "API-INS-280", "API-INS-281"],
+            ScenarioIds = ["API-GLB-095:normal", "API-GLB-097:normal", "API-GLB-098:normal",
+                "API-GLB-099:normal", "API-GLB-100:normal", "API-GLB-101:normal",
+                "API-GLB-102:normal", "API-GLB-103:normal"],
+            ScenarioKind = ScenarioKind.Normal,
+            // 反射入口与 TypeValue 查询：字段读写、方法调用、实例创建、成员检测与类型分类全三端一致。
+            SourceCode = """
+                class Item {
+                    private secret:int <- 7
+                    public name:string
+
+                    func init(n:string) -> void {
+                        this.name <- n
+                    }
+
+                    public func tag() -> string {
+                        return "item:" + this.name
+                    }
+                }
+
+                it <- Item("book")
+                a <- GetField(it, "secret")
+                SetField(it, "secret", 99)
+                b <- GetField(it, "secret")
+                m <- InvokeMethod(it, "tag", {})
+                it2 <- CreateInstance("Item", {"pen"})
+                p <- it2.tag()
+                i1 <- IsInstanceOf(it, "Item")
+                i2 <- IsInstanceOf(it, "OtherClass")
+                h1 <- HasMember(it, "name")
+                h2 <- HasMember(it, "secret")
+                h3 <- HasMember(it, "tag")
+                h4 <- HasMember(it, "missing")
+                tItem <- TypeOf(it)
+                tByName <- GetType("Item")
+                tInt <- GetType("int")
+                PrintLine(a.ToStr() + "|" + b.ToStr() + "|" + m + "|" + p)
+                PrintLine(i1.ToStr() + "," + i2.ToStr() + "," + h1.ToStr() + "," + h2.ToStr() + "," + h3.ToStr() + "," + h4.ToStr())
+                PrintLine(tItem.IsClass().ToStr() + "," + tItem.IsInterface().ToStr() + "," + tItem.IsPrimitive().ToStr() + "," + tItem.GetMethodNames().Contains("tag").ToStr() + "," + tItem.GetFieldNames().Contains("name").ToStr())
+                PrintLine(tByName.IsClass().ToStr() + "," + tByName.IsInterface().ToStr() + "," + tByName.IsPrimitive().ToStr() + "|" + tInt.IsPrimitive().ToStr() + "," + tInt.IsClass().ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "7|99|item:book|item:pen\ntrue,false,true,true,true,false\ntrue,false,false,true,true\ntrue,false,false|true,false\n")
         }
     ];
 

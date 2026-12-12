@@ -481,3 +481,64 @@ libpython 并经 `PYTHONNET_PYDLL` 注入。适配只改运行条件与错误呈
 
 - 默认档 `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr`，runId `20261212T090005Z-5268f308`，退出码 0：Parser 925 / Conformance 873 / Runtime 209 / Backends 4,270（4,268 通过 + 2 声明跳过）/ Libraries 109 / LanguageServer 556 / Integration 148，合计 7,090 项，失败与已知失败均为 0。
 - 结论：集成/并发域的公共可观察行为由 Conformance 承接；解释器宿主 API、IL 编译驱动冒烟、线程时序与 IL 桥接机制仍由后端文件验证，不重复公共语义。批次 7 未引入产品代码改动。
+
+## 2026-12-12 批次 8：跨模式根目录去重
+
+### 范围与迁移
+
+- 核对 Compiler 根目录 5 个跨模式文件共 77 个方法：`ThreeModeAlignmentTests`（12）、`CrossModeApiMatrixTests`（6）、`CrossModeGrammarMatrixTests`（7）、`CrossModeDefectsRegressionTests`（18）、`TodoDeterministicGapRegressionTests`（34）。
+- 新增 27 条三模式 Conformance 用例（全部逐模式实测，stdout 一致时才共享；错误用例带 IL/VM 覆写）：
+  - 语法/控制流：`SYN-COL-003-N4`、`SYN-COL-003-E2`、`SYN-PAT-002-N3`、`SYN-PAT-003-N3`、`SYN-CTL-002-N4/N5/E4/E5`。
+  - 类/函数/运算符：`SYN-OOP-001-N3/N4/N5`、`SYN-OOP-005-N3`、`SYN-FN-001-N3/N4`、`SYN-FN-002-N5`、`SYN-FN-003-N10`、`SYN-FN-005-N6`、`SYN-OP-006-N3`。
+  - 异常/模块/API：`SYN-ERR-004-N7`、`SYN-MOD-005-N5/E3/E4/E5`、`API-STC-ASSERT006-N1`、`API-GLB-021-N1`、`API-GLB-022-N1`、`API-LCK-006-N1`。
+- 保留片段（只验证无法收敛为共享 stdout 的机制）：
+  - `VmStaticClassAlignmentTests`（1）：VM 专有静态类命名实参与裸类值。
+  - `CrossModeApiMatrixRetainedTests`（2）：临时文件 JSON 往返、依赖 OS/时钟的标准库模块矩阵。
+  - `CrossModeDefectsRetainedTests`（4）：IL 编译期范围契约（4 行 Theory）、IL 专有 `await` 步长范围、嵌套集合注解拒绝、递归泛型 IL 调试输出。
+  - `TodoGapRetainedMechanismTests`（3）：无托管 NRE 负向断言、持久化 DLL 的 del/重声明。
+- 删除 5 个旧文件；`dedup-map.json` 登记 5 条（batch `8-crossmode-root`，方法集与 migration-map 完全一致，`deletedTarget` 为原迁移目标）。
+
+### 双跑与对账
+
+- 删除前 TRX（`/tmp/dedup-crossmode-root-pre`）：84 行结果、81 个方法（含 4 条筛选器把 Theory 行记成独立方法的重复项），全部通过。
+- 删除后 TRX（`/tmp/dedup-crossmode-root-post`）：保留片段 11 行 / 10 个方法全部通过，旧类名无残留。
+- 多重集对账：删除 66 个方法全部命中登记方法集；保留片段承接 6 个同名方法与 4 个改名拆分片段；无新增、无意外丢失。
+- 迁移审计 `audit_migration.py`：退出码 0、`ok:true`，dedupedFiles 110（1,481 方法），stale/unknown/mismatch/missing/hashMismatches 均为 0。
+- 布局检查 `check_layout.py` 通过；`ScenarioInventoryTests` 通过后刷新场景目录：条目 848、可执行用例 516、额外场景 124、未覆盖 0、映射率 0.868。
+
+### 批次后验收（本机）
+
+- 目标套件：11 个 Conformance 套件 295/295；全量 Conformance 900/900。
+- 默认档 `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr`，runId `20261212T090928Z-6fda1555`，退出码 0：Parser 925 / Conformance 900 / Runtime 209 / Backends 4,201（4,199 通过 + 2 声明跳过）/ Libraries 109 / LanguageServer 556 / Integration 148，合计 7,048 项（7,046 通过 + 2 跳过），失败与已知失败均为 0。
+- 新登记产品差异（`changes/Todo.md`）：IL 递归泛型特化向 stdout 打印 `[DEBUG] Reusing existing specialization`。
+- 结论：跨模式三端对齐与 API/语法矩阵的公共可观察行为由 Conformance 承接；保留片段仅覆盖 VM 专有语义、临时文件/宿主依赖与 IL 编译期契约，不重复公共语义。批次 8 未引入产品代码改动。
+
+## 2026-12-12 批次 9：语句域去重
+
+### 范围与迁移
+
+- 核对 Interpreter/Compiler/VM 三个 Statements 目录 23 个文件 426 个方法：DELETE 8、MIXED 13、RETAIN 2（`VMSelectStatementTests` 10、`VMForInDestructuringTests` 7 不动）。
+- dossier 21 条用例去重后 14 条迁入 Conformance（控制流 9、类/枚举 1、异常/错误 4）：
+  - `SYN-CTL-004-N4/N5/N6/E1`、`SYN-CTL-003-N4`、`SYN-CTL-007-N2/N3`、`SYN-CTL-006-N3/N4`。
+  - `SYN-OOP-007-N4`。
+  - `SYN-ERR-002-N3/N4`、`SYN-ERR-006-N3`、`SYN-ERR-003-N2`。
+- 保留片段 7 个（只覆盖无法收敛为共享 stdout 的机制）：
+  - Interpreter：`EnumRetainedTests`（5）、`UsingStatementRetainedTests`（1）、`JumpStatementRetainedTests`（1）、`DeferStatementRetainedTests`（1）。
+  - Compiler：`SwitchRangeRetainedTests`（1）。
+  - VM：`VMUsingRetainedTests`（3）、`VMDeferStatementRetainedTests`（2）。
+- 删除 21 个旧文件共 409 个方法；`dedup-map.json` 登记 21 条（batch `9-statements`，方法集与 migration-map 完全一致，`deletedTarget` 为原迁移目标，`coveredBy` 含新用例与片段文件）。
+
+### 双跑与对账
+
+- 删除前 TRX（`/tmp/batch9-pre`）：4,215 行 / 3,861 个方法（4,213 通过 + 2 声明跳过）。
+- 删除后 TRX（`/tmp/batch9-post`）：3,806 行 / 3,452 个方法（3,804 通过 + 2 跳过），旧类名无残留。
+- 多重集对账：移除 409 个方法全部命中登记方法集；新增 0（7 个片段文件在删除前已存在，方法保持不变）；无意外丢失。
+- 迁移审计 `audit_migration.py`：退出码 0、`ok:true`，dedupedFiles 131（1,890 方法），stale/unknown/mismatch/missing/hashMismatches 均为 0。
+- 布局检查 `check_layout.py` 通过；场景目录已在插入用例后刷新：条目 848、可执行用例 530、额外场景 181、未覆盖 0、映射率 0.868。
+
+### 批次后验收（本机）
+
+- 全量 Conformance 914/914（新增 14 条用例全部通过）。
+- 默认档 `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr`，runId `20261212T091551Z-9a52eec6`，退出码 0：Parser 925 / Conformance 914 / Runtime 209 / Backends 3,806（3,804 通过 + 2 声明跳过）/ Libraries 109 / LanguageServer 556 / Integration 148，合计 6,667 项（6,665 通过 + 2 跳过），失败与已知失败均为 0。
+- 新登记产品差异（`changes/Todo.md`，13 条）：IL 不执行用户类 dispose、IL 循环内 defer 丢失、VM defer 先于 catch、defer 内 throw、try/catch 内 break/continue 的 IL 计数、VM switch 范围 case、IL 动态端点范围、IL for-in 解构、枚举 `as string`/常量表达式/跨枚举比较/缺失成员错误码等。
+- 结论：语句域的公共可观察行为由 Conformance 承接；保留片段仅覆盖三模式差异机制，不重复公共语义。批次 9 未引入产品代码改动。

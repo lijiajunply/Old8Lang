@@ -739,6 +739,156 @@ public class ModulesTypesConformanceTests
                     differenceDocAnchor: "changes/Todo.md")
             }
         },
+        new ConformanceCase
+        {
+            CaseId = "SYN-MOD-005-N5",
+            FeatureIds = ["SYN-MOD-005"],
+            ScenarioIds = ["SYN-MOD-005:normal", "SYN-MOD-005:nullable_value_and_ref_null_contract"],
+            ScenarioKind = ScenarioKind.SideEffect,
+            // 全局与字段的 int 槽位拒绝 null 写入且保留旧值；错误可在赋值处被同层 try/catch 捕获。
+            SourceCode = """
+                func getNull() -> object {
+                    return null
+                }
+
+                g:int <- 5
+
+                func clearG() -> void {
+                    g <- null
+                }
+
+                try {
+                    clearG()
+                } catch (e) {
+                    PrintLine("write-rejected")
+                }
+                PrintLine((g ?? -1).ToStr())
+
+                class C {
+                    public x:int <- 5
+                    func tryClear() -> string {
+                        res <- "no-throw"
+                        try {
+                            x <- getNull()
+                        } catch (e) {
+                            res <- "caught:" + x.ToStr()
+                        }
+                        return res
+                    }
+                }
+
+                PrintLine(C().tryClear())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "write-rejected\n5\ncaught:5\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-MOD-005-E3",
+            FeatureIds = ["SYN-MOD-005"],
+            ScenarioIds = ["SYN-MOD-005:type_mismatch_negative"],
+            ScenarioKind = ScenarioKind.Error,
+            // 动态 null 写入带注解局部/闭包/字段时，四种写入路径都报「类型不匹配」。
+            SourceCode = """
+                func getNull() -> object {
+                    return null
+                }
+
+                n <- 0
+                m <- 0
+
+                try {
+                    x:int <- getNull()
+                } catch (e) {
+                    n <- n + 1
+                    if e.ToStr().Contains("类型不匹配") { m <- m + 1 }
+                }
+
+                func t1() -> void {
+                    y:int <- 5
+                    y <- getNull() ?? getNull()
+                    PrintLine(y)
+                }
+                try { t1() } catch (e) {
+                    n <- n + 1
+                    if e.ToStr().Contains("类型不匹配") { m <- m + 1 }
+                }
+
+                func f() -> int {
+                    z:int <- 5
+                    g <- () -> { z <- getNull() }
+                    g()
+                    return z
+                }
+                try { f() } catch (e) {
+                    n <- n + 1
+                    if e.ToStr().Contains("类型不匹配") { m <- m + 1 }
+                }
+
+                class C5 {
+                    public w:int <- 5
+                    func Clear() -> void {
+                        w <- getNull()
+                    }
+                }
+                try { C5().Clear() } catch (e) {
+                    n <- n + 1
+                    if e.ToStr().Contains("类型不匹配") { m <- m + 1 }
+                }
+
+                PrintLine(n.ToStr() + "," + m.ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "4,4\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-MOD-005-E4",
+            FeatureIds = ["SYN-MOD-005"],
+            ScenarioIds = ["SYN-MOD-005:type_mismatch_negative"],
+            ScenarioKind = ScenarioKind.Error,
+            // 全值类型联合 int|double 不接受 null。
+            SourceCode = """
+                x:int|double <- null
+                PrintLine("unreachable")
+                """,
+            CommonExpectation = ModeExpectation.ExpectError(
+                stage: ExecutionStage.Execute,
+                errorCode: "TYPE_ERROR",
+                messageContains: ["类型不匹配"]),
+            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
+            {
+                // VM 以 VmException 报告赋值类型不符，不带语言错误码。
+                [ExecutionMode.Vm] = ModeExpectation.ExpectError(
+                    stage: ExecutionStage.Execute,
+                    exceptionTypeName: "VmException",
+                    messageContains: ["类型不匹配"],
+                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
+            }
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-MOD-005-E5",
+            FeatureIds = ["SYN-MOD-005"],
+            ScenarioIds = ["SYN-MOD-005:type_mismatch_negative"],
+            ScenarioKind = ScenarioKind.Error,
+            // 未知类型名的注解按值类型处理，同样拒绝 null。
+            SourceCode = """
+                y:NonExistentType <- null
+                PrintLine("unreachable")
+                """,
+            CommonExpectation = ModeExpectation.ExpectError(
+                stage: ExecutionStage.Execute,
+                errorCode: "TYPE_ERROR",
+                messageContains: ["类型不匹配"]),
+            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
+            {
+                // VM 以 VmException 报告赋值类型不符，不带语言错误码。
+                [ExecutionMode.Vm] = ModeExpectation.ExpectError(
+                    stage: ExecutionStage.Execute,
+                    exceptionTypeName: "VmException",
+                    messageContains: ["类型不匹配"],
+                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
+            }
+        },
     ];
 
     /// <summary>

@@ -575,7 +575,616 @@ public class ControlFlowConformanceTests
                 PrintLine("empty=" + r4 + "," + (obj != null).ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "empty=def,true\n")
-        }
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-CTL-002-N4",
+            FeatureIds = ["SYN-CTL-002"],
+            ScenarioIds = ["SYN-CTL-002:del_and_rebind", "SYN-CTL-002:del_clears_annotation"],
+            ScenarioKind = ScenarioKind.Normal,
+            // del 之后再写入无注解的 null：局部与提升为全局槽位的变量都接受。
+            SourceCode = """
+                func getNull() -> object {
+                    return null
+                }
+
+                func tLocal() -> string {
+                    x:int <- 5
+                    del x
+                    x <- getNull()
+                    return x ?? "was-null"
+                }
+                r1 <- tLocal()
+
+                func readG2() -> object {
+                    return g2
+                }
+
+                g2:int <- 5
+                del g2
+                g2 <- getNull()
+                PrintLine(r1 + "," + (readG2() ?? "was-null").ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "was-null,was-null\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-CTL-002-N5",
+            FeatureIds = ["SYN-CTL-002"],
+            ScenarioIds = ["SYN-CTL-002:del_clears_annotation"],
+            ScenarioKind = ScenarioKind.Normal,
+            // 顶层 del 不清除闭包捕获的同名局部注解；del 后换类型重声明按新注解放行。
+            SourceCode = """
+                func getNull() -> object {
+                    return null
+                }
+
+                x:int <- 1
+                del x
+
+                func outer() -> string {
+                    x:int <- 10
+                    f <- () -> { x <- getNull() }
+                    try {
+                        f()
+                        return "ACCEPTED-BUG"
+                    } catch (e) {
+                        return "REJECTED:" + x.ToStr()
+                    }
+                }
+
+                r1 <- outer()
+
+                g:int <- 5
+
+                func readG() -> object {
+                    return g
+                }
+
+                del g
+                g:string <- "hi"
+                g <- getNull()
+                r2 <- readG() ?? "was-null"
+                PrintLine(r1 + "," + r2.ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "REJECTED:10,was-null\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-CTL-002-E4",
+            FeatureIds = ["SYN-CTL-002"],
+            ScenarioIds = ["SYN-CTL-002:del_clears_annotation"],
+            ScenarioKind = ScenarioKind.Error,
+            // del 在未执行的死分支中，注解仍然有效：null 写入被拒绝。
+            SourceCode = """
+                func getNull() -> object {
+                    return null
+                }
+
+                g:int <- 5
+                if false {
+                    del g
+                }
+                g <- getNull()
+                PrintLine("unreachable")
+                """,
+            CommonExpectation = ModeExpectation.ExpectError(
+                stage: ExecutionStage.Execute,
+                errorCode: "TYPE_ERROR",
+                messageContains: ["类型不匹配"]),
+            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
+            {
+                // VM 以 VmException 报告赋值类型不符，不带语言错误码。
+                [ExecutionMode.Vm] = ModeExpectation.ExpectError(
+                    stage: ExecutionStage.Execute,
+                    exceptionTypeName: "VmException",
+                    messageContains: ["类型不匹配"],
+                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
+            }
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-CTL-002-E5",
+            FeatureIds = ["SYN-CTL-002"],
+            ScenarioIds = ["SYN-CTL-002:del_clears_annotation"],
+            ScenarioKind = ScenarioKind.Error,
+            // del 后带注解的显式重声明重新启用校验，再次写入 null 必须报错。
+            SourceCode = """
+                func getNull() -> object {
+                    return null
+                }
+
+                func readG() -> object {
+                    return g
+                }
+
+                g:int <- 5
+                del g
+                g <- getNull()
+                r <- readG() ?? "was-null"
+                del g
+                g:int <- getNull()
+                PrintLine(r.ToStr())
+                """,
+            CommonExpectation = ModeExpectation.ExpectError(
+                stage: ExecutionStage.Execute,
+                errorCode: "TYPE_ERROR",
+                messageContains: ["类型不匹配"]),
+            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
+            {
+                // VM 以 VmException 报告赋值类型不符，不带语言错误码。
+                [ExecutionMode.Vm] = ModeExpectation.ExpectError(
+                    stage: ExecutionStage.Execute,
+                    exceptionTypeName: "VmException",
+                    messageContains: ["类型不匹配"],
+                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
+            }
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-CTL-004-N4",
+            FeatureIds = ["SYN-CTL-004"],
+            ScenarioIds = ["SYN-CTL-004:step_form", "SYN-CTL-004:while_compound_condition", "SYN-CTL-004:for_in_break", "SYN-CTL-004:infinite_loop_break", "SYN-CTL-004:factorial", "SYN-CTL-004:multiple_breaks", "SYN-CTL-004:string_build"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                r1 <- 0
+                for i <- 0, i < 10, i <- i + 2 {
+                    r1 <- r1 + i
+                }
+                r2 <- 0
+                i2 <- 1
+                while i2 <= 8 and i2 != 7 {
+                    r2 <- r2 + i2
+                    i2 <- i2 + 1
+                }
+                r3 <- 0
+                for x in [10, 20, 30, 40] {
+                    if x == 30 {
+                        break
+                    }
+                    r3 <- r3 + x
+                }
+                r4 <- 0
+                i4 <- 0
+                while true {
+                    i4 <- i4 + 1
+                    r4 <- r4 + i4
+                    if i4 == 3 {
+                        break
+                    }
+                }
+                fac <- 1
+                n <- 1
+                while n <= 5 {
+                    fac <- fac * n
+                    n <- n + 1
+                }
+                r5 <- 0
+                for i <- 0, i < 10, i++ {
+                    if i == 3 {
+                        break
+                    }
+                    if i == 100 {
+                        break
+                    }
+                    r5 <- r5 + 1
+                }
+                s <- ""
+                for i <- 0, i < 5, i++ {
+                    s <- s + i.ToStr()
+                }
+                PrintLine($"{r1},{r2},{r3},{r4},{fac},{r5},{s}")
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "20,21,30,6,120,3,01234\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-CTL-004-N5",
+            FeatureIds = ["SYN-CTL-004"],
+            ScenarioIds = ["SYN-CTL-004:matrix_multiplication"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                a <- [[1, 2], [3, 4]]
+                b <- [[5, 6], [7, 8]]
+                result <- [[0, 0], [0, 0]]
+
+                for i <- 0, i < 2, i++ {
+                    for j <- 0, j < 2, j++ {
+                        sum <- 0
+                        for k <- 0, k < 2, k++ {
+                            sum <- sum + a[i][k] * b[k][j]
+                        }
+                        result[i][j] <- sum
+                    }
+                }
+
+                finalResult <- result[0][0] + result[1][1]
+                PrintLine(finalResult)
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "69\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-CTL-004-N6",
+            FeatureIds = ["SYN-CTL-004"],
+            ScenarioIds = ["SYN-CTL-004:nested_same_variable_scope"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                i <- 100
+                total <- 0
+                for i <- 0, i < 3, i++ {
+                    for i <- 0, i < 2, i++ {
+                        total <- total + 1
+                    }
+                }
+                PrintLine(total.ToStr() + "," + i.ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "6,100\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-CTL-003-N4",
+            FeatureIds = ["SYN-CTL-003"],
+            ScenarioIds = ["SYN-CTL-003:elif_chain", "SYN-CTL-003:if_expression", "SYN-CTL-003:function_and_array_conditions", "SYN-CTL-003:logical_operators"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                func gradeOf(average) -> string {
+                    grade <- ""
+                    if average >= 90 {
+                        grade <- "A"
+                    } else if average >= 80 {
+                        grade <- "B"
+                    } else if average >= 70 {
+                        grade <- "C"
+                    } else {
+                        grade <- "F"
+                    }
+                    return grade
+                }
+                hasFailed <- false
+                status <- if hasFailed then "Needs Improvement" else "Pass"
+                func isEven(n:int) -> bool {
+                    return n % 2 == 0
+                }
+                cond <- false
+                if isEven(4) {
+                    cond <- true
+                }
+                arr <- [1, 2, 3]
+                arrCond <- false
+                if arr[1] == 2 {
+                    arrCond <- true
+                }
+                chain <- 5 < 10 and 10 < 15
+                orCond <- false
+                if not false or false {
+                    orCond <- true
+                }
+                big <- 12 > 5 ? "big" : "small"
+                PrintLine($"{gradeOf(87)},{gradeOf(75)},{gradeOf(60)},{status},{cond},{arrCond},{chain},{orCond},{big}")
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "B,C,F,Pass,true,true,true,true,big\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-CTL-007-N2",
+            FeatureIds = ["SYN-CTL-007"],
+            ScenarioIds = ["SYN-CTL-007:return_exits_function_not_loop", "SYN-CTL-007:return_vs_break_continue_precedence", "SYN-CTL-007:nested_continue"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                func loopBreak() -> int {
+                    sum <- 0
+                    for i <- 0, i < 10, i <- i + 1 {
+                        if i == 5 {
+                            break
+                        }
+                        sum <- sum + i
+                    }
+                    return sum
+                }
+                func whileBreak() -> int {
+                    count <- 0
+                    while true {
+                        count <- count + 1
+                        if count >= 5 {
+                            break
+                        }
+                    }
+                    return count
+                }
+                func continueSum() -> int {
+                    sum <- 0
+                    for i <- 0, i < 10, i++ {
+                        if i % 2 == 0 {
+                            continue
+                        }
+                        sum <- sum + i
+                    }
+                    return sum
+                }
+                func findFirst(target:int) -> int {
+                    arr <- [1, 5, 10, 15, 20]
+                    for i <- 0, i < 5, i++ {
+                        if arr[i] == target {
+                            return i
+                        }
+                    }
+                    return -1
+                }
+                func precedence() -> int {
+                    for i <- 0, i < 5, i++ {
+                        if i == 2 {
+                            continue
+                        }
+                        if i == 3 {
+                            break
+                        }
+                        if i == 4 {
+                            return 99
+                        }
+                    }
+                    return 0
+                }
+                func inLoop() -> int {
+                    for i <- 0, i < 10, i++ {
+                        if i == 3 {
+                            return i * 10
+                        }
+                    }
+                    return -1
+                }
+                func nestedContinue() -> int {
+                    count <- 0
+                    for i <- 0, i < 3, i++ {
+                        for j <- 0, j < 4, j++ {
+                            if j == 2 {
+                                continue
+                            }
+                            count <- count + 1
+                        }
+                    }
+                    return count
+                }
+                PrintLine($"{loopBreak()},{whileBreak()},{continueSum()},{findFirst(15)},{findFirst(99)},{precedence()},{inLoop()},{nestedContinue()}")
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "10,5,25,3,-1,0,30,9\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-CTL-007-N3",
+            FeatureIds = ["SYN-CTL-007"],
+            ScenarioIds = ["SYN-CTL-007:break_inside_switch_in_loop", "SYN-CTL-007:continue_inside_switch_in_loop"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                count <- 0
+                for i in [1~10] {
+                    count <- count + 1
+                    switch i {
+                        case 5 {
+                            break
+                        }
+                        default {
+                        }
+                    }
+                    if i >= 7 {
+                        break
+                    }
+                }
+                count2 <- 0
+                sum <- 0
+                for i in [1~6] {
+                    count2 <- count2 + 1
+                    switch i {
+                        case 2 {
+                            continue
+                        }
+                        case 4 {
+                            continue
+                        }
+                        default {
+                            sum <- sum + i
+                        }
+                    }
+                }
+                PrintLine($"{count}," + "count: " + count2.ToStr() + ", sum: " + sum.ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "5,count: 6, sum: 15\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-CTL-006-N3",
+            FeatureIds = ["SYN-CTL-006"],
+            ScenarioIds = ["SYN-CTL-006:boolean_subject", "SYN-CTL-006:double_subject", "SYN-CTL-006:char_subject", "SYN-CTL-006:empty_switch", "SYN-CTL-006:duplicate_case_first_wins", "SYN-CTL-006:expression_subject", "SYN-CTL-006:function_call_subject"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                flag <- true
+                r1 <- "maybe"
+                switch flag {
+                    case true {
+                        r1 <- "yes"
+                    }
+                    case false {
+                        r1 <- "no"
+                    }
+                }
+                d <- 3.14
+                r2 <- "none"
+                switch d {
+                    case 2.71 {
+                        r2 <- "e"
+                    }
+                    case 3.14 {
+                        r2 <- "pi"
+                    }
+                    default {
+                        r2 <- "other"
+                    }
+                }
+                grade <- 'B'
+                r3 <- "unknown"
+                switch grade {
+                    case 'A' {
+                        r3 <- "excellent"
+                    }
+                    case 'B' {
+                        r3 <- "good"
+                    }
+                    default {
+                        r3 <- "other"
+                    }
+                }
+                r4 <- "unchanged"
+                switch 1 {
+                }
+                r5 <- "initial"
+                switch 1 {
+                    case 1 {
+                        r5 <- "first"
+                    }
+                    case 1 {
+                        r5 <- "second"
+                    }
+                }
+                x <- 10
+                y <- 20
+                r6 <- "none"
+                switch (x + y) {
+                    case 15 {
+                        r6 <- "fifteen"
+                    }
+                    case 30 {
+                        r6 <- "thirty"
+                    }
+                    default {
+                        r6 <- "other"
+                    }
+                }
+                func getValue() -> int {
+                    return 3
+                }
+                r7 <- "none"
+                switch getValue() {
+                    case 1 {
+                        r7 <- "one"
+                    }
+                    case 3 {
+                        r7 <- "three"
+                    }
+                }
+                PrintLine($"{r1},{r2},{r3},{r4},{r5},{r6},{r7}")
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "yes,pi,good,unchanged,first,thirty,three\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-CTL-004-E1",
+            FeatureIds = ["SYN-CTL-004"],
+            ScenarioIds = ["SYN-CTL-004:loop_variable_not_visible_after_loop"],
+            ScenarioKind = ScenarioKind.Error,
+            SourceCode = """
+                for i <- 0, i < 1, i++ {
+                }
+                PrintLine(i.ToStr())
+                """,
+            CommonExpectation = ModeExpectation.ExpectError(
+                stage: ExecutionStage.Execute,
+                errorCode: "NAME_ERROR"),
+            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
+            {
+                [ExecutionMode.Il] = ModeExpectation.ExpectError(
+                    stage: ExecutionStage.Compile,
+                    exceptionTypeName: "CompilerException",
+                    messageContains: ["i"],
+                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
+            }
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-CTL-006-N4",
+            FeatureIds = ["SYN-CTL-006"],
+            ScenarioIds = ["SYN-CTL-006:return_inside_case", "SYN-CTL-006:empty_case_block", "SYN-CTL-006:case_null", "SYN-CTL-006:exception_propagation", "SYN-CTL-006:defer_with_return"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                func test(x:int) -> string {
+                    switch x {
+                        case 1 {
+                            return "one"
+                        }
+                        case 2 {
+                            return "two"
+                        }
+                        default {
+                            return "other"
+                        }
+                    }
+                }
+                r1 <- test(2)
+                r2 <- "done"
+                x <- 1
+                switch x {
+                    case 1 {
+                    }
+                    case 2 {
+                        r2 <- "two"
+                    }
+                }
+                caught <- ""
+                try {
+                    y <- 2
+                    switch y {
+                        case 1 {
+                            PrintLine("case 1")
+                        }
+                        case 2 {
+                            throw "test exception"
+                        }
+                        case 3 {
+                            PrintLine("case 3")
+                        }
+                    }
+                } catch (e) {
+                    caught <- "caught: " + e.ToStr()
+                }
+                n <- null
+                r3 <- ""
+                switch n {
+                    case null {
+                        r3 <- "null case"
+                    }
+                    case 1 {
+                        r3 <- "one"
+                    }
+                    default {
+                        r3 <- "other"
+                    }
+                }
+                deferLog <- ""
+                func test2(x:int) -> void {
+                    defer deferLog <- "defer cleanup"
+                    switch x {
+                        case 1 {
+                            PrintLine("case 1")
+                        }
+                        case 2 {
+                            PrintLine("case 2")
+                            return
+                        }
+                    }
+                    PrintLine("after switch")
+                }
+                test2(2)
+                PrintLine($"{r1},{r2}|{caught}|{r3}|{deferLog}")
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "case 2\ntwo,done|caught: test exception|null case|defer cleanup\n")
+        },
     ];
 
     public static IEnumerable<object[]> CaseData() => ConformanceHarness.CaseRows(Cases);

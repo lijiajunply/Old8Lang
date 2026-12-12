@@ -806,7 +806,339 @@ public class ExceptionsAsyncConformanceTests
                 """,
             CommonExpectation = ModeExpectation.Success(
                 stdout: "index-retains:true\nnull-arith:caught\ndict-miss:caught\nsuccess: 5\nerror: cannot be zero\nmsg-retains:true\n")
-        }
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-ERR-004-N7",
+            FeatureIds = ["SYN-ERR-004"],
+            ScenarioIds = ["SYN-ERR-004:sync_and_async_completion", "SYN-ERR-004:closure_capture_across_await"],
+            ScenarioKind = ScenarioKind.Normal,
+            // async 形参在 await 前后保持隔离；交错的两次调用各自保留自己的实参值。
+            SourceCode = """
+                import Time
+
+                class User {
+                    name <- ""
+                    func init(n) {
+                        this.name <- n
+                    }
+                    func greet(s) {
+                        return this.name + s
+                    }
+                }
+
+                async func plainDot(u) {
+                    Sleep(1)
+                    return u.greet("hi ")
+                }
+
+                u <- User("outer")
+                try {
+                    await plainDot(null)
+                } catch (e) {
+                }
+                a <- u.name
+                b <- await plainDot(u)
+                c <- u.name
+
+                async func echo(value) {
+                    Sleep(2)
+                    kept <- value
+                    Sleep(2)
+                    return kept
+                }
+
+                outer <- "keep"
+                first <- echo("one")
+                second <- echo("two")
+                r1 <- await first
+                r2 <- await second
+                PrintLine(a + "," + b + "," + c + "|" + r1 + "," + r2 + "," + outer)
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "outer,outerhi ,outer|one,two,keep\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-ERR-002-N3",
+            FeatureIds = ["SYN-ERR-002"],
+            ScenarioIds = ["SYN-ERR-002:using_without_binding", "SYN-ERR-002:return_inside_using", "SYN-ERR-002:atomic_int_return", "SYN-ERR-002:exception_releases_resource"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                ch <- ChannelCreate()
+                result <- 0
+                using ch {
+                    ChannelSend(ch, 99)
+                    result <- ChannelReceive(ch)
+                }
+                func processWithMutex() {
+                    using mutex <- MutexCreate() {
+                        MutexLock(mutex)
+                        MutexUnlock(mutex)
+                        return 88
+                    }
+                }
+                func createAndIncrement() {
+                    using counter <- AtomicIntCreate(100) {
+                        AtomicIntIncrement(counter)
+                        return AtomicIntGet(counter)
+                    }
+                }
+                r1 <- processWithMutex()
+                r2 <- createAndIncrement()
+                result2 <- 0
+                errorCaught <- false
+                using counter2 <- AtomicIntCreate(10) {
+                    try {
+                        AtomicIntIncrement(counter2)
+                        result2 <- AtomicIntGet(counter2)
+                        throw "Test error"
+                    } catch (e) {
+                        errorCaught <- true
+                    }
+                }
+                PrintLine($"{result},{r1},{r2},{result2},{errorCaught}")
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "99,88,101,11,true\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-ERR-002-N4",
+            FeatureIds = ["SYN-ERR-002"],
+            ScenarioIds = ["SYN-ERR-002:mutex_labels", "SYN-ERR-002:channel_existing_variable", "SYN-ERR-002:readwrite_lock", "SYN-ERR-002:latch_barrier_cancellation", "SYN-ERR-002:nested_semaphore_channel_mutex_dispose_order"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                using mutex <- MutexCreate() {
+                    MutexLock(mutex)
+                    PrintLine("Locked")
+                    MutexUnlock(mutex)
+                }
+                PrintLine("Disposed")
+                using ch <- ChannelCreate() {
+                    ChannelSend(ch, 100)
+                    val <- ChannelReceive(ch)
+                    PrintLine("Value: " + val.ToStr())
+                }
+                PrintLine("Disposed")
+                using rwLock <- ReadWriteLockCreate() {
+                    ReadLockAcquire(rwLock)
+                    PrintLine("Read lock acquired")
+                    ReadLockRelease(rwLock)
+                }
+                PrintLine("Disposed")
+                using latch <- CountDownLatchCreate(1) {
+                    CountDownLatchCountDown(latch)
+                    CountDownLatchWait(latch)
+                    PrintLine("Latch released")
+                }
+                PrintLine("Disposed")
+                using barrier <- CyclicBarrierCreate(1) {
+                    CyclicBarrierAwait(barrier)
+                    PrintLine("Barrier passed")
+                }
+                PrintLine("Disposed")
+                using cts <- CreateCancellationTokenSource() {
+                    Cancel(cts)
+                    PrintLine("Cancelled")
+                }
+                PrintLine("Disposed")
+                using mutex2 <- MutexCreate() {
+                    using ch2 <- ChannelCreate() {
+                        using sem <- SemaphoreCreate(1, 1) {
+                            PrintLine("All resources created")
+                        }
+                        PrintLine("Semaphore disposed")
+                    }
+                    PrintLine("Channel disposed")
+                }
+                PrintLine("Mutex disposed")
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "Locked\nDisposed\nValue: 100\nDisposed\nRead lock acquired\nDisposed\nLatch released\nDisposed\nBarrier passed\nDisposed\nCancelled\nDisposed\nAll resources created\nSemaphore disposed\nChannel disposed\nMutex disposed\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-ERR-006-N3",
+            FeatureIds = ["SYN-ERR-006"],
+            ScenarioIds = ["SYN-ERR-006:receive_ready_channel", "SYN-ERR-006:multiple_receive_first_ready", "SYN-ERR-006:send_in_loop", "SYN-ERR-006:case_block_for_loop", "SYN-ERR-006:dictionary_send", "SYN-ERR-006:exception_in_case", "SYN-ERR-006:empty_case_block", "SYN-ERR-006:switch_in_case", "SYN-ERR-006:return_in_case"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                ch <- ChannelCreate()
+                ChannelSend(ch, 42)
+                receivedValue <- 0
+                r1 <- 0
+                select {
+                    case val from ch -> {
+                        receivedValue <- val
+                        r1 <- 1
+                    }
+                    default -> {
+                        r1 <- 2
+                    }
+                }
+                ch1 <- ChannelCreate()
+                ch2 <- ChannelCreate()
+                ChannelSend(ch1, 100)
+                r2 <- 0
+                rv2 <- 0
+                select {
+                    case val from ch1 -> {
+                        rv2 <- val
+                        r2 <- 1
+                    }
+                    case val from ch2 -> {
+                        rv2 <- val
+                        r2 <- 2
+                    }
+                    default -> {
+                        r2 <- 3
+                    }
+                }
+                r3 <- 0
+                ch3 <- ChannelCreate()
+                for i in [1~3] {
+                    select {
+                        case ch3 <- i * 10 -> {
+                            r3 <- r3 + 1
+                        }
+                        default -> {
+                            r3 <- r3 + 0
+                        }
+                    }
+                }
+                r4 <- 0
+                ch4 <- ChannelCreate()
+                select {
+                    case ch4 <- 100 -> {
+                        for i in [1~5] {
+                            r4 <- r4 + i
+                        }
+                    }
+                }
+                r5 <- 0
+                ch5 <- ChannelCreate()
+                data <- {"key": "value", "number": 123}
+                select {
+                    case ch5 <- data -> {
+                        r5 <- 1
+                    }
+                    default -> {
+                        r5 <- 0
+                    }
+                }
+                r6 <- 0
+                errorCaught <- false
+                ch6 <- ChannelCreate()
+                select {
+                    case ch6 <- 100 -> {
+                        try {
+                            throw "Test error"
+                        } catch (e) {
+                            errorCaught <- true
+                            r6 <- 99
+                        }
+                    }
+                }
+                ch7 <- ChannelCreate()
+                select {
+                    case ch7 <- 100 -> {
+                    }
+                    default -> {
+                    }
+                }
+                mode <- 2
+                r7 <- 0
+                ch8 <- ChannelCreate()
+                select {
+                    case ch8 <- mode -> {
+                        switch mode {
+                            case 1 {
+                                r7 <- 10
+                            }
+                            case 2 {
+                                r7 <- 20
+                            }
+                            default {
+                                r7 <- 30
+                            }
+                        }
+                    }
+                }
+                func selectReturn() -> int {
+                    chx <- ChannelCreate()
+                    ChannelSend(chx, 42)
+                    select {
+                        case val from chx -> {
+                            return val
+                        }
+                        default -> {
+                            return 0
+                        }
+                    }
+                }
+                r8 <- selectReturn()
+                PrintLine($"{r1},{receivedValue},{r2},{rv2},{r3},{r4},{r5},{r6},{errorCaught},{r7},{r8}")
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "1,42,1,100,3,15,1,99,true,20,42\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-ERR-003-N2",
+            FeatureIds = ["SYN-ERR-003"],
+            ScenarioIds = ["SYN-ERR-003:sees_latest_local_value", "SYN-ERR-003:function_call_defer", "SYN-ERR-003:using_and_defer_order", "SYN-ERR-003:nested_function_defer_order"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                result <- ""
+                result2 <- 0
+                result3 <- 0
+                func test1() -> void {
+                    x <- "initial"
+                    defer result <- x
+                    x <- "modified"
+                }
+                func test2() -> void {
+                    x <- 5
+                    defer result2 <- x * 2
+                    x <- 10
+                }
+                func add(a:int, b:int, c:int) -> void {
+                    result3 <- a + b + c
+                }
+                func test3() -> void {
+                    defer add(10, 20, 30)
+                }
+                test1()
+                test2()
+                test3()
+                log <- {}
+                func du() -> string {
+                    using ch <- ChannelCreate() {
+                        defer log.Add("D")
+                        log.Add("U")
+                    }
+                    return "du"
+                }
+                r <- du()
+                func order() -> int {
+                    func inner() -> int {
+                        defer log.Add("inner-defer")
+                        log.Add("inner-body")
+                        return 1
+                    }
+                    defer log.Add("outer-defer")
+                    log.Add("outer-start")
+                    x <- inner()
+                    log.Add("outer-end")
+                    return x
+                }
+                r2 <- order()
+                PrintLine($"{result},{result2},{result3}|{r},{r2}|" + log.Count().ToStr() + "|" + log[0] + "," + log[1] + "," + log[2] + "," + log[3] + "," + log[4])
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "modified,20,60|du,1|7|U,D,outer-start,inner-body,inner-defer\n")
+        },
     ];
 
     public static IEnumerable<object[]> CaseData() => ConformanceHarness.CaseRows(Cases);

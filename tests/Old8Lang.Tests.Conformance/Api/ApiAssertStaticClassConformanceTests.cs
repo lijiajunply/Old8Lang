@@ -196,6 +196,41 @@ public class ApiAssertStaticClassConformanceTests
                 PrintLine("error=" + n.ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "error=24\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-STC-ASSERT006-N1",
+            ApiIds = ["API-STC-015", "API-STC-016", "API-STC-017", "API-STC-018", "API-STC-019", "API-STC-020",
+                "API-STC-021", "API-STC-022", "API-STC-023", "API-STC-024", "API-STC-025", "API-STC-026",
+                "API-STC-027", "API-STC-028", "API-STC-029", "API-STC-030", "API-STC-031", "API-STC-032",
+                "API-STC-033", "API-STC-034", "API-STC-035", "API-STC-036", "API-STC-037", "API-STC-038"],
+            ScenarioIds = ["API-STC-015:error_behavior"],
+            ScenarioKind = ScenarioKind.Normal,
+            // 断言失败的异常可被 try/catch 捕获并读取消息；其余断言在正常输入下全部通过。
+            SourceCode = """
+                caught <- false
+                msg <- ""
+                try {
+                    Assert.Equal(1, 2, "mismatch")
+                } catch (e) {
+                    caught <- true
+                    msg <- e.ToStr()
+                }
+                r <- msg.Contains("mismatch")
+                Assert.Throws(() -> { throw "boom" })
+                Assert.NotThrows(() -> { x <- 1 + 1 })
+                Assert.ContainsItem({1, 2, 3}, 2)
+                Assert.NotContainsItem({1, 2, 3}, 9)
+                Assert.Empty({})
+                Assert.NotEmpty({1})
+                Assert.Length({1, 2, 3}, 3)
+                Assert.Matches("abc123", "^[a-z]+[0-9]+$")
+                Assert.InstanceOf(123, "Int")
+                Assert.NotInstanceOf(123, "String")
+                PrintLine(caught.ToStr() + "," + r.ToStr())
+                PrintLine("battery-ok")
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "true,true\nbattery-ok\n")
         }
     ];
 

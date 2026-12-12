@@ -1077,6 +1077,28 @@ public class OperatorsConformanceTests
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "s:err;a:err;l:err;\n")
         },
+        new ConformanceCase
+        {
+            CaseId = "SYN-OP-006-N3",
+            FeatureIds = ["SYN-OP-006"],
+            ScenarioIds = ["SYN-OP-006:normal", "SYN-OP-006:nullable_value_type"],
+            ScenarioKind = ScenarioKind.Normal,
+            // object 返回 null 后接空值合并：同步与 async 两条路径都落到回退值。
+            SourceCode = """
+                func syncNull() -> object {
+                    return null
+                }
+
+                async func asyncNull() -> object {
+                    return null
+                }
+
+                a <- syncNull() ?? "fallback"
+                b <- (await asyncNull()) ?? "fallback"
+                PrintLine(a + "," + b)
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "fallback,fallback\n")
+        },
     ];
 
     public static IEnumerable<object[]> CaseData() => ConformanceHarness.CaseRows(Cases);

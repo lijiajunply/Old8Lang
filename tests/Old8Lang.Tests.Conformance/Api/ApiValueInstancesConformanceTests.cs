@@ -402,6 +402,31 @@ public class ApiValueInstancesConformanceTests
                 """,
             CommonExpectation = ModeExpectation.Success(
                 stdout: "caught\nafter=5\nset=7\ninc=8\ndec=7\nadd=10\nupd=20\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-LCK-006-N1",
+            ApiIds = ["API-LCK-001", "API-LCK-004", "API-LCK-005"],
+            ScenarioIds = ["API-LCK-001:normal", "API-LCK-004:normal", "API-LCK-005:normal"],
+            ScenarioKind = ScenarioKind.Normal,
+            // lock 包装器解包成员与动态接收者调用：字符串成员、增量与 Value 读取在三端一致。
+            SourceCode = """
+                func bump(l: object) -> int {
+                    return l.Increment()
+                }
+
+                func readVal(l: object) -> int {
+                    return l.Value
+                }
+
+                ls <- lock("abc")
+                a <- ls.Value.ToUpper()
+                b <- ls.Update((s: string) -> s.ToUpper())
+                lx <- lock(1)
+                ly <- lock(7)
+                PrintLine(a + "," + b + "," + bump(lx).ToStr() + "," + readVal(ly).ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "ABC,ABC,2,7\n")
         }
     ];
 

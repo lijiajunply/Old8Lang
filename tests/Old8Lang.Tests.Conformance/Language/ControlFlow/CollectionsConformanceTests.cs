@@ -701,6 +701,39 @@ public class CollectionsConformanceTests
                 """,
             CommonExpectation = ModeExpectation.Success(
                 stdout: "[1, 2, 3]\n{\"k\": \"v\"}\n[1, 2, 3]\n(1, 2, 3)\n[\"a\", \"b\"]\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-COL-003-N4",
+            FeatureIds = ["SYN-COL-003"],
+            ScenarioIds = ["SYN-COL-003:step_positive_negative", "SYN-COL-003:char_range"],
+            ScenarioKind = ScenarioKind.Normal,
+            // 步长范围与字符范围的成员、空区间与越界值在三种模式及字节码序列化后一致。
+            SourceCode = """
+                values <- [1~10:2]
+                PrintLine(values.Length.ToStr() + "," + values[4].ToStr() + "|" + [5>~5:2].Length.ToStr() + "|" + [2147483647~2147483647][0].ToStr() + "|" + [4>~<1].Length.ToStr())
+                first <- 'F'
+                last <- 'A'
+                chars <- [first>~last:2]
+                PrintLine(chars.Length.ToStr() + "," + chars[0].ToStr() + "," + chars[1].ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "5,9|0|2147483647|2\n2,D,B\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-COL-003-E2",
+            FeatureIds = ["SYN-COL-003"],
+            ScenarioIds = ["SYN-COL-003:zero_step_negative"],
+            ScenarioKind = ScenarioKind.Error,
+            // 步长为 0 或负数时在任何模式下都被拒绝并给出「范围步长必须大于 0」。
+            SourceCode = """
+                n <- 0
+                m <- 0
+                try { a <- [1~10:0] } catch (e) { n <- n + 1; if e.ToStr().Contains("范围步长必须大于 0") { m <- m + 1 } }
+                try { b <- [1~10:-2] } catch (e) { n <- n + 1; if e.ToStr().Contains("范围步长必须大于 0") { m <- m + 1 } }
+                PrintLine(n.ToStr() + "," + m.ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "2,2\n")
         }
     ];
 

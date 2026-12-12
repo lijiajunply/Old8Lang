@@ -960,6 +960,153 @@ public class FunctionsConformanceTests
                 PrintLine("imm=" + r1.ToStr() + "," + r2.ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "imm=36,6\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-FN-001-N3",
+            FeatureIds = ["SYN-FN-001"],
+            ScenarioIds = ["SYN-FN-001:normal", "SYN-FN-001:named_and_default_args"],
+            ScenarioKind = ScenarioKind.Normal,
+            // 类方法支持位置/命名/默认/弃元参数，静态与实例方法参数解析一致。
+            SourceCode = """
+                class C {
+                    static func add(a, b) {
+                        return b + 1
+                    }
+
+                    static func typed(a:int, b:int) -> int {
+                        return a * 10 + b
+                    }
+
+                    static func withDefault(a:int, b: 7) -> int {
+                        return a * 10 + b
+                    }
+
+                    static func discard(a:int, _:int, c:int) -> int {
+                        return a + c
+                    }
+
+                    static func refParam(s:string) -> string {
+                        return s + "!"
+                    }
+
+                    func scaled(a:int, b: 3) -> int {
+                        return a * b
+                    }
+                }
+
+                c <- C()
+                PrintLine(C.add(1, 2).ToStr() + "," + C.typed(1, 2).ToStr() + "," + C.typed(b: 2, a: 1).ToStr())
+                PrintLine(C.withDefault(1).ToStr() + "," + C.withDefault(1, 3).ToStr() + "," + C.withDefault(b: 3, a: 1).ToStr())
+                PrintLine(C.discard(4, 99, 5).ToStr() + "," + C.refParam("hi"))
+                PrintLine(c.scaled(1).ToStr() + "," + c.scaled(4).ToStr() + "," + c.scaled(b: 7, a: 3).ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "3,12,12\n17,13,13\n9,hi!\n3,12,21\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-FN-001-N4",
+            FeatureIds = ["SYN-FN-001"],
+            ScenarioIds = ["SYN-FN-001:normal"],
+            ScenarioKind = ScenarioKind.Normal,
+            // 对形参做算术自增必须写回形参本身，返回值反映循环结束状态。
+            SourceCode = """
+                func count(i:int) -> int {
+                    while i < 3 {
+                        i <- i + 1
+                    }
+                    return i
+                }
+
+                PrintLine(count(0).ToStr() + "," + count(-10).ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "3,3\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-FN-002-N5",
+            FeatureIds = ["SYN-FN-002"],
+            ScenarioIds = ["SYN-FN-002:normal", "SYN-FN-002:higher_order_pass_return"],
+            ScenarioKind = ScenarioKind.Normal,
+            // lambda 形参与外层同名变量互不污染；函数可接收并调用 lambda。
+            SourceCode = """
+                b <- {12, 123, 1231}
+                b.Add(2)
+                func getLen() -> int {
+                    return b.Count()
+                }
+                func apply(f:function, x:int, y:int) -> int {
+                    return f(x, y)
+                }
+                r1 <- getLen()
+                r2 <- apply((c, b) -> c + b, 5, 2)
+                fn <- (c:int, b:int) -> c + b
+                r3 <- fn(4, 5)
+                PrintLine(r1.ToStr() + "," + r2.ToStr() + "," + r3.ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "4,7,9\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-FN-003-N10",
+            FeatureIds = ["SYN-FN-003"],
+            ScenarioIds = ["SYN-FN-003:param_capture", "SYN-FN-003:nested_closure_isolation"],
+            ScenarioKind = ScenarioKind.Normal,
+            // 内层形参与外层同名局部/字段同名时，内层按自身形参处理且不继承外层注解。
+            SourceCode = """
+                func getNull() -> object {
+                    return null
+                }
+
+                func outer() -> string {
+                    x:int <- 5
+                    func inner(x: object) -> string {
+                        x <- getNull()
+                        return "named-ok"
+                    }
+                    f <- (x: object) -> {
+                        x <- getNull()
+                        return "lambda-ok"
+                    }
+                    return inner("s") + "," + f("hi")
+                }
+                r1 <- outer()
+
+                class Box {
+                    get <- "ok"
+                }
+
+                func wrap(b: object) -> object {
+                    func get() -> object {
+                        return b.get
+                    }
+                    return get()
+                }
+                r2 <- wrap(Box())
+                PrintLine(r1 + "|" + r2)
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "named-ok,lambda-ok|ok\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-FN-005-N6",
+            FeatureIds = ["SYN-FN-005"],
+            ScenarioIds = ["SYN-FN-005:normal", "SYN-FN-005:inferred_type_args"],
+            ScenarioKind = ScenarioKind.Normal,
+            // 嵌套的隐式泛型实参推导：wrap(identity(x)) 在三种模式一致。
+            SourceCode = """
+                func identity<T>(value:T) -> T {
+                    return value
+                }
+
+                func wrap<T>(value:T) -> T {
+                    return value
+                }
+
+                PrintLine(wrap(identity(42)).ToStr() + "," + wrap(identity("hi")))
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "42,hi\n")
         }
     ];
 

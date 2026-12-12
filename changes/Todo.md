@@ -1078,3 +1078,81 @@ EOF
   - **现象**：`func nothing() -> void {}` 后 `nothing() != null` 在 `-f` 得 `true`、`-vm` 正常，`-il` 编译期 `IL001 无效的IL代码: Common Language Runtime detected an invalid program`。
   - **影响**：该形态不迁 Conformance；IL 验证缺陷已由后端诊断用例覆盖。
   - **待办**：为 `void` 结果参与比较时生成合法 IL（或统一按 `null` 处理）。
+
+- [ ] **IL 递归泛型特化把 `[DEBUG] Reusing existing specialization` 打到 stdout**
+  - **来源**：批次 8 去重迁移的递归泛型用例（`GenericFunction_RecursiveImplicitCalls_WorksAcrossAllThreeModes`）。
+  - **现象**：`-il` 执行递归泛型特化时输出 `[DEBUG] Reusing existing specialization`，污染与 `-f`/`-vm` 共享的 stdout 契约。
+  - **影响**：该形态不迁共享 stdout 的 Conformance；IL 专有调试输出保留在 `CrossModeDefectsRetainedTests`。
+  - **待办**：移除或改为仅在 `-d`/debug 日志级别输出。
+
+- [ ] **用户类 `dispose()` 在 IL 模式从不执行**
+  - **来源**：批次 9 去重探针（`UsingStatement_DisposeModifiesFields_FieldsUpdatedCorrectly`）。
+  - **现象**：`using handle <- FileHandle(...)` 结束后 `handle.isOpen` 在 `-f`/`-vm` 为 `false`，`-il` 仍为 `true`（从未调用用户类 `dispose`）。
+  - **影响**：该形态保留在 `UsingStatementRetainedTests`，不迁 Conformance。
+  - **待办**：让 IL 的 using 释放流程调用用户类 `dispose`，三端统一。
+
+- [ ] **循环内 `defer` 在 IL 丢失，VM 按迭代执行**
+  - **来源**：批次 9 去重探针（`DeferStatement_InLoop_RegistersMultipleTimes`）。
+  - **现象**：`for i <- 0, i < 3, i++ { defer count <- count + 1 }` 在 `-f` 结束得 `3`；`-il` 不执行循环内 defer（对循环变量的 defer 表达式还会编译报错）；`-vm` 每次迭代结束执行。
+  - **影响**：解释器形态保留在 `DeferStatementRetainedTests`，VM 形态保留在 `VMDeferStatementRetainedTests`。
+  - **待办**：统一循环内 defer 的注册与执行时机。
+
+- [ ] **`defer` 与外层 `catch` 的执行先后在 VM 相反**
+  - **来源**：批次 9 去重探针（`UsingWithDeferAndException_BothExecute`）。
+  - **现象**：异常从 `using` 块抛出后，VM 先执行 defer 再进入外层 `catch`；`-f`/`-il` 先进入 `catch`，函数返回前才执行 defer。
+  - **影响**：VM 顺序保留在 `VMUsingRetainedTests`，不迁 Conformance。
+  - **待办**：裁决 defer 与异常传播的先后顺序，三端统一。
+
+- [ ] **`defer` 内 `throw` 的三模式行为不一**
+  - **来源**：批次 9 去重探针（`DeferStatement_ExceptionInDefer_ExecutesCorrectly`）。
+  - **现象**：defer 块中抛错时 `-f` 把错误写到 stderr 后吞掉、`-il` 静默、`-vm` 可被外层 `catch` 捕获（并继续执行其余 defer）。
+  - **影响**：仅 VM 形态保留在 `VMDeferStatementRetainedTests`。
+  - **待办**：统一 defer 中异常的传播语义与错误输出。
+
+- [ ] **`try/catch` 中的 `break`/`continue` 在 IL 丢失循环变量更新**
+  - **来源**：批次 9 去重探针（`BreakContinue_WithErrorHandling_HandlesBreakInTryCatch`）。
+  - **现象**：循环体内 `try { if ... { break } if ... { continue } ... } catch { }` 的计数值，`-f` 得 `count: 5, sum: 18`，`-il` 结果不一致（break/continue 跳出时丢失计数更新）。
+  - **影响**：解释器形态保留在 `JumpStatementRetainedTests`。
+  - **待办**：修复 IL 对 try/catch 内 break/continue 的局部变量写回。
+
+- [ ] **`switch` 的 `case [1~3]` 在 VM 不匹配**
+  - **来源**：批次 9 去重探针（`Switch_WithRangeLiteral_MatchesAnIncludedValue`）。
+  - **现象**：`switch 2 { case [1~3] { result <- 1 } default { result <- 2 } }` 在 `-f`/`-il` 得 `1`，`-vm` 落到 `default` 得 `2`。
+  - **影响**：IL 形态保留在 `SwitchRangeRetainedTests`，不迁 Conformance。
+  - **待办**：修复 VM 对 switch 范围字面量 case 的匹配。
+
+- [ ] **IL 拒绝动态端点的 `for-in` 范围**
+  - **来源**：批次 9 去重探针。
+  - **现象**：端点为变量/表达式的范围（如 `[a~b]`）在 `-f`/`-vm` 可迭代，`-il` 编译期拒绝。
+  - **影响**：Conformance 只收录字面量端点范围。
+  - **待办**：让 IL 支持动态端点范围，或统一报错并登记 MODE_SUPPORT。
+
+- [ ] **for-in 解构在 IL 不可用**
+  - **来源**：批次 9 去重探针（`VMForInDestructuringTests` 的跨模式对照）。
+  - **现象**：`for (a, b) in pairs` 解构迭代在 `-f`/`-vm` 可用，`-il` 不支持。
+  - **影响**：解构契约只保留在 `VMForInDestructuringTests`（解释器/VM 对照），不迁 Conformance。
+  - **待办**：补齐 IL 的 for-in 解构生成。
+
+- [ ] **枚举 `as string` 在 IL/VM 返回数值字符串**
+  - **来源**：批次 9 去重探针（`EnumMetadata_AsStringAndRuntimeProperties_ExposeEnumAndMemberNames`）。
+  - **现象**：`c <- Color.Green; c as string` 在 `-f` 得成员名 `Green`，`-il`/`-vm` 得数值字符串（`20`）。
+  - **影响**：名称转换形态保留在 `EnumRetainedTests`，不迁 Conformance。
+  - **待办**：统一枚举 `as string` 语义（建议成员名）并登记 MODE_SUPPORT。
+
+- [ ] **枚举成员常量表达式仅解释器接受**
+  - **来源**：批次 9 去重探针（`EnumFlags_PowerOfTwoValuesAndCombinations_WorkCorrectly`）。
+  - **现象**：`enum Permission { ReadWrite <- 1 + 2, All <- 1 + 2 + 4 }` 的常量表达式成员值在 `-f` 正常求值，`-il`/`-vm` 行为不一致。
+  - **影响**：标志位组合形态保留在 `EnumRetainedTests`。
+  - **待办**：统一枚举成员常量表达式的求值或统一报错。
+
+- [ ] **跨枚举类型的相等/排序在 IL 不报错**
+  - **来源**：批次 9 去重探针（`EnumComparison_DifferentEnumTypes_EqualIsFalseAndOrderingThrows`）。
+  - **现象**：不同枚举类型值 `==` 在 `-f` 为 `false`、`-il` 结果不一致；`<` 在 `-f` 抛 `InvalidOperationError`，IL 不按同一语义拒绝。
+  - **影响**：跨枚举比较形态保留在 `EnumRetainedTests`。
+  - **待办**：统一跨枚举相等/排序的类型检查与错误码。
+
+- [ ] **访问缺失枚举成员的错误码三模式不一致**
+  - **来源**：批次 9 去重探针（`EnumAccess_NonExistentMember_ThrowsNameError`）。
+  - **现象**：`Color.Yellow` 在 `-f` 抛 `NameError`，`-il`/`-vm` 的错误类型或错误码不同。
+  - **影响**：该负例保留为解释器形态（`EnumRetainedTests`），不迁 Conformance 错误用例。
+  - **待办**：统一缺失枚举成员的错误码。
