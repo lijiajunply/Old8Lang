@@ -138,4 +138,29 @@ public class IntegerMultiplicationOverflowCrossModeTests
 
         Assert.Equal("42\n43\n3\n", output);
     }
+
+    [Fact]
+    public void PromotedProductArgument_IsConvertedToTypedParameterAcrossAllModes()
+    {
+        // int×int 的静态类型提升为 object 后，传给 int 形参（构造函数 / 普通函数）必须拆箱，
+        // 否则 IL 会发出栈类型不匹配的调用（Common Language Runtime detected an invalid program）。
+        const string code = """
+            class Box {
+                public v:int <- 0
+                func init(v:int) -> void { this.v <- v }
+                func _mul(other:Box) -> Box { return Box(this.v * other.v) }
+            }
+
+            func twice(x:int) -> int { return x * 2 }
+
+            a <- Box(10)
+            b <- Box(3)
+            PrintLine((a * b).v)
+            PrintLine(twice(a.v * 2))
+            """;
+
+        var output = RunAllThreeModes(code);
+
+        Assert.Equal("30\n40\n", output);
+    }
 }

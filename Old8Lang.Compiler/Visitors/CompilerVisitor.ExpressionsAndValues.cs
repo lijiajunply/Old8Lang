@@ -1791,10 +1791,11 @@ public partial class CompilerVisitor
                     var id = node.Ids[i];
                     id.Accept(this);
                     var idType = id.Accept(new TypeInferenceVisitor(local));
-                    if (initParamTypes is not null && i < initParamTypes.Length &&
-                        initParamTypes[i] == typeof(object) && idType is { IsValueType: true })
+                    if (initParamTypes is not null && i < initParamTypes.Length)
                     {
-                        ilGenerator.Emit(OpCodes.Box, idType);
+                        // 实参静态类型可能与形参不同（如无注解 int×int 推断为 object），
+                        // 按形参类型做装箱/拆箱转换，避免生成无效 IL。
+                        IlTypeCoercion.Emit(ilGenerator, idType ?? typeof(object), initParamTypes[i]);
                     }
                 }
 
