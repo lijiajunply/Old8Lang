@@ -82,31 +82,30 @@ protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpres
 
     protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
     {
-        if (instance is List<object?> list && arguments.Length > 0)
+        var items = VmCollectionBridge.GetItems(instance, "Last");
+
+        if (items.Count == 0)
         {
-            if (list.Count == 0)
-            {
-                throw new InvalidOperationException("列表为空，无法获取最后一个元素");
-            }
-
-            var predicate = arguments[0] as Func<object?, bool>;
-            if (predicate == null)
-            {
-                throw new ArgumentException("参数必须是谓词函数");
-            }
-
-            // 从后往前查找
-            for (int i = list.Count - 1; i >= 0; i--)
-            {
-                if (predicate(list[i]))
-                {
-                    return list[i];
-                }
-            }
-
-            throw new InvalidOperationException("列表中没有满足条件的元素");
+            throw new InvalidOperationException("列表为空，无法获取最后一个元素");
         }
 
-        throw new ArgumentException("实例必须是 List<object?> 类型");
+        if (arguments.Length == 0)
+        {
+            throw new ArgumentException("Last 方法需要一个谓词函数参数");
+        }
+
+        // VM 里的函数是字节码函数对象，必须经由 VM 调用，不能当 .NET 委托用。
+        var predicate = arguments[0];
+
+        // 从后往前查找
+        for (int i = items.Count - 1; i >= 0; i--)
+        {
+            if (VmCollectionBridge.IsTruthy(VmCollectionBridge.InvokeFunction(predicate, items[i])))
+            {
+                return items[i];
+            }
+        }
+
+        throw new InvalidOperationException("列表中没有满足条件的元素");
     }
 }

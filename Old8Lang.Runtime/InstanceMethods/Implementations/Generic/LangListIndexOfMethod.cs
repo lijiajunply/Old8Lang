@@ -81,16 +81,14 @@ public class LangListIndexOfMethod : BaseLangListMethod, IIlNativeValueInstanceM
         if (instance is ILangList langList)
         {
             var items = langList.GetItems().ToList();
-            var searchItem = arguments[0];
+            // VM 栈上的实参可能是原生值（如 int），元素表则是语言值，先统一包装。
+            var searchValue = arguments[0] as LangValueType ?? IlValueBridge.Wrap(arguments[0]);
 
-            if (searchItem is LangValueType langValue)
+            for (int i = 0; i < items.Count; i++)
             {
-                for (int i = 0; i < items.Count; i++)
+                if (items[i].Equal(searchValue))
                 {
-                    if (items[i].Equal(langValue))
-                    {
-                        return i;
-                    }
+                    return i;
                 }
             }
             return -1;

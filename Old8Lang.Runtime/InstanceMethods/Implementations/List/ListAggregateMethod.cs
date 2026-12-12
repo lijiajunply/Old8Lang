@@ -76,29 +76,28 @@ protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpres
 
     protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
     {
-        if (instance is List<object?> list && arguments.Length > 0)
+        var items = VmCollectionBridge.GetItems(instance, "Aggregate");
+
+        if (items.Count == 0)
         {
-            if (list.Count == 0)
-            {
-                throw new InvalidOperationException("无法对空列表进行聚合操作");
-            }
-
-            var accumulator = arguments[0] as Func<object?, object?, object?>;
-            if (accumulator == null)
-            {
-                throw new ArgumentException("参数必须是累加器函数");
-            }
-
-            var result = list[0];
-
-            for (int i = 1; i < list.Count; i++)
-            {
-                result = accumulator(result, list[i]);
-            }
-
-            return result;
+            throw new InvalidOperationException("无法对空列表进行聚合操作");
         }
 
-        throw new ArgumentException("实例必须是 List<object?> 类型");
+        if (arguments.Length == 0)
+        {
+            throw new ArgumentException("Aggregate 方法需要一个累加器函数参数");
+        }
+
+        // VM 里的函数是字节码函数对象，必须经由 VM 调用，不能当 .NET 委托用。
+        var accumulator = arguments[0];
+
+        var result = items[0];
+
+        for (int i = 1; i < items.Count; i++)
+        {
+            result = VmCollectionBridge.InvokeFunction(accumulator, result, items[i]);
+        }
+
+        return result;
     }
 }

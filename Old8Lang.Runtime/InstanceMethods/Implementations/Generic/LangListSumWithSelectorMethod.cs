@@ -182,36 +182,23 @@ public class LangListSumWithSelectorMethod : BaseLangListMethod, IIlNativeValueI
         {
             var value = vm.CallFunctionObject(selector, [item]);
 
-            if (value is int intValue)
+            if (value == null)
+                continue;
+
+            double numeric;
+            try
             {
-                sum += intValue;
+                // VM 函数结果是语言值（IntLangValue/DoubleLangValue），统一走桥接取数。
+                numeric = IlValueBridge.ToDouble(value);
             }
-            else if (value is long longValue)
+            catch (ArgumentException)
             {
-                sum += longValue;
+                throw new InvalidOperationException($"选择器返回的值必须是数字类型，但得到了 {value.GetType().Name}");
             }
-            else if (value is double doubleValue)
-            {
-                sum += doubleValue;
+
+            sum += numeric;
+            if (value is double or float or DoubleLangValue)
                 hasDouble = true;
-            }
-            else if (value != null)
-            {
-                // 尝试转换为数字
-                try
-                {
-                    var numValue = Convert.ToDouble(value);
-                    sum += numValue;
-                    if (value is not int)
-                    {
-                        hasDouble = true;
-                    }
-                }
-                catch
-                {
-                    throw new InvalidOperationException($"选择器返回的值必须是数字类型，但得到了 {value.GetType().Name}");
-                }
-            }
         }
 
         return hasDouble ? (object)sum : (int)sum;

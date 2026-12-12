@@ -115,11 +115,17 @@ public partial class VirtualMachine
 
             case "CheckRange":
                 // 参数: value, start, end, includeStart, includeEnd
+                // 只有数值类型参与范围比较；bool/string 等非数值一律视为不匹配，
+                // 与解释器的 TryGetNumericValue 保持一致（不得抛宿主 FormatException）。
                 if (args.Length >= 5)
                 {
-                    double value = Convert.ToDouble(args[0]);
-                    double start = Convert.ToDouble(args[1]);
-                    double end = Convert.ToDouble(args[2]);
+                    if (!TryGetRangeNumeric(args[0], out double value) ||
+                        !TryGetRangeNumeric(args[1], out double start) ||
+                        !TryGetRangeNumeric(args[2], out double end))
+                    {
+                        return false;
+                    }
+
                     bool includeStart = Convert.ToBoolean(args[3]);
                     bool includeEnd = Convert.ToBoolean(args[4]);
 
@@ -496,6 +502,47 @@ public partial class VirtualMachine
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// 尝试把范围模式的操作数转成数值
+    /// </summary>
+    /// <remarks>
+    /// 与解释器的 TryGetNumericValue 对齐：只接受整数、浮点数与字符，
+    /// bool、字符串、null 等一律返回 false，由调用方判定为不匹配。
+    /// </remarks>
+    private static bool TryGetRangeNumeric(object? operand, out double value)
+    {
+        switch (operand)
+        {
+            case int i:
+                value = i;
+                return true;
+            case long l:
+                value = l;
+                return true;
+            case double d:
+                value = d;
+                return true;
+            case float f:
+                value = f;
+                return true;
+            case char c:
+                value = c;
+                return true;
+            case IntLangValue intVal:
+                value = intVal.Value;
+                return true;
+            case DoubleLangValue doubleVal:
+                value = doubleVal.Value;
+                return true;
+            case CharLangValue charVal:
+                value = charVal.Value;
+                return true;
+            default:
+                value = 0;
+                return false;
+        }
     }
 
     /// <summary>

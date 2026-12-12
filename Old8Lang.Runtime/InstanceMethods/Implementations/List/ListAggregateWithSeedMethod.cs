@@ -72,24 +72,22 @@ protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpres
 
     protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
     {
-        if (instance is List<object?> list && arguments.Length >= 2)
+        var items = VmCollectionBridge.GetItems(instance, "Aggregate");
+
+        if (arguments.Length < 2)
         {
-            var accumulator = arguments[0] as Func<object?, object?, object?>;
-            if (accumulator == null)
-            {
-                throw new ArgumentException("第一个参数必须是累加器函数");
-            }
-
-            var result = arguments[1];
-
-            foreach (var item in list)
-            {
-                result = accumulator(result, item);
-            }
-
-            return result;
+            throw new ArgumentException("Aggregate 方法需要累加器函数与初始值两个参数");
         }
 
-        throw new ArgumentException("实例必须是 List<object?> 类型");
+        // VM 里的函数是字节码函数对象，必须经由 VM 调用，不能当 .NET 委托用。
+        var accumulator = arguments[0];
+        var result = arguments[1];
+
+        foreach (var item in items)
+        {
+            result = VmCollectionBridge.InvokeFunction(accumulator, result, item);
+        }
+
+        return result;
     }
 }

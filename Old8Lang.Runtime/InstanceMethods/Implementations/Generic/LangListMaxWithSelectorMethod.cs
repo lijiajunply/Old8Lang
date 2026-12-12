@@ -161,7 +161,7 @@ public class LangListMaxWithSelectorMethod : BaseLangListMethod, IIlNativeValueI
         {
             var currentValue = vm.CallFunctionObject(selector, [items[i]]);
 
-            if (CompareValuesVM(currentValue, maxValue) > 0)
+            if (CompareValuesVM(IlValueBridge.UnwrapDynamic(currentValue), IlValueBridge.UnwrapDynamic(maxValue)) > 0)
             {
                 maxValue = currentValue;
             }

@@ -161,7 +161,7 @@ public class LangListMinWithSelectorMethod : BaseLangListMethod, IIlNativeValueI
         {
             var currentValue = vm.CallFunctionObject(selector, [items[i]]);
 
-            if (CompareValuesVM(currentValue, minValue) < 0)
+            if (CompareValuesVM(IlValueBridge.UnwrapDynamic(currentValue), IlValueBridge.UnwrapDynamic(minValue)) < 0)
             {
                 minValue = currentValue;
             }

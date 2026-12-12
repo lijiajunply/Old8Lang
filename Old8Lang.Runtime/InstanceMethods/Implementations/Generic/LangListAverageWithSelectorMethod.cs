@@ -162,26 +162,17 @@ public class LangListAverageWithSelectorMethod : BaseLangListMethod, IIlNativeVa
         {
             var value = vm.CallFunctionObject(selector, [item]);
 
-            if (value is int intValue)
+            if (value == null)
+                continue;
+
+            try
             {
-                sum += intValue;
+                // VM 函数结果是语言值（IntLangValue/DoubleLangValue），统一走桥接取数。
+                sum += IlValueBridge.ToDouble(value);
             }
-            else if (value is double doubleValue)
+            catch (ArgumentException)
             {
-                sum += doubleValue;
-            }
-            else if (value != null)
-            {
-                // 尝试转换为数字
-                try
-                {
-                    var numValue = Convert.ToDouble(value);
-                    sum += numValue;
-                }
-                catch
-                {
-                    throw new InvalidOperationException($"选择器返回的值必须是数字类型，但得到了 {value.GetType().Name}");
-                }
+                throw new InvalidOperationException($"选择器返回的值必须是数字类型，但得到了 {value.GetType().Name}");
             }
         }
 
