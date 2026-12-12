@@ -2728,7 +2728,12 @@ public static class DotOperatorILHelper
             return field.GetValue(receiver);
         }
 
-        throw new MissingMemberException(receiverType.FullName, propertyName);
+        // 与解释器/虚拟机一致：成员不存在按语言 ATTRIBUTE_ERROR 报错。
+        // 例如 throw "boom" 后访问 e.Message，得到「类型 'String' 没有属性 'Message'」。
+        throw new AttributeError(
+            new SourcePosition(),
+            propertyName,
+            Old8Lang.Runtime.VMReflectionHelper.DescribeValueType(receiver));
     }
 
     /// <summary>

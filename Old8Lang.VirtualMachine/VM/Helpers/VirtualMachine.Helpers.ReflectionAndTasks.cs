@@ -68,6 +68,15 @@ public partial class VirtualMachine
             throw new NullReferenceError(new SourcePosition(), methodName);
         }
 
+        // 语言错误当值转字符串时只返回裸消息：默认 Exception.ToString() 会带上
+        // 「Old8Lang.Error.Xxx: [CODE] …」前缀与错误码/时间等装饰。
+        if (obj is Old8Lang.Error.Old8Exception old8Error &&
+            args.Length == 0 &&
+            methodName is "ToStr" or "toStr" or "ToString" or "toString")
+        {
+            return old8Error.FriendlyMessage;
+        }
+
         // 历史语言用法 number.Sqrt()：与 Math.Sqrt 相同，负数要报错而不是 NaN。
         if (methodName == "Sqrt" && args.Length == 0 &&
             obj is double or int or long or float or decimal)

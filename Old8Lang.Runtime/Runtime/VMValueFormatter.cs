@@ -1,5 +1,6 @@
 using System.Globalization;
 using Old8Lang.AST.Expression;
+using Old8Lang.Error;
 
 namespace Old8Lang.Runtime;
 
@@ -39,6 +40,12 @@ public static class VMValueFormatter
         if (value is bool b) return b ? "true" : "false";
         if (value is char c) return c.ToString();
         if (value is string str) return str;
+
+        // 语言错误当值使用时只显示裸消息：不带类型名前缀，也不带错误码/时间/请求 ID 等装饰。
+        if (value is Old8Exception error)
+        {
+            return error.FriendlyMessage;
+        }
 
         // 集合与元组：递归格式化（元素里的字符串带引号，与解释器一致）
         if (value is Dictionary<object, object?> dict)
@@ -162,6 +169,12 @@ public static class VMValueFormatter
             IsTuple(value) || value is Array || value is System.Collections.IList)
         {
             return ToDisplayString(value);
+        }
+
+        // 语言错误当值使用时只显示裸消息（与 ToStr 一致）
+        if (value is Old8Exception error)
+        {
+            return error.FriendlyMessage;
         }
 
         // LangValueType 使用 ToDisplayString

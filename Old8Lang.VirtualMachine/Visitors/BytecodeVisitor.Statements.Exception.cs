@@ -1,3 +1,4 @@
+using Old8Lang.AST.Expression;
 using Old8Lang.AST.Statement;
 using Old8Lang.Bytecode.Core;
 
@@ -69,10 +70,10 @@ public partial class BytecodeVisitor
                 if (filter != null)
                 {
                     // 绑定变量 (供过滤器使用)；`_` 是弃元，不建立绑定
-                    if (catchExceptionVar != null && !string.IsNullOrEmpty(catchExceptionVar.IdName) &&
-                        catchExceptionVar.IdName != "_")
+                    var filterVariableName = ResolveCatchVariableName(catchExceptionVar);
+                    if (filterVariableName is not null)
                     {
-                        int varIndex = _compiler.AllocateLocal(catchExceptionVar.IdName);
+                        int varIndex = _compiler.AllocateLocal(filterVariableName);
                         Emit(OpCode.LoadLocal, exceptionVariableIndex);
                         Emit(OpCode.StoreLocal, varIndex);
                     }
@@ -87,13 +88,13 @@ public partial class BytecodeVisitor
 
                 // --- 执行 Catch 块 ---
                 // 绑定变量 (供 catch 块使用)
-                // 简单起见，重新绑定 (覆盖)。
+                // 命名 catch 用自己的变量名；裸 catch 绑定隐含名 exception（与解释器一致）。
                 
-                if (catchExceptionVar != null && !string.IsNullOrEmpty(catchExceptionVar.IdName) &&
-                    catchExceptionVar.IdName != "_")
+                var catchVariableName = ResolveCatchVariableName(catchExceptionVar);
+                if (catchVariableName is not null)
                 {
                     // 实际上，我们应该在 catch 块开始时声明变量
-                    int varIndex = _compiler.DeclareLocalVariable(catchExceptionVar.IdName);
+                    int varIndex = _compiler.DeclareLocalVariable(catchVariableName);
                     Emit(OpCode.LoadLocal, exceptionVariableIndex);
                     Emit(OpCode.StoreLocal, varIndex);
                 }
@@ -208,6 +209,17 @@ public partial class BytecodeVisitor
         }
 
         return null;
+    }
+
+
+    /// <summary>
+    /// 解析 catch 块应绑定的变量名：命名形式用自己的名字，裸 <c>catch { }</c> 绑定
+    /// 隐含名 <c>exception</c>（与解释器/IL 一致）；<c>_</c> 是弃元，返回 null 表示不绑定。
+    /// </summary>
+    private static string? ResolveCatchVariableName(LangId? catchExceptionVar)
+    {
+        var name = string.IsNullOrEmpty(catchExceptionVar?.IdName) ? "exception" : catchExceptionVar!.IdName;
+        return name == "_" ? null : name;
     }
 
 

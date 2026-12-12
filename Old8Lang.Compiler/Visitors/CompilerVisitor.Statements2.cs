@@ -600,6 +600,16 @@ public partial class CompilerVisitor
     
     }
 
+    /// <summary>
+    /// 解析 catch 块应绑定的变量名：命名形式用自己的名字，裸 <c>catch { }</c> 绑定
+    /// 隐含名 <c>exception</c>（与解释器/虚拟机一致）；<c>_</c> 是弃元，返回 null 表示不绑定。
+    /// </summary>
+    private static string? ResolveCatchVariableName(LangId? exceptionVar)
+    {
+        var name = string.IsNullOrEmpty(exceptionVar?.IdName) ? "exception" : exceptionVar!.IdName;
+        return name == "_" ? null : name;
+    }
+
     private static int _asyncTryFieldCounter;
 
     /// <summary>
@@ -698,7 +708,11 @@ public partial class CompilerVisitor
             foreach (var (exceptionType, exceptionVar, filter, catchBlock) in node.CatchBlocks)
             {
                 var nextCatchLabel = ilGenerator.DefineLabel();
-                
+
+                // 命名 catch 用自己的变量名；裸 catch 绑定隐含名 exception，
+                // 与解释器/虚拟机一致。null 表示弃元 `_`，不建立绑定。
+                var catchVariableName = ResolveCatchVariableName(exceptionVar);
+
                 // 1. 检查类型匹配
                 if (!string.IsNullOrEmpty(exceptionType) && exceptionType != "Exception" && exceptionType != "Old8Exception")
                 {
@@ -711,9 +725,8 @@ public partial class CompilerVisitor
                 // 2. 如果有过滤器 (filter)，这里也可以尝试支持 (需要先设置变量)
                 if (filter != null)
                 {
-                    // 设置变量供过滤器使用；`_` 是弃元，不建立绑定
-                    if (exceptionVar is not null && !string.IsNullOrEmpty(exceptionVar.IdName) &&
-                        exceptionVar.IdName != "_")
+                    // 设置变量供过滤器使用
+                    if (catchVariableName is not null)
                     {
                          ilGenerator.Emit(OpCodes.Ldloc, exceptionLocal);
                          ilGenerator.Emit(OpCodes.Call, typeof(ExceptionWrapper).GetMethod(nameof(ExceptionWrapper.Bind))!);
@@ -721,20 +734,15 @@ public partial class CompilerVisitor
                          // 在异步状态机中，需要定义变量并存储
                          if (local.AsyncStateMachineGenerator != null)
                          {
-                             local.DefineVariable(ilGenerator, exceptionVar.IdName, typeof(object));
-                             local.StoreVariable(ilGenerator, exceptionVar.IdName, node.Position);
+                             local.DefineVariable(ilGenerator, catchVariableName, typeof(object));
+                             local.StoreVariable(ilGenerator, catchVariableName, node.Position);
                          }
                          else
                          {
                              var wrapperLocal = ilGenerator.DeclareLocal(typeof(object));
                              ilGenerator.Emit(OpCodes.Stloc, wrapperLocal);
-                             local.AddLocalVar(exceptionVar.IdName, wrapperLocal);
+                             local.AddLocalVar(catchVariableName, wrapperLocal);
                          }
-                    }
-                    else
-                    {
-                        // 即使没有指定变量名，过滤器可能依赖隐含的异常对象（如果有这种语法）
-                        // 但 Old8Lang 语法 catch(e) where e... 必须有变量名
                     }
                     
                     // 生成过滤器代码
@@ -774,8 +782,7 @@ public partial class CompilerVisitor
                 // 我们可以检查 local 是否已经有这个变量。
                 // 或者我们可以简单地：如果 filter == null，则设置变量。
                 
-                if (filter == null && exceptionVar is not null && !string.IsNullOrEmpty(exceptionVar.IdName) &&
-                    exceptionVar.IdName != "_")
+                if (filter == null && catchVariableName is not null)
                 {
                      ilGenerator.Emit(OpCodes.Ldloc, exceptionLocal);
                      // 解包成 catch 变量应持有的值（语言层 throw 的原始值，或异常包装）
@@ -784,14 +791,14 @@ public partial class CompilerVisitor
                      // 在异步状态机中，需要定义变量并存储
                      if (local.AsyncStateMachineGenerator != null)
                      {
-                         local.DefineVariable(ilGenerator, exceptionVar.IdName, typeof(object));
-                         local.StoreVariable(ilGenerator, exceptionVar.IdName, node.Position);
+                         local.DefineVariable(ilGenerator, catchVariableName, typeof(object));
+                         local.StoreVariable(ilGenerator, catchVariableName, node.Position);
                      }
                      else
                      {
                          var wrapperLocal = ilGenerator.DeclareLocal(typeof(object));
                          ilGenerator.Emit(OpCodes.Stloc, wrapperLocal);
-                         local.AddLocalVar(exceptionVar.IdName, wrapperLocal);
+                         local.AddLocalVar(catchVariableName, wrapperLocal);
                      }
                 }
                 
@@ -802,9 +809,9 @@ public partial class CompilerVisitor
                 local.IsInProtectedRegion = catchWasInProtectedRegion;
                 
                 // 清理变量
-                if (exceptionVar is not null && !string.IsNullOrEmpty(exceptionVar.IdName))
+                if (catchVariableName is not null)
                 {
-                    local.RemoveLocalVar(exceptionVar.IdName);
+                    local.RemoveLocalVar(catchVariableName);
                 }
                 
                 // 跳出 catch 逻辑 (处理完毕)
@@ -1176,13 +1183,15 @@ public partial class CompilerVisitor
                 ilGenerator.Emit(OpCodes.Brfalse, nextCatchLabel);
             }
 
-            if (exceptionVar is not null && !string.IsNullOrEmpty(exceptionVar.IdName) &&
-                exceptionVar.IdName != "_")
+            // 命名 catch 用自己的变量名；裸 catch 绑定隐含名 exception。
+            var catchVariableName = ResolveCatchVariableName(exceptionVar);
+
+            if (catchVariableName is not null)
             {
                 ilGenerator.Emit(OpCodes.Ldloc, exceptionLocal);
                 ilGenerator.Emit(OpCodes.Call, typeof(ExceptionWrapper).GetMethod(nameof(ExceptionWrapper.Bind))!);
-                local.DefineVariable(ilGenerator, exceptionVar.IdName, typeof(object));
-                local.StoreVariable(ilGenerator, exceptionVar.IdName, node.Position);
+                local.DefineVariable(ilGenerator, catchVariableName, typeof(object));
+                local.StoreVariable(ilGenerator, catchVariableName, node.Position);
             }
 
             if (filter is not null)
@@ -1196,11 +1205,10 @@ public partial class CompilerVisitor
 
             catchBlock.Accept(this);
 
-            if (exceptionVar is not null && !string.IsNullOrEmpty(exceptionVar.IdName))
+            if (catchVariableName is not null)
             {
-                local.RemoveLocalVar(exceptionVar.IdName);
+                local.RemoveLocalVar(catchVariableName);
             }
-
             ilGenerator.Emit(OpCodes.Leave, innerEndLabel);
             ilGenerator.MarkLabel(nextCatchLabel);
         }
@@ -1260,13 +1268,13 @@ public partial class CompilerVisitor
 
             if (filter is not null)
             {
-                if (exceptionVar is not null && !string.IsNullOrEmpty(exceptionVar.IdName) &&
-                    exceptionVar.IdName != "_")
+                var filterVariableName = ResolveCatchVariableName(exceptionVar);
+                if (filterVariableName is not null)
                 {
                     ilGenerator.Emit(OpCodes.Ldloc, exceptionLocal);
                     ilGenerator.Emit(OpCodes.Call, typeof(ExceptionWrapper).GetMethod(nameof(ExceptionWrapper.Bind))!);
-                    local.DefineVariable(ilGenerator, exceptionVar.IdName, typeof(object));
-                    local.StoreVariable(ilGenerator, exceptionVar.IdName, node.Position);
+                    local.DefineVariable(ilGenerator, filterVariableName, typeof(object));
+                    local.StoreVariable(ilGenerator, filterVariableName, node.Position);
                 }
 
                 filter.Accept(this);
@@ -1298,20 +1306,22 @@ public partial class CompilerVisitor
             ilGenerator.Emit(OpCodes.Ldc_I4, i);
             ilGenerator.Emit(OpCodes.Bne_Un, nextDispatchLabel);
 
-            if (exceptionVar is not null && !string.IsNullOrEmpty(exceptionVar.IdName) &&
-                exceptionVar.IdName != "_")
+            // 命名 catch 用自己的变量名；裸 catch 绑定隐含名 exception。
+            var dispatchVariableName = ResolveCatchVariableName(exceptionVar);
+
+            if (dispatchVariableName is not null)
             {
                 local.LoadVariable(ilGenerator, caughtExVar, node.Position);
                 ilGenerator.Emit(OpCodes.Call, typeof(ExceptionWrapper).GetMethod(nameof(ExceptionWrapper.Bind))!);
-                local.DefineVariable(ilGenerator, exceptionVar.IdName, typeof(object));
-                local.StoreVariable(ilGenerator, exceptionVar.IdName, node.Position);
+                local.DefineVariable(ilGenerator, dispatchVariableName, typeof(object));
+                local.StoreVariable(ilGenerator, dispatchVariableName, node.Position);
             }
 
             catchBlock.Accept(this);
 
-            if (exceptionVar is not null && !string.IsNullOrEmpty(exceptionVar.IdName))
+            if (dispatchVariableName is not null)
             {
-                local.RemoveLocalVar(exceptionVar.IdName);
+                local.RemoveLocalVar(dispatchVariableName);
             }
 
             ilGenerator.Emit(OpCodes.Br, afterCatchLabel);
