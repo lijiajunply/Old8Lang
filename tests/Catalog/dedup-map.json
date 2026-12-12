@@ -7333,6 +7333,1150 @@
         "tests/Old8Lang.Tests.Parser/Diagnostics/ParserErrorTests.cs"
       ],
       "reason": "5 个方法逐方法核对；迁移/保留片段为 ParserErrorTests.cs。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Expressions/ArithmeticTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Expressions/ArithmeticTests.cs",
+      "batch": "17-expressions",
+      "methods": [
+        "Addition_TwoIntegers_ReturnsCorrectSum",
+        "Addition_TwoDoubles_ReturnsCorrectSum",
+        "Subtraction_TwoIntegers_ReturnsCorrectDifference",
+        "Multiplication_TwoIntegers_ReturnsCorrectProduct",
+        "Division_TwoNumbers_ReturnsCorrectQuotient",
+        "Division_ByZero_ThrowsZeroDivisionError",
+        "Modulo_TwoIntegers_ReturnsCorrectRemainder",
+        "Modulo_ByZero_ThrowsZeroDivisionError",
+        "PowerOperation_TwoIntegers_ReturnsCorrectResult",
+        "ComplexArithmeticExpression_FollowsCorrectPrecedence",
+        "ExpressionWithParentheses_FollowsParenthesesPrecedence",
+        "UnaryMinus_PositiveNumber_BecomesNegative",
+        "UnaryMinus_NegativeNumber_BecomesPositive",
+        "MixedTypeOperations_AutomaticConversion",
+        "LongChainOfOperations_CalculatesCorrectly",
+        "NestedParentheses_CalculatesCorrectly",
+        "VariableBasedArithmetic_UsesVariableValues",
+        "ExtremeIntegerValues_HandlesCorrectly",
+        "FloatingPointPrecision_HandlesPrecisely"
+      ],
+      "coveredBy": [
+        "SYN-OP-001-N1",
+        "SYN-OP-001-P1",
+        "SYN-OP-001-T1",
+        "SYN-OP-001-D1",
+        "SYN-OP-001-O1",
+        "SYN-OP-001-N2",
+        "SYN-OP-001-N3",
+        "SYN-OP-001-N5"
+      ],
+      "reason": "19 个方法逐方法核对；公共可观察预期由 SYN-OP-001-N1、SYN-OP-001-P1、SYN-OP-001-T1、SYN-OP-001-D1、SYN-OP-001-O1、SYN-OP-001-N2、SYN-OP-001-N3、SYN-OP-001-N5 承接；删除前 TRX 与迁移地图方法集一一对应，无断言丢失。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Expressions/AsIsExpressionTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Expressions/AsIsExpressionTests.cs",
+      "batch": "17-expressions",
+      "methods": [
+        "AsExpression_ValidConversion_IntToDouble_ReturnsCorrectValue",
+        "AsExpression_ValidConversion_DoubleToInt_ReturnsCorrectValue",
+        "AsExpression_StringToInt_ValidString_ReturnsCorrectValue",
+        "AsExpression_StringToInt_InvalidString_ReturnsNull",
+        "AsExpression_BoolToInt_True_ReturnsOne",
+        "AsExpression_BoolToInt_False_ReturnsZero",
+        "AsExpression_StringToDouble_ValidString_ReturnsCorrectValue",
+        "AsExpression_IntToString_ReturnsStringRepresentation",
+        "AsExpression_NestedInComplexExpression_ReturnsCorrectValue",
+        "IsExpression_IntCheck_IsInt_ReturnsTrue",
+        "IsExpression_DoubleCheck_IsDouble_ReturnsTrue",
+        "IsExpression_StringCheck_IsString_ReturnsTrue",
+        "IsExpression_BoolCheck_IsBool_ReturnsTrue",
+        "IsExpression_TypeMismatch_IsDifferentType_ReturnsFalse",
+        "IsExpression_CharCheck_IsChar_ReturnsTrue",
+        "IsExpression_InConditional_WorksCorrectly",
+        "IsExpression_ComplexLogic_ReturnsCorrectValues",
+        "AsIsExpression_MixedUsage_ReturnsCorrectValues",
+        "AsIsExpression_ChainedOperations_ReturnsCorrectValues",
+        "AsIsExpression_InLoop_SumsCorrectly",
+        "AsExpression_NullValue_ReturnsNull",
+        "IsExpression_NullValue_ReturnsCorrectBooleans",
+        "AsExpression_EmptyStringToInt_ReturnsNull",
+        "AsExpression_UnknownType_ReturnsOriginalValue",
+        "IsExpression_CollectionType_WorksCorrectly",
+        "IsNotExpression_IntCheck_IsNotString_ReturnsTrue",
+        "IsNotExpression_IntCheck_IsNotInt_ReturnsFalse",
+        "IsNotExpression_StringCheck_IsNotInt_ReturnsTrue",
+        "IsNotExpression_DoubleCheck_IsNotDouble_ReturnsFalse",
+        "IsNotExpression_BoolCheck_IsNotBool_ReturnsFalse",
+        "IsNotExpression_InConditional_WorksCorrectly",
+        "IsNotExpression_CombinedWithLogicalOperators_WorksCorrectly",
+        "IsNotExpression_NullCheck_WorksCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-MOD-006-N1",
+        "SYN-MOD-006-N2",
+        "SYN-MOD-006-N3",
+        "SYN-MOD-006-D1",
+        "SYN-MOD-006-E1",
+        "SYN-OP-002-S1",
+        "SYN-OP-002-T1"
+      ],
+      "reason": "33 个方法逐方法核对；公共可观察预期由 SYN-MOD-006-N1、SYN-MOD-006-N2、SYN-MOD-006-N3、SYN-MOD-006-D1、SYN-MOD-006-E1、SYN-OP-002-S1、SYN-OP-002-T1 承接；删除前 TRX 与迁移地图方法集一一对应，无断言丢失。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Expressions/ComparisonTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Expressions/ComparisonTests.cs",
+      "batch": "17-expressions",
+      "methods": [
+        "GreaterThan_TwoIntegers_ReturnsCorrectResult",
+        "LessThan_TwoIntegers_ReturnsCorrectResult",
+        "GreaterThanOrEqual_TwoIntegers_ReturnsCorrectResult",
+        "LessThanOrEqual_TwoIntegers_ReturnsCorrectResult",
+        "Equal_TwoIntegers_ReturnsCorrectResult",
+        "NotEqual_TwoIntegers_ReturnsCorrectResult",
+        "Comparison_TwoDoubles_ReturnsCorrectResult",
+        "Comparison_TwoStrings_ReturnsCorrectResult",
+        "Comparison_TwoBooleans_ReturnsCorrectResult",
+        "Comparison_TwoChars_ReturnsCorrectResult",
+        "MixedTypeComparison_IntegerAndDouble_ReturnsCorrectResult",
+        "ComparisonWithVariables_UsesVariableValues",
+        "ComparisonWithExpressions_EvaluatesExpressionsFirst",
+        "ComparisonChaining_MultipleComparisons",
+        "ComparisonInCondition_UsedForControlFlow",
+        "ComparisonWithFunctionCalls_ComparesReturnValues",
+        "ComparisonWithArrayElements_ComparesArrayValues",
+        "StringComparison_LexicographicOrdering",
+        "ComparisonWithNullValues_HandlesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-OP-002-N1",
+        "SYN-OP-002-T1",
+        "SYN-OP-002-I1",
+        "SYN-OP-002-S1",
+        "SYN-OP-002-E1"
+      ],
+      "reason": "19 个方法逐方法核对；公共可观察预期由 SYN-OP-002-N1、SYN-OP-002-T1、SYN-OP-002-I1、SYN-OP-002-S1、SYN-OP-002-E1 承接；删除前 TRX 与迁移地图方法集一一对应，无断言丢失。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Expressions/ConstantFoldingTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Expressions/ConstantFoldingTests.cs",
+      "batch": "17-expressions",
+      "methods": [
+        "ConstantExpressions_ArithmeticBooleanAndStringLiterals_EvaluateAccurately",
+        "ConstantDeclaration_ConstPropagationThroughExpressionsAndFunctions_ProducesConsistentValues",
+        "ConstantDeclaration_ReassignmentToConstVariable_ThrowsError",
+        "ConstantLangValue_WrapperMetadataAndWildcardModuleExport_WorkCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-CTL-002-E2",
+        "SYN-CTL-002-N6",
+        "tests/Old8Lang.Tests.Backends/Interpreter/Expressions/ConstantFoldingRetainedTests.cs"
+      ],
+      "reason": "4 个方法逐方法核对；公共可观察预期由 SYN-CTL-002-E2、SYN-CTL-002-N6 承接；机制/包装断言保留在 ConstantFoldingRetainedTests.cs；删除前 TRX 与迁移地图方法集一一对应，无断言丢失。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Expressions/ExtendedRangeTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Expressions/ExtendedRangeTests.cs",
+      "batch": "17-expressions",
+      "methods": [
+        "Range_InclusiveRange_WorksCorrectly",
+        "Range_ExclusiveEndRange_WorksCorrectly",
+        "Range_ExclusiveStartRange_WorksCorrectly",
+        "Range_ExclusiveBothRange_WorksCorrectly",
+        "Range_SingleElementInclusive_WorksCorrectly",
+        "Range_NegativeNumbers_WorksCorrectly",
+        "Range_VariablesInRange_WorksCorrectly",
+        "Range_ToString_DisplaysCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-CTL-005-N1",
+        "SYN-CTL-005-N2",
+        "SYN-CTL-005-N3",
+        "SYN-CTL-005-N4"
+      ],
+      "reason": "8 个方法逐方法核对；公共可观察预期由 SYN-CTL-005-N1、SYN-CTL-005-N2、SYN-CTL-005-N3、SYN-CTL-005-N4 承接；删除前 TRX 与迁移地图方法集一一对应，无断言丢失。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Expressions/InExpressionTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Expressions/InExpressionTests.cs",
+      "batch": "17-expressions",
+      "methods": [
+        "InExpression_Array_ShouldReturnTrueWhenExists",
+        "InExpression_String_ShouldReturnTrueWhenExists",
+        "InExpression_Dictionary_ShouldReturnTrueWhenKeyExists",
+        "InExpression_Range_ShouldReturnTrueWhenInRange",
+        "ForInLoop_Array_ShouldIterateAllElements",
+        "ForInLoopAndInExpression_ShouldWorkTogether"
+      ],
+      "coveredBy": [
+        "SYN-OP-002-N1",
+        "SYN-OP-002-I1",
+        "SYN-CTL-005-N4"
+      ],
+      "reason": "6 个方法逐方法核对；公共可观察预期由 SYN-OP-002-N1、SYN-OP-002-I1、SYN-CTL-005-N4 承接；删除前 TRX 与迁移地图方法集一一对应，无断言丢失。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Expressions/LengthPropertyTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Expressions/LengthPropertyTests.cs",
+      "batch": "17-expressions",
+      "methods": [
+        "LengthProperty_EqualsLen",
+        "LengthProperty_OnDictionary_DoesNotHideKeyAccess"
+      ],
+      "coveredBy": [
+        "SYN-COL-001-N7",
+        "SYN-LEX-005-N1"
+      ],
+      "reason": "2 个方法逐方法核对；公共可观察预期由 SYN-COL-001-N7、SYN-LEX-005-N1 承接；删除前 TRX 与迁移地图方法集一一对应，无断言丢失。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Expressions/LogicalTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Expressions/LogicalTests.cs",
+      "batch": "17-expressions",
+      "methods": [
+        "And_TwoBooleans_ReturnsCorrectResult",
+        "Or_TwoBooleans_ReturnsCorrectResult",
+        "Xor_TwoBooleans_ReturnsCorrectResult",
+        "Not_SingleBoolean_ReturnsCorrectResult",
+        "MultipleAnd_CombinedCorrectly",
+        "MultipleOr_CombinedCorrectly",
+        "MixedLogicalOperators_FollowsPrecedence",
+        "LogicalWithParentheses_ChangesPrecedence",
+        "LogicalWithVariables_UsesVariableValues",
+        "LogicalWithComparisons_CombinesCorrectly",
+        "LogicalWithFunctionCalls_EvaluatesFunctionResults",
+        "ShortCircuitEvaluation_StopsEarlyForAnd",
+        "ShortCircuitEvaluation_StopsEarlyForOr",
+        "LogicalInCondition_ControlsFlow",
+        "LogicalWithArrays_CombinesArrayComparisons",
+        "ComplexLogicalExpression_EvaluatesCorrectly",
+        "LogicalTernary_CombinesWithConditionalExpression",
+        "LogicalWithComplexExpressions_EvaluatesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-OP-003-N1",
+        "SYN-OP-003-N2",
+        "SYN-OP-003-P1",
+        "SYN-OP-003-E1"
+      ],
+      "reason": "18 个方法逐方法核对；公共可观察预期由 SYN-OP-003-N1、SYN-OP-003-N2、SYN-OP-003-P1、SYN-OP-003-E1 承接；删除前 TRX 与迁移地图方法集一一对应，无断言丢失。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Expressions/MatchExpressionEnhancedTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Expressions/MatchExpressionEnhancedTests.cs",
+      "batch": "17-expressions",
+      "methods": [
+        "Match_TupleDeconstruction_MatchesOrigin",
+        "Match_TupleDeconstruction_MatchesXAxis",
+        "Match_TupleDeconstruction_MatchesYAxis",
+        "Match_TupleDeconstruction_MatchesGenericPoint",
+        "Match_TupleDeconstruction_WithWildcard",
+        "Match_TupleDeconstruction_ThreeElements",
+        "Match_TupleDeconstruction_VariablesDoNotLeakScope",
+        "Match_TypeMatch_MatchesIntType",
+        "Match_TypeMatch_MatchesStringType",
+        "Match_TypeMatch_MatchesDoubleType",
+        "Match_TypeMatch_MatchesBoolType",
+        "Match_Guard_PositiveInteger",
+        "Match_Guard_NegativeInteger",
+        "Match_Guard_ZeroInteger",
+        "Match_Guard_ComplexCondition",
+        "Match_Guard_WithVariableInCondition",
+        "Match_Range_MatchesChild",
+        "Match_Range_MatchesTeen",
+        "Match_Range_MatchesAdult",
+        "Match_Range_BoundaryInclusive",
+        "Match_Range_ExcludeEnd",
+        "Match_Range_ExcludeStart",
+        "Match_Range_ExcludeBoth",
+        "Match_Range_WithDoubleValues",
+        "Match_DefaultBranch_MatchesWhenNoCaseMatches",
+        "Match_Mixed_TupleAndGuard",
+        "Match_Mixed_TypeMatchWithMultipleTypes"
+      ],
+      "coveredBy": [
+        "SYN-PAT-001-N1",
+        "SYN-PAT-001-N2",
+        "SYN-PAT-001-N3",
+        "SYN-PAT-002-N1",
+        "SYN-PAT-002-N2",
+        "SYN-PAT-002-N3"
+      ],
+      "reason": "27 个方法逐方法核对；公共可观察预期由 SYN-PAT-001-N1、SYN-PAT-001-N2、SYN-PAT-001-N3、SYN-PAT-002-N1、SYN-PAT-002-N2、SYN-PAT-002-N3 承接；删除前 TRX 与迁移地图方法集一一对应，无断言丢失。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Expressions/MatchExpressionTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Expressions/MatchExpressionTests.cs",
+      "batch": "17-expressions",
+      "methods": [
+        "Match_ValueMatching_ReturnsCorrectValue",
+        "Match_VariableBinding_BindsValueCorrectly",
+        "Match_Wildcard_CatchesAllValues",
+        "Match_StringMatching_WorksCorrectly",
+        "Match_BooleanMatching_WorksCorrectly",
+        "Match_WithExpression_EvaluatesCorrectly",
+        "Match_ReturnNumericValue_WorksCorrectly",
+        "Match_NestedExpression_WorksCorrectly",
+        "Match_NoMatchingCase_ThrowsException",
+        "Match_InFunction_WorksCorrectly",
+        "Match_FirstMatchingCaseExecutes_SubsequentCasesIgnored",
+        "Match_VariableBindingDoesNotLeakScope",
+        "Match_DoubleValue_WorksCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-PAT-001-N1",
+        "SYN-PAT-001-N2",
+        "SYN-PAT-001-N3",
+        "SYN-PAT-002-N1",
+        "SYN-PAT-002-N2",
+        "SYN-PAT-002-N3"
+      ],
+      "reason": "13 个方法逐方法核对；公共可观察预期由 SYN-PAT-001-N1、SYN-PAT-001-N2、SYN-PAT-001-N3、SYN-PAT-002-N1、SYN-PAT-002-N2、SYN-PAT-002-N3 承接；删除前 TRX 与迁移地图方法集一一对应，无断言丢失。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Expressions/NullDisplayTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Expressions/NullDisplayTests.cs",
+      "batch": "17-expressions",
+      "methods": [
+        "Null_ToStrAndInterpolation_UseLowercaseNull"
+      ],
+      "coveredBy": [
+        "SYN-LEX-006-D1",
+        "SYN-LEX-007-C2"
+      ],
+      "reason": "1 个方法逐方法核对；公共可观察预期由 SYN-LEX-006-D1、SYN-LEX-007-C2 承接；删除前 TRX 与迁移地图方法集一一对应，无断言丢失。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Expressions/RangeBoundaryTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Expressions/RangeBoundaryTests.cs",
+      "batch": "17-expressions",
+      "methods": [
+        "EqualAndExcludedEndpoints_ProduceExpectedLength"
+      ],
+      "coveredBy": [
+        "SYN-CTL-005-N3",
+        "SYN-CTL-005-N4"
+      ],
+      "reason": "1 个方法逐方法核对；公共可观察预期由 SYN-CTL-005-N3、SYN-CTL-005-N4 承接；删除前 TRX 与迁移地图方法集一一对应，无断言丢失。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Expressions/RangeTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Expressions/RangeTests.cs",
+      "batch": "17-expressions",
+      "methods": [
+        "Range_BasicInclusiveRange_CreatesCorrectRange",
+        "Range_BasicExclusiveRange_CreatesCorrectRange",
+        "Range_ForLoopWithInclusiveRange_IteratesCorrectly",
+        "Range_ForLoopWithExclusiveRange_IteratesCorrectly",
+        "Range_NegativeNumbers_HandlesNegativeRanges",
+        "Range_ZeroRange_HandlesZeroBasedRanges",
+        "Range_SingleValueRange_HandlesSingleValue",
+        "Range_EmptyExclusiveRange_HandlesEmptyRange",
+        "Range_LargeNumbers_HandlesLargeRanges",
+        "Range_ReverseRange_HandlesDescendingRanges",
+        "Range_WithVariables_UsesVariablesInRange",
+        "Range_WithExpressions_EvaluatesExpressionsInRange",
+        "Range_NestedLoops_HandlesNestedRangeLoops",
+        "Range_WithContinue_SkipsIterations",
+        "Range_WithBreak_ExitsLoop",
+        "Range_ArrayIndexing_UsesRangeForArrayAccess",
+        "Range_ListIndexing_UsesRangeForListAccess",
+        "Range_StringIteration_IteratesOverStringCharacters",
+        "Range_WithStep_HandlesSteppedIteration",
+        "Range_InFunctionParameter_PassesRangeToFunction",
+        "Range_CollectionGeneration_GeneratesCollectionFromRange",
+        "Range_BoundaryConditions_HandlesEdgeCases",
+        "Range_WithComplexOperations_PerformsComplexCalculations",
+        "Range_MultipleRanges_HandlesMultipleRangeOperations"
+      ],
+      "coveredBy": [
+        "SYN-CTL-005-N1",
+        "SYN-CTL-005-N2",
+        "SYN-CTL-005-N3",
+        "SYN-CTL-005-N4"
+      ],
+      "reason": "24 个方法逐方法核对；公共可观察预期由 SYN-CTL-005-N1、SYN-CTL-005-N2、SYN-CTL-005-N3、SYN-CTL-005-N4 承接；删除前 TRX 与迁移地图方法集一一对应，无断言丢失。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Expressions/StringTemplateTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Expressions/StringTemplateTests.cs",
+      "batch": "17-expressions",
+      "methods": [
+        "StringTemplate_SimpleVariable_InterpolatesCorrectly",
+        "StringTemplate_MultipleVariables_InterpolatesCorrectly",
+        "StringTemplate_WithExpression_EvaluatesAndInterpolates",
+        "StringTemplate_WithFunctionCall_InterpolatesResult",
+        "StringTemplate_EscapedBrackets_HandlesCorrectly",
+        "StringTemplate_NestedTemplates_HandlesCorrectly",
+        "StringTemplate_WithBooleanValue_ConvertsToString",
+        "StringTemplate_WithArrayAccess_InterpolatesElement",
+        "StringTemplate_WithDictionaryAccess_InterpolatesValue",
+        "StringTemplate_ComplexExpression_EvaluatesCorrectly",
+        "StringTemplate_WithLambda_EvaluatesLambda",
+        "StringTemplate_WithCharacterValue_ConvertsToString",
+        "StringTemplate_WithDoubleValue_IncludesDecimalPoint",
+        "StringTemplate_MultipleLines_HandlesCorrectly",
+        "StringTemplate_WithQuotes_HandlesCorrectly",
+        "StringTemplate_WithUnicode_HandlesCorrectly",
+        "StringTemplate_WithComplexLogic_EvaluatesCorrectly",
+        "StringTemplate_WithMathOperations_PerformsCalculations",
+        "StringTemplate_NestedInCondition_HandlesCorrectly",
+        "StringTemplate_WithMemberAccess_InterpolatesMemberValue",
+        "StringTemplate_WithComparisonOperation_HandlesCorrectly",
+        "StringTemplate_VeryComplex_HandlesMultipleOperations",
+        "StringTemplate_SimpleTemplate_WorksCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-LEX-007-N1",
+        "SYN-LEX-007-N2",
+        "SYN-LEX-007-N3",
+        "SYN-LEX-007-C2",
+        "SYN-LEX-007-E2",
+        "SYN-LEX-007-X1"
+      ],
+      "reason": "23 个方法逐方法核对；公共可观察预期由 SYN-LEX-007-N1、SYN-LEX-007-N2、SYN-LEX-007-N3、SYN-LEX-007-C2、SYN-LEX-007-E2、SYN-LEX-007-X1 承接；删除前 TRX 与迁移地图方法集一一对应，无断言丢失。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Expressions/TernaryTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Expressions/TernaryTests.cs",
+      "batch": "17-expressions",
+      "methods": [
+        "Ternary_SimpleCondition_ReturnsCorrectValue",
+        "Ternary_FalseCondition_ReturnsElseValue",
+        "Ternary_WithNumbers_ReturnsCorrectNumber",
+        "Ternary_WithBooleanValues_ReturnsBoolean",
+        "Ternary_WithDoubleValues_ReturnsCorrectDouble",
+        "Ternary_WithCharacterValues_ReturnsCorrectChar",
+        "Ternary_WithComplexCondition_EvaluatesCondition",
+        "Ternary_NestedTernary_HandlesNestedConditions",
+        "Ternary_WithFunctionCalls_EvaluatesFunctions",
+        "Ternary_WithArrayAccess_ConditionsOnArrays",
+        "Ternary_WithListOperations_ConditionsOnLists",
+        "Ternary_WithDictionaryOperations_ConditionsOnDictionaries",
+        "Ternary_WithVariableAssignment_UsedInAssignment",
+        "Ternary_WithStringComparison_ComparesStrings",
+        "Ternary_WithArithmeticExpressions_ComplexMath",
+        "Ternary_WithLogicalOperations_CombinedConditions",
+        "Ternary_WithNotOperator_NegatedCondition",
+        "Ternary_WithNullChecks_NullHandling",
+        "Ternary_InVariableDeclaration_UsedInVarDeclaration",
+        "Ternary_WithLambdas_ReturnsLambdaFunctions",
+        "Ternary_WithComplexExpressions_MultipleOperations",
+        "Ternary_WithBooleanLiterals_DirectBooleanValues",
+        "Ternary_WithRangeConditions_CheckRanges",
+        "Ternary_WithMethodCallConditions_CallsMethodsInCondition",
+        "Ternary_InComplexLogic_MultipleTernaryExpressions",
+        "Ternary_WithComparisonOperators_AllComparisonTypes"
+      ],
+      "coveredBy": [
+        "SYN-OP-005-N1",
+        "SYN-OP-005-T1",
+        "SYN-OP-005-L1",
+        "SYN-OP-005-M1"
+      ],
+      "reason": "26 个方法逐方法核对；公共可观察预期由 SYN-OP-005-N1、SYN-OP-005-T1、SYN-OP-005-L1、SYN-OP-005-M1 承接；删除前 TRX 与迁移地图方法集一一对应，无断言丢失。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Expressions/TypeConversionTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Expressions/TypeConversionTests.cs",
+      "batch": "17-expressions",
+      "methods": [
+        "TypeConversion_IntToString_ConvertsCorrectly",
+        "TypeConversion_DoubleToString_ConvertsCorrectly",
+        "TypeConversion_BoolToString_ConvertsCorrectly",
+        "TypeConversion_CharToString_ConvertsCorrectly",
+        "TypeConversion_StringToInt_ConvertsValidIntegers",
+        "TypeConversion_StringToDouble_ConvertsValidDoubles",
+        "TypeConversion_StringToBool_ConvertsValidBooleans",
+        "TypeConversion_StringToChar_ConvertsValidCharacters",
+        "TypeConversion_CharToInt_ConvertsCorrectly",
+        "TypeConversion_IntToDouble_ConvertsCorrectly",
+        "TypeConversion_DoubleToInt_ConvertsCorrectly",
+        "TypeConversion_BoolToInt_ConvertsCorrectly",
+        "TypeConversion_BoolToDouble_ConvertsCorrectly",
+        "TypeConversion_IntToBool_ConvertsCorrectly",
+        "TypeConversion_DoubleToBool_ConvertsCorrectly",
+        "TypeConversion_StringToBool_NumericValues",
+        "TypeConversion_ArrayToList_ConvertsCorrectly",
+        "TypeConversion_ListToArray_ConvertsCorrectly",
+        "TypeConversion_ExplicitCasting_CastsCorrectly",
+        "TypeConversion_NullHandling_HandlesNullValues",
+        "TypeConversion_NumericStringParsing_ParsesVariousFormats"
+      ],
+      "coveredBy": [
+        "SYN-MOD-006-N2",
+        "SYN-MOD-006-N3",
+        "SYN-MOD-006-N4",
+        "SYN-MOD-006-D1"
+      ],
+      "reason": "21 个方法逐方法核对；公共可观察预期由 SYN-MOD-006-N2、SYN-MOD-006-N3、SYN-MOD-006-N4、SYN-MOD-006-D1 承接；删除前 TRX 与迁移地图方法集一一对应，无断言丢失。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Expressions/ArithmeticTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Expressions/ArithmeticTests.cs",
+      "batch": "17-expressions",
+      "methods": [
+        "Addition_TwoIntegers_CompilesAndExecutesCorrectly",
+        "Addition_TwoDoubles_CompilesAndExecutesCorrectly",
+        "Subtraction_TwoIntegers_CompilesAndExecutesCorrectly",
+        "Multiplication_TwoIntegers_CompilesAndExecutesCorrectly",
+        "Division_TwoIntegers_CompilesAndExecutesCorrectly",
+        "Modulo_TwoIntegers_CompilesAndExecutesCorrectly",
+        "ComplexArithmeticExpression_CompilesAndExecutesCorrectly",
+        "PowerOperation_CompilesAndExecutesCorrectly",
+        "UnaryMinus_Integer_CompilesAndExecutesCorrectly",
+        "MixedTypeArithmetic_CompilesAndExecutesCorrectly",
+        "DivisionByZero_ThrowsRuntimeException",
+        "ModuloByZero_ThrowsRuntimeException",
+        "VeryLargeNumbers_CompilesAndExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-OP-001-N1",
+        "SYN-OP-001-P1",
+        "SYN-OP-001-T1",
+        "SYN-OP-001-D1",
+        "SYN-OP-001-O1",
+        "SYN-OP-001-N2",
+        "SYN-OP-001-N3",
+        "SYN-OP-001-N5"
+      ],
+      "reason": "13 个方法逐方法核对；公共可观察预期由 SYN-OP-001-N1、SYN-OP-001-P1、SYN-OP-001-T1、SYN-OP-001-D1、SYN-OP-001-O1、SYN-OP-001-N2、SYN-OP-001-N3、SYN-OP-001-N5 承接；删除前 TRX 与迁移地图方法集一一对应，无断言丢失。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Expressions/AsIsExpressionTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Expressions/AsIsExpressionTests.cs",
+      "batch": "17-expressions",
+      "methods": [
+        "AsExpression_ValidConversion_IntToDouble_CompilesCorrectly",
+        "AsExpression_ValidConversion_DoubleToInt_CompilesCorrectly",
+        "AsExpression_StringToInt_CompilesCorrectly",
+        "AsExpression_InvalidConversion_ThrowsFormatError",
+        "AsExpression_BoolToInt_CompilesCorrectly",
+        "AsExpression_NestedInComplexExpression_CompilesCorrectly",
+        "IsExpression_IntCheck_IsInt_CompilesCorrectly",
+        "IsExpression_DoubleCheck_IsDouble_CompilesCorrectly",
+        "IsExpression_StringCheck_IsString_CompilesCorrectly",
+        "IsExpression_BoolCheck_IsBool_CompilesCorrectly",
+        "IsExpression_TypeMismatch_IsDifferentType_CompilesCorrectly",
+        "IsExpression_InConditional_CompilesCorrectly",
+        "IsExpression_ComplexLogic_CompilesCorrectly",
+        "AsIsExpression_MixedUsage_CompilesCorrectly",
+        "AsIsExpression_ChainedOperations_CompilesCorrectly",
+        "AsIsExpression_InLoop_CompilesCorrectly",
+        "AsExpression_NullValue_CompilesCorrectly",
+        "IsExpression_NullValue_CompilesCorrectly",
+        "AsExpression_UnknownType_CompilesCorrectly",
+        "IsNotExpression_IntCheck_IsNotString_CompilesCorrectly",
+        "IsNotExpression_IntCheck_IsNotInt_CompilesCorrectly",
+        "IsNotExpression_StringCheck_IsNotInt_CompilesCorrectly",
+        "IsNotExpression_DoubleCheck_IsNotDouble_CompilesCorrectly",
+        "IsNotExpression_BoolCheck_IsNotBool_CompilesCorrectly",
+        "IsNotExpression_InConditional_CompilesCorrectly",
+        "IsNotExpression_CombinedWithLogicalOperators_CompilesCorrectly",
+        "IsNotExpression_NullCheck_CompilesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-MOD-006-N1",
+        "SYN-MOD-006-N2",
+        "SYN-MOD-006-N3",
+        "SYN-MOD-006-D1",
+        "SYN-MOD-006-E1",
+        "SYN-OP-002-S1",
+        "SYN-OP-002-T1"
+      ],
+      "reason": "27 个方法逐方法核对；公共可观察预期由 SYN-MOD-006-N1、SYN-MOD-006-N2、SYN-MOD-006-N3、SYN-MOD-006-D1、SYN-MOD-006-E1、SYN-OP-002-S1、SYN-OP-002-T1 承接；删除前 TRX 与迁移地图方法集一一对应，无断言丢失。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Expressions/ComparisonTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Expressions/ComparisonTests.cs",
+      "batch": "17-expressions",
+      "methods": [
+        "GreaterThan_TwoIntegers_CompilesAndExecutesCorrectly",
+        "LessThan_TwoIntegers_CompilesAndExecutesCorrectly",
+        "GreaterThanOrEqual_TwoIntegers_CompilesAndExecutesCorrectly",
+        "LessThanOrEqual_TwoIntegers_CompilesAndExecutesCorrectly",
+        "Equal_TwoIntegers_CompilesAndExecutesCorrectly",
+        "NotEqual_TwoIntegers_CompilesAndExecutesCorrectly",
+        "Equal_TwoDoubles_CompilesAndExecutesCorrectly",
+        "Equal_TwoStrings_CompilesAndExecutesCorrectly",
+        "Equal_TwoBooleans_CompilesAndExecutesCorrectly",
+        "ComplexComparisonExpression_CompilesAndExecutesCorrectly",
+        "ComparisonWithArithmetic_CompilesAndExecutesCorrectly",
+        "ChainedComparisons_CompilesAndExecutesCorrectly",
+        "NumericLeftObjectRight_BoxesEachOperandIndividually",
+        "ObjectLeftNumericRight_BoxesEachOperandIndividually"
+      ],
+      "coveredBy": [
+        "SYN-OP-002-N1",
+        "SYN-OP-002-T1",
+        "SYN-OP-002-I1",
+        "SYN-OP-002-S1",
+        "SYN-OP-002-E1"
+      ],
+      "reason": "14 个方法逐方法核对；公共可观察预期由 SYN-OP-002-N1、SYN-OP-002-T1、SYN-OP-002-I1、SYN-OP-002-S1、SYN-OP-002-E1 承接；删除前 TRX 与迁移地图方法集一一对应，无断言丢失。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Expressions/InExpressionTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Expressions/InExpressionTests.cs",
+      "batch": "17-expressions",
+      "methods": [
+        "InExpression_Array_ShouldReturnTrueWhenExists",
+        "InExpression_String_ShouldReturnTrueWhenExists",
+        "InExpression_Dictionary_ShouldReturnTrueWhenKeyExists",
+        "InExpression_Range_ShouldReturnTrueWhenInRange",
+        "ForInLoop_Array_ShouldIterateAllElements",
+        "ForInLoopAndInExpression_ShouldWorkTogether"
+      ],
+      "coveredBy": [
+        "SYN-OP-002-N1",
+        "SYN-OP-002-I1",
+        "SYN-CTL-005-N4"
+      ],
+      "reason": "6 个方法逐方法核对；公共可观察预期由 SYN-OP-002-N1、SYN-OP-002-I1、SYN-CTL-005-N4 承接；删除前 TRX 与迁移地图方法集一一对应，无断言丢失。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Expressions/LengthPropertyIlTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Expressions/LengthPropertyIlTests.cs",
+      "batch": "17-expressions",
+      "methods": [
+        "LengthProperty_OnCollectionsAndString_EqualsLen"
+      ],
+      "coveredBy": [
+        "SYN-COL-001-N7",
+        "SYN-LEX-005-N1"
+      ],
+      "reason": "1 个方法逐方法核对；公共可观察预期由 SYN-COL-001-N7、SYN-LEX-005-N1 承接；删除前 TRX 与迁移地图方法集一一对应，无断言丢失。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Expressions/LogicalTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Expressions/LogicalTests.cs",
+      "batch": "17-expressions",
+      "methods": [
+        "AndOperation_CompilesAndExecutesCorrectly",
+        "OrOperation_CompilesAndExecutesCorrectly",
+        "NotOperation_CompilesAndExecutesCorrectly",
+        "ComplexLogicalExpression_CompilesAndExecutesCorrectly",
+        "ShortCircuitEvaluation_CompilesAndExecutesCorrectly",
+        "ShortCircuitEvaluationWithAnd_CompilesAndExecutesCorrectly",
+        "LogicalWithComparison_CompilesAndExecutesCorrectly",
+        "NestedLogicalOperations_CompilesAndExecutesCorrectly",
+        "IntegerComparisonWithLogical_CompilesAndExecutesCorrectly",
+        "ComplexExpressionWithMultipleLogicalOperators_CompilesAndExecutesCorrectly",
+        "TruthTableEvaluation_CompilesAndExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-OP-003-N1",
+        "SYN-OP-003-N2",
+        "SYN-OP-003-P1",
+        "SYN-OP-003-E1"
+      ],
+      "reason": "11 个方法逐方法核对；公共可观察预期由 SYN-OP-003-N1、SYN-OP-003-N2、SYN-OP-003-P1、SYN-OP-003-E1 承接；删除前 TRX 与迁移地图方法集一一对应，无断言丢失。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Expressions/MatchExpressionEnhancedTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Expressions/MatchExpressionEnhancedTests.cs",
+      "batch": "17-expressions",
+      "methods": [
+        "Match_TupleDeconstruction_MatchesOrigin",
+        "Match_TupleDeconstruction_MatchesXAxis",
+        "Match_TupleDeconstruction_MatchesYAxis",
+        "Match_TupleDeconstruction_MatchesGenericPoint",
+        "Match_TupleDeconstruction_WithWildcard",
+        "Match_TupleDeconstruction_ThreeElements",
+        "Match_TupleDeconstruction_VariablesDoNotLeakScope",
+        "Match_TypeMatch_MatchesIntType",
+        "Match_TypeMatch_MatchesStringType",
+        "Match_TypeMatch_MatchesDoubleType",
+        "Match_TypeMatch_MatchesBoolType",
+        "Match_Guard_PositiveInteger",
+        "Match_Guard_NegativeInteger",
+        "Match_Guard_ZeroInteger",
+        "Match_Guard_ComplexCondition",
+        "Match_Guard_WithVariableInCondition",
+        "Match_Range_MatchesChild",
+        "Match_Range_MatchesTeen",
+        "Match_Range_MatchesAdult",
+        "Match_Range_BoundaryInclusive",
+        "Match_Range_ExcludeEnd",
+        "Match_Range_ExcludeStart",
+        "Match_Range_ExcludeBoth",
+        "Match_Range_WithDoubleValues",
+        "Match_DefaultBranch_MatchesWhenNoCaseMatches",
+        "Match_Mixed_TupleAndGuard",
+        "Match_Mixed_TypeMatchWithMultipleTypes"
+      ],
+      "coveredBy": [
+        "SYN-PAT-001-N1",
+        "SYN-PAT-001-N2",
+        "SYN-PAT-001-N3",
+        "SYN-PAT-002-N1",
+        "SYN-PAT-002-N2",
+        "SYN-PAT-002-N3"
+      ],
+      "reason": "27 个方法逐方法核对；公共可观察预期由 SYN-PAT-001-N1、SYN-PAT-001-N2、SYN-PAT-001-N3、SYN-PAT-002-N1、SYN-PAT-002-N2、SYN-PAT-002-N3 承接；删除前 TRX 与迁移地图方法集一一对应，无断言丢失。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Expressions/MatchTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Expressions/MatchTests.cs",
+      "batch": "17-expressions",
+      "methods": [
+        "Match_ValueMatching_CompilesAndExecutes",
+        "Match_IntegerLiterals_CompilesAndMatches",
+        "Match_StringMatching_CompilesAndExecutes",
+        "Match_BooleanMatching_CompilesAndExecutes",
+        "Match_DoubleMatching_CompilesAndExecutes",
+        "Match_Wildcard_CatchesAllValues",
+        "Match_WildcardOnly_AlwaysMatches",
+        "Match_VariableBinding_BindsAndUsesValue",
+        "Match_WithExpression_EvaluatesCorrectly",
+        "Match_ComplexExpression_CompilesAndExecutes",
+        "Match_NestedExpression_CompilesAndExecutes",
+        "Match_ReturningDifferentTypes_CompilesAndExecutes",
+        "Match_FirstMatchingCaseExecutes_SubsequentIgnored",
+        "Match_InLoop_CompilesAndExecutes",
+        "Match_InCondition_CompilesAndExecutes",
+        "Match_EmptyCases_SingleWildcard",
+        "Match_ManyCases_CompilesAndExecutes"
+      ],
+      "coveredBy": [
+        "SYN-PAT-001-N1",
+        "SYN-PAT-001-N2",
+        "SYN-PAT-001-N3",
+        "SYN-PAT-002-N1",
+        "SYN-PAT-002-N2",
+        "SYN-PAT-002-N3"
+      ],
+      "reason": "17 个方法逐方法核对；公共可观察预期由 SYN-PAT-001-N1、SYN-PAT-001-N2、SYN-PAT-001-N3、SYN-PAT-002-N1、SYN-PAT-002-N2、SYN-PAT-002-N3 承接；删除前 TRX 与迁移地图方法集一一对应，无断言丢失。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Expressions/NullDisplayIlTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Expressions/NullDisplayIlTests.cs",
+      "batch": "17-expressions",
+      "methods": [
+        "Null_ToStrAndInterpolation_UseLowercaseNull"
+      ],
+      "coveredBy": [
+        "SYN-LEX-006-D1",
+        "SYN-LEX-007-C2"
+      ],
+      "reason": "1 个方法逐方法核对；公共可观察预期由 SYN-LEX-006-D1、SYN-LEX-007-C2 承接；删除前 TRX 与迁移地图方法集一一对应，无断言丢失。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Expressions/StringConcatDisplayTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Expressions/StringConcatDisplayTests.cs",
+      "batch": "17-expressions",
+      "methods": [
+        "BoolOperand_UsesLanguageLowerCaseDisplay",
+        "ListOperand_UsesLanguageCollectionDisplay",
+        "DictionaryOperand_UsesLanguageDictionaryDisplay",
+        "ScalarAndStringOperands_KeepExistingBehavior"
+      ],
+      "coveredBy": [
+        "SYN-LEX-006-D1",
+        "SYN-LEX-007-C2",
+        "SYN-LEX-007-N3"
+      ],
+      "reason": "4 个方法逐方法核对；公共可观察预期由 SYN-LEX-006-D1、SYN-LEX-007-C2、SYN-LEX-007-N3 承接；删除前 TRX 与迁移地图方法集一一对应，无断言丢失。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Expressions/StringTemplateTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Expressions/StringTemplateTests.cs",
+      "batch": "17-expressions",
+      "methods": [
+        "SimpleStringTemplate_CompilesAndExecutesCorrectly",
+        "MultiplePlaceholders_CompilesAndExecutesCorrectly",
+        "NumericPlaceholders_CompilesAndExecutesCorrectly",
+        "ExpressionInTemplate_CompilesAndExecutesCorrectly",
+        "NestedStringTemplates_CompilesAndExecutesCorrectly",
+        "BooleanInTemplate_CompilesAndExecutesCorrectly",
+        "FunctionCallInTemplate_CompilesAndExecutesCorrectly",
+        "EmptyTemplate_CompilesAndExecutesCorrectly",
+        "SpecialCharactersInTemplate_CompilesAndExecutesCorrectly",
+        "UnicodeInTemplate_CompilesAndExecutesCorrectly",
+        "ComplexTemplateWithMath_CompilesAndExecutesCorrectly",
+        "TemplateInConditional_CompilesAndExecutesCorrectly",
+        "RepeatedPlaceholders_CompilesAndExecutesCorrectly",
+        "TemplateEscaping_CompilesAndExecutesCorrectly",
+        "EmptyVariableValueInTemplate_CompilesAndExecutesCorrectly",
+        "VeryLongTemplate_CompilesAndExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-LEX-007-N1",
+        "SYN-LEX-007-N2",
+        "SYN-LEX-007-N3",
+        "SYN-LEX-007-C2",
+        "SYN-LEX-007-E2",
+        "SYN-LEX-007-X1"
+      ],
+      "reason": "16 个方法逐方法核对；公共可观察预期由 SYN-LEX-007-N1、SYN-LEX-007-N2、SYN-LEX-007-N3、SYN-LEX-007-C2、SYN-LEX-007-E2、SYN-LEX-007-X1 承接；删除前 TRX 与迁移地图方法集一一对应，无断言丢失。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Expressions/TernaryTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Expressions/TernaryTests.cs",
+      "batch": "17-expressions",
+      "methods": [
+        "SimpleTernary_CompilesAndExecutesCorrectly",
+        "FalseConditionTernary_CompilesAndExecutesCorrectly",
+        "ComparisonConditionTernary_CompilesAndExecutesCorrectly",
+        "NestedTernary_CompilesAndExecutesCorrectly",
+        "TernaryWithStringResult_CompilesAndExecutesCorrectly",
+        "TernaryWithDoubleResult_CompilesAndExecutesCorrectly",
+        "TernaryWithBooleanResult_CompilesAndExecutesCorrectly",
+        "TernaryInExpression_CompilesAndExecutesCorrectly",
+        "MultipleTernaryOperations_CompilesAndExecutesCorrectly",
+        "TernaryWithFunctionCalls_CompilesAndExecutesCorrectly",
+        "ComplexTernaryExpression_CompilesAndExecutesCorrectly",
+        "TernaryAsCondition_CompilesAndExecutesCorrectly",
+        "TernaryInLoop_CompilesAndExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-OP-005-N1",
+        "SYN-OP-005-T1",
+        "SYN-OP-005-L1",
+        "SYN-OP-005-M1"
+      ],
+      "reason": "13 个方法逐方法核对；公共可观察预期由 SYN-OP-005-N1、SYN-OP-005-T1、SYN-OP-005-L1、SYN-OP-005-M1 承接；删除前 TRX 与迁移地图方法集一一对应，无断言丢失。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/Expressions/VMArithmeticExpressionTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/Expressions/VMArithmeticExpressionTests.cs",
+      "batch": "17-expressions",
+      "methods": [
+        "ArithmeticExpression_Addition_ExecutesCorrectly",
+        "ArithmeticExpression_ComplexExpression_ExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-OP-001-N1",
+        "SYN-OP-001-N2",
+        "SYN-OP-001-N3",
+        "SYN-OP-001-N5"
+      ],
+      "reason": "2 个方法逐方法核对；公共可观察预期由 SYN-OP-001-N1、SYN-OP-001-N2、SYN-OP-001-N3、SYN-OP-001-N5 承接；删除前 TRX 与迁移地图方法集一一对应，无断言丢失。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/Expressions/VMArithmeticTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/Expressions/VMArithmeticTests.cs",
+      "batch": "17-expressions",
+      "methods": [
+        "Addition_ExecutesCorrectly",
+        "Subtraction_ExecutesCorrectly",
+        "Multiplication_ExecutesCorrectly",
+        "Division_ExecutesCorrectly",
+        "Modulo_ExecutesCorrectly",
+        "Power_ExecutesCorrectly",
+        "Negation_ExecutesCorrectly",
+        "OperatorPrecedence_ExecutesCorrectly",
+        "ParenthesesPrecedence_ExecutesCorrectly",
+        "ComplexExpression_ExecutesCorrectly",
+        "DoubleArithmetic_ExecutesCorrectly",
+        "MixedIntDoubleArithmetic_ExecutesCorrectly",
+        "ChainedArithmetic_ExecutesCorrectly",
+        "ArithmeticWithVariables_ExecutesCorrectly",
+        "StringConcatenation_ExecutesCorrectly",
+        "StringNumberConcatenation_ExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-OP-001-N1",
+        "SYN-OP-001-N2",
+        "SYN-OP-001-N3",
+        "SYN-OP-001-N5"
+      ],
+      "reason": "16 个方法逐方法核对；公共可观察预期由 SYN-OP-001-N1、SYN-OP-001-N2、SYN-OP-001-N3、SYN-OP-001-N5 承接；删除前 TRX 与迁移地图方法集一一对应，无断言丢失。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/Expressions/VMCollectionTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/Expressions/VMCollectionTests.cs",
+      "batch": "17-expressions",
+      "methods": [
+        "ArrayCreation_ExecutesCorrectly",
+        "ArrayAccess_ExecutesCorrectly",
+        "ArrayModification_ExecutesCorrectly",
+        "EmptyArray_ExecutesCorrectly",
+        "MixedTypeArray_ExecutesCorrectly",
+        "ListCreation_ExecutesCorrectly",
+        "ListAccess_ExecutesCorrectly",
+        "EmptyList_ExecutesCorrectly",
+        "ListWithStrings_ExecutesCorrectly",
+        "DictionaryCreation_ExecutesCorrectly",
+        "DictionaryAccess_ExecutesCorrectly",
+        "DictionaryModification_ExecutesCorrectly",
+        "EmptyDictionary_ExecutesCorrectly",
+        "DictionaryWithMixedTypes_ExecutesCorrectly",
+        "TupleCreation_ExecutesCorrectly",
+        "TupleAccess_ExecutesCorrectly",
+        "TupleWithDifferentTypes_ExecutesCorrectly",
+        "NestedArrays_ExecuteCorrectly",
+        "ArrayOfDictionaries_ExecutesCorrectly",
+        "DictionaryWithArrayValues_ExecutesCorrectly",
+        "CollectionIteration_ExecutesCorrectly",
+        "CollectionWithExpressions_ExecutesCorrectly",
+        "ComplexCollectionOperations_ExecuteCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-COL-001-N1",
+        "SYN-COL-001-N2",
+        "SYN-COL-002-N1",
+        "SYN-COL-003-N1",
+        "SYN-COL-004-N1",
+        "SYN-OP-008-N3"
+      ],
+      "reason": "23 个方法逐方法核对；公共可观察预期由 SYN-COL-001-N1、SYN-COL-001-N2、SYN-COL-002-N1、SYN-COL-003-N1、SYN-COL-004-N1、SYN-OP-008-N3 承接；删除前 TRX 与迁移地图方法集一一对应，无断言丢失。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/Expressions/VMComparisonExpressionTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/Expressions/VMComparisonExpressionTests.cs",
+      "batch": "17-expressions",
+      "methods": [
+        "ComparisonExpression_Equal_ExecutesCorrectly",
+        "ComparisonExpression_NotEqual_ExecutesCorrectly",
+        "ComparisonExpression_GreaterThan_ExecutesCorrectly",
+        "ComparisonExpression_LessThan_ExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-OP-002-N1",
+        "SYN-OP-002-T1",
+        "SYN-OP-002-E1"
+      ],
+      "reason": "4 个方法逐方法核对；公共可观察预期由 SYN-OP-002-N1、SYN-OP-002-T1、SYN-OP-002-E1 承接；删除前 TRX 与迁移地图方法集一一对应，无断言丢失。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/Expressions/VMComparisonLogicalTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/Expressions/VMComparisonLogicalTests.cs",
+      "batch": "17-expressions",
+      "methods": [
+        "GreaterThan_ExecutesCorrectly",
+        "LessThan_ExecutesCorrectly",
+        "GreaterThanOrEqual_ExecutesCorrectly",
+        "LessThanOrEqual_ExecutesCorrectly",
+        "Equality_ExecutesCorrectly",
+        "NotEqual_ExecutesCorrectly",
+        "StringComparison_ExecutesCorrectly",
+        "BooleanComparison_ExecutesCorrectly",
+        "LogicalAnd_ExecutesCorrectly",
+        "LogicalOr_ExecutesCorrectly",
+        "LogicalNot_ExecutesCorrectly",
+        "ComplexLogicalExpression_ExecutesCorrectly",
+        "LogicalWithComparison_ExecutesCorrectly",
+        "LogicalShortCircuit_And_ExecutesCorrectly",
+        "LogicalShortCircuit_Or_ExecutesCorrectly",
+        "ComparisonAndLogicalMixed_ExecutesCorrectly",
+        "NestedLogicalExpressions_ExecuteCorrectly",
+        "ComparisonWithArithmetic_ExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-OP-002-N1",
+        "SYN-OP-002-T1",
+        "SYN-OP-002-E1"
+      ],
+      "reason": "18 个方法逐方法核对；公共可观察预期由 SYN-OP-002-N1、SYN-OP-002-T1、SYN-OP-002-E1 承接；删除前 TRX 与迁移地图方法集一一对应，无断言丢失。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/Expressions/VMInOperatorTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/Expressions/VMInOperatorTests.cs",
+      "batch": "17-expressions",
+      "methods": [
+        "InOperator_MatchesInterpreterSemantics",
+        "InOperator_AsCondition_BranchesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-OP-002-N1",
+        "SYN-OP-002-I1",
+        "SYN-CTL-005-N4"
+      ],
+      "reason": "2 个方法逐方法核对；公共可观察预期由 SYN-OP-002-N1、SYN-OP-002-I1、SYN-CTL-005-N4 承接；删除前 TRX 与迁移地图方法集一一对应，无断言丢失。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/Expressions/VMLambdaExpressionTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/Expressions/VMLambdaExpressionTests.cs",
+      "batch": "17-expressions",
+      "methods": [
+        "Lambda_SimpleExpression_ExecutesCorrectly",
+        "Lambda_WithBlock_ExecutesCorrectly",
+        "Lambda_SingleParameter_ExecutesCorrectly",
+        "Lambda_NoParameters_ExecutesCorrectly",
+        "Lambda_AsParameter_ExecutesCorrectly",
+        "Lambda_InlineAsParameter_ExecutesCorrectly",
+        "Lambda_ClosureCapture_ExecutesCorrectly",
+        "Lambda_WithStringType_ExecutesCorrectly",
+        "Lambda_WithConditional_ExecutesCorrectly",
+        "Lambda_NestedLambda_ExecutesCorrectly",
+        "Lambda_WithListMap_ExecutesCorrectly",
+        "Lambda_WithListFilter_ExecutesCorrectly",
+        "Lambda_WithListReduce_ExecutesCorrectly",
+        "Lambda_MultipleClosureCaptures_ExecutesCorrectly",
+        "Lambda_AsReturnValue_ExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-FN-002-N1",
+        "SYN-FN-002-N3",
+        "SYN-FN-002-N4",
+        "SYN-FN-003-N1",
+        "SYN-FN-003-N7"
+      ],
+      "reason": "15 个方法逐方法核对；公共可观察预期由 SYN-FN-002-N1、SYN-FN-002-N3、SYN-FN-002-N4、SYN-FN-003-N1、SYN-FN-003-N7 承接；删除前 TRX 与迁移地图方法集一一对应，无断言丢失。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/Expressions/VMLengthPropertyTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/Expressions/VMLengthPropertyTests.cs",
+      "batch": "17-expressions",
+      "methods": [
+        "LengthProperty_EqualsLen"
+      ],
+      "coveredBy": [
+        "SYN-COL-001-N7",
+        "SYN-LEX-005-N1"
+      ],
+      "reason": "1 个方法逐方法核对；公共可观察预期由 SYN-COL-001-N7、SYN-LEX-005-N1 承接；删除前 TRX 与迁移地图方法集一一对应，无断言丢失。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/Expressions/VMLogicalExpressionTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/Expressions/VMLogicalExpressionTests.cs",
+      "batch": "17-expressions",
+      "methods": [
+        "LogicalExpression_And_ExecutesCorrectly",
+        "LogicalExpression_Or_ExecutesCorrectly",
+        "LogicalExpression_Not_ExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-OP-003-N1",
+        "SYN-OP-003-N2",
+        "SYN-OP-003-P1",
+        "SYN-OP-003-E1"
+      ],
+      "reason": "3 个方法逐方法核对；公共可观察预期由 SYN-OP-003-N1、SYN-OP-003-N2、SYN-OP-003-P1、SYN-OP-003-E1 承接；删除前 TRX 与迁移地图方法集一一对应，无断言丢失。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/Expressions/VMMatchExpressionTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/Expressions/VMMatchExpressionTests.cs",
+      "batch": "17-expressions",
+      "methods": [
+        "MatchExpression_SimpleValueMatch_ExecutesCorrectly",
+        "MatchExpression_DefaultBranch_ExecutesCorrectly",
+        "MatchExpression_WithExpressions_ExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-PAT-001-N1",
+        "SYN-PAT-001-N2",
+        "SYN-PAT-001-N3",
+        "SYN-PAT-002-N1",
+        "SYN-PAT-002-N2",
+        "SYN-PAT-002-N3"
+      ],
+      "reason": "3 个方法逐方法核对；公共可观察预期由 SYN-PAT-001-N1、SYN-PAT-001-N2、SYN-PAT-001-N3、SYN-PAT-002-N1、SYN-PAT-002-N2、SYN-PAT-002-N3 承接；删除前 TRX 与迁移地图方法集一一对应，无断言丢失。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/Expressions/VMMixedNumericComparisonTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/Expressions/VMMixedNumericComparisonTests.cs",
+      "batch": "17-expressions",
+      "methods": [
+        "Equality_AcrossIntAndDouble_UsesNumericValue",
+        "Ordering_AcrossIntAndDouble_MatchesInterpreter"
+      ],
+      "coveredBy": [
+        "SYN-OP-002-N1",
+        "SYN-OP-002-T1",
+        "SYN-OP-002-E1"
+      ],
+      "reason": "2 个方法逐方法核对；公共可观察预期由 SYN-OP-002-N1、SYN-OP-002-T1、SYN-OP-002-E1 承接；删除前 TRX 与迁移地图方法集一一对应，无断言丢失。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/Expressions/VMNullDisplayTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/Expressions/VMNullDisplayTests.cs",
+      "batch": "17-expressions",
+      "methods": [
+        "Null_ToStrAndInterpolation_UseLowercaseNull"
+      ],
+      "coveredBy": [
+        "SYN-LEX-006-D1",
+        "SYN-LEX-007-C2"
+      ],
+      "reason": "1 个方法逐方法核对；公共可观察预期由 SYN-LEX-006-D1、SYN-LEX-007-C2 承接；删除前 TRX 与迁移地图方法集一一对应，无断言丢失。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/Expressions/VMRangeBoundaryTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/Expressions/VMRangeBoundaryTests.cs",
+      "batch": "17-expressions",
+      "methods": [
+        "EqualAndExcludedEndpoints_ProduceExpectedLength"
+      ],
+      "coveredBy": [
+        "SYN-CTL-005-N3",
+        "SYN-CTL-005-N4"
+      ],
+      "reason": "1 个方法逐方法核对；公共可观察预期由 SYN-CTL-005-N3、SYN-CTL-005-N4 承接；删除前 TRX 与迁移地图方法集一一对应，无断言丢失。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/Expressions/VMRangeTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/Expressions/VMRangeTests.cs",
+      "batch": "17-expressions",
+      "methods": [
+        "Range_InclusiveBothEnds_ExecutesCorrectly",
+        "Range_ExclusiveRightEnd_ExecutesCorrectly",
+        "Range_ExclusiveLeftEnd_ExecutesCorrectly",
+        "Range_ExclusiveBothEnds_ExecutesCorrectly",
+        "Range_SingleElement_ExecutesCorrectly",
+        "Range_NegativeNumbers_ExecutesCorrectly",
+        "Range_ZeroToPositive_ExecutesCorrectly",
+        "Range_InListComprehension_ExecutesCorrectly",
+        "Range_InListComprehensionWithCondition_FiltersElements",
+        "Range_NestedLoop_ExecutesCorrectly",
+        "Range_WithBreak_ExecutesCorrectly",
+        "Range_WithContinue_ExecutesCorrectly",
+        "Range_LargeRange_ExecutesCorrectly",
+        "Range_WithConditional_ExecutesCorrectly",
+        "Range_InFunction_ExecutesCorrectly",
+        "Range_WithVariables_ExecutesCorrectly",
+        "Range_ReverseOrder_ExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-CTL-005-N1",
+        "SYN-CTL-005-N2",
+        "SYN-CTL-005-N3",
+        "SYN-CTL-005-N4"
+      ],
+      "reason": "17 个方法逐方法核对；公共可观察预期由 SYN-CTL-005-N1、SYN-CTL-005-N2、SYN-CTL-005-N3、SYN-CTL-005-N4 承接；删除前 TRX 与迁移地图方法集一一对应，无断言丢失。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/Expressions/VMStringDisplayTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/Expressions/VMStringDisplayTests.cs",
+      "batch": "17-expressions",
+      "methods": [
+        "StringConcat_And_Interpolation_UseLanguageDisplay"
+      ],
+      "coveredBy": [
+        "SYN-LEX-006-D1",
+        "SYN-LEX-007-C2",
+        "SYN-LEX-007-N3"
+      ],
+      "reason": "1 个方法逐方法核对；公共可观察预期由 SYN-LEX-006-D1、SYN-LEX-007-C2、SYN-LEX-007-N3 承接；删除前 TRX 与迁移地图方法集一一对应，无断言丢失。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/Expressions/VMStringTemplateTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/Expressions/VMStringTemplateTests.cs",
+      "batch": "17-expressions",
+      "methods": [
+        "StringTemplate_SimpleVariable_ExecutesCorrectly",
+        "StringTemplate_MultipleVariables_ExecutesCorrectly",
+        "StringTemplate_WithExpression_ExecutesCorrectly",
+        "StringTemplate_WithMethodCall_ExecutesCorrectly",
+        "StringTemplate_WithNumberTypes_ExecutesCorrectly",
+        "StringTemplate_WithBooleanType_ExecutesCorrectly",
+        "StringTemplate_WithObjectProperty_ExecutesCorrectly",
+        "StringTemplate_NestedTemplate_ExecutesCorrectly",
+        "StringTemplate_WithListAccess_ExecutesCorrectly",
+        "StringTemplate_WithComplexExpression_ExecutesCorrectly",
+        "StringTemplate_EmptyExpression_ExecutesCorrectly",
+        "StringTemplate_WithNullValue_ExecutesCorrectly",
+        "StringTemplate_InLoop_ExecutesCorrectly",
+        "StringTemplate_WithToStrMethod_ExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-LEX-007-N1",
+        "SYN-LEX-007-N2",
+        "SYN-LEX-007-N3",
+        "SYN-LEX-007-C2",
+        "SYN-LEX-007-E2",
+        "SYN-LEX-007-X1"
+      ],
+      "reason": "14 个方法逐方法核对；公共可观察预期由 SYN-LEX-007-N1、SYN-LEX-007-N2、SYN-LEX-007-N3、SYN-LEX-007-C2、SYN-LEX-007-E2、SYN-LEX-007-X1 承接；删除前 TRX 与迁移地图方法集一一对应，无断言丢失。"
     }
   ]
 }

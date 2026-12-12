@@ -1147,6 +1147,32 @@ public class ModulesTypesConformanceTests
             },
             CommonExpectation = ModeExpectation.Success(stdout: "sum=11\n")
         },
+        new ConformanceCase
+        {
+            CaseId = "SYN-MOD-006-N4",
+            FeatureIds = ["SYN-MOD-006"],
+            ScenarioIds = ["SYN-MOD-006:primitive_conversion_methods"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                s1 <- "100".ToInt()
+                s2 <- "-50".ToInt()
+                s3 <- "123.456".ToDouble()
+                s4 <- "1.23e4".ToDouble()
+                s5 <- "true".ToBool()
+                s6 <- "False".ToBool()
+                b1 <- true.ToDouble()
+                b2 <- false.ToInt()
+                c1 <- 'A'.ToInt()
+                iv <- 42
+                i1 <- iv.ToStr()
+                dv <- 3.5
+                d1 <- dv.ToStr()
+                l1 <- [1,2,3].ToList()
+                a1 <- {4,5}.ToArray()
+                PrintLine($"{s1},{s2},{s3},{s4},{s5},{s6},{b1},{b2},{c1},{i1},{d1},{l1.Count()},{a1.Length}")
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "100,-50,123.456,12300,true,false,1,0,65,42,3.5,3,2\n")
+        },
     ];
 
     /// <summary>

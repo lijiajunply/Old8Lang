@@ -1185,6 +1185,46 @@ public class ControlFlowConformanceTests
             CommonExpectation = ModeExpectation.Success(
                 stdout: "case 2\ntwo,done|caught: test exception|null case|defer cleanup\n")
         },
+        new ConformanceCase
+        {
+            CaseId = "SYN-CTL-005-N4",
+            FeatureIds = ["SYN-CTL-005"],
+            ScenarioIds = ["SYN-CTL-005:range_bracket_forms"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                a <- [1~5]
+                b <- [1~<5]
+                c <- [1>~5]
+                d <- [1>~<5]
+                e <- [5~1]
+                f <- [10~1]
+                g <- [5~5]
+                h <- [1>~<1]
+                PrintLine($"{a.Length},{b.Length},{c.Length},{d.Length},{e.Length},{f.Length},{g.Length},{h.Length}")
+                PrintLine($"{a[0]},{a[-1]},{b[0]},{b[-1]},{c[0]},{c[-1]},{d[0]},{d[-1]}")
+                in1 <- 3 in [1~5]
+                in2 <- 6 in [1~5]
+                PrintLine($"{in1},{in2}")
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "5,4,4,3,5,10,1,0\n1,5,1,4,2,5,2,4\ntrue,false\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-CTL-002-N6",
+            FeatureIds = ["SYN-CTL-002"],
+            ScenarioIds = ["SYN-CTL-002:const_propagation"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                PI:const <- 3.14159
+                RADIUS:const <- 10
+                DIAMETER:const <- RADIUS * 2
+                func scaled(factor:int) -> int { return DIAMETER * factor }
+                sum <- 0
+                for i <- 0, i < 3, i++ { sum <- sum + RADIUS }
+                PrintLine($"{DIAMETER},{scaled(3)},{sum}")
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "20,60,30\n")
+        },
     ];
 
     public static IEnumerable<object[]> CaseData() => ConformanceHarness.CaseRows(Cases);

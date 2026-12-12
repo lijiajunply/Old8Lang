@@ -4,19 +4,19 @@
     "syntaxCatalog": "syntax-catalog.json",
     "apiCatalog": "api-catalog.json",
     "inventory": "TestResults/conformance-inventory.json",
-    "inventoryRunId": "20261212T095524Z-abc079bb",
-    "catalogVersion": "2fe8f88386ead6a3"
+    "inventoryRunId": "20261212T100355Z-0b53afea",
+    "catalogVersion": "d594250d0eced224"
   },
   "summary": {
     "entries": 848,
     "declarationEntries": 105,
-    "executableCases": 605,
+    "executableCases": 610,
     "applicableScenarios": 3060,
     "coveredScenarios": 2656,
     "declaredScenarios": 404,
     "excludedDimensions": 402,
     "uncoveredScenarios": 0,
-    "extraScenarios": 247,
+    "extraScenarios": 252,
     "mappingRate": 0.868
   },
   "caseIndex": {
@@ -10121,6 +10121,24 @@
       "policy": "FullRegression",
       "environmentDependencies": []
     },
+    "SYN-CTL-002-N6": {
+      "caseId": "SYN-CTL-002-N6",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.ControlFlowConformanceTests",
+      "entryIds": [
+        "SYN-CTL-002"
+      ],
+      "scenarioIds": [
+        "SYN-CTL-002:const_propagation"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
     "SYN-CTL-003-N1": {
       "caseId": "SYN-CTL-003-N1",
       "suite": "Old8Lang.Tests.Conformance.Syntax.ControlFlowConformanceTests",
@@ -10383,6 +10401,24 @@
       ],
       "scenarioIds": [
         "SYN-CTL-005:range_fast_path_and_char_range"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-CTL-005-N4": {
+      "caseId": "SYN-CTL-005-N4",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.ControlFlowConformanceTests",
+      "entryIds": [
+        "SYN-CTL-005"
+      ],
+      "scenarioIds": [
+        "SYN-CTL-005:range_bracket_forms"
       ],
       "modes": [
         "Interpreter",
@@ -12563,6 +12599,24 @@
       "policy": "FullRegression",
       "environmentDependencies": []
     },
+    "SYN-LEX-007-N3": {
+      "caseId": "SYN-LEX-007-N3",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.LexicalConformanceTests",
+      "entryIds": [
+        "SYN-LEX-007"
+      ],
+      "scenarioIds": [
+        "SYN-LEX-007:nested_template_unicode_and_members"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
     "SYN-LEX-007-X1": {
       "caseId": "SYN-LEX-007-X1",
       "suite": "Old8Lang.Tests.Conformance.Syntax.LexicalConformanceTests",
@@ -13269,6 +13323,24 @@
       "scenarioIds": [
         "SYN-MOD-006:normal",
         "SYN-MOD-006:dict_to_class_conversion"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-MOD-006-N4": {
+      "caseId": "SYN-MOD-006-N4",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.ModulesTypesConformanceTests",
+      "entryIds": [
+        "SYN-MOD-006"
+      ],
+      "scenarioIds": [
+        "SYN-MOD-006:primitive_conversion_methods"
       ],
       "modes": [
         "Interpreter",
@@ -14229,6 +14301,24 @@
       "scenarioIds": [
         "SYN-OP-001:side_effect",
         "SYN-OP-001:return_value_and_side_effect"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-OP-001-N5": {
+      "caseId": "SYN-OP-001-N5",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.OperatorsConformanceTests",
+      "entryIds": [
+        "SYN-OP-001"
+      ],
+      "scenarioIds": [
+        "SYN-OP-001:floating_point_precision"
       ],
       "modes": [
         "Interpreter",
@@ -16379,7 +16469,17 @@
           ]
         }
       ],
-      "extraScenarios": [],
+      "extraScenarios": [
+        {
+          "id": "SYN-LEX-007:nested_template_unicode_and_members",
+          "dimension": "nested_template_unicode_and_members",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-LEX-007-N3"
+          ]
+        }
+      ],
       "cases": [
         {
           "caseId": "SYN-LEX-007-C2",
@@ -16424,6 +16524,19 @@
           "caseId": "SYN-LEX-007-N2",
           "scenarioIds": [
             "SYN-LEX-007:nested_expression"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-LEX-007-N3",
+          "scenarioIds": [
+            "SYN-LEX-007:nested_template_unicode_and_members"
           ],
           "modes": [
             "Interpreter",
@@ -16753,6 +16866,15 @@
         }
       ],
       "extraScenarios": [
+        {
+          "id": "SYN-OP-001:floating_point_precision",
+          "dimension": "floating_point_precision",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-OP-001-N5"
+          ]
+        },
         {
           "id": "SYN-OP-001:return_value_and_side_effect",
           "dimension": "return_value_and_side_effect",
@@ -17493,6 +17615,19 @@
           "scenarioIds": [
             "SYN-OP-001:side_effect",
             "SYN-OP-001:return_value_and_side_effect"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-OP-001-N5",
+          "scenarioIds": [
+            "SYN-OP-001:floating_point_precision"
           ],
           "modes": [
             "Interpreter",
@@ -20349,7 +20484,17 @@
           ]
         }
       ],
-      "extraScenarios": [],
+      "extraScenarios": [
+        {
+          "id": "SYN-CTL-002:const_propagation",
+          "dimension": "const_propagation",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-CTL-002-N6"
+          ]
+        }
+      ],
       "cases": [
         {
           "caseId": "SYN-CTL-002-E1",
@@ -20474,6 +20619,19 @@
           "caseId": "SYN-CTL-002-N5",
           "scenarioIds": [
             "SYN-CTL-002:del_clears_annotation"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-CTL-002-N6",
+          "scenarioIds": [
+            "SYN-CTL-002:const_propagation"
           ],
           "modes": [
             "Interpreter",
@@ -21007,7 +21165,17 @@
           "caseIds": []
         }
       ],
-      "extraScenarios": [],
+      "extraScenarios": [
+        {
+          "id": "SYN-CTL-005:range_bracket_forms",
+          "dimension": "range_bracket_forms",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-CTL-005-N4"
+          ]
+        }
+      ],
       "cases": [
         {
           "caseId": "SYN-CTL-005-N1",
@@ -21044,6 +21212,19 @@
           "caseId": "SYN-CTL-005-N3",
           "scenarioIds": [
             "SYN-CTL-005:range_fast_path_and_char_range"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-CTL-005-N4",
+          "scenarioIds": [
+            "SYN-CTL-005:range_bracket_forms"
           ],
           "modes": [
             "Interpreter",
@@ -26971,7 +27152,17 @@
           ]
         }
       ],
-      "extraScenarios": [],
+      "extraScenarios": [
+        {
+          "id": "SYN-MOD-006:primitive_conversion_methods",
+          "dimension": "primitive_conversion_methods",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-MOD-006-N4"
+          ]
+        }
+      ],
       "cases": [
         {
           "caseId": "SYN-MOD-006-D1",
@@ -27034,6 +27225,19 @@
           "scenarioIds": [
             "SYN-MOD-006:normal",
             "SYN-MOD-006:dict_to_class_conversion"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-MOD-006-N4",
+          "scenarioIds": [
+            "SYN-MOD-006:primitive_conversion_methods"
           ],
           "modes": [
             "Interpreter",

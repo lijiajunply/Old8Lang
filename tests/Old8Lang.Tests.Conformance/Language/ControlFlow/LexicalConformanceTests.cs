@@ -546,7 +546,29 @@ public class LexicalConformanceTests
                 PrintLine("char=" + c0.ToStr() + "," + cff.ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "char=0,65535\n")
-        }
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-LEX-007-N3",
+            FeatureIds = ["SYN-LEX-007"],
+            ScenarioIds = ["SYN-LEX-007:nested_template_unicode_and_members"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                person <- {"name": "Eve", "age": 28}
+                arr <- [10, 20]
+                u <- "你好"
+                emoji <- "👋"
+                inner <- $"Hello, {u}"
+                result <- $"{inner} World {emoji}"
+                n1 <- person["name"]
+                n2 <- person["age"]
+                PrintLine(result)
+                PrintLine($"n={n1},a={n2},arr={arr[1]},m={arr[0] + arr[1]}")
+                PrintLine($"lit={{x}}")
+                PrintLine($"{person}|{true}|{arr}")
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "Hello, 你好 World 👋\nn=Eve,a=28,arr=20,m=30\nlit={x}\n{\"name\": \"Eve\", \"age\": 28}|true|[10, 20]\n")
+        },
     ];
 
     public static IEnumerable<object[]> CaseData() => ConformanceHarness.CaseRows(Cases);

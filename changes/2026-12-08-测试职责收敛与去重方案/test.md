@@ -716,3 +716,33 @@ libpython 并经 `PYTHONNET_PYDLL` 注入。适配只改运行条件与错误呈
 - Backends 2,448 项（2,446 通过 + 2 声明跳过）全绿；5 个片段文件编译与执行通过。
 - 新登记产品差异（`changes/Todo.md`，18 条）：`is` 继承匹配仅 IL 为真、静态成员反射差异、IL `GetMemberInfo` 对象不是类实例（既有已知缺陷）、`GetType` 缺失、VM `IsInterface` 为假、IL 函数对象 `GetFunctionInfo` 参数错误、`GetClassInfo` 基类名差异、继承字段反射缺失、接口类型枚举缺失、元组越界/非法转换/未定义函数错误类型差异、空接收者错误类差异、IL 字符串/布尔/字典算术不报错、浮点/字符串索引差异、`Len(42)` 差异、`CreateInstance` 缺必需初始化差异。
 - 结论：反射与诊断域的公共可观察行为由 Conformance 与 Parser 项目承接，模式差异与缺陷保留在片段并记入 Todo；批次 16 未引入产品代码改动。
+
+## 2026-12-12 批次 17：表达式域去重
+
+### 范围与迁移
+
+- 核对 Interpreter/Compiler/VM 三个 Expressions 目录 44 个文件 518 个方法（迁移地图口径）：整文件删除 43 个，片段化保留 1 个。
+- 保留片段：`Interpreter/Expressions/ConstantFoldingTests` 移除 3 个方法，仅保留 `ConstantLangValue_WrapperMetadataAndWildcardModuleExport_WorkCorrectly`（包装元数据与通配模块导出机制），重命名为 `ConstantFoldingRetainedTests`；Compiler 三个表达式机制文件（`InExpressionCompilerTests`、`DynamicObjectComparisonIlTests`、`StringInstanceMethodIlTests`）为 IL 专有机制保留，不在本批删除范围。
+- 5 条用例迁入 Conformance：
+  - `SYN-OP-001-N5`：双精度求和/取模与等值比较（`0.1+0.2`、`1.0/3.0`、`10%3`，VM 等值差异用 ModeOverride 并挂 `changes/Todo.md` 锚点）。
+  - `SYN-CTL-005-N4`：范围字面量四种括号形态、反向/单点范围、`in` 边界。
+  - `SYN-CTL-002-N6`：`const` 变量穿透函数调用与循环体。
+  - `SYN-LEX-007-N3`：嵌套模板字符串、Unicode/emoji、变量化字典/数组成员插值、转义花括号与显示格式。
+  - `SYN-MOD-006-N4`：字符串/布尔/字符/集合的原始类型转换方法矩阵。
+- 删除 `dedup-map.json` 登记 44 条（batch `17-expressions`），累计 327 文件、3,978 方法。
+
+### 双跑与对账
+
+- 删除前 TRX（沿用批次 16 删除后基线 `/tmp/batch16-post`）：2,448 行。
+- 删除后 TRX（`/tmp/batch17-post`）：1,714 行（1,712 通过 + 2 声明跳过）。
+- 多重集对账：移除 735 行（Theory 变体计入行数，方法口径 518），全部落在三个 `Expressions` 命名空间；新增 1 行即 `ConstantFoldingRetainedTests` 的保留方法，无意外丢失。
+- 迁移审计 `audit_migration.py`：退出码 0、`ok:true`（742 条，deduped 327 文件 / 3,978 方法，stale/unknown/method mismatch 全 0，assertion loss 0）。
+- 布局检查 `check_layout.py` 通过；场景目录已刷新：条目 848、声明条目 105、可执行用例 610、覆盖场景 2,656、排除维度 402、未覆盖 0、额外场景 252、映射率 0.868。
+
+### 批次后验收（本机）
+
+- 全量 Conformance 994/994（5 条新用例及其三模式变体全部通过；库存测试刷新目录后通过）。
+- 默认档全量门禁 4,670 项（4,668 通过 + 2 声明跳过）全绿，runId `20261212T100515Z-95400adf`。
+- Backends 1,714 项（1,712 通过 + 2 声明跳过）全绿；保留片段编译与执行通过。
+- 新登记产品差异（`changes/Todo.md`，4 条）：VM `is null`/`is not <类型>` 不支持与 IL `is null` 结果错误、Match 无分支错误三模式不一致、VM 双精度等值比较为 true、字面量接收者方法调用三模式均失败。
+- 结论：表达式域的公共可观察行为由 Conformance 承接，包装/元数据机制与模式差异保留在片段并记入 Todo；批次 17 未引入产品代码改动。

@@ -1303,6 +1303,28 @@ public class OperatorsConformanceTests
                 errorCode: "INDEX_ERROR",
                 messageContains: ["-5"])
         },
+        new ConformanceCase
+        {
+            CaseId = "SYN-OP-001-N5",
+            FeatureIds = ["SYN-OP-001"],
+            ScenarioIds = ["SYN-OP-001:floating_point_precision"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                a <- 0.1 + 0.2
+                b <- 0.3
+                c <- a == b
+                d <- 1.0 / 3.0
+                e <- 10 % 3
+                PrintLine($"{a},{b},{c},{d},{e}")
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "0.30000000000000004,0.3,false,0.3333333333333333,1\n"),
+            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
+            {
+                [ExecutionMode.Vm] = ModeExpectation.Success(
+                    stdout: "0.30000000000000004,0.3,true,0.3333333333333333,1\n",
+                    differenceDocAnchor: "changes/Todo.md")
+            }
+        },
     ];
 
     public static IEnumerable<object[]> CaseData() => ConformanceHarness.CaseRows(Cases);

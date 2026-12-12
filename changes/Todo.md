@@ -1445,3 +1445,23 @@ EOF
   - **来源**：批次 16 反射/诊断域去重（反射 API 用例）。
   - **现象**：对含必需 `init` 参数的类调用 `CreateInstance("X", {})`，`-f`/`-vm` 报 `ARGUMENT_ERROR`，`-il` 返回实例。
   - **待办**：IL 校验构造参数数量；共享用例暂只用无 init 的类创建实例。
+
+- [ ] **VM 不支持 `is null` 与 `is not <类型>`，IL `is null` 结果错误**
+  - **来源**：批次 17 表达式域去重（AsIsExpressionTests 删除前逐方法核对）。
+  - **现象**：`n is null` 在 `-f` 为 true、`-il` 为 false、`-vm` 报「类型检查运算符 'is' 的右操作数必须是类型名称，实际为: ScalarLiteralExpression」；`a is not string` 在 `-f`/`-il` 为 true，`-vm` 同样报右操作数错误。
+  - **待办**：VM 支持 null 字面量与 `not` 组合的类型检查；IL 修正 `is null` 结果。
+
+- [ ] **Match 无匹配分支错误三模式不一致**
+  - **来源**：批次 17 表达式域去重（Match 相关文件删除前核对）。
+  - **现象**：无分支命中时 `-f` 报 `INVALID_OPERATION_ERROR`（含值信息）、`-il` 报 `RUNTIME_ERROR`（NullReferenceException 文本）、`-vm` 只输出「Match 表达式没有匹配的分支」。
+  - **待办**：统一错误码、阶段与消息。
+
+- [ ] **VM 双精度等值比较与解释器/IL 不一致**
+  - **来源**：批次 17 表达式域去重（Conformance `SYN-OP-001-N5` 因此使用 VM ModeOverride）。
+  - **现象**：`(0.1 + 0.2) == 0.3` 在 `-f`/`-il` 为 false，`-vm` 为 true。
+  - **待办**：统一双精度比较语义（按 IEEE 精确位比较或统一容差）。
+
+- [ ] **字面量接收者方法调用三模式均失败**
+  - **来源**：批次 17 表达式域去重（转换方法用例核对时发现）。
+  - **现象**：`42.ToStr()` 在 `-f`/`-il` 报 `NAME_ERROR`、`-vm` 报 `METHOD_NOT_FOUND_ERROR`；改为变量接收者（`iv <- 42; iv.ToStr()`）三模式均正常。
+  - **待办**：确认是否为设计限制；若应支持，统一解析与方法分派。
