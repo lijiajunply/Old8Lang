@@ -120,7 +120,8 @@
   - **现象**：`x:int` 后再写 `"bad"`（块作用域）与闭包写回外层 `x:int` 为 `"s"` 时，`-f`/`-vm` 在写入点抛类型不匹配；`-il` 前者放行、后者写坏槽位后在 `x.ToStr()` 处抛 `InvalidCastException`（非可捕获的 Old8Exception）。
   - **待办**：IL 为注解局部变量/闭包捕获槽位加写入点守卫（与 P9-3 的解释器/VM 契约对齐），修复后补三模式回归；InterpreterTests 成功用例已按 `-f` 现状改写（拒绝并经 catch 验证），IL 侧无对应 formal 文件。
 
-- [ ] **VM：注解守卫异常被 catch 时污染调用方活动操作数栈**
+- [x] **VM：注解守卫异常被 catch 时污染调用方活动操作数栈（2026-12-12 已修复）**
+  - **处置**：普通赋值守卫与剩余解构守卫在 `Throw` 前 `Pop` 掉 `Dup` 的工作副本，catch 展开后不再残留残值；探针 `Assert(5, thrower())` 修复前 VM 报「期望 5，但得到 bad」，修复后输出 `done`。回归 `VMAnnotatedLocalAssignmentRetainedTests.GuardCaughtInCallee_DoesNotPolluteCallerOperandStack`。证据见治理方案 test.md §8.1。
   - **来源**：第三轮 R18 xUnit 事实（`Assert.Equal(5, thrower())`、`Assert.Equal("REJECTED:10", outer())`）实测，最小探针 `/tmp/o8r3/probe_try_stack.old8`、`/tmp/o8r3/probe_try_stack3.old8`。
   - **现象**：被调函数在 `try` 内触发注解类型守卫（`x:int; x <- "bad"`）并捕获后正常返回时，VM 把抛出瞬间的操作数残值（`"bad"`/`null`）留在共享值栈上，调用方先前压入的实参被顶替：`Assert.Equal(5, thrower())` 报「期望值 'bad' 但实际为 '5'」。普通 `throw` 不触发（probe3 三模式通过），仅注解守卫抛出路径出现；-f/-il 正常。**归因（第四轮复审核对）**：HEAD 既有缺陷——旧守卫路径 `Dup → IsType → JumpIfTrue → LoadConst → Throw` 本就未在 `Throw` 前 `Pop` 栈上副本；P9/P10 把守卫扩展到全局与捕获写入后暴露面扩大，非本轮新引入。
   - **待办**：守卫抛出前平衡操作数栈（或在 catch 展开时按帧基准确截断），修复后补三模式回归；R18 事实已改写为「先取返回值再断言」以规避该无关缺陷。
@@ -190,7 +191,8 @@
   - **判定**：与上文「type 模式守卫绑定在解释器/VM 写穿外层同名变量」同类；VM 绑定槽位未按分支作用域恢复，非本轮引入。
   - **待办**：VM 绑定改用遮蔽槽位/作用域隔离（同结构模式方案），修复后补三模式回归。
 
-- [ ] **VM：类型模式守卫在类型不匹配时求值栈为空（既有缺陷）**
+- [x] **VM：类型模式守卫在类型不匹配时求值栈为空（既有缺陷）（2026-12-12 已修复）**
+  - **处置**：`GenerateTypeMatchCode` 的类型不匹配分支补压 `false`，守卫结果路径跳过补值，外层 `JumpIfTrue` 恒有布尔可弹；探针 `judge("no")/judge(20)/judge(5)` 修复后 VM 输出 `0 20 0` 与其余模式一致。回归 `VMMatchGuardStackRetainedTests`。证据见治理方案 test.md §8.2。
   - **来源**：R2 探针 `case px:int if px > 10` 传入非 int 值。
   - **现象**：`-vm` 报 `STATE_ERROR: 求值栈为空：指令 JumpIfTrue`；`-f`/`-il` 正常。
   - **判定**：`GenerateTypeMatchCode` 守卫路径在类型不匹配时 `JumpIfFalse` 弹出布尔后跳到守卫之后，外层 `JumpIfTrue` 读空栈；`git show HEAD` 同一代码，非本次引入。
@@ -309,10 +311,11 @@ EOF
   - **现象**：CLI 因预检三模式均报 `SYNTAX_ERROR`；经框架进程内适配器执行时，解释器在 Execute 抛 `SyntaxError`，IL 在 Compile 抛 `SyntaxError`，VM 未校验该规则而是继续执行并在调用处报 `ARGUMENT_ERROR`。`LangParser.Build` 本身不拦截该规则。
   - **待办**：把 `params` 位置规则前移到解析期（三端一致），或至少给 VM 补校验；当前 `SYN-FN-001-E1` 改用解析期可拦的形参列表错误。
 
-- [ ] **VM：多级类继承（祖父类）直接方法分派触发栈溢出**
+- [x] **VM：多级类继承（祖父类）直接方法分派触发栈溢出**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P2 `SYN-OOP-002` 探针（`Animal` → `Dog` → `Puppy`）。
   - **现象**：`p <- Puppy("Bud"); p.describe(); p.kind()`（`Puppy` 仅覆盖 `kind`，`describe`/`init` 来自祖父类）在解释器/IL 输出 `Dog:Bud,puppy`，VM 报 `Stack overflow. Repeated 306 times`；两级继承（`Dog extends Animal`）直接调用与混合列表多态循环三模式均正常。
   - **待办**：排查 VM 多级继承方法查找/`super` 分派递归；`SYN-OOP-002-N1` 暂用两级继承覆盖 override/super/多态。
+  - **处置**：`CallSuperMethod` 改为按调用帧所属类定位声明类后再向父类查找（此前以最派生类为起点自递归）。三模式输出一致；回归 `E2ExecutionIntegrityRegressionsTests.T049_*`，见 `changes/2026-12-12-Todo分阶段治理方案/test.md` §8.6。
 
 - [ ] **VM：接口默认方法在未覆盖类上不可见（`METHOD_NOT_FOUND_ERROR`）**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P2 `SYN-OOP-003` 探针（`interface IResettable { func describe() -> string { return "default" } }` + 未覆盖的 `class Plain implements IResettable`）。
@@ -804,10 +807,11 @@ EOF
   - **现象**：`class G<T> { static count:int <- 0 }` 后读写 `G.count`：解释器正常（特化共享计数=2），IL/VM 报 NAME_ERROR「变量 'G' 未声明」。对应 `SYN-OOP-005:static_member` 维度以 IL/VM 分层期望记录差异。
   - **待办**：IL/VM 解析泛型类名下的静态成员访问。
 
-- [ ] **VM 多级继承链上 super 方法调用栈溢出**
+- [x] **VM 多级继承链上 super 方法调用栈溢出**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-OOP 类与面向对象语法族探针。
   - **现象**：A←B←C 三层，`C.viaSuper()` 调 `super.viaSuper()`、B 再调 `super.viaSuper()`（各层拼接字符串）：解释器/IL 输出 A-super+B+C，VM 栈溢出崩溃。框架禁止把崩溃记为预期错误，`multi_level_inheritance` 维度用不含 super 的三层链覆盖。
   - **待办**：修复 VM 跨层 super 调用的分派目标。
+  - **处置**：同 §8.6 的 `CallSuperMethod` 声明类定位修复，链式 `super` 输出 `A-super+B+C`；回归 `E2ExecutionIntegrityRegressionsTests.T146_*`。
 
 - [ ] **接口缺失实现三模式均不报错**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-OOP 类与面向对象语法族探针。
@@ -829,7 +833,8 @@ EOF
   - **现象**：`x <- 100` 后 `match v { case x:int if x < 10 -> ... }`，解释器/VM 输出 x=4（绑定覆盖外层变量），IL 保持 x=100。语法文档 §4.9.6 规定「变量绑定作用域仅限于该 case」。对应 `SYN-PAT-001:binding_scope_isolation` 与 `SYN-PAT-002:shadowed_outer_and_captured_var` 维度排除。
   - **待办**：解释器/VM 为 case 绑定建立独立作用域，不写回外层同名变量。
 
-- [ ] **VM 带 guard 的 match 在非 int 实参上崩溃**
+- [x] **VM 带 guard 的 match 在非 int 实参上崩溃（2026-12-12 已修复）**
+  - **处置**：与「类型模式守卫在类型不匹配时求值栈为空」同一根因（守卫失败分支未补 false），同一补丁修复；`judge("no")` 在 VM 返回 `0`，`first_match_order` 无需再限定 int 实参。回归 `VMMatchGuardStackRetainedTests`。证据见治理方案 test.md §8.2。
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-PAT 模式与查询语法族探针。
   - **现象**：`case n:int if n > 10 ->` 所在 match 以 double 0.5 调用时，解释器/IL 返回 other，VM 抛 STATE_ERROR「求值栈为空：指令 JumpIfTrue…」。框架禁止把崩溃记为预期错误，first_match_order 用例改用 int 实参覆盖。
   - **待办**：VM 生成 guard 分支时保证类型不匹配路径也有确定值，避免求值栈失衡。
@@ -893,7 +898,8 @@ EOF
 
 ## 测试职责收敛验收中发现的运行时问题（2026-12-12）
 
-- [ ] **解释器 `Thread.Then` 用调用方管理器在后台线程执行 continuation，与主线程作用域操作竞争**
+- [x] **解释器 `Thread.Then` 用调用方管理器在后台线程执行 continuation，与主线程作用域操作竞争（2026-12-12 已修复）**
+  - **处置**：`ThreadThenMethod` 在注册时克隆管理器，后台 continuation 的冻结与执行全部使用克隆，主线程作用域栈不再被并发压弹；受控交错探针修复前 5 次出现 1 次 `NAME_ERROR 'acc' 未定义`，修复后 20 次 0 失败。回归 `ThreadThenScopeIsolationRetainedTests`。证据见治理方案 test.md §8.4。附带缺口（continuation 返回 void 线程的结果传播）仍需单独处理。
   - **来源**：`changes/2026-12-08-测试职责收敛与去重方案/` 的三平台验收。GitHub Actions macOS 完整档
     （run 48938724795，commit d4d3b572）Conformance 用例 `API-INS-THR002-N1` 偶发失败：解释器在
     `t7.Cancel()` 处报 `NAME_ERROR 名称 't7' 未定义`，同源 `t6.Start()` 之后的 continuation 仍在后台运行；
@@ -1046,6 +1052,7 @@ EOF
     分别为 `IntLangValue`/`StringLangValue`/`BoolLangValue` 与 `Int32`/`String`/`Boolean`。
   - **影响**：Conformance `SYN-MOD-005-N2` 只覆盖联合类型的集合元素与 `is` 守卫，不覆盖 `GetType()`。
   - **待办**：修复 IL 对联合注解形参的 `GetType()` 调用发射，并统一 `GetType().Name` 的三模式返回值。
+  - **进展**：IL 非法程序已修复（object 接收者不再按静态 `System.Type` 发抽象方法调用），`union2.old8` 三模式退出 0；`GetType().Name` 解释器仍返回 `*LangValue`、IL/VM 返回 CLR 名，名称统一留待 E4。证据见 test.md §8.7。
 
 - [ ] **IL 的 `switch` 不匹配枚举标签分支**
   - **来源**：批次 5 探针 `/tmp/b5probe/enum2.old8`（`case Neg.Cold` / `case Neg.Cool`）。
@@ -1090,11 +1097,12 @@ EOF
   - **影响**：对象方法线程入口不迁 Conformance；线程契约只覆盖函数/lambda 入口。
   - **待办**：裁决 `spawn` 是否支持绑定方法（含接收者捕获），三端统一或统一报错码。
 
-- [ ] **原生 `void` 值与 `null` 比较在 IL 编译失败**
+- [x] **原生 `void` 值与 `null` 比较在 IL 编译失败**
   - **来源**：批次 7 探针 `/tmp/b7probe/voidnull.old8`。
   - **现象**：`func nothing() -> void {}` 后 `nothing() != null` 在 `-f` 得 `true`、`-vm` 正常，`-il` 编译期 `IL001 无效的IL代码: Common Language Runtime detected an invalid program`。
   - **影响**：该形态不迁 Conformance；IL 验证缺陷已由后端诊断用例覆盖。
   - **待办**：为 `void` 结果参与比较时生成合法 IL（或统一按 `null` 处理）。
+  - **处置**：IL 调用点统一压入 `VoidLangValue.Instance`，void 函数裸 `return` 前补 `Pop`，推断侧把 void 调用映射为 `VoidLangValue`；三模式输出 `void=true`。回归 `E2ExecutionIntegrityRegressionsTests.T194_*`，见 test.md §8.7。
 
 - [ ] **IL 递归泛型特化把 `[DEBUG] Reusing existing specialization` 打到 stdout**
   - **来源**：批次 8 去重迁移的递归泛型用例（`GenericFunction_RecursiveImplicitCalls_WorksAcrossAllThreeModes`）。
@@ -1210,10 +1218,11 @@ EOF
   - **影响**：别名 lazy 形态保留在解释器侧。
   - **待办**：补齐 VM 的 lazy 别名导入。
 
-- [ ] **IL 对循环导入栈溢出**
+- [x] **IL 对循环导入栈溢出**
   - **来源**：批次 11 模块域去重（`Interpreter/Modules/ErrorHandling/Circular*` 保留）。
   - **现象**：循环导入在解释器给出循环依赖检测/恢复语义，IL 直接栈溢出。
   - **待办**：IL 增加循环导入检测并统一错误码。
+  - **处置（2026-12-12）**：IL 在编译期用 `LocalManager.ModuleImportStack` 检测重复展开并抛 `ImportError`（不再沿 `ModuleCache` 递归）；VM 的子模块虚拟机继承父注册表的「加载中」集合，同样输出 IMPORT_ERROR；`-vm` 修复前也会栈溢出（退出 134），一并覆盖。三模式现均退出 1 并给出循环依赖诊断。证据见 `changes/2026-12-12-Todo分阶段治理方案/test.md` §8.5，回归 `CircularImportRetainedTests` 3/3。
 
 - [ ] **模块命名空间隔离与提升顺序三模式不一致**
   - **来源**：批次 11 模块域去重（`Interpreter/Modules/Namespace/ModuleNamespace*` 保留）。
@@ -1367,6 +1376,7 @@ EOF
   - **来源**：批次 15 集合域去重（TupleTests 保留）。
   - **现象**：元组索引赋值在 `-f` 生效、`-vm` 报 `TYPE_ERROR` 无法对类型 Tuple 执行索引赋值、`-il` 生成无效程序；`Sort(comparator)` 被 VM 忽略；长度相同仅末元素不同的元组相等性仅在 `-il` 为 true；`-> tuple` 返回在 `-il` 报 `TYPE_ERROR` 期望 `ValueTuple\`2`。
   - **待办**：统一元组可变性、排序比较器、相等性与返回类型校验。
+  - **进展**：元组索引赋值的 IL 无效程序已改为编译期 `INVALID_OPERATION_ERROR`，VM 维持 `TYPE_ERROR`；解释器仍允许写入元组，可变性统一留待 E4；排序比较器、相等性、`-> tuple` 返回未动。证据见 test.md §8.8。
 
 - [ ] **单标识符字典 for-in 的 `pair[1]` 在 IL 越界**
   - **来源**：批次 15 集合域去重（VMDictionaryTests 保留）。
@@ -1448,10 +1458,11 @@ EOF
   - **现象**：`"hello"-1`、`"hello"/2`、`true+1`、`dict+dict` 在 `-f`/`-vm` 报 `INVALID_OPERATION_ERROR`，`-il` 返回任意值；`array*2` 在 IL 抛 ExceptionWrapper。
   - **待办**：IL 对不支持的类型组合统一抛 `INVALID_OPERATION_ERROR`。
 
-- [ ] **浮点/字符串作数组索引三模式不一致**
+- [x] **浮点/字符串作数组索引三模式不一致**
   - **来源**：批次 16 反射/诊断域去重（UnexpectedInputsRetainedTests 保留）。
   - **现象**：`arr[1.5]` 在 `-f` 报 TypeError、`-il` 生成无效程序、`-vm` 不抛错；`arr["x"]` 在 `-f` 报 TypeError、`-vm` 抛 FormatException。
   - **待办**：统一索引类型校验。
+  - **处置**：IL 索引发射对非 int 静态类型改发 `IlTypeErrors.ThrowIndexTypeMismatch`（运行期 TYPE_ERROR）；VM `GetIndex`/`SetIndex` 对数组/列表/字符串/元组校验 int/long 索引。三模式均捕获 TypeError，回归 `E2ExecutionIntegrityRegressionsTests.T261_*`，见 test.md §8.8。
 
 - [ ] **Len(42) 三模式不一致**
   - **来源**：批次 16 反射/诊断域去重（诊断用例）。

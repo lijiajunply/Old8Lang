@@ -657,7 +657,11 @@ public partial class TypeInferenceVisitor
                     }
                 }
             }
-            else if (leftType is not null)
+            // 物理槽位是 object 时（联合类型/未注解/动态值），发射端统一走动态成员调用、
+            // 结果按 object 压栈；若这里反射 typeof(object) 上的成员（如 GetType）会推出
+            // System.Type 等精确类型，与发射端不一致，外层 `.Name` 会按具体类型直接 call
+            // 抽象 getter，生成无效 IL。动态接收者一律按 object 推断。
+            else if (leftType is not null && leftType != typeof(object))
             {
                 MethodInfo? method;
                 if (instance.NamedArgs is { Count: > 0 })
@@ -1036,7 +1040,12 @@ return typeof(object);
             }
         }
 
-        if (result is not null) return result.ReturnType;
+        if (result is not null)
+        {
+            // IL 在 void 函数的调用点补压 VoidLangValue 单例（语言层 void 是值，不是空栈），
+            // 表达式类型必须同步为引用类型，比较/赋值/语句丢弃才能按“一次调用留下一个值”处理。
+            return result.ReturnType == typeof(void) ? typeof(VoidLangValue) : result.ReturnType;
+        }
 
         var classType = local.ClassVar.GetValueOrDefault(node.Id.IdName);
         if (classType is null)

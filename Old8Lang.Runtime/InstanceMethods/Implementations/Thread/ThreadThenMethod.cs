@@ -38,18 +38,21 @@ public class ThreadThenMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
             throw new InvalidOperationError(position, "Then 方法需要有效的执行上下文（ExternalManager）");
         }
 
-        var capturedManager = thread.ExternalManager;
+        // continuation 在后台线程执行，必须使用独立克隆：共享主管理器会让后台的
+        // 作用域压栈/弹栈与主线程的赋值/查找并发，破坏作用域栈。
+        // 克隆在注册时（主线程）完成，全局作用域仍共享，闭包可见全局变量。
+        var continuationManager = thread.ExternalManager.Clone();
 
         return thread.Then(result =>
         {
-            var closedFunc = continuation.Accept(RuntimeVisitors.CreateInterpreter(capturedManager));
+            var closedFunc = continuation.Accept(RuntimeVisitors.CreateInterpreter(continuationManager));
             if (closedFunc is FuncLangValue closedFuncValue)
             {
                 continuation = closedFuncValue;
             }
 
             var args = new List<LangExpression> { result };
-            var nextThreadResult = continuation.Run(capturedManager, args);
+            var nextThreadResult = continuation.Run(continuationManager, args);
 
             if (nextThreadResult is ThreadLangValue threadValue)
             {

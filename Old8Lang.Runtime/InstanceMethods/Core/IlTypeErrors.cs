@@ -163,6 +163,10 @@ public static class IlTypeErrors
         => throw new TypeError(new SourcePosition(), expected, actual,
             $"参数 '{parameterName}' 类型不匹配");
 
+    /// <summary>索引不是 int（与解释器的 TYPE_ERROR 一致）。</summary>
+    public static int ThrowIndexTypeMismatch(string actual)
+        => throw new TypeError(new SourcePosition(), "int", actual, "索引类型不匹配");
+
     /// <summary>函数返回值类型不匹配。</summary>
     public static object? ThrowReturnMismatch(string expected, string actual)
         => throw new TypeError(new SourcePosition(), expected, actual,

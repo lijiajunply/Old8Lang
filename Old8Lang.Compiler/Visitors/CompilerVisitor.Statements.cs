@@ -1929,6 +1929,15 @@ public partial class CompilerVisitor
                 // 获取集合类型
                 var listType = listItem.ListId.Accept(new TypeInferenceVisitor(local));
 
+                // 元组在 IL 里是 ValueTuple<...>，写入路径只覆盖数组与 List<T>。
+                // 不拦截会让 tuple/index/value 三个值滞留在求值栈上，验证期判为无效程序；
+                // 这里改为与 VM 一致的语言级错误。
+                if (listType is { IsGenericType: true } &&
+                    listType.GetGenericTypeDefinition().FullName?.StartsWith("System.ValueTuple`", StringComparison.Ordinal) == true)
+                {
+                    throw new InvalidOperationError(node, "无法对类型 tuple 执行索引赋值");
+                }
+
                 // 加载集合对象
                 listItem.ListId.Accept(this);
 
@@ -2417,6 +2426,12 @@ public partial class CompilerVisitor
                 {
                     EmitReturnConversion(expectedReturnType, returnType);
                 }
+            }
+            else if (returnType is not null && returnType != typeof(void))
+            {
+                // void 方法的返回表达式仍会留下一个语言值（如 VoidLangValue），
+                // CLR void 方法 Ret 前必须清空求值栈。
+                ilGenerator.Emit(OpCodes.Pop);
             }
 
             if (returnType == typeof(Task<object>))

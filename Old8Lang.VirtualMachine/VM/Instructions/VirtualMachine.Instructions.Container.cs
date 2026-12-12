@@ -189,6 +189,14 @@ public partial class VirtualMachine
                 var indexVal = Stack.Pop();
                 var collection = Stack.PopObject();
 
+                if (collection is Array or IList or string or ListLangValue or ArrayLangValue or TupleLangValue
+                        or Tuple<object?, object?> &&
+                    !indexVal.IsInt && !indexVal.IsLong)
+                {
+                    throw new TypeError(GetPosition(instruction), "int",
+                        DescribeValueType(indexVal.ToObject()), "索引类型不匹配");
+                }
+
                 if (collection is Array array)
                 {
                     Stack.PushObject(array.GetValue(NormalizeIndex(indexVal.ToInt32(), array.Length,
@@ -297,6 +305,13 @@ public partial class VirtualMachine
                 var value = Stack.PopObject();
                 var indexVal = Stack.Pop();
                 var collection = Stack.PopObject();
+
+                if (collection is Array or IList or ListLangValue or ArrayLangValue &&
+                    !indexVal.IsInt && !indexVal.IsLong)
+                {
+                    throw new TypeError(GetPosition(instruction), "int",
+                        DescribeValueType(indexVal.ToObject()), "索引类型不匹配");
+                }
 
                 if (collection is Array array)
                 {

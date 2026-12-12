@@ -1295,12 +1295,28 @@ public partial class VirtualMachine
                 // 检查是否是 BytecodeObjectInstance
                 if (thisInstance is BytecodeObjectInstance bytecodeObj)
                 {
-                    // 查找当前类的元数据
-                    var currentClass = _bytecodeFile.Classes.FirstOrDefault(c => c.Name == bytecodeObj.ClassName);
-                    if (currentClass == null)
+                    // super 的分派起点必须是「定义当前方法的类」，而不是运行时对象类。
+                    // 运行时类恒为最派生类：若每层 super 都从它找父类，会反复落到同一父类
+                    // （C -> B -> B -> ...），最终栈溢出。
+                    var runtimeClass = _bytecodeFile.Classes.FirstOrDefault(c => c.Name == bytecodeObj.ClassName);
+                    if (runtimeClass == null)
                     {
                         throw new ClassNotFoundError(GetPosition(instruction), bytecodeObj.ClassName);
                     }
+
+                    var classFile = FindClassModule(runtimeClass)?.BytecodeFile ?? _bytecodeFile;
+
+                    ClassMetadata? currentClass = null;
+                    foreach (var candidate in GetClassHierarchy(runtimeClass, classFile))
+                    {
+                        if (candidate.Methods.Any(m => ReferenceEquals(m.Function, frame.Function)))
+                        {
+                            currentClass = candidate;
+                            break;
+                        }
+                    }
+
+                    currentClass ??= runtimeClass;
 
                     // 查找父类
                     if (string.IsNullOrEmpty(currentClass.BaseClassName))
@@ -1308,14 +1324,29 @@ public partial class VirtualMachine
                         throw new TypeError(GetPosition(instruction), $"类 {bytecodeObj.ClassName} 没有父类");
                     }
 
-                    var parentClass = _bytecodeFile.Classes.FirstOrDefault(c => c.Name == currentClass.BaseClassName);
+                    var parentClass = classFile.Classes.FirstOrDefault(c => c.Name == currentClass.BaseClassName);
                     if (parentClass == null)
                     {
                         throw new ClassNotFoundError(GetPosition(instruction), currentClass.BaseClassName);
                     }
 
-                    // 在父类中查找方法
-                    var methodMetadata = parentClass.Methods.FirstOrDefault(m => m.Name == methodName);
+                    // 从父类开始沿继承链查找：中间层未覆盖时继续上溯到祖先实现
+                    MethodMetadata? methodMetadata = null;
+                    var visited = new HashSet<ClassMetadata>();
+                    var searchClass = (ClassMetadata?)parentClass;
+                    while (searchClass != null && visited.Add(searchClass))
+                    {
+                        methodMetadata = searchClass.Methods.FirstOrDefault(m => m.Name == methodName);
+                        if (methodMetadata != null)
+                        {
+                            break;
+                        }
+
+                        searchClass = string.IsNullOrEmpty(searchClass.BaseClassName)
+                            ? null
+                            : classFile.Classes.FirstOrDefault(c => c.Name == searchClass.BaseClassName);
+                    }
+
                     if (methodMetadata == null)
                     {
                         throw new MethodNotFoundError(GetPosition(instruction), methodName, parentClass.Name);

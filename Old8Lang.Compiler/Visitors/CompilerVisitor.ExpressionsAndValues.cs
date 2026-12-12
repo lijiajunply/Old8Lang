@@ -1757,7 +1757,10 @@ public partial class CompilerVisitor
                 var returnType = matchingMethod.ReturnType;
                 if (returnType == typeof(void))
                 {
+                    // 语言层 void 是 VoidLangValue 单例（与解释器/VM 一致），不是“没有值”：
+                    // 调用点在栈上仍要留下一个可比较、可赋值、可被语句丢弃的值。
                     ilGenerator.Emit(OpCodes.Pop);
+                    EmitVoidValueInstance(ilGenerator);
                 }
                 else if (returnType.IsValueType)
                 {
@@ -1771,16 +1774,32 @@ public partial class CompilerVisitor
             else
             {
                 ilGenerator.Emit(OpCodes.Call, dynamicMethod);
+                EmitVoidValueIfMethodReturnsVoid(ilGenerator, matchingMethod);
             }
         }
         else
         {
             // 对于普通方法，使用Call指令直接调用
             ilGenerator.Emit(OpCodes.Call, matchingMethod);
+            EmitVoidValueIfMethodReturnsVoid(ilGenerator, matchingMethod);
         }
     
     
         return null;
+    }
+
+    private static void EmitVoidValueIfMethodReturnsVoid(ILGenerator ilGenerator, MethodInfo method)
+    {
+        if (method.ReturnType == typeof(void))
+        {
+            EmitVoidValueInstance(ilGenerator);
+        }
+    }
+
+    private static void EmitVoidValueInstance(ILGenerator ilGenerator)
+    {
+        ilGenerator.Emit(OpCodes.Ldsfld,
+            typeof(VoidLangValue).GetField(nameof(VoidLangValue.Instance))!);
     }
 
     private static void EmitBoxedArgument(LangExpression argument, ILGenerator ilGenerator, LocalManager local)

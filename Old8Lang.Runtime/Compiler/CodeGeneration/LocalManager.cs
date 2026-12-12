@@ -30,6 +30,12 @@ namespace Old8Lang.Compiler.CodeGeneration;
 public class LocalManager
 {
     /// <summary>
+    /// 当前正在展开的模块绝对路径。用于在编译期发现循环导入并报错，
+    /// 而不是沿缓存块互相展开导致进程栈溢出。
+    /// </summary>
+    public readonly HashSet<string> ModuleImportStack = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
     /// 局部变量字典，键为变量名，值为LocalBuilder实例
     /// </summary>
     public readonly Dictionary<string, LocalBuilder> LocalVar = [];

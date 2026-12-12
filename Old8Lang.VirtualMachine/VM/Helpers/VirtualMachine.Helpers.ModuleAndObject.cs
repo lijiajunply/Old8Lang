@@ -85,6 +85,13 @@ public partial class VirtualMachine
                     }
                 }
 
+                // 继承「正在加载」状态：否则子模块虚拟机看不到当前调用链，
+                // a -> b -> a 会在执行初始化时无限递归并最终栈溢出。
+                foreach (var loadingModuleName in _moduleRegistry.GetLoadingModuleNames())
+                {
+                    moduleVM._moduleRegistry.MarkModuleLoading(loadingModuleName);
+                }
+
                 // 执行模块初始化
                 moduleVM.Execute();
 

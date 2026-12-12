@@ -87,6 +87,25 @@ public class VMAnnotatedLocalAssignmentRetainedTests
 
 
     [Fact]
+    public void GuardCaughtInCallee_DoesNotPolluteCallerOperandStack()
+    {
+        // 守卫抛出前若不弹掉 Dup 副本，catch 后残值会顶替调用方已压入的实参。
+        const string code = """
+            func thrower() -> int {
+                x:int <- 5
+                try {
+                    x <- "bad"
+                } catch (e) {
+                }
+                return x
+            }
+            Assert.Equal(5, thrower())
+            """;
+
+        new VM(CompileHelper.CompileToBytecode(code)).Execute();
+    }
+
+    [Fact]
     public void Parameter_DoubleArgumentToIntParameter_Throws()
     {
         const string code = """

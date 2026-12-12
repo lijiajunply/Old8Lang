@@ -17,6 +17,8 @@
 - `OS.Process(command)` 统一通过系统 shell 执行（Windows `cmd.exe /c`，其他平台 `/bin/bash -c`），返回去除末尾换行的标准输出；Windows 不再混入命令解释器横幅，`echo` 等内建命令与重定向在三种平台都可直接用。
 - `Clear()` 在标准输出被重定向（管道、CI、测试捕获）时为空操作；此前 Windows 上会抛“句柄无效”。
 - `JsonSerialize`、`JsonPrettify`、`JsonMerge` 与 JSON 文件写入统一使用 `\n` 换行，跨平台得到的字符串长度与内容一致。
+- 数组、列表、字符串与元组的索引必须是整数：三种模式统一抛 `TypeError`（IL 不再报无效程序，虚拟机不再截断浮点索引或把字符串索引变成 `FormatException`）。
+- `void` 函数结果可参与 `==`/`!=` 比较（IL 不再生成无效程序）。
 
 ---
 

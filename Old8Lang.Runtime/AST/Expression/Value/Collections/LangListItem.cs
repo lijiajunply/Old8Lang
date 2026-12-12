@@ -1,6 +1,7 @@
 using System.Reflection.Emit;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.AST.Visitor;
+using Old8Lang.InstanceMethods.Core;
 
 namespace Old8Lang.AST.Expression.Value;
 
@@ -34,6 +35,12 @@ public partial class LangListItem(LangId listId, LangExpression key, SourcePosit
         else if (keyType == typeof(long))
         {
             ilGenerator.Emit(OpCodes.Conv_I4);
+        }
+        else if (keyType is not null && keyType != typeof(int))
+        {
+            ilGenerator.Emit(OpCodes.Pop);
+            ilGenerator.Emit(OpCodes.Ldstr, IlTypeErrors.TypeName(keyType));
+            ilGenerator.Emit(OpCodes.Call, typeof(IlTypeErrors).GetMethod(nameof(IlTypeErrors.ThrowIndexTypeMismatch))!);
         }
     }
 

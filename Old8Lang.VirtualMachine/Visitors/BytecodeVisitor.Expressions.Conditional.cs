@@ -228,8 +228,15 @@ public partial class BytecodeVisitor
             // 释放临时变量
             _compiler.FreeLocal(guardBindingLocal);
 
-            // 修补跳过守卫的跳转
+            // 守卫结果（bool）已在栈顶，跳过类型不匹配分支的补 false
+            int guardEndJump = GetCurrentPosition();
+            Emit(OpCode.Jump, -1);
+
+            // 类型不匹配：JumpIfFalse 已弹掉类型检查结果，这里补外层 JumpIfTrue 需要的 false
             PatchJump(skipGuardJump, GetCurrentPosition());
+            Emit(OpCode.LoadFalse);
+
+            PatchJump(guardEndJump, GetCurrentPosition());
         }
     }
 

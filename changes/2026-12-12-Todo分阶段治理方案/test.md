@@ -149,3 +149,97 @@ Conformance：`dotnet test tests/Old8Lang.Tests.Conformance/Old8Lang.Tests.Confo
 结果：Failed 0，Passed 1649，Skipped 2（`ErrorHandlingRetainedTests` 的两条 StackOverflow 用例按既有 Skip 保留），Duration 33 s。
 `VmLifecycleRetentionTests` 与 IL 验证隔离用例在并行档下均通过，T069/T099 的资源所有权与「逐项不超过基线」断言没有出现并行抖动。
 
+
+## 8. E2 首批实施记录（2026-12-12）
+
+环境：macOS arm64，.NET SDK 10，基线 HEAD `62542f18`。所有探针在 `-f`/`-il`/`-vm` 三模式跑一遍，命令均为 Release。
+
+### 8.1 T015 注解守卫异常污染调用方栈
+
+失败先证：`/tmp/o8e2/t015_assert.old8`（函数内 `x:int` 在 try 中写 `"bad"` 被 catch，随后 `Assert(5, thrower())`）。
+
+- 修复前 `-vm`：`ASSERTION_ERROR 断言失败: 期望 5，但得到 bad`，退出 1 —— catch 后守卫抛出的残值顶替了调用方实参。
+- 修复：`BytecodeVisitor.Statements.Basic.cs` 普通赋值守卫与 `EmitRestDestructuredTypeCheck` 在 `Throw` 前 `Pop` 掉 `Dup` 副本（与只读变量路径一致）。
+- 修复后 `-vm`：输出 `done`、退出 0；`-f` 同样通过。`-il` 仍输出 `bad`，属另一条既有缺口（IL 注解写入无守卫，Todo 单独条目），不在本项范围。
+
+### 8.2 T026/T151 类型模式守卫栈失衡
+
+失败先证：`/tmp/o8e2/t026_guard.old8`（`case px:int if px > 10` 传 `"no"`）。
+
+- 修复前 `-vm`：`STATE_ERROR 求值栈为空：指令 JumpIfTrue`，退出 1；`-f`/`-il` 输出 `0`。
+- 修复：`GenerateTypeMatchCode` 在类型不匹配分支补压 `false`，守卫结果路径 `Jump` 越过补值，保证外层 `JumpIfTrue` 恰好消费一个布尔。
+- 修复后 `-vm`：`judge("no")=0`、`judge(20)=20`、`judge(5)=0`，与 `-f`/`-il` 一致。
+
+### 8.3 回归
+
+新增 `VMMatchGuardStackRetainedTests`（类型不匹配/守卫真/守卫假）与
+`VMAnnotatedLocalAssignmentRetainedTests.GuardCaughtInCallee_DoesNotPolluteCallerOperandStack`。
+命令：`dotnet test tests/Old8Lang.Tests.Backends/Old8Lang.Tests.Backends.csproj -c Release --filter "FullyQualifiedName~VMMatchGuardStackRetainedTests|FullyQualifiedName~VMAnnotatedLocalAssignmentRetainedTests"` → 7/7 通过。
+
+### 8.4 T168 Thread.Then continuation 共享作用域竞态
+
+失败先证：`/tmp/o8e2/t168_race3.old8`，continuation 在后台 `heavy -> contBody`（睡眠 50ms）期间，主线程调用 `mainWork -> slow`（睡眠 120ms）压栈/弹栈；两端共用主管理器作用域栈。
+在临时还原 `ThreadThenMethod` 的 HEAD 版本上连跑 5 次，第 4 次复现 `NAME_ERROR 名称 'acc' 未定义`（20:12），与历史 CI 的 `t7` 未定义同类。
+
+修复：`ThreadThenMethod.ExecuteInternal` 在注册时（主线程）`Clone()` 管理器，后台 continuation 的冻结与 `Run` 全部改用该克隆；全局作用域仍按现有克隆语义共享，闭包可见全局变量。
+
+修复后同一探针连跑 20 次：0 失败。新增 `ThreadThenScopeIsolationRetainedTests`（同一场景连续 3 轮），定向运行 1/1 通过（Duration 3 s）。
+
+### 8.5 T214 循环导入栈溢出（IL/VM）
+
+失败先证：`/tmp/o8e2/circ/{a,b,main}.old8`（a ⇄ b 互相 import，main 导入 a）。
+
+- 修复前：`-f` 正常报 `[IMPORT_ERROR] 循环依赖检测到`、退出 1；`-il` 退出 139、`-vm` 退出 134（进程级栈溢出，无诊断）。
+- 修复：IL 在 `VisitImportStatement` 用 `LocalManager.ModuleImportStack`（绝对路径集合）拦截重复展开，抛 `ImportError`；VM 的 `ModuleRegistry` 暴露正在加载集合，子模块虚拟机创建时把父级 `_loadingModules` 标记带入，`MarkModuleLoading` 命中即报循环依赖。
+- 修复后：`-il` 编译期报 `[IMPORT_ERROR] 检测到循环依赖：模块 'a' 正在导入中`、退出 1；`-vm` 报 `[IMPORT_ERROR] 加载模块 'a' 失败: ... 正在加载中`、退出 1；无崩溃。
+- 回归：新增 `tests/Old8Lang.Tests.Backends/Compiler/Modules/CircularImportRetainedTests.cs`（IL 循环、VM 循环、非循环链仍可导入运行），定向运行 3/3 通过（Duration 255 ms）。
+
+### 8.6 T049/T146 多级继承 super 分派栈溢出（VM）
+
+失败先证：`/tmp/o8e2/t049_inherit.old8`（Puppy → Dog → Animal）与 `/tmp/o8e2/t146_super.old8`（C → B → A 链式 `super`）。
+
+- 修复前：`-vm` 进程级栈溢出（退出 134），`-f`/`-il` 输出 `Dog:Bud`、`puppy`、`A-super+B+C`。
+- 根因：`CallSuperMethod` 以运行期类（`BytecodeObjectInstance.ClassName` 是最派生类）为分派起点，找父类后再次命中同一方法形成自递归。
+- 修复：先在当前调用帧所属的类（按 `frame.Function` 反查 `ClassMetadata.Methods`）确定声明类，再从其 `BaseClassName` 逐级向上查找目标方法，带 visited 集合防环。
+- 修复后：`-vm` 输出 `Dog:Bud`/`puppy`、`A-super+B+C`，与 `-f`/`-il` 一致；回归见 8.8 的 `E2ExecutionIntegrityRegressionsTests`（T049/T146 两例，三模式）。
+
+### 8.7 T186/T194 联合类型 GetType 与 void 比较的非法 IL（IL）
+
+失败先证：
+
+- `/tmp/b5probe/union2.old8`：`value.GetType().Name`（`value:int | string | bool`）在 `-il` 运行期 `RUNTIME_ERROR Bad IL format`。
+- `/tmp/b7probe/voidnull.old8`：`nothing() != null` 在 `-il` 编译期 `IL001 无效的IL代码: Common Language Runtime detected an invalid program`。
+
+修复：
+
+- 联合类型形参在 IL 侧静态类型被下调为 `object`，类型推断对 object 接收者仍返回 `System.Type`，导致对抽象 `Type::get_Name` 发 `call`。推断在静态类型为 object 时不再给出 `System.Type`，调用点按动态接收者处理。
+- `void` 函数调用原先不压值，比较运算按值类型/引用类型分类时栈失衡。IL 调用点现统一压入 `VoidLangValue.Instance`（动态委托、异步状态机、普通 call 三条路径），`void` 函数体内裸 `return` 前补 `Pop`；类型推断把 void 调用结果映射为 `VoidLangValue`。
+
+修复后：
+
+- `union2.old8` 三模式均退出 0，IL/VM 输出 `Int32,String,Boolean`；解释器仍输出 `IntLangValue,...`，`GetType().Name` 三模式文本统一留待 E4。
+- `voidnull.old8` 三模式均输出 `void=true`。
+
+### 8.8 T244/T261 元组索引赋值与非法索引的无效 IL（IL/VM）
+
+失败先证：
+
+- `/tmp/o8e2/t244_tuple_assign.old8`：`t[0] <- 9` 在 `-f` 生效（`(9, 2, 3)`）、`-vm` 报 `TYPE_ERROR 无法对类型 Tuple 执行索引赋值`、`-il` 编译期无效程序。
+- `/tmp/o8e2/t261_index.old8`：`arr[1.5]`/`arr["x"]` 在 `-f` 报 TypeError；`-il` 编译期 `IL001` 无效程序；`-vm` 分别静默截断（得 `3`）与抛 CLR `FormatException`。
+
+修复：
+
+- `LangListItem.EmitIntIndex` 与 `DotOperatorILHelper.EmitIntIndexConversion` 在索引静态类型不是 int 时不再原样发 `call GetListItem(IList, int32)`：先 `Pop` 已加载的索引值，再发 `IlTypeErrors.ThrowIndexTypeMismatch`（运行期 `TYPE_ERROR`，返回 int 占位保持栈形）。
+- 元组索引赋值在 IL 编译期由类型推断守卫直接报 `INVALID_OPERATION_ERROR 无法对类型 tuple 执行索引赋值`。
+- VM 的 `GetIndex`/`SetIndex` 对数组、`IList`、`ILangList`、字符串、元组校验索引必须是 int/long，否则报 `TYPE_ERROR 索引类型不匹配`。
+
+修复后：
+
+- `t244_tuple_assign.old8`：`-il` 编译错误 `无法对类型 tuple 执行索引赋值`；`-vm` 同前报 `TYPE_ERROR`。解释器仍允许写入元组（`(9, 2, 3)`），元组可变性统一留待 E4。
+- `t261_index.old8`：三模式均输出 `caught-float` / `caught-str`；IL 报 `类型不匹配: 期望 int，但得到 double。索引类型不匹配`。
+
+回归：新增 `tests/Old8Lang.Tests.Backends/Compiler/E2ExecutionIntegrityRegressionsTests.cs`（T049、T146、T186、T194、T244 IL/VM、T261 IL/VM 共 8 例），定向运行 8/8 通过（Duration 397 ms）。
+
+### 8.9 T227 默认参数垃圾值复验（未复现）
+
+在 HEAD 上连跑 `/tmp/o8e2/t227_defaults.old8` 6 次，三模式输出稳定为 `123,923,983,987`，不再出现历史垃圾值（此前已由 `6e3d2e63` 修复）。该项剩余部分是跨模式错误码/文本统一（E4），本轮不改动、不勾选。

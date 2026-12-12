@@ -2284,34 +2284,59 @@ public partial class CompilerVisitor
         // 获取绝对路径作为缓存键
         var moduleAbsolutePath = Path.GetFullPath(resolvedPath);
 
-        // 检查模块缓存
-        if (local.Interpreter?.ModuleCache.TryGetValue(moduleAbsolutePath, out var cachedBlock) == true)
+        // 循环导入：缓存块会沿 ImportStatement 互相展开，必须在进入前拦截。
+        if (!local.ModuleImportStack.Add(moduleAbsolutePath))
         {
-            // 使用缓存的模块
-            var cachedOriginalPath = local.FilePath;
+            throw new ImportError(node.Position, moduleName,
+                $"检测到循环依赖：模块 '{moduleName}' 正在导入中");
+        }
+
+        try
+        {
+            // 检查模块缓存
+            if (local.Interpreter?.ModuleCache.TryGetValue(moduleAbsolutePath, out var cachedBlock) == true)
+            {
+                // 使用缓存的模块
+                var cachedOriginalPath = local.FilePath;
+                local.FilePath = moduleAbsolutePath;
+                try
+                {
+                    cachedBlock.GenerateImportIl(ilGenerator, local, includeBody: true);
+                }
+                finally
+                {
+                    local.FilePath = cachedOriginalPath;
+                }
+                return null;
+            }
+
+            // 执行导入并缓存
+            var code = isDirectory ? Apis.FromDirectory(moduleAbsolutePath) : Apis.FromFile(moduleAbsolutePath);
+            var importOriginalPath = local.FilePath;
             local.FilePath = moduleAbsolutePath;
-            cachedBlock.GenerateImportIl(ilGenerator, local, includeBody: true);
-            local.FilePath = cachedOriginalPath;
+            try
+            {
+                var block = local.Interpreter?.Build(code: code);
+
+                // 缓存模块
+                if (block is not null && local.Interpreter is not null)
+                {
+                    local.Interpreter.ModuleCache[moduleAbsolutePath] = block;
+                }
+
+                block?.GenerateImportIl(ilGenerator, local, includeBody: true);
+            }
+            finally
+            {
+                local.FilePath = importOriginalPath;
+            }
+
             return null;
         }
-
-        // 执行导入并缓存
-        var code = isDirectory ? Apis.FromDirectory(moduleAbsolutePath) : Apis.FromFile(moduleAbsolutePath);
-        var importOriginalPath = local.FilePath;
-        local.FilePath = moduleAbsolutePath;
-        var block = local.Interpreter?.Build(code: code);
-
-        // 缓存模块
-        if (block is not null && local.Interpreter is not null)
+        finally
         {
-            local.Interpreter.ModuleCache[moduleAbsolutePath] = block;
+            local.ModuleImportStack.Remove(moduleAbsolutePath);
         }
-
-        block?.GenerateImportIl(ilGenerator, local, includeBody: true);
-        local.FilePath = importOriginalPath;
-    
-    
-        return null;
     }
 
     /// <summary>

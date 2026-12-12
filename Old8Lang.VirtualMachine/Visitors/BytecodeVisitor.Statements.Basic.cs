@@ -226,8 +226,9 @@ public partial class BytecodeVisitor
                 int jumpIfTrue = GetCurrentPosition();
                 Emit(OpCode.JumpIfTrue, -1);
                 
-                // 检查失败，抛出异常
-                // 加载错误消息
+                // 检查失败，抛出异常。Dup 留下的值副本必须先弹出：
+                // 否则 throw 展开后它滞留在值栈上，会顶替调用方已压入的操作数。
+                Emit(OpCode.Pop);
                 var errorMsg = $"变量 '{varName}' 类型不匹配: 期望 {typeToCheck}";
                 var msgIndex = _compiler.ConstantPool.AddConstant(errorMsg);
                 Emit(OpCode.LoadConst, msgIndex);
@@ -762,6 +763,7 @@ public partial class BytecodeVisitor
         int jumpIfTrue = GetCurrentPosition();
         Emit(OpCode.JumpIfTrue, -1);
 
+        Emit(OpCode.Pop); // 同普通赋值守卫：抛出前移除 Dup 的副本，避免污染调用方栈
         Emit(OpCode.LoadConst, _compiler.AddConstant($"变量 '{name}' 类型不匹配: 期望 {typeToCheck}"));
         Emit(OpCode.Throw);
 

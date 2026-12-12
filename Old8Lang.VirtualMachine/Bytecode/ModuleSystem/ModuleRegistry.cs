@@ -72,6 +72,14 @@ public class ModuleRegistry
     }
 
     /// <summary>
+    /// 获取正在加载中的模块名称（供子模块虚拟机继承循环依赖状态）。
+    /// </summary>
+    public IEnumerable<string> GetLoadingModuleNames()
+    {
+        return _loadingModules;
+    }
+
+    /// <summary>
     /// 清空所有模块
     /// </summary>
     public void Clear()

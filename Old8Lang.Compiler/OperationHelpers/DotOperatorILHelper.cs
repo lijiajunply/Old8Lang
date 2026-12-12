@@ -2643,6 +2643,12 @@ public static class DotOperatorILHelper
         {
             ilGenerator.Emit(OpCodes.Conv_I4);
         }
+        else if (rightType != typeof(int))
+        {
+            ilGenerator.Emit(OpCodes.Pop);
+            ilGenerator.Emit(OpCodes.Ldstr, IlTypeErrors.TypeName(rightType));
+            ilGenerator.Emit(OpCodes.Call, typeof(IlTypeErrors).GetMethod(nameof(IlTypeErrors.ThrowIndexTypeMismatch))!);
+        }
     }
 
     /// <summary>
