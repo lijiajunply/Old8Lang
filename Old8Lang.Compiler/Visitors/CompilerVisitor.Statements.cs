@@ -3081,10 +3081,10 @@ public partial class CompilerVisitor
                 // 存储返回值到局部变量
                 ilGenerator.Emit(OpCodes.Stloc, local.ReturnValueLocal);
             }
-            else if (returnType != null && returnType != typeof(void))
+            else if (returnType is not null)
             {
-                // 如果没有返回值局部变量（如顶层代码或void函数），但表达式产生了值，需要将其弹出
-                // 否则 Leave 指令会因为堆栈非空而导致无效 IL
+                // 没有返回值局部变量（如顶层代码或void函数）时，返回表达式仍会留下一个语言值
+                // （void 字面量是 VoidLangValue 单例），Leave 前必须清空求值栈。
                 ilGenerator.Emit(OpCodes.Pop);
             }
             // 语言 finally 内不能 leave 出处理器：设置返回完成标志并跳到 finally 体末尾，
@@ -3119,7 +3119,7 @@ public partial class CompilerVisitor
                     EmitReturnConversion(expectedReturnType, returnType);
                 }
             }
-            else if (returnType is not null && returnType != typeof(void))
+            else if (returnType is not null)
             {
                 // void 方法的返回表达式仍会留下一个语言值（如 VoidLangValue），
                 // CLR void 方法 Ret 前必须清空求值栈。
