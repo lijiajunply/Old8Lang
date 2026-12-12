@@ -118,9 +118,28 @@ internal static class ControlFlowTypeAnalyzer
             // 所有分支都会赋值时旧值是死值，不需要搬运；否则把旧值转换后搬进新槽位。
             if (existingSlot is not null && (preserveOldValue || branchCount < positionCount))
             {
-                ilGenerator.Emit(OpCodes.Ldloc, existingSlot);
-                IlTypeCoercion.Emit(ilGenerator, existingSlot.LocalType, joinedType);
-                ilGenerator.Emit(OpCodes.Stloc, slot);
+                if (local.LoopDepth > 0)
+                {
+                    // 这段代码发在循环体里：搬运只能在首次执行时做一次。
+                    // 否则每轮迭代都会用（此时已经不再更新的）旧槽位把新槽位重置回循环前的值，
+                    // 循环结束后读到的就是默认值。
+                    var migrated = ilGenerator.DeclareLocal(typeof(bool));
+                    var skipMigration = ilGenerator.DefineLabel();
+                    ilGenerator.Emit(OpCodes.Ldloc, migrated);
+                    ilGenerator.Emit(OpCodes.Brtrue, skipMigration);
+                    ilGenerator.Emit(OpCodes.Ldloc, existingSlot);
+                    IlTypeCoercion.Emit(ilGenerator, existingSlot.LocalType, joinedType);
+                    ilGenerator.Emit(OpCodes.Stloc, slot);
+                    ilGenerator.Emit(OpCodes.Ldc_I4_1);
+                    ilGenerator.Emit(OpCodes.Stloc, migrated);
+                    ilGenerator.MarkLabel(skipMigration);
+                }
+                else
+                {
+                    ilGenerator.Emit(OpCodes.Ldloc, existingSlot);
+                    IlTypeCoercion.Emit(ilGenerator, existingSlot.LocalType, joinedType);
+                    ilGenerator.Emit(OpCodes.Stloc, slot);
+                }
             }
 
             if (existingSlot is not null)

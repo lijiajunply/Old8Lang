@@ -362,7 +362,15 @@ public partial class CompilerVisitor
         ConditionIlHelper.EmitBoolOperand(node.Condition, ilGenerator, local);
         ilGenerator.Emit(OpCodes.Brfalse, loopEnd); // 如果条件为false，跳转到循环结束
 
-        VisitIsolatedBody(node.Block);
+        local.LoopDepth++;
+        try
+        {
+            VisitIsolatedBody(node.Block);
+        }
+        finally
+        {
+            local.LoopDepth--;
+        }
 
         // 跳转回循环开始
         ilGenerator.Emit(OpCodes.Br, loopStart); // 跳转到循环开始
@@ -424,7 +432,15 @@ public partial class CompilerVisitor
         ConditionIlHelper.EmitBoolOperand(node.Condition, ilGenerator, local);
         ilGenerator.Emit(OpCodes.Brfalse, loopEnd); // 如果条件为false，跳转到循环结束
 
-        node.Block.Accept(this);
+        local.LoopDepth++;
+        try
+        {
+            node.Block.Accept(this);
+        }
+        finally
+        {
+            local.LoopDepth--;
+        }
 
         // continue标签：执行循环迭代语句
         ilGenerator.MarkLabel(continueLabel);
@@ -542,7 +558,15 @@ public partial class CompilerVisitor
             EmitForInVariableBinding(node, current);
 
             // 生成循环体
-            node.Body.Accept(this);
+            local.LoopDepth++;
+            try
+            {
+                node.Body.Accept(this);
+            }
+            finally
+            {
+                local.LoopDepth--;
+            }
 
             // 继续标签
             ilGenerator.MarkLabel(continueLabel);
@@ -603,7 +627,15 @@ public partial class CompilerVisitor
             EmitForInVariableBinding(node, current, loopVarShadow?.LoopLocal);
 
             // 生成循环体
-            node.Body.Accept(this);
+            local.LoopDepth++;
+            try
+            {
+                node.Body.Accept(this);
+            }
+            finally
+            {
+                local.LoopDepth--;
+            }
 
             // 继续标签
             ilGenerator.MarkLabel(continueLabel);

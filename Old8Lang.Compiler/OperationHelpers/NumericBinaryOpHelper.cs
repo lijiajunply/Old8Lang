@@ -454,6 +454,29 @@ internal static class NumericBinaryOpHelper
             return typeof(double);
         }
 
+        // 整数 × 整数：与解释器 / VM 的数值模型一致——乘积超出 int 范围时提升为 double，
+        // 而不是发裸 mul 让 CLR 按 32 位 unchecked 回绕。
+        // 结果运行期可能是 int 也可能是 double，静态类型只能统一为 object，
+        // 交给 IlDynamicArithmetic.Multiply 按语言值语义返回（object 槽位的后续算术、
+        // 比较与输出都已有动态路径处理）。
+        if (leftType == typeof(int) && rightType == typeof(int))
+        {
+            // 操作数已经求值并压栈，先存入临时槽再装箱调用，避免重复求值左/右表达式。
+            var leftTemp = ilGenerator.DeclareLocal(typeof(int));
+            var rightTemp = ilGenerator.DeclareLocal(typeof(int));
+            ilGenerator.Emit(OpCodes.Stloc, rightTemp);
+            ilGenerator.Emit(OpCodes.Stloc, leftTemp);
+            ilGenerator.Emit(OpCodes.Ldloc, leftTemp);
+            ilGenerator.Emit(OpCodes.Box, typeof(int));
+            ilGenerator.Emit(OpCodes.Ldloc, rightTemp);
+            ilGenerator.Emit(OpCodes.Box, typeof(int));
+            ilGenerator.Emit(OpCodes.Call,
+                typeof(InstanceMethods.Core.IlDynamicArithmetic).GetMethod(
+                    nameof(InstanceMethods.Core.IlDynamicArithmetic.Multiply),
+                    [typeof(object), typeof(object)])!);
+            return typeof(object);
+        }
+
         ilGenerator.Emit(OpCodes.Mul);
         return typeof(int);
     }

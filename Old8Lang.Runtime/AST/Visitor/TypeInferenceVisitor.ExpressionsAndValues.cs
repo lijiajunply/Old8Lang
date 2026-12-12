@@ -899,6 +899,14 @@ public partial class TypeInferenceVisitor
                 return typeof(LangValueType);
             }
 
+            // 整数乘法：IL 发码与解释器 / VM 一致，乘积溢出 int 范围时提升为 double，
+            // 因此运行期结果可能是 int 也可能是 double，静态类型统一按 object 处理
+            // （与 NumericBinaryOpHelper.GenerateMultiplication 的返回类型保持同步）。
+            if (node.Opera == LangTokenType.Star && leftType == typeof(int) && rightType == typeof(int))
+            {
+                return typeof(object);
+            }
+
             // 否则返回int
             return typeof(int);
         }
