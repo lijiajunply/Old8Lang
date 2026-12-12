@@ -1,16 +1,112 @@
 using System.Collections;
+using System.Runtime.CompilerServices;
+using Old8Lang.AST;
+using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Error;
 
 namespace Old8Lang.Execution;
 
 /// <summary>
-/// <c>[head, ..tail] &lt;- 来源</c> 的共享运行期支持：
-/// 校验来源为有限数组/列表、检查最低长度，并一次性取出定长元素与独立浅拷贝的尾部列表。
-/// 解释器直接按语言值实现同一语义；IL/VM 通过本入口保持行为一致。
+/// 数组/元组解构的共享运行期支持：
+/// <c>[head, ..tail] &lt;- 来源</c> 校验最低长度并一次性取出定长元素与独立浅拷贝的尾部列表；
+/// 定长解构 <c>[a, b] &lt;- 来源</c> 先把所有元素取齐再写回目标，保证长度不足时三个模式都
+/// 「校验失败不改任何目标」。
 /// </summary>
 public static class RestDestructuringRuntime
 {
+    /// <summary>定长数组解构暂存；IL/VM 调用点没有 AST 节点，错误只带默认位置。</summary>
+    public static object?[] StageArrayFixed(object? value, int fixedCount) =>
+        StageArrayFixed(value, fixedCount, null);
+
+    /// <summary>
+    /// 定长数组解构 <c>[a, b] &lt;- 来源</c> 的暂存：来源必须是数组/列表且元素数不少于
+    /// <paramref name="fixedCount"/>，否则抛语言错误（先校验、后返回），调用方拿到完整数组后
+    /// 才逐个写回目标，因此失败时不会出现部分写入。
+    /// </summary>
+    public static object?[] StageArrayFixed(object? value, int fixedCount, IOldLangTree? node = null)
+    {
+        if (!TryGetItems(value, out var items))
+        {
+            throw node is null
+                ? new TypeError(new SourcePosition(), "数组解构赋值右侧必须是数组或列表类型")
+                : new TypeError(node, "数组解构赋值右侧必须是数组或列表类型");
+        }
+
+        if (items.Count < fixedCount)
+        {
+            var message = $"数组解构赋值元素不足：需要 {fixedCount} 个，实际 {items.Count} 个";
+            throw node is null
+                ? new InvalidOperationError(new SourcePosition(), message)
+                : new InvalidOperationError(node, message);
+        }
+
+        return TakeFixed(items, fixedCount);
+    }
+
+    /// <summary>定长元组解构暂存；IL/VM 调用点没有 AST 节点，错误只带默认位置。</summary>
+    public static object?[] StageTupleFixed(object? value, int fixedCount) =>
+        StageTupleFixed(value, fixedCount, null);
+
+    /// <summary>
+    /// 定长元组解构 <c>(a, b) &lt;- 来源</c> 的暂存：来源可以是元组、数组/列表或任意
+    /// <see cref="ITuple"/>，元素数不足时按「索引越界」报错，同样先校验后写回。
+    /// </summary>
+    public static object?[] StageTupleFixed(object? value, int fixedCount, IOldLangTree? node = null)
+    {
+        if (!TryGetTupleItems(value, out var items))
+        {
+            throw node is null
+                ? new TypeError(new SourcePosition(), "元组解构赋值右侧必须是可索引的集合")
+                : new TypeError(node, "元组解构赋值右侧必须是可索引的集合");
+        }
+
+        if (items.Count < fixedCount)
+        {
+            var message = $"元组解构赋值索引 {items.Count} 超出范围";
+            throw node is null
+                ? new InvalidOperationError(new SourcePosition(), message)
+                : new InvalidOperationError(node, message);
+        }
+
+        return TakeFixed(items, fixedCount);
+    }
+
+    private static object?[] TakeFixed(IReadOnlyList<object?> items, int fixedCount)
+    {
+        var staged = new object?[fixedCount];
+        for (var index = 0; index < fixedCount; index++)
+        {
+            staged[index] = items[index];
+        }
+
+        return staged;
+    }
+
+    private static bool TryGetTupleItems(object? value, out IReadOnlyList<object?> items)
+    {
+        switch (value)
+        {
+            // TupleLangValue / ListLangValue / ArrayLangValue 都实现 ILangList
+            case ILangList languageList:
+                items = languageList.GetItems().Cast<object?>().ToArray();
+                return true;
+
+            case ITuple tuple:
+                var tupleItems = new object?[tuple.Length];
+                for (var index = 0; index < tuple.Length; index++)
+                {
+                    tupleItems[index] = tuple[index];
+                }
+
+                items = tupleItems;
+                return true;
+
+            default:
+                return TryGetItems(value, out items);
+        }
+    }
+
     /// <summary>
     /// 暂存解构结果：前 <paramref name="fixedCount"/> 个槽位是定长元素，
     /// 最后一个槽位是尾部独立浅拷贝列表；<paramref name="captureTail"/> 为 false 时该槽位为 null（不建容器）。

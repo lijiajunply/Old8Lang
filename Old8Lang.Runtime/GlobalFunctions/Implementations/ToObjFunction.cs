@@ -1,5 +1,4 @@
 using System.Reflection.Emit;
-using System.Text.Json;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.AST.Expression;
@@ -25,10 +24,10 @@ public sealed class ToObjFunction : BaseGlobalFunction
     protected override LangValueType ExecuteInternal(List<LangExpression> parameters, VariateManager manager, SourcePosition position)
     {
         var results = EvaluateParameters(parameters, manager);
-        
+
         if (results[0] is not StringLangValue stringValue)
-            throw new TypeError(parameters[0], "StringValue", results[0].GetType().Name);
-            
+            throw new TypeError(parameters[0], "String", results[0].TypeToString());
+
         return stringValue.ToObj();
     }
 
@@ -41,69 +40,30 @@ public sealed class ToObjFunction : BaseGlobalFunction
             ilGenerator.Emit(OpCodes.Box, argType);
         }
 
-        var helper = typeof(JsonDeserializeFunction).GetMethod(
-            nameof(JsonDeserializeFunction.DeserializeRuntime),
-            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)!;
-        ilGenerator.Emit(OpCodes.Call, helper);
+        ilGenerator.Emit(OpCodes.Call, typeof(ToObjFunction).GetMethod(nameof(ConvertRuntime))!);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
     {
         return typeof(object);
     }
-    
+
     protected override object? ExecuteInVMInternal(object?[] arguments)
     {
-        if (arguments.Length < 1 || arguments[0] is not string jsonStr)
-            return null;
-
-        try
-        {
-            var jsonObject = JsonSerializer.Deserialize<Dictionary<string, object>>(jsonStr);
-            if (jsonObject == null) return null;
-
-            var result = new Dictionary<string, object?>();
-            foreach (var kvp in jsonObject)
-            {
-                if (kvp.Value is JsonElement element)
-                {
-                    result[kvp.Key] = ConvertJsonElement(element);
-                }
-                else
-                {
-                    result[kvp.Key] = kvp.Value;
-                }
-            }
-            return result;
-        }
-        catch
-        {
-            return null;
-        }
+        return ConvertRuntime(arguments.Length > 0 ? arguments[0] : null);
     }
 
-    private object? ConvertJsonElement(JsonElement element)
+    /// <summary>
+    /// IL / VM 共用的 ToObj 运行期入口。
+    /// 非字符串实参与解释器抛同一语言错误（TYPE_ERROR），不再返回 null 或抛 CLR 异常。
+    /// </summary>
+    public static object? ConvertRuntime(object? value)
     {
-        return element.ValueKind switch
+        if (value is not string json)
         {
-            JsonValueKind.String => element.GetString(),
-            JsonValueKind.Number => element.TryGetInt32(out var i) ? i : element.GetDouble(),
-            JsonValueKind.True => true,
-            JsonValueKind.False => false,
-            JsonValueKind.Null => null,
-            JsonValueKind.Array => element.EnumerateArray().Select(ConvertJsonElement).ToList(),
-            JsonValueKind.Object => ConvertJsonObject(element),
-            _ => null
-        };
-    }
-
-    private Dictionary<string, object?> ConvertJsonObject(JsonElement element)
-    {
-        var dict = new Dictionary<string, object?>();
-        foreach (var property in element.EnumerateObject())
-        {
-            dict[property.Name] = ConvertJsonElement(property.Value);
+            throw new TypeError(new SourcePosition(0, 0), "String", Runtime.VMReflectionHelper.DescribeValueType(value));
         }
-        return dict;
+
+        return JsonDeserializeFunction.DeserializeRuntime(json);
     }
 }

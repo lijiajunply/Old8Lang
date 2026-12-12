@@ -1,4 +1,5 @@
 using Old8Lang.AST.Expression.Value;
+using Old8Lang.Compiler.Helpers;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
 using Old8Lang.Runtime;
@@ -61,8 +62,17 @@ public partial class NativeStaticAny
             var a = Apis.ListToObjects(arguments.OfType<LangValueType>().ToList()).ToArray();
 
             // 使用委托缓存优化静态方法调用
-            var invoke = MethodInvokerCache.Invoke(method, null, a);
-            return ObjToValue(invoke!);
+            try
+            {
+                var invoke = MethodInvokerCache.Invoke(method, null, a);
+                return ObjToValue(invoke!);
+            }
+            catch (Exception ex) when (ex is not Old8Exception and not LangThrownException)
+            {
+                // 原生静态方法的宿主异常（如参数为空/格式非法）统一转成语言错误，
+                // 避免语言层 catch 到不带 ErrorCode 的 .NET 异常对象。
+                throw HostExceptionBridge.Translate(ex, instance.Position);
+            }
         }
 
         throw new InvalidOperationError(this, "不支持的点操作表达式类型");

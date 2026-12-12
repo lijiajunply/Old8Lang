@@ -325,65 +325,30 @@ public partial class BytecodeVisitor
                 arrayDestruct)
             {
                 // 数组解构赋值: [a, b] <- 序列
-                // RHS 只求值一次，存进临时槽后按位置取出元素逐个赋值。
+                // RHS 只求值一次，先由共享 Runtime 校验类型与长度并取齐元素，
+                // 长度不足时在写任何目标之前抛 INVALID_OPERATION_ERROR。
                 var identifiersStr = arrayDestruct.Right?.ToString()
                                      ?? throw new InvalidOperationError(node, "数组解构赋值需要有效的标识符列表");
                 var identStrs = identifiersStr.Split(',');
 
                 node.Value.Accept(this);
+                Emit(OpCode.LoadConst, _compiler.AddConstant(identStrs.Length));
+                Emit(OpCode.CallNative, new object[] { 2, "__array_destructure_fixed" });
 
                 int tempLocalIndex = _compiler.AllocateLocal("<temp_array_destruct>");
                 Emit(OpCode.StoreLocal, tempLocalIndex);
 
                 for (int i = 0; i < identStrs.Length; i++)
                 {
+                    // "null" 是空槽/弃元占位（解析器把 `_` 编码为 null）
                     var identName = identStrs[i].Trim();
-                    if (identName == "null" || identName.Length == 0) continue;
+                    if (identName is "null" or "" or "_") continue;
 
                     Emit(OpCode.LoadLocal, tempLocalIndex);
                     Emit(OpCode.LoadConst, _compiler.AddConstant(i));
                     Emit(OpCode.GetIndex);
-
-                    // `_` 位置：弃元，只取出元素后丢弃
-                    if (identName == "_")
-                    {
-                        Emit(OpCode.Pop);
-                        continue;
-                    }
-
-                    // const 目标不可重赋值：与普通赋值、剩余解构两条路径保持同样的结构化错误。
-                    if (_compiler.IsReadonlyName(identName))
-                    {
-                        Emit(OpCode.Pop);
-                        Emit(OpCode.ThrowError, new object[]
-                        {
-                            "type", $"不能修改 const 变量 '{identName}'（只读变量不可重新赋值）"
-                        });
-                        continue;
-                    }
-
-                    if (_compiler.IsLocalVariable(identName))
-                    {
-                        Emit(OpCode.StoreLocal, _compiler.GetLocalIndex(identName));
-                    }
-                    else if (_compiler.IsCapturedVariable(identName))
-                    {
-                        Emit(OpCode.StoreGlobal, identName);
-                    }
-                    else if (_compiler.IsGlobalVariable(identName))
-                    {
-                        Emit(OpCode.StoreGlobal, identName);
-                    }
-                    else if (_compiler.IsInMainFunctionTopLevel())
-                    {
-                        _compiler.DeclareGlobalVariable(identName);
-                        Emit(OpCode.StoreGlobal, identName);
-                    }
-                    else
-                    {
-                        int newLocal = _compiler.DeclareLocalVariable(identName);
-                        Emit(OpCode.StoreLocal, newLocal);
-                    }
+                    // 写回与其余绑定共用：const 守卫 + 既有类型注解检查
+                    EmitBindingWriteBack(identName);
                 }
 
                 _compiler.FreeLocal(tempLocalIndex);
@@ -591,69 +556,14 @@ public partial class BytecodeVisitor
             else if (leftExpr is TupleLiteralExpression or TupleLangValue)
             {
                 // 元组解构赋值: (a, b) <- (1, 2)
-                // 1. 生成 RHS 代码 (栈顶: Tuple)
-                node.Value.Accept(this);
-                
-                // 2. 将 RHS 存储到临时变量，避免重复计算
-                int tupleLocalIndex = _compiler.AllocateLocal("<temp_tuple_destruct>");
-                Emit(OpCode.StoreLocal, tupleLocalIndex);
-                
-                // 3. 展平并赋值
-                // 注意：新版 TupleLangValue 已经是扁平存储的，直接使用 Elements
-                
+                // RHS 只求值一次，每层先经共享 Runtime 取齐并校验，再写回目标，
+                // 长度不足时目标保持原值。
                 var elements = leftExpr is TupleLiteralExpression syntax
                     ? syntax.Elements
                     : ((TupleLangValue)leftExpr).Elements;
-                
-                void EmitPattern(IReadOnlyList<LangExpression> pattern, int sourceLocal)
-                {
-                    for (int i = 0; i < pattern.Count; i++)
-                    {
-                        Emit(OpCode.LoadLocal, sourceLocal);
-                        Emit(OpCode.LoadConst, _compiler.AddConstant(i));
-                        Emit(OpCode.CallNative, new object[] { 2, "__tuple_destructure_get" });
-                        if (pattern[i] is LangId id)
-                        {
-                            string name = id.IdName;
 
-                            // `_` 位置：弃元，只取出元素后丢弃
-                            if (name == "_")
-                            {
-                                Emit(OpCode.Pop);
-                            }
-                            else if (_compiler.IsLocalVariable(name))
-                                Emit(OpCode.StoreLocal, _compiler.GetLocalIndex(name));
-                            else if (_compiler.IsCapturedVariable(name))
-                                Emit(OpCode.StoreGlobal, name);
-                            else if (_compiler.IsGlobalVariable(name))
-                                Emit(OpCode.StoreGlobal, name);
-                            else if (_compiler.IsInMainFunctionTopLevel())
-                            {
-                                // 顶层元组解构与数组解构一致：新名字落到全局槽位，宿主可读取。
-                                _compiler.DeclareGlobalVariable(name);
-                                Emit(OpCode.StoreGlobal, name);
-                            }
-                            else
-                                Emit(OpCode.StoreLocal, _compiler.DeclareLocalVariable(name));
-                        }
-                        else if (pattern[i] is TupleLiteralExpression or TupleLangValue)
-                        {
-                            var nested = pattern[i] is TupleLiteralExpression syntaxPattern
-                                ? syntaxPattern.Elements
-                                : ((TupleLangValue)pattern[i]).Elements;
-                            int nestedLocal = _compiler.AllocateLocal("<temp_nested_destruct>");
-                            Emit(OpCode.StoreLocal, nestedLocal);
-                            EmitPattern(nested, nestedLocal);
-                            _compiler.FreeLocal(nestedLocal);
-                        }
-                        else
-                            throw new NotSupportedException("元组解构赋值只支持变量名和嵌套元组");
-                    }
-                }
-                EmitPattern(elements, tupleLocalIndex);
-
-                // 清理临时变量
-                _compiler.FreeLocal(tupleLocalIndex);
+                node.Value.Accept(this);
+                EmitStagedTuplePattern(elements, "<temp_tuple_destruct>");
             }
             else if (leftExpr != null)
             {
@@ -667,6 +577,54 @@ public partial class BytecodeVisitor
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// 生成元组解构的一层：栈顶为来源值，先经共享 Runtime 校验长度并取齐元素，
+    /// 再按模式写回；嵌套模式对元素值递归同样先取齐，长度不足时不产生部分写入。
+    /// </summary>
+    private void EmitStagedTuplePattern(IReadOnlyList<LangExpression> pattern, string tempName)
+    {
+        Emit(OpCode.LoadConst, _compiler.AddConstant(pattern.Count));
+        Emit(OpCode.CallNative, new object[] { 2, "__tuple_destructure_fixed" });
+
+        int stagedLocal = _compiler.AllocateLocal(tempName);
+        Emit(OpCode.StoreLocal, stagedLocal);
+
+        for (int i = 0; i < pattern.Count; i++)
+        {
+            Emit(OpCode.LoadLocal, stagedLocal);
+            Emit(OpCode.LoadConst, _compiler.AddConstant(i));
+            Emit(OpCode.GetIndex);
+
+            switch (pattern[i])
+            {
+                case LangId id:
+                    // `_` 位置：弃元，只取出元素后丢弃
+                    if (id.IdName == "_")
+                    {
+                        Emit(OpCode.Pop);
+                        break;
+                    }
+
+                    EmitBindingWriteBack(id.IdName);
+                    break;
+
+                case TupleLiteralExpression nested:
+                    EmitStagedTuplePattern(nested.Elements, "<temp_nested_destruct>");
+                    break;
+
+                case TupleLangValue nested:
+                    EmitStagedTuplePattern(nested.Elements, "<temp_nested_destruct>");
+                    break;
+
+                default:
+                    _compiler.FreeLocal(stagedLocal);
+                    throw new NotSupportedException("元组解构赋值只支持变量名和嵌套元组");
+            }
+        }
+
+        _compiler.FreeLocal(stagedLocal);
     }
 
     /// <summary>

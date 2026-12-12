@@ -2080,8 +2080,38 @@ public static class DotOperatorILHelper
 
         if (method is null)
         {
-            throw new InvalidOperationError(operation,
-                $"锁定变量不支持方法 '{methodName}'");
+            // 已知的原子成员签名不匹配时沿用编译期拒绝契约（如 Increment(1)）。
+            if (methodName is "Set" or "Get" or "Add" or "Update" or "Increment" or "Decrement")
+            {
+                throw new InvalidOperationError(operation,
+                    $"锁定变量不支持方法 '{methodName}'");
+            }
+
+            // 解释器把未列出的成员转发给内部值处理（Lock("abc").ToStr() 等）；
+            // 这里在运行期解包后走同一动态成员分派，保持三种模式的成员集合一致。
+            left.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+            ilGenerator.Emit(OpCodes.Callvirt,
+                typeof(LockedVariableLangValue).GetMethod(nameof(LockedVariableLangValue.GetIlValue))!);
+            ilGenerator.Emit(OpCodes.Ldstr, methodName);
+            ilGenerator.Emit(OpCodes.Ldc_I4, instance.Ids.Count);
+            ilGenerator.Emit(OpCodes.Newarr, typeof(object));
+            for (var index = 0; index < instance.Ids.Count; index++)
+            {
+                ilGenerator.Emit(OpCodes.Dup);
+                ilGenerator.Emit(OpCodes.Ldc_I4, index);
+                instance.Ids[index].Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+                var argumentType = instance.Ids[index].Accept(new TypeInferenceVisitor(local));
+                if (argumentType is { IsValueType: true })
+                {
+                    ilGenerator.Emit(OpCodes.Box, argumentType);
+                }
+
+                ilGenerator.Emit(OpCodes.Stelem_Ref);
+            }
+
+            ilGenerator.Emit(OpCodes.Call,
+                typeof(DotOperatorILHelper).GetMethod(nameof(InvokeDynamicObjectMethod))!);
+            return typeof(object);
         }
 
         left.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
@@ -2647,6 +2677,25 @@ public static class DotOperatorILHelper
         if (receiver is IDictionary dictionary && dictionary.Contains(propertyName))
         {
             return dictionary[propertyName];
+        }
+
+        // IL 的 catch 变量是 ExceptionWrapper，不继承 Old8Exception；语言层仍按异常对象
+        // 访问 e.ErrorCode / e.Message 等成员，与解释器 ErrorLangValue、VM 的口径一致。
+        if (receiver is ExceptionWrapper { Exception: Old8Exception old8Exception })
+        {
+            switch (propertyName)
+            {
+                case "ErrorCode":
+                    return old8Exception.ErrorCode;
+                case "Message":
+                    return old8Exception.Message;
+                case "FriendlyMessage":
+                    return old8Exception.FriendlyMessage;
+                case "Type":
+                    return old8Exception.GetType().Name;
+                case "Suggestion":
+                    return old8Exception.Suggestion;
+            }
         }
 
         if (propertyName == "Length" && receiver is ICollection collection)

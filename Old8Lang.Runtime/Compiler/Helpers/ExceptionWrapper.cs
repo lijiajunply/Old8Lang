@@ -12,6 +12,17 @@ public class ExceptionWrapper
     public Exception Exception { get; }
 
     /// <summary>
+    /// 异常消息（不含堆栈跟踪），与 <see cref="ToString"/> 一致。
+    /// </summary>
+    public string Message => Exception.Message;
+
+    /// <summary>
+    /// 语言错误的错误码；被包装的不是 <see cref="Old8Lang.Error.Old8Exception"/> 时返回空串。
+    /// </summary>
+    public string ErrorCode =>
+        Exception is Old8Lang.Error.Old8Exception languageError ? languageError.ErrorCode : string.Empty;
+
+    /// <summary>
     /// 创建异常包装对象
     /// </summary>
     /// <param name="exception">要包装的异常</param>

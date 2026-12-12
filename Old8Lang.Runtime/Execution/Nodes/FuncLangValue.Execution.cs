@@ -2,6 +2,7 @@ using System.Reflection;
 using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.AST.Expression.Generators;
 using Old8Lang.AST.Expression.Intermediates;
+using Old8Lang.Compiler.Helpers;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
 using Old8Lang.Runtime;
@@ -550,26 +551,15 @@ public partial class FuncLangValue
             }
             catch (TargetInvocationException ex) when (ex.InnerException is not null)
             {
-                // 转换 .NET 异常为 Old8Lang 异常
-                var innerException = ex.InnerException;
-
-                // 获取当前方法的调用栈信息
-                var currentCallStack = new List<CallStackFrame>(Old8Exception.CurrentCallStack);
-
-                // 基础异常信息
-                string errorMessage = innerException.Message;
-                string errorCode = "RUNTIME_ERROR";
-
-                // 直接创建 Old8Exception，保留原始异常作为 innerException
-                throw new Old8Exception(
-                    errorCode,
-                    errorMessage,
-                    Position,
-                    null,
-                    null,
-                    null,
-                    null,
-                    innerException);
+                // 反射调用包装的原生异常：转换为带动错误码的语言异常，
+                // 否则语言层 catch 到的只是 .NET 异常对象（且三个模式表现不一致）。
+                throw HostExceptionBridge.Translate(ex.InnerException, Position);
+            }
+            catch (Exception ex) when (ex is not Old8Exception and not LangThrownException)
+            {
+                // 委托缓存直接调用原生方法，宿主异常不会被包装成 TargetInvocationException。
+                // 语言 throw 的 LangThrownException 必须原样透传，其余统一转成语言错误。
+                throw HostExceptionBridge.Translate(ex, Position);
             }
             finally
             {

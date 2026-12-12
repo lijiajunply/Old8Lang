@@ -871,7 +871,9 @@ public static class ReflectionHelper
             return new TypeLangValue(builtinName);
         }
 
-        throw new InvalidOperationException($"找不到类型: {typeName}");
+        // 与解释器 GetType 保持一致：未知类型名抛语言错误（可被 catch 捕获），
+        // 而不是裸的 CLR InvalidOperationException。
+        throw new InvalidOperationError(new SourcePosition(0, 0), $"找不到类型: {typeName}");
     }
 
     /// <summary>

@@ -204,7 +204,17 @@ public static class StandardLibraryILHelper
             var parameters = candidate.GetParameters();
             if (TryBindArguments(parameters, args, out var boundArgs))
             {
-                var raw = candidate.Invoke(null, boundArgs);
+                object? raw;
+                try
+                {
+                    raw = candidate.Invoke(null, boundArgs);
+                }
+                catch (System.Reflection.TargetInvocationException ex) when (ex.InnerException is not null)
+                {
+                    // 持久化 DLL 下的原生异常同样要变成语言错误，否则 catch 到的是 .NET 异常对象。
+                    throw Old8Lang.Runtime.HostExceptionBridge.Translate(ex.InnerException, new SourcePosition());
+                }
+
                 return raw is LangValueType langVal ? IlValueBridge.Unwrap(langVal) : raw;
             }
         }

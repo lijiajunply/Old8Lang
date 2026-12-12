@@ -4,6 +4,7 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Statement;
 using Old8Lang.AsyncGeneration;
 using Old8Lang.Error;
+using Old8Lang.Execution;
 using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.ExternProviders;
 using Old8Lang.InstanceMethods.Core;
@@ -634,15 +635,13 @@ public partial class InterpreterVisitor
         };
         if (tuplePattern is not null)
         {
-            void AssignPattern(IReadOnlyList<LangExpression> pattern, LangValueType value)
+            // 先按模式递归取齐并校验所有元素，再统一写回：长度不足时目标保持原值。
+            var pending = new List<(LangId Id, LangValueType Value)>();
+            void Collect(IReadOnlyList<LangExpression> pattern, LangValueType value)
             {
-                if (value is not ILangList values)
-                    throw new TypeError(node, "元组解构赋值右侧必须是可索引的集合");
-                var items = values.GetItems().ToList();
+                var staged = RestDestructuringRuntime.StageTupleFixed(value, pattern.Count, node);
                 for (var i = 0; i < pattern.Count; i++)
                 {
-                    if (i >= items.Count)
-                        throw new InvalidOperationError(node, $"元组解构赋值索引 {i} 超出范围");
                     switch (pattern[i])
                     {
                         case LangId id:
@@ -651,20 +650,26 @@ public partial class InterpreterVisitor
                                 break; // 弃元：跳过绑定，元素访问仍执行
                             }
 
-                            manager.Set(id, items[i]);
+                            pending.Add((id, (LangValueType)staged[i]!));
                             break;
                         case TupleLiteralExpression nested:
-                            AssignPattern(nested.Elements, items[i]);
+                            Collect(nested.Elements, (LangValueType)staged[i]!);
                             break;
                         case TupleLangValue nested:
-                            AssignPattern(nested.Elements, items[i]);
+                            Collect(nested.Elements, (LangValueType)staged[i]!);
                             break;
                         default:
                             throw new InvalidOperationError(node, "元组解构赋值只支持变量名和嵌套元组");
                     }
                 }
             }
-            AssignPattern(tuplePattern, result);
+
+            Collect(tuplePattern, result);
+            foreach (var (id, value) in pending)
+            {
+                manager.Set(id, value);
+            }
+
             return new VoidLangValue();
         }
 
@@ -723,49 +728,15 @@ public partial class InterpreterVisitor
                 // 解析标识符列表字符串，格式："a,b,null"
                 var identStrs = identifiersStr.Split(',');
 
-                // 获取右侧数组值
-                if (result is ListLangValue listValue)
-                {
-                    // 列表类型
-                    for (int i = 0; i < identStrs.Length; i++)
-                    {
-                        var identStr = identStrs[i].Trim();
-                        if (identStr == "null") continue; // 跳过空元素
+                // 先把元素全部取齐再写回：长度不足时抛语言错误，任何目标都保持原值。
+                var staged = RestDestructuringRuntime.StageArrayFixed(result, identStrs.Length, node);
 
-                        // 获取列表元素
-                        if (i < listValue.Values.Count)
-                        {
-                            var elementValue = listValue.Values[i];
-                            // 弃元：跳过绑定
-                            if (identStr == "_") continue;
-                            // 执行赋值
-                            manager.Set(new LangId(identStr), elementValue);
-                        }
-                    }
-                }
-                else if (result is ArrayLangValue arrayValue)
+                for (var i = 0; i < identStrs.Length; i++)
                 {
-                    // 数组类型
-                    var items = arrayValue.GetItems().ToList();
-                    for (int i = 0; i < identStrs.Length; i++)
-                    {
-                        var identStr = identStrs[i].Trim();
-                        if (identStr == "null") continue; // 跳过空元素
-
-                        // 获取数组元素
-                        if (i < items.Count)
-                        {
-                            var elementValue = items[i];
-                            // 弃元：跳过绑定
-                            if (identStr == "_") continue;
-                            // 执行赋值
-                            manager.Set(new LangId(identStr), elementValue);
-                        }
-                    }
-                }
-                else
-                {
-                    throw new TypeError(node, "数组解构赋值右侧必须是数组或列表类型");
+                    var identStr = identStrs[i].Trim();
+                    // "null" 是空槽/弃元占位，跳过绑定
+                    if (identStr is "null" or "" or "_") continue;
+                    manager.Set(new LangId(identStr), (LangValueType)staged[i]!);
                 }
 
                 return new VoidLangValue();

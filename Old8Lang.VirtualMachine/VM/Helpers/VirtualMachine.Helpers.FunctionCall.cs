@@ -81,6 +81,39 @@ public partial class VirtualMachine
         // 处理特殊的辅助函数（不在全局函数注册表中）
         switch (funcName)
         {
+            case "__array_destructure_fixed":
+            {
+                // 定长数组解构。参数：[来源, 定长元素数]
+                // 返回已校验并取齐的元素数组；长度不足时抛 INVALID_OPERATION_ERROR。
+                if (args.Length < 2)
+                {
+                    throw new ArgumentError(new SourcePosition(), "数组解构赋值的参数数量不足");
+                }
+
+                return RestDestructuringRuntime.StageArrayFixed(
+                    args[0], Convert.ToInt32(args[1]));
+            }
+
+            case "__tuple_destructure_fixed":
+            {
+                // 定长元组解构。参数：[来源, 元素数]
+                // 返回已校验并取齐的元素数组；长度不足时抛 INVALID_OPERATION_ERROR。
+                if (args.Length < 2)
+                {
+                    throw new ArgumentError(new SourcePosition(), "元组解构赋值的参数数量不足");
+                }
+
+                // 3 项以上的元组在 VM 里以嵌套 Tuple 表示，深层形状由 VmTupleShape 记录。
+                var source = args[0];
+                if (source is not null && Runtime.VmTupleShape.TryGetElements(source, out var flatElements))
+                {
+                    source = flatElements;
+                }
+
+                return RestDestructuringRuntime.StageTupleFixed(
+                    source, Convert.ToInt32(args[1]));
+            }
+
             case "__tuple_destructure_get":
             {
                 var source = args[0];

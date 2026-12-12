@@ -870,7 +870,20 @@ public partial class VirtualMachine
             case "Add" when args.Length == 1:
                 return IlValueBridge.Unwrap(lockedVar.AddCore(IlValueBridge.Wrap(args[0])));
             default:
-                throw new MethodNotFoundError(GetPosition(instruction), methodName, "LockedVariable");
+            {
+                // 解释器把未列出的成员转发给内部值处理（Lock("abc").ToStr() 等），
+                // 这里解包后按普通实例方法分派，保持三种模式的成员集合一致。
+                var inner = IlValueBridge.Unwrap(lockedVar.GetLockedValue());
+                if (inner is null)
+                {
+                    if (methodName == "ToStr" && args.Length == 0)
+                        return "null";
+
+                    throw new NullReferenceError(GetPosition(instruction), methodName);
+                }
+
+                return InvokeTypeMethod(inner, methodName, args);
+            }
         }
     }
 }

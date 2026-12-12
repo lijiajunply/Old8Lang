@@ -797,6 +797,18 @@ public partial class CompilerVisitor
             return;
         }
 
+        // 顶层脚本里被其他函数读取的绑定是全局槽：必须走全局写入，
+        // 否则后续引用会被判为「未声明」。
+        if (!local.LocalVar.ContainsKey(aliasName) && local.Globals is { } globals &&
+            (globals.IsSlot(aliasName) || (!local.IsTopLevelScope && globals.IsGlobal(aliasName))))
+        {
+            globals.Promote(aliasName);
+            ilGenerator.Emit(OpCodes.Ldloc, valueLocal);
+            Old8Lang.Compiler.Persistence.PersistedAssemblyHelper.EmitStoreGlobal(
+                ilGenerator, local, aliasName, globals.GetType(aliasName), typeof(object));
+            return;
+        }
+
         var existingLocal = local.AsyncStateMachineGenerator is null ? local.GetLocalVar(aliasName) : null;
         var targetType = existingLocal?.LocalType ?? local.GetVarType(aliasName);
         if (targetType is not null && targetType != typeof(object) && targetType != typeof(void))
@@ -1092,6 +1104,79 @@ public partial class CompilerVisitor
         ilGenerator.Emit(OpCodes.Pop);
     }
 
+    /// <summary>
+    /// 元组解构的一层：栈顶为来源值，先经共享 Runtime 校验长度并取齐元素，再按模式写回。
+    /// 嵌套模式对元素值递归同样先取齐，因此长度不足时不会写任何目标。
+    /// </summary>
+    private void EmitStagedTuplePattern(SetStatement node, IReadOnlyList<LangExpression> pattern)
+    {
+        ilGenerator.Emit(OpCodes.Ldc_I4, pattern.Count);
+        ilGenerator.Emit(OpCodes.Call,
+            typeof(RestDestructuringRuntime).GetMethod(
+                nameof(RestDestructuringRuntime.StageTupleFixed),
+                new[] { typeof(object), typeof(int) })!);
+        var stagedLocal = ilGenerator.DeclareLocal(typeof(object[]));
+        ilGenerator.Emit(OpCodes.Stloc, stagedLocal);
+
+        for (var i = 0; i < pattern.Count; i++)
+        {
+            ilGenerator.Emit(OpCodes.Ldloc, stagedLocal);
+            ilGenerator.Emit(OpCodes.Ldc_I4, i);
+            ilGenerator.Emit(OpCodes.Ldelem_Ref);
+
+            switch (pattern[i])
+            {
+                case LangId id:
+                    EmitReadonlyAssignmentGuard(id.IdName);
+                    // 弃元/const 目标：元素已取出，只丢弃、不绑定（const 守卫已抛异常）。
+                    if (id.IdName == "_" || local.IsReadonlyName(id.IdName))
+                    {
+                        ilGenerator.Emit(OpCodes.Pop);
+                        break;
+                    }
+
+                    EmitDestructuredObjectFieldStore(id.IdName, node.Position);
+                    break;
+
+                case TupleLiteralExpression nested:
+                    EmitStagedTuplePattern(node, nested.Elements);
+                    break;
+
+                case TupleLangValue nested:
+                    EmitStagedTuplePattern(node, nested.Elements);
+                    break;
+
+                default:
+                    throw new InvalidOperationError(node, "元组解构赋值只支持变量名和嵌套元组");
+            }
+        }
+    }
+
+    /// <summary>
+    /// 定长 <see cref="System.ValueTuple"/> 的字段总数（含 <c>Rest</c> 续接的 8 项以上）。
+    /// </summary>
+    private static int CountTupleArity(Type tupleType)
+    {
+        var count = 0;
+        var current = tupleType;
+        while (true)
+        {
+            var items = 0;
+            while (current.GetField($"Item{items + 1}") is not null)
+            {
+                items++;
+            }
+
+            count += items;
+            if (items < 7 || current.GetField("Rest") is not { } rest)
+            {
+                return count;
+            }
+
+            current = rest.FieldType;
+        }
+    }
+
     public object? VisitDelStatement(DelStatement node)
     {
         var name = node.Id.IdName;
@@ -1271,46 +1356,38 @@ public partial class CompilerVisitor
                 tupleType is null || !tupleType.IsValueType ||
                 !typeof(System.Runtime.CompilerServices.ITuple).IsAssignableFrom(tupleType))
             {
+                // 右值静态类型未知或模式含嵌套元组：逐层先取齐再写回。
                 node.Value.Accept(this);
                 if (tupleType?.IsValueType == true)
                     ilGenerator.Emit(OpCodes.Box, tupleType);
-                var valueLocal = ilGenerator.DeclareLocal(typeof(object));
-                ilGenerator.Emit(OpCodes.Stloc, valueLocal);
-                void EmitPattern(IReadOnlyList<LangExpression> pattern, LocalBuilder source)
+                EmitStagedTuplePattern(node, tuplePattern);
+                return null;
+            }
+
+            if (tuplePattern.Count > CountTupleArity(tupleType))
+            {
+                // 模式元素多于右侧定长元组：在写任何目标之前抛 INVALID_OPERATION_ERROR，
+                // 与解释器/虚拟机同为可捕获的运行期错误（而不是编译期整体失败）。
+                node.Value.Accept(this);
+                ilGenerator.Emit(OpCodes.Box, tupleType);
+                ilGenerator.Emit(OpCodes.Ldc_I4, tuplePattern.Count);
+                ilGenerator.Emit(OpCodes.Call,
+                    typeof(RestDestructuringRuntime).GetMethod(
+                        nameof(RestDestructuringRuntime.StageTupleFixed),
+                        new[] { typeof(object), typeof(int) })!);
+                ilGenerator.Emit(OpCodes.Pop);
+
+                // 该路径运行期必定抛出；仍按普通解构声明目标，避免后续引用
+                // （例如 catch 之后的读取）被判为「变量未声明」而变成编译期错误。
+                foreach (var element in tuplePattern)
                 {
-                    for (var i = 0; i < pattern.Count; i++)
+                    if (element is LangId { IdName: var targetName } && targetName != "_")
                     {
-                        ilGenerator.Emit(OpCodes.Ldloc, source);
-                        ilGenerator.Emit(OpCodes.Ldc_I4, i);
-                        ilGenerator.Emit(OpCodes.Call, typeof(IlIndexHelper).GetMethod(nameof(IlIndexHelper.GetDestructuringItem))!);
-                        if (pattern[i] is LangId id)
-                        {
-                            // 弃元目标：跳过绑定，元素访问仍然执行。
-                            if (id.IdName == "_")
-                            {
-                                ilGenerator.Emit(OpCodes.Pop);
-                            }
-                            else
-                            {
-                                EmitDestructuredStore(id.IdName, typeof(object));
-                            }
-                        }
-                        else if (pattern[i] is TupleLiteralExpression or TupleLangValue)
-                        {
-                            var nested = pattern[i] is TupleLiteralExpression syntax
-                                ? syntax.Elements
-                                : ((TupleLangValue)pattern[i]).Elements;
-                            var nestedLocal = ilGenerator.DeclareLocal(typeof(object));
-                            ilGenerator.Emit(OpCodes.Stloc, nestedLocal);
-                            EmitPattern(nested, nestedLocal);
-                        }
-                        else
-                        {
-                            throw new InvalidOperationError(node, "元组解构赋值只支持变量名和嵌套元组");
-                        }
+                        ilGenerator.Emit(OpCodes.Ldnull);
+                        EmitDestructuredObjectFieldStore(targetName, node.Position);
                     }
                 }
-                EmitPattern(tuplePattern, valueLocal);
+
                 return null;
             }
 
@@ -1322,6 +1399,8 @@ public partial class CompilerVisitor
             {
                 if (tuplePattern[i] is not LangId id)
                     throw new InvalidOperationError(node, "元组解构赋值只支持变量名");
+
+                EmitReadonlyAssignmentGuard(id.IdName);
 
                 var currentType = tupleType;
                 var index = i;
@@ -1338,8 +1417,8 @@ public partial class CompilerVisitor
                 var field = currentType.GetField($"Item{index + 1}") ??
                             throw new InvalidOperationError(node, $"元组解构赋值索引 {i} 超出范围");
                 ilGenerator.Emit(OpCodes.Ldfld, field);
-                // 弃元目标：跳过绑定，成员读取仍然执行。
-                if (id.IdName == "_")
+                // 弃元目标：跳过绑定，成员读取仍然执行；const 目标只落守卫异常。
+                if (id.IdName == "_" || local.IsReadonlyName(id.IdName))
                 {
                     ilGenerator.Emit(OpCodes.Pop);
                     continue;

@@ -156,10 +156,11 @@ public partial class BytecodeVisitor
                     }
                 }
 
-                // 检查是否是原生函数
-                bool isNative = _compiler.IsNativeFunction(funcName);
+                // 检查是否是原生函数。用户定义的函数优先于同名内置函数：
+                // 只有不存在同名用户函数时才走原生调用（与解释器/IL 的词法遮蔽一致）。
                 int funcIndex = _compiler.GetFunctionIndex(funcName);
-                bool hasFunctionIndex = funcIndex >= 0 && !isNative;
+                bool isNative = funcIndex < 0 && _compiler.IsNativeFunction(funcName);
+                bool hasFunctionIndex = funcIndex >= 0;
 
                 // 检查是否是异步函数
                 bool isAsync = _compiler.IsAsyncFunction(funcName);

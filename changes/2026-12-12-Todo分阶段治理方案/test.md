@@ -1237,3 +1237,42 @@ python3 tests/Tools/update_scenario_catalog.py            -> uncoveredScenarios=
 python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr
   -> 947 / 995 / 99 / 1851 / 109 / 556 / 148 passed，failed 均为 0；退出码 0
 ```
+
+### 8.38 第十五批：模块错误、遮蔽优先级与递归闭包（2026-12-13）
+
+四个代理在旧 HEAD `7a31a185` 的 worktree 上并行开发，补丁逐块挑拣回主线 `9b6c3247` 后复验。
+
+修复与探针（回主仓三模式实测）：
+
+```text
+模块/静态类宿主异常：OS.Process("")、Time.GetLocalTime(1)、Csv.ConvertCsvToJson("")、
+  MachineLearning.SplitData(1)        -> -f/-il/-vm 全部 ARGUMENT_ERROR
+  Csv.ConvertCsvToJsonFile(空文件)、TemplateEngine.RenderHtml("") -> 三模式 RUNTIME_ERROR
+IL 递归嵌套闭包（外层 offset 捕获） -> -f/-il/-vm 均 120；外层写回 15->21；fib(10)=55
+VM 用户函数优先于同名内置           -> 三模式一致
+全局函数非法实参：char(65)=A；Len(1)/GetType("NoSuch")=INVALID_OPERATION_ERROR；
+  ToObj(1)=TYPE_ERROR；锁定变量未知成员 lock.x()=abc
+短解构原子性：[a,b] <- [1] -> a=1|b=0（三模式）；const 目标 1|0；恰等长 5|6；
+  未捕获时 INVALID_OPERATION_ERROR 三模式一致
+```
+
+新增回归：`NativeModuleHostExceptionTests`（11）、`NestedRecursiveClosureCaptureTests`（3）、
+`GlobalFunctionArgumentContractCrossModeTests`（7）、`FixedDestructuringAtomicityTests`（7）。
+Conformance 移除 SYN-COL-005-E1 的 IL `ModeOverrides`（IL 改为执行期错误）。
+
+测试：
+
+```text
+dotnet test tests/Old8Lang.Tests.Backends -c Release      -> 1880 passed / 2 skipped / 0 failed
+dotnet test tests/Old8Lang.Tests.Conformance -c Release   -> 995 passed / 0 failed
+O8_CONFORMANCE_STRICT=1 dotnet test tests/Old8Lang.Tests.Conformance -c Release
+  -> 991 passed / 4 failed：TASK002-N1/TASK004-N1/THREAD001-N1/VECTOR-STATIC-N1，
+     均为 known-defects.json 已登记项，无 UNEXPECTED_PASS
+python3 tests/Tools/update_scenario_catalog.py            -> uncoveredScenarios=0
+python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr
+  -> 947 / 995 / 97 / 1880 / 109 / 556 / 148 passed，failed 均为 0；退出码 0
+```
+
+遗留（已记 Todo，不在本批修）：IL 后续函数 `const a` 污染先前同名局部（d10/d11 复现）；
+VM `Spawn(42)` 静默返回线程、`Assert` 实参契约；行首 `[a,b] <- …` 被解析为索引访问；
+IL void 模块调用报 IL001；模块 `FuncLangValue` 错误位置 0:0；锁定变量未知成员错误码未统一。

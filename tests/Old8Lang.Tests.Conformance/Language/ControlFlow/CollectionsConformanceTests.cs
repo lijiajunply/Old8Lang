@@ -513,16 +513,7 @@ public class CollectionsConformanceTests
             CommonExpectation = ModeExpectation.ExpectError(
                 stage: ExecutionStage.Execute,
                 errorCode: "INVALID_OPERATION_ERROR",
-                messageContains: ["索引 2 超出范围"]),
-            // 常量元组在 IL 编译期即校验解构元数，报错阶段提前到 Compile（错误码一致）。
-            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
-            {
-                [ExecutionMode.Il] = ModeExpectation.ExpectError(
-                    stage: ExecutionStage.Compile,
-                    errorCode: "INVALID_OPERATION_ERROR",
-                    messageContains: ["索引 2 超出范围"],
-                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
-            }
+                messageContains: ["索引 2 超出范围"])
         },
         new ConformanceCase
         {

@@ -2004,7 +2004,8 @@ public partial class CompilerVisitor
 
     /// <summary>
     /// 嵌套具名函数引用外层局部变量/形参时，按闭包编译并把委托绑定到当前局部槽位。
-    /// 返回 false 时保持原来的独立 DynamicMethod 路径（顶层函数、无外层引用、自递归函数）。
+    /// 返回 false 时保持原来的独立 DynamicMethod 路径（顶层函数、无外层引用）。
+    /// 递归的嵌套函数若同时引用外层绑定，会先登记自身委托槽位再收集捕获。
     /// </summary>
     private bool TryEmitNamedFunctionClosure(
         ILGenerator ilGenerator,
@@ -2018,14 +2019,15 @@ public partial class CompilerVisitor
             return false;
         }
 
-        // 自递归函数在闭包环境里引用自身名字时尚无委托可捕获，保留原独立方法路径。
-        if (GlobalVariableAnalysis.ReferencesName(func.BlockStatement, methodName))
-        {
-            return false;
-        }
+        var selfReferencing = GlobalVariableAnalysis.ReferencesName(func.BlockStatement, methodName);
 
         var freeNames = GlobalVariableAnalysis.CollectFreeNames(func);
-        var capturesOuterBinding = freeNames.Any(name =>
+
+        // 自身名字不是外层绑定：能否解析成递归调用取决于闭包槽位，不参与「是否捕获外层」判断。
+        var outerFreeNames = selfReferencing
+            ? freeNames.Where(name => name != methodName).ToHashSet(StringComparer.Ordinal)
+            : freeNames;
+        var capturesOuterBinding = outerFreeNames.Any(name =>
             name != "this" &&
             (local.LocalVar.ContainsKey(name) ||
              local.ArgumentIndices.ContainsKey(name) ||
@@ -2035,11 +2037,20 @@ public partial class CompilerVisitor
         // 块内声明会先于同块赋值语句编译（GenerateImportIl 提升），此刻外层局部还不在
         // LocalVar 里。对「本函数稍后会赋值」的名字先建共享捕获单元，后续赋值语句
         // （EmitDefaultSetValueToIl 优先写共享单元）与闭包读写同一份存储（R10）。
-        var preparedPendingCapture = PreparePendingCaptureCells(ilGenerator, local, freeNames);
+        var preparedPendingCapture = PreparePendingCaptureCells(ilGenerator, local, outerFreeNames);
 
         if (!capturesOuterBinding && !preparedPendingCapture)
         {
+            // 没有外层引用（含仅自递归）时保持独立 DynamicMethod 路径。
             return false;
+        }
+
+        if (selfReferencing)
+        {
+            // 递归的嵌套具名函数要在捕获分析之前先登记自身委托槽位（object[1] 单元）：
+            // 闭包体里的自调用从该单元取出委托动态调用，闭包创建后再把委托写回单元。
+            // 否则自调用会让名字解析不到外层绑定，捕获分析在记录其它外层变量前中断。
+            RegisterRecursiveSelfSlot(ilGenerator, local, methodName);
         }
 
         var closureMethod = func.EmitLambdaClosure(ilGenerator, local, methodName);
@@ -2086,6 +2097,29 @@ public partial class CompilerVisitor
 
         local.FuncParameters[methodName] = func.Ids;
         return true;
+    }
+
+    /// <summary>
+    /// 递归的嵌套具名函数：在创建闭包前先登记自身名字的共享捕获单元（<c>object[1]</c>）。
+    /// 闭包体按捕获槽位解析自调用，闭包创建后由 <c>EmitAssignDelegateToLocalSlot</c>
+    /// 把委托写回同一单元（先建单元、后写委托，形成「先登记后收集」的两趟绑定）。
+    /// 同时登记一个同名的 Delegate 局部槽位，让外层作用域里的后续调用按函数值解析。
+    /// </summary>
+    private static void RegisterRecursiveSelfSlot(ILGenerator ilGenerator, LocalManager local, string methodName)
+    {
+        if (!local.TryGetSharedCapturedLocal(methodName, out _))
+        {
+            var cellLocal = ilGenerator.DeclareLocal(typeof(object[]));
+            ilGenerator.Emit(OpCodes.Ldc_I4_1);
+            ilGenerator.Emit(OpCodes.Newarr, typeof(object));
+            ilGenerator.Emit(OpCodes.Stloc, cellLocal);
+            local.SharedCapturedLocals[methodName] = new SharedCapturedLocal(cellLocal, typeof(Delegate));
+        }
+
+        if (!local.LocalVar.ContainsKey(methodName))
+        {
+            local.AddLocalVar(methodName, ilGenerator.DeclareLocal(typeof(Delegate)));
+        }
     }
 
     /// <summary>

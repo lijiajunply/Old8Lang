@@ -30,6 +30,20 @@ public class CrossModeValueSemanticsTests
     }
 
     [Fact]
+    public void UserFunctionShadowsNativeFunction_AcrossAllThreeModes()
+    {
+        // VM 曾按硬编码原生函数名表优先分派：同名用户函数被跳过（GetCurrentThreadId 返回真实线程号、
+        // ToInt 落到「方法未找到」）。解释器/IL 一直按用户函数解析。
+        RunAllThreeModes("""
+            func GetCurrentThreadId() -> int { return 99 }
+            Assert.Equal(99, GetCurrentThreadId())
+
+            func ToInt(x: string) -> int { return 77 }
+            Assert.Equal(77, ToInt("5"))
+            """);
+    }
+
+    [Fact]
     public void NumericOperatorContracts_MatchAcrossAllThreeModes()
     {
         RunAllThreeModes("""
