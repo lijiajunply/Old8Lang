@@ -4,6 +4,9 @@ using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.AST.Expression.Value;
+using Old8Lang.Bytecode.Closures;
+using Old8Lang.Bytecode.Core;
+using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.GlobalFunctions.Core;
@@ -134,8 +137,36 @@ public sealed class GetFunctionInfoFunction : BaseGlobalFunction
             return CreateUserFunctionInfoForVM(funcValue);
         }
 
-        // 情况 3: 对象 + 方法名 - 类方法（暂不支持 VM 模式）
-        throw new InvalidOperationException("VM 模式下暂不支持类方法反射");
+        // 情况 3: ClosureValue / FunctionMetadata - VM 模式的具名函数/lambda 函数值
+        if (firstParam is ClosureValue closureValue)
+        {
+            return CreateClosureFunctionInfoForVM(closureValue);
+        }
+        if (firstParam is FunctionMetadata functionMetadata)
+        {
+            return CreateFunctionMetadataInfoForVM(functionMetadata);
+        }
+
+        // 情况 4: 对象 + 方法名 - 类方法
+        if (arguments.Length >= 2 && arguments[1] is string methodName &&
+            firstParam is BytecodeObjectInstance instance)
+        {
+            var vm = VMContext.CurrentVM;
+            if (vm is not null)
+            {
+                var classMetadata = VMReflectionHelper.GetClassMetadataFromInstance(vm, instance);
+                var method = classMetadata is null
+                    ? null
+                    : VMReflectionHelper.FindMethod(vm, classMetadata, methodName);
+                if (method is null)
+                {
+                    throw new InvalidOperationException($"类 '{instance.ClassName}' 不存在方法 '{methodName}'");
+                }
+                return CreateClassMethodInfoForVM(method, instance.ClassName);
+            }
+        }
+
+        throw new InvalidOperationException("GetFunctionInfo 需要：全局函数名（字符串）、函数对象或对象+方法名");
     }
 
     /// <summary>
@@ -143,16 +174,17 @@ public sealed class GetFunctionInfoFunction : BaseGlobalFunction
     /// </summary>
     private static LangValueType CreateUserFunctionInfo(FuncLangValue func)
     {
+        var parameterIds = func.Ids ?? [];
         var tuples = new List<TupleLangValue>
         {
-            new TupleLangValue([new StringLangValue("name"), new StringLangValue(func.Id!.IdName)]),
+            new TupleLangValue([new StringLangValue("name"), new StringLangValue(func.Id?.IdName ?? "<lambda>")]),
             new TupleLangValue([new StringLangValue("type"), new StringLangValue("user_function")]),
             new TupleLangValue([
                 new StringLangValue("parameters"),
-                new ListLangValue(func.Ids!.Select(id => (LangValueType)new StringLangValue(id.IdName)).ToList())
+                new ListLangValue(parameterIds.Select(id => (LangValueType)new StringLangValue(id.IdName)).ToList())
             ]),
-            new TupleLangValue([new StringLangValue("parameterCount"), new IntLangValue(func.Ids!.Count)]),
-            new TupleLangValue([new StringLangValue("hasDefaultParams"), new BoolLangValue(func.Ids!.Any(id => id.DefaultValue != null))]),
+            new TupleLangValue([new StringLangValue("parameterCount"), new IntLangValue(parameterIds.Count)]),
+            new TupleLangValue([new StringLangValue("hasDefaultParams"), new BoolLangValue(parameterIds.Any(id => id.DefaultValue != null))]),
             new TupleLangValue([new StringLangValue("isGeneric"), new BoolLangValue(func.GenericParameters?.Count > 0)])
         };
 
@@ -238,6 +270,69 @@ public sealed class GetFunctionInfoFunction : BaseGlobalFunction
             ["isPublic"] = method.IsPublic
         };
     }
+
+    /// <summary>
+    /// 创建 VM 模式函数值（ClosureValue）的函数信息，字段与解释器一致。
+    /// </summary>
+    private static Dictionary<object, object?> CreateClosureFunctionInfoForVM(ClosureValue closure)
+    {
+        return CreateFunctionMetadataInfoForVM(closure.Function);
+    }
+
+    /// <summary>
+    /// 按 VM 函数元数据构建 user_function 信息（无捕获的具名函数/lambda 直接以 FunctionMetadata 为值）。
+    /// </summary>
+    private static Dictionary<object, object?> CreateFunctionMetadataInfoForVM(FunctionMetadata function)
+    {
+        var parameters = function.Parameters;
+        return new Dictionary<object, object?>
+        {
+            ["name"] = NormalizeVmFunctionName(function.Name),
+            ["type"] = "user_function",
+            ["parameters"] = parameters.Cast<object?>().ToList(),
+            ["parameterCount"] = parameters.Count,
+            ["hasDefaultParams"] = function.DefaultValues.Any(value => value != null),
+            ["isGeneric"] = function.GenericTypeMapping is { Count: > 0 }
+        };
+    }
+
+    /// <summary>
+    /// VM 为每个 lambda 生成带 GUID 的内部名字，反射面统一回报为 <c>&lt;lambda&gt;</c>。
+    /// </summary>
+    private static string NormalizeVmFunctionName(string name)
+    {
+        if (string.IsNullOrEmpty(name))
+        {
+            return "<lambda>";
+        }
+
+        return name.StartsWith("<lambda_", StringComparison.Ordinal) ||
+               name.StartsWith("<async_lambda_", StringComparison.Ordinal)
+            ? "<lambda>"
+            : name;
+    }
+
+    /// <summary>
+    /// 创建 VM 模式类方法信息，字段与解释器/IL 一致。
+    /// </summary>
+    private static Dictionary<object, object?> CreateClassMethodInfoForVM(MethodMetadata method, string className)
+    {
+        var parameters = method.Function.Parameters;
+        var parameterCount = parameters.Count - (parameters.Count > 0 && parameters[0] == "this" ? 1 : 0);
+        return new Dictionary<object, object?>
+        {
+            ["name"] = method.Name,
+            ["type"] = "class_method",
+            ["className"] = className,
+            ["parameterCount"] = parameterCount,
+            ["isStatic"] = method.IsStatic,
+            ["isPublic"] = method.AccessModifier == AccessModifier.Public,
+            ["isPrivate"] = method.AccessModifier == AccessModifier.Private,
+            ["isAbstract"] = method.IsAbstract,
+            ["isVirtual"] = method.IsVirtual
+        };
+    }
+
     private static LangValueType CreateGlobalFunctionInfo(IGlobalFunction func)
     {
         var tuples = new List<TupleLangValue>

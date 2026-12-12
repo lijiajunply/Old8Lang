@@ -195,7 +195,8 @@ public static class VMReflectionHelper
     public static List<string> GetAllFieldNames(IVirtualMachine vm, ClassMetadata classMetadata)
     {
         var fieldNames = new List<string>();
-        foreach (var metadata in EnumerateClassChain(vm, classMetadata))
+        // 继承链自底向上枚举，字段按「祖先 → 子类」顺序输出，与解释器/IL 的类型元数据一致。
+        foreach (var metadata in EnumerateClassChain(vm, classMetadata).Reverse())
         {
             AddDistinct(fieldNames, metadata.Fields.Select(f => f.Name));
             AddDistinct(fieldNames, metadata.StaticFields.Select(f => f.Name));

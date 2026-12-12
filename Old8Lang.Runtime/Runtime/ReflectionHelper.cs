@@ -294,7 +294,13 @@ public static class ReflectionHelper
             return CreateUserFunctionInfoDict(funcValue);
         }
 
-        throw new InvalidOperationException("GetFunctionInfo 需要：全局函数名（字符串）或函数对象（FuncLangValue）");
+        // 情况 3: Delegate - IL 模式下具名函数/lambda 的函数值
+        if (function is Delegate functionDelegate)
+        {
+            return CreateCompiledFunctionInfoDict(functionDelegate);
+        }
+
+        throw new InvalidOperationException("GetFunctionInfo 需要：全局函数名（字符串）、函数对象（FuncLangValue）或函数值（Delegate）");
     }
 
     /// <summary>
@@ -311,6 +317,20 @@ public static class ReflectionHelper
             }
             return CreateClassMethodInfoDict(methods[0], anyValue.ClassId.IdName);
         }
+
+        // IL 模式的类实例是编译器生成的 CLR 类型（LangObject 子类），按 CLR 方法反射。
+        if (obj is not null)
+        {
+            var clrType = obj.GetType();
+            var clrMethod = clrType.GetMethod(
+                methodName,
+                BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static);
+            if (clrMethod is not null)
+            {
+                return CreateClrClassMethodInfoDict(clrMethod, clrType.Name);
+            }
+        }
+
         throw new InvalidOperationException("对象不是类实例");
     }
 
@@ -327,6 +347,10 @@ public static class ReflectionHelper
                 new StringLangValue("names"),
                 new ListLangValue(func.Names.Select(n => (LangValueType)new StringLangValue(n)).ToList())
             ]),
+            new TupleLangValue([
+                new StringLangValue("parameters"),
+                CreateGlobalParameterList(func)
+            ]),
             new TupleLangValue([new StringLangValue("minParameterCount"), new IntLangValue(func.MinParameterCount)]),
             new TupleLangValue([new StringLangValue("maxParameterCount"), new IntLangValue(func.MaxParameterCount)]),
             new TupleLangValue([new StringLangValue("returnType"), new StringLangValue("object")])
@@ -335,23 +359,83 @@ public static class ReflectionHelper
     }
 
     /// <summary>
+    /// 创建全局函数形参列表（与解释器/VM 的 name/type 字典一致）
+    /// </summary>
+    private static LangValueType CreateGlobalParameterList(IGlobalFunction func)
+    {
+        var parameters = new List<LangValueType>();
+        if (func.ParameterNames is { Length: > 0 })
+        {
+            foreach (var paramName in func.ParameterNames)
+            {
+                parameters.Add(new DictionaryLangValue([
+                    new TupleLangValue([new StringLangValue("name"), new StringLangValue(paramName)]),
+                    new TupleLangValue([new StringLangValue("type"), new StringLangValue("object")])
+                ]));
+            }
+        }
+
+        return new ListLangValue(parameters);
+    }
+
+    /// <summary>
     /// 创建用户函数信息字典
     /// </summary>
     private static object CreateUserFunctionInfoDict(FuncLangValue func)
     {
+        return CreateUserFunctionInfoDict(
+            func.Id?.IdName ?? "<lambda>",
+            func.Ids?.Select(id => id.IdName).ToList() ?? [],
+            func.Ids?.Any(id => id.DefaultValue != null) ?? false,
+            func.GenericParameters?.Count > 0);
+    }
+
+    /// <summary>
+    /// 按名称与形参创建用户函数信息字典（IL 委托复用）
+    /// </summary>
+    private static DictionaryLangValue CreateUserFunctionInfoDict(
+        string name,
+        IReadOnlyList<string> parameters,
+        bool hasDefaultParams,
+        bool isGeneric)
+    {
         var tuples = new List<TupleLangValue>
         {
-            new TupleLangValue([new StringLangValue("name"), new StringLangValue(func.Id!.IdName)]),
+            new TupleLangValue([new StringLangValue("name"), new StringLangValue(name)]),
             new TupleLangValue([new StringLangValue("type"), new StringLangValue("user_function")]),
             new TupleLangValue([
                 new StringLangValue("parameters"),
-                new ListLangValue(func.Ids!.Select(id => (LangValueType)new StringLangValue(id.IdName)).ToList())
+                new ListLangValue(parameters.Select(p => (LangValueType)new StringLangValue(p)).ToList())
             ]),
-            new TupleLangValue([new StringLangValue("parameterCount"), new IntLangValue(func.Ids!.Count)]),
-            new TupleLangValue([new StringLangValue("hasDefaultParams"), new BoolLangValue(func.Ids!.Any(id => id.DefaultValue != null))]),
-            new TupleLangValue([new StringLangValue("isGeneric"), new BoolLangValue(func.GenericParameters?.Count > 0)])
+            new TupleLangValue([new StringLangValue("parameterCount"), new IntLangValue(parameters.Count)]),
+            new TupleLangValue([new StringLangValue("hasDefaultParams"), new BoolLangValue(hasDefaultParams)]),
+            new TupleLangValue([new StringLangValue("isGeneric"), new BoolLangValue(isGeneric)])
         };
         return new DictionaryLangValue(tuples);
+    }
+
+    /// <summary>
+    /// 创建 IL 模式函数值（Delegate）的函数信息字典。
+    /// 优先读取编译期登记的函数名与形参；未登记（如持久化程序集）时退回 CLR 方法名。
+    /// </summary>
+    private static object CreateCompiledFunctionInfoDict(Delegate functionDelegate)
+    {
+        var method = functionDelegate.Method;
+        if (FunctionReflectionRegistry.TryGet(method, out var descriptor))
+        {
+            return CreateUserFunctionInfoDict(
+                descriptor.Name,
+                descriptor.Parameters,
+                descriptor.HasDefaultParams,
+                descriptor.IsGeneric);
+        }
+
+        // 闭包方法的首个形参是捕获数组，不属于语言层形参。
+        var parameters = method.GetParameters()
+            .Where((p, index) => !(index == 0 && p.ParameterType == typeof(object[])))
+            .Select(p => string.IsNullOrEmpty(p.Name) ? "param" : p.Name)
+            .ToList();
+        return CreateUserFunctionInfoDict(method.Name, parameters, false, false);
     }
 
     /// <summary>
@@ -387,7 +471,30 @@ public static class ReflectionHelper
             new TupleLangValue([new StringLangValue("className"), new StringLangValue(className)]),
             new TupleLangValue([new StringLangValue("parameterCount"), new IntLangValue(method.ParameterCount)]),
             new TupleLangValue([new StringLangValue("isStatic"), new BoolLangValue(method.IsStatic)]),
-            new TupleLangValue([new StringLangValue("isPublic"), new BoolLangValue(!method.HasModifier(AccessModifierType.Private))])
+            new TupleLangValue([new StringLangValue("isPublic"), new BoolLangValue(!method.HasModifier(AccessModifierType.Private))]),
+            new TupleLangValue([new StringLangValue("isPrivate"), new BoolLangValue(method.HasModifier(AccessModifierType.Private))]),
+            new TupleLangValue([new StringLangValue("isAbstract"), new BoolLangValue(method.IsAbstract)]),
+            new TupleLangValue([new StringLangValue("isVirtual"), new BoolLangValue(method.IsVirtual)])
+        };
+        return new DictionaryLangValue(tuples);
+    }
+
+    /// <summary>
+    /// 创建 IL 模式 CLR 类方法信息字典（与解释器/VM 字段集合一致）
+    /// </summary>
+    private static object CreateClrClassMethodInfoDict(MethodInfo method, string className)
+    {
+        var tuples = new List<TupleLangValue>
+        {
+            new TupleLangValue([new StringLangValue("name"), new StringLangValue(method.Name)]),
+            new TupleLangValue([new StringLangValue("type"), new StringLangValue("class_method")]),
+            new TupleLangValue([new StringLangValue("className"), new StringLangValue(className)]),
+            new TupleLangValue([new StringLangValue("parameterCount"), new IntLangValue(method.GetParameters().Length)]),
+            new TupleLangValue([new StringLangValue("isStatic"), new BoolLangValue(method.IsStatic)]),
+            new TupleLangValue([new StringLangValue("isPublic"), new BoolLangValue(method.IsPublic)]),
+            new TupleLangValue([new StringLangValue("isPrivate"), new BoolLangValue(method.IsPrivate)]),
+            new TupleLangValue([new StringLangValue("isAbstract"), new BoolLangValue(method.IsAbstract)]),
+            new TupleLangValue([new StringLangValue("isVirtual"), new BoolLangValue(method.IsVirtual)])
         };
         return new DictionaryLangValue(tuples);
     }

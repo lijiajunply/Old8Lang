@@ -103,7 +103,7 @@ public class VMReflectionRetainedTests
 
 
     [Fact]
-    public void GetFunctionInfo_WithClassMethod_ThrowsInVmMode()
+    public void GetFunctionInfo_WithClassMethod_ReturnsMetadataInVmMode()
     {
         // Arrange
         var code = @"
@@ -114,15 +114,14 @@ public class VMReflectionRetainedTests
             }
             p <- Person()
             info <- GetFunctionInfo(p, ""greet"")
-            PrintLine(info.ToStr())
+            PrintLine(info[""name""].ToStr() + ""|"" + info[""type""].ToStr() + ""|"" + info[""className""].ToStr())
         ";
 
         // Act
-        var exception = Record.Exception(() => ExecuteVMCode(code));
+        var output = ExecuteVMCode(code);
 
         // Assert
-        Assert.NotNull(exception);
-        Assert.Contains("VM 模式下暂不支持类方法反射", exception.ToString());
+        Assert.Equal("greet|class_method|Person", output);
     }
 
     #endregion

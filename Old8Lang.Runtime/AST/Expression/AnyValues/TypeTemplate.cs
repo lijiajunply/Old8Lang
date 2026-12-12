@@ -478,7 +478,7 @@ public partial class TypeTemplate(
         // 1. 先递归处理父类
         if (type.ParentClassName is not null)
         {
-            if (manager.GetAny(new LangId(type.ParentClassName)) is TypeTemplate parentType)
+            if (ResolveTypeTemplate(manager, type.ParentClassName) is { } parentType)
             {
                 // 递归处理父类（会添加父类及其祖先的所有成员）
                 BuildMethodTableAndFieldTable(manager, parentType, methodTable, fieldTable);
@@ -488,7 +488,7 @@ public partial class TypeTemplate(
         // 2. 处理接口
         foreach (var interfaceName in type.ImplementsNames)
         {
-            if (manager.GetAny(new LangId(interfaceName)) is TypeTemplate interfaceType)
+            if (ResolveTypeTemplate(manager, interfaceName) is { } interfaceType)
             {
                 BuildMethodTableAndFieldTable(manager, interfaceType, methodTable, fieldTable);
             }
@@ -497,7 +497,7 @@ public partial class TypeTemplate(
         // 3. 处理 Mixin
         foreach (var mixinName in type.MixinNames)
         {
-            if (manager.GetAny(new LangId(mixinName)) is TypeTemplate mixinType)
+            if (ResolveTypeTemplate(manager, mixinName) is { } mixinType)
             {
                 BuildMethodTableAndFieldTable(manager, mixinType, methodTable, fieldTable);
             }
@@ -529,6 +529,22 @@ public partial class TypeTemplate(
         {
             staticMemberNames.Add(memberId.IdName);
         }
+    }
+
+    /// <summary>
+    /// 解析父类/接口/Mixin 的类型模板。
+    /// IL 模式通过 <c>ReflectionHelper.GetTypeInfo</c> 构建元数据时只有一个临时
+    /// <see cref="VariateManager"/>，作用域里没有父类绑定，此时退回全局类型注册表，
+    /// 保证继承字段/方法与其他模式一致。
+    /// </summary>
+    private static TypeTemplate? ResolveTypeTemplate(VariateManager manager, string typeName)
+    {
+        if (manager.GetAny(new LangId(typeName)) is TypeTemplate scopedType)
+        {
+            return scopedType;
+        }
+
+        return FindType(typeName);
     }
 
     /// <summary>

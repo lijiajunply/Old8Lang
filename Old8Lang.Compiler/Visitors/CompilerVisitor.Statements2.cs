@@ -364,6 +364,8 @@ public partial class CompilerVisitor
                 local.FuncParameters.TryAdd(forwarderKey, asyncFuncValue.Ids);
             }
 
+            RegisterCompiledFunctionReflection(forwarder, methodName, asyncFuncValue);
+
             return null;
         }
 
@@ -395,6 +397,8 @@ public partial class CompilerVisitor
             compiledAsyncMethod = dynamicMethod;
             methodIl = dynamicMethod.GetILGenerator();
         }
+
+        RegisterCompiledFunctionReflection(compiledAsyncMethod, methodName, asyncFuncValue);
 
         // 清空funcLocal，重新添加参数（这次使用真正的LocalBuilder）
         funcLocal.LocalVar.Clear();
@@ -1913,6 +1917,8 @@ public partial class CompilerVisitor
                 local.FuncParameters.TryAdd(forwarderKey, funcToCompile.Ids);
             }
 
+            RegisterCompiledFunctionReflection(forwarder, methodName, funcToCompile);
+
             return null;
         }
 
@@ -1965,6 +1971,9 @@ public partial class CompilerVisitor
 
         // 先注册到 local.DelegateVar（外部作用域）
         local.DelegateVar.TryAdd(delegateKey, compiledFuncMethod);
+
+        // 登记函数反射元数据：IL 模式把函数当值传给 GetFunctionInfo 时按 MethodInfo 还原名称/形参。
+        RegisterCompiledFunctionReflection(compiledFuncMethod, methodName, funcToCompile);
 
         // 同时注册到 funcLocal.DelegateVar（函数内部作用域），支持递归调用
         funcLocal.DelegateVar.TryAdd(delegateKey, compiledFuncMethod);
@@ -2776,5 +2785,39 @@ public partial class CompilerVisitor
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// 把具名函数的名称与形参登记到运行期反射表，供 IL 模式的 GetFunctionInfo 使用。
+    /// </summary>
+    private static void RegisterCompiledFunctionReflection(
+        System.Reflection.MethodInfo method,
+        string methodName,
+        FuncLangValue func)
+    {
+        var parameters = func.Ids?.Select(id => id.IdName).ToList() ?? [];
+        FunctionReflectionRegistry.Register(
+            method,
+            func.Id?.IdName ?? methodName,
+            parameters,
+            func.Ids?.Any(id => id.DefaultValue != null) ?? false,
+            func.IsGeneric);
+    }
+
+    /// <summary>
+    /// 异步函数版本的反射元数据登记。
+    /// </summary>
+    private static void RegisterCompiledFunctionReflection(
+        System.Reflection.MethodInfo method,
+        string methodName,
+        AsyncFuncLangValue func)
+    {
+        var parameters = func.Ids?.Select(id => id.IdName).ToList() ?? [];
+        FunctionReflectionRegistry.Register(
+            method,
+            func.Id?.IdName ?? methodName,
+            parameters,
+            func.Ids?.Any(id => id.DefaultValue != null) ?? false,
+            isGeneric: false);
     }
 }

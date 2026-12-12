@@ -6,6 +6,7 @@ using Old8Lang.AST.Visitor;
 using Old8Lang.Compiler;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Execution;
+using Old8Lang.Runtime;
 
 namespace Old8Lang.AST.Expression.Value;
 
@@ -261,26 +262,53 @@ internal static class FuncLangValueIlCompilerExtensions
         LocalManager local,
         string methodName)
     {
+        // 匿名 lambda 的 CLR 方法名加唯一后缀：反射表以「方法名+形参类型」为键，
+        // 同签名的多个 lambda 都叫 lambda 时会互相覆盖（对外的描述名仍是 <lambda>）。
+        var effectiveMethodName = func.Id?.IdName is { Length: > 0 } idName
+            ? idName
+            : $"{methodName}${Interlocked.Increment(ref AnonymousLambdaCounter)}";
+
         var capturedValues = PrepareSharedCaptureCells(ilGenerator, local, GetCapturedLocalValues(local));
         if (local.IsPersistedAssemblyMode && local.PersistedTypeBuilder is not null)
         {
-            return Old8Lang.Compiler.Persistence.PersistedAssemblyHelper.EmitPersistedLambdaClosure(
-                func, ilGenerator, local, methodName, capturedValues);
+            var persistedMethod = Old8Lang.Compiler.Persistence.PersistedAssemblyHelper.EmitPersistedLambdaClosure(
+                func, ilGenerator, local, effectiveMethodName, capturedValues);
+            RegisterFunctionReflection(func, persistedMethod);
+            return persistedMethod;
         }
 
-        var displayTemplate = ClosureDisplayClassFactory.TryBuild(func, local, methodName, capturedValues);
+        var displayTemplate = ClosureDisplayClassFactory.TryBuild(func, local, effectiveMethodName, capturedValues);
         if (displayTemplate is not null)
         {
             EmitDisplayClosureCreation(ilGenerator, local, displayTemplate, capturedValues);
+            RegisterFunctionReflection(func, displayTemplate.InvokeMethod);
             return displayTemplate.InvokeMethod;
         }
 
-        var dynamicMethod = func.BuildLambdaDynamicMethod(local, methodName, capturedValues);
+        var dynamicMethod = func.BuildLambdaDynamicMethod(local, effectiveMethodName, capturedValues);
         var template = local.CompilationSession is CompilationSession session
             ? session.RegisterClosureTemplate(dynamicMethod)
             : CompiledDelegateRegistry.RegisterClosureTemplate(dynamicMethod);
         EmitClosureCreation(ilGenerator, local, template, capturedValues);
+        RegisterFunctionReflection(func, dynamicMethod);
         return dynamicMethod;
+    }
+
+    private static int AnonymousLambdaCounter;
+
+    /// <summary>
+    /// 把 lambda/嵌套函数的形参元数据登记到运行期反射表，供 <c>GetFunctionInfo</c> 还原。
+    /// 匿名函数在三种模式统一报告为 <c>&lt;lambda&gt;</c>。
+    /// </summary>
+    private static void RegisterFunctionReflection(FuncLangValue func, System.Reflection.MethodInfo method)
+    {
+        var parameters = func.Ids?.Select(id => id.IdName).ToList() ?? [];
+        FunctionReflectionRegistry.Register(
+            method,
+            func.Id?.IdName ?? "<lambda>",
+            parameters,
+            func.Ids?.Any(id => id.DefaultValue != null) ?? false,
+            func.IsGeneric);
     }
 
     private static void EmitDisplayClosureCreation(
