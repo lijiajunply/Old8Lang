@@ -1954,3 +1954,31 @@ IL 全局函数宿主异常包装（972）、`GetFunctionInfo`/`GetTypeInfo` 元
 | `run_tests.py --gate pr` | `failures=[]`、`knownDefectRecovered=[]`，七项目退出码 0 |
 
 提交：`1cd0996d`、`69cfcf4d`、`778d0c81`、`d9c4abc8`、`3f2f228a`、`c81c99c4`，文档提交见 batch25.md §3。
+
+### 8.61 第二十六批：VM 泛型变量实参、Math.VectorAdd 集合实参与泛型类裸类名静态调用（2026-12-13）
+
+**VM 泛型函数变量实参（Todo 1595）**
+
+探针 `/tmp/probe_vmgen.old8`（`identity(intVal)`、`identity(strVal)`、`identity<int>(intVal)`、`pair(intVal, strVal)`）三模式逐行一致：`42 / hey / 42 / 42|hey`。列表实参 `identity(listVal)` 的 `-il`/`-vm` 输出 `[1, 2, 3]`，`-f` 仍报无法推断（解释器局限，已登记 Todo）。修复：VM `TryInferTypeArgumentNames` 对取不到静态类型的类型参数使用动态占位 `any`，生成 `f$any` 特化并跳过约束校验。回归 `VMGenericImplicitVariableArgumentTests` 5 例。提交 `fab145b4`。
+
+**Math.VectorAdd 语言二维列表（Todo 631）**
+
+`Math.VectorAdd([[1.0, 2.0], [3.0, 4.0]])` → `[4, 6]`；行不等长、单元格非数值、非列表三类实参分别在语言 `try/catch` 中计 1/2/3；`-f`/`-il`/`-vm` 一致。修复：`VectorAdd` 改为 `params object[]`，单个二维列表按行拆成向量；`ArgumentException`/`InvalidCastException` 在原生方法调用层包装为语言 `ArgumentError`。回归 `MathLibVectorAddTests` 8 例、`MathVectorAddListArgumentTests` 2 例（跨三模式）。提交 `4d5bae5e`。
+
+**泛型类裸类名静态调用（Todo 1905）**
+
+探针 `/tmp/b26_genericstatic.old8`：两次 `Counter.bump()` → `1 2`，`Counter.count` → `2`，`Counter<int>.count`/`bump()` → `2 3`，裸类名写 `10` 后显式特化读到 `10 11`；三模式逐行 `1 2 2 2 3 3 10 11 11`。裁决按类型参数全取 `object` 的默认特化解析，与显式特化共享静态存储。修复：IL `DotOperatorILHelper` 新增 `TryResolveDefaultGenericSpecialization` 与 `TryEmitUserStaticMethodCall`，约束不接受 object 时报可读 `CompilerException`；VM 无代码改动，原失败来自测试把声明写成非关键字的 `static function`。回归 `GenericStaticMemberCrossModeTests` 3 例、`GenericClassRetainedTests` 6 例。提交 `5d9b94e5`。
+
+**门禁**
+
+| 步骤 | 结果 |
+|---|---|
+| `dotnet build Old8Lang.sln -c Release` | 0 错误 |
+| Parser | 962/962 |
+| Backends 全量 | 2096 通过 / 2 跳过（2098），0 失败 |
+| Conformance | 996/996 通过 |
+| Conformance 严格档（`O8_CONFORMANCE_STRICT=1`） | 993 通过 / 3 失败，仍为 `API-STC-TASK002-N1`、`API-STC-TASK004-N1`、`API-STC-THREAD001-N1` |
+| 场景目录 | `uncoveredScenarios=0`，848 条目 |
+| `run_tests.py --gate pr` | Parser 962、Conformance 996、Runtime 209、Backends 2096（2 跳过）、Libraries 124、LanguageServer 556、Integration 148；`failures=[]`、`knownDefectRecovered=[]` |
+
+提交：`fab145b4`、`4d5bae5e`、`5d9b94e5`，文档见 batch26.md §3。
