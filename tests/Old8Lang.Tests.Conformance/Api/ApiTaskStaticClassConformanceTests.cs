@@ -70,7 +70,6 @@ public class ApiTaskStaticClassConformanceTests
             CaseId = "API-STC-TASK003-N1",
             ApiIds = ["API-STC-009", "API-STC-010"],
             ScenarioKind = ScenarioKind.Normal,
-            KnownDefectLink = Anchor,
             SourceCode = """
                 PrintLine("run=" + Task.Run(() -> 3).Result.ToStr())
                 PrintLine("startnew=" + Task.StartNew(() -> 4).Result.ToStr())
@@ -540,14 +539,11 @@ public class ApiTaskStaticClassConformanceTests
         var declared = new Dictionary<string, string>
         {
             ["API-STC-001"] = "Task.Delay(...).Await() 的 IL 返回 null（解释器/VM 为字符串空值）。",
-            ["API-STC-002"] = "Task.WhenAll(...).Result 在 VM 下取值为竞态：数组或 null 取决于任务完成时序（2026-12-08 全量并行档实测到 null）。",
-            ["API-STC-003"] = "Task.WhenAny(...).Result 的 IL 返回内层 Task 对象、VM 返回 null（解释器为内层结果值）。",
-            ["API-STC-009"] = "Task.Run(...).Result 在 VM 下取值为竞态：宿主内嵌执行为 null，独立 CLI 进程执行时可能为 3。",
-            ["API-STC-010"] = "Task.StartNew(...).Result 的 VM 返回 null（解释器/IL 为结果值）。",
-            ["API-STC-011"] = "Task.Factory.StartNew(...).Result 的 IL 抛 RUNTIME_ERROR（Task.Result 成员缺失），VM 返回 null。",
+            ["API-STC-003"] = "Task.WhenAny(...).Result 的 IL 返回内层 Task 对象、VM 返回内层 Task 包装（解释器为内层结果值）。",
+            ["API-STC-011"] = "Task.Factory.StartNew(...).Result 的 IL 抛 RUNTIME_ERROR（Task.Result 成员缺失）。",
             ["API-STC-012"] = "Thread.Sleep / TaskScheduler.Default / Thread.CurrentThread 在 IL 下触发编译期非法 IL（COMPILER_ERROR）。"
         };
-        Assert.Equal(7, declared.Count);
+        Assert.Equal(4, declared.Count);
     }
 
     [Fact]

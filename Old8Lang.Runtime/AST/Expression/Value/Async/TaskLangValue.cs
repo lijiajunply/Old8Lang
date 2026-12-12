@@ -43,11 +43,14 @@ public partial class TaskLangValue : LangValueType
     public VariateManager? ExternalManager { get; set; }
 
     /// <summary>
-    /// 获取任务结果（如果已完成）
+    /// 获取任务结果（与 `.Result` 属性同一语义：等待任务完成后取结果）
     /// </summary>
     /// <remarks>
-    /// 任务可能在从未被 await 的情况下于后台完成，此时缓存的 <see cref="_result"/> 仍为 null。
+    /// 任务可能在从未被 await 的情况下于后台完成，此时缓存的 <see cref="_result"/> 仍为 null，
     /// 因此这里在任务已成功完成时直接读取底层 Task 的结果，避免已完成的返回值被当成 null。
+    /// 任务尚未完成时阻塞等待（<see cref="Await"/>）：解释器的 `.Result` 就是这种语义
+    /// （见 <see cref="Dot"/>）。VM 通过反射读这个属性，若在此处返回 null，同一段代码
+    /// 重跑时 `.Result` 就会在回调值与 null 之间跳动。
     /// </remarks>
     public LangValueType? Result
     {
@@ -59,7 +62,8 @@ public partial class TaskLangValue : LangValueType
             if (Task.IsCompletedSuccessfully)
                 _result = Task.Result;
 
-            return _result;
+            // 尚未完成：阻塞等待，与解释器 `.Result`（Await）保持一致；失败/取消同样在这里抛出。
+            return _result ?? Await();
         }
     }
 

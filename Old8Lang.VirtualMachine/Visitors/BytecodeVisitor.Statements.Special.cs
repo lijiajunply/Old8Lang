@@ -86,17 +86,9 @@ public partial class BytecodeVisitor
                     Emit(OpCode.LoadLocal, resultVarIndex);
                     Emit(OpCode.GetField, "Value");
 
-                    // 存储到变量
-                    if (_compiler.IsLocalVariable(selectCase.VariableName))
-                    {
-                        int varIndex = _compiler.GetLocalIndex(selectCase.VariableName);
-                        Emit(OpCode.StoreLocal, varIndex);
-                    }
-                    else
-                    {
-                        int varIndex = _compiler.DeclareLocalVariable(selectCase.VariableName);
-                        Emit(OpCode.StoreLocal, varIndex);
-                    }
+                    // 按目标变量的实际存储位置写回：局部槽、闭包捕获的共享单元、全局表。
+                    // 只认局部槽会让函数体内的接收值留在新开的局部里，返回后外层/全局看不到。
+                    EmitBindingWriteBack(selectCase.VariableName);
                 }
 
                 // 执行 case 块

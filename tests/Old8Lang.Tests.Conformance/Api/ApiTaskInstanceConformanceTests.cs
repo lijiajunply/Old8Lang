@@ -242,20 +242,4 @@ public class ApiTaskInstanceConformanceTests
     {
         Assert.Empty(CaseValidator.ValidateSuite(Cases, CatalogRegistry.Default));
     }
-
-    /// <summary>
-    /// VM 下 Then/Catch/ContinueWith 的回调会执行，但新任务的 `.Result` 传播不稳定
-    /// （常见为 null，偶尔为正确值），无法作为三模式精确契约；单列已知缺陷。
-    /// </summary>
-    [Fact]
-    public void TaskContinuationResults_AreDeclaredVmKnownDefects()
-    {
-        var declared = new Dictionary<string, string>
-        {
-            ["API-INS-195"] = "Then：VM 回调执行正常，但返回任务的 .Result 为 null（解释器/IL 为回调返回值）。",
-            ["API-INS-196"] = "Catch：VM 回调执行正常，但 .Result 时常为 null。",
-            ["API-INS-198"] = "ContinueWith：VM 回调执行正常，但 .Result 为 null。"
-        };
-        Assert.Equal(3, declared.Count);
-    }
 }

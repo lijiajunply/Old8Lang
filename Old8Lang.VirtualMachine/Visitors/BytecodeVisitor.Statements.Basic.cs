@@ -678,7 +678,7 @@ public partial class BytecodeVisitor
             Emit(OpCode.LoadLocal, stagedLocal);
             Emit(OpCode.LoadConst, _compiler.AddConstant(index));
             Emit(OpCode.GetIndex);
-            EmitRestDestructuredTargetStore(target.Name);
+            EmitBindingWriteBack(target.Name);
         }
 
         if (!pattern.Rest.IsDiscard)
@@ -686,13 +686,24 @@ public partial class BytecodeVisitor
             Emit(OpCode.LoadLocal, stagedLocal);
             Emit(OpCode.LoadConst, _compiler.AddConstant(pattern.Targets.Count));
             Emit(OpCode.GetIndex);
-            EmitRestDestructuredTargetStore(pattern.Rest.Name);
+            EmitBindingWriteBack(pattern.Rest.Name);
         }
 
         _compiler.FreeLocal(stagedLocal);
     }
 
-    private void EmitRestDestructuredTargetStore(string name)
+    /// <summary>
+    /// 把栈顶值写回一个已绑定/待绑定的名字：先做与普通赋值一致的只读与注解守卫，
+    /// 再按目标变量的实际存储位置发写回指令（局部槽 → 闭包捕获的共享单元 → 全局表 →
+    /// 主函数顶层新全局 → 其余作用域新局部）。
+    /// 栈约定：进入时栈顶是待写入值，退出时该值已被消费。
+    /// </summary>
+    /// <remarks>
+    /// 解构（<c>[head, ..tail] &lt;- 来源</c>）与 select 接收分支（<c>case v from ch</c>）
+    /// 都走这条统一路径。此前 select 只认局部槽，命中全局/捕获变量时会新开一个局部槽，
+    /// 结果值留在函数里出不去。
+    /// </remarks>
+    private void EmitBindingWriteBack(string name)
     {
         if (_compiler.IsReadonlyName(name))
         {
@@ -703,8 +714,8 @@ public partial class BytecodeVisitor
             return;
         }
 
-        // 已绑定变量沿用其声明注解：解构写入与普通赋值一样受既有类型约束。
-        EmitRestDestructuredTypeCheck(name);
+        // 已绑定变量沿用其声明注解：解构/接收写入与普通赋值一样受既有类型约束。
+        EmitBindingTypeCheck(name);
 
         if (_compiler.IsLocalVariable(name))
         {
@@ -737,11 +748,11 @@ public partial class BytecodeVisitor
     }
 
     /// <summary>
-    /// 解构目标若已带类型注解（局部/捕获/全局），在写回前做与普通赋值一致的检查；
+    /// 写回目标若已带类型注解（局部/捕获/全局），在写回前做与普通赋值一致的检查；
     /// 注解可能已被运行期 del 清除，此时按无注解处理。
     /// 栈要求：进入时栈顶为待写入值，退出时该值仍在栈顶。
     /// </summary>
-    private void EmitRestDestructuredTypeCheck(string name)
+    private void EmitBindingTypeCheck(string name)
     {
         string? typeToCheck = null;
         if (_compiler.IsLocalVariable(name))
