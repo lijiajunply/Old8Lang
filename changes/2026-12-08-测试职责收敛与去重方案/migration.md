@@ -59,7 +59,7 @@ MigrationId
 - 正常/边界/错误及约定副作用场景映射有效，没有悬空 TestId/CaseId。
 - 当前版本新旧双跑同等可比集合；错误、环境、已知缺陷等不能只比较总通过数。
 - 不同结果逐项解释；发现新产品缺陷记 Todo，不能擅自放进允许基线。
-- 新资源、配置、发现规则、Trait、namespace/FQN 过滤和友元同时更新。
+- 新资源、配置、发现规则、Trait、namespace/FQN 过滤和友元同时更新；旧项目仍需要 internals 时保留双友元。
 - 移除已替代旧方法/文件与其独占资源；仍被引用的 helper 不删除。
 - 删除后重跑该批新测试、布局/证据门禁及受影响项目；必要架构检查通过。
 - 更新 task/test 和迁移映射；本批尚有缺口不标完成。
@@ -83,3 +83,20 @@ MigrationId
 ## 8. 去重成果报告
 
 按批记录旧/新源码文件、逻辑契约数、适用模式数、有效观察目标、默认/环境/性能实际执行及耗时。文件减少不自动代表更快：一份契约仍执行三端。重复执行减少应由统一计划证明；CLI 与行为测试分别声明新增观察价值。
+
+## 9. 与现行 AGENTS 规则的原子切换
+
+在现行 AGENTS.md 仍要求模式目录和原命令时，旧测试继续按现行规则运行。每次将某批次或入口迁入新目录之前，先在同一变更中明确过渡期双路径的适用范围与退出条件，同步 AGENTS.md、Docs/TESTING_GUIDE.md、CI、测试技能及其 references；新旧入口在切换过程中均有可执行验收，禁止出现无有效入口的空窗。最终 P7 删除过渡规则，完成全仓路径与命令残留扫描。
+
+## 10. 现有工具的逐职责迁移
+
+| 现有工具/资产 | 必须核对的目标与验证 |
+|---|---|
+| `Old8Lang.Tests/Conformance/Tools/conformance_report.py` | 将清单校验、TRX/证据对账、已知差异及反例自检逐功能映射到 `reconcile_results.py`/`check_layout.py`，相同正反例新旧双跑 |
+| `TestFiles/Conformance/run_conformance_tests.py` 与 `.sh` | 阶段识别、退出码、stdout、文件副作用及 CLI 验收迁入 FileBridge/Integration 的入口；保留 `stage-vectors.json` 双端验证，不让 CLI 子集丢失原有观察 |
+| `changes/2026-12-08-测试体系重构方案/update-scenario-catalog.py` | 盘点其生成输入、输出和版本绑定；迁为可复现清单工具或明确保留旧工具的调用路径，直到替代物通过同输入逐条对照，禁止自动删除已有 change 产物 |
+| `TestFiles/TestProjects/prepare-dlls.sh` | 记录测试程序集构建、DLL 复制及包布局，保留可重复的离线项目夹具与运行验证 |
+
+P0 对 `TestFiles/Scripts/`、`TestProjects/`、`ManualTests/`、`Performance/`、`Library/` 的每个静态文件及 `.o8c`/DLL/脚本单列 owner、入口/资源角色、引用、目标及必要性；没有证据不能因候选目标目录仅列示例就删除。对 `Old8Lang.Tests/Performance/LazyPipelineEvidenceTests.cs`、`Error/`、Conformance/Pilot 和 Benchmarks/Tests 等候选来源尤其逐断言核查。
+
+性能和环境分档按方法及数据行登记，不能按目录统一推断；同一个 LSP Performance 文件可能同时含 Performance 与 PerformanceSmoke，迁移时保留各自 Trait、运行档与隔离。

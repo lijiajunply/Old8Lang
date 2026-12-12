@@ -1,21 +1,21 @@
 {
   "schemaVersion": 1,
-  "status": "DesignDraftAwaitingWholePlanReview",
+  "status": "DirectionAcceptedDetailedInventoryProvisional",
   "decisions": "D01-D20",
   "countingScope": "目标 tests/ 及保留 Benchmarks 的显式文件，加列外部联动编辑；不含 bin/obj/临时产物、仓库其他生产文件、规划文档本身。目录统计只含前两者的父目录。",
-  "limitations": "本清单为完整初始设计，非已实施结果；未知独立行为/资源在 P0 逐方法及实际入口审计后有据增补；现状来源不是已完成替代证明。",
+  "limitations": "本清单是待审的目标路径候选，不是旧测试完整覆盖证明；2026-12-12 仅 70/742 个现有测试 C# 文件有逐文件来源，其余依赖目录级候选。P0 必须逐方法/数据行/断言与资源补齐可核查映射，并据此调整目标文件和统计。",
   "summary": {
-    "totalListedFiles": 609,
-    "managedTargetFiles": 599,
-    "existingIntegrationFilesToEdit": 10,
+    "totalListedFiles": 612,
+    "managedTargetFiles": 600,
+    "existingIntegrationFilesToEdit": 12,
     "managedDirectories": 200,
     "byCategory": {
       "benchmark": 45,
       "catalog": 12,
       "configuration": 10,
       "documentation": 15,
-      "helper": 60,
-      "integration-edit": 10,
+      "helper": 61,
+      "integration-edit": 12,
       "project": 9,
       "resource": 31,
       "test": 411,
@@ -24,8 +24,8 @@
     "byProject": {
       "Backends": 43,
       "Benchmarks": 51,
-      "Conformance": 172,
-      "External": 10,
+      "Conformance": 173,
+      "External": 12,
       "Integration": 35,
       "LanguageServer": 68,
       "Libraries": 56,
@@ -170,7 +170,7 @@
       "responsibility": "解析诊断位置；渲染器算法归 Runtime。",
       "sources": [
         "Old8Lang.Core/Diagnostics",
-        "Old8Lang.Syntax/LangParser/ParserHelpers"
+        "Old8Lang.Core/LangParser/ParserHelpers"
       ],
       "requiredScenarios": [
         "正常结构、嵌套及歧义消解",
@@ -2813,7 +2813,7 @@
       "group": "tests/Old8Lang.Tests.Parser/Diagnostics",
       "sources": [
         "Old8Lang.Core/Diagnostics",
-        "Old8Lang.Syntax/LangParser/ParserHelpers"
+        "Old8Lang.Core/LangParser/ParserHelpers"
       ],
       "requiredScenarios": [
         "正常结构、嵌套及歧义消解",
@@ -2830,7 +2830,7 @@
       "group": "tests/Old8Lang.Tests.Parser/Diagnostics",
       "sources": [
         "Old8Lang.Core/Diagnostics",
-        "Old8Lang.Syntax/LangParser/ParserHelpers"
+        "Old8Lang.Core/LangParser/ParserHelpers"
       ],
       "requiredScenarios": [
         "正常结构、嵌套及歧义消解",
@@ -2847,7 +2847,7 @@
       "group": "tests/Old8Lang.Tests.Parser/Diagnostics",
       "sources": [
         "Old8Lang.Core/Diagnostics",
-        "Old8Lang.Syntax/LangParser/ParserHelpers"
+        "Old8Lang.Core/LangParser/ParserHelpers"
       ],
       "requiredScenarios": [
         "正常结构、嵌套及歧义消解",
@@ -11262,6 +11262,36 @@
       "responsibility": "同步项目路径、文件测试新契约和架构检查入口",
       "sources": [
         ".agents/skills/old8lang-dev/SKILL.md"
+      ],
+      "status": "Planned"
+    },
+    {
+      "path": ".agents/skills/old8lang-dev/references/assembly-map.md",
+      "project": "External",
+      "category": "integration-edit",
+      "responsibility": "同步架构测试命令",
+      "sources": [
+        ".agents/skills/old8lang-dev/references/assembly-map.md"
+      ],
+      "status": "Planned"
+    },
+    {
+      "path": ".agents/skills/old8lang-dev/references/checklists.md",
+      "project": "External",
+      "category": "integration-edit",
+      "responsibility": "同步模式目录、测试命令和切换检查",
+      "sources": [
+        ".agents/skills/old8lang-dev/references/checklists.md"
+      ],
+      "status": "Planned"
+    },
+    {
+      "path": "tests/Old8Lang.Tests.Conformance/Infrastructure/OutOfProcessRoundTripHelper.cs",
+      "project": "Conformance",
+      "category": "helper",
+      "responsibility": "子进程显式编译、序列化、反序列化并执行 VM 字节码；输出区分直接 VM 与往返",
+      "sources": [
+        "Old8Lang.Tests/TestInfrastructure/BackendAdapters.cs"
       ],
       "status": "Planned"
     }

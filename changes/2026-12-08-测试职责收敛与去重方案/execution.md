@@ -36,7 +36,7 @@ run_tests 负责还原/构建或验证显式 --no-build 产物、环境计划、
 
 运行前生成 run-plan.json：runId、源码版本/工作树指纹、catalogVersion、配置、平台、profile、七项目集合、完整发现集与适用执行键。框架自测与工具自测也属于项目发现集，但不能算作产品语义覆盖。
 
-Conformance 逐 Case×Scenario×Mode×Variant 写证据。其他项目使用稳定 TestId 与数据行键关联具体观察；重命名/FQN 变化在迁移映射中登记。结构化发现使用所选 test platform 支持的 discovery/export 方式，P0/P1 验证数据行、动态 Theory 和程序集过滤；不把不稳定本地化控制台文本解析作为唯一门禁真值。
+Conformance 逐 Case×Scenario×Mode×Variant 写证据。其他项目的 TestId、数据行键及观察证据须在 P1 通过真实发现/TRX 纵向试验证明可用；普通 xUnit 当前没有 Conformance 的 EvidenceRecorder，不能假定已经存在。对动态 Theory，必须定义可重现数据行键和运行时生成数据的失败处理。试验失败先暂停依赖该机制的门禁建设并修订设计，不允许以汇总数替代逐项对账；重命名/FQN 变化在迁移映射中登记。结构化发现使用所选 test platform 支持的 discovery/export 方式，P0/P1 验证数据行、动态 Theory 和程序集过滤；不把不稳定本地化控制台文本解析作为唯一门禁真值。
 
 结果按 `tests/artifacts/<runId>/<project>/<profile>/<platform>/` 隔离，包含 plan、TRX、原始日志、JSONL、环境探测、失败复现、summary。这些是运行产物，未列入静态文件清单；人工报告写当前 change/test.md。BenchmarkDotNet.Artifacts 与 Reports 继续仅用于既有性能基准产物。
 
@@ -56,7 +56,7 @@ known-defects 的每条至少包括：DefectId、Todo 链接、稳定 TestId/Cas
 
 恢复需阻断的原因是防止静默保留失效豁免；清理条目后实际通过即可恢复正常。新缺陷先记 Todo 和正确测试，不由测试实现 AI 自动追加允许基线。P0 建立当前历史基线时记录范围和事实证据，批次审阅确认后启用；不得在同一次运行中自动学习失败并允许自身通过。
 
-多观察断言场景要求所有不匹配都被精确说明。例如已知 VM 值错误不能允许同一行新增文件损坏、超时或 IL 失败。一个 Theory 行包含三端时对每端独立分类，聚合器不能按整行 KnownDefectLink 放过其他模式。
+多观察断言场景要求所有不匹配都被精确说明。例如已知 VM 值错误不能允许同一行新增文件损坏、超时或 IL 失败。一个 Theory 行包含三端时对每端独立分类，聚合器不能按整行 KnownDefectLink 放过其他模式。必须有 TRX 行到 Case×Mode×观察断言的一对多结构化关联；缺少任何已计划断言、执行中断或只看到首个失败即视为证据不完整。先在 P1/P2 实现并用混合已知/新增失败反例证明；若框架不能收集全部观察，拆分执行单元或采用完整观察收集器，不能仅靠 TRX 失败文本归类。
 
 ## 5. 环境准备
 
@@ -100,7 +100,7 @@ Compose 固定服务镜像 tag/digest，在实施期按生产 provider 兼容性
 
 既有 conformance-gate 改为调用统一默认入口，不再只跑 Category=Conformance。performance-regression 的 PR Smoke 不与默认门禁重复跑；保留性能与稳定性专项。ci-cd Tag 移除退役四模式脚本，保留 CLI 子集的真实启动验收。每次上传项目分离的 TRX/证据，不能覆盖同名结果。
 
-Tag 是否因精确已知失败阻断：此草案采用严格发布验收，符合“产品正确性另行验收”；如用户希望发布也接受历史失败，必须显式变更本条，不能沿用 PR 允许规则自动放行发布。
+Tag 是否因精确已知失败阻断尚未由用户决定；表中 strict 仅为待审提案。实施时在用户确认前保留现有发布策略并报告差异，不能声称 strict 发布已获确认。
 
 ## 7. 性能档
 
@@ -113,3 +113,25 @@ Tag 是否因精确已知失败阻断：此草案采用严格发布验收，符�
 Integration/TestTooling 必测：零发现、显式过滤零匹配、项目缺失、TRX 失败/Skip、原始进程崩溃、证据缺模式/重复/旧版本、缺环境、已知失败匹配与新表现、基线恢复、stdout 不合法归一化、工作目录不同、Debug/Release 产物错配、清理越权反例。
 
 工具可以在 --self-test 下共用上述反例，但不能用脚本自检替代真实七项目执行。完整验收必须同时检查执行证据和反例检出证据。
+
+## 9. 过渡期运行与容量
+
+迁移期旧项目和新项目各自拥有明确测试清单，常规门禁中每个旧逻辑测试只在一个集合执行；仅迁移对照档对单批显式双跑。启用的新项目零发现失败，尚未启用的项目在过渡计划中列明且不能算通过；最终默认档要求七项目均启用。
+
+P0 测量现有发现和执行耗时，P1/P2 实测动态发现、证据体积、构建时间及试点迁移开销；CI 超时按观测值留余量。若超时或资源不足，先优化隔离、调度或性能并反馈约束，不能悄悄缩小 PR 全量范围或性质覆盖。
+
+## 10. 当前宽松缺陷处理与输入指纹
+
+现有 `ConformanceHarness.Verify` 调用 `ConformanceAssert.Pass`，其非严格路径对 KnownFailure 可直接返回，使 TRX 显示 Passed。P1/P2 须先改造这一行为并与旧 `conformance_report.py` 同步验证：真实不匹配保留失败、结构化证据完整、聚合器仅对精确基线放行；同一多模式行同时注入一个已知错误和一个新错误时必须阻断。旧/新逻辑按同一组正反例双跑，不能把旧 TRX 的 Passed 当真实正确性。
+
+工作树指纹基于明确列出的源代码、项目配置、测试源、资源、清单及相关未跟踪输入的内容和相对路径，纳入 staged 与 unstaged；排除 `.git`、bin、obj、运行产物、日志、证据和时间戳，不能随本次测试写文件而变。P0 记录输入清单及工具版本；未跟踪输入应显式纳入或使 --no-build 失效，不得悄悄忽略。
+
+基准内部类型如 `BenchmarkArgumentParser` 先评估能否通过公开 CLI 验证；确需内部访问时，向 `Old8Lang.Tests.Integration` 精确添加友元，更新 Benchmarks csproj 并测试原有工具入口。
+
+## 11. 子进程真实执行与流精度
+
+当前 OutOfProcessCliAdapter 将 VmRoundTrip 映射到普通 `-vm`，不能证明序列化往返。实施必须通过独立可发现 helper 在子进程显式执行 compile→serialize→deserialize→execute，记录 distinct variant、产物摘要和输出；不能改名普通 VM 代替。helper 及协议需列入 file-inventory 并归 Conformance 私有设施或测试工具；验证直接 VM 与往返均确实运行。
+
+当前按 OutputDataReceived/AppendLine 重建输出会丢失行尾信息。新进程 runner 使用异步读取 stdout/stderr 原始流或字节，明确定义编码和解码失败策略；只在契约允许时统一 CRLF/LF，不增删末尾换行、不裁空行。并行读取两路防止管道阻塞，超时终止整个进程树并收集已收到字节。反例包含无末尾换行、多个空行、非 ASCII、stdout/stderr 混合、缓冲区大输出及超时后无残留子进程。
+
+证据生成时序应覆盖功能断言、模式完整性、清理与后置验证；详见 [contracts.md](contracts.md)。

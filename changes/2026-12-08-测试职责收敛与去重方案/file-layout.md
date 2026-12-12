@@ -1,6 +1,6 @@
 # 目录与逐文件设计
 
-本文件是目标设计草案，需整体审阅。机器可读唯一清单为 [file-inventory.json](file-inventory.json)，本表由该清单展开。此处的目标路径不代表文件已经创建。
+本文件是已接受方向下的目标设计基线，逐文件来源仍需 P0 核验。机器可读唯一清单为 [file-inventory.json](file-inventory.json)，本表由该清单展开。此处的目标路径不代表文件已经创建。经 2026-12-12 复核，这是一份候选目标清单，尚不能证明旧测试或资源已完整覆盖：现有 742 个测试源码文件中，仅 70 个有精确来源，其余仍须 P0 补齐逐方法/断言映射。
 
 ## 计数口径
 
@@ -12,8 +12,8 @@
 |---|---:|---:|
 | Backends | 43 | 36 |
 | Benchmarks | 51 | 0 |
-| Conformance | 172 | 144 |
-| External | 10 | 0 |
+| Conformance | 173 | 144 |
+| External | 12 | 0 |
 | Integration | 35 | 28 |
 | LanguageServer | 68 | 64 |
 | Libraries | 56 | 48 |
@@ -23,7 +23,7 @@
 | Shared | 13 | 0 |
 | Support | 31 | 0 |
 
-清单总计 **609** 项：目标与保留文件 **599** 个、外部联动文件 **10** 个；目标目录 **200** 个。目录由显式路径去重计数，含父目录；文件数不是用例数。
+清单总计 **612** 项：目标与保留文件 **600** 个、外部联动文件 **12** 个；目标目录 **200** 个。目录由显式路径去重计数，含父目录；文件数不是用例数。
 
 | 类别 | 数量 |
 |---|---:|
@@ -31,8 +31,8 @@
 | catalog | 12 |
 | configuration | 10 |
 | documentation | 15 |
-| helper | 60 |
-| integration-edit | 10 |
+| helper | 61 |
+| integration-edit | 12 |
 | project | 9 |
 | resource | 31 |
 | test | 411 |
@@ -377,6 +377,7 @@ tests/ 本身集中项目、工具、环境与资源；各项目根目录放 csp
 
 | 路径 | 类别 | 职责 |
 |---|---|---|
+| `tests/Old8Lang.Tests.Conformance/Infrastructure/OutOfProcessRoundTripHelper.cs` | helper | 子进程显式序列化、反序列化并执行 VM 字节码，区分直接执行 |
 | `tests/Old8Lang.Tests.Conformance/Language/Lexical/LiteralValuesTests.cs` | test | 字面量求值的值与语言类型 |
 | `tests/Old8Lang.Tests.Conformance/Language/Lexical/PreprocessorBehaviorTests.cs` | test | 预处理选中程序的可观察行为 |
 | `tests/Old8Lang.Tests.Conformance/Language/Lexical/DirectiveBehaviorTests.cs` | test | 文件头配置的公开行为 |
@@ -564,6 +565,8 @@ tests/ 本身集中项目、工具、环境与资源；各项目根目录放 csp
 | `Docs/README.md` | integration-edit | 当前方案和新测试文档索引 |
 | `AGENTS.md` | integration-edit | 七项目测试命令与新职责、目录硬规则索引 |
 | `.agents/skills/old8lang-dev/SKILL.md` | integration-edit | 同步项目路径、文件测试新契约和架构检查入口 |
+| `.agents/skills/old8lang-dev/references/assembly-map.md` | integration-edit | 同步架构测试命令 |
+| `.agents/skills/old8lang-dev/references/checklists.md` | integration-edit | 同步模式目录、测试命令和切换检查 |
 
 ### Integration
 
@@ -1016,7 +1019,7 @@ tests/ 本身集中项目、工具、环境与资源；各项目根目录放 csp
 
 解析诊断位置；渲染器算法归 Runtime。
 
-来源：`Old8Lang.Core/Diagnostics`、`Old8Lang.Syntax/LangParser/ParserHelpers`。
+来源：`Old8Lang.Core/Diagnostics`、`Old8Lang.Core/LangParser/ParserHelpers`。
 
 - 正常结构、嵌套及歧义消解
 - 非法形式、EOF、源位置与诊断

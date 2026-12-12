@@ -1,6 +1,6 @@
 # 测试职责收敛与去重：技术设计
 
-本设计依据 [spec.md](spec.md) 的 D01–D20，处于待整体审阅草案阶段。目录与文件的唯一初始清单见 [file-inventory.json](file-inventory.json)，可读展开见 [file-layout.md](file-layout.md)。这里的目标路径和接口均为待实施设计。
+本设计依据 [spec.md](spec.md) 的 D01–D20，总体方向已获用户接受，细化内容与实施实证仍需按计划验证。目录与文件的唯一初始清单见 [file-inventory.json](file-inventory.json)，可读展开见 [file-layout.md](file-layout.md)。这里的目标路径和接口均为待实施设计。
 
 ## 1. 结果与职责
 
@@ -73,7 +73,7 @@ Interpreter、Compiler、VirtualMachine 三个一级目录。语言结果正确�
 
 Standard、Net、Database、Serialization、MachineLearning 集中库本身能力。各组内部按业务能力分目录和文件；真实服务测试与 mock 单测可以同目录，靠执行元数据区分。
 
-NetLib 的 InternalsVisibleTo 从旧测试程序集精确调整为 Old8Lang.Tests.Libraries；不把内部成员改 public，不向七个项目全部开放友元。LibraryFixtures 直接操作服务客户端，不启动语言解释器。
+NetLib 的 InternalsVisibleTo 在迁移期同时保留旧 Old8Lang.Tests 和精确新增的 Old8Lang.Tests.Libraries；旧项目全部退出后再移除旧友元。不把内部成员改 public，不向七个项目全部开放友元。LibraryFixtures 直接操作服务客户端，不启动语言解释器。
 
 ### 3.6 LanguageServer
 
@@ -133,7 +133,11 @@ run_tests 为各项目使用独立测试进程，首版默认逐项目调度，�
 
 GlobalUsings 在各项目显式维护，删除对 Old8Lang.Tests 根扩展的隐式依赖。Benchmarks 独立审计自身 ModuleRegistration/AstLegacyExtensions，保留性能工作负载语义，不能假定搬测试会自动修正基准初始化。
 
-## 8. 实施约束
+## 8. 现行仓库规则与切换时点
+
+当前仓库 AGENTS.md 仍将 .old8 模式目录、共享文件清单和现有测试命令列为硬规则。规划不直接改变现行规则；实施迁移时须在相应批次同步更新 AGENTS.md、Docs/TESTING_GUIDE.md、技能及 CI，并在切换前后分别执行适用规则。共享文件负例继续遵守末行 error 约定；涉及新增语法仍严格执行语法→解释→IL→VM。
+
+## 9. 实施约束
 
 保持源仓库现有 .NET 10/xUnit 版本，除拆项目必需外不改生产 API。规则/签名来自 EBNF、语法文档、API_REFERENCE 和实测；既定差异唯一依据 MODE_SUPPORT，发现冲突记录待裁决，不能把当前错误输出录为正确快照。
 

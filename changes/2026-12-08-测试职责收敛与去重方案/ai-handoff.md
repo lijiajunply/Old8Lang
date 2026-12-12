@@ -1,13 +1,13 @@
 # AI 开发交接与执行约束
 
-当前是待整体审阅的规划草案。读取 [spec.md](spec.md) 的用户决策，确认用户已明确要求开始实施后，再按下列顺序工作。仅接受方案不等于开始开发。
+用户已接受方案方向并要求细化规划；未明确要求开始实施。读取 [spec.md](spec.md) 的用户决策，确认用户要求开始实施后再按下列顺序工作。仅接受方案不等于开始开发。
 
 ## 1. 最少阅读顺序
 
 1. 仓库 AGENTS.md，对照索引只读当前阶段需要的 Docs 章节。
 2. spec.md：D01–D20 和验收边界。
 3. design.md 与 file-layout.md；精确路径和数量读取 file-inventory.json。
-4. 当前批次的 plan.md、coverage.md、migration.md、execution.md。
+4. 当前批次的 plan.md、coverage.md、migration.md、execution.md、contracts.md 与 legacy-audit.md。
 5. task.md 与 test.md 的最新实际记录；禁止把计划勾选当执行证据。
 
 修改 C# 或后端代码时使用仓库 old8lang-dev 及适用 C# 技能；新增语法仍按四级顺序。未明确授权不发起其他用户 chat；本计划的依赖图不自动授权多 AI 并行修改共享目录。
