@@ -361,8 +361,10 @@ public class TypeAnnotationManager
             return ValidateFunctionTypeCompatibility(expected, actual);
         }
 
-        // 特殊处理：null 可以赋值给任何可空类型
-        if (actual.BaseType == "null" && expected.IsNullable)
+        // 特殊处理：null 可以赋值给任何可空类型，也可以赋值给引用类型
+        // （字符串、容器、用户类）；非可空值类型仍拒绝。
+        if (actual.BaseType == "null" &&
+            (expected.IsNullable || TypeChecker.AcceptsNullAnnotation(expected.BaseType)))
         {
             return true;
         }
@@ -594,6 +596,13 @@ public class TypeAnnotationManager
             targetTypeName.Contains('|') || targetTypeName.Contains('&'))
         {
             return ValidateTypeCompatibility(targetTypeName, sourceTypeName);
+        }
+
+        // null 赋给引用类型：用户类会登记进类型族，族内比较只认继承链，
+        // 需要在此之前统一放行（与 TypeChecker.IsTypeCompatible 的 null 契约一致）。
+        if (sourceTypeName == "null" && TypeChecker.AcceptsNullAnnotation(targetTypeName))
+        {
+            return true;
         }
 
         // 尝试使用 TypeFamily 的基本兼容性检查

@@ -1178,12 +1178,22 @@ public static class TypeChecker
                 return true;
             }
 
-            return manager.GetAny(new LangId(typeName)) is TypeTemplate or EnumTemplate;
+            if (manager.GetAny(new LangId(typeName)) is TypeTemplate or EnumTemplate)
+            {
+                return true;
+            }
         }
         catch
         {
-            return false;
+            // 作用域查找失败不改变结论：继续按静态类型注册表判定。
         }
+
+        // 解释器把类模板登记在静态注册表而不是某个作用域值里，
+        // 返回声明与赋值点的 null 兼容判定需要借助它识别用户类。
+        if (TypeTemplate.FindType(typeName) is not null) return true;
+
+        var baseName = GetBaseTypeName(typeName).Trim();
+        return baseName.Length > 0 && baseName != typeName && TypeTemplate.FindType(baseName) is not null;
     }
 
     /// <summary>

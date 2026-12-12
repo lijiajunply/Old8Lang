@@ -1582,10 +1582,11 @@ EOF
   - **现象**：`m is Runnable` 在 `-f`/`-vm` 为 true、`-il` 为 false；`as` 在 `-il` 失败、在 `-vm` 对无关类返回非空；接口类型参数在 `-il` 失败；VM 缺接口默认方法。
   - **待办**：统一接口运行时检查与默认方法支持，登记 MODE_SUPPORT。
 
-- [ ] **静态工厂返回 null 仅解释器报类型错误**
+- [x] **静态工厂返回 null 仅解释器报类型错误**
   - **来源**：批次 12 类域去重（类实例化保留片段）。
   - **现象**：带类型注解的静态工厂返回 `null` 时，`-f` 抛类型错误，`-il`/`-vm` 正常返回。
   - **待办**：统一空值返回的类型检查。
+  - **处置（2026-12-13 批次 26）**：返回值类型检查改为对引用类型注解（用户类、`string`、容器）接受 `null`，与声明赋值点一致；用户类会登记进类型族，`TypeAnnotationManager.IsTypeCompatible` 在族内比较前先按 `TypeChecker.AcceptsNullAnnotation` 放行，`IsKnownCustomTypeAnnotation` 增加静态类型注册表兜底。非可空值类型（`int` 等）仍报 `TYPE_ERROR`。三模式探针与回归 `CrossModeDefectsRetainedTests.NullReturn_AcceptedForReferenceAnnotations_AcrossAllThreeModes` 通过。
 
 - [ ] **装饰器错误语义三模式不一致**
   - **来源**：批次 13 函数域去重（装饰器保留片段）。

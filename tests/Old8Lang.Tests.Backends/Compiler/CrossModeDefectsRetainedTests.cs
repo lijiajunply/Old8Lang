@@ -536,4 +536,29 @@ public class CrossModeDefectsRetainedTests
 
         RunAllThreeModes(code);
     }
+
+    [Fact]
+    public void NullReturn_AcceptedForReferenceAnnotations_AcrossAllThreeModes()
+    {
+        // 用户类、字符串与容器注解都是引用类型，返回 null 与声明赋值点的 null 契约一致；
+        // 非可空值类型（int 等）仍报 TYPE_ERROR。
+        const string code = """
+            class Box {
+                public v:int <- 1
+                public static func make() -> Box { return null }
+            }
+
+            func makeString() -> string { return null }
+            func makeList() -> list { return null }
+
+            Assert.Equal(true, Box.make() == null)
+            Assert.Equal(true, makeString() == null)
+            Assert.Equal(true, makeList() == null)
+
+            x:Box <- null
+            Assert.Equal(true, x == null)
+            """;
+
+        RunAllThreeModes(code);
+    }
 }
