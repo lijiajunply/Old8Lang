@@ -506,7 +506,10 @@ public static partial class ClassInitRuntimeExtensions
             CompilationSession = local.CompilationSession,
             SessionModuleProvider = local.SessionModuleProvider,
             DynamicAssembly = local.DynamicAssembly,
-            DynamicModule = local.DynamicModule
+            DynamicModule = local.DynamicModule,
+            // 方法体是嵌套具名函数捕获分析的「本函数赋值集合」来源：缺少它时，
+            // 声明被提升到同块赋值语句之前编译，闭包预扫描看不到稍后会赋值的局部变量。
+            OwnBody = funcValue.BlockStatement
         };
 
         foreach (var kvp in local.DelegateVar)

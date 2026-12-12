@@ -144,17 +144,19 @@
   - **待办**：排查嵌套具名函数在方法体内发射时跨模块引用字段/方法的 token 生成，修复后补三模式回归。
   - **处置（2026-12-13 批次 20）**：`TryEmitNamedFunctionClosure` 准入新增「类方法体内一律闭包」与「lambda/顶层动态方法内引用 `this` 时闭包」；`GlobalVariableAnalysis.ReferencesThis` 扫描 AST（跳过嵌套 ClassInit）。探针 `/tmp/b20nested1.old8` 三模式 `ok:hi / 5`；回归 `NestedNamedFunctionThisCaptureTests`（7 例，含 `this.field` 读写、`this.bump()`、两层嵌套、lambda 内嵌、持久化 DLL）。
 
-- [ ] **IL：类方法体内嵌套具名函数捕获方法局部变量报「变量未声明」**
+- [x] **IL：类方法体内嵌套具名函数捕获方法局部变量报「变量未声明」**
   - **来源**：2026-12-13 批次 20 nested-fn 代理修复 `this` 捕获时的邻近探针。
   - **现象**：`class C { func run() { y <- 5; func inner() -> int { return y }; return inner() } }` 在 `-il` 报「变量 'y' 未声明」；`-f`/`-vm` 正常（同一位置的 lambda 形态三模式正常）。
   - **影响**：批次 20 只修了捕获 `this` 的路径，该方法局部捕获形态仍不可用。
   - **待办**：`ClassInitRuntimeExtensions.DeclareMethodInternal` 未设置 `LocalManager.OwnBody`，`PreparePendingCaptureCells` 看不到同块后续赋值；补上后加三模式回归。
+  - **处置（2026-12-13 批次 27）**：`DeclareMethodInternal` 创建方法 `LocalManager` 时补 `OwnBody = funcValue.BlockStatement`，闭包预扫描能看到方法体内稍后赋值的局部变量；该属性仅编译路径使用，解释器/VM 不变。探针 `/tmp/b27_t147b.old8`（实例方法）三模式均 `5`。回归 `ClassMethodNestedNamedFunctionLocalCaptureTests`（7 例：最小复现、lambda 对照、形参捕获、写回、双闭包共享、声明先于赋值、与 `this` 共存），Backends 全量 2103 通过 / 2 跳过。
 
-- [ ] **IL：类方法体内自递归嵌套具名函数仍报跨模块 token 错误**
+- [x] **IL：类方法体内自递归嵌套具名函数仍报跨模块 token 错误**
   - **来源**：2026-12-13 批次 20 nested-fn 代理的邻近探针。
   - **现象**：类方法体内的 `func inner(n:int) { if n > 0 { return inner(n - 1) } ... }` 在 `-il` 仍抛 `Unable to import a global method or field from a different module`；`-f`/`-vm` 正常。
   - **影响**：`TryEmitNamedFunctionClosure` 对自引用直接返回 false（闭包创建时尚无自身委托可捕获）。
   - **待办**：闭包路径支持先声明后绑定的自引用槽位。
+  - **处置（2026-12-13 批次 27 复测）**：批次 20 的自引用槽位已覆盖该形态；探针 `/tmp/b27_t147_153.old8` 三模式均 `7`，无需代码改动，条目作废。泛型嵌套具名函数（下一条）仍不可用。
 
 - [ ] **IL：类方法体内泛型嵌套具名函数仍报跨模块 token 错误**
   - **来源**：2026-12-13 批次 20 nested-fn 代理的邻近探针。
@@ -399,10 +401,11 @@ EOF
   - **待办**：补齐 IL/VM 泛型类静态成员访问；`SYN-OOP-005-N1` 暂覆盖显式/推断实例化与可空泛型字段。
   - **处置（2026-12-13 批次 18）**：IL 为非泛型静态壳类型并登记 `LocalManager.ClassVar`，`DotOperatorILHelper` 解析 `Holder.count`/`Holder.bump()`；VM 在 `BytecodeVisitor` 补泛型类静态成员解析。无静态成员的泛型类不生成外壳（避免抢占类名解析）。探针 `/tmp/b18/generic_static.old8` 三模式 `count=2`，特化间共享。见 batch18.md、test.md §8.41。注意泛型类静态成员在特化间是**共享**的（`Counter<int>` 与 `Counter<string>` 同一计数，三模式 1/2/2/0/3/3）。
 
-- [ ] **解释器不支持在泛型类体内用 `Counter<T>.count` 形式访问静态成员**
+- [x] **解释器不支持在泛型类体内用 `Counter<T>.count` 形式访问静态成员**
   - **来源**：批次 18 复跑 `GenericClassRetainedTests.GenericClassWithStaticMembers_CompilesAndExecutesCorrectly` 时发现（与本次静态壳改动相关，按硬规则 6 记录）。
   - **现象**：静态方法体内写 `Counter<T>.count <- Counter<T>.count + 1`，`-il`/`-vm` 正常且特化间共享；`-f` 抛 `INVALID_OPERATION_ERROR`「未知的类型: T」。改写为 `Counter.count` 后三模式一致。
   - **待办**：解释器解析 `名称<T>.静态成员` 形式（按类原名回退到共享静态字段）。
+  - **处置（2026-12-13 批次 27）**：已在提交 `80560cbe` 修复——解释器 `VisitGenericInstanceExpression` 在类型实参是本类类型参数且非调用时回退原始 `TypeTemplate`，`GenericInstanceExpression` + `LangId` 的静态字段赋值走同名分支，模板与特化共享 `_staticVariableValues`。本次补跨三模式回归 `GenericStaticMemberCrossModeTests.TypeParameterStaticAccess_UntypedField_PrintsSameOutputAcrossModes`（未标注类型静态字段，输出 `1\n2\n`），该类共 4 例。
 
 - [x] **泛型类显式类型参数与构造实参不匹配时 IL 报无错误码的验证失败**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P2 `SYN-OOP-005` 负例探针（`Box<int>("nope")`）。

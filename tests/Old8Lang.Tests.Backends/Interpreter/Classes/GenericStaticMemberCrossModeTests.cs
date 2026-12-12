@@ -8,6 +8,7 @@ namespace Old8Lang.Tests.Interpreter.Classes;
 /// 泛型类体内用 Counter&lt;T&gt;.count 形式访问静态成员的跨模式测试。
 /// 缺陷背景：解释器在静态/实例方法体里把 T 当成未知类型，IL/VM 按类原名共享静态存储。
 /// </summary>
+[Collection("Sequential")]
 public class GenericStaticMemberCrossModeTests
 {
     private const string InstanceMethodCode = """
@@ -33,6 +34,75 @@ public class GenericStaticMemberCrossModeTests
 
         var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
         new VM(bytecode).Execute();
+    }
+
+    private static string Capture(Action action)
+    {
+        var originalOut = Console.Out;
+        using var writer = new StringWriter();
+        Console.SetOut(writer);
+        try
+        {
+            action();
+            return writer.ToString().Replace("\r\n", "\n");
+        }
+        finally
+        {
+            Console.SetOut(originalOut);
+        }
+    }
+
+    private static string RunInterpreter(string code) => Capture(() =>
+    {
+        var interpreter = new LangInterpreter();
+        interpreter.Build(code).Run(interpreter.Manager);
+    });
+
+    private static string RunIl(string code)
+    {
+        var output = Capture(() =>
+        {
+            var interpreter = new LangInterpreter();
+            Old8Lang.Compiler.Compiler.Compile(interpreter.Build(code), "generic_static", interpreter)();
+        });
+
+        const string compileBanner = "[编译信息] 编译成功";
+        // 编译提示可能带前缀（空行/颜色码），按出现位置截断而不是只认首行。
+        var bannerIndex = output.IndexOf(compileBanner, StringComparison.Ordinal);
+        return bannerIndex < 0
+            ? output
+            : output[(bannerIndex + compileBanner.Length)..].TrimStart('\n', '\r', ' ');
+    }
+
+    private static string RunVm(string code) => Capture(() =>
+    {
+        var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
+        new VM(bytecode).Execute();
+    });
+
+    /// <summary>
+    /// Todo 402 的最小复现：静态字段未标注类型时，类体内 <c>Counter&lt;T&gt;.count</c>
+    /// 的读写在三模式都走类原名共享静态存储，输出逐行一致（1、2）。
+    /// </summary>
+    [Fact]
+    public void TypeParameterStaticAccess_UntypedField_PrintsSameOutputAcrossModes()
+    {
+        const string code = """
+            class Counter<T> {
+                public static count <- 0
+                public static func bump() -> int {
+                    Counter<T>.count <- Counter<T>.count + 1
+                    return Counter<T>.count
+                }
+            }
+            PrintLine(Counter<int>.bump())
+            PrintLine(Counter<int>.bump())
+            """;
+
+        const string expected = "1\n2\n";
+        Assert.Equal(expected, RunInterpreter(code));
+        Assert.Equal(expected, RunIl(code));
+        Assert.Equal(expected, RunVm(code));
     }
 
     [Fact]
