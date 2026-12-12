@@ -303,7 +303,7 @@ dotnet build Old8Lang.sln
 #### 语法测试
 
 ```bash
-dotnet run --project Old8Lang.App -- -s TestFiles/InterpreterTests/test_python_extern_basic.old8
+dotnet run --project Old8Lang.App -- -s tests/TestFiles/Backends/Interpreter/test_python_extern_basic.old8
 ```
 
 #### 功能测试
@@ -1118,7 +1118,7 @@ Console.WriteLine($"函数调用 {counter.Count} 次");
 4. **实现四个后端**：`InterpreterVisitor`、`CompilerVisitor`、`BytecodeVisitor`、`TypeInferenceVisitor`
    各补一个 `VisitXxx` 方法（返回类型见上表）。
 5. **按模式顺序测试**：语法 → 解释 → IL → VM，用例分别放进
-   `TestFiles/SyntaxTests`、`InterpreterTests`、`CompilerTests`、`VirtualMachine`。
+   `tests/TestFiles/Parser/Syntax`、`tests/TestFiles/Backends/{Interpreter,Compiler,VirtualMachine}`。
 
 ```csharp
 // Old8Lang.Syntax/AST/Statements/SwitchStatement.cs（现状）
@@ -1421,7 +1421,7 @@ dotnet run --project Old8Lang.App -- jit test.old8
 
 - `Old8Lang.Interpreter/Visitors/`、`Old8Lang.Compiler/Visitors/`、`Old8Lang.VirtualMachine/Visitors/` - 四个 Visitor 实现示例
 - `Old8LangLib/` - 标准库实现示例
-- `Old8Lang.Tests/` - 测试用例示例
+- `tests/` - 七个测试项目与测试用例示例
 
 #### 贡献指南
 

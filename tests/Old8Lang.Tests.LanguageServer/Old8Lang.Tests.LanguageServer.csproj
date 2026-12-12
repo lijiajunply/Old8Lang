@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="..\TestPackages.props" />
+
+  <PropertyGroup>
+    <RootNamespace>Old8Lang.Tests.LanguageServer</RootNamespace>
+    <AssemblyName>Old8Lang.Tests.LanguageServer</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Old8Lang.Core\Old8Lang.Core.csproj" />
+    <ProjectReference Include="..\..\Old8Lang.Syntax\Old8Lang.Syntax.csproj" />
+    <ProjectReference Include="..\..\Old8Lang.Runtime\Old8Lang.Runtime.csproj" />
+    <ProjectReference Include="..\..\Old8Lang.Interpreter\Old8Lang.Interpreter.csproj" />
+    <ProjectReference Include="..\..\Old8Lang.Hosting\Old8Lang.Hosting.csproj" />
+    <ProjectReference Include="..\..\Old8Lang.Modules.Official\Old8Lang.Modules.Official.csproj" />
+    <ProjectReference Include="..\..\Old8Lang.LanguageServer\Old8Lang.LanguageServer.csproj" />
+    <ProjectReference Include="..\Old8Lang.Tests.Shared\Old8Lang.Tests.Shared.csproj" />
+  </ItemGroup>
+</Project>

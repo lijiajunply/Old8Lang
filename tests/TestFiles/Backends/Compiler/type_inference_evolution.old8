@@ -1,0 +1,129 @@
+// 类型推断演进（M1/M2/M3）三模式验收用例
+// 运行：dotnet run --project Old8Lang.App -- -f|-il|-vm tests/TestFiles/Backends/Compiler/type_inference_evolution.old8
+
+// M1：调用处推断参数类型，多调用点合并（int + double -> double）
+func add(a, b) {
+    return a + b
+}
+
+PrintLine(add(10, 20))
+PrintLine(add(1.5, 2.5))
+
+// M1：三元与 match 的混合分支类型合并
+func pick(flag) {
+    return flag ? 1 : 2.5
+}
+
+func classify(n) {
+    return match n {
+        case 1 -> 1
+        case _ -> 2.5
+    }
+}
+
+PrintLine(pick(true))
+PrintLine(pick(false))
+PrintLine(classify(1))
+PrintLine(classify(9))
+
+// M2：if 分支汇合后统一槽位（int + double -> double）
+func branchJoin(flag) -> double {
+    x <- 0
+    if flag {
+        x <- 1
+    } else {
+        x <- 1.5
+    }
+    return x
+}
+
+PrintLine(branchJoin(true))
+PrintLine(branchJoin(false))
+
+// M2：泛型多实参合并（T = double）
+func second<T>(a:T, b:T) -> T {
+    return b
+}
+
+PrintLine(second(1, 2.5))
+
+// M2：泛型类构造实参推断
+class Pair<T> {
+    first:T
+    second:T
+
+    func init(first:T, second:T) {
+        this.first <- first
+        this.second <- second
+    }
+
+    func getFirst() -> T {
+        return this.first
+    }
+
+    func getSecond() -> T {
+        return this.second
+    }
+}
+
+pair <- Pair(1, 2.5)
+PrintLine(pair.getFirst())
+PrintLine(pair.getSecond())
+
+// M3：分支汇合保留 int | string 联合信息
+func unionJoin(flag) {
+    value <- 0
+    if flag {
+        value <- 1
+    } else {
+        value <- "s"
+    }
+    return value
+}
+
+PrintLine(unionJoin(true))
+PrintLine(unionJoin(false))
+
+// M3：is / is not 流敏感缩窄
+func describe(value) -> string {
+    if value is int {
+        return "int:" + value.ToStr()
+    }
+
+    return "other"
+}
+
+PrintLine(describe(7))
+PrintLine(describe("x"))
+
+// M3：重赋值使缩窄失效
+func renew(value) -> string {
+    if value is int {
+        value <- "changed"
+        return value
+    }
+
+    return "no"
+}
+
+PrintLine(renew(5))
+
+// M3：try/catch 分支汇合
+func tryJoin(flag) -> double {
+    x <- 0
+    try {
+        if flag {
+            throw "boom"
+        }
+        x <- 2
+    } catch (e) {
+        x <- 1.5
+    }
+    return x
+}
+
+PrintLine(tryJoin(false))
+PrintLine(tryJoin(true))
+
+// 断言验证
+Assert.NotNull(pair)

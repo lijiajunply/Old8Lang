@@ -8,7 +8,7 @@
 
     <ItemGroup>
         <PackageReference Include="MQTTnet" Version="4.3.7.1207" />
-        <InternalsVisibleTo Include="Old8Lang.Tests" />
+        <InternalsVisibleTo Include="Old8Lang.Tests.Libraries" />
     </ItemGroup>
 
 </Project>

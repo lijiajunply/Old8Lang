@@ -9,10 +9,10 @@
 - [ ] 生成文件 `Old8Lang.Runtime/AST/Visitor/Generated/IVisitor.generated.cs` 的 diff 只含预期节点，没有手改痕迹
 - [ ] 解析器已改（`Old8Lang.Syntax/LangParser/Parsers/`）
 - [ ] `dotnet build Old8Lang.sln` 通过
-- [ ] 语法测试 `-s` 通过，文件在 `TestFiles/SyntaxTests/`
-- [ ] 解释测试 `-f` 通过，文件在 `TestFiles/InterpreterTests/`
-- [ ] IL 测试 `-il` 通过（类型注解已补齐），文件在 `TestFiles/CompilerTests/`
-- [ ] VM 测试 `-vm` 通过，文件在 `TestFiles/VirtualMachine/`
+- [ ] 语法测试 `-s` 通过，文件在 `tests/TestFiles/Parser/Syntax/`
+- [ ] 解释测试 `-f` 通过，文件在 `tests/TestFiles/Backends/Interpreter/`
+- [ ] IL 测试 `-il` 通过（类型注解已补齐），文件在 `tests/TestFiles/Backends/Compiler/`
+- [ ] VM 测试 `-vm` 通过，文件在 `tests/TestFiles/Backends/VirtualMachine/`
 - [ ] `Docs/Old8Lang.ebnf` 与 `Docs/Old8Lang_Grammar.md` 已同步
 - [ ] `Docs/MODE_SUPPORT.md` 的支持矩阵/已知限制已按实测更新
 - [ ] `Docs/CHANGELOG.md` 只写了一两句「使用者看到的变化」，没有实现细节
@@ -58,11 +58,11 @@
 | 命令 | 结果 | 备注 |
 |------|------|------|
 | `dotnet build Old8Lang.sln` | 通过 / 失败 | |
-| `-s TestFiles/SyntaxTests/xxx.old8` | | |
-| `-f TestFiles/InterpreterTests/xxx.old8` | | |
-| `-il TestFiles/CompilerTests/xxx.old8` | | |
-| `-vm TestFiles/VirtualMachine/xxx.old8` | | |
-| `dotnet test Old8Lang.Tests/Old8Lang.Tests.csproj` | | 默认档 |
+| `-s tests/TestFiles/Parser/Syntax/xxx.old8` | | |
+| `-f tests/TestFiles/Backends/Interpreter/xxx.old8` | | |
+| `-il tests/TestFiles/Backends/Compiler/xxx.old8` | | |
+| `-vm tests/TestFiles/Backends/VirtualMachine/xxx.old8` | | |
+| `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr` | | 七项目默认档 |
 
 ## 失败项
 - 用例：

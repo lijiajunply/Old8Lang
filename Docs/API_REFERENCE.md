@@ -23,6 +23,7 @@
 - [3. 实例方法](#3-实例方法)
 - [4. 标准库模块](#4-标准库模块)
 - [5. 资源管理](#5-资源管理)
+- [6. 静态类（无需导入）](#6-静态类无需导入)
 - [附录：与旧版文档的主要差异](#附录与旧版文档的主要差异)
 
 ---
@@ -83,6 +84,9 @@ Regex.RegexIsMatch("a1", "\\d+", false)   // true
 
 > 方法名与常见直觉不同：File 模块是 `File.FileRead` / `File.FileWrite` / `File.FileExists`，
 > 不是 `File.Read` / `File.Write` / `File.Exists`。以本文档第 4 节为准。
+
+> `Assert` / `TestRunner` / `Mock` / `TaskScheduler` 是**静态类**，不属于以上三种形式：
+> 直接写 `类名.方法(...)`，无需 `import`，见 [第 6 节](#6-静态类无需导入)。
 
 ---
 
@@ -268,8 +272,10 @@ IL 模式在编译期拒绝未知成员和错误的实参数量（`InvalidOperat
 | `Compiler` / `compiler` | `code?` | 编译相关入口 |
 | `Assert` / `assert` | `actual, expected` | 断言相等 |
 
-> `Assert` 的行为各模式不一致：虚拟机下失败抛 `AssertionError`（语言层 `try/catch` **能**捕获），
-> 解释器下抛普通异常（捕获不到）。详见 [MODE_SUPPORT.md](./MODE_SUPPORT.md)。
+> `Assert(actual, expected)` 是**解释器专用**的检查：失败抛 `AssertionError`，语言层 `try/catch` 能捕获。
+> IL 与虚拟机模式当前**不执行检查**，直接返回 `true`（源码注释为“暂不支持断言”）。
+> 需要跨模式一致的断言请改用静态类 `Assert.Equal(expected, actual)` 等方法，见
+> [第 6 节](#6-静态类无需导入)。
 
 ### 2.7 惰性序列
 
@@ -332,6 +338,7 @@ IL 模式在编译期拒绝未知成员和错误的实参数量（`InvalidOperat
 | `.ToType(type)` | 转换为指定类型 |
 | `.ToHash()` | 哈希值 |
 | `.Equal(other)` | 相等比较 |
+| `.Sqrt()` | `int` / `double` 开平方，返回 `double`；负数报错（与 `Math.Sqrt` 语义一致） |
 
 > `.ToStr()` 在几个容器类型上还有各自的重载（见下），
 > 虚拟机模式下**直接 `Print` 集合会输出 .NET 类型名，必须用 `.ToStr()`**。
@@ -387,8 +394,13 @@ l.Flatten()              // 展平一层
 
 ```
 Add  Clear  Clone  ContainsKey  ContainsValue  Count  Filter  ForEach
-GetOrElse  GetValue  IsEmpty  Keys  Map  Merge  Remove  ToList  Update  Values
+GetOrElse  GetValue  IsEmpty  Keys  Map  Merge  Remove  ToArray  ToDict
+ToList  ToTuple  Update  Values
 ```
+
+> 转换方法继承自通用集合实现：`ToDict()` 三模式都返回字典自身；`ToArray()` / `ToTuple()`
+> 当前存在跨模式差异（解释器、IL、虚拟机的返回或异常不一致），属于已知缺陷。
+> 需要稳定结果时先用 `.ToList()` / `.Keys()` / `.Values()` 再转换。
 
 ```old8
 d <- {"a": 1}
@@ -429,7 +441,27 @@ Slice  ToList
 
 ### 3.7 元组（`Tuple`）
 
-`Get(index)` · `Slice(start)` · `ToList()`
+`Tuple` 支持 [3.5](#35-高阶方法generic适用于列表等集合) 的全部通用/高阶方法（含
+`Sum(selector)` / `Average(selector)` / `Min(selector)` / `Max(selector)` 等带选择器重载），此外还有：
+
+```
+All  Any  Average  Concat  Contains  Count  Distinct  ElementAt  Except  Filter
+Find  First  FirstOrDefault  ForEach  Get  GroupBy  IndexOf  Intersect  IsSorted
+Join  Last  LastOrDefault  Map  Max  Min  Reduce  Reverse  SelectMany  Skip
+Slice  Sort  SortBy  Sum  Take  ToArray  ToDict  ToList  ToStr  ToTuple  Union
+Zip  Zip3
+```
+
+```old8
+t <- (1, 2, 3)
+t.Map((x) -> x * 2)      // [2, 4, 6]
+t.Contains(2)            // true
+t.ToArray()              // [1, 2, 3]
+```
+
+> `ToTuple()` 返回元组自身；`ToArray()` 三模式一致返回列表；`ToDict()` 要求元素是
+> 键值对（二元组或双元素列表），否则报错；`ToDict()` / `ToArray()` 的通用转换限制同
+> [3.4 字典](#34-字典dictionary) 的说明。
 
 ### 3.8 字符（`Char`）
 
@@ -443,6 +475,21 @@ IsLower  IsPunctuation  IsSymbol  IsUpper  IsWhiteSpace  ToInt  ToLower  ToUpper
 `Task` 静态方法：`Delay` `FromResult` `FromException` `Run` `StartNew` `WhenAll` `WhenAny` `WaitAll` `WaitAny` `Completed`
 `Task` 实例方法：`Await` `Catch` `ContinueWith` `Finally` `Then`
 `Thread`：`Cancel` `IsAlive` `Join` `Retry` `Start` `Then` `WithTimeout`
+
+#### 3.9.1 TaskCompletionSource
+
+`TaskCompletionSource()` 返回的完成源支持：
+
+| 方法 | 参数 | 说明 |
+|------|------|------|
+| `SetResult(result)` | 1 | 设置任务结果 |
+| `SetException(exception)` | 1 | 设置任务异常；字符串实参会包装为 `Exception` |
+| `SetCanceled()` | — | 置为已取消 |
+| `TrySetResult(result)` | 1 | 尝试设置结果，返回 `bool` |
+| `TrySetException(exception)` | 1 | 尝试设置异常，返回 `bool` |
+| `TrySetCanceled()` | — | 尝试置为已取消，返回 `bool` |
+
+三模式均支持；`TrySet*` 在任务已完成时返回 `false`。
 
 ### 3.10 类型值实例方法（`TypeLangValue`）
 
@@ -676,6 +723,105 @@ using ch {
 支持自动释放的资源：`Mutex` `Semaphore` `AtomicInt` `Channel` `ReadWriteLock`
 `CountDownLatch` `CyclicBarrier` `CancellationTokenSource` —— 即所有返回资源 ID 且配有
 `XxxDispose` 的并发原语。用 try-finally 实现，异常时同样释放。
+
+---
+
+## 6. 静态类（无需导入）
+
+`Assert` / `TestRunner` / `Mock` / `TaskScheduler` 是内置静态类：直接写 `类名.成员(...)`，
+不需要 `import`，也不需要先构造实例。
+
+> **命名实参限制**：静态类的命名实参跨模式不一致——解释器会丢弃命名实参，
+> IL/VM 只在部分入口生效。跨模式代码请使用**位置参数**；具体已知缺陷见 `changes/Todo.md`。
+
+### 6.1 Assert 断言类
+
+`Assert` 提供 24 个断言方法。失败时抛断言错误：解释器和虚拟机为 `AssertionError`，
+IL 捕获到的语言值为 `ExceptionWrapper`（内部仍为 `AssertionError`）；三种模式都能被
+`try/catch` 捕获。每个方法都可选传最后一个 `message` 参数覆盖默认错误信息。
+
+| 方法（别名） | 参数 | 失败条件 |
+|--------------|------|----------|
+| `Equal` / `AssertEqual` | `expected, actual, message?` | 两值不相等 |
+| `NotEqual` / `AssertNotEqual` | `notExpected, actual, message?` | 两值相等 |
+| `True` / `AssertTrue` | `condition, message?` | 不为 `true`（非 bool 报 `TypeError`） |
+| `False` / `AssertFalse` | `condition, message?` | 不为 `false`（非 bool 报 `TypeError`） |
+| `Null` / `AssertNull` | `value, message?` | 不为 `null` |
+| `NotNull` / `AssertNotNull` | `value, message?` | 为 `null` |
+| `Greater` / `AssertGreater` | `value, other, message?` | `value <= other`（不可比较时报 `TypeError`） |
+| `GreaterOrEqual` / `AssertGreaterOrEqual` | `value, other, message?` | `value < other` |
+| `Less` / `AssertLess` | `value, other, message?` | `value >= other` |
+| `LessOrEqual` / `AssertLessOrEqual` | `value, other, message?` | `value > other` |
+| `Contains` / `AssertContains` | `text, substring, message?` | 字符串不包含子串 |
+| `NotContains` / `AssertNotContains` | `text, substring, message?` | 字符串包含子串 |
+| `StartsWith` / `AssertStartsWith` | `text, prefix, message?` | 不以 `prefix` 开头 |
+| `EndsWith` / `AssertEndsWith` | `text, suffix, message?` | 不以 `suffix` 结尾 |
+| `Matches` / `AssertMatches` | `text, pattern, message?` | 不匹配正则 |
+| `ContainsItem` / `AssertContainsItem` | `collection, item, message?` | 集合不含 `item` |
+| `NotContainsItem` / `AssertNotContainsItem` | `collection, item, message?` | 集合含 `item` |
+| `Empty` / `AssertEmpty` | `collection, message?` | 集合非空 |
+| `NotEmpty` / `AssertNotEmpty` | `collection, message?` | 集合为空 |
+| `Length` / `AssertLength` | `collection, expectedLength, message?` | 长度不等于 `expectedLength` |
+| `Throws` / `AssertThrows` | `action, message?` | 函数未抛异常 |
+| `NotThrows` / `AssertNotThrows` | `action, message?` | 函数抛出异常 |
+| `InstanceOf` / `AssertInstanceOf` | `obj, expectedType, message?` | 不是 `expectedType` 的实例 |
+| `NotInstanceOf` / `AssertNotInstanceOf` | `obj, expectedType, message?` | 是 `expectedType` 的实例 |
+
+```old8
+Assert.Equal(2, 1 + 1)
+Assert.True(true)
+try {
+    Assert.Equal(1, 2)
+} catch (e) {
+    PrintLine("caught:" + Type(e).ToStr())   // AssertionError
+}
+```
+
+> 与 [2.6](#26-进程与执行) 的全局 `Assert(actual, expected)` 不是同一个 API：
+> 全局版本只在解释器执行检查，IL/VM 直接返回 `true`。
+
+### 6.2 TestRunner 测试运行器
+
+| 方法 | 参数 | 说明 |
+|------|------|------|
+| `Describe` | `suiteName, suiteSetup` | 注册测试套件；`suiteSetup` 为无参函数 |
+| `It` | `testName, testAction` | 注册单个测试；`testAction` 为无参函数 |
+| `Test` | `testName, testAction` | 同 `It` |
+| `RunTest` | `testName, testAction` | 立即执行一个测试 |
+| `RunAll` | — | 执行全部已注册测试，返回结果 |
+| `RunSuite` | `suite` | 执行指定套件，返回结果 |
+| `Clear` | — | 清空已注册的套件与测试 |
+| `GetSuiteCount` | — | 已注册套件数（`int`） |
+| `GetTestCount` | — | 已注册测试数（`int`） |
+| `PrintSummary` | `results` | 打印结果摘要 |
+| `PrintDetailed` | `results` | 打印逐项结果 |
+| `RunAllWithReport` | — | 执行全部并打印报告 |
+| `GetStatistics` | `results` | 返回统计字典 |
+
+### 6.3 Mock 模拟对象
+
+| 方法 | 参数 | 说明 |
+|------|------|------|
+| `CreateMock` | `name?` | 创建模拟对象 |
+| `CreateMockWithReturns` | `name?, returnValues` | 创建并预设方法返回值 |
+| `CreateStub` | `name?` | 创建桩对象 |
+| `CreateSpy` | `name?` | 创建间谍对象 |
+| `VerifyCalled` | `mock, methodName` | 断言方法被调用过 |
+| `VerifyNotCalled` | `mock, methodName` | 断言方法未被调用 |
+| `VerifyCallCount` | `mock, methodName, expectedCount` | 断言调用次数 |
+| `VerifyCalledOnce` | `mock, methodName` | 断言恰好调用一次 |
+| `VerifyLastCallArgs` | `mock, methodName, ...expectedArgs` | 断言最后一次调用的实参 |
+| `StubReturns` | `stub, methodReturns` | 设置桩方法的返回值 |
+| `GetCallSummary` | `mock` | 返回调用摘要 |
+| `PrintCalls` | `mock, methodName` | 打印指定方法的调用记录 |
+
+> 已知限制：验证失败当前抛宿主 `Exception`（语言级 `try/catch` 不可捕获）；
+> IL 的 `CreateMock` 路径仍报 `RUNTIME_ERROR`；VM 的 `MockObject.Call` 尚未分派。
+> 详见 `changes/Todo.md`。
+
+### 6.4 TaskScheduler
+
+`TaskScheduler.Default` 返回默认任务调度器，可传给需要调度器的 API。
 
 ---
 

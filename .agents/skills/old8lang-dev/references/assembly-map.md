@@ -49,7 +49,7 @@ Old8Lang.Core（SourcePosition、诊断、词法、预处理）
 ## 边界测试
 
 ```bash
-dotnet test Old8Lang.Tests/Old8Lang.Tests.csproj --filter "FullyQualifiedName~Old8Lang.Tests.Architecture"
+dotnet test tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj --filter "FullyQualifiedName~Old8Lang.Tests.Architecture"
 ```
 
 固化约束的测试：

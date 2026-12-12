@@ -163,7 +163,7 @@ Old8Lang 支持三种执行模式，每种模式有不同的实现机制、性�
 `CreateInterpreter` / `CreateBytecodeCompiler` / `CreateVirtualMachine` 把目录注入执行实例。
 执行上下文克隆出的作用域、闭包捕获与生成器沿用宿主目录；没有宿主上下文的辅助作用域使用
 冻结空目录（失败关闭）。进程级 `StandardLibraryRegistry` 仅作为 CLI/LSP 与无参构造器的兼容边界，
-入口清单与隔离测试由 `Old8Lang.Tests/Architecture/HostModuleIsolationTests.cs` 覆盖。
+入口清单与隔离测试由 `tests/Old8Lang.Tests.Integration/Architecture/HostModuleIsolationTests.cs` 覆盖。
 
 ### 2.1 模块关系图
 
@@ -185,7 +185,7 @@ CLI / LSP / 基准 / 测试
 侧向依赖：`Old8Lang.Concurrency`、`Old8Lang.Observability`、`Old8Lang.ProjectSystem`、
 `Old8Lang.Modules.Abstractions` 不引用执行后端；官方模块绑定
 `Old8Lang.Modules.Official` 只由组合根引用。程序集引用图由
-`Old8Lang.Tests/Architecture/` 的边界测试固定。
+`tests/Old8Lang.Tests.Integration/Architecture/` 的边界测试固定。
 
 ### 2.2 各模块详细描述
 
@@ -274,15 +274,18 @@ CLI / LSP / 基准 / 测试
 - WebApiClient: Web API客户端
 - WebSocketClient: WebSocket客户端
 
-#### 2.2.6 Old8Lang.Tests（测试项目）
+#### 2.2.6 测试项目（`tests/`）
 **功能**: 包含Old8Lang语言的各种测试，确保语言功能的正确性和稳定性。
 
-**测试类型**（目录）:
-- `Architecture`: 程序集边界与宿主模块隔离
-- `Compiler` / `Interpreter` / `VirtualMachine`: 三个后端的执行测试
-- `Parser` / `TypeSystem` / `Diagnostics` / `Error` / `EdgeCases`: 语法、类型与错误路径
-- `Libraries` / `InstanceMethods` / `OldLib`: 标准库与实例方法
-- `LanguageServer` / `ProjectManagement` / `Runtime`: LSP、项目系统与运行时对象
+七个可发现 xUnit 项目 + 一个非测试工具库：
+- `Old8Lang.Tests.Parser`：词法、预处理、语法、AST 与语法诊断
+- `Old8Lang.Tests.Conformance`：三模式共享契约、Api 语言绑定、组合与文件桥接
+- `Old8Lang.Tests.Runtime`：运行时值、类型系统、分派、诊断与并发机制
+- `Old8Lang.Tests.Backends`：解释 / IL / 字节码后端的专属机制与现场验证
+- `Old8Lang.Tests.Libraries`：库的直接 C# 能力
+- `Old8Lang.Tests.LanguageServer`：LSP 协议端到端与文档状态
+- `Old8Lang.Tests.Integration`：CLI、项目系统、程序集边界（`Architecture/`）与测试工具自测
+- `Old8Lang.Tests.Shared`：非测试工具库（IO、进程、配置、产物），禁止导入测试 SDK
 
 ## 3. 核心模块内部结构
 
@@ -494,11 +497,11 @@ public Type? VisitOperation(Operation node)
   节点的编译/执行辅助方法（类型构建、异步状态机、字典/集合 IL 等）位于
   `Old8Lang.Runtime/Execution/LegacyNodeExtensions/**`（partial class 文件），物理上位于 AST 目录之外；
   这是阶段 2 的过渡归档，不属于 Syntax。
-- **门禁测试**：`Old8Lang.Tests/Architecture/SyntaxBackendBoundaryTests.cs`
+- **门禁测试**：`tests/Old8Lang.Tests.Integration/Architecture/SyntaxBackendBoundaryTests.cs`
   以源码扫描 + 反射检查两条测试保证上述边界。
 - **首批字面量边界**：标量字面量已先生成 `Old8Lang.Syntax.LiteralSyntax`，再由 Runtime 的唯一转换点
   生成既有运行时值；集合与其他 `LangValueType` 子类仍同时承担语法/运行时职责。
-  门禁测试见 `Old8Lang.Tests/Architecture/ScalarLiteralSyntaxTests.cs`。
+  门禁测试见 `tests/Old8Lang.Tests.Integration/Architecture/ScalarLiteralSyntaxTests.cs`。
 
 ## 5. AST 节点组织
 
@@ -938,7 +941,7 @@ AST → BytecodeVisitor.Visit() → 字节码 → VirtualMachine.Execute() → �
 | Old8Lang.Hosting | 三个后端、Old8Lang.Runtime、Old8Lang.Modules.Abstractions、Old8Lang.Observability |
 | Old8Lang.Modules.Official | Old8Lang.Modules.Abstractions、官方扩展库 |
 | Old8Lang.App / LanguageServer / Benchmarks | Old8Lang.Hosting、Old8Lang.Modules.Official |
-| Old8Lang.Tests | 上述项目（含扩展库与 LSP） |
+| Old8Lang.Tests.*（七个测试项目 + Shared） | 按职责引用上述项目（Parser 只引用 Core/Syntax；Conformance/Backends 引用后端与扩展库；Libraries 只引用库） |
 
 三个后端互不引用，Runtime 不引用任何后端；该表由 `Architecture` 测试验证。
 
@@ -951,8 +954,8 @@ AST → BytecodeVisitor.Visit() → 字节码 → VirtualMachine.Execute() → �
 | Old8Lang.ProjectSystem | Old8Lang.PackageManager.Core (1.2.0) |
 | Old8LangLib | Colorful.Console (1.2.15)、YamlDotNet (18.1.0) |
 | Old8Lang.NetLib | MQTTnet (4.3.7.1207) |
-| Old8Lang.Tests | xunit (2.9.3)、xunit.runner.visualstudio (4.0.1)、Microsoft.NET.Test.Sdk (18.12.0)、Moq (4.21.0)、coverlet.collector (10.1.1) |
-| Old8Lang.Benchmarks | BenchmarkDotNet (0.15.8)、xunit (2.9.3)、Microsoft.NET.Test.Sdk (18.12.0) |
+| Old8Lang.Tests.*（七个测试项目） | xunit (2.9.3)、xunit.runner.visualstudio (4.0.1)、Microsoft.NET.Test.Sdk (18.12.0)、Moq (4.21.0)、coverlet.collector (10.1.1) |
+| Old8Lang.Benchmarks | BenchmarkDotNet (0.15.8)（测量工具，不承载 xUnit 测试） |
 
 `Old8Lang.App`、`Old8Lang.Compiler`、`Old8Lang.Interpreter`、`Old8Lang.VirtualMachine`、`Old8Lang.Observability`
 不直接引用 NuGet 包（只引用 BCL 与项目）。
@@ -983,21 +986,25 @@ AST → BytecodeVisitor.Visit() → 字节码 → VirtualMachine.Execute() → �
 
 ### 10.1 测试目录
 
-`.old8` 测试用例统一放在 `TestFiles/` 下，按模式分目录：
+`.old8` 测试用例统一放在 `tests/TestFiles/` 下，按用途分目录：
 
-| 目录 | 用途 | 运行模式 |
+| 目录 | 用途 | 运行方式 |
 |------|------|----------|
-| `TestFiles/SyntaxTests/` | 语法测试用例 | `-s` |
-| `TestFiles/InterpreterTests/` | 解释模式测试用例 | `-f` |
-| `TestFiles/CompilerTests/` | IL 模式测试用例 | `-il` |
-| `TestFiles/VirtualMachine/` | 虚拟机模式测试用例 | `-vm` |
+| `tests/TestFiles/Parser/Syntax/` | 语法测试用例 | `-s` |
+| `tests/TestFiles/Backends/Interpreter/` | 解释模式用例 | `-f` |
+| `tests/TestFiles/Backends/Compiler/` | IL 模式用例 | `-il` |
+| `tests/TestFiles/Backends/VirtualMachine/` | 虚拟机与字节码用例 | `-vm` |
+| `tests/TestFiles/Conformance/` | 三模式共享文件契约 | xUnit 文件桥接（manifest 驱动） |
+| `tests/TestFiles/Libraries/` | 库资源 | 由 Libraries 测试引用 |
+| `tests/TestFiles/Integration/Projects/` | 项目/CLI 集成资源 | 由 Integration 测试引用 |
+| `tests/TestFiles/Manual/` | 人工场景（调试器、extern） | 手动运行 |
+| `tests/TestFiles/Performance/` | 性能输入 | 性能档引用 |
 
-专项用例已并入模式目录：`InterpreterTests/Profiler/`、`InterpreterTests/Verification/`，
-以及 `VirtualMachine/legacy/`（原 `VMTests/`）、`VirtualMachine/bytecode/`（原 `BytecodeTests/`）。
-`ManualTests/` 存放刻意不接入 CI 的调试器（`Debugger/`）与 extern（`Extern/`）用例。
-单元测试与集成测试在 `Old8Lang.Tests`，按被测对象分类：`Parser/`、`Interpreter/`、`Compiler/`、
-`VirtualMachine/`、`LanguageServer/`、`Libraries/`（标准库与扩展库）、`Diagnostics/`（调试器与性能分析器）、
-`TypeSystem/`、`Error/`、`EdgeCases/`、`InstanceMethods/`。
+专项用例已并入用途目录：`Backends/Interpreter/Profiler/`、`Backends/Interpreter/Verification/`，
+以及 `Backends/VirtualMachine/legacy/`（原 `VMTests/`）、`Backends/VirtualMachine/bytecode/`（原 `BytecodeTests/`）。
+单元测试按职责分布在七个项目：`tests/Old8Lang.Tests.Parser`、`Conformance`、`Runtime`、`Backends`、
+`Libraries`、`LanguageServer`、`Integration`，另有非测试工具库 `Old8Lang.Tests.Shared`。
+职责与逐文件清单见 [TESTING_GUIDE §1](./TESTING_GUIDE.md#1-七个测试项目)。
 
 ### 10.2 测试运行方式
 
@@ -1013,6 +1020,9 @@ dotnet run --project Old8Lang.App -- -s <path-to-test-file.old8>
 
 # 虚拟机模式测试
 dotnet run --project Old8Lang.App -- -vm <path-to-test-file.old8>
+
+# 七个测试项目统一入口（默认档，PR 门禁）
+python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr
 ```
 
 完整的测试约定（性能用例分档、`.old8` 文件规范、测试报告要求）见 [TESTING_GUIDE.md](./TESTING_GUIDE.md)。
@@ -1038,8 +1048,8 @@ Old8Lang/
 ├── Old8Lang.Observability/      # 性能观测
 ├── Old8Lang.ProjectSystem/      # 项目与环境配置
 ├── Old8Lang.App/                # 命令行应用
-├── Old8Lang.Tests/              # xUnit 单元测试项目
-├── Old8Lang.Benchmarks/         # 性能基准测试
+├── tests/                       # 七个 xUnit 测试项目 + Shared 工具库 + TestFiles 资源 + Catalog/RunSettings/Tools
+├── Old8Lang.Benchmarks/         # 性能基准测量（非测试项目）
 ├── Old8LangLib/                 # 标准库
 ├── Old8Lang.NetLib/             # 网络库
 ├── Old8Lang.SerializationLib/   # 序列化库
@@ -1047,7 +1057,6 @@ Old8Lang/
 ├── Old8Lang.MachineLearningLib/ # 机器学习库
 ├── Old8Lang.LanguageServer/     # LSP 服务
 ├── Old8Lang.CodeGen/            # 代码生成器
-├── TestFiles/                   # .old8 测试用例（按模式分目录，见 10.1；驱动脚本与性能脚本也在其下）
 ├── changes/                     # 长期开发留档（「日期-简述」子文件夹：spec/design/plan/task/test）＋全局 Todo.md
 ├── archive/                     # 归档：废弃的 change 与历史测试报告（archive/Reports/）
 ├── Reports/                     # 基准输出目录（运行 Old8Lang.Benchmarks 时生成，不随仓库分发）

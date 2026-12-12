@@ -55,16 +55,16 @@ dotnet run                 # 确认后写入
 dotnet build Old8Lang.sln
 
 # 1) 语法：只解析
-dotnet run --project Old8Lang.App -- -s TestFiles/SyntaxTests/<case>.old8
+dotnet run --project Old8Lang.App -- -s tests/TestFiles/Parser/Syntax/<case>.old8
 
 # 2) 解释
-dotnet run --project Old8Lang.App -- -f TestFiles/InterpreterTests/<case>.old8
+dotnet run --project Old8Lang.App -- -f tests/TestFiles/Backends/Interpreter/<case>.old8
 
 # 3) IL（-c 是 -il 的等价别名）
-dotnet run --project Old8Lang.App -- -il TestFiles/CompilerTests/<case>.old8
+dotnet run --project Old8Lang.App -- -il tests/TestFiles/Backends/Compiler/<case>.old8
 
 # 4) VM
-dotnet run --project Old8Lang.App -- -vm TestFiles/VirtualMachine/<case>.old8
+dotnet run --project Old8Lang.App -- -vm tests/TestFiles/Backends/VirtualMachine/<case>.old8
 ```
 
 - `-s` 通过只说明能解析，**不代表语义正确**，必须继续跑 `-f` 复核。
@@ -79,7 +79,7 @@ dotnet run --project Old8Lang.App -- -vm TestFiles/VirtualMachine/<case>.old8
 
 ### 1.6 补 xUnit 单元测试
 
-在 `Old8Lang.Tests` 覆盖语法、三种模式、边界情况与异常情况。断言耗时/分配的用例按下节分档。
+在七个测试项目（Parser / Conformance / Runtime / Backends / Libraries / LanguageServer / Integration）中按职责落用例：行为契约走 Conformance，解析细节走 Parser，后端机制走 Backends。断言耗时/分配的用例按下节分档。
 
 ## 2. 修单后端 bug / 改后端行为
 
@@ -109,44 +109,43 @@ dotnet run --project Old8Lang.App -- -vm TestFiles/VirtualMachine/<case>.old8
 改了模块装配或作用域派生后必须跑：
 
 ```bash
-dotnet test Old8Lang.Tests/Old8Lang.Tests.csproj --filter "FullyQualifiedName~Old8Lang.Tests.Architecture"
+dotnet test tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj --filter "FullyQualifiedName~Old8Lang.Tests.Architecture"
 ```
 
 ## 4. `.old8` 测试文件约定
 
 - 扩展名 `.old8`；注释用 `//`，**不是 `#`**；用 `PrintLine` 打印结果。
 - 期望失败的用例：**文件最后一行**写 `error`（大小写不敏感），测试脚本据此把非零退出码视为通过。
-- 目录必须按模式放，放错目录脚本不会跑到：
+- 目录必须按用途放：
 
 | 测试类型 | 目录 | 模式 |
 |----------|------|------|
-| 语法 | `TestFiles/SyntaxTests/` | `-s` |
-| 解释 | `TestFiles/InterpreterTests/` | `-f` |
-| IL | `TestFiles/CompilerTests/` | `-il` |
-| VM | `TestFiles/VirtualMachine/` | `-vm` |
-| 共享文件契约 | `TestFiles/Conformance/` | `run_conformance_tests.sh` + xUnit 文件桥接 |
+| 语法 | `tests/TestFiles/Parser/Syntax/` | `-s` |
+| 解释 | `tests/TestFiles/Backends/Interpreter/` | `-f` |
+| IL | `tests/TestFiles/Backends/Compiler/` | `-il` |
+| VM | `tests/TestFiles/Backends/VirtualMachine/` | `-vm` |
+| 共享文件契约 | `tests/TestFiles/Conformance/` | xUnit 文件桥接（manifest 驱动） |
 
-- `TestFiles/Conformance/` 的入口、期望 stdout / 错误阶段与行号、依赖资源全部登记在同目录 `manifest.json`；
+- `tests/TestFiles/Conformance/` 的入口、期望 stdout / 错误阶段与行号、依赖资源全部登记在同目录 `manifest.json`；
   未登记为入口的 `.old8` 只作资源，不会被单独执行。改该目录时必须同步 manifest。
-
-整套脚本要先 `cd TestFiles` 再运行：`./run_syntax_tests.sh`、`./run_interpreter_tests.sh`、`./run_compiler_tests.sh`、`./run_vm_tests.sh`、`./run_conformance_tests.sh`。
+- 旧的 `TestFiles/SyntaxTests` 等四模式目录与 `run_*_tests.sh` runner 已退役，新用例不要再放进去。
 
 ## 5. 测试命令与分档
 
 ```bash
-# 默认档（自动排除 Category=Performance，包含 PerformanceSmoke）
-dotnet test Old8Lang.Tests/Old8Lang.Tests.csproj
+# 默认档（七项目，自动排除 Performance/EnvironmentRequired，包含 PerformanceSmoke）
+python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr
 
 # 性能档
-dotnet test Old8Lang.Tests/Old8Lang.Tests.csproj --settings Old8Lang.Tests/performance.runsettings
+python3 tests/Tools/run_tests.py --profile performance --gate strict
 
-# 按名称筛选
-dotnet test Old8Lang.Tests/Old8Lang.Tests.csproj --filter "FullyQualifiedName~TestName"
+# 单项目 + 按名称筛选（定位用）
+dotnet test tests/Old8Lang.Tests.Backends/Old8Lang.Tests.Backends.csproj --filter "FullyQualifiedName~TestName"
 ```
 
 - 断言墙钟耗时、GC/内存，或用 `Sleep` 同步线程的用例：`[Trait("Category", "Performance")]`。
 - 关键场景的粗阈值用例（阈值放到实测值 5~10 倍）：`[Trait("Category", "PerformanceSmoke")]`，随默认档运行。
-- **坑**：`--filter` 与 runsettings 的 `TestCaseFilter` 是 **AND** 关系。默认档下筛性能用例会「匹配不到任何测试」而不是报错；要跑就带 `--settings Old8Lang.Tests/performance.runsettings`。
+- **坑**：`--filter` 与 runsettings 的 `TestCaseFilter` 是 **AND** 关系。默认档下筛性能用例会「匹配不到任何测试」而不是报错；要跑性能档就显式 `--profile performance`，不要叠 `--filter`。
 
 ## 6. 测试报告
 
@@ -159,7 +158,7 @@ dotnet test Old8Lang.Tests/Old8Lang.Tests.csproj --filter "FullyQualifiedName~Te
 
 - 新增 AST 节点后只改了手写接口、忘了重跑 CodeGen，或反过来手改生成文件。
 - 只跑 `-s` 就宣称语法可用。
-- `.old8` 测试文件放错模式目录，脚本静默跳过。
+- `.old8` 测试文件放错用途目录（Parser/Backends/Conformance），不会被对应入口执行。
 - 期望失败的用例把 `error` 写在文件中间或加了其它行。
 - IL 模式少了类型注解，把「编译失败」当成语法 bug。
 - 跨后端直接调用另一种 Visitor/后端类型，破坏程序集边界。

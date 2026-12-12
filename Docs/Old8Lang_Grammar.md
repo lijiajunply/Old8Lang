@@ -1284,7 +1284,7 @@ data <- LoadData()  // 普通赋值恢复原绑定
 > - 虚拟机模式：**已支持**。此前装饰器会被静默绕过（`@twice` 包装的 `inc(10)` 返回 `11` 而非 `12`），
 >   原因有两处：包装闭包捕获不到「被装饰的函数」这个外部变量（闭包捕获分析漏掉了调用表达式里的
 >   标识符），以及按函数名调用时走了编译期确定的函数下标、绕过运行期被改写的全局绑定。
->   两者均已修复，`Old8Lang.Tests/VirtualMachine/Functions/VMDecoratorTests.cs` 覆盖了
+>   两者均已修复，`tests/Old8Lang.Tests.Backends/VirtualMachine/Functions/VMDecoratorTests.cs` 覆盖了
 >   无参/带参/多参/多层堆叠/递归/缓存/跨函数调用/序列化重载等写法。
 > - 虚拟机模式**不支持异步函数的装饰器**（`@decorator async func`），会报
 >   `VM_UNSUPPORTED_ERROR`，而不是像以前那样静默丢弃装饰器。

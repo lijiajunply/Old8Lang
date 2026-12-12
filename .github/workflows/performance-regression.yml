@@ -1,13 +1,8 @@
 name: Runtime performance regression
 
+# PR allocation smoke lives in the default gate (PerformanceSmoke runs there);
+# this workflow keeps the serial performance/stability and benchmark specials.
 on:
-  pull_request:
-    paths:
-      - 'Old8Lang.*/**'
-      - 'Old8LangLib/**'
-      - 'TestFiles/**'
-      - 'Directory.Build.props'
-      - '.github/workflows/performance-regression.yml'
   workflow_dispatch:
   schedule:
     - cron: '0 19 * * *' # 03:00 Asia/Shanghai
@@ -16,27 +11,7 @@ permissions:
   contents: read
 
 jobs:
-  smoke:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '10.0.100'
-      - run: dotnet build Old8Lang.sln -c Release
-      - name: Allocation and execution smoke gates
-        run: dotnet test Old8Lang.Tests/Old8Lang.Tests.csproj -c Release --no-build --filter 'Category=PerformanceSmoke' --logger 'trx;LogFileName=smoke.trx'
-      - name: Measurement validation
-        run: dotnet test Old8Lang.Benchmarks/Old8Lang.Benchmarks.csproj -c Release --no-build
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: performance-smoke
-          path: Old8Lang.Tests/TestResults/**/*.trx
-
   nightly:
-    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 55
     steps:
@@ -47,7 +22,7 @@ jobs:
       - run: dotnet build Old8Lang.sln -c Release
       # Run serially: no build/test competes with sampling and long-running workloads.
       - name: Lifecycle and concurrent resource regressions
-        run: dotnet test Old8Lang.Tests/Old8Lang.Tests.csproj -c Release --no-build --filter 'FullyQualifiedName~VMThreadLifecycleAndReclamationTests|FullyQualifiedName~VmLifecycleRetentionTests' --logger 'trx;LogFileName=nightly.trx'
+        run: dotnet test tests/Old8Lang.Tests.Backends/Old8Lang.Tests.Backends.csproj -c Release --no-build --filter 'FullyQualifiedName~VMThreadLifecycleAndReclamationTests|FullyQualifiedName~VmLifecycleRetentionTests' --logger 'trx;LogFileName=nightly.trx' --results-directory tests/artifacts/performance-nightly
       - name: Independent performance samples
         run: dotnet Old8Lang.Benchmarks/bin/Release/net10.0/Old8Lang.Benchmarks.dll --cross-mode-report --warmup 10 --rounds 21 --out performance-results
       - name: Concurrency scaling and latency diagnostics
@@ -60,4 +35,4 @@ jobs:
           name: performance-nightly
           path: |
             performance-results/
-            Old8Lang.Tests/TestResults/**/*.trx
+            tests/artifacts/performance-nightly/**

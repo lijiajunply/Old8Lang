@@ -1,0 +1,15 @@
+<Project>
+  <!-- 先显式导入仓库根配置：嵌套 Directory.Build.props 会阻止默认向上查找。 -->
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)..'))" />
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <LangVersion>latest</LangVersion>
+    <RunSettingsFilePath>$(MSBuildThisFileDirectory)RunSettings/default.runsettings</RunSettingsFilePath>
+    <!-- 运行产物统一归档到 tests/artifacts，不进入任一项目目录。 -->
+    <O8TestsArtifactsRoot>$(MSBuildThisFileDirectory)artifacts</O8TestsArtifactsRoot>
+  </PropertyGroup>
+</Project>

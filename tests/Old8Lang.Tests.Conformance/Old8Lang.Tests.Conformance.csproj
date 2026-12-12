@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="..\TestPackages.props" />
+
+  <PropertyGroup>
+    <RootNamespace>Old8Lang.Tests.Conformance</RootNamespace>
+    <AssemblyName>Old8Lang.Tests.Conformance</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Old8Lang.Core\Old8Lang.Core.csproj" />
+    <ProjectReference Include="..\..\Old8Lang.Syntax\Old8Lang.Syntax.csproj" />
+    <ProjectReference Include="..\..\Old8Lang.Runtime\Old8Lang.Runtime.csproj" />
+    <ProjectReference Include="..\..\Old8Lang.Interpreter\Old8Lang.Interpreter.csproj" />
+    <ProjectReference Include="..\..\Old8Lang.Compiler\Old8Lang.Compiler.csproj" />
+    <ProjectReference Include="..\..\Old8Lang.VirtualMachine\Old8Lang.VirtualMachine.csproj" />
+    <ProjectReference Include="..\..\Old8Lang.Hosting\Old8Lang.Hosting.csproj" />
+    <ProjectReference Include="..\..\Old8Lang.Modules.Official\Old8Lang.Modules.Official.csproj" />
+    <ProjectReference Include="..\..\Old8LangLib\Old8LangLib.csproj" />
+    <ProjectReference Include="..\..\Old8Lang.NetLib\Old8Lang.NetLib.csproj" />
+    <ProjectReference Include="..\..\Old8Lang.SerializationLib\Old8Lang.SerializationLib.csproj" />
+    <ProjectReference Include="..\..\Old8Lang.DatabaseLib\Old8Lang.DatabaseLib.csproj" />
+    <ProjectReference Include="..\..\Old8Lang.MachineLearningLib\Old8Lang.MachineLearningLib.csproj" />
+    <ProjectReference Include="..\Old8Lang.Tests.Shared\Old8Lang.Tests.Shared.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\Catalog\pairwise-plan.json"
+          Link="Conformance\Combinatorial\pairwise-plan.json"
+          CopyToOutputDirectory="PreserveNewest"
+          Visible="false" />
+  </ItemGroup>
+</Project>

@@ -6,14 +6,13 @@ on:
     branches:
       - master
   schedule:
-    - cron: '0 18 * * 0' # Sunday 02:00 Asia/Shanghai: full tier
+    - cron: '0 18 * * 0' # Sunday 02:00 Asia/Shanghai: three-platform full default tier
   workflow_dispatch:
     inputs:
-      tier:
-        description: 'fast = PR deterministic gate; full = fast + legacy four-level file suites'
-        type: choice
-        options: [fast, full]
-        default: fast
+      full:
+        description: 'Additional Windows/macOS default gate (Linux always runs)'
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -21,12 +20,15 @@ permissions:
 env:
   DOTNET_VERSION: '10.0.100'
   O8_CONFORMANCE_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
-  O8_CONFORMANCE_EVIDENCE_FILE: TestResults/conformance-evidence
 
 jobs:
-  conformance:
+  # Linux PR/push gate: seven-project default profile through the unified runner,
+  # then conformance contract coverage/declared-difference gates against the same
+  # run's TRX. Zero discovery, TRX failures, dangling catalog mappings, manifest
+  # drift and missing evidence fail here.
+  gate:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -35,61 +37,51 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Restore dependencies
-        run: dotnet restore Old8Lang.sln
-      - name: Build solution
-        run: dotnet build Old8Lang.sln --configuration Release --no-restore
-
-      # Fast tier (PR/push): deterministic in-process three-mode contracts plus
-      # the real-CLI shared file acceptance. The gate script turns red on zero
-      # discovery, TRX failures/skips, dangling catalog mappings, manifest drift
-      # and missing assertions. Unexpected cross-mode differences fail the
-      # xUnit suite itself, so the report never needs to re-run cases.
-      - name: Run conformance xUnit suite
+      - name: Run seven-project default gate
+        run: python tests/Tools/run_tests.py --profile default --configuration Release --gate pr --run-id "${O8_CONFORMANCE_RUN_ID}"
+      - name: Contract coverage and declared-difference gates
         run: >-
-          dotnet test Old8Lang.Tests/Old8Lang.Tests.csproj
-          --configuration Release --no-build
-          --filter 'Category=Conformance'
-          --logger "trx;LogFileName=conformance.trx"
-          --results-directory TestResults
-      - name: Run shared file contract CLI acceptance
-        working-directory: TestFiles/Conformance
-        run: ./run_conformance_tests.sh
-      - name: Coverage, unrun and declared-difference gates
-        run: >-
-          python3 Old8Lang.Tests/Conformance/Tools/conformance_report.py
-          --trx TestResults/conformance.trx
+          python tests/Tools/conformance_report.py
+          --trx "tests/artifacts/${O8_CONFORMANCE_RUN_ID}/Conformance/results.trx"
           --app Old8Lang.App/bin/Release/net10.0/Old8Lang.App.dll
           --output conformance-artifacts
           --self-test
-
-      # Full tier (weekly schedule or workflow_dispatch tier=full) adds the
-      # four legacy file suites in syntax -> interpreter -> IL -> VM order.
-      # The tag release workflow keeps its own full acceptance; this tier is
-      # for pre-release verification outside tags.
-      - name: Syntax file suite
-        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && github.event.inputs.tier == 'full')
-        working-directory: TestFiles
-        run: bash run_syntax_tests.sh
-      - name: Interpreter file suite
-        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && github.event.inputs.tier == 'full')
-        working-directory: TestFiles
-        run: bash run_interpreter_tests.sh
-      - name: IL file suite
-        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && github.event.inputs.tier == 'full')
-        working-directory: TestFiles
-        run: bash run_compiler_tests.sh
-      - name: VM file suite
-        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && github.event.inputs.tier == 'full')
-        working-directory: TestFiles
-        run: bash run_vm_tests.sh
-
       - name: Upload conformance evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: conformance-evidence
+          name: conformance-evidence-linux
           path: |
-            TestResults/**/*.trx
-            TestResults/conformance-evidence/**
+            tests/artifacts/${{ env.O8_CONFORMANCE_RUN_ID }}/**
+            TestResults/**
             conformance-artifacts/**
+
+  # Windows/macOS full default tier (weekly schedule or manual dispatch).
+  # Linux is covered by the gate job above; this job complements it.
+  full:
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && github.event.inputs.full == 'true')
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run seven-project default gate
+        shell: bash
+        run: python tests/Tools/run_tests.py --profile default --configuration Release --gate pr --run-id "${O8_CONFORMANCE_RUN_ID}-${{ matrix.os }}"
+      - name: Upload gate evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gate-evidence-${{ matrix.os }}
+          path: |
+            tests/artifacts/**
+            TestResults/**

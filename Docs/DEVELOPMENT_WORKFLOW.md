@@ -48,7 +48,7 @@ Old8Lang 一个特性要同时落进三种执行模式，所以流程必须按�
    同步更新 `Docs/Old8Lang.ebnf` 与 `Docs/Old8Lang_Grammar.md`。
 
 8. **补单元测试**
-   在 `Old8Lang.Tests` 中添加新语法的单元测试，覆盖：语法测试、解释模式、IL 模式、虚拟机模式、边界情况、异常情况。
+   在七个测试项目（`tests/Old8Lang.Tests.{Parser,Conformance,Runtime,Backends,Libraries,LanguageServer,Integration}`）中按职责添加新语法的单元测试：行为契约走 Conformance，解析细节走 Parser，后端机制走 Backends；覆盖语法、三种模式、边界与异常情况。
 
 > 第 3–6 步用到的命令、测试文件放哪个目录、`error` 标记约定，见 [TESTING_GUIDE.md](./TESTING_GUIDE.md)。
 > 每一步测试完成后都要生成测试报告，规则同上。
@@ -118,7 +118,7 @@ Visitor 四个实现与接口的关系见 [ARCHITECTURE.md §4](./ARCHITECTURE.m
   必须带上宿主目录；不要读取 `StandardLibraryRegistry`。没有宿主上下文的临时作用域使用
   `StandardLibraryCatalog.Empty`（失败关闭）。
 - 改动模块装配或作用域派生后，运行：
-  `dotnet test Old8Lang.Tests/Old8Lang.Tests.csproj --filter "FullyQualifiedName~Old8Lang.Tests.Architecture"`。
+  `dotnet test tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj --filter "FullyQualifiedName~Old8Lang.Tests.Architecture"`。
   边界约束由 `SyntaxParserBoundaryTests`、`BackendAssemblyBoundaryTests` 与
   `HostModuleIsolationTests` 固化。
 

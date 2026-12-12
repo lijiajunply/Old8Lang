@@ -1,0 +1,224 @@
+{
+  "description": "迁移中已人工核实的断言语句差异白名单；audit_migration.py 对未登记差异返回非零。",
+  "entries": [
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Performance/SmallScriptPerformanceTests.cs",
+      "method": "SmallScript_WithPerformanceMonitoring_OverheadShouldBeLessThan1Percent",
+      "missing": [
+        "Assert.True(overhead < 0.50, $\"性能监控开销 {overhead:P} 超过 50%\")"
+      ],
+      "added": [
+        "Assert.True(overhead < 0.50, $\"性能监控开销 {overhead:P} 超过 50%（无监控均值 {avgWithout:F3}ms, \" + $\"监控均值 {avgWith:F3}ms, 无监控 [{string.Join(\", \", timesWithoutMonitoring.Select(t => t.ToString(\"F3\")))}], \" + $\"监控 [{string.Join(\", \", timesWithMonitoring.Select(t => t.ToString(\"F3\")))}]）\")"
+      ],
+      "reason": "性能防抖：阈值仍为 0.50，消息补充均值与样本；批处理摊薄监控固定成本"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/BracketMatchingTests.cs",
+      "method": "ClassWithInvalidInheritanceSyntax_ReportsExpectedBrace",
+      "missing": [
+        "Assert.Throws<SyntaxError>(() => new LangInterpreter().Build(code))"
+      ],
+      "added": [
+        "Assert.Throws<SyntaxError>(() => ParserTestHost.Parse(code))"
+      ],
+      "reason": "Parser 测试改用 ParserTestHost/Tokenize 适配器，断言类型与语法预期不变"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/StructuredDocCommentTests.cs",
+      "method": "TestGoogleStyleDocComment",
+      "missing": [
+        "Assert.NotNull(funcInit.GetFuncValue())"
+      ],
+      "added": [
+        "Assert.NotNull(funcInit.Syntax)"
+      ],
+      "reason": "AST 访问器改名：GetFuncValue/Ids 等改为 Syntax/Parameters，断言对象与预期不变"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/StructuredDocCommentTests.cs",
+      "method": "TestSphinxStyleDocComment",
+      "missing": [
+        "Assert.NotNull(funcInit.GetFuncValue())"
+      ],
+      "added": [
+        "Assert.NotNull(funcInit.Syntax)"
+      ],
+      "reason": "AST 访问器改名：GetFuncValue/Ids 等改为 Syntax/Parameters，断言对象与预期不变"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/StructuredDocCommentTests.cs",
+      "method": "TestJavaDocStyleDocComment",
+      "missing": [
+        "Assert.NotNull(funcInit.GetFuncValue())"
+      ],
+      "added": [
+        "Assert.NotNull(funcInit.Syntax)"
+      ],
+      "reason": "AST 访问器改名：GetFuncValue/Ids 等改为 Syntax/Parameters，断言对象与预期不变"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/StructuredDocCommentTests.cs",
+      "method": "TestChineseStyleDocComment",
+      "missing": [
+        "Assert.NotNull(funcInit.GetFuncValue())"
+      ],
+      "added": [
+        "Assert.NotNull(funcInit.Syntax)"
+      ],
+      "reason": "AST 访问器改名：GetFuncValue/Ids 等改为 Syntax/Parameters，断言对象与预期不变"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/StructuredDocCommentTests.cs",
+      "method": "TestAsyncFunctionDocComment",
+      "missing": [
+        "Assert.NotNull(asyncFuncInit.GetAsyncFuncValue())"
+      ],
+      "added": [
+        "Assert.NotNull(asyncFuncInit.Syntax)"
+      ],
+      "reason": "AST 访问器改名：GetFuncValue/Ids 等改为 Syntax/Parameters，断言对象与预期不变"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/StructuredDocCommentTests.cs",
+      "method": "TestClassDocComment",
+      "missing": [
+        "Assert.NotNull(classInit.GetTypeTemplate())"
+      ],
+      "added": [
+        "Assert.NotNull(classInit.Syntax)"
+      ],
+      "reason": "AST 访问器改名：GetFuncValue/Ids 等改为 Syntax/Parameters，断言对象与预期不变"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/StructuredDocCommentTests.cs",
+      "method": "TestFunctionWithoutDocComment",
+      "missing": [
+        "Assert.NotNull(funcInit.GetFuncValue())"
+      ],
+      "added": [
+        "Assert.NotNull(funcInit.Syntax)"
+      ],
+      "reason": "AST 访问器改名：GetFuncValue/Ids 等改为 Syntax/Parameters，断言对象与预期不变"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/StructuredDocCommentTests.cs",
+      "method": "TestDefaultStyleDocComment",
+      "missing": [
+        "Assert.NotNull(funcInit.GetFuncValue())"
+      ],
+      "added": [
+        "Assert.NotNull(funcInit.Syntax)"
+      ],
+      "reason": "AST 访问器改名：GetFuncValue/Ids 等改为 Syntax/Parameters，断言对象与预期不变"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Advanced/StringTemplateTests.cs",
+      "method": "ParseProgram_StringTemplateNestedQuotes_ThrowsSyntaxErrorInsteadOfHanging",
+      "missing": [
+        "Assert.ThrowsAny<SyntaxError>(() => new LangInterpreter().Build(code))"
+      ],
+      "added": [
+        "Assert.ThrowsAny<SyntaxError>(() => ParserTestHost.Parse(code))"
+      ],
+      "reason": "Parser 测试改用 ParserTestHost/Tokenize 适配器，断言类型与语法预期不变"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Classes/ClassBlockEofTests.cs",
+      "method": "UnclosedClassWithField_ThrowsSyntaxError",
+      "missing": [
+        "Assert.ThrowsAny<Exception>(() => interpreter.Build(\"class A {\\n public x:int <- 0\"))"
+      ],
+      "added": [
+        "Assert.ThrowsAny<Exception>(() => ParserTestHost.Parse(\"class A {\\n public x:int <- 0\"))"
+      ],
+      "reason": "Parser 测试改用 ParserTestHost/Tokenize 适配器，断言类型与语法预期不变"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Classes/FuncLessMethodReturnTypeTests.cs",
+      "method": "Declaration_ArrowWithoutFuncKeyword_ReturnTypeIsRecorded",
+      "missing": [
+        "Assert.Equal(\"int\", Assert.IsType<Old8Lang.AST.Expression.LangId>(func.GetFuncValue().Id).AssumptionType)",
+        "Assert.IsType<Old8Lang.AST.Expression.LangId>(func.GetFuncValue().Id)"
+      ],
+      "added": [
+        "Assert.Equal(\"int\", Assert.IsType<Old8Lang.AST.Expression.LangId>(func.Syntax.Id).AssumptionType)",
+        "Assert.IsType<Old8Lang.AST.Expression.LangId>(func.Syntax.Id)"
+      ],
+      "reason": "AST 访问器改名：GetFuncValue/Ids 等改为 Syntax/Parameters，断言对象与预期不变"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Classes/FuncLessMethodReturnTypeTests.cs",
+      "method": "Declaration_ArrowWithFuncKeyword_ReturnTypeIsRecorded",
+      "missing": [
+        "Assert.Equal(\"int\", Assert.IsType<Old8Lang.AST.Expression.LangId>(func.GetFuncValue().Id).AssumptionType)",
+        "Assert.IsType<Old8Lang.AST.Expression.LangId>(func.GetFuncValue().Id)"
+      ],
+      "added": [
+        "Assert.Equal(\"int\", Assert.IsType<Old8Lang.AST.Expression.LangId>(func.Syntax.Id).AssumptionType)",
+        "Assert.IsType<Old8Lang.AST.Expression.LangId>(func.Syntax.Id)"
+      ],
+      "reason": "AST 访问器改名：GetFuncValue/Ids 等改为 Syntax/Parameters，断言对象与预期不变"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Statement/DeclarationStatementTests.cs",
+      "method": "ParseProgram_InvalidStringTreeMissingRightBrace_ThrowsSyntaxError",
+      "missing": [
+        "Assert.ThrowsAny<SyntaxError>(() => { var tokens = LangInterpreter.Tokenize(code); var parser = new Old8Lang.LangParser.LangParser(tokens, code); return parser.ParseProgram(); })"
+      ],
+      "added": [
+        "Assert.ThrowsAny<SyntaxError>(() => { var tokens = ParserTestHost.Tokenize(code); var parser = new Old8Lang.LangParser.LangParser(tokens, code); return parser.ParseProgram(); })"
+      ],
+      "reason": "Parser 测试改用 ParserTestHost/Tokenize 适配器，断言类型与语法预期不变"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Functions/ParamsTests.cs",
+      "method": "TestBasicParamsSyntax",
+      "missing": [
+        "Assert.IsType<List<Old8Lang.AST.Expression.LangId>>(funcInit.GetFuncValue().Ids)"
+      ],
+      "added": [
+        "Assert.IsType<List<Old8Lang.AST.Expression.LangId>>(funcInit.Syntax.Parameters)"
+      ],
+      "reason": "AST 访问器改名：GetFuncValue/Ids 等改为 Syntax/Parameters，断言对象与预期不变"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Functions/ParamsTests.cs",
+      "method": "TestParamsWithRegularParameters",
+      "missing": [
+        "Assert.IsType<List<Old8Lang.AST.Expression.LangId>>(funcInit.GetFuncValue().Ids)"
+      ],
+      "added": [
+        "Assert.IsType<List<Old8Lang.AST.Expression.LangId>>(funcInit.Syntax.Parameters)"
+      ],
+      "reason": "AST 访问器改名：GetFuncValue/Ids 等改为 Syntax/Parameters，断言对象与预期不变"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Functions/ParamsTests.cs",
+      "method": "TestParamsWithDifferentArrayTypes",
+      "missing": [
+        "Assert.IsType<List<Old8Lang.AST.Expression.LangId>>(funcInit1.GetFuncValue().Ids)",
+        "Assert.IsType<List<Old8Lang.AST.Expression.LangId>>(funcInit2.GetFuncValue().Ids)",
+        "Assert.Single(Assert.IsType<List<Old8Lang.AST.Expression.LangId>>(funcInit1.GetFuncValue().Ids))",
+        "Assert.Single(Assert.IsType<List<Old8Lang.AST.Expression.LangId>>(funcInit2.GetFuncValue().Ids))"
+      ],
+      "added": [
+        "Assert.IsType<List<Old8Lang.AST.Expression.LangId>>(funcInit1.Syntax.Parameters)",
+        "Assert.IsType<List<Old8Lang.AST.Expression.LangId>>(funcInit2.Syntax.Parameters)",
+        "Assert.Single(Assert.IsType<List<Old8Lang.AST.Expression.LangId>>(funcInit1.Syntax.Parameters))",
+        "Assert.Single(Assert.IsType<List<Old8Lang.AST.Expression.LangId>>(funcInit2.Syntax.Parameters))"
+      ],
+      "reason": "AST 访问器改名：GetFuncValue/Ids 等改为 Syntax/Parameters，断言对象与预期不变"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Error/ExceptionCreationTests.cs",
+      "method": "Old8Exception_CurrentSourceContextProvider_CanBeSetAndGet",
+      "missing": [
+        "Assert.Equal(interpreter, result)"
+      ],
+      "added": [
+        "Assert.Equal(provider, result)"
+      ],
+      "reason": "测试桩替换：LangInterpreter 改为 StubSourceContextProvider，仍验证 get/set 行为"
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "seed": 20261212,
+  "caseCount": 48,
+  "properties": [
+    {
+      "id": "PROP-INT-BINARY",
+      "shape": "binary-arith",
+      "expectation": "独立预期：按 C# long 计算 + - * % 的结果并与三模式 PrintLine 输出逐字比对",
+      "dimensions": {
+        "operator": ["+", "-", "*", "%"],
+        "operands": "-500..500"
+      }
+    },
+    {
+      "id": "PROP-INT-COMPARE",
+      "shape": "comparison-chain",
+      "expectation": "独立预期：C# 比较结果为真时 if 语句输出 1，否则输出 0",
+      "dimensions": {
+        "operator": ["<", "<=", ">", ">=", "==", "!="],
+        "operands": "-500..500"
+      }
+    },
+    {
+      "id": "PROP-STR-CONCAT",
+      "shape": "string-concat-length",
+      "expectation": "语义性质：字符串拼接后长度可加，s.Length() 等于两段生成长度之和",
+      "dimensions": {
+        "leftLength": "0..20",
+        "rightLength": "0..20"
+      }
+    }
+  ],
+  "constraints": [
+    "% 的左、右操作数取非负值且右操作数非零",
+    "算术与比较操作数限制在 [-500,500]，避免依赖溢出语义",
+    "字符串长度限制在 [0,20]，只使用 a/b 两种字符"
+  ],
+  "shrink": {
+    "strategy": "coordinate-binary-search",
+    "assumption": "按坐标单调性缩小：在保持反例成立的前提下向 0 二分，再逐坐标验证无法再减 1",
+    "maxRoundsPerCoordinate": 32,
+    "evidence": "Artifacts/property-failures/<caseId>.md 与同名 .old8"
+  }
+}

@@ -19,7 +19,7 @@
 
 2026-11 的架构迁移只调整 C# 程序集与宿主组合方式（语法/后端/宿主拆分、模块目录隔离），
 不改变本矩阵中任何语言可见行为；三种模式的执行结果仍以本表为准。宿主模块目录的 C# API
-边界由 `Old8Lang.Tests/Architecture/HostModuleIsolationTests.cs` 固化。
+边界由 `tests/Old8Lang.Tests.Integration/Architecture/HostModuleIsolationTests.cs` 固化。
 
 ## 图例
 
@@ -123,7 +123,7 @@
   - 未定义变量/成员在 IL 下为**编译期报错**（保留静态拼写与成员检查，解释器/VM 为运行期报错）。
   - IL 的 `int` 固定映射 CLR 32 位 `unchecked Int32`（`2147483647 + 2147483646` 回绕为 `-3`；超过 32 位范围请使用 `double` 字面量），解释器与 VM 溢出时提升为 `double`。
 - **并发与运行时稳定性**：并发全局函数全部 `int` 实参补齐 `ConcurrencyIlHelpers.EmitLoadIntArgument` 拆箱与 `ChannelTryReceive` 结果展开；`Old8Exception` 异步调用栈改为不可变持久化链表避免多线程/并发任务共享可变 `List`；`PythonProvider` 初始化后调用 `BeginAllowThreads()` 消除多线程测试宿主 GIL 死锁；`RuntimeGlobals` 改用 `ConcurrentDictionary`。
-- **全量验证基线（2026-11-28）**：默认档 **7,256 通过 / 0 失败 / 26 跳过**（47s，无挂起）；Architecture **73/73**；性能档 `SpawnTests` **13/13**；`run_syntax_tests.sh` **89/89**；`run_vm_tests.sh` **79/79**（以上为当时基线，同日后续又有用例与修复增补，最新数据见「测试覆盖情况」）。报告见 `archive/2026-11-28-测试与工程问题清理/test.md`。
+- **全量验证基线（2026-11-28）**：默认档 **7,256 通过 / 0 失败 / 26 跳过**（47s，无挂起）；Architecture **73/73**；性能档 `SpawnTests` **13/13**；`run_syntax_tests.sh` **89/89**；`run_vm_tests.sh` **79/79**（以上为当时基线，同日后续又有用例与修复增补，最新数据见「测试覆盖情况」；旧脚本已于 2026-12-12 退役，当前入口见 [TESTING_GUIDE §1](./TESTING_GUIDE.md#1-七个测试项目)）。报告见 `archive/2026-11-28-测试与工程问题清理/test.md`。
 
 ### 2026-11-15（IL 缺陷修复轮次复核）
 
@@ -394,7 +394,7 @@
 | 特性 | 解释器 | IL | 虚拟机 | 备注 |
 |------|--------|-----|--------|------|
 | LINQ 查询 | ✅ | ✅ | ✅ | |
-| 断言 API（`Assert`） | ✅ | ✅ | ✅ | 24 个断言方法三模式全齐，失败统一抛 `AssertionError`，语言层 `try/catch` 在三模式均可捕获 |
+| 断言 API（`Assert`） | ✅ | ✅ | ✅ | 24 个静态方法（`Assert.Equal` 等）三模式可用，失败均可被 `try/catch` 捕获；解释器/虚拟机的捕获值为 `AssertionError`，IL 为 `ExceptionWrapper`（内部 `AssertionError`）。全局 `Assert(actual, expected)` 是另一个 API，仅解释器执行检查，IL/VM 不检查并返回 `true`。 |
 | 字节码序列化 | ❌ | ❌ | ✅ | `BytecodeFile` / `ConstantPool`；`-compile` 产出、`-execute` 载入，有 CLI 与测试覆盖 |
 | 调试器 | ✅ | ❌ | ✅ | 解释器侧提供 `debug-start <文件>` 交互调试；虚拟机侧自 2026-11-27 起提供 `Old8Lang.App --dap`（`VmDapServer`）标准 DAP 调试与 VS Code 集成 |
 | 性能分析器 | ✅ | ✅ | ✅ | 解释器侧 `ProfilerManager`（`profile start/stop`）；IL 用 `-il --perf`（`IlFunctionProfiler`，含函数耗时与分配）；VM 用 `-vm --profile` / `--perf`（`VMProfiler`） |
@@ -590,16 +590,29 @@
 
 ## 测试覆盖情况
 
+当前口径（2026-12-12 测试职责收敛后）：七个 xUnit 项目由统一入口执行，旧单项目与四模式文件 runner 已退役。
+逐项目结果、失败项与门禁记录见
+[测试报告](../changes/2026-12-08-测试职责收敛与去重方案/test.md)。
+
+| 套件 | 运行方式 |
+|------|----------|
+| 七项目默认档 | `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr` |
+| 程序集边界 | `tests/Old8Lang.Tests.Integration/Architecture/`（含在默认档内） |
+| 性能档 | `python3 tests/Tools/run_tests.py --profile performance --gate strict` |
+| 共享文件契约 | `tests/Old8Lang.Tests.Conformance/FileBridge/`（默认档内，manifest 为唯一期望） |
+
+历史基线（2026-11-28，旧项目/旧脚本口径，保留供追溯）：
+
 | 套件 | 2026-11-28 实测结果 | 说明 |
 |------|--------------------|------|
 | `Old8Lang.Tests` 全量默认档 | **7,423 通过 / 0 失败 / 3 跳过**（总计 7,426，耗时 52 s） | 覆盖解释器、IL、VM、Parser、LSP 与 Architecture，无挂起 |
 | `Old8Lang.Tests.Architecture` | **73 通过 / 0 失败 / 0 跳过** | 程序集边界、宿主模块隔离与语法节点规范 |
-| `IlAsyncGeneratorStreamTests`（`performance.runsettings` 性能档） | **1 通过 / 0 失败 / 0 跳过**（248 ms） | 1,000 挂起流 + 300 并发编译期异步生成器无线程池阻塞 |
-| `SpawnTests`（`performance.runsettings` 性能档） | **13 通过 / 0 失败 / 0 跳过** | 含线程 `Sleep` 的并发用例分档隔离 |
-| `TestFiles/run_syntax_tests.sh` | **90 通过 / 0 失败** | 全部语法正反例 |
-| `TestFiles/run_interpreter_tests.sh` | **188 通过 / 0 失败** | 全部解释器脚本用例 |
-| `TestFiles/run_compiler_tests.sh` | **155 通过 / 0 失败** | 全部 IL 编译器脚本用例 |
-| `TestFiles/run_vm_tests.sh` | **80 通过 / 0 失败** | 全部 VM 与字节码脚本用例 |
+| `IlAsyncGeneratorStreamTests`（性能档） | **1 通过 / 0 失败 / 0 跳过**（248 ms） | 1,000 挂起流 + 300 并发编译期异步生成器无线程池阻塞 |
+| `SpawnTests`（性能档） | **13 通过 / 0 失败 / 0 跳过** | 含线程 `Sleep` 的并发用例分档隔离 |
+| `TestFiles/run_syntax_tests.sh` | **90 通过 / 0 失败** | 旧语法文件 runner（已退役） |
+| `TestFiles/run_interpreter_tests.sh` | **188 通过 / 0 失败** | 旧解释器文件 runner（已退役） |
+| `TestFiles/run_compiler_tests.sh` | **155 通过 / 0 失败** | 旧 IL 文件 runner（已退役） |
+| `TestFiles/run_vm_tests.sh` | **80 通过 / 0 失败** | 旧 VM 文件 runner（已退役） |
 
 测试覆盖待复核事项见 [统一待办清单](../changes/Todo.md)。
 

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RunSettings>
+  <RunConfiguration>
+    <!-- 环境专项：只运行显式声明 EnvironmentRequired 的契约；缺依赖必须失败而不是静默通过。 -->
+    <TestCaseFilter>Category=EnvironmentRequired</TestCaseFilter>
+    <CollectSourceInformation>false</CollectSourceInformation>
+  </RunConfiguration>
+</RunSettings>

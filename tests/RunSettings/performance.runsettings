@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RunSettings>
+  <RunConfiguration>
+    <!-- 性能档：独占运行 Performance 与 PerformanceSmoke，不与默认过滤叠加。 -->
+    <TestCaseFilter>(Category=Performance)|(Category=PerformanceSmoke)</TestCaseFilter>
+    <CollectSourceInformation>false</CollectSourceInformation>
+  </RunConfiguration>
+</RunSettings>

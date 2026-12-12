@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "services": {
+    "loopback": {"profile": "default", "platforms": ["darwin", "linux", "windows"], "requires": [], "probe": "tcp-http-ws-loopback"},
+    "sqlite": {"profile": "default", "platforms": ["darwin", "linux", "windows"], "requires": [], "probe": "sqlite-init"},
+    "jint": {"profile": "default", "platforms": ["darwin", "linux", "windows"], "requires": [], "probe": "managed-js"},
+    "mqtt": {"profile": "environment", "platforms": ["darwin", "linux", "windows"], "requires": ["docker-compose"], "probe": "mqtt-connect", "composeService": "mqtt", "hostPort": 18830},
+    "mysql": {"profile": "environment", "platforms": ["darwin", "linux", "windows"], "requires": ["docker-compose"], "probe": "mysql-select", "composeService": "mysql", "hostPort": 13306},
+    "postgres": {"profile": "environment", "platforms": ["darwin", "linux", "windows"], "requires": ["docker-compose"], "probe": "postgres-select", "composeService": "postgres", "hostPort": 15432},
+    "python": {"profile": "environment", "platforms": ["darwin", "linux", "windows"], "requires": ["pythonnet"], "probe": "python-init"},
+    "native": {"profile": "extended", "platforms": ["darwin", "linux"], "requires": ["cc"], "probe": "native-load"},
+    "console": {"profile": "extended", "platforms": ["darwin", "linux"], "requires": ["tty"], "probe": "tty-interactive"}
+  }
+}

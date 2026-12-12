@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "projects": [
+    {
+      "name": "Parser",
+      "path": "tests/Old8Lang.Tests.Parser/Old8Lang.Tests.Parser.csproj",
+      "isTest": true
+    },
+    {
+      "name": "Conformance",
+      "path": "tests/Old8Lang.Tests.Conformance/Old8Lang.Tests.Conformance.csproj",
+      "isTest": true
+    },
+    {
+      "name": "Runtime",
+      "path": "tests/Old8Lang.Tests.Runtime/Old8Lang.Tests.Runtime.csproj",
+      "isTest": true
+    },
+    {
+      "name": "Backends",
+      "path": "tests/Old8Lang.Tests.Backends/Old8Lang.Tests.Backends.csproj",
+      "isTest": true
+    },
+    {
+      "name": "Libraries",
+      "path": "tests/Old8Lang.Tests.Libraries/Old8Lang.Tests.Libraries.csproj",
+      "isTest": true
+    },
+    {
+      "name": "LanguageServer",
+      "path": "tests/Old8Lang.Tests.LanguageServer/Old8Lang.Tests.LanguageServer.csproj",
+      "isTest": true
+    },
+    {
+      "name": "Integration",
+      "path": "tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj",
+      "isTest": true
+    },
+    {
+      "name": "Shared",
+      "path": "tests/Old8Lang.Tests.Shared/Old8Lang.Tests.Shared.csproj",
+      "isTest": false
+    }
+  ],
+  "requiredPaths": [
+    "Old8Lang.sln",
+    "tests/Directory.Build.props",
+    "tests/Directory.Build.targets",
+    "tests/TestPackages.props",
+    "tests/TestFiles/resource-index.json",
+    "tests/RunSettings/default.runsettings",
+    "tests/RunSettings/environment.runsettings",
+    "tests/RunSettings/performance.runsettings",
+    "tests/RunSettings/extended.runsettings",
+    "tests/Catalog/migration-map.json",
+    "tests/Catalog/known-defects.json",
+    "tests/Catalog/test-projects.json",
+    "tests/Catalog/environment-contracts.json",
+    "tests/Tools/run_tests.py",
+    "tests/Catalog/scenario-catalog.json",
+    "tests/Catalog/properties-plan.json",
+    "tests/Catalog/pairwise-plan.json",
+    "tests/Tools/update_scenario_catalog.py",
+    "tests/Tools/check_layout.py",
+    "tests/Tools/reconcile_results.py",
+    "tests/Tools/conformance_report.py"
+  ],
+  "forbiddenPaths": [
+    "Old8Lang.Tests",
+    "TestFiles/run_syntax_tests.sh",
+    "TestFiles/run_interpreter_tests.sh",
+    "TestFiles/run_compiler_tests.sh",
+    "TestFiles/run_vm_tests.sh",
+    "TestFiles/SyntaxTests",
+    "TestFiles/InterpreterTests",
+    "TestFiles/CompilerTests",
+    "TestFiles/VirtualMachine",
+    "TestFiles/Conformance"
+  ],
+  "testFileGroups": [
+    "Conformance",
+    "Parser",
+    "Backends",
+    "Libraries",
+    "Integration",
+    "Manual",
+    "Performance",
+    "Scripts"
+  ]
+}

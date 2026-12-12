@@ -412,14 +412,14 @@ dotnet run --project Old8Lang.App -- debug-start mycode.old8
 
 **A**:
 ```bash
-# 运行所有单元测试
-dotnet test Old8Lang.Tests/Old8Lang.Tests.csproj
+# 七个测试项目统一入口（默认档，PR 门禁）
+python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr
 
-# 运行 .old8 用例（脚本在 TestFiles/ 下，需先进入该目录）
-cd TestFiles
-./run_syntax_tests.sh
-./run_interpreter_tests.sh
-./run_compiler_tests.sh
+# 单项目诊断
+dotnet test tests/Old8Lang.Tests.Parser/Old8Lang.Tests.Parser.csproj
+
+# 单个 .old8 用例
+dotnet run --project Old8Lang.App -- -f tests/TestFiles/Backends/Interpreter/<case>.old8
 ```
 
 ### Q: 如何提交 Bug 或功能请求?
@@ -519,7 +519,7 @@ jsonStr <- JsonSerialize(data)
    - [API_REFERENCE.md](API_REFERENCE.md) - API 文档
    - [PERFORMANCE_GUIDE.md](PERFORMANCE_GUIDE.md) - 性能优化
 
-2. **查看示例代码**: `TestFiles/` 目录包含大量示例
+2. **查看示例代码**: `tests/TestFiles/` 目录包含大量示例
 
 3. **提交 Issue**: 在 GitHub 上提问
 

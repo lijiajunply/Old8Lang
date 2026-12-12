@@ -18,7 +18,7 @@ namespace Old8Lang;
 /// <para>
 /// 也就是说「列号已经是从 0 开始的偏移量」是唯一正确的读法；曾经有若干处理器
 /// （折叠、语义高亮、诊断、作用域分析）误以为列号 1 起始而多做了一次 <c>- 1</c>，
-/// 造成整体左偏一列。<c>Old8Lang.Tests/LanguageServer/PositionBasisTests.cs</c>
+/// 造成整体左偏一列。<c>tests/Old8Lang.Tests.LanguageServer/PositionBasisTests.cs</c>
 /// 逐条钉住了这些出口的列号，改动列基准前请先看那里的约定说明。
 /// </para>
 /// </remarks>

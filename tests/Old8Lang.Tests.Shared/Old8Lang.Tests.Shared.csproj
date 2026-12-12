@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Old8Lang.Tests.Shared</RootNamespace>
+    <AssemblyName>Old8Lang.Tests.Shared</AssemblyName>
+    <!-- 普通工具库：不导入 TestPackages.props，不承载可发现测试。 -->
+  </PropertyGroup>
+</Project>

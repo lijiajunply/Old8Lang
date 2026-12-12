@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "projects": [
+    {"name": "Parser", "path": "tests/Old8Lang.Tests.Parser/Old8Lang.Tests.Parser.csproj", "isTest": true, "responsibility": "词法、预处理、语法与 AST 诊断"},
+    {"name": "Conformance", "path": "tests/Old8Lang.Tests.Conformance/Old8Lang.Tests.Conformance.csproj", "isTest": true, "responsibility": "三模式共享契约、Api 语言绑定、组合与文件桥接"},
+    {"name": "Runtime", "path": "tests/Old8Lang.Tests.Runtime/Old8Lang.Tests.Runtime.csproj", "isTest": true, "responsibility": "运行时值、类型系统、分派、诊断与并发机制"},
+    {"name": "Backends", "path": "tests/Old8Lang.Tests.Backends/Old8Lang.Tests.Backends.csproj", "isTest": true, "responsibility": "解释、IL、字节码后端的专属机制与现场验证"},
+    {"name": "Libraries", "path": "tests/Old8Lang.Tests.Libraries/Old8Lang.Tests.Libraries.csproj", "isTest": true, "responsibility": "库的直接 C# 能力"},
+    {"name": "LanguageServer", "path": "tests/Old8Lang.Tests.LanguageServer/Old8Lang.Tests.LanguageServer.csproj", "isTest": true, "responsibility": "LSP 协议端到端与文档状态"},
+    {"name": "Integration", "path": "tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj", "isTest": true, "responsibility": "CLI、项目系统、程序集边界与测试工具自测"},
+    {"name": "Shared", "path": "tests/Old8Lang.Tests.Shared/Old8Lang.Tests.Shared.csproj", "isTest": false, "responsibility": "非测试工具库"}
+  ],
+  "profiles": {
+    "default": "tests/RunSettings/default.runsettings",
+    "environment": "tests/RunSettings/environment.runsettings",
+    "performance": "tests/RunSettings/performance.runsettings",
+    "extended": "tests/RunSettings/extended.runsettings"
+  }
+}

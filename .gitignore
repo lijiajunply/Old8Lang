@@ -16,6 +16,12 @@ Old8Lang.Tests/OldLib/temp/
 
 # 包夹具的 DLL 由 TestFiles/TestProjects/prepare-dlls.sh 从构建产物生成
 TestFiles/TestProjects/*/packages/OldLib/dll/*.dll
+tests/TestFiles/Integration/Projects/*/packages/OldLib/dll/
+
+# 测试运行产物只保留在本地
+/tests/artifacts/
+/artifacts/
+__pycache__/
 
 nul
 

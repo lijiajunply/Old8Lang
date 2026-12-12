@@ -836,3 +836,10 @@ EOF
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-FN 扩展方法族探针。
   - **现象**：`extension string { func ToStr() -> string { return "ext" } }` 后 `"x".ToStr()` 三模式均返回 `ext`；`Docs/Old8Lang_Grammar.md` §5.6 规定「扩展方法的优先级低于类型本身定义的方法」。该覆写还注册进全局 `InstanceMethodRegistry`，进程内会污染后续用例（实测导致 35 个历史用例失败），因此 `SYN-FN-006:method_resolution_precedence` 维度排除，未纳入默认套件。
   - **待办**：调用点解析先匹配类型原生方法，再回退扩展方法；同时为注册表提供按用例回收扩展的能力，恢复该维度覆盖。
+
+## 测试职责收敛验收中发现的文档缺口（2026-12-12）
+
+- [ ] **入口索引存在失效链接**
+  - **来源**：`changes/2026-12-08-测试职责收敛与去重方案/` 收尾链接校验。
+  - **现象**：`AGENTS.md` 指向的 `Docs/ROADMAP.md` 不存在；`Docs/README.md` 指向的 `changes/2026-12-07-Todo确定性缺口修复方案/spec.md` 在 `changes/` 与 `archive/` 下均找不到。
+  - **待办**：补回 ROADMAP 或移除索引项；确认该 Todo 缺口方案的去向并修正链接。

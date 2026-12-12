@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RunSettings>
+  <RunConfiguration>
+    <!-- 扩展组合档：在默认确定性集合之上扩大组合/性质预算，不替代默认档。 -->
+    <TestCaseFilter>(Category!=EnvironmentRequired)</TestCaseFilter>
+    <CollectSourceInformation>false</CollectSourceInformation>
+  </RunConfiguration>
+</RunSettings>

@@ -165,7 +165,7 @@ dotnet build -c Release
 3. 运行测试（可选）：
 ```bash
 cd ..   # 回到仓库根
-dotnet test Old8Lang.Tests/Old8Lang.Tests.csproj --filter "FullyQualifiedName~LanguageServer"
+dotnet test tests/Old8Lang.Tests.LanguageServer/Old8Lang.Tests.LanguageServer.csproj --filter "FullyQualifiedName~LanguageServer"
 ```
 
 4. 发布独立可执行文件：
@@ -451,7 +451,7 @@ IL 模式基于 `DynamicMethod`，没有 PDB，因此采用运行时位置标记
 old8lang debug-start <文件路径>
 
 # 示例
-old8lang debug-start TestFiles/ManualTests/Debugger/test_breakpoints.old8
+old8lang debug-start tests/TestFiles/Manual/Debugger/test_breakpoints.old8
 ```
 
 #### 断点管理
@@ -565,9 +565,9 @@ old8lang debug-watch list
 
 调试器包含以下测试文件：
 
-- `TestFiles/ManualTests/Debugger/test_breakpoints.old8` - 断点功能测试
-- `TestFiles/ManualTests/Debugger/test_variables.old8` - 变量监视测试
-- `TestFiles/ManualTests/Debugger/test_callstack.old8` - 调用栈测试
+- `tests/TestFiles/Manual/Debugger/test_breakpoints.old8` - 断点功能测试
+- `tests/TestFiles/Manual/Debugger/test_variables.old8` - 变量监视测试
+- `tests/TestFiles/Manual/Debugger/test_callstack.old8` - 调用栈测试
 
 #### 运行测试
 
@@ -576,10 +576,11 @@ old8lang debug-watch list
 dotnet build
 
 # 运行调试器单元测试
-dotnet test Old8Lang.Tests --filter "Debugger"
+dotnet test tests/Old8Lang.Tests.Backends/Old8Lang.Tests.Backends.csproj --filter "FullyQualifiedName~Diagnostics"
+```
 
 # 测试调试功能
-old8lang debug-start TestFiles/ManualTests/Debugger/test_breakpoints.old8
+old8lang debug-start tests/TestFiles/Manual/Debugger/test_breakpoints.old8
 ```
 
 ### 架构说明

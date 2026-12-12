@@ -94,7 +94,7 @@ MigrationId
 |---|---|
 | `Old8Lang.Tests/Conformance/Tools/conformance_report.py` | 将清单校验、TRX/证据对账、已知差异及反例自检逐功能映射到 `reconcile_results.py`/`check_layout.py`，相同正反例新旧双跑 |
 | `TestFiles/Conformance/run_conformance_tests.py` 与 `.sh` | 阶段识别、退出码、stdout、文件副作用及 CLI 验收迁入 FileBridge/Integration 的入口；保留 `stage-vectors.json` 双端验证，不让 CLI 子集丢失原有观察 |
-| `changes/2026-12-08-测试体系重构方案/update-scenario-catalog.py` | 盘点其生成输入、输出和版本绑定；迁为可复现清单工具或明确保留旧工具的调用路径，直到替代物通过同输入逐条对照，禁止自动删除已有 change 产物 |
+| `changes/2026-12-08-测试体系重构方案/update-scenario-catalog.py` | 已迁为 `tests/Tools/update_scenario_catalog.py`：输入 `tests/Catalog/{syntax,api}-catalog.json` 与本轮 inventory，输出 `tests/Catalog/scenario-catalog.json`；用同一 inventory 重生成，除新增 48 个生成用例外与旧清单逐条一致 |
 | `TestFiles/TestProjects/prepare-dlls.sh` | 记录测试程序集构建、DLL 复制及包布局，保留可重复的离线项目夹具与运行验证 |
 
 P0 对 `TestFiles/Scripts/`、`TestProjects/`、`ManualTests/`、`Performance/`、`Library/` 的每个静态文件及 `.o8c`/DLL/脚本单列 owner、入口/资源角色、引用、目标及必要性；没有证据不能因候选目标目录仅列示例就删除。对 `Old8Lang.Tests/Performance/LazyPipelineEvidenceTests.cs`、`Error/`、Conformance/Pilot 和 Benchmarks/Tests 等候选来源尤其逐断言核查。

@@ -20,11 +20,12 @@ Old8Lang 有三种运行模式，新特性必须三种都支持：
 3. 注释用 `//`，不是 `#`。
 4. 用 `PrintLine` 打印结果，方便查看。
 5. 期望失败的用例，在**文件最后一行**写 `error`。
-6. 按测试类型放到对应目录：
-   - IL 模式测试 → `TestFiles/CompilerTests`
-   - 解释模式测试 → `TestFiles/InterpreterTests`
-   - 语法测试 → `TestFiles/SyntaxTests`
-   - 虚拟机模式测试 → `TestFiles/VirtualMachine`
+6. 按测试类型放到 `tests/TestFiles/` 对应目录：
+   - IL 模式测试 → `tests/TestFiles/Backends/Compiler`
+   - 解释模式测试 → `tests/TestFiles/Backends/Interpreter`
+   - 语法测试 → `tests/TestFiles/Parser/Syntax`
+   - 虚拟机模式测试 → `tests/TestFiles/Backends/VirtualMachine`
+   - 三模式共享契约 → `tests/TestFiles/Conformance`（需登记 manifest.json）
 7. 发现不再使用的测试用 `.old8` 文件，及时删除。
 8. 测试中发现与本次测试内容无关的其他错误，记录下来留到 `changes/Todo.md`，不要顺手改。
 
@@ -41,7 +42,7 @@ Old8Lang 有三种运行模式，新特性必须三种都支持：
 3. 做**IL 模式测试**，确保新语法在 IL 模式下正常运行。
 4. 做**虚拟机模式测试**，确保新语法在虚拟机模式下正常运行。
 5. 更新 `Old8Lang.ebnf` 和 `Old8Lang_Grammar.md` 中的语法规则。
-6. 在 `Old8Lang.Tests` 项目中添加新语法的单元测试，覆盖语法、解释模式、IL 模式、虚拟机模式、边界测试、异常测试等。
+6. 在七个测试项目中按职责添加新语法的单元测试（Conformance 行为契约、Parser 解析细节、Backends 后端机制），覆盖语法、解释模式、IL 模式、虚拟机模式、边界测试、异常测试等。
 
 完整流程（含 AST 节点与错误处理规范）详见 `Docs/DEVELOPMENT_WORKFLOW.md`。
 

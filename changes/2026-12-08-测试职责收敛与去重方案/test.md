@@ -2,7 +2,147 @@
 
 ## 当前结论
 
-当前只编写和核对规划文档，未执行测试重构、产品测试或 CI。用户已接受方案方向，不能将规划文件数量理解为已发现或已通过的测试数量。
+2026-12-12：测试体系重构已实施。七个 xUnit 项目 + 非测试 `Old8Lang.Tests.Shared` + 测量型
+`Old8Lang.Benchmarks` 已就位；`tests/TestFiles` 统一布局、`resource-index.json` 与布局校验生效；
+统一入口 `tests/Tools/run_tests.py` 支持 default/environment/performance/extended 四档与 pr/strict
+门禁及 0/1/2/3 退出码；Conformance 清单、证据与契约报告自检接入；三条 CI 工作流改用统一入口；
+AGENTS/Docs/技能/规则同步到新布局；API 目录 104 条文档/注册差异已全部裁决
+（`discrepancies` 为 `[]`、`discrepancyCount` 0，详见「API 目录差异裁决」）。
+
+本机默认档门禁通过（详见下方「实施验证」）：七项目执行 8,495 项，**8,492 通过 / 0 失败 /
+3 跳过**，退出码 0，计划—TRX—summary 对账通过；同一命令在本地 Linux 容器中同样通过
+（8,495 项 / 8,492 通过 / 3 跳过，runId `20261212T053236Z-b686c872`）。严格正确性档
+（`--gate strict`）同数通过、0 已知失败，产品正确性结论与 PR 档一致。
+环境档已实现并在本机对 loopback/sqlite/jint/python/native/console 六项服务实测通过；
+容器档（MQTT/MySQL/Postgres）已用 Docker Compose 实跑 10/10 严格通过；性能整档 214/214 通过
+并对账通过；Directed/Pairwise/Properties 三层与性质缩小工件已就位；48 个固定种子生成用例已登记进
+inventory 与场景清单（`executableCases=437`），其 144 条模式证据纳入契约对账。
+`migration-map.json` 的 742 条目标路径已全部落到实际文件，`audit_migration.py` 以 HEAD 旧源指纹
+逐条核验：659 个文件字节相同、83 个有差异（含本 change 新增的用例文件、自检扩充与跨平台运行适配）、
+无缺失目标/方法/指纹；逐方法断言令牌 0 丢失，19 条断言语句差异已登记在
+`tests/Catalog/assertion-changes.json` 并核实为访问器改名、Parser 适配、桩替换或性能防抖，
+不改变覆盖语义；审计对未登记差异与非白名单残留均返回非零。旧 HEAD 测试项目已在 detached
+worktree 重建并完成双跑：8,400 项中 8,397 通过、3 跳过，全部旧用例按名称或 caseId 在新集合中
+可追溯（3 个改名、1 个迁移）。未执行：三平台 CI 远端实跑。
+
+## 实施验证（2026-12-12，macOS arm64 / Release；Linux 行注明容器）
+
+| 项 | 命令 | 结果 |
+|---|---|---|
+| 布局与资源索引 | `python3 tests/Tools/check_layout.py` | 通过；`refresh_resource_index.py --check` 哈希一致；迁移映射 742 条目标路径全部存在、无占位符 |
+| 资源索引刷新 | `python3 tests/Tools/refresh_resource_index.py` | 1,063 文件 / 1,025 条目 / 迁移 1,057 / 新增 6 / 移除 0 |
+| 七项目默认档 | `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr` | 退出码 0；runId `20261212T053555Z-e4670370`；8,495 项 / 8,492 通过 / 3 跳过；Python 用例移出默认档后重跑 |
+| 结果对账 | `python3 tests/Tools/reconcile_results.py --run-dir tests/artifacts/20261212T053555Z-e4670370` | `ok: true`，无计数/终态/缺失问题 |
+| 严格正确性档（全项目） | `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate strict --no-build` | 退出码 0；runId `20261212T053747Z-3707904c`；8,495 项 / 8,492 通过 / 3 跳过 / 0 失败 / 0 已知失败；对账 `ok: true` |
+| 旧基线双跑 | 在 HEAD detached worktree 中 `dotnet test Old8Lang.Tests/Old8Lang.Tests.csproj -c Release --no-build`（预先构建 App 的 Debug/Release） | 8,400 项 / 8,397 通过 / 3 跳过 / 0 失败；测试耗时 56 s（进程 58.82 s）；首次运行缺少 App 构建的 11 个失败已定位并排除 |
+| 新旧用例集合对账 | 比较旧 `old-baseline-final.trx` 与默认档七个 TRX | 旧 8,400 个用例中 8,396 个同名通过；余下 3 个 Crypto caseId 因 caseDef 更新改名、1 个方法迁至 `NativeAnyCallMethodTests`，按 caseId/方法名均在新集合中找到；新增 125 项为性质、自检与本 change 新用例（对账时含 Python 用例，后移至环境档后默认档为 8,495 项） |
+| 契约报告 + 反例自检 | `conformance_report.py --trx …/Conformance/results.trx --evidence TestResults/conformance-evidence/20261212T053604Z-669eecb3.jsonl --app … --self-test` | gate passed：820 项、111 条声明未运行、场景映射 2656/3060、执行 2757；R-COVERAGE/R-DEFECT/R-EVIDENCE/R-STAGE 全部检出 |
+| 场景清单重生成 | `ScenarioInventoryTests` → `python3 tests/Tools/update_scenario_catalog.py` | inventory 437 例；仅新增 48 个 PROP 用例与 144 条模式证据，其余条目与旧清单一致 |
+| 基准命令仍可启动 | `dotnet Old8Lang.Benchmarks/bin/Release/net10.0/Old8Lang.Benchmarks.dll --validate` | 退出码 0，性能验证完成 |
+| 内存用例（性能档） | `dotnet test tests/Old8Lang.Tests.Parser/… --settings tests/RunSettings/performance.runsettings --filter "FullyQualifiedName~MemoryLeakTest"` | 4/4 通过（48 ms） |
+| 性能整档 | `run_tests.py --profile performance --configuration Release --gate pr` | 退出码 0；runId `20261212T050207Z-0517aef8`；214/214 通过；`reconcile_results.py` 返回 `ok: true`（Libraries/Integration 以声明空集登记） |
+| 环境档（容器三服务） | `run_tests.py --profile environment --environment mqtt,mysql,postgres --gate strict --project Conformance` | 退出码 0；runId `20261212T050900Z-1cbd924e`；10/10 通过（MQTT 连接/断开、MySQL/Postgres 真实查询、清理断言） |
+| 迁移等价审计 | `python3 tests/Tools/audit_migration.py` | 742 条：659 个目标文件与 HEAD 旧源字节相同，83 个差异（含本 change 与跨平台适配）；0 缺失来源/目标/方法，0 指纹不符；1 个方法迁至 `NativeAnyCallMethodTests.cs`；逐方法断言令牌 0 丢失、0 新增；19 条语句级差异全部登记于 `assertion-changes.json`，0 未审阅、0 陈旧白名单 |
+| P2 清理门禁 | `dotnet test tests/Old8Lang.Tests.Conformance/… --filter "FullyQualifiedName~ConformanceFrameworkSelfTests"` | 17/17 通过；新增“已知缺陷 + 清理失败”反例，分类为 `Failed` 而非 `KnownFailure`，无法被基线掩盖 |
+| VM 字节码往返 | `dotnet test tests/Old8Lang.Tests.Backends/… --filter "FullyQualifiedName~BytecodePersistenceTests|FullyQualifiedName~VMBytecodeSerializationTests"` | 38/38 通过；编译→写盘→读回→执行结果一致，含历史基线 `.o8c` 与 IsNull 指令恢复 |
+| 子进程原始输出 | `dotnet test tests/Old8Lang.Tests.Integration/… --filter "FullyQualifiedName~PrintWithoutTrailingNewline"` | 1/1 通过；`Print("tail")` 的 stdout 精确为 `tail`，无补换行或截断 |
+| 旧体系退役 | 删除 `Old8Lang.Tests/` 构建产物与空目录；`file-layout.json` 禁止路径覆盖旧项目、旧四模式目录与四个 runner | `check_layout.py` 通过；`refresh_resource_index.py --check` 通过（1,063 文件） |
+| 环境档（本机五项服务） | `run_tests.py --profile environment --environment loopback,sqlite,jint,python,native … --project Conformance` | 退出码 0；runId `20261212T044921Z-0333cf65`；10/10 通过 |
+| 环境档（console/TTY） | `script -q /dev/null python3 tests/Tools/run_tests.py --profile environment --environment console …` | 退出码 0；runId `20261212T044641Z-51d5bdfa`；伪终端交互输出 `got:hello-tty` |
+| 环境档（Python，迁移后） | `run_tests.py --profile environment --environment python --configuration Release --gate strict --no-build` | 退出码 0；runId `20261212T053926Z-bce56b1f`；Conformance 10/10（`Service=plan`）+ Backends 26/26（`Service=python`），对账 `ok: true` |
+| Linux PR 默认档（本地容器） | 在 Linux 容器中以 `run_tests.py --profile default --configuration Release --gate pr` 实跑 | 退出码 0；runId `20261212T053236Z-b686c872`；8,495 项 / 8,492 通过 / 3 跳过 / 0 失败；`reconcile_results.py` 返回 `ok: true` |
+| Linux 契约报告（容器产物） | `conformance_report.py --trx <容器 TRX> --inventory <容器 inventory> --evidence <容器证据> --app <容器 App> --self-test` | gate passed：820 项、111 条声明未运行、场景映射 2656/3060、执行 2757；四项反例全部检出 |
+| 环境缺依赖门禁 | 非 TTY 会话请求 `console` | 退出码 3，提示 `/dev/tty` 不可用，不静默跳过 |
+| 性质层 | `dotnet test tests/Old8Lang.Tests.Conformance/… --filter "FullyQualifiedName~PropertyBasedConformanceTests"` | 52/52 通过：48 个固定种子用例 + 计划/前提/缩小/复现工件 4 项 |
+| 资源路径行为 | `dotnet test tests/Old8Lang.Tests.Integration/… --filter "FullyQualifiedName~ResourcePathBehaviorTests"` | 4/4 通过（分隔符归一化、`..` 拒绝、前导斜杠按相对路径处理） |
+| 运行产物隔离 | `git check-ignore` 校验 | `tests/artifacts/`、`/artifacts/`、`__pycache__/`、集成夹具生成的 `packages/OldLib/dll/` 均被忽略 |
+
+环境探针还发现并修正了一处既有测试语料错误：Pilot13 的 Python 模块 extern 写成 `py:math`，
+解释为脚本路径（报「Python 脚本文件不存在」），已改为正确形式 `pymodule:math`；该用例默认走
+缺依赖跳过路径，所以此前未暴露。
+
+为让同一套用例在 Linux 与 Windows 上成立，补充了不改变断言的运行适配：测试宿主按当前构建配置
+定位 `Old8Lang.App.dll`（`Old8Lang.Tests.Shared/Processes/BuildArtifactLocator.cs`，不再固定优先
+Debug）；CLI 子进程直接调用 App dll 而非 `dotnet run --no-build`；Release 版 CLI 缺少「错误类型」
+时按共享契约把错误码映射回异常类型；SYN-MOD-003 按平台选择 libc 名称；26 项依赖 Python 的
+Backends 用例移入环境档，环境档新增 `Service=plan|Service=<服务>` 过滤，`prepare.py` 解析
+libpython 并经 `PYTHONNET_PYDLL` 注入。适配只改运行条件与错误呈现，迁移审计仍为 0 断言丢失、
+0 新增，已登记的 19 条语句差异不变。
+
+逐项目默认档结果：
+
+| 项目 | 总计 | 通过 | 失败 | 跳过 |
+|---|---|---|---|---|
+| Parser | 925 | 925 | 0 | 0 |
+| Conformance | 820 | 820 | 0 | 0 |
+| Runtime | 209 | 209 | 0 | 0 |
+| Backends | 5,728 | 5,725 | 0 | 3 |
+| Libraries | 109 | 109 | 0 | 0 |
+| LanguageServer | 556 | 556 | 0 | 0 |
+| Integration | 148 | 148 | 0 | 0 |
+
+跳过的 3 项均为 `NotExecuted` 的栈溢出执行用例（`DeepRecursion_/InfiniteRecursion_ThrowsStackOverflowException`、
+`UnexpectedInputsTests.StackOverflow_CompilesAndExecutesCorrectly`），沿用旧基线的跳过状态。
+
+限制与未完成项：
+
+- **未做逐批语义合并**：P2–P6 设想的按特性分批 Merge/Split 未执行，当前为保持断言的整文件搬迁
+  加必要适配；旧文件已全部移除。已用 HEAD 旧项目完整双跑（8,400 项）并按名称/caseId 对账，
+  同时以断言语句与令牌审计确认 0 丢失；剩余风险是差异文件里断言之外的辅助代码未经逐行人工签字。
+- **容器服务已实跑，未做长期稳定性**：MQTT/MySQL/Postgres 已通过 Compose 健康检查与真实连接
+  测试（runId `20261212T050900Z-1cbd924e`）；期间修正了 Compose 项目名大小写、MQTT 探针
+  发布/订阅方向与 MySql.Data 9.x 的 `SslMode=Disabled` 名称。未验证服务重启、网络抖动等长稳场景。
+- **远端三平台完整档未实跑**：Linux PR 默认档已在本地 Linux 容器（Ubuntu + .NET SDK 10）用同一
+  命令实跑通过（runId `20261212T053236Z-b686c872`），macOS 完整默认档结果见上表；GitHub Actions
+  的 Windows/macOS/Linux 远端执行仍需推送后触发，Windows 无本地条件。
+- **性能整档已跑，未做跨机对比**：`--profile performance` 已在本机 214/214 通过；未验证
+  5 分钟级长时用例在低配机器上的阈值稳定性，也未与历史基线做跨机对比。
+- **未知缺陷基线为空**：`tests/Catalog/known-defects.json` 无条目，默认档与 strict 判定一致；
+  尚未对历史 flaky/环境性跳过做逐条审阅登记。
+- **本地证据目录会累积**：`TestResults/conformance-evidence/` 保留历史 run 的 JSONL，直接跑
+  `conformance_report.py` 会按设计报「陈旧证据」；CI 全新检出只有本轮证据，本机验证需显式
+  `--evidence <本轮文件>`。
+- **性质缩小的单调性前提**：坐标二分缩小假设反例在操作数靠近 0 时保持成立；当前三类性质满足该前提，
+  非单调性质只能得到更小反例，不保证全局最小。
+
+## API 目录差异裁决（2026-12-12）
+
+`tests/Catalog/api-catalog.json` 原有 104 条 `discrepancies`，本轮按来源文档与运行时实现逐条裁决，
+现为 `discrepancies: []`、`summary.discrepancyCount: 0`、`summary.discrepanciesByKind: {}`，
+`totalEntries` 仍为 786，`statusCounts` 不变。
+
+| 类别 | 条数 | 裁决 |
+|---|---:|---|
+| `undocumented_static_class_api` | 50 | 新增 [API_REFERENCE §6 静态类](../../Docs/API_REFERENCE.md#6-静态类无需导入)：Assert 24 个方法（含短/长别名）、TestRunner 13 个、Mock 12 个、TaskScheduler.Default，逐项列出参数、失败行为与已知跨模式限制 |
+| `doc_scope_gap_tuple` | 42 | 补 §3.7 元组通用/高阶方法与 Get/Slice/Count；`ToTuple()` 返回自身、`ToArray()` 三模式一致、`ToDict()` 要求键值对 |
+| `undocumented_instance_method` | 6 | 补 §3.9.1 `TaskCompletionSource` 方法表：SetResult/SetException/SetCanceled/TrySetResult/TrySetException/TrySetCanceled，三模式支持，已完成时 TrySet 返回 false |
+| `doc_scope_gap_dict` | 3 | 补 §3.4 字典 `ToArray`/`ToDict`/`ToTuple` 与跨模式差异说明，差异归入已知缺陷 |
+| `doc_scope_gap_valuetype` | 2 | 补 §3.1 数值 `Sqrt()`：int/double 返回 double，负数报错 |
+| `doc_behavior_conflict` | 1 | 区分全局 `Assert(actual, expected)` 与静态类 `Assert.*`：全局版仅解释器执行检查（失败抛可捕获的 `AssertionError`），IL/VM 不检查并返回 true；§2.6 与 MODE_SUPPORT §16 同步改写，目录 `modeExpectation` 置 interpreter=supported / il=partial / vm=partial |
+
+裁决依据为运行时源码与三模式探针，不采用记忆或旧文档：`AssertFunction`
+（`Old8Lang.Runtime/GlobalFunctions/Implementations/UtilityFunctions.cs`，IL `Ldc_I4_1`、VM 返回 true）、
+静态类 `AssertClassLangValue`/`TestRunnerClassLangValue`/`MockLibClassLangValue`、
+`CompletionSourceVmMethods`、`DictConversionWrappers`、`NumericSqrtMethod`。探针确认静态断言失败在三种
+模式均可被 `catch (e)` 捕获（解释器/VM 为 `AssertionError`，IL 为内部 `AssertionError` 的
+`ExceptionWrapper`）。Mock 的宿主 `Exception`、IL `CreateMock` RUNTIME_ERROR 与 VM `MockObject.Call`
+缺失按既有结论记入 `changes/Todo.md`，未登记为新基线。
+
+所有条目 `adjudicationNeeded` 置空、`docAnchor` 指向上述章节。静态校验：
+`python3 -m json.tool` 通过；13 个本地文档锚点全部存在；API_REFERENCE 6.1–6.3 逐项覆盖三个静态类的
+全部 dispatch 名称；`git diff --check` 通过。改动后的复跑结果：
+
+- 布局与资源索引：`check_layout.py` 通过，`refresh_resource_index.py --check` 通过（1,063 文件）。
+- 默认档门禁：`run_tests.py --profile default --configuration Release --gate pr --no-build` 退出码 0，
+  runId `20261212T054806Z-e49ae9f4`；8,495 项 / 8,492 通过 / 0 失败 / 3 跳过，逐项目计数与裁决前一致；
+  `reconcile_results.py` 返回 `ok: true`。
+- 契约报告：`conformance_report.py --trx … --inventory TestResults/conformance-inventory.json
+  --evidence TestResults/conformance-evidence/20261212T054809Z-dd92ea32.jsonl --app … --self-test`
+  输出 gate passed（820 项、111 条声明未运行、场景映射 2656/3060、执行 2757），R-COVERAGE /
+  R-DEFECT / R-EVIDENCE / R-STAGE 反例全部检出；inventory 与证据 runId 均为
+  `20261212T054809Z-dd92ea32`，catalogVersion `8103669a49f0186d` 与当前目录一致。
+- CI 配置静态校验：PyYAML 解析 `ci-cd.yml`、`conformance-gate.yml`、`performance-regression.yml`
+  通过，jobs 分别为 `test/package/release`、`gate/full`、`nightly`（仅语法校验，远端执行仍待推送）。
 
 ## 文档验证
 
@@ -20,7 +160,7 @@
 
 生成 [现有文件快照](legacy-file-baseline.json)，逐路径记录 1,831 项静态文件及 SHA-256，候选归属尚未人工审核。Python 校验 612 项目标/联动路径不重复、分类与来源存在、全部快照文件哈希与当前内容一致、Markdown 相对链接有效；`git diff --check` 通过。补充 [数据契约](contracts.md)、[盘点手册](legacy-audit.md)，并对后置清理证据、VM 真实往返、标准输出流及完整测试发现的现有问题制定验证要求。
 
-## 实施后计划
+## 后续批次计划（P2–P6 剩余语义迁移与环境矩阵）
 
 - P0：记录当前 commit/工作树、旧执行入口、发现/实际执行/失败/跳过、环境依赖及耗时。
 - P1：独立构建/发现各启用项目；测试 Shared 依赖边界、空发现、缺失证据与聚合器反例。

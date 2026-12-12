@@ -1,0 +1,39 @@
+{
+ "schemaVersion": 1,
+ "capturedAt": "2026-12-12T04:22:54.969604+00:00",
+ "gitHead": "9232c808d300695e088f480a2e68886256cfe320",
+ "gitStatus": [
+  "?? \"changes/2026-12-12-Todo\\345\\210\\206\\351\\230\\266\\346\\256\\265\\346\\262\\273\\347\\220\\206\\346\\226\\271\\346\\241\\210/\"",
+  "?? tests/"
+ ],
+ "dotnet": "git version 2.54.0 (Apple Git-157)",
+ "oldTestFiles": 742,
+ "oldTestMethods": 7686,
+ "weakAssertionMethods": 608,
+ "projects": {
+  "Backends": 493,
+  "Conformance": 72,
+  "Integration": 12,
+  "LanguageServer": 64,
+  "Libraries": 14,
+  "Parser": 60,
+  "Runtime": 24,
+  "Shared": 3
+ },
+ "resources": {
+  "files": 1062,
+  "byOwner": {
+   "Backends": 821,
+   "Conformance": 9,
+   "Integration": 65,
+   "Integration/TestTooling": 13,
+   "Libraries": 1,
+   "Manual": 9,
+   "Parser": 128,
+   "Runtime/Backends(performance)": 11,
+   "Unresolved": 5
+  },
+  "withErrorMarker": 86
+ },
+ "notes": "基线只描述盘点时刻的工作树；运行发现/执行统计由 tests/Tools/run_tests.py 生成。"
+}
