@@ -134,6 +134,14 @@ public partial class PrimaryParser
                 return false;
             }
 
+            // 外层不是类型名时，内置类型名后接成员访问/下标（如 i < list.Count()、x < dict["a"]）
+            // 只能是比较运算，不能按泛型解析
+            if (!outerIsTypeName &&
+                (nextTokenType == LangTokenType.Dot || nextTokenType == LangTokenType.LeftBracket))
+            {
+                return false;
+            }
+
             // 强比较证据：这些模式只能是比较运算符
             if (nextTokenType == LangTokenType.Plus ||
                 nextTokenType == LangTokenType.Minus ||

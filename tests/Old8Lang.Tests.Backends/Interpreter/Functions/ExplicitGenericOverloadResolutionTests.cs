@@ -163,6 +163,31 @@ public class ExplicitGenericOverloadResolutionTests
     }
 
     [Fact]
+    public void ComparisonWithBuiltInContainerName_MemberAccess_StaysComparisonInAllThreeModes()
+    {
+        // 回归：把 list/array/dict 加入内置类型名表后，i < list.Count() 曾被误判为泛型参数。
+        const string code = """
+            list <- {1, 2, 3}
+            i <- 0
+            total <- 0
+            while i < list.Count() {
+                total <- total + list[i]
+                i <- i + 1
+            }
+            Assert.Equal(6, total)
+
+            arr <- [10, 20]
+            j <- 0
+            while j < arr.Length {
+                j <- j + 1
+            }
+            Assert.Equal(2, j)
+            """;
+
+        RunAllThreeModes(code);
+    }
+
+    [Fact]
     public void ExplicitGenericCall_WrongTypeArgumentCount_KeepsArityError()
     {
         const string code = """
