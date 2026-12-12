@@ -962,10 +962,16 @@ EOF
   - **待办**：统一提前退出时异步生成器的清理时机。
   - **处置（2026-12-13 批次 19）**：异步生成器形态在当前 HEAD 三模式已一致（`p2_asyncfor` 1/1/1）；实际可复现的差异是「同步生成器在 `async for` 中提前退出」——`AsyncForInStatementRuntimeExtensions.RunStandard` 的同步分支无任何清理，补 try/finally `generator.Dispose()`。探针 `/tmp/b19a/p2j_syncgen.old8` 三模式 `j:1`，新增 `GeneratorEarlyExitCleanupTests` 5 例。见 batch19.md。
 
-- [ ] **解释器无法在语言 try/catch 中捕获 Channel 宿主异常**
+- [x] **解释器无法在语言 try/catch 中捕获 Channel 宿主异常**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-ERR 异常与异步语法族探针。
   - **现象**：using 释放后的 `ChannelSend` 抛宿主 ArgumentException：解释器不进入语言 catch 直接崩溃，IL/VM 可捕获并继续（输出 normal-disposed/exc-disposed）。框架禁止把未识别宿主异常记为预期语言错误，故 `dispose_on_normal_and_exception` 与 `concurrency_resource_auto_dispose` 两个维度按「无三模式可断言契约」排除。
   - **待办**：解释器把资源 API 的宿主异常包装为语言异常，使 try/catch 行为与 IL/VM 一致。
+  - **处置（2026-12-13 批次 23 复检）**：解释器已在批次 10 由 `Instance.GlobalFunctions.cs` 统一包装为 `INVALID_OPERATION_ERROR 调用全局函数 {名} 时发生错误: …`；当前 HEAD 探针 `/tmp/b23ch/main.old8`（using 释放后 `ChannelSend`）三模式都进 catch 并继续，`-f`/`-vm` 文本一致。IL 的 catch 文本仍为裸宿主消息（批 10 已记录的独立残余），另立条目跟踪。
+
+- [ ] **IL 全局函数宿主异常未走统一包装**
+  - **来源**：批次 10 遗留与批次 23 复检（`/tmp/b23ch/main.old8`）。
+  - **现象**：通道释放后的 `ChannelSend` 进入语言 catch 后，解释器/VM 文本为 `INVALID_OPERATION_ERROR 调用全局函数 ChannelSend 时发生错误: Channel ID 1 不存在`，IL 为裸 `Channel ID 1 不存在`（`RUNTIME_ERROR`/`ExceptionWrapper`）。
+  - **待办**：IL 的全局函数调用点统一 try/catch，把非 `Old8Exception` 宿主异常包装为 `InvalidOperationError`（同解释器/VM 文案），语言异常原样重抛；需评估 `BaseGlobalFunction.GenerateIl` 的统一包装对全部全局函数与现有测试的影响。
 
 - [x] **同名函数遮蔽内置函数的跨模式差异**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-FN 函数语法族探针。
@@ -1685,7 +1691,8 @@ EOF
   - **来源**：批次 15 集合域去重（SliceTests 保留）。
   - **现象**：切片赋值/删除在 `-f` 生效、`-il` 静默无操作、`-vm` 编译失败（不支持的赋值左侧 `SliceExpression`）；`text[14::-1]` 在 `-f` 完整反转、`-il`/`-vm` 为空；元组切片 ToStr 在 `-f`/`-vm` 为 `(…)`、`-il` 为 `[…]`。
   - **待办**：统一切片写与反向切片支持，统一元组切片格式。
-  - **进展（2026-12-13）**：反向切片已统一——省略起点/终点时 IL/VM 按步长方向补默认边界（反向：末尾 → 开头之前，哨兵 -1 保留），`text[14::-1]`、`xs[::-1]`、`xs[4::-1]` 三模式一致；VM 顺带把步长 0 统一为 `INVALID_OPERATION_ERROR`。回归 `CollectionSemanticsCrossModeTests.ReverseSlice_WithOmittedBounds_MatchesInterpreterInAllModes`，见 test.md §8.51。切片赋值/删除与元组切片格式仍待处理。
+  - **进展（2026-12-13）**：反向切片已统一——省略起点/终点时 IL/VM 按步长方向补默认边界（反向：末尾 → 开头之前，哨兵 -1 保留），`text[14::-1]`、`xs[::-1]`、`xs[4::-1]` 三模式一致；VM 顺带把步长 0 统一为 `INVALID_OPERATION_ERROR`。回归 `CollectionSemanticsCrossModeTests.ReverseSlice_WithOmittedBounds_MatchesInterpreterInAllModes`，见 test.md §8.51。
+  - **进展（2026-12-13 批次 23）**：切片赋值/删除已三模式统一——IL 的 `SetStatement` 与 VM 的赋值降级到共享 `SliceAssignmentRuntime.Assign`（Runtime/Execution），列表支持替换/插入/空右侧删除与省略边界，数组只允许等长替换，字符串不可写，步长非 1 报 `INVALID_OPERATION_ERROR`；探针 `/tmp/b23s/slice.old8` 三模式逐行一致，回归 `SliceAssignmentCrossModeTests`。元组切片 ToStr 格式仍待处理。
 
 - [ ] **元组索引赋值/比较器排序/相等性与 `-> tuple` 返回差异**
   - **来源**：批次 15 集合域去重（TupleTests 保留）。

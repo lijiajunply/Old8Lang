@@ -1746,3 +1746,25 @@ finally 完成状态回归：批次 22 的「finally 内 await 完整执行」�
 改动文件：`CollectionHelper.cs`（`ResolveOpenBounds` 与带 `hasStart`/`hasEnd` 的切片入口）、`CompilerVisitor.ExpressionsAndValues.cs`（两处切片发射改为可省略边界）、`BytecodeVisitor.Values.cs`（省略边界发 `LoadNull`）、`VM/Instructions/VirtualMachine.Instructions.Iterator.cs`（null 边界与步长 0 校验）、`VM/Helpers/VirtualMachine.Helpers.Slicing.cs`（null 边界与反向哨兵）、`TryStatementRuntimeExtensions.cs`（finally 完成状态优先级）。
 
 残余风险：切片赋值/删除与元组切片显示格式仍按 Todo 原条待处理；IL 的步长 0 仍先抛宿主 `InvalidOperationException`，由顶层包装成 `INVALID_OPERATION_ERROR`，语言层错误码一致但异常类型不同。
+
+### 8.52 第二十三批：切片赋值/删除三模式统一（2026-12-13）
+
+探针 `/tmp/b23s/slice.old8`（列表等长替换/插入/空右侧删除/省略边界/负索引/start>end 交换/越界裁剪、数组等长替换、四种错误）：
+
+| 场景 | `-f` | `-il` | `-vm` |
+|---|---|---|---|
+| `xs[1:3] <- {9,9}` | `1,9,9,4,5` | 同左 | 同左 |
+| `xs[1:1] <- {7,8}` | `1,7,8,9,9,4,5` | 同左 | 同左 |
+| `xs[2:4] <- {}` | `1,7,9,4,5` | 同左 | 同左 |
+| `xs[2:] <- {0}`、`xs[:1] <- {5}` | `1,7,0` / `5,7,0` | 同左 | 同左 |
+| `ys[-2:] <- {9}`、`zs[3:1] <- {8}`、`os[1:99] <- {6,7}` | `1,2,9` / `1,8,4` / `1,6,7` | 同左 | 同左 |
+| `arr[1:3] <- {8,9}`（数组等长） | `1,8,9,4` | 同左 | 同左 |
+| 步长 2 | `INVALID_OPERATION_ERROR 切片赋值不支持步长参数…` | 同左 | 同左 |
+| 字符串切片写 | `INVALID_OPERATION_ERROR 字符串是不可变类型，不支持切片赋值操作` | 同左 | 同左 |
+| 数组改长度 | `INVALID_OPERATION_ERROR 数组切片赋值不支持改变数组大小…` | 同左 | 同左 |
+
+实现：新增 `Old8Lang.Runtime/Execution/SliceAssignmentRuntime.Assign`，按解释器 `ListLangValue.SetSlice` 口径处理列表/数组/字符串；IL 的 `SetStatement` 遇到 `SliceExpression`/`SliceLangValue` 时压入集合、起止、步长、边界标记与右侧值后调用该助手（`CompilerVisitor.Statements.cs`）；VM 赋值语句同样降级，经原生助手 `__slice_assign` 调用（`BytecodeVisitor.Statements.Basic.cs`、`VirtualMachine.Helpers.FunctionCall.cs`）。省略边界由边界标记在运行期补 `0`/`length`，负索引、裁剪与 `start>end` 交换与解释器一致。
+
+回归：`SliceAssignmentCrossModeTests` 2 例通过（列表全场景 + 三类错误逐模式断言）。
+
+残余：元组切片 ToStr 格式（Todo 1684 剩余）仍待处理；嵌套切片写（`a[0][1:3] <- …`）未单独实测。

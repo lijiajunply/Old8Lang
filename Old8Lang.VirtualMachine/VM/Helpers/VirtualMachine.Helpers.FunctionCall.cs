@@ -223,6 +223,26 @@ public partial class VirtualMachine
                 throw new TypeError(new SourcePosition(), "展开辅助函数的目标必须是列表");
             }
 
+            case "__slice_assign":
+            {
+                // 切片赋值。参数：[集合, start, end, step, hasStart, hasEnd, values]
+                // 语义与解释器一致（列表可增删、数组只允许等长、字符串不可写）。
+                if (args.Length < 7)
+                {
+                    throw new ArgumentError(new SourcePosition(), "切片赋值的参数数量不足");
+                }
+
+                SliceAssignmentRuntime.Assign(
+                    args[0],
+                    Convert.ToInt32(args[1]),
+                    Convert.ToInt32(args[2]),
+                    Convert.ToInt32(args[3]),
+                    Convert.ToBoolean(args[4]),
+                    Convert.ToBoolean(args[5]),
+                    args[6]);
+                return null;
+            }
+
             case "__list_to_array":
             {
                 // 展开后的数组构造。参数：[列表]，返回 object[] 浅拷贝

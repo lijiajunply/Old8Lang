@@ -1,4 +1,5 @@
 using Old8Lang.AST.Expression;
+using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Statement;
 using Old8Lang.Bytecode.Core;
@@ -445,6 +446,13 @@ public partial class BytecodeVisitor
 
                 _compiler.FreeLocal(tempLocalIndex);
             }
+            else if (leftExpr is SliceExpression or SliceLangValue)
+            {
+                // 切片赋值: xs[start:end] <- values。VM 里列表是 List<object>、数组是 CLR 数组、
+                // 字符串是 string，没有解释器的 ILangList 包装，统一交给共享运行期助手，
+                // 由它按解释器语义完成替换/插入/删除与错误表面。
+                EmitSliceAssignment(node, leftExpr);
+            }
             else if (Runtime.LiteralCollectionRuntimeFactory.TryCreateIndex(leftExpr, out var listItem))
             {
                 // 简单索引赋值: array[index] <- value
@@ -591,6 +599,42 @@ public partial class BytecodeVisitor
     /// 再把整棵嵌套模式预校验一遍，最后按模式写回。这样后续嵌套分支校验失败时，
     /// 本层与更外层已取出的目标都还没写入，失败保持原子。
     /// </summary>
+    /// <summary>
+    /// 生成切片赋值 <c>xs[start:end] &lt;- values</c> 的字节码。
+    /// 目标集合、起止边界、步长与边界标记、右侧值按序压栈后由
+    /// <c>__slice_assign</c> 原生助手调用 <see cref="Old8Lang.Execution.SliceAssignmentRuntime"/>，
+    /// 语义与解释器一致。
+    /// </summary>
+    private void EmitSliceAssignment(SetStatement node, LangExpression target)
+    {
+        var slice = target is SliceExpression syntax
+            ? Runtime.LiteralCollectionRuntimeFactory.CreateSlice(syntax)
+            : (SliceLangValue)target;
+
+        slice.Id.Accept(this);
+        EmitSliceBound(slice.Start, 0);
+        EmitSliceBound(slice.End, 0);
+        EmitSliceBound(slice.Step, 1);
+        Emit(slice.Start is not null ? OpCode.LoadTrue : OpCode.LoadFalse);
+        Emit(slice.End is not null ? OpCode.LoadTrue : OpCode.LoadFalse);
+        node.Value.Accept(this);
+
+        Emit(OpCode.CallNative, new object[] { 7, "__slice_assign" });
+        Emit(OpCode.Pop);
+    }
+
+    /// <summary>为切片写入压入一个整数边界；表达式为 null 时用 <paramref name="fallback"/> 占位。</summary>
+    private void EmitSliceBound(LangExpression? bound, int fallback)
+    {
+        if (bound is null)
+        {
+            Emit(OpCode.LoadConst, _compiler.AddConstant(fallback));
+            return;
+        }
+
+        bound.Accept(this);
+    }
+
     private void EmitStagedTuplePattern(IReadOnlyList<LangExpression> pattern, string tempName)
     {
         Emit(OpCode.LoadConst, _compiler.AddConstant(pattern.Count));

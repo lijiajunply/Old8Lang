@@ -1600,6 +1600,63 @@ public partial class CompilerVisitor
         return null;
     }
 
+    /// <summary>
+    /// 生成切片赋值 <c>xs[start:end] &lt;- values</c> 的 IL。
+    /// 目标集合、起止边界、步长标记与右侧值按序压栈后调用
+    /// <see cref="SliceAssignmentRuntime.Assign"/>，语义与解释器一致。
+    /// </summary>
+    private void EmitSliceAssignment(SetStatement node, LangExpression target)
+    {
+        var slice = target is SliceExpression syntax
+            ? Runtime.LiteralCollectionRuntimeFactory.CreateSlice(syntax)
+            : (SliceLangValue)target;
+
+        // 目标集合（值类型集合先装箱，助手按 object 接收）
+        slice.Id.Accept(this);
+        var collectionType = slice.Id.Accept(new TypeInferenceVisitor(local));
+        if (collectionType is { IsValueType: true })
+        {
+            ilGenerator.Emit(OpCodes.Box, collectionType);
+        }
+
+        // 起止边界与步长：省略边界时占位 0，由助手按解释器口径补默认值；
+        // 是否给出边界的标记紧跟其后，助手据此区分「显式 0」与「缺省」。
+        EmitSliceBound(slice.Start, 0);
+        EmitSliceBound(slice.End, 0);
+        EmitSliceBound(slice.Step, 1);
+
+        ilGenerator.Emit(slice.Start is not null ? OpCodes.Ldc_I4_1 : OpCodes.Ldc_I4_0);
+        ilGenerator.Emit(slice.End is not null ? OpCodes.Ldc_I4_1 : OpCodes.Ldc_I4_0);
+
+        // 右侧值
+        node.Value.Accept(this);
+        var valuesType = node.Value.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
+        if (valuesType != typeof(void) && valuesType.IsValueType)
+        {
+            ilGenerator.Emit(OpCodes.Box, valuesType);
+        }
+
+        ilGenerator.Emit(OpCodes.Call,
+            typeof(SliceAssignmentRuntime).GetMethod(nameof(SliceAssignmentRuntime.Assign))!);
+    }
+
+    /// <summary>为切片写入压入一个整数边界；表达式为 null 时用 <paramref name="fallback"/> 占位。</summary>
+    private void EmitSliceBound(LangExpression? bound, int fallback)
+    {
+        if (bound is null)
+        {
+            ilGenerator.Emit(fallback == 1 ? OpCodes.Ldc_I4_1 : OpCodes.Ldc_I4_0);
+            return;
+        }
+
+        bound.Accept(this);
+        var boundType = bound.Accept(new TypeInferenceVisitor(local));
+        if (boundType is not null && boundType != typeof(int))
+        {
+            TypeConversion.GenerateTypeConversionIl(ilGenerator, boundType, typeof(int), bound);
+        }
+    }
+
     public object? VisitSetStatement(SetStatement node)
     {
         // 数组剩余解构：[head, ..tail] <- 来源
@@ -1747,6 +1804,15 @@ public partial class CompilerVisitor
             ilGenerator.Emit(OpCodes.Call,
                 typeof(IlIndexHelper).GetMethod(nameof(IlIndexHelper.SetObjectItem))!);
             ilGenerator.Emit(OpCodes.Pop);
+            return null;
+        }
+
+        // 切片赋值：xs[start:end] <- values。IL 里列表是 List<object>、数组是 CLR 数组、
+        // 字符串是 string，没有解释器的 ILangList 包装，因此降级到共享运行期助手，
+        // 由它按解释器语义完成替换/插入/删除与错误表面。
+        if (node.LeftExpression is SliceExpression or SliceLangValue)
+        {
+            EmitSliceAssignment(node, node.LeftExpression);
             return null;
         }
 
