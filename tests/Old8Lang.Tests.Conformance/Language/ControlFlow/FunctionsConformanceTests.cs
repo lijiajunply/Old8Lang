@@ -305,6 +305,410 @@ public class FunctionsConformanceTests
         },
         new ConformanceCase
         {
+            CaseId = "SYN-FN-003-N4",
+            FeatureIds = ["SYN-FN-003"],
+            ScenarioKind = ScenarioKind.SideEffect,
+            ScenarioIds = ["SYN-FN-003:normal", "SYN-FN-003:writeback_local_and_global"],
+            KnownDefectLink = "changes/Todo.md",
+            SourceCode = """
+                class Counter {
+                    private count
+                    func init() {
+                        this.count <- 0
+                    }
+                    func createIncrementer() -> function {
+                        return () -> {
+                            this.count <- this.count + 1
+                            return this.count
+                        }
+                    }
+                    func getCount() -> int { return this.count }
+                }
+                counter <- Counter()
+                incrementer <- counter.createIncrementer()
+                a <- incrementer()
+                b <- incrementer()
+                c <- counter.getCount()
+                PrintLine($"{a},{b},{c}")
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "1,2,2\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-FN-003-N5",
+            FeatureIds = ["SYN-FN-003"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-FN-003:normal", "SYN-FN-003:read_capture"],
+            KnownDefectLink = "changes/Todo.md",
+            SourceCode = """
+                scale <- 3
+                func namedScale(x:int) -> int { return x * scale }
+                func applyTyped(f:(int) -> int, x:int) -> int { return f(x) }
+                func wrapTyped(f:(int) -> int, bias:int) -> function { return (x:int) -> f(x) + bias }
+                func wrapUntyped(f:function, bias:int) -> function { return (x:int) -> f(x) + bias }
+                offset <- 4
+                addOffset <- (x:int) -> x + offset
+                a <- applyTyped(addOffset, 10)
+                b <- applyTyped(namedScale, 10)
+                w1 <- wrapTyped(addOffset, 1)
+                w2 <- wrapUntyped(namedScale, 2)
+                PrintLine($"{a},{b},{w1(10)},{w2(10)}")
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "14,30,15,32\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-FN-003-N6",
+            FeatureIds = ["SYN-FN-003"],
+            ScenarioKind = ScenarioKind.SideEffect,
+            ScenarioIds = ["SYN-FN-003:normal", "SYN-FN-003:read_capture", "SYN-FN-003:writeback_local_and_global"],
+            SourceCode = """
+                total <- 10
+                func readTotal() -> int { return total }
+                func makeUpdater(step:int) -> function {
+                    return (times:int) -> {
+                        total <- total + step * times
+                        return total
+                    }
+                }
+                func makeNestedReader() -> function {
+                    return () -> (delta:int) -> total + delta
+                }
+                inc2 <- makeUpdater(2)
+                a <- inc2(3)
+                b <- readTotal()
+                total <- 100
+                reader <- makeNestedReader()()
+                c <- reader(5)
+                d <- inc2(2)
+                e <- readTotal()
+                PrintLine($"{a},{b},{c},{d},{e}")
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "16,16,105,104,104\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-FN-003-N7",
+            FeatureIds = ["SYN-FN-003"],
+            ScenarioKind = ScenarioKind.SideEffect,
+            ScenarioIds = ["SYN-FN-003:normal", "SYN-FN-003:read_capture"],
+            SourceCode = """
+                func map(list:list, transform:function) -> list {
+                    result <- {}
+                    i <- 0
+                    while i < list.Count() {
+                        result.Add(transform(list[i]))
+                        i <- i + 1
+                    }
+                    return result
+                }
+                func createMapper(factor:int) -> function {
+                    return (input:list) -> map(input, (x:int) -> x * factor)
+                }
+                func createArrayProcessor() -> function {
+                    return (input:array) -> {
+                        result <- {}
+                        i <- 0
+                        while i < input.Length {
+                            value <- input[i]
+                            if value > 0 {
+                                result.Add(value * 2)
+                            }
+                            i <- i + 1
+                        }
+                        return result
+                    }
+                }
+                doubler <- createMapper(2)
+                tripler <- createMapper(3)
+                input <- {1, 2, 3, 4}
+                r1 <- doubler(input)
+                r2 <- tripler(input)
+                processor <- createArrayProcessor()
+                r3 <- processor([1, -2, 3, -4, 5])
+                PrintLine($"{r1},{r2},{r3}")
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "[2, 4, 6, 8],[3, 6, 9, 12],[2, 6, 10]\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-FN-003-N8",
+            FeatureIds = ["SYN-FN-003"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-FN-003:normal", "SYN-FN-003:read_capture", "SYN-FN-003:nested_closure_isolation"],
+            SourceCode = """
+                prefix <- "Hello"
+                func createGreeter() -> function {
+                    return (name:string) -> prefix + ", " + name
+                }
+                greeter <- createGreeter()
+                s1 <- greeter("Alice")
+                debugMode <- true
+                func createLogger() -> function {
+                    return (message:string) -> {
+                        if debugMode { return "[DEBUG] " + message }
+                        return message
+                    }
+                }
+                logger <- createLogger()
+                s2 <- logger("Test message")
+                config <- {"prefix": "Mr", "suffix": "Jr"}
+                func createNameFormatter() -> function {
+                    return (first:string, last:string) -> config["prefix"] + ". " + first + " " + last + " " + config["suffix"]
+                }
+                formatter <- createNameFormatter()
+                s3 <- formatter("John", "Doe")
+                factors <- [2, 3, 5]
+                func createArrayMultiplier() -> function {
+                    return (x:int) -> {
+                        result <- x
+                        for factor in factors {
+                            result <- result * factor
+                        }
+                        return result
+                    }
+                }
+                mult <- createArrayMultiplier()
+                n1 <- mult(1)
+                outer <- 10
+                func createOuter() -> function {
+                    middle <- 5
+                    return () -> {
+                        inner <- 2
+                        return () -> outer + middle + inner
+                    }
+                }
+                nested <- createOuter()()
+                n2 <- nested()
+                func add(a:int, b:int) -> int { return a + b }
+                func createAdder() -> function {
+                    return (x:int) -> add(x, 10)
+                }
+                adder <- createAdder()
+                n3 <- adder(5)
+                threshold <- 50
+                func createThresholdChecker() -> function {
+                    return (value:int) -> {
+                        if value > threshold { return "above threshold" }
+                        else if value == threshold { return "at threshold" }
+                        return "below threshold"
+                    }
+                }
+                checker <- createThresholdChecker()
+                s4 <- checker(60)
+                s5 <- checker(50)
+                s6 <- checker(40)
+                func createRecursiveCounter() -> function {
+                    counter <- 0
+                    func recursive(currentCounter:int) -> int {
+                        if currentCounter < 5 {
+                            return recursive(currentCounter + 1)
+                        }
+                        return currentCounter
+                    }
+                    return () -> recursive(counter)
+                }
+                n4 <- createRecursiveCounter()()
+                person <- {"name": "Alice", "age": 25}
+                func createPersonInfo() -> function {
+                    return () -> person["name"] + " is " + person["age"].ToStr() + " years old"
+                }
+                s7 <- createPersonInfo()()
+                logMessages <- {}
+                func logMessage(message:string) -> string {
+                    logMessages.Add(message)
+                    return "Logged: " + message
+                }
+                s8 <- logMessage("First message")
+                s9 <- logMessage("Second message")
+                logCount <- len(logMessages)
+                state <- 0
+                func createStateModifier() -> tuple {
+                    func increment() -> int {
+                        state <- state + 1
+                        return state
+                    }
+                    func decrement() -> int {
+                        state <- state - 1
+                        return state
+                    }
+                    return (increment, decrement)
+                }
+                operations <- createStateModifier()
+                incrementer <- operations[0]
+                decrementer <- operations[1]
+                t1 <- incrementer()
+                t2 <- incrementer()
+                t3 <- decrementer()
+                t4 <- incrementer()
+                PrintLine($"{s1}|{s2}|{s3}|{n1}|{n2}|{n3}|{s4}|{s5}|{s6}|{n4}|{s7}|{s8}|{s9}|{logCount}|{t1}{t2}{t3}{t4}")
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "Hello, Alice|[DEBUG] Test message|Mr. John Doe Jr|30|17|15|above threshold|at threshold|below threshold|5|Alice is 25 years old|Logged: First message|Logged: Second message|2|1212\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-FN-003-N9",
+            FeatureIds = ["SYN-FN-003"],
+            ScenarioKind = ScenarioKind.SideEffect,
+            ScenarioIds = ["SYN-FN-003:normal", "SYN-FN-003:read_capture", "SYN-FN-003:writeback_local_and_global", "SYN-FN-003:loop_capture_per_iteration"],
+            KnownDefectLink = "changes/Todo.md",
+            SourceCode = """
+                func buildC() -> string {
+                    fs <- {}
+                    for i <- 0, i < 3, i++ {
+                        fs.Add(() -> i)
+                    }
+                    out <- ""
+                    for f in fs {
+                        out <- out + f().ToStr()
+                    }
+                    return out
+                }
+                a <- buildC()
+                func buildForIn() -> string {
+                    fs <- {}
+                    for i in [0~2] {
+                        fs.Add(() -> i)
+                    }
+                    out <- ""
+                    for f in fs {
+                        out <- out + f().ToStr()
+                    }
+                    return out
+                }
+                b <- buildForIn()
+                fs2 <- {}
+                for i in [0~2] {
+                    fs2.Add(() -> i)
+                }
+                c <- ""
+                for f in fs2 {
+                    c <- c + f().ToStr()
+                }
+                fs3 <- {}
+                for i <- 0, i < 3, i++ {
+                    fs3.Add(() -> i)
+                }
+                d <- ""
+                for f in fs3 {
+                    d <- d + f().ToStr()
+                }
+                func make() -> int {
+                    cc <- 0
+                    read <- () -> cc
+                    cc <- 99
+                    return read()
+                }
+                e <- make()
+                func makeCounter() -> function {
+                    n <- 0
+                    return () -> {
+                        n <- n + 1
+                        return n
+                    }
+                }
+                counter <- makeCounter()
+                f1 <- counter()
+                f2 <- counter()
+                func makePair() -> object {
+                    c2 <- 0
+                    inc <- () -> { c2 <- c2 + 1 }
+                    read2 <- () -> c2
+                    inc()
+                    inc()
+                    inc()
+                    return read2()
+                }
+                g <- makePair()
+                func outerRead() -> int {
+                    base <- 100
+                    func inner() -> int { return base + 1 }
+                    return inner()
+                }
+                h <- outerRead()
+                func outerWrite() -> int {
+                    total <- 0
+                    func bump() -> int {
+                        total <- total + 10
+                        return total
+                    }
+                    bump()
+                    bump()
+                    return total
+                }
+                i2 <- outerWrite()
+                func outerShare() -> int {
+                    total <- 0
+                    func addTen() { total <- total + 10 }
+                    func addFive() { total <- total + 5 }
+                    addTen()
+                    addFive()
+                    readL <- () -> total
+                    return readL()
+                }
+                j <- outerShare()
+                func outerMixed() -> int {
+                    total <- 0
+                    inc <- () -> { total <- total + 1 }
+                    func bump() { total <- total + 10 }
+                    inc()
+                    bump()
+                    return total
+                }
+                k <- outerMixed()
+                level1 <- 1
+                func createLevel1() -> function {
+                    level2 <- 10
+                    return () -> {
+                        func createLevel2() -> function {
+                            level3 <- 100
+                            return () -> level1 + level2 + level3
+                        }
+                        return createLevel2()
+                    }
+                }
+                l1 <- createLevel1()()
+                l <- l1()
+                func getOperation(op:string) -> function {
+                    if op == "double" { return (x:int) -> x * 2 }
+                    return (x:int) -> x * 3
+                }
+                doubler <- getOperation("double")
+                tripler <- getOperation("triple")
+                m1 <- doubler(5)
+                m2 <- tripler(5)
+                func runIndex() -> int {
+                    calls:list <- {0}
+                    next <- () -> { calls[0] <- calls[0] + 1; return calls[0] }
+                    next()
+                    next()
+                    return calls[0]
+                }
+                n <- runIndex()
+                func runKey() -> int {
+                    calls:list <- {0}
+                    key:int <- 0
+                    set <- () -> { calls[key] <- 9 }
+                    set()
+                    return calls[0]
+                }
+                o <- runKey()
+                func runNestedKey() -> int {
+                    calls:list <- {{0}}
+                    key:int <- 0
+                    set <- () -> { calls[0][key] <- 9 }
+                    set()
+                    return calls[0][0]
+                }
+                p <- runNestedKey()
+                PrintLine($"{a}|{b}|{c}|{d}|{e}|{f1}{f2}|{g}|{h}|{i2}|{j}|{k}|{l}|{m1}{m2}|{n}|{o}|{p}")
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "012|012|012|012|99|12|3|101|20|15|11|111|1015|2|9|9\n")
+        },
+        new ConformanceCase
+        {
             CaseId = "SYN-FN-004-N2",
             FeatureIds = ["SYN-FN-004"],
             ScenarioKind = ScenarioKind.Normal,

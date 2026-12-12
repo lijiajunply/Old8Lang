@@ -30,6 +30,7 @@ try {
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -57,6 +58,7 @@ try {
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -92,6 +94,7 @@ try {
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -123,6 +126,7 @@ try {
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -148,6 +152,7 @@ try {
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -174,6 +179,7 @@ try {
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -207,6 +213,7 @@ try {
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -238,6 +245,7 @@ try {
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -271,6 +279,7 @@ try {
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -304,6 +313,7 @@ try {
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -429,6 +439,7 @@ try {
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -453,6 +464,7 @@ try {
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -479,6 +491,7 @@ try {
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -512,6 +525,7 @@ try {
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -541,6 +555,7 @@ try {
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -566,6 +581,7 @@ try {
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -592,6 +608,7 @@ try {
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -623,6 +640,7 @@ func test() {
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);

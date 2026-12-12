@@ -26,6 +26,7 @@ public class ListComprehensionTests
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -47,6 +48,7 @@ public class ListComprehensionTests
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -68,6 +70,7 @@ public class ListComprehensionTests
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -93,6 +96,7 @@ public class ListComprehensionTests
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -114,6 +118,7 @@ public class ListComprehensionTests
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -135,6 +140,7 @@ public class ListComprehensionTests
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -160,6 +166,7 @@ public class ListComprehensionTests
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -181,6 +188,7 @@ public class ListComprehensionTests
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -202,6 +210,7 @@ public class ListComprehensionTests
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -227,6 +236,7 @@ public class ListComprehensionTests
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -248,6 +258,7 @@ public class ListComprehensionTests
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -269,6 +280,7 @@ public class ListComprehensionTests
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -290,6 +302,7 @@ public class ListComprehensionTests
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -311,6 +324,7 @@ public class ListComprehensionTests
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -430,6 +444,7 @@ public class ListComprehensionTests
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -451,6 +466,7 @@ public class ListComprehensionTests
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -472,6 +488,7 @@ public class ListComprehensionTests
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);

@@ -42,6 +42,7 @@ result4 <- lambda4(true)";
 
         // Act & Assert
         var program = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(program, code);
         Assert.NotNull(program);
         Assert.Equal(8, program.OtherStatements.Count);
         var expectedParameters = new[] { 1, 2, 1, 1 };
@@ -84,6 +85,7 @@ result4 <- lambda4(""abc"", 3) // ""abcabcabc""";
 
         // Act & Assert
         var program = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(program, code);
         Assert.NotNull(program);
         Assert.Equal(8, program.OtherStatements.Count);
         Assert.All(program.OtherStatements.Take(4), statement =>
@@ -120,6 +122,7 @@ result3 <- lambda3(3, 7)  // 7";
 
         // Act & Assert
         var program = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(program, code);
         Assert.NotNull(program);
         Assert.Equal(6, program.OtherStatements.Count);
         Assert.All(program.OtherStatements.Take(3), statement =>

@@ -17,6 +17,7 @@ public class AssignmentStatementTests
     {
         var parser = new Old8Lang.LangParser.LangParser(ParserTestHost.Tokenize(code), code);
         var program = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(program, code);
         Assert.Single(program.OtherStatements);
     }
 

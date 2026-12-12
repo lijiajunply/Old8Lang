@@ -50,6 +50,21 @@
   - **待办**：VM 嵌套函数元数据/闭包环境应按所在外层作用域区分同名函数，不能全局按名字解析。
   - **规避**：本 change 的正式回归文件已将嵌套函数改为唯一名。
 
+- [ ] **VM：lambda 捕获 `this` 后写回类私有成员报 ACCESS_VIOLATION_ERROR**
+  - **来源**：把 IL 后端 `ClosureTests` 的 this 捕获行为迁入 Conformance `SYN-FN-003-N4` 时发现。
+  - **最小复现**：类方法返回 `() -> { this.count <- this.count + 1; return this.count }`，`count` 为 `private`；`-f`/`-il` 输出 `1,2,2`，`-vm` 在 Execute 阶段报 `ACCESS_VIOLATION_ERROR: 无法访问类 'Counter' 的 private 成员 'count'`。
+  - **待办**：VM 闭包捕获环境应保留 `this` 的成员访问权限，与解释器/IL 对齐后移除 `DEF-CONF-SYN-FN-003-N4-VM` 基线。
+
+- [ ] **VM：函数类型形参注解 `(int) -> int` 被当作默认值 lambda 拒绝编译**
+  - **来源**：把 IL 后端 `ClosureTests` 的函数类型形参行为迁入 Conformance `SYN-FN-003-N5` 时发现。
+  - **最小复现**：`func applyTyped(f:(int) -> int, x:int) -> int { return f(x) }`；`-f`/`-il` 输出 `14,30,15,32`，`-vm` 在 Compile 阶段报 `NotSupportedException: 虚拟机模式不支持非常量默认参数表达式: LambdaExpression`。
+  - **待办**：VM 参数解析需区分函数类型注解与默认值表达式；修复后移除 `DEF-CONF-SYN-FN-003-N5-VM` 基线。
+
+- [ ] **解释器：for-in 循环变量在闭包捕获后不按轮次独立，读到末轮值**
+  - **来源**：把 VM `ClosureTests` 的 for-in 每轮捕获行为迁入 Conformance `SYN-FN-003-N9` 时发现。
+  - **最小复现**：`fs <- {}; for i in [0~2] { fs.Add(() -> i) }; for f in fs { PrintLine(f()) }`：`-il`/`-vm` 输出 `0/1/2`（每轮独立绑定），`-f` 输出 `2/2/2`（所有闭包共享同一循环变量）；函数内 for-in 同样如此，而 C 风格 for 三模式均为 `0/1/2`。
+  - **待办**：解释器 for-in 每轮应为循环变量建立独立绑定（与 C 风格 for 及 IL/VM 对齐），修复后移除 `DEF-CONF-SYN-FN-003-N9-INTERPRETER` 基线。
+
 ## 复审轮（agy review）发现的其他问题（2026-12-08）
 
 - [ ] **IL：无注解动态变量经闭包写回 null 报托管 NRE / 普通重赋静默保留旧值**

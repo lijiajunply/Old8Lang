@@ -25,6 +25,7 @@ public class InExpressionTests
 
         // Act
         var program = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(program, code);
 
         // Assert
         ParserTestAssertions.AssertParsed(program, code);
@@ -43,6 +44,7 @@ public class InExpressionTests
 
         // Act
         var program = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(program, code);
 
         // Assert
         ParserTestAssertions.AssertParsed(program, code);
@@ -61,6 +63,7 @@ public class InExpressionTests
 
         // Act
         var program = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(program, code);
 
         // Assert
         ParserTestAssertions.AssertParsed(program, code);
@@ -79,6 +82,7 @@ public class InExpressionTests
 
         // Act
         var program = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(program, code);
 
         // Assert
         ParserTestAssertions.AssertParsed(program, code);
@@ -101,6 +105,7 @@ public class InExpressionTests
 
         // Act
         var program = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(program, code);
 
         // Assert
         ParserTestAssertions.AssertParsed(program, code);
@@ -123,6 +128,7 @@ public class InExpressionTests
 
         // Act
         var program = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(program, code);
 
         // Assert
         ParserTestAssertions.AssertParsed(program, code);
@@ -148,6 +154,7 @@ b <- 2 in [1, 2, 3]";
 
         // Act
         var program = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(program, code);
 
         // Assert
         ParserTestAssertions.AssertParsed(program, code);

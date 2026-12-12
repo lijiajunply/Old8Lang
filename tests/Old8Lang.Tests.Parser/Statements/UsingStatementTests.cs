@@ -29,6 +29,7 @@ using mutex <- MutexCreate() {
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -57,6 +58,7 @@ using ch {
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -83,6 +85,7 @@ using mutex <- MutexCreate()
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -111,6 +114,7 @@ using sem <- SemaphoreCreate(1, 5) {
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -135,6 +139,7 @@ using ch <- (capacity > 0 ? ChannelCreateBounded(capacity) : ChannelCreate()) {
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -167,6 +172,7 @@ using mutex1 <- MutexCreate() {
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -194,6 +200,7 @@ using res1 <- CreateResource1() {
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -225,6 +232,7 @@ using mutex <- MutexCreate() {
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -250,6 +258,7 @@ using ch <- ChannelCreate() {
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -280,6 +289,7 @@ using mutex <- MutexCreate() {
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -311,6 +321,7 @@ func processWithMutex() {
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -370,6 +381,7 @@ using mutex <- MutexCreate() {
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -398,6 +410,7 @@ using counter <- AtomicIntCreate(0) {
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -422,6 +435,7 @@ using rwLock <- ReadWriteLockCreate() {
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -446,6 +460,7 @@ using latch <- CountDownLatchCreate(3) {
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -469,6 +484,7 @@ using barrier <- CyclicBarrierCreate(5) {
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);

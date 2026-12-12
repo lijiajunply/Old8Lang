@@ -29,6 +29,7 @@ public class ExtensionMethodTests
 
         // Act
         var program = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(program, code);
 
         // Assert
         Assert.NotNull(program);
@@ -68,6 +69,7 @@ public class ExtensionMethodTests
 
         // Act
         var program = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(program, code);
 
         // Assert
         Assert.NotNull(program);
@@ -105,6 +107,7 @@ public class ExtensionMethodTests
 
         // Act
         var program = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(program, code);
 
         // Assert
         Assert.NotNull(program);
@@ -138,6 +141,7 @@ public class ExtensionMethodTests
         var parser = new Old8Lang.LangParser.LangParser(tokens, code);
 
         var program = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(program, code);
 
         Assert.Equal(1, program.Count);
         var extension = Assert.IsType<ExtensionDeclaration>(program[0]);
@@ -172,6 +176,7 @@ public class ExtensionMethodTests
 
         // Act
         var program = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(program, code);
 
         // Assert
         Assert.NotNull(program);
@@ -238,6 +243,7 @@ public class ExtensionMethodTests
 
         // Act
         var program = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(program, code);
 
         // Assert
         Assert.NotNull(program);
@@ -317,6 +323,7 @@ public class ExtensionMethodTests
 
         // Act
         var program = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(program, code);
 
         // Assert
         Assert.NotNull(program);

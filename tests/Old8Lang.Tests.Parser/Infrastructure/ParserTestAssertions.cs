@@ -9,15 +9,22 @@ public static class ParserTestAssertions
     public static BlockStatement AssertParsed(BlockStatement? program, string code)
     {
         Assert.NotNull(program);
-        var statements = program.ImportStatements.Concat(program.OtherStatements).ToList();
         var hasContent = ParserTestHost.Tokenize(code)
             .Any(token => token.Type != LangTokenType.EndOfFile
+                          && token.Type != LangTokenType.Semicolon
                           && !token.Type.ToString().StartsWith("Preprocessor", StringComparison.Ordinal));
         if (hasContent)
         {
-            Assert.NotEmpty(statements);
+            Assert.NotEmpty(program.ImportStatements.Concat(program.OtherStatements));
         }
 
+        return AssertBlock(program);
+    }
+
+    public static BlockStatement AssertBlock(BlockStatement? program)
+    {
+        Assert.NotNull(program);
+        var statements = program.ImportStatements.Concat(program.OtherStatements).ToList();
         Assert.All(statements, statement =>
         {
             Assert.True(

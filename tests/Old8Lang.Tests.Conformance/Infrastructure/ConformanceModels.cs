@@ -561,6 +561,29 @@ public sealed record ModeExecutionResult
 }
 
 /// <summary>
+/// 单条断言的终态。计划中的每个断言必须恰好得到一个终态；无法观察的后续断言记为 Blocked。
+/// </summary>
+public enum AssertionStatus
+{
+    Passed,
+    Failed,
+    Blocked
+}
+
+/// <summary>
+/// 单条可定位断言的证据：断言 ID、终态、阶段、预期/实际与失败明细。
+/// </summary>
+public sealed record AssertionResult
+{
+    public required string AssertionId { get; init; }
+    public required AssertionStatus Status { get; init; }
+    public required ExecutionStage Stage { get; init; }
+    public string? Expected { get; init; }
+    public string? Actual { get; init; }
+    public string? Detail { get; init; }
+}
+
+/// <summary>
 /// 单模式预期评估结果。
 /// </summary>
 public sealed record ModeEvaluationResult
@@ -570,6 +593,7 @@ public sealed record ModeEvaluationResult
     public required ModeExpectation Expectation { get; init; }
     public required bool Passed { get; init; }
     public IReadOnlyList<string> FailureReasons { get; init; } = [];
+    public IReadOnlyList<AssertionResult> Assertions { get; init; } = [];
 }
 
 /// <summary>

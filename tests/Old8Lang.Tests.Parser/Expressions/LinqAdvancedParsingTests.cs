@@ -20,6 +20,7 @@ public class LinqAdvancedParsingTests
 
         // Act
         var program = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(program, code);
 
         // Assert
         Assert.NotNull(program);
@@ -46,6 +47,7 @@ public class LinqAdvancedParsingTests
 
         // Act
         var program = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(program, code);
 
         // Assert
         Assert.NotNull(program);
@@ -68,6 +70,7 @@ public class LinqAdvancedParsingTests
 
         // Act
         var program = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(program, code);
 
         // Assert
         Assert.NotNull(program);
@@ -91,6 +94,7 @@ public class LinqAdvancedParsingTests
 
         // Act
         var program = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(program, code);
 
         // Assert
         Assert.NotNull(program);
@@ -117,6 +121,7 @@ public class LinqAdvancedParsingTests
 
         // Act
         var program = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(program, code);
 
         // Assert
         Assert.NotNull(program);

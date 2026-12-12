@@ -21,6 +21,7 @@ public class SemicolonTests
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -42,6 +43,7 @@ d <- 4";
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -61,6 +63,7 @@ d <- 4";
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -81,6 +84,7 @@ d <- 4";
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -103,6 +107,7 @@ d <- 4";
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -124,6 +129,7 @@ d <- 4";
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -143,6 +149,7 @@ d <- 4";
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -167,6 +174,7 @@ d <- 4";
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -186,6 +194,7 @@ d <- 4";
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -206,6 +215,7 @@ d <- 4";
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);

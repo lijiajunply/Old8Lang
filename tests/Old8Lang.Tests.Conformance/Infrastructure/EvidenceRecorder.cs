@@ -63,6 +63,19 @@ public static class EvidenceRecorder
                 executionStatus = modeResult.Execution.Status.ToString(),
                 actualStage = modeResult.Execution.ActualStage.ToString(),
                 failureReasons = modeResult.FailureReasons,
+                assertions = modeResult.Assertions.Select(assertion => new
+                {
+                    assertionId = assertion.AssertionId,
+                    status = assertion.Status.ToString(),
+                    stage = assertion.Stage.ToString(),
+                    expected = assertion.Expected,
+                    actual = assertion.Actual,
+                    detail = assertion.Detail
+                }),
+                crossModeDiscrepancies = report.Discrepancies
+                    .Select(discrepancy =>
+                        $"[{discrepancy.LeftMode} vs {discrepancy.RightMode}] ({discrepancy.Dimension}): {discrepancy.Detail}")
+                    .ToArray(),
                 knownDefectLink = report.Case.KnownDefectLink,
                 policy = report.Case.Policy.ToString(),
                 catalogVersion = CatalogVersion,

@@ -31,6 +31,7 @@ select {
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -63,6 +64,7 @@ select {
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -100,6 +102,7 @@ select {
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -137,6 +140,7 @@ select {
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -171,6 +175,7 @@ select {
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -199,6 +204,7 @@ select {
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -234,6 +240,7 @@ select {
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -265,6 +272,7 @@ select {
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -296,6 +304,7 @@ select {
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -327,6 +336,7 @@ select {
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -356,6 +366,7 @@ select {
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -384,6 +395,7 @@ select {
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -463,6 +475,7 @@ func testSelect() {
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -495,6 +508,7 @@ select {
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -528,6 +542,7 @@ select {
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);
@@ -562,6 +577,7 @@ select {
 
         // Act
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
 
         // Assert
         Assert.NotNull(result);

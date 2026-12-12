@@ -49,13 +49,15 @@ public sealed class ConformanceRunner
 
         if (missingDeps.Length > 0)
         {
+            var skipReason = $"缺少环境依赖: {string.Join(", ", missingDeps)}";
             var skippedResults = caseDef.GetTargetModes()
                 .Select(mode => new ModeEvaluationResult
                 {
                     Mode = mode,
                     Expectation = caseDef.GetExpectationFor(mode),
                     Passed = false,
-                    FailureReasons = [$"缺少环境依赖: {string.Join(", ", missingDeps)}"],
+                    FailureReasons = [skipReason],
+                    Assertions = AssertionPlan.AllBlocked(caseDef.GetExpectationFor(mode), skipReason),
                     Execution = new ModeExecutionResult
                     {
                         CaseId = caseDef.CaseId,
@@ -176,12 +178,16 @@ public sealed class ConformanceRunner
     private static ModeEvaluationResult CreateBlockedResult(
         ConformanceCase caseDef,
         ExecutionMode mode,
-        string reason) => new()
+        string reason)
+    {
+        var expectation = caseDef.GetExpectationFor(mode);
+        return new ModeEvaluationResult
         {
             Mode = mode,
-            Expectation = caseDef.GetExpectationFor(mode),
+            Expectation = expectation,
             Passed = false,
             FailureReasons = [reason],
+            Assertions = AssertionPlan.AllBlocked(expectation, reason),
             Execution = new ModeExecutionResult
             {
                 CaseId = caseDef.CaseId,
@@ -191,6 +197,7 @@ public sealed class ConformanceRunner
                 Note = reason
             }
         };
+    }
 
     internal static ModeEvaluationResult EvaluateSingleMode(
         ExecutionMode mode,
@@ -198,24 +205,30 @@ public sealed class ConformanceRunner
         ModeExpectation expectation)
     {
         List<string> failures = [];
+        List<AssertionResult> assertions = [];
 
         if (!execution.CleanupSucceeded)
         {
-            failures.Add($"临时目录未成功清理: {execution.TempDirectoryPath}");
+            AddFailed(assertions, failures, AssertionPlan.Cleanup, ExecutionStage.Cleanup,
+                $"临时目录未成功清理: {execution.TempDirectoryPath}");
+        }
+        else
+        {
+            AddPassed(assertions, AssertionPlan.Cleanup, ExecutionStage.Cleanup);
         }
 
         switch (expectation.OutcomeKind)
         {
             case ExpectedOutcomeKind.Success:
-                EvaluateSuccess(execution, expectation, failures);
+                EvaluateSuccess(execution, expectation, assertions, failures);
                 break;
 
             case ExpectedOutcomeKind.Error:
-                EvaluateExpectedError(execution, expectation, isUnsupported: false, failures);
+                EvaluateExpectedError(execution, expectation, isUnsupported: false, assertions, failures);
                 break;
 
             case ExpectedOutcomeKind.Unsupported:
-                EvaluateExpectedError(execution, expectation, isUnsupported: true, failures);
+                EvaluateExpectedError(execution, expectation, isUnsupported: true, assertions, failures);
                 break;
         }
 
@@ -225,13 +238,76 @@ public sealed class ConformanceRunner
             Execution = execution,
             Expectation = expectation,
             Passed = failures.Count == 0,
-            FailureReasons = failures
+            FailureReasons = failures,
+            Assertions = assertions
         };
+    }
+
+    private static void AddPassed(
+        List<AssertionResult> assertions,
+        string assertionId,
+        ExecutionStage stage,
+        string? expected = null,
+        string? actual = null)
+    {
+        assertions.Add(new AssertionResult
+        {
+            AssertionId = assertionId,
+            Status = AssertionStatus.Passed,
+            Stage = stage,
+            Expected = expected,
+            Actual = actual
+        });
+    }
+
+    private static void AddFailed(
+        List<AssertionResult> assertions,
+        List<string> failures,
+        string assertionId,
+        ExecutionStage stage,
+        string message,
+        string? expected = null,
+        string? actual = null)
+    {
+        assertions.Add(new AssertionResult
+        {
+            AssertionId = assertionId,
+            Status = AssertionStatus.Failed,
+            Stage = stage,
+            Expected = expected,
+            Actual = actual,
+            Detail = message
+        });
+        failures.Add(message);
+    }
+
+    private static void BlockRemaining(
+        List<AssertionResult> assertions,
+        ModeExpectation expectation,
+        ExecutionStage stage,
+        string reason)
+    {
+        foreach (var assertionId in AssertionPlan.ForExpectation(expectation))
+        {
+            if (assertions.Any(existing => existing.AssertionId == assertionId))
+            {
+                continue;
+            }
+
+            assertions.Add(new AssertionResult
+            {
+                AssertionId = assertionId,
+                Status = AssertionStatus.Blocked,
+                Stage = stage,
+                Detail = reason
+            });
+        }
     }
 
     private static void EvaluateSuccess(
         ModeExecutionResult execution,
         ModeExpectation expectation,
+        List<AssertionResult> assertions,
         List<string> failures)
     {
         if (execution.Status != ExecutionStatus.Succeeded)
@@ -239,27 +315,55 @@ public sealed class ConformanceRunner
             var diagSummary = execution.Diagnostic is { } d
                 ? $"{d.ExceptionType} (Code={d.ErrorCode ?? "<none>"}): {d.Message}"
                 : execution.Note ?? "<no diagnostic>";
-            failures.Add($"预期成功，但实际状态为 {execution.Status}（阶段 {execution.ActualStage}）: {diagSummary}");
+            var message = $"预期成功，但实际状态为 {execution.Status}（阶段 {execution.ActualStage}）: {diagSummary}";
+            AddFailed(assertions, failures, AssertionPlan.Status, execution.ActualStage, message,
+                expected: "Succeeded", actual: execution.Status.ToString());
+            BlockRemaining(assertions, expectation, execution.ActualStage,
+                $"执行未成功（{execution.Status}），该断言无法观察");
             return;
         }
 
-        if (expectation.ExpectedStdout is not null &&
-            !string.Equals(expectation.ExpectedStdout, execution.Stdout, StringComparison.Ordinal))
+        AddPassed(assertions, AssertionPlan.Status, ExecutionStage.Execute,
+            expected: "Succeeded", actual: execution.Status.ToString());
+
+        if (expectation.ExpectedStdout is not null)
         {
-            failures.Add($"stdout 不匹配。预期: \"{Escape(expectation.ExpectedStdout)}\"，实际: \"{Escape(execution.Stdout)}\"");
+            if (!string.Equals(expectation.ExpectedStdout, execution.Stdout, StringComparison.Ordinal))
+            {
+                AddFailed(assertions, failures, AssertionPlan.Stdout, ExecutionStage.Observe,
+                    $"stdout 不匹配。预期: \"{Escape(expectation.ExpectedStdout)}\"，实际: \"{Escape(execution.Stdout)}\"",
+                    expected: Escape(expectation.ExpectedStdout), actual: Escape(execution.Stdout));
+            }
+            else
+            {
+                AddPassed(assertions, AssertionPlan.Stdout, ExecutionStage.Observe,
+                    expected: Escape(expectation.ExpectedStdout), actual: Escape(execution.Stdout));
+            }
         }
 
-        if (expectation.ExpectedStderr is not null &&
-            !string.Equals(expectation.ExpectedStderr, execution.Stderr, StringComparison.Ordinal))
+        if (expectation.ExpectedStderr is not null)
         {
-            failures.Add($"stderr 不匹配。预期: \"{Escape(expectation.ExpectedStderr)}\"，实际: \"{Escape(execution.Stderr)}\"");
+            if (!string.Equals(expectation.ExpectedStderr, execution.Stderr, StringComparison.Ordinal))
+            {
+                AddFailed(assertions, failures, AssertionPlan.Stderr, ExecutionStage.Observe,
+                    $"stderr 不匹配。预期: \"{Escape(expectation.ExpectedStderr)}\"，实际: \"{Escape(execution.Stderr)}\"",
+                    expected: Escape(expectation.ExpectedStderr), actual: Escape(execution.Stderr));
+            }
+            else
+            {
+                AddPassed(assertions, AssertionPlan.Stderr, ExecutionStage.Observe,
+                    expected: Escape(expectation.ExpectedStderr), actual: Escape(execution.Stderr));
+            }
         }
 
         foreach (var (varName, expectedVal) in expectation.ExpectedGlobals)
         {
+            var assertionId = $"global:{varName}";
             if (!execution.ObservedGlobals.TryGetValue(varName, out var actualVal))
             {
-                failures.Add($"未观察到预期全局变量 '{varName}'（预期值 {expectedVal.ToDisplayString()}）。");
+                AddFailed(assertions, failures, assertionId, ExecutionStage.Observe,
+                    $"未观察到预期全局变量 '{varName}'（预期值 {expectedVal.ToDisplayString()}）。",
+                    expected: expectedVal.ToDisplayString(), actual: "<missing>");
                 continue;
             }
 
@@ -270,21 +374,38 @@ public sealed class ConformanceRunner
                     expectation.AllowNaNEquality,
                     expectation.DistinguishNegativeZero))
             {
-                failures.Add($"全局变量 '{varName}' 不匹配。预期: {expectedVal.ToDisplayString()}，实际: {actualVal.ToDisplayString()}");
+                AddFailed(assertions, failures, assertionId, ExecutionStage.Observe,
+                    $"全局变量 '{varName}' 不匹配。预期: {expectedVal.ToDisplayString()}，实际: {actualVal.ToDisplayString()}",
+                    expected: expectedVal.ToDisplayString(), actual: actualVal.ToDisplayString());
+            }
+            else
+            {
+                AddPassed(assertions, assertionId, ExecutionStage.Observe,
+                    expected: expectedVal.ToDisplayString(), actual: actualVal.ToDisplayString());
             }
         }
 
         foreach (var (relPath, expectedContent) in expectation.ExpectedFiles)
         {
+            var assertionId = $"file:{relPath}";
             if (!execution.ObservedFiles.TryGetValue(relPath, out var actualContent) || actualContent is null)
             {
-                failures.Add($"未观察到预期文件副作用 '{relPath}'（文件不存在）。");
+                AddFailed(assertions, failures, assertionId, ExecutionStage.Observe,
+                    $"未观察到预期文件副作用 '{relPath}'（文件不存在）。",
+                    expected: Escape(expectedContent), actual: "<missing>");
                 continue;
             }
 
             if (!string.Equals(expectedContent, actualContent, StringComparison.Ordinal))
             {
-                failures.Add($"文件副作用 '{relPath}' 内容不匹配。预期: \"{Escape(expectedContent)}\"，实际: \"{Escape(actualContent)}\"");
+                AddFailed(assertions, failures, assertionId, ExecutionStage.Observe,
+                    $"文件副作用 '{relPath}' 内容不匹配。预期: \"{Escape(expectedContent)}\"，实际: \"{Escape(actualContent)}\"",
+                    expected: Escape(expectedContent), actual: Escape(actualContent));
+            }
+            else
+            {
+                AddPassed(assertions, assertionId, ExecutionStage.Observe,
+                    expected: Escape(expectedContent), actual: Escape(actualContent));
             }
         }
 
@@ -293,7 +414,12 @@ public sealed class ConformanceRunner
             var customError = expectation.CustomVerifier(execution);
             if (!string.IsNullOrWhiteSpace(customError))
             {
-                failures.Add($"自定义断言失败: {customError}");
+                AddFailed(assertions, failures, AssertionPlan.Custom, ExecutionStage.Observe,
+                    $"自定义断言失败: {customError}", actual: customError);
+            }
+            else
+            {
+                AddPassed(assertions, AssertionPlan.Custom, ExecutionStage.Observe);
             }
         }
     }
@@ -302,26 +428,39 @@ public sealed class ConformanceRunner
         ModeExecutionResult execution,
         ModeExpectation expectation,
         bool isUnsupported,
+        List<AssertionResult> assertions,
         List<string> failures)
     {
         var label = isUnsupported ? "明确不支持（应拒绝）" : "预期语言错误";
 
         if (execution.Status == ExecutionStatus.Succeeded)
         {
-            failures.Add($"预期{label}，但实际执行成功（未拒绝）。");
+            var message = $"预期{label}，但实际执行成功（未拒绝）。";
+            AddFailed(assertions, failures, AssertionPlan.Status, execution.ActualStage, message,
+                expected: label, actual: "Succeeded");
+            BlockRemaining(assertions, expectation, execution.ActualStage,
+                "执行成功导致错误断言无法观察");
             return;
         }
 
         if (execution.Status is ExecutionStatus.Timeout or ExecutionStatus.Crashed or ExecutionStatus.HostException)
         {
             var detail = execution.Diagnostic?.Message ?? execution.Note ?? "";
-            failures.Add($"预期{label}，但发生 {execution.Status}（严禁将超时/崩溃/未识别宿主异常视为预期语言错误）: {detail}");
+            var message = $"预期{label}，但发生 {execution.Status}（严禁将超时/崩溃/未识别宿主异常视为预期语言错误）: {detail}";
+            AddFailed(assertions, failures, AssertionPlan.Status, execution.ActualStage, message,
+                expected: label, actual: execution.Status.ToString());
+            BlockRemaining(assertions, expectation, execution.ActualStage,
+                $"执行状态为 {execution.Status}，错误断言无法按语言错误观察");
             return;
         }
 
         if (execution.Status != ExecutionStatus.LanguageError)
         {
-            failures.Add($"预期{label}（LanguageError），但实际状态为 {execution.Status}。");
+            var message = $"预期{label}（LanguageError），但实际状态为 {execution.Status}。";
+            AddFailed(assertions, failures, AssertionPlan.Status, execution.ActualStage, message,
+                expected: "LanguageError", actual: execution.Status.ToString());
+            BlockRemaining(assertions, expectation, execution.ActualStage,
+                $"执行状态为 {execution.Status}，错误断言无法观察");
             return;
         }
 
@@ -329,39 +468,90 @@ public sealed class ConformanceRunner
         var actualDiag = execution.Diagnostic;
         if (actualDiag is null)
         {
-            failures.Add($"实际状态为 LanguageError 但缺少结构化诊断信息。");
+            const string message = "实际状态为 LanguageError 但缺少结构化诊断信息。";
+            AddFailed(assertions, failures, AssertionPlan.Status, execution.ActualStage, message,
+                expected: "LanguageError", actual: "<no diagnostic>");
+            BlockRemaining(assertions, expectation, execution.ActualStage,
+                "缺少结构化诊断，错误断言无法观察");
             return;
         }
 
+        AddPassed(assertions, AssertionPlan.Status, actualDiag.Stage,
+            expected: "LanguageError", actual: execution.Status.ToString());
+
         if (actualDiag.Stage != expectedErr.ExpectedStage)
         {
-            failures.Add($"错误阶段不匹配。预期阶段: {expectedErr.ExpectedStage}，实际阶段: {actualDiag.Stage}（{actualDiag.ExceptionType}: {actualDiag.Message}）");
+            AddFailed(assertions, failures, AssertionPlan.ErrorStage, actualDiag.Stage,
+                $"错误阶段不匹配。预期阶段: {expectedErr.ExpectedStage}，实际阶段: {actualDiag.Stage}（{actualDiag.ExceptionType}: {actualDiag.Message}）",
+                expected: expectedErr.ExpectedStage.ToString(), actual: actualDiag.Stage.ToString());
+        }
+        else
+        {
+            AddPassed(assertions, AssertionPlan.ErrorStage, actualDiag.Stage,
+                expected: expectedErr.ExpectedStage.ToString(), actual: actualDiag.Stage.ToString());
         }
 
-        if (!string.IsNullOrWhiteSpace(expectedErr.ErrorCode) &&
-            !string.Equals(expectedErr.ErrorCode, actualDiag.ErrorCode, StringComparison.OrdinalIgnoreCase))
+        if (!string.IsNullOrWhiteSpace(expectedErr.ErrorCode))
         {
-            failures.Add($"错误码不匹配。预期: {expectedErr.ErrorCode}，实际: {actualDiag.ErrorCode ?? "<none>"}");
-        }
-
-        if (!string.IsNullOrWhiteSpace(expectedErr.ExceptionTypeName) &&
-            !string.Equals(expectedErr.ExceptionTypeName, actualDiag.ExceptionType, StringComparison.Ordinal))
-        {
-            failures.Add($"异常类型不匹配。预期: {expectedErr.ExceptionTypeName}，实际: {actualDiag.ExceptionType}");
-        }
-
-        foreach (var fragment in expectedErr.MessageContains)
-        {
-            if (!actualDiag.Message.Contains(fragment, StringComparison.OrdinalIgnoreCase) &&
-                !(actualDiag.RawExceptionDetail?.Contains(fragment, StringComparison.OrdinalIgnoreCase) ?? false))
+            if (!string.Equals(expectedErr.ErrorCode, actualDiag.ErrorCode, StringComparison.OrdinalIgnoreCase))
             {
-                failures.Add($"错误消息未包含预期片段 \"{fragment}\"。实际消息: \"{actualDiag.Message}\"");
+                AddFailed(assertions, failures, AssertionPlan.ErrorCode, actualDiag.Stage,
+                    $"错误码不匹配。预期: {expectedErr.ErrorCode}，实际: {actualDiag.ErrorCode ?? "<none>"}",
+                    expected: expectedErr.ErrorCode, actual: actualDiag.ErrorCode ?? "<none>");
+            }
+            else
+            {
+                AddPassed(assertions, AssertionPlan.ErrorCode, actualDiag.Stage,
+                    expected: expectedErr.ErrorCode, actual: actualDiag.ErrorCode);
             }
         }
 
-        if (expectedErr.ExpectedLine is { } expectedLine && actualDiag.Line != expectedLine)
+        if (!string.IsNullOrWhiteSpace(expectedErr.ExceptionTypeName))
         {
-            failures.Add($"错误行号不匹配。预期行号: {expectedLine}，实际行号: {actualDiag.Line?.ToString() ?? "<none>"}");
+            if (!string.Equals(expectedErr.ExceptionTypeName, actualDiag.ExceptionType, StringComparison.Ordinal))
+            {
+                AddFailed(assertions, failures, AssertionPlan.ErrorType, actualDiag.Stage,
+                    $"异常类型不匹配。预期: {expectedErr.ExceptionTypeName}，实际: {actualDiag.ExceptionType}",
+                    expected: expectedErr.ExceptionTypeName, actual: actualDiag.ExceptionType);
+            }
+            else
+            {
+                AddPassed(assertions, AssertionPlan.ErrorType, actualDiag.Stage,
+                    expected: expectedErr.ExceptionTypeName, actual: actualDiag.ExceptionType);
+            }
+        }
+
+        for (var index = 0; index < expectedErr.MessageContains.Count; index++)
+        {
+            var fragment = expectedErr.MessageContains[index];
+            var assertionId = AssertionPlan.ErrorMessage(index);
+            if (!actualDiag.Message.Contains(fragment, StringComparison.OrdinalIgnoreCase) &&
+                !(actualDiag.RawExceptionDetail?.Contains(fragment, StringComparison.OrdinalIgnoreCase) ?? false))
+            {
+                AddFailed(assertions, failures, assertionId, actualDiag.Stage,
+                    $"错误消息未包含预期片段 \"{fragment}\"。实际消息: \"{actualDiag.Message}\"",
+                    expected: fragment, actual: actualDiag.Message);
+            }
+            else
+            {
+                AddPassed(assertions, assertionId, actualDiag.Stage,
+                    expected: fragment, actual: actualDiag.Message);
+            }
+        }
+
+        if (expectedErr.ExpectedLine is { } expectedLine)
+        {
+            if (actualDiag.Line != expectedLine)
+            {
+                AddFailed(assertions, failures, AssertionPlan.ErrorLine, actualDiag.Stage,
+                    $"错误行号不匹配。预期行号: {expectedLine}，实际行号: {actualDiag.Line?.ToString() ?? "<none>"}",
+                    expected: expectedLine.ToString(), actual: actualDiag.Line?.ToString() ?? "<none>");
+            }
+            else
+            {
+                AddPassed(assertions, AssertionPlan.ErrorLine, actualDiag.Stage,
+                    expected: expectedLine.ToString(), actual: actualDiag.Line?.ToString());
+            }
         }
     }
 

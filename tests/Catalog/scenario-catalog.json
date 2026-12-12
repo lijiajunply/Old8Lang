@@ -4,13 +4,13 @@
     "syntaxCatalog": "syntax-catalog.json",
     "apiCatalog": "api-catalog.json",
     "inventory": "TestResults/conformance-inventory.json",
-    "inventoryRunId": "closure-capture-audit-20261212",
-    "catalogVersion": "8103669a49f0186d"
+    "inventoryRunId": "20261212T070015Z-9f55a19a",
+    "catalogVersion": "207102465666d248"
   },
   "summary": {
     "entries": 848,
     "declarationEntries": 105,
-    "executableCases": 438,
+    "executableCases": 444,
     "applicableScenarios": 3060,
     "coveredScenarios": 2656,
     "declaredScenarios": 404,
@@ -9944,6 +9944,124 @@
       "policy": "FullRegression",
       "environmentDependencies": []
     },
+    "SYN-FN-003-N4": {
+      "caseId": "SYN-FN-003-N4",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
+      "entryIds": [
+        "SYN-FN-003"
+      ],
+      "scenarioIds": [
+        "SYN-FN-003:normal",
+        "SYN-FN-003:writeback_local_and_global"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": "changes/Todo.md",
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-FN-003-N5": {
+      "caseId": "SYN-FN-003-N5",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
+      "entryIds": [
+        "SYN-FN-003"
+      ],
+      "scenarioIds": [
+        "SYN-FN-003:normal",
+        "SYN-FN-003:read_capture"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": "changes/Todo.md",
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-FN-003-N6": {
+      "caseId": "SYN-FN-003-N6",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
+      "entryIds": [
+        "SYN-FN-003"
+      ],
+      "scenarioIds": [
+        "SYN-FN-003:normal",
+        "SYN-FN-003:read_capture",
+        "SYN-FN-003:writeback_local_and_global"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-FN-003-N7": {
+      "caseId": "SYN-FN-003-N7",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
+      "entryIds": [
+        "SYN-FN-003"
+      ],
+      "scenarioIds": [
+        "SYN-FN-003:normal",
+        "SYN-FN-003:read_capture"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-FN-003-N8": {
+      "caseId": "SYN-FN-003-N8",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
+      "entryIds": [
+        "SYN-FN-003"
+      ],
+      "scenarioIds": [
+        "SYN-FN-003:normal",
+        "SYN-FN-003:read_capture",
+        "SYN-FN-003:nested_closure_isolation"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-FN-003-N9": {
+      "caseId": "SYN-FN-003-N9",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
+      "entryIds": [
+        "SYN-FN-003"
+      ],
+      "scenarioIds": [
+        "SYN-FN-003:normal",
+        "SYN-FN-003:read_capture",
+        "SYN-FN-003:writeback_local_and_global",
+        "SYN-FN-003:loop_capture_per_iteration"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": "changes/Todo.md",
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
     "SYN-FN-004-N1": {
       "caseId": "SYN-FN-004-N1",
       "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
@@ -17195,7 +17313,13 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
-            "SYN-FN-003-N1"
+            "SYN-FN-003-N1",
+            "SYN-FN-003-N4",
+            "SYN-FN-003-N5",
+            "SYN-FN-003-N6",
+            "SYN-FN-003-N7",
+            "SYN-FN-003-N8",
+            "SYN-FN-003-N9"
           ]
         },
         {
@@ -17205,7 +17329,12 @@
           "reason": null,
           "caseIds": [
             "SYN-FN-003-CAPTURE-REGRESSION",
-            "SYN-FN-003-N1"
+            "SYN-FN-003-N1",
+            "SYN-FN-003-N5",
+            "SYN-FN-003-N6",
+            "SYN-FN-003-N7",
+            "SYN-FN-003-N8",
+            "SYN-FN-003-N9"
           ]
         },
         {
@@ -17214,7 +17343,10 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
-            "SYN-FN-003-N3"
+            "SYN-FN-003-N3",
+            "SYN-FN-003-N4",
+            "SYN-FN-003-N6",
+            "SYN-FN-003-N9"
           ]
         },
         {
@@ -17232,7 +17364,8 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
-            "SYN-FN-003-N2"
+            "SYN-FN-003-N2",
+            "SYN-FN-003-N8"
           ]
         },
         {
@@ -17241,7 +17374,8 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
-            "SYN-FN-003-N3"
+            "SYN-FN-003-N3",
+            "SYN-FN-003-N9"
           ]
         },
         {
@@ -17307,6 +17441,94 @@
             "Vm"
           ],
           "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-FN-003-N4",
+          "scenarioIds": [
+            "SYN-FN-003:normal",
+            "SYN-FN-003:writeback_local_and_global"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": "changes/Todo.md",
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-FN-003-N5",
+          "scenarioIds": [
+            "SYN-FN-003:normal",
+            "SYN-FN-003:read_capture"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": "changes/Todo.md",
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-FN-003-N6",
+          "scenarioIds": [
+            "SYN-FN-003:normal",
+            "SYN-FN-003:read_capture",
+            "SYN-FN-003:writeback_local_and_global"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-FN-003-N7",
+          "scenarioIds": [
+            "SYN-FN-003:normal",
+            "SYN-FN-003:read_capture"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-FN-003-N8",
+          "scenarioIds": [
+            "SYN-FN-003:normal",
+            "SYN-FN-003:read_capture",
+            "SYN-FN-003:nested_closure_isolation"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-FN-003-N9",
+          "scenarioIds": [
+            "SYN-FN-003:normal",
+            "SYN-FN-003:read_capture",
+            "SYN-FN-003:writeback_local_and_global",
+            "SYN-FN-003:loop_capture_per_iteration"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": "changes/Todo.md",
           "policy": "FullRegression"
         }
       ]

@@ -1,5 +1,7 @@
 using Old8Lang.AST.Expression;
-using Old8Lang.AST.Statement;using Old8Lang.LangParser;
+using Old8Lang.AST.Statement;
+using Old8Lang.LangParser;
+using Old8Lang.Tests.Parser.Infrastructure;
 
 namespace Old8Lang.Tests.Parser.Basic;
 
@@ -17,7 +19,7 @@ public class BasicParsingTests
         var result = parser.ParseProgram();
         
         // Assert
-        Assert.NotNull(result);
+        ParserTestAssertions.AssertBlock(result);
         Assert.Equal(0, result.Count);
     }
     
@@ -37,7 +39,7 @@ public class BasicParsingTests
         var result = parser.ParseProgram();
         
         // Assert
-        Assert.NotNull(result);
+        ParserTestAssertions.AssertBlock(result);
         Assert.Equal(1, result.Count);
         Assert.IsType<SetStatement>(result[0]);
         
@@ -71,7 +73,7 @@ public class BasicParsingTests
         var result = parser.ParseProgram();
         
         // Assert
-        Assert.NotNull(result);
+        ParserTestAssertions.AssertBlock(result);
         Assert.Equal(1, result.Count);
         Assert.IsType<IfStatement>(result[0]);
     }
@@ -102,7 +104,7 @@ public class BasicParsingTests
         var result = parser.ParseProgram();
         
         // Assert
-        Assert.NotNull(result);
+        ParserTestAssertions.AssertBlock(result);
         Assert.Equal(1, result.Count);
         Assert.IsType<ForStatement>(result[0]);
     }
@@ -126,7 +128,7 @@ public class BasicParsingTests
         var result = parser.ParseProgram();
         
         // Assert
-        Assert.NotNull(result);
+        ParserTestAssertions.AssertBlock(result);
         Assert.Equal(1, result.Count);
         Assert.IsType<WhileStatement>(result[0]);
     }
@@ -157,7 +159,7 @@ public class BasicParsingTests
         var result = parser.ParseProgram();
         
         // Assert
-        Assert.NotNull(result);
+        ParserTestAssertions.AssertBlock(result);
         // 函数声明会被添加到ImportStatements列表中，所以Count可能为0
         // 直接检查生成的代码是否包含函数名
         Assert.Contains("add", result.ToString());
@@ -183,7 +185,7 @@ public class BasicParsingTests
         var result = parser.ParseProgram();
         
         // Assert
-        Assert.NotNull(result);
+        ParserTestAssertions.AssertBlock(result);
         // 类声明会被添加到ImportStatements列表中，所以Count可能为0
         // 直接检查生成的代码是否包含类名
         Assert.Contains("TestClass", result.ToString());
@@ -211,7 +213,7 @@ public class BasicParsingTests
         var result = parser.ParseProgram();
         
         // Assert
-        Assert.NotNull(result);
+        ParserTestAssertions.AssertBlock(result);
         Assert.Equal(1, result.Count);
         Assert.IsType<TryStatement>(result[0]);
     }
@@ -236,7 +238,7 @@ public class BasicParsingTests
         var result = parser.ParseProgram();
         
         // Assert
-        Assert.NotNull(result);
+        ParserTestAssertions.AssertBlock(result);
         Assert.Equal(1, result.Count);
         Assert.IsType<SetStatement>(result[0]);
         
@@ -266,7 +268,7 @@ public class BasicParsingTests
         var result = parser.ParseProgram();
         
         // Assert
-        Assert.NotNull(result);
+        ParserTestAssertions.AssertBlock(result);
         Assert.Equal(1, result.Count);
         Assert.IsType<SetStatement>(result[0]);
         
@@ -292,7 +294,7 @@ public class BasicParsingTests
         var result = parser.ParseProgram();
         
         // Assert
-        Assert.NotNull(result);
+        ParserTestAssertions.AssertBlock(result);
         Assert.Equal(1, result.Count);
         Assert.IsType<SetStatement>(result[0]);
         

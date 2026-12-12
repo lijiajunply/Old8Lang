@@ -61,6 +61,7 @@ public class FuncLessMethodReturnTypeTests
         var tokens = ParserTestHost.Tokenize(code);
         var parser = new LangParser.LangParser(tokens, code);
         var program = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(program, code);
 
         var func = FindFunction(program, "add");
 
@@ -74,6 +75,7 @@ public class FuncLessMethodReturnTypeTests
         var tokens = ParserTestHost.Tokenize(code);
         var parser = new LangParser.LangParser(tokens, code);
         var program = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(program, code);
 
         var func = FindFunction(program, "add");
 

@@ -363,6 +363,43 @@
       "expectedRef": "catalog:P4-HRI-002",
       "state": "Active",
       "reviewedAt": "2026-12-12"
+    },
+    {
+      "defectId": "DEF-CONF-SYN-FN-003-N4-VM",
+      "todoLink": "changes/Todo.md",
+      "caseId": "SYN-FN-003-N4",
+      "mode": "Vm",
+      "platforms": [],
+      "stage": "Execute",
+      "failureContains": ["ACCESS_VIOLATION_ERROR", "private", "count"],
+      "expectedRef": "catalog:SYN-FN-003",
+      "state": "Active",
+      "reviewedAt": "2026-12-12"
+    },
+    {
+      "defectId": "DEF-CONF-SYN-FN-003-N9-INTERPRETER",
+      "todoLink": "changes/Todo.md",
+      "caseId": "SYN-FN-003-N9",
+      "mode": "Interpreter",
+      "platforms": [],
+      "stage": "Observe",
+      "failureContains": ["stdout 不匹配", "012|222|222|012"],
+      "assertionId": "stdout",
+      "expectedRef": "catalog:SYN-FN-003",
+      "state": "Active",
+      "reviewedAt": "2026-12-12"
+    },
+    {
+      "defectId": "DEF-CONF-SYN-FN-003-N5-VM",
+      "todoLink": "changes/Todo.md",
+      "caseId": "SYN-FN-003-N5",
+      "mode": "Vm",
+      "platforms": [],
+      "stage": "Compile",
+      "failureContains": ["非常量默认参数表达式", "LambdaExpression"],
+      "expectedRef": "catalog:SYN-FN-003",
+      "state": "Active",
+      "reviewedAt": "2026-12-12"
     }
   ]
 }

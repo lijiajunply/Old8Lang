@@ -21,6 +21,7 @@ func sum(params args:array<int>) -> int {
         var parser = new LangParser.LangParser(tokens, code);
 
         var ast = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(ast, code);
 
         Assert.NotNull(ast);
         Assert.Equal(1, ast.Total);
@@ -46,6 +47,7 @@ func format(fmt:string, params args:array<object>) -> string {
         var parser = new LangParser.LangParser(tokens, code);
 
         var ast = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(ast, code);
 
         Assert.NotNull(ast);
         Assert.Equal(1, ast.Total);
@@ -84,6 +86,7 @@ func printDoubles(params values:array<double>) -> void {
         var parser = new LangParser.LangParser(tokens, code);
 
         var ast = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(ast, code);
 
         Assert.NotNull(ast);
         Assert.Equal(2, ast.Total);

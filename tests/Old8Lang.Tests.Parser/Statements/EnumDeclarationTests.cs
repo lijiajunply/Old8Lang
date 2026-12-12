@@ -26,6 +26,7 @@ public class EnumDeclarationTests
 
         // Act
         var program = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(program, code);
 
         // Assert
         Assert.NotNull(program);
@@ -51,6 +52,7 @@ enum Color {
 
         // Act
         var program = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(program, code);
 
         // Assert
         Assert.NotNull(program);
@@ -77,6 +79,7 @@ enum HttpStatus {
 
         // Act
         var program = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(program, code);
 
         // Assert
         Assert.NotNull(program);
@@ -104,6 +107,7 @@ enum Priority {
 
         // Act
         var program = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(program, code);
 
         // Assert
         Assert.NotNull(program);
@@ -128,6 +132,7 @@ enum SingleValue {
 
         // Act
         var program = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(program, code);
 
         // Assert
         Assert.NotNull(program);
@@ -155,6 +160,7 @@ enum Direction {
 
         // Act
         var program = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(program, code);
 
         // Assert
         Assert.NotNull(program);
@@ -180,6 +186,7 @@ public enum PublicEnum {
 
         // Act
         var program = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(program, code);
 
         // Assert
         Assert.NotNull(program);
@@ -226,6 +233,7 @@ enum Test {
 
         // Act
         var program = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(program, code);
 
         // Assert
         Assert.NotNull(program);
@@ -253,6 +261,7 @@ enum Temperature {
 
         // Act
         var program = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(program, code);
 
         // Assert
         Assert.NotNull(program);

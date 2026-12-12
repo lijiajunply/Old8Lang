@@ -100,6 +100,9 @@ public class ScenarioInventoryTests
                         ApiIds = caseDef.ApiIds,
                         ScenarioIds = caseDef.ResolveScenarioIds(),
                         Modes = caseDef.GetTargetModes().Select(m => m.ToString()).ToArray(),
+                        AssertionIdsByMode = caseDef.GetTargetModes().ToDictionary(
+                            m => m.ToString(),
+                            m => AssertionPlan.ForExpectation(caseDef.GetExpectationFor(m)).ToArray()),
                         KnownDefectLink = caseDef.KnownDefectLink,
                         Policy = caseDef.Policy.ToString(),
                         EnvironmentDependencies = caseDef.EnvironmentDependencies
@@ -111,6 +114,13 @@ public class ScenarioInventoryTests
                             $"CaseId 重复且场景不一致: {item.CaseId}");
                         Assert.True(existing.Modes.SequenceEqual(item.Modes),
                             $"CaseId 重复且模式不一致: {item.CaseId}");
+                        foreach (var modeKey in item.AssertionIdsByMode.Keys)
+                        {
+                            Assert.True(existing.AssertionIdsByMode.TryGetValue(modeKey, out var existingIds) &&
+                                        existingIds.SequenceEqual(item.AssertionIdsByMode[modeKey]),
+                                $"CaseId 重复且断言计划不一致: {item.CaseId} [{modeKey}]");
+                        }
+
                         continue;
                     }
 
@@ -236,6 +246,7 @@ public class ScenarioInventoryTests
         public required IReadOnlyList<string> ApiIds { get; init; }
         public required IReadOnlyList<string> ScenarioIds { get; init; }
         public required string[] Modes { get; init; }
+        public required IReadOnlyDictionary<string, string[]> AssertionIdsByMode { get; init; }
         public string? KnownDefectLink { get; init; }
         public required string Policy { get; init; }
         public required IReadOnlyList<string> EnvironmentDependencies { get; init; }

@@ -32,6 +32,7 @@ func add(a:int, b:int) -> int {
         var tokens = ParserTestHost.Tokenize(code);
         var parser = new Old8Lang.LangParser.LangParser(tokens, code);
         var program = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(program, code);
 
         // 获取函数定义
         var funcInit = program.GetImportStatement(0) as FuncInit;
@@ -82,6 +83,7 @@ func divide(numerator:double, denominator:double) -> double {
         var tokens = ParserTestHost.Tokenize(code);
         var parser = new Old8Lang.LangParser.LangParser(tokens, code);
         var program = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(program, code);
 
         var funcInit = program.GetImportStatement(0) as FuncInit;
         Assert.NotNull(funcInit);
@@ -127,6 +129,7 @@ func concat(str1:string, str2:string) -> string {
         var tokens = ParserTestHost.Tokenize(code);
         var parser = new Old8Lang.LangParser.LangParser(tokens, code);
         var program = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(program, code);
 
         var funcInit = program.GetImportStatement(0) as FuncInit;
         Assert.NotNull(funcInit);
@@ -171,6 +174,7 @@ func calculateCircleArea(radius:double) -> double {
         var tokens = ParserTestHost.Tokenize(code);
         var parser = new Old8Lang.LangParser.LangParser(tokens, code);
         var program = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(program, code);
 
         var funcInit = program.GetImportStatement(0) as FuncInit;
         Assert.NotNull(funcInit);
@@ -210,6 +214,7 @@ async func delay(milliseconds:int) {
         var tokens = ParserTestHost.Tokenize(code);
         var parser = new Old8Lang.LangParser.LangParser(tokens, code);
         var program = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(program, code);
 
         var asyncFuncInit = program.GetImportStatement(0) as AsyncFuncInit;
         Assert.NotNull(asyncFuncInit);
@@ -251,6 +256,7 @@ class Calculator {
         var tokens = ParserTestHost.Tokenize(code);
         var parser = new Old8Lang.LangParser.LangParser(tokens, code);
         var program = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(program, code);
 
         var classInit = program.GetImportStatement(0) as ClassInit;
         Assert.NotNull(classInit);
@@ -284,6 +290,7 @@ func add(a:int, b:int) -> int {
         var tokens = ParserTestHost.Tokenize(code);
         var parser = new Old8Lang.LangParser.LangParser(tokens, code);
         var program = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(program, code);
 
         var funcInit = program.GetImportStatement(0) as FuncInit;
         Assert.NotNull(funcInit);
@@ -312,6 +319,7 @@ func add(a:int, b:int) -> int {
         var tokens = ParserTestHost.Tokenize(code);
         var parser = new Old8Lang.LangParser.LangParser(tokens, code);
         var program = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(program, code);
 
         var funcInit = program.GetImportStatement(0) as FuncInit;
         Assert.NotNull(funcInit);

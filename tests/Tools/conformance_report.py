@@ -49,6 +49,7 @@ SCENARIO_STATUSES = {"covered", "declared", "excluded", "uncovered"}
 MODES = ("Interpreter", "Il", "Vm")
 CONTRACT_STAGES = ("Parse", "Compile", "Execute")
 OUTCOMES = {"Passed", "Failed", "KnownFailure", "KnownDefectRecovered", "SkippedEnvironment", "Blocked"}
+ASSERTION_STATUSES = {"Passed", "Failed", "Blocked"}
 
 
 def fail(errors: list[str], message: str) -> None:
@@ -211,11 +212,19 @@ def build_plan(inventory: dict | None, strict: bool, expected_run_id: str, catal
             environment_report[case_id] = unavailable
             continue
 
+        assertion_ids_by_mode = case.get("assertionIdsByMode") or {}
         for mode in modes:
             if mode not in MODES:
                 errors.append(f"{case_id}: 未知模式 {mode}")
                 continue
-            plan[(case_id, mode)] = case
+            assertion_ids = assertion_ids_by_mode.get(mode)
+            if not assertion_ids:
+                errors.append(f"{case_id}: {mode} 缺少断言计划（assertionIdsByMode，逐断言证据无从对账）")
+                continue
+            if len(assertion_ids) != len(set(assertion_ids)):
+                errors.append(f"{case_id}: {mode} 断言计划出现重复 ID")
+                continue
+            plan[(case_id, mode)] = list(assertion_ids)
     return plan, case_ids, deferred, environment_report, errors
 
 
@@ -241,15 +250,92 @@ def match_conformance_defect(row: dict, entries: list[dict]) -> dict | None:
     mode = row.get("mode")
     stage = row.get("actualStage")
     reasons = "\n".join(row.get("failureReasons") or [])
+    failed_assertions = {
+        assertion.get("assertionId")
+        for assertion in row.get("assertions") or []
+        if assertion.get("status") == "Failed"
+    }
     for entry in entries:
         if entry.get("caseId") != case_id or entry.get("mode") != mode:
             continue
         if entry.get("stage") != stage:
             continue
+        if entry.get("assertionId") and entry["assertionId"] not in failed_assertions:
+            continue
         if not all(fragment in reasons for fragment in entry.get("failureContains") or []):
             continue
         return entry
     return None
+
+
+def validate_assertions(row: dict, planned_ids: list[str] | None, stats: dict, errors: list[str]) -> None:
+    """逐断言对账：计划断言必须各有唯一终态；缺失记为 MissingEvidence，不得默认通过。"""
+    source = row.get("_source", "?")
+    case_id = row.get("caseId")
+    mode = row.get("mode")
+    outcome = row.get("modeOutcome")
+    assertions = row.get("assertions")
+    if not isinstance(assertions, list) or not assertions:
+        errors.append(f"缺少逐断言证据: {case_id} [{mode}] ({source})")
+        return
+
+    statuses: dict[str, str] = {}
+    details: list[str] = []
+    for assertion in assertions:
+        if not isinstance(assertion, dict):
+            errors.append(f"断言证据格式非法: {case_id} [{mode}] ({source})")
+            continue
+        assertion_id = assertion.get("assertionId")
+        status = assertion.get("status")
+        if not assertion_id:
+            errors.append(f"断言证据缺少 assertionId: {case_id} [{mode}] ({source})")
+            continue
+        if assertion_id in statuses:
+            errors.append(f"断言 ID 重复: {case_id} [{mode}] {assertion_id} ({source})")
+            continue
+        if status not in ASSERTION_STATUSES:
+            errors.append(f"非法断言终态 {assertion_id}={status}: {case_id} [{mode}] ({source})")
+            continue
+        statuses[assertion_id] = status
+        stats["assertions"]["observed"] += 1
+        if status == "Failed":
+            stats["assertions"]["failed"] += 1
+            details.append(assertion.get("detail") or "")
+        elif status == "Blocked":
+            stats["assertions"]["blocked"] += 1
+
+    if planned_ids is not None:
+        missing = sorted(set(planned_ids) - set(statuses))
+        extra = sorted(set(statuses) - set(planned_ids))
+        if missing:
+            errors.append(
+                f"断言计划缺少证据（MissingEvidence，不得视为通过）: {case_id} [{mode}] -> "
+                + ", ".join(missing[:10]) + (" ..." if len(missing) > 10 else "")
+                + f" ({source})"
+            )
+        if extra:
+            errors.append(
+                f"证据出现计划外断言: {case_id} [{mode}] -> "
+                + ", ".join(extra[:10]) + (" ..." if len(extra) > 10 else "")
+                + f" ({source})"
+            )
+
+    failed = [assertion_id for assertion_id, status in statuses.items() if status == "Failed"]
+    blocked = [assertion_id for assertion_id, status in statuses.items() if status == "Blocked"]
+    if outcome in {"Passed", "KnownDefectRecovered"}:
+        if failed or blocked:
+            errors.append(f"断言终态与模式结果不一致（{outcome} 要求全部通过）: {case_id} [{mode}] ({source})")
+    elif outcome in {"Failed", "KnownFailure"}:
+        if not failed:
+            errors.append(f"模式失败缺少失败断言: {case_id} [{mode}] ({source})")
+    elif outcome in {"Blocked", "SkippedEnvironment"}:
+        if failed or not blocked:
+            errors.append(f"模式未执行但断言终态不合法: {case_id} [{mode}] ({source})")
+
+    reasons = row.get("failureReasons") or []
+    for detail in details:
+        if detail and detail not in reasons:
+            errors.append(f"失败断言未出现在 failureReasons: {case_id} [{mode}] {detail[:80]} ({source})")
 
 
 def reconcile_evidence(
@@ -279,6 +365,12 @@ def reconcile_evidence(
         "unknown": 0,
         "missing": 0,
         "environmentDeferred": sorted(deferred),
+        "assertions": {
+            "planned": sum(len(ids) for ids in plan.values()),
+            "observed": 0,
+            "failed": 0,
+            "blocked": 0,
+        },
         "byMode": {mode: {"planned": 0, "executed": 0, "passed": 0} for mode in MODES},
     }
     for mode in MODES:
@@ -312,6 +404,7 @@ def reconcile_evidence(
 
         key = (case_id, mode)
         in_plan = key in plan
+        validate_assertions(row, plan.get(key), stats, errors)
         if not in_plan and case_id not in deferred:
             declared_ids = set(row.get("featureIds") or []) | set(row.get("apiIds") or [])
             if not declared_ids:
@@ -620,6 +713,10 @@ def build_report_lines(
                 f"knownDefectRecovered={len(evidence_stats['knownDefectRecovered'])} "
                 f"missing={evidence_stats['missing']} duplicate={evidence_stats['duplicates']} "
                 f"unknown={evidence_stats['unknown']} stale={evidence_stats['stale']}",
+                f"- 逐断言证据: planned={evidence_stats['assertions']['planned']} "
+                f"observed={evidence_stats['assertions']['observed']} "
+                f"failed={evidence_stats['assertions']['failed']} "
+                f"blocked={evidence_stats['assertions']['blocked']}",
             ]
         )
         lines.append(
@@ -891,6 +988,46 @@ def run_self_test(base_snapshot: dict, errors: list[str]) -> int:
                        "passed_names": ["SomeSuite.DeclarationFact"], "files": []}
     _expect(evaluate(snapshot), "TRX 缺少", "R-EVIDENCE(declaration-fact-trx)", failures)
 
+    # R-ASSERTION：缺断言证据 / 断言 ID 重复 / 终态与模式结果不一致 / 计划外断言都必须阻断
+    def planned_row(snapshot: dict, predicate=None) -> dict | None:
+        ids = {case.get("caseId") for case in (snapshot["inventory"] or {}).get("cases", [])}
+        for row in snapshot["evidence_rows"]:
+            if row.get("caseId") in ids and row.get("assertions"):
+                if predicate is None or predicate(row):
+                    return row
+        return None
+
+    if planned_row(base_snapshot) is None:
+        failures.append("R-ASSERTION: 证据中没有带逐断言记录的已计划行")
+    else:
+        snapshot = copy.deepcopy(base_snapshot)
+        planned_row(snapshot)["assertions"] = []
+        _expect(evaluate(snapshot), "缺少逐断言证据", "R-ASSERTION(missing)", failures)
+
+        snapshot = copy.deepcopy(base_snapshot)
+        row = planned_row(snapshot)
+        row["assertions"].append(copy.deepcopy(row["assertions"][0]))
+        _expect(evaluate(snapshot), "断言 ID 重复", "R-ASSERTION(duplicate)", failures)
+
+        snapshot = copy.deepcopy(base_snapshot)
+        row = planned_row(snapshot, lambda item: item.get("modeOutcome") in {"Passed", "KnownDefectRecovered"})
+        if row is None:
+            failures.append("R-ASSERTION: 没有可用的通过行构造终态不一致反例")
+        else:
+            row["assertions"][0]["status"] = "Failed"
+            row["assertions"][0]["detail"] = "注入失败"
+            _expect(evaluate(snapshot), "断言终态与模式结果不一致", "R-ASSERTION(outcome)", failures)
+
+        snapshot = copy.deepcopy(base_snapshot)
+        row = planned_row(snapshot)
+        row["assertions"].append({"assertionId": "injected.extra", "status": "Passed", "stage": "Observe"})
+        _expect(evaluate(snapshot), "证据出现计划外断言", "R-ASSERTION(extra)", failures)
+
+        snapshot = copy.deepcopy(base_snapshot)
+        row = planned_row(snapshot)
+        row["assertions"] = row["assertions"][1:]
+        _expect(evaluate(snapshot), "断言计划缺少证据", "R-ASSERTION(plan-missing)", failures)
+
     # R-DECLARED：仅有声明/未执行的目录项，其声明 Fact 必须在本轮 TRX 真实通过
     declared_ref = None
     for catalog in (base_snapshot.get("api_catalog") or {}, base_snapshot.get("syntax_catalog") or {}):
@@ -956,7 +1093,7 @@ def run_self_test(base_snapshot: dict, errors: list[str]) -> int:
     for failure in failures:
         print(f"SELFTEST FAIL {failure}", file=sys.stderr)
     if not failures:
-        print("门禁自检：R-COVERAGE / R-DEFECT / R-DEFECT-PRECISE / R-EVIDENCE / R-DECLARED / R-STAGE 反例全部检出")
+        print("门禁自检：R-COVERAGE / R-DEFECT / R-DEFECT-PRECISE / R-EVIDENCE / R-ASSERTION / R-DECLARED / R-STAGE 反例全部检出")
     return 1 if failures else 0
 
 
@@ -1169,6 +1306,31 @@ def main() -> int:
                     }
                 )
 
+    declared_scenarios = []
+    for entry in (scenario_catalog or {}).get("entries", []):
+        scenarios = [scenario for scenario in entry.get("scenarios", []) if scenario.get("status") == "declared"]
+        if not scenarios:
+            continue
+        declared_scenarios.append(
+            {
+                "id": entry.get("id"),
+                "name": entry.get("name"),
+                "status": entry.get("status"),
+                "reason": next((scenario.get("reason") for scenario in scenarios if scenario.get("reason")), None),
+                "scenarioCount": len(scenarios),
+                "scenarios": [scenario.get("id") for scenario in scenarios],
+                "mappedCases": next(
+                    (
+                        catalog_entry.get("mappedCases") or []
+                        for catalog in (api_catalog, syntax_catalog)
+                        for catalog_entry in catalog.get("entries", [])
+                        if catalog_entry.get("id") == entry.get("id")
+                    ),
+                    [],
+                ),
+            }
+        )
+
     applicable = scenario_stats.get("applicable", 0) or 0
     scenario_stats["executionRate"] = round(execution_stats["executed"] / applicable, 4) if applicable else 0.0
     scenario_stats["correctPassRate"] = round(execution_stats["passed"] / applicable, 4) if applicable else 0.0
@@ -1249,6 +1411,27 @@ def main() -> int:
             unrun_lines.append(f"- {case_id}: 缺少 {', '.join(tags)}")
     else:
         unrun_lines.append("- 无")
+    unrun_lines.extend(["", "## 场景级仅声明（scenario-catalog declared，逐入口分类）", ""])
+    declared_known = [item for item in declared_scenarios if item["status"] == "MappedKnownDefect"]
+    declared_env = [item for item in declared_scenarios if item["status"] == "MappedEnvironmentGated"]
+    declared_other = [
+        item for item in declared_scenarios
+        if item["status"] not in {"MappedKnownDefect", "MappedEnvironmentGated"}
+    ]
+    unrun_lines.append(
+        f"- 入口 {len(declared_scenarios)} 个：已知缺陷 {len(declared_known)} / 环境限定 {len(declared_env)} / "
+        f"其他声明未执行 {len(declared_other)}"
+    )
+    for label, items in (("已知缺陷", declared_known), ("环境限定", declared_env), ("声明未执行", declared_other)):
+        if not items:
+            continue
+        unrun_lines.append(f"- {label}:")
+        for item in items:
+            reason = f"；原因: {item['reason']}" if item["reason"] else ""
+            cases = ", ".join(item["mappedCases"]) if item["mappedCases"] else "无声明用例"
+            unrun_lines.append(
+                f"  - {item['id']} {item['name']} — {item['scenarioCount']} 项场景；声明用例: {cases}{reason}"
+            )
     unrun_lines.extend(["", "## 未覆盖场景（按入口，最多每入口 12 条）", ""])
     for entry_id, scenarios in sorted(scenario_stats.get("uncoveredByEntry", {}).items())[:400]:
         shown = ", ".join(scenarios[:12])

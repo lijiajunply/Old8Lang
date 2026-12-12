@@ -228,3 +228,33 @@ libpython 并经 `PYTHONNET_PYDLL` 注入。适配只改运行条件与错误呈
 - Windows 产品缺口：`VMExternConventionTests.ExternLongArgumentAndReturn_ConvertsCorrectly` 期望 `1234567890123`、实际 `1912276171`（仅 win32-amd64）；已登记平台限定基线 `DEF-WIN-EXTERN-LONG-IL` 并在 `changes/Todo.md` 记录修复待办；pr 门禁按 KnownFailure 列出，strict 档仍失败，不计为产品通过。
 - 本机复核（macOS arm64）：定向 Backends 22/22、Architecture 5/5、DocumentLink 8/8、Conformance 35/35；完整默认档 runId `local-20261212-crossplat1` 共 8,497 项 / 8,494 通过 / 0 失败 / 3 声明跳过，`reconcile_results.py` ok；契约门禁（同轮 TRX + 证据 + `--self-test`）gate passed（822 项、111 条声明未运行、场景映射 2656/3060、执行 2757）。
 - 远端复核：待推送后重跑三平台并补录；在此之前三平台验收仍未完成。
+
+## 2026-12-12 复核后补强批次（Parser / 未执行场景 / 逐断言证据 / 闭包去重）
+
+### Parser 弱断言补强
+
+- 新增 `ParserTestAssertions.AssertParsed(program, code)`：非分隔符（分号/预处理器）源码必须有语句或导入，逐语句校验 `Position.Line > 0` 且 `ToString()` 非空。
+- 扫描 Parser 项目所有成功 `ParseProgram()` 赋值点（253 + 12 处，覆盖 ~23 个文件），逐点插入 `AssertParsed`；`Lexing/BasicParsingTests` 的 11 处 `Assert.NotNull(result)` 改为 `AssertBlock(result)`，修正缺失的 `using Old8Lang.Tests.Parser.Infrastructure`。
+- 审计脚本复查：成功解析路径无未加断言的 `ParseProgram()` 调用点；仅分号源码不会误报非空。
+- `dotnet test tests/Old8Lang.Tests.Parser/Old8Lang.Tests.Parser.csproj -c Release`：925/925 通过。
+
+### 仅声明/未执行场景分类
+
+- 契约门禁在 `unrun.md` 输出「场景级仅声明（scenario-catalog declared，逐入口分类）」：102 条入口——27 条已知缺陷、2 条环境门控、73 条其他声明未执行；每条列出场景数、声明 Fact 与原因。
+- 该分类由 scenario-catalog 的 `declared` 状态和 `File.CaseId` 声明自动生成，不把声明 Fact 计为覆盖。
+
+### 逐模式逐观察证据对账（逐断言）
+
+- `AssertionPlan` 从用例期望推导计划断言 ID（cleanup/status/stdout/stderr/global:/file:/error.*/custom），证据逐条记录 `Passed/Failed/Blocked`；门禁 R-ASSERTION 校验计划与证据集合相等、缺证据不可通过、失败细节必须进入 `failureReasons`。
+- 已知缺陷支持可选 `assertionId` 精确匹配（如 `DEF-CONF-SYN-FN-003-N9-INTERPRETER` 的 `stdout`）；后置检查与 cleanup 失败不能被已知缺陷掩盖（框架自测覆盖两类反例）。
+- 门禁自检：R-COVERAGE / R-DEFECT / R-DEFECT-PRECISE / R-EVIDENCE / R-ASSERTION / R-DECLARED / R-STAGE 反例全部检出。
+
+### 后端闭包用例去重（批次 1）
+
+- 行为核对：完整读取并逐方法比对 `Backends/{Compiler,Interpreter,VirtualMachine}/Functions/{ClosureTests,VMClosureTests}.cs`（68 项）与 Conformance SYN-FN-003 既有 N1–N7；未被覆盖的独立预期全部先迁入 Conformance：
+  - `SYN-FN-003-N8`：字符串/布尔/字典/数组捕获、嵌套闭包、捕获函数调用、条件分支、递归闭包、元组返回的兄弟闭包、集合副作用。
+  - `SYN-FN-003-N9`：函数内与顶层 C 风格/for-in 每轮捕获、create 后重赋值读到最新值、兄弟闭包共享、独立实例不共享、嵌套具名函数读写/共享、三层捕获、工厂返回不同闭包、集合下标 `calls[0]`/`calls[key]`/`calls[0][key]` 捕获写回。
+- 新发现并登记产品缺陷（`changes/Todo.md` + 精确基线）：解释器 for-in 循环变量被闭包捕获后三端分裂——`-f` 输出 `222`（共享末轮值），`-il`/`-vm` 输出 `012`（每轮独立）；`DEF-CONF-SYN-FN-003-N9-INTERPRETER`（Interpreter / Observe / stdout）。
+- 双跑：删除前三个后端闭包文件 68/68 通过；删除后 Backends 全项目 5,657 通过 / 3 声明跳过 / 0 失败。
+- Conformance 全量（runId `dedup-batch1`）：828/828 通过；`conformance_report.py --self-test` gate passed：828 项、111 条声明未运行、场景映射 2656/3060、执行 2757。
+- 结论：批次 1 的闭包公共语义已由 Conformance 单独承接，后端不再保留重复的行为断言。

@@ -157,6 +157,7 @@ public class DeclarationStatementTests
 
         // Act & Assert - 应该成功解析，不再抛出错误
         var result = parser.ParseProgram();
+        ParserTestAssertions.AssertParsed(result, code);
         Assert.NotNull(result);
         Assert.Equal(1, result.Count);
     }
