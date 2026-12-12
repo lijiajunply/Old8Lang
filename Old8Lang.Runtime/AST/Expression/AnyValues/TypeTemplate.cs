@@ -22,7 +22,8 @@ public partial class TypeTemplate(
     bool isAbstract = false,
     List<GenericParameter>? genericParameters = null,
     List<string>? parentGenericTypeParameters = null,
-    SourcePosition position = default)
+    SourcePosition position = default,
+    Dictionary<string, LangValueType>? staticVariableValues = null)
     : ImportInfo(position)
 {
 
@@ -61,9 +62,10 @@ public partial class TypeTemplate(
     public DocCommentInfo? DocComment { get; set; }
 
     /// <summary>
-    /// 存储运行时的静态变量值，支持在静态方法调用之间保持状态
+    /// 存储运行时的静态变量值，支持在静态方法调用之间保持状态。
+    /// 泛型特化与原始模板共享同一存储，保证静态成员在特化间一致。
     /// </summary>
-    internal readonly Dictionary<string, LangValueType> _staticVariableValues = [];
+    internal readonly Dictionary<string, LangValueType> _staticVariableValues = staticVariableValues ?? [];
 
     /// <summary>
     /// 获取静态变量的当前值，如果已修改则返回存储的值，否则返回初始值
@@ -667,7 +669,8 @@ public partial class TypeTemplate(
             isAbstract: IsAbstract,
             genericParameters: GenericParameters,
             parentGenericTypeParameters: ParentGenericTypeParameters,
-            position: Position
+            position: Position,
+            staticVariableValues: _staticVariableValues
         )
         {
             // 设置类型参数映射

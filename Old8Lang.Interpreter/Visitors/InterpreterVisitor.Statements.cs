@@ -894,6 +894,25 @@ public partial class InterpreterVisitor
                     }
                 }
 
+                // 处理泛型类体内 Counter<T>.count <- value 形式的静态字段赋值：
+                // 静态存储由原始模板与全部特化共享，按类原名解析即可。
+                if (operation is
+                    {
+                        Left: GenericInstanceExpression
+                        {
+                            BaseExpression: LangId genericClassName,
+                            CallArguments: null
+                        },
+                        Right: LangId genericMemberName
+                    })
+                {
+                    if (manager.GetAny(genericClassName) is TypeTemplate genericClassType)
+                    {
+                        genericClassType.SetStaticMember(genericMemberName.IdName, result, manager);
+                        return new VoidLangValue();
+                    }
+                }
+
                 // 处理 node.member <- value 形式的赋值
                 if (operation is { Left: LangId { IdName: "this" }, Right: LangId memberName })
                 {

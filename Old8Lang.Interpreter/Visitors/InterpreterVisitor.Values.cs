@@ -1451,8 +1451,20 @@ public partial class InterpreterVisitor
                     typeInfo = node.ConvertParsedTypeToTypeInfo(parsedType, typeAnnotationManager, manager);
                 }
 
-                resolvedTypeArgs[paramName] =
-                    typeInfo ?? throw new InvalidOperationError(node, $"未知的类型: {typeArgName}");
+                if (typeInfo is null)
+                {
+                    // 类体内静态成员访问（Counter<T>.count）：T 是类自身的类型参数，
+                    // 静态存储按类原名共享，不实例化即可解析。
+                    if (!node.IsFunctionCall &&
+                        typeTemplate.GenericParameters.Any(parameter => parameter.Name == typeArgName))
+                    {
+                        return typeTemplate;
+                    }
+
+                    throw new InvalidOperationError(node, $"未知的类型: {typeArgName}");
+                }
+
+                resolvedTypeArgs[paramName] = typeInfo;
             }
 
             // 实例化泛型类
