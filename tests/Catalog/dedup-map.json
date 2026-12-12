@@ -5757,6 +5757,477 @@
         "SYN-OOP-004-N3"
       ],
       "reason": "3 个方法逐方法核对；公共可观察预期由 SYN-OOP-004-N1、SYN-OOP-004-N3 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Functions/DecoratorInterpreterTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Functions/DecoratorInterpreterTests.cs",
+      "batch": "13-functions",
+      "methods": [
+        "Interpreter_SimpleDecorator_ReturnsOriginalFunction",
+        "Interpreter_DecoratorModifiesResult_ReturnsModifiedValue",
+        "Interpreter_DecoratorWithArguments_AppliesCorrectly",
+        "Interpreter_MultipleDecorators_AppliesInCorrectOrder",
+        "Interpreter_DecoratorWithCache_CachesResults",
+        "Interpreter_DecoratorWithMultipleParameters_WorksCorrectly",
+        "Interpreter_DecoratorWithNoParameters_WorksCorrectly",
+        "Interpreter_DecoratorReturningDifferentType_WorksCorrectly",
+        "Interpreter_DecoratorChainOfFive_AppliesCorrectly",
+        "Interpreter_DecoratorWithComplexArguments_WorksCorrectly",
+        "Interpreter_DecoratorWithExpressionArguments_EvaluatesCorrectly",
+        "Interpreter_DecoratorPreservingFunctionName_WorksCorrectly",
+        "Interpreter_DecoratorNotReturningFunction_ThrowsError",
+        "Interpreter_DecoratorWithWrongSignature_ThrowsError",
+        "Interpreter_UndefinedDecorator_ThrowsError",
+        "Interpreter_DecoratorWithArgumentsNotReturningFunction_ThrowsError",
+        "Interpreter_MultipleDecoratedFunctions_WorkIndependently",
+        "Interpreter_DecoratorAccessingClosureVariables_WorksCorrectly",
+        "Interpreter_DecoratorWithRecursiveFunction_WorksCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-FN-004-N1",
+        "SYN-FN-004-N2",
+        "SYN-FN-004-N3",
+        "SYN-FN-004-N4",
+        "SYN-FN-004-N5",
+        "tests/Old8Lang.Tests.Backends/Interpreter/Functions/DecoratorInterpreterRetainedTests.cs"
+      ],
+      "reason": "19 个方法逐方法核对；公共可观察预期由 SYN-FN-004-N1、SYN-FN-004-N2、SYN-FN-004-N3、SYN-FN-004-N4、SYN-FN-004-N5、tests/Old8Lang.Tests.Backends/Interpreter/Functions/DecoratorInterpreterRetainedTests.cs 承接；保留片段 DecoratorInterpreterRetainedTests.cs（4 个保留方法）。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Functions/FunctionCallTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Functions/FunctionCallTests.cs",
+      "batch": "13-functions",
+      "methods": [
+        "FunctionCall_SimpleFunction_CallsAndReturnsCorrectly",
+        "FunctionCall_NoParameters_CallsFunctionWithoutArgs",
+        "FunctionCall_NoReturnType_CallsVoidFunction",
+        "FunctionCall_WithVariableParameters_PassesVariablesCorrectly",
+        "FunctionCall_NestedFunctionCalls_HandlesCorrectly",
+        "FunctionCall_WithMixedParameterTypes_HandlesDifferentTypes",
+        "FunctionCall_WithDefaultParameters_UsesDefaultsWhenNotProvided",
+        "FunctionCall_WithArrayParameters_PassesArraysCorrectly",
+        "FunctionCall_WithListParameters_PassesListsCorrectly",
+        "FunctionCall_WithDictionaryParameters_PassesDictionariesCorrectly",
+        "FunctionCall_WithTupleParameters_PassesTuplesCorrectly",
+        "FunctionCall_WithFunctionParameters_PassesFunctionsCorrectly",
+        "FunctionCall_WithLambdaParameters_PassesLambdasCorrectly",
+        "FunctionCall_RecursiveFunction_HandlesRecursionCorrectly",
+        "FunctionCall_WithEarlyReturn_ExitsEarlyCorrectly",
+        "FunctionCall_WithComplexLogic_HandlesComplexOperations",
+        "FunctionCall_WithSideEffects_ModifiesGlobalState",
+        "FunctionCall_WithOptionalParameters_HandlesMissingArgs",
+        "FunctionCall_WithExpressionParameters_EvaluatesExpressions",
+        "FunctionCall_WithComplexReturnTypes_HandlesVariousTypes"
+      ],
+      "coveredBy": [
+        "SYN-FN-001-N1",
+        "SYN-FN-001-N2",
+        "SYN-FN-001-N3",
+        "SYN-FN-003-N3",
+        "SYN-FN-003-N4",
+        "tests/Old8Lang.Tests.Backends/Interpreter/Functions/FunctionCallRetainedTests.cs"
+      ],
+      "reason": "20 个方法逐方法核对；公共可观察预期由 SYN-FN-001-N1、SYN-FN-001-N2、SYN-FN-001-N3、SYN-FN-003-N3、SYN-FN-003-N4、tests/Old8Lang.Tests.Backends/Interpreter/Functions/FunctionCallRetainedTests.cs 承接；保留片段 FunctionCallRetainedTests.cs（4 个保留方法）。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Functions/FunctionDeclarationTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Functions/FunctionDeclarationTests.cs",
+      "batch": "13-functions",
+      "methods": [
+        "FunctionDeclaration_NoParameters_DeclaresCorrectly",
+        "FunctionDeclaration_WithParameters_DeclaresCorrectly",
+        "FunctionDeclaration_WithTypeAnnotations_DeclaresCorrectly",
+        "FunctionDeclaration_WithMixedTypeParameters_DeclaresCorrectly",
+        "FunctionDeclaration_AlternativeSyntax_DeclaresCorrectly",
+        "FunctionDeclaration_NoReturnType_InfersReturnType",
+        "FunctionDeclaration_WithDefaultParameters_HandlesCorrectly",
+        "FunctionDeclaration_VoidReturnType_HandlesCorrectly",
+        "FunctionDeclaration_MultipleFunctions_DeclaresAllCorrectly",
+        "FunctionDeclaration_ComplexBody_HandlesCorrectly",
+        "FunctionDeclaration_WithLocalVariables_ScopeIsCorrect",
+        "FunctionDeclaration_RecursiveFunction_HandlesCorrectly",
+        "FunctionDeclaration_WithArrayParameters_HandlesCorrectly",
+        "FunctionDeclaration_WithFunctionParameter_HandlesCorrectly",
+        "FunctionDeclaration_WithEarlyReturn_HandlesCorrectly",
+        "FunctionDeclaration_WithNestedFunction_HandlesCorrectly",
+        "FunctionDeclaration_EmptyFunction_HandlesCorrectly",
+        "FunctionDeclaration_WithAccessModifiers_HandlesCorrectly",
+        "FunctionDeclaration_WithUnicodeName_HandlesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-FN-001-N1",
+        "SYN-FN-001-N2",
+        "SYN-FN-001-N4"
+      ],
+      "reason": "19 个方法逐方法核对；公共可观察预期由 SYN-FN-001-N1、SYN-FN-001-N2、SYN-FN-001-N4 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Functions/GenericTypeInferenceTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Functions/GenericTypeInferenceTests.cs",
+      "batch": "13-functions",
+      "methods": [
+        "GenericFunction_InferSingleTypeParameter_FromIntArgument",
+        "GenericFunction_InferSingleTypeParameter_FromStringArgument",
+        "GenericFunction_InferSingleTypeParameter_FromDoubleArgument",
+        "GenericFunction_InferSingleTypeParameter_FromBoolArgument",
+        "GenericFunction_InferMultipleTypeParameters_FromArguments",
+        "GenericFunction_InferSameTypeParameter_FromMultipleArguments",
+        "GenericFunction_InferTypeFromVariable",
+        "GenericFunction_ExplicitTypeStillWorks",
+        "GenericFunction_InferWithNestedCall",
+        "GenericFunction_InferWithMixedTypes",
+        "GenericFunction_InferReturnsCorrectType",
+        "GenericFunction_InferNestedGenericType_ListOfInt",
+        "GenericFunction_InferNestedGenericType_DictionaryOfStringInt",
+        "GenericFunction_InferDeeplyNestedGenericType"
+      ],
+      "coveredBy": [
+        "SYN-FN-005-N1",
+        "SYN-FN-005-N5",
+        "SYN-FN-005-N6",
+        "tests/Old8Lang.Tests.Backends/Interpreter/Functions/GenericTypeInferenceRetainedTests.cs"
+      ],
+      "reason": "14 个方法逐方法核对；公共可观察预期由 SYN-FN-005-N1、SYN-FN-005-N5、SYN-FN-005-N6、tests/Old8Lang.Tests.Backends/Interpreter/Functions/GenericTypeInferenceRetainedTests.cs 承接；保留片段 GenericTypeInferenceRetainedTests.cs（1 个保留方法）。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Functions/HigherOrderTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Functions/HigherOrderTests.cs",
+      "batch": "13-functions",
+      "methods": [
+        "HigherOrder_FunctionAsParameter_AcceptsFunctionParameter",
+        "HigherOrder_FunctionAsParameter_WithLambda_PassesLambdaAsArgument",
+        "HigherOrder_ReturnFunction_ReturnsNewFunction",
+        "HigherOrder_MapFunction_ImplementsMapOperation",
+        "HigherOrder_FilterFunction_ImplementsFilterOperation",
+        "HigherOrder_ReduceFunction_ImplementsReduceOperation",
+        "HigherOrder_ComposeFunction_ComposesTwoFunctions",
+        "HigherOrder_CurryFunction_ImplementsCurrying",
+        "HigherOrder_PipeFunction_ImplementsFunctionChaining",
+        "HigherOrder_UntilFunction_RepeatsUntilCondition",
+        "HigherOrder_MemoizeFunction_CachesFunctionResults",
+        "HigherOrder_ThrottleFunction_LimitsFunctionExecutionRate",
+        "HigherOrder_PartialFunction_ImplementsPartialApplication",
+        "HigherOrder_FlipFunction_SwapsFunctionParameters",
+        "HigherOrder_ZipFunction_CombinesTwoCollections",
+        "HigherOrder_ChainFunctions_BuildsProcessingChain",
+        "HigherOrder_FoldRightFunction_ImplementsRightFold",
+        "HigherOrder_GroupByFunction_GroupsByPredicate",
+        "HigherOrder_DebounceFunction_DelaysFunctionExecution",
+        "HigherOrder_AccumulateFunction_AccumulatesWithOperation"
+      ],
+      "coveredBy": [
+        "SYN-FN-002-N1",
+        "SYN-FN-002-N5"
+      ],
+      "reason": "20 个方法逐方法核对；公共可观察预期由 SYN-FN-002-N1、SYN-FN-002-N5 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Functions/NamedArgumentsTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Functions/NamedArgumentsTests.cs",
+      "batch": "13-functions",
+      "methods": [
+        "NamedArguments_AllNamed_ExecutesCorrectly",
+        "NamedArguments_MixedWithPositional_ExecutesCorrectly",
+        "NamedArguments_OutOfOrder_ExecutesCorrectly",
+        "NamedArguments_WithDefaultParameters_SkipsSomeArgs_ExecutesCorrectly",
+        "NamedArguments_WithDefaultParameters_OverridesAll_ExecutesCorrectly",
+        "NamedArguments_WithExpressionValues_ExecutesCorrectly",
+        "NamedArguments_WithFunctionCallValues_ExecutesCorrectly",
+        "NamedArguments_StringParameters_ExecutesCorrectly",
+        "NamedArguments_BooleanParameters_ExecutesCorrectly",
+        "NamedArguments_DoubleParameters_ExecutesCorrectly",
+        "NamedArguments_LambdaCall_ExecutesCorrectly",
+        "NamedArguments_HigherOrderFunction_ExecutesCorrectly",
+        "NamedArguments_MethodCall_ExecutesCorrectly",
+        "NamedArguments_RecursiveFunction_ExecutesCorrectly",
+        "NamedArguments_SingleParameter_ExecutesCorrectly",
+        "NamedArguments_ManyParameters_ExecutesCorrectly",
+        "NamedArguments_ComplexNestedCalls_ExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-FN-001-N1",
+        "SYN-FN-001-N2",
+        "SYN-FN-001-N5"
+      ],
+      "reason": "17 个方法逐方法核对；公共可观察预期由 SYN-FN-001-N1、SYN-FN-001-N2、SYN-FN-001-N5 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Functions/NamedArgumentsErrorTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Functions/NamedArgumentsErrorTests.cs",
+      "batch": "13-functions",
+      "methods": [
+        "NamedArguments_NonexistentParameterName_ThrowsError",
+        "NamedArguments_DuplicateParameterName_ThrowsError",
+        "NamedArguments_PositionalAndNamedConflict_ThrowsError",
+        "NamedArguments_MissingRequiredParameter_ThrowsError",
+        "NamedArguments_AllParametersMissing_ThrowsError",
+        "NamedArguments_ParamsParameter_ThrowsError",
+        "NamedArguments_TooManyArguments_ThrowsError",
+        "NamedArguments_EmptyFunctionCall_NoParameters_ExecutesCorrectly",
+        "NamedArguments_OnlyDefaultParameters_AllOmitted_ExecutesCorrectly",
+        "NamedArguments_MixedRequiredAndDefault_OnlyRequiredProvided_ExecutesCorrectly",
+        "NamedArguments_DefaultParameters_PartialOverride_ExecutesCorrectly",
+        "NamedArguments_SameNameAsLocalVariable_ExecutesCorrectly",
+        "NamedArguments_VariableAsArgumentValue_ExecutesCorrectly",
+        "NamedArguments_NullValue_ExecutesCorrectly",
+        "NamedArguments_OverloadedFunction_SelectsCorrectOverload"
+      ],
+      "coveredBy": [
+        "SYN-FN-001-N1",
+        "SYN-FN-001-N2",
+        "SYN-FN-001-E2",
+        "SYN-FN-001-N5",
+        "SYN-FN-001-E3",
+        "tests/Old8Lang.Tests.Backends/Interpreter/Functions/NamedArgumentsErrorRetainedTests.cs"
+      ],
+      "reason": "15 个方法逐方法核对；公共可观察预期由 SYN-FN-001-N1、SYN-FN-001-N2、SYN-FN-001-E2、SYN-FN-001-N5、SYN-FN-001-E3、tests/Old8Lang.Tests.Backends/Interpreter/Functions/NamedArgumentsErrorRetainedTests.cs 承接；保留片段 NamedArgumentsErrorRetainedTests.cs（6 个保留方法）。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Functions/DecoratorCompilerTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Functions/DecoratorCompilerTests.cs",
+      "batch": "13-functions",
+      "methods": [
+        "Compiler_SimpleDecorator_CompilesAndRuns",
+        "Compiler_DecoratorModifiesResult_CompilesAndRuns",
+        "Compiler_DecoratorWithArguments_CompilesAndRuns",
+        "Compiler_MultipleDecorators_AppliesInCorrectOrder",
+        "Compiler_DecoratorWithMultipleParameters_CompilesAndRuns",
+        "Compiler_DecoratorWithNoParameters_CompilesAndRuns",
+        "Compiler_DecoratorReturningDifferentType_CompilesAndRuns",
+        "Compiler_DecoratorChainOfThree_AppliesCorrectly",
+        "Compiler_DecoratorWithComplexArguments_CompilesAndRuns",
+        "Compiler_DecoratorWithExpressionArguments_EvaluatesCorrectly",
+        "Compiler_DecoratorPreservingFunctionName_CompilesAndRuns",
+        "Compiler_DecoratorNotReturningFunction_ThrowsError",
+        "Compiler_UndefinedDecorator_ThrowsCompileError",
+        "Compiler_DecoratorWithArgumentsNotReturningFunction_ThrowsError",
+        "Compiler_MultipleDecoratedFunctions_WorkIndependently",
+        "Compiler_DecoratorWithRecursiveFunction_CompilesAndRuns",
+        "Compiler_DecoratorWithVoidFunction_CompilesAndRuns",
+        "Compiler_DecoratorWithTypeAnnotations_CompilesCorrectly",
+        "Compiler_DecoratorChangingReturnType_CompilesWithCorrectType"
+      ],
+      "coveredBy": [
+        "SYN-FN-004-N1",
+        "SYN-FN-004-N2",
+        "SYN-FN-004-N3",
+        "SYN-FN-004-N4",
+        "SYN-FN-004-N5",
+        "tests/Old8Lang.Tests.Backends/Compiler/Functions/DecoratorCompilerRetainedTests.cs"
+      ],
+      "reason": "19 个方法逐方法核对；公共可观察预期由 SYN-FN-004-N1、SYN-FN-004-N2、SYN-FN-004-N3、SYN-FN-004-N4、SYN-FN-004-N5、tests/Old8Lang.Tests.Backends/Compiler/Functions/DecoratorCompilerRetainedTests.cs 承接；保留片段 DecoratorCompilerRetainedTests.cs（6 个保留方法）。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Functions/DecoratorInterpreterTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Functions/DecoratorInterpreterTests.cs",
+      "batch": "13-functions",
+      "methods": [
+        "Interpreter_SimpleDecorator_ReturnsOriginalFunction",
+        "Interpreter_DecoratorModifiesResult_ReturnsModifiedValue",
+        "Interpreter_DecoratorWithArguments_AppliesCorrectly",
+        "Interpreter_MultipleDecorators_AppliesInCorrectOrder",
+        "Interpreter_DecoratorWithCache_CachesResults",
+        "Interpreter_DecoratorWithMultipleParameters_WorksCorrectly",
+        "Interpreter_DecoratorWithNoParameters_WorksCorrectly",
+        "Interpreter_DecoratorReturningDifferentType_WorksCorrectly",
+        "Interpreter_DecoratorChainOfFive_AppliesCorrectly",
+        "Interpreter_DecoratorWithComplexArguments_WorksCorrectly",
+        "Interpreter_DecoratorWithExpressionArguments_EvaluatesCorrectly",
+        "Interpreter_DecoratorPreservingFunctionName_WorksCorrectly",
+        "Interpreter_DecoratorNotReturningFunction_ThrowsError",
+        "Interpreter_DecoratorWithWrongSignature_ThrowsError",
+        "Interpreter_UndefinedDecorator_ThrowsError",
+        "Interpreter_DecoratorWithArgumentsNotReturningFunction_ThrowsError",
+        "Interpreter_MultipleDecoratedFunctions_WorkIndependently",
+        "Interpreter_DecoratorAccessingClosureVariables_WorksCorrectly",
+        "Interpreter_DecoratorWithRecursiveFunction_WorksCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-FN-004-N1",
+        "SYN-FN-004-N2",
+        "SYN-FN-004-N3",
+        "SYN-FN-004-N4",
+        "SYN-FN-004-N5"
+      ],
+      "reason": "19 个方法逐方法核对；公共可观察预期由 SYN-FN-004-N1、SYN-FN-004-N2、SYN-FN-004-N3、SYN-FN-004-N4、SYN-FN-004-N5 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Functions/HigherOrderTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Functions/HigherOrderTests.cs",
+      "batch": "13-functions",
+      "methods": [
+        "MapFunction_CompilesAndExecutesCorrectly",
+        "FilterFunction_CompilesAndExecutesCorrectly",
+        "ReduceFunction_CompilesAndExecutesCorrectly",
+        "ComposeFunction_CompilesAndExecutesCorrectly",
+        "CurryFunction_CompilesAndExecutesCorrectly",
+        "PipeFunction_CompilesAndExecutesCorrectly",
+        "FindFunction_CompilesAndExecutesCorrectly",
+        "EveryFunction_CompilesAndExecutesCorrectly",
+        "SomeFunction_CompilesAndExecutesCorrectly",
+        "ZipFunction_CompilesAndExecutesCorrectly",
+        "ChainFunction_CompilesAndExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-FN-002-N1",
+        "SYN-FN-002-N5"
+      ],
+      "reason": "11 个方法逐方法核对；公共可观察预期由 SYN-FN-002-N1、SYN-FN-002-N5 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Functions/NamedArgumentsTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Functions/NamedArgumentsTests.cs",
+      "batch": "13-functions",
+      "methods": [
+        "NamedArguments_AllNamed_ExecutesCorrectly",
+        "NamedArguments_MixedWithPositional_ExecutesCorrectly",
+        "NamedArguments_OutOfOrder_ExecutesCorrectly",
+        "NamedArguments_WithDefaultParameters_SkipsSomeArgs_ExecutesCorrectly",
+        "NamedArguments_WithDefaultParameters_OverridesAll_ExecutesCorrectly",
+        "NamedArguments_WithExpressionValues_ExecutesCorrectly",
+        "NamedArguments_WithFunctionCallValues_ExecutesCorrectly",
+        "NamedArguments_StringParameters_ExecutesCorrectly",
+        "NamedArguments_BooleanParameters_ExecutesCorrectly",
+        "NamedArguments_DoubleParameters_ExecutesCorrectly",
+        "NamedArguments_LambdaCall_ExecutesCorrectly",
+        "NamedArguments_HigherOrderFunction_ExecutesCorrectly",
+        "NamedArguments_MethodCall_ExecutesCorrectly",
+        "NamedArguments_RecursiveFunction_ExecutesCorrectly",
+        "NamedArguments_SingleParameter_ExecutesCorrectly",
+        "NamedArguments_ManyParameters_ExecutesCorrectly",
+        "NamedArguments_ComplexNestedCalls_ExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-FN-001-N1",
+        "SYN-FN-001-N2",
+        "SYN-FN-001-N5"
+      ],
+      "reason": "17 个方法逐方法核对；公共可观察预期由 SYN-FN-001-N1、SYN-FN-001-N2、SYN-FN-001-N5 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Functions/TopLevelGlobalTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Functions/TopLevelGlobalTests.cs",
+      "batch": "13-functions",
+      "methods": [
+        "NamedFunction_ReadsTopLevelVariable",
+        "NamedFunction_WritesTopLevelVariable",
+        "NamedFunction_CanReferenceVariableDeclaredLater",
+        "MultipleFunctions_ShareTopLevelVariable",
+        "NamedFunction_ReadsStringAndDoubleGlobals",
+        "TopLevelLambda_WritesTopLevelVariable",
+        "TopLevelLambda_SeesLaterTopLevelAssignment",
+        "ClassMethod_ReadsAndWritesTopLevelVariable",
+        "ClassFieldInitializer_ReadsTopLevelVariable",
+        "LoopVariable_DoesNotOverwriteTopLevelVariable",
+        "FunctionParameterShadowsTopLevelVariable",
+        "GlobalValues_AreResetForEachExecution",
+        "ReadingUnassignedGlobal_ThrowsNameError"
+      ],
+      "coveredBy": [
+        "SYN-FN-001-N1",
+        "SYN-FN-001-N3",
+        "SYN-FN-001-N6",
+        "tests/Old8Lang.Tests.Backends/Compiler/Functions/TopLevelGlobalRetainedTests.cs"
+      ],
+      "reason": "13 个方法逐方法核对；公共可观察预期由 SYN-FN-001-N1、SYN-FN-001-N3、SYN-FN-001-N6、tests/Old8Lang.Tests.Backends/Compiler/Functions/TopLevelGlobalRetainedTests.cs 承接；保留片段 TopLevelGlobalRetainedTests.cs（3 个保留方法）。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/Functions/VMDecoratorTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/Functions/VMDecoratorTests.cs",
+      "batch": "13-functions",
+      "methods": [
+        "Decorator_Identity_ReturnsOriginalFunction",
+        "Decorator_WrappingClosure_ModifiesResult",
+        "Decorator_WithArguments_AppliesCorrectly",
+        "Decorator_WithExpressionArguments_EvaluatesCorrectly",
+        "Decorator_MultipleDecorators_AppliesBottomUp",
+        "Decorator_ChainOfFive_AppliesCorrectly",
+        "Decorator_WithMultipleParameters_WorksCorrectly",
+        "Decorator_WithNoParameters_WorksCorrectly",
+        "Decorator_ChangingReturnType_WorksCorrectly",
+        "Decorator_CachingResults_CallsOriginalOnlyOncePerKey",
+        "Decorator_AccessingClosureVariable_WorksCorrectly",
+        "Decorator_OnRecursiveFunction_WorksCorrectly",
+        "Decorator_KeepsFunctionName_StillCallable",
+        "DecoratedFunction_CalledFromAnotherFunction_UsesDecoratedBinding",
+        "DecoratedFunction_CalledFromClosure_UsesDecoratedBinding",
+        "DecoratedFunction_PassedAsValue_KeepsWrapper",
+        "Decorator_MultipleFunctions_WorkIndependently",
+        "Decorator_NotReturningFunction_ThrowsOnCall",
+        "Decorator_WithArgumentsNotReturningFunction_ThrowsOnCall",
+        "Decorator_Undefined_ThrowsNameError",
+        "Decorator_OnNestedFunction_WorksCorrectly",
+        "Decorator_OnAsyncFunction_ExecutesWithAsyncLambdaWrapper",
+        "DecoratedFunction_SerializedAndReloaded_KeepsDecorator"
+      ],
+      "coveredBy": [
+        "SYN-FN-004-N1",
+        "SYN-FN-004-N2",
+        "SYN-FN-004-N3",
+        "SYN-FN-004-N4",
+        "SYN-FN-004-N5",
+        "tests/Old8Lang.Tests.Backends/VirtualMachine/Functions/VMDecoratorRetainedTests.cs"
+      ],
+      "reason": "23 个方法逐方法核对；公共可观察预期由 SYN-FN-004-N1、SYN-FN-004-N2、SYN-FN-004-N3、SYN-FN-004-N4、SYN-FN-004-N5、tests/Old8Lang.Tests.Backends/VirtualMachine/Functions/VMDecoratorRetainedTests.cs 承接；保留片段 VMDecoratorRetainedTests.cs（4 个保留方法）。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/Functions/VMFunctionCallTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/Functions/VMFunctionCallTests.cs",
+      "batch": "13-functions",
+      "methods": [
+        "FunctionCall_EmitsFunctionIndexOperand_AndExecutes",
+        "FunctionCall_InvalidFunctionIndex_FallsBackToFunctionName",
+        "FunctionCall_WithDefaultParameters_ExecutesCorrectly",
+        "FunctionCall_NestedCalls_ExecutesCorrectly",
+        "FunctionCall_ReturnValue_ExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-FN-001-N1",
+        "SYN-FN-001-N2",
+        "SYN-FN-001-N3",
+        "tests/Old8Lang.Tests.Backends/VirtualMachine/Functions/VMFunctionCallRetainedTests.cs"
+      ],
+      "reason": "5 个方法逐方法核对；公共可观察预期由 SYN-FN-001-N1、SYN-FN-001-N2、SYN-FN-001-N3、tests/Old8Lang.Tests.Backends/VirtualMachine/Functions/VMFunctionCallRetainedTests.cs 承接；保留片段 VMFunctionCallRetainedTests.cs（2 个保留方法）。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/Functions/VMNamedArgumentsTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/Functions/VMNamedArgumentsTests.cs",
+      "batch": "13-functions",
+      "methods": [
+        "NativeNamedArguments_AreBoundByNameWithPositionalArguments",
+        "NativeNamedArguments_SurviveBytecodeSerialization",
+        "UserNamedArguments_SurviveBytecodeSerialization",
+        "NativeNamedArguments_InvalidBindingThrowsArgumentError",
+        "NamedArguments_EmitsFunctionIndexOperand_AndExecutes",
+        "NamedArguments_AllNamed_ExecutesCorrectly",
+        "NamedArguments_MixedWithPositional_ExecutesCorrectly",
+        "NamedArguments_OutOfOrder_ExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-FN-001-N1",
+        "SYN-FN-001-N2",
+        "SYN-FN-001-N5",
+        "tests/Old8Lang.Tests.Backends/VirtualMachine/Functions/VMNamedArgumentsRetainedTests.cs"
+      ],
+      "reason": "8 个方法逐方法核对；公共可观察预期由 SYN-FN-001-N1、SYN-FN-001-N2、SYN-FN-001-N5、tests/Old8Lang.Tests.Backends/VirtualMachine/Functions/VMNamedArgumentsRetainedTests.cs 承接；保留片段 VMNamedArgumentsRetainedTests.cs（5 个保留方法）。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/Functions/VMParamsTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/Functions/VMParamsTests.cs",
+      "batch": "13-functions",
+      "methods": [
+        "ParamsFunction_WithNoArguments_ExecutesCorrectly",
+        "ParamsFunction_WithMultipleArguments_ExecutesCorrectly",
+        "ParamsFunction_WithRegularParametersAndNoVarArgs_ExecutesCorrectly",
+        "ParamsFunction_WithRegularParametersAndVarArgs_ExecutesCorrectly",
+        "ParamsFunction_ArrayLength_ExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-FN-001-N1",
+        "SYN-FN-001-N2",
+        "SYN-FN-001-N3"
+      ],
+      "reason": "5 个方法逐方法核对；公共可观察预期由 SYN-FN-001-N1、SYN-FN-001-N2、SYN-FN-001-N3 承接；整文件删除。"
     }
   ]
 }

@@ -1344,6 +1344,322 @@ public class FunctionsConformanceTests
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "42,hello,100|3.14,world,true\n")
         },
+        new ConformanceCase
+        {
+            CaseId = "SYN-FN-004-N4",
+            FeatureIds = ["SYN-FN-004"],
+            ScenarioIds = ["SYN-FN-004:normal", "SYN-FN-004:parameterized_decorator", "SYN-FN-004:stacked_order"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                func identity(f:object) -> object { return f }
+                @identity
+                func test(x:int) -> int { return x * 2 }
+                func double(f:object) -> object {
+                    wrapper <- (x:int) -> {
+                        result <- f(x)
+                        return result * 2
+                    }
+                    return wrapper
+                }
+                @double
+                func getValue1(x:int) -> int { return x }
+                func multiply(factor:int) -> object {
+                    return (f:object) -> {
+                        wrapper <- (x:int) -> {
+                            result <- f(x)
+                            return result * factor
+                        }
+                        return wrapper
+                    }
+                }
+                @multiply(factor: 3)
+                func getValue2(x:int) -> int { return x }
+                func addOne(f:object) -> object {
+                    wrapper <- (x:int) -> {
+                        result <- f(x)
+                        return result + 1
+                    }
+                    return wrapper
+                }
+                @double
+                @addOne
+                func getValue3(x:int) -> int { return x }
+                func add1(f) { return (x:int) -> f(x) + 1 }
+                func add2(f) { return (x:int) -> f(x) + 2 }
+                func add3(f) { return (x:int) -> f(x) + 3 }
+                func add4(f) { return (x:int) -> f(x) + 4 }
+                func add5(f) { return (x:int) -> f(x) + 5 }
+                @add5
+                @add4
+                @add3
+                @add2
+                @add1
+                func getValue4(x:int) -> int { return x }
+                func log(f:object) -> object {
+                    wrapper <- (a:int, b:int) -> {
+                        result <- f(a, b)
+                        return result
+                    }
+                    return wrapper
+                }
+                @log
+                func add(a:int, b:int) -> int { return a + b }
+                func noParamDecorator(f:object) -> object {
+                    wrapper <- () -> {
+                        result <- f()
+                        return result + 10
+                    }
+                    return wrapper
+                }
+                @noParamDecorator
+                func getValue5() -> int { return 32 }
+                func stringify(f:object) -> object {
+                    wrapper <- (x:int) -> {
+                        result <- f(x)
+                        return result.ToStr() + "!"
+                    }
+                    return wrapper
+                }
+                @stringify
+                func getValue6(x:int) -> int { return x * 2 }
+                multiplier <- 10
+                func useMultiplier(f:object) -> object {
+                    wrapper <- (x:int) -> {
+                        result <- f(x)
+                        return result * multiplier
+                    }
+                    return wrapper
+                }
+                @useMultiplier
+                func getValue7(x:int) -> int { return x }
+                @identity
+                func factorial(n:int) -> int {
+                    if n <= 1 { return 1 }
+                    return n * factorial(n - 1)
+                }
+                func twice(f:object) -> object { return (x:int) -> f(x) * 2 }
+                @twice
+                func getValue8(x:int) -> int { return x }
+                func caller(x:int) -> int { return getValue8(x) + 1 }
+                func doubleF(f:object) -> object { return (x:int) -> f(x) * 2 }
+                func tripleF(f:object) -> object { return (x:int) -> f(x) * 3 }
+                @doubleF
+                func func1(x:int) -> int { return x }
+                @tripleF
+                func func2(x:int) -> int { return x }
+                callCount <- 0
+                func cache(f:object) -> object {
+                    cacheDict <- dict()
+                    wrapper <- (n:int) -> {
+                        key <- n.ToStr()
+                        if cacheDict.ContainsKey(key) { return cacheDict[key] }
+                        callCount <- callCount + 1
+                        result <- f(n)
+                        cacheDict[key] <- result
+                        return result
+                    }
+                    return wrapper
+                }
+                @cache
+                func expensiveOp(n:int) -> int { return n * n }
+                @twice
+                func decorated(x:int) -> int { return x }
+                func applyIt(f:object, v:int) -> int { return f(v) }
+                ref1 <- decorated
+                PrintLine(test(5).ToStr() + "|" + getValue1(5).ToStr() + "|" + getValue2(5).ToStr() + "|" + getValue3(5).ToStr() + "|" + getValue4(0).ToStr())
+                PrintLine(add(3, 5).ToStr() + "|" + getValue5().ToStr() + "|" + getValue6(5) + "|" + getValue7(5).ToStr() + "|" + factorial(5).ToStr())
+                PrintLine(caller(5).ToStr() + "|" + (func1(5) + func2(5)).ToStr() + "|" + applyIt(decorated, 5).ToStr() + "|" + ref1(4).ToStr())
+                ca <- expensiveOp(5)
+                cb <- expensiveOp(5)
+                cc <- expensiveOp(10)
+                PrintLine(callCount.ToStr() + ":" + ca.ToStr() + "," + cb.ToStr() + "," + cc.ToStr())
+
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "10|10|15|12|15\n8|42|10!|50|120\n11|25|10|8\n2:25,25,100\n"),
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-FN-004-N5",
+            FeatureIds = ["SYN-FN-004"],
+            ScenarioIds = ["SYN-FN-004:async_decorator"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                func asyncTwice(f:object) -> object {
+                    return async (x:int) -> {
+                        v <- await f(x)
+                        return v * 2
+                    }
+                }
+                @asyncTwice
+                async func fetch(x:int) -> int { return x + 1 }
+                PrintLine((await fetch(10)).ToStr())
+
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "22\n"),
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-FN-001-N5",
+            FeatureIds = ["SYN-FN-001"],
+            ScenarioIds = ["SYN-FN-001:normal", "SYN-FN-001:named_and_default_args"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                func greet(name:string, age:int, message:string) -> string {
+                    return message + ", " + name + "! Age: " + age.ToStr()
+                }
+                func calculate(x:int, y:int, operation:string) -> int {
+                    if operation == "add" { return x + y }
+                    elif operation == "mul" { return x * y }
+                    return x / y
+                }
+                func display(title:string, width: 800, height: 600) -> string {
+                    return title + ": " + width.ToStr() + "x" + height.ToStr()
+                }
+                func compute(a:int, b:int, c:int) -> int { return a + b * c }
+                func tw(n:int) -> int { return n * 2 }
+                func add(x:int, y:int) -> int { return x + y }
+                func concat(first:string, second:string, sep:string) -> string { return first + sep + second }
+                func check(a:bool, b:bool, c:bool) -> string {
+                    if a && b && c { return "all true" }
+                    elif a || b || c { return "some true" }
+                    return "all false"
+                }
+                func calcD(x:double, y:double, z:double) -> double { return x * y + z }
+                func power(base:int, exp:int) -> int {
+                    if exp == 0 { return 1 }
+                    return base * power(base: base, exp: exp - 1)
+                }
+                func sum5(a:int, b:int, c:int, d:int, e:int) -> int { return a + b + c + d + e }
+                func multiply(a:int, b:int) -> int { return a * b }
+                func complex(p:int, q:int, r:int) -> int { return add(x: multiply(a: p, b: q), y: r) }
+                class Calculator {
+                    func compute(x:int, y:int, op:string) -> int {
+                        if op == "add" { return x + y }
+                        return x * y
+                    }
+                }
+                r01 <- greet(name: "Bob", age: 30, message: "Hi")
+                r02 <- greet("Charlie", age: 35, message: "Good morning")
+                r03 <- calculate(operation: "mul", y: 3, x: 7)
+                r04 <- display(title: "Window", height: 1080)
+                r05 <- display(height: 720, width: 1280, title: "HD Window")
+                x <- 10
+                y <- 5
+                r06 <- compute(a: x + 5, b: y * 2, c: 3)
+                r07 <- add(x: tw(5), y: tw(10))
+                r08 <- concat(sep: " - ", second: "World", first: "Hello")
+                r09 <- check(a: true, b: true, c: true)
+                r10 <- check(c: false, a: true, b: false)
+                r11 <- check(b: false, c: false, a: false)
+                r12 <- calcD(z: 1.5, x: 2.5, y: 3.0)
+                mult <- (m:int, n:int) -> m * n
+                r13 <- mult(n: 7, m: 6)
+                func applyOp(x:int, y:int, operation:function) -> int { return operation(x, y) }
+                adder <- (a:int, b:int) -> a + b
+                r14 <- applyOp(operation: adder, y: 20, x: 10)
+                calc <- Calculator()
+                r15 <- calc.compute(op: "add", y: 15, x: 25)
+                r16 <- power(exp: 3, base: 2)
+                r17 <- tw(n: 21)
+                r18 <- sum5(e: 5, d: 4, c: 3, b: 2, a: 1)
+                r19 <- complex(r: 10, p: 2, q: 3)
+                PrintLine(r01 + "|" + r02 + "|" + r03.ToStr() + "|" + r04 + "|" + r05)
+                PrintLine(r06.ToStr() + "|" + r07.ToStr() + "|" + r08 + "|" + r09 + "," + r10 + "," + r11 + "|" + r12.ToStr())
+                PrintLine(r13.ToStr() + "|" + r14.ToStr() + "|" + r15.ToStr() + "|" + r16.ToStr() + "|" + r17.ToStr() + "|" + r18.ToStr() + "|" + r19.ToStr())
+                func emptyCall() -> int { return 42 }
+                func defaultsOnly(a: 1, b: 2, c: 3) -> int { return a + b + c }
+                func mixedReq(a:int, b: 10, c: 20) -> int { return a + b + c }
+                func doubleIt(value:int) -> int { return value * 2 }
+                func addVars(a:int, b:int) -> int { return a + b }
+                func nullCheck(value) -> string {
+                    if value == null { return "null" }
+                    return "not null"
+                }
+                r20 <- emptyCall()
+                r21 <- defaultsOnly()
+                r22 <- mixedReq(a: 5)
+                localValue <- 10
+                r24 <- doubleIt(value: 5)
+                vx <- 10
+                vy <- 20
+                r25 <- addVars(b: vy, a: vx)
+                r26 <- nullCheck(value: null)
+                PrintLine(r20.ToStr() + "|" + r21.ToStr() + "|" + r22.ToStr() + "|" + r24.ToStr() + "|" + r25.ToStr() + "|" + r26)
+
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "Hi, Bob! Age: 30|Good morning, Charlie! Age: 35|21|Window: 800x1080|HD Window: 1280x720\n45|30|Hello - World|all true,some true,all false|9\n42|30|40|8|42|15|16\n42|6|35|10|30|null\n"),
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-FN-001-E3",
+            FeatureIds = ["SYN-FN-001"],
+            ScenarioIds = ["SYN-FN-001:missing_extra_duplicate_arg_negative"],
+            ScenarioKind = ScenarioKind.Error,
+            SourceCode = """
+                func test(a:int, b:int) -> int { return a + b }
+                PrintLine(test(a: 1, invalid: 2).ToStr())
+
+                """,
+            CommonExpectation = ModeExpectation.ExpectError(
+                stage: ExecutionStage.Execute,
+                errorCode: "ARGUMENT_ERROR",
+                messageContains: ["参数错误", "没有名为", "invalid"]),
+            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
+            {
+                [ExecutionMode.Il] = ModeExpectation.ExpectError(
+                    stage: ExecutionStage.Compile,
+                    errorCode: "ARGUMENT_ERROR",
+                    messageContains: ["参数错误", "没有名为", "invalid"],
+                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
+            },
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-FN-001-N6",
+            FeatureIds = ["SYN-FN-001"],
+            ScenarioIds = ["SYN-FN-001:normal"],
+            ScenarioKind = ScenarioKind.SideEffect,
+            SourceCode = """
+                func readGlobal() -> int { return globalValue + 1 }
+                func writeGlobal() -> void { globalValue <- globalValue + 10 }
+                func readLater() -> int { return laterValue * 2 }
+                func readText() -> string { return textGlobal }
+                func readDouble() -> double { return doubleGlobal + 1.5 }
+                globalValue <- 5
+                laterValue <- 7
+                textGlobal <- "hello"
+                doubleGlobal <- 12.5
+                a <- readGlobal()
+                writeGlobal()
+                b <- globalValue
+                c <- readLater()
+                d <- readText()
+                e <- readDouble()
+                counter <- 0
+                for loopVar <- 1, loopVar <= 5, loopVar++ { counter <- counter + loopVar }
+                class Holder {
+                    func readIt() -> int { return globalValue }
+                    func writeIt() -> void { globalValue <- 42 }
+                }
+                h <- Holder()
+                f1 <- h.readIt()
+                h.writeIt()
+                g <- globalValue
+                func shadow(globalValue:int) -> int { return globalValue * 2 }
+                f2 <- shadow(3)
+                lambdaSees <- () -> {
+                    localVal <- 1
+                    inner <- () -> localVal + laterValue
+                    laterValue <- 10
+                    return inner()
+                }
+                f3 <- lambdaSees()
+                PrintLine(a.ToStr() + "|" + b.ToStr() + "|" + c.ToStr() + "|" + d + "|" + e.ToStr() + "|" + counter.ToStr())
+                PrintLine(f1.ToStr() + "|" + g.ToStr() + "|" + f2.ToStr() + "|" + f3.ToStr())
+
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "6|15|14|hello|14|15\n15|42|6|11\n"),
+        },
     ];
 
     public static IEnumerable<object[]> CaseData() => ConformanceHarness.CaseRows(Cases);
