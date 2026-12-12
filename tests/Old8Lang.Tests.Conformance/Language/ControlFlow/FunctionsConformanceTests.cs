@@ -1695,6 +1695,24 @@ public class FunctionsConformanceTests
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "19\n")
         },
+        new ConformanceCase
+        {
+            CaseId = "SYN-FN-001-E4",
+            FeatureIds = ["SYN-FN-001"],
+            ScenarioIds = ["SYN-FN-001:parameter_type_mismatch_negative"],
+            ScenarioKind = ScenarioKind.Error,
+            SourceCode = """
+                func addOne(x:int) -> int {
+                    return x + 1
+                }
+                res <- addOne("hello")
+                PrintLine(res)
+                """,
+            CommonExpectation = ModeExpectation.ExpectError(
+                stage: ExecutionStage.Execute,
+                errorCode: "TYPE_ERROR",
+                messageContains: ["参数 'x' 类型不匹配"])
+        },
     ];
 
     public static IEnumerable<object[]> CaseData() => ConformanceHarness.CaseRows(Cases);

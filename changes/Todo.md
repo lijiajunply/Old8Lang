@@ -1355,3 +1355,93 @@ EOF
   - **来源**：批次 15 集合域去重（VMDictionaryTests 保留）。
   - **现象**：`for pair in dict` 时 `pair[1]` 在 `-f`/`-vm` 得 30，`-il` 报 `INDEX_ERROR` 索引 1 超出范围 `[0, 0]`（探针 p06h）；双标识符与 `pair[0]` 一致。
   - **待办**：统一单标识符字典迭代的键值对形态。
+
+- [ ] **IsInstanceOf 继承判断三模式不一致**
+  - **来源**：批次 16 反射/诊断域去重（VMReflectionTests 保留片段）。
+  - **现象**：`IsInstanceOf(Dog(), "Animal")` 在 `-f` 为 false、`-il` 为 true、`-vm` 为 false；`Docs/API_REFERENCE.md` 要求精确类名匹配。
+  - **待办**：统一为精确匹配语义，IL 不应返回 true。
+
+- [ ] **HasMember 对静态成员三模式不一致**
+  - **来源**：批次 16 反射/诊断域去重（反射 API 用例）。
+  - **现象**：静态 `count`/`increment` 的 `HasMember` 在 `-f` 为 false,false，`-il`/`-vm` 为 true,true。
+  - **待办**：明确静态成员是否应被 HasMember 命中并统一三模式。
+
+- [ ] **GetMemberInfo 对实例在 IL 报「对象不是类实例」**
+  - **来源**：批次 16 反射/诊断域去重（既有 known defect `API-GLB-011-N1`，本批扩展字段探针）。
+  - **现象**：`-f`/`-vm` 对方法与字段返回描述字典，`-il` 报 `RUNTIME_ERROR` 对象不是类实例。
+  - **待办**：修复 IL 的实例成员反射。
+
+- [ ] **GetType 缺失类型三模式错误不一致**
+  - **来源**：批次 16 反射/诊断域去重（TypeLangValueReflectionRetainedTests 保留）。
+  - **现象**：不存在的类名在 `-f` 报 `INVALID_OPERATION_ERROR`、`-il` 报 `RUNTIME_ERROR`、`-vm` 返回 `IsClass=false` 的类型值而不报错。
+  - **待办**：统一缺失类型的错误形态。
+
+- [ ] **TypeValue.IsInterface 对接口在 VM 返回 false**
+  - **来源**：批次 16 反射/诊断域去重（TypeLangValueReflectionRetainedTests 保留）。
+  - **现象**：`GetType("IDrawable").IsInterface()` 在 `-f`/`-il` 为 true，`-vm` 为 false。
+  - **待办**：VM 类型元数据补接口标记。
+
+- [ ] **GetFunctionInfo 函数对象三模式不一致**
+  - **来源**：批次 16 反射/诊断域去重（反射 API 用例）。
+  - **现象**：`-f` 返回 `user_function/named`，`-il` 报 `RUNTIME_ERROR` 需要全局函数名或函数对象，`-vm` 报暂不支持类方法反射。
+  - **待办**：统一函数对象反射行为。
+
+- [ ] **GetFunctionInfo 全局函数的 parameters 在 IL 缺失**
+  - **来源**：批次 16 反射/诊断域去重（反射 API 用例）。
+  - **现象**：全局函数信息中的 `parameters` 在 `-f`/`-vm` 存在，`-il` 抛 `KEY_ERROR`。
+  - **待办**：IL 返回完整参数元数据；共享用例暂只断言 name/type。
+
+- [ ] **GetClassInfo 独立类 baseClass 在 IL 为 "LangObject"**
+  - **来源**：批次 16 反射/诊断域去重（反射 API 用例）。
+  - **现象**：独立类的 `baseClass` 在 `-f`/`-vm` 为 null，`-il` 为 `"LangObject"`。
+  - **待办**：统一无父类时的 baseClass 表示；共享用例暂省略该字段。
+
+- [ ] **GetTypeInfo 继承字段在 IL 缺失**
+  - **来源**：批次 16 反射/诊断域去重（反射 API 用例）。
+  - **现象**：`Dog` 的 fields 数量在 `-f`/`-vm` 为 2，`-il` 为 1（漏掉继承字段）。
+  - **待办**：IL 类型信息的字段集合包含继承字段；共享用例暂用独立类。
+
+- [ ] **GetAllTypes 含接口时 VM 数量不符**
+  - **来源**：批次 16 反射/诊断域去重（反射 API 用例）。
+  - **现象**：1 个接口 + 2 个类时 `Len(GetAllTypes()) >= 3` 在 `-f`/`-il` 为 true，`-vm` 为 false。
+  - **待办**：VM 全类型列表纳入接口；共享用例暂用 2 个普通类。
+
+- [ ] **元组越界错误类型三模式不一致**
+  - **来源**：批次 16 反射/诊断域去重（RuntimeTypeErrorRetainedTests 保留）。
+  - **现象**：元组越界在 `-f` 报 `INVALID_OPERATION_ERROR`、`-il` 编译期 `InvalidOperationException`、`-vm` 报 `INDEX_ERROR`。
+  - **待办**：统一错误阶段与错误码。
+
+- [ ] **非法转换错误类型三模式不一致**
+  - **来源**：批次 16 反射/诊断域去重（RuntimeTypeErrorRetainedTests 保留）。
+  - **现象**：非法 `int("...")` 在 `-f`/`-il` 报 `FORMAT_ERROR`，`-vm` 报 `CAST_ERROR`。
+  - **待办**：统一转换错误码。
+
+- [ ] **调用未定义函数错误类型三模式不一致**
+  - **来源**：批次 16 反射/诊断域去重（RuntimeTypeErrorRetainedTests 保留）。
+  - **现象**：`-f`/`-il` 报 `NAME_ERROR`，`-vm` 报 `METHOD_NOT_FOUND_ERROR`。
+  - **待办**：统一为 `NAME_ERROR`。
+
+- [ ] **null 接收者错误类型三模式不一致**
+  - **来源**：批次 16 反射/诊断域去重（SYN-OP-007-N4 只断言可捕获）。
+  - **现象**：成员/方法访问时 `-f` 报 AttributeError、`-il` 为 ExceptionWrapper、`-vm` 为 NullReferenceError；索引时 `-f` 报 InvalidOperationError、`-vm` 报 TypeError。
+  - **待办**：统一 null 接收者的错误码与消息。
+
+- [ ] **IL 对字符串/布尔/字典算术不抛错**
+  - **来源**：批次 16 反射/诊断域去重（TypeErrorsRetainedTests 保留）。
+  - **现象**：`"hello"-1`、`"hello"/2`、`true+1`、`dict+dict` 在 `-f`/`-vm` 报 `INVALID_OPERATION_ERROR`，`-il` 返回任意值；`array*2` 在 IL 抛 ExceptionWrapper。
+  - **待办**：IL 对不支持的类型组合统一抛 `INVALID_OPERATION_ERROR`。
+
+- [ ] **浮点/字符串作数组索引三模式不一致**
+  - **来源**：批次 16 反射/诊断域去重（UnexpectedInputsRetainedTests 保留）。
+  - **现象**：`arr[1.5]` 在 `-f` 报 TypeError、`-il` 生成无效程序、`-vm` 不抛错；`arr["x"]` 在 `-f` 报 TypeError、`-vm` 抛 FormatException。
+  - **待办**：统一索引类型校验。
+
+- [ ] **Len(42) 三模式不一致**
+  - **来源**：批次 16 反射/诊断域去重（诊断用例）。
+  - **现象**：`Len(42)` 在 `-f` 报 InvalidOperationError、`-il` 编译期报 `INVALID_OPERATION_ERROR`、`-vm` 不抛错。
+  - **待办**：VM 对不可取长度值报错并统一阶段。
+
+- [ ] **CreateInstance 缺少必需 init 参数时 IL 仍返回实例**
+  - **来源**：批次 16 反射/诊断域去重（反射 API 用例）。
+  - **现象**：对含必需 `init` 参数的类调用 `CreateInstance("X", {})`，`-f`/`-vm` 报 `ARGUMENT_ERROR`，`-il` 返回实例。
+  - **待办**：IL 校验构造参数数量；共享用例暂只用无 init 的类创建实例。

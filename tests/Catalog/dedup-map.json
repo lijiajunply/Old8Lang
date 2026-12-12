@@ -7029,6 +7029,310 @@
         "API-INS-T015-N1"
       ],
       "reason": "1 个方法逐方法核对；全部断言与副作用由 API-INS-T001-N1、API-INS-T002-N1、API-INS-T015-N1 承接（探针三模式一致），整文件删除，无需保留片段。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Reflection/ReflectionTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Reflection/ReflectionTests.cs",
+      "batch": "16-reflection-diagnostics",
+      "methods": [
+        "InvokeMethod_PublicMethod_CompilesAndExecutesCorrectly",
+        "InvokeMethod_PrivateMethod_CompilesAndExecutesCorrectly",
+        "InvokeMethod_WithNoArguments_CompilesCorrectly",
+        "InvokeMethod_WithMultipleArguments_CompilesCorrectly",
+        "GetField_PublicField_CompilesAndExecutesCorrectly",
+        "GetField_PrivateField_CompilesAndExecutesCorrectly",
+        "SetField_PublicField_CompilesAndExecutesCorrectly",
+        "SetField_PrivateField_CompilesAndExecutesCorrectly",
+        "SetField_ThenGetField_CompilesCorrectly",
+        "CreateInstance_WithNoArgs_CompilesAndExecutesCorrectly",
+        "CreateInstance_WithArgs_CompilesAndExecutesCorrectly",
+        "CreateInstance_CanCallMethods_CompilesCorrectly",
+        "IsInstanceOf_CorrectClass_CompilesAndExecutesCorrectly",
+        "IsInstanceOf_WrongClass_CompilesAndExecutesCorrectly",
+        "Reflection_CompleteWorkflow_CompilesAndExecutesCorrectly",
+        "Reflection_DynamicMethodDispatch_CompilesAndExecutesCorrectly",
+        "Reflection_WithStaticMembers_CompilesCorrectly"
+      ],
+      "coveredBy": [
+        "API-GLB-010-N2",
+        "API-GLB-010-N3"
+      ],
+      "reason": "17 个方法逐方法核对；公共可观察预期由 API-GLB-010-N2、API-GLB-010-N3 承接；1 个仅编译成功或无行为断言的删除项逐条确认，无断言丢失。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Reflection/ReflectionTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Reflection/ReflectionTests.cs",
+      "batch": "16-reflection-diagnostics",
+      "methods": [
+        "InvokeMethod_CallsPublicMethod",
+        "InvokeMethod_CallsPrivateMethod",
+        "InvokeMethod_WithNoArguments",
+        "InvokeMethod_WithMultipleArguments",
+        "GetField_ReturnsPublicFieldValue",
+        "GetField_ReturnsPrivateFieldValue",
+        "GetField_ReturnsIntegerField",
+        "SetField_ModifiesPublicField",
+        "SetField_ModifiesPrivateField",
+        "SetField_ThenGetField_ReturnsNewValue",
+        "CreateInstance_CreatesObjectWithNoArgs",
+        "CreateInstance_CreatesObjectWithArgs",
+        "CreateInstance_CanCallMethodsOnCreatedObject",
+        "IsInstanceOf_ReturnsTrueForCorrectClass",
+        "IsInstanceOf_ReturnsFalseForWrongClass",
+        "IsInstanceOf_WithInheritance_UsesExactClassMatch",
+        "Reflection_NewApis_ReturnExpectedShapes",
+        "Reflection_CompleteWorkflow",
+        "Reflection_DynamicMethodDispatch"
+      ],
+      "coveredBy": [
+        "API-GLB-010-N2",
+        "API-GLB-010-N3",
+        "API-GLB-010-N4"
+      ],
+      "reason": "19 个方法逐方法核对；公共可观察预期由 API-GLB-010-N2、API-GLB-010-N3、API-GLB-010-N4 承接；1 个仅编译成功或无行为断言的删除项逐条确认，无断言丢失。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Reflection/TypeLangValueReflectionTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Reflection/TypeLangValueReflectionTests.cs",
+      "batch": "16-reflection-diagnostics",
+      "methods": [
+        "GetType_ReturnsTypeLangValue",
+        "GetType_WithNonExistentType_ThrowsError",
+        "GetAllTypes_ReturnsListOfTypes",
+        "TypeOf_ReturnsCorrectType",
+        "TypeLangValue_GetMethodNames_ReturnsAllMethods",
+        "TypeLangValue_GetFieldNames_ReturnsAllFields",
+        "TypeLangValue_CreateInstance_CreatesValidInstance",
+        "TypeLangValue_IsAssignableFrom_WithSameType_ReturnsTrue",
+        "TypeLangValue_IsAssignableFrom_WithInheritance_ReturnsTrue",
+        "TypeLangValue_GetBaseType_ReturnsParentType",
+        "TypeLangValue_GetBaseType_WithNoParent_ReturnsNull",
+        "TypeLangValue_GetInterfaces_ReturnsImplementedInterfaces",
+        "GetTypeInfo_ReturnsCompleteTypeInformation",
+        "TypeLangValue_IsClass_ReturnsTrue",
+        "TypeLangValue_IsInterface_ReturnsTrue",
+        "TypeLangValue_IsPrimitive_WithIntType_ReturnsTrue",
+        "TypeLangValue_IsPrimitive_WithCustomType_ReturnsFalse"
+      ],
+      "coveredBy": [
+        "API-GLB-010-N1",
+        "API-GLB-010-N4",
+        "API-INS-TV002-N1",
+        "API-INS-VAL001-N1",
+        "API-INS-VAL001-N2",
+        "tests/Old8Lang.Tests.Backends/Interpreter/Reflection/TypeLangValueReflectionRetainedTests.cs"
+      ],
+      "reason": "17 个方法逐方法核对；公共可观察预期由 API-GLB-010-N1、API-GLB-010-N4、API-INS-TV002-N1、API-INS-VAL001-N1、API-INS-VAL001-N2 承接；迁移/保留片段为 TypeLangValueReflectionRetainedTests.cs。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/Reflection/VMReflectionTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/Reflection/VMReflectionTests.cs",
+      "batch": "16-reflection-diagnostics",
+      "methods": [
+        "InvokeMethod_CallsPublicMethod",
+        "InvokeMethod_CallsPrivateMethod",
+        "InvokeMethod_WithNoArguments",
+        "InvokeMethod_WithMultipleArguments",
+        "InvokeMethod_WithStringReturn",
+        "GetField_ReturnsPublicFieldValue",
+        "GetField_ReturnsPrivateFieldValue",
+        "GetField_ReturnsIntegerField",
+        "GetField_ReturnsBooleanField",
+        "SetField_ModifiesPublicField",
+        "SetField_ModifiesPrivateField",
+        "SetField_ThenGetField_ReturnsNewValue",
+        "SetField_ModifiesStringField",
+        "CreateInstance_CreatesObjectWithNoArgs",
+        "CreateInstance_CreatesObjectWithArgs",
+        "CreateInstance_CanCallMethodsOnCreatedObject",
+        "CreateInstance_CanAccessFieldsOnCreatedObject",
+        "IsInstanceOf_ReturnsTrueForCorrectClass",
+        "IsInstanceOf_ReturnsFalseForWrongClass",
+        "IsInstanceOf_WithDynamicallyCreatedInstance",
+        "IsInstanceOf_WithInheritance_UsesExactClassMatch",
+        "Reflection_NewApis_ReturnExpectedMarkers",
+        "GetFunctionInfo_WithClassMethod_ThrowsInVmMode",
+        "Reflection_CompleteWorkflow",
+        "Reflection_DynamicMethodDispatch",
+        "Reflection_ChainedOperations",
+        "Reflection_ModifyAndVerify",
+        "Reflection_CreateAndInspect"
+      ],
+      "coveredBy": [
+        "API-GLB-010-N2",
+        "API-GLB-010-N3",
+        "API-GLB-010-N4",
+        "tests/Old8Lang.Tests.Backends/VirtualMachine/Reflection/VMReflectionRetainedTests.cs"
+      ],
+      "reason": "28 个方法逐方法核对；公共可观察预期由 API-GLB-010-N2、API-GLB-010-N3、API-GLB-010-N4 承接；迁移/保留片段为 VMReflectionRetainedTests.cs。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/Reflection/TypeLangValueReflectionTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/Reflection/TypeLangValueReflectionTests.cs",
+      "batch": "16-reflection-diagnostics",
+      "methods": [
+        "GetType_ReturnsTypeLangValue",
+        "GetAllTypes_ReturnsListOfTypes",
+        "TypeOf_ReturnsCorrectType",
+        "GetTypeInfo_ReturnsCompleteTypeInformation"
+      ],
+      "coveredBy": [
+        "API-GLB-010-N1",
+        "API-GLB-010-N4"
+      ],
+      "reason": "4 个方法逐方法核对；公共可观察预期由 API-GLB-010-N1、API-GLB-010-N4 承接。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Error/ErrorHandlingTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Diagnostics/ErrorHandlingTests.cs",
+      "batch": "16-reflection-diagnostics",
+      "methods": [
+        "SyntaxError_DetectedCorrectly",
+        "SemanticError_DetectedCorrectly",
+        "TypeError_DetectedCorrectly",
+        "RuntimeError_DetectedCorrectly",
+        "IndexError_ArrayIndexOutOfBounds_Detected",
+        "KeyError_DictKeyNotFound_Detected",
+        "AttributeError_InvalidMemberAccess_Detected",
+        "InvalidOperationError_Detected",
+        "CompilerException_DetectedCorrectly",
+        "ErrorMessage_ContainsUsefulInformation",
+        "ErrorPosition_Accurate",
+        "ErrorSuggestion_Useful",
+        "RuntimeError_MessageContainsUsefulInformation",
+        "TypeError_TypeConversionError",
+        "IndexError_MessageContainsIndex",
+        "ErrorHandling_CompleteCoverage",
+        "ExceptionConversion_WorksCorrectly"
+      ],
+      "coveredBy": [
+        "tests/Old8Lang.Tests.Parser/Diagnostics/SyntaxErrorReportingTests.cs"
+      ],
+      "reason": "17 个方法逐方法核对；迁移/保留片段为 SyntaxErrorReportingTests.cs；14 个仅编译成功或无行为断言的删除项逐条确认，无断言丢失。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/EdgeCases/RuntimeTypeErrorTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Diagnostics/RuntimeTypeErrorTests.cs",
+      "batch": "16-reflection-diagnostics",
+      "methods": [
+        "RuntimeError_NullMemberAccess_ThrowsOld8Exception",
+        "RuntimeError_NullMethodCall_ThrowsOld8Exception",
+        "RuntimeError_NullIndexAccess_ThrowsOld8Exception",
+        "RuntimeError_NullArithmetic_ThrowsOld8Exception",
+        "RuntimeError_CollectionIndexOutOfBounds_ThrowsIndexError",
+        "RuntimeError_TupleIndexOutOfBounds_ThrowsInvalidOperationError",
+        "RuntimeError_NegativeIndexOutOfBounds_MessageReportsOriginalNegativeIndex",
+        "RuntimeError_InvalidStringToIntCast_ThrowsFormatOrTypeError",
+        "RuntimeError_CallUndefinedFunction_ThrowsNameError",
+        "RuntimeError_FunctionParameterTypeMismatch_ThrowsTypeError",
+        "RuntimeError_FunctionArgumentCountMismatch_ThrowsArgumentError"
+      ],
+      "coveredBy": [
+        "SYN-FN-001-E2",
+        "SYN-FN-001-E4",
+        "SYN-OP-007-N4",
+        "SYN-OP-008-E3",
+        "SYN-OP-008-N5",
+        "tests/Old8Lang.Tests.Backends/Interpreter/Diagnostics/RuntimeTypeErrorRetainedTests.cs"
+      ],
+      "reason": "11 个方法逐方法核对；公共可观察预期由 SYN-FN-001-E2、SYN-FN-001-E4、SYN-OP-007-N4、SYN-OP-008-E3、SYN-OP-008-N5 承接；迁移/保留片段为 RuntimeTypeErrorRetainedTests.cs。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/EdgeCases/TypeErrorsTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Diagnostics/TypeErrorsTests.cs",
+      "batch": "16-reflection-diagnostics",
+      "methods": [
+        "TypeErrors_StringPlusInt_HandlesStringIntArithmetic",
+        "TypeErrors_StringTimesInt_HandlesStringMultiplication",
+        "TypeErrors_BoolPlusNumber_HandlesBoolNumberArithmetic",
+        "TypeErrors_StringMinusNumber_HandlesStringSubtraction",
+        "TypeErrors_StringDividedByNumber_HandlesStringDivision",
+        "TypeErrors_ArrayPlusArray_HandlesArrayAddition",
+        "TypeErrors_ListPlusList_HandlesListAddition",
+        "TypeErrors_ArrayTimesNumber_HandlesArrayMultiplication",
+        "TypeErrors_DictionaryPlusDictionary_HandlesDictionaryAddition",
+        "TypeErrors_StringLessThanNumber_HandlesStringNumberComparison",
+        "TypeErrors_BoolLessThanString_HandlesBoolStringComparison",
+        "TypeErrors_ArrayEqualsArray_HandlesArrayEquality",
+        "TypeErrors_FunctionCalledAsValue_HandlesFunctionAsValue",
+        "TypeErrors_ClassCalledAsFunction_HandlesClassAsFunction",
+        "TypeErrors_InvalidMethodCall_HandlesMethodOnWrongType",
+        "TypeErrors_InvalidPropertyAccess_HandlesPropertyOnWrongType",
+        "TypeErrors_WrongTypeInIndex_HandlesWrongTypeAsIndex",
+        "TypeErrors_NullInOperation_HandlesNullInArithmetic",
+        "TypeErrors_UndefinedInOperation_HandlesUndefinedInArithmetic",
+        "TypeErrors_TypeCoercionInFunction_HandlesTypeCoercionInParameters",
+        "TypeErrors_WrongTypeInLoop_HandlesWrongTypeInForLoop",
+        "TypeErrors_WrongTypeInConditional_HandlesWrongTypeInIfCondition",
+        "TypeErrors_DynamicTypeChange_HandlesDynamicTypeChange",
+        "TypeErrors_MixedTypeOperations_HandlesMixedTypeOperations",
+        "TypeErrors_TypeCoercionInReturn_HandlesTypeCoercionInReturn",
+        "TypeErrors_ArrayOfMixedTypes_HandlesArrayWithMixedTypes"
+      ],
+      "coveredBy": [
+        "SYN-FN-001-E4",
+        "SYN-OP-001-N4",
+        "tests/Old8Lang.Tests.Backends/Interpreter/Diagnostics/TypeErrorsRetainedTests.cs"
+      ],
+      "reason": "26 个方法逐方法核对；公共可观察预期由 SYN-FN-001-E4、SYN-OP-001-N4 承接；迁移/保留片段为 TypeErrorsRetainedTests.cs；12 个仅编译成功或无行为断言的删除项逐条确认，无断言丢失。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/EdgeCases/UnexpectedInputsTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Diagnostics/UnexpectedInputsTests.cs",
+      "batch": "16-reflection-diagnostics",
+      "methods": [
+        "UnexpectedInputs_DivisionByZero_HandlesDivisionByZero",
+        "UnexpectedInputs_ModuloByZero_HandlesModuloByZero",
+        "UnexpectedInputs_FloatIndex_HandlesFloatArrayIndex",
+        "UnexpectedInputs_StringIndex_HandlesStringAsIndex",
+        "UnexpectedInputs_NullInOperation_HandlesNullInArithmetic",
+        "UnexpectedInputs_InvalidKey_HandlesInvalidDictionaryKey",
+        "UnexpectedInputs_UndeclaredVariable_HandlesUndeclaredVariable",
+        "UnexpectedInputs_UndefinedFunction_HandlesUndefinedFunctionCall",
+        "UnexpectedInputs_WrongParameterCount_HandlesWrongParameterCount",
+        "UnexpectedInputs_WrongParameterType_HandlesWrongParameterType",
+        "UnexpectedInputs_InvalidRange_HandlesInvalidRange",
+        "UnexpectedInputs_InfiniteRange_HandlesPotentialInfiniteRange",
+        "UnexpectedInputs_BooleanInMath_HandlesBooleanInArithmetic",
+        "UnexpectedInputs_ArrayIndexOnNonArray_HandlesIndexOnNonArray",
+        "UnexpectedInputs_StringMethodOnNumber_HandlesStringMethodOnNumber",
+        "UnexpectedInputs_ArrayMethodOnNonArray_HandlesArrayMethodOnNonArray",
+        "UnexpectedInputs_RecursionLimit_HandlesExcessiveRecursion",
+        "UnexpectedInputs_MemoryExhaustion_HandlesPotentialMemoryExhaustion",
+        "UnexpectedInputs_InvalidCharacter_HandlesInvalidCharacters",
+        "UnexpectedInputs_MultipleErrors_HandlesMultipleErrorsInSequence",
+        "UnexpectedInputs_NestedErrors_HandlesNestedErrorHandling",
+        "UnexpectedInputs_MalformedData_HandlesMalformedDataStructures"
+      ],
+      "coveredBy": [
+        "SYN-CTL-001-E1",
+        "SYN-ERR-001-N4",
+        "SYN-FN-001-E2",
+        "SYN-FN-001-E4",
+        "SYN-OP-001-E1",
+        "SYN-OP-001-E2",
+        "SYN-OP-001-N4",
+        "SYN-OP-008-E2",
+        "SYN-OP-008-N4",
+        "tests/Old8Lang.Tests.Backends/Interpreter/Diagnostics/UnexpectedInputsRetainedTests.cs"
+      ],
+      "reason": "22 个方法逐方法核对；公共可观察预期由 SYN-CTL-001-E1、SYN-ERR-001-N4、SYN-FN-001-E2、SYN-FN-001-E4、SYN-OP-001-E1、SYN-OP-001-E2、SYN-OP-001-N4、SYN-OP-008-E2、SYN-OP-008-N4 承接；迁移/保留片段为 UnexpectedInputsRetainedTests.cs；6 个仅编译成功或无行为断言的删除项逐条确认，无断言丢失。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/EdgeCases/ParserErrorTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Diagnostics/ParserErrorTests.cs",
+      "batch": "16-reflection-diagnostics",
+      "methods": [
+        "Parser_IncompleteOrMalformedSyntax_ThrowsSyntaxError",
+        "Parser_UnclosedStringTemplateBrace_ThrowsSyntaxErrorWithoutHanging",
+        "Parser_ErrorLocationOnSpecificLine_ReportsAccuratePositionAndMessage",
+        "Parser_AfterSyntaxError_SubsequentValidCodeParsesAndRunsCleanly",
+        "Parser_MissingFunctionBodyAndInvalidForHeader_ThrowsSyntaxError"
+      ],
+      "coveredBy": [
+        "tests/Old8Lang.Tests.Parser/Diagnostics/ParserErrorTests.cs"
+      ],
+      "reason": "5 个方法逐方法核对；迁移/保留片段为 ParserErrorTests.cs。"
     }
   ]
 }

@@ -690,3 +690,29 @@ libpython 并经 `PYTHONNET_PYDLL` 注入。适配只改运行条件与错误呈
 - Backends 2,600 项（2,598 通过 + 2 声明跳过）全绿。
 - 新登记产品差异（`changes/Todo.md`）：混合数组+列表拼接 IL 返回垃圾整数、字典/列表相等性不一致、VM 双参数 `SortBy` 报参数缺失、切片写/反向切片/元组切片格式差异、元组索引赋值/比较器排序/相等性/`-> tuple` 返回差异、单标识符字典 for-in `pair[1]` IL 越界。
 - 结论：集合域的公共可观察行为由 Conformance 承接，模式差异保留在既有测试文件并记入 Todo；批次 15 未引入产品代码改动。
+
+## 2026-12-12 批次 16：反射 / 诊断域去重
+
+### 范围与迁移
+
+- 核对 Interpreter/Compiler/VM 三个 Reflection 目录与 Interpreter/Diagnostics 目录共 10 个文件 166 个方法：整文件删除 5（62 方法）、片段化保留 5（166 中移除 78、保留 26），另有 Parser 侧 5 个方法与诊断 3 个方法迁入 Parser 项目。
+- 8 条用例迁入/扩展 Conformance：`API-GLB-010-N2/N3/N4`（反射成员/类型查询矩阵）、`API-INS-VAL001-N2`（TypeValue 继承/接口/成员）、`SYN-OP-007-N4`（空接收者成员/方法/索引/算术统一错误）、`SYN-OP-008-N5/E3`（越界访问矩阵与负索引错误）、`SYN-FN-001-E4`（参数类型不匹配错误）；`API-GLB-011-N1` 扩展成员信息字段断言。
+- 迁移文件：`Interpreter/Diagnostics/ParserErrorTests`（5 方法）迁入 `Old8Lang.Tests.Parser/Diagnostics/ParserErrorTests.cs`，并新建 `SyntaxErrorReportingTests.cs`（3 方法）承接 `ErrorHandlingTests` 的消息/位置/建议断言。
+- 保留片段 5 个（共 26 方法）：反射缺失类型错误/实例创建/接口判定、VM 继承精确匹配与 VM 模式函数信息错误、元组越界/非法转换/未定义函数错误、字符串与混合类型运算符行为、非法输入矩阵。
+- 删除 5 个旧文件共 62 个方法、5 个片段化文件移除 78 个方法；`dedup-map.json` 登记 10 条（batch `16-reflection-diagnostics`），累计 283 文件、3,460 方法。
+
+### 双跑与对账
+
+- 删除前 TRX（沿用批次 15 删除后基线 `/tmp/batch15-post`）：2,600 行。
+- 删除后 TRX（`/tmp/batch16-post`）：2,448 行（2,446 通过 + 2 声明跳过）。
+- 多重集对账：移除 178 行 = 152 个删除声明行 + 26 个片段重命名行；新增 26 行全部为 5 个 `*RetainedTests` 片段的新类名，无意外丢失。
+- 迁移审计 `audit_migration.py`：退出码 0、`ok:true`（283 条、3,460 方法，missingSources/Targets/Methods 全空）。
+- 布局检查 `check_layout.py` 通过；场景目录已刷新：条目 848、声明条目 105、可执行用例 605、覆盖场景 2,656、排除维度 402、未覆盖 0、额外场景 247、映射率 0.868。
+
+### 批次后验收（本机）
+
+- 全量 Conformance 989/989（8 条新增/扩展用例及其三模式变体全部通过）。
+- Parser 项目 15/15（迁入的解析错误与诊断报告用例全部通过）。
+- Backends 2,448 项（2,446 通过 + 2 声明跳过）全绿；5 个片段文件编译与执行通过。
+- 新登记产品差异（`changes/Todo.md`，18 条）：`is` 继承匹配仅 IL 为真、静态成员反射差异、IL `GetMemberInfo` 对象不是类实例（既有已知缺陷）、`GetType` 缺失、VM `IsInterface` 为假、IL 函数对象 `GetFunctionInfo` 参数错误、`GetClassInfo` 基类名差异、继承字段反射缺失、接口类型枚举缺失、元组越界/非法转换/未定义函数错误类型差异、空接收者错误类差异、IL 字符串/布尔/字典算术不报错、浮点/字符串索引差异、`Len(42)` 差异、`CreateInstance` 缺必需初始化差异。
+- 结论：反射与诊断域的公共可观察行为由 Conformance 与 Parser 项目承接，模式差异与缺陷保留在片段并记入 Todo；批次 16 未引入产品代码改动。

@@ -427,7 +427,49 @@ public class ApiValueInstancesConformanceTests
                 PrintLine(a + "," + b + "," + bump(lx).ToStr() + "," + readVal(ly).ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "ABC,ABC,2,7\n")
-        }
+        },
+
+        new ConformanceCase
+        {
+            CaseId = "API-INS-VAL001-N2",
+            ApiIds = ["API-INS-275", "API-INS-276", "API-INS-277", "API-INS-278", "API-INS-279", "API-INS-280", "API-INS-281", "API-INS-283"],
+            ScenarioIds = ["API-INS-277:normal_inheritance", "API-INS-278:normal_inheritance", "API-INS-283:normal_inheritance", "API-INS-279:normal_inheritance", "API-INS-280:normal_inheritance", "API-INS-281:normal_inheritance", "API-INS-275:normal_members_contains", "API-INS-276:normal_members_contains"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                interface IDrawable {
+                    public func draw()
+                }
+                interface IMovable {
+                    public func move()
+                }
+                class Animal {
+                    public species <- "unknown"
+                }
+                class Dog extends Animal implements IDrawable, IMovable {
+                    public breed <- "unknown"
+                    private secret <- 7
+                    public func bark() {}
+                    public func draw() {}
+                    public func move() {}
+                }
+                class Calc {
+                    public func add(a, b) { return a + b }
+                    public func subtract(a, b) { return a - b }
+                }
+                dogT <- GetType("Dog")
+                calcT <- GetType("Calc")
+                PrintLine("base=" + dogT.GetBaseType().ToStr())
+                PrintLine("ifaces=" + dogT.GetInterfaces().Count().ToStr() + "," + dogT.GetInterfaces().Join(","))
+                PrintLine("assign=" + GetType("Animal").IsAssignableFrom(dogT).ToStr() + "," + dogT.IsAssignableFrom(GetType("Animal")).ToStr() + "," + dogT.IsAssignableFrom(dogT).ToStr())
+                PrintLine("class=" + dogT.IsClass().ToStr() + "," + dogT.IsInterface().ToStr())
+                f <- dogT.GetFieldNames()
+                m <- calcT.GetMethodNames()
+                PrintLine("fields=" + f.Contains("species").ToStr() + "," + f.Contains("breed").ToStr() + "," + f.Contains("secret").ToStr())
+                PrintLine("methods=" + m.Contains("add").ToStr() + "," + m.Contains("subtract").ToStr())
+                PrintLine("prim=" + dogT.IsPrimitive().ToStr() + "," + GetType("Int").IsPrimitive().ToStr() + "," + TypeOf(42).IsPrimitive().ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "base=Animal\nifaces=2,IDrawable,IMovable\nassign=true,false,true\nclass=true,false\nfields=true,true,true\nmethods=true,true\nprim=false,true,true\n")
+        },
     ];
 
     public static IEnumerable<object[]> CaseData() => ConformanceHarness.CaseRows(Cases);

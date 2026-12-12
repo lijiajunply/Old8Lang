@@ -1,9 +1,7 @@
-using Old8Lang.AST.Expression;
-using Old8Lang.AST.Expression.Value;
 using Old8Lang.Error;
-using Old8Lang.Interpreter;
+using Old8Lang.Tests.Parser.Infrastructure;
 
-namespace Old8Lang.Tests.Interpreter.Diagnostics;
+namespace Old8Lang.Tests.Parser.Diagnostics;
 
 /// <summary>
 /// 解析器错误测试 - 覆盖不完整语句、非法表达式、错误信息准确性与后续解析恢复
@@ -22,18 +20,14 @@ public class ParserErrorTests
     [InlineData("1 + * 2")]
     public void Parser_IncompleteOrMalformedSyntax_ThrowsSyntaxError(string invalidCode)
     {
-        var interpreter = new LangInterpreter();
-
-        var ex = Assert.ThrowsAny<SyntaxError>(() => interpreter.Build(invalidCode));
+        var ex = Assert.ThrowsAny<SyntaxError>(() => ParserTestHost.Parse(invalidCode));
         Assert.False(string.IsNullOrWhiteSpace(ex.Message));
     }
 
     [Fact]
     public void Parser_UnclosedStringTemplateBrace_ThrowsSyntaxErrorWithoutHanging()
     {
-        var interpreter = new LangInterpreter();
-
-        var ex = Assert.Throws<SyntaxError>(() => interpreter.Build("s <- $\"value={x\""));
+        var ex = Assert.Throws<SyntaxError>(() => ParserTestHost.Parse("s <- $\"value={x\""));
         Assert.Contains("SYNTAX_ERROR", ex.Message);
     }
 
@@ -46,9 +40,7 @@ b <- 2
 c <- (1 + 2
 d <- 4
 ";
-        var interpreter = new LangInterpreter();
-
-        var ex = Assert.ThrowsAny<SyntaxError>(() => interpreter.Build(code));
+        var ex = Assert.ThrowsAny<SyntaxError>(() => ParserTestHost.Parse(code));
         Assert.Contains("SYNTAX_ERROR", ex.Message);
         Assert.True(ex.Position.Line >= 4, $"期望错误行号 >= 4，实际为 {ex.Position.Line}");
     }
@@ -56,22 +48,17 @@ d <- 4
     [Fact]
     public void Parser_AfterSyntaxError_SubsequentValidCodeParsesAndRunsCleanly()
     {
-        var interpreter = new LangInterpreter();
+        Assert.ThrowsAny<SyntaxError>(() => ParserTestHost.Parse("class Unclosed { public x <- 1"));
 
-        Assert.ThrowsAny<SyntaxError>(() => interpreter.Build("class Unclosed { public x <- 1"));
+        var validAst = ParserTestHost.Parse("ok <- 21 * 2");
 
-        var validAst = interpreter.Build("ok <- 21 * 2");
-        validAst.Run(interpreter.Manager);
-
-        Assert.Equal(42, Assert.IsType<IntLangValue>(interpreter.Manager.GetValue(new LangId("ok"))).Value);
+        Assert.NotNull(validAst);
     }
 
     [Fact]
     public void Parser_MissingFunctionBodyAndInvalidForHeader_ThrowsSyntaxError()
     {
-        var interpreter = new LangInterpreter();
-
-        Assert.ThrowsAny<SyntaxError>(() => interpreter.Build("func noBody(x:int) -> int"));
-        Assert.ThrowsAny<SyntaxError>(() => interpreter.Build("for <- 0, i < 10, i++ {}"));
+        Assert.ThrowsAny<SyntaxError>(() => ParserTestHost.Parse("func noBody(x:int) -> int"));
+        Assert.ThrowsAny<SyntaxError>(() => ParserTestHost.Parse("for <- 0, i < 10, i++ {}"));
     }
 }

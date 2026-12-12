@@ -461,9 +461,14 @@ public class ApiGlobalFunctionsConformanceTests
                 t <- mi["type"]
                 p <- mi["isPublic"]
                 PrintLine($"{n}|{t}|{p}")
+                fi <- GetMemberInfo(f, "x")
+                fn <- fi["name"]
+                ft <- fi["type"]
+                fp <- fi["isPublic"]
+                PrintLine($"{fn}|{ft}|{fp}")
                 """,
             KnownDefectLink = "changes/2026-12-08-测试体系重构方案/test.md",
-            CommonExpectation = ModeExpectation.Success(stdout: "bar|method|true\n")
+            CommonExpectation = ModeExpectation.Success(stdout: "bar|method|true\nx|field\n")
         },
         new ConformanceCase
         {
@@ -796,7 +801,174 @@ public class ApiGlobalFunctionsConformanceTests
                 """,
             CommonExpectation = ModeExpectation.Success(
                 stdout: "7|99|item:book|item:pen\ntrue,false,true,true,true,false\ntrue,false,false,true,true\ntrue,false,false|true,false\n")
-        }
+        },
+
+        new ConformanceCase
+        {
+            CaseId = "API-GLB-010-N2",
+            ApiIds = ["API-GLB-097", "API-GLB-098", "API-GLB-099", "API-GLB-100", "API-GLB-101", "API-GLB-102"],
+            ScenarioIds = ["API-GLB-102:normal_argument_and_visibility", "API-GLB-100:normal_visibility_and_scalar", "API-GLB-101:normal_visibility_and_scalar", "API-GLB-098:normal_no_args_and_with_args", "API-GLB-099:normal_exact_and_created_instance", "API-GLB-097:normal_existing_and_missing"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                class Calculator {
+                    private base:int <- 100
+                    private secret:int <- 42
+                    private code:int <- 12345
+                    public label:string <- "Alice"
+                    public active:bool <- true
+                    public func add(a:int, b:int) -> int { return a + b }
+                    public func calculate(a:int, b:int, c:int) -> int { return a + b * c }
+                    private func getSecret() -> int { return secret }
+                    public func greet() -> string { return "Hello, World!" }
+                    public func value() -> string { return "Value: 42" }
+                }
+                class Person {
+                    public name:string <- ""
+                    public age:int <- 0
+                    public func init(n:string, a:int) -> void { name <- n; age <- a }
+                    public func greet() -> string { return "Hi " + name }
+                }
+                c <- Calculator()
+                r1 <- InvokeMethod(c, "add", {10, 20})
+                r2 <- InvokeMethod(c, "getSecret", {})
+                r3 <- InvokeMethod(c, "greet", {})
+                r4 <- InvokeMethod(c, "calculate", {10, 5, 3})
+                r5 <- InvokeMethod(c, "value", {})
+                PrintLine(r1.ToStr() + "|" + r2.ToStr() + "|" + r3 + "|" + r4.ToStr() + "|" + r5)
+                PrintLine("fields=" + GetField(c, "label") + "," + GetField(c, "base").ToStr() + "," + GetField(c, "code").ToStr() + "," + GetField(c, "active").ToStr())
+                SetField(c, "label", "Goodbye")
+                SetField(c, "base", 999)
+                PrintLine("set=" + GetField(c, "label") + "," + GetField(c, "base").ToStr())
+                p <- CreateInstance("Person", {"Alice", 25})
+                q <- CreateInstance("Calculator", {})
+                PrintLine("create=" + IsInstanceOf(p, "Person").ToStr() + "," + IsInstanceOf(p, "Calculator").ToStr() + "," + HasMember(p, "name").ToStr() + "," + HasMember(p, "greet").ToStr() + "," + HasMember(p, "missing").ToStr())
+                PrintLine("call=" + InvokeMethod(p, "greet", {}) + "," + GetField(p, "name") + "," + GetField(q, "label"))
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "30|42|Hello, World!|25|Value: 42\nfields=Alice,100,12345,true\nset=Goodbye,999\ncreate=true,false,true,true,false\ncall=Hi Alice,Alice,Alice\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-GLB-010-N3",
+            ApiIds = ["API-GLB-097", "API-GLB-098", "API-GLB-099", "API-GLB-100", "API-GLB-101", "API-GLB-102"],
+            ScenarioIds = ["API-GLB-102:normal_workflow", "API-GLB-100:normal_workflow", "API-GLB-101:normal_workflow", "API-GLB-098:normal_workflow", "API-GLB-099:normal_workflow", "API-GLB-097:normal_workflow"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                class Person {
+                    private name:string <- "Unknown"
+                    private age:int <- 0
+                    public func init(n:string, a:int) -> void {
+                        name <- n
+                        age <- a
+                    }
+                    public func greet() -> string {
+                        return "Hello, I am " + name
+                    }
+                    private func getAge() -> int {
+                        return age
+                    }
+                }
+                person <- Person("Alice", 25)
+                PrintLine("Has greet: " + HasMember(person, "greet").ToStr())
+                PrintLine("Has name: " + HasMember(person, "name").ToStr())
+                PrintLine("Greeting: " + InvokeMethod(person, "greet", {}).ToStr())
+                PrintLine("Age: " + InvokeMethod(person, "getAge", {}).ToStr())
+                PrintLine("Name: " + GetField(person, "name").ToStr())
+                SetField(person, "name", "Bob")
+                PrintLine("New name: " + GetField(person, "name").ToStr())
+                PrintLine("Is Person: " + IsInstanceOf(person, "Person").ToStr())
+                class Rectangle {
+                    private width:int <- 0
+                    private height:int <- 0
+                    public func init(w:int, h:int) -> void {
+                        width <- w
+                        height <- h
+                    }
+                    public func getArea() -> int {
+                        return width * height
+                    }
+                }
+                class Circle {
+                    private radius:int <- 0
+                    public func init(r:int) -> void {
+                        radius <- r
+                    }
+                    public func getArea() -> int {
+                        return radius * radius * 3
+                    }
+                }
+                rect <- Rectangle(4, 5)
+                circle <- Circle(3)
+                PrintLine("Rectangle area: " + InvokeMethod(rect, "getArea", {}).ToStr())
+                PrintLine("Circle area: " + InvokeMethod(circle, "getArea", {}).ToStr())
+                class Counter {
+                    private count:int <- 0
+                    public func increment() -> int {
+                        count <- count + 1
+                        return count
+                    }
+                    public func getCount() -> int {
+                        return count
+                    }
+                }
+                c <- Counter()
+                InvokeMethod(c, "increment", {})
+                InvokeMethod(c, "increment", {})
+                InvokeMethod(c, "increment", {})
+                PrintLine(InvokeMethod(c, "getCount", {}).ToStr())
+                class Config {
+                    private setting1:int <- 0
+                    private setting2:string <- ""
+                    private setting3:bool <- false
+                }
+                cfg <- Config()
+                SetField(cfg, "setting1", 100)
+                SetField(cfg, "setting2", "enabled")
+                SetField(cfg, "setting3", true)
+                PrintLine(GetField(cfg, "setting1").ToStr())
+                PrintLine(GetField(cfg, "setting2").ToStr())
+                PrintLine(GetField(cfg, "setting3").ToStr())
+                class Product {
+                    public name:string <- ""
+                    public price:int <- 0
+                    public func init(n:string, p:int) -> void {
+                        name <- n
+                        price <- p
+                    }
+                    public func getInfo() -> string {
+                        return name + ": " + price.ToStr()
+                    }
+                }
+                product <- CreateInstance("Product", {"Widget", 99})
+                PrintLine("Is Product: " + IsInstanceOf(product, "Product").ToStr())
+                PrintLine("Has name: " + HasMember(product, "name").ToStr())
+                PrintLine("Has getInfo: " + HasMember(product, "getInfo").ToStr())
+                PrintLine("Info: " + InvokeMethod(product, "getInfo", {}).ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "Has greet: true\nHas name: true\nGreeting: Hello, I am Alice\nAge: 25\nName: Alice\nNew name: Bob\nIs Person: true\nRectangle area: 20\nCircle area: 27\n3\n100\nenabled\ntrue\nIs Product: true\nHas name: true\nHas getInfo: true\nInfo: Widget: 99\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-GLB-010-N4",
+            ApiIds = ["API-GLB-091", "API-GLB-092", "API-GLB-095", "API-GLB-096", "API-GLB-097", "API-GLB-103"],
+            ScenarioIds = ["API-GLB-096:normal_metadata_counts", "API-GLB-092:normal_metadata_counts", "API-GLB-095:normal_type_value", "API-GLB-103:normal_type_value", "API-GLB-097:normal_members", "API-GLB-091:normal_registered_types"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                class Person {
+                    public name <- "Alice"
+                    public func greet() { return "hi" }
+                }
+                class Animal { public species <- "dog" }
+                p <- Person()
+                ti <- GetTypeInfo("Person")
+                ci <- GetClassInfo(p)
+                PrintLine("ti=" + ti["name"].ToStr() + "," + ti["baseClass"].ToStr() + "," + ti["interfaces"].Count().ToStr() + "," + ti["methods"].Count().ToStr() + "," + ti["fields"].Count().ToStr() + "," + ti["isGeneric"].ToStr() + "," + ti["isInterface"].ToStr())
+                PrintLine("ci=" + ci["className"].ToStr() + "," + ci["methods"].Count().ToStr() + "," + ci["fields"].Count().ToStr() + "," + ci["isInterface"].ToStr())
+                PrintLine("types=" + TypeOf(p).ToStr() + "," + GetType("Person").ToStr())
+                PrintLine("member=" + HasMember(p, "greet").ToStr() + "," + HasMember(p, "name").ToStr() + "," + HasMember(p, "missing").ToStr())
+                PrintLine("all=" + (Len(GetAllTypes()) >= 2).ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "ti=Person,null,0,1,1,false,false\nci=Person,1,1,false\ntypes=Person,Person\nmember=true,true,false\nall=true\n")
+        },
     ];
 
     /// <summary>

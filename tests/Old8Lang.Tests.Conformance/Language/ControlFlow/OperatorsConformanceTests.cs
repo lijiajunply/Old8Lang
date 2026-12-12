@@ -1245,6 +1245,64 @@ public class OperatorsConformanceTests
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "2,1,2,3,1\n6,21,HELLO,1,15\n3,ABC,3,20,60\n")
         },
+        new ConformanceCase
+        {
+            CaseId = "SYN-OP-007-N4",
+            FeatureIds = ["SYN-OP-007"],
+            ScenarioIds = ["SYN-OP-007:null_receiver_catchable"],
+            ScenarioKind = ScenarioKind.SideEffect,
+            SourceCode = """
+                m1 <- ""
+                m2 <- ""
+                m3 <- ""
+                m4 <- ""
+                try { x <- null; v <- x.name } catch (e) { m1 <- "member" }
+                try { x <- null; v <- x.nope() } catch (e) { m2 <- "method" }
+                try { x <- null; v <- x[0] } catch (e) { m3 <- "index" }
+                try { x <- null; v <- x * 2 } catch (e) { m4 <- "arith" }
+                PrintLine(m1 + "," + m2 + "," + m3 + "," + m4)
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "member,method,index,arith\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-OP-008-N5",
+            FeatureIds = ["SYN-OP-008"],
+            ScenarioIds = ["SYN-OP-008:out_of_bounds_collection_matrix"],
+            ScenarioKind = ScenarioKind.SideEffect,
+            SourceCode = """
+                m1 <- ""
+                m2 <- ""
+                m3 <- ""
+                m4 <- ""
+                m5 <- ""
+                m6 <- ""
+                try { a <- [1,2,3]; v <- a[5] } catch (e) { m1 <- "arr+" }
+                try { a <- [1,2,3]; v <- a[-4] } catch (e) { m2 <- "arr-" }
+                try { l <- {10,20}; v <- l[2] } catch (e) { m3 <- "list+" }
+                try { l <- {10,20}; v <- l[-3] } catch (e) { m4 <- "list-" }
+                try { s <- "abc"; v <- s[5] } catch (e) { m5 <- "str+" }
+                try { s <- "abc"; v <- s[-4] } catch (e) { m6 <- "str-" }
+                PrintLine(m1 + "," + m2 + "," + m3 + "," + m4 + "," + m5 + "," + m6)
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "arr+,arr-,list+,list-,str+,str-\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-OP-008-E3",
+            FeatureIds = ["SYN-OP-008"],
+            ScenarioIds = ["SYN-OP-008:negative_index_message"],
+            ScenarioKind = ScenarioKind.Error,
+            SourceCode = """
+                arr <- [1, 2, 3]
+                v <- arr[-5]
+                PrintLine(v)
+                """,
+            CommonExpectation = ModeExpectation.ExpectError(
+                stage: ExecutionStage.Execute,
+                errorCode: "INDEX_ERROR",
+                messageContains: ["-5"])
+        },
     ];
 
     public static IEnumerable<object[]> CaseData() => ConformanceHarness.CaseRows(Cases);
