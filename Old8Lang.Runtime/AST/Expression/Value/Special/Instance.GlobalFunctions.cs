@@ -63,8 +63,24 @@ public partial class Instance
             var globalFunc = ResolveOverloadForInterpreter(overloadGroup, orderedArgs, manager);
             if (globalFunc is not null)
             {
-                result = globalFunc.Execute(orderedArgs, manager, Position);
-                return true;
+                // 全局函数的实现直接调用 .NET API（并发原语、IO 等），宿主异常不能逃出解释器：
+                // 否则语言 try/catch 抓不到，整个脚本被未处理异常终止。这里与实例方法
+                // （TryExecuteInstanceMethod）及 VM 的全局函数调用边界保持同一口径，
+                // 把宿主异常包装成可捕获的语言级错误。
+                try
+                {
+                    result = globalFunc.Execute(orderedArgs, manager, Position);
+                    return true;
+                }
+                catch (Old8Exception)
+                {
+                    throw;
+                }
+                catch (Exception ex)
+                {
+                    throw new InvalidOperationError(Position,
+                        $"调用全局函数 {Id.IdName} 时发生错误: {ex.Message}");
+                }
             }
         }
 

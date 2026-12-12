@@ -165,11 +165,7 @@ public class TypeIsAssignableFromMethod : BaseInstanceMethod
     {
         var typeValue = (TypeLangValue)instance;
         var arg = parameters[0].Accept(RuntimeVisitors.CreateInterpreter(manager));
-
-        if (arg is not TypeLangValue otherType)
-        {
-            throw new Error.InvalidOperationError(position, "IsAssignableFrom 参数必须是 TypeLangValue");
-        }
+        var otherType = TypeLangValue.RequireTypeArgument(arg, "IsAssignableFrom", position);
 
         return new BoolLangValue(typeValue.IsAssignableFrom(otherType, manager));
     }
@@ -177,16 +173,43 @@ public class TypeIsAssignableFromMethod : BaseInstanceMethod
     protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
         ILGenerator ilGenerator, LocalManager local, SourcePosition position)
     {
-        instance.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        parameters[0].Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+        // 实参静态类型不一定是 TypeLangValue（IsAssignableFrom(42)）：按 TypeLangValue 形参直接
+        // 发射 call 会生成无效 IL（[IL001]）。这里两项都按 object 传递，类型判定放到运行期 helper，
+        // 非类型实参在运行期抛 INVALID_OPERATION_ERROR，与解释器/虚拟机一致。
+        EmitObjectArgument(instance, ilGenerator, local);
+        EmitObjectArgument(parameters[0], ilGenerator, local);
         ilGenerator.Emit(OpCodes.Call, typeof(RuntimeGlobalWriter).GetProperty(nameof(RuntimeGlobalWriter.CurrentManager))!.GetGetMethod()!);
         var helperMethod = typeof(TypeIsAssignableFromMethod).GetMethod(nameof(IsAssignableFromHelper),
             System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public);
         ilGenerator.Emit(OpCodes.Call, helperMethod!);
     }
 
-    public static bool IsAssignableFromHelper(TypeLangValue typeValue, TypeLangValue otherType, VariateManager? manager)
+    /// <summary>
+    /// 按 <c>object</c> 形参加载一个实参（值类型先装箱）。
+    /// </summary>
+    private static void EmitObjectArgument(LangExpression expression, ILGenerator ilGenerator, LocalManager local)
     {
+        expression.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+        var expressionType = expression.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
+        if (expressionType.IsValueType)
+        {
+            ilGenerator.Emit(OpCodes.Box, expressionType);
+        }
+    }
+
+    /// <summary>
+    /// IL 运行期入口：接收者与实参都按运行期值校验后再做类型兼容判断。
+    /// </summary>
+    public static bool IsAssignableFromHelper(object? instance, object? other, VariateManager? manager)
+    {
+        var resolutionPosition = new SourcePosition();
+        if (instance is not TypeLangValue typeValue)
+        {
+            throw new Error.InvalidOperationError(resolutionPosition,
+                $"IsAssignableFrom 方法只能在 TypeLangValue 类型上调用，但实际类型是 {Runtime.VMReflectionHelper.DescribeValueType(instance)}");
+        }
+
+        var otherType = TypeLangValue.RequireTypeArgument(other, "IsAssignableFrom", resolutionPosition);
         return typeValue.IsAssignableFrom(otherType, manager ?? new VariateManager());
     }
 
@@ -197,12 +220,15 @@ public class TypeIsAssignableFromMethod : BaseInstanceMethod
 
     protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
+        // 非类型实参不能静默返回 false：与解释器一样抛 INVALID_OPERATION_ERROR，三种模式口径一致。
+        var otherType = TypeLangValue.RequireTypeArgument(
+            arguments.Length > 0 ? arguments[0] : null, "IsAssignableFrom", new SourcePosition());
+
         var vm = Bytecode.Core.VMContext.CurrentVM;
         if (vm == null) return false;
 
         var targetTypeName = Runtime.VMReflectionHelper.ResolveTypeName(instance);
-        var sourceTypeName = Runtime.VMReflectionHelper.ResolveTypeName(
-            arguments.Length > 0 ? arguments[0] : null);
+        var sourceTypeName = otherType.Value;
 
         if (string.IsNullOrEmpty(targetTypeName) || string.IsNullOrEmpty(sourceTypeName))
         {

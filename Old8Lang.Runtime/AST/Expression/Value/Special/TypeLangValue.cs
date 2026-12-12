@@ -165,6 +165,24 @@ public partial class TypeLangValue : LangValueType
     }
 
     /// <summary>
+    /// 校验一个运行期值确实是类型值，供三模式的类型方法调用点共用。
+    /// </summary>
+    /// <remarks>
+    /// 解释器分支本来用 <c>is not TypeLangValue</c> 判空；IL（按 <c>object</c> 形参调用）与
+    /// 虚拟机（运行期值可以是任意原生值）原先分别退化为无效 IL 与「返回 false」，
+    /// 这里统一成同一个 <c>INVALID_OPERATION_ERROR</c>，三种模式的错误码与措辞一致。
+    /// </remarks>
+    /// <param name="value">待校验的运行期值</param>
+    /// <param name="methodName">调用点方法名（拼进错误信息）</param>
+    /// <param name="position">调用位置</param>
+    /// <exception cref="InvalidOperationError">值不是类型值时抛出</exception>
+    public static TypeLangValue RequireTypeArgument(object? value, string methodName, SourcePosition position)
+    {
+        return value as TypeLangValue
+               ?? throw new InvalidOperationError(position, $"{methodName} 参数必须是 TypeLangValue");
+    }
+
+    /// <summary>
     /// 获取父类型
     /// </summary>
     public TypeLangValue? GetBaseType(VariateManager manager)

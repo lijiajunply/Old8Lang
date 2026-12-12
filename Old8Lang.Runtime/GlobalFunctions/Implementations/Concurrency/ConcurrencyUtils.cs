@@ -7,6 +7,7 @@ using Old8Lang.Interpreter;
 
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.Compiler.CodeGeneration;
+using Old8Lang.Error;
 
 using Old8Lang.AST.Visitor;
 
@@ -89,7 +90,15 @@ public sealed class SleepFunction : BaseGlobalFunction
         SourcePosition position)
     {
         var results = EvaluateParameters(parameters, manager);
-        int milliseconds = ((IntLangValue)results[0]).Value;
+        // 毫秒数按 int 口径取整：IL 侧 conv.i4、VM 侧 Convert.ToInt32 都能接受小数，
+        // 解释器原先只认 IntLangValue，Sleep(1.5) 会抛宿主 InvalidCastException。
+        int milliseconds = results[0] switch
+        {
+            IntLangValue intValue => intValue.Value,
+            DoubleLangValue doubleValue => (int)doubleValue.Value,
+            var other => throw new InvalidOperationError(position,
+                $"Sleep 参数必须是可转换为 int 的值，实际为 {other.TypeToString()}")
+        };
         Thread.Sleep(milliseconds);
         return new VoidLangValue();
     }
