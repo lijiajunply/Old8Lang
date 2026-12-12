@@ -200,10 +200,6 @@ Old8Lang.Syntax（语法节点 + 解析器）→ Old8Lang.Core（源位置、诊
 | 语言特性清单 | [LANGUAGE_FEATURES](Docs/LANGUAGE_FEATURES.md) | 特性总览 |
 | 语法/API 变更史 | [CHANGELOG](Docs/CHANGELOG.md) | 只收语法与 API（规则见上文） |
 | 待办与已知缺口 | [Todo.md](changes/Todo.md)、[ROADMAP](Docs/ROADMAP.md) | 未完成项与方向 |
-| Todo 分阶段治理（仅规划，未实施） | [需求](changes/2026-12-12-Todo分阶段治理方案/spec.md)、[设计](changes/2026-12-12-Todo分阶段治理方案/design.md)、[计划](changes/2026-12-12-Todo分阶段治理方案/plan.md)、[任务](changes/2026-12-12-Todo分阶段治理方案/task.md)、[验证](changes/2026-12-12-Todo分阶段治理方案/test.md)、[来源映射](changes/2026-12-12-Todo分阶段治理方案/inventory.md) | Todo 全量来源映射、风险分级、契约裁决、阶段依赖与验收；与测试体系重构分别推进 |
-| 语法增强与性能演进：开发和审核 | [需求](archive/2026-12-07-语法增强与性能演进方案/spec.md)、[设计](archive/2026-12-07-语法增强与性能演进方案/design.md)、[任务](archive/2026-12-07-语法增强与性能演进方案/task.md)、[测试](archive/2026-12-07-语法增强与性能演进方案/test.md)、[执行控制](archive/2026-12-07-语法增强与性能演进方案/execution.md)、[审核记录](archive/2026-12-07-语法增强与性能演进方案/review.md)、[修复记录](archive/2026-12-07-语法增强与性能演进方案/fixes.md) | qodercli 开发、agy 审核、定时巡检与最终测试/提交控制 |
-| 测试体系重构（Conformance 三模式契约、共享文件契约、CI 门禁） | [需求](archive/2026-12-08-测试体系重构方案/spec.md)、[设计](archive/2026-12-08-测试体系重构方案/design.md)、[计划](archive/2026-12-08-测试体系重构方案/plan.md)、[任务](archive/2026-12-08-测试体系重构方案/task.md)、[测试](archive/2026-12-08-测试体系重构方案/test.md)、[P0 盘点](archive/2026-12-08-测试体系重构方案/p0-audit.md) | 新增语法/API 的清单与用例流程见 TESTING_GUIDE §4.1；门禁脚本与 CI 分层见 §3.4 |
-| 测试职责收敛与去重（已实施） | [需求](changes/2026-12-08-测试职责收敛与去重方案/spec.md)、[设计](changes/2026-12-08-测试职责收敛与去重方案/design.md)、[计划](changes/2026-12-08-测试职责收敛与去重方案/plan.md)、[任务](changes/2026-12-08-测试职责收敛与去重方案/task.md)、[测试](changes/2026-12-08-测试职责收敛与去重方案/test.md)、[布局](changes/2026-12-08-测试职责收敛与去重方案/file-layout.md) | 七项目职责、目录与文件设计、迁移验收、运行器与 CI 门禁 |
 | 全部文档地图 | [Docs/README.md](Docs/README.md) | 完整索引 |
 
 表里没有的问题：先看 [Docs/README.md](Docs/README.md) 找到对应文档，再回到上表的读法。**新写文档时同步在本表补一行**，否则等于没写。

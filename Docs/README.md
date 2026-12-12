@@ -57,6 +57,8 @@
 
 ### 📊 项目待办
 
+- **[Avalonia Old8Lang IDE 方案](../changes/2026-12-12-Avalonia-IDE方案/plan.md)** - 单文件与项目、实时 AST、VM/IL 构建分析、现有 VS Code 功能对齐；[需求与验收矩阵](../changes/2026-12-12-Avalonia-IDE方案/spec.md)、[设计](../changes/2026-12-12-Avalonia-IDE方案/design.md)、[任务](../changes/2026-12-12-Avalonia-IDE方案/task.md)、[验证](../changes/2026-12-12-Avalonia-IDE方案/test.md)（仅规划，未实施）。
+
 - **[Todo 确定性缺口修复方案](../changes/2026-12-07-Todo确定性缺口修复方案/spec.md)** - 20 项缺口的分组修复设计、依赖与验收；排除 await 偶发空串及已勾选历史项（草案，尚未实施）。
 
 - **[测试体系重构方案](../archive/2026-12-08-测试体系重构方案/spec.md)** - Conformance 三模式契约、共享文件契约与 CI 门禁；R4 复验结果见 [test.md](../archive/2026-12-08-测试体系重构方案/test.md)。
