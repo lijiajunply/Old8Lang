@@ -19,6 +19,7 @@
 - `if` / `elif` 条件必须是布尔值：整数、字符串、`null` 等不再隐式判真，三模式统一报 `TYPE_ERROR`。
 - 函数形参在解析期校验：形参名重复、`params` 参数不在末位或类型不是数组（以及带默认值）统一报 `SYNTAX_ERROR`，三模式一致。
 - `break` / `continue` 只能用于循环体内：出现在循环外（含函数体内但无外层循环）时解析期报 `SYNTAX_ERROR`，三模式一致。
+- `switch` 的 `case [1~3]` 在虚拟机模式也按「值在范围内」匹配；`match` 的范围模式对 bool、字符串、`null` 等非数值输入一律不匹配（三模式一致）。
 
 **API**
 
@@ -47,6 +48,10 @@
 - 字典 `as` 类转换只写实例字段，不再覆盖同名的全局/外层变量。
 - 反射函数（`GetField`/`SetField`/`GetClassInfo`/`GetTypeInfo`/`GetMemberInfo`）以基元接收者或非字符串类型名调用时，IL 不再生成无效程序，三模式统一报 `INVALID_OPERATION_ERROR`。
 - IL 的 `select` 接收分支写回既有变量（含被闭包捕获或提升为全局的变量），与解释器/VM 一致。
+- 虚拟机的集合 `Aggregate`（含初值）、`First`/`Last`（谓词）与元组选择器聚合/`IndexOf` 接受语言函数与原生实参，与解释器/IL 一致。
+- `TypeValue.IsAssignableFrom` 传入非类型实参时，IL/VM 也报 `INVALID_OPERATION_ERROR`。
+- 并发/原子函数与 `Sleep` 的非法实参在解释器与 IL 下抛可被 `try/catch` 捕获的语言错误，不再泄漏宿主异常或生成无效程序。
+- IL 支持文件模块的选择性导入别名（函数、类与模块变量）；`GetMemberInfo` 对类实例返回与解释器一致的成员元数据；非流式 LINQ 查询结果支持 `.Length`。
 
 ---
 

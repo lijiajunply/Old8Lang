@@ -382,20 +382,22 @@ EOF
   - **待办**：IL/VM 统一为带 `INVALID_OPERATION_ERROR` 码的结构化错误；补负例回归后启用 `no_match_error` 维度。
   - **处置（2026-12-12）**：三模式统一为 `INVALID_OPERATION_ERROR`，消息均为「Match 表达式没有匹配的分支」。IL 改发 `IlTypeErrors.ThrowInvalidOperation`（此前用 `Ldnull` 构错误对象导致 NRE），VM 改发 `ThrowError("invalid_operation", ...)`，解释器去掉值后缀。回归 `CrossModeDefectsRetainedTests.StructuredErrorContracts_AreConsistentAcrossModes`，见 test.md §8.28。
 
-- [ ] **VM：范围模式对非数值输入按数值强制转换，行为错误**
+- [x] **VM：范围模式对非数值输入按数值强制转换，行为错误**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P2 `SYN-PAT-001` 探针。
   - **现象**：`case [1~3]` 遇到 `true` 时 VM 匹配成功（`true` 被当成 1），解释器/IL 落到后续分支；遇到字符串 `"hi"` 时 VM 报 `The input string 'hi' was not in a correct format.`；遇到 `3.5`/`null` 后再经 `case n:int if ...` 会触发既有「类型模式守卫求值栈为空」缺陷。
   - **待办**：VM 范围模式仅对可比较数值生效，其他类型按不匹配处理；当前 `SYN-PAT-001-N1` 把字符串分支放在范围分支之前且不匹配非数值输入。
+  - **处置（2026-12-12 批次 10）**：`CheckRange` 改用 `TryGetRangeNumeric`，仅 int/long/double/float/char（含对应语言值）参与比较，其余类型直接判不匹配，不再抛宿主 `FormatException`。探针 `true`/`"hi"`/`2`/`3.5`/`null` 三模式均为 `out out in out out`。回归 `VMCollectionAndPatternRegressionTests.RangePattern_NonNumericInputs_AreNotMatched`，见 test.md §8.32。
 
 - [ ] **解释器同步生成器在创建时即执行到首个 `yield`，且体内对全局的写入在消费后不可见**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P2 `SYN-PAT-006` 探针（生成器体内 `runs <- runs + 1`）。
   - **现象**：`g <- tracked()` 后立即读取全局 `runs`：解释器为 0、消费后仍为 0；IL/VM 创建后为 0、消费后为 1。解释器生成器体在创建时已执行首个 `yield` 前的代码，但写回落在生成器帧内。MODE_SUPPORT 未描述该差异。
   - **待办**：解释器生成器改为首次消费才启动，并把体内全局写入落到共享全局槽位；`SYN-PAT-006-N1` 暂不观察生成器内的全局副作用。
 
-- [ ] **IL：LINQ 查询结果（静态为 `ListLangValue`）不支持 `.Length` 属性**
+- [x] **IL：LINQ 查询结果（静态为 `ListLangValue`）不支持 `.Length` 属性**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P2 `SYN-PAT-005` 探针。
   - **现象**：`res <- from x in nums ... select ...; res.Length` 在解释器/VM 可用，IL 编译期报 `INVALID_OPERATION_ERROR 类型 ListLangValue 没有属性 Length`；改用 `res.Count()` 三模式一致。数组 `.Length` 在 IL 正常。
   - **待办**：IL 为列表值补 `Length` 属性（与 `Count()` 等价），或在文档登记仅 `Count()` 可用；`SYN-PAT-005-N1` 统一使用 `.Count()`。
+  - **处置（2026-12-12 批次 10）**：`DotOperatorILHelper` 对静态类型为 `ListLangValue` 的 `.Length` 直接发 `GetLength()` 调用，不再落到 CLR 成员查找。group/join/into 三例 IL 与解释器同值；group join 的 `g.Length`（静态 `LangValueType`）仍是独立缺陷，保留待办。回归 `IlTodoBatch10RegressionTests`，见 test.md §8.32。
 
 - [ ] **嵌套重抛后捕获到的异常值形态不一：解释器包装成带错误码的文本，IL/VM 保持原始字符串**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P2 `SYN-ERR-001` 探针（内层 `catch (e) { throw "outer:" + e }`，外层 `catch (e) { return e }`）。
@@ -419,21 +421,27 @@ EOF
   - **现象**：`-f` 函数内读 `200`、函数返回后外层仍为 `200`；VM 函数内读 `200`，但返回后外层仍为 `0`（写回只落在局部槽）。顶层 select 直接写全局在 VM 正常（`in=200/out=200`）。
   - **待办**：VM 的 select 接收绑定按目标变量的实际存储位置（局部/外层/全局）写回。
 
-- [ ] **IL：函数体内 select 引用顶层通道变量报编译期「变量未声明」**
+- [x] **IL：函数体内 select 引用顶层通道变量报编译期「变量未声明」**
   - **来源**：同上探测。
   - **现象**：顶层 `ch <- ChannelCreateBounded(1)` 后在函数体内 `select { case v from ch -> ... }`，`-il` 编译报 `变量 'ch' 未声明`；通道作为函数参数传入时三模式正常，顶层直接执行 select 也正常。
   - **待办**：IL 的 select 编译路径按普通表达式规则解析外层/全局变量。
+  - **处置（2026-12-12 批次 10）**：`GlobalVariableAnalysis` 的自由标识符收集展开 `SelectCase` 的通道/发送值表达式与 case 块，顶层通道因此被提升；接收值按同名槽位类型还原（避免非法 IL）。三模式 `200`，发送分支与 int/string 槽位接收同验。回归 `IlTodoBatch10RegressionTests`，见 test.md §8.32。
 
-- [ ] **IL：文件模块别名导入失效（`import { f as g } from "./mod.old8"`）**
+- [x] **IL：文件模块别名导入失效（`import { f as g } from "./mod.old8"`）**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P2 `SYN-MOD-001` 探针。
   - **现象**：`import { helpDouble as hd } from "./modhelper.old8"` 后调用 `hd(7)`，解释器/VM 输出 `14`，IL 运行期 `NAME_ERROR 名称 'hd' 未定义`（普通命名导入与静态类别名导入 IL 正常）。
   - **待办**：IL 导入绑定阶段记录文件模块别名；`SYN-MOD-001-N1` 暂不使用文件模块别名。
+  - **处置（2026-12-12 批次 10）**：文件模块内联后将函数（含 `name$类型` 精确键）、类、泛型、模块变量与静态类别名登记到别名键；变量别名按导入时刻副本绑定。三模式 `14`，重复导入不同别名与函数体内使用均验证。回归 `IlTodoBatch10RegressionTests`，见 test.md §8.32。
 
 - [x] **VM：文件模块选择性导入顶层变量失败（`import { value } from "./mod.old8"`）**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P2 `SYN-MOD-001` 探针。
   - **现象**：模块文件含 `helpValue <- 21`，`import { helpValue } from "./modhelper.old8"` 在解释器/IL 输出 `21`，VM 报 `IMPORT_ERROR 模块中未找到符号 'helpValue'`（模块内函数可被导入）。
   - **待办**：VM 模块导出表纳入顶层变量；`SYN-MOD-001-N1` 暂只导入函数。
   - **处置（2026-12-12 批次 9）**：`ModuleLoader` 编译模块后把全部顶层变量注册为导出符号，`ModuleRegistry` 新增按名解析（含 null 值导出）；`SYN-MOD-001-N1` 增加 `import { varOnly } from "./varsonly.old8"` 变量导入覆盖。回归 `VMImportTests.SelectiveImport_OfTopLevelVariable_ReturnsValue`，见 test.md §8.31。
+
+- [ ] **VM：文件模块变量别名导入失败（`import { value as alias } from "./mod.old8"`）**
+  - **来源**：批次 10 IL 子代理探针（`/tmp/batch10il/d1e`）。
+  - **现象**：模块含 `helpValue <- 21`，`import { helpValue as hv } from "./modhelper.old8"` 在解释器/IL 输出 `21`，VM 报 `IMPORT_ERROR 模块中未找到符号 'helpValue'`；同一文件的函数/类别名在 VM 正常。普通（无别名）变量导入可用。
 
 - [x] **解释器：字典 `as` 类转换会覆盖同名全局/外层变量**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P2 `SYN-MOD-006` 探针。
@@ -468,10 +476,11 @@ EOF
   - **现象**：全量运行时断言 `Expected: 2, Actual: 0`（`VmLifecycleRetentionTests.cs:155`），单独重跑通过；疑似与并发执行下的计时/回收窗口有关，与本次测试框架改动无关。
   - **待办**：判断是否应归入 `Performance` 档或改为确定性的回收等待断言，避免全量档偶发红。
 
-- [ ] **IL：`GetMemberInfo(obj, methodName)` 对类实例报“对象不是类实例”**
+- [x] **IL：`GetMemberInfo(obj, methodName)` 对类实例报“对象不是类实例”**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P3 `API-GLB-094` 探针。
   - **现象**：`Docs/MODE_SUPPORT.md#12` 标注反射 API IL ✅，但 `GetMemberInfo(Foo(), "bar")` 在 IL 运行期抛 `RUNTIME_ERROR: 对象不是类实例`；解释器/VM 正常。
   - **待办**：补齐 IL 的成员反射或修正模式支持矩阵。
+  - **处置（2026-12-12 批次 10）**：`ReflectionHelper.GetMemberInfo` 对非语言值对象（IL 编译生成的 CLR 类实例）补 CLR 成员表回退，返回与解释器同结构的 name/type/isStatic/isPublic/isPrivate/parameterCount/overloadCount；缺失成员三模式同报 `ATTRIBUTE_ERROR`。回归 `IlTodoBatch10RegressionTests`，见 test.md §8.32；`DEF-CONF-API-GLB-011-N1-IL` 已失效（对应一致性条目应可恢复，见 §8.32 备注）。
 
 - [ ] **IL：`ReadLine()` / `Input()` 不读取标准输入，返回空串**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P3 `API-GLB-012` 探针。
@@ -496,10 +505,11 @@ EOF
   - **待办**：修复 VM 异步回调的闭包捕获。
   - **处置（2026-12-12 批次 9）**：`ClosureCaptureAnalyzer` 补齐「表达式型子节点」的捕获分析（函数调用表达式、throw 表达式、yield 表达式、类字段赋值值），`ForEachAsync` 的 async lambda 现可读写外层集合。探针三模式 `count=2`；回归 `VMClosureScopeRegressionTests.AsyncLambdaCapture_AccumulatesAcrossIterations`，见 test.md §8.31。
 
-- [ ] **VM：`Aggregate`（含初值重载）与 `First/Last(谓词)` 抛宿主 `ArgumentException`**
+- [x] **VM：`Aggregate`（含初值重载）与 `First/Last(谓词)` 抛宿主 `ArgumentException`**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P3 `API-INS-072..075` 探针。
   - **现象**：`{1,2,3}.Aggregate((a,x)->a+x)`、`Aggregate(fn, 10)`、`First(pred)`、`Last(pred)` 在 VM 均抛宿主 `ArgumentException`（「参数必须是累加器函数」/「参数必须是谓词函数」），闭包与具名函数都失败；解释器/IL 正常。宿主异常不能作为语言错误期望，用例已单列为已知缺陷。
   - **待办**：修复 VM 的委托识别，或统一抛 `VmException` 并同步用例。
+  - **处置（2026-12-12 批次 10）**：新增 `VmCollectionBridge`（取元素、经 `IVirtualMachine.CallFunctionObject` 调用语言函数对象、真值判定），`ListAggregateMethod`/`ListAggregateWithSeedMethod`/`ListFirstWithPredicateMethod`/`ListLastWithPredicateMethod` 的 VM 路径改走该桥，不再把闭包强转 .NET 委托。探针 `6 / 16 / 2 / 3 / 6` 三模式一致。回归 `VMCollectionAndPatternRegressionTests.AggregateAndPredicateMethods_AcceptLanguageFunctions`，见 test.md §8.32。
 
 - [x] **VM：`Reduce(fn, initial)` 忽略初值**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P3 `API-INS-041` 探针。
@@ -515,10 +525,11 @@ EOF
   - **待办**：修正 `LangListToTupleMethod` 在解释器/IL 下的元素复制。
   - **处置（2026-12-12 批次 8）**：`LangListToTupleMethod` 改为先取已求值元素、构造带 `ItemValues` 的 `TupleLangValue`；`DictionaryLangValue.GetItems()` 生成的键值对元组同样补齐 `ItemValues`。三模式 `{1,2}.ToTuple()=(1, 2)`、`{"a":1}.ToTuple()=(("a", 1))`，含空形态 `()`。VM 侧另外修正了元素本身是元组时被当作嵌套脊的问题。`API-INS-092/134/186` 目录项转 Mapped，声明 Fact 删除，见 test.md §8.30。
 
-- [ ] **VM：`Tuple` 的选择器聚合与 `IndexOf` 失效**
+- [x] **VM：`Tuple` 的选择器聚合与 `IndexOf` 失效**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P3 `API-INS-233`、`API-INS-254..257` 探针。
   - **现象**：`(1,2,3).Sum((x)->x*2)`、`Average(selector)` 在 VM 抛宿主 `InvalidOperationException`（「选择器返回的值必须是数字类型，但得到了 IntLangValue」）；`Min/Max(selector)` 抛 `INVALID_OPERATION_ERROR`（无法对 Int 执行取反）；`(1,2,1).IndexOf(1)` 在 VM 对存在的元素也返回 -1（解释器/IL 为 0）。相同写法在 Array 上三端正常。用例已单列为已知缺陷。
   - **待办**：修正 VM 中 Tuple 实例方法的参数解包。
+  - **处置（2026-12-12 批次 10）**：选择器结果统一经 `IlValueBridge.ToDouble` 取数（Sum/Average），Min/Max 比较前 `UnwrapDynamic`，`IndexOf` 把原生实参先 `Wrap` 成语言值再 `Equal`。探针三模式均为 `12 / 4 / 2 / 6`、`0`。回归 `VMCollectionAndPatternRegressionTests.TupleSelectorAggregates_UnwrapLanguageFunctionResults` 与 `TupleIndexOf_WrapsNativeSearchArgument`，见 test.md §8.32。
 
 - [ ] **VM：`Tuple.ToDict()` 拒绝元组对/列表对**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P3 `API-INS-260` 探针。
@@ -673,10 +684,11 @@ EOF
   - **待办**：检查 IL 的 `AssertHelper.AreEqual` 对字符串实参的分派，可能是比较器递归调用自身。
   - **处置（2026-12-12 批次 9）**：`AssertHelper.AreEqual` 对 `TypeLangValue` 这类「解包原地返回」的语言值无限自递归；解包结果与输入同引用时不再递归。回归 `IlVoidReturnRegressionTests.StringAssertEqual_DoesNotStackOverflowInIl`，见 test.md §8.31。
 
-- [ ] **`TypeValue.IsAssignableFrom` 非类型实参三模式不一致**
+- [x] **`TypeValue.IsAssignableFrom` 非类型实参三模式不一致**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 TypeValue 探针（`API-INS-TV004-N1`）。
   - **现象**：`TypeOf(42).IsAssignableFrom(42)`：解释器 `INVALID_OPERATION_ERROR`；IL 编译期生成无效 IL（`[IL001]`）；VM 返回 `false` 不报错。
   - **待办**：统一为语言级类型错误（解释器契约），并复查 IL 对 `TypeLangValue` 实参的调用生成。
+  - **处置（2026-12-12 批次 10）**：`RequireTypeArgument` 共享校验（`TypeLangValue`）接入解释器/IL/VM 三个路径，IL 发 `object` 装箱后调用运行期校验，不再是 `[IL001]`。三模式均为 `INVALID_OPERATION_ERROR`，消息「IsAssignableFrom 参数必须是 TypeLangValue」。回归 `TypeValueAssignableFromCrossModeTests`，见 test.md §8.32。
 
 - [x] **List：`ToTuple()` 在解释器/IL 返回空元组**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 List 实例方法探针（`API-INS-092`）。
@@ -690,10 +702,11 @@ EOF
   - **待办**：对返回 void 的实例方法调用不生成结果值或生成统一 `NullLangValue`，避免非法 IL；Conformance 用例目前只断言 Insert 的列表状态。
   - **处置（2026-12-12 批次 9）**：`BaseInstanceMethod.GetReturnType`、`BaseGlobalFunction.GetReturnType` 与 `InstanceMethodTypeResolver.MapIlBridgeReturnType` 把 void 统一为 `VoidLangValue`，`BaseGlobalFunction.GenerateIl`、`IlNativeCollectionBridge`、`DotOperatorILHelper` 在 void 调用后恰好补一个 `VoidLangValue.Instance`，`IlCompletionSourceHelper` 的 void 方法改为返回该哨兵。回归 `IlVoidReturnRegressionTests.VoidInstanceMethodResult_CapturedIntoVariable_DoesNotProduceInvalidIl`，见 test.md §8.31。
 
-- [ ] **解释器：全局函数抛出的宿主异常不被 try/catch 捕获**
+- [x] **解释器：全局函数抛出的宿主异常不被 try/catch 捕获**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 全局函数非法实参探针（`API-GLB` 并发/原子族）。
   - **现象**：`MutexTryLock(42, 10)`、`Cancel(42)`、`ChannelCreateBounded(0)`、`SemaphoreCreate(-1, 5)`、`CyclicBarrierCreate(0)`、`CountDownLatchCreate(-1)` 在 try/catch 内仍直接终止解释器（宿主 `ArgumentException`/`ArgumentOutOfRangeException` 逃逸）；`Sleep(1.5)`、`AtomicIntCreate("x")` 抛宿主 `InvalidCastException` 同样逃逸。IL/VM 对同一调用能返回语言错误或正常执行。
   - **待办**：解释器在全局函数调用边界把宿主异常包装为语言级错误（与实例方法 `Old8Exception` 路径一致），使 try/catch 可捕获。
+  - **处置（2026-12-12 批次 10）**：`Instance.TryExecuteGlobalFunction` 把非 `Old8Exception` 宿主异常包成 `InvalidOperationError`（消息前缀「调用全局函数 {名} 时发生错误: 」，与 VM 边界一致），`Sleep` 接受 `DoubleLangValue` 并取整。IL 侧并发函数的整数实参经 `ConcurrencyIlHelpers.EmitLoadIntArgument` 装箱后走 `RequireIntArgument` 运行期校验，`AtomicIntCreate("x")` 不再生成 `[IL001]`，三模式 `caught=1`。探针 `caught=6`、`Sleep(1.5)` 三模式一致。回归 `GlobalFunctionHostExceptionWrappingTests`、`AtomicIntArgumentValidationIlTests`，见 test.md §8.32。
 
 - [x] **IL：void 返回全局函数结果被捕获时生成无效 IL**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 全局函数返回语义探针（`API-GLB` 并发族）。
@@ -1233,11 +1246,12 @@ EOF
   - **影响**：解释器形态保留在 `JumpStatementRetainedTests`。
   - **待办**：修复 IL 对 try/catch 内 break/continue 的局部变量写回。
 
-- [ ] **`switch` 的 `case [1~3]` 在 VM 不匹配**
+- [x] **`switch` 的 `case [1~3]` 在 VM 不匹配**
   - **来源**：批次 9 去重探针（`Switch_WithRangeLiteral_MatchesAnIncludedValue`）。
   - **现象**：`switch 2 { case [1~3] { result <- 1 } default { result <- 2 } }` 在 `-f`/`-il` 得 `1`，`-vm` 落到 `default` 得 `2`。
   - **影响**：IL 形态保留在 `SwitchRangeRetainedTests`，不迁 Conformance。
   - **待办**：修复 VM 对 switch 范围字面量 case 的匹配。
+  - **处置（2026-12-12 批次 10）**：`VisitSwitchStatement` 对 `RangeLiteralExpression` 的 case 改发 `In`（在范围数组里按值查找），不再拿 switch 值与整个数组做相等比较。探针 `true`/`"hi"`/`2`/`3.5`/`3` 三模式均为 `out out in out in`。回归 `VMCollectionAndPatternRegressionTests.SwitchRangeCase_MatchesIncludedValueAndRejectsOthers`，见 test.md §8.32。
 
 - [ ] **IL 拒绝动态端点的 `for-in` 范围**
   - **来源**：批次 9 去重探针。

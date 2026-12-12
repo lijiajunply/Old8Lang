@@ -51,6 +51,24 @@ public class VMCollectionAndPatternRegressionTests
     }
 
     [Fact]
+    public void SwitchRangeCase_MatchesIncludedValueAndRejectsOthers()
+    {
+        var output = ExecuteVMCode("""
+            func sw(x:object) -> string {
+                switch x { case [1~3] { return "in" } default { return "out" } }
+            }
+            PrintLine(sw(true))
+            PrintLine(sw("hi"))
+            PrintLine(sw(2))
+            PrintLine(sw(3.5))
+            PrintLine(sw(3))
+            PrintLine(sw(0))
+            """);
+
+        Assert.Equal("out\nout\nin\nout\nin\nout", output);
+    }
+
+    [Fact]
     public void AggregateAndPredicateMethods_AcceptLanguageFunctions()
     {
         var output = ExecuteVMCode("""

@@ -995,3 +995,73 @@ LanguageServer 556 / 556
 Integration 148 / 148
 failures: []   knownFailures: []   knownDefectRecovered: []   infrastructureErrors: []
 ```
+
+### 8.32 第十批：范围匹配、集合聚合与全局函数错误边界（2026-12-12）
+
+本批 7 项（6 条 Todo + 1 条 Todo 项内的 IL 侧补充），全部先以 Release 二进制三模式探针复现，再修复并补回归。
+
+| # | 缺陷 | 根因 | 修复 |
+|---|------|------|------|
+| 1 | VM：`case [1~3]` 把 `true` 当 1 匹配、`"hi"` 抛宿主 `FormatException` | `CheckRange` 用 `Convert.ToDouble` 强转任意实参 | 改 `TryGetRangeNumeric`，仅 int/long/double/float/char（含语言值）参与比较 |
+| 2 | VM：`Aggregate`（含初值）与 `First/Last(谓词)` 抛宿主 `ArgumentException` | VM 把闭包强转 .NET 委托 | 新增 `VmCollectionBridge`（`GetItems`/`CallFunctionObject`/`IsTruthy`），四个实例方法改走桥 |
+| 3 | VM：Tuple 的 `Sum/Average/Min/Max(选择器)` 与 `IndexOf` 失效 | 选择器结果与原生实参未按语言值解包/包装 | Sum/Average 经 `IlValueBridge.ToDouble`，Min/Max 比较前 `UnwrapDynamic`，IndexOf 先 `Wrap` |
+| 4 | VM：`switch` 的 `case [1~3]` 恒不匹配 | switch 用 `Equal` 比较 switch 值与整个范围数组 | 范围 case 改发 `In`（在范围数组里按值查找） |
+| 5 | `TypeValue.IsAssignableFrom(42)` 三模式不一致（解释器报错 / IL `[IL001]` / VM `false`） | 无非类型实参的共享校验 | `RequireTypeArgument` 接入三路径，IL 装箱后运行期校验 |
+| 6 | 解释器：全局函数宿主异常不被 try/catch 捕获 | `TryExecuteGlobalFunction` 未包装宿主异常 | 包成 `InvalidOperationError`（与 VM 边界同格式）；`Sleep(1.5)` 接受 `DoubleLangValue` |
+| 7 | IL：`AtomicIntCreate("x")` 等并发整数实参生成 `[IL001]` | 实参直接压栈 `call ResourceManager.xxx(int)` | `EmitLoadIntArgument` 按目标 `int` 拆箱/装箱，`RequireIntArgument` 抛语言级错误 |
+
+探针（Release 二进制，三模式）：
+
+```text
+// 1: 范围模式（match）
+rng(true)/rng("hi")/rng(2)/rng(3.5)/rng(null)
+-f/-il/-vm:       out out in out out
+// 2: Aggregate / First / Last
+lst.Aggregate(fn)=6, Aggregate(fn,10)=16, First(pred)=2, Last(pred)=3, Aggregate(addFn)=6
+-f/-il/-vm 一致
+// 3: Tuple 选择器与 IndexOf
+(1,2,3).Sum/Average/Min/Max((x)->x*2)=12/4/2/6；(1,2,1).IndexOf(1)=0
+-f/-il/-vm 一致
+// 4: switch 范围 case
+sw(true)/sw("hi")/sw(2)/sw(3.5)/sw(3)
+-f/-il/-vm:       out out in out in
+// 5: TypeValue 非类型实参
+TypeOf(42).IsAssignableFrom(42)
+-f/-il/-vm:       [INVALID_OPERATION_ERROR] IsAssignableFrom 参数必须是 TypeLangValue
+// 6: 全局函数宿主异常
+try { MutexTryLock(42,10); ... } catch { } -> caught=6；Sleep(1.5) 三模式正常返回
+7: AtomicIntCreate("x") -> atomic=1（三模式，不再 IL001）
+```
+
+定向验证：
+
+```text
+dotnet test ...Backends --filter "VMCollectionAndPatternRegressionTests|SwitchRangeRetainedTests" -> 6 passed
+dotnet test ...Backends --filter "VMCollectionAndPatternRegressionTests|TypeValueAssignableFromCrossModeTests|GlobalFunctionHostExceptionWrappingTests|AtomicIntArgumentValidationIlTests|（批次 9 回归）" -> 42 passed
+```
+
+回归用例新增：`VMCollectionAndPatternRegressionTests`（范围模式非数值、Aggregate/First/Last、Tuple 选择器、Tuple IndexOf、switch 范围 case）、
+`AtomicIntArgumentValidationIlTests`（2 例）、`TypeValueAssignableFromCrossModeTests`、`GlobalFunctionHostExceptionWrappingTests`。
+
+本批另有 IL 侧 4 项（子代理批次，详见 `batch10-il.md`）：
+
+| # | 缺陷 | 根因 | 修复 |
+|---|------|------|------|
+| 8 | IL：`import { helpDouble as hd } from "./mod.old8"` 报 `NAME_ERROR 名称 'hd' 未定义` | 文件模块内联后只登记原名，未登记别名 | 内联后 `RegisterFileModuleAliases` 复制函数/类/泛型/变量/静态类别名 |
+| 9 | IL：`GetMemberInfo(类实例, "bar")` 抛 `RUNTIME_ERROR 对象不是类实例` | 反射辅助只处理 `AnyLangValue`，IL 类实例是 CLR 类型 | `ReflectionHelper.GetMemberInfo` 补 CLR 成员表回退，未命中抛 `AttributeError` |
+| 10 | IL：函数内 select 引用顶层 channel 报 `变量 'ch' 未声明` | `GlobalVariableAnalysis` 不遍历非 `IOldLangTree` 的 `SelectCase` | `EnumerateTrees` 展开 `SelectCase` 的 channel/发送值/分支块 |
+| 11 | IL：非流式 LINQ 查询结果 `.Length` 报 `类型 ListLangValue 没有属性 Length` | `ListLangValue` 是语言值，未走 CLR `ICollection.Length` 分支 | `DotOperatorILHelper` 增加 `Length → ListLangValue.GetLength()` |
+
+```text
+// 8: 文件模块别名导入
+import { helpDouble as hd } from "./modhelper.old8"; hd(7)
+-f/-il/-vm:  14（IL 修复前 NAME_ERROR）
+// 9: GetMemberInfo 类实例
+-f/-il:      {"name":"bar","type":"method",...,"parameterCount":0,"overloadCount":1}（IL 修复前 RUNTIME_ERROR）
+// 10: 函数内 select 顶层 channel（ChannelSend 200 后接收）
+-f/-il/-vm:  200（IL 修复前「变量 'ch' 未声明」）
+// 11: 分组查询结果 .Length
+-f/-il/-vm:  2（IL 修复前「类型 ListLangValue 没有属性 Length」）
+```
+
+新增 `IlTodoBatch10RegressionTests`（5 例，解释器+IL 同代码对照）；`dotnet test tests/Old8Lang.Tests.Backends -c Release` 1653 passed / 2 skipped / 0 failed。

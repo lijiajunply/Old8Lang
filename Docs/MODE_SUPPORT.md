@@ -58,6 +58,13 @@
 - **IL `select` 接收分支写回既有变量（2026-12-12）**：`v <- 0` 后 `case v from ch` 接收值与普通赋值共用存储路径，按目标槽类型收敛；目标被闭包捕获或提升为全局槽时接收端可见。
 - **IL 反射函数基元接收者（2026-12-12）**：`GetField`/`SetField`/`GetClassInfo`/`GetTypeInfo`/`GetMemberInfo` 以基元值或非字符串类型名调用不再生成无效 IL（IL001），三模式统一报 `INVALID_OPERATION_ERROR`（「对象不是类实例」/「类型名必须是字符串」）。
 
+### 2026-12-12（Todo 分阶段治理第十批：IL 导入别名、反射与 LINQ）
+
+- **IL 文件模块别名导入（2026-12-12）**：`import { f as g, C as D } from "./mod.old8"` 的函数、类、泛型与模块变量别名在 IL 正常绑定；模块变量别名是导入时刻的副本。VM 的变量别名仍失败（见 Todo）。
+- **IL `GetMemberInfo` 类实例（2026-12-12）**：对 IL 编译出的类实例返回方法与字段元数据（`parameterCount` 不含接收者，含 `overloadCount`），与解释器一致；未命中成员抛 `AttributeError`。
+- **IL 函数内 `select` 引用顶层 channel（2026-12-12）**：顶层 channel 被提升为全局槽位，接收值按同名变量槽类型写回。
+- **IL 非流式 LINQ 查询结果 `.Length`（2026-12-12）**：分组/join 等结果为 `ListLangValue` 时 `.Length` 与 `.Count()` 一致，三模式均为元素个数。
+
 ### 2026-12-08（Todo 确定性缺口修复：G1–G8）
 
 - **可空物理表示与全局作用域（G1/T01/T02/T05）**：IL 的 `int?`/`double?`/`bool?` 形参、返回值、局部与全局统一用 `object` 槽承载 null 与装箱值；null 起步的全局在赋值前后读取一致；同名的函数局部/形参不再污染顶层全局槽与字段类型。三模式结果一致，证据见 `changes/2026-12-07-Todo确定性缺口修复方案/test.md` §8。
@@ -270,7 +277,7 @@
 | 块语句 / 变量声明 / 类型注解 | ✅ | ✅ | ✅ | `{ }`、`<-`、`:type` |
 | `if`-`elif`-`else` | ✅ | ✅ | ✅ | 条件必须为 `bool`：非布尔值不做隐式真值转换，三模式统一报 `TYPE_ERROR`（2026-12-12） |
 | `for` / `while` / `for-in` | ✅ | ✅ | ✅ | 范围写法是 `for i in [0~10]`；解释器对 `for i in [范围字面量]` 走计数循环快路径（2026-12-08，端点/步长/包含语义与物化路径共用同一校验公式，空范围、字符范围、溢出上限行为一致） |
-| `switch-case` | ✅ | ✅ | ✅ | |
+| `switch-case` | ✅ | ✅ | ✅ | `case [1~3]` 范围字面量三模式均按「值在范围内」匹配（VM 于 2026-12-12 修复） |
 | `break` / `continue` / `return` | ✅ | ✅ | ✅ | `break`/`continue` 在循环外（含函数体内但无外层循环）由解析期统一报 `SYNTAX_ERROR`（2026-12-12，三模式一致） |
 | `using` 语句 | ✅ | ✅ | ✅ | |
 | `select` 语句 | ✅ | ✅ | ✅ | Channel 多路选择 |
@@ -568,11 +575,11 @@
     「Sqrt 方法调用失败」前缀、解释器带「执行实例方法」前缀，主体文本一致。`TypeOf((42).ToInt())`
     三模式均返回 `Int`。`API-INS-V004/V005/V006-N1` 的 `KnownDefectLink`、IL 覆写与 known-defects
     基线均已移除。
-17. **`TypeValue.IsAssignableFrom` 非类型实参的三模式分歧（2026-12-08 实测）**：
-    `TypeOf(42).IsAssignableFrom(42)` 在解释器报 `INVALID_OPERATION_ERROR`
-    （「参数必须是 TypeLangValue」），IL 在编译期产生无效 IL（`[IL001]`，委托创建失败），
-    VM 直接返回 `false`。Conformance 用例 `API-INS-TV004-N1` 以解释器契约（语言级拒绝）为准并挂
-    `KnownDefectLink`，IL/VM 记为 `KnownFailure`。已记入 `changes/Todo.md`。
+17. **`TypeValue.IsAssignableFrom` 非类型实参（2026-12-12 修复）**：
+    `TypeOf(42).IsAssignableFrom(42)` 三模式统一报 `INVALID_OPERATION_ERROR`
+    （「IsAssignableFrom 参数必须是 TypeLangValue」）。此前解释器报错、IL 编译期产生无效 IL
+    （`[IL001]`）、VM 返回 `false`；现由 `RequireTypeArgument` 共享校验，IL 对 `object` 装箱后
+    运行期判定。回归 `TypeValueAssignableFromCrossModeTests`。
 18. **空元组构造函数（2026-12-12 更新）**：`tuple()` / `Tuple()` 三模式均返回空元组
     （`Count()=0`、`ToStr()=()`）。IL 此前把该调用编译成 `null`，后续实例方法报
     `RUNTIME_ERROR`（「实例必须实现 ILangList 接口，实际是 NullLangValue」）；现在与元组字面量

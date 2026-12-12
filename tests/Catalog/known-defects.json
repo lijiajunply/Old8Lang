@@ -29,18 +29,6 @@
   ],
   "conformanceEntries": [
     {
-      "defectId": "DEF-CONF-API-GLB-011-N1-IL",
-      "todoLink": "changes/2026-12-08-测试体系重构方案/test.md",
-      "caseId": "API-GLB-011-N1",
-      "mode": "Il",
-      "platforms": [],
-      "stage": "Execute",
-      "failureContains": ["对象不是类实例"],
-      "expectedRef": "catalog:API-GLB-011",
-      "state": "Active",
-      "reviewedAt": "2026-12-12"
-    },
-    {
       "defectId": "DEF-CONF-API-GLB-012-N1-IL",
       "todoLink": "changes/2026-12-08-测试体系重构方案/test.md",
       "caseId": "API-GLB-012-N1",

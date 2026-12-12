@@ -25,10 +25,17 @@
 - 修复后三模式均为 `12 / 4 / 2 / 6`、`0`。
 - 文件：`LangListSumWithSelectorMethod`、`LangListAverageWithSelectorMethod`（选择器结果经 `IlValueBridge.ToDouble` 取数）、`LangListMinWithSelectorMethod`、`LangListMaxWithSelectorMethod`（比较前 `IlValueBridge.UnwrapDynamic`）、`LangListIndexOfMethod`（原生实参先 `Wrap` 再比较）。
 
+### 4. VM `switch` 的 `case [1~3]` 恒不匹配
+
+- 探针：`sw(x)` 内 `switch x { case [1~3] { "in" } default { "out" } }`，传 `true`/`"hi"`/`2`/`3.5`/`3`。
+- 修复前：`-vm` 全部 `out`（用 `Equal` 拿 switch 值与整个范围数组比较）。
+- 修复后三模式均为 `out out in out in`。
+- 文件：`BytecodeVisitor.Statements.Loops.cs` 的 `VisitSwitchStatement`，范围 case 改发 `In`（在范围数组里按值查找）。
+
 ## 未完成（保留待办）
 
 - VM 接口默认方法回退、父 mixin 递归合并、函数体内 select 接收写回外层/全局、`Task.Then/Catch/.ContinueWith` 结果传播：本批次未修改，保留在 `changes/Todo.md`，后续批次处理。
 
 ## 测试
 
-新增 `tests/Old8Lang.Tests.Backends/VirtualMachine/Collections/VMCollectionAndPatternRegressionTests.cs`（4 例），定向运行 4/4 通过。
+新增 `tests/Old8Lang.Tests.Backends/VirtualMachine/Collections/VMCollectionAndPatternRegressionTests.cs`（5 例，含 switch 范围 case），与 `SwitchRangeRetainedTests` 合并定向运行 6/6 通过。

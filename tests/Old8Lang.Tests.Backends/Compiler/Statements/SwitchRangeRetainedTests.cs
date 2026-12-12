@@ -3,7 +3,7 @@ using Old8Lang.Interpreter;
 namespace Old8Lang.Tests.Compiler.Statements;
 
 /// <summary>
-/// switch case 范围字面量保留：-f/-il 命中 1 而 -vm 得到 2，属已知跨模式差异（changes/Todo.md）。
+/// switch case 范围字面量：-f/-il 与 -vm 均命中 1（VM 侧回归见 VMCollectionAndPatternRegressionTests）。
 /// </summary>
 [Collection("Sequential")]
 public class SwitchRangeRetainedTests

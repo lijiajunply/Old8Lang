@@ -282,8 +282,17 @@ public partial class BytecodeVisitor
             // 直接访问 expression 属性而不是调用 Accept
             caseStmt.Expression.Accept(this);
 
-            // 比较是否相等（弹出 2 个值，栈上现在有 1 个 switch 值 + 比较结果）
-            Emit(OpCode.Equal);
+            if (caseStmt.Expression is RangeLiteralExpression)
+            {
+                // 范围 case 与解释器一致：在范围生成的数组里按值查找，而不是拿 switch 值
+                // 与整个数组做相等比较（那永远不成立，会误落 default）。
+                Emit(OpCode.In);
+            }
+            else
+            {
+                // 比较是否相等（弹出 2 个值，栈上现在有 1 个 switch 值 + 比较结果）
+                Emit(OpCode.Equal);
+            }
 
             // 如果不相等，跳转到下一个 case（弹出比较结果，栈上还有 1 个 switch 值）
             int jumpIfFalse = GetCurrentPosition();
