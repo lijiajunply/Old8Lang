@@ -488,6 +488,324 @@ public class ExceptionsAsyncConformanceTests
                 PrintLine(r)
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "closed-default\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-ERR-001-N3",
+            FeatureIds = ["SYN-ERR-001"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-ERR-001:throw_value_types"],
+            SourceCode = """
+                trace <- {}
+                try {
+                    throw true
+                } catch (e) {
+                    trace.Add("bool:" + e.ToStr())
+                }
+                try {
+                    throw 3.14159
+                } catch (e) {
+                    trace.Add("double:" + e.ToStr())
+                }
+                try {
+                    throw 'X'
+                } catch (e) {
+                    trace.Add("char:" + e.ToStr())
+                }
+                try {
+                    throw 42
+                } catch (e) {
+                    trace.Add("int:" + e.ToStr())
+                }
+                try {
+                    throw "msg"
+                } catch (e) {
+                    trace.Add("str:" + e.ToStr())
+                }
+                try {
+                    throw "computed:" + (10 / 2).ToStr()
+                } catch (e) {
+                    trace.Add("expr:" + e)
+                }
+                PrintLine(trace.Join("|"))
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "bool:true|double:3.14159|char:X|int:42|str:msg|expr:computed:5\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-ERR-001-N4",
+            FeatureIds = ["SYN-ERR-001"],
+            ScenarioKind = ScenarioKind.SideEffect,
+            ScenarioIds = ["SYN-ERR-001:propagation_contexts"],
+            SourceCode = """
+                class Base {
+                    public func work() -> int {
+                        throw "base-error"
+                    }
+                }
+                class Derived extends Base {
+                    public func work() -> int {
+                        return super.work()
+                    }
+                }
+                class Maker {
+                    func init(v:int) {
+                        if v < 0 {
+                            throw "bad-ctor"
+                        }
+                    }
+                    func fail() -> int {
+                        throw "bad-method"
+                    }
+                }
+                func div0() -> int {
+                    return 10 / 0
+                }
+                func mid() -> int {
+                    return div0() + 5
+                }
+                func rec(n:int) -> int {
+                    if n == 0 {
+                        throw "bad-rec"
+                    }
+                    return rec(n - 1)
+                }
+                trace <- {}
+                try {
+                    m <- Maker(-1)
+                } catch (e) {
+                    trace.Add("ctor:" + e)
+                }
+                m2 <- Maker(1)
+                try {
+                    x <- m2.fail()
+                } catch (e) {
+                    trace.Add("method:" + e)
+                }
+                f <- (x:int) -> {
+                    if x < 0 {
+                        throw "bad-lambda"
+                    }
+                    return x
+                }
+                try {
+                    y <- f(-1)
+                } catch (e) {
+                    trace.Add("lambda:" + e)
+                }
+                try {
+                    switch 2 {
+                        case 2 {
+                            throw "bad-switch"
+                        }
+                        default {
+                            trace.Add("no")
+                        }
+                    }
+                } catch (e) {
+                    trace.Add("switch:" + e)
+                }
+                try {
+                    z <- rec(3)
+                } catch (e) {
+                    trace.Add("rec:" + e)
+                }
+                d <- Derived()
+                try {
+                    q <- d.work()
+                } catch (e) {
+                    trace.Add("super:" + e)
+                }
+                try {
+                    w <- mid()
+                } catch (e) {
+                    trace.Add("chain:div")
+                }
+                arr <- [1, 2, 3]
+                try {
+                    v <- arr[10]
+                } catch (e) {
+                    trace.Add("index")
+                }
+                try {
+                    n <- null
+                    v2 <- n.nonexistent
+                } catch (e) {
+                    trace.Add("member")
+                }
+                count <- 0
+                try {
+                    for i in [1~5] {
+                        count <- count + 1
+                        if i == 3 {
+                            throw "loop-at-3"
+                        }
+                    }
+                } catch (e) {
+                    trace.Add("for:" + e + ":" + count.ToStr())
+                }
+                try {
+                    while true {
+                        throw "while"
+                    }
+                } catch (e) {
+                    trace.Add("while:" + e)
+                }
+                try {
+                    try {
+                        throw "inner"
+                    } catch (e) {
+                        throw "outer:" + e
+                    }
+                } catch (e) {
+                    trace.Add("rethrow:" + e)
+                }
+                try {
+                    try {
+                        throw "a"
+                    } catch (e) {
+                        throw e
+                    }
+                } catch (e) {
+                    trace.Add("rethrow-same:" + e)
+                }
+                PrintLine(trace.Join("|"))
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "ctor:bad-ctor|method:bad-method|lambda:bad-lambda|switch:bad-switch|rec:bad-rec|super:base-error|chain:div|index|member|for:loop-at-3:3|while:while|rethrow:outer:inner|rethrow-same:a\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-ERR-001-N5",
+            FeatureIds = ["SYN-ERR-001"],
+            ScenarioKind = ScenarioKind.SideEffect,
+            ScenarioIds = ["SYN-ERR-001:finally_exception_precedence"],
+            SourceCode = """
+                trace <- {}
+                try {
+                    try {
+                        trace.Add("t")
+                        throw "original"
+                    } catch (e) {
+                        trace.Add("c:" + e)
+                    } finally {
+                        trace.Add("f")
+                        throw "finally-error"
+                    }
+                } catch (e) {
+                    trace.Add("outer:" + e)
+                }
+                func retTry() -> string {
+                    try {
+                        return "from-try"
+                    } finally {
+                        trace.Add("ft")
+                    }
+                }
+                func retCatch() -> string {
+                    try {
+                        throw "err"
+                    } catch (e) {
+                        return "from-catch:" + e
+                    } finally {
+                        trace.Add("fc")
+                    }
+                }
+                r1 <- retTry()
+                r2 <- retCatch()
+                log <- {}
+                try {
+                    try {
+                        log.Add("o")
+                        try {
+                            log.Add("i")
+                        } finally {
+                            log.Add("if")
+                        }
+                    } finally {
+                        log.Add("of")
+                    }
+                } catch (e) {
+                    log.Add("never")
+                }
+                i <- 0
+                total <- 0
+                while i < 3 {
+                    try {
+                        try {
+                            i <- i + 1
+                            if i == 2 {
+                                throw "x"
+                            }
+                        } finally {
+                            total <- total + i
+                        }
+                    } catch (e) {
+                        trace.Add("loop-catch:" + e)
+                    }
+                }
+                try {
+                    try {
+                        throw "uncaught"
+                    } finally {
+                        trace.Add("uf")
+                    }
+                    trace.Add("after")
+                } catch (e) {
+                    trace.Add("caught:" + e)
+                }
+                PrintLine(trace.Join("|") + "#" + r1 + "|" + r2 + "|" + log.Join(",") + "|" + total.ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "t|c:original|f|outer:finally-error|ft|fc|loop-catch:x|uf|caught:uncaught#from-try|from-catch:err|o,i,if,of|6\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-ERR-001-N6",
+            FeatureIds = ["SYN-ERR-001"],
+            ScenarioKind = ScenarioKind.SideEffect,
+            ScenarioIds = ["SYN-ERR-001:runtime_error_propagation", "SYN-ERR-001:error_tostr_retains_detail"],
+            SourceCode = """
+                values <- [1, 2, 3]
+                try {
+                    v <- values[-5]
+                } catch (e) {
+                    PrintLine("index-retains:" + e.ToStr().Contains("-5").ToStr())
+                }
+                try {
+                    x <- null + 1
+                    PrintLine("null-arith:no")
+                } catch (e) {
+                    PrintLine("null-arith:caught")
+                }
+                try {
+                    d <- {"a": 1}
+                    q <- d["missing"]
+                    PrintLine("dict-miss:no")
+                } catch (e) {
+                    PrintLine("dict-miss:caught")
+                }
+                func risky(input:int) -> string {
+                    try {
+                        if input == 0 {
+                            throw "cannot be zero"
+                        }
+                        return "success: " + (10 / input).ToStr()
+                    } catch (e) {
+                        return "error: " + e
+                    }
+                }
+                PrintLine(risky(2))
+                PrintLine(risky(0))
+                try {
+                    throw "unique sentinel"
+                } catch (e) {
+                    PrintLine("msg-retains:" + e.ToStr().Contains("unique sentinel").ToStr())
+                }
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "index-retains:true\nnull-arith:caught\ndict-miss:caught\nsuccess: 5\nerror: cannot be zero\nmsg-retains:true\n")
         }
     ];
 

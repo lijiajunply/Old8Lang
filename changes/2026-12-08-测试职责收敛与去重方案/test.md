@@ -347,3 +347,88 @@ libpython 并经 `PYTHONNET_PYDLL` 注入。适配只改运行条件与错误呈
 - 迁移审计：`audit_migration.py` 退出码 0、`ok:true`——dedupedFiles 87（1,202 方法）、stale/unknown/mismatch/missing/hashMismatches 均为 0；`check_layout.py --json` `ok:true`。
 - 场景目录重生成：`scenario-catalog.json` entries 848、可执行用例 478。
 - 结论：批次 5 的类型/LINQ 公共语义由 Conformance 单独承接；保留的 8 个后端 Types 文件只承载解释器本地注解/模板机制、IL 泛型与可空诊断、VM 静态成员/断言机制，不重复公共行为。
+
+## 2026-12-12 批次 5 后本机验收
+
+### 默认档与严格档
+
+- 默认档：`python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr`，runId `20261212T081247Z-3fb48d4d`，退出码 0。
+  Parser 925 / Conformance 862 / Runtime 209 / Backends 4,460（4,458 通过 + 2 声明跳过）/ Libraries 109 / LanguageServer 556 / Integration 148，合计 7,269 项、7,267 通过、0 失败。
+- 严格档：同命令 `--gate strict`，runId `20261212T081414Z-2f28e64c`，退出码 0，七项目计数与默认档一致，KnownFailure 与未登记失败均为 0。
+- 严格档结论同时作为当前产品正确性结论：已纳入套件的三模式行为全部通过；已知产品差异（VM `double as int` 舍入、IL 联合参数 `GetType()`、IL 枚举标签 `switch`、VM 约束白名单等）均未录入 Conformance 快照，逐条登记在 `changes/Todo.md`。
+
+### 环境档
+
+- `python3 tests/Tools/run_tests.py --profile environment --environment mqtt,mysql,postgres --configuration Release --gate strict`，runId `20261212T081603Z-5ec4efb3`，退出码 0。
+- 容器三服务由 `prepare.py` 启动，Conformance 环境契约 10/10 通过（`Service=plan` + MQTT/MySQL/Postgres 真实连接与清理）；其余项目按过滤档记为空发现，`summary.json` 的 `emptyProjects` 显式列出。
+- `cleanup.py --run-id 20261212T081603Z-5ec4efb3` 已清理本轮 Compose project。
+- 注意：`reconcile_results.py` 目前只在完整七项目默认档上作为门禁；对过滤档运行会因三条声明跳过用例未出现而返回 `ok:false`，属工具适用范围限制，不作为环境档失败。
+
+### 性能档
+
+- `python3 tests/Tools/run_tests.py --profile performance --configuration Release --gate strict`，runId `20261212T081645Z-180caa9c`，退出码 0。
+- Parser 4 / Conformance 9 / Runtime 34 / Backends 164 / LanguageServer 3，合计 214 项全部通过，与批次 4 前的性能档计数一致。
+
+## 2026-12-12 远端三平台验收（提交 f81ebcc2）
+
+### 运行与结论
+
+- 推送运行 `48951417409`（push，Linux `gate`）：`success`；产物 `conformance-evidence-linux`（1,991 KB）。
+- 手动完整运行 `48951427460`（workflow_dispatch，`full=true`）：`success`；作业 `gate`（Linux）、`full (macos-latest)`、`full (windows-latest)` 全部 `success`；产物 `conformance-evidence-linux`、`gate-evidence-macos-latest`、`gate-evidence-windows-latest`。
+- 两轮均针对提交 `f81ebcc2286e3aab03082628f370377456821347`；工作流命令为 `run_tests.py --profile default --configuration Release --gate pr`，与本地默认档同一门禁定义。
+
+### 分平台证据（默认档）
+
+| 平台 | Parser | Conformance | Runtime | Backends | Libraries | LanguageServer | Integration | 合计 | 失败/已知失败 |
+|------|--------|-------------|---------|----------|-----------|----------------|-------------|------|----------------|
+| Linux（gate，run 48951427460） | 925 | 862 | 209 | 4,460（4,458 通过 + 2 跳过） | 109 | 556 | 148 | 7,269 | 0 / 0 |
+| macOS（full，darwin-arm64） | 925 | 862 | 209 | 4,460（4,458 通过 + 2 跳过） | 109 | 556 | 148 | 7,269 | 0 / 0 |
+| Windows（full，win32-amd64） | 925 | 862 | 209 | 4,460（4,457 通过 + 1 已知失败 + 2 跳过） | 109 | 556 | 148 | 7,269 | 0 未登记 / 1 已知 |
+
+- Windows 唯一已知失败：`Backends: Old8Lang.Tests.VirtualMachine.Extern.VMExternConventionTests.ExternLongArgumentAndReturn_ConvertsCorrectly [DEF-WIN-EXTERN-LONG-IL]`，与 `tests/Catalog/known-defects.json` 的平台限定精确基线一致（`platforms: ["win32-amd64"]`），`summary.json` 的 `failures`、`knownDefectRecovered`、`infrastructureErrors` 均为空，`--gate pr` 接受。
+- 三个平台各项目 `exitCode` 均为 0；Windows Backends 因该已知失败返回 1，但整轮 gate 结论为成功，属预期行为。
+- 布局、覆盖与契约门禁：Linux gate 额外执行 `Conformance 覆盖与门禁报告`，结论 `PASS`——TRX 862/862、逐断言证据与场景清单无未登记/重复/陈旧项；共享文件清单 2 项、阶段契约向量 6 条。macOS/Windows 的默认档同样包含 `check_layout.py` 与契约验证。
+- 产物落盘：`tests/artifacts/48951427460-1-{macos-latest,windows-latest}/summary.json` 与各项目 TRX/console 已随 gate evidence 上传；Linux 侧 summary 与本地 `20261212T081247Z-3fb48d4d` 计数一致。
+
+### 体系与产品正确性结论
+
+- 体系验收：三平台默认档计划、发现、TRX、已知缺陷基线与门禁全部按预期闭环，无基础设施错误、无未登记失败，Linux PR 默认档与三平台完整档均实跑通过。
+- 产品正确性：三平台共 21,807 项运行结果中，除 Windows 已登记的 `DEF-WIN-EXTERN-LONG-IL` 外全部通过；本机严格档（`--gate strict`，runId `20261212T081414Z-2f28e64c`）仍作为产品正确性主结论，远端按工作流设计执行 `pr` 门禁。
+
+## 2026-12-12 批次 6：异常处理去重
+
+### 范围与迁移
+
+- 核对 11 个旧文件、134 个方法：`Interpreter/Exceptions` 5 文件 70 方法，`Compiler/Exceptions` 6 文件 64 方法。
+- 独立预期迁入 4 条新 Conformance 用例：
+  - `SYN-ERR-001-N3`：抛出的标量/字符/表达式值（bool、double、char、int、string、计算表达式）。
+  - `SYN-ERR-001-N4`：构造器、方法、lambda、switch、递归、super、调用链、越界索引、成员访问、for/while、嵌套重抛与原值重抛。
+  - `SYN-ERR-001-N5`：finally 优先序——finally 覆盖原异常、catch/try 中 return、嵌套 finally 顺序、循环内 finally 累计、未捕获异常外传。
+  - `SYN-ERR-001-N6`：错误细节保留——索引越界参数、null 算术、字典缺键、函数内 try/catch 返回值、消息原文 `ToStr().Contains`。
+- 基本 try/catch、多 catch、无参 catch 与函数内捕获由既有 `SYN-ERR-004-N1..N6` 承接。
+- 保留两个后端机制文件：
+  - `InterpreterExceptionBindingTests`（4 项）：`throw null` 绑定非 null、裸 catch 隐式 `exception`、`if` 分支内首次定义变量的作用域、`typeof` 返回 `ZeroDivisionError`。
+  - `ThrownValueFidelityTests`（6 项）：IL 抛出数组/列表/字典/复杂对象/null 的原值保真与跨类型嵌套重抛的集合形态。
+
+### 新登记产品差异（`changes/Todo.md`）
+
+- `throw null` 的 catch 绑定值：`-f` 为 `ErrorLangValue`（`e == null` 为 false），`-il`/`-vm` 保持 null。
+- 裸 catch 隐式 `exception`：仅解释器可用；IL 编译错误「变量 'exception' 未声明」，VM `NAME_ERROR`。
+- 捕获集合值索引：IL/VM 可 `e[0]`/`e["a"]`，解释器 `ErrorLangValue` 索引抛 `INVALID_OPERATION_ERROR`（三模式 `ToStr()` 一致）。
+- `if` 分支内首次定义变量：解释器跨分支读取报 `NAME_ERROR`，IL/VM 可见。
+- `typeof` 运行时错误：`-f`/`-vm` 为 `ZeroDivisionError`，`-il` 为 `ExceptionWrapper`。
+
+### 双跑与删除
+
+- 删除前直接 `dotnet test`（TRX `/tmp/b6-pre`）：Backends 4,470 项（4,468 通过 + 2 跳过 + 0 失败），Conformance 866/866。
+- `git rm` 11 个旧文件，在 `tests/Catalog/dedup-map.json` 登记 11 条（batch `6-exceptions`，方法集与 migration-map 完全一致）。
+- 删除后（TRX `/tmp/b6-post`）：Backends 4,336 项（4,334 通过 + 2 跳过 + 0 失败），Conformance 866/866。
+- TRX 逐用例多重集对账：移除 134 行，全部落在 11 个被删类（Interpreter 70 / Compiler 64），无新增、无意外丢失；Conformance 前后完全一致。
+- 迁移审计：`audit_migration.py` 退出码 0、`ok:true`——dedupedFiles 98（1,336 方法），stale/unknown/mismatch/missing/hashMismatches 均为 0；`check_layout.py` 布局检查通过。
+- 场景目录：`ScenarioInventoryTests` 刷新 inventory 后执行 `update_scenario_catalog.py`，写入条目 848、可执行用例 482，无未覆盖/额外场景报错。
+
+### 批次后验收（本机）
+
+- 默认档 `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr`，runId `20261212T083342Z-805e3d6a`，退出码 0：Parser 925 / Conformance 866 / Runtime 209 / Backends 4,336（4,334 通过 + 2 声明跳过）/ Libraries 109 / LanguageServer 556 / Integration 148，合计 7,149 项，失败与已知失败均为 0。
+- 严格档同命令 `--gate strict`，runId `20261212T083528Z-435cf77d`，退出码 0，计数相同，KnownFailure 与未登记失败均为 0。
+- 结论：异常处理的公共可观察行为由 Conformance 承接；两个机制文件只验证解释器绑定差异与 IL 原值保真，不重复公共语义。批次 6 未引入产品代码改动，严格档作为当前产品正确性结论。

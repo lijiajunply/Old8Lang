@@ -4,19 +4,19 @@
     "syntaxCatalog": "syntax-catalog.json",
     "apiCatalog": "api-catalog.json",
     "inventory": "TestResults/conformance-inventory.json",
-    "inventoryRunId": "20261212T080506Z-02c051da",
-    "catalogVersion": "ad0fe6d565194a0f"
+    "inventoryRunId": "20261212T082924Z-19dc060a",
+    "catalogVersion": "5227fee7bb489005"
   },
   "summary": {
     "entries": 848,
     "declarationEntries": 105,
-    "executableCases": 478,
+    "executableCases": 482,
     "applicableScenarios": 3060,
     "coveredScenarios": 2656,
     "declaredScenarios": 404,
     "excludedDimensions": 402,
     "uncoveredScenarios": 0,
-    "extraScenarios": 107,
+    "extraScenarios": 112,
     "mappingRate": 0.868
   },
   "caseIndex": {
@@ -9651,6 +9651,79 @@
       ],
       "scenarioIds": [
         "SYN-ERR-001:finally_return_break_continue_precedence"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-ERR-001-N3": {
+      "caseId": "SYN-ERR-001-N3",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.ExceptionsAsyncConformanceTests",
+      "entryIds": [
+        "SYN-ERR-001"
+      ],
+      "scenarioIds": [
+        "SYN-ERR-001:throw_value_types"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-ERR-001-N4": {
+      "caseId": "SYN-ERR-001-N4",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.ExceptionsAsyncConformanceTests",
+      "entryIds": [
+        "SYN-ERR-001"
+      ],
+      "scenarioIds": [
+        "SYN-ERR-001:propagation_contexts"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-ERR-001-N5": {
+      "caseId": "SYN-ERR-001-N5",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.ExceptionsAsyncConformanceTests",
+      "entryIds": [
+        "SYN-ERR-001"
+      ],
+      "scenarioIds": [
+        "SYN-ERR-001:finally_exception_precedence"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-ERR-001-N6": {
+      "caseId": "SYN-ERR-001-N6",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.ExceptionsAsyncConformanceTests",
+      "entryIds": [
+        "SYN-ERR-001"
+      ],
+      "scenarioIds": [
+        "SYN-ERR-001:runtime_error_propagation",
+        "SYN-ERR-001:error_tostr_retains_detail"
       ],
       "modes": [
         "Interpreter",
@@ -20537,7 +20610,53 @@
           ]
         }
       ],
-      "extraScenarios": [],
+      "extraScenarios": [
+        {
+          "id": "SYN-ERR-001:error_tostr_retains_detail",
+          "dimension": "error_tostr_retains_detail",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-ERR-001-N6"
+          ]
+        },
+        {
+          "id": "SYN-ERR-001:finally_exception_precedence",
+          "dimension": "finally_exception_precedence",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-ERR-001-N5"
+          ]
+        },
+        {
+          "id": "SYN-ERR-001:propagation_contexts",
+          "dimension": "propagation_contexts",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-ERR-001-N4"
+          ]
+        },
+        {
+          "id": "SYN-ERR-001:runtime_error_propagation",
+          "dimension": "runtime_error_propagation",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-ERR-001-N6"
+          ]
+        },
+        {
+          "id": "SYN-ERR-001:throw_value_types",
+          "dimension": "throw_value_types",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-ERR-001-N3"
+          ]
+        }
+      ],
       "cases": [
         {
           "caseId": "SYN-ERR-001-N1",
@@ -20561,6 +20680,59 @@
           "caseId": "SYN-ERR-001-N2",
           "scenarioIds": [
             "SYN-ERR-001:finally_return_break_continue_precedence"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-ERR-001-N3",
+          "scenarioIds": [
+            "SYN-ERR-001:throw_value_types"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-ERR-001-N4",
+          "scenarioIds": [
+            "SYN-ERR-001:propagation_contexts"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-ERR-001-N5",
+          "scenarioIds": [
+            "SYN-ERR-001:finally_exception_precedence"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-ERR-001-N6",
+          "scenarioIds": [
+            "SYN-ERR-001:runtime_error_propagation",
+            "SYN-ERR-001:error_tostr_retains_detail"
           ],
           "modes": [
             "Interpreter",

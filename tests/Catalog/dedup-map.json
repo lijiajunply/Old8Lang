@@ -2406,6 +2406,277 @@
         "SYN-MOD-006-D1"
       ],
       "reason": "显式与链式转换由 coveredBy 承接；独立预期已迁入 SYN-MOD-006-N2；VM double→int 舍入差异记入 SYN-MOD-006-D1 与 changes/Todo.md。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Exceptions/ErrorPropagationTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Exceptions/ErrorPropagationTests.cs",
+      "batch": "6-exceptions",
+      "methods": [
+        "ErrorPropagation_FunctionCallChain_PropagatesThroughCallStack",
+        "ErrorPropagation_NestedTryCatch_PropagatesCorrectly",
+        "ErrorPropagation_ScopeBoundary_ErrorCrossesScope",
+        "ErrorPropagation_ConditionalError_DependentOnInput",
+        "ErrorPropagation_ArrayAccess_ErrorPropagatesFromIndex",
+        "ErrorPropagation_ClassMethod_PropagatesThroughMethodChain",
+        "ErrorPropagation_ForLoopError_PropagatesFromLoopBody",
+        "ErrorPropagation_AssignmentError_PropagatesFromAssignment",
+        "ErrorPropagation_MemberAccessError_PropagatesFromMemberAccess",
+        "ErrorPropagation_CompoundOperation_ErrorPropagatesThroughComplexExpression"
+      ],
+      "coveredBy": [
+        "SYN-ERR-001-N4",
+        "InterpreterExceptionBindingTests"
+      ],
+      "reason": "传播语境逐方法核对后迁入 SYN-ERR-001-N4；分支作用域内赋值的存在性为解释器特有（NAME_ERROR），保留在 InterpreterExceptionBindingTests。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Exceptions/FinallyTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Exceptions/FinallyTests.cs",
+      "batch": "6-exceptions",
+      "methods": [
+        "Finally_BasicTryFinally_ExecutesFinallyBlock",
+        "Finally_TryCatchFinally_ExecutesFinallyAfterCatch",
+        "Finally_WithResourceCleanup_CleansUpResources",
+        "Finally_WithExceptionInFinally_DoesNotOverrideOriginalException",
+        "Finally_WithReturnInTry_StillExecutesFinally",
+        "Finally_WithNestedTryFinally_HandlesNestedFinally",
+        "Finally_WithFileResource_HandlesFileOperations",
+        "Finally_WithDatabaseConnection_CleansUpConnection",
+        "Finally_WithLoop_HandlesFinallyInLoop",
+        "Finally_WithFunctionCall_ExecutesFinallyInFunction",
+        "Finally_WithExceptionAndCleanup_CleansUpDespiteException",
+        "Finally_WithArrayOperations_CleansUpArrayResources",
+        "Finally_WithObjectDestruction_CallsDestructor",
+        "Finally_WithCounterOperation_MaintainsState",
+        "Finally_WithMultipleStatements_ExecutesAllCleanup",
+        "Finally_WithLogging_LogsExecutionFlow"
+      ],
+      "coveredBy": [
+        "SYN-ERR-001-N5"
+      ],
+      "reason": "finally 执行顺序、返回值、嵌套、循环与异常覆盖逐方法核对后迁入 SYN-ERR-001-N5。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Exceptions/NestedExceptionTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Exceptions/NestedExceptionTests.cs",
+      "batch": "6-exceptions",
+      "methods": [
+        "NestedException_SimpleNesting_HandlesInnerException",
+        "NestedException_BubbleUp_OuterCatchesInner",
+        "NestedException_MultipleLevels_DeepNesting",
+        "NestedException_NestedInLoops_ExceptionInIteration",
+        "NestedException_ResourceManagement_CleanupOrder",
+        "NestedException_DeepNestingWithFinally_FinallyExecutionOrder"
+      ],
+      "coveredBy": [
+        "SYN-ERR-001-N4",
+        "SYN-ERR-001-N2",
+        "InterpreterExceptionBindingTests"
+      ],
+      "reason": "嵌套重抛与资源清理顺序迁入 SYN-ERR-001-N4/N2；typeof 返回解释器错误类型名（ZeroDivisionError）为解释器特有，保留在 InterpreterExceptionBindingTests。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Exceptions/ThrowTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Exceptions/ThrowTests.cs",
+      "batch": "6-exceptions",
+      "methods": [
+        "Throw_SimpleStringException_ThrowsCorrectly",
+        "Throw_WithTryCatch_CatchesExceptionCorrectly",
+        "Throw_WithNumberException_ThrowsIntegerException",
+        "Throw_WithBooleanException_ThrowsBooleanValue",
+        "Throw_WithDoubleException_ThrowsDoubleValue",
+        "Throw_WithCharacterException_ThrowsCharValue",
+        "Throw_WithNullException_ThrowsNullValue",
+        "Throw_InsideFunction_PropagatesException",
+        "Throw_InsideLoop_ExitsLoopAndCatchesException",
+        "Throw_InConditional_ThrowsBasedOnCondition",
+        "Throw_NestedTryCatch_HandlesNestedExceptions",
+        "Throw_WithArrayOperation_ThrowsInArrayContext",
+        "Throw_WithListOperation_ThrowsInListContext",
+        "Throw_WithDictionaryOperation_ThrowsInDictionaryContext",
+        "Throw_WithObjectCreation_ThrowsDuringConstruction",
+        "Throw_WithMethodCall_ThrowsFromMethod",
+        "Throw_WithComplexExpression_ThrowsCalculatedValue",
+        "Throw_WithVariableMessage_ThrowsVariableContent",
+        "Throw_InLambda_ThrowsFromLambda",
+        "Throw_WithMultipleExceptionTypes_HandlesDifferentTypes",
+        "Throw_WithWhileLoop_ExitsWhileLoopOnException",
+        "Throw_WithForInLoop_ExitsForInLoopOnException",
+        "Throw_WithRecursiveFunction_PropagatesThroughRecursion",
+        "Throw_WithSwitchStatement_HandlesExceptionsInCases"
+      ],
+      "coveredBy": [
+        "SYN-ERR-001-N3",
+        "InterpreterExceptionBindingTests"
+      ],
+      "reason": "标量/表达式抛出与循环/条件/函数传播迁入 SYN-ERR-001-N3；裸 catch 隐式 exception 绑定与 throw null 绑定为解释器特有，保留在 InterpreterExceptionBindingTests。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Exceptions/TryCatchTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Exceptions/TryCatchTests.cs",
+      "batch": "6-exceptions",
+      "methods": [
+        "TryCatch_NoException_DoesNotExecuteCatch",
+        "TryCatch_WithException_CatchesAndExecutesCatch",
+        "TryCatch_ZeroDivisionError_CatchesRuntimeError",
+        "TryCatch_WithFinally_AlwaysExecutesFinally",
+        "TryCatch_WithExceptionAndFinally_ExecutesCatchAndFinally",
+        "TryCatch_WithoutExceptionParameter_CatchesWithoutBinding",
+        "NestedTryCatch_HandlesInnerException",
+        "NestedTryCatch_PropagatesOuterException",
+        "TryCatch_WithFunctionCall_CatchesFunctionException",
+        "TryCatch_WithVariableAccess_CatchesVariableError",
+        "TryCatch_WithMultipleStatements_HandlesCorrectly",
+        "TryCatch_WithDifferentExceptionTypes_HandlesCorrectly",
+        "TryCatch_WithEmptyTry_DoesNothing",
+        "TryCatch_WithComplexLogic_HandlesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-ERR-004-N1",
+        "SYN-ERR-004-N2",
+        "SYN-ERR-004-N3",
+        "SYN-ERR-004-N4"
+      ],
+      "reason": "基本捕获、多 catch、无参 catch 与函数内 try/catch 行为已由 SYN-ERR-004 族覆盖。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Exceptions/ErrorPropagationTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Exceptions/ErrorPropagationTests.cs",
+      "batch": "6-exceptions",
+      "methods": [
+        "ErrorPropagatesThroughFunctionCalls_CompilesAndExecutesCorrectly",
+        "ErrorPropagatesThroughClassMethods_CompilesAndExecutesCorrectly",
+        "ErrorPropagatesThroughLoops_CompilesAndExecutesCorrectly",
+        "ErrorPropagatesThroughConditionals_CompilesAndExecutesCorrectly",
+        "ErrorPropagatesThroughNestedTryCatch_CompilesAndExecutesCorrectly",
+        "ErrorPropagatesThroughLambda_CompilesAndExecutesCorrectly",
+        "ErrorPropagatesThroughCollections_CompilesAndExecutesCorrectly",
+        "ErrorPropagatesThroughInheritance_CompilesAndExecutesCorrectly",
+        "ErrorPropagatesThroughSwitch_CompilesAndExecutesCorrectly",
+        "ErrorPropagatesThroughMatch_CompilesAndExecutesCorrectly",
+        "ErrorPropagatesThroughRecursion_CompilesAndExecutesCorrectly",
+        "ErrorPropagationWithFinally_CompilesAndExecutesCorrectly",
+        "ErrorPropagationWithMultipleCatchBlocks_CompilesAndExecutesCorrectly",
+        "ErrorPropagationThroughChainedOperations_CompilesAndExecutesCorrectly",
+        "ErrorPropagationThroughAsync_CompilesAndExecutesCorrectly",
+        "ErrorPropagationWithRethrow_CompilesAndExecutesCorrectly",
+        "ErrorPropagationWithMultipleLevels_CompilesAndExecutesCorrectly",
+        "ErrorPropagationWithComplexDataStructures_CompilesAndExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-ERR-001-N4",
+        "SYN-ERR-001-N6"
+      ],
+      "reason": "调用链、循环、成员访问与运行时错误传播逐方法核对后迁入 SYN-ERR-001-N4/N6。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Exceptions/ExceptionToStringRegressionTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Exceptions/ExceptionToStringRegressionTests.cs",
+      "batch": "6-exceptions",
+      "methods": [
+        "CaughtIndexError_ToStrContainsOriginalIndex",
+        "CaughtThrownMessage_ToStrContainsMessage"
+      ],
+      "coveredBy": [
+        "SYN-ERR-001-N6"
+      ],
+      "reason": "错误值 ToStr 细节保真迁入 SYN-ERR-001-N6。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Exceptions/FinallyTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Exceptions/FinallyTests.cs",
+      "batch": "6-exceptions",
+      "methods": [
+        "FinallyWithoutException_CompilesAndExecutesCorrectly",
+        "FinallyWithException_CompilesAndExecutesCorrectly",
+        "FinallyWithUncaughtException_CompilesAndExecutesCorrectly",
+        "FinallyWithReturnInTry_CompilesAndExecutesCorrectly",
+        "FinallyWithReturnInCatch_CompilesAndExecutesCorrectly",
+        "NestedFinallyBlocks_CompilesAndExecutesCorrectly",
+        "FinallyWithExceptionInFinally_CompilesAndExecutesCorrectly",
+        "FinallyWithResourceCleanup_CompilesAndExecutesCorrectly",
+        "FinallyWithLoop_CompilesAndExecutesCorrectly",
+        "FinallyWithVariableModification_CompilesAndExecutesCorrectly",
+        "FinallyWithFunctionCall_CompilesAndExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-ERR-001-N5"
+      ],
+      "reason": "finally 顺序、异常覆盖与返回值逐方法核对后迁入 SYN-ERR-001-N5。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Exceptions/NestedExceptionTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Exceptions/NestedExceptionTests.cs",
+      "batch": "6-exceptions",
+      "methods": [
+        "NestedTryCatch_CompilesAndExecutesCorrectly",
+        "NestedTryCatchWithRethrow_CompilesAndExecutesCorrectly",
+        "TripleNestedTryCatch_CompilesAndExecutesCorrectly",
+        "NestedTryCatchFinally_CompilesAndExecutesCorrectly",
+        "NestedExceptionInFunctions_CompilesAndExecutesCorrectly",
+        "NestedExceptionWithDifferentTypes_CompilesAndExecutesCorrectly",
+        "NestedExceptionInLoops_CompilesAndExecutesCorrectly",
+        "DeeplyNestedExceptionPropagation_CompilesAndExecutesCorrectly",
+        "NestedExceptionWithConditionalRethrow_CompilesAndExecutesCorrectly",
+        "NestedExceptionWithResourceManagement_CompilesAndExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-ERR-001-N4",
+        "ThrownValueFidelityTests"
+      ],
+      "reason": "嵌套传播与重抛迁入 SYN-ERR-001-N4；抛数组/跨类型捕获的原值集合保真为 IL 机制，保留在 ThrownValueFidelityTests。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Exceptions/ThrowTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Exceptions/ThrowTests.cs",
+      "batch": "6-exceptions",
+      "methods": [
+        "ThrowString_CompilesAndExecutesCorrectly",
+        "ThrowInteger_CompilesAndExecutesCorrectly",
+        "ThrowDouble_CompilesAndExecutesCorrectly",
+        "ThrowBoolean_CompilesAndExecutesCorrectly",
+        "ThrowNull_CompilesAndExecutesCorrectly",
+        "ThrowArray_CompilesAndExecutesCorrectly",
+        "ThrowList_CompilesAndExecutesCorrectly",
+        "ThrowDictionary_CompilesAndExecutesCorrectly",
+        "ThrowExpression_CompilesAndExecutesCorrectly",
+        "ThrowInFunction_CompilesAndExecutesCorrectly",
+        "ThrowInLoop_CompilesAndExecutesCorrectly",
+        "ThrowWithoutCatch_CompilesAndExecutesCorrectly",
+        "ThrowComplexObject_CompilesAndExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-ERR-001-N3",
+        "ThrownValueFidelityTests"
+      ],
+      "reason": "标量抛出迁入 SYN-ERR-001-N3；数组/列表/字典/复杂对象/null 的原值保真为 IL 机制，保留在 ThrownValueFidelityTests。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Exceptions/TryCatchTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Exceptions/TryCatchTests.cs",
+      "batch": "6-exceptions",
+      "methods": [
+        "BasicTryCatch_CompilesAndExecutesCorrectly",
+        "TryCatchWithStringException_CompilesAndExecutesCorrectly",
+        "TryCatchWithNumberException_CompilesAndExecutesCorrectly",
+        "TryCatchWithArrayException_CompilesAndExecutesCorrectly",
+        "NestedTryCatch_CompilesAndExecutesCorrectly",
+        "TryCatchWithDivisionByZero_CompilesAndExecutesCorrectly",
+        "TryCatchWithVariableAccess_CompilesAndExecutesCorrectly",
+        "TryCatchWithoutExceptionParameter_CompilesAndExecutesCorrectly",
+        "MultipleCatchBlocks_CompilesAndExecutesCorrectly",
+        "TryCatchInFunction_CompilesAndExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-ERR-004-N1",
+        "SYN-ERR-004-N2",
+        "SYN-ERR-004-N3",
+        "SYN-ERR-004-N4",
+        "SYN-ERR-004-N5",
+        "SYN-ERR-004-N6",
+        "SYN-ERR-001-N6"
+      ],
+      "reason": "基本/嵌套/函数内捕获与错误信息保真已由 SYN-ERR-004 族与 SYN-ERR-001-N6 覆盖。"
     }
   ]
 }

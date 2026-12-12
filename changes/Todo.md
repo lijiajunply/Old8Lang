@@ -1031,3 +1031,33 @@ EOF
     改成 `switch e as int` + `case Neg.Cold as int` 后三模式一致（Conformance `SYN-OOP-007-N3` 采用该形态）。
   - **影响**：Conformance 不收录枚举标签形式的 `switch` 分支。
   - **待办**：核对 IL 对枚举标签 case 的常量比较生成，修复后补三模式用例。
+
+- [ ] **`throw null` 的 catch 绑定值三模式不一致**
+  - **来源**：批次 6 探针 `/tmp/b6probe/nullnamed.old8`。
+  - **现象**：`throw null` 后 `catch (e)` 中 `e == null` 在 `-f` 为 `false`（包装成 `ErrorLangValue`），`-il`/`-vm` 为 `true`。
+  - **影响**：`throw null` 不进入 Conformance；解释器形态保留在 `InterpreterExceptionBindingTests`，IL 形态保留在 `ThrownValueFidelityTests`。
+  - **待办**：统一 null 抛出的绑定语义（建议保持原值 null），再补三模式契约。
+
+- [ ] **裸 `catch` 的隐式 `exception` 仅解释器支持**
+  - **来源**：批次 6 探针 `/tmp/b6probe/bare.old8`。
+  - **现象**：`catch { ... exception ... }` 在 `-f` 正常；`-il` 编译错误「变量 'exception' 未声明」；`-vm` 运行期 `NAME_ERROR`。
+  - **影响**：无参 catch 用例不迁 Conformance；解释器隐式绑定保留在 `InterpreterExceptionBindingTests`。
+  - **待办**：裁决无参 catch 是否提供隐式异常变量；若提供，三端统一名称与绑定。
+
+- [ ] **捕获后的集合值索引仅 IL/VM 可用**
+  - **来源**：批次 6 探针 `/tmp/b6probe/nulllist.old8`。
+  - **现象**：`throw [1,2,3]` 后 `e[0]`、`throw {"a":1}` 后 `e["a"]` 在 `-il`/`-vm` 取回元素；解释器 `e` 为 `ErrorLangValue`，索引抛 `INVALID_OPERATION_ERROR 不支持的集合类型`。三模式 `ToStr()` 均为原集合形态。
+  - **影响**：Conformance 只断言捕获值的 `ToStr()`/整体输出，不索引；原值索引保留在 `ThrownValueFidelityTests`。
+  - **待办**：统一解释器捕获值的结构访问（透传原值或提供索引），并对齐错误码。
+
+- [ ] **`if` 分支内首次定义的变量在分支外可见性不一致**
+  - **来源**：批次 6 探针 `/tmp/b6probe/branch.old8`。
+  - **现象**：函数内 `if ... { x <- "s" } else { x <- 42 }` 之后读取 `x`：解释器对仅在 then 分支定义的名称报 `NAME_ERROR 名称 'x' 未定义`，`-il`/`-vm` 正常返回 `ok:s`。
+  - **影响**：`ErrorPropagation_AssignmentError_PropagatesFromAssignment` 的解释器分支作用域语义保留在 `InterpreterExceptionBindingTests`，不迁 Conformance。
+  - **待办**：裁决分支作用域变量的提升规则，三端统一。
+
+- [ ] **`typeof` 对运行时错误返回的类型名不一致**
+  - **来源**：批次 6 探针 `/tmp/b6probe/typeof.old8`。
+  - **现象**：`try { x <- 1 / 0 } catch (e) { typeof(e) }` 在 `-f`/`-vm` 为 `ZeroDivisionError`，`-il` 为 `ExceptionWrapper`。
+  - **影响**：`NestedException_BubbleUp_OuterCatchesInner` 依赖 `typeof(e1) == "ZeroDivisionError"` 的解释器形态，保留在 `InterpreterExceptionBindingTests`。
+  - **待办**：统一 `typeof` 对错误值的类型名映射（IL 不应泄漏 `ExceptionWrapper`）。

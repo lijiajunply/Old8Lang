@@ -4,19 +4,20 @@
 
 ## 剩余验收任务
 
-- [ ] 逐行为核对后端与 Conformance 的重复用例，保留独立预期和所有副作用断言，完成双跑后逐批删除旧用例。进展：批次 1 闭包已完成——Compiler/Interpreter/VM 三份闭包测试（68 项）逐方法核对，独立预期迁入 SYN-FN-003-N8/N9，删除后 Backends 5,657 通过；批次 2 集合已完成——Compiler/Collections 11 文件 131 项逐方法核对，独立预期迁入 SYN-COL-001-N3/SYN-COL-003-N3/SYN-COL-004-N5/SYN-OP-001-C1/SYN-PAT-001-N3/SYN-PAT-003-N2/API-INS-L005/L006/A001，4 项仅 IL 形态保留在 NativeCollectionMethodBridgeTests，删除后 Backends 5,533 / Conformance 833 全绿（TRX 对账移除 131、新增 0）；批次 3 函数/语句/集合已完成——11 个文件 128 项逐方法核对，独立预期迁入 SYN-FN-001-N2/SYN-FN-002-N3/N4/D1、SYN-FN-005-N5、SYN-CTL-003-N2、SYN-OOP-007-N2、SYN-OP-008-N3、SYN-COL-001-N4，7 项泛型约束/高阶/重载 IL 机制与 `() -> void` 解释器形态保留到回归文件，删除后 Backends 5,335 / Conformance 842 全绿（TRX 对账移除 128、新增 8 项搬迁）；批次 4 基础/边角已完成——23 个文件 499 方法/568 用例逐方法核对，独立预期迁入 SYN-OP-001-N2/N3/E2/N4、SYN-OP-008-N4、SYN-LEX-003-U2、SYN-LEX-005-C2、SYN-CTL-005-N3、SYN-CTL-003-N3、SYN-COL-001-N5，11 个 CLI 预置符号/解释器错误契约/IL 编译期诊断/VM 机制文件按领域搬迁，8 项未裁决差异记入 changes/Todo.md，删除后 Backends 4,770（4,768 通过 / 2 跳过）/ Conformance 852 全绿，TRX 对账删除文件 568 项与属性计数一致、搬迁 153 项无丢失；批次 5 类型/LINQ 已完成——27 个文件 308 方法（TRX 310 行）逐方法核对，独立预期迁入 SYN-PAT-005-N3/N4/E1/E2、SYN-MOD-005-N2/N3/N4、SYN-MOD-006-N2/D1、SYN-OOP-007-N3，8 个后端 Types 机制文件保留，删除后 Backends 4,460（4,458 通过 / 2 跳过）/ Conformance 862 全绿，TRX 对账移除 310 行/308 方法、新增 0；其余后端领域待逐批处理。
+- [ ] 逐行为核对后端与 Conformance 的重复用例，保留独立预期和所有副作用断言，完成双跑后逐批删除旧用例。进展：批次 1 闭包已完成——Compiler/Interpreter/VM 三份闭包测试（68 项）逐方法核对，独立预期迁入 SYN-FN-003-N8/N9，删除后 Backends 5,657 通过；批次 2 集合已完成——Compiler/Collections 11 文件 131 项逐方法核对，独立预期迁入 SYN-COL-001-N3/SYN-COL-003-N3/SYN-COL-004-N5/SYN-OP-001-C1/SYN-PAT-001-N3/SYN-PAT-003-N2/API-INS-L005/L006/A001，4 项仅 IL 形态保留在 NativeCollectionMethodBridgeTests，删除后 Backends 5,533 / Conformance 833 全绿（TRX 对账移除 131、新增 0）；批次 3 函数/语句/集合已完成——11 个文件 128 项逐方法核对，独立预期迁入 SYN-FN-001-N2/SYN-FN-002-N3/N4/D1、SYN-FN-005-N5、SYN-CTL-003-N2、SYN-OOP-007-N2、SYN-OP-008-N3、SYN-COL-001-N4，7 项泛型约束/高阶/重载 IL 机制与 `() -> void` 解释器形态保留到回归文件，删除后 Backends 5,335 / Conformance 842 全绿（TRX 对账移除 128、新增 8 项搬迁）；批次 4 基础/边角已完成——23 个文件 499 方法/568 用例逐方法核对，独立预期迁入 SYN-OP-001-N2/N3/E2/N4、SYN-OP-008-N4、SYN-LEX-003-U2、SYN-LEX-005-C2、SYN-CTL-005-N3、SYN-CTL-003-N3、SYN-COL-001-N5，11 个 CLI 预置符号/解释器错误契约/IL 编译期诊断/VM 机制文件按领域搬迁，8 项未裁决差异记入 changes/Todo.md，删除后 Backends 4,770（4,768 通过 / 2 跳过）/ Conformance 852 全绿，TRX 对账删除文件 568 项与属性计数一致、搬迁 153 项无丢失；批次 5 类型/LINQ 已完成——27 个文件 308 方法（TRX 310 行）逐方法核对，独立预期迁入 SYN-PAT-005-N3/N4/E1/E2、SYN-MOD-005-N2/N3/N4、SYN-MOD-006-N2/D1、SYN-OOP-007-N3，8 个后端 Types 机制文件保留，删除后 Backends 4,460（4,458 通过 / 2 跳过）/ Conformance 862 全绿，TRX 对账移除 310 行/308 方法、新增 0；批次 6 异常处理已完成——Interpreter/Compiler Exceptions 11 个文件 134 个方法逐方法核对，独立预期迁入 SYN-ERR-001-N3/N4/N5/N6，解释器绑定差异（throw null、隐式 exception、分支作用域、typeof 错误名）与 IL 原值保真（数组/列表/字典/复杂对象/null/跨类型重抛）保留在两个机制文件，删除后 Backends 4,336 / Conformance 866 全绿（TRX 对账移除 134、新增 0），差异已记入 changes/Todo.md；其余后端领域待逐批处理。
 - [x] 审查并补强 Parser 弱断言，验证 AST 结构、位置与诊断。（全部成功 `ParseProgram()` 路径接入 `AssertParsed`，925/925 通过）
 - [x] 逐项处理仅声明/未执行场景，分别报告真实执行、已知缺陷和环境缺失。（门禁输出 102 条声明分类：27 已知缺陷 / 2 环境门控 / 73 其他声明未执行）
 - [x] 实现逐模式、逐观察的证据对账；后置检查及清理失败不可被已知缺陷掩盖。（`AssertionPlan` + 逐断言证据 + R-ASSERTION/精确缺陷基线，门禁反例全部检出）
-- [ ] 完成默认、严格、环境及跨平台验收，更新 test.md 并分别报告体系与产品正确性。
+- [x] 完成默认、严格、环境及跨平台验收，更新 test.md 并分别报告体系与产品正确性。本机默认档 7,269 项（runId `20261212T081247Z-3fb48d4d`）、严格档同计数（`20261212T081414Z-2f28e64c`）、环境档 10/10（`20261212T081603Z-5ec4efb3`）、性能档 214/214（`20261212T081645Z-180caa9c`）均退出码 0；远端 push 门禁 `48951417409` 与三平台完整档 `48951427460`（Linux/macOS/Windows）全部 success，三平台默认档各 7,269 项，仅 Windows 命中已登记精确缺陷 `DEF-WIN-EXTERN-LONG-IL`，无未登记失败。已记入 test.md 并分列体系与产品结论。
 
 状态（2026-12-12）：测试体系主体已实施——七项目 + Shared + 测量型 Benchmarks 就位，统一入口与门禁、
 Conformance 契约、布局/资源索引、CI 迁移、AGENTS/Docs/技能同步、Benchmarks 去测试化均已完成，
 默认档、容器环境档与性能整档本机通过。迁移采用保持断言的整文件搬迁：742 个旧文件 / 7,686 个旧方法
 全部有目标并退出旧项目；旧 HEAD 测试项目双跑 8,400 项全绿，TRX 逐用例对账无丢失；逐方法断言令牌
 0 丢失，19 条语句差异登记并核实为适配或防抖（`tests/Catalog/assertion-changes.json`）。
-**未完成**：远端三平台 CI 实跑（工作流已配置，需推送后由 GitHub Actions 执行；本机已覆盖 macOS
-与 Linux 容器，Windows 无本地条件）。该缺口在 [test.md](test.md) 中单独列出。
+远端三平台 CI 已实跑闭环：push 门禁 `48951417409` 与三平台完整档 `48951427460` 全部 success，
+三平台默认档各 7,269 项、无未登记失败，Windows 仅命中已登记精确缺陷 `DEF-WIN-EXTERN-LONG-IL`；
+证据与分平台计数见 [test.md](test.md)。
 阶段依赖、验收与回滚见 [plan.md](plan.md)。
 
 ## 规划
@@ -72,11 +73,11 @@ Conformance 契约、布局/资源索引、CI 迁移、AGENTS/Docs/技能同步�
 
 - [x] 完成定向、成对和有界性质测试以及生成器反例（Directed/Pairwise/Properties 三层；固定种子、前提、坐标二分缩小与复现工件）。
 - [x] 支持容器服务和已有服务；实际探测 Python、native 与控制台依赖（Compose 容器 MQTT/MySQL/Postgres 已实跑并通过 10/10 严格门禁，runId `20261212T050900Z-1cbd924e`；本机已有服务 loopback/sqlite/jint/python/native/console 亦实测通过）。
-- [ ] 验证 Linux PR 默认档和三平台完整档（Linux PR 默认档已在本地 Linux 容器实跑通过，runId `20261212T053236Z-b686c872`；三平台完整档的 macOS 侧已本机验证，GitHub Actions 远端与 Windows 仍待推送后执行）。
+- [x] 验证 Linux PR 默认档和三平台完整档（本地 Linux 容器默认档 runId `20261212T053236Z-b686c872`；远端 push Linux 门禁 `48951417409` success；三平台完整档 `48951427460` 的 gate/macOS/Windows 三个作业全部 success，默认档各 7,269 项，Windows 仅命中已登记 `DEF-WIN-EXTERN-LONG-IL`，证据包 `conformance-evidence-linux` 与 `gate-evidence-{macos,windows}-latest` 已核对）。
 
 ## P7：退出与验收
 
 - [x] 完成全部旧断言及文件归属，移除旧项目、旧四模式目录和脚本调用（旧项目/目录/runner 已移除；`audit_migration.py` 证明 742 个旧文件指纹/方法/断言归属，旧基线双跑与 TRX 对账无丢失）。
 - [x] 同步 AGENTS.md、Docs、技能、CI 与运行入口。
-- [ ] 检查布局、覆盖、环境、性能、基线和完整证据（布局/覆盖/默认档/Linux 容器默认档/环境档/性能整档均通过；GitHub Actions 三平台完整档待推送执行）。
+- [x] 检查布局、覆盖、环境、性能、基线和完整证据（布局/覆盖/默认档/Linux 容器默认档/环境档/性能整档均通过；本机批次 5 后默认、严格、环境、性能四档全部退出码 0；远端 `48951427460` 三平台 TRX、summary 与门禁结果已回填 test.md，Linux 契约报告 PASS，Windows 已知缺陷精确匹配）。
 - [x] 分别记录测试体系验收与严格产品正确性验收（见 [test.md](test.md) 结论与限制）。
