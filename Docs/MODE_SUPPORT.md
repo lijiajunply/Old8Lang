@@ -93,6 +93,12 @@
 - **全局函数实参与锁定变量成员（2026-12-13）**：`ToObj` 非字符串实参三模式统一 `TYPE_ERROR`（VM 此前静默返回 null）；`Len` / `GetType` 的非法实参三模式统一 `INVALID_OPERATION_ERROR`；对锁定变量调用未知成员时三模式都转发到被锁定的值。
 - **短解构原子性（2026-12-13）**：定长数组/元组解构元素不足时三模式统一在执行期抛 `INVALID_OPERATION_ERROR`，且不改任何已有目标；IL 由编译期拒绝改为执行期校验。
 
+### 2026-12-13（Todo 分阶段治理第十七批：异常绑定、错误对象、枚举与 IL 语句/OOP）
+
+- **catch 绑定与错误对象（2026-12-13）**：`throw` 保留原值（`throw null` 的 `e == null`、抛出集合的索引与 `ToStr()` 三模式一致）；裸 `catch` 提供隐式 `exception`；语言错误对象的 `Message` 为裸消息、`ErrorCode` 为码、`ToStr()`/`PrintLine` 输出裸消息、`typeof` 为语言错误类型名（IL 不再泄漏 `ExceptionWrapper`/宿主消息）。抛出字符串的 `.Message` 三模式统一 `ATTRIBUTE_ERROR`。
+- **枚举语义（2026-12-13）**：成员值常量表达式三模式求值；`as string` 取成员名、`ToStr()` 保持数值；IL `switch` 枚举标签命中；缺失成员统一 `NAME_ERROR`；跨枚举 `==` 为 false、排序抛 `INVALID_OPERATION_ERROR`（IL 编译期）。同一枚举与整数仍按数值比较。
+- **IL 语句与 OOP 缺口（2026-12-13）**：`for a, b in pairs` 解构、`() -> void {}` lambda、`spawn(c.work)` 绑定方法入口三模式可用；仅声明的接口方法不进入成员表，调用缺失实现统一 `METHOD_NOT_FOUND_ERROR`；泛型显式实参与类型参数不匹配在 IL 编译期报 `TYPE_ERROR`（不再产出无效 IL）。
+
 ### 2026-12-08（Todo 确定性缺口修复：G1–G8）
 
 - **可空物理表示与全局作用域（G1/T01/T02/T05）**：IL 的 `int?`/`double?`/`bool?` 形参、返回值、局部与全局统一用 `object` 槽承载 null 与装箱值；null 起步的全局在赋值前后读取一致；同名的函数局部/形参不再污染顶层全局槽与字段类型。三模式结果一致，证据见 `changes/2026-12-07-Todo确定性缺口修复方案/test.md` §8。
@@ -305,7 +311,7 @@
 |------|--------|-----|--------|------|
 | 块语句 / 变量声明 / 类型注解 | ✅ | ✅ | ✅ | `{ }`、`<-`、`:type` |
 | `if`-`elif`-`else` | ✅ | ✅ | ✅ | 条件必须为 `bool`：非布尔值不做隐式真值转换，三模式统一报 `TYPE_ERROR`（2026-12-12） |
-| `for` / `while` / `for-in` | ✅ | ✅ | ✅ | 范围写法是 `for i in [0~10]`；解释器对 `for i in [范围字面量]` 走计数循环快路径（2026-12-08，端点/步长/包含语义与物化路径共用同一校验公式，空范围、字符范围、溢出上限行为一致） |
+| `for` / `while` / `for-in` | ✅ | ✅ | ✅ | 范围写法是 `for i in [0~10]`；解释器对 `for i in [范围字面量]` 走计数循环快路径（2026-12-08，端点/步长/包含语义与物化路径共用同一校验公式，空范围、字符范围、溢出上限行为一致）；`for a, b in pairs` 逐元素解构三模式可用（IL 于 2026-12-13 补齐） |
 | `switch-case` | ✅ | ✅ | ✅ | `case [1~3]` 范围字面量三模式均按「值在范围内」匹配（VM 于 2026-12-12 修复） |
 | `break` / `continue` / `return` | ✅ | ✅ | ✅ | `break`/`continue` 在循环外（含函数体内但无外层循环）由解析期统一报 `SYNTAX_ERROR`（2026-12-12，三模式一致） |
 | `using` 语句 | ✅ | ✅ | ✅ | |
@@ -324,12 +330,12 @@
 | 基本函数声明 | ✅ | ✅ | ✅ | `func name() { }`；`function` 不是关键字 |
 | 参数 / 默认参数 / 可变参数 | ✅ | ✅ | ✅ | 形参名重复、`params` 非末位/非数组类型/带默认值在解析期报 `SYNTAX_ERROR`（2026-12-12，三模式一致）；实参数量不匹配三模式均报 `ARGUMENT_ERROR`，IL 为编译期（见 §已知限制）。 |
 | 返回类型注解 | ✅ | ✅ | ✅ | IL 模式必需 |
-| Lambda 表达式 | ✅ | ✅ | ✅ | |
+| Lambda 表达式 | ✅ | ✅ | ✅ | 参数类型注解要求见 §已知限制；返回注解可写 `void`（`() -> void {}`，2026-12-13 三模式一致） |
 | 高阶函数 | ✅ | ✅ | ✅ | |
 | 闭包（只读捕获） | ✅ | ✅ | ✅ | 嵌套具名函数与 lambda 一样捕获定义时的外层作用域（解释器 2026-12-13 补齐；IL 的递归嵌套具名函数自 2026-12-13 第十五批起同样可捕获），逃逸后读外层局部变量三模式一致 |
 | 具名函数 / lambda / 类方法访问顶层变量 | ✅ | ✅ | ✅ | IL 模式自 2026-11-11 起把被函数引用的顶层变量放入运行期全局槽位；同名参数、局部变量和字段仍遮蔽它。异步函数自 2026-11-22 起通过 `AsyncLocal` 上下文读写同一份槽位 |
 | **闭包写回外层局部变量** | ✅ | ✅ | ✅ | 虚拟机自 2026-10-09 起由共享单元（`UpValueCell`）支持；解释器自 2026-10-24 起在“外层帧仍存活”时直接在外层帧上执行闭包，自 2026-12-07 起函数返回后与惰性推导式共享同一捕获帧，写回对后续消费可见；IL 自 2026-11-11~28 起支持局部变量读写、形参捕获、嵌套闭包隔离、循环每轮快照与函数类型参数再捕获；IL（含内存 IL 同函数多闭包新增变量与持久化 DLL 标量/用户类字段捕获）自 2026-12-06 起写回后外层直接读取均可见 |
-| 泛型函数 | ✅ | ✅ | ✅ | 三模式均支持省略类型参数、按实参静态类型推断（`second(1, 2.5)` → `double`）；VM 的推断来源是字面量、带类型注解的变量/形参/全局变量、函数声明的返回注解（含前向引用）与嵌套泛型调用，二元运算等实参无法确定时明确要求显式类型参数（2026-11-28 补齐） |
+| 泛型函数 | ✅ | ✅ | ✅ | 三模式均支持省略类型参数、按实参静态类型推断（`second(1, 2.5)` → `double`）；VM 的推断来源是字面量、带类型注解的变量/形参/全局变量、函数声明的返回注解（含前向引用）与嵌套泛型调用，二元运算等实参无法确定时明确要求显式类型参数（2026-11-28 补齐）；显式类型实参与形参不匹配三模式 `TYPE_ERROR`（IL 在编译期，2026-12-13） |
 | 泛型约束 | ✅ | ✅ | ✅ | 三模式均支持 `where` / `new()` / `class` / `struct` / 接口 / 交叉类型参数约束及泛型扩展方法约束（2026-11-28 补齐） |
 | 函数装饰器 | ✅ | ✅ | ✅ | 三模式均支持普通函数与异步函数装饰器（含参数化、堆叠、改变返回类型及读写顶层变量，2026-11-23~28 补齐） |
 | 访问修饰符 | ✅ | ✅ | ✅ | `public` / `private` / `static` |
@@ -342,11 +348,11 @@
 | 构造函数 (`init`) | ✅ | ✅ | ✅ | |
 | 访问修饰符 | ✅ | ✅ | ✅ | |
 | 类继承 (`extends`) | ✅ | ✅ | ✅ | |
-| 接口 / 接口实现 | ✅ | ✅ | ✅ | IL 自 2026-11-15 起通过 `MergeMixinMembers` 合并接口默认方法实现，类自身实现优先 |
+| 接口 / 接口实现 | ✅ | ✅ | ✅ | IL 自 2026-11-15 起通过 `MergeMixinMembers` 合并接口默认方法实现，类自身实现优先；仅声明无方法体的接口方法不进入实现类成员表，调用缺失实现三模式 `METHOD_NOT_FOUND_ERROR`（IL 编译期，2026-12-13） |
 | Mixin (`mixin` / `with`) | ✅ | ✅ | ✅ | 三模式均递归合并 mixin（含父 mixin）的字段与方法，且每实例字段初值独立 |
-| 泛型类 | ✅ | ✅ | ✅ | 三模式支持显式写 `Box<int>()`（含可空 `T?` 与静态成员）与省略类型参数、按构造函数实参推断（`Box(123)`）；VM 的省略推断要求实参带静态类型信息（来源同「泛型函数」行）且不支持命名参数；**`new` 关键字不存在** |
+| 泛型类 | ✅ | ✅ | ✅ | 三模式支持显式写 `Box<int>()`（含可空 `T?` 与静态成员）与省略类型参数、按构造函数实参推断（`Box(123)`）；VM 的省略推断要求实参带静态类型信息（来源同「泛型函数」行）且不支持命名参数；显式类型实参与构造实参不匹配三模式 `TYPE_ERROR`（IL 在编译期，2026-12-13）；**`new` 关键字不存在** |
 | `this` / `super` | ✅ | ✅ | ✅ | |
-| 枚举 | ✅ | ✅ | ✅ | 含显式值、混合值、成员访问 |
+| 枚举 | ✅ | ✅ | ✅ | 含显式值、混合值、成员访问；成员值常量表达式三模式求值；`as string` 取成员名、`ToStr()` 为数值；`switch` 枚举标签、缺失成员 `NAME_ERROR`、跨枚举 `==` false / 排序 `INVALID_OPERATION_ERROR` 三模式一致（2026-12-13；IL 的缺失成员与排序在编译期） |
 
 ### 8. 异步编程
 
@@ -372,7 +378,7 @@
 | `CancellationTokenSource`（函数形式） | ✅ | ✅ | ✅ | 4 个函数 |
 | `TaskCompletionSource`（类形式） | ✅ | ✅ | ✅ | 三模式均支持构造、`Task` 属性及 6 个实例方法（`SetResult` / `SetException` / `SetCanceled` / `TrySet*`） |
 | `CancellationTokenSource`（类形式） | ✅ | ✅ | ✅ | 三模式均支持 `CancellationTokenSource()` / `(timeout)` 及 `Token` / `IsCancellationRequested` / `Cancel` / `CancelAfter` / `Dispose` |
-| `spawn` | ✅ | ✅ | ✅ | **只创建线程，必须再调用 `Start()` 才会执行**，之后 `Join()` 等待并取回返回值；三种模式一致 |
+| `spawn` | ✅ | ✅ | ✅ | **只创建线程，必须再调用 `Start()` 才会执行**，之后 `Join()` 等待并取回返回值；三种模式一致；对象绑定方法可作入口（`spawn(c.work)`，2026-12-13 IL/VM 补齐；IL 下绑定方法带额外实参暂不支持，见 `changes/Todo.md`） |
 | `Lock(value)` 锁定包装器 | ✅ | ✅ | ✅ | 七个成员 `Value` / `Get` / `Set` / `Update` / `Increment` / `Decrement` / `Add` 三模式一致（IL/VM 的 `Update` / `Increment` / `Decrement` 自 2026-12-08 起补齐）；非 `int` 值上增减、`Update` 传非函数抛可捕获的 `TypeError`，锁在异常后保持可用；未知成员：解释器转发内部值，IL 在编译期拒绝（含错误的实参数量），VM 运行期抛 `MethodNotFoundError` |
 | `Sleep` / `GetCurrentThreadId` / `GetProcessorCount` | ✅ | ✅ | ✅ | 全局函数形式，无需 `Thread.` 前缀 |
 | Thread API（静态类） | ✅ | ✅ | ✅ | 三种模式均支持 `Thread.Sleep`、`Thread.CurrentThread`（属性及无参调用）、`Lock` 共享锁变量及 `spawn` 全局上下文同步 |
@@ -383,8 +389,8 @@
 | 特性 | 解释器 | IL | 虚拟机 | 备注 |
 |------|--------|-----|--------|------|
 | `try-catch-finally` | ✅ | ✅ | ✅ | `finally` 内允许 `return`/`break`/`continue`：正常完成时生效；异常展开期间只结束 finally 体，原异常优先。优先级为异常 > return > break/continue。IL 自 2026-12-08 起支持；生成器/异步状态机 `finally` 内 `return` 仍在 IL 编译期报错（见第 8 节） |
-| `throw` | ✅ | ✅ | ✅ | |
-| 异常类型捕获 / 变量绑定 / 嵌套异常 | ✅ | ✅ | ✅ | |
+| `throw` | ✅ | ✅ | ✅ | 默认绑定抛出原值（`null`、集合、字符串等）；语言错误对象 `Message` 为裸消息、`ErrorCode` 为码、`ToStr()`/`PrintLine` 输出裸消息（2026-12-13 三模式统一） |
+| 异常类型捕获 / 变量绑定 / 嵌套异常 | ✅ | ⚠️ | ⚠️ | 命名 catch、裸 `catch`（隐式 `exception`）与嵌套异常三模式一致；`catch (ZeroDivisionError e)` 形式仅解释器按类型匹配，IL/VM 原样抛出（见 §已知限制，`changes/Todo.md` 批次 17） |
 
 ### 11. 模块系统
 
@@ -442,7 +448,7 @@
 | 特性 | 解释器 | IL | 虚拟机 | 备注 |
 |------|--------|-----|--------|------|
 | LINQ 查询 | ✅ | ✅ | ✅ | |
-| 断言 API（`Assert`） | ✅ | ✅ | ✅ | 24 个静态方法（`Assert.Equal` 等）三模式可用，失败均可被 `try/catch` 捕获；解释器/虚拟机的捕获值为 `AssertionError`，IL 为 `ExceptionWrapper`（内部 `AssertionError`）。全局 `Assert(actual, expected)` 在三种模式下都执行检查，失败抛 `AssertionError`，通过返回 `true`。 |
+| 断言 API（`Assert`） | ✅ | ✅ | ✅ | 24 个静态方法（`Assert.Equal` 等）三模式可用，失败均可被 `try/catch` 捕获；捕获值三模式均为 `AssertionError`（IL 自 2026-12-13 起绑定语言错误对象，`Message`/`ErrorCode`/`typeof` 与解释器/VM 一致）。全局 `Assert(actual, expected)` 在三种模式下都执行检查，失败抛 `AssertionError`，通过返回 `true`。 |
 | 字节码序列化 | ❌ | ❌ | ✅ | `BytecodeFile` / `ConstantPool`；`-compile` 产出、`-execute` 载入，有 CLI 与测试覆盖 |
 | 调试器 | ✅ | ❌ | ✅ | 解释器侧提供 `debug-start <文件>` 交互调试；虚拟机侧自 2026-11-27 起提供 `Old8Lang.App --dap`（`VmDapServer`）标准 DAP 调试与 VS Code 集成 |
 | 性能分析器 | ✅ | ✅ | ✅ | 解释器侧 `ProfilerManager`（`profile start/stop`）；IL 用 `-il --perf`（`IlFunctionProfiler`，含函数耗时与分配）；VM 用 `-vm --profile` / `--perf`（`VMProfiler`） |
@@ -633,6 +639,8 @@
     变量选择性别名导入（`import { value as alias }`）可用；`extern "js:..."` 剥离前缀并按源文件目录
     解析脚本（脚本缺失抛语言错误，IL 仍按契约拒绝 JS extern）；`dict` / `dictionary` 注解的空
     `{}` 按空字典构造。
+23. **类型化 catch 仅解释器匹配（2026-12-13 复核）**：`catch (ZeroDivisionError e)` 在解释器按错误类型匹配；
+    IL/VM 不按类型过滤，异常原样抛出。命名 catch 与裸 catch 不受影响，见 `changes/Todo.md` 批次 17。
 
 ---
 

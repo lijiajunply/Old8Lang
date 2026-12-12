@@ -1324,3 +1324,62 @@ run `20261212T173804Z-9b73dff2`，结果见 `tests/artifacts/20261212T173804Z-9b
 Parser 955、Conformance 995、Runtime 102、Backends 1902（2 skipped）、Libraries 109、
 LanguageServer 556、Integration 148，`failures`/`knownFailures`/`knownDefectRecovered`/`infrastructureErrors` 均为空，进程退出码 0。
 （`Runtime` 条目 `exitCode: 1` 但 `failed: 0`，与批次 15 门禁记录形态一致，未影响 gate 判定。）
+
+### 8.40 第十七批：异常绑定、错误对象表面、枚举语义与 IL 语句/OOP 缺口（2026-12-13）
+
+四代理并行（exceptions / error-surface / enums / il-oop），主线逐项移植后复跑契约（探针 `/tmp/b17/`，脚本 `/tmp/run_b17.sh`）。
+
+```text
+ex1_null         named-null:true / bare:x                  三模式一致
+ex2_list         arr-tostr:[1, 2, 3] arr-index:1
+                 dict-tostr:{"a": 1} dict-key:1             三模式一致
+ex3_rethrow      rethrow:outer:inner                       三模式一致
+ex4_typeof       typeof:ZeroDivisionError                  三模式一致
+ex5_msg          msg=除零错误 code=ZERO_DIVISION_ERROR     三模式一致（IL 不再泄漏宿主英文消息）
+                 第 2 行 throw "boom" 的 e.Message：三模式均 ATTRIBUTE_ERROR
+ex6_strmsg       type=String
+                 smsg-err:类型 'String' 没有属性 'Message'  IL/VM 一致；-f 消息里仍是 StringLangValue（见遗留）
+errval           bare-id:ZERO_DIVISION_ERROR bare-print:除零错误 print:除零错误
+                 str:除零错误 strtype:String val:boom       三模式一致（错误值 ToStr 为裸消息）
+en1_str          name=Green num=20 int=20                  三模式一致（as string 取成员名，ToStr 仍数值）
+en2_missing      missing:名称 'Color.Yellow' 未定义          -f/-vm 运行期 NAME_ERROR；IL 编译期 NAME_ERROR
+en3_cross        eq=false lt-err:不能比较不同枚举类型 'First' 和 'Second'
+                                                           -f/-vm 运行期；IL 编译期拒绝（stage 差异）
+en4_const        rw=3,all=7                                三模式一致（枚举成员常量表达式求值）
+d_iloop         total:21                                   三模式一致
+d_voidlambda    lambda-ok                                  三模式一致
+d_spawn         spawn:Thread(Id: 4) / Thread#1             三模式均成功（线程显示为既有差异）
+iface_missing   err:METHOD_NOT_FOUND_ERROR:类 'Broken' 中未找到方法 'work'
+                                                           -f/-vm 运行期；IL 编译期
+iface_default   default                                    三模式一致
+generic_mismatch  err:TYPE_ERROR:类型不匹配: 期望 int，但得到 string。参数 'x' 类型不匹配
+generic_mismatch2 ... 期望 int，但得到 array。参数 'x' 类型不匹配   （容器名与解释器一致）
+                                                           -f/-vm 运行期；IL 编译期
+il1_destructure total=14                                   三模式一致
+```
+
+阶段差异（刻意保留）：IL 对「枚举缺失成员 / 跨枚举排序 / 接口缺失实现 / 泛型实参不匹配」在编译期报错，解释器与 VM 在运行期；错误码与消息文本三模式一致。
+
+探针外发现的既有差异（已记 `changes/Todo.md`，本批不修）：
+- `catch (ZeroDivisionError e)` 类型化 catch 仅解释器可用，IL/VM 不捕获（`ex7_extra`：`-f` `typed:ZERO_DIVISION_ERROR`，IL/VM 原样抛出）。
+- 普通缺失方法 `c.missing()`：`-f` 报 `ATTRIBUTE_ERROR`，IL/VM 报 `METHOD_NOT_FOUND_ERROR`（`il_missing_call`）。
+- 显式泛型类型实参 `<list>`：三模式分别以不同错误失败（`generic_ok`），既有解析/类型系统限制。
+- `spawn(obj.method, args...)` 带额外实参时 IL 不支持（`spawn_args`：`-f`/`-vm` 得 15，IL 编译期 `类型 C 没有属性 work`）；无额外实参的 `spawn(c.work)` 三模式可用。
+
+测试：
+
+```text
+dotnet build apps/Old8Lang.App -c Release          -> 0 错误 / 0 警告
+dotnet test tests/Old8Lang.Tests.Parser -c Release        -> 955 passed / 0 failed
+dotnet test tests/Old8Lang.Tests.Backends -c Release      -> 1916 passed / 2 skipped / 0 failed
+dotnet test tests/Old8Lang.Tests.Conformance -c Release   -> 995 passed / 0 failed
+O8_CONFORMANCE_STRICT=1 dotnet test tests/Old8Lang.Tests.Conformance -c Release
+  -> 991 passed / 4 failed：TASK002-N1/TASK004-N1/THREAD001-N1/VECTOR-STATIC-N1，
+     均为 known-defects.json 已登记项，无 UNEXPECTED_PASS
+python3 tests/Tools/update_scenario_catalog.py            -> uncoveredScenarios=0
+```
+
+PR 门禁（`python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr`）：退出码 0，
+七个项目全部 Completed，`knownFailures` / `knownDefectRecovered` / `infrastructureErrors` 均为空。
+可见汇总：Libraries 109/109、LanguageServer 556/556、Integration 148/148（其余项目同样 exitCode 0，
+脚本仅在输出尾部保留了最后三个项目的明细），无失败、无恢复的已知缺陷。

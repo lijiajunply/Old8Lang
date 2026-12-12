@@ -36,6 +36,19 @@ public static class IlValueBridge
     /// </summary>
     public static LangValueType Wrap(object? value) => WrapCore(value, visited: null);
 
+    /// <summary>
+    /// 动态相等比较：CLR 枚举按底层 int32 参与比较，与解释器 EnumLangValue.Equal 一致。
+    /// </summary>
+    /// <remarks>
+    /// 枚举值放进 object 槽位后会以装箱枚举保存，<c>object.Equals(enum(1), 1)</c>
+    /// 是 false；解释器/虚拟机则按数值判等。
+    /// </remarks>
+    public static bool EqualsForDynamic(object? left, object? right) =>
+        object.Equals(NormalizeEnum(left), NormalizeEnum(right));
+
+    private static object? NormalizeEnum(object? value) =>
+        value is System.Enum enumValue ? Convert.ToInt32(enumValue) : value;
+
     private static LangValueType WrapCore(object? value, Dictionary<object, LangValueType>? visited)
     {
         switch (value)
@@ -44,6 +57,9 @@ public static class IlValueBridge
                 return new NullLangValue();
             case LangValueType langValue:
                 return langValue;
+            // IL 模式枚举按 int32 承载但保留枚举类型；桥接到语言层时统一当 Int。
+            case System.Enum enumValue:
+                return new IntLangValue(Convert.ToInt32(enumValue));
             case bool boolValue:
                 return new BoolLangValue(boolValue);
             case int intValue:

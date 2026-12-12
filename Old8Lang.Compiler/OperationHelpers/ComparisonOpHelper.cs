@@ -171,6 +171,7 @@ internal static class ComparisonOpHelper
         var gtLeftType = left?.Accept(new TypeInferenceVisitor(local));
         var gtRightType = right?.Accept(new TypeInferenceVisitor(local));
         RejectBooleanOrderingOperands(left, right, gtLeftType, gtRightType);
+        RejectDistinctEnumOrdering(left, right, gtLeftType, gtRightType);
         if ((gtLeftType == typeof(object) && gtRightType == typeof(object)) ||
             IsObjectVsNumericComparison(gtLeftType, gtRightType))
         {
@@ -259,6 +260,7 @@ internal static class ComparisonOpHelper
         var ltLeftType = left?.Accept(new TypeInferenceVisitor(local));
         var ltRightType = right?.Accept(new TypeInferenceVisitor(local));
         RejectBooleanOrderingOperands(left, right, ltLeftType, ltRightType);
+        RejectDistinctEnumOrdering(left, right, ltLeftType, ltRightType);
         if ((ltLeftType == typeof(object) && ltRightType == typeof(object)) ||
             IsObjectVsNumericComparison(ltLeftType, ltRightType))
         {
@@ -347,6 +349,14 @@ internal static class ComparisonOpHelper
         var leftOpType = left?.Accept(new TypeInferenceVisitor(local));
         var rightOpType = right?.Accept(new TypeInferenceVisitor(local));
 
+        // 不同枚举类型之间恒不相等（与解释器/VM 的 EnumLangValue.Equal 一致）
+        if (AreDistinctEnums(leftOpType, rightOpType))
+        {
+            EmitDiscardedOperands(left, right, ilGenerator, local);
+            ilGenerator.Emit(OpCodes.Ldc_I4_0);
+            return typeof(bool);
+        }
+
         // 检查是否是 LangObject（IL 模式的自定义类）运算符重载
         if (leftOpType != null && typeof(LangObject).IsAssignableFrom(leftOpType))
         {
@@ -402,8 +412,8 @@ internal static class ComparisonOpHelper
             // 按位置装箱：值类型操作数必须各自装箱
             EmitBoxedOperands(left, right, leftOpType, rightOpType, ilGenerator, local);
 
-            // 使用 object.Equals 方法进行比较
-            var equalsMethod = typeof(object).GetMethod("Equals", [typeof(object), typeof(object)])!;
+            // 走运行期动态相等：装箱枚举按 int32 比较，而不是 object.Equals 的枚举身份比较。
+            var equalsMethod = typeof(IlValueBridge).GetMethod(nameof(IlValueBridge.EqualsForDynamic))!;
             ilGenerator.Emit(OpCodes.Call, equalsMethod);
         }
         else
@@ -429,6 +439,14 @@ internal static class ComparisonOpHelper
     {
         var leftOpType = left?.Accept(new TypeInferenceVisitor(local));
         var rightOpType = right?.Accept(new TypeInferenceVisitor(local));
+
+        // 不同枚举类型之间恒不相等（!= 恒为 true），与解释器/VM 一致
+        if (AreDistinctEnums(leftOpType, rightOpType))
+        {
+            EmitDiscardedOperands(left, right, ilGenerator, local);
+            ilGenerator.Emit(OpCodes.Ldc_I4_1);
+            return typeof(bool);
+        }
 
         if (leftOpType != null && typeof(LangObject).IsAssignableFrom(leftOpType))
         {
@@ -465,11 +483,11 @@ internal static class ComparisonOpHelper
             var equalsMethod = typeof(string).GetMethod("Equals", [typeof(string), typeof(string)])!;
             ilGenerator.Emit(OpCodes.Call, equalsMethod);
         }
-        // 任一侧静态类型为 object：运行期按值比较
+        // 任一侧静态类型为 object：运行期按值比较（装箱枚举按 int32 比较）
         else if (HasObjectOperand(leftOpType, rightOpType))
         {
             EmitBoxedOperands(left, right, leftOpType, rightOpType, ilGenerator, local);
-            var equalsMethod = typeof(object).GetMethod("Equals", [typeof(object), typeof(object)])!;
+            var equalsMethod = typeof(IlValueBridge).GetMethod(nameof(IlValueBridge.EqualsForDynamic))!;
             ilGenerator.Emit(OpCodes.Call, equalsMethod);
         }
         else
@@ -500,6 +518,7 @@ internal static class ComparisonOpHelper
         var rightType = right?.Accept(new TypeInferenceVisitor(local));
 
         RejectBooleanOrderingOperands(left, right, leftType, rightType);
+        RejectDistinctEnumOrdering(left, right, leftType, rightType);
         if ((leftType == typeof(object) && rightType == typeof(object)) ||
             IsObjectVsNumericComparison(leftType, rightType))
         {
@@ -590,6 +609,7 @@ internal static class ComparisonOpHelper
         var rightType = right?.Accept(new TypeInferenceVisitor(local));
 
         RejectBooleanOrderingOperands(left, right, leftType, rightType);
+        RejectDistinctEnumOrdering(left, right, leftType, rightType);
         if ((leftType == typeof(object) && rightType == typeof(object)) ||
             IsObjectVsNumericComparison(leftType, rightType))
         {
@@ -663,6 +683,44 @@ internal static class ComparisonOpHelper
         ilGenerator.Emit(OpCodes.Ldc_I4_1);
         ilGenerator.Emit(OpCodes.Xor);
         return typeof(bool);
+    }
+
+    /// <summary>
+    /// 两个操作数是否属于不同的枚举类型。
+    /// </summary>
+    /// <remarks>
+    /// IL 里枚举按 int32 承载，直接 ceq 会把 <c>First.A == Second.B</c>（值都为 1）判成 true。
+    /// 解释器与虚拟机对跨枚举相等恒为 false、大小比较抛 INVALID_OPERATION_ERROR。
+    /// </remarks>
+    private static bool AreDistinctEnums(Type? leftType, Type? rightType) =>
+        leftType is { IsEnum: true } && rightType is { IsEnum: true } && leftType != rightType;
+
+    /// <summary>
+    /// 求值并丢弃两个操作数（保留副作用），再压入比较结果用的常量。
+    /// </summary>
+    private static void EmitDiscardedOperands(
+        LangExpression? left, LangExpression? right, ILGenerator ilGenerator, LocalManager local)
+    {
+        left?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+        ilGenerator.Emit(OpCodes.Pop);
+        right?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+        ilGenerator.Emit(OpCodes.Pop);
+    }
+
+    /// <summary>
+    /// 跨枚举类型的大小比较直接报错，与解释器/虚拟机的 INVALID_OPERATION_ERROR 一致。
+    /// </summary>
+    private static void RejectDistinctEnumOrdering(
+        LangExpression? left, LangExpression? right, Type? leftType, Type? rightType)
+    {
+        if (!AreDistinctEnums(leftType, rightType))
+        {
+            return;
+        }
+
+        throw new InvalidOperationError(
+            left ?? right ?? throw new InvalidOperationException("跨枚举比较缺少操作数位置"),
+            $"不能比较不同枚举类型 '{leftType!.Name}' 和 '{rightType!.Name}'");
     }
 
     /// <summary>

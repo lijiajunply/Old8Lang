@@ -56,7 +56,11 @@ public partial class VirtualMachine
                         "double" => value == null
                             ? throw new InvalidCastException("Cannot cast null to double")
                             : Convert.ToDouble(rawValue),
-                        "string" => rawValue?.ToString() ?? "",
+                        // 枚举值 as string 取成员名（Green），与解释器一致；
+                        // ToStr()/显示仍走数值（见 EnumLangValue.TypeToString）。
+                        "string" => value is EnumLangValue enumStringValue
+                            ? enumStringValue.MemberName
+                            : rawValue?.ToString() ?? "",
                         "bool" => Convert.ToBoolean(rawValue),
                         "char" => Convert.ToChar(rawValue),
                         "list" => ConvertToList(value),

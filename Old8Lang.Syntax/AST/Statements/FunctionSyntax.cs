@@ -17,7 +17,8 @@ public sealed class FunctionSyntax(
     List<FunctionDecorator>? decorators,
     DocCommentInfo? docComment,
     bool isAsync,
-    SourcePosition position = default) : IOldLangTree
+    SourcePosition position = default,
+    bool isDeclarationOnly = false) : IOldLangTree
 {
     /// <summary>函数名与返回类型注解。</summary>
     public LangId? Id { get; } = id;
@@ -39,6 +40,11 @@ public sealed class FunctionSyntax(
 
     /// <summary>是否为 async 函数。</summary>
     public bool IsAsync { get; } = isAsync;
+
+    /// <summary>
+    /// 是否为接口中只有签名、没有实现体的方法声明（解析时用空函数体占位）。
+    /// </summary>
+    public bool IsDeclarationOnly { get; } = isDeclarationOnly;
 
     public SourcePosition Position { get; } = position;
 

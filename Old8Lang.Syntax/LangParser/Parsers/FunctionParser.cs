@@ -109,7 +109,8 @@ public class FunctionParser(
         
         // 检查是否在接口中，接口方法只有签名，没有实现体
         // 如果下一个token是右大括号，说明是接口方法，不需要解析函数体
-        if (CurrentToken.Type == LangTokenType.RightBrace)
+        var isDeclarationOnly = CurrentToken.Type == LangTokenType.RightBrace;
+        if (isDeclarationOnly)
         {
             // 接口方法，创建空的BlockStatement
             block = new BlockStatement(new List<IOldLangTree>());
@@ -138,7 +139,8 @@ public class FunctionParser(
             decorators,
             docComment,
             isAsync: false,
-            startPosition);
+            startPosition,
+            isDeclarationOnly: isDeclarationOnly);
 
         return new FuncInit(syntax, startPosition);
     }

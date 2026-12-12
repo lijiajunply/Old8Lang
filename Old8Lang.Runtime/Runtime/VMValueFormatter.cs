@@ -27,6 +27,20 @@ public static class VMValueFormatter
             return "null";
         }
 
+        // 被 catch 到的语言异常与解释器侧的 ErrorLangValue.ToDisplayString 一致：
+        // 只显示给使用者看的首行信息，不泄露 Old8Lang.Error.NameError: 之类的前缀与堆栈。
+        if (value is Old8Lang.Error.Old8Exception old8Exception)
+        {
+            return old8Exception.FriendlyMessage;
+        }
+
+        // 枚举与解释器/虚拟机内部的 EnumLangValue 一致按底层整数显示；
+        // CLR 的 Enum.ToString() 会给成员名（Green），那是 as string 的行为。
+        if (value is System.Enum enumValue)
+        {
+            return Convert.ToInt64(enumValue, CultureInfo.InvariantCulture).ToString(CultureInfo.InvariantCulture);
+        }
+
         // 对于 double，如果是整数值，使用固定格式（不使用科学计数法）
         if (value is double d)
         {

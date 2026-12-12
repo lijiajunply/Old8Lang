@@ -511,7 +511,9 @@ public partial class CompilerVisitor
                     if (matchValueType.IsValueType) ilGenerator.Emit(OpCodes.Box, matchValueType);
                     patternExpr.Accept(this);
                     if (patternType.IsValueType) ilGenerator.Emit(OpCodes.Box, patternType);
-                    ilGenerator.Emit(OpCodes.Call, typeof(object).GetMethod(nameof(object.Equals), [typeof(object), typeof(object)])!);
+                    // 装箱枚举行按 int32 比较，与解释器/虚拟机的 match 语义一致。
+                    ilGenerator.Emit(OpCodes.Call,
+                        typeof(IlValueBridge).GetMethod(nameof(IlValueBridge.EqualsForDynamic))!);
                     ilGenerator.Emit(OpCodes.Brfalse, nextCaseLabel);
                 }
                 break;

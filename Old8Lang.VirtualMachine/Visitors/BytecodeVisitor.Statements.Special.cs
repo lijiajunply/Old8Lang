@@ -260,8 +260,8 @@ public partial class BytecodeVisitor
         {
             if (memberValueExpr is not null)
             {
-                // 有显式赋值，必须是整数常量
-                if (memberValueExpr is ILiteralSyntax { Kind: LiteralKind.Int, LiteralValue: int intValue })
+                // 有显式赋值：与解释器一致，接受整数字面量与整型常量表达式（如 1 + 2）。
+                if (Old8Lang.TypeSystem.EnumMemberValueEvaluator.TryEvaluate(memberValueExpr, out var intValue))
                 {
                     currentValue = intValue;
                 }

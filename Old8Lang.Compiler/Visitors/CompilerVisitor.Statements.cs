@@ -679,20 +679,50 @@ public partial class CompilerVisitor
 
     /// <summary>
     /// for-in 循环变量绑定（`_` 是弃元，不建立绑定）。
+    /// 多个标识符时按运行期元素逐项解构（元组取对应项，非元组只绑定第一个标识符）。
     /// </summary>
     private void EmitForInVariableBinding(ForInStatement node, LocalBuilder current, LocalBuilder? shadowLocal = null)
     {
-        if (node.Ids[0].IdName == "_")
+        if (node.Ids.Count <= 1)
         {
+            if (node.Ids[0].IdName == "_")
+            {
+                return;
+            }
+
+            EmitBindForInVariable(node.Ids[0], current, shadowLocal);
             return;
         }
 
-        // 单个标识符直接赋值；多标识符时当前实现同样只绑定第一个。
+        // 多标识符：第 i 个变量承接元素解构出的第 i 项。遮蔽槽位只针对第一个标识符。
+        var extractLoopItem = typeof(ForInElementConverter).GetMethod(
+            nameof(ForInElementConverter.ExtractLoopItem))!;
+        foreach (var (id, index) in node.Ids.Select((id, index) => (id, index)))
+        {
+            if (id.IdName == "_")
+            {
+                continue;
+            }
+
+            var itemLocal = ilGenerator.DeclareLocal(typeof(object));
+            ilGenerator.Emit(OpCodes.Ldloc, current);
+            ilGenerator.Emit(OpCodes.Ldc_I4, index);
+            ilGenerator.Emit(OpCodes.Call, extractLoopItem);
+            ilGenerator.Emit(OpCodes.Stloc, itemLocal);
+            EmitBindForInVariable(id, itemLocal, index == 0 ? shadowLocal : null);
+        }
+    }
+
+    /// <summary>
+    /// 把一个已求值的循环元素（<paramref name="valueLocal"/>）绑定到指定标识符。
+    /// </summary>
+    private void EmitBindForInVariable(LangId id, LocalBuilder valueLocal, LocalBuilder? shadowLocal)
+    {
         if (local.AsyncStateMachineGenerator != null)
         {
-            local.DefineVariable(ilGenerator, node.Ids[0].IdName, typeof(object));
-            ilGenerator.Emit(OpCodes.Ldloc, current);
-            local.StoreVariable(ilGenerator, node.Ids[0].IdName, node.Position);
+            local.DefineVariable(ilGenerator, id.IdName, typeof(object));
+            ilGenerator.Emit(OpCodes.Ldloc, valueLocal);
+            local.StoreVariable(ilGenerator, id.IdName, id.Position);
             return;
         }
 
@@ -700,22 +730,22 @@ public partial class CompilerVisitor
         // 不走同名捕获/外层绑定的写回路径。
         if (shadowLocal is not null)
         {
-            ilGenerator.Emit(OpCodes.Ldloc, current);
+            ilGenerator.Emit(OpCodes.Ldloc, valueLocal);
             ilGenerator.Emit(OpCodes.Stloc, shadowLocal);
-            local.EmitMarkDeletionFlagValid(ilGenerator, node.Ids[0].IdName);
+            local.EmitMarkDeletionFlagValid(ilGenerator, id.IdName);
             return;
         }
 
-        local.AddLocalVar(node.Ids[0].IdName, current);
-        local.EmitMarkDeletionFlagValid(ilGenerator, node.Ids[0].IdName);
+        local.AddLocalVar(id.IdName, valueLocal);
+        local.EmitMarkDeletionFlagValid(ilGenerator, id.IdName);
 
         // 同名变量可能已被外层 lambda 的捕获单元接管：标识符读取优先走捕获槽位，
         // 循环变量赋值必须写到同一存储，否则循环体读到的是捕获时的旧值。
-        if (local.TryGetSharedCapturedLocal(node.Ids[0].IdName, out _) ||
-            local.TryGetCapturedLocal(node.Ids[0].IdName, out _))
+        if (local.TryGetSharedCapturedLocal(id.IdName, out _) ||
+            local.TryGetCapturedLocal(id.IdName, out _))
         {
-            ilGenerator.Emit(OpCodes.Ldloc, current);
-            EmitDestructuredStore(node.Ids[0].IdName, typeof(object));
+            ilGenerator.Emit(OpCodes.Ldloc, valueLocal);
+            EmitDestructuredStore(id.IdName, typeof(object));
         }
     }
 
@@ -3023,9 +3053,8 @@ public partial class CompilerVisitor
         {
             if (memberValueExpr is not null)
             {
-                // 有显式赋值，计算表达式的值
-                // 注意：IL 模式下，表达式必须是常量
-                if (memberValueExpr is ILiteralSyntax { Kind: LiteralKind.Int, LiteralValue: int intValue })
+                // 有显式赋值：与解释器一致，接受整数字面量与整型常量表达式（如 1 + 2）。
+                if (EnumMemberValueEvaluator.TryEvaluate(memberValueExpr, out var intValue))
                 {
                     currentValue = intValue;
                 }

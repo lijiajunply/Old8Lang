@@ -514,6 +514,10 @@ public partial class TypeTemplate(
     {
         foreach (var (memberId, expr) in type.Variates)
         {
+            // 接口中只有签名的方法声明没有实现体，继承到实现类后不可调用；
+            // 不写入方法表，让调用方走「方法未找到」错误路径。
+            if (expr is FuncLangValue { IsDeclarationOnly: true }) continue;
+
             if (expr is FuncLangValue funcValue)
             {
                 // 方法
@@ -535,6 +539,8 @@ public partial class TypeTemplate(
                 bool isFirst = true;
                 foreach (var overload in overloadList.Overloads)
                 {
+                    if (overload is FuncLangValue { IsDeclarationOnly: true }) continue;
+
                     var methodInfo = new LangMethodInfo(
                         methodName: memberId.IdName,
                         implementation: overload,

@@ -27,11 +27,12 @@
 - [~] E3：注解/del/捕获、this 权限、每轮闭包、泛型 lambda、作用域和解构原子性。已完成 for-in 每轮捕获与外层遮蔽、match 绑定作用域（§8.16/§8.17）；2026-12-12 复检确认 `del` 形参、外层 `del` 闭包写回与 try/catch 内 return 已修复（§8.21）；VM 闭包 this/函数类型/同名嵌套（§8.22）与 IL 未知注解、引用集合 null、注解写回守卫、旧解构槽位（§8.23）已完成；剩余 VM const 守卫、短解构原子性、泛型 lambda/this 权限其他路径。
 - [~] E4：数值/转换/比较、集合/切片、函数类型/重载/参数/泛型、错误原值与结构化诊断。G06 首批（幂/异或/`is`/`as`/`len`）已完成（§8.15）；G07/G14 集合转换（List/Array/Dictionary `ToTuple`、字典 `ToArray`、VM `Keys`/`Values`、IL 空 `Tuple()`）已完成（§8.30）；第九批完成 IL void 结果/多参 `Error`/字符串断言/`select` 接收绑定/反射基元接收者、VM `Reduce` 初值/`break`+`finally`/模块变量导入/相对导入/异步回调捕获、字典 `as` 不写穿（§8.31）；第十批完成 VM 范围模式非数值、`Aggregate`/`First`/`Last(谓词)`、Tuple 选择器与 `IndexOf`、`switch` 范围 case，以及 `TypeValue.IsAssignableFrom` 三模式契约、解释器全局函数宿主异常包装、IL 并发整数实参校验、IL 文件模块别名导入/`GetMemberInfo` 类实例/select 顶层 channel/LINQ `.Length`（§8.32）；第十二批完成 VM 分组 `Length`/`Count`、`js:` extern、模块变量别名导入，IL 负整数幂/`ReadLine`/`Input`/Vector 哈希/`TestRunner` 静态分派/重复 import/`int` 收窄，以及 `dict` 空字面量注解（§8.35）；第十三批完成 IL 非数值算术/混合比较语言层分派、`?.` 单跳空引用、无注解重赋值注解校验（`del` 放行），VM 嵌套元组深索引/`ToDict`/字符串重复（§8.36）；第十四批完成解释器逃逸具名函数闭包、静态类命名参数统一与 Mock/Task 错误语义（§8.37）。第十五批完成模块/静态类桥接宿主异常统一为语言错误（`ARGUMENT_ERROR`/`RUNTIME_ERROR`，IL catch 暴露 `e.ErrorCode`）、VM 用户函数优先于同名内置、IL 递归嵌套闭包捕获、全局函数非法实参契约（`ToObj`/`Len`/`GetType`）与 `LockedVariable` 成员转发、短数组/元组解构原子化（§8.38）。
 - [x] 批次 16：换行 `[` 断句、悬空 `|>` 与顶层 `defer` 解析期拒绝、后缀自增表达式（返回旧值并写回、优先于 `*`）、`void ?? rhs` 统一透传、字典重复键后者覆盖、`JsonDeserialize("{}")` Count=0、per-function `const` 隔离、IL void 模块调用哨兵与模块错误调用点位置、锁定变量未知成员 `ATTRIBUTE_ERROR`（§8.39）。
-- [~] E5：枚举/接口/MRO、释放协议/defer、异常区 await、stream/WhenAny/filter。第十一批完成 VM 接口默认方法回退与父 mixin 字段/方法合并（§8.33）；剩余「接口方法未实现时三模式行为」待裁决。
+- [~] E5：枚举/接口/MRO、释放协议/defer、异常区 await、stream/WhenAny/filter。第十一批完成 VM 接口默认方法回退与父 mixin 字段/方法合并（§8.33）；第十七批完成接口声明无实现的三模式契约（调用报 `METHOD_NOT_FOUND_ERROR`）与枚举语义收口（§8.40）；剩余释放协议/defer、异常区 await、stream/WhenAny/filter。
 - [ ] E6：lazy/条件/动态导入、Windows long ABI、反射元数据、常用 API 与独立设计的库能力。
 - [ ] S0/G19：核验 NuGet/npm 依赖图、公告与暴露面，形成兼容升级方案及验证。
 - [x] L0/G20：LSP exit/释放竞态已修复（`exit` 后等待进程退出再释放连接），新增重启与重复关闭用例；`npm test` 4/4 通过、退出码 0。
 - [ ] G17：四条历史未复现问题按预算调查；T229 归约交互、T239 补缺失探针分别追踪。
+- [x] 批次 17：异常绑定（throw null/裸 catch/集合索引/typeof/Message 与 ErrorCode）、错误值 ToStr 表面、枚举语义（as string/switch 标签/缺失成员/跨枚举/常量表达式）、IL for-in 解构、void lambda、spawn 对象方法、接口缺失实现与泛型实参不匹配（四代理并行，见 batch17.md 与 test.md §8.40）。
 - [ ] E7：全量和平台验收、移除已修精确基线、恢复覆盖并逐变体更新 Todo。
 
 每阶段完成时还需逐子项核对 [spec.md §4](spec.md#4-完成与保留规则)，不能仅勾选阶段标题。

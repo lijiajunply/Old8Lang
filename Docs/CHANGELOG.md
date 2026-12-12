@@ -9,7 +9,25 @@
 
 ---
 
-## 2026-12-13（行终止与 defer 作用域）
+## 2026-12-13（异常绑定、枚举语义与 IL/VM 缺口）
+
+**语法**
+
+- Lambda 可声明 `void` 返回：`() -> void {}` 三种模式都能定义并调用。
+- `for a, b in pairs` 的解构迭代在 IL 模式可用。
+- 裸 `catch { ... }` 在三种模式都提供隐式异常变量 `exception`。
+- 枚举成员值可用常量表达式（如 `ReadWrite <- 1 + 2`）。
+
+**API**
+
+- `throw` 保留原值：`throw null` 后 `e == null` 为 true，抛出集合/字典后可直接索引，`ToStr()` 为原值文本。
+- 语言错误对象统一为「`Message` 裸消息、`ErrorCode` 错误码」，`ToStr()` / `PrintLine(e)` 输出裸消息，`typeof(e)` 返回语言错误类型名（如 `ZeroDivisionError`）。
+- 枚举 `as string` 返回成员名，`ToStr()` 仍为数值；`switch` 支持枚举标签；访问缺失成员三模式 `NAME_ERROR`；不同枚举的 `==` 为 false、排序抛 `INVALID_OPERATION_ERROR`。
+- `spawn` 支持以对象绑定方法为入口（`spawn(obj.method)`）。
+- 仅声明未实现的接口方法在调用时三模式报 `METHOD_NOT_FOUND_ERROR`（实例化仍允许）。
+- 泛型显式类型实参与形参不匹配时 IL 在编译期报 `TYPE_ERROR`，与解释器/虚拟机的运行期错误一致。
+
+---
 
 **语法**
 

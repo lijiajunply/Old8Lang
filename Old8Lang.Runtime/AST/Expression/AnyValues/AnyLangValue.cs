@@ -225,6 +225,13 @@ public partial class AnyLangValue : LangValueType
                 return nestedClassInstance;
             }
 
+            // 接口声明但实现类未提供实现：与虚拟机一致报 METHOD_NOT_FOUND_ERROR。
+            if (manager.GetAny(ClassId) is TypeTemplate classTemplate &&
+                HasDeclarationOnlyMethod(classTemplate, manager, methodName, []))
+            {
+                throw new MethodNotFoundError(instance, methodName, ClassId.IdName);
+            }
+
             throw new AttributeError(this, methodName, ClassId.IdName);
         }
 
@@ -243,6 +250,46 @@ public partial class AnyLangValue : LangValueType
 
         // 执行方法，传递命名参数（确保不传递 null）
         return ExecuteMethod(selectedMethod, instance.Ids, instance.NamedArgs, manager);
+    }
+
+    /// <summary>
+    /// 判断类型（含父类与接口链）是否把该方法声明为「只有签名、没有实现体」。
+    /// 用于把「接口方法未实现」统一成 <see cref="MethodNotFoundError"/>。
+    /// </summary>
+    private static bool HasDeclarationOnlyMethod(
+        TypeTemplate template,
+        VariateManager manager,
+        string methodName,
+        HashSet<string> visited)
+    {
+        if (!visited.Add(template.ClassName))
+        {
+            return false;
+        }
+
+        if (template.Variates.Any(kv =>
+                kv.Key.IdName == methodName && kv.Value is FuncLangValue { IsDeclarationOnly: true }))
+        {
+            return true;
+        }
+
+        if (template.ParentClassName is not null &&
+            manager.GetAny(new LangId(template.ParentClassName)) is TypeTemplate parent &&
+            HasDeclarationOnlyMethod(parent, manager, methodName, visited))
+        {
+            return true;
+        }
+
+        foreach (var interfaceName in template.ImplementsNames)
+        {
+            if (manager.GetAny(new LangId(interfaceName)) is TypeTemplate interfaceTemplate &&
+                HasDeclarationOnlyMethod(interfaceTemplate, manager, methodName, visited))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>

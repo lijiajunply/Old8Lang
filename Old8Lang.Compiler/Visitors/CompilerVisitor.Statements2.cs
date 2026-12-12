@@ -513,8 +513,11 @@ public partial class CompilerVisitor
                 else
                 {
                     // 普通匹配
+                    // 枚举在 IL 里按 int32 承载，case 里的枚举标签同样是 ldc.i4，
+                    // 直接 ceq 即可匹配（与解释器/VM 一致）。
                     if (switchValueType == typeof(int) || switchValueType == typeof(bool) ||
-                        switchValueType == typeof(char) || switchValueType == typeof(double))
+                        switchValueType == typeof(char) || switchValueType == typeof(double) ||
+                        switchValueType.IsEnum)
                     {
                         // 值类型：重新加载 switch 值后直接 Ceq
                         ilGenerator.Emit(OpCodes.Ldloc, switchValueLocal);
@@ -2221,6 +2224,12 @@ public partial class CompilerVisitor
 
             foreach (var (memberId, memberValue) in source.Variates)
             {
+                // 接口中只有签名的方法声明没有实现体，不并入实现类（缺失即调用错误）。
+                if (memberValue is FuncLangValue { IsDeclarationOnly: true })
+                {
+                    continue;
+                }
+
                 if (!includeFields && memberValue is not FuncLangValue && memberValue is not MethodOverloadList)
                 {
                     continue;

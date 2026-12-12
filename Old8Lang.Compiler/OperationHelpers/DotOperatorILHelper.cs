@@ -5,6 +5,7 @@ using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.StaticValues;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Error;
+using Old8Lang.Runtime;
 using System.Collections;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Compiler.Helpers;
@@ -1538,6 +1539,12 @@ public static class DotOperatorILHelper
                     return typeof(object);
                 }
 
+                // 语言类实例缺少方法：报 METHOD_NOT_FOUND_ERROR，与解释器/虚拟机同一错误码。
+                if (typeof(LangObject).IsAssignableFrom(leftType))
+                {
+                    throw new MethodNotFoundError(operation, instance.Id.IdName, leftType.Name);
+                }
+
                 // 方法未找到，抛出异常
                 throw new InvalidOperationError(operation, $"方法 '{instance.Id.IdName}' 未找到",
                     $"无法在类型 '{leftType.Name}' 中找到方法 '{instance.Id.IdName}'，参数类型为: {string.Join(", ", types.Select(t => t.Name))}");
@@ -2375,6 +2382,13 @@ public static class DotOperatorILHelper
                 }
             }
 
+            // 语言类实例缺少方法：与解释器/虚拟机一致报 METHOD_NOT_FOUND_ERROR，
+            // 让 catch 能拿到带有 ErrorCode 的语言错误对象。
+            if (receiver is LangObject)
+            {
+                throw new MethodNotFoundError(new LangId(methodName), methodName, type.Name);
+            }
+
             throw new MissingMethodException(type.FullName, methodName);
         }
 
@@ -2456,7 +2470,9 @@ public static class DotOperatorILHelper
             var field = leftType.GetField(id.IdName);
             if (field is null)
             {
-                throw new InvalidOperationError(operation, $"枚举 {leftType.Name} 没有成员 {id.IdName}");
+                // 与解释器/虚拟机同口径：缺失成员是 NAME_ERROR，消息为「名称 'Color.Yellow' 未定义」。
+                // IL 在编译期发现，因而由编译包装层报告，但错误码与消息保持一致。
+                throw new NameError(operation, $"{leftType.Name}.{id.IdName}");
             }
 
             // 获取枚举成员的值（整数）
@@ -2471,9 +2487,10 @@ public static class DotOperatorILHelper
                 throw new InvalidOperationError(operation, $"无法获取枚举成员 {id.IdName} 的值");
             }
 
-            // 成员在 IL 里是 int32 常量；返回枚举类型会让调用方按 Color 装箱，
-            // 显示成 "Red"（CLR enum ToString），match/ToStr/算术也随之错位。
-            return typeof(int);
+            // 与解释器/虚拟机一致：枚举值保留枚举身份（as string 取成员名、
+            // 跨枚举比较能区分类型），显示/ToStr/type()/比较等按 int 处理的地方
+            // 已在各自助手内补齐。
+            return leftType;
         }
 
         // 用户定义类的静态字段/属性访问。这里不能先加载 left：类名仅用于
@@ -2698,7 +2715,7 @@ public static class DotOperatorILHelper
                 case "ErrorCode":
                     return old8Exception.ErrorCode;
                 case "Message":
-                    return old8Exception.Message;
+                    return old8Exception.FriendlyMessage;
                 case "FriendlyMessage":
                     return old8Exception.FriendlyMessage;
                 case "Type":

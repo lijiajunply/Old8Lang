@@ -22,7 +22,10 @@ public static class FunctionSyntaxRuntimeFactory
             syntax.Parameters,
             syntax.Body,
             syntax.GenericParameters,
-            syntax.Position);
+            syntax.Position)
+        {
+            IsDeclarationOnly = syntax.IsDeclarationOnly
+        };
 
         if (syntax.Decorators is not null) func.Decorators = syntax.Decorators;
         if (syntax.DocComment is not null) func.DocComment = syntax.DocComment;

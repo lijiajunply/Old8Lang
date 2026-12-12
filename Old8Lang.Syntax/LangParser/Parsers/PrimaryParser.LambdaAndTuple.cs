@@ -65,6 +65,9 @@ public partial class PrimaryParser
             {
                 Expect(LangTokenType.Arrow);
 
+                // 兼容箭头后直接写返回类型的形式：() -> void { ... }
+                returnTypeAnnotation ??= TryParseArrowReturnTypeAnnotation(position);
+
                 BlockStatement block;
 
                 // 检查是块语句还是表达式
@@ -204,6 +207,9 @@ public partial class PrimaryParser
                 if (CurrentToken.Type == LangTokenType.Arrow)
                 {
                     Expect(LangTokenType.Arrow);
+
+                    // 兼容箭头后直接写返回类型的形式：(params) -> void { ... }
+                    returnTypeAnnotation ??= TryParseArrowReturnTypeAnnotation(position);
 
                     BlockStatement block;
 
@@ -459,6 +465,39 @@ public partial class PrimaryParser
     /// - $"string ${expression} string" 混合模板
     /// </summary>
     /// <returns>字符串树</returns>
+
+    /// <summary>
+    /// 在箭头之后识别直接书写的返回类型注解：<c>() -> void { ... }</c>。
+    /// 只有「受支持的类型名 + 紧随其后的块语句」才视为返回类型，避免把
+    /// <c>() -> int</c> 这类已作为表达式体的 lambda 改变语义。
+    /// </summary>
+    private LangId? TryParseArrowReturnTypeAnnotation(SourcePosition position)
+    {
+        if (CurrentToken.Type != LangTokenType.Identifier)
+        {
+            return null;
+        }
+
+        var returnTypeName = CurrentToken.Value;
+        var supportedTypes = new[]
+        {
+            "int", "double", "string", "bool", "char", "void", "list", "dict",
+            "any", "tuple", "array", "object", "function"
+        };
+        var isGenericTypeParameter = returnTypeName.Length == 1 && char.IsUpper(returnTypeName[0]);
+        if (!supportedTypes.Contains(returnTypeName, StringComparer.OrdinalIgnoreCase) && !isGenericTypeParameter)
+        {
+            return null;
+        }
+
+        if (Peek().Type != LangTokenType.LeftBrace)
+        {
+            return null;
+        }
+
+        CurrentIndex++;
+        return new LangId("", returnTypeName, null, position: position);
+    }
 
     private LangId ParseLambdaParameter()
     {

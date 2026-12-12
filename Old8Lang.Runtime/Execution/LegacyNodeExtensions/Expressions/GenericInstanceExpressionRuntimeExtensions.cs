@@ -8,6 +8,7 @@ using System.Reflection.Emit;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Compiler.Specialization;
 using Old8Lang.AST.Visitor;
+using Old8Lang.InstanceMethods.Core;
 
 namespace Old8Lang.AST.Expression;
 
@@ -156,12 +157,90 @@ internal static class GenericInstanceExpressionRuntimeExtensions
             }
         }
 
+        // 显式类型实参与实参类型不匹配：编译期报语言级 TYPE_ERROR，
+        // 与解释器/虚拟机的运行期检查同一错误码，而不是生成无效 IL。
+        ValidateGenericArguments(node, genericFunc.Ids, typeMapping, resolver, argumentTypes);
+
         // 特化方法的形参可能比实参宽（例如 `T?` 解析成 object，而实参是原生 int），
         // 不转换会生成无效 IL。
         EmitInitArgumentConversions(ilGenerator, specializedMethod, argumentTypes);
 
         // 调用特化方法
         ilGenerator.Emit(OpCodes.Call, specializedMethod);
+    }
+
+    /// <summary>
+    /// 校验泛型显式类型实参与实参的兼容性，不匹配时在编译期抛语言级 TYPE_ERROR。
+    /// </summary>
+    private static void ValidateGenericArguments(
+        GenericInstanceExpression node,
+        List<LangId>? parameterIds,
+        Dictionary<string, Type> typeMapping,
+        GenericTypeResolver resolver,
+        Type[] argumentTypes)
+    {
+        if (parameterIds is not { } declaredParameters || argumentTypes.Length == 0)
+        {
+            return;
+        }
+
+        var count = Math.Min(declaredParameters.Count, argumentTypes.Length);
+        for (var i = 0; i < count; i++)
+        {
+            var annotation = declaredParameters[i].AssumptionType;
+            if (string.IsNullOrWhiteSpace(annotation))
+            {
+                continue;
+            }
+
+            var trimmed = annotation.Trim();
+            var isNullable = trimmed.EndsWith('?');
+            var baseName = isNullable ? trimmed[..^1].Trim() : trimmed;
+            var expected = typeMapping.TryGetValue(baseName, out var mapped)
+                ? mapped
+                : resolver.ResolveType(baseName);
+            var actual = argumentTypes[i];
+
+            // 编译期无法确定的类型（object / void / 未知引用）交给运行期检查。
+            if (expected == typeof(object) || expected == typeof(void))
+            {
+                continue;
+            }
+
+            if (actual == typeof(object) || expected.IsAssignableFrom(actual))
+            {
+                continue;
+            }
+
+            // 可空引用类型的空值在 IL 中以 object 表示，已在上面跳过。
+            if (isNullable && !expected.IsValueType)
+            {
+                continue;
+            }
+
+            // 数值拓宽与解释器一致：int/char 可传给 double，char 可传给 int。
+            if (actual == typeof(int) && expected == typeof(double))
+            {
+                continue;
+            }
+
+            if (actual == typeof(char) && (expected == typeof(int) || expected == typeof(double)))
+            {
+                continue;
+            }
+
+            throw new TypeError(node, GenericArgumentTypeName(expected), GenericArgumentTypeName(actual),
+                $"参数 '{declaredParameters[i].IdName}' 类型不匹配");
+        }
+    }
+
+    private static string GenericArgumentTypeName(Type type)
+    {
+        // 容器类型用解释器的叫法，便于三模式错误信息对齐。
+        if (type == typeof(object[])) return "array";
+        if (type == typeof(List<object>)) return "list";
+        if (type == typeof(Dictionary<object, object>)) return "dict";
+        return IlTypeErrors.TypeName(type);
     }
     /// <summary>
     /// 处理泛型类实例化
@@ -233,18 +312,17 @@ internal static class GenericInstanceExpressionRuntimeExtensions
             // 而实参是原生 int）。不转换会让 JIT 判为无效 IL。
             // TypeBuilder 特化的 MethodBuilder 在 CreateType 前不能 GetParameters，
             // 这里从泛型模板 + 类型映射解析形参类型。
+            var initTemplate = typeTemplate.Variates
+                .Select(pair => pair.Value)
+                .OfType<FuncLangValue>()
+                .FirstOrDefault(func => func.Id?.IdName == "init");
+            var initResolver = new GenericTypeResolver(typeMapping, local, local.Interpreter);
             Type[]? initParameterTypes = null;
-            if (specializedType is TypeBuilder)
+            if (initTemplate?.Ids is { } initParams)
             {
-                var initTemplate = typeTemplate.Variates
-                    .Select(pair => pair.Value)
-                    .OfType<FuncLangValue>()
-                    .FirstOrDefault(func => func.Id?.IdName == "init");
-                if (initTemplate?.Ids is not null)
-                {
-                    var resolver = new GenericTypeResolver(typeMapping, local, local.Interpreter);
-                    initParameterTypes = resolver.ResolveParameterTypes(initTemplate.Ids);
-                }
+                initParameterTypes = initResolver.ResolveParameterTypes(initParams);
+                // 显式类型实参与构造实参不匹配：与解释器/VM 一样在编译期报 TYPE_ERROR。
+                ValidateGenericArguments(node, initParams, typeMapping, initResolver, argTypes);
             }
 
             EmitInitArgumentConversions(ilGenerator, initMethod, argTypes, initParameterTypes);

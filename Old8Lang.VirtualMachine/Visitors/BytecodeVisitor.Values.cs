@@ -7,6 +7,7 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Statement;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Error;
+using Old8Lang.GlobalFunctions.Implementations;
 using Old8Lang.Bytecode.Closures;
 using ClassMetadata = Old8Lang.Bytecode.Metadata.ClassMetadata;
 
@@ -368,10 +369,23 @@ public partial class BytecodeVisitor
                 // 普通函数调用
                 // 生成参数代码（位置参数 + 命名参数）
 
+                // spawn(obj.method)：绑定方法入口合成为等价 lambda 后再编译，
+                // 与解释器 / IL 的绑定方法语义保持一致。
+                var boundSpawnTarget = funcName is "spawn" or "Spawn" &&
+                                       node.Ids.Count > 0 &&
+                                       namedCount == 0 &&
+                                       _compiler.GetFunctionIndex(funcName) < 0
+                    ? SpawnFunction.TryCreateBoundMethodLambda(
+                        node.Ids[0], node.Ids.Skip(1).ToList(), node.Position)
+                    : null;
+
                 // 先生成位置参数
-                foreach (var arg in node.Ids)
+                for (var i = 0; i < node.Ids.Count; i++)
                 {
-                    arg.Accept(this);
+                    var argument = i == 0 && boundSpawnTarget is not null
+                        ? boundSpawnTarget
+                        : node.Ids[i];
+                    argument.Accept(this);
                 }
 
                 // 生成命名参数的值

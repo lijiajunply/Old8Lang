@@ -368,20 +368,22 @@ EOF
   - **待办**：VM 递归合并父 mixin（`Docs/MODE_SUPPORT.md` 矩阵声称已支持「含父 mixin」）；`SYN-OOP-004-N1` 暂用单级 mixin 的字段与方法隔离。
   - **处置（2026-12-12 批次 11）**：mixin 的 `ParentClassName` 记入父 mixin 元数据，父字段递归合并；mixin 方法体按「自身+父」字段上下文编译；`CheckTypeMatch` object 重载走 Layout 可赋值集合，父 mixin 方法可收到类实例。三模式 `tag:base|count:0|base/0`，回归同上。
 
-- [ ] **接口方法未实现时三模式行为不一：解释器静默通过，IL `RUNTIME_ERROR`，VM `METHOD_NOT_FOUND_ERROR`**
+- [x] **接口方法未实现时三模式行为不一：解释器静默通过，IL `RUNTIME_ERROR`，VM `METHOD_NOT_FOUND_ERROR`**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P2 `SYN-OOP-003` 负例探针（`class Square implements IShape` 未实现 `area`，调用 `s.area()`）。
   - **现象**：解释器无输出、退出码 0；IL 报 `RUNTIME_ERROR`（CLR invalid program）；VM 报 `METHOD_NOT_FOUND_ERROR`；无统一结构化错误。
   - **待办**：裁决缺失实现应在解析/编译/运行哪个阶段报什么码，并统一三端；当前不纳入负例。
+  - **处置（2026-12-13 批次 17）**：仅声明无方法体的接口方法标记 `IsDeclarationOnly`，不加进类型成员表；调用缺失实现三模式统一 `METHOD_NOT_FOUND_ERROR`（解释器/VM 运行期，IL 编译期），实例化仍允许。探针 `iface_missing`/`iface_default` 见 test.md §8.40。
 
 - [ ] **泛型类静态成员在 IL 与 VM 不可用**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P2 `SYN-OOP-005` 探针（`class Holder<T> { public static count:int <- 0; ... Holder.count <- Holder.count + 1 }`）。
   - **现象**：解释器输出 `null,x,7,3`；IL 编译报「所有函数必须显式声明返回类型」（`init` 已标注 `-> void`，信息误导）；VM 报 `NAME_ERROR 名称 'Holder' 未定义`。`Docs/MODE_SUPPORT.md` §7 声称泛型类支持静态成员。
   - **待办**：补齐 IL/VM 泛型类静态成员访问；`SYN-OOP-005-N1` 暂覆盖显式/推断实例化与可空泛型字段。
 
-- [ ] **泛型类显式类型参数与构造实参不匹配时 IL 报无错误码的验证失败**
+- [x] **泛型类显式类型参数与构造实参不匹配时 IL 报无错误码的验证失败**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P2 `SYN-OOP-005` 负例探针（`Box<int>("nope")`）。
   - **现象**：解释器/VM 运行期 `TYPE_ERROR`（`参数 'v' 类型不匹配`）；IL 编译期报「IL代码验证失败，共发现 1 个错误」且无结构化错误码。
   - **待办**：IL 在泛型特化调用处生成带错误码的 `TYPE_ERROR`（或编译期明确的类型不匹配错误）；补三模式负例回归。
+  - **处置（2026-12-13 批次 17）**：`ValidateGenericArguments` 在泛型函数与泛型类 init 生成前校验，IL 编译期报 `TYPE_ERROR`「参数 'v' 类型不匹配」；泛型函数实参不匹配同样收口（`generic_mismatch`/`generic_mismatch2`）。见 test.md §8.40。
 
 - [x] **match 无分支命中时三模式错误形态不一：解释器 `INVALID_OPERATION_ERROR`，IL NRE，VM 无错误码**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P2 `SYN-PAT-001` 负例探针（`match 99 { case 1 -> "one" case 2 -> "two" }`）。
@@ -408,10 +410,11 @@ EOF
   - **待办**：IL 为列表值补 `Length` 属性（与 `Count()` 等价），或在文档登记仅 `Count()` 可用；`SYN-PAT-005-N1` 统一使用 `.Count()`。
   - **处置（2026-12-12 批次 10）**：`DotOperatorILHelper` 对静态类型为 `ListLangValue` 的 `.Length` 直接发 `GetLength()` 调用，不再落到 CLR 成员查找。group/join/into 三例 IL 与解释器同值；group join 的 `g.Length`（静态 `LangValueType`）仍是独立缺陷，保留待办。回归 `IlTodoBatch10RegressionTests`，见 test.md §8.32。
 
-- [ ] **嵌套重抛后捕获到的异常值形态不一：解释器包装成带错误码的文本，IL/VM 保持原始字符串**
+- [x] **嵌套重抛后捕获到的异常值形态不一：解释器包装成带错误码的文本，IL/VM 保持原始字符串**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P2 `SYN-ERR-001` 探针（内层 `catch (e) { throw "outer:" + e }`，外层 `catch (e) { return e }`）。
   - **现象**：IL/VM 返回 `outer:inner`；解释器返回包括 `[RUNTIME_ERROR] ... outer:inner` 与调用栈行的多行文本，并写入 stdout。
   - **待办**：统一嵌套重抛时 `e` 的语言层表示（建议保持被 `throw` 的原值）；`SYN-ERR-001-N1` 暂不打印嵌套重抛的异常内容。
+  - **处置（2026-12-13 批次 17 复测）**：探针 `/tmp/b17/ex3_rethrow.old8` 三模式均输出 `rethrow:outer:inner`，解释器不再追加错误码前缀与调用栈；批次 16 的异常路径收口已顺带消除差异。
 
 - [x] **顶层 `defer` 三模式行为不一：解释器/IL 静默忽略，VM 在程序结束前执行**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P2 `SYN-ERR-003` 负例探针（顶层 `defer { PrintLine("top") }`）。
@@ -973,10 +976,11 @@ EOF
   - **待办**：修复 VM 跨层 super 调用的分派目标。
   - **处置**：同 §8.6 的 `CallSuperMethod` 声明类定位修复，链式 `super` 输出 `A-super+B+C`；回归 `E2ExecutionIntegrityRegressionsTests.T146_*`。
 
-- [ ] **接口缺失实现三模式均不报错**
+- [x] **接口缺失实现三模式均不报错**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-OOP 类与面向对象语法族探针。
   - **现象**：`interface IReq { func need() -> string }` 后 `class Missing implements IReq { }` 可实例化且不报错，三模式都输出 after。对应 `SYN-OOP-003:missing_implementation_negative` 维度按「无负例契约」排除。
   - **待办**：实现类缺失接口方法时给出语言级错误（或明确允许并写入语法文档）。
+  - **处置（2026-12-13 批次 17）**：契约定为「实例化允许、调用缺失实现报错」：仅声明方法不进成员表，调用时三模式统一 `METHOD_NOT_FOUND_ERROR`。`SYN-OOP-003:missing_implementation_negative` 可改为调用负例。见 test.md §8.40。
 
 - [ ] **泛型类约束失败抛宿主异常**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-OOP 类与面向对象语法族探针。
@@ -1037,7 +1041,7 @@ EOF
   - **现象**：`extern "js:mod.js" { ... }` 在解释器返回 12，IL 明确拒绝，VM 按字面路径找 `.../js:mod.js` 并抛宿主 FileNotFoundException（改为 "mod.js" 则按普通文件解析）。框架禁止把宿主异常记为预期错误，JS extern 的三模式契约未建立。
   - **处置（2026-12-12 批次 12）**：VM 的 `ExternFunctionWrapper` 剥离 `js:` 前缀，相对路径按源文件目录解析（无源文件退回基目录），脚本缺失抛语言错误；IL 仍按既有契约编译期拒绝。`-f`/`-vm` 均 `12`，回归 `VMBatch12RegressionTests`，见 batch12.md §2。
 
-- [ ] **IL / VM：`catch` 变量读取 `.Message` 与解释器不一致**
+- [x] **IL / VM：`catch` 变量读取 `.Message` 与解释器不一致**
   - **来源**：批次 12 撰写跨模式回归时顺带探测（`/tmp/batch12/catcherr.old8`、`catchmsg.old8`）。
   - **现象**：
     - 语言异常 `try { x <- 1 / 0 } catch (e) { PrintLine(e.Message) }`：解释器输出 `[ZERO_DIVISION_ERROR] 除零错误`；
@@ -1048,6 +1052,7 @@ EOF
   - **影响**：按 `e.Message` 断言的跨模式用例只能按模式覆写，暂不纳入 Conformance。
   - **待办**：确定 catch 变量的统一语言形态（包装值还是原值），补齐 `.Message`（及错误码）成员使三模式一致。
   - **进展（2026-12-13 批次 15）**：`ExceptionWrapper` 补齐 `Message`/`ErrorCode` 成员后 IL 不再报「成员缺失」；但 `1/0` 在 IL 仍抛宿主 `DivideByZeroException`（`msg=Attempted to divide by zero.`、`code=` 空），解释器 `msg=[ZERO_DIVISION_ERROR] 除零错误`、VM `msg=除零错误`，三模式文本与错误码仍不一致；`throw "boom"` 后 `e.Message` 在 IL/VM 仍不可用。未收口。
+  - **处置（2026-12-13 批次 17）**：catch 绑定统一为原值/语言错误对象：`1/0` 三模式 `msg=除零错误`、`code=ZERO_DIVISION_ERROR`；`throw "boom"` 的 `.Message` 三模式统一 `ATTRIBUTE_ERROR`（字符串不是错误对象）。`-f` 的 `ATTRIBUTE_ERROR` 消息仍带 `StringLangValue` 类型名，另记新条目。见 test.md §8.40。
 
 - [x] **IL 允许 int 变量接受 double 赋值**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-MOD 模块与类型语法族探针。
@@ -1247,30 +1252,34 @@ EOF
   - **待办**：修复 IL 对联合注解形参的 `GetType()` 调用发射，并统一 `GetType().Name` 的三模式返回值。
   - **进展**：IL 非法程序已修复（object 接收者不再按静态 `System.Type` 发抽象方法调用），`union2.old8` 三模式退出 0；`GetType().Name` 解释器仍返回 `*LangValue`、IL/VM 返回 CLR 名，名称统一留待 E4。证据见 test.md §8.7。
 
-- [ ] **IL 的 `switch` 不匹配枚举标签分支**
+- [x] **IL 的 `switch` 不匹配枚举标签分支**
   - **来源**：批次 5 探针 `/tmp/b5probe/enum2.old8`（`case Neg.Cold` / `case Neg.Cool`）。
   - **现象**：`switch e { case Neg.Cold ... }` 在 `-f`/`-vm` 落到 `cold`，`-il` 落到 `default` 输出 `other`；
     改成 `switch e as int` + `case Neg.Cold as int` 后三模式一致（Conformance `SYN-OOP-007-N3` 采用该形态）。
   - **影响**：Conformance 不收录枚举标签形式的 `switch` 分支。
   - **待办**：核对 IL 对枚举标签 case 的常量比较生成，修复后补三模式用例。
+  - **处置（2026-12-13 批次 17）**：类型推断对枚举成员访问返回 CLR 枚举类型，switch 标签按成员值生成常量比较；枚举标签形式三模式命中。见 test.md §8.40。
 
-- [ ] **`throw null` 的 catch 绑定值三模式不一致**
+- [x] **`throw null` 的 catch 绑定值三模式不一致**
   - **来源**：批次 6 探针 `/tmp/b6probe/nullnamed.old8`。
   - **现象**：`throw null` 后 `catch (e)` 中 `e == null` 在 `-f` 为 `false`（包装成 `ErrorLangValue`），`-il`/`-vm` 为 `true`。
   - **影响**：`throw null` 不进入 Conformance；解释器形态保留在 `InterpreterExceptionBindingTests`，IL 形态保留在 `ThrownValueFidelityTests`。
   - **待办**：统一 null 抛出的绑定语义（建议保持原值 null），再补三模式契约。
+  - **处置（2026-12-13 批次 17）**：解释器不再包装非错误值，`throw null` 绑定 `null`，三模式 `e == null` 为 true。见 test.md §8.40。
 
-- [ ] **裸 `catch` 的隐式 `exception` 仅解释器支持**
+- [x] **裸 `catch` 的隐式 `exception` 仅解释器支持**
   - **来源**：批次 6 探针 `/tmp/b6probe/bare.old8`。
   - **现象**：`catch { ... exception ... }` 在 `-f` 正常；`-il` 编译错误「变量 'exception' 未声明」；`-vm` 运行期 `NAME_ERROR`。
   - **影响**：无参 catch 用例不迁 Conformance；解释器隐式绑定保留在 `InterpreterExceptionBindingTests`。
   - **待办**：裁决无参 catch 是否提供隐式异常变量；若提供，三端统一名称与绑定。
+  - **处置（2026-12-13 批次 17）**：无参 catch 提供隐式 `exception` 绑定，与命名 catch 同值；IL 按命名 catch 路径声明局部，VM 同步登记。三模式 `bare:x`。见 test.md §8.40。
 
-- [ ] **捕获后的集合值索引仅 IL/VM 可用**
+- [x] **捕获后的集合值索引仅 IL/VM 可用**
   - **来源**：批次 6 探针 `/tmp/b6probe/nulllist.old8`。
   - **现象**：`throw [1,2,3]` 后 `e[0]`、`throw {"a":1}` 后 `e["a"]` 在 `-il`/`-vm` 取回元素；解释器 `e` 为 `ErrorLangValue`，索引抛 `INVALID_OPERATION_ERROR 不支持的集合类型`。三模式 `ToStr()` 均为原集合形态。
   - **影响**：Conformance 只断言捕获值的 `ToStr()`/整体输出，不索引；原值索引保留在 `ThrownValueFidelityTests`。
   - **待办**：统一解释器捕获值的结构访问（透传原值或提供索引），并对齐错误码。
+  - **处置（2026-12-13 批次 17）**：解释器保留抛出原值，数组/字典的索引与 `ToStr()` 三模式一致（`arr-index:1`、`dict-key:1`）。见 test.md §8.40。
 
 - [ ] **`if` 分支内首次定义的变量在分支外可见性不一致**
   - **来源**：批次 6 探针 `/tmp/b6probe/branch.old8`。
@@ -1278,17 +1287,19 @@ EOF
   - **影响**：`ErrorPropagation_AssignmentError_PropagatesFromAssignment` 的解释器分支作用域语义保留在 `InterpreterExceptionBindingTests`，不迁 Conformance。
   - **待办**：裁决分支作用域变量的提升规则，三端统一。
 
-- [ ] **`typeof` 对运行时错误返回的类型名不一致**
+- [x] **`typeof` 对运行时错误返回的类型名不一致**
   - **来源**：批次 6 探针 `/tmp/b6probe/typeof.old8`。
   - **现象**：`try { x <- 1 / 0 } catch (e) { typeof(e) }` 在 `-f`/`-vm` 为 `ZeroDivisionError`，`-il` 为 `ExceptionWrapper`。
   - **影响**：`NestedException_BubbleUp_OuterCatchesInner` 依赖 `typeof(e1) == "ZeroDivisionError"` 的解释器形态，保留在 `InterpreterExceptionBindingTests`。
   - **待办**：统一 `typeof` 对错误值的类型名映射（IL 不应泄漏 `ExceptionWrapper`）。
+  - **处置（2026-12-13 批次 17）**：IL 的 `ExceptionWrapper` 对外呈现语言错误类型名，`typeof` 三模式 `ZeroDivisionError`。见 test.md §8.40。
 
-- [ ] **`spawn(对象方法)` 仅解释器可调用**
+- [x] **`spawn(对象方法)` 仅解释器可调用**
   - **来源**：批次 7 探针 `/tmp/b7probe/spawnmethod.old8`。
   - **现象**：`t <- spawn(c.work)` 在 `-f` 返回 7；`-il` 编译期 `INVALID_OPERATION_ERROR 类型 C 没有属性 work`；`-vm` 运行期 `ATTRIBUTE_ERROR 类型 'BytecodeObject' 没有属性 'work'`。
   - **影响**：对象方法线程入口不迁 Conformance；线程契约只覆盖函数/lambda 入口。
   - **待办**：裁决 `spawn` 是否支持绑定方法（含接收者捕获），三端统一或统一报错码。
+  - **处置（2026-12-13 批次 17）**：IL 生成绑定方法入口，VM 在调用发射时把 `spawn(c.work)` 归一为 `Instance` 并创建绑定 lambda；三模式 `spawn:Thread(...)`。见 test.md §8.40。
 
 - [x] **原生 `void` 值与 `null` 比较在 IL 编译失败**
   - **来源**：批次 7 探针 `/tmp/b7probe/voidnull.old8`。
@@ -1340,41 +1351,47 @@ EOF
   - **待办**：修复 VM 对 switch 范围字面量 case 的匹配。
   - **处置（2026-12-12 批次 10）**：`VisitSwitchStatement` 对 `RangeLiteralExpression` 的 case 改发 `In`（在范围数组里按值查找），不再拿 switch 值与整个数组做相等比较。探针 `true`/`"hi"`/`2`/`3.5`/`3` 三模式均为 `out out in out in`。回归 `VMCollectionAndPatternRegressionTests.SwitchRangeCase_MatchesIncludedValueAndRejectsOthers`，见 test.md §8.32。
 
-- [ ] **IL 拒绝动态端点的 `for-in` 范围**
+- [x] **IL 拒绝动态端点的 `for-in` 范围**
   - **来源**：批次 9 去重探针。
   - **现象**：端点为变量/表达式的范围（如 `[a~b]`）在 `-f`/`-vm` 可迭代，`-il` 编译期拒绝。
   - **影响**：Conformance 只收录字面量端点范围。
   - **待办**：让 IL 支持动态端点范围，或统一报错并登记 MODE_SUPPORT。
+  - **处置（2026-12-13 批次 17 复测）**：探针 `/tmp/b17/il2_dynrange.old8`（`for i in [a~b]`，端点来自变量）三模式均 `sum=10`，IL 已可编译执行；本项无需代码改动。
 
-- [ ] **for-in 解构在 IL 不可用**
+- [x] **for-in 解构在 IL 不可用**
   - **来源**：批次 9 去重探针（`VMForInDestructuringTests` 的跨模式对照）。
   - **现象**：`for (a, b) in pairs` 解构迭代在 `-f`/`-vm` 可用，`-il` 不支持。
   - **影响**：解构契约只保留在 `VMForInDestructuringTests`（解释器/VM 对照），不迁 Conformance。
   - **待办**：补齐 IL 的 for-in 解构生成。
+  - **处置（2026-12-13 批次 17）**：`ForInElementConverter` 为 IL 生成逐元素解构赋值；`for a, b in pairs` 三模式 `total=14`（`il1_destructure`）。见 test.md §8.40。
 
-- [ ] **枚举 `as string` 在 IL/VM 返回数值字符串**
+- [x] **枚举 `as string` 在 IL/VM 返回数值字符串**
   - **来源**：批次 9 去重探针（`EnumMetadata_AsStringAndRuntimeProperties_ExposeEnumAndMemberNames`）。
   - **现象**：`c <- Color.Green; c as string` 在 `-f` 得成员名 `Green`，`-il`/`-vm` 得数值字符串（`20`）。
   - **影响**：名称转换形态保留在 `EnumRetainedTests`，不迁 Conformance。
   - **待办**：统一枚举 `as string` 语义（建议成员名）并登记 MODE_SUPPORT。
+  - **处置（2026-12-13 批次 17）**：`as string` 取成员名，`ToStr()` 仍为数值；三模式 `name=Green num=20`。见 test.md §8.40。
 
-- [ ] **枚举成员常量表达式仅解释器接受**
+- [x] **枚举成员常量表达式仅解释器接受**
   - **来源**：批次 9 去重探针（`EnumFlags_PowerOfTwoValuesAndCombinations_WorkCorrectly`）。
   - **现象**：`enum Permission { ReadWrite <- 1 + 2, All <- 1 + 2 + 4 }` 的常量表达式成员值在 `-f` 正常求值，`-il`/`-vm` 行为不一致。
   - **影响**：标志位组合形态保留在 `EnumRetainedTests`。
   - **待办**：统一枚举成员常量表达式的求值或统一报错。
+  - **处置（2026-12-13 批次 17）**：新增 `EnumMemberValueEvaluator`，IL/VM 解析期求值常量表达式；三模式 `rw=3,all=7`。见 test.md §8.40。
 
-- [ ] **跨枚举类型的相等/排序在 IL 不报错**
+- [x] **跨枚举类型的相等/排序在 IL 不报错**
   - **来源**：批次 9 去重探针（`EnumComparison_DifferentEnumTypes_EqualIsFalseAndOrderingThrows`）。
   - **现象**：不同枚举类型值 `==` 在 `-f` 为 `false`、`-il` 结果不一致；`<` 在 `-f` 抛 `InvalidOperationError`，IL 不按同一语义拒绝。
   - **影响**：跨枚举比较形态保留在 `EnumRetainedTests`。
   - **待办**：统一跨枚举相等/排序的类型检查与错误码。
+  - **处置（2026-12-13 批次 17）**：`ComparisonOpHelper` 识别不同枚举，`==`/`!=` 返回 false/true，排序运算符 `INVALID_OPERATION_ERROR`；同一枚举与整数按数值比较。IL 在编译期拒绝。见 test.md §8.40。
 
-- [ ] **访问缺失枚举成员的错误码三模式不一致**
+- [x] **访问缺失枚举成员的错误码三模式不一致**
   - **来源**：批次 9 去重探针（`EnumAccess_NonExistentMember_ThrowsNameError`）。
   - **现象**：`Color.Yellow` 在 `-f` 抛 `NameError`，`-il`/`-vm` 的错误类型或错误码不同。
   - **影响**：该负例保留为解释器形态（`EnumRetainedTests`），不迁 Conformance 错误用例。
   - **待办**：统一缺失枚举成员的错误码。
+  - **处置（2026-12-13 批次 17）**：三模式 `NAME_ERROR`，消息「名称 'Color.Yellow' 未定义」；IL 编译期，其余运行期（`en2_missing`）。见 test.md §8.40。
 
 - [ ] **`where T: comparable` 约束只在 IL 特化，VM 拒绝**
   - **来源**：批次 10 去重（`Compiler/Types/GenericTypeInferenceTests` 保留片段）。
@@ -1708,10 +1725,11 @@ EOF
 
 ## 第六批发现（2026-12-12）
 
-- [ ] **`catch (e)` 绑定值的可观察形状三模式不一致**
+- [x] **`catch (e)` 绑定值的可观察形状三模式不一致**
   - **来源**：核查泛型约束错误能否被语言层捕获（T044）时的顺带观察。
   - **现象**：`try { ... } catch (e) { PrintLine(e.Message) }`：IL 抛出的是结构化异常，但 `catch` 绑定的包装对象没有可读的 `Message` 成员；解释器绑定 `ErrorLangValue` 且 `PrintLine(e)` 不输出 `ToString()` 文本；VM 绑定错误对象可读消息。错误码本身一致。
   - **待办**：裁决 `catch` 绑定值的语言层契约（成员、`ToString`、类型名）并三端对齐。
+  - **处置（2026-12-13 批次 17）**：契约定为「原值 + 语言错误对象」：默认绑定抛出原值；语言错误对象的 `Message` 为裸消息、`ErrorCode` 为码、`ToStr()`/`PrintLine` 输出裸消息、`typeof` 为语言错误类型名。三模式 `errval`/`ex5_msg` 一致。见 test.md §8.40。
 
 ## 批次 16 探针顺带发现（2026-12-13）
 
@@ -1724,3 +1742,30 @@ EOF
   - **来源**：批次 16 `p10d_type.old8`（模块桥接传入无法转换的字符串）复核。
   - **现象**：IL 抛 `[CAST_ERROR] The input string 'abc' was not in a correct format.`；解释器与 VM 只输出宿主消息 `The input string 'abc' was not in a correct format.`，没有语言错误码前缀。
   - **待办**：统一走 `HostExceptionBridge`/语言错误包装，三模式均带 `CAST_ERROR`（或对齐后的错误码）。
+
+## 批次 17 探针顺带发现（2026-12-13）
+
+- [ ] **类型化 catch 仅解释器可用**
+  - **来源**：批次 17 `ex7_extra.old8`（`catch (ZeroDivisionError e)`）。
+  - **现象**：`-f` 正常捕获并输出 `typed:ZERO_DIVISION_ERROR`；`-il`/`-vm` 不按错误类型匹配，异常原样抛出（VM 报未捕获的 `[ZERO_DIVISION_ERROR] 除零错误`）。仅解释器后端测试使用该形态，语法文档未记载。
+  - **待办**：裁决类型化 catch 是否为正式语言特性；若是，IL/VM 按错误类型匹配，否则解析期统一拒绝。
+
+- [ ] **普通缺失方法的错误码解释器与 IL/VM 不一致**
+  - **来源**：批次 17 `il_missing_call.old8`（`c.missing()`，`c` 为普通类实例）。
+  - **现象**：`-f` 报 `ATTRIBUTE_ERROR:类型 'C' 没有属性 'missing'`；IL 编译期、VM 运行期均为 `METHOD_NOT_FOUND_ERROR:类 'C' 中未找到方法 'missing'`。
+  - **待办**：统一缺失方法调用的错误码（接口缺失实现已按 `METHOD_NOT_FOUND_ERROR` 收口，解释器普通成员路径仍走 `ATTRIBUTE_ERROR`）。
+
+- [ ] **显式泛型类型实参 `<list>` 三模式解析/求值分歧**
+  - **来源**：批次 17 `generic_ok.old8`（`id2<list>(l)`）。
+  - **现象**：前三行 `<int>`/`<double>`/`<string>` 三模式正常；`<list>` 行 `-f` 报「不支持字符串与 TypeLangValue 的比较」、IL 编译期 `INVALID_OPERATION_ERROR`、VM `NAME_ERROR 名称 'id2' 未定义`。
+  - **待办**：确认显式类型实参是否支持 `list`/`array`/`dict` 等容器名，三模式统一接受或解析期拒绝。
+
+- [ ] **解释器 `ATTRIBUTE_ERROR` 消息泄漏内部类型名 `StringLangValue`**
+  - **来源**：批次 17 `ex6_strmsg.old8`（`throw "boom"` 后 `e.Message`）。
+  - **现象**：错误码已统一 `ATTRIBUTE_ERROR`；消息中解释器为「类型 'StringLangValue' 没有属性 'Message'」，IL/VM 为「类型 'String' 没有属性 'Message'」。
+  - **待办**：解释器错误消息改用语言类型名，与 `typeof()` 口径一致。
+
+- [ ] **IL 的 `spawn(obj.method, args...)` 带额外实参不支持**
+  - **来源**：批次 17 `spawn_args.old8`（`spawn(c.work, 5)`）。
+  - **现象**：`-f`/`-vm` 得 `15`；IL 编译期 `INVALID_OPERATION_ERROR 类型 C 没有属性 work`。无额外实参的 `spawn(c.work)` 三模式可用。
+  - **待办**：为合成 lambda 的形参按目标方法形参类型标注（或改为运行期动态调用），再放开 IL 的额外实参路径。

@@ -128,6 +128,11 @@ public partial class FuncLangValue : ImportInfo
     /// </summary>
     internal bool _decoratorsApplied;
 
+    /// <summary>
+    /// 是否为接口中只有签名、没有实现体的方法声明（继承到实现类后不可调用）。
+    /// </summary>
+    public bool IsDeclarationOnly { get; init; }
+
     public FuncLangValue(
         LangId? id,
         List<LangId> ids,

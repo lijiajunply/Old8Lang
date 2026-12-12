@@ -3,6 +3,7 @@ using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.AST.Expression.Value;
+using Old8Lang.AST.Statement;
 using Old8Lang.Compiler;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
@@ -135,11 +136,67 @@ public sealed class SpawnFunction : BaseGlobalFunction
         }
     }
 
+    /// <summary>
+    /// 把「绑定方法」入口 <c>obj.method</c> 合成为等价的匿名函数
+    /// <c>(args...) -> { return obj.method(args...) }</c>，供 IL / VM 后端在编译 spawn 参数时使用。
+    /// 非成员方法入口（普通函数引用、lambda）返回 <c>null</c>，保持原路径不变。
+    /// </summary>
+    public static LambdaExpression? TryCreateBoundMethodLambda(
+        LangExpression target,
+        IReadOnlyList<LangExpression> explicitArguments,
+        SourcePosition position)
+    {
+        if (target is not Operation { Opera: LangTokenType.Dot, Left: not null } dot)
+        {
+            return null;
+        }
+
+        // 解析器把无参成员访问存成 LangId（`obj.method`），带括号的调用存成 Instance。
+        LangId? methodId;
+        List<LangExpression> existingArguments;
+        switch (dot.Right)
+        {
+            case Instance { NamedArgs.Count: 0 } instance:
+                methodId = instance.Id;
+                existingArguments = instance.Ids;
+                break;
+            case LangId method:
+                methodId = method;
+                existingArguments = [];
+                break;
+            default:
+                return null;
+        }
+
+        // 显式传给 spawn 的额外参数按顺序成为合成 lambda 的形参，线程启动时喂给方法调用。
+        var lambdaParameters = new List<LangId>();
+        var callArguments = new List<LangExpression>(existingArguments);
+        for (var i = 0; i < explicitArguments.Count; i++)
+        {
+            var parameter = new LangId($"<>spawn_arg{i}", "object", null, false, position);
+            lambdaParameters.Add(parameter);
+            callArguments.Add(parameter);
+        }
+
+        var call = new Operation(
+            dot.Left,
+            LangTokenType.Dot,
+            new Instance(methodId, callArguments, methodId.Position),
+            dot.Position);
+        var body = new BlockStatement([new ReturnStatement(call, position)]);
+        return new LambdaExpression(null, lambdaParameters, body, isAsync: false, position);
+    }
+
     protected override void GenerateIlInternal(List<LangExpression> parameters, ILGenerator ilGenerator,
         LocalManager local, SourcePosition position)
     {
-        // spawn(f, args...)：把函数编译成委托、额外参数打包成 Old8Lang 值数组，交给运行期 helper 创建线程
-        parameters[0].Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+        // spawn(f, args...)：把函数编译成委托、额外参数打包成 Old8Lang 值数组，交给运行期 helper 创建线程。
+        // 绑定方法 spawn(obj.method) 先合成为等价 lambda，走同一套委托编译；
+        // 带额外实参的绑定方法 IL 尚未支持参数类型转换，保持原有编译期错误而不是生成错误调用。
+        var spawnTarget = parameters.Count == 1
+            ? TryCreateBoundMethodLambda(parameters[0], [], position) ?? parameters[0]
+            : parameters[0];
+        spawnTarget.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
         ilGenerator.Emit(OpCodes.Call,
             typeof(InstanceMethods.Core.IlValueBridge).GetMethod(
                 nameof(InstanceMethods.Core.IlValueBridge.WrapFunction))!);

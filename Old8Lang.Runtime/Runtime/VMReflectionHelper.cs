@@ -92,6 +92,8 @@ public static class VMReflectionHelper
             Tuple<object?, object?> => "Tuple",
             bool => "Bool",
             char => "Char",
+            // 枚举值在三种模式下都按底层整数对待（与 EnumLangValue.TypeToString 一致）
+            System.Enum => "Int",
             int => "Int",
             double => "Double",
             string => "String",
@@ -111,6 +113,12 @@ public static class VMReflectionHelper
         if (type is null)
         {
             return "Null";
+        }
+
+        if (type.IsEnum)
+        {
+            // 枚举在语言层就是 Int（与 EnumLangValue.TypeToString 一致）
+            return "Int";
         }
 
         if (type == typeof(int) || type == typeof(long) || type == typeof(short) ||

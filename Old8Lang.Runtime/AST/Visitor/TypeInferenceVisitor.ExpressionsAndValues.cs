@@ -452,20 +452,21 @@ public partial class TypeInferenceVisitor
         var leftType = node.Left?.Accept(new TypeInferenceVisitor(local));
         var rightType = right?.Accept(new TypeInferenceVisitor(local));
 
-        // 枚举成员（Color.Red）的底层类型是 int；IL 发射的也是 ldc.i4。
-        // 此前这里返回枚举类型本身，match / ToStr / 赋值都会按引用类型处理。
+        // 枚举成员（Color.Red）保留枚举类型：IL 里枚举是 int32 承载的值类型，
+        // 保留类型才能让 `c as string` 取成员名、跨枚举比较区分类型。
+        // 显示 / ToStr / type() / 算术等按整数处理的位置已在对应助手内单独适配。
         if (node.Opera == LangTokenType.Dot && right is LangId)
         {
             // 枚举名可能没有局部变量类型记录，需要从编译期类表里取。
             if (leftType is { IsEnum: true })
             {
-                return typeof(int);
+                return leftType;
             }
 
             if (node.Left is LangId enumId &&
                 local.ClassVar.TryGetValue(enumId.IdName, out var enumType) && enumType.IsEnum)
             {
-                return typeof(int);
+                return enumType;
             }
         }
 
