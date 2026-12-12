@@ -1425,3 +1425,42 @@ python3 tests/Tools/run_tests.py --profile default -c Release --gate pr -> exitC
 ```
 
 PR 门禁的 `failures` 仅列出 `GenericClassWithStaticMembers_CompilesAndExecutesCorrectly`：该保留用例断言「静态字段按特化隔离」，与三模式统一后的共享契约冲突。改为 `Counter.count` 写法并断言共享（`Counter<int>`/`Counter<string>` 同为 3）后，`GenericClassRetainedTests` 5/5、Backends 全量 1916/2 skipped 通过。解释器对 `Counter<T>.count` 写法的缺口另记 `changes/Todo.md`。
+
+### 8.42 第十九批：生成器清理、异步形态与 VM 重载分派（2026-12-13）
+
+四代理并行（generator-cleanup / async-shapes / pipeline-filter / vm-overload），基线 `3eb674d8`，逐文件移植到该提交之上。明细见 batch19.md。async-shapes 的两处冲突按主基线既有契约保留 `FriendlyMessage`（裸首行），并删除 `ExceptionWrapper` 中重复的 `Message`/`ErrorCode` 定义；IL 的 `Message` 与解释器/VM 统一为 `FriendlyMessage`。
+
+三模式探针（`apps/Old8Lang.App/bin/Release/net10.0/Old8Lang.App`，探针目录 `/tmp/b19a`~`/tmp/b19d`）：
+
+```text
+p1_lazy（惰性推导式提前 break）        -> 1（三模式，来源生成器 finally 执行一次）
+p1_full / p2j_full                     -> 三模式一致
+p2j_syncgen（async for 迭代同步生成器）-> j:1（三模式）
+whenany_mixed  -> x / done（三模式）
+whenany_async  -> fast / fast（三模式）
+async_nested_catch3 -> 除零错误 / ZERO_DIVISION_ERROR / 除零错误（三模式）
+overload -> generic: 42 / int: 42 / generic: test / string: test（三模式）
+dedicated_only -> int: 7 / string: hi / two: 5（三模式）
+```
+
+说明：基线可复现的是「同步生成器在 `async for` 中提前退出无清理」，异步生成器形态三模式已一致；`p2_asyncfor` 1/1/1 仅作对照。同步生成器管线 filter（220）按同形状复测三模式通过，缺陷已被前批收口，只保留回归用例。
+
+测试：
+
+```text
+dotnet build Old8Lang.sln -c Release                      -> 0 错误
+dotnet test tests/Old8Lang.Tests.Parser -c Release        -> 955 passed / 0 failed
+dotnet test tests/Old8Lang.Tests.Backends -c Release      -> 1927 passed / 2 skipped / 0 failed
+dotnet test tests/Old8Lang.Tests.Conformance -c Release   -> 995 passed / 0 failed
+O8_CONFORMANCE_STRICT=1 Conformance                       -> 991 passed / 4 failed（仅 VECTOR-STATIC-N1 / TASK002-N1 / TASK004-N1 / THREAD001-N1，无 UNEXPECTED_PASS）
+python3 tests/Tools/update_scenario_catalog.py            -> uncoveredScenarios=0（covered 2683 / applicable 3067）
+python3 tests/Tools/run_tests.py --profile default -c Release --gate pr -> exitCode 0（Parser 955 / Conformance 995 / Runtime 99 / Backends 1927+2 skipped / Libraries 109 / LanguageServer 556 / Integration 148；knownFailures 与 failures 均为空）
+```
+
+新增/调整回归：
+
+- `GeneratorEarlyExitCleanupTests`（5 例，惰性推导式与 `async for` 迭代同步生成器的提前退出清理）。
+- `GeneratorPipelineFilterCrossModeTests`（同步生成器 source/filter/transform 管线，三模式 220）。
+- `AsyncShapeUnificationRegressionTests`（3 例：WhenAny 混合 Delay/FromResult、两个异步函数、嵌套异步异常 catch 值）。
+- `VMBatch19OverloadDispatchTests`（2 例：泛型+专用重载、仅专用重载）。
+- `AwaitRetainedTests` 改为单次 `await Task.WhenAny(tasks)` 的成功契约；`PatternQueryConformanceTests` 删除 `SYN-PAT-004-D1` 的解释器 `0` 分层期望。

@@ -649,7 +649,9 @@ public partial class TypeInferenceVisitor
                     "Delay" => typeof(Task),
                     "FromResult" or "FromException" or "Run" or "StartNew" => typeof(Task<object>),
                     "WhenAll" => typeof(Task<object[]>),
-                    "WhenAny" => typeof(Task<Task<object>>),
+                    // 与解释器/虚拟机一致：WhenAny 在 await 后给出首个完成任务的取值，
+                    // 发射的静态类型必须是 Task<object>（内层 Task 形态已废弃）。
+                    "WhenAny" => typeof(Task<object>),
                     _ => typeof(object)
                 };
             }

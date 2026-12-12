@@ -816,6 +816,131 @@ public class BytecodeCompiler : IBytecodeCompiler
     public int GetFunctionIndex(FunctionMetadata function) => _bytecodeFile.Functions.IndexOf(function);
 
     /// <summary>
+    /// 按键取函数元数据；索引无效时返回 <c>null</c>。
+    /// </summary>
+    public FunctionMetadata? GetFunctionMetadata(int functionIndex) =>
+        functionIndex >= 0 && functionIndex < _bytecodeFile.Functions.Count
+            ? _bytecodeFile.Functions[functionIndex]
+            : null;
+
+    // ===== 顶层函数重载 =====
+
+    /// <summary>
+    /// 同名顶层函数的签名登记：函数名 → 各重载在函数表中的索引（按声明顺序）。
+    /// </summary>
+    /// <remarks>
+    /// 函数表本身允许同名条目，这里额外记录哪些索引属于顶层重载组，
+    /// 调用点据此区分「同名不同签名的专用重载」与嵌套函数、泛型特化等其它同名条目。
+    /// </remarks>
+    private readonly Dictionary<string, List<int>> _topLevelOverloadsByName = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// 同签名的顶层函数是否已经编译过（预处理阶段与主流程各访问一次声明）。
+    /// </summary>
+    public bool HasTopLevelOverload(string funcName, IReadOnlyList<string> parameterTypes)
+    {
+        if (!_topLevelOverloadsByName.TryGetValue(funcName, out var indices))
+            return false;
+
+        foreach (var index in indices)
+        {
+            if (HasSameParameterTypes(GetFunctionMetadata(index), parameterTypes))
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// 登记一个顶层函数重载。
+    /// </summary>
+    public void RegisterTopLevelOverload(string funcName, IReadOnlyList<string> parameterTypes, int functionIndex)
+    {
+        if (functionIndex < 0)
+            return;
+
+        if (!_topLevelOverloadsByName.TryGetValue(funcName, out var indices))
+        {
+            indices = [];
+            _topLevelOverloadsByName[funcName] = indices;
+        }
+
+        if (!indices.Contains(functionIndex))
+            indices.Add(functionIndex);
+    }
+
+    /// <summary>
+    /// 按实参静态类型挑选非泛型专用重载：只有唯一一个重载的全部形参类型都与实参精确相符时返回其索引，
+    /// 其余情况（无重载、类型未知、无精确匹配或存在歧义）返回 -1，由调用方回退到泛型或按名解析。
+    /// </summary>
+    /// <remarks>
+    /// 这与解释器的分派口径一致：参数类型精确匹配的非泛型重载优先于泛型兜底。
+    /// 类型未知的实参不参与判定，避免把本该交给泛型的调用静态绑定到恰好唯一的非泛型重载上。
+    /// </remarks>
+    public int ResolveTopLevelOverloadIndex(string funcName, IReadOnlyList<string?> argumentTypeNames)
+    {
+        if (!_topLevelOverloadsByName.TryGetValue(funcName, out var indices))
+            return -1;
+
+        // 词法作用域里的同名嵌套函数仍按原有遮蔽规则处理
+        if (TryGetNestedFunctionIndex(funcName, out _))
+            return -1;
+
+        var exactMatches = new List<int>();
+        foreach (var index in indices)
+        {
+            var function = GetFunctionMetadata(index);
+            if (function is null ||
+                function.ParameterTypes.Count != argumentTypeNames.Count ||
+                function.ParamsParameterIndex >= 0)
+            {
+                continue;
+            }
+
+            if (AreAllParameterTypesMatched(function.ParameterTypes, argumentTypeNames))
+                exactMatches.Add(index);
+        }
+
+        return exactMatches.Count == 1 ? exactMatches[0] : -1;
+    }
+
+    private static bool HasSameParameterTypes(FunctionMetadata? function, IReadOnlyList<string> parameterTypes)
+    {
+        if (function is null || function.ParameterTypes.Count != parameterTypes.Count)
+            return false;
+
+        for (var i = 0; i < parameterTypes.Count; i++)
+        {
+            if (!string.Equals(function.ParameterTypes[i].Trim(), parameterTypes[i].Trim(),
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static bool AreAllParameterTypesMatched(List<string> parameterTypes,
+        IReadOnlyList<string?> argumentTypeNames)
+    {
+        for (var i = 0; i < parameterTypes.Count; i++)
+        {
+            var parameterType = parameterTypes[i].Trim();
+            var argumentType = argumentTypeNames[i]?.Trim();
+
+            // 形参无注解或实参类型未知都不算精确匹配
+            if (parameterType.Length == 0 || string.IsNullOrEmpty(argumentType))
+                return false;
+
+            if (!string.Equals(parameterType, argumentType, StringComparison.OrdinalIgnoreCase))
+                return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>
     /// 是否正在编译某个函数体（顶层主函数不计）。
     /// </summary>
     public bool IsCompilingFunctionBody => _nestedFunctionScopes.Count > 0;

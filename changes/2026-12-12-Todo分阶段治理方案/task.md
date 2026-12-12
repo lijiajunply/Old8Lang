@@ -34,6 +34,7 @@
 - [ ] G17：四条历史未复现问题按预算调查；T229 归约交互、T239 补缺失探针分别追踪。
 - [x] 批次 17：异常绑定（throw null/裸 catch/集合索引/typeof/Message 与 ErrorCode）、错误值 ToStr 表面、枚举语义（as string/switch 标签/缺失成员/跨枚举/常量表达式）、IL for-in 解构、void lambda、spawn 对象方法、接口缺失实现与泛型实参不匹配（四代理并行，见 batch17.md 与 test.md §8.40）。
 - [x] 批次 18：defer/using 生命周期（IL 循环 defer 注册与循环变量捕获、VM 每轮变量单元与 defer 异常语义、IL/VM using 调用用户 dispose 且不重复；统一为函数级 LIFO 与 stderr 打印不传播）、泛型约束（接口实现与基类继承的合法判定三模式一致）、泛型类静态成员 IL/VM 与 IL [DEBUG] stdout 清理（三代理并行，见 batch18.md；严格档仅剩 4 条已知缺陷）。
+- [x] 批次 19：生成器提前退出清理（惰性推导式与 `async for` 迭代同步生成器都释放上游并执行 `finally`）、`await Task.WhenAny` 统一返回首个完成任务的结果值、嵌套异步异常 catch 值形态统一（`Message` 裸首行 + `ErrorCode` + 可作返回值）、同步生成器管线 filter 复测收口、VM 专用重载优先于泛型兜底（四代理并行，见 batch19.md）。
 - [ ] E7：全量和平台验收、移除已修精确基线、恢复覆盖并逐变体更新 Todo。
 
 每阶段完成时还需逐子项核对 [spec.md §4](spec.md#4-完成与保留规则)，不能仅勾选阶段标题。

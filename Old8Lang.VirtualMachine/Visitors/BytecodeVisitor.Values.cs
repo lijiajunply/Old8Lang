@@ -318,6 +318,12 @@ public partial class BytecodeVisitor
             bool isLambdaVariable = isLocalVariable || isGlobalVariable;
             bool isFunctionDefined = _compiler.GetFunctionIndex(funcName) >= 0;
 
+            // 非泛型专用重载优先：实参静态类型能精确命中某个专用重载时走该重载，
+            // 命中不了才回退到泛型兜底（与解释器 / IL 的分派优先级一致）。
+            int resolvedOverloadIndex = namedCount == 0
+                ? _compiler.ResolveTopLevelOverloadIndex(funcName, GetStaticArgumentTypeNames(node.Ids))
+                : -1;
+
             // 锁定保护（T10）：未被用户绑定遮蔽时，lock(标识符) 在编译期登记绑定锁定标记
             if (!isLambdaVariable && !isFunctionDefined &&
                 (funcName == "Lock" || funcName == "lock") &&
@@ -360,7 +366,7 @@ public partial class BytecodeVisitor
                 int totalArgCount = positionalCount + namedCount;
                 Emit(OpCode.CallDynamic, totalArgCount);
             }
-            else if (_compiler.IsGenericFunction(funcName))
+            else if (resolvedOverloadIndex < 0 && _compiler.IsGenericFunction(funcName))
             {
                 // 泛型用户函数的普通调用（second(1, 2.5)）：按实参静态类型推断类型实参，
                 // 生成特化版本后按名字发 Call；否则会落到运行期「方法未找到」。
@@ -401,8 +407,11 @@ public partial class BytecodeVisitor
 
                 // 检查是否是原生函数。用户定义的函数优先于同名内置函数：
                 // 只有不存在同名用户函数时才走原生调用（与解释器/IL 的词法遮蔽一致）。
-                int funcIndex = _compiler.GetFunctionIndex(funcName);
+                int funcIndex = resolvedOverloadIndex >= 0
+                    ? resolvedOverloadIndex
+                    : _compiler.GetFunctionIndex(funcName);
                 bool hasFunctionIndex = funcIndex >= 0;
+                var targetFunction = _compiler.GetFunctionMetadata(funcIndex);
                 if (funcIndex < 0 && _compiler.IsNativeFunction(funcName))
                 {
                     if (namedCount > 0)
@@ -419,7 +428,7 @@ public partial class BytecodeVisitor
                 }
                 // 检查是否是生成器函数（包括异步生成器）
                 // 注意：生成器函数调用不执行函数体，而是创建生成器对象
-                else if (_compiler.IsGeneratorFunction(funcName))
+                else if (targetFunction?.IsGenerator ?? _compiler.IsGeneratorFunction(funcName))
                 {
                     if (namedCount > 0)
                     {
@@ -446,7 +455,7 @@ public partial class BytecodeVisitor
                     }
                 }
                 // 检查是否是异步函数（非生成器）
-                else if (_compiler.IsAsyncFunction(funcName))
+                else if (targetFunction?.IsAsync ?? _compiler.IsAsyncFunction(funcName))
                 {
                     if (namedCount > 0)
                     {

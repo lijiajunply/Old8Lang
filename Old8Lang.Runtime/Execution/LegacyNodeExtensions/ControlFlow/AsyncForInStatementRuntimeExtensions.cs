@@ -248,54 +248,63 @@ internal static partial class AsyncForInStatementRuntimeExtensions
             // 处理普通生成器对象（向后兼容）
             else if (value is GeneratorLangValue generator)
             {
-                // 使用同步的 for-in 逻辑
-                while (true)
+                try
                 {
-                    manager.ControlFlowManager.ResetCurrentState();
-
-                    generator.Accept(RuntimeVisitors.CreateInterpreter(manager));
-
-                    if (generator.State == GeneratorLangValue.GeneratorState.Completed)
+                    // 使用同步的 for-in 逻辑
+                    while (true)
                     {
-                        break;
-                    }
+                        manager.ControlFlowManager.ResetCurrentState();
 
-                    if (generator.State == GeneratorLangValue.GeneratorState.Suspended)
-                    {
-                        var currentValue = generator.NextValue;
+                        generator.Accept(RuntimeVisitors.CreateInterpreter(manager));
 
-                        if (currentValue is not null && !(currentValue is VoidLangValue))
+                        if (generator.State == GeneratorLangValue.GeneratorState.Completed)
                         {
-                            if (node.Ids.Count == 1)
-                            {
-                                manager.Set(node.Id, currentValue);
-                            }
-                            else
-                            {
-                                if (currentValue is TupleLangValue tupleValue)
-                                {
-                                    tupleValue.Accept(RuntimeVisitors.CreateInterpreter(manager));
-                                    var values = tupleValue.GetItems().ToList();
+                            break;
+                        }
 
-                                    for (int i = 0; i < node.Ids.Count && i < values.Count; i++)
-                                    {
-                                        manager.Set(node.Ids[i], values[i]);
-                                    }
-                                }
-                                else
+                        if (generator.State == GeneratorLangValue.GeneratorState.Suspended)
+                        {
+                            var currentValue = generator.NextValue;
+
+                            if (currentValue is not null && !(currentValue is VoidLangValue))
+                            {
+                                if (node.Ids.Count == 1)
                                 {
                                     manager.Set(node.Id, currentValue);
                                 }
-                            }
+                                else
+                                {
+                                    if (currentValue is TupleLangValue tupleValue)
+                                    {
+                                        tupleValue.Accept(RuntimeVisitors.CreateInterpreter(manager));
+                                        var values = tupleValue.GetItems().ToList();
 
-                            node.Body.Accept(RuntimeVisitors.CreateInterpreter(manager));
+                                        for (int i = 0; i < node.Ids.Count && i < values.Count; i++)
+                                        {
+                                            manager.Set(node.Ids[i], values[i]);
+                                        }
+                                    }
+                                    else
+                                    {
+                                        manager.Set(node.Id, currentValue);
+                                    }
+                                }
 
-                            if (manager.ControlFlowManager.BreakFlag)
-                            {
-                                break;
+                                node.Body.Accept(RuntimeVisitors.CreateInterpreter(manager));
+
+                                if (manager.ControlFlowManager.BreakFlag)
+                                {
+                                    break;
+                                }
                             }
                         }
                     }
+                }
+                finally
+                {
+                    // 提前 break/return 或异常退出：中止生成器并执行其语言 finally
+                    // （已完成时 Dispose 为空操作，不会重复执行 finally）。
+                    generator.Dispose();
                 }
             }
             // 处理异步序列对象（任何 IAsyncSequenceProvider，含解释器侧 AsyncSequenceLangValue）

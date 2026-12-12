@@ -14,6 +14,24 @@ public class ExceptionWrapper
     public Exception Exception { get; }
 
     /// <summary>
+    /// 语言层可观察的错误文本。
+    /// </summary>
+    /// <remarks>
+    /// 与解释器的 <c>ErrorLangValue.Message</c> 和虚拟机的错误值一致：只返回原始消息，
+    /// 不包含 ANSI 格式、源码位置与调用栈（格式化文本由打印异常对象时提供）。
+    /// </remarks>
+    public string Message => Exception is Old8Exception languageError
+        ? languageError.FriendlyMessage
+        : Exception.Message;
+
+    /// <summary>
+    /// 语言层可观察的错误码；非语言异常按 <c>RUNTIME_ERROR</c> 归类。
+    /// </summary>
+    public string ErrorCode => Exception is Old8Exception languageError
+        ? languageError.ErrorCode
+        : "RUNTIME_ERROR";
+
+    /// <summary>
     /// 创建异常包装对象
     /// </summary>
     /// <param name="exception">要包装的异常</param>
@@ -21,17 +39,6 @@ public class ExceptionWrapper
     {
         Exception = exception;
     }
-
-    /// <summary>
-    /// 错误消息（裸文本，不含错误码/时间/请求 ID 等装饰）。
-    /// 语言错误取构造时传入的原始消息，CLR 异常退回 <see cref="Exception.Message"/>。
-    /// </summary>
-    public string Message => Exception is Old8Exception error ? error.OriginalMessage : Exception.Message;
-
-    /// <summary>
-    /// 错误代码（如 <c>ZERO_DIVISION_ERROR</c>）；非语言异常返回空串。
-    /// </summary>
-    public string ErrorCode => Exception is Old8Exception error ? error.ErrorCode : string.Empty;
 
     /// <summary>
     /// 语言类型名（如 <c>ZeroDivisionError</c>），供 <c>typeof(e)</c> 判断错误种类。

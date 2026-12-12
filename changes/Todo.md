@@ -922,10 +922,11 @@ EOF
   - **待办**：明确函数外 defer 语义（建议三模式一致报语法/语义错误）。
   - **处置（2026-12-13 批次 16）**：`ParserContext.FunctionScopeDepth` 记录函数/方法/lambda 函数体深度，`defer` 在深度 0 解析期报 `SYNTAX_ERROR`；`p3_defer` 三模式一致。见 batch16.md §2。
 
-- [ ] **async for 提前 break 时生成器 finally 清理的跨模式差异**
+- [x] **async for 提前 break 时生成器 finally 清理的跨模式差异**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-ERR 异常与异步语法族探针。
   - **现象**：异步生成器内 `try { yield ... } finally { ... }`，消费者取到首个元素后 break：解释器不执行 finally 清理，IL/VM 执行。对应 `SYN-ERR-005:early_break_cleanup` 维度按「无统一清理契约」排除。
   - **待办**：统一提前退出时异步生成器的清理时机。
+  - **处置（2026-12-13 批次 19）**：异步生成器形态在当前 HEAD 三模式已一致（`p2_asyncfor` 1/1/1）；实际可复现的差异是「同步生成器在 `async for` 中提前退出」——`AsyncForInStatementRuntimeExtensions.RunStandard` 的同步分支无任何清理，补 try/finally `generator.Dispose()`。探针 `/tmp/b19a/p2j_syncgen.old8` 三模式 `j:1`，新增 `GeneratorEarlyExitCleanupTests` 5 例。见 batch19.md。
 
 - [ ] **解释器无法在语言 try/catch 中捕获 Channel 宿主异常**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-ERR 异常与异步语法族探针。
@@ -1012,10 +1013,21 @@ EOF
   - **现象**：`case n:int if n > 10 ->` 所在 match 以 double 0.5 调用时，解释器/IL 返回 other，VM 抛 STATE_ERROR「求值栈为空：指令 JumpIfTrue…」。框架禁止把崩溃记为预期错误，first_match_order 用例改用 int 实参覆盖。
   - **待办**：VM 生成 guard 分支时保证类型不匹配路径也有确定值，避免求值栈失衡。
 
-- [ ] **惰性推导式提前退出时解释器不执行来源生成器的 finally**
+- [x] **惰性推导式提前退出时解释器不执行来源生成器的 finally**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-PAT 模式与查询语法族探针。
   - **现象**：`(x for x in src())` 消费到第二个元素后 break，来源生成器 `try { yield ... } finally { trace.Add("fin") }`：解释器 trace=0，IL/VM trace=1。对应 `SYN-PAT-004:early_exit_cleanup` 维度以解释器分层期望（0）记录差异。
   - **待办**：解释器在惰性管道提前终止时释放上游生成器并执行 finally。
+  - **处置（2026-12-13 批次 19）**：`InterpreterVisitor.Values.cs` 的 `EnumerateGeneratorForLazySequence` 改为 try/finally `generator.Dispose()`（Completed 时为 no-op，不会重放 finally）。探针 `/tmp/b19a/p1_lazy.old8` 三模式 `1`；移除 `SYN-PAT-004-D1` 的解释器 `0` 分层期望，PatternQuery 29/29 通过。
+
+- [ ] **同步生成器在异步生成器上下文中的 `async for` 清理与计数跨模式差异**
+  - **来源**：批次 19 生成器清理代理发现（按硬规则 6 记录）。
+  - **现象**：`async for` 迭代**同步**生成器且外层处于异步生成器上下文（`RunWithGeneratorContext` 把 `GeneratorLangValue` 路由到列表分支）时，`-f` 输出 `0`，IL/VM 输出 `cleanup` + `30`。
+  - **待办**：统一该组合的枚举与 finally 清理语义。
+
+- [ ] **同步生成器的 `async for` 分支不重置 `BreakFlag`**
+  - **来源**：批次 19 生成器清理代理发现（按硬规则 6 记录）。
+  - **现象**：`AsyncForInStatementRuntimeExtensions` 的同步生成器分支在 break 后未复位 `BreakFlag`，可能泄漏到外层循环，导致外层循环提前退出。
+  - **待办**：退出同步生成器 `async for` 时复位 `BreakFlag`。
 
 - [x] **IL 的 group join 分组对象不暴露 Length/Count 成员**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-PAT 模式与查询语法族探针。
@@ -1165,7 +1177,7 @@ EOF
   - **影响**：该行为暂留在 `Compiler/Functions/GenericFunctionTests.GenericListOperations`，未迁入 Conformance。
   - **处置（2026-12-12）**：VM 形参解析先按类型注解识别函数类型（泛型形参组合成全泛型函数类型），再判断默认值表达式，lambda 实参不再被误当默认值。回归 `CrossModeDefectsRetainedTests.VmGenericHigherOrderFunction_AcceptsLambdaPredicate`。见 test.md §8.27。
 
-- [ ] **VM 函数重载分派忽略非泛型专用重载**
+- [x] **VM 函数重载分派忽略非泛型专用重载**
   - **来源**：同批次探针 `/tmp/b3probes/overload.old8`。
   - **现象**：同时声明 `process<T>(value:T)`、`process(value:int)`、`process(value:string)` 后，
     `-f`/`-il` 输出 `generic: 42,int: 42,generic: test,string: test`；`-vm` 输出
@@ -1173,6 +1185,23 @@ EOF
   - **影响**：Conformance 不收录该断言，`Compiler/Functions/GenericFunctionTests.GenericFunctionOverloading` 暂保留。
   - **待办**：对照 MODE_SUPPORT §6 未登记重载差异，需裁决 VM 分派优先级（专用优先还是泛型优先）后统一三端。
   - **进展（2026-12-12）**：本批未改。问题定位在 `BytecodeVisitor.Statements.Definitions.cs` 按裸名去重与 `BytecodeCompiler` 的泛型优先解析，涉及 5-8 个文件与字节码格式，需先定优先级契约，留待专项处理。
+  - **处置（2026-12-13 批次 19）**：契约定为「参数静态类型精确匹配的非泛型重载优先，未命中再回落泛型」。`BytecodeCompiler` 按「名称+参数类型」登记顶层重载索引，`BytecodeVisitor` 的声明去重改为完整签名、调用处先查专用重载再走泛型兜底（`Values` / `Expressions.FunctionCall` 两条路径）。探针 `/tmp/b19d/overload.old8` 三模式 `generic: 42/int: 42/generic: test/string: test`，`dedicated_only.old8` 三模式 `int: 7/string: hi/two: 5`；回归 `VMBatch19OverloadDispatchTests` 2 例。无字节码格式变更。
+  - **边界**：实参无编译期类型证据（未标注变量、复合表达式）仍走泛型/名字优先路径。
+
+- [ ] **IL 专用重载对 double 实参误选 int 重载**
+  - **来源**：批次 19 VM 重载代理发现（按硬规则 6 记录）。
+  - **现象**：`process<int>` 泛型 + `process(int)` + `process(string)` 并存时调用 `process(3.14)`，`-il` 输出 `int: 3`，`-f`/`-vm` 输出 `generic: 3.14`。
+  - **待办**：IL 重载选择按实参运行时类型精确匹配，double 不应落到 int 重载。
+
+- [ ] **解释器显式泛型调用要求泛型声明在首位**
+  - **来源**：批次 19 VM 重载代理发现（按硬规则 6 记录）。
+  - **现象**：同名函数中泛型声明不在第一个时，`process<int>(42)` 在 `-f` 报 `INVALID_OPERATION_ERROR 函数 process 不是泛型函数`，`-il`/`-vm` 正常。
+  - **待办**：解释器按完整重载表解析显式泛型调用，而不是只看名字绑定的首个函数。
+
+- [ ] **Runtime 并发测试偶发拖垮测试宿主**
+  - **来源**：批次 19 VM 重载代理运行 Runtime 项目时发现（按硬规则 6 记录）。
+  - **现象**：`NativeCollectionWriteTests.ConcurrentRemoveAtAndAdd_ThenSequentialAdd_NoCorruption` 后台线程 `RemoveAt` 索引竞争，偶发让测试运行中止（未记为失败）。
+  - **待办**：并发用例改为线程安全写法或加同步，避免宿主中止。
 
 - [ ] **解释器：泛型函数经 `function` 形参返回参数化 lambda 时类型误判 TYPE_ERROR**
   - **来源**：同批次探针 `/tmp/b3probes/compose.old8`。
@@ -1555,25 +1584,28 @@ EOF
   - **现象**：异步函数内 `results <- {}` 后按字符串 key 赋值，解释器 `TYPE_ERROR`（`ListLangValue.Set` 需 Int）、IL String→Int 转换错误、VM key 格式错误；`{}` 是列表字面量而非字典。
   - **待办**：统一 `{}` 的类型推断与按 key 赋值的错误消息。
 
-- [ ] **await WhenAny 的跨模式返回形态差异**
+- [x] **await WhenAny 的跨模式返回形态差异**
   - **来源**：批次 14 async 域去重（TaskAPI/await 探针）。
   - **现象**：Delay+FromResult 混合 WhenAny 在 IL 抛 `DelayPromise`→`Task<object>` 转换错误；两异步函数 WhenAny 后 IL 返回 Task（可二次 await），解释器/VM 返回首值（await 报 "await 只能用于 Task 类型，实际类型为 String"）。
   - **待办**：统一 WhenAny 的返回类型与 await 语义。
+  - **处置（2026-12-13 批次 19）**：`DotOperatorILHelper.RuntimeWhenAny` 收集内层 `Task`/`TaskLangValue`，待首个完成后按 `Task<object>` 解出结果值（非结果 Task 返回 null），IL 生成类型改 `Task<object>`，`TypeInferenceVisitor` 的 `WhenAny` 返回类型同步。探针 `/tmp/b19b/whenany_mixed.old8`、`whenany_async.old8` 三模式均输出 `x/done`、`fast/fast`；回归 `AsyncShapeUnificationRegressionTests` 前两例。
 
-- [ ] **嵌套异步异常 catch 值形态差异**
+- [x] **嵌套异步异常 catch 值形态差异**
   - **来源**：批次 14 async 域去重（TaskAdvanced 保留片段）。
   - **现象**：解释器 catch 值含 ANSI 格式化错误 + 位置 + 调用栈，IL 为纯 message，VM 把错误当返回值时 `TYPE_ERROR`。
   - **待办**：统一异步异常对象在 catch 中的可观察形态。
+  - **处置（2026-12-13 批次 19）**：三模式 catch 值统一为语言错误值：`Message` 取 `FriendlyMessage` 首行裸文本（无 ANSI/位置/栈），`ErrorCode` 保留语言错误码；解释器 `ErrorLangValue.Message`、VM `VMValueFormatter` 与 IL `ExceptionWrapper.Message` 口径一致，错误值作为异步返回值不再触发 `TYPE_ERROR`。探针 `/tmp/b19b/async_nested_catch3.old8` 三模式 `除零错误/ZERO_DIVISION_ERROR/除零错误`；回归 `AsyncShapeUnificationRegressionTests.NestedAsyncException_CaughtValue_ExposesPlainMessageAndErrorCode`。
 
 - [x] **同一异步函数内多个 async 生成器的 VM 崩溃**
   - **来源**：批次 14 async 域去重（生成器探针）。
   - **现象**：同一异步函数内并存多个 async 生成器时 `-f`/IL 正常，VM 报 `Int<Null` 比较 / `Null%Int`。
   - **处置（2026-12-12）**：生成器函数体在 VM 中单开作用域帧（`_scopes.Push(new Scope(null))`），参数槽从 0 起与 `Arguments[i] -> Locals[i]` 对齐；`BytecodeVisitor` 直接用 `node.Block` 取代反射取值。多生成器探针 `a=9`、`b=0,1,2` 三模式一致，`VMGapRegressionTests` 覆盖。见 `changes/2026-12-12-Todo分阶段治理方案/test.md §8.13`。
 
-- [ ] **同步生成器管线 filter 在 IL/VM 丢失过滤**
+- [x] **同步生成器管线 filter 在 IL/VM 丢失过滤**
   - **来源**：批次 14 async 域去重（Interpreter 管线保留片段）。
   - **现象**：`filter(source())` 管线解释器得偶数平方和 220，IL/VM 求全部 1..5 得 15。
   - **待办**：修复 IL/VM 生成器管线中 filter 的组合。
+  - **处置（2026-12-13 批次 19 复测）**：按同一形状（source/filter/transform 三层生成器，偶数平方和 220）在当前 HEAD 三模式均通过，缺陷已被前批生成器改动收口；新增回归 `GeneratorPipelineFilterCrossModeTests` 防止回退。无需代码改动。
 
 - [ ] **async 域保留用例的未探针项**
   - **来源**：批次 14 async 域去重（dossier `unverified`）。

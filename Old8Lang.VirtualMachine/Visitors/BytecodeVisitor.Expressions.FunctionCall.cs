@@ -172,12 +172,19 @@ public partial class BytecodeVisitor
 
                 // 检查是否是原生函数。用户定义的函数优先于同名内置函数：
                 // 只有不存在同名用户函数时才走原生调用（与解释器/IL 的词法遮蔽一致）。
-                int funcIndex = _compiler.GetFunctionIndex(funcName);
+                // 同名非泛型重载能按实参静态类型精确命中时，调用该专用重载。
+                int resolvedOverloadIndex = namedCount == 0
+                    ? _compiler.ResolveTopLevelOverloadIndex(funcName, GetStaticArgumentTypeNames(node.Arguments))
+                    : -1;
+                int funcIndex = resolvedOverloadIndex >= 0
+                    ? resolvedOverloadIndex
+                    : _compiler.GetFunctionIndex(funcName);
                 bool isNative = funcIndex < 0 && _compiler.IsNativeFunction(funcName);
                 bool hasFunctionIndex = funcIndex >= 0;
 
-                // 检查是否是异步函数
-                bool isAsync = _compiler.IsAsyncFunction(funcName);
+                // 检查是否是异步函数（按解析到的重载元数据判断，避免同名其它重载误判）
+                bool isAsync = _compiler.GetFunctionMetadata(funcIndex)?.IsAsync
+                               ?? _compiler.IsAsyncFunction(funcName);
 
                 if (namedCount > 0)
                 {

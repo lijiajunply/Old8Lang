@@ -170,6 +170,12 @@ public static class VMValueFormatter
         if (value is long l) return l.ToString();
         if (value is char c) return c.ToString();
 
+        // 语言错误值作为集合元素时也只显示原始消息（口径同 ToDisplayString）。
+        if (value is Old8Exception languageError)
+        {
+            return languageError.OriginalMessage;
+        }
+
         // double 格式化
         if (value is double d)
         {

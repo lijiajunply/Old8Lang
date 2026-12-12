@@ -867,6 +867,20 @@ public partial class BytecodeVisitor
     }
 
     /// <summary>
+    /// 取一组实参的静态类型名（拿不到的位置为 <c>null</c>），供重载选择使用。
+    /// </summary>
+    private List<string?> GetStaticArgumentTypeNames(IReadOnlyList<LangExpression> arguments)
+    {
+        var typeNames = new List<string?>(arguments.Count);
+        foreach (var argument in arguments)
+        {
+            typeNames.Add(TryGetStaticTypeName(argument));
+        }
+
+        return typeNames;
+    }
+
+    /// <summary>
     /// 把函数调用的返回类型注解解析成静态类型名；没有注解或推断不出时返回 <c>null</c>。
     /// </summary>
     /// <remarks>

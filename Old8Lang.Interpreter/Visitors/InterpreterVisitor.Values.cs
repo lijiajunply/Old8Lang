@@ -888,15 +888,24 @@ public partial class InterpreterVisitor
 
     private IEnumerable<LangValueType> EnumerateGeneratorForLazySequence(GeneratorLangValue generator)
     {
-        while (generator.State != GeneratorLangValue.GeneratorState.Completed)
+        try
         {
-            var value = generator.Accept(this);
-            if (generator.State == GeneratorLangValue.GeneratorState.Completed)
+            while (generator.State != GeneratorLangValue.GeneratorState.Completed)
             {
-                yield break;
-            }
+                var value = generator.Accept(this);
+                if (generator.State == GeneratorLangValue.GeneratorState.Completed)
+                {
+                    yield break;
+                }
 
-            yield return value;
+                yield return value;
+            }
+        }
+        finally
+        {
+            // 消费者提前 break/异常退出时由 foreach 释放本枚举器：
+            // 中止上游生成器并执行其语言 finally（已完成时 Dispose 为空操作，不会重复执行）。
+            generator.Dispose();
         }
     }
 

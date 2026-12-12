@@ -38,17 +38,16 @@ public class AwaitRetainedTests
             
             async func testTaskWhenAny() -> string {
                 tasks <- {fastTask(), slowTask()}
-                winnerTask <- await Task.WhenAny(tasks)
-                winner <- await winnerTask
                 
-                // Task.WhenAny 返回第一个完成的任务结果
+                // await Task.WhenAny 直接返回第一个完成任务的取值（与解释器/虚拟机一致）
+                winner <- await Task.WhenAny(tasks)
                 Assert.Equal(""fast"", winner)
                 
-                return ""first completed""
+                return winner
             }
             
             result <- await testTaskWhenAny()
-            Assert.Equal(""first completed"", result)
+            Assert.Equal(""fast"", result)
         ";
         var interpreter = new LangInterpreter();
 

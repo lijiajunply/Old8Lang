@@ -27,17 +27,19 @@ public partial class BytecodeVisitor
             return null;
         }
 
-        // 检查函数是否已经被编译过。
-        // 函数体内的同名嵌套函数属于各自的外层函数，重复的名字不能共用编译结果，
-        // 因此只按本层作用域的登记判断。
-        bool isNestedFunction = _compiler.IsCompilingFunctionBody;
-        bool alreadyCompiled = isNestedFunction
-            ? _compiler.IsNestedFunctionDeclaredHere(funcName)
-            : _compiler.GetFunctionIndex(funcName) >= 0;
-
         // 非泛型函数：正常编译
         var paramNames = funcValue.Ids?.Select(id => id.IdName).ToList() ?? [];
         var paramTypes = funcValue.Ids?.Select(id => id.AssumptionType ?? "").ToList() ?? [];
+
+        // 检查函数是否已经被编译过。
+        // 函数体内的同名嵌套函数属于各自的外层函数，重复的名字不能共用编译结果，
+        // 因此只按本层作用域的登记判断。
+        // 顶层的同名函数按「名字 + 形参类型」区分重载：只有签名完全相同的重复访问才复用，
+        // 不同签名的专用重载各自编译一份，调用点才能按实参类型选中它们。
+        bool isNestedFunction = _compiler.IsCompilingFunctionBody;
+        bool alreadyCompiled = isNestedFunction
+            ? _compiler.IsNestedFunctionDeclaredHere(funcName)
+            : _compiler.HasTopLevelOverload(funcName, paramTypes);
 
         // 提取默认参数值和params参数索引
         var defaultValues = new List<object?>();
@@ -85,6 +87,11 @@ public partial class BytecodeVisitor
                 // 调用点必须解析到本层声明的这一份。
                 _compiler.RegisterNestedFunction(funcName, _compiler.GetFunctionIndex(compiledFunction));
             }
+            else
+            {
+                // 登记顶层重载签名，供后续声明去重与调用点按实参类型选取
+                _compiler.RegisterTopLevelOverload(funcName, paramTypes, _compiler.GetFunctionIndex(compiledFunction));
+            }
 
             if (capturedVars.Count > 0)
             {
@@ -114,7 +121,8 @@ public partial class BytecodeVisitor
         }
         else
         {
-            // 获取函数索引
+            // 获取函数索引：声明处的全局绑定仍指向同名函数的第一份（与改动前一致），
+            // 调用点由 ResolveTopLevelOverloadIndex 按实参类型选取具体重载。
             int funcIndex = _compiler.GetFunctionIndex(funcName);
 
             // 有捕获则构造闭包（捕获值按值快照），否则是普通的裸函数元数据。

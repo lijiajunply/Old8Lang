@@ -341,14 +341,7 @@ public class PatternQueryConformanceTests
                 }
                 PrintLine(trace.Count().ToStr())
                 """,
-            CommonExpectation = ModeExpectation.Success(stdout: "1\n"),
-            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
-            {
-                // 解释器在惰性推导式提前退出时不执行来源生成器的 finally。
-                [ExecutionMode.Interpreter] = ModeExpectation.Success(
-                    stdout: "0\n",
-                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
-            }
+            CommonExpectation = ModeExpectation.Success(stdout: "1\n")
         },
         new ConformanceCase
         {

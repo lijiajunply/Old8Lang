@@ -1040,11 +1040,43 @@ public static class DotOperatorILHelper
     /// <summary>
     /// 运行时辅助方法：Task.WhenAny
     /// </summary>
-    public static Task<Task<object>> RuntimeWhenAny(object tasks)
+    /// <remarks>
+    /// 与解释器/虚拟机保持一致：<c>await Task.WhenAny(...)</c> 得到第一个完成任务的**结果值**，
+    /// 而不是内层 Task。集合允许混合有结果的 <c>Task&lt;object&gt;</c>（FromResult、异步函数）
+    /// 与无结果的 <c>Task</c>（Delay），后者按空值返回；首个任务失败时重新抛出其异常。
+    /// </remarks>
+    public static async Task<object?> RuntimeWhenAny(object tasks)
     {
-        var enumerable = (IEnumerable)tasks;
-        var casted = enumerable.Cast<Task<object>>();
-        return Task.WhenAny(casted);
+        if (tasks is not IEnumerable enumerable)
+        {
+            throw new InvalidOperationError(new SourcePosition(),
+                $"Task.WhenAny 期望任务集合，实际类型: {tasks?.GetType().Name ?? "null"}");
+        }
+
+        var pending = new List<Task>();
+        foreach (var item in enumerable)
+        {
+            switch (item)
+            {
+                case Task clrTask:
+                    pending.Add(clrTask);
+                    break;
+                case TaskLangValue langTask:
+                    pending.Add(langTask.Task);
+                    break;
+                default:
+                    throw new InvalidOperationError(new SourcePosition(),
+                        $"Task.WhenAny 集合元素必须是 Task，实际类型: {item?.GetType().Name ?? "null"}");
+            }
+        }
+
+        if (pending.Count == 0)
+        {
+            throw new InvalidOperationError(new SourcePosition(), "Task.WhenAny 需要至少一个任务");
+        }
+
+        var completed = await Task.WhenAny(pending);
+        return completed is Task<object> typed ? await typed : null;
     }
 
     private static Task[] ExtractRuntimeTasks(object tasks)
@@ -1204,10 +1236,11 @@ public static class DotOperatorILHelper
 
             if (listType != null && (listType == typeof(object) || typeof(IEnumerable).IsAssignableFrom(listType)))
             {
-                // 调用 RuntimeWhenAny（运行期按实际对象转成 IEnumerable）
+                // 调用 RuntimeWhenAny（运行期按实际对象转成 IEnumerable）；
+                // 返回 Task<object>，await 后得到首个完成任务的取值（与解释器/虚拟机一致）。
                 var runtimeMethod = typeof(DotOperatorILHelper).GetMethod(nameof(RuntimeWhenAny))!;
                 ilGenerator.Emit(OpCodes.Call, runtimeMethod);
-                return typeof(Task<Task<object>>);
+                return typeof(Task<object>);
             }
 
             // 其他类型，简化处理：先弹掉已求值的实参，再返回已完成任务
