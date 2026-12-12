@@ -4,6 +4,7 @@ using System.Runtime.ExceptionServices;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.StaticValues;
 using Old8Lang.AST.Expression.Value;
+using Old8Lang.AST.Expression.StaticValues;
 using Old8Lang.Error;
 using System.Collections;
 using Old8Lang.Compiler.CodeGeneration;
@@ -236,6 +237,13 @@ public static class DotOperatorILHelper
         Type? leftType,
         Operation operation)
     {
+        // 静态类命名参数：按统一形参名表（Runtime 的 StaticClassNamedArguments）把
+        // 「位置实参 + 命名实参」重排成按形参顺序的位置实参，供下方各分支按序取值。
+        if (left is LangId staticClassId && StaticClassNamedArguments.IsStaticClass(staticClassId.IdName))
+        {
+            instance = StaticClassNamedArguments.ReorderInstance(staticClassId.IdName, instance);
+        }
+
         // 特殊处理Assert静态方法调用
         if (left is LangId { IdName: "Assert" })
         {
@@ -1057,9 +1065,11 @@ public static class DotOperatorILHelper
         {
             Task.WaitAll(taskArray);
         }
-        catch (AggregateException ex) when (ex.InnerExceptions.Count == 1)
+        catch (AggregateException ex)
         {
-            ExceptionDispatchInfo.Capture(ex.InnerExceptions[0]).Throw();
+            // 内层异常是宿主 Exception，语言层 try/catch 只认 Old8Exception；
+            // 统一折叠成语言级运行时错误，与解释器/VM 保持同一错误码。
+            throw TaskFaultError.FromAggregate("Task.WaitAll", ex, new SourcePosition());
         }
     }
 

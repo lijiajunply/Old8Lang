@@ -38,9 +38,11 @@ public partial class TaskFactoryClassLangValue : LangValueType
                 throw new AttributeError(dotExpression.Position, methodName, "TaskFactory");
             }
 
-            // 使用 ExternalManager 或传入的 manager 执行参数
+            // 使用 ExternalManager 或传入的 manager 执行参数；命名实参先按形参名重排再求值
+            // （规范名登记为 Task.Factory.StartNew，与虚拟机命名参数表一致）。
             var currentManager = ExternalManager ?? manager;
-            var args = instance.Ids.Select(id => id.Accept(RuntimeVisitors.CreateInterpreter(currentManager))).ToList();
+            var args = StaticClassNamedArguments.Evaluate(instance, "Task.Factory",
+                id => id.Accept(RuntimeVisitors.CreateInterpreter(currentManager)));
             return method(args, instance.Position);
         }
 

@@ -468,7 +468,6 @@ public class ApiGlobalFunctionsConformanceTests
                 fp <- fi["isPublic"]
                 PrintLine($"{fn}|{ft}|{fp}")
                 """,
-            KnownDefectLink = "changes/2026-12-08-测试体系重构方案/test.md",
             CommonExpectation = ModeExpectation.Success(stdout: "bar|method|true\nx|field|true\n")
         },
         new ConformanceCase
@@ -484,7 +483,6 @@ public class ApiGlobalFunctionsConformanceTests
                 b <- Input("P?")
                 PrintLine($"[{a}][{b}]")
                 """,
-            KnownDefectLink = "changes/2026-12-08-测试体系重构方案/test.md",
             CommonExpectation = ModeExpectation.Success(stdout: "P?[line1][line2]\n")
         },
         new ConformanceCase

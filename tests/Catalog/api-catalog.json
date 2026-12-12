@@ -13731,11 +13731,11 @@
         "return_value_and_side_effect"
       ],
       "mappedCases": [
-        "ApiTupleInstanceConformanceTests.TupleVmSpecificFailures_AreDeclaredKnownDefects"
+        "API-INS-T016-N1"
       ],
-      "status": "MappedKnownDefect",
+      "status": "Mapped",
       "excludedDimensions": {},
-      "statusNote": "VM ToDict 拒绝元组/列表元素。"
+      "statusNote": null
     },
     {
       "id": "API-INS-261",

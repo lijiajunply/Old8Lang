@@ -1,6 +1,7 @@
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.StaticValues;
 using Old8Lang.AST.Expression.Value;
+using Old8Lang.Error;
 using Old8Lang.Interpreter;
 
 namespace Old8Lang.Tests.Interpreter.Testing;
@@ -277,7 +278,7 @@ Mock.VerifyCalled(m, ""neverCalled"")
         var interpreter = new LangInterpreter();
         var ast = interpreter.Build(code);
 
-        Assert.Throws<Exception>(() => ast.Run(interpreter.Manager));
+        Assert.Throws<AssertionError>(() => ast.Run(interpreter.Manager));
     }
 
     #endregion

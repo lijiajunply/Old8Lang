@@ -111,7 +111,7 @@ public class ApiTaskStaticClassConformanceTests
             ScenarioIds = Dims(
                 ["API-STC-001", "API-STC-007", "API-STC-008", "API-STC-009", "API-STC-010", "API-STC-011"],
                 "named_args"),
-            ScenarioKind = ScenarioKind.Difference,
+            ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
                 n <- 0
                 try { Task.Delay(milliseconds: 1); n <- n + 1 } catch (x) { }
@@ -122,65 +122,35 @@ public class ApiTaskStaticClassConformanceTests
                 try { Task.Factory.StartNew(action: () -> 1); n <- n + 1 } catch (x) { }
                 PrintLine("n6=" + n.ToStr())
                 """,
-            CommonExpectation = ModeExpectation.Success(stdout: "n6=0\n"),
-            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
-            {
-                [ExecutionMode.Il] = ModeExpectation.Success(
-                    stdout: "n6=6\n",
-                    differenceDocAnchor: Anchor),
-                [ExecutionMode.Vm] = ModeExpectation.Success(
-                    stdout: "n6=6\n",
-                    differenceDocAnchor: Anchor)
-            }
+            CommonExpectation = ModeExpectation.Success(stdout: "n6=6\n")
         },
         new ConformanceCase
         {
             CaseId = "API-STC-TASK006-N1",
             ApiIds = ["API-STC-002", "API-STC-003"],
             ScenarioIds = Dims(["API-STC-002", "API-STC-003"], "named_args"),
-            ScenarioKind = ScenarioKind.Difference,
+            ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
                 n <- 0
                 try { Task.WhenAll(tasks: [Task.FromResult(1)]); n <- n + 1 } catch (x) { }
                 try { Task.WhenAny(tasks: [Task.FromResult(1)]); n <- n + 1 } catch (x) { }
                 PrintLine("n2=" + n.ToStr())
                 """,
-            CommonExpectation = ModeExpectation.Success(stdout: "n2=0\n"),
-            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
-            {
-                [ExecutionMode.Vm] = ModeExpectation.Success(
-                    stdout: "n2=2\n",
-                    differenceDocAnchor: Anchor),
-                [ExecutionMode.Il] = ModeExpectation.ExpectError(
-                    stage: ExecutionStage.Compile,
-                    messageContains: ["IL代码验证失败"],
-                    differenceDocAnchor: Anchor)
-            }
+            CommonExpectation = ModeExpectation.Success(stdout: "n2=2\n")
         },
         new ConformanceCase
         {
             CaseId = "API-STC-TASK007-N1",
             ApiIds = ["API-STC-004", "API-STC-005"],
             ScenarioIds = Dims(["API-STC-004", "API-STC-005"], "named_args"),
-            ScenarioKind = ScenarioKind.Difference,
+            ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
                 n <- 0
                 try { Task.WaitAll(tasks: [Task.FromResult(1)]); n <- n + 1 } catch (x) { }
                 try { Task.WaitAny(tasks: [Task.FromResult(1)]); n <- n + 1 } catch (x) { }
                 PrintLine("n2=" + n.ToStr())
                 """,
-            CommonExpectation = ModeExpectation.Success(stdout: "n2=0\n"),
-            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
-            {
-                [ExecutionMode.Vm] = ModeExpectation.Success(
-                    stdout: "n2=2\n",
-                    differenceDocAnchor: Anchor),
-                [ExecutionMode.Il] = ModeExpectation.ExpectError(
-                    stage: ExecutionStage.Compile,
-                    errorCode: "ARGUMENT_ERROR",
-                    messageContains: ["WaitAll 期望"],
-                    differenceDocAnchor: Anchor)
-            }
+            CommonExpectation = ModeExpectation.Success(stdout: "n2=2\n")
         },
         new ConformanceCase
         {
@@ -294,22 +264,11 @@ public class ApiTaskStaticClassConformanceTests
             CaseId = "API-STC-THREAD002-N1",
             ApiIds = ["API-STC-012"],
             ScenarioIds = ["API-STC-012:named_args"],
-            ScenarioKind = ScenarioKind.Difference,
+            ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
                 try { Thread.Sleep(milliseconds: 1); PrintLine("sleep-named-ok") } catch (x) { PrintLine("named-err") }
                 """,
-            CommonExpectation = ModeExpectation.Success(stdout: "named-err\n"),
-            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
-            {
-                [ExecutionMode.Vm] = ModeExpectation.Success(
-                    stdout: "sleep-named-ok\n",
-                    differenceDocAnchor: Anchor),
-                [ExecutionMode.Il] = ModeExpectation.ExpectError(
-                    stage: ExecutionStage.Compile,
-                    errorCode: "INVALID_OPERATION_ERROR",
-                    messageContains: ["方法 'Sleep' 不支持"],
-                    differenceDocAnchor: Anchor)
-            }
+            CommonExpectation = ModeExpectation.Success(stdout: "sleep-named-ok\n")
         },
         new ConformanceCase
         {

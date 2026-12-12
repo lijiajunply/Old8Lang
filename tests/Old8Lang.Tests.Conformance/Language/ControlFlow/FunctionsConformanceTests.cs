@@ -309,7 +309,6 @@ public class FunctionsConformanceTests
             FeatureIds = ["SYN-FN-003"],
             ScenarioKind = ScenarioKind.SideEffect,
             ScenarioIds = ["SYN-FN-003:normal", "SYN-FN-003:writeback_local_and_global"],
-            KnownDefectLink = "changes/Todo.md",
             SourceCode = """
                 class Counter {
                     private count
@@ -339,7 +338,6 @@ public class FunctionsConformanceTests
             FeatureIds = ["SYN-FN-003"],
             ScenarioKind = ScenarioKind.Normal,
             ScenarioIds = ["SYN-FN-003:normal", "SYN-FN-003:read_capture"],
-            KnownDefectLink = "changes/Todo.md",
             SourceCode = """
                 scale <- 3
                 func namedScale(x:int) -> int { return x * scale }
@@ -552,7 +550,6 @@ public class FunctionsConformanceTests
             FeatureIds = ["SYN-FN-003"],
             ScenarioKind = ScenarioKind.SideEffect,
             ScenarioIds = ["SYN-FN-003:normal", "SYN-FN-003:read_capture", "SYN-FN-003:writeback_local_and_global", "SYN-FN-003:loop_capture_per_iteration"],
-            KnownDefectLink = "changes/Todo.md",
             SourceCode = """
                 func buildC() -> string {
                     fs <- {}

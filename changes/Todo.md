@@ -54,11 +54,12 @@
 
 ## R10 同步闭包修复中发现的其他问题（2026-12-08）
 
-- [ ] **解释器：内层具名函数逃逸后写回外层局部报 NAME_ERROR**
+- [x] **解释器：内层具名函数逃逸后写回外层局部报 NAME_ERROR**
   - **来源**：`changes/2026-12-08-Todo非偶发问题修复方案/artifacts/p0/r10c_named_closure_escape.old8`（IL/VM 已由同 change 修复并通过）。
   - **最小复现**：`func makeCounter(seed: int) -> object { count <- seed; func bump() -> int { count <- count + 1; return count }; return bump }; f <- makeCounter(10); PrintLine(f())`：`-f` 在 `count <- count + 1` 处报 `NAME_ERROR 名称 'count' 未定义`；`-il`/`-vm` 输出 `11`/`12`。
   - **边界**：内层函数不逃逸、定义函数内直接调用时解释器正常（`return bump()` 场景输出 `11`）；只读捕获正常；仅「外层返回后经委托再写回」失败。
   - **待办**：解释器具名函数闭包作用域应绑定外层可写变量而非新建同名局部，与 lambda 捕获语义对齐后补三模式回归。
+  - **处置（2026-12-13 批次 14）**：`VisitFuncInit` 对嵌套具名函数按 lambda 同一套闭包捕获（`CapturedScope` 快照 + 存活外层帧 `CapturedHomeManager`/`CapturedFrame`），逃逸后写回外层局部可见；每次外层调用独立捕获。回归 `InterpreterNamedClosureEscapeTests`（4 例，解释器/IL/VM 一致），探针 `/tmp/b14_named_closure*.old8` 输出 `11/12`、独立计数 `1,2|101`、直接调用 `23`、嵌套逃逸 `8,9`。
 
 - [x] **VM：不同外层函数中的同名嵌套函数按名冲突**
   - **来源**：建 R10 正式回归 `TestFiles/*/sync_named_closure_r10.old8` 时发现（原 R10 探针函数名唯一，未覆盖此场景）。
@@ -100,10 +101,11 @@
   - **现象**：`l:list<int> <- null`：`-f`/`-vm` 接受（`l == null` 为 true），`-il` 编译期报「类型注解为 list<int>,但实际值不是列表」；同类已解析引用类型 `string`/用户类在 IL 均接受 null。
   - **处置（2026-12-12）**：`isNullLiteralValue` 时跳过集合类型静态校验，列表/数组/字典注解的 `<- null` 与 string/用户类一致接受；三模式回归 `ReferenceCollectionAnnotations_AcceptNull_AcrossAllThreeModes`（`-il` 输出 `true`）。
 
-- [ ] **VM：async 函数内同步 lambda 捕获外层局部报 NAME_ERROR（待复检）**
+- [x] **VM：async 函数内同步 lambda 捕获外层局部报 NAME_ERROR（待复检）**
   - **来源**：复审报告 §二 R01 核对中的顺带观察。
   - **现象**：复审称 `async func` 内同步 lambda 捕获外层局部（如 `tag <- "local"`）在 `-vm` 报 `NAME_ERROR 'tag' 未定义`；本次用两个简化变体（lambda 直接调用、await 前后混合）复检，三模式均输出 `local`，未复现。
   - **待办**：用 R01 完整变体矩阵（含 TaskCompletionSource 挂起恢复）复检；复现后按 VM 闭包捕获存储排查。
+  - **处置（2026-12-13 批次 14 复检）**：按完整矩阵复检仍未复现。覆盖：lambda 直接调用、`await Task.Delay` 前创建/后调用、形参+局部混合捕获、可写捕获（两次自增 `1/2/2`）、`TaskCompletionSource` 挂起期间由 `Task.Run` 延迟置结果后再调用 lambda。探针 `/tmp/b14_async_lambda*.old8` 三模式输出 `local`/`before`/`p:inner`/`122`/`tcs` 完全一致，不新增代码。
 
 ## 第二轮复审（review.md #1–#7）发现的其他问题（2026-12-08）
 
@@ -391,10 +393,12 @@ EOF
   - **待办**：VM 范围模式仅对可比较数值生效，其他类型按不匹配处理；当前 `SYN-PAT-001-N1` 把字符串分支放在范围分支之前且不匹配非数值输入。
   - **处置（2026-12-12 批次 10）**：`CheckRange` 改用 `TryGetRangeNumeric`，仅 int/long/double/float/char（含对应语言值）参与比较，其余类型直接判不匹配，不再抛宿主 `FormatException`。探针 `true`/`"hi"`/`2`/`3.5`/`null` 三模式均为 `out out in out out`。回归 `VMCollectionAndPatternRegressionTests.RangePattern_NonNumericInputs_AreNotMatched`，见 test.md §8.32。
 
-- [ ] **解释器同步生成器在创建时即执行到首个 `yield`，且体内对全局的写入在消费后不可见**
+- [x] **解释器同步生成器在创建时即执行到首个 `yield`，且体内对全局的写入在消费后不可见**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P2 `SYN-PAT-006` 探针（生成器体内 `runs <- runs + 1`）。
   - **现象**：`g <- tracked()` 后立即读取全局 `runs`：解释器为 0、消费后仍为 0；IL/VM 创建后为 0、消费后为 1。解释器生成器体在创建时已执行首个 `yield` 前的代码，但写回落在生成器帧内。MODE_SUPPORT 未描述该差异。
   - **待办**：解释器生成器改为首次消费才启动，并把体内全局写入落到共享全局槽位；`SYN-PAT-006-N1` 暂不观察生成器内的全局副作用。
+  - **处置（2026-12-13 批次 14 复检未复现）**：探针 `runs <- 0; func tracked() { runs <- runs + 1; yield 1; yield 2 }; g <- tracked(); PrintLine(created); for item in g {...}; PrintLine(after)`
+    在主仓 HEAD 三模式均为 `created=0 / item=1 / item=2 / after=1`，创建不再提前执行、全局写入消费后可见，缺陷已由前序批次修复。
 
 - [x] **IL：LINQ 查询结果（静态为 `ListLangValue`）不支持 `.Length` 属性**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P2 `SYN-PAT-005` 探针。
@@ -737,25 +741,29 @@ EOF
   - **现象**：`char("A")`、`Len(42)`、`Sleep(1.5)`、`GetEnv(42)`、`Lock("abc")`、`Spawn(42)`、`Assert(false, "x")`、`ToObj(42)` 在 VM 被静默接受或返回非错误结果，解释器/IL 抛错或崩溃；`GetType("NoSuch")` 解释器/IL 抛错、VM 返回 null。这些维度的 Conformance 用例已按「无三模式统一契约」逐项排除并记录原因。
   - **待办**：逐个入口明确「接受任意值」还是「抛语言错误」，对齐三种模式后再恢复覆盖。
 
-- [ ] **静态类方法命名参数的跨模式行为不一致（API-STC）**
+- [x] **静态类方法命名参数的跨模式行为不一致（API-STC）**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 静态类族探针（Assert / Task / Thread / TaskScheduler / TestRunner / Mock）。
-  - **现象**：解释器在静态类路径丢弃命名实参（Assert 24/24 全报「提供 0 个」；Task/TR/Mock 命名调用报元数错误）；VM 对 Assert/Task/Thread.Sleep/TestRunner.Describe|It|Test|RunTest|RunSuite/Mock.CreateMock|Verify*|CreateStub|GetCallSummary 均可命名调用，但 PrintSummary/PrintDetailed/GetStatistics 命名调用在字节码编译期报「不支持命名参数」，Mock.StubReturns/PrintCalls 因参数名表与实现签名不一致报元数错误；IL 对 Assert 命名/空元数报编译期 `INVALID_OPERATION_ERROR`，对 Task/Thread 静态类命名调用报 `IL代码验证失败` 或编译期 `ARGUMENT_ERROR`。对应维度用例按实际行为登记为 Difference/排除，见 `update-api-catalog.py` 的 STC 块。
+  - **现象**：解释器在静态类路径丢弃命名实参（Assert 24/24 全报「提供 0 个」；Task/TR/Mock 命名调用报元数错误）；VM 对 Assert/Task/Thread.Sleep/TestRunner.Describe|It|Test|RunTest|RunSuite/Mock.CreateMock|Verify*|CreateStub/GetCallSummary 均可命名调用，但 PrintSummary/PrintDetailed/GetStatistics 命名调用在字节码编译期报「不支持命名参数」，Mock.StubReturns/PrintCalls 因参数名表与实现签名不一致报元数错误；IL 对 Assert 命名/空元数报编译期 `INVALID_OPERATION_ERROR`，对 Task/Thread 静态类命名调用报 `IL代码验证失败` 或编译期 `ARGUMENT_ERROR`。对应维度用例按实际行为登记为 Difference/排除，见 `update-api-catalog.py` 的 STC 块。
   - **待办**：统一静态类方法命名参数解析（解释器补齐、VM 参数名表与实现对齐、IL 生成按期次实参），并统一错误阶段与错误码。
+  - **处置（2026-12-13 批次 14）**：参数名表收敛到 Runtime 的 `StaticClassNamedArguments`（唯一真源），解释器 `Dot` 分发先重排再求值、VM 的 `VmStaticClassRegistry` 转发同一张表、IL 在静态类分派前重排；表项与实现签名对齐（`PrintSummary/PrintDetailed/GetStatistics`、`StubReturns(stub, methodReturns)`、`PrintCalls(mock, methodName)` 等）。缺参/未知参数/重复参数统一 `ARGUMENT_ERROR`，解释器为运行期，IL/VM 为编译期（静态类在编译期解析，属既有阶段差异）。探针 `Assert/Task/Thread/TestRunner` 命名调用三模式均 `task=7`、`tr=1/1`；Mock 命名调用解释器/VM 可用，IL 的 Mock 静态类仍未实现（独立缺口），因此 Mock 相关维度的目录排除项暂保留，待 IL Mock 实现后一并恢复。回归 `StaticClassNamedArgumentTests`（7 例）。
 
-- [ ] **Mock 验证失败抛宿主 Exception，语言 try/catch 不可捕获**
+- [x] **Mock 验证失败抛宿主 Exception，语言 try/catch 不可捕获**
   - **来源**：R3 静态类族探针（`Mock.VerifyCalled/VerifyNotCalled/VerifyCallCount/VerifyCalledOnce/VerifyLastCallArgs`）。
   - **现象**：解释器与 VM 的验证失败输出 `Mock 验证失败: ...` 且 `错误类型: Exception`，无结构错误码；框架将其判为 HostException，不能作为语言级负例。IL 在 `CreateMock` 阶段即 `RUNTIME_ERROR`（静态类未实现）。
   - **待办**：验证失败改为抛语言级 `Old8Exception`（给出稳定错误码），使 `error_behavior` 维度可按语言错误断言；修好后恢复 API-STC-056..060 的负例。
+  - **处置（2026-12-13 批次 14）**：五个 Verify* 捕获 `AssertLib.AssertionException` 后改抛语言级 `AssertionError`（`ASSERTION_ERROR`），解释器/VM 的 `try/catch` 均可捕获（探针 `verify=ASSERTION_ERROR`）。IL 的 Mock 静态类仍未实现，负例只在解释器/VM 恢复。回归 `StaticClassNamedArgumentTests.MockVerificationFailure_IsCatchableAssertionError_InInterpreterAndVm`。
 
-- [ ] **MockObject 实例方法在 VM 未分派**
+- [x] **MockObject 实例方法在 VM 未分派**
   - **来源**：R3 静态类族探针（`m.Call(...)` 后接 Verify* 的场景）。
   - **现象**：VM 下 `m.Call("foo", ...)` 报 `METHOD_NOT_FOUND_ERROR: 类 'MockObject' 中未找到方法 'Call'`，导致 `VerifyNotCalled/VerifyCalledOnce/VerifyLastCallArgs` 的正向与失败路径无法在 VM 构造调用记录；解释器正常。
   - **待办**：VM 补齐 MockObject 的 Call/RecordCall/GetCallCount 等实例方法分派。
+  - **处置（2026-12-13 批次 14）**：VM 反射调用入口识别 `MockObjectLangValue` 后转回语言值交给 `Dot` 分派（与解释器同一条逻辑），`m.Call("foo", 1, 2)`、`m.GetCallCount("foo")` 与命名参数 Verify* 在 VM 均可用，输出与解释器一致（`[1] (1, 2)`、`calls=1`）。回归同上文件 `MockNamedArgumentsAndInstanceCall_DispatchInInterpreterAndVm`。
 
-- [ ] **Task 故障任务传播在解释器/VM 抛宿主 Exception**
+- [x] **Task 故障任务传播在解释器/VM 抛宿主 Exception**
   - **来源**：R3 静态类族探针（`Task.WaitAll([Task.FromException("e1")])`）。
   - **现象**：解释器/VM 输出 `命令执行错误/虚拟机执行错误: e1` 且 `错误类型: Exception`（无结构错误码），框架判为 HostException；IL 为 `RUNTIME_ERROR`。`Task.FromException(...).Await()` 三模式均为语言错误，正常覆盖。
   - **待办**：WaitAll/WaitAny 的故障任务聚合异常统一包装为语言级 RUNTIME_ERROR。
+  - **处置（2026-12-13 批次 14）**：解释器 `TaskClassLangValue` 与 IL 等待路径捕获整段 `AggregateException`，经 `TaskFaultError.FromAggregate` 折叠为 `RUNTIME_ERROR`（消息带各故障任务信息），三模式均可被语言 `try/catch` 捕获（探针 `caught/done`）。`WaitAny` 三模式本就返回不抛（`done`），维持既有语义。IL 里读取 `e.ErrorCode`/`e.Message` 仍是既有 `ExceptionWrapper` 成员缺口，见本文件对应待办。回归同上文件 `TaskWaitAllFault_IsCatchableRuntimeError_InAllThreeModes`。
 
 - [ ] **JSON/通道小差异：`JsonDeserialize("{}")`、`ToObj("[]")`、空通道 `TryReceive`**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 全局函数边界探针。
@@ -887,10 +895,15 @@ EOF
   - **现象**：`func PrintLine(x:string) -> void { }` 后调用 `PrintLine("hidden")`，解释器/IL 屏蔽内置（无输出），VM 仍调用内置（输出 hidden）；变量形式 `PrintLine <- ...` 三模式一致忽略局部变量、继续调用内置。对应 `SYN-FN-001:lexical_shadow_builtin` 维度按「无统一词法遮蔽契约」排除。
   - **待办**：明确用户声明与内置符号的解析优先级，三模式一致。
 
-- [ ] **解释器丢失逃逸具名函数的闭包环境**
+- [ ] **IL：递归的嵌套具名函数捕获外层局部变量报「变量未声明」**
+  - **来源**：批次 14 验证解释器逃逸具名函数修复时的对照探针 `/tmp/b14_named_closure2.old8`。
+  - **现象**：`func fact(n:int) -> object { offset <- 1; func go(k:int)->int { if (k<=1){ return offset }; return k * go(k-1) }; return go }` 在 `-f`/`-vm` 得到 `120`，`-il` 编译期报 `变量 'offset' 未声明`；若不递归则 IL 正常。
+  - **待办**：IL 嵌套函数捕获扫描需覆盖递归自引用路径（先登记函数名再收集捕获），修复后补三模式回归。
+
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-FN 函数语法族探针。
   - **现象**：函数内定义具名函数 `inner` 捕获外层局部 `x` 并作为返回值逃逸，调用时 f 报 NAME_ERROR（名称 'x' 未定义），IL/VM 返回 10。对应 `SYN-FN-003:escaping_named_closure` 维度按「无统一契约」排除。
   - **待办**：解释器为逃逸的具名函数保留捕获环境。
+  - **处置（2026-12-13 批次 14）**：与上方「内层具名函数逃逸后写回外层局部」同一修复：`VisitFuncInit` 为嵌套具名函数建立闭包捕获，只读与可写捕获均保留；`makeReader` 逃逸后 `g()` 输出 10，三模式一致。回归 `InterpreterNamedClosureEscapeTests`。
 
 - [x] **VM 静默忽略多余位置实参；泛型约束失败与 T() 构造三模式分歧**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-FN 函数语法族探针。
@@ -990,6 +1003,7 @@ EOF
       IL 报 `RUNTIME_ERROR: Member 'Old8Lang.Compiler.Helpers.ExceptionWrapper.Message' not found.`；
       VM 输出 `除零错误`（无错误码前缀）。
     - `throw "boom"` 后 `e.Message`：解释器 `boom`；IL `Member 'System.String.Message' not found.`；VM `ATTRIBUTE_ERROR 类型 'String' 没有属性 'Message'`。
+    - 批次 14 补充：`e.ErrorCode` 与 `.Message` 同源，IL 报 `Member 'Old8Lang.Compiler.Helpers.ExceptionWrapper.ErrorCode' not found.`（探针 `/tmp/b14b/task_fault.old8`）。
   - **影响**：按 `e.Message` 断言的跨模式用例只能按模式覆写，暂不纳入 Conformance。
   - **待办**：确定 catch 变量的统一语言形态（包装值还是原值），补齐 `.Message`（及错误码）成员使三模式一致。
 
@@ -1531,10 +1545,13 @@ EOF
   - **现象**：静态 `count`/`increment` 的 `HasMember` 在 `-f` 为 false,false，`-il`/`-vm` 为 true,true。
   - **待办**：明确静态成员是否应被 HasMember 命中并统一三模式。
 
-- [ ] **GetMemberInfo 对实例在 IL 报「对象不是类实例」**
+- [x] **GetMemberInfo 对实例在 IL 报「对象不是类实例」**
   - **来源**：批次 16 反射/诊断域去重（既有 known defect `API-GLB-011-N1`，本批扩展字段探针）。
   - **现象**：`-f`/`-vm` 对方法与字段返回描述字典，`-il` 报 `RUNTIME_ERROR` 对象不是类实例。
   - **待办**：修复 IL 的实例成员反射。
+  - **处置（2026-12-13 批次 14 复检关闭，与上文批次 10 条目重复）**：`API-GLB-011-N1` 在 strict 档为
+    `UNEXPECTED_PASS`，三模式输出均 `bar|method|true` / `x|field|true`；已删除该用例的
+    `KnownDefectLink`（原指向 2026-12-08 方案 test.md），不再作为已知缺陷。
 
 - [ ] **GetType 缺失类型三模式错误不一致**
   - **来源**：批次 16 反射/诊断域去重（TypeLangValueReflectionRetainedTests 保留）。

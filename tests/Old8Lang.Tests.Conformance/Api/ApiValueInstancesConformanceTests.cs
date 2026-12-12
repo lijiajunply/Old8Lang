@@ -262,7 +262,6 @@ public class ApiValueInstancesConformanceTests
             ApiIds = ["API-INS-283"],
             ScenarioKind = ScenarioKind.Error,
             ScenarioIds = ["API-INS-283:empty_or_null_negative"],
-            KnownDefectLink = "changes/Todo.md",
             SourceCode = """
                 PrintLine(TypeOf(42).IsAssignableFrom(42).ToStr())
                 """,

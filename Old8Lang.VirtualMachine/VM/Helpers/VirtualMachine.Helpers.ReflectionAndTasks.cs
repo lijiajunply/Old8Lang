@@ -1,5 +1,6 @@
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
+using Old8Lang.AST.Expression.StaticValues;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Error;
 using Old8Lang.InstanceMethods.Core;
@@ -120,6 +121,26 @@ public partial class VirtualMachine
             var call = new Instance(
                 new LangId(methodName), arguments, named);
             return UnwrapToVmValue(module.Dot(call, manager));
+        }
+
+        // Mock 对象的方法（Call / RecordCall / GetCallCount ...）只实现于
+        // MockObjectLangValue.Dot，实例方法注册表里没有它；这里先转回语言值再交给 Dot，
+        // 与解释器走同一条分派逻辑。
+        if (obj is MockObjectLangValue mockObject)
+        {
+            var manager = new Interpreter.VariateManager();
+            var arguments = args.Select(value => (LangExpression)
+                (value as LangValueType ?? LangValueType.ObjToValue(value))).ToList();
+            var named = new List<NamedArgument>();
+            for (var i = 0; namedArgNames is not null && namedArgValues is not null && i < namedArgNames.Length; i++)
+            {
+                named.Add(new NamedArgument(namedArgNames[i],
+                    (LangExpression)(namedArgValues[i] as LangValueType ??
+                                                  LangValueType.ObjToValue(namedArgValues[i]))));
+            }
+
+            var call = new Instance(new LangId(methodName), arguments, named);
+            return UnwrapToVmValue(mockObject.Dot(call, manager));
         }
 
         // 优先匹配当前 VM 自身注册的扩展方法，避免与同进程其他模式残留的全局扩展包装器冲突

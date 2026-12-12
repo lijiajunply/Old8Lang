@@ -75,7 +75,7 @@ public class ApiAssertStaticClassConformanceTests
             CaseId = "API-STC-ASSERT003-N1",
             ApiIds = [.. Enumerable.Range(15, 24).Select(n => $"API-STC-{n:000}")],
             ScenarioIds = Dims("named_args"),
-            ScenarioKind = ScenarioKind.Difference,
+            ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
                 n <- 0
                 try { Assert.Equal(expected: 1, actual: 1); n <- n + 1 } catch (x) { }
@@ -104,18 +104,7 @@ public class ApiAssertStaticClassConformanceTests
                 try { Assert.NotInstanceOf(obj: 1, unexpectedType: "String"); n <- n + 1 } catch (x) { }
                 PrintLine("named=" + n.ToStr())
                 """,
-            CommonExpectation = ModeExpectation.Success(stdout: "named=0\n"),
-            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
-            {
-                [ExecutionMode.Vm] = ModeExpectation.Success(
-                    stdout: "named=24\n",
-                    differenceDocAnchor: Anchor),
-                [ExecutionMode.Il] = ModeExpectation.ExpectError(
-                    stage: ExecutionStage.Compile,
-                    errorCode: "INVALID_OPERATION_ERROR",
-                    messageContains: ["Assert方法", "未找到"],
-                    differenceDocAnchor: Anchor)
-            }
+            CommonExpectation = ModeExpectation.Success(stdout: "named=24\n")
         },
         new ConformanceCase
         {

@@ -81,16 +81,12 @@ public class ApiMockStaticClassConformanceTests
                 stdout: "verify-ok\nstub=42\nspy-ok\nreturns=7\nmock-ok\n"),
             ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
             {
+                // IL 未实现 Mock 静态类分派；虚拟机已支持 MockObject 实例方法分派（批次 14）。
                 [ExecutionMode.Il] = ModeExpectation.ExpectUnsupported(
                     stage: ExecutionStage.Execute,
                     differenceDocAnchor: Anchor,
                     errorCode: "RUNTIME_ERROR",
-                    messageContains: ["CreateMock"]),
-                [ExecutionMode.Vm] = ModeExpectation.ExpectUnsupported(
-                    stage: ExecutionStage.Execute,
-                    differenceDocAnchor: Anchor,
-                    errorCode: "METHOD_NOT_FOUND_ERROR",
-                    messageContains: ["Call"])
+                    messageContains: ["CreateMock"])
             }
         },
         new ConformanceCase
@@ -113,11 +109,20 @@ public class ApiMockStaticClassConformanceTests
                 try { m4 <- Mock.CreateMock("m4"); Mock.GetCallSummary(mock: m4); n <- n + 1 } catch (x) { }
                 PrintLine("n7=" + n.ToStr())
                 """,
-            CommonExpectation = ModeExpectation.Success(stdout: "n7=0\n"),
+            CommonExpectation = ModeExpectation.Success(stdout: "n7=6\n"),
             ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
             {
-                [ExecutionMode.Vm] = ModeExpectation.Success(
-                    stdout: "n7=7\n",
+                // CreateMockWithReturns 的形参名是 returnValues；未知的 'returns' 在 IL/VM 编译期报错
+                // （解释器是运行期逐条捕获，n 少一）。
+                [ExecutionMode.Il] = ModeExpectation.ExpectError(
+                    stage: ExecutionStage.Compile,
+                    errorCode: "ARGUMENT_ERROR",
+                    messageContains: ["没有名为 'returns' 的参数"],
+                    differenceDocAnchor: Anchor),
+                [ExecutionMode.Vm] = ModeExpectation.ExpectError(
+                    stage: ExecutionStage.Compile,
+                    errorCode: "ARGUMENT_ERROR",
+                    messageContains: ["没有名为 'returns' 的参数"],
                     differenceDocAnchor: Anchor)
             }
         },
@@ -158,18 +163,16 @@ public class ApiMockStaticClassConformanceTests
     }
 
     /// <summary>
-    /// IL 未实现 Mock 静态类分派；VM 未实现 MockObject 实例方法（Call/RecordCall 等），
-    /// 因此依赖记录调用的正向校验在 VM 下不可用，单独登记。
+    /// IL 未实现 Mock 静态类分派；虚拟机的 MockObject 实例方法已在批次 14 接入分派。
     /// </summary>
     [Fact]
     public void MockModeLimitations_AreDeclared()
     {
         var declared = new Dictionary<string, string>
         {
-            ["API-STC-052"] = "IL：Mock.CreateMock 被当作 CLR 类型反射，RUNTIME_ERROR『Method CreateMock not found』。",
-            ["MockObject"] = "VM：MockObject 未实现实例方法分派（Call/RecordCall/GetCallCount 等均 METHOD_NOT_FOUND_ERROR），只能使用静态 Mock.Verify* 与无调用记录的场景。"
+            ["API-STC-052"] = "IL：Mock.CreateMock 被当作 CLR 类型反射，RUNTIME_ERROR『Method CreateMock not found』。"
         };
-        Assert.Equal(2, declared.Count);
+        Assert.Single(declared);
     }
 
     [Fact]

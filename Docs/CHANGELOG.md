@@ -32,6 +32,20 @@
 
 ---
 
+## 2026-12-13（静态类命名参数与 Mock/Task 错误语义）
+
+**语法**
+
+- 解释器中嵌套具名函数与 lambda 一样捕获定义时的外层作用域：作为返回值逃逸后经委托调用仍能读写外层局部变量，多次调用计数递增且各自独立。
+
+**API**
+
+- `Assert` / `Task` / `Thread` / `TestRunner` 静态方法支持命名实参，三种模式按同一张形参名表绑定；缺参、未知参数或重复参数统一抛 `ARGUMENT_ERROR`（解释器为运行期，IL/VM 为编译期）。
+- `Mock` 静态方法与 `MockObject` 实例方法（`Call` / `GetCallCount` 等）支持命名实参，虚拟机不再报「未找到方法」；Mock 验证失败改为语言级 `ASSERTION_ERROR`，可被 `try/catch` 捕获（IL 的 Mock 仍未实现）。
+- `Task.WaitAll` 等待的任务抛出异常时，三种模式统一抛可捕获的 `RUNTIME_ERROR`（消息包含各故障任务信息），不再泄漏宿主 `Exception`。
+
+---
+
 ## 2026-12-12（VM 接收写回与任务结果）
 
 **API**

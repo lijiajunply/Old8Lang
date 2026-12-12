@@ -58,9 +58,10 @@ public partial class MockLibClassLangValue : LangValueType
                 throw new AttributeError(dotExpression.Position, methodName, "MockLib");
             }
 
-            // 使用 ExternalManager 或传入的 manager 执行参数
+            // 使用 ExternalManager 或传入的 manager 执行参数；命名实参先按形参名重排再求值
             var currentManager = ExternalManager ?? manager;
-            var args = instance.Ids.Select(id => id.Accept(RuntimeVisitors.CreateInterpreter(currentManager))).ToList();
+            var args = StaticClassNamedArguments.Evaluate(instance, "Mock",
+                id => id.Accept(RuntimeVisitors.CreateInterpreter(currentManager)));
             return method(args, instance.Position);
         }
 
@@ -223,7 +224,9 @@ public partial class MockLibClassLangValue : LangValueType
         }
         catch (AssertLib.AssertionException ex)
         {
-            throw new Exception(ex.Message);
+            // 验证失败是语言级断言错误：必须是 Old8Exception 子类，
+            // 否则语言层 try/catch 只捕获 Old8Exception，会把它当成宿主异常。
+            throw new AssertionError(position, ex.Message);
         }
 
         return new VoidLangValue();
@@ -251,7 +254,9 @@ public partial class MockLibClassLangValue : LangValueType
         }
         catch (AssertLib.AssertionException ex)
         {
-            throw new Exception(ex.Message);
+            // 验证失败是语言级断言错误：必须是 Old8Exception 子类，
+            // 否则语言层 try/catch 只捕获 Old8Exception，会把它当成宿主异常。
+            throw new AssertionError(position, ex.Message);
         }
 
         return new VoidLangValue();
@@ -282,7 +287,9 @@ public partial class MockLibClassLangValue : LangValueType
         }
         catch (AssertLib.AssertionException ex)
         {
-            throw new Exception(ex.Message);
+            // 验证失败是语言级断言错误：必须是 Old8Exception 子类，
+            // 否则语言层 try/catch 只捕获 Old8Exception，会把它当成宿主异常。
+            throw new AssertionError(position, ex.Message);
         }
 
         return new VoidLangValue();
@@ -310,7 +317,9 @@ public partial class MockLibClassLangValue : LangValueType
         }
         catch (AssertLib.AssertionException ex)
         {
-            throw new Exception(ex.Message);
+            // 验证失败是语言级断言错误：必须是 Old8Exception 子类，
+            // 否则语言层 try/catch 只捕获 Old8Exception，会把它当成宿主异常。
+            throw new AssertionError(position, ex.Message);
         }
 
         return new VoidLangValue();
@@ -340,7 +349,9 @@ public partial class MockLibClassLangValue : LangValueType
         }
         catch (AssertLib.AssertionException ex)
         {
-            throw new Exception(ex.Message);
+            // 验证失败是语言级断言错误：必须是 Old8Exception 子类，
+            // 否则语言层 try/catch 只捕获 Old8Exception，会把它当成宿主异常。
+            throw new AssertionError(position, ex.Message);
         }
 
         return new VoidLangValue();

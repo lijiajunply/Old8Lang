@@ -137,8 +137,16 @@ public class ApiTestRunnerStaticClassConformanceTests
             CommonExpectation = ModeExpectation.Success(stdout: "n=0\n"),
             ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
             {
-                [ExecutionMode.Vm] = ModeExpectation.Success(
-                    stdout: "n=6\n",
+                // 静态类在 IL/VM 编译期解析：未知命名参数直接编译失败，解释器则是运行期逐条捕获。
+                [ExecutionMode.Il] = ModeExpectation.ExpectError(
+                    stage: ExecutionStage.Compile,
+                    errorCode: "ARGUMENT_ERROR",
+                    messageContains: ["没有名为 'name' 的参数"],
+                    differenceDocAnchor: Anchor),
+                [ExecutionMode.Vm] = ModeExpectation.ExpectError(
+                    stage: ExecutionStage.Compile,
+                    errorCode: "ARGUMENT_ERROR",
+                    messageContains: ["没有名为 'name' 的参数"],
                     differenceDocAnchor: Anchor)
             }
         },
@@ -147,72 +155,38 @@ public class ApiTestRunnerStaticClassConformanceTests
             CaseId = "API-STC-TR005-N1",
             ApiIds = ["API-STC-048"],
             ScenarioIds = ["API-STC-048:named_args"],
-            ScenarioKind = ScenarioKind.Error,
+            ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
                 TestRunner.PrintSummary(results: [])
                 PrintLine("unreachable")
                 """,
-            CommonExpectation = ModeExpectation.ExpectError(
-                stage: ExecutionStage.Execute,
-                errorCode: "ARGUMENT_ERROR",
-                messageContains: ["PrintSummary 期望 1 个参数"]),
-            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
-            {
-                [ExecutionMode.Vm] = ModeExpectation.ExpectError(
-                    stage: ExecutionStage.Compile,
-                    errorCode: "ARGUMENT_ERROR",
-                    messageContains: ["不支持命名参数"],
-                    differenceDocAnchor: Anchor),
-
-            }
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "\n============================================================\n测试结果摘要\n============================================================\n总测试数: 0\n通过: 0\n失败: 0\n总耗时: 0ms\n============================================================\nunreachable\n")
         },
         new ConformanceCase
         {
             CaseId = "API-STC-TR006-N1",
             ApiIds = ["API-STC-049"],
             ScenarioIds = ["API-STC-049:named_args"],
-            ScenarioKind = ScenarioKind.Error,
+            ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
                 TestRunner.PrintDetailed(results: [])
                 PrintLine("unreachable")
                 """,
-            CommonExpectation = ModeExpectation.ExpectError(
-                stage: ExecutionStage.Execute,
-                errorCode: "ARGUMENT_ERROR",
-                messageContains: ["PrintDetailed 期望 1 个参数"]),
-            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
-            {
-                [ExecutionMode.Vm] = ModeExpectation.ExpectError(
-                    stage: ExecutionStage.Compile,
-                    errorCode: "ARGUMENT_ERROR",
-                    messageContains: ["不支持命名参数"],
-                    differenceDocAnchor: Anchor),
-
-            }
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "\n详细测试结果:\n------------------------------------------------------------\n------------------------------------------------------------\nunreachable\n")
         },
         new ConformanceCase
         {
             CaseId = "API-STC-TR007-N1",
             ApiIds = ["API-STC-051"],
             ScenarioIds = ["API-STC-051:named_args"],
-            ScenarioKind = ScenarioKind.Error,
+            ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
                 TestRunner.GetStatistics(results: [])
                 PrintLine("unreachable")
                 """,
-            CommonExpectation = ModeExpectation.ExpectError(
-                stage: ExecutionStage.Execute,
-                errorCode: "ARGUMENT_ERROR",
-                messageContains: ["GetStatistics 期望 1 个参数"]),
-            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
-            {
-                [ExecutionMode.Vm] = ModeExpectation.ExpectError(
-                    stage: ExecutionStage.Compile,
-                    errorCode: "ARGUMENT_ERROR",
-                    messageContains: ["不支持命名参数"],
-                    differenceDocAnchor: Anchor),
-
-            }
+            CommonExpectation = ModeExpectation.Success(stdout: "unreachable\n")
         },
         new ConformanceCase
         {

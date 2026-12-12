@@ -4,20 +4,20 @@
     "syntaxCatalog": "syntax-catalog.json",
     "apiCatalog": "api-catalog.json",
     "inventory": "TestResults/conformance-inventory.json",
-    "inventoryRunId": "20261212T144227Z-f7404765",
-    "catalogVersion": "84eb6808eac40dd5"
+    "inventoryRunId": "20261212T163215Z-7c22e2a3",
+    "catalogVersion": "32892ef9647d8dc0"
   },
   "summary": {
     "entries": 848,
-    "declarationEntries": 101,
-    "executableCases": 616,
+    "declarationEntries": 100,
+    "executableCases": 617,
     "applicableScenarios": 3067,
-    "coveredScenarios": 2679,
-    "declaredScenarios": 388,
+    "coveredScenarios": 2683,
+    "declaredScenarios": 384,
     "excludedDimensions": 395,
     "uncoveredScenarios": 0,
     "extraScenarios": 256,
-    "mappingRate": 0.8735
+    "mappingRate": 0.8748
   },
   "caseIndex": {
     "API-GLB-001-N1": {
@@ -662,7 +662,7 @@
         "Il",
         "Vm"
       ],
-      "knownDefectLink": "changes/2026-12-08-测试体系重构方案/test.md",
+      "knownDefectLink": null,
       "policy": "FullRegression",
       "environmentDependencies": []
     },
@@ -684,7 +684,7 @@
         "Il",
         "Vm"
       ],
-      "knownDefectLink": "changes/2026-12-08-测试体系重构方案/test.md",
+      "knownDefectLink": null,
       "policy": "FullRegression",
       "environmentDependencies": [
         "interactive_console"
@@ -3757,6 +3757,27 @@
       "policy": "FullRegression",
       "environmentDependencies": []
     },
+    "API-INS-T016-N1": {
+      "caseId": "API-INS-T016-N1",
+      "suite": "Old8Lang.Tests.Conformance.Api.ApiTupleInstanceConformanceTests",
+      "entryIds": [
+        "API-INS-260"
+      ],
+      "scenarioIds": [
+        "API-INS-260:normal",
+        "API-INS-260:boundary",
+        "API-INS-260:empty_or_null_negative",
+        "API-INS-260:return_value_and_side_effect"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
     "API-INS-THR001-N1": {
       "caseId": "API-INS-THR001-N1",
       "suite": "Old8Lang.Tests.Conformance.Api.ApiThreadInstanceConformanceTests",
@@ -4231,7 +4252,7 @@
         "Il",
         "Vm"
       ],
-      "knownDefectLink": "changes/Todo.md",
+      "knownDefectLink": null,
       "policy": "FullRegression",
       "environmentDependencies": []
     },
@@ -7765,7 +7786,7 @@
         "Il",
         "Vm"
       ],
-      "knownDefectLink": "changes/2026-12-08-测试体系重构方案/test.md",
+      "knownDefectLink": null,
       "policy": "FullRegression",
       "environmentDependencies": []
     },
@@ -11794,7 +11815,7 @@
         "Il",
         "Vm"
       ],
-      "knownDefectLink": "changes/Todo.md",
+      "knownDefectLink": null,
       "policy": "FullRegression",
       "environmentDependencies": []
     },
@@ -11813,7 +11834,7 @@
         "Il",
         "Vm"
       ],
-      "knownDefectLink": "changes/Todo.md",
+      "knownDefectLink": null,
       "policy": "FullRegression",
       "environmentDependencies": []
     },
@@ -11893,7 +11914,7 @@
         "Il",
         "Vm"
       ],
-      "knownDefectLink": "changes/Todo.md",
+      "knownDefectLink": null,
       "policy": "FullRegression",
       "environmentDependencies": []
     },
@@ -22521,7 +22542,7 @@
             "Il",
             "Vm"
           ],
-          "knownDefectLink": "changes/Todo.md",
+          "knownDefectLink": null,
           "policy": "FullRegression"
         },
         {
@@ -22535,7 +22556,7 @@
             "Il",
             "Vm"
           ],
-          "knownDefectLink": "changes/Todo.md",
+          "knownDefectLink": null,
           "policy": "FullRegression"
         },
         {
@@ -22595,7 +22616,7 @@
             "Il",
             "Vm"
           ],
-          "knownDefectLink": "changes/Todo.md",
+          "knownDefectLink": null,
           "policy": "FullRegression"
         }
       ]
@@ -33695,7 +33716,7 @@
             "Il",
             "Vm"
           ],
-          "knownDefectLink": "changes/2026-12-08-测试体系重构方案/test.md",
+          "knownDefectLink": null,
           "policy": "FullRegression"
         }
       ]
@@ -33771,7 +33792,7 @@
             "Il",
             "Vm"
           ],
-          "knownDefectLink": "changes/2026-12-08-测试体系重构方案/test.md",
+          "knownDefectLink": null,
           "policy": "FullRegression"
         }
       ]
@@ -36324,7 +36345,7 @@
             "Il",
             "Vm"
           ],
-          "knownDefectLink": "changes/2026-12-08-测试体系重构方案/test.md",
+          "knownDefectLink": null,
           "policy": "FullRegression"
         }
       ]
@@ -66481,9 +66502,9 @@
       "kind": "api",
       "family": "InstanceMethod",
       "name": "ToDict",
-      "status": "MappedKnownDefect",
-      "statusNote": "VM ToDict 拒绝元组/列表元素。",
-      "declarationOnly": true,
+      "status": "Mapped",
+      "statusNote": null,
+      "declarationOnly": false,
       "supportedModes": [
         "Interpreter",
         "Il",
@@ -66501,34 +66522,59 @@
         {
           "id": "API-INS-260:normal",
           "dimension": "normal",
-          "status": "declared",
-          "reason": "VM ToDict 拒绝元组/列表元素。",
-          "caseIds": []
+          "status": "covered",
+          "reason": null,
+          "caseIds": [
+            "API-INS-T016-N1"
+          ]
         },
         {
           "id": "API-INS-260:boundary",
           "dimension": "boundary",
-          "status": "declared",
-          "reason": "VM ToDict 拒绝元组/列表元素。",
-          "caseIds": []
+          "status": "covered",
+          "reason": null,
+          "caseIds": [
+            "API-INS-T016-N1"
+          ]
         },
         {
           "id": "API-INS-260:empty_or_null_negative",
           "dimension": "empty_or_null_negative",
-          "status": "declared",
-          "reason": "VM ToDict 拒绝元组/列表元素。",
-          "caseIds": []
+          "status": "covered",
+          "reason": null,
+          "caseIds": [
+            "API-INS-T016-N1"
+          ]
         },
         {
           "id": "API-INS-260:return_value_and_side_effect",
           "dimension": "return_value_and_side_effect",
-          "status": "declared",
-          "reason": "VM ToDict 拒绝元组/列表元素。",
-          "caseIds": []
+          "status": "covered",
+          "reason": null,
+          "caseIds": [
+            "API-INS-T016-N1"
+          ]
         }
       ],
       "extraScenarios": [],
-      "cases": []
+      "cases": [
+        {
+          "caseId": "API-INS-T016-N1",
+          "scenarioIds": [
+            "API-INS-260:normal",
+            "API-INS-260:boundary",
+            "API-INS-260:empty_or_null_negative",
+            "API-INS-260:return_value_and_side_effect"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        }
+      ]
     },
     {
       "id": "API-INS-261",
@@ -69342,7 +69388,7 @@
             "Il",
             "Vm"
           ],
-          "knownDefectLink": "changes/Todo.md",
+          "knownDefectLink": null,
           "policy": "FullRegression"
         },
         {
@@ -72200,7 +72246,7 @@
             "Il",
             "Vm"
           ],
-          "knownDefectLink": "changes/2026-12-08-测试体系重构方案/test.md",
+          "knownDefectLink": null,
           "policy": "FullRegression"
         },
         {
@@ -72302,7 +72348,7 @@
             "Il",
             "Vm"
           ],
-          "knownDefectLink": "changes/2026-12-08-测试体系重构方案/test.md",
+          "knownDefectLink": null,
           "policy": "FullRegression"
         },
         {

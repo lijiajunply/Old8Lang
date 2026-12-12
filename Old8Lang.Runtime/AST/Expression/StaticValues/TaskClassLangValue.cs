@@ -56,9 +56,10 @@ public partial class TaskClassLangValue : LangValueType
                 throw new AttributeError(dotExpression.Position, methodName, "Task");
             }
 
-            // 使用 ExternalManager 或传入的 manager 执行参数
+            // 使用 ExternalManager 或传入的 manager 执行参数；命名实参先按形参名重排再求值
             var currentManager = ExternalManager ?? manager;
-            var args = instance.Ids.Select(id => id.Accept(RuntimeVisitors.CreateInterpreter(currentManager))).ToList();
+            var args = StaticClassNamedArguments.Evaluate(instance, "Task",
+                id => id.Accept(RuntimeVisitors.CreateInterpreter(currentManager)));
             return method(args, instance.Position);
         }
 
@@ -193,9 +194,11 @@ public partial class TaskClassLangValue : LangValueType
             {
                 Task.WaitAll(clrTasks.ToArray());
             }
-            catch (AggregateException ex) when (ex.InnerExceptions.Count == 1)
+            catch (AggregateException ex)
             {
-                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(ex.InnerExceptions[0]).Throw();
+                // 内层异常是宿主 Exception，语言层 try/catch 只认 Old8Exception，
+                // 原样抛出会被当成宿主错误；这里折叠成语言级运行时错误。
+                throw TaskFaultError.FromAggregate("Task.WaitAll", ex, position);
             }
         }
 

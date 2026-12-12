@@ -48,14 +48,10 @@ public partial class ThreadClassLangValue : LangValueType
                 throw new AttributeError(dotExpression.Position, methodName, "Thread");
             }
 
-            // 执行参数
-            var args =
-                // 使用 ExternalManager 执行参数
-                ExternalManager is not null
-                    ? instance.Ids.Select(id => id.Accept(RuntimeVisitors.CreateInterpreter(ExternalManager))).ToList()
-                    :
-                    // 对于简单的静态方法（如 Sleep），直接执行参数
-                    instance.Ids.Select(id => id.Accept(RuntimeVisitors.CreateInterpreter(manager))).ToList();
+            // 执行参数（命名实参先按形参名重排再求值）
+            var currentManager = ExternalManager ?? manager;
+            var args = StaticClassNamedArguments.Evaluate(instance, "Thread",
+                id => id.Accept(RuntimeVisitors.CreateInterpreter(currentManager)));
 
             return method(args, instance.Position);
         }

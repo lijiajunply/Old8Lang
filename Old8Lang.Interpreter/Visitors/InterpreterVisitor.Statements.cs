@@ -1204,6 +1204,31 @@ public partial class InterpreterVisitor
             };
         }
 
+        // 嵌套具名函数与 lambda 一样需要捕获定义时的外层作用域：
+        // 逃逸后经委托调用仍能读写外层局部变量；外层帧存活时直接在其上执行，写回对外层可见。
+        if (manager.IsFunc && finalFunc.Id is not null && finalFunc.GetCapturedScope() is null
+            && !finalFunc.ContainsYieldStatement(finalFunc.BlockStatement))
+        {
+            var canUseHomeFrame = manager.ScopeTokens.Count == manager.Scopes.Count;
+            finalFunc = new FuncLangValue(
+                finalFunc.Id,
+                finalFunc.Ids ?? [],
+                finalFunc.BlockStatement,
+                finalFunc.GenericParameters,
+                finalFunc.Position,
+                finalFunc.Id is null)
+            {
+                CapturedScope = manager.Clone(),
+                CapturedHomeManager = canUseHomeFrame ? manager : null,
+                CapturedHomeTokens = canUseHomeFrame ? manager.ScopeTokens.ToArray() : null,
+                CapturedHomeThreadId = Environment.CurrentManagedThreadId,
+                CapturedFrame = canUseHomeFrame && manager.Scopes.Count > 1 ? manager.CaptureFrame() : null,
+                DocComment = finalFunc.DocComment,
+                Decorators = finalFunc.Decorators,
+                TypeArgumentMapping = finalFunc.TypeArgumentMapping
+            };
+        }
+
         // 注册函数
         // 在函数内部定义的嵌套函数：添加到当前作用域（函数返回时自动清理）
         // 在顶层定义的函数：添加到 ImportInfosList（全局可见）

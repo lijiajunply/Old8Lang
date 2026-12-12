@@ -112,6 +112,32 @@ public class ApiTupleInstanceConformanceTests
         },
         new ConformanceCase
         {
+            CaseId = "API-INS-T016-N1",
+            ApiIds = ["API-INS-260"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds =
+            [
+                "API-INS-260:normal",
+                "API-INS-260:boundary",
+                "API-INS-260:empty_or_null_negative",
+                "API-INS-260:return_value_and_side_effect"
+            ],
+            SourceCode = """
+                PrintLine("pairs=" + (("a", 1), ("b", 2)).ToDict().ToStr())
+                PrintLine("lists=" + (["a", 1], ["b", 2]).ToDict().ToStr())
+                PrintLine("nested=" + (("k", (1, 2)),).ToDict()["k"].Count().ToStr())
+                e <- Tuple().ToDict()
+                PrintLine("empty=" + e.ToStr() + "|count=" + e.Count().ToStr())
+                t <- (("x", 1),)
+                d <- t.ToDict()
+                PrintLine("boundary=" + d.ToStr())
+                PrintLine("src=" + t.ToStr() + "|type=" + TypeOf(d).ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "pairs={\"a\": 1, \"b\": 2}\nlists={\"a\": 1, \"b\": 2}\nnested=2\nempty={}|count=0\nboundary={\"x\": 1}\nsrc=((\"x\", 1))|type=Dictionary\n")
+        },
+        new ConformanceCase
+        {
             CaseId = "API-INS-T005-N1",
             ApiIds = ExecutableApiIds,
             ScenarioKind = ScenarioKind.Boundary,
@@ -388,10 +414,9 @@ public class ApiTupleInstanceConformanceTests
             ["API-INS-254"] = "Sum(selector)：VM 抛 InvalidOperationException『选择器返回的值必须是数字类型，但得到了 IntLangValue』。",
             ["API-INS-255"] = "Average(selector)：VM 同上。",
             ["API-INS-256"] = "Min(selector)：VM 抛 INVALID_OPERATION_ERROR，无法对 Int 执行取反。",
-            ["API-INS-257"] = "Max(selector)：与 Min(selector) 同一 VM 缺陷路径。",
-            ["API-INS-260"] = "ToDict：VM 抛 InvalidOperationException『ToDict 要求列表元素是键值对』，元组对与列表对均被拒。"
+            ["API-INS-257"] = "Max(selector)：与 Min(selector) 同一 VM 缺陷路径。"
         };
-        Assert.Equal(6, declared.Count);
+        Assert.Equal(5, declared.Count);
     }
 
     [Fact]

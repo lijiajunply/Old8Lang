@@ -1205,3 +1205,35 @@ dotnet test tests/Old8Lang.Tests.Conformance -c Release
 ```text
 七个项目全绿：947 / 994 / 99 / 1840 / 109 / 556 / 148 passed，failed 均为 0；gate_exit=0
 ```
+
+### 8.37 第十四批：解释器逃逸具名函数闭包与静态类命名参数（2026-12-13）
+
+详见 `batch14.md`。本批修复/关闭 14 条：解释器具名闭包逃逸（Todo 57、890）、生成器复检（396）、
+静态类命名参数统一与 Mock/Task 错误语义（742、747、752、757）、`API-INS-260` 恢复映射、
+VM async 同步 lambda 复检（103），另清理 5 条失效 `KnownDefectLink`（N4/N5/N9/GLB-011/GLB-012）
+与重复条目「GetMemberInfo 对实例在 IL 报对象不是类实例」。探针在 `/tmp/b14*/`（不入库）。
+
+三模式探针（`-f` / `-il` / `-vm` 一致）：
+
+```text
+closure: 11 / 12；两个独立计数器 1,2|101；深层逃逸 8,9（IL 递归捕获限制见 Todo 898）
+named:   task=7；tr=1/1
+mock:    verify=ASSERTION_ERROR；calls=1；[1] (1, 2)
+waitall: caught/done
+```
+
+新增回归：`InterpreterNamedClosureEscapeTests`、`StaticClassNamedArgumentTests`（7 例）；
+Conformance 同步 11 个命名参数用例（ASSERT003、TASK005–007、THREAD002、TR004–007、MOCK002/003），
+`known-defects.json` 删除 GLB-012 IL 与 SYN-FN-003-N9 两条失效登记。
+
+测试：
+
+```text
+dotnet test tests/Old8Lang.Tests.Backends -c Release      -> 1851 passed / 2 skipped / 0 failed
+dotnet test tests/Old8Lang.Tests.Conformance -c Release   -> 995 passed / 0 failed
+O8_CONFORMANCE_STRICT=1 dotnet test tests/Old8Lang.Tests.Conformance -c Release
+  -> 991 passed / 4 failed：全部是策略允许的活跃已知缺陷，无 UNEXPECTED_PASS
+python3 tests/Tools/update_scenario_catalog.py            -> uncoveredScenarios=0
+python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr
+  -> 947 / 995 / 99 / 1851 / 109 / 556 / 148 passed，failed 均为 0；退出码 0
+```
