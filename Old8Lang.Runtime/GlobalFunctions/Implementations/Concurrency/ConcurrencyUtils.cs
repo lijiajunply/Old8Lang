@@ -33,34 +33,53 @@ public static class ConcurrencyIlHelpers
         var argumentType = argument.Accept(new TypeInferenceVisitor(local));
         if (argumentType is null || argumentType == typeof(int)) return;
 
+        if (argumentType.IsValueType && argumentType != typeof(bool) && argumentType != typeof(decimal))
+        {
+            // 数值与字符直接转换；bool/decimal 走运行时校验，避免生成无效或静默错误的值。
+            ilGenerator.Emit(OpCodes.Conv_I4);
+            return;
+        }
+
         if (typeof(LangValueType).IsAssignableFrom(argumentType))
         {
             // for-in 循环变量可能是语言值（LangValueType 引用）。
             ilGenerator.Emit(OpCodes.Call,
                 typeof(Old8Lang.InstanceMethods.Core.IlValueBridge).GetMethod(
                     nameof(InstanceMethods.Core.IlValueBridge.Unwrap))!);
-            ilGenerator.Emit(OpCodes.Unbox_Any, typeof(int));
-            return;
+        }
+        else if (argumentType.IsValueType)
+        {
+            ilGenerator.Emit(OpCodes.Box, argumentType);
         }
 
-        if (argumentType == typeof(object))
-        {
-            ilGenerator.Emit(OpCodes.Unbox_Any, typeof(int));
-            return;
-        }
+        // 非数值实参（string、object 里的字符串等）统一走运行时校验，抛可被语言 try/catch 捕获的错误。
+        ilGenerator.Emit(OpCodes.Call,
+            typeof(ConcurrencyIlHelpers).GetMethod(nameof(RequireIntArgument))!);
+    }
 
-        if (argumentType.IsValueType)
+    /// <summary>
+    /// 把并发函数的整数实参转成 <c>int</c>；非整数抛语言级 <see cref="InvalidOperationError"/>。
+    /// </summary>
+    public static int RequireIntArgument(object? value)
+    {
+        return value switch
         {
-            if (argumentType == typeof(double) || argumentType == typeof(float))
-            {
-                ilGenerator.Emit(OpCodes.Conv_I4);
-            }
-            else if (argumentType == typeof(long) || argumentType == typeof(short) ||
-                     argumentType == typeof(byte) || argumentType == typeof(ushort))
-            {
-                ilGenerator.Emit(OpCodes.Conv_I4);
-            }
-        }
+            int intValue => intValue,
+            long longValue => (int)longValue,
+            short shortValue => shortValue,
+            byte byteValue => byteValue,
+            sbyte sbyteValue => sbyteValue,
+            ushort ushortValue => ushortValue,
+            uint uintValue => (int)uintValue,
+            double doubleValue => (int)doubleValue,
+            float floatValue => (int)floatValue,
+            decimal decimalValue => (int)decimalValue,
+            char charValue => charValue,
+            IntLangValue intLangValue => intLangValue.Value,
+            DoubleLangValue doubleLangValue => (int)doubleLangValue.Value,
+            _ => throw new InvalidOperationError(
+                new Old8Lang.SourcePosition(), $"参数必须是整数类型，实际为 {value?.GetType().Name ?? "null"}")
+        };
     }
 
     /// <summary>
