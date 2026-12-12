@@ -883,3 +883,4 @@ libpython 并经 `PYTHONNET_PYDLL` 注入。适配只改运行条件与错误呈
 - macOS（runId `48965597762-1-macos-latest`）：4,611 项（4,609 通过 + 2 跳过），失败与未登记失败 0。
 - Windows（runId `48965597762-1-windows-latest`）：4,611 项（4,608 通过 + 2 跳过 + 1 已知失败），`knownFailures` 仅 `DEF-WIN-EXTERN-LONG-IL`，无未登记失败。
 - 该轮同时验证了上一节 `AsyncFunctionRetainedTests` 时序修复：Linux/macOS/Windows 均未再出现该失败。
+- 最终 HEAD 严格档复跑：runId `20261212T110355Z-643e134d`，`gate=strict`，4,611 项（4,609 通过 + 2 声明跳过），失败、已知失败与未登记失败 0，退出码 0；覆盖异步时序修复后的最终工作树。

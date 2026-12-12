@@ -23,7 +23,7 @@
 | Catalog | api 786、syntax 62、scenario 848、migration 742；known-defects 1 条测试缺陷 + 31 条 Conformance 精确缺陷 |
 | 去重地图 | 332 个删除文件 / 4,042 个方法全部有 Conformance/Parser 承接，stale/unknown/mismatch 0 |
 | 默认档 | 4,611 项 / 4,609 通过 / 2 声明跳过，runId `20261212T102023Z-371b2c38`（最终复跑 `20261212T105149Z-66e755d3`） |
-| 严格档 | 同计数 4,611 项，runId `20261212T102342Z-67b4e06c` |
+| 严格档 | 同计数 4,611 项，runId `20261212T102342Z-67b4e06c`（最终 HEAD 复跑 `20261212T110355Z-643e134d`） |
 | 性能整档 | 214/214，runId `20261212T102637Z-d6a24b68` |
 | 环境档 | Compose MQTT/MySQL/PostgreSQL 10/10，runId `20261212T102559Z-ec528df4` |
 | 远端 push 门禁 | `48965588821` success，4,611 项，契约报告门禁通过 |
