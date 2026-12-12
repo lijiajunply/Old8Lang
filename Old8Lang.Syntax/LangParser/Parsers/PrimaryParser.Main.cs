@@ -97,7 +97,7 @@ public partial class PrimaryParser(
                     // 表达式：async () -> expression
                     // 我们需要将表达式转换为块语句，添加return
                     var expr = expressionParserFactory().ParseExpression();
-                    var returnStmt = new ReturnStatement(expr, position);
+                    var returnStmt = new ReturnStatement(ScalarLiteralExpression.RewriteBareVoidBody(expr, position), position);
                     block = new BlockStatement([returnStmt]);
                 }
 
@@ -149,7 +149,7 @@ public partial class PrimaryParser(
                         // 表达式：async (params) -> expression
                         // 我们需要将表达式转换为块语句，添加return
                         var expr = expressionParserFactory().ParseExpression();
-                        var returnStmt = new ReturnStatement(expr, position);
+                        var returnStmt = new ReturnStatement(ScalarLiteralExpression.RewriteBareVoidBody(expr, position), position);
                         block = new BlockStatement([returnStmt]);
                     }
 

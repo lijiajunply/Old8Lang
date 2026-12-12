@@ -199,8 +199,8 @@ public static class LangTokenizer
                     var startIndex = i; // 记录起始位置（包括负号）
                     i++; // 跳过负号
 
-                    // 扫描数字部分
-                    while (i < code.Length && (char.IsDigit(code[i]) || code[i] == '.'))
+                    // 扫描数字部分（小数点后必须还有数字，见 IsFractionPoint）
+                    while (i < code.Length && (char.IsDigit(code[i]) || IsFractionPoint(code, i)))
                     {
                         i++;
                     }
@@ -779,8 +779,9 @@ public static class LangTokenizer
             {
                 var startIndex = i; // 记录数字起始位置
 
-                // 扫描数字部分（整数和小数）
-                while (i + 1 < code.Length && (char.IsDigit(code[i + 1]) || code[i + 1] == '.'))
+                // 扫描数字部分（整数和小数）：小数点只在后面还有数字（或科学计数法指数）时
+                // 才归入数字，否则 `42.ToStr()` 会把 `42.` 吞成浮点字面量。
+                while (i + 1 < code.Length && (char.IsDigit(code[i + 1]) || IsFractionPoint(code, i + 1)))
                 {
                     i++;
                 }
@@ -1021,6 +1022,54 @@ public static class LangTokenizer
         metrics.TokenizationTimeMs = metrics.TotalTimeMs;
 
         return (tokens, metrics);
+    }
+
+    /// <summary>
+    /// 判断下标处的 '.' 是否属于数字字面量的小数点。
+    /// 紧跟标识符字符时是成员访问（<c>42.ToStr()</c>），不归入数字；
+    /// 紧跟数字、或直接进入科学计数法指数（<c>1.e3</c>）、或行尾 / 其他符号（<c>1.</c>）时归入数字。
+    /// </summary>
+    private static bool IsFractionPoint(string code, int index)
+    {
+        if (code[index] != '.')
+        {
+            return false;
+        }
+
+        // 行尾的 `1.` 保持为浮点字面量
+        if (index + 1 >= code.Length)
+        {
+            return true;
+        }
+
+        var next = code[index + 1];
+        if (char.IsDigit(next))
+        {
+            return true;
+        }
+
+        if (next is 'e' or 'E')
+        {
+            var exponent = index + 2;
+            if (exponent < code.Length && (code[exponent] == '+' || code[exponent] == '-'))
+            {
+                exponent++;
+            }
+
+            if (exponent < code.Length && char.IsDigit(code[exponent]))
+            {
+                return true;
+            }
+        }
+
+        // 紧跟标识符字符：`.` 是成员访问运算符
+        if (char.IsLetter(next) || next == '_')
+        {
+            return false;
+        }
+
+        // 空白、换行、运算符等：保留 `1.` 作为浮点字面量
+        return true;
     }
 }
 

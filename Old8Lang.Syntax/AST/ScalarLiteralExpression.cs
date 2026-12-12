@@ -10,6 +10,15 @@ public sealed class ScalarLiteralExpression(LiteralSyntax literal) : LangExpress
     /// <summary>字面量的纯语法数据。</summary>
     public LiteralSyntax Literal { get; } = literal;
 
+    /// <summary>
+    /// 把函数 / lambda 表达式体里的裸 <c>void</c> 标识符改写为 void 字面量，
+    /// 与裸 <c>return</c> 产出的形态一致，使 <c>() -&gt; void</c> 在三个后端走同一条“无返回值”路径。
+    /// </summary>
+    public static LangExpression RewriteBareVoidBody(LangExpression expression, SourcePosition position) =>
+        expression is LangId { IdName: "void" }
+            ? new ScalarLiteralExpression(LiteralSyntax.Void(position))
+            : expression;
+
     /// <inheritdoc />
     public LiteralKind Kind => Literal.Kind;
 

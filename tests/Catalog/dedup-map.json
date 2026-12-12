@@ -907,7 +907,7 @@
         "SYN-FN-003-N3",
         "SYN-FN-003-N8"
       ],
-      "reason": "其余 lambda 形态由 coveredBy 承接；`() -> void` 仅解释器可执行、IL/VM 报未声明名称的差异未裁决（见 changes/Todo.md），保留在 Backends/Interpreter/Functions/EmptyLambdaRegressionTests.cs。"
+      "reason": "其余 lambda 形态由 coveredBy 承接；`() -> void` 已裁决为三模式支持，回归迁入 Backends/Compiler/VoidLiteralAndLiteralReceiverCrossModeTests.cs。"
     },
     {
       "oldPath": "Old8Lang.Tests/Interpreter/Basic/AssignmentTests.cs",
@@ -1097,7 +1097,7 @@
         "SYN-LEX-005-E5",
         "SYN-OP-008-N4"
       ],
-      "reason": "空代码/空容器/空分支的可执行性与度量由 coveredBy 承接；空 lambda 差异保留在 EmptyLambdaRegressionTests.cs 并记入 changes/Todo.md。"
+      "reason": "空代码/空容器/空分支的可执行性与度量由 coveredBy 承接；空 lambda 已裁决为三模式支持，回归迁入 Backends/Compiler/VoidLiteralAndLiteralReceiverCrossModeTests.cs。"
     },
     {
       "oldPath": "Old8Lang.Tests/Interpreter/EdgeCases/ExtremeValuesTests.cs",

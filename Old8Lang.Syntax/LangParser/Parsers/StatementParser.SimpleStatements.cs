@@ -28,7 +28,7 @@ public partial class StatementParser
         }
 
         var expression = expressionParser.ParseExpression();
-        return new ReturnStatement(expression, position);
+        return new ReturnStatement(ScalarLiteralExpression.RewriteBareVoidBody(expression, position), position);
     }
 
 
