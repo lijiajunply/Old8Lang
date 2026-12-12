@@ -812,3 +812,14 @@ libpython 并经 `PYTHONNET_PYDLL` 注入。适配只改运行条件与错误呈
 
 - 分类核验口径：`dedup-map.json` 审计（332 条 / 4,042 方法）保证所有已删除文件均有完整 Conformance/Parser 承接且无残留条目；场景目录未覆盖场景为 0；上表各组均无「纯公共行为重复」文件。
 - 结论：后端测试目录中不再存在应由 Conformance 统一承接的重复公共行为；剩余文件全部属于性能、并发、异步、调试、字节码、外部环境或模式差异回归类别。
+
+## 2026-12-12 契约报告门禁修复（CI 失败复盘）
+
+- 背景：批次 14–18 推送后的 CI `Contract coverage and declared-difference gates` 连续失败；本地 `run_tests.py` 不执行该步骤，故推送前未暴露。
+- 失败项与根因：
+  - `SYN-FN-004-N6: 未知模式 VmRoundTrip`：`conformance_report.py` 的 `MODES` 仅含三模式，未纳入 `IncludeVmRoundTrip` 产生的第四执行变体；库存与逐断言计划已正确记录 `VmRoundTrip`。
+  - `API-GLB-011-N1 [Interpreter]/[Vm]` 未登记 KnownFailure：公共预期 `x|field\n` 少写 `isPublic` 字段（f/VM 实际为 `x|field|true`），导致两模式失败并被判为未登记缺陷；IL 仍命中已登记 `DEF-CONF-API-GLB-011-N1-IL`（`对象不是类实例`）。
+- 修复：`MODES` 增加 `VmRoundTrip`；`API-GLB-011-N1` 公共 stdout 修正为 `bar|method|true\nx|field|true\n`。
+- 验证：目标套件 74/74；f/VM 证据为 `KnownDefectRecovered`，IL 仍为已登记 `KnownFailure`；`VmRoundTrip` 证据按第四模式对账。
+- 全量默认档（修复后）：`runId=20261212T102023Z-371b2c38`，4,611 项（4,609 通过 + 2 跳过），Conformance 999，退出码 0；Conformance 证据 `runId=20261212T102033Z-638b1184`。
+- 契约报告门禁（本地按 CI 口径，单轮证据）：`conformance gate passed: 999 tests, 111 declared unrun entries, scenarios mapped 2656/3060, executed 2911`；`--self-test` 的 R-COVERAGE / R-DEFECT / R-DEFECT-PRECISE / R-EVIDENCE / R-ASSERTION / R-DECLARED / R-STAGE 反例全部检出。

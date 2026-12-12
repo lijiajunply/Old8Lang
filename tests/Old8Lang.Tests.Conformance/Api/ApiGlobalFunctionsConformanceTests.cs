@@ -468,7 +468,7 @@ public class ApiGlobalFunctionsConformanceTests
                 PrintLine($"{fn}|{ft}|{fp}")
                 """,
             KnownDefectLink = "changes/2026-12-08-测试体系重构方案/test.md",
-            CommonExpectation = ModeExpectation.Success(stdout: "bar|method|true\nx|field\n")
+            CommonExpectation = ModeExpectation.Success(stdout: "bar|method|true\nx|field|true\n")
         },
         new ConformanceCase
         {
