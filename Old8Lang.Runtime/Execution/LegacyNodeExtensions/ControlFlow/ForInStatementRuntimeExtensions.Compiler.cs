@@ -154,15 +154,7 @@ internal static partial class ForInStatementRuntimeExtensions
         }
 
         // 生成循环体
-        local.LoopDepth++;
-        try
-        {
-            node.Body.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        }
-        finally
-        {
-            local.LoopDepth--;
-        }
+        node.Body.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
 
         // 继续标签
         ilGenerator.MarkLabel(continueLabel);

@@ -101,15 +101,7 @@ public partial class CompilerVisitor
 
             BindAsyncForInVariables(node, currentLocal);
 
-            local.LoopDepth++;
-            try
-            {
-                node.Body.Accept(this);
-            }
-            finally
-            {
-                local.LoopDepth--;
-            }
+            node.Body.Accept(this);
 
             ilGenerator.MarkLabel(continueLabel);
             ilGenerator.Emit(OpCodes.Br, loopStart);
@@ -158,15 +150,7 @@ public partial class CompilerVisitor
 
             BindAsyncForInVariables(node, currentLocal);
 
-            local.LoopDepth++;
-            try
-            {
-                node.Body.Accept(this);
-            }
-            finally
-            {
-                local.LoopDepth--;
-            }
+            node.Body.Accept(this);
 
             ilGenerator.MarkLabel(continueLabel);
             ilGenerator.Emit(OpCodes.Br, loopStart);

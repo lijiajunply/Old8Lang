@@ -177,9 +177,10 @@ public class VMBatch20NumericBoundaryTests
         var interpreterOutput = RunInterpreter(code);
         Assert.Equal("4294967294\n2147483648\n-2147483649", interpreterOutput);
         Assert.Equal(interpreterOutput, RunVm(code));
-        // IL 的 int 是 32 位回绕：2147483647 * 2 -> -2，1073741824 * 2 -> -2147483648，
-        // 但 -1073741824 - 1073741825 回绕后恰好等于 -2147483649 的 int 截断值 2147483647。
-        Assert.Equal("-2\n-2147483648\n2147483647", RunIl(code));
+        // IL 的乘法已按语言语义提升，两处 int 乘积超出 int 范围后不再按 32 位回绕；
+        // 减法仍由 CLR 按 unchecked 32 位回绕（-1073741824 - 1073741825 -> 2147483647），
+        // 与另外两端的提升结果不同，属于未修复的减法缺口。
+        Assert.Equal("4294967294\n2147483648\n2147483647", RunIl(code));
     }
 
     // ===== 3. 边界比较 =====

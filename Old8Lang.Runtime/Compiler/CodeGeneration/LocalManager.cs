@@ -895,15 +895,6 @@ public class LocalManager
     public Label? ContinueLabel { get; set; }
 
     /// <summary>
-    /// 当前正在生成的循环嵌套深度（循环体内为 ≥1）。
-    /// </summary>
-    /// <remarks>
-    /// 循环体内发出的“一次性初始化”代码（如分支汇合时的槽位迁移搬运）
-    /// 需要按首次执行守卫，否则每轮迭代都会重复执行并把旧值写回去。
-    /// </remarks>
-    public int LoopDepth { get; set; }
-
-    /// <summary>
     /// 标记是否在finally块中生成IL代码
     /// </summary>
     public bool IsInFinallyBlock { get; set; }
