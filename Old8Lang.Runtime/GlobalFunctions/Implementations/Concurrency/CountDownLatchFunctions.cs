@@ -43,7 +43,7 @@ public sealed class CountDownLatchCreateFunction : BaseGlobalFunction
 
         // 调用 ResourceManager.CreateCountDownLatch(int)
         var method = GlobalMethodInfoCache.GetMethod(typeof(ResourceManager), nameof(ResourceManager.CreateCountDownLatch));
-        ilGenerator.Emit(OpCodes.Call, method);
+        GlobalFunctionIlBoundary.EmitCall(ilGenerator, PrimaryName, method, position);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
@@ -90,7 +90,7 @@ public sealed class CountDownLatchCountDownFunction : BaseGlobalFunction
 
         // 调用 ResourceManager.CountDown(int)
         var method = GlobalMethodInfoCache.GetMethod(typeof(ResourceManager), nameof(ResourceManager.CountDown));
-        ilGenerator.Emit(OpCodes.Call, method);
+        GlobalFunctionIlBoundary.EmitCall(ilGenerator, PrimaryName, method, position);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
@@ -138,7 +138,7 @@ public sealed class CountDownLatchWaitFunction : BaseGlobalFunction
 
         // 调用 ResourceManager.WaitCountDownLatch(int)
         var method = GlobalMethodInfoCache.GetMethod(typeof(ResourceManager), nameof(ResourceManager.WaitCountDownLatch));
-        ilGenerator.Emit(OpCodes.Call, method);
+        GlobalFunctionIlBoundary.EmitCall(ilGenerator, PrimaryName, method, position);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
@@ -190,7 +190,7 @@ public sealed class CountDownLatchWaitTimeoutFunction : BaseGlobalFunction
 
         // 调用 ResourceManager.WaitCountDownLatchTimeout(int, int)
         var method = GlobalMethodInfoCache.GetMethod(typeof(ResourceManager), nameof(ResourceManager.WaitCountDownLatchTimeout));
-        ilGenerator.Emit(OpCodes.Call, method);
+        GlobalFunctionIlBoundary.EmitCall(ilGenerator, PrimaryName, method, position);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
@@ -238,7 +238,7 @@ public sealed class CountDownLatchGetCountFunction : BaseGlobalFunction
 
         // 调用 ResourceManager.GetCountDownLatchCount(int)
         var method = GlobalMethodInfoCache.GetMethod(typeof(ResourceManager), nameof(ResourceManager.GetCountDownLatchCount));
-        ilGenerator.Emit(OpCodes.Call, method);
+        GlobalFunctionIlBoundary.EmitCall(ilGenerator, PrimaryName, method, position);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
@@ -285,7 +285,7 @@ public sealed class CountDownLatchDisposeFunction : BaseGlobalFunction
 
         // 调用 ResourceManager.DisposeCountDownLatch(int)
         var method = GlobalMethodInfoCache.GetMethod(typeof(ResourceManager), nameof(ResourceManager.DisposeCountDownLatch));
-        ilGenerator.Emit(OpCodes.Call, method);
+        GlobalFunctionIlBoundary.EmitCall(ilGenerator, PrimaryName, method, position);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)

@@ -39,7 +39,7 @@ public sealed class ChannelCreateFunction : BaseGlobalFunction
         SourcePosition position)
     {
         var method = GlobalMethodInfoCache.GetMethod(typeof(ResourceManager), nameof(ResourceManager.CreateChannel));
-        ilGenerator.Emit(OpCodes.Call, method);
+        GlobalFunctionIlBoundary.EmitCall(ilGenerator, PrimaryName, method, position);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
@@ -85,7 +85,7 @@ public sealed class ChannelCreateBoundedFunction : BaseGlobalFunction
 
         // 调用 ResourceManager.CreateBoundedChannel(int)
         var method = GlobalMethodInfoCache.GetMethod(typeof(ResourceManager), nameof(ResourceManager.CreateBoundedChannel));
-        ilGenerator.Emit(OpCodes.Call, method);
+        GlobalFunctionIlBoundary.EmitCall(ilGenerator, PrimaryName, method, position);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
@@ -141,7 +141,7 @@ public sealed class ChannelSendFunction : BaseGlobalFunction
 
         // 调用 ResourceManager.SendChannel(int, object)
         var method = GlobalMethodInfoCache.GetMethod(typeof(ResourceManager), nameof(ResourceManager.SendChannel));
-        ilGenerator.Emit(OpCodes.Call, method);
+        GlobalFunctionIlBoundary.EmitCall(ilGenerator, PrimaryName, method, position);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
@@ -203,7 +203,7 @@ public sealed class ChannelTrySendFunction : BaseGlobalFunction
 
         // 调用 ResourceManager.TrySendChannel(int, object, int)
         var method = GlobalMethodInfoCache.GetMethod(typeof(ResourceManager), nameof(ResourceManager.TrySendChannel));
-        ilGenerator.Emit(OpCodes.Call, method);
+        GlobalFunctionIlBoundary.EmitCall(ilGenerator, PrimaryName, method, position);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
@@ -252,7 +252,7 @@ public sealed class ChannelReceiveFunction : BaseGlobalFunction
 
         // 调用 ResourceManager.ReceiveChannel(int)
         var method = GlobalMethodInfoCache.GetMethod(typeof(ResourceManager), nameof(ResourceManager.ReceiveChannel));
-        ilGenerator.Emit(OpCodes.Call, method);
+        GlobalFunctionIlBoundary.EmitCall(ilGenerator, PrimaryName, method, position);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
@@ -304,7 +304,7 @@ public sealed class ChannelTryReceiveFunction : BaseGlobalFunction
 
         // 调用 ConcurrencyIlHelpers.TryReceiveChannelValue(int, int)，将 ChannelReceiveResult 结构体展开为 object?
         var method = typeof(ConcurrencyIlHelpers).GetMethod(nameof(ConcurrencyIlHelpers.TryReceiveChannelValue))!;
-        ilGenerator.Emit(OpCodes.Call, method);
+        GlobalFunctionIlBoundary.EmitCall(ilGenerator, PrimaryName, method, position);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
@@ -354,7 +354,7 @@ public sealed class ChannelCloseFunction : BaseGlobalFunction
 
         // 调用 ResourceManager.CloseChannel(int)
         var method = GlobalMethodInfoCache.GetMethod(typeof(ResourceManager), nameof(ResourceManager.CloseChannel));
-        ilGenerator.Emit(OpCodes.Call, method);
+        GlobalFunctionIlBoundary.EmitCall(ilGenerator, PrimaryName, method, position);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
@@ -402,7 +402,7 @@ public sealed class ChannelDisposeFunction : BaseGlobalFunction
 
         // 调用 ResourceManager.DisposeChannel(int)
         var method = GlobalMethodInfoCache.GetMethod(typeof(ResourceManager), nameof(ResourceManager.DisposeChannel));
-        ilGenerator.Emit(OpCodes.Call, method);
+        GlobalFunctionIlBoundary.EmitCall(ilGenerator, PrimaryName, method, position);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)

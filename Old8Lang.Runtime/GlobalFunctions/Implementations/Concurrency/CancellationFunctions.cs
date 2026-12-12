@@ -37,7 +37,7 @@ public sealed class CreateCancellationTokenSourceFunction : BaseGlobalFunction
         SourcePosition position)
     {
         var method = GlobalMethodInfoCache.GetMethod(typeof(ResourceManager), nameof(ResourceManager.CreateCancellationTokenSource));
-        ilGenerator.Emit(OpCodes.Call, method);
+        GlobalFunctionIlBoundary.EmitCall(ilGenerator, PrimaryName, method, position);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
@@ -83,7 +83,7 @@ public sealed class CancelFunction : BaseGlobalFunction
 
         // 调用 ResourceManager.Cancel(int)
         var method = GlobalMethodInfoCache.GetMethod(typeof(ResourceManager), nameof(ResourceManager.Cancel));
-        ilGenerator.Emit(OpCodes.Call, method);
+        GlobalFunctionIlBoundary.EmitCall(ilGenerator, PrimaryName, method, position);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
@@ -135,7 +135,7 @@ public sealed class CancelAfterFunction : BaseGlobalFunction
 
         // 调用 ResourceManager.CancelAfter(int, int)
         var method = GlobalMethodInfoCache.GetMethod(typeof(ResourceManager), nameof(ResourceManager.CancelAfter));
-        ilGenerator.Emit(OpCodes.Call, method);
+        GlobalFunctionIlBoundary.EmitCall(ilGenerator, PrimaryName, method, position);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
@@ -184,7 +184,7 @@ public sealed class DisposeCancellationTokenSourceFunction : BaseGlobalFunction
 
         // 调用 ResourceManager.DisposeCancellationTokenSource(int)
         var method = GlobalMethodInfoCache.GetMethod(typeof(ResourceManager), nameof(ResourceManager.DisposeCancellationTokenSource));
-        ilGenerator.Emit(OpCodes.Call, method);
+        GlobalFunctionIlBoundary.EmitCall(ilGenerator, PrimaryName, method, position);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)

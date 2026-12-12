@@ -37,7 +37,7 @@ public sealed class MutexCreateFunction : BaseGlobalFunction
         SourcePosition position)
     {
         var method = GlobalMethodInfoCache.GetMethod(typeof(ResourceManager), nameof(ResourceManager.CreateMutex));
-        ilGenerator.Emit(OpCodes.Call, method);
+        GlobalFunctionIlBoundary.EmitCall(ilGenerator, PrimaryName, method, position);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
@@ -83,7 +83,7 @@ public sealed class MutexLockFunction : BaseGlobalFunction
 
         // 调用 ResourceManager.LockMutex(int)
         var method = GlobalMethodInfoCache.GetMethod(typeof(ResourceManager), nameof(ResourceManager.LockMutex));
-        ilGenerator.Emit(OpCodes.Call, method);
+        GlobalFunctionIlBoundary.EmitCall(ilGenerator, PrimaryName, method, position);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
@@ -135,7 +135,7 @@ public sealed class MutexTryLockFunction : BaseGlobalFunction
 
         // 调用 ResourceManager.TryLockMutex(int, int)
         var method = GlobalMethodInfoCache.GetMethod(typeof(ResourceManager), nameof(ResourceManager.TryLockMutex));
-        ilGenerator.Emit(OpCodes.Call, method);
+        GlobalFunctionIlBoundary.EmitCall(ilGenerator, PrimaryName, method, position);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
@@ -183,7 +183,7 @@ public sealed class MutexUnlockFunction : BaseGlobalFunction
 
         // 调用 ResourceManager.UnlockMutex(int)
         var method = GlobalMethodInfoCache.GetMethod(typeof(ResourceManager), nameof(ResourceManager.UnlockMutex));
-        ilGenerator.Emit(OpCodes.Call, method);
+        GlobalFunctionIlBoundary.EmitCall(ilGenerator, PrimaryName, method, position);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
@@ -231,7 +231,7 @@ public sealed class MutexDisposeFunction : BaseGlobalFunction
 
         // 调用 ResourceManager.DisposeMutex(int)
         var method = GlobalMethodInfoCache.GetMethod(typeof(ResourceManager), nameof(ResourceManager.DisposeMutex));
-        ilGenerator.Emit(OpCodes.Call, method);
+        GlobalFunctionIlBoundary.EmitCall(ilGenerator, PrimaryName, method, position);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)

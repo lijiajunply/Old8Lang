@@ -37,7 +37,7 @@ public sealed class ReadWriteLockCreateFunction : BaseGlobalFunction
         SourcePosition position)
     {
         var method = GlobalMethodInfoCache.GetMethod(typeof(ResourceManager), nameof(ResourceManager.CreateReadWriteLock));
-        ilGenerator.Emit(OpCodes.Call, method);
+        GlobalFunctionIlBoundary.EmitCall(ilGenerator, PrimaryName, method, position);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
@@ -83,7 +83,7 @@ public sealed class ReadLockAcquireFunction : BaseGlobalFunction
 
         // 调用 ResourceManager.AcquireReadLock(int)
         var method = GlobalMethodInfoCache.GetMethod(typeof(ResourceManager), nameof(ResourceManager.AcquireReadLock));
-        ilGenerator.Emit(OpCodes.Call, method);
+        GlobalFunctionIlBoundary.EmitCall(ilGenerator, PrimaryName, method, position);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
@@ -131,7 +131,7 @@ public sealed class ReadLockReleaseFunction : BaseGlobalFunction
 
         // 调用 ResourceManager.ReleaseReadLock(int)
         var method = GlobalMethodInfoCache.GetMethod(typeof(ResourceManager), nameof(ResourceManager.ReleaseReadLock));
-        ilGenerator.Emit(OpCodes.Call, method);
+        GlobalFunctionIlBoundary.EmitCall(ilGenerator, PrimaryName, method, position);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
@@ -179,7 +179,7 @@ public sealed class WriteLockAcquireFunction : BaseGlobalFunction
 
         // 调用 ResourceManager.AcquireWriteLock(int)
         var method = GlobalMethodInfoCache.GetMethod(typeof(ResourceManager), nameof(ResourceManager.AcquireWriteLock));
-        ilGenerator.Emit(OpCodes.Call, method);
+        GlobalFunctionIlBoundary.EmitCall(ilGenerator, PrimaryName, method, position);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
@@ -227,7 +227,7 @@ public sealed class WriteLockReleaseFunction : BaseGlobalFunction
 
         // 调用 ResourceManager.ReleaseWriteLock(int)
         var method = GlobalMethodInfoCache.GetMethod(typeof(ResourceManager), nameof(ResourceManager.ReleaseWriteLock));
-        ilGenerator.Emit(OpCodes.Call, method);
+        GlobalFunctionIlBoundary.EmitCall(ilGenerator, PrimaryName, method, position);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
@@ -279,7 +279,7 @@ public sealed class ReadLockTryAcquireFunction : BaseGlobalFunction
 
         // 调用 ResourceManager.TryAcquireReadLock(int, int)
         var method = GlobalMethodInfoCache.GetMethod(typeof(ResourceManager), nameof(ResourceManager.TryAcquireReadLock));
-        ilGenerator.Emit(OpCodes.Call, method);
+        GlobalFunctionIlBoundary.EmitCall(ilGenerator, PrimaryName, method, position);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
@@ -331,7 +331,7 @@ public sealed class WriteLockTryAcquireFunction : BaseGlobalFunction
 
         // 调用 ResourceManager.TryAcquireWriteLock(int, int)
         var method = GlobalMethodInfoCache.GetMethod(typeof(ResourceManager), nameof(ResourceManager.TryAcquireWriteLock));
-        ilGenerator.Emit(OpCodes.Call, method);
+        GlobalFunctionIlBoundary.EmitCall(ilGenerator, PrimaryName, method, position);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
@@ -379,7 +379,7 @@ public sealed class ReadWriteLockDisposeFunction : BaseGlobalFunction
 
         // 调用 ResourceManager.DisposeReadWriteLock(int)
         var method = GlobalMethodInfoCache.GetMethod(typeof(ResourceManager), nameof(ResourceManager.DisposeReadWriteLock));
-        ilGenerator.Emit(OpCodes.Call, method);
+        GlobalFunctionIlBoundary.EmitCall(ilGenerator, PrimaryName, method, position);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)

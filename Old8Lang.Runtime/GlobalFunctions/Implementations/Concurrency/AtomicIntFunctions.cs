@@ -43,7 +43,7 @@ public sealed class AtomicIntCreateFunction : BaseGlobalFunction
 
         // 调用 ResourceManager.CreateAtomicInt(int)
         var method = GlobalMethodInfoCache.GetMethod(typeof(ResourceManager), nameof(ResourceManager.CreateAtomicInt));
-        ilGenerator.Emit(OpCodes.Call, method);
+        GlobalFunctionIlBoundary.EmitCall(ilGenerator, PrimaryName, method, position);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
@@ -90,7 +90,7 @@ public sealed class AtomicIntGetFunction : BaseGlobalFunction
 
         // 调用 ResourceManager.GetAtomicInt(int)
         var method = GlobalMethodInfoCache.GetMethod(typeof(ResourceManager), nameof(ResourceManager.GetAtomicInt));
-        ilGenerator.Emit(OpCodes.Call, method);
+        GlobalFunctionIlBoundary.EmitCall(ilGenerator, PrimaryName, method, position);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
@@ -141,7 +141,7 @@ public sealed class AtomicIntSetFunction : BaseGlobalFunction
 
         // 调用 ResourceManager.SetAtomicInt(int, int)
         var method = GlobalMethodInfoCache.GetMethod(typeof(ResourceManager), nameof(ResourceManager.SetAtomicInt));
-        ilGenerator.Emit(OpCodes.Call, method);
+        GlobalFunctionIlBoundary.EmitCall(ilGenerator, PrimaryName, method, position);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
@@ -190,7 +190,7 @@ public sealed class AtomicIntIncrementFunction : BaseGlobalFunction
 
         // 调用 ResourceManager.IncrementAtomicInt(int)
         var method = GlobalMethodInfoCache.GetMethod(typeof(ResourceManager), nameof(ResourceManager.IncrementAtomicInt));
-        ilGenerator.Emit(OpCodes.Call, method);
+        GlobalFunctionIlBoundary.EmitCall(ilGenerator, PrimaryName, method, position);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
@@ -237,7 +237,7 @@ public sealed class AtomicIntDecrementFunction : BaseGlobalFunction
 
         // 调用 ResourceManager.DecrementAtomicInt(int)
         var method = GlobalMethodInfoCache.GetMethod(typeof(ResourceManager), nameof(ResourceManager.DecrementAtomicInt));
-        ilGenerator.Emit(OpCodes.Call, method);
+        GlobalFunctionIlBoundary.EmitCall(ilGenerator, PrimaryName, method, position);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
@@ -288,7 +288,7 @@ public sealed class AtomicIntAddFunction : BaseGlobalFunction
 
         // 调用 ResourceManager.AddAtomicInt(int, int)
         var method = GlobalMethodInfoCache.GetMethod(typeof(ResourceManager), nameof(ResourceManager.AddAtomicInt));
-        ilGenerator.Emit(OpCodes.Call, method);
+        GlobalFunctionIlBoundary.EmitCall(ilGenerator, PrimaryName, method, position);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
@@ -344,7 +344,7 @@ public sealed class AtomicIntCompareAndSetFunction : BaseGlobalFunction
 
         // 调用 ResourceManager.CompareAndSetAtomicInt(int, int, int)
         var method = GlobalMethodInfoCache.GetMethod(typeof(ResourceManager), nameof(ResourceManager.CompareAndSetAtomicInt));
-        ilGenerator.Emit(OpCodes.Call, method);
+        GlobalFunctionIlBoundary.EmitCall(ilGenerator, PrimaryName, method, position);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
@@ -393,7 +393,7 @@ public sealed class AtomicIntDisposeFunction : BaseGlobalFunction
 
         // 调用 ResourceManager.DisposeAtomicInt(int)
         var method = GlobalMethodInfoCache.GetMethod(typeof(ResourceManager), nameof(ResourceManager.DisposeAtomicInt));
-        ilGenerator.Emit(OpCodes.Call, method);
+        GlobalFunctionIlBoundary.EmitCall(ilGenerator, PrimaryName, method, position);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)

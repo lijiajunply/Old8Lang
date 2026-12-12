@@ -47,7 +47,7 @@ public sealed class SemaphoreCreateFunction : BaseGlobalFunction
 
         // 调用 ResourceManager.CreateSemaphore(int, int)
         var method = GlobalMethodInfoCache.GetMethod(typeof(ResourceManager), nameof(ResourceManager.CreateSemaphore));
-        ilGenerator.Emit(OpCodes.Call, method);
+        GlobalFunctionIlBoundary.EmitCall(ilGenerator, PrimaryName, method, position);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
@@ -95,7 +95,7 @@ public sealed class SemaphoreAcquireFunction : BaseGlobalFunction
 
         // 调用 ResourceManager.AcquireSemaphore(int)
         var method = GlobalMethodInfoCache.GetMethod(typeof(ResourceManager), nameof(ResourceManager.AcquireSemaphore));
-        ilGenerator.Emit(OpCodes.Call, method);
+        GlobalFunctionIlBoundary.EmitCall(ilGenerator, PrimaryName, method, position);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
@@ -147,7 +147,7 @@ public sealed class SemaphoreTryAcquireFunction : BaseGlobalFunction
 
         // 调用 ResourceManager.TryAcquireSemaphore(int, int)
         var method = GlobalMethodInfoCache.GetMethod(typeof(ResourceManager), nameof(ResourceManager.TryAcquireSemaphore));
-        ilGenerator.Emit(OpCodes.Call, method);
+        GlobalFunctionIlBoundary.EmitCall(ilGenerator, PrimaryName, method, position);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
@@ -195,7 +195,7 @@ public sealed class SemaphoreReleaseFunction : BaseGlobalFunction
 
         // 调用 ResourceManager.ReleaseSemaphore(int)
         var method = GlobalMethodInfoCache.GetMethod(typeof(ResourceManager), nameof(ResourceManager.ReleaseSemaphore));
-        ilGenerator.Emit(OpCodes.Call, method);
+        GlobalFunctionIlBoundary.EmitCall(ilGenerator, PrimaryName, method, position);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
@@ -243,7 +243,7 @@ public sealed class SemaphoreDisposeFunction : BaseGlobalFunction
 
         // 调用 ResourceManager.DisposeSemaphore(int)
         var method = GlobalMethodInfoCache.GetMethod(typeof(ResourceManager), nameof(ResourceManager.DisposeSemaphore));
-        ilGenerator.Emit(OpCodes.Call, method);
+        GlobalFunctionIlBoundary.EmitCall(ilGenerator, PrimaryName, method, position);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)

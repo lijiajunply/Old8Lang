@@ -43,7 +43,7 @@ public sealed class CyclicBarrierCreateFunction : BaseGlobalFunction
 
         // 调用 ResourceManager.CreateCyclicBarrier(int)
         var method = GlobalMethodInfoCache.GetMethod(typeof(ResourceManager), nameof(ResourceManager.CreateCyclicBarrier));
-        ilGenerator.Emit(OpCodes.Call, method);
+        GlobalFunctionIlBoundary.EmitCall(ilGenerator, PrimaryName, method, position);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
@@ -90,7 +90,7 @@ public sealed class CyclicBarrierAwaitFunction : BaseGlobalFunction
 
         // 调用 ResourceManager.AwaitCyclicBarrier(int)
         var method = GlobalMethodInfoCache.GetMethod(typeof(ResourceManager), nameof(ResourceManager.AwaitCyclicBarrier));
-        ilGenerator.Emit(OpCodes.Call, method);
+        GlobalFunctionIlBoundary.EmitCall(ilGenerator, PrimaryName, method, position);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
@@ -142,7 +142,7 @@ public sealed class CyclicBarrierAwaitTimeoutFunction : BaseGlobalFunction
 
         // 调用 ResourceManager.AwaitCyclicBarrierTimeout(int, int)
         var method = GlobalMethodInfoCache.GetMethod(typeof(ResourceManager), nameof(ResourceManager.AwaitCyclicBarrierTimeout));
-        ilGenerator.Emit(OpCodes.Call, method);
+        GlobalFunctionIlBoundary.EmitCall(ilGenerator, PrimaryName, method, position);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
@@ -190,7 +190,7 @@ public sealed class CyclicBarrierGetParticipantCountFunction : BaseGlobalFunctio
 
         // 调用 ResourceManager.GetCyclicBarrierParticipantCount(int)
         var method = GlobalMethodInfoCache.GetMethod(typeof(ResourceManager), nameof(ResourceManager.GetCyclicBarrierParticipantCount));
-        ilGenerator.Emit(OpCodes.Call, method);
+        GlobalFunctionIlBoundary.EmitCall(ilGenerator, PrimaryName, method, position);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
@@ -237,7 +237,7 @@ public sealed class CyclicBarrierGetWaitingCountFunction : BaseGlobalFunction
 
         // 调用 ResourceManager.GetCyclicBarrierWaitingCount(int)
         var method = GlobalMethodInfoCache.GetMethod(typeof(ResourceManager), nameof(ResourceManager.GetCyclicBarrierWaitingCount));
-        ilGenerator.Emit(OpCodes.Call, method);
+        GlobalFunctionIlBoundary.EmitCall(ilGenerator, PrimaryName, method, position);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
@@ -284,7 +284,7 @@ public sealed class CyclicBarrierDisposeFunction : BaseGlobalFunction
 
         // 调用 ResourceManager.DisposeCyclicBarrier(int)
         var method = GlobalMethodInfoCache.GetMethod(typeof(ResourceManager), nameof(ResourceManager.DisposeCyclicBarrier));
-        ilGenerator.Emit(OpCodes.Call, method);
+        GlobalFunctionIlBoundary.EmitCall(ilGenerator, PrimaryName, method, position);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
