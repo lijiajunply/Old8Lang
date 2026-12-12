@@ -58,21 +58,21 @@
   - **边界**：内层函数不逃逸、定义函数内直接调用时解释器正常（`return bump()` 场景输出 `11`）；只读捕获正常；仅「外层返回后经委托再写回」失败。
   - **待办**：解释器具名函数闭包作用域应绑定外层可写变量而非新建同名局部，与 lambda 捕获语义对齐后补三模式回归。
 
-- [ ] **VM：不同外层函数中的同名嵌套函数按名冲突**
+- [x] **VM：不同外层函数中的同名嵌套函数按名冲突**
   - **来源**：建 R10 正式回归 `TestFiles/*/sync_named_closure_r10.old8` 时发现（原 R10 探针函数名唯一，未覆盖此场景）。
   - **最小复现**：两个外层函数各自定义嵌套 `inner`（一个写回 `result`，一个读 `suffix`）：`-f`/`-il` 输出 `a`/`b?`，`-vm` 输出 `a`/`a`（第二次调用解析到第一个 `inner`）；若第二个 `inner` 引用自身外层形参，VM 报 `NAME_ERROR 名称 'o' 未定义`。
-  - **待办**：VM 嵌套函数元数据/闭包环境应按所在外层作用域区分同名函数，不能全局按名字解析。
+  - **处置（2026-12-12）**：VM 嵌套函数改为按所在外层作用域登记与解析，不再全局按名查找。回归 `VMClosureScopeRegressionTests.SameNamedNestedFunctions_ResolveInOwnOuterScope`，三模式均输出 `a`/`b?`。见治理方案 test.md §8.22。
   - **规避**：本 change 的正式回归文件已将嵌套函数改为唯一名。
 
-- [ ] **VM：lambda 捕获 `this` 后写回类私有成员报 ACCESS_VIOLATION_ERROR**
+- [x] **VM：lambda 捕获 `this` 后写回类私有成员报 ACCESS_VIOLATION_ERROR**
   - **来源**：把 IL 后端 `ClosureTests` 的 this 捕获行为迁入 Conformance `SYN-FN-003-N4` 时发现。
   - **最小复现**：类方法返回 `() -> { this.count <- this.count + 1; return this.count }`，`count` 为 `private`；`-f`/`-il` 输出 `1,2,2`，`-vm` 在 Execute 阶段报 `ACCESS_VIOLATION_ERROR: 无法访问类 'Counter' 的 private 成员 'count'`。
-  - **待办**：VM 闭包捕获环境应保留 `this` 的成员访问权限，与解释器/IL 对齐后移除 `DEF-CONF-SYN-FN-003-N4-VM` 基线。
+  - **处置（2026-12-12）**：VM 闭包捕获的 `this` 保留成员访问权限上下文，与解释器/IL 一致；已移除 `DEF-CONF-SYN-FN-003-N4-VM` 基线。回归 `VMClosureScopeRegressionTests.LambdaCapturingThis_KeepsPrivateMemberAccess`。见 test.md §8.22。
 
-- [ ] **VM：函数类型形参注解 `(int) -> int` 被当作默认值 lambda 拒绝编译**
+- [x] **VM：函数类型形参注解 `(int) -> int` 被当作默认值 lambda 拒绝编译**
   - **来源**：把 IL 后端 `ClosureTests` 的函数类型形参行为迁入 Conformance `SYN-FN-003-N5` 时发现。
   - **最小复现**：`func applyTyped(f:(int) -> int, x:int) -> int { return f(x) }`；`-f`/`-il` 输出 `14,30,15,32`，`-vm` 在 Compile 阶段报 `NotSupportedException: 虚拟机模式不支持非常量默认参数表达式: LambdaExpression`。
-  - **待办**：VM 参数解析需区分函数类型注解与默认值表达式；修复后移除 `DEF-CONF-SYN-FN-003-N5-VM` 基线。
+  - **处置（2026-12-12）**：VM 参数解析先按形参类型注解识别函数类型，再判断默认值表达式；已移除 `DEF-CONF-SYN-FN-003-N5-VM` 基线。回归 `VMClosureScopeRegressionTests.FunctionTypeParameterAnnotation_IsNotTreatedAsDefaultValue`。见 test.md §8.22。
 
 - [x] **解释器：for-in 循环变量在闭包捕获后不按轮次独立，读到末轮值**
   - **来源**：把 VM `ClosureTests` 的 for-in 每轮捕获行为迁入 Conformance `SYN-FN-003-N9` 时发现。
@@ -86,16 +86,17 @@
   - **来源**：复审探针 `p03e_no_annot.old8` / `p03f_plain_reassign.old8`（无类型注解，不属 G1 注解契约范围）。
   - **现象**：`x <- 5; g <- () -> { x <- getNull() }; g()`：`-f`/`-vm` 接受写回（后续 `x == null` 为 true），`-il` 运行期报 `[RUNTIME_ERROR] Object reference not set...`；纯重赋 `x <- getNull()` 时 `-il` 打印 `false`（值未变成 null），另两模式 `true`。
   - **待办**：无注解动态变量在 IL 的静态槽与动态值分裂需统一（与「非 null 错误类型顶层重赋值偏宽」同属 IL 动态赋值缺口），修复后补三模式回归。
+  - **2026-12-12 复检**：闭包写回变体三模式均得 `true`（未复现 NRE）；仅剩纯重赋 `y <- 5; y <- getNull(); y == null` 在 `-il` 为 `false`。根因 narrowed 到 `CompilerVisitor.SetValueToIl` 的 object→具体槽位分支：对已有 `int` 槽写动态 null 时走 `IlValueBridge.CoerceDynamic` 收敛为 `0`，而不是把槽位拓宽为 `object`；槽位迁移会影响循环内已发出的 `ldloc`，需结合预计算槽位类型处理。
 
-- [ ] **IL：未知类型注解的非 null 值放行**
+- [x] **IL：未知类型注解的非 null 值放行**
   - **来源**：复审探针 `p04b_unknown_value.old8`。
   - **现象**：`y:NonExistentType <- 1`：`-f`/`-vm` 拒绝（期望 NonExistentType），`-il` 直接执行输出 `accepted`；null 变体（`<- null`）三模式已统一拒绝，此条仅剩非 null 值。
-  - **待办**：IL 对无法解析的类型注解应报解析错误或按声明校验，不静默放行；补三模式回归。
+  - **处置（2026-12-12）**：声明赋值点新增 `TypeChecker.IsResolvableAnnotation` 结构解析（内置/容器/函数/联合/泛型/已声明类），无法解析时求值右值后抛 `TYPE_ERROR`「期望 NonExistentType」；三模式回归 `UnknownTypeAnnotation_NonNullValue_RejectedAcrossAllThreeModes`。探针 `-il` 现输出 `[TYPE_ERROR] 类型不匹配: 期望 NonExistentType，但得到 int`。
 
-- [ ] **IL：`list<int> <- null` 编译期拒绝，解释器/VM 接受**
+- [x] **IL：`list<int> <- null` 编译期拒绝，解释器/VM 接受**
   - **来源**：复审探针 `p04d_known_refs.old8`。
   - **现象**：`l:list<int> <- null`：`-f`/`-vm` 接受（`l == null` 为 true），`-il` 编译期报「类型注解为 list<int>,但实际值不是列表」；同类已解析引用类型 `string`/用户类在 IL 均接受 null。
-  - **待办**：IL 的列表注解 null 检查与 G1 引用 null 契约对齐（接受 null 或三端一致拒绝），补三模式回归。
+  - **处置（2026-12-12）**：`isNullLiteralValue` 时跳过集合类型静态校验，列表/数组/字典注解的 `<- null` 与 string/用户类一致接受；三模式回归 `ReferenceCollectionAnnotations_AcceptNull_AcrossAllThreeModes`（`-il` 输出 `true`）。
 
 - [ ] **VM：async 函数内同步 lambda 捕获外层局部报 NAME_ERROR（待复检）**
   - **来源**：复审报告 §二 R01 核对中的顺带观察。
@@ -104,27 +105,28 @@
 
 ## 第二轮复审（review.md #1–#7）发现的其他问题（2026-12-08）
 
-- [ ] **IL：`del` 形参后重绑定 `null` 仍被原形参注解拒绝**
+- [x] **IL：`del` 形参后重绑定 `null` 仍被原形参注解拒绝**
   - **来源**：第二轮复审 #2 邻近探针 `/tmp/o8r2/r2_08_del_param.old8`（`func f(x:int) { del x; x <- getNull(); return x ?? "was-null" }`）。
   - **现象**：`-f`/`-vm` 输出 `was-null`；`-il` 抛「期望 int，但得到 null」——形参的 CLR 参数槽位仍为 `int`，`del` 的运行期清除标记只放行守卫，未加宽参数槽位。
-  - **待办**：IL 对可能被 `del` 的形参在方法入口落入 object 局部（或加宽参数槽），修复后补三模式回归。
+  - **处置（2026-12-12 复检）**：当前 HEAD 三模式均输出 `was-null`，未再复现；由 P9/P10 批次的删除标志与可空槽位加宽覆盖。探针见治理方案 test.md §8.21，不新增代码。
 
-- [ ] **IL/VM：外层 `del` 后闭包写回 `null` 仍按捕获注解拒绝**
+- [x] **IL/VM：外层 `del` 后闭包写回 `null` 仍按捕获注解拒绝**
   - **来源**：`/tmp/o8r2/r2_09_del_closure.old8`（`x:int <- 5; g <- () -> { x <- getNull() }; del x; g()`）。
   - **现象**：`-f` 输出 `was-null`；`-il` 在闭包写回点、`-vm` 在调用处均报期望 int——`del` 的运行期清除状态未跨闭包捕获环境传递（显示类/LocalManager 的继承注解与 VM 捕获注解快照各自持有旧注解）。
-  - **待办**：清除状态随捕获槽位共享（IL 显示类字段 / VM 捕获环境标记），修复后补三模式回归。
+  - **处置（2026-12-12 复检）**：当前 HEAD 探针（顶层 `x:int <- 5`、闭包写回后 `PrintLine(x == null)`）三模式均输出 `true`，未再复现；与上一批 `_capturedVarAnnotationStack`/删除标志修复相符。见治理方案 test.md §8.21。
 
-- [ ] **IL：`try/catch` 块内直接 `return` 报 CLR invalid program（既有边界）**
+- [x] **IL：`try/catch` 块内直接 `return` 报 CLR invalid program（既有边界）**
   - **来源**：第二轮复审 #5 附注。
   - **现象**：把「方法字段写 null」用例的 `try`/`catch` 改为块内直接 `return`，`-il` 运行期报 `Common Language Runtime detected an invalid program`；与字段守卫无关。
-  - **待办**：检查 IL 异常处理器范围内的 `ret` 发射（栈平衡 / `leave` 处理），修复后补三模式回归。
+  - **处置（2026-12-12 复检）**：`func f() { try { return 1 } catch (e) { return 2 } }` 三模式均输出 `1`，未再复现；异常处理器内 `ret` 发射已由后续批次修复。见治理方案 test.md §8.21。
 
 ## 第三轮复审（review.md #1–#4）发现的其他问题（2026-12-08）
 
-- [ ] **IL：块作用域/闭包写回注解局部变量不做类型守卫（跨模式差异）**
+- [x] **IL：块作用域/闭包写回注解局部变量不做类型守卫（跨模式差异）**
   - **来源**：第三轮官方套件复查 `TestFiles/InterpreterTests/annotated_local_assignment_test.old8`（旧豁免契约）时用 `/tmp/o8r3/probe_block_assign.old8`、`/tmp/o8r3/probe_closure_assign.old8` 实测。
   - **现象**：`x:int` 后再写 `"bad"`（块作用域）与闭包写回外层 `x:int` 为 `"s"` 时，`-f`/`-vm` 在写入点抛类型不匹配；`-il` 前者放行、后者写坏槽位后在 `x.ToStr()` 处抛 `InvalidCastException`（非可捕获的 Old8Exception）。
-  - **待办**：IL 为注解局部变量/闭包捕获槽位加写入点守卫（与 P9-3 的解释器/VM 契约对齐），修复后补三模式回归；InterpreterTests 成功用例已按 `-f` 现状改写（拒绝并经 catch 验证），IL 侧无对应 formal 文件。
+  - **处置（2026-12-12）**：`SetValueToIl` 四条写路径（默认赋值/复合赋值/捕获/共享捕获/表达式结果）在写槽前调用 `EmitAnnotatedWriteGuard`，标量注解与静态类型不兼容时抛 `TYPE_ERROR` 且不修改槽位（`del` 清除后放行）；三模式回归 `AnnotatedLocalWriteBack_BlockAndClosure_RejectedAndKeepsValue_AcrossAllThreeModes` 与 `..._Uncaught_ThrowsTypeMismatchInAllModes`。探针 `-il` 现输出 `caught`/`caught`。
+  - **遗留**：内联表达式（如 `Assert.Equal(1, testBlock())`）触发写回守卫异常时，VM 操作数栈仍可能残留一个值（既有缺陷），见本文件「VM：注解写回异常路径内联调用残留栈值」。
 
 - [x] **VM：注解守卫异常被 catch 时污染调用方活动操作数栈（2026-12-12 已修复）**
   - **处置**：普通赋值守卫与剩余解构守卫在 `Throw` 前 `Pop` 掉 `Dup` 的工作副本，catch 展开后不再残留残值；探针 `Assert(5, thrower())` 修复前 VM 报「期望 5，但得到 bad」，修复后输出 `done`。回归 `VMAnnotatedLocalAssignmentRetainedTests.GuardCaughtInCallee_DoesNotPolluteCallerOperandStack`。证据见治理方案 test.md §8.1。
@@ -136,6 +138,17 @@
   - **来源**：第四轮复审 #1 邻近探针 `/tmp/o8r4/nested_fn.old8`（`class C { func run() { func inner(x: object) {...}; return inner("hi") } }`）。
   - **现象**：`-f`/`-vm` 输出 `ok` / `field:5`；`-il` 编译期抛 `InvalidOperationException: Unable to import a global method or field from a different module`（`RuntimeModuleBuilder.GetMethodTokenInternal`）。属既有 IL 限制，与形参遮蔽修复无关（同一探针的 lambda 形态三模式正常）。
   - **待办**：排查嵌套具名函数在方法体内发射时跨模块引用字段/方法的 token 生成，修复后补三模式回归。
+
+- [ ] **短解构 `[a, b, c] <- [1, 2]` 三模式行为不一致（原子性/const 守卫）**
+  - **来源**：治理第四批核验旧数组解构路径时的探针 `/tmp/il_destruct_atomic.old8`。
+  - **现象**：长度不足时 `-il` 原子失败（catch 后 `a`/`b`/`c` 均保持 `0`）；`-f` 不抛异常、静默绑定 `1,2,0`；`-vm` 抛异常但已部分写入 `1,2,0`。VM 对 const 目标同样不拒绝（见上一条）。
+  - **影响**：同一源文件在三种模式下的失败语义与副作用不同，属跨模式契约缺口，非本次 IL 修复引入。
+  - **待办**：确定统一契约（建议三模式均原子失败并保持原值，与 `RestDestructuringRuntime.Stage` 一致），在解释器/VM 的对齐点复用 Stage 语义，补三模式回归。
+
+- [ ] **VM：注解写回守卫异常被同函数捕获后，内联调用仍残留操作数栈值**
+  - **来源**：治理第四批 `AnnotatedLocalWriteBack_*` 回归编写时发现。
+  - **现象**：`Assert.Equal(1, testBlock())` 中 `testBlock` 在 try 内触发写回守卫并 catch 后返回，VM 会把守卫抛出瞬间的残值留在调用方操作数栈上，导致 `Assert.Equal` 读到错位实参；先赋给局部变量再断言则正确（现有回归按此规避）。
+  - **待办**：与「守卫抛出前平衡操作数栈」同源，按帧基准确截断或彻底移除守卫路径的残留副本，补内联调用回归。
 
 ## 本轮最终验收中发现的测试问题（2026-12-08）
 
@@ -152,6 +165,7 @@
   - **待办**：与测试脚本/解析器约定统一（例如专用注释标记或脚本侧期望错误码），迁移受影响用例后复跑四套脚本。
 
 - [ ] **无剩余捕获的旧数组/对象解构在 IL/VM 不检查 const，且 IL 对已定型局部写坏槽位**
+  - **2026-12-12 进展**：IL 侧已修——旧 `array_destruct` 路径改为 `PrepareDestructuredTargetSlot` 槽位迁移 + `RestDestructuringRuntime.Stage` 先校验后写，定型局部（`x:int`）与垃圾值问题消失（`-il` 输出 `11`），const 目标现在抛 `TYPE_ERROR`「不能修改 const 变量 'z'」。VM 侧仍缺 const 守卫（`[z, w] <- [1, 2]` 在 `-vm` 输出 `1`），保留待办。
   - **来源**：本方案 P5 编写「const 部分写入」回归时发现：`[partialFirst, constSecond] <- [5, 6]`（无 `..rest`）走的是 P5 之前的旧解构路径（`array_destruct` Operation），与 `[a, ..tail]` 的新路径不同。
   - **现象 1**：const 目标不被拒绝。`c : const <- 1; {x: c} <- P(9)` 在 `-f` 抛异常并保留 `c=1`，`-il`/`-vm` 直接写入 `c=9`；数组形态同理（`a <- 0; c : const <- 2; [a, c] <- [5, 6]` 在 VM 写入成功）。
   - **现象 2**：IL 旧数组解构向已声明定型局部写 object 引用。`a <- 0;\nc <- 1;\n[a, c] <- [5, 6]` 在 `-il` 打印垃圾值（如 `881312`/`881336`），`-f`/`-vm` 输出 `5`/`6`；原因是旧路径 `GetOrCreateLocalVar(name, typeof(object))` 复用已有 int 槽后直接 `stloc` 对象引用。

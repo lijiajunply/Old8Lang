@@ -134,15 +134,7 @@ public partial class BytecodeVisitor
             {
                 foreach (var param in specializedFunc.Ids)
                 {
-                    if (param.DefaultValue != null)
-                    {
-                        var defaultValue = EvaluateConstantExpression(param.DefaultValue);
-                        defaultValues.Add(defaultValue);
-                    }
-                    else
-                    {
-                        defaultValues.Add(null);
-                    }
+                    defaultValues.Add(EvaluateParameterDefaultValue(param.DefaultValue));
                 }
             }
 

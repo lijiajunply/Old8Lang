@@ -451,3 +451,103 @@ python3 tests/Tools/run_tests.py --profile default --configuration Release --gat
   Libraries 109 / LanguageServer 556 / Integration 148
   合计 4638 通过，0 失败，failures: []，EXIT:0
 ```
+
+### 8.21 复检：三条既有记录在当前 HEAD 已修复
+
+复检基准 `c5c6c0a1`，用最小探针在三模式实测，均未再复现，不新增产品代码：
+
+| 条目 | 探针 | -f | -il | -vm | 结论 |
+|---|---|---|---|---|---|
+| T011 `del` 形参后重绑定 null | `func f(x:int){ del x; x <- getNull(); return x ?? "was-null" }` | was-null | was-null | was-null | 已修复 |
+| T012 外层 `del` 后闭包写回 null | `x:int <- 5; g <- () -> { x <- getNull() }; del x; g(); PrintLine(x == null)` | true | true | true | 已修复 |
+| T013 `try/catch` 内直接 `return` | `try { return 1 } catch (e) { return 2 }` | 1 | 1 | 1 | 已修复 |
+
+对应 Todo 勾选与 inventory 状态已在同一批更新。
+
+同批复检中仍未修复、进入第四批修复范围：
+
+- T007 IL 无注解动态变量普通重赋 null 静默保留旧值（闭包写回变体已正常）；
+- T008 IL 未知类型注解的非 null 值放行；
+- T009 IL `list<int> <- null` 编译期拒绝（-f/-vm 接受）；
+- T014 IL 块作用域/闭包写回注解局部变量无守卫。
+
+### 8.22 第四批 VM：闭包捕获与嵌套函数作用域（T006/T163/T164）
+
+复现基准 master `c5c6c0a1`，三项在 `-vm` 均失败、`-f` 正常；应用修复后 `-vm` 与解释器输出一致：
+
+```text
+T163 lambda 捕获 this 写私有成员
+  -f : 1 2 3        -vm(修复前): ACCESS_VIOLATION_ERROR private 'count'
+  -vm : 1 2 3
+
+T164 函数类型形参 (int) -> int
+  -f : 14 15        -vm(修复前): NotSupportedException 非常量默认参数表达式: LambdaExpression
+  -vm : 14 15
+
+T006 不同外层函数的同名嵌套函数
+  -f : a b?         -vm(修复前): a b
+  -vm : a b?
+```
+
+实现要点：VM 嵌套函数按所在外层作用域登记/解析；捕获的 `this` 保留成员访问上下文；参数解析先识别函数类型注解再判默认值。同时移除 `tests/Catalog/known-defects.json` 中 `DEF-CONF-SYN-FN-003-N4-VM`、`-N5-VM` 两条基线。
+
+回归与验证：
+
+```text
+dotnet test tests/Old8Lang.Tests.Backends --filter "FullyQualifiedName~VMClosureScopeRegressionTests"
+  -> 3/3 通过（VMClosureScopeRegressionTests.cs）
+dotnet test tests/Old8Lang.Tests.Conformance --filter "FullyQualifiedName~FunctionsConformanceTests"
+  -> 74/74 通过（含移除基线的 N4/N5）
+```
+
+说明：本批同时把子代理产出的 `del` 后闭包注解清除标记（`UpValueCell.AnnotationCleared`）合入；复检显示 T012 在当前 master 的顶层探针本已通过，该部分作为一致性加固保留。
+
+### 8.23 第四批 IL：未知注解 / 引用集合 null / 注解写回守卫（T008/T009/T014）+ 旧解构槽位
+
+修复前基线（master `c5c6c0a1`，三个探针均已复现，见 Todo 各条「现象」）：
+
+```text
+T008 y:NonExistentType <- 1     -f/-vm 拒绝；-il 输出 accepted
+T009 l:list<int> <- null        -f/-vm 接受；-il 编译期「类型注解为 list<int>,但实际值不是列表」
+T014 x:int 后 x <- "bad"        -f/-vm 写点抛类型不匹配；-il 放行（捕获槽位写坏后 InvalidCastException）
+```
+
+应用修复后（同命令、同一批探针）：
+
+```text
+-il y:NonExistentType <- 1   -> [TYPE_ERROR] 类型不匹配: 期望 NonExistentType，但得到 int
+-il l:list<int> <- null      -> true
+-il 块/闭包写回 "bad"        -> caught / caught（值保持原样）
+-il 旧解构 [x,y] <- [5,6]    -> 11（定型槽位不再写坏）
+-il const 目标 [z,w] <- ...  -> TYPE_ERROR「不能修改 const 变量 'z'」
+-il 长度不足 [a,b,c] <- [1,2] -> caught 且 a/b/c 均为 0（原子失败）
+```
+
+实现要点：
+
+- `TypeChecker.IsResolvableAnnotation` 结构解析内置/容器/函数/联合/泛型/已声明类；声明赋值点不可解析时先求值右值再抛 `TYPE_ERROR`，不再降级为 `object`。
+- 声明赋值点为 null 字面量时跳过 `CollectionTypeValidator`，引用集合注解的 `<- null` 与 string/用户类一致接受。
+- `SetValueToIl` 默认赋值、复合赋值、捕获/共享捕获与表达式结果路径统一调用 `EmitAnnotatedWriteGuard`：标量注解与右值静态类型不兼容时在写槽前抛错，`del` 清除后放行。
+- 旧无 `..rest` 数组解构弃用 `GetOrCreateLocalVar(typeof(object))`，改为 `PrepareDestructuredTargetSlot` 槽位迁移 + `RestDestructuringRuntime.Stage` 先校验后写。
+
+回归与验证（HEAD 工作树，含未提交改动）：
+
+```text
+dotnet build Old8Lang.sln -c Release      -> 0 errors（4 warnings，均为既有）
+dotnet test tests/Old8Lang.Tests.Backends --no-build
+  -> Failed: 0, Passed: 1684, Skipped: 2, Total: 1686
+新增三模式用例：UnknownTypeAnnotation_NonNullValue_RejectedAcrossAllThreeModes、
+  ReferenceCollectionAnnotations_AcceptNull_AcrossAllThreeModes、
+  AnnotatedLocalWriteBack_BlockAndClosure_RejectedAndKeepsValue_AcrossAllThreeModes、
+  AnnotatedLocalWriteBack_Uncaught_ThrowsTypeMismatchInAllModes
+```
+
+遗留（已记入 Todo.md）：T019 的 VM 侧 const 守卫仍缺；短解构三模式原子性不一致；VM 注解守卫异常后内联调用仍可能残留栈值。
+
+全量默认档门禁（`run_tests.py --profile default --configuration Release --gate pr`，EXIT:0）：
+
+```text
+Parser 940  Conformance 999  Runtime 209  Backends 1686(2 skipped)
+Libraries 109  LanguageServer 556  Integration 148
+合计 4647，failed 0，failures []，knownDefectRecovered []，infrastructureErrors []
+```

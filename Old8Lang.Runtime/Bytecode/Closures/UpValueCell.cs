@@ -21,6 +21,16 @@ public sealed class UpValueCell
 {
     private VmValue _value;
 
+    /// <summary>
+    /// 该绑定声明注解的运行期状态是否已被 <c>del</c> 清除。
+    /// </summary>
+    /// <remarks>
+    /// 清除标记跟着共享单元走，而不是跟着某一帧的局部槽位或某个闭包环境走：
+    /// 外层函数 <c>del</c> 掉被捕获的局部变量后，持有同一单元的闭包也必须看到清除状态，
+    /// 否则闭包内写回 null 仍会被按捕获时的注解拒绝。
+    /// </remarks>
+    public bool AnnotationCleared { get; set; }
+
     /// <summary>盒子里当前的类型化值</summary>
     public VmValue Value
     {

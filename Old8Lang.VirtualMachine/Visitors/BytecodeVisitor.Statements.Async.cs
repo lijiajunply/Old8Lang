@@ -1,5 +1,6 @@
 using Old8Lang.AST.Statement;
 using Old8Lang.Bytecode.Core;
+using Old8Lang.Bytecode.Metadata;
 
 namespace Old8Lang.AST.Visitor;
 
@@ -38,7 +39,11 @@ public partial class BytecodeVisitor
         var funcValue = node.GetAsyncFuncValue();
         var funcName = funcValue.Id?.IdName ?? "<async_lambda>";
 
-        var alreadyCompiled = _compiler.GetFunctionIndex(funcName) >= 0;
+        // 函数体内的同名嵌套异步函数按所在外层函数分别编译（同上，见 VisitFuncInit）
+        var isNestedFunction = _compiler.IsCompilingFunctionBody;
+        var alreadyCompiled = isNestedFunction
+            ? _compiler.IsNestedFunctionDeclaredHere(funcName)
+            : _compiler.GetFunctionIndex(funcName) >= 0;
 
         if (!alreadyCompiled)
         {
@@ -60,15 +65,7 @@ public partial class BytecodeVisitor
                         paramsIndex = i;
                     }
 
-                    if (param.DefaultValue != null)
-                    {
-                        var defaultValue = EvaluateConstantExpression(param.DefaultValue);
-                        defaultValues.Add(defaultValue);
-                    }
-                    else
-                    {
-                        defaultValues.Add(null);
-                    }
+                    defaultValues.Add(EvaluateParameterDefaultValue(param.DefaultValue));
                 }
             }
 
@@ -79,17 +76,25 @@ public partial class BytecodeVisitor
             var returnType = funcValue.Id?.AssumptionType ?? "";
 
             // 根据是否包含 yield 调用不同的编译方法
+            FunctionMetadata compiledFunction;
             if (containsYield)
             {
                 // 异步生成器函数
-                _compiler.CompileAsyncGeneratorFunction(funcName, paramNames, paramTypes, defaultValues,
-                    funcValue.BlockStatement, paramsIndex, returnType, ComputeDiscardParameters(funcValue.Ids));
+                compiledFunction = _compiler.CompileAsyncGeneratorFunction(funcName, paramNames, paramTypes,
+                    defaultValues, funcValue.BlockStatement, paramsIndex, returnType,
+                    ComputeDiscardParameters(funcValue.Ids));
             }
             else
             {
                 // 普通异步函数
-                _compiler.CompileAsyncFunction(funcName, paramNames, paramTypes, defaultValues,
+                compiledFunction = _compiler.CompileAsyncFunction(funcName, paramNames, paramTypes, defaultValues,
                     funcValue.BlockStatement, paramsIndex, returnType, null, ComputeDiscardParameters(funcValue.Ids));
+            }
+
+            if (isNestedFunction)
+            {
+                // 登记到本外层函数的作用域，调用点据此解析到本层的同名声明
+                _compiler.RegisterNestedFunction(funcName, _compiler.GetFunctionIndex(compiledFunction));
             }
         }
 

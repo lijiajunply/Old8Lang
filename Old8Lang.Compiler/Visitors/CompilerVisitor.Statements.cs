@@ -1000,35 +1000,39 @@ public partial class CompilerVisitor
     /// </summary>
     private void PrepareRestDestructuredTargetSlots(ArrayDestructuringPattern pattern)
     {
-        void Prepare(string name)
-        {
-            if (name == "_" || local.IsReadonlyName(name)) return;
-            if (local.GetLocalVar(name) is not { } existing) return;
-            var existingType = existing.LocalType;
-            if (existingType is null || existingType == typeof(object)) return;
-            if (local.TryGetSharedCapturedLocal(name, out _) ||
-                local.TryGetCapturedLocal(name, out _) ||
-                local.ArgumentIndices.ContainsKey(name))
-            {
-                return;
-            }
-
-            ilGenerator.Emit(OpCodes.Ldloc, existing);
-            if (existingType.IsValueType) ilGenerator.Emit(OpCodes.Box, existingType);
-
-            local.RemoveLocalVar(name);
-            var slot = ilGenerator.DeclareLocal(typeof(object));
-            local.AddLocalVar(name, slot);
-            local.LocalVarTypes[name] = typeof(object);
-            ilGenerator.Emit(OpCodes.Stloc, slot);
-        }
-
         foreach (var target in pattern.Targets)
         {
-            if (!target.IsDiscard) Prepare(target.Name);
+            if (!target.IsDiscard) PrepareDestructuredTargetSlot(target.Name);
         }
 
-        if (!pattern.Rest.IsDiscard) Prepare(pattern.Rest.Name);
+        if (!pattern.Rest.IsDiscard) PrepareDestructuredTargetSlot(pattern.Rest.Name);
+    }
+
+    /// <summary>
+    /// 解构目标若是已定型的局部槽，先迁移到 object 槽并复制当前值，
+    /// 使随后写入的任意元素不会落进错误类型的 CLR 槽。
+    /// </summary>
+    private void PrepareDestructuredTargetSlot(string name)
+    {
+        if (name == "_" || local.IsReadonlyName(name)) return;
+        if (local.GetLocalVar(name) is not { } existing) return;
+        var existingType = existing.LocalType;
+        if (existingType is null || existingType == typeof(object)) return;
+        if (local.TryGetSharedCapturedLocal(name, out _) ||
+            local.TryGetCapturedLocal(name, out _) ||
+            local.ArgumentIndices.ContainsKey(name))
+        {
+            return;
+        }
+
+        ilGenerator.Emit(OpCodes.Ldloc, existing);
+        if (existingType.IsValueType) ilGenerator.Emit(OpCodes.Box, existingType);
+
+        local.RemoveLocalVar(name);
+        var slot = ilGenerator.DeclareLocal(typeof(object));
+        local.AddLocalVar(name, slot);
+        local.LocalVarTypes[name] = typeof(object);
+        ilGenerator.Emit(OpCodes.Stloc, slot);
     }
 
     /// <summary>
@@ -1363,10 +1367,12 @@ public partial class CompilerVisitor
                 return null;
             }
 
+            var isNullLiteralValue =
+                node.Value is NullLangValue or ScalarLiteralExpression { Kind: LiteralKind.Null };
+
             // 非可空值类型显式赋 null：与解释器/VM 一致，运行期抛 TYPE_ERROR。
             // 注解本身是静态信息，无需先求值右值（null 字面量没有副作用）。
-            if (!string.IsNullOrEmpty(node.Id.AssumptionType) &&
-                node.Value is NullLangValue or ScalarLiteralExpression { Kind: LiteralKind.Null })
+            if (!string.IsNullOrEmpty(node.Id.AssumptionType) && isNullLiteralValue)
             {
                 var declaredType = node.Id.Accept(new TypeInferenceVisitor(local));
                 var declaredAnnotation = node.Id.AssumptionType.Trim();
@@ -1391,8 +1397,38 @@ public partial class CompilerVisitor
                 }
             }
 
+            // 无法解析的类型注解：与解释器/VM 一致，在声明赋值点抛 TYPE_ERROR，
+            // 不能把未知注解静默降级成 object 放行（只有 null 变体此前有守卫）。
+            if (!string.IsNullOrEmpty(node.Id.AssumptionType) &&
+                !IsResolvableAnnotation(node.Id.AssumptionType))
+            {
+                // 先求值右值，保持解释器「先求值、后报错」的顺序。
+                node.Value.Accept(this);
+                var unknownValueType = node.Value.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
+                if (unknownValueType != typeof(void))
+                {
+                    ilGenerator.Emit(OpCodes.Pop);
+                }
+
+                ilGenerator.Emit(OpCodes.Ldstr, node.Id.AssumptionType.Trim());
+                ilGenerator.Emit(OpCodes.Ldstr, isNullLiteralValue
+                    ? "null"
+                    : IlTypeErrors.TypeName(unknownValueType));
+                ilGenerator.Emit(OpCodes.Ldstr, node.Id.IdName);
+                ilGenerator.Emit(OpCodes.Call,
+                    typeof(IlTypeErrors).GetMethod(nameof(IlTypeErrors.ThrowAssignmentMismatch))!);
+                ilGenerator.Emit(OpCodes.Pop);
+
+                // 运行期必然抛错；声明占位局部变量，保证后续读取仍能通过编译。
+                var unresolvedFallbackLocal = ilGenerator.DeclareLocal(typeof(object));
+                local.AddLocalVar(node.Id.IdName, unresolvedFallbackLocal);
+                local.LocalVarTypes[node.Id.IdName] = typeof(object);
+                return null;
+            }
+
             // 如果有类型注解,进行编译时类型检查
-            if (!string.IsNullOrEmpty(node.Id.AssumptionType))
+            // G1：列表/数组/字典注解属引用类型，`<- null` 不能再按「实际值不是列表」拒绝。
+            if (!string.IsNullOrEmpty(node.Id.AssumptionType) && !isNullLiteralValue)
             {
                 CollectionTypeValidator.ValidateCollectionTypeAnnotation(
                     node.Id.AssumptionType,
@@ -1531,34 +1567,49 @@ public partial class CompilerVisitor
                                          throw new InvalidOperationError(node, "数组解构赋值需要有效的标识符列表");
                     var identStrs = identifiersStr.Split(',');
 
-                    // 生成右侧数组值的IL
-                    node.Value.Accept(this);
-
-                    // 保存右侧数组值到局部变量
-                    var arrayLocal = ilGenerator.DeclareLocal(typeof(object));
-                    ilGenerator.Emit(OpCodes.Stloc, arrayLocal);
-
-                    // 遍历标识符列表，生成解构赋值IL
-                    for (int i = 0; i < identStrs.Length; i++)
+                    // 与剩余解构走同一条「先校验后写入」路径：来源类型与长度校验由 Runtime
+                    // 一次完成，目标槽位先拓宽为 object，避免把引用写进既有 int 等定型槽。
+                    var names = identStrs.Select(s => s.Trim()).ToArray();
+                    foreach (var name in names)
                     {
-                        var identStr = identStrs[i].Trim();
+                        if (name == "null" || name == "_") continue;
+                        PrepareDestructuredTargetSlot(name);
+                    }
+
+                    node.Value.Accept(this);
+                    var valueType = node.Value.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
+                    if (valueType.IsValueType)
+                    {
+                        ilGenerator.Emit(OpCodes.Box, valueType);
+                    }
+
+                    ilGenerator.Emit(OpCodes.Ldc_I4, names.Length);
+                    ilGenerator.Emit(OpCodes.Ldc_I4_0);
+                    ilGenerator.Emit(OpCodes.Call,
+                        typeof(Old8Lang.Execution.RestDestructuringRuntime).GetMethod(
+                            nameof(Old8Lang.Execution.RestDestructuringRuntime.Stage))!);
+
+                    var stagedLocal = ilGenerator.DeclareLocal(typeof(object[]));
+                    ilGenerator.Emit(OpCodes.Stloc, stagedLocal);
+
+                    for (var i = 0; i < names.Length; i++)
+                    {
+                        var identStr = names[i];
                         if (identStr == "null") continue; // 跳过空元素
                         // 弃元目标：跳过绑定。
                         if (identStr == "_") continue;
 
-                        // 加载数组
-                        ilGenerator.Emit(OpCodes.Ldloc, arrayLocal);
-
-                        // 加载索引
+                        EmitReadonlyAssignmentGuard(identStr);
+                        ilGenerator.Emit(OpCodes.Ldloc, stagedLocal);
                         ilGenerator.Emit(OpCodes.Ldc_I4, i);
-
-                        // 获取数组元素
                         ilGenerator.Emit(OpCodes.Ldelem_Ref);
+                        if (local.IsReadonlyName(identStr))
+                        {
+                            ilGenerator.Emit(OpCodes.Pop);
+                            continue;
+                        }
 
-                        // 将元素赋值给对应的变量
-                        var localVar = local.GetOrCreateLocalVar(ilGenerator, identStr, typeof(object));
-                        ilGenerator.Emit(OpCodes.Stloc, localVar);
-                        local.EmitMarkDeletionFlagValid(ilGenerator, identStr);
+                        EmitRestDestructuredTargetStore(identStr, node.Position);
                     }
 
                     return null;

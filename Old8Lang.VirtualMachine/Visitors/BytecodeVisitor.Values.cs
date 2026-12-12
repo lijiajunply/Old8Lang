@@ -927,13 +927,27 @@ public partial class BytecodeVisitor
         throw new VmUnsupportedError(node, "锁变量（lock）");
 
     /// <summary>
+    /// 生成唯一的 lambda 函数名；在类方法体内编译时带类名前缀。
+    /// </summary>
+    /// <remarks>
+    /// 运行期按函数名的 <c>类名.</c> 前缀判断成员访问权限，方法体里的 lambda 在词法上属于
+    /// 该类的成员，因此必须带上同一个前缀，否则写回 private 成员会被判为越权访问。
+    /// </remarks>
+    private string BuildLambdaName()
+    {
+        var lambdaName = $"<lambda_{Guid.NewGuid():N}>";
+        return _compiler.CurrentClassName is { } className ? $"{className}.{lambdaName}" : lambdaName;
+    }
+
+    /// <summary>
     /// 访问 FuncLangValue 节点
     /// </summary>
     public Instruction? VisitFuncLangValue(FuncLangValue node)
     {
         MarkPosition(node);
-        // 1. 生成唯一的 Lambda 名称
-        string lambdaName = $"<lambda_{Guid.NewGuid():N}>";
+        // 1. 生成唯一的 Lambda 名称。写在类方法体里的 lambda 带上类名前缀：
+        // 它的词法作用域属于该类，运行期判断 private/protected 成员访问权限时按类方法身份处理。
+        var lambdaName = BuildLambdaName();
 
         // 2. 提取参数信息
         var paramNames = node.Ids?.Select(id => id.IdName).ToList() ?? [];
@@ -950,14 +964,7 @@ public partial class BytecodeVisitor
                 var param = node.Ids[i];
                 if (param.IsParams) paramsIndex = i;
 
-                if (param.DefaultValue != null)
-                {
-                    defaultValues.Add(EvaluateConstantExpression(param.DefaultValue));
-                }
-                else
-                {
-                    defaultValues.Add(null);
-                }
+                defaultValues.Add(EvaluateParameterDefaultValue(param.DefaultValue));
             }
         }
 
@@ -1106,7 +1113,7 @@ public partial class BytecodeVisitor
 
     public Instruction? VisitAsyncFuncLangValue(AsyncFuncLangValue node)
     {
-        var lambdaName = node.Id?.IdName ?? $"<async_lambda_{Guid.NewGuid():N}>";
+        var lambdaName = node.Id?.IdName ?? BuildLambdaName();
         var paramNames = node.Ids?.Select(id => id.IdName).ToList() ?? [];
         var paramTypes = node.Ids?.Select(id => id.AssumptionType ?? "").ToList() ?? [];
         var discardParameters = ComputeDiscardParameters(node);
@@ -1123,9 +1130,7 @@ public partial class BytecodeVisitor
                     paramsIndex = i;
                 }
 
-                defaultValues.Add(param.DefaultValue != null
-                    ? EvaluateConstantExpression(param.DefaultValue)
-                    : null);
+                defaultValues.Add(EvaluateParameterDefaultValue(param.DefaultValue));
             }
         }
 

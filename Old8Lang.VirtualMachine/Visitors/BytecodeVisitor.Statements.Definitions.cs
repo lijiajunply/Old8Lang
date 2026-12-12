@@ -27,8 +27,13 @@ public partial class BytecodeVisitor
             return null;
         }
 
-        // 检查函数是否已经被编译过
-        bool alreadyCompiled = _compiler.GetFunctionIndex(funcName) >= 0;
+        // 检查函数是否已经被编译过。
+        // 函数体内的同名嵌套函数属于各自的外层函数，重复的名字不能共用编译结果，
+        // 因此只按本层作用域的登记判断。
+        bool isNestedFunction = _compiler.IsCompilingFunctionBody;
+        bool alreadyCompiled = isNestedFunction
+            ? _compiler.IsNestedFunctionDeclaredHere(funcName)
+            : _compiler.GetFunctionIndex(funcName) >= 0;
 
         // 非泛型函数：正常编译
         var paramNames = funcValue.Ids?.Select(id => id.IdName).ToList() ?? [];
@@ -49,16 +54,8 @@ public partial class BytecodeVisitor
                     paramsIndex = i;
                 }
 
-                if (param.DefaultValue != null)
-                {
-                    // 尝试计算默认值（仅支持常量表达式）
-                    var defaultValue = EvaluateConstantExpression(param.DefaultValue);
-                    defaultValues.Add(defaultValue);
-                }
-                else
-                {
-                    defaultValues.Add(null);
-                }
+                // 尝试计算默认值（仅支持常量表达式；函数类型注解不算默认值）
+                defaultValues.Add(EvaluateParameterDefaultValue(param.DefaultValue));
             }
         }
 
@@ -78,9 +75,16 @@ public partial class BytecodeVisitor
 
         if (!alreadyCompiled)
         {
-            _compiler.CompileFunction(funcName, paramNames, paramTypes, defaultValues,
+            var compiledFunction = _compiler.CompileFunction(funcName, paramNames, paramTypes, defaultValues,
                 funcValue.BlockStatement, paramsIndex, capturedVars, returnType,
                 ComputeDiscardParameters(funcValue.Ids));
+
+            if (isNestedFunction)
+            {
+                // 登记到本外层函数的作用域：函数表里可以有多个同名嵌套函数，
+                // 调用点必须解析到本层声明的这一份。
+                _compiler.RegisterNestedFunction(funcName, _compiler.GetFunctionIndex(compiledFunction));
+            }
 
             if (capturedVars.Count > 0)
             {

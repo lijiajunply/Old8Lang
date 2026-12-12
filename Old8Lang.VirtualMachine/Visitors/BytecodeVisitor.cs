@@ -178,6 +178,22 @@ public partial class BytecodeVisitor(BytecodeCompiler compiler) : IBytecodeVisit
     }
 
     /// <summary>
+    /// 取出形参的默认值常量；形参上的函数类型注解（如 <c>f:(int) -> int</c>）不算默认值。
+    /// </summary>
+    /// <remarks>
+    /// 解析器对「冒号后不是标识符」的形参走默认值分支，函数类型注解因此落成 lambda 形态的
+    /// <see cref="LangId.DefaultValue"/>。它在语义上只是类型装饰（调用时从不求值），
+    /// 交给 <see cref="EvaluateConstantExpression"/> 会被当成非常量默认值拒绝编译。
+    /// </remarks>
+    private object? EvaluateParameterDefaultValue(LangExpression? expression)
+    {
+        if (expression is null || _compiler.IsFunctionTypeAnnotation(expression))
+            return null;
+
+        return EvaluateConstantExpression(expression);
+    }
+
+    /// <summary>
     /// 计算常量表达式的值（用于默认参数）
     /// </summary>
     private object? EvaluateConstantExpression(LangExpression expr)

@@ -1042,6 +1042,76 @@ public static class TypeChecker
         return IsKnownCustomTypeAnnotation(trimmed);
     }
 
+    /// <summary>
+    /// 注解是否可解析为已声明类型：内置标量/容器/函数类型、可空后缀、联合/交叉分支、
+    /// 数组后缀与泛型实参都按结构递归判定；自定义类型名交由回调与全局作用域解析。
+    /// </summary>
+    /// <remarks>
+    /// 用于声明赋值点的注解校验：无法解析的类型名不能被静默当成 <c>object</c> 放行
+    /// （解释器与虚拟机都会在声明处报类型不匹配）。注解管理器缺失时保持宽松，
+    /// 与 <see cref="IsKnownCustomTypeAnnotation"/> 的既有回退一致。
+    /// </remarks>
+    public static bool IsResolvableAnnotation(string? annotation, Func<string, bool>? isKnownCustomType = null)
+    {
+        var trimmed = annotation?.Trim() ?? "";
+        if (trimmed.Length == 0) return true;
+        if (trimmed.StartsWith("const ", StringComparison.OrdinalIgnoreCase))
+            trimmed = trimmed["const ".Length..].Trim();
+        else if (trimmed.Equals("const", StringComparison.OrdinalIgnoreCase))
+            return true;
+        if (trimmed.EndsWith('?')) trimmed = trimmed[..^1].Trim();
+        if (trimmed.Length == 0) return false;
+
+        // 联合/交叉类型：所有分支都必须可解析。
+        var unionParts = SplitTopLevel(trimmed, '|');
+        if (unionParts.Count > 1)
+        {
+            return unionParts.All(part => IsResolvableAnnotation(part, isKnownCustomType));
+        }
+
+        var intersectionParts = SplitTopLevel(trimmed, '&');
+        if (intersectionParts.Count > 1)
+        {
+            return intersectionParts.All(part => IsResolvableAnnotation(part, isKnownCustomType));
+        }
+
+        // 函数类型：`(int) -> int` 与 `function<...>` 都按结构接受（签名差异由调用点校验）。
+        if (trimmed.Contains("->", StringComparison.Ordinal)) return true;
+
+        // 数组后缀 `T[]`。
+        if (trimmed.EndsWith("[]", StringComparison.Ordinal))
+        {
+            return IsResolvableAnnotation(trimmed[..^2], isKnownCustomType);
+        }
+
+        // 泛型：容器名已知即可（实参单独由集合校验器判定），否则按自定义泛型类解析。
+        if (trimmed.Contains('<') && trimmed.EndsWith('>'))
+        {
+            var genericBase = GetBaseTypeName(trimmed).Trim();
+            return IsKnownReferenceTypeName(genericBase) ||
+                   IsResolvableCustomTypeName(genericBase, isKnownCustomType);
+        }
+
+        if (IsBuiltinAnnotationName(trimmed)) return true;
+
+        return IsResolvableCustomTypeName(trimmed, isKnownCustomType) ||
+               IsResolvableCustomTypeName(GetBaseTypeName(trimmed).Trim(), isKnownCustomType);
+    }
+
+    private static bool IsBuiltinAnnotationName(string typeName)
+    {
+        return typeName.ToLowerInvariant() is "int" or "double" or "bool" or "char" or "void"
+            or "null" or "byte" or "sbyte" or "short" or "ushort" or "uint" or "long" or "ulong"
+            or "float" or "decimal" or "task" or "generator" or "async_generator" or "thread"
+            or "type" or "error" or "class" || IsKnownReferenceTypeName(typeName);
+    }
+
+    private static bool IsResolvableCustomTypeName(string typeName, Func<string, bool>? isKnownCustomType)
+    {
+        if (string.IsNullOrEmpty(typeName)) return false;
+        return (isKnownCustomType?.Invoke(typeName) ?? false) || IsKnownCustomTypeAnnotation(typeName);
+    }
+
     private static bool IsKnownReferenceTypeName(string baseName)
     {
         return baseName.ToLowerInvariant() is "string" or "object" or "any" or "void" or "null"

@@ -154,6 +154,11 @@ public partial class VirtualMachine
                 if (instruction.Operand is int clearedLocalIndex)
                 {
                     (frame.ClearedAnnotationLocals ??= new HashSet<int>()).Add(clearedLocalIndex);
+                    // 已被闭包捕获的槽位存共享单元：清除标记写进单元，闭包才能一起看到
+                    if (frame.Locals[clearedLocalIndex].Kind == VmValueKind.UpValue)
+                    {
+                        frame.Locals[clearedLocalIndex].AsUpValue.AnnotationCleared = true;
+                    }
                 }
                 else
                 {
@@ -175,6 +180,10 @@ public partial class VirtualMachine
                 if (instruction.Operand is int activeLocalIndex)
                 {
                     frame.ClearedAnnotationLocals?.Remove(activeLocalIndex);
+                    if (frame.Locals[activeLocalIndex].Kind == VmValueKind.UpValue)
+                    {
+                        frame.Locals[activeLocalIndex].AsUpValue.AnnotationCleared = false;
+                    }
                 }
                 else
                 {
@@ -278,7 +287,14 @@ public partial class VirtualMachine
     {
         if (instruction.Operand is int localIndex)
         {
-            return frame.ClearedAnnotationLocals?.Contains(localIndex) == true;
+            if (frame.ClearedAnnotationLocals?.Contains(localIndex) == true)
+            {
+                return true;
+            }
+
+            // 被闭包捕获的槽位：清除标记记在共享单元上（外层 del 后闭包写回也要放行）
+            var slot = frame.Locals[localIndex];
+            return slot.Kind == VmValueKind.UpValue && slot.AsUpValue.AnnotationCleared;
         }
 
         var name = (string)instruction.Operand!;

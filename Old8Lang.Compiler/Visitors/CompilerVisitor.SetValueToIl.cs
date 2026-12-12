@@ -137,6 +137,16 @@ public partial class CompilerVisitor
             local.GenericClasses.ContainsKey(name) ||
             local.GlobalStaticClasses.ContainsKey(name));
 
+    /// <summary>
+    /// 声明注解是否可解析（与解释器/VM 的声明点校验一致）：
+    /// 内置类型、容器/函数类型、联合/交叉与已声明类/接口/枚举都可解析。
+    /// </summary>
+    private bool IsResolvableAnnotation(string annotation) =>
+        TypeChecker.IsResolvableAnnotation(annotation, name =>
+            local.ClassVar.ContainsKey(name) ||
+            local.GenericClasses.ContainsKey(name) ||
+            local.GlobalStaticClasses.ContainsKey(name));
+
     private void EmitDefaultSetValueToIl(LangExpression expression, string idName, string? annotation = null)
     {
         var declaredAnnotation = DeletionAnalysis.IsConstAnnotation(annotation)
@@ -160,6 +170,7 @@ public partial class CompilerVisitor
         if (local.TryGetSharedCapturedLocal(idName, out var sharedCaptured))
         {
             var sharedValueType = expression.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
+            EmitAnnotatedWriteGuard(idName, effectiveAnnotation, sharedValueType, skipWhenCleared);
             local.ValidateType(sharedCaptured.Type, sharedValueType, expression.Position);
 
             local.EmitLoadSharedCaptureCell(ilGenerator, sharedCaptured);
@@ -186,6 +197,7 @@ public partial class CompilerVisitor
         if (local.TryGetCapturedLocal(idName, out var captured))
         {
             var capturedValueType = expression.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
+            EmitAnnotatedWriteGuard(idName, effectiveAnnotation, capturedValueType, skipWhenCleared);
             local.ValidateType(captured.Type, capturedValueType, expression.Position);
 
             if (captured.DirectField is { } directField)
@@ -293,6 +305,10 @@ public partial class CompilerVisitor
         // 3. 局部变量赋值处理
         var exprType = expression.Accept(new TypeInferenceVisitor(local)) ?? typeof(int);
         var valueType = exprType;
+
+        // 无注解写入也持续遵守声明注解：注解与右值静态类型不兼容时在写槽前抛 TYPE_ERROR，
+        // 与解释器/VM 的写入点校验一致，且不修改原槽位（恢复后变量保持原值）。
+        EmitAnnotatedWriteGuard(idName, effectiveAnnotation, exprType, skipWhenCleared);
 
         var needsNullGuard = NeedsNullGuard(exprType);
 
@@ -477,6 +493,99 @@ public partial class CompilerVisitor
             typeof(IlTypeErrors).GetMethod(nameof(IlTypeErrors.GuardNonNullableValueTypeWrite))!);
     }
 
+    /// <summary>
+    /// 注解与右值静态类型是否确定不兼容（纯判定，不发射 IL）。
+    /// </summary>
+    /// <remarks>
+    /// 只有标量/字符串注解参与静态判定：容器、自定义类与联合注解在 IL 里没有
+    /// 一一对应的 CLR 载体，写回校验留给各自的专门路径；动态值（object）只做 G1 空值守卫。
+    /// </remarks>
+    private static bool IsAnnotatedWriteMismatch(string? annotation, Type? valueType)
+    {
+        if (valueType is null || valueType == typeof(object) || valueType == typeof(void))
+            return false;
+        if (typeof(LangValueType).IsAssignableFrom(valueType))
+            return false;
+        if (!TryResolveScalarAnnotation(annotation, out var declaredType))
+            return false;
+
+        return !IsTypeCompatibleForAssignment(declaredType, valueType);
+    }
+
+    /// <summary>
+    /// 写槽前的注解类型守卫：绑定带可静态判定的注解、右值类型与注解不兼容时，
+    /// 按声明注解抛 TYPE_ERROR（与解释器/VM 的写入点校验一致）；失败时不修改槽位。
+    /// </summary>
+    /// <param name="idName">写入目标绑定名</param>
+    /// <param name="annotation">生效的声明注解</param>
+    /// <param name="valueType">右值静态类型</param>
+    /// <param name="skipWhenAnnotationCleared">注解已在运行期被 del 清除时跳过守卫</param>
+    private void EmitAnnotatedWriteGuard(string idName, string annotation, Type? valueType,
+        bool skipWhenAnnotationCleared = false)
+    {
+        if (!IsAnnotatedWriteMismatch(annotation, valueType)) return;
+
+        if (skipWhenAnnotationCleared && local.TryGetAnnotationClearedFlag(idName, out var clearedFlag))
+        {
+            var guardLabel = ilGenerator.DefineLabel();
+            var doneLabel = ilGenerator.DefineLabel();
+            ilGenerator.Emit(OpCodes.Ldloc, clearedFlag);
+            ilGenerator.Emit(OpCodes.Brfalse, guardLabel);
+            ilGenerator.Emit(OpCodes.Br, doneLabel);
+            ilGenerator.MarkLabel(guardLabel);
+            EmitAnnotatedWriteGuardCore(idName, annotation, valueType!);
+            ilGenerator.MarkLabel(doneLabel);
+            return;
+        }
+
+        EmitAnnotatedWriteGuardCore(idName, annotation, valueType!);
+    }
+
+    private void EmitAnnotatedWriteGuardCore(string idName, string annotation, Type valueType)
+    {
+        ilGenerator.Emit(OpCodes.Ldstr, annotation);
+        ilGenerator.Emit(OpCodes.Ldstr, IlTypeErrors.TypeName(valueType));
+        ilGenerator.Emit(OpCodes.Ldstr, idName);
+        ilGenerator.Emit(OpCodes.Call,
+            typeof(IlTypeErrors).GetMethod(nameof(IlTypeErrors.ThrowAssignmentMismatch))!);
+        ilGenerator.Emit(OpCodes.Pop);
+    }
+
+    /// <summary>
+    /// 把标量/字符串注解解析成 IL 里的 CLR 载体；容器、自定义类、联合与未知注解返回 false。
+    /// </summary>
+    private static bool TryResolveScalarAnnotation(string? annotation, out Type declaredType)
+    {
+        declaredType = typeof(object);
+        var trimmed = annotation?.Trim();
+        if (string.IsNullOrEmpty(trimmed)) return false;
+        if (DeletionAnalysis.IsConstAnnotation(trimmed))
+            trimmed = trimmed["const".Length..].Trim();
+        // 联合/交叉没有单一载体：不在此判定（避免把合法写入误判成类型不匹配）。
+        if (trimmed.Contains('|') || trimmed.Contains('&')) return false;
+        if (trimmed.EndsWith('?')) trimmed = trimmed[..^1].Trim();
+
+        declaredType = trimmed.ToLowerInvariant() switch
+        {
+            "int" => typeof(int),
+            "double" => typeof(double),
+            "string" => typeof(string),
+            "bool" => typeof(bool),
+            "char" => typeof(char),
+            "long" => typeof(long),
+            "ulong" => typeof(ulong),
+            "uint" => typeof(uint),
+            "short" => typeof(short),
+            "ushort" => typeof(ushort),
+            "byte" => typeof(byte),
+            "sbyte" => typeof(sbyte),
+            "float" => typeof(float),
+            "decimal" => typeof(decimal),
+            _ => typeof(object)
+        };
+        return declaredType != typeof(object);
+    }
+
     private bool TryEmitIntDynamicAdd(Operation operation, LocalBuilder target)
     {
         if (target.LocalType != typeof(int) ||
@@ -525,6 +634,7 @@ public partial class CompilerVisitor
         if (local.TryGetSharedCapturedLocal(idName, out var sharedCaptured))
         {
             var sharedValueType = operation.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
+            EmitAnnotatedWriteGuard(idName, effectiveAnnotation, sharedValueType, skipWhenCleared);
             local.ValidateType(sharedCaptured.Type, sharedValueType, operation.Position);
 
             local.EmitLoadSharedCaptureCell(ilGenerator, sharedCaptured);
@@ -549,6 +659,7 @@ public partial class CompilerVisitor
         if (local.TryGetCapturedLocal(idName, out var captured))
         {
             var capturedValueType = operation.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
+            EmitAnnotatedWriteGuard(idName, effectiveAnnotation, capturedValueType, skipWhenCleared);
             local.ValidateType(captured.Type, capturedValueType, operation.Position);
 
             if (captured.DirectField is { } directField)
@@ -663,6 +774,16 @@ public partial class CompilerVisitor
         operation.Accept(this);
         var type = operation.Accept(new TypeInferenceVisitor(local));
         if (type is null) return;
+
+        // 注解写回守卫：先把运算结果存进临时槽，命中不兼容时按注解抛 TYPE_ERROR；
+        // 注解在运行期被 del 清除时守卫放行，重新载入后按原逻辑写槽。
+        if (IsAnnotatedWriteMismatch(effectiveAnnotation, type))
+        {
+            var guardSlot = ilGenerator.DeclareLocal(type);
+            ilGenerator.Emit(OpCodes.Stloc, guardSlot);
+            EmitAnnotatedWriteGuard(idName, effectiveAnnotation, type, skipWhenCleared);
+            ilGenerator.Emit(OpCodes.Ldloc, guardSlot);
+        }
 
         var existingLocal = local.GetLocalVar(idName);
         if (existingLocal is not null)

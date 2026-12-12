@@ -360,8 +360,26 @@ public sealed class ClosureEnvironment
     /// <summary>
     /// 被捕获绑定的注解是否已被运行期 `del` 清除（只看该绑定的归属环境）。
     /// </summary>
-    public bool IsAnnotationCleared(string variableName) =>
-        FindAnnotationOwner(variableName)?._clearedAnnotations?.Contains(variableName) == true;
+    /// <remarks>
+    /// 清除状态有两个来源：本环境记录的集合（闭包自己执行 <c>del</c>），以及共享单元上的标记
+    /// （外层函数 <c>del</c> 已被装箱的局部变量）。后者必须一并识别，否则外层清除后
+    /// 闭包写回 null 仍会被按捕获时的注解拒绝。
+    /// </remarks>
+    public bool IsAnnotationCleared(string variableName)
+    {
+        var owner = FindAnnotationOwner(variableName);
+        if (owner is null)
+        {
+            return false;
+        }
+
+        if (owner._clearedAnnotations?.Contains(variableName) == true)
+        {
+            return true;
+        }
+
+        return owner.TryGetLocalIndex(variableName, out var index) && owner.GetLocalCell(index).AnnotationCleared;
+    }
 
     /// <summary>标记被捕获绑定的注解已被运行期 `del` 清除。</summary>
     public void MarkAnnotationCleared(string variableName)
@@ -373,12 +391,27 @@ public sealed class ClosureEnvironment
         }
 
         (owner._clearedAnnotations ??= new HashSet<string>(StringComparer.Ordinal)).Add(variableName);
+        // 同一份标记落到共享单元上，与外层帧对同一绑定的判断保持一致
+        if (owner.TryGetLocalIndex(variableName, out var index))
+        {
+            owner.GetLocalCell(index).AnnotationCleared = true;
+        }
     }
 
     /// <summary>带注解的重新声明恢复被捕获绑定的注解守卫。</summary>
     public void MarkAnnotationActive(string variableName)
     {
-        FindAnnotationOwner(variableName)?._clearedAnnotations?.Remove(variableName);
+        var owner = FindAnnotationOwner(variableName);
+        if (owner is null)
+        {
+            return;
+        }
+
+        owner._clearedAnnotations?.Remove(variableName);
+        if (owner.TryGetLocalIndex(variableName, out var index))
+        {
+            owner.GetLocalCell(index).AnnotationCleared = false;
+        }
     }
 
     /// <summary>

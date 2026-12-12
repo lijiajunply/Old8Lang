@@ -35,6 +35,17 @@ public class BytecodeCompiler : IBytecodeCompiler
     private ClassMetadata? _currentClass;
 
     /// <summary>
+    /// 正在编译的函数体作用域栈：每层记录本函数体内声明的嵌套具名函数（源名 → 函数索引）。
+    /// </summary>
+    /// <remarks>
+    /// 不同外层函数可以各写一个同名嵌套函数（如都叫 <c>inner</c>），二者是不同的函数体，
+    /// 不能按名字共用同一份编译结果。函数表本身仍按源名保存（运行期按名取全局绑定、
+    /// 索引直达时的名字校验都依赖它），本栈只负责把「调用点看到的名字」解析到本层声明。
+    /// </remarks>
+    private readonly Stack<Dictionary<string, int>> _nestedFunctionScopes = new();
+
+
+    /// <summary>
     /// 解释器实例，用于类型检查
     /// </summary>
     private ILangInterpreter? _interpreter;
@@ -141,6 +152,15 @@ public class BytecodeCompiler : IBytecodeCompiler
     /// 获取当前正在编译的函数是否是异步函数
     /// </summary>
     public bool IsCurrentFunctionAsync => _currentFunction?.IsAsync ?? false;
+
+    /// <summary>
+    /// 当前正在编译的方法所属类名；不在类成员编译期间时为 null。
+    /// </summary>
+    /// <remarks>
+    /// 方法体内的 lambda / 嵌套函数在词法上属于这个类，运行期判断 private/protected 成员访问
+    /// 权限时应沿用类方法身份（见虚拟机的 <c>IsAccessAllowedFromCallStack</c>）。
+    /// </remarks>
+    public string? CurrentClassName => _currentClass?.Name;
 
     /// <summary>
     /// 创建使用进程默认模块目录的字节码编译器。
@@ -560,6 +580,8 @@ public class BytecodeCompiler : IBytecodeCompiler
 
         var oldFunc = _currentFunction;
         _currentFunction = func;
+        // 本函数体有独立的嵌套函数命名空间：同名嵌套函数按所在外层函数区分
+        _nestedFunctionScopes.Push(new Dictionary<string, int>(StringComparer.Ordinal));
         // 捕获变量的声明注解从外层作用域快照进来（必须在压入隔离作用域前读取）
         _capturedVarAnnotationStack.Push(_currentCapturedVarAnnotations);
         _currentCapturedVarAnnotations = SnapshotCapturedVarAnnotations(capturedVars);
@@ -592,6 +614,7 @@ public class BytecodeCompiler : IBytecodeCompiler
 
         LeaveScope();
         _currentCapturedVarAnnotations = _capturedVarAnnotationStack.Pop();
+        _nestedFunctionScopes.Pop();
         _currentFunction = oldFunc;
 
         _bytecodeFile.Functions.Add(func);
@@ -619,6 +642,8 @@ public class BytecodeCompiler : IBytecodeCompiler
 
         var oldFunc = _currentFunction;
         _currentFunction = func;
+        // 本函数体有独立的嵌套函数命名空间：同名嵌套函数按所在外层函数区分
+        _nestedFunctionScopes.Push(new Dictionary<string, int>(StringComparer.Ordinal));
         // 捕获变量的声明注解从外层作用域快照进来（必须在压入隔离作用域前读取）
         _capturedVarAnnotationStack.Push(_currentCapturedVarAnnotations);
         _currentCapturedVarAnnotations = SnapshotCapturedVarAnnotations(capturedVars);
@@ -645,6 +670,7 @@ public class BytecodeCompiler : IBytecodeCompiler
 
         LeaveScope();
         _currentCapturedVarAnnotations = _capturedVarAnnotationStack.Pop();
+        _nestedFunctionScopes.Pop();
         _currentFunction = oldFunc;
 
         _bytecodeFile.Functions.Add(func);
@@ -676,6 +702,8 @@ public class BytecodeCompiler : IBytecodeCompiler
 
         var oldFunc = _currentFunction;
         _currentFunction = func;
+        // 本函数体有独立的嵌套函数命名空间：同名嵌套函数按所在外层函数区分
+        _nestedFunctionScopes.Push(new Dictionary<string, int>(StringComparer.Ordinal));
         _capturedVarAnnotationStack.Push(_currentCapturedVarAnnotations);
         _currentCapturedVarAnnotations = SnapshotCapturedVarAnnotations(null);
         // 生成器函数有独立的局部槽位空间；EnterScope 建的子作用域与外层共用槽位分配器，
@@ -697,6 +725,7 @@ public class BytecodeCompiler : IBytecodeCompiler
 
         LeaveScope();
         _currentCapturedVarAnnotations = _capturedVarAnnotationStack.Pop();
+        _nestedFunctionScopes.Pop();
         _currentFunction = oldFunc;
 
         _bytecodeFile.Functions.Add(func);
@@ -749,8 +778,17 @@ public class BytecodeCompiler : IBytecodeCompiler
     /// <summary>
     /// 获取函数在字节码文件中的索引
     /// </summary>
+    /// <remarks>
+    /// 函数体内的同名嵌套函数按所在外层函数区分：先查当前作用域链上登记的声明，
+    /// 再回落到函数表按名查找（顶层函数、lambda 等）。
+    /// </remarks>
     public int GetFunctionIndex(string funcName)
     {
+        if (TryGetNestedFunctionIndex(funcName, out var nestedIndex))
+        {
+            return nestedIndex;
+        }
+
         for (int i = 0; i < _bytecodeFile.Functions.Count; i++)
         {
             if (_bytecodeFile.Functions[i].Name == funcName)
@@ -760,6 +798,47 @@ public class BytecodeCompiler : IBytecodeCompiler
         }
 
         return -1;
+    }
+
+    /// <summary>
+    /// 取函数元数据在函数表中的索引；未登记时返回 -1。
+    /// </summary>
+    public int GetFunctionIndex(FunctionMetadata function) => _bytecodeFile.Functions.IndexOf(function);
+
+    /// <summary>
+    /// 是否正在编译某个函数体（顶层主函数不计）。
+    /// </summary>
+    public bool IsCompilingFunctionBody => _nestedFunctionScopes.Count > 0;
+
+    /// <summary>
+    /// 当前函数体内是否已声明过同名嵌套函数（只查本层作用域）。
+    /// </summary>
+    public bool IsNestedFunctionDeclaredHere(string funcName) =>
+        _nestedFunctionScopes.Count > 0 && _nestedFunctionScopes.Peek().ContainsKey(funcName);
+
+    /// <summary>
+    /// 登记本函数体内声明的嵌套函数，供本函数体（含其中的闭包）解析调用目标。
+    /// </summary>
+    public void RegisterNestedFunction(string funcName, int funcIndex)
+    {
+        if (_nestedFunctionScopes.Count > 0)
+        {
+            _nestedFunctionScopes.Peek()[funcName] = funcIndex;
+        }
+    }
+
+    private bool TryGetNestedFunctionIndex(string funcName, out int funcIndex)
+    {
+        foreach (var scope in _nestedFunctionScopes)
+        {
+            if (scope.TryGetValue(funcName, out funcIndex))
+            {
+                return true;
+            }
+        }
+
+        funcIndex = -1;
+        return false;
     }
 
     /// <summary>
@@ -1264,21 +1343,15 @@ public class BytecodeCompiler : IBytecodeCompiler
             var paramNames = funcValue.Ids?.Select(id => id.IdName).ToList() ?? [];
             var paramTypes = funcValue.Ids?.Select(id => id.AssumptionType).ToList() ?? [];
 
-            // 提取默认参数值
+            // 提取默认参数值（函数类型注解不算默认值）
             var defaultValues = new List<object?>();
             if (funcValue.Ids != null)
             {
                 foreach (var param in funcValue.Ids)
                 {
-                    if (param.DefaultValue != null)
-                    {
-                        var defaultValue = EvaluateConstantExpression(param.DefaultValue);
-                        defaultValues.Add(defaultValue);
-                    }
-                    else
-                    {
-                        defaultValues.Add(null);
-                    }
+                    defaultValues.Add(param.DefaultValue != null && !IsFunctionTypeAnnotation(param.DefaultValue)
+                        ? EvaluateConstantExpression(param.DefaultValue)
+                        : null);
                 }
             }
 
@@ -1377,6 +1450,43 @@ public class BytecodeCompiler : IBytecodeCompiler
     {
         return GenericFunctions.ContainsKey(name);
     }
+
+    /// <summary>
+    /// 判断形参默认值表达式其实是被解析成 lambda 的函数类型注解（形如 <c>(int, string) -> bool</c>）。
+    /// </summary>
+    /// <remarks>
+    /// 解析器对「冒号后不是标识符」的形参走默认值分支，函数类型注解因此落成 lambda 形态的
+    /// <see cref="LangId.DefaultValue"/>：无形参/返回注解的同步 lambda、形参名全是类型名、
+    /// 函数体只有一个 <c>return &lt;类型名&gt;</c>。把类型名当变量读的 lambda 没有实际意义，
+    /// 据此把它与真正的默认值表达式区分开（调用时从不求值）。
+    /// </remarks>
+    public bool IsFunctionTypeAnnotation(LangExpression expression)
+    {
+        if (expression is not LambdaExpression { IsAsync: false, Id: null } lambda)
+            return false;
+
+        if (lambda.Parameters.Count == 0)
+            return false;
+
+        if (lambda.Body.ImportStatements.Count != 0 ||
+            lambda.Body.OtherStatements is not [ReturnStatement { Expression: LangId returnType }])
+        {
+            return false;
+        }
+
+        return IsTypeNameIdentifier(returnType) && lambda.Parameters.All(IsFunctionTypeParameter);
+    }
+
+    private bool IsFunctionTypeParameter(LangId parameter) =>
+        !parameter.IsParams && parameter.DefaultValue is null && IsTypeNameIdentifier(parameter);
+
+    private bool IsTypeNameIdentifier(LangId id) =>
+        string.IsNullOrEmpty(id.AssumptionType) && IsTypeName(id.IdName);
+
+    private bool IsTypeName(string name) =>
+        name is "int" or "string" or "double" or "bool" or "char" or "long" or "float" or "byte" or "short"
+            or "decimal" or "void" or "object" or "dynamic" or "any" or "array" or "list" or "dict" or "function"
+        || IsClassName(name);
 
     /// <summary>
     /// 计算常量表达式的值（用于默认参数）

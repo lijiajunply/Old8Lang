@@ -112,4 +112,122 @@ public class CrossModeDefectsRetainedTests
             Assert.Equal(7, countDown(3, 7))
             """);
     }
+
+    private static Exception Unwrap(Exception exception)
+    {
+        while (exception is System.Reflection.TargetInvocationException { InnerException: not null } wrapper)
+        {
+            exception = wrapper.InnerException!;
+        }
+
+        return exception;
+    }
+
+    /// <summary>三模式统一拒绝：返回各模式抛出的（已展开包装层的）异常消息。</summary>
+    private static (string Interpreter, string Il, string Vm) CaptureAllThreeModeErrors(string code)
+    {
+        var interp = new LangInterpreter();
+        var interpreterMessage = Unwrap(Assert.ThrowsAny<Exception>(() =>
+            interp.Build(code).Run(interp.Manager))).Message;
+
+        var ilInterp = new LangInterpreter();
+        var ilMessage = Unwrap(Assert.ThrowsAny<Exception>(() =>
+            Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "test", ilInterp)())).Message;
+
+        var vm = new VM(new BytecodeCompiler().Compile(new LangInterpreter().Build(code)));
+        var vmMessage = Unwrap(Assert.ThrowsAny<Exception>(() => vm.Execute())).Message;
+
+        return (interpreterMessage, ilMessage, vmMessage);
+    }
+
+    [Fact]
+    public void UnknownTypeAnnotation_NonNullValue_RejectedAcrossAllThreeModes()
+    {
+        // 无法解析的类型注解不能被 IL 静默降级成 object；三模式都要在声明赋值点报类型不匹配。
+        const string code = """
+            y:NonExistentType <- 1
+            PrintLine("accepted")
+            """;
+
+        var (interpreterMessage, ilMessage, vmMessage) = CaptureAllThreeModeErrors(code);
+
+        foreach (var message in new[] { interpreterMessage, ilMessage, vmMessage })
+        {
+            Assert.Contains("NonExistentType", message);
+            Assert.Contains("类型不匹配", message);
+        }
+    }
+
+    [Fact]
+    public void ReferenceCollectionAnnotations_AcceptNull_AcrossAllThreeModes()
+    {
+        // G1：列表/数组/字典注解属引用类型，`<- null` 与 string/用户类一致接受。
+        RunAllThreeModes("""
+            l:list<int> <- null
+            a:array<int> <- null
+            d:dict<string, int> <- null
+            Assert.Equal(true, l == null)
+            Assert.Equal(true, a == null)
+            Assert.Equal(true, d == null)
+            """);
+    }
+
+    [Fact]
+    public void AnnotatedLocalWriteBack_BlockAndClosure_RejectedAndKeepsValue_AcrossAllThreeModes()
+    {
+        // 无注解写入也要遵守绑定注解：块作用域与闭包捕获槽都在写槽前拒绝，恢复后保持原值。
+        RunAllThreeModes("""
+            func testBlock() -> int {
+                x:int <- 1
+                try {
+                    x <- "bad"
+                    return -1
+                } catch (e) {
+                    return x
+                }
+            }
+
+            func testClosure() -> int {
+                x:int <- 5
+                g <- () -> {
+                    x <- "s"
+                }
+                try {
+                    g()
+                    return -1
+                } catch (e) {
+                    return x
+                }
+            }
+
+            // 先落局部再断言：VM 的注解写回异常路径会把一个栈值留在操作数栈上，
+            // 若直接写成 Assert.Equal(1, testBlock())，第二个实参会读到残留值（既有 VM 缺陷，非本次修复范围）。
+            blockValue <- testBlock()
+            closureValue <- testClosure()
+            Assert.Equal(1, blockValue)
+            Assert.Equal(5, closureValue)
+            """);
+    }
+
+    [Fact]
+    public void AnnotatedLocalWriteBack_Uncaught_ThrowsTypeMismatchInAllModes()
+    {
+        const string code = """
+            func explode() -> void {
+                x:int <- 1
+                x <- "bad"
+            }
+            explode()
+            """;
+
+        var (interpreterMessage, ilMessage, vmMessage) = CaptureAllThreeModeErrors(code);
+
+        foreach (var message in new[] { interpreterMessage, ilMessage, vmMessage })
+        {
+            // 三种模式的措辞不同（解释器/IL：「类型不匹配: 期望 int…变量 'x' 赋值类型不匹配」，
+            // VM：「变量 'x' 类型不匹配: 期望 int」），只统一断言指向变量 x 的类型不匹配。
+            Assert.Contains("类型不匹配", message);
+            Assert.Contains("'x'", message);
+        }
+    }
 }
