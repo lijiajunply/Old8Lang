@@ -805,6 +805,14 @@ public partial class TypeInferenceVisitor
                 return typeof(object);
             }
 
+            // LangValueType（查询绑定变量等）参与算术时，IL 发射走 LangValueType 运算符
+            // 并返回 LangValueType；推断必须一致，否则外层表达式会按 int 处理该引用。
+            if (leftType is not null && typeof(LangValueType).IsAssignableFrom(leftType) ||
+                rightType is not null && typeof(LangValueType).IsAssignableFrom(rightType))
+            {
+                return typeof(LangValueType);
+            }
+
             // 如果有浮点数，返回double
             if (leftType == typeof(double) || rightType == typeof(double))
             {

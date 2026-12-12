@@ -463,16 +463,7 @@ public class ClassesConformanceTests
                 }
                 PrintLine(Uses().hi() + "," + Over().hi() + "," + Uses().name())
                 """,
-            CommonExpectation = ModeExpectation.Success(stdout: "default,override,uses\n"),
-            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
-            {
-                // VM 不支持接口默认方法：未覆盖时按缺失方法报错。
-                [ExecutionMode.Vm] = ModeExpectation.ExpectError(
-                    stage: ExecutionStage.Execute,
-                    errorCode: "METHOD_NOT_FOUND_ERROR",
-                    messageContains: ["hi"],
-                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
-            }
+            CommonExpectation = ModeExpectation.Success(stdout: "default,override,uses\n")
         },
         new ConformanceCase
         {
@@ -487,16 +478,7 @@ public class ClassesConformanceTests
                 u <- User()
                 PrintLine(u.childTag() + "," + u.name)
                 """,
-            CommonExpectation = ModeExpectation.Success(stdout: "base+child,u\n"),
-            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
-            {
-                // VM 不展开父 mixin 的方法。
-                [ExecutionMode.Vm] = ModeExpectation.ExpectError(
-                    stage: ExecutionStage.Execute,
-                    errorCode: "METHOD_NOT_FOUND_ERROR",
-                    messageContains: ["baseTag"],
-                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
-            }
+            CommonExpectation = ModeExpectation.Success(stdout: "base+child,u\n")
         },
         new ConformanceCase
         {

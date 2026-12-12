@@ -86,6 +86,22 @@ public class IlTodoBatch11RegressionTests
     }
 
     [Fact]
+    public void GroupJoinLength_ParticipatesInArithmetic()
+    {
+        // 推断曾把 LangValueType 参与的 a * 10 当作 int，外层 + 对引用做原生整数加法，
+        // 结果变成垃圾值；推断与发射都按 LangValueType 后三模式一致。
+        const string code = """
+            r <- from a in {1, 2, 3}
+                 join b in {1, 2, 3, 4} on a == b % 2 into g
+                 select a * 10 + g.Length
+            Assert.Equal("[12, 20, 30]", r.ToStr())
+            Assert.Equal(12, r[0])
+            """;
+
+        RunInterpreterAndIl(code);
+    }
+
+    [Fact]
     public void GroupByInto_GroupValueSupportsLength()
     {
         const string code = """

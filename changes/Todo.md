@@ -955,7 +955,7 @@ EOF
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-PAT 模式与查询语法族探针。
   - **现象**：`join b in ... on ... into g` 后 `g.Length`（或 `g.Count()`）：解释器/VM 正常（如 12/20），IL 报 INVALID_OPERATION_ERROR「类型 LangValueType 没有属性 Length」或「方法 'Count' 未找到」。对应 `SYN-PAT-005:join_and_group_join` 维度以 IL 分层期望记录差异。
   - **待办**：IL 的分组结果对象对齐解释器/VM 的为长度/计数成员。
-  - **处置（2026-12-12 批次 11）**：`DotOperatorILHelper` 对静态类型 `LangValueType` 的 `Length`/无参 `Count()` 生成运行期回退（`ILangList` 取 `GetLength()`，否则抛与解释器一致的 `AttributeError`），类型推断同步为 `int`。三模式 `[0,1,0,2]` 一致，回归 `IlTodoBatch11RegressionTests`（7 例），见 test.md §8.33。
+  - **处置（2026-12-12 批次 11）**：`DotOperatorILHelper` 对静态类型 `LangValueType` 的 `Length`/无参 `Count()` 生成运行期回退（`ILangList` 取 `GetLength()`，否则抛与解释器一致的 `AttributeError`），类型推断同步为 `int`。三模式 `[0,1,0,2]` 一致，回归 `IlTodoBatch11RegressionTests`（7 例），见 test.md §8.33。补记：门禁恢复 `SYN-PAT-005-N2` 覆盖时发现 `a * 10 + g.Length` 走原生整数加法出垃圾值，根因是推断对 `LangValueType` 算术返回 `int` 而发射返回 `LangValueType`；推断已对齐，见 test.md §8.34。
 
 - [ ] **VM：`group ... by ... into g` 的 `g.Length` 报 `BytecodeObject 没有属性 Length`**
   - **来源**：批次 11 IL 子代理探针（`/tmp/o8probe-b11`）。

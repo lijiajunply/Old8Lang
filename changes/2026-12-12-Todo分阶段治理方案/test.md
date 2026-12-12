@@ -1104,3 +1104,28 @@ dotnet test tests/Old8Lang.Tests.Backends -c Release -> 1658 passed / 2 skipped 
 
 新增 `VMInterfaceDefaultAndMixinInheritanceTests`（10 例，含字节码保存/加载往返）、`IlTodoBatch11RegressionTests`（7 例）。
 遗留：VM `group ... by ... into g` 的 `g.Length` 另报 `BytecodeObject 没有属性 Length`，已记入 Todo，待后续批次。
+
+### 8.34 第十一批补记：LangValueType 算术推断与一致性覆盖恢复（2026-12-12）
+
+全量 PR 门禁发现三条 Conformance 用例仍保留旧的分层期望（IL 分组 `Length`、VM 接口默认方法、VM 父 mixin），
+而代码已修复，触发了「期望报错但实际成功」的失败。恢复覆盖时又暴露 IL 的一处推断缺陷：
+
+| # | 问题 | 根因 | 修复 |
+|---|------|------|------|
+| 1 | IL `select a * 10 + g.Length` 输出 980349882 等垃圾值 | `TypeInferenceVisitor` 对 `LangValueType` 参与的 `*` 返回 `int`，而 IL 发射走 `LangValueType.Times` 返回 `LangValueType`；外层 `+` 按整数加法处理引用 | 推断对任一 `LangValueType` 操作数返回 `LangValueType`，与发射一致 |
+| 2 | `SYN-PAT-005-N2` IL 覆写、`SYN-OOP-003-N2`/`SYN-OOP-004-N2` VM 覆写已失效 | 批 11 修复后三模式一致 | 删除三个 `ModeOverrides`，恢复三模式公共期望 |
+
+探针（Release 二进制）：
+
+```text
+r <- from a in {1,2,3} join b in {1,2,3,4} on a == b % 2 into g select a * 10 + g.Length
+-f/-il/-vm: [12, 20, 30]（IL 修前 [980349882, 980350152, 980350368]）
+a + g.Length / g.Length + a / a * 10 单独使用修前修后均正确
+```
+
+回归：
+
+```text
+dotnet test tests/Old8Lang.Tests.Backends --filter "IlTodoBatch11RegressionTests" -> 8 passed（新增 GroupJoinLength_ParticipatesInArithmetic）
+dotnet test tests/Old8Lang.Tests.Conformance --filter "ClassesConformanceTests|PatternQueryConformanceTests" -> 73 passed / 0 failed
+```

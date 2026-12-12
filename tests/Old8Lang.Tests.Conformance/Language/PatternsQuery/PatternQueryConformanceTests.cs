@@ -365,16 +365,7 @@ public class PatternQueryConformanceTests
                           select c
                 PrintLine(joined.Count().ToStr() + "," + r.Count().ToStr() + "," + r[0].ToStr() + "," + r[1].ToStr())
                 """,
-            CommonExpectation = ModeExpectation.Success(stdout: "6,3,12,20\n"),
-            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
-            {
-                // IL 的 group join 分组对象不暴露 Length/Count 成员（编译期检查）。
-                [ExecutionMode.Il] = ModeExpectation.ExpectError(
-                    stage: ExecutionStage.Compile,
-                    errorCode: "INVALID_OPERATION_ERROR",
-                    messageContains: ["Length"],
-                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
-            }
+            CommonExpectation = ModeExpectation.Success(stdout: "6,3,12,20\n")
         },
         new ConformanceCase
         {
