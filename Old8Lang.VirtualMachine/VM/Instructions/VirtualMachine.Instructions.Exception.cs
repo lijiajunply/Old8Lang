@@ -1173,21 +1173,23 @@ public partial class VirtualMachine
                             var receiverType = obj.GetType();
                             if (TryGetVmExtensionMethod(receiverType, methodName) == null)
                             {
-                                var prop = args.Length == 0 ? receiverType.GetProperty(methodName) : null;
-                                if (prop is { CanRead: true })
+                                // 与 InvokeTypeMethod 的分派顺序一致：注册表优先，CLR 属性兜底，
+                                // 否则 Keys/Values 会把宿主集合属性缓存进内联缓存。
+                                var resolvedMethod = ResolveVmInstanceMethod(
+                                    InstanceMethods.Core.InstanceMethodRegistry.Instance,
+                                    receiverType, methodName, args.Length);
+                                if (resolvedMethod != null)
                                 {
                                     instruction.InlineCache = new BuiltinMethodInlineCache(
-                                        receiverType, args.Length, null, prop, _globalsOwnerId);
+                                        receiverType, args.Length, resolvedMethod, null, _globalsOwnerId);
                                 }
                                 else
                                 {
-                                    var resolvedMethod = ResolveVmInstanceMethod(
-                                        InstanceMethods.Core.InstanceMethodRegistry.Instance,
-                                        receiverType, methodName, args.Length);
-                                    if (resolvedMethod != null)
+                                    var prop = args.Length == 0 ? receiverType.GetProperty(methodName) : null;
+                                    if (prop is { CanRead: true })
                                     {
                                         instruction.InlineCache = new BuiltinMethodInlineCache(
-                                            receiverType, args.Length, resolvedMethod, null, _globalsOwnerId);
+                                            receiverType, args.Length, null, prop, _globalsOwnerId);
                                     }
                                 }
                             }

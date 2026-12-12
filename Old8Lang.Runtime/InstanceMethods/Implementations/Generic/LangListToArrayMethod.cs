@@ -48,7 +48,28 @@ public class LangListToArrayMethod : BaseLangListMethod, IIlNativeValueInstanceM
     {
         if (instance is not ILangList langList)
             throw new ArgumentException($"实例必须实现 ILangList 接口，实际是 {instance.GetType().Name}");
-        return ToArrayHelper(langList).GetItems().Select(IlValueBridge.Unwrap).ToArray();
+        return ToArrayHelper(langList).GetItems().Select(UnwrapArrayElement).ToArray();
+    }
+
+    /// <summary>
+    /// 数组元素转原生值时保留元组形态：元组若按普通值展开成 object[]，
+    /// 打印时会显示为 ["a", 1] 而不是 ("a", 1)。无已求值元素的元组退回原逻辑。
+    /// </summary>
+    private static object? UnwrapArrayElement(LangValueType item)
+    {
+        if (item is not TupleLangValue tuple || tuple.ItemValues.Count == 0)
+            return IlValueBridge.Unwrap(item);
+
+        if (tuple.ItemValues.Count == 1)
+            return new Tuple<object?, object?>(UnwrapArrayElement(tuple.ItemValues[0]), null);
+
+        object? current = UnwrapArrayElement(tuple.ItemValues[^1]);
+        for (var i = tuple.ItemValues.Count - 2; i >= 0; i--)
+        {
+            current = new Tuple<object?, object?>(UnwrapArrayElement(tuple.ItemValues[i]), current);
+        }
+
+        return current;
     }
 
     public static ArrayLangValue ToArrayHelper(ILangList langList)

@@ -4,20 +4,20 @@
     "syntaxCatalog": "syntax-catalog.json",
     "apiCatalog": "api-catalog.json",
     "inventory": "TestResults/conformance-inventory.json",
-    "inventoryRunId": "20261212T101354Z-8b910877",
-    "catalogVersion": "d137c319ca8eaed7"
+    "inventoryRunId": "20261212T140900Z-980fa6c3",
+    "catalogVersion": "2ba1395558315245"
   },
   "summary": {
     "entries": 848,
-    "declarationEntries": 105,
+    "declarationEntries": 101,
     "executableCases": 615,
-    "applicableScenarios": 3060,
-    "coveredScenarios": 2656,
-    "declaredScenarios": 404,
-    "excludedDimensions": 402,
+    "applicableScenarios": 3062,
+    "coveredScenarios": 2674,
+    "declaredScenarios": 388,
+    "excludedDimensions": 400,
     "uncoveredScenarios": 0,
     "extraScenarios": 256,
-    "mappingRate": 0.868
+    "mappingRate": 0.8733
   },
   "caseIndex": {
     "API-GLB-001-N1": {
@@ -51,7 +51,9 @@
         "API-GLB-112:return_value_and_type",
         "API-GLB-113:normal",
         "API-GLB-113:return_value_and_type",
-        "API-GLB-106:normal"
+        "API-GLB-106:normal",
+        "API-GLB-106:boundary",
+        "API-GLB-106:return_value_and_type"
       ],
       "modes": [
         "Interpreter",
@@ -676,7 +678,7 @@
         "Il",
         "Vm"
       ],
-      "knownDefectLink": "changes/2026-12-08-测试体系重构方案/test.md",
+      "knownDefectLink": null,
       "policy": "FullRegression",
       "environmentDependencies": []
     },
@@ -760,7 +762,7 @@
         "Il",
         "Vm"
       ],
-      "knownDefectLink": "changes/2026-12-08-测试体系重构方案/test.md",
+      "knownDefectLink": null,
       "policy": "FullRegression",
       "environmentDependencies": []
     },
@@ -1257,6 +1259,7 @@
         "API-INS-183",
         "API-INS-184",
         "API-INS-185",
+        "API-INS-186",
         "API-INS-187",
         "API-INS-188",
         "API-INS-189",
@@ -1278,6 +1281,8 @@
         "API-INS-184:return_value_and_side_effect",
         "API-INS-185:normal",
         "API-INS-185:return_value_and_side_effect",
+        "API-INS-186:normal",
+        "API-INS-186:return_value_and_side_effect",
         "API-INS-187:normal",
         "API-INS-187:return_value_and_side_effect",
         "API-INS-188:normal",
@@ -1400,6 +1405,7 @@
         "API-INS-183",
         "API-INS-184",
         "API-INS-185",
+        "API-INS-186",
         "API-INS-187",
         "API-INS-188",
         "API-INS-189",
@@ -1431,6 +1437,7 @@
         "API-INS-183:boundary",
         "API-INS-184:boundary",
         "API-INS-185:boundary",
+        "API-INS-186:boundary",
         "API-INS-187:boundary",
         "API-INS-188:boundary",
         "API-INS-189:boundary",
@@ -1489,6 +1496,7 @@
         "API-INS-179",
         "API-INS-184",
         "API-INS-185",
+        "API-INS-186",
         "API-INS-187",
         "API-INS-188",
         "API-INS-189",
@@ -1535,6 +1543,7 @@
         "API-INS-179:empty_or_null_negative",
         "API-INS-184:empty_or_null_negative",
         "API-INS-185:empty_or_null_negative",
+        "API-INS-186:empty_or_null_negative",
         "API-INS-187:empty_or_null_negative",
         "API-INS-188:empty_or_null_negative",
         "API-INS-189:empty_or_null_negative",
@@ -1812,12 +1821,18 @@
       "suite": "Old8Lang.Tests.Conformance.Api.ApiDictionaryInstanceConformanceTests",
       "entryIds": [
         "API-INS-131",
+        "API-INS-133",
+        "API-INS-134",
         "API-INS-135"
       ],
       "scenarioIds": [
         "API-INS-131:normal",
+        "API-INS-133:normal",
+        "API-INS-134:normal",
         "API-INS-135:normal",
         "API-INS-131:return_value_and_side_effect",
+        "API-INS-133:return_value_and_side_effect",
+        "API-INS-134:return_value_and_side_effect",
         "API-INS-135:return_value_and_side_effect"
       ],
       "modes": [
@@ -1851,6 +1866,8 @@
         "API-INS-130",
         "API-INS-131",
         "API-INS-132",
+        "API-INS-133",
+        "API-INS-134",
         "API-INS-135"
       ],
       "scenarioIds": [
@@ -1872,6 +1889,8 @@
         "API-INS-130:boundary",
         "API-INS-132:boundary",
         "API-INS-131:boundary",
+        "API-INS-133:boundary",
+        "API-INS-134:boundary",
         "API-INS-135:boundary"
       ],
       "modes": [
@@ -1922,6 +1941,8 @@
         "API-INS-130",
         "API-INS-131",
         "API-INS-132",
+        "API-INS-133",
+        "API-INS-134",
         "API-INS-135"
       ],
       "scenarioIds": [
@@ -1942,6 +1963,8 @@
         "API-INS-130:empty_or_null_negative",
         "API-INS-132:empty_or_null_negative",
         "API-INS-131:empty_or_null_negative",
+        "API-INS-133:empty_or_null_negative",
+        "API-INS-134:empty_or_null_negative",
         "API-INS-135:empty_or_null_negative"
       ],
       "modes": [
@@ -2383,6 +2406,7 @@
       "entryIds": [
         "API-INS-090",
         "API-INS-091",
+        "API-INS-092",
         "API-INS-093"
       ],
       "scenarioIds": [
@@ -2390,6 +2414,8 @@
         "API-INS-090:return_value_and_side_effect",
         "API-INS-091:normal",
         "API-INS-091:return_value_and_side_effect",
+        "API-INS-092:normal",
+        "API-INS-092:return_value_and_side_effect",
         "API-INS-093:normal",
         "API-INS-093:return_value_and_side_effect"
       ],
@@ -2572,6 +2598,7 @@
         "API-INS-089",
         "API-INS-090",
         "API-INS-091",
+        "API-INS-092",
         "API-INS-093"
       ],
       "scenarioIds": [
@@ -2615,6 +2642,7 @@
         "API-INS-089:boundary",
         "API-INS-090:boundary",
         "API-INS-091:boundary",
+        "API-INS-092:boundary",
         "API-INS-093:boundary"
       ],
       "modes": [
@@ -2701,6 +2729,7 @@
         "API-INS-085",
         "API-INS-090",
         "API-INS-091",
+        "API-INS-092",
         "API-INS-093"
       ],
       "scenarioIds": [
@@ -2775,6 +2804,7 @@
         "API-INS-085:empty_or_null_negative",
         "API-INS-090:empty_or_null_negative",
         "API-INS-091:empty_or_null_negative",
+        "API-INS-092:empty_or_null_negative",
         "API-INS-093:empty_or_null_negative"
       ],
       "modes": [
@@ -3058,7 +3088,7 @@
         "Il",
         "Vm"
       ],
-      "knownDefectLink": "changes/Todo.md",
+      "knownDefectLink": null,
       "policy": "FullRegression",
       "environmentDependencies": []
     },
@@ -3493,7 +3523,7 @@
         "Il",
         "Vm"
       ],
-      "knownDefectLink": "changes/Todo.md",
+      "knownDefectLink": null,
       "policy": "FullRegression",
       "environmentDependencies": []
     },
@@ -3511,7 +3541,7 @@
         "Il",
         "Vm"
       ],
-      "knownDefectLink": "changes/Todo.md",
+      "knownDefectLink": null,
       "policy": "FullRegression",
       "environmentDependencies": []
     },
@@ -3583,7 +3613,7 @@
         "Il",
         "Vm"
       ],
-      "knownDefectLink": "changes/Todo.md",
+      "knownDefectLink": null,
       "policy": "FullRegression",
       "environmentDependencies": []
     },
@@ -3601,7 +3631,7 @@
         "Il",
         "Vm"
       ],
-      "knownDefectLink": "changes/Todo.md",
+      "knownDefectLink": null,
       "policy": "FullRegression",
       "environmentDependencies": []
     },
@@ -3926,7 +3956,7 @@
         "Il",
         "Vm"
       ],
-      "knownDefectLink": "changes/2026-12-08-测试体系重构方案/test.md",
+      "knownDefectLink": null,
       "policy": "FullRegression",
       "environmentDependencies": []
     },
@@ -4312,7 +4342,7 @@
         "Il",
         "Vm"
       ],
-      "knownDefectLink": "changes/Todo.md",
+      "knownDefectLink": null,
       "policy": "FullRegression",
       "environmentDependencies": []
     },
@@ -4330,7 +4360,7 @@
         "Il",
         "Vm"
       ],
-      "knownDefectLink": "changes/Todo.md",
+      "knownDefectLink": null,
       "policy": "FullRegression",
       "environmentDependencies": []
     },
@@ -4350,7 +4380,7 @@
         "Il",
         "Vm"
       ],
-      "knownDefectLink": "changes/Todo.md",
+      "knownDefectLink": null,
       "policy": "FullRegression",
       "environmentDependencies": []
     },
@@ -33789,7 +33819,7 @@
             "Il",
             "Vm"
           ],
-          "knownDefectLink": "changes/2026-12-08-测试体系重构方案/test.md",
+          "knownDefectLink": null,
           "policy": "FullRegression"
         }
       ]
@@ -37643,8 +37673,6 @@
         "return_value_and_type"
       ],
       "excludedDimensions": {
-        "return_value_and_type": "零参 Tuple() 在 IL 返回 null（ILangList 断言），无三模式一致的值断言点，见 changes/Todo.md。",
-        "boundary": "零参 Tuple() 在 IL 返回 null（ILangList 断言），三模式不可执行，见 changes/Todo.md。",
         "invalid_args_negative": "任意参数个数均合法，无非法实参形态。"
       },
       "scenarios": [
@@ -37660,9 +37688,11 @@
         {
           "id": "API-GLB-106:boundary",
           "dimension": "boundary",
-          "status": "excluded",
-          "reason": "零参 Tuple() 在 IL 返回 null（ILangList 断言），三模式不可执行，见 changes/Todo.md。",
-          "caseIds": []
+          "status": "covered",
+          "reason": null,
+          "caseIds": [
+            "API-GLB-001-N1"
+          ]
         },
         {
           "id": "API-GLB-106:invalid_args_negative",
@@ -37674,9 +37704,11 @@
         {
           "id": "API-GLB-106:return_value_and_type",
           "dimension": "return_value_and_type",
-          "status": "excluded",
-          "reason": "零参 Tuple() 在 IL 返回 null（ILangList 断言），无三模式一致的值断言点，见 changes/Todo.md。",
-          "caseIds": []
+          "status": "covered",
+          "reason": null,
+          "caseIds": [
+            "API-GLB-001-N1"
+          ]
         }
       ],
       "extraScenarios": [],
@@ -37684,7 +37716,9 @@
         {
           "caseId": "API-GLB-001-N1",
           "scenarioIds": [
-            "API-GLB-106:normal"
+            "API-GLB-106:normal",
+            "API-GLB-106:boundary",
+            "API-GLB-106:return_value_and_type"
           ],
           "modes": [
             "Interpreter",
@@ -38448,7 +38482,7 @@
             "Il",
             "Vm"
           ],
-          "knownDefectLink": "changes/2026-12-08-测试体系重构方案/test.md",
+          "knownDefectLink": null,
           "policy": "FullRegression"
         },
         {
@@ -47982,9 +48016,9 @@
       "kind": "api",
       "family": "InstanceMethod",
       "name": "ToTuple",
-      "status": "MappedKnownDefect",
-      "statusNote": "解释器/IL 的 ToTuple 返回空元组，VM 正确；见 changes/Todo.md。",
-      "declarationOnly": true,
+      "status": "Mapped",
+      "statusNote": null,
+      "declarationOnly": false,
       "supportedModes": [
         "Interpreter",
         "Il",
@@ -48002,34 +48036,83 @@
         {
           "id": "API-INS-092:normal",
           "dimension": "normal",
-          "status": "declared",
-          "reason": "解释器/IL 的 ToTuple 返回空元组，VM 正确；见 changes/Todo.md。",
-          "caseIds": []
+          "status": "covered",
+          "reason": null,
+          "caseIds": [
+            "API-INS-L009-N1"
+          ]
         },
         {
           "id": "API-INS-092:boundary",
           "dimension": "boundary",
-          "status": "declared",
-          "reason": "解释器/IL 的 ToTuple 返回空元组，VM 正确；见 changes/Todo.md。",
-          "caseIds": []
+          "status": "covered",
+          "reason": null,
+          "caseIds": [
+            "API-INS-L012-N1"
+          ]
         },
         {
           "id": "API-INS-092:empty_or_null_negative",
           "dimension": "empty_or_null_negative",
-          "status": "declared",
-          "reason": "解释器/IL 的 ToTuple 返回空元组，VM 正确；见 changes/Todo.md。",
-          "caseIds": []
+          "status": "covered",
+          "reason": null,
+          "caseIds": [
+            "API-INS-L013-N1"
+          ]
         },
         {
           "id": "API-INS-092:return_value_and_side_effect",
           "dimension": "return_value_and_side_effect",
-          "status": "declared",
-          "reason": "解释器/IL 的 ToTuple 返回空元组，VM 正确；见 changes/Todo.md。",
-          "caseIds": []
+          "status": "covered",
+          "reason": null,
+          "caseIds": [
+            "API-INS-L009-N1"
+          ]
         }
       ],
       "extraScenarios": [],
-      "cases": []
+      "cases": [
+        {
+          "caseId": "API-INS-L009-N1",
+          "scenarioIds": [
+            "API-INS-092:normal",
+            "API-INS-092:return_value_and_side_effect"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-INS-L012-N1",
+          "scenarioIds": [
+            "API-INS-092:boundary"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-INS-L013-N1",
+          "scenarioIds": [
+            "API-INS-092:empty_or_null_negative"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        }
+      ]
     },
     {
       "id": "API-INS-093",
@@ -48381,7 +48464,7 @@
             "Il",
             "Vm"
           ],
-          "knownDefectLink": "changes/Todo.md",
+          "knownDefectLink": null,
           "policy": "FullRegression"
         },
         {
@@ -48521,7 +48604,7 @@
             "Il",
             "Vm"
           ],
-          "knownDefectLink": "changes/Todo.md",
+          "knownDefectLink": null,
           "policy": "FullRegression"
         },
         {
@@ -52681,9 +52764,9 @@
       "kind": "api",
       "family": "InstanceMethod",
       "name": "ToArray",
-      "status": "MappedKnownDefect",
-      "statusNote": "VM 抛 ILangList 断言，语言层无稳定契约。",
-      "declarationOnly": true,
+      "status": "Mapped",
+      "statusNote": null,
+      "declarationOnly": false,
       "supportedModes": [
         "Interpreter",
         "Il",
@@ -52701,43 +52784,92 @@
         {
           "id": "API-INS-133:normal",
           "dimension": "normal",
-          "status": "declared",
-          "reason": "VM 抛 ILangList 断言，语言层无稳定契约。",
-          "caseIds": []
+          "status": "covered",
+          "reason": null,
+          "caseIds": [
+            "API-INS-D002-N1"
+          ]
         },
         {
           "id": "API-INS-133:boundary",
           "dimension": "boundary",
-          "status": "declared",
-          "reason": "VM 抛 ILangList 断言，语言层无稳定契约。",
-          "caseIds": []
+          "status": "covered",
+          "reason": null,
+          "caseIds": [
+            "API-INS-D003-N1"
+          ]
         },
         {
           "id": "API-INS-133:empty_or_null_negative",
           "dimension": "empty_or_null_negative",
-          "status": "declared",
-          "reason": "VM 抛 ILangList 断言，语言层无稳定契约。",
-          "caseIds": []
+          "status": "covered",
+          "reason": null,
+          "caseIds": [
+            "API-INS-D005-N1"
+          ]
         },
         {
           "id": "API-INS-133:return_value_and_side_effect",
           "dimension": "return_value_and_side_effect",
-          "status": "declared",
-          "reason": "VM 抛 ILangList 断言，语言层无稳定契约。",
-          "caseIds": []
+          "status": "covered",
+          "reason": null,
+          "caseIds": [
+            "API-INS-D002-N1"
+          ]
         }
       ],
       "extraScenarios": [],
-      "cases": []
+      "cases": [
+        {
+          "caseId": "API-INS-D002-N1",
+          "scenarioIds": [
+            "API-INS-133:normal",
+            "API-INS-133:return_value_and_side_effect"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-INS-D003-N1",
+          "scenarioIds": [
+            "API-INS-133:boundary"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-INS-D005-N1",
+          "scenarioIds": [
+            "API-INS-133:empty_or_null_negative"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        }
+      ]
     },
     {
       "id": "API-INS-134",
       "kind": "api",
       "family": "InstanceMethod",
       "name": "ToTuple",
-      "status": "MappedKnownDefect",
-      "statusNote": "解释器/IL 空元组与 VM 异常不一致。",
-      "declarationOnly": true,
+      "status": "Mapped",
+      "statusNote": null,
+      "declarationOnly": false,
       "supportedModes": [
         "Interpreter",
         "Il",
@@ -52755,34 +52887,83 @@
         {
           "id": "API-INS-134:normal",
           "dimension": "normal",
-          "status": "declared",
-          "reason": "解释器/IL 空元组与 VM 异常不一致。",
-          "caseIds": []
+          "status": "covered",
+          "reason": null,
+          "caseIds": [
+            "API-INS-D002-N1"
+          ]
         },
         {
           "id": "API-INS-134:boundary",
           "dimension": "boundary",
-          "status": "declared",
-          "reason": "解释器/IL 空元组与 VM 异常不一致。",
-          "caseIds": []
+          "status": "covered",
+          "reason": null,
+          "caseIds": [
+            "API-INS-D003-N1"
+          ]
         },
         {
           "id": "API-INS-134:empty_or_null_negative",
           "dimension": "empty_or_null_negative",
-          "status": "declared",
-          "reason": "解释器/IL 空元组与 VM 异常不一致。",
-          "caseIds": []
+          "status": "covered",
+          "reason": null,
+          "caseIds": [
+            "API-INS-D005-N1"
+          ]
         },
         {
           "id": "API-INS-134:return_value_and_side_effect",
           "dimension": "return_value_and_side_effect",
-          "status": "declared",
-          "reason": "解释器/IL 空元组与 VM 异常不一致。",
-          "caseIds": []
+          "status": "covered",
+          "reason": null,
+          "caseIds": [
+            "API-INS-D002-N1"
+          ]
         }
       ],
       "extraScenarios": [],
-      "cases": []
+      "cases": [
+        {
+          "caseId": "API-INS-D002-N1",
+          "scenarioIds": [
+            "API-INS-134:normal",
+            "API-INS-134:return_value_and_side_effect"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-INS-D003-N1",
+          "scenarioIds": [
+            "API-INS-134:boundary"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-INS-D005-N1",
+          "scenarioIds": [
+            "API-INS-134:empty_or_null_negative"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        }
+      ]
     },
     {
       "id": "API-INS-135",
@@ -58096,9 +58277,9 @@
       "kind": "api",
       "family": "InstanceMethod",
       "name": "ToTuple",
-      "status": "MappedKnownDefect",
-      "statusNote": "解释器/IL 的 ToTuple 返回空元组，VM 正确；与 List 092 同一缺陷，见 changes/Todo.md。",
-      "declarationOnly": true,
+      "status": "Mapped",
+      "statusNote": null,
+      "declarationOnly": false,
       "supportedModes": [
         "Interpreter",
         "Il",
@@ -58116,34 +58297,83 @@
         {
           "id": "API-INS-186:normal",
           "dimension": "normal",
-          "status": "declared",
-          "reason": "解释器/IL 的 ToTuple 返回空元组，VM 正确；与 List 092 同一缺陷，见 changes/Todo.md。",
-          "caseIds": []
+          "status": "covered",
+          "reason": null,
+          "caseIds": [
+            "API-INS-A003-N1"
+          ]
         },
         {
           "id": "API-INS-186:boundary",
           "dimension": "boundary",
-          "status": "declared",
-          "reason": "解释器/IL 的 ToTuple 返回空元组，VM 正确；与 List 092 同一缺陷，见 changes/Todo.md。",
-          "caseIds": []
+          "status": "covered",
+          "reason": null,
+          "caseIds": [
+            "API-INS-A005-N1"
+          ]
         },
         {
           "id": "API-INS-186:empty_or_null_negative",
           "dimension": "empty_or_null_negative",
-          "status": "declared",
-          "reason": "解释器/IL 的 ToTuple 返回空元组，VM 正确；与 List 092 同一缺陷，见 changes/Todo.md。",
-          "caseIds": []
+          "status": "covered",
+          "reason": null,
+          "caseIds": [
+            "API-INS-A006-N1"
+          ]
         },
         {
           "id": "API-INS-186:return_value_and_side_effect",
           "dimension": "return_value_and_side_effect",
-          "status": "declared",
-          "reason": "解释器/IL 的 ToTuple 返回空元组，VM 正确；与 List 092 同一缺陷，见 changes/Todo.md。",
-          "caseIds": []
+          "status": "covered",
+          "reason": null,
+          "caseIds": [
+            "API-INS-A003-N1"
+          ]
         }
       ],
       "extraScenarios": [],
-      "cases": []
+      "cases": [
+        {
+          "caseId": "API-INS-A003-N1",
+          "scenarioIds": [
+            "API-INS-186:normal",
+            "API-INS-186:return_value_and_side_effect"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-INS-A005-N1",
+          "scenarioIds": [
+            "API-INS-186:boundary"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-INS-A006-N1",
+          "scenarioIds": [
+            "API-INS-186:empty_or_null_negative"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        }
+      ]
     },
     {
       "id": "API-INS-187",
@@ -59458,7 +59688,7 @@
             "Il",
             "Vm"
           ],
-          "knownDefectLink": "changes/2026-12-08-测试体系重构方案/test.md",
+          "knownDefectLink": null,
           "policy": "FullRegression"
         },
         {
@@ -59571,7 +59801,7 @@
             "Il",
             "Vm"
           ],
-          "knownDefectLink": "changes/2026-12-08-测试体系重构方案/test.md",
+          "knownDefectLink": null,
           "policy": "FullRegression"
         },
         {
@@ -59684,7 +59914,7 @@
             "Il",
             "Vm"
           ],
-          "knownDefectLink": "changes/2026-12-08-测试体系重构方案/test.md",
+          "knownDefectLink": null,
           "policy": "FullRegression"
         },
         {
@@ -59797,7 +60027,7 @@
             "Il",
             "Vm"
           ],
-          "knownDefectLink": "changes/2026-12-08-测试体系重构方案/test.md",
+          "knownDefectLink": null,
           "policy": "FullRegression"
         },
         {
@@ -59910,7 +60140,7 @@
             "Il",
             "Vm"
           ],
-          "knownDefectLink": "changes/2026-12-08-测试体系重构方案/test.md",
+          "knownDefectLink": null,
           "policy": "FullRegression"
         },
         {
@@ -60023,7 +60253,7 @@
             "Il",
             "Vm"
           ],
-          "knownDefectLink": "changes/2026-12-08-测试体系重构方案/test.md",
+          "knownDefectLink": null,
           "policy": "FullRegression"
         },
         {
@@ -62527,7 +62757,7 @@
             "Il",
             "Vm"
           ],
-          "knownDefectLink": "changes/Todo.md",
+          "knownDefectLink": null,
           "policy": "FullRegression"
         },
         {
@@ -62757,7 +62987,7 @@
             "Il",
             "Vm"
           ],
-          "knownDefectLink": "changes/Todo.md",
+          "knownDefectLink": null,
           "policy": "FullRegression"
         },
         {
@@ -63961,7 +64191,7 @@
             "Il",
             "Vm"
           ],
-          "knownDefectLink": "changes/Todo.md",
+          "knownDefectLink": null,
           "policy": "FullRegression"
         },
         {
@@ -65226,7 +65456,7 @@
             "Il",
             "Vm"
           ],
-          "knownDefectLink": "changes/Todo.md",
+          "knownDefectLink": null,
           "policy": "FullRegression"
         },
         {
@@ -69171,7 +69401,7 @@
             "Il",
             "Vm"
           ],
-          "knownDefectLink": "changes/Todo.md",
+          "knownDefectLink": null,
           "policy": "FullRegression"
         }
       ]
@@ -69523,7 +69753,7 @@
             "Il",
             "Vm"
           ],
-          "knownDefectLink": "changes/Todo.md",
+          "knownDefectLink": null,
           "policy": "FullRegression"
         }
       ]
@@ -70101,7 +70331,7 @@
             "Il",
             "Vm"
           ],
-          "knownDefectLink": "changes/Todo.md",
+          "knownDefectLink": null,
           "policy": "FullRegression"
         }
       ]
@@ -70227,7 +70457,7 @@
             "Il",
             "Vm"
           ],
-          "knownDefectLink": "changes/Todo.md",
+          "knownDefectLink": null,
           "policy": "FullRegression"
         }
       ]

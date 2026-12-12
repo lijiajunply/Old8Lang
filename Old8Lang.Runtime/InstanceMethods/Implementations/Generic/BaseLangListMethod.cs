@@ -65,6 +65,17 @@ public abstract class BaseLangListMethod : BaseInstanceMethod
         {
             return list;
         }
+        else if (instance is System.Collections.IDictionary dictionary)
+        {
+            // VM 字典是原生 Dictionary<object, object>，按语言契约把每个键值对当作元组元素。
+            var pairs = new List<object?>(dictionary.Count);
+            foreach (System.Collections.DictionaryEntry entry in dictionary)
+            {
+                pairs.Add(new Tuple<object?, object?>(entry.Key, entry.Value));
+            }
+
+            return pairs;
+        }
         else if (instance is System.Collections.IList ilist)
         {
             return ilist.Cast<object?>().ToList();

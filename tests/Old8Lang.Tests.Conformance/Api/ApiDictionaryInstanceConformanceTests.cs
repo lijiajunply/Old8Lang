@@ -13,7 +13,7 @@ public class ApiDictionaryInstanceConformanceTests
     private static readonly string[] SideEffectApiIds =
         [.. Enumerable.Range(115, 16).Select(n => $"API-INS-{n}"), "API-INS-132"];
 
-    private static readonly string[] ConversionApiIds = ["API-INS-131", "API-INS-135"];
+    private static readonly string[] ConversionApiIds = ["API-INS-131", "API-INS-133", "API-INS-134", "API-INS-135"];
 
     private static readonly string[] ExecutableApiIds = [.. SideEffectApiIds, .. ConversionApiIds];
 
@@ -71,8 +71,10 @@ public class ApiDictionaryInstanceConformanceTests
                 d <- {"a": 1, "b": 2}
                 PrintLine("tolist=" + d.ToList().Count().ToStr())
                 PrintLine("todict=" + d.ToDict().Count().ToStr() + ":" + d.ToDict()["a"].ToStr())
+                PrintLine("toarray=" + d.ToArray().ToStr())
+                PrintLine("totuple=" + d.ToTuple().ToStr() + "|count=" + d.ToTuple().Count().ToStr())
                 """,
-            CommonExpectation = ModeExpectation.Success(stdout: "tolist=2\ntodict=2:1\n")
+            CommonExpectation = ModeExpectation.Success(stdout: "tolist=2\ntodict=2:1\ntoarray=[(\"a\", 1), (\"b\", 2)]\ntotuple=((\"a\", 1), (\"b\", 2))|count=2\n")
         },
         new ConformanceCase
         {
@@ -157,9 +159,10 @@ public class ApiDictionaryInstanceConformanceTests
                 PrintLine("clone=" + e["q"].ToStr() + "," + cl["q"].ToStr())
                 e.Clear()
                 PrintLine("clear=" + e.Count().ToStr())
+                PrintLine("convarr=" + e.ToArray().ToStr() + "|convt=" + e.ToTuple().ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(
-                stdout: "kv=0,0\nflags=false,false|empty=true|count=0\norelse=5\nadd=1\nremove=true,false,0\nupdate=7\nmerge=2\nmap=1|filter=1\nx\nforeach=ok\nconv=1,1\nclone=7,8\nclear=0\n")
+                stdout: "kv=0,0\nflags=false,false|empty=true|count=0\norelse=5\nadd=1\nremove=true,false,0\nupdate=7\nmerge=2\nmap=1|filter=1\nx\nforeach=ok\nconv=1,1\nclone=7,8\nclear=0\nconvarr=[]|convt=()\n")
         }
     ];
 
@@ -171,21 +174,6 @@ public class ApiDictionaryInstanceConformanceTests
     {
         Assert.Equal(caseId, caseDef.CaseId);
         ConformanceHarness.Verify(caseDef);
-    }
-
-    /// <summary>
-    /// Dictionary.ToArray/ToTuple 在 VM 走通用列表转换路径时抛宿主 ArgumentException；
-    /// ToTuple 在解释器/IL 还返回空元组。单列已知缺陷，不计入三模式通过率。
-    /// </summary>
-    [Fact]
-    public void DictionaryArrayAndTupleConversions_AreDeclaredKnownDefects()
-    {
-        var declared = new Dictionary<string, string>
-        {
-            ["API-INS-133"] = "ToArray：VM 抛 ArgumentException『实例必须实现 ILangList 接口…当前类型：Dictionary』。",
-            ["API-INS-134"] = "ToTuple：解释器/IL 返回空元组，VM 抛同一 ArgumentException。"
-        };
-        Assert.Equal(2, declared.Count);
     }
 
     [Fact]

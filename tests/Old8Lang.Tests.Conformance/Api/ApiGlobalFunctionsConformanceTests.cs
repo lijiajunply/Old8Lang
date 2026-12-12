@@ -20,7 +20,7 @@ public class ApiGlobalFunctionsConformanceTests
             CaseId = "API-GLB-001-N1",
             ApiIds = ["API-GLB-062", "API-GLB-106", "API-GLB-107", "API-GLB-108", "API-GLB-109",
                 "API-GLB-110", "API-GLB-111", "API-GLB-112", "API-GLB-113"],
-            ScenarioIds = [.. Dims(["API-GLB-062", "API-GLB-107", "API-GLB-108", "API-GLB-109", "API-GLB-110", "API-GLB-111", "API-GLB-112", "API-GLB-113"], "normal", "return_value_and_type"), "API-GLB-106:normal"],
+            ScenarioIds = [.. Dims(["API-GLB-062", "API-GLB-107", "API-GLB-108", "API-GLB-109", "API-GLB-110", "API-GLB-111", "API-GLB-112", "API-GLB-113"], "normal", "return_value_and_type"), "API-GLB-106:normal", "API-GLB-106:boundary", "API-GLB-106:return_value_and_type"],
             ScenarioKind = ScenarioKind.Normal,
             SourceCode = """
                 a <- int("42")
@@ -39,10 +39,11 @@ public class ApiGlobalFunctionsConformanceTests
                 d1.Add("k", 1)
                 t1 <- Tuple()
                 PrintLine($"{a}|{b}|{c}|{d}|{e}|{f}|{g}|{h}|{i}|{j}|{k}|{l}|{d1.Count()}")
+                PrintLine("tuple=" + t1.ToStr() + "|" + t1.Count().ToStr())
                 """,
             ObservedGlobals = ["a", "d", "e"],
             CommonExpectation = ModeExpectation.Success(
-                stdout: "42|2.5|true|A|5|Int|List|Dictionary|[1, 2, 3]|3|Bool|Null|1\n",
+                stdout: "42|2.5|true|A|5|Int|List|Dictionary|[1, 2, 3]|3|Bool|Null|1\ntuple=()|0\n",
                 globals: new Dictionary<string, ObservedValue>
                 {
                     ["a"] = ObservedValue.Int(42),

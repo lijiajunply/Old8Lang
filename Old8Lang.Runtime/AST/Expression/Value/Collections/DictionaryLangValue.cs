@@ -280,7 +280,14 @@ public partial class DictionaryLangValue : LangValueType, ILangList
     }
 
     public IEnumerable<LangValueType> GetItems()
-        => Value.Select(x => new TupleLangValue(x.Key, x.Value));
+        => Value.Select(x =>
+        {
+            // 键值对元组必须带已求值的 ItemValues，否则 Count/ToStr/ToTuple 会把每对显示成 ()。
+            var pair = new TupleLangValue(x.Key, x.Value);
+            pair.ItemValues.Add(x.Key);
+            pair.ItemValues.Add(x.Value);
+            return pair;
+        });
 
     public int GetLength() => Value.Count;
 

@@ -29,29 +29,13 @@ public class LangListToTupleMethod : BaseLangListMethod
         }
 
         // 否则，获取元素并创建新的 TupleLangValue
-        var items = GetItems(instance).ToList();
+        var items = GetItems(instance);
 
-        if (items.Count == 0)
-        {
-            // 空元组
-            return new TupleLangValue(new LangId("null"), new LangId("null"));
-        }
-
-        if (items.Count == 1)
-        {
-            // 单元素元组
-            return new TupleLangValue(items[0] as LangExpression ?? new LangId(items[0].ToString() ?? ""), new LangId("null"));
-        }
-
-        // 构建嵌套元组：(a, (b, (c, d)))
-        LangExpression current = items[^1] as LangExpression ?? new LangId(items[^1].ToString() ?? "");
-        for (int i = items.Count - 2; i >= 0; i--)
-        {
-            var item = items[i] as LangExpression ?? new LangId(items[i].ToString() ?? "");
-            current = new TupleLangValue(item, current);
-        }
-
-        return (TupleLangValue)current;
+        // 用已求值的结果直接构造元组：TupleLangValue 的 Count/ToStr/GetItems 都读 ItemValues，
+        // 只塞 Elements 的元组在解释器里会被当作空元组。
+        var tuple = new TupleLangValue(items.Cast<LangExpression>().ToList(), position);
+        tuple.ItemValues.AddRange(items);
+        return tuple;
     }
 
     protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
@@ -85,16 +69,27 @@ protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpres
 
         if (items.Count == 1)
         {
-            return new Tuple<object?, object?>(items[0], null);
+            return new Tuple<object?, object?>(WrapTupleElement(items[0]), null);
         }
 
         // 构建嵌套元组：(a, (b, (c, d)))
-        object? current = items[^1];
+        // 元素本身是元组时必须包装成语言元组：否则展平会把最后一个元素元组
+        // 当成嵌套脊，把 ("a", 1) 的第二个元素拆到外层。
+        object? current = WrapTupleElement(items[^1]);
         for (int i = items.Count - 2; i >= 0; i--)
         {
-            current = new Tuple<object?, object?>(items[i], current);
+            current = new Tuple<object?, object?>(WrapTupleElement(items[i]), current);
         }
 
         return current;
+    }
+
+    private static object? WrapTupleElement(object? item)
+    {
+        return item is not null &&
+               item.GetType().IsGenericType &&
+               item.GetType().GetGenericTypeDefinition() == typeof(Tuple<,>)
+            ? IlValueBridge.Wrap(item)
+            : item;
     }
 }

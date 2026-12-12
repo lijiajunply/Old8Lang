@@ -23,24 +23,24 @@ public class ApiArrayInstanceConformanceTests
     // 162-170 与 172-179（171 在 NormalApiIds）。
     private static readonly string[] SelectionApiIds = [.. Ids(162, 9), .. Ids(172, 8)];
 
-    // 180-185 与 187-193（186 ToTuple 为已知缺陷，单列声明）。
-    private static readonly string[] ConversionSortApiIds = [.. Ids(180, 6), .. Ids(187, 7)];
+    // 180-185、186 与 187-193（186 ToTuple 已修复，纳入三模式契约）。
+    private static readonly string[] ConversionSortApiIds = [.. Ids(180, 6), "API-INS-186", .. Ids(187, 7)];
 
     // 边界组 A：136-161 + 170-171。
     private static readonly string[] BoundaryApiIdsA =
         [.. Ids(136, 26), "API-INS-170", "API-INS-171"];
 
-    // 边界组 B：162-169 + 172-185 + 187-193。
+    // 边界组 B：162-169 + 172-186 + 187-193。
     private static readonly string[] BoundaryApiIdsB =
-        [.. Ids(162, 8), .. Ids(172, 14), .. Ids(187, 7)];
+        [.. Ids(162, 8), .. Ids(172, 14), "API-INS-186", .. Ids(187, 7)];
 
-    // 空数组有定义且三模式一致的入口（44 个）。
+    // 空数组有定义且三模式一致的入口（45 个）。
     private static readonly string[] EmptySafeApiIds =
     [
         .. Ids(136, 12).Except(["API-INS-137", "API-INS-138", "API-INS-146"]),
         .. Ids(148, 12).Except(["API-INS-148", "API-INS-156", "API-INS-157", "API-INS-158", "API-INS-159"]),
         .. Ids(160, 19).Except(["API-INS-170"]),
-        .. Ids(179, 8).Except(["API-INS-180", "API-INS-181", "API-INS-182", "API-INS-183", "API-INS-186"]),
+        .. Ids(179, 8).Except(["API-INS-180", "API-INS-181", "API-INS-182", "API-INS-183"]),
         .. Ids(187, 7)
     ];
 
@@ -162,12 +162,13 @@ public class ApiArrayInstanceConformanceTests
                 PrintLine("tolist=" + [1, 2].ToList().Join(",") + "|toarray=" + [1, 2].ToArray().Join(","))
                 d0 <- [["a", 1], ["b", 2]].ToDict()
                 PrintLine("todict=" + d0.Count().ToStr() + ":" + d0["a"].ToStr())
+                PrintLine("totuple=" + [1, 2].ToTuple().ToStr() + "|count=" + [1, 2].ToTuple().Count().ToStr())
                 PrintLine("qsort=" + [3, 1, 2].QuickSort().Join(",") + "|msort=" + [3, 1, 2].MergeSort().Join(","))
                 PrintLine("bsort=" + [3, 1, 2].BubbleSort().Join(",") + "|ssort=" + [3, 1, 2].SelectionSort().Join(","))
                 PrintLine("isort=" + [3, 1, 2].InsertionSort().Join(",") + "|hsort=" + [3, 1, 2].HeapSort().Join(","))
                 """,
             CommonExpectation = ModeExpectation.Success(
-                stdout: "sumsel=12|avgsel=4.5\nminsel=-3|maxsel=-1\ntolist=1,2|toarray=1,2\ntodict=2:1\nqsort=1,2,3|msort=1,2,3\nbsort=1,2,3|ssort=1,2,3\nisort=1,2,3|hsort=1,2,3\n")
+                stdout: "sumsel=12|avgsel=4.5\nminsel=-3|maxsel=-1\ntolist=1,2|toarray=1,2\ntodict=2:1\ntotuple=(1, 2)|count=2\nqsort=1,2,3|msort=1,2,3\nbsort=1,2,3|ssort=1,2,3\nisort=1,2,3|hsort=1,2,3\n")
         },
         new ConformanceCase
         {
@@ -295,9 +296,10 @@ public class ApiArrayInstanceConformanceTests
                 PrintLine("ssort=" + e.SelectionSort().Count().ToStr())
                 PrintLine("isort=" + e.InsertionSort().Count().ToStr())
                 PrintLine("hsort=" + e.HeapSort().Count().ToStr())
+                PrintLine("totuple=" + e.ToTuple().ToStr() + "|count=" + e.ToTuple().Count().ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(
-                stdout: "count=0\nslice=0\ncontains=false\nreverse=0\nfilter=0\nmap=0\nany=false\nall=true\nfirstod=7\nlastod=8\nskip=0\ntake=0\ndistinct=0\nfind=null\nconcat=1\nindex=-1\nsum=0\nforeach=[]\njoin=|\nunion=1\nintersect=0\nexcept=0\nzip=0\ngroupby=0\nsort=0\nissorted=true\ntostr=[]\nseteq=true\noverlaps=false\nperm=1\ngroupadj=0\ngroupadjby=0\nzip3=0\nselmany=0\nsortby=0\ntolist=0\ntoarray=0\ntodict=0\nqsort=0\nmsort=0\nbsort=0\nssort=0\nisort=0\nhsort=0\n")
+                stdout: "count=0\nslice=0\ncontains=false\nreverse=0\nfilter=0\nmap=0\nany=false\nall=true\nfirstod=7\nlastod=8\nskip=0\ntake=0\ndistinct=0\nfind=null\nconcat=1\nindex=-1\nsum=0\nforeach=[]\njoin=|\nunion=1\nintersect=0\nexcept=0\nzip=0\ngroupby=0\nsort=0\nissorted=true\ntostr=[]\nseteq=true\noverlaps=false\nperm=1\ngroupadj=0\ngroupadjby=0\nzip3=0\nselmany=0\nsortby=0\ntolist=0\ntoarray=0\ntodict=0\nqsort=0\nmsort=0\nbsort=0\nssort=0\nisort=0\nhsort=0\ntotuple=()|count=0\n")
         },
         new ConformanceCase
         {
@@ -335,20 +337,6 @@ public class ApiArrayInstanceConformanceTests
     {
         Assert.Equal(caseId, caseDef.CaseId);
         ConformanceHarness.Verify(caseDef);
-    }
-
-    /// <summary>
-    /// Array→ToTuple 在解释器与 IL 下返回空元组（Count=0），VM 返回正确元素；
-    /// 非空数组的 ToTuple 内容没有三模式稳定契约，单列已知缺陷。
-    /// </summary>
-    [Fact]
-    public void ArrayToTuple_IsDeclaredEmptyInInterpreterAndIl()
-    {
-        var declared = new Dictionary<string, string>
-        {
-            ["API-INS-186"] = "解释器/IL 的 ToTuple 返回空元组，VM 正确；空数组形态三模式为空，由 A006 覆盖。"
-        };
-        Assert.Single(declared);
     }
 
     [Fact]

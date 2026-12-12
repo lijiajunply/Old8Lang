@@ -22,7 +22,7 @@ public class ApiListInstanceConformanceTests
         .. Ids(32, 16).Except(["API-INS-041"]),
         .. Ids(48, 24).Except(["API-INS-051", "API-INS-052", "API-INS-054", "API-INS-055", "API-INS-056", "API-INS-061"]),
         .. Ids(76, 10),
-        "API-INS-090", "API-INS-091", "API-INS-093"
+        "API-INS-090", "API-INS-091", "API-INS-092", "API-INS-093"
     ];
 
     private static readonly string[] EmptyErrorApiIds =
@@ -264,16 +264,17 @@ public class ApiListInstanceConformanceTests
         new ConformanceCase
         {
             CaseId = "API-INS-L009-N1",
-            ApiIds = ["API-INS-090", "API-INS-091", "API-INS-093"],
+            ApiIds = ["API-INS-090", "API-INS-091", "API-INS-092", "API-INS-093"],
             ScenarioKind = ScenarioKind.Normal,
-            ScenarioIds = [.. Dims([.. Ids(90, 2), "API-INS-093"], "normal", "return_value_and_side_effect")],
+            ScenarioIds = [.. Dims([.. Ids(90, 3), "API-INS-093"], "normal", "return_value_and_side_effect")],
             SourceCode = """
                 PrintLine("tolist=" + {1, 2}.ToList().Join(",") + "|toarray=" + {1, 2}.ToArray().Join(","))
                 d0 <- {{"a", 1}, {"b", 2}}.ToDict()
                 PrintLine("todict=" + d0.Count().ToStr() + ":" + d0["a"].ToStr())
+                PrintLine("totuple=" + {1, 2}.ToTuple().ToStr() + "|count=" + {1, 2}.ToTuple().Count().ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(
-                stdout: "tolist=1,2|toarray=1,2\ntodict=2:1\n")
+                stdout: "tolist=1,2|toarray=1,2\ntodict=2:1\ntotuple=(1, 2)|count=2\n")
         },
         new ConformanceCase
         {
@@ -374,9 +375,9 @@ public class ApiListInstanceConformanceTests
         new ConformanceCase
         {
             CaseId = "API-INS-L012-N1",
-            ApiIds = [.. Ids(48, 24), .. Ids(76, 16), "API-INS-093"],
+            ApiIds = [.. Ids(48, 24), .. Ids(76, 16), "API-INS-092", "API-INS-093"],
             ScenarioKind = ScenarioKind.Boundary,
-            ScenarioIds = [.. Dims([.. Ids(48, 24), .. Ids(76, 16), "API-INS-093"], "boundary")],
+            ScenarioIds = [.. Dims([.. Ids(48, 24), .. Ids(76, 16), "API-INS-092", "API-INS-093"], "boundary")],
             SourceCode = """
                 PrintLine("anyPredNone=" + {1}.Any((x) -> x > 9).ToStr())
                 PrintLine("allEmpty=" + {}.All((x) -> false).ToStr())
@@ -508,9 +509,10 @@ public class ApiListInstanceConformanceTests
                 PrintLine("tolist=" + {}.ToList().Count().ToStr())
                 PrintLine("toarray=" + {}.ToArray().Count().ToStr())
                 PrintLine("todict=" + {}.ToDict().Count().ToStr())
+                PrintLine("totuple=" + {}.ToTuple().ToStr() + "|count=" + {}.ToTuple().Count().ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(
-                stdout: "add=1\nclear=0\naddlist=0\ninsert=9\nslice=0\neatd=-1\nsingleod=0\nisempty=true\ntakelast=0\nskiplast=0\ntakewhile=0\nskipwhile=0\nchunk=0\npartition=0,0\npairwise=0\nflatmap=0\nwindow=0\nflatten=0\nsymdiff=1\nsubset=true\nsuperset=false\nfindall=0\nlastidx=-1\nwithindex=0\nflatdeep=0\ncartesian=0\ntakewi=0\nskipwi=0\nseteq=true\noverlaps=false\nperm=1\ngroupadj=0\ngroupadjby=0\nfilter=0\nmap=0\nreverse=0\nidx=-1\nconcat=1\nfind=null\nskip=0\ntake=0\nany=false\nall=true\nsort=0\nsum=0\ndistinct=0\ntostr=[]\nfirstod=7\nlastod=8\njoin=|\nunion=1\nintersect=0\nexcept=0\nzip=0\ngroupby=0\nissorted=true\ncontains=false\ncount=0\nsortwith=0\nqsort=0\nmsort=0\nbsort=0\nssort=0\nisort=0\nhsort=0\nzip3=0\nselmany=0\nsortby=0\ntolist=0\ntoarray=0\ntodict=0\n")
+                stdout: "add=1\nclear=0\naddlist=0\ninsert=9\nslice=0\neatd=-1\nsingleod=0\nisempty=true\ntakelast=0\nskiplast=0\ntakewhile=0\nskipwhile=0\nchunk=0\npartition=0,0\npairwise=0\nflatmap=0\nwindow=0\nflatten=0\nsymdiff=1\nsubset=true\nsuperset=false\nfindall=0\nlastidx=-1\nwithindex=0\nflatdeep=0\ncartesian=0\ntakewi=0\nskipwi=0\nseteq=true\noverlaps=false\nperm=1\ngroupadj=0\ngroupadjby=0\nfilter=0\nmap=0\nreverse=0\nidx=-1\nconcat=1\nfind=null\nskip=0\ntake=0\nany=false\nall=true\nsort=0\nsum=0\ndistinct=0\ntostr=[]\nfirstod=7\nlastod=8\njoin=|\nunion=1\nintersect=0\nexcept=0\nzip=0\ngroupby=0\nissorted=true\ncontains=false\ncount=0\nsortwith=0\nqsort=0\nmsort=0\nbsort=0\nssort=0\nisort=0\nhsort=0\nzip3=0\nselmany=0\nsortby=0\ntolist=0\ntoarray=0\ntodict=0\ntotuple=()|count=0\n")
         },
         new ConformanceCase
         {
@@ -568,20 +570,6 @@ public class ApiListInstanceConformanceTests
             ["API-INS-075"] = "Aggregate(accumulator, seed)：VM 同上，闭包与具名函数均拒绝。"
         };
         Assert.Equal(4, declared.Count);
-    }
-
-    /// <summary>
-    /// List→ToTuple 在解释器与 IL 下返回空元组（Count=0），VM 返回正确元素；
-    /// 非空列表的 ToTuple 内容没有三模式稳定契约，单列已知缺陷。
-    /// </summary>
-    [Fact]
-    public void ListToTuple_IsDeclaredEmptyInInterpreterAndIl()
-    {
-        var declared = new Dictionary<string, string>
-        {
-            ["API-INS-092"] = "解释器/IL 的 ToTuple 返回空元组，VM 正确；空列表形态三模式一致，由 L013 覆盖。"
-        };
-        Assert.Single(declared);
     }
 
     [Fact]

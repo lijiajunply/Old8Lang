@@ -841,3 +841,75 @@ failures: []   knownFailures: []   knownDefectRecovered: []   infrastructureErro
 
 文档同步：`Docs/MODE_SUPPORT.md` 已知限制 15 改写为三模式 `ARGUMENT_ERROR`；`Docs/CHANGELOG.md`
 补一条 API 说明；`changes/Todo.md` 的 R3 Substring 条目补收口记录。
+
+### 8.30 第八批：集合转换与 VM Keys/Values（2026-12-12）
+
+本批把 List/Array/Dictionary 的 `ToTuple()`、字典 `ToArray()`、VM 的 `Keys()`/`Values()` 与 IL 的零参
+`Tuple()` 统一成三模式一致契约，并把 Conformance 中 3 条声明型已知缺陷升级为可执行用例。
+
+| # | 缺陷 | 根因 | 修复 |
+|---|------|------|------|
+| 1 | List/Array `ToTuple()` 解释器/IL 得空元组 | `LangListToTupleMethod` 只把元素塞进 `Elements`，而 `TupleLangValue.Count/ToStr/GetItems` 读 `ItemValues` | 用已求值元素构造元组后补齐 `ItemValues` |
+| 2 | Dictionary `ToTuple()` 解释器/IL 得空元组 | `DictionaryLangValue.GetItems()` 生成的对元组同样没填 `ItemValues` | 每个键值对元组补 `ItemValues.Add(key/value)` |
+| 3 | VM `d.ToArray()/ToTuple()` 抛宿主 `ArgumentException`（ILangList 断言） | `BaseLangListMethod.GetItemsForVM` 只有 `IList` 分支，VM 字典是原生 `Dictionary<object,object>` | 增加 `IDictionary` 分支，按插入序返回键值对元组 |
+| 4 | IL `d.ToArray()` 把键值对打印成 `["a", 1]` | `ToArrayNativeHelper` 用 `IlValueBridge.Unwrap`，元组被展平成数组 | `UnwrapArrayElement` 递归保留元组形态 |
+| 5 | VM `d.ToTuple()` 输出 `(("a", 1), "b", 2)`、Count=3 | VM 元组是右嵌套 `Tuple<object?,object?>`，最后一个元素本身是元组时被当作嵌套脊 | 元素是元组时先包装为语言 `TupleLangValue` 再入脊 |
+| 6 | VM `d.Keys()`/`d.Values()` 返回宿主 `KeyCollection`/`ValueCollection` | `InvokeTypeMethod` 与内联缓存都先查 CLR 零参属性，`Dictionary.Keys` 抢在实例方法注册表之前 | 两处都改为注册表优先、CLR 属性兜底 |
+| 7 | IL `Tuple()`/`tuple()` 产出 `NullLangValue`，`.Count()` 报 RUNTIME_ERROR | `TupleFunction` 的 IL 生成对零参发射 `Ldnull` | 与元组字面量一致发射 `ValueTuple.Create()`，返回类型改为 `ValueTuple` |
+
+探针（Release 二进制，三模式输出逐行相同）：
+
+```text
+list-totuple=(1, 2)|count=2
+list-empty-totuple=()|count=0
+array-totuple=(1, 2)|count=2
+array-empty-totuple=()|count=0
+dict-toarray=[("a", 1), ("b", 2)]|count=2
+dict-totuple=(("a", 1), ("b", 2))|count=2
+dict-keys=a,b|values=1,2
+tuple-empty=()|count=0
+```
+
+属性路径回归（`d.Keys` / `d.Values` 不带括号）三模式仍为 `prop-keys=2|prop-values=2`，
+说明“注册表优先”没有破坏 CLR 属性兜底。单元素字典 `{"a":1}.ToTuple()` 三模式为 `(("a", 1))|1`。
+
+Conformance 契约变化：`API-INS-092/133/134/186` 由 `MappedKnownDefect` 转 `Mapped`，
+`ListToTuple_IsDeclaredEmptyInInterpreterAndIl`、`ArrayToTuple_IsDeclaredEmptyInInterpreterAndIl`、
+`DictionaryArrayAndTupleConversions_AreDeclaredKnownDefects` 三条声明 Fact 删除，改由
+`API-INS-L009/L012/L013-N1`、`A003/A005/A006-N1`、`D002/D005-N1` 断言真实输出。
+`API-GLB-106` 的 `boundary`/`return_value_and_type` 维度恢复：`API-GLB-001-N1` 新增
+`Tuple().ToStr()=()`、`Count()=0` 断言。重新生成 `scenario-catalog.json` 后
+`coveredScenarios 2656→2674`、`declarationEntries 105→101`、`excludedDimensions 402→400`、
+`mappingRate 0.868→0.8733`，同时清掉此前批次遗留的 29 条过期 `knownDefectLink`（无新增链接）。
+
+定向验证：
+
+```text
+dotnet test ...Backends --filter "FullyQualifiedName~VMDictionaryTests"                       -> 16 passed, 0 failed
+dotnet test ...Conformance --filter "...ApiListInstance...|...ApiArrayInstance...|...ApiDictionaryInstance..." -> 33 passed, 0 failed
+dotnet test ...Conformance --filter "FullyQualifiedName~ApiGlobalFunctionsConformanceTests"  -> 29 passed, 0 failed
+dotnet test ...Conformance --filter "FullyQualifiedName~ScenarioInventoryTests"              -> 1 passed, 0 failed
+```
+
+回归用例新增：`VMDictionaryTests.Dictionary_KeysAndValuesMethodCalls_ReturnLanguageCollections`、
+`VMDictionaryTests.Dictionary_ToTuple_KeepsPairElements`（锁定宿主集合泄漏与右嵌套展平两个回归点）。
+
+遗留：`(("a",1),("b",2)).ToDict()` 的 VM 元组字面量形态仍失败（右嵌套表示无法区分“最后元素是元组”
+与“嵌套脊”），保留在 `changes/Todo.md` 待与元组表示一并治理；列表/数组对形态已可用。
+
+全量门禁 `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr`（含 GLB-106 恢复后复跑）：
+
+```text
+Parser 947 / 947
+Conformance 996 / 996（-3 为删除的三条声明 Fact）
+Runtime 99 / 99
+Backends 1719（1717 passed, 2 skipped, 0 failed；+2 为本批新增 VM 回归）
+Libraries 109 / 109
+LanguageServer 556 / 556
+Integration 148 / 148
+failures: []   knownFailures: []   knownDefectRecovered: []   infrastructureErrors: []
+```
+
+文档同步：`Docs/MODE_SUPPORT.md` 已知限制 18/20 改写为零参 `Tuple()` 与集合转换的三模式契约；
+`Docs/CHANGELOG.md` 补两条 API 说明（集合 `ToTuple`/`ToArray`、IL `Tuple()`、VM `Keys()`/`Values()`）；
+`changes/Todo.md` 关闭 6 条相关条目并记录处置与 `Tuple.ToDict()` 遗留。

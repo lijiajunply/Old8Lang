@@ -38,6 +38,8 @@
 - `match` 无分支命中统一报 `INVALID_OPERATION_ERROR`，消息为「Match 表达式没有匹配的分支」。
 - 字符串 `Repeat`/`PadLeft`/`PadRight`/`FromBase64` 的参数错误统一报 `INVALID_OPERATION_ERROR`。
 - `Substring` 的起始索引/长度越界三模式统一报 `ARGUMENT_ERROR`（IL 此前为 `RUNTIME_ERROR`，消息也不再是 .NET 原文）。
+- `List`/`Array` 的 `ToTuple()` 三模式返回完整元素（解释器/IL 此前返回空元组）；`Tuple()`/`tuple()` 在 IL 也构造出真正的空元组。
+- 字典的 `ToArray()`/`ToTuple()` 三模式统一返回键值对集合，`Keys()`/`Values()` 在虚拟机模式返回语言列表而不是宿主集合视图。
 
 ---
 

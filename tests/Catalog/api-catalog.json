@@ -3864,8 +3864,6 @@
       ],
       "status": "Mapped",
       "excludedDimensions": {
-        "return_value_and_type": "零参 Tuple() 在 IL 返回 null（ILangList 断言），无三模式一致的值断言点，见 changes/Todo.md。",
-        "boundary": "零参 Tuple() 在 IL 返回 null（ILangList 断言），三模式不可执行，见 changes/Todo.md。",
         "invalid_args_negative": "任意参数个数均合法，无非法实参形态。"
       }
     },
@@ -7529,11 +7527,13 @@
         "return_value_and_side_effect"
       ],
       "mappedCases": [
-        "ApiListInstanceConformanceTests.ListToTuple_IsDeclaredEmptyInInterpreterAndIl"
+        "API-INS-L009-N1",
+        "API-INS-L012-N1",
+        "API-INS-L013-N1"
       ],
-      "status": "MappedKnownDefect",
+      "status": "Mapped",
       "excludedDimensions": {},
-      "statusNote": "解释器/IL 的 ToTuple 返回空元组，VM 正确；见 changes/Todo.md。"
+      "statusNote": null
     },
     {
       "id": "API-INS-093",
@@ -9049,11 +9049,12 @@
         "return_value_and_side_effect"
       ],
       "mappedCases": [
-        "ApiDictionaryInstanceConformanceTests.DictionaryArrayAndTupleConversions_AreDeclaredKnownDefects"
+        "API-INS-D002-N1",
+        "API-INS-D005-N1"
       ],
-      "status": "MappedKnownDefect",
+      "status": "Mapped",
       "excludedDimensions": {},
-      "statusNote": "VM 抛 ILangList 断言，语言层无稳定契约。"
+      "statusNote": null
     },
     {
       "id": "API-INS-134",
@@ -9084,11 +9085,12 @@
         "return_value_and_side_effect"
       ],
       "mappedCases": [
-        "ApiDictionaryInstanceConformanceTests.DictionaryArrayAndTupleConversions_AreDeclaredKnownDefects"
+        "API-INS-D002-N1",
+        "API-INS-D005-N1"
       ],
-      "status": "MappedKnownDefect",
+      "status": "Mapped",
       "excludedDimensions": {},
-      "statusNote": "解释器/IL 空元组与 VM 异常不一致。"
+      "statusNote": null
     },
     {
       "id": "API-INS-135",
@@ -10980,11 +10982,13 @@
         "return_value_and_side_effect"
       ],
       "mappedCases": [
-        "ApiArrayInstanceConformanceTests.ArrayToTuple_IsDeclaredEmptyInInterpreterAndIl"
+        "API-INS-A003-N1",
+        "API-INS-A005-N1",
+        "API-INS-A006-N1"
       ],
-      "status": "MappedKnownDefect",
+      "status": "Mapped",
       "excludedDimensions": {},
-      "statusNote": "解释器/IL 的 ToTuple 返回空元组，VM 正确；与 List 092 同一缺陷，见 changes/Todo.md。"
+      "statusNote": null
     },
     {
       "id": "API-INS-187",

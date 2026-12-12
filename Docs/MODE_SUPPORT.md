@@ -563,21 +563,22 @@
     （「参数必须是 TypeLangValue」），IL 在编译期产生无效 IL（`[IL001]`，委托创建失败），
     VM 直接返回 `false`。Conformance 用例 `API-INS-TV004-N1` 以解释器契约（语言级拒绝）为准并挂
     `KnownDefectLink`，IL/VM 记为 `KnownFailure`。已记入 `changes/Todo.md`。
-18. **空元组在 IL 中构造为 NullLangValue（2026-12-08 实测）**：`tuple()` / `Tuple()` 在解释器与 VM
-    返回空元组，IL 返回 `NullLangValue`，其后任何实例方法报
-    `RUNTIME_ERROR`（「实例必须实现 ILangList 接口，实际是 NullLangValue」）。
-    Conformance 空元组用例改用 `(1, 2).Slice(1, 1)` 构造空元组（三模式一致），
-    该构造缺陷记入 `changes/Todo.md`，暂无用例覆盖 `tuple()` 本身。
+18. **空元组构造函数（2026-12-12 更新）**：`tuple()` / `Tuple()` 三模式均返回空元组
+    （`Count()=0`、`ToStr()=()`）。IL 此前把该调用编译成 `null`，后续实例方法报
+    `RUNTIME_ERROR`（「实例必须实现 ILangList 接口，实际是 NullLangValue」）；现在与元组字面量
+    一致按 `ValueTuple` 构造。`API-GLB-001-N1` 直接断言 `Tuple().ToStr()=()`、`Count()=0`
+    （`API-GLB-106` 的 boundary/return 维度已恢复），空元组构造本身已无模式差异。
 19. **空元组集中查询方法（2026-12-12 更新）**：对 `(1, 2).Slice(1, 1)` 得到的空元组调用
     `First()` / `Last()` / `Reduce(fn)` 三模式均报 `INVALID_OPERATION_ERROR`；`ElementAt(0)` 三模式
     均报 `INDEX_ERROR`。VM 不再泄漏宿主异常。消息前缀因模式而异（解释器带「执行实例方法」、
     VM 带「X 方法调用失败」），VM 的 `INDEX_ERROR` 消息不含 `[0, -1]` 区间后缀。
     `API-INS-T008/T009/T013/T014-N1` 的 `KnownDefectLink`、IL 覆写与 known-defects 基线均已移除。
-20. **List/Array→`ToTuple()` 在解释器/IL 返回空元组（2026-12-08 实测）**：`{1, 2}.ToTuple()` 与
-    `[1, 2].ToTuple()` 在解释器与 IL 得到 `Count()=0`、`ToStr()=()`，VM 正确返回 2 个元素；
-    空列表/空数组形态三模式一致（`Count=0`）。Conformance 用例 `API-INS-L009-N1`、`API-INS-A003-N1`
-    不再覆盖 `ToTuple`，两个入口分别由声明 Fact `ListToTuple_IsDeclaredEmptyInInterpreterAndIl`、
-    `ArrayToTuple_IsDeclaredEmptyInInterpreterAndIl` 单列，已记入 `changes/Todo.md`。
+20. **集合转换方法（2026-12-12 更新）**：`{1, 2}.ToTuple()` 与 `[1, 2].ToTuple()` 三模式均返回
+    `(1, 2)`、`Count()=2`（解释器/IL 此前返回空元组）。字典的 `ToArray()` / `ToTuple()` 三模式均返回
+    键值对集合（`[("a", 1), ("b", 2)]` / `(("a", 1), ("b", 2))`，VM 此前抛 `INVALID_OPERATION_ERROR`）；
+    VM 的 `d.Keys()` / `d.Values()` 返回语言列表，不再泄漏宿主 `KeyCollection`/`ValueCollection`。
+    覆盖用例为 `API-INS-L009/L012/L013-N1`、`A003/A005/A006-N1`、`D002/D005-N1`，原先单列的声明
+    Fact 已移除。
 21. **IL：捕获 void 返回的实例方法结果生成无效 IL（2026-12-08 实测）**：`r <- a.Insert(0, 9)` 后使用 `r`
     （如 `r.ToStr()`）在 IL 编译期报 `[IL001] invalid program`（委托创建期），解释器得到空值、VM 得到 `null`。
     Conformance 用例只断言 `Insert` 的列表状态，不断言返回值；该编译缺陷已记入 `changes/Todo.md`。

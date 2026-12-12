@@ -25,13 +25,14 @@ public sealed class TupleFunction : BaseGlobalFunction
 
     protected override void GenerateIlInternal(List<LangExpression> parameters, ILGenerator ilGenerator, LocalManager local, SourcePosition position)
     {
-        // IL 模式暂不支持元组创建
-        ilGenerator.Emit(OpCodes.Ldnull);
+        // 与元组字面量保持同一原生表示（ValueTuple）；Ldnull 会让 Count/ToStr 在 IL 下失败。
+        ilGenerator.Emit(OpCodes.Call,
+            typeof(ValueTuple).GetMethod(nameof(ValueTuple.Create), Type.EmptyTypes)!);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
     {
-        return typeof(TupleLangValue);
+        return typeof(ValueTuple);
     }
     protected override object ExecuteInVMInternal(object?[] arguments)
     {

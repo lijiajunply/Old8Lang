@@ -121,17 +121,6 @@ public partial class VirtualMachine
             return UnwrapToVmValue(module.Dot(call, manager));
         }
 
-        // 如果没有参数，先尝试作为属性访问
-        if (args.Length == 0)
-        {
-            var objType = obj.GetType();
-            var property = objType.GetProperty(methodName);
-            if (property != null && property.CanRead)
-            {
-                return property.GetValue(obj);
-            }
-        }
-
         // 优先匹配当前 VM 自身注册的扩展方法，避免与同进程其他模式残留的全局扩展包装器冲突
         var vmExtensionMethod = TryGetVmExtensionMethod(obj.GetType(), methodName);
         if (vmExtensionMethod != null)
@@ -139,7 +128,9 @@ public partial class VirtualMachine
             return vmExtensionMethod.ExecuteInVM(obj, args);
         }
 
-        // 首先尝试使用实例方法系统（支持类型等价和按参数个数匹配重载）
+        // 实例方法注册表先于 CLR 属性：字典的 Keys/Values 属性会先命中属性分支，
+        // 把宿主的 KeyCollection/ValueCollection 泄漏成语言值。只有注册表没有同名
+        // 零参方法时才退回属性访问。
         var registry = InstanceMethodRegistry.Instance;
 
         var instanceMethod = ResolveVmInstanceMethod(registry, obj.GetType(), methodName, args.Length);
@@ -155,6 +146,17 @@ public partial class VirtualMachine
             catch (NotSupportedException)
             {
                 // 如果实例方法不支持 VM 模式，继续使用旧的扩展方法系统
+            }
+        }
+
+        // 如果没有参数，再尝试作为属性访问
+        if (args.Length == 0)
+        {
+            var objType = obj.GetType();
+            var property = objType.GetProperty(methodName);
+            if (property != null && property.CanRead)
+            {
+                return property.GetValue(obj);
             }
         }
 

@@ -492,10 +492,11 @@ EOF
     `InvalidOperationException: 序列不包含任何元素`（解释器/IL 得 0）；Conformance 暂不收录该空集合断言。
   - **待办**：让 VM 的带初值重载真正以初值起算（含空集合直接返回初值）。
 
-- [ ] **解释器/IL：`List/Array/Dictionary.ToTuple()` 返回空元组**
+- [x] **解释器/IL：`List/Array/Dictionary.ToTuple()` 返回空元组**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P3 `API-INS-092`、`API-INS-186`、`API-INS-134` 探针。
   - **现象**：`{1,2}.ToTuple()` / `[1,2].ToTuple()` 解释器/IL 的 `Count()` 为 0、`ToStr()` 为 `()`，VM 为 2 个元素；Dictionary.ToTuple 还叠加 VM 宿主异常。用例已用 VM 覆写或已知缺陷记录差异。
   - **待办**：修正 `LangListToTupleMethod` 在解释器/IL 下的元素复制。
+  - **处置（2026-12-12 批次 8）**：`LangListToTupleMethod` 改为先取已求值元素、构造带 `ItemValues` 的 `TupleLangValue`；`DictionaryLangValue.GetItems()` 生成的键值对元组同样补齐 `ItemValues`。三模式 `{1,2}.ToTuple()=(1, 2)`、`{"a":1}.ToTuple()=(("a", 1))`，含空形态 `()`。VM 侧另外修正了元素本身是元组时被当作嵌套脊的问题。`API-INS-092/134/186` 目录项转 Mapped，声明 Fact 删除，见 test.md §8.30。
 
 - [ ] **VM：`Tuple` 的选择器聚合与 `IndexOf` 失效**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P3 `API-INS-233`、`API-INS-254..257` 探针。
@@ -506,6 +507,7 @@ EOF
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P3 `API-INS-260` 探针。
   - **现象**：`(("a",1),("b",2)).ToDict()` 在 VM 抛宿主 `InvalidOperationException`（「ToDict 要求列表元素是键值对（元组或包含两个元素的列表）」），解释器/IL 正常；改为数组对 `(["a",1],...)` 仍然失败。用例已单列为已知缺陷。
   - **待办**：修正 `LangListToDictMethod.ExecuteInVMInternal` 对 Tuple 实例的元素解包。
+  - **复议（2026-12-12 批次 8）**：列表形态 `{{"a",1},{"b",2}}.ToDict()` 与 `(["a",1],["b",2])` 的元素对路径在 VM 已可用；仍失败的是「元组字面量直接包含元组对」`(("a",1),("b",2)).ToDict()`。根因是 VM 右嵌套元组表示无法区分「最后一个元素是元组」与「嵌套脊」，需连同元组表示一起治理，暂留待办。
 
 - [x] **VM：空元组的 `First()`/`Last()`/`Reduce()`/`ElementAt()` 泄漏宿主异常**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P3 `API-INS-225/227/238/249` 探针。
@@ -513,15 +515,17 @@ EOF
   - **待办**：VM 空序列分支统一转成语言级错误（`VmException`），或在实例方法层先行判空。
   - **处置（2026-12-12）**：`BaseInstanceMethod.ExecuteInVM` 统一包装：`IndexOutOfRangeException` → `INDEX_ERROR`，`InvalidOperationException`/`KeyNotFoundException` → `INVALID_OPERATION_ERROR`，其余宿主异常兜底为 `INVALID_OPERATION_ERROR`；`Old8Exception` 原样抛出。空元组 First/Last/Reduce 三模式均为 `INVALID_OPERATION_ERROR`，ElementAt 三模式均为 `INDEX_ERROR`（VM 消息不带 `[0, -1]` 区间后缀）。已移除 `API-INS-T008/T009/T013/T014-N1` 的 `KnownDefectLink`、IL 覆写与 4 条 known-defects 基线；回归 `CrossModeDefectsRetainedTests.StructuredErrorContracts_AreConsistentAcrossModes`，见 test.md §8.28。
 
-- [ ] **IL：空元组 `Tuple()` 产出的值为 NullLangValue，实例方法报 RUNTIME_ERROR**
+- [x] **IL：空元组 `Tuple()` 产出的值为 NullLangValue，实例方法报 RUNTIME_ERROR**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P3 `API-INS-226` 探针。
   - **现象**：`Tuple().FirstOrDefault(7)` 在 IL 抛 `RUNTIME_ERROR: 实例必须实现 ILangList 接口，实际是 NullLangValue`；解释器/VM 返回 7。用例改用单元素元组覆盖重载，空元组缺省回退路径暂未计入三模式契约。
   - **待办**：修正 IL 下空元组的构造。
+  - **处置（2026-12-12 批次 8）**：`TupleFunction.GenerateIlInternal` 不再发射 `Ldnull`，改为与元组字面量一致调用 `ValueTuple.Create()`，返回类型同步为 `ValueTuple`。IL 下 `Tuple().Count()=0`、`ToStr()=()`，三模式一致；`tuple()` 别名同一实现。
 
-- [ ] **VM：`Dictionary.ToArray()/ToTuple()` 抛宿主 `ArgumentException`**
+- [x] **VM：`Dictionary.ToArray()/ToTuple()` 抛宿主 `ArgumentException`**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P3 `API-INS-133/134` 探针。
   - **现象**：`{"a":1}.ToArray()`/`ToTuple()` 在 VM 抛 `ArgumentException`（「实例必须实现 ILangList 接口…当前类型：Dictionary」）；解释器/IL 下 ToArray 正常，ToTuple 返回空元组。用例已单列为已知缺陷。
   - **待办**：为 Dictionary 提供专用的数组/元组转换。
+  - **处置（2026-12-12 批次 8）**：`BaseLangListMethod.GetItemsForVM` 增加 `IDictionary` 分支，按序返回键值对 `Tuple<object?,object?>`；`LangListToArrayMethod.ToArrayNativeHelper` 保留元组元素形态（IL 不再打印成 `["a", 1]`）。三模式 `d.ToArray()=[("a", 1), ("b", 2)]`、`d.ToTuple()=(("a", 1), ("b", 2))`。`API-INS-133/134` 转 Mapped，见 test.md §8.30。
 
 - [ ] **VM：`Task.Then/Catch/ContinueWith` 的 `.Result` 传播不稳定**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P3 `API-INS-195/196/198` 探针。
@@ -533,10 +537,11 @@ EOF
   - **现象**：任何使用 `TaskCompletionSource()` 的程序在 IL 报 `IL001 无效的IL代码（CLR在创建委托时检测到无效IL代码）`；解释器/VM 正常。用例已将 IL 记录为该 API 组在 Compile 阶段的明确不支持。
   - **处置（2026-12-12）**：根因不是构造函数，而是**无返回值调用被当作成员访问接收者**（`tcs.SetResult(41).ToStr()`、`tcs.SetResult(42)` 单独成句后被 `.ToStr()` 串接、乃至 `PrintLine("y").ToStr()`）：IL 的 void 调用不产生栈值，接收者直接取用导致栈下溢。`DotOperatorILHelper.GenerateDotOperator` 在 `leftType == typeof(void)` 时先求值原表达式保留副作用，再把接收者换成 `VoidLangValue.Instance` 按语言值分派；`CompilerVisitor.VisitVoidLangValue` 改为发射该单例，`TypeInferenceVisitor` 同步返回 `typeof(VoidLangValue)`。整个 TCS 组（Set/TrySet/TrySetException/TrySetCanceled）三模式输出一致。回归 `IlInvalidProgramDefectRegressionTests.TaskCompletionSourceApiGroup_MatchesInterpreterOutput_AllModes`、`VoidCallReceiver_MemberAccess_MatchesInterpreter_AllModes`；`API-INS-TSK003-N1` 的 `KnownDefectLink` 与 `DEF-CONF-API-INS-TSK003-N1-IL` 已删除。
 
-- [ ] **VM：`Dictionary.Keys()` 返回宿主 `KeyCollection`，无法调用实例方法**
+- [x] **VM：`Dictionary.Keys()` 返回宿主 `KeyCollection`，无法调用实例方法**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P3 `API-INS-068` 探针。
   - **现象**：`gb.Keys().Join(",")` 在 VM 报 `METHOD_NOT_FOUND_ERROR: 类 'KeyCollection' 中未找到方法 'Join'`；解释器/IL 正常。
   - **待办**：VM 的 `Keys()` 应返回语言列表或包装为可调用集合。
+  - **处置（2026-12-12 批次 8）**：根因是 `InvokeTypeMethod` 与内联缓存都先查 CLR 零参属性，`Dictionary<,>.Keys` 抢在注册表之前返回宿主集合。两处均改为实例方法注册表优先、CLR 属性兜底；`Keys()`/`Values()` 现在返回语言列表，`d.Keys().Count()`、`.Join(",")` 与解释器/IL 一致。`Count`/`Length` 等属性与同名方法结果不变（b8props 探针）。
 
 ## 测试体系重构 P3 API 迁移中发现的既有缺陷（2026-12-08）
 
@@ -653,10 +658,11 @@ EOF
   - **现象**：`TypeOf(42).IsAssignableFrom(42)`：解释器 `INVALID_OPERATION_ERROR`；IL 编译期生成无效 IL（`[IL001]`）；VM 返回 `false` 不报错。
   - **待办**：统一为语言级类型错误（解释器契约），并复查 IL 对 `TypeLangValue` 实参的调用生成。
 
-- [ ] **List：`ToTuple()` 在解释器/IL 返回空元组**
+- [x] **List：`ToTuple()` 在解释器/IL 返回空元组**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 List 实例方法探针（`API-INS-092`）。
   - **现象**：`{1, 2}.ToTuple()` 解释器/IL 得到 `Count()=0`、`ToStr()=()`；VM 返回 `(1, 2)`。空列表形态三模式一致。
   - **待办**：把 List→Tuple 的转换在解释器与 IL 后端补成真实拷贝；修好后移除声明 Fact `ListToTuple_IsDeclaredEmptyInInterpreterAndIl` 并恢复可执行用例。
+  - **处置（2026-12-12 批次 8）**：与上方 `List/Array/Dictionary.ToTuple()` 条目同一修复；声明 Fact 已删除，`API-INS-L009/L012/L013-N1` 恢复可执行 `ToTuple` 断言，见 test.md §8.30。
 
 - [ ] **IL：捕获 void 返回的实例方法结果生成无效 IL**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 List 实例方法探针（`Insert`）。
@@ -678,10 +684,11 @@ EOF
   - **现象**：`GetField(42, "x")`、`SetField(42, "x", 1)`、`GetClassInfo(42)`、`GetTypeInfo(42)`、`GetMemberInfo(42, "x")` 在 IL 编译期报 `[IL001] invalid program`；解释器/VM 抛 `ATTRIBUTE_ERROR`/`ArgumentError`。以类实例为接收者时三模式正常（`API-GLB-010/011`）。
   - **待办**：复查反射函数的 IL 生成对非类实例接收者的类型分支，统一走语言级错误路径。
 
-- [ ] **IL：零参 `Tuple()` 返回 null，`.Count()` 直接抛 ILangList 断言**
+- [x] **IL：零参 `Tuple()` 返回 null，`.Count()` 直接抛 ILangList 断言**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 全局函数边界探针（`API-GLB-106`）。
   - **现象**：`Tuple().Count()` 解释器/VM 得 0，IL 报 `RUNTIME_ERROR`（`实例必须实现 ILangList 接口，实际是 NullLangValue`）。带参 `Tuple(...)` 三模式正常。
   - **待办**：零参 `Tuple()` 在 IL 返回真实空元组而非 null；修好后恢复 `API-GLB-106` 的 boundary 用例。
+  - **处置（2026-12-12 批次 8）**：与上方「IL：空元组 `Tuple()` 产出的值为 NullLangValue」同一修复（`TupleFunction` 发射 `ValueTuple.Create()`）。`API-GLB-106` 的 `boundary`/`return_value_and_type` 维度已恢复：`API-GLB-001-N1` 增加 `Tuple().ToStr()=()`、`Count()=0` 断言，目录排除项移除，见 test.md §8.30。
 
 - [ ] **全局函数非法实参的跨模式行为差异（静默接受/异常类型不一致）**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 全局函数非法实参探针。

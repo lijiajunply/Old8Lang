@@ -68,6 +68,34 @@ public class VMDictionaryTests
         Assert.Equal(3, vm.GetGlobalVariable("result"));
     }
 
+    [Fact]
+    public void Dictionary_KeysAndValuesMethodCalls_ReturnLanguageCollections()
+    {
+        // 注册表必须优先于 CLR 属性：Keys()/Values() 是方法调用，返回语言列表，
+        // 而不是泄漏宿主的 KeyCollection/ValueCollection。
+        var output = ExecuteVm("""
+            dict <- {"a": 1, "b": 2}
+            keys <- dict.Keys()
+            values <- dict.Values()
+            print(keys.Join(",") + "/" + values.Join(",") + "/" + keys.Count().ToStr())
+            """);
+
+        Assert.Equal("a,b/1,2/2", output);
+    }
+
+    [Fact]
+    public void Dictionary_ToTuple_KeepsPairElements()
+    {
+        // 每个键值对当一个元组元素，不能被右侧嵌套元组的脊展平
+        var output = ExecuteVm("""
+            dict <- {"a": 1, "b": 2}
+            result <- dict.ToTuple()
+            print(result.ToStr() + "|" + result.Count().ToStr())
+            """);
+
+        Assert.Equal("((\"a\", 1), (\"b\", 2))|2", output);
+    }
+
     #region for-in 遍历
 
     /// <summary>
