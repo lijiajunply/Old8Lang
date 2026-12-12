@@ -9,14 +9,22 @@ public static class ExceptionHelper
             return true;
         }
 
-        // Handle ExceptionWrapper
-        // ExceptionWrapper does not inherit from Exception, so we can't cast/pattern match Exception to it directly
-        // in a way that satisfies the compiler if the static type is Exception.
-        // However, in our runtime/compiler logic, we treat System.Exception as the base.
-        // If we ever wrap it in ExceptionWrapper, it's usually for the variable in the catch block, not the exception itself caught by CLR.
-        // So we can remove the ExceptionWrapper check here because the input 'exception' is the raw exception caught by CLR.
-        
-        var currentType = exception.GetType();
+        // 反射/委托调用会把语言异常再包一层 TargetInvocationException，
+        // 与 catch 变量绑定（ExceptionWrapper.Bind）保持一致，先剥到真实异常。
+        while (exception is System.Reflection.TargetInvocationException { InnerException: { } innerException })
+        {
+            exception = innerException;
+        }
+
+        // 语言层 throw 的值按自身类型名参与匹配（与解释器 IsMatch 一致）。
+        if (exception is LangThrownException thrown)
+        {
+            return thrown.Value.TypeToString() == exceptionType;
+        }
+
+        // CLR 直接抛出的少数异常（如除零）先归一成语言错误，
+        // 否则 `catch (ZeroDivisionError e)` 只能在解释器/VM 命中。
+        var currentType = ExceptionWrapper.ToLanguageError(exception).GetType();
         while (currentType is not null)
         {
             // Exact match
@@ -32,7 +40,7 @@ public static class ExceptionHelper
             }
 
             // Namespace match (e.g. "Error.RuntimeError")
-            if (currentType.FullName?.EndsWith($".{exceptionType}") == true || 
+            if (currentType.FullName?.EndsWith($".{exceptionType}") == true ||
                 currentType.FullName?.Contains($".{exceptionType}.") == true)
             {
                 return true;

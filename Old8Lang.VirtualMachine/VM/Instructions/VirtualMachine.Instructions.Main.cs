@@ -1270,6 +1270,25 @@ public partial class VirtualMachine
 
     private bool CheckCustomType(string typeName, object? val)
     {
+        // 类型化 catch：catch 块按语言错误类型名匹配（如 catch (ZeroDivisionError e)），
+        // 与解释器的 IsMatch 一致，按异常类型自身的继承链比较。
+        if (val is AST.Expression.Intermediates.ErrorLangValue errorValue)
+        {
+            val = errorValue.Exception;
+        }
+
+        if (val is Old8Exception languageError)
+        {
+            var normalizedErrorType = typeName.TrimEnd('?');
+            for (var t = languageError.GetType(); t is not null; t = t.BaseType)
+            {
+                if (t.Name == normalizedErrorType || t.FullName == normalizedErrorType)
+                    return true;
+            }
+
+            return false;
+        }
+
         if (val is BytecodeObjectInstance instance)
         {
             // 规范化类型名称：去掉可空标记进行比较
