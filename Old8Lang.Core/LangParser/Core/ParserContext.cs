@@ -69,6 +69,31 @@ public class ParserContext
     public bool EnableTokenIndexCache { get; set; } = true;
 
     /// <summary>
+    /// 正在解析的函数/方法/lambda 函数体嵌套深度（0 表示处于顶层或普通块中）
+    /// 用于校验 defer 只能出现在函数级作用域内
+    /// </summary>
+    public int FunctionScopeDepth { get; private set; }
+
+    /// <summary>
+    /// 进入函数体解析（函数、方法、lambda）
+    /// </summary>
+    public void EnterFunctionScope()
+    {
+        FunctionScopeDepth++;
+    }
+
+    /// <summary>
+    /// 退出函数体解析
+    /// </summary>
+    public void ExitFunctionScope()
+    {
+        if (FunctionScopeDepth > 0)
+        {
+            FunctionScopeDepth--;
+        }
+    }
+
+    /// <summary>
     /// 获取缓存的源代码行（延迟初始化，避免在无错误时分割）
     /// 注意：保留空行以确保行号正确匹配
     /// </summary>

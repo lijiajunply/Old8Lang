@@ -145,6 +145,14 @@ public partial class StatementParser
 
     private DeferStatement ParseDeferStatement()
     {
+        // defer 是函数级作用域：只允许出现在函数/方法/lambda 的函数体内。
+        // 顶层（或普通块）中的 defer 语义不成立，必须在解析期拒绝，而不是静默忽略。
+        if (Context.FunctionScopeDepth == 0)
+        {
+            throw CreateSyntaxError(
+                "语法错误：defer 只能出现在函数、方法或 lambda 的函数体内部（defer 是函数级作用域，在函数返回前执行）。");
+        }
+
         var startPos = new SourcePosition(CurrentToken.Line, CurrentToken.Column);
         Expect(LangTokenType.Defer);
 

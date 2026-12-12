@@ -18,7 +18,7 @@ public partial class PrimaryParser
         var savedLoopDepth = Context.EnterFunctionBody();
         try
         {
-            return statementParserFactory().ParseBlock();
+            return ParseFunctionScopeBody(() => statementParserFactory().ParseBlock());
         }
         finally
         {

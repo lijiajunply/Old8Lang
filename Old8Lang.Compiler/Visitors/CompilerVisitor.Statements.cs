@@ -1483,6 +1483,13 @@ public partial class CompilerVisitor
                 return null;
             }
 
+            // `const` 是绑定级标记：在声明点登记到当前函数的只读集合，
+            // 只影响本函数（以及捕获它的闭包）后续写入，不再泄漏成全局名。
+            if (DeletionAnalysis.IsConstAnnotation(node.Id.AssumptionType))
+            {
+                local.MarkReadonlyName(node.Id.IdName);
+            }
+
             var isNullLiteralValue =
                 node.Value is NullLangValue or ScalarLiteralExpression { Kind: LiteralKind.Null };
 

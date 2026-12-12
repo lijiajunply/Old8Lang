@@ -4,7 +4,6 @@ using System.Runtime.ExceptionServices;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.StaticValues;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.AST.Expression.StaticValues;
 using Old8Lang.Error;
 using System.Collections;
 using Old8Lang.Compiler.CodeGeneration;
@@ -2439,6 +2438,17 @@ public static class DotOperatorILHelper
             return typeof(object);
         }
 
+        // 锁定变量的其他成员访问与解释器一致：转发给内部值。静态类型只有包装器，
+        // 成员是否存在只能运行期判定，未知成员按内部值的类型报 ATTRIBUTE_ERROR。
+        if (leftType == typeof(LockedVariableLangValue))
+        {
+            left!.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+            ilGenerator.Emit(OpCodes.Ldstr, id.IdName);
+            ilGenerator.Emit(OpCodes.Call,
+                typeof(DotOperatorILHelper).GetMethod(nameof(GetLockedVariableProperty))!);
+            return typeof(object);
+        }
+
         // 检查是否是枚举类型的静态成员访问
         if (leftType is not null && leftType.IsEnum)
         {
@@ -2719,6 +2729,34 @@ public static class DotOperatorILHelper
         }
 
         throw new MissingMemberException(receiverType.FullName, propertyName);
+    }
+
+    /// <summary>
+    /// 锁定变量的成员读取（解释器 <c>LockedVariableLangValue.Dot</c> 语义的薄适配）：
+    /// <c>.Value</c> 直接取内部值，其余成员转发给内部值；未知成员报 ATTRIBUTE_ERROR
+    /// （与解释器/虚拟机一致），而不是 IL 编译期的 INVALID_OPERATION_ERROR。
+    /// </summary>
+    public static object? GetLockedVariableProperty(object? receiver, string propertyName)
+    {
+        if (receiver is not LockedVariableLangValue locked)
+        {
+            throw new AttributeError(new SourcePosition(), propertyName,
+                receiver?.GetType().Name ?? "null");
+        }
+
+        if (propertyName == "Value")
+        {
+            return locked.GetIlValue();
+        }
+
+        try
+        {
+            return GetDynamicObjectProperty(locked.GetIlValue(), propertyName);
+        }
+        catch (MissingMemberException)
+        {
+            throw new AttributeError(new SourcePosition(), propertyName, "LockedVariable");
+        }
     }
 
     /// <summary>

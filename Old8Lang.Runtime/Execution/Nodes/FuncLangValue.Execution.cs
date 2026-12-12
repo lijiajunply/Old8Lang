@@ -130,21 +130,26 @@ public partial class FuncLangValue
         // 如果没有命名参数，使用原有的逻辑
         if (namedArgs is null || namedArgs.Count == 0)
         {
-            return Run(variateManagerFunc, positionalArgs, obj);
+            // 保留对三参 Run 的虚分派：IL 委托包装器（IlDelegateFuncLangValue）只重写该重载，
+            // 直接进 RunCore 会绕过它，执行空函数体并返回 void。
+            // 原生方法需要调用点位置，不在包装器的覆盖范围内，仍走 RunCore。
+            return Method is null
+                ? Run(variateManagerFunc, positionalArgs, obj)
+                : RunCore(variateManagerFunc, positionalArgs, obj, callPosition);
         }
 
         // 如果是原生 .NET 方法，需要特殊处理
         if (Method is not null)
         {
             var reorderedArgs = ReorderNativeMethodArguments(positionalArgs, namedArgs, callPosition, obj);
-            return Run(variateManagerFunc, reorderedArgs, obj);
+            return RunCore(variateManagerFunc, reorderedArgs, obj, callPosition);
         }
 
         // Old8Lang 函数：将命名参数转换为位置参数
         var reorderedOld8Args = ReorderArgumentsWithNamedParameters(positionalArgs, namedArgs, callPosition);
 
         // 使用重新排序后的参数调用原有方法
-        return Run(variateManagerFunc, reorderedOld8Args, obj);
+        return RunCore(variateManagerFunc, reorderedOld8Args, obj, callPosition);
     }
 
     /// <summary>
@@ -415,6 +420,16 @@ public partial class FuncLangValue
 
     public virtual LangValueType Run(VariateManager variateManagerFunc, List<LangExpression> ids, object? obj = null)
     {
+        return RunCore(variateManagerFunc, ids, obj, default);
+    }
+
+    /// <summary>
+    /// 函数执行的统一实现：<paramref name="callPosition"/> 用于原生方法（模块桥接）
+    /// 在调用点报参数错误，缺省时回落到函数自身声明的 <see cref="LangValueType.Position"/>。
+    /// </summary>
+    private LangValueType RunCore(VariateManager variateManagerFunc, List<LangExpression> ids, object? obj,
+        SourcePosition callPosition)
+    {
         // 延迟应用装饰器：在函数第一次被调用时应用装饰器
         if (Decorators is { Count: > 0 } && !_decoratorsApplied)
         {
@@ -425,11 +440,14 @@ public partial class FuncLangValue
         // 如果有应用装饰器后的函数，使用它来执行
         if (_decoratedFunc is not null)
         {
-            return _decoratedFunc.Run(variateManagerFunc, ids, obj);
+            return _decoratedFunc.Run(variateManagerFunc, ids, null, callPosition, obj);
         }
 
         if (Method is not null)
         {
+            // 原生方法（模块桥接等）自身的 Position 通常是 default(0:0)，
+            // 错误必须优先使用调用点位置，否则诊断永远指向 0:0。
+            var errorPosition = callPosition.Line > 0 ? callPosition : Position;
             // 获取方法的所有参数
             var methodParams = Method.GetParameters();
             var expectedParams = methodParams.Length;
@@ -439,7 +457,7 @@ public partial class FuncLangValue
             // 检查参数数量是否匹配，考虑可选参数
             if (actualParams > expectedParams)
             {
-                throw new ArgumentError(Position,
+                throw new ArgumentError(errorPosition,
                     $"方法 '{Method.Name}' 期望最多 {expectedParams} 个参数，但实际提供了 {actualParams} 个参数");
             }
 
@@ -454,7 +472,7 @@ public partial class FuncLangValue
                 {
                     if (!methodParams[i].HasDefaultValue)
                     {
-                        throw new ArgumentError(Position,
+                        throw new ArgumentError(errorPosition,
                             $"方法 '{Method.Name}' 的参数 '{methodParams[i].Name}' 缺少实参且没有默认值");
                     }
                 }
@@ -544,7 +562,7 @@ public partial class FuncLangValue
             try
             {
                 // 入栈：记录函数调用
-                Old8Exception.PushCallStack(Method?.Name ?? "Unknown", Position);
+                Old8Exception.PushCallStack(Method?.Name ?? "Unknown", errorPosition);
 
                 // 使用委托缓存优化反射调用性能
                 invoke = Method is not null ? MethodInvokerCache.Invoke(Method, obj, finalParams) : null;

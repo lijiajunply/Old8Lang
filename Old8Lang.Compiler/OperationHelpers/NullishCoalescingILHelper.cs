@@ -16,7 +16,9 @@ namespace Old8Lang.AST.Expression.OperationHelpers;
 /// 可空值类型（CLR 互操作得到的 Nullable&lt;T&gt;）先装箱再判空，
 /// 装箱后的无值可空类型是 null 引用，与引用类型走同一判空路径。
 /// 判空只用 ldnull + ceq，不触发语言层的相等重载。
-/// void 没有可承载的值，操作数中出现 void 时直接报编译错误（不能 box void）。
+/// void 是与语言 null 不同的值：IL 里 void 调用结果以 <c>VoidLangValue</c> 哨兵入栈，
+/// 因此按 object 参与判空，<c>void ?? rhs</c> 原样返回 void（与解释器/VM 及
+/// <c>AsyncVoidAwaitTests</c> 的既有契约一致）。
 /// </remarks>
 public static class NullishCoalescingILHelper
 {
@@ -37,10 +39,11 @@ public static class NullishCoalescingILHelper
         var effectiveRightType =
             NullishCoalescingTypeRules.ComputeEffectiveOperandType(right, local, rightType) ?? rightType;
 
-        if (effectiveLeftType == typeof(void) || effectiveRightType == typeof(void))
-        {
-            throw new CompilerException("空值合并 '??' 的操作数不能是 void 表达式", left.Position);
-        }
+        // void 结果在 IL 里以 VoidLangValue 哨兵承载，按 object 走判空路径。
+        if (effectiveLeftType == typeof(void))
+            effectiveLeftType = typeof(object);
+        if (effectiveRightType == typeof(void))
+            effectiveRightType = typeof(object);
 
         // 非可空值类型不能为 null，右侧不可达
         if (effectiveLeftType.IsValueType && Nullable.GetUnderlyingType(effectiveLeftType) is null)
@@ -49,7 +52,8 @@ public static class NullishCoalescingILHelper
             return effectiveLeftType;
         }
 
-        var resultType = NullishCoalescingTypeRules.ComputeResultType(effectiveLeftType, effectiveRightType) ?? effectiveLeftType;
+        var resultType = NullishCoalescingTypeRules.ComputeResultType(
+            effectiveLeftType, effectiveRightType) ?? effectiveLeftType;
 
         // 可空值类型先装箱：无值时装箱结果是 null 引用
         var boxLeft = effectiveLeftType.IsValueType;

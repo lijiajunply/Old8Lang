@@ -1,4 +1,5 @@
 using Old8Lang.AST;
+using Old8Lang.AST.Statement;
 using Old8Lang.Error;
 using Old8Lang.LangParser.ParserHelpers;
 
@@ -148,6 +149,25 @@ public abstract class ParserBase(ParserContext context)
         while (CurrentToken.Type == LangTokenType.Semicolon)
         {
             CurrentIndex++;
+        }
+    }
+
+    /// <summary>
+    /// 在函数级作用域内解析函数/方法/lambda 的函数体。
+    /// 作用域深度用于校验 defer 只能出现在函数级作用域（见 <see cref="ParserContext.FunctionScopeDepth"/>）。
+    /// </summary>
+    /// <param name="parseBody">真正解析函数体的回调</param>
+    /// <returns>函数体块语句</returns>
+    protected BlockStatement ParseFunctionScopeBody(Func<BlockStatement> parseBody)
+    {
+        Context.EnterFunctionScope();
+        try
+        {
+            return parseBody();
+        }
+        finally
+        {
+            Context.ExitFunctionScope();
         }
     }
 

@@ -70,9 +70,10 @@ public static class AnyValueFuncStatic
             isMixin: false
         );
 
-        // 创建AnyLangValue实例
-        var anyValue = new AnyLangValue(
-            classId: new LangId("__JsonObject__"),
+        // 创建AnyLangValue实例。
+        // 用 JsonObjectLangValue：JSON 对象除了按字段访问外，还要像 IL/VM 模式的字典一样
+        // 支持 Count() / Length（合成的类元数据里没有方法，基类会抛 ATTRIBUTE_ERROR）。
+        var anyValue = new JsonObjectLangValue(
             metadata: metadata,
             position: default
         );

@@ -508,10 +508,10 @@ func test() {
     }
 
     /// <summary>
-    /// 测试在函数外使用 defer - 解析应该成功（运行时会报错）
+    /// 测试在函数外使用 defer - defer 是函数级作用域，解析阶段应直接拒绝
     /// </summary>
     [Fact]
-    public void ParseDeferStatement_OutsideFunction_ParsesSuccessfully()
+    public void ParseDeferStatement_OutsideFunction_ThrowsSyntaxError()
     {
         // Arrange
         var code = @"
@@ -520,14 +520,9 @@ defer PrintLine(""outside"")
         var tokens = ParserTestHost.Tokenize(code);
         var parser = new LangParser.LangParser(tokens, code);
 
-        // Act
-        var result = parser.ParseProgram();
-        ParserTestAssertions.AssertParsed(result, code);
-
-        // Assert
-        Assert.NotNull(result);
-        Assert.Equal(1, result.Count);
-        Assert.IsType<DeferStatement>(result[0]);
+        // Act & Assert
+        var error = Assert.ThrowsAny<SyntaxError>(() => parser.ParseProgram());
+        Assert.Contains("defer", error.Message);
     }
 
     #endregion

@@ -78,6 +78,12 @@ public static class StandardLibraryILHelper
     private static Type EmitInvoke(object target, string methodName, Type resultType, Instance call, ILGenerator il,
         LocalManager local)
     {
+        // void 原生方法在语言层的结果是 VoidLangValue（与解释器/VM 一致）。
+        // 不能只 Pop：调用结果被赋值或参与运算时栈上必须有值，否则生成无效 IL。
+        var returnsVoid = ReturnsVoid(target, methodName);
+        if (returnsVoid)
+            resultType = typeof(object);
+
         // 持久化 DLL 模式：避免通过 RuntimeConstantRegistry 嵌入进程内对象 ID，
         // 直接记录静态 CLR 方法的 DeclaringType + Name，脱离编译器进程独立运行。
         if (local.IsPersistedAssemblyMode &&
@@ -89,9 +95,14 @@ public static class StandardLibraryILHelper
             EmitObjectArray(il, local, call.Ids);
             il.Emit(OpCodes.Call, typeof(StandardLibraryILHelper).GetMethod(nameof(InvokeClrStaticMethod))!);
 
-            if (resultType == typeof(void))
+            if (returnsVoid)
+            {
                 il.Emit(OpCodes.Pop);
-            else if (resultType == typeof(double))
+                EmitVoidSentinel(il);
+                return typeof(object);
+            }
+
+            if (resultType == typeof(double))
                 il.Emit(OpCodes.Call, typeof(StandardLibraryILHelper).GetMethod(nameof(ToDoubleResult))!);
             else if (resultType.IsValueType)
                 il.Emit(OpCodes.Unbox_Any, resultType);
@@ -119,10 +130,20 @@ public static class StandardLibraryILHelper
 
         EmitObjectArray(il, local, named.Select(item => item.Value).ToList());
 
+        // 调用点位置：模块桥接抛出的语言错误必须指向源码调用处，而不是 0:0。
+        il.Emit(OpCodes.Ldc_I4, call.Position.Line);
+        il.Emit(OpCodes.Ldc_I4, call.Position.Column);
+        il.Emit(OpCodes.Ldstr, call.Position.FileName ?? "");
+
         il.Emit(OpCodes.Call, typeof(StandardLibraryILHelper).GetMethod(nameof(InvokeTarget))!);
-        if (resultType == typeof(void))
+        if (returnsVoid)
+        {
             il.Emit(OpCodes.Pop);
-        else if (resultType == typeof(double))
+            EmitVoidSentinel(il);
+            return typeof(object);
+        }
+
+        if (resultType == typeof(double))
             il.Emit(OpCodes.Call, typeof(StandardLibraryILHelper).GetMethod(nameof(ToDoubleResult))!);
         else if (resultType.IsValueType)
             il.Emit(OpCodes.Unbox_Any, resultType);
@@ -130,6 +151,21 @@ public static class StandardLibraryILHelper
             il.Emit(OpCodes.Castclass, resultType);
         return resultType;
     }
+
+    /// <summary>void 调用的语言层结果：栈上压入 <see cref="VoidLangValue.Instance"/>。</summary>
+    private static void EmitVoidSentinel(ILGenerator il)
+    {
+        il.Emit(OpCodes.Ldsfld, typeof(VoidLangValue).GetField(nameof(VoidLangValue.Instance))!);
+    }
+
+    /// <summary>该模块方法或导入函数在 CLR 层是否返回 void。</summary>
+    private static bool ReturnsVoid(object target, string methodName) => target switch
+    {
+        UnifiedModule module => module.GetSymbol(methodName) is FuncLangValue { Method: not null } f &&
+                                f.Method.ReturnType == typeof(void),
+        FuncLangValue { Method: not null } f => f.Method.ReturnType == typeof(void),
+        _ => false
+    };
 
     private static void EmitObjectArray(ILGenerator il, LocalManager local, IReadOnlyList<LangExpression> values)
     {
@@ -150,7 +186,10 @@ public static class StandardLibraryILHelper
 
     private static Type NativeReturnType(Type type)
     {
-        if (type == typeof(void) || type == typeof(int) || type == typeof(double) || type == typeof(bool) ||
+        // void 原生方法在语言层返回 VoidLangValue，ILD 的静态结果类型按 object 承载；
+        // 若保留 typeof(void)，赋值语句会声明 void 局部并生成无效 IL。
+        if (type == typeof(void)) return typeof(object);
+        if (type == typeof(int) || type == typeof(double) || type == typeof(bool) ||
             type == typeof(char) || type == typeof(string)) return type;
         if (type == typeof(byte) || type == typeof(short) || type == typeof(sbyte)) return typeof(int);
         // Old8Lang IL 的数值运算以 int / double 为边界；标准库的 long（例如
@@ -367,9 +406,12 @@ public static class StandardLibraryILHelper
     }
 
     /// <summary>调用标准库模块方法或 <c>from</c> 导入的函数；命名实参按形参名绑定。</summary>
+    /// <remarks>位置参数来自 IL 调用点，模块桥接抛出的语言错误据此定位到源码调用处。</remarks>
     public static object? InvokeTarget(object target, string methodName, object?[] args, string[] namedNames,
-        object?[] namedValues)
+        object?[] namedValues, int positionLine = 0, int positionColumn = 0, string? positionFileName = null)
     {
+        var callPosition = new SourcePosition(positionLine, positionColumn,
+            string.IsNullOrEmpty(positionFileName) ? null : positionFileName);
         var manager = new VariateManager();
         var expressions = args.Select(value => (LangExpression)IlValueBridge.Wrap(value)).ToList();
         var named = new List<NamedArgument>();
@@ -378,8 +420,8 @@ public static class StandardLibraryILHelper
 
         var raw = target switch
         {
-            UnifiedModule module => module.Dot(new Instance(new LangId(methodName), expressions, named), manager),
-            FuncLangValue function => function.Run(manager, expressions, named, default),
+            UnifiedModule module => module.Dot(new Instance(new LangId(methodName), expressions, named, callPosition), manager),
+            FuncLangValue function => function.Run(manager, expressions, named, callPosition),
             NativeAnyLangValue nativeClass => InstantiateNativeClass(nativeClass, expressions, manager),
             _ => throw new InvalidOperationException($"不支持的标准库调用目标: {target.GetType().Name}")
         };

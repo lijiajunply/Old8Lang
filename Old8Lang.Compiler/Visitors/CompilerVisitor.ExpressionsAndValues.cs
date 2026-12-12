@@ -342,6 +342,108 @@ public partial class CompilerVisitor
     
     }
 
+    /// <summary>
+    /// 访问后缀自增/自减表达式节点（编译器）
+    /// </summary>
+    /// <remarks>
+    /// 语义：返回变量旧值，并把变量写回为新值。
+    /// 写回不复刻一遍存储逻辑，而是合成 `目标 &lt;- 目标 ± 1` 的赋值语句交给
+    /// <see cref="VisitSetStatement"/>，这样局部变量、形参、字段、闭包捕获槽与全局槽位
+    /// 都走与语句形式 <c>i++</c> 完全相同的路径。
+    /// 数值校验在运行期做：静态已知非数值时直接抛 <c>INVALID_OPERATION_ERROR</c>；
+    /// <c>object</c> 槽位里的装箱值还要在运行期再判一次。
+    /// </remarks>
+    public object? VisitPostfixUpdateExpression(PostfixUpdateExpression node)
+    {
+        var targetType = node.Target.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
+        if (targetType == typeof(void))
+            targetType = typeof(object);
+
+        var isStaticallyNumeric = targetType == typeof(int) || targetType == typeof(double);
+        if (!isStaticallyNumeric && targetType != typeof(object))
+        {
+            // 静态类型已知不是数值：读一遍（保留删除检查等副作用），然后运行期报错。
+            node.Target.Accept(this);
+            EmitNonNumericOperandThrow(node, targetType);
+            EmitDefaultValueOf(ilGenerator, targetType);
+            return null;
+        }
+
+        // 旧值：走与普通读取一致的路径（含窄化、捕获、全局槽位），装箱后暂存
+        node.Target.Accept(this);
+        if (targetType.IsValueType)
+            ilGenerator.Emit(OpCodes.Box, targetType);
+
+        var oldValue = ilGenerator.DeclareLocal(typeof(object));
+        ilGenerator.Emit(OpCodes.Stloc, oldValue);
+
+        // object 槽位里的实际值可能是 bool/string/类实例，运行期再校验一次
+        if (targetType == typeof(object))
+        {
+            ilGenerator.Emit(OpCodes.Ldloc, oldValue);
+            ilGenerator.Emit(OpCodes.Ldc_I4, node.Position.Line);
+            ilGenerator.Emit(OpCodes.Ldc_I4, node.Position.Column);
+            ilGenerator.Emit(OpCodes.Call,
+                typeof(PostfixUpdateRuntime).GetMethod(nameof(PostfixUpdateRuntime.EnsureNumeric))!);
+            ilGenerator.Emit(OpCodes.Pop);
+        }
+
+        // 写回：合成 `目标 <- 目标 ± 1`，复用语句形式 i++ 的赋值路径
+        var store = new SetStatement(
+            new LangId(node.Target.IdName, position: node.Target.Position),
+            new Operation(
+                new LangId(node.Target.IdName, position: node.Target.Position),
+                node.IsIncrement ? LangTokenType.Plus : LangTokenType.Minus,
+                new ScalarLiteralExpression(new LiteralSyntax(LiteralKind.Int, 1, node.Position)),
+                node.Position),
+            node.Position);
+        store.Accept(this);
+
+        // 结果：旧值
+        ilGenerator.Emit(OpCodes.Ldloc, oldValue);
+        if (targetType.IsValueType)
+            ilGenerator.Emit(OpCodes.Unbox_Any, targetType);
+        else if (targetType != typeof(object))
+            ilGenerator.Emit(OpCodes.Castclass, targetType);
+
+        return null;
+    }
+
+    /// <summary>生成「操作数不是数值」的运行时抛错 IL（抛 <c>INVALID_OPERATION_ERROR</c>）。</summary>
+    private void EmitNonNumericOperandThrow(PostfixUpdateExpression node, Type actualType)
+    {
+        ilGenerator.Emit(OpCodes.Ldc_I4, node.Position.Line);
+        ilGenerator.Emit(OpCodes.Ldc_I4, node.Position.Column);
+        ilGenerator.Emit(OpCodes.Ldstr, actualType.Name);
+        ilGenerator.Emit(OpCodes.Call,
+            typeof(PostfixUpdateRuntime).GetMethod(nameof(PostfixUpdateRuntime.ThrowNonNumeric))!);
+        ilGenerator.Emit(OpCodes.Throw);
+    }
+
+    /// <summary>为「必然抛错的表达式」补一个不可达的默认值占位，保持栈平衡。</summary>
+    private static void EmitDefaultValueOf(ILGenerator il, Type type)
+    {
+        if (!type.IsValueType || type == typeof(void))
+            il.Emit(OpCodes.Ldnull);
+        else if (type == typeof(double))
+        {
+            il.Emit(OpCodes.Ldc_R8, 0d);
+        }
+        else
+        {
+            il.Emit(OpCodes.Ldc_I4_0);
+            if (type != typeof(int) && type != typeof(bool) && type != typeof(char))
+            {
+                // 其他值类型（如 long/枚举）用 default(T) 保证类型匹配
+                var local = il.DeclareLocal(type);
+                il.Emit(OpCodes.Stloc, local);
+                il.Emit(OpCodes.Ldloca, local);
+                il.Emit(OpCodes.Initobj, type);
+                il.Emit(OpCodes.Ldloc, local);
+            }
+        }
+    }
+
     public object? VisitSuperExpression(SuperExpression node)
     {
         // 迁移自 SuperExpression.LoadIlValue()
@@ -677,8 +779,10 @@ public partial class CompilerVisitor
         var l = ilGenerator.DeclareLocal(typeof(Dictionary<object, object>));
         ilGenerator.Emit(OpCodes.Stloc, l);
 
-        // 向 Dictionary<object, object> 中添加元素
-        var addMethod = typeof(Dictionary<object, object>).GetMethod("Add")!;
+        // 向 Dictionary<object, object> 中添加元素。
+        // 用索引器赋值而不是 Add：字典字面量的重复键应「最后写入胜出」（与解释器 / VM 一致），
+        // Add 会在重复键上抛 “An item with the same key has already been added”。
+        var setItemMethod = typeof(Dictionary<object, object>).GetProperty("Item")!.GetSetMethod()!;
         foreach (var expr in node.Tuples)
         {
             ilGenerator.Emit(OpCodes.Ldloc, l);
@@ -698,7 +802,7 @@ public partial class CompilerVisitor
                 ilGenerator.Emit(OpCodes.Box, valueType);
             }
 
-            ilGenerator.Emit(OpCodes.Callvirt, addMethod); // 调用 Add 方法
+            ilGenerator.Emit(OpCodes.Callvirt, setItemMethod); // 调用索引器 set_Item
         }
 
         ilGenerator.Emit(OpCodes.Ldloc, l);
@@ -2982,7 +3086,16 @@ public partial class CompilerVisitor
             : operation.Right;
 
         if (operation.Opera == LangTokenType.Dot && StandardLibraryILHelper.TryResolve(operation.Left, right, local, out var library, out var libraryCall))
+        {
+            // 模块桥接的参数错误要指向调用处（接收者表达式），而不是被调原生方法的 0:0。
+            var callPosition = operation.Left is { Position.Line: > 0 } receiverPosition
+                ? receiverPosition.Position
+                : operation.Position;
+            if (callPosition.Line > 0)
+                libraryCall = new Instance(libraryCall.Id, libraryCall.Ids, libraryCall.NamedArgs,
+                    callPosition);
             return StandardLibraryILHelper.EmitCall(library, libraryCall, ilGenerator, local);
+        }
 
         if (operation.Opera == LangTokenType.Dot &&
             StandardLibraryILHelper.TryResolveStaticMember(operation.Left, right, local, out var nativeClass, out var staticMember))

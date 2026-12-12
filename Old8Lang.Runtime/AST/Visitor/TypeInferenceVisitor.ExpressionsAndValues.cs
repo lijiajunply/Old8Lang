@@ -401,6 +401,18 @@ public partial class TypeInferenceVisitor
     
     }
 
+    /// <summary>
+    /// 后缀自增/自减表达式的结果类型：与目标变量的读取类型一致（旧值参与运算）。
+    /// </summary>
+    /// <remarks>
+    /// <c>void</c> 不会有值，按 <c>object</c> 处理；IL 发射对这类目标本身就会抛运行期错误。
+    /// </remarks>
+    public Type? VisitPostfixUpdateExpression(PostfixUpdateExpression node)
+    {
+        var targetType = node.Target.Accept(this);
+        return targetType is null || targetType == typeof(void) ? typeof(object) : targetType;
+    }
+
     public Type? VisitOperation(Operation node)
     {
         // 内部 null 身份判定（异步降级器生成）：结果固定为 bool

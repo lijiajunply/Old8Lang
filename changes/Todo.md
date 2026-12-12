@@ -177,11 +177,12 @@
   - **现象 2**：IL 旧数组解构向已声明定型局部写 object 引用。`a <- 0;\nc <- 1;\n[a, c] <- [5, 6]` 在 `-il` 打印垃圾值（如 `881312`/`881336`），`-f`/`-vm` 输出 `5`/`6`；原因是旧路径 `GetOrCreateLocalVar(name, typeof(object))` 复用已有 int 槽后直接 `stloc` 对象引用。
   - **影响**：仅限无剩余捕获的旧解构；P5 的 `[a, ..tail]` 新路径三模式一致（含 const 守卫与槽位迁移）。
 
-- [ ] **新起一行以 `[` 开头的语句会被解析为上一行的索引访问**
+- [x] **新起一行以 `[` 开头的语句会被解析为上一行的索引访问**
   - **来源**：本方案编写 `[head, ..tail] <- ...` 测试时发现。
   - **现象**：上一行以表达式/赋值结束、下一行以 `[` 开头时，换行不终止表达式，`[` 被当作索引；必须在上一行补 `;` 才能开始新的解构/字面量语句。
   - **影响**：书写自然换行代码时行为反直觉；现有测试用分号规避，未改解析器。
   - **待办**：评估是否在换行 + `[` 后跟解构/字面量特征时优先断句，或至少在 Grammar 文档中明确该歧义与规避写法。
+  - **处置（2026-12-13 批次 16）**：`ParseDotExpr` 的索引分支与 `PrimaryParser` 的 list-init 判定都要求 `[` 与上一 token 同行；换行后的 `[` 结束上一表达式。`p1_newline` 三模式 `5 / 4`，同行 `arr[0]` 不受影响。见 batch16.md §2。
 - [x] 既有类型模式 `case n:int if ...` 的守卫绑定在解释器/VM 会写穿外层同名变量（`-f`/`-vm` 输出 5，`-il` 输出 100）；与 P4 结构模式绑定隔离同类但属既有缺陷，未在本方案修改。探针：`func typeLeak(v) { n <- 100; r <- match v { case n:int if n > 10 -> n; case _ -> n }; return r }; PrintLine(typeLeak(5))`。
   - **处置（2026-12-12）**：解释器 `MatchCaseRuntimeExtensions.MatchType` 的守卫绑定改 `SetLocal`；VM 在守卫与分支体上 `EnterScope`/`LeaveScope`，绑定槽位不再复用外层。`typeGuard(5)` 三模式均为 `100`。回归 `CrossModeValueSemanticsTests.TypeGuardAndCaseBindings_DoNotWriteThroughOuterVariables`。见治理方案 test.md §8.16。
 
@@ -412,10 +413,11 @@ EOF
   - **现象**：IL/VM 返回 `outer:inner`；解释器返回包括 `[RUNTIME_ERROR] ... outer:inner` 与调用栈行的多行文本，并写入 stdout。
   - **待办**：统一嵌套重抛时 `e` 的语言层表示（建议保持被 `throw` 的原值）；`SYN-ERR-001-N1` 暂不打印嵌套重抛的异常内容。
 
-- [ ] **顶层 `defer` 三模式行为不一：解释器/IL 静默忽略，VM 在程序结束前执行**
+- [x] **顶层 `defer` 三模式行为不一：解释器/IL 静默忽略，VM 在程序结束前执行**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P2 `SYN-ERR-003` 负例探针（顶层 `defer { PrintLine("top") }`）。
   - **现象**：解释器与 IL 只输出 `after`；VM 输出 `after` 后追加 `top`；三模式都不报错。目录维度 `outside_function_negative` 期望报错。
   - **待办**：裁决顶层 `defer` 是否应报错并统一三端；当前不纳入负例。
+  - **处置（2026-12-13 批次 16）**：裁决为解析期拒绝；`ParserContext.FunctionScopeDepth` 记录函数/方法/lambda 深度，深度 0 的 `defer` 抛 `SYNTAX_ERROR`，三模式一致。见 batch16.md §2。
 
 - [x] **IL：select 接收分支 `case v from ch` 未绑定接收值（始终得到 0）**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P2 `SYN-ERR-006` 探针（向 `ChannelCreateBounded(1)` 发送 100 后 `select { case v from ch -> ... }`）。
@@ -743,10 +745,11 @@ EOF
   - **待办**：逐个入口明确「接受任意值」还是「抛语言错误」，对齐三种模式后再恢复覆盖。
   - **进展（2026-12-13 批次 15）**：探针（`/tmp/b15/g_*.old8`）三模式已对齐：`char("A")=A`、`GetEnv(42)=null`、`Sleep(1.5)` 一致返回空值、`Len(42)` 三模式均 `INVALID_OPERATION_ERROR`（IL 为编译期同码）、`ToObj(42)` 三模式 `TYPE_ERROR`、`Lock("abc").ToStr()=abc`（IL/VM 现转发内部值实例方法）、`GetType("NoSuch")` 三模式 `INVALID_OPERATION_ERROR`。仍不一致：`Spawn(42)` 在 `-f` 为 `TYPE_ERROR`、VM 静默返回 `Thread#1`（IL 编译期报错）；`Assert(false, "x")` 未复测。本项保持打开，仅剩 Spawn/Assert 两入口。
 
-- [ ] **锁定变量未知成员的错误码因模式而异**
+- [x] **锁定变量未知成员的错误码因模式而异**
   - **来源**：批次 15 Agent A 复核 `Lock("abc")` 成员转发时发现（低优先级）。
   - **现象**：`Lock("abc").NoSuchMember` 解释器报 `ATTRIBUTE_ERROR`，VM 报内部 `MethodNotFoundError`（经反射分派包装），IL 的 `ExceptionWrapper` 对未知成员仍抛 `MissingMemberException`。
   - **待办**：统一为语言级 `ATTRIBUTE_ERROR`。
+  - **处置（2026-12-13 批次 16）**：IL 的 `DotOperatorILHelper` 对 `LockedVariableLangValue` 接收者转发给内部值，未知成员经 `GetLockedVariableProperty` 抛 `AttributeError`；`p11_lockmember` 三模式均 `ATTRIBUTE_ERROR`，已知成员 `.Value`/`.ToStr()` 不变。见 batch16.md §2。
 
 - [x] **静态类方法命名参数的跨模式行为不一致（API-STC）**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 静态类族探针（Assert / Task / Thread / TaskScheduler / TestRunner / Mock）。
@@ -776,6 +779,7 @@ EOF
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 全局函数边界探针。
   - **现象**：`JsonDeserialize("{}")` 解释器返回无 `Count` 方法的 `__JsonObject__`（IL/VM 返回 0）；`ToObj("[]")` 在 VM 序列化为 `null`（解释器/IL 为 `[]`）；空通道 `ChannelTryReceive(ch, 0)` 解释器返回空字符串、IL/VM 返回 null。对应维度的用例已规避这些形态并记录排除原因。
   - **待办**：统一 JSON 对象包装与空值返回契约；空通道非阻塞接收统一返回 null。
+  - **进展（2026-12-13 批次 16）**：`JsonDeserialize("{}")` 已三模式 `Count=0`（新增运行时值 `JsonObjectLangValue`，`ToObj` 产出该类型）。`ToObj("[]")` 在 VM 仍为 `null`、空通道解释器仍返回空字符串两项未动，本项保持打开。
 
 - [x] **OS.Process 空命令的跨模式行为差异**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 OS 模块边界探针。
@@ -822,20 +826,23 @@ EOF
   - **待办**：模块桥接层对缺参调用统一做元数校验并抛语言级 ARGUMENT_ERROR。
   - **处置（2026-12-13 批次 15）**：缺参/强转失败统一走 `HostExceptionBridge`（`InvalidCastException` → `ARGUMENT_ERROR`），限定调用形式 `Module.Method` 三模式一致；探针 `ml=ARGUMENT_ERROR`。裸名 `SplitData()` 仍只在 `-f` 解析（可捕获 `NAME_ERROR`/`METHOD_NOT_FOUND_ERROR`），属导入形态限制非宿主泄漏。回归 `NativeModuleHostExceptionTests.MachineLearning_*` 族。
 
-- [ ] **IL：把 void 模块调用的结果赋给变量生成无效 IL**
+- [x] **IL：把 void 模块调用的结果赋给变量生成无效 IL**
   - **来源**：批次 15 Agent B 复核时发现（与宿主异常修复无关，按硬规则 6 记录）。
   - **现象**：`x <- MachineLearning.InitMlContext(1)` 在 IL 编译期报 `[IL001]`；解释器/VM 得到空值。与既有「void 实例方法/全局函数结果捕获」同类，但发生在模块静态调用路径。
   - **待办**：模块调用发射对 void 返回同样补哨兵或拒绝结果入栈。
+  - **处置（2026-12-13 批次 16）**：`StandardLibraryILHelper` 识别模块/导入函数的 CLR void 返回，弹栈后压入 `VoidLangValue.Instance`，静态结果类型按 object；`p9_voidmod` 三模式 `x=`。见 batch16.md §2。
 
-- [ ] **模块内 `FuncLangValue` 调用的错误位置恒为 `0:0`**
+- [x] **模块内 `FuncLangValue` 调用的错误位置恒为 `0:0`**
   - **来源**：批次 15 Agent B 复核时发现（低优先级）。
   - **现象**：`OS.Process("")` 等模块方法抛语言错误时，三模式错误位置均为 `0:0`，不利于定位。
   - **待办**：模块桥接把调用点位置传入 `FuncLangValue`。
+  - **处置（2026-12-13 批次 16）**：`CallExpression` 携带源码位置；IL `StandardLibraryILHelper.InvokeTarget` 增加调用点参数，VM `CallNative` 传 `position`。`p10b_modpos` 三模式均指向第 2 行（VM 列为 12，其余为 1）。见 batch16.md §2。
 
-- [ ] **后缀自增/自减作为表达式时值语义与语句形式矛盾**
+- [x] **后缀自增/自减作为表达式时值语义与语句形式矛盾**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-OP 运算符探针。
   - **现象**：`i++ * 2`（无括号）三模式均报 SYNTAX_ERROR；`x <- (i++) * 2` 三模式一致返回 `(i+1)*2` 且 `i` 不变（如 i=3 得 8,3；`2 * (i--)` 在 i=5 时得 8,5），自增自减的副作用被丢弃。对应 `SYN-OP-004:precedence_with_mul` 维度按「无稳定意图契约」排除。
   - **待办**：明确后缀表达式语义（应返回旧值并修改变量），统一无括号表达式的语法支持，再恢复该维度。
+  - **处置（2026-12-13 批次 16）**：新增 `PostfixUpdateExpression`，返回旧值并写回；解析优先级高于 `*`（`k++ * 2` 即 `(k++) * 2`）。非变量目标（`true++`/`[1,2]++`）仍回落旧形式报 `INVALID_OPERATION_ERROR`。`p4_postfix` 三模式 `6,4 / 10,4 / 6,4`。见 batch16.md §2。
 
 - [x] **IL：布尔/列表执行 `++` 静默产出数值垃圾**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-OP 运算符探针。
@@ -849,10 +856,11 @@ EOF
   - **待办**：IL 对字典 `+` 抛语言级操作错误。
   - **处置（2026-12-12 批次 13）**：字典静态类型经语言层 `IlDynamicArithmetic.Add` 分派，三模式均 `INVALID_OPERATION_ERROR`（解释器/IL 消息一致，VM 为虚拟机口径）。回归 `IlBatch13OperatorSafetyTests`，见 batch13.md §3。
 
-- [ ] **void 表达式参与空值合并 `??` 的跨模式差异**
+- [x] **void 表达式参与空值合并 `??` 的跨模式差异**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-OP 运算符探针。
   - **现象**：`r <- v() ?? 1`（v 返回 void 并打印）在解释器/VM 继续执行且 `r` 为空串（输出 `after=`），IL 编译期抛 CompilerException「空值合并 '??' 的操作数不能是 void 表达式」。对应 `SYN-OP-006:void_not_null` 维度按「无三模式统一契约」排除。
   - **待办**：统一 void 表达式参与 `??` 的行为（建议三模式一致的语言级错误）。
+  - **处置（2026-12-13 批次 16）**：以既有 Conformance `AsyncVoidAwaitTests`（T13）为准，统一为 **void 透传**：左侧 void 结果非 null，右侧不求值。IL 把 void 有效类型映射为 object（栈上 `VoidLangValue` 哨兵），解释器保持「非 null 直接返回」。`p5_voidqq` 三模式 `v` / `after=`。见 batch16.md §2「裁决修订」。
 
 - [x] **安全成员访问 `?.` 单跳保护的跨模式差异**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-OP 运算符探针。
@@ -865,15 +873,17 @@ EOF
   - **现象**：`42 is double` 在解释器/IL 为 false，VM 为 true；`42 is int`、`"s" is string`、`42 is string` 三模式一致。当前 `SYN-OP-002:is_type_narrowing` 只覆盖三模式一致的 `is` 形态。
   - **处置（2026-12-12）**：VM `IsType` 对 `double` 要求运行期值确实是 Double，整数不再按可加宽匹配；赋值/形参的 int→double 放宽仍保留。`42 is double` 为 false、`42 is int` 为 true，三模式一致。回归 `CrossModeValueSemanticsTests.NumericOperatorContracts_MatchAcrossAllThreeModes`。见治理方案 test.md §8.15。
 
-- [ ] **管道运算符把下一行表达式当作目标的跨模式差异**
+- [x] **管道运算符把下一行表达式当作目标的跨模式差异**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-OP 运算符探针。
   - **现象**：`r <- 5 |>` 后换行接 `PrintLine("x")` 时，解释器/VM 将下一行作为管道目标执行（输出 `5x`），IL 编译失败（IL001 无效的 IL 代码）；`5 |> 3` 三模式一致在 Parse 阶段报 SYNTAX_ERROR（已覆盖）。
   - **待办**：让行尾悬空 `|>` 三模式一致报语法错误，禁止跨行吞掉下一条语句。
+  - **处置（2026-12-13 批次 16）**：`ExpressionParser` 在 `|>` 后检查右侧 token 行号，跨行即抛 `SYNTAX_ERROR`；`p2_pipe` 三模式解析期报错。行首 `|>` 继续上一行的写法仍可用。见 batch16.md §2。
 
-- [ ] **字典重复键的跨模式差异**
+- [x] **字典重复键的跨模式差异**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-COL 集合语法族探针。
   - **现象**：`{"a": 1, "a": 2}` 在解释器正常执行且 Count 为 2（首次值生效、第二次被忽略但占位），IL 抛 RUNTIME_ERROR（重复键），VM 后者覆盖（Count 为 1，取值为 2）。对应 `SYN-COL-001:duplicate_dict_key` 维度按「无三模式统一契约」排除。
   - **待办**：确定重复键语义（报错或固定覆盖方向）并三模式统一。
+  - **处置（2026-12-13 批次 16）**：定为「最后写入胜出」：解释器原地覆盖、IL 字典字面量改用索引器 `set_Item`（不再 `Add`）。`p6_dupdict` 三模式 `1:2`，Count=1。见 batch16.md §2。
 
 - [ ] **集合解构失败非原子且 IL 无法在 try/catch 中捕获**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-COL 集合语法族探针。
@@ -897,10 +907,11 @@ EOF
   - **待办**：三模式一致报语言级错误。
   - **处置**：与上方 `SYN-CTL-007` P2 条目同一问题，已前移到解析期统一抛 `SYNTAX_ERROR`。
 
-- [ ] **顶层 defer 的跨模式差异**
+- [x] **顶层 defer 的跨模式差异**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-ERR 异常与异步语法族探针。
   - **现象**：函数外 `defer PrintLine("d")` 在解释器/IL 静默忽略（只输出 body），VM 在程序结束时执行（输出 body 后追加 d）；均不报错。对应 `SYN-ERR-003:outside_function_negative` 维度按「无统一负例契约」排除。
   - **待办**：明确函数外 defer 语义（建议三模式一致报语法/语义错误）。
+  - **处置（2026-12-13 批次 16）**：`ParserContext.FunctionScopeDepth` 记录函数/方法/lambda 函数体深度，`defer` 在深度 0 解析期报 `SYNTAX_ERROR`；`p3_defer` 三模式一致。见 batch16.md §2。
 
 - [ ] **async for 提前 break 时生成器 finally 清理的跨模式差异**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-ERR 异常与异步语法族探针。
@@ -1010,10 +1021,11 @@ EOF
   - **现象**：`import "./modhelper.old8"` 后直接 PrintLine(helpValue)：解释器/IL 输出模块内全局变量值 21，VM 报 NAME_ERROR「名称 'helpValue' 未定义」。语法文档未规定导入模块的全局变量是否进入当前作用域。对应 `SYN-MOD-001:scope_isolation` 维度按「无统一作用域契约」排除。
   - **待办**：明确 import 的名称可见性（建议只导出显式 import 的名称），三模式一致。
 
-- [ ] **IL：任一函数内的 `const` 声明会让其他函数的同名局部被判「未声明」**
+- [x] **IL：任一函数内的 `const` 声明会让其他函数的同名局部被判「未声明」**
   - **来源**：批次 15 复核解构探针时发现（与解构改动无关，按硬规则 6 记录）。
   - **现象**：`func first() { a <- 1; PrintLine(a.ToStr()) }` + `func other() { a : const <- 1 }` 在 `-il` 编译期报「变量 'a' 未声明」，指向 `first`；`-f`/`-vm` 正常（`first=1`/`other=1`）。只保留一个函数时正常。
   - **待办**：IL 的只读名字登记按作用域隔离，不能跨函数泄漏。
+  - **处置（2026-12-13 批次 16）**：`DeletionAnalysis` 的全局只读名登记改为 `LocalManager.ReadonlyNames`/`InheritedReadonlyNames` 按函数实例隔离（捕获时继承、遮蔽时过滤）；VM 捕获栈同步快照。`p8_constleak` 三模式 `first=1`，`gconst/lconst/tconst/closure_const` 三模式一致。见 batch16.md §2。
 
 - [x] **IL 重复 import 不幂等**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-MOD 模块与类型语法族探针。
@@ -1700,3 +1712,15 @@ EOF
   - **来源**：核查泛型约束错误能否被语言层捕获（T044）时的顺带观察。
   - **现象**：`try { ... } catch (e) { PrintLine(e.Message) }`：IL 抛出的是结构化异常，但 `catch` 绑定的包装对象没有可读的 `Message` 成员；解释器绑定 `ErrorLangValue` 且 `PrintLine(e)` 不输出 `ToString()` 文本；VM 绑定错误对象可读消息。错误码本身一致。
   - **待办**：裁决 `catch` 绑定值的语言层契约（成员、`ToString`、类型名）并三端对齐。
+
+## 批次 16 探针顺带发现（2026-12-13）
+
+- [ ] **锁定变量未知成员的报错类型名与位置因模式而异**
+  - **来源**：批次 16 `p9c.old8`（`Lock("abc").NoSuchMember`）复核。
+  - **现象**：错误码已统一为 `ATTRIBUTE_ERROR`，但类型名不同——解释器说 `StringLangValue`，IL/VM 说 `LockedVariable`；IL 位置仍为 `0:0`，解释器 `1:11`、VM `2:6`。
+  - **待办**：统一消息里的接收者类型名口径（内部值还是包装器）并补齐 IL 位置。
+
+- [ ] **原生转换失败的消息形态因模式而异**
+  - **来源**：批次 16 `p10d_type.old8`（模块桥接传入无法转换的字符串）复核。
+  - **现象**：IL 抛 `[CAST_ERROR] The input string 'abc' was not in a correct format.`；解释器与 VM 只输出宿主消息 `The input string 'abc' was not in a correct format.`，没有语言错误码前缀。
+  - **待办**：统一走 `HostExceptionBridge`/语言错误包装，三模式均带 `CAST_ERROR`（或对齐后的错误码）。

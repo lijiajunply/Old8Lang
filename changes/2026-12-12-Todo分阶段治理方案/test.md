@@ -1276,3 +1276,51 @@ python3 tests/Tools/run_tests.py --profile default --configuration Release --gat
 遗留（已记 Todo，不在本批修）：IL 后续函数 `const a` 污染先前同名局部（d10/d11 复现）；
 VM `Spawn(42)` 静默返回线程、`Assert` 实参契约；行首 `[a,b] <- …` 被解析为索引访问；
 IL void 模块调用报 IL001；模块 `FuncLangValue` 错误位置 0:0；锁定变量未知成员错误码未统一。
+
+### 8.39 第十六批：解析断句、运算符表达式、集合契约与 IL/VM 作用域（2026-12-13）
+
+四个代理在旧 HEAD `7a31a185` 的 worktree 上并行开发，补丁挑拣回主线 `acfbcc06` 后复验；
+冲突处理与裁决见 `batch16.md` §2。
+
+三模式探针（主仓 Release 二进制，`/tmp/b16/`）：
+
+```text
+p1_newline      5 / 4
+p2_pipe         SYNTAX_ERROR（解析期，三模式一致）
+p3_defer        SYNTAX_ERROR（顶层，三模式一致）
+p4_postfix      6,4 / 10,4 / 6,4
+p5_voidqq       v / after=
+p6_dupdict      1:2（Count=1）
+p7b_json        json=0 / ncount=2
+p8_constleak    first=1
+p9_voidmod      x=
+p10b_modpos     未捕获 ARGUMENT_ERROR，调用点第 2 行（VM 列 12）
+p11_lockmember  ATTRIBUTE_ERROR
+gconst / lconst / tconst / closure_const / p9_locked / p9b / p9b_assert 三模式一致
+```
+
+合并期回归：五参 `Run` 绕过 `IlDelegateFuncLangValue` 的三参重写，导致高阶函数调用
+在 IL 得到 void（`SYN-FN-001-N5` 失败）。修复为 `Method is null` 时保留三参虚分派后，
+最小复现 `/tmp/fncall.old8` IL 恢复 `30 / 5`。
+
+测试：
+
+```text
+dotnet test tests/Old8Lang.Tests.Parser -c Release        -> 955 passed / 0 failed
+dotnet test tests/Old8Lang.Tests.Backends -c Release      -> 1902 passed / 2 skipped / 0 failed
+dotnet test tests/Old8Lang.Tests.Conformance -c Release   -> 995 passed / 0 failed
+O8_CONFORMANCE_STRICT=1 dotnet test tests/Old8Lang.Tests.Conformance -c Release
+  -> 991 passed / 4 failed：TASK002-N1/TASK004-N1/THREAD001-N1/VECTOR-STATIC-N1，
+     均为 known-defects.json 已登记项，无 UNEXPECTED_PASS
+python3 tests/Tools/update_scenario_catalog.py            -> uncoveredScenarios=0
+```
+
+遗留（已记 Todo）：
+- 锁定变量未知成员的类型名口径与 IL 位置仍不一致（错误码已统一）。
+- 原生转换失败的消息形态：IL 带 `CAST_ERROR`，解释器/VM 仍是裸宿主消息。
+
+PR 门禁（`python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr`，
+run `20261212T173804Z-9b73dff2`，结果见 `tests/artifacts/20261212T173804Z-9b73dff2/summary.json`）：
+Parser 955、Conformance 995、Runtime 102、Backends 1902（2 skipped）、Libraries 109、
+LanguageServer 556、Integration 148，`failures`/`knownFailures`/`knownDefectRecovered`/`infrastructureErrors` 均为空，进程退出码 0。
+（`Runtime` 条目 `exitCode: 1` 但 `failed: 0`，与批次 15 门禁记录形态一致，未影响 gate 判定。）

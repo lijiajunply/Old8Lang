@@ -75,7 +75,7 @@ public partial class PrimaryParser(
                 if (CurrentToken.Type == LangTokenType.LeftBrace)
                 {
                     // 块语句：async () -> { ... }
-                    block = statementParserFactory().ParseBlock();
+                    block = ParseFunctionScopeBody(() => statementParserFactory().ParseBlock());
                 }
                 else
                 {
@@ -127,7 +127,7 @@ public partial class PrimaryParser(
                     if (CurrentToken.Type == LangTokenType.LeftBrace)
                     {
                         // 块语句：async (params) -> { ... }
-                        block = statementParserFactory().ParseBlock();
+                        block = ParseFunctionScopeBody(() => statementParserFactory().ParseBlock());
                     }
                     else
                     {
@@ -252,7 +252,8 @@ public partial class PrimaryParser(
             LangTokenType.Import)
         {
             // 检查是否是列表初始化：list[...]
-            if (Peek().Type == LangTokenType.LeftBracket)
+            // 换行开头的 '[' 属于新语句（数组字面量/数组解构），不能接在前一个标识符上做索引
+            if (Peek().Type == LangTokenType.LeftBracket && Peek().Line == CurrentToken.Line)
             {
                 return ParseListInitOrSlice();
             }
@@ -304,7 +305,8 @@ public partial class PrimaryParser(
             LangTokenType.LeftParen => ParseLambdaOrTuple(),
             LangTokenType.LeftBrace => ParseListOrDictionary(),
             LangTokenType.Dollar => ParseStringTemplate(), // 处理字符串模板：$"string", ${expression}, $($"string")
-            LangTokenType.Identifier when Peek().Type == LangTokenType.LeftBracket => ParseListInitOrSlice(),
+            LangTokenType.Identifier when Peek().Type == LangTokenType.LeftBracket &&
+                                           Peek().Line == CurrentToken.Line => ParseListInitOrSlice(),
             LangTokenType.Identifier when Peek().Type == LangTokenType.LessThan && IsLikelyGenericInstantiation() =>
                 ParseGenericInstantiation(),
             LangTokenType.Identifier when Peek().Type == LangTokenType.LeftParen => ParseInstantiate(),

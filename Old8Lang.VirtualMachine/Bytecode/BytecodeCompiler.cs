@@ -110,9 +110,6 @@ public class BytecodeCompiler : IBytecodeCompiler
     public bool MayBeDeleted(string name) =>
         Deletion.DeletedNames.Count > 0 && Deletion.DeletedNames.Contains(name);
 
-    /// <summary>指定名称是否声明为只读（const）。</summary>
-    public bool IsReadonlyName(string name) => Deletion.ReadonlyNames.Contains(name);
-
     private readonly HashSet<string> _importedNames = new(StringComparer.Ordinal);
 
     /// <summary>登记模块导入引入的符号名（含别名），这些名字不能删除。</summary>
@@ -589,6 +586,8 @@ public class BytecodeCompiler : IBytecodeCompiler
         // 捕获变量的声明注解从外层作用域快照进来（必须在压入隔离作用域前读取）
         _capturedVarAnnotationStack.Push(_currentCapturedVarAnnotations);
         _currentCapturedVarAnnotations = SnapshotCapturedVarAnnotations(capturedVars);
+        _capturedReadonlyStack.Push(_currentCapturedReadonlyNames);
+        _currentCapturedReadonlyNames = SnapshotCapturedReadonlyNames(capturedVars);
         // 函数有独立的作用域和局部变量索引空间，不继承父作用域
         _scopes.Push(new Scope(null));
 
@@ -618,6 +617,7 @@ public class BytecodeCompiler : IBytecodeCompiler
 
         LeaveScope();
         _currentCapturedVarAnnotations = _capturedVarAnnotationStack.Pop();
+        _currentCapturedReadonlyNames = _capturedReadonlyStack.Pop();
         _nestedFunctionScopes.Pop();
         _currentFunction = oldFunc;
 
@@ -651,6 +651,8 @@ public class BytecodeCompiler : IBytecodeCompiler
         // 捕获变量的声明注解从外层作用域快照进来（必须在压入隔离作用域前读取）
         _capturedVarAnnotationStack.Push(_currentCapturedVarAnnotations);
         _currentCapturedVarAnnotations = SnapshotCapturedVarAnnotations(capturedVars);
+        _capturedReadonlyStack.Push(_currentCapturedReadonlyNames);
+        _currentCapturedReadonlyNames = SnapshotCapturedReadonlyNames(capturedVars);
         // 函数有独立的作用域和局部变量索引空间，不继承父作用域
         _scopes.Push(new Scope(null));
 
@@ -674,6 +676,7 @@ public class BytecodeCompiler : IBytecodeCompiler
 
         LeaveScope();
         _currentCapturedVarAnnotations = _capturedVarAnnotationStack.Pop();
+        _currentCapturedReadonlyNames = _capturedReadonlyStack.Pop();
         _nestedFunctionScopes.Pop();
         _currentFunction = oldFunc;
 
@@ -710,6 +713,8 @@ public class BytecodeCompiler : IBytecodeCompiler
         _nestedFunctionScopes.Push(new Dictionary<string, int>(StringComparer.Ordinal));
         _capturedVarAnnotationStack.Push(_currentCapturedVarAnnotations);
         _currentCapturedVarAnnotations = SnapshotCapturedVarAnnotations(null);
+        _capturedReadonlyStack.Push(_currentCapturedReadonlyNames);
+        _currentCapturedReadonlyNames = SnapshotCapturedReadonlyNames(null);
         // 生成器函数有独立的局部槽位空间；EnterScope 建的子作用域与外层共用槽位分配器，
         // 会让同作用域内后声明的生成器形参从非 0 槽位开始，而运行期仍按 Arguments[i] -> Locals[i] 绑定。
         _scopes.Push(new Scope(null));
@@ -729,6 +734,7 @@ public class BytecodeCompiler : IBytecodeCompiler
 
         LeaveScope();
         _currentCapturedVarAnnotations = _capturedVarAnnotationStack.Pop();
+        _currentCapturedReadonlyNames = _capturedReadonlyStack.Pop();
         _nestedFunctionScopes.Pop();
         _currentFunction = oldFunc;
 
@@ -928,6 +934,9 @@ public class BytecodeCompiler : IBytecodeCompiler
     /// <summary>全局绑定被 lock() 锁定的名字（T10）：全局槽位跨函数共享，标记随编译单元存活。</summary>
     private readonly HashSet<string> _lockedGlobals = new(StringComparer.Ordinal);
 
+    /// <summary>顶层（全局槽位）声明为 const 的绑定名；函数体写同名全局槽位时据此拒绝。</summary>
+    private readonly HashSet<string> _readonlyGlobals = new(StringComparer.Ordinal);
+
     /// <summary>在当前最近绑定所在作用域登记锁定标记（T10）。</summary>
     public void MarkLockedVariable(string name)
     {
@@ -947,6 +956,47 @@ public class BytecodeCompiler : IBytecodeCompiler
         return _scopes.Peek().TryGetBindingScope(name, out var bindingScope)
             ? bindingScope.IsLockedHere(name)
             : _lockedGlobals.Contains(name);
+    }
+
+    /// <summary>
+    /// 在最近绑定所在作用域登记 `const` 只读标记。
+    /// </summary>
+    /// <remarks>
+    /// `const` 跟着绑定走：函数里的声明登记在该函数自己的作用域，随作用域退出一起消失；
+    /// 只有写到全局槽位的声明才登记到编译单元级集合，供其它函数拒绝写同名全局绑定。
+    /// </remarks>
+    public void MarkReadonly(string name)
+    {
+        if (_scopes.Peek().TryGetBindingScope(name, out var bindingScope))
+        {
+            bindingScope.MarkReadonlyHere(name);
+            return;
+        }
+
+        if (IsGlobalVariable(name))
+        {
+            _readonlyGlobals.Add(name);
+        }
+    }
+
+    /// <summary>最近绑定是否为 `const` 只读绑定；同名局部遮蔽全局时只看局部标记。</summary>
+    public bool IsReadonlyName(string name)
+    {
+        if (_scopes.Peek().TryGetBindingScope(name, out var bindingScope))
+        {
+            return bindingScope.IsReadonlyHere(name);
+        }
+
+        // 闭包捕获来的外层 const：捕获集合按名快照，写回外层绑定时拒绝。
+        if (_currentCapturedReadonlyNames.Contains(name))
+        {
+            return true;
+        }
+
+        // 函数体先于顶层语句编译：顶层 const 的只读标记由预分析（仅函数/类体之外）
+        // 提前可见，与顶层 lock 标记的处理一致，避免顺序登记漏掉函数体里的写入。
+        return IsGlobalVariable(name) &&
+               (_readonlyGlobals.Contains(name) || Deletion.ReadonlyNames.Contains(name));
     }
 
     public int GetLocalIndex(string name)
@@ -970,6 +1020,35 @@ public class BytecodeCompiler : IBytecodeCompiler
 
     /// <summary>嵌套编译闭包时保存外层函数的捕获注解表。</summary>
     private readonly Stack<Dictionary<string, string>> _capturedVarAnnotationStack = new();
+
+    /// <summary>当前函数捕获到的外层 `const` 绑定名（写回时按只读拒绝）。</summary>
+    private HashSet<string> _currentCapturedReadonlyNames = new(StringComparer.Ordinal);
+
+    /// <summary>嵌套编译闭包时保存外层函数的捕获只读集合。</summary>
+    private readonly Stack<HashSet<string>> _capturedReadonlyStack = new();
+
+    /// <summary>
+    /// 从调用方作用域快照捕获变量的只读标记：外层声明为 `const` 的捕获绑定
+    /// 在闭包里同样不可写（与解释器的作用域判定一致）。
+    /// </summary>
+    private HashSet<string> SnapshotCapturedReadonlyNames(List<string>? capturedVars)
+    {
+        var names = new HashSet<string>(StringComparer.Ordinal);
+        if (capturedVars is null)
+        {
+            return names;
+        }
+
+        foreach (var name in capturedVars)
+        {
+            if (IsReadonlyName(name))
+            {
+                names.Add(name);
+            }
+        }
+
+        return names;
+    }
 
     /// <summary>
     /// 查询当前函数捕获变量的声明注解；没有注解时返回空串。
@@ -1644,6 +1723,7 @@ public class BytecodeCompiler : IBytecodeCompiler
         private readonly Dictionary<string, int> _locals = new();
         private readonly Dictionary<string, string> _localTypes = new();
         private readonly HashSet<string> _lockedNames = new(StringComparer.Ordinal);
+        private readonly HashSet<string> _readonlyNames = new(StringComparer.Ordinal);
         private readonly LocalSlotAllocator _allocator;
         private readonly Scope? _parent;
 
@@ -1673,6 +1753,12 @@ public class BytecodeCompiler : IBytecodeCompiler
 
         /// <summary>本作用域是否带该名字的锁定标记。（T10）</summary>
         public bool IsLockedHere(string name) => _lockedNames.Contains(name);
+
+        /// <summary>在本作用域登记 `const` 只读标记（随作用域退出一起消失）。</summary>
+        public void MarkReadonlyHere(string name) => _readonlyNames.Add(name);
+
+        /// <summary>本作用域是否把该绑定声明为 `const`。</summary>
+        public bool IsReadonlyHere(string name) => _readonlyNames.Contains(name);
 
         public int DeclareLocal(string name, string type = "")
         {

@@ -4,8 +4,8 @@
     "syntaxCatalog": "syntax-catalog.json",
     "apiCatalog": "api-catalog.json",
     "inventory": "TestResults/conformance-inventory.json",
-    "inventoryRunId": "20261212T164752Z-85ac4702",
-    "catalogVersion": "271fbb6a1a477f1a"
+    "inventoryRunId": "20261212T173723Z-16b1e5c1",
+    "catalogVersion": "1de4d30f5345f68e"
   },
   "summary": {
     "entries": 848,

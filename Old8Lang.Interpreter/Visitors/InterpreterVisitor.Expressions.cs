@@ -1,12 +1,14 @@
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Expression.Intermediates;
+using Old8Lang.AST.Expression.ModuleObjects;
 using Old8Lang.Error;
 using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.AST.Expression.Generators;
 using Old8Lang.AST.Expression.StaticValues;
 using Old8Lang.Execution;
 using Old8Lang.LangParser;
+using Old8Lang.TypeSystem;
 
 namespace Old8Lang.AST.Visitor;
 
@@ -46,6 +48,17 @@ public partial class InterpreterVisitor
         }
 
         throw new NameError(node.Position, node.IdName);
+    }
+
+    /// <summary>
+    /// 访问后缀自增/自减表达式节点：返回变量的旧值，并把变量写回为新值。
+    /// </summary>
+    public LangValueType VisitPostfixUpdateExpression(PostfixUpdateExpression node)
+    {
+        var current = VisitLangId(node.Target);
+        var next = PostfixUpdateRules.ComputeNext(current, node.IsIncrement, node.Position);
+        manager.Set(node.Target, next);
+        return current;
     }
 
     /// <summary>
@@ -151,6 +164,20 @@ public partial class InterpreterVisitor
                 {
                     return any.Dot(dotRight, manager);
                 }
+            }
+            else if (dotLeftResult is UnifiedModule module)
+            {
+                // 模块桥接的调用点位置取接收者表达式位置（OS.Process() → OS 处），
+                // 原生函数值自身没有位置，不能把参数错误报成 0:0。
+                if (dotRight is Instance moduleCall)
+                {
+                    var callPosition = node.Left is { Position.Line: > 0 } leftPosition
+                        ? leftPosition.Position
+                        : node.Position;
+                    dotRight = new Instance(moduleCall.Id, moduleCall.Ids, moduleCall.NamedArgs, callPosition);
+                }
+
+                return module.Dot(dotRight!, manager);
             }
             else if (dotLeftResult is ListLangValue list)
             {
@@ -404,12 +431,14 @@ public partial class InterpreterVisitor
         // Set方法已经被修复，只在当前作用域中设置变量，不会修改外部变量
         var leftResult = node.Left.Accept(this);
 
-        // 空值合并：左侧只求值一次，仅当左侧是语言 null 时才求值右侧
+        // 空值合并：左侧只求值一次，仅当左侧是语言 null 时才求值右侧。
+        // void 是与 null 不同的语言值（见 AsyncVoidAwaitTests），`void ?? rhs` 原样返回 void。
         if (node.Opera == LangTokenType.NullishCoalescing)
         {
             if (leftResult is NullLangValue or null)
             {
-                return node.Right?.Accept(new InterpreterVisitor(manager)) ?? new NullLangValue(node.Position);
+                var coalescedResult = node.Right?.Accept(new InterpreterVisitor(manager)) ?? new NullLangValue(node.Position);
+                return coalescedResult;
             }
 
             return leftResult;

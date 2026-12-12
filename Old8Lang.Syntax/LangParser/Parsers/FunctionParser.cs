@@ -121,7 +121,7 @@ public class FunctionParser(
             var savedLoopDepth = Context.EnterFunctionBody();
             try
             {
-                block = stmtParser.ParseBlock();
+                block = ParseFunctionScopeBody(() => stmtParser.ParseBlock());
             }
             finally
             {
@@ -234,7 +234,7 @@ public class FunctionParser(
         BlockStatement block;
         try
         {
-            block = stmtParser.ParseBlock();
+            block = ParseFunctionScopeBody(() => stmtParser.ParseBlock());
         }
         finally
         {

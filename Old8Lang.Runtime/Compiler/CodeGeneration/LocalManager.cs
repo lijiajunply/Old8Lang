@@ -158,8 +158,54 @@ public class LocalManager
     /// <summary>指定名称是否在当前编译单元里被 lock() 登记为锁定绑定（T10）。</summary>
     public bool IsLockedName(string name) => LockedNames.Contains(name);
 
-    /// <summary>指定名称是否声明为只读（const）。</summary>
-    public bool IsReadonlyName(string name) => DeletionScope.ReadonlyNames.Contains(name);
+    /// <summary>
+    /// 当前函数（本 <see cref="LocalManager"/> 实例）里声明为 `const` 的局部/形参名。
+    /// </summary>
+    /// <remarks>
+    /// `const` 是绑定级标记：函数体内的 `const` 只作用于本函数，不能泄漏到同名函数局部变量。
+    /// 声明点在编译到 <c>SetStatement</c> 时登记，之后的同函数写入据此拒绝。
+    /// </remarks>
+    public readonly HashSet<string> ReadonlyNames = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// 外层函数里声明为 `const`、并被本闭包捕获的绑定名。
+    /// </summary>
+    /// <remarks>
+    /// 与 <see cref="InheritedLocalVarAnnotations"/> 同口径：只有真正被捕获的同名绑定
+    /// 才继承只读标记，内层同名形参/局部变量照常可写。
+    /// </remarks>
+    public readonly HashSet<string> InheritedReadonlyNames = new(StringComparer.Ordinal);
+
+    /// <summary>把当前函数的一次 `const` 声明登记为只读绑定。</summary>
+    public void MarkReadonlyName(string name) => ReadonlyNames.Add(name);
+
+    /// <summary>
+    /// 指定名称在当前函数上下文里是否声明为只读（const）。
+    /// </summary>
+    /// <remarks>
+    /// 三个来源按「最近绑定」判定：
+    /// 1. 本函数声明的 `const`；
+    /// 2. 被本闭包捕获的外层 `const`；
+    /// 3. 顶层（全局槽位）`const`——仅当本作用域没有同名局部/形参/捕获（否则是遮蔽）。
+    /// </remarks>
+    public bool IsReadonlyName(string name)
+    {
+        if (ReadonlyNames.Contains(name))
+        {
+            return true;
+        }
+
+        if (InheritedReadonlyNames.Contains(name) &&
+            (CapturedLocals.ContainsKey(name) || SharedCapturedLocals.ContainsKey(name)))
+        {
+            return true;
+        }
+
+        return !HasLocalBinding(name) &&
+               Globals is { } globals &&
+               globals.IsGlobal(name) &&
+               DeletionScope.ReadonlyNames.Contains(name);
+    }
 
     /// <summary>
     /// 当前编译单元里调用过 <c>lock(name)</c> 的绑定名（T10）。
@@ -1143,6 +1189,17 @@ public class LocalManager
         {
             InheritedLocalVarAnnotations.TryAdd(name, annotation);
         }
+
+        // 外层 const 随捕获进入内层函数：闭包写回外层 const 仍需拒绝（同名遮蔽由查询侧过滤）。
+        foreach (var name in parent.ReadonlyNames)
+        {
+            InheritedReadonlyNames.Add(name);
+        }
+
+        foreach (var name in parent.InheritedReadonlyNames)
+        {
+            InheritedReadonlyNames.Add(name);
+        }
     }
 
     /// <summary>
@@ -1205,6 +1262,16 @@ public class LocalManager
         foreach (var (name, annotation) in InheritedLocalVarAnnotations)
         {
             cloned.InheritedLocalVarAnnotations[name] = annotation;
+        }
+
+        foreach (var name in ReadonlyNames)
+        {
+            cloned.ReadonlyNames.Add(name);
+        }
+
+        foreach (var name in InheritedReadonlyNames)
+        {
+            cloned.InheritedReadonlyNames.Add(name);
         }
 
         foreach (var (name, flag) in AnnotationClearedFlags)

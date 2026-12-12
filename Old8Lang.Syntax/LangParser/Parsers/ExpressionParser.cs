@@ -40,6 +40,18 @@ public class ExpressionParser(ParserContext context, PrimaryParser primaryParser
             var operatorToken = CurrentToken;
             var position = CreateSourcePosition(operatorToken);
             Expect(LangTokenType.Pipeline);
+
+            // 管道右侧目标必须与 '|>' 在同一行；换行后的下一行是新语句，不能作为管道目标
+            if (CurrentToken.Line > operatorToken.Line)
+            {
+                throw CreateSyntaxError(
+                    new SourcePosition(operatorToken.Line, operatorToken.Column, Context.FileName,
+                        operatorToken.Value),
+                    operatorToken.Value,
+                    "语法错误：管道运算符 '|>' 的右侧目标必须与 '|>' 在同一行。" +
+                    "建议：把目标写到 '|>' 同一行，例如 x |> F 或 x |> obj.method(args)。");
+            }
+
             var right = ParsePipelineOperand();
             ValidatePipelineOperand(right);
             expr = new PipelineExpression(expr, right, position);
@@ -240,21 +252,7 @@ public class ExpressionParser(ParserContext context, PrimaryParser primaryParser
             left = new Operation(left, operatorToken.Type, right, position);
         }
 
-        // 处理后置自增自减
-        if (CurrentToken.Type == LangTokenType.PlusPlus)
-        {
-            var operatorToken = CurrentToken;
-            var position = CreateSourcePosition(operatorToken);
-            Expect(LangTokenType.PlusPlus);
-            left = new Operation(left, LangTokenType.Plus, new ScalarLiteralExpression(new LiteralSyntax(LiteralKind.Int, 1, position)), position);
-        }
-        else if (CurrentToken.Type == LangTokenType.MinusMinus)
-        {
-            var operatorToken = CurrentToken;
-            var position = CreateSourcePosition(operatorToken);
-            Expect(LangTokenType.MinusMinus);
-            left = new Operation(left, LangTokenType.Minus, new ScalarLiteralExpression(new LiteralSyntax(LiteralKind.Int, 1, position)), position);
-        }
+        // 后置自增自减在 ParsePower 中处理（优先级高于乘除），此处不再重复处理
 
         // 处理 as 操作符
         while (CurrentToken.Type == LangTokenType.As)
@@ -293,6 +291,9 @@ public class ExpressionParser(ParserContext context, PrimaryParser primaryParser
             // 处理点运算符（最高优先级）
             left = ParseDotExpr(left);
 
+            // 处理后置自增自减：优先级高于乘除与幂，`k++ * 2` 解析为 `(k++) * 2`
+            left = ParsePostfixUpdate(left);
+
             // 处理右结合的幂运算
             if (CurrentToken.Type == LangTokenType.Caret)
             {
@@ -309,6 +310,30 @@ public class ExpressionParser(ParserContext context, PrimaryParser primaryParser
         {
             Context.ExitRecursion();
         }
+    }
+
+    // postfixUpdate = primary ("++" | "--")* ;
+    // 后缀自增自减绑定最紧（只弱于点运算），`k++ * 2` 归约为 `(k++) * 2`。
+    public LangExpression ParsePostfixUpdate(LangExpression left)
+    {
+        while (CurrentToken.Type is LangTokenType.PlusPlus or LangTokenType.MinusMinus)
+        {
+            var operatorToken = CurrentToken;
+            var position = CreateSourcePosition(operatorToken);
+            Expect(operatorToken.Type);
+
+            // 变量走新的读写回语义；非变量（如 `true++`、`[1,2]++`）沿用旧形式，
+            // 由运行时按加法/减法报 INVALID_OPERATION，保持既有错误契约。
+            left = left is LangId id
+                ? new PostfixUpdateExpression(id, operatorToken.Type == LangTokenType.PlusPlus, position)
+                : new Operation(
+                    left,
+                    operatorToken.Type == LangTokenType.PlusPlus ? LangTokenType.Plus : LangTokenType.Minus,
+                    new ScalarLiteralExpression(new LiteralSyntax(LiteralKind.Int, 1, position)),
+                    position);
+        }
+
+        return left;
     }
 
 // dotExpr = expression ( ("." | "?.") expression )* ;
@@ -347,6 +372,10 @@ public class ExpressionParser(ParserContext context, PrimaryParser primaryParser
             }
             else if (CurrentToken.Type == LangTokenType.LeftBracket)
             {
+                // 换行开头的 '[' 属于新语句（数组字面量/数组解构），不是上一行的索引访问。
+                if (CurrentIndex > 0 && CurrentToken.Line > Tokens[CurrentIndex - 1].Line)
+                    break;
+
                 var leftBracketToken = CurrentToken;
                 var position = new SourcePosition(leftBracketToken.Line, leftBracketToken.Column,
                     tokenValue: leftBracketToken.Value);

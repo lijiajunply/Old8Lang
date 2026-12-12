@@ -55,7 +55,7 @@ public partial class VirtualMachine
     }
 
     private object? InvokeTypeMethod(object obj, string methodName, object?[] args,
-        string[]? namedArgNames = null, object?[]? namedArgValues = null)
+        string[]? namedArgNames = null, object?[]? namedArgValues = null, SourcePosition callPosition = default)
     {
         if (obj == null)
         {
@@ -119,7 +119,7 @@ public partial class VirtualMachine
             }
 
             var call = new Instance(
-                new LangId(methodName), arguments, named);
+                new LangId(methodName), arguments, named, callPosition);
             return UnwrapToVmValue(module.Dot(call, manager));
         }
 

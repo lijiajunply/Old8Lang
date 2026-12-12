@@ -102,6 +102,6 @@ public partial class PrimaryParser
         Expect(LangTokenType.LeftParen);
         functionParser.ParseArgList(out var positionalArgs, out var namedArgs);
         Expect(LangTokenType.RightParen);
-        return new CallExpression(identifier, positionalArgs, namedArgs);
+        return new CallExpression(identifier, positionalArgs, namedArgs, identifier.Position);
     }
 }

@@ -165,6 +165,9 @@ public interface IVisitor<out TResult>
     /// <summary>访问运算表达式。</summary>
     TResult VisitOperation(Operation node);
 
+    /// <summary>访问后缀自增/自减表达式。</summary>
+    TResult VisitPostfixUpdateExpression(PostfixUpdateExpression node);
+
     /// <summary>访问标识符节点。</summary>
     TResult VisitLangId(LangId node);
 

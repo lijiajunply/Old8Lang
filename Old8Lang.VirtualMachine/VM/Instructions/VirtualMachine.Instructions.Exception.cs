@@ -387,7 +387,7 @@ public partial class VirtualMachine
                     // 字典：Length 与 Count 等价（其他属性继续走下面的反射路径）
                     Stack.PushInt(dictionaryAttr.Count);
                 }
-                // 锁定变量：.Value 读取内部值（R02），其余属性按解释器之外的成员矩阵拒绝
+                // 锁定变量：.Value 读取内部值（R02），其余属性按解释器 Dot 语义转发给内部值
                 else if (obj is LockedVariableLangValue lockedVar)
                 {
                     if (fieldName == "Value")
@@ -397,7 +397,20 @@ public partial class VirtualMachine
                     }
                     else
                     {
-                        throw new AttributeError(GetPosition(instruction), fieldName, "LockedVariable");
+                        // 解释器把非 .Value 的成员读取转发给内部值（如 l.Length）；
+                        // 内部值没有该成员时沿用它自己的 ATTRIBUTE_ERROR 口径。
+                        var innerValue = lockedVar.GetLockedValue();
+                        try
+                        {
+                            var forwarded = innerValue.Dot(
+                                new Old8Lang.AST.Expression.LangId(fieldName),
+                                new Old8Lang.Interpreter.VariateManager());
+                            Stack.PushObject(UnwrapToVmValue(forwarded));
+                        }
+                        catch (AttributeError)
+                        {
+                            throw new AttributeError(GetPosition(instruction), fieldName, "LockedVariable");
+                        }
                     }
                 }
                 else
@@ -1169,7 +1182,8 @@ public partial class VirtualMachine
                     }
                     else
                     {
-                        result = InvokeTypeMethod(obj, methodName, args, callNamedNames, callNamedValues);
+                        result = InvokeTypeMethod(obj, methodName, args, callNamedNames, callNamedValues,
+                            GetPosition(instruction));
 
                         // 仅当无命名参数、非模块/元组且无 VM 扩展方法覆盖时填充内联缓存
                         if (callNamedNames == null &&

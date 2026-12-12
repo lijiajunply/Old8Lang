@@ -375,12 +375,16 @@ public class VMResourceCleanupTests
                 }
             }
 
-            using res <- Resource(1) {
-                defer {
-                    PrintLine(""Deferred code"")
+            func main() {
+                using res <- Resource(1) {
+                    defer {
+                        PrintLine(""Deferred code"")
+                    }
+                    PrintLine(""Using resource"")
                 }
-                PrintLine(""Using resource"")
             }
+
+            main()
         ";
 
         var output = ExecuteVMCode(code);
@@ -408,17 +412,21 @@ public class VMResourceCleanupTests
                 }
             }
 
-            try {
-                using res <- Resource(1) {
-                    defer {
-                        PrintLine(""Deferred code"")
+            func main() {
+                try {
+                    using res <- Resource(1) {
+                        defer {
+                            PrintLine(""Deferred code"")
+                        }
+                        PrintLine(""Using resource"")
+                        throw ""Error occurred""
                     }
-                    PrintLine(""Using resource"")
-                    throw ""Error occurred""
+                } catch {
+                    PrintLine(""Caught error"")
                 }
-            } catch {
-                PrintLine(""Caught error"")
             }
+
+            main()
         ";
 
         var output = ExecuteVMCode(code);

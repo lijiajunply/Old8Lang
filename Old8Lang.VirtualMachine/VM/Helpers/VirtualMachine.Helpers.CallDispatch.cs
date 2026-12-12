@@ -257,7 +257,7 @@ public partial class VirtualMachine
                 var nativeArgs = PopArguments(argCount);
                 var expressions = nativeArgs.Select(value => (AST.LangExpression)
                     (value as AST.Expression.LangValueType ?? AST.Expression.LangValueType.ObjToValue(value))).ToList();
-                var result = nativeFunction.Run(new Interpreter.VariateManager(), expressions);
+                var result = nativeFunction.Run(new Interpreter.VariateManager(), expressions, null, position);
                 Stack.PushObject(UnwrapToVmValue(result));
                 return;
             }

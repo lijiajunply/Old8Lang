@@ -1,6 +1,9 @@
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
+using Old8Lang.AST.Expression.Intermediates;
+using Old8Lang.AST.Expression.Value;
 using Old8Lang.Compiler.CodeGeneration;
+using Old8Lang.Error;
 
 namespace Old8Lang.TypeSystem;
 
@@ -11,7 +14,8 @@ namespace Old8Lang.TypeSystem;
 /// 类型推断与 IL 发射共用这一份规则，避免两处判断漂移。
 /// 非可空值类型不可能为 null，右侧不可达；可空值类型在 IL 里先装箱判空，
 /// 非空分支留下的是装箱值，因此结果只能用 object 承载。
-/// void 没有可承载的值：这里返回 void 作为标记，IL 发射遇到它会报编译错误。
+/// void 没有可承载的值：类型规则把它标成 void，三种执行模式统一在运行期抛
+/// <c>TYPE_ERROR</c>（消息见 <see cref="VoidOperandMessage"/>）。
 /// </remarks>
 public static class NullishCoalescingTypeRules
 {

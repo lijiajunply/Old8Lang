@@ -153,16 +153,36 @@ public partial class InterpreterVisitor
     /// <summary>
     /// 访问 DictionaryLangValue 节点
     /// </summary>
+    /// <remarks>
+    /// 字典字面量中的重复键按「最后写入胜出」处理，与 IL / VM 的 <c>dict[key] = value</c> 一致：
+    /// 字典里只保留一个条目，取值为最后出现的那个。旧实现直接追加，
+    /// 导致 Count 把重复键算两次，而按键取值命中的却是第一个值。
+    /// 保留首次出现的位置，与 .NET Dictionary 设置已有键时保持插入顺序的行为一致。
+    /// </remarks>
     public LangValueType VisitDictionaryLangValue(DictionaryLangValue node)
     {
         // 完整迁移自 DictionaryLangValue.Run()
         // 清空之前的值，避免重复添加
+        var pending = node.Tuples.ToList();
+        node.Tuples.Clear();
         node.Value.Clear();
 
-        foreach (var tuple in node.Tuples)
+        foreach (var tuple in pending)
         {
             tuple.Accept(this);
-            node.Value.Add((tuple.Get(0), tuple.Get(1)));
+            var key = tuple.Get(0);
+            var value = tuple.Get(1);
+
+            var existing = node.Value.FindIndex(entry => entry.Key.Equal(key));
+            if (existing >= 0)
+            {
+                node.Value[existing] = (key, value);
+                node.Tuples[existing] = tuple;
+                continue;
+            }
+
+            node.Value.Add((key, value));
+            node.Tuples.Add(tuple);
         }
 
         return node;

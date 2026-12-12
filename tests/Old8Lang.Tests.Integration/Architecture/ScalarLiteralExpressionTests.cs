@@ -382,6 +382,7 @@ public class ScalarLiteralExpressionTests
         public string VisitFunctionCallExpression(FunctionCallExpression node) => $"call {node.FunctionExpression.Accept(this)}";
         public string VisitOperation(Operation node) => node.ToString();
         public string VisitLangId(LangId node) => node.IdName;
+        public string VisitPostfixUpdateExpression(PostfixUpdateExpression node) => node.ToString();
         public string VisitThisExpression(ThisExpression node) => "this";
         public string VisitSuperExpression(SuperExpression node) => "super";
         public string VisitTernaryExpression(TernaryExpression node) => $"{node.Condition.Accept(this)}?{node.TrueExpression.Accept(this)}:{node.FalseExpression.Accept(this)}";
