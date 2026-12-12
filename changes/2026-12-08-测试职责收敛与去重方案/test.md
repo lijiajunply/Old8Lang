@@ -6,7 +6,7 @@
 - 断言差异：`assertion-changes.json` 共登记 355 条方法级语句差异（7 类原因），其中 332 条为 Parser 弱断言补强的已批准令牌变化；未登记差异 0、未批准令牌丢失 0、陈旧白名单 0。
 - 本机四档（去重后）：默认档 4,611 项（4,609 通过 + 2 声明跳过，runId `20261212T102023Z-371b2c38`；修复后 `20261212T103348Z-76b3d14b`）、严格档同计数（`20261212T102342Z-67b4e06c`）、环境档 10/10（`20261212T102559Z-ec528df4`）、性能档 214/214（`20261212T102637Z-d6a24b68`），退出码均为 0；证据目录 `tests/artifacts/<runId>/summary.json` 已复核。
 - 契约报告门禁：`conformance gate passed: 999 tests, 111 declared unrun entries, scenarios mapped 2656/3060, executed 2911`，`--self-test` 反例全部检出。
-- 远端：最终 push 门禁 `48963984848` success；三平台完整档 `48963988258` 的 Linux/macOS/Windows 三作业全部 success，各 4,611 行，Windows 仅命中已登记 `DEF-WIN-EXTERN-LONG-IL`、无未登记失败；文档提交 `0bfec77d` 的 push 门禁 `48964468775` success。
+- 远端：修复提交 `3b20a9db` 的 push 门禁 `48965588821` success；三平台完整档 `48965597762` 的 Linux/macOS/Windows 三作业全部 success，各 4,611 行，Windows 仅命中已登记 `DEF-WIN-EXTERN-LONG-IL`、无未登记失败。此前文档提交 `08d6ddd2` 的 push 门禁 `48964919019` 暴露的 `AsyncFunctionRetainedTests` 异步时序偶发失败已修复并在本轮三平台复验通过。
 - 未做（不阻断本 change 验收）：服务重启、网络抖动、低配机器性能阈值的长稳与环境矩阵，按需扩展。
 
 ## 迁移阶段结论（2026-12-12 早段，历史记录；计数与差异条数已被上方最终结论取代）
@@ -874,3 +874,12 @@ libpython 并经 `PYTHONNET_PYDLL` 注入。适配只改运行条件与错误呈
 - CI TRX 证据（`tests/artifacts/48964919019-1/Backends/results.trx`）：`Assert.Equal() Failure: Expected: Failed, Actual: Pending`，位置 `AsyncFunctionRetainedTests.cs:46`。原用例启动异步函数后固定 `await Task.Delay(100)` 就断言状态，在 CI 负载下任务尚未推进到 Failed。
 - 修复（仅测试，无产品代码改动）：先取得 `task`，用 `Task.WhenAny(taskValue.Task, Task.Delay(10s))` 等待底层任务真正完成并 `Assert.Same` 确认，再断言 Failed、异常与 `Await()` 抛错；保留原测试意图，去掉对固定延时的依赖。
 - 修复后验证：目标用例连续 20 次单跑全部通过（每次 40–64 ms）；本地默认档全量门禁 runId `20261212T105149Z-66e755d3`，Parser 940 / Conformance 999 / Runtime 209 / Backends 1,650（1,648 通过 + 2 声明跳过）/ Libraries 109 / LanguageServer 556 / Integration 148，合计 4,611 项（4,609 通过 + 2 跳过），失败与未登记失败 0，退出码 0。
+
+## 2026-12-12 最终验收复跑（异步时序修复后）
+
+- 修复提交 `3b20a9db` 的 push 门禁 `48965588821`：`gate` success，`full` 按事件条件 skipped。
+- 三平台完整档 `48965597762`（commit `3b20a9db`，`full=true`）：`gate`（Linux）、`full (macos-latest)`、`full (windows-latest)` 三个作业全部 success。
+- Linux（runId `48965597762-1`）：4,611 项（4,609 通过 + 2 声明跳过），失败、已知失败与未登记失败 0；契约报告步骤通过。
+- macOS（runId `48965597762-1-macos-latest`）：4,611 项（4,609 通过 + 2 跳过），失败与未登记失败 0。
+- Windows（runId `48965597762-1-windows-latest`）：4,611 项（4,608 通过 + 2 跳过 + 1 已知失败），`knownFailures` 仅 `DEF-WIN-EXTERN-LONG-IL`，无未登记失败。
+- 该轮同时验证了上一节 `AsyncFunctionRetainedTests` 时序修复：Linux/macOS/Windows 均未再出现该失败。

@@ -8,7 +8,7 @@
 - [x] 审查并补强 Parser 弱断言，验证 AST 结构、位置与诊断。（全部成功 `ParseProgram()` 路径接入 `AssertParsed`，925/925 通过）
 - [x] 逐项处理仅声明/未执行场景，分别报告真实执行、已知缺陷和环境缺失。（门禁输出 102 条声明分类：27 已知缺陷 / 2 环境门控 / 73 其他声明未执行）
 - [x] 实现逐模式、逐观察的证据对账；后置检查及清理失败不可被已知缺陷掩盖。（`AssertionPlan` + 逐断言证据 + R-ASSERTION/精确缺陷基线，门禁反例全部检出）
-- [x] 完成默认、严格、环境及跨平台验收，更新 test.md 并分别报告体系与产品正确性。去重后本机默认档 4,611 项（runId `20261212T102023Z-371b2c38`，修复后 `20261212T103348Z-76b3d14b`）、严格档同计数（`20261212T102342Z-67b4e06c`）、环境档 10/10（`20261212T102559Z-ec528df4`）、性能档 214/214（`20261212T102637Z-d6a24b68`）均退出码 0；远端最终 push 门禁 `48963984848` success，三平台完整档 `48963988258`（Linux/macOS/Windows）全部 success，三平台默认档各 4,611 行，仅 Windows 命中已登记精确缺陷 `DEF-WIN-EXTERN-LONG-IL`，无未登记失败。已记入 test.md 并分列体系与产品结论。
+- [x] 完成默认、严格、环境及跨平台验收，更新 test.md 并分别报告体系与产品正确性。去重后本机默认档 4,611 项（runId `20261212T102023Z-371b2c38`，修复后 `20261212T105149Z-66e755d3`）、严格档同计数（`20261212T102342Z-67b4e06c`）、环境档 10/10（`20261212T102559Z-ec528df4`）、性能档 214/214（`20261212T102637Z-d6a24b68`）均退出码 0；远端最终 push 门禁 `48965588821` success，三平台完整档 `48965597762`（Linux/macOS/Windows）全部 success，三平台默认档各 4,611 行，仅 Windows 命中已登记精确缺陷 `DEF-WIN-EXTERN-LONG-IL`，无未登记失败。已记入 test.md 并分列体系与产品结论。
 
 状态（2026-12-12）：测试体系主体已实施——七项目 + Shared + 测量型 Benchmarks 就位，统一入口与门禁、
 Conformance 契约、布局/资源索引、CI 迁移、AGENTS/Docs/技能同步、Benchmarks 去测试化均已完成；
@@ -17,7 +17,7 @@ Conformance 契约、布局/资源索引、CI 迁移、AGENTS/Docs/技能同步�
 全部有目标并退出旧项目；旧 HEAD 测试项目双跑 8,400 项全绿，TRX 逐用例对账无丢失；断言语句差异
 355 条全部登记（332 条为 Parser 弱断言补强的已批准令牌变化），未登记差异 0、未批准令牌丢失 0
 （`tests/Catalog/assertion-changes.json`）。
-远端最终 push 门禁 `48963984848` success；三平台完整档 `48963988258` 全部 success，三平台默认档各
+远端最终 push 门禁 `48965588821` success；三平台完整档 `48965597762` 全部 success，三平台默认档各
 4,611 行（4,609 通过 + 2 声明跳过），Windows 仅命中已登记精确缺陷 `DEF-WIN-EXTERN-LONG-IL`，无未登记失败；
 证据与分平台计数见 [test.md](test.md)。
 阶段依赖、验收与回滚见 [plan.md](plan.md)。
@@ -75,11 +75,11 @@ Conformance 契约、布局/资源索引、CI 迁移、AGENTS/Docs/技能同步�
 
 - [x] 完成定向、成对和有界性质测试以及生成器反例（Directed/Pairwise/Properties 三层；固定种子、前提、坐标二分缩小与复现工件）。
 - [x] 支持容器服务和已有服务；实际探测 Python、native 与控制台依赖（Compose 容器 MQTT/MySQL/Postgres 已实跑并通过 10/10 严格门禁，runId `20261212T050900Z-1cbd924e`；本机已有服务 loopback/sqlite/jint/python/native/console 亦实测通过）。
-- [x] 验证 Linux PR 默认档和三平台完整档（本地 Linux 容器默认档 runId `20261212T053236Z-b686c872`；远端最终 push 门禁 `48963984848` success；三平台完整档 `48963988258` 的 gate/macOS/Windows 三个作业全部 success，默认档各 4,611 行（4,609 通过 + 2 声明跳过），Windows 仅命中已登记 `DEF-WIN-EXTERN-LONG-IL`，无未登记失败，证据包 `conformance-evidence-linux` 与 `gate-evidence-{macos,windows}-latest` 已核对）。
+- [x] 验证 Linux PR 默认档和三平台完整档（本地 Linux 容器默认档 runId `20261212T053236Z-b686c872`；远端最终 push 门禁 `48965588821` success；三平台完整档 `48965597762` 的 gate/macOS/Windows 三个作业全部 success，默认档各 4,611 行（4,609 通过 + 2 声明跳过），Windows 仅命中已登记 `DEF-WIN-EXTERN-LONG-IL`，无未登记失败，证据包 `conformance-evidence-linux` 与 `gate-evidence-{macos,windows}-latest` 已核对）。
 
 ## P7：退出与验收
 
 - [x] 完成全部旧断言及文件归属，移除旧项目、旧四模式目录和脚本调用（旧项目/目录/runner 已移除；`audit_migration.py` 证明 742 个旧文件指纹/方法/断言归属，旧基线双跑与 TRX 对账无丢失）。
 - [x] 同步 AGENTS.md、Docs、技能、CI 与运行入口。
-- [x] 检查布局、覆盖、环境、性能、基线和完整证据（布局/覆盖/默认档/Linux 容器默认档/环境档/性能整档均通过；本机批次 5 后默认、严格、环境、性能四档全部退出码 0；远端 `48963988258` 三平台 TRX、summary 与门禁结果已回填 test.md，Linux 契约报告 PASS，Windows 已知缺陷精确匹配）。
+- [x] 检查布局、覆盖、环境、性能、基线和完整证据（布局/覆盖/默认档/Linux 容器默认档/环境档/性能整档均通过；本机批次 5 后默认、严格、环境、性能四档全部退出码 0；远端 `48965597762` 三平台 TRX、summary 与门禁结果已回填 test.md，Linux 契约报告 PASS，Windows 已知缺陷精确匹配）。
 - [x] 分别记录测试体系验收与严格产品正确性验收（见 [test.md](test.md) 结论与限制）。

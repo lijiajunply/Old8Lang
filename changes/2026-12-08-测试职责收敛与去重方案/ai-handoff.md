@@ -22,19 +22,22 @@
 | TestFiles | 1,065 个文件；`resource-index.json` 校验 1,063 条 |
 | Catalog | api 786、syntax 62、scenario 848、migration 742；known-defects 1 条测试缺陷 + 31 条 Conformance 精确缺陷 |
 | 去重地图 | 332 个删除文件 / 4,042 个方法全部有 Conformance/Parser 承接，stale/unknown/mismatch 0 |
-| 默认档 | 4,611 项 / 4,609 通过 / 2 声明跳过，runId `20261212T102023Z-371b2c38` |
+| 默认档 | 4,611 项 / 4,609 通过 / 2 声明跳过，runId `20261212T102023Z-371b2c38`（最终复跑 `20261212T105149Z-66e755d3`） |
 | 严格档 | 同计数 4,611 项，runId `20261212T102342Z-67b4e06c` |
 | 性能整档 | 214/214，runId `20261212T102637Z-d6a24b68` |
 | 环境档 | Compose MQTT/MySQL/PostgreSQL 10/10，runId `20261212T102559Z-ec528df4` |
-| 远端 push 门禁 | `48962889848` success，4,611 项，契约报告门禁通过 |
+| 远端 push 门禁 | `48965588821` success，4,611 项，契约报告门禁通过 |
+| 三平台完整档 | `48965597762` 三作业 success；Linux/macOS 4,611 全绿，Windows 仅 `DEF-WIN-EXTERN-LONG-IL` |
 
 仍未完成（外部条件，见下方“下一步”）：
 
 - 长稳与环境矩阵（服务重启、网络抖动、低配机器性能阈值）未做，按需扩展，不阻断本 change 验收。
 
-三平台完整档已收尾：`48963988258`（commit `734dd62e`，`full=true`）的 Linux/macOS/Windows 三个作业全部 success，
+三平台完整档已收尾：`48965597762`（commit `3b20a9db`，`full=true`）的 Linux/macOS/Windows 三个作业全部 success，
 三平台默认档各 4,611 行（4,609 通过 + 2 声明跳过）；Windows 仅命中已登记 `DEF-WIN-EXTERN-LONG-IL`，
-无未登记失败；首跑的 macOS Mutex 时序与 Windows CRLF 断言已修复并确认不再出现。
+无未登记失败。中间文档提交 `08d6ddd2` 的 push 门禁曾暴露 `AsyncFunctionRetainedTests` 固定 100ms
+等待的异步时序偶发失败（`Expected: Failed, Actual: Pending`），已改为有界等待底层 Task 完成，
+并在本轮三平台复验通过；最终 push 门禁 `48965588821` success。
 
 
 ## 下一步可执行任务
