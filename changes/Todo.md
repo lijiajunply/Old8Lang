@@ -351,15 +351,17 @@ EOF
   - **待办**：排查 VM 多级继承方法查找/`super` 分派递归；`SYN-OOP-002-N1` 暂用两级继承覆盖 override/super/多态。
   - **处置**：`CallSuperMethod` 改为按调用帧所属类定位声明类后再向父类查找（此前以最派生类为起点自递归）。三模式输出一致；回归 `E2ExecutionIntegrityRegressionsTests.T049_*`，见 `changes/2026-12-12-Todo分阶段治理方案/test.md` §8.6。
 
-- [ ] **VM：接口默认方法在未覆盖类上不可见（`METHOD_NOT_FOUND_ERROR`）**
+- [x] **VM：接口默认方法在未覆盖类上不可见（`METHOD_NOT_FOUND_ERROR`）**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P2 `SYN-OOP-003` 探针（`interface IResettable { func describe() -> string { return "default" } }` + 未覆盖的 `class Plain implements IResettable`）。
   - **现象**：解释器/IL 输出 `Widget:w,default`，VM 报 `类 'Plain' 中未找到方法 'describe'`；`Docs/MODE_SUPPORT.md` 矩阵标注三模式支持接口默认方法。
   - **待办**：让 VM 在类未覆盖时回退接口默认实现（与 IL 的 `MergeMixinMembers` 对齐）；`SYN-OOP-003-N1` 改用类显式实现的多接口形状。
+  - **处置（2026-12-12 批次 11）**：接口编译时缓存模板，把带方法体的默认方法（含父接口）在编译期并入实现类方法表；类自身方法与 mixin 同名优先；类写在接口之前时接口编译后回填。三模式 `default`，回归 `VMInterfaceDefaultAndMixinInheritanceTests`，见 test.md §8.33。
 
-- [ ] **VM：父 mixin（`mixin B extends A`）的字段与方法未合并到类实例**
+- [x] **VM：父 mixin（`mixin B extends A`）的字段与方法未合并到类实例**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P2 `SYN-OOP-004` 探针（`class Item with Counted`，`Counted extends Tagged`）。
   - **现象**：单级 mixin（`class Item with Tagged`）三模式输出 `tag:one,base,item`；带父 mixin 时解释器/IL 输出 `tag:one,count:one,tag:item,item`，VM 先报父字段 `FIELD_NOT_DECLARED_ERROR`，去掉 mixin 字段后报父方法 `METHOD_NOT_FOUND_ERROR`（仅直接 mixin 被合并）。
   - **待办**：VM 递归合并父 mixin（`Docs/MODE_SUPPORT.md` 矩阵声称已支持「含父 mixin」）；`SYN-OOP-004-N1` 暂用单级 mixin 的字段与方法隔离。
+  - **处置（2026-12-12 批次 11）**：mixin 的 `ParentClassName` 记入父 mixin 元数据，父字段递归合并；mixin 方法体按「自身+父」字段上下文编译；`CheckTypeMatch` object 重载走 Layout 可赋值集合，父 mixin 方法可收到类实例。三模式 `tag:base|count:0|base/0`，回归同上。
 
 - [ ] **接口方法未实现时三模式行为不一：解释器静默通过，IL `RUNTIME_ERROR`，VM `METHOD_NOT_FOUND_ERROR`**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P2 `SYN-OOP-003` 负例探针（`class Square implements IShape` 未实现 `area`，调用 `s.area()`）。
@@ -894,15 +896,17 @@ EOF
   - **现象**：`extension Box { func label() ... }` 后调用 `b.label()`，f/IL 报 INVALID_OPERATION_ERROR「无法找到类型 'Box'」，VM 正常返回 class；内置类型（int/string/list<T>）扩展三模式一致。对应 `SYN-FN-006:method_resolution_precedence` 维度以内置类型的覆盖行为覆盖（扩展 ToStr 覆盖内置，三模式一致）。
   - **待办**：f/IL 支持用户类扩展方法注册与解析。
 
-- [ ] **VM 不支持接口默认方法**
+- [x] **VM 不支持接口默认方法**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-OOP 类与面向对象语法族探针。
   - **现象**：接口方法带默认实现 `func hi() -> string { return "default" }`，实现类未覆盖时 VM 报 METHOD_NOT_FOUND_ERROR（类中未找到方法 'hi'），解释器/IL 返回 default。对应 `SYN-OOP-003:default_method_and_override` 维度以 VM 分层期望记录差异。
   - **待办**：VM 在分派失败时回退到接口默认实现。
+  - **处置（2026-12-12 批次 11）**：与上条同源，编译期合并后默认方法直接进入类方法表；`SYN-OOP-003` 的 VM 分层期望已可改为与解释器/IL 相同（门禁复验）。
 
-- [ ] **VM 不展开父 mixin 的方法**
+- [x] **VM 不展开父 mixin 的方法**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-OOP 类与面向对象语法族探针。
   - **现象**：`mixin Child extends Base` 后 `class User with Child`，调用继承自 Base 的 `baseTag()`：解释器/IL 正常，VM 报 METHOD_NOT_FOUND_ERROR。对应 `SYN-OOP-004:parent_mixin_inheritance` 维度以 VM 分层期望记录差异。
   - **待办**：VM 织入 mixin 时递归展开父 mixin 方法集。
+  - **处置（2026-12-12 批次 11）**：与上条同源，父 mixin 记入元数据后运行期回退可查到父方法；`SYN-OOP-004` 的 VM 分层期望已可统一（门禁复验）。
 
 - [ ] **IL/VM 不支持泛型类静态成员访问**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-OOP 类与面向对象语法族探针。
@@ -947,10 +951,15 @@ EOF
   - **现象**：`(x for x in src())` 消费到第二个元素后 break，来源生成器 `try { yield ... } finally { trace.Add("fin") }`：解释器 trace=0，IL/VM trace=1。对应 `SYN-PAT-004:early_exit_cleanup` 维度以解释器分层期望（0）记录差异。
   - **待办**：解释器在惰性管道提前终止时释放上游生成器并执行 finally。
 
-- [ ] **IL 的 group join 分组对象不暴露 Length/Count 成员**
+- [x] **IL 的 group join 分组对象不暴露 Length/Count 成员**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-PAT 模式与查询语法族探针。
   - **现象**：`join b in ... on ... into g` 后 `g.Length`（或 `g.Count()`）：解释器/VM 正常（如 12/20），IL 报 INVALID_OPERATION_ERROR「类型 LangValueType 没有属性 Length」或「方法 'Count' 未找到」。对应 `SYN-PAT-005:join_and_group_join` 维度以 IL 分层期望记录差异。
   - **待办**：IL 的分组结果对象对齐解释器/VM 的为长度/计数成员。
+  - **处置（2026-12-12 批次 11）**：`DotOperatorILHelper` 对静态类型 `LangValueType` 的 `Length`/无参 `Count()` 生成运行期回退（`ILangList` 取 `GetLength()`，否则抛与解释器一致的 `AttributeError`），类型推断同步为 `int`。三模式 `[0,1,0,2]` 一致，回归 `IlTodoBatch11RegressionTests`（7 例），见 test.md §8.33。
+
+- [ ] **VM：`group ... by ... into g` 的 `g.Length` 报 `BytecodeObject 没有属性 Length`**
+  - **来源**：批次 11 IL 子代理探针（`/tmp/o8probe-b11`）。
+  - **现象**：`group x by x % 2 into g select g.Length`：解释器/IL 正常，VM 报 `BytecodeObject 没有属性 Length`；join/group join 的结果不受影响。
 
 - [ ] **模块导入后全局变量作用域不一致**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-MOD 模块与类型语法族探针。

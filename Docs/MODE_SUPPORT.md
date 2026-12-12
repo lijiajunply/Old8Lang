@@ -65,6 +65,12 @@
 - **IL 函数内 `select` 引用顶层 channel（2026-12-12）**：顶层 channel 被提升为全局槽位，接收值按同名变量槽类型写回。
 - **IL 非流式 LINQ 查询结果 `.Length`（2026-12-12）**：分组/join 等结果为 `ListLangValue` 时 `.Length` 与 `.Count()` 一致，三模式均为元素个数。
 
+### 2026-12-12（Todo 分阶段治理第十一批：VM OOP 与 IL 查询成员）
+
+- **VM 接口默认方法回退（2026-12-12）**：实现类未覆盖接口默认方法时直接调用默认实现（含父接口、多接口、类写于接口之前/之后）；类自身方法与 mixin 同名方法优先。
+- **VM 父 mixin 合并（2026-12-12）**：`mixin B extends A` 后 `class C with B` 可使用 A 的字段与方法，与解释器/IL 一致。
+- **IL 分组查询结果成员（2026-12-12）**：`group ... into g`、join/group join 的 `g.Length` 与 `g.Count()` 在 IL 可用；非列表值仍报 `AttributeError`。VM 的 `group ... by ... into` 结果 `g.Length` 仍报错（见 Todo）。
+
 ### 2026-12-08（Todo 确定性缺口修复：G1–G8）
 
 - **可空物理表示与全局作用域（G1/T01/T02/T05）**：IL 的 `int?`/`double?`/`bool?` 形参、返回值、局部与全局统一用 `object` 槽承载 null 与装箱值；null 起步的全局在赋值前后读取一致；同名的函数局部/形参不再污染顶层全局槽与字段类型。三模式结果一致，证据见 `changes/2026-12-07-Todo确定性缺口修复方案/test.md` §8。

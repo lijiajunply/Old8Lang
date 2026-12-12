@@ -1065,3 +1065,42 @@ import { helpDouble as hd } from "./modhelper.old8"; hd(7)
 ```
 
 新增 `IlTodoBatch10RegressionTests`（5 例，解释器+IL 同代码对照）；`dotnet test tests/Old8Lang.Tests.Backends -c Release` 1653 passed / 2 skipped / 0 failed。
+
+### 8.33 第十一批：VM 接口默认方法/父 mixin 与 IL 分组查询成员（2026-12-12）
+
+本批 3 项主缺陷（2 条 VM OOP + 1 条 IL 查询），全部先复现再修复，三模式探针一致。
+
+| # | 缺陷 | 根因 | 修复 |
+|---|------|------|------|
+| 1 | VM：`class Plain implements I {}` 未覆盖 `I.describe` 时 `METHOD_NOT_FOUND_ERROR` | 字节码接口只登记签名，运行期无默认方法回退 | 接口编译时缓存模板，带方法体的默认方法（含父接口）编译期并入实现类方法表；类/mixin 同名优先；类先于接口时接口编译后回填 |
+| 2 | VM：`mixin B extends A` 的父 mixin 字段/方法不可见（`FIELD_NOT_DECLARED`/`METHOD_NOT_FOUND`） | 父 mixin 记在 `ParentClassName`，只读 `MixinNames` 导致漏合并 | 父 mixin 记入元数据，字段递归合并；mixin 方法体按自身+父字段上下文编译；`CheckTypeMatch` object 重载走 Layout 可赋值集合 |
+| 3 | IL：group join 分组对象 `g.Length`/`g.Count()` 报「类型 LangValueType 没有属性 Length」 | 静态类型 `LangValueType` 命不中 `ListLangValue` 分支 | `DotOperatorILHelper` 增加运行期回退（`ILangList` → `GetLength()`，否则 `AttributeError`），类型推断同步 `int` |
+
+探针（Release 二进制，三模式）：
+
+```text
+// 1: 接口默认方法
+interface IResettable { func describe() -> string { return "default" } }; class Plain implements IResettable {}
+Plain().describe()        -f/-il/-vm: default/default/default（VM 修前 METHOD_NOT_FOUND_ERROR）
+// 2: 父 mixin
+mixin Tagged {...}; mixin Counted extends Tagged {...}; class Item with Counted {}
+item.describe()|countDescribe()|tag/count
+-f/-il/-vm: tag:base|count:0|base/0（VM 修前父字段/方法不可见）
+// 2b: 父接口 + 子类
+interface IDerived extends IBase {...}; class Plain implements IDerived {}; class Sub extends Plain {}
+-f/-il/-vm: base-default,derived-default
+// 3: IL 分组查询
+from x in a join y in b on x == y into g select g.Length   -f/-il/-vm: [0,1,0,2]
+g.Count()、select ... into 同值；非分组 join select x 与列表字面量 .Length 仍为 3
+```
+
+回归：
+
+```text
+dotnet test tests/Old8Lang.Tests.Backends --filter "VMInterfaceDefaultAndMixinInheritanceTests" -> 10 passed
+dotnet test tests/Old8Lang.Tests.Backends --filter "IlTodoBatch11RegressionTests" -> 7 passed
+dotnet test tests/Old8Lang.Tests.Backends -c Release -> 1658 passed / 2 skipped / 0 failed（VM OOP 工作树）
+```
+
+新增 `VMInterfaceDefaultAndMixinInheritanceTests`（10 例，含字节码保存/加载往返）、`IlTodoBatch11RegressionTests`（7 例）。
+遗留：VM `group ... by ... into g` 的 `g.Length` 另报 `BytecodeObject 没有属性 Length`，已记入 Todo，待后续批次。

@@ -52,6 +52,8 @@
 - `TypeValue.IsAssignableFrom` 传入非类型实参时，IL/VM 也报 `INVALID_OPERATION_ERROR`。
 - 并发/原子函数与 `Sleep` 的非法实参在解释器与 IL 下抛可被 `try/catch` 捕获的语言错误，不再泄漏宿主异常或生成无效程序。
 - IL 支持文件模块的选择性导入别名（函数、类与模块变量）；`GetMemberInfo` 对类实例返回与解释器一致的成员元数据；非流式 LINQ 查询结果支持 `.Length`。
+- 虚拟机模式实现接口默认方法回退，并合并父 mixin 的字段与方法，与解释器/IL 一致。
+- `group ... into g` 等分组结果的 `g.Length`/`g.Count()` 在 IL 可用（VM 仍报错，待后续）。
 
 ---
 
