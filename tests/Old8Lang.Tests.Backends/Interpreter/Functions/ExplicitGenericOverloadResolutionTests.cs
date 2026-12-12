@@ -137,6 +137,32 @@ public class ExplicitGenericOverloadResolutionTests
     }
 
     [Fact]
+    public void ExplicitGenericCall_ContainerTypeArguments_DispatchIdenticallyInAllThreeModes()
+    {
+        // 缺陷场景：id2<list>(l) 被启发式判成比较运算（list 不在内置类型名表），
+        // 三种模式分别报 INVALID_OPERATION_ERROR/NAME_ERROR/编译错误。
+        const string code = """
+            func id2<T>(value: T) -> T {
+                return value
+            }
+
+            values <- id2<list>({1, 2, 3})
+            Assert.Equal(3, values.Count())
+
+            items <- id2<array>([7, 8])
+            Assert.Equal(2, items.Length)
+
+            table <- id2<dict>({"a": 1})
+            Assert.Equal(1, table["a"])
+
+            nested <- id2<list>(id2<list>({1, 2}))
+            Assert.Equal(2, nested.Count())
+            """;
+
+        RunAllThreeModes(code);
+    }
+
+    [Fact]
     public void ExplicitGenericCall_WrongTypeArgumentCount_KeepsArityError()
     {
         const string code = """

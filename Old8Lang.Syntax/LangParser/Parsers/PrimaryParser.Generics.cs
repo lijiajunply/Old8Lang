@@ -199,7 +199,9 @@ public partial class PrimaryParser
         {
             "int" or "string" or "double" or "bool" or "char" or
                 "long" or "float" or "byte" or "short" or "decimal" or
-                "void" or "object" or "dynamic" => true,
+                "void" or "object" or "dynamic" or
+                "any" or "list" or "array" or "dict" or "dictionary" or
+                "tuple" or "function" or "error" or "type" or "task" => true,
             _ => false
         };
     }
