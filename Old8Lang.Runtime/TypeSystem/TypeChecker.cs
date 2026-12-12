@@ -287,6 +287,9 @@ public static class TypeChecker
         // object 类型可以匹配任何类型（类似于 any）
         if (expectedType == "object") return true;
 
+        // dict / dictionary 是同一容器的两个拼写，注解与运行期名义类型互相接受。
+        if (IsDictionaryTypeAnnotation(expectedType) && IsDictionaryTypeAnnotation(actualType)) return true;
+
         // null 可以赋值给引用类型；非可空值类型（int/double/bool/char/byte 等）与无法解析的类型名拒绝
         if (actualType == "null" && AcceptsNullAnnotation(expectedType)) return true;
 
@@ -587,6 +590,42 @@ public static class TypeChecker
             // 如果发生任何异常，则不认为实现了接口
             return false;
         }
+    }
+
+    /// <summary>
+    /// 校验类型注解是否指名字典（<c>dict</c> / <c>dictionary</c>）。
+    /// </summary>
+    /// <remarks>
+    /// 与 IL 侧空字面量补全（<c>CompilerVisitor.VisitSetStatement</c> 的空花括号分支）
+    /// 接受的注解集合保持一致，避免只在一端放宽。
+    /// </remarks>
+    public static bool IsDictionaryTypeAnnotation(string? typeAnnotation)
+    {
+        if (string.IsNullOrWhiteSpace(typeAnnotation)) return false;
+
+        var trimmed = typeAnnotation.Trim();
+        if (trimmed.EndsWith('?')) trimmed = trimmed[..^1].Trim();
+
+        return trimmed.Equals("dict", StringComparison.OrdinalIgnoreCase) ||
+               trimmed.Equals("dictionary", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// 空集合字面量 <c>{}</c> 在注解为 dict 时按空字典解释。
+    /// </summary>
+    /// <remarks>
+    /// <c>{}</c> 在语法层是空列表字面量（非空花括号才是字典字面量），
+    /// 只有「注解要求字典 + 字面量本身为空」这一种组合是无歧义的，此时按注解补全类型，
+    /// 使 <c>d:dict &lt;- {}</c> 与 IL 的静态类型判定一致。
+    /// 非空字面量和来自变量的空列表都不做转换，避免放宽既有类型规则。
+    /// </remarks>
+    public static LangValueType CoerceEmptyCollectionLiteral(string? expectedType,
+        LangExpression? valueExpression, LangValueType actualValue)
+    {
+        if (!IsDictionaryTypeAnnotation(expectedType)) return actualValue;
+        if (valueExpression is not ListLiteralExpression { Elements.Count: 0 }) return actualValue;
+
+        return new DictionaryLangValue(position: actualValue.Position);
     }
 
     /// <summary>

@@ -86,8 +86,14 @@ public sealed class ReadLineFunction : BaseGlobalFunction
 
     protected override void GenerateIlInternal(List<LangExpression> parameters, ILGenerator ilGenerator, LocalManager local, SourcePosition position)
     {
-        // IL 模式暂不支持
+        // 从标准输入读一行，null 归一为空串（与解释器 OutputProvider.ReadLine 契约一致）。
+        ilGenerator.Emit(OpCodes.Call, typeof(Console).GetMethod(nameof(Console.ReadLine), Type.EmptyTypes)!);
+        var end = ilGenerator.DefineLabel();
+        ilGenerator.Emit(OpCodes.Dup);
+        ilGenerator.Emit(OpCodes.Brtrue, end);
+        ilGenerator.Emit(OpCodes.Pop);
         ilGenerator.Emit(OpCodes.Ldstr, "");
+        ilGenerator.MarkLabel(end);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
@@ -129,8 +135,31 @@ public sealed class InputFunction : BaseGlobalFunction
     protected override void GenerateIlInternal(List<LangExpression> parameters, ILGenerator ilGenerator, LocalManager local,
         SourcePosition position)
     {
-        // IL 模式暂不支持控制台交互，返回空字符串
+        // 先输出提示（不换行），再从标准输入读一行；与解释器/VM 的输出与读取契约一致。
+        if (parameters.Count == 1)
+        {
+            parameters[0].Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+            var promptType = parameters[0].Accept(new TypeInferenceVisitor(local));
+            if (promptType is { IsValueType: true })
+            {
+                ilGenerator.Emit(OpCodes.Box, promptType);
+            }
+
+            ilGenerator.Emit(OpCodes.Call, typeof(InstanceMethods.Core.IlValueBridge)
+                .GetMethod(nameof(InstanceMethods.Core.IlValueBridge.Wrap), [typeof(object)])!);
+            ilGenerator.Emit(OpCodes.Callvirt, typeof(LangValueType)
+                .GetMethod(nameof(LangValueType.ToDisplayString), Type.EmptyTypes)!);
+            ilGenerator.Emit(OpCodes.Call, typeof(Console)
+                .GetMethod(nameof(Console.Write), [typeof(string)])!);
+        }
+
+        ilGenerator.Emit(OpCodes.Call, typeof(Console).GetMethod(nameof(Console.ReadLine), Type.EmptyTypes)!);
+        var end = ilGenerator.DefineLabel();
+        ilGenerator.Emit(OpCodes.Dup);
+        ilGenerator.Emit(OpCodes.Brtrue, end);
+        ilGenerator.Emit(OpCodes.Pop);
         ilGenerator.Emit(OpCodes.Ldstr, "");
+        ilGenerator.MarkLabel(end);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)

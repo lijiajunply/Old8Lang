@@ -2301,7 +2301,8 @@ public partial class CompilerVisitor
                 local.FilePath = moduleAbsolutePath;
                 try
                 {
-                    cachedBlock.GenerateImportIl(ilGenerator, local, includeBody: true);
+                    // 缓存命中：模块体已在首次导入时发射过，重复发射会让顶层副作用执行多次。
+                    cachedBlock.GenerateImportIl(ilGenerator, local, includeBody: false);
                 }
                 finally
                 {

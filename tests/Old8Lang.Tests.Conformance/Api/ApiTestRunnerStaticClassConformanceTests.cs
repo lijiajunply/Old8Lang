@@ -79,14 +79,6 @@ public class ApiTestRunnerStaticClassConformanceTests
                 """,
             CommonExpectation = ModeExpectation.Success(
                 stdout: "suites=1\ntests=2\nrunone=true\nrunall=2\nstatkeys=7\nrunsuite=0\nafter-clear=0\n"),
-            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
-            {
-                [ExecutionMode.Il] = ModeExpectation.ExpectUnsupported(
-                    stage: ExecutionStage.Execute,
-                    differenceDocAnchor: Anchor,
-                    errorCode: "RUNTIME_ERROR",
-                    messageContains: ["Clear"])
-            }
         },
         new ConformanceCase
         {
@@ -105,14 +97,6 @@ public class ApiTestRunnerStaticClassConformanceTests
                 TestRunner.RunAllWithReport()
                 """,
             CommonExpectation = ModeExpectation.Success(customVerifier: VerifyNormalizedReport),
-            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
-            {
-                [ExecutionMode.Il] = ModeExpectation.ExpectUnsupported(
-                    stage: ExecutionStage.Execute,
-                    differenceDocAnchor: Anchor,
-                    errorCode: "RUNTIME_ERROR",
-                    messageContains: ["Clear"])
-            }
         },
         new ConformanceCase
         {
@@ -125,14 +109,6 @@ public class ApiTestRunnerStaticClassConformanceTests
                 """,
             CommonExpectation = ModeExpectation.Success(
                 stdout: "stats={\"total\": 0, \"passed\": 0, \"failed\": 0, \"totalTime\": 0, \"avgTime\": 0, \"minTime\": 0, \"maxTime\": 0}\n"),
-            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
-            {
-                [ExecutionMode.Il] = ModeExpectation.ExpectUnsupported(
-                    stage: ExecutionStage.Execute,
-                    differenceDocAnchor: Anchor,
-                    errorCode: "RUNTIME_ERROR",
-                    messageContains: ["GetStatistics"])
-            }
         },
         new ConformanceCase
         {
@@ -187,11 +163,7 @@ public class ApiTestRunnerStaticClassConformanceTests
                     errorCode: "ARGUMENT_ERROR",
                     messageContains: ["不支持命名参数"],
                     differenceDocAnchor: Anchor),
-                [ExecutionMode.Il] = ModeExpectation.ExpectError(
-                    stage: ExecutionStage.Execute,
-                    errorCode: "RUNTIME_ERROR",
-                    messageContains: ["PrintSummary"],
-                    differenceDocAnchor: Anchor)
+
             }
         },
         new ConformanceCase
@@ -215,11 +187,7 @@ public class ApiTestRunnerStaticClassConformanceTests
                     errorCode: "ARGUMENT_ERROR",
                     messageContains: ["不支持命名参数"],
                     differenceDocAnchor: Anchor),
-                [ExecutionMode.Il] = ModeExpectation.ExpectError(
-                    stage: ExecutionStage.Execute,
-                    errorCode: "RUNTIME_ERROR",
-                    messageContains: ["PrintDetailed"],
-                    differenceDocAnchor: Anchor)
+
             }
         },
         new ConformanceCase
@@ -243,11 +211,7 @@ public class ApiTestRunnerStaticClassConformanceTests
                     errorCode: "ARGUMENT_ERROR",
                     messageContains: ["不支持命名参数"],
                     differenceDocAnchor: Anchor),
-                [ExecutionMode.Il] = ModeExpectation.ExpectError(
-                    stage: ExecutionStage.Execute,
-                    errorCode: "RUNTIME_ERROR",
-                    messageContains: ["GetStatistics"],
-                    differenceDocAnchor: Anchor)
+
             }
         },
         new ConformanceCase
@@ -306,14 +270,6 @@ public class ApiTestRunnerStaticClassConformanceTests
                 """,
             CommonExpectation = ModeExpectation.Success(
                 stdout: "total=2|passed=1|failed=1\nsuites=1|tests=2\nsuite=0\nruntest=false\ncleared=0\n"),
-            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
-            {
-                [ExecutionMode.Il] = ModeExpectation.ExpectUnsupported(
-                    stage: ExecutionStage.Execute,
-                    differenceDocAnchor: Anchor,
-                    errorCode: "RUNTIME_ERROR",
-                    messageContains: ["Clear"])
-            }
         }
     ];
 
@@ -338,16 +294,6 @@ public class ApiTestRunnerStaticClassConformanceTests
     {
         Assert.Equal(caseId, caseDef.CaseId);
         ConformanceHarness.Verify(caseDef);
-    }
-
-    /// <summary>
-    /// IL 未实现 TestRunner 静态类分派：调用被当作 CLR 类型反射，首个方法即 RUNTIME_ERROR。
-    /// </summary>
-    [Fact]
-    public void TestRunnerStaticClass_IsDeclaredIlUnsupported()
-    {
-        Assert.Contains(Cases, c => c.CaseId == "API-STC-TR001-N1");
-        Assert.Contains(Cases, c => c.CaseId == "API-STC-TR002-N1");
     }
 
     [Fact]

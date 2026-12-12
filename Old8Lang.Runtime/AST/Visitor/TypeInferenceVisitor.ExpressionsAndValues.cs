@@ -592,6 +592,12 @@ public partial class TypeInferenceVisitor
                 return typeof(void);
             }
 
+            // TestRunner 静态方法在 IL 里直接调用运行时实现，统一返回语言值
+            if (node.Left is LangId { IdName: "TestRunner" })
+            {
+                return typeof(LangValueType);
+            }
+
             // 特殊处理 Task 静态方法调用，确保返回类型与 DotOperatorILHelper 发射一致
             if (node.Left is LangId { IdName: "Task" })
             {
@@ -818,6 +824,16 @@ public partial class TypeInferenceVisitor
             {
                 return typeof(double);
             }
+
+            // 整数幂：结果类型取决于指数值（2 ^ -1 = 0.5 是 double，2 ^ 3 = 8 是 int）。
+            // 负常量指数按动态语言值推断，与 IL 的生成路径一致；其余沿用 int。
+            if (node.Opera == LangTokenType.Caret &&
+                leftType == typeof(int) && rightType == typeof(int) &&
+                IntegerPowerContract.IsNegativeConstantInt(node.Right))
+            {
+                return typeof(LangValueType);
+            }
+
             // 否则返回int
             return typeof(int);
         }

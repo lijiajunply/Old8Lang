@@ -95,6 +95,41 @@ public partial class TestRunnerClassLangValue : LangValueType
     }
 
     /// <summary>
+    /// IL 模式入口：按方法名分派到对应的静态方法实现。
+    /// </summary>
+    /// <remarks>
+    /// 编译后的闭包类型与运行时程序集没有友元关系，不能直接调用 internal 静态方法；
+    /// 由这个 public 入口完成分派，保证 IL 与解释器/VM 走同一套实现。
+    /// </remarks>
+    public static LangValueType InvokeFromIl(string methodName, List<LangValueType> args, SourcePosition position)
+    {
+        Func<List<LangValueType>, SourcePosition, LangValueType>? method = methodName switch
+        {
+            "Describe" => Describe,
+            "It" => It,
+            "Test" => Test,
+            "RunAll" => RunAll,
+            "RunSuite" => RunSuite,
+            "RunTest" => RunTest,
+            "Clear" => Clear,
+            "GetSuiteCount" => GetSuiteCount,
+            "GetTestCount" => GetTestCount,
+            "PrintSummary" => PrintSummary,
+            "PrintDetailed" => PrintDetailed,
+            "RunAllWithReport" => RunAllWithReport,
+            "GetStatistics" => GetStatistics,
+            _ => null
+        };
+
+        if (method is null)
+        {
+            throw new AttributeError(position, methodName, "TestRunner");
+        }
+
+        return method(args, position);
+    }
+
+    /// <summary>
     /// Describe 静态方法实现
     /// </summary>
     internal static LangValueType Describe(List<LangValueType> args, SourcePosition position)

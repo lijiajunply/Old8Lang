@@ -2,6 +2,7 @@ using System.Reflection.Emit;
 using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Compiler.CodeGeneration;
+using Old8Lang.TypeSystem;
 using LangObject = Old8Lang.Runtime.LangObject;
 
 using Old8Lang.AST.Visitor;
@@ -549,6 +550,26 @@ internal static class NumericBinaryOpHelper
         if (TryEmitDynamicObjectBinary(left, right, ilGenerator, local, leftType, rightType,
                 nameof(InstanceMethods.Core.IlDynamicArithmetic.Power)))
             return typeof(object);
+
+        // 解释器契约：int ^ int 的结果能表示为整数时是 Int，否则是 Double（例如 2 ^ -1 = 0.5）。
+        // 负常量指数必须走语言级 Power，由 Runtime 按同一契约判定，
+        // 避免 Conv_I4 把 0.5 截断成 Int 0。
+        if (leftType == typeof(int) && rightType == typeof(int) &&
+            IntegerPowerContract.IsNegativeConstantInt(right))
+        {
+            left?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+            ilGenerator.Emit(OpCodes.Box, typeof(int));
+            ilGenerator.Emit(OpCodes.Call, typeof(InstanceMethods.Core.IlValueBridge)
+                .GetMethod(nameof(InstanceMethods.Core.IlValueBridge.Wrap))!);
+
+            right?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+            ilGenerator.Emit(OpCodes.Box, typeof(int));
+            ilGenerator.Emit(OpCodes.Call, typeof(InstanceMethods.Core.IlValueBridge)
+                .GetMethod(nameof(InstanceMethods.Core.IlValueBridge.Wrap))!);
+
+            ilGenerator.Emit(OpCodes.Callvirt, typeof(LangValueType).GetMethod(nameof(LangValueType.Power), [typeof(LangValueType)])!);
+            return typeof(LangValueType);
+        }
 
         left?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
         right?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));

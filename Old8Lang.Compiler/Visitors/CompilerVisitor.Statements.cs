@@ -828,12 +828,9 @@ public partial class CompilerVisitor
             return true;
         }
 
-        // 数值/字符之间按解释器语义允许赋值（运行时做转换/截断）
-        static bool IsNumeric(Type type) =>
-            type == typeof(int) || type == typeof(double) || type == typeof(char) ||
-            type == typeof(long) || type == typeof(float);
-
-        if (IsNumeric(expected) && IsNumeric(actual))
+        // 赋值方向与解释器/VM 的 TypeChecker 一致：只允许 int -> double 的提升。
+        // 反向（double -> int）需要显式 `as int` / 构造函数转换，不能静默截断。
+        if (expected == typeof(double) && actual == typeof(int))
         {
             return true;
         }

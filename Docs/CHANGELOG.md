@@ -9,6 +9,25 @@
 
 ---
 
+## 2026-12-12（IL 与虚拟机行为对齐）
+
+**语法**
+
+- `dict` / `dictionary` 注解的空字面量 `{}`（`d:dict <- {}`）三模式都按空字典解释；非空字面量不变。
+
+**API**
+
+- IL 模式 `ReadLine()` 读取标准输入，`Input(prompt)` 先输出提示再读入。
+- `TestRunner` 静态方法（含 `GetStatistics` / `RunAllWithReport` 等）在 IL 模式可用，与解释器/VM 同一套实现。
+- IL 的 `int` 注解拒绝 `double` 赋值（只允许 `int → double` 提升），与解释器/VM 一致；反向需显式 `as int`。
+- `int ^ 负整数` 三模式都返回 `Double`（如 `2 ^ -1 = 0.5`），不再截断成 `0`。
+- 同一模块被重复导入时模块体只执行一次（IL 此前执行两次）。
+- 虚拟机分组查询的组值 `g.Length` / `g.Count` 返回条目数；`extern "js:..."` 剥离 `js:` 前缀并按源文件目录解析脚本。
+- 虚拟机支持文件模块的变量选择性别名导入（`import { value as alias }`）。
+- `Vector2` / `Vector3` 等值对象的 `GetHashCode()` 跨进程稳定，三种模式数值相同。
+
+---
+
 ## 2026-12-12（VM 接收写回与任务结果）
 
 **API**

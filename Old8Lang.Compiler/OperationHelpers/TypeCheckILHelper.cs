@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Reflection.Emit;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.InstanceMethods.Core;
@@ -22,6 +23,9 @@ namespace Old8Lang.AST.Expression.OperationHelpers;
 /// </remarks>
 public static class TypeCheckILHelper
 {
+    private static readonly MethodInfo UnwrapMethod =
+        typeof(IlValueBridge).GetMethod(nameof(IlValueBridge.Unwrap), [typeof(LangValueType)])!;
+
     /// <summary>
     /// 类型名称到 .NET 类型的映射
     /// </summary>
@@ -228,7 +232,12 @@ public static class TypeCheckILHelper
         {
             // null 字面量不是 LangId，按语言 null 身份判定；值类型装箱后恒不为 null。
             left.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-            if (leftType is { IsValueType: true })
+            if (leftType == typeof(LangValueType))
+            {
+                // 语言层包装持有 NullLangValue 时引用不为 null，必须取出底层原生值再判定。
+                ilGenerator.Emit(OpCodes.Call, UnwrapMethod);
+            }
+            else if (leftType is { IsValueType: true })
             {
                 ilGenerator.Emit(OpCodes.Box, leftType);
             }
@@ -307,7 +316,11 @@ public static class TypeCheckILHelper
         {
             // null 字面量不是 LangId：先做 null 身份判定，再取反。
             left.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-            if (leftType is { IsValueType: true })
+            if (leftType == typeof(LangValueType))
+            {
+                ilGenerator.Emit(OpCodes.Call, UnwrapMethod);
+            }
+            else if (leftType is { IsValueType: true })
             {
                 ilGenerator.Emit(OpCodes.Box, leftType);
             }
@@ -376,6 +389,14 @@ public static class TypeCheckILHelper
         Type targetType,
         bool isNegated)
     {
+        // LangValueType 是语言层包装：is 判定要看底层原生值（DoubleLangValue 不是 CLR double）。
+        var unwrapLangValue = leftType == typeof(LangValueType);
+        if (unwrapLangValue)
+        {
+            ilGenerator.Emit(OpCodes.Call, UnwrapMethod);
+            leftType = typeof(object);
+        }
+
         // 确保左侧值是 object 类型以便进行类型检查
         if (leftType is not null && leftType.IsValueType)
         {
@@ -385,7 +406,7 @@ public static class TypeCheckILHelper
         if (targetType.IsValueType)
         {
             // 对于值类型，检查是否是装箱后的该类型
-            GenerateValueTypeCheck(left, ilGenerator, local, leftType, targetType, isNegated);
+            GenerateValueTypeCheck(left, ilGenerator, local, leftType, targetType, isNegated, unwrapLangValue);
         }
         else
         {
@@ -403,7 +424,8 @@ public static class TypeCheckILHelper
         LocalManager local,
         Type? leftType,
         Type targetType,
-        bool isNegated)
+        bool isNegated,
+        bool unwrapLangValue = false)
     {
         ilGenerator.Emit(OpCodes.Isinst, typeof(object));
         ilGenerator.Emit(OpCodes.Dup);
@@ -415,7 +437,11 @@ public static class TypeCheckILHelper
         // 不是 null，检查具体类型
         ilGenerator.Emit(OpCodes.Pop); // 弹出栈顶
         left.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        if (leftType is not null && leftType.IsValueType)
+        if (unwrapLangValue)
+        {
+            ilGenerator.Emit(OpCodes.Call, UnwrapMethod);
+        }
+        else if (leftType is not null && leftType.IsValueType)
         {
             ilGenerator.Emit(OpCodes.Box, leftType);
         }

@@ -308,7 +308,10 @@ public class Vector2
     /// <returns>哈希码</returns>
     public override int GetHashCode()
     {
-        return HashCode.Combine(X.GetHashCode(), Y.GetHashCode());
+        unchecked
+        {
+            return (X.GetHashCode() * 397) ^ Y.GetHashCode();
+        }
     }
 
     /// <summary>
@@ -664,7 +667,11 @@ public class Vector3
     /// <returns>哈希码</returns>
     public override int GetHashCode()
     {
-        return HashCode.Combine(X.GetHashCode(), Y.GetHashCode(), Z.GetHashCode());
+        unchecked
+        {
+            var hash = (X.GetHashCode() * 397) ^ Y.GetHashCode();
+            return (hash * 397) ^ Z.GetHashCode();
+        }
     }
 
     /// <summary>
@@ -1023,7 +1030,12 @@ public class Vector4
     /// <returns>哈希码</returns>
     public override int GetHashCode()
     {
-        return HashCode.Combine(X.GetHashCode(), Y.GetHashCode(), Z.GetHashCode(), W.GetHashCode());
+        unchecked
+        {
+            var hash = (X.GetHashCode() * 397) ^ Y.GetHashCode();
+            hash = (hash * 397) ^ Z.GetHashCode();
+            return (hash * 397) ^ W.GetHashCode();
+        }
     }
 
     /// <summary>
@@ -1596,13 +1608,16 @@ public class VectorN
     /// <returns>哈希码</returns>
     public override int GetHashCode()
     {
-        int hash = Dimension;
-        foreach (double component in Components)
+        unchecked
         {
-            hash = HashCode.Combine(hash, component);
-        }
+            var hash = Dimension;
+            foreach (double component in Components)
+            {
+                hash = (hash * 397) ^ component.GetHashCode();
+            }
 
-        return hash;
+            return hash;
+        }
     }
 
     /// <summary>

@@ -516,6 +516,7 @@
 13. **无注解动态变量写 null（2026-12-12 更新）**：闭包写回动态 null 已三模式一致（均为 `true`）；仅剩普通重赋 `x <- 5; x <- getNull()` 在 IL 静默保留旧值（`x == null` 为 `false`），属 IL 静态槽与动态值分裂的既有缺口，已记入 `changes/Todo.md`。
 14. **未知类型注解与引用集合注解 null（2026-12-12 已对齐）**：`y:NonExistentType <- 1` 三模式均在声明点拒绝；`l:list<int> <- null` 三模式均接受（列表/数组/字典注解与 string/用户类一致）。回归见治理方案 test.md §8.23。
 15. **读取弃元的错误时点差异（2026-12-12 登记）**：`_ <- 1; PrintLine(_)` 在解释器/VM 为运行期 `NAME_ERROR`，IL 为编译期 `CompilerException`（「变量 '_' 未声明」）；与第 1 条「未定义变量在 IL 为编译期报错」同源，按模式断言时需区分阶段。
+16. **批次 12 对齐（2026-12-12）**：`ReadLine()` / `Input()` 读取标准输入并输出提示；`TestRunner` 静态方法（含 `GetStatistics` / `RunAllWithReport`）按语言静态类分派；`int` 注解拒绝 `double` 赋值（只允许 `int → double`）；`2 ^ 负整数常量` 返回 `Double`；同一模块重复 import 只执行一次模块体；`Vector` 值对象的 `GetHashCode()` 跨进程稳定。仍存差异：`catch` 变量读取 `.Message`（IL 报成员缺失），见 `changes/Todo.md`。
 
 ### 虚拟机模式
 
@@ -605,6 +606,10 @@
 21. **IL：捕获 void 返回的实例方法结果（2026-12-12 已对齐）**：`r <- a.Insert(0, 9)` 后使用 `r`
     （如 `r.ToStr()`）不再于 IL 编译期报 `[IL001] invalid program`；void 实例方法/全局函数的结果
     按语言层统一空值参与后续表达式。回归用例见 `tests/Old8Lang.Tests.Backends/Compiler/IlVoidReturnRegressionTests.cs`。
+22. **批次 12 对齐（2026-12-12）**：分组查询组值的 `g.Length` / `g.Count` 返回条目数；文件模块的
+    变量选择性别名导入（`import { value as alias }`）可用；`extern "js:..."` 剥离前缀并按源文件目录
+    解析脚本（脚本缺失抛语言错误，IL 仍按契约拒绝 JS extern）；`dict` / `dictionary` 注解的空
+    `{}` 按空字典构造。
 
 ---
 

@@ -5,6 +5,7 @@ using Old8Lang.Bytecode.Core;
 using Old8Lang.Compiler;
 using Old8Lang.Error;
 using Old8Lang.LangParser;
+using Old8Lang.TypeSystem;
 
 namespace Old8Lang.AST.Visitor;
 
@@ -150,13 +151,25 @@ public partial class BytecodeVisitor
                 return null;
             }
 
-            // 生成右侧表达式的代码
-            node.Value.Accept(this);
-
             string typeToCheck = node.Id.AssumptionType;
             // 无注解写入沿用绑定注解；该注解可能已在运行期被 del 清除（死分支里的 del 不执行）。
             var hasOwnAnnotation = !string.IsNullOrEmpty(node.Id.AssumptionType);
             var skipWhenCleared = !hasOwnAnnotation;
+
+            // 注解为 dict 的空字面量 `{}` 按空字典构造：`{}` 在语法层是空列表字面量，
+            // 与解释器的注解补全、IL 的静态类型判定保持一致。
+            if (hasOwnAnnotation &&
+                TypeChecker.IsDictionaryTypeAnnotation(typeToCheck) &&
+                node.Value is ListLiteralExpression { Elements.Count: 0 })
+            {
+                MarkPosition(node.Value);
+                Emit(OpCode.NewDict, 0);
+            }
+            else
+            {
+                // 生成右侧表达式的代码
+                node.Value.Accept(this);
+            }
 
             // const 是只读标记而不是可校验的值类型；`const int` 形式取剩余部分作为类型约束。
             var isConstDeclaration = DeletionAnalysis.IsConstAnnotation(typeToCheck);

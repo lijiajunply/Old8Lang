@@ -343,14 +343,7 @@ public class ModulesTypesConformanceTests
                     PrintLine("loaded")
                     """
             },
-            CommonExpectation = ModeExpectation.Success(stdout: "loaded\n21\nmain\n"),
-            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
-            {
-                // IL 对重复 import 不幂等，模块体被执行两次。
-                [ExecutionMode.Il] = ModeExpectation.Success(
-                    stdout: "loaded\nloaded\n21\nmain\n",
-                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
-            }
+            CommonExpectation = ModeExpectation.Success(stdout: "loaded\n21\nmain\n")
         },
         new ConformanceCase
         {

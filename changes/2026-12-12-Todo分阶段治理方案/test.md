@@ -1129,3 +1129,38 @@ a + g.Length / g.Length + a / a * 10 单独使用修前修后均正确
 dotnet test tests/Old8Lang.Tests.Backends --filter "IlTodoBatch11RegressionTests" -> 8 passed（新增 GroupJoinLength_ParticipatesInArithmetic）
 dotnet test tests/Old8Lang.Tests.Conformance --filter "ClassesConformanceTests|PatternQueryConformanceTests" -> 73 passed / 0 failed
 ```
+
+### 8.35 第十二批：VM 分组/JS extern 收尾与 IL 十项对齐（2026-12-12）
+
+详见 `batch12.md`。修复 10 条 Todo（VM 3 条、IL 6 条、解释器/VM 1 条）与一项支撑修复（IL `is` 拆包），
+探针在 `/tmp/batch12/`，全部用 Release 二进制实测。
+
+探针结果（`-f` / `-il` / `-vm` 一致）：
+
+```text
+pow:    0.5 / true / true / 0.5
+hash:   209190912 / 209190912 / 1444413440
+narrow: caught=1
+dict:   0 / 1|1 / 0
+group:  [2, 2] / [2, 2] / [2, 1]
+runner: total=1|passed=1 / suites=1|tests=1
+alias:  21
+js:     12（解释器/VM；IL 按契约编译期拒绝）
+stdin:  prompt:stdin:a=l1|b=l2
+dup:    done，模块体副作用每模式各执行 1 次（逐模式清空日志后计数）
+```
+
+测试：
+
+```text
+dotnet test tests/Old8Lang.Tests.Backends -c Release
+  -> 1817 passed / 2 skipped / 0 failed
+dotnet test tests/Old8Lang.Tests.Backends --filter "CrossModeValueSemanticsTests" -> 13 passed
+dotnet test tests/Old8Lang.Tests.Conformance -c Release
+  -> 首轮 993 passed / 1 failed：SYN-MOD-001-N2 的 IL 覆写仍期望旧缺陷（loaded 打印两次）；
+     删除覆写恢复公共期望后 ModulesTypesConformanceTests -> 33 passed / 0 failed
+```
+
+新增回归：`VMBatch12RegressionTests`（8 例）、`CrossModeValueSemanticsTests` 两条新用例；
+Conformance `ApiTestRunnerStaticClassConformanceTests` 删除 IL 覆写（10 例全绿）。
+另登记一条与本批无关的跨模式差异（catch 变量 `.Message`），见 Todo.md。

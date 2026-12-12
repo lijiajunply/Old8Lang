@@ -676,6 +676,8 @@ public partial class InterpreterVisitor
             // 如果有类型注解，进行类型检查
             if (!string.IsNullOrEmpty(node.Id.AssumptionType))
             {
+                // 注解为 dict 的空字面量 `{}` 按空字典解释（与 IL 的静态判定一致）。
+                result = TypeChecker.CoerceEmptyCollectionLiteral(node.Id.AssumptionType, node.Value, result);
                 TypeChecker.ValidateVariableAssignment(node.Id.AssumptionType, result, node, node.Id.IdName, isInitialAssignment);
             }
             else if (!isInitialAssignment)

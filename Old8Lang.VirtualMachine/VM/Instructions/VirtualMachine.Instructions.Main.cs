@@ -519,6 +519,7 @@ public partial class VirtualMachine
             case "list":
                 return val.Kind == VmValueKind.Object && val.ObjectRef is IList;
             case "dict":
+            case "dictionary":
                 return val.Kind == VmValueKind.Object &&
                        val.ObjectRef is IDictionary or AST.Expression.Value.DictionaryLangValue;
             case "tuple":

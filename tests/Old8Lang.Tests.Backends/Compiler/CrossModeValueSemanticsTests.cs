@@ -42,6 +42,54 @@ public class CrossModeValueSemanticsTests
     }
 
     [Fact]
+    public void NegativeIntegerExponent_ReturnsDoubleAcrossAllThreeModes()
+    {
+        // 解释器契约：int ^ int 的结果能表示为整数时是 Int，否则是 Double。
+        // 负常量指数曾让 IL 走 Conv_I4 把 0.5 截断成 Int 0。
+        RunAllThreeModes("""
+            Assert.Equal(0.5, 2 ^ -1)
+            Assert.Equal(true, (2 ^ -1) is double)
+            Assert.Equal(8, 2 ^ 3)
+            Assert.Equal(true, (2 ^ 3) is int)
+            x <- 2 ^ -1
+            Assert.Equal("0.5", x.ToStr())
+            """);
+    }
+
+    [Fact]
+    public void DictAnnotationOnEmptyBraces_YieldsDictionaryAcrossAllThreeModes()
+    {
+        // `{}` 在语法层是空列表字面量；注解要求 dict 时三模式都按空字典解释。
+        RunAllThreeModes("""
+            d:dict <- {}
+            Assert.Equal(0, d.Length)
+            d["a"] <- 1
+            Assert.Equal(1, d.Length)
+            Assert.Equal(1, d["a"])
+            Assert.Equal("{\"a\": 1}", d.ToStr())
+
+            e:dictionary <- {}
+            Assert.Equal(0, e.Length)
+            """);
+    }
+
+    [Fact]
+    public void VectorValueHashCode_IsDeterministicAcrossProcessesAndModes()
+    {
+        // 哈希值必须跨进程稳定：HashCode.Combine 带进程级随机种子，
+        // 曾导致同一向量在解释器 / IL / VM 各自进程里得到不同哈希。
+        // 这里断言固定常量，避免同进程复用种子掩盖问题。
+        RunAllThreeModes("""
+            import Vector
+            a <- Vector.Vector2(3.0, 4.0)
+            b <- Vector.Vector2(3.0, 4.0)
+            Assert.Equal(a.GetHashCode(), b.GetHashCode())
+            Assert.Equal(209190912, a.GetHashCode())
+            Assert.Equal(1444413440, Vector.Vector3(3.0, 4.0, 0.0).GetHashCode())
+            """);
+    }
+
+    [Fact]
     public void NullIdentityCheck_MatchesAcrossAllThreeModes()
     {
         RunAllThreeModes("""
@@ -50,6 +98,45 @@ public class CrossModeValueSemanticsTests
             Assert.Equal(false, x is not null)
             Assert.Equal(true, x is not int)
             """);
+    }
+
+    [Fact]
+    public void IntAnnotationOnDoubleLiteral_IsRejectedAcrossAllThreeModes()
+    {
+        // IL 曾允许 double -> int 静默截断；三模式必须与解释器的赋值兼容规则一致：
+        // 只允许 int -> double 提升，反向需要显式 as int。
+        RunAllThreeModes("""
+            n <- 0
+            try { y: int <- 2.5 } catch (e) { n <- n + 1 }
+            Assert.Equal(1, n)
+            """);
+    }
+
+    [Fact]
+    public void DuplicateImport_RunsModuleBodyOnceAcrossAllThreeModes()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "o8-import-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var modulePath = Path.Combine(dir, "count.old8").Replace("\\", "/");
+            var logPath = Path.Combine(dir, "log.txt").Replace("\\", "/");
+            File.WriteAllText(modulePath, $"import File\nFile.FileAppend(\"{logPath}\", \"x\")\n");
+
+            // 同一模块导入两次：模块体只在首次导入时执行一次。
+            // IL 曾把导入块无条件内联两次，顶层副作用执行两遍。
+            RunAllThreeModes($$"""
+                import "{{modulePath}}"
+                import "{{modulePath}}"
+                """);
+
+            // 三种模式各执行一次模块体；IL 曾把导入块无条件内联两次，会多写一次。
+            Assert.Equal(3, File.ReadAllText(logPath).Count(c => c == 'x'));
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
     }
 
     [Fact]

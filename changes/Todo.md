@@ -237,10 +237,10 @@
   - **处置（2026-12-12）**：VM 幂运算对两侧整数走整数幂并返回 Int，任一侧为 double 才返回 Double。`2 ^ 3`、`2 ^ 0`、`0 ^ 0` 三模式均为 `Int`，`2.0 ^ 3` 仍为 `Double`；回归 `CrossModeValueSemanticsTests.NumericOperatorContracts_MatchAcrossAllThreeModes`。见治理方案 test.md §8.15。
   - **顺带发现（未修）**：`2 ^ -1` 在 IL 返回 `Int 0`，解释器/VM 返回 `Double 0.5`；已另记于本文件「IL 负整数幂」。 
 
-- [ ] **IL 负整数幂结果与解释器/VM 不一致**
+- [x] **IL 负整数幂结果与解释器/VM 不一致**
   - **来源**：修复 `2 ^ 3` 返回类型时对照 `2 ^ -1` 探针（2026-12-12）。
   - **现象**：`2 ^ -1` 在 `-f`/`-vm` 为 `Double 0.5`，`-il` 为 `Int 0`；非负指数三模式一致。
-  - **待办**：IL 幂运算对负整数指数退回 double 路径，补三模式回归。
+  - **处置（2026-12-12 批次 12）**：新增 `IntegerPowerContract`，IL 对「负的编译期整型常量指数」改走 `LangValueType.Power`，由运行时按解释器契约返回 Int/Double；其余指数保持原生快速路径。三模式 `0.5 / true / true / 0.5`，回归 `CrossModeValueSemanticsTests.NegativeIntegerExponent_ReturnsDoubleAcrossAllThreeModes`，见 batch12.md §4。
 
 - [x] **VM 集合注解元素类型不匹配（`items:list<int> <- {1, "x"}`）在运行期抛未包装 CLR 异常而非 `Old8Exception`**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P1 试点 `P1-DIFF-ERRTIMING-001`。
@@ -418,10 +418,10 @@ EOF
   - **处置（2026-12-12 批次 9）**：`VisitSelectStatement` 接收分支改用 `EmitDestructuredStore(name, typeof(object))`，与普通赋值共用目标槽（新建、既有标量、闭包捕获、全局槽）的存储路径，不再新建 `LangValueType` 局部槽。`v <- 0` 后接收 200 三模式均为 `200`；回归 `SelectReceiveBindingIlTests` 3/3，见 test.md §8.31。
   - **遗留**：VM 在函数体内 select 接收后写回外层/全局变量不生效，见下方 VM 条目。
 
-- [ ] **VM：函数体内 select 接收写回外层/全局变量不生效**
+- [x] **VM：函数体内 select 接收写回外层/全局变量不生效**
   - **来源**：批次 9 复核 IL select 接收绑定时顺带探测（`v <- 0` 顶层、函数体内 `select { case v from ch -> ... }`）。
   - **现象**：`-f` 函数内读 `200`、函数返回后外层仍为 `200`；VM 函数内读 `200`，但返回后外层仍为 `0`（写回只落在局部槽）。顶层 select 直接写全局在 VM 正常（`in=200/out=200`）。
-  - **待办**：VM 的 select 接收绑定按目标变量的实际存储位置（局部/外层/全局）写回。
+  - **处置（2026-12-12 批次 12）**：`BytecodeVisitor` 抽出共享的 `EmitBindingWriteBack`（局部 → 闭包捕获 → 全局 → 主函数顶层 → 新局部），select 接收分支与解构共用，保留只读与注解守卫。三模式 `outer=200`，回归 `VMSelectWriteBackAndTaskResultTests`，见 `batch11-vm-select-task.md`。
 
 - [x] **IL：函数体内 select 引用顶层通道变量报编译期「变量未声明」**
   - **来源**：同上探测。
@@ -441,9 +441,10 @@ EOF
   - **待办**：VM 模块导出表纳入顶层变量；`SYN-MOD-001-N1` 暂只导入函数。
   - **处置（2026-12-12 批次 9）**：`ModuleLoader` 编译模块后把全部顶层变量注册为导出符号，`ModuleRegistry` 新增按名解析（含 null 值导出）；`SYN-MOD-001-N1` 增加 `import { varOnly } from "./varsonly.old8"` 变量导入覆盖。回归 `VMImportTests.SelectiveImport_OfTopLevelVariable_ReturnsValue`，见 test.md §8.31。
 
-- [ ] **VM：文件模块变量别名导入失败（`import { value as alias } from "./mod.old8"`）**
+- [x] **VM：文件模块变量别名导入失败（`import { value as alias } from "./mod.old8"`）**
   - **来源**：批次 10 IL 子代理探针（`/tmp/batch10il/d1e`）。
   - **现象**：模块含 `helpValue <- 21`，`import { helpValue as hv } from "./modhelper.old8"` 在解释器/IL 输出 `21`，VM 报 `IMPORT_ERROR 模块中未找到符号 'helpValue'`；同一文件的函数/类别名在 VM 正常。普通（无别名）变量导入可用。
+  - **处置（2026-12-12 批次 12）**：VM 选择性导入补齐模块顶层变量的别名键，按导入时刻的模块全局表副本绑定；与函数别名混用、重复导入不同别名均验证。三模式 `21`，回归 `VMBatch12RegressionTests`，见 batch12.md §3。
 
 - [x] **解释器：字典 `as` 类转换会覆盖同名全局/外层变量**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P2 `SYN-MOD-006` 探针。
@@ -484,10 +485,10 @@ EOF
   - **待办**：补齐 IL 的成员反射或修正模式支持矩阵。
   - **处置（2026-12-12 批次 10）**：`ReflectionHelper.GetMemberInfo` 对非语言值对象（IL 编译生成的 CLR 类实例）补 CLR 成员表回退，返回与解释器同结构的 name/type/isStatic/isPublic/isPrivate/parameterCount/overloadCount；缺失成员三模式同报 `ATTRIBUTE_ERROR`。回归 `IlTodoBatch10RegressionTests`，见 test.md §8.32；`DEF-CONF-API-GLB-011-N1-IL` 已失效（对应一致性条目应可恢复，见 §8.32 备注）。
 
-- [ ] **IL：`ReadLine()` / `Input()` 不读取标准输入，返回空串**
+- [x] **IL：`ReadLine()` / `Input()` 不读取标准输入，返回空串**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P3 `API-GLB-012` 探针。
   - **现象**：同一用例在解释器/VM 读到 `line1/line2`，IL 返回 `""` 且不输出 `Input` 提示；用例已用 IL 覆写记录该差异。
-  - **待办**：实现 IL 标准输入读取或文档化限制。
+  - **处置（2026-12-12 批次 12）**：`IOFunctions` 的 IL 路径改为发射 `Console.ReadLine()`（null 收敛空串）与「写提示 + 读一行」，提示实参按推断类型装箱。`printf 'l1\nl2\n' | -f|-il|-vm` 均输出 `prompt:stdin:a=l1|b=l2`，见 batch12.md §5。
 
 - [x] **IL：`Error(...)` 生成无效 IL，整个程序编译验证失败**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P3 `API-GLB-013` 探针。
@@ -557,10 +558,10 @@ EOF
   - **待办**：为 Dictionary 提供专用的数组/元组转换。
   - **处置（2026-12-12 批次 8）**：`BaseLangListMethod.GetItemsForVM` 增加 `IDictionary` 分支，按序返回键值对 `Tuple<object?,object?>`；`LangListToArrayMethod.ToArrayNativeHelper` 保留元组元素形态（IL 不再打印成 `["a", 1]`）。三模式 `d.ToArray()=[("a", 1), ("b", 2)]`、`d.ToTuple()=(("a", 1), ("b", 2))`。`API-INS-133/134` 转 Mapped，见 test.md §8.30。
 
-- [ ] **VM：`Task.Then/Catch/ContinueWith` 的 `.Result` 传播不稳定**
+- [x] **VM：`Task.Then/Catch/ContinueWith` 的 `.Result` 传播不稳定**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P3 `API-INS-195/196/198` 探针。
   - **现象**：VM 下回调本身会执行，但返回任务的 `.Result` 常见为 `null`，重跑偶尔又能拿到回调返回值；解释器/IL 稳定返回回调值。用例改为只断言回调副作用，返回值缺陷单列为已知缺陷。
-  - **待办**：修复 VM 中任务续延结果的回传。
+  - **处置（2026-12-12 批次 12）**：`TaskLangValue.Result` 在任务未完成时阻塞等待（失败/取消同样抛出），与解释器语义一致；修复落在 Runtime 共享值上。三模式 `then=42 / continuewith=6 / catch=caught: boom`，连续 5 次稳定，见 `batch11-vm-select-task.md`。
 
 - [x] **IL：`TaskCompletionSource()` 构造生成无效 IL，整个程序编译验证失败**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P3 `API-INS-199..204` 探针。
@@ -585,10 +586,10 @@ EOF
   - **现象**：`Vector.VectorN(3.0, 4.0, 0.0)` 报参数绑定失败（仅 `VectorN(3)` 单参可用）；零向量调用 `Normalize` 会除零，因此该成员没有可执行路径。
   - **待办**：修正宿主参数展开或提供 `VectorN(int, double[])` 重载。
 
-- [ ] **IL：值对象 `GetHashCode()` 与相等性不一致**
+- [x] **IL：值对象 `GetHashCode()` 与相等性不一致**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P3 Vector 用例。
   - **现象**：`Vector2(3,4).GetHashCode()` 在 IL 与解释器/VM 结果不同且不稳定，无法用于跨模式断言；用例改为只断言哈希字符串非空。
-  - **待办**：统一值对象哈希实现或文档化限制。
+  - **处置（2026-12-12 批次 12）**：`VectorLib` 不再用带进程级随机种子的 `HashCode.Combine`，改为按分量做确定性混合。三模式固定为 `209190912 / 209190912 / 1444413440`，回归断言常量（避免同进程复用种子掩盖问题），见 batch12.md §6。
 
 - [ ] **Math.VectorAdd：嵌套列表参数抛宿主 `InvalidCastException`（全模式）**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P3 `API-MOD-104` 探针。
@@ -626,10 +627,10 @@ EOF
   - **现象**：解释器不等时抛 `AssertionError`；IL（`Ldc_I4_1`）与 VM（直接返回 true）未实现断言，负例在两端静默通过。用例已按实测编码逐模式契约。
   - **待办**：在 IL/VM 实现相等比较与 `AssertionError`，或文档标注该限制。
 
-- [ ] **IL：`TestRunner.GetStatistics` 静态类分派缺失**
+- [x] **IL：`TestRunner.GetStatistics` 静态类分派缺失**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P3 `API-STC-051` 探针。
   - **现象**：解释器/VM 返回空统计字典；IL 报 `RUNTIME_ERROR: Method 'System.RuntimeType.GetStatistics' not found`（把静态类当作 CLR 类型反射）。
-  - **待办**：修正 IL 的 `TestRunner` 静态类分派。
+  - **处置（2026-12-12 批次 12）**：`DotOperatorILHelper` 对 `TestRunner` 改走专用路径，实参经 `IlValueBridge.Wrap` 收集后调用新增的 public 桥 `TestRunnerClassLangValue.InvokeFromIl`；类型推断返回 `LangValueType`。Conformance `API-STC-TR001..TR009` 三模式全绿，命名实参行为保持既有契约，见 batch12.md §7。
 
 - [x] **API 清单生成器：Vector 类成员按名称并集产生 8 个伪入口（2026-12-12 已加 phantom 标记）**
   - **处置**：`tests/Catalog/api-catalog.json` 中 8 个伪入口加 `"phantom": true`；`ApiVectorModuleConformanceTests` 读取目录并逐个断言该标记，防止后续误补契约。证据见治理方案 test.md §7。
@@ -957,29 +958,40 @@ EOF
   - **待办**：IL 的分组结果对象对齐解释器/VM 的为长度/计数成员。
   - **处置（2026-12-12 批次 11）**：`DotOperatorILHelper` 对静态类型 `LangValueType` 的 `Length`/无参 `Count()` 生成运行期回退（`ILangList` 取 `GetLength()`，否则抛与解释器一致的 `AttributeError`），类型推断同步为 `int`。三模式 `[0,1,0,2]` 一致，回归 `IlTodoBatch11RegressionTests`（7 例），见 test.md §8.33。补记：门禁恢复 `SYN-PAT-005-N2` 覆盖时发现 `a * 10 + g.Length` 走原生整数加法出垃圾值，根因是推断对 `LangValueType` 算术返回 `int` 而发射返回 `LangValueType`；推断已对齐，见 test.md §8.34。
 
-- [ ] **VM：`group ... by ... into g` 的 `g.Length` 报 `BytecodeObject 没有属性 Length`**
+- [x] **VM：`group ... by ... into g` 的 `g.Length` 报 `BytecodeObject 没有属性 Length`**
   - **来源**：批次 11 IL 子代理探针（`/tmp/o8probe-b11`）。
   - **现象**：`group x by x % 2 into g select g.Length`：解释器/IL 正常，VM 报 `BytecodeObject 没有属性 Length`；join/group join 的结果不受影响。
+  - **处置（2026-12-12 批次 12）**：VM 字典属性访问对 `Length`/`Count` 返回条目数（与解释器 `DictionaryLangValue.Dot` 一致），其余字段名再查键。三模式 `[2, 2] / [2, 2] / [2, 1]`，join/group join 组值回归 `GroupJoin_GroupValueStillExposesLength`，见 batch12.md §1。
 
 - [ ] **模块导入后全局变量作用域不一致**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-MOD 模块与类型语法族探针。
   - **现象**：`import "./modhelper.old8"` 后直接 PrintLine(helpValue)：解释器/IL 输出模块内全局变量值 21，VM 报 NAME_ERROR「名称 'helpValue' 未定义」。语法文档未规定导入模块的全局变量是否进入当前作用域。对应 `SYN-MOD-001:scope_isolation` 维度按「无统一作用域契约」排除。
   - **待办**：明确 import 的名称可见性（建议只导出显式 import 的名称），三模式一致。
 
-- [ ] **IL 重复 import 不幂等**
+- [x] **IL 重复 import 不幂等**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-MOD 模块与类型语法族探针。
   - **现象**：同一文件被 import 两次，模块体 `PrintLine("loaded")` 在解释器/VM 只执行一次，IL 执行两次。对应 `SYN-MOD-001:nested_and_repeated_import_idempotent` 维度以 IL 分层期望记录差异（嵌套 import 三模式一致）。
-  - **待办**：IL 为已加载模块路径建立缓存，重复 import 跳过模块体。
+  - **处置（2026-12-12 批次 12）**：模块缓存命中时改为 `GenerateImportIl(includeBody: false)`，只发射符号绑定不重放模块体。三模式均 `loaded/21/main`，`SYN-MOD-001-N2` 的 IL 覆写已删除；回归 `CrossModeValueSemanticsTests.DuplicateImport_RunsModuleBodyOnceAcrossAllThreeModes`，见 batch12.md §8。
 
-- [ ] **VM 的 JavaScript extern 未剥离 "js:" 前缀**
+- [x] **VM 的 JavaScript extern 未剥离 "js:" 前缀**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-MOD 模块与类型语法族探针。
   - **现象**：`extern "js:mod.js" { ... }` 在解释器返回 12，IL 明确拒绝，VM 按字面路径找 `.../js:mod.js` 并抛宿主 FileNotFoundException（改为 "mod.js" 则按普通文件解析）。框架禁止把宿主异常记为预期错误，JS extern 的三模式契约未建立。
-  - **待办**：VM 加载器识别并剥离 `js:` 前缀，与解释器 JavaScriptProvider 对齐。
+  - **处置（2026-12-12 批次 12）**：VM 的 `ExternFunctionWrapper` 剥离 `js:` 前缀，相对路径按源文件目录解析（无源文件退回基目录），脚本缺失抛语言错误；IL 仍按既有契约编译期拒绝。`-f`/`-vm` 均 `12`，回归 `VMBatch12RegressionTests`，见 batch12.md §2。
 
-- [ ] **IL 允许 int 变量接受 double 赋值**
+- [ ] **IL / VM：`catch` 变量读取 `.Message` 与解释器不一致**
+  - **来源**：批次 12 撰写跨模式回归时顺带探测（`/tmp/batch12/catcherr.old8`、`catchmsg.old8`）。
+  - **现象**：
+    - 语言异常 `try { x <- 1 / 0 } catch (e) { PrintLine(e.Message) }`：解释器输出 `[ZERO_DIVISION_ERROR] 除零错误`；
+      IL 报 `RUNTIME_ERROR: Member 'Old8Lang.Compiler.Helpers.ExceptionWrapper.Message' not found.`；
+      VM 输出 `除零错误`（无错误码前缀）。
+    - `throw "boom"` 后 `e.Message`：解释器 `boom`；IL `Member 'System.String.Message' not found.`；VM `ATTRIBUTE_ERROR 类型 'String' 没有属性 'Message'`。
+  - **影响**：按 `e.Message` 断言的跨模式用例只能按模式覆写，暂不纳入 Conformance。
+  - **待办**：确定 catch 变量的统一语言形态（包装值还是原值），补齐 `.Message`（及错误码）成员使三模式一致。
+
+- [x] **IL 允许 int 变量接受 double 赋值**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-MOD 模块与类型语法族探针。
   - **现象**：`y:int <- 2.5`：解释器报 TYPE_ERROR，VM 报 VmException 类型不匹配，IL 静默接受并输出 2.5。`x:int <- "s"` 三模式都报错，因此 type_mismatch_negative 只覆盖字符串用例。
-  - **待办**：IL 对 int 注解的赋值执行数值收窄检查，与解释器/VM 对齐（或明确允许并写入文档）。
+  - **处置（2026-12-12 批次 12）**：IL 赋值兼容判断收窄为只允许 `int → double` 提升，反向需要显式 `as int`。三模式 `caught=1`，回归 `CrossModeValueSemanticsTests.IntAnnotationOnDoubleLiteral_IsRejectedAcrossAllThreeModes`，见 batch12.md §9。
 
 - [ ] **扩展方法覆盖内置原生方法，与文档优先级相反**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-FN 扩展方法族探针。
@@ -1044,12 +1056,12 @@ EOF
   - **影响**：Conformance 暂不收录嵌套元组深层索引断言；批次 2 仅保留单层大元组与普通嵌套集合。
   - **待办**：检查 VM 元组字面量的宿主表示与索引取值路径，修复后补三模式回归并回填 Conformance。
 
-- [ ] **解释器/VM：`:dict <- {}` 注解空字典字面量被当作 list 拒绝**
+- [x] **解释器/VM：`:dict <- {}` 注解空字典字面量被当作 list 拒绝**
   - **来源**：同批次去重探针 `/tmp/o8_probe_col_pipeline.old8`：`annotated:dict <- {}`。
   - **现象**：`-f`/`-vm` 报 `[TYPE_ERROR] 类型不匹配: 期望 dict，但得到 list`；`-il` 接受并得到空字典。
     现有 `EmptyDictionaryWithAnnotation` 因此只在 IL 测试中存在。
   - **影响**：Conformance 的字典契约改用 `dict()` 构造；该 IL 断言在批次 2 保留为 IL 机制测试，待三模式对齐后迁移。
-  - **待办**：统一空 `{}` 在注解为 dict 时的类型判定（或在解析/注解检查阶段给出明确错误），补三模式回归。
+  - **处置（2026-12-12 批次 12）**：`dict` / `dictionary` 统一视为同一注解（含 `?` 后缀）；仅当「注解要求字典且字面量为空 `{}`」时补全为空字典——解释器在赋值点转换，VM 直接发射 `NewDict 0`，IL 既有静态判定不变；非空字面量与变量不做转换。三模式 `0 / 1|1 / 0`，回归 `CrossModeValueSemanticsTests.DictAnnotationOnEmptyBraces_YieldsDictionaryAcrossAllThreeModes`，见 batch12.md §10。
 
 - [x] **三模式非布尔条件真值不一致（`if 0` / `if ""`）**
   - **来源**：`changes/2026-12-08-测试职责收敛与去重方案/` 批次 3 去重探针 `/tmp/b3probes/truthy.old8`。
