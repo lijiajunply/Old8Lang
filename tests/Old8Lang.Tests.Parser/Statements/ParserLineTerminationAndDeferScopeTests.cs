@@ -78,6 +78,51 @@ public class ParserLineTerminationAndDeferScopeTests
 
     #endregion
 
+    #region 换行开头的 '('
+
+    [Fact]
+    public void NewLineParenAfterStatement_StartsNestedTupleDestructuring()
+    {
+        // 顶层在前置语句之后的 (x, (y, z)) <- ... 必须按解构目标解析，
+        // 不能被当成上一行表达式的调用实参。
+        var code = """
+            a <- 1
+            (x, (y, z)) <- (1, (2, 3))
+            PrintLine(x.ToStr())
+            """;
+
+        var result = ParserTestHost.Parse(code);
+
+        Assert.Equal(3, result.Count);
+        var destructuring = Assert.IsType<SetStatement>(result[1]);
+        var target = Assert.IsType<TupleLiteralExpression>(destructuring.LeftExpression);
+        Assert.Equal(2, target.Elements.Count);
+        Assert.IsType<LangId>(target.Elements[0]);
+        Assert.IsType<TupleLiteralExpression>(target.Elements[1]);
+        Assert.IsType<TupleLiteralExpression>(destructuring.Value);
+    }
+
+    [Fact]
+    public void NewLineParenAfterStatement_StartsDeepNestedTupleDestructuring()
+    {
+        var code = """
+            a <- 1
+            (p, (q, (r, s))) <- (1, (2, (3, 4)))
+            """;
+
+        var result = ParserTestHost.Parse(code);
+
+        Assert.Equal(2, result.Count);
+        var destructuring = Assert.IsType<SetStatement>(result[1]);
+        var target = Assert.IsType<TupleLiteralExpression>(destructuring.LeftExpression);
+        Assert.Equal(2, target.Elements.Count);
+        var second = Assert.IsType<TupleLiteralExpression>(target.Elements[1]);
+        Assert.Equal(2, second.Elements.Count);
+        Assert.IsType<TupleLiteralExpression>(second.Elements[1]);
+    }
+
+    #endregion
+
     #region 悬空管道
 
     [Fact]

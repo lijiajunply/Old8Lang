@@ -219,11 +219,136 @@ public sealed class InstanceMethodRegistry
     /// <param name="parameters">参数表达式列表</param>
     /// <param name="local">局部变量管理器（可选）</param>
     /// <returns>最匹配的方法，如果没有匹配返回 null</returns>
+    /// <remarks>
+    /// 按 Grammar §5.6 的优先级：类型本身定义的方法（含继承来的内置原生方法）优先，
+    /// 未命中时再回退到扩展方法。扩展方法可能登记在更具体的子类型上，
+    /// 因此不能只取「精确类型」那一个重载组。
+    /// </remarks>
     public IInstanceMethod? ResolveMethod(Type instanceType, string methodName,
         List<LangExpression> parameters, LocalManager? local)
     {
-        var overloadGroup = GetOverloadGroup(instanceType, methodName);
-        return overloadGroup?.ResolveOverload(parameters, local);
+        return ResolveMethod([instanceType], methodName, parameters, local);
+    }
+
+    /// <summary>
+    /// 在多个候选接收者类型上按「原生优先、扩展兜底」解析实例方法。
+    /// </summary>
+    /// <remarks>
+    /// 虚拟机需要在原生 CLR 类型（如 <c>string</c>）与其语言等价类型（如
+    /// <see cref="StringLangValue"/>）之间查找：原生方法可能只登记在等价类型上，
+    /// 扩展方法则可能登记在任一类型上，二者必须放在同一次优先级比较里。
+    /// </remarks>
+    public IInstanceMethod? ResolveMethod(IReadOnlyList<Type> instanceTypes, string methodName,
+        List<LangExpression> parameters, LocalManager? local)
+    {
+        lock (_registerLock)
+        {
+            var groups = CollectOverloadGroupsUnlocked(instanceTypes, methodName);
+
+            // 1. 原生方法（类型本身定义的方法）优先
+            foreach (var group in groups)
+            {
+                var native = group.ResolveNativeOverload(parameters, local);
+                if (native is not null)
+                {
+                    return native;
+                }
+            }
+
+            // 2. 未命中再回退扩展方法
+            foreach (var group in groups)
+            {
+                var extension = group.ResolveExtensionOverload(parameters, local);
+                if (extension is not null)
+                {
+                    return extension;
+                }
+            }
+
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// 按实参个数解析实例方法（实参已求值、没有表达式列表的场景，如虚拟机）。
+    /// </summary>
+    /// <param name="instanceTypes">候选接收者类型，按优先级排列</param>
+    /// <param name="methodName">方法名称</param>
+    /// <param name="argumentCount">实参个数</param>
+    /// <param name="includeExtensions">
+    /// 是否允许扩展方法兜底；虚拟机只使用自己字节码文件登记的扩展，
+    /// 传 <c>false</c> 可避免同进程其他运行残留的全局扩展包装器被误用。
+    /// </param>
+    public IInstanceMethod? ResolveMethodByArity(IReadOnlyList<Type> instanceTypes, string methodName,
+        int argumentCount, bool includeExtensions)
+    {
+        lock (_registerLock)
+        {
+            var groups = CollectOverloadGroupsUnlocked(instanceTypes, methodName);
+
+            foreach (var group in groups)
+            {
+                var native = group.ResolveNativeOverload(argumentCount);
+                if (native is not null)
+                {
+                    return native;
+                }
+            }
+
+            if (!includeExtensions)
+            {
+                return null;
+            }
+
+            foreach (var group in groups)
+            {
+                var extension = group.ResolveExtensionOverload(argumentCount);
+                if (extension is not null)
+                {
+                    return extension;
+                }
+            }
+
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// 收集所有适用于给定接收者类型的重载组：精确类型优先，然后是可用于该类型的已注册基类/接口。
+    /// 调用方必须持有 <see cref="_registerLock"/>。
+    /// </summary>
+    private List<InstanceMethodOverloadGroup> CollectOverloadGroupsUnlocked(
+        IReadOnlyList<Type> instanceTypes, string methodName)
+    {
+        var groups = new List<InstanceMethodOverloadGroup>();
+        var seen = new HashSet<InstanceMethodOverloadGroup>();
+
+        foreach (var instanceType in instanceTypes)
+        {
+            // 1. 精确匹配优先（例如扩展方法登记在 StringLangValue 上）
+            if (_methodsByType.TryGetValue(instanceType, out var exactDict) &&
+                exactDict.TryGetValue(methodName, out var exactGroup) &&
+                seen.Add(exactGroup))
+            {
+                groups.Add(exactGroup);
+            }
+
+            // 2. 再沿继承/接口链查找（内置原生方法多登记在 LangValueType 等基类上）
+            foreach (var kvp in _methodsByType)
+            {
+                if (kvp.Key == instanceType || !kvp.Key.IsAssignableFrom(instanceType))
+                {
+                    continue;
+                }
+
+                if (kvp.Value.TryGetValue(methodName, out var inheritedGroup) && seen.Add(inheritedGroup))
+                {
+                    groups.Add(inheritedGroup);
+                }
+            }
+        }
+
+        return groups;
     }
 
     /// <summary>
@@ -321,6 +446,91 @@ public sealed class InstanceMethodRegistry
             }
 
             return true;
+        }
+    }
+
+    /// <summary>
+    /// 注销指定目标类型下由扩展声明注册的方法，返回移除的重载数量。
+    /// </summary>
+    /// <remarks>
+    /// 扩展声明是进程级全局状态（<c>extension string { ... }</c> 会写进本单例），
+    /// 同一进程里先后执行的多段脚本会互相影响。测试用例用本方法在收尾时只回收
+    /// 扩展方法，保留内置原生方法，避免使用 <see cref="Clear"/> 把整个内置表清空。
+    /// </remarks>
+    /// <param name="targetType">扩展的目标类型（如 <see cref="StringLangValue"/>）</param>
+    /// <returns>实际移除的扩展方法重载数量</returns>
+    public int UnregisterExtensionMethods(Type targetType)
+    {
+        lock (_registerLock)
+        {
+            if (!_methodsByType.TryGetValue(targetType, out var methodDict))
+            {
+                return 0;
+            }
+
+            var removed = 0;
+            foreach (var methodName in methodDict.Keys.ToList())
+            {
+                var overloadGroup = methodDict[methodName];
+                var extensions = overloadGroup.GetAllOverloads()
+                    .Where(method => method.IsExtensionMethod)
+                    .ToList();
+
+                foreach (var extension in extensions)
+                {
+                    if (overloadGroup.RemoveOverload(extension))
+                    {
+                        removed++;
+                    }
+                }
+
+                if (overloadGroup.Count == 0)
+                {
+                    methodDict.Remove(methodName);
+                }
+            }
+
+            if (methodDict.Count == 0)
+            {
+                _methodsByType.Remove(targetType);
+            }
+
+            return removed;
+        }
+    }
+
+    /// <summary>
+    /// 注销指定目标类型和名称的扩展方法，返回是否移除了至少一个重载。
+    /// </summary>
+    /// <param name="targetType">扩展的目标类型</param>
+    /// <param name="methodName">扩展方法名</param>
+    public bool UnregisterExtensionMethod(Type targetType, string methodName)
+    {
+        lock (_registerLock)
+        {
+            if (!_methodsByType.TryGetValue(targetType, out var methodDict) ||
+                !methodDict.TryGetValue(methodName, out var overloadGroup))
+            {
+                return false;
+            }
+
+            var removed = false;
+            foreach (var extension in overloadGroup.GetAllOverloads().Where(m => m.IsExtensionMethod).ToList())
+            {
+                removed |= overloadGroup.RemoveOverload(extension);
+            }
+
+            if (overloadGroup.Count == 0)
+            {
+                methodDict.Remove(methodName);
+            }
+
+            if (methodDict.Count == 0)
+            {
+                _methodsByType.Remove(targetType);
+            }
+
+            return removed;
         }
     }
 

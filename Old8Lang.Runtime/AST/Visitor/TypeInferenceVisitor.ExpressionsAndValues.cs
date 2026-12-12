@@ -1093,9 +1093,14 @@ return typeof(object);
 
             if (typeArgs != null)
             {
-                // 使用 GenericTypeResolver 解析返回类型
+                // 使用 GenericTypeResolver 解析返回类型；特化方法的签名由
+                // GenericMethodSpecializer 决定，这里必须与发射端一致。
                 var resolver = new GenericTypeResolver(typeArgs, local, local.Interpreter);
-                return resolver.ResolveReturnType(genericFunc.Id?.AssumptionType);
+                var returnType = GenericMethodSpecializer.ResolveSpecializedReturnType(genericFunc, resolver);
+
+                // 发射端在 void 调用点补压 VoidLangValue 单例（语言层 void 是值，不是空栈），
+                // 推断若仍报 void，语句丢弃就不会 pop，求值栈残留一个值。
+                return returnType == typeof(void) ? typeof(VoidLangValue) : returnType;
             }
         }
 

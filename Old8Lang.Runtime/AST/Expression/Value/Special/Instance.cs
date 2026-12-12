@@ -72,7 +72,8 @@ public partial class Instance : LangValueType
         // 如果找不到方法，抛出异常
         if (m is null)
         {
-            throw new AttributeError(baseLangValue, Id.IdName, baseLangValue.GetType().Name);
+            // 与 typeof()/IL/VM 一致使用语言层类型名，不泄漏 StringLangValue 等内部类型名。
+            throw new AttributeError(baseLangValue, Id.IdName, baseLangValue.TypeToString());
         }
 
         var os = new List<object>();

@@ -2526,6 +2526,10 @@ public static class DotOperatorILHelper
         {
             left!.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
             ilGenerator.Emit(OpCodes.Ldstr, id.IdName);
+            // 传入成员访问处的位置：运行期报 ATTRIBUTE_ERROR 时不能退回 0:0。
+            ilGenerator.Emit(OpCodes.Ldc_I4, id.Position.Line);
+            ilGenerator.Emit(OpCodes.Ldc_I4, id.Position.Column);
+            ilGenerator.Emit(OpCodes.Ldstr, id.Position.FileName ?? "");
             ilGenerator.Emit(OpCodes.Call,
                 typeof(DotOperatorILHelper).GetMethod(nameof(GetLockedVariableProperty))!);
             return typeof(object);
@@ -2842,12 +2846,19 @@ public static class DotOperatorILHelper
     /// <c>.Value</c> 直接取内部值，其余成员转发给内部值；未知成员报 ATTRIBUTE_ERROR
     /// （与解释器/虚拟机一致），而不是 IL 编译期的 INVALID_OPERATION_ERROR。
     /// </summary>
-    public static object? GetLockedVariableProperty(object? receiver, string propertyName)
+    public static object? GetLockedVariableProperty(object? receiver, string propertyName,
+        int positionLine = 0, int positionColumn = 0, string? positionFileName = null)
     {
+        // 优先使用成员访问处的源码位置；缺省时回落到语句级位置标记，避免 0:0。
+        var position = positionLine > 0
+            ? new SourcePosition(positionLine, positionColumn,
+                string.IsNullOrEmpty(positionFileName) ? null : positionFileName)
+            : IlExecutionLocationTracker.CurrentPosition ?? new SourcePosition();
+
         if (receiver is not LockedVariableLangValue locked)
         {
-            throw new AttributeError(new SourcePosition(), propertyName,
-                receiver?.GetType().Name ?? "null");
+            throw new AttributeError(position, propertyName,
+                receiver is null ? "null" : VMReflectionHelper.DescribeValueType(receiver));
         }
 
         if (propertyName == "Value")
@@ -2859,9 +2870,12 @@ public static class DotOperatorILHelper
         {
             return GetDynamicObjectProperty(locked.GetIlValue(), propertyName);
         }
-        catch (MissingMemberException)
+        catch (AttributeError)
         {
-            throw new AttributeError(new SourcePosition(), propertyName, "LockedVariable");
+            // 转发到内部值后仍找不到成员：类型名按内部值的语言类型（如 String），
+            // 不暴露 LockedVariable 包装器，位置用成员访问处。
+            throw new AttributeError(position, propertyName,
+                VMReflectionHelper.DescribeValueType(locked.GetIlValue()));
         }
     }
 

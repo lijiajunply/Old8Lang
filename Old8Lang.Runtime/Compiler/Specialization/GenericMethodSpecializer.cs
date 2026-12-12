@@ -206,6 +206,20 @@ public static class GenericMethodSpecializer
     }
 
     /// <summary>
+    /// 计算特化方法的 CLR 返回类型。
+    /// </summary>
+    /// <remarks>
+    /// 调用点发射与类型推断必须得到同一个返回类型：前者按它决定是否补压 <c>VoidLangValue</c>，
+    /// 后者按它决定语句丢弃是否 <c>pop</c>。两边各算一次容易在注解校正上漂移，这里统一入口。
+    /// </remarks>
+    public static Type ResolveSpecializedReturnType(FuncLangValue funcValue, GenericTypeResolver resolver)
+    {
+        return AST.Statement.IlReturnTypeHelper.Resolve(
+            funcValue.Id,
+            resolver.ResolveReturnType(funcValue.Id?.AssumptionType));
+    }
+
+    /// <summary>
     /// 为泛型函数创建特化版本
     /// </summary>
     /// <param name="funcValue">泛型函数值</param>
@@ -262,9 +276,7 @@ public static class GenericMethodSpecializer
         var parameterTypes = resolver.ResolveParameterTypes(funcValue.Ids!);
 
         // 解析返回类型
-        var returnType = AST.Statement.IlReturnTypeHelper.Resolve(
-            funcValue.Id,
-            resolver.ResolveReturnType(funcValue.Id?.AssumptionType));
+        var returnType = ResolveSpecializedReturnType(funcValue, resolver);
 
         // 创建特化方法
         var dynamicMethod = new DynamicMethod(

@@ -94,7 +94,9 @@ public abstract class LangValueType(SourcePosition position = default) : LangExp
         {
             if (id.IdName == "XAUAT")
                 return new StringLangValue("西建大还我血汗钱我要回家");
-            throw new AttributeError(this, id.IdName, GetType().Name);
+            // 类型名用语言层名称（如 String），与 typeof() 及 IL/VM 的报错一致，
+            // 不泄漏 StringLangValue 这类内部运行时类型名；位置取成员访问处。
+            throw new AttributeError(id, id.IdName, TypeToString());
         }
 
         if (dotExpression is Instance instance)

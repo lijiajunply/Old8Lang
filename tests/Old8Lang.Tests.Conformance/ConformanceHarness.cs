@@ -9,12 +9,21 @@ public static class ConformanceHarness
 {
     public static void Verify(ConformanceCase caseDef, ConformanceRunner? runner = null)
     {
-        var report = (runner ?? ConformanceRunner.Default).Run(caseDef);
-        var postconditionError = Record.Exception(() => VerifyPostconditions(report));
-        EvidenceRecorder.Record(report, postconditionError?.ToString());
-        if (postconditionError is not null)
-            throw new Xunit.Sdk.XunitException($"Conformance 后置检查失败: {postconditionError}");
-        ConformanceAssert.Pass(report);
+        try
+        {
+            var report = (runner ?? ConformanceRunner.Default).Run(caseDef);
+            var postconditionError = Record.Exception(() => VerifyPostconditions(report));
+            EvidenceRecorder.Record(report, postconditionError?.ToString());
+            if (postconditionError is not null)
+                throw new Xunit.Sdk.XunitException($"Conformance 后置检查失败: {postconditionError}");
+            ConformanceAssert.Pass(report);
+        }
+        finally
+        {
+            // 无论用例通过、失败还是抛异常，都要回收用例写入的进程级状态
+            // （如扩展方法注册表），避免污染同一进程里的后续用例。
+            caseDef.ProcessStateCleanup?.Invoke();
+        }
     }
 
     internal static void VerifyPostconditions(ConformanceReport report)

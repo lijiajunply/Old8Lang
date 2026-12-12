@@ -27,31 +27,24 @@ public partial class VirtualMachine
     }
 
     /// <summary>
-    /// 辅助方法：调用实例方法
+    /// 辅助方法：解析虚拟机可直接执行的实例方法。
     /// </summary>
+    /// <remarks>
+    /// 只解析类型本身定义的（原生）方法：扩展方法由 <see cref="TryGetVmExtensionMethod"/>
+    /// 从本字节码文件登记的私有表中兜底，避免同进程其他运行残留的全局扩展包装器
+    /// 抢先于原生方法，或回调到别的 VirtualMachine 实例。
+    /// </remarks>
     private static IInstanceMethod? ResolveVmInstanceMethod(
         InstanceMethodRegistry registry,
         Type objectType,
         string methodName,
         int argCount)
     {
-        var group = registry.GetOverloadGroup(objectType, methodName);
-        if (group == null)
-        {
-            var equivalentType = VMTypeMapper.GetEquivalentLangType(objectType);
-            group = registry.GetOverloadGroup(equivalentType, methodName);
-        }
-
-        if (group == null)
-        {
-            return null;
-        }
-
-        var overloads = group.GetAllOverloads();
-        return overloads.FirstOrDefault(m =>
-                   argCount >= m.MinParameterCount &&
-                   (m.MaxParameterCount == -1 || argCount <= m.MaxParameterCount))
-               ?? overloads.FirstOrDefault();
+        // 原生 CLR 类型（VM 中 string 就是 System.String）与语言等价类型
+        // （StringLangValue 等）都可能是原生方法的登记位置，放在同一次优先级比较里。
+        var equivalentType = VMTypeMapper.GetEquivalentLangType(objectType);
+        return registry.ResolveMethodByArity(
+            [objectType, equivalentType], methodName, argCount, includeExtensions: false);
     }
 
     private object? InvokeTypeMethod(object obj, string methodName, object?[] args,
@@ -162,14 +155,9 @@ public partial class VirtualMachine
             }
         }
 
-        // 优先匹配当前 VM 自身注册的扩展方法，避免与同进程其他模式残留的全局扩展包装器冲突
-        var vmExtensionMethod = TryGetVmExtensionMethod(obj.GetType(), methodName);
-        if (vmExtensionMethod != null)
-        {
-            return vmExtensionMethod.ExecuteInVM(obj, args);
-        }
-
-        // 实例方法注册表先于 CLR 属性：字典的 Keys/Values 属性会先命中属性分支，
+        // 类型本身定义的方法（含内置原生方法）优先，扩展方法只做兜底，
+        // 与 Grammar §5.6「扩展方法的优先级低于类型本身定义的方法」一致。
+        // 实例方法注册表也先于 CLR 属性：字典的 Keys/Values 属性会先命中属性分支，
         // 把宿主的 KeyCollection/ValueCollection 泄漏成语言值。只有注册表没有同名
         // 零参方法时才退回属性访问。
         var registry = InstanceMethodRegistry.Instance;
@@ -199,6 +187,13 @@ public partial class VirtualMachine
             {
                 return property.GetValue(obj);
             }
+        }
+
+        // 原生方法与属性都未命中时，回退到本字节码文件登记的扩展方法。
+        var vmExtensionMethod = TryGetVmExtensionMethod(obj.GetType(), methodName);
+        if (vmExtensionMethod != null)
+        {
+            return vmExtensionMethod.ExecuteInVM(obj, args);
         }
 
         Type? extensionType = null;

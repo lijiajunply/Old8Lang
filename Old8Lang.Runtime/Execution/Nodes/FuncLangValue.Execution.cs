@@ -505,7 +505,7 @@ public partial class FuncLangValue
 
                         var converted = element is null || elementType.IsInstanceOfType(element)
                             ? element
-                            : Convert.ChangeType(element, underlyingType ?? elementType);
+                            : ConvertArgument(element, underlyingType ?? elementType, errorPosition);
                         array.SetValue(converted, j);
                     }
 
@@ -524,7 +524,7 @@ public partial class FuncLangValue
                     {
                         // 处理可空类型
                         var underlyingType = Nullable.GetUnderlyingType(targetType) ?? targetType;
-                        adjustedParams[i] = Convert.ChangeType(value, underlyingType);
+                        adjustedParams[i] = ConvertArgument(value, underlyingType, errorPosition);
                     }
                     catch (InvalidCastException)
                     {
@@ -954,5 +954,25 @@ public partial class FuncLangValue
         return wrappedFunc;
     }
 
-
+    /// <summary>
+    /// 把实参转换成原生方法形参类型；转换失败按语言层 CAST_ERROR 报错。
+    /// </summary>
+    /// <remarks>
+    /// <see cref="Convert.ChangeType(object?, Type)"/> 对无法解析的字符串抛 <see cref="FormatException"/>，
+    /// 原先会直接逃出模块桥接，只有 IL 顶层兜底才会补上错误码。这里在桥接边界统一翻译，
+    /// 让解释器 / IL / 虚拟机拿到相同的错误码与消息体。
+    /// </remarks>
+    private static object? ConvertArgument(object value, Type targetType, SourcePosition position)
+    {
+        try
+        {
+            return Convert.ChangeType(value, targetType);
+        }
+        catch (FormatException ex)
+        {
+            // 只有实参转换失败才算 CAST_ERROR；原生方法内部的 FormatException
+            // 仍由 HostExceptionBridge 按 ARGUMENT_ERROR 处理。
+            throw new CastError(position, ex.Message);
+        }
+    }
 }

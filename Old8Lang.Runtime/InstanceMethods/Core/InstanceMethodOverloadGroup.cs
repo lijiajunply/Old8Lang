@@ -65,6 +65,40 @@ public class InstanceMethodOverloadGroup
     }
 
     /// <summary>
+    /// 按引用移除一个重载（用于测试用例级回收扩展方法）。
+    /// </summary>
+    /// <param name="method">要移除的方法</param>
+    /// <returns>如果确实移除了返回 true</returns>
+    public bool RemoveOverload(IInstanceMethod method)
+    {
+        lock (_lock)
+        {
+            var index = _overloads.FindIndex(m => ReferenceEquals(m, method));
+            if (index < 0)
+            {
+                return false;
+            }
+
+            _overloads.RemoveAt(index);
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// 是否登记了非扩展（类型原生）重载。
+    /// </summary>
+    public bool HasNativeOverload
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _overloads.Any(m => !m.IsExtensionMethod);
+            }
+        }
+    }
+
+    /// <summary>
     /// 解析最匹配的重载
     /// </summary>
     /// <param name="parameters">参数表达式列表</param>
@@ -78,25 +112,82 @@ public class InstanceMethodOverloadGroup
             // 这样可以防止扩展方法覆盖内置方法导致的栈溢出
 
             // 1. 首先尝试匹配内置方法
-            var builtInMethods = _overloads.Where(m => !m.IsExtensionMethod).ToList();
-            if (builtInMethods.Count > 0)
+            var nativeMatch = ResolveNativeOverloadCore(parameters, local);
+            if (nativeMatch != null)
             {
-                var builtInMatch = ResolveFromCandidates(builtInMethods, parameters, local);
-                if (builtInMatch != null)
-                {
-                    return builtInMatch;
-                }
+                return nativeMatch;
             }
 
             // 2. 如果没有匹配的内置方法，再尝试扩展方法
-            var extensionMethods = _overloads.Where(m => m.IsExtensionMethod).ToList();
-            if (extensionMethods.Count > 0)
-            {
-                return ResolveFromCandidates(extensionMethods, parameters, local);
-            }
-
-            return null;
+            return ResolveExtensionOverloadCore(parameters, local);
         }
+    }
+
+    /// <summary>
+    /// 只在非扩展（原生）重载中解析。供注册表跨继承链做「原生优先」分派。
+    /// </summary>
+    public IInstanceMethod? ResolveNativeOverload(List<LangExpression> parameters, LocalManager? local)
+    {
+        lock (_lock)
+        {
+            return ResolveNativeOverloadCore(parameters, local);
+        }
+    }
+
+    /// <summary>
+    /// 只在扩展重载中解析。供注册表做「扩展兜底」分派。
+    /// </summary>
+    public IInstanceMethod? ResolveExtensionOverload(List<LangExpression> parameters, LocalManager? local)
+    {
+        lock (_lock)
+        {
+            return ResolveExtensionOverloadCore(parameters, local);
+        }
+    }
+
+    /// <summary>
+    /// 按实参个数只在非扩展（原生）重载中解析（VM 的实参已求值，没有表达式列表）。
+    /// </summary>
+    public IInstanceMethod? ResolveNativeOverload(int argumentCount)
+    {
+        lock (_lock)
+        {
+            return ResolveByArityCore(argumentCount, extensionsOnly: false);
+        }
+    }
+
+    /// <summary>
+    /// 按实参个数只在扩展重载中解析（VM 的实参已求值，没有表达式列表）。
+    /// </summary>
+    public IInstanceMethod? ResolveExtensionOverload(int argumentCount)
+    {
+        lock (_lock)
+        {
+            return ResolveByArityCore(argumentCount, extensionsOnly: true);
+        }
+    }
+
+    private IInstanceMethod? ResolveNativeOverloadCore(List<LangExpression> parameters, LocalManager? local)
+    {
+        var nativeMethods = _overloads.Where(m => !m.IsExtensionMethod).ToList();
+        return nativeMethods.Count == 0 ? null : ResolveFromCandidates(nativeMethods, parameters, local);
+    }
+
+    private IInstanceMethod? ResolveExtensionOverloadCore(List<LangExpression> parameters, LocalManager? local)
+    {
+        var extensionMethods = _overloads.Where(m => m.IsExtensionMethod).ToList();
+        return extensionMethods.Count == 0 ? null : ResolveFromCandidates(extensionMethods, parameters, local);
+    }
+
+    private IInstanceMethod? ResolveByArityCore(int argumentCount, bool extensionsOnly)
+    {
+        var candidates = _overloads
+            .Where(m => m.IsExtensionMethod == extensionsOnly)
+            .Where(m => argumentCount >= m.MinParameterCount &&
+                        (m.MaxParameterCount == -1 || argumentCount <= m.MaxParameterCount))
+            .ToList();
+
+        return candidates.Count == 0 ? null : candidates[0];
     }
 
     /// <summary>

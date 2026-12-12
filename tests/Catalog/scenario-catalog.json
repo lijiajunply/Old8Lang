@@ -4,17 +4,17 @@
     "syntaxCatalog": "syntax-catalog.json",
     "apiCatalog": "api-catalog.json",
     "inventory": "TestResults/conformance-inventory.json",
-    "inventoryRunId": "20261212T193628Z-c373fafe",
-    "catalogVersion": "ad0811125e1f9d44"
+    "inventoryRunId": "20261212T201853Z-d07300f2",
+    "catalogVersion": "fd078fd0beca780b"
   },
   "summary": {
     "entries": 848,
     "declarationEntries": 100,
-    "executableCases": 617,
-    "applicableScenarios": 3067,
-    "coveredScenarios": 2683,
+    "executableCases": 618,
+    "applicableScenarios": 3068,
+    "coveredScenarios": 2684,
     "declaredScenarios": 384,
-    "excludedDimensions": 395,
+    "excludedDimensions": 394,
     "uncoveredScenarios": 0,
     "extraScenarios": 256,
     "mappingRate": 0.8748
@@ -12239,6 +12239,24 @@
       "policy": "FullRegression",
       "environmentDependencies": []
     },
+    "SYN-FN-006-N3": {
+      "caseId": "SYN-FN-006-N3",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
+      "entryIds": [
+        "SYN-FN-006"
+      ],
+      "scenarioIds": [
+        "SYN-FN-006:method_resolution_precedence"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
     "SYN-LEX-001-C1": {
       "caseId": "SYN-LEX-001-C1",
       "suite": "Old8Lang.Tests.Conformance.Syntax.LexicalConformanceTests",
@@ -23023,9 +23041,7 @@
         "generic_extension_with_constraints",
         "method_resolution_precedence"
       ],
-      "excludedDimensions": {
-        "method_resolution_precedence": "扩展方法重写内置 ToStr 时实际优先于类型原生方法（三模式一致），与 Grammar §5.6「扩展方法优先级低于类型本身定义的方法」冲突；属语言缺陷，见 changes/Todo.md；全局注册表无法按用例安全回收该覆写，暂不纳入默认套件"
-      },
+      "excludedDimensions": {},
       "scenarios": [
         {
           "id": "SYN-FN-006:normal",
@@ -23057,9 +23073,11 @@
         {
           "id": "SYN-FN-006:method_resolution_precedence",
           "dimension": "method_resolution_precedence",
-          "status": "excluded",
-          "reason": "扩展方法重写内置 ToStr 时实际优先于类型原生方法（三模式一致），与 Grammar §5.6「扩展方法优先级低于类型本身定义的方法」冲突；属语言缺陷，见 changes/Todo.md；全局注册表无法按用例安全回收该覆写，暂不纳入默认套件",
-          "caseIds": []
+          "status": "covered",
+          "reason": null,
+          "caseIds": [
+            "SYN-FN-006-N3"
+          ]
         }
       ],
       "extraScenarios": [],
@@ -23082,6 +23100,19 @@
           "caseId": "SYN-FN-006-N2",
           "scenarioIds": [
             "SYN-FN-006:generic_extension_with_constraints"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-FN-006-N3",
+          "scenarioIds": [
+            "SYN-FN-006:method_resolution_precedence"
           ],
           "modes": [
             "Interpreter",

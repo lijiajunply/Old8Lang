@@ -9,7 +9,8 @@ namespace Old8Lang.Runtime;
 /// <remarks>
 /// 标准库模块方法通过 <see cref="MethodInvokerCache"/> 的编译委托调用，宿主异常会原样上抛，
 /// 既不是语言错误也不带 ErrorCode，三个后端各自的表现还不一致。这里统一兜底：
-/// 参数类异常映射为 ARGUMENT_ERROR，其余映射为 RUNTIME_ERROR，并保留原始异常便于排查。
+/// 参数类异常（含原生方法内部的格式串解析失败）映射为 ARGUMENT_ERROR，
+/// 其余映射为 RUNTIME_ERROR，并保留原始异常便于排查。
 /// </remarks>
 public static class HostExceptionBridge
 {

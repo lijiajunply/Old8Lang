@@ -1029,12 +1029,12 @@ public partial class CompilerVisitor
                              parameterType.IsAssignableFrom(argumentType) ||
                              (parameterType == typeof(double) &&
                               (argumentType == typeof(int) || argumentType == typeof(char))) ||
-                             (parameterType == typeof(int) &&
-                              (argumentType == typeof(char) || argumentType == typeof(double))) ||
+                             // int 形参只接受 char 的无损放宽；double 实参进 int 形参是截断，
+                             // 解释器/VM 都按 TYPE_ERROR 处理。
+                             (parameterType == typeof(int) && argumentType == typeof(char)) ||
                              // 枚举成员在 IL 里是底层 int32
                              (parameterType.IsEnum && argumentType == typeof(int)) ||
-                             (parameterType == typeof(int) && argumentType.IsEnum) ||
-                             (parameterType == typeof(string) && argumentType.IsValueType);
+                             (parameterType == typeof(int) && argumentType.IsEnum);
             if (compatible)
             {
                 continue;
@@ -1067,6 +1067,78 @@ public partial class CompilerVisitor
         }
 
         return false;
+    }
+
+    /// <summary>
+    /// 为同名重载候选打分：返回负值表示实参静态类型与该候选不兼容，不能选中。
+    /// 打分用于在「参数个数相同」的重载之间挑最合适的版本（精确匹配 &gt; 可赋值/装箱 &gt; 无损数值放宽）。
+    /// 与解释器/VM 语义对齐：double 实参不会隐式落到 int 形参（那会截断小数点后的值），
+    /// 因此这类有损收窄一律视为不兼容，让调用回落到泛型特化或运行期判定。
+    /// </summary>
+    private static int ScoreOverloadCandidate(MethodInfo method, Type?[] argumentTypes)
+    {
+        var parameters = method.GetParameters();
+        var score = 0;
+
+        for (var index = 0; index < argumentTypes.Length && index < parameters.Length; index++)
+        {
+            var parameterType = parameters[index].ParameterType;
+            var argumentType = argumentTypes[index];
+
+            // 静态类型未知（object/null）：按原宽松策略处理，由运行期决定。
+            if (argumentType is null || argumentType == typeof(object))
+                continue;
+
+            if (parameterType == argumentType)
+            {
+                score += 4;
+                continue;
+            }
+
+            if (parameterType == typeof(object))
+            {
+                score += 1;
+                continue;
+            }
+
+            if (parameterType.IsAssignableFrom(argumentType))
+            {
+                score += 2;
+                continue;
+            }
+
+            // 无损放宽：int/char 实参可进 double 形参（三模式一致）。
+            if (parameterType == typeof(double) &&
+                (argumentType == typeof(int) || argumentType == typeof(char)))
+            {
+                score += 1;
+                continue;
+            }
+
+            if (parameterType == typeof(int) && argumentType == typeof(char))
+            {
+                score += 1;
+                continue;
+            }
+
+            // 枚举成员在 IL 里是底层 int32。
+            if ((parameterType.IsEnum && argumentType == typeof(int)) ||
+                (parameterType == typeof(int) && argumentType.IsEnum))
+            {
+                score += 1;
+                continue;
+            }
+
+            // 其他值类型进 string 形参（ToString 转换）：解释器/VM 的形参类型校验会拒绝
+            // 非 string 实参，这里同样视为不兼容，避免静默改变调用语义。
+            if (parameterType == typeof(string) && argumentType.IsValueType)
+                return -1;
+
+            // 含 double/decimal 等浮点实参进整型形参的有损收窄：不兼容。
+            return -1;
+        }
+
+        return score;
     }
 
     public object? VisitInstance(Instance node)
@@ -1255,6 +1327,8 @@ public partial class CompilerVisitor
         MethodInfo? matchingMethod = null;
         List<LangId>? funcParams = null;
         string? matchedDelegateKey = null;
+        // 形参个数匹配、但实参静态类型全部不兼容的候选：泛型也接不住时用它报 TYPE_ERROR。
+        (MethodInfo Method, List<LangId>? FuncParams)? pendingOverloadMismatch = null;
 
         // 首先，尝试通过实际参数类型构建键进行精确匹配
         var actualParamTypes = node.Ids.Select(id => id.Accept(new TypeInferenceVisitor(local))).ToArray();
@@ -1269,48 +1343,75 @@ public partial class CompilerVisitor
         }
         else
         {
-            // 如果精确匹配失败，尝试查找参数数量匹配的方法（支持默认参数）
-            // 对于带默认参数的情况，从实际参数数量开始，逐步增加参数数量尝试匹配
-            for (int paramCount = node.Ids.Count; matchingMethod is null && paramCount <= node.Ids.Count + 10; paramCount++)
+            // 精确键未命中时，不再只看参数个数就取第一个候选：同名同参数个数的重载里，
+            // 必须按实参静态类型挑最合适的那个。否则 double 实参会落到 int 重载并被截断
+            // （解释器/VM 对 double → int 是 TYPE_ERROR，不会隐式转换）。
+            // 若当前参数个数组内没有任何类型兼容的候选（例如只有 int/string 专用重载时传 double），
+            // 继续尝试需要补默认参数的更多形参版本，仍找不到就交给下方的泛型特化兜底。
+            MethodInfo? arityOnlyMethod = null;
+            List<LangId>? arityOnlyFuncParams = null;
+
+            for (var paramCount = node.Ids.Count; matchingMethod is null && paramCount <= node.Ids.Count + 10; paramCount++)
             {
-                // 遍历所有委托变量，查找参数数量匹配的方法
+                MethodInfo? bestMethod = null;
+                string? bestKey = null;
+                List<LangId>? bestFuncParams = null;
+                var bestScore = -1;
+
                 foreach (var (key, result) in local.DelegateVar)
                 {
-                    if (!key.StartsWith($"{node.Id.IdName}$"))
+                    if (!key.StartsWith($"{node.Id.IdName}$", StringComparison.Ordinal))
                         continue;
 
-                    // 获取方法参数信息
                     var methodParams = result.GetParameters();
+                    if (methodParams.Length != paramCount)
+                        continue;
 
-                    // 检查参数数量是否匹配
-                    if (methodParams.Length == paramCount)
+                    local.FuncParameters.TryGetValue(key, out var candidateFuncParams);
+
+                    if (candidateFuncParams is not null && node.Ids.Count <= methodParams.Length)
                     {
-                        // 获取函数的参数列表信息
-                        local.FuncParameters.TryGetValue(key, out funcParams);
+                        // 计算必需参数的数量（没有默认值的参数）
+                        var requiredParamsCount = candidateFuncParams.Count(t => t.DefaultValue is null);
+                        if (node.Ids.Count < requiredParamsCount)
+                            continue;
+                    }
+                    else if (methodParams.Length != node.Ids.Count)
+                    {
+                        continue;
+                    }
 
-                        // 检查是否有默认参数可以补充
-                        if (funcParams is not null && node.Ids.Count <= methodParams.Length)
-                        {
-                            // 计算必需参数的数量（没有默认值的参数）
-                            int requiredParamsCount = funcParams.Count(t => t.DefaultValue is null);
+                    var score = ScoreOverloadCandidate(result, actualParamTypes);
+                    if (score < 0)
+                    {
+                        // 记住「形参个数匹配但类型不兼容」的候选：若泛型也兜不住，
+                        // 用它发与解释器/VM 一致的 TYPE_ERROR。
+                        arityOnlyMethod ??= result;
+                        arityOnlyFuncParams ??= candidateFuncParams;
+                        continue;
+                    }
 
-                            // 如果实际参数数量大于等于必需参数数量，则可以匹配
-                            if (node.Ids.Count >= requiredParamsCount)
-                            {
-                                matchingMethod = result;
-                                matchedDelegateKey = key;
-                                break;
-                            }
-                        }
-                        else if (methodParams.Length == node.Ids.Count)
-                        {
-                            // 完全匹配
-                            matchingMethod = result;
-                            matchedDelegateKey = key;
-                            break;
-                        }
+                    if (score > bestScore)
+                    {
+                        bestScore = score;
+                        bestMethod = result;
+                        bestKey = key;
+                        bestFuncParams = candidateFuncParams;
                     }
                 }
+
+                if (bestMethod is not null)
+                {
+                    matchingMethod = bestMethod;
+                    funcParams = bestFuncParams;
+                    matchedDelegateKey = bestKey;
+                }
+            }
+
+            if (matchingMethod is null && arityOnlyMethod is not null)
+            {
+                // 泛型特化兜底在下方进行；只有泛型也接不住时才在这里报类型错误。
+                pendingOverloadMismatch = (arityOnlyMethod, arityOnlyFuncParams);
             }
         }
 
@@ -1326,6 +1427,17 @@ public partial class CompilerVisitor
                 // 使用函数定义的 Ids 作为参数信息
                 funcParams = genericFunc.Ids;
                 matchedDelegateKey = $"{node.Id.IdName}${string.Join("_", typeArgs.Values.Select(t => t.Name))}";
+            }
+        }
+
+        // 泛型兜底也没接住，而存在「形参个数匹配、类型不兼容」的重载：与解释器/VM 一致，
+        // 发运行期 TYPE_ERROR（例如只有 int 专用重载时传 double），不再生成截断调用。
+        if (matchingMethod is null && pendingOverloadMismatch is { } overloadMismatch)
+        {
+            if (TryEmitArgumentTypeMismatch(node, overloadMismatch.Method.GetParameters(),
+                    overloadMismatch.FuncParams, ilGenerator, local, overloadMismatch.Method.ReturnType, out _))
+            {
+                return null;
             }
         }
 

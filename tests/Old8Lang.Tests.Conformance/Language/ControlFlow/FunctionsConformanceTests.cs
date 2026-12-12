@@ -1,3 +1,5 @@
+using Old8Lang.AST.Expression.Value;
+using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Tests.TestInfrastructure;
 
 namespace Old8Lang.Tests.Conformance.Syntax;
@@ -218,7 +220,42 @@ public class FunctionsConformanceTests
                 {
                     ["a"] = ObservedValue.Int(21),
                     ["b"] = ObservedValue.String("hi")
-                })
+                }),
+            ProcessStateCleanup = () =>
+            {
+                InstanceMethodRegistry.Instance.UnregisterExtensionMethods(typeof(IntLangValue));
+                InstanceMethodRegistry.Instance.UnregisterExtensionMethods(typeof(StringLangValue));
+            }
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-FN-006-N3",
+            FeatureIds = ["SYN-FN-006"],
+            ScenarioIds = ["SYN-FN-006:method_resolution_precedence"],
+            ScenarioKind = ScenarioKind.Normal,
+            // Grammar §5.6：扩展方法优先级低于类型自身定义的方法，
+            // 同名扩展不得覆盖内置原生方法；没有同名原生方法时扩展仍可调用。
+            SourceCode = """
+                extension string {
+                    func ToStr() -> string {
+                        return "ext"
+                    }
+                    func shout() -> string {
+                        return this + "!"
+                    }
+                }
+                a <- "x"
+                PrintLine(a.ToStr() + "," + "hi".shout())
+                """,
+            ObservedGlobals = ["a"],
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "x,hi!\n",
+                globals: new Dictionary<string, ObservedValue>
+                {
+                    ["a"] = ObservedValue.String("x")
+                }),
+            ProcessStateCleanup = () =>
+                InstanceMethodRegistry.Instance.UnregisterExtensionMethods(typeof(StringLangValue))
         },
         new ConformanceCase
         {
@@ -797,7 +834,9 @@ public class FunctionsConformanceTests
                 }
                 PrintLine({1, 2}.firstOr(9).ToStr())
                 """,
-            CommonExpectation = ModeExpectation.Success(stdout: "1\n")
+            CommonExpectation = ModeExpectation.Success(stdout: "1\n"),
+            ProcessStateCleanup = () =>
+                InstanceMethodRegistry.Instance.UnregisterExtensionMethods(typeof(ListLangValue))
         },
         new ConformanceCase
         {

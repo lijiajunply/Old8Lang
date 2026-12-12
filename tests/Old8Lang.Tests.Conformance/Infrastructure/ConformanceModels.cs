@@ -465,6 +465,13 @@ public sealed record ConformanceCase
     public ExecutionPolicy Policy { get; init; } = ExecutionPolicy.FullRegression;
 
     /// <summary>
+    /// 用例级进程状态清理（在用例执行结束后无条件调用）。
+    /// 扩展声明会写进进程级实例方法注册表，先后执行的多条用例会互相影响；
+    /// 涉及扩展声明的用例必须在此按目标类型回收，避免污染同一进程里的后续用例。
+    /// </summary>
+    public Action? ProcessStateCleanup { get; init; }
+
+    /// <summary>
     /// 供源码引用临时工作目录的占位符（每模式独立目录，自动替换）。
     /// </summary>
     public const string TempDirPlaceholder = "{{TEMP_DIR}}";

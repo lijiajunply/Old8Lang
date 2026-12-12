@@ -38,6 +38,11 @@ public class BytecodeExtensionMethod(
 
     public string? Documentation => null;
 
+    /// <summary>
+    /// 标记为扩展方法：类型自身定义的方法（含内置原生方法）必须优先于它。
+    /// </summary>
+    public bool IsExtensionMethod => true;
+
     public bool CanAccept(List<LangExpression> parameters, LocalManager? local)
     {
         // 检查参数数量（不包括隐式的 this 参数）

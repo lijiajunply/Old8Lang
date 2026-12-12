@@ -919,15 +919,17 @@ EOF
   - **待办**：解构先校验后写入（原子语义），并让 IL 的 try/catch 能捕获解构错误。
   - **处置（2026-12-13 批次 20）**：IL 与 VM 的嵌套元组写回前新增整棵模式预校验（`EmitValidateNestedTupleBranches`，逐层调用 `StageTupleFixed`/`__tuple_destructure_fixed`）；IL 定长数组路径改用 `StageArrayFixed`，错误统一为运行期 `INVALID_OPERATION_ERROR`（可被 try/catch 捕获）。探针 `/tmp/b20destr1.old8` 三模式 `1|1|2|3`；回归 `CrossModeDestructuringAtomicityTests`（10 例，含嵌套、非可索引分支、深嵌套与 try/catch）。
 
-- [ ] **IL：带类型标注目标的解构缺少类型校验**
+- [x] **IL：带类型标注目标的解构缺少类型校验**
   - **来源**：2026-12-13 批次 20 解构代理发现（按硬规则 6 记录）。
   - **现象**：`x:int` 等定型目标参与定长数组解构时 IL 不做类型检查；元组形态则在编译期抛宿主 `InvalidOperationException`，与解释器/VM 的语言错误不一致。
   - **待办**：IL 解构写回前按目标注解校验类型并抛语言错误。
+  - **处置（2026-12-13 批次 21）**：`RestDestructuringRuntime.ValidateFixedTarget` 按注解调用 `TypeChecker` 校验；IL 在定长数组、元组、嵌套元组与剩余解构写回前统一预校验（`EmitValidateStagedTarget`），失败为可捕获 `TYPE_ERROR` 且不写入任何目标；元组目标先迁移 object 槽再取齐，避免 catch 后读到未初始化槽。探针 `/tmp/b22destrbad.old8` 三模式 `TYPE_ERROR` + 目标保留原值，`TypedDestructuringTypeCheckCrossModeTests` 9 例通过。
 
-- [ ] **顶层嵌套元组解构在前置语句后解析失败**
+- [x] **顶层嵌套元组解构在前置语句后解析失败**
   - **来源**：2026-12-13 批次 20 解构代理发现（按硬规则 6 记录）。
   - **现象**：`a <- 1` 之后紧跟顶层 `(x, (y, z)) <- ...` 解析失败；同样的语句放在 `if`/`try` 体内可正常解析。
   - **待办**：检查顶层语句边界对以 `(` 开头的解构目标的判定。
+  - **处置（2026-12-13 批次 21）**：`ExpressionParser.IsFollowingTupleAssignment` 改为从当前左括号起做深度配对，允许标识符、逗号与嵌套括号，要求配对右括号后紧跟 `<-`；支持 `(a, b)`、`(x, (y, z))` 与 `(x)`。探针 `/tmp/b22destr.old8` 三模式 `123`；回归 `ParserLineTerminationAndDeferScopeTests.NewLineParenAfterStatement_*` 2 例。
 
 - [x] **分支作用域隔离的跨模式差异**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-CTL 控制流语法族探针。
@@ -1118,10 +1120,10 @@ EOF
   - **现象**：`y:int <- 2.5`：解释器报 TYPE_ERROR，VM 报 VmException 类型不匹配，IL 静默接受并输出 2.5。`x:int <- "s"` 三模式都报错，因此 type_mismatch_negative 只覆盖字符串用例。
   - **处置（2026-12-12 批次 12）**：IL 赋值兼容判断收窄为只允许 `int → double` 提升，反向需要显式 `as int`。三模式 `caught=1`，回归 `CrossModeValueSemanticsTests.IntAnnotationOnDoubleLiteral_IsRejectedAcrossAllThreeModes`，见 batch12.md §9。
 
-- [ ] **扩展方法覆盖内置原生方法，与文档优先级相反**
+- [x] **扩展方法覆盖内置原生方法，与文档优先级相反**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-FN 扩展方法族探针。
   - **现象**：`extension string { func ToStr() -> string { return "ext" } }` 后 `"x".ToStr()` 三模式均返回 `ext`；`Docs/Old8Lang_Grammar.md` §5.6 规定「扩展方法的优先级低于类型本身定义的方法」。该覆写还注册进全局 `InstanceMethodRegistry`，进程内会污染后续用例（实测导致 35 个历史用例失败），因此 `SYN-FN-006:method_resolution_precedence` 维度排除，未纳入默认套件。
-  - **待办**：调用点解析先匹配类型原生方法，再回退扩展方法；同时为注册表提供按用例回收扩展的能力，恢复该维度覆盖。
+  - **处置（2026-12-13 批次 21）**：调用点「原生优先、扩展兜底」：`InstanceMethodRegistry.ResolveMethodByArity(..., includeExtensions:false)` 只解析原生方法，解释器/IL/VM 均在原生未命中后再查扩展；`ExtensionMethodOverloadGroup.HasNativeOverload` 与 `UnregisterExtensionMethods(Type)` 提供按类型回收。`BytecodeExtensionMethod.IsExtensionMethod` 改为 true，VM 包装器不再被当成原生方法。探针 `/tmp/b21extprec.old8`（`extension list { func Count() -> int { return 999 } }`）三模式均输出 `3`；`ExtensionMethodPrecedenceTests` 3 例通过，`SYN-FN-006:method_resolution_precedence` 维度恢复覆盖（conformance 996 通过）。
 
 ## 测试职责收敛验收中发现的文档缺口（2026-12-12）
 
@@ -1227,15 +1229,15 @@ EOF
   - **处置（2026-12-13 批次 19）**：契约定为「参数静态类型精确匹配的非泛型重载优先，未命中再回落泛型」。`BytecodeCompiler` 按「名称+参数类型」登记顶层重载索引，`BytecodeVisitor` 的声明去重改为完整签名、调用处先查专用重载再走泛型兜底（`Values` / `Expressions.FunctionCall` 两条路径）。探针 `/tmp/b19d/overload.old8` 三模式 `generic: 42/int: 42/generic: test/string: test`，`dedicated_only.old8` 三模式 `int: 7/string: hi/two: 5`；回归 `VMBatch19OverloadDispatchTests` 2 例。无字节码格式变更。
   - **边界**：实参无编译期类型证据（未标注变量、复合表达式）仍走泛型/名字优先路径。
 
-- [ ] **IL 专用重载对 double 实参误选 int 重载**
+- [x] **IL 专用重载对 double 实参误选 int 重载**
   - **来源**：批次 19 VM 重载代理发现（按硬规则 6 记录）。
   - **现象**：`process<int>` 泛型 + `process(int)` + `process(string)` 并存时调用 `process(3.14)`，`-il` 输出 `int: 3`，`-f`/`-vm` 输出 `generic: 3.14`。
-  - **待办**：IL 重载选择按实参运行时类型精确匹配，double 不应落到 int 重载。
+  - **处置（2026-12-13 批次 21）**：IL 重载候选打分（精确匹配 4 / 可赋值 2 / 装箱 object 1 / 无损数值放宽 1 / 有损收窄 -1），double 实参不再落到 int 重载；无匹配时运行期 `TYPE_ERROR` 而非截断。探针 `/tmp/b21ovl2.old8` 三模式 `generic:3.14`，`/tmp/b21gcall_bad.old8` 三模式 `TYPE_ERROR`（IL 不再报 IL001）；`OverloadResolutionByArgumentTypeTests` 5 例通过（含 VM）。
 
-- [ ] **解释器显式泛型调用要求泛型声明在首位**
+- [x] **解释器显式泛型调用要求泛型声明在首位**
   - **来源**：批次 19 VM 重载代理发现（按硬规则 6 记录）。
   - **现象**：同名函数中泛型声明不在第一个时，`process<int>(42)` 在 `-f` 报 `INVALID_OPERATION_ERROR 函数 process 不是泛型函数`，`-il`/`-vm` 正常。
-  - **待办**：解释器按完整重载表解析显式泛型调用，而不是只看名字绑定的首个函数。
+  - **处置（2026-12-13 批次 21）**：`InterpreterVisitor.Values.cs` 的 `ResolveExplicitGenericFunction` 扫描 `manager.ImportInfos` 中同名且泛型元数与实参匹配的声明，声明顺序不再影响显式泛型分派。探针 `/tmp/b21gcall_b.old8`（非泛型声明在前）三模式 `B explicit<int>(42) = generic:42 / B plain(7) = int:7`；`ExplicitGenericOverloadResolutionTests` 6 例通过。
 
 - [x] **Runtime 并发测试偶发拖垮测试宿主**
   - **来源**：批次 19 VM 重载代理运行 Runtime 项目时发现（按硬规则 6 记录）。
@@ -1541,11 +1543,11 @@ EOF
   - **待办**：统一扩展方法接收者上字符串方法的调用语义。
   - **处置（2026-12-13 批次 20 复测）**：探针 `/tmp/b21extupper.old8` 三模式均输出 `HI!`，缺陷已被前批的扩展方法接收者修复收口，无需代码改动；可随扩展契约迁移 Conformance。
 
-- [ ] **带约束的泛型扩展在 f/il 无法执行**
+- [x] **带约束的泛型扩展在 f/il 无法执行**
   - **来源**：批次 12 类域去重探针（`SYN-FN-006-E1` 删除改用例）。
   - **现象**：`extension list<T: struct>` 的实例方法在 `-f` 报 `INVALID_OPERATION_ERROR`（BytecodeExtensionMethod 不支持解释模式）、IL 反射构造失败；仅 VM 给出正确的 `TYPE_ERROR` 约束诊断。
   - **影响**：该负例保留在解释器/VM 扩展套件，不迁 Conformance。
-  - **待办**：修复 f/il 的泛型扩展方法执行路径。
+  - **处置（2026-12-13 批次 21）**：根因是 VM 把 `BytecodeExtensionMethod`（只支持 `ExecuteInVM`，`Execute`/`GenerateIl` 抛 `NotSupportedException`）写进进程级 `InstanceMethodRegistry`，同进程后续解释器/IL 命中该包装器。`VirtualMachine.RegisterExtensionMethods` 改为只登记 VM 私有表；约束满足/违反三模式结果一致。探针 `/tmp/b21genext.old8` 三模式 `6`；`GenericExtensionConstraintCrossModeTests` 5 例通过（含 VM 先行后解释器/IL 的污染顺序）。
 
 - [ ] **多级 `super.method()` 链三模式结果不同**
   - **来源**：批次 12 类域去重（继承保留片段）。
@@ -1826,15 +1828,17 @@ EOF
 
 ## 批次 16 探针顺带发现（2026-12-13）
 
-- [ ] **锁定变量未知成员的报错类型名与位置因模式而异**
+- [x] **锁定变量未知成员的报错类型名与位置因模式而异**
   - **来源**：批次 16 `p9c.old8`（`Lock("abc").NoSuchMember`）复核。
   - **现象**：错误码已统一为 `ATTRIBUTE_ERROR`，但类型名不同——解释器说 `StringLangValue`，IL/VM 说 `LockedVariable`；IL 位置仍为 `0:0`，解释器 `1:11`、VM `2:6`。
   - **待办**：统一消息里的接收者类型名口径（内部值还是包装器）并补齐 IL 位置。
+  - **处置（2026-12-13 批次 21）**：类型名统一按内部值的语言类型（`VMReflectionHelper.DescribeValueType` / `TypeToString()`），IL 成员访问把 `LangId` 的行列与文件名传入运行期，缺省回落到 `IlExecutionLocationTracker`。探针 `l <- Lock("abc"); z <- l.NoSuchMember` 三模式 `ATTRIBUTE_ERROR 类型 'String' 没有属性 'NoSuchMember'` 且行号 2；回归 `ErrorSurfaceCrossModeBatchTests`。
 
-- [ ] **原生转换失败的消息形态因模式而异**
+- [x] **原生转换失败的消息形态因模式而异**
   - **来源**：批次 16 `p10d_type.old8`（模块桥接传入无法转换的字符串）复核。
   - **现象**：IL 抛 `[CAST_ERROR] The input string 'abc' was not in a correct format.`；解释器与 VM 只输出宿主消息 `The input string 'abc' was not in a correct format.`，没有语言错误码前缀。
   - **待办**：统一走 `HostExceptionBridge`/语言错误包装，三模式均带 `CAST_ERROR`（或对齐后的错误码）。
+  - **处置（2026-12-13 批次 21）**：`FuncLangValue` 的模块桥接参数转换改走 `ConvertArgument`，`FormatException` 在桥接边界翻译为 `CastError`；`import Math; Math.Factorial("abc")` 三模式均为 `CAST_ERROR`、同一消息且带调用点行号。原生方法内部格式失败仍按 `ARGUMENT_ERROR`。回归 `ErrorSurfaceCrossModeBatchTests`。
 
 ## 批次 17 探针顺带发现（2026-12-13）
 
@@ -1843,22 +1847,41 @@ EOF
   - **现象**：`-f` 正常捕获并输出 `typed:ZERO_DIVISION_ERROR`；`-il`/`-vm` 不按错误类型匹配，异常原样抛出（VM 报未捕获的 `[ZERO_DIVISION_ERROR] 除零错误`）。仅解释器后端测试使用该形态，语法文档未记载。
   - **待办**：裁决类型化 catch 是否为正式语言特性；若是，IL/VM 按错误类型匹配，否则解析期统一拒绝。
 
-- [ ] **普通缺失方法的错误码解释器与 IL/VM 不一致**
+- [x] **普通缺失方法的错误码解释器与 IL/VM 不一致**
   - **来源**：批次 17 `il_missing_call.old8`（`c.missing()`，`c` 为普通类实例）。
   - **现象**：`-f` 报 `ATTRIBUTE_ERROR:类型 'C' 没有属性 'missing'`；IL 编译期、VM 运行期均为 `METHOD_NOT_FOUND_ERROR:类 'C' 中未找到方法 'missing'`。
   - **待办**：统一缺失方法调用的错误码（接口缺失实现已按 `METHOD_NOT_FOUND_ERROR` 收口，解释器普通成员路径仍走 `ATTRIBUTE_ERROR`）。
+  - **处置（2026-12-13 批次 21）**：契约定为「调用形态的缺失成员 → `METHOD_NOT_FOUND_ERROR`，非调用属性访问 → `ATTRIBUTE_ERROR`」。解释器类实例方法调用路径改抛 `MethodNotFoundError`；`c.missing()` 三模式统一 `METHOD_NOT_FOUND_ERROR:类 'C' 中未找到方法 'missing'`，`z <- c.missing` 仍为 `ATTRIBUTE_ERROR`。回归 `ErrorSurfaceCrossModeBatchTests`。
 
 - [ ] **显式泛型类型实参 `<list>` 三模式解析/求值分歧**
   - **来源**：批次 17 `generic_ok.old8`（`id2<list>(l)`）。
   - **现象**：前三行 `<int>`/`<double>`/`<string>` 三模式正常；`<list>` 行 `-f` 报「不支持字符串与 TypeLangValue 的比较」、IL 编译期 `INVALID_OPERATION_ERROR`、VM `NAME_ERROR 名称 'id2' 未定义`。
   - **待办**：确认显式类型实参是否支持 `list`/`array`/`dict` 等容器名，三模式统一接受或解析期拒绝。
 
-- [ ] **解释器 `ATTRIBUTE_ERROR` 消息泄漏内部类型名 `StringLangValue`**
+- [x] **解释器 `ATTRIBUTE_ERROR` 消息泄漏内部类型名 `StringLangValue`**
   - **来源**：批次 17 `ex6_strmsg.old8`（`throw "boom"` 后 `e.Message`）。
   - **现象**：错误码已统一 `ATTRIBUTE_ERROR`；消息中解释器为「类型 'StringLangValue' 没有属性 'Message'」，IL/VM 为「类型 'String' 没有属性 'Message'」。
   - **待办**：解释器错误消息改用语言类型名，与 `typeof()` 口径一致。
+  - **处置（2026-12-13 批次 21）**：`LangValueType.Dot` 与 `Instance.Dot` 的缺失成员错误改用 `TypeToString()` 并取成员访问处位置；`x <- "boom"; x.Message` 解释器/VM 均为「类型 'String' 没有属性 'Message'」，IL 类型名同为 `String`（错误码仍为它既有的 `INVALID_OPERATION_ERROR`）。回归 `AttributeErrorTypeNameTests`（覆盖 String/Int/Bool 与缺失方法）。
 
 - [ ] **IL 的 `spawn(obj.method, args...)` 带额外实参不支持**
   - **来源**：批次 17 `spawn_args.old8`（`spawn(c.work, 5)`）。
   - **现象**：`-f`/`-vm` 得 `15`；IL 编译期 `INVALID_OPERATION_ERROR 类型 C 没有属性 work`。无额外实参的 `spawn(c.work)` 三模式可用。
   - **待办**：为合成 lambda 的形参按目标方法形参类型标注（或改为运行期动态调用），再放开 IL 的额外实参路径。
+
+## 批次 21 探针顺带发现（2026-12-13）
+
+- [x] **IL：泛型 void 函数调用生成无效 IL（`a56fdd82` 引入）**
+  - **来源**：批次 21 显式泛型探针 `/tmp/ovl_g.old8`（`func process<T>(value:T) { PrintLine(...) }; process(42)`）。
+  - **现象**：`-il` 报 `IL001 … CLR在创建委托时检测到无效IL代码`，`-f`/`-vm` 正常；`a56fdd82` 起存在，`7a31a185` 正常。
+  - **处置（2026-12-13 批次 21）**：类型推断的泛型分支原样返回 `System.Void`，而发射端在调用点压 `VoidLangValue`，语句丢弃不 `pop` 导致求值栈失衡。`GenericMethodSpecializer.ResolveSpecializedReturnType` 统一特化签名，推断把 `void` 映射为 `VoidLangValue`。探针三模式 `generic: 42`，`GenericVoidFunctionIlTests` 通过。
+
+- [ ] **解释器 `ListLangValue` 缺少 `Length()`（IL/VM 原生提供）**
+  - **来源**：批次 21 扩展方法优先级探针 `/tmp/b21len.old8` 与 `/tmp/b21extprec.old8`。
+  - **现象**：无扩展时 `values <- {1, 2, 3}; values.Length()` 在 `-f` 报 `ATTRIBUTE_ERROR 类型 'ListLangValue' 没有属性 'Length'`，`-il`/`-vm` 输出 `3`；声明 `extension list { func Length() -> int { return 999 } }` 后，`-f` 命中扩展输出 `999`，IL/VM 仍命中原生输出 `3`。
+  - **待办**：解释器补齐 list 的 `Length()` 原生方法（与 IL/VM 对齐），之后扩展同名方法按「原生优先」三模式一致。
+
+- [ ] **IL 缺失属性的错误码与解释器/VM 不一致（`INVALID_OPERATION_ERROR` vs `ATTRIBUTE_ERROR`）**
+  - **来源**：批次 21 错误表面探针 `/tmp/b22attr.old8`（`x <- "boom"; x.Message`）。
+  - **现象**：类型名已统一为 `String`，但 `-il` 编译期报 `INVALID_OPERATION_ERROR`，`-f`/`-vm` 为 `ATTRIBUTE_ERROR`。IL 的这一路径早于本批存在，与「属性访问报 `ATTRIBUTE_ERROR`」的契约不符。
+  - **待办**：IL 属性访问缺失成员统一改抛 `AttributeError`（注意与编译期诊断阶段区分），补三模式负例。

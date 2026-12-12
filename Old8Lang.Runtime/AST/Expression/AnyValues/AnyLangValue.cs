@@ -243,7 +243,9 @@ public partial class AnyLangValue : LangValueType
                 return classExtension.Execute(this, orderedParameters, manager, instance.Position);
             }
 
-            throw new AttributeError(this, methodName, ClassId.IdName);
+            // 调用形态下的缺失成员与 IL / 虚拟机一致报 METHOD_NOT_FOUND_ERROR；
+            // 普通属性访问（obj.missing）仍由 AccessMemberById 报 ATTRIBUTE_ERROR。
+            throw new MethodNotFoundError(instance, methodName, ClassId.IdName);
         }
 
         // 检查访问权限

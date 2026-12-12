@@ -1101,6 +1101,18 @@ public partial class CompilerVisitor
         var stagedLocal = ilGenerator.DeclareLocal(typeof(object[]));
         ilGenerator.Emit(OpCodes.Stloc, stagedLocal);
 
+        // 写回前先按目标注解校验全部定长目标与剩余捕获，失败不修改任何目标。
+        for (var validationIndex = 0; validationIndex < pattern.Targets.Count; validationIndex++)
+        {
+            if (pattern.Targets[validationIndex].IsDiscard) continue;
+            EmitValidateStagedTarget(pattern.Targets[validationIndex].Name, stagedLocal, validationIndex);
+        }
+
+        if (!pattern.Rest.IsDiscard)
+        {
+            EmitValidateStagedTarget(pattern.Rest.Name, stagedLocal, pattern.Targets.Count);
+        }
+
         for (var index = 0; index < pattern.Targets.Count; index++)
         {
             var target = pattern.Targets[index];
@@ -1207,6 +1219,11 @@ public partial class CompilerVisitor
     /// </summary>
     private void EmitStagedTuplePattern(SetStatement node, IReadOnlyList<LangExpression> pattern)
     {
+        // 槽位迁移必须在取齐与校验之前完成：PrepareDestructuredTargetSlot 会复制当前值到
+        // 新的 object 槽，迁移后若校验抛错，后续读取目标仍是原值；写入阶段再迁移则会
+        // 让「迁移后的槽」保持未初始化，catch 之后读到 null。
+        PrepareStagedTupleTargets(pattern);
+
         ilGenerator.Emit(OpCodes.Ldc_I4, pattern.Count);
         ilGenerator.Emit(OpCodes.Call,
             typeof(RestDestructuringRuntime).GetMethod(
@@ -1234,6 +1251,7 @@ public partial class CompilerVisitor
                         break;
                     }
 
+                    // 目标槽已在本层取齐前完成迁移（PrepareStagedTupleTargets），这里按 object 写回。
                     EmitDestructuredObjectFieldStore(id.IdName, node.Position);
                     break;
 
@@ -1252,8 +1270,32 @@ public partial class CompilerVisitor
     }
 
     /// <summary>
-    /// 写回之前的嵌套预校验：对整棵嵌套元组模式逐层调用共享 Runtime 的长度校验，
-    /// 但不写任何目标。任一层元素不足都会在第一次写入前抛出同样的 INVALID_OPERATION_ERROR。
+    /// 递归收集嵌套元组模式中的叶子目标，在取齐前统一按需迁移到 object 槽（保留原值）。
+    /// </summary>
+    private void PrepareStagedTupleTargets(IReadOnlyList<LangExpression> pattern)
+    {
+        foreach (var element in pattern)
+        {
+            switch (element)
+            {
+                case LangId id:
+                    if (id.IdName == "_" || local.IsReadonlyName(id.IdName)) break;
+                    PrepareDestructuredDynamicSlot(id.IdName);
+                    break;
+                case TupleLiteralExpression nested:
+                    PrepareStagedTupleTargets(nested.Elements);
+                    break;
+                case TupleLangValue nested:
+                    PrepareStagedTupleTargets(nested.Elements);
+                    break;
+            }
+        }
+    }
+
+    /// <summary>
+    /// 写回之前的嵌套预校验：对整棵嵌套元组模式逐层校验长度，并对带注解的叶子目标
+    /// 校验运行期类型，但不写任何目标。任一层元素不足或类型不匹配都会在第一次写入前
+    /// 抛出与解释器/VM 一致的语言错误。
     /// </summary>
     private void EmitValidateNestedTupleBranches(
         IReadOnlyList<LangExpression> pattern,
@@ -1267,7 +1309,15 @@ public partial class CompilerVisitor
                 TupleLangValue nestedPattern => (IReadOnlyList<LangExpression>)nestedPattern.Elements,
                 _ => null
             };
-            if (nested is null) continue;
+            if (nested is null)
+            {
+                if (pattern[i] is LangId id)
+                {
+                    EmitValidateStagedTarget(id.IdName, stagedLocal, i);
+                }
+
+                continue;
+            }
 
             ilGenerator.Emit(OpCodes.Ldloc, stagedLocal);
             ilGenerator.Emit(OpCodes.Ldc_I4, i);
@@ -1281,6 +1331,104 @@ public partial class CompilerVisitor
             ilGenerator.Emit(OpCodes.Stloc, nestedStaged);
             EmitValidateNestedTupleBranches(nested, nestedStaged);
         }
+    }
+
+    /// <summary>
+    /// 解构暂存数组中的一个目标在写回前按声明注解校验类型；无注解、弃元与 const 目标跳过。
+    /// </summary>
+    private void EmitValidateStagedTarget(string name, LocalBuilder stagedLocal, int index)
+    {
+        if (name is "_" or "null" || local.IsReadonlyName(name)) return;
+
+        var (annotation, _, _) = ResolveRebindTargetType(local, name);
+        if (string.IsNullOrEmpty(annotation)) return;
+
+        ilGenerator.Emit(OpCodes.Ldloc, stagedLocal);
+        ilGenerator.Emit(OpCodes.Ldc_I4, index);
+        ilGenerator.Emit(OpCodes.Ldelem_Ref);
+        ilGenerator.Emit(OpCodes.Ldstr, annotation);
+        ilGenerator.Emit(OpCodes.Ldstr, name);
+        ilGenerator.Emit(OpCodes.Call,
+            typeof(RestDestructuringRuntime).GetMethod(
+                nameof(RestDestructuringRuntime.ValidateFixedTarget))!);
+        ilGenerator.Emit(OpCodes.Pop);
+    }
+
+    /// <summary>
+    /// 元组解构的单个目标写回：静态类型能安全放进目标槽时按原类型写入；
+    /// 否则按解释器的动态重绑定先拓宽 object 槽，再写入原值（不在编译期抛宿主异常）。
+    /// </summary>
+    private void EmitTupleDestructuredTargetStore(string name, Type valueType, SourcePosition position)
+    {
+        var slotType = ResolveDestructuredSlotType(name);
+        if (slotType is not null && FieldFitsSlot(valueType, slotType))
+        {
+            EmitDestructuredStore(name, valueType);
+            return;
+        }
+
+        PrepareDestructuredDynamicSlot(name);
+        if (valueType.IsValueType) ilGenerator.Emit(OpCodes.Box, valueType);
+        EmitDestructuredObjectFieldStore(name, position);
+    }
+
+    /// <summary>
+    /// 目标槽当前承载的 CLR 类型（局部/全局槽优先，未声明时回退到类型推断）。
+    /// </summary>
+    private Type? ResolveDestructuredSlotType(string name)
+    {
+        if (local.AsyncStateMachineGenerator is null && local.GetLocalVar(name) is { } existing)
+        {
+            return existing.LocalType;
+        }
+
+        if (local.Globals is { } globals && globals.IsSlot(name)) return globals.GetType(name);
+        return local.GetVarType(name);
+    }
+
+    /// <summary>
+    /// 无注解或注解与槽位不一致的目标按解释器语义动态重绑定：先拓宽成 object 槽，
+    /// 使任意运行期值都能写入；注解与槽位一致（含 int → double 提升）时保留原槽。
+    /// </summary>
+    private void PrepareDestructuredDynamicSlot(string name)
+    {
+        var (annotation, expected, _) = ResolveRebindTargetType(local, name);
+        var slotType = ResolveDestructuredSlotType(name);
+        var annotationMatchesSlot = !string.IsNullOrEmpty(annotation) &&
+                                    (expected == slotType ||
+                                     (expected == typeof(double) && slotType == typeof(int)));
+        if (!annotationMatchesSlot) PrepareDestructuredTargetSlot(name);
+    }
+
+    /// <summary>值类型的静态值能否直接写入该槽（含装箱与 int → double 提升）。</summary>
+    private static bool FieldFitsSlot(Type valueType, Type slotType)
+    {
+        if (valueType == slotType) return true;
+        if (!slotType.IsValueType && slotType.IsAssignableFrom(valueType)) return true;
+        return slotType == typeof(double) && valueType == typeof(int);
+    }
+
+    /// <summary>
+    /// 加载定长元组第 <paramref name="indexOffset"/> 个字段（处理 8 项以上的 Rest 续接），返回字段类型。
+    /// </summary>
+    private Type EmitLoadTupleField(SetStatement node, LocalBuilder tupleLocal, Type tupleType, int indexOffset)
+    {
+        var currentType = tupleType;
+        var index = indexOffset;
+        ilGenerator.Emit(OpCodes.Ldloca, tupleLocal);
+        while (index >= 7)
+        {
+            var rest = currentType.GetField("Rest") ??
+                       throw new InvalidOperationError(node, $"元组解构赋值索引 {indexOffset} 超出范围");
+            ilGenerator.Emit(OpCodes.Ldflda, rest);
+            currentType = rest.FieldType;
+            index -= 7;
+        }
+
+        var field = currentType.GetField($"Item{index + 1}") ??
+                    throw new InvalidOperationError(node, $"元组解构赋值索引 {indexOffset} 超出范围");
+        ilGenerator.Emit(OpCodes.Ldfld, field);
+        return field.FieldType;
     }
 
     /// <summary>
@@ -1526,6 +1674,30 @@ public partial class CompilerVisitor
             var tupleLocal = ilGenerator.DeclareLocal(tupleType);
             ilGenerator.Emit(OpCodes.Stloc, tupleLocal);
 
+            // 带注解的目标统一先校验：任一不匹配都在写任何目标之前抛 TYPE_ERROR，
+            // 与解释器/VM 的「先校验后写入」一致。
+            for (var i = 0; i < tuplePattern.Count; i++)
+            {
+                if (tuplePattern[i] is not LangId validationId) continue;
+                // 弃元与 const 目标不写回，类型校验交给各自守卫。
+                if (validationId.IdName == "_" || local.IsReadonlyName(validationId.IdName)) continue;
+                var (annotation, _, _) = ResolveRebindTargetType(local, validationId.IdName);
+                if (string.IsNullOrEmpty(annotation)) continue;
+
+                var validationFieldType = EmitLoadTupleField(node, tupleLocal, tupleType, i);
+                if (validationFieldType.IsValueType)
+                {
+                    ilGenerator.Emit(OpCodes.Box, validationFieldType);
+                }
+
+                ilGenerator.Emit(OpCodes.Ldstr, annotation);
+                ilGenerator.Emit(OpCodes.Ldstr, validationId.IdName);
+                ilGenerator.Emit(OpCodes.Call,
+                    typeof(RestDestructuringRuntime).GetMethod(
+                        nameof(RestDestructuringRuntime.ValidateFixedTarget))!);
+                ilGenerator.Emit(OpCodes.Pop);
+            }
+
             for (var i = 0; i < tuplePattern.Count; i++)
             {
                 if (tuplePattern[i] is not LangId id)
@@ -1533,21 +1705,7 @@ public partial class CompilerVisitor
 
                 EmitReadonlyAssignmentGuard(id.IdName);
 
-                var currentType = tupleType;
-                var index = i;
-                ilGenerator.Emit(OpCodes.Ldloca, tupleLocal);
-                while (index >= 7)
-                {
-                    var rest = currentType.GetField("Rest") ??
-                               throw new InvalidOperationError(node, $"元组解构赋值索引 {i} 超出范围");
-                    ilGenerator.Emit(OpCodes.Ldflda, rest);
-                    currentType = rest.FieldType;
-                    index -= 7;
-                }
-
-                var field = currentType.GetField($"Item{index + 1}") ??
-                            throw new InvalidOperationError(node, $"元组解构赋值索引 {i} 超出范围");
-                ilGenerator.Emit(OpCodes.Ldfld, field);
+                var fieldType = EmitLoadTupleField(node, tupleLocal, tupleType, i);
                 // 弃元目标：跳过绑定，成员读取仍然执行；const 目标只落守卫异常。
                 if (id.IdName == "_" || local.IsReadonlyName(id.IdName))
                 {
@@ -1555,7 +1713,7 @@ public partial class CompilerVisitor
                     continue;
                 }
 
-                EmitDestructuredStore(id.IdName, field.FieldType);
+                EmitTupleDestructuredTargetStore(id.IdName, fieldType, node.Position);
             }
             return null;
         }
@@ -1907,6 +2065,12 @@ public partial class CompilerVisitor
 
                     var stagedLocal = ilGenerator.DeclareLocal(typeof(object[]));
                     ilGenerator.Emit(OpCodes.Stloc, stagedLocal);
+
+                    // 写回前先按目标注解校验全部元素（含后续写入的），失败不修改任何目标。
+                    for (var validationIndex = 0; validationIndex < names.Length; validationIndex++)
+                    {
+                        EmitValidateStagedTarget(names[validationIndex], stagedLocal, validationIndex);
+                    }
 
                     for (var i = 0; i < names.Length; i++)
                     {

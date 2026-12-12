@@ -4,6 +4,8 @@ using Old8Lang.AST;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Error;
+using Old8Lang.InstanceMethods.Core;
+using Old8Lang.TypeSystem;
 
 namespace Old8Lang.Execution;
 
@@ -81,6 +83,30 @@ public static class RestDestructuringRuntime
         }
 
         return staged;
+    }
+
+    /// <summary>
+    /// 解构写回前按目标声明注解校验一个已取齐的元素（与解释器/VM 的赋值类型守卫一致）。
+    /// </summary>
+    /// <remarks>
+    /// 定长数组/元组解构在写任何目标之前逐项调用本方法，任一不匹配即抛 TYPE_ERROR，
+    /// 因此带注解目标的类型错误是可捕获的语言错误，而不是宿主转换异常，也不会部分写入。
+    /// </remarks>
+    public static object? ValidateFixedTarget(object? value, string annotation, string variableName)
+    {
+        if (string.IsNullOrWhiteSpace(annotation))
+        {
+            return value;
+        }
+
+        var actualType = TypeChecker.GetLangValueType(IlValueBridge.Wrap(value));
+        if (!TypeChecker.IsAssignmentCompatible(annotation, actualType))
+        {
+            throw new TypeError(new SourcePosition(), annotation, actualType,
+                $"变量 '{variableName}' 赋值类型不匹配");
+        }
+
+        return value;
     }
 
     private static bool TryGetTupleItems(object? value, out IReadOnlyList<object?> items)

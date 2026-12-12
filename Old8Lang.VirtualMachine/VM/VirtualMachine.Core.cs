@@ -203,8 +203,18 @@ public partial class VirtualMachine : IVirtualMachine
     private readonly Dictionary<(string ClassName, string MethodName), BytecodeExtensionMethod> _vmClassExtensionMethods = new();
 
     /// <summary>
-    /// 注册扩展方法到实例方法注册表
+    /// 注册扩展方法到虚拟机私有的扩展方法表
     /// </summary>
+    /// <remarks>
+    /// 这里**不能**再写入全局 <see cref="InstanceMethodRegistry"/>：
+    /// <see cref="BytecodeExtensionMethod"/> 只实现了 VM 的执行入口（<c>ExecuteInVM</c>），
+    /// 它的 <c>Execute</c>/<c>GenerateIl</c> 都会直接抛 <see cref="NotSupportedException"/>，
+    /// 并且它不属于 <c>IsExtensionMethod</c>，会被重载解析当成"内置方法"优先命中。
+    /// 一旦写入全局注册表，同进程后续的解释器 / IL 运行在声明同名扩展方法时就会解析到这个
+    /// 只属于 VM 的包装器，把「带约束的泛型扩展」报成 INVALID_OPERATION_ERROR
+    /// （BytecodeExtensionMethod 不支持解释模式）或 IL 编译失败。
+    /// 虚拟机自身的调用统一走 <see cref="TryGetVmExtensionMethod"/> 查询本表。
+    /// </remarks>
     private void RegisterExtensionMethods()
     {
         foreach (var extension in _bytecodeFile.Extensions)
@@ -217,7 +227,7 @@ public partial class VirtualMachine : IVirtualMachine
                 continue;
             }
 
-            // 为每个扩展方法创建包装器并注册
+            // 为每个扩展方法创建包装器并登记到 VM 私有表
             foreach (var method in extension.Methods)
             {
                 if (targetType == null)
@@ -248,8 +258,6 @@ public partial class VirtualMachine : IVirtualMachine
                 {
                     _vmExtensionMethods[(targetType, name)] = extensionMethod;
                 }
-
-                InstanceMethodRegistry.Instance.Register(extensionMethod);
             }
         }
     }

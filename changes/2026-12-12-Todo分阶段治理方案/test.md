@@ -1504,3 +1504,79 @@ python3 tests/Tools/run_tests.py --profile default -c Release --gate pr -> exitC
 - `GeneratorEarlyExitCleanupTests` 新增同步生成器位于异步生成器上下文的整段消费用例；`AsyncFor_BreakOverSyncGenerator_DoesNotLeakBreakFlagToOuterLoop`。
 - `ConditionalImportTests` / `InterpreterExceptionBindingTests` 各 1 例改为「语句前预声明 + 分支内赋值」，适配 else 块作用域隔离。
 - `NativeCollectionWriteTests.ConcurrentRemoveAtAndAdd_ThenSequentialAdd_NoCorruption` 的后台线程补捕语言层 `InvalidOperationError`，修复用例偶发中止测试宿主的问题（单用例连续 5 次干净通过）。
+
+### 8.44 第二十一批：扩展优先级、显式泛型与重载选择（2026-12-13）
+
+探针（`apps/Old8Lang.App/bin/Release/net10.0/Old8Lang.App -f | -il | -vm`）：
+
+| 探针 | 场景 | `-f` | `-il` | `-vm` |
+|---|---|---|---|---|
+| `/tmp/b21extprec.old8` | `extension list { func Count() -> int { return 999 } }` + `values.Count()` | `3` | `3` | `3` |
+| `/tmp/b21genext.old8` | `extension list<T: struct>` 求和 | `6` | `6` | `6` |
+| `/tmp/b21ovl2.old8` | 泛型 + int/string 专用重载，`process(3.14)` | `generic:3.14` | `generic:3.14` | `generic:3.14` |
+| `/tmp/b21gcall_b.old8` | 非泛型声明在前，`process<int>(42)` / `process(7)` | `generic:42` / `int:7` | 同左 | 同左 |
+| `/tmp/b21gcall_bad.old8` | `process<int>("s")` | `TYPE_ERROR` | `TYPE_ERROR` | `TYPE_ERROR` |
+| `/tmp/b21vmplain2.old8` | 三重重载 `process(42)` / `process("x")` / `process(2.5)` | `int:42` / `string:x` / `generic:2.5` | 同左 | 同左 |
+| `/tmp/ovl_g.old8` | 泛型 void 函数 + `process(42)` | `generic: 42` | `generic: 42` | `generic: 42` |
+| `/tmp/b21len.old8` | 无扩展 `values.Length()`（顺带发现） | `ATTRIBUTE_ERROR` | `3` | `3` |
+
+测试：
+
+```text
+dotnet build Old8Lang.sln -c Release                      -> 0 错误
+dotnet test tests/Old8Lang.Tests.Parser -c Release        -> 955 passed / 0 failed
+dotnet test tests/Old8Lang.Tests.Backends -c Release      -> 1987 passed / 2 skipped / 0 failed
+dotnet test tests/Old8Lang.Tests.Conformance -c Release   -> 996 passed / 0 failed
+O8_CONFORMANCE_STRICT=1 Conformance                       -> 992 passed / 4 failed（仅 VECTOR-STATIC-N1 / TASK002-N1 / TASK004-N1 / THREAD001-N1）
+dotnet test tests/Old8Lang.Tests.Runtime -c Release       -> 209 passed / 0 failed
+dotnet test tests/Old8Lang.Tests.Libraries -c Release     -> 109 passed / 0 failed
+dotnet test tests/Old8Lang.Tests.LanguageServer -c Release-> 556 passed / 0 failed
+dotnet test tests/Old8Lang.Tests.Integration -c Release   -> 148 passed / 0 failed
+python3 tests/Tools/update_scenario_catalog.py            -> uncoveredScenarios=0（entries 848 / covered 2684 / applicable 3068）
+```
+
+新增/调整回归：
+
+- `OverloadResolutionByArgumentTypeTests`（5 例；VM 专用重载分派纳入断言，class 注释同步更新）。
+- `ExplicitGenericOverloadResolutionTests`（6 例；声明顺序 A/B、显式/隐式调用与类型错误）。
+- `GenericExtensionConstraintCrossModeTests`（5 例；约束满足/违反三模式一致、VM 先行的全局注册污染顺序）。
+- `ExtensionMethodPrecedenceTests`（3 例；原生优先、扩展兜底、按类型回收后不可见）。
+- `FunctionsConformanceTests` 新增 `SYN-FN-006-N3`（扩展方法优先级场景），`ConformanceHarness` 在用例结束回收扩展注册。
+- `GenericVoidFunctionIlTests`（1 例，6 个形状：症状探针、`-> void`、双参数、泛型→泛型、结果与 `null` 比较、void 包装返回；修复前该用例以 IL001 失败）。
+- 顺带发现已记入 `changes/Todo.md`：解释器 `ListLangValue` 缺 `Length()`（IL/VM 原生提供）。
+
+### 8.45 第二十一批补齐：解构解析/类型校验与错误表面（2026-12-13）
+
+两个并行代理均到达轮次上限，补丁由主分支取回复验（代理 A：`wt-ilvoid`；代理 B：`/tmp/b22b-worktree`）。
+
+探针（`apps/Old8Lang.App/bin/Release/net10.0/Old8Lang.App -f | -il | -vm`）：
+
+| 探针 | 场景 | `-f` | `-il` | `-vm` |
+|---|---|---|---|---|
+| `/tmp/b22destr.old8` | `a <- 1` 后接顶层 `(x, (y, z)) <- (1, (2, 3))` | `123` | `123` | `123` |
+| `/tmp/b22destrbad.old8` | 嵌套解构 `("x", (2, 3))` 进 `int` 目标并 catch | `TYPE_ERROR` / `0` | `TYPE_ERROR` / `0` | `TYPE_ERROR` / `0` |
+| `/tmp/b22attr.old8` | `x <- "boom"; x.Message` | `ATTRIBUTE_ERROR` 类型 `'String'` | `INVALID_OPERATION_ERROR` 类型 `String` | `ATTRIBUTE_ERROR` 类型 `'String'` |
+| `/tmp/b22lock.old8` | `Lock("abc").NoSuchMember` | `ATTRIBUTE_ERROR` 类型 `'String'`，JSON 行 2 | 同左，行 2 | 同左，行 2 |
+| `/tmp/b22conv.old8` | `Math.Factorial("abc")` | `CAST_ERROR`，行 2 | 同左，行 2 | 同左，行 2 |
+| `/tmp/b22method.old8` | 普通类实例 `c.missing()` | `METHOD_NOT_FOUND_ERROR` | 同码（编译期） | 同码 |
+
+测试：
+
+```text
+dotnet build Old8Lang.sln -c Release                      -> 0 错误
+dotnet test tests/Old8Lang.Tests.Backends -c Release      -> 2006 passed / 2 skipped / 0 failed（新增 19 例）
+dotnet test tests/Old8Lang.Tests.Conformance -c Release   -> 996 passed / 0 failed
+O8_CONFORMANCE_STRICT=1 Conformance                       -> 992 passed / 4 failed（仅 VECTOR-STATIC-N1 / TASK002-N1 / TASK004-N1 / THREAD001-N1）
+python3 tests/Tools/update_scenario_catalog.py            -> uncoveredScenarios=0（entries 848 / covered 2684 / applicable 3068 / mappingRate 0.8748）
+python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr -> 退出码 0；七项目 0 failed / 0 unregisteredFailure
+```
+
+新增回归：
+
+- `ParserLineTerminationAndDeferScopeTests` 新增 `NewLineParenAfterStatement_StartsNestedTupleDestructuring` 与 `…StartsDeepNestedTupleDestructuring`。
+- `TypedDestructuringTypeCheckCrossModeTests`（9 例：定长数组/元组/嵌套/剩余解构的类型错误可捕获、失败不写目标、成功路径不变）。
+- `AttributeErrorTypeNameTests`（5 例：String/Int/Bool 缺失属性用语言类型名；跨模式类型名一致；缺失方法不泄漏内部名）。
+- `ErrorSurfaceCrossModeBatchTests`（4 例：模块桥接 `CAST_ERROR`、锁定变量类型名与位置、缺失方法错误码、属性访问仍为 `ATTRIBUTE_ERROR`）。
+- 代理 A 的 `TypeInferenceVisitor` / `GenericMethodSpecializer` 与 `GenericVoidFunctionIlTests` 属于 §1.5 同一修复，主分支仅保留一份。
+
+遗留观察（未改）：IL 对普通缺失属性返回 `INVALID_OPERATION_ERROR` 而非 `ATTRIBUTE_ERROR`，属错误码口径差异，单独追踪。

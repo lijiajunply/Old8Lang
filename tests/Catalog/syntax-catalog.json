@@ -1292,18 +1292,16 @@
     "generic_extension_with_constraints",
     "method_resolution_precedence"
    ],
-   "excludedDimensions": {
-    "method_resolution_precedence": "扩展方法重写内置 ToStr 时实际优先于类型原生方法（三模式一致），与 Grammar §5.6「扩展方法优先级低于类型本身定义的方法」冲突；属语言缺陷，见 changes/Todo.md；全局注册表无法按用例安全回收该覆写，暂不纳入默认套件"
-   },
+   "excludedDimensions": {},
    "knownDifferences": [
     "IL 扩展方法体经预执行注册并在运行期由解释器执行 (MODE_SUPPORT IL 已知限制 #7)"
    ],
-   "knownDefects": [
-    "扩展方法可覆盖内置原生方法（如 string.ToStr），与文档优先级相反；三模式一致复现，见 changes/Todo.md"
-   ],
+   "knownDefects": [],
    "docConflicts": [],
    "mappedCases": [
-    "SYN-FN-006-N1"
+    "SYN-FN-006-N1",
+    "SYN-FN-006-N2",
+    "SYN-FN-006-N3"
    ],
    "status": "Mapped"
   },

@@ -1393,6 +1393,17 @@ public partial class InterpreterVisitor
         // 获取基础类型或函数
         var baseValue = node.BaseExpression.Accept(this);
 
+        // 显式泛型调用：标识符绑定只返回同名声明的首个函数（通常是先声明的非泛型重载），
+        // 因此需要回到完整重载表，按泛型参数个数重新挑选泛型版本。
+        if (node.BaseExpression is LangId genericBaseId
+            && baseValue is FuncLangValue boundFunc
+            && (!boundFunc.IsGeneric || boundFunc.GenericParameters!.Count != node.TypeArguments.Count)
+            && ResolveExplicitGenericFunction(genericBaseId, node.TypeArguments.Count, node.CallArguments?.Count)
+                is { } resolvedGenericFunc)
+        {
+            baseValue = resolvedGenericFunc;
+        }
+
         // 从解释器获取类型注解管理器
         if (manager.Interpreter is null)
         {
@@ -1520,6 +1531,46 @@ public partial class InterpreterVisitor
         throw new InvalidOperationError(node, $"表达式 {node.BaseExpression} 不是泛型类型或泛型函数");
     
     
+    }
+
+    /// <summary>
+    /// 在全部同名声明中解析显式泛型调用的目标函数。
+    /// 解释器的标识符绑定只返回同名声明的首个函数（见 <see cref="VariateManager.GetAny"/>），
+    /// 显式泛型调用必须按泛型参数个数回到整张重载表匹配，否则先声明的非泛型重载会盖住泛型版本。
+    /// 名字解析遵循原有遮蔽规则：内层作用域一旦绑定该名字，就只在该层找泛型重载；
+    /// 顶层函数平铺在导入信息里，按声明顺序扫描；同泛型参数个数的多个候选里优先形参个数与实参一致的声明。
+    /// </summary>
+    private FuncLangValue? ResolveExplicitGenericFunction(LangId id, int typeArgumentCount, int? callArgumentCount)
+    {
+        // 嵌套函数存放在作用域栈里，内层优先（与 GetValue 的查找方向一致）
+        for (var scopeIndex = manager.Scopes.Count - 1; scopeIndex >= 0; scopeIndex--)
+        {
+            if (!manager.Scopes[scopeIndex].TryGetValue(id.IdName, out var localValue)) continue;
+
+            // 内层已绑定该名字：找到匹配的泛型版本就返回，否则保持遮蔽语义不再向外层找
+            return localValue is FuncLangValue { IsGeneric: true } localFunc
+                   && localFunc.GenericParameters!.Count == typeArgumentCount
+                ? localFunc
+                : null;
+        }
+
+        // 顶层函数平铺在导入信息里，同名重载不会被合并
+        var candidates = manager.ImportInfos
+            .OfType<FuncLangValue>()
+            .Where(func => func.IsGeneric
+                           && func.Id?.IdName == id.IdName
+                           && func.GenericParameters!.Count == typeArgumentCount)
+            .ToList();
+
+        if (candidates.Count <= 1) return candidates.FirstOrDefault();
+
+        if (callArgumentCount is { } argCount)
+        {
+            var sameParameterCount = candidates.Where(c => (c.Ids?.Count ?? 0) == argCount).ToList();
+            if (sameParameterCount.Count > 0) return sameParameterCount[0];
+        }
+
+        return candidates[0];
     }
 
     /// <summary>

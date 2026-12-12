@@ -409,7 +409,10 @@ public partial class VirtualMachine
                         }
                         catch (AttributeError)
                         {
-                            throw new AttributeError(GetPosition(instruction), fieldName, "LockedVariable");
+                            // 与解释器/IL 一致：类型名取内部值的语言类型（如 String），
+                            // 不暴露 LockedVariable 包装器。
+                            throw new AttributeError(GetPosition(instruction), fieldName,
+                                DescribeValueType(innerValue));
                         }
                     }
                 }
