@@ -3105,6 +3105,21 @@ try {
 }
 ```
 
+**类型化 catch**（三模式一致）：`catch (错误类型 变量名)` 只捕获匹配的错误，按错误的类型名与继承链判断；
+不带类型的 `catch (e)` / `catch` 捕获所有异常，`catch (Exception e)` 兜底非语言异常（如宿主异常包装后的错误）。
+
+```old8
+try {
+    result <- 10 / 0
+} catch (ZeroDivisionError e) {
+    PrintLine(e.ErrorCode)   // ZERO_DIVISION_ERROR
+} catch (RuntimeError e) {   // 父类型同样命中
+    PrintLine("runtime")
+} catch (Exception e) {
+    PrintLine("other")
+}
+```
+
 **finally 完成语句**（2026-12-08，三模式一致）：`finally` 块内允许 `return`、`break`、`continue`。
 `try` 正常完成时它们照常生效；若有异常正在传播，则只结束 `finally` 体，原异常继续传播。
 优先级固定为：异常 > `return` > `break`/`continue`。

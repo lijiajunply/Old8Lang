@@ -969,10 +969,11 @@ EOF
   - **待办**：解释器把资源 API 的宿主异常包装为语言异常，使 try/catch 行为与 IL/VM 一致。
   - **处置（2026-12-13 批次 23 复检）**：解释器已在批次 10 由 `Instance.GlobalFunctions.cs` 统一包装为 `INVALID_OPERATION_ERROR 调用全局函数 {名} 时发生错误: …`；当前 HEAD 探针 `/tmp/b23ch/main.old8`（using 释放后 `ChannelSend`）三模式都进 catch 并继续，`-f`/`-vm` 文本一致。IL 的 catch 文本仍为裸宿主消息（批 10 已记录的独立残余），另立条目跟踪。
 
-- [ ] **IL 全局函数宿主异常未走统一包装**
+- [x] **IL 全局函数宿主异常未走统一包装**
   - **来源**：批次 10 遗留与批次 23 复检（`/tmp/b23ch/main.old8`）。
   - **现象**：通道释放后的 `ChannelSend` 进入语言 catch 后，解释器/VM 文本为 `INVALID_OPERATION_ERROR 调用全局函数 ChannelSend 时发生错误: Channel ID 1 不存在`，IL 为裸 `Channel ID 1 不存在`（`RUNTIME_ERROR`/`ExceptionWrapper`）。
   - **待办**：IL 的全局函数调用点统一 try/catch，把非 `Old8Exception` 宿主异常包装为 `InvalidOperationError`（同解释器/VM 文案），语言异常原样重抛；需评估 `BaseGlobalFunction.GenerateIl` 的统一包装对全部全局函数与现有测试的影响。
+  - **处置（2026-12-13 批次 24）**：新增 Runtime 侧 `GlobalFunctionIlBoundary`，全部带 IL 实现的全局函数统一经保护调用：非 `Old8Exception` 宿主异常包装为 `InvalidOperationError`（前缀 `调用全局函数 {名} 时发生错误: `），语言异常原样重抛；DynamicMethod 路径用同签名包装、MethodBuilder 路径走反射桥。回归 `GlobalFunctionHostExceptionWrappingIlTests`（5 例），证据见治理方案 test.md §8.59。
 
 - [x] **同名函数遮蔽内置函数的跨模式差异**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-FN 函数语法族探针。
@@ -1262,7 +1263,7 @@ EOF
   - **待办**：检查解释器泛型特化对返回 lambda 形参类型绑定的固化时机，修复后把 compose 迁入 Conformance。
   - **处置（2026-12-13 批次 20）**：闭包创建时用 `FreezeGenericTypeArguments` 把当前帧的泛型实参映射固化到 `FuncLangValue`（替换形参/返回注解并携带 `TypeArgumentMapping`），不再依赖已恢复的外层帧。探针 `/tmp/b20compose.old8` 三模式 `compose=30`，多实例化/嵌套捕获探针一致；回归 `GenericLambdaComposeTests`（2 例）。
 
-- [ ] **`() -> void` 空 Lambda 仅解释器可执行，IL/VM 把 `void` 当作未声明名称**
+- [x] **`() -> void` 空 Lambda 仅解释器可执行，IL/VM 把 `void` 当作未声明名称**
   - **来源**：`changes/2026-12-08-测试职责收敛与去重方案/` 批次 3 去重探针 `/tmp/b3probes/lambdas.old8` 第 2 行。
   - **现象**：`doNothing <- () -> void` 在 `-f` 可绑定并调用（`emptyLambda=0`）；`-il` 编译报
     「变量 'void' 未声明」，`-vm` 运行报 `NAME_ERROR 名称 'void' 未定义`。
@@ -1270,6 +1271,7 @@ EOF
     解释器回归暂保留在 `Backends/Interpreter/Functions/EmptyLambdaRegressionTests.cs`。
   - **待办**：裁决 `void` 是否可作为 lambda 表达式体（或把空 lambda 推荐写法 `() -> 0` 写入文档），
     三端统一后迁入 Conformance 并删除该回归文件。
+  - **处置（2026-12-13 批次 24）**：裁决 `void` 可作 lambda/函数体表达式。解析期 `RewriteBareVoidBody` 把裸 `void` 改写为 `VoidLangValue` 字面量，IL 的 void 返回在 `leave`/`ret` 前清栈。三模式空 lambda 均可绑定并调用；旧解释器专用回归文件已删除，改由跨模式 `VoidLiteralAndLiteralReceiverCrossModeTests` 覆盖（跨模式用例按测试指南放 Backends，Conformance 仅收文件契约）。
 
 - [x] **int64 字面量显示在三模式不一致**
   - **来源**：`changes/2026-12-08-测试职责收敛与去重方案/` 批次 4 去重探针 `/tmp/b4probes/shared1.old8`。
@@ -1749,15 +1751,17 @@ EOF
   - **处置（2026-12-13 批次 22）**：接口不是运行期值、没有全局槽位；`IVirtualMachine` 新增 `GetInterfaces()`，VM 从字节码接口声明回查，`IsInterface` 在类元数据缺失时回落到该表。
   - **证据**：`/tmp/b22refl_iface.old8` 三模式 `true/false/true`。
 
-- [ ] **GetFunctionInfo 函数对象三模式不一致**
+- [x] **GetFunctionInfo 函数对象三模式不一致**
   - **来源**：批次 16 反射/诊断域去重（反射 API 用例）。
   - **现象**：`-f` 返回 `user_function/named`，`-il` 报 `RUNTIME_ERROR` 需要全局函数名或函数对象，`-vm` 报暂不支持类方法反射。
   - **待办**：统一函数对象反射行为。
+  - **处置（2026-12-13 批次 24）**：IL 创建委托时把方法名与形参 AQN 登记到 Runtime `FunctionReflectionRegistry`；`GetFunctionInfo` 的 Delegate 分支按登记生成 `name`/`type` 等常规字段。回归 `ReflectionMetadataCrossModeTests`（5 例），证据见治理方案 test.md §8.59。
 
-- [ ] **GetFunctionInfo 全局函数的 parameters 在 IL 缺失**
+- [x] **GetFunctionInfo 全局函数的 parameters 在 IL 缺失**
   - **来源**：批次 16 反射/诊断域去重（反射 API 用例）。
   - **现象**：全局函数信息中的 `parameters` 在 `-f`/`-vm` 存在，`-il` 抛 `KEY_ERROR`。
   - **待办**：IL 返回完整参数元数据；共享用例暂只断言 name/type。
+  - **处置（2026-12-13 批次 24）**：`CreateGlobalFunctionInfoDict` 依据 `FunctionReflectionRegistry` 写入 `parameters`；三模式键集合一致。回归同 `ReflectionMetadataCrossModeTests`。
 
 - [x] **GetClassInfo 独立类 baseClass 在 IL 为 "LangObject"**
   - **来源**：批次 16 反射/诊断域去重（反射 API 用例）。
@@ -1765,10 +1769,11 @@ EOF
   - **处置（2026-12-13 批次 22）**：IL 把「未写父类」与「显式 `extends LangObject`」都生成为 LangObject 基类；编译期用 `ConditionalWeakTable` 登记源码声明的父类名（`ReflectionHelper.RegisterDeclaredBaseClass`），`GetClassInfo` 优先用登记值，未登记时把 `LangObject` 基类视为无父类。
   - **证据**：`/tmp/b22refl_base.old8` 三模式 `true/Animal/LangObject`；IL 持久化重载不经过登记表，显式 `extends LangObject` 的 baseClass 可能回落为 null（残余风险，未单独实测）。
 
-- [ ] **GetTypeInfo 继承字段在 IL 缺失**
+- [x] **GetTypeInfo 继承字段在 IL 缺失**
   - **来源**：批次 16 反射/诊断域去重（反射 API 用例）。
   - **现象**：`Dog` 的 fields 数量在 `-f`/`-vm` 为 2，`-il` 为 1（漏掉继承字段）。
   - **待办**：IL 类型信息的字段集合包含继承字段；共享用例暂用独立类。
+  - **处置（2026-12-13 批次 24）**：`ReflectionHelper` 生成类型字段表时沿 `BaseType` 链合并父类字段，IL 的 `GetTypeInfo` 与解释器/VM 字段集一致。回归 `ReflectionMetadataCrossModeTests`。
 
 - [x] **GetAllTypes 含接口时 VM 数量不符**
   - **来源**：批次 16 反射/诊断域去重（反射 API 用例）。
@@ -1776,11 +1781,12 @@ EOF
   - **处置（2026-12-13 批次 22）**：`VMReflectionHelper.GetAllClassNames` 改为 `GetAllTypeNames`，在类之外并入字节码声明的接口与 mixin；VM 顺序为「全局表类 → 接口 → mixin」，只保证集合内容与解释器一致。
   - **证据**：`/tmp/b22refl_iface.old8` 三模式 `Len(GetAllTypes()) >= 2` 为 true。
 
-- [ ] **元组越界错误类型三模式不一致**
+- [x] **元组越界错误类型三模式不一致**
   - **来源**：批次 16 反射/诊断域去重（RuntimeTypeErrorRetainedTests 保留）。
   - **现象**：元组越界在 `-f` 报 `INVALID_OPERATION_ERROR`、`-il` 编译期 `InvalidOperationException`、`-vm` 报 `INDEX_ERROR`。
   - **待办**：统一错误阶段与错误码。
   - **进展（2026-12-12）**：本批未处理。IL 在常量元组越界时于编译期抛 `InvalidOperationException`（`DotOperatorILHelper`），改为运行期发射需重做该访问路径，风险较高；留待单独方案，解释器/VM 现状见上。
+  - **处置（2026-12-13 批次 24）**：契约定为运行期 `INDEX_ERROR`。IL 常量索引改走 `IlIndexHelper.GetTupleItem` 运行期边界检查（不再编译期抛 CLR 异常），解释器 `TupleLangValue` 越界改抛 `IndexError`，消息统一 `索引越界: 索引 N 超出范围 [0, M]`。回归 `TupleIndexAndCreateInstanceErrorTests`。
 
 - [x] **非法转换错误类型三模式不一致**
   - **来源**：批次 16 反射/诊断域去重（RuntimeTypeErrorRetainedTests 保留）。
@@ -1818,10 +1824,11 @@ EOF
   - **待办**：VM 对不可取长度值报错并统一阶段。
   - **处置（2026-12-12）**：复核 `Len(42)` 三模式均为 `INVALID_OPERATION_ERROR`（解释器/VM 运行期，IL 编译期；消息分别为「42 不是列表类型」与「类型 Int32 没有 Length 或 Count 属性」）。错误码一致，阶段差异已在 MODE_SUPPORT 记录，本条核销。
 
-- [ ] **CreateInstance 缺少必需 init 参数时 IL 仍返回实例**
+- [x] **CreateInstance 缺少必需 init 参数时 IL 仍返回实例**
   - **来源**：批次 16 反射/诊断域去重（反射 API 用例）。
   - **现象**：对含必需 `init` 参数的类调用 `CreateInstance("X", {})`，`-f`/`-vm` 报 `ARGUMENT_ERROR`，`-il` 返回实例。
   - **待办**：IL 校验构造参数数量；共享用例暂只用无 init 的类创建实例。
+  - **处置（2026-12-13 批次 24）**：`CreateInstance` 在 Runtime 统一校验必需 `init` 形参数量，不足时抛 `ArgumentError`（IL 不再返回半初始化实例）。回归 `TupleIndexAndCreateInstanceErrorTests`。
 
 - [x] **VM 不支持 `is null` 与 `is not <类型>`，IL `is null` 结果错误**
   - **来源**：批次 17 表达式域去重（AsIsExpressionTests 删除前逐方法核对）。
@@ -1840,11 +1847,12 @@ EOF
   - **待办**：统一双精度比较语义（按 IEEE 精确位比较或统一容差）。
   - **处置（2026-12-12）**：VM `Equals(VmValue, VmValue)` 的双精度分支改为精确比较，`(0.1 + 0.2) == 0.3` 三模式均为 `false`，`3 == 3.0` 仍为 `true`；`SYN-OP-001-N5` 的 VM `ModeOverrides` 已移除。回归 `CrossModeDefectsRetainedTests.DoubleEquality_IsExactAcrossModes`，见 test.md §8.28。
 
-- [ ] **字面量接收者方法调用三模式均失败**
+- [x] **字面量接收者方法调用三模式均失败**
   - **来源**：批次 17 表达式域去重（转换方法用例核对时发现）。
   - **现象**：`42.ToStr()` 在 `-f`/`-il` 报 `NAME_ERROR`、`-vm` 报 `METHOD_NOT_FOUND_ERROR`；改为变量接收者（`iv <- 42; iv.ToStr()`）三模式均正常。
   - **待办**：确认是否为设计限制；若应支持，统一解析与方法分派。
   - **进展（2026-12-12）**：本批未处理，需先裁决字面量接收者是否属语法；三模式现状见上。
+  - **处置（2026-12-13 批次 24）**：裁决为支持的语法。词法 `LangToken.IsFractionPoint` 只在 `.` 后接数字/指数时才并入小数，后接标识符则按成员访问分词，`42.ToStr()`、`"abc".Length()` 三模式一致。回归 `VoidLiteralAndLiteralReceiverCrossModeTests` 与 Parser `VoidBodyAndLiteralReceiverParsingTests`。
 
 - [x] **三个手动脚本的仓库根定位在测试目录迁移后失效（2026-12-12 已修复）**
   - **处置**：三处分别改为 `../../..`、`../../../..`、`../../../../..`，`prepare-dlls.sh` 目标路径同步为 `tests/TestFiles/Integration/Projects/<fixture>/...`，README 命令改为仓库根调用；`bash -n` 与上溯实测均落在含 `Old8Lang.sln` 的仓库根。证据见治理方案 test.md §7。
@@ -1876,10 +1884,11 @@ EOF
 
 ## 批次 17 探针顺带发现（2026-12-13）
 
-- [ ] **类型化 catch 仅解释器可用**
+- [x] **类型化 catch 仅解释器可用**
   - **来源**：批次 17 `ex7_extra.old8`（`catch (ZeroDivisionError e)`）。
   - **现象**：`-f` 正常捕获并输出 `typed:ZERO_DIVISION_ERROR`；`-il`/`-vm` 不按错误类型匹配，异常原样抛出（VM 报未捕获的 `[ZERO_DIVISION_ERROR] 除零错误`）。仅解释器后端测试使用该形态，语法文档未记载。
   - **待办**：裁决类型化 catch 是否为正式语言特性；若是，IL/VM 按错误类型匹配，否则解析期统一拒绝。
+  - **处置（2026-12-13 批次 24）**：裁决为正式特性。IL `ExceptionHelper.IsMatch` 先把 CLR 除零归一为语言 `ZeroDivisionError`，再按类型名与继承链匹配（`catch (RuntimeError e)` 可命中）；VM `CheckCustomType` 对 `Old8Exception`（含 `ErrorLangValue` 包装）按继承链匹配。`catch (Exception e)` 仍兜底，CLR 名 `DivideByZeroException` 不匹配语言错误。回归 `TypedCatchCrossModeTests`（5 例，含继承、多 catch 顺序、外层重抛与非错误值），语法文档将同步类型化 catch 写法。
 
 - [x] **普通缺失方法的错误码解释器与 IL/VM 不一致**
   - **来源**：批次 17 `il_missing_call.old8`（`c.missing()`，`c` 为普通类实例）。
@@ -1887,10 +1896,11 @@ EOF
   - **待办**：统一缺失方法调用的错误码（接口缺失实现已按 `METHOD_NOT_FOUND_ERROR` 收口，解释器普通成员路径仍走 `ATTRIBUTE_ERROR`）。
   - **处置（2026-12-13 批次 21）**：契约定为「调用形态的缺失成员 → `METHOD_NOT_FOUND_ERROR`，非调用属性访问 → `ATTRIBUTE_ERROR`」。解释器类实例方法调用路径改抛 `MethodNotFoundError`；`c.missing()` 三模式统一 `METHOD_NOT_FOUND_ERROR:类 'C' 中未找到方法 'missing'`，`z <- c.missing` 仍为 `ATTRIBUTE_ERROR`。回归 `ErrorSurfaceCrossModeBatchTests`。
 
-- [ ] **显式泛型类型实参 `<list>` 三模式解析/求值分歧**
+- [x] **显式泛型类型实参 `<list>` 三模式解析/求值分歧**
   - **来源**：批次 17 `generic_ok.old8`（`id2<list>(l)`）。
   - **现象**：前三行 `<int>`/`<double>`/`<string>` 三模式正常；`<list>` 行 `-f` 报「不支持字符串与 TypeLangValue 的比较」、IL 编译期 `INVALID_OPERATION_ERROR`、VM `NAME_ERROR 名称 'id2' 未定义`。
   - **待办**：确认显式类型实参是否支持 `list`/`array`/`dict` 等容器名，三模式统一接受或解析期拒绝。
+  - **处置（2026-12-13 批次 24）**：裁决为支持。解析启发式 `IsBuiltInTypeName` 补 `any/list/array/dict/dictionary/tuple/function/error/type/task`，`id2<list>(l)` 按泛型调用解析；`<array>`/`<dict>`/嵌套 `<list>` 三模式一致。回归 `ExplicitGenericOverloadResolutionTests` 新增跨模式用例（共 8 例，含 `i < list.Count()` 比较误判回归）。
 
 - [x] **解释器 `ATTRIBUTE_ERROR` 消息泄漏内部类型名 `StringLangValue`**
   - **来源**：批次 17 `ex6_strmsg.old8`（`throw "boom"` 后 `e.Message`）。
@@ -1898,10 +1908,11 @@ EOF
   - **待办**：解释器错误消息改用语言类型名，与 `typeof()` 口径一致。
   - **处置（2026-12-13 批次 21）**：`LangValueType.Dot` 与 `Instance.Dot` 的缺失成员错误改用 `TypeToString()` 并取成员访问处位置；`x <- "boom"; x.Message` 解释器/VM 均为「类型 'String' 没有属性 'Message'」，IL 类型名同为 `String`。回归 `AttributeErrorTypeNameTests`（覆盖 String/Int/Bool 与缺失方法）。IL 错误码已在批次 22 统一为 `ATTRIBUTE_ERROR`。
 
-- [ ] **IL 的 `spawn(obj.method, args...)` 带额外实参不支持**
+- [x] **IL 的 `spawn(obj.method, args...)` 带额外实参不支持**
   - **来源**：批次 17 `spawn_args.old8`（`spawn(c.work, 5)`）。
   - **现象**：`-f`/`-vm` 得 `15`；IL 编译期报「类型 C 没有属性 work」（批次 22 起错误码为 `ATTRIBUTE_ERROR`）。无额外实参的 `spawn(c.work)` 三模式可用。
   - **待办**：为合成 lambda 的形参按目标方法形参类型标注（或改为运行期动态调用），再放开 IL 的额外实参路径。
+  - **处置（2026-12-13 批次 24）**：`SpawnFunction` 的 IL 路径改传 `parameters.Skip(1)` 与按 `TypeInferenceVisitor` 推导的形参注解，合成 lambda 形参取目标方法实参类型后再动态调用。回归 `SpawnTests.Spawn_BoundMethodWithExtraArguments_ProducesSameResultInAllModes`（三模式均 `15`）。
 
 ## 批次 21 探针顺带发现（2026-12-13）
 

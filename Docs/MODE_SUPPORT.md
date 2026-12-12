@@ -377,7 +377,7 @@
 | 闭包（只读捕获） | ✅ | ✅ | ✅ | 嵌套具名函数与 lambda 一样捕获定义时的外层作用域（解释器 2026-12-13 补齐；IL 的递归嵌套具名函数自 2026-12-13 第十五批起同样可捕获），逃逸后读外层局部变量三模式一致 |
 | 具名函数 / lambda / 类方法访问顶层变量 | ✅ | ✅ | ✅ | IL 模式自 2026-11-11 起把被函数引用的顶层变量放入运行期全局槽位；同名参数、局部变量和字段仍遮蔽它。异步函数自 2026-11-22 起通过 `AsyncLocal` 上下文读写同一份槽位 |
 | **闭包写回外层局部变量** | ✅ | ✅ | ✅ | 虚拟机自 2026-10-09 起由共享单元（`UpValueCell`）支持；解释器自 2026-10-24 起在“外层帧仍存活”时直接在外层帧上执行闭包，自 2026-12-07 起函数返回后与惰性推导式共享同一捕获帧，写回对后续消费可见；IL 自 2026-11-11~28 起支持局部变量读写、形参捕获、嵌套闭包隔离、循环每轮快照与函数类型参数再捕获；IL（含内存 IL 同函数多闭包新增变量与持久化 DLL 标量/用户类字段捕获）自 2026-12-06 起写回后外层直接读取均可见 |
-| 泛型函数 | ✅ | ✅ | ✅ | 三模式均支持省略类型参数、按实参静态类型推断（`second(1, 2.5)` → `double`）；VM 的推断来源是字面量、带类型注解的变量/形参/全局变量、函数声明的返回注解（含前向引用）与嵌套泛型调用，二元运算等实参无法确定时明确要求显式类型参数（2026-11-28 补齐）；显式类型实参与形参不匹配三模式 `TYPE_ERROR`（IL 在编译期，2026-12-13）；同名非泛型专用重载按参数静态类型精确匹配优先、未命中回落泛型，三模式一致（VM 于 2026-12-13 补齐） |
+| 泛型函数 | ✅ | ✅ | ✅ | 三模式均支持省略类型参数、按实参静态类型推断（`second(1, 2.5)` → `double`）；显式类型实参接受容器名与嵌套写法（`id2<list>(xs)`、`id2<array>`、`id2<dict>`，2026-12-13 三模式一致）；VM 的推断来源是字面量、带类型注解的变量/形参/全局变量、函数声明的返回注解（含前向引用）与嵌套泛型调用，二元运算等实参无法确定时明确要求显式类型参数（2026-11-28 补齐）；显式类型实参与形参不匹配三模式 `TYPE_ERROR`（IL 在编译期，2026-12-13）；同名非泛型专用重载按参数静态类型精确匹配优先、未命中回落泛型，三模式一致（VM 于 2026-12-13 补齐） |
 | 泛型约束 | ✅ | ✅ | ✅ | 三模式均支持 `where` / `new()` / `class` / `struct` / 接口 / 交叉类型参数约束及泛型扩展方法约束（2026-11-28 补齐）；`implements` 接口与 `extends` 基类均可满足对应约束（三模式，2026-12-13） |
 | 函数装饰器 | ✅ | ✅ | ✅ | 三模式均支持普通函数与异步函数装饰器（含参数化、堆叠、改变返回类型及读写顶层变量，2026-11-23~28 补齐） |
 | 访问修饰符 | ✅ | ✅ | ✅ | `public` / `private` / `static` |
@@ -421,7 +421,7 @@
 | `CancellationTokenSource`（函数形式） | ✅ | ✅ | ✅ | 4 个函数 |
 | `TaskCompletionSource`（类形式） | ✅ | ✅ | ✅ | 三模式均支持构造、`Task` 属性及 6 个实例方法（`SetResult` / `SetException` / `SetCanceled` / `TrySet*`） |
 | `CancellationTokenSource`（类形式） | ✅ | ✅ | ✅ | 三模式均支持 `CancellationTokenSource()` / `(timeout)` 及 `Token` / `IsCancellationRequested` / `Cancel` / `CancelAfter` / `Dispose` |
-| `spawn` | ✅ | ✅ | ✅ | **只创建线程，必须再调用 `Start()` 才会执行**，之后 `Join()` 等待并取回返回值；三种模式一致；对象绑定方法可作入口（`spawn(c.work)`，2026-12-13 IL/VM 补齐；IL 下绑定方法带额外实参暂不支持，见 `changes/Todo.md`） |
+| `spawn` | ✅ | ✅ | ✅ | **只创建线程，必须再调用 `Start()` 才会执行**，之后 `Join()` 等待并取回返回值；三种模式一致；对象绑定方法可作入口（`spawn(c.work)`），带额外实参的 `spawn(c.work, 5)` 三模式可用（2026-12-13 IL 补齐） |
 | `Lock(value)` 锁定包装器 | ✅ | ✅ | ✅ | 七个成员 `Value` / `Get` / `Set` / `Update` / `Increment` / `Decrement` / `Add` 三模式一致（IL/VM 的 `Update` / `Increment` / `Decrement` 自 2026-12-08 起补齐）；非 `int` 值上增减、`Update` 传非函数抛可捕获的 `TypeError`，锁在异常后保持可用；未知成员：解释器转发内部值，IL 在编译期拒绝（含错误的实参数量），VM 运行期抛 `MethodNotFoundError` |
 | `Sleep` / `GetCurrentThreadId` / `GetProcessorCount` | ✅ | ✅ | ✅ | 全局函数形式，无需 `Thread.` 前缀 |
 | Thread API（静态类） | ✅ | ✅ | ✅ | 三种模式均支持 `Thread.Sleep`、`Thread.CurrentThread`（属性及无参调用）、`Lock` 共享锁变量及 `spawn` 全局上下文同步 |
@@ -433,7 +433,7 @@
 |------|--------|-----|--------|------|
 | `try-catch-finally` | ✅ | ✅ | ✅ | `finally` 内允许 `return`/`break`/`continue`：正常完成时生效；异常展开期间只结束 finally 体，原异常优先。优先级为异常 > return > break/continue。IL 自 2026-12-08 起支持；生成器/异步状态机 `finally` 内 `return` 仍在 IL 编译期报错（见第 8 节） |
 | `throw` | ✅ | ✅ | ✅ | 默认绑定抛出原值（`null`、集合、字符串等）；语言错误对象 `Message` 为裸消息、`ErrorCode` 为码、`ToStr()`/`PrintLine` 输出裸消息（2026-12-13 三模式统一） |
-| 异常类型捕获 / 变量绑定 / 嵌套异常 | ✅ | ⚠️ | ⚠️ | 命名 catch、裸 `catch`（隐式 `exception`）与嵌套异常三模式一致；`catch (ZeroDivisionError e)` 形式仅解释器按类型匹配，IL/VM 原样抛出（见 §已知限制，`changes/Todo.md` 批次 17） |
+| 异常类型捕获 / 变量绑定 / 嵌套异常 | ✅ | ✅ | ✅ | 命名 catch、裸 `catch`（隐式 `exception`）、嵌套异常与 `catch (ZeroDivisionError e)` 类型化捕获三模式一致；类型匹配按错误类型名与继承链，`catch (Exception e)` 兜底非语言异常 |
 
 ### 11. 模块系统
 
@@ -682,8 +682,9 @@
     变量选择性别名导入（`import { value as alias }`）可用；`extern "js:..."` 剥离前缀并按源文件目录
     解析脚本（脚本缺失抛语言错误，IL 仍按契约拒绝 JS extern）；`dict` / `dictionary` 注解的空
     `{}` 按空字典构造。
-23. **类型化 catch 仅解释器匹配（2026-12-13 复核）**：`catch (ZeroDivisionError e)` 在解释器按错误类型匹配；
-    IL/VM 不按类型过滤，异常原样抛出。命名 catch 与裸 catch 不受影响，见 `changes/Todo.md` 批次 17。
+23. **类型化 catch 三模式对齐（2026-12-13 批次 24）**：`catch (ZeroDivisionError e)` 在三种模式都按错误类型名与继承链匹配，
+    `catch (RuntimeError e)` 可命中 `ZeroDivisionError`；CLR 类型名（如 `DivideByZeroException`）不匹配语言错误，
+    由 `catch (Exception e)` 兜底。回归 `TypedCatchCrossModeTests`。
 
 ---
 

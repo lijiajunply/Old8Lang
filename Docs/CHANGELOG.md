@@ -9,6 +9,24 @@
 
 ---
 
+## 2026-12-13（类型化捕获与语法边界裁决）
+
+**语法**
+
+- `catch (错误类型 e)` 为正式特性：三种模式都按错误的类型名与继承链匹配（`catch (RuntimeError e)` 可捕获 `ZeroDivisionError`），`catch (Exception e)` 兜底非语言异常。
+- `() -> void` 可作空 lambda 体；`void` 也允许直接作为返回表达式。
+- 字面量接收者可直接调用方法：`42.ToStr()`、`"abc".Length()`。
+- 显式泛型实参接受容器类型名：`id2<list>(xs)`、`id2<array>(...)`、`id2<dict>(...)` 及嵌套写法。
+
+**API**
+
+- `GetFunctionInfo` 对函数对象与全局函数返回完整的 `parameters`；`GetTypeInfo` 的字段包含继承字段（三种模式一致）。
+- `CreateInstance` 缺少必需 `init` 参数时三种模式都报 `ARGUMENT_ERROR`，不再返回半初始化实例。
+- 元组越界统一为运行期 `INDEX_ERROR`（`索引越界: 索引 N 超出范围 [0, M]`），IL 不再在编译期抛 CLR 异常。
+- IL 模式下 `spawn(obj.method, args...)` 支持额外实参，与解释器/VM 结果一致；全局函数的宿主异常在 IL 统一包装为 `INVALID_OPERATION_ERROR`。
+
+---
+
 ## 2026-12-13（命名实参、元组契约与下标错误）
 
 **语法**

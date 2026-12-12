@@ -1883,3 +1883,43 @@ IL 在编译期报同一码同一文（阶段差异已登记），解释器/VM �
 | `run_tests.py --gate pr` | `failures=[]`、`knownFailures=[]`、`unregisteredFailure=0` |
 
 提交范围：本批 12 项（batch23.md §1），排除 `.qoder/` 与 `o8probe-ml*.csv`。
+
+### 8.59 第二十四批：错误边界、反射元数据与语法裁决（2026-12-13）
+
+**类型化 catch 三模式对齐（Todo 1879）**
+
+探针 `/tmp/b24p/catch2.old8`（具体类型优先、基类匹配、内层不匹配转外层重抛、非错误 `throw` 只进通用 catch）：
+
+| 模式 | 输出 |
+|---|---|
+| `-f` / `-il` / `-vm` | `typed:ZERO_DIVISION_ERROR` / `base:ZERO_DIVISION_ERROR` / `outer:ZERO_DIVISION_ERROR` / `generic-thrown`（逐行一致） |
+
+修复：IL 的 `ExceptionHelper.IsMatch` 先把 CLR 除零经 `ExceptionWrapper.ToLanguageError` 归一为 `ZeroDivisionError`，再沿基类链匹配；VM 的 `CheckCustomType` 对 `ErrorLangValue` 解包为 `Old8Exception` 后按继承链匹配。回归：`TypedCatchCrossModeTests` 5 例。
+
+**显式泛型容器类型实参（Todo 1890）**
+
+探针 `/tmp/b24p/generic.old8`（`id2<list>`、`id2<array>`、`id2<dict>`、嵌套 `id2<list>(id2<list>(…))`）：
+
+| 模式 | 输出 |
+|---|---|
+| `-f` / `-il` / `-vm` | `3` / `2` / `1` / `2`（逐行一致） |
+
+修复：`PrimaryParser.IsBuiltInTypeName` 补 `list/array/dict/dictionary/tuple/function/error/type/task`。该改动引出一处回归——`while i < list.Count()` 被误判为 `<list` 类型实参，Backends 全量出现 1 例失败（`GenericConstraintRegressionTests.GenericListOperations_CompilesAndExecutesCorrectly`）。已补裁定：外层非类型名且内置名后接 `.`/`[` 时仍按比较解析，探针 `/tmp/b24p/cmp.old8` 三模式均为 `6` / `2`；`ExplicitGenericOverloadResolutionTests` 增至 8 例。
+
+**其余 9 项**
+
+IL 全局函数宿主异常包装（972）、`GetFunctionInfo`/`GetTypeInfo` 元数据（1752/1757/1768）、`() -> void` 与字面量接收者裁决（1265/1843）、IL void 返回清栈与元组越界/CreateInstance 参数错误（1779/1821）、IL `spawn(obj.method, args...)`（1901）的根因与证据见 batch24.md §2；回归用例：`ReflectionMetadataCrossModeTests` 5 例、`VoidLiteralAndLiteralReceiverCrossModeTests` 3 例、`GlobalFunctionHostExceptionWrappingIlTests` 5 例、`TupleIndexAndCreateInstanceErrorTests`、`SpawnTests` 额外实参 1 例、Parser `VoidBodyAndLiteralReceiverParsingTests`。
+
+**门禁**
+
+| 步骤 | 结果 |
+|---|---|
+| `dotnet build Old8Lang.sln -c Release` | 0 错误 |
+| Parser | 962/962 通过 |
+| Backends 全量 | 2069 通过 / 2 跳过（2071），0 失败（含本批新增回归与比较误判修复后的复跑） |
+| Conformance | 996/996 通过 |
+| Conformance 严格档（`O8_CONFORMANCE_STRICT=1`） | 992 通过 / 4 失败，恰为已登记缺陷 `API-MOD-VECTOR-STATIC-N1`、`API-STC-TASK002-N1`、`API-STC-TASK004-N1`、`API-STC-THREAD001-N1` |
+| 场景目录 | `uncoveredScenarios=0`，848 条目 |
+| `run_tests.py --gate pr` | `failures=[]`、`knownFailures=[]`、`unregisteredFailure=0`，七项目退出码 0 |
+
+提交：`f0d55b38`、`4e08a470`、`9113bb09`、`9e8b8129`、`b6081cc2`、`63a68091`、`0d21f4cc`、`4e2fabd3`、`7343fa60`（共 9 个，batch24.md §3）。
