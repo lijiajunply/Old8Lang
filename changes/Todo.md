@@ -1275,3 +1275,53 @@ EOF
   - **来源**：批次 13 函数域去重（装饰器异步探针）。
   - **现象**：源码同时含 async 装饰器时，把装饰后的函数值作为实参传递，IL 报 `NAME_ERROR`；拆出异步装饰器用例后消失，未完全归约是前向引用限制还是 async 专属问题。
   - **待办**：定位 IL 装饰函数前向引用边界并给出统一错误。
+
+- [ ] **await 位于 catch/finally 块的三模式差异**
+  - **来源**：批次 14 async 域去重（await 保留片段）。
+  - **现象**：解释器不完成 finally 内 await（`cleaned=false`、嵌套 finally 打印缺失、break-finally 计数 2）；VM catch 值为完整格式化错误文本且计数 2；IL 全部通过。
+  - **待办**：统一 finally 内 await 的完成时序与 catch 值形态，登记 MODE_SUPPORT。
+
+- [ ] **defer 块内 await 的 IL 编译期报错**
+  - **来源**：批次 14 async 域去重（await 保留片段）。
+  - **现象**：`defer` 块内 await 在 `-f`/`-vm` 静默执行，IL 编译期抛含 "defer" 的 `CompilerException`。
+  - **待办**：明确 defer 内 await 的支持边界，三模式给出同一错误阶段或同一行为。
+
+- [ ] **`-> stream` 生成器被普通 for-in 消费的三模式差异**
+  - **来源**：批次 14 async 域去重（async generator 保留片段）。
+  - **现象**：等待消费者在 IL 报 `RUNTIME_ERROR` "Entry point was not found"，`-f`/VM 正常；未等待调用在 `-f`/IL 无输出、VM 有输出；错误/finally 路径解释器不置 `cleaned`、VM 报 `Int<Null` 崩溃。
+  - **待办**：统一 stream 生成器的消费与清理语义。
+
+- [ ] **`stream <- async { yield }` 绑定的三模式差异**
+  - **来源**：批次 14 async 域去重（解释器 async stream 保留片段）。
+  - **现象**：`stream <- async { yield }` 解释器求和 6；IL async for-in 目标为 null；VM 报 `STATE_ERROR`。
+  - **待办**：统一 async 块生成器的绑定与迭代行为。
+
+- [ ] **空字面量 `{}` 按字符串 key 赋值的三模式错误形态**
+  - **来源**：批次 14 async 域去重（async 函数流形状探针）。
+  - **现象**：异步函数内 `results <- {}` 后按字符串 key 赋值，解释器 `TYPE_ERROR`（`ListLangValue.Set` 需 Int）、IL String→Int 转换错误、VM key 格式错误；`{}` 是列表字面量而非字典。
+  - **待办**：统一 `{}` 的类型推断与按 key 赋值的错误消息。
+
+- [ ] **await WhenAny 的跨模式返回形态差异**
+  - **来源**：批次 14 async 域去重（TaskAPI/await 探针）。
+  - **现象**：Delay+FromResult 混合 WhenAny 在 IL 抛 `DelayPromise`→`Task<object>` 转换错误；两异步函数 WhenAny 后 IL 返回 Task（可二次 await），解释器/VM 返回首值（await 报 "await 只能用于 Task 类型，实际类型为 String"）。
+  - **待办**：统一 WhenAny 的返回类型与 await 语义。
+
+- [ ] **嵌套异步异常 catch 值形态差异**
+  - **来源**：批次 14 async 域去重（TaskAdvanced 保留片段）。
+  - **现象**：解释器 catch 值含 ANSI 格式化错误 + 位置 + 调用栈，IL 为纯 message，VM 把错误当返回值时 `TYPE_ERROR`。
+  - **待办**：统一异步异常对象在 catch 中的可观察形态。
+
+- [ ] **同一异步函数内多个 async 生成器的 VM 崩溃**
+  - **来源**：批次 14 async 域去重（生成器探针）。
+  - **现象**：同一异步函数内并存多个 async 生成器时 `-f`/IL 正常，VM 报 `Int<Null` 比较 / `Null%Int`。
+  - **待办**：修复 VM 多 async 生成器状态隔离。
+
+- [ ] **同步生成器管线 filter 在 IL/VM 丢失过滤**
+  - **来源**：批次 14 async 域去重（Interpreter 管线保留片段）。
+  - **现象**：`filter(source())` 管线解释器得偶数平方和 220，IL/VM 求全部 1..5 得 15。
+  - **待办**：修复 IL/VM 生成器管线中 filter 的组合。
+
+- [ ] **async 域保留用例的未探针项**
+  - **来源**：批次 14 async 域去重（dossier `unverified`）。
+  - **现象**：解释器 TaskAPI 7 个墙钟/调度方法、`AsyncFunction_WithException` 运行时值内部观测、TaskDelay 墙钟与 DelayWithCancellation、IL `AwaitWithTaskWhenAny`、生成器 Prime/Factorial/Caching/External/ComplexDataStructures 代表化、VMAsyncGeneratorDebug 字节码元数据断言，均未做语言级三模式复现。
+  - **待办**：需要时补确定性探针再决定是否收敛。

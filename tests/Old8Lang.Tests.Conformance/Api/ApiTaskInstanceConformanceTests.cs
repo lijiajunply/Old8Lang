@@ -196,7 +196,38 @@ public class ApiTaskInstanceConformanceTests
                 """,
             CommonExpectation = ModeExpectation.Success(
                 stdout: "await=hi:String\nthen=x!\ncatch=caught:boom\nfin\nfinally=y\ncontinue=z?\n")
-        }
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-INS-TSK008-N1",
+            ApiIds = ["API-GLB-017", "API-INS-205", "API-INS-207"],
+            ScenarioKind = ScenarioKind.SideEffect,
+            SourceCode = """
+                cts <- CancellationTokenSource()
+                token <- cts.Token
+                before <- token.IsCancellationRequested
+                cts.Cancel()
+                after <- token.IsCancellationRequested
+
+                async func check(token:object) -> string {
+                    if token.IsCancellationRequested {
+                        return "cancelled"
+                    }
+                    return "active"
+                }
+
+                r1 <- await check(token)
+                cts2 <- CancellationTokenSource()
+                token2 <- cts2.Token
+                r2 <- await check(token2)
+                cts.Cancel()
+                cts.Dispose()
+                cts2.Dispose()
+                PrintLine($"{before},{after},{r1},{r2}")
+
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "false,true,cancelled,active\n")
+        },
     ];
 
     public static IEnumerable<object[]> CaseData() => ConformanceHarness.CaseRows(Cases);

@@ -1099,6 +1099,83 @@ public class OperatorsConformanceTests
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "fallback,fallback\n")
         },
+        new ConformanceCase
+        {
+            CaseId = "SYN-OP-006-N4",
+            FeatureIds = ["SYN-OP-006", "SYN-OP-007"],
+            ScenarioIds = ["SYN-OP-006:lazy_rhs_side_effect"],
+            ScenarioKind = ScenarioKind.SideEffect,
+            SourceCode = """
+                seq <- [0]
+
+                async func step(tag) -> string {
+                    seq[0] <- seq[0] + 1
+                    return tag
+                }
+
+                async func boom() -> int {
+                    x <- 1 / 0
+                    return x
+                }
+
+                async func choose() -> int {
+                    value <- 1 ?? await boom()
+                    return value
+                }
+
+                class User {
+                    func one(a) {
+                        return a
+                    }
+
+                    func greet(a) {
+                        return "user" + a
+                    }
+                }
+
+                async func safeOne(candidate) -> string {
+                    return candidate?.one(await step("arg")) ?? "none"
+                }
+
+                v1 <- await choose()
+                r1 <- await safeOne(null)
+                s1 <- seq[0]
+                r2 <- await safeOne(User())
+                s2 <- seq[0]
+
+                g <- null
+
+                async func setG() {
+                    g <- "changed"
+                    return "fallback"
+                }
+
+                async func coalesceGlobal() {
+                    return g ?? await setG()
+                }
+
+                r3 <- await coalesceGlobal()
+                gval <- g
+
+                target <- User()
+
+                async func wipeTarget(tag) {
+                    target <- null
+                    return tag
+                }
+
+                async func callTarget() {
+                    return target?.greet(await wipeTarget("!"))
+                }
+
+                r4 <- await callTarget()
+                tval <- target
+                noneval <- target?.one("x") ?? "none"
+                PrintLine($"{v1},{r1},{s1},{r2},{s2},{r3},{gval},{r4},{noneval}")
+
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "1,none,0,arg,1,fallback,changed,user!,none\n")
+        },
     ];
 
     public static IEnumerable<object[]> CaseData() => ConformanceHarness.CaseRows(Cases);

@@ -642,3 +642,27 @@ libpython 并经 `PYTHONNET_PYDLL` 注入。适配只改运行条件与错误呈
 - Backends 2,883 项（2,881 通过 + 2 声明跳过）全绿；9 个片段文件编译与执行通过。
 - 新登记产品差异（`changes/Todo.md`）：装饰器错误语义三模式不一致、VM 无法从变量实参推断泛型参数、tuple 返回/字符迭代/`^` 类型边界差异、命名参数错误码与 IL 全默认部分覆盖静默错误值、函数内循环变量覆写同名顶层变量、IL 装饰函数作为实参与 async 装饰器共存时 `NAME_ERROR`。
 - 结论：函数域的公共可观察行为由 Conformance 承接，模式差异保留在片段并记入 Todo；批次 13 未引入产品代码改动。
+
+## 2026-12-12 批次 14：async 域去重
+
+### 范围与迁移
+
+- 核对 Interpreter/Compiler/VM 三个 Async 目录 31 个文件 330 个方法（334 用例）：DELETE 5（36 方法）、MIXED 11（170 方法，移除 142 / 保留 28）、RETAIN 15（124 方法）。
+- 21 条用例迁入 Conformance：`SYN-ERR-004-N8`–`N13`（含原 `N7` 改号）、`SYN-ERR-005-N4`–`N9`（await/异常/aspect、异步生成器形态）、`SYN-OP-006-N4`（原 `N3` 改号，await 运算）、`SYN-PAT-006-N3/N4`（异步生成器模式）、`SYN-FN-004-N6`（原 `N4` 改号，异步装饰器 + VM 序列化往返）、`API-INS-TSK008-N1`、`API-STC-TASK013`–`TASK016` 各 `-N1`。
+- 保留片段 11 个（共 28 个方法）：Compiler Async 6（异步函数/生成器/await/取消令牌/TaskAPI/Task 高级）+ Interpreter Async 5（异步函数/生成器/取消令牌/TaskAPI/Task 高级）。
+- 删除 16 个旧文件共 206 个方法；`dedup-map.json` 登记 16 条（batch `14-async`），累计 255 文件、3,202 方法。
+
+### 双跑与对账
+
+- 删除前 TRX（沿用批次 13 删除后基线 `/tmp/batch13-post`）：2,883 行。
+- 删除后 TRX（`/tmp/batch14-post`）：2,703 行（2,701 通过 + 2 跳过）。
+- 多重集对账：移除 208 行 / 206 个不同方法，与 16 条 dedup 登记的 206 个方法一一对应；新增 28 行全部为 11 个片段的新类名，无意外丢失。
+- 迁移审计 `audit_migration.py`：退出码 0、`ok:true`（742 条、identical 371、changed 116、missing 全空）。
+- 布局检查 `check_layout.py` 通过；场景目录已刷新：可执行用例 585、额外场景 187、未覆盖 0、映射率 0.868。
+
+### 批次后验收（本机）
+
+- 全量 Conformance 969 项全绿（948 + 21 条新用例；场景库存测试在刷新目录后通过）。
+- Backends 2,703 项（2,701 通过 + 2 声明跳过）全绿；11 个片段文件编译与执行通过。
+- 新登记产品差异（`changes/Todo.md`）：await 位于 catch/finally、defer 内 await、`-> stream` 消费、async 块生成器绑定、空字面量按字符串 key 赋值、WhenAny 返回形态、嵌套异步异常文本、多 async 生成器 VM 崩溃、同步生成器管线过滤丢失，以及保留用例中未逐一三模式探针的点。
+- 结论：async 域的公共可观察行为由 Conformance 承接，跨模式差异与缺陷保留在片段并记入 Todo；批次 14 未引入产品代码改动。

@@ -1660,6 +1660,41 @@ public class FunctionsConformanceTests
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "6|15|14|hello|14|15\n15|42|6|11\n"),
         },
+        new ConformanceCase
+        {
+            CaseId = "SYN-FN-004-N6",
+            FeatureIds = ["SYN-FN-004"],
+            ScenarioIds = ["SYN-FN-004:async_decorator", "SYN-FN-004:stacked_order"],
+            ScenarioKind = ScenarioKind.Normal,
+            IncludeVmRoundTrip = true,
+            SourceCode = """
+                func addOne(f) {
+                    return async (x:int) -> {
+                        v <- await f(x)
+                        return v + 1
+                    }
+                }
+
+                func scale(factor:int) {
+                    return (f) -> async (x:int) -> {
+                        v <- await f(x)
+                        return v * factor
+                    }
+                }
+
+                @addOne
+                @scale(3)
+                async func compute(x:int) -> int {
+                    await Task.Delay(5)
+                    return x + 2
+                }
+
+                result <- await compute(4)
+                PrintLine(result.ToStr())
+
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "19\n")
+        },
     ];
 
     public static IEnumerable<object[]> CaseData() => ConformanceHarness.CaseRows(Cases);

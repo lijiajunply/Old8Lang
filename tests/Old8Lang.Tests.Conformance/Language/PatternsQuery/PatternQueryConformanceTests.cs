@@ -625,6 +625,111 @@ public class PatternQueryConformanceTests
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "2,2,1,2,1,2|3\n")
         },
+        new ConformanceCase
+        {
+            CaseId = "SYN-PAT-006-N3",
+            FeatureIds = ["SYN-PAT-006"],
+            ScenarioIds = ["SYN-PAT-006:normal"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                func infiniteCounter() {
+                    i <- 1
+                    while true {
+                        yield i
+                        i <- i + 1
+                        if i > 10 {
+                            break
+                        }
+                    }
+                }
+
+                func fibGen() {
+                    a <- 0
+                    b <- 1
+                    i <- 0
+                    while i < 10 {
+                        yield a
+                        next <- a + b
+                        a <- b
+                        b <- next
+                        i <- i + 1
+                    }
+                }
+
+                func stateGen() {
+                    state <- 1
+                    iteration <- 0
+                    while iteration < 4 {
+                        if state % 2 == 0 {
+                            yield state * 2
+                        } else {
+                            yield state + 10
+                        }
+                        state <- state + state
+                        iteration <- iteration + 1
+                    }
+                }
+
+                count <- 0
+                for value in infiniteCounter() {
+                    count <- count + 1
+                }
+                fibs <- {}
+                for f in fibGen() {
+                    fibs.Add(f)
+                }
+                states <- {}
+                for s in stateGen() {
+                    states.Add(s)
+                }
+                PrintLine(count.ToStr() + "|" + fibs.Join(",") + "|" + states.Join(","))
+
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "10|0,1,1,2,3,5,8,13,21,34|11,4,8,16\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-PAT-006-N4",
+            FeatureIds = ["SYN-PAT-006"],
+            ScenarioIds = ["SYN-PAT-006:normal"],
+            ScenarioKind = ScenarioKind.SideEffect,
+            SourceCode = """
+                func resilientGenerator() {
+                    for i in [1~5] {
+                        try {
+                            if i == 3 {
+                                invalid <- null + 1
+                            }
+                            yield i
+                        } catch {
+                            yield -1
+                        }
+                    }
+                }
+
+                func generatorWithReturn() {
+                    sum <- 0
+                    for i in [1~5] {
+                        yield i
+                        sum <- sum + i
+                    }
+                    return sum
+                }
+
+                recovered <- {}
+                for value in resilientGenerator() {
+                    recovered.Add(value)
+                }
+                gen <- generatorWithReturn()
+                yieldCount <- 0
+                for value in gen {
+                    yieldCount <- yieldCount + 1
+                }
+                PrintLine(recovered.Join(",") + "|" + yieldCount.ToStr())
+
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "1,2,-1,4,5|5\n")
+        },
     ];
 
     public static IEnumerable<object[]> CaseData() => ConformanceHarness.CaseRows(Cases);

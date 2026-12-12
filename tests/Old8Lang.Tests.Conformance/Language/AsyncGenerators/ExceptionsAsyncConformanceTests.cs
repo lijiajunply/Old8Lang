@@ -1139,6 +1139,561 @@ public class ExceptionsAsyncConformanceTests
             CommonExpectation = ModeExpectation.Success(
                 stdout: "modified,20,60|du,1|7|U,D,outer-start,inner-body,inner-defer\n")
         },
+        new ConformanceCase
+        {
+            CaseId = "SYN-ERR-004-N13",
+            FeatureIds = ["SYN-ERR-004"],
+            ScenarioIds = ["SYN-ERR-004:closure_capture_across_await"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                async func inner() -> int {
+                    await Task.Delay(5)
+                    return 7
+                }
+
+                async func beforeAwait() -> int {
+                    v:int <- 1
+                    bump <- () -> { v <- 42 }
+                    t <- inner()
+                    r <- await t
+                    bump()
+                    return (v ?? 0) + r
+                }
+
+                async func afterAwait() -> int {
+                    v:int <- 1
+                    t <- inner()
+                    r <- await t
+                    bump <- () -> { v <- 40 }
+                    bump()
+                    return (v ?? 0) + r
+                }
+
+                async func layered() -> int {
+                    v:int <- 1
+                    outer <- () -> {
+                        mid <- () -> { v <- v + 10 }
+                        mid()
+                        return v
+                    }
+                    t <- inner()
+                    r <- await t
+                    outer()
+                    outer()
+                    return (v ?? 0) + r
+                }
+
+                async func twoClosures() -> int {
+                    v:int <- 0
+                    inc <- () -> { v <- v + 1 }
+                    read <- () -> v
+                    t <- inner()
+                    r <- await t
+                    inc()
+                    inc()
+                    return (read() ?? 0) * 10 + r
+                }
+
+                async func paramCase(n:int) -> int {
+                    bump <- () -> { n <- n + 1 }
+                    t <- inner()
+                    r <- await t
+                    bump()
+                    bump()
+                    return (n ?? 0) + r
+                }
+
+                async func makeCounter() -> function {
+                    v:int <- 10
+                    return () -> {
+                        v <- v + 1
+                        return v
+                    }
+                }
+
+                r1 <- await beforeAwait()
+                r2 <- await afterAwait()
+                r3 <- await layered()
+                r4 <- await twoClosures()
+                r5 <- await paramCase(5)
+                c <- await makeCounter()
+                PrintLine($"{r1},{r2},{r3},{r4},{r5},{c()},{c()}")
+
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "49,47,28,27,14,11,12\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-ERR-004-N8",
+            FeatureIds = ["SYN-ERR-004"],
+            ScenarioIds = ["SYN-ERR-004:normal"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                async func fetchData() -> string {
+                    await Task.Delay(5)
+                    return "Data from server"
+                }
+
+                async func calculateSum(a:int, b:int) -> int {
+                    await Task.Delay(5)
+                    return a + b
+                }
+
+                executed <- false
+
+                async func processData() -> void {
+                    await Task.Delay(5)
+                    executed <- true
+                }
+
+                async func getValue(id:int) -> string {
+                    await Task.Delay(5)
+                    return "value_" + id.ToStr()
+                }
+
+                r1 <- await fetchData()
+                r2 <- await calculateSum(10, 20)
+                r3 <- await calculateSum(5, 15)
+                await processData()
+                r4 <- await getValue(1)
+                r5 <- await getValue(2)
+                r6 <- await getValue(3)
+                PrintLine(r1 + "|" + r2.ToStr() + "," + r3.ToStr() + "|" + executed.ToStr())
+                PrintLine(r4 + "," + r5 + "," + r6)
+
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "Data from server|30,20|true\nvalue_1,value_2,value_3\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-ERR-004-N9",
+            FeatureIds = ["SYN-ERR-004"],
+            ScenarioIds = ["SYN-ERR-004:normal"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                factor <- 3
+                fn <- async (x:int) -> {
+                    await Task.Delay(5)
+                    return x * factor
+                }
+                r1 <- await fn(7)
+
+                func makeAsyncAdder(n:int) -> function {
+                    return async (x:int) -> {
+                        await Task.Delay(5)
+                        return x + n
+                    }
+                }
+
+                add5 <- makeAsyncAdder(5)
+                r2 <- await add5(12)
+                PrintLine($"{r1},{r2}")
+
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "21,17\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-ERR-004-N10",
+            FeatureIds = ["SYN-ERR-004"],
+            ScenarioIds = ["SYN-ERR-004:normal", "SYN-ERR-004:compound_expr_await"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                async func processItems(items:list) -> list {
+                    results <- {}
+                    i <- 0
+                    while i < items.Count() {
+                        item <- items[i]
+                        processed <- item * 2
+                        await Task.Delay(2)
+                        results.Add(processed)
+                        i <- i + 1
+                    }
+                    return results
+                }
+
+                async func step1(data:int) -> int {
+                    await Task.Delay(2)
+                    return data * 2
+                }
+
+                async func step2(data:int) -> int {
+                    await Task.Delay(2)
+                    return data + 10
+                }
+
+                async func step3(data:int) -> string {
+                    await Task.Delay(2)
+                    return "result_" + data.ToStr()
+                }
+
+                async func conditionalOperation(useFast:bool) -> string {
+                    if useFast {
+                        await Task.Delay(2)
+                        return "fast operation"
+                    } else {
+                        await Task.Delay(5)
+                        return "slow operation"
+                    }
+                }
+
+                async func processArray(data:array) -> list {
+                    results <- {}
+                    i <- 0
+                    while i < data.Length {
+                        value <- data[i]
+                        processed <- value + 100
+                        await Task.Delay(2)
+                        results.Add(processed)
+                        i <- i + 1
+                    }
+                    return results
+                }
+
+                async func innerAsync(value:int) -> int {
+                    await Task.Delay(2)
+                    return value * 3
+                }
+
+                async func middleAsync(value:int) -> int {
+                    innerResult <- await innerAsync(value)
+                    await Task.Delay(2)
+                    return innerResult + 5
+                }
+
+                async func outerAsync(value:int) -> string {
+                    middleResult <- await middleAsync(value)
+                    await Task.Delay(2)
+                    return "final_" + middleResult.ToStr()
+                }
+
+                r1 <- await processItems({1, 2, 3, 4, 5})
+                s1 <- await step1(5)
+                s2 <- await step2(s1)
+                s3 <- await step3(s2)
+                c1 <- await conditionalOperation(true)
+                c2 <- await conditionalOperation(false)
+                a1 <- await processArray([1, 2, 3, 4, 5])
+                n1 <- await outerAsync(10)
+                PrintLine(r1.Join(",") + "|" + s1.ToStr() + "," + s2.ToStr() + "," + s3 + "|" + c1 + "," + c2)
+                PrintLine(a1.Join(",") + "|" + n1)
+
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "2,4,6,8,10|10,20,result_20|fast operation,slow operation\n101,102,103,104,105|final_35\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-ERR-004-N11",
+            FeatureIds = ["SYN-ERR-004"],
+            ScenarioIds = ["SYN-ERR-004:normal"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                async func processDictionary(data:dict) -> dict {
+                    results <- {"seed": 0}
+                    keys <- {"key1", "key2", "key3"}
+                    i <- 0
+                    while i < keys.Count() {
+                        key <- keys[i]
+                        value <- data[key]
+                        processed <- value * 10
+                        await Task.Delay(2)
+                        results[key] <- processed
+                        i <- i + 1
+                    }
+                    return results
+                }
+
+                d1 <- await processDictionary({"key1": 5, "key2": 10, "key3": 15})
+                PrintLine(d1["key1"].ToStr() + "," + d1["key2"].ToStr() + "," + d1["key3"].ToStr())
+
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "50,100,150\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-ERR-004-N12",
+            FeatureIds = ["SYN-ERR-004"],
+            ScenarioIds = ["SYN-ERR-004:normal"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                async func boolTask() -> bool {
+                    await Task.Delay(1)
+                    return true
+                }
+
+                async func doubleTask() -> double {
+                    await Task.Delay(1)
+                    return 3.14
+                }
+
+                async func charTask() -> char {
+                    return 'B'
+                }
+
+                async func listTask() -> list {
+                    return {10, 20, 30}
+                }
+
+                async func dictTask() -> dict {
+                    return {"k": 7}
+                }
+
+                async func stringTask() -> string {
+                    return "abc"
+                }
+
+                async func mathTask(n:int) -> double {
+                    await Task.Delay(1)
+                    return n * 1.5
+                }
+
+                async func fib(n:int) -> int {
+                    if n <= 1 {
+                        return n
+                    }
+                    a <- await fib(n - 1)
+                    b <- await fib(n - 2)
+                    return a + b
+                }
+
+                ta <- boolTask()
+                td <- doubleTask()
+                b <- await ta
+                d <- await td
+                c <- await charTask()
+                l <- await listTask()
+                m <- await dictTask()
+                s <- await stringTask()
+                x <- await mathTask(4)
+                f <- await fib(5)
+                shout <- s + "-" + s
+                PrintLine(b.ToStr() + "," + d.ToStr() + "," + c.ToStr())
+                PrintLine(l.Join(",") + "|" + m["k"].ToStr() + "|" + s + "|" + x.ToStr() + "|" + f.ToStr())
+                PrintLine(shout + "|" + l[1].ToStr())
+
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "2,3.14,B\n10,20,30|7|abc|6|5\nabc-abc|20\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-ERR-005-N4",
+            FeatureIds = ["SYN-ERR-005"],
+            ScenarioIds = ["SYN-ERR-005:early_break_cleanup"],
+            ScenarioKind = ScenarioKind.SideEffect,
+            SourceCode = """
+                async func limited(limit:int) {
+                    try {
+                        i <- 1
+                        while true {
+                            await Task.Delay(2)
+                            if i > limit {
+                                break
+                            }
+                            yield i
+                            i <- i + 1
+                        }
+                    } finally {
+                        PrintLine("gen-finally")
+                    }
+                }
+
+                async func consumeBreak() -> int {
+                    sum <- 0
+                    async for n in limited(5) {
+                        sum <- sum + n
+                        if n == 3 {
+                            break
+                        }
+                    }
+                    return sum
+                }
+
+                async func resourceGen() {
+                    PrintLine("open")
+                    try {
+                        i <- 1
+                        while i <= 3 {
+                            await Task.Delay(2)
+                            yield "rv_" + i.ToStr()
+                            i <- i + 1
+                        }
+                    } finally {
+                        PrintLine("closed")
+                    }
+                }
+
+                async func consumeAll() -> int {
+                    n <- 0
+                    async for v in resourceGen() {
+                        n <- n + 1
+                    }
+                    return n
+                }
+
+                r1 <- await consumeBreak()
+                r2 <- await consumeAll()
+                PrintLine($"{r1},{r2}")
+
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "gen-finally\nopen\nclosed\n6,3\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-ERR-005-N5",
+            FeatureIds = ["SYN-ERR-005"],
+            ScenarioIds = ["SYN-ERR-005:normal"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                async func generateStrings() {
+                    items <- {"apple", "banana", "cherry"}
+                    i <- 0
+                    while i < items.Count() {
+                        await Task.Delay(1)
+                        yield items[i]
+                        i <- i + 1
+                    }
+                }
+
+                async func consume() -> string {
+                    fruits <- {}
+                    async for f in generateStrings() {
+                        fruits.Add(f)
+                    }
+                    return fruits.Join(",")
+                }
+
+                PrintLine(await consume())
+
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "apple,banana,cherry\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-ERR-005-N6",
+            FeatureIds = ["SYN-ERR-005"],
+            ScenarioIds = ["SYN-ERR-005:normal"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                async func fib(count:int) {
+                    a <- 0
+                    b <- 1
+                    i <- 0
+                    while i < count {
+                        await Task.Delay(1)
+                        yield a
+                        next <- a + b
+                        a <- b
+                        b <- next
+                        i <- i + 1
+                    }
+                }
+
+                async func consume() -> string {
+                    fibList <- {}
+                    async for x in fib(8) {
+                        fibList.Add(x)
+                    }
+                    return fibList.Join(",")
+                }
+
+                PrintLine(await consume())
+
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "0,1,1,2,3,5,8,13\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-ERR-005-N7",
+            FeatureIds = ["SYN-ERR-005"],
+            ScenarioIds = ["SYN-ERR-005:normal"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                async func stateful(start:int) {
+                    state <- start
+                    iteration <- 0
+                    while iteration < 5 {
+                        await Task.Delay(1)
+                        if state % 2 == 0 {
+                            yield state * 2
+                        } else {
+                            yield state + 10
+                        }
+                        state <- state + state
+                        iteration <- iteration + 1
+                    }
+                }
+
+                async func consume() -> string {
+                    stateList <- {}
+                    async for s in stateful(1) {
+                        stateList.Add(s)
+                    }
+                    return stateList.Join(",")
+                }
+
+                PrintLine(await consume())
+
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "11,4,8,16,32\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-ERR-005-N8",
+            FeatureIds = ["SYN-ERR-005"],
+            ScenarioIds = ["SYN-ERR-005:normal"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                async func innerGen(start:int, count:int) {
+                    i <- 0
+                    while i < count {
+                        await Task.Delay(1)
+                        yield start + i
+                        i <- i + 1
+                    }
+                }
+
+                async func outerGen() {
+                    async for num in innerGen(10, 3) {
+                        await Task.Delay(1)
+                        yield num * 2
+                    }
+                }
+
+                async func run() -> string {
+                    nestedList <- {}
+                    async for y in outerGen() {
+                        nestedList.Add(y)
+                    }
+                    return nestedList.Join(",")
+                }
+
+                PrintLine(await run())
+
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "20,22,24\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-ERR-005-N9",
+            FeatureIds = ["SYN-ERR-005"],
+            ScenarioIds = ["SYN-ERR-005:normal"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                async func rangeGenerator(start:int, end:int) {
+                    for i in [start~end] {
+                        yield i
+                    }
+                }
+
+                sum <- 0
+                async for value in rangeGenerator(5, 10) {
+                    sum <- sum + value
+                }
+                PrintLine(sum.ToStr())
+
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "45\n")
+        },
     ];
 
     public static IEnumerable<object[]> CaseData() => ConformanceHarness.CaseRows(Cases);

@@ -6228,6 +6228,459 @@
         "SYN-FN-001-N3"
       ],
       "reason": "5 个方法逐方法核对；公共可观察预期由 SYN-FN-001-N1、SYN-FN-001-N2、SYN-FN-001-N3 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Async/AsyncCaptureStorageTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Async/AsyncCaptureStorageTests.cs",
+      "batch": "14-async",
+      "methods": [
+        "AsyncClosureWriteBack_SharedStorage_AllModes",
+        "AsyncClosureCapturesParamsAndEscapes_AllModes",
+        "ClosureInsideAsync_CapturesReadonlyLocal_AllModes"
+      ],
+      "coveredBy": [
+        "SYN-ERR-004-N4",
+        "SYN-ERR-004-N7"
+      ],
+      "reason": "3 个方法逐方法核对；公共可观察预期由 SYN-ERR-004-N4、SYN-ERR-004-N7 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Async/AsyncFunctionTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Async/AsyncFunctionTests.cs",
+      "batch": "14-async",
+      "methods": [
+        "BasicAsyncFunction_CompilesAndExecutesCorrectly",
+        "AsyncFunctionWithParameters_CompilesAndExecutesCorrectly",
+        "AsyncFunctionReturningVoid_CompilesAndExecutesCorrectly",
+        "MultipleAsyncCalls_CompilesAndExecutesCorrectly",
+        "AsyncFunctionWithError_CompilesAndExecutesCorrectly",
+        "AsyncFunctionWithLoops_CompilesAndExecutesCorrectly",
+        "AsyncFunctionChaining_CompilesAndExecutesCorrectly",
+        "AsyncFunctionWithConditional_CompilesAndExecutesCorrectly",
+        "AsyncFunctionWithArray_CompilesAndExecutesCorrectly",
+        "AsyncFunctionWithDictionary_CompilesAndExecutesCorrectly",
+        "AsyncFunctionWithFinally_CompilesAndExecutesCorrectly",
+        "AsyncFunctionWithNestedCalls_CompilesAndExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "API-STC-TASK014-N1",
+        "SYN-ERR-004-N10",
+        "SYN-ERR-004-N6",
+        "SYN-ERR-004-N8",
+        "tests/Old8Lang.Tests.Backends/Compiler/Async/AsyncFunctionRetainedTests.cs"
+      ],
+      "reason": "12 个方法逐方法核对；公共可观察预期由 API-STC-TASK014-N1、SYN-ERR-004-N10、SYN-ERR-004-N6、SYN-ERR-004-N8、tests/Old8Lang.Tests.Backends/Compiler/Async/AsyncFunctionRetainedTests.cs 承接；保留片段 AsyncFunctionRetainedTests.cs（1 个保留方法）。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Async/AsyncGeneratorTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Async/AsyncGeneratorTests.cs",
+      "batch": "14-async",
+      "methods": [
+        "BasicAsyncGenerator_CompilesAndExecutesCorrectly",
+        "AsyncGeneratorWithStrings_CompilesAndExecutesCorrectly",
+        "AsyncGeneratorWithCondition_CompilesAndExecutesCorrectly",
+        "AsyncGeneratorWithEarlyExit_CompilesAndExecutesCorrectly",
+        "NestedAsyncGenerator_CompilesAndExecutesCorrectly",
+        "AsyncGeneratorWithError_CompilesAndExecutesCorrectly",
+        "AsyncGeneratorWithComplexLogic_CompilesAndExecutesCorrectly",
+        "AsyncGeneratorWithFiltering_CompilesAndExecutesCorrectly",
+        "AsyncGeneratorWithState_CompilesAndExecutesCorrectly",
+        "AsyncGeneratorWithResourceCleanup_CompilesAndExecutesCorrectly",
+        "AsyncGeneratorWithParallelProcessing_CompilesAndExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-ERR-005-N1",
+        "SYN-ERR-005-N3",
+        "SYN-ERR-005-N4",
+        "SYN-ERR-005-N5",
+        "SYN-ERR-005-N6",
+        "SYN-ERR-005-N7",
+        "SYN-ERR-005-N8",
+        "tests/Old8Lang.Tests.Backends/Compiler/Async/AsyncGeneratorRetainedTests.cs"
+      ],
+      "reason": "11 个方法逐方法核对；公共可观察预期由 SYN-ERR-005-N1、SYN-ERR-005-N3、SYN-ERR-005-N4、SYN-ERR-005-N5、SYN-ERR-005-N6、SYN-ERR-005-N7、SYN-ERR-005-N8、tests/Old8Lang.Tests.Backends/Compiler/Async/AsyncGeneratorRetainedTests.cs 承接；保留片段 AsyncGeneratorRetainedTests.cs（1 个保留方法）。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Async/AsyncLambdaAndDecoratorTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Async/AsyncLambdaAndDecoratorTests.cs",
+      "batch": "14-async",
+      "methods": [
+        "AsyncLambda_BasicAndClosureCapture_WorksAcrossAllThreeModes",
+        "AsyncLambda_ReturnedFromFunction_CapturesParameterAcrossAllThreeModes",
+        "DecoratedAsyncFunction_SimpleParameterizedAndStacked_WorksAcrossAllThreeModes"
+      ],
+      "coveredBy": [
+        "SYN-ERR-004-N9",
+        "SYN-FN-004-N4"
+      ],
+      "reason": "3 个方法逐方法核对；公共可观察预期由 SYN-ERR-004-N9、SYN-FN-004-N4 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Async/AwaitTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Async/AwaitTests.cs",
+      "batch": "14-async",
+      "methods": [
+        "AwaitBasicTask_CompilesAndExecutesCorrectly",
+        "AwaitWithIntTask_CompilesAndExecutesCorrectly",
+        "AwaitWithDoubleTask_CompilesAndExecutesCorrectly",
+        "AwaitWithArrayTask_CompilesAndExecutesCorrectly",
+        "AwaitWithListTask_CompilesAndExecutesCorrectly",
+        "AwaitWithDictionaryTask_CompilesAndExecutesCorrectly",
+        "MultipleAwaitsInSequence_CompilesAndExecutesCorrectly",
+        "AwaitInConditional_CompilesAndExecutesCorrectly",
+        "AwaitInConditional_RepeatedCallsPreserveBothBranchResults",
+        "AwaitInLoop_CompilesAndExecutesCorrectly",
+        "AwaitWithErrorHandling_CompilesAndExecutesCorrectly",
+        "AwaitWithFinally_CompilesAndExecutesCorrectly",
+        "AwaitNestedCalls_CompilesAndExecutesCorrectly",
+        "AwaitWithTaskWhenAll_CompilesAndExecutesCorrectly",
+        "AwaitWithTaskWhenAny_CompilesAndExecutesCorrectly",
+        "AwaitWithVoidReturn_CompilesAndExecutesCorrectly",
+        "AwaitWithComplexExpressions_CompilesAndExecutesCorrectly",
+        "NullishCoalescingAndSafeAccess_WithAwait_ShortCircuitRightSide",
+        "AwaitLowering_SnapshotsIdentifierBeforeRightSideMutatesIt",
+        "AwaitWithMethodChaining_CompilesAndExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "API-STC-TASK013-N1",
+        "API-STC-TASK014-N1",
+        "SYN-ERR-004-N10",
+        "SYN-ERR-004-N12",
+        "SYN-ERR-004-N5",
+        "SYN-ERR-004-N6",
+        "SYN-ERR-004-N8",
+        "SYN-OP-006-N3",
+        "tests/Old8Lang.Tests.Backends/Compiler/Async/AwaitRetainedTests.cs"
+      ],
+      "reason": "20 个方法逐方法核对；公共可观察预期由 API-STC-TASK013-N1、API-STC-TASK014-N1、SYN-ERR-004-N10、SYN-ERR-004-N12、SYN-ERR-004-N5、SYN-ERR-004-N6、SYN-ERR-004-N8、SYN-OP-006-N3、tests/Old8Lang.Tests.Backends/Compiler/Async/AwaitRetainedTests.cs 承接；保留片段 AwaitRetainedTests.cs（1 个保留方法）。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Async/CancellationTokenTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Async/CancellationTokenTests.cs",
+      "batch": "14-async",
+      "methods": [
+        "Run_CreateCancellationTokenSource_ExecutesSuccessfully",
+        "Run_CheckIsCancellationRequested_ReturnsFalse",
+        "Run_CancelToken_SetsCancellationRequested",
+        "Run_CancellationTokenWithTimeout_CancelsAfterTimeout",
+        "Run_PassCancellationTokenToAsyncFunction_ExecutesSuccessfully",
+        "Run_CheckCancellationInAsyncFunction_HandlesCorrectly",
+        "Run_CancellationPropagation_WorksCorrectly",
+        "Run_DisposeCancellationTokenSource_ExecutesSuccessfully",
+        "Run_CallCancelMultipleTimes_WorksCorrectly",
+        "Run_UseCancellationTokenInLoop_StopsWhenCancelled",
+        "Run_CoordinateMultipleTasksCancellation_WorksCorrectly",
+        "Run_CheckCancelledTokenMultipleTimes_ReturnsConsistentResult",
+        "Run_CancellationTokenWithZeroTimeout_CancelsImmediately"
+      ],
+      "coveredBy": [
+        "API-INS-TSK008-N1",
+        "tests/Old8Lang.Tests.Backends/Compiler/Async/CancellationTokenRetainedTests.cs"
+      ],
+      "reason": "13 个方法逐方法核对；公共可观察预期由 API-INS-TSK008-N1、tests/Old8Lang.Tests.Backends/Compiler/Async/CancellationTokenRetainedTests.cs 承接；保留片段 CancellationTokenRetainedTests.cs（2 个保留方法）。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Async/TaskAPITests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Async/TaskAPITests.cs",
+      "batch": "14-async",
+      "methods": [
+        "TaskDelay_CompilesAndExecutesCorrectly",
+        "TaskRun_CompilesAndExecutesCorrectly",
+        "TaskWhenAll_CompilesAndExecutesCorrectly",
+        "TaskWhenAny_CompilesAndExecutesCorrectly",
+        "TaskFromResult_CompilesAndExecutesCorrectly",
+        "TaskContinueWith_CompilesAndExecutesCorrectly",
+        "TaskWait_CompilesAndExecutesCorrectly",
+        "TaskWaitAll_CompilesAndExecutesCorrectly",
+        "TaskWaitAny_CompilesAndExecutesCorrectly",
+        "TaskCompleted_CompilesAndExecutesCorrectly",
+        "TaskCancellation_CompilesAndExecutesCorrectly",
+        "TaskExceptionHandling_CompilesAndExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "API-INS-TSK002-N1",
+        "API-STC-TASK001-N1",
+        "API-STC-TASK002-N1",
+        "API-STC-TASK003-N1",
+        "API-STC-TASK012-N1",
+        "API-STC-TASK016-N1",
+        "tests/Old8Lang.Tests.Backends/Compiler/Async/TaskAPIRetainedTests.cs"
+      ],
+      "reason": "12 个方法逐方法核对；公共可观察预期由 API-INS-TSK002-N1、API-STC-TASK001-N1、API-STC-TASK002-N1、API-STC-TASK003-N1、API-STC-TASK012-N1、API-STC-TASK016-N1、tests/Old8Lang.Tests.Backends/Compiler/Async/TaskAPIRetainedTests.cs 承接；保留片段 TaskAPIRetainedTests.cs（4 个保留方法）。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Async/TaskAdvancedTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Async/TaskAdvancedTests.cs",
+      "batch": "14-async",
+      "methods": [
+        "Run_TaskCompletionSourceBasic_ExecutesSuccessfully",
+        "Run_TaskCompletionSourceSetException_ExecutesSuccessfully",
+        "Run_TaskCompletionSourceTrySetResult_ExecutesSuccessfully",
+        "Run_TaskWhenAll_ExecutesSuccessfully",
+        "Run_TaskWhenAny_ExecutesSuccessfully",
+        "Run_TaskWhenAllWithException_ExecutesSuccessfully",
+        "Run_TaskDelay_ExecutesSuccessfully",
+        "Run_TaskDelayZero_ExecutesSuccessfully",
+        "Run_TaskDelayWithCancellation_ExecutesSuccessfully",
+        "Run_TaskFromResult_ExecutesSuccessfully",
+        "Run_TaskFromResultDifferentTypes_ExecutesSuccessfully",
+        "Run_AsyncTaskExceptionPropagation_ExecutesSuccessfully",
+        "Run_MultipleAsyncTasksExceptionHandling_ExecutesSuccessfully",
+        "Run_NestedAsyncExceptions_ExecutesSuccessfully"
+      ],
+      "coveredBy": [
+        "API-INS-TSK005-N1",
+        "API-INS-TSK006-N1",
+        "API-STC-TASK001-N1",
+        "API-STC-TASK002-N1",
+        "API-STC-TASK005-N1",
+        "API-STC-TASK014-N1",
+        "tests/Old8Lang.Tests.Backends/Compiler/Async/TaskAdvancedRetainedTests.cs"
+      ],
+      "reason": "14 个方法逐方法核对；公共可观察预期由 API-INS-TSK005-N1、API-INS-TSK006-N1、API-STC-TASK001-N1、API-STC-TASK002-N1、API-STC-TASK005-N1、API-STC-TASK014-N1、tests/Old8Lang.Tests.Backends/Compiler/Async/TaskAdvancedRetainedTests.cs 承接；保留片段 TaskAdvancedRetainedTests.cs（3 个保留方法）。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Async/AsyncFunctionTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Async/AsyncFunctionTests.cs",
+      "batch": "14-async",
+      "methods": [
+        "AsyncFunction_SimpleAdd_ReturnsCorrectResult",
+        "AsyncFunction_WithAwait_WaitsForCompletion",
+        "AsyncFunction_WithoutImmediateAwait_CreatesTask",
+        "AsyncFunction_ChainedAwait_WaitsSequentially",
+        "AsyncFunction_WithParameters_PassesCorrectly",
+        "AsyncFunction_WithStringParameter_HandlesCorrectly",
+        "AsyncFunction_WithMultipleAwaits_WaitsForAll",
+        "AsyncFunction_NestedAsyncCalls_HandlesCorrectly",
+        "AsyncFunction_WithException_ThrowsCorrectly",
+        "AsyncFunction_WithTryCatch_HandlesException",
+        "AsyncFunction_VoidReturnType_HandlesCorrectly",
+        "AsyncFunction_ImmediateReturn_HandlesCorrectly",
+        "AsyncFunction_WithComplexReturnExpression_HandlesCorrectly",
+        "AsyncFunction_WithConditionalReturn_HandlesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-ERR-004-N1",
+        "SYN-ERR-004-N10",
+        "SYN-ERR-004-N12",
+        "SYN-ERR-004-N2",
+        "SYN-ERR-004-N8",
+        "tests/Old8Lang.Tests.Backends/Interpreter/Async/AsyncFunctionRetainedTests.cs"
+      ],
+      "reason": "14 个方法逐方法核对；公共可观察预期由 SYN-ERR-004-N1、SYN-ERR-004-N10、SYN-ERR-004-N12、SYN-ERR-004-N2、SYN-ERR-004-N8、tests/Old8Lang.Tests.Backends/Interpreter/Async/AsyncFunctionRetainedTests.cs 承接；保留片段 AsyncFunctionRetainedTests.cs（1 个保留方法）。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Async/AsyncGeneratorTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Async/AsyncGeneratorTests.cs",
+      "batch": "14-async",
+      "methods": [
+        "AsyncGenerator_BasicGenerator_GeneratesValues",
+        "AsyncGenerator_GeneratorWithParameters_AcceptsParameters",
+        "AsyncGenerator_InfiniteGenerator_HandlesInfiniteGeneration",
+        "AsyncGenerator_GeneratorWithState_MaintainsState",
+        "AsyncGenerator_GeneratorWithAwait_YieldsAfterAwait",
+        "AsyncGenerator_ConditionalGenerator_YieldsConditionally",
+        "AsyncGenerator_NestedGenerators_HandlesNestedGeneration",
+        "AsyncGenerator_GeneratorWithException_HandlesExceptions",
+        "AsyncGenerator_PrimeGenerator_GeneratesPrimes",
+        "AsyncGenerator_FactorialGenerator_GeneratesFactorials",
+        "AsyncGenerator_GeneratorWithReturn_ReturnsValueAfterGeneration",
+        "AsyncGenerator_GeneratorWithComplexLogic_HandlesComplexLogic",
+        "AsyncGenerator_GeneratorWithMemory_ManagesMemoryEfficiently",
+        "AsyncGenerator_GeneratorWithExternalDependency_UsesExternalData",
+        "AsyncGenerator_GeneratorWithCaching_CachesExpensiveComputations",
+        "AsyncGenerator_GeneratorWithTimeBasedLogic_HandlesTimeBasedGeneration",
+        "AsyncGenerator_GeneratorWithLazyEvaluation_EvaluatesLazily",
+        "AsyncGenerator_GeneratorWithPipeline_PipelinesGenerators",
+        "AsyncGenerator_GeneratorWithErrorRecovery_HandlesErrorRecovery",
+        "AsyncGenerator_GeneratorWithResourceManagement_ManagesResources",
+        "AsyncGenerator_GeneratorWithComplexDataStructures_HandlesComplexData"
+      ],
+      "coveredBy": [
+        "SYN-ERR-005-N1",
+        "SYN-ERR-005-N7",
+        "SYN-ERR-005-N9",
+        "SYN-PAT-006-N1",
+        "SYN-PAT-006-N2",
+        "SYN-PAT-006-N3",
+        "SYN-PAT-006-N4",
+        "tests/Old8Lang.Tests.Backends/Interpreter/Async/AsyncGeneratorRetainedTests.cs"
+      ],
+      "reason": "21 个方法逐方法核对；公共可观察预期由 SYN-ERR-005-N1、SYN-ERR-005-N7、SYN-ERR-005-N9、SYN-PAT-006-N1、SYN-PAT-006-N2、SYN-PAT-006-N3、SYN-PAT-006-N4、tests/Old8Lang.Tests.Backends/Interpreter/Async/AsyncGeneratorRetainedTests.cs 承接；保留片段 AsyncGeneratorRetainedTests.cs（2 个保留方法）。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Async/AwaitTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Async/AwaitTests.cs",
+      "batch": "14-async",
+      "methods": [
+        "Await_SimpleAsyncFunction_WaitsForResult",
+        "Await_WithIntegerResult_ReturnsCorrectInt",
+        "Await_WithBooleanResult_ReturnsCorrectBool",
+        "Await_WithDoubleResult_ReturnsCorrectDouble",
+        "Await_ChainedAsyncCalls_HandlesSequentialExecution",
+        "Await_WithParameters_PassesParametersCorrectly",
+        "Await_WithConditionalExecution_WaitsBasedOnCondition",
+        "Await_WithLoop_ProcessesAsyncOperationsInLoop",
+        "Await_WithArrayOperations_ProcessesAsyncArrays",
+        "Await_WithListOperations_ProcessesAsyncLists",
+        "Await_WithDictionaryOperations_ProcessesAsyncDictionaries",
+        "Await_WithErrorHandling_HandlesAsyncExceptions",
+        "Await_WithTryCatch_HandlesAsyncExceptionsCorrectly",
+        "Await_WithCharacterResult_ReturnsCorrectChar",
+        "Await_MultipleParallelWaits_HandlesConcurrentExecution",
+        "Await_WithNestedAsyncFunctions_HandlesNestedCalls",
+        "Await_WithComplexReturnTypes_HandlesObjects",
+        "Await_WithVariableCaptures_CapturesCorrectlyInAsync",
+        "Await_WithRecursion_HandlesAsyncRecursion",
+        "Await_WithComplexExpressions_EvaluatesAfterAwait",
+        "Await_WithStringOperations_ProcessesAsyncStrings",
+        "Await_WithMathematicalOperations_PerformsAsyncMath",
+        "Await_WithTaskChaining_ChainsMultipleAwaits"
+      ],
+      "coveredBy": [
+        "API-STC-TASK014-N1",
+        "SYN-ERR-004-N1",
+        "SYN-ERR-004-N10",
+        "SYN-ERR-004-N12",
+        "SYN-ERR-004-N2",
+        "SYN-ERR-004-N7",
+        "SYN-ERR-004-N8"
+      ],
+      "reason": "23 个方法逐方法核对；公共可观察预期由 API-STC-TASK014-N1、SYN-ERR-004-N1、SYN-ERR-004-N10、SYN-ERR-004-N12、SYN-ERR-004-N2、SYN-ERR-004-N7、SYN-ERR-004-N8 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Async/CancellationTokenTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Async/CancellationTokenTests.cs",
+      "batch": "14-async",
+      "methods": [
+        "Run_CreateCancellationTokenSource_ExecutesSuccessfully",
+        "Run_CheckIsCancellationRequested_ReturnsFalse",
+        "Run_CancelToken_SetsCancellationRequested",
+        "Run_CancellationTokenWithTimeout_CancelsAfterTimeout",
+        "Run_PassCancellationTokenToAsyncFunction_ExecutesSuccessfully",
+        "Run_CheckCancellationInAsyncFunction_HandlesCorrectly",
+        "Run_CancellationPropagation_WorksCorrectly",
+        "Run_DisposeCancellationTokenSource_ExecutesSuccessfully",
+        "Run_CallCancelMultipleTimes_WorksCorrectly",
+        "Run_UseCancellationTokenInLoop_StopsWhenCancelled",
+        "Run_CoordinateMultipleTasksCancellation_WorksCorrectly",
+        "Run_CheckCancelledTokenMultipleTimes_ReturnsConsistentResult",
+        "Run_CancellationTokenWithZeroTimeout_CancelsImmediately"
+      ],
+      "coveredBy": [
+        "API-INS-TSK008-N1",
+        "tests/Old8Lang.Tests.Backends/Interpreter/Async/CancellationTokenRetainedTests.cs"
+      ],
+      "reason": "13 个方法逐方法核对；公共可观察预期由 API-INS-TSK008-N1、tests/Old8Lang.Tests.Backends/Interpreter/Async/CancellationTokenRetainedTests.cs 承接；保留片段 CancellationTokenRetainedTests.cs（2 个保留方法）。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Async/TaskAPITests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Async/TaskAPITests.cs",
+      "batch": "14-async",
+      "methods": [
+        "TaskAPI_BasicTaskCreation_CreatesTask",
+        "TaskAPI_TaskWithDelay_HandlesDelayedTask",
+        "TaskAPI_TaskFactory_CreatesTasks",
+        "TaskAPI_TaskWithParameters_HandlesParameterizedTasks",
+        "TaskAPI_TaskException_HandlesTaskExceptions",
+        "TaskAPI_ContinueWith_HandlesTaskContinuation",
+        "TaskAPI_WhenAll_HandlesMultipleTasks",
+        "TaskAPI_WhenAny_HandlesFirstCompletedTask",
+        "TaskAPI_TaskCompletionSource_HandlesManualTaskCompletion",
+        "TaskAPI_TaskWithCancellation_HandlesTaskCancellation",
+        "TaskAPI_TaskScheduler_HandlesCustomScheduler",
+        "TaskAPI_TaskWithResult_HandlesTaskResult",
+        "TaskAPI_TaskFromException_HandlesTaskFromException",
+        "TaskAPI_TaskWithAsyncFunction_HandlesAsyncFunction",
+        "TaskAPI_TaskWithLambda_HandlesLambdaInTask",
+        "TaskAPI_TaskWithComplexOperation_HandlesComplexAsyncOperation",
+        "TaskAPI_TaskWithParallelism_HandlesParallelTasks",
+        "TaskAPI_TaskWithRetry_HandlesTaskRetryLogic",
+        "TaskAPI_TaskWithMemoryManagement_HandlesMemoryIntensiveTask",
+        "TaskAPI_TaskWithProgress_ReportsProgress",
+        "TaskAPI_TaskWithResource_HandlesResourceDisposal",
+        "TaskAPI_TaskWithExternalDependencies_UsesExternalServices",
+        "TaskAPI_TaskWithComplexWorkflow_HandlesComplexWorkflow",
+        "TaskAPI_TaskWithMetrics_MeasuresPerformance",
+        "TaskAPI_Completed_WaitAll_WaitAny_WorkInInterpreter"
+      ],
+      "coveredBy": [
+        "API-INS-TSK002-N1",
+        "API-INS-TSK005-N1",
+        "API-INS-TSK007-N1",
+        "API-STC-TASK001-N1",
+        "API-STC-TASK002-N1",
+        "API-STC-TASK004-N1",
+        "API-STC-TASK009-N1",
+        "API-STC-TASK012-N1",
+        "API-STC-TASK015-N1",
+        "tests/Old8Lang.Tests.Backends/Interpreter/Async/TaskAPIRetainedTests.cs"
+      ],
+      "reason": "25 个方法逐方法核对；公共可观察预期由 API-INS-TSK002-N1、API-INS-TSK005-N1、API-INS-TSK007-N1、API-STC-TASK001-N1、API-STC-TASK002-N1、API-STC-TASK004-N1、API-STC-TASK009-N1、API-STC-TASK012-N1、API-STC-TASK015-N1、tests/Old8Lang.Tests.Backends/Interpreter/Async/TaskAPIRetainedTests.cs 承接；保留片段 TaskAPIRetainedTests.cs（7 个保留方法）。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Async/TaskAdvancedTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Async/TaskAdvancedTests.cs",
+      "batch": "14-async",
+      "methods": [
+        "Run_TaskCompletionSourceBasic_ExecutesSuccessfully",
+        "Run_TaskCompletionSourceSetException_ExecutesSuccessfully",
+        "Run_TaskCompletionSourceTrySetResult_ExecutesSuccessfully",
+        "Run_TaskWhenAll_ExecutesSuccessfully",
+        "Run_TaskWhenAny_ExecutesSuccessfully",
+        "Run_TaskWhenAllWithException_ExecutesSuccessfully",
+        "Run_TaskDelay_ExecutesSuccessfully",
+        "Run_TaskDelayZero_ExecutesSuccessfully",
+        "Run_TaskDelayWithCancellation_ExecutesSuccessfully",
+        "Run_TaskFromResult_ExecutesSuccessfully",
+        "Run_TaskFromResultDifferentTypes_ExecutesSuccessfully",
+        "Run_AsyncTaskExceptionPropagation_ExecutesSuccessfully",
+        "Run_MultipleAsyncTasksExceptionHandling_ExecutesSuccessfully",
+        "Run_NestedAsyncExceptions_ExecutesSuccessfully",
+        "VariateManager_ConcurrentCloneAndScopeMutation_DoesNotThrow"
+      ],
+      "coveredBy": [
+        "API-INS-TSK005-N1",
+        "API-INS-TSK006-N1",
+        "API-STC-TASK001-N1",
+        "API-STC-TASK002-N1",
+        "API-STC-TASK005-N1",
+        "API-STC-TASK014-N1",
+        "tests/Old8Lang.Tests.Backends/Interpreter/Async/TaskAdvancedRetainedTests.cs"
+      ],
+      "reason": "15 个方法逐方法核对；公共可观察预期由 API-INS-TSK005-N1、API-INS-TSK006-N1、API-STC-TASK001-N1、API-STC-TASK002-N1、API-STC-TASK005-N1、API-STC-TASK014-N1、tests/Old8Lang.Tests.Backends/Interpreter/Async/TaskAdvancedRetainedTests.cs 承接；保留片段 TaskAdvancedRetainedTests.cs（4 个保留方法）。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/Async/VMAsyncGeneratorTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/Async/VMAsyncGeneratorTests.cs",
+      "batch": "14-async",
+      "methods": [
+        "SimpleAsyncGenerator_YieldsValues",
+        "AsyncGenerator_WithAwait_YieldsValues"
+      ],
+      "coveredBy": [
+        "SYN-ERR-005-N1",
+        "SYN-ERR-005-N5"
+      ],
+      "reason": "2 个方法逐方法核对；公共可观察预期由 SYN-ERR-005-N1、SYN-ERR-005-N5 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/Async/VMAsyncTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/Async/VMAsyncTests.cs",
+      "batch": "14-async",
+      "methods": [
+        "SimpleFunction_ExecutesCorrectly",
+        "SimpleAsyncFunction_ExecutesCorrectly",
+        "AsyncFunctionWithParameters_ExecutesCorrectly",
+        "AsyncFunctionWithMultipleParameters_ExecutesCorrectly",
+        "MultipleAsyncFunctions_ExecuteConcurrently"
+      ],
+      "coveredBy": [
+        "SYN-ERR-004-N3",
+        "SYN-ERR-004-N8",
+        "SYN-FN-001-N1"
+      ],
+      "reason": "5 个方法逐方法核对；公共可观察预期由 SYN-ERR-004-N3、SYN-ERR-004-N8、SYN-FN-001-N1 承接；整文件删除。"
     }
   ]
 }

@@ -357,7 +357,167 @@ public class ApiTaskStaticClassConformanceTests
                     messageContains: ["方法 'CurrentThread' 不支持"],
                     differenceDocAnchor: Anchor)
             }
-        }
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-STC-TASK013-N1",
+            ApiIds = ["API-STC-002"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                async func work(n:int) -> int {
+                    await Task.Delay(2)
+                    return n
+                }
+
+                tasks <- {work(10), work(20), work(30)}
+                results <- await Task.WhenAll(tasks)
+                first <- results[0]
+                last <- results[-1]
+                total <- 0
+                for item in results {
+                    total <- total + item
+                }
+                PrintLine($"{first},{last},{total}")
+
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "10,30,60\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-STC-TASK014-N1",
+            ApiIds = ["API-STC-002"],
+            ScenarioKind = ScenarioKind.SideEffect,
+            SourceCode = """
+                async func successTask() -> int {
+                    return 42
+                }
+
+                async func failingTask() -> int {
+                    throw "Task error"
+                }
+
+                async func whenAllFault() -> string {
+                    t1 <- successTask()
+                    t2 <- failingTask()
+                    try {
+                        results <- await Task.WhenAll({t1, t2})
+                        return "noerr"
+                    } catch (e) {
+                        return "caught"
+                    }
+                }
+
+                async func mayFail(shouldFail:bool) -> int {
+                    if shouldFail {
+                        throw "Task error"
+                    }
+                    return 42
+                }
+
+                async func countErrors() -> int {
+                    tasks <- {mayFail(true), mayFail(false), mayFail(true)}
+                    errorCount <- 0
+                    for task in tasks {
+                        try {
+                            result <- await task
+                        } catch (e) {
+                            errorCount <- errorCount + 1
+                        }
+                    }
+                    return errorCount
+                }
+
+                r1 <- await whenAllFault()
+                r2 <- await countErrors()
+                PrintLine($"{r1},{r2}")
+
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "caught,2\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-STC-TASK015-N1",
+            ApiIds = ["API-STC-001"],
+            ScenarioKind = ScenarioKind.SideEffect,
+            SourceCode = """
+                attempts <- 0
+
+                async func unreliableOperation() -> string {
+                    attempts <- attempts + 1
+                    if attempts < 3 {
+                        throw "operation failed"
+                    }
+                    return "success"
+                }
+
+                async func retryOperation() -> string {
+                    for i in [1~5] {
+                        try {
+                            return await unreliableOperation()
+                        } catch {
+                            if i == 5 {
+                                throw "all attempts failed"
+                            }
+                            await Task.Delay(2)
+                        }
+                    }
+                    return "unreachable"
+                }
+
+                progress <- 0
+
+                async func operationWithProgress() -> string {
+                    for i in [1~10] {
+                        await Task.Delay(1)
+                        progress <- i * 10
+                    }
+                    return "completed"
+                }
+
+                resourceAcquired <- false
+
+                async func operationWithResource() -> string {
+                    resourceAcquired <- true
+                    try {
+                        await Task.Delay(2)
+                        return "resource used"
+                    } finally {
+                        resourceAcquired <- false
+                    }
+                }
+
+                async func externalServiceCall(param:string) -> string {
+                    await Task.Delay(2)
+                    return "response for: " + param
+                }
+
+                r1 <- await retryOperation()
+                r2 <- await operationWithProgress()
+                p <- progress
+                r3 <- await operationWithResource()
+                acq <- resourceAcquired
+                r4 <- await externalServiceCall("test")
+                PrintLine($"{r1},{r2},{p},{r3},{acq},{r4}")
+
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "success,completed,100,resource used,false,response for: test\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-STC-TASK016-N1",
+            ApiIds = ["API-STC-004", "API-STC-005", "API-STC-006"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                completed <- Task.Completed()
+                PrintLine(completed.IsCompleted.ToStr())
+                Task.WaitAll([Task.FromResult(1), Task.FromResult(2)])
+                PrintLine("waitall-ok")
+                idx <- Task.WaitAny([Task.FromResult(1), Task.FromResult(2)])
+                PrintLine(idx.ToStr())
+
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "true\nwaitall-ok\n0\n")
+        },
     ];
 
     public static IEnumerable<object[]> CaseData() => ConformanceHarness.CaseRows(Cases);
