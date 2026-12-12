@@ -219,8 +219,10 @@ public partial class BytecodeVisitor
 
         // 检查是否是类实例化
         bool isClassName = _compiler.IsClassName(funcName);
-        // 省略类型参数的泛型类实例化：Pair(1, 2.5)
-        bool isGenericClass = !isClassName && _compiler.IsGenericClass(funcName);
+        // 省略类型参数的泛型类实例化：Pair(1, 2.5)。
+        // 泛型类名同时登记了只含静态成员的外壳类，必须先按泛型类处理，
+        // 否则 Pair(1, 2.5) 会被当成外壳类实例化。
+        bool isGenericClass = _compiler.IsGenericClass(funcName);
 
         if (isGenericClass)
         {

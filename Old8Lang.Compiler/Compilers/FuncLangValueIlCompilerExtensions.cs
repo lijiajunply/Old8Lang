@@ -5,6 +5,7 @@ using Old8Lang.AST.Statement;
 using Old8Lang.AST.Visitor;
 using Old8Lang.Compiler;
 using Old8Lang.Compiler.CodeGeneration;
+using Old8Lang.Execution;
 
 namespace Old8Lang.AST.Expression.Value;
 
@@ -155,16 +156,76 @@ internal static class FuncLangValueIlCompilerExtensions
         }
 
         // 生成方法体的 IL 代码
+        // lambda 体内出现 defer 时，与普通函数一致：包 try/finally，出口统一按 LIFO 执行。
+        var hasDefer = DeferStatementScanner.ContainsDefer(func.BlockStatement);
+        if (hasDefer)
+        {
+            funcLocal.ReturnLabel = methodIl.DefineLabel();
+            methodIl.BeginExceptionBlock();
+        }
+
         func.BlockStatement.Accept(RuntimeVisitors.CreateCompiler(methodIl, funcLocal));
 
         // 检查函数体的最后一个语句是否是 ReturnStatement
         var lastStatement = func.BlockStatement.Count > 0 ? func.BlockStatement[^1] : null;
-        if (lastStatement is not ReturnStatement)
+        if (!hasDefer)
         {
-            EmitDefaultReturn(methodIl, returnType);
+            if (lastStatement is not ReturnStatement)
+            {
+                EmitDefaultReturn(methodIl, returnType);
+            }
+        }
+        else
+        {
+            if (lastStatement is not ReturnStatement && funcLocal.ReturnValueLocal is not null)
+            {
+                EmitDefaultReturnValue(methodIl, funcLocal.ReturnValueLocal.LocalType);
+                methodIl.Emit(OpCodes.Stloc, funcLocal.ReturnValueLocal);
+            }
+
+            methodIl.BeginFinallyBlock();
+            funcLocal.IsInFinallyBlock = true;
+            funcLocal.GenerateDeferIL(methodIl);
+            funcLocal.IsInFinallyBlock = false;
+            methodIl.EndExceptionBlock();
+
+            methodIl.MarkLabel(funcLocal.ReturnLabel!.Value);
+            if (funcLocal.ReturnValueLocal is not null)
+            {
+                methodIl.Emit(OpCodes.Ldloc, funcLocal.ReturnValueLocal);
+            }
+
+            methodIl.Emit(OpCodes.Ret);
         }
 
         return dynamicMethod;
+    }
+
+    /// <summary>压入一个返回类型的默认值（不发射 <c>ret</c>）。</summary>
+    private static void EmitDefaultReturnValue(ILGenerator methodIl, Type returnType)
+    {
+        if (returnType.IsValueType)
+        {
+            if (returnType == typeof(int) || returnType == typeof(bool) || returnType == typeof(char))
+            {
+                methodIl.Emit(OpCodes.Ldc_I4_0);
+            }
+            else if (returnType == typeof(double))
+            {
+                methodIl.Emit(OpCodes.Ldc_R8, 0.0);
+            }
+            else
+            {
+                var defaultValueLocal = methodIl.DeclareLocal(returnType);
+                methodIl.Emit(OpCodes.Ldloca, defaultValueLocal);
+                methodIl.Emit(OpCodes.Initobj, returnType);
+                methodIl.Emit(OpCodes.Ldloc, defaultValueLocal);
+            }
+        }
+        else
+        {
+            methodIl.Emit(OpCodes.Ldnull);
+        }
     }
 
     /// <summary>

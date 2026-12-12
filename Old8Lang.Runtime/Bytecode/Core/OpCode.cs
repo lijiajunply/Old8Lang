@@ -388,6 +388,13 @@ public enum OpCode : byte
     /// <summary>导入原生资源 (操作数: dllNameIndex, classNameIndex, mode, p1, p2)</summary>
     ImportNative = 0xC7,
 
+    /// <summary>
+    /// 注册运行期延迟动作 (从栈顶弹出零参闭包并入当前帧的 defer 栈)。
+    /// 与 <see cref="Defer"/> 的区别：defer 体在独立调用帧里执行，因此执行时读到变量的当前值，
+    /// 循环内每轮各注册一次，且不会触发外层受保护区域的 finally。
+    /// </summary>
+    DeferClosure = 0xC8,
+
     // ===== 模块操作 (0xD0-0xDF) =====
     /// <summary>加载模块 (操作数: moduleNameIndex)</summary>
     LoadModule = 0xD0,

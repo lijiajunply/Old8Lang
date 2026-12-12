@@ -227,6 +227,26 @@ public static class DotOperatorILHelper
     }
 
     /// <summary>
+    /// 解析 <c>GenericClass&lt;T&gt;</c> 这类类型引用对应的「静态外壳」类型。
+    /// </summary>
+    /// <remarks>
+    /// 泛型类的静态成员属于未特化的类本身：IL 在声明泛型类时会为它生成只含静态成员的
+    /// 同名类型（见 <c>CompilerVisitor.TryDefineGenericStaticShell</c>），特化类型复用其中的静态字段。
+    /// 因此 <c>Holder&lt;int&gt;.count</c> 这类访问要回到外壳类型上找字段。
+    /// </remarks>
+    internal static Type? TryResolveGenericStaticShell(GenericInstanceExpression node, LocalManager local)
+    {
+        if (node.BaseExpression is LangId baseId &&
+            local.GenericClasses.ContainsKey(baseId.IdName) &&
+            local.ClassVar.TryGetValue(baseId.IdName, out var shellType))
+        {
+            return shellType;
+        }
+
+        return null;
+    }
+
+    /// <summary>
     /// 生成实例方法调用的IL代码
     /// </summary>
     internal static Type GenerateInstanceMethodCall(
@@ -2514,6 +2534,22 @@ public static class DotOperatorILHelper
             {
                 staticField = null;
             }
+
+            // 泛型类的静态字段属于未特化的类本身：特化类型不各存一份，
+            // Holder<int>.count 要落到同名外壳类型的静态字段上（跨特化共享）。
+            if (staticField is null &&
+                left is GenericInstanceExpression { IsFunctionCall: false } staticOwner &&
+                TryResolveGenericStaticShell(staticOwner, local) is { } shellType)
+            {
+                var shellField = shellType.GetField(id.IdName,
+                    BindingFlags.Public | BindingFlags.Static | BindingFlags.FlattenHierarchy);
+                if (shellField is { IsStatic: true })
+                {
+                    ilGenerator.Emit(OpCodes.Ldsfld, shellField);
+                    return shellField.FieldType;
+                }
+            }
+
             if (staticField is not null)
             {
                 ilGenerator.Emit(OpCodes.Ldsfld, staticField);

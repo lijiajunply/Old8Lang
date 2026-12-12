@@ -1941,9 +1941,9 @@ public partial class CompilerVisitor
 
                     // 泛型类型引用（如 Counter<T>.count）不是 LangId；其 OutputType
                     // 已是具体特化类型，仍应直接写入静态字段，不能先实例化接收者。
-                    if (operation.Left is GenericInstanceExpression { IsFunctionCall: false })
+                    if (operation.Left is GenericInstanceExpression { IsFunctionCall: false } genericStaticOwner)
                     {
-                        var specializedType = operation.Left.Accept(new TypeInferenceVisitor(local));
+                        var specializedType = genericStaticOwner.Accept(new TypeInferenceVisitor(local));
                         FieldInfo? staticField = local.FieldVar.GetValueOrDefault(memberId.IdName);
                         if (staticField?.IsStatic != true)
                         {
@@ -1956,6 +1956,20 @@ public partial class CompilerVisitor
                         {
                             staticField = null;
                         }
+
+                        // 泛型类的静态字段由未特化类名的外壳类型承载，特化类型不各存一份；
+                        // 特化类型上找不到时回到外壳，保证 Counter<int>.total / Counter.total 共享存储。
+                        if (staticField is null &&
+                            DotOperatorILHelper.TryResolveGenericStaticShell(genericStaticOwner, local) is { } shellType)
+                        {
+                            var shellField = shellType.GetField(memberId.IdName,
+                                BindingFlags.Public | BindingFlags.Static | BindingFlags.FlattenHierarchy);
+                            if (shellField is { IsStatic: true })
+                            {
+                                staticField = shellField;
+                            }
+                        }
+
                         if (staticField is not null)
                         {
                             node.Value.Accept(this);
@@ -2857,15 +2871,37 @@ public partial class CompilerVisitor
         return null;
     }
 
+    /// <summary>defer 闭包命名计数器（仅用于生成可读的方法名）。</summary>
+    private int _ilDeferClosureIndex;
+
     /// <summary>
     /// 访问 DeferStatement 节点（编译器）
     /// </summary>
+    /// <remarks>
+    /// defer 属于函数作用域：本语句所在位置只「注册」动作，执行发生在函数出口
+    /// （<c>LocalManager.GenerateDeferIL</c> 在 finally 中统一按 LIFO 执行）。
+    /// 动作是零参闭包，因此循环内每轮各注册一次、执行时读到变量当时的值；
+    /// 执行在独立调用帧里发生，不会提前触发 using 的 finally，也不会因某个动作抛异常
+    /// 而跳过其余动作（异常由 <see cref="DeferredStack.RunAll"/> 捕获并打印）。
+    /// </remarks>
     public object? VisitDeferStatement(DeferStatement node)
     {
 
         // IL 模式下的defer实现
-        // 将defer语句添加到LocalManager的defer栈中
-        local.RegisterDefer(node.Statement);
+        // 1. 惰性分配并初始化本次调用的延迟动作栈
+        local.EmitEnsureDeferredStack(ilGenerator);
+
+        // 2. 把 defer 体包装成零参 lambda 并捕获当前可见变量
+        var deferBody = new BlockStatement([node.Statement], node.Position);
+        var deferFunc = new FuncLangValue(
+            null, [], deferBody, position: node.Position, isLambda: true);
+
+        ilGenerator.Emit(OpCodes.Ldloc, local.DeferredStackLocal!);
+        deferFunc.EmitLambdaClosure(ilGenerator, local, $"<defer_{_ilDeferClosureIndex++}>");
+
+        // 3. 注册到延迟动作栈（栈顶为最后注册，执行时先运行）
+        ilGenerator.Emit(OpCodes.Callvirt,
+            typeof(DeferredStack).GetMethod(nameof(DeferredStack.Push))!);
 
         return null;
     
@@ -3115,6 +3151,11 @@ public partial class CompilerVisitor
     /// <summary>
     /// 访问 UsingStatement 节点（编译器）
     /// </summary>
+    /// <remarks>
+    /// 块出口通过共享的 <see cref="LifecycleRuntime.Dispose"/> 释放资源：用户类实例按
+    /// <c>dispose</c> → <c>Dispose</c> 调用且恰好一次，dispose 抛出的异常被捕获并打印到
+    /// stderr（与 defer 同规），不向 using 之外传播。
+    /// </remarks>
     public object? VisitUsingStatement(UsingStatement node)
     {
 
@@ -3163,62 +3204,28 @@ public partial class CompilerVisitor
                     ilGenerator, suspendedDisposeSkipLabel.Value);
             }
 
-            // 加载资源
+            // 加载资源（值类型装箱成 object 后交给统一的释放逻辑）
             ilGenerator.Emit(OpCodes.Ldloc, resourceLocal);
-        }
+            if (resourceType.IsValueType)
+            {
+                ilGenerator.Emit(OpCodes.Box, resourceType);
+            }
 
-        // 根据资源类型调用不同的 Dispose 方法
-        if (resourceType == typeof(int))
-        {
-            // 1. 整数资源：调用 ResourceManager.TryDispose(id)
-            var disposeMethod = typeof(ResourceManager).GetMethod(nameof(ResourceManager.TryDispose));
-            if (disposeMethod != null) ilGenerator.Emit(OpCodes.Call, disposeMethod);
-        }
-        else if (typeof(AnyLangValue).IsAssignableFrom(resourceType))
-        {
-            // 2. AnyLangValue 资源：调用 AnyLangValue.TryDispose()
-            var tryDisposeMethod = typeof(AnyLangValue).GetMethod(
-                nameof(AnyLangValue.TryDispose),
-                Type.EmptyTypes);
-            if (tryDisposeMethod is not null)
+            ilGenerator.Emit(OpCodes.Call,
+                typeof(LifecycleRuntime).GetMethod(nameof(LifecycleRuntime.Dispose))!);
+
+            if (suspendedDisposeSkipLabel is not null)
             {
-                ilGenerator.Emit(OpCodes.Callvirt, tryDisposeMethod);
+                ilGenerator.MarkLabel(suspendedDisposeSkipLabel.Value);
             }
-            else
-            {
-                ilGenerator.Emit(OpCodes.Pop);
-            }
+
+            ilGenerator.EndExceptionBlock();
         }
         else
         {
-            // 3. IDisposable 资源：调用 IDisposable.Dispose
-            var disposableType = typeof(IDisposable);
-            if (disposableType.IsAssignableFrom(resourceType))
-            {
-                var disposeMethod = disposableType.GetMethod(nameof(IDisposable.Dispose));
-                if (disposeMethod is not null)
-                {
-                    if (resourceType.IsValueType)
-                    {
-                        ilGenerator.Emit(OpCodes.Box, resourceType);
-                    }
-
-                    ilGenerator.Emit(OpCodes.Callvirt, disposeMethod);
-                }
-            }
-            else
-            {
-                // 不支持Dispose的类型，丢弃栈顶值
-                ilGenerator.Emit(OpCodes.Pop);
-            }
+            // 类型推断失败时不建立绑定，丢弃表达式结果（与旧行为一致，但不进入异常块）
+            ilGenerator.Emit(OpCodes.Pop);
         }
-
-        if (suspendedDisposeSkipLabel is not null)
-        {
-            ilGenerator.MarkLabel(suspendedDisposeSkipLabel.Value);
-        }
-
-        ilGenerator.EndExceptionBlock();
 
         return null;
     

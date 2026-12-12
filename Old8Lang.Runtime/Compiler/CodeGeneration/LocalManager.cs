@@ -9,6 +9,7 @@ using Old8Lang.AST.Statement;
 using Old8Lang.Error;
 using Old8Lang.AsyncGeneration;
 using Old8Lang.Interpreter;
+using Old8Lang.Execution;
 using Old8Lang.TypeSystem;
 
 using Old8Lang.AST.Visitor;
@@ -915,47 +916,46 @@ public class LocalManager
     public Label? ReturnLabel { get; set; }
 
     /// <summary>
-    /// defer语句栈，用于延迟执行（后进先出LIFO）
+    /// 本次调用的延迟动作栈局部变量（仅在函数体内出现 defer 时分配）。
     /// </summary>
     /// <remarks>
-    /// defer语句在函数返回前执行，多个defer按后进先出顺序执行
-    /// 编译器需要在函数结束前生成对应的IL代码
+    /// 与解释模式一致：defer 属于函数作用域，注册发生在语句执行处（循环内每轮各注册一次），
+    /// 执行发生在函数出口（含异常展开），按 LIFO 顺序。
     /// </remarks>
-    private readonly Stack<OldStatement> DeferStack = new();
+    public LocalBuilder? DeferredStackLocal { get; set; }
 
     /// <summary>
-    /// 注册一个defer语句
+    /// 确保延迟动作栈局部变量已分配并在运行期完成初始化（幂等，可在分支/循环内重复发射）。
     /// </summary>
-    /// <param name="statement">要延迟执行的语句</param>
-    public void RegisterDefer(OldStatement statement)
+    public void EmitEnsureDeferredStack(ILGenerator ilGenerator)
     {
-        DeferStack.Push(statement);
+        DeferredStackLocal ??= ilGenerator.DeclareLocal(typeof(DeferredStack));
+
+        var alreadyInitialized = ilGenerator.DefineLabel();
+        ilGenerator.Emit(OpCodes.Ldloc, DeferredStackLocal);
+        ilGenerator.Emit(OpCodes.Brtrue, alreadyInitialized);
+        ilGenerator.Emit(OpCodes.Newobj, typeof(DeferredStack).GetConstructor(Type.EmptyTypes)!);
+        ilGenerator.Emit(OpCodes.Stloc, DeferredStackLocal);
+        ilGenerator.MarkLabel(alreadyInitialized);
     }
 
     /// <summary>
-    /// 生成所有defer语句的IL代码（按后进先出顺序）
+    /// 在函数出口（finally）执行全部 defer（按后进先出顺序）。
     /// </summary>
     /// <param name="ilGenerator">IL指令生成器</param>
     public void GenerateDeferIL(ILGenerator ilGenerator)
     {
-        // 将defer语句从栈中取出，按后进先出顺序生成IL
-        var defers = DeferStack.ToList(); // ToList会保持栈的顺序（先进的在后面）
-        foreach (var deferStatement in defers)
+        if (DeferredStackLocal is null)
         {
-            // 为每个defer生成try-catch包装，确保异常不会影响其他defer的执行
-            var exceptionLocal = ilGenerator.DeclareLocal(typeof(Exception));
-            ilGenerator.BeginExceptionBlock();
-
-            // 生成defer语句的IL代码
-            deferStatement.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, this));
-
-            // catch块：捕获但不处理异常（符合defer语义）
-            ilGenerator.BeginCatchBlock(typeof(Exception));
-            ilGenerator.Emit(OpCodes.Stloc, exceptionLocal);
-            // 异常被捕获，继续执行后续defer
-
-            ilGenerator.EndExceptionBlock();
+            return;
         }
+
+        var noDefers = ilGenerator.DefineLabel();
+        ilGenerator.Emit(OpCodes.Ldloc, DeferredStackLocal);
+        ilGenerator.Emit(OpCodes.Brfalse, noDefers);
+        ilGenerator.Emit(OpCodes.Ldloc, DeferredStackLocal);
+        ilGenerator.Emit(OpCodes.Callvirt, typeof(DeferredStack).GetMethod(nameof(DeferredStack.RunAll))!);
+        ilGenerator.MarkLabel(noDefers);
     }
 
     /// <summary>

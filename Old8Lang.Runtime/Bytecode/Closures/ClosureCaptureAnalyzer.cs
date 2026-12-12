@@ -132,6 +132,14 @@ public class ClosureCaptureAnalyzer
             return;
         }
 
+        // 处理 FuncRunStatement（裸调用语句）：表达式只通过属性暴露，Count 为 0，
+        // 通用子节点遍历看不到它，漏掉会把被调用名与实参里的外层变量当成已定义。
+        if (node is FuncRunStatement funcRunStmt)
+        {
+            AnalyzeNode(funcRunStmt.Expression);
+            return;
+        }
+
         // 处理 ReturnStatement（返回语句）
         if (node is ReturnStatement returnStmt)
         {

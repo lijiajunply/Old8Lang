@@ -444,7 +444,7 @@ public partial class InterpreterVisitor
                         if (inferredTypes is not null)
                         {
                             // 使用推断出的类型实例化泛型函数
-                            var instantiatedFunc = funcValue.InstantiateGeneric(inferredTypes, typeAnnotationManager);
+                            var instantiatedFunc = funcValue.InstantiateGeneric(inferredTypes, typeAnnotationManager, manager);
                             result = ShouldTraceUserCalls()
                                 ? InvokeUserFunction(node.Id.IdName, node.Position,
                                     () => instantiatedFunc.Run(manager, node.Ids, node.NamedArgs, node.Position))
@@ -514,7 +514,7 @@ public partial class InterpreterVisitor
                         if (inferredTypes is not null)
                         {
                             // 使用推断出的类型实例化泛型函数
-                            var instantiatedFunc = funcValue.InstantiateGeneric(inferredTypes, typeAnnotationManager);
+                            var instantiatedFunc = funcValue.InstantiateGeneric(inferredTypes, typeAnnotationManager, manager);
                             result = instantiatedFunc.Run(manager, node.Ids, node.NamedArgs, node.Position);
                         }
                         else
@@ -605,7 +605,7 @@ public partial class InterpreterVisitor
                     if (inferredTypes is not null)
                     {
                         // 使用推断出的类型实例化泛型函数
-                        var instantiatedFunc = funcValue.InstantiateGeneric(inferredTypes, typeAnnotationManager);
+                        var instantiatedFunc = funcValue.InstantiateGeneric(inferredTypes, typeAnnotationManager, manager);
                         result = instantiatedFunc.Run(manager, node.Ids, node.NamedArgs, node.Position);
                     }
                     else

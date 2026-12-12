@@ -3,6 +3,7 @@ using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Visitor;
 using Old8Lang.Concurrency;
+using Old8Lang.Execution;
 using Old8Lang.Interpreter;
 
 namespace Old8Lang.AST.Statement;
@@ -98,22 +99,41 @@ internal static class UsingStatementRuntimeExtensions
     /// <summary>
     /// 释放资源
     /// </summary>
+    /// <remarks>
+    /// dispose 抛出的异常与 defer 同规：捕获并打印 <c>Defer执行异常: ...</c> 到 stderr，
+    /// 不向 using 之外传播，块后续代码继续执行。
+    /// </remarks>
     private static void DisposeResource(LangValueType resource)
     {
-        // 1. 如果是整数值（资源ID），尝试通过ResourceManager释放
-        if (resource is IntLangValue intVal)
+        try
         {
-            ResourceManager.TryDispose(intVal.Value);
+            // 1. 如果是整数值（资源ID），尝试通过ResourceManager释放
+            if (resource is IntLangValue intVal)
+            {
+                ResourceManager.TryDispose(intVal.Value);
+            }
+            // 2. 如果是 AnyLangValue（用户自定义类实例），尝试调用 dispose 方法
+            else if (resource is AnyLangValue anyValue)
+            {
+                anyValue.TryDispose();
+            }
+            // 3. 如果实现了IDisposable接口，直接调用Dispose
+            else if (resource is IDisposable disposable)
+            {
+                disposable.Dispose();
+            }
+            else
+            {
+                LifecycleRuntime.FindDisposeMethod(resource.GetType())?.Invoke(resource, null);
+            }
         }
-        // 2. 如果是 AnyLangValue（用户自定义类实例），尝试调用 dispose 方法
-        else if (resource is AnyLangValue anyValue)
+        catch (System.Reflection.TargetInvocationException ex) when (ex.InnerException is not null)
         {
-            anyValue.TryDispose();
+            LifecycleRuntime.ReportDeferFailure(ex.InnerException);
         }
-        // 3. 如果实现了IDisposable接口，直接调用Dispose
-        else if (resource is IDisposable disposable)
+        catch (Exception ex)
         {
-            disposable.Dispose();
+            LifecycleRuntime.ReportDeferFailure(ex);
         }
     }
 }

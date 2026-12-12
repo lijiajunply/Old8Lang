@@ -61,7 +61,8 @@ public static class GenericClassSpecializer
                     var validationResult = GenericConstraintValidator.ValidateWithDotNetType(
                         param,
                         actualType,
-                        typeArguments);
+                        typeArguments,
+                        local.Interpreter?.Manager);
 
                     if (!validationResult.IsValid)
                     {
@@ -166,6 +167,11 @@ public static class GenericClassSpecializer
     {
         // 1. 生成实例字段与静态字段
         var fieldMap = new Dictionary<string, FieldBuilder>();
+        // 泛型类的静态成员属于未特化的类本身（解释器、虚拟机都按模板名共享一份存储）。
+        // 若类名已生成只含静态成员的外壳类型，特化类型不再各存一份，
+        // 而是登记外壳的静态字段，让 this.count / 非限定访问也写到同一处。
+        var staticFieldMap = new Dictionary<string, FieldInfo>();
+        var staticShell = local.ClassVar.GetValueOrDefault(typeTemplate.ClassName);
         foreach (var (memberId, memberExpr, isStatic) in typeTemplate.Variates
                      .Select(pair => (pair.Key, pair.Value, false))
                      .Concat(typeTemplate.StaticVariates.Select(pair => (pair.Key, pair.Value, true))))
@@ -173,6 +179,18 @@ public static class GenericClassSpecializer
             // 跳过方法（FuncLangValue）
             if (memberExpr is FuncLangValue)
                 continue;
+
+            if (isStatic && staticShell is not null)
+            {
+                var shellField = staticShell.GetField(
+                    memberId.IdName,
+                    BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);
+                if (shellField is { IsStatic: true })
+                {
+                    staticFieldMap[memberId.IdName] = shellField;
+                    continue;
+                }
+            }
 
             // 解析字段类型
             var fieldType = ResolveFieldType(memberId, resolver);
@@ -199,8 +217,8 @@ public static class GenericClassSpecializer
         local.GenericClassConstructors[typeBuilder] = GenerateConstructor(typeBuilder, fieldMap);
 
         // 3. 生成实例方法与静态方法
-        GenerateInstanceMethods(typeTemplate, typeBuilder, resolver, local, fieldMap);
-        GenerateStaticMethods(typeTemplate, typeBuilder, resolver, local, fieldMap);
+        GenerateInstanceMethods(typeTemplate, typeBuilder, resolver, local, fieldMap, staticFieldMap);
+        GenerateStaticMethods(typeTemplate, typeBuilder, resolver, local, fieldMap, staticFieldMap);
     }
 
     /// <summary>
@@ -282,6 +300,13 @@ public static class GenericClassSpecializer
         // 初始化所有字段为默认值
         foreach (var (fieldName, fieldBuilder) in fieldMap)
         {
+            // 静态字段不能经实例写入（stfld 对静态字段生成的 IL 无效）；
+            // 有外壳时静态字段本就不在 fieldMap 中，这里只需排除退回路径。
+            if (fieldBuilder.IsStatic)
+            {
+                continue;
+            }
+
             ctorIL.Emit(OpCodes.Ldarg_0);
             GenerateDefaultValue(ctorIL, fieldBuilder.FieldType);
             ctorIL.Emit(OpCodes.Stfld, fieldBuilder);
@@ -299,7 +324,8 @@ public static class GenericClassSpecializer
         TypeBuilder typeBuilder,
         GenericTypeResolver resolver,
         LocalManager local,
-        Dictionary<string, FieldBuilder> fieldMap)
+        Dictionary<string, FieldBuilder> fieldMap,
+        Dictionary<string, FieldInfo> staticFieldMap)
     {
         var declared = new List<(FuncLangValue FuncValue, MethodBuilder MethodBuilder, Type[] ParamTypes, Type ReturnType)>();
 
@@ -355,7 +381,7 @@ public static class GenericClassSpecializer
         foreach (var (funcValue, methodBuilder, parameterTypes, returnType) in declared)
         {
             var methodIL = methodBuilder.GetILGenerator();
-            var methodLocal = CreateMethodLocalManager(local, resolver, typeBuilder, fieldMap);
+            var methodLocal = CreateMethodLocalManager(local, resolver, typeBuilder, fieldMap, staticFieldMap);
             GenerateMethodBody(funcValue, methodIL, methodLocal, parameterTypes, returnType);
 
             if (AST.Statement.ClassInitRuntimeExtensions.OperatorNames.Contains(methodBuilder.Name))
@@ -375,7 +401,8 @@ public static class GenericClassSpecializer
         TypeBuilder typeBuilder,
         GenericTypeResolver resolver,
         LocalManager local,
-        Dictionary<string, FieldBuilder> fieldMap)
+        Dictionary<string, FieldBuilder> fieldMap,
+        Dictionary<string, FieldInfo> staticFieldMap)
     {
         var declared = new List<(FuncLangValue FuncValue, MethodBuilder MethodBuilder, Type[] ParamTypes, Type ReturnType)>();
 
@@ -420,7 +447,7 @@ public static class GenericClassSpecializer
 
         foreach (var (funcValue, methodBuilder, parameterTypes, returnType) in declared)
         {
-            var methodLocal = CreateMethodLocalManager(local, resolver, typeBuilder, fieldMap);
+            var methodLocal = CreateMethodLocalManager(local, resolver, typeBuilder, fieldMap, staticFieldMap);
             GenerateMethodBody(funcValue, methodBuilder.GetILGenerator(), methodLocal,
                 parameterTypes, returnType, isStatic: true);
         }
@@ -433,7 +460,8 @@ public static class GenericClassSpecializer
         LocalManager local,
         GenericTypeResolver resolver,
         TypeBuilder typeBuilder,
-        Dictionary<string, FieldBuilder> fieldMap)
+        Dictionary<string, FieldBuilder> fieldMap,
+        Dictionary<string, FieldInfo>? staticFieldMap = null)
     {
         var methodLocal = new LocalManager
         {
@@ -467,6 +495,12 @@ public static class GenericClassSpecializer
         // 添加字段信息
         foreach (var (fieldName, fieldBuilder) in fieldMap)
             methodLocal.FieldVar[fieldName] = fieldBuilder;
+        // 外壳的静态字段（this.count / 非限定访问要按静态字段发射 ldsfld/stsfld）
+        if (staticFieldMap is not null)
+        {
+            foreach (var (fieldName, field) in staticFieldMap)
+                methodLocal.FieldVar.TryAdd(fieldName, field);
+        }
 
         // 获取父类字段
         if (typeBuilder.BaseType != null && typeBuilder.BaseType != typeof(object))

@@ -1,44 +1,99 @@
+using Old8Lang.Bytecode.Closures;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Error;
+using Old8Lang.Execution;
 
 namespace Old8Lang.Bytecode.VM;
 
 public partial class VirtualMachine
 {
     /// <summary>
-    /// 执行所有 defer 块（按 LIFO 顺序）
+    /// 执行所有 defer（按 LIFO 顺序）。
     /// </summary>
+    /// <remarks>
+    /// 闭包形式的 defer 在独立调用帧中执行，单个动作的异常只打印到 stderr，
+    /// 不中断其余动作、也不向调用方传播（与解释模式一致）。
+    /// 旧的「内联指令块」defer 仅用于兼容已序列化的字节码，同样做异常隔离。
+    /// </remarks>
     private void ExecuteDefers(CallFrame frame)
     {
+        while (frame.TryPopDeferredAction(out var action))
+        {
+            var stackDepth = Stack.Count;
+            try
+            {
+                switch (action)
+                {
+                    case ClosureValue closure:
+                        CallClosureFunction(closure.Function, [], closure.CapturedVariables, closure.ConstantPool);
+                        break;
+                    case FunctionMetadata function:
+                        CallFunction(function, []);
+                        break;
+                }
+            }
+            catch (Exception ex)
+            {
+                ReportDeferFailure(ex);
+            }
+            finally
+            {
+                while (Stack.Count > stackDepth)
+                {
+                    Stack.PopDiscard();
+                }
+            }
+        }
+
         // 按 LIFO 顺序执行所有 defer 块
         while (frame.TryPopDefer(out int deferStartPos))
         {
             // 保存当前 IP
             int savedIP = frame.IP;
-
-            // 跳转到 defer 块的起始位置
-            frame.IP = deferStartPos;
-
-            // 执行 defer 块（直到遇到 ReturnVoid）
-            while (frame.IP < frame.Function.Instructions.Count)
+            try
             {
-                var instruction = frame.Function.Instructions[frame.IP];
-                frame.IP++;
+                // 跳转到 defer 块的起始位置
+                frame.IP = deferStartPos;
 
-                // 执行指令
-                ExecuteInstruction(instruction, frame);
-
-                // 如果遇到 ReturnVoid，说明 defer 块执行完毕
-                if (instruction.OpCode == OpCode.ReturnVoid)
+                // 执行 defer 块（直到遇到 ReturnVoid）
+                while (frame.IP < frame.Function.Instructions.Count)
                 {
-                    break;
+                    var instruction = frame.Function.Instructions[frame.IP];
+                    frame.IP++;
+
+                    // 执行指令
+                    ExecuteInstruction(instruction, frame);
+
+                    // 如果遇到 ReturnVoid，说明 defer 块执行完毕
+                    if (instruction.OpCode == OpCode.ReturnVoid)
+                    {
+                        break;
+                    }
                 }
             }
-
-            // 恢复 IP（继续执行原来的代码）
-            frame.IP = savedIP;
+            catch (Exception ex)
+            {
+                ReportDeferFailure(ex);
+            }
+            finally
+            {
+                // 恢复 IP（继续执行原来的代码）
+                frame.IP = savedIP;
+            }
         }
+    }
+
+    /// <summary>把 defer 执行中的异常打印到 stderr（不传播，其余 defer 继续执行）。</summary>
+    private static void ReportDeferFailure(Exception exception)
+    {
+        if (exception is Old8Exception old8Exception)
+        {
+            Console.Error.WriteLine(LifecycleRuntime.DeferExceptionPrefix + old8Exception.FriendlyMessage);
+            return;
+        }
+
+        LifecycleRuntime.ReportDeferFailure(exception);
     }
 
     /// <summary>

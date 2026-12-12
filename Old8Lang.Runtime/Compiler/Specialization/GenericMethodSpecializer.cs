@@ -231,7 +231,6 @@ public static class GenericMethodSpecializer
         // 检查是否已经存在特化
         if (local.GenericSpecializations.TryGetValue(specializationKey, out var existingMethod))
         {
-            Console.WriteLine($"[DEBUG] Reusing existing specialization: {specializationKey}");
             return existingMethod;
         }
 
@@ -248,7 +247,8 @@ public static class GenericMethodSpecializer
                     var validationResult = GenericConstraintValidator.ValidateWithDotNetType(
                         param,
                         actualType,
-                        typeArguments);
+                        typeArguments,
+                        local.Interpreter?.Manager);
 
                     if (!validationResult.IsValid)
                     {

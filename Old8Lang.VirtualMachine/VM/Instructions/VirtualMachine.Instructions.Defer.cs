@@ -22,9 +22,21 @@ public partial class VirtualMachine
         {
             case OpCode.Defer:
             {
-                // Defer 指令：将 defer 块的起始位置压入 DeferStack
+                // Defer 指令：将 defer 块的起始位置压入 DeferStack（旧字节码兼容路径）
                 int deferStartPos = (int)instruction.Operand!;
                 frame.DeferStack.Push(deferStartPos);
+            }
+                break;
+
+            case OpCode.DeferClosure:
+            {
+                // DeferClosure 指令：栈顶是 defer 体的零参闭包，注册到帧内动作栈，
+                // 函数出口由 ExecuteDefers 按 LIFO 逐个调用
+                var action = Stack.PopObject();
+                if (action is not null)
+                {
+                    frame.PushDeferredAction(action);
+                }
             }
                 break;
 

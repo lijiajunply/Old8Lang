@@ -227,36 +227,11 @@ public static class GenericConstraintValidator
             return ConstraintValidationResult.Success();
         }
 
-        // 检查 Old8Lang 类型系统
-        if (manager != null)
+        // 检查 Old8Lang 类型系统：继承链、接口实现（含父类型/父接口的传递闭包）与鸭子类型。
+        // manager 可能为空（函数式泛型调用的推断路径），此时仍可从类型注册表查到已声明的类型。
+        if (LanguageTypeSatisfies(actualTypeName, constraintTypeName, manager))
         {
-            var actualTypeTemplate = FindTypeTemplate(actualTypeName, manager);
-            var constraintTypeTemplate = FindTypeTemplate(constraintTypeName, manager);
-
-            if (actualTypeTemplate != null && constraintTypeTemplate != null)
-            {
-                // 检查是否实现了接口
-                if (constraintTypeTemplate.IsInterface)
-                {
-                    // 首先检查显式声明的接口实现
-                    if (actualTypeTemplate.ImplementsNames.Contains(constraintTypeName))
-                    {
-                        return ConstraintValidationResult.Success();
-                    }
-
-                    // 鸭子类型检查：检查类是否实现了接口的所有方法
-                    if (ImplementsInterfaceMethods(actualTypeTemplate, constraintTypeTemplate))
-                    {
-                        return ConstraintValidationResult.Success();
-                    }
-                }
-
-                // 检查是否继承自基类
-                if (IsSubclassOf(actualTypeTemplate, constraintTypeName, manager))
-                {
-                    return ConstraintValidationResult.Success();
-                }
-            }
+            return ConstraintValidationResult.Success();
         }
 
         // 检查 .NET 类型兼容性
@@ -284,19 +259,92 @@ public static class GenericConstraintValidator
     }
 
     /// <summary>
-    /// 检查类是否实现了接口的所有方法（鸭子类型检查）
+    /// 按语言的类型声明关系检查实际类型是否满足类型名称约束。
+    /// 支持同名类型、继承链、显式 implements、父类型实现的接口、父接口的传递闭包，
+    /// 以及没有显式 implements 时的鸭子类型方法匹配。
     /// </summary>
-    private static bool ImplementsInterfaceMethods(TypeTemplate classTemplate, TypeTemplate interfaceTemplate)
+    private static bool LanguageTypeSatisfies(
+        string actualTypeName,
+        string constraintTypeName,
+        VariateManager? manager)
     {
-        // 收集接口的所有方法名
-        var interfaceMethods = new HashSet<string>();
-        foreach (var (memberId, memberExpr) in interfaceTemplate.Variates)
+        var actualTypeTemplate = FindTypeTemplate(actualTypeName, manager);
+        if (actualTypeTemplate is null)
         {
-            if (memberExpr is FuncLangValue)
+            return false;
+        }
+
+        if (TemplateAssignableTo(actualTypeTemplate, constraintTypeName, manager, new HashSet<string>(StringComparer.OrdinalIgnoreCase)))
+        {
+            return true;
+        }
+
+        // 鸭子类型检查：检查类是否实现了接口的所有方法
+        var constraintTypeTemplate = FindTypeTemplate(constraintTypeName, manager);
+        return constraintTypeTemplate is { IsInterface: true } &&
+               ImplementsInterfaceMethods(actualTypeTemplate, constraintTypeTemplate, manager);
+    }
+
+    /// <summary>
+    /// 检查类型模板的可赋值关系：本类型、父类链、已实现接口及其父接口。
+    /// </summary>
+    private static bool TemplateAssignableTo(
+        TypeTemplate actual,
+        string targetName,
+        VariateManager? manager,
+        HashSet<string> visited)
+    {
+        if (!visited.Add(actual.ClassName))
+        {
+            return false;
+        }
+
+        if (string.Equals(actual.ClassName, targetName, StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        // 显式实现的接口；接口的父接口同样记录在 ImplementsNames 中
+        foreach (var interfaceName in actual.ImplementsNames)
+        {
+            if (string.Equals(interfaceName, targetName, StringComparison.OrdinalIgnoreCase))
             {
-                interfaceMethods.Add(memberId.IdName);
+                return true;
+            }
+
+            var interfaceTemplate = FindTypeTemplate(interfaceName, manager);
+            if (interfaceTemplate is not null &&
+                TemplateAssignableTo(interfaceTemplate, targetName, manager, visited))
+            {
+                return true;
             }
         }
+
+        if (actual.ParentClassName is null)
+        {
+            return false;
+        }
+
+        if (string.Equals(actual.ParentClassName, targetName, StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        var parentTemplate = FindTypeTemplate(actual.ParentClassName, manager);
+        return parentTemplate is not null && TemplateAssignableTo(parentTemplate, targetName, manager, visited);
+    }
+
+    /// <summary>
+    /// 检查类是否实现了接口的所有方法（鸭子类型检查）
+    /// </summary>
+    private static bool ImplementsInterfaceMethods(
+        TypeTemplate classTemplate,
+        TypeTemplate interfaceTemplate,
+        VariateManager? manager)
+    {
+        // 收集接口的所有方法（包括父接口）
+        var interfaceMethods = new HashSet<string>();
+        CollectInterfaceMethodNames(interfaceTemplate, manager, interfaceMethods, new HashSet<string>(StringComparer.OrdinalIgnoreCase));
 
         // 如果接口没有方法，任何类型都满足约束
         if (interfaceMethods.Count == 0)
@@ -304,25 +352,87 @@ public static class GenericConstraintValidator
             return true;
         }
 
-        // 收集类的所有方法名
+        // 收集类的所有方法（包括父类继承的方法）
         var classMethods = new HashSet<string>();
-        foreach (var (memberId, memberExpr) in classTemplate.Variates)
-        {
-            if (memberExpr is FuncLangValue)
-            {
-                classMethods.Add(memberId.IdName);
-            }
-        }
-        foreach (var (memberId, memberExpr) in classTemplate.StaticVariates)
-        {
-            if (memberExpr is FuncLangValue)
-            {
-                classMethods.Add(memberId.IdName);
-            }
-        }
+        CollectClassMethodNames(classTemplate, manager, classMethods, new HashSet<string>(StringComparer.OrdinalIgnoreCase));
 
         // 检查类是否实现了接口的所有方法
         return interfaceMethods.All(m => classMethods.Contains(m));
+    }
+
+    /// <summary>
+    /// 收集接口声明的全部方法名（含父接口）。
+    /// </summary>
+    private static void CollectInterfaceMethodNames(
+        TypeTemplate interfaceTemplate,
+        VariateManager? manager,
+        HashSet<string> methodNames,
+        HashSet<string> visited)
+    {
+        if (!visited.Add(interfaceTemplate.ClassName))
+        {
+            return;
+        }
+
+        foreach (var (memberId, memberExpr) in interfaceTemplate.Variates)
+        {
+            if (memberExpr is FuncLangValue or MethodOverloadList)
+            {
+                methodNames.Add(memberId.IdName);
+            }
+        }
+
+        foreach (var parentInterfaceName in interfaceTemplate.ImplementsNames)
+        {
+            var parentInterface = FindTypeTemplate(parentInterfaceName, manager);
+            if (parentInterface is not null)
+            {
+                CollectInterfaceMethodNames(parentInterface, manager, methodNames, visited);
+            }
+        }
+
+        if (interfaceTemplate.ParentClassName is not null &&
+            FindTypeTemplate(interfaceTemplate.ParentClassName, manager) is { } parent)
+        {
+            CollectInterfaceMethodNames(parent, manager, methodNames, visited);
+        }
+    }
+
+    /// <summary>
+    /// 收集类可调用的全部实例/静态方法名（含父类继承的方法）。
+    /// </summary>
+    private static void CollectClassMethodNames(
+        TypeTemplate classTemplate,
+        VariateManager? manager,
+        HashSet<string> methodNames,
+        HashSet<string> visited)
+    {
+        if (!visited.Add(classTemplate.ClassName))
+        {
+            return;
+        }
+
+        foreach (var (memberId, memberExpr) in classTemplate.Variates)
+        {
+            if (memberExpr is FuncLangValue or MethodOverloadList)
+            {
+                methodNames.Add(memberId.IdName);
+            }
+        }
+
+        foreach (var (memberId, memberExpr) in classTemplate.StaticVariates)
+        {
+            if (memberExpr is FuncLangValue or MethodOverloadList)
+            {
+                methodNames.Add(memberId.IdName);
+            }
+        }
+
+        if (classTemplate.ParentClassName is not null &&
+            FindTypeTemplate(classTemplate.ParentClassName, manager) is { } parent)
+        {
+            CollectClassMethodNames(parent, manager, methodNames, visited);
+        }
     }
 
     /// <summary>
@@ -379,18 +489,16 @@ public static class GenericConstraintValidator
     /// <summary>
     /// 查找类型模板
     /// </summary>
-    private static TypeTemplate? FindTypeTemplate(string typeName, VariateManager manager)
+    private static TypeTemplate? FindTypeTemplate(string typeName, VariateManager? manager)
     {
-        // 首先从全局类型注册表查找
-        var template = TypeTemplate.FindType(typeName);
-        if (template != null)
+        // 优先从变量管理器（当前解释器作用域）查找
+        if (manager is not null && manager.GetAny(new LangId(typeName)) is TypeTemplate scopedTemplate)
         {
-            return template;
+            return scopedTemplate;
         }
 
-        // 从变量管理器查找
-        var value = manager.GetAny(new LangId(typeName));
-        return value as TypeTemplate;
+        // 退回全局类型注册表（解释器/编译器声明阶段登记的类型）
+        return TypeTemplate.FindType(typeName);
     }
 
     /// <summary>
@@ -433,31 +541,6 @@ public static class GenericConstraintValidator
     }
 
     /// <summary>
-    /// 检查类型是否继承自指定基类
-    /// </summary>
-    private static bool IsSubclassOf(TypeTemplate typeTemplate, string baseClassName, VariateManager manager)
-    {
-        var currentType = typeTemplate;
-
-        while (currentType != null)
-        {
-            if (string.Equals(currentType.ClassName, baseClassName, StringComparison.OrdinalIgnoreCase))
-            {
-                return true;
-            }
-
-            if (currentType.ParentClassName == null)
-            {
-                break;
-            }
-
-            currentType = FindTypeTemplate(currentType.ParentClassName, manager);
-        }
-
-        return false;
-    }
-
-    /// <summary>
     /// 获取 .NET 类型
     /// </summary>
     private static Type? GetDotNetType(string typeName)
@@ -484,7 +567,8 @@ public static class GenericConstraintValidator
     public static ConstraintValidationResult ValidateWithDotNetType(
         GenericParameter genericParam,
         Type actualType,
-        Dictionary<string, Type>? typeArgumentMapping)
+        Dictionary<string, Type>? typeArgumentMapping,
+        VariateManager? manager = null)
     {
         if (genericParam.StructuredConstraints is null || genericParam.StructuredConstraints.Count == 0)
         {
@@ -493,7 +577,7 @@ public static class GenericConstraintValidator
 
         foreach (var constraint in genericParam.StructuredConstraints)
         {
-            var result = ValidateSingleConstraintWithDotNetType(constraint, actualType, typeArgumentMapping, genericParam.Name);
+            var result = ValidateSingleConstraintWithDotNetType(constraint, actualType, typeArgumentMapping, manager, genericParam.Name);
             if (!result.IsValid)
             {
                 return result;
@@ -510,6 +594,7 @@ public static class GenericConstraintValidator
         GenericConstraint constraint,
         Type actualType,
         Dictionary<string, Type>? typeArgumentMapping,
+        VariateManager? manager,
         string genericParamName)
     {
         return constraint.Kind switch
@@ -517,8 +602,8 @@ public static class GenericConstraintValidator
             GenericConstraintKind.New => ValidateNewConstraintWithDotNetType(actualType, genericParamName),
             GenericConstraintKind.Class => ValidateClassConstraintWithDotNetType(actualType, genericParamName),
             GenericConstraintKind.Struct => ValidateStructConstraintWithDotNetType(actualType, genericParamName),
-            GenericConstraintKind.TypeName => ValidateTypeNameConstraintWithDotNetType(constraint, actualType, genericParamName),
-            GenericConstraintKind.TypeParameter => ValidateTypeParameterConstraintWithDotNetType(constraint, actualType, typeArgumentMapping, genericParamName),
+            GenericConstraintKind.TypeName => ValidateTypeNameConstraintWithDotNetType(constraint, actualType, manager, genericParamName),
+            GenericConstraintKind.TypeParameter => ValidateTypeParameterConstraintWithDotNetType(constraint, actualType, typeArgumentMapping, manager, genericParamName),
             _ => ConstraintValidationResult.Success()
         };
     }
@@ -570,6 +655,7 @@ public static class GenericConstraintValidator
     private static ConstraintValidationResult ValidateTypeNameConstraintWithDotNetType(
         GenericConstraint constraint,
         Type actualType,
+        VariateManager? manager,
         string genericParamName)
     {
         var constraintTypeName = constraint.TypeName!;
@@ -580,8 +666,15 @@ public static class GenericConstraintValidator
             return ConstraintValidationResult.Success();
         }
 
+        // .NET 类型不匹配时，回退到语言层声明关系（继承链 / implements / 父接口），
+        // 解释器与 IL 模式共用同一套判定，避免用户类被误拒。
+        if (LanguageTypeSatisfies(actualType.Name, constraintTypeName, manager))
+        {
+            return ConstraintValidationResult.Success();
+        }
+
         return ConstraintValidationResult.Failure(
-            $"类型 '{actualType.Name}' 不满足泛型参数 '{genericParamName}' 的约束 '{constraintTypeName}'",
+            $"类型 '{actualType.Name}' 不满足泛型参数 '{genericParamName}' 的约束 '{constraintTypeName}'：类型没有实现接口或继承自该基类",
             constraint);
     }
 
@@ -589,6 +682,7 @@ public static class GenericConstraintValidator
         GenericConstraint constraint,
         Type actualType,
         Dictionary<string, Type>? typeArgumentMapping,
+        VariateManager? manager,
         string genericParamName)
     {
         var constraintTypeParamName = constraint.TypeName!;
@@ -601,6 +695,12 @@ public static class GenericConstraintValidator
         }
 
         if (constraintActualType.IsAssignableFrom(actualType))
+        {
+            return ConstraintValidationResult.Success();
+        }
+
+        // 支持语言层继承链/接口约束（例如 where T: U，U 解析到语言基类）
+        if (LanguageTypeSatisfies(actualType.Name, constraintActualType.Name, manager))
         {
             return ConstraintValidationResult.Success();
         }

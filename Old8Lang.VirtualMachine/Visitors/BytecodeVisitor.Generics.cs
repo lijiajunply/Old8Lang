@@ -14,6 +14,48 @@ namespace Old8Lang.AST.Visitor;
 public partial class BytecodeVisitor
 {
     /// <summary>
+    /// 为泛型类按类名登记一个只含静态成员的「外壳」类。
+    /// </summary>
+    /// <remarks>
+    /// 泛型类的静态成员属于未特化的类本身（解释器按同一 TypeTemplate 共享存储）。
+    /// 字节码模式此前只为特化类生成元数据，未特化类名在运行期没有全局值，
+    /// <c>Holder.count</c> / <c>Holder.bump()</c> 会报 NAME_ERROR。
+    /// 外壳类让类名和普通类一样解析为 ClassMetadata；特化类随后共享外壳的静态值字典。
+    /// 静态初值必须是编译期常量，与普通类的静态字段一致；否则这里会和普通类一样直接报错，
+    /// 而不是留下一个查不到字段的空壳让调用方收到误导性的 NAME_ERROR。
+    /// </remarks>
+    private void DeclareGenericStaticShell(TypeTemplate typeTemplate)
+    {
+        var className = typeTemplate.ClassName;
+        if (_compiler.GetClassMetadata(className) != null)
+        {
+            return;
+        }
+
+        var staticFields = new List<(string fieldName, string fieldType, LangExpression initialValue, AccessModifier accessModifier)>();
+        var methods = new List<(string methodName, FuncLangValue funcValue, bool isStatic, AccessModifier accessModifier)>();
+        foreach (var (memberId, memberExpr) in typeTemplate.StaticVariates)
+        {
+            if (memberExpr is FuncLangValue funcValue)
+            {
+                methods.Add((memberId.IdName, funcValue, true, GetAccessModifier(memberId.Modifiers)));
+            }
+            else if (memberExpr is not TypeTemplate)
+            {
+                staticFields.Add((memberId.IdName, memberId.AssumptionType ?? "", memberExpr,
+                    GetAccessModifier(memberId.Modifiers)));
+            }
+        }
+
+        if (staticFields.Count == 0 && methods.Count == 0)
+        {
+            return;
+        }
+
+        // 静态初值不支持时由 DeclareClass 直接抛出，与普通类静态字段的行为保持一致。
+        _compiler.DeclareClass(className, [], staticFields, methods, null);
+    }
+    /// <summary>
     /// 生成泛型类的特化版本
     /// </summary>
     private void GenerateSpecializedClass(TypeTemplate typeTemplate, List<string> typeArguments, string specializedClassName)
@@ -84,8 +126,19 @@ public partial class BytecodeVisitor
                 }
             }
 
-            // 注册特化类
+            // 注册特化类。静态字段的元数据与初值由未特化类名的外壳承载（见 DeclareGenericStaticShell），
+            // 特化类只共享外壳的静态值字典，避免每个特化重复声明同名字段。
             _compiler.DeclareClass(specializedClassName, fields, [], methods, null);
+
+            // 让特化类与未特化类名的外壳共用同一份静态值存储，
+            // 于是 Holder<int>.count、this.count、Holder.count 与另一个特化读写的是同一处。
+            var shellMetadata = _compiler.GetClassMetadata(typeTemplate.ClassName);
+            var specializedMetadata = _compiler.GetClassMetadata(specializedClassName);
+            if (shellMetadata is not null && specializedMetadata is not null &&
+                !ReferenceEquals(shellMetadata, specializedMetadata))
+            {
+                specializedMetadata.StaticFieldValues = shellMetadata.StaticFieldValues;
+            }
         }
         finally
         {
@@ -243,8 +296,7 @@ public partial class BytecodeVisitor
                     // 接口约束：检查类是否实现了接口的所有方法（鸭子类型）
                     ValidateInterfaceConstraint(constraintTypeName, resolvedTypeName, genericParamName, node);
                 }
-                // 简单的类型名称匹配检查
-                else if (!string.Equals(resolvedTypeName, constraintTypeName, StringComparison.OrdinalIgnoreCase))
+                else if (IsComparableConstraintName(constraintTypeName))
                 {
                     // 检查是否是可兼容的类型（例如 int 和 Int32）
                     var normalizedActual = NormalizeTypeName(resolvedTypeName);
@@ -257,6 +309,11 @@ public partial class BytecodeVisitor
                             $"类型 '{resolvedTypeName}' 不满足泛型参数 '{genericParamName}' 的类型约束 '{constraintTypeName}'");
                     }
                 }
+                else if (!IsLanguageTypeAssignable(resolvedTypeName, constraintTypeName))
+                {
+                    throw new ArgumentException(
+                        $"类型 '{resolvedTypeName}' 不满足泛型参数 '{genericParamName}' 的约束 '{constraintTypeName}'：类型没有实现接口或继承自该基类");
+                }
                 break;
 
             case GenericConstraintKind.TypeParameter:
@@ -264,11 +321,23 @@ public partial class BytecodeVisitor
                 var constraintTypeParamName = constraint.TypeName!;
                 if (typeMapping.TryGetValue(constraintTypeParamName, out var constraintActualTypeName))
                 {
-                    // 简单检查：类型名称是否相同
-                    // 更复杂的兼容性检查需要在运行时进行
-                    if (!string.Equals(resolvedTypeName, constraintActualTypeName, StringComparison.OrdinalIgnoreCase))
+                    // 继续解析嵌套的类型参数映射，得到具体类型名（带环检测，避免映射成环时死循环）
+                    var resolvedConstraintName = constraintActualTypeName;
+                    var seenConstraintNames = new HashSet<string>(StringComparer.Ordinal) { resolvedConstraintName };
+                    while (typeMapping.TryGetValue(resolvedConstraintName, out var mappedConstraint) &&
+                           !string.Equals(mappedConstraint, resolvedConstraintName, StringComparison.Ordinal) &&
+                           seenConstraintNames.Add(mappedConstraint))
                     {
-                        // 这里只是警告，实际兼容性检查在运行时进行
+                        resolvedConstraintName = mappedConstraint;
+                    }
+
+                    // 只有两侧都解析到具体类型时才判定，未解析的类型参数保持保守跳过
+                    if (!IsLanguageTypeAssignable(resolvedTypeName, resolvedConstraintName) &&
+                        IsResolvableLanguageType(resolvedTypeName) &&
+                        IsResolvableLanguageType(resolvedConstraintName))
+                    {
+                        throw new ArgumentException(
+                            $"类型 '{resolvedTypeName}' 不满足泛型参数 '{genericParamName}' 的类型参数约束 '{constraintTypeParamName}'");
                     }
                 }
                 break;
@@ -285,6 +354,41 @@ public partial class BytecodeVisitor
             "int32" or "boolean" or "single" or "float" or "long" or "int64" or
             "short" or "int16" or "byte" or "sbyte" or "uint" or "uint32" or
             "ulong" or "uint64" or "ushort" or "uint16" or "decimal";
+    }
+
+    /// <summary>
+    /// 判断约束名称是否是语言层的 comparable 伪约束（不是用户声明的类型）。
+    /// </summary>
+    private static bool IsComparableConstraintName(string typeName)
+    {
+        return typeName.Equals("comparable", StringComparison.OrdinalIgnoreCase) ||
+               typeName.Equals("icomparable", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// 判断类型是否支持比较（comparable 约束的实际判定，涵盖语言层内建可比较类型）。
+    /// </summary>
+    private static bool IsComparableTypeName(string typeName)
+    {
+        return NormalizeStaticTypeName(typeName) is
+            "int" or "long" or "short" or "byte" or "uint" or "ulong" or "ushort" or
+            "double" or "float" or "decimal" or "char" or "string" or "bool";
+    }
+
+    private static string NormalizeStaticTypeName(string typeName)
+    {
+        return typeName.ToLowerInvariant() switch
+        {
+            "int32" => "int",
+            "int64" => "long",
+            "int16" => "short",
+            "uint32" => "uint",
+            "uint64" => "ulong",
+            "uint16" => "ushort",
+            "single" => "float",
+            "boolean" => "bool",
+            var other => other
+        };
     }
 
     /// <summary>
@@ -330,6 +434,88 @@ public partial class BytecodeVisitor
     }
 
     /// <summary>
+    /// 按语言的类型声明关系判断实际类型是否可赋值给约束类型：
+    /// 同名/别名、显式 implements、接口父接口闭包、父类链（父类实现的接口同样生效）。
+    /// </summary>
+    private bool IsLanguageTypeAssignable(string actualTypeName, string constraintTypeName)
+    {
+        if (string.Equals(actualTypeName, constraintTypeName, StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        if (string.Equals(NormalizeStaticTypeName(actualTypeName), NormalizeStaticTypeName(constraintTypeName),
+                StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        return IsLanguageTypeAssignableCore(actualTypeName, constraintTypeName,
+            new HashSet<string>(StringComparer.OrdinalIgnoreCase));
+    }
+
+    private bool IsLanguageTypeAssignableCore(string actualTypeName, string constraintTypeName, HashSet<string> visited)
+    {
+        if (!visited.Add(actualTypeName))
+        {
+            return false;
+        }
+
+        // 实际类型本身是接口时，允许经由父接口链满足约束
+        if (InterfaceReaches(actualTypeName, constraintTypeName, new HashSet<string>(StringComparer.OrdinalIgnoreCase)))
+        {
+            return true;
+        }
+
+        var classMetadata = _compiler.GetClassMetadata(actualTypeName);
+        if (classMetadata == null)
+        {
+            return false;
+        }
+
+        foreach (var interfaceName in classMetadata.InterfaceNames.Concat(classMetadata.ImplementsInterfaces))
+        {
+            if (InterfaceReaches(interfaceName, constraintTypeName, new HashSet<string>(StringComparer.OrdinalIgnoreCase)))
+            {
+                return true;
+            }
+        }
+
+        if (string.Equals(classMetadata.BaseClassName, constraintTypeName, StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        return classMetadata.BaseClassName is not null &&
+               IsLanguageTypeAssignableCore(classMetadata.BaseClassName, constraintTypeName, visited);
+    }
+
+    /// <summary>
+    /// 判断接口（含父接口闭包）是否到达目标类型名。
+    /// </summary>
+    private bool InterfaceReaches(string interfaceName, string targetName, HashSet<string> visited)
+    {
+        if (!visited.Add(interfaceName))
+        {
+            return false;
+        }
+
+        if (string.Equals(interfaceName, targetName, StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        var interfaceMetadata = _compiler.GetInterfaceMetadata(interfaceName);
+        if (interfaceMetadata == null)
+        {
+            return false;
+        }
+
+        return interfaceMetadata.ParentInterfaces.Any(parent =>
+            InterfaceReaches(parent, targetName, visited));
+    }
+
+    /// <summary>
     /// 验证接口约束（鸭子类型检查）
     /// 检查类是否实现了接口的所有方法
     /// </summary>
@@ -348,21 +534,22 @@ public partial class BytecodeVisitor
         var classMetadata = _compiler.GetClassMetadata(actualTypeName);
         if (classMetadata == null)
         {
+            // 内建类型不可能实现用户声明的接口，直接判定不满足；
+            // 未知类型（模块/尚未解析的类型）保持保守跳过。
+            if (IsKnownNonClassTypeName(actualTypeName))
+            {
+                throw new ArgumentException(
+                    $"类型 '{actualTypeName}' 不满足泛型参数 '{genericParamName}' 的约束 '{interfaceName}'：类型没有实现接口或继承自该基类");
+            }
+
             // 类不存在，无法验证
             // 可能是基本类型或尚未定义的类型，跳过验证
             return;
         }
 
-        // 收集类的所有方法名
+        // 收集类的所有可调用方法名（含父类继承的方法，与运行期方法查找一致）
         var classMethods = new HashSet<string>();
-        foreach (var method in classMetadata.Methods)
-        {
-            classMethods.Add(method.Name);
-        }
-        foreach (var method in classMetadata.StaticMethods)
-        {
-            classMethods.Add(method.Name);
-        }
+        CollectClassMethodNames(actualTypeName, classMethods, new HashSet<string>(StringComparer.Ordinal));
 
         // 检查类是否实现了接口的所有方法
         var missingMethods = requiredMethods.Where(m => !classMethods.Contains(m)).ToList();
@@ -372,6 +559,63 @@ public partial class BytecodeVisitor
                 $"类型 '{actualTypeName}' 不满足泛型参数 '{genericParamName}' 的接口约束 '{interfaceName}'：" +
                 $"缺少方法 {string.Join(", ", missingMethods)}");
         }
+    }
+
+    /// <summary>
+    /// 收集类可调用的全部方法名（含父类继承的方法）。
+    /// </summary>
+    private void CollectClassMethodNames(string className, HashSet<string> methodNames, HashSet<string> visited)
+    {
+        if (!visited.Add(className))
+        {
+            return;
+        }
+
+        var metadata = _compiler.GetClassMetadata(className);
+        if (metadata == null)
+        {
+            return;
+        }
+
+        foreach (var method in metadata.Methods)
+        {
+            methodNames.Add(method.Name);
+        }
+
+        foreach (var method in metadata.StaticMethods)
+        {
+            methodNames.Add(method.Name);
+        }
+
+        if (metadata.BaseClassName is not null)
+        {
+            CollectClassMethodNames(metadata.BaseClassName, methodNames, visited);
+        }
+    }
+
+    /// <summary>
+    /// 判断类型名是否已解析到具体类型（内建类型、已声明的类或接口）。
+    /// </summary>
+    private bool IsResolvableLanguageType(string typeName)
+    {
+        return IsValueType(typeName) ||
+               NormalizeStaticTypeName(typeName) is "string" or "object" or "any" ||
+               _compiler.GetClassMetadata(typeName) != null ||
+               _compiler.GetInterfaceMetadata(typeName) != null;
+    }
+
+    /// <summary>
+    /// 判断类型名是否是已知的内建非类类型（不可能实现用户声明的接口）。
+    /// </summary>
+    private bool IsKnownNonClassTypeName(string typeName)
+    {
+        if (IsValueType(typeName))
+        {
+            return true;
+        }
+
+        return NormalizeStaticTypeName(typeName) is
+            "string" or "object" or "list" or "dict" or "dictionary" or "tuple" or "array" or "function" or "any" or "null";
     }
 
     /// <summary>
@@ -640,6 +884,11 @@ public partial class BytecodeVisitor
 
     private string? GetCallReturnTypeName(string functionName, IReadOnlyList<LangExpression>? arguments)
     {
+        // 构造函数调用 Class(...) 的静态类型就是类名本身。
+        // 这里先于函数表查询，与调用生成时「类构造优先」的判定保持一致。
+        if (_compiler.GetClassMetadata(functionName) is { } classMetadata)
+            return classMetadata.Name;
+
         var returnType = _compiler.GetFunctionReturnType(functionName);
         if (!string.IsNullOrEmpty(returnType))
             return ResolveSimpleTypeName(ReplaceTypeParameters(returnType, _compiler.CurrentTypeParameterMapping));

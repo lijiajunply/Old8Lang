@@ -475,7 +475,7 @@ public class ExtensionMethodWrapper(
 
             var validation = useLangValidator
                 ? GenericConstraintValidator.Validate(parameter, typeInfoMapping[parameter.Name], typeInfoMapping, manager)
-                : GenericConstraintValidator.ValidateWithDotNetType(parameter, dotNetMapping[parameter.Name], dotNetMapping);
+                : GenericConstraintValidator.ValidateWithDotNetType(parameter, dotNetMapping[parameter.Name], dotNetMapping, manager);
 
             if (!validation.IsValid)
             {

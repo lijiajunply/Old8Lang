@@ -240,6 +240,7 @@ public partial class VirtualMachine
 
             // === Defer 支持 ===
             case OpCode.Defer:
+            case OpCode.DeferClosure:
             case OpCode.ExecuteDefers:
             case OpCode.LoadExtern:
             case OpCode.CallExtern:

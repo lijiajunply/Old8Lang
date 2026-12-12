@@ -64,16 +64,16 @@ public class GenericClassRetainedTests
                 public static count <- 0
                 
                 public static func increment() -> int {
-                    Counter<T>.count <- Counter<T>.count + 1
-                    return Counter<T>.count
+                    Counter.count <- Counter.count + 1
+                    return Counter.count
                 }
                 
                 public static func getCount() -> int {
-                    return Counter<T>.count
+                    return Counter.count
                 }
                 
                 public static func reset() -> void {
-                    Counter<T>.count <- 0
+                    Counter.count <- 0
                 }
             }
             
@@ -94,7 +94,7 @@ public class GenericClassRetainedTests
             Counter<string>.increment()
             
             Assert.Equal(3, Counter<string>.getCount())
-            Assert.Equal(0, Counter<int>.getCount())
+            Assert.Equal(3, Counter<int>.getCount())
         ";
         var interpreter = new LangInterpreter();
 

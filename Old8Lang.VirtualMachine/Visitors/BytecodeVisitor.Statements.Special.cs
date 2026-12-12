@@ -217,34 +217,16 @@ public partial class BytecodeVisitor
     public Instruction? VisitDeferStatement(DeferStatement node)
     {
         MarkPosition(node);
-        // Defer 语句（延迟执行）
-        // 实现策略：
-        // 1. 跳过 defer 块的代码（不立即执行）
-        // 2. 将 defer 块的起始位置记录到 CallFrame 的 DeferStack
-        // 3. 在函数返回时，虚拟机会按 LIFO 顺序执行所有 defer 块
-
-        // 跳过 defer 块（使用 Jump 指令）
-        int jumpOverDeferIndex = GetCurrentPosition();
-        Emit(OpCode.Jump, -1); // 跳转目标稍后修补
-
-        // 记录 defer 块的起始位置
-        int deferStartPos = GetCurrentPosition();
-
-        // 生成 defer 块的代码
-        node.Statement.Accept(this);
-
-        // defer 块结束后返回（不是函数返回，而是从 defer 块返回）
-        Emit(OpCode.ReturnVoid);
-
-        // 记录 defer 块的结束位置
-        int deferEndPos = GetCurrentPosition();
-
-        // 修补跳转指令，跳过 defer 块
-        PatchJump(jumpOverDeferIndex, deferEndPos);
-
-        // 发出 Defer 指令，将 defer 块的起始位置压入 DeferStack
-        Emit(OpCode.Defer, deferStartPos);
-
+        // defer 体编译为零参数闭包，注册时压入帧内动作栈：
+        // 循环内每次迭代都重新构造闭包（捕获当轮的变量单元），因此互不覆盖；
+        // 函数出口由 ExecuteDefers 在独立调用帧中逐个执行，defer 体内出现
+        // return/throw 也不会误触外层 using 的 finally。
+        var deferName = $"<defer_{Guid.NewGuid():N}>";
+        var body = node.Statement as BlockStatement ?? new BlockStatement([node.Statement]);
+        var capturedVars = AnalyzeClosureCaptures(body, []);
+        _compiler.CompileFunction(deferName, [], [], [], body, -1, capturedVars, "", null);
+        EmitClosureOrFunction(_compiler.GetFunctionIndex(deferName), capturedVars);
+        Emit(OpCode.DeferClosure);
         return null;
     }
 

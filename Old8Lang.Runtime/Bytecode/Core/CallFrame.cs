@@ -36,9 +36,32 @@ public class CallFrame
     internal ProfileSample? ProfileSample { get; set; }
 
     private Stack<int>? _deferStack;
+    private Stack<object>? _deferredActions;
 
     /// <summary>Defer栈 - 存储延迟执行的指令位置(LIFO顺序)，按需分配</summary>
     public Stack<int> DeferStack => _deferStack ??= new Stack<int>();
+
+    /// <summary>
+    /// 注册一个运行期延迟动作（闭包值）。
+    /// </summary>
+    /// <remarks>
+    /// 新编译的字节码把 defer 体编译成零参闭包：循环内每轮注册一次、执行时读到变量当时的值，
+    /// 执行发生在函数出口的独立调用帧里（不会触发本帧受保护区域的 finally）。
+    /// </remarks>
+    public void PushDeferredAction(object action) => (_deferredActions ??= new Stack<object>()).Push(action);
+
+    /// <summary>按 LIFO 弹出一个运行期延迟动作。</summary>
+    public bool TryPopDeferredAction(out object action)
+    {
+        if (_deferredActions is { Count: > 0 })
+        {
+            action = _deferredActions.Pop();
+            return true;
+        }
+
+        action = null!;
+        return false;
+    }
 
     /// <summary>生成器ID（如果此帧是生成器函数的执行帧）</summary>
     public int? GeneratorId { get; set; }
@@ -101,6 +124,7 @@ public class CallFrame
         Caller = null;
         Arguments = null;
         _deferStack?.Clear();   // 清空但保留 Stack 实例，下次继续复用
+        _deferredActions?.Clear();
         GeneratorId = null;
         AsyncGeneratorId = null;
         ClosureEnvironment = null;
@@ -136,8 +160,9 @@ public class CallFrame
     /// </summary>
     internal HashSet<int>? InlineExecutedFinallyStarts { get; set; }
 
-    /// <summary>是否存在待执行的 defer 指令</summary>
-    public bool HasDeferredInstructions => _deferStack is { Count: > 0 };
+    /// <summary>是否存在待执行的 defer（运行期动作或旧式内联指令）</summary>
+    public bool HasDeferredInstructions =>
+        _deferStack is { Count: > 0 } || _deferredActions is { Count: > 0 };
 
     /// <summary>尝试弹出一个 defer 入口</summary>
     public bool TryPopDefer(out int deferStartPosition)

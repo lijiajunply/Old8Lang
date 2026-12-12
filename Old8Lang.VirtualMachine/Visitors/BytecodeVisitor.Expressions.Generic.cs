@@ -25,6 +25,14 @@ public partial class BytecodeVisitor
         // 判断是泛型类还是泛型函数
         if (_compiler.IsGenericClass(name))
         {
+            if (!node.IsFunctionCall)
+            {
+                // 不带调用括号的类型引用（Holder<int>.count / Holder<int>.bump()）
+                // 只是静态成员入口：静态成员属于未特化类本身，按类名加载外壳元数据，不创建实例。
+                Emit(OpCode.LoadGlobal, name);
+                return null;
+            }
+
             // 处理泛型类实例化
             HandleGenericClassInstantiation(node, name);
         }

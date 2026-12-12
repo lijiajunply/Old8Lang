@@ -5,6 +5,7 @@ using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Compiler.CodeGeneration;
+using Old8Lang.Execution;
 using Old8Lang.Interpreter;
 using Old8Lang.AST.Visitor;
 
@@ -654,6 +655,15 @@ public static partial class ClassInitRuntimeExtensions
         // catch 块里被赋值的变量需要 object 槽位承载异常值。
         methodLocal.CatchAssignedVariables.UnionWith(CatchAssignmentScanner.Collect(funcValue.BlockStatement));
 
+        // 方法体内出现 defer 时，按函数出口语义包一层 try/finally：
+        // 正常返回与异常展开都执行延迟动作栈（LIFO），return 改用 Leave 跳到出口。
+        var hasDefer = DeferStatementScanner.ContainsDefer(funcValue.BlockStatement);
+        if (hasDefer)
+        {
+            methodLocal.ReturnLabel = methodIl.DefineLabel();
+            methodIl.BeginExceptionBlock();
+        }
+
         // 生成方法体的IL代码
         funcValue.BlockStatement.Accept(RuntimeVisitors.CreateCompiler(methodIl, methodLocal));
 
@@ -661,8 +671,33 @@ public static partial class ClassInitRuntimeExtensions
             ? funcValue.BlockStatement[^1]
             : null;
 
-        if (lastStatement is not ReturnStatement)
+        if (!hasDefer)
         {
+            if (lastStatement is not ReturnStatement)
+            {
+                methodIl.Emit(OpCodes.Ret);
+            }
+        }
+        else
+        {
+            if (lastStatement is not ReturnStatement && methodLocal.ReturnValueLocal is not null)
+            {
+                EmitDefaultIlValue(methodIl, methodLocal.ReturnValueLocal.LocalType);
+                methodIl.Emit(OpCodes.Stloc, methodLocal.ReturnValueLocal);
+            }
+
+            methodIl.BeginFinallyBlock();
+            methodLocal.IsInFinallyBlock = true;
+            methodLocal.GenerateDeferIL(methodIl);
+            methodLocal.IsInFinallyBlock = false;
+            methodIl.EndExceptionBlock();
+
+            methodIl.MarkLabel(methodLocal.ReturnLabel!.Value);
+            if (methodLocal.ReturnValueLocal is not null)
+            {
+                methodIl.Emit(OpCodes.Ldloc, methodLocal.ReturnValueLocal);
+            }
+
             methodIl.Emit(OpCodes.Ret);
         }
 
@@ -676,6 +711,34 @@ public static partial class ClassInitRuntimeExtensions
             local.CurrentInitMethodBuilder = methodBuilder;
             DefineInitializerOverloads(typeBuilder, methodBuilder, parameterTypes, returnType,
                 attributes, funcValue, methodLocal);
+        }
+    }
+
+    /// <summary>为「方法体走到末尾且声明了返回值」的情形压入默认值。</summary>
+    private static void EmitDefaultIlValue(ILGenerator il, Type type)
+    {
+        if (type == typeof(int) || type == typeof(bool) || type == typeof(char))
+        {
+            il.Emit(OpCodes.Ldc_I4_0);
+        }
+        else if (type == typeof(long))
+        {
+            il.Emit(OpCodes.Ldc_I8, 0L);
+        }
+        else if (type == typeof(double))
+        {
+            il.Emit(OpCodes.Ldc_R8, 0.0);
+        }
+        else if (type.IsValueType)
+        {
+            var tmp = il.DeclareLocal(type);
+            il.Emit(OpCodes.Ldloca, tmp);
+            il.Emit(OpCodes.Initobj, type);
+            il.Emit(OpCodes.Ldloc, tmp);
+        }
+        else
+        {
+            il.Emit(OpCodes.Ldnull);
         }
     }
 

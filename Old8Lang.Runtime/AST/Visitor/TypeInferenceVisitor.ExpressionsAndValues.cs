@@ -573,6 +573,18 @@ public partial class TypeInferenceVisitor
                     return field.FieldType;
                 }
 
+                // 泛型类的静态字段由未特化类名的外壳类型承载（特化类型不各存一份），
+                // Holder<int>.count 的类型要按外壳字段推断，否则参与运算时会被当成 object。
+                if (TryResolveGenericStaticShellType(node.Left, local) is { } staticShell)
+                {
+                    var shellField = staticShell.GetField(rightId.IdName,
+                        BindingFlags.Public | BindingFlags.Static | BindingFlags.FlattenHierarchy);
+                    if (shellField is { IsStatic: true })
+                    {
+                        return shellField.FieldType;
+                    }
+                }
+
                 // 尝试获取属性类型
                 var property = leftType.GetProperty(rightId.IdName);
                 if (property is not null)
@@ -591,6 +603,21 @@ public partial class TypeInferenceVisitor
             if (instance.Id.IdName == "ToStr" && instance.Ids.Count == 0)
             {
                 return typeof(string);
+            }
+
+            // 泛型类的静态方法经未特化类名的外壳类型调用（Holder<int>.bump()），
+            // 返回类型按外壳上的同名方法推断，避免调用结果被当成 object。
+            if (node.Left is GenericInstanceExpression { IsFunctionCall: false } &&
+                TryResolveGenericStaticShellType(node.Left, local) is { } staticShellForMethod)
+            {
+                var shellStaticMethod = staticShellForMethod
+                    .GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.FlattenHierarchy)
+                    .FirstOrDefault(candidate => candidate.Name == instance.Id.IdName &&
+                                                 candidate.GetParameters().Length == instance.Ids.Count);
+                if (shellStaticMethod is not null)
+                {
+                    return shellStaticMethod.ReturnType;
+                }
             }
 
             if (instance.Id.IdName == "Sqrt" && instance.Ids.Count == 0 &&
@@ -854,6 +881,27 @@ public partial class TypeInferenceVisitor
         return leftType == typeof(object) ? rightType : leftType;
     
     
+    }
+
+    /// <summary>
+    /// 解析 <c>GenericClass&lt;T&gt;</c> 这类类型引用对应的「静态外壳」类型。
+    /// </summary>
+    /// <remarks>
+    /// 泛型类的静态成员属于未特化的类本身：IL 声明泛型类时会生成只含静态成员的同名类型，
+    /// 特化类型不各存一份。因此对 <c>Holder&lt;int&gt;.count</c> 一类访问，
+    /// 类型推断要回到外壳类型上查字段/方法，而不是特化类型。
+    /// </remarks>
+    private static Type? TryResolveGenericStaticShellType(LangExpression? expression, LocalManager local)
+    {
+        if (expression is GenericInstanceExpression { IsFunctionCall: false } generic &&
+            generic.BaseExpression is LangId baseId &&
+            local.GenericClasses.ContainsKey(baseId.IdName) &&
+            local.ClassVar.TryGetValue(baseId.IdName, out var shell))
+        {
+            return shell;
+        }
+
+        return null;
     }
 
     public Type VisitSuperExpression(SuperExpression node)

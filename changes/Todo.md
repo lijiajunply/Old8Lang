@@ -374,10 +374,16 @@ EOF
   - **待办**：裁决缺失实现应在解析/编译/运行哪个阶段报什么码，并统一三端；当前不纳入负例。
   - **处置（2026-12-13 批次 17）**：仅声明无方法体的接口方法标记 `IsDeclarationOnly`，不加进类型成员表；调用缺失实现三模式统一 `METHOD_NOT_FOUND_ERROR`（解释器/VM 运行期，IL 编译期），实例化仍允许。探针 `iface_missing`/`iface_default` 见 test.md §8.40。
 
-- [ ] **泛型类静态成员在 IL 与 VM 不可用**
+- [x] **泛型类静态成员在 IL 与 VM 不可用**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P2 `SYN-OOP-005` 探针（`class Holder<T> { public static count:int <- 0; ... Holder.count <- Holder.count + 1 }`）。
   - **现象**：解释器输出 `null,x,7,3`；IL 编译报「所有函数必须显式声明返回类型」（`init` 已标注 `-> void`，信息误导）；VM 报 `NAME_ERROR 名称 'Holder' 未定义`。`Docs/MODE_SUPPORT.md` §7 声称泛型类支持静态成员。
   - **待办**：补齐 IL/VM 泛型类静态成员访问；`SYN-OOP-005-N1` 暂覆盖显式/推断实例化与可空泛型字段。
+  - **处置（2026-12-13 批次 18）**：IL 为非泛型静态壳类型并登记 `LocalManager.ClassVar`，`DotOperatorILHelper` 解析 `Holder.count`/`Holder.bump()`；VM 在 `BytecodeVisitor` 补泛型类静态成员解析。无静态成员的泛型类不生成外壳（避免抢占类名解析）。探针 `/tmp/b18/generic_static.old8` 三模式 `count=2`，特化间共享。见 batch18.md、test.md §8.41。注意泛型类静态成员在特化间是**共享**的（`Counter<int>` 与 `Counter<string>` 同一计数，三模式 1/2/2/0/3/3）。
+
+- [ ] **解释器不支持在泛型类体内用 `Counter<T>.count` 形式访问静态成员**
+  - **来源**：批次 18 复跑 `GenericClassRetainedTests.GenericClassWithStaticMembers_CompilesAndExecutesCorrectly` 时发现（与本次静态壳改动相关，按硬规则 6 记录）。
+  - **现象**：静态方法体内写 `Counter<T>.count <- Counter<T>.count + 1`，`-il`/`-vm` 正常且特化间共享；`-f` 抛 `INVALID_OPERATION_ERROR`「未知的类型: T」。改写为 `Counter.count` 后三模式一致。
+  - **待办**：解释器解析 `名称<T>.静态成员` 形式（按类原名回退到共享静态字段）。
 
 - [x] **泛型类显式类型参数与构造实参不匹配时 IL 报无错误码的验证失败**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P2 `SYN-OOP-005` 负例探针（`Box<int>("nope")`）。
@@ -965,10 +971,11 @@ EOF
   - **待办**：VM 织入 mixin 时递归展开父 mixin 方法集。
   - **处置（2026-12-12 批次 11）**：与上条同源，父 mixin 记入元数据后运行期回退可查到父方法；`SYN-OOP-004` 的 VM 分层期望已可统一（门禁复验）。
 
-- [ ] **IL/VM 不支持泛型类静态成员访问**
+- [x] **IL/VM 不支持泛型类静态成员访问**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-OOP 类与面向对象语法族探针。
   - **现象**：`class G<T> { static count:int <- 0 }` 后读写 `G.count`：解释器正常（特化共享计数=2），IL/VM 报 NAME_ERROR「变量 'G' 未声明」。对应 `SYN-OOP-005:static_member` 维度以 IL/VM 分层期望记录差异。
   - **待办**：IL/VM 解析泛型类名下的静态成员访问。
+  - **处置（2026-12-13 批次 18）**：与 §P2 `SYN-OOP-005` 同源，一并修复；`SYN-OOP-005:static_member` 的 IL/VM 分层期望可移除。见 test.md §8.41。
 
 - [x] **VM 多级继承链上 super 方法调用栈溢出**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-OOP 类与面向对象语法族探针。
@@ -982,10 +989,11 @@ EOF
   - **待办**：实现类缺失接口方法时给出语言级错误（或明确允许并写入语法文档）。
   - **处置（2026-12-13 批次 17）**：契约定为「实例化允许、调用缺失实现报错」：仅声明方法不进成员表，调用时三模式统一 `METHOD_NOT_FOUND_ERROR`。`SYN-OOP-003:missing_implementation_negative` 可改为调用负例。见 test.md §8.40。
 
-- [ ] **泛型类约束失败抛宿主异常**
+- [x] **泛型类约束失败抛宿主异常**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-OOP 类与面向对象语法族探针。
   - **现象**：`class NeedsRef<T> where T: class` 后 `NeedsRef<int>(5)`：三模式均抛宿主 ArgumentException（类型 'int' 不满足 class 约束），无语言级错误码；与 SYN-FN 泛型函数约束失败同源。对应 `SYN-OOP-005:constraint_failure_negative` 维度排除。
   - **待办**：同「VM 静默忽略多余位置实参；泛型约束失败与 T() 构造三模式分歧」条目，统一约束失败为语言级错误。
+  - **处置（2026-12-13 批次 18 复测）**：探针 `/tmp/b18/constraint_class.old8` 三模式均为语言级 `TYPE_ERROR`「类型 'int' 不满足泛型参数 'T' 的 class 约束…」；解释器运行期（可被语言 catch 捕获），IL/VM 编译期。无需代码改动，本项已被前批收口。
 
 - [x] **Match 无匹配分支的三模式错误形态不一致**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-PAT 模式与查询语法族探针。
@@ -1308,41 +1316,47 @@ EOF
   - **待办**：为 `void` 结果参与比较时生成合法 IL（或统一按 `null` 处理）。
   - **处置**：IL 调用点统一压入 `VoidLangValue.Instance`，void 函数裸 `return` 前补 `Pop`，推断侧把 void 调用映射为 `VoidLangValue`；三模式输出 `void=true`。回归 `E2ExecutionIntegrityRegressionsTests.T194_*`，见 test.md §8.7。
 
-- [ ] **IL 递归泛型特化把 `[DEBUG] Reusing existing specialization` 打到 stdout**
+- [x] **IL 递归泛型特化把 `[DEBUG] Reusing existing specialization` 打到 stdout**
   - **来源**：批次 8 去重迁移的递归泛型用例（`GenericFunction_RecursiveImplicitCalls_WorksAcrossAllThreeModes`）。
   - **现象**：`-il` 执行递归泛型特化时输出 `[DEBUG] Reusing existing specialization`，污染与 `-f`/`-vm` 共享的 stdout 契约。
   - **影响**：该形态不迁共享 stdout 的 Conformance；IL 专有调试输出保留在 `CrossModeDefectsRetainedTests`。
   - **待办**：移除或改为仅在 `-d`/debug 日志级别输出。
+  - **处置（2026-12-13 批次 18）**：`GenericMethodSpecializer` 中的调试 `PrintLine` 已删除；`/tmp/b18/comparable2.old8` 三模式输出 `1 / -1 / -1`，无 DEBUG 行。见 test.md §8.41。
 
-- [ ] **用户类 `dispose()` 在 IL 模式从不执行**
+- [x] **用户类 `dispose()` 在 IL 模式从不执行**
   - **来源**：批次 9 去重探针（`UsingStatement_DisposeModifiesFields_FieldsUpdatedCorrectly`）。
   - **现象**：`using handle <- FileHandle(...)` 结束后 `handle.isOpen` 在 `-f`/`-vm` 为 `false`，`-il` 仍为 `true`（从未调用用户类 `dispose`）。
   - **影响**：该形态保留在 `UsingStatementRetainedTests`，不迁 Conformance。
   - **待办**：让 IL 的 using 释放流程调用用户类 `dispose`，三端统一。
+  - **处置（2026-12-13 批次 18）**：IL using 释放经 `UsingStatementRuntimeExtensions`/`LifecycleRuntime` 调用用户 `dispose`/`Dispose` 一次；探针 `/tmp/b18/dispose_using.old8` 三模式块后 `open=false`，`using_defer` 只调用一次。见 test.md §8.41。
 
-- [ ] **循环内 `defer` 在 IL 丢失，VM 按迭代执行**
+- [x] **循环内 `defer` 在 IL 丢失，VM 按迭代执行**
   - **来源**：批次 9 去重探针（`DeferStatement_InLoop_RegistersMultipleTimes`）。
   - **现象**：`for i <- 0, i < 3, i++ { defer count <- count + 1 }` 在 `-f` 结束得 `3`；`-il` 不执行循环内 defer（对循环变量的 defer 表达式还会编译报错）；`-vm` 每次迭代结束执行。
   - **影响**：解释器形态保留在 `DeferStatementRetainedTests`，VM 形态保留在 `VMDeferStatementRetainedTests`。
   - **待办**：统一循环内 defer 的注册与执行时机。
+  - **处置（2026-12-13 批次 18）**：契约定为函数级 LIFO、循环每轮各注册一次、函数退出时执行；IL 每轮注册且循环变量按轮捕获，VM 改为 `DeferClosure` 闭包动作在函数退出时排空（原「每次迭代结束执行」为偏离契约）。`defer_loop2` 三模式 count=3，`defer_loop_var` 三模式 `Defer 3/2/1`。见 test.md §8.41。
 
-- [ ] **`defer` 与外层 `catch` 的执行先后在 VM 相反**
+- [x] **`defer` 与外层 `catch` 的执行先后在 VM 相反**
   - **来源**：批次 9 去重探针（`UsingWithDeferAndException_BothExecute`）。
   - **现象**：异常从 `using` 块抛出后，VM 先执行 defer 再进入外层 `catch`；`-f`/`-il` 先进入 `catch`，函数返回前才执行 defer。
   - **影响**：VM 顺序保留在 `VMUsingRetainedTests`，不迁 Conformance。
   - **待办**：裁决 defer 与异常传播的先后顺序，三端统一。
+  - **处置（2026-12-13 批次 18 复测）**：探针 `/tmp/b18/defer_order.old8`（using 块抛错 + defer + 外层 catch）三模式均为 `dispose / boom / defer / catch / after`，顺序一致，无需代码改动。
 
-- [ ] **`defer` 内 `throw` 的三模式行为不一**
+- [x] **`defer` 内 `throw` 的三模式行为不一**
   - **来源**：批次 9 去重探针（`DeferStatement_ExceptionInDefer_ExecutesCorrectly`）。
   - **现象**：defer 块中抛错时 `-f` 把错误写到 stderr 后吞掉、`-il` 静默、`-vm` 可被外层 `catch` 捕获（并继续执行其余 defer）。
   - **影响**：仅 VM 形态保留在 `VMDeferStatementRetainedTests`。
   - **待办**：统一 defer 中异常的传播语义与错误输出。
+  - **处置（2026-12-13 批次 18）**：按语法文档统一为「stderr 打印 `Defer执行异常: …`、继续执行剩余 defer、不向调用方传播」；VM `ExecuteDefers` 单动作异常隔离并改用 `LifecycleRuntime.ReportDeferFailure`。探针 `/tmp/b18/defer_throw.old8` 三模式均打印 `Defer执行异常: Defer error`、继续 `Defer 1`/`After`、外层 catch 不触发。见 test.md §8.41。
 
-- [ ] **`try/catch` 中的 `break`/`continue` 在 IL 丢失循环变量更新**
+- [x] **`try/catch` 中的 `break`/`continue` 在 IL 丢失循环变量更新**
   - **来源**：批次 9 去重探针（`BreakContinue_WithErrorHandling_HandlesBreakInTryCatch`）。
   - **现象**：循环体内 `try { if ... { break } if ... { continue } ... } catch { }` 的计数值，`-f` 得 `count: 5, sum: 18`，`-il` 结果不一致（break/continue 跳出时丢失计数更新）。
   - **影响**：解释器形态保留在 `JumpStatementRetainedTests`。
   - **待办**：修复 IL 对 try/catch 内 break/continue 的局部变量写回。
+  - **处置（2026-12-13 批次 18 复测）**：探针 `/tmp/b18/break_try.old8` 复刻保留用例，三模式均 `count: 5, sum: 18`，IL 已不再丢失计数更新，无需代码改动。
 
 - [x] **`switch` 的 `case [1~3]` 在 VM 不匹配**
   - **来源**：批次 9 去重探针（`Switch_WithRangeLiteral_MatchesAnIncludedValue`）。
@@ -1393,23 +1407,26 @@ EOF
   - **待办**：统一缺失枚举成员的错误码。
   - **处置（2026-12-13 批次 17）**：三模式 `NAME_ERROR`，消息「名称 'Color.Yellow' 未定义」；IL 编译期，其余运行期（`en2_missing`）。见 test.md §8.40。
 
-- [ ] **`where T: comparable` 约束只在 IL 特化，VM 拒绝**
+- [x] **`where T: comparable` 约束只在 IL 特化，VM 拒绝**
   - **来源**：批次 10 去重（`Compiler/Types/GenericTypeInferenceTests` 保留片段）。
   - **现象**：同一泛型函数带 `comparable` 约束，`-il` 可特化执行，`-vm` 报错拒绝；解释器行为需再对齐。
   - **影响**：该约束形态留在编译器推断套件，不迁 Conformance。
   - **待办**：统一三模式对 `comparable` 约束的接受与检查。
+  - **处置（2026-12-13 批次 18 复测）**：探针 `/tmp/b18/comparable2.old8`（`int`/`string` 隐式特化）三模式均 `1 / -1 / -1`，VM 已不拒绝；IL 另有 `[DEBUG]` 输出待本批统一。
 
-- [ ] **用户类 `Dispose` 的调用时机三模式不一致**
+- [x] **用户类 `Dispose` 的调用时机三模式不一致**
   - **来源**：批次 10 去重（`VM/ErrorHandling/VMResourceCleanupTests` 保留）。
   - **现象**：自定义类在 `using`/`defer` 下，`-vm` 调用用户 `Dispose` 且 `using+defer` 会双重调用；`-f`/`-il` 不调用。
   - **影响**：资源清理语义保留为 VM 机制文件。
   - **待办**：确定并统一用户 `Dispose` 的调用契约。
+  - **处置（2026-12-13 批次 18）**：契约定为块/函数退出时调用用户 `dispose`/`Dispose` 恰好一次（`LifecycleRuntime` 统一路由）；VM 双重调用根因是旧 inline defer 路径在 using try 区内触发 finally，改为闭包动作后消除。`dispose_using`/`using_defer` 三模式验证。见 test.md §8.41。
 
-- [ ] **interface/基类泛型约束三模式行为不一致**
+- [x] **interface/基类泛型约束三模式行为不一致**
   - **来源**：批次 10 去重（`VM/Generics/VMGenericConstraintsTests`、`VMGenericConstraintExtensionTests` 保留）。
   - **现象**：interface & 基类约束在解释器可接受、IL 编译拒绝、VM 可能给出错误结果；`new()` 约束存在 VM-only 接受形态。
   - **影响**：约束矩阵保留在 VM 机制文件，不迁 Conformance。
   - **待办**：统一约束检查并登记 MODE_SUPPORT。
+  - **处置（2026-12-13 批次 18）**：`GenericConstraintValidator` 新增 `IsLanguageTypeAssignable`/`InterfaceReaches`，`class Has implements IHas` 与 `class Child extends Base` 三模式接受；`new()` 约束形态仍留待后续批次。探针 `/tmp/b18/iface_constraint.old8`、`base_constraint.old8`。见 test.md §8.41。
 
 - [ ] **静态链式调用与静态 List 字段在解释器/IL 失败**
   - **来源**：批次 10 去重（`VM/Types/VMStaticMemberTests` 保留）。

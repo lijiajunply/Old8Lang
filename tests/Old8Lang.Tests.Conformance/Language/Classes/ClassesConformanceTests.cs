@@ -497,21 +497,7 @@ public class ClassesConformanceTests
                 b <- G<string>("s")
                 PrintLine(a.get().ToStr() + "," + b.get() + "," + G.count.ToStr())
                 """,
-            CommonExpectation = ModeExpectation.Success(stdout: "1,s,2\n"),
-            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
-            {
-                // IL/VM 不支持以泛型类名访问静态成员。
-                [ExecutionMode.Il] = ModeExpectation.ExpectError(
-                    stage: ExecutionStage.Compile,
-                    exceptionTypeName: "CompilerException",
-                    messageContains: ["G"],
-                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制"),
-                [ExecutionMode.Vm] = ModeExpectation.ExpectError(
-                    stage: ExecutionStage.Execute,
-                    errorCode: "NAME_ERROR",
-                    messageContains: ["G"],
-                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
-            }
+            CommonExpectation = ModeExpectation.Success(stdout: "1,s,2\n")
         },
         new ConformanceCase
         {

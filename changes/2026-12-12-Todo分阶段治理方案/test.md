@@ -1383,3 +1383,45 @@ PR 门禁（`python3 tests/Tools/run_tests.py --profile default --configuration 
 七个项目全部 Completed，`knownFailures` / `knownDefectRecovered` / `infrastructureErrors` 均为空。
 可见汇总：Libraries 109/109、LanguageServer 556/556、Integration 148/148（其余项目同样 exitCode 0，
 脚本仅在输出尾部保留了最后三个项目的明细），无失败、无恢复的已知缺陷。
+
+### 8.41 第十八批：defer/using 生命周期、泛型约束与泛型类静态成员（2026-12-13）
+
+三代理并行（lifecycle / constraints / generic-static），基线旧提交 `7a31a185`，逐文件移植到主基线 `36d92793`。明细见 batch18.md。
+
+三模式探针（`apps/Old8Lang.App -c Release`，探针目录 `/tmp/b18/`）：
+
+```text
+defer_loop2     -> count=3（-f/-il/-vm）
+defer_loop_var  -> Loop 1/2/3 后 Defer 3/2/1（三模式）
+defer_cstyle    -> D2/D1/D0（三模式）
+defer_throw     -> stderr "Defer执行异常: Defer error"，继续 Defer 1 / After，外层 catch 不触发（三模式）
+defer_order     -> dispose / boom / defer / catch / after（三模式，异常从 using 块抛出时顺序一致）
+using_defer     -> dispose 一次，块后 open=false（三模式）
+dispose_using   -> open=false（三模式，IL 此前从不调用）
+comparable2     -> 1 / -1 / -1（三模式，IL 无 [DEBUG] 行）
+iface_constraint-> Has implements IHas 满足 <T: IHas>（三模式接受）
+base_constraint -> Child extends Base 满足 <T: Base>（三模式接受）
+constraint_class-> 三模式语言级 TYPE_ERROR（解释器运行期可捕获，IL/VM 编译期）
+generic_static  -> count=2（三模式）
+gen_static_bare -> 1/2/2/0/3/3（三模式，Counter<int> 与 Counter<string> 静态计数共享）
+oop005n1        -> 99,ok|null,true,x,false,7,false（三模式）
+oop005n2        -> 1,s,2（三模式）
+break_try       -> count: 5, sum: 18（三模式）
+```
+
+严格档回归与修复：
+
+- 首次严格档复跑发现 SYN-OOP-005-N1（IL「类 'Box' 中未找到方法 'get'」）：无静态成员的泛型类也生成静态壳，抢占类名解析；`TryDefineGenericStaticShell` 在 `StaticVariates.Count == 0` 时直接返回后通过。
+- SYN-OOP-005-N2 报「预期语言错误但执行成功」：用例残留旧 ModeOverrides，删除后按 `1,s,2` 成功契约通过。
+- `O8_CONFORMANCE_STRICT=1` 全量：`Failed: 4, Passed: 991, Total: 995`，仅剩 4 条 known-defects（TASK002-N1 / TASK004-N1 / THREAD001-N1 / VECTOR-STATIC-N1），无 UNEXPECTED_PASS。
+
+测试：
+
+```text
+dotnet build apps/Old8Lang.App -c Release                     -> 0 错误 / 0 警告
+dotnet test tests/Old8Lang.Tests.Backends -c Release          -> 1916 passed / 2 skipped / 0 failed
+python3 tests/Tools/update_scenario_catalog.py                -> uncoveredScenarios=0
+python3 tests/Tools/run_tests.py --profile default -c Release --gate pr -> exitCode 0（七项目 Completed）
+```
+
+PR 门禁的 `failures` 仅列出 `GenericClassWithStaticMembers_CompilesAndExecutesCorrectly`：该保留用例断言「静态字段按特化隔离」，与三模式统一后的共享契约冲突。改为 `Counter.count` 写法并断言共享（`Counter<int>`/`Counter<string>` 同为 3）后，`GenericClassRetainedTests` 5/5、Backends 全量 1916/2 skipped 通过。解释器对 `Counter<T>.count` 写法的缺口另记 `changes/Todo.md`。

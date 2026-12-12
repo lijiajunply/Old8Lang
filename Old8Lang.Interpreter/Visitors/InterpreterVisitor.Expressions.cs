@@ -682,7 +682,7 @@ public partial class InterpreterVisitor
             if (inferredTypes is not null)
             {
                 // 使用推断出的类型实例化泛型函数
-                var instantiatedFunc = func.InstantiateGeneric(inferredTypes, typeAnnotationManager);
+                var instantiatedFunc = func.InstantiateGeneric(inferredTypes, typeAnnotationManager, manager);
 
                 // 调用实例化后的函数（需要处理命名参数）
                 return ShouldTraceUserCalls()

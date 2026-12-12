@@ -154,6 +154,8 @@ public partial class BytecodeVisitor
         {
             // 泛型类：注册到泛型类缓存，不立即编译
             _compiler.RegisterGenericClass(className, typeTemplate);
+            // 同时按类名登记只含静态成员的「外壳」类，让 Holder.count / Holder.bump() 可按普通类静态访问解析。
+            DeclareGenericStaticShell(typeTemplate);
             return null;
         }
 
