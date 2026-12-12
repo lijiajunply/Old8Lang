@@ -6,7 +6,7 @@ namespace Old8Lang.Tests.Interpreter.Types;
 /// <summary>
 /// 函数内注解局部变量的后续赋值校验（与 VM 的局部类型守卫对齐）。
 /// </summary>
-public class AnnotatedLocalAssignmentTests
+public class AnnotatedLocalAssignmentRetainedTests
 {
     private static void RunInterpreter(string code)
     {
@@ -31,18 +31,6 @@ public class AnnotatedLocalAssignmentTests
         Assert.Contains("变量 'x' 赋值类型不匹配", error.Message);
     }
 
-    [Fact]
-    public void FunctionLocal_IntToDouble_Allowed()
-    {
-        RunInterpreter("""
-            func f() -> string {
-                x:double <- 1.0
-                x <- 2
-                return x.ToStr()
-            }
-            Assert.Equal("2", f())
-            """);
-    }
 
     [Fact]
     public void FunctionLocal_DoubleToInt_ThrowsTypeError()
@@ -112,28 +100,7 @@ public class AnnotatedLocalAssignmentTests
         Assert.Contains("变量 'x' 赋值类型不匹配", error.Message);
     }
 
-    [Fact]
-    public void FunctionLocal_DoubleAnnotation_AcceptsIntLiteral()
-    {
-        RunInterpreter("""
-            func f() -> int {
-                x:double <- 1
-                return x
-            }
-            Assert.Equal(1, f())
-            """);
-    }
 
-    [Fact]
-    public void Parameter_IntArgumentToDoubleParameter_Allowed()
-    {
-        RunInterpreter("""
-            func takeDouble(x:double) -> string {
-                return x.ToStr()
-            }
-            Assert.Equal("1", takeDouble(1))
-            """);
-    }
 
     [Fact]
     public void Parameter_DoubleArgumentToIntParameter_ThrowsTypeError()

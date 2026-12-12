@@ -1156,3 +1156,27 @@ EOF
   - **现象**：`Color.Yellow` 在 `-f` 抛 `NameError`，`-il`/`-vm` 的错误类型或错误码不同。
   - **影响**：该负例保留为解释器形态（`EnumRetainedTests`），不迁 Conformance 错误用例。
   - **待办**：统一缺失枚举成员的错误码。
+
+- [ ] **`where T: comparable` 约束只在 IL 特化，VM 拒绝**
+  - **来源**：批次 10 去重（`Compiler/Types/GenericTypeInferenceTests` 保留片段）。
+  - **现象**：同一泛型函数带 `comparable` 约束，`-il` 可特化执行，`-vm` 报错拒绝；解释器行为需再对齐。
+  - **影响**：该约束形态留在编译器推断套件，不迁 Conformance。
+  - **待办**：统一三模式对 `comparable` 约束的接受与检查。
+
+- [ ] **用户类 `Dispose` 的调用时机三模式不一致**
+  - **来源**：批次 10 去重（`VM/ErrorHandling/VMResourceCleanupTests` 保留）。
+  - **现象**：自定义类在 `using`/`defer` 下，`-vm` 调用用户 `Dispose` 且 `using+defer` 会双重调用；`-f`/`-il` 不调用。
+  - **影响**：资源清理语义保留为 VM 机制文件。
+  - **待办**：确定并统一用户 `Dispose` 的调用契约。
+
+- [ ] **interface/基类泛型约束三模式行为不一致**
+  - **来源**：批次 10 去重（`VM/Generics/VMGenericConstraintsTests`、`VMGenericConstraintExtensionTests` 保留）。
+  - **现象**：interface & 基类约束在解释器可接受、IL 编译拒绝、VM 可能给出错误结果；`new()` 约束存在 VM-only 接受形态。
+  - **影响**：约束矩阵保留在 VM 机制文件，不迁 Conformance。
+  - **待办**：统一约束检查并登记 MODE_SUPPORT。
+
+- [ ] **静态链式调用与静态 List 字段在解释器/IL 失败**
+  - **来源**：批次 10 去重（`VM/Types/VMStaticMemberTests` 保留）。
+  - **现象**：静态方法链式调用与静态 List 字段在 `-vm` 正常，解释器报 `NAME_ERROR`，IL 抛 `NotSupportedException`。
+  - **影响**：该形态留在 `VMStaticMemberRetainedTests`。
+  - **待办**：补齐解释器/IL 的静态成员链式访问与静态集合字段。

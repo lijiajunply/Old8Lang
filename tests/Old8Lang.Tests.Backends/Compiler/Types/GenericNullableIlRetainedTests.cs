@@ -13,7 +13,7 @@ namespace Old8Lang.Tests.Compiler.Types;
 /// 而不是静默返回 null。
 /// </remarks>
 [Collection("Sequential")]
-public class GenericNullableIlTests
+public class GenericNullableIlRetainedTests
 {
     private const string BoxCode = @"
         class Box<T?> {
@@ -33,40 +33,8 @@ public class GenericNullableIlTests
         }
     ";
 
-    [Fact]
-    public void GenericClassWithNullableParameter_StoresValue()
-    {
-        var code = BoxCode + @"
-            box <- Box<int>(7)
-            Assert.True(box.hasValue())
-            Assert.Equal(""7"", box.getValue().ToStr())
-        ";
-        CompileAndRun(code);
-    }
 
-    [Fact]
-    public void GenericClassWithNullableParameter_AcceptsNull()
-    {
-        var code = BoxCode + @"
-            box <- Box<int>(null)
-            Assert.False(box.hasValue())
-        ";
-        CompileAndRun(code);
-    }
 
-    [Fact]
-    public void GenericFunctionWithNullableParameter_BoxesValueArgument()
-    {
-        var code = @"
-            func identity<T?>(v: T?) -> T? {
-                return v
-            }
-
-            result <- identity<int>(456)
-            Assert.Equal(""456"", result.ToStr())
-        ";
-        CompileAndRun(code);
-    }
 
     [Fact]
     public void GenericClassWithoutTypeArguments_ReportsClearError()

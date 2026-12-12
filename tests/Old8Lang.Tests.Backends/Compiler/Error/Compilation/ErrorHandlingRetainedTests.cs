@@ -8,7 +8,7 @@ namespace Old8Lang.Tests.Compiler.Error.Compilation;
 /// 测试编译器在处理错误代码时的行为和错误报告
 /// </summary>
 [Collection("Sequential")]
-public class ErrorHandlingTests
+public class ErrorHandlingRetainedTests
 {
     #region 语法错误测试
 
@@ -60,56 +60,8 @@ public class ErrorHandlingTests
 
     #region 运行时错误测试（编译后执行）
 
-    [Fact]
-    public void DivisionByZero_ThrowsRuntimeException_WhenExecuted()
-    {
-        // Arrange
-        var code = "a <- 10 / 0";
-        var interpreter = new LangInterpreter();
 
-        // Act
-        var ast = interpreter.Build(code);
-        var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter);
 
-        // Assert
-        Assert.NotNull(compiledAction);
-        Assert.ThrowsAny<Old8Exception>(() => compiledAction());
-    }
-
-    [Fact]
-    public void ModuloByZero_ThrowsRuntimeException_WhenExecuted()
-    {
-        // Arrange
-        var code = "a <- 10 % 0";
-        var interpreter = new LangInterpreter();
-
-        // Act
-        var ast = interpreter.Build(code);
-        var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter);
-
-        // Assert
-        Assert.NotNull(compiledAction);
-        Assert.ThrowsAny<Old8Exception>(() => compiledAction());
-    }
-
-    [Fact]
-    public void ArrayIndexOutOfBounds_ThrowsRuntimeException_WhenExecuted()
-    {
-        // Arrange
-        var code = @"
-            arr <- [1, 2, 3]
-            a <- arr[10]
-        ";
-        var interpreter = new LangInterpreter();
-
-        // Act
-        var ast = interpreter.Build(code);
-        var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter);
-
-        // Assert
-        Assert.NotNull(compiledAction);
-        Assert.ThrowsAny<Old8Exception>(() => compiledAction());
-    }
 
     [Fact]
     public void NegativeArrayIndex_ReadsFromEnd_WhenExecuted()
@@ -132,43 +84,7 @@ public class ErrorHandlingTests
         Assert.Null(exception);
     }
 
-    [Fact]
-    public void EmptyArrayAccess_ThrowsRuntimeException_WhenExecuted()
-    {
-        // Arrange
-        var code = @"
-            arr <- []
-            a <- arr[0]
-        ";
-        var interpreter = new LangInterpreter();
 
-        // Act
-        var ast = interpreter.Build(code);
-        var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter);
-
-        // Assert
-        Assert.NotNull(compiledAction);
-        Assert.ThrowsAny<Old8Exception>(() => compiledAction());
-    }
-
-    [Fact]
-    public void DictionaryKeyNotFound_ThrowsRuntimeException_WhenExecuted()
-    {
-        // Arrange
-        var code = @"
-            dict <- {""key"": ""value""}
-            a <- dict[""nonexistent""]
-        ";
-        var interpreter = new LangInterpreter();
-
-        // Act
-        var ast = interpreter.Build(code);
-        var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter);
-
-        // Assert
-        Assert.NotNull(compiledAction);
-        Assert.ThrowsAny<Old8Exception>(() => compiledAction());
-    }
 
     [Fact]
     public void UndefinedVariable_ThrowsRuntimeException_WhenExecuted()
@@ -416,99 +332,9 @@ public class ErrorHandlingTests
 
     #region 异常处理测试
 
-    [Fact]
-    public void TryCatchBlock_HandlesException_CompilesAndExecutesCorrectly()
-    {
-        // Arrange
-        var code = @"
-            try {
-                a <- 10 / 0
-            } catch (e) {
-                a <- 0
-            }
-        ";
-        var interpreter = new LangInterpreter();
 
-        // Act
-        var ast = interpreter.Build(code);
-        var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter);
 
-        // Assert
-        Assert.NotNull(compiledAction);
-        var exception = Record.Exception(() => compiledAction());
-        Assert.Null(exception); // 应该被try-catch处理
-    }
 
-    [Fact]
-    public void NestedTryCatch_HandlesInnerException_CompilesAndExecutesCorrectly()
-    {
-        // Arrange
-        var code = @"
-            try {
-                try {
-                    a <- 10 / 0
-                } catch (inner) {
-                    throw ""rethrow""
-                }
-            } catch (outer) {
-                a <- 1
-            }
-        ";
-        var interpreter = new LangInterpreter();
-
-        // Act
-        var ast = interpreter.Build(code);
-        var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter);
-
-        // Assert
-        Assert.NotNull(compiledAction);
-        var exception = Record.Exception(() => compiledAction());
-        Assert.Null(exception); // 应该被外层catch处理
-    }
-
-    [Fact]
-    public void FinallyBlock_AlwaysExecutes_CompilesAndExecutesCorrectly()
-    {
-        // Arrange
-        var code = @"
-            executed <- false
-            try {
-                a <- 10 / 0
-            } catch (e) {
-                // 忽略
-            } finally {
-                executed <- true
-            }
-        ";
-        var interpreter = new LangInterpreter();
-
-        // Act
-        var ast = interpreter.Build(code);
-        var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter);
-
-        // Assert
-        Assert.NotNull(compiledAction);
-        var exception = Record.Exception(() => compiledAction());
-        Assert.Null(exception);
-    }
-
-    [Fact]
-    public void ThrowStatement_ThrowsException_WhenExecuted()
-    {
-        // Arrange
-        var code = @"
-            throw ""test exception""
-        ";
-        var interpreter = new LangInterpreter();
-
-        // Act
-        var ast = interpreter.Build(code);
-        var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter);
-
-        // Assert
-        Assert.NotNull(compiledAction);
-        Assert.ThrowsAny<Old8Exception>(() => compiledAction());
-    }
 
     #endregion
 

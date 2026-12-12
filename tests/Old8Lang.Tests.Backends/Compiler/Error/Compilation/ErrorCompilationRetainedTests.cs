@@ -14,7 +14,7 @@ namespace Old8Lang.Tests.Compiler.Error.Compilation;
 /// 除零/越界断言执行期语言错误；语法错误断言 Build 阶段 SyntaxError。
 /// </remarks>
 [Collection("Sequential")]
-public class ErrorCompilationTests
+public class ErrorCompilationRetainedTests
 {
     [Fact]
     public void MissingTypeAnnotation_CompilesAndExecutes()
@@ -83,24 +83,7 @@ public class ErrorCompilationTests
         ");
     }
 
-    [Fact]
-    public void DivisionByZero_ThrowsAtExecutionStage()
-    {
-        var exception = AssertExecutionFails(@"
-            result <- 10 / 0
-        ");
-        Assert.IsType<ZeroDivisionError>(exception);
-    }
 
-    [Fact]
-    public void IndexOutOfBounds_ThrowsAtExecutionStage()
-    {
-        var exception = AssertExecutionFails(@"
-            arr <- [1, 2, 3]
-            element <- arr[5]
-        ");
-        Assert.IsType<IndexError>(exception);
-    }
 
     [Fact]
     public void InvalidSyntax_ReportsCompileError()

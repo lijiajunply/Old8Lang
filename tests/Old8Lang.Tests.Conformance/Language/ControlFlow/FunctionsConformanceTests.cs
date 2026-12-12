@@ -1107,7 +1107,207 @@ public class FunctionsConformanceTests
                 PrintLine(wrap(identity(42)).ToStr() + "," + wrap(identity("hi")))
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "42,hi\n")
-        }
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-FN-005-N8",
+            FeatureIds = ["SYN-FN-005"],
+            ScenarioIds = ["SYN-FN-005:nullable_type_param", "SYN-FN-005:normal"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                class Person {
+                    public name:string
+                    public age:int
+
+                    func init(n:string, a:int) -> void {
+                        this.name <- n
+                        this.age <- a
+                    }
+
+                    func toString() -> string {
+                        return this.name + "(" + this.age.ToStr() + ")"
+                    }
+                }
+
+                func getValue<T?>(value:T?) -> string {
+                    if value == null {
+                        return "null"
+                    } else {
+                        return value.ToStr()
+                    }
+                }
+
+                func processString<T?>(value:T?) -> string {
+                    if value == null {
+                        return "empty"
+                    } else {
+                        return value.ToStr()
+                    }
+                }
+
+                func getOrDefault<T?>(value:T?, defaultValue:T) -> T {
+                    if value == null {
+                        return defaultValue
+                    } else {
+                        return value
+                    }
+                }
+
+                func describePerson<T?>(person:T?) -> string {
+                    if person == null {
+                        return "No person"
+                    } else {
+                        return person.toString()
+                    }
+                }
+
+                func findFirst<T?>(items:list, predicate:any) -> T? {
+                    for item in items {
+                        if predicate(item) {
+                            return item
+                        }
+                    }
+                    return null
+                }
+
+                func identity<T?>(value:T?) -> T? {
+                    return value
+                }
+
+                PrintLine(getValue<int?>(null) + "," + getValue<int?>(42))
+                PrintLine(processString<string?>(null) + "," + processString<string?>("hello"))
+                PrintLine(getOrDefault<int?>(null, 0).ToStr() + "," + getOrDefault<int?>(42, 0).ToStr() + "," + getOrDefault<string?>(null, "default") + "," + getOrDefault<string?>("test", "default"))
+                p1 <- Person("Alice", 30)
+                PrintLine(describePerson<Person?>(p1) + "|" + describePerson<Person?>(null))
+                numbers <- {1, 2, 3, 4, 5}
+                found <- findFirst<int?>(numbers, (n:int) -> n > 3)
+                missing <- findFirst<int?>(numbers, (n:int) -> n > 10)
+                PrintLine(found.ToStr() + "," + (missing == null).ToStr())
+                PrintLine(identity<int?>(456).ToStr())
+
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "null,42\nempty,hello\n0,42,default,test\nAlice(30)|No person\n4,true\n456\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-FN-005-N9",
+            FeatureIds = ["SYN-FN-005"],
+            ScenarioIds = ["SYN-FN-005:constraint_satisfaction_and_failure", "SYN-FN-005:normal"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                class MyClass {
+                    public value:int
+
+                    func init() -> void {
+                        this.value <- 0
+                    }
+                }
+
+                class RefContainer<T: class> {
+                    public value:T
+
+                    func init(v:T) -> void {
+                        this.value <- v
+                    }
+
+                    func getValue() -> T {
+                        return this.value
+                    }
+                }
+
+                class ValueHolder<T: struct> {
+                    public value:T
+
+                    func init(v:T) -> void {
+                        this.value <- v
+                    }
+
+                    func getValue() -> T {
+                        return this.value
+                    }
+                }
+
+                class Container<T: class> {
+                    public value:T
+
+                    func init(v:T) -> void {
+                        this.value <- v
+                    }
+
+                    func getValue() -> T {
+                        return this.value
+                    }
+                }
+
+                class Wrapper<T: struct> {
+                    public value:T
+
+                    func init(v:T) -> void {
+                        this.value <- v
+                    }
+
+                    func getValue() -> T {
+                        return this.value
+                    }
+                }
+
+                func createInstance<T: new()>(defaultValue:T) -> T {
+                    return defaultValue
+                }
+
+                func processNew<T>(value:T) -> T where T: new() {
+                    return value
+                }
+
+                func processRef<T: class>(item:T) -> T {
+                    return item
+                }
+
+                func handleRef<T>(item:T) -> T where T: class {
+                    return item
+                }
+
+                func processValue<T: struct>(item:T) -> T {
+                    return item
+                }
+
+                func handleValue<T>(item:T) -> T where T: struct {
+                    return item
+                }
+
+                func create<T: class & new()>(item:T) -> T {
+                    return item
+                }
+
+                func processMulti<T>(value:T) -> T where T: class {
+                    return value
+                }
+
+                func combine<T: struct, U: class>(value:T, text:U) -> string {
+                    return text + ": " + value.ToStr()
+                }
+
+                a <- createInstance<int>(42)
+                b <- processNew<double>(3.14)
+                c <- processRef<string>("hello")
+                d <- RefContainer<string>("test")
+                e <- handleRef<string>("world")
+                f <- processValue<int>(100)
+                g <- ValueHolder<double>(2.5)
+                h <- handleValue<bool>(true)
+                obj <- MyClass()
+                i <- create<MyClass>(obj)
+                j <- processMulti<string>("multi")
+                k <- Container<string>("test")
+                l <- Wrapper<int>(999)
+                m <- combine<int, string>(42, "Number")
+
+                PrintLine(a.ToStr() + "," + b.ToStr() + "," + c + "," + d.getValue() + "," + e + "," + f.ToStr() + "," + g.getValue().ToStr() + "," + h.ToStr())
+                PrintLine(i.value.ToStr() + "," + j + "," + k.getValue() + "," + l.getValue().ToStr() + "," + m)
+
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "42,3.14,hello,test,world,100,2.5,true\n0,multi,test,999,Number: 42\n")
+        },
     ];
 
     public static IEnumerable<object[]> CaseData() => ConformanceHarness.CaseRows(Cases);

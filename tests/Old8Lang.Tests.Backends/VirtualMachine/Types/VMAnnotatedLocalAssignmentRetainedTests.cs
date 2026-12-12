@@ -8,7 +8,7 @@ namespace Old8Lang.Tests.VirtualMachine.Types;
 /// 虚拟机函数内注解局部变量的后续赋值守卫（与解释器对齐）。
 /// </summary>
 [Collection("Sequential")]
-public class VMAnnotatedLocalAssignmentTests
+public class VMAnnotatedLocalAssignmentRetainedTests
 {
     private static void RunVm(string code)
     {
@@ -33,18 +33,6 @@ public class VMAnnotatedLocalAssignmentTests
         Assert.Contains("类型不匹配", error.Message);
     }
 
-    [Fact]
-    public void FunctionLocal_IntToDouble_Allowed()
-    {
-        RunVm("""
-            func f() -> string {
-                x:double <- 1.0
-                x <- 2
-                return x.ToStr()
-            }
-            Assert.Equal("2", f())
-            """);
-    }
 
     [Fact]
     public void FunctionLocal_DoubleToInt_Throws()
@@ -97,16 +85,6 @@ public class VMAnnotatedLocalAssignmentTests
         Assert.Contains("类型不匹配", error.Message);
     }
 
-    [Fact]
-    public void Parameter_IntArgumentToDoubleParameter_Allowed()
-    {
-        RunVm("""
-            func takeDouble(x:double) -> string {
-                return x.ToStr()
-            }
-            Assert.Equal("1", takeDouble(1))
-            """);
-    }
 
     [Fact]
     public void Parameter_DoubleArgumentToIntParameter_Throws()

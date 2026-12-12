@@ -889,6 +889,148 @@ public class ModulesTypesConformanceTests
                     differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
             }
         },
+        new ConformanceCase
+        {
+            CaseId = "SYN-MOD-005-N6",
+            FeatureIds = ["SYN-MOD-005"],
+            ScenarioIds = ["SYN-MOD-005:normal", "SYN-MOD-005:generic_collection_element_check"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                class Person {
+                    public name:string
+                    public age:int
+                }
+
+                class Product {
+                    public name:string
+                    public price:double
+                }
+
+                class TaskClass {
+                    public id:int
+                    public title:string
+                }
+
+                class Student {
+                    public name:string
+                    public score:int
+                }
+
+                func countInts(items:list<int>) -> int {
+                    return items.Count()
+                }
+
+                func getNumbers() -> list<int> {
+                    return {1, 2, 3}
+                }
+
+                func countStudents(students:list<Student>) -> int {
+                    return students.Count()
+                }
+
+                empty:list<int> <- {}
+                intList:list<int> <- {1, 2, 3}
+                stringList:list<string> <- {"a", "b", "c"}
+                doubleList:list<double> <- {1.5, 2.5, 3.5}
+                boolList:list<bool> <- {true, false, true}
+                listTotal <- intList.Count() + stringList.Count() + doubleList.Count() + boolList.Count()
+
+                intArray:array<int> <- [1, 2, 3, 4, 5]
+                stringArray:array<string> <- ["Alice", "Bob"]
+                arrayLength <- intArray.Length
+                arrayTotal <- intArray[0] + stringArray.Length
+
+                ages:dict<string, int> <- {"Alice": 30, "Bob": 25}
+                stringIntDict:dict<string, int> <- {"a": 1, "b": 2}
+                intStringDict:dict<int, string> <- {1: "one", 2: "two"}
+                dictTotal <- stringIntDict["a"] + intStringDict.Count()
+
+                matrix:list<list<int>> <- {{1, 2}, {3, 4}, {5, 6}}
+                groups:dict<string, list<int>> <- {"even": {2, 4, 6}, "odd": {1, 3, 5}}
+                arrays:list<array<int>> <- {[1, 2], [3, 4], [5, 6]}
+                nestedTotal <- matrix[0][0] + matrix[1][0]
+                groupsTotal <- groups["even"][0] + groups["odd"][1]
+                arraysTotal <- arrays[0][0] + arrays[1][1]
+
+                myList:list<int> <- {1, 2, 3}
+                numbers <- getNumbers()
+                paramCount <- countInts(myList)
+                returnCount <- numbers.Count()
+
+                plainItems <- {1, 2, 3}
+                plainArr <- [10, 20, 30]
+                plainTotal <- plainItems[1] + plainArr[2]
+
+                alice <- Person()
+                alice.name <- "Alice"
+                alice.age <- 30
+                bob <- Person()
+                bob.name <- "Bob"
+                bob.age <- 25
+                people:list<Person> <- {alice, bob}
+
+                apple <- Product()
+                apple.name <- "Apple"
+                apple.price <- 1.5
+                banana <- Product()
+                banana.name <- "Banana"
+                banana.price <- 2.0
+                products:array<Product> <- [apple, banana]
+
+                task1 <- TaskClass()
+                task1.id <- 1
+                task1.title <- "Task 1"
+                task2 <- TaskClass()
+                task2.id <- 2
+                task2.title <- "Task 2"
+                taskGroups:dict<string, list<TaskClass>> <- {"todo": {task1, task2}}
+                todoTasks <- taskGroups["todo"]
+
+                student1 <- Student()
+                student1.name <- "Alice"
+                student1.score <- 95
+                student2 <- Student()
+                student2.name <- "Bob"
+                student2.score <- 88
+                students:list<Student> <- {student1, student2}
+
+                PrintLine(empty.Count().ToStr() + "|" + listTotal.ToStr() + "|" + arrayLength.ToStr() + "|" + arrayTotal.ToStr())
+                PrintLine(ages["Alice"].ToStr() + "|" + dictTotal.ToStr() + "|" + nestedTotal.ToStr() + "|" + groupsTotal.ToStr() + "|" + arraysTotal.ToStr())
+                PrintLine(paramCount.ToStr() + "|" + returnCount.ToStr() + "|" + plainTotal.ToStr() + "|" + people.Count().ToStr())
+                PrintLine(products.Length.ToStr() + "|" + todoTasks.Count().ToStr() + "|" + countStudents(students).ToStr())
+
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "0|12|5|3\n30|3|4|5|5\n3|3|32|2\n2|2|2\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-MOD-005-N7",
+            FeatureIds = ["SYN-MOD-005"],
+            ScenarioIds = ["SYN-MOD-005:normal"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                func intToDouble() -> string {
+                    x:double <- 1.0
+                    x <- 2
+                    return x.ToStr()
+                }
+
+                func doubleFromIntLiteral() -> int {
+                    x:double <- 1
+                    return x
+                }
+
+                func takeDouble(x:double) -> string {
+                    return x.ToStr()
+                }
+
+                PrintLine(intToDouble())
+                PrintLine(doubleFromIntLiteral().ToStr())
+                PrintLine(takeDouble(1))
+
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "2\n1\n1\n")
+        },
     ];
 
     /// <summary>

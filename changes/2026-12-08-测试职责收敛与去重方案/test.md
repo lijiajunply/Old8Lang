@@ -542,3 +542,31 @@ libpython 并经 `PYTHONNET_PYDLL` 注入。适配只改运行条件与错误呈
 - 默认档 `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr`，runId `20261212T091551Z-9a52eec6`，退出码 0：Parser 925 / Conformance 914 / Runtime 209 / Backends 3,806（3,804 通过 + 2 声明跳过）/ Libraries 109 / LanguageServer 556 / Integration 148，合计 6,667 项（6,665 通过 + 2 跳过），失败与已知失败均为 0。
 - 新登记产品差异（`changes/Todo.md`，13 条）：IL 不执行用户类 dispose、IL 循环内 defer 丢失、VM defer 先于 catch、defer 内 throw、try/catch 内 break/continue 的 IL 计数、VM switch 范围 case、IL 动态端点范围、IL for-in 解构、枚举 `as string`/常量表达式/跨枚举比较/缺失成员错误码等。
 - 结论：语句域的公共可观察行为由 Conformance 承接；保留片段仅覆盖三模式差异机制，不重复公共语义。批次 9 未引入产品代码改动。
+
+## 2026-12-12 批次 10：错误处理 / 类型 / 泛型域去重
+
+### 范围与迁移
+
+- 核对 Compiler/Error、Compiler/Types、Interpreter/Types、VM/{ErrorHandling,Exception,Generics,Types} 28 个文件 307 个方法：DELETE 8（33 方法，另加 1 个无方法的死辅助文件 `FixCompilationIssue.cs`）、MIXED 12（移除 104 / 保留 65）、RETAIN 8（105 方法）。
+- dossier 10 条用例处理后 9 条迁入 Conformance：
+  - `SYN-FN-005-N8/N9`（可空泛型、约束扩展）。
+  - `SYN-OOP-005-N4/N5/N6/N7`、`SYN-OOP-001-N6`。
+  - `SYN-MOD-005-N6/N7`。
+- `SYN-FN-005-N7`（隐式类型实参递归/转发推断）因 IL 复用特化打印 `[DEBUG] Reusing existing specialization` 污染 stdout（已在 Todo 登记），改为保留片段 `Compiler/Types/GenericInferenceRetainedTests.cs`，仅过滤调试/编译信息行后断言三模式。
+- 保留片段 12 个（只覆盖无法收敛为共享 stdout 的机制）：`ErrorCompilationRetainedTests`、`ErrorHandlingRetainedTests`、`GenericCollectionTypesCompilerRetainedTests`、`GenericNullableIlRetainedTests`、`AnnotatedLocalAssignmentRetainedTests`、`VMErrorPropagationRetainedTests`、`VMUnsupportedFeatureRetainedTests`、`VMExceptionRetainedTests`、`VMGenericConstraintExtensionRetainedTests`、`VMGenericNestedRetainedTests`、`VMAnnotatedLocalAssignmentRetainedTests`、`VMStaticMemberRetainedTests`。
+- 删除 20 个旧文件共 137 个方法；`dedup-map.json` 登记 19 条（batch `10-errors-types-generics`）加 1 条死辅助文件占位，累计 151 文件、2,092 方法。
+
+### 双跑与对账
+
+- 删除前 TRX（`/tmp/batch10-pre`）：3,807 行 / 3,453 个方法。
+- 删除后 TRX（`/tmp/batch10-post`）：3,670 行 / 3,316 个方法（3,668 通过 + 2 跳过）。
+- 多重集对账：移除 137 个方法 = 104 个 MIXED 移除 + 33 个 DELETE；新增 65 个新类名全部来自片段重命名（方法体未变）；无意外丢失。
+- 迁移审计 `audit_migration.py`：退出码 0、`ok:true`，dedupedFiles 151、dedupedMethods 2,092，stale/unknown/mismatch/missing/hashMismatches 均为 0。
+- 布局检查 `check_layout.py` 通过；场景目录已刷新：条目 848、可执行用例 539、额外场景 181、未覆盖 0、映射率 0.868。
+
+### 批次后验收（本机）
+
+- 全量 Conformance 923/923（新增 9 条用例全部通过）。
+- Backends 3,670 项（3,668 通过 + 2 声明跳过）全绿，12 个片段文件编译与执行通过。
+- 新登记产品差异（`changes/Todo.md`）：`where T: comparable` 仅 IL 特化、VM 拒绝；用户类 `Dispose` 在 `-f`/`-il` 不调用而 VM 重复调用；interface/基类泛型约束三模式不一致；静态链式调用/静态 List 字段在解释器 NAME_ERROR、IL NotSupportedException。
+- 结论：错误/类型/泛型域的公共可观察行为由 Conformance 承接，保留片段仅覆盖模式差异机制；批次 10 未引入产品代码改动。

@@ -3781,6 +3781,452 @@
         "tests/Old8Lang.Tests.Backends/VirtualMachine/Statements/VMDeferStatementRetainedTests.cs"
       ],
       "reason": "12 个方法逐方法核对；公共可观察预期由 SYN-ERR-003-N1、SYN-ERR-003-N2 承接；独立机制断言保留在 VMDeferStatementRetainedTests.cs。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Error/Compilation/ErrorCompilationTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Error/Compilation/ErrorCompilationTests.cs",
+      "batch": "10-errors-types-generics",
+      "methods": [
+        "MissingTypeAnnotation_CompilesAndExecutes",
+        "InvalidTypeAnnotation_CompilesAndExecutes",
+        "IncompatibleType_CompilesAndExecutes",
+        "UnresolvedVariable_ReportsCompileError",
+        "UndefinedMethod_ThrowsAtExecutionStage",
+        "CircularReference_CompilesAndExecutes",
+        "DivisionByZero_ThrowsAtExecutionStage",
+        "IndexOutOfBounds_ThrowsAtExecutionStage",
+        "InvalidSyntax_ReportsCompileError",
+        "MissingReturnStatement_CompilesAndExecutes",
+        "DuplicateIdentifier_ReportsSyntaxError",
+        "InvalidKeyword_ReportsCompileError"
+      ],
+      "coveredBy": [
+        "SYN-ERR-001-N4",
+        "SYN-ERR-001-N6",
+        "tests/Old8Lang.Tests.Backends/Compiler/Error/Compilation/ErrorCompilationRetainedTests.cs"
+      ],
+      "reason": "12 个方法逐方法核对；公共可观察预期由 SYN-ERR-001-N4、SYN-ERR-001-N6 承接；保留片段 ErrorCompilationRetainedTests.cs。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Basic/ErrorHandlingTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Error/Compilation/ErrorHandlingTests.cs",
+      "batch": "10-errors-types-generics",
+      "methods": [
+        "InvalidSyntax_ThrowsCompileError",
+        "MismatchedBrackets_ThrowsCompileError",
+        "UnclosedString_ThrowsCompileError",
+        "InvalidCharacter_ThrowsCompileError",
+        "DivisionByZero_ThrowsRuntimeException_WhenExecuted",
+        "ModuloByZero_ThrowsRuntimeException_WhenExecuted",
+        "ArrayIndexOutOfBounds_ThrowsRuntimeException_WhenExecuted",
+        "NegativeArrayIndex_ReadsFromEnd_WhenExecuted",
+        "EmptyArrayAccess_ThrowsRuntimeException_WhenExecuted",
+        "DictionaryKeyNotFound_ThrowsRuntimeException_WhenExecuted",
+        "UndefinedVariable_ThrowsRuntimeException_WhenExecuted",
+        "UndefinedFunction_ThrowsRuntimeException_WhenExecuted",
+        "TypeMismatch_ThrowsRuntimeException_WhenExecuted",
+        "InvalidOperationOnType_ThrowsRuntimeException_WhenExecuted",
+        "InvalidArrayOperation_ThrowsRuntimeException_WhenExecuted",
+        "FunctionParameterCountMismatch_ThrowsRuntimeException_WhenExecuted",
+        "FunctionParameterTypeMismatch_ThrowsRuntimeException_WhenExecuted",
+        "FunctionReturnTypeMismatch_ThrowsCompileException",
+        "InfiniteRecursion_ThrowsStackOverflowException_WhenExecuted",
+        "DeepRecursion_ThrowsStackOverflowException_WhenExecuted",
+        "LargeObjectCreation_HandlesGracefully",
+        "TryCatchBlock_HandlesException_CompilesAndExecutesCorrectly",
+        "NestedTryCatch_HandlesInnerException_CompilesAndExecutesCorrectly",
+        "FinallyBlock_AlwaysExecutes_CompilesAndExecutesCorrectly",
+        "ThrowStatement_ThrowsException_WhenExecuted",
+        "UndefinedClassMember_ThrowsRuntimeException_WhenExecuted",
+        "UndefinedClassMethod_ThrowsCompileException",
+        "MissingTypeAnnotation_FunctionParameter_ThrowsCompileError",
+        "MissingTypeAnnotation_FunctionReturn_ThrowsCompileError",
+        "MissingTypeAnnotation_VariableDeclaration_HandlesGracefully"
+      ],
+      "coveredBy": [
+        "SYN-ERR-001-N1",
+        "SYN-ERR-001-N4",
+        "SYN-ERR-001-N6",
+        "tests/Old8Lang.Tests.Backends/Compiler/Error/Compilation/ErrorHandlingRetainedTests.cs"
+      ],
+      "reason": "30 个方法逐方法核对；公共可观察预期由 SYN-ERR-001-N1、SYN-ERR-001-N4、SYN-ERR-001-N6 承接；保留片段 ErrorHandlingRetainedTests.cs。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Types/GenericCollectionTypesCompilerTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Types/GenericCollectionTypesCompilerTests.cs",
+      "batch": "10-errors-types-generics",
+      "methods": [
+        "Compile_BasicGenericList_CompilesAndExecutes",
+        "Compile_GenericListWithVariousTypes_CompilesAndExecutes",
+        "Compile_EmptyGenericList_CompilesAndExecutes",
+        "Compile_BasicGenericArray_CompilesAndExecutes",
+        "Compile_ArrayLengthProperty_CompilesAndExecutes",
+        "Compile_GenericArrayWithVariousTypes_CompilesAndExecutes",
+        "Compile_BasicGenericDictionary_CompilesAndExecutes",
+        "Compile_GenericDictionaryWithVariousTypes_CompilesAndExecutes",
+        "Compile_NestedGenericList_CompilesAndExecutes",
+        "Compile_DictionaryWithListValue_CompilesAndExecutes",
+        "Compile_ListWithArrayElement_CompilesAndExecutes",
+        "Compile_ListTypeMismatch_ThrowsCompilerException",
+        "Compile_ArrayTypeMismatch_ThrowsCompilerException",
+        "Compile_DictionaryKeyTypeMismatch_ThrowsCompilerException",
+        "Compile_DictionaryValueTypeMismatch_ThrowsCompilerException",
+        "Compile_NestedGenericTypeMismatch_ThrowsCompilerException",
+        "Compile_GenericCollectionInFunctionParameter_CompilesAndExecutes",
+        "Compile_GenericCollectionInFunctionReturnType_CompilesAndExecutes",
+        "Compile_NonTypedCollections_CompilesAndExecutes",
+        "Compile_GenericListWithCustomType_CompilesAndExecutes",
+        "Compile_GenericArrayWithCustomType_CompilesAndExecutes",
+        "Compile_NestedGenericWithCustomType_CompilesAndExecutes",
+        "Compile_FunctionWithCustomTypeGeneric_CompilesAndExecutes"
+      ],
+      "coveredBy": [
+        "SYN-MOD-005-N6",
+        "tests/Old8Lang.Tests.Backends/Compiler/Types/GenericCollectionTypesCompilerRetainedTests.cs"
+      ],
+      "reason": "23 个方法逐方法核对；公共可观察预期由 SYN-MOD-005-N6 承接；保留片段 GenericCollectionTypesCompilerRetainedTests.cs。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Types/GenericNullableIlTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Types/GenericNullableIlTests.cs",
+      "batch": "10-errors-types-generics",
+      "methods": [
+        "GenericClassWithNullableParameter_StoresValue",
+        "GenericClassWithNullableParameter_AcceptsNull",
+        "GenericFunctionWithNullableParameter_BoxesValueArgument",
+        "GenericClassWithoutTypeArguments_ReportsClearError"
+      ],
+      "coveredBy": [
+        "SYN-OOP-005-N6",
+        "SYN-FN-005-N8",
+        "tests/Old8Lang.Tests.Backends/Compiler/Types/GenericNullableIlRetainedTests.cs"
+      ],
+      "reason": "4 个方法逐方法核对；公共可观察预期由 SYN-OOP-005-N6、SYN-FN-005-N8 承接；保留片段 GenericNullableIlRetainedTests.cs。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Types/AnnotatedLocalAssignmentTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Types/AnnotatedLocalAssignmentTests.cs",
+      "batch": "10-errors-types-generics",
+      "methods": [
+        "FunctionLocal_ReassignIncompatible_ThrowsTypeError",
+        "FunctionLocal_IntToDouble_Allowed",
+        "FunctionLocal_DoubleToInt_ThrowsTypeError",
+        "TopLevelAnnotatedReassignment_ThrowsTypeError",
+        "TopLevelBlockAnnotatedReassignment_ThrowsTypeError",
+        "ClosureWriteback_CheckedAgainstOuterAnnotation",
+        "FunctionLocal_DoubleAnnotation_AcceptsIntLiteral",
+        "Parameter_IntArgumentToDoubleParameter_Allowed",
+        "Parameter_DoubleArgumentToIntParameter_ThrowsTypeError"
+      ],
+      "coveredBy": [
+        "SYN-MOD-005-N7",
+        "tests/Old8Lang.Tests.Backends/Interpreter/Types/AnnotatedLocalAssignmentRetainedTests.cs"
+      ],
+      "reason": "9 个方法逐方法核对；公共可观察预期由 SYN-MOD-005-N7 承接；保留片段 AnnotatedLocalAssignmentRetainedTests.cs。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/ErrorHandling/VMErrorPropagationTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/ErrorHandling/VMErrorPropagationTests.cs",
+      "batch": "10-errors-types-generics",
+      "methods": [
+        "ErrorPropagation_FunctionCall_PropagatesException",
+        "ErrorPropagation_NestedFunctionCall_PropagatesException",
+        "ErrorPropagation_FunctionCallWithReturn_ExceptionPropagates",
+        "ErrorPropagation_AsyncFunction_PropagatesException",
+        "ErrorPropagation_AsyncFunctionInTry_CatchesException",
+        "ErrorPropagation_NestedAsyncCalls_PropagatesException",
+        "ErrorPropagation_NestedScope_PropagatesToOuterCatch",
+        "ErrorPropagation_MultipleNestedScopes_PropagatesCorrectly",
+        "ErrorPropagation_TryCatchFinally_FinallyExecutes",
+        "ErrorPropagation_TryFinally_FinallyExecutes",
+        "ErrorPropagation_FinallyReThrow_ExceptionPropagates",
+        "ErrorPropagation_FinallyWithNewException_NewExceptionPropagates",
+        "ErrorPropagation_ForLoop_ExceptionBreaksLoop",
+        "ErrorPropagation_WhileLoop_ExceptionBreaksLoop",
+        "ErrorPropagation_ForInLoop_ExceptionBreaksLoop",
+        "ErrorPropagation_ClassMethod_PropagatesException",
+        "ErrorPropagation_Constructor_PropagatesException",
+        "ErrorPropagation_Lambda_PropagatesException",
+        "ErrorPropagation_LambdaInFunctionCall_PropagatesException",
+        "ErrorPropagation_Generator_PropagatesException",
+        "ErrorPropagation_AsyncGenerator_PropagatesException",
+        "ErrorPropagation_Defer_ExecutesOnException",
+        "ErrorPropagation_MultipleDefer_AllExecuteOnException",
+        "ErrorPropagation_Using_DisposesOnException",
+        "ErrorPropagation_NestedUsing_AllDisposeOnException",
+        "ErrorPropagation_SelectCase_PropagatesException",
+        "ErrorPropagation_ExceptionChain_PreservesOriginalError"
+      ],
+      "coveredBy": [
+        "SYN-ERR-001",
+        "SYN-ERR-002",
+        "SYN-ERR-003",
+        "SYN-ERR-004",
+        "SYN-ERR-005",
+        "SYN-ERR-006",
+        "tests/Old8Lang.Tests.Backends/VirtualMachine/ErrorHandling/VMErrorPropagationRetainedTests.cs"
+      ],
+      "reason": "27 个方法逐方法核对；公共可观察预期由 SYN-ERR-001、SYN-ERR-002、SYN-ERR-003、SYN-ERR-004、SYN-ERR-005、SYN-ERR-006 承接；保留片段 VMErrorPropagationRetainedTests.cs。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/ErrorHandling/VMUnsupportedFeatureTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/ErrorHandling/VMUnsupportedFeatureTests.cs",
+      "batch": "10-errors-types-generics",
+      "methods": [
+        "TaskApi_BareReference_CanBeStoredAndCalled",
+        "AssertApi_UnsupportedMethod_ReportsVmUnsupported",
+        "ThreadApi_CurrentThread_IsSupported",
+        "StaticClassMethod_NamedArgument_IsSupported",
+        "TaskSchedulerApi_BareClassValue_IsSupported",
+        "Closure_AssigningOuterLocal_WritesBackToEnclosingScope",
+        "Closure_AssigningOuterLocal_SharedBetweenSiblingClosures",
+        "Closure_OuterAssignmentAfterCreation_IsVisibleToClosure",
+        "NestedNamedFunction_CapturingOuterLocal_ReadsCurrentValue",
+        "NestedNamedFunction_AssigningOuterLocal_WritesBack",
+        "Closure_ReadOnlyCapture_IsStillSupported",
+        "Closure_DeclaringNewLocal_IsStillSupported",
+        "Closure_AssigningGlobal_IsStillSupported"
+      ],
+      "coveredBy": [
+        "SYN-FN-003（闭包捕获族）",
+        "tests/Old8Lang.Tests.Backends/VirtualMachine/ErrorHandling/VMUnsupportedFeatureRetainedTests.cs"
+      ],
+      "reason": "13 个方法逐方法核对；公共可观察预期由 SYN-FN-003（闭包捕获族） 承接；保留片段 VMUnsupportedFeatureRetainedTests.cs。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/Exception/VMExceptionTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/Exception/VMExceptionTests.cs",
+      "batch": "10-errors-types-generics",
+      "methods": [
+        "SimpleThrow_ThrowsException",
+        "TryCatch_CatchesException",
+        "TryCatch_WithExceptionVariable",
+        "TryFinally_ExecutesFinallyBlock",
+        "TryCatchFinally_ExecutesAllBlocks",
+        "NestedTryCatch_InnerExceptionCaught",
+        "NestedTryCatch_OuterExceptionCaught"
+      ],
+      "coveredBy": [
+        "SYN-ERR-001-N1",
+        "SYN-ERR-001-N5",
+        "tests/Old8Lang.Tests.Backends/VirtualMachine/Exception/VMExceptionRetainedTests.cs"
+      ],
+      "reason": "7 个方法逐方法核对；公共可观察预期由 SYN-ERR-001-N1、SYN-ERR-001-N5 承接；保留片段 VMExceptionRetainedTests.cs。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/Generics/VMGenericClassAdvancedTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/Generics/VMGenericClassAdvancedTests.cs",
+      "batch": "10-errors-types-generics",
+      "methods": [
+        "GenericClass_NestedGenericTypes_ExecutesCorrectly",
+        "GenericClass_MultipleTypeParameters_ExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-OOP-005-N4"
+      ],
+      "reason": "2 个方法逐方法核对；公共可观察预期由 SYN-OOP-005-N4 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/Generics/VMGenericClassTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/Generics/VMGenericClassTests.cs",
+      "batch": "10-errors-types-generics",
+      "methods": [
+        "GenericClass_WhereConstraint_ExecutesCorrectly",
+        "GenericClass_SimpleBox_ExecutesCorrectly",
+        "GenericClass_StringBox_ExecutesCorrectly",
+        "GenericClass_MultipleInstances_ExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-OOP-005-N4"
+      ],
+      "reason": "4 个方法逐方法核对；公共可观察预期由 SYN-OOP-005-N4 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/Generics/VMGenericConstraintExtensionTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/Generics/VMGenericConstraintExtensionTests.cs",
+      "batch": "10-errors-types-generics",
+      "methods": [
+        "NewConstraint_FunctionWithNewConstraint_ExecutesCorrectly",
+        "NewConstraint_ClassWithNewConstraint_ExecutesCorrectly",
+        "NewConstraint_WhereClauseWithNew_ExecutesCorrectly",
+        "ClassConstraint_FunctionWithClassConstraint_ExecutesCorrectly",
+        "ClassConstraint_ClassWithClassConstraint_ExecutesCorrectly",
+        "ClassConstraint_WhereClauseWithClass_ExecutesCorrectly",
+        "StructConstraint_FunctionWithStructConstraint_ExecutesCorrectly",
+        "StructConstraint_ClassWithStructConstraint_ExecutesCorrectly",
+        "StructConstraint_WhereClauseWithStruct_ExecutesCorrectly",
+        "MultipleConstraints_ClassAndNew_ExecutesCorrectly",
+        "MultipleConstraints_WithTypeName_ExecutesCorrectly",
+        "MultipleConstraints_WhereClauseMultiple_ExecutesCorrectly",
+        "ComplexScenario_GenericClassWithMultipleConstraints_ExecutesCorrectly",
+        "ComplexScenario_NestedGenericWithConstraints_ExecutesCorrectly",
+        "ComplexScenario_GenericFunctionWithMultipleTypeParams_ExecutesCorrectly",
+        "StructConstraint_WithReferenceType_ShouldThrowError",
+        "ClassConstraint_WithValueType_ShouldThrowError"
+      ],
+      "coveredBy": [
+        "SYN-FN-005-N9",
+        "tests/Old8Lang.Tests.Backends/VirtualMachine/Generics/VMGenericConstraintExtensionRetainedTests.cs"
+      ],
+      "reason": "17 个方法逐方法核对；公共可观察预期由 SYN-FN-005-N9 承接；保留片段 VMGenericConstraintExtensionRetainedTests.cs。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/Generics/VMGenericEdgeCaseTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/Generics/VMGenericEdgeCaseTests.cs",
+      "batch": "10-errors-types-generics",
+      "methods": [
+        "GenericClass_SameTypeMultipleTimes_ExecutesCorrectly",
+        "GenericClass_DifferentNumericTypes_ExecutesCorrectly",
+        "GenericFunction_MultipleCallsWithDifferentTypes_ExecutesCorrectly",
+        "GenericClass_WithArrays_ExecutesCorrectly",
+        "GenericFunction_ReturnsComplexType_ExecutesCorrectly",
+        "GenericClass_NestedInstantiation_ExecutesCorrectly",
+        "GenericClassAndFunction_ComplexInteraction_ExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-OOP-005-N4",
+        "SYN-OOP-005-N5",
+        "tests/Old8Lang.Tests.Backends/Compiler/Types/GenericInferenceRetainedTests.cs"
+      ],
+      "reason": "7 个方法逐方法核对；公共可观察预期由 SYN-OOP-005-N4、SYN-OOP-005-N5、tests/Old8Lang.Tests.Backends/Compiler/Types/GenericInferenceRetainedTests.cs 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/Generics/VMGenericFunctionAdvancedTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/Generics/VMGenericFunctionAdvancedTests.cs",
+      "batch": "10-errors-types-generics",
+      "methods": [
+        "GenericFunction_MultipleTypeParameters_ExecutesCorrectly",
+        "GenericFunction_WithArrays_ExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "tests/Old8Lang.Tests.Backends/Compiler/Types/GenericInferenceRetainedTests.cs"
+      ],
+      "reason": "2 个方法逐方法核对；公共可观察预期由 tests/Old8Lang.Tests.Backends/Compiler/Types/GenericInferenceRetainedTests.cs 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/Generics/VMGenericFunctionTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/Generics/VMGenericFunctionTests.cs",
+      "batch": "10-errors-types-generics",
+      "methods": [
+        "GenericFunction_Identity_ExecutesCorrectly",
+        "GenericFunction_IdentityString_ExecutesCorrectly",
+        "GenericFunction_ImplicitTypeArguments_InferredFromLiterals",
+        "GenericFunction_ImplicitTypeArguments_InferredFromAnnotatedSources",
+        "GenericFunction_RecursiveImplicitCall_CompilesAndRuns",
+        "GenericFunction_ImplicitTypeArguments_InferredFromNestedGenericCall",
+        "GenericFunction_ForwardReferencedCallee_InferredFromDeclaredReturnType",
+        "GenericFunction_ExplicitTypeArgumentInsideGenericBody_ResolvesCurrentMapping"
+      ],
+      "coveredBy": [
+        "tests/Old8Lang.Tests.Backends/Compiler/Types/GenericInferenceRetainedTests.cs"
+      ],
+      "reason": "8 个方法逐方法核对；公共可观察预期由 tests/Old8Lang.Tests.Backends/Compiler/Types/GenericInferenceRetainedTests.cs 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/Generics/VMGenericIntegrationTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/Generics/VMGenericIntegrationTests.cs",
+      "batch": "10-errors-types-generics",
+      "methods": [
+        "GenericClassAndFunction_Combined_ExecutesCorrectly",
+        "GenericFunction_ReturnsGenericClass_ExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-OOP-005-N5"
+      ],
+      "reason": "2 个方法逐方法核对；公共可观察预期由 SYN-OOP-005-N5 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/Generics/VMGenericNestedTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/Generics/VMGenericNestedTests.cs",
+      "batch": "10-errors-types-generics",
+      "methods": [
+        "GenericFunction_NestedList_ExecutesCorrectly",
+        "GenericClass_ListOfLists_ExecutesCorrectly",
+        "GenericClass_DictionaryOfLists_ExecutesCorrectly",
+        "GenericClass_NestedGenericClass_ExecutesCorrectly",
+        "GenericFunction_NestedGenericParameters_ExecutesCorrectly",
+        "GenericClass_ListOfDictionaries_ExecutesCorrectly",
+        "GenericClass_ThreeLevelNesting_ExecutesCorrectly",
+        "GenericFunction_ComplexNestedStructure_ExecutesCorrectly",
+        "GenericClass_NestedWithDifferentTypes_ExecutesCorrectly",
+        "GenericFunction_NestedListTransformation_ExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-OOP-005-N7",
+        "SYN-OOP-005-N4",
+        "SYN-OOP-005-N5",
+        "tests/Old8Lang.Tests.Backends/VirtualMachine/Generics/VMGenericNestedRetainedTests.cs"
+      ],
+      "reason": "10 个方法逐方法核对；公共可观察预期由 SYN-OOP-005-N7、SYN-OOP-005-N4、SYN-OOP-005-N5 承接；保留片段 VMGenericNestedRetainedTests.cs。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/Generics/VMGenericNullableTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/Generics/VMGenericNullableTests.cs",
+      "batch": "10-errors-types-generics",
+      "methods": [
+        "GenericFunction_NullableTypeParameter_AcceptsNull",
+        "GenericFunction_NullableTypeParameter_WithStringType",
+        "GenericClass_NullableTypeParameter_ExecutesCorrectly",
+        "GenericFunction_NullableWithDefaultValue_ExecutesCorrectly",
+        "GenericClass_NullableWithMultipleTypeParameters_ExecutesCorrectly",
+        "GenericFunction_NullableWithComplexType_ExecutesCorrectly",
+        "GenericClass_NullableWithList_ExecutesCorrectly",
+        "GenericFunction_NullableWithConditionalReturn_ExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-FN-005-N8",
+        "SYN-OOP-005-N6"
+      ],
+      "reason": "8 个方法逐方法核对；公共可观察预期由 SYN-FN-005-N8、SYN-OOP-005-N6 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/Types/VMAnnotatedLocalAssignmentTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/Types/VMAnnotatedLocalAssignmentTests.cs",
+      "batch": "10-errors-types-generics",
+      "methods": [
+        "FunctionLocal_ReassignIncompatible_Throws",
+        "FunctionLocal_IntToDouble_Allowed",
+        "FunctionLocal_DoubleToInt_Throws",
+        "TopLevelAnnotatedReassignment_Throws",
+        "ClosureWriteback_CheckedAgainstOuterAnnotation",
+        "Parameter_IntArgumentToDoubleParameter_Allowed",
+        "Parameter_DoubleArgumentToIntParameter_Throws"
+      ],
+      "coveredBy": [
+        "SYN-MOD-005-N7",
+        "tests/Old8Lang.Tests.Backends/VirtualMachine/Types/VMAnnotatedLocalAssignmentRetainedTests.cs"
+      ],
+      "reason": "7 个方法逐方法核对；公共可观察预期由 SYN-MOD-005-N7 承接；保留片段 VMAnnotatedLocalAssignmentRetainedTests.cs。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/Types/VMStaticMemberTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/Types/VMStaticMemberTests.cs",
+      "batch": "10-errors-types-generics",
+      "methods": [
+        "StaticField_BasicUsage_ExecutesCorrectly",
+        "StaticMethod_BasicUsage_ExecutesCorrectly",
+        "StaticField_SharedAcrossInstances_ExecutesCorrectly",
+        "StaticMethod_WithStaticField_ExecutesCorrectly",
+        "StaticMethod_Factory_ExecutesCorrectly",
+        "StaticField_Constants_ExecutesCorrectly",
+        "StaticMethod_Utility_ExecutesCorrectly",
+        "StaticField_Singleton_ExecutesCorrectly",
+        "StaticMethod_ChainedCalls_ExecutesCorrectly",
+        "StaticField_WithList_ExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-OOP-001-N6",
+        "tests/Old8Lang.Tests.Backends/VirtualMachine/Types/VMStaticMemberRetainedTests.cs"
+      ],
+      "reason": "10 个方法逐方法核对；公共可观察预期由 SYN-OOP-001-N6 承接；保留片段 VMStaticMemberRetainedTests.cs。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Error/Compilation/FixCompilationIssue.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Error/Compilation/FixCompilationIssue.cs",
+      "batch": "10-errors-types-generics",
+      "methods": [],
+      "coveredBy": [],
+      "reason": "死辅助文件：无测试方法，仅提供编译问题复现片段；随重复用例清理整体删除。"
     }
   ]
 }
