@@ -394,7 +394,7 @@
 | 特性 | 解释器 | IL | 虚拟机 | 备注 |
 |------|--------|-----|--------|------|
 | LINQ 查询 | ✅ | ✅ | ✅ | |
-| 断言 API（`Assert`） | ✅ | ✅ | ✅ | 24 个静态方法（`Assert.Equal` 等）三模式可用，失败均可被 `try/catch` 捕获；解释器/虚拟机的捕获值为 `AssertionError`，IL 为 `ExceptionWrapper`（内部 `AssertionError`）。全局 `Assert(actual, expected)` 是另一个 API，仅解释器执行检查，IL/VM 不检查并返回 `true`。 |
+| 断言 API（`Assert`） | ✅ | ✅ | ✅ | 24 个静态方法（`Assert.Equal` 等）三模式可用，失败均可被 `try/catch` 捕获；解释器/虚拟机的捕获值为 `AssertionError`，IL 为 `ExceptionWrapper`（内部 `AssertionError`）。全局 `Assert(actual, expected)` 在三种模式下都执行检查，失败抛 `AssertionError`，通过返回 `true`。 |
 | 字节码序列化 | ❌ | ❌ | ✅ | `BytecodeFile` / `ConstantPool`；`-compile` 产出、`-execute` 载入，有 CLI 与测试覆盖 |
 | 调试器 | ✅ | ❌ | ✅ | 解释器侧提供 `debug-start <文件>` 交互调试；虚拟机侧自 2026-11-27 起提供 `Old8Lang.App --dap`（`VmDapServer`）标准 DAP 调试与 VS Code 集成 |
 | 性能分析器 | ✅ | ✅ | ✅ | 解释器侧 `ProfilerManager`（`profile start/stop`）；IL 用 `-il --perf`（`IlFunctionProfiler`，含函数耗时与分配）；VM 用 `-vm --profile` / `--perf`（`VMProfiler`） |
@@ -630,7 +630,7 @@
 - [EBNF 规范](./Old8Lang.ebnf) - 形式化语法定义
 - [API 模式实现对比](./API_Mode_Comparison.md) - 三种模式的内部实现机制差异
 - [API 参考](./API_REFERENCE.md) - 全局函数、实例方法与标准库模块
-- [开发路线图](./ROADMAP.md) - 方向性重点与各领域待办入口
+- [统一待办清单](../changes/Todo.md) - 待办与治理入口，含各领域未完成项与待复核问题
 - [开发流程](./DEVELOPMENT_WORKFLOW.md) - 新语法如何依次落进三种模式
 
 ## 更新日志

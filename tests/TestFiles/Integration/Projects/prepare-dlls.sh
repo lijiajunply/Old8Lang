@@ -6,7 +6,7 @@
 set -e
 
 CONFIG="${1:-Debug}"
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
 
 LIBS=("Old8LangLib" "Old8Lang.NetLib")
 
@@ -20,7 +20,7 @@ for lib in "${LIBS[@]}"; do
 done
 
 for fixture in PackageIntegrationTest ThirdPartyLibTest; do
-    target="$ROOT/TestFiles/TestProjects/$fixture/packages/OldLib/dll"
+    target="$ROOT/tests/TestFiles/Integration/Projects/$fixture/packages/OldLib/dll"
     mkdir -p "$target"
     for lib in "${LIBS[@]}"; do
         cp "$ROOT/libs/$lib/bin/$CONFIG/net10.0/$lib.dll" "$target/"

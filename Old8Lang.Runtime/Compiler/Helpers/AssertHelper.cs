@@ -35,6 +35,18 @@ public static class AssertHelper
     }
 
     /// <summary>
+    /// 全局 Assert(actual, expected) 在 IL / VM 模式下的实现，语义与解释模式一致。
+    /// </summary>
+    public static void AssertValues(object? actual, object? expected)
+    {
+        if (!AreEqual(actual, expected))
+        {
+            ThrowAssertionError(
+                $"期望 {VMValueFormatter.ToDisplayString(expected)}，但得到 {VMValueFormatter.ToDisplayString(actual)}");
+        }
+    }
+
+    /// <summary>
     /// 断言两个值不相等（带消息）
     /// </summary>
     public static void AssertNotEqual(object notExpected, object actual, string? message = null)
@@ -382,28 +394,21 @@ public static class AssertHelper
         if (a is string strA && b is string strB)
             return strA == strB;
 
-        // 处理数值比较
-        if (a is int intA && b is int intB)
-            return intA == intB;
+        // 数值比较：IL 侧局部变量可能是 int/long，VM 侧整数以 int/long 原生值出栈。
+        // 整数按精确值比较，避免经 double 转换丢失 2^53 以上的精度。
+        if (IsIntegral(a) && IsIntegral(b))
+            return Convert.ToInt64(a) == Convert.ToInt64(b);
 
-        if (a is double doubleA && b is double doubleB)
-            return Math.Abs(doubleA - doubleB) < 1e-10;
-
-        if (a is double doubleA2 && b is int intB2)
-            return Math.Abs(doubleA2 - intB2) < 1e-10;
-
-        if (a is int intA2 && b is double doubleB2)
-            return Math.Abs(intA2 - doubleB2) < 1e-10;
+        if (IsNumeric(a) && IsNumeric(b))
+            return Math.Abs(Convert.ToDouble(a) - Convert.ToDouble(b)) < 1e-10;
 
         // 处理布尔比较
         if (a is bool boolA && b is bool boolB)
             return boolA == boolB;
 
-        // 列表/数组按元素比较（解释器/VM 的 Assert.Equal 把 list 与 array 视为相等）。
-        // 仅限「有一侧是数组」：同为 List 时沿用原有的 ToString 比较，
-        // 避免把 Sort 等集合行为的跨模式差异混进断言层。
-        if ((a is Array || b is Array) &&
-            a is System.Collections.IList listA && b is System.Collections.IList listB &&
+        // 集合按元素比较：解释模式的 list 与 array 相等语义，VM 的 List<object?> 也走这里。
+        // 两侧同为 List 时同样逐元素比较，否则默认的 ToString 比较会把任意两个 List 判为相等。
+        if (a is System.Collections.IList listA && b is System.Collections.IList listB &&
             a is not System.Collections.IDictionary && b is not System.Collections.IDictionary)
         {
             if (listA.Count != listB.Count)
@@ -425,6 +430,12 @@ public static class AssertHelper
         // 默认使用ToString比较
         return a.ToString() == b.ToString();
     }
+
+    private static bool IsIntegral(object value) =>
+        value is int or long or short or byte or sbyte or ushort or uint;
+
+    private static bool IsNumeric(object value) =>
+        IsIntegral(value) || value is double or float or decimal;
 
     /// <summary>
     /// 尝试比较两个值，返回比较结果

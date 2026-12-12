@@ -1,3 +1,5 @@
+using System.Text.Json;
+using Old8Lang.Tests.Shared.IO;
 using Old8Lang.Tests.TestInfrastructure;
 
 namespace Old8Lang.Tests.Conformance.Api;
@@ -560,6 +562,24 @@ public class ApiVectorModuleConformanceTests
         };
         Assert.Equal(8, declared.Count);
         Assert.DoesNotContain(Cases, c => c.ApiIds.Any(declared.ContainsKey));
+
+        // 清单生成器按名称并集产出的伪入口必须在 api-catalog 中带 phantom 标记，
+        // 防止后续维护把它们当成真实成员补上契约。
+        var catalogPath = Path.Combine(ResourceLocator.RepositoryRoot, "tests", "Catalog", "api-catalog.json");
+        using var stream = File.OpenRead(catalogPath);
+        using var document = JsonDocument.Parse(stream);
+        var entries = document.RootElement.GetProperty("entries").EnumerateArray()
+            .Where(entry => entry.TryGetProperty("id", out var id) && declared.ContainsKey(id.GetString()!))
+            .ToList();
+
+        Assert.Equal(declared.Count, entries.Count);
+        foreach (var entry in entries)
+        {
+            var id = entry.GetProperty("id").GetString()!;
+            Assert.True(
+                entry.TryGetProperty("phantom", out var phantom) && phantom.ValueKind == JsonValueKind.True,
+                $"{id} 应带 phantom 标记：{declared[id]}");
+        }
     }
 
     /// <summary>

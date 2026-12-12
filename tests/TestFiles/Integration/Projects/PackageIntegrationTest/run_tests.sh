@@ -15,7 +15,7 @@ NC='\033[0m' # No Color
 
 # 测试目录
 TEST_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PROJECT_ROOT="$(cd "$TEST_DIR/../.." && pwd)"
+PROJECT_ROOT="$(cd "$TEST_DIR/../../../../.." && pwd)"
 TESTS_DIR="$TEST_DIR/tests"
 
 # Old8Lang 可执行文件

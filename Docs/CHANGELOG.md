@@ -13,6 +13,7 @@
 
 **API**
 
+- `Assert(actual, expected)` 在 IL 与虚拟机模式也执行检查：失败抛 `AssertionError`（可被 `try/catch` 捕获），通过返回 `true`；集合按元素比较。
 - `OS.Process(command)` 统一通过系统 shell 执行（Windows `cmd.exe /c`，其他平台 `/bin/bash -c`），返回去除末尾换行的标准输出；Windows 不再混入命令解释器横幅，`echo` 等内建命令与重定向在三种平台都可直接用。
 - `Clear()` 在标准输出被重定向（管道、CI、测试捕获）时为空操作；此前 Windows 上会抛“句柄无效”。
 - `JsonSerialize`、`JsonPrettify`、`JsonMerge` 与 JSON 文件写入统一使用 `\n` 换行，跨平台得到的字符串长度与内容一致。

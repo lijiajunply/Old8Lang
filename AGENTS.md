@@ -199,7 +199,7 @@ Old8Lang.Syntax（语法节点 + 解析器）→ Old8Lang.Core（源位置、诊
 | 语法怎么写 | [Old8Lang_Grammar](Docs/Old8Lang_Grammar.md)、[EBNF](Docs/Old8Lang.ebnf) | 每节带模式标记 |
 | 语言特性清单 | [LANGUAGE_FEATURES](Docs/LANGUAGE_FEATURES.md) | 特性总览 |
 | 语法/API 变更史 | [CHANGELOG](Docs/CHANGELOG.md) | 只收语法与 API（规则见上文） |
-| 待办与已知缺口 | [Todo.md](changes/Todo.md)、[ROADMAP](Docs/ROADMAP.md) | 未完成项与方向 |
+| 待办与已知缺口 | [Todo.md](changes/Todo.md)、[Todo 分阶段治理方案](changes/2026-12-12-Todo分阶段治理方案/spec.md) | 未完成项与分阶段治理入口 |
 | 全部文档地图 | [Docs/README.md](Docs/README.md) | 完整索引 |
 
 表里没有的问题：先看 [Docs/README.md](Docs/README.md) 找到对应文档，再回到上表的读法。**新写文档时同步在本表补一行**，否则等于没写。

@@ -314,7 +314,8 @@ public sealed class AssertFunction : BaseGlobalFunction
 
         if (!value.Equal(value1))
         {
-            var message = $"断言失败: 期望 {value1}，但得到 {value}";
+            // AssertionError 会统一补上「断言失败: 」前缀，这里只给差异内容。
+            var message = $"期望 {value1}，但得到 {value}";
             throw new AssertionError(position, message);
         }
 
@@ -323,7 +324,19 @@ public sealed class AssertFunction : BaseGlobalFunction
 
     protected override void GenerateIlInternal(List<LangExpression> parameters, ILGenerator ilGenerator, LocalManager local, SourcePosition position)
     {
-        // IL 模式暂不支持断言，返回 true
+        // 与解释模式一致：按原生值比较两个参数，失败抛 AssertionError。
+        for (var i = 0; i < parameters.Count; i++)
+        {
+            var parameter = parameters[i];
+            parameter.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+            var parameterType = parameter.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
+            if (parameterType.IsValueType)
+            {
+                ilGenerator.Emit(OpCodes.Box, parameterType);
+            }
+        }
+
+        ilGenerator.Emit(OpCodes.Call, typeof(Compiler.Helpers.AssertHelper).GetMethod(nameof(Compiler.Helpers.AssertHelper.AssertValues))!);
         ilGenerator.Emit(OpCodes.Ldc_I4_1);
     }
 
@@ -334,7 +347,7 @@ public sealed class AssertFunction : BaseGlobalFunction
 
     protected override object ExecuteInVMInternal(object?[] arguments)
     {
-        // VM 模式下暂不支持断言,返回 true
+        Compiler.Helpers.AssertHelper.AssertValues(arguments[0], arguments[1]);
         return true;
     }
 }

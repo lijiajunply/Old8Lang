@@ -1,4 +1,4 @@
-# TestProjects 夹具
+# Integration/Projects 夹具
 
 这些是包管理 / 项目结构的**手动测试夹具**，不接入 xUnit 或 CI，按需在各自目录运行。
 
@@ -15,8 +15,8 @@
 需要「包自带 DLL」的布局时运行：
 
 ```bash
-bash TestFiles/TestProjects/prepare-dlls.sh          # Debug
-bash TestFiles/TestProjects/prepare-dlls.sh Release  # Release
+bash tests/TestFiles/Integration/Projects/prepare-dlls.sh          # Debug
+bash tests/TestFiles/Integration/Projects/prepare-dlls.sh Release  # Release
 ```
 
 不生成也能运行：`DllPathResolver` 会回退到构建输出（`apps/Old8Lang.App/bin/<Config>/net10.0/`）。

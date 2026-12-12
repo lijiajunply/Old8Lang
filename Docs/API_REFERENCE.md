@@ -272,10 +272,9 @@ IL 模式在编译期拒绝未知成员和错误的实参数量（`InvalidOperat
 | `Compiler` / `compiler` | `code?` | 编译相关入口 |
 | `Assert` / `assert` | `actual, expected` | 断言相等 |
 
-> `Assert(actual, expected)` 是**解释器专用**的检查：失败抛 `AssertionError`，语言层 `try/catch` 能捕获。
-> IL 与虚拟机模式当前**不执行检查**，直接返回 `true`（源码注释为“暂不支持断言”）。
-> 需要跨模式一致的断言请改用静态类 `Assert.Equal(expected, actual)` 等方法，见
-> [第 6 节](#6-静态类无需导入)。
+> `Assert(actual, expected)` 在三种执行模式下都执行检查：失败抛 `AssertionError`，语言层 `try/catch` 能捕获；
+> 通过时返回 `true`。集合按元素比较。静态类 `Assert.Equal(expected, actual)` 等方法提供更细的断言类型，
+> 见 [第 6 节](#6-静态类无需导入)。
 
 ### 2.7 惰性序列
 

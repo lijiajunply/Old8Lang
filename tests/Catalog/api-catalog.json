@@ -4140,13 +4140,11 @@
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#14-内置函数",
       "modeExpectation": {
         "interpreter": "supported",
-        "il": "partial",
-        "vm": "partial"
+        "il": "supported",
+        "vm": "supported"
       },
       "envDependencies": [],
-      "knownDifferences": [
-        "全局 Assert(actual, expected) 仅解释器执行检查（失败抛 AssertionError，可捕获）；IL/VM 不检查并返回 true。跨模式断言请用 Assert.Equal 等静态方法，见 Docs/API_REFERENCE.md §2.6 / §6.1。"
-      ],
+      "knownDifferences": [],
       "adjudicationNeeded": null,
       "applicableDimensions": [
         "normal",
@@ -24100,6 +24098,7 @@
     },
     {
       "id": "API-MOD-162",
+      "phantom": true,
       "callForm": "ModuleClassMethod",
       "receiverOrModule": "Vector.Vector2",
       "name": "ToArray",
@@ -24189,6 +24188,7 @@
     },
     {
       "id": "API-MOD-164",
+      "phantom": true,
       "callForm": "ModuleClassMethod",
       "receiverOrModule": "Vector.Vector2",
       "name": "Unit",
@@ -24873,6 +24873,7 @@
     },
     {
       "id": "API-MOD-178",
+      "phantom": true,
       "callForm": "ModuleClassMethod",
       "receiverOrModule": "Vector.Vector3",
       "name": "ToArray",
@@ -24962,6 +24963,7 @@
     },
     {
       "id": "API-MOD-180",
+      "phantom": true,
       "callForm": "ModuleClassMethod",
       "receiverOrModule": "Vector.Vector3",
       "name": "Unit",
@@ -25091,6 +25093,7 @@
     },
     {
       "id": "API-MOD-183",
+      "phantom": true,
       "callForm": "ModuleClassMethod",
       "receiverOrModule": "Vector.Vector4",
       "name": "Cross",
@@ -25644,6 +25647,7 @@
     },
     {
       "id": "API-MOD-194",
+      "phantom": true,
       "callForm": "ModuleClassMethod",
       "receiverOrModule": "Vector.Vector4",
       "name": "ToArray",
@@ -25733,6 +25737,7 @@
     },
     {
       "id": "API-MOD-196",
+      "phantom": true,
       "callForm": "ModuleClassMethod",
       "receiverOrModule": "Vector.Vector4",
       "name": "Unit",
@@ -25862,6 +25867,7 @@
     },
     {
       "id": "API-MOD-199",
+      "phantom": true,
       "callForm": "ModuleClassMethod",
       "receiverOrModule": "Vector.VectorN",
       "name": "Cross",

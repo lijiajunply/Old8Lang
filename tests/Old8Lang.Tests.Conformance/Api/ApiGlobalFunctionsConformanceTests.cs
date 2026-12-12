@@ -552,7 +552,6 @@ public class ApiGlobalFunctionsConformanceTests
             ApiIds = ["API-GLB-114"],
             ScenarioIds = ["API-GLB-114:invalid_args_negative"],
             ScenarioKind = ScenarioKind.Error,
-            KnownDefectLink = "changes/2026-12-08-测试体系重构方案/test.md",
             SourceCode = """
                 PrintLine("ok=" + Assert(1, 1).ToStr())
                 Assert(1, 2)

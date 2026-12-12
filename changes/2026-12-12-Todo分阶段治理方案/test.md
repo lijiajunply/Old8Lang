@@ -93,3 +93,59 @@ E7 分别列出“产品严格正确性”“测试设施可信度”“未复�
 收尾时其他工作新增 T268（手动脚本根定位），已纳入本次增量。期间工作区另有应用/扩展库迁移改动；本轮只写本 change 的六份规划文档，未改动或回滚其他文件。所有现状以此次静态检查快照为准，实施前仍需核对实际布局。
 
 静态核对通过：267 条来源映射完整且 ID 唯一，行号/标题/状态与 Todo 对应，原 ID 保持，20 个工作包计数一致，Todo 哈希吻合，六份文档本地链接目标存在，范围内 git diff --check 无错误。没有产品行为测试通过声明。
+
+## 7. E1 首批实施记录（2026-12-12）
+
+环境：macOS arm64，.NET SDK 10，HEAD `d18b93ec` + 本次工作树改动。命令均使用 Release 配置；本机 `dotnet` 需显式加入 `/usr/local/share/dotnet`。
+
+### 7.1 T094 全局 Assert
+
+失败先证：修复前 IL 的 `AssertFunction.GenerateIlInternal` 只发 `Ldc_I4_1`、VM 的 `ExecuteInVMInternal` 只返回 `true`，不等断言在两端静默通过（Todo 原记录 + 代码位置 `Old8Lang.Runtime/GlobalFunctions/Implementations/UtilityFunctions.cs`）。
+
+修复后探针（`/tmp/t094_pass.old8`、`t094_fail.old8`、`t094_list_fail.old8`）：
+- `-f` / `-il` / `-vm` 的通过用例输出 `assert-ok`、退出 0（含 `Assert([1,2],[1,2])`、整数与浮点）。
+- 三个模式的不等用例均输出 `[ASSERTION_ERROR] 断言失败: 期望 2，但得到 1`、退出 1，后续语句未执行。
+- 列表不等用例三模式均报 `期望 [1, 3]，但得到 [1, 2]`。
+- 消息格式化收尾后重建 App 复跑：三模式均只出现一次 `断言失败:` 前缀，数组显示为 `[1, 3]` / `[1, 2]`（不再出现 `System.Object[]`）；同批 Conformance 48/48 通过。
+
+Conformance：`dotnet test tests/Old8Lang.Tests.Conformance/Old8Lang.Tests.Conformance.csproj --configuration Release --filter "FullyQualifiedName~ApiGlobalFunctionsConformanceTests"` 通过；`API-GLB-017-N1` 已移除 `KnownDefectLink`，IL/VM 也按 Execute / `ASSERTION_ERROR` / `AssertionError` 的期望失败；`API-GLB-020-N1` 通过用例三模式通过。
+
+### 7.2 T096 Vector 伪入口
+
+`tests/Catalog/api-catalog.json` 的 8 个 ID（162/164/178/180/183/194/196/199）加 `"phantom": true`；`ApiVectorModuleConformanceTests.VectorPhantomMembers_AreDeclaredCatalogArtifacts` 读取目录并逐个断言该标记。与 7.1 同批 Conformance 41/41 通过。
+
+### 7.3 T017/T028 VM 内存测量
+
+`VMMemoryUsageTests` 辅助方法增加 `GC.GetAllocatedBytesForCurrentThread()` 差值；10 处 `memoryIncrease > 0` 改为 `allocated > 0`；`MemoryUsage_ObjectRelease_MemoryReclaimed` 改为强制完整 GC 前后 `GC.GetTotalMemory(true)` 的保留量 < 1 MB，不再比较「GC 后 < 峰值 × 1.5」。
+
+命令：`dotnet test tests/Old8Lang.Tests.Backends/Old8Lang.Tests.Backends.csproj --configuration Release --settings tests/RunSettings/performance.runsettings --filter "FullyQualifiedName~VMMemoryUsageTests"` → 27/27 通过。
+
+### 7.4 T167 IL 验证开关隔离
+
+当前 `IlCompilerOptions` 用 `AsyncLocal<bool?>` 承载开关；全仓写入者复核（`StringInstanceMethodIlTests`、`InExpressionCompilerTests`、`DynamicObjectComparisonIlTests`、`ListAddConcurrencyIlTests`、`ConcurrencyIdArgumentIlTests`、`GenericNullableIlRetainedTests`、`SpawnTests`、`Async*`、`Task*`、`ILVerificationTests` 等）均在各自测试的异步上下文内写/还原，`ErrorHandlingRetainedTests` 已保存并恢复前一值。原 Todo 所指 `ErrorPropagationTests` 文件在当前版本不存在。
+
+新增 `tests/Old8Lang.Tests.Backends/Compiler/Unit/IlVerificationIsolationTests.cs`：子任务置 false 并等待时父上下文仍读到 true；父显式置 true 后子任务仍读到 false（若开关是静态 bool，两处断言都会失败）。命令：`dotnet test ... --filter "FullyQualifiedName~IlVerificationIsolationTests"` → 1/1 通过。
+
+### 7.5 T018 负例标记迁移闭环
+
+`FileConformanceBridgeTests` 7/7 通过：`PrepareSource` 在调用 CLI 前剥离末行 `error` 并保留行号；`FILE-ERROR-001` 按 manifest 断言 Parse 阶段、`SYNTAX_ERROR`、`SyntaxError`、line 4，覆盖三模式与 CLI 验收。旧四模式脚本未重建。
+
+### 7.6 T166 失效链接
+
+`AGENTS.md:202`、`Docs/MODE_SUPPORT.md:633`、`Docs/README.md:62` 改为存在目标；`grep -rn "Docs/ROADMAP.md" AGENTS.md Docs` 无命中；新目标 `test -f` 存在。
+
+### 7.7 T268 手动脚本根定位
+
+三个脚本根上溯分别改为 `../../..`、`../../../..`、`../../../../..`；`prepare-dlls.sh` 目标改为 `tests/TestFiles/Integration/Projects/<fixture>/packages/OldLib/dll`；README 命令改为仓库根调用。`bash -n` 三者通过，三处上溯实测均落在含 `Old8Lang.sln` 的仓库根。
+
+### 7.8 T069/T099 资源快照
+
+`VmLifecycleRetentionTests` 位于 `Sequential`（`DisableParallelization = true`），断言为逐项不超过基线。定向运行 3/3 通过；完整 Backends 默认档并行回归见下节追加。
+
+### 7.9 完整 Backends 并行回归
+
+命令：`dotnet test tests/Old8Lang.Tests.Backends/Old8Lang.Tests.Backends.csproj --configuration Release`（默认档，并行）。
+
+结果：Failed 0，Passed 1649，Skipped 2（`ErrorHandlingRetainedTests` 的两条 StackOverflow 用例按既有 Skip 保留），Duration 33 s。
+`VmLifecycleRetentionTests` 与 IL 验证隔离用例在并行档下均通过，T069/T099 的资源所有权与「逐项不超过基线」断言没有出现并行抖动。
+
