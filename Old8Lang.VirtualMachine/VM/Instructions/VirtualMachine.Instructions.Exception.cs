@@ -227,7 +227,14 @@ public partial class VirtualMachine
                 // 如果是字典对象（兼容旧代码）
                 else if (obj is Dictionary<string, object?> dictObj)
                 {
-                    if (dictObj.TryGetValue(fieldName, out var value))
+                    // 与解释器 DictionaryLangValue.Dot 一致：Length/Count 是集合属性而不是同名键，
+                    // 分组（group ... by ... into g）的结果就是这种字典，g.Length 曾报
+                    // 「BytecodeObject 没有属性 Length」。
+                    if (fieldName is "Length" or "Count")
+                    {
+                        Stack.PushInt(dictObj.Count);
+                    }
+                    else if (dictObj.TryGetValue(fieldName, out var value))
                     {
                         Stack.PushObject(value);
                     }

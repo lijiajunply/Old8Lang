@@ -15,7 +15,8 @@ public class ExternFunctionWrapper(
     string funcName,
     ExternType externType,
     CallingConventionType callingConvention,
-    string signatureStr)
+    string signatureStr,
+    string? scriptBaseDirectory = null)
 {
     // 缓存的委托和函数指针
     private Delegate? _cachedDelegate;
@@ -193,15 +194,28 @@ public class ExternFunctionWrapper(
     /// </summary>
     private object? InvokeJavaScript(object?[] args)
     {
-        // _dllName 是 JS 文件路径
-        string scriptContent = File.ReadAllText(dllName);
-        
+        // _dllName 是 JS 文件路径，可能带解释器约定的 "js:" 前缀（如 "js:mod.js"）。
+        // 虚拟机此前按字面路径读取，导致把 "js:mod.js" 当成文件名并抛宿主 FileNotFoundException。
+        var scriptPath = dllName.StartsWith("js:", StringComparison.OrdinalIgnoreCase)
+            ? dllName["js:".Length..]
+            : dllName;
+
+        // 与解释器 JavaScriptProvider 一致：绝对路径直接用，相对路径依次按工作目录、
+        // 发起编译的源文件目录、进程目录解析。
+        var fullPath = ResolveScriptPath(scriptPath);
+        if (fullPath is null)
+        {
+            throw new InvalidOperationError(new SourcePosition(), $"JavaScript 脚本文件不存在：{scriptPath}");
+        }
+
+        string scriptContent = File.ReadAllText(fullPath);
+
         var engine = new Engine();
         engine.Execute(scriptContent);
-        
+
         var jsArgs = args.Select(a => Jint.Native.JsValue.FromObject(engine, a)).ToArray();
         var result = engine.Invoke(funcName, jsArgs);
-        
+
         return result.ToObject();
     }
 
@@ -358,6 +372,40 @@ public class ExternFunctionWrapper(
             MethodImplAttributes.Managed);
 
         return typeBuilder.CreateType()!;
+    }
+
+    /// <summary>
+    /// 解析 JavaScript 脚本路径：绝对路径直接检查，相对路径按工作目录、源文件目录、进程目录依次尝试。
+    /// </summary>
+    private string? ResolveScriptPath(string scriptPath)
+    {
+        if (Path.IsPathRooted(scriptPath))
+        {
+            return File.Exists(scriptPath) ? scriptPath : null;
+        }
+
+        var candidateDirectories = new[]
+        {
+            Directory.GetCurrentDirectory(),
+            scriptBaseDirectory,
+            AppContext.BaseDirectory
+        };
+
+        foreach (var directory in candidateDirectories)
+        {
+            if (string.IsNullOrWhiteSpace(directory))
+            {
+                continue;
+            }
+
+            var candidate = Path.Combine(directory, scriptPath);
+            if (File.Exists(candidate))
+            {
+                return candidate;
+            }
+        }
+
+        return null;
     }
 
     /// <summary>

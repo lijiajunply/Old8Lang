@@ -47,7 +47,12 @@ public partial class VirtualMachine
                 var signatureStr = (string)_bytecodeFile.ConstantPool.GetConstant(operands[4]);
 
                 // 创建 extern 函数包装器
-                var externFunc = new ExternFunctionWrapper(dllName, funcName, externType, callingConv, signatureStr);
+                // JS 等脚本类 extern 的相对路径按源文件目录解析，与解释器一致
+                var scriptBaseDirectory = string.IsNullOrEmpty(_bytecodeFile.SourceFilePath)
+                    ? _baseDirectory
+                    : Path.GetDirectoryName(_bytecodeFile.SourceFilePath);
+                var externFunc = new ExternFunctionWrapper(dllName, funcName, externType, callingConv,
+                    signatureStr, scriptBaseDirectory);
                 Stack.PushRef(externFunc);
             }
                 break;
