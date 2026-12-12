@@ -1982,3 +1982,30 @@ IL 全局函数宿主异常包装（972）、`GetFunctionInfo`/`GetTypeInfo` 元
 | `run_tests.py --gate pr` | Parser 962、Conformance 996、Runtime 209、Backends 2096（2 跳过）、Libraries 124、LanguageServer 556、Integration 148；`failures=[]`、`knownDefectRecovered=[]` |
 
 提交：`fab145b4`、`4d5bae5e`、`5d9b94e5`，文档见 batch26.md §3。
+
+### 8.62 第二十七批：嵌套具名函数捕获、Vector 实参契约与两处回归补齐（2026-12-13）
+
+**IL 类方法内嵌套具名函数捕获方法局部（Todo 147）**
+
+探针 `/tmp/b27_t147b.old8`（实例方法形态）三模式均 `5`；修复为方法 `LocalManager` 补 `OwnBody`，闭包预扫描可见同块后续赋值。回归 `ClassMethodNestedNamedFunctionLocalCaptureTests` 7 例。`C.run()` 静态调用形态的 -vm `METHOD_NOT_FOUND` 属既有差异。提交 `c21eeada`。
+
+**泛型类体内静态访问（Todo 402）与自递归嵌套函数（Todo 153）**
+
+`/tmp/b27_t402.old8` 三模式 `1 2`，`/tmp/b27_t147_153.old8` 三模式 `7`，两者缺陷分别由 `80560cbe` 与批次 20 修复，本批补回归与台账。`GenericStaticMemberCrossModeTests` 标串行集合，IL 编译提示按出现位置剥离，修复并行 Console 捕获下的偶发断言失败。提交 `c21eeada`。
+
+**Vector 实参契约（Todo 845/850）**
+
+`/tmp/b27_t845.old8` 三模式 `caught=4`；`/tmp/b27_t850.old8` 三模式 `caught=8` 且全部 `ARGUMENT_ERROR`。修复：原生实例方法路径把 `ArgumentException` 包装为 `ArgumentError`。回归 `VectorNativeStaticCrossModeTests` 新增 1 例、`VectorInvalidArgumentContractCrossModeTests` 10 例、`VectorInvalidArgumentTests` 7 例。提交 `0600896d`。
+
+**门禁**
+
+| 步骤 | 结果 |
+|---|---|
+| `dotnet build Old8Lang.sln -c Release` | 0 错误 |
+| Parser | 962/962 |
+| Conformance | 996/996 通过 |
+| Conformance 严格档（`O8_CONFORMANCE_STRICT=1`） | 993 通过 / 3 失败，仍为 `API-STC-TASK002-N1`、`API-STC-TASK004-N1`、`API-STC-THREAD001-N1` |
+| 场景目录 | `uncoveredScenarios=0`，848 条目 |
+| `run_tests.py --gate pr` | Parser 962、Conformance 996、Runtime 209、Backends 2115（2 跳过）、Libraries 131、LanguageServer 556、Integration 148；`failures=[]`、`knownDefectRecovered=[]` |
+
+提交：`c21eeada`、`0600896d`，文档与场景目录见 batch27.md §3。
