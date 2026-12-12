@@ -138,6 +138,29 @@ public class GeneratorEarlyExitCleanupTests
     }
 
     [Fact]
+    public void AsyncFor_BreakOverSyncGenerator_DoesNotLeakBreakFlagToOuterLoop()
+    {
+        RunAllThreeModes("""
+            func produce() {
+                yield 1
+                yield 2
+            }
+            async func run() -> int {
+                total <- 0
+                for i in {1, 2, 3} {
+                    async for v in produce() {
+                        break
+                    }
+                    total <- total + 1
+                }
+                return total
+            }
+            total <- await run()
+            Assert.Equal(3, total)
+            """);
+    }
+
+    [Fact]
     public void AsyncFor_FullConsumptionOverSyncGenerator_RunsFinallyOnce()
     {
         RunAllThreeModes("""
@@ -159,6 +182,40 @@ public class GeneratorEarlyExitCleanupTests
             }
             total <- await consumeAll()
             Assert.Equal(3, total)
+            Assert.Equal(1, cleanups.Count())
+            """);
+    }
+
+    [Fact]
+    public void AsyncFor_SyncGeneratorInsideAsyncGenerator_ConsumesAllValues()
+    {
+        RunAllThreeModes("""
+            cleanups <- {}
+            func produce() {
+                try {
+                    yield 10
+                    yield 20
+                    yield 30
+                } finally {
+                    cleanups.Add("c")
+                }
+            }
+            async func outer() {
+                total <- 0
+                async for v in produce() {
+                    total <- total + v
+                }
+                yield total
+            }
+            async func main() -> int {
+                last <- 0
+                async for x in outer() {
+                    last <- x
+                }
+                return last
+            }
+            last <- await main()
+            Assert.Equal(60, last)
             Assert.Equal(1, cleanups.Count())
             """);
     }

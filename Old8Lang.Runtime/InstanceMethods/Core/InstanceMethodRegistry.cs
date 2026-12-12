@@ -23,6 +23,17 @@ public sealed class InstanceMethodRegistry
     private readonly Dictionary<Type, Dictionary<string, InstanceMethodOverloadGroup>> _methodsByType = new();
 
     /// <summary>
+    /// 用户类扩展方法：类名 -> (方法名 -> 重载组)。
+    /// </summary>
+    /// <remarks>
+    /// 解释器（AnyLangValue）、IL（LangObject 子类）与虚拟机（BytecodeObjectInstance）的
+    /// 用户类实例没有共同的 CLR 基类型可供注册，因此按语言类名登记，由各后端在
+    /// 「类自身没有同名方法」时回退到这里查找。
+    /// </remarks>
+    private readonly Dictionary<string, Dictionary<string, InstanceMethodOverloadGroup>> _methodsByClassName =
+        new(StringComparer.Ordinal);
+
+    /// <summary>
     /// 注册锁，确保线程安全
     /// </summary>
     private readonly Lock _registerLock = new();
@@ -64,6 +75,77 @@ public sealed class InstanceMethodRegistry
                 // 添加到重载组
                 overloadGroup.AddOverload(method);
             }
+        }
+    }
+
+    /// <summary>
+    /// 注册一个用户类扩展方法（按语言类名登记，不进入按 CLR 类型索引的表）。
+    /// </summary>
+    /// <param name="className">扩展目标用户类名</param>
+    /// <param name="method">要注册的方法</param>
+    public void RegisterForClass(string className, IInstanceMethod method)
+    {
+        lock (_registerLock)
+        {
+            if (!_methodsByClassName.TryGetValue(className, out var methodDict))
+            {
+                methodDict = new Dictionary<string, InstanceMethodOverloadGroup>(StringComparer.Ordinal);
+                _methodsByClassName[className] = methodDict;
+            }
+
+            foreach (var name in method.Names)
+            {
+                if (!methodDict.TryGetValue(name, out var overloadGroup))
+                {
+                    overloadGroup = new InstanceMethodOverloadGroup(name, method.TargetType);
+                    methodDict[name] = overloadGroup;
+                }
+
+                overloadGroup.AddOverload(method);
+            }
+        }
+    }
+
+    /// <summary>
+    /// 按用户类名查找扩展方法重载组。
+    /// </summary>
+    /// <param name="className">用户类名</param>
+    /// <param name="methodName">方法名称</param>
+    /// <returns>找到的重载组，如果不存在返回 null</returns>
+    public InstanceMethodOverloadGroup? GetClassOverloadGroup(string className, string methodName)
+    {
+        lock (_registerLock)
+        {
+            return _methodsByClassName.TryGetValue(className, out var methodDict) &&
+                   methodDict.TryGetValue(methodName, out var overloadGroup)
+                ? overloadGroup
+                : null;
+        }
+    }
+
+    /// <summary>
+    /// 按用户类名解析扩展方法重载。
+    /// </summary>
+    /// <param name="className">用户类名</param>
+    /// <param name="methodName">方法名称</param>
+    /// <param name="parameters">参数表达式列表</param>
+    /// <param name="local">局部变量管理器（可选）</param>
+    /// <returns>最匹配的方法，如果没有匹配返回 null</returns>
+    public IInstanceMethod? ResolveClassMethod(string className, string methodName,
+        List<LangExpression> parameters, LocalManager? local)
+    {
+        return GetClassOverloadGroup(className, methodName)?.ResolveOverload(parameters, local);
+    }
+
+    /// <summary>
+    /// 注销指定用户类的全部扩展方法（主要用于测试隔离）。
+    /// </summary>
+    /// <param name="className">用户类名</param>
+    public void UnregisterClass(string className)
+    {
+        lock (_registerLock)
+        {
+            _methodsByClassName.Remove(className);
         }
     }
 
@@ -205,6 +287,7 @@ public sealed class InstanceMethodRegistry
         lock (_registerLock)
         {
             _methodsByType.Clear();
+            _methodsByClassName.Clear();
         }
     }
 

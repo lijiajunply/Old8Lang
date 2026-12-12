@@ -187,6 +187,31 @@ public static class GlobalVariableAnalysis
     }
 
     /// <summary>
+    /// 判断 AST 子树是否词法引用当前实例（<c>this</c>）。
+    /// 嵌套函数/lambda 中的 <c>this</c> 仍指外层实例，因此照常深入；
+    /// 嵌套类声明有自己的 <c>this</c>，不参与判断。
+    /// </summary>
+    internal static bool ReferencesThis(IOldLangTree root)
+    {
+        var references = false;
+        WalkTree(root, tree =>
+        {
+            switch (tree)
+            {
+                case ClassInit:
+                    return true;
+                case ThisExpression:
+                case LangId { IdName: "this" }:
+                    references = true;
+                    return true;
+                default:
+                    return false;
+            }
+        });
+        return references;
+    }
+
+    /// <summary>
     /// 收集函数体（不含嵌套函数/lambda/类自身作用域）中会建立局部绑定的名字：
     /// <c>SetStatement</c> 的目标名与 for-in 循环变量。
     /// 这些名字在函数体内稍后赋值时成为该函数的局部变量。

@@ -1,6 +1,7 @@
 using System.Text;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Error;
+using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 using Old8Lang.TypeSystem;
 
@@ -230,6 +231,16 @@ public partial class AnyLangValue : LangValueType
                 HasDeclarationOnlyMethod(classTemplate, manager, methodName, []))
             {
                 throw new MethodNotFoundError(instance, methodName, ClassId.IdName);
+            }
+
+            // 类自身没有同名方法时回退到用户类扩展方法（优先级低于类定义方法）。
+            var classExtension = InstanceMethodRegistry.Instance.ResolveClassMethod(
+                ClassId.IdName, methodName, instance.Ids, local: null);
+            if (classExtension is not null)
+            {
+                var orderedParameters = instance.ReorderInstanceMethodArguments(
+                    classExtension, instance.Ids, instance.NamedArgs);
+                return classExtension.Execute(this, orderedParameters, manager, instance.Position);
             }
 
             throw new AttributeError(this, methodName, ClassId.IdName);

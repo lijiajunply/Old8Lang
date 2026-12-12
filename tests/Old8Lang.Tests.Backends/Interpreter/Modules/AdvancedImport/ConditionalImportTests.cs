@@ -89,6 +89,8 @@ const DEBUG_MODE <- true
 
         var testContent = @"
 is_debug <- false
+result <- """"
+debug_mode <- true
 
 if (is_debug) {
     import ""debug_module"" as debug

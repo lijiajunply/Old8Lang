@@ -41,12 +41,13 @@ public static class VMValueFormatter
             return Convert.ToInt64(enumValue, CultureInfo.InvariantCulture).ToString(CultureInfo.InvariantCulture);
         }
 
-        // 对于 double，如果是整数值，使用固定格式（不使用科学计数法）
+        // double 与解释器 DoubleLangValue.ToString 同口径：InvariantCulture 最短往返格式。
+        // 整数值不带小数点（1.0 -> 1），超大/超小值使用科学计数法（9.223372036854776E+18），
+        // 不再用 "F0" 把大数摊成整数字符串（会给出 9223372036854775808 这类错位尾数，
+        // 并把 1E-09 这类小数压成 0）。
         if (value is double d)
         {
-            return Math.Abs(d - Math.Round(d)) < 0.0000001
-                ? d.ToString("F0")
-                : d.ToString(CultureInfo.InvariantCulture);
+            return d.ToString(CultureInfo.InvariantCulture);
         }
 
         if (value is long l) return l.ToString();
@@ -176,12 +177,10 @@ public static class VMValueFormatter
             return languageError.OriginalMessage;
         }
 
-        // double 格式化
+        // double 格式化：与 ToDisplayString 同一口径（InvariantCulture 最短往返格式）
         if (value is double d)
         {
-            return Math.Abs(d - Math.Round(d)) < 0.0000001
-                ? d.ToString("F0")
-                : d.ToString(CultureInfo.InvariantCulture);
+            return d.ToString(CultureInfo.InvariantCulture);
         }
 
         // 递归处理嵌套集合（强类型数组 / 非 object 元素的 List<T> 同样要按语言格式展开）

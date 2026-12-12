@@ -33,8 +33,8 @@ public partial class BytecodeVisitor
                 int jumpIfFalseIndex = GetCurrentPosition();
                 Emit(ConditionJumpOpCode(expression), -1);
 
-                // 生成if块代码
-                blockStatement.Accept(this);
+                // 生成if块代码（分支体是独立块作用域：体内首次声明的变量在分支结束后不可见）
+                CompileIsolatedBody(blockStatement);
 
                 // 跳转到结束
                 elseLabel.Add(GetCurrentPosition());
@@ -62,8 +62,8 @@ public partial class BytecodeVisitor
                 int jumpIfFalseIndex = GetCurrentPosition();
                 Emit(ConditionJumpOpCode(expression), -1);
 
-                // 生成elif块代码
-                blockStatement.Accept(this);
+                // 生成elif块代码（分支体是独立块作用域）
+                CompileIsolatedBody(blockStatement);
 
                 // 跳转到结束
                 elseLabel.Add(GetCurrentPosition());
@@ -78,7 +78,7 @@ public partial class BytecodeVisitor
         var elseBlock = GetPrimaryConstructorParameter<BlockStatement>(node, "elseBlockStatement");
         if (elseBlock != null)
         {
-            elseBlock.Accept(this);
+            CompileIsolatedBody(elseBlock);
         }
 
         // 修补所有跳转到结束的指令
@@ -154,6 +154,27 @@ public partial class BytecodeVisitor
     }
 
 
+    /// <summary>
+    /// 在独立块作用域里编译控制流语句体（if/elif/else/while 体）。
+    /// </summary>
+    /// <remarks>
+    /// 与解释器一致：体内首次声明的变量属于该块，语句结束后不可见。
+    /// 作用域只影响编译期名字解析与局部槽位分配，运行期槽位由同一分配器统一编号；
+    /// 对已有外层局部/形参/全局绑定的赋值仍解析到原绑定，写穿语义保持不变。
+    /// </remarks>
+    private void CompileIsolatedBody(OldStatement body)
+    {
+        _compiler.EnterScope();
+        try
+        {
+            body.Accept(this);
+        }
+        finally
+        {
+            _compiler.LeaveScope();
+        }
+    }
+
     public Instruction? VisitWhileStatement(WhileStatement node)
     {
         MarkPosition(node);
@@ -180,8 +201,8 @@ public partial class BytecodeVisitor
         int jumpIfFalseIndex = GetCurrentPosition();
         Emit(OpCode.JumpIfFalse, -1);
 
-        // 生成循环体代码
-        blockStatement.Accept(this);
+        // 生成循环体代码（循环体是独立块作用域：体内首次声明的变量在循环结束后不可见）
+        CompileIsolatedBody(blockStatement);
 
         // 跳回循环开始
         Emit(OpCode.Jump, loopStart);

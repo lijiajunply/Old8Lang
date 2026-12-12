@@ -185,8 +185,30 @@ internal static class InstanceMethodTypeResolver
                 mappedType = equivalentType;
             }
         }
+
+        // 用户类扩展方法按语言类名登记：IL 的用户类实例是 LangObject 子类，
+        // 类自身没有同名方法时回退到类名表。
+        if (method is null && IsUserClassRuntimeType(receiverType))
+        {
+            var classExtension = registry.ResolveClassMethod(
+                receiverType.Name, instance.Id.IdName, instance.Ids, local);
+            if (classExtension is not null)
+            {
+                mappedType = receiverType;
+                method = classExtension;
+            }
+        }
+
         return method;
     }
+
+    /// <summary>
+    /// 判断是否可能承载用户类扩展方法的类类型（已创建的 LangObject 子类或类体内的 TypeBuilder）。
+    /// </summary>
+    private static bool IsUserClassRuntimeType(Type receiverType) =>
+        receiverType is System.Reflection.Emit.TypeBuilder ||
+        (typeof(LangObject).IsAssignableFrom(receiverType) &&
+         !typeof(LangValueType).IsAssignableFrom(receiverType));
 
     /// <summary>
     /// 将 C# 原生类型映射到对应的 LangValueType，用于在实例方法注册表中查找方法。

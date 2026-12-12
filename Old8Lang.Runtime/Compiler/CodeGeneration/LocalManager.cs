@@ -486,6 +486,58 @@ public class LocalManager
     internal bool IsCompilingReturnExpression { get; set; }
 
     /// <summary>
+    /// 进入控制流语句体的块作用域（if/elif/else/while/for 体）。
+    /// </summary>
+    /// <remarks>
+    /// IL 的局部绑定存在于编译期字典里，不像解释器那样随语句体出栈；
+    /// 若不记录进入前的绑定集合，体内首次声明的变量会一直可见到函数结束。
+    /// 退出时用 <see cref="PopBlockScope"/> 移除体内新声明的绑定，
+    /// 与解释器「语句体内首次声明的变量在语句之后不可见」的块作用域一致。
+    /// 对进入前已存在绑定的赋值不在移除范围内，写穿语义保持不变。
+    /// </remarks>
+    public BlockScopeSnapshot PushBlockScope() => new(LocalVar.Keys);
+
+    /// <summary>退出控制流语句体的块作用域，移除体内新声明的局部绑定。</summary>
+    public void PopBlockScope(BlockScopeSnapshot scope)
+    {
+        List<string>? declarations = null;
+        foreach (var name in LocalVar.Keys)
+        {
+            if (!scope.BoundNames.Contains(name))
+            {
+                (declarations ??= []).Add(name);
+            }
+        }
+
+        if (declarations is null)
+        {
+            return;
+        }
+
+        foreach (var name in declarations)
+        {
+            LocalVar.Remove(name);
+            LocalVarTypes.Remove(name);
+            LocalVarAnnotations.Remove(name);
+            LogicalVarTypes.Remove(name);
+            ReadonlyNames.Remove(name);
+        }
+    }
+
+    /// <summary>
+    /// 块作用域快照：进入语句体前已绑定的局部名集合。
+    /// </summary>
+    public sealed class BlockScopeSnapshot
+    {
+        internal BlockScopeSnapshot(IEnumerable<string> boundNames)
+        {
+            BoundNames = new HashSet<string>(boundNames, StringComparer.Ordinal);
+        }
+
+        internal HashSet<string> BoundNames { get; }
+    }
+
+    /// <summary>
     /// 判断指定类型是否可安全用于 IL <c>castclass</c> 及反射字段/属性查询。
     /// 持久化模式下 <see cref="TypeBuilder.CreateType()"/> 返回的仍是 <see cref="TypeBuilder"/>，
     /// 一旦 <see cref="TypeBuilder.IsCreated"/> 为 true 即可正常使用类型令牌与成员反射。

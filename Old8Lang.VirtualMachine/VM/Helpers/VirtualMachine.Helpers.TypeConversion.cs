@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
@@ -147,13 +148,9 @@ public partial class VirtualMachine
 
         if (value is double d)
         {
-            // 对于 double，如果是整数值，显示为整数（不使用科学计数法）
-            if (Math.Abs(d - Math.Round(d)) < 0.0000001)
-            {
-                // 使用 "F0" 格式强制显示为固定格式（无小数点）
-                return d.ToString("F0");
-            }
-            return d.ToString();
+            // 与解释器 DoubleLangValue.ToString / VMValueFormatter 同一口径：
+            // InvariantCulture 最短往返格式，整数值不带小数点，超大/超小值用科学计数法。
+            return d.ToString(CultureInfo.InvariantCulture);
         }
 
         return value.ToString() ?? "";

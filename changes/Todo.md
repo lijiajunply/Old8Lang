@@ -138,10 +138,29 @@
   - **现象**：被调函数在 `try` 内触发注解类型守卫（`x:int; x <- "bad"`）并捕获后正常返回时，VM 把抛出瞬间的操作数残值（`"bad"`/`null`）留在共享值栈上，调用方先前压入的实参被顶替：`Assert.Equal(5, thrower())` 报「期望值 'bad' 但实际为 '5'」。普通 `throw` 不触发（probe3 三模式通过），仅注解守卫抛出路径出现；-f/-il 正常。**归因（第四轮复审核对）**：HEAD 既有缺陷——旧守卫路径 `Dup → IsType → JumpIfTrue → LoadConst → Throw` 本就未在 `Throw` 前 `Pop` 栈上副本；P9/P10 把守卫扩展到全局与捕获写入后暴露面扩大，非本轮新引入。
   - **待办**：守卫抛出前平衡操作数栈（或在 catch 展开时按帧基准确截断），修复后补三模式回归；R18 事实已改写为「先取返回值再断言」以规避该无关缺陷。
 
-- [ ] **IL：方法体内嵌套具名函数（捕获 `this`）编译报 "Unable to import a global method or field from a different module"**
+- [x] **IL：方法体内嵌套具名函数（捕获 `this`）编译报 "Unable to import a global method or field from a different module"**
   - **来源**：第四轮复审 #1 邻近探针 `/tmp/o8r4/nested_fn.old8`（`class C { func run() { func inner(x: object) {...}; return inner("hi") } }`）。
   - **现象**：`-f`/`-vm` 输出 `ok` / `field:5`；`-il` 编译期抛 `InvalidOperationException: Unable to import a global method or field from a different module`（`RuntimeModuleBuilder.GetMethodTokenInternal`）。属既有 IL 限制，与形参遮蔽修复无关（同一探针的 lambda 形态三模式正常）。
   - **待办**：排查嵌套具名函数在方法体内发射时跨模块引用字段/方法的 token 生成，修复后补三模式回归。
+  - **处置（2026-12-13 批次 20）**：`TryEmitNamedFunctionClosure` 准入新增「类方法体内一律闭包」与「lambda/顶层动态方法内引用 `this` 时闭包」；`GlobalVariableAnalysis.ReferencesThis` 扫描 AST（跳过嵌套 ClassInit）。探针 `/tmp/b20nested1.old8` 三模式 `ok:hi / 5`；回归 `NestedNamedFunctionThisCaptureTests`（7 例，含 `this.field` 读写、`this.bump()`、两层嵌套、lambda 内嵌、持久化 DLL）。
+
+- [ ] **IL：类方法体内嵌套具名函数捕获方法局部变量报「变量未声明」**
+  - **来源**：2026-12-13 批次 20 nested-fn 代理修复 `this` 捕获时的邻近探针。
+  - **现象**：`class C { func run() { y <- 5; func inner() -> int { return y }; return inner() } }` 在 `-il` 报「变量 'y' 未声明」；`-f`/`-vm` 正常（同一位置的 lambda 形态三模式正常）。
+  - **影响**：批次 20 只修了捕获 `this` 的路径，该方法局部捕获形态仍不可用。
+  - **待办**：`ClassInitRuntimeExtensions.DeclareMethodInternal` 未设置 `LocalManager.OwnBody`，`PreparePendingCaptureCells` 看不到同块后续赋值；补上后加三模式回归。
+
+- [ ] **IL：类方法体内自递归嵌套具名函数仍报跨模块 token 错误**
+  - **来源**：2026-12-13 批次 20 nested-fn 代理的邻近探针。
+  - **现象**：类方法体内的 `func inner(n:int) { if n > 0 { return inner(n - 1) } ... }` 在 `-il` 仍抛 `Unable to import a global method or field from a different module`；`-f`/`-vm` 正常。
+  - **影响**：`TryEmitNamedFunctionClosure` 对自引用直接返回 false（闭包创建时尚无自身委托可捕获）。
+  - **待办**：闭包路径支持先声明后绑定的自引用槽位。
+
+- [ ] **IL：类方法体内泛型嵌套具名函数仍报跨模块 token 错误**
+  - **来源**：2026-12-13 批次 20 nested-fn 代理的邻近探针。
+  - **现象**：类方法体内声明的泛型嵌套具名函数在 `-il` 抛 `Unable to import a global method or field from a different module`；`-f`/`-vm` 正常。
+  - **影响**：`GenericMethodSpecializer` 生成的特化 `DynamicMethod` 被类方法直接 `Call`，未走闭包/同模块委托路径。
+  - **待办**：泛型嵌套具名函数在类方法体内改走闭包路径并验证多实例化。
 
 - [x] **短解构 `[a, b, c] <- [1, 2]` 三模式行为不一致（原子性/const 守卫）**
   - **来源**：治理第四批核验旧数组解构路径时的探针 `/tmp/il_destruct_atomic.old8`。
@@ -894,15 +913,27 @@ EOF
   - **待办**：确定重复键语义（报错或固定覆盖方向）并三模式统一。
   - **处置（2026-12-13 批次 16）**：定为「最后写入胜出」：解释器原地覆盖、IL 字典字面量改用索引器 `set_Item`（不再 `Add`）。`p6_dupdict` 三模式 `1:2`，Count=1。见 batch16.md §2。
 
-- [ ] **集合解构失败非原子且 IL 无法在 try/catch 中捕获**
+- [x] **集合解构失败非原子且 IL 无法在 try/catch 中捕获**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-COL 集合语法族探针。
   - **现象**：`(a, b, c) <- (1, 2)` 与 `[n, a, b, ..t] <- [9]` 报错前已部分写入目标（解释器/VM 输出 `1,1,2`），非「原子失败」；IL 中对解构错误执行 try/catch 无法捕获、进程直接退出。对应 `SYN-COL-007:insufficient_elements_atomic_negative` 维度暂不覆盖。
   - **待办**：解构先校验后写入（原子语义），并让 IL 的 try/catch 能捕获解构错误。
+  - **处置（2026-12-13 批次 20）**：IL 与 VM 的嵌套元组写回前新增整棵模式预校验（`EmitValidateNestedTupleBranches`，逐层调用 `StageTupleFixed`/`__tuple_destructure_fixed`）；IL 定长数组路径改用 `StageArrayFixed`，错误统一为运行期 `INVALID_OPERATION_ERROR`（可被 try/catch 捕获）。探针 `/tmp/b20destr1.old8` 三模式 `1|1|2|3`；回归 `CrossModeDestructuringAtomicityTests`（10 例，含嵌套、非可索引分支、深嵌套与 try/catch）。
 
-- [ ] **分支作用域隔离的跨模式差异**
+- [ ] **IL：带类型标注目标的解构缺少类型校验**
+  - **来源**：2026-12-13 批次 20 解构代理发现（按硬规则 6 记录）。
+  - **现象**：`x:int` 等定型目标参与定长数组解构时 IL 不做类型检查；元组形态则在编译期抛宿主 `InvalidOperationException`，与解释器/VM 的语言错误不一致。
+  - **待办**：IL 解构写回前按目标注解校验类型并抛语言错误。
+
+- [ ] **顶层嵌套元组解构在前置语句后解析失败**
+  - **来源**：2026-12-13 批次 20 解构代理发现（按硬规则 6 记录）。
+  - **现象**：`a <- 1` 之后紧跟顶层 `(x, (y, z)) <- ...` 解析失败；同样的语句放在 `if`/`try` 体内可正常解析。
+  - **待办**：检查顶层语句边界对以 `(` 开头的解构目标的判定。
+
+- [x] **分支作用域隔离的跨模式差异**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-CTL 控制流语法族探针。
   - **现象**：`if true { innerVar <- "in" }` 之后读 `innerVar`，解释器报 NAME_ERROR，IL/VM 泄漏为全局可见（输出 `in`）。对应 `SYN-CTL-003:branch_scope_isolation` 维度按「无三模式统一作用域契约」排除。
   - **待办**：统一分支体内新声明的可见范围（隔离或提升为全局，三模式一致）。
+  - **处置（2026-12-13 批次 20）**：契约定为「以解释器为准的块作用域」——if/elif/else、while、for、for-in 体内首次声明的变量在语句后不可见，对已有外层绑定的赋值写穿。解释器补 else/while 子作用域；IL 用 `LocalManager.PushBlockScope`/`PopBlockScope` 在 if/while/for/for-in 体退出时移除新绑定；VM `BytecodeVisitor.Statements.ControlFlow` 走 `CompileIsolatedBody`（`EnterScope`/`LeaveScope`）。探针 `/tmp/b20scope1.old8`、`/tmp/b20scope2.old8` 三模式一致报未定义/未声明；回归 `CrossModeBlockScopeIsolationTests`（10 例）。
 
 - [x] **非布尔条件判断的跨模式差异**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-CTL 控制流语法族探针。
@@ -955,10 +986,11 @@ EOF
   - **现象**：`greet("a", "b")` 在 f/IL 报 ARGUMENT_ERROR，VM 正常返回 `Hi a`；违反 `where T: class/new()` 约束时 f 抛宿主 ArgumentException、IL 报 NAME_ERROR/编译错误、VM 报 METHOD_NOT_FOUND（消息不同）；`T()` 构造调用三模式均失败（f/IL NAME_ERROR 'T'，VM METHOD_NOT_FOUND）。对应缺参负例只断言三模式一致的 ARGUMENT_ERROR，多余实参与约束失败不作断言。
   - **处置（2026-12-12）**：三段分别落地——多余实参由 VM `NormalizeArguments` 上限校验修复；约束失败三模式统一 `TypeError`；`T()` 裁决为不支持并修订 Grammar §5.7 示例。回归见 `ExtraPositionalArgument_*`、`GenericConstraintViolation_*`。见 test.md §8.27。
 
-- [ ] **用户类扩展方法在解释器/IL 不可用**
+- [x] **用户类扩展方法在解释器/IL 不可用**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-FN 函数语法族探针。
   - **现象**：`extension Box { func label() ... }` 后调用 `b.label()`，f/IL 报 INVALID_OPERATION_ERROR「无法找到类型 'Box'」，VM 正常返回 class；内置类型（int/string/list<T>）扩展三模式一致。对应 `SYN-FN-006:method_resolution_precedence` 维度以内置类型的覆盖行为覆盖（扩展 ToStr 覆盖内置，三模式一致）。
   - **待办**：f/IL 支持用户类扩展方法注册与解析。
+  - **处置（2026-12-13 批次 20）**：扩展注册新增「语言类名」通道：解释器/IL 识别 `TypeTemplate` 后注册到 `InstanceMethodRegistry` 类名表并在类方法未命中时回退；VM 按 `BytecodeObjectInstance.ClassName` 在 VM 私有表登记与分派（沿基类链），内置类型扩展路径不变。探针 `/tmp/b20ext1.old8` 三模式 `plain/class/class!/hi!`；回归 `UserClassExtensionCrossModeTests`（2 例）。
 
 - [x] **VM 不支持接口默认方法**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-OOP 类与面向对象语法族探针。
@@ -1019,15 +1051,22 @@ EOF
   - **待办**：解释器在惰性管道提前终止时释放上游生成器并执行 finally。
   - **处置（2026-12-13 批次 19）**：`InterpreterVisitor.Values.cs` 的 `EnumerateGeneratorForLazySequence` 改为 try/finally `generator.Dispose()`（Completed 时为 no-op，不会重放 finally）。探针 `/tmp/b19a/p1_lazy.old8` 三模式 `1`；移除 `SYN-PAT-004-D1` 的解释器 `0` 分层期望，PatternQuery 29/29 通过。
 
-- [ ] **同步生成器在异步生成器上下文中的 `async for` 清理与计数跨模式差异**
+- [x] **同步生成器在异步生成器上下文中的 `async for` 清理与计数跨模式差异**
   - **来源**：批次 19 生成器清理代理发现（按硬规则 6 记录）。
   - **现象**：`async for` 迭代**同步**生成器且外层处于异步生成器上下文（`RunWithGeneratorContext` 把 `GeneratorLangValue` 路由到列表分支）时，`-f` 输出 `0`，IL/VM 输出 `cleanup` + `30`。
   - **待办**：统一该组合的枚举与 finally 清理语义。
+  - **处置（2026-12-13 批次 20）**：`RunWithGeneratorContext` 把 `GeneratorLangValue` 实例缓存在 `AsyncStreamCache`，新增 `RunGeneratorContextSyncGenerator` 逐次推进同一实例，并按异步流/异步生成器分支同样的方式处理 `LoopStates` 与 `ExecutionPath`（首个/恢复进入时清空路径、循环体 yield 时把路径指回语句本身），完成/break/异常时释放实例并执行语言 `finally`。探针 `/tmp/b19x/genctx.old8`、`genctx2.old8`、`genctx5.old8` 三模式均 `cleanup / total=60`，`genctx2` 恢复迭代为 `x=10/20/30`。回归 `GeneratorEarlyExitCleanupTests.AsyncFor_SyncGeneratorInsideAsyncGenerator_ConsumesAllValues`。
 
-- [ ] **同步生成器的 `async for` 分支不重置 `BreakFlag`**
+- [ ] **IL 异步生成器在 xUnit 同进程连续编译时偶发提前结束**
+  - **来源**：批次 20 验证同步生成器恢复迭代时发现（按硬规则 6 记录）。
+  - **现象**：`async func outer()` 内 `async for v in produce()` 且循环体 `yield` 的形态，在同进程先编译并运行另一段 IL 程序后再运行该程序，`-il` 约 1/3 概率只消费首个值（`total=10`）；单独运行该测试、或 CLI 连续 20 次运行同一 `.old8`，均 20/20 正常。
+  - **待办**：排查 `IlAsyncGeneratorStream`/`IlSyncGenerator` 在同进程多次编译运行时的状态串扰（重点 `IlAsyncYieldEmitter` 的 `_hasYielded`/`_resumeTcs` 与线程池可续体），确认是否影响生产场景。
+
+- [x] **同步生成器的 `async for` 分支不重置 `BreakFlag`**
   - **来源**：批次 19 生成器清理代理发现（按硬规则 6 记录）。
   - **现象**：`AsyncForInStatementRuntimeExtensions` 的同步生成器分支在 break 后未复位 `BreakFlag`，可能泄漏到外层循环，导致外层循环提前退出。
   - **待办**：退出同步生成器 `async for` 时复位 `BreakFlag`。
+  - **处置（2026-12-13 批次 20）**：`RunStandard` 的同步生成器分支与 ILangList 分支在 break 后先复位 `BreakFlag`（与其余分支一致）。探针 `/tmp/b19x/breakflag.old8`（3 次外层迭代各执行一次 break 的 `async for`）三模式 `total=3 / r=3`；回归 `GeneratorEarlyExitCleanupTests.AsyncFor_BreakOverSyncGenerator_DoesNotLeakBreakFlagToOuterLoop`，该类 6/6 通过。
 
 - [x] **IL 的 group join 分组对象不暴露 Length/Count 成员**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-PAT 模式与查询语法族探针。
@@ -1198,12 +1237,12 @@ EOF
   - **现象**：同名函数中泛型声明不在第一个时，`process<int>(42)` 在 `-f` 报 `INVALID_OPERATION_ERROR 函数 process 不是泛型函数`，`-il`/`-vm` 正常。
   - **待办**：解释器按完整重载表解析显式泛型调用，而不是只看名字绑定的首个函数。
 
-- [ ] **Runtime 并发测试偶发拖垮测试宿主**
+- [x] **Runtime 并发测试偶发拖垮测试宿主**
   - **来源**：批次 19 VM 重载代理运行 Runtime 项目时发现（按硬规则 6 记录）。
   - **现象**：`NativeCollectionWriteTests.ConcurrentRemoveAtAndAdd_ThenSequentialAdd_NoCorruption` 后台线程 `RemoveAt` 索引竞争，偶发让测试运行中止（未记为失败）。
-  - **待办**：并发用例改为线程安全写法或加同步，避免宿主中止。
+  - **处置（2026-12-13 批次 20 门禁）**：后台线程原只捕获宿主 `ArgumentOutOfRangeException`，而 `ExecuteInVM` 会把越界包装成语言层 `InvalidOperationError` 并逃逸出线程，导致进程中止。改为同时捕获两者；单用例连续 5 次与全量门禁均不再中止。
 
-- [ ] **解释器：泛型函数经 `function` 形参返回参数化 lambda 时类型误判 TYPE_ERROR**
+- [x] **解释器：泛型函数经 `function` 形参返回参数化 lambda 时类型误判 TYPE_ERROR**
   - **来源**：同批次探针 `/tmp/b3probes/compose.old8`。
   - **现象**：`func compose<T,U,V>(f:function, g:function) -> function { return (x:T) -> f(g(x)) }` 后调用
     `compose<int,int,int>(multiply2, add5)(10)`，`-il`/`-vm` 输出 `compose=30,20`；`-f` 在调用处抛
@@ -1211,6 +1250,7 @@ EOF
   - **影响**：`Compiler/Functions/GenericFunctionTests.GenericFunctionComposition` 暂保留；Conformance 仅收录
     `pipe<T,U,V>(value, first, second)` 这一三模式一致的形态。
   - **待办**：检查解释器泛型特化对返回 lambda 形参类型绑定的固化时机，修复后把 compose 迁入 Conformance。
+  - **处置（2026-12-13 批次 20）**：闭包创建时用 `FreezeGenericTypeArguments` 把当前帧的泛型实参映射固化到 `FuncLangValue`（替换形参/返回注解并携带 `TypeArgumentMapping`），不再依赖已恢复的外层帧。探针 `/tmp/b20compose.old8` 三模式 `compose=30`，多实例化/嵌套捕获探针一致；回归 `GenericLambdaComposeTests`（2 例）。
 
 - [ ] **`() -> void` 空 Lambda 仅解释器可执行，IL/VM 把 `void` 当作未声明名称**
   - **来源**：`changes/2026-12-08-测试职责收敛与去重方案/` 批次 3 去重探针 `/tmp/b3probes/lambdas.old8` 第 2 行。
@@ -1221,19 +1261,21 @@ EOF
   - **待办**：裁决 `void` 是否可作为 lambda 表达式体（或把空 lambda 推荐写法 `() -> 0` 写入文档），
     三端统一后迁入 Conformance 并删除该回归文件。
 
-- [ ] **int64 字面量显示在三模式不一致**
+- [x] **int64 字面量显示在三模式不一致**
   - **来源**：`changes/2026-12-08-测试职责收敛与去重方案/` 批次 4 去重探针 `/tmp/b4probes/shared1.old8`。
   - **现象**：`big <- 9223372036854775807` 后打印，`-f`/`-il` 为 `9.223372036854776E+18`，
     `-vm` 为 `9223372036854775808`。
   - **影响**：超出 int32 的整数字面量未进入 Conformance；原 Compiler/EdgeCases 的 int64 边界断言暂不迁移。
   - **待办**：统一整数字面量的解析/显示（long 还是 double），并在 MODE_SUPPORT 登记后补契约。
+  - **处置（2026-12-13 批次 20）**：裁决为「Double 承载 + InvariantCulture 最短往返显示」，不引入 Int64 运行时值。删除 VM 的 `F0` 启发式（`VMValueFormatter` 与 VM `ToString` 转换），三模式均输出 `9.223372036854776E+18`、`1E-09`；`TypeOf` 提升结果 VM 为 `Int64`、解释器为 `Double` 作已知差异登记。回归 `VMBatch20NumericBoundaryTests`（8 例），MODE_SUPPORT 已同步。
 
-- [ ] **int 下溢 `-2147483648 - 1` 的 VM 结果与文档不符**
+- [x] **int 下溢 `-2147483648 - 1` 的 VM 结果与文档不符**
   - **来源**：批次 4 探针 `/tmp/b4probes/p4_int_min.old8`。
   - **现象**：`m <- -2147483648; m - 1` 在 `-f` 得 `-2147483649`（Double），`-il`/`-vm` 得 `2147483647`（Int）。
   - **影响**：MODE_SUPPORT 跨模式核对表只声明 IL 回绕、解释器/VM 提升为 double；
     VM 在下溢路径未提升，Conformance 不收录该形态。
   - **待办**：核对 VM 整数加法的提升条件（溢出 vs 下溢），修正后补三模式用例并同步 MODE_SUPPORT。
+  - **处置（2026-12-13 批次 20）**：VM `Sub` 在 32 位上溢/下溢时提升为 Long，与 `Add`/`Mul` 同口径；`-2147483648 - 1` 三模式为 `-2147483649`（VM 为 `Int64`，解释器为 `Double`），IL 保持文档化 32 位回绕 `2147483647`。回归 `VMBatch20NumericBoundaryTests`，MODE_SUPPORT 已同步。
 
 - [x] **IL 对字符串/混合集合做错误算术时返回垃圾整数而非报错**
   - **来源**：批次 4 探针 `/tmp/b4probes/terr3.old8`。
@@ -1318,11 +1360,12 @@ EOF
   - **待办**：统一解释器捕获值的结构访问（透传原值或提供索引），并对齐错误码。
   - **处置（2026-12-13 批次 17）**：解释器保留抛出原值，数组/字典的索引与 `ToStr()` 三模式一致（`arr-index:1`、`dict-key:1`）。见 test.md §8.40。
 
-- [ ] **`if` 分支内首次定义的变量在分支外可见性不一致**
+- [x] **`if` 分支内首次定义的变量在分支外可见性不一致**
   - **来源**：批次 6 探针 `/tmp/b6probe/branch.old8`。
   - **现象**：函数内 `if ... { x <- "s" } else { x <- 42 }` 之后读取 `x`：解释器对仅在 then 分支定义的名称报 `NAME_ERROR 名称 'x' 未定义`，`-il`/`-vm` 正常返回 `ok:s`。
   - **影响**：`ErrorPropagation_AssignmentError_PropagatesFromAssignment` 的解释器分支作用域语义保留在 `InterpreterExceptionBindingTests`，不迁 Conformance。
   - **待办**：裁决分支作用域变量的提升规则，三端统一。
+  - **处置（2026-12-13 批次 20）**：与「分支作用域隔离的跨模式差异」同一裁决：分支体是块作用域，then/else 各自声明的名字在 if 之后都不可见（IL/VM 已对齐解释器）。回归 `CrossModeBlockScopeIsolationTests` 的 if/elif/else 用例。
 
 - [x] **`typeof` 对运行时错误返回的类型名不一致**
   - **来源**：批次 6 探针 `/tmp/b6probe/typeof.old8`。
@@ -1491,11 +1534,12 @@ EOF
   - **现象**：字节码层把字典转成导入类实例时，VM 的默认字段与解释器/IL 不一致。
   - **待办**：对齐 VM 字典到类实例的字段初始化。
 
-- [ ] **字符串扩展方法的 `ToUpper()` 在 f/il 不生效**
+- [x] **字符串扩展方法的 `ToUpper()` 在 f/il 不生效**
   - **来源**：批次 12 类域去重探针（`SYN-FN-006-N3` 删除改用例）。
   - **现象**：`extension string { func shout() -> string { return this.ToUpper() + "!" } }` 在 `-f`/`-il` 输出 `hi!`，`-vm` 输出 `HI!`。
   - **影响**：扩展方法公共契约退回到保留套件；该用例不迁 Conformance。
   - **待办**：统一扩展方法接收者上字符串方法的调用语义。
+  - **处置（2026-12-13 批次 20 复测）**：探针 `/tmp/b21extupper.old8` 三模式均输出 `HI!`，缺陷已被前批的扩展方法接收者修复收口，无需代码改动；可随扩展契约迁移 Conformance。
 
 - [ ] **带约束的泛型扩展在 f/il 无法执行**
   - **来源**：批次 12 类域去重探针（`SYN-FN-006-E1` 删除改用例）。

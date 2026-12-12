@@ -145,8 +145,18 @@ public partial class VirtualMachine
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private VmValue Sub(VmValue a, VmValue b)
     {
+        // 极热路径：32 位整数减法。上溢/下溢（如 -2147483648 - 1）都升级为 long，
+        // 与 Add / Mul 同一口径：VM 保留 64 位整数，而不是 32 位 unchecked 回绕。
         if (a.Kind == VmValueKind.Int && b.Kind == VmValueKind.Int)
-            return VmValue.FromInt(a.AsInt - b.AsInt);
+        {
+            long fastResult = (long)a.AsInt - (long)b.AsInt;
+            if (fastResult > int.MaxValue || fastResult < int.MinValue)
+            {
+                return VmValue.FromLong(fastResult);
+            }
+
+            return VmValue.FromInt((int)fastResult);
+        }
 
         if (a.Kind == VmValueKind.Double && b.Kind == VmValueKind.Double)
             return VmValue.FromDouble(a.AsDouble - b.AsDouble);

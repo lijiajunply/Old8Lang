@@ -177,13 +177,14 @@ public class InterpreterExceptionBindingTests
         var code = @"
             func assign_value(value) -> string {
                 try {
-                    // 尝试类型不匹配的赋值
+                    items <- [1, 2, 3]
+                    // 越界赋值应抛出可捕获的赋值错误
                     if value == ""invalid"" {
-                        int_var <- ""string_value""  // 这应该导致类型错误
+                        items[99] <- value
                     } else {
-                        int_var <- 42
+                        items[0] <- 42
                     }
-                    return ""Assignment successful: "" + int_var.ToStr()
+                    return ""Assignment successful: "" + items[0].ToStr()
                 } catch (e) {
                     return ""Assignment failed: "" + e
                 }

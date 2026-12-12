@@ -2303,6 +2303,21 @@ public static class DotOperatorILHelper
             return Runtime.VMValueFormatter.ToDisplayString(receiver);
         }
 
+        // 用户类实例（LangObject 子类）自身没有同名方法时，回退到按类名登记的扩展方法。
+        if (receiver is LangObject classReceiver)
+        {
+            var wrappedArguments = arguments
+                .Select(argument => (LangExpression)IlValueBridge.Wrap(argument))
+                .ToList();
+            var classExtension = InstanceMethodRegistry.Instance.ResolveClassMethod(
+                classReceiver.GetType().Name, methodName, wrappedArguments, local: null);
+            if (classExtension is not null)
+            {
+                return ExtensionMethodWrapper.InvokeNativeExtension(
+                    (ExtensionMethodWrapper)classExtension, classReceiver, arguments);
+            }
+        }
+
         if (receiver is IDictionary dictionary &&
             methodName.Equals("GetOrElse", StringComparison.OrdinalIgnoreCase) && arguments.Length == 2)
         {

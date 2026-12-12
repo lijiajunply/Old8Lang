@@ -588,7 +588,8 @@ public partial class BytecodeVisitor
 
     /// <summary>
     /// 生成元组解构的一层：栈顶为来源值，先经共享 Runtime 校验长度并取齐元素，
-    /// 再按模式写回；嵌套模式对元素值递归同样先取齐，长度不足时不产生部分写入。
+    /// 再把整棵嵌套模式预校验一遍，最后按模式写回。这样后续嵌套分支校验失败时，
+    /// 本层与更外层已取出的目标都还没写入，失败保持原子。
     /// </summary>
     private void EmitStagedTuplePattern(IReadOnlyList<LangExpression> pattern, string tempName)
     {
@@ -597,6 +598,8 @@ public partial class BytecodeVisitor
 
         int stagedLocal = _compiler.AllocateLocal(tempName);
         Emit(OpCode.StoreLocal, stagedLocal);
+
+        EmitValidateNestedTupleBranches(pattern, stagedLocal);
 
         for (int i = 0; i < pattern.Count; i++)
         {
@@ -632,6 +635,34 @@ public partial class BytecodeVisitor
         }
 
         _compiler.FreeLocal(stagedLocal);
+    }
+
+    /// <summary>
+    /// 写回之前的嵌套预校验：对整棵嵌套元组模式逐层调用共享长度校验，但不写任何目标。
+    /// 任一层元素不足都会在第一次写入前抛出同样的错误。
+    /// </summary>
+    private void EmitValidateNestedTupleBranches(IReadOnlyList<LangExpression> pattern, int stagedLocal)
+    {
+        for (int i = 0; i < pattern.Count; i++)
+        {
+            var nested = pattern[i] switch
+            {
+                TupleLiteralExpression nestedPattern => nestedPattern.Elements,
+                TupleLangValue nestedPattern => (IReadOnlyList<LangExpression>)nestedPattern.Elements,
+                _ => null
+            };
+            if (nested is null) continue;
+
+            Emit(OpCode.LoadLocal, stagedLocal);
+            Emit(OpCode.LoadConst, _compiler.AddConstant(i));
+            Emit(OpCode.GetIndex);
+            Emit(OpCode.LoadConst, _compiler.AddConstant(nested.Count));
+            Emit(OpCode.CallNative, new object[] { 2, "__tuple_destructure_fixed" });
+            int nestedStaged = _compiler.AllocateLocal("<temp_validate_nested_tuple>");
+            Emit(OpCode.StoreLocal, nestedStaged);
+            EmitValidateNestedTupleBranches(nested, nestedStaged);
+            _compiler.FreeLocal(nestedStaged);
+        }
     }
 
     /// <summary>

@@ -1057,6 +1057,14 @@ public partial class VirtualMachine
 
                     if (methodMetadata == null)
                     {
+                        // 类方法优先：找不到时回退到用户类扩展方法
+                        var classExtension = TryGetVmClassExtensionMethod(bytecodeObj, methodName);
+                        if (classExtension != null)
+                        {
+                            Stack.PushObject(classExtension.ExecuteInVM(bytecodeObj, args));
+                            break;
+                        }
+
                         // 若类没有同名方法，但存在保存函数值的字段（如 `this.validator(x)`），
                         // 按字段访问权限校验后直接调用该函数值
                         if (bytecodeObj.TryGetFieldVmValue(methodName, out var fieldVmVal) &&

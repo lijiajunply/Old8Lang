@@ -1464,3 +1464,43 @@ python3 tests/Tools/run_tests.py --profile default -c Release --gate pr -> exitC
 - `AsyncShapeUnificationRegressionTests`（3 例：WhenAny 混合 Delay/FromResult、两个异步函数、嵌套异步异常 catch 值）。
 - `VMBatch19OverloadDispatchTests`（2 例：泛型+专用重载、仅专用重载）。
 - `AwaitRetainedTests` 改为单次 `await Task.WhenAny(tasks)` 的成功契约；`PatternQueryConformanceTests` 删除 `SYN-PAT-004-D1` 的解释器 `0` 分层期望。
+### 8.43 第二十批：用户类扩展、块作用域、整数边界与解构原子性（2026-12-13）
+
+四代理并行（extension-userclass / scope-branch / int-literals / destructure-atomic），基线 `45d08190`（批次 19 提交），逐文件移植并各自复验；同步生成器 `BreakFlag` 与生成器上下文消费在主基线直接修复。明细见 batch20.md。
+
+三模式探针（`apps/Old8Lang.App/bin/Release/net10.0/Old8Lang.App`，探针目录 `/tmp/b20*`）：
+
+```text
+ext1（用户类扩展 + 内置 string 扩展）     -> plain / class / class! / hi!（三模式一致）
+scope1（if 体变量外泄）                   -> 三模式均报未定义/未声明
+scope2（for 内 if/else 声明后外读）        -> 三模式均在 total + x 处报未定义/未声明
+int1（大整数与 1e-9 显示、减法下溢）       -> 9.223372036854776E+18 / 1E-09 / -2147483649（IL 下溢为文档化回绕 2147483647）
+nested1（类方法体内嵌套具名函数捕获 this） -> ok:hi / 5（三模式一致）
+destr1（嵌套元组解构失败原子性 + try/catch）-> 1|1|2|3（三模式一致）
+compose（泛型函数返回参数化 lambda）       -> compose=30（三模式一致）
+breakflag / genctx / genctx2 / genctx5     -> total=3 / cleanup / total=60（三模式一致）
+```
+
+测试：
+
+```text
+dotnet build Old8Lang.sln -c Release                      -> 0 错误
+dotnet test tests/Old8Lang.Tests.Parser -c Release        -> 955 passed / 0 failed
+dotnet test tests/Old8Lang.Tests.Backends -c Release      -> 1968 passed / 2 skipped / 0 failed
+dotnet test tests/Old8Lang.Tests.Conformance -c Release   -> 995 passed / 0 failed
+O8_CONFORMANCE_STRICT=1 Conformance                       -> 991 passed / 4 failed（仅 VECTOR-STATIC-N1 / TASK002-N1 / TASK004-N1 / THREAD001-N1，无新增/UNEXPECTED_PASS）
+python3 tests/Tools/update_scenario_catalog.py            -> uncoveredScenarios=0（entries 848 / covered 2683 / applicable 3067）
+python3 tests/Tools/run_tests.py --profile default -c Release --gate pr -> exitCode 0（Parser 955 / Conformance 995 / Runtime 209 / Backends 1968+2 skipped / Libraries 109 / LanguageServer 556 / Integration 148；knownFailures 与 failures 均为空）
+```
+
+新增/调整回归：
+
+- `UserClassExtensionCrossModeTests`（2 例：用户类扩展三模式、类方法优先且内置 string 扩展不变）。
+- `CrossModeBlockScopeIsolationTests`（10 例：if/elif/else/while/for/for-in 体内新绑定不外泄，外层赋值写穿）。
+- `VMBatch20NumericBoundaryTests`（8 例：三模式显示一致、VM 减法提升、IL 回绕对照、VM `TypeOf` 差异）。
+- `NestedNamedFunctionThisCaptureTests`（7 例：类方法体内嵌套具名函数捕获 `this` 与局部）。
+- `CrossModeDestructuringAtomicityTests`（10 例）与既有 `FixedDestructuringAtomicityTests` 合计 17/17。
+- `GenericLambdaComposeTests`（2 例：泛型函数返回参数化 lambda）。
+- `GeneratorEarlyExitCleanupTests` 新增同步生成器位于异步生成器上下文的整段消费用例；`AsyncFor_BreakOverSyncGenerator_DoesNotLeakBreakFlagToOuterLoop`。
+- `ConditionalImportTests` / `InterpreterExceptionBindingTests` 各 1 例改为「语句前预声明 + 分支内赋值」，适配 else 块作用域隔离。
+- `NativeCollectionWriteTests.ConcurrentRemoveAtAndAdd_ThenSequentialAdd_NoCorruption` 的后台线程补捕语言层 `InvalidOperationError`，修复用例偶发中止测试宿主的问题（单用例连续 5 次干净通过）。

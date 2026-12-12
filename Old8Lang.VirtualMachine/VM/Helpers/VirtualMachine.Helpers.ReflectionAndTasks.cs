@@ -152,6 +152,16 @@ public partial class VirtualMachine
             return UnwrapToVmValue(mockObject.Dot(call, manager));
         }
 
+        // 用户类实例的扩展方法按语言类名登记，不参与 .NET 类型分派
+        if (obj is Bytecode.Metadata.BytecodeObjectInstance bytecodeObject)
+        {
+            var classExtension = TryGetVmClassExtensionMethod(bytecodeObject, methodName);
+            if (classExtension != null)
+            {
+                return classExtension.ExecuteInVM(obj, args);
+            }
+        }
+
         // 优先匹配当前 VM 自身注册的扩展方法，避免与同进程其他模式残留的全局扩展包装器冲突
         var vmExtensionMethod = TryGetVmExtensionMethod(obj.GetType(), methodName);
         if (vmExtensionMethod != null)

@@ -124,6 +124,13 @@ public partial class CompilerVisitor
     /// </summary>
     public object? VisitIfStatement(IfStatement node)
     {
+        // 分支体是独立块作用域（与解释器一致）：体内首次声明的变量在 if 语句之后不可见，
+        // 对进入前已有绑定的赋值仍然写穿。
+        // 外层快照兜住「跨分支预计算槽位」新建的绑定；每个分支再各用一层，
+        // 保证一个分支里的新声明不会被同级的后续分支看到。
+        var statementScope = local.PushBlockScope();
+        try
+        {
         // 分支里对同一变量赋了不同类型时（int / double / string），
         // 先在分支之前按汇合类型建好槽位，避免后编译的分支替换 LocalBuilder 丢值。
         ControlFlowTypeAnalyzer.PrecomputeBranchSlots(
@@ -168,11 +175,10 @@ public partial class CompilerVisitor
                 PushNarrowing(narrowing.Variable, narrowing.IfType);
             }
 
-            ifChild.Block.Accept(this);
+            VisitIsolatedBody(ifChild.Block);
             RestoreNarrowings();
             ilGenerator.Emit(OpCodes.Br, labelEnd);
         }
-
         // 处理 elif 块
         ilGenerator.MarkLabel(labelElse);
         for (int i = 1; i < node.Count; i++)
@@ -191,7 +197,7 @@ public partial class CompilerVisitor
                     PushNarrowing(narrowing.Variable, narrowing.IfType);
                 }
 
-                elifChild.Block.Accept(this);
+                VisitIsolatedBody(elifChild.Block);
                 RestoreNarrowings();
                 ilGenerator.Emit(OpCodes.Br, labelEnd);
 
@@ -205,7 +211,7 @@ public partial class CompilerVisitor
                     PushNarrowing(narrowing.Variable, narrowing.ElseType);
                 }
 
-                elseBlock.Accept(this);
+                VisitIsolatedBody(elseBlock);
                 RestoreNarrowings();
             }
         }
@@ -221,6 +227,31 @@ public partial class CompilerVisitor
         // 结束标签
         ilGenerator.MarkLabel(labelEnd);
         return null;
+        }
+        finally
+        {
+            local.PopBlockScope(statementScope);
+        }
+    }
+
+    /// <summary>
+    /// 在控制流语句体的块作用域里编译语句体：体内首次声明的局部变量在语句之后不可见。
+    /// </summary>
+    /// <remarks>
+    /// 与解释器一致：if/elif/else/while/for 体是块作用域，体内新声明不泄漏；
+    /// 对进入前已有绑定（局部、形参、闭包捕获、全局槽位）的赋值仍然写穿。
+    /// </remarks>
+    private void VisitIsolatedBody(OldStatement body)
+    {
+        var scope = local.PushBlockScope();
+        try
+        {
+            body.Accept(this);
+        }
+        finally
+        {
+            local.PopBlockScope(scope);
+        }
     }
 
     private static readonly System.Reflection.MethodInfo LocationMarkMethod =
@@ -304,7 +335,11 @@ public partial class CompilerVisitor
     /// </summary>
     public object? VisitWhileStatement(WhileStatement node)
     {
-
+        // 循环体是块作用域（与解释器一致）：体内首次声明的变量在循环之后不可见。
+        // 快照在循环入口前建立，跨分支预计算出的新槽位也归本作用域所有。
+        var bodyScope = local.PushBlockScope();
+        try
+        {
         // 创建循环标签
         var loopStart = ilGenerator.DefineLabel();
         var loopEnd = ilGenerator.DefineLabel();
@@ -327,7 +362,7 @@ public partial class CompilerVisitor
         ConditionIlHelper.EmitBoolOperand(node.Condition, ilGenerator, local);
         ilGenerator.Emit(OpCodes.Brfalse, loopEnd); // 如果条件为false，跳转到循环结束
 
-        node.Block.Accept(this);
+        VisitIsolatedBody(node.Block);
 
         // 跳转回循环开始
         ilGenerator.Emit(OpCodes.Br, loopStart); // 跳转到循环开始
@@ -340,7 +375,11 @@ public partial class CompilerVisitor
         local.ContinueLabel = oldContinueLabel;
 
         return null;
-    
+        }
+        finally
+        {
+            local.PopBlockScope(bodyScope);
+        }
     }
 
     /// <summary>
@@ -348,7 +387,11 @@ public partial class CompilerVisitor
     /// </summary>
     public object? VisitForStatement(ForStatement node)
     {
-
+        // 循环体是块作用域（与解释器一致）：体内首次声明的变量在循环之后不可见。
+        // 快照在循环变量遮蔽之前建立，循环变量由 EndLoopVariableShadow 单独恢复。
+        var bodyScope = local.PushBlockScope();
+        try
+        {
         // 循环变量在解释器中属于循环作用域。若同名顶层变量已被提升为全局槽位，
         // 循环内必须用局部变量遮蔽它，否则循环结束后函数会读到循环变量的最终值。
         var shadow = node.BeginLoopVariableShadow(ilGenerator, local);
@@ -400,7 +443,11 @@ public partial class CompilerVisitor
         ForStatementRuntimeExtensions.EndLoopVariableShadow(local, ilGenerator, shadow);
 
         return null;
-    
+        }
+        finally
+        {
+            local.PopBlockScope(bodyScope);
+        }
     }
 
     /// <summary>
@@ -414,10 +461,19 @@ public partial class CompilerVisitor
         // 对于字典类型，使用特殊处理
         if (ty == typeof(Dictionary<object, object>))
         {
-            // 循环体内跨分支换槽的迁移必须在循环入口前完成一次（T041）
-            ControlFlowTypeAnalyzer.PrecomputeLoopBodySlots(node.Body, local, ilGenerator);
-            node.GenerateDictionaryIl(ilGenerator, local);
-            return null;
+            // 循环体是块作用域：体内首次声明的变量在循环之后不可见（与解释器一致）。
+            var dictionaryScope = local.PushBlockScope();
+            try
+            {
+                // 循环体内跨分支换槽的迁移必须在循环入口前完成一次（T041）
+                ControlFlowTypeAnalyzer.PrecomputeLoopBodySlots(node.Body, local, ilGenerator);
+                node.GenerateDictionaryIl(ilGenerator, local);
+                return null;
+            }
+            finally
+            {
+                local.PopBlockScope(dictionaryScope);
+            }
         }
 
         // 非字典类型，使用普通的IEnumerator处理
@@ -437,6 +493,11 @@ public partial class CompilerVisitor
         var loopEnd = ilGenerator.DefineLabel();
         var continueLabel = ilGenerator.DefineLabel();
 
+        // 循环体是块作用域：体内首次声明的变量在循环之后不可见（与解释器一致）。
+        // 快照在循环变量遮蔽之前建立，循环变量由 EndForInVariableShadow 单独恢复。
+        var loopScope = local.PushBlockScope();
+        try
+        {
         // 循环体内跨分支换槽的迁移必须在循环入口前完成一次（T041）
         ControlFlowTypeAnalyzer.PrecomputeLoopBodySlots(node.Body, local, ilGenerator);
 
@@ -582,6 +643,11 @@ public partial class CompilerVisitor
     
     
         return null;
+        }
+        finally
+        {
+            local.PopBlockScope(loopScope);
+        }
     }
 
     /// <summary>
@@ -1135,8 +1201,9 @@ public partial class CompilerVisitor
     }
 
     /// <summary>
-    /// 元组解构的一层：栈顶为来源值，先经共享 Runtime 校验长度并取齐元素，再按模式写回。
-    /// 嵌套模式对元素值递归同样先取齐，因此长度不足时不会写任何目标。
+    /// 元组解构的一层：栈顶为来源值，先经共享 Runtime 校验长度并取齐元素，
+    /// 再把整棵嵌套模式预校验一遍，最后按模式写回。这样后续嵌套分支校验失败时，
+    /// 本层与更外层已取出的目标都还没写入，失败保持原子。
     /// </summary>
     private void EmitStagedTuplePattern(SetStatement node, IReadOnlyList<LangExpression> pattern)
     {
@@ -1147,6 +1214,8 @@ public partial class CompilerVisitor
                 new[] { typeof(object), typeof(int) })!);
         var stagedLocal = ilGenerator.DeclareLocal(typeof(object[]));
         ilGenerator.Emit(OpCodes.Stloc, stagedLocal);
+
+        EmitValidateNestedTupleBranches(pattern, stagedLocal);
 
         for (var i = 0; i < pattern.Count; i++)
         {
@@ -1179,6 +1248,38 @@ public partial class CompilerVisitor
                 default:
                     throw new InvalidOperationError(node, "元组解构赋值只支持变量名和嵌套元组");
             }
+        }
+    }
+
+    /// <summary>
+    /// 写回之前的嵌套预校验：对整棵嵌套元组模式逐层调用共享 Runtime 的长度校验，
+    /// 但不写任何目标。任一层元素不足都会在第一次写入前抛出同样的 INVALID_OPERATION_ERROR。
+    /// </summary>
+    private void EmitValidateNestedTupleBranches(
+        IReadOnlyList<LangExpression> pattern,
+        LocalBuilder stagedLocal)
+    {
+        for (var i = 0; i < pattern.Count; i++)
+        {
+            var nested = pattern[i] switch
+            {
+                TupleLiteralExpression nestedPattern => nestedPattern.Elements,
+                TupleLangValue nestedPattern => (IReadOnlyList<LangExpression>)nestedPattern.Elements,
+                _ => null
+            };
+            if (nested is null) continue;
+
+            ilGenerator.Emit(OpCodes.Ldloc, stagedLocal);
+            ilGenerator.Emit(OpCodes.Ldc_I4, i);
+            ilGenerator.Emit(OpCodes.Ldelem_Ref);
+            ilGenerator.Emit(OpCodes.Ldc_I4, nested.Count);
+            ilGenerator.Emit(OpCodes.Call,
+                typeof(RestDestructuringRuntime).GetMethod(
+                    nameof(RestDestructuringRuntime.StageTupleFixed),
+                    new[] { typeof(object), typeof(int) })!);
+            var nestedStaged = ilGenerator.DeclareLocal(typeof(object[]));
+            ilGenerator.Emit(OpCodes.Stloc, nestedStaged);
+            EmitValidateNestedTupleBranches(nested, nestedStaged);
         }
     }
 
@@ -1799,10 +1900,10 @@ public partial class CompilerVisitor
                     }
 
                     ilGenerator.Emit(OpCodes.Ldc_I4, names.Length);
-                    ilGenerator.Emit(OpCodes.Ldc_I4_0);
                     ilGenerator.Emit(OpCodes.Call,
                         typeof(Old8Lang.Execution.RestDestructuringRuntime).GetMethod(
-                            nameof(Old8Lang.Execution.RestDestructuringRuntime.Stage))!);
+                            nameof(Old8Lang.Execution.RestDestructuringRuntime.StageArrayFixed),
+                            new[] { typeof(object), typeof(int) })!);
 
                     var stagedLocal = ilGenerator.DeclareLocal(typeof(object[]));
                     ilGenerator.Emit(OpCodes.Stloc, stagedLocal);

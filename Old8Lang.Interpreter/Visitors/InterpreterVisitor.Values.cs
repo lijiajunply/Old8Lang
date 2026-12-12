@@ -1061,6 +1061,11 @@ public partial class InterpreterVisitor
         // 如果这个函数没有方法引用（即是 Old8Lang 函数而非原生方法）
         if (node.Method is null && node.Ids is not null)
         {
+            // 泛型函数返回后类型参数映射会被还原，闭包必须在此刻把映射固化进自身，
+            // 否则调用时只能拿字面量 T 去比较（T176）。
+            var (frozenId, frozenIds, frozenMapping) = FreezeGenericTypeArguments(node);
+            frozenIds ??= node.Ids;
+
             // 对于生成器函数，我们需要特殊处理
             if (node.ContainsYieldStatement(node.BlockStatement))
             {
@@ -1069,20 +1074,22 @@ public partial class InterpreterVisitor
                 {
                     // 对于生成器函数，我们需要创建一个闭包，捕获当前作用域
                     var generatorClosure =
-                        new FuncLangValue(node.Id, node.Ids, node.BlockStatement, node.GenericParameters, node.Position, node.IsLambda)
+                        new FuncLangValue(frozenId, frozenIds, node.BlockStatement, node.GenericParameters, node.Position, node.IsLambda)
                         {
                             // 生成器需要独立的作用域副本，使用深拷贝
-                            CapturedScope = manager.Clone()
+                            CapturedScope = manager.Clone(),
+                            TypeArgumentMapping = frozenMapping
                         };
 
                     return new GeneratorLangValue(generatorClosure, node.Position);
                 }
 
                 // 没有参数的生成器函数
-                var noParamClosure = new FuncLangValue(node.Id, node.Ids, node.BlockStatement, node.GenericParameters, node.Position, node.IsLambda)
+                var noParamClosure = new FuncLangValue(frozenId, frozenIds, node.BlockStatement, node.GenericParameters, node.Position, node.IsLambda)
                 {
                     // 生成器需要独立的作用域副本，使用深拷贝
-                    CapturedScope = manager.Clone()
+                    CapturedScope = manager.Clone(),
+                    TypeArgumentMapping = frozenMapping
                 };
 
                 return new GeneratorLangValue(noParamClosure, node.Position);
@@ -1092,11 +1099,12 @@ public partial class InterpreterVisitor
             // 生成器 / 异步恢复出来的管理器可能不维护令牌，此时只用快照。
             var canUseHomeFrame = manager.ScopeTokens.Count == manager.Scopes.Count;
 
-            var closureFunc = new FuncLangValue(node.Id, node.Ids, node.BlockStatement, node.GenericParameters, node.Position, node.IsLambda)
+            var closureFunc = new FuncLangValue(frozenId, frozenIds, node.BlockStatement, node.GenericParameters, node.Position, node.IsLambda)
             {
                 // 使用深拷贝创建独立的作用域副本
                 // 这样即使外层函数返回，lambda 仍然可以访问捕获的变量
                 CapturedScope = manager.Clone(),
+                TypeArgumentMapping = frozenMapping,
                 // 同时记住外层管理器：外层帧还活着时直接在外层帧上执行，
                 // 闭包内对局部变量的赋值才能写回外层（见 ClosureFrameStillAlive）
                 CapturedHomeManager = canUseHomeFrame ? manager : null,
@@ -1113,6 +1121,49 @@ public partial class InterpreterVisitor
         return node;
     
     
+    }
+
+    /// <summary>
+    /// 把泛型函数体当前的类型参数映射固化进闭包：参数与返回类型注解中的 T 等类型参数
+    /// 在闭包创建时就被替换为实际类型，并保留一份映射供闭包体内再创建 lambda 使用。
+    /// </summary>
+    /// <remarks>
+    /// 泛型函数执行结束会还原 <see cref="VariateManager.CurrentFunctionTypeArgumentMapping"/>，
+    /// 若闭包只持有注解原文（如 <c>x:T</c>），返回后调用时就只能拿字面量 <c>T</c> 去比较类型（T176）。
+    /// 映射只在闭包创建时可获得，因此在这里做一次替换，等价于 IL/VM 的编译期特化。
+    /// </remarks>
+    private (LangId? Id, List<LangId>? Ids, Dictionary<string, ITypeInfo>? Mapping) FreezeGenericTypeArguments(
+        FuncLangValue node)
+    {
+        var mapping = manager.CurrentFunctionTypeArgumentMapping;
+        if (node.IsGeneric || node.TypeArgumentMapping is not null || mapping is not { Count: > 0 })
+        {
+            return (node.Id, node.Ids, node.TypeArgumentMapping);
+        }
+
+        List<LangId>? ids = null;
+        if (node.Ids is not null)
+        {
+            ids = new List<LangId>(node.Ids.Count);
+            foreach (var param in node.Ids)
+            {
+                ids.Add(string.IsNullOrEmpty(param.AssumptionType)
+                    ? param
+                    : new LangId(param.IdName,
+                        FuncLangValue.ReplaceGenericTypeParameters(param.AssumptionType, mapping),
+                        param.DefaultValue, param.IsParams, param.Position));
+            }
+        }
+
+        var id = node.Id;
+        if (id is not null && !string.IsNullOrEmpty(id.AssumptionType))
+        {
+            id = new LangId(id.IdName,
+                FuncLangValue.ReplaceGenericTypeParameters(id.AssumptionType, mapping),
+                id.DefaultValue, id.IsParams, id.Position);
+        }
+
+        return (id, ids, new Dictionary<string, ITypeInfo>(mapping));
     }
 
     /// <summary>

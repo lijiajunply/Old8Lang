@@ -30,11 +30,22 @@ public partial class InterpreterVisitor
         // 确保实例方法系统已初始化
         InstanceMethodInitializer.EnsureInitialized();
 
-        // 获取目标类型
+        // 获取目标类型：内置类型映射到包装类型，用户类按类名登记
         var targetType = ExtensionDeclarationRuntimeExtensions.ResolveTargetType(node.TargetTypeName);
+        string? targetClassName = null;
         if (targetType == null)
         {
-            throw new InvalidOperationError(node, $"无法找到类型 '{node.TargetTypeName}'");
+            if (ExtensionDeclarationRuntimeExtensions.IsUserClassTarget(node.TargetTypeName, manager))
+            {
+                // 用户类实例在解释器（AnyLangValue）与 IL（LangObject 子类）中没有统一的
+                // CLR 实例类型，按语言类名登记，由实例调用点在类自身没有同名方法时回退解析。
+                targetClassName = node.TargetTypeName;
+                targetType = typeof(LangValueType);
+            }
+            else
+            {
+                throw new InvalidOperationError(node, $"无法找到类型 '{node.TargetTypeName}'");
+            }
         }
 
         // 注册每个扩展方法
@@ -45,11 +56,19 @@ public partial class InterpreterVisitor
                 targetType,
                 method,
                 manager,
-                node.TargetGenericParameters
+                node.TargetGenericParameters,
+                targetClassName
             );
 
             // 注册到实例方法注册器
-            InstanceMethodRegistry.Instance.Register(extensionMethod);
+            if (targetClassName is null)
+            {
+                InstanceMethodRegistry.Instance.Register(extensionMethod);
+            }
+            else
+            {
+                InstanceMethodRegistry.Instance.RegisterForClass(targetClassName, extensionMethod);
+            }
         }
 
         return new VoidLangValue();
@@ -141,10 +160,20 @@ public partial class InterpreterVisitor
             }
             else if (node[i] is BlockStatement elseBlock)
             {
-                // else 块
+                // else 块与 if/elif 分支一样是独立块作用域：
+                // 体内首次声明的变量在分支结束后不可见，对已有外层变量的赋值仍然写穿。
                 if (r)
                 {
-                    elseBlock.Accept(this);
+                    manager.AddChildren();
+                    manager.IsFunc = false;
+                    try
+                    {
+                        elseBlock.Accept(this);
+                    }
+                    finally
+                    {
+                        manager.RemoveChildren();
+                    }
                 }
             }
         }

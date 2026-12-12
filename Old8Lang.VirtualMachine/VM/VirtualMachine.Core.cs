@@ -198,6 +198,10 @@ public partial class VirtualMachine : IVirtualMachine
 
     private readonly Dictionary<(Type TargetType, string MethodName), BytecodeExtensionMethod> _vmExtensionMethods = new();
 
+    // 用户类扩展：VM 里的用户类实例是 BytecodeObjectInstance，没有可解析的 .NET Type，
+    // 因此按语言类名登记，调用时按实例 ClassName 沿继承链查找。
+    private readonly Dictionary<(string ClassName, string MethodName), BytecodeExtensionMethod> _vmClassExtensionMethods = new();
+
     /// <summary>
     /// 注册扩展方法到实例方法注册表
     /// </summary>
@@ -207,7 +211,7 @@ public partial class VirtualMachine : IVirtualMachine
         {
             // 解析目标类型
             var targetType = ResolveTargetType(extension.TargetTypeName);
-            if (targetType == null)
+            if (targetType == null && !_classByName.ContainsKey(extension.TargetTypeName))
             {
                 // 如果无法解析类型，跳过此扩展方法
                 continue;
@@ -216,6 +220,23 @@ public partial class VirtualMachine : IVirtualMachine
             // 为每个扩展方法创建包装器并注册
             foreach (var method in extension.Methods)
             {
+                if (targetType == null)
+                {
+                    var classExtensionMethod = new BytecodeExtensionMethod(
+                        typeof(BytecodeObjectInstance),
+                        method,
+                        this,
+                        extension.TargetGenericParameters
+                    );
+
+                    foreach (var name in classExtensionMethod.Names)
+                    {
+                        _vmClassExtensionMethods[(extension.TargetTypeName, name)] = classExtensionMethod;
+                    }
+
+                    continue;
+                }
+
                 var extensionMethod = new BytecodeExtensionMethod(
                     targetType,
                     method,
@@ -231,6 +252,32 @@ public partial class VirtualMachine : IVirtualMachine
                 InstanceMethodRegistry.Instance.Register(extensionMethod);
             }
         }
+    }
+
+    private BytecodeExtensionMethod? TryGetVmClassExtensionMethod(BytecodeObjectInstance instance, string methodName)
+    {
+        if (_vmClassExtensionMethods.Count == 0)
+        {
+            return null;
+        }
+
+        var className = instance.ClassName;
+        for (var depth = 0; !string.IsNullOrEmpty(className) && depth < 64; depth++)
+        {
+            if (_vmClassExtensionMethods.TryGetValue((className, methodName), out var method))
+            {
+                return method;
+            }
+
+            if (!_classByName.TryGetValue(className, out var metadata))
+            {
+                return null;
+            }
+
+            className = metadata.BaseClassName;
+        }
+
+        return null;
     }
 
     private BytecodeExtensionMethod? TryGetVmExtensionMethod(Type objType, string methodName)

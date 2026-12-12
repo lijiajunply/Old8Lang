@@ -2158,12 +2158,22 @@ public partial class CompilerVisitor
              local.CapturedLocals.ContainsKey(name) ||
              local.SharedCapturedLocals.ContainsKey(name)));
 
+        // 类方法体（MethodBuilder，位于动态程序集模块）中声明具名函数时，独立
+        // DynamicMethod 属于另一个模块：调用点 Call 以及 this 字段/方法引用都无法
+        // 导入 token（"Unable to import a global method or field from a different module"）。
+        // 与 lambda 一致改为闭包编译，经局部委托调用；引用 this 时一并捕获。
+        // 已经是 DynamicMethod 的外层作用域（顶层函数、lambda）保持原直调路径，
+        // 但引用 this 时独立 DynamicMethod 同样解析不到实例，也改走闭包。
+        var requiresClosure = local.InClassEnv is not null &&
+                              (!local.IsInDynamicMethod ||
+                               GlobalVariableAnalysis.ReferencesThis(func.BlockStatement));
+
         // 块内声明会先于同块赋值语句编译（GenerateImportIl 提升），此刻外层局部还不在
         // LocalVar 里。对「本函数稍后会赋值」的名字先建共享捕获单元，后续赋值语句
         // （EmitDefaultSetValueToIl 优先写共享单元）与闭包读写同一份存储（R10）。
         var preparedPendingCapture = PreparePendingCaptureCells(ilGenerator, local, outerFreeNames);
 
-        if (!capturesOuterBinding && !preparedPendingCapture)
+        if (!capturesOuterBinding && !preparedPendingCapture && !requiresClosure)
         {
             // 没有外层引用（含仅自递归）时保持独立 DynamicMethod 路径。
             return false;

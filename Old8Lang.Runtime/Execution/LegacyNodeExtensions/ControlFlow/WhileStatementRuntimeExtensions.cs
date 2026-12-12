@@ -111,6 +111,10 @@ internal static class WhileStatementRuntimeExtensions
     /// <param name="manager">变量管理器</param>
     internal static void RunStandard(this WhileStatement node, VariateManager manager)
     {
+        // 循环体与 if / for 一样是独立块作用域：
+        // 体内首次声明的变量属于循环作用域（整轮循环共享，循环结束后不可见），
+        // 对已有外层变量的赋值仍然写穿（manager.Set 先向上查找已有绑定）。
+        manager.AddChildren();
         // 压入新的控制流状态
         manager.ControlFlowManager.PushState();
 
@@ -166,6 +170,8 @@ internal static class WhileStatementRuntimeExtensions
         {
             // 弹出当前控制流状态
             manager.ControlFlowManager.PopState();
+            // 退出循环块作用域：体内声明不泄漏到循环之后
+            manager.RemoveChildren();
         }
     }
 }

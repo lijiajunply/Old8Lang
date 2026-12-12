@@ -23,9 +23,25 @@ public class ExtensionMethodWrapper(
     Type targetType,
     FuncLangValue function,
     VariateManager manager,
-    List<GenericParameter>? targetGenericParameters = null)
+    List<GenericParameter>? targetGenericParameters = null,
+    string? targetClassName = null)
     : IInstanceMethod, IIlNativeValueInstanceMethod
 {
+    /// <summary>
+    /// 扩展目标的用户类名；内置类型扩展为 null。
+    /// </summary>
+    /// <remarks>
+    /// 用户类实例在三种模式下没有共同的 CLR 基类型（解释器为 AnyLangValue、
+    /// IL 为 LangObject 子类、虚拟机为 BytecodeObjectInstance），因此这类扩展方法
+    /// 按类名登记到 <see cref="InstanceMethodRegistry"/> 的类名表，而不是 CLR 类型表。
+    /// </remarks>
+    public string? TargetClassName { get; } = targetClassName;
+
+    /// <summary>
+    /// 是否以用户类为扩展目标。
+    /// </summary>
+    public bool IsUserClassExtension => TargetClassName is not null;
+
     /// <summary>
     /// 声明扩展方法时的变量管理器（解释器预执行阶段）。
     /// </summary>

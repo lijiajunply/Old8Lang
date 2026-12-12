@@ -1,5 +1,8 @@
 using System.Runtime.CompilerServices;
+using Old8Lang.AST.Expression;
+using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.AST.Expression.Value;
+using Old8Lang.Interpreter;
 
 namespace Old8Lang.AST.Statement;
 
@@ -38,4 +41,14 @@ public static class ExtensionDeclarationRuntimeExtensions
             _ => Type.GetType(typeName) // 尝试通过完全限定名解析
         };
     }
+
+    /// <summary>
+    /// 判断类型名是否指向已声明的用户类（类 / 接口 / mixin 模板）。
+    /// </summary>
+    /// <remarks>
+    /// 用户类实例在解释器与 IL 预执行阶段都表现为语言层模板，CLR 层没有可直接
+    /// 映射的实例类型；此时扩展方法按类名登记，由各后端在实例调用点解析。
+    /// </remarks>
+    public static bool IsUserClassTarget(string typeName, VariateManager manager) =>
+        manager.GetAny(new LangId(typeName)) is TypeTemplate;
 }
