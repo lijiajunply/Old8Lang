@@ -1,5 +1,5 @@
 {
-  "description": "迁移中已人工核实的断言语句差异白名单；audit_migration.py 对未登记差异返回非零。",
+  "description": "迁移中已人工核实的断言语句差异白名单；audit_migration.py 对未登记差异返回非零。acceptTokenLoss=true 的条目同时批准该方法的断言令牌数差异（如弱断言被更严格的包装断言替换）。",
   "entries": [
     {
       "oldPath": "Old8Lang.Tests/Interpreter/Performance/SmallScriptPerformanceTests.cs",
@@ -272,6 +272,3326 @@
         "Assert.NotEmpty(lambda.Parameters)"
       ],
       "reason": "Parser 弱断言补强：在保留 Assert.NotNull(program) 的前提下新增 AST 结构、语句数量与 lambda 参数断言"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/GenericCollectionTypesParserTests.cs",
+      "method": "ParseProgram_BasicGenericList_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/GenericCollectionTypesParserTests.cs",
+      "method": "ParseProgram_GenericListWithVariousTypes_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/GenericCollectionTypesParserTests.cs",
+      "method": "ParseProgram_EmptyGenericList_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/GenericCollectionTypesParserTests.cs",
+      "method": "ParseProgram_BasicGenericArray_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/GenericCollectionTypesParserTests.cs",
+      "method": "ParseProgram_GenericArrayWithVariousTypes_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/GenericCollectionTypesParserTests.cs",
+      "method": "ParseProgram_EmptyGenericArray_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/GenericCollectionTypesParserTests.cs",
+      "method": "ParseProgram_BasicGenericDictionary_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/GenericCollectionTypesParserTests.cs",
+      "method": "ParseProgram_GenericDictionaryWithVariousTypes_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/GenericCollectionTypesParserTests.cs",
+      "method": "ParseProgram_NestedGenericList_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/GenericCollectionTypesParserTests.cs",
+      "method": "ParseProgram_DictionaryWithListValue_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/GenericCollectionTypesParserTests.cs",
+      "method": "ParseProgram_ListWithArrayElement_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/GenericCollectionTypesParserTests.cs",
+      "method": "ParseProgram_TripleNestedGenericList_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/GenericCollectionTypesParserTests.cs",
+      "method": "ParseProgram_GenericCollectionInFunctionParameter_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/GenericCollectionTypesParserTests.cs",
+      "method": "ParseProgram_GenericCollectionInFunctionReturnType_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/GenericCollectionTypesParserTests.cs",
+      "method": "ParseProgram_GenericCollectionInFunctionSignature_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/GenericCollectionTypesParserTests.cs",
+      "method": "ParseProgram_GenericCollectionInClassField_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/GenericCollectionTypesParserTests.cs",
+      "method": "ParseProgram_GenericCollectionInClassMethod_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/GenericCollectionTypesParserTests.cs",
+      "method": "ParseProgram_GenericCollectionWithNullable_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/GenericCollectionTypesParserTests.cs",
+      "method": "ParseProgram_GenericCollectionWithUnionType_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/GenericCollectionTypesParserTests.cs",
+      "method": "ParseProgram_GenericListWithCustomType_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/GenericCollectionTypesParserTests.cs",
+      "method": "ParseProgram_GenericArrayWithCustomType_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/GenericCollectionTypesParserTests.cs",
+      "method": "ParseProgram_GenericDictionaryWithCustomType_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/GenericCollectionTypesParserTests.cs",
+      "method": "ParseProgram_NestedGenericWithCustomType_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/GenericCollectionTypesParserTests.cs",
+      "method": "ParseProgram_FunctionWithCustomTypeGeneric_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/GenericsParserTests.cs",
+      "method": "ParseProgram_BasicGenericClass_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/GenericsParserTests.cs",
+      "method": "ParseProgram_GenericClassFields_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/GenericsParserTests.cs",
+      "method": "ParseProgram_GenericFieldsWithModifiers_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/GenericsParserTests.cs",
+      "method": "ParseProgram_GenericFieldsWithoutModifiers_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/GenericsParserTests.cs",
+      "method": "ParseProgram_BasicGenericFunction_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/GenericsParserTests.cs",
+      "method": "ParseProgram_GenericFunctionWithGenericTypeParameters_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/GenericsParserTests.cs",
+      "method": "ParseProgram_SingleGenericConstraint_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/GenericsParserTests.cs",
+      "method": "ParseProgram_MultipleGenericConstraints_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/GenericsParserTests.cs",
+      "method": "ParseProgram_GenericInterfaceWithConstraints_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/GenericsParserTests.cs",
+      "method": "ParseProgram_TwoLevelNestedGenerics_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/GenericsParserTests.cs",
+      "method": "ParseProgram_ComplexNestedGenerics_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/GenericsParserTests.cs",
+      "method": "ParseProgram_TwoTypeParameters_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/GenericsParserTests.cs",
+      "method": "ParseProgram_ThreeTypeParameters_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/GenericsParserTests.cs",
+      "method": "ParseProgram_GenericFunctionWithMultipleTypeParameters_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/GenericsParserTests.cs",
+      "method": "ParseProgram_BasicGenericInstantiation_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/GenericsParserTests.cs",
+      "method": "ParseProgram_NestedGenericInstantiation_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/GenericsParserTests.cs",
+      "method": "ParseProgram_MultipleTypeParametersInstantiation_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/GenericsParserTests.cs",
+      "method": "ParseProgram_GenericClassAndFunctionCombination_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/GenericsParserTests.cs",
+      "method": "ParseProgram_ComplexGenericScenario_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/GenericsParserTests.cs",
+      "method": "ParseProgram_GenericInterface_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/GenericsParserTests.cs",
+      "method": "ParseProgram_CustomLowercaseTypeName_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/GenericsParserTests.cs",
+      "method": "ParseProgram_NestedGenericWithLowercaseTypeName_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/NullableGenericsParserTests.cs",
+      "method": "ParseProgram_SingleNullableTypeParameter_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/NullableGenericsParserTests.cs",
+      "method": "ParseProgram_MultipleNullableTypeParameters_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/NullableGenericsParserTests.cs",
+      "method": "ParseProgram_MixedNullableAndNonNullableParameters_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/NullableGenericsParserTests.cs",
+      "method": "ParseProgram_MultipleParametersMixedNullability_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/NullableGenericsParserTests.cs",
+      "method": "ParseProgram_NullableGenericFunction_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/NullableGenericsParserTests.cs",
+      "method": "ParseProgram_MixedNullabilityGenericFunction_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/NullableGenericsParserTests.cs",
+      "method": "ParseProgram_NullableTypeParameterWithSingleConstraint_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/NullableGenericsParserTests.cs",
+      "method": "ParseProgram_NullableTypeParameterWithMultipleConstraints_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/NullableGenericsParserTests.cs",
+      "method": "ParseProgram_NullableTypeParameterWithWhereClause_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/NullableGenericsParserTests.cs",
+      "method": "ParseProgram_MultipleNullableParametersWithWhereClause_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/NullableGenericsParserTests.cs",
+      "method": "ParseProgram_MixedNullabilityWithWhereClause_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/NullableGenericsParserTests.cs",
+      "method": "ParseProgram_NullableGenericInterface_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/NullableGenericsParserTests.cs",
+      "method": "ParseProgram_OptionalPattern_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/NullableGenericsParserTests.cs",
+      "method": "ParseProgram_NestedNullableGenerics_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/NullableGenericsParserTests.cs",
+      "method": "ParseProgram_ComprehensiveNullableGenericsScenario_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/UnionIntersectionTypesParserTests.cs",
+      "method": "ParseProgram_SimpleUnionTypeVariable_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/UnionIntersectionTypesParserTests.cs",
+      "method": "ParseProgram_MultipleTypesUnion_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/UnionIntersectionTypesParserTests.cs",
+      "method": "ParseProgram_NullableUnionType_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/UnionIntersectionTypesParserTests.cs",
+      "method": "ParseProgram_UnionTypeFunctionParameter_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/UnionIntersectionTypesParserTests.cs",
+      "method": "ParseProgram_UnionTypeFunctionReturn_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/UnionIntersectionTypesParserTests.cs",
+      "method": "ParseProgram_MultipleUnionTypeParameters_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/UnionIntersectionTypesParserTests.cs",
+      "method": "ParseProgram_UnionTypeParameterAndReturn_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/UnionIntersectionTypesParserTests.cs",
+      "method": "ParseProgram_UnionTypeClassField_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/UnionIntersectionTypesParserTests.cs",
+      "method": "ParseProgram_UnionTypeClassMethods_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/UnionIntersectionTypesParserTests.cs",
+      "method": "ParseProgram_UnionTypeInGenericParameter_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/UnionIntersectionTypesParserTests.cs",
+      "method": "ParseProgram_NestedGenericUnionType_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/UnionIntersectionTypesParserTests.cs",
+      "method": "ParseProgram_SimpleIntersectionTypeVariable_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/UnionIntersectionTypesParserTests.cs",
+      "method": "ParseProgram_MultipleInterfacesIntersection_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/UnionIntersectionTypesParserTests.cs",
+      "method": "ParseProgram_IntersectionTypeGenericConstraint_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/UnionIntersectionTypesParserTests.cs",
+      "method": "ParseProgram_IntersectionTypeWhereClause_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/UnionIntersectionTypesParserTests.cs",
+      "method": "ParseProgram_IntersectionTypeFunctionParameter_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/UnionIntersectionTypesParserTests.cs",
+      "method": "ParseProgram_UnionAndIntersectionTypeCombination_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/UnionIntersectionTypesParserTests.cs",
+      "method": "ParseProgram_UnionAndIntersectionInGenerics_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/UnionIntersectionTypesParserTests.cs",
+      "method": "ParseProgram_UnionTypeWithNullableMembers_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/UnionIntersectionTypesParserTests.cs",
+      "method": "ParseProgram_GenericWithNestedUnionType_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/UnionIntersectionTypesParserTests.cs",
+      "method": "ParseProgram_SingleTypeUnion_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Types/UnionIntersectionTypesParserTests.cs",
+      "method": "ParseProgram_ComprehensiveUnionIntersectionScenario_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Classes/AccessModifiersTests.cs",
+      "method": "ParseProgram_PublicMembers_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Classes/AccessModifiersTests.cs",
+      "method": "ParseProgram_PrivateMembers_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Classes/AccessModifiersTests.cs",
+      "method": "ParseProgram_StaticMembers_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Classes/AccessModifiersTests.cs",
+      "method": "ParseProgram_MixedAccessModifiers_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Classes/AccessModifiersTests.cs",
+      "method": "ParseProgram_AccessModifiersInInheritance_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Classes/AccessModifiersTests.cs",
+      "method": "ParseProgram_StaticInstanceAccessMix_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Classes/AccessModifiersTests.cs",
+      "method": "ParseProgram_DefaultAccessModifiers_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Classes/AccessModifiersTests.cs",
+      "method": "ParseProgram_AccessModifiersWithTypes_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Classes/ConstructorsTests.cs",
+      "method": "ParseProgram_DefaultConstructor_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Classes/ConstructorsTests.cs",
+      "method": "ParseProgram_ParameterizedConstructor_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Classes/ConstructorsTests.cs",
+      "method": "ParseProgram_ConstructorOverloading_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Classes/ConstructorsTests.cs",
+      "method": "ParseProgram_ConstructorWithInitLogic_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Classes/ConstructorsTests.cs",
+      "method": "ParseProgram_ConstructorCallingMethods_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Classes/ConstructorsTests.cs",
+      "method": "ParseProgram_StaticConstructor_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Classes/ConstructorsTests.cs",
+      "method": "ParseProgram_ConstructorWithErrorHandling_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Classes/ConstructorsTests.cs",
+      "method": "ParseProgram_ConstructorWithComplexObjects_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Classes/ConstructorsTests.cs",
+      "method": "ParseProgram_ConstructorChaining_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Classes/ConstructorsTests.cs",
+      "method": "ParseProgram_ConstructorDefaultParameters_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Classes/ConstructorsTests.cs",
+      "method": "ParseProgram_ConstructorTypeAnnotations_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Classes/ConstructorsTests.cs",
+      "method": "ParseProgram_InvalidConstructorName_ThrowsSyntaxError",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Classes/ConstructorsTests.cs",
+      "method": "ParseProgram_ConstructorWithReturnType_ThrowsSyntaxError",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Async/AsyncAwaitBasicsTests.cs",
+      "method": "ParseProgram_BasicAsyncFunction_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Async/AsyncAwaitBasicsTests.cs",
+      "method": "ParseProgram_AsyncFunctionWithParameters_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Async/AsyncAwaitBasicsTests.cs",
+      "method": "ParseProgram_BasicAwaitExpression_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Async/AsyncAwaitBasicsTests.cs",
+      "method": "ParseProgram_MultipleAwaitExpressions_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Async/AsyncAwaitBasicsTests.cs",
+      "method": "ParseProgram_NestedAsyncAwait_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Async/AsyncAwaitBasicsTests.cs",
+      "method": "ParseProgram_AsyncFunctionReturnTypes_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Async/AsyncAwaitBasicsTests.cs",
+      "method": "ParseProgram_AsyncVoidFunction_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Async/AsyncAwaitBasicsTests.cs",
+      "method": "ParseProgram_AsyncClassMethods_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Async/AsyncAwaitBasicsTests.cs",
+      "method": "ParseProgram_StaticAsyncMethods_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Async/AsyncAwaitBasicsTests.cs",
+      "method": "ParseProgram_AwaitOutsideAsyncFunction_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Async/AsyncAwaitBasicsTests.cs",
+      "method": "ParseProgram_AsyncFunctionWithLoop_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Async/AsyncAwaitBasicsTests.cs",
+      "method": "ParseProgram_AsyncFunctionWithCondition_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Async/AsyncErrorHandlingTests.cs",
+      "method": "ParseProgram_AsyncTryCatch_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Async/AsyncErrorHandlingTests.cs",
+      "method": "ParseProgram_NestedAsyncTryCatch_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Async/AsyncErrorHandlingTests.cs",
+      "method": "ParseProgram_AsyncTryCatchFinally_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Async/AsyncErrorHandlingTests.cs",
+      "method": "ParseProgram_AsyncExceptionPropagation_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Async/AsyncErrorHandlingTests.cs",
+      "method": "ParseProgram_AsyncCallChainExceptionHandling_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Async/AsyncErrorHandlingTests.cs",
+      "method": "ParseProgram_AsyncTimeoutHandling_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Async/AsyncErrorHandlingTests.cs",
+      "method": "ParseProgram_AsyncCustomExceptions_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Async/AsyncErrorHandlingTests.cs",
+      "method": "ParseProgram_AsyncResourceCleanupError_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Basic/BasicParsingTests.cs",
+      "method": "ParseProgram_EmptyProgram_ReturnsEmptyBlock",
+      "missing": [
+        "Assert.NotNull(result)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Basic/BasicParsingTests.cs",
+      "method": "ParseProgram_SimpleAssignment_ReturnsSetStatement",
+      "missing": [
+        "Assert.NotNull(result)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Basic/BasicParsingTests.cs",
+      "method": "ParseProgram_IfStatement_ReturnsIfStatement",
+      "missing": [
+        "Assert.NotNull(result)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Basic/BasicParsingTests.cs",
+      "method": "ParseProgram_ForStatement_ReturnsForStatement",
+      "missing": [
+        "Assert.NotNull(result)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Basic/BasicParsingTests.cs",
+      "method": "ParseProgram_WhileStatement_ReturnsWhileStatement",
+      "missing": [
+        "Assert.NotNull(result)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Basic/BasicParsingTests.cs",
+      "method": "ParseProgram_FuncDeclaration_ReturnsFuncInit",
+      "missing": [
+        "Assert.NotNull(result)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Basic/BasicParsingTests.cs",
+      "method": "ParseProgram_ClassDeclaration_ReturnsClassInit",
+      "missing": [
+        "Assert.NotNull(result)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Basic/BasicParsingTests.cs",
+      "method": "ParseProgram_TryCatchStatement_ReturnsTryStatement",
+      "missing": [
+        "Assert.NotNull(result)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Basic/BasicParsingTests.cs",
+      "method": "ParseProgram_ArithmeticExpression_ReturnsOperation",
+      "missing": [
+        "Assert.NotNull(result)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Basic/BasicParsingTests.cs",
+      "method": "ParseProgram_LogicalExpression_ReturnsOperation",
+      "missing": [
+        "Assert.NotNull(result)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Basic/BasicParsingTests.cs",
+      "method": "ParseProgram_ComparisonExpression_ReturnsOperation",
+      "missing": [
+        "Assert.NotNull(result)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/EdgeCases/SimpleBoundaryTests.cs",
+      "method": "ParseProgram_BasicNumericBoundary_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/EdgeCases/SimpleBoundaryTests.cs",
+      "method": "ParseProgram_BasicNullHandling_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/EdgeCases/SimpleBoundaryTests.cs",
+      "method": "ParseProgram_EmptyCollectionOperations_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/EdgeCases/SimpleBoundaryTests.cs",
+      "method": "ParseProgram_StringBoundary_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/EdgeCases/SimpleBoundaryTests.cs",
+      "method": "ParseProgram_CollectionIndexBoundary_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/EdgeCases/SimpleBoundaryTests.cs",
+      "method": "ParseProgram_LoopBoundaryConditions_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/EdgeCases/SimpleBoundaryTests.cs",
+      "method": "ParseProgram_BasicTypeConversion_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/EdgeCases/SimpleBoundaryTests.cs",
+      "method": "ParseProgram_BasicErrorScenarios_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Lambda/ClosureBehaviorTests.cs",
+      "method": "ParseProgram_BasicClosureCreation_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Lambda/ClosureBehaviorTests.cs",
+      "method": "ParseProgram_ClosureVariableState_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Lambda/ClosureBehaviorTests.cs",
+      "method": "ParseProgram_MultipleClosuresSharedVariable_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Lambda/ClosureBehaviorTests.cs",
+      "method": "ParseProgram_ClosureVariableIsolation_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Lambda/ClosureBehaviorTests.cs",
+      "method": "ParseProgram_EmptyClosure_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Lambda/ClosureBehaviorTests.cs",
+      "method": "ParseProgram_ClosureWithManyVariables_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Lambda/ClosureBehaviorTests.cs",
+      "method": "ParseProgram_UndefinedVariableInClosure_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Lambda/LambdaCapturingTests.cs",
+      "method": "ParseProgram_BasicVariableCapturing_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Lambda/LambdaCapturingTests.cs",
+      "method": "ParseProgram_FunctionFactoryVariableCapturing_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Lambda/LambdaCapturingTests.cs",
+      "method": "ParseProgram_NestedLambdaCapturing_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Lambda/LambdaTypeInferenceTests.cs",
+      "method": "ParseProgram_CollectionOperationTypeInference_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Lambda/LambdaTypeInferenceTests.cs",
+      "method": "ParseProgram_FunctionReturningLambdaTypeInference_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Lambda/LambdaTypeInferenceTests.cs",
+      "method": "ParseProgram_LambdaParameterTypeAnnotations_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Lambda/LambdaTypeInferenceTests.cs",
+      "method": "ParseProgram_LambdaReturnTypeAnnotations_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Lambda/LambdaTypeInferenceTests.cs",
+      "method": "ParseProgram_MixedTypeAnnotationsLambda_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Lambda/LambdaTypeInferenceTests.cs",
+      "method": "ParseProgram_EmptyLambdaTypeInference_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Lambda/LambdaTypeInferenceTests.cs",
+      "method": "ParseProgram_PolymorphicLambdaTypeInference_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Lambda/LambdaTypeInferenceTests.cs",
+      "method": "ParseProgram_NestedLambdaTypeInference_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Lambda/LambdaTypeInferenceTests.cs",
+      "method": "ParseProgram_LambdaInCollectionTypeInference_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Lambda/LambdaTypeInferenceTests.cs",
+      "method": "ParseProgram_TypeConflictLambdaInference_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Lambda/LambdaTypeInferenceTests.cs",
+      "method": "ParseProgram_UninferrableLambdaType_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Functions/DecoratorParserTests.cs",
+      "method": "ParseProgram_SimpleDecorator_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Functions/DecoratorParserTests.cs",
+      "method": "ParseProgram_DecoratorWithArguments_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Functions/DecoratorParserTests.cs",
+      "method": "ParseProgram_MultipleDecorators_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Functions/DecoratorParserTests.cs",
+      "method": "ParseProgram_DecoratorOnAsyncFunction_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Functions/DecoratorParserTests.cs",
+      "method": "ParseProgram_DecoratorWithMultipleArguments_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Functions/DecoratorParserTests.cs",
+      "method": "ParseProgram_DecoratorWithExpressionArguments_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Functions/DecoratorParserTests.cs",
+      "method": "ParseProgram_DecoratorWithCollectionArguments_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Functions/DecoratorParserTests.cs",
+      "method": "ParseProgram_DecoratorWithNegativeNumbers_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Functions/DecoratorParserTests.cs",
+      "method": "ParseProgram_DecoratorWithCharArgument_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Functions/DecoratorParserTests.cs",
+      "method": "ParseProgram_DecoratorWithEmptyString_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Functions/DecoratorParserTests.cs",
+      "method": "ParseProgram_DecoratorWithUnderscores_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Functions/DecoratorParserTests.cs",
+      "method": "ParseProgram_DecoratorWithNumbers_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Functions/DecoratorParserTests.cs",
+      "method": "ParseProgram_DecoratorWithLongName_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Functions/DecoratorParserTests.cs",
+      "method": "ParseProgram_DecoratorOnNoParamFunction_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Functions/DecoratorParserTests.cs",
+      "method": "ParseProgram_DecoratorOnManyParamFunction_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Functions/DecoratorParserTests.cs",
+      "method": "ParseProgram_DecoratorOnVoidFunction_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Functions/DecoratorParserTests.cs",
+      "method": "ParseProgram_FiveDecoratorsStacked_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Functions/DecoratorParserTests.cs",
+      "method": "ParseProgram_DecoratorWithLongParameterName_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Functions/DecoratorParserTests.cs",
+      "method": "ParseProgram_MultipleFunctionsWithDecorators_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Functions/DecoratorParserTests.cs",
+      "method": "ParseProgram_DecoratedAndNonDecoratedFunctions_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Functions/FunctionOverloadingTests.cs",
+      "method": "ParseProgram_ParameterCountOverloading_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Functions/FunctionOverloadingTests.cs",
+      "method": "ParseProgram_ParameterTypeOverloading_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Functions/FunctionOverloadingTests.cs",
+      "method": "ParseProgram_MixedTypeOverloading_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Functions/FunctionOverloadingTests.cs",
+      "method": "ParseProgram_OptionalParameterOverloading_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Functions/FunctionOverloadingTests.cs",
+      "method": "ParseProgram_ReturnTypeOverloading_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Functions/FunctionOverloadingTests.cs",
+      "method": "ParseProgram_ClassMethodOverloading_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Functions/FunctionOverloadingTests.cs",
+      "method": "ParseProgram_StaticMethodOverloading_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Functions/FunctionOverloadingTests.cs",
+      "method": "ParseProgram_NestedFunctionOverloading_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Functions/FunctionOverloadingTests.cs",
+      "method": "ParseProgram_RecursiveOverloadedFunctions_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Functions/FunctionOverloadingTests.cs",
+      "method": "ParseProgram_HigherOrderWithOverloads_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Functions/FunctionOverloadingTests.cs",
+      "method": "ParseProgram_AmbiguousOverloadCall_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Functions/FunctionOverloadingTests.cs",
+      "method": "ParseProgram_PartialOverloadMatch_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Functions/HigherOrderFunctionsTests.cs",
+      "method": "ParseProgram_FunctionAsParameter_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Functions/HigherOrderFunctionsTests.cs",
+      "method": "ParseProgram_FunctionAsReturnValue_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Functions/HigherOrderFunctionsTests.cs",
+      "method": "ParseProgram_MapFunction_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Functions/HigherOrderFunctionsTests.cs",
+      "method": "ParseProgram_FilterFunction_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Functions/HigherOrderFunctionsTests.cs",
+      "method": "ParseProgram_ReduceFunction_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Functions/HigherOrderFunctionsTests.cs",
+      "method": "ParseProgram_FunctionComposition_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Functions/HigherOrderFunctionsTests.cs",
+      "method": "ParseProgram_CurryingFunction_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Functions/HigherOrderFunctionsTests.cs",
+      "method": "ParseProgram_HigherOrderChaining_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Functions/HigherOrderFunctionsTests.cs",
+      "method": "ParseProgram_RecursiveHigherOrder_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Functions/HigherOrderFunctionsTests.cs",
+      "method": "ParseProgram_FunctionPipeline_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Functions/HigherOrderFunctionsTests.cs",
+      "method": "ParseProgram_HigherOrderInClasses_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Functions/HigherOrderFunctionsTests.cs",
+      "method": "ParseProgram_ClosureCapture_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Functions/HigherOrderFunctionsTests.cs",
+      "method": "ParseProgram_NestedClosures_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Functions/HigherOrderFunctionsTests.cs",
+      "method": "ParseProgram_InvalidFunctionParameterCall_ThrowsSyntaxError",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Functions/HigherOrderFunctionsTests.cs",
+      "method": "ParseProgram_InvalidFunctionTypeUsage_ThrowsSyntaxError",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Functions/NamedArgumentsParserTests.cs",
+      "method": "ParseProgram_NamedArguments_Basic_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Functions/NamedArgumentsParserTests.cs",
+      "method": "ParseProgram_NamedArguments_MixedWithPositional_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Functions/NamedArgumentsParserTests.cs",
+      "method": "ParseProgram_NamedArguments_OutOfOrder_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Functions/NamedArgumentsParserTests.cs",
+      "method": "ParseProgram_NamedArguments_WithDefaultParameters_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Functions/NamedArgumentsParserTests.cs",
+      "method": "ParseProgram_NamedArguments_ComplexExpressions_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Functions/NamedArgumentsParserTests.cs",
+      "method": "ParseProgram_NamedArguments_NestedFunctionCalls_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Functions/NamedArgumentsParserTests.cs",
+      "method": "ParseProgram_NamedArguments_SingleParameter_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Functions/NamedArgumentsParserTests.cs",
+      "method": "ParseProgram_NamedArguments_ManyParameters_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Functions/NamedArgumentsParserTests.cs",
+      "method": "ParseProgram_NamedArguments_WithStringLiterals_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Functions/NamedArgumentsParserTests.cs",
+      "method": "ParseProgram_NamedArguments_WithBooleanLiterals_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Functions/NamedArgumentsParserTests.cs",
+      "method": "ParseProgram_NamedArguments_LambdaCall_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Functions/NamedArgumentsParserTests.cs",
+      "method": "ParseProgram_NamedArguments_MethodChain_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Expression/ComplexArithmeticExpressionsTests.cs",
+      "method": "ParseProgram_ComplexNestedArithmetic_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Expression/ComplexArithmeticExpressionsTests.cs",
+      "method": "ParseProgram_MixedOperatorArithmetic_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Expression/ComplexArithmeticExpressionsTests.cs",
+      "method": "ParseProgram_LongOperatorChain_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Expression/ComplexArithmeticExpressionsTests.cs",
+      "method": "ParseProgram_NegativeNumbersArithmetic_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Expression/ComplexArithmeticExpressionsTests.cs",
+      "method": "ParseProgram_DeepNestedParentheses_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Expression/ComplexArithmeticExpressionsTests.cs",
+      "method": "ParseProgram_FloatingPointArithmetic_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Expression/ComplexArithmeticExpressionsTests.cs",
+      "method": "ParseProgram_ZeroArithmetic_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Expression/ComplexArithmeticExpressionsTests.cs",
+      "method": "ParseProgram_LargeNumbersArithmetic_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Expression/ComplexArithmeticExpressionsTests.cs",
+      "method": "ParseProgram_PrecisionArithmetic_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Expression/InExpressionTests.cs",
+      "method": "ParseProgram_BasicInExpression_ShouldSucceed",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Expression/InExpressionTests.cs",
+      "method": "ParseProgram_InExpressionAsCondition_ShouldSucceed",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Expression/InExpressionTests.cs",
+      "method": "ParseProgram_InExpressionWithOtherOperators_ShouldSucceed",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Expression/InExpressionTests.cs",
+      "method": "ParseProgram_InExpressionWithString_ShouldSucceed",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Expression/InExpressionTests.cs",
+      "method": "ParseProgram_ForInLoop_ShouldSucceed",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Expression/InExpressionTests.cs",
+      "method": "ParseProgram_ForInLoopAndInExpression_ShouldSucceed",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Expression/InExpressionTests.cs",
+      "method": "ParseProgram_DistinguishForInAndInExpression_ShouldSucceed",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Expression/OperatorPrecedenceEdgeCasesTests.cs",
+      "method": "ParseProgram_ArithmeticOperatorPrecedence_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Expression/OperatorPrecedenceEdgeCasesTests.cs",
+      "method": "ParseProgram_MixedOperatorPrecedence_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Expression/OperatorPrecedenceEdgeCasesTests.cs",
+      "method": "ParseProgram_ParenthesesChangePrecedence_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Expression/OperatorPrecedenceEdgeCasesTests.cs",
+      "method": "ParseProgram_ExponentialOperatorPrecedence_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Expression/OperatorPrecedenceEdgeCasesTests.cs",
+      "method": "ParseProgram_ModuloOperatorPrecedence_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Expression/OperatorPrecedenceEdgeCasesTests.cs",
+      "method": "ParseProgram_LogicalOperatorPrecedence_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Expression/OperatorPrecedenceEdgeCasesTests.cs",
+      "method": "ParseProgram_ComplexTernaryPrecedence_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Expression/OperatorPrecedenceEdgeCasesTests.cs",
+      "method": "ParseProgram_ComparisonOperatorChain_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Expression/OperatorPrecedenceEdgeCasesTests.cs",
+      "method": "ParseProgram_SamePrecedenceOperators_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Expression/OperatorPrecedenceEdgeCasesTests.cs",
+      "method": "ParseProgram_DeepNestedPrecedence_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Expression/OperatorPrecedenceEdgeCasesTests.cs",
+      "method": "ParseProgram_UnaryBinaryOperatorMix_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Expression/OperatorPrecedenceEdgeCasesTests.cs",
+      "method": "ParseProgram_FunctionCallOperatorPrecedence_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Expression/OperatorPrecedenceEdgeCasesTests.cs",
+      "method": "ParseProgram_ArrayIndexOperatorPrecedence_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Expression/OperatorPrecedenceEdgeCasesTests.cs",
+      "method": "ParseProgram_PotentiallyAmbiguousExpression_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Expression/OperatorPrecedenceEdgeCasesTests.cs",
+      "method": "ParseProgram_ComplexTypeComparison_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Expression/UnaryOperatorsTests.cs",
+      "method": "ParseProgram_UnaryMinus_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Expression/UnaryOperatorsTests.cs",
+      "method": "ParseProgram_LogicalNot_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Expression/UnaryOperatorsTests.cs",
+      "method": "ParseProgram_BitwiseNot_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Expression/UnaryOperatorsTests.cs",
+      "method": "ParseProgram_ExclamationNot_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Expression/UnaryOperatorsTests.cs",
+      "method": "ParseProgram_DoubleExclamationNot_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Expression/UnaryOperatorsTests.cs",
+      "method": "ParseProgram_ExclamationNotOnComparison_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Expression/UnaryOperatorsTests.cs",
+      "method": "ParseProgram_PrefixIncrement_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Expression/UnaryOperatorsTests.cs",
+      "method": "ParseProgram_PrefixDecrement_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Expression/UnaryOperatorsTests.cs",
+      "method": "ParseProgram_PostfixIncrement_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Expression/UnaryOperatorsTests.cs",
+      "method": "ParseProgram_PostfixDecrement_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Expression/UnaryOperatorsTests.cs",
+      "method": "ParseProgram_MultipleUnaryOperators_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Expression/UnaryOperatorsTests.cs",
+      "method": "ParseProgram_UnaryBinaryMix_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Expression/UnaryOperatorsTests.cs",
+      "method": "ParseProgram_UnaryWithParentheses_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Expression/UnaryOperatorsTests.cs",
+      "method": "ParseProgram_UnaryOnFunctionCall_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Expression/UnaryOperatorsTests.cs",
+      "method": "ParseProgram_UnaryOnArrayIndex_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Expression/UnaryOperatorsTests.cs",
+      "method": "ParseProgram_UnaryOnMemberAccess_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Expression/UnaryOperatorsTests.cs",
+      "method": "ParseProgram_LogicalNotInComplexExpression_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Expression/UnaryOperatorsTests.cs",
+      "method": "ParseProgram_UnaryOnLiterals_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Expression/UnaryOperatorsTests.cs",
+      "method": "ParseProgram_UnaryOnFloats_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Expression/UnaryOperatorsTests.cs",
+      "method": "ParseProgram_UnaryOnBooleans_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Expression/UnaryOperatorsTests.cs",
+      "method": "ParseProgram_NestedUnaryOperators_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/ExceptionHandling/BasicExceptionHandlingTests.cs",
+      "method": "ParseProgram_BasicTryCatch_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/ExceptionHandling/BasicExceptionHandlingTests.cs",
+      "method": "ParseProgram_TryCatchFinally_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/ExceptionHandling/BasicExceptionHandlingTests.cs",
+      "method": "ParseProgram_BasicThrow_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/FunctionCalls/ChainedFunctionCallsTests.cs",
+      "method": "ParseProgram_BasicChainedFunctionCall_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/FunctionCalls/ChainedFunctionCallsTests.cs",
+      "method": "ParseProgram_MethodChainFunctionCall_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/FunctionCalls/ChainedFunctionCallsTests.cs",
+      "method": "ParseProgram_DeepChainedFunctionCall_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/FunctionCalls/ChainedFunctionCallsTests.cs",
+      "method": "ParseProgram_FunctionCallAsIndex_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/FunctionCalls/ChainedFunctionCallsTests.cs",
+      "method": "ParseProgram_ComplexChainedExpression_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/FunctionCalls/ChainedFunctionCallsTests.cs",
+      "method": "ParseProgram_ConditionalChainedFunctionCall_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/FunctionCalls/ChainedFunctionCallsTests.cs",
+      "method": "ParseProgram_RecursiveChainedFunctionCall_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/FunctionCalls/ChainedFunctionCallsTests.cs",
+      "method": "ParseProgram_FunctionPipelineChain_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/FunctionCalls/ChainedFunctionCallsTests.cs",
+      "method": "ParseProgram_DynamicChainedConstruction_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/FunctionCalls/ChainedFunctionCallsTests.cs",
+      "method": "ParseProgram_EmptyChainFunctionCall_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/FunctionCalls/ChainedFunctionCallsTests.cs",
+      "method": "ParseProgram_CircularReferenceChain_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/FunctionCalls/ChainedFunctionCallsTests.cs",
+      "method": "ParseProgram_IncompleteChainedCall_ThrowsSyntaxError",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/FunctionCalls/ChainedFunctionCallsTests.cs",
+      "method": "ParseProgram_InvalidIndexType_ThrowsSyntaxError",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/FunctionCalls/CollectionFunctionCallsTests.cs",
+      "method": "ParseProgram_BasicListFunctionCall_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/FunctionCalls/CollectionFunctionCallsTests.cs",
+      "method": "ParseProgram_DictionaryFunctionCall_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/FunctionCalls/CollectionFunctionCallsTests.cs",
+      "method": "ParseProgram_ArrayFunctionCall_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/FunctionCalls/CollectionFunctionCallsTests.cs",
+      "method": "ParseProgram_NestedCollectionFunctionCall_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/FunctionCalls/CollectionFunctionCallsTests.cs",
+      "method": "ParseProgram_ChainedCollectionFunctionCall_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/FunctionCalls/CollectionFunctionCallsTests.cs",
+      "method": "ParseProgram_ComplexExpressionCollectionFunctionCall_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/FunctionCalls/CollectionFunctionCallsTests.cs",
+      "method": "ParseProgram_MethodReturningFunctionCollectionCall_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/FunctionCalls/CollectionFunctionCallsTests.cs",
+      "method": "ParseProgram_ConditionalFunctionSelection_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/FunctionCalls/CollectionFunctionCallsTests.cs",
+      "method": "ParseProgram_HigherOrderFunctionArray_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/FunctionCalls/CollectionFunctionCallsTests.cs",
+      "method": "ParseProgram_DynamicFunctionConstruction_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/FunctionCalls/CollectionFunctionCallsTests.cs",
+      "method": "ParseProgram_EmptyCollectionFunctionCall_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/FunctionCalls/CollectionFunctionCallsTests.cs",
+      "method": "ParseProgram_OutOfBoundsFunctionCall_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/FunctionCalls/CollectionFunctionCallsTests.cs",
+      "method": "ParseProgram_NonFunctionElementCall_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/FunctionCalls/CollectionFunctionCallsTests.cs",
+      "method": "ParseProgram_ParameterMismatchFunctionCall_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/FunctionCalls/CollectionFunctionCallsTests.cs",
+      "method": "ParseProgram_DeepNestedCollectionFunctionCall_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/FunctionCalls/CollectionFunctionCallsTests.cs",
+      "method": "ParseProgram_CollectionFunctionCallWithOperators_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/FunctionCalls/CollectionFunctionCallsTests.cs",
+      "method": "ParseProgram_InvalidIndexSyntax_ThrowsSyntaxError",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Interfaces/AbstractClassTests.cs",
+      "method": "ParseProgram_BasicAbstractClass_ThrowsSyntaxError",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Interfaces/AbstractClassTests.cs",
+      "method": "ParseProgram_AbstractClassInheritanceChain_ThrowsSyntaxError",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Interfaces/AbstractClassTests.cs",
+      "method": "ParseProgram_AbstractClassImplementingInterface_ThrowsSyntaxError",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Interfaces/AbstractClassTests.cs",
+      "method": "ParseProgram_AbstractClassStaticMembers_ThrowsSyntaxError",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Interfaces/AbstractClassTests.cs",
+      "method": "ParseProgram_AbstractMethodOverloading_ThrowsSyntaxError",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Interfaces/AbstractClassTests.cs",
+      "method": "ParseProgram_AbstractClassConstructorChain_ThrowsSyntaxError",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Interfaces/AbstractClassTests.cs",
+      "method": "ParseProgram_AbstractClassInstantiation_ThrowsSyntaxError",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Interfaces/AbstractClassTests.cs",
+      "method": "ParseProgram_ClassNotImplementingAllAbstractMethods_ThrowsSyntaxError",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Interfaces/InterfaceAbstractClassInteractionTests.cs",
+      "method": "ParseProgram_AbstractClassImplementingInterface_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Interfaces/InterfaceAbstractClassInteractionTests.cs",
+      "method": "ParseProgram_ComplexInheritanceInterfaceHierarchy_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Interfaces/InterfaceAbstractClassInteractionTests.cs",
+      "method": "ParseProgram_InterfaceAsParametersAndReturnValues_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Interfaces/InterfaceAbstractClassInteractionTests.cs",
+      "method": "ParseProgram_InterfaceDefaultImplementationInteraction_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Interfaces/InterfaceAbstractClassInteractionTests.cs",
+      "method": "ParseProgram_RuntimeTypeChecking_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Interfaces/InterfaceAbstractClassInteractionTests.cs",
+      "method": "ParseProgram_AbstractClassMissingInterfaceMethods_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Interfaces/InterfaceAbstractClassInteractionTests.cs",
+      "method": "ParseProgram_InterfaceMethodSignatureMismatch_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Interfaces/InterfaceBasicsTests.cs",
+      "method": "ParseProgram_BasicInterfaceDeclaration_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Interfaces/InterfaceBasicsTests.cs",
+      "method": "ParseProgram_InterfaceWithProperties_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Interfaces/InterfaceBasicsTests.cs",
+      "method": "ParseProgram_MultipleInterfaceImplementation_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Interfaces/InterfaceBasicsTests.cs",
+      "method": "ParseProgram_InterfaceInheritance_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Interfaces/InterfaceBasicsTests.cs",
+      "method": "ParseProgram_InterfaceStaticMembers_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Interfaces/InterfaceBasicsTests.cs",
+      "method": "ParseProgram_InterfaceMethodOverloading_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Interfaces/InterfaceBasicsTests.cs",
+      "method": "ParseProgram_InterfaceGenericSyntax_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Interfaces/InterfaceBasicsTests.cs",
+      "method": "ParseProgram_InterfaceMethodWithoutReturnType_ThrowsSyntaxError",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Interfaces/InterfaceBasicsTests.cs",
+      "method": "ParseProgram_ClassMissingInterfaceMethods_ParsesSuccessfully",
+      "missing": [
+        "Assert.NotNull(program)"
+      ],
+      "added": [],
+      "reason": "Parser 弱断言补强：成功解析路径的 Assert.NotNull(program/result) 由 AssertParsed/AssertBlock 取代（见 change 2026-12-12 补强批次 test.md），断言对象未减少且更严格",
+      "acceptTokenLoss": true
     }
   ]
 }

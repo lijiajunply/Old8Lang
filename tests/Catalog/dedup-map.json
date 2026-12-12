@@ -1,0 +1,2411 @@
+{
+  "schemaVersion": 1,
+  "description": "测试职责收敛去重登记：旧测试文件被 Conformance/保留用例完整替代后整文件删除，本清单用于 audit_migration.py 区分「有意去重删除」与「意外丢失」。coveredBy 为用户可观察行为的承接 CaseId；未列出的文件仍需按 test.md 批次记录核对。",
+  "entries": [
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Functions/ClosureTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Functions/ClosureTests.cs",
+      "batch": "1-closures",
+      "methods": [
+        "BasicClosure_CompilesAndExecutesCorrectly",
+        "ClosureWithVariableCapture_CompilesAndExecutesCorrectly",
+        "MultipleClosureInstances_CompilesAndExecutesCorrectly",
+        "ClosureWithFunctionParameter_CompilesAndExecutesCorrectly",
+        "ClosureCapturingLocalVariables_CompilesAndExecutesCorrectly",
+        "ClosureWithLoop_CompilesAndExecutesCorrectly",
+        "ClosureReturningClosure_CompilesAndExecutesCorrectly",
+        "ClosureWithMultipleCaptures_CompilesAndExecutesCorrectly",
+        "ClosureModifyingCapturedVariable_CompilesAndExecutesCorrectly",
+        "ClosureWithArrayOperations_CompilesAndExecutesCorrectly",
+        "ClosureCapturingThis_CompilesAndExecutesCorrectly",
+        "ClosureWithHigherOrderFunction_CompilesAndExecutesCorrectly",
+        "CrossNamedFunctionTopLevelCapture_ReadAndWriteThroughClosure",
+        "FunctionTypeParameter_AcceptsClosureAndNamedFunctionAndCanBeCaptured"
+      ],
+      "coveredBy": [
+        "SYN-FN-003-N1",
+        "SYN-FN-003-N2",
+        "SYN-FN-003-N3",
+        "SYN-FN-003-N4",
+        "SYN-FN-003-N5",
+        "SYN-FN-003-N6",
+        "SYN-FN-003-N7",
+        "SYN-FN-003-N8",
+        "SYN-FN-003-N9"
+      ],
+      "reason": "行为逐方法核对记录见 changes/2026-12-08-测试职责收敛与去重方案/test.md 对应批次；被替代的行为断言与副作用断言已迁入 coveredBy 列出的 Conformance 用例，IL 专属形态保留在 NativeCollectionMethodBridgeTests。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Functions/ClosureTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Functions/ClosureTests.cs",
+      "batch": "1-closures",
+      "methods": [
+        "Closure_BasicVariableCapture_CapturesOuterVariable",
+        "Closure_MultipleVariablesCapture_CapturesMultipleOuterVariables",
+        "Closure_StringVariableCapture_CapturesStringVariables",
+        "Closure_MultipleClosures_ShareAndModifyVariables",
+        "Closure_ClosureParameter_ClosureAsParameter",
+        "Closure_ClosureReturningClosure_ClosureFactory",
+        "Closure_WithArrayCapture_CapturesArrayVariables",
+        "Closure_ClosureModification_ModifiesCapturedVariables",
+        "Closure_NestedClosures_ClosureInsideClosure",
+        "Closure_WithBooleanCapture_CapturesBooleanValues",
+        "Closure_WithDictionaryCapture_CapturesDictionaryVariables",
+        "Closure_ClosureWithLoops_ClosureInLoop",
+        "Closure_WithFunctionCallInClosure_CallsCapturedFunction",
+        "Closure_WithConditionals_UsesCapturedVariablesInConditionals",
+        "Closure_WithRecursion_ClosureCallingItthis",
+        "Closure_WithComplexDataStructures_CapturesComplexTypes",
+        "Closure_WithSideEffects_ModifiesExternalState",
+        "Closure_WithMutableCapturedVariables_ModifiesCapturedVariables",
+        "Closure_WithMultipleLevels_MultipleClosureLevels",
+        "Closure_LambdaWritesBackToEnclosingLocal",
+        "Closure_LambdaReadsLatestValueOfEnclosingLocal",
+        "Closure_SiblingLambdaAndNamedFunctionShareEnclosingLocal",
+        "Closure_ReturnedAfterFrameExit_StillWorksWithSnapshot"
+      ],
+      "coveredBy": [
+        "SYN-FN-003-N1",
+        "SYN-FN-003-N2",
+        "SYN-FN-003-N3",
+        "SYN-FN-003-N4",
+        "SYN-FN-003-N5",
+        "SYN-FN-003-N6",
+        "SYN-FN-003-N7",
+        "SYN-FN-003-N8",
+        "SYN-FN-003-N9"
+      ],
+      "reason": "行为逐方法核对记录见 changes/2026-12-08-测试职责收敛与去重方案/test.md 对应批次；被替代的行为断言与副作用断言已迁入 coveredBy 列出的 Conformance 用例，IL 专属形态保留在 NativeCollectionMethodBridgeTests。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/Functions/VMClosureTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/Functions/VMClosureTests.cs",
+      "batch": "1-closures",
+      "methods": [
+        "Closure_CapturedCollectionIndexAssignment",
+        "Closure_IndexCaptureIncludesReceiverAndKey",
+        "Closure_CapturesGlobalVariable",
+        "Closure_CapturesOuterLocalVariable",
+        "Closure_CapturesMultipleVariables",
+        "Closure_ReadsLatestValueOfCapturedVariable",
+        "Closure_WritesBackToOuterLocal",
+        "Closure_WritesBackToGlobal",
+        "Closure_SiblingClosuresShareOneVariable",
+        "Closure_SeparateInvocationsDoNotShareState",
+        "Closure_DeclaringNewLocal_DoesNotLeakOuterScope",
+        "NestedNamedFunction_ReadsOuterLocal",
+        "NestedNamedFunction_WritesOuterLocal",
+        "NestedNamedFunction_AndSiblingLambda_ShareOuterLocal",
+        "Closure_ThreeLevelsOfCapture",
+        "Closure_FactoryReturningDistinctClosures",
+        "Closure_CapturesLoopVariablePerIteration",
+        "Closure_CapturesForInVariablePerIteration",
+        "Closure_TopLevelForInVariable_PerIteration",
+        "Closure_TopLevelCStyleLoopVariable_PerIteration",
+        "makeAdder",
+        "Closure_LambdaWriteBack_IsVisibleToEnclosingScope",
+        "Closure_LambdaReadsLatestValue_AfterOuterAssignment",
+        "Closure_SiblingLambdaAndNamedFunction_ShareOuterLocal"
+      ],
+      "coveredBy": [
+        "SYN-FN-003-N1",
+        "SYN-FN-003-N2",
+        "SYN-FN-003-N3",
+        "SYN-FN-003-N4",
+        "SYN-FN-003-N5",
+        "SYN-FN-003-N6",
+        "SYN-FN-003-N7",
+        "SYN-FN-003-N8",
+        "SYN-FN-003-N9"
+      ],
+      "reason": "行为逐方法核对记录见 changes/2026-12-08-测试职责收敛与去重方案/test.md 对应批次；被替代的行为断言与副作用断言已迁入 coveredBy 列出的 Conformance 用例，IL 专属形态保留在 NativeCollectionMethodBridgeTests。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Collections/Advanced/CollectionMethodsTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Collections/Advanced/CollectionMethodsTests.cs",
+      "batch": "2-collections",
+      "methods": [
+        "ListIsEmptyMethod_CompilesAndExecutesCorrectly",
+        "ListMapMethod_CompilesAndExecutesCorrectly",
+        "ListFilterMethod_CompilesAndExecutesCorrectly",
+        "ListReduceMethod_CompilesAndExecutesCorrectly",
+        "ListNumericAggregates_CompileForNativeListsAndArrays",
+        "ListElementReaders_CompileForNativeListsAndArrays",
+        "ListDefaultElementReaders_CompileForNativeListsAndArrays",
+        "ListIndexOf_CompilesForNativeListsAndArrays",
+        "ListRepresentationConversions_CompileForNativeListsAndArrays",
+        "ListUnion_CompilesForNativeListsAndArrays",
+        "ListSetOperations_CompileForNativeListsAndArrays",
+        "ListCount_CompilesForNativeListsAndArrays",
+        "ListConcat_CompilesForNativeListsAndArrays",
+        "ListToStr_CompilesForNativeListsAndArrays",
+        "ListIsSorted_CompilesForNativeListsAndArrays",
+        "ListForEach_CompilesForNativeListsAndArrays",
+        "ListFindMethod_CompilesAndExecutesCorrectly",
+        "ListEveryMethod_CompilesAndExecutesCorrectly",
+        "ListSomeMethod_CompilesAndExecutesCorrectly",
+        "ListJoinMethod_CompilesAndExecutesCorrectly",
+        "ListJoinMethod_WithSupportedArity_CompilesAndExecutesCorrectly",
+        "CollectionLengthProperty_CompilesForNativeAndDynamicCollections",
+        "EmptyDictionaryWithAnnotation_CompilesAndExecutes",
+        "CollectionDistinct_CompilesAndExecutesForListsAndArrays",
+        "CollectionSum_CompilesAndExecutesForListsAndArrays",
+        "CollectionTake_CompilesAndExecutesForListsAndArrays",
+        "CollectionSkip_CompilesAndExecutesForListsAndArrays",
+        "NestedCollectionLengthInLambda_CompilesAndExecutes",
+        "CollectionLengthComparison_CompilesAndExecutesAtTopLevelAndInFunction",
+        "ListSortMethod_CompilesAndExecutesCorrectly",
+        "ListReverseMethod_CompilesAndExecutesCorrectly",
+        "DictionaryKeysMethod_CompilesAndExecutesCorrectly",
+        "DictionaryValuesMethod_CompilesAndExecutesCorrectly",
+        "ArrayMapMethod_CompilesAndExecutesCorrectly",
+        "ArrayFilterMethod_CompilesAndExecutesCorrectly",
+        "ArraySortMethod_CompilesAndExecutesCorrectly",
+        "ComplexCollectionOperations_CompilesAndExecutesCorrectly",
+        "CollectionChaining_CompilesAndExecutesCorrectly",
+        "CollectionWithCustomComparator_CompilesAndExecutesCorrectly",
+        "CollectionWithNestedData_CompilesAndExecutesCorrectly",
+        "CollectionErrorHandling_CompilesAndExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-COL-001-N3",
+        "SYN-COL-004-N5",
+        "SYN-OP-001-C1",
+        "API-INS-L005-N1",
+        "API-INS-L006-N1",
+        "API-INS-A001-N1"
+      ],
+      "reason": "行为逐方法核对记录见 changes/2026-12-08-测试职责收敛与去重方案/test.md 对应批次；被替代的行为断言与副作用断言已迁入 coveredBy 列出的 Conformance 用例，IL 专属形态保留在 NativeCollectionMethodBridgeTests。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Collections/Advanced/ExtendedRangeTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Collections/Advanced/ExtendedRangeTests.cs",
+      "batch": "2-collections",
+      "methods": [
+        "InclusiveRange_CompilesAndExecutesCorrectly",
+        "ExclusiveEndRange_CompilesAndExecutesCorrectly",
+        "ExclusiveStartRange_CompilesAndExecutesCorrectly",
+        "ExclusiveBothRange_CompilesAndExecutesCorrectly",
+        "SingleElementInclusive_CompilesAndExecutesCorrectly",
+        "NegativeNumbers_CompilesAndExecutesCorrectly",
+        "VariablesInRange_CompilesAndExecutesCorrectly",
+        "RangeIteration_CompilesAndExecutesCorrectly",
+        "RangeWithConditionalFiltering_CompilesAndExecutesCorrectly",
+        "LargeRange_CompilesAndExecutesCorrectly",
+        "EmptyRange_CompilesAndExecutesCorrectly",
+        "RangeBoundaryOperations_CompilesAndExecutesCorrectly",
+        "RangeWithMixedExclusions_CompilesAndExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-COL-003-N3",
+        "SYN-COL-004-N5"
+      ],
+      "reason": "行为逐方法核对记录见 changes/2026-12-08-测试职责收敛与去重方案/test.md 对应批次；被替代的行为断言与副作用断言已迁入 coveredBy 列出的 Conformance 用例，IL 专属形态保留在 NativeCollectionMethodBridgeTests。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Collections/ArrayTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Collections/ArrayTests.cs",
+      "batch": "2-collections",
+      "methods": [
+        "EmptyArray_CompilesAndExecutesCorrectly",
+        "SingleElementArray_CompilesAndExecutesCorrectly",
+        "MultiElementArray_CompilesAndExecutesCorrectly",
+        "ArrayAccessByIndex_CompilesAndExecutesCorrectly",
+        "ArrayElementAssignment_CompilesAndExecutesCorrectly",
+        "ArrayIndexOutOfBounds_ThrowsError",
+        "ArrayConcatenation_CompilesAndExecutesCorrectly",
+        "ArrayInForLoop_CompilesAndExecutesCorrectly",
+        "NestedArrays_CompilesAndExecutesCorrectly",
+        "NegativeArrayIndex_ReturnsLastElement",
+        "ArrayLength_CompilesAndExecutesCorrectly",
+        "LargeArray_CompilesAndExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-COL-001-N3",
+        "SYN-COL-004-N5",
+        "SYN-OP-001-C1",
+        "API-INS-L005-N1",
+        "API-INS-L006-N1",
+        "API-INS-A001-N1"
+      ],
+      "reason": "行为逐方法核对记录见 changes/2026-12-08-测试职责收敛与去重方案/test.md 对应批次；被替代的行为断言与副作用断言已迁入 coveredBy 列出的 Conformance 用例，IL 专属形态保留在 NativeCollectionMethodBridgeTests。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Collections/DictionaryTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Collections/DictionaryTests.cs",
+      "batch": "2-collections",
+      "methods": [
+        "Dictionary_BasicCreation_CompilesAndExecutes",
+        "Dictionary_EmptyDictionary_CompilesAndExecutes",
+        "Dictionary_MixedValueTypes_CompilesAndExecutes",
+        "Dictionary_AddAndUpdate_CompilesAndExecutes",
+        "Dictionary_Remove_CompilesAndExecutes",
+        "Dictionary_ContainsKey_CompilesAndExecutes",
+        "Dictionary_ForInLoop_CompilesAndExecutes",
+        "Dictionary_Nested_CompilesAndExecutes"
+      ],
+      "coveredBy": [
+        "SYN-COL-001-N3",
+        "SYN-COL-004-N5",
+        "SYN-OP-001-C1",
+        "API-INS-L005-N1",
+        "API-INS-L006-N1",
+        "API-INS-A001-N1"
+      ],
+      "reason": "行为逐方法核对记录见 changes/2026-12-08-测试职责收敛与去重方案/test.md 对应批次；被替代的行为断言与副作用断言已迁入 coveredBy 列出的 Conformance 用例，IL 专属形态保留在 NativeCollectionMethodBridgeTests。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Collections/InExpression/MatchExpressionTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Collections/InExpression/MatchExpressionTests.cs",
+      "batch": "2-collections",
+      "methods": [
+        "MatchExpression_BasicValue_CompilesAndExecutesCorrectly",
+        "MatchExpression_EnumValue_CompilesAndExecutesCorrectly",
+        "MatchExpression_DoubleValue_CompilesAndExecutesCorrectly",
+        "MatchExpression_StringValue_CompilesAndExecutesCorrectly",
+        "MatchExpression_CharValue_CompilesAndExecutesCorrectly",
+        "MatchExpression_ComplexExpressions_CompilesAndExecutesCorrectly",
+        "MatchExpression_InFunction_CompilesAndExecutesCorrectly",
+        "MatchExpression_Nested_CompilesAndExecutesCorrectly",
+        "MatchExpression_Pattern_CompilesAndExecutesCorrectly",
+        "MatchExpression_Guard_CompilesAndExecutesCorrectly",
+        "MatchExpression_WithDefaultPattern_CompilesAndExecutesCorrectly",
+        "MatchExpression_VariableBinding_CompilesAndExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-PAT-001-N3",
+        "SYN-PAT-003-N2"
+      ],
+      "reason": "行为逐方法核对记录见 changes/2026-12-08-测试职责收敛与去重方案/test.md 对应批次；被替代的行为断言与副作用断言已迁入 coveredBy 列出的 Conformance 用例，IL 专属形态保留在 NativeCollectionMethodBridgeTests。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Collections/ListComprehensionTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Collections/ListComprehensionTests.cs",
+      "batch": "2-collections",
+      "methods": [
+        "Run_SimpleListComprehension_ExecutesSuccessfully",
+        "Run_ListComprehensionWithExpression_ExecutesSuccessfully",
+        "Run_ListComprehensionWithRange_ExecutesSuccessfully",
+        "Run_ListComprehensionWithCondition_ExecutesSuccessfully",
+        "Run_ListComprehensionFilterEven_ExecutesSuccessfully",
+        "Run_ListComprehensionWithConditionAndExpression_ExecutesSuccessfully",
+        "Run_ListComprehensionOverString_ExecutesSuccessfully",
+        "Run_ListComprehensionStringTransform_ExecutesSuccessfully",
+        "Run_ListComprehensionNestedLoops_ExecutesSuccessfully",
+        "Run_ListComprehensionCoordinatePairs_ExecutesSuccessfully",
+        "Run_ListComprehensionNestedLoopsWithCondition_ExecutesSuccessfully",
+        "Run_ListComprehensionWithFunctionCall_ExecutesSuccessfully",
+        "Run_ListComprehensionWithTernary_ExecutesSuccessfully",
+        "Run_ListComprehensionEmptySource_ReturnsEmptyList",
+        "Run_ListComprehensionConditionNeverMet_ReturnsEmptyList",
+        "Run_ListComprehensionSingleElement_ExecutesSuccessfully"
+      ],
+      "coveredBy": [
+        "SYN-COL-001-N3",
+        "SYN-COL-004-N5",
+        "SYN-OP-001-C1",
+        "API-INS-L005-N1",
+        "API-INS-L006-N1",
+        "API-INS-A001-N1"
+      ],
+      "reason": "行为逐方法核对记录见 changes/2026-12-08-测试职责收敛与去重方案/test.md 对应批次；被替代的行为断言与副作用断言已迁入 coveredBy 列出的 Conformance 用例，IL 专属形态保留在 NativeCollectionMethodBridgeTests。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Collections/ListTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Collections/ListTests.cs",
+      "batch": "2-collections",
+      "methods": [
+        "List_BasicCreation_CompilesAndExecutes",
+        "List_AddAndRemove_CompilesAndExecutes",
+        "List_ForInLoop_CompilesAndExecutes"
+      ],
+      "coveredBy": [
+        "SYN-COL-001-N3",
+        "SYN-COL-004-N5",
+        "SYN-OP-001-C1",
+        "API-INS-L005-N1",
+        "API-INS-L006-N1",
+        "API-INS-A001-N1"
+      ],
+      "reason": "行为逐方法核对记录见 changes/2026-12-08-测试职责收敛与去重方案/test.md 对应批次；被替代的行为断言与副作用断言已迁入 coveredBy 列出的 Conformance 用例，IL 专属形态保留在 NativeCollectionMethodBridgeTests。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Collections/NestedAccessTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Collections/NestedAccessTests.cs",
+      "batch": "2-collections",
+      "methods": [
+        "Run_TwoDimensionalArrayNestedAccess_ExecutesSuccessfully",
+        "Run_NestedDictionaryAccess_ExecutesSuccessfully",
+        "Run_NestedListAccess_ExecutesSuccessfully",
+        "Run_ListOfDictionariesNestedAccess_ExecutesSuccessfully",
+        "Run_DictionaryOfListsNestedAccess_ExecutesSuccessfully",
+        "Run_TwoDimensionalArrayNestedSlice_ExecutesSuccessfully",
+        "Run_ThreeLevelNestedAccess_ExecutesSuccessfully",
+        "Run_FourLevelNestedDictionaryAccess_ExecutesSuccessfully",
+        "Run_NestedIndexModification_ExecutesSuccessfully",
+        "Run_NestedDictionaryModification_ExecutesSuccessfully"
+      ],
+      "coveredBy": [
+        "SYN-COL-001-N3",
+        "SYN-COL-004-N5",
+        "SYN-OP-001-C1",
+        "API-INS-L005-N1",
+        "API-INS-L006-N1",
+        "API-INS-A001-N1"
+      ],
+      "reason": "行为逐方法核对记录见 changes/2026-12-08-测试职责收敛与去重方案/test.md 对应批次；被替代的行为断言与副作用断言已迁入 coveredBy 列出的 Conformance 用例，IL 专属形态保留在 NativeCollectionMethodBridgeTests。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Collections/Range/RangeTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Collections/Range/RangeTests.cs",
+      "batch": "2-collections",
+      "methods": [
+        "BasicInclusiveRange_CompilesAndExecutesCorrectly",
+        "BasicExclusiveRange_CompilesAndExecutesCorrectly",
+        "RangeWithLeftInclusion_CompilesAndExecutesCorrectly",
+        "RangeWithRightInclusion_CompilesAndExecutesCorrectly",
+        "RangeWithBothExclusions_CompilesAndExecutesCorrectly",
+        "RangesWithDifferentStep_CompilesAndExecutesCorrectly",
+        "CharacterRange_CompilesAndExecutesCorrectly",
+        "UnicodeCharacterRange_CompilesAndExecutesCorrectly",
+        "RangeEdgeCases_CompilesAndExecutesCorrectly",
+        "RangeOperations_CompilesAndExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-COL-003-N3",
+        "SYN-COL-004-N5"
+      ],
+      "reason": "行为逐方法核对记录见 changes/2026-12-08-测试职责收敛与去重方案/test.md 对应批次；被替代的行为断言与副作用断言已迁入 coveredBy 列出的 Conformance 用例，IL 专属形态保留在 NativeCollectionMethodBridgeTests。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Collections/SliceTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Collections/SliceTests.cs",
+      "batch": "2-collections",
+      "methods": [
+        "Slice_BasicSlice_CompilesAndExecutes",
+        "Slice_WithStep_CompilesAndExecutes"
+      ],
+      "coveredBy": [
+        "SYN-COL-001-N3",
+        "SYN-COL-004-N5",
+        "SYN-OP-001-C1",
+        "API-INS-L005-N1",
+        "API-INS-L006-N1",
+        "API-INS-A001-N1"
+      ],
+      "reason": "行为逐方法核对记录见 changes/2026-12-08-测试职责收敛与去重方案/test.md 对应批次；被替代的行为断言与副作用断言已迁入 coveredBy 列出的 Conformance 用例，IL 专属形态保留在 NativeCollectionMethodBridgeTests。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Collections/TupleTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Collections/TupleTests.cs",
+      "batch": "2-collections",
+      "methods": [
+        "Tuple_BasicCreation_CompilesAndExecutes",
+        "Tuple_Deconstruction_CompilesAndExecutes",
+        "Tuple_LargeElements_CompilesAndExecutes",
+        "Tuple_NestedTuples_CompilesAndExecutes"
+      ],
+      "coveredBy": [
+        "SYN-COL-001-N3",
+        "SYN-COL-004-N5",
+        "SYN-OP-001-C1",
+        "API-INS-L005-N1",
+        "API-INS-L006-N1",
+        "API-INS-A001-N1"
+      ],
+      "reason": "行为逐方法核对记录见 changes/2026-12-08-测试职责收敛与去重方案/test.md 对应批次；被替代的行为断言与副作用断言已迁入 coveredBy 列出的 Conformance 用例，IL 专属形态保留在 NativeCollectionMethodBridgeTests。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Functions/FunctionCallTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Functions/FunctionCallTests.cs",
+      "batch": "3-functions-statements-collections",
+      "methods": [
+        "FunctionCall_NoParameters_CompilesAndExecutes",
+        "FunctionCall_WithParameters_CompilesAndExecutes",
+        "FunctionCall_NestedCalls_CompilesAndExecutes",
+        "FunctionCall_Recursive_CompilesAndExecutes"
+      ],
+      "coveredBy": [
+        "SYN-FN-001-N1"
+      ],
+      "reason": "行为逐方法核对记录见 changes/2026-12-08-测试职责收敛与去重方案/test.md 对应批次；被替代的行为断言与副作用断言已迁入 coveredBy 列出的 Conformance 用例，IL 专属形态保留在 NativeCollectionMethodBridgeTests。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Functions/FunctionDeclarationTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Functions/FunctionDeclarationTests.cs",
+      "batch": "3-functions-statements-collections",
+      "methods": [
+        "FunctionDeclaration_NoParameters_CompilesCorrectly",
+        "FunctionDeclaration_WithTypeAnnotations_CompilesCorrectly",
+        "FunctionDeclaration_WithMixedTypeParameters_CompilesCorrectly",
+        "FunctionDeclaration_MultiplicationFunction_CompilesCorrectly",
+        "FunctionDeclaration_VoidReturnType_CompilesCorrectly",
+        "FunctionDeclaration_IntReturnType_CompilesCorrectly",
+        "FunctionDeclaration_DoubleReturnType_CompilesCorrectly",
+        "FunctionDeclaration_StringReturnType_CompilesCorrectly",
+        "FunctionDeclaration_BoolReturnType_CompilesCorrectly",
+        "FunctionDeclaration_LambdaSyntax_CompilesCorrectly",
+        "FunctionDeclaration_LambdaWithMultipleParameters_CompilesCorrectly",
+        "FunctionDeclaration_WithLocalVariables_CompilesCorrectly",
+        "FunctionDeclaration_WithConditionalReturn_CompilesCorrectly",
+        "FunctionDeclaration_WithLoop_CompilesCorrectly",
+        "FunctionDeclaration_RecursiveFunction_CompilesCorrectly",
+        "MultipleFunctionDeclarations_CompileCorrectly",
+        "FunctionDeclaration_CallingOtherFunction_CompilesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-FN-001-N1",
+        "SYN-FN-001-N2",
+        "SYN-FN-002-N1"
+      ],
+      "reason": "行为逐方法核对记录见 changes/2026-12-08-测试职责收敛与去重方案/test.md 对应批次；被替代的行为断言与副作用断言已迁入 coveredBy 列出的 Conformance 用例，IL 专属形态保留在 NativeCollectionMethodBridgeTests。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Functions/LambdaTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Functions/LambdaTests.cs",
+      "batch": "3-functions-statements-collections",
+      "methods": [
+        "Lambda_BasicLambda_CompilesAndExecutes",
+        "Lambda_NoParameters_CompilesAndExecutes",
+        "Lambda_WithBlock_CompilesAndExecutes",
+        "Lambda_ReadsEnclosingLocal_CompilesAndExecutes",
+        "Lambda_WritesEnclosingLocal_CompilesAndExecutes"
+      ],
+      "coveredBy": [
+        "SYN-FN-002-N1",
+        "SYN-FN-002-N3",
+        "SYN-FN-003-N3"
+      ],
+      "reason": "行为逐方法核对记录见 changes/2026-12-08-测试职责收敛与去重方案/test.md 对应批次；被替代的行为断言与副作用断言已迁入 coveredBy 列出的 Conformance 用例，IL 专属形态保留在 NativeCollectionMethodBridgeTests。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Statements/ControlFlowTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Statements/ControlFlowTests.cs",
+      "batch": "3-functions-statements-collections",
+      "methods": [
+        "ControlFlow_SimpleIf_CompilesCorrectly",
+        "ControlFlow_IfElse_CompilesCorrectly",
+        "ControlFlow_IfElifElse_CompilesCorrectly",
+        "ControlFlow_NestedIf_CompilesCorrectly",
+        "ControlFlow_SimpleForLoop_CompilesCorrectly",
+        "ControlFlow_ForLoopWithStep_CompilesCorrectly",
+        "ControlFlow_NestedForLoop_CompilesCorrectly",
+        "ControlFlow_SimpleWhileLoop_CompilesCorrectly",
+        "ControlFlow_WhileLoopWithCondition_CompilesCorrectly",
+        "ControlFlow_NestedWhileLoop_CompilesCorrectly",
+        "ControlFlow_SimpleSwitch_CompilesCorrectly",
+        "ControlFlow_SwitchWithDefault_CompilesCorrectly",
+        "ControlFlow_ForLoopWithBreak_CompilesCorrectly",
+        "ControlFlow_ForLoopWithContinue_CompilesCorrectly",
+        "ControlFlow_WhileLoopWithBreak_CompilesCorrectly",
+        "ControlFlow_IfForCombination_CompilesCorrectly",
+        "ControlFlow_WhileIfCombination_CompilesCorrectly",
+        "ControlFlow_NestedLoopsWithConditions_CompilesCorrectly",
+        "ControlFlow_ComplexFactorial_CompilesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-CTL-001-N1",
+        "SYN-CTL-001-N2",
+        "SYN-CTL-002-N1",
+        "SYN-CTL-003-N1",
+        "SYN-CTL-004-N1",
+        "SYN-CTL-005-N1"
+      ],
+      "reason": "行为逐方法核对记录见 changes/2026-12-08-测试职责收敛与去重方案/test.md 对应批次；被替代的行为断言与副作用断言已迁入 coveredBy 列出的 Conformance 用例，IL 专属形态保留在 NativeCollectionMethodBridgeTests。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Collections/DictionaryMissingKeyTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Collections/DictionaryMissingKeyTests.cs",
+      "batch": "3-functions-statements-collections",
+      "methods": [
+        "MissingKey_IndexAccess_ThrowsKeyError",
+        "MissingKey_GetValue_ThrowsKeyError",
+        "GetOrElse_OnMissingKey_StillReturnsDefault"
+      ],
+      "coveredBy": [
+        "SYN-OP-008-E2",
+        "API-INS-D004-N1"
+      ],
+      "reason": "行为逐方法核对记录见 changes/2026-12-08-测试职责收敛与去重方案/test.md 对应批次；被替代的行为断言与副作用断言已迁入 coveredBy 列出的 Conformance 用例，IL 专属形态保留在 NativeCollectionMethodBridgeTests。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Collections/NestedAccessTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Collections/NestedAccessTests.cs",
+      "batch": "3-functions-statements-collections",
+      "methods": [
+        "Run_TwoDimensionalArrayNestedAccess_ExecutesSuccessfully",
+        "Run_NestedDictionaryAccess_ExecutesSuccessfully",
+        "Run_NestedListAccess_ExecutesSuccessfully",
+        "Run_ListOfDictionariesNestedAccess_ExecutesSuccessfully",
+        "Run_DictionaryOfListsNestedAccess_ExecutesSuccessfully",
+        "Run_TwoDimensionalArrayNestedSlice_ExecutesSuccessfully",
+        "Run_ThreeLevelNestedAccess_ExecutesSuccessfully",
+        "Run_FourLevelNestedDictionaryAccess_ExecutesSuccessfully",
+        "Run_NestedIndexModification_ExecutesSuccessfully",
+        "Run_NestedDictionaryModification_ExecutesSuccessfully"
+      ],
+      "coveredBy": [
+        "SYN-COL-001-N3"
+      ],
+      "reason": "行为逐方法核对记录见 changes/2026-12-08-测试职责收敛与去重方案/test.md 对应批次；被替代的行为断言与副作用断言已迁入 coveredBy 列出的 Conformance 用例，IL 专属形态保留在 NativeCollectionMethodBridgeTests。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/Classes/VMClassDeclarationTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/Classes/VMClassDeclarationTests.cs",
+      "batch": "3-functions-statements-collections",
+      "methods": [
+        "ClassDeclaration_SimpleClass_ExecutesCorrectly",
+        "ClassDeclaration_WithConstructor_ExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-OOP-001-N1",
+        "SYN-OOP-002-N1"
+      ],
+      "reason": "行为逐方法核对记录见 changes/2026-12-08-测试职责收敛与去重方案/test.md 对应批次；被替代的行为断言与副作用断言已迁入 coveredBy 列出的 Conformance 用例，IL 专属形态保留在 NativeCollectionMethodBridgeTests。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/Classes/VMInterfaceTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/Classes/VMInterfaceTests.cs",
+      "batch": "3-functions-statements-collections",
+      "methods": [
+        "Interface_SimpleInterface_CompilesCorrectly",
+        "Interface_MultipleInterfaces_CompilesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-OOP-005-N1",
+        "SYN-OOP-005-N2"
+      ],
+      "reason": "行为逐方法核对记录见 changes/2026-12-08-测试职责收敛与去重方案/test.md 对应批次；被替代的行为断言与副作用断言已迁入 coveredBy 列出的 Conformance 用例，IL 专属形态保留在 NativeCollectionMethodBridgeTests。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/Collections/VMCollectionAccessTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/Collections/VMCollectionAccessTests.cs",
+      "batch": "3-functions-statements-collections",
+      "methods": [
+        "ArrayIndexAccess_ExecutesCorrectly",
+        "NestedArrayIndexAccess_ExecutesCorrectly",
+        "ListIndexAccess_ExecutesCorrectly",
+        "StringIndexAccess_ExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-COL-001-N1",
+        "SYN-COL-001-N3",
+        "SYN-OP-008-N1"
+      ],
+      "reason": "行为逐方法核对记录见 changes/2026-12-08-测试职责收敛与去重方案/test.md 对应批次；被替代的行为断言与副作用断言已迁入 coveredBy 列出的 Conformance 用例，IL 专属形态保留在 NativeCollectionMethodBridgeTests。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/Collections/VMDictionaryMissingKeyTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/Collections/VMDictionaryMissingKeyTests.cs",
+      "batch": "3-functions-statements-collections",
+      "methods": [
+        "MissingKey_IndexAccess_ThrowsKeyError",
+        "MissingKey_GetValue_ThrowsKeyError",
+        "GetOrElse_OnMissingKey_StillReturnsDefault"
+      ],
+      "coveredBy": [
+        "SYN-OP-008-E2",
+        "API-INS-D004-N1"
+      ],
+      "reason": "行为逐方法核对记录见 changes/2026-12-08-测试职责收敛与去重方案/test.md 对应批次；被替代的行为断言与副作用断言已迁入 coveredBy 列出的 Conformance 用例，IL 专属形态保留在 NativeCollectionMethodBridgeTests。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/Functions/VMAsyncTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/Functions/VMAsyncTests.cs",
+      "batch": "3-functions-statements-collections",
+      "methods": [
+        "AsyncFunction_SimpleCall_ExecutesCorrectly",
+        "AsyncFunction_WithDelay_ExecutesCorrectly",
+        "AsyncFunction_MultipleAwaits_ExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "Language/AsyncGenerators/AsyncEagerStartTests",
+        "Language/AsyncGenerators/AsyncVoidAwaitTests"
+      ],
+      "reason": "行为逐方法核对记录见 changes/2026-12-08-测试职责收敛与去重方案/test.md 对应批次；被替代的行为断言与副作用断言已迁入 coveredBy 列出的 Conformance 用例，IL 专属形态保留在 NativeCollectionMethodBridgeTests。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/Functions/VMFunctionDeclarationTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/Functions/VMFunctionDeclarationTests.cs",
+      "batch": "3-functions-statements-collections",
+      "methods": [
+        "FunctionDeclaration_NoParameters_ExecutesCorrectly",
+        "FunctionDeclaration_WithParameters_ExecutesCorrectly",
+        "FunctionDeclaration_WithTypeAnnotations_ExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-FN-001-N1",
+        "SYN-FN-001-N2"
+      ],
+      "reason": "行为逐方法核对记录见 changes/2026-12-08-测试职责收敛与去重方案/test.md 对应批次；被替代的行为断言与副作用断言已迁入 coveredBy 列出的 Conformance 用例，IL 专属形态保留在 NativeCollectionMethodBridgeTests。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Functions/DefaultParametersCompilerTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Functions/DefaultParametersCompilerTests.cs",
+      "batch": "3-functions-statements-collections",
+      "methods": [
+        "TestBasicDefaultParameter",
+        "TestOverrideDefaultParameter",
+        "TestMultipleDefaultParameters",
+        "TestDefaultParameterTypeInference_Int",
+        "TestDefaultParameterTypeInference_Double",
+        "TestDefaultParameterTypeInference_Bool",
+        "TestMixedRequiredAndDefaultParameters",
+        "TestAllParametersHaveDefaults",
+        "TestDefaultParameterPartialOverride"
+      ],
+      "coveredBy": [
+        "SYN-FN-001-N1",
+        "SYN-FN-001-N2"
+      ],
+      "reason": "行为逐方法核对记录见 changes/2026-12-08-测试职责收敛与去重方案/test.md 批次 3；被替代的行为断言与副作用断言已迁入 coveredBy 列出的 Conformance 用例。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Functions/ParamsCompilerTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Functions/ParamsCompilerTests.cs",
+      "batch": "3-functions-statements-collections",
+      "methods": [
+        "TestParamsWithNoArguments",
+        "TestParamsWithMultipleArguments",
+        "TestParamsWithRegularParametersAndNoVarArgs",
+        "TestParamsWithRegularParametersAndVarArgs",
+        "TestParamsArrayLength"
+      ],
+      "coveredBy": [
+        "SYN-FN-001-N1",
+        "SYN-FN-001-N2"
+      ],
+      "reason": "行为逐方法核对记录见 changes/2026-12-08-测试职责收敛与去重方案/test.md 批次 3；被替代的行为断言与副作用断言已迁入 coveredBy 列出的 Conformance 用例。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Functions/ParamsInterpreterTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Functions/ParamsInterpreterTests.cs",
+      "batch": "3-functions-statements-collections",
+      "methods": [
+        "TestParamsWithNoArguments",
+        "TestParamsWithMultipleArguments",
+        "TestParamsWithRegularParametersAndNoVarArgs",
+        "TestParamsWithRegularParametersAndVarArgs",
+        "TestParamsArrayLength"
+      ],
+      "coveredBy": [
+        "SYN-FN-001-N1",
+        "SYN-FN-001-N2"
+      ],
+      "reason": "行为逐方法核对记录见 changes/2026-12-08-测试职责收敛与去重方案/test.md 批次 3；被替代的行为断言与副作用断言已迁入 coveredBy 列出的 Conformance 用例。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Functions/ParamsInterpreterTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Functions/ParamsInterpreterTests.cs",
+      "batch": "3-functions-statements-collections",
+      "methods": [
+        "TestParamsWithNoArguments",
+        "TestParamsWithMultipleArguments",
+        "TestParamsWithRegularParametersAndNoVarArgs",
+        "TestParamsWithRegularParametersAndVarArgs",
+        "TestParamsArrayLength"
+      ],
+      "coveredBy": [
+        "SYN-FN-001-N1",
+        "SYN-FN-001-N2"
+      ],
+      "reason": "行为逐方法核对记录见 changes/2026-12-08-测试职责收敛与去重方案/test.md 批次 3；被替代的行为断言与副作用断言已迁入 coveredBy 列出的 Conformance 用例。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Functions/GenericFunctionTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Functions/GenericFunctionTests.cs",
+      "batch": "3-functions-statements-collections",
+      "methods": [
+        "GenericFunction_SingleTypeParameter_ReturnsCorrectValue",
+        "GenericFunction_MultipleTypeParameters_HandlesCorrectly",
+        "GenericFunction_WithMultipleParameters_AllSameType",
+        "GenericFunction_ReturnsTypeParameter_PreservesType",
+        "GenericFunction_CalledMultipleTimes_EachCallIndependent",
+        "GenericFunction_WithConditionalLogic_WorksCorrectly",
+        "GenericFunction_ThreeTypeParameters_HandlesCorrectly",
+        "GenericFunction_WithVoidReturn_ExecutesCorrectly",
+        "GenericFunction_NestedCalls_WorksCorrectly",
+        "GenericFunction_WithLocalVariables_ScopeHandledCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-FN-005-N1",
+        "SYN-FN-005-N2",
+        "SYN-FN-005-N4",
+        "SYN-FN-005-N5"
+      ],
+      "reason": "行为逐方法核对记录见 changes/2026-12-08-测试职责收敛与去重方案/test.md 批次 3；被替代的行为断言与副作用断言已迁入 coveredBy 列出的 Conformance 用例。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Types/EnumValueIlTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Types/EnumValueIlTests.cs",
+      "batch": "3-functions-statements-collections",
+      "methods": [
+        "EnumMember_IsInteger_AndMatchesNumericCases"
+      ],
+      "coveredBy": [
+        "SYN-OOP-007-N2",
+        "SYN-PAT-001-N3"
+      ],
+      "reason": "行为逐方法核对记录见 changes/2026-12-08-测试职责收敛与去重方案/test.md 批次 3；被替代的行为断言与副作用断言已迁入 coveredBy 列出的 Conformance 用例。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Collections/ArrayTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Collections/ArrayTests.cs",
+      "batch": "3-functions-statements-collections",
+      "methods": [
+        "ArrayCreation_EmptyArray_CreatesCorrectly",
+        "ArrayCreation_WithIntegerElements_CreatesCorrectly",
+        "ArrayCreation_WithMixedTypes_CreatesCorrectly",
+        "ArrayAccess_ValidIndex_ReturnsCorrectElement",
+        "ArrayAccess_FirstElement_ReturnsCorrectElement",
+        "ArrayAccess_LastElement_ReturnsCorrectElement",
+        "ArrayAssignment_ValidIndex_UpdatesElement",
+        "ArrayAssignment_DifferentType_UpdatesWithNewType",
+        "ArrayIteration_WithForLoop_ProcessesAllElements",
+        "ArrayIteration_WithForInLoop_ProcessesAllElements",
+        "Array_Search_FindElement_ReturnsCorrectIndex",
+        "Array_Filter_ConditionalFiltering_CreatesNewArray",
+        "ArrayMax_FindMaximum_ReturnsCorrectValue",
+        "ArrayMin_FindMinimum_ReturnsCorrectValue",
+        "ArrayReverse_ReverseElements_CreatesReversedArray",
+        "ArrayConcat_TwoArrays_CreatesCombinedArray",
+        "ArraySlice_GetSubArray_CreatesCorrectSlice",
+        "ArrayWithStrings_StringOperations_WorksCorrectly",
+        "ArrayNestedArrays_TwoDimensional_WorksCorrectly",
+        "ArrayContains_CheckElementPresence_ReturnsCorrectBoolean",
+        "ArraySort_SimpleSort_ReordersElements",
+        "ArrayAccess_InvalidIndex_HandlesError",
+        "ArrayCount_CountElements_ReturnsCorrectCount"
+      ],
+      "coveredBy": [
+        "SYN-COL-001-N1",
+        "SYN-COL-001-N3",
+        "SYN-COL-001-N4",
+        "SYN-COL-004-N5",
+        "SYN-OP-008-N3",
+        "API-INS-A001-N1",
+        "API-INS-A002-N1"
+      ],
+      "reason": "行为逐方法核对记录见 changes/2026-12-08-测试职责收敛与去重方案/test.md 批次 3；被替代的行为断言与副作用断言已迁入 coveredBy 列出的 Conformance 用例。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Collections/ListComprehensionTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Collections/ListComprehensionTests.cs",
+      "batch": "3-functions-statements-collections",
+      "methods": [
+        "Run_SimpleListComprehension_ExecutesSuccessfully",
+        "Run_ListComprehensionWithExpression_ExecutesSuccessfully",
+        "Run_ListComprehensionWithRange_ExecutesSuccessfully",
+        "Run_ListComprehensionWithCondition_ExecutesSuccessfully",
+        "Run_ListComprehensionFilterEven_ExecutesSuccessfully",
+        "Run_ListComprehensionWithConditionAndExpression_ExecutesSuccessfully",
+        "Run_ListComprehensionOverString_ExecutesSuccessfully",
+        "Run_ListComprehensionStringTransform_ExecutesSuccessfully",
+        "Run_ListComprehensionNestedLoops_ExecutesSuccessfully",
+        "Run_ListComprehensionCoordinatePairs_ExecutesSuccessfully",
+        "Run_ListComprehensionNestedLoopsWithCondition_ExecutesSuccessfully",
+        "Run_ListComprehensionWithFunctionCall_ExecutesSuccessfully",
+        "Run_ListComprehensionWithTernary_ExecutesSuccessfully",
+        "Run_ListComprehensionEmptySource_ReturnsEmptyList",
+        "Run_ListComprehensionConditionNeverMet_ReturnsEmptyList",
+        "Run_ListComprehensionSingleElement_ExecutesSuccessfully"
+      ],
+      "coveredBy": [
+        "SYN-PAT-003-N2"
+      ],
+      "reason": "行为逐方法核对记录见 changes/2026-12-08-测试职责收敛与去重方案/test.md 批次 3；被替代的行为断言与副作用断言已迁入 coveredBy 列出的 Conformance 用例。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Statements/ConditionalTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Statements/ConditionalTests.cs",
+      "batch": "3-functions-statements-collections",
+      "methods": [
+        "IfStatement_TrueCondition_ExecutesThenBranch",
+        "IfStatement_FalseCondition_SkipsThenBranch",
+        "IfElseStatement_TrueCondition_ExecutesThenBranch",
+        "IfElseStatement_FalseCondition_ExecutesElseBranch",
+        "IfElifElseStatement_FirstConditionTrue_ExecutesFirstBranch",
+        "IfElifElseStatement_SecondConditionTrue_ExecutesSecondBranch",
+        "IfElifElseStatement_AllConditionsFalse_ExecutesElseBranch",
+        "NestedIfStatement_HandlesCorrectly",
+        "IfStatement_WithComplexCondition_EvaluatesCorrectly",
+        "IfStatement_WithFunctionCallCondition_EvaluatesFunction",
+        "IfStatement_WithArrayAccess_ComparesArrayElements",
+        "IfStatement_WithStringComparison_ComparesStrings",
+        "IfStatement_WithMultipleStatements_ExecutesAllStatements",
+        "IfStatement_WithBooleanCondition_HandlesBooleanVariables",
+        "IfStatement_WithChainedComparisons_EvaluatesChain",
+        "IfStatement_WithoutElseBlock_HandlesGracefully",
+        "IfStatement_WithEmptyThenBlock_DoesNothing",
+        "IfStatement_WithEmptyElseBlock_DoesNothing",
+        "IfStatement_ConditionWithVariableAssignment_HandlesCorrectly",
+        "IfStatement_WithLogicalOr_ConditionTrue_ExecutesThenBranch",
+        "IfStatement_WithLogicalAnd_ConditionTrue_ExecutesThenBranch",
+        "IfStatement_WithNotOperator_InvertsCondition",
+        "IfStatement_InLoop_ConditionallyExecutesEachIteration",
+        "IfStatement_WithTruthyFalsy_HandlesNonBooleanValues"
+      ],
+      "coveredBy": [
+        "SYN-CTL-003-N1",
+        "SYN-CTL-003-N2"
+      ],
+      "reason": "行为逐方法核对记录见 changes/2026-12-08-测试职责收敛与去重方案/test.md 批次 3；被替代的行为断言与副作用断言已迁入 coveredBy 列出的 Conformance 用例。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Functions/GenericFunctionTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Functions/GenericFunctionTests.cs",
+      "batch": "3-functions-statements-collections",
+      "methods": [
+        "BasicGenericFunction_CompilesAndExecutesCorrectly",
+        "MultipleTypeParameters_CompilesAndExecutesCorrectly",
+        "GenericFunctionWithConstraints_CompilesAndExecutesCorrectly",
+        "GenericArrayOperations_CompilesAndExecutesCorrectly",
+        "GenericListOperations_CompilesAndExecutesCorrectly",
+        "GenericComparator_CompilesAndExecutesCorrectly",
+        "GenericNullableType_CompilesAndExecutesCorrectly",
+        "GenericRecursiveFunction_CompilesAndExecutesCorrectly",
+        "GenericFunctionComposition_CompilesAndExecutesCorrectly",
+        "GenericTypeInference_CompilesAndExecutesCorrectly",
+        "GenericFunctionOverloading_CompilesAndExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-FN-005-N1",
+        "SYN-FN-005-N5"
+      ],
+      "reason": "已被 Conformance 覆盖的基本泛型/多类型参数/泛型数组/类型推断由 coveredBy 承接；IComparable 约束、高阶 lambda、递归、组合与重载 7 个方法因 VM 端差异未裁决（见 changes/Todo.md），保留在 Backends/Compiler/Functions/GenericConstraintRegressionTests.cs。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Functions/LambdaTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Functions/LambdaTests.cs",
+      "batch": "3-functions-statements-collections",
+      "methods": [
+        "Lambda_SimpleAddition_WorksCorrectly",
+        "Lambda_WithBlockBody_WorksCorrectly",
+        "Lambda_NoParameters_WorksCorrectly",
+        "Lambda_SingleParameter_WorksCorrectly",
+        "Lambda_WithExplicitTypeAnnotations_WorksCorrectly",
+        "Lambda_ReturningString_WorksCorrectly",
+        "Lambda_ClosureOverVariables_CapturesCorrectly",
+        "Lambda_HigherOrderFunction_WorksCorrectly",
+        "Lambda_InlineLambda_WorksCorrectly",
+        "Lambda_WithConditionalLogic_WorksCorrectly",
+        "Lambda_RecursiveLambda_WorksCorrectly",
+        "Lambda_WithComparisonOperations_WorksCorrectly",
+        "Lambda_WithMultipleReturnPaths_WorksCorrectly",
+        "Lambda_ClosureWithLoop_CapturesLoopVariableCorrectly",
+        "Lambda_WithBooleanOperations_WorksCorrectly",
+        "Lambda_WithMixedTypeOperations_WorksCorrectly",
+        "Lambda_ChainedOperations_WorksCorrectly",
+        "Lambda_ImmediateExecution_WorksCorrectly",
+        "Lambda_EmptyLambda_WorksCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-FN-002-N1",
+        "SYN-FN-002-N2",
+        "SYN-FN-002-N3",
+        "SYN-FN-002-N4",
+        "SYN-FN-003-N3",
+        "SYN-FN-003-N8"
+      ],
+      "reason": "其余 lambda 形态由 coveredBy 承接；`() -> void` 仅解释器可执行、IL/VM 报未声明名称的差异未裁决（见 changes/Todo.md），保留在 Backends/Interpreter/Functions/EmptyLambdaRegressionTests.cs。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Basic/AssignmentTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Basic/AssignmentTests.cs",
+      "batch": "4-basic-edgecases",
+      "methods": [
+        "SimpleVariableAssignment_CreatesCorrectValue",
+        "IntegerAssignment_EdgeCases_CreateCorrectValues",
+        "DoubleAssignment_EdgeCases_CreateCorrectValues",
+        "StringAssignment_VariousStrings_CreateCorrectValues",
+        "BooleanAssignment_CreatesCorrectValues",
+        "CharAssignment_CreatesCorrectValues",
+        "VariableReassignment_UpdatesValue",
+        "MultipleVariableAssignments_CreatesAllValues",
+        "AssignmentWithExpression_CalculatesCorrectly",
+        "AssignmentWithFunctionCall_CreatesCorrectValue",
+        "AssignmentWithIdentifierConflict_UsesLatestAssignment",
+        "EmptyAssignment_OnlyParsesNoExecution",
+        "AssignmentWithUnicode_HandlesUnicodeCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-CTL-001-N1",
+        "SYN-CTL-001-N2",
+        "SYN-LEX-005-N1",
+        "SYN-LEX-003-U1",
+        "SYN-LEX-003-U2"
+      ],
+      "reason": "基础赋值/重赋值/Unicode 标识符的可观察输出由 coveredBy 承接；旧用例仅断言编译或变量存在，无独立预期。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Basic/ExpressionTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Basic/ExpressionTests.cs",
+      "batch": "4-basic-edgecases",
+      "methods": [
+        "LiteralExpression_Integer_CreatesCorrectValue",
+        "LiteralExpression_Double_CreatesCorrectValue",
+        "LiteralExpression_String_CreatesCorrectValue",
+        "LiteralExpression_BooleanTrue_CreatesCorrectValue",
+        "LiteralExpression_BooleanFalse_CreatesCorrectValue",
+        "LiteralExpression_Char_CreatesCorrectValue",
+        "VariableExpression_ExistingVariable_ReturnsCorrectValue",
+        "IdentifierExpression_VariableReference_CreatesCorrectReference",
+        "ExpressionStatement_OnlyExpression_EvaluatesCorrectly",
+        "ComplexExpression_NestedOperations_EvaluatesCorrectly",
+        "ExpressionWithMixedTypes_HandlesTypeConversion",
+        "ExpressionWithFunctionCall_UsesReturnValue",
+        "ExpressionInCondition_UsedForDecisionMaking",
+        "ExpressionWithArrayAccess_CreatesCorrectValue",
+        "ExpressionWithDictionaryAccess_CreatesCorrectValue",
+        "ChainedExpression_EvaluatesCorrectly",
+        "ExpressionWithBooleanLogic_EvaluatesCorrectly",
+        "ExpressionWithComparison_EvaluatesCorrectly",
+        "ExpressionWithNegation_EvaluatesCorrectly",
+        "EmptyExpression_HandlesGracefully"
+      ],
+      "coveredBy": [
+        "SYN-OP-001-N1",
+        "SYN-OP-001-N2",
+        "SYN-LEX-005-N1",
+        "SYN-COL-001-N1"
+      ],
+      "reason": "字面量、混合类型运算与集合访问的公共行为由 coveredBy 承接，旧用例断言变量存在而非输出值。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Basic/VariableTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Basic/VariableTests.cs",
+      "batch": "4-basic-edgecases",
+      "methods": [
+        "Variable_SimpleDeclaration_DeclaresCorrectly",
+        "Variable_MultipleTypes_DeclaresDifferentTypes",
+        "Variable_Reassignment_ReassignsCorrectly",
+        "Variable_DifferentTypeReassignment_ReassignsDifferentTypes",
+        "Variable_NullAssignment_AssignsNull",
+        "Variable_ExpressionAssignment_AssignsExpressionResult",
+        "Variable_FunctionCallAssignment_AssignsFunctionResult",
+        "Variable_CompoundAssignment_HandlesCompoundOperations",
+        "Variable_UndefinedVariable_HandlesUndefinedAccess",
+        "Variable_ArrayAssignment_AssignsArrayValue",
+        "Variable_ListAssignment_AssignsListValue",
+        "Variable_DictionaryAssignment_AssignsDictionaryValue",
+        "Variable_LambdaAssignment_AssignsLambdaValue",
+        "Variable_ClassInstanceAssignment_AssignsClassInstance",
+        "Variable_UnicodeVariableNames_SupportsUnicode",
+        "Variable_LargeNumbers_HandlesLargeValues",
+        "Variable_ScopeTest_VariablesHaveScope",
+        "Variable_SpecialCharacters_HandlesSpecialCharacters",
+        "Variable_ReferenceAssignment_HandlesObjectReferences",
+        "Variable_CompoundDataStructure_AssignsComplexStructures",
+        "Variable_VariableNumberOfVariables_HandlesMultipleDeclarations",
+        "Variable_VariableInLoop_VariablesPersistInLoops",
+        "Variable_VariableInCondition_VariablesWorkInConditionals",
+        "Variable_VariableShadowing_HandlesVariableShadowing",
+        "Variable_ImmutableTest_HandlesImmutableVariables"
+      ],
+      "coveredBy": [
+        "SYN-CTL-001-N1",
+        "SYN-CTL-001-N2",
+        "SYN-LEX-003-U1",
+        "SYN-LEX-004-B1"
+      ],
+      "reason": "变量声明/作用域/遮蔽/Unicode 名称由 coveredBy 承接；大整数与字符边界差异另见 changes/Todo.md。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/EdgeCases/BoundaryTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/EdgeCases/BoundaryTests.cs",
+      "batch": "4-basic-edgecases",
+      "methods": [
+        "Boundary_IntZero_HandlesZeroValue",
+        "Boundary_IntMax_HandlesMaxInt",
+        "Boundary_IntMin_HandlesMinInt",
+        "Boundary_DoubleZero_HandlesDoubleZero",
+        "Boundary_DoubleInfinity_HandlesInfinity",
+        "Boundary_ArrayEmpty_HandlesEmptyArray",
+        "Boundary_ArraySingleElement_HandlesSingleElementArray",
+        "Boundary_ListEmpty_HandlesEmptyList",
+        "Boundary_StringEmpty_HandlesEmptyString",
+        "Boundary_StringSingleChar_HandlesSingleCharacter",
+        "Boundary_DictionaryEmpty_HandlesEmptyDictionary",
+        "Boundary_TupleEmpty_HandlesEmptyTuple",
+        "Boundary_LoopZeroIterations_HandlesZeroIterationLoop",
+        "Boundary_LoopSingleIteration_HandlesSingleIterationLoop",
+        "Boundary_RangeSingle_HandlesSingleElementRange",
+        "Boundary_ArrayIndexZero_HandlesIndexZero",
+        "Boundary_ArrayIndexLast_HandlesLastIndex",
+        "Boundary_ArrayIndexOutOfBounds_HandlesIndexOutOfBounds",
+        "Boundary_ArrayIndexNegative_HandlesNegativeIndex",
+        "Boundary_RecursiveDepthZero_HandlesZeroRecursionDepth",
+        "Boundary_RecursiveDepthOne_HandlesSingleRecursionDepth",
+        "Boundary_DivisionByZero_HandlesDivisionByZero",
+        "Boundary_ModuloByZero_HandlesModuloByZero",
+        "Boundary_PowerOfZero_HandlesZeroToPower",
+        "Boundary_StringIndexZero_HandlesStringIndexZero",
+        "Boundary_StringIndexLast_HandlesStringLastIndex",
+        "Boundary_CharacterNull_HandlesNullCharacter",
+        "Boundary_CharacterMax_HandlesMaxCharacter",
+        "Boundary_ListCapacity_HandlesListCapacityGrowth",
+        "Boundary_NestingDepth_HandlesDeepNesting",
+        "Boundary_BooleanLogic_HandlesEdgeCaseLogic"
+      ],
+      "coveredBy": [
+        "SYN-OP-001-N3",
+        "SYN-OP-001-E2",
+        "SYN-LEX-005-C2",
+        "SYN-LEX-004-B1",
+        "SYN-CTL-005-N3",
+        "SYN-COL-001-N5"
+      ],
+      "reason": "整数/字符/空容器/区间/幂与除零边界的可观察行为由 coveredBy 承接；int64 显示与下溢差异见 changes/Todo.md。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/EdgeCases/EmptyInputTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/EdgeCases/EmptyInputTests.cs",
+      "batch": "4-basic-edgecases",
+      "methods": [
+        "EmptyInput_EmptyCode_HandlesEmptyCode",
+        "EmptyInput_EmptyStatement_HandlesEmptyStatement",
+        "EmptyInput_EmptyStringLiteral_HandlesEmptyString",
+        "EmptyInput_EmptyArray_HandlesEmptyArray",
+        "EmptyInput_EmptyList_HandlesEmptyList",
+        "EmptyInput_EmptyDictionary_HandlesEmptyDictionary",
+        "EmptyInput_EmptyTuple_HandlesEmptyTuple",
+        "EmptyInput_EmptyFunction_HandlesEmptyFunction",
+        "EmptyInput_EmptyClass_HandlesEmptyClass",
+        "EmptyInput_EmptyInterface_HandlesEmptyInterface",
+        "EmptyInput_EmptyLambda_HandlesEmptyLambda",
+        "EmptyInput_EmptyTryCatch_HandlesEmptyTryCatch",
+        "EmptyInput_EmptyFinally_HandlesEmptyFinally",
+        "EmptyInput_EmptyLoop_HandlesEmptyLoopBody",
+        "EmptyInput_EmptyWhile_HandlesEmptyWhileBody",
+        "EmptyInput_EmptySwitch_HandlesEmptySwitch",
+        "EmptyInput_EmptyIf_HandlesEmptyIfBranches",
+        "EmptyInput_CommentsOnly_HandlesCommentsOnlyCode",
+        "EmptyInput_EmptyStringTemplate_HandlesEmptyStringTemplate",
+        "EmptyInput_EmptyListIteration_HandlesEmptyListIteration",
+        "EmptyInput_EmptyDictionaryIteration_HandlesEmptyDictIteration",
+        "EmptyInput_EmptyStringIndexing_HandlesEmptyStringIndexing",
+        "EmptyInput_EmptyArrayAccess_HandlesEmptyArrayAccess",
+        "EmptyInput_EmptyListAccess_HandlesEmptyListAccess",
+        "EmptyInput_EmptyParameterList_HandlesEmptyParameterList",
+        "EmptyInput_EmptyConstructor_HandlesEmptyConstructor",
+        "EmptyInput_EmptyMethod_HandlesEmptyMethod",
+        "EmptyInput_EmptyReturn_HandlesEmptyReturn"
+      ],
+      "coveredBy": [
+        "SYN-CTL-003-N3",
+        "SYN-COL-001-N5",
+        "SYN-LEX-005-E5",
+        "SYN-OP-008-N4"
+      ],
+      "reason": "空代码/空容器/空分支的可执行性与度量由 coveredBy 承接；空 lambda 差异保留在 EmptyLambdaRegressionTests.cs 并记入 changes/Todo.md。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/EdgeCases/ExtremeValuesTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/EdgeCases/ExtremeValuesTests.cs",
+      "batch": "4-basic-edgecases",
+      "methods": [
+        "ExtremeValues_MaxInt_HandlesMaximumInteger",
+        "ExtremeValues_MinInt_HandlesMinimumInteger",
+        "ExtremeValues_MaxDouble_HandlesMaximumDouble",
+        "ExtremeValues_MinDouble_HandlesMinimumPositiveDouble",
+        "ExtremeValues_VeryLargeNumber_HandlesVeryLargeNumber",
+        "ExtremeValues_VerySmallNumber_HandlesVerySmallNumber",
+        "ExtremeValues_DeepRecursion_HandlesDeepRecursiveCalls",
+        "ExtremeValues_LargeArray_HandlesLargeArray",
+        "ExtremeValues_LargeList_HandlesLargeList",
+        "ExtremeValues_LongString_HandlesLongString",
+        "ExtremeValues_ManyNestedLists_HandlesDeepNesting",
+        "ExtremeValues_ManyOperations_HandlesManyOperations",
+        "ExtremeValues_ManyConditions_HandlesManyNestedConditions",
+        "ExtremeValues_ManyFunctionCalls_HandlesManyFunctionCalls",
+        "ExtremeValues_LargeDictionary_HandlesLargeDictionary",
+        "ExtremeValues_DeepClassNesting_HandlesDeepClassHierarchy",
+        "ExtremeValues_MaxIterations_HandlesMaximumLoopIterations",
+        "ExtremeValues_InfiniteLoopPrevention_HandlesPotentialInfiniteLoops",
+        "ExtremeValues_MemoryIntensiveString_HandlesMemoryIntensiveOperations",
+        "ExtremeValues_ComplexExpression_HandlesComplexNestedExpression",
+        "ExtremeValues_MaximumParams_HandlesFunctionWithManyParameters",
+        "ExtremeValues_WideRange_HandlesWideRangeOfNumbers",
+        "ExtremeValues_Precision_HandlesFloatingPointPrecision",
+        "ExtremeValues_LargeTuple_HandlesLargeTuple",
+        "ExtremeValues_ManySwitchCases_HandlesManySwitchCases",
+        "ExtremeValues_HigherOrderFunctions_HandlesComplexHigherOrderFunctions",
+        "ExtremeValues_RapidOperations_HandlesRapidSuccessiveOperations",
+        "ExtremeValues_NestedLoops_HandlesDeeplyNestedLoops"
+      ],
+      "coveredBy": [
+        "SYN-OP-001-N3"
+      ],
+      "reason": "旧用例为极值冒烟断言（多数只验证不崩溃）；可观察数值边界由 coveredBy 承接，其余无独立预期。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Basic/AssignmentTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Basic/AssignmentTests.cs",
+      "batch": "4-basic-edgecases",
+      "methods": [
+        "SimpleVariableAssignment_CompilesAndExecutesCorrectly",
+        "IntegerAssignment_EdgeCases_CompilesCorrectly",
+        "DoubleAssignment_EdgeCases_CompilesCorrectly",
+        "StringAssignment_VariousStrings_CompilesCorrectly",
+        "BooleanAssignment_CompilesCorrectly",
+        "CharAssignment_CompilesCorrectly",
+        "VariableReassignment_CompilesAndUpdatesValue",
+        "MultipleVariableAssignments_CompilesAndCreatesAllValues",
+        "AssignmentWithExpression_CompilesAndCalculatesCorrectly",
+        "AssignmentWithComplexExpression_CompilesCorrectly",
+        "AssignmentWithIdentifierConflict_CompilesAndUsesLatestAssignment",
+        "AssignmentWithUnicode_CompilesAndHandlesCorrectly",
+        "EmptyCode_CompilesWithoutError",
+        "AssignmentWithImplicitTypeConversion_CompilesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-CTL-001-N1",
+        "SYN-CTL-001-N2",
+        "SYN-LEX-005-N1",
+        "SYN-LEX-003-U1",
+        "SYN-LEX-003-U2"
+      ],
+      "reason": "公共赋值行为由 coveredBy 承接；IL 标注后重赋值越界行为（x:int 后赋字符串）差异见 changes/Todo.md，不录当前错误输出为预期。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Basic/BoundaryConditionTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Basic/BoundaryConditionTests.cs",
+      "batch": "4-basic-edgecases",
+      "methods": [
+        "IntegerBoundaryValues_CompilesCorrectly",
+        "FloatingPointBoundaryValues_CompilesCorrectly",
+        "ScientificNotationBoundary_CompilesCorrectly",
+        "EmptyString_CompilesCorrectly",
+        "SingleCharacterString_CompilesCorrectly",
+        "VeryLongString_CompilesCorrectly",
+        "UnicodeAndSpecialCharacters_CompilesCorrectly",
+        "EmptyArray_CompilesCorrectly",
+        "SingleElementArray_CompilesCorrectly",
+        "LargeArray_CompilesCorrectly",
+        "EmptyDictionary_CompilesCorrectly",
+        "SinglePairDictionary_CompilesCorrectly",
+        "BooleanValues_CompilesCorrectly",
+        "BooleanLogicalOperations_CompilesCorrectly",
+        "CharacterBoundaryValues_CompilesCorrectly",
+        "DivisionByNearZero_CompilesCorrectly",
+        "ModuloOperations_CompilesCorrectly",
+        "PowerOperations_CompilesCorrectly",
+        "DeepNestedArrays_CompilesCorrectly",
+        "DeepNestedDictionaries_CompilesCorrectly",
+        "MixedNestedStructures_CompilesCorrectly",
+        "EdgeCaseVariableNames_CompilesCorrectly",
+        "NullValue_CompilesCorrectly",
+        "CodeWithComments_CompilesCorrectly",
+        "CodeWithExtraWhitespace_CompilesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-LEX-004-B1",
+        "SYN-OP-001-N3",
+        "SYN-LEX-005-C2",
+        "SYN-COL-001-N5"
+      ],
+      "reason": "边界字面量与集合/字符串边界由 coveredBy 承接；旧用例仅断言编译产物非空。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Basic/ExpressionTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Basic/ExpressionTests.cs",
+      "batch": "4-basic-edgecases",
+      "methods": [
+        "LiteralExpression_Integer_CompilesCorrectly",
+        "LiteralExpression_Double_CompilesCorrectly",
+        "LiteralExpression_String_CompilesCorrectly",
+        "LiteralExpression_Boolean_CompilesCorrectly",
+        "LiteralExpression_Char_CompilesCorrectly",
+        "UnaryExpression_NotOperator_CompilesCorrectly",
+        "UnaryExpression_DoubleNotOperator_CompilesCorrectly",
+        "UnaryExpression_NotOnComparison_CompilesCorrectly",
+        "UnaryExpression_MinusOperator_CompilesCorrectly",
+        "VariableExpression_ExistingVariable_CompilesCorrectly",
+        "IdentifierExpression_VariableReference_CompilesCorrectly",
+        "ArithmeticExpression_Addition_CompilesCorrectly",
+        "ArithmeticExpression_Subtraction_CompilesCorrectly",
+        "ArithmeticExpression_Multiplication_CompilesCorrectly",
+        "ArithmeticExpression_Division_CompilesCorrectly",
+        "ComplexExpression_NestedOperations_CompilesCorrectly",
+        "ChainedExpression_CompilesCorrectly",
+        "ComparisonExpression_AllOperators_CompilesCorrectly",
+        "LogicalExpression_BooleanLogic_CompilesCorrectly",
+        "NegationExpression_CompilesCorrectly",
+        "ExpressionWithMixedTypes_CompilesAndHandlesTypeConversion",
+        "ExpressionInCondition_CompilesCorrectly",
+        "ExpressionWithArrayAccess_CompilesCorrectly",
+        "ExpressionWithDictionaryAccess_CompilesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-OP-001-N1",
+        "SYN-OP-001-N2",
+        "SYN-OP-002-N1",
+        "SYN-OP-003-N1"
+      ],
+      "reason": "四则/比较/逻辑/混合类型表达式的公共行为由 coveredBy 承接；旧用例只验证编译不抛异常。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Basic/TypeSystemTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Basic/TypeSystemTests.cs",
+      "batch": "4-basic-edgecases",
+      "methods": [
+        "IntegerTypeAnnotation_CompilesAndExecutesCorrectly",
+        "DoubleTypeAnnotation_CompilesAndExecutesCorrectly",
+        "StringTypeAnnotation_CompilesAndExecutesCorrectly",
+        "BooleanTypeAnnotation_CompilesAndExecutesCorrectly",
+        "CharTypeAnnotation_CompilesAndExecutesCorrectly",
+        "FunctionWithTypedParameters_CompilesAndExecutesCorrectly",
+        "FunctionWithMixedParameterTypes_CompilesAndExecutesCorrectly",
+        "FunctionWithDoubleReturn_CompilesAndExecutesCorrectly",
+        "FunctionWithBooleanReturn_CompilesAndExecutesCorrectly",
+        "ArrayTypeAnnotation_CompilesAndExecutesCorrectly",
+        "ArrayOperationsWithTypes_CompilesAndExecutesCorrectly",
+        "ImplicitTypeConversion_IntToDouble_CompilesAndExecutesCorrectly",
+        "StringConcatenationWithNumbers_CompilesAndExecutesCorrectly",
+        "BoolToNumberConversion_CompilesAndExecutesCorrectly",
+        "TypeInferenceFromAssignment_CompilesAndExecutesCorrectly",
+        "TypeBoundaryValues_CompilesAndExecutesCorrectly",
+        "UnicodeStringType_CompilesAndExecutesCorrectly",
+        "NestedArrayType_CompilesAndExecutesCorrectly",
+        "DictionaryType_CompilesAndExecutesCorrectly",
+        "TypeComparison_CompilesAndExecutesCorrectly",
+        "ArithmeticWithMixedTypes_CompilesAndExecutesCorrectly",
+        "TypeMismatchAssignment_ThrowsCompilationError",
+        "FunctionParameterTypeMismatch_ThrowsCompilationError",
+        "FunctionReturnTypeMismatch_ThrowsCompilationError",
+        "GenericArrayType_CompilesAndExecutesCorrectly",
+        "OptionalType_CompilesAndExecutesCorrectly",
+        "TypeCheckOperator_CompilesAndExecutesCorrectly",
+        "TypeCastOperator_CompilesAndExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-OP-001-N1",
+        "SYN-LEX-004-B1"
+      ],
+      "reason": "常规类型注解编译行为由 coveredBy 承接；编译期拒绝类型不匹配的 IL 专属预期保留在 Compiler/Error/Compilation/ErrorHandlingTests.cs（已迁移），与文档不一致的差异记入 changes/Todo.md。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Basic/VariableTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Basic/VariableTests.cs",
+      "batch": "4-basic-edgecases",
+      "methods": [
+        "VariableDeclaration_SimpleInteger_CompilesAndExecutes",
+        "VariableDeclaration_MultipleVariables_CompilesAndExecutes",
+        "VariableDeclaration_AllBasicTypes_CompilesAndExecutes",
+        "VariableReassignment_SameType_CompilesAndExecutes",
+        "VariableReassignment_DifferentTypes_CompilesAndExecutes",
+        "VariableReassignment_WithExpression_CompilesAndExecutes",
+        "VariableScope_FunctionScope_CompilesAndExecutes",
+        "VariableScope_BlockScope_CompilesAndExecutes",
+        "VariableScope_NestedBlocks_CompilesAndExecutes",
+        "VariableScope_LoopScope_CompilesAndExecutes",
+        "VariableDeclaration_WithTypeAnnotation_CompilesAndExecutes",
+        "VariableDeclaration_CollectionTypeAnnotation_CompilesAndExecutes",
+        "VariableDeclaration_UnicodeIdentifier_CompilesAndExecutes",
+        "VariableDeclaration_MixedLanguageIdentifiers_CompilesAndExecutes",
+        "VariableAssignment_ArithmeticExpression_CompilesAndExecutes",
+        "VariableAssignment_LogicalExpression_CompilesAndExecutes",
+        "VariableAssignment_TernaryExpression_CompilesAndExecutes",
+        "VariableDeclaration_LongIdentifier_CompilesAndExecutes",
+        "VariableDeclaration_MaxIntValue_CompilesAndExecutes",
+        "VariableDeclaration_MinIntValue_CompilesAndExecutes"
+      ],
+      "coveredBy": [
+        "SYN-CTL-001-N1",
+        "SYN-CTL-001-N2",
+        "SYN-LEX-004-B1"
+      ],
+      "reason": "变量作用域/遮蔽/赋值的公共输出由 coveredBy 承接；旧用例仅断言编译成功。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Basic/PreprocessorInterpreterTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Basic/PreprocessorInterpreterTests.cs",
+      "batch": "4-basic-edgecases",
+      "methods": [
+        "Interpreter_DefineAndUse_ExecutesCorrectBranch",
+        "Interpreter_UndefSymbol_ExecutesElseBranch",
+        "Interpreter_AndCondition_WorksCorrectly",
+        "Interpreter_OrCondition_WorksCorrectly",
+        "Interpreter_NotCondition_WorksCorrectly",
+        "Interpreter_ElifCondition_ExecutesCorrectBranch",
+        "Interpreter_NestedIf_WorksCorrectly",
+        "Interpreter_CommandLineSymbols_WorkCorrectly",
+        "Interpreter_ComplexCondition_WorksCorrectly",
+        "Interpreter_InactiveBranchCodeNotExecuted"
+      ],
+      "coveredBy": [
+        "tests/Old8Lang.Tests.Backends/Interpreter/Integration/PreprocessorInterpreterTests.cs"
+      ],
+      "reason": "与 Interpreter/Integration/PreprocessorInterpreterTests.cs 近似重复（CLI 符号预置无法在 Conformance 播种），保留解释器侧一份，本份删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/EdgeCases/BoundaryTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/EdgeCases/BoundaryTests.cs",
+      "batch": "4-basic-edgecases",
+      "methods": [
+        "EmptyInput_CompilesAndExecutesCorrectly",
+        "WhitespaceOnlyInput_CompilesAndExecutesCorrectly",
+        "CommentsOnlyInput_CompilesAndExecutesCorrectly",
+        "MaximumIntegerValue_CompilesAndExecutesCorrectly",
+        "MinimumIntegerValue_CompilesAndExecutesCorrectly",
+        "MaximumDoubleValue_CompilesAndExecutesCorrectly",
+        "DeepNesting_CompilesAndExecutesCorrectly",
+        "LargeArray_CompilesAndExecutesCorrectly",
+        "LargeList_CompilesAndExecutesCorrectly",
+        "ZeroDivision_CompilesAndExecutesCorrectly",
+        "ComplexBooleanExpression_CompilesAndExecutesCorrectly",
+        "DeepRecursion_CompilesAndExecutesCorrectly",
+        "NullOperations_CompilesAndExecutesCorrectly",
+        "StringBoundaryOperations_CompilesAndExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-LEX-004-B1",
+        "SYN-OP-001-N3",
+        "SYN-OP-001-E2"
+      ],
+      "reason": "边界行为由 coveredBy 承接；除零仅记录 IEEE 结果、不做语言错误预期，差异已记 changes/Todo.md。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/EdgeCases/EmptyInputTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/EdgeCases/EmptyInputTests.cs",
+      "batch": "4-basic-edgecases",
+      "methods": [
+        "EmptyString_CompilesAndExecutesCorrectly",
+        "EmptyList_CompilesAndExecutesCorrectly",
+        "EmptyArray_CompilesAndExecutesCorrectly",
+        "EmptyDictionary_CompilesAndExecutesCorrectly",
+        "EmptyCodeBlock_CompilesAndExecutesCorrectly",
+        "EmptyLoop_CompilesAndExecutesCorrectly",
+        "EmptyIfStatement_CompilesAndExecutesCorrectly",
+        "EmptyClass_CompilesAndExecutesCorrectly",
+        "EmptyTryCatch_CompilesAndExecutesCorrectly",
+        "EmptySwitchStatement_CompilesAndExecutesCorrectly",
+        "EmptyForLoop_CompilesAndExecutesCorrectly",
+        "EmptyForInLoop_CompilesAndExecutesCorrectly",
+        "EmptyLambda_CompilesAndExecutesCorrectly",
+        "EmptyAssignment_CompilesAndExecutesCorrectly",
+        "EmptyExpression_CompilesAndExecutesCorrectly",
+        "EmptyStringInTemplate_CompilesAndExecutesCorrectly",
+        "EmptyFinallyBlock_CompilesAndExecutesCorrectly",
+        "EmptyDefaultCase_CompilesAndExecutesCorrectly",
+        "EmptyMatchExpression_CompilesAndExecutesCorrectly",
+        "EmptyConstructor_CompilesAndExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-CTL-003-N3",
+        "SYN-COL-001-N5"
+      ],
+      "reason": "空输入/空分支可执行性由 coveredBy 承接；IL 空 lambda 形态差异见 changes/Todo.md。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/EdgeCases/ExtremeValuesTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/EdgeCases/ExtremeValuesTests.cs",
+      "batch": "4-basic-edgecases",
+      "methods": [
+        "MaximumIntegerValue_CompilesAndExecutesCorrectly",
+        "MinimumIntegerValue_CompilesAndExecutesCorrectly",
+        "MaximumDoubleValue_CompilesAndExecutesCorrectly",
+        "MinimumDoubleValue_CompilesAndExecutesCorrectly",
+        "ZeroValue_CompilesAndExecutesCorrectly",
+        "ExtremeStringLength_CompilesAndExecutesCorrectly",
+        "LargeArraySize_CompilesAndExecutesCorrectly",
+        "LargeListSize_CompilesAndExecutesCorrectly",
+        "DeepRecursion_CompilesAndExecutesCorrectly",
+        "ExtremeLoopIterations_CompilesAndExecutesCorrectly",
+        "VeryLargeNumber_CompilesAndExecutesCorrectly",
+        "VerySmallNumber_CompilesAndExecutesCorrectly",
+        "MaximumCharValue_CompilesAndExecutesCorrectly",
+        "BooleanTrueFalse_CompilesAndExecutesCorrectly",
+        "ScientificNotationExtreme_CompilesAndExecutesCorrectly",
+        "OverflowAddition_CompilesAndExecutesCorrectly",
+        "UnderflowSubtraction_CompilesAndExecutesCorrectly",
+        "ExtremePower_CompilesAndExecutesCorrectly",
+        "DivisionByExtremeValues_CompilesAndExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-OP-001-N3"
+      ],
+      "reason": "极值冒烟断言；可观察数值边界由 coveredBy 承接。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/EdgeCases/TypeErrorsTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/EdgeCases/TypeErrorsTests.cs",
+      "batch": "4-basic-edgecases",
+      "methods": [
+        "StringToIntConversion_CompilesAndExecutesCorrectly",
+        "IntToDoubleConversion_CompilesAndExecutesCorrectly",
+        "DoubleToIntConversion_CompilesAndExecutesCorrectly",
+        "MixedTypeOperation_CompilesAndExecutesCorrectly",
+        "TypeMismatchInAssignment_CompilesAndExecutesCorrectly",
+        "TypeMismatchInFunctionCall_CompilesAndExecutesCorrectly",
+        "TypeMismatchInComparison_CompilesAndExecutesCorrectly",
+        "InvalidTypeConversion_CompilesAndExecutesCorrectly",
+        "NullTypeHandling_CompilesAndExecutesCorrectly",
+        "GenericTypeInference_CompilesAndExecutesCorrectly",
+        "TypeCoercionInCollections_CompilesAndExecutesCorrectly",
+        "TypeMismatchInClassField_CompilesAndExecutesCorrectly",
+        "TypeMismatchInArray_CompilesAndExecutesCorrectly",
+        "TypeMismatchInDictionary_CompilesAndExecutesCorrectly",
+        "TypeMismatchInArithmetic_CompilesAndExecutesCorrectly",
+        "TypeMismatchInLogicalOperation_CompilesAndExecutesCorrectly",
+        "TypeMismatchInReturn_CompilesAndExecutesCorrectly",
+        "TypeMismatchInConditional_CompilesAndExecutesCorrectly",
+        "TypeMismatchInLoop_CompilesAndExecutesCorrectly",
+        "TypeMismatchInLambda_CompilesAndExecutesCorrectly",
+        "TypeMismatchInSwitch_CompilesAndExecutesCorrectly",
+        "TypeMismatchInMatch_CompilesAndExecutesCorrectly",
+        "TypeMismatchInStringTemplate_CompilesAndExecutesCorrectly",
+        "TypeMismatchInAsOperator_CompilesAndExecutesCorrectly",
+        "TypeMismatchInIsOperator_CompilesAndExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-OP-001-N4",
+        "SYN-OP-003-E1",
+        "SYN-OP-008-N4"
+      ],
+      "reason": "可捕获的非法操作数错误由 coveredBy 承接；IL 对字符串/混合集合算术产生宿主垃圾值等差异已记 changes/Todo.md，未录为正确预期。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/EdgeCases/UnexpectedInputsTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/EdgeCases/UnexpectedInputsTests.cs",
+      "batch": "4-basic-edgecases",
+      "methods": [
+        "NegativeIndex_CompilesAndExecutesCorrectly",
+        "OutOfBoundsIndex_CompilesAndExecutesCorrectly",
+        "DivisionByZero_CompilesAndExecutesCorrectly",
+        "ModuloByZero_CompilesAndExecutesCorrectly",
+        "NegativeSquareRoot_CompilesAndExecutesCorrectly",
+        "AccessingNonExistentVariable_CompilesAndExecutesCorrectly",
+        "CallingUndefinedFunction_CompilesAndExecutesCorrectly",
+        "AccessingNonExistentDictionaryKey_CompilesAndExecutesCorrectly",
+        "InvalidStringIndex_CompilesAndExecutesCorrectly",
+        "NullReference_CompilesAndExecutesCorrectly",
+        "ConvertingInvalidType_CompilesAndExecutesCorrectly",
+        "InvalidMethodCall_CompilesAndExecutesCorrectly",
+        "InvalidRange_CompilesAndExecutesCorrectly",
+        "StackOverflow_CompilesAndExecutesCorrectly",
+        "MemoryAllocation_CompilesAndExecutesCorrectly",
+        "InvalidSlice_CompilesAndExecutesCorrectly",
+        "InvalidTypeConversion_CompilesAndExecutesCorrectly",
+        "AccessingPrivateMember_CompilesAndExecutesCorrectly",
+        "InvalidRegularExpression_CompilesAndExecutesCorrectly",
+        "ReassigningConstant_CompilesAndExecutesCorrectly",
+        "AccessingUninitializedField_CompilesAndExecutesCorrectly",
+        "InvalidArithmeticOperation_CompilesAndExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-OP-001-N4",
+        "SYN-OP-008-N4",
+        "SYN-OP-001-E2"
+      ],
+      "reason": "越界/未定义名称/非法算术的错误契约由 coveredBy 承接；IL 编译期差异为已文档化的 MODE_SUPPORT 行为。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/Basic/VMArithmeticTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/Basic/VMArithmeticTests.cs",
+      "batch": "4-basic-edgecases",
+      "methods": [
+        "SimpleAddition_ExecutesCorrectly",
+        "SimpleSubtraction_ExecutesCorrectly",
+        "SimpleMultiplication_ExecutesCorrectly",
+        "SimpleDivision_ExecutesCorrectly",
+        "SimpleModulo_ExecutesCorrectly",
+        "Negation_ExecutesCorrectly",
+        "ComplexExpression_ExecutesCorrectly",
+        "DoubleArithmetic_ExecutesCorrectly",
+        "MixedIntAndDouble_ExecutesCorrectly",
+        "MultipleOperations_ExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-OP-001-N1",
+        "SYN-OP-001-N2",
+        "SYN-OP-001-N3"
+      ],
+      "reason": "算术运算公共行为由 coveredBy 承接；VM 字符串重复与 int64 显示差异见 changes/Todo.md。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/Basic/VMAssignmentTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/Basic/VMAssignmentTests.cs",
+      "batch": "4-basic-edgecases",
+      "methods": [
+        "SimpleIntegerAssignment_ExecutesCorrectly",
+        "IntegerAssignment_EdgeCases_ExecuteCorrectly",
+        "DoubleAssignment_ExecutesCorrectly",
+        "StringAssignment_ExecutesCorrectly",
+        "BooleanAssignment_ExecutesCorrectly",
+        "MultipleAssignments_ExecuteCorrectly",
+        "VariableReassignment_ExecutesCorrectly",
+        "AssignmentWithExpression_ExecutesCorrectly",
+        "ComplexExpressionAssignment_ExecutesCorrectly",
+        "StringConcatenationAssignment_ExecutesCorrectly",
+        "MixedTypeAssignments_ExecuteCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-CTL-001-N1",
+        "SYN-CTL-001-N2"
+      ],
+      "reason": "赋值/重赋值公共行为由 coveredBy 承接。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/EdgeCases/VMBoundaryTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/EdgeCases/VMBoundaryTests.cs",
+      "batch": "4-basic-edgecases",
+      "methods": [
+        "Boundary_IntZero_HandlesZeroValue",
+        "Boundary_IntMax_HandlesMaxInt",
+        "Boundary_IntMin_HandlesMinInt",
+        "Boundary_DoubleZero_HandlesDoubleZero",
+        "Boundary_DoubleInfinity_HandlesInfinity",
+        "Boundary_DoubleNaN_HandlesNaN",
+        "Boundary_BooleanTrue_HandlesTrue",
+        "Boundary_BooleanFalse_HandlesFalse",
+        "Boundary_EmptyString_HandlesEmptyString",
+        "Boundary_SingleCharString_HandlesSingleChar",
+        "Boundary_LongString_HandlesLongString",
+        "Boundary_StringConcat_HandlesConcat",
+        "Boundary_EmptyArray_HandlesEmptyArray",
+        "Boundary_SingleElementArray_HandlesSingleElement",
+        "Boundary_EmptyList_HandlesEmptyList",
+        "Boundary_SingleElementList_HandlesSingleElement",
+        "Boundary_EmptyDictionary_HandlesEmptyDictionary",
+        "Boundary_SingleElementDictionary_HandlesSingleElement",
+        "Boundary_ZeroIterationLoop_HandlesZeroLoop",
+        "Boundary_SingleIterationLoop_HandlesOneLoop",
+        "Boundary_WhileLoopZeroIteration_HandlesZeroLoop",
+        "Boundary_WhileLoopBreak_HandlesBreak",
+        "Boundary_InclusiveRange_EqualBoundsYieldsSingleElement",
+        "Boundary_SingleElementRange_HandlesSingleElement",
+        "Boundary_ReverseRange_HandlesReverse",
+        "Boundary_FunctionNoParameters_HandlesNoParams",
+        "Boundary_FunctionManyParameters_HandlesManyParams"
+      ],
+      "coveredBy": [
+        "SYN-OP-001-N3",
+        "SYN-LEX-005-C2",
+        "SYN-COL-001-N5",
+        "SYN-CTL-005-N3"
+      ],
+      "reason": "边界与区间行为由 coveredBy 承接；VM 与文档不一致的溢出/字符串差异见 changes/Todo.md。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/EdgeCases/VMEmptyInputTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/EdgeCases/VMEmptyInputTests.cs",
+      "batch": "4-basic-edgecases",
+      "methods": [
+        "EmptyInput_EmptyCode_HandlesEmptyCode",
+        "EmptyInput_WhitespaceOnly_HandlesWhitespace",
+        "EmptyInput_CommentsOnly_HandlesComments",
+        "EmptyInput_EmptyStatement_HandlesEmptyStatement",
+        "EmptyInput_MultipleEmptyStatements_HandlesMultiple",
+        "EmptyInput_EmptyStringLiteral_HandlesEmptyString",
+        "EmptyInput_EmptyArrayLiteral_HandlesEmptyArray",
+        "EmptyInput_EmptyListLiteral_HandlesEmptyList",
+        "EmptyInput_EmptyDictionaryLiteral_HandlesEmptyDictionary",
+        "EmptyInput_EmptyTuple_HandlesEmptyTuple",
+        "EmptyInput_EmptyIfStatement_HandlesEmptyIf",
+        "EmptyInput_EmptyForLoop_HandlesEmptyFor",
+        "EmptyInput_EmptyWhileLoop_HandlesEmptyWhile",
+        "EmptyInput_EmptyForInLoop_HandlesEmptyForIn",
+        "EmptyInput_EmptyTryCatch_HandlesEmptyTryCatch",
+        "EmptyInput_EmptyFunction_HandlesEmptyFunction",
+        "EmptyInput_EmptyAsyncFunction_HandlesEmptyAsyncFunction",
+        "EmptyInput_EmptyLambda_HandlesEmptyLambda",
+        "EmptyInput_EmptyClass_HandlesEmptyClass",
+        "EmptyInput_ClassWithEmptyMethod_HandlesEmptyMethod",
+        "EmptyInput_EmptyBlock_HandlesEmptyBlock",
+        "EmptyInput_NestedEmptyBlocks_HandlesNestedBlocks",
+        "EmptyInput_TernaryWithEmptyBranches_HandlesEmptyTernary"
+      ],
+      "coveredBy": [
+        "SYN-CTL-003-N3",
+        "SYN-COL-001-N5"
+      ],
+      "reason": "空输入/空分支可执行性由 coveredBy 承接。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/EdgeCases/VMExtremeValuesTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/EdgeCases/VMExtremeValuesTests.cs",
+      "batch": "4-basic-edgecases",
+      "methods": [
+        "ExtremeValues_LargeIntAddition_HandlesLargeAddition",
+        "ExtremeValues_LargeIntMultiplication_HandlesLargeMultiplication",
+        "ExtremeValues_DoublePrecision_HandlesPrecision",
+        "ExtremeValues_DeeplyNestedFunctionCalls_HandlesDeepNesting",
+        "ExtremeValues_DeeplyNestedClasses_HandlesDeepNesting",
+        "ExtremeValues_DeeplyNestedArrays_HandlesDeepNesting",
+        "ExtremeValues_DeeplyNestedDictionaries_HandlesDeepNesting",
+        "ExtremeValues_LargeArray_HandlesLargeArray",
+        "ExtremeValues_LargeList_HandlesLargeList",
+        "ExtremeValues_LargeDictionary_HandlesLargeDictionary",
+        "ExtremeValues_LargeString_HandlesLargeString",
+        "ExtremeValues_ComplexArithmetic_HandlesComplexExpression",
+        "ExtremeValues_ComplexBoolean_HandlesComplexExpression",
+        "ExtremeValues_ComplexStringConcat_HandlesComplexConcat",
+        "ExtremeValues_ComplexTernary_HandlesComplexTernary",
+        "ExtremeValues_LargeLoopCount_HandlesLargeLoop",
+        "ExtremeValues_NestedLoops_HandlesNestedLoops",
+        "ExtremeValues_LoopWithBreak_HandlesBreak",
+        "ExtremeValues_ComplexArrayOperations_HandlesComplexOps",
+        "ExtremeValues_ComplexDictionaryOperations_HandlesComplexOps",
+        "ExtremeValues_StringManipulation_HandlesComplexManipulation",
+        "ExtremeValues_MultipleVariables_HandlesInteraction",
+        "ExtremeValues_VariableReassignment_HandlesReassignment",
+        "ExtremeValues_IntToDoubleConversion_HandlesConversion",
+        "ExtremeValues_DoubleToIntConversion_HandlesConversion",
+        "ExtremeValues_ComplexIfElse_HandlesComplexConditions",
+        "ExtremeValues_NestedIf_HandlesNestedConditions"
+      ],
+      "coveredBy": [
+        "SYN-OP-001-N3"
+      ],
+      "reason": "极值冒烟断言；可观察数值边界由 coveredBy 承接。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/EdgeCases/VMUnexpectedInputsTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/EdgeCases/VMUnexpectedInputsTests.cs",
+      "batch": "4-basic-edgecases",
+      "methods": [
+        "UnexpectedInputs_UndefinedVariable_ThrowsException",
+        "UnexpectedInputs_UndefinedVariableInExpression_ThrowsException",
+        "UnexpectedInputs_BoolPlusInt_ThrowsException",
+        "UnexpectedInputs_StringComparisonWithInt_ThrowsException",
+        "UnexpectedInputs_ArrayIndexOutOfBounds_ThrowsException",
+        "UnexpectedInputs_ArrayNegativeIndex_ReturnsLastElement",
+        "UnexpectedInputs_ListIndexOutOfBounds_ThrowsException",
+        "UnexpectedInputs_DictionaryKeyNotFound_ThrowsException",
+        "UnexpectedInputs_DivideByZero_ThrowsException",
+        "UnexpectedInputs_ModuloByZero_ThrowsException",
+        "UnexpectedInputs_UndefinedFunction_ThrowsException",
+        "UnexpectedInputs_WrongParameterCount_ThrowsException",
+        "UnexpectedInputs_InvalidStringToInt_ThrowsException",
+        "UnexpectedInputs_InvalidStringToDouble_ThrowsException",
+        "UnexpectedInputs_NullReference_ThrowsException",
+        "UnexpectedInputs_InvalidRange_ThrowsException",
+        "UnexpectedInputs_UndefinedClass_ThrowsException",
+        "UnexpectedInputs_UndefinedMethod_ThrowsException",
+        "UnexpectedInputs_PrivateMethodAccess_ThrowsException",
+        "UnexpectedInputs_PrivateFieldRead_ThrowsAccessViolation",
+        "PrivateField_ExternalFunctionCannotBorrowAccess",
+        "UnexpectedInputs_PrivateFieldWrite_ThrowsAccessViolation",
+        "UnexpectedInputs_PrivateStaticFieldAccess_ThrowsAccessViolation",
+        "UnexpectedInputs_AssignToConstant_ThrowsException",
+        "UnexpectedInputs_BreakOutsideLoop_ThrowsException",
+        "UnexpectedInputs_ContinueOutsideLoop_ThrowsException",
+        "UnexpectedInputs_ImportNonExistentModule_ThrowsException",
+        "UnexpectedInputs_AwaitNonTask_ThrowsException",
+        "UnexpectedInputs_SliceOutOfBounds_HandlesGracefully",
+        "UnexpectedInputs_DictKeyNonExistent_ThrowsException",
+        "UnexpectedInputs_RemoveFromEmptyCollection_ThrowsException",
+        "UnexpectedInputs_InvalidTypeAssertion_ThrowsException",
+        "UnexpectedInputs_MatchNoMatchingCase_ThrowsException",
+        "UnexpectedInputs_SelectClosedChannel_ThrowsException",
+        "UnexpectedInputs_SubstringOutOfBounds_ThrowsException"
+      ],
+      "coveredBy": [
+        "SYN-OP-001-N4",
+        "SYN-OP-008-N4",
+        "SYN-OP-003-E1",
+        "SYN-OP-001-E2"
+      ],
+      "reason": "越界/未定义名称/非法算术/私有访问的错误契约由 coveredBy 与 ClassesConformanceTests 承接；VM len(42) 返回 0 的差异见 changes/Todo.md。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Linq/LinqBasicExecutionTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Linq/LinqBasicExecutionTests.cs",
+      "batch": "5-types-linq",
+      "methods": [
+        "LinqQuery_FromWhereSelect_FiltersCorrectly",
+        "LinqQuery_FromSelect_ReturnsAll",
+        "LinqQuery_SelectProjection_TransformsValues",
+        "LinqQuery_WhereSelect_CombinesCorrectly",
+        "LinqQuery_MultipleWhere_AllConditionsApply",
+        "LinqQuery_EmptyResult_ReturnsEmptyList",
+        "LinqQuery_EmptySource_ReturnsEmptyList",
+        "LinqQuery_ComplexExpression_EvaluatesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-PAT-005-N1",
+        "SYN-PAT-005-N2",
+        "SYN-PAT-005-N3",
+        "SYN-PAT-005-N4",
+        "SYN-PAT-005-E1",
+        "SYN-PAT-005-E2"
+      ],
+      "reason": "LINQ 查询与错误契约由 coveredBy 三模式用例承接；降序/多键/续接/分组投影/稳定排序等独立预期已迁入 SYN-PAT-005-N3/N4。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Linq/LinqEdgeCasesTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Linq/LinqEdgeCasesTests.cs",
+      "batch": "5-types-linq",
+      "methods": [
+        "LinqQuery_SingleElement_HandlesCorrectly",
+        "LinqQuery_AllFiltered_ReturnsEmpty",
+        "LinqQuery_NoneFiltered_ReturnsAll",
+        "LinqQuery_LargeDataSet_HandlesEfficiently",
+        "LinqQuery_ZeroValue_HandlesCorrectly",
+        "LinqQuery_NegativeNumbers_HandlesCorrectly",
+        "LinqQuery_DuplicateValues_HandlesCorrectly",
+        "LinqQuery_OrderByIdenticalValues_MaintainsOrder",
+        "LinqQuery_ComplexLetChain_ManyVariables",
+        "LinqQuery_VariableNameShadowing_HandlesCorrectly",
+        "LinqQuery_SelectConstant_ReturnsConstantForEachElement"
+      ],
+      "coveredBy": [
+        "SYN-PAT-005-N1",
+        "SYN-PAT-005-N2",
+        "SYN-PAT-005-N3",
+        "SYN-PAT-005-N4",
+        "SYN-PAT-005-E1",
+        "SYN-PAT-005-E2"
+      ],
+      "reason": "LINQ 查询与错误契约由 coveredBy 三模式用例承接；降序/多键/续接/分组投影/稳定排序等独立预期已迁入 SYN-PAT-005-N3/N4。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Linq/LinqGroupByTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Linq/LinqGroupByTests.cs",
+      "batch": "5-types-linq",
+      "methods": [
+        "LinqGroupBy_BasicGroupingByModulo_ProducesKeyAndValuesDictionaries",
+        "LinqGroupBy_WithElementProjection_ProjectsElementsInsideEachGroup",
+        "LinqGroupBy_AggregationsCountSumMax_ComputeCorrectly",
+        "LinqGroupBy_MultiKeyCompositeExpression_GroupsByMultipleFields",
+        "LinqGroupBy_FilterBeforeAndAfterGrouping_WorksCorrectly",
+        "LinqGroupBy_EmptySource_ReturnsEmptyList"
+      ],
+      "coveredBy": [
+        "SYN-PAT-005-N1",
+        "SYN-PAT-005-N2",
+        "SYN-PAT-005-N3",
+        "SYN-PAT-005-N4",
+        "SYN-PAT-005-E1",
+        "SYN-PAT-005-E2"
+      ],
+      "reason": "LINQ 查询与错误契约由 coveredBy 三模式用例承接；降序/多键/续接/分组投影/稳定排序等独立预期已迁入 SYN-PAT-005-N3/N4。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Linq/LinqJoinTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Linq/LinqJoinTests.cs",
+      "batch": "5-types-linq",
+      "methods": [
+        "LinqQuery_InnerJoin_MatchesCorrectly",
+        "LinqQuery_InnerJoin_NoMatches_ReturnsEmpty",
+        "LinqQuery_InnerJoin_MultipleMatches",
+        "LinqQuery_GroupJoin_GroupsCorrectly",
+        "LinqQuery_JoinWithWhere_FiltersAfterJoin"
+      ],
+      "coveredBy": [
+        "SYN-PAT-005-N1",
+        "SYN-PAT-005-N2",
+        "SYN-PAT-005-N3",
+        "SYN-PAT-005-N4",
+        "SYN-PAT-005-E1",
+        "SYN-PAT-005-E2"
+      ],
+      "reason": "LINQ 查询与错误契约由 coveredBy 三模式用例承接；降序/多键/续接/分组投影/稳定排序等独立预期已迁入 SYN-PAT-005-N3/N4。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Linq/LinqLetOrderByTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Linq/LinqLetOrderByTests.cs",
+      "batch": "5-types-linq",
+      "methods": [
+        "LinqQuery_Let_CalculatesIntermediateValue",
+        "LinqQuery_LetWhere_UsesLetVariable",
+        "LinqQuery_MultipleLet_ChainedCalculations",
+        "LinqQuery_LetSelectBoth_AccessesOriginalAndLetVariable",
+        "LinqQuery_OrderByAscending_SortsCorrectly",
+        "LinqQuery_OrderByDescending_SortsCorrectly",
+        "LinqQuery_OrderByWithProjection_SortsAndProjects",
+        "LinqQuery_WhereOrderBy_FiltersAndSorts",
+        "LinqQuery_LetOrderBy_UsesLetVariableForSorting"
+      ],
+      "coveredBy": [
+        "SYN-PAT-005-N1",
+        "SYN-PAT-005-N2",
+        "SYN-PAT-005-N3",
+        "SYN-PAT-005-N4",
+        "SYN-PAT-005-E1",
+        "SYN-PAT-005-E2"
+      ],
+      "reason": "LINQ 查询与错误契约由 coveredBy 三模式用例承接；降序/多键/续接/分组投影/稳定排序等独立预期已迁入 SYN-PAT-005-N3/N4。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Linq/LinqQueryContinuationTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Linq/LinqQueryContinuationTests.cs",
+      "batch": "5-types-linq",
+      "methods": [
+        "LinqContinuation_SelectIntoWhereSelect_TransformsAndFilters",
+        "LinqContinuation_GroupByIntoWithLetWhereOrderBy_EvaluatesPerGroup",
+        "LinqContinuation_TwoStageQueryPipeline_ExecutesStagesInOrder",
+        "LinqContinuation_SelectIntoGroupBy_ChainsProjectionIntoGrouping",
+        "LinqContinuation_DoesNotLeakRangeVariablesToOuterScope"
+      ],
+      "coveredBy": [
+        "SYN-PAT-005-N1",
+        "SYN-PAT-005-N2",
+        "SYN-PAT-005-N3",
+        "SYN-PAT-005-N4",
+        "SYN-PAT-005-E1",
+        "SYN-PAT-005-E2"
+      ],
+      "reason": "LINQ 查询与错误契约由 coveredBy 三模式用例承接；降序/多键/续接/分组投影/稳定排序等独立预期已迁入 SYN-PAT-005-N3/N4。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Linq/ListAdvancedMethodsTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Linq/ListAdvancedMethodsTests.cs",
+      "batch": "5-types-linq",
+      "methods": [
+        "List_First_ReturnsFirstElement",
+        "List_FirstWithPredicate_ReturnsFirstMatch",
+        "List_FirstOrDefault_ReturnsNullForEmpty",
+        "List_Last_ReturnsLastElement",
+        "List_LastWithPredicate_ReturnsLastMatch",
+        "List_Union_CombinesWithoutDuplicates",
+        "List_Intersect_ReturnsCommonElements",
+        "List_Except_ReturnsDifference",
+        "List_Sum_CalculatesSum",
+        "List_Average_CalculatesAverage",
+        "List_Min_ReturnsMinimum",
+        "List_Max_ReturnsMaximum",
+        "List_GroupBy_GroupsCorrectly",
+        "List_TakeWhile_TakesWhileConditionTrue",
+        "List_SkipWhile_SkipsWhileConditionTrue",
+        "List_Zip_CombinesTwoLists",
+        "List_Flatten_FlattensNestedList",
+        "List_SelectMany_FlattensWithSelector",
+        "List_Chunk_SplitsIntoChunks",
+        "List_TakeLast_ReturnsLastN",
+        "List_SkipLast_SkipsLastN",
+        "List_WithIndex_AddsIndices",
+        "List_Partition_SplitsByCondition"
+      ],
+      "coveredBy": [
+        "SYN-PAT-005-N1",
+        "SYN-PAT-005-N3",
+        "SYN-PAT-005-N4",
+        "SYN-COL-003-N3"
+      ],
+      "reason": "列表高级方法（First/Last/Take/Skip/查询）行为由 coveredBy 承接；独立预期已迁入 SYN-PAT-005-N3/N4 与集合用例。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Linq/LinqBasicExecutionTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Linq/LinqBasicExecutionTests.cs",
+      "batch": "5-types-linq",
+      "methods": [
+        "LinqQuery_FromWhereSelect_FiltersCorrectly",
+        "LinqQuery_FromSelect_ReturnsAll",
+        "LinqQuery_SelectProjection_TransformsValues",
+        "LinqQuery_WhereSelect_CombinesCorrectly",
+        "LinqQuery_MultipleWhere_AllConditionsApply",
+        "LinqQuery_EmptyResult_ReturnsEmptyList",
+        "LinqQuery_EmptySource_ReturnsEmptyList",
+        "LinqQuery_ComplexExpression_EvaluatesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-PAT-005-N1",
+        "SYN-PAT-005-N2",
+        "SYN-PAT-005-N3",
+        "SYN-PAT-005-N4",
+        "SYN-PAT-005-E1",
+        "SYN-PAT-005-E2"
+      ],
+      "reason": "LINQ 查询与错误契约由 coveredBy 三模式用例承接；降序/多键/续接/分组投影/稳定排序等独立预期已迁入 SYN-PAT-005-N3/N4。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Linq/LinqEdgeCasesTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Linq/LinqEdgeCasesTests.cs",
+      "batch": "5-types-linq",
+      "methods": [
+        "LinqQuery_SingleElement_HandlesCorrectly",
+        "LinqQuery_AllFiltered_ReturnsEmpty",
+        "LinqQuery_NoneFiltered_ReturnsAll",
+        "LinqQuery_LargeDataSet_HandlesEfficiently",
+        "LinqQuery_ZeroValue_HandlesCorrectly",
+        "LinqQuery_NegativeNumbers_HandlesCorrectly",
+        "LinqQuery_DuplicateValues_HandlesCorrectly",
+        "LinqQuery_OrderByIdenticalValues_MaintainsOrder",
+        "LinqQuery_ComplexLetChain_ManyVariables",
+        "LinqQuery_VariableNameShadowing_HandlesCorrectly",
+        "LinqQuery_SelectConstant_ReturnsConstantForEachElement"
+      ],
+      "coveredBy": [
+        "SYN-PAT-005-N1",
+        "SYN-PAT-005-N2",
+        "SYN-PAT-005-N3",
+        "SYN-PAT-005-N4",
+        "SYN-PAT-005-E1",
+        "SYN-PAT-005-E2"
+      ],
+      "reason": "LINQ 查询与错误契约由 coveredBy 三模式用例承接；降序/多键/续接/分组投影/稳定排序等独立预期已迁入 SYN-PAT-005-N3/N4。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Linq/LinqErrorTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Linq/LinqErrorTests.cs",
+      "batch": "5-types-linq",
+      "methods": [
+        "LinqQuery_UndefinedVariableInWhere_ThrowsError",
+        "LinqQuery_UndefinedVariableInSelect_ThrowsError",
+        "LinqQuery_InvalidDataSource_ThrowsError",
+        "LinqQuery_DivisionByZeroInSelect_ThrowsError",
+        "LinqQuery_DivisionByZeroInWhere_ThrowsError",
+        "LinqQuery_InvalidLetExpression_ThrowsError",
+        "LinqQuery_TypeMismatchInComparison_ThrowsError",
+        "LinqQuery_UndefinedDataSource_ThrowsError",
+        "LinqQuery_LetVariableUsedBeforeDefinition_WorksCorrectly",
+        "LinqQuery_OrderByUndefinedVariable_ThrowsError",
+        "LinqQuery_NullDataSource_ThrowsError",
+        "LinqQuery_InvalidOperationInLet_ThrowsError",
+        "LinqQuery_ChainedErrorInMultipleWhere_ThrowsError"
+      ],
+      "coveredBy": [
+        "SYN-PAT-005-N1",
+        "SYN-PAT-005-N2",
+        "SYN-PAT-005-N3",
+        "SYN-PAT-005-N4",
+        "SYN-PAT-005-E1",
+        "SYN-PAT-005-E2"
+      ],
+      "reason": "LINQ 查询与错误契约由 coveredBy 三模式用例承接；降序/多键/续接/分组投影/稳定排序等独立预期已迁入 SYN-PAT-005-N3/N4。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Linq/LinqJoinWhereTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Linq/LinqJoinWhereTests.cs",
+      "batch": "5-types-linq",
+      "methods": [
+        "GroupBy_NullKeyKeepsAllValues",
+        "GroupBy_ProducesKeysAndValues",
+        "GroupBy_UsesKeyAndElementExpressions",
+        "GroupContinuation_SelectsGroupKeys",
+        "SelectContinuation_BindsEachProjectedValue",
+        "SelectContinuation_DoesNotOverwriteOuterVariable",
+        "QueryLet_DoesNotOverwriteOuterVariable",
+        "SelectContinuation_OrdersAndFiltersProjectedValues",
+        "SelectContinuation_LetBindingIsPerRow",
+        "JoinThenWhere_BindsEachMatchingInnerValue",
+        "JoinSource_CanUseOuterVariableWithSameName",
+        "JoinSource_CanDependOnCurrentOuterValue",
+        "GroupJoin_SelectsEachMatchingGroup",
+        "MultipleJoins_PreserveEarlierBindingsAndDuplicates",
+        "GroupJoin_PreservesEmptyGroups",
+        "JoinAndLet_PreserveValuesForEachRow",
+        "JoinThenOrderByThenWhere_SortsByInnerKey",
+        "JoinProjection_CanComputeWithInnerValue",
+        "JoinThenWhere_FiltersByOuterVariable",
+        "WhereThenJoin_FiltersOuterSourceBeforeJoin",
+        "JoinThenWhere_LiteralConditionCompiles",
+        "OrderByThenWhere_AppliesFilter",
+        "OrderBy_MultiKeyComputedAndMixedNumericAndOrdinalString_ConsistentAcrossAllModes",
+        "OrderBy_BeforeGroupBy_PreservesOrderedElementsPerGroupAcrossAllModes",
+        "ComplexJoinOrderByGroupContinuation_ConsistentAcrossAllModes"
+      ],
+      "coveredBy": [
+        "SYN-PAT-005-N1",
+        "SYN-PAT-005-N2",
+        "SYN-PAT-005-N3",
+        "SYN-PAT-005-N4",
+        "SYN-PAT-005-E1",
+        "SYN-PAT-005-E2"
+      ],
+      "reason": "LINQ 查询与错误契约由 coveredBy 三模式用例承接；降序/多键/续接/分组投影/稳定排序等独立预期已迁入 SYN-PAT-005-N3/N4。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Linq/LinqLetOrderByTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Linq/LinqLetOrderByTests.cs",
+      "batch": "5-types-linq",
+      "methods": [
+        "LinqQuery_ChainedLetAndWhere_PreservesEachRowAndOuterScope",
+        "LinqQuery_WhereAndProjection_HandleEmptyAndMultipleResults",
+        "LinqQuery_Let_CalculatesIntermediateValue",
+        "LinqQuery_LetWhere_UsesLetVariable",
+        "LinqQuery_MultipleLet_ChainedCalculations",
+        "LinqQuery_LetSelectBoth_AccessesOriginalAndLetVariable",
+        "LinqQuery_OrderByAscending_SortsCorrectly",
+        "LinqQuery_OrderByDescending_SortsCorrectly",
+        "LinqQuery_OrderByWithProjection_SortsAndProjects",
+        "LinqQuery_WhereOrderBy_FiltersAndSorts",
+        "LinqQuery_LetOrderBy_UsesLetVariableForSorting",
+        "LinqQuery_OrderByMultipleKeys_PreservesRowVariables",
+        "LinqQuery_OrderByEqualKeys_PreservesInputOrder"
+      ],
+      "coveredBy": [
+        "SYN-PAT-005-N1",
+        "SYN-PAT-005-N2",
+        "SYN-PAT-005-N3",
+        "SYN-PAT-005-N4",
+        "SYN-PAT-005-E1",
+        "SYN-PAT-005-E2"
+      ],
+      "reason": "LINQ 查询与错误契约由 coveredBy 三模式用例承接；降序/多键/续接/分组投影/稳定排序等独立预期已迁入 SYN-PAT-005-N3/N4。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/Linq/VMLinqAdvancedTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/Linq/VMLinqAdvancedTests.cs",
+      "batch": "5-types-linq",
+      "methods": [
+        "Linq_Select_ReturnsCorrectValues",
+        "Linq_Where_FiltersCorrectly",
+        "Linq_MultipleWhere_FiltersCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-PAT-005-N1",
+        "SYN-PAT-005-N2",
+        "SYN-PAT-005-N3",
+        "SYN-PAT-005-N4",
+        "SYN-PAT-005-E1",
+        "SYN-PAT-005-E2"
+      ],
+      "reason": "LINQ 查询与错误契约由 coveredBy 三模式用例承接；降序/多键/续接/分组投影/稳定排序等独立预期已迁入 SYN-PAT-005-N3/N4。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/Linq/VMLinqBasicTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/Linq/VMLinqBasicTests.cs",
+      "batch": "5-types-linq",
+      "methods": [
+        "Linq_BasicSelect_ExecutesCorrectly",
+        "Linq_Where_ExecutesCorrectly",
+        "Linq_WhereAndSelect_ExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-PAT-005-N1",
+        "SYN-PAT-005-N2",
+        "SYN-PAT-005-N3",
+        "SYN-PAT-005-N4",
+        "SYN-PAT-005-E1",
+        "SYN-PAT-005-E2"
+      ],
+      "reason": "LINQ 查询与错误契约由 coveredBy 三模式用例承接；降序/多键/续接/分组投影/稳定排序等独立预期已迁入 SYN-PAT-005-N3/N4。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/Linq/VMLinqJoinOrderByTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/Linq/VMLinqJoinOrderByTests.cs",
+      "batch": "5-types-linq",
+      "methods": [
+        "Linq_OrderBy_Ascending_ExecutesCorrectly",
+        "Linq_OrderBy_Descending_ExecutesCorrectly",
+        "Linq_InnerJoin_ExecutesCorrectly",
+        "Linq_InnerJoin_NoMatches_ReturnsEmpty",
+        "Linq_GroupJoin_ExecutesCorrectly",
+        "Linq_JoinWithWhere_ExecutesCorrectly",
+        "Linq_Let_ExecutesCorrectly",
+        "Linq_GroupBy_ExecutesCorrectly",
+        "Linq_WhereOrderBy_ExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-PAT-005-N1",
+        "SYN-PAT-005-N2",
+        "SYN-PAT-005-N3",
+        "SYN-PAT-005-N4",
+        "SYN-PAT-005-E1",
+        "SYN-PAT-005-E2"
+      ],
+      "reason": "LINQ 查询与错误契约由 coveredBy 三模式用例承接；降序/多键/续接/分组投影/稳定排序等独立预期已迁入 SYN-PAT-005-N3/N4。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Types/GenericCollectionTypesInterpreterTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Types/GenericCollectionTypesInterpreterTests.cs",
+      "batch": "5-types-linq",
+      "methods": [
+        "Run_BasicGenericList_ExecutesSuccessfully",
+        "Run_GenericListWithVariousTypes_ExecutesSuccessfully",
+        "Run_EmptyGenericList_ExecutesSuccessfully",
+        "Run_BasicGenericArray_ExecutesSuccessfully",
+        "Run_GenericArrayWithVariousTypes_ExecutesSuccessfully",
+        "Run_BasicGenericDictionary_ExecutesSuccessfully",
+        "Run_GenericDictionaryWithVariousTypes_ExecutesSuccessfully",
+        "Run_NestedGenericList_ExecutesSuccessfully",
+        "Run_DictionaryWithListValue_ExecutesSuccessfully",
+        "Run_ListWithArrayElement_ExecutesSuccessfully",
+        "Run_MixedTypeCollections_ExecutesSuccessfully",
+        "Run_NonTypedCollections_ExecutesSuccessfully",
+        "Run_GenericCollectionInFunctionParameter_ExecutesSuccessfully",
+        "Run_GenericCollectionInFunctionReturnType_ExecutesSuccessfully",
+        "Run_GenericCollectionInClassField_ExecutesSuccessfully",
+        "Run_GenericListWithCustomType_ExecutesSuccessfully",
+        "Run_GenericArrayWithCustomType_ExecutesSuccessfully",
+        "Run_GenericDictionaryWithCustomType_ExecutesSuccessfully",
+        "Run_NestedGenericWithCustomType_ExecutesSuccessfully",
+        "Run_FunctionWithCustomTypeGeneric_ExecutesSuccessfully"
+      ],
+      "coveredBy": [
+        "SYN-MOD-005-N1",
+        "SYN-MOD-005-N4",
+        "SYN-MOD-005-E1",
+        "SYN-MOD-005-E2"
+      ],
+      "reason": "泛型集合显式类型实参/嵌套泛型/类型模板由 coveredBy 承接；独立预期已迁入 SYN-MOD-005-N4。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Types/IntersectionTypesInterpreterTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Types/IntersectionTypesInterpreterTests.cs",
+      "batch": "5-types-linq",
+      "methods": [
+        "Run_GenericConstraintWithIntersectionType_ExecutesSuccessfully",
+        "Run_MultipleInterfaceIntersection_ExecutesSuccessfully",
+        "Run_InterfaceCombinationWithIntersection_ExecutesSuccessfully",
+        "Run_PartialInterfaceImplementation_ExecutesSuccessfully",
+        "Run_EmptyInterfaceIntersection_ExecutesSuccessfully",
+        "Run_NestedInterfaceIntersection_ExecutesSuccessfully",
+        "Run_UnionAndIntersectionCombined_ExecutesSuccessfully"
+      ],
+      "coveredBy": [
+        "SYN-MOD-005-N1",
+        "SYN-MOD-005-N3"
+      ],
+      "reason": "交叉类型派生接口/空接口/集合元素由 coveredBy 承接；独立预期已迁入 SYN-MOD-005-N3。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Types/UnionTypesInterpreterTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Types/UnionTypesInterpreterTests.cs",
+      "batch": "5-types-linq",
+      "methods": [
+        "Run_SimpleUnionTypeAssignment_ExecutesSuccessfully",
+        "Run_MultipleTypesUnionAssignment_ExecutesSuccessfully",
+        "Run_NullableUnionTypeNullAssignment_ExecutesSuccessfully",
+        "Run_NullableUnionTypeNonNullAssignment_ExecutesSuccessfully",
+        "Run_UnionTypeFunctionParameterWithInt_ExecutesSuccessfully",
+        "Run_UnionTypeFunctionParameterWithString_ExecutesSuccessfully",
+        "Run_MultipleUnionTypeParameters_ExecutesSuccessfully",
+        "Run_UnionTypeFunctionReturnInt_ExecutesSuccessfully",
+        "Run_UnionTypeFunctionReturnString_ExecutesSuccessfully",
+        "Run_UnionTypeClassFieldAssignment_ExecutesSuccessfully",
+        "Run_UnionTypeClassFieldReassignment_ExecutesSuccessfully",
+        "Run_UnionTypeCompatibilityToMember_ExecutesSuccessfully",
+        "Run_MemberTypeToUnionTypeCompatibility_ExecutesSuccessfully"
+      ],
+      "coveredBy": [
+        "SYN-MOD-005-N1",
+        "SYN-MOD-005-N2"
+      ],
+      "reason": "联合类型窄化、成员访问与函数签名由 coveredBy 承接；独立预期已迁入 SYN-MOD-005-N2；IL GetType 缺陷记入 changes/Todo.md。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Types/EnumTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Types/EnumTests.cs",
+      "batch": "5-types-linq",
+      "methods": [
+        "BasicEnum_CompilesAndExecutesCorrectly",
+        "EnumWithExplicitValues_CompilesAndExecutesCorrectly",
+        "EnumWithMixedValues_CompilesAndExecutesCorrectly",
+        "EmptyEnum_CompilesAndExecutesCorrectly",
+        "SingleMemberEnum_CompilesAndExecutesCorrectly",
+        "EnumWithAccessModifiers_CompilesAndExecutesCorrectly",
+        "EnumInSwitchStatement_CompilesAndExecutesCorrectly",
+        "EnumComparison_CompilesAndExecutesCorrectly",
+        "EnumInFunctionParameters_CompilesAndExecutesCorrectly",
+        "EnumInReturnTypes_CompilesAndExecutesCorrectly",
+        "EnumToStringConversion_CompilesAndExecutesCorrectly",
+        "EnumRangeValidation_CompilesAndExecutesCorrectly",
+        "EnumWithComplexLogic_CompilesAndExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-OOP-007-N1",
+        "SYN-OOP-007-N3"
+      ],
+      "reason": "枚举负值/显式值/switch 转换由 coveredBy 承接；独立预期已迁入 SYN-OOP-007-N3；IL 枚举标签 switch 差异记入 changes/Todo.md。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Types/GenericCollectionTypesInterpreterTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Types/GenericCollectionTypesInterpreterTests.cs",
+      "batch": "5-types-linq",
+      "methods": [
+        "Run_BasicGenericList_ExecutesSuccessfully",
+        "Run_GenericListWithVariousTypes_ExecutesSuccessfully",
+        "Run_EmptyGenericList_ExecutesSuccessfully",
+        "Run_BasicGenericArray_ExecutesSuccessfully",
+        "Run_ArrayLengthMethod_ExecutesSuccessfully",
+        "Run_GenericArrayWithVariousTypes_ExecutesSuccessfully",
+        "Run_BasicGenericDictionary_ExecutesSuccessfully",
+        "Run_GenericDictionaryWithVariousTypes_ExecutesSuccessfully",
+        "Run_NestedGenericList_ExecutesSuccessfully",
+        "Run_DictionaryWithListValue_ExecutesSuccessfully",
+        "Run_ListWithArrayElement_ExecutesSuccessfully",
+        "Run_MixedTypeCollections_ExecutesSuccessfully",
+        "Run_NonTypedCollections_ExecutesSuccessfully",
+        "Run_GenericCollectionInFunctionParameter_ExecutesSuccessfully",
+        "Run_GenericCollectionInFunctionReturnType_ExecutesSuccessfully",
+        "Run_GenericCollectionInClassField_ExecutesSuccessfully",
+        "Run_GenericListWithCustomType_ExecutesSuccessfully",
+        "Run_GenericArrayWithCustomType_ExecutesSuccessfully",
+        "Run_GenericDictionaryWithCustomType_ExecutesSuccessfully",
+        "Run_NestedGenericWithCustomType_ExecutesSuccessfully",
+        "Run_FunctionWithCustomTypeGeneric_ExecutesSuccessfully"
+      ],
+      "coveredBy": [
+        "SYN-MOD-005-N1",
+        "SYN-MOD-005-N4",
+        "SYN-MOD-005-E1",
+        "SYN-MOD-005-E2"
+      ],
+      "reason": "泛型集合显式类型实参/嵌套泛型/类型模板由 coveredBy 承接；独立预期已迁入 SYN-MOD-005-N4。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Types/IntersectionTypesInterpreterTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Types/IntersectionTypesInterpreterTests.cs",
+      "batch": "5-types-linq",
+      "methods": [
+        "Run_GenericConstraintWithIntersectionType_ExecutesSuccessfully",
+        "Run_MultipleInterfaceIntersection_ExecutesSuccessfully",
+        "Run_InterfaceCombinationWithIntersection_ExecutesSuccessfully",
+        "Run_PartialInterfaceImplementation_ExecutesSuccessfully",
+        "Run_EmptyInterfaceIntersection_ExecutesSuccessfully",
+        "Run_NestedInterfaceIntersection_ExecutesSuccessfully",
+        "Run_UnionAndIntersectionCombined_ExecutesSuccessfully"
+      ],
+      "coveredBy": [
+        "SYN-MOD-005-N1",
+        "SYN-MOD-005-N3"
+      ],
+      "reason": "交叉类型派生接口/空接口/集合元素由 coveredBy 承接；独立预期已迁入 SYN-MOD-005-N3。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Types/UnionTypesInterpreterTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Types/UnionTypesInterpreterTests.cs",
+      "batch": "5-types-linq",
+      "methods": [
+        "Run_SimpleUnionTypeAssignment_ExecutesSuccessfully",
+        "Run_MultipleTypesUnionAssignment_ExecutesSuccessfully",
+        "Run_NullableUnionTypeNullAssignment_ExecutesSuccessfully",
+        "Run_NullableUnionTypeNonNullAssignment_ExecutesSuccessfully",
+        "Run_UnionTypeFunctionParameterWithInt_ExecutesSuccessfully",
+        "Run_UnionTypeFunctionParameterWithString_ExecutesSuccessfully",
+        "Run_MultipleUnionTypeParameters_ExecutesSuccessfully",
+        "Run_UnionTypeFunctionReturnInt_ExecutesSuccessfully",
+        "Run_UnionTypeFunctionReturnString_ExecutesSuccessfully",
+        "Run_UnionTypeClassFieldAssignment_ExecutesSuccessfully",
+        "Run_UnionTypeClassFieldReassignment_ExecutesSuccessfully",
+        "Run_UnionTypeCompatibilityToMember_ExecutesSuccessfully",
+        "Run_MemberTypeToUnionTypeCompatibility_ExecutesSuccessfully"
+      ],
+      "coveredBy": [
+        "SYN-MOD-005-N1",
+        "SYN-MOD-005-N2"
+      ],
+      "reason": "联合类型窄化、成员访问与函数签名由 coveredBy 承接；独立预期已迁入 SYN-MOD-005-N2；IL GetType 缺陷记入 changes/Todo.md。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Types/TypeConversionTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Types/TypeConversionTests.cs",
+      "batch": "5-types-linq",
+      "methods": [
+        "IntToStringConversion_CompilesAndExecutesCorrectly",
+        "StringToIntConversion_CompilesAndExecutesCorrectly",
+        "DoubleToIntConversion_CompilesAndExecutesCorrectly",
+        "IntToDoubleConversion_CompilesAndExecutesCorrectly",
+        "StringToDoubleConversion_CompilesAndExecutesCorrectly",
+        "DoubleToStringConversion_CompilesAndExecutesCorrectly",
+        "BoolToIntConversion_CompilesAndExecutesCorrectly",
+        "IntToBoolConversion_CompilesAndExecutesCorrectly",
+        "NullConversion_CompilesAndExecutesCorrectly",
+        "ArrayToListConversion_CompilesAndExecutesCorrectly",
+        "ListToArrayConversion_CompilesAndExecutesCorrectly",
+        "StringToCharConversion_CompilesAndExecutesCorrectly",
+        "CharToStringConversion_CompilesAndExecutesCorrectly",
+        "ComplexConversions_CompilesAndExecutesCorrectly",
+        "ConversionInFunctionCalls_CompilesAndExecutesCorrectly",
+        "ConversionWithCollections_CompilesAndExecutesCorrectly",
+        "ConversionErrorHandling_CompilesAndExecutesCorrectly",
+        "ImplicitConversions_CompilesAndExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-MOD-006-N1",
+        "SYN-MOD-006-N2",
+        "SYN-MOD-006-E1",
+        "SYN-MOD-006-D1"
+      ],
+      "reason": "显式与链式转换由 coveredBy 承接；独立预期已迁入 SYN-MOD-006-N2；VM double→int 舍入差异记入 SYN-MOD-006-D1 与 changes/Todo.md。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/Types/VMEnumTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/Types/VMEnumTests.cs",
+      "batch": "5-types-linq",
+      "methods": [
+        "SimpleEnumDefinition_ExecutesCorrectly",
+        "EnumWithExplicitValues_ExecutesCorrectly",
+        "EnumWithMixedValues_ExecutesCorrectly",
+        "EnumInComparison_ExecutesCorrectly",
+        "EnumInSwitchStatement_ExecutesCorrectly",
+        "EnumAsFunctionParameter_ExecutesCorrectly",
+        "EnumWithNegativeValues_ExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-OOP-007-N1",
+        "SYN-OOP-007-N3"
+      ],
+      "reason": "枚举负值/显式值/switch 转换由 coveredBy 承接；独立预期已迁入 SYN-OOP-007-N3；IL 枚举标签 switch 差异记入 changes/Todo.md。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/Types/VMIntersectionTypeTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/Types/VMIntersectionTypeTests.cs",
+      "batch": "5-types-linq",
+      "methods": [
+        "IntersectionType_InterfaceCombination_ExecutesCorrectly",
+        "IntersectionType_MultipleInterfaces_ExecutesCorrectly",
+        "IntersectionType_WithGenericConstraint_ExecutesCorrectly",
+        "IntersectionType_MethodOverlap_ExecutesCorrectly",
+        "IntersectionType_WithInheritance_ExecutesCorrectly",
+        "IntersectionType_ComplexHierarchy_ExecutesCorrectly",
+        "IntersectionType_WithList_ExecutesCorrectly",
+        "IntersectionType_PolymorphicBehavior_ExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-MOD-005-N1",
+        "SYN-MOD-005-N3"
+      ],
+      "reason": "交叉类型派生接口/空接口/集合元素由 coveredBy 承接；独立预期已迁入 SYN-MOD-005-N3。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/Types/VMUnionTypeTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/Types/VMUnionTypeTests.cs",
+      "batch": "5-types-linq",
+      "methods": [
+        "UnionType_IntOrString_ExecutesCorrectly",
+        "UnionType_MultipleTypes_ExecutesCorrectly",
+        "UnionType_WithNull_ExecutesCorrectly",
+        "UnionType_InList_ExecutesCorrectly",
+        "UnionType_ReturnType_ExecutesCorrectly",
+        "UnionType_WithArray_ExecutesCorrectly",
+        "UnionType_TypeGuard_ExecutesCorrectly",
+        "UnionType_NestedUnion_ExecutesCorrectly",
+        "UnionType_WithDictionary_ExecutesCorrectly",
+        "UnionType_InFunction_ExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-MOD-005-N1",
+        "SYN-MOD-005-N2"
+      ],
+      "reason": "联合类型窄化、成员访问与函数签名由 coveredBy 承接；独立预期已迁入 SYN-MOD-005-N2；IL GetType 缺陷记入 changes/Todo.md。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/Types/VMTypeConversionTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/Types/VMTypeConversionTests.cs",
+      "batch": "5-types-linq",
+      "methods": [
+        "TypeConversion_IntToDouble_ExecutesCorrectly",
+        "TypeConversion_DoubleToInt_ExecutesCorrectly",
+        "TypeConversion_IntToString_ExecutesCorrectly",
+        "TypeConversion_StringToInt_ExecutesCorrectly",
+        "TypeConversion_StringToDouble_ExecutesCorrectly",
+        "TypeConversion_BoolToString_ExecutesCorrectly",
+        "TypeConversion_StringToBool_ExecutesCorrectly",
+        "TypeConversion_ImplicitConversion_ExecutesCorrectly",
+        "TypeConversion_ClassCast_ExecutesCorrectly",
+        "TypeConversion_DictionaryToClass_SetsFieldsWithoutCallingConstructor",
+        "TypeConversion_DictionaryToClass_ValidatesFieldAssignments",
+        "TypeConversion_WrappedDictionaryToClass_UnwrapsFieldValues",
+        "TypeConversion_ArrayToList_ExecutesCorrectly",
+        "TypeConversion_ListToArray_ExecutesCorrectly",
+        "TypeConversion_NumberToChar_ExecutesCorrectly",
+        "TypeConversion_CharToNumber_ExecutesCorrectly",
+        "TypeConversion_NullableConversion_ExecutesCorrectly",
+        "TypeConversion_StringInterpolation_ExecutesCorrectly",
+        "TypeConversion_ComplexExpression_ExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-MOD-006-N1",
+        "SYN-MOD-006-N2",
+        "SYN-MOD-006-E1",
+        "SYN-MOD-006-D1"
+      ],
+      "reason": "显式与链式转换由 coveredBy 承接；独立预期已迁入 SYN-MOD-006-N2；VM double→int 舍入差异记入 SYN-MOD-006-D1 与 changes/Todo.md。"
+    }
+  ]
+}

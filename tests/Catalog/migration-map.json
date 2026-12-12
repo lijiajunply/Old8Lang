@@ -12625,7 +12625,7 @@
    "disposition": "Move",
    "targetProject": "Backends",
    "targetPaths": [
-    "tests/Old8Lang.Tests.Backends/Interpreter/Basic/PreprocessorInterpreterTests.cs"
+    "tests/Old8Lang.Tests.Backends/Interpreter/Integration/PreprocessorInterpreterTests.cs"
    ],
    "observations": [
     {
@@ -19147,7 +19147,7 @@
    "disposition": "Move",
    "targetProject": "Backends",
    "targetPaths": [
-    "tests/Old8Lang.Tests.Backends/Interpreter/EdgeCases/CircularReferenceTests.cs"
+    "tests/Old8Lang.Tests.Backends/Interpreter/Expressions/CircularReferenceTests.cs"
    ],
    "observations": [
     {
@@ -20742,7 +20742,7 @@
    "disposition": "Move",
    "targetProject": "Backends",
    "targetPaths": [
-    "tests/Old8Lang.Tests.Backends/Interpreter/EdgeCases/InterpreterDefectsRegressionTests.cs"
+    "tests/Old8Lang.Tests.Backends/Interpreter/Integration/InterpreterDefectsRegressionTests.cs"
    ],
    "observations": [
     {
@@ -20936,7 +20936,7 @@
    "disposition": "Move",
    "targetProject": "Backends",
    "targetPaths": [
-    "tests/Old8Lang.Tests.Backends/Interpreter/EdgeCases/ParserErrorTests.cs"
+    "tests/Old8Lang.Tests.Backends/Interpreter/Diagnostics/ParserErrorTests.cs"
    ],
    "observations": [
     {
@@ -21155,7 +21155,7 @@
    "disposition": "Move",
    "targetProject": "Backends",
    "targetPaths": [
-    "tests/Old8Lang.Tests.Backends/Interpreter/EdgeCases/RuntimeTypeErrorTests.cs"
+    "tests/Old8Lang.Tests.Backends/Interpreter/Diagnostics/RuntimeTypeErrorTests.cs"
    ],
    "observations": [
     {
@@ -21670,7 +21670,7 @@
    "disposition": "Move",
    "targetProject": "Backends",
    "targetPaths": [
-    "tests/Old8Lang.Tests.Backends/Interpreter/EdgeCases/TypeErrorsTests.cs"
+    "tests/Old8Lang.Tests.Backends/Interpreter/Diagnostics/TypeErrorsTests.cs"
    ],
    "observations": [
     {
@@ -22266,7 +22266,7 @@
    "disposition": "Move",
    "targetProject": "Backends",
    "targetPaths": [
-    "tests/Old8Lang.Tests.Backends/Interpreter/EdgeCases/UnexpectedInputsTests.cs"
+    "tests/Old8Lang.Tests.Backends/Interpreter/Diagnostics/UnexpectedInputsTests.cs"
    ],
    "observations": [
     {
@@ -119524,7 +119524,7 @@
    "disposition": "Move",
    "targetProject": "Backends",
    "targetPaths": [
-    "tests/Old8Lang.Tests.Backends/VirtualMachine/Basic/VMGlobalSlotTests.cs"
+    "tests/Old8Lang.Tests.Backends/VirtualMachine/Execution/VMGlobalSlotTests.cs"
    ],
    "observations": [
     {
@@ -119739,7 +119739,7 @@
    "disposition": "Move",
    "targetProject": "Backends",
    "targetPaths": [
-    "tests/Old8Lang.Tests.Backends/VirtualMachine/Basic/VMValueRepresentationTests.cs"
+    "tests/Old8Lang.Tests.Backends/VirtualMachine/Execution/VMValueRepresentationTests.cs"
    ],
    "observations": [
     {
@@ -162124,7 +162124,7 @@
    "disposition": "Move",
    "targetProject": "Backends",
    "targetPaths": [
-    "tests/Old8Lang.Tests.Backends/Compiler/Basic/ErrorHandlingTests.cs"
+    "tests/Old8Lang.Tests.Backends/Compiler/Error/Compilation/ErrorHandlingTests.cs"
    ],
    "observations": [
     {
@@ -163017,7 +163017,7 @@
    "disposition": "Move",
    "targetProject": "Backends",
    "targetPaths": [
-    "tests/Old8Lang.Tests.Backends/Compiler/Basic/PreprocessorCompilerTests.cs"
+    "tests/Old8Lang.Tests.Backends/Compiler/Integration/PreprocessorCompilerTests.cs"
    ],
    "observations": [
     {

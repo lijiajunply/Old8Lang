@@ -122,7 +122,8 @@ dotnet run --project Old8Lang.App -- -vm <file.old8>   # VM
 - 项目清单：`tests/Catalog/test-projects.json`
 - 布局约束：`tests/Catalog/file-layout.json`（由 `check_layout.py` 校验）
 - 迁移映射：`tests/Catalog/migration-map.json`（742 个旧文件、7,686 个方法及去向；
-  `check_layout.py` 同时校验每个目标路径存在、项目归属一致且无占位符）
+  `check_layout.py` 同时校验每个目标路径存在、项目归属一致且无占位符，整文件去重删除以
+  `dedup-map.json` 的 `deletedTarget` 登记为准）
 - 场景清单：`tests/Catalog/scenario-catalog.json`。新增/修改 Conformance 用例后先运行
   `ScenarioInventoryTests` 刷新 `TestResults/conformance-inventory.json`，再运行
   `python3 tests/Tools/update_scenario_catalog.py` 重生成；契约报告会拒绝未登记用例。

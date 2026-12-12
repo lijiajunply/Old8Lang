@@ -1541,7 +1541,8 @@
    "docConflicts": [],
    "mappedCases": [
     "SYN-OOP-007-E1",
-    "SYN-OOP-007-N1"
+    "SYN-OOP-007-N1",
+    "SYN-OOP-007-N3"
    ],
    "status": "Mapped"
   },
@@ -1714,7 +1715,11 @@
     "Old8Lang.ebnf 缺少 LINQ 查询产生式（仅 KEYWORDS 中保留了子句关键字）"
    ],
    "mappedCases": [
-    "SYN-PAT-005-N1"
+    "SYN-PAT-005-E1",
+    "SYN-PAT-005-E2",
+    "SYN-PAT-005-N1",
+    "SYN-PAT-005-N3",
+    "SYN-PAT-005-N4"
    ],
    "status": "Mapped"
   },
@@ -2159,7 +2164,10 @@
    ],
    "mappedCases": [
     "SYN-MOD-005-E1",
-    "SYN-MOD-005-N1"
+    "SYN-MOD-005-N1",
+    "SYN-MOD-005-N2",
+    "SYN-MOD-005-N3",
+    "SYN-MOD-005-N4"
    ],
    "status": "Mapped"
   },
@@ -2192,8 +2200,10 @@
    ],
    "docConflicts": [],
    "mappedCases": [
+    "SYN-MOD-006-D1",
     "SYN-MOD-006-E1",
-    "SYN-MOD-006-N1"
+    "SYN-MOD-006-N1",
+    "SYN-MOD-006-N2"
    ],
    "status": "Mapped"
   }

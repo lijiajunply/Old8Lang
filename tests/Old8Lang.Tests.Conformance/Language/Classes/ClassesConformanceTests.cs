@@ -345,6 +345,61 @@ public class ClassesConformanceTests
         },
         new ConformanceCase
         {
+            CaseId = "SYN-OOP-007-N3",
+            FeatureIds = ["SYN-OOP-007"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-OOP-007:normal", "SYN-OOP-007:auto_and_explicit_values"],
+            SourceCode = """
+                enum Neg {
+                    Cold <- -10,
+                    Cool <- 0
+                }
+                enum Empty {
+                }
+                public enum Pub {
+                    V1,
+                    V2
+                }
+                func pick(flag:bool) -> Neg {
+                    if flag {
+                        return Neg.Cold
+                    }
+                    return Neg.Cool
+                }
+                e <- pick(true)
+                s <- ""
+                switch e as int {
+                    case Neg.Cold as int {
+                        s <- "cold"
+                    }
+                    case 0 {
+                        s <- "cool"
+                    }
+                    default {
+                        s <- "other"
+                    }
+                }
+                p <- pick(false) as int
+                PrintLine($"{Neg.Cold},{Neg.Cool},{s},{p},{Pub.V1},{Pub.V2}")
+                enum SingleValue {
+                    OnlyOne
+                }
+                enum LargeRange {
+                    Start <- 1000,
+                    Middle <- 5000,
+                    End <- 10000
+                }
+                only <- SingleValue.OnlyOne as int
+                lr1 <- LargeRange.Start as int
+                lr2 <- LargeRange.Middle as int
+                lr3 <- LargeRange.End as int
+                inRange <- LargeRange.Start <= LargeRange.End
+                PrintLine($"{only}|{lr1},{lr2},{lr3}|{inRange}")
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "-10,0,cold,0,0,1\n0|1000,5000,10000|true\n")
+        },
+        new ConformanceCase
+        {
             CaseId = "SYN-OOP-001-N2",
             FeatureIds = ["SYN-OOP-001"],
             ScenarioKind = ScenarioKind.SideEffect,
@@ -497,6 +552,28 @@ public class ClassesConformanceTests
                 PrintLine((a - b).ToStr() + "," + (a * b).ToStr() + "," + (a < b).ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "false\n1,2,true\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-OOP-007-N2",
+            FeatureIds = ["SYN-OOP-007"],
+            ScenarioIds = ["SYN-OOP-007:normal", "SYN-OOP-007:auto_and_explicit_values"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                enum Color {
+                    Red <- 0,
+                    Green <- 1,
+                    Blue,
+                    Purple
+                }
+                r <- match Color.Green {
+                    case 0 -> "red"
+                    case 1 -> "green"
+                    case _ -> "other"
+                }
+                PrintLine(Color.Red.ToStr() + "," + Color.Green.ToStr() + "," + Color.Blue.ToStr() + "," + Color.Purple.ToStr() + "," + (Color.Green + 0).ToStr() + "," + r)
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "0,1,2,3,1,green\n")
         },
     ];
 

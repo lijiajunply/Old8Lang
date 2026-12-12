@@ -417,6 +417,180 @@ public class PatternQueryConformanceTests
                 errorCode: "INVALID_OPERATION_ERROR",
                 messageContains: ["单次来源"])
         },
+        new ConformanceCase
+        {
+            CaseId = "SYN-PAT-001-N3",
+            FeatureIds = ["SYN-PAT-001"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-PAT-001:normal"],
+            SourceCode = """
+                enum Color { Red <- 0, Green <- 1, Blue <- 2 }
+                m1 <- match Color.Red {
+                    case 0 -> "red"
+                    case 1 -> "green"
+                    case _ -> "unknown"
+                }
+                m2 <- match 3.14 {
+                    case 3.14 -> "pi"
+                    case _ -> "not pi"
+                }
+                m3 <- match 'a' {
+                    case 'a' -> "alpha"
+                    case _ -> "unknown"
+                }
+                func pick(v) -> string {
+                    return match v {
+                        case "hi" -> "greeting"
+                        case 'a' -> "char a"
+                        case _ -> "other"
+                    }
+                }
+                m4 <- pick("hi")
+                m5 <- match 5 {
+                    case 1 -> match 1 {
+                        case 0 -> "inner_zero"
+                        case _ -> "inner_other"
+                    }
+                    case 2 -> "two"
+                    case _ -> "outer_other"
+                }
+                PrintLine(m1 + "|" + m2 + "|" + m3 + "|" + m4 + "|" + m5)
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "red|pi|alpha|greeting|outer_other\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-PAT-003-N2",
+            FeatureIds = ["SYN-PAT-003"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-PAT-003:normal"],
+            SourceCode = """
+                func square(x: int) -> int {
+                    return x * x
+                }
+                c1 <- [c for c in "hello"]
+                c2 <- [c.ToUpper() for c in "hi"]
+                c3 <- [square(x) for x in [1~3]]
+                c4 <- [x % 2 == 0 ? x : -x for x in [1~4]]
+                c5 <- [x for x in [1~10] if x > 100]
+                c6 <- [(x, y) for x in [1~2] for y in [1~2]]
+                c7 <- [x for x in [5]]
+                PrintLine(c1.Length.ToStr() + "," + c1[0].ToStr() + "|" + c2.Length.ToStr() + "," + c2[0].ToStr() + "," + c2[1].ToStr() + "|" + c3[2].ToStr() + "|" + c4[0].ToStr() + "," + c4[1].ToStr() + "|" + c5.Length.ToStr() + "|" + c6.Length.ToStr() + "," + c6[3][0].ToStr() + "," + c6[3][1].ToStr() + "|" + c7[0].ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "5,h|2,H,I|9|-1,2|0|4,2,2|5\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-PAT-005-N3",
+            FeatureIds = ["SYN-PAT-005"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds =
+            [
+                "SYN-PAT-005:normal", "SYN-PAT-005:where_orderby_select",
+                "SYN-PAT-005:group_by_and_into", "SYN-PAT-005:join_and_group_join", "SYN-PAT-005:let_binding"
+            ],
+            SourceCode = """
+                nums <- {5, 2, 8, 1, 9, 3, 7, 4, 6}
+                desc <- from x in nums where x > 4 orderby x descending select x
+                multi <- from x in nums let parity <- x % 2 where x > 1 orderby parity ascending, x descending select x + parity
+                cont <- from x in {1,2,3} select x * 2 into doubled where doubled > 4 select doubled + 1
+                outerY <- 999
+                contShadow <- from x in {1,2,3} select x + 10 into outerY select outerY * 2
+                outerAfter <- outerY
+                groupProj <- from x in {1,2,3,4} group x * 10 by x % 2
+                gpCount <- groupProj.Count()
+                gpOdd <- groupProj[0]["Values"]
+                pipeline <- from n in {1,2,3,4,5,6,7,8,9} where n > 2 group n by n % 3 into g where g["Values"].Count() >= 2 orderby g["Key"] ascending select g["Key"]
+                multiJoin <- from x in {1,2} join y in {1,1,2} on x == y join z in {1,2} on y == z where z > 0 select y
+                outerLet <- 99
+                shadowLet <- from x in {1,2,3} let outerLet <- x * 2 select outerLet
+                outerLetAfter <- outerLet
+                PrintLine($"{desc.Count()}|{multi.Count()}|{cont.Count()},{cont[0]}|{contShadow.Count()},{outerAfter}|{gpCount},{gpOdd.Count()}|{pipeline.Count()},{pipeline[0]}|{multiJoin.Count()}|{shadowLet.Count()},{outerLetAfter}")
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "5|8|1,7|3,999|2,2|3,0|3|3,99\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-PAT-005-N4",
+            FeatureIds = ["SYN-PAT-005"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-PAT-005:normal", "SYN-PAT-005:empty_source", "SYN-PAT-005:where_orderby_select"],
+            SourceCode = """
+                single <- from x in {42} select x * 2
+                none <- from x in {1,2,3} where false select x
+                allQ <- from x in {1,2,3} where true select x
+                dups <- from x in {1,2,2,3,3,3,4} where x > 2 select x
+                neg <- from x in {-5,-3,-1,2,4} where x < 0 select x * -1
+                zero <- from x in {-2,-1,0,1,2} where x >= 0 select x
+                many <- from x in [1~1000] where x % 100 == 0 select x
+                constQ <- from x in {1,2,3} select 42
+                letChain <- from x in {1,2,3} let a <- x * 2 let b <- a * 2 let c <- b * 2 let d <- c * 2 select d
+                multiWhere <- from x in [1~10] where x > 3 where x < 8 select x
+                x <- 999
+                shadowQ <- from x in {1,2,3} select x
+                checkX <- x
+                stable <- from x in {3,1,5,2} orderby x % 2 select x
+                PrintLine($"{single[0]}|{none.Count()},{allQ.Count()}|{dups.Count()},{dups[0]},{dups[3]}|{neg[0]},{neg[2]}|{zero[0]},{zero[2]}|{many.Count()},{many[0]},{many[9]}|{constQ[0]},{constQ[2]}|{letChain[0]},{letChain[2]}|{multiWhere.Count()},{multiWhere[0]},{multiWhere[3]}|{shadowQ.Count()},{checkX}|{stable[0]},{stable[1]},{stable[2]},{stable[3]}")
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "84|0,3|4,3,4|5,1|0,2|10,100,1000|42,42|16,48|4,4,7|3,999|2,3,1,5\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-PAT-005-E1",
+            FeatureIds = ["SYN-PAT-005"],
+            ScenarioKind = ScenarioKind.Error,
+            ScenarioIds = ["SYN-PAT-005:normal"],
+            SourceCode = """
+                n <- 42
+                r <- from x in n select x
+                PrintLine(r.Count())
+                """,
+            CommonExpectation = ModeExpectation.ExpectError(
+                stage: ExecutionStage.Execute,
+                errorCode: "INVALID_OPERATION_ERROR",
+                messageContains: ["IEnumerable"]),
+            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
+            {
+                // IL 在运行期判定 LINQ 数据源，错误文本与解释器不同。
+                [ExecutionMode.Il] = ModeExpectation.ExpectError(
+                    stage: ExecutionStage.Execute,
+                    errorCode: "INVALID_OPERATION_ERROR",
+                    messageContains: ["可枚举集合"],
+                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制"),
+                // VM 以字节码迭代错误报告不可枚举数据源。
+                [ExecutionMode.Vm] = ModeExpectation.ExpectError(
+                    stage: ExecutionStage.Execute,
+                    errorCode: "TYPE_ERROR",
+                    messageContains: ["不可迭代"],
+                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
+            }
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-PAT-005-E2",
+            FeatureIds = ["SYN-PAT-005"],
+            ScenarioKind = ScenarioKind.Error,
+            ScenarioIds = ["SYN-PAT-005:normal"],
+            SourceCode = """
+                nums <- {1, 2, 3}
+                r <- from x in nums where undefinedVar > 5 select x
+                PrintLine(r.Count())
+                """,
+            CommonExpectation = ModeExpectation.ExpectError(
+                stage: ExecutionStage.Execute,
+                errorCode: "NAME_ERROR",
+                messageContains: ["undefinedVar"]),
+            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
+            {
+                // IL 在编译期做名称解析。
+                [ExecutionMode.Il] = ModeExpectation.ExpectError(
+                    stage: ExecutionStage.Compile,
+                    exceptionTypeName: "CompilerException",
+                    messageContains: ["未声明"],
+                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
+            }
+        },
     ];
 
     public static IEnumerable<object[]> CaseData() => ConformanceHarness.CaseRows(Cases);

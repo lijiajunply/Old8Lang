@@ -22,6 +22,7 @@ if hasattr(sys.stdout, "reconfigure"):
 REPO = Path(__file__).resolve().parents[2]
 MAP_PATH = REPO / "tests" / "Catalog" / "migration-map.json"
 ALLOW_PATH = REPO / "tests" / "Catalog" / "assertion-changes.json"
+DEDUP_PATH = REPO / "tests" / "Catalog" / "dedup-map.json"
 DECL_RE = re.compile(
     r"(?:public|private|internal|protected)\s+(?:static\s+|async\s+|override\s+|virtual\s+|sealed\s+)*"
     r"[\w<>\[\],.?]+\s+(\w+)\s*\("
@@ -126,6 +127,7 @@ def main() -> int:
     hash_mismatches: list[str] = []
     missing_sources: list[str] = []
     assertion_losses: list[dict] = []
+    approved_token_losses: list[dict] = []
     assertion_additions: list[dict] = []
     assertion_changes: list[dict] = []
     unreviewed_assertion_changes: list[dict] = []
@@ -135,6 +137,34 @@ def main() -> int:
         allow_entries = json.loads(ALLOW_PATH.read_text(encoding="utf-8")).get("entries", [])
     allow_map = {(item.get("oldPath"), item.get("method")): item for item in allow_entries}
     seen_allow: set[tuple[str, str]] = set()
+
+    dedup_entries: list[dict] = []
+    if DEDUP_PATH.exists():
+        dedup_entries = json.loads(DEDUP_PATH.read_text(encoding="utf-8")).get("entries", [])
+    dedup_by_path = {item.get("oldPath"): item for item in dedup_entries}
+    map_methods = {
+        entry["oldPath"]: [m.get("name", "") for m in entry.get("testMethods") or [] if m.get("name")]
+        for entry in entries
+    }
+    unknown_dedup: list[str] = []
+    dedup_method_mismatches: list[dict] = []
+    for old_path, item in dedup_by_path.items():
+        if old_path not in map_methods:
+            unknown_dedup.append(old_path)
+            continue
+        registered = set(item.get("methods") or [])
+        actual = set(map_methods[old_path])
+        if registered != actual:
+            dedup_method_mismatches.append(
+                {
+                    "oldPath": old_path,
+                    "missing": sorted(actual - registered),
+                    "extra": sorted(registered - actual),
+                }
+            )
+    stale_dedup: list[str] = []
+    deduped_files: list[str] = []
+    deduped_method_total = 0
 
     for entry in entries:
         old_path = entry["oldPath"]
@@ -148,6 +178,14 @@ def main() -> int:
             hash_mismatches.append(old_path)
 
         targets = entry.get("targetPaths") or []
+        dedup_item = dedup_by_path.get(old_path)
+        if dedup_item is not None:
+            absent = [target for target in targets if not (REPO / target).exists()]
+            if targets and len(absent) == len(targets):
+                deduped_files.append(old_path)
+                deduped_method_total += len(dedup_item.get("methods") or [])
+                continue
+            stale_dedup.append(old_path)
         if not targets:
             missing_targets.append(f"{old_path}: 无目标")
             continue
@@ -213,9 +251,20 @@ def main() -> int:
                 if new > old_counts.get(token, 0)
             }
             if missing:
-                assertion_losses.append(
-                    {"oldPath": old_path, "method": name, "missing": missing}
-                )
+                key = (old_path, name)
+                if key in allow_map and allow_map[key].get("acceptTokenLoss"):
+                    approved_token_losses.append(
+                        {
+                            "oldPath": old_path,
+                            "method": name,
+                            "missing": missing,
+                            "reason": allow_map[key].get("reason", ""),
+                        }
+                    )
+                else:
+                    assertion_losses.append(
+                        {"oldPath": old_path, "method": name, "missing": missing}
+                    )
             if added:
                 assertion_additions.append(
                     {"oldPath": old_path, "method": name, "added": added}
@@ -269,15 +318,24 @@ def main() -> int:
             or assertion_losses
             or unreviewed_assertion_changes
             or stale_assertion_approvals
+            or unknown_dedup
+            or dedup_method_mismatches
+            or stale_dedup
         ),
         "entries": len(entries),
         "identicalFiles": len(identical),
         "changedFiles": len(changed),
+        "dedupedFiles": sorted(deduped_files),
+        "dedupedMethods": deduped_method_total,
+        "staleDedupEntries": stale_dedup,
+        "unknownDedupPaths": unknown_dedup,
+        "dedupMethodMismatches": dedup_method_mismatches,
         "missingSources": missing_sources,
         "missingTargets": missing_targets,
         "missingMethods": missing_methods,
         "relocatedMethods": relocated_methods,
         "assertionLosses": assertion_losses,
+        "approvedTokenLosses": approved_token_losses,
         "assertionAdditions": assertion_additions,
         "assertionChanges": assertion_changes,
         "unreviewedAssertionChanges": unreviewed_assertion_changes,

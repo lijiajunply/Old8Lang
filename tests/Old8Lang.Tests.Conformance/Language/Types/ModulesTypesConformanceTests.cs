@@ -411,6 +411,334 @@ public class ModulesTypesConformanceTests
                     differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
             }
         },
+        new ConformanceCase
+        {
+            CaseId = "SYN-MOD-005-N2",
+            FeatureIds = ["SYN-MOD-005"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-MOD-005:normal", "SYN-MOD-005:union_and_intersection_null_contract"],
+            SourceCode = """
+                func process(x:int|string) -> string { return "V:" + x.ToStr() }
+                func combine(a:int|string, b:bool|double) -> string { return a.ToStr() + "-" + b.ToStr() }
+                func getValue(flag:bool) -> int|string {
+                    if flag { return 456 } else { return "text" }
+                }
+                class Container {
+                    public data: int|string|bool
+                    func init(v:int|string|bool) { this.data <- v }
+                    func setData(v:int|string|bool) -> void { this.data <- v }
+                    func getData() -> int|string|bool { return this.data }
+                }
+                a:int <- 1
+                b:string <- "s"
+                u1:int|string <- a
+                u2:int|string <- b
+                n:int?|string? <- null
+                nu:int?|string? <- 789
+                nu2:int?|string? <- "world"
+                u3:int|string <- 123
+                back:int <- u3
+                c1 <- Container(123)
+                c2 <- Container("hello")
+                c3 <- Container(true)
+                c1.setData("updated")
+                r1 <- process(123)
+                r2 <- process("hello")
+                r3 <- combine(123, true)
+                r4 <- combine("hello", 3.14)
+                r5 <- getValue(true)
+                r6 <- getValue(false)
+                PrintLine($"{u1},{u2},{n},{nu},{nu2},{back}|{r1},{r2},{r3},{r4},{r5},{r6}|{c1.data},{c2.getData()},{c3.data}")
+                func processArray(arr:array<int | string>) -> int {
+                    count <- 0
+                    for item in arr {
+                        count <- count + 1
+                    }
+                    return count
+                }
+                func processValue(value:int | string) -> string {
+                    if value is int {
+                        doubled <- value * 2
+                        return "Doubled: " + doubled.ToStr()
+                    } else {
+                        return "Uppercase: " + value.ToUpper()
+                    }
+                }
+                arr <- [1, "two", 3, "four"]
+                arrCount <- processArray(arr)
+                g1 <- processValue(21)
+                g2 <- processValue("hello")
+                d:dict<string, int|string> <- {"a": 1, "b": "two"}
+                dv <- d["b"]
+                mixed:list<int|string> <- {1, "two", 3}
+                mv <- mixed[1]
+                PrintLine($"{arrCount}|{g1},{g2}|{dv}|{mv}")
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "1,s,null,789,world,123|V:123,V:hello,123-true,hello-3.14,456,text|updated,hello,true\n4|Doubled: 42,Uppercase: HELLO|two|two\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-MOD-005-N3",
+            FeatureIds = ["SYN-MOD-005"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-MOD-005:normal", "SYN-MOD-005:union_and_intersection_null_contract"],
+            SourceCode = """
+                interface IBase {
+                    func baseMethod() -> string
+                }
+                interface IDerived1 extends IBase {
+                    func derived1Method() -> string
+                }
+                interface IDerived2 extends IBase {
+                    func derived2Method() -> string
+                }
+                class ComplexImpl implements IDerived1, IDerived2 {
+                    func baseMethod() -> string {
+                        return "Base"
+                    }
+                    func derived1Method() -> string {
+                        return "Derived1"
+                    }
+                    func derived2Method() -> string {
+                        return "Derived2"
+                    }
+                }
+                interface IDrawable {
+                    func draw() -> string
+                }
+                interface IResizable {
+                    func resize(width:int, height:int) -> string
+                }
+                interface IRotatable {
+                    func rotate(angle:int) -> string
+                }
+                class Shape implements IDrawable, IResizable, IRotatable {
+                    public name:string
+                    func init(n:string) {
+                        name <- n
+                    }
+                    func draw() -> string {
+                        return "Drawing " + name
+                    }
+                    func resize(width:int, height:int) -> string {
+                        return name + " resized to " + width.ToStr() + "x" + height.ToStr()
+                    }
+                    func rotate(angle:int) -> string {
+                        return name + " rotated by " + angle.ToStr() + " degrees"
+                    }
+                }
+                interface IA {
+                    func methodA() -> string
+                }
+                class PartialImpl implements IA {
+                    func methodA() -> string {
+                        return "Method A"
+                    }
+                }
+                interface IProcessor {
+                    func process() -> string
+                }
+                class StringProcessor implements IProcessor {
+                    public data:string
+                    func init(d:string) {
+                        data <- d
+                    }
+                    func process() -> string {
+                        return "Processed: " + data
+                    }
+                }
+                class IntProcessor implements IProcessor {
+                    public data:int
+                    func init(d:int) {
+                        data <- d
+                    }
+                    func process() -> string {
+                        return "Processed: " + data.ToStr()
+                    }
+                }
+                baseObj <- ComplexImpl()
+                b <- baseObj.baseMethod()
+                d1 <- baseObj.derived1Method()
+                d2 <- baseObj.derived2Method()
+                shape <- Shape("Rectangle")
+                sd <- shape.draw()
+                sr <- shape.resize(100, 200)
+                srt <- shape.rotate(45)
+                pi <- PartialImpl()
+                pa <- pi.methodA()
+                processor1: StringProcessor | IntProcessor <- StringProcessor("Hello")
+                pr1 <- processor1.process()
+                processor2: StringProcessor | IntProcessor <- IntProcessor(42)
+                pr2 <- processor2.process()
+                PrintLine($"{b},{d1},{d2}|{sd}|{sr}|{srt}|{pa}|{pr1},{pr2}")
+                interface IEmpty1 {
+                }
+                interface IEmpty2 {
+                }
+                class EmptyImpl implements IEmpty1, IEmpty2 {
+                    public value: int
+                    func init(v: int) {
+                        value <- v
+                    }
+                    func getValue() -> int {
+                        return value
+                    }
+                }
+                emptyImpl <- EmptyImpl(42)
+                emptyValue <- emptyImpl.getValue()
+                emptyList:list<IEmpty1> <- {emptyImpl}
+                PrintLine($"{emptyValue},{emptyList.Count()}")
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "Base,Derived1,Derived2|Drawing Rectangle|Rectangle resized to 100x200|Rectangle rotated by 45 degrees|Method A|Processed: Hello,Processed: 42\n42,1\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-MOD-005-N4",
+            FeatureIds = ["SYN-MOD-005"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-MOD-005:normal", "SYN-MOD-005:generic_collection_element_check"],
+            SourceCode = """
+                class Person {
+                    public name:string
+                    public age:int
+                }
+                class Wrapper<T> {
+                    public value:T
+                    func init(v:T) {
+                        this.value <- v
+                    }
+                    func unwrap() -> T {
+                        return this.value
+                    }
+                }
+                class Box<T> {
+                    public value:T
+                    func init(v:T) {
+                        this.value <- v
+                    }
+                    func get() -> T {
+                        return this.value
+                    }
+                }
+                class Pair<A, B> {
+                    public first:A
+                    public second:B
+                    func init(a:A, b:B) {
+                        this.first <- a
+                        this.second <- b
+                    }
+                }
+                class Holder {
+                    private items:list<int>
+                    func setItems(v:list<int>) -> void {
+                        this.items <- v
+                    }
+                    func count() -> int {
+                        return this.items.Count()
+                    }
+                }
+                func process(items:list<int>) -> int {
+                    return items.Count()
+                }
+                func getNumbers() -> list<int> {
+                    return {1, 2, 3}
+                }
+                items:list<int> <- {1, 2, 3, 4, 5}
+                arr:array<int> <- [10, 20, 30]
+                ages:dict<string, int> <- {"Alice": 30, "Bob": 25}
+                matrix:list<list<int>> <- {{1,2},{3,4},{5,6}}
+                groups:dict<string, list<int>> <- {"even": {2,4,6}, "odd": {1,3,5}}
+                alice <- Person()
+                alice.name <- "Alice"
+                alice.age <- 30
+                bob <- Person()
+                bob.name <- "Bob"
+                bob.age <- 25
+                people:list<Person> <- {alice, bob}
+                inner <- Box<int>(77)
+                outer <- Box<Box<int>>(inner)
+                pair <- Pair<Box<int>, Box<string>>(Box<int>(10), Box<string>("ten"))
+                h <- Holder()
+                h.setItems({7,8,9})
+                aliceAge <- ages["Alice"]
+                evenFirst <- groups["even"][0]
+                oddSecond <- groups["odd"][1]
+                deep <- outer.get().get()
+                pf <- pair.first.get()
+                ps <- pair.second.get()
+                cnt <- process({4,5})
+                gn <- getNumbers().Count()
+                hc <- h.count()
+                pname <- people[0].name
+                m00 <- matrix[0][0]
+                m10 <- matrix[1][0]
+                PrintLine($"{items[0]},{items.Count()}|{arr[0]},{arr.Length}|{aliceAge}|{m00},{m10}|{evenFirst},{oddSecond}|{people.Count()},{pname}|{deep},{pf},{ps}|{cnt},{gn},{hc}")
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "1,5|10,3|30|1,3|2,3|2,Alice|77,10,ten|2,3,3\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-MOD-006-N2",
+            FeatureIds = ["SYN-MOD-006"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-MOD-006:normal", "SYN-MOD-006:primitive_conversions"],
+            SourceCode = """
+                a <- 123
+                b <- a as double
+                c <- b as string
+                d <- "42" as int
+                e <- true as string
+                bt <- true as int
+                bf <- false as int
+                z0 <- 0 as bool
+                z5 <- 5 as bool
+                sd <- "3.5" as double
+                ds <- 2.5 as string
+                ns <- null as string
+                ca <- "A" as char
+                cs <- 'Z' as string
+                arr <- [1,2,3]
+                asList <- arr as list
+                lst <- {4,5}
+                asArr <- lst as array
+                chain <- ((123 as string) as double) as int
+                func convStr(s:string) -> int {
+                    return s as int
+                }
+                func convDouble(v:double) -> string {
+                    return (v as int).ToStr()
+                }
+                r1 <- convStr("456")
+                r2 <- convDouble(3.14)
+                PrintLine($"{b},{c},{d},{e},{bt},{bf},{z0},{z5},{sd},{ds},{ns},{ca},{cs}|{asList.Count()},{asList[2]},{asArr.Length},{chain}|{r1},{r2}")
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "123,123,42,True,1,0,false,true,3.5,2.5,null,A,Z|3,3,2,123|456,3\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-MOD-006-D1",
+            FeatureIds = ["SYN-MOD-006"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-MOD-006:primitive_conversions"],
+            SourceCode = """
+                x <- 42.7
+                y <- x as int
+                z <- 3.7 as int
+                PrintLine($"{y},{z}")
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "42,3\n"),
+            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
+            {
+                // VM 的 double 转 int 按四舍五入而非截断（changes/Todo.md）。
+                [ExecutionMode.Vm] = ModeExpectation.Success(
+                    stdout: "43,4\n",
+                    differenceDocAnchor: "changes/Todo.md")
+            }
+        },
     ];
 
     /// <summary>

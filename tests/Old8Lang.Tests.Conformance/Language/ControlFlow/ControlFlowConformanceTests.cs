@@ -476,6 +476,105 @@ public class ControlFlowConformanceTests
                 PrintLine(r)
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "in2\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-CTL-003-N2",
+            FeatureIds = ["SYN-CTL-003"],
+            ScenarioIds = ["SYN-CTL-003:normal"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                x <- 10
+                res <- "unchanged"
+                if x > 5 {
+                }
+                if x < 5 {
+                } else {
+                }
+                a <- 5
+                b <- 10
+                c <- 15
+                r1 <- false
+                if a < b and b < c {
+                    r1 <- true
+                }
+                r2 <- ""
+                if not (a > b) {
+                    r2 <- "yes"
+                } else {
+                    r2 <- "no"
+                }
+                arr <- [1, 2, 3]
+                r3 <- false
+                if arr[1] == 2 {
+                    r3 <- true
+                }
+                s <- "abc"
+                r4 <- false
+                if s == "abc" {
+                    r4 <- true
+                }
+                total <- 0
+                for i <- 1, i <= 4, i++ {
+                    if i % 2 == 0 {
+                        total <- total + i
+                    }
+                }
+                PrintLine(res + "|" + r1.ToStr() + "," + r2 + "," + r3.ToStr() + "," + r4.ToStr() + "|" + total.ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "unchanged|true,yes,true,true|6\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-CTL-005-N3",
+            FeatureIds = ["SYN-CTL-005"],
+            ScenarioIds = ["SYN-CTL-005:range_fast_path_and_char_range"],
+            ScenarioKind = ScenarioKind.Boundary,
+            // 区间端点的空区间与单元素区间：起止相等迭代一次，起大于止不迭代。
+            SourceCode = """
+                r1 <- 0
+                for x in [0~-1] {
+                    r1 <- r1 + x
+                }
+                r2 <- 0
+                for x in [5~5] {
+                    r2 <- r2 + 1
+                }
+                r3 <- 0
+                for x in [10~5] {
+                    r3 <- r3 + 1
+                }
+                PrintLine("range=" + r1.ToStr() + "," + r2.ToStr() + "," + r3.ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "range=-1,1,6\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-CTL-003-N3",
+            FeatureIds = ["SYN-CTL-003", "SYN-CTL-006"],
+            ScenarioIds = ["SYN-CTL-003:empty_bodies", "SYN-CTL-006:default_fallback"],
+            ScenarioKind = ScenarioKind.Normal,
+            // 空 if/while 分支、仅 default 的 switch、空类体与空函数体均可正常执行。
+            SourceCode = """
+                class EmptyClass {
+                }
+                func emptyFn() -> void {
+                }
+                if false {
+                }
+                while false {
+                }
+                sw <- 99
+                switch sw {
+                    default {
+                        r4 <- "def"
+                    }
+                }
+                obj <- EmptyClass()
+                emptyFn()
+                PrintLine("empty=" + r4 + "," + (obj != null).ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "empty=def,true\n")
         }
     ];
 

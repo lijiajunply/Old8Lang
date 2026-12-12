@@ -416,12 +416,15 @@ public class OperatorsConformanceTests
             ScenarioKind = ScenarioKind.Normal,
             ScenarioIds = ["SYN-OP-001:collection_concat"],
             SourceCode = """
-                a <- [1, 2] + [3, 4]
-                b <- {1, 2} + {3}
+                xa <- [1, 2]
+                xb <- {1, 2}
+                a <- xa + [3, 4]
+                b <- xb + {3}
                 PrintLine(a.ToStr())
                 PrintLine(b.ToStr())
+                PrintLine(xa.ToStr() + "|" + xb.ToStr())
                 """,
-            CommonExpectation = ModeExpectation.Success(stdout: "[1, 2, 3, 4]\n[1, 2, 3]\n")
+            CommonExpectation = ModeExpectation.Success(stdout: "[1, 2, 3, 4]\n[1, 2, 3]\n[1, 2]|[1, 2]\n")
         },
         new ConformanceCase
         {
@@ -974,6 +977,105 @@ public class OperatorsConformanceTests
                 stage: ExecutionStage.Parse,
                 errorCode: "SYNTAX_ERROR",
                 messageContains: ["管道右侧"])
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-OP-008-N3",
+            FeatureIds = ["SYN-OP-008"],
+            ScenarioIds = ["SYN-OP-008:normal"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                arr <- [1, 2, 3]
+                arr[1] <- "hello"
+                first <- arr[0]
+                third <- arr[2]
+                mixed <- [1, "x", true]
+                mixed[0] <- 2.5
+                PrintLine(arr[1] + "|" + first.ToStr() + "," + third.ToStr() + "|" + mixed[0].ToStr() + "," + mixed[1] + "," + mixed[2].ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "hello|1,3|2.5,x,true\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-OP-001-N2",
+            FeatureIds = ["SYN-OP-001"],
+            ScenarioIds = ["SYN-OP-001:normal"],
+            ScenarioKind = ScenarioKind.Normal,
+            // 数字与字符串混排的拼接顺序与显示：数值先按数值运算，再与字符串拼接。
+            SourceCode = """
+                a <- 5 + 2.5 + "10"
+                b <- "x" + 5
+                c <- 1 + 2 + "z"
+                PrintLine(a + "|" + b + "|" + c)
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "7.510|x5|3z\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-OP-001-N3",
+            FeatureIds = ["SYN-OP-001"],
+            ScenarioKind = ScenarioKind.Normal,
+            // 幂的零底/零次约定与 double 溢出显示。
+            SourceCode = """
+                p1 <- 0 ^ 5
+                p2 <- 5 ^ 0
+                p3 <- 0 ^ 0
+                p4 <- 2.0 ^ 10.0
+                inf <- 1.7976931348623157e308 * 10
+                PrintLine(p1.ToStr() + "," + p2.ToStr() + "," + p3.ToStr() + "," + p4.ToStr() + "," + inf.ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "0,1,1,1024,Infinity\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-OP-001-E2",
+            FeatureIds = ["SYN-OP-001"],
+            ScenarioIds = ["SYN-OP-001:div_mod_zero_negative"],
+            ScenarioKind = ScenarioKind.Error,
+            SourceCode = """
+                PrintLine("before")
+                r <- 10 % 0
+                PrintLine(r)
+                """,
+            CommonExpectation = ModeExpectation.ExpectError(
+                stage: ExecutionStage.Execute,
+                errorCode: "ZERO_DIVISION_ERROR")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-OP-001-N4",
+            FeatureIds = ["SYN-OP-001"],
+            ScenarioKind = ScenarioKind.SideEffect,
+            // 非法操作数必须抛语言错误并可被 try/catch 捕获，而不是产生宿主垃圾值。
+            SourceCode = """
+                r1 <- ""
+                r2 <- ""
+                try { r1 <- [] * 2 } catch (e1) { r1 <- "mul:err" }
+                try { n <- null; r2 <- n + 5 } catch (e2) { r2 <- "nulladd:err" }
+                PrintLine(r1 + ";" + r2 + ";")
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "mul:err;nulladd:err;\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-OP-008-N4",
+            FeatureIds = ["SYN-OP-008"],
+            ScenarioIds = ["SYN-OP-008:normal"],
+            ScenarioKind = ScenarioKind.SideEffect,
+            // 空字符串/空数组/空列表的越界访问均抛语言错误，可被 try/catch 捕获。
+            SourceCode = """
+                s <- ""
+                arr <- []
+                li <- {}
+                m1 <- ""
+                m2 <- ""
+                m3 <- ""
+                try { q1 <- s[0] } catch (e1) { m1 <- "s:err" }
+                try { q2 <- arr[0] } catch (e2) { m2 <- "a:err" }
+                try { q3 <- li["k"] } catch (e3) { m3 <- "l:err" }
+                PrintLine(m1 + ";" + m2 + ";" + m3 + ";")
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "s:err;a:err;l:err;\n")
         },
     ];
 

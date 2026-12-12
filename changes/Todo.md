@@ -431,7 +431,9 @@ EOF
 - [ ] **VM：`Reduce(fn, initial)` 忽略初值**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P3 `API-INS-041` 探针。
   - **现象**：`{1,2,3}.Reduce((a,x)->a+x, 10)` 解释器/IL 得 16，VM 得 6；`Reduce(fn)` 三端均为 6。用例已用 VM 覆写记录差异。
-  - **待办**：让 VM 的带初值重载真正以初值起算。
+  - **补充（2026-12-12 批次 2）**：空集合带初值 `{}.Reduce((a:int,x:int)->a+x, 0)` 在 VM 抛宿主
+    `InvalidOperationException: 序列不包含任何元素`（解释器/IL 得 0）；Conformance 暂不收录该空集合断言。
+  - **待办**：让 VM 的带初值重载真正以初值起算（含空集合直接返回初值）。
 
 - [ ] **解释器/IL：`List/Array/Dictionary.ToTuple()` 返回空元组**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P3 `API-INS-092`、`API-INS-186`、`API-INS-134` 探针。
@@ -859,6 +861,14 @@ EOF
   - **现象**：`AGENTS.md` 指向的 `Docs/ROADMAP.md` 不存在；`Docs/README.md` 指向的 `changes/2026-12-07-Todo确定性缺口修复方案/spec.md` 在 `changes/` 与 `archive/` 下均找不到。
   - **待办**：补回 ROADMAP 或移除索引项；确认该 Todo 缺口方案的去向并修正链接。
 
+## 测试并行安全（2026-12-12）
+
+- [ ] **`Backends/Compiler/Exceptions/ErrorPropagationTests.ErrorPropagationThroughAsync` 无串行集合却改写全局 `Compiler.IlVerificationEnabled`**
+  - **来源**：去重审计阅读该文件时发现。该 Fact 在编译前后把进程级静态开关置 `false/true`，
+    但类未标 `[Collection("Sequential")]`，Backends 程序集未关闭并行；与其他编译用例并发时可能让他人
+    跳过 IL 验证或反向继承 `false`。
+  - **待办**：为该测试加串行集合，或改为局部配置/`try-finally` 恢复；并在全仓排查其他直接改写该静态开关的测试。
+
 ## 测试职责收敛验收中发现的运行时问题（2026-12-12）
 
 - [ ] **解释器 `Thread.Then` 用调用方管理器在后台线程执行 continuation，与主线程作用域操作竞争**
@@ -885,3 +895,139 @@ EOF
   - **状态**：已在 `tests/Catalog/known-defects.json` 登记平台限定基线 `DEF-WIN-EXTERN-LONG-IL`（`platforms: ["win32-amd64"]`），
     pr 门禁按 KnownFailure 列出，strict 档仍失败；不计为产品正确性通过。
   - **待办**：核对 Windows 调用约定下 long 的栈/寄存器宽度与转换路径，修复后移除该基线。
+
+- [ ] **VM：嵌套元组字面量的深层索引失效**
+  - **来源**：`changes/2026-12-08-测试职责收敛与去重方案/` 批次 2（Compiler/Collections）去重探针
+    `/tmp/o8_probe_col_batch2.old8`：`nestedT <- ((1, 2), 3); nestedT[0][0]`。
+  - **现象**：`-f`/`-il` 输出 `1`；`-vm` 在 `nestedT[0][0]` 处抛
+    `[TYPE_ERROR] 无法对类型 Int 执行索引访问`（内层元组被摊平成 Int）。同一探针其余行为三模式一致。
+  - **影响**：Conformance 暂不收录嵌套元组深层索引断言；批次 2 仅保留单层大元组与普通嵌套集合。
+  - **待办**：检查 VM 元组字面量的宿主表示与索引取值路径，修复后补三模式回归并回填 Conformance。
+
+- [ ] **解释器/VM：`:dict <- {}` 注解空字典字面量被当作 list 拒绝**
+  - **来源**：同批次去重探针 `/tmp/o8_probe_col_pipeline.old8`：`annotated:dict <- {}`。
+  - **现象**：`-f`/`-vm` 报 `[TYPE_ERROR] 类型不匹配: 期望 dict，但得到 list`；`-il` 接受并得到空字典。
+    现有 `EmptyDictionaryWithAnnotation` 因此只在 IL 测试中存在。
+  - **影响**：Conformance 的字典契约改用 `dict()` 构造；该 IL 断言在批次 2 保留为 IL 机制测试，待三模式对齐后迁移。
+  - **待办**：统一空 `{}` 在注解为 dict 时的类型判定（或在解析/注解检查阶段给出明确错误），补三模式回归。
+
+- [ ] **三模式非布尔条件真值不一致（`if 0` / `if ""`）**
+  - **来源**：`changes/2026-12-08-测试职责收敛与去重方案/` 批次 3 去重探针 `/tmp/b3probes/truthy.old8`。
+  - **现象**：对同一段 `if 0 {…} else {…}`、`if 1`、`if ""`、`if "hello"`：
+    `-f` 得 `zero-false,one-false,empty-false,nonempty-false`；`-il` 得 `zero-false,one-true,empty-true,nonempty-true`；
+    `-vm` 得 `zero-false,one-true,empty-false,nonempty-true`。三模式四个分支结果两两不同。
+  - **影响**：MODE_SUPPORT 未登记该差异，Conformance 不把任何一端的输出录为正确快照；
+    批次 3 的 `Compiler/Statements/ConditionalTests` 真值用例仅断言“有结果、不抛异常”。
+  - **待办**：裁决非布尔条件的统一真值契约（建议与 `??` 的 null 语义及 MODE_SUPPORT 第 72 行一致），
+    三端对齐后补 Difference/Common 契约并回填 `SYN-CTL-003:non_bool_condition_negative`。
+
+- [ ] **VM 泛型接口约束 `where T: IComparable` 拒绝 int，与 MODE_SUPPORT「三模式均支持接口约束」冲突**
+  - **来源**：同批次探针 `/tmp/b3probes2/g_comparator.old8`、`g_recursive.old8`、`/tmp/b3probes/safedivide.old8`。
+  - **现象**：`func max<T>(a:T,b:T) -> T where T: IComparable` 调用 `max<int>(10,20)`，`-f`/`-il` 正常输出
+    `20`；`-vm` 抛「类型 'int' 不满足泛型参数 'T' 的类型约束 'IComparable'」。`safeDivide<int>`、`factorial<int>` 同样失败；批次 5 探针中 `func compare<T>(a:T,b:T) -> int where T: comparable` 也对 `int` 实参报同一错误（`/tmp/b5probe/generic.old8`）。
+  - **影响**：`Compiler/Functions/GenericFunctionTests` 中 IComparable 约束的六个方法（比较器、可空除法、递归、
+    list 高阶、组合、重载）暂不删除，等待裁决；Conformance 仅收录同模式一致的无约束泛型用例。
+  - **待办**：核对 VM 类型约束白名单为何缺少内建 `IComparable`，修复后把上述方法迁入 Conformance 并删除后端用例。
+
+- [ ] **VM 泛型高阶函数接收 lambda 实参时编译失败：不支持非常量默认参数表达式**
+  - **来源**：同批次探针 `/tmp/b3probes2/g_list.old8`。
+  - **现象**：`filterList<T>(list:list<T>, predicate:(T) -> bool)` 以 `(x:int) -> x % 2 == 0` 调用，
+    `-f`/`-il` 输出 `[2, 4, 6],[4, 16, 36]`；`-vm` 在字节码编译期报
+    「虚拟机模式不支持非常量默认参数表达式: LambdaExpression」。
+  - **影响**：该行为暂留在 `Compiler/Functions/GenericFunctionTests.GenericListOperations`，未迁入 Conformance。
+  - **待办**：确认 VM 是否把带默认可变参数的泛型形参误判为默认参数表达式；修复后补三模式契约。
+
+- [ ] **VM 函数重载分派忽略非泛型专用重载**
+  - **来源**：同批次探针 `/tmp/b3probes/overload.old8`。
+  - **现象**：同时声明 `process<T>(value:T)`、`process(value:int)`、`process(value:string)` 后，
+    `-f`/`-il` 输出 `generic: 42,int: 42,generic: test,string: test`；`-vm` 输出
+    `generic: 42,generic: 42,generic: test,generic: test`（显式/推断实参都命中泛型版本）。
+  - **影响**：Conformance 不收录该断言，`Compiler/Functions/GenericFunctionTests.GenericFunctionOverloading` 暂保留。
+  - **待办**：对照 MODE_SUPPORT §6 未登记重载差异，需裁决 VM 分派优先级（专用优先还是泛型优先）后统一三端。
+
+- [ ] **解释器：泛型函数经 `function` 形参返回参数化 lambda 时类型误判 TYPE_ERROR**
+  - **来源**：同批次探针 `/tmp/b3probes/compose.old8`。
+  - **现象**：`func compose<T,U,V>(f:function, g:function) -> function { return (x:T) -> f(g(x)) }` 后调用
+    `compose<int,int,int>(multiply2, add5)(10)`，`-il`/`-vm` 输出 `compose=30,20`；`-f` 在调用处抛
+    `[TYPE_ERROR] 类型不匹配: 期望 T，但得到 int。参数 'x' 类型不匹配`（anonymous at 3:12）。
+  - **影响**：`Compiler/Functions/GenericFunctionTests.GenericFunctionComposition` 暂保留；Conformance 仅收录
+    `pipe<T,U,V>(value, first, second)` 这一三模式一致的形态。
+  - **待办**：检查解释器泛型特化对返回 lambda 形参类型绑定的固化时机，修复后把 compose 迁入 Conformance。
+
+- [ ] **`() -> void` 空 Lambda 仅解释器可执行，IL/VM 把 `void` 当作未声明名称**
+  - **来源**：`changes/2026-12-08-测试职责收敛与去重方案/` 批次 3 去重探针 `/tmp/b3probes/lambdas.old8` 第 2 行。
+  - **现象**：`doNothing <- () -> void` 在 `-f` 可绑定并调用（`emptyLambda=0`）；`-il` 编译报
+    「变量 'void' 未声明」，`-vm` 运行报 `NAME_ERROR 名称 'void' 未定义`。
+  - **影响**：MODE_SUPPORT 未登记该差异，Conformance 不把解释器输出录为唯一快照；
+    解释器回归暂保留在 `Backends/Interpreter/Functions/EmptyLambdaRegressionTests.cs`。
+  - **待办**：裁决 `void` 是否可作为 lambda 表达式体（或把空 lambda 推荐写法 `() -> 0` 写入文档），
+    三端统一后迁入 Conformance 并删除该回归文件。
+
+- [ ] **int64 字面量显示在三模式不一致**
+  - **来源**：`changes/2026-12-08-测试职责收敛与去重方案/` 批次 4 去重探针 `/tmp/b4probes/shared1.old8`。
+  - **现象**：`big <- 9223372036854775807` 后打印，`-f`/`-il` 为 `9.223372036854776E+18`，
+    `-vm` 为 `9223372036854775808`。
+  - **影响**：超出 int32 的整数字面量未进入 Conformance；原 Compiler/EdgeCases 的 int64 边界断言暂不迁移。
+  - **待办**：统一整数字面量的解析/显示（long 还是 double），并在 MODE_SUPPORT 登记后补契约。
+
+- [ ] **int 下溢 `-2147483648 - 1` 的 VM 结果与文档不符**
+  - **来源**：批次 4 探针 `/tmp/b4probes/p4_int_min.old8`。
+  - **现象**：`m <- -2147483648; m - 1` 在 `-f` 得 `-2147483649`（Double），`-il`/`-vm` 得 `2147483647`（Int）。
+  - **影响**：MODE_SUPPORT 跨模式核对表只声明 IL 回绕、解释器/VM 提升为 double；
+    VM 在下溢路径未提升，Conformance 不收录该形态。
+  - **待办**：核对 VM 整数加法的提升条件（溢出 vs 下溢），修正后补三模式用例并同步 MODE_SUPPORT。
+
+- [ ] **IL 对字符串/混合集合做错误算术时返回垃圾整数而非报错**
+  - **来源**：批次 4 探针 `/tmp/b4probes/terr3.old8`。
+  - **现象**：`"hello" - 1`、`"hello" / 2`、`[1] + {2}` 在 `-f`/`-vm` 均抛语言错误（try/catch 可捕获），
+    `-il` 编译运行后分别得到 `836966191`、`-1729000552`、`1675223240`。
+  - **影响**：MODE_SUPPORT 明文「数组 + 列表混合一致报错」，IL 现状与文档冲突；
+    原 Interpreter/EdgeCases/TypeErrorsTests 属解释器错误契约，保留在 Diagnostics，不迁 Conformance。
+  - **待办**：修复 IL 数值二元运算的字符串/混合集合分派，补齐错误码后恢复三模式契约。
+
+- [ ] **IL 布尔参与算术/比较时发生隐式强转**
+  - **来源**：批次 4 探针 `/tmp/b4probes/p14_coercions.old8`、`/tmp/b4probes/pbool.old8`。
+  - **现象**：`true + 1` 在 `-il` 得 `2`，`"hello" < 5` 得 `false`，`true < "hello"` 在编译期报
+    `INVALID_OPERATION_ERROR`；`-f`/`-vm` 均在运行期抛语言错误。
+  - **影响**：MODE_SUPPORT 未登记布尔运算数差异；Conformance 不把 IL 输出录为快照。
+  - **待办**：裁决布尔是否允许数值化，统一编译期/运行期与错误码后更新 MODE_SUPPORT。
+
+- [ ] **VM 不支持字符串重复（`"abc" * 3`）**
+  - **来源**：批次 4 探针 `/tmp/b4probes/pstrmul.old8`。
+  - **现象**：`-f`/`-il` 输出 `abcabcabc`；`-vm` 报 `INVALID_OPERATION_ERROR 无法对类型 String 和 Int 执行乘法`。
+  - **影响**：原 Compiler/EdgeCases/TypeErrorsTests 的字符串重复断言不迁 Conformance。
+  - **待办**：确认字符串重复是否为语言特性，补齐 VM 后登记 MODE_SUPPORT。
+
+- [ ] **VM `len(42)` 返回 0，解释器/IL 报错**
+  - **来源**：批次 4 探针 `/tmp/b4probes/plen42.old8`。
+  - **现象**：`len(42)` 在 `-f` 报 `INVALID_OPERATION_ERROR 42 不是列表类型`，
+    `-il` 编译期报 `类型 Int32 没有 Length 或 Count 属性`，`-vm` 输出 `0`。
+  - **影响**：Conformance 的空容器长度用例只覆盖集合/字符串，不覆盖非法实参。
+  - **待办**：统一 `len` 的实参校验，与 IL 的编译期检查对齐错误码后补契约。
+
+- [ ] **IL 注解局部变量重赋值不校验类型**
+  - **来源**：批次 4 探针 `/tmp/b4probes/pannot.old8`。
+  - **现象**：`x : int <- 42; x <- "hello"` 在 `-il` 编译运行成功并打印 `hello`；
+    `-f` 报 `TYPE_ERROR 期望 int`，`-vm` 报「变量 'x' 类型不匹配: 期望 int」。
+  - **影响**：MODE_SUPPORT 的「类型错误运行期化」未覆盖注解局部重赋值；该行为不迁 Conformance。
+  - **待办**：在 IL 变量赋值路径补注解类型检查（或登记为既定差异），再决定契约归属。
+
+- [ ] **VM 的 `double as int` 四舍五入，解释器/IL 截断**
+  - **来源**：`changes/2026-12-08-测试职责收敛与去重方案/` 批次 5 去重探针 `/tmp/b5probe/cast.old8`。
+  - **现象**：`42.7 as int`、`3.7 as int` 在 `-f`/`-il` 得 `42,3`，`-vm` 得 `43,4`。
+  - **影响**：Conformance `SYN-MOD-006-D1` 以 VM 覆写记录该差异，不把四舍五入录为唯一快照。
+  - **待办**：裁决 `as int` 对 double 的语义（截断或取整），三端统一后移除覆写并登记 MODE_SUPPORT。
+
+- [ ] **IL 对联合类型形参调用 `GetType()` 生成非法 IL**
+  - **来源**：批次 5 探针 `/tmp/b5probe/union2.old8` 第 23 行 `value.GetType().Name`。
+  - **现象**：`-il` 运行期报 `RUNTIME_ERROR Bad IL format`；`-f`/`-vm` 可调用，但返回的 `GetType().Name`
+    分别为 `IntLangValue`/`StringLangValue`/`BoolLangValue` 与 `Int32`/`String`/`Boolean`。
+  - **影响**：Conformance `SYN-MOD-005-N2` 只覆盖联合类型的集合元素与 `is` 守卫，不覆盖 `GetType()`。
+  - **待办**：修复 IL 对联合注解形参的 `GetType()` 调用发射，并统一 `GetType().Name` 的三模式返回值。
+
+- [ ] **IL 的 `switch` 不匹配枚举标签分支**
+  - **来源**：批次 5 探针 `/tmp/b5probe/enum2.old8`（`case Neg.Cold` / `case Neg.Cool`）。
+  - **现象**：`switch e { case Neg.Cold ... }` 在 `-f`/`-vm` 落到 `cold`，`-il` 落到 `default` 输出 `other`；
+    改成 `switch e as int` + `case Neg.Cold as int` 后三模式一致（Conformance `SYN-OOP-007-N3` 采用该形态）。
+  - **影响**：Conformance 不收录枚举标签形式的 `switch` 分支。
+  - **待办**：核对 IL 对枚举标签 case 的常量比较生成，修复后补三模式用例。

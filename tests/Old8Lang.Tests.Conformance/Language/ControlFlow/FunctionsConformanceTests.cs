@@ -801,6 +801,165 @@ public class FunctionsConformanceTests
                 PrintLine({1, 2}.firstOr(9).ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "1\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-FN-001-N2",
+            FeatureIds = ["SYN-FN-001"],
+            ScenarioIds = ["SYN-FN-001:normal", "SYN-FN-001:named_and_default_args", "SYN-FN-001:params_varargs"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                func toggle(value:bool, invert: true) -> bool {
+                    if invert {
+                        return not value
+                    }
+                    return value
+                }
+                func multiply(x:double, y: 2.5) -> double {
+                    return x * y
+                }
+                func create(x: 1, y: 2, z: 3) -> int {
+                    return x + y + z
+                }
+                func partial(a:int, b: 10, c: 20, d: 30) -> int {
+                    return a + b + c + d
+                }
+                func format(prefix:string, params args:array<string>) -> string {
+                    result:string <- prefix
+                    for arg in args {
+                        result <- result + "_" + arg
+                    }
+                    return result
+                }
+                func getCount(params items:array<int>) -> int {
+                    return len(items)
+                }
+                counter <- 0
+                func increment<T>(value:T) -> void {
+                    counter <- counter + 1
+                }
+                increment<int>(1)
+                increment<string>("test")
+                increment<double>(3.14)
+                PrintLine(toggle(false).ToStr() + "|" + multiply(4.0).ToStr() + "|" + create().ToStr() + "|" + partial(1).ToStr() + "," + partial(1, 15).ToStr() + "," + partial(1, 15, 25).ToStr() + "," + partial(1, 15, 25, 35).ToStr() + "|" + format("start") + "|" + format("start", "a", "b", "c") + "|" + getCount(10, 20, 30).ToStr() + "|" + counter.ToStr())
+                """,
+            ObservedGlobals = ["counter"],
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "true|10|6|61,66,71,76|start|start_a_b_c|3|3\n",
+                globals: new Dictionary<string, ObservedValue> { ["counter"] = ObservedValue.Int(3) })
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-FN-002-N3",
+            FeatureIds = ["SYN-FN-002"],
+            ScenarioIds = ["SYN-FN-002:normal", "SYN-FN-002:expr_and_block_body"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                multiply <- (x:int, y:int):int -> { return x * y }
+                andOperation <- (a:bool, b:bool) -> a and b
+                orOperation <- (a:bool, b:bool) -> a or b
+                notOperation <- (a:bool) -> not a
+                formatNumber <- (num:int, prefix:string, suffix:string) -> prefix + num.ToStr() + suffix
+                r1 <- multiply(6, 7)
+                r2 <- andOperation(true, false)
+                r3 <- orOperation(true, false)
+                r4 <- notOperation(true)
+                r5 <- formatNumber(42, "Number: ", "!")
+                PrintLine(r1.ToStr() + "," + r2.ToStr() + "," + r3.ToStr() + "," + r4.ToStr() + "," + r5)
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "42,false,true,false,Number: 42!\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-FN-002-D1",
+            FeatureIds = ["SYN-FN-002"],
+            ScenarioIds = ["SYN-FN-002:expr_and_block_body"],
+            ScenarioKind = ScenarioKind.Difference,
+            // IL 要求 lambda 参数显式注解（MODE_SUPPORT 已知限制第 1 条），-f/-vm 接受省略注解的条件表达式体。
+            SourceCode = """
+                absoluteValue <- (x) -> if x >= 0 then x else -x
+                PrintLine("abs=" + absoluteValue(10).ToStr() + "," + absoluteValue(-10).ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "abs=10,10\n"),
+            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
+            {
+                [ExecutionMode.Il] = ModeExpectation.ExpectError(
+                    stage: ExecutionStage.Compile,
+                    errorCode: "COMPILER_ERROR",
+                    messageContains: ["缺少类型注解"],
+                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
+            }
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-FN-005-N5",
+            FeatureIds = ["SYN-FN-005"],
+            ScenarioIds = ["SYN-FN-005:normal", "SYN-FN-005:explicit_type_args", "SYN-FN-005:inferred_type_args"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                func makePair<K, V>(key:K, value:V) -> string {
+                    return key.ToStr() + ":" + value.ToStr()
+                }
+                func combine<A, B, C>(a:A, b:B, c:C) -> string {
+                    return a.ToStr() + "-" + b.ToStr() + "-" + c.ToStr()
+                }
+                func getFirst<T>(array:array<T>) -> T? {
+                    if array.Length == 0 {
+                        return null
+                    }
+                    return array[0]
+                }
+                func getLast<T>(array:array<T>) -> T? {
+                    if array.Length == 0 {
+                        return null
+                    }
+                    return array[array.Length - 1]
+                }
+                func swap<T>(a:T, b:T) -> list<T> {
+                    return {b, a}
+                }
+                func createTriple<T>(first:T, second:T, third:T) -> array<T> {
+                    return [first, second, third]
+                }
+                func pipe<T, U, V>(value:T, first:function, second:function) -> V {
+                    return second(first(value))
+                }
+                add5 <- (x:int) -> x + 5
+                multiply2 <- (x:int) -> x * 2
+                a <- makePair<string, int>("age", 25)
+                b <- combine<int, string, double>(1, "two", 3.0)
+                intArray <- [1, 2, 3, 4, 5]
+                stringArray <- ["a", "b", "c"]
+                emptyArray <- []
+                c <- getFirst<int>(intArray)
+                d <- getLast<int>(intArray)
+                e <- getFirst<string>(stringArray)
+                f <- getLast<string>(stringArray)
+                g <- getFirst<int>(emptyArray)
+                h <- getLast<int>(emptyArray)
+                i2 <- swap(10, 20)
+                j <- swap("a", "b")
+                k <- createTriple(1, 2, 3)
+                l <- createTriple("x", "y", "z")
+                m <- pipe<int, int, int>(10, add5, multiply2)
+                PrintLine(a + "|" + b + "|" + c.ToStr() + "," + d.ToStr() + "," + e + "," + f + "," + g.ToStr() + "," + h.ToStr() + "|" + i2.ToStr() + "," + j.ToStr() + "," + k.ToStr() + "," + l.ToStr() + "|" + m.ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "age:25|1-two-3|1,5,a,c,null,null|[20, 10],[\"b\", \"a\"],[1, 2, 3],[\"x\", \"y\", \"z\"]|30\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-FN-002-N4",
+            FeatureIds = ["SYN-FN-002"],
+            ScenarioIds = ["SYN-FN-002:normal", "SYN-FN-002:expr_and_block_body"],
+            ScenarioKind = ScenarioKind.Normal,
+            // 字面量立即调用：带注解与省略注解两种写法三模式一致。
+            SourceCode = """
+                r1 <- ((x:int) -> x * x + 2 * x + 1)(5)
+                r2 <- ((x) -> x + 1)(5)
+                PrintLine("imm=" + r1.ToStr() + "," + r2.ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "imm=36,6\n")
         }
     ];
 

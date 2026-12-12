@@ -156,9 +156,20 @@ public class ApiListInstanceConformanceTests
                 PrintLine("reverse=" + {1, 2, 3}.Reverse().Join(","))
                 PrintLine("concat=" + {1, 2}.Concat({3}).Join(","))
                 PrintLine("find=" + {1, 2, 3}.Find((x) -> x > 1).ToStr() + "|skip=" + {1, 2, 3}.Skip(1).Join(",") + "|take=" + {1, 2, 3}.Take(2).Join(","))
+                PrintLine("pipeline=" + {5, 12, 8, 15, 3, 20, 7, 18, 2, 10}.Filter((x:int) -> x >= 5).Map((x:int) -> x * 2).Sort().Join(","))
+                people <- {{"name": "Alice", "scores": [85, 92, 88]}, {"name": "Bob", "scores": [90, 87, 93]}, {"name": "Charlie", "scores": [78, 95, 82]}}
+                qualified <- people.Filter((person:dict) -> person["scores"].Average() > 85)
+                names <- qualified.Map((person:dict) -> person["name"])
+                lengthQualified <- people.Filter((person:dict) -> {
+                    scores <- person["scores"]
+                    return scores.Length > 2
+                })
+                PrintLine("nested=" + qualified.Count().ToStr() + ":" + names.Join(","))
+                PrintLine("lenfilter=" + lengthQualified.Count().ToStr())
+                PrintLine("concatmix=" + {1, 2}.Concat([3, 4]).Join(",") + "|" + [3, 4].Concat({1, 2}).Join(","))
                 """,
             CommonExpectation = ModeExpectation.Success(
-                stdout: "filter=3,4|map=3,6\nreverse=3,2,1\nconcat=1,2,3\nfind=2|skip=2,3|take=1,2\n")
+                stdout: "filter=3,4|map=3,6\nreverse=3,2,1\nconcat=1,2,3\nfind=2|skip=2,3|take=1,2\npipeline=10,14,16,20,24,30,36,40\nnested=2:Alice,Bob\nlenfilter=3\nconcatmix=1,2,3,4|3,4,1,2\n")
         },
         new ConformanceCase
         {
@@ -196,9 +207,14 @@ public class ApiListInstanceConformanceTests
                 lst3.ForEach((x) -> acc.Add(x * 2))
                 PrintLine("foreach=" + acc.Join(","))
                 PrintLine("join=" + {1, 2, 3}.Join("-") + "|joindef=" + {4, 5}.Join())
+                PrintLine("sortcmp=" + {"banana", "kiwi", "fig"}.Sort((a:string, b:string) -> a.Length() - b.Length()).Join(","))
+                PrintLine("every=" + {2, 4}.Every((x) -> x % 2 == 0).ToStr() + "|some=" + {1, 3, 4}.Some((x) -> x % 2 == 0).ToStr())
+                PrintLine("at=" + {10, 20, 30}.At(-1).ToStr())
+                PrintLine("firstodNull=" + {}.FirstOrDefault().ToStr() + "|lastodNull=" + {}.LastOrDefault().ToStr())
+                PrintLine("sumdec=" + {1.5, 2.25}.Sum().ToStr() + "|mindec=" + {1.5, 2.5, 0.5}.Min().ToStr() + "|maxdec=" + {1.5, 2.5, 0.5}.Max().ToStr() + "|avgdec=" + {1.5, 2.5, 0.5}.Average().ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(
-                stdout: "any=false,true,true\nall=true,false\nsort=1,2,3\nfirst=5|last=6\nsum=6|avg=3|min=1|max=3\ndistinct=1,2,3\ntostr=[1, 2]\nfirstod=7|lastod=8\nelementat=8\nforeach=2,4,6\njoin=1-2-3|joindef=4, 5\n")
+                stdout: "any=false,true,true\nall=true,false\nsort=1,2,3\nfirst=5|last=6\nsum=6|avg=3|min=1|max=3\ndistinct=1,2,3\ntostr=[1, 2]\nfirstod=7|lastod=8\nelementat=8\nforeach=2,4,6\njoin=1-2-3|joindef=4, 5\nsortcmp=fig,kiwi,banana\nevery=true|some=true\nat=30\nfirstodNull=null|lastodNull=null\nsumdec=3.75|mindec=0.5|maxdec=2.5|avgdec=1.5\n")
         },
         new ConformanceCase
         {

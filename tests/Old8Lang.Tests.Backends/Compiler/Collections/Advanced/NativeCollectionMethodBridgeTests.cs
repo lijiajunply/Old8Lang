@@ -532,6 +532,62 @@ public class NativeCollectionMethodBridgeTests
 
     #endregion
 
+    #region IL 类型推断与注解（解释器/VM 不支持同形写法，见 changes/Todo.md）
+
+    [Fact]
+    public void CollectionLengthOnNativeAndDynamicReceivers_WorksInIl()
+    {
+        RunInIlMode(@"
+            values <- {1, 2, 3}
+            record <- {""scores"": [80, 90, 100]}
+            scores <- record[""scores""]
+
+            Assert.Equal(3, values.Length)
+            Assert.Equal(3, scores.Length)
+        ");
+    }
+
+    [Fact]
+    public void CollectionLengthComparison_WorksAtTopLevelAndInFunction()
+    {
+        RunInIlMode(@"
+            items <- {1, 2, 3}
+
+            func hasItems(values:list) -> bool {
+                return values.Length > 0
+            }
+
+            Assert.True(items.Length > 0)
+            Assert.True(hasItems(items))
+        ");
+    }
+
+    [Fact]
+    public void NestedCollectionLengthInLambda_WorksInIl()
+    {
+        RunInIlMode(@"
+            people <- {{""scores"": [80, 90, 100]}}
+            qualified <- people.Filter((person:dict) -> {
+                scores <- person[""scores""]
+                return scores.Length > 2
+            })
+            Assert.Equal(1, qualified.Count())
+        ");
+    }
+
+    [Fact]
+    public void AnnotatedEmptyDictionary_WorksInIl()
+    {
+        // 空 {} 注解为 dict 仅 IL 接受，解释器/VM 抛 TYPE_ERROR（见 changes/Todo.md）。
+        RunInIlMode(@"
+            empty:dict <- {}
+            Assert.Equal(0, empty.Keys().Count())
+            Assert.Equal(0, empty.Values().Count())
+        ");
+    }
+
+    #endregion
+
     #region 解释器对照
 
     [Fact]

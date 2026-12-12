@@ -79,13 +79,14 @@ public class ApiArrayInstanceConformanceTests
                 PrintLine("concat=" + [1, 2].Concat([3]).Join(","))
                 PrintLine("index=" + arr.IndexOf(5).ToStr() + "," + arr.IndexOf(9).ToStr())
                 PrintLine("agg=" + arr.Sum().ToStr() + "|" + [2, 4].Average().ToStr() + "|" + arr.Min().ToStr() + "|" + arr.Max().ToStr())
+                PrintLine("aggDec=" + [0.5, 2.5, 1.5].Min().ToStr() + "," + [0.5, 2.5, 1.5].Max().ToStr() + "," + [0.5, 2.5, 1.5].Average().ToStr())
                 acc <- {}
                 arr.ForEach((x) -> acc.Add(x))
                 PrintLine("foreach=" + acc.Join(","))
                 PrintLine("join=" + [1, 2, 3].Join("-") + "|joindef=" + [4, 5].Join())
                 """,
             CommonExpectation = ModeExpectation.Success(
-                stdout: "count=5|get=5\nset=1,9,3\nslice=1,4\ncontains=true,false\nreverse=3,2,4,1,5\nfilter=5,4,3|map=10,2,8,4,6\nany=false,true,true\nall=true,false\nfirst=5|firstod=7|last=3|lastod=8\nskip=1,4,2,3|take=5,1\ndistinct=1,2,3\nfind=5\nconcat=1,2,3\nindex=0,-1\nagg=15|3|1|5\nforeach=5,1,4,2,3\njoin=1-2-3|joindef=4, 5\n")
+                stdout: "count=5|get=5\nset=1,9,3\nslice=1,4\ncontains=true,false\nreverse=3,2,4,1,5\nfilter=5,4,3|map=10,2,8,4,6\nany=false,true,true\nall=true,false\nfirst=5|firstod=7|last=3|lastod=8\nskip=1,4,2,3|take=5,1\ndistinct=1,2,3\nfind=5\nconcat=1,2,3\nindex=0,-1\nagg=15|3|1|5\naggDec=0.5,2.5,1.5\nforeach=5,1,4,2,3\njoin=1-2-3|joindef=4, 5\n")
         },
         new ConformanceCase
         {

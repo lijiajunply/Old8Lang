@@ -498,6 +498,35 @@ public class LexicalConformanceTests
             CommonExpectation = ModeExpectation.ExpectError(
                 stage: ExecutionStage.Parse,
                 errorCode: "SYNTAX_ERROR")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-LEX-003-U2",
+            FeatureIds = ["SYN-LEX-003"],
+            ScenarioIds = ["SYN-LEX-003:unicode"],
+            ScenarioKind = ScenarioKind.Normal,
+            // 非 CJK 的 Unicode 字母（西里尔/阿拉伯/希腊）同样构成合法标识符。
+            SourceCode = """
+                привет <- 100
+                مرحبا <- 200
+                σ <- 300
+                PrintLine("uni=" + (привет + مرحبا + σ).ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "uni=600\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-LEX-005-C2",
+            FeatureIds = ["SYN-LEX-005"],
+            ScenarioIds = ["SYN-LEX-005:unicode"],
+            ScenarioKind = ScenarioKind.Boundary,
+            // 字符字面量的码点边界：NUL 与 U+FFFF。
+            SourceCode = """
+                c0 <- '\0'.ToInt()
+                cff <- '\uffff'.ToInt()
+                PrintLine("char=" + c0.ToStr() + "," + cff.ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "char=0,65535\n")
         }
     ];
 

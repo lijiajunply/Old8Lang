@@ -577,6 +577,109 @@ public class CollectionsConformanceTests
                 PrintLine(src[1].ToStr() + "," + t[0].ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "2,9\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-COL-001-N3",
+            FeatureIds = ["SYN-COL-001"],
+            ScenarioKind = ScenarioKind.SideEffect,
+            ScenarioIds = ["SYN-COL-001:nested_collections", "SYN-COL-001:alias_vs_copy"],
+            // 深层索引、集合内异构值与大元组；嵌套元组的深层索引在 VM 失效（见 changes/Todo.md），此处不收录。
+            SourceCode = """
+                deep <- [[[1, 2], [3, 4]], [[5, 6], [7, 8]]]
+                v1 <- deep[0][0][1]
+                v2 <- deep[1][1][0]
+                user <- {"level1": {"level2": {"level3": {"level4": "Deep Value"}}}}
+                v3 <- user["level1"]["level2"]["level3"]["level4"]
+                users <- {{"name": "Alice", "age": 25}, {"name": "Bob", "age": 30}}
+                n1 <- users[0]["name"]
+                n2 <- users[1]["age"]
+                mixed <- {"scores": {85, 90, 95}, "grades": {"A", "B", "A"}}
+                s2 <- mixed["scores"][1]
+                g3 <- mixed["grades"][2]
+                deep[1][1][1] <- 100
+                user["level1"]["level2"]["level3"]["level4"] <- "Changed"
+                users[0]["age"] <- 26
+                tup10 <- (1, 2, 3, 4, 5, 6, 7, 8, 9, 10)
+                t7 <- tup10[6]
+                t9 <- tup10[9]
+                mv <- {"i": 1, "s": "hi", "b": true, "d": 3.14}
+                mvs <- mv["s"] + "," + mv["b"].ToStr() + "," + mv["d"].ToStr()
+                mat <- [[1, 2, 3], [4, 5, 6], [7, 8, 9]]
+                part <- mat[1][1:3]
+                PrintLine(v1.ToStr() + "," + v2.ToStr() + "," + v3 + "," + n1 + "," + n2.ToStr() + "," + s2.ToStr() + "," + g3 + "," + deep[1][1][1].ToStr() + "," + user["level1"]["level2"]["level3"]["level4"] + "," + users[0]["age"].ToStr() + "," + t7.ToStr() + "," + t9.ToStr() + "," + mvs + "," + part.Length.ToStr() + "," + part[1].ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "2,7,Deep Value,Alice,30,90,A,100,Changed,26,7,10,hi,true,3.14,2,6\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-COL-003-N3",
+            FeatureIds = ["SYN-COL-003"],
+            ScenarioKind = ScenarioKind.Boundary,
+            ScenarioIds = ["SYN-COL-003:inclusive_exclusive_endpoints", "SYN-COL-003:char_range"],
+            SourceCode = """
+                r1 <- [3~3]
+                r2 <- [-2>~<2]
+                start <- 10
+                end <- 15
+                r3 <- [start~<end]
+                r4 <- [start>~end]
+                r5 <- [10~1]
+                r6 <- ['α'~'ω']
+                r7 <- [1~1000]
+                PrintLine(r1.Length.ToStr() + "," + r1[0].ToStr() + "|" + r2.Length.ToStr() + "," + r2[0].ToStr() + "," + r2[2].ToStr() + "|" + r3.Length.ToStr() + "," + r3[0].ToStr() + "," + r3[4].ToStr() + "|" + r4.Length.ToStr() + "," + r4[0].ToStr() + "," + r4[4].ToStr() + "|" + r5.Length.ToStr() + "," + r5[0].ToStr() + "," + r5[9].ToStr() + "|" + r6.Length.ToStr() + "|" + r7.Length.ToStr() + "," + r7[0].ToStr() + "," + r7[999].ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "1,3|3,-1,1|5,10,14|5,11,15|10,10,1|25|1000,1,1000\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-COL-004-N5",
+            FeatureIds = ["SYN-COL-004"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-COL-004:normal"],
+            SourceCode = """
+                n <- [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+                sl1 <- n[0:10:2]
+                lst <- {1, 2, 3, 4, 5}
+                sl2 <- lst[1:4]
+                PrintLine(sl1.Length.ToStr() + "," + sl1[0].ToStr() + "," + sl1[4].ToStr() + "|" + sl2.Count().ToStr() + "," + sl2[0].ToStr() + "," + sl2[2].ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "5,0,8|3,2,4\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-COL-001-N4",
+            FeatureIds = ["SYN-COL-001"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["SYN-COL-001:normal"],
+            // 异构数组字面量与迭代：标量/字符串/布尔/小数混排，三模式一致。
+            SourceCode = """
+                arr <- [1, "two", true, 3.14]
+                out <- ""
+                for v in arr { out <- out + v.ToStr() + ";" }
+                PrintLine(out + arr.Length.ToStr())
+                PrintLine(arr[1] + "," + arr[2].ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "1;two;true;3.14;4\ntwo,true\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-COL-001-N5",
+            FeatureIds = ["SYN-COL-001"],
+            ScenarioIds = ["SYN-COL-001:normal", "SYN-COL-001:empty_metrics"],
+            ScenarioKind = ScenarioKind.Boundary,
+            // 空容器长度度量一致：所有空数组/空列表/空字典/空字符串的长度均为 0。
+            SourceCode = """
+                a <- len({})
+                b <- {}.Count()
+                c <- [].Length
+                d <- "".Length()
+                e <- [].Count()
+                PrintLine("emptyc=" + a.ToStr() + "," + b.ToStr() + "," + c.ToStr() + "," + d.ToStr() + "," + e.ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "emptyc=0,0,0,0,0\n")
         }
     ];
 

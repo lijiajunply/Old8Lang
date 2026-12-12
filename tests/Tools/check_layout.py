@@ -61,6 +61,8 @@ def main() -> int:
         )
 
     migration = json.loads((TESTS / "Catalog" / "migration-map.json").read_text(encoding="utf-8"))
+    dedup = json.loads((TESTS / "Catalog" / "dedup-map.json").read_text(encoding="utf-8"))
+    deduped_targets = {(e["oldPath"], e["deletedTarget"]) for e in dedup["entries"]}
     entries = migration["entries"]
     if len(entries) != migration["summary"]["files"]:
         problems.append(f"迁移映射条目数 {len(entries)} 与 summary.files {migration['summary']['files']} 不一致")
@@ -85,7 +87,8 @@ def main() -> int:
             if "<" in target:
                 problems.append(f"迁移目标仍是占位符: {old_path} -> {target}")
             elif not (REPO / target).exists():
-                problems.append(f"迁移目标不存在: {old_path} -> {target}")
+                if (old_path, target) not in deduped_targets:
+                    problems.append(f"迁移目标不存在: {old_path} -> {target}")
             elif e["disposition"] == "Move" and not target.startswith(
                 f"tests/Old8Lang.Tests.{e['targetProject']}/"
             ):

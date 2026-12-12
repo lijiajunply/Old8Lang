@@ -258,3 +258,92 @@ libpython 并经 `PYTHONNET_PYDLL` 注入。适配只改运行条件与错误呈
 - 双跑：删除前三个后端闭包文件 68/68 通过；删除后 Backends 全项目 5,657 通过 / 3 声明跳过 / 0 失败。
 - Conformance 全量（runId `dedup-batch1`）：828/828 通过；`conformance_report.py --self-test` gate passed：828 项、111 条声明未运行、场景映射 2656/3060、执行 2757。
 - 结论：批次 1 的闭包公共语义已由 Conformance 单独承接，后端不再保留重复的行为断言。
+
+### 后端集合用例去重（批次 2）
+
+- 行为核对：完整读取 `Backends/Compiler/Collections/` 下 11 个候选文件（131 项）与 Conformance 既有集合/运算/模式匹配契约（SYN-COL-001/003/004、SYN-OP-001、SYN-PAT-001/003、API-INS-L005/L006/A001），逐方法比对后先补齐独立预期：
+  - `SYN-COL-001-N3`：三层数组、四层字典、字典列表/列表字典混合、嵌套变异、10 元素元组索引、链式数组切片。
+  - `SYN-COL-003-N3`：端点包含/排除组合、变量端点、反向范围、Unicode 字符范围、千级范围。
+  - `SYN-COL-004-N5`：步长切片与列表切片。
+  - `SYN-OP-001-C1` 补源集合不可变断言（原用例只断言结果）。
+  - `SYN-PAT-001-N3`：枚举/小数/字符/函数/嵌套 match 及默认分支。
+  - `SYN-PAT-003-N2`：字符串源、函数投影、三元、条件永假、坐标对多 for。
+  - `API-INS-L005-N1` 补 10 元素管道、字典列表 Filter+Map、块 lambda 内 `scores.Length`、混合 list/array 拼接。
+  - `API-INS-L006-N1` 补带比较器排序、Every/Some、At(-1)、空集合 FirstOrDefault/LastOrDefault、小数 Sum/Min/Max/Average。
+  - `API-INS-A001-N1` 补数组小数聚合。
+- 仅 IL 可复现的独立预期（解释器/VM 为产品缺陷，见 `changes/Todo.md`）保留在 `NativeCollectionMethodBridgeTests`：
+  `values.Length` 原生/动态接收者、`values.Length > 0` 顶层与函数内、块 lambda 内嵌套 `scores.Length`、`empty:dict <- {}`。
+- 新登记产品缺陷（`changes/Todo.md`）：VM 嵌套元组深索引 `((1,2),3)[0][0]` 抛 TYPE_ERROR；解释器/VM `:dict <- {}` 抛类型不匹配；VM 空集合带初值 `Reduce` 抛宿主 `InvalidOperationException`。三者均不进 Conformance，修复后补回归。
+- 双跑：删除前（runId `20261212T071000Z-b2base`）Backends 5,664 项 / 5,661 通过 / 3 跳过 / 0 失败，Conformance 833/833；删除后（runId `20261212T071300Z-b2post`）Backends 5,533 / 5,530 / 3 / 0，Conformance 833/833，`--gate pr` 退出码 0。TRX 逐用例对账：移除 131 项、新增 0 项，全部为被删除文件的用例，无意外丢失。
+- 场景目录刷新：`scenario-catalog.json` catalogVersion `b64d1921b4248cfb`，可执行用例 449，覆盖场景 2656，未覆盖 0。
+- 结论：批次 2 的集合公共语义由 Conformance 单独承接；保留的 IL 专属断言覆盖解释器/VM 尚不能执行的注解与推断形态，修复后迁移。
+
+### 迁移审计登记「有意去重删除」（2026-12-12）
+
+- 问题：`tests/Tools/audit_migration.py` 以 migration-map 的 742 个旧文件为基线。批次 1–3 有意删除 37 个已被 Conformance 完整替代的后端文件后，缺失目标/缺失方法与断言令牌减少使审计返回 `ok:false`，P7 的迁移基线证据随之失效。
+- 机制一：新增 `tests/Catalog/dedup-map.json`，逐文件登记 `oldPath`、被删除目标、批次、全部方法名、承接 CaseId 与理由。`audit_migration.py` 新增校验：登记必须对应 migration-map 中的旧文件、方法集合必须与 migration-map 完全一致、目标必须确实全部删除；登记失效（目标仍存在）计为错误。审计对登记文件跳过缺失比对，输出 `dedupedFiles` / `dedupedMethods`。
+- 机制二：Parser 弱断言补强在 332 个方法中把 `Assert.NotNull(program/result)` 换成 `AssertParsed`/`AssertBlock`（不是 `Assert.*` 令牌），审计将其记为令牌减少。已在 `tests/Catalog/assertion-changes.json` 以 `acceptTokenLoss: true` 逐方法登记并写明理由；审计单独输出 `approvedTokenLosses`，未登记差异仍判失败。
+- 结果：`python3 tests/Tools/audit_migration.py` 退出码 0、`ok:true`——entries 742、identicalFiles 601、changedFiles 104、dedupedFiles 37（395 方法）、missingSources/missingTargets/missingMethods 0、assertionLosses 0、approvedTokenLosses 332、unreviewedAssertionChanges 0、staleAssertionApprovals 0、staleDedupEntries 0、unknownDedupPaths 0、dedupMethodMismatches 0、hashMismatches 0。哈希与旧源码指纹仍逐文件校验，字典/闭包等去重登记不掩盖真实缺失。
+
+### 后端函数/语句/集合用例去重（批次 3）
+
+- 行为核对：完整读取 `Backends/{Compiler/Functions,Interpreter/Functions,Interpreter/Collections,Compiler/Types,Compiler/Statements}` 下 11 个候选文件（128 项，先前因覆盖不足暂缓删除），逐方法与 Conformance 既有用例比对后先补齐独立预期：
+  - `SYN-FN-001-N2`：bool/double/全默认参数、部分覆盖、变参与普通形参混合、`len(params)`、无约束泛型 void 函数的副作用计数。
+  - `SYN-FN-002-N3`：带注解块体 lambda、布尔运算 lambda、混合类型形参拼接。
+  - `SYN-FN-002-N4`：字面量立即调用 `((x:int) -> …)(5)` 与省略注解的 `((x) -> …)(5)`。
+  - `SYN-FN-002-D1`：省略注解的条件表达式体 lambda 在 `-f`/`-vm` 成功、IL 因缺注解编译失败（MODE_SUPPORT 已知限制第 1 条）。
+  - `SYN-FN-005-N5`：多类型参数、`array<T>` 可空首尾取值、`swap`/`createTriple` 推断、`pipe` 高阶转发。
+  - `SYN-CTL-003-N2`：空 then/else、链式比较、布尔运算、数组/字符串条件、循环内 if。
+  - `SYN-OOP-007-N2`：枚举自动取值、`Color.Green + 0`、数值分支匹配。
+  - `SYN-OP-008-N3`：异构数组下标重赋值。
+  - `SYN-COL-001-N4`：异构数组字面量与 for-in 迭代。
+- 未裁决的产品差异（细节见 `changes/Todo.md`）：三模式非布尔真值分裂、VM 拒绝 `where T: IComparable` 的 int 实参、VM 泛型高阶 lambda 实参编译失败、VM 重载分派忽略专用重载、解释器泛型 `function` 形参返回 lambda 的 TYPE_ERROR、`() -> void` 仅解释器可执行。按设计原则（既定差异唯一依据 MODE_SUPPORT）均不录入 Conformance 快照。
+- 保留的机制断言：7 个泛型约束/高阶/组合/重载方法移入 `Backends/Compiler/Functions/GenericConstraintRegressionTests.cs`；`() -> void` 移入 `Backends/Interpreter/Functions/EmptyLambdaRegressionTests.cs`，待裁决后迁移。
+- 双跑（删除前树 = 当前树恢复 11 个文件并暂移 2 个回归文件）：Backends 5,458 项 / 5,455 通过 / 3 跳过 / 0 失败；Conformance 842/842。
+- 删除后：Backends 5,338 项 / 5,335 通过 / 3 跳过 / 0 失败；Conformance 842/842。TRX 逐用例对账：移除 128 项（恰为 11 个文件全部方法）、新增 8 项（7+1 搬迁方法），无意外丢失。
+- 迁移审计：`python3 tests/Tools/audit_migration.py` 退出码 0、`ok:true`——dedupedFiles 37（395 方法），missingSources/missingTargets/missingMethods/assertionLosses/unreviewedAssertionChanges/staleDedupEntries/dedupMethodMismatches 均为 0。
+- 结论：批次 3 的函数/语句/集合公共语义由 Conformance 单独承接；保留的 8 项为 IL 机制或未裁决差异的解释器回归，不重复公共行为。
+
+### 后端基础/边角用例去重（批次 4）
+
+- 行为核对：完整读取 23 个候选文件（499 方法、568 条测试用例），覆盖 `Backends/{Interpreter,Compiler,VirtualMachine}/{Basic,EdgeCases}/`。逐方法核对后，三模式一致的独立预期先迁入 Conformance，新增 11 条用例：
+  - `SYN-OP-001-N2`：数字与字符串混排拼接顺序与显示（`7.510|x5|3z`）。
+  - `SYN-OP-001-N3`：幂的零底/零次约定与 double 溢出显示（`0,1,1,1024,Infinity`）。
+  - `SYN-OP-001-E2`：取模除零抛 `ZERO_DIVISION_ERROR`。
+  - `SYN-OP-001-N4`：非法操作数（`[] * 2`、`null + 5`）抛语言错误且可被 try/catch 捕获。
+  - `SYN-OP-008-N4`：空字符串/数组/列表越界访问抛语言错误且可捕获。
+  - `SYN-LEX-003-U2`：西里尔/阿拉伯/希腊标识符。
+  - `SYN-LEX-005-C2`：NUL 与 U+FFFF 字符码点边界。
+  - `SYN-CTL-005-N3`：空区间、单元素区间与逆序区间迭代。
+  - `SYN-CTL-003-N3`：空 if/while 分支、仅 default 的 switch、空类体与空函数体。
+  - `SYN-COL-001-N5`：空数组/列表/字典/字符串的长度度量。
+- 未裁决差异（8 条，见 `changes/Todo.md`）：int64 字面量显示三模式分裂、int 下溢、IL 字符串/混合集合算术产生宿主垃圾值、IL 布尔隐式数值化、VM 不支持字符串重复、VM `len(42)` 返回 0、IL 注解后重赋值越界、`() -> void` 仅解释器可执行。均未录入 Conformance 快照。
+- 保留/搬迁 11 个文件（migration-map `targetPaths` 已同步）：
+  - CLI 预置符号无法在 Conformance 播种：`Interpreter/Integration/PreprocessorInterpreterTests`、`Compiler/Integration/PreprocessorCompilerTests`（Compiler/Basic 下的近似重复副本删除）。
+  - 解释器错误/诊断参照：`ParserErrorTests`、`RuntimeTypeErrorTests`、`TypeErrorsTests`、`UnexpectedInputsTests` → `Interpreter/Diagnostics`；`CircularReferenceTests` → `Interpreter/Expressions`；`InterpreterDefectsRegressionTests` → `Interpreter/Integration`。
+  - IL 编译期诊断：`ErrorHandlingTests` → `Compiler/Error/Compilation`。
+  - VM 机制：`VMGlobalSlotTests`、`VMValueRepresentationTests` → `VirtualMachine/Execution`。
+- 双跑：删除前（批次 3 收尾）Backends 5,338 项 / 5,335 通过 / 3 跳过 / 0 失败；删除后 Backends 4,770 / 4,768 通过 / 2 跳过（两个栈溢出用例按设计跳过；第三个位于被删除文件）/ 0 失败。Conformance 852/852 全绿（含新增 11 条）。
+- TRX 逐用例对账（`20261212T072000Z-b3post` → `b4post`）：移除 721 项 = 删除文件 568 项 + 搬迁旧命名空间 153 项；新增 161 项 = 搬迁新命名空间 153 项 + 批次 3 后补的 8 项回归。删除文件 568 项与文件内 `[Fact]`+`[InlineData]` 计数完全一致；11 个搬迁文件的全部方法名均在新 TRX 中出现，无意外丢失。
+- 布局与迁移审计：`audit_migration.py` 退出码 0、`ok:true`——entries 742、dedupedFiles 60（894 方法）、missingSources/missingTargets/missingMethods/assertionLosses/unreviewedAssertionChanges/staleDedupEntries/unknownDedupPaths/dedupMethodMismatches/hashMismatches 均为 0。`check_layout.py` 改为按 dedup-map 接受已登记的删除目标，退出码 0「布局检查通过」。场景目录重生成：entries 848、可执行用例 468、未覆盖 0。
+- 结论：批次 4 的基础/边角公共语义由 Conformance 单独承接；保留的 11 个文件只承载 CLI 预置符号、解释器错误契约、IL 编译期诊断与 VM 机制，不再重复公共行为。
+
+### 后端类型/LINQ 用例去重（批次 5）
+
+- 行为核对：完整读取 `Backends/{Interpreter,Compiler,VirtualMachine}/{Linq,Types}/` 下 27 个候选文件（308 个方法，TRX 计 310 行），逐方法对照 Conformance SYN-PAT-005 / SYN-MOD-005 / SYN-MOD-006 / SYN-OOP-007 既有用例，独立预期先迁入 10 条新用例：
+  - `SYN-PAT-005-N3`：降序/多键 orderby、select-into 后接 where、续接变量遮蔽、分组投影、分组后 where、多源 join、let 遮蔽与全局保持。
+  - `SYN-PAT-005-N4`：single/all/none、重复值、负数、零值、`[1~1000]`、常量投影、四级 let 链、多 where、变量名遮蔽、稳定排序。
+  - `SYN-PAT-005-E1`：非可迭代源（`invalidsrc`）三模式错误契约（f `INVALID_OPERATION_ERROR`「IEnumerable」、IL 同错误码中文消息、VM `TYPE_ERROR`「不可迭代」）。
+  - `SYN-PAT-005-E2`：查询内未定义名称三模式错误契约（f/vm `NAME_ERROR`、IL `Compile` 阶段 `CompilerException`「未声明」）。
+  - `SYN-MOD-005-N2`：可空联合、类字段/重赋值、联合函数参返、成员兼容、`array<int|string>`、`is` 窄化、dict/list 联合值。
+  - `SYN-MOD-005-N3`：多接口/派生/部分实现交叉类型、空接口交叉、交叉类型列表元素、重命名成员调用。
+  - `SYN-MOD-005-N4`：显式类型实参、嵌套泛型 `Box<Box<int>>`、`Pair<A,B>`、list/array/dict/二维 list、带自定义类型集合、泛型函数参返、Holder 类型模板。
+  - `SYN-MOD-006-N2`：bool↔int、0/5 作条件、`"3.5"`→double、double→string、null→string、char↔string、array↔list、链式与函数内转换。
+  - `SYN-MOD-006-D1`：`double as int` 三模式差异——f/il 截断 `42,3`，VM 四舍五入 `43,4`（override 锚点 `changes/Todo.md`）。
+  - `SYN-OOP-007-N3`：负值/显式值/混合枚举、`switch e as int`、单成员与 1000/5000/10000 大值枚举、枚举参数与返回。
+- 新登记产品缺陷（`changes/Todo.md`，均未录入 Conformance 快照）：VM `double as int` 舍入；IL 对联合类型参数调用 `GetType()` 抛 `RUNTIME_ERROR Bad IL format` 且 `GetType().Name` 与 f/vm 不同；IL `switch` 不匹配枚举标签分支；VM 拒绝 `where T: comparable` 的 int 实参（并入既有泛型约束条目）。
+- 双跑：删除前（runId `20261212T080810Z-2068b7f5`）Backends 4,770 项 / 4,768 通过 / 2 跳过 / 0 失败；Conformance（`20261212T080719Z-04c06191`）862/862。删除后（`20261212T081038Z-cc5c6b8d`）Backends 4,460 / 4,458 / 2 / 0；Conformance 862/862，`--gate pr` 均退出码 0。
+- TRX 逐用例对账：移除 310 行 / 308 个方法，全部落在 27 个被删类中，无新增、无意外丢失；`VMTypeConversionTests.TypeConversion_DictionaryToClass_ValidatesFieldAssignments` 一方法产生 3 行，其余 307 方法各 1 行。
+- 迁移审计：`audit_migration.py` 退出码 0、`ok:true`——dedupedFiles 87（1,202 方法）、stale/unknown/mismatch/missing/hashMismatches 均为 0；`check_layout.py --json` `ok:true`。
+- 场景目录重生成：`scenario-catalog.json` entries 848、可执行用例 478。
+- 结论：批次 5 的类型/LINQ 公共语义由 Conformance 单独承接；保留的 8 个后端 Types 文件只承载解释器本地注解/模板机制、IL 泛型与可空诊断、VM 静态成员/断言机制，不重复公共行为。
