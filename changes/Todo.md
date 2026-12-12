@@ -2,6 +2,10 @@
 
 记录在各开发任务测试中发现的、与当次任务范围无关的遗留问题与后续待办。
 
+## CodeQL 接入构建中发现的问题（2026-12-12）
+
+- [ ] **LanguageServer 依赖存在高危漏洞告警**：运行 `dotnet build Old8Lang.sln --configuration Release --no-incremental` 时，`Old8Lang.LanguageServer` 与 `tests/Old8Lang.Tests.LanguageServer` 报 `NU1903`，涉及 `System.Text.Json 11.0.0`；公告为 [GHSA-jhxf-6qff-p2jg](https://github.com/advisories/GHSA-jhxf-6qff-p2jg) 和 [GHSA-mr7c-36pq-2g89](https://github.com/advisories/GHSA-mr7c-36pq-2g89)。需单独确认直接/传递依赖来源、受影响调用路径及兼容的修复版本，本次仅记录。
+
 ## VS Code 扩展依赖检查中发现的问题（2026-12-12）
 
 - [ ] **扩展测试关闭 LSP 连接时可能出现未处理的流写入错误**：Node.js 26.3.0 下运行 `npm test`，LSP 断言通过后，`exit` 通知与连接释放之间出现 `ERR_STREAM_DESTROYED`，进程退出码为 1。以 `NODE_OPTIONS=--unhandled-rejections=warn` 运行时全部测试断言通过，但仍有警告；需要检查退出通知的完成与资源释放顺序。是否受运行环境影响尚未确定。

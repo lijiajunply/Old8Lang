@@ -148,6 +148,13 @@ CI：
 | `.github/workflows/conformance-gate.yml` | PR、push、手动；每周 Windows/macOS 完整档 | `run_tests.py --profile default --gate pr` + 契约报告 |
 | `.github/workflows/ci-cd.yml` | tag | 严格默认档 + CLI 真实启动验收 |
 | `.github/workflows/performance-regression.yml` | nightly、手动 | 生命周期间歇/边界 + 基准 cross-mode/phase5/soak（PR 只跑默认档中的 PerformanceSmoke） |
+| `.github/workflows/codeql.yml` | PR、push 到 master、每周一 04:23（北京时间）、手动 | C#（.NET 10 手动构建）与 GitHub Actions 安全分析，结果上传 Code scanning |
+
+CodeQL 使用默认安全查询集，独立于功能测试运行；首次接入先审查历史告警，再按需配置新增高危/严重问题的合并保护。
+工作流本身不修改分支保护规则。公开仓库可使用 Code scanning；私有仓库需确认所属组织已启用 GitHub Code Security。
+若仓库已启用 CodeQL default setup，需先切换到 advanced setup，避免与本工作流冲突。
+CodeQL 不直接分析 `.old8` 语料，也不替代三模式契约测试、依赖漏洞检查或密钥扫描。
+配置依据：[GitHub CodeQL advanced setup](https://docs.github.com/en/code-security/how-tos/find-and-fix-code-vulnerabilities/configure-code-scanning/configuring-advanced-setup-for-code-scanning)。
 
 ---
 
