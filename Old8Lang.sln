@@ -60,6 +60,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Old8Lang.Tests.LanguageServ
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Old8Lang.Tests.Integration", "tests\Old8Lang.Tests.Integration\Old8Lang.Tests.Integration.csproj", "{960ADA4D-70B2-474D-8AE2-BE9408F962B7}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "libs", "libs", "{1B4DEB19-CC28-451E-BB5A-FC9AE33E328D}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "apps", "apps", "{4B18017C-9F7A-4F6A-BF17-593E8B1F3CE0}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
