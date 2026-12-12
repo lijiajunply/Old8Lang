@@ -1278,6 +1278,15 @@ public partial class VirtualMachine
             // 直接比较类名（忽略可空标记）
             if (normalizedInstanceName == normalizedTypeName) return true;
 
+            // 预计算的可赋值类型集合（类自身、父类链、实现的接口、递归父 Mixin）。
+            // CheckTypeMatch(VmValue) 已经走这条快路径，参数校验走 object 重载时也必须一致，
+            // 否则父 Mixin 的方法、父接口的默认方法都拿不到 this（误报「期望 Mixin，但得到类」）。
+            if (instance.Layout is { } layout &&
+                (layout.IsAssignableTo(normalizedTypeName) || layout.IsAssignableTo(typeName)))
+            {
+                return true;
+            }
+
             // 处理泛型类型：将 ClassName<T1, T2> 格式转换为 ClassName$T1_T2 格式进行比较
             var normalizedGenericTypeName = NormalizeGenericTypeName(typeName).TrimEnd('?');
             var normalizedGenericInstanceName = NormalizeGenericTypeName(instance.ClassName).TrimEnd('?');

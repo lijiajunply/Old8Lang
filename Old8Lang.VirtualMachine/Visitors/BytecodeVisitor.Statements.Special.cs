@@ -513,12 +513,22 @@ public partial class BytecodeVisitor
         }
     }
 
+    /// <summary>
+    /// 已编译接口的模板，按接口名缓存。
+    /// </summary>
+    /// <remarks>
+    /// 字节码格式里的接口只登记名字与方法签名，运行期没有「回退查接口实现」的分派路径；
+    /// 因此这里留着模板，在编译类时把接口默认方法（含父接口的）并进类的方法表，
+    /// 与 IL 后端 MergeMixinMembers 的做法一致：类自身同名方法优先，先声明的接口优先。
+    /// </remarks>
+    private readonly Dictionary<string, TypeTemplate> _interfaceTemplates = new(StringComparer.Ordinal);
+
     private void CompileInterfaceDefinition(TypeTemplate typeTemplate)
     {
         var interfaceName = typeTemplate.ClassName;
         var methods = new List<string>();
 
-        // 提取接口方法签名
+        // 只登记方法签名：默认方法不写进接口元数据，避免改动字节码格式
         foreach (var (memberId, memberExpr) in typeTemplate.Variates)
         {
             if (memberExpr is FuncLangValue)
@@ -527,8 +537,108 @@ public partial class BytecodeVisitor
             }
         }
 
+        _interfaceTemplates[interfaceName] = typeTemplate;
+
         // 在编译器中注册接口定义
         _compiler.DeclareInterface(interfaceName, methods, typeTemplate.ImplementsNames);
+
+        // 类可能写在接口之前（同一文件里接口声明在下方），
+        // 这些类声明时还拿不到默认方法，这里按已知模板补合并一次。
+        foreach (var classMetadata in _compiler.DeclaredClasses)
+        {
+            if (!classMetadata.InterfaceNames.Contains(interfaceName))
+            {
+                continue;
+            }
+
+            var allInterfaces = classMetadata.InterfaceNames
+                .Concat(classMetadata.ImplementsInterfaces)
+                .Distinct(StringComparer.Ordinal);
+            _compiler.AppendInterfaceDefaultMethods(classMetadata.Name,
+                FilterOutMixinMethods(classMetadata.Mixins,
+                    CollectInterfaceDefaultMethods(allInterfaces)));
+        }
+    }
+
+    /// <summary>
+    /// 去掉已由 mixin 提供的方法名：mixin 成员优先于接口默认方法（与 IL 的合并顺序一致）。
+    /// </summary>
+    private List<(string methodName, FuncLangValue funcValue)> FilterOutMixinMethods(
+        IEnumerable<string> mixinNames,
+        List<(string methodName, FuncLangValue funcValue)> defaultMethods)
+    {
+        var mixinMethodNames = _compiler.CollectMixinMethodNames(mixinNames);
+        if (mixinMethodNames.Count == 0)
+        {
+            return defaultMethods;
+        }
+
+        return defaultMethods.Where(d => !mixinMethodNames.Contains(d.methodName)).ToList();
+    }
+
+    /// <summary>
+    /// 收集一组接口（含其父接口）中带方法体的方法，供并入实现类的类方法表。
+    /// </summary>
+    /// <remarks>
+    /// 抽象声明（只有签名、没有方法体）在语法上同样是空块，无法与 `func f() {}` 区分，
+    /// 因此只收集确实写了语句的方法：未实现该方法的类调用时仍按原有的「方法未找到」处理。
+    /// 遍历顺序与 IL 的 MergeTemplate 一致（先父接口、后自身，同名先到者生效），
+    /// 这样多接口同名默认方法的解析结果与 IL 模式相同。
+    /// </remarks>
+    private List<(string methodName, FuncLangValue funcValue)> CollectInterfaceDefaultMethods(
+        IEnumerable<string> interfaceNames)
+    {
+        var defaults = new List<(string, FuncLangValue)>();
+        var collectedNames = new HashSet<string>(StringComparer.Ordinal);
+        var visitedInterfaces = new HashSet<string>(StringComparer.Ordinal);
+
+        void Collect(TypeTemplate interfaceTemplate)
+        {
+            if (!visitedInterfaces.Add(interfaceTemplate.ClassName))
+            {
+                return;
+            }
+
+            var parentNames = new List<string>();
+            if (!string.IsNullOrEmpty(interfaceTemplate.ParentClassName))
+            {
+                parentNames.Add(interfaceTemplate.ParentClassName);
+            }
+
+            parentNames.AddRange(interfaceTemplate.ImplementsNames);
+            parentNames.AddRange(interfaceTemplate.MixinNames);
+
+            foreach (var parentName in parentNames)
+            {
+                if (_interfaceTemplates.TryGetValue(parentName, out var parentTemplate))
+                {
+                    Collect(parentTemplate);
+                }
+            }
+
+            foreach (var (memberId, memberExpr) in interfaceTemplate.Variates)
+            {
+                if (memberExpr is not FuncLangValue { BlockStatement: { Total: > 0 } } funcValue)
+                {
+                    continue;
+                }
+
+                if (collectedNames.Add(memberId.IdName))
+                {
+                    defaults.Add((memberId.IdName, funcValue));
+                }
+            }
+        }
+
+        foreach (var interfaceName in interfaceNames)
+        {
+            if (_interfaceTemplates.TryGetValue(interfaceName, out var interfaceTemplate))
+            {
+                Collect(interfaceTemplate);
+            }
+        }
+
+        return defaults;
     }
 
     /// <summary>
@@ -555,8 +665,25 @@ public partial class BytecodeVisitor
             }
         }
 
+        // `mixin B extends A` 的父 mixin 记在 ParentClassName 上（与类 extends 同一条语法），
+        // 只读 MixinNames 会漏掉它，导致父 mixin 的字段与方法既不进实例也不参与分派。
+        var parentMixins = new List<string>();
+        if (!string.IsNullOrEmpty(typeTemplate.ParentClassName) &&
+            !parentMixins.Contains(typeTemplate.ParentClassName))
+        {
+            parentMixins.Add(typeTemplate.ParentClassName);
+        }
+
+        foreach (var declaredMixin in typeTemplate.MixinNames)
+        {
+            if (!parentMixins.Contains(declaredMixin))
+            {
+                parentMixins.Add(declaredMixin);
+            }
+        }
+
         // 在编译器中注册 Mixin 定义（含字段与父 Mixin）
-        _compiler.DeclareMixin(mixinName, methods, fields, typeTemplate.MixinNames);
+        _compiler.DeclareMixin(mixinName, methods, fields, parentMixins);
     }
 
     /// <summary>

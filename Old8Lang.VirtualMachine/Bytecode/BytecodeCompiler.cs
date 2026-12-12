@@ -1343,69 +1343,120 @@ public class BytecodeCompiler : IBytecodeCompiler
         // 编译所有方法
         foreach (var (methodName, funcValue, isStatic, accessModifier) in methods)
         {
-            // 提取方法参数
-            var paramNames = funcValue.Ids?.Select(id => id.IdName).ToList() ?? [];
-            var paramTypes = funcValue.Ids?.Select(id => id.AssumptionType).ToList() ?? [];
-
-            // 提取默认参数值（函数类型注解不算默认值）
-            var defaultValues = new List<object?>();
-            if (funcValue.Ids != null)
-            {
-                foreach (var param in funcValue.Ids)
-                {
-                    defaultValues.Add(param.DefaultValue != null && !IsFunctionTypeAnnotation(param.DefaultValue)
-                        ? EvaluateConstantExpression(param.DefaultValue)
-                        : null);
-                }
-            }
-
-            // 实例方法需要在参数列表开头添加 this 参数
-            // 因为 CallMethod 指令会将对象作为第一个参数传递
-            if (!isStatic)
-            {
-                paramNames.Insert(0, "this");
-                paramTypes.Insert(0, className); // this 的类型是类名
-                defaultValues.Insert(0, null);
-            }
-
-            // 编译方法体
-            var classMethodDiscards = ComputeDiscardParameters(funcValue.Ids);
-            if (classMethodDiscards is not null && !isStatic)
-            {
-                classMethodDiscards.Insert(0, false); // 实例方法的 this 参数占首位
-            }
-
-            var functionMetadata = CompileFunction(
-                $"{className}.{methodName}",
-                paramNames,
-                paramTypes,
-                defaultValues,
-                funcValue.BlockStatement,
-                discardParameters: classMethodDiscards
-            );
-
-            // 创建方法元数据
-            var methodMetadata = new MethodMetadata
-            {
-                Name = methodName,
-                IsStatic = isStatic,
-                AccessModifier = accessModifier,
-                Function = functionMetadata
-            };
-
-            // 添加到类元数据
-            if (isStatic)
-            {
-                classMetadata.StaticMethods.Add(methodMetadata);
-            }
-            else
-            {
-                classMetadata.Methods.Add(methodMetadata);
-            }
+            CompileClassMethod(classMetadata, methodName, funcValue, isStatic, accessModifier);
         }
 
         // 恢复之前的类上下文
         _currentClass = oldClass;
+    }
+
+    /// <summary>
+    /// 把接口默认方法并入已经声明过的类（用于「类写在接口之前」的源码顺序）。
+    /// 类自身的同名方法优先，已有同名方法时跳过。
+    /// </summary>
+    /// <remarks>
+    /// 默认方法按「类自身的方法」编译：<c>this</c> 的声明类型是类名，
+    /// 方法体里直接写字段名与类方法一致地解析成 <c>this.字段</c>。
+    /// </remarks>
+    public void AppendInterfaceDefaultMethods(
+        string className,
+        List<(string methodName, FuncLangValue funcValue)> defaultMethods)
+    {
+        var classMetadata = GetClassMetadata(className);
+        if (classMetadata == null || defaultMethods.Count == 0)
+        {
+            return;
+        }
+
+        var oldClass = _currentClass;
+        _currentClass = classMetadata;
+
+        try
+        {
+            foreach (var (methodName, funcValue) in defaultMethods)
+            {
+                if (classMetadata.Methods.Any(m => m.Name == methodName))
+                {
+                    continue;
+                }
+
+                CompileClassMethod(classMetadata, methodName, funcValue, isStatic: false, AccessModifier.Public);
+            }
+        }
+        finally
+        {
+            _currentClass = oldClass;
+        }
+    }
+
+    /// <summary>
+    /// 按类方法的调用约定编译一个方法（实例方法的第一个形参是 <c>this</c>）。
+    /// 调用方负责把 <see cref="_currentClass"/> 指向目标类，字段名才能解析成字段访问。
+    /// </summary>
+    private void CompileClassMethod(ClassMetadata classMetadata, string methodName, FuncLangValue funcValue,
+        bool isStatic, AccessModifier accessModifier)
+    {
+        var className = classMetadata.Name;
+
+        // 提取方法参数
+        var paramNames = funcValue.Ids?.Select(id => id.IdName).ToList() ?? [];
+        var paramTypes = funcValue.Ids?.Select(id => id.AssumptionType).ToList() ?? [];
+
+        // 提取默认参数值（函数类型注解不算默认值）
+        var defaultValues = new List<object?>();
+        if (funcValue.Ids != null)
+        {
+            foreach (var param in funcValue.Ids)
+            {
+                defaultValues.Add(param.DefaultValue != null && !IsFunctionTypeAnnotation(param.DefaultValue)
+                    ? EvaluateConstantExpression(param.DefaultValue)
+                    : null);
+            }
+        }
+
+        // 实例方法需要在参数列表开头添加 this 参数
+        // 因为 CallMethod 指令会将对象作为第一个参数传递
+        if (!isStatic)
+        {
+            paramNames.Insert(0, "this");
+            paramTypes.Insert(0, className); // this 的类型是类名
+            defaultValues.Insert(0, null);
+        }
+
+        // 编译方法体
+        var classMethodDiscards = ComputeDiscardParameters(funcValue.Ids);
+        if (classMethodDiscards is not null && !isStatic)
+        {
+            classMethodDiscards.Insert(0, false); // 实例方法的 this 参数占首位
+        }
+
+        var functionMetadata = CompileFunction(
+            $"{className}.{methodName}",
+            paramNames,
+            paramTypes,
+            defaultValues,
+            funcValue.BlockStatement,
+            discardParameters: classMethodDiscards
+        );
+
+        // 创建方法元数据
+        var methodMetadata = new MethodMetadata
+        {
+            Name = methodName,
+            IsStatic = isStatic,
+            AccessModifier = accessModifier,
+            Function = functionMetadata
+        };
+
+        // 添加到类元数据
+        if (isStatic)
+        {
+            classMetadata.StaticMethods.Add(methodMetadata);
+        }
+        else
+        {
+            classMetadata.Methods.Add(methodMetadata);
+        }
     }
 
     public bool IsClassName(string name)
@@ -1419,6 +1470,60 @@ public class BytecodeCompiler : IBytecodeCompiler
     public ClassMetadata? GetClassMetadata(string name)
     {
         return _bytecodeFile.Classes.FirstOrDefault(c => c.Name == name);
+    }
+
+    /// <summary>
+    /// 已声明的类（按声明顺序）。
+    /// </summary>
+    /// <remarks>
+    /// 接口默认方法要在编译期并入实现类，而类可能先于接口声明，
+    /// 因此接口编译完需要回查已经声明过、直接实现该接口的类。
+    /// </remarks>
+    public IReadOnlyList<ClassMetadata> DeclaredClasses => _bytecodeFile.Classes;
+
+    /// <summary>
+    /// 收集 mixin（含父 mixin）声明的方法名。
+    /// </summary>
+    /// <remarks>
+    /// 与 IL 后端的合并顺序保持一致：mixin 成员先合并、接口默认方法后合并且跳过同名，
+    /// 因此接口默认方法遇到 mixin 已提供的方法名时不应再补进类方法表。
+    /// mixin 尚未声明时（后置声明）查不到，按空集合处理。
+    /// </remarks>
+    public HashSet<string> CollectMixinMethodNames(IEnumerable<string> mixinNames)
+    {
+        var methodNames = new HashSet<string>(StringComparer.Ordinal);
+        var visitedMixins = new HashSet<string>(StringComparer.Ordinal);
+
+        void Collect(string mixinName)
+        {
+            if (!visitedMixins.Add(mixinName))
+            {
+                return;
+            }
+
+            var mixinMetadata = _bytecodeFile.Mixins.FirstOrDefault(m => m.Name == mixinName);
+            if (mixinMetadata == null)
+            {
+                return;
+            }
+
+            foreach (var method in mixinMetadata.Methods)
+            {
+                methodNames.Add(method.Name);
+            }
+
+            foreach (var parentMixin in mixinMetadata.Mixins)
+            {
+                Collect(parentMixin);
+            }
+        }
+
+        foreach (var mixinName in mixinNames)
+        {
+            Collect(mixinName);
+        }
+
+        return methodNames;
     }
 
     // ===== 泛型类和函数管理 =====
@@ -1820,49 +1925,70 @@ public class BytecodeCompiler : IBytecodeCompiler
         }
 
         // 编译所有 Mixin 方法
-        foreach (var (methodName, funcValue) in methods)
+        //
+        // Mixin 方法体里直接写字段名（`return "tag:" + tag`）和类方法一样是 `this.tag`：
+        // 字段名能不能识别取决于当前类上下文，因此这里临时把 _currentClass 指向
+        // 「mixin 自身 + 父 mixin」的字段集合，否则这些名字会退化成全局变量查找。
+        var mixinFieldContext = new ClassMetadata { Name = mixinName };
+        mixinFieldContext.Fields.AddRange(mixinMetadata.Fields);
+        if (mixinMetadata.Mixins.Count > 0)
         {
-            var paramNames = funcValue.Ids?.Select(id => id.IdName).ToList() ?? [];
-            var paramTypes = funcValue.Ids?.Select(id => id.AssumptionType).ToList() ?? [];
-            var defaultValues = new List<object?>();
+            MergeMixinFieldsIntoClass(mixinFieldContext, mixinMetadata.Mixins, new HashSet<string>(StringComparer.Ordinal));
+        }
 
-            if (funcValue.Ids != null)
+        var previousClass = _currentClass;
+        _currentClass = mixinFieldContext;
+
+        try
+        {
+            foreach (var (methodName, funcValue) in methods)
             {
-                foreach (var param in funcValue.Ids)
+                var paramNames = funcValue.Ids?.Select(id => id.IdName).ToList() ?? [];
+                var paramTypes = funcValue.Ids?.Select(id => id.AssumptionType).ToList() ?? [];
+                var defaultValues = new List<object?>();
+
+                if (funcValue.Ids != null)
                 {
-                    defaultValues.Add(param.DefaultValue != null
-                        ? EvaluateConstantExpression(param.DefaultValue)
-                        : null);
+                    foreach (var param in funcValue.Ids)
+                    {
+                        defaultValues.Add(param.DefaultValue != null
+                            ? EvaluateConstantExpression(param.DefaultValue)
+                            : null);
+                    }
                 }
+
+                // Mixin 方法需要在参数列表开头添加 this 参数
+                // 因为 CallMethod 指令会将对象作为第一个参数传递
+                paramNames.Insert(0, "this");
+                paramTypes.Insert(0, mixinName); // this 的类型是 mixin 名
+                defaultValues.Insert(0, null);
+
+                var mixinMethodDiscards = ComputeDiscardParameters(funcValue.Ids);
+                if (mixinMethodDiscards is not null)
+                {
+                    mixinMethodDiscards.Insert(0, false); // Mixin 方法的 this 参数占首位
+                }
+
+                var functionMetadata = CompileFunction(
+                    $"{mixinName}.{methodName}",
+                    paramNames,
+                    paramTypes,
+                    defaultValues,
+                    funcValue.BlockStatement,
+                    discardParameters: mixinMethodDiscards
+                );
+
+                mixinMetadata.Methods.Add(new MethodMetadata
+                {
+                    Name = methodName,
+                    IsStatic = false,
+                    Function = functionMetadata
+                });
             }
-
-            // Mixin 方法需要在参数列表开头添加 this 参数
-            // 因为 CallMethod 指令会将对象作为第一个参数传递
-            paramNames.Insert(0, "this");
-            paramTypes.Insert(0, mixinName); // this 的类型是 mixin 名
-            defaultValues.Insert(0, null);
-
-            var mixinMethodDiscards = ComputeDiscardParameters(funcValue.Ids);
-            if (mixinMethodDiscards is not null)
-            {
-                mixinMethodDiscards.Insert(0, false); // Mixin 方法的 this 参数占首位
-            }
-
-            var functionMetadata = CompileFunction(
-                $"{mixinName}.{methodName}",
-                paramNames,
-                paramTypes,
-                defaultValues,
-                funcValue.BlockStatement,
-                discardParameters: mixinMethodDiscards
-            );
-
-            mixinMetadata.Methods.Add(new MethodMetadata
-            {
-                Name = methodName,
-                IsStatic = false,
-                Function = functionMetadata
-            });
+        }
+        finally
+        {
+            _currentClass = previousClass;
         }
 
         _bytecodeFile.Mixins.Add(mixinMetadata);

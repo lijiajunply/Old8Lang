@@ -226,6 +226,16 @@ public partial class BytecodeVisitor
         _compiler.DeclareClass(className, fields, staticFields, methods, typeTemplate.ParentClassName,
             typeTemplate.ImplementsNames, typeTemplate.MixinNames);
 
+        // 接口先于类声明时，默认方法的模板已经就绪：把带方法体的默认方法并入类方法表。
+        // 类自身同名方法与 mixin 提供的方法优先（AppendInterfaceDefaultMethods 跳过已有类方法，
+        // 这里先过滤掉 mixin 方法名）。类在接口之前声明的情况由 CompileInterfaceDefinition 回填。
+        if (typeTemplate.ImplementsNames.Count > 0)
+        {
+            _compiler.AppendInterfaceDefaultMethods(className,
+                FilterOutMixinMethods(typeTemplate.MixinNames,
+                    CollectInterfaceDefaultMethods(typeTemplate.ImplementsNames)));
+        }
+
         // 类定义本身不生成运行时指令
         return null;
     }
