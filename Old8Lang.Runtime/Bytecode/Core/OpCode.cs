@@ -144,6 +144,12 @@ public enum OpCode : byte
     /// <summary>创建闭包 (操作数: funcIndex, capturedVarCount, [varNames...])</summary>
     MakeClosure = 0x4B,
 
+    /// <summary>
+    /// 条件跳转(false)，要求栈顶是布尔值 (操作数: offset)。
+    /// 非布尔条件抛 <c>TYPE_ERROR</c>，用于 if / elif 等语言级条件。
+    /// </summary>
+    JumpIfFalseStrict = 0x4C,
+
     // ===== 对象操作 (0x50-0x5F) =====
     /// <summary>创建新对象 (操作数: classNameIndex)</summary>
     NewObject = 0x50,
@@ -344,6 +350,18 @@ public enum OpCode : byte
 
     /// <summary>结束finally块</summary>
     FinallyEnd = 0xB6,
+
+    /// <summary>
+    /// 类型断言：栈顶值不匹配则抛结构化 TypeError，匹配则原值留在栈上。
+    /// 操作数: [期望类型名, 变量名]
+    /// </summary>
+    AssertType = 0xB7,
+
+    /// <summary>
+    /// 抛出结构化语言异常（不经过 catch 值匹配，直接是 Old8Exception）。
+    /// 操作数: [错误类别, 消息]，类别为 "type" / "argument" / 其它（无效操作）。
+    /// </summary>
+    ThrowError = 0xB8,
 
     // ===== 特殊指令 (0xC0-0xFF) =====
     /// <summary>defer语句 (延迟执行)</summary>

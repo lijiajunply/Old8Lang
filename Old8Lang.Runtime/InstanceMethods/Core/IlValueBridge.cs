@@ -221,6 +221,24 @@ public static class IlValueBridge
     }
 
     /// <summary>
+    /// 把 IL 运行期条件表达式的值严格校验为原生 <see cref="bool"/>。
+    /// </summary>
+    /// <remarks>
+    /// <c>if</c> / <c>elif</c> 条件必须是布尔值：解释器、IL、虚拟机统一在运行期抛
+    /// <see cref="TypeError"/>，不做隐式真值转换（与 <c>while</c> / <c>for</c> 条件的既有契约一致）。
+    /// </remarks>
+    public static bool RequireConditionBoolean(object? value)
+    {
+        return value switch
+        {
+            bool boolean => boolean,
+            BoolLangValue boolValue => boolValue.Value,
+            _ => throw new TypeError(new SourcePosition(0, 0),
+                $"条件表达式必须是布尔类型，实际得到了 {(value is null ? "null" : value.GetType().Name)}")
+        };
+    }
+
+    /// <summary>
     /// 把 IL 运行期的动态值转换为逻辑 / 条件判断所需的原生 <see cref="bool"/>。
     /// </summary>
     /// <remarks>

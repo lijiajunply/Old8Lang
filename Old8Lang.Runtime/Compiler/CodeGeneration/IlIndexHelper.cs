@@ -169,6 +169,14 @@ public static class IlIndexHelper
             return collection;
         }
 
+        // 语言集合（ListLangValue / ArrayLangValue …）：索引与值都包成语言值后交给
+        // ILangList.Set，与解释器的写入路径（含元素类型转换）保持一致。
+        if (collection is ILangList langList)
+        {
+            langList.Set(IlValueBridge.Wrap(key), IlValueBridge.Wrap(value));
+            return collection;
+        }
+
         if (collection is IDictionary dictionary)
         {
             dictionary[key!] = value;

@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Reflection.Emit;
 using System.Runtime.ExceptionServices;
+using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Error;
 using System.Collections;
@@ -55,6 +56,17 @@ public static class DotOperatorILHelper
         {
             ilGenerator.Emit(OpCodes.Call, typeof(Thread).GetProperty(nameof(Thread.CurrentThread))!.GetMethod!);
             return typeof(Thread);
+        }
+
+        // 接收者是无返回值调用（例如 TaskCompletionSource.SetResult(...)、PrintLine(...)）：
+        // 解释器里 void 调用的结果是一个 VoidLangValue，可以继续 .ToStr()；
+        // IL 里 void 调用不产生栈值，直接当接收者会栈下溢，整个程序被 CLR 判为无效 IL（IL001）。
+        // 先求值原表达式保留副作用，再把接收者换成 VoidLangValue 单例按语言值分派。
+        if (leftType == typeof(void))
+        {
+            left?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+            left = VoidLangValue.Instance;
+            leftType = typeof(VoidLangValue);
         }
 
         // 1. 处理 this.member 访问（类环境内）

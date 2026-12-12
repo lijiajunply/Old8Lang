@@ -1007,6 +1007,17 @@ public partial class VirtualMachine : IVirtualMachine
                         continue;
                     }
 
+                    case OpCode.JumpIfFalseStrict:
+                    {
+                        // if / elif 等语言级条件：非布尔值抛 TYPE_ERROR
+                        if (!ToStrictConditionBool(stack.Pop(), GetPosition(instruction)))
+                        {
+                            ip = instruction.IntOperand;
+                        }
+
+                        continue;
+                    }
+
                     case OpCode.JumpIfTrue:
                     {
                         if (ToBool(stack.Pop()))
@@ -1828,9 +1839,16 @@ public partial class VirtualMachine : IVirtualMachine
             return arguments;
         }
 
-        // 无 params 参数：仅在参数不足时补默认值，多余参数保持向后兼容
+        // 无 params 参数：多余实参一律拒绝（与解释器 / IL 的 ARGUMENT_ERROR 一致），
+        // 参数不足时补默认值。
         if (paramsIndex < 0)
         {
+            if (arguments.Length > totalParamCount)
+            {
+                throw new ArgumentError(position,
+                    $"函数 '{function.Name}' 期望最多 {totalParamCount} 个参数，但实际提供了 {arguments.Length} 个参数");
+            }
+
             if (arguments.Length >= totalParamCount)
             {
                 return arguments;

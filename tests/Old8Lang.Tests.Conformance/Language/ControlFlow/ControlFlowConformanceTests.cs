@@ -320,16 +320,7 @@ public class ControlFlowConformanceTests
             CommonExpectation = ModeExpectation.ExpectError(
                 stage: ExecutionStage.Execute,
                 errorCode: "TYPE_ERROR",
-                messageContains: ["不能修改 const 变量"]),
-            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
-            {
-                // VM 以 VmException 报告只读写入，不带语言错误码。
-                [ExecutionMode.Vm] = ModeExpectation.ExpectError(
-                    stage: ExecutionStage.Execute,
-                    exceptionTypeName: "VmException",
-                    messageContains: ["不能修改 const 变量"],
-                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
-            }
+                messageContains: ["不能修改 const 变量"])
         },
         new ConformanceCase
         {
@@ -671,16 +662,7 @@ public class ControlFlowConformanceTests
             CommonExpectation = ModeExpectation.ExpectError(
                 stage: ExecutionStage.Execute,
                 errorCode: "TYPE_ERROR",
-                messageContains: ["类型不匹配"]),
-            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
-            {
-                // VM 以 VmException 报告赋值类型不符，不带语言错误码。
-                [ExecutionMode.Vm] = ModeExpectation.ExpectError(
-                    stage: ExecutionStage.Execute,
-                    exceptionTypeName: "VmException",
-                    messageContains: ["类型不匹配"],
-                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
-            }
+                messageContains: ["类型不匹配"])
         },
         new ConformanceCase
         {
@@ -709,16 +691,7 @@ public class ControlFlowConformanceTests
             CommonExpectation = ModeExpectation.ExpectError(
                 stage: ExecutionStage.Execute,
                 errorCode: "TYPE_ERROR",
-                messageContains: ["类型不匹配"]),
-            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
-            {
-                // VM 以 VmException 报告赋值类型不符，不带语言错误码。
-                [ExecutionMode.Vm] = ModeExpectation.ExpectError(
-                    stage: ExecutionStage.Execute,
-                    exceptionTypeName: "VmException",
-                    messageContains: ["类型不匹配"],
-                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
-            }
+                messageContains: ["类型不匹配"])
         },
         new ConformanceCase
         {

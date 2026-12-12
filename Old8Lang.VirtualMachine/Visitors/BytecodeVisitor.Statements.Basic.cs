@@ -170,9 +170,7 @@ public partial class BytecodeVisitor
                 // 右值已在上面求值，保持解释器「先求值、后报错」的顺序。
                 Emit(OpCode.Pop);
                 var readonlyMsg = $"不能修改 const 变量 '{varName}'（只读变量不可重新赋值）";
-                var readonlyIndex = _compiler.ConstantPool.AddConstant(readonlyMsg);
-                Emit(OpCode.LoadConst, readonlyIndex);
-                Emit(OpCode.Throw);
+                Emit(OpCode.ThrowError, new object[] { "type", readonlyMsg });
                 return null;
             }
 
@@ -216,26 +214,9 @@ public partial class BytecodeVisitor
                     Emit(OpCode.JumpIfTrue, -1);
                 }
 
-                // 复制栈顶值用于检查
-                Emit(OpCode.Dup);
-                
-                // 执行类型检查
-                Emit(OpCode.IsType, typeToCheck);
-                
-                // 如果检查通过，跳转到存储
-                int jumpIfTrue = GetCurrentPosition();
-                Emit(OpCode.JumpIfTrue, -1);
-                
-                // 检查失败，抛出异常。Dup 留下的值副本必须先弹出：
-                // 否则 throw 展开后它滞留在值栈上，会顶替调用方已压入的操作数。
-                Emit(OpCode.Pop);
-                var errorMsg = $"变量 '{varName}' 类型不匹配: 期望 {typeToCheck}";
-                var msgIndex = _compiler.ConstantPool.AddConstant(errorMsg);
-                Emit(OpCode.LoadConst, msgIndex);
-                Emit(OpCode.Throw);
-                
-                // 修补跳转
-                PatchJump(jumpIfTrue, GetCurrentPosition());
+                // 类型不匹配时 AssertType 先弹出栈顶值再抛结构化 TypeError，
+                // throw 展开后不会残留副本顶替调用方的操作数。
+                Emit(OpCode.AssertType, new object[] { typeToCheck, varName });
 
                 if (skipClearedJump is not null)
                 {
@@ -357,6 +338,17 @@ public partial class BytecodeVisitor
                         continue;
                     }
 
+                    // const 目标不可重赋值：与普通赋值、剩余解构两条路径保持同样的结构化错误。
+                    if (_compiler.IsReadonlyName(identName))
+                    {
+                        Emit(OpCode.Pop);
+                        Emit(OpCode.ThrowError, new object[]
+                        {
+                            "type", $"不能修改 const 变量 '{identName}'（只读变量不可重新赋值）"
+                        });
+                        continue;
+                    }
+
                     if (_compiler.IsLocalVariable(identName))
                     {
                         Emit(OpCode.StoreLocal, _compiler.GetLocalIndex(identName));
@@ -422,6 +414,16 @@ public partial class BytecodeVisitor
                     if (propStrTrimmed.Contains(":") && aliasName == "_")
                     {
                         Emit(OpCode.Pop);
+                        continue;
+                    }
+
+                    if (_compiler.IsReadonlyName(aliasName))
+                    {
+                        Emit(OpCode.Pop);
+                        Emit(OpCode.ThrowError, new object[]
+                        {
+                            "type", $"不能修改 const 变量 '{aliasName}'（只读变量不可重新赋值）"
+                        });
                         continue;
                     }
 
@@ -694,9 +696,10 @@ public partial class BytecodeVisitor
     {
         if (_compiler.IsReadonlyName(name))
         {
+            // 与普通赋值一致：先移除待写入值再抛结构化 TypeError，避免残留栈值。
+            Emit(OpCode.Pop);
             var readonlyMsg = $"不能修改 const 变量 '{name}'（只读变量不可重新赋值）";
-            Emit(OpCode.LoadConst, _compiler.AddConstant(readonlyMsg));
-            Emit(OpCode.Throw);
+            Emit(OpCode.ThrowError, new object[] { "type", readonlyMsg });
             return;
         }
 
@@ -766,16 +769,10 @@ public partial class BytecodeVisitor
         int skipClearedJump = GetCurrentPosition();
         Emit(OpCode.JumpIfTrue, -1);
 
-        Emit(OpCode.Dup);
-        Emit(OpCode.IsType, typeToCheck);
-        int jumpIfTrue = GetCurrentPosition();
-        Emit(OpCode.JumpIfTrue, -1);
+        // AssertType 不匹配时先弹出栈顶值再抛结构化 TypeError（同普通赋值守卫），
+        // 匹配时原值留在栈上供后续 Store 消费。
+        Emit(OpCode.AssertType, new object[] { typeToCheck, name });
 
-        Emit(OpCode.Pop); // 同普通赋值守卫：抛出前移除 Dup 的副本，避免污染调用方栈
-        Emit(OpCode.LoadConst, _compiler.AddConstant($"变量 '{name}' 类型不匹配: 期望 {typeToCheck}"));
-        Emit(OpCode.Throw);
-
-        PatchJump(jumpIfTrue, GetCurrentPosition());
         PatchJump(skipClearedJump, GetCurrentPosition());
     }
 

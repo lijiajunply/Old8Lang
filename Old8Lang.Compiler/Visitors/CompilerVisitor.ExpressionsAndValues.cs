@@ -1038,13 +1038,18 @@ public partial class CompilerVisitor
 
                 if (!canAccept)
                 {
-                    var maxRequired = positionalCandidates.Min(parameters =>
+                    var minRequired = positionalCandidates.Min(parameters =>
                         parameters.Any(parameter => parameter.IsParams)
                             ? 0
                             : parameters.Count(parameter => parameter.DefaultValue is null));
-                    throw new Old8Lang.Error.ArgumentError(node.Position,
-                        $"函数 '{node.Id.IdName}' 的必需参数未全部提供：" +
-                        $"期望至少 {maxRequired} 个，实际 {node.Ids.Count} 个");
+                    var maxAccepted = positionalCandidates.Max(parameters =>
+                        parameters.Any(parameter => parameter.IsParams)
+                            ? int.MaxValue
+                            : parameters.Count);
+                    var message = node.Ids.Count < minRequired
+                        ? $"函数 '{node.Id.IdName}' 的参数不足：期望至少 {minRequired} 个，实际 {node.Ids.Count} 个"
+                        : $"函数 '{node.Id.IdName}' 的参数过多：最多接受 {maxAccepted} 个，实际 {node.Ids.Count} 个";
+                    throw new Old8Lang.Error.ArgumentError(node.Position, message);
                 }
             }
         }

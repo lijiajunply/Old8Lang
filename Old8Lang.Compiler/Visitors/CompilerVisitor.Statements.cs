@@ -4,6 +4,7 @@ using Old8Lang.AST.Statement;
 using Old8Lang.Error;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.AnyValues;
+using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.OperationHelpers;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Compiler;
@@ -158,7 +159,7 @@ public partial class CompilerVisitor
         var ifNarrowing = FlowTypeNarrowing.Analyze(ifChild?.Condition, local);
         if (ifChild is not null)
         {
-            ConditionIlHelper.EmitBoolOperand(ifChild.Condition, ilGenerator, local);
+            ConditionIlHelper.EmitStrictConditionOperand(ifChild.Condition, ilGenerator, local);
             ilGenerator.Emit(OpCodes.Brfalse, labelElse);
 
             // if 部分
@@ -180,7 +181,7 @@ public partial class CompilerVisitor
             if (elifChild is not null)
             {
                 var nextElif = ilGenerator.DefineLabel();
-                ConditionIlHelper.EmitBoolOperand(elifChild.Condition, ilGenerator, local);
+                ConditionIlHelper.EmitStrictConditionOperand(elifChild.Condition, ilGenerator, local);
                 ilGenerator.Emit(OpCodes.Brfalse, nextElif);
 
                 // elif 部分
@@ -1664,6 +1665,13 @@ public partial class CompilerVisitor
                             continue;
                         }
 
+                        EmitReadonlyAssignmentGuard(aliasName);
+                        if (local.IsReadonlyName(aliasName))
+                        {
+                            ilGenerator.Emit(OpCodes.Pop);
+                            continue;
+                        }
+
                         EmitDestructuredObjectFieldStore(aliasName, node.Position);
                     }
 
@@ -2150,6 +2158,18 @@ public partial class CompilerVisitor
                     IlValueBridge.EmitLoadWrapped(node.Value, ilGenerator, local);
                     ilGenerator.Emit(OpCodes.Callvirt,
                         typeof(DictionaryLangValue).GetMethod(nameof(DictionaryLangValue.Set))!);
+                    return null;
+                }
+
+                // 其余语言集合（ListLangValue / ArrayLangValue / TupleLangValue 等 ILangList）：
+                // 解释器的写入是「索引与值都转成语言值后调用 Set」（含元素类型转换，例如
+                // char 列表写入字符串 'Q'）。这里必须发射这个调用——什么都不发射会让
+                // 集合、索引、值三个值滞留在求值栈上，CLR 判为无效程序（IL001）。
+                if (listType is not null && typeof(ILangList).IsAssignableFrom(listType))
+                {
+                    IlValueBridge.EmitLoadWrapped(listItem.Key, ilGenerator, local);
+                    IlValueBridge.EmitLoadWrapped(node.Value, ilGenerator, local);
+                    ilGenerator.Emit(OpCodes.Callvirt, typeof(ILangList).GetMethod(nameof(ILangList.Set))!);
                     return null;
                 }
 

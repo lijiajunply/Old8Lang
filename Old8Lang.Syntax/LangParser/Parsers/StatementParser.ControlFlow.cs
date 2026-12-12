@@ -38,6 +38,22 @@ public partial class StatementParser
 
     // forStatement = "for" set "," expression "," statement block ;
 
+    /// <summary>
+    /// 解析循环体：循环体内允许 break / continue（嵌套的循环会累加深度）
+    /// </summary>
+    private BlockStatement ParseLoopBody()
+    {
+        Context.EnterLoop();
+        try
+        {
+            return ParseBlock();
+        }
+        finally
+        {
+            Context.ExitLoop();
+        }
+    }
+
     public ForStatement ParseForStatement()
     {
         var forToken = CurrentToken;
@@ -47,7 +63,7 @@ public partial class StatementParser
         var condition = expressionParser.ParseExpression();
         Expect(LangTokenType.Comma);
         var statement = ParseStatement();
-        var block = ParseBlock();
+        var block = ParseLoopBody();
         var position = new SourcePosition(forToken.Line, forToken.Column);
         return new ForStatement(set, condition, statement, block, position);
     }
@@ -76,7 +92,7 @@ public partial class StatementParser
 
         Expect(LangTokenType.In);
         var expression = expressionParser.ParseExpression();
-        var block = ParseBlock();
+        var block = ParseLoopBody();
 
         var position = new SourcePosition(forToken.Line, forToken.Column);
 
@@ -114,7 +130,7 @@ public partial class StatementParser
 
         Expect(LangTokenType.In);
         var expression = expressionParser.ParseExpression();
-        var block = ParseBlock();
+        var block = ParseLoopBody();
 
         var position = new SourcePosition(asyncForToken.Line, asyncForToken.Column);
 
@@ -135,7 +151,7 @@ public partial class StatementParser
         var whileToken = CurrentToken;
         Expect(LangTokenType.While);
         var condition = expressionParser.ParseExpression();
-        var block = ParseBlock();
+        var block = ParseLoopBody();
         var position = new SourcePosition(whileToken.Line, whileToken.Column);
         return new WhileStatement(condition, block, position);
     }

@@ -248,7 +248,7 @@ public class ModulesTypesConformanceTests
                     differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制"),
                 [ExecutionMode.Vm] = ModeExpectation.ExpectError(
                     stage: ExecutionStage.Execute,
-                    exceptionTypeName: "VmException",
+                    errorCode: "TYPE_ERROR",
                     messageContains: ["类型不匹配"],
                     differenceDocAnchor: "changes/2026-12-08-测试体系重构方案/test.md")
             }
@@ -400,16 +400,7 @@ public class ModulesTypesConformanceTests
             CommonExpectation = ModeExpectation.ExpectError(
                 stage: ExecutionStage.Execute,
                 errorCode: "TYPE_ERROR",
-                messageContains: ["类型不匹配"]),
-            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
-            {
-                // VM 以 VmException 报告赋值类型不符，不带语言错误码。
-                [ExecutionMode.Vm] = ModeExpectation.ExpectError(
-                    stage: ExecutionStage.Execute,
-                    exceptionTypeName: "VmException",
-                    messageContains: ["类型不匹配"],
-                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
-            }
+                messageContains: ["类型不匹配"])
         },
         new ConformanceCase
         {
@@ -846,16 +837,7 @@ public class ModulesTypesConformanceTests
             CommonExpectation = ModeExpectation.ExpectError(
                 stage: ExecutionStage.Execute,
                 errorCode: "TYPE_ERROR",
-                messageContains: ["类型不匹配"]),
-            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
-            {
-                // VM 以 VmException 报告赋值类型不符，不带语言错误码。
-                [ExecutionMode.Vm] = ModeExpectation.ExpectError(
-                    stage: ExecutionStage.Execute,
-                    exceptionTypeName: "VmException",
-                    messageContains: ["类型不匹配"],
-                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
-            }
+                messageContains: ["类型不匹配"])
         },
         new ConformanceCase
         {
@@ -871,16 +853,7 @@ public class ModulesTypesConformanceTests
             CommonExpectation = ModeExpectation.ExpectError(
                 stage: ExecutionStage.Execute,
                 errorCode: "TYPE_ERROR",
-                messageContains: ["类型不匹配"]),
-            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
-            {
-                // VM 以 VmException 报告赋值类型不符，不带语言错误码。
-                [ExecutionMode.Vm] = ModeExpectation.ExpectError(
-                    stage: ExecutionStage.Execute,
-                    exceptionTypeName: "VmException",
-                    messageContains: ["类型不匹配"],
-                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
-            }
+                messageContains: ["类型不匹配"])
         },
         new ConformanceCase
         {

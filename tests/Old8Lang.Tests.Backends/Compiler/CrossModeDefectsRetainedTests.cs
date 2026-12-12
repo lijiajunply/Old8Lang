@@ -230,4 +230,107 @@ public class CrossModeDefectsRetainedTests
             Assert.Contains("'x'", message);
         }
     }
+
+    [Fact]
+    public void NonBooleanIfCondition_RejectedAcrossAllThreeModes()
+    {
+        // if / elif 条件是严格布尔：整数字面量不再隐式判真，三模式都报类型错误。
+        const string code = """
+            if 1 {
+                PrintLine("truthy")
+            }
+            """;
+
+        var (interpreterMessage, ilMessage, vmMessage) = CaptureAllThreeModeErrors(code);
+
+        foreach (var message in new[] { interpreterMessage, ilMessage, vmMessage })
+        {
+            Assert.Contains("布尔", message);
+        }
+    }
+
+    [Fact]
+    public void ExtraPositionalArgument_RejectedAcrossAllThreeModes()
+    {
+        // 多余实参不再被静默忽略：解释器/VM 在运行期报参数量错误，IL 在编译期报（阶段差异为文档既定项）。
+        const string code = """
+            func f(a:int) -> int {
+                return a
+            }
+            f(1, 2)
+            """;
+
+        var (interpreterMessage, ilMessage, vmMessage) = CaptureAllThreeModeErrors(code);
+
+        foreach (var message in new[] { interpreterMessage, ilMessage, vmMessage })
+        {
+            Assert.Contains("参数", message);
+            Assert.Contains("2", message);
+        }
+    }
+
+    [Fact]
+    public void ConstReassignment_ThrowsStructuredTypeError_AcrossAllThreeModes()
+    {
+        // 只读重赋值在三种模式都必须是带 TYPE_ERROR 码的语言异常，而不是宿主 VmException。
+        const string code = """
+            ro : const <- 1;
+            ro <- 2
+            """;
+
+        var interpreter = new LangInterpreter();
+        var interpreterError = Assert.IsAssignableFrom<Old8Exception>(Assert.ThrowsAny<Exception>(() =>
+            interpreter.Build(code).Run(interpreter.Manager)));
+        Assert.Equal("TYPE_ERROR", interpreterError.ErrorCode);
+
+        var ilInterpreter = new LangInterpreter();
+        var ilError = Assert.IsAssignableFrom<Old8Exception>(Assert.ThrowsAny<Exception>(() =>
+            Old8Lang.Compiler.Compiler.Compile(ilInterpreter.Build(code), "test", ilInterpreter)()));
+        Assert.Equal("TYPE_ERROR", ilError.ErrorCode);
+
+        var vm = new VM(new BytecodeCompiler().Compile(new LangInterpreter().Build(code)));
+        var vmError = Assert.IsAssignableFrom<Old8Exception>(Assert.ThrowsAny<Exception>(() => vm.Execute()));
+        Assert.Equal("TYPE_ERROR", vmError.ErrorCode);
+    }
+
+    [Fact]
+    public void ConstTarget_InFixedPositionDestructuring_RejectedAcrossAllThreeModes()
+    {
+        // const 变量不可经由解构重赋值：解释器/IL/VM 都必须报错，不允许静默成功。
+        const string code = """
+            c : const <- 1;
+            [c] <- [2];
+            """;
+
+        var (interpreterMessage, ilMessage, vmMessage) = CaptureAllThreeModeErrors(code);
+
+        foreach (var message in new[] { interpreterMessage, ilMessage, vmMessage })
+        {
+            Assert.Contains("不能修改", message);
+            Assert.Contains("c", message);
+        }
+    }
+
+    [Fact]
+    public void ConstTarget_InObjectDestructuring_RejectedAcrossAllThreeModes()
+    {
+        // 对象解构的别名目标同样不能覆盖 const 绑定。
+        const string code = """
+            class Person {
+                name <- ""
+            }
+            person <- Person()
+            person.name <- "Bob"
+            c : const <- "orig";
+            {name: c} <- person
+            """;
+
+        var (interpreterMessage, ilMessage, vmMessage) = CaptureAllThreeModeErrors(code);
+
+        foreach (var message in new[] { interpreterMessage, ilMessage, vmMessage })
+        {
+            Assert.Contains("不能修改", message);
+            Assert.Contains("c", message);
+        }
+    }
 }

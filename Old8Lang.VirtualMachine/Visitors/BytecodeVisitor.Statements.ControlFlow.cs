@@ -1,5 +1,8 @@
+using Old8Lang.AST.Expression;
 using Old8Lang.AST.Statement;
 using Old8Lang.Bytecode.Core;
+using Old8Lang.LangParser;
+using Old8Lang.Syntax;
 
 namespace Old8Lang.AST.Visitor;
 
@@ -26,9 +29,9 @@ public partial class BytecodeVisitor
                 // 生成条件表达式代码
                 expression.Accept(this);
 
-                // 如果条件为false,跳转到下一个分支
+                // 如果条件为false,跳转到下一个分支（条件必须是布尔值）
                 int jumpIfFalseIndex = GetCurrentPosition();
-                Emit(OpCode.JumpIfFalse, -1);
+                Emit(ConditionJumpOpCode(expression), -1);
 
                 // 生成if块代码
                 blockStatement.Accept(this);
@@ -55,9 +58,9 @@ public partial class BytecodeVisitor
                 // 生成条件表达式代码
                 expression.Accept(this);
 
-                // 如果条件为false,跳转到下一个分支
+                // 如果条件为false,跳转到下一个分支（条件必须是布尔值）
                 int jumpIfFalseIndex = GetCurrentPosition();
-                Emit(OpCode.JumpIfFalse, -1);
+                Emit(ConditionJumpOpCode(expression), -1);
 
                 // 生成elif块代码
                 blockStatement.Accept(this);
@@ -89,6 +92,39 @@ public partial class BytecodeVisitor
     }
 
 
+    /// <summary>
+    /// if / elif 条件使用的条件跳转指令：静态类型已知为布尔的表达式沿用 <see cref="OpCode.JumpIfFalse"/>
+    /// （保留优化器的「比较 + 条件跳转」融合），其余表达式走严格变体，
+    /// 运行期遇到非布尔条件抛 <c>TYPE_ERROR</c>，与解释器 / IL 一致。
+    /// </summary>
+    private static OpCode ConditionJumpOpCode(LangExpression? condition)
+    {
+        return IsStaticallyBoolean(condition) ? OpCode.JumpIfFalse : OpCode.JumpIfFalseStrict;
+    }
+
+    /// <summary>
+    /// 判断表达式是否在语法上必然产生布尔值。
+    /// </summary>
+    private static bool IsStaticallyBoolean(LangExpression? expression)
+    {
+        return expression switch
+        {
+            null => true,
+            ScalarLiteralExpression { Kind: LiteralKind.Bool } => true,
+            Operation operation => operation.Opera is LangTokenType.Equals
+                or LangTokenType.NotEquals
+                or LangTokenType.GreaterThan
+                or LangTokenType.LessThan
+                or LangTokenType.GreaterThanEquals
+                or LangTokenType.LessThanEquals
+                or LangTokenType.And
+                or LangTokenType.Or
+                or LangTokenType.Is
+                or LangTokenType.IsNot,
+            _ => false
+        };
+    }
+
     public Instruction? VisitIfChild(IfChild node)
     {
         MarkPosition(node);
@@ -104,9 +140,9 @@ public partial class BytecodeVisitor
         // 生成条件表达式代码
         expression.Accept(this);
 
-        // 如果条件为false,跳转到下一个分支
+        // 如果条件为false,跳转到下一个分支（条件必须是布尔值）
         int jumpIfFalseIndex = GetCurrentPosition();
-        Emit(OpCode.JumpIfFalse, -1);
+        Emit(ConditionJumpOpCode(expression), -1);
 
         // 生成if块代码
         blockStatement.Accept(this);

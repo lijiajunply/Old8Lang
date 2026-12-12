@@ -826,6 +826,7 @@ public static class BytecodeOptimizer
     private static bool IsJumpOpCode(OpCode op) => op is
         OpCode.Jump or
         OpCode.JumpIfFalse or
+        OpCode.JumpIfFalseStrict or
         OpCode.JumpIfTrue or
         OpCode.BranchIfNotEqual or
         OpCode.BranchIfEqual or

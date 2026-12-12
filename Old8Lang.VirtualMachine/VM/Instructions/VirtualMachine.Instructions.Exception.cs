@@ -33,6 +33,16 @@ public partial class VirtualMachine
                 throw new VmException(exceptionValue.ToObject());
             }
 
+            case OpCode.ThrowError:
+            {
+                // 操作数: [错误类别, 消息]。直接抛结构化语言异常（非 VmException），
+                // 未捕获时宿主按 Old8Exception 分类；本帧 catch 由外层 HandleException 处理。
+                var operands = (object[])instruction.Operand!;
+                var category = (string)operands[0];
+                var message = (string)operands[1];
+                throw CreateStructuredError(category, message, GetPosition(instruction));
+            }
+
             case OpCode.TryBegin:
             {
                 // TryBegin操作：开始try块
@@ -1435,5 +1445,18 @@ public partial class VirtualMachine
         }
 
         cache.Record(classMetadata, access, typeName, isStatic, slotIndex, _globalsOwnerId);
+    }
+
+    /// <summary>
+    /// <see cref="OpCode.ThrowError"/> 的错误类别：<c>type</c> / <c>argument</c> / 其它（无效操作）。
+    /// </summary>
+    private static Old8Exception CreateStructuredError(string category, string message, SourcePosition position)
+    {
+        return category switch
+        {
+            "type" => new TypeError(position, message),
+            "argument" => new ArgumentError(position, message),
+            _ => new InvalidOperationError(position, message)
+        };
     }
 }

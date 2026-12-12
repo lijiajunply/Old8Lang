@@ -117,6 +117,7 @@ public class Disassembler
 
             case OpCode.Jump:
             case OpCode.JumpIfFalse:
+            case OpCode.JumpIfFalseStrict:
             case OpCode.JumpIfTrue:
             case OpCode.BranchIfNotEqual:
             case OpCode.BranchIfEqual:

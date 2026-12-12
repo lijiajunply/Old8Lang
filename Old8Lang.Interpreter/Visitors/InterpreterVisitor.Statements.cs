@@ -95,7 +95,14 @@ public partial class InterpreterVisitor
         if (ifChild is not null && r)
         {
             var predicate = ifChild.Condition.Accept(this);
-            if (predicate is BoolLangValue { Value: true })
+            if (predicate is not BoolLangValue conditionBool)
+            {
+                // if 条件必须是布尔值：与 while / for 条件一致，不做隐式真值转换
+                throw new TypeError(ifChild.Condition, "布尔类型", predicate.GetType().Name,
+                    "if 条件必须是布尔类型");
+            }
+
+            if (conditionBool.Value)
             {
                 ifChild.Block.Accept(this);
                 r = false;
@@ -116,7 +123,13 @@ public partial class InterpreterVisitor
                 if (r)
                 {
                     var predicate = elifChild.Condition.Accept(this);
-                    if (predicate is BoolLangValue { Value: true })
+                    if (predicate is not BoolLangValue elifBool)
+                    {
+                        throw new TypeError(elifChild.Condition, "布尔类型", predicate.GetType().Name,
+                            "elif 条件必须是布尔类型");
+                    }
+
+                    if (elifBool.Value)
                     {
                         elifChild.Block.Accept(this);
                         r = false;

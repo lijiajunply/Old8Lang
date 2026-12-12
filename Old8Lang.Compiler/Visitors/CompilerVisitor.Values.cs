@@ -77,7 +77,10 @@ public partial class CompilerVisitor
     /// </summary>
     public object? VisitVoidLangValue(VoidLangValue node)
     {
-        // Void值在 IL 模式下不需要加载任何值到栈上
+        // 语言层 void 是「值」而不是空栈（与解释器 / VM 一致）：压入单例，
+        // 使 `无返回值调用().ToStr()` 这类成员访问有真实接收者，
+        // 也让语句丢弃、返回值转换按“一次求值留下一个值”处理。
+        ilGenerator.Emit(OpCodes.Ldsfld, typeof(VoidLangValue).GetField(nameof(VoidLangValue.Instance))!);
         return null;
     }
 

@@ -143,4 +143,40 @@ public class ControlFlowStatementTests
         // Act & Assert
         Assert.ThrowsAny<SyntaxError>(() => parser.ParseProgram());
     }
+
+    /// <summary>
+    /// 测试循环外使用 break 在解析期报错
+    /// </summary>
+    [Fact]
+    public void ParseProgram_BreakOutsideLoop_ThrowsSyntaxError()
+    {
+        const string code = "break";
+
+        Assert.ThrowsAny<SyntaxError>(() => new Old8Lang.LangParser.LangParser(
+            ParserTestHost.Tokenize(code), code).ParseProgram());
+    }
+
+    /// <summary>
+    /// 测试循环外使用 continue 在解析期报错
+    /// </summary>
+    [Fact]
+    public void ParseProgram_ContinueOutsideLoop_ThrowsSyntaxError()
+    {
+        const string code = "func f() -> void { continue }";
+
+        Assert.ThrowsAny<SyntaxError>(() => new Old8Lang.LangParser.LangParser(
+            ParserTestHost.Tokenize(code), code).ParseProgram());
+    }
+
+    /// <summary>
+    /// 测试函数体内的循环里使用 break 不受影响
+    /// </summary>
+    [Fact]
+    public void ParseProgram_BreakInsideLoopInFunction_IsAccepted()
+    {
+        const string code = "func f() -> int { while true { break } return 1 }";
+
+        var ast = new Old8Lang.LangParser.LangParser(ParserTestHost.Tokenize(code), code).ParseProgram();
+        Assert.NotNull(ast);
+    }
 }

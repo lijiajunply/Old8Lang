@@ -10,6 +10,22 @@ namespace Old8Lang.LangParser.Parsers;
 /// </summary>
 public partial class PrimaryParser
 {
+    /// <summary>
+    /// 解析 Lambda 体：函数体是 break / continue 的边界，跨边界引用在解析期即被拒绝
+    /// </summary>
+    private BlockStatement ParseLambdaBody()
+    {
+        var savedLoopDepth = Context.EnterFunctionBody();
+        try
+        {
+            return statementParserFactory().ParseBlock();
+        }
+        finally
+        {
+            Context.ExitFunctionBody(savedLoopDepth);
+        }
+    }
+
     public LangExpression ParseLambdaOrTuple()
     {
         var leftParenToken = CurrentToken;
@@ -54,8 +70,8 @@ public partial class PrimaryParser
                 // 检查是块语句还是表达式
                 if (CurrentToken.Type == LangTokenType.LeftBrace)
                 {
-                    // 块语句：():returnType -> { ... }
-                    block = statementParserFactory().ParseBlock();
+                    // 块语句：():returnType -> { ... }（Lambda 体是 break / continue 的边界）
+                    block = ParseLambdaBody();
                 }
                 else
                 {
@@ -194,8 +210,8 @@ public partial class PrimaryParser
                     // 检查是块语句还是表达式
                     if (CurrentToken.Type == LangTokenType.LeftBrace)
                     {
-                        // 块语句：(params):returnType -> { ... }
-                        block = statementParserFactory().ParseBlock();
+                        // 块语句：(params):returnType -> { ... }（Lambda 体是 break / continue 的边界）
+                        block = ParseLambdaBody();
                     }
                     else
                     {

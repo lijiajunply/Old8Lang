@@ -12,6 +12,7 @@
 - [x] **扩展测试关闭 LSP 连接时可能出现未处理的流写入错误**：Node.js 26.3.0 下运行 `npm test`，LSP 断言通过后，`exit` 通知与连接释放之间出现 `ERR_STREAM_DESTROYED`，进程退出码为 1。以 `NODE_OPTIONS=--unhandled-rejections=warn` 运行时全部测试断言通过，但仍有警告；需要检查退出通知的完成与资源释放顺序。是否受运行环境影响尚未确定。
   - 处置（2026-12-12）：`vscode-old8lang/test/run-tests.js` 在 `exit` 通知后等待服务进程真正退出（5s 超时）再释放连接，`finally` 中先 kill 未退出进程再 `dispose`；新增「重启 + 重复 dispose」用例。Node 26.3.0 下 `npm test` 退出码 0，4 个 E2E 全部 PASS，无 `ERR_STREAM_DESTROYED`。见治理方案 test.md §8.19。
 - [ ] **扩展开发依赖仍有 npm audit 告警**：本次更新 minimatch 和 brace-expansion 后，完整 `npm audit` 报告 18 个受影响依赖（其中 1 critical、5 high、12 moderate）；`npm audit --omit=dev` 为 0。需单独评估开发工具依赖升级及兼容性。
+  - **2026-12-12 复核**：`npm audit --omit=dev` 仍为 0；完整审计已降为 11 个 moderate、0 high/critical，根因集中在 `eslint`（8→10）、`@typescript-eslint/*`（5→8）、`@vscode/vsce`（4→3.9.1）三个开发链大版本迁移；仓库内暂未提供 ESLint 配置文件，升级后需同步迁移 flat config 并补 `npm run lint` 基线。证据见治理方案 test.md §8.25，保留未关闭。
   - 进展（2026-12-12，部分完成，不勾选）：`npm audit fix` 后降至 11 moderate，全部为 devDependencies 的 `glob`/`minimatch` 传递链；运行时依赖仍为 0，`npm run compile` 与语法/LSP E2E 通过。无兼容修复：`eslint@8.57.1` 需跨大版本升级才能修掉 `glob <=14.0.5`，但 `@typescript-eslint@5.62.0` 兼容上限为 ESLint 8；`@vscode/vsce@4.1.1` 固定 `minimatch 10.2.6`（仍在公告范围）。待上游兼容版本发布后升级复跑。见 `changes/2026-12-12-Todo分阶段治理方案/test.md §8.14`。
 - [x] **扩展 DAP E2E 测试仍查旧应用路径**：`vscode-old8lang/test/run-tests.js` 的 `locateBinary` 按仓库根 `Old8Lang.App/bin/{Debug,Release}/net10.0` 查找，应用已迁到 `apps/Old8Lang.App`（提交 `d18b93ec`），DAP E2E 报无法定位 `Old8Lang.App.dll`；语法与 LSP E2E 不受影响。需把候选路径改为 `apps/Old8Lang.App`。
   - 处置（2026-12-12）：`locateBinary` 同时尝试 `apps/<项目>/bin/{Debug,Release}` 与仓库根旧路径，按存在性选择；DAP `Old8Lang.App --dap` E2E 重新通过。见治理方案 test.md §8.19。
@@ -164,13 +165,13 @@
   - **影响**：现有以 `error` 结尾的运行时失败用例只证明了“解析会失败”，不是真正的运行期断言；本方案的运行时错误改用 xUnit 覆盖。
   - **待办**：与测试脚本/解析器约定统一（例如专用注释标记或脚本侧期望错误码），迁移受影响用例后复跑四套脚本。
 
-- [ ] **无剩余捕获的旧数组/对象解构在 IL/VM 不检查 const，且 IL 对已定型局部写坏槽位**
-  - **2026-12-12 进展**：IL 侧已修——旧 `array_destruct` 路径改为 `PrepareDestructuredTargetSlot` 槽位迁移 + `RestDestructuringRuntime.Stage` 先校验后写，定型局部（`x:int`）与垃圾值问题消失（`-il` 输出 `11`），const 目标现在抛 `TYPE_ERROR`「不能修改 const 变量 'z'」。VM 侧仍缺 const 守卫（`[z, w] <- [1, 2]` 在 `-vm` 输出 `1`），保留待办。
+- [x] **无剩余捕获的旧数组/对象解构在 IL/VM 不检查 const，且 IL 对已定型局部写坏槽位**
+  - **2026-12-12 进展**：IL 侧已修——旧 `array_destruct` 路径改为 `PrepareDestructuredTargetSlot` 槽位迁移 + `RestDestructuringRuntime.Stage` 先校验后写，定型局部（`x:int`）与垃圾值问题消失（`-il` 输出 `11`），const 目标现在抛 `TYPE_ERROR`「不能修改 const 变量 'z'」。VM 侧当时仍缺 const 守卫。
+  - **处置（2026-12-12 完成）**：VM 的固定位置数组解构与对象解构别名在写入前检查 `IsReadonlyName`，命中即 `Pop` + `ThrowError("type", …)`；IL 对象解构补齐与数组路径相同的 `EmitReadonlyAssignmentGuard`。三模式现均拒绝 `c : const <- 1; [c] <- [2]` 与 `{name: c} <- person`，回归 `CrossModeDefectsRetainedTests.ConstTarget_InFixedPositionDestructuring_RejectedAcrossAllThreeModes` 与 `ConstTarget_InObjectDestructuring_RejectedAcrossAllThreeModes`。解释器侧错误码保持 `INVALID_OPERATION_ERROR`（与 `del` 只读共用 `VariateManager.CheckCanModify`），IL/VM 为 `TYPE_ERROR`，差异已由 `SYN-CTL-002-E3` 既定契约覆盖，本轮不改解释器错误码。
   - **来源**：本方案 P5 编写「const 部分写入」回归时发现：`[partialFirst, constSecond] <- [5, 6]`（无 `..rest`）走的是 P5 之前的旧解构路径（`array_destruct` Operation），与 `[a, ..tail]` 的新路径不同。
   - **现象 1**：const 目标不被拒绝。`c : const <- 1; {x: c} <- P(9)` 在 `-f` 抛异常并保留 `c=1`，`-il`/`-vm` 直接写入 `c=9`；数组形态同理（`a <- 0; c : const <- 2; [a, c] <- [5, 6]` 在 VM 写入成功）。
   - **现象 2**：IL 旧数组解构向已声明定型局部写 object 引用。`a <- 0;\nc <- 1;\n[a, c] <- [5, 6]` 在 `-il` 打印垃圾值（如 `881312`/`881336`），`-f`/`-vm` 输出 `5`/`6`；原因是旧路径 `GetOrCreateLocalVar(name, typeof(object))` 复用已有 int 槽后直接 `stloc` 对象引用。
-  - **影响**：仅限无剩余捕获的旧解构；P5 的 `[a, ..tail]` 新路径三模式一致（含 const 守卫与槽位迁移）。P5 回归已改用 `.._` 保持新路径，未改动旧路径。
-  - **待办**：把旧解构路径并入 P5 的 `Stage`/槽位迁移与 const 守卫（或解析期统一到 `ArrayDestructuringPattern`），补三模式回归。
+  - **影响**：仅限无剩余捕获的旧解构；P5 的 `[a, ..tail]` 新路径三模式一致（含 const 守卫与槽位迁移）。
 
 - [ ] **新起一行以 `[` 开头的语句会被解析为上一行的索引访问**
   - **来源**：本方案编写 `[head, ..tail] <- ...` 测试时发现。
@@ -245,10 +246,10 @@
   - **现象**：解释器在运行期抛 `Old8Exception (TYPE_ERROR)`，IL 在编译期抛 `CompilerException`，而 VM 在运行期抛出非 `Old8Exception` 的普通异常（`变量 'items' 类型不匹配: 期望 list<int>`），且与 `Docs/MODE_SUPPORT.md` 描述的“VM 编译期报错”不一致。
   - **待办**：确认 VM 集合元素注解检查的预期阶段（编译期 vs 运行期）并统一抛出结构化 `Old8Exception`/`CompilerException`，同步 `MODE_SUPPORT.md`。
 
-- [ ] **`Docs/MODE_SUPPORT.md` 对 VM 32 位 `int` 溢出结果类型的表述需细化**
+- [x] **`Docs/MODE_SUPPORT.md` 对 VM 32 位 `int` 溢出结果类型的表述需细化**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P1 试点 `P1-DIFF-INTOVERFLOW-001`。
   - **现象**：`2147483647 + 2147483646` 在解释器返回 `Double(4294967293.0)`，IL 为 32 位回绕 `Int(-3)`，而 VM 实际以 64 位整数 `Int(4294967293)` 保留（非 `double`）。
-  - **待办**：在后续文档/语义对齐任务中明确 VM 64 位整数语义并更新 `Docs/MODE_SUPPORT.md`。
+  - **处置（2026-12-12）**：探针 `TypeOf(2147483647 + 2147483646)` 三模式实测为 `Double`/`Int`/`Int64`；`MODE_SUPPORT.md` 的 IL 边界说明与已知限制对照表已改为「解释器提升 double、IL 32 位回绕、VM 64 位 Int64 保留」。
 
 ## 测试体系重构 P2 语法迁移中发现的既有跨模式缺陷（2026-12-08）
 
@@ -262,15 +263,15 @@
   - **现象**：`true xor false` 在解释器与 IL 为 `true`，VM 为 `false`；其余 `&&`/`||` 短路行为三模式一致。
   - **处置（2026-12-12）**：VM `BytecodeVisitor` 对 `xor` 不再按相等比较发射，改为真值不等（`NotEqual` 语义）。`true xor false` / `false xor false` / `true xor true` 三模式一致；回归 `CrossModeValueSemanticsTests.NumericOperatorContracts_MatchAcrossAllThreeModes`。见治理方案 test.md §8.15。
 
-- [ ] **IL：读取弃元 `_` 的未声明错误在编译期而非运行期**
+- [x] **IL：读取弃元 `_` 的未声明错误在编译期而非运行期**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P2 `SYN-LEX-003-E1`。
   - **现象**：`_ <- 1; PrintLine(_)` 在解释器为运行期 `NAME_ERROR`，IL 在编译期以 `CompilerException` 拒绝（`变量 '_' 未声明`），VM 运行期 `NAME_ERROR`。属于静态编译模式的阶段差异，尚未写入 `MODE_SUPPORT.md`。
-  - **待办**：在模式差异文档中登记该错误时点差异，并按文档补 IL 覆写预期。
+  - **处置（2026-12-12）**：`MODE_SUPPORT.md` 已知限制新增第 15 条登记该错误时点差异；`LexicalConformanceTests.SYN-LEX-003-E1` 早已用 `ModeOverrides[Il]`（Compile / CompilerException / differenceDocAnchor）表达 IL 预期，两处形成文档与用例闭环。
 
-- [ ] **普通固定位置解构元素不足时的行为与 `MODE_SUPPORT.md` 表述需裁决**
+- [x] **普通固定位置解构元素不足时的行为与 `MODE_SUPPORT.md` 表述需裁决**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P2 探针 `[a, b, c] <- [1, 2]`。
   - **现象**：解释器未在解构处报错，而是部分绑定 `a`/`b`，后续读取 `c` 才报 `NAME_ERROR`；`MODE_SUPPORT.md` 中“固定位置不足时整体失败、不部分绑定”的表述目前只与剩余解构 `[x, ..rest] <- []`（`INVALID_OPERATION_ERROR`）一致。
-  - **待办**：确认该表述是否仅适用于剩余解构；若涵盖普通固定位置解构，需对齐实现或修订文档。
+  - **处置（2026-12-12）**：文档已明确该保证**仅适用于含 `..rest` 的剩余解构**；无 `..` 的普通固定位置解构三模式尚未统一（解释器静默部分绑定、VM 部分写入后抛错、IL 原子失败），代码对齐另立「短解构三模式行为不一致」待办跟踪。
 EOF
 
 - [x] **VM：顶层元组解构目标在脚本结束后不可见（绑定为局部量而非全局量）**
@@ -283,30 +284,32 @@ EOF
   - **现象**：解释器/IL 观察为 `Tuple(Int(7), String("ok"), Bool(True))`，VM 观察为 `Tuple(Int(7), Tuple(String("ok"), Bool(True)))`；语言层 `tup.Count()`、`tup[0..2]` 与打印 `(7, "ok", true)` 三模式一致。
   - **待办**：统一 VM 多元素元组的运行时构造形态（或让观察转换器按语言层扁平语义展开），避免调试器/内省工具读到嵌套结构；当前 `SYN-COL-001-N1` 的 `tup` 改由 stdout 观察。
 
-- [ ] **非布尔条件 `if 1 { ... }` 三模式行为不一致且都不报错**
+- [x] **非布尔条件 `if 1 { ... }` 三模式行为不一致且都不报错**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P2 `SYN-CTL-003` 探针。
   - **现象**：`if 1 { PrintLine("bad") }` 在解释器静默跳过分支（无输出、退出码 0），IL/VM 视为真并执行分支；三模式均未给出 `non_bool_condition_negative` 期望的错误。`END`：与测试目录维度 `non_bool_condition_negative` 冲突。
   - **待办**：裁决非布尔条件应报错还是按真值转换，并统一三端；`SYN-CTL-003-N1` 仅使用布尔条件。
+  - **处置**：裁决为语言级类型错误。解释器 `if`/`elif` 要求 `BoolLangValue`；IL 经 `ConditionIlHelper.EmitStrictConditionOperand` 装箱后交 `IlValueBridge.RequireConditionBoolean`；VM 既有 `JumpIfFalseStrict`。三模式均报 `TYPE_ERROR`。回归 `CrossModeDefectsRetainedTests.NonBooleanIfCondition_RejectedAcrossAllThreeModes`。
 
-- [ ] **顶层 `break` 三模式不一致：解释器静默接受，IL 报错，VM 抛非结构化异常**
+- [x] **顶层 `break` 三模式不一致：解释器静默接受，IL 报错，VM 抛非结构化异常**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P2 `SYN-CTL-007` 探针。
   - **现象**：单独 `break` 在解释器退出码 0、无输出；IL 运行期 `INVALID_OPERATION_ERROR`；VM 抛普通 `Exception`（非 `Old8Exception`）。与目录维度 `outside_loop_or_func_negative` 期望不符。
   - **待办**：三端统一为结构化错误（解释器补检查，VM 包装为 `Old8Exception`），补回归；`SYN-CTL-007-N1` 不覆盖该负例。
+  - **处置**：校验前移到解析期：`StatementParser` 在 `ParserContext.LoopDepth == 0` 时对 `break`/`continue` 抛 `SYNTAX_ERROR`，循环体与函数体分别 `EnterLoop`/`EnterFunctionBody`（lambda 体重置循环深度）。回归 `ControlFlowStatementTests.ParseProgram_{Break,Continue}OutsideLoop_ThrowsSyntaxError` 与 `ParseProgram_BreakInsideLoopInFunction_IsAccepted`。
 
-- [ ] **for-in 循环变量赋值文档与实际不一致**
+- [x] **for-in 循环变量赋值文档与实际不一致**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P2 `SYN-CTL-005` 探针。
   - **现象**：`for x in [1, 2] { x <- x + 1 }` 三模式均静默执行、退出码 0；`Docs/Old8Lang_Grammar.md` §5.4.4 标注该写法为 ❌ 错误。
-  - **待办**：确认应报错还是允许（仅影响本轮循环变量），对齐实现或修订文档；后续按结论补负例。
+  - **处置（2026-12-12 裁决）**：三模式行为一致且语义合理（循环变量是每轮局部绑定，重新赋值只影响本轮，不修改源集合、不影响后续轮次），据此修订 Grammar §5.4.4 为允许并注明语义；不新增负例。
 
 - [ ] **IL：字典多变量 for-in 中经条件分支写外层变量落到影子局部**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P2 `SYN-CTL-005` 探针。
   - **现象**：`total <- 0; for k, v in {"a":1,"b":2} { if k == "a" { total <- total + v } }` 之后 `total` 仍为 0（分支内打印可见 1）；同样写法在解释器/VM 为 1。循环体内直接 `total <- total + v`（无 if）三模式一致。
   - **待办**：修复 IL 在 `for k, v in dict` 体内条件分支的变量作用域解析；`SYN-CTL-005-N1` 暂不使用该组合。
 
-- [ ] **VM：`const` 重赋值抛出无错误码的 `VmException`，与解释器/IL 的结构化 `TYPE_ERROR` 不一致**
+- [x] **VM：`const` 重赋值抛出无错误码的 `VmException`，与解释器/IL 的结构化 `TYPE_ERROR` 不一致**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P2 `SYN-CTL-001` 探针（`ro : const <- 1; ro <- 2`）。
   - **现象**：解释器与 IL 抛 `TypeError (Code=TYPE_ERROR)`，VM 抛 `VmException`（`Code=<none>`），宿主分类为 HostException；消息内容三端一致。
-  - **待办**：让 VM 的只读重赋值复用结构化 `TypeError`（带 `TYPE_ERROR` 码）；当前负例改用未声明变量读取（IL 编译期差异为文档既定项）。
+  - **处置（2026-12-12）**：VM 新增 `ThrowError` 指令（结构化类别 → `TypeError`/`ArgumentError`/`InvalidOperationError`），只读重赋值发射 `Pop` + `ThrowError("type", ...)`；三模式现均为带 `TYPE_ERROR` 码的语言异常。回归 `CrossModeDefectsRetainedTests.ConstReassignment_ThrowsStructuredTypeError_AcrossAllThreeModes`。
 
 - [ ] **`new()` 约束下 `T()` 构造三模式均失败，与 Grammar 示例不符**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P2 `SYN-FN-005` 探针（`func makeDefault<T>() -> T where T: new() { return T() }`）。
@@ -323,20 +326,23 @@ EOF
   - **现象**：解释器/IL 返回实例，VM 报 `INVALID_OPERATION_ERROR`（无法推断泛型函数 'keepRef' 的类型参数）；显式 `keepRef<Widget>(...)` 未测。
   - **待办**：补齐 VM 从类构造实参推断类型参数，与 `MODE_SUPPORT.md` 泛型函数推断来源描述对齐。
 
-- [ ] **VM：多余实参被静默忽略，解释器/IL 报 `ARGUMENT_ERROR`**
+- [x] **VM：多余实参被静默忽略，解释器/IL 报 `ARGUMENT_ERROR`**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P2 `SYN-FN-001` 探针（`func f(a:int)` 调用 `f(1, 2)`）。
   - **现象**：解释器运行期 `ARGUMENT_ERROR`，IL 编译期 `ARGUMENT_ERROR`，VM 正常返回 `1`（多余实参未校验）。
   - **待办**：VM 增加实参数量上限校验；统一三端错误阶段（IL 编译期差异需在文档登记）。
+  - **处置**：VM 经 `NormalizeArguments` 增加上限校验，现三模式均报 `ARGUMENT_ERROR`；IL 编译期阶段差异登记在 `Docs/MODE_SUPPORT.md`「已知限制」。同时修正 IL 多余实参的误导消息（此前对 2 个实参报「必需参数未全部提供」）。回归 `CrossModeDefectsRetainedTests.ExtraPositionalArgument_RejectedAcrossAllThreeModes`。
 
-- [ ] **重复形参名在函数声明中被静默接受**
+- [x] **重复形参名在函数声明中被静默接受**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P2 `SYN-FN-001` 探针（`func bad(a:int, a:int)`）。
   - **现象**：三模式均正常执行并返回第二个 `a`，无解析/编译错误；与目录负例维度 `missing_extra_duplicate_arg_negative` 的意图不符。
   - **待办**：裁决重复形参是否应拒绝，并在解析或编译期统一校验。
+  - **处置**：裁决为拒绝。`ParameterListValidator`（解析期，同步/异步函数共用）对重复形参名抛 `SYNTAX_ERROR`，三模式一致。回归 `FunctionParameterValidationTests.DuplicateParameterName_*`。
 
-- [ ] **`params` 参数位置校验缺失/时点不一：VM 完全不校验，解释器与 IL 在执行/编译期报 `SYNTAX_ERROR`**
+- [x] **`params` 参数位置校验缺失/时点不一：VM 完全不校验，解释器与 IL 在执行/编译期报 `SYNTAX_ERROR`**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P2 `SYN-FN-001` 探针（`func bad(params xs:array<int>, y:int)` + `bad(1)`）。
   - **现象**：CLI 因预检三模式均报 `SYNTAX_ERROR`；经框架进程内适配器执行时，解释器在 Execute 抛 `SyntaxError`，IL 在 Compile 抛 `SyntaxError`，VM 未校验该规则而是继续执行并在调用处报 `ARGUMENT_ERROR`。`LangParser.Build` 本身不拦截该规则。
   - **待办**：把 `params` 位置规则前移到解析期（三端一致），或至少给 VM 补校验；当前 `SYN-FN-001-E1` 改用解析期可拦的形参列表错误。
+  - **处置**：规则前移到解析期 `ParameterListValidator`（唯一、末位、`array<T>`、无默认值），三模式 `LangParser.Build` 即抛 `SYNTAX_ERROR`。回归 `FunctionParameterValidationTests.ParamsParameter_*`。
 
 - [x] **VM：多级类继承（祖父类）直接方法分派触发栈溢出**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P2 `SYN-OOP-002` 探针（`Animal` → `Dog` → `Puppy`）。
@@ -434,10 +440,10 @@ EOF
   - **现象**：`MODE_SUPPORT.md#已知限制` 写「解释器运行期 `TYPE_ERROR`，IL/VM 编译期报错」，实测 VM 在 Execute 阶段抛 `VmException`（`BytecodeCompiler.Compile` 不报错）。
   - **待办**：裁决 VM 应编译期拒绝还是运行期报错，并同步 `MODE_SUPPORT.md` 与用例预期。
 
-- [ ] **IL/解释器：缺失托管程序集错误消息重复 `.dll` 后缀**
+- [x] **IL/解释器：缺失托管程序集错误消息重复 `.dll` 后缀**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P2 `SYN-MOD-002` 负例探针。
   - **现象**：`extern "NoSuchAssembly.dll" GhostLib Nope ghost` 被解释器/IL 报成「无法找到 DLL 文件: NoSuchAssembly.dll.dll」，而 VM 报 `NoSuchAssembly.dll`；不影响错误码与用例断言。
-  - **待办**：补齐扩展名时先判断是否已以 `.dll` 结尾。
+  - **处置（2026-12-12）**：`DllPathResolver.ResolveDllPath` / `BuildErrorMessage` 统一先剥掉已带的 `.dll` 后缀再拼扩展名与消息；三模式现均报 `NoSuchAssembly.dll`，候选路径不再出现 `.dll.dll`。回归 `IlInvalidProgramDefectRegressionTests.MissingNativeAssemblyMessage_DoesNotDuplicateDllSuffix_AllModes`。
 
 - [x] **`VmLifecycleRetentionTests.ThreadAndChannelLifecycle_ReleasesAllTrackedConcurrencyResources` 偶发失败（2026-12-12 已核销）**
   - **处置**：该用例已在 `Sequential`（`DisableParallelization = true`）集合内，全局快照断言为「逐项不超过基线」；完整 Backends 并行默认档 1649 项通过、0 失败，未再出现计数漂移。证据见治理方案 test.md §7.8/§7.9。
@@ -455,10 +461,16 @@ EOF
   - **现象**：同一用例在解释器/VM 读到 `line1/line2`，IL 返回 `""` 且不输出 `Input` 提示；用例已用 IL 覆写记录该差异。
   - **待办**：实现 IL 标准输入读取或文档化限制。
 
-- [ ] **IL：`Error(...)` 生成无效 IL，整个程序编译验证失败**
+- [x] **IL：`Error(...)` 生成无效 IL，整个程序编译验证失败**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P3 `API-GLB-013` 探针。
   - **现象**：`Error("err-line")` 在 IL 触发 `IL 验证错误 [IL001]: 无效的 IL 代码`；解释器/VM 正常写 stderr。
-  - **待办**：修正 `Error` 的 IL 发射。
+  - **处置（2026-12-12）**：`ErrorFunction.GenerateIlInternal` 里用 `Ldarg_0` 试图「交换栈顶两个元素」不存在且会多压参数；改为先把消息存局部槽，再按 `get_Error → ldloc → WriteLine(string)` 顺序发射（保持求值顺序不变）。`Error("err-line")` 三模式一致输出到 stderr。回归 `IlInvalidProgramDefectRegressionTests.ErrorFunction_WritesToStderr_AllModes`；`API-GLB-013-N1` 的 `KnownDefectLink` 与目录条目 `DEF-CONF-API-GLB-013-N1-IL` 已删除。
+  - **遗留**：多参 `Error(...)` 的 IL 拼接缺陷另立条目，见下条。
+
+- [ ] **IL：多参 `Error(...)` 只输出第一个参数**
+  - **来源**：修 `API-GLB-013` 时的附带探针（2026-12-12）。
+  - **现象**：`Error("a","b",3)` 在解释器输出 `ab3`，IL 只输出 `a`（`ErrorFunction.GenerateIlInternal` 仅取 `parameters[0]`）；`Error("x")` 单参已三模式一致。
+  - **待办**：IL 按解释器语义把全部实参转字符串后拼接再写 stderr。
 
 - [ ] **VM：`ForEachAsync` 回调看不到外层局部变量**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P3 `API-GLB-009` 探针。
@@ -512,10 +524,10 @@ EOF
   - **现象**：VM 下回调本身会执行，但返回任务的 `.Result` 常见为 `null`，重跑偶尔又能拿到回调返回值；解释器/IL 稳定返回回调值。用例改为只断言回调副作用，返回值缺陷单列为已知缺陷。
   - **待办**：修复 VM 中任务续延结果的回传。
 
-- [ ] **IL：`TaskCompletionSource()` 构造生成无效 IL，整个程序编译验证失败**
+- [x] **IL：`TaskCompletionSource()` 构造生成无效 IL，整个程序编译验证失败**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P3 `API-INS-199..204` 探针。
   - **现象**：任何使用 `TaskCompletionSource()` 的程序在 IL 报 `IL001 无效的IL代码（CLR在创建委托时检测到无效IL代码）`；解释器/VM 正常。用例已将 IL 记录为该 API 组在 Compile 阶段的明确不支持。
-  - **待办**：修正 IL 下 `TaskCompletionSource` 构造或委托生成。
+  - **处置（2026-12-12）**：根因不是构造函数，而是**无返回值调用被当作成员访问接收者**（`tcs.SetResult(41).ToStr()`、`tcs.SetResult(42)` 单独成句后被 `.ToStr()` 串接、乃至 `PrintLine("y").ToStr()`）：IL 的 void 调用不产生栈值，接收者直接取用导致栈下溢。`DotOperatorILHelper.GenerateDotOperator` 在 `leftType == typeof(void)` 时先求值原表达式保留副作用，再把接收者换成 `VoidLangValue.Instance` 按语言值分派；`CompilerVisitor.VisitVoidLangValue` 改为发射该单例，`TypeInferenceVisitor` 同步返回 `typeof(VoidLangValue)`。整个 TCS 组（Set/TrySet/TrySetException/TrySetCanceled）三模式输出一致。回归 `IlInvalidProgramDefectRegressionTests.TaskCompletionSourceApiGroup_MatchesInterpreterOutput_AllModes`、`VoidCallReceiver_MemberAccess_MatchesInterpreter_AllModes`；`API-INS-TSK003-N1` 的 `KnownDefectLink` 与 `DEF-CONF-API-INS-TSK003-N1-IL` 已删除。
 
 - [ ] **VM：`Dictionary.Keys()` 返回宿主 `KeyCollection`，无法调用实例方法**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P3 `API-INS-068` 探针。
@@ -609,10 +621,10 @@ EOF
   - **现象**：`"abc".Substring(5)` 解释器报 `ARGUMENT_ERROR/ArgumentError`，IL 包装为 `RUNTIME_ERROR/Old8Exception`；VM 直接抛 `ArgumentOutOfRangeException`，未包装为语言错误，进程内分类为 `HostException`。用例以正确契约（`ARGUMENT_ERROR`）锁定并挂 `KnownDefectLink`，VM 记为 `KnownFailure`，不计通过。
   - **待办**：VM 实例方法调用路径应把越界/参数异常包装为语言级错误（与 IL 一致的 `RUNTIME_ERROR` 或统一 `ARGUMENT_ERROR`），修复后移除用例的 `KnownDefectLink`。
 
-- [ ] **IL：native 数组元素赋值生成无效 IL**
+- [x] **IL：native 数组元素赋值生成无效 IL**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 字符串副作用探针。
   - **现象**：`a <- "xy".ToCharArray(); a[0] <- "Q"` 在解释器/VM 正常；IL 编译通过但运行时报 `IL代码验证失败 [IL001] Common Language Runtime detected an invalid program`（委托创建期）。R3 用例已改用不含 native 数组元素赋值的副作用断言。
-  - **待办**：复查 IL 对 `object[]`/`char[]` 元素赋值的取值与存回指令类型。
+  - **处置（2026-12-12）**：`"xy".ToCharArray()` 实际是 `ListLangValue`（实现 `ILangList`，既非 `LangObject` 也非宿主 `IList`），索引写入的分派没有命中分支、什么都没发射，集合/索引/值三个值滞留在求值栈上。`CompilerVisitor` 的 `TryCreateIndex` 路径补 `ILangList.Set` 发射（索引与值都包成语言值，与解释器的元素类型转换一致），`IlIndexHelper.SetObjectItem` 的动态路径同步支持；越界与非整数索引仍按语言错误抛出。回归 `IlInvalidProgramDefectRegressionTests.LanguageListElementAssignment_WritesAndConvertsElementType_AllModes`、`LanguageListElementAssignment_BoundsAndIndexType_ThrowLanguageErrors_AllModes`。
 
 - [ ] **VM：值类型转换/约束错误泄漏宿主异常，且 `ToInt` 返回值类型名为 `Int64`**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 值类型探针（`API-INS-V004/V005/V006`）。
@@ -774,15 +786,17 @@ EOF
   - **现象**：`if true { innerVar <- "in" }` 之后读 `innerVar`，解释器报 NAME_ERROR，IL/VM 泄漏为全局可见（输出 `in`）。对应 `SYN-CTL-003:branch_scope_isolation` 维度按「无三模式统一作用域契约」排除。
   - **待办**：统一分支体内新声明的可见范围（隔离或提升为全局，三模式一致）。
 
-- [ ] **非布尔条件判断的跨模式差异**
+- [x] **非布尔条件判断的跨模式差异**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-CTL 控制流语法族探针。
   - **现象**：`if 1 { PrintLine("truthy") }` 在解释器静默判假（无输出、退出 0），IL/VM 判真执行分支；三模式均不报错。对应 `SYN-CTL-003:non_bool_condition_negative` 维度按「无统一负例契约」排除。
   - **待办**：明确非布尔条件语义（建议统一语言级类型错误）。
+  - **处置**：与上方 `SYN-CTL-003` P2 条目同一问题，已裁决为语言级 `TYPE_ERROR` 并在三模式统一。
 
-- [ ] **循环外 break/continue 的跨模式差异**
+- [x] **循环外 break/continue 的跨模式差异**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-CTL 控制流语法族探针。
   - **现象**：顶层 `break`/`continue` 及函数体内 `break` 在解释器静默忽略并继续执行（退出 0），IL 抛 INVALID_OPERATION_ERROR、VM 抛不带语言错误码的 VmException。对应 `SYN-CTL-007:outside_loop_or_func_negative` 维度按「无统一负例契约」排除。
   - **待办**：三模式一致报语言级错误。
+  - **处置**：与上方 `SYN-CTL-007` P2 条目同一问题，已前移到解析期统一抛 `SYNTAX_ERROR`。
 
 - [ ] **顶层 defer 的跨模式差异**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-ERR 异常与异步语法族探针。
@@ -966,7 +980,7 @@ EOF
   - **影响**：Conformance 的字典契约改用 `dict()` 构造；该 IL 断言在批次 2 保留为 IL 机制测试，待三模式对齐后迁移。
   - **待办**：统一空 `{}` 在注解为 dict 时的类型判定（或在解析/注解检查阶段给出明确错误），补三模式回归。
 
-- [ ] **三模式非布尔条件真值不一致（`if 0` / `if ""`）**
+- [x] **三模式非布尔条件真值不一致（`if 0` / `if ""`）**
   - **来源**：`changes/2026-12-08-测试职责收敛与去重方案/` 批次 3 去重探针 `/tmp/b3probes/truthy.old8`。
   - **现象**：对同一段 `if 0 {…} else {…}`、`if 1`、`if ""`、`if "hello"`：
     `-f` 得 `zero-false,one-false,empty-false,nonempty-false`；`-il` 得 `zero-false,one-true,empty-true,nonempty-true`；
@@ -975,6 +989,7 @@ EOF
     批次 3 的 `Compiler/Statements/ConditionalTests` 真值用例仅断言“有结果、不抛异常”。
   - **待办**：裁决非布尔条件的统一真值契约（建议与 `??` 的 null 语义及 MODE_SUPPORT 第 72 行一致），
     三端对齐后补 Difference/Common 契约并回填 `SYN-CTL-003:non_bool_condition_negative`。
+  - **处置**：同 `SYN-CTL-003` 裁决，所有非布尔条件（`if 0`/`if 1`/`if ""`/`if "hello"`）统一报 `TYPE_ERROR`，不再有真值差异。
 
 - [ ] **VM 泛型接口约束 `where T: IComparable` 拒绝 int，与 MODE_SUPPORT「三模式均支持接口约束」冲突**
   - **来源**：同批次探针 `/tmp/b3probes2/g_comparator.old8`、`g_recursive.old8`、`/tmp/b3probes/safedivide.old8`。

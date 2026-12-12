@@ -18,6 +18,38 @@ namespace Old8Lang.AST.Expression.OperationHelpers;
 internal static class ConditionIlHelper
 {
     /// <summary>
+    /// 发射「求值 if / elif 条件并得到原生 bool」的 IL：非布尔值在运行期抛 <c>TYPE_ERROR</c>。
+    /// </summary>
+    public static void EmitStrictConditionOperand(LangExpression? expression, ILGenerator ilGenerator,
+        LocalManager local)
+    {
+        if (expression is null)
+        {
+            ilGenerator.Emit(OpCodes.Ldc_I4_0);
+            return;
+        }
+
+        var operandType = expression.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
+        expression.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+
+        // 静态类型已经是 bool：直接用栈上的原生布尔值
+        if (operandType == typeof(bool))
+        {
+            return;
+        }
+
+        // 其余静态类型（int / string / object …）统一装箱后交给运行期严格校验，
+        // 条件不是布尔就抛 TYPE_ERROR，不再按非零 / 非空隐式判真。
+        if (operandType.IsValueType)
+        {
+            ilGenerator.Emit(OpCodes.Box, operandType);
+        }
+
+        ilGenerator.Emit(OpCodes.Call,
+            typeof(IlValueBridge).GetMethod(nameof(IlValueBridge.RequireConditionBoolean))!);
+    }
+
+    /// <summary>
     /// 发射「求值表达式并得到原生 bool」的 IL。
     /// </summary>
     public static void EmitBoolOperand(LangExpression? expression, ILGenerator ilGenerator, LocalManager local)

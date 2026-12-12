@@ -199,6 +199,9 @@ public sealed class ErrorFunction : BaseGlobalFunction
         }
 
         var expr = parameters[0];
+        // 先把实参算进局部槽：Console.Error 必须压在字符串之前入栈（callvirt 需要
+        // 实例在实参下方）。原先用 Ldarg_0 试图“交换栈顶两个元素”，既不存在这种指令，
+        // 又会多压一个参数，导致整个程序被 CLR 判为无效 IL（IL001）。
         expr.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
         var exprType = expr.Accept(new TypeInferenceVisitor(local));
 
@@ -212,9 +215,12 @@ public sealed class ErrorFunction : BaseGlobalFunction
             ilGenerator.Emit(OpCodes.Callvirt, toStringMethod);
         }
 
+        var messageLocal = ilGenerator.DeclareLocal(typeof(string));
+        ilGenerator.Emit(OpCodes.Stloc, messageLocal);
+
         var errorProperty = GlobalMethodInfoCache.GetPropertyGetter(typeof(Console), "Error")!;
         ilGenerator.Emit(OpCodes.Call, errorProperty);
-        ilGenerator.Emit(OpCodes.Ldarg_0); // 交换栈顶两个元素的顺序
+        ilGenerator.Emit(OpCodes.Ldloc, messageLocal);
         var writeLineStringMethod = GlobalMethodInfoCache.GetMethod(typeof(TextWriter), "WriteLine", [typeof(string)])!;
         ilGenerator.Emit(OpCodes.Callvirt, writeLineStringMethod);
     }

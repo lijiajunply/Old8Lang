@@ -1,6 +1,7 @@
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Statement;
+using Old8Lang.Error;
 using Old8Lang.Syntax;
 
 namespace Old8Lang.LangParser.Parsers;
@@ -36,6 +37,13 @@ public partial class StatementParser
         var breakToken = CurrentToken;
         var position = new SourcePosition(breakToken.Line, breakToken.Column, tokenValue: breakToken.Value);
         Expect(LangTokenType.Break);
+
+        // break 必须在词法上位于循环体内（函数 / Lambda 体是边界），三模式统一在解析期拒绝
+        if (Context.LoopDepth == 0)
+        {
+            throw new SyntaxError(position, "break 语句只能在循环内部使用");
+        }
+
         return new BreakStatement(position);
     }
 
@@ -45,6 +53,13 @@ public partial class StatementParser
         var continueToken = CurrentToken;
         var position = new SourcePosition(continueToken.Line, continueToken.Column, tokenValue: continueToken.Value);
         Expect(LangTokenType.Continue);
+
+        // continue 与 break 同规则：必须位于循环体内
+        if (Context.LoopDepth == 0)
+        {
+            throw new SyntaxError(position, "continue 语句只能在循环内部使用");
+        }
+
         return new ContinueStatement(position);
     }
 
@@ -90,6 +105,10 @@ public partial class StatementParser
         // 先保存当前位置
         var savedIndex = CurrentIndex;
 
+        // 声明期的形参错误（重复形参名、params 位置）不能被下面的回退吞掉，
+        // 因此真正的函数声明解析放在推测范围之外执行。
+        var isFuncDeclaration = false;
+
         try
         {
             // 检查是否是函数定义：
@@ -115,41 +134,27 @@ public partial class StatementParser
             functionParser.ParseIdList();
             Expect(LangTokenType.RightParen);
 
-            // 保存当前位置，用于回滚
-            // var afterParamsIndex = CurrentIndex;
-
             // 检查是否是函数定义：
             // - 箭头函数：标识符( params ) -> block
             // - 常规函数：标识符( params ) block（block必须是左大括号开始）
-            var isFuncDeclaration = false;
-            if (CurrentToken.Type == LangTokenType.Arrow)
-            {
-                // 箭头函数定义
-                isFuncDeclaration = true;
-            }
-            else if (CurrentToken.Type == LangTokenType.LeftBrace)
-            {
-                // 常规函数定义，带有左大括号
-                isFuncDeclaration = true;
-            }
+            isFuncDeclaration = CurrentToken.Type is LangTokenType.Arrow or LangTokenType.LeftBrace;
 
-            if (isFuncDeclaration)
-            {
-                // 回滚到函数开始位置，完整解析函数定义
-                CurrentIndex = savedIndex;
-                return functionParser.ParseFuncDeclaration();
-            }
-
-            // 否则是函数调用，回滚到开始位置，解析为函数调用
             CurrentIndex = savedIndex;
-            return ParseFuncRunStatement();
         }
         catch
         {
             // 解析失败，回滚，尝试解析为函数调用
             CurrentIndex = savedIndex;
-            return ParseFuncRunStatement();
         }
+
+        if (isFuncDeclaration)
+        {
+            // 回滚到函数开始位置，完整解析函数定义
+            return functionParser.ParseFuncDeclaration();
+        }
+
+        // 函数调用
+        return ParseFuncRunStatement();
     }
 
 

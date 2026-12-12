@@ -551,3 +551,110 @@ Parser 940  Conformance 999  Runtime 209  Backends 1686(2 skipped)
 Libraries 109  LanguageServer 556  Integration 148
 合计 4647，failed 0，failures []，knownDefectRecovered []，infrastructureErrors []
 ```
+
+### 8.24 第五批前置：文档裁决 4 项（T031/T034/T035/T040）
+
+只做契约裁决与文档修订，不改运行时代码。依据为 HEAD `8da2b05a` 上的三模式探针：
+
+```text
+T031 TypeOf(2147483647 + 2147483646)
+  -f: Double   -il: Int   -vm: Int64（值均为 4294967293 / -3 / 4294967293）
+  -> MODE_SUPPORT 的 IL 边界说明与对照表改为「解释器 double / IL 32 位回绕 / VM Int64」
+
+T034 _ <- 1; PrintLine(_)
+  -f: 运行期 NAME_ERROR   -il: 编译期 CompilerException   -vm: 运行期 NAME_ERROR
+  -> MODE_SUPPORT 已知限制新增第 15 条；SYN-LEX-003-E1 既有 ModeOverrides[Il] 已表达该阶段差异
+
+T035 [a, b, c] <- [1, 2]
+  -> MODE_SUPPORT 明确「整体失败、不部分绑定」仅适用于含 ..rest 的剩余解构；
+     无 .. 的固定位置解构差异另立 Todo 跟踪
+
+T040 for x in [1, 2] { x <- x + 1 }
+  -f/-il/-vm 均输出 ok，行为一致；裁决为允许（循环变量是每轮局部绑定）
+  -> Grammar §5.4.4 由 ❌ 改为允许并注明语义
+```
+
+未运行测试（无代码改动）；文档改动需随下一次代码提交一并进入门禁。
+
+### 8.25 G19 依赖供应链复核（T162 保留）
+
+在 `vscode-old8lang/` 实测（Node v24，已有 node_modules）：
+
+```text
+npm audit --omit=dev  -> 0 vulnerabilities（运行时依赖 vscode-languageclient 无告警）
+npm audit             -> 11 moderate / 0 high / 0 critical（仅开发工具链）
+  根因与 fixAvailable：
+    eslint 8 -> 10（rimraf/glob/flat-cache/file-entry-cache 均随其升级）
+    @typescript-eslint/{parser,eslint-plugin} 5 -> 8
+    @vscode/vsce 4 -> 3.9.1（major 标记，实为回退线）
+```
+
+结论：运行时供应链干净；余下均为开发期工具，修复需要 ESLint 大版本迁移（当前仓库未提供 ESLint 配置，`npm run lint` 无可用基线）。按 S0「记录不假关闭」原则保留 T162，后续单独立项完成 flat config 迁移与 lint 基线后再升级。
+
+### 8.26 第五批：非布尔条件、循环外跳转、形参校验与 VM 结构化错误（10 项）
+
+本批按「解析期能统一的先统一」推进，涉及 T038/T134/T172、T039/T135、T046、T047、T048、T042、T019，另附带修复无编号的「缺失程序集消息重复 .dll 后缀」。
+
+```text
+T038/T134/T172 非布尔条件（if 1 / if 0 / if ""）
+  -f: InterpreterVisitor 要求 BoolLangValue，否则 TypeError
+  -il: ConditionIlHelper.EmitStrictConditionOperand 装箱 + IlValueBridge.RequireConditionBoolean
+  -vm: 新指令 JumpIfFalseStrict（0x4C），栈顶非 Bool 抛 TYPE_ERROR
+  -> 三模式均报 TYPE_ERROR；回归 CrossModeDefectsRetainedTests.NonBooleanIfCondition_RejectedAcrossAllThreeModes
+
+T039/T135 循环外 break/continue
+  规则前移到解析期：StatementParser 在 ParserContext.LoopDepth == 0 时抛 SYNTAX_ERROR；
+  循环体 EnterLoop、函数体 EnterFunctionBody、lambda 体重置循环深度，三模式 LangParser.Build 即拒绝
+  -> 回归 ControlFlowStatementTests.ParseProgram_{Break,Continue}OutsideLoop_ThrowsSyntaxError、
+     ParseProgram_BreakInsideLoopInFunction_IsAccepted
+
+T046 VM 多余实参
+  NormalizeArguments 增加上限校验，VM 现报 ARGUMENT_ERROR；
+  IL 同项消息由「必需参数未全部提供」修正为多余实参描述（阶段差异保留在 MODE_SUPPORT 已知限制）
+  -> 回归 CrossModeDefectsRetainedTests.ExtraPositionalArgument_RejectedAcrossAllThreeModes
+
+T047 重复形参 / T048 params 位置
+  解析期 ParameterListValidator（同步/异步函数共用）：重复形参名、params 唯一且末位、必须 array<T>、不得带默认值
+  -> 三模式 LangParser.Build 即抛 SYNTAX_ERROR；回归
+     FunctionParameterValidationTests.DuplicateParameterName_*、ParamsParameter_*
+
+T042 VM const 重赋值错误码
+  新增 ThrowError 指令（0xB8，类别 → TypeError/ArgumentError/InvalidOperationError）；
+  只读重赋值发射 Pop + ThrowError("type", ...)，与解释器/IL 同为 TYPE_ERROR
+  -> 回归 ConstReassignment_ThrowsStructuredTypeError_AcrossAllThreeModes
+
+T019 旧解构路径 const 守卫（VM 侧收尾）
+  固定位置数组解构与对象解构别名写入前检查 IsReadonlyName，命中 Pop + ThrowError("type", ...)；
+  IL 对象解构补齐 EmitReadonlyAssignmentGuard。解释器错误码保持 INVALID_OPERATION_ERROR（与 del 共用校验，SYN-CTL-002-E3 既定契约）
+  -> 回归 ConstTarget_InFixedPositionDestructuring_RejectedAcrossAllThreeModes、
+     ConstTarget_InObjectDestructuring_RejectedAcrossAllThreeModes
+
+无编号：缺失托管程序集消息重复 .dll
+  DllPathResolver.ResolveDllPath / BuildErrorMessage 先剥已有 .dll 再拼扩展名与消息，候选路径不再出现 .dll.dll
+  -> 回归 IlInvalidProgramDefectRegressionTests.MissingNativeAssemblyMessage_DoesNotDuplicateDllSuffix_AllModes
+```
+
+同批处理 IL 无效程序缺陷 2 项（`API-GLB-013-N1`、`API-INS-TSK003-N1`），自 `tests/Catalog/known-defects.json` 移除对应 IL 登记；
+`IlInvalidProgramDefectRegressionTests` 另覆盖 Error 写 stderr、TaskCompletionSource、void 调用接收者成员访问、语言列表元素赋值与越界错误。
+
+Conformance 预期同步：VM 结构化错误落地后，`SYN-CTL-001-E2`、`SYN-CTL-002-E4/E5`、`SYN-MOD-005-E2/E4/E5` 的
+`ModeOverrides[Vm]`（`VmException`、无错误码）已删除；`SYN-MOD-005-E1` 的 VM 覆写改为 `TYPE_ERROR` +「类型不匹配」
+（VM 消息为「期望 list<int>」，与解释器/IL 的「列表元素类型不匹配」措辞不同）。
+
+定向验证：
+
+```text
+dotnet build Old8Lang.sln -c Release                    -> 0 errors
+dotnet test ...Conformance --filter "ControlFlowContract_PassesThreeModes|ModuleTypeContract_PassesThreeModes"
+  -> Failed: 0, Passed: 68, Skipped: 0
+dotnet test ...Backends --filter "FullyQualifiedName~CrossModeDefectsRetainedTests"
+  -> Failed: 0, Passed: 14, Skipped: 0
+```
+
+全量默认档门禁（`run_tests.py --profile default --configuration Release --gate pr`，EXIT:0）：
+
+```text
+Parser 947  Conformance 999  Runtime 209  Backends 1697(2 skipped)
+Libraries 109  LanguageServer 556  Integration 148
+合计 4663 passed / 2 skipped，failed 0，failures []，knownDefectRecovered []，infrastructureErrors []
+```

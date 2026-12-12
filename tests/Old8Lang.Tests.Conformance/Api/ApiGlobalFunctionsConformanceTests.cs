@@ -498,7 +498,6 @@ public class ApiGlobalFunctionsConformanceTests
                 Error("err-line")
                 PrintLine("ok")
                 """,
-            KnownDefectLink = "changes/2026-12-08-测试体系重构方案/test.md",
             CommonExpectation = ModeExpectation.Success(
                 stdout: "ab\nok\n",
                 stderr: "err-line\n")

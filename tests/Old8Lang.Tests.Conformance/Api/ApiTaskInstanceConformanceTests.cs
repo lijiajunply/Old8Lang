@@ -10,8 +10,6 @@ namespace Old8Lang.Tests.Conformance.Api;
 [Trait("Phase", "P3Api")]
 public class ApiTaskInstanceConformanceTests
 {
-    private const string Anchor = "changes/2026-12-08-测试体系重构方案/test.md";
-
     public static IReadOnlyList<ConformanceCase> Cases { get; } =
     [
         new ConformanceCase
@@ -50,7 +48,6 @@ public class ApiTaskInstanceConformanceTests
             ApiIds = ["API-INS-199", "API-INS-200", "API-INS-201", "API-INS-202", "API-INS-203",
                 "API-INS-204"],
             ScenarioKind = ScenarioKind.SideEffect,
-            KnownDefectLink = Anchor,
             SourceCode = """
                 tcs <- TaskCompletionSource()
                 tcs.SetResult(41)

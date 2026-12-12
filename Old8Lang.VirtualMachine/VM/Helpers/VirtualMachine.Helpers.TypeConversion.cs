@@ -64,6 +64,17 @@ public partial class VirtualMachine
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private bool ToStrictConditionBool(VmValue value, SourcePosition position)
+    {
+        return value.Kind switch
+        {
+            VmValueKind.Bool => value.AsBool,
+            _ when value.ObjectRef is BoolLangValue boolLangValue => boolLangValue.Value,
+            _ => throw new TypeError(position, "布尔类型", GetValueTypeName(value),
+                "if / elif 条件必须是布尔类型")
+        };
+    }
+
     private static bool ToBool(VmValue value)
     {
         return value.Kind switch

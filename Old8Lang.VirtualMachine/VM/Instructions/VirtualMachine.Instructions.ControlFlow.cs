@@ -29,6 +29,16 @@ public partial class VirtualMachine
             }
                 break;
 
+            case OpCode.JumpIfFalseStrict:
+            {
+                // if / elif 等语言级条件：非布尔值抛 TYPE_ERROR，不做隐式真值转换
+                if (!ToStrictConditionBool(Stack.Pop(), GetPosition(instruction)))
+                {
+                    frame.IP = instruction.IntOperand;
+                }
+            }
+                break;
+
             case OpCode.JumpIfTrue:
             {
                 if (ToBool(Stack.Pop()))

@@ -87,6 +87,27 @@ public partial class VirtualMachine
             }
                 break;
 
+            case OpCode.AssertType:
+            {
+                // 操作数: [期望类型名, 变量名]
+                // 匹配时原值留在栈上供后续 Store 消费；不匹配时先弹出该值再抛结构化 TypeError，
+                // 避免 catch 后残留值顶替调用方的操作数（与解释器/IL 的 TYPE_ERROR 对齐）。
+                var operands = (object[])instruction.Operand!;
+                var targetTypeName = (string)operands[0];
+                var variableName = (string)operands[1];
+                var value = Stack.Peek();
+                if (CheckTypeMatch(targetTypeName, value))
+                {
+                    break;
+                }
+
+                Stack.PopDiscard();
+                var actualType = GetValueTypeName(value);
+                throw new TypeError(
+                    GetPosition(instruction),
+                    $"变量 '{variableName}' 类型不匹配: 期望 {targetTypeName}，但得到 {actualType}");
+            }
+
             case OpCode.TypeOf:
             {
                 var vmValue = Stack.Pop();

@@ -53,18 +53,6 @@
       "reviewedAt": "2026-12-12"
     },
     {
-      "defectId": "DEF-CONF-API-GLB-013-N1-IL",
-      "todoLink": "changes/2026-12-08-测试体系重构方案/test.md",
-      "caseId": "API-GLB-013-N1",
-      "mode": "Il",
-      "platforms": [],
-      "stage": "Compile",
-      "failureContains": ["IL001", "invalid program"],
-      "expectedRef": "catalog:API-GLB-013",
-      "state": "Active",
-      "reviewedAt": "2026-12-12"
-    },
-    {
       "defectId": "DEF-CONF-API-GLB-017-N1-IL",
       "todoLink": "changes/2026-12-08-测试体系重构方案/test.md",
       "caseId": "API-GLB-017-N1",
@@ -181,18 +169,6 @@
       "stage": "Execute",
       "failureContains": ["索引 0 超出范围"],
       "expectedRef": "catalog:API-INS-T014",
-      "state": "Active",
-      "reviewedAt": "2026-12-12"
-    },
-    {
-      "defectId": "DEF-CONF-API-INS-TSK003-N1-IL",
-      "todoLink": "changes/2026-12-08-测试体系重构方案/test.md",
-      "caseId": "API-INS-TSK003-N1",
-      "mode": "Il",
-      "platforms": [],
-      "stage": "Compile",
-      "failureContains": ["IL001", "invalid program"],
-      "expectedRef": "catalog:API-INS-TSK003",
       "state": "Active",
       "reviewedAt": "2026-12-12"
     },

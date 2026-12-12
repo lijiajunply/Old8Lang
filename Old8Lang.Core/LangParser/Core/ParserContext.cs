@@ -8,6 +8,40 @@ public class ParserContext
     private readonly List<LangToken> _tokens;
     private TokenIndexCache? _tokenIndexCache; // Token 索引缓存
     private int _recursionDepth; // 递归深度计数器
+    private int _loopDepth; // 当前解析位置所在的循环嵌套层数
+
+    /// <summary>
+    /// 当前解析位置所在的循环嵌套层数（用于 <c>break</c> / <c>continue</c> 的解析期校验）
+    /// </summary>
+    public int LoopDepth => _loopDepth;
+
+    /// <summary>
+    /// 进入循环体：循环深度加一
+    /// </summary>
+    public void EnterLoop() => _loopDepth++;
+
+    /// <summary>
+    /// 离开循环体：循环深度减一
+    /// </summary>
+    public void ExitLoop() => _loopDepth = Math.Max(0, _loopDepth - 1);
+
+    /// <summary>
+    /// 进入函数 / 方法 / Lambda 体：保存并清零循环深度，
+    /// 使 <c>break</c> / <c>continue</c> 不能跨越函数边界。
+    /// </summary>
+    /// <returns>进入前的循环深度</returns>
+    public int EnterFunctionBody()
+    {
+        var saved = _loopDepth;
+        _loopDepth = 0;
+        return saved;
+    }
+
+    /// <summary>
+    /// 离开函数体：恢复进入前的循环深度
+    /// </summary>
+    /// <param name="savedDepth">进入前的循环深度</param>
+    public void ExitFunctionBody(int savedDepth) => _loopDepth = savedDepth;
 
     /// <summary>
     /// 源代码（用于错误上下文）

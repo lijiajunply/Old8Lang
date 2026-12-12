@@ -75,6 +75,21 @@ public static class DllPathResolver
     }
 
     /// <summary>
+    /// 去掉程序集名末尾的 <c>.dll</c>（大小写不敏感）；没有扩展名时原样返回。
+    /// </summary>
+    /// <remarks>
+    /// 内部所有搜索路径都按「程序集名 + .dll」拼接，因此名字里已带扩展名时必须先剥离，
+    /// 否则会拼成 <c>Foo.dll.dll</c>，既找不到文件也让错误消息带重复后缀。
+    /// </remarks>
+    internal static string StripDllExtension(string dllName)
+    {
+        const string extension = ".dll";
+        return dllName.EndsWith(extension, StringComparison.OrdinalIgnoreCase)
+            ? dllName[..^extension.Length]
+            : dllName;
+    }
+
+    /// <summary>
     /// 解析 DLL 文件路径
     /// </summary>
     /// <param name="dllName">DLL 名称（不包含 .dll 扩展名）</param>
@@ -102,6 +117,10 @@ public static class DllPathResolver
         StandardLibraryCatalog standardLibraries)
     {
         ArgumentNullException.ThrowIfNull(standardLibraries);
+
+        // `extern "Foo.dll"` 会把扩展名一起写进来；内部一律按不带扩展名的程序集名拼接，
+        // 否则搜索路径与错误消息都会变成 `Foo.dll.dll`（解释器与 IL 都走这里）。
+        dllName = StripDllExtension(dllName);
 
         var attemptedPaths = new List<string>();
 
@@ -161,6 +180,10 @@ public static class DllPathResolver
         List<string> attemptedPaths,
         StandardLibraryCatalog standardLibraries)
     {
+        // 直接调用方也可能把带扩展名的名字传进来，先归一化，避免消息里出现 `X.dll.dll`
+        // （与虚拟机一致：虚拟机直接把 `extern` 里的名字原样报出来）。
+        dllName = StripDllExtension(dllName);
+
         var sb = new StringBuilder();
         sb.AppendLine($"❌ 无法找到 DLL 文件: {dllName}.dll");
         sb.AppendLine();

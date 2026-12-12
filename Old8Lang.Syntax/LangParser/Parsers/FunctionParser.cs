@@ -70,6 +70,9 @@ public class FunctionParser(
         var parameters = ParseIdList();
         Expect(LangTokenType.RightParen);
 
+        // 形参列表规则（重复形参名、params 位置 / 类型）在解析期统一校验，三模式同码
+        ParameterListValidator.Validate(funcName.IdName, parameters);
+
         // 检查是否有箭头语法用于返回类型注解或函数体
         if (CurrentToken.Type == LangTokenType.Arrow)
         {
@@ -113,9 +116,17 @@ public class FunctionParser(
         }
         else
         {
-            // 普通函数，解析函数体
+            // 普通函数，解析函数体（函数体内部不允许跨边界 break / continue）
             var stmtParser = statementParserFactory();
-            block = stmtParser.ParseBlock();
+            var savedLoopDepth = Context.EnterFunctionBody();
+            try
+            {
+                block = stmtParser.ParseBlock();
+            }
+            finally
+            {
+                Context.ExitFunctionBody(savedLoopDepth);
+            }
         }
 
         // 普通函数声明：只产出语法模型，运行时函数值由 Runtime 工厂按需创建
@@ -185,6 +196,9 @@ public class FunctionParser(
         var parameters = ParseIdList();
         Expect(LangTokenType.RightParen);
 
+        // 形参列表规则（重复形参名、params 位置 / 类型）在解析期统一校验，三模式同码
+        ParameterListValidator.Validate(funcName.IdName, parameters);
+
         // 检查是否有箭头语法用于返回类型注解或函数体
         if (CurrentToken.Type == LangTokenType.Arrow)
         {
@@ -216,7 +230,16 @@ public class FunctionParser(
         }
 
         var stmtParser = statementParserFactory();
-        var block = stmtParser.ParseBlock();
+        var savedAsyncLoopDepth = Context.EnterFunctionBody();
+        BlockStatement block;
+        try
+        {
+            block = stmtParser.ParseBlock();
+        }
+        finally
+        {
+            Context.ExitFunctionBody(savedAsyncLoopDepth);
+        }
 
         // 异步函数声明：只产出语法模型，运行时函数值由 Runtime 工厂按需创建
         var syntax = new FunctionSyntax(

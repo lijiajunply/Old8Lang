@@ -1428,7 +1428,9 @@ return node.Value.GetType();
     public Type VisitVoidLangValue(VoidLangValue node)
     {
 
-        return typeof(void);
+        // IL 里该节点按约定压入 VoidLangValue 单例（语言层 void 是值），
+        // 推断类型必须与发射一致，语句丢弃与返回值转换才能正确出栈。
+        return typeof(VoidLangValue);
     
     
     }

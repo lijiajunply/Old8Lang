@@ -41,6 +41,7 @@ public partial class VirtualMachine
             case OpCode.Call:
             case OpCode.Jump:
             case OpCode.JumpIfFalse:
+            case OpCode.JumpIfFalseStrict:
                 ExecuteControlFlowOperation(instruction, frame);
                 return;
             case OpCode.Add:
@@ -118,6 +119,7 @@ public partial class VirtualMachine
             // === 控制流 ===
             case OpCode.Jump:
             case OpCode.JumpIfFalse:
+            case OpCode.JumpIfFalseStrict:
             case OpCode.JumpIfTrue:
             case OpCode.Call:
             case OpCode.CallNative:
@@ -157,6 +159,7 @@ public partial class VirtualMachine
             // === 类型操作 ===
             case OpCode.Cast:
             case OpCode.IsType:
+            case OpCode.AssertType:
             case OpCode.TypeOf:
             case OpCode.DefineEnum:
             case OpCode.DefineInterface:
@@ -206,6 +209,7 @@ public partial class VirtualMachine
 
             // === 异常处理 ===
             case OpCode.Throw:
+            case OpCode.ThrowError:
             case OpCode.TryBegin:
             case OpCode.TryEnd:
             case OpCode.CatchBegin:
