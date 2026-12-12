@@ -1147,6 +1147,18 @@ public static class DotOperatorILHelper
             return GenerateDynamicObjectMethodCall(left!, instance, ilGenerator, local);
         }
 
+        // 查询绑定变量（join ... into g / select ... into h）统一声明为语言值基类，
+        // 分组结果在运行期是 ListLangValue。基类上查不到集合实例方法，
+        // 这里按运行期实际值回退到语言层集合的计数语义（与解释器 Count() 一致）。
+        if (leftType == typeof(LangValueType) && instance.NamedArgs.Count == 0 &&
+            instance.Ids.Count == 0 && instance.Id.IdName == "Count")
+        {
+            left!.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+            ilGenerator.Emit(OpCodes.Call,
+                typeof(DotOperatorILHelper).GetMethod(nameof(RuntimeLangValueCount))!);
+            return typeof(int);
+        }
+
         // 类体内部对自身方法的调用（this.method()）：
         // 优先从 LocalManager 预登记的 MethodBuilder（及已完成的父类方法）直接发射 callvirt/call，
         // 避免反射分派开销；若位于 DynamicMethod 闭包/异步状态机或目标为函数值字段，则安全回退动态分派。
@@ -2424,6 +2436,15 @@ public static class DotOperatorILHelper
             return typeof(int);
         }
 
+        // 查询绑定变量（join ... into g / select ... into h）的静态类型是 LangValueType，
+        // 分组结果在运行期是 ListLangValue；编译期看不到 GetLength，按运行期实际值分派。
+        if (id.IdName == "Length" && leftType == typeof(LangValueType))
+        {
+            ilGenerator.Emit(OpCodes.Call,
+                typeof(DotOperatorILHelper).GetMethod(nameof(RuntimeLangValueLength))!);
+            return typeof(int);
+        }
+
         // 特殊处理 ValueTuple 的 Length
         if (leftType!.FullName?.StartsWith("System.ValueTuple") == true && id.IdName == "Length")
         {
@@ -2467,6 +2488,43 @@ public static class DotOperatorILHelper
 
         ilGenerator.Emit(OpCodes.Ldfld, instanceField);
         return instanceField.FieldType;
+    }
+
+    /// <summary>
+    /// 静态类型为 <see cref="LangValueType"/> 的接收者读取 <c>Length</c>。
+    /// </summary>
+    /// <remarks>
+    /// 查询的绑定局部变量统一声明为语言值基类（见 <c>BindLinqVariable</c>），
+    /// 但 group join 的分组值运行期是 <see cref="ListLangValue"/>。基类上没有
+    /// <c>GetLength</c>，编译期直接查成员会报「类型 LangValueType 没有属性 Length」。
+    /// 这里在运行期按实际值判断：语言层集合取长度，其它值保持解释器同类的「没有属性」错误。
+    /// </remarks>
+    public static int RuntimeLangValueLength(LangValueType receiver)
+    {
+        if (receiver is ILangList list)
+        {
+            return list.GetLength();
+        }
+
+        throw new AttributeError(new SourcePosition(), "Length", receiver.GetType().Name);
+    }
+
+    /// <summary>
+    /// 静态类型为 <see cref="LangValueType"/> 的接收者调用 <c>Count()</c>。
+    /// </summary>
+    /// <remarks>
+    /// 与 <see cref="RuntimeLangValueLength"/> 同一形态：实例方法注册表按基类查不到
+    /// <c>Count</c>，运行期确认实际值是语言层集合后再取计数；非集合值抛与解释器
+    /// 相同的 <see cref="AttributeError"/>。
+    /// </remarks>
+    public static int RuntimeLangValueCount(LangValueType receiver)
+    {
+        if (receiver is ILangList list)
+        {
+            return list.GetLength();
+        }
+
+        throw new AttributeError(new SourcePosition(), "Count", receiver.GetType().Name);
     }
 
     /// <summary>

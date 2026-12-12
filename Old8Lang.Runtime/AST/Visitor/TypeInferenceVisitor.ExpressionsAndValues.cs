@@ -532,6 +532,13 @@ public partial class TypeInferenceVisitor
                     return typeof(int);
                 }
 
+                // 查询绑定变量（join ... into g / select ... into h）的静态类型是
+                // LangValueType，分组值的 Length 在 IL 发射阶段走运行期集合回退并返回 int。
+                if (rightId.IdName == "Length" && leftType == typeof(LangValueType))
+                {
+                    return typeof(int);
+                }
+
                 // 检查是否是枚举类型的成员访问
                 if (leftType.IsEnum)
                 {
@@ -599,6 +606,14 @@ public partial class TypeInferenceVisitor
                     "WhenAny" => typeof(Task<Task<object>>),
                     _ => typeof(object)
                 };
+            }
+
+            // 同上的运行期回退：LangValueType 接收者的无参 Count() 按语言层集合计数，
+            // 与 IL 发射阶段 RuntimeLangValueCount 的返回类型保持一致。
+            if (leftType == typeof(LangValueType) && instance.Ids.Count == 0 &&
+                instance.Id.IdName == "Count")
+            {
+                return typeof(int);
             }
 
             // 处理内置类型的扩展方法返回类型
