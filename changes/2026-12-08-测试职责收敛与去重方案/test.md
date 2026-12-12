@@ -867,3 +867,10 @@ libpython 并经 `PYTHONNET_PYDLL` 注入。适配只改运行条件与错误呈
 - macOS（runId `48963988258-1-macos-latest`，darwin-arm64）：与 Linux 同计数 4,611 项（4,609 通过 + 2 跳过），失败、已知失败与未登记失败均为 0；首跑的 `VMConcurrencyMutexTests.MutexTryLock_Timeout_ReturnsFalse` 时序失败未再出现。
 - Windows（runId `48963988258-1-windows-latest`，win32-amd64）：4,611 项（4,608 通过 + 2 声明跳过 + 1 已知失败），失败列表为空、无未登记失败；`knownFailures` 仅命中已登记精确缺陷 `Backends: VMExternConventionTests.ExternLongArgumentAndReturn_ConvertsCorrectly [DEF-WIN-EXTERN-LONG-IL]`；首跑的 `GenericInferenceRetainedTests` CRLF 失败未再出现。
 - 结论：去重后（4,611 项）的三平台默认档验收达标，Windows 仅保留已登记的精确历史缺陷，符合体系验收边界。
+
+## 2026-12-12 push 门禁偶发失败与异步状态断言修复
+
+- 文档提交 `08d6ddd2` 的 push 门禁 `48964919019`：`gate` 作业失败，`full` 作业按事件条件 skipped。失败项为 `Backends: Old8Lang.Tests.Interpreter.Async.AsyncFunctionRetainedTests.AsyncFunction_WithException_ThrowsCorrectly`，属未登记失败。
+- CI TRX 证据（`tests/artifacts/48964919019-1/Backends/results.trx`）：`Assert.Equal() Failure: Expected: Failed, Actual: Pending`，位置 `AsyncFunctionRetainedTests.cs:46`。原用例启动异步函数后固定 `await Task.Delay(100)` 就断言状态，在 CI 负载下任务尚未推进到 Failed。
+- 修复（仅测试，无产品代码改动）：先取得 `task`，用 `Task.WhenAny(taskValue.Task, Task.Delay(10s))` 等待底层任务真正完成并 `Assert.Same` 确认，再断言 Failed、异常与 `Await()` 抛错；保留原测试意图，去掉对固定延时的依赖。
+- 修复后验证：目标用例连续 20 次单跑全部通过（每次 40–64 ms）；本地默认档全量门禁 runId `20261212T105149Z-66e755d3`，Parser 940 / Conformance 999 / Runtime 209 / Backends 1,650（1,648 通过 + 2 声明跳过）/ Libraries 109 / LanguageServer 556 / Integration 148，合计 4,611 项（4,609 通过 + 2 跳过），失败与未登记失败 0，退出码 0。

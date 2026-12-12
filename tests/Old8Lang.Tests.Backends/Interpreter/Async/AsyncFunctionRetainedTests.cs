@@ -35,12 +35,12 @@ public class AsyncFunctionRetainedTests
         var ast = interpreter.Build(code);
         ast.Run(interpreter.Manager);
 
-        // 等待异步任务完成
-        await Task.Delay(100);
-
-        // Assert - 获取任务并检查其状态
+        // Assert - 等待任务真正完成，避免固定延时在负载下提前断言
         var taskValue = interpreter.Manager.GetValue(new LangId("task")) as AST.Expression.Value.TaskLangValue;
         Assert.NotNull(taskValue);
+
+        var completed = await Task.WhenAny(taskValue.Task, Task.Delay(TimeSpan.FromSeconds(10)));
+        Assert.Same(taskValue.Task, completed);
 
         // 任务应该处于Failed状态
         Assert.Equal(AST.Expression.Value.TaskStatus.Failed, taskValue.Status);
