@@ -1653,4 +1653,96 @@ Conformance 全量 -> 996 passed
 
 合并注意：代理补丁把 `GenerateNotEquals` 的 `else if` 链拆成独立的 `if`，`VoidLangValue != null` 会同时执行 `Equal` 与对象比较两条路径，生成无效 IL（`T194_VoidComparedWithNull_AllModes` 抓获）；已改回 `else if` 并复验。
 
-残余风险：字典点访问缺失键的解释器 `KEY_ERROR` 与 IL/VM `ATTRIBUTE_ERROR` 仍未统一（已记 Todo）；集合相等对同一对象内的自引用结构未专门覆盖。
+残余风险：集合相等对同一对象内的自引用结构未专门覆盖（字典点访问缺失键的错误码已在本批 §8.49 统一）。
+
+### 8.49 第二十二批字典点访问契约（2026-12-13）
+
+裁决：原生字典的点访问按解释器 `DictionaryLangValue.Dot` 语义——`Count`/`Length` 为长度、`Keys`/`Values` 为集合、其余成员按字符串键取值，缺失抛 `KEY_ERROR`。
+
+探针（三模式输出一致）：
+
+| 探针 | 场景 | `-f` | `-il` | `-vm` |
+|---|---|---|---|---|
+| `/tmp/b22dict3.old8` | `d.a`、`Count`、`Length`、`Keys.Join(",")`、`Values.Join(",")` | `1/2/2/a,b/1,2` | 同左 | 同左 |
+| `/tmp/b22dict4.old8` | `d.nope` | `KEY_ERROR 键 'nope' 不存在` | 同左 | 同左 |
+
+测试：
+
+```text
+dotnet build Old8Lang.sln -c Release  -> 0 错误
+CollectionSemanticsCrossModeTests（7 例，新增 2 例） -> 0 failed
+Backends 全量 -> 见批次收口记录
+```
+
+改动文件：`DotOperatorILHelper`（`IDictionary` 成员分派 + `GetDictionaryMember`/`GetDictionaryCollection`）、`VirtualMachine.Instructions.Exception`（GetField 按 `IDictionary` 分派，缺失 `KeyError`）、`TypeInferenceVisitor.ExpressionsAndValues`（字典成员推断与发射端对齐，`Keys`/`Values` → `List<object>`）。
+
+推断对齐原因：`d.Keys` 原先按 CLR 属性推断为 `KeyCollection`，而发射端物化为 `List<object>`，`Join` 在类型解析阶段找不到；对齐后 `d.Keys.Join(",")` 三模式一致。
+
+残余风险：字典键本身不是字符串时点访问不可用（只按字符串键查找，与解释器一致）；`Count`/`Length` 在 IL/VM 走 CLR 属性、不经语言层同名方法，若将来语言层重定义其语义需同步。
+
+### 8.50 第二十二批错误对象文本与模块别名导入（2026-12-13）
+
+错误对象 ToString：
+
+| 探针 | 场景 | `-f` | `-il` | `-vm` |
+|---|---|---|---|---|
+| `/tmp/b22tostr.old8` | `catch (e)` 后 `e.ToString()`（1/0） | `除零错误` | 同左 | 同左 |
+
+改动：`ErrorLangValue.Split.cs` 的 `ToString` 分支返回语言层 `ToDisplayString()`；此前解释器无该方法、IL/VM 委托 CLR 得到不同文本。回归 `ErrorSurfaceCrossModeBatchTests.CaughtErrorToString_MatchesLanguageTextAcrossModes`。
+
+模块别名（文件模块）：
+
+| 探针 | 场景 | `-f` | `-il` | `-vm` |
+|---|---|---|---|---|
+| `/tmp/b22lazy/main.old8` | `lazy import "mod" as m`；`m.value`、`m.twice(21)` | `42 / 42` | 同左 | 同左 |
+| 标准库别名 | `import "Math" as mm`；`mm.Factorial(5)` | `120` | `120` | `120` |
+
+修复前 VM 对 `import "mod" as m` 不发绑定指令，读 `m` 报 `NAME_ERROR 名称 'm' 未定义`。改动：`BytecodeVisitor` 对模块别名统一发 `GetModuleSymbol(ModuleObjectSymbol)` + `StoreGlobal`；`LoadedModule.TryGetSymbol` 对无显式模块对象的文件模块返回 `VmModuleValue`；VM 的 `GetField`/`CallMethod` 增加 `VmModuleValue` 分支，按导出符号解析闭包/函数并直接调用，缺失成员 `ATTRIBUTE_ERROR`。
+
+条件导入：
+
+| 探针 | 场景 | `-f` | `-il` | `-vm` |
+|---|---|---|---|---|
+| `/tmp/b22cond/main.old8` | `is_debug <- true`，分支内 `import "debug_module" as debug` | `[DEBUG] hi` | 同左 | 同左 |
+| `/tmp/b22cond2/main.old8` | `is_debug <- false`，走 else 分支 | `Production mode` | 同左（另有编译期展开模块的提示输出） | `Production mode` |
+
+修复前 IL 在块内导入只做模块解析、不登记 `local.ModuleAliases`，读取别名报「变量 'debug' 未声明」。改动：`CompilerVisitor.Statements2.cs` 的 `VisitImportStatement` 在别名未登记且存在解释器上下文时补做块级登记。
+
+动态导入（仅解释器，登记为已知限制）：
+
+| 探针 | `-f` | `-il` | `-vm` |
+|---|---|---|---|
+| `/tmp/b22dyn/main.old8` | `6 / 3.14159` | `IMPORT_ERROR`（随后 `NAME_ERROR module_name`） | `IMPORT_ERROR __dynamic_module__` |
+
+裁决：`dynamic import` 依赖运行时路径解析，IL/VM 无对应指令；按 Todo 条目认可的方案保留解释器独有并写入 MODE_SUPPORT，不统一删除。
+
+测试：
+
+```text
+dotnet build Old8Lang.sln -c Release  -> 0 错误
+ModuleImportCrossModeBatch22Tests（3 例：lazy 别名 / 条件导入 true / false） -> 0 failed
+ErrorSurfaceCrossModeBatchTests（7 例） -> 0 failed
+```
+
+改动文件：`ModuleRegistry.cs`（`VmModuleValue` 符号视图）、`BytecodeVisitor.Statements.ImportAndNative.cs`（别名绑定指令）、`VirtualMachine.Instructions.Exception.cs`（`VmModuleValue` 的 GetField/CallMethod 分派）、`CompilerVisitor.Statements2.cs`（块级别名登记）、`ErrorLangValue.Split.cs`（ToString）。
+
+残余风险：IL 的模块体在编译期与运行期各执行一次（顶层既有行为），条件导入的模块顶层副作用在 IL 会多一次输出；`VmModuleValue` 的成员写入未实现（只读别名，与解释器一致）。
+
+### 8.51 第二十二批补充：反向切片边界与 finally 完成状态回归（2026-12-13）
+
+反向切片：
+
+| 探针 | 场景 | `-f` | `-il` | `-vm` |
+|---|---|---|---|---|
+| `/tmp/b23slice/rev.old8` | `text[14::-1]` | `onmlkjihgfedcba` | 同左 | 同左 |
+| 同上 | `list[::-1]`、`list[4::-1]` | `5,4,3,2,1` | 同左 | 同左 |
+| 同上 | `list[::2]`、`list[1:4]`、`text[2:5]` | `1,3,5` / `2,3,4` / `cde` | 同左 | 同左 |
+| `/tmp/b23slice0/main.old8` | `list[::0]` | `INVALID_OPERATION_ERROR 切片步长不能为0` | 同左 | 同左 |
+
+原因：IL/VM 对省略的起点/终点固定取正向默认（0 / int.MaxValue），反向步长时循环直接为空。修复：边界默认值改由运行时按步长方向决定（反向：`length-1` → 哨兵 `-1`），VM 的 Slice 指令用 null 表示省略边界；反向负索引只调整 `< -1` 的值，保留 `-1` 语义。回归 `CollectionSemanticsCrossModeTests.ReverseSlice_WithOmittedBounds_MatchesInterpreterInAllModes`、`ZeroStepSlice_RejectedWithSameErrorInAllModes`（9 例通过）。
+
+finally 完成状态回归：批次 22 的「finally 内 await 完整执行」改动先摘除待完成标志再恢复，导致 `try { return 1 } finally { break }` 在解释器返回 999（IL/VM 为 1）。修复：finally 自己的 `return` 覆盖待完成状态；待完成的 `return` 优先于 finally 内的 `break`/`continue`。探针 `/tmp/b22finret/main.old8` 三模式 `1/1`；`FinallyCompletionSemanticsTests` 6 例、`AsyncUnsupportedAwaitTests` 8 例通过（defer await 断言改为解析期报错）。
+
+改动文件：`CollectionHelper.cs`（`ResolveOpenBounds` 与带 `hasStart`/`hasEnd` 的切片入口）、`CompilerVisitor.ExpressionsAndValues.cs`（两处切片发射改为可省略边界）、`BytecodeVisitor.Values.cs`（省略边界发 `LoadNull`）、`VM/Instructions/VirtualMachine.Instructions.Iterator.cs`（null 边界与步长 0 校验）、`VM/Helpers/VirtualMachine.Helpers.Slicing.cs`（null 边界与反向哨兵）、`TryStatementRuntimeExtensions.cs`（finally 完成状态优先级）。
+
+残余风险：切片赋值/删除与元组切片显示格式仍按 Todo 原条待处理；IL 的步长 0 仍先抛宿主 `InvalidOperationException`，由顶层包装成 `INVALID_OPERATION_ERROR`，语言层错误码一致但异常类型不同。

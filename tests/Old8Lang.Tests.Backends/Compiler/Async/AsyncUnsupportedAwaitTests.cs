@@ -185,6 +185,7 @@ public class AsyncUnsupportedAwaitTests
     [Fact]
     public void AwaitInsideDefer_ReportsClearError()
     {
+        // defer 无挂起点：三模式统一在解析期拒绝，错误消息点名 defer。
         var code = @"
             async func work() {
                 defer { await Task.FromResult(1) }
@@ -241,20 +242,23 @@ public class AsyncUnsupportedAwaitTests
 
     private static string CompileExpectingError(string code)
     {
-        var interpreter = new LangInterpreter();
-        var ast = interpreter.Build(code);
+        // await 位置限制可能落在解析期（defer/守卫）或编译期，两阶段都纳入断言。
+        var error = Assert.ThrowsAny<Exception>(() =>
+        {
+            var interpreter = new LangInterpreter();
+            var ast = interpreter.Build(code);
 
-        Old8Lang.Compiler.Compiler.IlVerificationEnabled = false;
-        try
-        {
-            var error = Assert.ThrowsAny<Exception>(() =>
-                Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter));
-            Assert.DoesNotContain("InvalidProgram", error.GetType().Name);
-            return error.Message;
-        }
-        finally
-        {
-            Old8Lang.Compiler.Compiler.IlVerificationEnabled = true;
-        }
+            Old8Lang.Compiler.Compiler.IlVerificationEnabled = false;
+            try
+            {
+                Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter);
+            }
+            finally
+            {
+                Old8Lang.Compiler.Compiler.IlVerificationEnabled = true;
+            }
+        });
+        Assert.DoesNotContain("InvalidProgram", error.GetType().Name);
+        return error.Message;
     }
 }

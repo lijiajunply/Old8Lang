@@ -9,6 +9,34 @@
 
 ---
 
+## 2026-12-13（反向切片与步长校验）
+
+**语法**
+
+- 负步长切片省略起点/终点时按反向语义取边界：`xs[::-1]` 从末尾到开头，`s[14::-1]` 等写法在三种模式结果一致（IL/VM 原先返回空）。
+- 切片步长为 0 时三模式统一报 `INVALID_OPERATION_ERROR`。
+
+---
+
+## 2026-12-13（错误对象文本与模块别名导入）
+
+**API**
+
+- 捕获到的错误对象三模式都支持 `e.ToString()`，文本与 `PrintLine(e)` 一致（解释器原先缺少该方法）。
+- `import "mod" as m` 与 `lazy import "mod" as m` 的文件模块别名三模式都可读取成员并调用（VM 原先别名未绑定）；`if`/`switch` 分支内的条件导入按实际分支生效。
+- `dynamic import` 仅解释器支持，IL/VM 会报 `IMPORT_ERROR`。
+
+---
+
+## 2026-12-13（异步完成时序与 await 位置约束）
+
+**语法**
+
+- `try` 的 `finally` 中有 `await` 时，`finally` 会完整执行完，待完成的 `return`/`break`/`continue` 在语句结束后才生效（此前解释器会在 finally 第一条语句后截断）。
+- `defer` 块内与 `match` 守卫内不再允许 `await`，三模式在解析期统一报 `SYNTAX_ERROR`；需要时请先 `await` 并保存到变量再使用。
+
+---
+
 ## 2026-12-13（反射元数据与集合语义）
 
 **API**
@@ -17,6 +45,7 @@
 - 反射：`GetType("缺失名")` 三模式统一抛 `INVALID_OPERATION_ERROR`；`IsInterface()`、`GetAllTypes()` 在虚拟机包含接口与 mixin；独立类的 `baseClass` 为 `null`，显式 `extends LangObject` 保留为 `LangObject`。
 - 集合的 `==`/`!=` 按内容深度比较（嵌套数组、列表、字典均支持，字典与键顺序无关），不同集合类型之间仍不相等；`Array + List` 等混合拼接三模式统一报 `INVALID_OPERATION_ERROR`。
 - 虚拟机的 `SortBy` 支持双参数比较器（如 `SortBy((a, b) -> b - a)`），单参数仍按取值器升序。
+- 字典的点访问统一为键访问：`d.a` 取键值，`Count`/`Length` 为长度，`Keys`/`Values` 返回列表；缺失键三模式统一报 `KEY_ERROR`（IL/VM 原先报 `ATTRIBUTE_ERROR`）。
 
 ---
 

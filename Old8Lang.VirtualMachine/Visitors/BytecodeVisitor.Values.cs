@@ -795,9 +795,8 @@ public partial class BytecodeVisitor
         }
         else
         {
-            // 默认起始索引为0
-            int constIndex = _compiler.ConstantPool.AddConstant(0);
-            Emit(OpCode.LoadConst, constIndex);
+            // 省略起始索引：null 交给 Slice 指令按步长方向补默认值（反向切片为 length-1）
+            Emit(OpCode.LoadNull);
         }
 
         // 访问结束索引(如果有)
@@ -807,9 +806,8 @@ public partial class BytecodeVisitor
         }
         else
         {
-            // 默认结束索引为int.MaxValue(表示到末尾)
-            int constIndex = _compiler.ConstantPool.AddConstant(int.MaxValue);
-            Emit(OpCode.LoadConst, constIndex);
+            // 省略结束索引：null 交给 Slice 指令按步长方向补默认值（反向切片为 -1）
+            Emit(OpCode.LoadNull);
         }
 
         // 访问步长(如果有)

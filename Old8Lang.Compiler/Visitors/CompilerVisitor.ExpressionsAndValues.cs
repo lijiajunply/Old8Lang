@@ -2694,8 +2694,8 @@ public partial class CompilerVisitor
         }
         else
         {
-            // 如果没有指定结束索引，使用int.MaxValue表示到末尾
-            ilGenerator.Emit(OpCodes.Ldc_I4, int.MaxValue);
+            // 省略结束索引：占位 0，由运行时按步长方向补默认值（反向切片为 -1）
+            ilGenerator.Emit(OpCodes.Ldc_I4_0);
         }
 
         // 处理步长（可能为null）
@@ -2715,10 +2715,13 @@ public partial class CompilerVisitor
             ilGenerator.Emit(OpCodes.Ldc_I4_1);
         }
 
+        ilGenerator.Emit(OpCodes.Ldc_I4_1);
+        ilGenerator.Emit(node.SliceEnd is not null ? OpCodes.Ldc_I4_1 : OpCodes.Ldc_I4_0);
+
         // 调用CollectionHelper.Slice方法
         var sliceMethod = typeof(CollectionHelper).GetMethod(
             nameof(CollectionHelper.Slice),
-            [typeof(object), typeof(int), typeof(int), typeof(int)]);
+            [typeof(object), typeof(int), typeof(int), typeof(int), typeof(bool), typeof(bool)]);
 
         if (sliceMethod is null)
         {
@@ -2791,7 +2794,7 @@ public partial class CompilerVisitor
         }
         else
         {
-            // 默认起始索引为 0
+            // 省略起始索引：占位 0，由运行时按步长方向补默认值（反向切片为 length-1）
             ilGenerator.Emit(OpCodes.Ldc_I4_0);
         }
 
@@ -2807,8 +2810,8 @@ public partial class CompilerVisitor
         }
         else
         {
-            // 默认结束索引为 int.MaxValue (表示到末尾)
-            ilGenerator.Emit(OpCodes.Ldc_I4, int.MaxValue);
+            // 省略结束索引：占位 0，由运行时按步长方向补默认值（反向切片为 -1）
+            ilGenerator.Emit(OpCodes.Ldc_I4_0);
         }
 
         // 加载步长
@@ -2827,10 +2830,13 @@ public partial class CompilerVisitor
             ilGenerator.Emit(OpCodes.Ldc_I4_1);
         }
 
+        ilGenerator.Emit(node.Start is not null ? OpCodes.Ldc_I4_1 : OpCodes.Ldc_I4_0);
+        ilGenerator.Emit(node.End is not null ? OpCodes.Ldc_I4_1 : OpCodes.Ldc_I4_0);
+
         // 调用 CollectionHelper.Slice 方法
         var sliceMethod = typeof(CollectionHelper).GetMethod(
             nameof(CollectionHelper.Slice),
-            [typeof(object), typeof(int), typeof(int), typeof(int)]);
+            [typeof(object), typeof(int), typeof(int), typeof(int), typeof(bool), typeof(bool)]);
 
         if (sliceMethod is null)
         {

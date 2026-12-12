@@ -151,9 +151,19 @@ public class LoadedModule(string name, BytecodeFile bytecodeFile, Dictionary<str
             return true;
         }
 
+        // 文件模块没有显式模块对象：用符号视图承接 `import "mod" as m` 的别名绑定，
+        // 标准库的模块对象仍按导出表中的 ModuleObjectSymbol 返回。
+        if (symbolName == ModuleRegistry.ModuleObjectSymbol)
+        {
+            value = _moduleObject ??= new VmModuleValue(this);
+            return true;
+        }
+
         value = null;
         return false;
     }
+
+    private VmModuleValue? _moduleObject;
 
     /// <summary>
     /// 构建导出缓存（首次访问时）
@@ -272,4 +282,15 @@ public class LoadedModule(string name, BytecodeFile bytecodeFile, Dictionary<str
         EnsureExportCacheBuilt();
         return _resolvedSymbols.Where(name => name != ModuleRegistry.ModuleObjectSymbol);
     }
+}
+
+/// <summary>
+/// 文件模块的符号视图：`import "mod" as m` 的别名值，成员读取/调用按导出符号解析。
+/// </summary>
+public sealed class VmModuleValue(LoadedModule module)
+{
+    public string Name => module.Name;
+
+    public bool TryGetSymbol(string symbolName, out object? value) =>
+        module.TryGetSymbol(symbolName, out value);
 }

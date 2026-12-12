@@ -94,6 +94,59 @@ public class ParserContext
     }
 
     /// <summary>
+    /// 正在解析的 defer 体所属的函数作用域深度（-1 表示不在 defer 体内）。
+    /// defer 在函数退出时执行，没有可恢复的挂起点，await 无法在其中完成。
+    /// </summary>
+    public int DeferBodyScopeDepth { get; private set; } = -1;
+
+    /// <summary>
+    /// 进入 defer 体解析，返回进入前的状态供退出时恢复。
+    /// </summary>
+    public int EnterDeferBody()
+    {
+        var previous = DeferBodyScopeDepth;
+        DeferBodyScopeDepth = FunctionScopeDepth;
+        return previous;
+    }
+
+    /// <summary>
+    /// 退出 defer 体解析。
+    /// </summary>
+    public void ExitDeferBody(int previous) => DeferBodyScopeDepth = previous;
+
+    /// <summary>
+    /// 当前是否处于会被函数退出截断的 defer 体。
+    /// 嵌套函数/lambda 体有自己的挂起点，深度变化后不再算在 defer 体内。
+    /// </summary>
+    public bool IsInsideDeferBody => DeferBodyScopeDepth >= 0 && FunctionScopeDepth == DeferBodyScopeDepth;
+
+    /// <summary>
+    /// 正在解析的 match 守卫所属的函数作用域深度（-1 表示不在守卫内）。
+    /// 守卫在 IL 状态机里求值时求值栈上已有 match 目标值，无法挂起。
+    /// </summary>
+    public int MatchGuardScopeDepth { get; private set; } = -1;
+
+    /// <summary>
+    /// 进入 match 守卫解析，返回进入前的状态供退出时恢复。
+    /// </summary>
+    public int EnterMatchGuard()
+    {
+        var previous = MatchGuardScopeDepth;
+        MatchGuardScopeDepth = FunctionScopeDepth;
+        return previous;
+    }
+
+    /// <summary>
+    /// 退出 match 守卫解析。
+    /// </summary>
+    public void ExitMatchGuard(int previous) => MatchGuardScopeDepth = previous;
+
+    /// <summary>
+    /// 当前是否处于会被守卫求值截断的 match 守卫内（嵌套函数/lambda 体另有自己的挂起点）。
+    /// </summary>
+    public bool IsInsideMatchGuard => MatchGuardScopeDepth >= 0 && FunctionScopeDepth == MatchGuardScopeDepth;
+
+    /// <summary>
     /// 获取缓存的源代码行（延迟初始化，避免在无错误时分割）
     /// 注意：保留空行以确保行号正确匹配
     /// </summary>

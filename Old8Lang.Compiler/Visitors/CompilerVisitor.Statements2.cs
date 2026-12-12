@@ -2439,6 +2439,16 @@ public partial class CompilerVisitor
             return null;
         }
 
+        // 非顶层的模块别名导入（if/函数体里的 import "mod" as m）：顶层已在 Compiler 入口
+        // 统一预登记；这里补上块内的同口径登记，否则别名成员访问会落到「变量未声明」。
+        if (node.GetModuleAlias() is { } nestedAlias &&
+            !local.ModuleAliases.Contains(nestedAlias) &&
+            local.Interpreter is not null)
+        {
+            node.Accept(RuntimeVisitors.CreateInterpreter(local.Interpreter.Manager));
+            local.ModuleAliases.Add(nestedAlias);
+        }
+
         // 使用 ModuleResolver 进行统一的模块解析
         var resolver = new ModuleResolver(standardLibraries);
         var resolution = resolver.ResolveModule(moduleName, local.FilePath);

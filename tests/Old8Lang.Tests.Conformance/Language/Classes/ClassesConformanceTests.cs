@@ -92,18 +92,14 @@ public class ClassesConformanceTests
                 """,
             CommonExpectation = ModeExpectation.ExpectError(
                 stage: ExecutionStage.Execute,
-                errorCode: "ATTRIBUTE_ERROR",
+                errorCode: "ACCESS_VIOLATION_ERROR",
                 messageContains: ["code"]),
             ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
             {
-                // IL 在编译期完成成员检查；私有成员对编译器不可见，按缺失成员报 ATTRIBUTE_ERROR。
+                // IL 在编译期完成成员检查；私有成员对编译器不可见，此时仍能区分
+                // 「存在但不可访问」（ACCESS_VIOLATION_ERROR）与「不存在」（ATTRIBUTE_ERROR）。
                 [ExecutionMode.Il] = ModeExpectation.ExpectError(
                     stage: ExecutionStage.Compile,
-                    errorCode: "ATTRIBUTE_ERROR",
-                    messageContains: ["code"],
-                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制"),
-                [ExecutionMode.Vm] = ModeExpectation.ExpectError(
-                    stage: ExecutionStage.Execute,
                     errorCode: "ACCESS_VIOLATION_ERROR",
                     messageContains: ["code"],
                     differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")

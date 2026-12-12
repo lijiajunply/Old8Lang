@@ -300,8 +300,43 @@ internal static class TryStatementRuntimeExtensions
             {
                 if (!exceptionInFlight)
                 {
-                    // 执行finally块（如果存在）
-                    node.FinallyBlock.Accept(RuntimeVisitors.CreateInterpreter(manager));
+                    // 待完成的 return/break/continue 只是「离开本语句后生效」，
+                    // 不能让它截断 finally 体：块执行器看到标志会在第一条语句后停下，
+                    // 于是 finally 里的 await、赋值与嵌套 finally 都不会执行（三模式原先只有解释器如此）。
+                    // 先摘掉标志让 finally 完整跑完，finally 自己产生的完成再覆盖回去。
+                    var pendingIsReturn = manager.IsReturn;
+                    var pendingResult = manager.Result;
+                    var pendingBreak = manager.ControlFlowManager.BreakFlag;
+                    var pendingContinue = manager.ControlFlowManager.ContinueFlag;
+                    manager.IsReturn = false;
+                    manager.ControlFlowManager.BreakFlag = false;
+                    manager.ControlFlowManager.ContinueFlag = false;
+                    try
+                    {
+                        node.FinallyBlock.Accept(RuntimeVisitors.CreateInterpreter(manager));
+                    }
+                    finally
+                    {
+                        // finally 自己的 return 覆盖待完成状态。
+                        if (!manager.IsReturn)
+                        {
+                            if (pendingIsReturn)
+                            {
+                                // 待完成的 return 优先于 finally 内的 break/continue：不能改道去执行循环后续
+                                manager.IsReturn = true;
+                                manager.Result = pendingResult;
+                                manager.ControlFlowManager.BreakFlag = false;
+                                manager.ControlFlowManager.ContinueFlag = false;
+                            }
+                            else if (!manager.ControlFlowManager.BreakFlag &&
+                                     !manager.ControlFlowManager.ContinueFlag)
+                            {
+                                manager.Result = pendingResult;
+                                manager.ControlFlowManager.BreakFlag = pendingBreak;
+                                manager.ControlFlowManager.ContinueFlag = pendingContinue;
+                            }
+                        }
+                    }
                 }
                 else
                 {

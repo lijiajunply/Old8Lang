@@ -134,11 +134,18 @@ public partial class AnyLangValue : LangValueType
         };
     }
 
+    /// <summary>不可访问字段的修饰符名（private 优先，其余按 protected 报告）。</summary>
+    private static string DescribeAccessModifier(FieldDefinition field) =>
+        field.HasModifier(AccessModifierType.Private) ? "private" : "protected";
+
+    /// <summary>不可访问方法的修饰符名（private 优先，其余按 protected 报告）。</summary>
+    private static string DescribeAccessModifier(LangMethodInfo method) =>
+        method.HasModifier(AccessModifierType.Private) ? "private" : "protected";
+
     /// <summary>
     /// 通过标识符访问成员（字段或方法）
     /// </summary>
-    internal LangValueType AccessMemberById(LangId id, VariateManager manager)
-    {
+    internal LangValueType AccessMemberById(LangId id, VariateManager manager)    {
         var memberName = id.IdName;
         bool isInternalAccess = CheckInternalAccess(manager);
 
@@ -149,7 +156,9 @@ public partial class AnyLangValue : LangValueType
             var fieldDef = Metadata.FieldTable.LookupField(memberName);
             if (fieldDef is not null && !fieldDef.IsAccessibleFrom(isInternalAccess))
             {
-                throw new AttributeError(this, memberName, ClassId.IdName);
+                // 存在但不可访问（private/protected）与「不存在」区分开，与虚拟机同一错误码。
+                throw new AccessViolationError(this, memberName, ClassId.IdName,
+                    DescribeAccessModifier(fieldDef));
             }
 
             return fieldValue;
@@ -164,7 +173,8 @@ public partial class AnyLangValue : LangValueType
             // 检查方法访问权限
             if (!method.IsAccessibleFrom(isInternalAccess))
             {
-                throw new AttributeError(this, memberName, ClassId.IdName);
+                throw new AccessViolationError(this, memberName, ClassId.IdName,
+                    DescribeAccessModifier(method));
             }
 
             // 返回方法（不执行，等待调用）
@@ -203,7 +213,8 @@ public partial class AnyLangValue : LangValueType
             {
                 if (!callableField.IsAccessibleFrom(isInternalAccess))
                 {
-                    throw new AttributeError(this, methodName, ClassId.IdName);
+                    throw new AccessViolationError(this, methodName, ClassId.IdName,
+                        DescribeAccessModifier(callableField));
                 }
 
                 var fieldValue = InstanceScope?.GetValue(new LangId(methodName));

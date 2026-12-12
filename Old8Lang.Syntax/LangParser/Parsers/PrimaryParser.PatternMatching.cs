@@ -124,7 +124,15 @@ public partial class PrimaryParser
                     if (CurrentToken.Type == LangTokenType.If)
                     {
                         Expect(LangTokenType.If);
-                        guardCondition = expressionParserFactory().ParseExpression();
+                        var savedGuardDepth = Context.EnterMatchGuard();
+                        try
+                        {
+                            guardCondition = expressionParserFactory().ParseExpression();
+                        }
+                        finally
+                        {
+                            Context.ExitMatchGuard(savedGuardDepth);
+                        }
                     }
 
                     Expect(LangTokenType.Arrow);
@@ -483,7 +491,15 @@ public partial class PrimaryParser
         if (CurrentToken.Type != LangTokenType.If)
             return null;
         Expect(LangTokenType.If);
-        return expressionParserFactory().ParseExpression();
+        var savedGuardDepth = Context.EnterMatchGuard();
+        try
+        {
+            return expressionParserFactory().ParseExpression();
+        }
+        finally
+        {
+            Context.ExitMatchGuard(savedGuardDepth);
+        }
     }
 
     /// <summary>

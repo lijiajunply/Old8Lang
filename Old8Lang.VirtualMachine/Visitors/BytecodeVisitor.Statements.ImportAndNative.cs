@@ -61,9 +61,10 @@ public partial class BytecodeVisitor
             // import "module" 或 import "module" as alias
             if (node.GetModuleAlias() != null)
             {
-                // 模块别名：将模块对象存储到全局变量
-                // 这里我们不生成指令，因为LoadModule已经加载了模块
-                // 模块别名的处理在虚拟机中完成
+                // 模块别名：把模块符号视图存到全局变量，成员访问/调用走导出符号解析。
+                // 文件模块与标准库共用同一入口（注册表对缺失的模块对象给出符号视图）。
+                Emit(OpCode.GetModuleSymbol, new object[] { moduleName, ModuleRegistry.ModuleObjectSymbol });
+                Emit(OpCode.StoreGlobal, node.GetModuleAlias()!);
                 _compiler.RegisterImportedName(node.GetModuleAlias()!);
             }
             else

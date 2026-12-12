@@ -100,4 +100,91 @@ public class CollectionSemanticsCrossModeTests
 
         RunAllThreeModes(code);
     }
+
+    [Fact]
+    public void ReverseSlice_WithOmittedBounds_MatchesInterpreterInAllModes()
+    {
+        // 反向切片省略边界时：起点默认末尾、终点默认「开头之前」；
+        // IL/VM 原先按正向默认值（0 / int.MaxValue）取边界，结果为空。
+        const string code = """
+            text <- "abcdefghijklmnop"
+            Assert.Equal("onmlkjihgfedcba", text[14::-1])
+            list <- [1, 2, 3, 4, 5]
+            Assert.Equal("5,4,3,2,1", list[::-1].Join(","))
+            Assert.Equal("5,4,3,2,1", list[4::-1].Join(","))
+            Assert.Equal("1,3,5", list[::2].Join(","))
+            Assert.Equal("2,3,4", list[1:4].Join(","))
+            """;
+
+        RunAllThreeModes(code);
+    }
+
+    [Fact]
+    public void ZeroStepSlice_RejectedWithSameErrorInAllModes()
+    {
+        const string code = """
+            list <- [1, 2, 3]
+            x <- list[::0]
+            """;
+        const string message = "切片步长不能为0";
+
+        var interpreter = new LangInterpreter();
+        var interpreted = Assert.ThrowsAny<Old8Exception>(() =>
+            interpreter.Build(code).Run(interpreter.Manager));
+        Assert.Equal(InvalidOperationError.ErrorCode, interpreted.ErrorCode);
+        Assert.Contains(message, interpreted.Message);
+
+        var ilInterpreter = new LangInterpreter();
+        var compiled = Assert.ThrowsAny<Old8Exception>(() =>
+            Old8Lang.Compiler.Compiler.Compile(ilInterpreter.Build(code), "test", ilInterpreter)());
+        Assert.Equal(InvalidOperationError.ErrorCode, compiled.ErrorCode);
+        Assert.Contains(message, compiled.Message);
+
+        var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
+        var virtualMachine = Assert.ThrowsAny<Old8Exception>(() => new VM(bytecode).Execute());
+        Assert.Equal(InvalidOperationError.ErrorCode, virtualMachine.ErrorCode);
+        Assert.Contains(message, virtualMachine.Message);
+    }
+
+    [Fact]
+    public void DictionaryDotAccess_ReadsKeysAndBuiltinsInAllModes()
+    {
+        const string code = """
+            d <- {"a": 1, "b": 2}
+            Assert.Equal(1, d.a)
+            Assert.Equal(2, d.Count)
+            Assert.Equal(2, d.Length)
+            Assert.Equal("a,b", d.Keys.Join(","))
+            Assert.Equal("1,2", d.Values.Join(","))
+            """;
+
+        RunAllThreeModes(code);
+    }
+
+    [Fact]
+    public void DictionaryDotAccess_MissingKey_ReportsKeyErrorInAllModes()
+    {
+        const string code = """
+            d <- {"a": 1}
+            x <- d.nope
+            """;
+        const string message = "键 'nope' 不存在";
+
+        var interpreter = new LangInterpreter();
+        var interpreted = Assert.ThrowsAny<Old8Exception>(() =>
+            interpreter.Build(code).Run(interpreter.Manager));
+        Assert.Equal(KeyError.ErrorCode, interpreted.ErrorCode);
+        Assert.Contains(message, interpreted.Message);
+
+        var ilInterpreter = new LangInterpreter();
+        var compiled = Assert.ThrowsAny<Old8Exception>(() =>
+            Old8Lang.Compiler.Compiler.Compile(ilInterpreter.Build(code), "test", ilInterpreter)());
+        Assert.Equal(KeyError.ErrorCode, compiled.ErrorCode);
+        Assert.Contains(message, compiled.Message);
+
+        var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
+        var virtualMachine = Assert.ThrowsAny<Old8Exception>(() => new VM(bytecode).Execute());
+        Assert.Equal(KeyError.ErrorCode, virtualMachine.ErrorCode);
+        Assert.Contains(message, virtualMachine.Message);
+    }
 }

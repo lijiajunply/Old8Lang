@@ -158,16 +158,26 @@ public partial class StatementParser
 
         OldStatement statement;
 
-        // 检查是否是代码块形式
-        if (CurrentToken.Type == LangTokenType.LeftBrace)
+        // defer 体里出现 await 时三模式无法给出同一完成时序（IL 状态机没有可恢复的
+        // defer 挂起点，解释器会在函数退出时截断剩余语句），因此在解析期统一拒绝。
+        var savedDeferBodyDepth = Context.EnterDeferBody();
+        try
         {
-            // defer { ... }
-            statement = ParseBlock();
+            // 检查是否是代码块形式
+            if (CurrentToken.Type == LangTokenType.LeftBrace)
+            {
+                // defer { ... }
+                statement = ParseBlock();
+            }
+            else
+            {
+                // defer statement
+                statement = ParseStatement();
+            }
         }
-        else
+        finally
         {
-            // defer statement
-            statement = ParseStatement();
+            Context.ExitDeferBody(savedDeferBodyDepth);
         }
 
         return new DeferStatement(statement, startPos);

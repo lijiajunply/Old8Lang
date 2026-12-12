@@ -2710,12 +2710,44 @@ public static class DotOperatorILHelper
             return typeof(int);
         }
 
+        // 语言层字典的点访问是键访问（DictionaryLangValue.Dot 的约定）：Count/Length 为长度、
+        // Keys/Values 为集合，其余成员按字符串键取值，缺失报 KEY_ERROR 而不是 ATTRIBUTE_ERROR。
+        // Count/Length 仍走 CLR 属性（字典本身就提供 Count，长度口径一致）。
+        if (typeof(IDictionary).IsAssignableFrom(leftType) && !leftType.IsValueType &&
+            id.IdName is not ("Count" or "Length"))
+        {
+            ilGenerator.Emit(OpCodes.Ldstr, id.IdName);
+            if (id.IdName is "Keys" or "Values")
+            {
+                // 返回原生列表静态类型，后续 Length()/Join() 才能按集合继续解析。
+                ilGenerator.Emit(OpCodes.Call,
+                    typeof(DotOperatorILHelper).GetMethod(nameof(GetDictionaryCollection))!);
+                return typeof(List<object>);
+            }
+
+            ilGenerator.Emit(OpCodes.Call,
+                typeof(DotOperatorILHelper).GetMethod(nameof(GetDictionaryMember))!);
+            return typeof(object);
+        }
+
         var instanceField = leftType.GetField(id.IdName);
         if (instanceField is null)
         {
             var p = leftType.GetProperty(id.IdName);
             if (p is null)
             {
+                // 「存在但不可访问」与「不存在」区分开：语言层 private/protected 字段在 IL 里
+                // 是 CLR Private/Family，公开查找落空但非公开查找命中时应报 ACCESS_VIOLATION_ERROR，
+                // 与解释器/虚拟机同一错误码（IL 在编译期报告）。
+                var hiddenField = leftType.GetField(id.IdName,
+                    BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static);
+                if (hiddenField is { IsPrivate: true } or { IsFamily: true })
+                {
+                    throw new AccessViolationError(id.Position, id.IdName,
+                        Old8Lang.Runtime.VMReflectionHelper.DescribeTypeName(leftType),
+                        hiddenField.IsPrivate ? "private" : "protected");
+                }
+
                 // 与解释器/虚拟机同口径：缺失成员是 ATTRIBUTE_ERROR，类型名按语言口径。
                 // IL 在编译期发现，因而由编译包装层报告，但错误码与消息保持一致。
                 throw new AttributeError(id.Position, id.IdName,
@@ -2754,6 +2786,32 @@ public static class DotOperatorILHelper
 
         throw new AttributeError(new SourcePosition(), "Length", receiver.GetType().Name);
     }
+
+    /// <summary>
+    /// 静态类型为原生字典的接收者按语言层 Dot 语义读取键值。
+    /// </summary>
+    /// <remarks>
+    /// 解释器对字典的 <c>d.x</c> 先取内建成员（Count/Length/Keys/Values），
+    /// 其余按字符串键取值，缺失抛 <see cref="KeyError"/>；IL 的原生字典若直接走
+    /// CLR 属性查找会把缺失键报成 ATTRIBUTE_ERROR，与另外两种模式不一致。
+    /// </remarks>
+    public static object? GetDictionaryMember(IDictionary dict, string name)
+    {
+        if (dict.Contains(name))
+        {
+            return dict[name];
+        }
+
+        throw new KeyError(
+            Old8Lang.Compiler.Helpers.IlExecutionLocationTracker.CurrentPosition ?? new SourcePosition(),
+            name);
+    }
+
+    /// <summary>字典的 <c>Keys</c> / <c>Values</c> 按语言层集合返回原生列表。</summary>
+    public static List<object?> GetDictionaryCollection(IDictionary dict, string name) =>
+        name == "Keys"
+            ? dict.Keys.Cast<object?>().ToList()
+            : dict.Values.Cast<object?>().ToList();
 
     /// <summary>
     /// 静态类型为 <see cref="LangValueType"/> 的接收者调用 <c>Count()</c>。

@@ -31,6 +31,21 @@ public partial class PrimaryParser(
         // 处理 await 表达式
         if (CurrentToken.Type == LangTokenType.Await)
         {
+            // defer 在函数退出时执行，没有可恢复的挂起点；match 守卫求值时求值栈上
+            // 已有 match 目标值。两种位置都让 IL 无法生成状态机，且解释器/VM 的完成
+            // 时序不同，因此在解析期统一拒绝，保证三模式同一错误阶段与消息。
+            if (Context.IsInsideDeferBody)
+            {
+                throw CreateSyntaxError(
+                    "语法错误：defer 块内不支持 await（defer 在函数退出时执行，没有可恢复的挂起点）；请先把 await 结果赋给变量，再在 defer 中使用该变量。");
+            }
+
+            if (Context.IsInsideMatchGuard)
+            {
+                throw CreateSyntaxError(
+                    "语法错误：match 守卫内不支持 await（守卫求值时 match 目标已在求值栈上，无法挂起）；请先在守卫前 await 并保存结果，再用该变量做守卫条件。");
+            }
+
             var awaitToken = CurrentToken;
             var position = new SourcePosition(awaitToken.Line, awaitToken.Column, tokenValue: awaitToken.Value);
             Expect(LangTokenType.Await);

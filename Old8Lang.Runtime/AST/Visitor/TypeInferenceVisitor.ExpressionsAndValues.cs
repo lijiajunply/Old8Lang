@@ -545,6 +545,22 @@ public partial class TypeInferenceVisitor
                     return typeof(int);
                 }
 
+                // 原生字典的点访问在 IL 发射阶段按语言层语义分派：Keys/Values 物化成
+                // List<object>，其余成员按字符串键取 object 值。不能沿用 CLR 的
+                // KeyCollection/ValueCollection 属性类型，否则后续 Length()/Join() 无法解析。
+                if (typeof(System.Collections.IDictionary).IsAssignableFrom(leftType) && !leftType.IsValueType)
+                {
+                    if (rightId.IdName is "Keys" or "Values")
+                    {
+                        return typeof(List<object>);
+                    }
+
+                    if (rightId.IdName is not ("Count" or "Length"))
+                    {
+                        return typeof(object);
+                    }
+                }
+
                 // 查询绑定变量（join ... into g / select ... into h）的静态类型是
                 // LangValueType，分组值的 Length 在 IL 发射阶段走运行期集合回退并返回 int。
                 if (rightId.IdName == "Length" && leftType == typeof(LangValueType))

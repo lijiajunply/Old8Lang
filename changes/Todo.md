@@ -217,11 +217,12 @@
   - **判定**：HEAD `5449a337` 的 `BytecodeVisitor.Expressions.Conditional.cs` 已有 `GenerateTupleMatchCode` 按名 `AllocateLocal`，本次 diff 未触碰该路径；属既有缺陷，与 P4 结构模式绑定隔离同类但未扩大修改范围。
   - **处置（2026-12-12）**：测试阶段只展平暂存，变量元素先 `Pop`；命中后进入分支 `EnterScope`，由 `PublishTupleBindings` 发布绑定，离开即恢复。`tupleArm((1,2))/((1,3))` 三模式输出 `1,10`/`10,10`。回归 `CrossModeValueSemanticsTests.TupleMatchBindings_DoNotLeakOnFailedOrSuccessfulArms`。见治理方案 test.md §8.16。
 
-- [ ] **IL 模式的 match 守卫内 `await` 不支持（既有缺陷）**
+- [x] **IL 模式的 match 守卫内 `await` 不支持（既有缺陷）**
   - **来源**：审核报告残留风险条目（High-4 修复时要求确认 IL 异步状态机对 MatchExpression 的兼容边界），2026-12-08 探针复核。
   - **现象**：`async func judge(v) { return match v { case n:int if await gt(n, 3) -> n; case _ -> 0 } }` 在 `-f`/`-vm` 输出 `5`，`-il` 报 `CompilerException: IL 模式暂不支持表达式内部的 await（挂起时求值栈非空）`；结构模式守卫 `case [x, .._] if await gt(x, 10)` 同样如此。match 主体位置的 `await`（`match await five() { ... }`）三模式均正常。
   - **判定**：type 模式守卫在 HEAD 即走同一 IL 守卫生成路径，说明是既有异步降级限制（守卫在非空求值栈上求值），非 P4/P5 引入。
-  - **待办**：在异步状态机中把守卫 `await` 提升到栈空位置（参考 Spread 元素的降级方式），或按 MODE_SUPPORT 记录该限制。
+  - **处置（2026-12-13 批次 22）**：裁决为解析期语言错误 `SYNTAX_ERROR`（守卫求值时 match 目标已在求值栈上，IL 无法降级挂起；重写守卫 CFG 成本与风险都高）。两处守卫解析（类型守卫、结构模式守卫）登记作用域深度，await 分支统一拒绝。
+  - **证据**：`/tmp/b22guard.old8` 三模式同报 `SYNTAX_ERROR 语法错误：match 守卫内不支持 await...`；`AwaitPlacementCrossModeTests.AwaitInsideMatchGuardIsRejectedAtParseTimeInAllModes` 通过。
 
 ## R2-High-1 修复过程中的关联检查与 R3 修复（2026-12-08）
 
@@ -1508,17 +1509,19 @@ EOF
   - **影响**：该形态留在 `VMStaticMemberRetainedTests`。
   - **待办**：补齐解释器/IL 的静态成员链式访问与静态集合字段。
 
-- [ ] **条件导入与动态导入仅解释器支持**
+- [x] **条件导入与动态导入仅解释器支持**
   - **来源**：批次 11 模块域去重（`Interpreter/Modules/AdvancedImport` 保留）。
   - **现象**：`if/switch` 门控的 import 与运行时路径的 dynamic import 在 `-f` 可用，`-il`/`-vm` 不按条件/动态语义处理。
   - **影响**：两种导入形态保留在解释器机制文件，不迁 Conformance。
   - **待办**：明确两模式的导入语义并登记 MODE_SUPPORT，或统一拒绝。
+  - **处置（2026-12-13 批次 22）**：条件导入补齐 IL 块级别名登记（`VisitImportStatement` 内 `local.ModuleAliases` 补登记）后三模式按分支生效；`dynamic import` 仍仅解释器支持，已在 MODE_SUPPORT 登记为已知限制。探针 `/tmp/b22cond`（`[DEBUG] hi` 三模式）、`/tmp/b22cond2`（`Production mode`）、`/tmp/b22dyn`；回归 `ModuleImportCrossModeBatch22Tests` 3/3。见 test.md §8.50。
 
-- [ ] **VM 的 `lazy import ... as` 别名缺失**
+- [x] **VM 的 `lazy import ... as` 别名缺失**
   - **来源**：批次 11 模块域去重（`LazyImportSyntaxTest` 保留片段）。
   - **现象**：`lazy import` 别名形式解释器与解析器接受，VM 未实现别名绑定。
   - **影响**：别名 lazy 形态保留在解释器侧。
   - **待办**：补齐 VM 的 lazy 别名导入。
+  - **处置（2026-12-13 批次 22）**：`import "mod" as m` 现在统一发 `GetModuleSymbol(ModuleObjectSymbol)` + `StoreGlobal`，`LoadedModule` 对无显式模块对象的文件模块返回 `VmModuleValue` 符号视图，`GetField`/`CallMethod` 按导出符号解析。lazy 与非 lazy 别名三模式输出一致（42/42）。探针 `/tmp/b22lazy`，回归 `ModuleImportCrossModeBatch22Tests` 3/3。见 test.md §8.50。
 
 - [x] **IL 对循环导入栈溢出**
   - **来源**：批次 11 模块域去重（`Interpreter/Modules/ErrorHandling/Circular*` 保留）。
@@ -1605,15 +1608,17 @@ EOF
   - **现象**：源码同时含 async 装饰器时，把装饰后的函数值作为实参传递，IL 报 `NAME_ERROR`；拆出异步装饰器用例后消失，未完全归约是前向引用限制还是 async 专属问题。
   - **待办**：定位 IL 装饰函数前向引用边界并给出统一错误。
 
-- [ ] **await 位于 catch/finally 块的三模式差异**
+- [x] **await 位于 catch/finally 块的三模式差异**
   - **来源**：批次 14 async 域去重（await 保留片段）。
   - **现象**：解释器不完成 finally 内 await（`cleaned=false`、嵌套 finally 打印缺失、break-finally 计数 2）；VM catch 值为完整格式化错误文本且计数 2；IL 全部通过。
-  - **待办**：统一 finally 内 await 的完成时序与 catch 值形态，登记 MODE_SUPPORT。
+  - **处置（2026-12-13 批次 22）**：统一完成时序为「finally 完整跑完，待完成的 return/break/continue 在语句结束后生效」。解释器块执行器遇到待完成标志会在第一条语句后停下，`RunStandard` 进入 finally 前暂存并摘除标志、执行完再恢复（finally 自身产生的完成优先覆盖）。
+  - **证据**：`/tmp/b22fin.old8` 三模式逐行一致：`catch=boom / in-catch=catch / in-finally=finally cleaned=true / work=true / breakFinally=12`；`AwaitPlacementCrossModeTests.FinallyAwaitCompletesInSameOrderInAllModes` 通过。
 
-- [ ] **defer 块内 await 的 IL 编译期报错**
+- [x] **defer 块内 await 的 IL 编译期报错**
   - **来源**：批次 14 async 域去重（await 保留片段）。
   - **现象**：`defer` 块内 await 在 `-f`/`-vm` 静默执行，IL 编译期抛含 "defer" 的 `CompilerException`。
-  - **待办**：明确 defer 内 await 的支持边界，三模式给出同一错误阶段或同一行为。
+  - **处置（2026-12-13 批次 22）**：裁决为解析期语言错误 `SYNTAX_ERROR`（defer 在函数退出时执行，没有可恢复的挂起点；解释器在函数退出时也会截断 defer 剩余语句）。`ParserContext` 记录 defer 体作用域深度（嵌套函数/lambda 不受影响），`PrimaryParser` 的 await 分支在 defer 体内报统一消息。
+  - **证据**：`/tmp/b22defer.old8` 三模式同报 `SYNTAX_ERROR 语法错误：defer 块内不支持 await...`；`AwaitPlacementCrossModeTests.AwaitInsideDeferIsRejectedAtParseTimeInAllModes` 通过。
 
 - [x] **`-> stream` 生成器被普通 for-in 消费的三模式差异**
   - **来源**：批次 14 async 域去重（async generator 保留片段）。
@@ -1680,6 +1685,7 @@ EOF
   - **来源**：批次 15 集合域去重（SliceTests 保留）。
   - **现象**：切片赋值/删除在 `-f` 生效、`-il` 静默无操作、`-vm` 编译失败（不支持的赋值左侧 `SliceExpression`）；`text[14::-1]` 在 `-f` 完整反转、`-il`/`-vm` 为空；元组切片 ToStr 在 `-f`/`-vm` 为 `(…)`、`-il` 为 `[…]`。
   - **待办**：统一切片写与反向切片支持，统一元组切片格式。
+  - **进展（2026-12-13）**：反向切片已统一——省略起点/终点时 IL/VM 按步长方向补默认边界（反向：末尾 → 开头之前，哨兵 -1 保留），`text[14::-1]`、`xs[::-1]`、`xs[4::-1]` 三模式一致；VM 顺带把步长 0 统一为 `INVALID_OPERATION_ERROR`。回归 `CollectionSemanticsCrossModeTests.ReverseSlice_WithOmittedBounds_MatchesInterpreterInAllModes`，见 test.md §8.51。切片赋值/删除与元组切片格式仍待处理。
 
 - [ ] **元组索引赋值/比较器排序/相等性与 `-> tuple` 返回差异**
   - **来源**：批次 15 集合域去重（TupleTests 保留）。
@@ -1897,12 +1903,14 @@ EOF
 
 ## 批次 22 探针顺带发现（2026-12-13）
 
-- [ ] **字典缺失键的点访问错误码因模式而异（解释器 `KEY_ERROR` vs IL/VM `ATTRIBUTE_ERROR`）**
+- [x] **字典缺失键的点访问错误码因模式而异（解释器 `KEY_ERROR` vs IL/VM `ATTRIBUTE_ERROR`）**
   - **来源**：批次 22 错误表面探针 `/tmp/b22dictattr.old8`（`d <- {"k": 1}; z <- d.nope`）。
   - **现象**：`-f` 报 `KEY_ERROR 键 'nope' 不存在`；`-il`/`-vm` 报 `ATTRIBUTE_ERROR 类型 'Dictionary' 没有属性 'nope'`。
-  - **待办**：裁决点访问缺失键的契约（按键错误还是属性错误），三模式统一错误码与消息；索引访问 `d["nope"]` 的既有 `KEY_ERROR` 不受影响。
+  - **处置（2026-12-13 批次 22）**：裁决为键访问（与解释器 `DictionaryLangValue.Dot` 一致）。IL 的 `GenerateFieldOrPropertyAccess` 新增原生字典分支（`Count`/`Length` 走 CLR 属性，`Keys`/`Values` 物化为 `List<object>`，其余按字符串键取值，缺失抛 `KeyError`）；VM 的 GetField 同样按 `IDictionary` 分派；`TypeInferenceVisitor` 的字典成员推断与发射端对齐（`Keys`/`Values` → `List<object>`，其余键 → `object`），保证 `d.Keys.Join(...)` 可解析。
+  - **证据**：`/tmp/b22dict3.old8`（`d.a`/`Count`/`Length`/`Keys.Join`/`Values.Join`）三模式均为 `1,2,2,a,b,1,2`；`/tmp/b22dict4.old8`（`d.nope`）三模式均为 `KEY_ERROR 键 'nope' 不存在`；`CollectionSemanticsCrossModeTests` 7 例通过。
 
-- [ ] **私有成员访问的错误码因模式而异（解释器/IL `ATTRIBUTE_ERROR` vs VM `ACCESS_VIOLATION_ERROR`）**
+- [x] **私有成员访问的错误码因模式而异（解释器/IL `ATTRIBUTE_ERROR` vs VM `ACCESS_VIOLATION_ERROR`）**
   - **来源**：批次 22 全量 Conformance 复跑（`SYN-OOP-001-E2`）。
   - **现象**：`private code:int` 后 `s.code`：`-f` 与 `-il`（编译期）报 `ATTRIBUTE_ERROR 类型 'Secret' 没有属性 'code'`；`-vm` 报 `ACCESS_VIOLATION_ERROR 无法访问类 'Secret' 的 private 成员 'code'`。
-  - **待办**：裁决私有成员访问的统一错误码（倾向 `ACCESS_VIOLATION_ERROR`），让解释器与 IL 区分「不存在」与「不可访问」；IL 受编译器可见性限制，需要额外元数据支持。
+  - **处置（2026-12-13 批次 22）**：裁决统一为 `ACCESS_VIOLATION_ERROR`，区分「存在但不可访问」与「不存在」。解释器 `AnyLangValue` 的字段/方法/函数值字段权限检查改抛 `AccessViolationError`（按修饰符给 private/protected）；IL 在公开查找落空后再查非公开字段，命中 CLR `Private`/`Family` 时编译期抛同码错误。
+  - **证据**：`/tmp/b22priv.old8` 三模式均为 `ACCESS_VIOLATION_ERROR 无法访问类 'Secret' 的 private 成员 'code'`；`ErrorSurfaceCrossModeBatchTests` 6 例与 `ClassesConformanceTests` 44 例通过；`SYN-OOP-001-E2` 三模式期望同步为 `ACCESS_VIOLATION_ERROR`（IL 仍为编译期）。

@@ -151,6 +151,60 @@ public class ErrorSurfaceCrossModeBatchTests
     }
 
     [Fact]
+    public void CaughtErrorToString_MatchesLanguageTextAcrossModes()
+    {
+        // 解释器的 ErrorLangValue 原先没有 ToString() 实例方法（IL/VM 委托 CLR 可用），
+        // 补齐后三模式均输出语言层文本。
+        const string code = """
+            try {
+                z <- 1 / 0
+            } catch (e) {
+                PrintLine(e.ToString())
+            }
+            """;
+
+        foreach (var mode in Modes)
+        {
+            var writer = new StringWriter();
+            var original = Console.Out;
+            Console.SetOut(writer);
+            try
+            {
+                Execute(code, mode);
+            }
+            finally
+            {
+                Console.SetOut(original);
+            }
+
+            // IL 编译会向标准输出写编译提示，只校验程序自身的输出段。
+            Assert.EndsWith("除零错误", writer.ToString().Trim());
+        }
+    }
+
+    [Fact]
+    public void PlainClassPrivateField_ReportsAccessViolationAcrossModes()
+    {
+        // 「存在但不可访问」与「不存在」区分开：private 成员三模式统一 ACCESS_VIOLATION_ERROR；
+        // IL 在编译期完成检查，错误码与消息已与运行期对齐。
+        const string code = """
+            class Secret {
+                private code:int <- 7
+            }
+            s <- Secret()
+            z <- s.code
+            """;
+
+        foreach (var mode in Modes)
+        {
+            var error = CaptureError(code, mode);
+            Assert.NotNull(error);
+            Assert.Equal("ACCESS_VIOLATION_ERROR", error.ErrorCode);
+            Assert.Equal("无法访问类 'Secret' 的 private 成员 'code'", error.OriginalMessage);
+        }
+    }
+
+    [Fact]
     public void CollectionLengthAlias_CallableAcrossModes()
     {
         // 解释器的 ListLangValue 缺少 Length() 实例方法（IL/VM 原生支持 Length），

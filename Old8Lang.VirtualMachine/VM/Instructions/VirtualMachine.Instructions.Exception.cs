@@ -2,7 +2,9 @@ using System.Collections;
 using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Bytecode.Core;
+using Old8Lang.Bytecode.Closures;
 using Old8Lang.Bytecode.Metadata;
+using Old8Lang.Bytecode.ModuleSystem;
 using Old8Lang.Error;
 using Old8Lang.InstanceMethods.Core;
 using ClassMetadata = Old8Lang.Bytecode.Metadata.ClassMetadata;
@@ -225,23 +227,42 @@ public partial class VirtualMachine
                         Stack.PushRef(new VmStaticMethodValue(qualifiedName));
                     }
                 }
-                // 如果是字典对象（兼容旧代码）
-                else if (obj is Dictionary<string, object?> dictObj)
+                // 文件模块别名（import "mod" as m）：成员读取按导出符号解析
+                else if (obj is VmModuleValue moduleValue)
+                {
+                    if (moduleValue.TryGetSymbol(fieldName, out var moduleMember))
+                    {
+                        Stack.PushObject(moduleMember);
+                    }
+                    else
+                    {
+                        throw new AttributeError(GetPosition(instruction), fieldName, moduleValue.Name);
+                    }
+                }
+                // 如果是字典对象（含字典字面量与分组结果）
+                else if (obj is IDictionary dictObj)
                 {
                     // 与解释器 DictionaryLangValue.Dot 一致：Length/Count 是集合属性而不是同名键，
-                    // 分组（group ... by ... into g）的结果就是这种字典，g.Length 曾报
-                    // 「BytecodeObject 没有属性 Length」。
+                    // Keys/Values 是集合成员，其余成员按字符串键取值，缺失报 KEY_ERROR。
                     if (fieldName is "Length" or "Count")
                     {
                         Stack.PushInt(dictObj.Count);
                     }
-                    else if (dictObj.TryGetValue(fieldName, out var value))
+                    else if (fieldName == "Keys")
                     {
-                        Stack.PushObject(value);
+                        Stack.PushObject(dictObj.Keys.Cast<object?>().ToList());
+                    }
+                    else if (fieldName == "Values")
+                    {
+                        Stack.PushObject(dictObj.Values.Cast<object?>().ToList());
+                    }
+                    else if (dictObj.Contains(fieldName))
+                    {
+                        Stack.PushObject(dictObj[fieldName]);
                     }
                     else
                     {
-                        throw new AttributeError(GetPosition(instruction), fieldName, "BytecodeObject");
+                        throw new KeyError(GetPosition(instruction), fieldName);
                     }
                 }
                 // 如果是 from 导入的原生类（访问静态成员，如 Vector2.Zero）
@@ -382,11 +403,6 @@ public partial class VirtualMachine
                             throw new AttributeError(GetPosition(instruction), fieldName, DescribeValueType(obj));
                         }
                     }
-                }
-                else if (obj is IDictionary dictionaryAttr && fieldName == "Length")
-                {
-                    // 字典：Length 与 Count 等价（其他属性继续走下面的反射路径）
-                    Stack.PushInt(dictionaryAttr.Count);
                 }
                 // 锁定变量：.Value 读取内部值（R02），其余属性按解释器 Dot 语义转发给内部值
                 else if (obj is LockedVariableLangValue lockedVar)
@@ -1170,6 +1186,27 @@ public partial class VirtualMachine
                 else if (obj is LockedVariableLangValue lockedVar)
                 {
                     Stack.PushObject(InvokeLockedVariableMember(lockedVar, methodName, args, instruction));
+                }
+                // 文件模块别名（import "mod" as m）：方法调用按导出符号解析后直接调用
+                else if (obj is VmModuleValue moduleValue)
+                {
+                    if (!moduleValue.TryGetSymbol(methodName, out var moduleMember))
+                    {
+                        throw new AttributeError(GetPosition(instruction), methodName, moduleValue.Name);
+                    }
+
+                    switch (moduleMember)
+                    {
+                        case ClosureValue moduleClosure:
+                            InvokeResolvedFunction(moduleClosure.Function, args,
+                                moduleClosure.CapturedVariables, moduleClosure.ConstantPool);
+                            break;
+                        case FunctionMetadata moduleFunction:
+                            InvokeResolvedFunction(moduleFunction, args, null, null);
+                            break;
+                        default:
+                            throw new AttributeError(GetPosition(instruction), methodName, moduleValue.Name);
+                    }
                 }
                 else
                 {

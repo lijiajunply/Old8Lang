@@ -37,7 +37,7 @@
 - [x] 批次 19：生成器提前退出清理（惰性推导式与 `async for` 迭代同步生成器都释放上游并执行 `finally`）、`await Task.WhenAny` 统一返回首个完成任务的结果值、嵌套异步异常 catch 值形态统一（`Message` 裸首行 + `ErrorCode` + 可作返回值）、同步生成器管线 filter 复测收口、VM 专用重载优先于泛型兜底（四代理并行，见 batch19.md）。
 - [x] 批次 20：用户类扩展方法三模式（`InstanceMethodRegistry` 类名表 / VM 私有表）、分支体变量块作用域隔离（if/elif/else/while/for/for-in）、整数边界与显示统一（超 Int32 字面量按 Double、最短往返格式、VM 减法提升）、IL 类方法体内嵌套具名函数捕获 `this`、解构失败原子性与 IL 可捕获性、解释器泛型返回参数化 lambda、同步生成器 `async for` 的 `BreakFlag` 复位与生成器上下文消费（四代理并行，见 batch20.md）。
 - [x] 批次 21：扩展方法「原生优先、扩展兜底」与按类型回收；带约束的泛型扩展在 VM 注册不再污染解释器/IL；解释器显式泛型按完整重载表解析；IL 重载按实参静态类型打分（double 不再落 int）；IL 泛型 void 无效 IL；顶层嵌套元组解构解析；IL 带注解目标解构校验（原子失败）；`ATTRIBUTE_ERROR` 语言类型名；模块桥接 `CAST_ERROR`；锁定变量未知成员类型名与位置；缺失方法统一 `METHOD_NOT_FOUND_ERROR`。共 11 项，见 batch21.md 与 test.md §8.44–§8.45。
-- [~] 批次 22：解释器集合 `Length()`、IL 缺失属性 `ATTRIBUTE_ERROR`、VM 类实例缺失属性类型名（已合入）；异步边界、导入语义、集合语义与反射元数据四组由并行代理处理中。见 batch22.md。
+- [x] 批次 22：解释器集合 `Length()`、IL 缺失属性 `ATTRIBUTE_ERROR`、VM 类实例缺失属性类型名；反射元数据四项（缺失类型 `GetType`、接口元数据、`GetAllTypes`、`baseClass`）；集合语义三项（混合拼接、深度相等、VM 双参数比较器）；字典点访问契约统一；私有成员 `ACCESS_VIOLATION_ERROR`；异步边界三项（finally 内 await、defer await、守卫 await）与 finally 完成状态回归；错误对象 `ToString()`；VM 文件模块别名、IL 条件导入与动态导入裁决；反向切片边界与零步长校验。共 22 项，见 batch22.md 与 test.md §8.46–§8.51。
 - [ ] E7：全量和平台验收、移除已修精确基线、恢复覆盖并逐变体更新 Todo。
 
 每阶段完成时还需逐子项核对 [spec.md §4](spec.md#4-完成与保留规则)，不能仅勾选阶段标题。

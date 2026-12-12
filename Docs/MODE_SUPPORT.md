@@ -114,6 +114,12 @@
 - **反射元数据（2026-12-13）**：`GetType("缺失名")` 三模式统一 `INVALID_OPERATION_ERROR`（VM 不再静默返回类型值）；接口的 `IsInterface()` 与 `GetAllTypes()` 在 VM 从字节码声明读取接口/mixin；独立类的 `baseClass` 三模式为 null，显式 `extends LangObject` 保留为 `LangObject`（IL 编译期登记声明的父类名）。VM `GetAllTypes` 的顺序与解释器注册序不同，只保证集合内容一致。
 - **集合长度调用 `Length()`（2026-12-13）**：列表与数组的 `Length()` 与 `Count()` 同为长度口径，三模式可用；声明同名扩展方法时仍按「原生优先」回落。
 - **集合相等与混合拼接（2026-12-13）**：数组/列表/字典的 `==`/`!=` 按内容深度比较（支持嵌套、字典键序无关），类型不同（数组 vs 列表 vs 元组）仍不相等；`Array + List` 等混合拼接三模式统一抛 `INVALID_OPERATION_ERROR`，文案为「无法对类型 Array 和 List 执行加法」。VM 的 `SortBy` 双参数比较器按比较函数排序，单参数仍按 key selector 升序。
+- **字典点访问（2026-12-13）**：`d.a` 按字符串键取值，`Count`/`Length` 为长度，`Keys`/`Values` 为可继续调用 `Join` 等集合方法的列表；缺失键三模式统一抛 `KEY_ERROR 键 'x' 不存在`，不再出现 IL/VM 的 `ATTRIBUTE_ERROR`。
+- **私有成员访问（2026-12-13）**：访问类的 `private`/`protected` 成员三模式统一 `ACCESS_VIOLATION_ERROR`（「存在但不可访问」）；IL 仍在编译期、解释器/VM 在运行期报告。缺失成员仍为 `ATTRIBUTE_ERROR`。
+- **await 位置与 finally 完成时序（2026-12-13）**：`try` 的 `finally` 内 `await` 三模式完整执行（待完成的 `return`/`break`/`continue` 在 finally 之后生效）；`defer` 块与 `match` 守卫内的 `await` 三模式在解析期统一报 `SYNTAX_ERROR`。
+- **模块别名与条件导入（2026-12-13）**：`import "mod" as m` 与 `lazy import "mod" as m` 的文件模块别名三模式都可读取成员并调用（VM 经 `VmModuleValue` 符号视图解析导出符号）；`if`/`switch` 分支内的条件导入按当前分支生效（IL 在块内补登记别名）。`dynamic import expr as m` 仅解释器支持，IL/VM 报 `IMPORT_ERROR`。
+- **错误对象文本（2026-12-13）**：`catch (e)` 得到的错误对象三模式都支持 `e.ToString()`，输出与 `PrintLine(e)` 相同。
+- **反向切片与步长校验（2026-12-13）**：负步长切片省略起点/终点时三模式按反向语义取边界（`xs[::-1]`、`s[14::-1]`），`-1` 保留为「开头之前」哨兵；步长为 0 统一报 `INVALID_OPERATION_ERROR`。切片赋值/删除仍仅解释器生效，见 Todo。
 
 ### 2026-12-13（Todo 分阶段治理第二十批：用户类扩展、块作用域与整数/解构）
 

@@ -17,9 +17,11 @@ public static class CollectionHelper
     /// <param name="end">结束索引</param>
     /// <param name="step">步长</param>
     /// <returns>切片后的新数组</returns>
-    public static object[] SliceArray(object[] array, int start, int end, int step)
+    public static object[] SliceArray(object[] array, int start, int end, int step, bool hasStart = true,
+        bool hasEnd = true)
     {
         var length = array.Length;
+        ResolveOpenBounds(length, ref start, ref end, step, hasStart, hasEnd);
         var result = new List<object>();
 
         if (step > 0)
@@ -68,9 +70,11 @@ public static class CollectionHelper
     /// <param name="end">结束索引</param>
     /// <param name="step">步长</param>
     /// <returns>切片后的新列表</returns>
-    public static List<object> SliceList(List<object> list, int start, int end, int step)
+    public static List<object> SliceList(List<object> list, int start, int end, int step, bool hasStart = true,
+        bool hasEnd = true)
     {
         var length = list.Count;
+        ResolveOpenBounds(length, ref start, ref end, step, hasStart, hasEnd);
         var result = new List<object>();
 
         if (step > 0)
@@ -111,6 +115,21 @@ public static class CollectionHelper
         return result;
     }
 
+    private static void ResolveOpenBounds(int length, ref int start, ref int end, int step, bool hasStart, bool hasEnd)
+    {
+        // 省略边界时按步长方向补默认值：反向切片从末尾向 -1（开头之前）走。
+        if (step >= 0)
+        {
+            if (!hasStart) start = 0;
+            if (!hasEnd) end = length;
+        }
+        else
+        {
+            if (!hasStart) start = length - 1;
+            if (!hasEnd) end = -1;
+        }
+    }
+
     /// <summary>
     /// 通用切片操作，自动识别集合类型
     /// </summary>
@@ -119,20 +138,20 @@ public static class CollectionHelper
     /// <param name="end">结束索引</param>
     /// <param name="step">步长</param>
     /// <returns>切片后的新集合</returns>
-    public static object Slice(object collection, int start, int end, int step)
+    public static object Slice(object collection, int start, int end, int step, bool hasStart, bool hasEnd)
     {
         if (collection is object[] array)
         {
-            return SliceArray(array, start, end, step);
+            return SliceArray(array, start, end, step, hasStart, hasEnd);
         }
         else if (collection is List<object> list)
         {
-            return SliceList(list, start, end, step);
+            return SliceList(list, start, end, step, hasStart, hasEnd);
         }
         else if (collection is string str)
         {
             var chars = str.ToCharArray().Cast<object>().ToArray();
-            var sliced = SliceArray(chars, start, end, step);
+            var sliced = SliceArray(chars, start, end, step, hasStart, hasEnd);
             return new string(sliced.Select(c => (char)c).ToArray());
         }
         else if (collection is System.Runtime.CompilerServices.ITuple tuple)
@@ -142,7 +161,7 @@ public static class CollectionHelper
             {
                 items[i] = tuple[i]!;
             }
-            return SliceArray(items, start, end, step);
+            return SliceArray(items, start, end, step, hasStart, hasEnd);
         }
         else
         {

@@ -45,6 +45,9 @@ public partial class ErrorLangValue
                 case "ToStr":
                     // 处理 ToStr() 方法调用，返回字符串表示
                     return new StringLangValue(ToDisplayString());
+                case "ToString":
+                    // 与 IL/VM 一致：错误对象的 ToString() 等价于语言层字符串表示。
+                    return new StringLangValue(ToDisplayString());
                 case "GetType":
                     // 处理 GetType() 方法调用，返回类型名称
                     return new StringLangValue(nameof(ErrorLangValue));
@@ -64,6 +67,8 @@ public partial class ErrorLangValue
             switch (instance.Id.IdName)
             {
                 case "ToStr":
+                    return new StringLangValue(ToDisplayString());
+                case "ToString":
                     return new StringLangValue(ToDisplayString());
                 case "GetType":
                     return new StringLangValue(nameof(ErrorLangValue));

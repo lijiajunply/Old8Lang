@@ -105,9 +105,15 @@ public partial class VirtualMachine
                 var startVal = Stack.Pop();
                 var collection = Stack.PopObject();
 
-                int startIdx = startVal.ToInt32();
-                int endIdx = !endVal.IsNull ? endVal.ToInt32() : int.MaxValue;
                 int stepValInt = !stepVal.IsNull ? stepVal.ToInt32() : 1;
+                if (stepValInt == 0)
+                {
+                    throw new InvalidOperationError(GetPosition(instruction), "切片步长不能为0");
+                }
+
+                // 省略的边界保持 null，由切片助手按步长方向补默认值。
+                int? startIdx = !startVal.IsNull ? startVal.ToInt32() : null;
+                int? endIdx = !endVal.IsNull ? endVal.ToInt32() : null;
 
                 if (collection is Array array)
                 {
