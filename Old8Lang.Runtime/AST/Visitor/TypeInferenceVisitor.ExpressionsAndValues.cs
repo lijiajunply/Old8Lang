@@ -448,6 +448,9 @@ public partial class TypeInferenceVisitor
             return StandardLibraryILHelper.GetReturnType(library, libraryCall);
         if (node.Opera == LangTokenType.Dot && StandardLibraryILHelper.TryResolveStaticMember(node.Left, right, local, out _, out _))
             return typeof(object);
+        // 模块链 / 模块别名链 / 选择性导入的原生类静态成员与方法统一按 object 处理
+        if (node.Opera == LangTokenType.Dot && StandardLibraryILHelper.TryResolveNativeClass(node.Left, local, out _))
+            return typeof(object);
         if (node.Opera == LangTokenType.Dot && node.Left is LangId { IdName: "Thread" } &&
             (right is LangId { IdName: "CurrentThread" } ||
              right is Instance { Id.IdName: "CurrentThread", Ids.Count: 0 }))

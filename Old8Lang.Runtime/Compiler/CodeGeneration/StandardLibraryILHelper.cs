@@ -8,6 +8,7 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.Error;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
+using Old8Lang.LangParser;
 
 using Old8Lang.AST.Visitor;
 
@@ -403,6 +404,133 @@ public static class StandardLibraryILHelper
         il.Emit(OpCodes.Ldstr, memberName);
         il.Emit(OpCodes.Call, typeof(StandardLibraryILHelper).GetMethod(nameof(GetStaticMember))!);
         return typeof(object);
+    }
+
+    /// <summary>
+    /// 解析原生类引用：<c>from</c> 选择性导入名（<c>Vector2</c>）、模块链（<c>Vector.Vector2</c>）
+    /// 与模块别名链（<c>V.Vector2</c>）。三者都归一到模块导出的原生类。
+    /// </summary>
+    public static bool TryResolveNativeClass(LangExpression? left, LocalManager local,
+        [NotNullWhen(true)] out NativeAnyLangValue? nativeClass)
+    {
+        nativeClass = null;
+        switch (left)
+        {
+            case LangId id when !IsShadowed(id.IdName, local):
+                if (local.GlobalStaticClasses.TryGetValue(id.IdName, out var imported) &&
+                    imported is NativeAnyLangValue fromImport)
+                {
+                    nativeClass = fromImport;
+                    return true;
+                }
+
+                return false;
+
+            case Operation { Opera: LangTokenType.Dot } chain when chain.Left is LangId moduleId &&
+                                                                   !IsShadowed(moduleId.IdName, local):
+                if (!local.GlobalStaticClasses.TryGetValue(moduleId.IdName, out var moduleValue) ||
+                    moduleValue is not UnifiedModule module)
+                    return false;
+
+                var typeName = chain.Right is LangId typeId ? typeId.IdName : null;
+                if (typeName is null)
+                    return false;
+
+                if (module.GetSymbol(typeName) is NativeAnyLangValue exported)
+                {
+                    nativeClass = exported;
+                    return true;
+                }
+
+                return false;
+
+            default:
+                return false;
+        }
+    }
+
+    private static bool IsShadowed(string name, LocalManager local) =>
+        local.GetLocalVar(name) is not null || local.ArgumentIndices.ContainsKey(name) ||
+        local.LocalVarTypes.ContainsKey(name) || local.FieldVar.ContainsKey(name) ||
+        local.CapturedLocals.ContainsKey(name);
+
+    /// <summary><c>Vector.Vector2.Zero</c> / <c>V.VectorN.Zero</c>：读取原生类静态属性或字段。</summary>
+    public static Type EmitNativeStaticMember(NativeAnyLangValue target, string memberName, ILGenerator il)
+    {
+        EmitNativeClassType(target, il);
+        il.Emit(OpCodes.Ldstr, memberName);
+        il.Emit(OpCodes.Call, typeof(StandardLibraryILHelper).GetMethod(nameof(GetNativeStaticMember))!);
+        return typeof(object);
+    }
+
+    /// <summary>
+    /// <c>Vector.VectorN.Unit(3, 1)</c> / <c>V.Vector2(3.0, 4.0)</c>：调用原生类静态方法或构造函数。
+    /// 语义完全委托给 Runtime 的 <see cref="NativeAnyLangValue"/>，与解释器 / VM 保持一致。
+    /// </summary>
+    public static Type EmitNativeStaticMethod(NativeAnyLangValue target, Instance call, ILGenerator il,
+        LocalManager local)
+    {
+        EmitNativeClassType(target, il);
+        il.Emit(OpCodes.Ldstr, call.Id.IdName);
+        EmitObjectArray(il, local, call.Ids);
+
+        var named = call.NamedArgs ?? [];
+        il.Emit(OpCodes.Ldc_I4, named.Count);
+        il.Emit(OpCodes.Newarr, typeof(string));
+        for (var index = 0; index < named.Count; index++)
+        {
+            il.Emit(OpCodes.Dup);
+            il.Emit(OpCodes.Ldc_I4, index);
+            il.Emit(OpCodes.Ldstr, named[index].Name);
+            il.Emit(OpCodes.Stelem_Ref);
+        }
+
+        EmitObjectArray(il, local, named.Select(item => item.Value).ToList());
+        il.Emit(OpCodes.Call, typeof(StandardLibraryILHelper).GetMethod(nameof(InvokeNativeStaticMember))!);
+        return typeof(object);
+    }
+
+    private static void EmitNativeClassType(NativeAnyLangValue target, ILGenerator il)
+    {
+        if (target.ClassType is null)
+            throw new InvalidOperationError(new SourcePosition(), $"'{target.ClassName}' 不是可访问静态成员的原生类");
+
+        // 用类型 token 而不是进程内对象 ID，持久化 DLL 模式也能独立运行
+        il.Emit(OpCodes.Ldtoken, target.ClassType);
+        il.Emit(OpCodes.Call, typeof(Type).GetMethod(nameof(Type.GetTypeFromHandle))!);
+    }
+
+    /// <summary>读取原生类的静态成员（属性优先于字段）。</summary>
+    public static object? GetNativeStaticMember(Type type, string memberName)
+    {
+        const System.Reflection.BindingFlags flags =
+            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static;
+
+        var property = type.GetProperty(memberName, flags);
+        if (property is not null)
+            return property.GetValue(null);
+
+        var field = type.GetField(memberName, flags);
+        if (field is not null)
+            return field.GetValue(null);
+
+        throw new AttributeError(new SourcePosition(), memberName, type.Name);
+    }
+
+    /// <summary>调用原生类静态方法；与类同名的调用按构造函数处理。</summary>
+    public static object? InvokeNativeStaticMember(Type type, string methodName, object?[] args,
+        string[] namedNames, object?[] namedValues)
+    {
+        // 复用 Runtime 的原生派发：参数绑定、params 展开与错误码都在 NativeAnyLangValue 内完成
+        var holder = new NativeAnyLangValue(string.Empty, type.Name, string.Empty) { ClassType = type };
+        var manager = new VariateManager();
+        var expressions = args.Select(value => (LangExpression)IlValueBridge.Wrap(value)).ToList();
+        var named = new List<NamedArgument>();
+        for (var index = 0; index < namedNames.Length; index++)
+            named.Add(new NamedArgument(namedNames[index], IlValueBridge.Wrap(namedValues[index])));
+
+        var call = new Instance(new LangId(methodName), expressions, named);
+        return IlValueBridge.Unwrap(holder.Dot(call, manager));
     }
 
     /// <summary>调用标准库模块方法或 <c>from</c> 导入的函数；命名实参按形参名绑定。</summary>

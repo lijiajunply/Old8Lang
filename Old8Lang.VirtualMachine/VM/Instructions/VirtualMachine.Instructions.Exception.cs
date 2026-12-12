@@ -265,6 +265,17 @@ public partial class VirtualMachine
                         throw new KeyError(GetPosition(instruction), fieldName);
                     }
                 }
+                // 如果是标准库统一模块（访问导出符号，如 Vector.Vector2）
+                else if (obj is AST.Expression.ModuleObjects.UnifiedModule unifiedModule)
+                {
+                    if (unifiedModule.GetSymbol(fieldName) is not { } moduleSymbol)
+                    {
+                        throw new AttributeError(GetPosition(instruction), fieldName, unifiedModule.ModuleName);
+                    }
+
+                    // 导出符号本身是语言值（原生类引用 / 模块函数），后续访问继续按原生语义分派
+                    Stack.PushRef(moduleSymbol);
+                }
                 // 如果是 from 导入的原生类（访问静态成员，如 Vector2.Zero）
                 else if (obj is AST.Expression.Intermediates.NativeAnyLangValue
                          { InstanceObj: null, ClassType: { } nativeStaticType })
@@ -1214,6 +1225,7 @@ public partial class VirtualMachine
                     object? result;
                     if (callNamedNames == null &&
                         obj is not AST.Expression.ModuleObjects.UnifiedModule &&
+                        obj is not AST.Expression.Intermediates.NativeAnyLangValue &&
                         obj is not System.Runtime.CompilerServices.ITuple &&
                         instruction.InlineCache is BuiltinMethodInlineCache builtinCache &&
                         builtinCache.OwnerId == _globalsOwnerId &&
@@ -1237,6 +1249,7 @@ public partial class VirtualMachine
                         // 仅当无命名参数、非模块/元组且无 VM 扩展方法覆盖时填充内联缓存
                         if (callNamedNames == null &&
                             obj is not AST.Expression.ModuleObjects.UnifiedModule &&
+                            obj is not AST.Expression.Intermediates.NativeAnyLangValue &&
                             obj is not System.Runtime.CompilerServices.ITuple &&
                             !(methodName == "Sqrt" && args.Length == 0 && obj is double or int or long or float or decimal))
                         {

@@ -145,6 +145,26 @@ public partial class VirtualMachine
             return UnwrapToVmValue(mockObject.Dot(call, manager));
         }
 
+        // 模块导出的原生类引用（如 VectorN.Unit(3, 1)）与原生对象：统一交给 Runtime 的原生派发，
+        // 由 NativeAnyLangValue 处理静态方法、构造与元数校验，三模式共享同一套语义。
+        if (obj is AST.Expression.Intermediates.NativeAnyLangValue nativeReceiver)
+        {
+            var manager = new Interpreter.VariateManager();
+            var arguments = args.Select(value => (LangExpression)
+                (value as LangValueType ?? LangValueType.ObjToValue(value))).ToList();
+            var named = new List<NamedArgument>();
+            for (var i = 0; namedArgNames is not null && namedArgValues is not null && i < namedArgNames.Length; i++)
+            {
+                var namedValue = namedArgValues[i];
+                named.Add(new NamedArgument(namedArgNames[i],
+                    (LangExpression)(namedValue as LangValueType ??
+                                                  LangValueType.ObjToValue(namedValue))));
+            }
+
+            var call = new Instance(new LangId(methodName), arguments, named);
+            return UnwrapToVmValue(nativeReceiver.Dot(call, manager));
+        }
+
         // 用户类实例的扩展方法按语言类名登记，不参与 .NET 类型分派
         if (obj is Bytecode.Metadata.BytecodeObjectInstance bytecodeObject)
         {

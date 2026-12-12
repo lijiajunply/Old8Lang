@@ -87,70 +87,220 @@ public partial class NativeAnyLangValue : ImportInfo
             Constructor = Constructor
         };
 
-    public void New(object?[] pa)
+    /// <summary>
+    /// 按实参实例化。参数绑定支持可选参数默认值与 <c>params</c> 数组；
+    /// 找不到匹配构造时抛语言级 <see cref="ArgumentError"/>，而不是宿主反射异常。
+    /// </summary>
+    public void New(object?[] pa, SourcePosition position = default)
     {
-        var constructor = SelectConstructor(pa, out var converted) ?? Constructor;
-        InstanceObj = constructor is not null
-            ? constructor.Invoke(converted ?? pa)
-            : Activator.CreateInstance(ClassType!)!;
+        var constructor = SelectConstructor(pa, out var converted);
+        if (constructor is null)
+        {
+            throw new ArgumentError(position,
+                $"类型 '{ClassName}' 没有匹配 {pa.Length} 个参数的构造函数");
+        }
+
+        try
+        {
+            InstanceObj = constructor.Invoke(converted!);
+        }
+        catch (TargetInvocationException ex) when (ex.InnerException is not null)
+        {
+            throw CreateNativeInvocationError(ex.InnerException, $"构造 '{ClassName}'");
+        }
     }
 
     /// <summary>
-    /// 按实参个数与可转换性选择构造函数（构造函数在初始化时只固定了一个，带参构造需要重新匹配）。
+    /// 选择构造函数：先匹配无需转换的非 <c>params</c> 构造，再匹配 <c>params</c> 构造，
+    /// 最后允许数值/字符串转换。返回 null 表示没有可用构造。
     /// </summary>
     private ConstructorInfo? SelectConstructor(object?[] args, out object?[]? converted)
     {
         converted = null;
-        if (Constructor is { } fixedCtor && fixedCtor.GetParameters().Length == args.Length)
+        if (Constructor is { } fixedCtor &&
+            TryBindNativeArguments(fixedCtor.GetParameters(), args, false, out var fixedBound, out _))
+        {
+            converted = fixedBound;
             return fixedCtor;
+        }
+
         if (ClassType is null)
             return null;
 
-        foreach (var candidate in ClassType.GetConstructors())
+        // pass: (是否允许转换, 是否只匹配 params 构造)
+        (bool AllowConversion, bool ParamsOnly)[] passes =
+        [
+            (false, false), (false, true), (true, false), (true, true)
+        ];
+
+        var constructors = ClassType.GetConstructors();
+        foreach (var (allowConversion, paramsOnly) in passes)
         {
-            var parameters = candidate.GetParameters();
-            if (parameters.Length != args.Length)
-                continue;
-
-            var values = new object?[args.Length];
-            var matched = true;
-            for (var index = 0; index < args.Length && matched; index++)
+            foreach (var candidate in constructors)
             {
-                var type = parameters[index].ParameterType;
-                var value = args[index];
-                if (value is null)
-                {
-                    matched = !type.IsValueType;
+                var parameters = candidate.GetParameters();
+                if (HasParamArray(parameters, out _) != paramsOnly)
                     continue;
-                }
-
-                if (type.IsInstanceOfType(value))
-                {
-                    values[index] = value;
+                if (!TryBindNativeArguments(parameters, args, allowConversion, out var bound, out _))
                     continue;
-                }
 
-                try
-                {
-                    values[index] = value is IConvertible && typeof(IConvertible).IsAssignableFrom(type)
-                        ? Convert.ChangeType(value, type, System.Globalization.CultureInfo.InvariantCulture)
-                        : throw new InvalidCastException();
-                }
-                catch (Exception)
-                {
-                    matched = false;
-                }
+                converted = bound;
+                return candidate;
             }
-
-            if (!matched)
-                continue;
-
-            converted = values;
-            return candidate;
         }
 
         return null;
     }
+
+    /// <summary>
+    /// 按形参列表绑定实参，支持可选参数默认值与 <c>params</c> 数组。
+    /// </summary>
+    /// <param name="parameters">方法/构造函数形参</param>
+    /// <param name="values">实参值</param>
+    /// <param name="allowConversion">是否允许数值/字符串隐式转换</param>
+    /// <param name="bound">绑定后的完整实参数组</param>
+    /// <param name="failure">失败原因（调用方用于拼装语言错误）</param>
+    internal static bool TryBindNativeArguments(
+        ParameterInfo[] parameters,
+        IReadOnlyList<object?> values,
+        bool allowConversion,
+        out object?[] bound,
+        out string? failure)
+    {
+        bound = [];
+        failure = null;
+
+        var hasParams = HasParamArray(parameters, out var elementType);
+        var fixedCount = hasParams ? parameters.Length - 1 : parameters.Length;
+
+        if (!hasParams && values.Count > fixedCount)
+        {
+            failure = $"期望最多 {fixedCount} 个参数，实际提供了 {values.Count} 个";
+            return false;
+        }
+
+        if (values.Count < fixedCount)
+        {
+            for (var index = values.Count; index < fixedCount; index++)
+            {
+                var parameter = parameters[index];
+                if (!parameter.IsOptional && !parameter.HasDefaultValue)
+                {
+                    failure = $"期望 {fixedCount} 个参数，实际提供了 {values.Count} 个";
+                    return false;
+                }
+            }
+        }
+
+        var result = new object?[parameters.Length];
+        for (var index = 0; index < fixedCount; index++)
+        {
+            var parameter = parameters[index];
+            if (index < values.Count)
+            {
+                if (!TryConvertNativeValue(values[index], parameter.ParameterType, allowConversion, out var converted))
+                {
+                    failure = $"参数 '{parameter.Name}' 无法转换为 {parameter.ParameterType.Name}";
+                    return false;
+                }
+
+                result[index] = converted;
+            }
+            else
+            {
+                result[index] = parameter.DefaultValue;
+            }
+        }
+
+        if (hasParams)
+        {
+            var count = values.Count - fixedCount;
+            var array = Array.CreateInstance(elementType, count);
+            for (var index = 0; index < count; index++)
+            {
+                if (!TryConvertNativeValue(values[fixedCount + index], elementType, allowConversion,
+                        out var converted))
+                {
+                    failure = $"参数 '{parameters[^1].Name}[{index}]' 无法转换为 {elementType.Name}";
+                    return false;
+                }
+
+                array.SetValue(converted, index);
+            }
+
+            result[^1] = array;
+        }
+
+        bound = result;
+        return true;
+    }
+
+    private static bool HasParamArray(ParameterInfo[] parameters, out Type elementType)
+    {
+        elementType = typeof(object);
+        if (parameters.Length == 0)
+            return false;
+
+        var last = parameters[^1];
+        if (!last.GetCustomAttributes(typeof(ParamArrayAttribute), false).Any())
+            return false;
+
+        elementType = last.ParameterType.IsArray ? last.ParameterType.GetElementType()! : last.ParameterType;
+        return true;
+    }
+
+    private static bool TryConvertNativeValue(object? value, Type target, bool allowConversion, out object? converted)
+    {
+        converted = value;
+        var effectiveType = Nullable.GetUnderlyingType(target) ?? target;
+
+        if (value is null)
+            return !target.IsValueType || Nullable.GetUnderlyingType(target) is not null;
+
+        if (effectiveType.IsInstanceOfType(value))
+            return true;
+
+        if (!allowConversion)
+            return false;
+
+        try
+        {
+            if (effectiveType.IsEnum && value is string name)
+            {
+                converted = Enum.Parse(effectiveType, name);
+                return true;
+            }
+
+            if (effectiveType == typeof(string))
+            {
+                converted = value.ToString();
+                return true;
+            }
+
+            if (value is IConvertible && typeof(IConvertible).IsAssignableFrom(effectiveType))
+            {
+                converted = Convert.ChangeType(value, effectiveType,
+                    System.Globalization.CultureInfo.InvariantCulture);
+                return true;
+            }
+        }
+        catch (Exception)
+        {
+            // 转换失败由调用方统一报参数错误
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// 把原生方法/构造内部抛出的异常转换为语言级错误，避免宿主异常逃逸。
+    /// </summary>
+    internal static Exception CreateNativeInvocationError(Exception inner, string context) => inner switch
+    {
+        DivideByZeroException => new ZeroDivisionError(new SourcePosition()),
+        ArgumentException argument => new ArgumentError(new SourcePosition(), $"{context}: {argument.Message}"),
+        _ => new InvalidOperationError(new SourcePosition(), $"{context}: {inner.Message}")
+    };
 
     /// <summary>
     /// 获取包装的 .NET 对象

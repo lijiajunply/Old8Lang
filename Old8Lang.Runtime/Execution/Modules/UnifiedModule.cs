@@ -411,7 +411,7 @@ public class UnifiedModule(
             List<LangValueType> args = [];
             args.AddRange(instance.Ids.Select(id => id.Accept(RuntimeVisitors.CreateInterpreter(currentManager))));
             var holder = nativeAnyValue.CreateInstanceHolder();
-            holder.New([.. Apis.ListToObjects(args)]);
+            holder.New([.. Apis.ListToObjects(args)], instance.Position);
             return holder;
         }
 

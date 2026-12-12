@@ -3272,6 +3272,20 @@ public partial class CompilerVisitor
             StandardLibraryILHelper.TryResolveStaticMember(operation.Left, right, local, out var nativeClass, out var staticMember))
             return StandardLibraryILHelper.EmitStaticMember(nativeClass, staticMember, ilGenerator);
 
+        // 模块链 / 模块别名链 / 选择性导入的原生类静态成员与静态方法：
+        // Vector.Vector2.Zero、V.VectorN.Unit(3, 1)、VectorN.Zero(3)
+        if (operation.Opera == LangTokenType.Dot &&
+            StandardLibraryILHelper.TryResolveNativeClass(operation.Left, local, out var nativeType))
+        {
+            switch (right)
+            {
+                case LangId nativeMember:
+                    return StandardLibraryILHelper.EmitNativeStaticMember(nativeType, nativeMember.IdName, ilGenerator);
+                case Instance nativeCall:
+                    return StandardLibraryILHelper.EmitNativeStaticMethod(nativeType, nativeCall, ilGenerator, local);
+            }
+        }
+
         var leftType = operation.Left?.Accept(new TypeInferenceVisitor(local));
         var rightType = right?.Accept(new TypeInferenceVisitor(local));
 
