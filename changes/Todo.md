@@ -845,15 +845,27 @@ EOF
   - **现象**：`V.Vector2.Zero`（别名链式访问）解释器正常、IL 正常（需同名选择性导入）、VM 报 `ATTRIBUTE_ERROR: 类型 'Value' 没有属性 'Vector2'`；`VectorN.Zero/Unit` 选择性导入形式 VM 报 `METHOD_NOT_FOUND_ERROR`；`Vector2.Zero` 等选择性导入在 IL 触发 `IL001 无效的 IL 代码` 编译失败。直接模块路径 `Vector.Vector2.Zero` 三模式正常（normal 已覆盖）。对应 5 个静态入口的 alias 维度按「无统一导入形态契约」排除。
   - **待办**：统一静态成员在别名链、选择性导入、直接模块路径三种形态下的解析与分派。
 
-- [ ] **Vector 零参方法多余实参的跨模式差异**
+- [x] **Vector 零参方法多余实参的跨模式差异**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 Vector 模块非法实参探针。
   - **现象**：`GetHashCode(1)`、`ToString(1)`、`Normalize(1)`、`ToArray(1)` 在解释器被忽略（正常返回），VM/IL 抛可捕获语言错误。对应 12 个入口的 `invalid_args_negative` 维度按「无三模式统一契约」排除。
   - **待办**：解释器对零参实例方法的多余实参做元数校验。
+  - **处置（2026-12-13 批次 27）**：已在 `778d0c81` 修复——`NativeAnyLangValue.Dot` 改经 `TryBindNativeArguments` 按形参元数绑定，无 `params` 且实参超上限时抛 `ArgumentError`。探针 `/tmp/b27_t845.old8` 三模式均 `caught=4`。补回归 `VectorNativeStaticCrossModeTests.ZeroParameterMethods_ExtraArguments_CaughtCounterAndRecovery_AllModes`（含捕获后实例状态可恢复），该类 7 例。`d.Keys(1)`/`i.ToString("X")` 等非 Vector 路径仍忽略多余实参，另记条目。
 
-- [ ] **Vector 构造与静态工厂非法实参的跨模式差异**
+- [x] **Vector 构造与静态工厂非法实参的跨模式差异**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 Vector 模块非法实参探针。
   - **现象**：`Vector2(1.0)`/`Vector3(1.0)`/`Vector4(1.0)`（半参构造）、`VectorN()`、`VectorN("x")` 在解释器抛宿主异常（不可捕获），VM/IL 抛语言错误；`VectorN.Unit()`/`Unit(3)`/`Unit(3,9)` 在 IL 抛宿主异常，解释器/VM 为语言错误。对应 `API-MOD-212:invalid_args_negative` 等维度已排除；构造本身不单列入口。
   - **待办**：统一构造器与静态工厂的参数校验错误为语言级错误。
+  - **处置（2026-12-13 批次 27）**：宿主异常不可捕获已在 `778d0c81` 与 `c81c99c4` 收口；剩余差异是 `VectorN.Unit(3,9)` 在原生实例方法路径被泛化 catch 转成 `INVALID_OPERATION_ERROR`。`NativeAnyLangValue.Dot` 在泛化 catch 前新增 `catch (ArgumentException)` → `ArgumentError`，8 类非法实参三模式统一 `ARGUMENT_ERROR`（探针 `/tmp/b27_t850.old8` `caught=8`）。回归 `VectorInvalidArgumentContractCrossModeTests` 10 例、库级 `VectorInvalidArgumentTests` 7 例。
+
+- [ ] **非 Vector 实例方法的多余实参仍被解释器忽略**
+  - **来源**：2026-12-13 批次 27 修 Todo 845 时的邻近探针。
+  - **现象**：`d.Keys(1)` 走 `DictionaryLangValue.Dot` 特判、`i.ToString("X")` 走 `Instance.FromClassToResult` 旧反射兜底，二者在 `-f` 忽略多余实参；VM/IL 报可捕获错误。
+  - **待办**：这两条旧分派路径同样按形参元数校验，补三模式回归。
+
+- [ ] **`CollectionLengthAlias_CallableAcrossModes` 偶发失败：IL 输出未过滤编译提示**
+  - **来源**：2026-12-13 批次 27 修 Todo 845 时全量 Backends 偶发。
+  - **现象**：该用例按精确 stdout 断言，IL 模式的 `[编译信息] 编译成功` 行偶发未被过滤（单独运行通过），疑与并行 Console 捕获/编译提示时序有关。
+  - **待办**：与 batch27 修 `GenericStaticMemberCrossModeTests` 同法：位置无关地剥离编译提示，或把用例并入串行集合。
 
 - [x] **MachineLearning 缺参调用在解释器/VM 抛宿主异常**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 MachineLearning 模块非法实参探针。

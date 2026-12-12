@@ -119,6 +119,29 @@ public class VectorNativeStaticCrossModeTests
             "hash-caught\nstr-caught\nnorm-caught\narr-caught\n");
     }
 
+    /// <summary>
+    /// Todo 845 的验收口径：零参实例方法的多余实参在三种模式下都被捕获（caught=4），
+    /// 且捕获后实例状态未被破坏，合法的零参调用仍然可用。
+    /// </summary>
+    [Fact]
+    public void ZeroParameterMethods_ExtraArguments_CaughtCounterAndRecovery_AllModes()
+    {
+        AssertSameInAllModes("""
+            import "Vector"
+            v <- Vector.Vector2(3.0, 4.0)
+            n <- Vector.VectorN(3.0, 4.0, 0.0)
+            caught <- 0
+            try { v.GetHashCode(1) } catch (e) { caught <- caught + 1 }
+            try { v.ToString(1) } catch (e) { caught <- caught + 1 }
+            try { v.Normalize(1) } catch (e) { caught <- caught + 1 }
+            try { n.ToArray(1) } catch (e) { caught <- caught + 1 }
+            PrintLine("caught=" + caught.ToStr())
+            PrintLine("recover=" + v.ToString())
+            PrintLine("arr=" + n.ToArray().Length.ToStr())
+            """,
+            "caught=4\nrecover=(3, 4)\narr=3\n");
+    }
+
     [Fact]
     public void InvalidConstructorAndFactoryArguments_AreCatchableLanguageErrors_AllModes()
     {
