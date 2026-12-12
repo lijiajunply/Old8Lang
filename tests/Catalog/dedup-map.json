@@ -8477,6 +8477,141 @@
         "SYN-LEX-007-X1"
       ],
       "reason": "14 个方法逐方法核对；公共可观察预期由 SYN-LEX-007-N1、SYN-LEX-007-N2、SYN-LEX-007-N3、SYN-LEX-007-C2、SYN-LEX-007-E2、SYN-LEX-007-X1 承接；删除前 TRX 与迁移地图方法集一一对应，无断言丢失。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/FileHeader/FileHeaderConfigTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/FileHeader/FileHeaderConfigTests.cs",
+      "batch": "18-fileheader",
+      "methods": [
+        "Run_DebugDirectiveTrue_ExecutesSuccessfully",
+        "Run_DebugDirectiveFalse_ExecutesSuccessfully",
+        "Run_VerifyIlDirective_ExecutesSuccessfully",
+        "Run_TypeInferenceTrue_ExecutesSuccessfully",
+        "Run_TypeInferenceFalse_ExecutesSuccessfully",
+        "Run_TypeInferenceDebugDirective_ExecutesSuccessfully",
+        "Run_OptimizeLevel0_ExecutesSuccessfully",
+        "Run_OptimizeLevel1_ExecutesSuccessfully",
+        "Run_OptimizeLevel2_ExecutesSuccessfully",
+        "Run_OptimizeLevel3_ExecutesSuccessfully",
+        "Run_MultipleConfigDirectives_ExecutesSuccessfully",
+        "Run_MetadataAndConfigMixed_ExecutesSuccessfully",
+        "Run_BooleanConfigValues_ExecutesSuccessfully",
+        "Run_NumericConfigValues_ExecutesSuccessfully",
+        "Run_InvalidOptimizeLevel_UsesDefaultOrIgnores",
+        "Run_UnknownConfigDirective_IsIgnored"
+      ],
+      "coveredBy": [
+        "SYN-LEX-001-N3",
+        "SYN-LEX-001-N4",
+        "SYN-LEX-001-N5",
+        "SYN-LEX-001-N2"
+      ],
+      "reason": "16 个方法逐方法核对；配置文件头指令为进程级静态状态，公共可观察行为由 SYN-LEX-001-N3、SYN-LEX-001-N4、SYN-LEX-001-N5、SYN-LEX-001-N2 以子进程隔离承接；IL 侧仅多出 compile 返回非空与不抛异常的内部形态断言，由 IL 适配器的编译+执行路径覆盖。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/FileHeader/FileHeaderDirectiveTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/FileHeader/FileHeaderDirectiveTests.cs",
+      "batch": "18-fileheader",
+      "methods": [
+        "Run_EncodingDirective_ExecutesSuccessfully",
+        "Run_AuthorDirective_ExecutesSuccessfully",
+        "Run_VersionDirective_ExecutesSuccessfully",
+        "Run_DateDirective_ExecutesSuccessfully",
+        "Run_DescriptionDirective_ExecutesSuccessfully",
+        "Run_MultipleMetadataDirectives_ExecutesSuccessfully",
+        "Run_DirectivesMustBeAtBeginning_ExecutesSuccessfully",
+        "Run_DirectivesWithCode_OnlyProcessesBeginningDirectives",
+        "Run_DirectivesWithEmptyLinesAndComments_ExecutesSuccessfully",
+        "Run_DirectiveCaseInsensitive_ExecutesSuccessfully",
+        "Run_DuplicateDirectives_LastOneWins",
+        "Run_DirectiveValueWithSpaces_ExecutesSuccessfully",
+        "Run_DirectiveValueWithSpecialChars_ExecutesSuccessfully"
+      ],
+      "coveredBy": [
+        "SYN-LEX-001-N1",
+        "SYN-LEX-001-N2",
+        "SYN-LEX-001-C1",
+        "SYN-LEX-001-P1"
+      ],
+      "reason": "13 个方法逐方法核对；配置文件头指令为进程级静态状态，公共可观察行为由 SYN-LEX-001-N1、SYN-LEX-001-N2、SYN-LEX-001-C1、SYN-LEX-001-P1 以子进程隔离承接；IL 侧仅多出 compile 返回非空与不抛异常的内部形态断言，由 IL 适配器的编译+执行路径覆盖。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/FileHeader/FileHeaderConfigTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/FileHeader/FileHeaderConfigTests.cs",
+      "batch": "18-fileheader",
+      "methods": [
+        "Run_DebugDirectiveTrue_ExecutesSuccessfully",
+        "Run_DebugDirectiveFalse_ExecutesSuccessfully",
+        "Run_VerifyIlDirective_ExecutesSuccessfully",
+        "Run_TypeInferenceTrue_ExecutesSuccessfully",
+        "Run_TypeInferenceFalse_ExecutesSuccessfully",
+        "Run_TypeInferenceDebugDirective_ExecutesSuccessfully",
+        "Run_OptimizeLevel0_ExecutesSuccessfully",
+        "Run_OptimizeLevel1_ExecutesSuccessfully",
+        "Run_OptimizeLevel2_ExecutesSuccessfully",
+        "Run_OptimizeLevel3_ExecutesSuccessfully",
+        "Run_MultipleConfigDirectives_ExecutesSuccessfully",
+        "Run_MetadataAndConfigMixed_ExecutesSuccessfully",
+        "Run_BooleanConfigValues_ExecutesSuccessfully",
+        "Run_NumericConfigValues_ExecutesSuccessfully",
+        "Run_InvalidOptimizeLevel_UsesDefaultOrIgnores",
+        "Run_UnknownConfigDirective_IsIgnored"
+      ],
+      "coveredBy": [
+        "SYN-LEX-001-N3",
+        "SYN-LEX-001-N4",
+        "SYN-LEX-001-N5",
+        "SYN-LEX-001-N2"
+      ],
+      "reason": "16 个方法逐方法核对；配置文件头指令为进程级静态状态，公共可观察行为由 SYN-LEX-001-N3、SYN-LEX-001-N4、SYN-LEX-001-N5、SYN-LEX-001-N2 以子进程隔离承接；解释器侧断言配置读取与执行结果值，已由子进程 stdout 承接。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/FileHeader/FileHeaderDirectiveTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/FileHeader/FileHeaderDirectiveTests.cs",
+      "batch": "18-fileheader",
+      "methods": [
+        "Run_EncodingDirective_ExecutesSuccessfully",
+        "Run_AuthorDirective_ExecutesSuccessfully",
+        "Run_VersionDirective_ExecutesSuccessfully",
+        "Run_DateDirective_ExecutesSuccessfully",
+        "Run_DescriptionDirective_ExecutesSuccessfully",
+        "Run_MultipleMetadataDirectives_ExecutesSuccessfully",
+        "Run_DirectivesMustBeAtBeginning_ExecutesSuccessfully",
+        "Run_DirectivesWithCode_OnlyProcessesBeginningDirectives",
+        "Run_DirectivesWithEmptyLinesAndComments_ExecutesSuccessfully",
+        "Run_DirectiveCaseInsensitive_ExecutesSuccessfully",
+        "Run_DuplicateDirectives_LastOneWins",
+        "Run_DirectiveValueWithSpaces_ExecutesSuccessfully",
+        "Run_DirectiveValueWithSpecialChars_ExecutesSuccessfully"
+      ],
+      "coveredBy": [
+        "SYN-LEX-001-N1",
+        "SYN-LEX-001-N2",
+        "SYN-LEX-001-C1",
+        "SYN-LEX-001-P1"
+      ],
+      "reason": "13 个方法逐方法核对；配置文件头指令为进程级静态状态，公共可观察行为由 SYN-LEX-001-N1、SYN-LEX-001-N2、SYN-LEX-001-C1、SYN-LEX-001-P1 以子进程隔离承接；解释器侧断言执行结果值，已由子进程 stdout 承接。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/Strings/VMStringOperationTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/Strings/VMStringOperationTests.cs",
+      "batch": "19-vm-strings",
+      "methods": [
+        "StringConcatenation_TwoStrings_ExecutesCorrectly",
+        "StringComparison_Equal_ExecutesCorrectly",
+        "StringLength_ExecutesCorrectly",
+        "StringSubstring_ExecutesCorrectly",
+        "StringIndexOf_ExecutesCorrectly",
+        "StringIndexOf_NotFound_ExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "API-INS-S001-N1",
+        "API-INS-S002-N1",
+        "API-INS-S002-B1",
+        "API-INS-S004-N1",
+        "SYN-CTL-003-N2"
+      ],
+      "reason": "6 个方法逐方法核对；字符串拼接/等值/长度/截取/索引（含未找到 -1）公共行为由 API-INS-S001-N1/S002-N1/S002-B1/S004-N1 与 SYN-CTL-003-N2 承接，原文件仅通过 VM 内部 GetGlobalVariable 读取结果，无额外机制断言。"
     }
   ]
 }

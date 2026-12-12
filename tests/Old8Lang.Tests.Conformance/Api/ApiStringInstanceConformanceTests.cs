@@ -192,6 +192,17 @@ public class ApiStringInstanceConformanceTests
                     ["u"] = ObservedValue.String(" ABC "),
                     ["r"] = ObservedValue.String(" zbc ")
                 })
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-INS-S002-B1",
+            ApiIds = ["API-INS-103"],
+            ScenarioKind = ScenarioKind.Boundary,
+            SourceCode = """
+                s <- "Hello World"
+                PrintLine("nf=" + s.IndexOf("xyz").ToStr() + "|hit=" + s.IndexOf("World").ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "nf=-1|hit=6\n")
         }
     ];
 

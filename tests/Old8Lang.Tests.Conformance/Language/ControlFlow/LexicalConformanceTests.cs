@@ -569,6 +569,83 @@ public class LexicalConformanceTests
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "Hello, 你好 World 👋\nn=Eve,a=28,arr=20,m=30\nlit={x}\n{\"name\": \"Eve\", \"age\": 28}|true|[10, 20]\n")
         },
+        new ConformanceCase
+        {
+            CaseId = "SYN-LEX-001-N2",
+            FeatureIds = ["SYN-LEX-001"],
+            ScenarioIds = ["SYN-LEX-001:metadata_directives_matrix"],
+            ScenarioKind = ScenarioKind.Normal,
+            // 配置文件头选项是进程级静态状态，用子进程隔离避免污染同进程后续用例。
+            IsolationLevel = IsolationLevel.OutOfProcess,
+            SourceCode = """
+                #!encoding utf-8
+                #!author 张三
+                #!version 2.3.4
+                #!date 2026-12-12
+                #!description 带 空格 与 符号!@#
+                #!author 李四
+                // 注释
+
+                x <- 10
+                y <- 20
+                PrintLine($"{x + y}|{x * y}")
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "30|200\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-LEX-001-N3",
+            FeatureIds = ["SYN-LEX-001"],
+            ScenarioIds = ["SYN-LEX-001:config_directives_common"],
+            ScenarioKind = ScenarioKind.Normal,
+            IsolationLevel = IsolationLevel.OutOfProcess,
+            SourceCode = """
+                #!debug false
+                #!verify-il true
+                #!type-inference true
+                #!optimize 0
+                #!bool-config true
+                #!num-config 42
+                #!unknown-directive xyz
+                a <- 12
+                b <- 8
+                PrintLine($"{a + b}|{a - b}")
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "20|4\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-LEX-001-N4",
+            FeatureIds = ["SYN-LEX-001"],
+            ScenarioIds = ["SYN-LEX-001:config_directives_edge"],
+            ScenarioKind = ScenarioKind.Normal,
+            IsolationLevel = IsolationLevel.OutOfProcess,
+            SourceCode = """
+                #!debug true
+                #!type-inference false
+                #!optimize 3
+                a <- 21
+                b <- 2
+                PrintLine($"{a * b}")
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "42\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-LEX-001-N5",
+            FeatureIds = ["SYN-LEX-001"],
+            ScenarioIds = ["SYN-LEX-001:config_directives_invalid"],
+            ScenarioKind = ScenarioKind.Normal,
+            IsolationLevel = IsolationLevel.OutOfProcess,
+            SourceCode = """
+                #!optimize 999
+                #!type-inference debug
+                a <- 30
+                b <- 12
+                PrintLine($"{a - b}")
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "18\n")
+        },
     ];
 
     public static IEnumerable<object[]> CaseData() => ConformanceHarness.CaseRows(Cases);

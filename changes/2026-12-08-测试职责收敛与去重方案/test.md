@@ -746,3 +746,69 @@ libpython 并经 `PYTHONNET_PYDLL` 注入。适配只改运行条件与错误呈
 - Backends 1,714 项（1,712 通过 + 2 声明跳过）全绿；保留片段编译与执行通过。
 - 新登记产品差异（`changes/Todo.md`，4 条）：VM `is null`/`is not <类型>` 不支持与 IL `is null` 结果错误、Match 无分支错误三模式不一致、VM 双精度等值比较为 true、字面量接收者方法调用三模式均失败。
 - 结论：表达式域的公共可观察行为由 Conformance 承接，包装/元数据机制与模式差异保留在片段并记入 Todo；批次 17 未引入产品代码改动。
+
+## 2026-12-12 批次 18：文件头指令域去重
+
+### 范围与迁移
+
+- 核对 Interpreter/Compiler 两个 FileHeader 目录共 4 个文件 58 个方法：Compiler 版以 `Assert.NotNull(compiledAction)` / `Assert.Null(exception)` 断言编译产物，Interpreter 版断言配置读取结果值，两者与文件头指令的公共可观察行为重复。
+- 4 条用例迁入 Conformance（`SYN-LEX-001-N2..N5`），均以 `IsolationLevel.OutOfProcess` 隔离执行：文件头配置指令会改进程级静态状态（`IlCompilerOptions`、`IlInterpreterOptions`、`TypeInferenceConfig`），进程内执行会污染后续用例。
+  - `SYN-LEX-001-N2`：元数据矩阵（encoding/author/version/date/description、重复 author、注释与空行），程序输出 `30|200`。
+  - `SYN-LEX-001-N3`：配置组合（debug/verify-il/type-inference/optimize/bool-config/num-config/unknown-directive 容忍），程序输出 `20|4`。
+  - `SYN-LEX-001-N4`：配置边界（debug true / type-inference false / optimize 3），程序输出 `42`。
+  - `SYN-LEX-001-N5`：非法配置值（optimize 999 / type-inference debug 被容忍），程序输出 `18`。
+- 删除 4 个旧文件共 58 个方法；`dedup-map.json` 登记 4 条（batch `18-fileheader`），累计 331 文件、4,036 方法。
+
+### 双跑与对账
+
+- 删除前 TRX（沿用批次 17 删除后基线 `/tmp/batch17-post`）：1,714 行。
+- 删除后 TRX（`/tmp/batch18-post`）：1,656 行（1,654 通过 + 2 声明跳过）。
+- 多重集对账：移除 58 行、新增 0；全部落在两个 `FileHeader` 命名空间。
+- 迁移审计 `audit_migration.py`：退出码 0、`ok:true`（331 条、4,036 方法，stale/unknown/method mismatch 全 0，assertion loss 0）。
+- 布局检查 `check_layout.py` 通过；场景目录已刷新：可执行用例 614、未覆盖 0。
+
+### 批次后验收（本机）
+
+- FileHeader 词汇套件 38/38；全量 Conformance 998/998。
+- Backends 1,656 项（1,654 通过 + 2 声明跳过）全绿。
+- 结论：文件头指令域的公共可观察行为由 Conformance（OutOfProcess）承接，配置静态状态污染被隔离；批次 18 未引入产品代码改动，未发现新的产品差异。
+
+## 2026-12-12 批次 19：VM 字符串内部 API 去重
+
+### 范围与迁移
+
+- 核对 `VirtualMachine/Strings/VMStringOperationTests` 6 个方法：通过 `CompileHelper.CompileToBytecode` + `vm.GetGlobalVariable` 断言字符串操作结果，属内部 API 形态的公共行为重复。
+- 1 条 Boundary 用例 `API-INS-S002-B1`（`IndexOf` 未命中 -1 / 命中 6）迁入 `ApiStringInstanceConformanceTests`，覆盖 `API-INS-103`；其余行为已由 `API-INS-S001-N1`、`S002-N1`、`S004-N1` 承接。
+- 删除 1 个旧文件 6 个方法；`dedup-map.json` 登记 1 条（batch `19-vm-strings`），累计 332 文件、4,042 方法。
+
+### 双跑与对账
+
+- 删除前 TRX（`/tmp/batch18-post`）：1,656 行。
+- 删除后 TRX（`/tmp/batch19-post`）：1,650 行（1,648 通过 + 2 声明跳过）。
+- 多重集对账：移除 6 行、新增 0；全部落在 `Old8Lang.Tests.VirtualMachine.Strings`。
+- 迁移审计 `audit_migration.py`：退出码 0、`ok:true`（332 条、4,042 方法，stale/unknown/method mismatch 全 0，assertion loss 0）。
+- 布局检查 `check_layout.py` 通过；场景目录已刷新：可执行用例 615、未覆盖 0、映射率 0.868。
+
+### 批次后验收（本机）
+
+- 字符串实例套件 8/8；全量 Conformance 999/999。
+- Backends 1,650 项（1,648 通过 + 2 声明跳过）全绿。
+- 默认档全量门禁 `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr`，runId `20261212T101527Z-fcb89ac6`，退出码 0：Parser 940 / Conformance 999 / Runtime 209 / Backends 1,650（1,648 通过 + 2 声明跳过）/ Libraries 109 / LanguageServer 556 / Integration 148，合计 4,611 项（4,609 通过 + 2 跳过），失败与已知失败均为 0。
+- 结论：VM 内部编译/取值形态的字符串行为重复已消除，公共契约集中到 Conformance；批次 19 未引入产品代码改动。
+
+## 2026-12-12 剩余域分类审计
+
+批次 1–19 已覆盖全部语言/API 公共行为域；Backends 剩余 248 个测试文件、1,705 个 `[Fact]/[Theory]` 方法逐组归类如下（计数由目录扫描实测，默认档因 Theory 变体展开为 1,650 行，性能组仅在性能档运行）：
+
+| 类别 | 范围（文件/方法） | 保留理由 |
+|------|------------------|----------|
+| 性能/负载 | Interpreter/Performance 12/63、VM/Performance 9/84，共 21/147 | 断言耗时/内存/长时负载，`Category=Performance` 仅在性能档运行，Conformance 不做性能断言 |
+| 并发/线程 | Compiler/Threading 4/23、Interpreter/Threading 4/53、VM/Concurrency 11/117，共 19/193（另含 Async 目录内 Spawn/并发互操作用例） | 线程生命周期、同步原语、调度与资源回收机制；公共行为由 API-GLB/INS-THR 契约承接，这些文件锚定后端运行时机制 |
+| 异步机制 | Compiler/Async 16/82、Interpreter/Async 7/49、VM/Async 3/21，共 26/152 | 状态机恢复/异常块/finally、生成器流、Task API 绑定等后端机制；公共 async 行为已在批次 14 迁入 Conformance |
+| 调试器/诊断 | Interpreter/Diagnostics 7/48、VM/Debugger 4/27，共 11/75 | DAP 服务、断点、调用栈、变量监视、源码上下文渲染等工具协议机制，非语言公共输出契约 |
+| 字节码/执行内部 | VM/BytecodeSerialization 2/40、VirtualMachine 根 3/3、VM/Execution 2/13、VM/Optimization 1/5、Compiler/Optimization 1/4、Compiler/Unit 4/45、Compiler/Persistence 1/6，共 14/116 | 字节码序列化往返、槽位/值表示、IL 生成与验证、局部变量管理等内部 API 或落盘格式契约 |
+| 外部互操作/真实环境 | Interpreter/Modules 23/156、VM/Extern 2/15、Compiler/Extern 1/10、Compiler/Modules 5/10、VM/Modules 2/9，共 33/200 | Python/JS/native/托管 DLL 互操作、真实模块加载/重载/统一架构/网络回环；部分依赖外部进程与运行时，属环境档或集成机制；导入语法公共行为已由 SYN-MOD 契约承接 |
+| 后端机制与独立预期保留 | 其余 Classes/Functions/Types/Expressions/Collections/Error/Exception/Integration/Reflection/Statements/Generics/Testing/TypeSystem/Linq 及三个项目根目录文件 124/822 | 批次 2–17 逐方法核对后保留：`*RetainedTests` 承载 IL/VM 专有机制，整天保留文件承载模式差异、错误类型保真与跨模式缺陷回归（对应 `changes/Todo.md` 已登记差异），避免把非一致行为固化成统一契约 |
+
+- 分类核验口径：`dedup-map.json` 审计（332 条 / 4,042 方法）保证所有已删除文件均有完整 Conformance/Parser 承接且无残留条目；场景目录未覆盖场景为 0；上表各组均无「纯公共行为重复」文件。
+- 结论：后端测试目录中不再存在应由 Conformance 统一承接的重复公共行为；剩余文件全部属于性能、并发、异步、调试、字节码、外部环境或模式差异回归类别。

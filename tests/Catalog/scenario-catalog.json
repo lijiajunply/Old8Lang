@@ -4,19 +4,19 @@
     "syntaxCatalog": "syntax-catalog.json",
     "apiCatalog": "api-catalog.json",
     "inventory": "TestResults/conformance-inventory.json",
-    "inventoryRunId": "20261212T100355Z-0b53afea",
-    "catalogVersion": "d594250d0eced224"
+    "inventoryRunId": "20261212T101354Z-8b910877",
+    "catalogVersion": "d137c319ca8eaed7"
   },
   "summary": {
     "entries": 848,
     "declarationEntries": 105,
-    "executableCases": 610,
+    "executableCases": 615,
     "applicableScenarios": 3060,
     "coveredScenarios": 2656,
     "declaredScenarios": 404,
     "excludedDimensions": 402,
     "uncoveredScenarios": 0,
-    "extraScenarios": 252,
+    "extraScenarios": 256,
     "mappingRate": 0.868
   },
   "caseIndex": {
@@ -2854,6 +2854,24 @@
         "API-INS-098:normal",
         "API-INS-099:normal",
         "API-INS-100:normal"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "API-INS-S002-B1": {
+      "caseId": "API-INS-S002-B1",
+      "suite": "Old8Lang.Tests.Conformance.Api.ApiStringInstanceConformanceTests",
+      "entryIds": [
+        "API-INS-103"
+      ],
+      "scenarioIds": [
+        "API-INS-103:boundary"
       ],
       "modes": [
         "Interpreter",
@@ -12180,6 +12198,78 @@
       "policy": "FullRegression",
       "environmentDependencies": []
     },
+    "SYN-LEX-001-N2": {
+      "caseId": "SYN-LEX-001-N2",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.LexicalConformanceTests",
+      "entryIds": [
+        "SYN-LEX-001"
+      ],
+      "scenarioIds": [
+        "SYN-LEX-001:metadata_directives_matrix"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-LEX-001-N3": {
+      "caseId": "SYN-LEX-001-N3",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.LexicalConformanceTests",
+      "entryIds": [
+        "SYN-LEX-001"
+      ],
+      "scenarioIds": [
+        "SYN-LEX-001:config_directives_common"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-LEX-001-N4": {
+      "caseId": "SYN-LEX-001-N4",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.LexicalConformanceTests",
+      "entryIds": [
+        "SYN-LEX-001"
+      ],
+      "scenarioIds": [
+        "SYN-LEX-001:config_directives_edge"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-LEX-001-N5": {
+      "caseId": "SYN-LEX-001-N5",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.LexicalConformanceTests",
+      "entryIds": [
+        "SYN-LEX-001"
+      ],
+      "scenarioIds": [
+        "SYN-LEX-001:config_directives_invalid"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
     "SYN-LEX-001-P1": {
       "caseId": "SYN-LEX-001-P1",
       "suite": "Old8Lang.Tests.Conformance.Syntax.LexicalConformanceTests",
@@ -15781,7 +15871,44 @@
           "caseIds": []
         }
       ],
-      "extraScenarios": [],
+      "extraScenarios": [
+        {
+          "id": "SYN-LEX-001:config_directives_common",
+          "dimension": "config_directives_common",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-LEX-001-N3"
+          ]
+        },
+        {
+          "id": "SYN-LEX-001:config_directives_edge",
+          "dimension": "config_directives_edge",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-LEX-001-N4"
+          ]
+        },
+        {
+          "id": "SYN-LEX-001:config_directives_invalid",
+          "dimension": "config_directives_invalid",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-LEX-001-N5"
+          ]
+        },
+        {
+          "id": "SYN-LEX-001:metadata_directives_matrix",
+          "dimension": "metadata_directives_matrix",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-LEX-001-N2"
+          ]
+        }
+      ],
       "cases": [
         {
           "caseId": "SYN-LEX-001-C1",
@@ -15800,6 +15927,58 @@
           "caseId": "SYN-LEX-001-N1",
           "scenarioIds": [
             "SYN-LEX-001:normal"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-LEX-001-N2",
+          "scenarioIds": [
+            "SYN-LEX-001:metadata_directives_matrix"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-LEX-001-N3",
+          "scenarioIds": [
+            "SYN-LEX-001:config_directives_common"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-LEX-001-N4",
+          "scenarioIds": [
+            "SYN-LEX-001:config_directives_edge"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-LEX-001-N5",
+          "scenarioIds": [
+            "SYN-LEX-001:config_directives_invalid"
           ],
           "modes": [
             "Interpreter",
@@ -49154,6 +49333,7 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
+            "API-INS-S002-B1",
             "API-INS-S003-N1"
           ]
         },
@@ -49188,6 +49368,19 @@
         }
       ],
       "cases": [
+        {
+          "caseId": "API-INS-S002-B1",
+          "scenarioIds": [
+            "API-INS-103:boundary"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
         {
           "caseId": "API-INS-S002-N1",
           "scenarioIds": [
