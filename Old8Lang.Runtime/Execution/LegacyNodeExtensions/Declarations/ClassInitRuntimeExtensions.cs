@@ -573,11 +573,16 @@ public static partial class ClassInitRuntimeExtensions
             parameterTypes.ToArray());
 
         // 把形参名写入 CLR 元数据，使类方法调用的命名实参能按参数名重排。
+        // 带默认值的形参同时标记 Optional，使运行期反射（如 CreateInstance）能区分
+        // 必需参数与可省略参数。
         if (funcValue.Ids is not null)
         {
             for (var i = 0; i < funcValue.Ids.Count; i++)
             {
-                methodBuilder.DefineParameter(i + 1, ParameterAttributes.None, funcValue.Ids[i].IdName);
+                var parameterAttributes = funcValue.Ids[i].DefaultValue is not null
+                    ? ParameterAttributes.Optional
+                    : ParameterAttributes.None;
+                methodBuilder.DefineParameter(i + 1, parameterAttributes, funcValue.Ids[i].IdName);
             }
         }
 

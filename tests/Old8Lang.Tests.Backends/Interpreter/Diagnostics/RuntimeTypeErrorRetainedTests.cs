@@ -21,7 +21,7 @@ public class RuntimeTypeErrorRetainedTests
 
 
     [Fact]
-    public void RuntimeError_TupleIndexOutOfBounds_ThrowsInvalidOperationError()
+    public void RuntimeError_TupleIndexOutOfBounds_ThrowsIndexError()
     {
         var code = @"
 t <- (1, 2)
@@ -30,7 +30,7 @@ v <- t[3]
         var interpreter = new LangInterpreter();
         var ast = interpreter.Build(code);
 
-        Assert.Throws<InvalidOperationError>(() => ast.Run(interpreter.Manager));
+        Assert.Throws<IndexError>(() => ast.Run(interpreter.Manager));
     }
 
 

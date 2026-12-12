@@ -236,9 +236,9 @@ public class ApiTupleInstanceConformanceTests
                 """,
             CommonExpectation = ModeExpectation.ExpectError(
                 stage: ExecutionStage.Execute,
-                errorCode: "INVALID_OPERATION_ERROR",
-                exceptionTypeName: "InvalidOperationError",
-                messageContains: ["元组索引越界"])
+                errorCode: "INDEX_ERROR",
+                exceptionTypeName: "IndexError",
+                messageContains: ["索引越界"])
         },
         new ConformanceCase
         {

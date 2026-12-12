@@ -2247,14 +2247,30 @@ public partial class CompilerVisitor
             // ValueTuple 索引访问
             node.ListId.Accept(this);
 
-            if (node.Key is ILiteralSyntax { Kind: LiteralKind.Int, LiteralValue: int and >= 0 } intLiteral)
+            if (node.Key is ILiteralSyntax { Kind: LiteralKind.Int, LiteralValue: int intLiteral })
             {
-                // 非负常量索引，优化为字段访问
-                Old8Lang.AST.Expression.OperationHelpers.DotOperatorILHelper.GenerateValueTupleItemAccess(ilGenerator, listType, (int)intLiteral.LiteralValue!);
+                // 常量索引：编译期能确认下标范围。范围内优化为字段访问；
+                // 越界时改为运行期发越界检查，抛可被 try/catch 捕获的 INDEX_ERROR，
+                // 而不是在编译期抛宿主 InvalidOperationException。
+                var tupleLength = Old8Lang.Compiler.CodeGeneration.IlIndexHelper.GetValueTupleLength(listType);
+                var normalized = intLiteral < 0 ? intLiteral + tupleLength : intLiteral;
+                if (normalized >= 0 && normalized < tupleLength)
+                {
+                    Old8Lang.AST.Expression.OperationHelpers.DotOperatorILHelper.GenerateValueTupleItemAccess(
+                        ilGenerator, listType, normalized);
+                }
+                else
+                {
+                    ilGenerator.Emit(OpCodes.Box, listType);
+                    ilGenerator.Emit(OpCodes.Ldc_I4, intLiteral);
+                    ilGenerator.Emit(OpCodes.Call,
+                        typeof(Old8Lang.Compiler.CodeGeneration.IlIndexHelper).GetMethod(
+                            nameof(Old8Lang.Compiler.CodeGeneration.IlIndexHelper.GetTupleItem))!);
+                }
             }
             else
             {
-                // 变量索引或负常量索引，装箱为 ITuple 并经 IlIndexHelper 归一化下标
+                // 变量索引，装箱为 ITuple 并经 IlIndexHelper 归一化下标
                 ilGenerator.Emit(OpCodes.Box, listType);
                 node.EmitIntIndex(ilGenerator, local);
                 ilGenerator.Emit(OpCodes.Call, typeof(IlIndexHelper).GetMethod(nameof(IlIndexHelper.GetTupleItem))!);
@@ -2592,8 +2608,23 @@ public partial class CompilerVisitor
             // 只加载基础表达式的结果，不加载索引值
             node.BaseExpression.Accept(this);
 
-            // 使用递归方法加载字段（支持超过 7 个元素）
-            node.LoadValueTupleField(ilGenerator, baseType, index);
+            var tupleLength = Old8Lang.Compiler.CodeGeneration.IlIndexHelper.GetValueTupleLength(baseType);
+            var normalized = index < 0 ? index + tupleLength : index;
+            if (normalized >= 0 && normalized < tupleLength)
+            {
+                // 使用递归方法加载字段（支持超过 7 个元素）
+                node.LoadValueTupleField(ilGenerator, baseType, normalized);
+            }
+            else
+            {
+                // 常量下标越界：改为运行期抛可捕获的 INDEX_ERROR
+                ilGenerator.Emit(OpCodes.Box, baseType);
+                ilGenerator.Emit(OpCodes.Ldc_I4, index);
+                ilGenerator.Emit(OpCodes.Call,
+                    typeof(Old8Lang.Compiler.CodeGeneration.IlIndexHelper).GetMethod(
+                        nameof(Old8Lang.Compiler.CodeGeneration.IlIndexHelper.GetTupleItem))!);
+            }
+
             return null;
         }
 

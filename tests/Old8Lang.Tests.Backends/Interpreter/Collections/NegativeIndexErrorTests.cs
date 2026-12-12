@@ -24,7 +24,9 @@ public class NegativeIndexErrorTests
         Assert.Contains("索引 -5", Assert.Throws<IndexError>(() => array.Get(index)).Message);
         Assert.Contains("索引 -5", Assert.Throws<IndexError>(() => array.Set(index, values[0])).Message);
         Assert.Contains("索引 -5", Assert.Throws<IndexError>(() => text.Get(index)).Message);
-        Assert.Contains("越界: -5", Assert.Throws<InvalidOperationError>(() => tuple.Get(-5)).Message);
+        // 元组读取与列表 / 数组 / 字符串一致：抛 INDEX_ERROR 并保留原始下标；
+        // 元组不可赋值，Set 仍按不支持的操作报 INVALID_OPERATION_ERROR。
+        Assert.Contains("索引 -5", Assert.Throws<IndexError>(() => tuple.Get(-5)).Message);
         Assert.Contains("越界: -5", Assert.Throws<InvalidOperationError>(() => tuple.Set(-5, values[0])).Message);
 
         Assert.Equal(3, Assert.IsType<IntLangValue>(list.Get(new IntLangValue(-1))).Value);

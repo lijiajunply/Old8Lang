@@ -353,7 +353,12 @@ public static class GenericClassSpecializer
 
             for (var i = 0; i < parameterNames.Length; i++)
             {
-                methodBuilder.DefineParameter(i + 1, ParameterAttributes.None, parameterNames[i]);
+                // 带默认值的形参标记 Optional，使运行期反射能识别必需参数。
+                var parameterAttributes = funcValue.Ids is not null && i < funcValue.Ids.Count &&
+                                          funcValue.Ids[i].DefaultValue is not null
+                    ? ParameterAttributes.Optional
+                    : ParameterAttributes.None;
+                methodBuilder.DefineParameter(i + 1, parameterAttributes, parameterNames[i]);
             }
 
             local.RegisterBuildingClassMethod(typeBuilder, new PendingClassMethod(
@@ -426,7 +431,12 @@ public static class GenericClassSpecializer
 
             for (var i = 0; i < parameterNames.Length; i++)
             {
-                methodBuilder.DefineParameter(i + 1, ParameterAttributes.None, parameterNames[i]);
+                // 带默认值的形参标记 Optional，使运行期反射能识别必需参数。
+                var parameterAttributes = funcValue.Ids is not null && i < funcValue.Ids.Count &&
+                                          funcValue.Ids[i].DefaultValue is not null
+                    ? ParameterAttributes.Optional
+                    : ParameterAttributes.None;
+                methodBuilder.DefineParameter(i + 1, parameterAttributes, parameterNames[i]);
             }
 
             local.RegisterBuildingClassMethod(typeBuilder, new PendingClassMethod(

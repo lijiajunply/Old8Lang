@@ -733,14 +733,37 @@ public static class ReflectionHelper
         {
             var instance = Activator.CreateInstance(nativeType);
             var nativeArguments = ToNativeArguments(args);
-            if (nativeArguments.Length > 0)
+            var initMethods = nativeType
+                .GetMethods(BindingFlags.Public | BindingFlags.Instance)
+                .Where(method => method.Name == "init")
+                .ToList();
+
+            if (initMethods.Count > 0)
             {
-                var init = nativeType
-                    .GetMethods(BindingFlags.Public | BindingFlags.Instance)
-                    .Where(method => method.Name == "init" &&
-                                     method.GetParameters().Length == nativeArguments.Length)
-                    .FirstOrDefault();
-                init?.Invoke(instance, nativeArguments);
+                // 参数个数完全匹配的重载：直接调用（与解释器 / 虚拟机的分派一致）。
+                var matched = initMethods.FirstOrDefault(method =>
+                    method.GetParameters().Length == nativeArguments.Length);
+                if (matched is not null)
+                {
+                    matched.Invoke(instance, nativeArguments);
+                    return instance;
+                }
+
+                // 没有精确匹配时校验必需参数：解释器 / 虚拟机在 init 缺少必需实参时
+                // 报 ARGUMENT_ERROR，IL 不能静默跳过 init 直接返回实例。
+                var candidate = initMethods
+                    .OrderBy(method => method.GetParameters().Count(parameter => !parameter.IsOptional))
+                    .First();
+                var parameters = candidate.GetParameters();
+                var requiredCount = parameters.Count(parameter => !parameter.IsOptional);
+                if (nativeArguments.Length < requiredCount)
+                {
+                    var missing = parameters[nativeArguments.Length];
+                    throw new ArgumentError(new SourcePosition(),
+                        $"函数 'init' 的参数 '{missing.Name}' 缺少实参且没有默认值");
+                }
+
+                // 仅缺少带默认值的形参时维持旧行为：不调用 init（默认值补全由调用点负责）。
             }
 
             return instance;

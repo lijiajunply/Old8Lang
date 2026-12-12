@@ -218,9 +218,12 @@ public partial class TupleLangValue : LangValueType, ILangList
     public LangValueType Get(int index)
     {
         var originalIndex = index;
+
+        // 与列表 / 数组 / 字符串一致：越界统一抛 INDEX_ERROR，
+        // 保证解释器、IL 与虚拟机三种模式的错误码与消息一致。
         if (IsEmpty)
         {
-            throw new InvalidOperationError(this, $"元组索引越界: {index}，空元组不支持任何索引访问");
+            throw new IndexError(this, originalIndex, 0);
         }
 
         // 与列表 / 数组 / 字符串一致：负索引表示从末尾开始（-1 是最后一个元素）
@@ -231,7 +234,7 @@ public partial class TupleLangValue : LangValueType, ILangList
 
         if (index < 0 || index >= ItemValues.Count)
         {
-            throw new InvalidOperationError(this, $"元组索引越界: {originalIndex}，当前元组只支持索引 0 到 {ItemValues.Count - 1}");
+            throw new IndexError(this, originalIndex, ItemValues.Count);
         }
 
         return ItemValues[index];

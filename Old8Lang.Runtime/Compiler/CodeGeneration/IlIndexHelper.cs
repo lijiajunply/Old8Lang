@@ -101,6 +101,25 @@ public static class IlIndexHelper
     }
 
     /// <summary>
+    /// 计算编译期已知的 <see cref="System.ValueTuple"/> 类型元素个数（含 Rest 链）。
+    /// </summary>
+    public static int GetValueTupleLength(Type tupleType)
+    {
+        if (tupleType.FullName?.StartsWith("System.ValueTuple") != true)
+        {
+            return 0;
+        }
+
+        var fields = tupleType.GetFields();
+        if (fields.Length == 8 && fields[7].Name == "Rest")
+        {
+            return 7 + GetValueTupleLength(fields[7].FieldType);
+        }
+
+        return fields.Length;
+    }
+
+    /// <summary>
     /// 静态类型为 <c>object</c> 时的索引访问：按数组 → 列表 → 元组 → 字符串的顺序尝试。
     /// </summary>
     public static object? GetObjectItem(object? collection, int index)
