@@ -6,6 +6,8 @@ namespace Old8Lang.Compiler.Helpers;
 /// 携带原始语言值的抛出载体。
 /// </summary>
 /// <remarks>
+/// 语言层 <c>throw expr</c> 的通用载体，解释器与 IL 后端共用：
+/// 解释器直接抛出本异常、由 catch 绑定回 <see cref="Value"/>；
 /// IL 模式下 <c>throw expr</c> 原先只有「ToString 后 <c>new Exception(string)</c>」这一条路，
 /// 被抛出的值（字符串、字典、类实例……）在抛出点就丢掉了，catch 只能拿到
 /// <see cref="ExceptionWrapper"/>。这里把原始语言值挂在异常上，

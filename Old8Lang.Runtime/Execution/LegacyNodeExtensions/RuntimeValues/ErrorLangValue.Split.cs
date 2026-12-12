@@ -28,7 +28,8 @@ public partial class ErrorLangValue
                 case "StackTrace":
                     return new StringLangValue(string.Join("\n", StackTrace));
                 case "Message":
-                    return new StringLangValue(value.Message);
+                    // 只暴露裸消息文本：不带 [错误码] 前缀，也不带位置/调用栈等格式化信息与 ANSI 颜色。
+                    return new StringLangValue(FriendlyMessage);
                 case "ErrorCode":
                     return new StringLangValue(value.ErrorCode);
                 case "Type":

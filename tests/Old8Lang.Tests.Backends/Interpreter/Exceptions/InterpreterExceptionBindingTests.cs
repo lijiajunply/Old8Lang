@@ -1,54 +1,52 @@
 using Old8Lang.AST.Expression;
-using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Interpreter;
 
 namespace Old8Lang.Tests.Interpreter.Exceptions;
 
 /// <summary>
-/// 解释器特有的异常绑定语义：throw null、裸 catch 的隐式 exception 绑定、
-/// typeof 错误类型名与分支作用域变量存在性；这些行为与 IL/VM 不一致，不能进跨模式契约。
+/// 解释器的 catch 绑定语义：「保留被抛出的值」。
+/// <c>throw expr</c> 让 catch 拿到 <c>expr</c> 本身（null/字符串/列表/字典保持原类型与可索引性）；
+/// 运行时语言错误绑定错误值，暴露裸消息 <c>.Message</c>、<c>.ErrorCode</c> 与具体 <c>typeof</c>；
+/// 裸 <c>catch</c> 把同一个值绑定到隐式名 <c>exception</c>。
 /// </summary>
 public class InterpreterExceptionBindingTests
 {
-    [Fact]
-    public void Throw_WithNullException_ThrowsNullValue()
+    private static LangValueType RunAndGet(string code, string variableName)
     {
-        // Arrange
-        var code = @"
-            try {
-                throw null
-            } catch {
-                result <- ""Exception is null: "" + (exception == null).ToStr()
-            }
-        ";
         var interpreter = new LangInterpreter();
-
-        // Act
         var ast = interpreter.Build(code);
         ast.Run(interpreter.Manager);
 
-        // Assert
-        var result = interpreter.Manager.GetValue(new LangId("result"));
+        var result = interpreter.Manager.GetValue(new LangId(variableName));
         Assert.NotNull(result);
+        return result;
+    }
 
-        // 字符串拼接应该产生 StringLangValue
-        if (result is ErrorLangValue errorValue)
-        {
-            Assert.Equal("Exception is null: false", errorValue.FriendlyMessage);
-        }
-        else
-        {
-            var stringResult = result as StringLangValue;
-            Assert.NotNull(stringResult);
-            Assert.Equal("Exception is null: false", stringResult.Value);
-        }
+    private static string RunAndGetString(string code, string variableName)
+    {
+        var result = RunAndGet(code, variableName);
+        var stringResult = Assert.IsType<StringLangValue>(result);
+        return stringResult.Value;
+    }
+
+    [Fact]
+    public void Throw_Null_BindsNullValue()
+    {
+        var code = @"
+            try {
+                throw null
+            } catch (e) {
+                result <- ""Exception is null: "" + (e == null).ToStr()
+            }
+        ";
+
+        Assert.Equal("Exception is null: true", RunAndGetString(code, "result"));
     }
 
     [Fact]
     public void CatchWithoutParameter_BindsLegacyExceptionName()
     {
-        // Arrange
         var code = @"
             try {
                 throw ""legacy""
@@ -56,23 +54,126 @@ public class InterpreterExceptionBindingTests
                 result <- ""caught: "" + exception.ToStr()
             }
         ";
-        var interpreter = new LangInterpreter();
 
-        // Act
-        var ast = interpreter.Build(code);
-        ast.Run(interpreter.Manager);
+        Assert.Equal("caught: legacy", RunAndGetString(code, "result"));
+    }
 
-        // Assert
-        var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result);
-        Assert.IsType<StringLangValue>(result);
-        Assert.Equal("caught: legacy", ((StringLangValue)result).Value);
+    [Fact]
+    public void Throw_List_StaysIndexable()
+    {
+        var code = @"
+            try {
+                throw [1, 2, 3]
+            } catch (e) {
+                result <- e.ToStr() + ""|"" + e[1].ToStr()
+            }
+        ";
+
+        Assert.Equal("[1, 2, 3]|2", RunAndGetString(code, "result"));
+    }
+
+    [Fact]
+    public void Throw_Dictionary_StaysIndexable()
+    {
+        var code = @"
+            try {
+                throw {""a"": 1}
+            } catch (e) {
+                result <- e.ToStr() + ""|"" + e[""a""].ToStr()
+            }
+        ";
+
+        Assert.Equal("{\"a\": 1}|1", RunAndGetString(code, "result"));
+    }
+
+    [Fact]
+    public void Throw_String_StaysString_AndMessageIsAttributeError()
+    {
+        var code = @"
+            try {
+                throw ""boom""
+            } catch (e) {
+                try {
+                    msg <- e.Message
+                    message_error <- ""no error""
+                } catch (inner) {
+                    message_error <- ""ATTRIBUTE_ERROR:"" + inner.ErrorCode
+                }
+                result <- e.ToStr() + ""|"" + message_error + ""|"" + typeof(e)
+            }
+        ";
+
+        Assert.Equal("boom|ATTRIBUTE_ERROR:ATTRIBUTE_ERROR|String", RunAndGetString(code, "result"));
+    }
+
+    [Fact]
+    public void RuntimeError_MessageIsBare_ErrorCodeAndTypeOfAreSpecific()
+    {
+        var code = @"
+            try {
+                x <- 1 / 0
+            } catch (e) {
+                result <- e.Message + ""|"" + e.ErrorCode + ""|"" + e.ToStr() + ""|"" + typeof(e)
+            }
+        ";
+
+        Assert.Equal("除零错误|ZERO_DIVISION_ERROR|除零错误|ZeroDivisionError",
+            RunAndGetString(code, "result"));
+    }
+
+    [Fact]
+    public void UnnamedCatch_BindsRuntimeErrorValue()
+    {
+        var code = @"
+            try {
+                x <- 1 / 0
+            } catch {
+                result <- exception.Message + ""|"" + typeof(exception)
+            }
+        ";
+
+        Assert.Equal("除零错误|ZeroDivisionError", RunAndGetString(code, "result"));
+    }
+
+    [Fact]
+    public void Rethrow_ThrownValue_KeepsOuterInnerChain()
+    {
+        var code = @"
+            try {
+                try {
+                    throw ""inner""
+                } catch (e) {
+                    throw ""outer:"" + e
+                }
+            } catch (e) {
+                result <- e
+            }
+        ";
+
+        Assert.Equal("outer:inner", RunAndGetString(code, "result"));
+    }
+
+    [Fact]
+    public void Rethrow_RuntimeError_KeepsErrorType()
+    {
+        var code = @"
+            try {
+                try {
+                    x <- 1 / 0
+                } catch (e) {
+                    throw e
+                }
+            } catch (e2) {
+                result <- e2.ErrorCode + ""|"" + typeof(e2)
+            }
+        ";
+
+        Assert.Equal("ZERO_DIVISION_ERROR|ZeroDivisionError", RunAndGetString(code, "result"));
     }
 
     [Fact]
     public void ErrorPropagation_AssignmentError_PropagatesFromAssignment()
     {
-        // Arrange
         var code = @"
             func assign_value(value) -> string {
                 try {
@@ -93,11 +194,9 @@ public class InterpreterExceptionBindingTests
         ";
         var interpreter = new LangInterpreter();
 
-        // Act
         var ast = interpreter.Build(code);
         ast.Run(interpreter.Manager);
 
-        // Assert
         var result1 = interpreter.Manager.GetValue(new LangId("result1"));
         var result2 = interpreter.Manager.GetValue(new LangId("result2"));
 
@@ -113,7 +212,6 @@ public class InterpreterExceptionBindingTests
     [Fact]
     public void NestedException_BubbleUp_OuterCatchesInner()
     {
-        // Arrange
         var code = @"            outer_result <- """"
 
             try {
@@ -136,11 +234,9 @@ public class InterpreterExceptionBindingTests
         ";
         var interpreter = new LangInterpreter();
 
-        // Act
         var ast = interpreter.Build(code);
         ast.Run(interpreter.Manager);
 
-        // Assert
         var result = interpreter.Manager.GetValue(new LangId("final_result"));
         Assert.NotNull(result);
         Assert.IsType<StringLangValue>(result);

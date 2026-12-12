@@ -1,5 +1,6 @@
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
+using Old8Lang.Compiler.Helpers;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
 using Old8Lang.AST.Expression.Value;
@@ -87,7 +88,7 @@ internal static class TryStatementRuntimeExtensions
                 {
                 }
             }
-            catch (Old8Exception ex)
+            catch (Exception ex) when (IsCatchable(ex))
             {
                 // 弹出 try 路径，压入 catch 路径
                 context.PathStack.Pop();
@@ -106,12 +107,12 @@ internal static class TryStatementRuntimeExtensions
                             {
                                 if (exceptionVar is not null && !string.IsNullOrEmpty(exceptionVar.IdName))
                                 {
-                                    manager.Set(exceptionVar, new ErrorLangValue(ex));
+                                    manager.Set(exceptionVar, BindExceptionValue(ex));
                                 }
                                 else
                                 {
                                     var defaultExceptionVar = new LangId("exception");
-                                    manager.Set(defaultExceptionVar, new ErrorLangValue(ex));
+                                    manager.Set(defaultExceptionVar, BindExceptionValue(ex));
                                 }
 
                                 var filterResult = filter.Accept(RuntimeVisitors.CreateInterpreter(manager));
@@ -124,12 +125,12 @@ internal static class TryStatementRuntimeExtensions
                             {
                                 if (exceptionVar is not null && !string.IsNullOrEmpty(exceptionVar.IdName))
                                 {
-                                    manager.Set(exceptionVar, new ErrorLangValue(ex));
+                                    manager.Set(exceptionVar, BindExceptionValue(ex));
                                 }
                                 else
                                 {
                                     var defaultExceptionVar = new LangId("exception");
-                                    manager.Set(defaultExceptionVar, new ErrorLangValue(ex));
+                                    manager.Set(defaultExceptionVar, BindExceptionValue(ex));
                                 }
                             }
 
@@ -232,7 +233,7 @@ internal static class TryStatementRuntimeExtensions
             {
                 node.TryBlock.Accept(RuntimeVisitors.CreateInterpreter(manager));
             }
-            catch (Old8Exception ex)
+            catch (Exception ex) when (IsCatchable(ex))
             {
                 // 遍历所有catch块，查找匹配的异常类型
                 foreach (var (exceptionType, exceptionVar, filter, catchBlock) in node.CatchBlocks)
@@ -249,12 +250,12 @@ internal static class TryStatementRuntimeExtensions
 
                         if (exceptionVar is not null && !string.IsNullOrEmpty(exceptionVar.IdName))
                         {
-                            manager.Set(exceptionVar, new ErrorLangValue(ex));
+                            manager.Set(exceptionVar, BindExceptionValue(ex));
                         }
                         else
                         {
                             var defaultExceptionVar = new LangId("exception");
-                            manager.Set(defaultExceptionVar, new ErrorLangValue(ex));
+                            manager.Set(defaultExceptionVar, BindExceptionValue(ex));
                         }
 
                         var filterResult = filter.Accept(RuntimeVisitors.CreateInterpreter(manager));
@@ -269,12 +270,12 @@ internal static class TryStatementRuntimeExtensions
                         // 没有过滤器，直接赋值变量
                         if (exceptionVar is not null && !string.IsNullOrEmpty(exceptionVar.IdName))
                         {
-                            manager.Set(exceptionVar, new ErrorLangValue(ex));
+                            manager.Set(exceptionVar, BindExceptionValue(ex));
                         }
                         else
                         {
                             var defaultExceptionVar = new LangId("exception");
-                            manager.Set(defaultExceptionVar, new ErrorLangValue(ex));
+                            manager.Set(defaultExceptionVar, BindExceptionValue(ex));
                         }
                     }
 
@@ -327,16 +328,50 @@ internal static class TryStatementRuntimeExtensions
     }
 
     /// <summary>
+    /// 该异常是否应进入语言层 catch：语言运行时错误与 <c>throw</c> 携带的原始值。
+    /// </summary>
+    internal static bool IsCatchable(Exception exception) =>
+        exception is Old8Exception or LangThrownException;
+
+    /// <summary>
+    /// 计算 catch 变量应绑定的值。
+    /// </summary>
+    /// <remarks>
+    /// <c>throw expr</c> 一律把 <c>expr</c> 原样交给 catch（null 仍是 null，字符串/列表/字典保持原类型）；
+    /// 运行时产生的语言错误绑定成错误值，供 <c>.Message</c>/<c>.ErrorCode</c>/<c>typeof</c> 访问。
+    /// </remarks>
+    internal static LangValueType BindExceptionValue(Exception exception)
+    {
+        if (exception is LangThrownException thrown)
+        {
+            return thrown.Value;
+        }
+
+        return new ErrorLangValue((Old8Exception)exception);
+    }
+
+    /// <summary>
     /// 判断异常类型名是否匹配捕获声明。
     /// </summary>
-    internal static bool IsMatch(Old8Exception exception, string exceptionType)
+    internal static bool IsMatch(Exception exception, string exceptionType)
     {
         if (string.IsNullOrEmpty(exceptionType) || exceptionType == "Exception" || exceptionType == "Old8Exception")
         {
             return true;
         }
 
-        var currentType = exception.GetType();
+        // 语言层 throw 的值按自身类型名参与匹配（如 throw 一个类实例后 catch (类名 e)）。
+        if (exception is LangThrownException thrown)
+        {
+            return thrown.Value.TypeToString() == exceptionType;
+        }
+
+        if (exception is not Old8Exception old8Exception)
+        {
+            return false;
+        }
+
+        var currentType = old8Exception.GetType();
         while (currentType is not null)
         {
             // 精确匹配类型名称

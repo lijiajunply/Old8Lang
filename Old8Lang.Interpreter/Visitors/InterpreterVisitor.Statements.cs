@@ -12,6 +12,7 @@ using Old8Lang.ModuleSystem.Core;
 using Old8Lang.TypeSystem;
 using System.Reflection;
 using Old8Lang.LangParser;
+using Old8Lang.Compiler.Helpers;
 
 namespace Old8Lang.AST.Visitor;
 
@@ -1104,17 +1105,16 @@ public partial class InterpreterVisitor
     {
 
         var value = node.Expression.Accept(this);
-        
-        // 如果值已经是ErrorLangValue，直接抛出其包含的原始异常
+
+        // 如果值已经是ErrorLangValue，直接抛出其包含的原始异常：
+        // 这样外层 catch 仍能按具体错误类型匹配，未捕获时也保留错误码与位置信息。
         if (value is ErrorLangValue errorValue)
         {
             throw errorValue.Exception;
         }
-        
-        // 否则，创建一个新的CustomError
-        throw new CustomError(
-            node,
-            value.ToDisplayString());
+
+        // 其余值原样随异常传播，catch 绑定回同一个值（null/字符串/列表/字典均保真）。
+        throw new LangThrownException(value);
 
     
     }
