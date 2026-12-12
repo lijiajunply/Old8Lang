@@ -1,6 +1,15 @@
 # 验证计划与实测记录
 
-## 当前结论
+## 最终结论（2026-12-12 收尾）
+
+- 去重批次 1–19 全部完成：332 个旧文件 / 4,042 个方法均有 Conformance/Parser 承接，`tests/Catalog/dedup-map.json` 经 `audit_migration.py` 核验 `ok:true`，stale/unknown/method mismatch/hash mismatch 全 0。
+- 断言差异：`assertion-changes.json` 共登记 355 条方法级语句差异（7 类原因），其中 332 条为 Parser 弱断言补强的已批准令牌变化；未登记差异 0、未批准令牌丢失 0、陈旧白名单 0。
+- 本机四档（去重后）：默认档 4,611 项（4,609 通过 + 2 声明跳过，runId `20261212T102023Z-371b2c38`；修复后 `20261212T103348Z-76b3d14b`）、严格档同计数（`20261212T102342Z-67b4e06c`）、环境档 10/10（`20261212T102559Z-ec528df4`）、性能档 214/214（`20261212T102637Z-d6a24b68`），退出码均为 0；证据目录 `tests/artifacts/<runId>/summary.json` 已复核。
+- 契约报告门禁：`conformance gate passed: 999 tests, 111 declared unrun entries, scenarios mapped 2656/3060, executed 2911`，`--self-test` 反例全部检出。
+- 远端：最终 push 门禁 `48963984848` success；三平台完整档 `48963988258` 的 Linux/macOS/Windows 三作业全部 success，各 4,611 行，Windows 仅命中已登记 `DEF-WIN-EXTERN-LONG-IL`、无未登记失败；文档提交 `0bfec77d` 的 push 门禁 `48964468775` success。
+- 未做（不阻断本 change 验收）：服务重启、网络抖动、低配机器性能阈值的长稳与环境矩阵，按需扩展。
+
+## 迁移阶段结论（2026-12-12 早段，历史记录；计数与差异条数已被上方最终结论取代）
 
 2026-12-12：测试体系重构已实施。七个 xUnit 项目 + 非测试 `Old8Lang.Tests.Shared` + 测量型
 `Old8Lang.Benchmarks` 已就位；`tests/TestFiles` 统一布局、`resource-index.json` 与布局校验生效；
@@ -42,7 +51,7 @@ worktree 重建并完成双跑：8,400 项中 8,397 通过、3 跳过，全部�
 | 内存用例（性能档） | `dotnet test tests/Old8Lang.Tests.Parser/… --settings tests/RunSettings/performance.runsettings --filter "FullyQualifiedName~MemoryLeakTest"` | 4/4 通过（48 ms） |
 | 性能整档 | `run_tests.py --profile performance --configuration Release --gate pr` | 退出码 0；runId `20261212T050207Z-0517aef8`；214/214 通过；`reconcile_results.py` 返回 `ok: true`（Libraries/Integration 以声明空集登记） |
 | 环境档（容器三服务） | `run_tests.py --profile environment --environment mqtt,mysql,postgres --gate strict --project Conformance` | 退出码 0；runId `20261212T050900Z-1cbd924e`；10/10 通过（MQTT 连接/断开、MySQL/Postgres 真实查询、清理断言） |
-| 迁移等价审计 | `python3 tests/Tools/audit_migration.py` | 742 条：659 个目标文件与 HEAD 旧源字节相同，83 个差异（含本 change 与跨平台适配）；0 缺失来源/目标/方法，0 指纹不符；1 个方法迁至 `NativeAnyCallMethodTests.cs`；逐方法断言令牌 0 丢失、0 新增；19 条语句级差异全部登记于 `assertion-changes.json`，0 未审阅、0 陈旧白名单 |
+| 迁移等价审计 | `python3 tests/Tools/audit_migration.py` | 742 条：659 个目标文件与 HEAD 旧源字节相同，83 个差异（含本 change 与跨平台适配）；0 缺失来源/目标/方法，0 指纹不符；1 个方法迁至 `NativeAnyCallMethodTests.cs`；逐方法断言令牌 0 丢失、0 新增；当时 19 条语句级差异全部登记（后续 Parser 弱断言补强增至 355 条，最终口径见「最终结论」），0 未审阅、0 陈旧白名单 |
 | P2 清理门禁 | `dotnet test tests/Old8Lang.Tests.Conformance/… --filter "FullyQualifiedName~ConformanceFrameworkSelfTests"` | 17/17 通过；新增“已知缺陷 + 清理失败”反例，分类为 `Failed` 而非 `KnownFailure`，无法被基线掩盖 |
 | VM 字节码往返 | `dotnet test tests/Old8Lang.Tests.Backends/… --filter "FullyQualifiedName~BytecodePersistenceTests|FullyQualifiedName~VMBytecodeSerializationTests"` | 38/38 通过；编译→写盘→读回→执行结果一致，含历史基线 `.o8c` 与 IsNull 指令恢复 |
 | 子进程原始输出 | `dotnet test tests/Old8Lang.Tests.Integration/… --filter "FullyQualifiedName~PrintWithoutTrailingNewline"` | 1/1 通过；`Print("tail")` 的 stdout 精确为 `tail`，无补换行或截断 |

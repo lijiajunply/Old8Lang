@@ -14,8 +14,9 @@
 Conformance 契约、布局/资源索引、CI 迁移、AGENTS/Docs/技能同步、Benchmarks 去测试化均已完成；
 去重批次 1–19 全部完成（332 个旧文件 / 4,042 个方法，审计 stale/unknown/mismatch/assertion loss 全 0），
 默认档、严格档、容器环境档与性能整档本机通过。迁移采用保持断言的整文件搬迁：742 个旧文件 / 7,686 个旧方法
-全部有目标并退出旧项目；旧 HEAD 测试项目双跑 8,400 项全绿，TRX 逐用例对账无丢失；逐方法断言令牌
-0 丢失，19 条语句差异登记并核实为适配或防抖（`tests/Catalog/assertion-changes.json`）。
+全部有目标并退出旧项目；旧 HEAD 测试项目双跑 8,400 项全绿，TRX 逐用例对账无丢失；断言语句差异
+355 条全部登记（332 条为 Parser 弱断言补强的已批准令牌变化），未登记差异 0、未批准令牌丢失 0
+（`tests/Catalog/assertion-changes.json`）。
 远端最终 push 门禁 `48963984848` success；三平台完整档 `48963988258` 全部 success，三平台默认档各
 4,611 行（4,609 通过 + 2 声明跳过），Windows 仅命中已登记精确缺陷 `DEF-WIN-EXTERN-LONG-IL`，无未登记失败；
 证据与分平台计数见 [test.md](test.md)。
@@ -34,7 +35,7 @@ Conformance 契约、布局/资源索引、CI 迁移、AGENTS/Docs/技能同步�
 ## P0：基线与盘点
 
 - [x] 固定当前版本、工作树、旧执行与耗时基线（run-plan 记录 git 状态；HEAD detached worktree 旧项目 8,400 项 / 8,397 通过 / 3 跳过，测试 56 s，见 test.md）。
-- [x] 按旧方法、数据行及实际断言建立迁移映射（742 文件/7,686 方法逐目标审计；TRX 逐用例对账；断言令牌 0 丢失、19 条语句差异登记）。
+- [x] 按旧方法、数据行及实际断言建立迁移映射（742 文件/7,686 方法逐目标审计；TRX 逐用例对账；断言语句差异 355 条全部登记，未批准令牌丢失 0）。
 - [x] 双向核对语法、API、真实注册、库能力及适用场景（api-catalog 786 项、syntax-catalog 62 项全部映射；104 条文档/注册差异已全部裁决，`discrepancies` 清零，见 test.md）。
 - [x] 实测环境、隔离及已知产品缺陷（环境探针与容器档实测；默认档无失败需进 known-defects；3 项栈溢出跳过与 32 项 Conformance 已知缺陷均有声明）。
 - [x] 据盘点修正目录清单、来源和数量，记录可追溯依据（`file-layout.json`、`migration-map.json`、`baseline-p0.json`、`resource-index.json`）。
