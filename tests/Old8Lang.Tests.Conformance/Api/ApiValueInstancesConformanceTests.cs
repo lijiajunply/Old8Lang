@@ -147,7 +147,6 @@ public class ApiValueInstancesConformanceTests
             CaseId = "API-INS-V004-N1",
             ApiIds = ["API-INS-284"],
             ScenarioKind = ScenarioKind.SideEffect,
-            KnownDefectLink = "changes/Todo.md",
             SourceCode = """
                 PrintLine("intType=" + TypeOf((42).ToInt()).ToStr())
                 """,
@@ -160,25 +159,14 @@ public class ApiValueInstancesConformanceTests
             ApiIds = ["API-INS-287"],
             ScenarioKind = ScenarioKind.Error,
             ScenarioIds = ["API-INS-287:empty_or_null_negative"],
-            KnownDefectLink = "changes/Todo.md",
             SourceCode = """
                 PrintLine((-1).ToChar().ToStr())
                 """,
             CommonExpectation = ModeExpectation.ExpectError(
                 stage: ExecutionStage.Execute,
-                errorCode: "INVALID_OPERATION_ERROR",
-                exceptionTypeName: "InvalidOperationError",
-                messageContains: ["out of valid character range"]),
-            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
-            {
-                // IL 把原生调用的参数异常统一包装为 RUNTIME_ERROR/Old8Exception，消息保留 .NET 原文。
-                [ExecutionMode.Il] = ModeExpectation.ExpectError(
-                    stage: ExecutionStage.Execute,
-                    errorCode: "RUNTIME_ERROR",
-                    exceptionTypeName: "Old8Exception",
-                    messageContains: ["out of valid character range"],
-                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
-            }
+                errorCode: "CAST_ERROR",
+                exceptionTypeName: "CastError",
+                messageContains: ["out of valid character range"])
         },
         new ConformanceCase
         {
@@ -186,7 +174,6 @@ public class ApiValueInstancesConformanceTests
             ApiIds = ["API-INS-292", "API-INS-293"],
             ScenarioKind = ScenarioKind.Error,
             ScenarioIds = ["API-INS-292:empty_or_null_negative", "API-INS-293:empty_or_null_negative"],
-            KnownDefectLink = "changes/Todo.md",
             SourceCode = """
                 PrintLine((-4).Sqrt().ToStr())
                 """,
@@ -194,16 +181,7 @@ public class ApiValueInstancesConformanceTests
                 stage: ExecutionStage.Execute,
                 errorCode: "INVALID_OPERATION_ERROR",
                 exceptionTypeName: "InvalidOperationError",
-                messageContains: ["平方根函数的参数必须是非负数"]),
-            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
-            {
-                [ExecutionMode.Il] = ModeExpectation.ExpectError(
-                    stage: ExecutionStage.Execute,
-                    errorCode: "RUNTIME_ERROR",
-                    exceptionTypeName: "Old8Exception",
-                    messageContains: ["平方根函数的参数必须是非负数"],
-                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
-            }
+                messageContains: ["平方根函数的参数必须是非负数"])
         },
         new ConformanceCase
         {

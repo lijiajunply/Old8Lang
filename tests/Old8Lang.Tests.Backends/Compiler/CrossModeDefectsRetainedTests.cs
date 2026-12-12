@@ -469,4 +469,71 @@ public class CrossModeDefectsRetainedTests
 
         RunAllThreeModes(code);
     }
+
+    private static void AssertErrorCodeInAllThreeModes(string code, string expectedCode)
+    {
+        var interpreterError = Assert.ThrowsAny<Old8Exception>(() =>
+        {
+            var interp = new LangInterpreter();
+            interp.Build(code).Run(interp.Manager);
+        });
+        Assert.Equal(expectedCode, interpreterError.ErrorCode);
+
+        var ilError = Assert.ThrowsAny<Old8Exception>(() =>
+        {
+            var ilInterp = new LangInterpreter();
+            Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "test", ilInterp)();
+        });
+        Assert.Equal(expectedCode, ilError.ErrorCode);
+
+        var vmError = Assert.ThrowsAny<Old8Exception>(() =>
+        {
+            var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
+            new VM(bytecode).Execute();
+        });
+        Assert.Equal(expectedCode, vmError.ErrorCode);
+    }
+
+    [Theory]
+    [InlineData("PrintLine(noSuchGlobalFunction())", "NAME_ERROR")]
+    [InlineData("PrintLine(int(\"abc\"))", "CAST_ERROR")]
+    [InlineData("t <- GetType(\"NoSuchType_ZZZ\")\nPrintLine(t)", "INVALID_OPERATION_ERROR")]
+    [InlineData("x <- null\nx.NoSuchMethod()", "NULL_REFERENCE_ERROR")]
+    [InlineData("x <- null\nPrintLine(x[0])", "NULL_REFERENCE_ERROR")]
+    [InlineData("t <- (1, 2).Slice(1, 1)\nPrintLine(t.First())", "INVALID_OPERATION_ERROR")]
+    [InlineData("t <- (1, 2).Slice(1, 1)\nPrintLine(t.ElementAt(0))", "INDEX_ERROR")]
+    [InlineData("PrintLine(\"####\".FromBase64())", "INVALID_OPERATION_ERROR")]
+    [InlineData("PrintLine(\"abc\".Repeat(-1))", "INVALID_OPERATION_ERROR")]
+    [InlineData("PrintLine((-4).Sqrt())", "INVALID_OPERATION_ERROR")]
+    [InlineData("PrintLine((-1).ToChar())", "CAST_ERROR")]
+    [InlineData("r <- match 99 { case 1 -> \"one\"\n case 2 -> \"two\" }\nPrintLine(r)", "INVALID_OPERATION_ERROR")]
+    public void StructuredErrorContracts_AreConsistentAcrossModes(string code, string expectedCode)
+    {
+        AssertErrorCodeInAllThreeModes(code, expectedCode);
+    }
+
+    [Fact]
+    public void DoubleEquality_IsExactAcrossModes()
+    {
+        // 0.1 + 0.2 与 0.3 的二进制表示不同，严格相等必须为 false；整数与浮点按数值比较。
+        const string code = """
+            a <- 0.1 + 0.2
+            Assert.Equal(false, a == 0.3)
+            Assert.Equal(true, 3 == 3.0)
+            Assert.Equal(true, 3.0 <= 3)
+            """;
+
+        RunAllThreeModes(code);
+    }
+
+    [Fact]
+    public void ToInt_ReportsIntTypeAcrossModes()
+    {
+        const string code = """
+            Assert.Equal(true, TypeOf((42).ToInt()) == "Int")
+            Assert.Equal(true, TypeOf((-7).ToInt()) == "Int")
+            """;
+
+        RunAllThreeModes(code);
+    }
 }

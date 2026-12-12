@@ -556,6 +556,28 @@ public static class Compiler
                     // 已经是Old8Exception，直接重新抛出
                     throw;
                 }
+                catch (FormatException ex)
+                {
+                    // 字符串解析失败等转换错误：与解释器/虚拟机一致报 CAST_ERROR，而不是通用 RUNTIME_ERROR。
+                    throw new CastError(IlExecutionLocationTracker.CurrentPosition ?? new SourcePosition(0, 0), ex.Message);
+                }
+                catch (IndexOutOfRangeException ex)
+                {
+                    throw new IndexError(IlExecutionLocationTracker.CurrentPosition ?? new SourcePosition(0, 0), ex.Message);
+                }
+                catch (ArgumentException ex)
+                {
+                    // 与解释器实例方法边界一致：宿主参数异常包装为 INVALID_OPERATION_ERROR。
+                    throw new InvalidOperationError(IlExecutionLocationTracker.CurrentPosition ?? new SourcePosition(0, 0), ex.Message);
+                }
+                catch (InvalidOperationException ex)
+                {
+                    throw new InvalidOperationError(IlExecutionLocationTracker.CurrentPosition ?? new SourcePosition(0, 0), ex.Message);
+                }
+                catch (NullReferenceException ex)
+                {
+                    throw new NullReferenceError(IlExecutionLocationTracker.CurrentPosition ?? new SourcePosition(0, 0), ex.Message);
+                }
                 catch (Exception ex)
                 {
                     // 将其他.NET异常包装为Old8Exception；位置取最近一次语句标记。

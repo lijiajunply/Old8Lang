@@ -54,6 +54,17 @@ public partial class Instance
                 throw;
             }
 
+            // 与各后端实例方法边界保持一致：宿主异常不能泄漏给语言层。
+            if (ex is IndexOutOfRangeException)
+            {
+                throw new IndexError(Position, ex.Message);
+            }
+
+            if (ex is FormatException)
+            {
+                throw new CastError(Position, ex.Message);
+            }
+
             // 否则包装为 RuntimeError
             throw new InvalidOperationError(Position, $"执行实例方法 '{Id.IdName}' 时发生错误: {ex.Message}");
         }

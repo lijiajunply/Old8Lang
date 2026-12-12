@@ -146,17 +146,7 @@ public class ApiStringInstanceConformanceTests
                 stage: ExecutionStage.Execute,
                 errorCode: "ARGUMENT_ERROR",
                 exceptionTypeName: "ArgumentError",
-                messageContains: ["超出范围"]),
-            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
-            {
-                // IL 把原生调用的越界异常统一包装为 RUNTIME_ERROR/Old8Exception，消息保留 .NET 原文。
-                [ExecutionMode.Il] = ModeExpectation.ExpectError(
-                    stage: ExecutionStage.Execute,
-                    errorCode: "RUNTIME_ERROR",
-                    exceptionTypeName: "Old8Exception",
-                    messageContains: ["startIndex"],
-                    differenceDocAnchor: ErrorAnchor)
-            }
+                messageContains: ["超出范围"])
         },
         new ConformanceCase
         {

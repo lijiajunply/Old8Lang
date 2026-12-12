@@ -22,7 +22,9 @@ public class VMGapRegressionTests
     {
         var interpreter = new LangInterpreter();
         var ast = interpreter.Build(code);
-        var bytecodeFile = new BytecodeCompiler().Compile(ast);
+        // 与 CLI / Conformance 适配器一致：把解释器交给编译器，类定义才会注册进 TypeTemplate，
+        // GetType("Dog") 才能解析到 VM 类（否则只能依赖测试进程里的全局注册表残留）。
+        var bytecodeFile = new BytecodeCompiler { Interpreter = interpreter }.Compile(ast);
 
         var originalOut = Console.Out;
         using var writer = new StringWriter();

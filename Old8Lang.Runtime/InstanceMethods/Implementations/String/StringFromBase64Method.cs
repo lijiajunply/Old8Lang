@@ -4,6 +4,7 @@ using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Compiler.CodeGeneration;
+using Old8Lang.Error;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 
@@ -31,7 +32,7 @@ public class StringFromBase64Method : BaseInstanceMethod
         }
         catch (Exception ex)
         {
-            throw new Exception($"Base64解码失败: {ex.Message}", ex);
+            throw new InvalidOperationError(position, $"Base64解码失败: {ex.Message}");
         }
     }
 
@@ -54,7 +55,7 @@ public class StringFromBase64Method : BaseInstanceMethod
         }
         catch (Exception ex)
         {
-            throw new Exception($"Base64解码失败: {ex.Message}", ex);
+            throw new InvalidOperationError(new SourcePosition(), $"Base64解码失败: {ex.Message}");
         }
     }
 
@@ -74,7 +75,7 @@ public class StringFromBase64Method : BaseInstanceMethod
             }
             catch (Exception ex)
             {
-                throw new Exception($"Base64解码失败: {ex.Message}", ex);
+                throw new InvalidOperationError(new SourcePosition(), $"Base64解码失败: {ex.Message}");
             }
         }
 

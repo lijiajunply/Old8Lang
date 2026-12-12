@@ -936,7 +936,7 @@ public partial class InterpreterVisitor
         }
 
         // 如果没有任何 case 匹配，抛出错误
-        throw new InvalidOperationError(node, $"Match 表达式没有匹配的分支，值为: {matchValue}");
+        throw new InvalidOperationError(node, "Match 表达式没有匹配的分支");
     
     
     }

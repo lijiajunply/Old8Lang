@@ -221,7 +221,6 @@ public class ApiTupleInstanceConformanceTests
             ApiIds = ["API-INS-225"],
             ScenarioKind = ScenarioKind.Error,
             ScenarioIds = ["API-INS-225:empty_or_null_negative"],
-            KnownDefectLink = "changes/Todo.md",
             SourceCode = """
                 e <- (1, 2).Slice(1, 1)
                 PrintLine(e.First().ToStr())
@@ -238,7 +237,6 @@ public class ApiTupleInstanceConformanceTests
             ApiIds = ["API-INS-227"],
             ScenarioKind = ScenarioKind.Error,
             ScenarioIds = ["API-INS-227:empty_or_null_negative"],
-            KnownDefectLink = "changes/Todo.md",
             SourceCode = """
                 e <- (1, 2).Slice(1, 1)
                 PrintLine(e.Last().ToStr())
@@ -303,7 +301,6 @@ public class ApiTupleInstanceConformanceTests
             ApiIds = ["API-INS-238"],
             ScenarioKind = ScenarioKind.Error,
             ScenarioIds = ["API-INS-238:empty_or_null_negative"],
-            KnownDefectLink = "changes/Todo.md",
             SourceCode = """
                 e <- (1, 2).Slice(1, 1)
                 PrintLine(e.Reduce((a, x) -> a + x).ToStr())
@@ -312,18 +309,7 @@ public class ApiTupleInstanceConformanceTests
                 stage: ExecutionStage.Execute,
                 errorCode: "INVALID_OPERATION_ERROR",
                 exceptionTypeName: "InvalidOperationError",
-                messageContains: ["执行实例方法 'Reduce' 时发生错误", "序列不包含任何元素"]),
-            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
-            {
-                // IL 把共享实例方法抛出的语言异常重新包装为 RUNTIME_ERROR/Old8Exception，
-                // 消息保留原始文本但不含解释器的「执行实例方法」前缀。
-                [ExecutionMode.Il] = ModeExpectation.ExpectError(
-                    stage: ExecutionStage.Execute,
-                    errorCode: "RUNTIME_ERROR",
-                    exceptionTypeName: "Old8Exception",
-                    messageContains: ["序列不包含任何元素"],
-                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
-            }
+                messageContains: ["序列不包含任何元素"])
         },
         new ConformanceCase
         {
@@ -331,7 +317,6 @@ public class ApiTupleInstanceConformanceTests
             ApiIds = ["API-INS-249"],
             ScenarioKind = ScenarioKind.Error,
             ScenarioIds = ["API-INS-249:empty_or_null_negative"],
-            KnownDefectLink = "changes/Todo.md",
             SourceCode = """
                 e <- (1, 2).Slice(1, 1)
                 PrintLine(e.ElementAt(0).ToStr())
@@ -340,7 +325,7 @@ public class ApiTupleInstanceConformanceTests
                 stage: ExecutionStage.Execute,
                 errorCode: "INDEX_ERROR",
                 exceptionTypeName: "IndexError",
-                messageContains: ["索引越界: 索引 0 超出范围 [0, -1]"])
+                messageContains: ["索引 0 超出范围"])
         },
         new ConformanceCase
         {

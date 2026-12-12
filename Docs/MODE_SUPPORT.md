@@ -548,19 +548,16 @@
     用例 `P4-HRI-002` 固定该差异：解释器/IL 输出 `break=23`，VM 输出 `break=22`。
     `return`/`throw` 展开路径三模式一致；`continue` 路径未单独探测。已记入 `changes/Todo.md`，
     Conformance 用例以 VM 模式覆写锁定现状。
-15. **实例方法越界参数的错误包装不一致（2026-12-08 实测）**：`"abc".Substring(5)` 在解释器报
-    `ARGUMENT_ERROR`（`ArgumentError`），IL 包装为 `RUNTIME_ERROR`（`Old8Exception`，消息保留
-    .NET 原文），VM 直接抛出未包装的 `ArgumentOutOfRangeException`（进程内归为宿主异常）。
-    Conformance 用例 `API-INS-S005-N1` 以解释器契约为准、IL 用文档锚点覆写、VM 挂
-    `KnownDefectLink` 记为已知缺陷，三者均不计入通过覆盖；待 VM 包装为语言级错误后移除。
-    该差异已记入 `changes/Todo.md`。
-16. **值类型转换错误的包装与返回类型名（2026-12-08 实测）**：`(-1).ToChar()` 与 `(-4).Sqrt()`
-    在解释器报 `INVALID_OPERATION_ERROR`（`InvalidOperationError`），IL 包装为 `RUNTIME_ERROR`
-    （`Old8Exception`），VM 泄漏原始 `FormatException` / `ArgumentOutOfRangeException`
-    （进程内归为宿主异常）；Conformance 用例 `API-INS-V005-N1` / `API-INS-V006-N1` 以解释器契约
-    为准并挂 `KnownDefectLink`，VM 记为 `KnownFailure`。同批探针还发现
-    `TypeOf((42).ToInt())` 在 VM 返回 `Int64`，解释器/IL 返回 `Int`，与上方「类型名统一」条目不符；
-    用例 `API-INS-V004-N1` 锁定正确契约 `Int`，VM 记为已知缺陷。均已记入 `changes/Todo.md`。
+15. **实例方法越界参数的结构化包装（2026-12-12 更新）**：`"abc".Substring(5)` 三模式均报
+    `ARGUMENT_ERROR`（`ArgumentError`，消息「起始索引 5 超出范围」）。IL 此前按原生
+    `string.Substring` 的越界包装为 `RUNTIME_ERROR`，根因是 `StringSubstringMethod` 的
+    `ParameterTypes` 让注册表解析匹配不到原生 int 实参、退回 CLR 原生调用；去掉该声明后
+    走语言实现，三模式错误码与消息一致。Conformance 用例 `API-INS-S005-N1` 已无模式覆写。
+16. **值类型转换错误的包装与返回类型名（2026-12-12 更新）**：`(-1).ToChar()` 三模式均报
+    `CAST_ERROR`（`CastError`）；`(-4).Sqrt()` 三模式均报 `INVALID_OPERATION_ERROR`，VM 消息带
+    「Sqrt 方法调用失败」前缀、解释器带「执行实例方法」前缀，主体文本一致。`TypeOf((42).ToInt())`
+    三模式均返回 `Int`。`API-INS-V004/V005/V006-N1` 的 `KnownDefectLink`、IL 覆写与 known-defects
+    基线均已移除。
 17. **`TypeValue.IsAssignableFrom` 非类型实参的三模式分歧（2026-12-08 实测）**：
     `TypeOf(42).IsAssignableFrom(42)` 在解释器报 `INVALID_OPERATION_ERROR`
     （「参数必须是 TypeLangValue」），IL 在编译期产生无效 IL（`[IL001]`，委托创建失败），
@@ -571,14 +568,11 @@
     `RUNTIME_ERROR`（「实例必须实现 ILangList 接口，实际是 NullLangValue」）。
     Conformance 空元组用例改用 `(1, 2).Slice(1, 1)` 构造空元组（三模式一致），
     该构造缺陷记入 `changes/Todo.md`，暂无用例覆盖 `tuple()` 本身。
-19. **VM 空元组集中查询方法泄漏宿主异常（2026-12-08 实测）**：对空元组调用 `First()` / `Last()`
-    在解释器/IL 报 `INVALID_OPERATION_ERROR`（`InvalidOperationError`），VM 泄漏原始
-    `InvalidOperationException`；`Reduce(fn)` 解释器报带「执行实例方法」前缀的
-    `INVALID_OPERATION_ERROR`、IL 包装为 `RUNTIME_ERROR`、VM 泄漏 `InvalidOperationException`；
-    `ElementAt(0)` 解释器/IL 报 `INDEX_ERROR`（`IndexError`），VM 泄漏
-    `IndexOutOfRangeException`。Conformance 用例 `API-INS-T008/T009/T013/T014-N1`
-    以解释器契约（Reduce 含 IL 文档锚点覆写）为准并挂 `KnownDefectLink`，VM 记为 `KnownFailure`。
-    已记入 `changes/Todo.md`。
+19. **空元组集中查询方法（2026-12-12 更新）**：对 `(1, 2).Slice(1, 1)` 得到的空元组调用
+    `First()` / `Last()` / `Reduce(fn)` 三模式均报 `INVALID_OPERATION_ERROR`；`ElementAt(0)` 三模式
+    均报 `INDEX_ERROR`。VM 不再泄漏宿主异常。消息前缀因模式而异（解释器带「执行实例方法」、
+    VM 带「X 方法调用失败」），VM 的 `INDEX_ERROR` 消息不含 `[0, -1]` 区间后缀。
+    `API-INS-T008/T009/T013/T014-N1` 的 `KnownDefectLink`、IL 覆写与 known-defects 基线均已移除。
 20. **List/Array→`ToTuple()` 在解释器/IL 返回空元组（2026-12-08 实测）**：`{1, 2}.ToTuple()` 与
     `[1, 2].ToTuple()` 在解释器与 IL 得到 `Count()=0`、`ToStr()=()`，VM 正确返回 2 个元素；
     空列表/空数组形态三模式一致（`Count=0`）。Conformance 用例 `API-INS-L009-N1`、`API-INS-A003-N1`

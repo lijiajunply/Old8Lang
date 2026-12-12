@@ -23,11 +23,6 @@ public class StringSubstringMethod : BaseInstanceMethod
     public override int MaxParameterCount => 2;
 
     /// <summary>
-    /// 参数类型：start 和 length 都必须是 int
-    /// </summary>
-    public override Type?[]? ParameterTypes => [typeof(IntLangValue), typeof(IntLangValue)];
-
-    /// <summary>
     /// 返回类型：string
     /// </summary>
     public override Type? DeclaredReturnType => typeof(StringLangValue);

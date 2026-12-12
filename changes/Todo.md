@@ -185,6 +185,7 @@
   - **来源**：本方案 P2/P3 基准（`P2P3ScenarioCatalog`）合并多段结果时发现：`accA * 1000000000000 + accB` 在 `-il` 输出 `62252002122956856`，`-f`/`-vm` 输出 `62252062252499000`（long 溢出后的截断方式不同），改用逐场景结果后一致。
   - **现象**：未声明类型的整数运算超出 64 位或乘积溢出时，IL 后端与解释/VM 尾数的语义不同；非本方案范围。
   - **待办**：定位 IL 无类型整数乘法选择的操作码/转换路径，与大整数提升规则对齐，补三模式回归。
+  - **进展（2026-12-12）**：本批未处理，仍在待办；需先确定超 64 位时的统一提升规则再动 IL 操作码选择。
 
 - [x] **VM 的 Tuple 模式绑定会写穿外层同名变量（既有缺陷）**
   - **来源**：审核报告残留风险条目（High-3 修复时要求顺带确认 TuplePattern），2026-12-08 探针复核。
@@ -375,10 +376,11 @@ EOF
   - **现象**：解释器/VM 运行期 `TYPE_ERROR`（`参数 'v' 类型不匹配`）；IL 编译期报「IL代码验证失败，共发现 1 个错误」且无结构化错误码。
   - **待办**：IL 在泛型特化调用处生成带错误码的 `TYPE_ERROR`（或编译期明确的类型不匹配错误）；补三模式负例回归。
 
-- [ ] **match 无分支命中时三模式错误形态不一：解释器 `INVALID_OPERATION_ERROR`，IL NRE，VM 无错误码**
+- [x] **match 无分支命中时三模式错误形态不一：解释器 `INVALID_OPERATION_ERROR`，IL NRE，VM 无错误码**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P2 `SYN-PAT-001` 负例探针（`match 99 { case 1 -> "one" case 2 -> "two" }`）。
   - **现象**：解释器 `INVALID_OPERATION_ERROR`（消息含 `99`），IL `RUNTIME_ERROR` + `Object reference not set to an instance of an object.`，VM 抛「Match 表达式没有匹配的分支」但无错误码（宿主归为 HostException）。Grammar §4.9.5 声称抛 `InvalidOperationError`。
   - **待办**：IL/VM 统一为带 `INVALID_OPERATION_ERROR` 码的结构化错误；补负例回归后启用 `no_match_error` 维度。
+  - **处置（2026-12-12）**：三模式统一为 `INVALID_OPERATION_ERROR`，消息均为「Match 表达式没有匹配的分支」。IL 改发 `IlTypeErrors.ThrowInvalidOperation`（此前用 `Ldnull` 构错误对象导致 NRE），VM 改发 `ThrowError("invalid_operation", ...)`，解释器去掉值后缀。回归 `CrossModeDefectsRetainedTests.StructuredErrorContracts_AreConsistentAcrossModes`，见 test.md §8.28。
 
 - [ ] **VM：范围模式对非数值输入按数值强制转换，行为错误**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P2 `SYN-PAT-001` 探针。
@@ -425,10 +427,11 @@ EOF
   - **现象**：`class Pair { public a:int; public b:int }`、全局 `b <- 123`，执行 `p <- {"a": 7, "b": 8} as Pair` 后解释器全局 `b` 变成 `8`（IL/VM 保持 `123`）；字段名与外部变量同名即触发。
   - **待办**：解释器字典→类转换只在实例字段作用域内赋值，禁止写穿外层/全局绑定；`SYN-MOD-006-N1` 改用不与外部变量同名的字段。
 
-- [ ] **VM：类型注解守卫错误缺少结构化错误码**
+- [x] **VM：类型注解守卫错误缺少结构化错误码**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P2 `SYN-MOD-005` 负例探针。
   - **现象**：`items:list<int> <- {1, "x", 3}` 与 `x:int <- "hello"` 在 VM 抛 `VmException`，`ErrorCode` 为空；解释器/IL 分别为 `TYPE_ERROR`。测试框架已把 `VmException` 归类为语言错误，但契约仍无法断言稳定错误码。
   - **待办**：VM 注解校验抛出带 `TYPE_ERROR` 码的 `Old8Exception`；补三模式负例回归。
+  - **处置（2026-12-12）**：复核 `x:int <- "bad"` 三模式均抛 `TYPE_ERROR`（VM 已带结构化错误码，消息为「变量 'x' 类型不匹配…」），本条按实测核销，无需改码；探针见 test.md §8.28。
 
 - [ ] **原生 extern 符号解析时点不一：解释器导入时即解析，IL/VM 首次调用才解析**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P2 `SYN-MOD-003` 探针。
@@ -504,10 +507,11 @@ EOF
   - **现象**：`(("a",1),("b",2)).ToDict()` 在 VM 抛宿主 `InvalidOperationException`（「ToDict 要求列表元素是键值对（元组或包含两个元素的列表）」），解释器/IL 正常；改为数组对 `(["a",1],...)` 仍然失败。用例已单列为已知缺陷。
   - **待办**：修正 `LangListToDictMethod.ExecuteInVMInternal` 对 Tuple 实例的元素解包。
 
-- [ ] **VM：空元组的 `First()`/`Last()`/`Reduce()`/`ElementAt()` 泄漏宿主异常**
+- [x] **VM：空元组的 `First()`/`Last()`/`Reduce()`/`ElementAt()` 泄漏宿主异常**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P3 `API-INS-225/227/238/249` 探针。
   - **现象**：对 `(1,2).Slice(1,1)` 得到的空元组，`First()`/`Last()` 在解释器/IL 报 `INVALID_OPERATION_ERROR`，VM 泄漏原始 `InvalidOperationException`；`Reduce(fn)` 解释器报带「执行实例方法」前缀的 `INVALID_OPERATION_ERROR`、IL 为 `RUNTIME_ERROR`、VM 泄漏 `InvalidOperationException`；`ElementAt(0)` 解释器/IL 报 `INDEX_ERROR`，VM 泄漏 `IndexOutOfRangeException`。用例 `API-INS-T008/T009/T013/T014-N1` 以解释器契约（Reduce 含 IL 文档锚点）为准并挂 `KnownDefectLink`。
   - **待办**：VM 空序列分支统一转成语言级错误（`VmException`），或在实例方法层先行判空。
+  - **处置（2026-12-12）**：`BaseInstanceMethod.ExecuteInVM` 统一包装：`IndexOutOfRangeException` → `INDEX_ERROR`，`InvalidOperationException`/`KeyNotFoundException` → `INVALID_OPERATION_ERROR`，其余宿主异常兜底为 `INVALID_OPERATION_ERROR`；`Old8Exception` 原样抛出。空元组 First/Last/Reduce 三模式均为 `INVALID_OPERATION_ERROR`，ElementAt 三模式均为 `INDEX_ERROR`（VM 消息不带 `[0, -1]` 区间后缀）。已移除 `API-INS-T008/T009/T013/T014-N1` 的 `KnownDefectLink`、IL 覆写与 4 条 known-defects 基线；回归 `CrossModeDefectsRetainedTests.StructuredErrorContracts_AreConsistentAcrossModes`，见 test.md §8.28。
 
 - [ ] **IL：空元组 `Tuple()` 产出的值为 NullLangValue，实例方法报 RUNTIME_ERROR**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P3 `API-INS-226` 探针。
@@ -619,17 +623,30 @@ EOF
 - [x] **VM：String 实例方法越界参数泄漏原始 CLR 异常**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 字符串边界探针（`API-INS-S005-N1`）。
   - **现象**：`"abc".Substring(5)` 解释器报 `ARGUMENT_ERROR/ArgumentError`，IL 包装为 `RUNTIME_ERROR/Old8Exception`；VM 直接抛 `ArgumentOutOfRangeException`，未包装为语言错误，进程内分类为 `HostException`。用例以正确契约（`ARGUMENT_ERROR`）锁定并挂 `KnownDefectLink`，VM 记为 `KnownFailure`，不计通过。
-  - **处置（2026-12-12 实测）**：VM 现报 `[ARGUMENT_ERROR] 参数错误：起始索引 10 超出范围 [0, 5]`；已移除 `API-INS-S005-N1` 的 `KnownDefectLink` 与 `DEF-CONF-API-INS-S005-N1-VM` 基线。IL 仍按原生调用包装为 `RUNTIME_ERROR`，保留 `ModeOverrides` 差异说明（MODE_SUPPORT 已登记）。见 test.md §8.27。
+  - **处置（2026-12-12 实测）**：VM 现报 `[ARGUMENT_ERROR] 参数错误：起始索引 10 超出范围 [0, 5]`；已移除 `API-INS-S005-N1` 的 `KnownDefectLink` 与 `DEF-CONF-API-INS-S005-N1-VM` 基线。见 test.md §8.27。
+  - **收口（2026-12-12 第七批补丁）**：IL 不再按原生调用包装为 `RUNTIME_ERROR`——`StringSubstringMethod` 的 `ParameterTypes` 声明使 IL 注册表解析匹配不到原生 int 实参而退回 CLR 原生调用，去掉后走语言实现，三模式均报 `ARGUMENT_ERROR/ArgumentError`；`ModeOverrides` 已移除，MODE_SUPPORT §已知限制 15 同步更新。
 
 - [x] **IL：native 数组元素赋值生成无效 IL**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 字符串副作用探针。
   - **现象**：`a <- "xy".ToCharArray(); a[0] <- "Q"` 在解释器/VM 正常；IL 编译通过但运行时报 `IL代码验证失败 [IL001] Common Language Runtime detected an invalid program`（委托创建期）。R3 用例已改用不含 native 数组元素赋值的副作用断言。
   - **处置（2026-12-12）**：`"xy".ToCharArray()` 实际是 `ListLangValue`（实现 `ILangList`，既非 `LangObject` 也非宿主 `IList`），索引写入的分派没有命中分支、什么都没发射，集合/索引/值三个值滞留在求值栈上。`CompilerVisitor` 的 `TryCreateIndex` 路径补 `ILangList.Set` 发射（索引与值都包成语言值，与解释器的元素类型转换一致），`IlIndexHelper.SetObjectItem` 的动态路径同步支持；越界与非整数索引仍按语言错误抛出。回归 `IlInvalidProgramDefectRegressionTests.LanguageListElementAssignment_WritesAndConvertsElementType_AllModes`、`LanguageListElementAssignment_BoundsAndIndexType_ThrowLanguageErrors_AllModes`。
 
-- [ ] **VM：值类型转换/约束错误泄漏宿主异常，且 `ToInt` 返回值类型名为 `Int64`**
+- [x] **VM：String 实例方法参数越界泄漏宿主异常（Repeat/PadLeft/PadRight/FromBase64）**
+  - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 字符串边界探针扩展（`API-INS-S005` 同族）。
+  - **现象**：`"abc".Repeat(-1)`、`"abc".PadLeft(-1, "x")`、`"abc".PadRight(-1, "x")`、`"####".FromBase64()` 在解释器/IL 为语言错误，VM 直接泄漏 `ArgumentException`/`FormatException` 宿主异常（进程内归为 `HostException`）。
+  - **处置（2026-12-12）**：`BaseInstanceMethod.ExecuteInVM` 把 `ArgumentException` 包装为带方法名的 `INVALID_OPERATION_ERROR`，`FormatException` 包装为 `CAST_ERROR`；`StringFromBase64Method` 自身改抛 `INVALID_OPERATION_ERROR`。上述四项三模式均为 `INVALID_OPERATION_ERROR`（消息前缀因模式而异：解释器含「执行实例方法」、VM 含「X 方法调用失败」，主体文本一致）。回归 `CrossModeDefectsRetainedTests.StructuredErrorContracts_AreConsistentAcrossModes`，见 test.md §8.28。
+  - **遗留**：`"abc".Replace("a", "b", 3 个参数)` 的实参数量错误在解释器报 `ATTRIBUTE_ERROR`、IL/VM 报 `INVALID_OPERATION_ERROR`，属另一类重载解析差异，未在本批处理。
+
+- [x] **VM：值类型转换/约束错误泄漏宿主异常，且 `ToInt` 返回值类型名为 `Int64`**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 值类型探针（`API-INS-V004/V005/V006`）。
   - **现象**：`(-1).ToChar()`、`(-4).Sqrt()` 在解释器/IL 为语言错误，VM 抛原始 `FormatException`/`ArgumentOutOfRangeException`（进程内 `HostException`）；`TypeOf((42).ToInt())` 在 VM 为 `Int64`，与 MODE_SUPPORT「类型名统一为 Int」不符。
   - **待办**：VM 实例方法调用将转换异常包装为语言错误；VM 的 `ToInt` 结果归一为语言 `Int` 类型名。
+  - **处置（2026-12-12）**：`(-1).ToChar()` 三模式均为 `CAST_ERROR`（`FormatException` → `CastError`）；`(-4).Sqrt()` 三模式均为 `INVALID_OPERATION_ERROR`（`ArgumentException` 包装，VM 消息带「Sqrt 方法调用失败」前缀）；`TypeOf((42).ToInt())` 三模式均为 `Int`（VM 不再返回 `long`）。已移除 `API-INS-V004/V005/V006-N1` 的 `KnownDefectLink`、IL 覆写与 3 条 known-defects 基线；回归 `CrossModeDefectsRetainedTests.ToInt_ReportsIntTypeAcrossModes` 等，见 test.md §8.28。
+
+- [ ] **IL：`Assert.Equal("a", "a")` 栈溢出**
+  - **来源**：治理方案第七批补回归时发现（`CrossModeDefectsRetainedTests` 中字符串断言触发）。
+  - **现象**：`Assert.Equal("a", "a")` 在 `-il` 抛出 `Stack overflow.`，进程终止；解释器/VM 正常。把断言改为 `Assert.Equal(true, x == "Int")` 可规避。与本次修复无关，按硬规则 6 记录。
+  - **待办**：检查 IL 的 `AssertHelper.AreEqual` 对字符串实参的分派，可能是比较器递归调用自身。
 
 - [ ] **`TypeValue.IsAssignableFrom` 非类型实参三模式不一致**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 TypeValue 探针（`API-INS-TV004-N1`）。
@@ -864,10 +881,11 @@ EOF
   - **现象**：`class NeedsRef<T> where T: class` 后 `NeedsRef<int>(5)`：三模式均抛宿主 ArgumentException（类型 'int' 不满足 class 约束），无语言级错误码；与 SYN-FN 泛型函数约束失败同源。对应 `SYN-OOP-005:constraint_failure_negative` 维度排除。
   - **待办**：同「VM 静默忽略多余位置实参；泛型约束失败与 T() 构造三模式分歧」条目，统一约束失败为语言级错误。
 
-- [ ] **Match 无匹配分支的三模式错误形态不一致**
+- [x] **Match 无匹配分支的三模式错误形态不一致**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-PAT 模式与查询语法族探针。
   - **现象**：无 default 且无 case 匹配时，解释器抛 INVALID_OPERATION_ERROR（Match 表达式没有匹配的分支，值为: 5），IL 抛 RUNTIME_ERROR（NullReferenceException 消息），VM 抛无错误码的 VmException。语法文档 §4.9.5 仅说明会抛 InvalidOperationError，未给出可跨模式断言的契约。对应 `SYN-PAT-001:no_match_error` 维度按「无统一负例契约」排除。
   - **待办**：三模式统一为带错误码的语言异常（建议 INVALID_OPERATION_ERROR），并在 MODE_SUPPORT 记录。
+  - **处置（2026-12-12）**：与上一条同一处修复：三模式统一 `INVALID_OPERATION_ERROR` 与消息「Match 表达式没有匹配的分支」；`SYN-PAT-001:no_match_error` 可恢复负例断言。见 test.md §8.28。
 
 - [x] **Match case 绑定的作用域在解释器/VM 泄漏**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-PAT 模式与查询语法族探针。
@@ -1014,6 +1032,7 @@ EOF
     `generic: 42,generic: 42,generic: test,generic: test`（显式/推断实参都命中泛型版本）。
   - **影响**：Conformance 不收录该断言，`Compiler/Functions/GenericFunctionTests.GenericFunctionOverloading` 暂保留。
   - **待办**：对照 MODE_SUPPORT §6 未登记重载差异，需裁决 VM 分派优先级（专用优先还是泛型优先）后统一三端。
+  - **进展（2026-12-12）**：本批未改。问题定位在 `BytecodeVisitor.Statements.Definitions.cs` 按裸名去重与 `BytecodeCompiler` 的泛型优先解析，涉及 5-8 个文件与字节码格式，需先定优先级契约，留待专项处理。
 
 - [ ] **解释器：泛型函数经 `function` 形参返回参数化 lambda 时类型误判 TYPE_ERROR**
   - **来源**：同批次探针 `/tmp/b3probes/compose.old8`。
@@ -1480,21 +1499,25 @@ EOF
   - **来源**：批次 16 反射/诊断域去重（RuntimeTypeErrorRetainedTests 保留）。
   - **现象**：元组越界在 `-f` 报 `INVALID_OPERATION_ERROR`、`-il` 编译期 `InvalidOperationException`、`-vm` 报 `INDEX_ERROR`。
   - **待办**：统一错误阶段与错误码。
+  - **进展（2026-12-12）**：本批未处理。IL 在常量元组越界时于编译期抛 `InvalidOperationException`（`DotOperatorILHelper`），改为运行期发射需重做该访问路径，风险较高；留待单独方案，解释器/VM 现状见上。
 
-- [ ] **非法转换错误类型三模式不一致**
+- [x] **非法转换错误类型三模式不一致**
   - **来源**：批次 16 反射/诊断域去重（RuntimeTypeErrorRetainedTests 保留）。
   - **现象**：非法 `int("...")` 在 `-f`/`-il` 报 `FORMAT_ERROR`，`-vm` 报 `CAST_ERROR`。
   - **待办**：统一转换错误码。
+  - **处置（2026-12-12）**：`int("abc")` 三模式均为 `CAST_ERROR`（新增 `CastError(SourcePosition, message)` 重载；IL 委托包装捕获 `FormatException` 转 `CastError`）。回归 `CrossModeDefectsRetainedTests.StructuredErrorContracts_AreConsistentAcrossModes`，见 test.md §8.28。
 
-- [ ] **调用未定义函数错误类型三模式不一致**
+- [x] **调用未定义函数错误类型三模式不一致**
   - **来源**：批次 16 反射/诊断域去重（RuntimeTypeErrorRetainedTests 保留）。
   - **现象**：`-f`/`-il` 报 `NAME_ERROR`，`-vm` 报 `METHOD_NOT_FOUND_ERROR`。
   - **待办**：统一为 `NAME_ERROR`。
+  - **处置（2026-12-12）**：VM 全局函数分派的位置实参与命名实参路径在函数不存在时改抛 `NameError(position, name)`（此前 `MethodNotFoundError`），三模式均为 `NAME_ERROR`。见 test.md §8.28。
 
-- [ ] **null 接收者错误类型三模式不一致**
+- [x] **null 接收者错误类型三模式不一致**
   - **来源**：批次 16 反射/诊断域去重（SYN-OP-007-N4 只断言可捕获）。
   - **现象**：成员/方法访问时 `-f` 报 AttributeError、`-il` 为 ExceptionWrapper、`-vm` 为 NullReferenceError；索引时 `-f` 报 InvalidOperationError、`-vm` 报 TypeError。
   - **待办**：统一 null 接收者的错误码与消息。
+  - **处置（2026-12-12）**：`NullLangValue.Dot` 改抛 `NullReferenceError`（成员/方法访问），解释器索引分支、VM `Index` 指令与 `IlIndexHelper` 的 null 目标统一抛 `NULL_REFERENCE_ERROR`。三模式成员调用与索引均为 `NULL_REFERENCE_ERROR`。回归 `CrossModeDefectsRetainedTests.StructuredErrorContracts_AreConsistentAcrossModes`，见 test.md §8.28。
 
 - [ ] **IL 对字符串/布尔/字典算术不抛错**
   - **来源**：批次 16 反射/诊断域去重（TypeErrorsRetainedTests 保留）。
@@ -1507,10 +1530,11 @@ EOF
   - **待办**：统一索引类型校验。
   - **处置**：IL 索引发射对非 int 静态类型改发 `IlTypeErrors.ThrowIndexTypeMismatch`（运行期 TYPE_ERROR）；VM `GetIndex`/`SetIndex` 对数组/列表/字符串/元组校验 int/long 索引。三模式均捕获 TypeError，回归 `E2ExecutionIntegrityRegressionsTests.T261_*`，见 test.md §8.8。
 
-- [ ] **Len(42) 三模式不一致**
+- [x] **Len(42) 三模式不一致**
   - **来源**：批次 16 反射/诊断域去重（诊断用例）。
   - **现象**：`Len(42)` 在 `-f` 报 InvalidOperationError、`-il` 编译期报 `INVALID_OPERATION_ERROR`、`-vm` 不抛错。
   - **待办**：VM 对不可取长度值报错并统一阶段。
+  - **处置（2026-12-12）**：复核 `Len(42)` 三模式均为 `INVALID_OPERATION_ERROR`（解释器/VM 运行期，IL 编译期；消息分别为「42 不是列表类型」与「类型 Int32 没有 Length 或 Count 属性」）。错误码一致，阶段差异已在 MODE_SUPPORT 记录，本条核销。
 
 - [ ] **CreateInstance 缺少必需 init 参数时 IL 仍返回实例**
   - **来源**：批次 16 反射/诊断域去重（反射 API 用例）。
@@ -1522,20 +1546,23 @@ EOF
   - **现象**：`n is null` 在 `-f` 为 true、`-il` 为 false、`-vm` 报「类型检查运算符 'is' 的右操作数必须是类型名称，实际为: ScalarLiteralExpression」；`a is not string` 在 `-f`/`-il` 为 true，`-vm` 同样报右操作数错误。
   - **处置（2026-12-12）**：VM 右操作数为 null 字面量时改发 `IsNull`（`is not` 再取反）；IL `TypeCheckILHelper` 识别 `NullLangValue`/`LiteralKind.Null`，装箱左值后与 `ldnull` 做 `ceq`（`is not` 取反）。`x is null`/`x is not null`/`x is not int` 三模式一致。回归 `CrossModeValueSemanticsTests.NullIdentityCheck_MatchesAcrossAllThreeModes`。见治理方案 test.md §8.15。
 
-- [ ] **Match 无匹配分支错误三模式不一致**
+- [x] **Match 无匹配分支错误三模式不一致**
   - **来源**：批次 17 表达式域去重（Match 相关文件删除前核对）。
   - **现象**：无分支命中时 `-f` 报 `INVALID_OPERATION_ERROR`（含值信息）、`-il` 报 `RUNTIME_ERROR`（NullReferenceException 文本）、`-vm` 只输出「Match 表达式没有匹配的分支」。
   - **待办**：统一错误码、阶段与消息。
+  - **处置（2026-12-12）**：与前述 match 条目同一处修复，详见 test.md §8.28。
 
-- [ ] **VM 双精度等值比较与解释器/IL 不一致**
+- [x] **VM 双精度等值比较与解释器/IL 不一致**
   - **来源**：批次 17 表达式域去重（Conformance `SYN-OP-001-N5` 因此使用 VM ModeOverride）。
   - **现象**：`(0.1 + 0.2) == 0.3` 在 `-f`/`-il` 为 false，`-vm` 为 true。
   - **待办**：统一双精度比较语义（按 IEEE 精确位比较或统一容差）。
+  - **处置（2026-12-12）**：VM `Equals(VmValue, VmValue)` 的双精度分支改为精确比较，`(0.1 + 0.2) == 0.3` 三模式均为 `false`，`3 == 3.0` 仍为 `true`；`SYN-OP-001-N5` 的 VM `ModeOverrides` 已移除。回归 `CrossModeDefectsRetainedTests.DoubleEquality_IsExactAcrossModes`，见 test.md §8.28。
 
 - [ ] **字面量接收者方法调用三模式均失败**
   - **来源**：批次 17 表达式域去重（转换方法用例核对时发现）。
   - **现象**：`42.ToStr()` 在 `-f`/`-il` 报 `NAME_ERROR`、`-vm` 报 `METHOD_NOT_FOUND_ERROR`；改为变量接收者（`iv <- 42; iv.ToStr()`）三模式均正常。
   - **待办**：确认是否为设计限制；若应支持，统一解析与方法分派。
+  - **进展（2026-12-12）**：本批未处理，需先裁决字面量接收者是否属语法；三模式现状见上。
 
 - [x] **三个手动脚本的仓库根定位在测试目录迁移后失效（2026-12-12 已修复）**
   - **处置**：三处分别改为 `../../..`、`../../../..`、`../../../../..`，`prepare-dlls.sh` 目标路径同步为 `tests/TestFiles/Integration/Projects/<fixture>/...`，README 命令改为仓库根调用；`bash -n` 与上溯实测均落在含 `Old8Lang.sln` 的仓库根。证据见治理方案 test.md §7。

@@ -112,7 +112,7 @@ public static class IlIndexHelper
             ITuple tuple => GetTupleItem(tuple, index),
             ILangList list => IlValueBridge.Unwrap(list.GetItems().ToList()[NormalizeChecked(index, list.GetLength())]),
             string text => GetStringChar(text, index),
-            null => throw new IndexError(default(SourcePosition), $"索引访问的目标为 null（索引 {index}）"),
+            null => throw new NullReferenceError(default(SourcePosition), $"索引访问的目标为 null（索引 {index}）"),
             _ => throw new InvalidOperationException(
                 $"类型 '{collection.GetType().Name}' 不支持索引访问")
         };

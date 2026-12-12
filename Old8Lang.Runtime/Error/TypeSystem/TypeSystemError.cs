@@ -87,6 +87,20 @@ public class CastError : RuntimeError
             "请检查类型转换是否合法，或使用显式转换方法")
     {
     }
+
+    /// <summary>
+    /// 构造函数
+    /// </summary>
+    /// <param name="position">位置信息</param>
+    /// <param name="message">错误信息</param>
+    public CastError(SourcePosition position, string message)
+        : base(
+            position,
+            ErrorCode,
+            message,
+            "请检查类型转换是否合法")
+    {
+    }
 }
 
 /// <summary>

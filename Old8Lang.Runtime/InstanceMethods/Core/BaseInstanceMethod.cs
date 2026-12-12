@@ -263,9 +263,50 @@ public abstract class BaseInstanceMethod : IInstanceMethod
     /// </remarks>
     public object? ExecuteInVM(object? instance, object?[] arguments)
     {
-        ValidateInstanceForVM(instance);
-        ValidateParameterCountForVM(arguments.Length);
-        var result = ExecuteInVMInternal(instance, arguments);
+        object? result;
+        try
+        {
+            ValidateInstanceForVM(instance);
+            ValidateParameterCountForVM(arguments.Length);
+            result = ExecuteInVMInternal(instance, arguments);
+        }
+        catch (Old8Exception)
+        {
+            throw;
+        }
+        catch (NotSupportedException)
+        {
+            // VM 依赖该异常判定「原生方法不可用」并回退，不能改写为语言错误。
+            throw;
+        }
+        catch (IndexOutOfRangeException ex)
+        {
+            throw new IndexError(new SourcePosition(), ex.Message);
+        }
+        catch (FormatException ex)
+        {
+            throw new CastError(new SourcePosition(), ex.Message);
+        }
+        catch (ArgumentException ex)
+        {
+            // 与解释器实例方法边界的包装保持一致：宿主参数异常视为非法操作。
+            throw new InvalidOperationError(new SourcePosition(),
+                $"{PrimaryName} 方法调用失败: {ex.Message}");
+        }
+        catch (KeyNotFoundException ex)
+        {
+            throw new InvalidOperationError(new SourcePosition(), ex.Message);
+        }
+        catch (InvalidOperationException ex)
+        {
+            throw new InvalidOperationError(new SourcePosition(), ex.Message);
+        }
+        catch (Exception ex)
+        {
+            // 兜底：实例方法实现不得把宿主异常泄漏给语言层。
+            throw new InvalidOperationError(new SourcePosition(), $"{PrimaryName} 方法调用失败: {ex.Message}");
+        }
+
         return result ?? (ReturnsVoid(instance) ? VoidLangValue.Instance : null);
     }
 

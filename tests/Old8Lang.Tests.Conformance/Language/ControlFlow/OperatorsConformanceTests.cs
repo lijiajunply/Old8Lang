@@ -1310,13 +1310,7 @@ public class OperatorsConformanceTests
                 e <- 10 % 3
                 PrintLine($"{a},{b},{c},{d},{e}")
                 """,
-            CommonExpectation = ModeExpectation.Success(stdout: "0.30000000000000004,0.3,false,0.3333333333333333,1\n"),
-            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
-            {
-                [ExecutionMode.Vm] = ModeExpectation.Success(
-                    stdout: "0.30000000000000004,0.3,true,0.3333333333333333,1\n",
-                    differenceDocAnchor: "changes/Todo.md")
-            }
+            CommonExpectation = ModeExpectation.Success(stdout: "0.30000000000000004,0.3,false,0.3333333333333333,1\n")
         },
     ];
 

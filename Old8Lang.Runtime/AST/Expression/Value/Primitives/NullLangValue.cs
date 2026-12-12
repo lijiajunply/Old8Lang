@@ -49,4 +49,24 @@ public partial class NullLangValue(SourcePosition position = default) : LangValu
 
     public override object? GetValue() => null;
 
+    /// <summary>
+    /// null 接收者的成员/方法访问统一报 <see cref="NullReferenceError"/>（ToStr() 仍返回 "null"）。
+    /// </summary>
+    public override LangValueType Dot(LangExpression dotExpression, VariateManager manager)
+    {
+        if (dotExpression is Instance { Ids.Count: 0 } instance && instance.Id.IdName == "ToStr")
+        {
+            return StringLangValue.Create("null", Position);
+        }
+
+        var memberName = dotExpression switch
+        {
+            Instance instanceExpression => instanceExpression.Id.IdName,
+            LangId id => id.IdName,
+            _ => "成员"
+        };
+
+        throw new NullReferenceError(Position, memberName);
+    }
+
 }

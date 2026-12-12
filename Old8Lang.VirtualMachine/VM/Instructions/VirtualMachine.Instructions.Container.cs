@@ -291,6 +291,12 @@ public partial class VirtualMachine
                 }
                 else
                 {
+                    if (collection is null or NullLangValue)
+                    {
+                        throw new NullReferenceError(GetPosition(instruction),
+                            $"索引访问的目标为 null（索引 {indexVal.ToInt32()}）");
+                    }
+
                     throw new TypeError(GetPosition(instruction), $"无法对类型 {DescribeValueType(collection)} 执行索引访问");
                 }
             }

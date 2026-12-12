@@ -30,7 +30,7 @@ public partial class VirtualMachine
             return a.AsBool == b.AsBool;
 
         if (a.Kind == VmValueKind.Double && b.Kind == VmValueKind.Double)
-            return Math.Abs(a.AsDouble - b.AsDouble) < 1e-10;
+            return a.AsDouble == b.AsDouble;
 
         if (a.Kind == VmValueKind.Char && b.Kind == VmValueKind.Char)
             return a.AsChar == b.AsChar;

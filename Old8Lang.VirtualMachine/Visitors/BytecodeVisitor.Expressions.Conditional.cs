@@ -136,9 +136,8 @@ public partial class BytecodeVisitor
             }
         }
 
-        // 4. 所有 case 都不匹配，抛出异常
-        Emit(OpCode.LoadConst, _compiler.AddConstant("Match 表达式没有匹配的分支"));
-        Emit(OpCode.Throw);
+        // 4. 所有 case 都不匹配，抛出结构化语言错误（与解释器/IL 同一错误码与消息）
+        Emit(OpCode.ThrowError, new object[] { "invalid_operation", "Match 表达式没有匹配的分支" });
 
         // 5. 生成各个 case 的执行代码
         var caseEndJumps = new List<int>();

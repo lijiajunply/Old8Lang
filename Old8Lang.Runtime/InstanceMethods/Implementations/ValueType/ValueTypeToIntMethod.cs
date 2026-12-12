@@ -163,7 +163,7 @@ public class ValueTypeToIntMethod : BaseValueTypeMethod
     {
         var langValue = ConvertToLangValueType(instance);
         var result = ConvertToInt(langValue);
-        return (long)result.Value;
+        return result.Value;
     }
 
     private static IntLangValue ConvertToInt(LangValueType type)

@@ -728,3 +728,116 @@ Libraries 109  LanguageServer 556  Integration 148
 首次门禁发现 1 项断言残留：`InterpreterDefectsRegressionTests.GenericTypeParameterConstraint_UserClassInheritance_*`
 仍断言 `ArgumentException`，改为 `TypeError` 后单项与全量复跑均通过（见上）。
 
+
+### 8.28 第七批：结构化错误契约收口与双精度精确比较（2026-12-12）
+
+目标：把第六批遗留的「宿主异常泄漏 / 错误码不一致」集中收口，跨模式统一为可断言的语言错误；
+所有修复均以 Release 二进制 `apps/Old8Lang.App/bin/Release/net10.0/Old8Lang.App` 在 `-f/-il/-vm` 三模式实测。
+
+修复与证据（探针目录 `/tmp/o8probe8`，错误码行取自输出中的 `[CODE]`）：
+
+| 项 | 契约 | -f | -il | -vm |
+|---|---|---|---|---|
+| T258 未定义函数 | NAME_ERROR | NAME_ERROR | NAME_ERROR | NAME_ERROR |
+| T257 `int("abc")` | CAST_ERROR | CAST_ERROR | CAST_ERROR | CAST_ERROR |
+| T249 `GetType("NoSuchType_ZZZ")` | INVALID_OPERATION_ERROR | INVALID_OPERATION_ERROR | INVALID_OPERATION_ERROR | INVALID_OPERATION_ERROR |
+| T259 null 方法 / null 索引 | NULL_REFERENCE_ERROR | NULL_REFERENCE_ERROR | NULL_REFERENCE_ERROR | NULL_REFERENCE_ERROR |
+| T079 空元组 First/Last/Reduce | INVALID_OPERATION_ERROR | 同左 | 同左 | 同左 |
+| T079 空元组 ElementAt | INDEX_ERROR | INDEX_ERROR | INDEX_ERROR | INDEX_ERROR（消息无 `[0, -1]` 后缀） |
+| T102 `(-1).ToChar()` | CAST_ERROR | CAST_ERROR | CAST_ERROR | CAST_ERROR |
+| T102 `(-4).Sqrt()` | INVALID_OPERATION_ERROR | 同左 | 同左 | 同左（前缀「Sqrt 方法调用失败」） |
+| T102 `TypeOf((42).ToInt())` | Int | Int | Int | Int |
+| String Repeat/PadLeft/PadRight/FromBase64 | INVALID_OPERATION_ERROR | 同左 | 同左 | 同左 |
+| T055/T149/T265 match 无分支 | INVALID_OPERATION_ERROR | 同左 | 同左 | 同左；消息统一「Match 表达式没有匹配的分支」 |
+| T266 双精度相等 | IEEE 精确 | `false`/`true` | `false`/`true` | `false`/`true` |
+
+实现要点：
+
+```text
+T258  VM CallDispatch 位置/命名实参路径改抛 NameError(position, name)
+T257  新增 CastError(SourcePosition, message)；Compiler 委托包装 FormatException -> CastError
+T249  GetTypeFunction.ExecuteInVMInternal 先查 TypeTemplate.FindType，缺失抛 InvalidOperationError
+T259  NullLangValue.Dot 抛 NullReferenceError；解释器索引、VM Index 指令、IlIndexHelper 的 null 目标同码
+T079  BaseInstanceMethod.ExecuteInVM 统一包装 IndexOutOfRange/InvalidOperation/KeyNotFound/兜底异常
+T102  同上；ValueTypeToIntMethod.ExecuteInVMInternal 返回 int 而非 long；VM Sqrt 快路径包装 ArgumentException
+String StringFromBase64Method 改抛 InvalidOperationError；其余越界由 ExecuteInVM 的 ArgumentException 分支包装
+Match 解释器去值后缀；IL 改发 IlTypeErrors.ThrowInvalidOperation；VM 改发 ThrowError("invalid_operation", ...)
+T266  VM Equals(VmValue, VmValue) 双精度分支改为 ==；同步移除 SYN-OP-001-N5 的 VM ModeOverrides
+```
+
+已知缺陷清理（修复项对应基线全部移除，门禁 `knownDefectRecovered` 应为空）：
+
+```text
+API-INS-T008-N1 / T009-N1 / T013-N1 / T014-N1：移除 KnownDefectLink、T013 的 IL ModeOverrides；
+  删除 known-defects.json 中 DEF-CONF-API-INS-T008/T009/T013/T014-N1-VM
+API-INS-V004-N1 / V005-N1 / V006-N1：移除 KnownDefectLink 与 V005/V006 的 IL ModeOverrides；
+  V005 契约改为 CAST_ERROR/CastError；删除 DEF-CONF-API-INS-V004/V005/V006-N1-VM
+```
+
+回归：`tests/Old8Lang.Tests.Backends/Compiler/CrossModeDefectsRetainedTests.cs` 新增
+`StructuredErrorContracts_AreConsistentAcrossModes`（12 组 Theory）、`DoubleEquality_IsExactAcrossModes`、
+`ToInt_ReportsIntTypeAcrossModes`。
+
+定向验证：
+
+```text
+dotnet test ...Backends --filter "FullyQualifiedName~CrossModeDefectsRetainedTests"
+  -> Failed: 0, Passed: 34
+dotnet test ...Conformance --filter "FullyQualifiedName~ApiTupleInstanceConformanceTests|FullyQualifiedName~ApiValueInstancesConformanceTests|FullyQualifiedName~OperatorsConformanceTests"
+  -> Failed: 0, Passed: 95
+```
+
+补充核销（证据见上表与探针）：T065 注解守卫三模式均 `TYPE_ERROR`；T262 `Len(42)` 三模式均
+`INVALID_OPERATION_ERROR`（IL 为编译期，阶段差异已在 MODE_SUPPORT 登记）。
+
+暂缓项：T256（IL 常量元组越界仍在编译期抛 `InvalidOperationException`，改运行期发射风险高）、
+T175（VM 重载去重/泛型优先，需先定优先级契约）、T021（IL 无类型大整数乘法规则未定）、
+T267（字面量接收者是否属语法待裁决）。
+
+新发现的无关缺陷（按硬规则 6 记录，未修）：IL `Assert.Equal("a", "a")` 触发 `Stack overflow.`，
+回归改用 `Assert.Equal(true, x == "...")` 规避。
+
+### 8.29 第七批补丁：门禁三项失败修复（2026-12-12）
+
+第七批全量门禁暴露 3 项回归，逐一修复后复跑全绿。
+
+| # | 失败项 | 根因 | 修复 |
+|---|--------|------|------|
+| 1 | Conformance `API-INS-S005-N1`（Substring 越界）：IL 报 `INVALID_OPERATION_ERROR`，用例覆写仍期待 `RUNTIME_ERROR` | `StringSubstringMethod` 声明了 `ParameterTypes = [IntLangValue, IntLangValue]`，IL 注册表解析拿原生 `int` 实参匹配不到，退回 CLR 原生 `string.Substring`，越界异常被 IL 包装层（`ArgumentException → InvalidOperationError`）接走，语言实现里的 `ArgumentError` 从未执行 | 去掉该 `ParameterTypes` 声明（Substring 只有一个重载，无需按类型过滤），IL 改走语言实现；移除用例的 IL `ModeOverrides` |
+| 2 | Backends `VMGapRegressionTests.TypeLangValue_Methods_WorkInVm`：`GetType("Dog")` 报「找不到类型: Dog」 | 测试直接用 `new BytecodeCompiler().Compile(ast)`，未把解释器交给编译器，`PerformTypeChecking → RegisterTypeDefinitions` 不执行，VM 类没进 `TypeTemplate`；此前靠同进程其他用例的全局注册表残留偶然通过 | 测试辅助方法改为 `new BytecodeCompiler { Interpreter = interpreter }.Compile(ast)`，与 CLI（`VMCommand`）和 Conformance 适配器一致 |
+| 3 | Backends `VMNativeSequenceRegressionTests.EmptyFirstLastAndOutOfRangeElementAt_ThrowExpectedErrorsInVm`：仍期待宿主异常 | 上一批已把空序列 First/Last 包装为 `InvalidOperationError`、ElementAt 包装为 `IndexError`（`BaseInstanceMethod.ExecuteInVM`），测试断言未同步 | 断言改为 `InvalidOperationError` / `IndexError` |
+
+探针（Release 二进制，修复后）：
+
+```text
+-il  s <- "abc"; PrintLine(s.Substring(5))
+    -> [ARGUMENT_ERROR] 参数错误：起始索引 5 超出范围 [0, 3]
+-vm  同上 -> [ARGUMENT_ERROR] 参数错误：起始索引 5 超出范围 [0, 3]
+解释器契约不变（ARGUMENT_ERROR/ArgumentError），三模式错误码与消息一致。
+Repeat(-1)/PadLeft(-1)/PadRight(-1) 仍为三模式 INVALID_OPERATION_ERROR（未受本次改动影响）。
+```
+
+定向验证：
+
+```text
+dotnet test ...Backends --filter "FullyQualifiedName~VMGapRegressionTests|FullyQualifiedName~VMNativeSequenceRegressionTests|FullyQualifiedName~CrossModeDefectsRetainedTests"
+  -> Failed: 0, Passed: 53
+dotnet test ...Conformance --filter "FullyQualifiedName~ApiStringInstanceConformanceTests"
+  -> Failed: 0, Passed: 8
+```
+
+全量门禁 `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr`：
+
+```text
+Parser 947 / 947（单跑）
+Conformance 999 / 999（单跑）
+Runtime 101 / 101
+Backends 1717（1715 passed, 2 skipped, 0 failed）
+Libraries 109 / 109
+LanguageServer 556 / 556
+Integration 148 / 148
+failures: []   knownFailures: []   knownDefectRecovered: []   infrastructureErrors: []
+```
+
+文档同步：`Docs/MODE_SUPPORT.md` 已知限制 15 改写为三模式 `ARGUMENT_ERROR`；`Docs/CHANGELOG.md`
+补一条 API 说明；`changes/Todo.md` 的 R3 Substring 条目补收口记录。

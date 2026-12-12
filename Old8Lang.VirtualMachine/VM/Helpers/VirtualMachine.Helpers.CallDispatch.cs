@@ -351,10 +351,9 @@ public partial class VirtualMachine
                 return;
             }
 
-            throw new MethodNotFoundError(position, funcName);
+            throw new NameError(position, funcName);
         }
 
-        // 有命名参数: [positionalCount, namedCount, funcName, namedArgNames[]] / + funcIndex
         int positionalCount = (int)operands[0];
         int namedCount = (int)operands[1];
         string namedFuncName = (string)operands[2];
@@ -374,7 +373,7 @@ public partial class VirtualMachine
             }
 
             ThrowIfUnknownNamedGlobalArgument(namedFuncName, namedArgNames, position);
-            throw new MethodNotFoundError(position, namedFuncName);
+            throw new NameError(position, namedFuncName);
         }
 
         var arrangedArgs = ArrangeArgumentsWithNamed(namedFunction, positionalArgs, namedArgNames, namedArgValues);

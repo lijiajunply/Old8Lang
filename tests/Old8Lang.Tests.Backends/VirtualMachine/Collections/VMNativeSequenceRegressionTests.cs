@@ -1,5 +1,6 @@
 namespace Old8Lang.Tests.VirtualMachine.Collections;
 
+using Old8Lang.Error;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
 public class VMNativeSequenceRegressionTests
@@ -138,12 +139,12 @@ public class VMNativeSequenceRegressionTests
     public void EmptyFirstLastAndOutOfRangeElementAt_ThrowExpectedErrorsInVm()
     {
         var emptyFirst = new VM(CompileHelper.CompileToBytecode("x <- [].First()"));
-        Assert.Throws<InvalidOperationException>(() => emptyFirst.Execute());
+        Assert.Throws<InvalidOperationError>(() => emptyFirst.Execute());
 
         var emptyLast = new VM(CompileHelper.CompileToBytecode("x <- {}.Last()"));
-        Assert.Throws<InvalidOperationException>(() => emptyLast.Execute());
+        Assert.Throws<InvalidOperationError>(() => emptyLast.Execute());
 
         var outOfRange = new VM(CompileHelper.CompileToBytecode("x <- [1, 2].ElementAt(-5)"));
-        Assert.Throws<IndexOutOfRangeException>(() => outOfRange.Execute());
+        Assert.Throws<IndexError>(() => outOfRange.Execute());
     }
 }

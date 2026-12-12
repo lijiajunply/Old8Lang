@@ -89,6 +89,11 @@ public sealed class GetTypeFunction : BaseGlobalFunction
         {
             typeName = builtinName;
         }
+        else if (TypeTemplate.FindType(typeName) is null)
+        {
+            // 与解释器/IL 一致：缺失类型立即报语言错误，而不是返回一个不可用的类型值。
+            throw new InvalidOperationError(new SourcePosition(), $"找不到类型: {typeName}");
+        }
 
         // 在 VM 模式下，返回 TypeLangValue
         return new TypeLangValue(typeName);

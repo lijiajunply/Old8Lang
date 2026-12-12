@@ -71,7 +71,19 @@ public partial class VirtualMachine
         if (methodName == "Sqrt" && args.Length == 0 &&
             obj is double or int or long or float or decimal)
         {
-            return IlNumericHelper.Sqrt(Convert.ToDouble(obj, System.Globalization.CultureInfo.InvariantCulture));
+            try
+            {
+                return IlNumericHelper.Sqrt(Convert.ToDouble(obj, System.Globalization.CultureInfo.InvariantCulture));
+            }
+            catch (Old8Exception)
+            {
+                throw;
+            }
+            catch (ArgumentException ex)
+            {
+                // 该快路径绕过实例方法层，需与解释器一致包装成语言错误。
+                throw new InvalidOperationError(new SourcePosition(), $"Sqrt 方法调用失败: {ex.Message}");
+            }
         }
 
         // VM 的元组字面量是右嵌套原生 Tuple，实例方法注册在 TupleLangValue 上。

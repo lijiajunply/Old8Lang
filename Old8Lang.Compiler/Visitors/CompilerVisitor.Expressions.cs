@@ -4,6 +4,7 @@ using Old8Lang.Compiler;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Compiler.Helpers;
 using Old8Lang.Error;
+using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Runtime;
 using System.Reflection.Emit;
 
@@ -340,11 +341,10 @@ public partial class CompilerVisitor
             }
         }
 
-        // 所有 case 都不匹配，抛出异常
-        var exceptionCtor = typeof(InvalidOperationError).GetConstructor([typeof(IOldLangTree), typeof(string)])!;
-        ilGenerator.Emit(OpCodes.Ldnull); // IOldLangTree 参数
+        // 所有 case 都不匹配，抛出异常（与解释器/VM 同一错误码与消息）
         ilGenerator.Emit(OpCodes.Ldstr, "Match 表达式没有匹配的分支");
-        ilGenerator.Emit(OpCodes.Newobj, exceptionCtor);
+        ilGenerator.Emit(OpCodes.Call,
+            typeof(IlTypeErrors).GetMethod(nameof(IlTypeErrors.ThrowInvalidOperation))!);
         ilGenerator.Emit(OpCodes.Throw);
 
         // 结束标签

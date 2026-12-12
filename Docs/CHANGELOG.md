@@ -30,6 +30,14 @@
 - `void` 函数结果可参与 `==`/`!=` 比较（IL 不再生成无效程序）。
 - 虚拟机模式的数值与类型判定对齐解释器/IL：`int ^ int` 返回整数、`double as int` 向零截断、`42 is double` 为假、`xor` 按真值异或、`is null` / `is not` 正常求值。
 - `len` 对非集合/非字符串实参在三种模式均报 `INVALID_OPERATION_ERROR`，虚拟机不再返回 `0`。
+- 双精度 `==`/`!=` 按 IEEE 精确值比较：`0.1 + 0.2 == 0.3` 三模式均为 `false`。
+- 未定义函数统一报 `NAME_ERROR`，非法 `int()` 转换统一报 `CAST_ERROR`，`GetType` 传入不存在的类型统一报 `INVALID_OPERATION_ERROR`。
+- `null` 的成员调用与索引统一报 `NULL_REFERENCE_ERROR`。
+- 空元组的 `First()`/`Last()`/`Reduce()` 统一报 `INVALID_OPERATION_ERROR`，`ElementAt()` 报 `INDEX_ERROR`（虚拟机不再泄漏宿主异常）。
+- `ToChar()` 越界统一报 `CAST_ERROR`，`Sqrt()` 负数统一报 `INVALID_OPERATION_ERROR`，`ToInt()` 返回 `Int`。
+- `match` 无分支命中统一报 `INVALID_OPERATION_ERROR`，消息为「Match 表达式没有匹配的分支」。
+- 字符串 `Repeat`/`PadLeft`/`PadRight`/`FromBase64` 的参数错误统一报 `INVALID_OPERATION_ERROR`。
+- `Substring` 的起始索引/长度越界三模式统一报 `ARGUMENT_ERROR`（IL 此前为 `RUNTIME_ERROR`，消息也不再是 .NET 原文）。
 
 ---
 

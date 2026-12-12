@@ -114,54 +114,6 @@
       "reviewedAt": "2026-12-12"
     },
     {
-      "defectId": "DEF-CONF-API-INS-T008-N1-VM",
-      "todoLink": "changes/Todo.md",
-      "caseId": "API-INS-T008-N1",
-      "mode": "Vm",
-      "platforms": [],
-      "stage": "Execute",
-      "failureContains": ["序列不包含任何元素"],
-      "expectedRef": "catalog:API-INS-T008",
-      "state": "Active",
-      "reviewedAt": "2026-12-12"
-    },
-    {
-      "defectId": "DEF-CONF-API-INS-T009-N1-VM",
-      "todoLink": "changes/Todo.md",
-      "caseId": "API-INS-T009-N1",
-      "mode": "Vm",
-      "platforms": [],
-      "stage": "Execute",
-      "failureContains": ["序列不包含任何元素"],
-      "expectedRef": "catalog:API-INS-T009",
-      "state": "Active",
-      "reviewedAt": "2026-12-12"
-    },
-    {
-      "defectId": "DEF-CONF-API-INS-T013-N1-VM",
-      "todoLink": "changes/Todo.md",
-      "caseId": "API-INS-T013-N1",
-      "mode": "Vm",
-      "platforms": [],
-      "stage": "Execute",
-      "failureContains": ["序列不包含任何元素"],
-      "expectedRef": "catalog:API-INS-T013",
-      "state": "Active",
-      "reviewedAt": "2026-12-12"
-    },
-    {
-      "defectId": "DEF-CONF-API-INS-T014-N1-VM",
-      "todoLink": "changes/Todo.md",
-      "caseId": "API-INS-T014-N1",
-      "mode": "Vm",
-      "platforms": [],
-      "stage": "Execute",
-      "failureContains": ["索引 0 超出范围"],
-      "expectedRef": "catalog:API-INS-T014",
-      "state": "Active",
-      "reviewedAt": "2026-12-12"
-    },
-    {
       "defectId": "DEF-CONF-API-INS-TV004-N1-IL",
       "todoLink": "changes/Todo.md",
       "caseId": "API-INS-TV004-N1",
@@ -182,42 +134,6 @@
       "stage": "Observe",
       "failureContains": ["预期语言错误，但实际执行成功"],
       "expectedRef": "catalog:API-INS-TV004",
-      "state": "Active",
-      "reviewedAt": "2026-12-12"
-    },
-    {
-      "defectId": "DEF-CONF-API-INS-V004-N1-VM",
-      "todoLink": "changes/Todo.md",
-      "caseId": "API-INS-V004-N1",
-      "mode": "Vm",
-      "platforms": [],
-      "stage": "Observe",
-      "failureContains": ["intType=Int64"],
-      "expectedRef": "catalog:API-INS-V004",
-      "state": "Active",
-      "reviewedAt": "2026-12-12"
-    },
-    {
-      "defectId": "DEF-CONF-API-INS-V005-N1-VM",
-      "todoLink": "changes/Todo.md",
-      "caseId": "API-INS-V005-N1",
-      "mode": "Vm",
-      "platforms": [],
-      "stage": "Execute",
-      "failureContains": ["out of valid character range"],
-      "expectedRef": "catalog:API-INS-V005",
-      "state": "Active",
-      "reviewedAt": "2026-12-12"
-    },
-    {
-      "defectId": "DEF-CONF-API-INS-V006-N1-VM",
-      "todoLink": "changes/Todo.md",
-      "caseId": "API-INS-V006-N1",
-      "mode": "Vm",
-      "platforms": [],
-      "stage": "Execute",
-      "failureContains": ["平方根函数的参数必须是非负数"],
-      "expectedRef": "catalog:API-INS-V006",
       "state": "Active",
       "reviewedAt": "2026-12-12"
     },
