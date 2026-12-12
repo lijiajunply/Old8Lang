@@ -26,7 +26,7 @@ public class DecoratorParserTests
 
         // Act & Assert - 应该成功解析，不抛出异常
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     [Fact]
@@ -44,7 +44,7 @@ public class DecoratorParserTests
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     [Fact]
@@ -64,7 +64,7 @@ public class DecoratorParserTests
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     [Fact]
@@ -82,7 +82,7 @@ public class DecoratorParserTests
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     #endregion
@@ -104,7 +104,7 @@ public class DecoratorParserTests
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     [Fact]
@@ -122,7 +122,7 @@ public class DecoratorParserTests
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     [Fact]
@@ -140,7 +140,7 @@ public class DecoratorParserTests
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     [Fact]
@@ -158,7 +158,7 @@ public class DecoratorParserTests
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     [Fact]
@@ -176,7 +176,7 @@ public class DecoratorParserTests
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     [Fact]
@@ -194,7 +194,7 @@ public class DecoratorParserTests
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     #endregion
@@ -216,7 +216,7 @@ public class DecoratorParserTests
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     [Fact]
@@ -234,7 +234,7 @@ public class DecoratorParserTests
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     [Fact]
@@ -252,7 +252,7 @@ public class DecoratorParserTests
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     #endregion
@@ -274,7 +274,7 @@ public class DecoratorParserTests
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     [Fact]
@@ -292,7 +292,7 @@ public class DecoratorParserTests
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     [Fact]
@@ -310,7 +310,7 @@ public class DecoratorParserTests
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     [Fact]
@@ -332,7 +332,7 @@ public class DecoratorParserTests
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     [Fact]
@@ -350,7 +350,7 @@ public class DecoratorParserTests
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     #endregion
@@ -453,7 +453,7 @@ public class DecoratorParserTests
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     [Fact]
@@ -479,7 +479,7 @@ public class DecoratorParserTests
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     #endregion

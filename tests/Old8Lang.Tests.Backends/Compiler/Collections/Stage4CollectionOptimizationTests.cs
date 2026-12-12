@@ -231,7 +231,24 @@ public class Stage4CollectionOptimizationTests
             Assert.True(process.ExitCode == 0, await stderr);
             Assert.Equal("PASS", (await stdout).Trim());
         }
-        finally { Directory.Delete(directory, recursive: true); }
+        finally
+        {
+            // Windows 上 AssemblyLoadContext.Unload 后文件可能短暂占用，清理失败不应掩盖真正的断言错误。
+            for (var attempt = 0; attempt < 10; attempt++)
+            {
+                try
+                {
+                    Directory.Delete(directory, recursive: true);
+                    break;
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    GC.Collect();
+                    GC.WaitForPendingFinalizers();
+                    Thread.Sleep(100);
+                }
+            }
+        }
     }
 
 }

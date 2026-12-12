@@ -27,7 +27,7 @@ public class ApiOsModuleConformanceTests
                 import OS
                 info <- OS.OsInfo()
                 PrintLine("info=" + (info.Contains("MachineName") && info.Contains("UserName")).ToStr())
-                PrintLine("proc=" + OS.Process("printf os-proc"))
+                PrintLine("proc=" + OS.Process("echo os-proc"))
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "info=true\nproc=os-proc\n")
         },
@@ -43,8 +43,8 @@ public class ApiOsModuleConformanceTests
                 import { Process } from OS
                 info <- O.OsInfo()
                 PrintLine("info=" + (info.Contains("MachineName") && info.Contains("UserName")).ToStr())
-                PrintLine("proc=" + O.Process("printf os-alias"))
-                PrintLine("sel=" + Process("printf sel"))
+                PrintLine("proc=" + O.Process("echo os-alias"))
+                PrintLine("sel=" + Process("echo sel"))
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "info=true\nproc=os-alias\nsel=sel\n")
         },

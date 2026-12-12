@@ -1,5 +1,368 @@
 {
   "schemaVersion": 1,
   "policy": "只登记经审阅、可精确定位的正确预期失败；pr 接受并列出 KnownFailure，strict 失败。禁止按名称前缀或异常大类放行。",
-  "entries": []
+  "entries": [
+    {
+      "defectId": "DEF-WIN-EXTERN-LONG-IL",
+      "todoLink": "changes/Todo.md",
+      "testId": "Old8Lang.Tests.VirtualMachine.Extern.VMExternConventionTests.ExternLongArgumentAndReturn_ConvertsCorrectly",
+      "platforms": ["win32-amd64"],
+      "assertionId": "test",
+      "failurePattern": "Expected: \"1234567890123\"[\\s\\S]*Actual:\\s+\"1912276171\"",
+      "state": "Active",
+      "reviewedAt": "2026-12-12"
+    }
+  ],
+  "skippedEntries": [
+    {
+      "testId": "Old8Lang.Tests.Compiler.Basic.ErrorHandlingTests.InfiniteRecursion_ThrowsStackOverflowException_WhenExecuted",
+      "reasonContains": "无法在单元测试中安全捕获"
+    },
+    {
+      "testId": "Old8Lang.Tests.Compiler.Basic.ErrorHandlingTests.DeepRecursion_ThrowsStackOverflowException_WhenExecuted",
+      "reasonContains": "不会触发栈溢出"
+    },
+    {
+      "testId": "Old8Lang.Tests.Compiler.EdgeCases.UnexpectedInputsTests.StackOverflow_CompilesAndExecutesCorrectly",
+      "reasonContains": ".NET 无法捕获 StackOverflowException"
+    }
+  ],
+  "conformanceEntries": [
+    {
+      "defectId": "DEF-CONF-API-GLB-011-N1-IL",
+      "todoLink": "changes/2026-12-08-测试体系重构方案/test.md",
+      "caseId": "API-GLB-011-N1",
+      "mode": "Il",
+      "platforms": [],
+      "stage": "Execute",
+      "failureContains": ["对象不是类实例"],
+      "expectedRef": "catalog:API-GLB-011",
+      "state": "Active",
+      "reviewedAt": "2026-12-12"
+    },
+    {
+      "defectId": "DEF-CONF-API-GLB-012-N1-IL",
+      "todoLink": "changes/2026-12-08-测试体系重构方案/test.md",
+      "caseId": "API-GLB-012-N1",
+      "mode": "Il",
+      "platforms": [],
+      "stage": "Observe",
+      "failureContains": ["P?[line1][line2]", "实际: \"[][]"],
+      "expectedRef": "catalog:API-GLB-012",
+      "state": "Active",
+      "reviewedAt": "2026-12-12"
+    },
+    {
+      "defectId": "DEF-CONF-API-GLB-013-N1-IL",
+      "todoLink": "changes/2026-12-08-测试体系重构方案/test.md",
+      "caseId": "API-GLB-013-N1",
+      "mode": "Il",
+      "platforms": [],
+      "stage": "Compile",
+      "failureContains": ["IL001", "invalid program"],
+      "expectedRef": "catalog:API-GLB-013",
+      "state": "Active",
+      "reviewedAt": "2026-12-12"
+    },
+    {
+      "defectId": "DEF-CONF-API-GLB-017-N1-IL",
+      "todoLink": "changes/2026-12-08-测试体系重构方案/test.md",
+      "caseId": "API-GLB-017-N1",
+      "mode": "Il",
+      "platforms": [],
+      "stage": "Observe",
+      "failureContains": ["预期语言错误，但实际执行成功"],
+      "expectedRef": "catalog:API-GLB-017",
+      "state": "Active",
+      "reviewedAt": "2026-12-12"
+    },
+    {
+      "defectId": "DEF-CONF-API-GLB-017-N1-VM",
+      "todoLink": "changes/2026-12-08-测试体系重构方案/test.md",
+      "caseId": "API-GLB-017-N1",
+      "mode": "Vm",
+      "platforms": [],
+      "stage": "Observe",
+      "failureContains": ["预期语言错误，但实际执行成功"],
+      "expectedRef": "catalog:API-GLB-017",
+      "state": "Active",
+      "reviewedAt": "2026-12-12"
+    },
+    {
+      "defectId": "DEF-CONF-API-INS-A001B-N1-VM",
+      "todoLink": "changes/2026-12-08-测试体系重构方案/test.md",
+      "caseId": "API-INS-A001B-N1",
+      "mode": "Vm",
+      "platforms": [],
+      "stage": "Observe",
+      "failureContains": ["reduce2=16", "reduce2=6"],
+      "expectedRef": "catalog:API-INS-A001B",
+      "state": "Active",
+      "reviewedAt": "2026-12-12"
+    },
+    {
+      "defectId": "DEF-CONF-API-INS-L005B-N1-VM",
+      "todoLink": "changes/2026-12-08-测试体系重构方案/test.md",
+      "caseId": "API-INS-L005B-N1",
+      "mode": "Vm",
+      "platforms": [],
+      "stage": "Observe",
+      "failureContains": ["reduce2=16", "reduce2=6"],
+      "expectedRef": "catalog:API-INS-L005B",
+      "state": "Active",
+      "reviewedAt": "2026-12-12"
+    },
+    {
+      "defectId": "DEF-CONF-API-INS-S005-N1-VM",
+      "todoLink": "changes/Todo.md",
+      "caseId": "API-INS-S005-N1",
+      "mode": "Vm",
+      "platforms": [],
+      "stage": "Execute",
+      "failureContains": ["startIndex cannot be larger"],
+      "expectedRef": "catalog:API-INS-S005",
+      "state": "Active",
+      "reviewedAt": "2026-12-12"
+    },
+    {
+      "defectId": "DEF-CONF-API-INS-T002-N1-VM",
+      "todoLink": "changes/2026-12-08-测试体系重构方案/test.md",
+      "caseId": "API-INS-T002-N1",
+      "mode": "Vm",
+      "platforms": [],
+      "stage": "Observe",
+      "failureContains": ["reduce2=16", "reduce2=6"],
+      "expectedRef": "catalog:API-INS-T002",
+      "state": "Active",
+      "reviewedAt": "2026-12-12"
+    },
+    {
+      "defectId": "DEF-CONF-API-INS-T008-N1-VM",
+      "todoLink": "changes/Todo.md",
+      "caseId": "API-INS-T008-N1",
+      "mode": "Vm",
+      "platforms": [],
+      "stage": "Execute",
+      "failureContains": ["序列不包含任何元素"],
+      "expectedRef": "catalog:API-INS-T008",
+      "state": "Active",
+      "reviewedAt": "2026-12-12"
+    },
+    {
+      "defectId": "DEF-CONF-API-INS-T009-N1-VM",
+      "todoLink": "changes/Todo.md",
+      "caseId": "API-INS-T009-N1",
+      "mode": "Vm",
+      "platforms": [],
+      "stage": "Execute",
+      "failureContains": ["序列不包含任何元素"],
+      "expectedRef": "catalog:API-INS-T009",
+      "state": "Active",
+      "reviewedAt": "2026-12-12"
+    },
+    {
+      "defectId": "DEF-CONF-API-INS-T013-N1-VM",
+      "todoLink": "changes/Todo.md",
+      "caseId": "API-INS-T013-N1",
+      "mode": "Vm",
+      "platforms": [],
+      "stage": "Execute",
+      "failureContains": ["序列不包含任何元素"],
+      "expectedRef": "catalog:API-INS-T013",
+      "state": "Active",
+      "reviewedAt": "2026-12-12"
+    },
+    {
+      "defectId": "DEF-CONF-API-INS-T014-N1-VM",
+      "todoLink": "changes/Todo.md",
+      "caseId": "API-INS-T014-N1",
+      "mode": "Vm",
+      "platforms": [],
+      "stage": "Execute",
+      "failureContains": ["索引 0 超出范围"],
+      "expectedRef": "catalog:API-INS-T014",
+      "state": "Active",
+      "reviewedAt": "2026-12-12"
+    },
+    {
+      "defectId": "DEF-CONF-API-INS-TSK003-N1-IL",
+      "todoLink": "changes/2026-12-08-测试体系重构方案/test.md",
+      "caseId": "API-INS-TSK003-N1",
+      "mode": "Il",
+      "platforms": [],
+      "stage": "Compile",
+      "failureContains": ["IL001", "invalid program"],
+      "expectedRef": "catalog:API-INS-TSK003",
+      "state": "Active",
+      "reviewedAt": "2026-12-12"
+    },
+    {
+      "defectId": "DEF-CONF-API-INS-TV004-N1-IL",
+      "todoLink": "changes/Todo.md",
+      "caseId": "API-INS-TV004-N1",
+      "mode": "Il",
+      "platforms": [],
+      "stage": "Compile",
+      "failureContains": ["IL001", "COMPILER_ERROR"],
+      "expectedRef": "catalog:API-INS-TV004",
+      "state": "Active",
+      "reviewedAt": "2026-12-12"
+    },
+    {
+      "defectId": "DEF-CONF-API-INS-TV004-N1-VM",
+      "todoLink": "changes/Todo.md",
+      "caseId": "API-INS-TV004-N1",
+      "mode": "Vm",
+      "platforms": [],
+      "stage": "Observe",
+      "failureContains": ["预期语言错误，但实际执行成功"],
+      "expectedRef": "catalog:API-INS-TV004",
+      "state": "Active",
+      "reviewedAt": "2026-12-12"
+    },
+    {
+      "defectId": "DEF-CONF-API-INS-V004-N1-VM",
+      "todoLink": "changes/Todo.md",
+      "caseId": "API-INS-V004-N1",
+      "mode": "Vm",
+      "platforms": [],
+      "stage": "Observe",
+      "failureContains": ["intType=Int64"],
+      "expectedRef": "catalog:API-INS-V004",
+      "state": "Active",
+      "reviewedAt": "2026-12-12"
+    },
+    {
+      "defectId": "DEF-CONF-API-INS-V005-N1-VM",
+      "todoLink": "changes/Todo.md",
+      "caseId": "API-INS-V005-N1",
+      "mode": "Vm",
+      "platforms": [],
+      "stage": "Execute",
+      "failureContains": ["out of valid character range"],
+      "expectedRef": "catalog:API-INS-V005",
+      "state": "Active",
+      "reviewedAt": "2026-12-12"
+    },
+    {
+      "defectId": "DEF-CONF-API-INS-V006-N1-VM",
+      "todoLink": "changes/Todo.md",
+      "caseId": "API-INS-V006-N1",
+      "mode": "Vm",
+      "platforms": [],
+      "stage": "Execute",
+      "failureContains": ["平方根函数的参数必须是非负数"],
+      "expectedRef": "catalog:API-INS-V006",
+      "state": "Active",
+      "reviewedAt": "2026-12-12"
+    },
+    {
+      "defectId": "DEF-CONF-API-MOD-VECTOR-STATIC-N1-IL",
+      "todoLink": "changes/2026-12-08-测试体系重构方案/test.md",
+      "caseId": "API-MOD-VECTOR-STATIC-N1",
+      "mode": "Il",
+      "platforms": [],
+      "stage": "Compile",
+      "failureContains": ["UnifiedModule 暂不支持 Visitor 模式访问"],
+      "expectedRef": "catalog:API-MOD-VECTOR-STATIC",
+      "state": "Active",
+      "reviewedAt": "2026-12-12"
+    },
+    {
+      "defectId": "DEF-CONF-API-MOD-VECTOR-STATIC-N1-VM",
+      "todoLink": "changes/2026-12-08-测试体系重构方案/test.md",
+      "caseId": "API-MOD-VECTOR-STATIC-N1",
+      "mode": "Vm",
+      "platforms": [],
+      "stage": "Execute",
+      "failureContains": ["AttributeError", "Vector2"],
+      "expectedRef": "catalog:API-MOD-VECTOR-STATIC",
+      "state": "Active",
+      "reviewedAt": "2026-12-12"
+    },
+    {
+      "defectId": "DEF-CONF-API-STC-TASK002-N1-IL",
+      "todoLink": "changes/2026-12-08-测试体系重构方案/test.md",
+      "caseId": "API-STC-TASK002-N1",
+      "mode": "Il",
+      "platforms": [],
+      "stage": "Observe",
+      "failureContains": ["WhenAny 应返回", "delay=null"],
+      "expectedRef": "catalog:API-STC-TASK002",
+      "state": "Active",
+      "reviewedAt": "2026-12-12"
+    },
+    {
+      "defectId": "DEF-CONF-API-STC-TASK002-N1-VM",
+      "todoLink": "changes/2026-12-08-测试体系重构方案/test.md",
+      "caseId": "API-STC-TASK002-N1",
+      "mode": "Vm",
+      "platforms": [],
+      "stage": "Observe",
+      "failureContains": ["WhenAny 应返回", "any=null"],
+      "expectedRef": "catalog:API-STC-TASK002",
+      "state": "Active",
+      "reviewedAt": "2026-12-12"
+    },
+    {
+      "defectId": "DEF-CONF-API-STC-TASK003-N1-VM",
+      "todoLink": "changes/2026-12-08-测试体系重构方案/test.md",
+      "caseId": "API-STC-TASK003-N1",
+      "mode": "Vm",
+      "platforms": [],
+      "stage": "Observe",
+      "failureContains": ["run=null"],
+      "expectedRef": "catalog:API-STC-TASK003",
+      "state": "Active",
+      "reviewedAt": "2026-12-12"
+    },
+    {
+      "defectId": "DEF-CONF-API-STC-TASK004-N1-IL",
+      "todoLink": "changes/2026-12-08-测试体系重构方案/test.md",
+      "caseId": "API-STC-TASK004-N1",
+      "mode": "Il",
+      "platforms": [],
+      "stage": "Execute",
+      "failureContains": ["Task.Result"],
+      "expectedRef": "catalog:API-STC-TASK004",
+      "state": "Active",
+      "reviewedAt": "2026-12-12"
+    },
+    {
+      "defectId": "DEF-CONF-API-STC-TASK004-N1-VM",
+      "todoLink": "changes/2026-12-08-测试体系重构方案/test.md",
+      "caseId": "API-STC-TASK004-N1",
+      "mode": "Vm",
+      "platforms": [],
+      "stage": "Observe",
+      "failureContains": ["factory=null"],
+      "expectedRef": "catalog:API-STC-TASK004",
+      "state": "Active",
+      "reviewedAt": "2026-12-12"
+    },
+    {
+      "defectId": "DEF-CONF-API-STC-THREAD001-N1-IL",
+      "todoLink": "changes/2026-12-08-测试体系重构方案/test.md",
+      "caseId": "API-STC-THREAD001-N1",
+      "mode": "Il",
+      "platforms": [],
+      "stage": "Compile",
+      "failureContains": ["IL001", "invalid program"],
+      "expectedRef": "catalog:API-STC-THREAD001",
+      "state": "Active",
+      "reviewedAt": "2026-12-12"
+    },
+    {
+      "defectId": "DEF-CONF-P4-HRI-002-VM",
+      "todoLink": "changes/Todo.md",
+      "caseId": "P4-HRI-002",
+      "mode": "Vm",
+      "platforms": [],
+      "stage": "Observe",
+      "failureContains": ["break=23", "break=22"],
+      "expectedRef": "catalog:P4-HRI-002",
+      "state": "Active",
+      "reviewedAt": "2026-12-12"
+    }
+  ]
 }

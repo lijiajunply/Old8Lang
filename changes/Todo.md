@@ -862,3 +862,11 @@ EOF
     `VoidLangValue.GetValue()` 抛 `INVALID_OPERATION_ERROR`；此前用例未 `Join`，异常被静默吞掉。
     Conformance 用例已改为 continuation 返回 `spawn(work)`（int）并 `Join` 观察结果，期望输出不变；
     产品侧应允许 void 结果并单独补回归。
+
+- [ ] **VM 外部互操作的 long 参数/返回值在 Windows 上被截断**
+  - **来源**：`changes/2026-12-08-测试职责收敛与去重方案/` 三平台验收。GitHub Actions Windows 完整档
+    （run 48940822491，commit d4d3b572）`Old8Lang.Tests.VirtualMachine.Extern.VMExternConventionTests.ExternLongArgumentAndReturn_ConvertsCorrectly`
+    期望 `1234567890123`、实际 `1912276171`；Linux/macOS 同用例通过。
+  - **状态**：已在 `tests/Catalog/known-defects.json` 登记平台限定基线 `DEF-WIN-EXTERN-LONG-IL`（`platforms: ["win32-amd64"]`），
+    pr 门禁按 KnownFailure 列出，strict 档仍失败；不计为产品正确性通过。
+  - **待办**：核对 Windows 调用约定下 long 的栈/寄存器宽度与转换路径，修复后移除该基线。

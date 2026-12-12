@@ -18,7 +18,7 @@ func createInstance<T: new()>() -> T {
     return T()
 }
 ";
-        ParserTestHost.Parse(code);
+        ParserTestAssertions.AssertParsed(ParserTestHost.Parse(code), code);
         // 如果没有抛出异常，则解析成功
     }
 
@@ -31,7 +31,7 @@ func createInstance<T: new>() -> T {
     return T()
 }
 ";
-        ParserTestHost.Parse(code);
+        ParserTestAssertions.AssertParsed(ParserTestHost.Parse(code), code);
     }
 
     [Fact]
@@ -43,7 +43,7 @@ func processRef<T: class>(item:T) -> T {
     return item
 }
 ";
-        ParserTestHost.Parse(code);
+        ParserTestAssertions.AssertParsed(ParserTestHost.Parse(code), code);
     }
 
     [Fact]
@@ -55,7 +55,7 @@ func processValue<T: struct>(item:T) -> T {
     return item
 }
 ";
-        ParserTestHost.Parse(code);
+        ParserTestAssertions.AssertParsed(ParserTestHost.Parse(code), code);
     }
 
     [Fact]
@@ -67,7 +67,7 @@ func create<T: class & new()>() -> T {
     return T()
 }
 ";
-        ParserTestHost.Parse(code);
+        ParserTestAssertions.AssertParsed(ParserTestHost.Parse(code), code);
     }
 
     [Fact]
@@ -79,7 +79,7 @@ func create<T: class | new()>() -> T {
     return T()
 }
 ";
-        ParserTestHost.Parse(code);
+        ParserTestAssertions.AssertParsed(ParserTestHost.Parse(code), code);
     }
 
     [Fact]
@@ -91,7 +91,7 @@ func process<T: class & IComparable>() -> T {
     return T()
 }
 ";
-        ParserTestHost.Parse(code);
+        ParserTestAssertions.AssertParsed(ParserTestHost.Parse(code), code);
     }
 
     [Fact]
@@ -103,7 +103,7 @@ func createInstance<T>() -> T where T: new() {
     return T()
 }
 ";
-        ParserTestHost.Parse(code);
+        ParserTestAssertions.AssertParsed(ParserTestHost.Parse(code), code);
     }
 
     [Fact]
@@ -115,7 +115,7 @@ func processRef<T>(item:T) -> T where T: class {
     return item
 }
 ";
-        ParserTestHost.Parse(code);
+        ParserTestAssertions.AssertParsed(ParserTestHost.Parse(code), code);
     }
 
     [Fact]
@@ -127,7 +127,7 @@ func processValue<T>(item:T) -> T where T: struct {
     return item
 }
 ";
-        ParserTestHost.Parse(code);
+        ParserTestAssertions.AssertParsed(ParserTestHost.Parse(code), code);
     }
 
     [Fact]
@@ -139,7 +139,7 @@ func create<T>() -> T where T: class & new() {
     return T()
 }
 ";
-        ParserTestHost.Parse(code);
+        ParserTestAssertions.AssertParsed(ParserTestHost.Parse(code), code);
     }
 
     [Fact]
@@ -150,7 +150,7 @@ class NumericBox<T> where T: int {
     public value:T
 }
 ";
-        ParserTestHost.Parse(code);
+        ParserTestAssertions.AssertParsed(ParserTestHost.Parse(code), code);
     }
 
     [Fact]
@@ -170,7 +170,7 @@ class Factory<T: new()> {
     }
 }
 ";
-        ParserTestHost.Parse(code);
+        ParserTestAssertions.AssertParsed(ParserTestHost.Parse(code), code);
     }
 
     [Fact]
@@ -190,7 +190,7 @@ class Container<T: class> {
     }
 }
 ";
-        ParserTestHost.Parse(code);
+        ParserTestAssertions.AssertParsed(ParserTestHost.Parse(code), code);
     }
 
     [Fact]
@@ -210,7 +210,7 @@ class ValueHolder<T: struct> {
     }
 }
 ";
-        ParserTestHost.Parse(code);
+        ParserTestAssertions.AssertParsed(ParserTestHost.Parse(code), code);
     }
 
     [Fact]

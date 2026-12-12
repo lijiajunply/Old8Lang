@@ -47,7 +47,7 @@ person.updateEmail(""alice@newdomain.com"")";
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     /// <summary>
@@ -100,7 +100,7 @@ currentBalance <- account.getBalance()";
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     /// <summary>
@@ -148,7 +148,7 @@ operationCount <- MathUtils.getOperationCount()";
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     /// <summary>
@@ -218,7 +218,7 @@ version <- Logger.getVersion()";
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     #endregion
@@ -300,7 +300,7 @@ version <- Logger.getVersion()";
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     /// <summary>
@@ -371,7 +371,7 @@ dbConfig <- ConfigManager.getConfig(""database"")";
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     #endregion
@@ -412,7 +412,7 @@ instance <- DefaultAccessClass()";
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     /// <summary>
@@ -461,7 +461,7 @@ newValue <- TypedAccessClass.toggleBool()";
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     #endregion

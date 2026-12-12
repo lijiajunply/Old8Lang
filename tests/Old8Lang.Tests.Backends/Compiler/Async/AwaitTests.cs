@@ -584,7 +584,7 @@ public class AwaitTests
             }
             
             async func slowTask() -> string {
-                await Task.Delay(100)
+                await Task.Delay(2000)
                 return ""slow""
             }
             

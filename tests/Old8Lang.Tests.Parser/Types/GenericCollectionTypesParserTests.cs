@@ -26,7 +26,7 @@ items:list<int> <- {1, 2, 3, 4, 5}
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     /// <summary>
@@ -47,7 +47,7 @@ boolList:list<bool> <- {true, false, true}
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     /// <summary>
@@ -65,7 +65,7 @@ empty:list<int> <- {}
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     #endregion
@@ -87,7 +87,7 @@ arr:array<int> <- [1, 2, 3, 4, 5]
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     /// <summary>
@@ -108,7 +108,7 @@ boolArray:array<bool> <- [true, false]
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     /// <summary>
@@ -126,7 +126,7 @@ empty:array<string> <- []
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     #endregion
@@ -148,7 +148,7 @@ ages:dict<string, int> <- {""Alice"": 30, ""Bob"": 25}
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     /// <summary>
@@ -169,7 +169,7 @@ stringBoolDict:dict<string, bool> <- {""enabled"": true, ""debug"": false}
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     #endregion
@@ -191,7 +191,7 @@ matrix:list<list<int>> <- {{1, 2}, {3, 4}, {5, 6}}
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     /// <summary>
@@ -212,7 +212,7 @@ groups:dict<string, list<int>> <- {
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     /// <summary>
@@ -230,7 +230,7 @@ arrays:list<array<int>> <- {[1, 2], [3, 4], [5, 6]}
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     /// <summary>
@@ -251,7 +251,7 @@ cube:list<list<list<int>>> <- {
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     #endregion
@@ -275,7 +275,7 @@ func process(items:list<int>) -> int {
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     /// <summary>
@@ -295,7 +295,7 @@ func getNumbers() -> list<int> {
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     /// <summary>
@@ -319,7 +319,7 @@ func transform(input:list<int>) -> list<string> {
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     #endregion
@@ -345,7 +345,7 @@ class Container {
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     /// <summary>
@@ -371,7 +371,7 @@ class DataProcessor {
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     #endregion
@@ -394,7 +394,7 @@ items:list<int>? <- {1, 2, 3}
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     /// <summary>
@@ -412,7 +412,7 @@ mixed:list<int | string> <- {1, ""hello"", 2}
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     #endregion
@@ -439,7 +439,7 @@ people:list<Person> <- {}
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     /// <summary>
@@ -462,7 +462,7 @@ users:array<User> <- []
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     /// <summary>
@@ -485,7 +485,7 @@ products:dict<string, Product> <- {}
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     /// <summary>
@@ -508,7 +508,7 @@ groups:dict<string, list<Item>> <- {}
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     /// <summary>
@@ -533,7 +533,7 @@ func processStudents(students:list<Student>) -> int {
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     #endregion

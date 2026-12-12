@@ -27,7 +27,7 @@ result <- closure(5)";
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     /// <summary>
@@ -54,7 +54,7 @@ value2 <- incBy2()";
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     /// <summary>
@@ -76,7 +76,7 @@ result2 <- closure2(3)";
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     /// <summary>
@@ -105,7 +105,7 @@ result2 <- acc2(5)";
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     #endregion
@@ -130,7 +130,7 @@ value2 <- emptyClosure2()";
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     /// <summary>
@@ -152,7 +152,7 @@ result <- complexClosure(10, 20)";
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     #endregion
@@ -173,7 +173,7 @@ closure <- (x) -> undefinedVar + x";
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     /// <summary>

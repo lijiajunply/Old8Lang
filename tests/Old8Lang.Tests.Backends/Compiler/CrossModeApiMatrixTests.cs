@@ -32,7 +32,7 @@ public class CrossModeApiMatrixTests
     public void Api01_GlobalTypeConversionAndJson_ConsistentAcrossAllModes()
     {
         var tempJsonFile = Path.Combine(Path.GetTempPath(), $"old8_json_matrix_{Guid.NewGuid():N}.json");
-        var escapedJsonPath = tempJsonFile.Replace("\\", "\\\\");
+        var escapedJsonPath = tempJsonFile.Replace('\\', '/');
 
         try
         {
@@ -333,7 +333,7 @@ public class CrossModeApiMatrixTests
     public void Api06_StandardLibraryModules_ConsistentAcrossAllModes()
     {
         var tempFile = Path.Combine(Path.GetTempPath(), $"old8_api_matrix_{Guid.NewGuid():N}.txt");
-        var escapedPath = tempFile.Replace("\\", "\\\\");
+        var escapedPath = tempFile.Replace('\\', '/');
 
         try
         {

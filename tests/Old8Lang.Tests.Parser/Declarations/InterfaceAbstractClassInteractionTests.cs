@@ -110,7 +110,7 @@ public class InterfaceAbstractClassInteractionTests
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     /// <summary>
@@ -228,7 +228,7 @@ public class InterfaceAbstractClassInteractionTests
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     /// <summary>
@@ -367,7 +367,7 @@ public class InterfaceAbstractClassInteractionTests
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     #endregion
@@ -483,7 +483,7 @@ public class InterfaceAbstractClassInteractionTests
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     #endregion
@@ -616,7 +616,7 @@ public class InterfaceAbstractClassInteractionTests
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     #endregion
@@ -654,7 +654,7 @@ public class InterfaceAbstractClassInteractionTests
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     /// <summary>
@@ -682,7 +682,7 @@ abstract class AbstractClass implements IInterface {
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     #endregion

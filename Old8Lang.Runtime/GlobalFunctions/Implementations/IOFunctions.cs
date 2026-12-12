@@ -267,7 +267,8 @@ public sealed class ClearFunction : BaseGlobalFunction
 
     protected override void GenerateIlInternal(List<LangExpression> parameters, ILGenerator ilGenerator, LocalManager local, SourcePosition position)
     {
-        var clearMethod = GlobalMethodInfoCache.GetMethod(typeof(Console), "Clear", Type.EmptyTypes);
+        var clearMethod = GlobalMethodInfoCache.GetMethod(
+            typeof(ClearFunction), nameof(ClearConsoleIfSupported), Type.EmptyTypes);
         if (clearMethod is not null)
         {
             ilGenerator.Emit(OpCodes.Call, clearMethod);
@@ -281,7 +282,18 @@ public sealed class ClearFunction : BaseGlobalFunction
 
     protected override object? ExecuteInVMInternal(object?[] arguments)
     {
-        Console.Clear();
+        ClearConsoleIfSupported();
         return null;
+    }
+
+    /// <summary>
+    /// 输出被重定向时清屏没有意义，且 Windows 上 Console.Clear 会抛“句柄无效”。
+    /// </summary>
+    public static void ClearConsoleIfSupported()
+    {
+        if (!Console.IsOutputRedirected)
+        {
+            Console.Clear();
+        }
     }
 }

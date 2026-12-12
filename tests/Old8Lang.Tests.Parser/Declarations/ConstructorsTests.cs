@@ -39,7 +39,7 @@ person <- Person()";
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     /// <summary>
@@ -70,7 +70,7 @@ person <- Person(""Alice"", 25)";
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     /// <summary>
@@ -120,7 +120,7 @@ person4 <- Person(""David"", 35, ""david@example.com"")";
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     /// <summary>
@@ -167,7 +167,7 @@ account <- BankAccount(""Alice"", 1000)";
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     /// <summary>
@@ -208,7 +208,7 @@ logger <- Logger(50)";
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     /// <summary>
@@ -244,7 +244,7 @@ debugMode <- Config.getSetting(""debug"")";
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     #endregion
@@ -289,7 +289,7 @@ normalDiv <- SafeDivisor(5)";
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     /// <summary>
@@ -336,7 +336,7 @@ person <- Person(""Alice"", 30)";
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     /// <summary>
@@ -383,7 +383,7 @@ person <- Person(""Alice"", 30)";
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     #endregion
@@ -421,7 +421,7 @@ product4 <- Product(""Desk"", 299.99, ""furniture"", false)";
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     /// <summary>
@@ -452,7 +452,7 @@ instance <- TypedClass(42, ""Hello"", 3.14, true)";
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     #endregion
@@ -478,7 +478,7 @@ class TestClass {
         // Act & Assert
         // 这可能不应该报错，但可能不会被视为构造函数
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     /// <summary>
@@ -521,7 +521,7 @@ class TestClass {
         // Act & Assert
         // 构造函数有返回类型可能应该报错，但这取决于语言规范
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     #endregion

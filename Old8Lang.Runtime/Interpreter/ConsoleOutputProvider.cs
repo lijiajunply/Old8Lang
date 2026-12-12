@@ -24,6 +24,6 @@ public class ConsoleOutputProvider : AbsOutputProvider
 
     public override void Clear()
     {
-        Console.Clear();
+        Old8Lang.GlobalFunctions.Implementations.ClearFunction.ClearConsoleIfSupported();
     }
 }

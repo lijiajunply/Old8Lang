@@ -214,3 +214,17 @@ libpython 并经 `PYTHONNET_PYDLL` 注入。适配只改运行条件与错误呈
 - `O8_CONFORMANCE_RUN_ID=postcondition-audit-20261212 ... dotnet test ... --filter Category=Conformance`：555/555 通过，TRX `TestResults/postcondition-audit.trx`。
 - `conformance_report.py` 对本轮 TRX、inventory、JSONL 及真实 CLI 阶段反例执行 `--self-test`：通过；输出仍报告 111 项声明未运行，场景映射 2656/3060。
 - 本批只补后置检查的失败关闭语义；尚未完成逐断言精确证据、精确缺陷基线、后端去重或覆盖补齐。历史证据缺少新字段不再被误判为有效本轮证据。
+
+## 2026-12-12 三平台失败修复批次（run 48940822491 回归）
+
+- 输入：GitHub Actions run 48940822491（commit d4d3b572）Linux gate 成功；Windows 完整档 32 项失败、macOS 完整档 3 项失败，逐 TRX 归因为测试可移植性与产品缺陷两类。
+- 产品修复：
+  - CLI 标准输出/错误被重定向时强制 UTF-8（`Old8Lang.App/Program.cs`），Conformance CLI 适配器按 UTF-8 解码；解决 Windows `[????] ????`（`[编译信息]`）污染 stdout 与错误行号无法解析。
+  - `JsonPrettify`/`JsonSerialize`/`JsonMerge`/`JsonSerializeToFile` 统一 LF；Windows 上 `JsonPrettify("{\"x\":1}").Length()` 由 14 恢复为 12。
+  - `OS.Process` 统一经系统 shell 执行并去掉末尾换行；Conformance OS 用例改用 `echo`。
+  - `Clear()` 在标准输出被重定向时为空操作，Windows 不再抛“句柄无效”。
+  - `PathMapper` 双向保持正斜杠；`DocumentLinkHandler` 改用 `DocumentUri` 解码 file URI。
+- 测试可移植性修复：Architecture 相对路径归一为 `/`；Stage4 DLL 清理改为 GC 重试且清理失败不覆盖断言；CrossModeApiMatrix 嵌入路径改正斜杠；VM 两处 stdout 断言归一 CRLF；三处 macOS 时序用例改为轮询或拉大间隔。
+- Windows 产品缺口：`VMExternConventionTests.ExternLongArgumentAndReturn_ConvertsCorrectly` 期望 `1234567890123`、实际 `1912276171`（仅 win32-amd64）；已登记平台限定基线 `DEF-WIN-EXTERN-LONG-IL` 并在 `changes/Todo.md` 记录修复待办；pr 门禁按 KnownFailure 列出，strict 档仍失败，不计为产品通过。
+- 本机复核（macOS arm64）：定向 Backends 22/22、Architecture 5/5、DocumentLink 8/8、Conformance 35/35；完整默认档 runId `local-20261212-crossplat1` 共 8,497 项 / 8,494 通过 / 0 失败 / 3 声明跳过，`reconcile_results.py` ok；契约门禁（同轮 TRX + 证据 + `--self-test`）gate passed（822 项、111 条声明未运行、场景映射 2656/3060、执行 2757）。
+- 远端复核：待推送后重跑三平台并补录；在此之前三平台验收仍未完成。

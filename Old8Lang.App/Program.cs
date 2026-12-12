@@ -25,6 +25,23 @@ public abstract class Program
     [STAThread]
     private static int Main(string[] args)
     {
+        // 重定向到管道/文件时强制 UTF-8，避免 Windows OEM 代码页把中文输出成乱码。
+        if (Console.IsOutputRedirected)
+        {
+            Console.SetOut(new StreamWriter(Console.OpenStandardOutput(), new System.Text.UTF8Encoding(false))
+            {
+                AutoFlush = true
+            });
+        }
+
+        if (Console.IsErrorRedirected)
+        {
+            Console.SetError(new StreamWriter(Console.OpenStandardError(), new System.Text.UTF8Encoding(false))
+            {
+                AutoFlush = true
+            });
+        }
+
         // 应用组合根显式装配官方模块；语言核心本身不再引用扩展库程序集。
         var hostBuilder = new Old8HostBuilder();
         OfficialModules.RegisterAll(hostBuilder);

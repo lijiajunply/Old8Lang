@@ -339,7 +339,13 @@ public class VMConcurrencySemaphoreTests
             t1.Start()
             t2.Start()
 
-            Sleep(500)
+            // 轮询等待生产端全部完成，最多 5 秒，避免 CI 负载下固定等待不够
+            for waitStep in [1~100] {
+                if items.Count() >= 5 {
+                    break
+                }
+                Sleep(50)
+            }
             result <- items.Count()
             SemaphoreDispose(sem)
         ";

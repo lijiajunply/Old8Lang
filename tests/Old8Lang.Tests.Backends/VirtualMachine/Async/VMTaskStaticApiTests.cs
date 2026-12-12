@@ -26,7 +26,7 @@ public class VMTaskStaticApiTests
         try
         {
             new VM(Compile(code)).Execute();
-            return stringWriter.ToString().Trim();
+            return stringWriter.ToString().Replace("\r\n", "\n").Trim();
         }
         finally
         {

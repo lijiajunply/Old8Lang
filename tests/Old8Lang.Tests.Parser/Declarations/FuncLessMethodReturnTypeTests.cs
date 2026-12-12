@@ -21,7 +21,7 @@ public class FuncLessMethodReturnTypeTests
         var parser = new LangParser.LangParser(tokens, code);
 
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     [Theory]

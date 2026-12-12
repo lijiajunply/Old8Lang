@@ -37,23 +37,24 @@ public static class OS
             throw new ArgumentNullException(nameof(code), "命令字符串不能为空");
         }
 
-        var a = new Process();
+        var isWindows = RuntimeInformation.IsOSPlatform(OSPlatform.Windows);
+        var startInfo = new System.Diagnostics.ProcessStartInfo
+        {
+            // 通过系统 shell 执行，保证重定向、管道与内建命令在三种平台上语义一致。
+            FileName = isWindows ? "cmd.exe" : "/bin/bash",
+            UseShellExecute = false,
+            RedirectStandardOutput = true,
+            CreateNoWindow = true
+        };
+        startInfo.ArgumentList.Add(isWindows ? "/c" : "-c");
+        startInfo.ArgumentList.Add(code);
 
-        // 根据操作系统设置命令解释器
-        a.StartInfo.FileName = RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
-            ? "cmd.exe"
-            :
-            // Linux 和 macOS 都使用 bash
-            "/bin/bash";
+        using var process = System.Diagnostics.Process.Start(startInfo)
+                            ?? throw new InvalidOperationException("无法启动命令解释器");
+        var output = process.StandardOutput.ReadToEnd();
+        process.WaitForExit();
 
-        a.StartInfo.UseShellExecute = false; // 不使用操作系统shell启动
-        a.StartInfo.RedirectStandardInput = true; // 接受来自调用程序的输入信息
-        a.StartInfo.RedirectStandardOutput = true; // 由调用程序获取输出信息
-        a.StartInfo.RedirectStandardError = true; // 重定向标准错误输出
-        a.Start();
-        a.StandardInput.WriteLine(code); // 写入命令
-        a.StandardInput.Close();
-
-        return a.StandardOutput.ReadToEnd(); // 读取并返回输出结果
+        // 统一去掉末尾换行：echo 在 Windows 输出 CRLF、Unix 输出 LF，语言层看到相同结果。
+        return output.TrimEnd('\r', '\n');
     }
 }

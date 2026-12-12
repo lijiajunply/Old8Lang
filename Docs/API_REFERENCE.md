@@ -679,6 +679,8 @@ PrintLine(Csv.ParseCsvLine("a,b", 44, 34).ToStr())    // ["a", "b"]
 
 `OsInfo() -> string` · `Process(code: string) -> string`
 
+`Process` 通过系统 shell 执行并返回去掉末尾换行的标准输出；`Clear()`（全局函数）在标准输出被重定向时为空操作。
+
 > 旧版文档写的 `OS.GetPlatform` / `OS.GetEnv` / `OS.Exec` **不存在**；
 > 读环境变量与执行命令用**全局函数** `GetEnv(key)` 与 `Exec(code)`（见 2.6）。
 

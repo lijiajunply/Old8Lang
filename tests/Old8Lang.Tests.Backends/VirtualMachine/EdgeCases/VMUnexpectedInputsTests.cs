@@ -24,7 +24,7 @@ public class VMUnexpectedInputsTests(ITestOutputHelper output)
             var vm = new Bytecode.VM.VirtualMachine(bytecodeFile);
             vm.Execute();
 
-            return stringWriter.ToString().Trim();
+            return stringWriter.ToString().Replace("\r\n", "\n").Trim();
         }
         finally
         {

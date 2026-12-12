@@ -39,7 +39,7 @@ result3 <- operations[2](10, 5)";
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     /// <summary>
@@ -92,7 +92,7 @@ result3 <- operations[2](10, 5)";
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     /// <summary>
@@ -133,7 +133,7 @@ result3 <- operations[2](10, 5)";
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     /// <summary>
@@ -172,7 +172,7 @@ result3 <- operations[index3](10, 5)     // subtract(10, 5) = 5";
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     /// <summary>
@@ -226,7 +226,7 @@ result3 <- operations[index3](10, 5)     // subtract(10, 5) = 5";
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     /// <summary>
@@ -281,7 +281,7 @@ if shouldAct {
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     #endregion
@@ -326,7 +326,7 @@ result2 <- chain[1](1, 3)  // (((1 + 1) + 1) + 1) = 4";
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     /// <summary>
@@ -366,7 +366,7 @@ result3 <- applyPipeline(pipeline, 0, 10, 3)               // increment(double(s
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     /// <summary>
@@ -419,7 +419,7 @@ result3 <- executeChain(chain3, 0, 3)                 // square(add1(double(halv
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     #endregion
@@ -442,7 +442,7 @@ emptyChain <- []
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     /// <summary>
@@ -467,7 +467,7 @@ result <- chain[0](5)";
 
         // Act & Assert
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     #endregion
@@ -491,7 +491,7 @@ result <- chain[0]"; // 缺少函数调用的括号
         // Act & Assert
         // 这可能不应该报错，取决于是否允许将函数赋值给变量
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     /// <summary>
@@ -512,7 +512,7 @@ result <- chain[0]"; // 缺少函数调用的括号
         // Act & Assert
         // 语法应该正确，但类型检查可能出错
         var program = parser.ParseProgram();
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     #endregion

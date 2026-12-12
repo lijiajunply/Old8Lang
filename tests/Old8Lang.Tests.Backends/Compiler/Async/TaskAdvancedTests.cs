@@ -364,9 +364,15 @@ result <- immediateTask()";
 cts <- CancellationTokenSource(50)
 token <- cts.Token
 
-// 检查令牌是否会被取消
-Thread.Sleep(100)
-cancelled <- token.IsCancellationRequested";
+// 轮询等待取消生效，最多 5 秒，避免 CI 负载下定时器回调延迟
+cancelled <- false
+for waitStep in [1~100] {
+    if token.IsCancellationRequested {
+        cancelled <- true
+        break
+    }
+    Thread.Sleep(50)
+}";
         var interpreter = new LangInterpreter();
 
         // Act

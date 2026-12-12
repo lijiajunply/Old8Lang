@@ -27,7 +27,7 @@ public class InExpressionTests
         var program = parser.ParseProgram();
 
         // Assert
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     /// <summary>
@@ -45,7 +45,7 @@ public class InExpressionTests
         var program = parser.ParseProgram();
 
         // Assert
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     /// <summary>
@@ -63,7 +63,7 @@ public class InExpressionTests
         var program = parser.ParseProgram();
 
         // Assert
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     /// <summary>
@@ -81,7 +81,7 @@ public class InExpressionTests
         var program = parser.ParseProgram();
 
         // Assert
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     #endregion
@@ -103,7 +103,7 @@ public class InExpressionTests
         var program = parser.ParseProgram();
 
         // Assert
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     /// <summary>
@@ -125,7 +125,7 @@ public class InExpressionTests
         var program = parser.ParseProgram();
 
         // Assert
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     /// <summary>
@@ -150,7 +150,7 @@ b <- 2 in [1, 2, 3]";
         var program = parser.ParseProgram();
 
         // Assert
-        Assert.NotNull(program);
+        ParserTestAssertions.AssertParsed(program, code);
     }
 
     #endregion

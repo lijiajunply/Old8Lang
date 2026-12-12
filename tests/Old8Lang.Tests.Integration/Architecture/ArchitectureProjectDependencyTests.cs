@@ -95,7 +95,8 @@ public class ArchitectureProjectDependencyTests
             .Where(include => !string.IsNullOrWhiteSpace(include))
             // MSBuild 项目文件统一使用 Windows 风格的相对路径；在 Unix 上先规范化分隔符。
             .Select(include => include!.Replace('\\', Path.DirectorySeparatorChar).Replace('/', Path.DirectorySeparatorChar))
-            .Select(include => Path.GetRelativePath(root, Path.GetFullPath(Path.Combine(Path.GetDirectoryName(projectPath)!, include))))
+            .Select(include => Path.GetRelativePath(root, Path.GetFullPath(Path.Combine(Path.GetDirectoryName(projectPath)!, include)))
+                .Replace('\\', '/'))
             .OrderBy(path => path, StringComparer.Ordinal)
             .ToArray();
     }

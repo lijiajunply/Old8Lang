@@ -18,6 +18,14 @@ using Old8Lang.Interpreter;
 namespace Old8Lang.GlobalFunctions.Implementations;
 
 /// <summary>
+/// JSON 文本跨平台统一使用 LF 换行，避免 Windows 上字符串长度与文件内容随平台变化。
+/// </summary>
+internal static class JsonTextFormat
+{
+    public static string WithLfNewLines(string json) => json.Replace("\r\n", "\n");
+}
+
+/// <summary>
 /// Json 函数 - 将值序列化为 JSON 字符串
 /// </summary>
 public sealed class JsonSerializeFunction : BaseGlobalFunction
@@ -65,7 +73,8 @@ public sealed class JsonSerializeFunction : BaseGlobalFunction
     {
         try
         {
-            return JsonSerializer.Serialize(ToVmJsonValue(value, depth: 0), DefaultOptions);
+            return JsonTextFormat.WithLfNewLines(
+                JsonSerializer.Serialize(ToVmJsonValue(value, depth: 0), DefaultOptions));
         }
         catch (Exception ex) when (ex is JsonException or NotSupportedException or ArgumentException or Old8Exception)
         {
@@ -83,7 +92,8 @@ public sealed class JsonSerializeFunction : BaseGlobalFunction
     {
         try
         {
-            return JsonSerializer.Serialize(ToVmJsonValue(arguments[0], depth: 0), DefaultOptions);
+            return JsonTextFormat.WithLfNewLines(
+                JsonSerializer.Serialize(ToVmJsonValue(arguments[0], depth: 0), DefaultOptions));
         }
         catch (Exception ex) when (ex is JsonException or NotSupportedException or ArgumentException or Old8Exception)
         {
@@ -657,7 +667,8 @@ public sealed class JsonPrettifyFunction : BaseGlobalFunction
         }
 
         using var doc = JsonDocument.Parse(json);
-        return JsonSerializer.Serialize(doc, new JsonSerializerOptions { WriteIndented = true });
+        return JsonTextFormat.WithLfNewLines(
+            JsonSerializer.Serialize(doc, new JsonSerializerOptions { WriteIndented = true }));
     }
 }
 
@@ -774,7 +785,7 @@ public sealed class JsonMergeFunction : BaseGlobalFunction
             }
         }
 
-        return JsonSerializer.Serialize(merged, DefaultOptions);
+        return JsonTextFormat.WithLfNewLines(JsonSerializer.Serialize(merged, DefaultOptions));
     }
 }
 

@@ -671,6 +671,8 @@ public static class OutOfProcessCliAdapter
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             RedirectStandardInput = caseDef.StandardInput is not null,
+            StandardOutputEncoding = new UTF8Encoding(false),
+            StandardErrorEncoding = new UTF8Encoding(false),
             UseShellExecute = false,
             CreateNoWindow = true
         };

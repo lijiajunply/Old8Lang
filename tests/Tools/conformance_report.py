@@ -219,6 +219,39 @@ def build_plan(inventory: dict | None, strict: bool, expected_run_id: str, catal
     return plan, case_ids, deferred, environment_report, errors
 
 
+def load_conformance_defects(path: Path, errors: list[str]) -> list[dict]:
+    if not path.exists():
+        fail(errors, f"缺陷基线不存在: {path}")
+        return []
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        fail(errors, f"缺陷基线解析失败 {path}: {exc}")
+        return []
+    entries = data.get("conformanceEntries") or []
+    for entry in entries:
+        for field in ("defectId", "caseId", "mode", "stage", "failureContains"):
+            if not entry.get(field):
+                fail(errors, f"缺陷基线条目缺少 {field}: {entry.get('defectId', '<missing>')}")
+    return entries
+
+
+def match_conformance_defect(row: dict, entries: list[dict]) -> dict | None:
+    case_id = row.get("caseId")
+    mode = row.get("mode")
+    stage = row.get("actualStage")
+    reasons = "\n".join(row.get("failureReasons") or [])
+    for entry in entries:
+        if entry.get("caseId") != case_id or entry.get("mode") != mode:
+            continue
+        if entry.get("stage") != stage:
+            continue
+        if not all(fragment in reasons for fragment in entry.get("failureContains") or []):
+            continue
+        return entry
+    return None
+
+
 def reconcile_evidence(
     rows: list[dict],
     plan: dict[tuple[str, str], dict],
@@ -227,10 +260,13 @@ def reconcile_evidence(
     strict: bool,
     deferred_case_ids: set[str] | None = None,
     catalog_entry_ids: set[str] | None = None,
+    defect_entries: list[dict] | None = None,
 ) -> tuple[list[str], dict]:
     errors: list[str] = []
     deferred = deferred_case_ids or set()
     registry = catalog_entry_ids or set()
+    defects = defect_entries or []
+    seen_defect_rows: dict[str, str] = {}
     stats = {
         "records": len(rows),
         "executed": 0,
@@ -249,6 +285,7 @@ def reconcile_evidence(
         stats["byMode"][mode]["planned"] = sum(1 for (_, item_mode) in plan if item_mode == mode)
 
     seen: dict[tuple[str, str], str] = {}
+    outcomes_by_key: dict[tuple[str, str], str] = {}
     for row in rows:
         source = row.get("_source", "?")
         case_id = row.get("caseId")
@@ -290,6 +327,7 @@ def reconcile_evidence(
             errors.append(f"重复执行记录: {case_id} [{mode}]（{seen[key]} 与 {source}）")
             continue
         seen[key] = source
+        outcomes_by_key[key] = outcome
 
         if not in_plan:
             stats["supplemental"] += 1
@@ -310,6 +348,13 @@ def reconcile_evidence(
                 errors.append(f"UNEXPECTED_PASS：已知缺陷已修复仍按缺陷记录，必须更新预期: {case_id} [{mode}] ({source})")
         elif outcome == "KnownFailure":
             stats["knownFailures"].append(f"{case_id} [{mode}]")
+            matched = match_conformance_defect(row, defects)
+            if matched is None:
+                errors.append(
+                    f"KnownFailure 表现与登记基线不一致或未登记: {case_id} [{mode}] ({source})"
+                )
+            else:
+                seen_defect_rows[matched["defectId"]] = outcome
             if strict:
                 errors.append(f"严格档不允许 KnownFailure: {case_id} [{mode}] ({source})")
         elif outcome == "Failed":
@@ -317,6 +362,24 @@ def reconcile_evidence(
             errors.append(f"执行失败: {case_id} [{mode}] {detail}".strip())
         else:  # Blocked / SkippedEnvironment
             errors.append(f"未真正执行（{outcome}）不得计入证据: {case_id} [{mode}] ({source})")
+
+    for entry in defects:
+        key = (entry.get("caseId"), entry.get("mode"))
+        outcome = outcomes_by_key.get(key)
+        defect_id = entry.get("defectId")
+        if outcome is None:
+            if entry.get("caseId") not in deferred:
+                errors.append(
+                    f"Incomplete：缺陷基线指向的用例未执行: {defect_id} ({key[0]} [{key[1]}])"
+                )
+        elif outcome in {"Passed", "KnownDefectRecovered"}:
+            errors.append(
+                f"RecoveredNeedsReview：缺陷基线指向的用例已通过，必须清理基线: {defect_id} ({key[0]} [{key[1]}])"
+            )
+        elif outcome == "KnownFailure" and defect_id not in seen_defect_rows:
+            errors.append(
+                f"ChangedFailure：缺陷基线未精确匹配实际失败: {defect_id} ({key[0]} [{key[1]}])"
+            )
 
     missing = [key for key in plan if key not in seen and key[0] not in deferred]
     stats["missing"] = len(missing)
@@ -671,11 +734,18 @@ def scan_sources(source_root: Path) -> tuple[set[str], dict[str, set[str]]]:
     return case_ids, class_methods
 
 
+def declared_fact_matches(test_name: str, class_name: str, method_name: str) -> bool:
+    """TRX 显示名可能是 Theory 带参形式；只比较类.方法后缀。"""
+    short = test_name.split("(", 1)[0]
+    return short == f"{class_name}.{method_name}" or short.endswith(f".{class_name}.{method_name}")
+
+
 def validate_catalog_references(
     catalog: dict,
     catalog_name: str,
     case_ids: set[str],
     class_methods: dict[str, set[str]],
+    passed_names: list[str] | None,
     errors: list[str],
 ) -> None:
     seen_ids: set[str] = set()
@@ -703,6 +773,13 @@ def validate_catalog_references(
             class_name, method_name = match.groups()
             if method_name not in class_methods.get(class_name, set()):
                 fail(errors, f"{catalog_name}: {entry_id} 引用不存在的声明方法: {reference}")
+                continue
+            if status in UNRUN_STATUSES and passed_names is not None:
+                if not any(declared_fact_matches(name, class_name, method_name) for name in passed_names):
+                    fail(
+                        errors,
+                        f"{catalog_name}: {entry_id} 仅有声明但声明用例未在本轮 TRX 通过: {reference}",
+                    )
 
 
 def build_coverage(catalog: dict) -> dict:
@@ -814,6 +891,64 @@ def run_self_test(base_snapshot: dict, errors: list[str]) -> int:
                        "passed_names": ["SomeSuite.DeclarationFact"], "files": []}
     _expect(evaluate(snapshot), "TRX 缺少", "R-EVIDENCE(declaration-fact-trx)", failures)
 
+    # R-DECLARED：仅有声明/未执行的目录项，其声明 Fact 必须在本轮 TRX 真实通过
+    declared_ref = None
+    for catalog in (base_snapshot.get("api_catalog") or {}, base_snapshot.get("syntax_catalog") or {}):
+        for entry in catalog.get("entries", []):
+            if entry.get("status") not in UNRUN_STATUSES:
+                continue
+            for reference in entry.get("mappedCases") or []:
+                if FACT_REF_RE.match(reference):
+                    declared_ref = reference
+                    break
+            if declared_ref:
+                break
+        if declared_ref:
+            break
+    if declared_ref:
+        class_name, method_name = declared_ref.split(".")
+        snapshot = copy.deepcopy(base_snapshot)
+        snapshot["trx"]["passed_names"] = [
+            name for name in snapshot["trx"].get("passed_names", [])
+            if not declared_fact_matches(name, class_name, method_name)
+        ]
+        _expect(evaluate(snapshot), "仅有声明但声明用例未在本轮 TRX 通过", "R-DECLARED", failures)
+    else:
+        failures.append("R-DECLARED: 目录中没有可用的声明 Fact 反例")
+
+    # R-DEFECT-PRECISE：缺陷表现变化 / 缺陷恢复 / 基线用例未执行都必须阻断
+    known_rows = [
+        row for row in base_snapshot.get("evidence_rows", [])
+        if row.get("modeOutcome") == "KnownFailure"
+    ]
+    if not known_rows:
+        failures.append("R-DEFECT-PRECISE: 证据中没有 KnownFailure，无法构造反例")
+    else:
+        snapshot = copy.deepcopy(base_snapshot)
+        target = next(row for row in snapshot["evidence_rows"] if row.get("modeOutcome") == "KnownFailure")
+        target["failureReasons"] = ["未登记的额外失败"]
+        _expect(
+            evaluate(snapshot), "表现与登记基线不一致或未登记",
+            "R-DEFECT-PRECISE(changed)", failures,
+        )
+
+        snapshot = copy.deepcopy(base_snapshot)
+        target = next(row for row in snapshot["evidence_rows"] if row.get("modeOutcome") == "KnownFailure")
+        target["modeOutcome"] = "Passed"
+        target.pop("knownDefectLink", None)
+        _expect(evaluate(snapshot), "RecoveredNeedsReview", "R-DEFECT-PRECISE(recovered)", failures)
+
+        snapshot = copy.deepcopy(base_snapshot)
+        index = next(
+            i for i, row in enumerate(snapshot["evidence_rows"])
+            if row.get("modeOutcome") == "KnownFailure"
+        )
+        snapshot["evidence_rows"].pop(index)
+        _expect(
+            evaluate(snapshot), "缺陷基线指向的用例未执行",
+            "R-DEFECT-PRECISE(incomplete)", failures,
+        )
+
     # R-STAGE：真实 Parse 负例把 manifest 预期改成 Compile/Execute 后必须失败
     stage_errors = run_stage_mutation_probe(base_snapshot.get("_manifest_path"), base_snapshot.get("_app"), base_snapshot.get("_repo"))
     failures.extend(stage_errors)
@@ -821,7 +956,7 @@ def run_self_test(base_snapshot: dict, errors: list[str]) -> int:
     for failure in failures:
         print(f"SELFTEST FAIL {failure}", file=sys.stderr)
     if not failures:
-        print("门禁自检：R-COVERAGE / R-DEFECT / R-EVIDENCE / R-STAGE 反例全部检出")
+        print("门禁自检：R-COVERAGE / R-DEFECT / R-DEFECT-PRECISE / R-EVIDENCE / R-DECLARED / R-STAGE 反例全部检出")
     return 1 if failures else 0
 
 
@@ -883,6 +1018,7 @@ def reconcile_snapshot(snapshot: dict) -> list[str]:
     evidence_errors, _ = reconcile_evidence(
         snapshot["evidence_rows"], plan, snapshot["expected_run_id"], snapshot["catalog_version"],
         snapshot["strict"], deferred, snapshot.get("catalog_entry_ids"),
+        snapshot.get("defect_entries"),
     )
     errors.extend(evidence_errors)
     errors.extend(reconcile_trx(
@@ -893,6 +1029,14 @@ def reconcile_snapshot(snapshot: dict) -> list[str]:
         snapshot["scenario_catalog"], snapshot["inventory"], plan_case_ids, set(), snapshot["strict"]
     )
     errors.extend(scenario_errors)
+    for name, catalog in (
+        ("api-catalog.json", snapshot.get("api_catalog") or {"entries": []}),
+        ("syntax-catalog.json", snapshot.get("syntax_catalog") or {"entries": []}),
+    ):
+        validate_catalog_references(
+            catalog, name, snapshot.get("source_case_ids") or set(),
+            snapshot.get("class_methods") or {}, trx.get("passed_names"), errors,
+        )
     validate_stage_contract(snapshot["stage_vectors"], snapshot["manifest"], errors)
     return errors
 
@@ -908,6 +1052,7 @@ def main() -> int:
     parser.add_argument("--inventory", default="TestResults/conformance-inventory.json")
     parser.add_argument("--scenario-catalog", default="tests/Catalog/scenario-catalog.json")
     parser.add_argument("--evidence", default="TestResults/conformance-evidence")
+    parser.add_argument("--known-defects", default="tests/Catalog/known-defects.json")
     parser.add_argument("--run-id", default=None)
     parser.add_argument("--stage-vectors", default="tests/TestFiles/Conformance/stage-vectors.json")
     parser.add_argument("--manifest", default="tests/TestFiles/Conformance/manifest.json")
@@ -949,10 +1094,13 @@ def main() -> int:
     api_catalog = load_catalog(catalog_dir / "api-catalog.json", "totalEntries", errors)
     syntax_catalog = load_catalog(catalog_dir / "syntax-catalog.json", "totalFeatures", errors)
     for name, catalog in (("api-catalog.json", api_catalog), ("syntax-catalog.json", syntax_catalog)):
-        validate_catalog_references(catalog, name, source_case_ids, class_methods, errors)
+        validate_catalog_references(
+            catalog, name, source_case_ids, class_methods, trx.get("passed_names"), errors
+        )
     catalog_entry_ids = {
         entry.get("id") for catalog in (api_catalog, syntax_catalog) for entry in catalog.get("entries", [])
     }
+    defect_entries = load_conformance_defects(Path(args.known_defects).resolve(), errors)
 
     snapshot = {
         "trx": trx,
@@ -968,7 +1116,11 @@ def main() -> int:
         "_app": str(Path(args.app).resolve()) if args.app else None,
         "_repo": str(repo),
         "source_case_ids": source_case_ids,
+        "class_methods": class_methods,
+        "api_catalog": api_catalog,
+        "syntax_catalog": syntax_catalog,
         "catalog_entry_ids": catalog_entry_ids,
+        "defect_entries": defect_entries,
         "_load_errors": bool(trx_errors or evidence_load_errors),
     }
 
@@ -981,7 +1133,8 @@ def main() -> int:
     )
     errors.extend(plan_errors)
     evidence_errors, evidence_stats = reconcile_evidence(
-        evidence_rows, plan, expected_run_id, catalog_version, args.strict, deferred, catalog_entry_ids
+        evidence_rows, plan, expected_run_id, catalog_version, args.strict, deferred,
+        catalog_entry_ids, defect_entries,
     )
     errors.extend(evidence_errors)
     errors.extend(reconcile_trx(
@@ -1011,6 +1164,8 @@ def main() -> int:
                         "name": entry.get("name"),
                         "status": entry.get("status"),
                         "mappedCases": entry.get("mappedCases", []),
+                        "knownDefectLink": entry.get("knownDefectLink")
+                        or ("knownDifferences" if entry.get("knownDifferences") else None),
                     }
                 )
 
@@ -1058,10 +1213,36 @@ def main() -> int:
     (output / "conformance-report.md").write_text("\n".join(report) + "\n", encoding="utf-8")
 
     unrun_lines = ["# 未执行 / 特殊覆盖清单", ""]
-    for item in unrun:
-        unrun_lines.append(
-            f"- [{item['status']}] {item['id']} {item['name']} — 声明: {', '.join(item['mappedCases'])}"
-        )
+    unrun_lines.extend([
+        "## 本轮真实执行（对照）",
+        "",
+        f"- 证据记录: executed={evidence_stats['executed']} passed={evidence_stats['passed']} "
+        f"knownFailure={len(evidence_stats['knownFailures'])} "
+        f"supplemental={evidence_stats['supplemental']} missing={evidence_stats['missing']}",
+        f"- 场景: executed={execution_stats['executed']} passed={execution_stats['passed']} "
+        f"applicable={applicable}",
+        f"- 仅声明/未执行目录项 {len(unrun)} 项：其声明用例均须在本轮 TRX 通过（R-DECLARED）",
+        "",
+    ])
+    known_defect_items = [item for item in unrun if item["status"] == "MappedKnownDefect"]
+    other_items = [item for item in unrun if item["status"] != "MappedKnownDefect"]
+    unrun_lines.extend(["## 已知缺陷（声明为缺陷，不计为通过）", ""])
+    if known_defect_items:
+        for item in known_defect_items:
+            link = f"（缺陷记录: {item['knownDefectLink']}）" if item["knownDefectLink"] else ""
+            unrun_lines.append(
+                f"- {item['id']} {item['name']} — 声明用例: {', '.join(item['mappedCases'])}{link}"
+            )
+    else:
+        unrun_lines.append("- 无")
+    unrun_lines.extend(["", "## 声明未执行 / 平台或环境限定", ""])
+    if other_items:
+        for item in other_items:
+            unrun_lines.append(
+                f"- [{item['status']}] {item['id']} {item['name']} — 声明用例: {', '.join(item['mappedCases'])}"
+            )
+    else:
+        unrun_lines.append("- 无")
     unrun_lines.extend(["", "## 环境缺失待调度用例（不计入通过分子）", ""])
     if environment_report:
         for case_id, tags in sorted(environment_report.items()):

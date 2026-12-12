@@ -52,7 +52,8 @@ public sealed class PathMapper
 
             var rest = normalized[from.Length..].TrimStart('/');
             var mapped = rest.Length == 0 ? to : to + "/" + rest;
-            return toServer ? mapped : mapped.Replace('/', Path.DirectorySeparatorChar);
+            // 双向都保持正斜杠：客户端与服务端共享同一套路径字面量，Windows 盘符由 TrimSeparators 统一成 C:/。
+            return mapped;
         }
 
         return path;
