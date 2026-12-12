@@ -19,65 +19,10 @@ public static class ManagedDllExternTestHelper
 /// 覆盖 C#: / cs: / csharp: / dotnetdll: 前缀、方法块、单方法、别名、命名参数与错误处理
 /// </summary>
 [Collection("Sequential")]
-public class ManagedDllExternTests(ITestOutputHelper output) : ModuleImportTestBase(output)
+public class ManagedDllExternRetainedTests(ITestOutputHelper output) : ModuleImportTestBase(output)
 {
-    [Fact]
-    public void ManagedExtern_BlockImport_CallsMultipleSystemMathMethods()
-    {
-        var code = @"
-extern ""C#:System"" Math {
-    func Pow(x:double, y:double) -> double,
-    func Sqrt(x:double) -> double
-}
 
-powResult <- Pow(2.0, 10.0)
-sqrtResult <- Sqrt(81.0)
-";
-        CreateTempModuleFile("managed_block_import.old8", code);
 
-        var (interpreter, exception) = ExecuteCodeFile("managed_block_import.old8");
-
-        Assert.Null(exception);
-        AssertVariableValue(interpreter, "powResult", 1024.0);
-        AssertVariableValue(interpreter, "sqrtResult", 9.0);
-    }
-
-    [Fact]
-    public void ManagedExtern_SingleMethodImport_CallsSuccessfully()
-    {
-        var code = @"
-extern ""C#:System"" Math func Pow(x:double, y:double) -> double
-
-result <- Pow(3.0, 4.0)
-";
-        CreateTempModuleFile("managed_single_import.old8", code);
-
-        var (interpreter, exception) = ExecuteCodeFile("managed_single_import.old8");
-
-        Assert.Null(exception);
-        AssertVariableValue(interpreter, "result", 81.0);
-    }
-
-    [Fact]
-    public void ManagedExtern_AliasImport_CallsByAlias()
-    {
-        var code = @"
-extern ""C#:System"" Math {
-    func Pow(x:double, y:double) -> double as Power,
-    func Abs(x:int) -> int as IntAbs
-}
-
-p <- Power(2.0, 8.0)
-a <- IntAbs(-42)
-";
-        CreateTempModuleFile("managed_alias_import.old8", code);
-
-        var (interpreter, exception) = ExecuteCodeFile("managed_alias_import.old8");
-
-        Assert.Null(exception);
-        AssertVariableValue(interpreter, "p", 256.0);
-        AssertVariableValue(interpreter, "a", 42);
-    }
 
     [Fact]
     public void ManagedExtern_NamedArguments_BindsParametersByName()
@@ -95,24 +40,6 @@ result <- Pow(y: 3.0, x: 2.0)
         AssertVariableValue(interpreter, "result", 8.0);
     }
 
-    [Fact]
-    public void ManagedExtern_CsAndCSharpPrefixes_EquivalentToCSharpColon()
-    {
-        var code = @"
-extern ""cs:System"" Math func Pow(x:double, y:double) -> double as CsPow
-extern ""csharp:System"" Math func Sqrt(x:double) -> double as CSharpSqrt
-
-r1 <- CsPow(5.0, 2.0)
-r2 <- CSharpSqrt(49.0)
-";
-        CreateTempModuleFile("managed_prefix_variants.old8", code);
-
-        var (interpreter, exception) = ExecuteCodeFile("managed_prefix_variants.old8");
-
-        Assert.Null(exception);
-        AssertVariableValue(interpreter, "r1", 25.0);
-        AssertVariableValue(interpreter, "r2", 7.0);
-    }
 
     [Fact]
     public void ManagedExtern_CustomDotNetDll_LoadsAndInvokesStaticMethods()

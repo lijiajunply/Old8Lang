@@ -9,69 +9,8 @@ namespace Old8Lang.Tests.Compiler.Modules.AdvancedImport;
 /// 懒导入语法测试
 /// </summary>
 [Collection("Sequential")]
-public class LazyImportSyntaxTest(ITestOutputHelper output)
+public class LazyImportSyntaxTestRetainedTests(ITestOutputHelper output)
 {
-    [Fact]
-    public void LazyImportSyntax_ShouldBeParsed()
-    {
-        // 测试基本的懒导入语法解析
-        var tempDir = Path.Combine(
-            Path.GetTempPath(),
-            "old8lang-module-tests",
-            "Compiler_LazyImportSyntaxTest"
-        );
-        Directory.CreateDirectory(tempDir);
-
-        // 创建测试模块
-        var testModule = @"
-test_value <- ""Hello from lazy module""
-test_function() -> string {
-    return ""Lazy function called""
-}
-";
-        var modulePath = Path.Combine(tempDir, "test_lazy_module.old8");
-        File.WriteAllText(modulePath, testModule);
-
-        // 测试懒导入语法
-        var testContent = @"
-lazy import ""test_lazy_module""
-";
-        var testFilePath = Path.Combine(tempDir, "lazy_syntax_test.old8");
-        File.WriteAllText(testFilePath, testContent);
-
-        try
-        {
-            var interpreter = new LangInterpreter();
-
-            // 尝试解析懒导入语法
-            var code = File.ReadAllText(testFilePath);
-
-            output.WriteLine($"Testing code: {code}");
-
-            // 如果解析没有抛出异常，说明语法被正确识别
-            var ast = interpreter.Build(code, testFilePath);
-
-            Assert.NotNull(ast);
-            output.WriteLine("Lazy import syntax parsed successfully!");
-        }
-        catch (Exception ex)
-        {
-            output.WriteLine($"Parse exception: {ex.Message}");
-            throw;
-        }
-        finally
-        {
-            try
-            {
-                File.Delete(modulePath);
-                File.Delete(testFilePath);
-            }
-            catch
-            {
-                // 忽略清理错误
-            }
-        }
-    }
 
     [Fact]
     public void LazyImportWithAlias_ShouldBeParsed()

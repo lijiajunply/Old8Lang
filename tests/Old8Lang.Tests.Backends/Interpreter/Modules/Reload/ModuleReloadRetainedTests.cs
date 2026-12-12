@@ -12,7 +12,7 @@ namespace Old8Lang.Tests.Interpreter.Modules.Reload;
 /// 模块重载与缓存管理测试 - 覆盖模块缓存管理、热重载、依赖更新与单次运行重复导入去重
 /// </summary>
 [Collection("Sequential")]
-public class ModuleReloadTests(ITestOutputHelper output) : ModuleImportTestBase(output)
+public class ModuleReloadRetainedTests(ITestOutputHelper output) : ModuleImportTestBase(output)
 {
     [Fact]
     public void ModuleCache_LoadHitBypassAndClear_ManagesEntriesCorrectly()
@@ -156,31 +156,4 @@ func getFactor() -> int {
         Assert.NotNull(consumerLoaded.Block);
     }
 
-    [Fact]
-    public void ModuleReload_RepeatedImportInSameRun_DoesNotReExecuteModuleSideEffects()
-    {
-        var counterModule = @"
-counter <- 0
-counter <- counter + 1
-
-func getInitCount() -> int {
-    return counter
-}
-";
-        var mainCode = @"
-import { getInitCount } from ""reload_once_mod""
-first <- getInitCount()
-import { getInitCount as getCountAgain } from ""reload_once_mod""
-second <- getCountAgain()
-";
-
-        CreateTempModuleFile("reload_once_mod.old8", counterModule);
-        CreateTempModuleFile("reload_once_main.old8", mainCode);
-
-        var (interpreter, exception) = ExecuteCodeFile("reload_once_main.old8");
-
-        Assert.Null(exception);
-        AssertVariableValue(interpreter, "first", 1);
-        AssertVariableValue(interpreter, "second", 1);
-    }
 }

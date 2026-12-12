@@ -570,3 +570,27 @@ libpython 并经 `PYTHONNET_PYDLL` 注入。适配只改运行条件与错误呈
 - Backends 3,670 项（3,668 通过 + 2 声明跳过）全绿，12 个片段文件编译与执行通过。
 - 新登记产品差异（`changes/Todo.md`）：`where T: comparable` 仅 IL 特化、VM 拒绝；用户类 `Dispose` 在 `-f`/`-il` 不调用而 VM 重复调用；interface/基类泛型约束三模式不一致；静态链式调用/静态 List 字段在解释器 NAME_ERROR、IL NotSupportedException。
 - 结论：错误/类型/泛型域的公共可观察行为由 Conformance 承接，保留片段仅覆盖模式差异机制；批次 10 未引入产品代码改动。
+
+## 2026-12-12 批次 11：模块导入域去重
+
+### 范围与迁移
+
+- 核对 Interpreter/Compiler/VM 三个 Modules 目录 72 个文件 543 个方法：DELETE 42（344 方法，另含 3 个无方法死辅助文件）、MIXED 9（移除 24 / 保留 46）、RETAIN 21（129 方法）。
+- 5 条用例迁入 Conformance：`SYN-MOD-001-N3/N4/N5/N6`（别名/通配/选择性子模块导入）、`SYN-MOD-006-N3`（跨模块转换）。
+- 保留片段 9 个：`AliasImportRetainedTests`、`SelectiveImportRetainedTests`、`SimpleImportRetainedTests`、`WildcardImportRetainedTests`、`ImportErrorRetainedTests`、`ManagedDllExternRetainedTests`、`ModuleReloadRetainedTests`、`LazyImportSyntaxTestRetainedTests`、`StandardLibraryCrossModeImportRetainedTests`。
+- 删除 51 个旧文件共 368 个方法；`dedup-map.json` 登记 48 条（batch `11-modules`）加 3 条死辅助文件占位，累计 202 文件、2,506 方法。
+
+### 双跑与对账
+
+- 删除前 TRX（沿用批次 10 删除后基线 `/tmp/batch10-post`）：3,670 行。
+- 删除后 TRX（`/tmp/batch11-post`）：3,302 行（3,300 通过 + 2 跳过）。
+- 多重集对账：移除 421 行 = 368 个被删方法 + 53 个片段重命名；新增 53 行全部为片段新类名，无意外丢失。
+- 迁移审计 `audit_migration.py`：退出码 0、`ok:true`，dedupedFiles 202、dedupedMethods 2,506，missing 0。
+- 布局检查 `check_layout.py` 通过；场景目录已刷新：条目 848、可执行用例 544、额外场景 181、未覆盖 0、映射率 0.868。
+
+### 批次后验收（本机）
+
+- 全量 Conformance 928/928（新增 5 条用例全部通过）。
+- Backends 3,302 项（3,300 通过 + 2 声明跳过）全绿；9 个片段文件编译与执行通过（`ManagedDllExtern` 片段同时保留托管 DLL 目标类）。
+- 新登记产品差异（`changes/Todo.md`）：条件/动态导入仅解释器、VM `lazy import as` 别名缺失、IL 循环导入栈溢出、模块命名空间提升顺序不一致、VM 字典转类实例默认字段丢失。
+- 结论：模块导入域的公共可观察行为由 Conformance 承接，外部宿主互操作与模式差异保留在机制文件；批次 11 未引入产品代码改动。

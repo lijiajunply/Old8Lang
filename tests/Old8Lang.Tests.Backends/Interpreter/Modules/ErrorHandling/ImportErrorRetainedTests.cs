@@ -4,32 +4,13 @@ using Old8Lang.Error;
 using Old8Lang.Tests.Interpreter.Modules.Core;
 using Xunit.Abstractions;
 
-namespace Old8Lang.Tests.Compiler.Modules.ErrorHandling;
+namespace Old8Lang.Tests.Interpreter.Modules.ErrorHandling;
 
 /// <summary>
 /// 导入错误处理测试
 /// </summary>
-[Collection("Sequential")]
-public class ImportErrorTests(ITestOutputHelper output) : ModuleImportTestBase(output)
+public class ImportErrorRetainedTests(ITestOutputHelper output) : ModuleImportTestBase(output)
 {
-    [Fact]
-    public void Import_NonExistentFile_ShouldThrowFileNotFoundException()
-    {
-        // Arrange
-        var testContent = @"
-import ""nonexistent_file123121231233""
-result <- 42
-";
-        CreateTempModuleFile("error_test.old8", testContent);
-
-        // Act & Assert
-        var (_, exception) = ExecuteCodeFile("error_test.old8");
-        Assert.NotNull(exception);
-        Assert.IsType<ImportError>(exception);
-
-        Output.WriteLine($"预期的异常类型: {exception.GetType().Name}");
-        Output.WriteLine($"异常消息: {exception.Message}");
-    }
 
     [Fact]
     public void Import_CircularDependency_ShouldBeHandled()

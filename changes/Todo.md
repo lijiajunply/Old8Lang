@@ -1180,3 +1180,30 @@ EOF
   - **现象**：静态方法链式调用与静态 List 字段在 `-vm` 正常，解释器报 `NAME_ERROR`，IL 抛 `NotSupportedException`。
   - **影响**：该形态留在 `VMStaticMemberRetainedTests`。
   - **待办**：补齐解释器/IL 的静态成员链式访问与静态集合字段。
+
+- [ ] **条件导入与动态导入仅解释器支持**
+  - **来源**：批次 11 模块域去重（`Interpreter/Modules/AdvancedImport` 保留）。
+  - **现象**：`if/switch` 门控的 import 与运行时路径的 dynamic import 在 `-f` 可用，`-il`/`-vm` 不按条件/动态语义处理。
+  - **影响**：两种导入形态保留在解释器机制文件，不迁 Conformance。
+  - **待办**：明确两模式的导入语义并登记 MODE_SUPPORT，或统一拒绝。
+
+- [ ] **VM 的 `lazy import ... as` 别名缺失**
+  - **来源**：批次 11 模块域去重（`LazyImportSyntaxTest` 保留片段）。
+  - **现象**：`lazy import` 别名形式解释器与解析器接受，VM 未实现别名绑定。
+  - **影响**：别名 lazy 形态保留在解释器侧。
+  - **待办**：补齐 VM 的 lazy 别名导入。
+
+- [ ] **IL 对循环导入栈溢出**
+  - **来源**：批次 11 模块域去重（`Interpreter/Modules/ErrorHandling/Circular*` 保留）。
+  - **现象**：循环导入在解释器给出循环依赖检测/恢复语义，IL 直接栈溢出。
+  - **待办**：IL 增加循环导入检测并统一错误码。
+
+- [ ] **模块命名空间隔离与提升顺序三模式不一致**
+  - **来源**：批次 11 模块域去重（`Interpreter/Modules/Namespace/ModuleNamespace*` 保留）。
+  - **现象**：同名符号提升顺序在解释器/其它模式呈 first-wins 与 later-wins 差异，选择性别名导入在 IL/VM 报 `NAME_ERROR`。
+  - **待办**：统一命名空间隔离与导入提升规则，登记 MODE_SUPPORT。
+
+- [ ] **VM 字典转导入类实例的默认字段丢失**
+  - **来源**：批次 11 模块域去重（`VM/Modules/VMImportTests` 保留）。
+  - **现象**：字节码层把字典转成导入类实例时，VM 的默认字段与解释器/IL 不一致。
+  - **待办**：对齐 VM 字典到类实例的字段初始化。

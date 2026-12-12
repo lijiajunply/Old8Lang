@@ -4,34 +4,13 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.Tests.Interpreter.Modules.Core;
 using Xunit.Abstractions;
 
-namespace Old8Lang.Tests.Compiler.Modules.BasicImport;
+namespace Old8Lang.Tests.Interpreter.Modules.BasicImport;
 
 /// <summary>
 /// 通配符导入功能测试
 /// </summary>
-[Collection("Sequential")]
-public class WildcardImportTests(ITestOutputHelper output) : ModuleImportTestBase(output)
+public class WildcardImportRetainedTests(ITestOutputHelper output) : ModuleImportTestBase(output)
 {
-    [Fact]
-    public void Import_Wildcard_ShouldImportAllFunctions()
-    {
-        // Arrange
-        var testContent = """
-            import "Math"
-            result <- Sqrt(100)
-            """;
-        CreateTempModuleFile("wildcard_test.old8", testContent);
-
-        // Act
-        var (interpreter, exception) = ExecuteCodeFile("wildcard_test.old8");
-
-        // Assert
-        Assert.Null(exception);
-        var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result);
-        Assert.IsType<DoubleLangValue>(result);
-        Assert.Equal(10.0, ((DoubleLangValue)result).Value);
-    }
 
     [Fact]
     public void Import_WildcardWithConstants_ShouldImportAllSymbols()
@@ -72,46 +51,6 @@ e_value <- E
         AssertVariableValue(interpreter, "e_value", 2.71828);
     }
 
-    [Fact]
-    public void Import_WildcardWithClasses_ShouldImportAllClasses()
-    {
-        // Arrange
-        var moduleContent = @"
-class MathUtils {
-    public static func add(a:int, b:int) -> int {
-        return a + b
-    }
-}
-
-class StringUtils {
-    public static func concat(str1:string, str2:string) -> string {
-        return str1 + str2
-    }
-}
-
-func helperFunction() -> string {
-    return ""Helper function""
-}
-";
-        var testContent = @"
-import * from ""wildcard_classes""
-result1 <- MathUtils.add(3, 4)
-result2 <- StringUtils.concat(""Hello"", ""World"")
-result3 <- helperFunction()
-";
-
-        CreateTempModuleFile("wildcard_classes.old8", moduleContent);
-        CreateTempModuleFile("wildcard_classes_test.old8", testContent);
-
-        // Act
-        var (interpreter, exception) = ExecuteCodeFile("wildcard_classes_test.old8");
-
-        // Assert
-        Assert.Null(exception);
-        AssertVariableValue(interpreter, "result1", 7);
-        AssertVariableValue(interpreter, "result2", "HelloWorld");
-        AssertVariableValue(interpreter, "result3", "Helper function");
-    }
 
     [Fact]
     public void Import_WildcardEmptyModule_ShouldNotCauseError()

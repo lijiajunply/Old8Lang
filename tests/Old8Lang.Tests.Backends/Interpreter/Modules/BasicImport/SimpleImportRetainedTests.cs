@@ -10,7 +10,7 @@ namespace Old8Lang.Tests.Interpreter.Modules.BasicImport;
 /// 基础导入功能测试
 /// </summary>
 [Collection("Sequential")]
-public class SimpleImportTests(ITestOutputHelper output) : ModuleImportTestBase(output)
+public class SimpleImportRetainedTests(ITestOutputHelper output) : ModuleImportTestBase(output)
 {
     [Fact]
     public void Import_BasicMathModule_ShouldImportCorrectly()
@@ -43,26 +43,6 @@ result2 <- test_math.multiply(4.0, 5.0)
         AssertVariableValue(interpreter, "result2", 20.0);
     }
 
-    [Fact]
-    public void Import_ExistingMathModule_ShouldWorkCorrectly()
-    {
-        // Arrange
-        var testContent = """
-                          import "Math" as m
-                          result <- m.sqrt(25)
-                          """;
-        CreateTempModuleFile("alias_test.old8", testContent);
-
-        // Act
-        var (interpreter, exception) = ExecuteCodeFile("alias_test.old8");
-
-        // Assert
-        Assert.Null(exception);
-        var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result);
-        Assert.IsType<DoubleLangValue>(result);
-        Assert.Equal(5.0, ((DoubleLangValue)result).Value);
-    }
 
     [Fact]
     public void Import_MultipleFunctions_ShouldImportAllFunctions()
@@ -84,41 +64,7 @@ result2 <- test_math.multiply(4.0, 5.0)
         AssertVariableValue(interpreter, "result2", 8.0);
     }
 
-    [Theory]
-    [InlineData("nonexistent_module")]
-    [InlineData("invalid/path/module")]
-    public void Import_NonExistentModule_ShouldThrowException(string moduleName)
-    {
-        // Arrange
-        var testContent = $"""
-                           import "{moduleName}"
-                           result <- 42
-                           """;
-        CreateTempModuleFile("test_error.old8", testContent);
 
-        // Act & Assert
-        AssertExecutionThrows("test_error.old8", typeof(ImportError));
-    }
-
-    [Fact]
-    public void Import_ImportSameModuleTwice_ShouldNotDuplicate()
-    {
-        // Arrange
-        var testContent = """
-                          import "Math"
-                          result1 <- Sqrt(9)
-                          result2 <- Sqrt(16)
-                          """;
-        CreateTempModuleFile("reimport_test.old8", testContent);
-
-        // Act
-        var (interpreter, exception) = ExecuteCodeFile("reimport_test.old8");
-
-        // Assert
-        Assert.Null(exception);
-        AssertVariableValue(interpreter, "result1", 3.0);
-        AssertVariableValue(interpreter, "result2", 4.0);
-    }
 
     [Fact]
     public void Import_EmptyModule_ShouldImportSuccessfully()

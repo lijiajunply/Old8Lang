@@ -1031,6 +1031,122 @@ public class ModulesTypesConformanceTests
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "2\n1\n1\n")
         },
+        new ConformanceCase
+        {
+            CaseId = "SYN-MOD-001-N3",
+            FeatureIds = ["SYN-MOD-001"],
+            ScenarioIds = ["SYN-MOD-001:normal", "SYN-MOD-001:stdlib_and_file_import", "SYN-MOD-001:alias_and_selective_import"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                import "Math"
+                import "Math" as m
+                import { Sqrt } from "Math"
+                func root(x:int) -> double { return Sqrt(x) }
+                func nroot(x:int) -> double { return m.Sqrt(x) }
+                a <- Math.Pow(baseValue: 2, exponent: 3)
+                b <- Math.Pow(exponent: 2, baseValue: 3)
+                PrintLine("a=" + a.ToStr() + ",b=" + b.ToStr())
+                PrintLine("r=" + root(16).ToStr() + ",n=" + nroot(25).ToStr())
+
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "a=8,b=9\nr=4,n=5\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-MOD-001-N4",
+            FeatureIds = ["SYN-MOD-001"],
+            ScenarioIds = ["SYN-MOD-001:normal", "SYN-MOD-001:alias_and_selective_import"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                import * from "./wildmod.old8"
+                PrintLine("r=" + MathUtils.add(3, 4).ToStr())
+                PrintLine("h=" + helperFunction())
+
+                """,
+            SupportFiles = new Dictionary<string, string>
+            {
+                ["wildmod.old8"] = """
+                    class MathUtils {
+                        public static func add(a:int, b:int) -> int { return a + b }
+                    }
+                    func helperFunction() -> string { return "Helper function" }
+
+                    """
+            },
+            CommonExpectation = ModeExpectation.Success(stdout: "r=7\nh=Helper function\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-MOD-001-N5",
+            FeatureIds = ["SYN-MOD-001"],
+            ScenarioIds = ["SYN-MOD-001:normal", "SYN-MOD-001:alias_and_selective_import"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                import alpha, beta from "./forms.old8"
+                import { Calculator } from "./forms.old8"
+                c <- Calculator()
+                PrintLine("a=" + alpha().ToStr() + ",b=" + beta().ToStr() + ",c=" + c.add(3, 4).ToStr())
+
+                """,
+            SupportFiles = new Dictionary<string, string>
+            {
+                ["forms.old8"] = """
+                    func alpha() -> int { return 1 }
+                    func beta() -> int { return 2 }
+                    class Calculator {
+                        public func add(a:int, b:int) -> int { return a + b }
+                    }
+
+                    """
+            },
+            CommonExpectation = ModeExpectation.Success(stdout: "a=1,b=2,c=7\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-MOD-001-N6",
+            FeatureIds = ["SYN-MOD-001"],
+            ScenarioIds = ["SYN-MOD-001:normal", "SYN-MOD-001:nested_and_repeated_import_idempotent"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                import { deepFunction } from "./nested/submodule/module"
+                PrintLine(deepFunction())
+
+                """,
+            SupportFiles = new Dictionary<string, string>
+            {
+                ["nested/submodule/module.old8"] = """
+                    func deepFunction() -> string { return "Deep import successful" }
+
+                    """
+            },
+            CommonExpectation = ModeExpectation.Success(stdout: "Deep import successful\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-MOD-006-N3",
+            FeatureIds = ["SYN-MOD-006"],
+            ScenarioIds = ["SYN-MOD-006:normal", "SYN-MOD-006:dict_to_class_conversion"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                import { Tick } from "./castmod.old8"
+                fields <- {"first": 5, "second": 6}
+                t <- fields as Tick
+                PrintLine("sum=" + t.sum().ToStr())
+
+                """,
+            SupportFiles = new Dictionary<string, string>
+            {
+                ["castmod.old8"] = """
+                    class Tick {
+                        public first:int <- 1
+                        public second:int <- 2
+                        func sum() -> int { return this.first + this.second }
+                    }
+
+                    """
+            },
+            CommonExpectation = ModeExpectation.Success(stdout: "sum=11\n")
+        },
     ];
 
     /// <summary>

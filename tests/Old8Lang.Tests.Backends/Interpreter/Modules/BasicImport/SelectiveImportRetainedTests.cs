@@ -8,7 +8,7 @@ namespace Old8Lang.Tests.Interpreter.Modules.BasicImport;
 /// <summary>
 /// 选择性导入功能测试
 /// </summary>
-public class SelectiveImportTests(ITestOutputHelper output) : ModuleImportTestBase(output)
+public class SelectiveImportRetainedTests(ITestOutputHelper output) : ModuleImportTestBase(output)
 {
     [Fact]
     public void Import_SelectiveFunctions_ShouldImportOnlySpecifiedFunctions()
@@ -58,51 +58,6 @@ public class SelectiveImportTests(ITestOutputHelper output) : ModuleImportTestBa
         Assert.NotNull(errorOccurred);
     }
 
-    [Fact]
-    public void Import_SelectiveFromModule_ShouldImportSpecificItems()
-    {
-        // Arrange
-        var lazyMathContent = """
-            func CalculateLargeNumber() {
-                return 42
-            }
-            func HeavyOperation() {
-                return 100
-            }
-            PI <- 3.14
-            """;
-        CreateTempModuleFile("lazy_math.old8", lazyMathContent);
-
-        var testContent = """
-            // 从模块选择导入测试
-            import CalculateLargeNumber, HeavyOperation from "lazy_math"
-
-            // 直接使用导入的函数，无需模块前缀
-            result1 <- CalculateLargeNumber()
-            result2 <- HeavyOperation()
-
-            // 测试未导入的常量应该不可用
-            try {
-                result3 <- PI
-                error_occurred <- false
-            } catch {
-                error_occurred <- true
-                error_message <- "Constant not imported"
-            }
-            """;
-        CreateTempModuleFile("selective_from_module_test.old8", testContent);
-
-        // Act
-        var (interpreter, exception) = ExecuteCodeFile("selective_from_module_test.old8");
-
-        // Assert
-        Assert.Null(exception);
-        var result1 = interpreter.Manager.GetValue(new LangId("result1"));
-        var result2 = interpreter.Manager.GetValue(new LangId("result2"));
-
-        Assert.NotNull(result1);
-        Assert.NotNull(result2);
-    }
 
     [Fact]
     public void Import_MixedSelective_ShouldImportFunctionsAndConstants()
@@ -161,35 +116,6 @@ public class SelectiveImportTests(ITestOutputHelper output) : ModuleImportTestBa
         AssertExecutionThrows("selective_error_test.old8", typeof(ImportError));
     }
 
-    [Theory]
-    [InlineData("func1", "single function")]
-    [InlineData("func1, func2", "two functions")]
-    [InlineData("func1, func2, func3, func4, func5", "multiple functions")]
-    public void Import_SelectiveMultipleFunctions_ShouldImportAll(string importList, string description)
-    {
-        // Arrange
-        var moduleContent = @"
-func func1() -> int { return 1 }
-func func2() -> int { return 2 }
-func func3() -> int { return 3 }
-func func4() -> int { return 4 }
-func func5() -> int { return 5 }
-";
-        var testContent = $@"
-import {{{importList}}} from ""multi_func_module""
-result <- ""imported ""
-";
-
-        CreateTempModuleFile("multi_func_module.old8", moduleContent);
-        CreateTempModuleFile($"multi_func_test_{description.Replace(' ', '_')}.old8", testContent);
-
-        // Act
-        var (interpreter, exception) = ExecuteCodeFile($"multi_func_test_{description.Replace(' ', '_')}.old8");
-
-        // Assert
-        Assert.Null(exception);
-        AssertVariableValue(interpreter, "result", "imported ");
-    }
 
     [Fact]
     public void Import_SelectiveWithAlias_ShouldImportWithNewName()
@@ -219,52 +145,6 @@ result2 <- shortNum
         AssertVariableValue(interpreter, "result2", 100);
     }
 
-    [Fact]
-    public void Import_SelectiveClasses_ShouldImportClassDefinitions()
-    {
-        // Arrange
-        var moduleContent = """
-
-                            class Calculator {
-                                public func add(a:int, b:int) -> int {
-                                    return a + b
-                                }
-
-                                public func multiply(a:int, b:int) -> int {
-                                    return a * b
-                                }
-                            }
-
-                            class Helper {
-                                public func getName() -> string {
-                                    return "Helper"
-                                }
-                            }
-
-                            """;
-        var testContent = """
-
-                          import {Calculator} from "class_module"
-                          calc <- Calculator()
-                          result1 <- calc.add(3, 4)
-                          result2 <- calc.multiply(5, 6)
-
-                          // Helper should not be available
-                          // helper <- Helper()  // This should cause an error
-
-                          """;
-
-        CreateTempModuleFile("class_module.old8", moduleContent);
-        CreateTempModuleFile("selective_class_test.old8", testContent);
-
-        // Act
-        var (interpreter, exception) = ExecuteCodeFile("selective_class_test.old8");
-
-        // Assert
-        Assert.Null(exception);
-        AssertVariableValue(interpreter, "result1", 7);
-        AssertVariableValue(interpreter, "result2", 30);
-    }
 
     [Fact]
     public void Import_SelectiveSameFunctionFromMultipleModules_ShouldNotConflict()
@@ -302,34 +182,6 @@ result2 <- process2(24)
         AssertVariableValue(interpreter, "result2", "Module2: 24");
     }
 
-    [Fact]
-    public void Import_SelectiveNestedModule_ShouldImportFromNestedPath()
-    {
-        // Arrange
-        CreateTempModuleFile("nested/submodule/module.old8", """
-
-                                                             func deepFunction() -> string {
-                                                                 return "Deep import successful"
-                                                             }
-
-                                                             """);
-
-        var testContent = """
-
-                           import { deepFunction } from "./nested/submodule/module"
-                           result <- deepFunction()
-
-                           """;
-
-        CreateTempModuleFile("nested_selective_test.old8", testContent);
-
-        // Act
-        var (interpreter, exception) = ExecuteCodeFile("nested_selective_test.old8");
-
-        // Assert
-        Assert.Null(exception);
-        AssertVariableValue(interpreter, "result", "Deep import successful");
-    }
 
     [Fact]
     public void Import_SameModuleTwice_ShouldReuseExportsWithoutReexecuting()

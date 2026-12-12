@@ -3,31 +3,13 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.Tests.Interpreter.Modules.Core;
 using Xunit.Abstractions;
 
-namespace Old8Lang.Tests.Compiler.Modules.BasicImport;
+namespace Old8Lang.Tests.Interpreter.Modules.BasicImport;
 
 /// <summary>
 /// 别名导入功能测试
 /// </summary>
-[Collection("Sequential")]
-public class AliasImportTests(ITestOutputHelper output) : ModuleImportTestBase(output)
+public class AliasImportRetainedTests(ITestOutputHelper output) : ModuleImportTestBase(output)
 {
-    [Fact]
-    public void Import_ModuleWithAlias_ShouldUseAliasCorrectly()
-    {
-        // Arrange
-        var testContent = """
-            import "Math" as m
-            result <- m.sqrt(25)
-            """;
-        CreateTempModuleFile("with_alias_test.old8", testContent);
-
-        // Act
-        var (interpreter, exception) = ExecuteCodeFile("with_alias_test.old8");
-
-        // Assert
-        Assert.Null(exception);
-        AssertVariableValue(interpreter, "result", 5.0);
-    }
 
     [Fact]
     public void Import_FunctionWithAlias_ShouldCallFunctionViaAlias()
@@ -101,27 +83,6 @@ string_result <- s.repeat(""Hello"", 3)
         AssertVariableValue(interpreter, "string_result", "HelloHelloHello");
     }
 
-    [Fact]
-    public void Import_FunctionAlias_ShouldCreateFunctionAlias()
-    {
-        // Arrange
-        var testContent = """
-            import "Math"
-            angle <- GetPi() / 4
-            result <- Sin(angle) / Cos(angle)
-            """;
-        CreateTempModuleFile("alias_function_test.old8", testContent);
-
-        // Act
-        var (interpreter, exception) = ExecuteCodeFile("alias_function_test.old8");
-
-        // Assert
-        Assert.Null(exception);
-        var result = interpreter.Manager.GetValue(new LangId("result"));
-        Assert.NotNull(result);
-        Assert.IsType<DoubleLangValue>(result);
-        Assert.Equal(1.0, ((DoubleLangValue)result).Value, 0.1);
-    }
 
     [Fact]
     public void Import_AliasWithSameNameAsExisting_ShouldNotConflict()

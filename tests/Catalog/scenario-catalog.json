@@ -4,13 +4,13 @@
     "syntaxCatalog": "syntax-catalog.json",
     "apiCatalog": "api-catalog.json",
     "inventory": "TestResults/conformance-inventory.json",
-    "inventoryRunId": "20261212T091947Z-d95f6e01",
-    "catalogVersion": "581958f336f0b552"
+    "inventoryRunId": "20261212T092704Z-9ecc9f2c",
+    "catalogVersion": "b7ee70e3df295f5f"
   },
   "summary": {
     "entries": 848,
     "declarationEntries": 105,
-    "executableCases": 539,
+    "executableCases": 544,
     "applicableScenarios": 3060,
     "coveredScenarios": 2656,
     "declaredScenarios": 404,
@@ -12007,6 +12007,83 @@
       "policy": "FullRegression",
       "environmentDependencies": []
     },
+    "SYN-MOD-001-N3": {
+      "caseId": "SYN-MOD-001-N3",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.ModulesTypesConformanceTests",
+      "entryIds": [
+        "SYN-MOD-001"
+      ],
+      "scenarioIds": [
+        "SYN-MOD-001:normal",
+        "SYN-MOD-001:stdlib_and_file_import",
+        "SYN-MOD-001:alias_and_selective_import"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-MOD-001-N4": {
+      "caseId": "SYN-MOD-001-N4",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.ModulesTypesConformanceTests",
+      "entryIds": [
+        "SYN-MOD-001"
+      ],
+      "scenarioIds": [
+        "SYN-MOD-001:normal",
+        "SYN-MOD-001:alias_and_selective_import"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-MOD-001-N5": {
+      "caseId": "SYN-MOD-001-N5",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.ModulesTypesConformanceTests",
+      "entryIds": [
+        "SYN-MOD-001"
+      ],
+      "scenarioIds": [
+        "SYN-MOD-001:normal",
+        "SYN-MOD-001:alias_and_selective_import"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-MOD-001-N6": {
+      "caseId": "SYN-MOD-001-N6",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.ModulesTypesConformanceTests",
+      "entryIds": [
+        "SYN-MOD-001"
+      ],
+      "scenarioIds": [
+        "SYN-MOD-001:normal",
+        "SYN-MOD-001:nested_and_repeated_import_idempotent"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
     "SYN-MOD-002-E1": {
       "caseId": "SYN-MOD-002-E1",
       "suite": "Old8Lang.Tests.Conformance.Syntax.ModulesTypesConformanceTests",
@@ -12434,6 +12511,25 @@
       "scenarioIds": [
         "SYN-MOD-006:normal",
         "SYN-MOD-006:primitive_conversions"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-MOD-006-N3": {
+      "caseId": "SYN-MOD-006-N3",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.ModulesTypesConformanceTests",
+      "entryIds": [
+        "SYN-MOD-006"
+      ],
+      "scenarioIds": [
+        "SYN-MOD-006:normal",
+        "SYN-MOD-006:dict_to_class_conversion"
       ],
       "modes": [
         "Interpreter",
@@ -23801,7 +23897,11 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
-            "SYN-MOD-001-N1"
+            "SYN-MOD-001-N1",
+            "SYN-MOD-001-N3",
+            "SYN-MOD-001-N4",
+            "SYN-MOD-001-N5",
+            "SYN-MOD-001-N6"
           ]
         },
         {
@@ -23810,7 +23910,8 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
-            "SYN-MOD-001-N1"
+            "SYN-MOD-001-N1",
+            "SYN-MOD-001-N3"
           ]
         },
         {
@@ -23819,7 +23920,10 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
-            "SYN-MOD-001-N1"
+            "SYN-MOD-001-N1",
+            "SYN-MOD-001-N3",
+            "SYN-MOD-001-N4",
+            "SYN-MOD-001-N5"
           ]
         },
         {
@@ -23828,7 +23932,8 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
-            "SYN-MOD-001-N2"
+            "SYN-MOD-001-N2",
+            "SYN-MOD-001-N6"
           ]
         },
         {
@@ -23881,6 +23986,63 @@
         {
           "caseId": "SYN-MOD-001-N2",
           "scenarioIds": [
+            "SYN-MOD-001:nested_and_repeated_import_idempotent"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-MOD-001-N3",
+          "scenarioIds": [
+            "SYN-MOD-001:normal",
+            "SYN-MOD-001:stdlib_and_file_import",
+            "SYN-MOD-001:alias_and_selective_import"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-MOD-001-N4",
+          "scenarioIds": [
+            "SYN-MOD-001:normal",
+            "SYN-MOD-001:alias_and_selective_import"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-MOD-001-N5",
+          "scenarioIds": [
+            "SYN-MOD-001:normal",
+            "SYN-MOD-001:alias_and_selective_import"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-MOD-001-N6",
+          "scenarioIds": [
+            "SYN-MOD-001:normal",
             "SYN-MOD-001:nested_and_repeated_import_idempotent"
           ],
           "modes": [
@@ -24454,7 +24616,8 @@
           "reason": null,
           "caseIds": [
             "SYN-MOD-006-N1",
-            "SYN-MOD-006-N2"
+            "SYN-MOD-006-N2",
+            "SYN-MOD-006-N3"
           ]
         },
         {
@@ -24474,7 +24637,8 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
-            "SYN-MOD-006-N1"
+            "SYN-MOD-006-N1",
+            "SYN-MOD-006-N3"
           ]
         },
         {
@@ -24545,6 +24709,20 @@
           "scenarioIds": [
             "SYN-MOD-006:normal",
             "SYN-MOD-006:primitive_conversions"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-MOD-006-N3",
+          "scenarioIds": [
+            "SYN-MOD-006:normal",
+            "SYN-MOD-006:dict_to_class_conversion"
           ],
           "modes": [
             "Interpreter",

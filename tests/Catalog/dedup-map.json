@@ -4227,6 +4227,994 @@
       "methods": [],
       "coveredBy": [],
       "reason": "死辅助文件：无测试方法，仅提供编译问题复现片段；随重复用例清理整体删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Modules/BasicImport/AliasImportTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Modules/BasicImport/AliasImportTests.cs",
+      "batch": "11-modules",
+      "methods": [
+        "Import_ModuleWithAlias_ShouldUseAliasCorrectly",
+        "Import_FunctionWithAlias_ShouldCallFunctionViaAlias",
+        "Import_MultipleAliases_ShouldWorkIndependently",
+        "Import_FunctionAlias_ShouldCreateFunctionAlias",
+        "Import_AliasWithSameNameAsExisting_ShouldNotConflict",
+        "Import_DifferentAliasNames_ShouldWork",
+        "Import_ChainedAliasAccess_ShouldWork"
+      ],
+      "coveredBy": [
+        "API-MOD-MATH",
+        "API-MOD-MATH001",
+        "SYN-MOD-001-N1",
+        "tests/Old8Lang.Tests.Backends/Interpreter/Modules/BasicImport/AliasImportRetainedTests.cs"
+      ],
+      "reason": "7 个方法逐方法核对；公共可观察预期由 API-MOD-MATH、API-MOD-MATH001、SYN-MOD-001-N1 承接；保留片段 AliasImportRetainedTests.cs（5 个保留方法）。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Modules/BasicImport/SelectiveImportTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Modules/BasicImport/SelectiveImportTests.cs",
+      "batch": "11-modules",
+      "methods": [
+        "Import_SelectiveFunctions_ShouldImportOnlySpecifiedFunctions",
+        "Import_SelectiveFromModule_ShouldImportSpecificItems",
+        "Import_MixedSelective_ShouldImportFunctionsAndConstants",
+        "Import_SelectiveNonExistentFunction_ShouldThrowError",
+        "Import_SelectiveMultipleFunctions_ShouldImportAll",
+        "Import_SelectiveWithAlias_ShouldImportWithNewName",
+        "Import_SelectiveClasses_ShouldImportClassDefinitions",
+        "Import_SelectiveSameFunctionFromMultipleModules_ShouldNotConflict",
+        "Import_SelectiveNestedModule_ShouldImportFromNestedPath",
+        "Import_SameModuleTwice_ShouldReuseExportsWithoutReexecuting"
+      ],
+      "coveredBy": [
+        "SYN-MOD-001-N1",
+        "SYN-MOD-001-N5",
+        "SYN-MOD-001-N6",
+        "tests/Old8Lang.Tests.Backends/Interpreter/Modules/BasicImport/SelectiveImportRetainedTests.cs"
+      ],
+      "reason": "10 个方法逐方法核对；公共可观察预期由 SYN-MOD-001-N1、SYN-MOD-001-N5、SYN-MOD-001-N6 承接；保留片段 SelectiveImportRetainedTests.cs（6 个保留方法）。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Modules/BasicImport/SimpleImportTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Modules/BasicImport/SimpleImportTests.cs",
+      "batch": "11-modules",
+      "methods": [
+        "Import_BasicMathModule_ShouldImportCorrectly",
+        "Import_ExistingMathModule_ShouldWorkCorrectly",
+        "Import_MultipleFunctions_ShouldImportAllFunctions",
+        "Import_NonExistentModule_ShouldThrowException",
+        "Import_ImportSameModuleTwice_ShouldNotDuplicate",
+        "Import_EmptyModule_ShouldImportSuccessfully",
+        "Import_ModuleWithConstants_ShouldImportConstants",
+        "Import_ModuleWithVariables_ShouldImportVariables"
+      ],
+      "coveredBy": [
+        "API-MOD-MATH001",
+        "SYN-MOD-001-E1",
+        "SYN-MOD-001-N1",
+        "SYN-MOD-001-N2",
+        "tests/Old8Lang.Tests.Backends/Interpreter/Modules/BasicImport/SimpleImportRetainedTests.cs"
+      ],
+      "reason": "8 个方法逐方法核对；公共可观察预期由 API-MOD-MATH001、SYN-MOD-001-E1、SYN-MOD-001-N1、SYN-MOD-001-N2 承接；保留片段 SimpleImportRetainedTests.cs（5 个保留方法）。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Modules/BasicImport/WildcardImportTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Modules/BasicImport/WildcardImportTests.cs",
+      "batch": "11-modules",
+      "methods": [
+        "Import_Wildcard_ShouldImportAllFunctions",
+        "Import_WildcardWithConstants_ShouldImportAllSymbols",
+        "Import_WildcardWithClasses_ShouldImportAllClasses",
+        "Import_WildcardEmptyModule_ShouldNotCauseError",
+        "Import_WildcardWithConflictingNames_ShouldHandleCorrectly",
+        "Import_WildcardLargeModule_ShouldImportEfficiently",
+        "Import_WildcardNestedFunctions_ShouldImportNestedFunctions",
+        "Import_WildcardWithPrivateMembers_ShouldOnlyImportPublic",
+        "Import_WildcardSyntax_ShouldSupportDifferentSyntax",
+        "Import_MultipleWildcard_ShouldImportFromMultipleSources",
+        "Import_WildcardConstants_ShouldAddToImportInfos"
+      ],
+      "coveredBy": [
+        "SYN-MOD-001-N1",
+        "SYN-MOD-001-N4",
+        "tests/Old8Lang.Tests.Backends/Interpreter/Modules/BasicImport/WildcardImportRetainedTests.cs"
+      ],
+      "reason": "11 个方法逐方法核对；公共可观察预期由 SYN-MOD-001-N1、SYN-MOD-001-N4 承接；保留片段 WildcardImportRetainedTests.cs（9 个保留方法）。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Modules/ErrorHandling/ImportErrorTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Modules/ErrorHandling/ImportErrorTests.cs",
+      "batch": "11-modules",
+      "methods": [
+        "Import_NonExistentFile_ShouldThrowFileNotFoundException",
+        "Import_CircularDependency_ShouldBeHandled",
+        "Import_InvalidSyntaxInModule_ShouldThrowSyntaxError",
+        "Import_ModuleWithRuntimeException_ShouldPropagateError",
+        "Import_EmptyImportPath_ShouldThrowError",
+        "Import_ModuleWithValidationErrors_ShouldBeHandled",
+        "Import_SuspiciousPaths_ShouldBeHandled",
+        "Import_ModuleWithMissingDependency_ShouldThrowError",
+        "Import_ReadOnlyModuleFile_ShouldHandleGracefully",
+        "Import_ModuleTooLarge_ShouldHandleGracefully"
+      ],
+      "coveredBy": [
+        "SYN-MOD-001-E1",
+        "tests/Old8Lang.Tests.Backends/Interpreter/Modules/ErrorHandling/ImportErrorRetainedTests.cs"
+      ],
+      "reason": "10 个方法逐方法核对；公共可观察预期由 SYN-MOD-001-E1 承接；保留片段 ImportErrorRetainedTests.cs（9 个保留方法）。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Modules/Extern/ManagedDllExternTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Modules/Extern/ManagedDllExternTests.cs",
+      "batch": "11-modules",
+      "methods": [
+        "ManagedExtern_BlockImport_CallsMultipleSystemMathMethods",
+        "ManagedExtern_SingleMethodImport_CallsSuccessfully",
+        "ManagedExtern_AliasImport_CallsByAlias",
+        "ManagedExtern_NamedArguments_BindsParametersByName",
+        "ManagedExtern_CsAndCSharpPrefixes_EquivalentToCSharpColon",
+        "ManagedExtern_CustomDotNetDll_LoadsAndInvokesStaticMethods",
+        "ManagedExtern_NonExistentAssembly_ThrowsImportError",
+        "ManagedExtern_NonExistentType_ThrowsInvalidOperationError",
+        "ManagedExtern_NonExistentMethod_ThrowsInvalidOperationError"
+      ],
+      "coveredBy": [
+        "SYN-MOD-002-N1",
+        "tests/Old8Lang.Tests.Backends/Interpreter/Modules/Extern/ManagedDllExternRetainedTests.cs"
+      ],
+      "reason": "9 个方法逐方法核对；公共可观察预期由 SYN-MOD-002-N1 承接；保留片段 ManagedDllExternRetainedTests.cs（5 个保留方法）。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Modules/Reload/ModuleReloadTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Modules/Reload/ModuleReloadTests.cs",
+      "batch": "11-modules",
+      "methods": [
+        "ModuleCache_LoadHitBypassAndClear_ManagesEntriesCorrectly",
+        "ModuleReload_ModifyDiskFileAndClearCache_ReloadsUpdatedImplementation",
+        "ModuleReload_DependencyUpdatedAndReloaded_PropagatesNewValueToConsumer",
+        "ModuleReload_RepeatedImportInSameRun_DoesNotReExecuteModuleSideEffects"
+      ],
+      "coveredBy": [
+        "SYN-MOD-001-N2",
+        "tests/Old8Lang.Tests.Backends/Interpreter/Modules/Reload/ModuleReloadRetainedTests.cs"
+      ],
+      "reason": "4 个方法逐方法核对；公共可观察预期由 SYN-MOD-001-N2 承接；保留片段 ModuleReloadRetainedTests.cs（3 个保留方法）。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Modules/StandardLibrary/CryptoLibTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Modules/StandardLibrary/CryptoLibTests.cs",
+      "batch": "11-modules",
+      "methods": [
+        "Import_Crypto_ShouldWorkCorrectly",
+        "Base64Encode_ShouldEncodeCorrectly",
+        "Base64Decode_ShouldDecodeCorrectly",
+        "Sha256Hash_ShouldGenerateHash",
+        "Sha512Hash_ShouldGenerateHash",
+        "HmacSha256Hash_ShouldGenerateHmac",
+        "XorEncrypt_And_XorDecrypt_ShouldWorkCorrectly",
+        "Sha256Hash_ShouldBeDeterministic"
+      ],
+      "coveredBy": [
+        "API-MOD-CRYPTO001..005"
+      ],
+      "reason": "8 个方法逐方法核对；公共可观察预期由 API-MOD-CRYPTO001..005 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Modules/StandardLibrary/CsvTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Modules/StandardLibrary/CsvTests.cs",
+      "batch": "11-modules",
+      "methods": [
+        "Import_Csv_ShouldWorkCorrectly",
+        "ParseCsvLine_ShouldParseSimpleLine",
+        "ParseCsvLine_ShouldParseLineWithQuotes",
+        "FormatCsvLine_ShouldFormatArray",
+        "ParseCsvLine_ThenFormat_ShouldBeReversible",
+        "ParseCsvContent_ShouldParseMultilineCSV"
+      ],
+      "coveredBy": [
+        "API-MOD-CSV001..005"
+      ],
+      "reason": "6 个方法逐方法核对；公共可观察预期由 API-MOD-CSV001..005 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Modules/StandardLibrary/DatabaseLibTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Modules/StandardLibrary/DatabaseLibTests.cs",
+      "batch": "11-modules",
+      "methods": [
+        "Import_Database_ShouldWorkCorrectly",
+        "CreateInMemoryConnection_ShouldWorkCorrectly",
+        "ExecuteNonQuery_CreateTable_ShouldWorkCorrectly",
+        "ExecuteNonQuery_InsertData_ShouldWorkCorrectly",
+        "ExecuteQuery_SelectData_ShouldWorkCorrectly",
+        "ExecuteScalar_CountRows_ShouldWorkCorrectly",
+        "Transaction_CommitChanges_ShouldWorkCorrectly",
+        "Transaction_RollbackChanges_ShouldWorkCorrectly",
+        "ClearMemoryDatabase_ShouldWorkCorrectly",
+        "ResetMemoryDatabase_ShouldWorkCorrectly",
+        "GetMemoryDatabaseStatistics_ShouldWorkCorrectly",
+        "CreateOrm_ShouldWorkCorrectly"
+      ],
+      "coveredBy": [
+        "API-MOD-DB001..004"
+      ],
+      "reason": "12 个方法逐方法核对；公共可观察预期由 API-MOD-DB001..004 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Modules/StandardLibrary/FileLibTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Modules/StandardLibrary/FileLibTests.cs",
+      "batch": "11-modules",
+      "methods": [
+        "Import_File_ShouldWorkCorrectly",
+        "FileWrite_And_FileRead_ShouldWorkCorrectly",
+        "FileWriteLines_And_FileReadLines_ShouldWorkCorrectly",
+        "FileAppend_ShouldAppendContent",
+        "FileExists_ShouldCheckFileExistence",
+        "CopyFile_ShouldCopyFileContent",
+        "RenameFile_ShouldRenameFile",
+        "GetFileInfo_ShouldReturnFileInfo",
+        "CreateDirectory_And_DirectoryExists_ShouldWorkCorrectly",
+        "GetDirectoryInfo_ShouldReturnDirectoryInfo",
+        "GetFiles_ShouldReturnFileList",
+        "GetDirectories_ShouldReturnSubdirectories",
+        "MoveDirectory_ShouldMoveDirectory"
+      ],
+      "coveredBy": [
+        "API-MOD-FILE001..004"
+      ],
+      "reason": "13 个方法逐方法核对；公共可观察预期由 API-MOD-FILE001..004 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Modules/StandardLibrary/MachineLearningLibTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Modules/StandardLibrary/MachineLearningLibTests.cs",
+      "batch": "11-modules",
+      "methods": [
+        "Import_MachineLearning_ShouldWorkCorrectly",
+        "InitMlContext_ShouldWorkCorrectly",
+        "InitMlContext_WithSeed_ShouldWorkCorrectly",
+        "LoadDataFromCsv_ShouldLoadData",
+        "SplitData_ShouldSplitIntoTrainAndTest"
+      ],
+      "coveredBy": [
+        "API-MOD-ML001..003"
+      ],
+      "reason": "5 个方法逐方法核对；公共可观察预期由 API-MOD-ML001..003 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Modules/StandardLibrary/MathLibTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Modules/StandardLibrary/MathLibTests.cs",
+      "batch": "11-modules",
+      "methods": [
+        "Import_MathLib_ShouldWorkCorrectly",
+        "Abs_ShouldReturnAbsoluteValue",
+        "Sqrt_ShouldCalculateSquareRoot",
+        "Pow_ShouldCalculatePower",
+        "Max_ShouldReturnLargerValue",
+        "Min_ShouldReturnSmallerValue",
+        "Ceil_ShouldRoundUp",
+        "Floor_ShouldRoundDown",
+        "Round_ShouldRoundToNearest",
+        "Sin_ShouldCalculateSine",
+        "Cos_ShouldCalculateCosine",
+        "GetPi_ShouldReturnPiConstant",
+        "GetE_ShouldReturnEulerConstant",
+        "Factorial_ShouldCalculateFactorial",
+        "DegreesToRadians_ShouldConvertCorrectly",
+        "RadiansToDegrees_ShouldConvertCorrectly",
+        "Random_ShouldGenerateRandomNumber",
+        "RandomInt_ShouldGenerateRandomInteger"
+      ],
+      "coveredBy": [
+        "API-MOD-MATH001..005"
+      ],
+      "reason": "18 个方法逐方法核对；公共可观察预期由 API-MOD-MATH001..005 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Modules/StandardLibrary/OSTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Modules/StandardLibrary/OSTests.cs",
+      "batch": "11-modules",
+      "methods": [
+        "Import_OS_ShouldWorkCorrectly",
+        "OsInfo_ShouldReturnSystemInformation",
+        "OsInfo_ResultShouldContainMachineName",
+        "OsInfo_ResultShouldContainUserName",
+        "Process_EchoCommand_ShouldReturnOutput",
+        "Process_SimpleListCommand_ShouldExecuteSuccessfully"
+      ],
+      "coveredBy": [
+        "API-MOD-OS001..003"
+      ],
+      "reason": "6 个方法逐方法核对；公共可观察预期由 API-MOD-OS001..003 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Modules/StandardLibrary/RegexLibTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Modules/StandardLibrary/RegexLibTests.cs",
+      "batch": "11-modules",
+      "methods": [
+        "Import_Regex_ShouldWorkCorrectly",
+        "RegexIsMatch_ShouldFindDigits",
+        "RegexIsMatch_ShouldNotFindDigitsInTextWithoutThem",
+        "RegexReplace_ShouldReplaceDigits",
+        "RegexMatch_ShouldExtractEmailPattern",
+        "RegexMatches_ShouldFindAllNumbers"
+      ],
+      "coveredBy": [
+        "API-MOD-REGEX001..004"
+      ],
+      "reason": "6 个方法逐方法核对；公共可观察预期由 API-MOD-REGEX001..004 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Modules/StandardLibrary/SerializationLibTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Modules/StandardLibrary/SerializationLibTests.cs",
+      "batch": "11-modules",
+      "methods": [
+        "Import_Serialization_ShouldWorkCorrectly",
+        "MsgPackSerialize_ShouldSerializeObject",
+        "MsgPackSerializeToFile_ShouldSerializeToFile",
+        "MsgPackToJson_ShouldConvertToJson",
+        "DeepClone_ShouldCloneObject"
+      ],
+      "coveredBy": [
+        "API-MOD-SER001..004"
+      ],
+      "reason": "5 个方法逐方法核对；公共可观察预期由 API-MOD-SER001..004 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Modules/StandardLibrary/TerminalTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Modules/StandardLibrary/TerminalTests.cs",
+      "batch": "11-modules",
+      "methods": [
+        "Import_Terminal_ShouldWorkCorrectly",
+        "Title_ShouldSetConsoleTitle",
+        "Beep_ShouldExecuteSuccessfully"
+      ],
+      "coveredBy": [
+        "API-MOD-TERM001..004"
+      ],
+      "reason": "3 个方法逐方法核对；公共可观察预期由 API-MOD-TERM001..004 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Modules/StandardLibrary/TimeTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Modules/StandardLibrary/TimeTests.cs",
+      "batch": "11-modules",
+      "methods": [
+        "Import_Time_ShouldWorkCorrectly",
+        "GetLocalTime_ShouldReturnCurrentTime",
+        "GetLocalTime_WithFormat_ShouldReturnFormattedTime",
+        "GetUtcTime_ShouldReturnUtcTime",
+        "GetUnixTimeSeconds_ShouldReturnTimestamp",
+        "GetUnixTimeMilliseconds_ShouldReturnTimestamp",
+        "FromUnixTimeSeconds_ShouldConvertToDateTime",
+        "GetCommonFormats_ShouldReturnFormats",
+        "StartTimer_And_StopTimer_ShouldMeasureTime",
+        "GetElapsedMilliseconds_ShouldGetElapsedTime",
+        "ResetTimer_ShouldResetTimer",
+        "TimeStamp_Compatibility_ShouldWork",
+        "TimeFormat_Compatibility_ShouldWork",
+        "TimeStart_And_TimeStop_Compatibility_ShouldWork"
+      ],
+      "coveredBy": [
+        "API-MOD-TIME001..005"
+      ],
+      "reason": "14 个方法逐方法核对；公共可观察预期由 API-MOD-TIME001..005 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Modules/AdvancedImport/ConditionalImportTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Modules/AdvancedImport/ConditionalImportTests.cs",
+      "batch": "11-modules",
+      "methods": [
+        "Import_ConditionalImport_ShouldImportBasedOnCondition",
+        "Import_ConditionalWithTrueCondition_ShouldImportModule",
+        "Import_ConditionalWithFalseCondition_ShouldSkipModule",
+        "Import_MultipleConditionalImports_ShouldHandleCorrectly",
+        "Import_ConditionalWithComplexExpression_ShouldEvaluateExpression",
+        "Import_ConditionalWithRuntimeVariable_ShouldAdaptToRuntime",
+        "Import_ConditionalNestedIf_ShouldHandleNestedConditions",
+        "Import_ConditionalSwitchCase_ShouldWorkWithSwitch",
+        "Import_ConditionalWithTryCatch_ShouldHandleImportErrors",
+        "Import_ConditionalLazyImport_ShouldCombineFeatures",
+        "Import_ConditionalLazyImport_WhenTrue_ShouldImportModule"
+      ],
+      "coveredBy": [
+        "tests/Old8Lang.Tests.Backends/Interpreter/Modules/AdvancedImport/ConditionalImportTests.cs"
+      ],
+      "reason": "11 个方法逐方法核对；公共可观察预期由 tests/Old8Lang.Tests.Backends/Interpreter/Modules/AdvancedImport/ConditionalImportTests.cs 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Modules/AdvancedImport/DynamicImportTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Modules/AdvancedImport/DynamicImportTests.cs",
+      "batch": "11-modules",
+      "methods": [
+        "Import_DynamicImport_ShouldImportModuleDynamically",
+        "Import_DynamicModulePath_ShouldImportFromVariablePath",
+        "Import_RuntimeModuleSelection_ShouldSelectModuleAtRuntime",
+        "Import_DynamicWithExpression_ShouldEvaluateExpression",
+        "Import_DynamicModuleNotFound_ShouldHandleGracefully",
+        "Import_DynamicWithUserInput_ShouldAdaptToInput",
+        "Import_DynamicLoopedImport_ShouldHandleMultipleDynamicImports",
+        "Import_DynamicWithConfiguration_ShouldReadFromConfig",
+        "Import_DynamicWithAbsolutePath_ShouldHandleAbsolutePaths"
+      ],
+      "coveredBy": [
+        "tests/Old8Lang.Tests.Backends/Interpreter/Modules/AdvancedImport/DynamicImportTests.cs"
+      ],
+      "reason": "9 个方法逐方法核对；公共可观察预期由 tests/Old8Lang.Tests.Backends/Interpreter/Modules/AdvancedImport/DynamicImportTests.cs 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Modules/AdvancedImport/LazyImportSyntaxTest.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Modules/AdvancedImport/LazyImportSyntaxTest.cs",
+      "batch": "11-modules",
+      "methods": [
+        "LazyImportSyntax_ShouldBeParsed",
+        "LazyImportWithAlias_ShouldBeParsed"
+      ],
+      "coveredBy": [
+        "tests/Old8Lang.Tests.Backends/Interpreter/Modules/AdvancedImport/LazyImportSyntaxTest.cs",
+        "tests/Old8Lang.Tests.Backends/Compiler/Modules/AdvancedImport/LazyImportSyntaxTestRetainedTests.cs"
+      ],
+      "reason": "2 个方法逐方法核对；公共可观察预期由 tests/Old8Lang.Tests.Backends/Interpreter/Modules/AdvancedImport/LazyImportSyntaxTest.cs 承接；保留片段 LazyImportSyntaxTestRetainedTests.cs（1 个保留方法）。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Modules/AdvancedImport/LazyImportTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Modules/AdvancedImport/LazyImportTests.cs",
+      "batch": "11-modules",
+      "methods": [
+        "Import_LazyBasic_ShouldDelayImportUntilUse",
+        "Import_LazyNewSyntax_ShouldWorkWithNewSyntax",
+        "Import_LazySelective_ShouldDelaySelectiveImport",
+        "Import_LazyWithAlias_ShouldDelayImportWithAlias",
+        "Import_LazyEnhanced_ShouldProvideEnhancedFeatures",
+        "Import_LazyHeavyComputation_ShouldNotBlockInitialLoad",
+        "Import_LazyErrorModule_ShouldDelayErrorUntilAccess",
+        "Import_LazyCircularDependency_ShouldHandleGracefully",
+        "Import_LazyMultipleAccess_ShouldLoadOnce",
+        "Import_LazyWithWildCard_ShouldDelayWildcardImport"
+      ],
+      "coveredBy": [
+        "tests/Old8Lang.Tests.Backends/Interpreter/Modules/AdvancedImport/LazyImportTests.cs"
+      ],
+      "reason": "10 个方法逐方法核对；公共可观察预期由 tests/Old8Lang.Tests.Backends/Interpreter/Modules/AdvancedImport/LazyImportTests.cs 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Modules/BasicImport/AliasImportTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Modules/BasicImport/AliasImportTests.cs",
+      "batch": "11-modules",
+      "methods": [
+        "Import_ModuleWithAlias_ShouldUseAliasCorrectly",
+        "Import_FunctionWithAlias_ShouldCallFunctionViaAlias",
+        "Import_MultipleAliases_ShouldWorkIndependently",
+        "Import_FunctionAlias_ShouldCreateFunctionAlias",
+        "Import_AliasWithSameNameAsExisting_ShouldNotConflict",
+        "Import_DifferentAliasNames_ShouldWork",
+        "Import_ChainedAliasAccess_ShouldWork"
+      ],
+      "coveredBy": [
+        "tests/Old8Lang.Tests.Backends/Interpreter/Modules/BasicImport/AliasImportTests.cs"
+      ],
+      "reason": "7 个方法逐方法核对；公共可观察预期由 tests/Old8Lang.Tests.Backends/Interpreter/Modules/BasicImport/AliasImportTests.cs 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Modules/BasicImport/SelectiveImportTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Modules/BasicImport/SelectiveImportTests.cs",
+      "batch": "11-modules",
+      "methods": [
+        "Import_SelectiveFunctions_ShouldImportOnlySpecifiedFunctions",
+        "Import_SelectiveFromModule_ShouldImportSpecificItems",
+        "Import_MixedSelective_ShouldImportFunctionsAndConstants",
+        "Import_SelectiveNonExistentFunction_ShouldThrowError",
+        "Import_SelectiveMultipleFunctions_ShouldImportAll",
+        "Import_SelectiveWithAlias_ShouldImportWithNewName",
+        "Import_SelectiveClasses_ShouldImportClassDefinitions",
+        "Import_SelectiveSameFunctionFromMultipleModules_ShouldNotConflict",
+        "Import_SelectiveNestedModule_ShouldImportFromNestedPath"
+      ],
+      "coveredBy": [
+        "tests/Old8Lang.Tests.Backends/Interpreter/Modules/BasicImport/SelectiveImportTests.cs"
+      ],
+      "reason": "9 个方法逐方法核对；公共可观察预期由 tests/Old8Lang.Tests.Backends/Interpreter/Modules/BasicImport/SelectiveImportTests.cs 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Modules/BasicImport/SimpleImportTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Modules/BasicImport/SimpleImportTests.cs",
+      "batch": "11-modules",
+      "methods": [
+        "Import_BasicMathModule_ShouldImportCorrectly",
+        "Import_ExistingMathModule_ShouldWorkCorrectly",
+        "Import_MultipleFunctions_ShouldImportAllFunctions",
+        "Import_NonExistentModule_ShouldThrowException",
+        "Import_ImportSameModuleTwice_ShouldNotDuplicate",
+        "Import_EmptyModule_ShouldImportSuccessfully",
+        "Import_ModuleWithConstants_ShouldImportConstants",
+        "Import_ModuleWithVariables_ShouldImportVariables"
+      ],
+      "coveredBy": [
+        "tests/Old8Lang.Tests.Backends/Interpreter/Modules/BasicImport/SimpleImportTests.cs"
+      ],
+      "reason": "8 个方法逐方法核对；公共可观察预期由 tests/Old8Lang.Tests.Backends/Interpreter/Modules/BasicImport/SimpleImportTests.cs 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Modules/BasicImport/WildcardImportTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Modules/BasicImport/WildcardImportTests.cs",
+      "batch": "11-modules",
+      "methods": [
+        "Import_Wildcard_ShouldImportAllFunctions",
+        "Import_WildcardWithConstants_ShouldImportAllSymbols",
+        "Import_WildcardWithClasses_ShouldImportAllClasses",
+        "Import_WildcardEmptyModule_ShouldNotCauseError",
+        "Import_WildcardWithConflictingNames_ShouldHandleCorrectly",
+        "Import_WildcardLargeModule_ShouldImportEfficiently",
+        "Import_WildcardNestedFunctions_ShouldImportNestedFunctions",
+        "Import_WildcardWithPrivateMembers_ShouldOnlyImportPublic",
+        "Import_WildcardSyntax_ShouldSupportDifferentSyntax",
+        "Import_MultipleWildcard_ShouldImportFromMultipleSources",
+        "Import_WildcardConstants_ShouldAddToImportInfos"
+      ],
+      "coveredBy": [
+        "tests/Old8Lang.Tests.Backends/Interpreter/Modules/BasicImport/WildcardImportTests.cs"
+      ],
+      "reason": "11 个方法逐方法核对；公共可观察预期由 tests/Old8Lang.Tests.Backends/Interpreter/Modules/BasicImport/WildcardImportTests.cs 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Modules/ErrorHandling/CircularDependencyTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Modules/ErrorHandling/CircularDependencyTests.cs",
+      "batch": "11-modules",
+      "methods": [
+        "Import_CircularDependency_ShouldBeHandled",
+        "Import_DirectCircularDependency_ShouldDetectAndHandle",
+        "Import_IndirectCircularDependency_ShouldDetectChain",
+        "Import_SelfDependency_ShouldBeRejected",
+        "Import_CircularDependencyWithLazyImport_ShouldWork",
+        "Import_CircularDependencyWithConditionalImport_ShouldWork",
+        "Import_ComplexCircularDependencyWeb_ShouldBeHandled",
+        "Import_CircularDependencyWithClasses_ShouldHandleCorrectly",
+        "Import_CircularDependencyRecovery_ShouldProvideHelpfulMessage"
+      ],
+      "coveredBy": [
+        "tests/Old8Lang.Tests.Backends/Interpreter/Modules/ErrorHandling/CircularDependencyTests.cs"
+      ],
+      "reason": "9 个方法逐方法核对；公共可观察预期由 tests/Old8Lang.Tests.Backends/Interpreter/Modules/ErrorHandling/CircularDependencyTests.cs 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Modules/ErrorHandling/ImportErrorTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Modules/ErrorHandling/ImportErrorTests.cs",
+      "batch": "11-modules",
+      "methods": [
+        "Import_NonExistentFile_ShouldThrowFileNotFoundException",
+        "Import_CircularDependency_ShouldBeHandled",
+        "Import_InvalidSyntaxInModule_ShouldThrowSyntaxError",
+        "Import_ModuleWithRuntimeException_ShouldPropagateError",
+        "Import_EmptyImportPath_ShouldThrowError",
+        "Import_ModuleWithValidationErrors_ShouldBeHandled",
+        "Import_SuspiciousPaths_ShouldBeHandled",
+        "Import_ModuleWithMissingDependency_ShouldThrowError",
+        "Import_ReadOnlyModuleFile_ShouldHandleGracefully",
+        "Import_ModuleTooLarge_ShouldHandleGracefully"
+      ],
+      "coveredBy": [
+        "tests/Old8Lang.Tests.Backends/Interpreter/Modules/ErrorHandling/ImportErrorTests.cs"
+      ],
+      "reason": "10 个方法逐方法核对；公共可观察预期由 tests/Old8Lang.Tests.Backends/Interpreter/Modules/ErrorHandling/ImportErrorTests.cs 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Modules/Extern/ExternBoundaryAndErrorTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Modules/Extern/ExternBoundaryAndErrorTests.cs",
+      "batch": "11-modules",
+      "methods": [
+        "Extern_EmptyFileName_ThrowsException",
+        "Extern_VeryLongPath_HandlesCorrectly",
+        "Extern_SpecialCharactersInPath_HandlesCorrectly",
+        "Extern_NoParameters_WorksCorrectly",
+        "Extern_ManyParameters_WorksCorrectly",
+        "Extern_ReturnsUndefined_HandlesCorrectly",
+        "Extern_ReturnsLargeNumber_WorksCorrectly",
+        "Extern_TypeMismatch_HandlesGracefully",
+        "Extern_PythonException_PropagatesCorrectly",
+        "Extern_PythonReturnsNone_HandlesCorrectly",
+        "Extern_JavaScriptException_PropagatesCorrectly",
+        "Extern_JavaScriptReturnsNaN_HandlesCorrectly",
+        "Extern_JavaScriptReturnsInfinity_HandlesCorrectly",
+        "Extern_MultipleCallsSameFunction_WorksCorrectly",
+        "Extern_ImmediateDisposal_NoResourceLeak",
+        "Extern_EmptyFunctionBody_WorksCorrectly"
+      ],
+      "coveredBy": [
+        "tests/Old8Lang.Tests.Backends/Interpreter/Modules/Extern/ExternBoundaryAndErrorTests.cs"
+      ],
+      "reason": "16 个方法逐方法核对；公共可观察预期由 tests/Old8Lang.Tests.Backends/Interpreter/Modules/Extern/ExternBoundaryAndErrorTests.cs 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Modules/Extern/JavaScriptExternTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Modules/Extern/JavaScriptExternTests.cs",
+      "batch": "11-modules",
+      "methods": [
+        "ExecuteJavaScript_BasicArithmeticFunctions_ReturnsCorrectResults",
+        "ExecuteJavaScript_StringFunctions_ReturnsCorrectResults",
+        "ExecuteJavaScript_DoubleFunctions_ReturnsCorrectResults",
+        "ExecuteJavaScript_SingleFunctionImport_WorksCorrectly",
+        "ExecuteJavaScript_WithJsPrefix_WorksCorrectly",
+        "ExecuteJavaScript_TypeConversion_WorksCorrectly",
+        "ExecuteJavaScript_NonExistentFile_ThrowsException",
+        "ExecuteJavaScript_NonExistentFunction_ThrowsException",
+        "ExecuteJavaScript_MixedTypes_WorksCorrectly",
+        "ExecuteJavaScript_MultipleFiles_WorksCorrectly"
+      ],
+      "coveredBy": [
+        "tests/Old8Lang.Tests.Backends/Interpreter/Modules/Extern/JavaScriptExternTests.cs"
+      ],
+      "reason": "10 个方法逐方法核对；公共可观察预期由 tests/Old8Lang.Tests.Backends/Interpreter/Modules/Extern/JavaScriptExternTests.cs 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Modules/Extern/NativeDllExternTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Modules/Extern/NativeDllExternTests.cs",
+      "batch": "11-modules",
+      "methods": [
+        "ExecuteNativeDll_MsvcrtAbs_ReturnsCorrectResults",
+        "ExecuteNativeDll_Kernel32ThreadProcess_ReturnsIds",
+        "ExecuteNativeDll_LibcAbs_ReturnsCorrectResults",
+        "ExecuteNativeDll_CallingConventions_WorksCorrectly",
+        "ExecuteNativeDll_BatchImport_WorksCorrectly",
+        "ExecuteNativeDll_SingleFunctionImport_WorksCorrectly",
+        "ExecuteNativeDll_NonExistentDll_ThrowsException",
+        "ExecuteNativeDll_NonExistentFunction_ThrowsException",
+        "ExecuteNativeDll_MixedConventions_WorksCorrectly",
+        "ExecuteNativeDll_MultipleDlls_WorksCorrectly"
+      ],
+      "coveredBy": [
+        "tests/Old8Lang.Tests.Backends/Interpreter/Modules/Extern/NativeDllExternTests.cs"
+      ],
+      "reason": "10 个方法逐方法核对；公共可观察预期由 tests/Old8Lang.Tests.Backends/Interpreter/Modules/Extern/NativeDllExternTests.cs 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Modules/Extern/PythonExternTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Modules/Extern/PythonExternTests.cs",
+      "batch": "11-modules",
+      "methods": [
+        "ExecutePython_ScriptBasicFunctions_ReturnsCorrectResults",
+        "ExecutePython_StringFunctions_ReturnsCorrectResults",
+        "ExecutePython_DoubleFunctions_ReturnsCorrectResults",
+        "ExecutePython_WithPyPrefix_WorksCorrectly",
+        "ExecutePython_StandardLibraryModule_WorksCorrectly",
+        "ExecutePython_SingleFunctionImport_WorksCorrectly",
+        "ExecutePython_NonExistentFile_ThrowsException",
+        "ExecutePython_NonExistentFunction_ThrowsException",
+        "ExecutePython_NonExistentModule_ThrowsException",
+        "ExecutePython_MixedTypes_WorksCorrectly",
+        "ExecutePython_MultipleSources_WorksCorrectly"
+      ],
+      "coveredBy": [
+        "tests/Old8Lang.Tests.Backends/Interpreter/Modules/Extern/PythonExternTests.cs"
+      ],
+      "reason": "11 个方法逐方法核对；公共可观察预期由 tests/Old8Lang.Tests.Backends/Interpreter/Modules/Extern/PythonExternTests.cs 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Modules/Integration/ComplexImportScenariosTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Modules/Integration/ComplexImportScenariosTests.cs",
+      "batch": "11-modules",
+      "methods": [
+        "Import_ImportChain_ShouldHandleImportChains",
+        "Import_MultiLevelDependencyTree_ShouldResolveCorrectly",
+        "Import_DiamondDependencyPattern_ShouldHandleCorrectly",
+        "Import_ConditionalImportNetwork_ShouldEvaluateConditions",
+        "Import_PluginArchitecturePattern_ShouldWork",
+        "Import_MicroservicePattern_ShouldSimulateServiceCommunication",
+        "Import_ModuleFactoryPattern_ShouldCreateDynamicModules",
+        "Import_EagerVsLazyMixing_ShouldWorkCorrectly"
+      ],
+      "coveredBy": [
+        "tests/Old8Lang.Tests.Backends/Interpreter/Modules/Integration/ComplexImportScenariosTests.cs"
+      ],
+      "reason": "8 个方法逐方法核对；公共可观察预期由 tests/Old8Lang.Tests.Backends/Interpreter/Modules/Integration/ComplexImportScenariosTests.cs 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Modules/Integration/RealWorldUsageTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Modules/Integration/RealWorldUsageTests.cs",
+      "batch": "11-modules",
+      "methods": [
+        "Import_WebApplicationScenario_ShouldWorkCorrectly",
+        "Import_DataProcessingPipeline_ShouldWorkCorrectly",
+        "Import_GameDevelopmentScenario_ShouldWorkCorrectly",
+        "Import_ConfigurationManagement_ShouldWorkCorrectly"
+      ],
+      "coveredBy": [
+        "tests/Old8Lang.Tests.Backends/Interpreter/Modules/Integration/RealWorldUsageTests.cs"
+      ],
+      "reason": "4 个方法逐方法核对；公共可观察预期由 tests/Old8Lang.Tests.Backends/Interpreter/Modules/Integration/RealWorldUsageTests.cs 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Modules/StandardLibrary/CryptoLibTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Modules/StandardLibrary/CryptoLibTests.cs",
+      "batch": "11-modules",
+      "methods": [
+        "Import_Crypto_ShouldWorkCorrectly",
+        "Base64Encode_ShouldEncodeCorrectly",
+        "Base64Decode_ShouldDecodeCorrectly",
+        "Sha256Hash_ShouldGenerateHash",
+        "Sha512Hash_ShouldGenerateHash",
+        "HmacSha256Hash_ShouldGenerateHmac",
+        "XorEncrypt_And_XorDecrypt_ShouldWorkCorrectly",
+        "Sha256Hash_ShouldBeDeterministic"
+      ],
+      "coveredBy": [
+        "API-MOD-CRYPTO001..005"
+      ],
+      "reason": "8 个方法逐方法核对；公共可观察预期由 API-MOD-CRYPTO001..005 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Modules/StandardLibrary/CsvTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Modules/StandardLibrary/CsvTests.cs",
+      "batch": "11-modules",
+      "methods": [
+        "Import_Csv_ShouldWorkCorrectly",
+        "ParseCsvLine_ShouldParseSimpleLine",
+        "ParseCsvLine_ShouldParseLineWithQuotes",
+        "FormatCsvLine_ShouldFormatArray",
+        "ParseCsvLine_ThenFormat_ShouldBeReversible",
+        "ParseCsvContent_ShouldParseMultilineCSV"
+      ],
+      "coveredBy": [
+        "API-MOD-CSV001..005"
+      ],
+      "reason": "6 个方法逐方法核对；公共可观察预期由 API-MOD-CSV001..005 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Modules/StandardLibrary/DatabaseLibTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Modules/StandardLibrary/DatabaseLibTests.cs",
+      "batch": "11-modules",
+      "methods": [
+        "Import_Database_ShouldWorkCorrectly",
+        "CreateInMemoryConnection_ShouldWorkCorrectly",
+        "ExecuteNonQuery_CreateTable_ShouldWorkCorrectly",
+        "ExecuteNonQuery_InsertData_ShouldWorkCorrectly",
+        "ExecuteQuery_SelectData_ShouldWorkCorrectly",
+        "ExecuteScalar_CountRows_ShouldWorkCorrectly",
+        "Transaction_CommitChanges_ShouldWorkCorrectly",
+        "Transaction_RollbackChanges_ShouldWorkCorrectly",
+        "ClearMemoryDatabase_ShouldWorkCorrectly",
+        "ResetMemoryDatabase_ShouldWorkCorrectly",
+        "GetMemoryDatabaseStatistics_ShouldWorkCorrectly",
+        "CreateOrm_ShouldWorkCorrectly"
+      ],
+      "coveredBy": [
+        "API-MOD-DB001..004"
+      ],
+      "reason": "12 个方法逐方法核对；公共可观察预期由 API-MOD-DB001..004 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Modules/StandardLibrary/FileLibTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Modules/StandardLibrary/FileLibTests.cs",
+      "batch": "11-modules",
+      "methods": [
+        "Import_File_ShouldWorkCorrectly",
+        "FileWrite_And_FileRead_ShouldWorkCorrectly",
+        "FileWriteLines_And_FileReadLines_ShouldWorkCorrectly",
+        "FileAppend_ShouldAppendContent",
+        "FileExists_ShouldCheckFileExistence",
+        "CopyFile_ShouldCopyFileContent",
+        "RenameFile_ShouldRenameFile",
+        "GetFileInfo_ShouldReturnFileInfo",
+        "CreateDirectory_And_DirectoryExists_ShouldWorkCorrectly",
+        "GetDirectoryInfo_ShouldReturnDirectoryInfo",
+        "GetFiles_ShouldReturnFileList",
+        "GetDirectories_ShouldReturnSubdirectories",
+        "MoveDirectory_ShouldMoveDirectory"
+      ],
+      "coveredBy": [
+        "API-MOD-FILE001..004"
+      ],
+      "reason": "13 个方法逐方法核对；公共可观察预期由 API-MOD-FILE001..004 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Modules/StandardLibrary/MachineLearningLibTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Modules/StandardLibrary/MachineLearningLibTests.cs",
+      "batch": "11-modules",
+      "methods": [
+        "Import_MachineLearning_ShouldWorkCorrectly",
+        "InitMlContext_ShouldWorkCorrectly",
+        "InitMlContext_WithSeed_ShouldWorkCorrectly",
+        "LoadDataFromCsv_ShouldLoadData",
+        "SplitData_ShouldSplitIntoTrainAndTest"
+      ],
+      "coveredBy": [
+        "API-MOD-ML001..003"
+      ],
+      "reason": "5 个方法逐方法核对；公共可观察预期由 API-MOD-ML001..003 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Modules/StandardLibrary/MathLibTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Modules/StandardLibrary/MathLibTests.cs",
+      "batch": "11-modules",
+      "methods": [
+        "Import_MathLib_ShouldWorkCorrectly",
+        "Abs_ShouldReturnAbsoluteValue",
+        "Sqrt_ShouldCalculateSquareRoot",
+        "Pow_ShouldCalculatePower",
+        "Max_ShouldReturnLargerValue",
+        "Min_ShouldReturnSmallerValue",
+        "Ceil_ShouldRoundUp",
+        "Floor_ShouldRoundDown",
+        "Round_ShouldRoundToNearest",
+        "Sin_ShouldCalculateSine",
+        "Cos_ShouldCalculateCosine",
+        "GetPi_ShouldReturnPiConstant",
+        "GetE_ShouldReturnEulerConstant",
+        "Factorial_ShouldCalculateFactorial",
+        "DegreesToRadians_ShouldConvertCorrectly",
+        "RadiansToDegrees_ShouldConvertCorrectly",
+        "Random_ShouldGenerateRandomNumber",
+        "RandomInt_ShouldGenerateRandomInteger"
+      ],
+      "coveredBy": [
+        "API-MOD-MATH001..005"
+      ],
+      "reason": "18 个方法逐方法核对；公共可观察预期由 API-MOD-MATH001..005 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Modules/StandardLibrary/NetLibTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Modules/StandardLibrary/NetLibTests.cs",
+      "batch": "11-modules",
+      "methods": [
+        "Import_Net_ShouldWorkCorrectly",
+        "HttpWebClient_GetAsync_ShouldWorkCorrectly",
+        "HttpWebClient_PostAsync_ShouldWorkCorrectly",
+        "WebApiClient_GetAsync_ShouldWorkCorrectly",
+        "WebApiClient_PostAsync_ShouldWorkCorrectly",
+        "HttpWebClient_WithDefaultHeaders_ShouldWorkCorrectly",
+        "HttpWebClient_PutAsync_ShouldWorkCorrectly",
+        "HttpWebClient_DeleteAsync_ShouldWorkCorrectly"
+      ],
+      "coveredBy": [
+        "tests/Old8Lang.Tests.Backends/Interpreter/Modules/StandardLibrary/NetLibTests.cs"
+      ],
+      "reason": "8 个方法逐方法核对；公共可观察预期由 tests/Old8Lang.Tests.Backends/Interpreter/Modules/StandardLibrary/NetLibTests.cs 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Modules/StandardLibrary/OSTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Modules/StandardLibrary/OSTests.cs",
+      "batch": "11-modules",
+      "methods": [
+        "Import_OS_ShouldWorkCorrectly",
+        "OsInfo_ShouldReturnSystemInformation",
+        "OsInfo_ResultShouldContainMachineName",
+        "OsInfo_ResultShouldContainUserName",
+        "Process_EchoCommand_ShouldReturnOutput",
+        "Process_SimpleListCommand_ShouldExecuteSuccessfully"
+      ],
+      "coveredBy": [
+        "API-MOD-OS001..003"
+      ],
+      "reason": "6 个方法逐方法核对；公共可观察预期由 API-MOD-OS001..003 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Modules/StandardLibrary/RegexLibTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Modules/StandardLibrary/RegexLibTests.cs",
+      "batch": "11-modules",
+      "methods": [
+        "Import_Regex_ShouldWorkCorrectly",
+        "RegexIsMatch_ShouldFindDigits",
+        "RegexIsMatch_ShouldNotFindDigitsInTextWithoutThem",
+        "RegexReplace_ShouldReplaceDigits",
+        "RegexMatch_ShouldExtractEmailPattern",
+        "RegexMatches_ShouldFindAllNumbers"
+      ],
+      "coveredBy": [
+        "API-MOD-REGEX001..004"
+      ],
+      "reason": "6 个方法逐方法核对；公共可观察预期由 API-MOD-REGEX001..004 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Modules/StandardLibrary/SerializationLibTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Modules/StandardLibrary/SerializationLibTests.cs",
+      "batch": "11-modules",
+      "methods": [
+        "Import_Serialization_ShouldWorkCorrectly",
+        "MsgPackSerialize_ShouldSerializeObject",
+        "MsgPackSerializeToFile_ShouldSerializeToFile",
+        "MsgPackToJson_ShouldConvertToJson",
+        "DeepClone_ShouldCloneObject"
+      ],
+      "coveredBy": [
+        "API-MOD-SER001..004"
+      ],
+      "reason": "5 个方法逐方法核对；公共可观察预期由 API-MOD-SER001..004 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Modules/StandardLibrary/TerminalTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Modules/StandardLibrary/TerminalTests.cs",
+      "batch": "11-modules",
+      "methods": [
+        "Import_Terminal_ShouldWorkCorrectly",
+        "Title_ShouldSetConsoleTitle",
+        "Beep_ShouldExecuteSuccessfully"
+      ],
+      "coveredBy": [
+        "API-MOD-TERM001..004"
+      ],
+      "reason": "3 个方法逐方法核对；公共可观察预期由 API-MOD-TERM001..004 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Modules/StandardLibrary/TimeTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Modules/StandardLibrary/TimeTests.cs",
+      "batch": "11-modules",
+      "methods": [
+        "Import_Time_ShouldWorkCorrectly",
+        "GetLocalTime_ShouldReturnCurrentTime",
+        "GetLocalTime_WithFormat_ShouldReturnFormattedTime",
+        "GetUtcTime_ShouldReturnUtcTime",
+        "GetUnixTimeSeconds_ShouldReturnTimestamp",
+        "GetUnixTimeMilliseconds_ShouldReturnTimestamp",
+        "FromUnixTimeSeconds_ShouldConvertToDateTime",
+        "GetCommonFormats_ShouldReturnFormats",
+        "StartTimer_And_StopTimer_ShouldMeasureTime",
+        "GetElapsedMilliseconds_ShouldGetElapsedTime",
+        "ResetTimer_ShouldResetTimer",
+        "TimeStamp_Compatibility_ShouldWork",
+        "TimeFormat_Compatibility_ShouldWork",
+        "TimeStart_And_TimeStop_Compatibility_ShouldWork"
+      ],
+      "coveredBy": [
+        "API-MOD-TIME001..005"
+      ],
+      "reason": "14 个方法逐方法核对；公共可观察预期由 API-MOD-TIME001..005 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Modules/StandardLibraryCrossModeImportTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Modules/StandardLibraryCrossModeImportTests.cs",
+      "batch": "11-modules",
+      "methods": [
+        "MathModule_NoArgCall_AndLongResult",
+        "OtherModules_Crypto_Csv_Time_Work",
+        "ModuleCalls_InsideFunctions_WithAlias",
+        "NamedArguments_OnModuleFunctions",
+        "SelectiveImport_Works",
+        "SelectiveImport_InsideFunction_Works",
+        "ClassExports_ModuleQualified_NativeClass",
+        "ClassExports_FromImport_NativeClassAndStaticMember",
+        "ClassExports_NoArgConstructor_FromNetModule"
+      ],
+      "coveredBy": [
+        "API-MOD-CRYPTO001..005",
+        "API-MOD-CSV001..005",
+        "API-MOD-MATH001..005",
+        "API-MOD-TIME001..005",
+        "SYN-MOD-001-N1",
+        "SYN-MOD-001-N3",
+        "tests/Old8Lang.Tests.Backends/Compiler/Modules/StandardLibraryCrossModeImportRetainedTests.cs"
+      ],
+      "reason": "9 个方法逐方法核对；公共可观察预期由 API-MOD-CRYPTO001..005、API-MOD-CSV001..005、API-MOD-MATH001..005、API-MOD-TIME001..005、SYN-MOD-001-N1、SYN-MOD-001-N3 承接；保留片段 StandardLibraryCrossModeImportRetainedTests.cs（3 个保留方法）。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Modules/Unified/UnifiedModuleArchitectureTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Modules/Unified/UnifiedModuleArchitectureTests.cs",
+      "batch": "11-modules",
+      "methods": [
+        "UnifiedFactory_Enabled_ShouldCreateModuleObjectsWithNewInterface"
+      ],
+      "coveredBy": [
+        "tests/Old8Lang.Tests.Backends/Interpreter/Modules/Unified/UnifiedModuleArchitectureTests.cs"
+      ],
+      "reason": "1 个方法逐方法核对；公共可观察预期由 tests/Old8Lang.Tests.Backends/Interpreter/Modules/Unified/UnifiedModuleArchitectureTests.cs 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Modules/Core/TestFileSystemHelper.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Modules/Core/TestFileSystemHelper.cs",
+      "batch": "11-modules",
+      "methods": [],
+      "coveredBy": [],
+      "reason": "死辅助文件：无测试方法，仅为模块导入测试提供临时文件/基类支撑；随重复用例清理整体删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Modules/Core/ModuleImportTestBase.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Modules/Core/ModuleImportTestBase.cs",
+      "batch": "11-modules",
+      "methods": [],
+      "coveredBy": [],
+      "reason": "死辅助文件：无测试方法，仅为模块导入测试提供临时文件/基类支撑；随重复用例清理整体删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Modules/Core/TestFileSystemHelper.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Modules/Core/TestFileSystemHelper.cs",
+      "batch": "11-modules",
+      "methods": [],
+      "coveredBy": [],
+      "reason": "死辅助文件：无测试方法，仅为模块导入测试提供临时文件/基类支撑；随重复用例清理整体删除。"
     }
   ]
 }
