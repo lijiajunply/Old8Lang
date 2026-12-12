@@ -24,6 +24,7 @@
 - `CreateInstance` 缺少必需 `init` 参数时三种模式都报 `ARGUMENT_ERROR`，不再返回半初始化实例。
 - 元组越界统一为运行期 `INDEX_ERROR`（`索引越界: 索引 N 超出范围 [0, M]`），IL 不再在编译期抛 CLR 异常。
 - IL 模式下 `spawn(obj.method, args...)` 支持额外实参，与解释器/VM 结果一致；全局函数的宿主异常在 IL 统一包装为 `INVALID_OPERATION_ERROR`。
+- `Csv.WriteCsv`/`WriteCsvFromDictionary` 与 `TemplateEngine.RenderHtml`/`RenderConfig` 直接接受语言列表与字典实参，三种模式都能写入与渲染，不再因宿主类型不匹配失败。
 
 ---
 

@@ -634,15 +634,17 @@ EOF
   - **现象**：`Math.VectorAdd([[1.0],[2.0]], [[3.0],[4.0]])` 无法转为 `double[][]`，异常未包装为语言错误，用例无法捕获，单列未执行。
   - **待办**：在绑定层把语言列表转换为 `double[][]` 或抛 `TypeError`。
 
-- [ ] **Csv：`WriteCsv`/`WriteCsvFromDictionary` 宿主强转失败**
+- [x] **Csv：`WriteCsv`/`WriteCsvFromDictionary` 宿主强转失败**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P3 `API-MOD-138/139` 探针。
   - **现象**：语言列表/字典实参被直接强转宿主类型抛 `InvalidCastException`，语言层不可捕获；写入与回读维度未执行。
   - **待办**：补齐 Csv 写入侧的集合转换。
+  - **处置（2026-12-13 批次 25）**：新增 `libs/Old8LangLib/HostCollectionConverter`，二维行与字典行按语言值实际形态显式转换（布尔/数值按语言显示形式），非法形态抛带参数名的 `ArgumentException` 并由绑定层包装为语言错误；`Csv.WriteCsv/WriteCsvFromDictionary` 形参改为 `object`。回归 `HostCollectionArgumentRegressionTests`（三模式写入回读、空集合）与库级 `CsvTests` 边界。原生模块异常能否被语言 `try/catch` 捕获仍属既有条目（Todo 661/666）。
 
-- [ ] **TemplateEngine：`RenderHtml/RenderConfig` 的 `variables` 字典宿主强转失败**
+- [x] **TemplateEngine：`RenderHtml/RenderConfig` 的 `variables` 字典宿主强转失败**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P3 Template 探针。
   - **现象**：字典字面量无法转为 `Dictionary<string, object>`，变量替换维度未执行，仅验证无变量模板。
   - **待办**：与 Csv 同类，补齐字典参数绑定。
+  - **处置（2026-12-13 批次 25）**：同一 `HostCollectionConverter` 递归规范化模板变量表（嵌套字典/列表），`RenderHtml/RenderConfig` 形参改为 `object`；三模式变量替换、嵌套与循环渲染一致。回归 `HostCollectionArgumentRegressionTests` 与 `TemplateEngineTests`。
 
 - [ ] **ML：分类标签 schema 不匹配与训练产物退化**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P3 `API-MOD-260..262/265/266/268..272` 探针。
@@ -1901,6 +1903,10 @@ EOF
   - **现象**：前三行 `<int>`/`<double>`/`<string>` 三模式正常；`<list>` 行 `-f` 报「不支持字符串与 TypeLangValue 的比较」、IL 编译期 `INVALID_OPERATION_ERROR`、VM `NAME_ERROR 名称 'id2' 未定义`。
   - **待办**：确认显式类型实参是否支持 `list`/`array`/`dict` 等容器名，三模式统一接受或解析期拒绝。
   - **处置（2026-12-13 批次 24）**：裁决为支持。解析启发式 `IsBuiltInTypeName` 补 `any/list/array/dict/dictionary/tuple/function/error/type/task`，`id2<list>(l)` 按泛型调用解析；`<array>`/`<dict>`/嵌套 `<list>` 三模式一致。回归 `ExplicitGenericOverloadResolutionTests` 新增跨模式用例（共 8 例，含 `i < list.Count()` 比较误判回归）。
+- [ ] **泛型类静态方法的调用形态跨模式不一致**
+  - **来源**：批次 25 修复「解释器不支持泛型类体内 `Counter<T>.count`」时实测（2026-12-13）。
+  - **现象**：`Counter<int>.bump()` 在 `-f`/`-il` 可执行，VM 报 `METHOD_NOT_FOUND_ERROR`；`Counter.bump()` 仅 `-f` 可执行，`-il` 编译期 `CompilerException`、VM 报 `METHOD_NOT_FOUND_ERROR`。类体内 `Counter<T>.count` 的静态读写与实例方法路径已三模式一致。
+  - **待办**：统一泛型类静态方法在显式类型实参与类原名两种调用形态下的三模式行为。
 
 - [x] **解释器 `ATTRIBUTE_ERROR` 消息泄漏内部类型名 `StringLangValue`**
   - **来源**：批次 17 `ex6_strmsg.old8`（`throw "boom"` 后 `e.Message`）。
