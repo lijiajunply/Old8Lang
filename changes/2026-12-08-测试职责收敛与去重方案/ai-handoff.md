@@ -30,15 +30,18 @@
 
 仍未完成（外部条件，见下方“下一步”）：
 
-- 远端三平台完整档已触发并在测试可移植性修复后重跑；首跑 `48963112940` 暴露的 macOS Mutex 时序与 Windows CRLF 断言已修复，待重跑确认。
 - 长稳与环境矩阵（服务重启、网络抖动、低配机器性能阈值）未做，按需扩展，不阻断本 change 验收。
+
+三平台完整档已收尾：`48963988258`（commit `734dd62e`，`full=true`）的 Linux/macOS/Windows 三个作业全部 success，
+三平台默认档各 4,611 行（4,609 通过 + 2 声明跳过）；Windows 仅命中已登记 `DEF-WIN-EXTERN-LONG-IL`，
+无未登记失败；首跑的 macOS Mutex 时序与 Windows CRLF 断言已修复并确认不再出现。
 
 
 ## 下一步可执行任务
 
-1. **三平台完整档收尾**（进行中）：测试可移植性修复推送后，以 `full=true` 重跑 `conformance-gate`
-   （Linux gate + macOS/Windows 默认档），确认 Windows 仅保留已登记 `DEF-WIN-EXTERN-LONG-IL`、
-   其余平台无未登记失败；结果回填 [test.md](test.md)。
+1. **三平台完整档收尾**（已完成）：以 `full=true` 重跑 `conformance-gate`（Linux gate + macOS/Windows 默认档），
+   三个作业 success，Windows 仅保留已登记 `DEF-WIN-EXTERN-LONG-IL`，其余平台无未登记失败；结果已回填
+   [test.md](test.md)。
 2. **严格正确性档**：已完成，去重后 `--gate strict` 与 PR 档同数通过（4,611 项 / 4,609 通过 /
    2 声明跳过，runId `20261212T102342Z-67b4e06c`）；后续改动需重跑并单独记录。
 3. **104 条文档/注册差异（已完成）**：全部裁决为补文档锚点或修正 `modeExpectation`，
