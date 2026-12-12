@@ -4,19 +4,19 @@
     "syntaxCatalog": "syntax-catalog.json",
     "apiCatalog": "api-catalog.json",
     "inventory": "TestResults/conformance-inventory.json",
-    "inventoryRunId": "20261212T082924Z-19dc060a",
-    "catalogVersion": "5227fee7bb489005"
+    "inventoryRunId": "20261212T085449Z-8383bd58",
+    "catalogVersion": "aef64694bf4d47a6"
   },
   "summary": {
     "entries": 848,
     "declarationEntries": 105,
-    "executableCases": 482,
+    "executableCases": 489,
     "applicableScenarios": 3060,
     "coveredScenarios": 2656,
     "declaredScenarios": 404,
     "excludedDimensions": 402,
     "uncoveredScenarios": 0,
-    "extraScenarios": 112,
+    "extraScenarios": 124,
     "mappingRate": 0.868
   },
   "caseIndex": {
@@ -267,6 +267,52 @@
       "policy": "FullRegression",
       "environmentDependencies": []
     },
+    "API-GLB-006-N2": {
+      "caseId": "API-GLB-006-N2",
+      "suite": "Old8Lang.Tests.Conformance.Api.ApiGlobalFunctionsConformanceTests",
+      "entryIds": [
+        "API-GLB-009",
+        "API-GLB-010",
+        "API-GLB-011",
+        "API-GLB-012",
+        "API-GLB-013",
+        "API-GLB-014",
+        "API-GLB-015",
+        "API-GLB-016",
+        "API-GLB-021",
+        "API-GLB-022",
+        "API-GLB-023",
+        "API-GLB-024",
+        "API-GLB-025",
+        "API-GLB-026",
+        "API-GLB-027",
+        "API-GLB-028",
+        "API-GLB-044",
+        "API-GLB-045",
+        "API-GLB-046",
+        "API-GLB-047",
+        "API-GLB-048",
+        "API-GLB-057",
+        "API-GLB-058",
+        "API-GLB-059",
+        "API-GLB-060",
+        "API-GLB-061"
+      ],
+      "scenarioIds": [
+        "API-GLB-009:lifecycle_sequence",
+        "API-GLB-010:lifecycle_sequence",
+        "API-GLB-021:lifecycle_sequence",
+        "API-GLB-044:lifecycle_sequence"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
     "API-GLB-007-N1": {
       "caseId": "API-GLB-007-N1",
       "suite": "Old8Lang.Tests.Conformance.Api.ApiGlobalFunctionsConformanceTests",
@@ -328,6 +374,49 @@
         "API-GLB-042:return_value_and_type",
         "API-GLB-054:return_value_and_type",
         "API-GLB-055:return_value_and_type"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "API-GLB-007-N2": {
+      "caseId": "API-GLB-007-N2",
+      "suite": "Old8Lang.Tests.Conformance.Api.ApiGlobalFunctionsConformanceTests",
+      "entryIds": [
+        "API-GLB-017",
+        "API-GLB-018",
+        "API-GLB-019",
+        "API-GLB-020",
+        "API-GLB-032",
+        "API-GLB-033",
+        "API-GLB-034",
+        "API-GLB-035",
+        "API-GLB-036",
+        "API-GLB-037",
+        "API-GLB-038",
+        "API-GLB-039",
+        "API-GLB-040",
+        "API-GLB-041",
+        "API-GLB-042",
+        "API-GLB-043",
+        "API-GLB-049",
+        "API-GLB-050",
+        "API-GLB-051",
+        "API-GLB-052",
+        "API-GLB-053",
+        "API-GLB-054",
+        "API-GLB-055",
+        "API-GLB-056"
+      ],
+      "scenarioIds": [
+        "API-GLB-017:lifecycle_sequence",
+        "API-GLB-032:lifecycle_sequence",
+        "API-GLB-040:lifecycle_sequence"
       ],
       "modes": [
         "Interpreter",
@@ -3540,6 +3629,62 @@
         "API-INS-212:boundary",
         "API-INS-213:boundary",
         "API-INS-214:boundary"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "API-INS-THR004-N1": {
+      "caseId": "API-INS-THR004-N1",
+      "suite": "Old8Lang.Tests.Conformance.Api.ApiThreadInstanceConformanceTests",
+      "entryIds": [
+        "API-INS-208",
+        "API-INS-209"
+      ],
+      "scenarioIds": [
+        "API-INS-208:normal",
+        "API-INS-209:boundary"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "API-INS-THR005-N1": {
+      "caseId": "API-INS-THR005-N1",
+      "suite": "Old8Lang.Tests.Conformance.Api.ApiThreadInstanceConformanceTests",
+      "entryIds": [
+        "API-INS-208"
+      ],
+      "scenarioIds": [
+        "API-INS-208:error_propagation"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "API-INS-THR006-N1": {
+      "caseId": "API-INS-THR006-N1",
+      "suite": "Old8Lang.Tests.Conformance.Api.ApiThreadInstanceConformanceTests",
+      "entryIds": [
+        "API-INS-208"
+      ],
+      "scenarioIds": [
+        "API-INS-208:normal"
       ],
       "modes": [
         "Interpreter",
@@ -9206,6 +9351,28 @@
       "policy": "FullRegression",
       "environmentDependencies": []
     },
+    "SYN-COL-008-N1": {
+      "caseId": "SYN-COL-008-N1",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.CollectionsConformanceTests",
+      "entryIds": [
+        "SYN-COL-001",
+        "SYN-COL-004",
+        "SYN-COL-005"
+      ],
+      "scenarioIds": [
+        "SYN-COL-001:display",
+        "SYN-COL-004:display",
+        "SYN-COL-005:display"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
     "SYN-CTL-001-E1": {
       "caseId": "SYN-CTL-001-E1",
       "suite": "Old8Lang.Tests.Conformance.Syntax.ControlFlowConformanceTests",
@@ -11064,6 +11231,25 @@
       ],
       "scenarioIds": [
         "SYN-LEX-008:nested_if"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-LEX-008-N3": {
+      "caseId": "SYN-LEX-008-N3",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.LexicalConformanceTests",
+      "entryIds": [
+        "SYN-LEX-008"
+      ],
+      "scenarioIds": [
+        "SYN-LEX-008:normal",
+        "SYN-LEX-008:conditional_function"
       ],
       "modes": [
         "Interpreter",
@@ -13990,7 +14176,8 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
-            "SYN-LEX-008-N1"
+            "SYN-LEX-008-N1",
+            "SYN-LEX-008-N3"
           ]
         },
         {
@@ -14037,7 +14224,17 @@
           ]
         }
       ],
-      "extraScenarios": [],
+      "extraScenarios": [
+        {
+          "id": "SYN-LEX-008:conditional_function",
+          "dimension": "conditional_function",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-LEX-008-N3"
+          ]
+        }
+      ],
       "cases": [
         {
           "caseId": "SYN-LEX-008-B2",
@@ -14069,6 +14266,20 @@
           "caseId": "SYN-LEX-008-N2",
           "scenarioIds": [
             "SYN-LEX-008:nested_if"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-LEX-008-N3",
+          "scenarioIds": [
+            "SYN-LEX-008:normal",
+            "SYN-LEX-008:conditional_function"
           ],
           "modes": [
             "Interpreter",
@@ -16235,6 +16446,15 @@
       ],
       "extraScenarios": [
         {
+          "id": "SYN-COL-001:display",
+          "dimension": "display",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-COL-008-N1"
+          ]
+        },
+        {
           "id": "SYN-COL-001:empty_metrics",
           "dimension": "empty_metrics",
           "status": "covered",
@@ -16330,6 +16550,19 @@
           "caseId": "SYN-COL-001-S1",
           "scenarioIds": [
             "SYN-COL-001:alias_vs_copy"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-COL-008-N1",
+          "scenarioIds": [
+            "SYN-COL-001:display"
           ],
           "modes": [
             "Interpreter",
@@ -16697,6 +16930,15 @@
           "caseIds": [
             "SYN-COL-004-N1"
           ]
+        },
+        {
+          "id": "SYN-COL-004:display",
+          "dimension": "display",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-COL-008-N1"
+          ]
         }
       ],
       "cases": [
@@ -16779,6 +17021,19 @@
           ],
           "knownDefectLink": null,
           "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-COL-008-N1",
+          "scenarioIds": [
+            "SYN-COL-004:display"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
         }
       ]
     },
@@ -16851,7 +17106,17 @@
           ]
         }
       ],
-      "extraScenarios": [],
+      "extraScenarios": [
+        {
+          "id": "SYN-COL-005:display",
+          "dimension": "display",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-COL-008-N1"
+          ]
+        }
+      ],
       "cases": [
         {
           "caseId": "SYN-COL-005-E1",
@@ -16885,6 +17150,19 @@
           "caseId": "SYN-COL-005-N2",
           "scenarioIds": [
             "SYN-COL-005:rhs_single_eval"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-COL-008-N1",
+          "scenarioIds": [
+            "SYN-COL-005:display"
           ],
           "modes": [
             "Interpreter",
@@ -22731,12 +23009,35 @@
           "caseIds": []
         }
       ],
-      "extraScenarios": [],
+      "extraScenarios": [
+        {
+          "id": "API-GLB-009:lifecycle_sequence",
+          "dimension": "lifecycle_sequence",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "API-GLB-006-N2"
+          ]
+        }
+      ],
       "cases": [
         {
           "caseId": "API-GLB-006-N1",
           "scenarioIds": [
             "API-GLB-009:normal"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-GLB-006-N2",
+          "scenarioIds": [
+            "API-GLB-009:lifecycle_sequence"
           ],
           "modes": [
             "Interpreter",
@@ -22819,13 +23120,36 @@
           ]
         }
       ],
-      "extraScenarios": [],
+      "extraScenarios": [
+        {
+          "id": "API-GLB-010:lifecycle_sequence",
+          "dimension": "lifecycle_sequence",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "API-GLB-006-N2"
+          ]
+        }
+      ],
       "cases": [
         {
           "caseId": "API-GLB-006-N1",
           "scenarioIds": [
             "API-GLB-010:normal",
             "API-GLB-010:return_value_and_type"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-GLB-006-N2",
+          "scenarioIds": [
+            "API-GLB-010:lifecycle_sequence"
           ],
           "modes": [
             "Interpreter",
@@ -22919,6 +23243,17 @@
           ],
           "knownDefectLink": null,
           "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-GLB-006-N2",
+          "scenarioIds": [],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
         }
       ]
     },
@@ -22988,6 +23323,17 @@
             "API-GLB-012:normal",
             "API-GLB-012:return_value_and_type"
           ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-GLB-006-N2",
+          "scenarioIds": [],
           "modes": [
             "Interpreter",
             "Il",
@@ -23071,6 +23417,17 @@
           ],
           "knownDefectLink": null,
           "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-GLB-006-N2",
+          "scenarioIds": [],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
         }
       ]
     },
@@ -23140,6 +23497,17 @@
             "API-GLB-014:normal",
             "API-GLB-014:return_value_and_type"
           ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-GLB-006-N2",
+          "scenarioIds": [],
           "modes": [
             "Interpreter",
             "Il",
@@ -23217,6 +23585,17 @@
             "API-GLB-015:normal",
             "API-GLB-015:return_value_and_type"
           ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-GLB-006-N2",
+          "scenarioIds": [],
           "modes": [
             "Interpreter",
             "Il",
@@ -23313,6 +23692,17 @@
           "policy": "FullRegression"
         },
         {
+          "caseId": "API-GLB-006-N2",
+          "scenarioIds": [],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
           "caseId": "API-GLB-018-N1",
           "scenarioIds": [],
           "modes": [
@@ -23382,12 +23772,35 @@
           "caseIds": []
         }
       ],
-      "extraScenarios": [],
+      "extraScenarios": [
+        {
+          "id": "API-GLB-017:lifecycle_sequence",
+          "dimension": "lifecycle_sequence",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "API-GLB-007-N2"
+          ]
+        }
+      ],
       "cases": [
         {
           "caseId": "API-GLB-007-N1",
           "scenarioIds": [
             "API-GLB-017:normal"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-GLB-007-N2",
+          "scenarioIds": [
+            "API-GLB-017:lifecycle_sequence"
           ],
           "modes": [
             "Interpreter",
@@ -23475,6 +23888,17 @@
           "scenarioIds": [
             "API-GLB-018:normal"
           ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-GLB-007-N2",
+          "scenarioIds": [],
           "modes": [
             "Interpreter",
             "Il",
@@ -23572,6 +23996,17 @@
           "policy": "FullRegression"
         },
         {
+          "caseId": "API-GLB-007-N2",
+          "scenarioIds": [],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
           "caseId": "API-GLB-018-N1",
           "scenarioIds": [
             "API-GLB-019:boundary"
@@ -23659,6 +24094,17 @@
           "policy": "FullRegression"
         },
         {
+          "caseId": "API-GLB-007-N2",
+          "scenarioIds": [],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
           "caseId": "API-GLB-018-N1",
           "scenarioIds": [],
           "modes": [
@@ -23728,12 +24174,35 @@
           "caseIds": []
         }
       ],
-      "extraScenarios": [],
+      "extraScenarios": [
+        {
+          "id": "API-GLB-021:lifecycle_sequence",
+          "dimension": "lifecycle_sequence",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "API-GLB-006-N2"
+          ]
+        }
+      ],
       "cases": [
         {
           "caseId": "API-GLB-006-N1",
           "scenarioIds": [
             "API-GLB-021:normal"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-GLB-006-N2",
+          "scenarioIds": [
+            "API-GLB-021:lifecycle_sequence"
           ],
           "modes": [
             "Interpreter",
@@ -23830,6 +24299,17 @@
           "policy": "FullRegression"
         },
         {
+          "caseId": "API-GLB-006-N2",
+          "scenarioIds": [],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
           "caseId": "API-GLB-018-N1",
           "scenarioIds": [
             "API-GLB-022:boundary"
@@ -23908,6 +24388,17 @@
           "scenarioIds": [
             "API-GLB-023:normal"
           ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-GLB-006-N2",
+          "scenarioIds": [],
           "modes": [
             "Interpreter",
             "Il",
@@ -23996,6 +24487,17 @@
             "API-GLB-024:normal",
             "API-GLB-024:return_value_and_type"
           ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-GLB-006-N2",
+          "scenarioIds": [],
           "modes": [
             "Interpreter",
             "Il",
@@ -24094,6 +24596,17 @@
           "policy": "FullRegression"
         },
         {
+          "caseId": "API-GLB-006-N2",
+          "scenarioIds": [],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
           "caseId": "API-GLB-018-N1",
           "scenarioIds": [],
           "modes": [
@@ -24173,6 +24686,17 @@
             "API-GLB-026:normal",
             "API-GLB-026:return_value_and_type"
           ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-GLB-006-N2",
+          "scenarioIds": [],
           "modes": [
             "Interpreter",
             "Il",
@@ -24269,6 +24793,17 @@
           "policy": "FullRegression"
         },
         {
+          "caseId": "API-GLB-006-N2",
+          "scenarioIds": [],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
           "caseId": "API-GLB-018-N1",
           "scenarioIds": [],
           "modes": [
@@ -24345,6 +24880,17 @@
           "scenarioIds": [
             "API-GLB-028:normal"
           ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-GLB-006-N2",
+          "scenarioIds": [],
           "modes": [
             "Interpreter",
             "Il",
@@ -24664,12 +25210,35 @@
           "caseIds": []
         }
       ],
-      "extraScenarios": [],
+      "extraScenarios": [
+        {
+          "id": "API-GLB-032:lifecycle_sequence",
+          "dimension": "lifecycle_sequence",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "API-GLB-007-N2"
+          ]
+        }
+      ],
       "cases": [
         {
           "caseId": "API-GLB-007-N1",
           "scenarioIds": [
             "API-GLB-032:normal"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-GLB-007-N2",
+          "scenarioIds": [
+            "API-GLB-032:lifecycle_sequence"
           ],
           "modes": [
             "Interpreter",
@@ -24765,6 +25334,17 @@
           ],
           "knownDefectLink": null,
           "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-GLB-007-N2",
+          "scenarioIds": [],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
         }
       ]
     },
@@ -24833,6 +25413,17 @@
           "scenarioIds": [
             "API-GLB-034:normal"
           ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-GLB-007-N2",
+          "scenarioIds": [],
           "modes": [
             "Interpreter",
             "Il",
@@ -24932,6 +25523,17 @@
           "policy": "FullRegression"
         },
         {
+          "caseId": "API-GLB-007-N2",
+          "scenarioIds": [],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
           "caseId": "API-GLB-018-N1",
           "scenarioIds": [
             "API-GLB-035:boundary"
@@ -25013,6 +25615,17 @@
             "API-GLB-036:normal",
             "API-GLB-036:return_value_and_type"
           ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-GLB-007-N2",
+          "scenarioIds": [],
           "modes": [
             "Interpreter",
             "Il",
@@ -25109,6 +25722,17 @@
           "policy": "FullRegression"
         },
         {
+          "caseId": "API-GLB-007-N2",
+          "scenarioIds": [],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
           "caseId": "API-GLB-018-N1",
           "scenarioIds": [],
           "modes": [
@@ -25186,6 +25810,17 @@
           "scenarioIds": [
             "API-GLB-038:normal"
           ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-GLB-007-N2",
+          "scenarioIds": [],
           "modes": [
             "Interpreter",
             "Il",
@@ -25280,6 +25915,17 @@
           ],
           "knownDefectLink": null,
           "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-GLB-007-N2",
+          "scenarioIds": [],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
         }
       ]
     },
@@ -25342,13 +25988,36 @@
           ]
         }
       ],
-      "extraScenarios": [],
+      "extraScenarios": [
+        {
+          "id": "API-GLB-040:lifecycle_sequence",
+          "dimension": "lifecycle_sequence",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "API-GLB-007-N2"
+          ]
+        }
+      ],
       "cases": [
         {
           "caseId": "API-GLB-007-N1",
           "scenarioIds": [
             "API-GLB-040:normal",
             "API-GLB-040:return_value_and_type"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-GLB-007-N2",
+          "scenarioIds": [
+            "API-GLB-040:lifecycle_sequence"
           ],
           "modes": [
             "Interpreter",
@@ -25449,6 +26118,17 @@
           "policy": "FullRegression"
         },
         {
+          "caseId": "API-GLB-007-N2",
+          "scenarioIds": [],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
           "caseId": "API-GLB-018-N1",
           "scenarioIds": [
             "API-GLB-041:boundary"
@@ -25530,6 +26210,17 @@
             "API-GLB-042:normal",
             "API-GLB-042:return_value_and_type"
           ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-GLB-007-N2",
+          "scenarioIds": [],
           "modes": [
             "Interpreter",
             "Il",
@@ -25626,6 +26317,17 @@
           "policy": "FullRegression"
         },
         {
+          "caseId": "API-GLB-007-N2",
+          "scenarioIds": [],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
           "caseId": "API-GLB-018-N1",
           "scenarioIds": [],
           "modes": [
@@ -25695,12 +26397,35 @@
           "caseIds": []
         }
       ],
-      "extraScenarios": [],
+      "extraScenarios": [
+        {
+          "id": "API-GLB-044:lifecycle_sequence",
+          "dimension": "lifecycle_sequence",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "API-GLB-006-N2"
+          ]
+        }
+      ],
       "cases": [
         {
           "caseId": "API-GLB-006-N1",
           "scenarioIds": [
             "API-GLB-044:normal"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-GLB-006-N2",
+          "scenarioIds": [
+            "API-GLB-044:lifecycle_sequence"
           ],
           "modes": [
             "Interpreter",
@@ -25794,6 +26519,17 @@
           ],
           "knownDefectLink": null,
           "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-GLB-006-N2",
+          "scenarioIds": [],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
         }
       ]
     },
@@ -25864,6 +26600,17 @@
             "API-GLB-046:normal",
             "API-GLB-046:return_value_and_type"
           ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-GLB-006-N2",
+          "scenarioIds": [],
           "modes": [
             "Interpreter",
             "Il",
@@ -25960,6 +26707,17 @@
           "policy": "FullRegression"
         },
         {
+          "caseId": "API-GLB-006-N2",
+          "scenarioIds": [],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
           "caseId": "API-GLB-018-N1",
           "scenarioIds": [],
           "modes": [
@@ -26036,6 +26794,17 @@
           "scenarioIds": [
             "API-GLB-048:normal"
           ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-GLB-006-N2",
+          "scenarioIds": [],
           "modes": [
             "Interpreter",
             "Il",
@@ -26130,6 +26899,17 @@
           "policy": "FullRegression"
         },
         {
+          "caseId": "API-GLB-007-N2",
+          "scenarioIds": [],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
           "caseId": "API-GLB-018-N1",
           "scenarioIds": [],
           "modes": [
@@ -26213,6 +26993,17 @@
           ],
           "knownDefectLink": null,
           "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-GLB-007-N2",
+          "scenarioIds": [],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
         }
       ]
     },
@@ -26280,6 +27071,17 @@
           "scenarioIds": [
             "API-GLB-051:normal"
           ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-GLB-007-N2",
+          "scenarioIds": [],
           "modes": [
             "Interpreter",
             "Il",
@@ -26372,6 +27174,17 @@
           ],
           "knownDefectLink": null,
           "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-GLB-007-N2",
+          "scenarioIds": [],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
         }
       ]
     },
@@ -26439,6 +27252,17 @@
           "scenarioIds": [
             "API-GLB-053:normal"
           ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-GLB-007-N2",
+          "scenarioIds": [],
           "modes": [
             "Interpreter",
             "Il",
@@ -26527,6 +27351,17 @@
             "API-GLB-054:normal",
             "API-GLB-054:return_value_and_type"
           ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-GLB-007-N2",
+          "scenarioIds": [],
           "modes": [
             "Interpreter",
             "Il",
@@ -26626,6 +27461,17 @@
           "policy": "FullRegression"
         },
         {
+          "caseId": "API-GLB-007-N2",
+          "scenarioIds": [],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
           "caseId": "API-GLB-018-N1",
           "scenarioIds": [
             "API-GLB-055:boundary"
@@ -26704,6 +27550,17 @@
           "scenarioIds": [
             "API-GLB-056:normal"
           ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-GLB-007-N2",
+          "scenarioIds": [],
           "modes": [
             "Interpreter",
             "Il",
@@ -26799,6 +27656,17 @@
           "policy": "FullRegression"
         },
         {
+          "caseId": "API-GLB-006-N2",
+          "scenarioIds": [],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
           "caseId": "API-GLB-018-N1",
           "scenarioIds": [
             "API-GLB-057:boundary"
@@ -26884,6 +27752,17 @@
           ],
           "knownDefectLink": null,
           "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-GLB-006-N2",
+          "scenarioIds": [],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
         }
       ]
     },
@@ -26954,6 +27833,17 @@
             "API-GLB-059:normal",
             "API-GLB-059:return_value_and_type"
           ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-GLB-006-N2",
+          "scenarioIds": [],
           "modes": [
             "Interpreter",
             "Il",
@@ -27050,6 +27940,17 @@
           "policy": "FullRegression"
         },
         {
+          "caseId": "API-GLB-006-N2",
+          "scenarioIds": [],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
           "caseId": "API-GLB-018-N1",
           "scenarioIds": [],
           "modes": [
@@ -27126,6 +28027,17 @@
           "scenarioIds": [
             "API-GLB-061:normal"
           ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-GLB-006-N2",
+          "scenarioIds": [],
           "modes": [
             "Interpreter",
             "Il",
@@ -53796,7 +54708,9 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
-            "API-INS-THR002-N1"
+            "API-INS-THR002-N1",
+            "API-INS-THR004-N1",
+            "API-INS-THR006-N1"
           ]
         },
         {
@@ -53826,6 +54740,15 @@
         }
       ],
       "extraScenarios": [
+        {
+          "id": "API-INS-208:error_propagation",
+          "dimension": "error_propagation",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "API-INS-THR005-N1"
+          ]
+        },
         {
           "id": "API-INS-208:side_effect",
           "dimension": "side_effect",
@@ -53876,6 +54799,45 @@
           ],
           "knownDefectLink": null,
           "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-INS-THR004-N1",
+          "scenarioIds": [
+            "API-INS-208:normal"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-INS-THR005-N1",
+          "scenarioIds": [
+            "API-INS-208:error_propagation"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-INS-THR006-N1",
+          "scenarioIds": [
+            "API-INS-208:normal"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
         }
       ]
     },
@@ -53918,7 +54880,8 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
-            "API-INS-THR003-N1"
+            "API-INS-THR003-N1",
+            "API-INS-THR004-N1"
           ]
         },
         {
@@ -53979,6 +54942,19 @@
         },
         {
           "caseId": "API-INS-THR003-N1",
+          "scenarioIds": [
+            "API-INS-209:boundary"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-INS-THR004-N1",
           "scenarioIds": [
             "API-INS-209:boundary"
           ],

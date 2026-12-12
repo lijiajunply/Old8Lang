@@ -2,6 +2,11 @@
 
 记录在各开发任务测试中发现的、与当次任务范围无关的遗留问题与后续待办。
 
+## VS Code 扩展依赖检查中发现的问题（2026-12-12）
+
+- [ ] **扩展测试关闭 LSP 连接时可能出现未处理的流写入错误**：Node.js 26.3.0 下运行 `npm test`，LSP 断言通过后，`exit` 通知与连接释放之间出现 `ERR_STREAM_DESTROYED`，进程退出码为 1。以 `NODE_OPTIONS=--unhandled-rejections=warn` 运行时全部测试断言通过，但仍有警告；需要检查退出通知的完成与资源释放顺序。是否受运行环境影响尚未确定。
+- [ ] **扩展开发依赖仍有 npm audit 告警**：本次更新 minimatch 和 brace-expansion 后，完整 `npm audit` 报告 18 个受影响依赖（其中 1 critical、5 high、12 moderate）；`npm audit --omit=dev` 为 0。需单独评估开发工具依赖升级及兼容性。
+
 ## 阶段 4 集合验收中发现的既有缺口（2026-12-05）
 
 - [ ] **默认档 await 条件分支偶发返回空字符串，尚未稳定复现**
@@ -1061,3 +1066,15 @@ EOF
   - **现象**：`try { x <- 1 / 0 } catch (e) { typeof(e) }` 在 `-f`/`-vm` 为 `ZeroDivisionError`，`-il` 为 `ExceptionWrapper`。
   - **影响**：`NestedException_BubbleUp_OuterCatchesInner` 依赖 `typeof(e1) == "ZeroDivisionError"` 的解释器形态，保留在 `InterpreterExceptionBindingTests`。
   - **待办**：统一 `typeof` 对错误值的类型名映射（IL 不应泄漏 `ExceptionWrapper`）。
+
+- [ ] **`spawn(对象方法)` 仅解释器可调用**
+  - **来源**：批次 7 探针 `/tmp/b7probe/spawnmethod.old8`。
+  - **现象**：`t <- spawn(c.work)` 在 `-f` 返回 7；`-il` 编译期 `INVALID_OPERATION_ERROR 类型 C 没有属性 work`；`-vm` 运行期 `ATTRIBUTE_ERROR 类型 'BytecodeObject' 没有属性 'work'`。
+  - **影响**：对象方法线程入口不迁 Conformance；线程契约只覆盖函数/lambda 入口。
+  - **待办**：裁决 `spawn` 是否支持绑定方法（含接收者捕获），三端统一或统一报错码。
+
+- [ ] **原生 `void` 值与 `null` 比较在 IL 编译失败**
+  - **来源**：批次 7 探针 `/tmp/b7probe/voidnull.old8`。
+  - **现象**：`func nothing() -> void {}` 后 `nothing() != null` 在 `-f` 得 `true`、`-vm` 正常，`-il` 编译期 `IL001 无效的IL代码: Common Language Runtime detected an invalid program`。
+  - **影响**：该形态不迁 Conformance；IL 验证缺陷已由后端诊断用例覆盖。
+  - **待办**：为 `void` 结果参与比较时生成合法 IL（或统一按 `null` 处理）。

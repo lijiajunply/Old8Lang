@@ -192,6 +192,74 @@ public class ApiGlobalFunctionsConformanceTests
         },
         new ConformanceCase
         {
+            CaseId = "API-GLB-006-N2",
+            ApiIds = ["API-GLB-009", "API-GLB-010", "API-GLB-011", "API-GLB-012",
+                "API-GLB-013", "API-GLB-014", "API-GLB-015", "API-GLB-016",
+                "API-GLB-021", "API-GLB-022", "API-GLB-023", "API-GLB-024",
+                "API-GLB-025", "API-GLB-026", "API-GLB-027", "API-GLB-028",
+                "API-GLB-044", "API-GLB-045", "API-GLB-046", "API-GLB-047", "API-GLB-048",
+                "API-GLB-057", "API-GLB-058", "API-GLB-059", "API-GLB-060", "API-GLB-061"],
+            ScenarioIds = ["API-GLB-009:lifecycle_sequence", "API-GLB-010:lifecycle_sequence",
+                "API-GLB-021:lifecycle_sequence", "API-GLB-044:lifecycle_sequence"],
+            ScenarioKind = ScenarioKind.SideEffect,
+            SourceCode = """
+                m1 <- MutexCreate()
+                r1 <- m1 != null
+                MutexLock(m1)
+                MutexUnlock(m1)
+                PrintLine($"mutex={r1}")
+                using m2 <- MutexCreate() {
+                    MutexLock(m2)
+                    MutexUnlock(m2)
+                    PrintLine("using-lock")
+                }
+                PrintLine("using-after")
+                s <- SemaphoreCreate(2, 2)
+                a1 <- SemaphoreTryAcquire(s, 100)
+                a2 <- SemaphoreTryAcquire(s, 100)
+                a3 <- SemaphoreTryAcquire(s, 100)
+                SemaphoreRelease(s)
+                a4 <- SemaphoreTryAcquire(s, 100)
+                PrintLine($"sem={a1},{a2},{a3},{a4}")
+                ai <- AtomicIntCreate(-3)
+                v1 <- AtomicIntGet(ai)
+                v2 <- AtomicIntIncrement(ai)
+                v3 <- AtomicIntDecrement(ai)
+                PrintLine($"atomic={v1},{v2},{v3}")
+                using ai2 <- AtomicIntCreate(5) {
+                    PrintLine("atomic-using")
+                }
+                ch <- ChannelCreate()
+                ChannelSend(ch, "first")
+                v <- ChannelReceive(ch)
+                PrintLine($"chan={v}")
+                b <- ChannelCreateBounded(1)
+                t1 <- ChannelTrySend(b, 7, 100)
+                t2 <- ChannelTrySend(b, 8, 100)
+                x <- ChannelReceive(b)
+                PrintLine($"bounded={t1},{t2},{x}")
+                ch2 <- ChannelCreate()
+                ChannelSend(ch2, 42)
+                ChannelSend(ch2, "hello")
+                ChannelSend(ch2, true)
+                PrintLine($"mixed={ChannelReceive(ch2)},{ChannelReceive(ch2)},{ChannelReceive(ch2)}")
+                ChannelClose(ch2)
+                PrintLine("closed")
+                cts <- CreateCancellationTokenSource()
+                Cancel(cts)
+                Cancel(cts)
+                PrintLine("cts-cancel")
+                using cts2 <- CreateCancellationTokenSource() {
+                    Cancel(cts2)
+                    PrintLine("cts-using")
+                }
+                PrintLine("done")
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "mutex=true\nusing-lock\nusing-after\nsem=true,true,false,true\natomic=-3,-2,-3\natomic-using\nchan=first\nbounded=true,false,7\nmixed=42,hello,true\nclosed\ncts-cancel\ncts-using\ndone\n")
+        },
+        new ConformanceCase
+        {
             CaseId = "API-GLB-007-N1",
             ApiIds = ["API-GLB-017", "API-GLB-018", "API-GLB-019", "API-GLB-020",
                 "API-GLB-032", "API-GLB-033", "API-GLB-034", "API-GLB-035",
@@ -228,6 +296,49 @@ public class ApiGlobalFunctionsConformanceTests
                 PrintLine($"{ra},{wa}|{c1},{tw},{c2}|{p},{wc},{tmo}")
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "true,true|1,false,0|3,0,false\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-GLB-007-N2",
+            ApiIds = ["API-GLB-017", "API-GLB-018", "API-GLB-019", "API-GLB-020",
+                "API-GLB-032", "API-GLB-033", "API-GLB-034", "API-GLB-035",
+                "API-GLB-036", "API-GLB-037", "API-GLB-038", "API-GLB-039",
+                "API-GLB-040", "API-GLB-041", "API-GLB-042", "API-GLB-043",
+                "API-GLB-049", "API-GLB-050", "API-GLB-051", "API-GLB-052",
+                "API-GLB-053", "API-GLB-054", "API-GLB-055", "API-GLB-056"],
+            ScenarioIds = ["API-GLB-017:lifecycle_sequence", "API-GLB-032:lifecycle_sequence",
+                "API-GLB-040:lifecycle_sequence"],
+            ScenarioKind = ScenarioKind.SideEffect,
+            SourceCode = """
+                rw <- ReadWriteLockCreate()
+                ra <- ReadLockTryAcquire(rw, 100)
+                ReadLockRelease(rw)
+                wa <- WriteLockTryAcquire(rw, 100)
+                WriteLockRelease(rw)
+                PrintLine($"rw={ra},{wa}")
+                using rw2 <- ReadWriteLockCreate() {
+                    ReadLockAcquire(rw2)
+                    ReadLockRelease(rw2)
+                    PrintLine("rw-using")
+                }
+                latch <- CountDownLatchCreate(1)
+                CountDownLatchCountDown(latch)
+                CountDownLatchCountDown(latch)
+                CountDownLatchCountDown(latch)
+                c <- CountDownLatchGetCount(latch)
+                CountDownLatchWait(latch)
+                PrintLine($"cdl={c}")
+                bar <- CyclicBarrierCreate(1)
+                PrintLine("before-await")
+                CyclicBarrierAwait(bar)
+                PrintLine("after-await")
+                bar2 <- CyclicBarrierCreate(1)
+                CyclicBarrierAwait(bar2)
+                CyclicBarrierAwait(bar2)
+                PrintLine("barrier-reuse")
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "rw=true,true\nrw-using\ncdl=0\nbefore-await\nafter-await\nbarrier-reuse\n")
         },
         new ConformanceCase
         {

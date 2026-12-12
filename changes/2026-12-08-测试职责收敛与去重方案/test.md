@@ -432,3 +432,52 @@ libpython 并经 `PYTHONNET_PYDLL` 注入。适配只改运行条件与错误呈
 - 默认档 `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr`，runId `20261212T083342Z-805e3d6a`，退出码 0：Parser 925 / Conformance 866 / Runtime 209 / Backends 4,336（4,334 通过 + 2 声明跳过）/ Libraries 109 / LanguageServer 556 / Integration 148，合计 7,149 项，失败与已知失败均为 0。
 - 严格档同命令 `--gate strict`，runId `20261212T083528Z-435cf77d`，退出码 0，计数相同，KnownFailure 与未登记失败均为 0。
 - 结论：异常处理的公共可观察行为由 Conformance 承接；两个机制文件只验证解释器绑定差异与 IL 原值保真，不重复公共语义。批次 6 未引入产品代码改动，严格档作为当前产品正确性结论。
+
+### 批次 6 提交后的远端 CI
+
+- 提交 `e8d0f4d6` 已推送；push 门禁运行 `48953253295`（Linux `gate`）`success`，手动完整运行 `48953256622`（`full=true`）整体 `failure`。
+- 完整运行作业结果：`gate`（Linux）`success`、`full (windows-latest)` `success`、`full (macos-latest)` `failure`；三平台默认档各 7,149 项（Parser 925 / Conformance 866 / Runtime 209 / Backends 4,336 = 4,333 通过 + 1 失败 + 2 跳过 / Libraries 109 / LanguageServer 556 / Integration 148）。
+- macOS 唯一未登记失败：`Backends: Old8Lang.Tests.Interpreter.Async.TaskAdvancedTests.Run_TaskDelayWithCancellation_ExecutesSuccessfully`，断言 `token.IsCancellationRequested` 为 `false`。用例源码为 `CancellationTokenSource(50)` 后 `Thread.Sleep(100)` 再读令牌，属固定睡眠的时序抖动，与批次 6 改动无关；待异步域批次改为有界等待后重跑完整门禁。
+- 证据：`/tmp/ci4895/gate-evidence-macos-latest/tests/artifacts/48953256622-1-macos-latest/Backends/results.trx`；`summary.json` 中 `knownFailures` 为空、`failures` 仅上述一项、`infrastructureErrors` 为空。Windows 仍仅命中已登记 `DEF-WIN-EXTERN-LONG-IL`。
+- 已修复抖动源：该用例改为在最多 500×10ms 的有界循环中等待 `IsCancellationRequested`，不再依赖一次固定 100ms 睡眠；本机 Release 筛选运行 2/2 通过。完整三平台门禁待后续批次推送后重跑确认。
+
+## 2026-12-12 批次 7：集成与并发去重
+
+### 范围与迁移
+
+- 核对 7 个旧文件：6 个整文件删除（66 方法）+ 1 个文件搬迁（2 方法，断言不变）。
+  - `Compiler/Integration/InterpreterIntegrationTests`（18）与 `Interpreter/Integration/InterpreterIntegrationTests`（18）同源：赋值/算术/函数/分支/循环/集合/元组/lambda/递归流水线冒烟，由 `SYN-CTL-001/002/004`、`SYN-COL-001/004`、`SYN-FN-001/003`、`SYN-OP-001` 与 `P1-ERR-ZERODIV-001` 承接。
+  - `Interpreter/Integration/EndToEndTests`（8）：算法冒烟与 Compiler 侧同名文件同源，最终值由已覆盖语言构件组合；Compiler 副本保留为 IL 编译驱动冒烟。
+  - `Compiler/Integration/InterpreterTests`（8）：与 `Interpreter/Integration/InterpreterTests` 逐方法相同（仅命名空间不同），保留解释器侧唯一宿主 API 文件。
+  - `VirtualMachine/Concurrency/VMConcurrencyTests`（11）：由 `API-GLB-006-N1`、`API-GLB-007-N1`、`API-GLB-008-N1`、`SYN-ERR-006-N1/N2` 承接。
+  - `VirtualMachine/Concurrency/VMThreadTests`（3）：由 `API-INS-THR001-N1`、`API-INS-THR006-N1`、`API-GLB-008-N1` 承接。
+  - 搬迁：`Interpreter/Concurrency/IlNativeCollectionBridgeConcurrencyTests` 位于解释器目录却验证 IL 原生集合桥接，整体移到 `Compiler/Threading/`，2 项断言不变。
+- 新增 7 条三模式 Conformance 用例（均逐模式实测，stdout 完全一致）：
+  - `API-GLB-006-N2`：Mutex/信号量/原子量/Channel/CTS 的创建、使用 `using` 释放、重复 Cancellation 生命周期序列。
+  - `API-GLB-007-N2`：读写锁、倒计时门闩、循环屏障的生命周期与重复计数。
+  - `API-INS-THR004-N1`：未 Start 的线程 `IsAlive()` 为 false，Start+Join 后返回原值；未启动线程不执行。
+  - `API-INS-THR005-N1`：`Join()` 将线程内异常以原值传播到调用方 catch。
+  - `API-INS-THR006-N1`：lambda/命名函数/嵌套 spawn 与锁副作用。
+  - `SYN-COL-008-N1`：列表/字典/数组/元组的显示文本与 `ToStr()` 一致。
+  - `SYN-LEX-008-N3`：文件内 `#define` 控制函数体分支选择。
+
+### 新登记产品差异（`changes/Todo.md`）
+
+- `spawn(对象方法)`：`-f` 可调用，`-il` 编译期 `INVALID_OPERATION_ERROR 类型 C 没有属性 work`，`-vm` 运行期 `ATTRIBUTE_ERROR 类型 'BytecodeObject' 没有属性 'work'`。
+- 原生 `void` 值与 `null` 比较：`-f` 得 `true`，`-il` 编译期 `IL001 无效的IL代码`，`-vm` 正常执行。
+- 线程输出顺序、定时与 GC 依赖的旧断言保留在后端机制文件，不进跨模式契约。
+
+### 双跑与删除
+
+- 迁移前先补 7 条新用例并刷新场景清单（`ScenarioInventoryTests` + `update_scenario_catalog.py`：条目 848、可执行用例 489）。
+- 删除前直接 `dotnet test`（TRX `/tmp/batch7-pre`）：Backends 4,336 项（4,334 通过 + 2 跳过 + 0 失败），Conformance 873/873。
+- `git rm` 6 个文件、`git mv` 1 个文件；`dedup-map.json` 登记 7 条（batch `7-integration-concurrency`，方法集与 migration-map 完全一致，搬迁条目保留新路径）。
+- 删除后（TRX `/tmp/batch7-post`）：Backends 4,270 项（4,268 通过 + 2 跳过 + 0 失败），Conformance 873/873。
+- TRX 逐用例多重集对账：Backends 移除 66 行，全部命中登记方法集，无新增、无意外丢失；Conformance 计数不变（3 条测试名变化仅为 Crypto 用例随机 RSA 密钥进入 Theory 显示名，非用例增删）。
+- 迁移审计：`audit_migration.py` 退出码 0、`ok:true`——`dedupedFiles` 105（1,404 方法），stale/unknown/mismatch/missing/hashMismatches 均为 0，批次 7 未产生新的断言差（`assertion-changes.json` 无相关条目）；`check_layout.py` 布局检查通过。
+- 场景目录：刷新后条目 848、可执行用例 489、额外场景 124，无未覆盖项。
+
+### 批次后验收（本机）
+
+- 默认档 `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr`，runId `20261212T090005Z-5268f308`，退出码 0：Parser 925 / Conformance 873 / Runtime 209 / Backends 4,270（4,268 通过 + 2 声明跳过）/ Libraries 109 / LanguageServer 556 / Integration 148，合计 7,090 项，失败与已知失败均为 0。
+- 结论：集成/并发域的公共可观察行为由 Conformance 承接；解释器宿主 API、IL 编译驱动冒烟、线程时序与 IL 桥接机制仍由后端文件验证，不重复公共语义。批次 7 未引入产品代码改动。

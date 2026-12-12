@@ -2677,6 +2677,179 @@
         "SYN-ERR-001-N6"
       ],
       "reason": "基本/嵌套/函数内捕获与错误信息保真已由 SYN-ERR-004 族与 SYN-ERR-001-N6 覆盖。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Integration/InterpreterIntegrationTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Integration/InterpreterIntegrationTests.cs",
+      "batch": "7-integration-concurrency",
+      "methods": [
+        "FullPipeline_SimpleAssignment_ExecutesCorrectly",
+        "FullPipeline_MultipleAssignments_ExecutesCorrectly",
+        "FullPipeline_FunctionDeclarationAndCall_ExecutesCorrectly",
+        "FullPipeline_ArithmeticOperations_ExecutesCorrectly",
+        "FullPipeline_StringConcatenation_ExecutesCorrectly",
+        "FullPipeline_IfElseStatement_ExecutesCorrectBranch",
+        "FullPipeline_ForLoop_IteratesCorrectly",
+        "FullPipeline_WhileLoop_IteratesCorrectly",
+        "FullPipeline_ForInLoop_IteratesCorrectly",
+        "FullPipeline_ArrayOperations_WorksCorrectly",
+        "FullPipeline_DictionaryOperations_WorksCorrectly",
+        "FullPipeline_ListOperations_WorksCorrectly",
+        "FullPipeline_TupleOperations_WorksCorrectly",
+        "FullPipeline_LambdaExecution_WorksCorrectly",
+        "FullPipeline_NestedFunctionCalls_WorksCorrectly",
+        "FullPipeline_RecursiveFunction_WorksCorrectly",
+        "FullPipeline_SyntaxError_ThrowsAtParseStage",
+        "FullPipeline_RuntimeError_ThrowsAtExecutionStage"
+      ],
+      "coveredBy": [
+        "SYN-CTL-001-N1",
+        "SYN-CTL-002-N1",
+        "SYN-CTL-004-N1",
+        "SYN-COL-001-N1",
+        "SYN-COL-004-N1",
+        "SYN-FN-001-N1",
+        "SYN-FN-003-N1",
+        "SYN-OP-001-N1",
+        "P1-ERR-ZERODIV-001"
+      ],
+      "reason": "18 条赋值/算术/函数/分支/循环/集合/元组/lambda/递归流水线冒烟，由 SYN-CTL/SYN-COL/SYN-FN/SYN-OP 与错误阶段用例覆盖；解释器副本同源。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Integration/InterpreterIntegrationTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Integration/InterpreterIntegrationTests.cs",
+      "batch": "7-integration-concurrency",
+      "methods": [
+        "FullPipeline_SimpleAssignment_ExecutesCorrectly",
+        "FullPipeline_MultipleAssignments_ExecutesCorrectly",
+        "FullPipeline_FunctionDeclarationAndCall_ExecutesCorrectly",
+        "FullPipeline_ArithmeticOperations_ExecutesCorrectly",
+        "FullPipeline_StringConcatenation_ExecutesCorrectly",
+        "FullPipeline_IfElseStatement_ExecutesCorrectBranch",
+        "FullPipeline_ForLoop_IteratesCorrectly",
+        "FullPipeline_WhileLoop_IteratesCorrectly",
+        "FullPipeline_ForInLoop_IteratesCorrectly",
+        "FullPipeline_ArrayOperations_WorksCorrectly",
+        "FullPipeline_DictionaryOperations_WorksCorrectly",
+        "FullPipeline_ListOperations_WorksCorrectly",
+        "FullPipeline_TupleOperations_WorksCorrectly",
+        "FullPipeline_LambdaExecution_WorksCorrectly",
+        "FullPipeline_NestedFunctionCalls_WorksCorrectly",
+        "FullPipeline_RecursiveFunction_WorksCorrectly",
+        "FullPipeline_SyntaxError_ThrowsAtParseStage",
+        "FullPipeline_RuntimeError_ThrowsAtExecutionStage"
+      ],
+      "coveredBy": [
+        "SYN-CTL-001-N1",
+        "SYN-CTL-002-N1",
+        "SYN-CTL-004-N1",
+        "SYN-COL-001-N1",
+        "SYN-COL-004-N1",
+        "SYN-FN-001-N1",
+        "SYN-FN-003-N1",
+        "SYN-OP-001-N1",
+        "P1-ERR-ZERODIV-001"
+      ],
+      "reason": "与 Compiler/Integration/InterpreterIntegrationTests.cs 同源，基础流水线由 SYN-CTL/SYN-COL/SYN-FN/SYN-OP 及错误阶段用例覆盖。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Integration/EndToEndTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Integration/EndToEndTests.cs",
+      "batch": "7-integration-concurrency",
+      "methods": [
+        "EndToEnd_Calculator_WorksCorrectly",
+        "EndToEnd_FibonacciSequence_GeneratesCorrectValues",
+        "EndToEnd_FactorialCalculation_WorksCorrectly",
+        "EndToEnd_ArraySorting_WorksCorrectly",
+        "EndToEnd_DictionaryManipulation_WorksCorrectly",
+        "EndToEnd_StringManipulation_WorksCorrectly",
+        "EndToEnd_NestedLoops_WorksCorrectly",
+        "EndToEnd_ComplexBusinessLogic_WorksCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-CTL-001-N1",
+        "SYN-CTL-002-N1",
+        "SYN-COL-001-N1",
+        "SYN-COL-004-N1",
+        "SYN-FN-001-N1",
+        "SYN-FN-003-N1",
+        "SYN-OP-001-N1"
+      ],
+      "reason": "算法冒烟与 Compiler/Integration/EndToEndTests.cs 同源，最终值由已覆盖的语言构件组合得出；编译器副本保留为 IL 驱动冒烟。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Integration/InterpreterTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Integration/InterpreterTests.cs",
+      "batch": "7-integration-concurrency",
+      "methods": [
+        "LangInterpreter_Build_ValidCode_ReturnsBlockStatement",
+        "LangInterpreter_Build_EmptyCode_ReturnsBlockStatement",
+        "LangInterpreter_Tokenize_ValidCode_ReturnsTokens",
+        "LangInterpreter_Tokenize_EmptyCode_ReturnsEmptyList",
+        "LangInterpreter_GetSourceContext_NoSourceCode_ReturnsEmptyArray",
+        "LangInterpreter_UseClass_DefaultIsConsoleUse",
+        "LangInterpreter_IsCompileOptimization_DefaultIsFalse",
+        "LangInterpreter_IsCompileOptimization_CanBeSet"
+      ],
+      "coveredBy": [
+        "tests/Old8Lang.Tests.Backends/Interpreter/Integration/InterpreterTests.cs"
+      ],
+      "reason": "与 Interpreter/Integration/InterpreterTests.cs 逐方法完全相同（仅命名空间不同），保留解释器侧唯一宿主 API 文件。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/Concurrency/VMConcurrencyTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/Concurrency/VMConcurrencyTests.cs",
+      "batch": "7-integration-concurrency",
+      "methods": [
+        "MutexCreate_ExecutesCorrectly",
+        "MutexLockUnlock_ExecutesCorrectly",
+        "ChannelCreate_ExecutesCorrectly",
+        "ChannelSendReceive_ExecutesCorrectly",
+        "ChannelSendReceiveString_ExecutesCorrectly",
+        "SemaphoreCreate_ExecutesCorrectly",
+        "SemaphoreAcquireRelease_ExecutesCorrectly",
+        "SelectSend_ExecutesCorrectly",
+        "SelectReceive_ExecutesCorrectly",
+        "SelectWithDefault_ExecutesCorrectly",
+        "SelectMultipleCases_ExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "API-GLB-006-N1",
+        "API-GLB-007-N1",
+        "API-GLB-008-N1",
+        "SYN-ERR-006-N1",
+        "SYN-ERR-006-N2"
+      ],
+      "reason": "基础创建/加解锁/收发/select 正常路径分别由 API-GLB-006/007/008 与 SYN-ERR-006 覆盖。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/Concurrency/VMThreadTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/Concurrency/VMThreadTests.cs",
+      "batch": "7-integration-concurrency",
+      "methods": [
+        "TestSimpleThreadCreationAndJoin",
+        "TestThreadWithParameters",
+        "TestMultipleThreads"
+      ],
+      "coveredBy": [
+        "API-INS-THR001-N1",
+        "API-INS-THR006-N1",
+        "API-GLB-008-N1"
+      ],
+      "reason": "线程创建/参数/多线程求和均为已覆盖的 spawn+Join 正常路径（API-INS-THR001/THR006、API-GLB-008）。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Concurrency/IlNativeCollectionBridgeConcurrencyTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Concurrency/IlNativeCollectionBridgeConcurrencyTests.cs",
+      "batch": "7-integration-concurrency",
+      "methods": [
+        "DictionaryAddThroughBridge_Concurrent_DoesNotLoseWrites",
+        "ListInsertThroughBridge_Concurrent_DoesNotLoseWrites"
+      ],
+      "coveredBy": [
+        "tests/Old8Lang.Tests.Backends/Compiler/Threading/IlNativeCollectionBridgeConcurrencyTests.cs"
+      ],
+      "reason": "文件位于 Interpreter 目录却测试 IL 原生集合桥接，整体移到 Compiler/Threading 作为 IL 并发桥接机制，断言不变。"
     }
   ]
 }

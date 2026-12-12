@@ -140,6 +140,94 @@ public class ApiThreadInstanceConformanceTests
             IsolationLevel = IsolationLevel.OutOfProcess,
             CommonExpectation = ModeExpectation.Success(
                 stdout: "join2=7,7\naliveAfter=false\ncancelAfter=7\nretry0=7\ntimeout0=7\ncancelJoined=ok\njoinTwice=7,7\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-INS-THR004-N1",
+            ApiIds = ["API-INS-208", "API-INS-209"],
+            ScenarioIds = ["API-INS-208:normal", "API-INS-209:boundary"],
+            ScenarioKind = ScenarioKind.Boundary,
+            SourceCode = """
+                func work() -> int {
+                    PrintLine("ran")
+                    return 42
+                }
+                t <- spawn(work)
+                before <- t.IsAlive()
+                t.Start()
+                r <- t.Join()
+                after <- t.IsAlive()
+                PrintLine($"before={before},r={r},after={after}")
+                t2 <- spawn(work)
+                PrintLine("not-started-done")
+                """,
+            IsolationLevel = IsolationLevel.OutOfProcess,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "ran\nbefore=false,r=42,after=false\nnot-started-done\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-INS-THR005-N1",
+            ApiIds = ["API-INS-208"],
+            ScenarioIds = ["API-INS-208:error_propagation"],
+            ScenarioKind = ScenarioKind.Error,
+            SourceCode = """
+                func failingTask() -> int {
+                    throw "Task failed"
+                }
+                t <- spawn(failingTask)
+                t.Start()
+                caught <- ""
+                try {
+                    t.Join()
+                } catch (e) {
+                    caught <- e.ToStr()
+                }
+                PrintLine($"caught={caught}")
+                """,
+            IsolationLevel = IsolationLevel.OutOfProcess,
+            CommonExpectation = ModeExpectation.Success(stdout: "caught=Task failed\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-INS-THR006-N1",
+            ApiIds = ["API-INS-208"],
+            ScenarioIds = ["API-INS-208:normal"],
+            ScenarioKind = ScenarioKind.SideEffect,
+            SourceCode = """
+                t2 <- spawn((x:int) -> x * 2, 21)
+                t2.Start()
+                PrintLine($"lambda={t2.Join()}")
+                func sq(n:int) -> int {
+                    return n * n
+                }
+                t3 <- spawn(sq, 5)
+                t3.Start()
+                t4 <- spawn(sq, 10)
+                t4.Start()
+                PrintLine($"multi={t3.Join() + t4.Join()}")
+                func coord() -> int {
+                    a <- spawn(sq, 3)
+                    a.Start()
+                    b <- spawn(sq, 4)
+                    b.Start()
+                    return a.Join() + b.Join()
+                }
+                t5 <- spawn(coord)
+                t5.Start()
+                PrintLine($"nested={t5.Join()}")
+                x <- Lock(0)
+                func setx() -> void {
+                    x.Set(9)
+                }
+                t6 <- spawn(setx)
+                t6.Start()
+                t6.Join()
+                PrintLine($"side={x.Value}")
+                """,
+            IsolationLevel = IsolationLevel.OutOfProcess,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "lambda=42\nmulti=125\nnested=25\nside=9\n")
         }
     ];
 

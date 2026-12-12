@@ -501,6 +501,25 @@ public class LexicalConformanceTests
         },
         new ConformanceCase
         {
+            CaseId = "SYN-LEX-008-N3",
+            FeatureIds = ["SYN-LEX-008"],
+            ScenarioIds = ["SYN-LEX-008:normal", "SYN-LEX-008:conditional_function"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                #define DEBUG
+                func getMode() -> string {
+                #if DEBUG
+                    return "debug"
+                #else
+                    return "release"
+                #endif
+                }
+                PrintLine(getMode())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "debug\n")
+        },
+        new ConformanceCase
+        {
             CaseId = "SYN-LEX-003-U2",
             FeatureIds = ["SYN-LEX-003"],
             ScenarioIds = ["SYN-LEX-003:unicode"],

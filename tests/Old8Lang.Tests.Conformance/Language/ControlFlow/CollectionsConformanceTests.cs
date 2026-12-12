@@ -680,6 +680,27 @@ public class CollectionsConformanceTests
                 PrintLine("emptyc=" + a.ToStr() + "," + b.ToStr() + "," + c.ToStr() + "," + d.ToStr() + "," + e.ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "emptyc=0,0,0,0,0\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-COL-008-N1",
+            FeatureIds = ["SYN-COL-001", "SYN-COL-004", "SYN-COL-005"],
+            ScenarioIds = ["SYN-COL-001:display", "SYN-COL-004:display", "SYN-COL-005:display"],
+            ScenarioKind = ScenarioKind.Normal,
+            // 列表/字典/数组/元组的显示文本与 ToStr 一致。
+            SourceCode = """
+                l <- {1, 2, 3}
+                d <- {"k": "v"}
+                a <- [1, 2, 3]
+                t <- (1, 2, 3)
+                PrintLine(l)
+                PrintLine(d)
+                PrintLine(a)
+                PrintLine(t)
+                PrintLine({"a", "b"}.ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "[1, 2, 3]\n{\"k\": \"v\"}\n[1, 2, 3]\n(1, 2, 3)\n[\"a\", \"b\"]\n")
         }
     ];
 

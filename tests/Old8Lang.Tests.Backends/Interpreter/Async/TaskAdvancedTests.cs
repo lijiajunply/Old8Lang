@@ -308,8 +308,12 @@ result <- immediateTask()";
 cts <- CancellationTokenSource(50)
 token <- cts.Token
 
-// 检查令牌是否会被取消
-Thread.Sleep(100)
+// 有界等待取消计时器，避免负载高时固定睡眠不足导致抖动
+attempts <- 0
+while !token.IsCancellationRequested && attempts < 500 {
+    Thread.Sleep(10)
+    attempts <- attempts + 1
+}
 cancelled <- token.IsCancellationRequested";
         var interpreter = new LangInterpreter();
 
