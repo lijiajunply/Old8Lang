@@ -257,7 +257,7 @@ c <- Cage<Car, Animal>()
 ";
         var badInterpreter = new LangInterpreter();
         var badAst = badInterpreter.Build(invalidCode);
-        var ex = Assert.Throws<ArgumentException>(() => badAst.Run(badInterpreter.Manager));
+        var ex = Assert.Throws<TypeError>(() => badAst.Run(badInterpreter.Manager));
         Assert.Contains("不满足泛型参数", ex.Message);
     }
 

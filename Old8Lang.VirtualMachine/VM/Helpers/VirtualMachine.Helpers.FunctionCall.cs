@@ -86,7 +86,7 @@ public partial class VirtualMachine
                 var source = args[0];
                 var index = (int)args[1]!;
                 object?[]? elements = null;
-                if (source != null && TupleElements.TryGetValue(source, out var tupleItems))
+                if (TupleElementStore.TryGetElements(source, out var tupleItems))
                     elements = tupleItems;
                 else if (source is ILangList langList)
                     elements = langList.GetItems().Cast<object?>().ToArray();

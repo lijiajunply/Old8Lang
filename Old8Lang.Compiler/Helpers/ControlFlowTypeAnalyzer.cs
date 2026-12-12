@@ -27,7 +27,7 @@ internal static class ControlFlowTypeAnalyzer
     /// 在生成分支代码之前，为跨分支赋值的变量预留统一类型的槽位。
     /// </summary>
     public static void PrecomputeBranchSlots(IEnumerable<OldStatement?> branches, LocalManager local,
-        ILGenerator ilGenerator)
+        ILGenerator ilGenerator, bool preserveOldValue = false)
     {
         if (!TypeInferenceConfig.Instance.EnableTypeInference)
         {
@@ -116,7 +116,7 @@ internal static class ControlFlowTypeAnalyzer
 
             var slot = ilGenerator.DeclareLocal(joinedType);
             // 所有分支都会赋值时旧值是死值，不需要搬运；否则把旧值转换后搬进新槽位。
-            if (existingSlot is not null && branchCount < positionCount)
+            if (existingSlot is not null && (preserveOldValue || branchCount < positionCount))
             {
                 ilGenerator.Emit(OpCodes.Ldloc, existingSlot);
                 IlTypeCoercion.Emit(ilGenerator, existingSlot.LocalType, joinedType);
@@ -132,6 +132,24 @@ internal static class ControlFlowTypeAnalyzer
             local.LocalVarTypes[name] = joinedType;
             local.PrecomputedSlotTypes[name] = joinedType;
         }
+    }
+
+    /// <summary>
+    /// 循环体槽位预计算：必须在循环入口之前调用。
+    /// </summary>
+    /// <remarks>
+    /// 循环体里的分支赋值如果直接按 <see cref="PrecomputeBranchSlots"/> 在体内换槽，
+    /// 迁移指令会随每轮迭代重放，把累加变量重置回循环前的旧值。循环可能一次都不执行，
+    /// 所以旧值必须先搬到新槽位，且迁移只能发生一次。
+    /// </remarks>
+    public static void PrecomputeLoopBodySlots(OldStatement? body, LocalManager local, ILGenerator ilGenerator)
+    {
+        if (body is null || local.AsyncStateMachineGenerator is not null)
+        {
+            return;
+        }
+
+        PrecomputeBranchSlots(new[] { (OldStatement?)body }, local, ilGenerator, preserveOldValue: true);
     }
 
     private static void CollectBranchAssignments(OldStatement statement, LocalManager local,

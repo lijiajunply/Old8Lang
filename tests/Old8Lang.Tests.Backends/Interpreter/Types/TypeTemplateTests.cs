@@ -1,6 +1,7 @@
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.AST.Expression.Value;
+using Old8Lang.Error;
 using Old8Lang.Interpreter;
 
 namespace Old8Lang.Tests.Interpreter.Types;
@@ -128,7 +129,7 @@ f <- Factory<NeedsArg>()
 ";
         var interp2 = new LangInterpreter();
         var ast = interp2.Build(invalidCode);
-        Assert.Throws<ArgumentException>(() => ast.Run(interp2.Manager));
+        Assert.Throws<TypeError>(() => ast.Run(interp2.Manager));
     }
 
     [Fact]
@@ -174,7 +175,7 @@ class RefOnly<T> where T: class {
 x <- RefOnly<int>()
 ";
         var interpClassErr = new LangInterpreter();
-        Assert.Throws<ArgumentException>(() => interpClassErr.Build(classViolation).Run(interpClassErr.Manager));
+        Assert.Throws<TypeError>(() => interpClassErr.Build(classViolation).Run(interpClassErr.Manager));
 
         // 引用类型违反 struct 约束
         var structViolation = @"
@@ -187,7 +188,7 @@ class ValOnly<T> where T: struct {
 x <- ValOnly<User>()
 ";
         var interpStructErr = new LangInterpreter();
-        Assert.Throws<ArgumentException>(() => interpStructErr.Build(structViolation).Run(interpStructErr.Manager));
+        Assert.Throws<TypeError>(() => interpStructErr.Build(structViolation).Run(interpStructErr.Manager));
     }
 
     [Fact]
@@ -243,7 +244,7 @@ class NamedBox<T> where T: INamed {
 b <- NamedBox<Plain>()
 ";
         var interpErr = new LangInterpreter();
-        Assert.Throws<ArgumentException>(() => interpErr.Build(invalidCode).Run(interpErr.Manager));
+        Assert.Throws<TypeError>(() => interpErr.Build(invalidCode).Run(interpErr.Manager));
     }
 
     [Fact]
@@ -277,7 +278,7 @@ class Mapper<T, U> where T: U {
 m <- Mapper<A, B>()
 ";
         var interpErr = new LangInterpreter();
-        Assert.Throws<ArgumentException>(() => interpErr.Build(invalidCode).Run(interpErr.Manager));
+        Assert.Throws<TypeError>(() => interpErr.Build(invalidCode).Run(interpErr.Manager));
     }
 
     #endregion

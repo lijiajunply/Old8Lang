@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Reflection.Emit;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Compiler.CodeGeneration;
+using Old8Lang.Error;
 using Old8Lang.TypeSystem;
 
 using Old8Lang.AST.Visitor;
@@ -251,7 +252,7 @@ public static class GenericMethodSpecializer
 
                     if (!validationResult.IsValid)
                     {
-                        throw new ArgumentException(validationResult.ErrorMessage);
+                        throw new TypeError(funcValue.Position, validationResult.ErrorMessage ?? "类型参数不满足泛型约束");
                     }
                 }
             }

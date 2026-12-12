@@ -4,16 +4,13 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Error;
+using Old8Lang.Execution;
 
 // ReSharper disable once CheckNamespace
 namespace Old8Lang.Bytecode.VM;
 
 public partial class VirtualMachine
 {
-    // VM 元组历史上使用右嵌套 Tuple 表示多元素元组；记录源元组的直接元素，
-    // 才能区分 (1, 2, 3) 与 (1, (2, 3))。弱键避免延长元组生命周期。
-    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<object, object?[]> TupleElements = new();
-
     /// <summary>
     /// 把可能为负的下标换算成实际下标并做越界检查
     /// （与解释器一致：<c>-1</c> 表示最后一个元素）。
@@ -99,7 +96,7 @@ public partial class VirtualMachine
 
                     tuple = current;
                 }
-                TupleElements.Add(tuple, elements);
+                TupleElementStore.Register(tuple, elements);
                 Stack.PushRef(tuple);
             }
                 break;

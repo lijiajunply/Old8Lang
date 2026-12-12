@@ -4,6 +4,7 @@ using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Compiler.CodeGeneration;
+using Old8Lang.Error;
 using Old8Lang.TypeSystem;
 
 using Old8Lang.AST.Visitor;
@@ -64,7 +65,7 @@ public static class GenericClassSpecializer
 
                     if (!validationResult.IsValid)
                     {
-                        throw new ArgumentException(validationResult.ErrorMessage);
+                        throw new TypeError(typeTemplate.Position, validationResult.ErrorMessage ?? "类型参数不满足泛型约束");
                     }
                 }
             }

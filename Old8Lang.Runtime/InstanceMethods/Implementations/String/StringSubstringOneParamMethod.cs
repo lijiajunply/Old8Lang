@@ -48,6 +48,11 @@ public class StringSubstringOneParamMethod : BaseInstanceMethod
             throw new TypeError(position, "int", startParam.TypeToString());
         }
 
+        if (start.Value < 0 || start.Value > str.Value.Length)
+        {
+            throw new ArgumentError(position, $"起始索引 {start.Value} 超出范围 [0, {str.Value.Length}]");
+        }
+
         return new StringLangValue(str.Value.Substring(start.Value));
     }
 
@@ -64,6 +69,11 @@ public class StringSubstringOneParamMethod : BaseInstanceMethod
 
     public static string SubstringHelper(StringLangValue str, IntLangValue start)
     {
+        if (start.Value < 0 || start.Value > str.Value.Length)
+        {
+            throw new ArgumentError(new SourcePosition(0, 0), $"起始索引 {start.Value} 超出范围 [0, {str.Value.Length}]");
+        }
+
         return str.Value.Substring(start.Value);
     }
 
@@ -76,6 +86,11 @@ public class StringSubstringOneParamMethod : BaseInstanceMethod
     {
         if (instance is string str && arguments[0] is int start)
         {
+            if (start < 0 || start > str.Length)
+            {
+                throw new ArgumentError(new SourcePosition(0, 0), $"起始索引 {start} 超出范围 [0, {str.Length}]");
+            }
+
             return str.Substring(start);
         }
 

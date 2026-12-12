@@ -1486,7 +1486,9 @@ public class BytecodeCompiler : IBytecodeCompiler
     private bool IsTypeName(string name) =>
         name is "int" or "string" or "double" or "bool" or "char" or "long" or "float" or "byte" or "short"
             or "decimal" or "void" or "object" or "dynamic" or "any" or "array" or "list" or "dict" or "function"
-        || IsClassName(name);
+        || IsClassName(name)
+        // 泛型特化时形参注解里的 T 不是默认值表达式，而是当前映射中的类型参数。
+        || CurrentTypeParameterMapping.ContainsKey(name);
 
     /// <summary>
     /// 计算常量表达式的值（用于默认参数）

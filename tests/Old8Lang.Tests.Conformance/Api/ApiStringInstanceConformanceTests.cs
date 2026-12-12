@@ -138,7 +138,6 @@ public class ApiStringInstanceConformanceTests
             ApiIds = ["API-INS-095", "API-INS-096"],
             ScenarioKind = ScenarioKind.Error,
             ScenarioIds = ["API-INS-095:empty_or_null_negative", "API-INS-096:empty_or_null_negative"],
-            KnownDefectLink = "changes/Todo.md",
             SourceCode = """
                 s <- "abc"
                 PrintLine(s.Substring(5))

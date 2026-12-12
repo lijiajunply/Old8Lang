@@ -658,3 +658,73 @@ Parser 947  Conformance 999  Runtime 209  Backends 1697(2 skipped)
 Libraries 109  LanguageServer 556  Integration 148
 合计 4663 passed / 2 skipped，failed 0，failures []，knownDefectRecovered []，infrastructureErrors []
 ```
+
+### 8.27 第六批：VM 泛型/元组/错误结构、IL 循环槽位与文档裁决（10 项）
+
+本批完成 T173、T045、T174、T044、T041、T037、T030、T067、T100、T043。T043 为文档裁决（`T()` 不支持），其余为代码修复。
+
+```text
+T173 VM 泛型接口约束 IComparable 拒绝 int
+  根因：NormalizeTypeName 对未知名保留原大小写，SatisfiesBuiltInConstraint 按小写字面量匹配失败
+  修复：约束名 ToLowerInvariant 后再匹配；int/long/double/string 等标量放行
+  -> 回归 BuiltInComparableConstraint_AcceptsScalarTypeArgumentsInAllModes
+
+T045 VM 无法从类构造实参推断 where T: class 的类型参数
+  根因：解析器把 Widget() 产出为 CallExpression（非 Instance），静态类型推断未命中
+  修复：TryGetStaticTypeName 的 CallExpression 分支在 IsClassName 时返回类名
+  -> 回归 VmGenericInference_AcceptsClassConstructorArgument
+
+T174 VM 泛型高阶函数接收 lambda 实参被判为「非常量默认参数表达式」
+  修复：形参解析先按类型注解识别函数类型（泛型形参组合成全泛型函数类型），再判断默认值表达式
+  -> 回归 VmGenericHigherOrderFunction_AcceptsLambdaPredicate
+
+T044 约束失败抛 ArgumentException（宿主异常）
+  修复：解释器 FuncLangValue/TypeTemplate、IL 两个 Specializer、VM ValidateGenericConstraints 统一抛 TypeError
+  阶段：解释器运行期可被语言层 catch；IL/VM 在编译阶段报同码错误（MODE_SUPPORT 既定阶段差异）
+  -> 回归 GenericConstraintViolation_ThrowsStructuredTypeError；TypeTemplateTests 5 处断言改 TypeError；
+     InterpreterDefectsRegressionTests.GenericTypeParameterConstraint_UserClassInheritance_* 同步改为断言 TypeError
+
+T041 IL 字典 for-in 体内条件分支写外层变量丢累加值
+  根因：分支合流的槽位迁移在每轮循环体重算，把累加值重置回初值
+  修复：ControlFlowTypeAnalyzer.PrecomputeLoopBodySlots 在循环入口前按 preserveOldValue 预计算一次；
+        while/for/for-in（含字典路径）统一调用
+  -> 回归 LoopAccumulator_WithObjectTypedAdd_KeepsValueAcrossIterationsInIl（dict/list 均为 3）
+
+T037 VM 多元素元组宿主侧观察为右嵌套
+  修复：运行时保持右嵌套 Tuple（不改执行语义），扁平元素登记到 Runtime 侧 TupleElementStore；
+        VM 解构、DebugValueAccess、Conformance 观察转换器统一优先读取登记元素
+  -> 回归 VmMultiElementTuple_HostObservationIsFlat（长度/索引/元素均按语言层展开）
+
+T030/T067 VM 集合注解元素不匹配的错误阶段与文档
+  实测：`x:list<int> <- {1, "bad"}` 在 VM 运行期报 [TYPE_ERROR] 变量 'x' 类型不匹配（非 CLR 异常）
+  文档：MODE_SUPPORT 对照表 VM 列由「编译期报错」改为「运行期 TYPE_ERROR」并注明实测日期
+
+T100 VM String 实例方法越界参数泄漏 CLR 异常
+  实测：`"hello".Substring(10, 2)` 现报 [ARGUMENT_ERROR] 起始索引 10 超出范围 [0, 5]
+  清理：移除 API-INS-S005-N1 的 KnownDefectLink 与 known-defects.json 的 DEF-CONF-API-INS-S005-N1-VM；
+        IL 仍按原生调用包装为 RUNTIME_ERROR，保留用例 ModeOverrides 差异说明
+
+T043 new() 约束下的 T() 构造
+  探针：-f 报 TYPE_ERROR（new() 约束不满足）/ -il NAME_ERROR 'T' / -vm METHOD_NOT_FOUND 'T'
+  裁决：不支持类型参数构造；约束只校验调用方类型实参
+  文档：Grammar §5.7 全部 return T() 示例改为传入/返回实例，并加注三模式报错形态；不新增实现
+```
+
+定向验证：
+
+```text
+dotnet test ...Backends --filter "FullyQualifiedName~CrossModeDefectsRetainedTests|FullyQualifiedName~TypeTemplateTests"
+  -> Failed: 0, Passed: 28, Skipped: 0
+```
+
+全量默认档门禁（`run_tests.py --profile default --configuration Release --gate pr`，EXIT:0）：
+
+```text
+Parser 947  Conformance 999  Runtime 209  Backends 1703(2 skipped)
+Libraries 109  LanguageServer 556  Integration 148
+合计 4671 total / 4669 passed / 2 skipped，failed 0，failures []，knownDefectRecovered []
+```
+
+首次门禁发现 1 项断言残留：`InterpreterDefectsRegressionTests.GenericTypeParameterConstraint_UserClassInheritance_*`
+仍断言 `ArgumentException`，改为 `TypeError` 后单项与全量复跑均通过（见上）。
+

@@ -600,7 +600,7 @@ public partial class TypeTemplate(
 
                 if (!validationResult.IsValid)
                 {
-                    throw new ArgumentException(validationResult.ErrorMessage);
+                    throw new TypeError(Position, validationResult.ErrorMessage ?? "类型参数不满足泛型约束");
                 }
             }
         }

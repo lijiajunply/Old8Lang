@@ -1,4 +1,5 @@
 using System.Reflection;
+using Old8Lang.Error;
 using Old8Lang.Interpreter;
 using Old8Lang.TypeSystem;
 
@@ -40,7 +41,7 @@ public partial class FuncLangValue
 
                 if (!validationResult.IsValid)
                 {
-                    throw new ArgumentException(validationResult.ErrorMessage);
+                    throw new TypeError(Position, validationResult.ErrorMessage ?? "类型参数不满足泛型约束");
                 }
             }
         }

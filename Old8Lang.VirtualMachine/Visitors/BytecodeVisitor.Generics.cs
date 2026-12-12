@@ -30,7 +30,7 @@ public partial class BytecodeVisitor
             }
 
             // 验证泛型约束
-            ValidateGenericConstraints(typeTemplate.GenericParameters, typeMapping);
+            ValidateGenericConstraints(typeTemplate.GenericParameters, typeMapping, typeTemplate);
         }
 
         // 保存当前的类型参数映射
@@ -111,7 +111,7 @@ public partial class BytecodeVisitor
             }
 
             // 验证泛型约束
-            ValidateGenericConstraints(genericFunc.GenericParameters, typeMapping);
+            ValidateGenericConstraints(genericFunc.GenericParameters, typeMapping, genericFunc);
         }
 
         // 保存当前的类型参数映射
@@ -160,7 +160,8 @@ public partial class BytecodeVisitor
     /// </summary>
     /// <param name="genericParameters">泛型参数列表</param>
     /// <param name="typeMapping">类型参数映射</param>
-    private void ValidateGenericConstraints(List<GenericParameter> genericParameters, Dictionary<string, string> typeMapping)
+    private void ValidateGenericConstraints(List<GenericParameter> genericParameters,
+        Dictionary<string, string> typeMapping, IOldLangTree node)
     {
         foreach (var param in genericParameters)
         {
@@ -172,7 +173,7 @@ public partial class BytecodeVisitor
 
             foreach (var constraint in param.StructuredConstraints)
             {
-                ValidateSingleConstraint(constraint, actualTypeName, param.Name, typeMapping);
+                ValidateSingleConstraint(constraint, actualTypeName, param.Name, typeMapping, node);
             }
         }
     }
@@ -184,7 +185,8 @@ public partial class BytecodeVisitor
         GenericConstraint constraint,
         string actualTypeName,
         string genericParamName,
-        Dictionary<string, string> typeMapping)
+        Dictionary<string, string> typeMapping,
+        IOldLangTree node)
     {
         // 如果 actualTypeName 是另一个类型参数，尝试解析它
         var resolvedTypeName = actualTypeName;
@@ -217,7 +219,7 @@ public partial class BytecodeVisitor
                 // class 约束：检查类型是否是引用类型
                 if (IsValueType(resolvedTypeName))
                 {
-                    throw new ArgumentException(
+                    throw new TypeError(node,
                         $"类型 '{resolvedTypeName}' 不满足泛型参数 '{genericParamName}' 的 class 约束：'{resolvedTypeName}' 是值类型，不是引用类型");
                 }
                 break;
@@ -226,7 +228,7 @@ public partial class BytecodeVisitor
                 // struct 约束：检查类型是否是值类型
                 if (!IsValueType(resolvedTypeName))
                 {
-                    throw new ArgumentException(
+                    throw new TypeError(node,
                         $"类型 '{resolvedTypeName}' 不满足泛型参数 '{genericParamName}' 的 struct 约束：'{resolvedTypeName}' 不是值类型");
                 }
                 break;
@@ -239,7 +241,7 @@ public partial class BytecodeVisitor
                 if (_compiler.IsInterfaceName(constraintTypeName))
                 {
                     // 接口约束：检查类是否实现了接口的所有方法（鸭子类型）
-                    ValidateInterfaceConstraint(constraintTypeName, resolvedTypeName, genericParamName);
+                    ValidateInterfaceConstraint(constraintTypeName, resolvedTypeName, genericParamName, node);
                 }
                 // 简单的类型名称匹配检查
                 else if (!string.Equals(resolvedTypeName, constraintTypeName, StringComparison.OrdinalIgnoreCase))
@@ -248,9 +250,10 @@ public partial class BytecodeVisitor
                     var normalizedActual = NormalizeTypeName(resolvedTypeName);
                     var normalizedConstraint = NormalizeTypeName(constraintTypeName);
 
-                    if (!string.Equals(normalizedActual, normalizedConstraint, StringComparison.OrdinalIgnoreCase))
+                    if (!string.Equals(normalizedActual, normalizedConstraint, StringComparison.OrdinalIgnoreCase)
+                        && !SatisfiesBuiltInConstraint(normalizedConstraint, normalizedActual))
                     {
-                        throw new ArgumentException(
+                        throw new TypeError(node,
                             $"类型 '{resolvedTypeName}' 不满足泛型参数 '{genericParamName}' 的类型约束 '{constraintTypeName}'");
                     }
                 }
@@ -312,10 +315,26 @@ public partial class BytecodeVisitor
     }
 
     /// <summary>
+    /// 内建约束名（非用户接口、非 CLR 类型名）与标量类型的匹配。
+    /// 与 <c>GenericConstraintValidator</c> 的 <c>comparable</c> → <see cref="IComparable"/> 映射保持一致。
+    /// </summary>
+    private static bool SatisfiesBuiltInConstraint(string normalizedConstraint, string normalizedActual)
+    {
+        return normalizedConstraint.ToLowerInvariant() switch
+        {
+            "comparable" or "icomparable" => normalizedActual is
+                "int" or "long" or "short" or "byte" or "sbyte" or "uint" or "ulong" or "ushort"
+                or "double" or "float" or "decimal" or "char" or "string",
+            _ => false
+        };
+    }
+
+    /// <summary>
     /// 验证接口约束（鸭子类型检查）
     /// 检查类是否实现了接口的所有方法
     /// </summary>
-    private void ValidateInterfaceConstraint(string interfaceName, string actualTypeName, string genericParamName)
+    private void ValidateInterfaceConstraint(string interfaceName, string actualTypeName, string genericParamName,
+        IOldLangTree node)
     {
         // 获取接口的所有方法（包括父接口的方法）
         var requiredMethods = _compiler.GetAllInterfaceMethods(interfaceName);
@@ -349,7 +368,7 @@ public partial class BytecodeVisitor
         var missingMethods = requiredMethods.Where(m => !classMethods.Contains(m)).ToList();
         if (missingMethods.Count > 0)
         {
-            throw new ArgumentException(
+            throw new TypeError(node,
                 $"类型 '{actualTypeName}' 不满足泛型参数 '{genericParamName}' 的接口约束 '{interfaceName}'：" +
                 $"缺少方法 {string.Join(", ", missingMethods)}");
         }
@@ -573,8 +592,14 @@ public partial class BytecodeVisitor
                     _ => null
                 };
             case Instance call:
+                // 类构造表达式（Widget()）的静态类型就是类名，VM 函数表里没有构造函数的返回注解。
+                if (_compiler.IsClassName(call.Id.IdName))
+                    return call.Id.IdName;
                 return GetCallReturnTypeName(call);
             case CallExpression call:
+                // 类构造表达式（Widget()）在语法树里是 CallExpression，静态类型就是类名。
+                if (_compiler.IsClassName(call.Id.IdName))
+                    return call.Id.IdName;
                 return GetCallReturnTypeName(call);
             case LangId id:
             {

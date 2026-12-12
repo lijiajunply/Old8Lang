@@ -107,7 +107,7 @@ public class StringSubstringMethod : BaseInstanceMethod
     {
         if (start.Value < 0 || start.Value > str.Value.Length)
         {
-            throw new ArgumentOutOfRangeException(nameof(start), $"起始索引 {start.Value} 超出范围");
+            throw new ArgumentError(UnknownPosition, $"起始索引 {start.Value} 超出范围 [0, {str.Value.Length}]");
         }
 
         return str.Value.Substring(start.Value);
@@ -120,16 +120,19 @@ public class StringSubstringMethod : BaseInstanceMethod
     {
         if (start.Value < 0 || start.Value > str.Value.Length)
         {
-            throw new ArgumentOutOfRangeException(nameof(start), $"起始索引 {start.Value} 超出范围");
+            throw new ArgumentError(UnknownPosition, $"起始索引 {start.Value} 超出范围 [0, {str.Value.Length}]");
         }
 
         if (length.Value < 0 || start.Value + length.Value > str.Value.Length)
         {
-            throw new ArgumentOutOfRangeException(nameof(length), $"长度 {length.Value} 超出范围");
+            throw new ArgumentError(UnknownPosition, $"长度 {length.Value} 超出范围");
         }
 
         return str.Value.Substring(start.Value, length.Value);
     }
+
+    // 字节码/IL 辅助方法拿不到调用点源码位置，用未知位置保持结构化错误码。
+    private static SourcePosition UnknownPosition => new(0, 0);
 
     protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
     {
@@ -138,15 +141,31 @@ public class StringSubstringMethod : BaseInstanceMethod
 
     protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
     {
-        if (instance is string str && arguments.Length > 0 && arguments[0] is int start)
+        if (instance is not string str || arguments.Length == 0 || arguments[0] is not int start)
         {
-            if (arguments.Length > 1 && arguments[1] is int length)
-            {
-                return str.Substring(start, length);
-            }
-            return str.Substring(start);
+            throw new ArgumentException("实例必须是 string 类型");
         }
 
-        throw new ArgumentException("实例必须是 string 类型");
+        if (start < 0 || start > str.Length)
+        {
+            throw new ArgumentError(UnknownPosition, $"起始索引 {start} 超出范围 [0, {str.Length}]");
+        }
+
+        if (arguments.Length > 1)
+        {
+            if (arguments[1] is not int length)
+            {
+                throw new ArgumentException("长度必须是整数类型");
+            }
+
+            if (length < 0 || start + length > str.Length)
+            {
+                throw new ArgumentError(UnknownPosition, $"长度 {length} 超出范围");
+            }
+
+            return str.Substring(start, length);
+        }
+
+        return str.Substring(start);
     }
 }

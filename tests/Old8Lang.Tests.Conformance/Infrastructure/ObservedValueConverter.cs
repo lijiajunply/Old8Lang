@@ -2,6 +2,7 @@ using System.Collections;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
+using Old8Lang.Execution;
 
 namespace Old8Lang.Tests.TestInfrastructure;
 
@@ -85,6 +86,12 @@ public static class ObservedValueConverter
 
     private static ObservedValue ConvertTuple(System.Runtime.CompilerServices.ITuple tuple)
     {
+        // VM 的多元素元组是右嵌套 Tuple；按登记的语言层元素展开，避免读到嵌套结构。
+        if (TupleElementStore.TryGetElements(tuple, out var flat))
+        {
+            return ObservedValue.Tuple(flat.Select(FromVmObject).ToArray());
+        }
+
         var items = new ObservedValue[tuple.Length];
         for (var i = 0; i < tuple.Length; i++)
         {

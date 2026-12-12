@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text;
 using Old8Lang.Bytecode.Metadata;
+using Old8Lang.Execution;
 
 namespace Old8Lang.Debugging;
 
@@ -49,7 +50,7 @@ public static class DebugValueAccess
                 value = collection.Count;
                 return true;
             case ITuple tuple when memberName == "Length":
-                value = tuple.Length;
+                value = GetTupleItems(tuple).Length;
                 return true;
             default:
                 return false;
@@ -108,13 +109,14 @@ public static class DebugValueAccess
             }
             case ITuple tuple:
             {
-                var position = NormalizeIndex(rawIndex, tuple.Length);
-                if (position < 0 || position >= tuple.Length)
+                var items = GetTupleItems(tuple);
+                var position = NormalizeIndex(rawIndex, items.Length);
+                if (position < 0 || position >= items.Length)
                 {
                     return false;
                 }
 
-                value = tuple[position];
+                value = items[position];
                 return true;
             }
             default:
@@ -185,10 +187,11 @@ public static class DebugValueAccess
             }
             case ITuple tuple:
             {
+                var items = GetTupleItems(tuple);
                 var result = new List<object?>();
-                foreach (var position in EnumerateSlice(tuple.Length, startIndex, endIndex, stepValue))
+                foreach (var position in EnumerateSlice(items.Length, startIndex, endIndex, stepValue))
                 {
-                    result.Add(tuple[position]);
+                    result.Add(items[position]);
                 }
 
                 value = result;
@@ -250,13 +253,19 @@ public static class DebugValueAccess
                 length = collection.Count;
                 return true;
             case ITuple tuple:
-                length = tuple.Length;
+                length = GetTupleItems(tuple).Length;
                 return true;
             default:
                 length = 0;
                 return false;
         }
     }
+
+    /// <summary>取元组的语言层直接元素；VM 登记的扁平元素优先，未登记时按 <see cref="ITuple"/> 展开。</summary>
+    private static object?[] GetTupleItems(ITuple tuple) =>
+        TupleElementStore.TryGetElements(tuple, out var stored)
+            ? stored
+            : Enumerable.Range(0, tuple.Length).Select(i => tuple[i]).ToArray();
 
     /// <summary>按语言类型名判断值是否匹配（用于 <c>is</c> 表达式）。</summary>
     public static bool IsInstanceOf(object? value, string typeName)

@@ -1732,6 +1732,10 @@ Old8Lang 支持以下五种泛型约束类型：
 | `struct` 约束 | `T: struct` | 要求 T 是值类型 |
 | 类型参数约束 | `T: U` | 要求 T 派生自另一个类型参数 U |
 
+> **注意**：约束只校验调用方传入的类型实参，**不提供** `T()` 形式的类型参数构造。
+> 函数体内不能写 `return T()`（三种模式分别报 `TYPE_ERROR`/`NAME_ERROR`/`METHOD_NOT_FOUND_ERROR`）；
+> 需要新实例时由调用方构造后传入。
+
 **基本约束示例**：
 
 ```old8
@@ -1741,9 +1745,9 @@ func process<T: IComparable>(value: T) -> T {
     return value
 }
 
-// new() 约束 - 要求有无参构造函数
-func createInstance<T: new()>() -> T {
-    return T()
+// new() 约束 - 要求类型实参有无参构造函数
+func createInstance<T: new()>(defaultValue: T) -> T {
+    return defaultValue
 }
 
 // class 约束 - 要求是引用类型
@@ -1770,18 +1774,18 @@ class Container<T: ISerializable & ICloneable> {
 }
 
 // class 和 new() 组合 - 引用类型且有无参构造函数
-func create<T: class & new()>() -> T {
-    return T()
+func create<T: class & new()>(fallback: T) -> T {
+    return fallback
 }
 
 // 使用 | 符号组合约束（满足任一即可）
-func create<T: class | new()>() -> T {
-    return T()
+func create<T: class | new()>(fallback: T) -> T {
+    return fallback
 }
 
 // 类型名称与特殊约束组合
-func process<T: class & IComparable>() -> T {
-    return T()
+func process<T: class & IComparable>(value: T) -> T {
+    return value
 }
 ```
 
@@ -1795,8 +1799,8 @@ func sort<T>(items: List<T>) -> List<T> where T: IComparable {
 }
 
 // where 子句中的 new() 约束
-func createInstance<T>() -> T where T: new() {
-    return T()
+func createInstance<T>(defaultValue: T) -> T where T: new() {
+    return defaultValue
 }
 
 // where 子句中的 class 约束
@@ -1822,8 +1826,8 @@ func complexFunc<T: IComparable>(value: T) -> T where T: ICloneable {
 }
 
 // where 子句中的组合约束
-func create<T>() -> T where T: class & new() {
-    return T()
+func create<T>(fallback: T) -> T where T: class & new() {
+    return fallback
 }
 ```
 
@@ -1887,8 +1891,8 @@ func invalid<T: class & struct>(item: T) -> T {  // 编译错误
 }
 
 // 正确示例 - 无冲突
-func valid<T: class & new()>() -> T {
-    return T()
+func valid<T: class & new()>(fallback: T) -> T {
+    return fallback
 }
 ```
 

@@ -1,5 +1,7 @@
 using Old8Lang.Bytecode;
+using Old8Lang.Debugging;
 using Old8Lang.Error;
+using Old8Lang.Execution;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
@@ -134,8 +136,12 @@ public class CrossModeDefectsRetainedTests
         var ilMessage = Unwrap(Assert.ThrowsAny<Exception>(() =>
             Old8Lang.Compiler.Compiler.Compile(ilInterp.Build(code), "test", ilInterp)())).Message;
 
-        var vm = new VM(new BytecodeCompiler().Compile(new LangInterpreter().Build(code)));
-        var vmMessage = Unwrap(Assert.ThrowsAny<Exception>(() => vm.Execute())).Message;
+        // VM 的编译期校验发生在 BytecodeCompiler.Compile，与执行一起纳入断言范围。
+        var vmMessage = Unwrap(Assert.ThrowsAny<Exception>(() =>
+        {
+            var vm = new VM(new BytecodeCompiler().Compile(new LangInterpreter().Build(code)));
+            vm.Execute();
+        })).Message;
 
         return (interpreterMessage, ilMessage, vmMessage);
     }
@@ -332,5 +338,135 @@ public class CrossModeDefectsRetainedTests
             Assert.Contains("不能修改", message);
             Assert.Contains("c", message);
         }
+    }
+
+    [Fact]
+    public void VmMultiElementTuple_HostObservationIsFlat()
+    {
+        // VM 运行时仍用右嵌套 Tuple，但宿主观察与调试访问必须按语言层元素展开（T037）。
+        const string code = "tup <- (7, \"ok\", true)\nPrintLine(tup.Count())";
+        var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
+        var vm = new VM(bytecode);
+        vm.Execute();
+
+        var tuple = vm.GetGlobalVariables()["tup"]!;
+        Assert.True(TupleElementStore.TryGetElements(tuple, out var elements));
+        Assert.Equal(3, elements!.Length);
+        Assert.Equal(7, elements[0]);
+        Assert.Equal("ok", elements[1]);
+        Assert.Equal(true, elements[2]);
+
+        Assert.True(DebugValueAccess.TryGetLength(tuple, out var length));
+        Assert.Equal(3, length);
+        Assert.True(DebugValueAccess.TryGetIndex(tuple, 2, out var third));
+        Assert.Equal(true, third);
+    }
+
+    [Fact]
+    public void BuiltInComparableConstraint_AcceptsScalarTypeArgumentsInAllModes()
+    {
+        // T173：where T: IComparable 必须识别内建标量的可比性，VM 不能只做约束名相等比较。
+        const string code = """
+            func maxOf<T>(a:T, b:T) -> T where T: IComparable {
+                if a > b {
+                    return a
+                }
+                return b
+            }
+            Assert.Equal(20, maxOf<int>(10, 20))
+            """;
+
+        RunAllThreeModes(code);
+    }
+
+    [Fact]
+    public void VmGenericInference_AcceptsClassConstructorArgument()
+    {
+        // T045：VM 需要从类构造实参推断类型参数，与解释器/IL 一致。
+        const string code = """
+            class Widget {
+                public name <- "w"
+            }
+            func keepRef<T>(item:T) -> T where T: class {
+                return item
+            }
+            w <- keepRef(Widget())
+            Assert.Equal("w", w.name)
+            """;
+
+        RunAllThreeModes(code);
+    }
+
+    [Fact]
+    public void VmGenericHigherOrderFunction_AcceptsLambdaPredicate()
+    {
+        // T174：泛型形参出现在函数类型注解里时，VM 不能把它当成默认值表达式。
+        const string code = """
+            func filterList<T>(items:list<T>, predicate:(T) -> bool) -> list<T> {
+                result <- {}
+                i <- 0
+                while i < items.Count() {
+                    item <- items[i]
+                    if predicate(item) {
+                        result.Add(item)
+                    }
+                    i <- i + 1
+                }
+                return result
+            }
+            numbers <- {1, 2, 3, 4, 5, 6}
+            evens <- filterList<int>(numbers, (x:int) -> x % 2 == 0)
+            Assert.Equal(3, evens.Count())
+            """;
+
+        RunAllThreeModes(code);
+    }
+
+    [Fact]
+    public void GenericConstraintViolation_ThrowsStructuredTypeError()
+    {
+        // T044：约束不满足必须是结构化语言错误；解释器在运行期可被语言层捕获，IL/VM 为编译阶段同码错误。
+        const string code = """
+            func keepRef<T>(item:T) -> T where T: class {
+                return item
+            }
+            r <- keepRef<int>(5)
+            """;
+
+        var interpreter = new LangInterpreter();
+        Assert.Throws<TypeError>(() => interpreter.Build(code).Run(interpreter.Manager));
+
+        var (interpreterMessage, ilMessage, vmMessage) = CaptureAllThreeModeErrors(code);
+        foreach (var message in new[] { interpreterMessage, ilMessage, vmMessage })
+        {
+            Assert.Contains("TYPE_ERROR", message);
+            Assert.Contains("class 约束", message);
+        }
+    }
+
+    [Fact]
+    public void LoopAccumulator_WithObjectTypedAdd_KeepsValueAcrossIterationsInIl()
+    {
+        // T041：循环体分支里换槽的迁移必须在循环入口前完成，不能每轮把累加值重置回 0。
+        const string code = """
+            d <- {"a": 1, "b": 2}
+            total <- 0
+            for k, v in d {
+                if true {
+                    total <- total + v
+                }
+            }
+            Assert.Equal(3, total)
+
+            t <- 0
+            for v in {1, 2} {
+                if true {
+                    t <- t + v
+                }
+            }
+            Assert.Equal(3, t)
+            """;
+
+        RunAllThreeModes(code);
     }
 }

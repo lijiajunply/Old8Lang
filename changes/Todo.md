@@ -241,10 +241,10 @@
   - **现象**：`2 ^ -1` 在 `-f`/`-vm` 为 `Double 0.5`，`-il` 为 `Int 0`；非负指数三模式一致。
   - **待办**：IL 幂运算对负整数指数退回 double 路径，补三模式回归。
 
-- [ ] **VM 集合注解元素类型不匹配（`items:list<int> <- {1, "x"}`）在运行期抛未包装 CLR 异常而非 `Old8Exception`**
+- [x] **VM 集合注解元素类型不匹配（`items:list<int> <- {1, "x"}`）在运行期抛未包装 CLR 异常而非 `Old8Exception`**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P1 试点 `P1-DIFF-ERRTIMING-001`。
   - **现象**：解释器在运行期抛 `Old8Exception (TYPE_ERROR)`，IL 在编译期抛 `CompilerException`，而 VM 在运行期抛出非 `Old8Exception` 的普通异常（`变量 'items' 类型不匹配: 期望 list<int>`），且与 `Docs/MODE_SUPPORT.md` 描述的“VM 编译期报错”不一致。
-  - **待办**：确认 VM 集合元素注解检查的预期阶段（编译期 vs 运行期）并统一抛出结构化 `Old8Exception`/`CompilerException`，同步 `MODE_SUPPORT.md`。
+  - **处置（2026-12-12 实测）**：VM 现于注解赋值点运行期抛结构化 `TYPE_ERROR`（`虚拟机执行错误: [TYPE_ERROR] 变量 'x' 类型不匹配…`）；`MODE_SUPPORT.md` 该行 VM 列同步为「运行期 `TYPE_ERROR`」。见治理方案 test.md §8.27。
 
 - [x] **`Docs/MODE_SUPPORT.md` 对 VM 32 位 `int` 溢出结果类型的表述需细化**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P1 试点 `P1-DIFF-INTOVERFLOW-001`。
@@ -279,10 +279,10 @@ EOF
   - **现象**：`(a, b) <- (1, 2)` 在顶层执行后，解释器/IL 的全局表中可见 `a`/`b`，VM 的 `GetGlobalVariables()` 不包含它们；脚本内读取、赋值与函数访问三模式行为一致（`PrintLine` 输出相同）。`BytecodeVisitor.Statements.Basic.cs` 在名字既非已声明局部也非已声明全局时走 `DeclareLocalVariable`。
   - **处置（2026-12-12）**：顶层解构的 `EmitPattern` 先判捕获/全局；脚本主函数顶层则 `DeclareGlobalVariable` + `StoreGlobal`，其余才落局部。`bytecode.GlobalVariables` 可观察到 `a`/`b`。回归 `CrossModeValueSemanticsTests.TopLevelTupleDestructuring_DeclaresGlobalSlotsInVm`。见治理方案 test.md §8.17。
 
-- [ ] **VM：多元素元组的宿主侧表示是右嵌套 CLR 元组**
+- [x] **VM：多元素元组的宿主侧表示是右嵌套 CLR 元组**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P2 `SYN-COL-001-N1`，宿主观察 `tup = (7, "ok", true)` 检出。
   - **现象**：解释器/IL 观察为 `Tuple(Int(7), String("ok"), Bool(True))`，VM 观察为 `Tuple(Int(7), Tuple(String("ok"), Bool(True)))`；语言层 `tup.Count()`、`tup[0..2]` 与打印 `(7, "ok", true)` 三模式一致。
-  - **待办**：统一 VM 多元素元组的运行时构造形态（或让观察转换器按语言层扁平语义展开），避免调试器/内省工具读到嵌套结构；当前 `SYN-COL-001-N1` 的 `tup` 改由 stdout 观察。
+  - **处置（2026-12-12）**：运行时仍保留右嵌套 `Tuple`（不改变执行语义），把扁平元素登记到 Runtime 侧 `TupleElementStore`；调试器 `DebugValueAccess`、VM 解构与 Conformance 观察转换器统一优先读取登记元素。回归 `CrossModeDefectsRetainedTests.VmMultiElementTuple_HostObservationIsFlat`（3 个元素、索引与长度均按语言层展开）。见 test.md §8.27。
 
 - [x] **非布尔条件 `if 1 { ... }` 三模式行为不一致且都不报错**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P2 `SYN-CTL-003` 探针。
@@ -301,30 +301,30 @@ EOF
   - **现象**：`for x in [1, 2] { x <- x + 1 }` 三模式均静默执行、退出码 0；`Docs/Old8Lang_Grammar.md` §5.4.4 标注该写法为 ❌ 错误。
   - **处置（2026-12-12 裁决）**：三模式行为一致且语义合理（循环变量是每轮局部绑定，重新赋值只影响本轮，不修改源集合、不影响后续轮次），据此修订 Grammar §5.4.4 为允许并注明语义；不新增负例。
 
-- [ ] **IL：字典多变量 for-in 中经条件分支写外层变量落到影子局部**
+- [x] **IL：字典多变量 for-in 中经条件分支写外层变量落到影子局部**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P2 `SYN-CTL-005` 探针。
   - **现象**：`total <- 0; for k, v in {"a":1,"b":2} { if k == "a" { total <- total + v } }` 之后 `total` 仍为 0（分支内打印可见 1）；同样写法在解释器/VM 为 1。循环体内直接 `total <- total + v`（无 if）三模式一致。
-  - **待办**：修复 IL 在 `for k, v in dict` 体内条件分支的变量作用域解析；`SYN-CTL-005-N1` 暂不使用该组合。
+  - **处置（2026-12-12）**：根因是分支合流时的槽位迁移在每轮循环体重算，把累加值重置回初值。`ControlFlowTypeAnalyzer.PrecomputeLoopBodySlots` 在循环入口前按 `preserveOldValue` 预计算一次，while/for/for-in（含字典路径）统一调用。回归 `CrossModeDefectsRetainedTests.LoopAccumulator_WithObjectTypedAdd_KeepsValueAcrossIterationsInIl`（字典与列表均 `3`）。见 test.md §8.27。
 
 - [x] **VM：`const` 重赋值抛出无错误码的 `VmException`，与解释器/IL 的结构化 `TYPE_ERROR` 不一致**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P2 `SYN-CTL-001` 探针（`ro : const <- 1; ro <- 2`）。
   - **现象**：解释器与 IL 抛 `TypeError (Code=TYPE_ERROR)`，VM 抛 `VmException`（`Code=<none>`），宿主分类为 HostException；消息内容三端一致。
   - **处置（2026-12-12）**：VM 新增 `ThrowError` 指令（结构化类别 → `TypeError`/`ArgumentError`/`InvalidOperationError`），只读重赋值发射 `Pop` + `ThrowError("type", ...)`；三模式现均为带 `TYPE_ERROR` 码的语言异常。回归 `CrossModeDefectsRetainedTests.ConstReassignment_ThrowsStructuredTypeError_AcrossAllThreeModes`。
 
-- [ ] **`new()` 约束下 `T()` 构造三模式均失败，与 Grammar 示例不符**
+- [x] **`new()` 约束下 `T()` 构造三模式均失败，与 Grammar 示例不符**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P2 `SYN-FN-005` 探针（`func makeDefault<T>() -> T where T: new() { return T() }`）。
   - **现象**：`T()` 在解释器/IL 报 `NAME_ERROR`（名称 'T' 未定义），VM 报 `METHOD_NOT_FOUND_ERROR`；`Docs/Old8Lang_Grammar.md` §5.7 泛型约束示例使用了该写法。
-  - **待办**：补齐 `new()` 约束下的泛型实例化语义或修订文档示例；`SYN-FN-005-N1` 改用显式/推断类型参数与列表泛型。
+  - **处置（2026-12-12 裁决）**：`T()` 类型参数构造不支持，约束只校验调用方类型实参；§5.7 全部 `return T()` 示例改写为传入/返回实例，并加注三模式各自的报错形态。不新增实现。见 test.md §8.27。
 
-- [ ] **泛型约束不满足时抛 `ArgumentException`（非结构化语言错误），且 IL 为编译期**
+- [x] **泛型约束不满足时抛 `ArgumentException`（非结构化语言错误），且 IL 为编译期**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P2 `SYN-FN-005` 探针（`func keepRef<T>(item:T) -> T where T: class` 传入 `5`）。
   - **现象**：解释器/VM 运行期抛 `ArgumentException`，IL 在编译期抛 `ArgumentException`；三端消息一致但类型不是 `Old8Exception`，宿主观察归类为 HostException。
-  - **待办**：统一为结构化错误码并明确阶段差异；补回归后恢复该负例。
+  - **处置（2026-12-12）**：解释器 `FuncLangValue`/`TypeTemplate`、IL `GenericMethodSpecializer`/`GenericClassSpecializer`、VM `BytecodeVisitor.ValidateGenericConstraints` 全部改为抛 `TypeError`（`TYPE_ERROR`）；解释器可在语言层 `catch`，IL/VM 为编译阶段同码错误（阶段差异已在 `MODE_SUPPORT.md` 登记模式）。回归 `CrossModeDefectsRetainedTests.GenericConstraintViolation_ThrowsStructuredTypeError`；`TypeTemplateTests` 5 处断言改为 `TypeError`。见 test.md §8.27。
 
-- [ ] **VM：带 `where T: class` 约束的泛型函数无法按类实例实参推断类型参数**
+- [x] **VM：带 `where T: class` 约束的泛型函数无法按类实例实参推断类型参数**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P2 `SYN-FN-005` 探针（`keepRef(Widget())`）。
   - **现象**：解释器/IL 返回实例，VM 报 `INVALID_OPERATION_ERROR`（无法推断泛型函数 'keepRef' 的类型参数）；显式 `keepRef<Widget>(...)` 未测。
-  - **待办**：补齐 VM 从类构造实参推断类型参数，与 `MODE_SUPPORT.md` 泛型函数推断来源描述对齐。
+  - **处置（2026-12-12）**：解析器把 `Widget()` 产出为 `CallExpression` 而非 `Instance`，`BytecodeVisitor.TryGetStaticTypeName` 补 `CallExpression` 分支：标识符是类名时静态类型即类名。回归 `CrossModeDefectsRetainedTests.VmGenericInference_AcceptsClassConstructorArgument`。见 test.md §8.27。
 
 - [x] **VM：多余实参被静默忽略，解释器/IL 报 `ARGUMENT_ERROR`**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P2 `SYN-FN-001` 探针（`func f(a:int)` 调用 `f(1, 2)`）。
@@ -435,10 +435,10 @@ EOF
   - **现象**：仅声明 `extern "libc.dylib" func definitely_not_a_symbol_98765() -> int`（不调用）时，解释器导入阶段报 `INVALID_OPERATION_ERROR`，IL/VM 正常输出后续语句；调用后三模式均报错但错误码不同（解释器 `INVALID_OPERATION_ERROR`、IL `RUNTIME_ERROR`、VM `METHOD_NOT_FOUND_ERROR`）。
   - **待办**：统一解析时点或明确文档化；`Docs/MODE_SUPPORT.md` §12 只写了「缺符号报 `METHOD_NOT_FOUND_ERROR`」，与解释器/IL 实际不符。
 
-- [ ] **文档冲突：集合注解元素不匹配在 VM 实际为运行期报错**
+- [x] **文档冲突：集合注解元素不匹配在 VM 实际为运行期报错**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P2 `SYN-MOD-005` 负例探针。
   - **现象**：`MODE_SUPPORT.md#已知限制` 写「解释器运行期 `TYPE_ERROR`，IL/VM 编译期报错」，实测 VM 在 Execute 阶段抛 `VmException`（`BytecodeCompiler.Compile` 不报错）。
-  - **待办**：裁决 VM 应编译期拒绝还是运行期报错，并同步 `MODE_SUPPORT.md` 与用例预期。
+  - **处置（2026-12-12）**：裁决为「VM 运行期结构化报错」：探针现输出 `[TYPE_ERROR] 变量 'x' 类型不匹配: 期望 list<int>`，`MODE_SUPPORT.md` 对照表已改为 VM「运行期 `TYPE_ERROR`」并注明实测日期。见 test.md §8.27。
 
 - [x] **IL/解释器：缺失托管程序集错误消息重复 `.dll` 后缀**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P2 `SYN-MOD-002` 负例探针。
@@ -616,10 +616,10 @@ EOF
 
 ## R3 场景覆盖扩展中发现的问题（2026-12-08）
 
-- [ ] **VM：String 实例方法越界参数泄漏原始 CLR 异常**
+- [x] **VM：String 实例方法越界参数泄漏原始 CLR 异常**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 字符串边界探针（`API-INS-S005-N1`）。
   - **现象**：`"abc".Substring(5)` 解释器报 `ARGUMENT_ERROR/ArgumentError`，IL 包装为 `RUNTIME_ERROR/Old8Exception`；VM 直接抛 `ArgumentOutOfRangeException`，未包装为语言错误，进程内分类为 `HostException`。用例以正确契约（`ARGUMENT_ERROR`）锁定并挂 `KnownDefectLink`，VM 记为 `KnownFailure`，不计通过。
-  - **待办**：VM 实例方法调用路径应把越界/参数异常包装为语言级错误（与 IL 一致的 `RUNTIME_ERROR` 或统一 `ARGUMENT_ERROR`），修复后移除用例的 `KnownDefectLink`。
+  - **处置（2026-12-12 实测）**：VM 现报 `[ARGUMENT_ERROR] 参数错误：起始索引 10 超出范围 [0, 5]`；已移除 `API-INS-S005-N1` 的 `KnownDefectLink` 与 `DEF-CONF-API-INS-S005-N1-VM` 基线。IL 仍按原生调用包装为 `RUNTIME_ERROR`，保留 `ModeOverrides` 差异说明（MODE_SUPPORT 已登记）。见 test.md §8.27。
 
 - [x] **IL：native 数组元素赋值生成无效 IL**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 字符串副作用探针。
@@ -823,10 +823,10 @@ EOF
   - **现象**：函数内定义具名函数 `inner` 捕获外层局部 `x` 并作为返回值逃逸，调用时 f 报 NAME_ERROR（名称 'x' 未定义），IL/VM 返回 10。对应 `SYN-FN-003:escaping_named_closure` 维度按「无统一契约」排除。
   - **待办**：解释器为逃逸的具名函数保留捕获环境。
 
-- [ ] **VM 静默忽略多余位置实参；泛型约束失败与 T() 构造三模式分歧**
+- [x] **VM 静默忽略多余位置实参；泛型约束失败与 T() 构造三模式分歧**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-FN 函数语法族探针。
   - **现象**：`greet("a", "b")` 在 f/IL 报 ARGUMENT_ERROR，VM 正常返回 `Hi a`；违反 `where T: class/new()` 约束时 f 抛宿主 ArgumentException、IL 报 NAME_ERROR/编译错误、VM 报 METHOD_NOT_FOUND（消息不同）；`T()` 构造调用三模式均失败（f/IL NAME_ERROR 'T'，VM METHOD_NOT_FOUND）。对应缺参负例只断言三模式一致的 ARGUMENT_ERROR，多余实参与约束失败不作断言。
-  - **待办**：VM 对多余实参报错；统一约束失败的语言错误；支持 `T()` 构造或给出统一语法错误。
+  - **处置（2026-12-12）**：三段分别落地——多余实参由 VM `NormalizeArguments` 上限校验修复；约束失败三模式统一 `TypeError`；`T()` 裁决为不支持并修订 Grammar §5.7 示例。回归见 `ExtraPositionalArgument_*`、`GenericConstraintViolation_*`。见 test.md §8.27。
 
 - [ ] **用户类扩展方法在解释器/IL 不可用**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-FN 函数语法族探针。
@@ -991,21 +991,21 @@ EOF
     三端对齐后补 Difference/Common 契约并回填 `SYN-CTL-003:non_bool_condition_negative`。
   - **处置**：同 `SYN-CTL-003` 裁决，所有非布尔条件（`if 0`/`if 1`/`if ""`/`if "hello"`）统一报 `TYPE_ERROR`，不再有真值差异。
 
-- [ ] **VM 泛型接口约束 `where T: IComparable` 拒绝 int，与 MODE_SUPPORT「三模式均支持接口约束」冲突**
+- [x] **VM 泛型接口约束 `where T: IComparable` 拒绝 int，与 MODE_SUPPORT「三模式均支持接口约束」冲突**
   - **来源**：同批次探针 `/tmp/b3probes2/g_comparator.old8`、`g_recursive.old8`、`/tmp/b3probes/safedivide.old8`。
   - **现象**：`func max<T>(a:T,b:T) -> T where T: IComparable` 调用 `max<int>(10,20)`，`-f`/`-il` 正常输出
     `20`；`-vm` 抛「类型 'int' 不满足泛型参数 'T' 的类型约束 'IComparable'」。`safeDivide<int>`、`factorial<int>` 同样失败；批次 5 探针中 `func compare<T>(a:T,b:T) -> int where T: comparable` 也对 `int` 实参报同一错误（`/tmp/b5probe/generic.old8`）。
   - **影响**：`Compiler/Functions/GenericFunctionTests` 中 IComparable 约束的六个方法（比较器、可空除法、递归、
     list 高阶、组合、重载）暂不删除，等待裁决；Conformance 仅收录同模式一致的无约束泛型用例。
-  - **待办**：核对 VM 类型约束白名单为何缺少内建 `IComparable`，修复后把上述方法迁入 Conformance 并删除后端用例。
+  - **处置（2026-12-12）**：根因是内建约束匹配区分大小写，`IComparable` 未命中 `comparable` 白名单。`BytecodeVisitor.SatisfiesBuiltInConstraint` 先做 `ToLowerInvariant`，`IComparable` 对 `int`/`long`/`double`/`string` 等标量放行。回归 `CrossModeDefectsRetainedTests.BuiltInComparableConstraint_AcceptsScalarTypeArgumentsInAllModes`。见 test.md §8.27。
 
-- [ ] **VM 泛型高阶函数接收 lambda 实参时编译失败：不支持非常量默认参数表达式**
+- [x] **VM 泛型高阶函数接收 lambda 实参时编译失败：不支持非常量默认参数表达式**
   - **来源**：同批次探针 `/tmp/b3probes2/g_list.old8`。
   - **现象**：`filterList<T>(list:list<T>, predicate:(T) -> bool)` 以 `(x:int) -> x % 2 == 0` 调用，
     `-f`/`-il` 输出 `[2, 4, 6],[4, 16, 36]`；`-vm` 在字节码编译期报
     「虚拟机模式不支持非常量默认参数表达式: LambdaExpression」。
   - **影响**：该行为暂留在 `Compiler/Functions/GenericFunctionTests.GenericListOperations`，未迁入 Conformance。
-  - **待办**：确认 VM 是否把带默认可变参数的泛型形参误判为默认参数表达式；修复后补三模式契约。
+  - **处置（2026-12-12）**：VM 形参解析先按类型注解识别函数类型（泛型形参组合成全泛型函数类型），再判断默认值表达式，lambda 实参不再被误当默认值。回归 `CrossModeDefectsRetainedTests.VmGenericHigherOrderFunction_AcceptsLambdaPredicate`。见 test.md §8.27。
 
 - [ ] **VM 函数重载分派忽略非泛型专用重载**
   - **来源**：同批次探针 `/tmp/b3probes/overload.old8`。
@@ -1542,3 +1542,10 @@ EOF
   - **来源**：2026-12-12 应用/扩展库目录调整核对路径时发现（早于本次调整存在）。
   - **现象**：`tests/TestFiles/Conformance/run_conformance_tests.sh` 的 `REPO_ROOT`、`tests/TestFiles/Integration/Projects/prepare-dlls.sh` 的 `ROOT`、`PackageIntegrationTest/run_tests.sh` 的 `PROJECT_ROOT` 上溯层数不足，默认路径找不到仓库根的 `apps/Old8Lang.App` 与 `libs/*`。`tests/TestFiles/Integration/Projects/README.md` 仍指向旧路径 `TestFiles/TestProjects/prepare-dlls.sh`。
   - **待办**：三处根目录分别改为相对脚本的 `../../..`、`../../../..`、`../../../../..`，并同步 README 用法。
+
+## 第六批发现（2026-12-12）
+
+- [ ] **`catch (e)` 绑定值的可观察形状三模式不一致**
+  - **来源**：核查泛型约束错误能否被语言层捕获（T044）时的顺带观察。
+  - **现象**：`try { ... } catch (e) { PrintLine(e.Message) }`：IL 抛出的是结构化异常，但 `catch` 绑定的包装对象没有可读的 `Message` 成员；解释器绑定 `ErrorLangValue` 且 `PrintLine(e)` 不输出 `ToString()` 文本；VM 绑定错误对象可读消息。错误码本身一致。
+  - **待办**：裁决 `catch` 绑定值的语言层契约（成员、`ToString`、类型名）并三端对齐。

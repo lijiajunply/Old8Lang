@@ -317,6 +317,9 @@ public partial class CompilerVisitor
         local.BreakLabel = loopEnd;
         local.ContinueLabel = loopStart; // while循环中continue直接跳转到循环开始
 
+        // 循环体内跨分支换槽的迁移必须在循环入口前完成一次（T041）
+        ControlFlowTypeAnalyzer.PrecomputeLoopBodySlots(node.Block, local, ilGenerator);
+
         // 循环开始标签
         ilGenerator.MarkLabel(loopStart);
 
@@ -368,6 +371,9 @@ public partial class CompilerVisitor
         local.BreakLabel = loopEnd;
         local.ContinueLabel = continueLabel;
 
+        // 循环体内跨分支换槽的迁移必须在循环入口前完成一次（T041）
+        ControlFlowTypeAnalyzer.PrecomputeLoopBodySlots(node.Block, local, ilGenerator);
+
         // 跳转到循环开始
         ilGenerator.MarkLabel(loopStart);
 
@@ -408,6 +414,8 @@ public partial class CompilerVisitor
         // 对于字典类型，使用特殊处理
         if (ty == typeof(Dictionary<object, object>))
         {
+            // 循环体内跨分支换槽的迁移必须在循环入口前完成一次（T041）
+            ControlFlowTypeAnalyzer.PrecomputeLoopBodySlots(node.Body, local, ilGenerator);
             node.GenerateDictionaryIl(ilGenerator, local);
             return null;
         }
@@ -428,6 +436,9 @@ public partial class CompilerVisitor
         var loopStart = ilGenerator.DefineLabel();
         var loopEnd = ilGenerator.DefineLabel();
         var continueLabel = ilGenerator.DefineLabel();
+
+        // 循环体内跨分支换槽的迁移必须在循环入口前完成一次（T041）
+        ControlFlowTypeAnalyzer.PrecomputeLoopBodySlots(node.Body, local, ilGenerator);
 
         // 保存当前的break和continue标签
         var oldBreakLabel = local.BreakLabel;
