@@ -10,6 +10,7 @@ using Old8Lang.Error;
 using Old8Lang.GlobalFunctions.Core;
 using Old8Lang.Interpreter;
 using Old8Lang.LangParser;
+using Old8Lang.TypeSystem;
 
 using Old8Lang.AST.Visitor;
 
@@ -141,10 +142,19 @@ public sealed class SpawnFunction : BaseGlobalFunction
     /// <c>(args...) -> { return obj.method(args...) }</c>，供 IL / VM 后端在编译 spawn 参数时使用。
     /// 非成员方法入口（普通函数引用、lambda）返回 <c>null</c>，保持原路径不变。
     /// </summary>
+    /// <param name="target">spawn 的第一个实参表达式。</param>
+    /// <param name="explicitArguments">spawn 除第一个实参外的其余实参。</param>
+    /// <param name="position">合成节点的源码位置。</param>
+    /// <param name="parameterTypeAnnotations">
+    /// 可选：合成 lambda 形参的类型注解（与 <paramref name="explicitArguments"/> 一一对应）。
+    /// IL 后端按实参静态类型传入，避免 object 形参直接喂给强类型方法形参；
+    /// 虚拟机不需要类型标注，传 null 时按 object 处理。
+    /// </param>
     public static LambdaExpression? TryCreateBoundMethodLambda(
         LangExpression target,
         IReadOnlyList<LangExpression> explicitArguments,
-        SourcePosition position)
+        SourcePosition position,
+        IReadOnlyList<string>? parameterTypeAnnotations = null)
     {
         if (target is not Operation { Opera: LangTokenType.Dot, Left: not null } dot)
         {
@@ -173,7 +183,10 @@ public sealed class SpawnFunction : BaseGlobalFunction
         var callArguments = new List<LangExpression>(existingArguments);
         for (var i = 0; i < explicitArguments.Count; i++)
         {
-            var parameter = new LangId($"<>spawn_arg{i}", "object", null, false, position);
+            var typeAnnotation = parameterTypeAnnotations is not null && i < parameterTypeAnnotations.Count
+                ? parameterTypeAnnotations[i]
+                : "object";
+            var parameter = new LangId($"<>spawn_arg{i}", typeAnnotation, null, false, position);
             lambdaParameters.Add(parameter);
             callArguments.Add(parameter);
         }
@@ -191,11 +204,15 @@ public sealed class SpawnFunction : BaseGlobalFunction
         LocalManager local, SourcePosition position)
     {
         // spawn(f, args...)：把函数编译成委托、额外参数打包成 Old8Lang 值数组，交给运行期 helper 创建线程。
-        // 绑定方法 spawn(obj.method) 先合成为等价 lambda，走同一套委托编译；
-        // 带额外实参的绑定方法 IL 尚未支持参数类型转换，保持原有编译期错误而不是生成错误调用。
-        var spawnTarget = parameters.Count == 1
-            ? TryCreateBoundMethodLambda(parameters[0], [], position) ?? parameters[0]
-            : parameters[0];
+        // 绑定方法 spawn(obj.method, args...) 先合成为等价 lambda（额外实参成为 lambda 形参，
+        // 线程启动时作为实参传给方法），与解释器 / 虚拟机的绑定方法语义保持一致。
+        var extraParameters = parameters.Skip(1).ToList();
+        var parameterTypeAnnotations = extraParameters
+            .Select(argument => ClrTypeLowering.FromClrType(
+                argument.Accept(new TypeInferenceVisitor(local))).Name)
+            .ToList();
+        var spawnTarget = TryCreateBoundMethodLambda(
+            parameters[0], extraParameters, position, parameterTypeAnnotations) ?? parameters[0];
         spawnTarget.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
         ilGenerator.Emit(OpCodes.Call,
             typeof(InstanceMethods.Core.IlValueBridge).GetMethod(

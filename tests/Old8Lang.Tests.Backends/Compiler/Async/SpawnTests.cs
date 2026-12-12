@@ -28,6 +28,62 @@ public class SpawnTests
         Assert.Null(exception);
     }
 
+    [Fact]
+    public void Spawn_BoundMethodWithExtraArguments_ProducesSameResultInAllModes()
+    {
+        var code = """
+            class C {
+                public base:int
+                func init() { this.base <- 0 }
+                func work(v:int) -> int { return 10 + v }
+            }
+            c <- C()
+            t <- spawn(c.work, 5)
+            t.Start()
+            PrintLine(t.Join())
+            """;
+
+        static string Capture(Action run)
+        {
+            var original = Console.Out;
+            using var writer = new StringWriter();
+            Console.SetOut(writer);
+            try
+            {
+                run();
+                return string.Join(
+                        "\n",
+                        writer.ToString()
+                            .Split('\n')
+                            .Where(line => !line.StartsWith("[编译信息]", StringComparison.Ordinal)))
+                    .Trim();
+            }
+            finally
+            {
+                Console.SetOut(original);
+            }
+        }
+
+        var interpreter = new LangInterpreter();
+        var interpreted = Capture(() =>
+        {
+            var ast = interpreter.Build(code);
+            ast.Run(interpreter.Manager);
+        });
+
+        var ilInterpreter = new LangInterpreter();
+        var ilAst = ilInterpreter.Build(code);
+        var compiled = Capture(() => Old8Lang.Compiler.Compiler.Compile(ilAst, "test", ilInterpreter)());
+
+        var vm = new Old8Lang.Bytecode.VM.VirtualMachine(
+            new Old8Lang.Bytecode.BytecodeCompiler().Compile(new LangInterpreter().Build(code)));
+        var virtualMachine = Capture(() => vm.Execute());
+
+        Assert.Equal("15", interpreted);
+        Assert.Equal(interpreted, compiled);
+        Assert.Equal(interpreted, virtualMachine);
+    }
+
     /// <summary>
     /// 默认档无 Sleep 冒烟用例：验证基础 spawn + 参数 + 返回值 + 异常捕获
     /// </summary>
