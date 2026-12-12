@@ -730,6 +730,147 @@ public class PatternQueryConformanceTests
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "1,2,-1,4,5|5\n")
         },
+        new ConformanceCase
+        {
+            CaseId = "SYN-PAT-006-N5",
+            FeatureIds = ["SYN-PAT-006"],
+            ScenarioIds = ["SYN-PAT-006:cleanup_all_exit_paths", "SYN-PAT-006:nested_reverse_cleanup", "SYN-PAT-006:cleanup_exception"],
+            ScenarioKind = ScenarioKind.SideEffect,
+            SourceCode = """
+                cleanups <- {}
+                func gen() {
+                    try {
+                        yield 1
+                        yield 2
+                    } finally {
+                        cleanups.Add("c")
+                    }
+                }
+                total <- 0
+                for v in gen() { total <- total + v }
+                n1 <- cleanups.Count()
+                for v in gen() { break }
+                n2 <- cleanups.Count()
+                func takeFirst() -> int {
+                    for v in gen() { return v }
+                    return 0
+                }
+                t <- takeFirst()
+                n3 <- cleanups.Count()
+                caught <- 0
+                try {
+                    for v in gen() { throw "boom" }
+                } catch (e) {
+                    caught <- 1
+                }
+                n4 <- cleanups.Count()
+                func bad() {
+                    try {
+                        yield 1
+                        throw "inner"
+                    } finally {
+                        cleanups.Add("bad")
+                    }
+                }
+                caught2 <- 0
+                try {
+                    for v in bad() { }
+                } catch (e) {
+                    caught2 <- 1
+                }
+                n5 <- cleanups.Count()
+                seen <- 0
+                for v in gen() {
+                    if v == 1 { continue }
+                    seen <- seen + 1
+                }
+                n6 <- cleanups.Count()
+                func inner() {
+                    try {
+                        yield 1
+                        yield 2
+                    } finally {
+                        cleanups.Add("inner")
+                    }
+                }
+                func outer() {
+                    try {
+                        for v in inner() { yield v }
+                    } finally {
+                        cleanups.Add("outer")
+                    }
+                }
+                for v in outer() { break }
+                n7 <- cleanups.Count()
+                tail <- cleanups[n7 - 2] + "," + cleanups[n7 - 1]
+                func genBadCleanup() {
+                    try {
+                        yield 1
+                    } finally {
+                        throw "cleanup-error"
+                    }
+                }
+                caught3 <- ""
+                try {
+                    for v in genBadCleanup() { break }
+                } catch (e) {
+                    caught3 <- e.ToStr()
+                }
+                PrintLine(total.ToStr() + "," + n1.ToStr() + "," + n2.ToStr() + "," + t.ToStr() + "," + n3.ToStr() + "," + caught.ToStr() + "," + n4.ToStr() + "," + caught2.ToStr() + "," + n5.ToStr() + "," + seen.ToStr() + "," + n6.ToStr() + "," + n7.ToStr() + "," + tail + "," + caught3)
+
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "3,1,2,1,3,1,4,1,5,1,6,8,inner,outer,cleanup-error\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-PAT-006-N6",
+            FeatureIds = ["SYN-PAT-006"],
+            ScenarioIds = ["SYN-PAT-006:body_forin_resume", "SYN-PAT-006:recreate_after_break"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                func src() {
+                    for i in [1, 2, 3, 4, 5] {
+                        yield i
+                    }
+                }
+                total <- 0
+                count <- 0
+                for v in src() {
+                    total <- total + v
+                    count <- count + 1
+                }
+                first <- 0
+                for v in src() {
+                    first <- v
+                    break
+                }
+                count2 <- 0
+                for v in src() {
+                    count2 <- count2 + 1
+                }
+                PrintLine(total.ToStr() + "," + count.ToStr() + "," + first.ToStr() + "," + count2.ToStr())
+
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "15,5,1,5\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-PAT-003-N4",
+            FeatureIds = ["SYN-PAT-003"],
+            ScenarioIds = ["SYN-PAT-003:outer_variable_capture", "SYN-PAT-003:multi_level_filters", "SYN-PAT-003:result_as_value", "SYN-PAT-003:string_source", "SYN-PAT-003:empty_source"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                n <- 3
+                a <- [x * n for x in [1, 2]]
+                b <- [x * y for x in [1, 2, 3] if x > 1 for y in [10, 20] if y > 15]
+                c <- [x + 1 for x in [1, 2, 3]][2]
+                d <- [ch for ch in "abc"]
+                e <- [x for x in []]
+                PrintLine(a.ToStr() + "|" + b.ToStr() + "|" + c.ToStr() + "|" + d.Length.ToStr() + "," + d[1] + "|" + e.Length.ToStr())
+
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "[3, 6]|[40, 60]|4|3,b|0\n")
+        },
     ];
 
     public static IEnumerable<object[]> CaseData() => ConformanceHarness.CaseRows(Cases);

@@ -4,19 +4,19 @@
     "syntaxCatalog": "syntax-catalog.json",
     "apiCatalog": "api-catalog.json",
     "inventory": "TestResults/conformance-inventory.json",
-    "inventoryRunId": "20261212T093937Z-8fcfa762",
-    "catalogVersion": "01169c782c3b9194"
+    "inventoryRunId": "20261212T094649Z-a360f032",
+    "catalogVersion": "c06f396f93de5358"
   },
   "summary": {
     "entries": 848,
     "declarationEntries": 105,
-    "executableCases": 585,
+    "executableCases": 597,
     "applicableScenarios": 3060,
     "coveredScenarios": 2656,
     "declaredScenarios": 404,
     "excludedDimensions": 402,
     "uncoveredScenarios": 0,
-    "extraScenarios": 187,
+    "extraScenarios": 217,
     "mappingRate": 0.868
   },
   "caseIndex": {
@@ -9128,6 +9128,47 @@
       "policy": "FullRegression",
       "environmentDependencies": []
     },
+    "SYN-COL-001-N6": {
+      "caseId": "SYN-COL-001-N6",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.CollectionsConformanceTests",
+      "entryIds": [
+        "SYN-COL-001",
+        "SYN-OOP-001"
+      ],
+      "scenarioIds": [
+        "SYN-COL-001:collection_field_initializer",
+        "SYN-OOP-001:field_collection_initializer",
+        "SYN-COL-001:field_collection_mutation"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-COL-001-N7": {
+      "caseId": "SYN-COL-001-N7",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.CollectionsConformanceTests",
+      "entryIds": [
+        "SYN-COL-001"
+      ],
+      "scenarioIds": [
+        "SYN-COL-001:list_count_property",
+        "SYN-COL-001:array_length_property",
+        "SYN-COL-001:dict_keys_values_property"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
     "SYN-COL-001-S1": {
       "caseId": "SYN-COL-001-S1",
       "suite": "Old8Lang.Tests.Conformance.Syntax.CollectionsConformanceTests",
@@ -9460,6 +9501,42 @@
       "policy": "FullRegression",
       "environmentDependencies": []
     },
+    "SYN-COL-005-E2": {
+      "caseId": "SYN-COL-005-E2",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.CollectionsConformanceTests",
+      "entryIds": [
+        "SYN-COL-005"
+      ],
+      "scenarioIds": [
+        "SYN-COL-005:arity_mismatch_array"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-COL-005-E3": {
+      "caseId": "SYN-COL-005-E3",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.CollectionsConformanceTests",
+      "entryIds": [
+        "SYN-COL-005"
+      ],
+      "scenarioIds": [
+        "SYN-COL-005:non_indexable_rhs"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
     "SYN-COL-005-N1": {
       "caseId": "SYN-COL-005-N1",
       "suite": "Old8Lang.Tests.Conformance.Syntax.CollectionsConformanceTests",
@@ -9488,6 +9565,46 @@
       ],
       "scenarioIds": [
         "SYN-COL-005:rhs_single_eval"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-COL-005-N3": {
+      "caseId": "SYN-COL-005-N3",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.CollectionsConformanceTests",
+      "entryIds": [
+        "SYN-COL-005"
+      ],
+      "scenarioIds": [
+        "SYN-COL-005:consecutive_statements",
+        "SYN-COL-005:nested_mixed_source",
+        "SYN-COL-005:long_pattern_and_swap"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-COL-005-N4": {
+      "caseId": "SYN-COL-005-N4",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.CollectionsConformanceTests",
+      "entryIds": [
+        "SYN-COL-005"
+      ],
+      "scenarioIds": [
+        "SYN-COL-005:function_parameter_target",
+        "SYN-COL-005:existing_global_target",
+        "SYN-COL-005:async_across_await"
       ],
       "modes": [
         "Interpreter",
@@ -10786,6 +10903,42 @@
         "SYN-ERR-005:normal",
         "SYN-ERR-005:await_and_yield_interleaved",
         "SYN-ERR-005:multi_var_and_discard_destructure"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-ERR-005-N10": {
+      "caseId": "SYN-ERR-005-N10",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.ExceptionsAsyncConformanceTests",
+      "entryIds": [
+        "SYN-ERR-005"
+      ],
+      "scenarioIds": [
+        "SYN-ERR-005:async_generator_early_exit_cleanup"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-ERR-005-N11": {
+      "caseId": "SYN-ERR-005-N11",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.ExceptionsAsyncConformanceTests",
+      "entryIds": [
+        "SYN-ERR-005"
+      ],
+      "scenarioIds": [
+        "SYN-ERR-005:async_generator_declaration_compiles"
       ],
       "modes": [
         "Interpreter",
@@ -14478,6 +14631,29 @@
       "policy": "FullRegression",
       "environmentDependencies": []
     },
+    "SYN-OP-007-N3": {
+      "caseId": "SYN-OP-007-N3",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.OperatorsConformanceTests",
+      "entryIds": [
+        "SYN-OP-007",
+        "SYN-FN-002"
+      ],
+      "scenarioIds": [
+        "SYN-OP-007:chained_receiver_single_eval",
+        "SYN-OP-007:function_return_chaining",
+        "SYN-OP-007:fluent_receiver_and_static_factory",
+        "SYN-OP-007:indexed_member_chaining",
+        "SYN-FN-002:returned_closure_chain"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
     "SYN-OP-007-S1": {
       "caseId": "SYN-OP-007-S1",
       "suite": "Old8Lang.Tests.Conformance.Syntax.OperatorsConformanceTests",
@@ -14903,6 +15079,28 @@
       "policy": "FullRegression",
       "environmentDependencies": []
     },
+    "SYN-PAT-003-N4": {
+      "caseId": "SYN-PAT-003-N4",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.PatternQueryConformanceTests",
+      "entryIds": [
+        "SYN-PAT-003"
+      ],
+      "scenarioIds": [
+        "SYN-PAT-003:outer_variable_capture",
+        "SYN-PAT-003:multi_level_filters",
+        "SYN-PAT-003:result_as_value",
+        "SYN-PAT-003:string_source",
+        "SYN-PAT-003:empty_source"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
     "SYN-PAT-004-D1": {
       "caseId": "SYN-PAT-004-D1",
       "suite": "Old8Lang.Tests.Conformance.Syntax.PatternQueryConformanceTests",
@@ -15195,6 +15393,45 @@
       ],
       "scenarioIds": [
         "SYN-PAT-006:normal"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-PAT-006-N5": {
+      "caseId": "SYN-PAT-006-N5",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.PatternQueryConformanceTests",
+      "entryIds": [
+        "SYN-PAT-006"
+      ],
+      "scenarioIds": [
+        "SYN-PAT-006:cleanup_all_exit_paths",
+        "SYN-PAT-006:nested_reverse_cleanup",
+        "SYN-PAT-006:cleanup_exception"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-PAT-006-N6": {
+      "caseId": "SYN-PAT-006-N6",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.PatternQueryConformanceTests",
+      "entryIds": [
+        "SYN-PAT-006"
+      ],
+      "scenarioIds": [
+        "SYN-PAT-006:body_forin_resume",
+        "SYN-PAT-006:recreate_after_break"
       ],
       "modes": [
         "Interpreter",
@@ -17852,7 +18089,44 @@
           ]
         }
       ],
-      "extraScenarios": [],
+      "extraScenarios": [
+        {
+          "id": "SYN-OP-007:chained_receiver_single_eval",
+          "dimension": "chained_receiver_single_eval",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-OP-007-N3"
+          ]
+        },
+        {
+          "id": "SYN-OP-007:fluent_receiver_and_static_factory",
+          "dimension": "fluent_receiver_and_static_factory",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-OP-007-N3"
+          ]
+        },
+        {
+          "id": "SYN-OP-007:function_return_chaining",
+          "dimension": "function_return_chaining",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-OP-007-N3"
+          ]
+        },
+        {
+          "id": "SYN-OP-007:indexed_member_chaining",
+          "dimension": "indexed_member_chaining",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-OP-007-N3"
+          ]
+        }
+      ],
       "cases": [
         {
           "caseId": "SYN-OP-006-N4",
@@ -17909,6 +18183,22 @@
           "caseId": "SYN-OP-007-N2",
           "scenarioIds": [
             "SYN-OP-007:normal"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-OP-007-N3",
+          "scenarioIds": [
+            "SYN-OP-007:chained_receiver_single_eval",
+            "SYN-OP-007:function_return_chaining",
+            "SYN-OP-007:fluent_receiver_and_static_factory",
+            "SYN-OP-007:indexed_member_chaining"
           ],
           "modes": [
             "Interpreter",
@@ -18366,6 +18656,33 @@
       ],
       "extraScenarios": [
         {
+          "id": "SYN-COL-001:array_length_property",
+          "dimension": "array_length_property",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-COL-001-N7"
+          ]
+        },
+        {
+          "id": "SYN-COL-001:collection_field_initializer",
+          "dimension": "collection_field_initializer",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-COL-001-N6"
+          ]
+        },
+        {
+          "id": "SYN-COL-001:dict_keys_values_property",
+          "dimension": "dict_keys_values_property",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-COL-001-N7"
+          ]
+        },
+        {
           "id": "SYN-COL-001:display",
           "dimension": "display",
           "status": "covered",
@@ -18381,6 +18698,24 @@
           "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
           "caseIds": [
             "SYN-COL-001-N5"
+          ]
+        },
+        {
+          "id": "SYN-COL-001:field_collection_mutation",
+          "dimension": "field_collection_mutation",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-COL-001-N6"
+          ]
+        },
+        {
+          "id": "SYN-COL-001:list_count_property",
+          "dimension": "list_count_property",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-COL-001-N7"
           ]
         }
       ],
@@ -18457,6 +18792,35 @@
           "scenarioIds": [
             "SYN-COL-001:normal",
             "SYN-COL-001:empty_metrics"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-COL-001-N6",
+          "scenarioIds": [
+            "SYN-COL-001:collection_field_initializer",
+            "SYN-COL-001:field_collection_mutation"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-COL-001-N7",
+          "scenarioIds": [
+            "SYN-COL-001:list_count_property",
+            "SYN-COL-001:array_length_property",
+            "SYN-COL-001:dict_keys_values_property"
           ],
           "modes": [
             "Interpreter",
@@ -19058,12 +19422,84 @@
       ],
       "extraScenarios": [
         {
+          "id": "SYN-COL-005:arity_mismatch_array",
+          "dimension": "arity_mismatch_array",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-COL-005-E2"
+          ]
+        },
+        {
+          "id": "SYN-COL-005:async_across_await",
+          "dimension": "async_across_await",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-COL-005-N4"
+          ]
+        },
+        {
+          "id": "SYN-COL-005:consecutive_statements",
+          "dimension": "consecutive_statements",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-COL-005-N3"
+          ]
+        },
+        {
           "id": "SYN-COL-005:display",
           "dimension": "display",
           "status": "covered",
           "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
           "caseIds": [
             "SYN-COL-008-N1"
+          ]
+        },
+        {
+          "id": "SYN-COL-005:existing_global_target",
+          "dimension": "existing_global_target",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-COL-005-N4"
+          ]
+        },
+        {
+          "id": "SYN-COL-005:function_parameter_target",
+          "dimension": "function_parameter_target",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-COL-005-N4"
+          ]
+        },
+        {
+          "id": "SYN-COL-005:long_pattern_and_swap",
+          "dimension": "long_pattern_and_swap",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-COL-005-N3"
+          ]
+        },
+        {
+          "id": "SYN-COL-005:nested_mixed_source",
+          "dimension": "nested_mixed_source",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-COL-005-N3"
+          ]
+        },
+        {
+          "id": "SYN-COL-005:non_indexable_rhs",
+          "dimension": "non_indexable_rhs",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-COL-005-E3"
           ]
         }
       ],
@@ -19072,6 +19508,32 @@
           "caseId": "SYN-COL-005-E1",
           "scenarioIds": [
             "SYN-COL-005:arity_mismatch_negative"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-COL-005-E2",
+          "scenarioIds": [
+            "SYN-COL-005:arity_mismatch_array"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-COL-005-E3",
+          "scenarioIds": [
+            "SYN-COL-005:non_indexable_rhs"
           ],
           "modes": [
             "Interpreter",
@@ -19100,6 +19562,36 @@
           "caseId": "SYN-COL-005-N2",
           "scenarioIds": [
             "SYN-COL-005:rhs_single_eval"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-COL-005-N3",
+          "scenarioIds": [
+            "SYN-COL-005:consecutive_statements",
+            "SYN-COL-005:nested_mixed_source",
+            "SYN-COL-005:long_pattern_and_swap"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-COL-005-N4",
+          "scenarioIds": [
+            "SYN-COL-005:function_parameter_target",
+            "SYN-COL-005:existing_global_target",
+            "SYN-COL-005:async_across_await"
           ],
           "modes": [
             "Interpreter",
@@ -21036,7 +21528,17 @@
           "caseIds": []
         }
       ],
-      "extraScenarios": [],
+      "extraScenarios": [
+        {
+          "id": "SYN-FN-002:returned_closure_chain",
+          "dimension": "returned_closure_chain",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-OP-007-N3"
+          ]
+        }
+      ],
       "cases": [
         {
           "caseId": "SYN-FN-002-D1",
@@ -21112,6 +21614,19 @@
           "scenarioIds": [
             "SYN-FN-002:normal",
             "SYN-FN-002:higher_order_pass_return"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-OP-007-N3",
+          "scenarioIds": [
+            "SYN-FN-002:returned_closure_chain"
           ],
           "modes": [
             "Interpreter",
@@ -21965,8 +22480,31 @@
           ]
         }
       ],
-      "extraScenarios": [],
+      "extraScenarios": [
+        {
+          "id": "SYN-OOP-001:field_collection_initializer",
+          "dimension": "field_collection_initializer",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-COL-001-N6"
+          ]
+        }
+      ],
       "cases": [
+        {
+          "caseId": "SYN-COL-001-N6",
+          "scenarioIds": [
+            "SYN-OOP-001:field_collection_initializer"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
         {
           "caseId": "SYN-OOP-001-E1",
           "scenarioIds": [
@@ -23357,7 +23895,8 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
-            "SYN-PAT-003-N1"
+            "SYN-PAT-003-N1",
+            "SYN-PAT-003-N4"
           ]
         },
         {
@@ -23389,7 +23928,44 @@
           ]
         }
       ],
-      "extraScenarios": [],
+      "extraScenarios": [
+        {
+          "id": "SYN-PAT-003:multi_level_filters",
+          "dimension": "multi_level_filters",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-PAT-003-N4"
+          ]
+        },
+        {
+          "id": "SYN-PAT-003:outer_variable_capture",
+          "dimension": "outer_variable_capture",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-PAT-003-N4"
+          ]
+        },
+        {
+          "id": "SYN-PAT-003:result_as_value",
+          "dimension": "result_as_value",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-PAT-003-N4"
+          ]
+        },
+        {
+          "id": "SYN-PAT-003:string_source",
+          "dimension": "string_source",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-PAT-003-N4"
+          ]
+        }
+      ],
       "cases": [
         {
           "caseId": "SYN-PAT-003-N1",
@@ -23426,6 +24002,23 @@
           "scenarioIds": [
             "SYN-PAT-003:normal",
             "SYN-PAT-003:nested_comprehension"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-PAT-003-N4",
+          "scenarioIds": [
+            "SYN-PAT-003:outer_variable_capture",
+            "SYN-PAT-003:multi_level_filters",
+            "SYN-PAT-003:result_as_value",
+            "SYN-PAT-003:string_source",
+            "SYN-PAT-003:empty_source"
           ],
           "modes": [
             "Interpreter",
@@ -23849,7 +24442,53 @@
           ]
         }
       ],
-      "extraScenarios": [],
+      "extraScenarios": [
+        {
+          "id": "SYN-PAT-006:body_forin_resume",
+          "dimension": "body_forin_resume",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-PAT-006-N6"
+          ]
+        },
+        {
+          "id": "SYN-PAT-006:cleanup_all_exit_paths",
+          "dimension": "cleanup_all_exit_paths",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-PAT-006-N5"
+          ]
+        },
+        {
+          "id": "SYN-PAT-006:cleanup_exception",
+          "dimension": "cleanup_exception",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-PAT-006-N5"
+          ]
+        },
+        {
+          "id": "SYN-PAT-006:nested_reverse_cleanup",
+          "dimension": "nested_reverse_cleanup",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-PAT-006-N5"
+          ]
+        },
+        {
+          "id": "SYN-PAT-006:recreate_after_break",
+          "dimension": "recreate_after_break",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-PAT-006-N6"
+          ]
+        }
+      ],
       "cases": [
         {
           "caseId": "SYN-PAT-006-E1",
@@ -23909,6 +24548,35 @@
           "caseId": "SYN-PAT-006-N4",
           "scenarioIds": [
             "SYN-PAT-006:normal"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-PAT-006-N5",
+          "scenarioIds": [
+            "SYN-PAT-006:cleanup_all_exit_paths",
+            "SYN-PAT-006:nested_reverse_cleanup",
+            "SYN-PAT-006:cleanup_exception"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-PAT-006-N6",
+          "scenarioIds": [
+            "SYN-PAT-006:body_forin_resume",
+            "SYN-PAT-006:recreate_after_break"
           ],
           "modes": [
             "Interpreter",
@@ -24858,7 +25526,26 @@
           ]
         }
       ],
-      "extraScenarios": [],
+      "extraScenarios": [
+        {
+          "id": "SYN-ERR-005:async_generator_declaration_compiles",
+          "dimension": "async_generator_declaration_compiles",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-ERR-005-N11"
+          ]
+        },
+        {
+          "id": "SYN-ERR-005:async_generator_early_exit_cleanup",
+          "dimension": "async_generator_early_exit_cleanup",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-ERR-005-N10"
+          ]
+        }
+      ],
       "cases": [
         {
           "caseId": "SYN-ERR-005-N1",
@@ -24866,6 +25553,32 @@
             "SYN-ERR-005:normal",
             "SYN-ERR-005:await_and_yield_interleaved",
             "SYN-ERR-005:multi_var_and_discard_destructure"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-ERR-005-N10",
+          "scenarioIds": [
+            "SYN-ERR-005:async_generator_early_exit_cleanup"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-ERR-005-N11",
+          "scenarioIds": [
+            "SYN-ERR-005:async_generator_declaration_compiles"
           ],
           "modes": [
             "Interpreter",

@@ -6681,6 +6681,354 @@
         "SYN-FN-001-N1"
       ],
       "reason": "5 个方法逐方法核对；公共可观察预期由 SYN-ERR-004-N3、SYN-ERR-004-N8、SYN-FN-001-N1 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Collections/CollectionMethodsTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Collections/CollectionMethodsTests.cs",
+      "batch": "15-collections",
+      "methods": [
+        "CollectionMethods_ListAdd_AddsElementsToList",
+        "CollectionMethods_ListRemove_RemovesElementsFromList",
+        "CollectionMethods_ListInsert_InsertsElementAtIndex",
+        "CollectionMethods_ListIndexOf_FindsElementIndex",
+        "CollectionMethods_ListSort_SortsListElements",
+        "CollectionMethods_ListReverse_ReversesList",
+        "CollectionMethods_ListClear_ClearsList",
+        "CollectionMethods_DictionaryAdd_AddsKeyValuePair",
+        "CollectionMethods_DictionaryRemove_RemovesKey",
+        "CollectionMethods_DictionaryContainsKey_ChecksKeyExists",
+        "CollectionMethods_DictionaryGetOrElse_GetsValueWithDefault",
+        "CollectionMethods_DictionaryKeys_GetsAllKeys",
+        "CollectionMethods_DictionaryValues_GetsAllValues",
+        "CollectionMethods_ArraySort_SortsArray",
+        "CollectionMethods_ArrayFilter_FiltersArrayElements",
+        "CollectionMethods_ArrayMap_TransformsArrayElements",
+        "CollectionMethods_ArrayReduce_ReducesArrayToSingleValue",
+        "CollectionMethods_TupleJoin_JoinsTupleElements",
+        "CollectionMethods_StringSplit_SplitsStringIntoList",
+        "CollectionMethods_DictionaryForEach_PerformsActionOnEachItem",
+        "CollectionMethods_ListContains_ChecksElementExists",
+        "CollectionMethods_ListFind_FindsFirstMatchingElement",
+        "CollectionMethods_ListAny_ChecksAnyElementSatisfiesCondition",
+        "CollectionMethods_ListAll_ChecksAllElementsSatisfyCondition",
+        "CollectionMethods_ListAggregate_AggregatesListElements",
+        "CollectionMethods_DictionaryUpdate_UpdatesDictionaryValue",
+        "CollectionMethods_DictionaryMerge_MergesTwoDictionaries",
+        "CollectionMethods_ArrayDistinct_RemovesDuplicates",
+        "CollectionMethods_ListSkip_SipsFirstNElements",
+        "CollectionMethods_ListTake_TakesFirstNElements",
+        "CollectionMethods_ListConcat_ConcatenatesLists"
+      ],
+      "coveredBy": [
+        "API-INS-074/075#known-defect",
+        "API-INS-A001-N1",
+        "API-INS-A001B-N1",
+        "API-INS-A002-N1",
+        "API-INS-A004-N1",
+        "API-INS-A005-N1",
+        "API-INS-D001-N1",
+        "API-INS-D003-N1",
+        "API-INS-L001-N1",
+        "API-INS-L003-N1",
+        "API-INS-L005-N1",
+        "API-INS-L006-N1",
+        "API-INS-L007-N1",
+        "API-INS-L009-N1",
+        "API-INS-S001-N1",
+        "API-INS-T001-N1",
+        "SYN-COL-001-N5",
+        "SYN-COL-001-N7"
+      ],
+      "reason": "31 个方法逐方法核对；全部断言与副作用由 API-INS-074/075#known-defect、API-INS-A001-N1、API-INS-A001B-N1、API-INS-A002-N1、API-INS-A004-N1、API-INS-A005-N1、API-INS-D001-N1、API-INS-D003-N1、API-INS-L001-N1、API-INS-L003-N1、API-INS-L005-N1、API-INS-L006-N1、API-INS-L007-N1、API-INS-L009-N1、API-INS-S001-N1、API-INS-T001-N1、SYN-COL-001-N5、SYN-COL-001-N7 承接（探针三模式一致），整文件删除，无需保留片段。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Collections/SyncIteratorTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Collections/SyncIteratorTests.cs",
+      "batch": "15-collections",
+      "methods": [
+        "SyncIterator_ArrayIteration_WorksCorrectly",
+        "SyncIterator_GeneratorIteration_WorksCorrectly",
+        "SyncIterator_EmptyCollectionIteration_WorksCorrectly",
+        "SyncIterator_GeneratorCreation_WorksCorrectly",
+        "SyncIterator_ArrayElementIteration_WorksCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-COL-001-N4",
+        "SYN-CTL-005-N1",
+        "SYN-PAT-006-N1"
+      ],
+      "reason": "5 个方法逐方法核对；全部断言与副作用由 SYN-COL-001-N4、SYN-CTL-005-N1、SYN-PAT-006-N1 承接（探针三模式一致），整文件删除，无需保留片段。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Collections/TupleDestructuringRegressionTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Collections/TupleDestructuringRegressionTests.cs",
+      "batch": "15-collections",
+      "methods": [
+        "TuplePattern_InvalidNestedValueThrowsLanguageError",
+        "TuplePattern_NestedPatternsUnpackMixedSequences",
+        "TuplePattern_UnpacksArrayAndListValues",
+        "ConsecutiveStatements_RecognizeTupleAssignment",
+        "TuplePattern_AssignsValuesAndCanSwapExistingVariables"
+      ],
+      "coveredBy": [
+        "SYN-COL-005-E1",
+        "SYN-COL-005-E2",
+        "SYN-COL-005-E3",
+        "SYN-COL-005-N1",
+        "SYN-COL-005-N2",
+        "SYN-COL-005-N3",
+        "SYN-COL-005-N4"
+      ],
+      "reason": "5 个方法逐方法核对；全部断言与副作用由 SYN-COL-005-E1、SYN-COL-005-E2、SYN-COL-005-E3、SYN-COL-005-N1、SYN-COL-005-N2、SYN-COL-005-N3、SYN-COL-005-N4 承接（探针三模式一致），整文件删除，无需保留片段。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Collections/Advanced/MethodChainingRegressionTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Collections/Advanced/MethodChainingRegressionTests.cs",
+      "batch": "15-collections",
+      "methods": [
+        "CountResult_CanCallToStr",
+        "FindAllResult_CanCallCount",
+        "ChainedReceiver_IsEvaluatedOnlyOnce",
+        "ClassMemberFluentChaining_AndNestedPropertyAccess_WorkInIl",
+        "FunctionReturnValueChaining_AndSingleEvaluation_WorkInIl"
+      ],
+      "coveredBy": [
+        "API-INS-L003-N1",
+        "API-INS-L005-N1",
+        "SYN-OP-007-N3"
+      ],
+      "reason": "5 个方法逐方法核对；全部断言与副作用由 API-INS-L003-N1、API-INS-L005-N1、SYN-OP-007-N3 承接（探针三模式一致），整文件删除，无需保留片段。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Collections/CollectionConcatIlTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Collections/CollectionConcatIlTests.cs",
+      "batch": "15-collections",
+      "methods": [
+        "ArrayPlusArray_ConcatenatesInOrder",
+        "ListPlusList_ConcatenatesInOrder"
+      ],
+      "coveredBy": [
+        "SYN-OP-001-C1"
+      ],
+      "reason": "2 个方法逐方法核对；全部断言与副作用由 SYN-OP-001-C1 承接（探针三模式一致），整文件删除，无需保留片段。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Collections/DictionaryMissingKeyIlTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Collections/DictionaryMissingKeyIlTests.cs",
+      "batch": "15-collections",
+      "methods": [
+        "MissingKey_IndexAccess_ThrowsKeyError",
+        "MissingKey_GetValue_ThrowsKeyError",
+        "GetOrElse_OnMissingKey_StillReturnsDefault"
+      ],
+      "coveredBy": [
+        "API-INS-D001-N1",
+        "API-INS-D003-N1",
+        "API-INS-D004-N1",
+        "SYN-OP-008-E2"
+      ],
+      "reason": "3 个方法逐方法核对；全部断言与副作用由 API-INS-D001-N1、API-INS-D003-N1、API-INS-D004-N1、SYN-OP-008-E2 承接（探针三模式一致），整文件删除，无需保留片段。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Collections/GeneratorDisposalTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Collections/GeneratorDisposalTests.cs",
+      "batch": "15-collections",
+      "methods": [
+        "ForIn_GeneratorCleanup_RunsOnAllExitPaths_AcrossThreeModes",
+        "ForIn_GeneratorBodyForIn_ResumesAcrossYield_AcrossThreeModes",
+        "AsyncForIn_GeneratorCleanup_RunsOnEarlyExit_AcrossThreeModes"
+      ],
+      "coveredBy": [
+        "SYN-ERR-005-N10",
+        "SYN-PAT-006-N1",
+        "SYN-PAT-006-N2",
+        "SYN-PAT-006-N5",
+        "SYN-PAT-006-N6"
+      ],
+      "reason": "3 个方法逐方法核对；全部断言与副作用由 SYN-ERR-005-N10、SYN-PAT-006-N1、SYN-PAT-006-N2、SYN-PAT-006-N5、SYN-PAT-006-N6 承接（探针三模式一致），整文件删除，无需保留片段。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Collections/GeneratorIlUnsupportedTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Collections/GeneratorIlUnsupportedTests.cs",
+      "batch": "15-collections",
+      "methods": [
+        "SyncGenerator_CompilesAndExecutesCorrectly",
+        "AsyncGenerator_StillCompiles"
+      ],
+      "coveredBy": [
+        "SYN-ERR-005-N11",
+        "SYN-PAT-006-N1"
+      ],
+      "reason": "2 个方法逐方法核对；全部断言与副作用由 SYN-ERR-005-N11、SYN-PAT-006-N1 承接（探针三模式一致），整文件删除，无需保留片段。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Collections/SyncIteratorTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Collections/SyncIteratorTests.cs",
+      "batch": "15-collections",
+      "methods": [
+        "SyncIterator_ArrayIteration_WorksCorrectly",
+        "SyncIterator_GeneratorIteration_WorksCorrectly",
+        "SyncIterator_EmptyCollectionIteration_WorksCorrectly",
+        "SyncIterator_GeneratorCreation_WorksCorrectly",
+        "SyncIterator_ArrayElementIteration_WorksCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-CTL-005-N1",
+        "SYN-PAT-006-N1"
+      ],
+      "reason": "5 个方法逐方法核对；全部断言与副作用由 SYN-CTL-005-N1、SYN-PAT-006-N1 承接（探针三模式一致），整文件删除，无需保留片段。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Collections/TupleDestructuringRegressionTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Collections/TupleDestructuringRegressionTests.cs",
+      "batch": "15-collections",
+      "methods": [
+        "TuplePattern_NestedPatternsUnpackMixedSequences",
+        "TuplePattern_UnpacksArrayAndListValues",
+        "TuplePattern_UpdatesExistingVariablesAndAcceptsDynamicValues",
+        "TuplePattern_UpdatesGlobalReadByFunction",
+        "TuplePattern_UpdatesFunctionParametersAndEvaluatesRightSideOnce",
+        "TuplePattern_InAsyncFunction_PreservesValuesAcrossAwait",
+        "TuplePattern_InAsyncFunction_UpdatesParametersAndGlobal",
+        "TuplePattern_InvalidCollectionFailsAtRuntime",
+        "TuplePattern_AssignsAndSwapsValuesIncludingLongTuples",
+        "TuplePattern_TooFewElementsIsRejected"
+      ],
+      "coveredBy": [
+        "SYN-COL-005-E1",
+        "SYN-COL-005-E2",
+        "SYN-COL-005-E3",
+        "SYN-COL-005-N1",
+        "SYN-COL-005-N2",
+        "SYN-COL-005-N3",
+        "SYN-COL-005-N4"
+      ],
+      "reason": "10 个方法逐方法核对；全部断言与副作用由 SYN-COL-005-E1、SYN-COL-005-E2、SYN-COL-005-E3、SYN-COL-005-N1、SYN-COL-005-N2、SYN-COL-005-N3、SYN-COL-005-N4 承接（探针三模式一致），整文件删除，无需保留片段。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Collections/TupleMethodIlTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Collections/TupleMethodIlTests.cs",
+      "batch": "15-collections",
+      "methods": [
+        "TupleMethods_OnValueTupleLiteral_Work"
+      ],
+      "coveredBy": [
+        "API-INS-T001-N1",
+        "API-INS-T002-N1",
+        "API-INS-T015-N1"
+      ],
+      "reason": "1 个方法逐方法核对；全部断言与副作用由 API-INS-T001-N1、API-INS-T002-N1、API-INS-T015-N1 承接（探针三模式一致），整文件删除，无需保留片段。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Collections/WrappedDictionaryToStrIlTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Collections/WrappedDictionaryToStrIlTests.cs",
+      "batch": "15-collections",
+      "methods": [
+        "DictionaryToStr_And_FieldDictionary_ShowEntries"
+      ],
+      "coveredBy": [
+        "API-INS-D001-N1",
+        "SYN-COL-001-D1",
+        "SYN-COL-001-N6"
+      ],
+      "reason": "1 个方法逐方法核对；全部断言与副作用由 API-INS-D001-N1、SYN-COL-001-D1、SYN-COL-001-N6 承接（探针三模式一致），整文件删除，无需保留片段。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/Collections/VMArrayTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/Collections/VMArrayTests.cs",
+      "batch": "15-collections",
+      "methods": [
+        "Array_Creation_ExecutesCorrectly",
+        "Array_Access_ExecutesCorrectly",
+        "Array_Length_ExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "API-INS-A004-N1",
+        "SYN-COL-001-N1",
+        "SYN-COL-001-N2",
+        "SYN-COL-001-N7",
+        "VMNativeSequenceRegressionTests#retained"
+      ],
+      "reason": "3 个方法逐方法核对；全部断言与副作用由 API-INS-A004-N1、SYN-COL-001-N1、SYN-COL-001-N2、SYN-COL-001-N7、VMNativeSequenceRegressionTests#retained 承接（探针三模式一致），整文件删除，无需保留片段。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/Collections/VMCollectionConcatTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/Collections/VMCollectionConcatTests.cs",
+      "batch": "15-collections",
+      "methods": [
+        "ArrayPlusArray_ConcatenatesInOrder",
+        "ListPlusList_ConcatenatesInOrder"
+      ],
+      "coveredBy": [
+        "SYN-OP-001-C1"
+      ],
+      "reason": "2 个方法逐方法核对；全部断言与副作用由 SYN-OP-001-C1 承接（探针三模式一致），整文件删除，无需保留片段。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/Collections/VMCollectionFieldInitializerTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/Collections/VMCollectionFieldInitializerTests.cs",
+      "batch": "15-collections",
+      "methods": [
+        "ListDictionaryAndArrayFieldInitializers_Work"
+      ],
+      "coveredBy": [
+        "API-INS-D001-N1",
+        "SYN-COL-001-D1",
+        "SYN-COL-001-N6"
+      ],
+      "reason": "1 个方法逐方法核对；全部断言与副作用由 API-INS-D001-N1、SYN-COL-001-D1、SYN-COL-001-N6 承接（探针三模式一致），整文件删除，无需保留片段。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/Collections/VMListComprehensionTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/Collections/VMListComprehensionTests.cs",
+      "batch": "15-collections",
+      "methods": [
+        "Comprehension_BasicMapping_ProducesMappedList",
+        "Comprehension_WithCondition_FiltersElements",
+        "Comprehension_NestedLoops_ProducesCartesianProduct",
+        "Comprehension_ConditionOnBothLevels_FiltersBoth",
+        "Comprehension_OverString_ProducesCharList",
+        "Comprehension_EmptySource_ProducesEmptyList",
+        "Comprehension_CanReferenceOuterVariables",
+        "Comprehension_ResultIsUsableAsValue",
+        "Comprehension_MatchesInterpreter"
+      ],
+      "coveredBy": [
+        "SYN-PAT-003-N1",
+        "SYN-PAT-003-N2",
+        "SYN-PAT-003-N4"
+      ],
+      "reason": "9 个方法逐方法核对；全部断言与副作用由 SYN-PAT-003-N1、SYN-PAT-003-N2、SYN-PAT-003-N4 承接（探针三模式一致），整文件删除，无需保留片段。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/Collections/VMListTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/Collections/VMListTests.cs",
+      "batch": "15-collections",
+      "methods": [
+        "List_Creation_ExecutesCorrectly",
+        "List_Add_ExecutesCorrectly",
+        "List_Remove_ExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "API-INS-L001-N1",
+        "SYN-COL-001-N5",
+        "SYN-COL-001-N7"
+      ],
+      "reason": "3 个方法逐方法核对；全部断言与副作用由 API-INS-L001-N1、SYN-COL-001-N5、SYN-COL-001-N7 承接（探针三模式一致），整文件删除，无需保留片段。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/Collections/VMTupleMethodTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/Collections/VMTupleMethodTests.cs",
+      "batch": "15-collections",
+      "methods": [
+        "TupleMethods_OnNestedVmTuple_Work"
+      ],
+      "coveredBy": [
+        "API-INS-T001-N1",
+        "API-INS-T002-N1",
+        "API-INS-T015-N1"
+      ],
+      "reason": "1 个方法逐方法核对；全部断言与副作用由 API-INS-T001-N1、API-INS-T002-N1、API-INS-T015-N1 承接（探针三模式一致），整文件删除，无需保留片段。"
     }
   ]
 }

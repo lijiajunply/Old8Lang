@@ -1176,6 +1176,75 @@ public class OperatorsConformanceTests
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "1,none,0,arg,1,fallback,changed,user!,none\n")
         },
+        new ConformanceCase
+        {
+            CaseId = "SYN-OP-007-N3",
+            FeatureIds = ["SYN-OP-007", "SYN-FN-002"],
+            ScenarioIds = ["SYN-OP-007:chained_receiver_single_eval", "SYN-OP-007:function_return_chaining", "SYN-OP-007:fluent_receiver_and_static_factory", "SYN-OP-007:indexed_member_chaining", "SYN-FN-002:returned_closure_chain"],
+            ScenarioKind = ScenarioKind.SideEffect,
+            SourceCode = """
+                class Factory {
+                    public calls:int <- 0
+                    func get() -> list {
+                        this.calls <- this.calls + 1
+                        return {1, 2, 3, 4}
+                    }
+                }
+                f <- Factory()
+                count <- f.get().FindAll((x:int) -> x % 2 == 0).Count()
+                values <- {1, 2, 3, 4}
+                s1 <- values.FindAll((x:int) -> x % 2 == 0).Count().ToStr()
+                calls <- 0
+                func makeNums() -> list {
+                    calls <- calls + 1
+                    return {1, 2, 3, 4, 5}
+                }
+                r <- makeNums().Map((x:int) -> x * 2).Filter((x:int) -> x > 4).Count().ToStr()
+                PrintLine(count.ToStr() + "," + f.calls.ToStr() + "," + s1 + "," + r + "," + calls.ToStr())
+                class Leaf {
+                    public label:string
+                    func init(l:string) -> void { this.label <- l }
+                    func getLabel() -> string { return this.label }
+                }
+                class Builder {
+                    public total:int <- 0
+                    public calls:int <- 0
+                    func add(n:int) -> Builder {
+                        this.total <- this.total + n
+                        return this
+                    }
+                    func selfCall() -> int {
+                        return this.add(5).add(10).total
+                    }
+                    func makeLeaf() -> Leaf {
+                        this.calls <- this.calls + 1
+                        return Leaf("  hello  ")
+                    }
+                    public static func create() -> Builder {
+                        return Builder()
+                    }
+                }
+                b <- Builder()
+                r1 <- b.add(1).add(2).add(3).total
+                r2 <- b.selfCall()
+                r3 <- b.makeLeaf().getLabel().Trim().ToUpper()
+                r4 <- Builder.create().add(7).add(8).total
+                PrintLine(r1.ToStr() + "," + r2.ToStr() + "," + r3 + "," + b.calls.ToStr() + "," + r4.ToStr())
+                simple <- {1, 2, 3}.Count().ToStr()
+                func makeText() -> string {
+                    return "  abc  "
+                }
+                func makeMap() -> dict {
+                    return {"items": {10, 20, 30}}
+                }
+                func makeAdder(a:int) -> function {
+                    return (b:int) -> (c:int) -> a + b + c
+                }
+                PrintLine(simple + "," + makeText().Trim().ToUpper() + "," + makeMap()["items"].Count().ToStr() + "," + makeMap()["items"][1].ToStr() + "," + makeAdder(10)(20)(30).ToStr())
+
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "2,1,2,3,1\n6,21,HELLO,1,15\n3,ABC,3,20,60\n")
+        },
     ];
 
     public static IEnumerable<object[]> CaseData() => ConformanceHarness.CaseRows(Cases);

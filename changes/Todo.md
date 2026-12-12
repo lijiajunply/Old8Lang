@@ -1325,3 +1325,33 @@ EOF
   - **来源**：批次 14 async 域去重（dossier `unverified`）。
   - **现象**：解释器 TaskAPI 7 个墙钟/调度方法、`AsyncFunction_WithException` 运行时值内部观测、TaskDelay 墙钟与 DelayWithCancellation、IL `AwaitWithTaskWhenAny`、生成器 Prime/Factorial/Caching/External/ComplexDataStructures 代表化、VMAsyncGeneratorDebug 字节码元数据断言，均未做语言级三模式复现。
   - **待办**：需要时补确定性探针再决定是否收敛。
+
+- [ ] **数组+列表混合拼接在 IL 返回垃圾整数**
+  - **来源**：批次 15 集合域去重（集合拼接保留片段）。
+  - **现象**：`Array + List` 在 `-f`/`-vm` 报 `INVALID_OPERATION_ERROR`（消息分别为「加法」「Array 和 List 加法」），`-il` 返回任意 int（探针两次得到 1668504 / -2116422232）。
+  - **待办**：IL 对混合类型加法报错而非返回未定义值，并统一错误消息。
+
+- [ ] **字典/列表相等性三模式不一致**
+  - **来源**：批次 15 集合域去重（DictionaryTests/ListTests 保留）。
+  - **现象**：内容相等的字典/列表在 `-f` 为 true、`-il`/`-vm` 为 false（探针 p19）；`TryGet` 未进入 API 目录。
+  - **待办**：统一集合相等性语义，补 `TryGet` API 条目。
+
+- [ ] **VM 双参数比较器 `SortBy((a,b)->b-a)` 报参数缺失**
+  - **来源**：批次 15 集合域去重（ListTests 保留）。
+  - **现象**：`-f`/`-il` 正常，VM 报 `ARGUMENT_ERROR` 参数 'b' 未提供值（探针 p20）。
+  - **待办**：修复 VM 双参数比较器绑定。
+
+- [ ] **切片赋值/删除与反向切片三模式差异**
+  - **来源**：批次 15 集合域去重（SliceTests 保留）。
+  - **现象**：切片赋值/删除在 `-f` 生效、`-il` 静默无操作、`-vm` 编译失败（不支持的赋值左侧 `SliceExpression`）；`text[14::-1]` 在 `-f` 完整反转、`-il`/`-vm` 为空；元组切片 ToStr 在 `-f`/`-vm` 为 `(…)`、`-il` 为 `[…]`。
+  - **待办**：统一切片写与反向切片支持，统一元组切片格式。
+
+- [ ] **元组索引赋值/比较器排序/相等性与 `-> tuple` 返回差异**
+  - **来源**：批次 15 集合域去重（TupleTests 保留）。
+  - **现象**：元组索引赋值在 `-f` 生效、`-vm` 报 `TYPE_ERROR` 无法对类型 Tuple 执行索引赋值、`-il` 生成无效程序；`Sort(comparator)` 被 VM 忽略；长度相同仅末元素不同的元组相等性仅在 `-il` 为 true；`-> tuple` 返回在 `-il` 报 `TYPE_ERROR` 期望 `ValueTuple\`2`。
+  - **待办**：统一元组可变性、排序比较器、相等性与返回类型校验。
+
+- [ ] **单标识符字典 for-in 的 `pair[1]` 在 IL 越界**
+  - **来源**：批次 15 集合域去重（VMDictionaryTests 保留）。
+  - **现象**：`for pair in dict` 时 `pair[1]` 在 `-f`/`-vm` 得 30，`-il` 报 `INDEX_ERROR` 索引 1 超出范围 `[0, 0]`（探针 p06h）；双标识符与 `pair[0]` 一致。
+  - **待办**：统一单标识符字典迭代的键值对形态。

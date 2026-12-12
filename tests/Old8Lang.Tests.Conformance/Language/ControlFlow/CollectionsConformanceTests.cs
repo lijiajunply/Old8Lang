@@ -734,7 +734,159 @@ public class CollectionsConformanceTests
                 PrintLine(n.ToStr() + "," + m.ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "2,2\n")
-        }
+        },
+
+        new ConformanceCase
+        {
+            CaseId = "SYN-COL-001-N7",
+            FeatureIds = ["SYN-COL-001"],
+            ScenarioIds = ["SYN-COL-001:list_count_property", "SYN-COL-001:array_length_property", "SYN-COL-001:dict_keys_values_property"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                list <- {1, 2, 3}
+                list.Add(4)
+                list.Add(5)
+                PrintLine("afterAdd=" + list.Count.ToStr() + ":" + list.Join(","))
+                removed <- {10, 20, 30, 40}
+                removed.Remove(20)
+                PrintLine("afterRemove=" + removed.Count.ToStr() + ":" + removed.Join(","))
+                arr <- [10, 20, 30, 40, 50]
+                PrintLine("arr=" + arr.Length.ToStr() + ":" + arr[0].ToStr() + "," + arr[2].ToStr() + "," + arr[4].ToStr())
+                data <- {"a": 1, "b": 2, "c": 3}
+                keys <- data.Keys
+                PrintLine("keylen=" + len(keys).ToStr())
+                nums <- {"one": 1, "two": 2, "three": 3}
+                values <- nums.Values
+                sum <- 0
+                for v in values {
+                    sum <- sum + v
+                }
+                PrintLine("valsum=" + sum.ToStr())
+
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "afterAdd=5:1,2,3,4,5\nafterRemove=3:10,30,40\narr=5:10,30,50\nkeylen=3\nvalsum=6\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-COL-005-N3",
+            FeatureIds = ["SYN-COL-005"],
+            ScenarioIds = ["SYN-COL-005:consecutive_statements", "SYN-COL-005:nested_mixed_source", "SYN-COL-005:long_pattern_and_swap"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                (a, b) <- [4, 5, 6];
+                (c, d) <- {7, 8};
+                (a2, (b2, c2)) <- [1, {2, 3}];
+                ((x, y), z) <- ((1, 2), 3);
+                (p, q, r, s, t, u, v, w) <- (1, 2, 3, 4, 5, 6, 7, 8)
+                m <- 1
+                n <- 2
+                (m, n) <- (n, m)
+                PrintLine(a.ToStr() + b.ToStr() + "|" + c.ToStr() + d.ToStr() + "|" + a2.ToStr() + b2.ToStr() + c2.ToStr() + "|" + x.ToStr() + y.ToStr() + z.ToStr() + "|" + w.ToStr() + "|" + m.ToStr() + n.ToStr())
+
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "45|78|123|123|8|21\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-COL-005-N4",
+            FeatureIds = ["SYN-COL-005"],
+            ScenarioIds = ["SYN-COL-005:function_parameter_target", "SYN-COL-005:existing_global_target", "SYN-COL-005:async_across_await"],
+            ScenarioKind = ScenarioKind.SideEffect,
+            SourceCode = """
+                calls <- 0
+                func values() -> object {
+                    calls <- calls + 1
+                    return [9, 8]
+                }
+                func test(a:int, b:int) -> int {
+                    (a, b) <- values()
+                    return a * 10 + b
+                }
+                r1 <- test(1, 2)
+                g <- 0
+                func read() -> int { return g }
+                (g, h) <- [12, 13]
+                r2 <- read()
+                a <- 0
+                b <- 0
+                func makeValues() -> object { return [12, 13] }
+                (a, b) <- makeValues()
+                async func compute() -> int {
+                    (a2, b2) <- [4, 5]
+                    await Task.Delay(10)
+                    return a2 * 10 + b2
+                }
+                r3 <- await compute()
+                globalValue <- 0
+                async func computeGlobal(x:int) -> int {
+                    (x, globalValue) <- (7, 8)
+                    await Task.Delay(10)
+                    return x + globalValue
+                }
+                r4 <- await computeGlobal(1)
+                PrintLine(r1.ToStr() + "," + calls.ToStr() + "," + r2.ToStr() + "," + a.ToStr() + b.ToStr() + "," + r3.ToStr() + "," + r4.ToStr() + "," + globalValue.ToStr())
+
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "98,1,12,1213,45,15,8\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-COL-005-E2",
+            FeatureIds = ["SYN-COL-005"],
+            ScenarioIds = ["SYN-COL-005:arity_mismatch_array"],
+            ScenarioKind = ScenarioKind.Error,
+            SourceCode = """
+                (a, b) <- [1]
+                PrintLine(a.ToStr())
+
+                """,
+            CommonExpectation = ModeExpectation.ExpectError(
+                stage: ExecutionStage.Execute,
+                errorCode: "INVALID_OPERATION_ERROR",
+                messageContains: ["元组解构赋值索引 1 超出范围"])
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-COL-005-E3",
+            FeatureIds = ["SYN-COL-005"],
+            ScenarioIds = ["SYN-COL-005:non_indexable_rhs"],
+            ScenarioKind = ScenarioKind.Error,
+            SourceCode = """
+                (a, (b, c)) <- (1, 2)
+                PrintLine(a.ToStr())
+
+                """,
+            CommonExpectation = ModeExpectation.ExpectError(
+                stage: ExecutionStage.Execute,
+                errorCode: "TYPE_ERROR",
+                messageContains: ["元组解构赋值右侧必须是可索引的集合"])
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-COL-001-N6",
+            FeatureIds = ["SYN-COL-001", "SYN-OOP-001"],
+            ScenarioIds = ["SYN-COL-001:collection_field_initializer", "SYN-OOP-001:field_collection_initializer", "SYN-COL-001:field_collection_mutation"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                class Holder {
+                    public items <- {1, 2, 3}
+                    public lookup <- {"a": 1, "b": 2}
+                    public numbers <- [10, 20]
+                    public func total() -> int {
+                        return this.items.Count() + this.lookup.Count() + this.numbers.Count()
+                    }
+                    public func text() -> string {
+                        return this.lookup.ToStr()
+                    }
+                }
+                h <- Holder()
+                before <- h.total()
+                h.items.Add(4)
+                PrintLine(before.ToStr() + "|" + h.total().ToStr() + "|" + h.text() + "|" + h.items.ToStr() + "|" + h.numbers.ToStr() + "|" + h.lookup["a"].ToStr())
+
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "7|8|{\"a\": 1, \"b\": 2}|[1, 2, 3, 4]|[10, 20]|1\n")
+        },
     ];
 
     public static IEnumerable<object[]> CaseData() => ConformanceHarness.CaseRows(Cases);

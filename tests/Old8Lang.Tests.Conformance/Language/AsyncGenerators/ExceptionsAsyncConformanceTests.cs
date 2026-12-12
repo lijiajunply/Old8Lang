@@ -1694,6 +1694,55 @@ public class ExceptionsAsyncConformanceTests
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "45\n")
         },
+        new ConformanceCase
+        {
+            CaseId = "SYN-ERR-005-N10",
+            FeatureIds = ["SYN-ERR-005"],
+            ScenarioIds = ["SYN-ERR-005:async_generator_early_exit_cleanup"],
+            ScenarioKind = ScenarioKind.SideEffect,
+            SourceCode = """
+                cleanups <- {}
+                async func produce() {
+                    try {
+                        yield 1
+                        yield 2
+                    } finally {
+                        cleanups.Add("c")
+                    }
+                }
+                async func consumeBreak() -> int {
+                    async for v in produce() { break }
+                    return 0
+                }
+                await consumeBreak()
+                n1 <- cleanups.Count()
+                async func consumeFull() -> int {
+                    total <- 0
+                    async for v in produce() { total <- total + v }
+                    return total
+                }
+                t <- await consumeFull()
+                PrintLine(n1.ToStr() + "," + t.ToStr() + "," + cleanups.Count().ToStr())
+
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "1,3,2\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "SYN-ERR-005-N11",
+            FeatureIds = ["SYN-ERR-005"],
+            ScenarioIds = ["SYN-ERR-005:async_generator_declaration_compiles"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                async func agen() -> stream {
+                    yield 1
+                }
+                s <- agen()
+                PrintLine("created")
+
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "created\n")
+        },
     ];
 
     public static IEnumerable<object[]> CaseData() => ConformanceHarness.CaseRows(Cases);

@@ -666,3 +666,27 @@ libpython 并经 `PYTHONNET_PYDLL` 注入。适配只改运行条件与错误呈
 - Backends 2,703 项（2,701 通过 + 2 声明跳过）全绿；11 个片段文件编译与执行通过。
 - 新登记产品差异（`changes/Todo.md`）：await 位于 catch/finally、defer 内 await、`-> stream` 消费、async 块生成器绑定、空字面量按字符串 key 赋值、WhenAny 返回形态、嵌套异步异常文本、多 async 生成器 VM 崩溃、同步生成器管线过滤丢失，以及保留用例中未逐一三模式探针的点。
 - 结论：async 域的公共可观察行为由 Conformance 承接，跨模式差异与缺陷保留在片段并记入 Todo；批次 14 未引入产品代码改动。
+
+## 2026-12-12 批次 15：集合域去重
+
+### 范围与迁移
+
+- 核对 Interpreter/Compiler/VM 三个 Collections 目录 32 个文件 227 个方法：DELETE 9（25 方法）、MIXED 9（67 方法）、RETAIN 14（135 方法）。
+- 12 条用例迁入 Conformance：`SYN-COL-001-N6/N7`（类字段集合初始化、Count/Length/Keys/Values）、`SYN-COL-005-N3/N4/E2/E3`（连续/嵌套/长模式、参数/全局/async 解构、两个错误变体）、`SYN-OP-007-N3`（链式调用单次求值/函数返回链/流式/索引成员/闭包链）、`SYN-PAT-003-N4`（推导式外部变量与中段过滤，原 `N3` 改号）、`SYN-PAT-006-N5/N6`（生成器清理矩阵与恢复，原 `N3/N4` 改号）、`SYN-ERR-005-N10/N11`（异步生成器 finally 清理、创建输出，原 `N4/N5` 改号）。
+- 5 条用例的原 ID 已被批次 14/既有用例占用且内容不同，本批改号插入；9 个 MIXED 文件的方法全部由用例承接，无保留片段。
+- 删除 18 个旧文件共 92 个方法；`dedup-map.json` 登记 18 条（batch `15-collections`），累计 273 文件、3,294 方法。
+
+### 双跑与对账
+
+- 删除前 TRX（沿用批次 14 删除后基线 `/tmp/batch14-post`）：2,703 行。
+- 删除后 TRX（`/tmp/batch15-post`）：2,600 行（2,598 通过 + 2 跳过）。
+- 多重集对账：移除 103 行 / 92 个不同方法（Theory 变体计入行数），与 18 条 dedup 登记一一对应；新增 0，无意外丢失。
+- 迁移审计 `audit_migration.py`：退出码 0、`ok:true`（742 条、identical 353、changed 116、missing 空）。
+- 布局检查 `check_layout.py` 通过；场景目录已刷新：可执行用例 597、额外场景 217、未覆盖 0、映射率 0.868。
+
+### 批次后验收（本机）
+
+- 全量 Conformance 981/981（新增 12 条用例及其三模式变体全部通过；库存测试刷新后通过）。
+- Backends 2,600 项（2,598 通过 + 2 声明跳过）全绿。
+- 新登记产品差异（`changes/Todo.md`）：混合数组+列表拼接 IL 返回垃圾整数、字典/列表相等性不一致、VM 双参数 `SortBy` 报参数缺失、切片写/反向切片/元组切片格式差异、元组索引赋值/比较器排序/相等性/`-> tuple` 返回差异、单标识符字典 for-in `pair[1]` IL 越界。
+- 结论：集合域的公共可观察行为由 Conformance 承接，模式差异保留在既有测试文件并记入 Todo；批次 15 未引入产品代码改动。
