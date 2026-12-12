@@ -294,4 +294,42 @@ public class TemplateEngineTests
         Assert.DoesNotContain("{#", result); // Comments should be removed
         Assert.DoesNotContain("#}", result); // Comments should be removed
     }
+
+    [Fact]
+    public void RenderHtml_WithLanguageShapedDictionary_NormalizesKeysAndNestedValues()
+    {
+        // Arrange：模拟语言字典（Dictionary<object, object> + 嵌套字典与列表）
+        var variables = new Dictionary<object, object>
+        {
+            ["title"] = "Old8",
+            ["user"] = new Dictionary<object, object> { ["name"] = "Ann" },
+            ["items"] = new List<object?>
+            {
+                new Dictionary<object, object> { ["name"] = "a" },
+                new Dictionary<object, object> { ["name"] = "b" }
+            }
+        };
+
+        // Act & Assert
+        Assert.Equal("<h1>Old8</h1>", TemplateEngine.RenderHtml("<h1>{{title}}</h1>", variables));
+        Assert.Equal("<p>Ann</p>", TemplateEngine.RenderHtml("<p>{{user.name}}</p>", variables));
+        Assert.Equal("<i>a</i><i>b</i>",
+            TemplateEngine.RenderHtml("{% for item in items %}<i>{{item.name}}</i>{% endfor %}", variables));
+        Assert.Equal("n=7", TemplateEngine.RenderConfig("n={{n}}", new Dictionary<object, object> { ["n"] = 7 }));
+    }
+
+    [Fact]
+    public void RenderHtml_WithEmptyOrOmittedVariables_KeepsTemplate()
+    {
+        Assert.Equal("xy", TemplateEngine.RenderHtml("x{{name}}y", new Dictionary<object, object>()));
+        Assert.Equal("xy", TemplateEngine.RenderHtml("x{{name}}y", new Dictionary<string, object>()));
+        Assert.Equal("xy", TemplateEngine.RenderHtml("x{{name}}y"));
+    }
+
+    [Fact]
+    public void RenderHtml_WithNonDictionaryVariables_ThrowsArgumentException()
+    {
+        Assert.Throws<ArgumentException>(() => TemplateEngine.RenderHtml("x", new List<object?> { 1 }));
+        Assert.Throws<ArgumentException>(() => TemplateEngine.RenderConfig("x", "not-a-dictionary"));
+    }
 }

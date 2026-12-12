@@ -297,26 +297,26 @@ public class TemplateEngine
     /// <summary>
     /// 渲染HTML模板的便捷方法
     /// <param name="template">HTML模板</param>
-    /// <param name="variables">变量字典</param>
+    /// <param name="variables">变量字典（语言字典或 <c>Dictionary&lt;string, object&gt;</c>）</param>
     /// <returns>渲染后的HTML</returns>
     /// </summary>
-    public static string RenderHtml(string template, Dictionary<string, object>? variables = null)
+    public static string RenderHtml(string template, object? variables = null)
     {
         var engine = new TemplateEngine();
         engine.LoadTemplate(template);
-        return engine.Render(variables);
+        return engine.Render(HostCollectionConverter.ToTemplateVariables(variables, nameof(variables)));
     }
 
     /// <summary>
     /// 渲染配置文件模板的便捷方法
     /// <param name="template">配置模板</param>
-    /// <param name="variables">变量字典</param>
+    /// <param name="variables">变量字典（语言字典或 <c>Dictionary&lt;string, object&gt;</c>）</param>
     /// <returns>渲染后的配置</returns>
     /// </summary>
-    public static string RenderConfig(string template, Dictionary<string, object>? variables = null)
+    public static string RenderConfig(string template, object? variables = null)
     {
         var engine = new TemplateEngine();
         engine.LoadTemplate(template);
-        return engine.Render(variables);
+        return engine.Render(HostCollectionConverter.ToTemplateVariables(variables, nameof(variables)));
     }
 }

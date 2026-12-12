@@ -112,21 +112,18 @@ public static class Csv
     }
 
     /// <summary>
-    /// 将二维字符串数组写入CSV文件
+    /// 将二维数据写入CSV文件
     /// </summary>
     /// <param name="filePath">CSV文件路径</param>
-    /// <param name="data">二维字符串数组</param>
+    /// <param name="data">二维数据（语言二维列表或 <c>string[][]</c>），单元格按标量显示形式写入</param>
     /// <param name="headers">表头数组，可选</param>
     /// <param name="delimiter">分隔符，默认为逗号</param>
     /// <param name="quoteChar">引号字符，默认为双引号</param>
     /// <param name="encoding">文件编码，默认为UTF-8</param>
-    public static void WriteCsv(string filePath, string[][] data, string[]? headers = null, char delimiter = ',',
+    public static void WriteCsv(string filePath, object data, string[]? headers = null, char delimiter = ',',
         char quoteChar = '"', Encoding? encoding = null)
     {
-        if (data == null)
-        {
-            throw new ArgumentNullException(nameof(data), "数据不能为空");
-        }
+        var rows = HostCollectionConverter.ToStringRows(data, nameof(data));
 
         try
         {
@@ -139,7 +136,7 @@ public static class Csv
             }
 
             // 写入数据行
-            foreach (var row in data)
+            foreach (var row in rows)
             {
                 writer.WriteLine(FormatCsvLine(row, delimiter, quoteChar));
             }
@@ -154,21 +151,18 @@ public static class Csv
     /// 将字典列表写入CSV文件
     /// </summary>
     /// <param name="filePath">CSV文件路径</param>
-    /// <param name="data">字典列表</param>
+    /// <param name="data">字典列表（语言字典列表或 <c>List&lt;Dictionary&lt;string, string&gt;&gt;</c>）</param>
     /// <param name="delimiter">分隔符，默认为逗号</param>
     /// <param name="quoteChar">引号字符，默认为双引号</param>
     /// <param name="encoding">文件编码，默认为UTF-8</param>
-    public static void WriteCsvFromDictionary(string filePath, List<Dictionary<string, string>> data,
+    public static void WriteCsvFromDictionary(string filePath, object data,
         char delimiter = ',', char quoteChar = '"', Encoding? encoding = null)
     {
-        if (data == null)
-        {
-            throw new ArgumentNullException(nameof(data), "数据不能为空");
-        }
+        var rows = HostCollectionConverter.ToStringKeyedRows(data, nameof(data));
 
         try
         {
-            if (data.Count == 0)
+            if (rows.Count == 0)
             {
                 File.WriteAllText(filePath, string.Empty, encoding ?? Encoding.UTF8);
                 return;
@@ -176,7 +170,7 @@ public static class Csv
 
             // 获取所有唯一的表头
             var headers = new HashSet<string>();
-            foreach (var row in data)
+            foreach (var row in rows)
             {
                 foreach (var key in row.Keys)
                 {
@@ -189,7 +183,7 @@ public static class Csv
             using var writer = new StreamWriter(filePath, false, encoding ?? Encoding.UTF8);
             writer.WriteLine(FormatCsvLine(headerArray, delimiter, quoteChar));
 
-            foreach (var row in data)
+            foreach (var row in rows)
             {
                 var values = new string[headerArray.Length];
                 for (int i = 0; i < headerArray.Length; i++)
