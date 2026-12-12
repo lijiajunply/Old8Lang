@@ -5215,6 +5215,548 @@
       "methods": [],
       "coveredBy": [],
       "reason": "死辅助文件：无测试方法，仅为模块导入测试提供临时文件/基类支撑；随重复用例清理整体删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Classes/ClassDeclarationTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Classes/ClassDeclarationTests.cs",
+      "batch": "12-classes",
+      "methods": [
+        "ClassDeclaration_SimpleClass_DeclaresCorrectly",
+        "ClassDeclaration_WithAccessModifiers_HandlesCorrectly",
+        "ClassDeclaration_WithConstructor_InitializesCorrectly",
+        "ClassDeclaration_MultipleInstances_IndependentState",
+        "ClassDeclaration_WithMethods_CallsCorrectly",
+        "ClassDeclaration_WithProperties_AccessCorrectly",
+        "ClassDeclaration_StaticMembers_SharedAcrossInstances",
+        "ClassDeclaration_ThisReference_AccessesCurrentInstance",
+        "ClassDeclaration_EmptyClass_HandlesCorrectly",
+        "ClassDeclaration_WithFieldInitialization_SetsDefaults",
+        "ClassDeclaration_WithComplexMethods_HandlesCorrectly",
+        "ClassDeclaration_WithMethodChaining_WorksCorrectly",
+        "ClassDeclaration_WithOverloadedMethods_SelectsCorrectly",
+        "ClassDeclaration_WithNestedClasses_HandlesCorrectly",
+        "ClassDeclaration_WithUnicodeClassName_HandlesCorrectly",
+        "ClassDeclaration_WithMethodParameters_HandlesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-OOP-001-N1",
+        "SYN-OOP-001-N2",
+        "SYN-OOP-001-N8",
+        "SYN-OOP-001-N11",
+        "tests/Old8Lang.Tests.Backends/Interpreter/Classes/ClassDeclarationRetainedTests.cs"
+      ],
+      "reason": "16 个方法逐方法核对；公共可观察预期由 SYN-OOP-001-N1、SYN-OOP-001-N2、SYN-OOP-001-N8、SYN-OOP-001-N11 承接；保留片段 ClassDeclarationRetainedTests.cs。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Classes/ClassInstantiationTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Classes/ClassInstantiationTests.cs",
+      "batch": "12-classes",
+      "methods": [
+        "ClassInstantiation_DefaultConstructor_CreatesInstanceWithDefaults",
+        "ClassInstantiation_ParameterizedConstructor_CreatesInstanceWithParameters",
+        "ClassInstantiation_MultipleInstances_CreatesMultipleIndependentInstances",
+        "ClassInstantiation_NestedObjects_CreatesNestedObjectInstances",
+        "ClassInstantiation_ArrayOfObjects_CreatesArrayOfInstances",
+        "ClassInstantiation_DefaultParameters_UsesDefaultParameters",
+        "ClassInstantiation_MixedTypeParameters_HandlesVariousParameterTypes",
+        "ClassInstantiation_WithMethodCalls_CallsMethodsDuringInitialization",
+        "ClassInstantiation_ComplexObject_Graph_HandlesComplexObjectGraphs",
+        "ClassInstantiation_WithValidation_ValidatesParameters",
+        "ClassInstantiation_FactoryPattern_CreatesObjectsViaFactory",
+        "ClassInstantiation_NullInstances_HandlesNullObjectReferences",
+        "ClassInstantiation_SelfReference_HandlesSelfReferences",
+        "ClassInstantiation_ObjectCloning_ClonesObjectsCorrectly",
+        "ClassInstantiation_PolymorphicInstances_HandlesPolymorphicCreation"
+      ],
+      "coveredBy": [
+        "SYN-OOP-001-N1",
+        "SYN-OOP-001-N9",
+        "SYN-OOP-001-N10",
+        "SYN-OOP-001-N7",
+        "SYN-OOP-002-N1",
+        "tests/Old8Lang.Tests.Backends/Interpreter/Classes/ClassInstantiationRetainedTests.cs"
+      ],
+      "reason": "15 个方法逐方法核对；公共可观察预期由 SYN-OOP-001-N1、SYN-OOP-001-N9、SYN-OOP-001-N10、SYN-OOP-001-N7、SYN-OOP-002-N1 承接；保留片段 ClassInstantiationRetainedTests.cs。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Classes/ConstructorTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Classes/ConstructorTests.cs",
+      "batch": "12-classes",
+      "methods": [
+        "Constructor_DefaultConstructor_CreatesInstanceCorrectly",
+        "Constructor_ParameterizedConstructor_InitializesCorrectly",
+        "Constructor_WithDefaultValues_InitializesCorrectly",
+        "Constructor_MultipleConstructors_UsesCorrectOne",
+        "Constructor_WithComplexInitialization_CreatesCorrectObject",
+        "Constructor_WithNestedObjects_InitializesCorrectly",
+        "Constructor_NestedConstruction_DoesNotOverwriteThis",
+        "Constructor_WithMethodCall_CallsMethodDuringInitialization",
+        "Constructor_WithArrayParameter_InitializesArrayCorrectly",
+        "Constructor_WithOptionalParameters_HandlesMissingArguments",
+        "Constructor_ChainingInitialization_CallsOtherConstructor",
+        "Constructor_WithStaticFields_UsesClassWideState",
+        "Constructor_WithExpressionParameters_EvaluatesExpressions",
+        "Constructor_WithPropertyInitialization_UsesComplexLogic",
+        "Constructor_WithLambdaInitialization_SetsFunctionProperties",
+        "Constructor_WithConditionalLogic_SelectsInitializationPath"
+      ],
+      "coveredBy": [
+        "SYN-OOP-001-N1",
+        "SYN-OOP-001-N10",
+        "SYN-OOP-001-N7",
+        "SYN-OOP-002-N1",
+        "tests/Old8Lang.Tests.Backends/Interpreter/Classes/ConstructorRetainedTests.cs"
+      ],
+      "reason": "16 个方法逐方法核对；公共可观察预期由 SYN-OOP-001-N1、SYN-OOP-001-N10、SYN-OOP-001-N7、SYN-OOP-002-N1 承接；保留片段 ConstructorRetainedTests.cs。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Classes/GenericClassTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Classes/GenericClassTests.cs",
+      "batch": "12-classes",
+      "methods": [
+        "GenericClass_WhereConstraint_ExecutesCorrectly",
+        "GenericClass_SingleTypeParameter_CreatesInstanceCorrectly",
+        "GenericClass_MultipleTypeParameters_HandlesCorrectly",
+        "GenericClass_DifferentInstances_MaintainSeparateTypes",
+        "GenericClass_WithPrimitiveTypes_AllTypesWork",
+        "GenericClass_MethodReturnsTypeParameter_ReturnsCorrectType",
+        "GenericClass_MultipleMethodsWithTypeParameter_AllWorkCorrectly",
+        "GenericClass_WithConstructorParameters_InitializesCorrectly",
+        "GenericClass_ThreeTypeParameters_HandlesCorrectly",
+        "GenericClass_InterfaceConstraint_InfersTypeArgumentFromConstructor",
+        "GenericClass_NullableTypeParameter_AcceptsValueAndNull",
+        "GenericClass_ExplicitTypeArgument_ValidatesInterfaceConstraint"
+      ],
+      "coveredBy": [
+        "SYN-OOP-005-N1",
+        "SYN-OOP-005-N2",
+        "SYN-OOP-005-N8",
+        "SYN-OOP-005-N9",
+        "tests/Old8Lang.Tests.Backends/Interpreter/Classes/GenericClassRetainedTests.cs"
+      ],
+      "reason": "12 个方法逐方法核对；公共可观察预期由 SYN-OOP-005-N1、SYN-OOP-005-N2、SYN-OOP-005-N8、SYN-OOP-005-N9 承接；保留片段 GenericClassRetainedTests.cs。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Classes/GenericConstraintExtensionInterpreterTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Classes/GenericConstraintExtensionInterpreterTests.cs",
+      "batch": "12-classes",
+      "methods": [
+        "NewConstraint_FunctionWithNewConstraint_ParsesCorrectly",
+        "NewConstraint_ClassWithNewConstraint_ParsesCorrectly",
+        "NewConstraint_WhereClauseWithNew_ParsesCorrectly",
+        "ClassConstraint_FunctionWithClassConstraint_ParsesCorrectly",
+        "ClassConstraint_ClassWithClassConstraint_ParsesCorrectly",
+        "ClassConstraint_WhereClauseWithClass_ParsesCorrectly",
+        "StructConstraint_FunctionWithStructConstraint_ParsesCorrectly",
+        "StructConstraint_ClassWithStructConstraint_ParsesCorrectly",
+        "StructConstraint_WhereClauseWithStruct_ParsesCorrectly",
+        "MultipleConstraints_ClassAndNew_ParsesCorrectly",
+        "MultipleConstraints_WithTypeName_ParsesCorrectly",
+        "MultipleConstraints_WhereClauseMultiple_ParsesCorrectly",
+        "TypeParameterConstraint_WhereClause_ParsesCorrectly",
+        "ComplexScenario_GenericClassWithMultipleConstraints_WorksCorrectly",
+        "ComplexScenario_NestedGenericWithConstraints_WorksCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-FN-005-N10",
+        "SYN-OOP-005-N8"
+      ],
+      "reason": "15 个方法逐方法核对；公共可观察预期由 SYN-FN-005-N10、SYN-OOP-005-N8 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Classes/InheritanceTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Classes/InheritanceTests.cs",
+      "batch": "12-classes",
+      "methods": [
+        "ClassInheritance_BasicInheritance_InheritsMethods",
+        "ClassInheritance_MultipleInheritanceLevels_AccessesAncestorMethods",
+        "ClassInheritance_Polymorphism_CallsCorrectMethods",
+        "InterfaceDeclaration_BasicInterface_ImplementsCorrectly",
+        "ClassInheritance_WithInterface_CombinesFeatures",
+        "ClassInheritance_AbstractMethods_ImplementationRequired",
+        "ClassInheritance_MethodOverriding_CallsChildMethod",
+        "ClassInheritance_BaseClassConstructor_CalledCorrectly",
+        "ClassInheritance_ProtectedMembers_AccessibleInChildClass",
+        "ClassInheritance_InterfaceInheritance_CombinesInterfaces"
+      ],
+      "coveredBy": [
+        "SYN-OOP-002-N1",
+        "SYN-OOP-002-N2",
+        "SYN-OOP-002-N3",
+        "tests/Old8Lang.Tests.Backends/Interpreter/Classes/InheritanceRetainedTests.cs"
+      ],
+      "reason": "10 个方法逐方法核对；公共可观察预期由 SYN-OOP-002-N1、SYN-OOP-002-N2、SYN-OOP-002-N3 承接；保留片段 InheritanceRetainedTests.cs。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Classes/InterfaceTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Classes/InterfaceTests.cs",
+      "batch": "12-classes",
+      "methods": [
+        "Interface_SimpleInterface_DeclaresCorrectly",
+        "_Interface_MultipleInterfaces_ImplementsMultipleInterfaces",
+        "Interface_Inheritance_ExtendsOtherInterfaces",
+        "Interface_DefaultMethods_ImplementsDefaultBehavior",
+        "Interface_Polymorphism_UseInterfaceAsType",
+        "Interface_WithProperties_DefinesPropertyContracts",
+        "Interface_WithGenericParameters_GenericInterface",
+        "Interface_AbstractInterface_ForcesImplementation",
+        "Interface_Composition_CombinesMultipleBehaviors",
+        "Interface_RuntimeTypeChecking_ChecksInterfaceImplementation",
+        "Interface_Casting_SafeCastingToInterface",
+        "Interface_Callback_PassesInterfaceAsParameter",
+        "Interface_StaticMembers_StaticInterfaceMembers"
+      ],
+      "coveredBy": [
+        "SYN-OOP-003-N1",
+        "SYN-OOP-003-N2",
+        "SYN-OOP-003-N3",
+        "tests/Old8Lang.Tests.Backends/Interpreter/Classes/InterfaceRetainedTests.cs"
+      ],
+      "reason": "13 个方法逐方法核对；公共可观察预期由 SYN-OOP-003-N1、SYN-OOP-003-N2、SYN-OOP-003-N3 承接；保留片段 InterfaceRetainedTests.cs。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Classes/MemberAccessTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Classes/MemberAccessTests.cs",
+      "batch": "12-classes",
+      "methods": [
+        "MemberAccess_PublicField_ReadsValueCorrectly",
+        "MemberAccess_PublicField_WritesValueCorrectly",
+        "MemberAccess_PublicMethod_CallsMethodCorrectly",
+        "MemberAccess_ChainedAccess_AccessesNestedMembers",
+        "MemberAccess_WithParameters_PassesArgumentsCorrectly",
+        "MemberAccess_StaticMember_AccessesClassLevelMember",
+        "MemberAccess_WithArrayMembers_AccessesArrayElements",
+        "MemberAccess_PropertyAccess_ModifiesAndReadsProperties",
+        "MemberAccess_WithComplexTypes_HandlesObjectsAsMembers",
+        "MemberAccess_MethodChaining_CallsMultipleMethods",
+        "MemberAccess_WithConditionals_SelectsBasedOnMemberValues",
+        "MemberAccess_WithCollections_AccessesCollectionMembers",
+        "MemberAccess_WithInheritance_AccessesInheritedMembers",
+        "MemberAccess_WithErrorHandling_HandlesInvalidAccess",
+        "MemberAccess_WithDynamicProperties_HandlesRuntimePropertyAccess"
+      ],
+      "coveredBy": [
+        "SYN-OOP-001-N1",
+        "SYN-OOP-001-N2",
+        "SYN-OOP-001-N9",
+        "SYN-OOP-001-N11",
+        "tests/Old8Lang.Tests.Backends/Interpreter/Classes/MemberAccessRetainedTests.cs"
+      ],
+      "reason": "15 个方法逐方法核对；公共可观察预期由 SYN-OOP-001-N1、SYN-OOP-001-N2、SYN-OOP-001-N9、SYN-OOP-001-N11 承接；保留片段 MemberAccessRetainedTests.cs。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Interpreter/Classes/MixinTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Interpreter/Classes/MixinTests.cs",
+      "batch": "12-classes",
+      "methods": [
+        "Mixin_BasicMixin_MixesMultipleBehaviors",
+        "Mixin_ConflictResolution_HandlesMethodConflicts",
+        "Mixin_MethodOverriding_OverridesMixinMethods",
+        "Mixin_ConstructorChain_CallsMixinConstructors",
+        "Mixin_Polymorphism_MixinsWithInheritance",
+        "Mixin_AbstractMixin_AbstractMixinMethods",
+        "Mixin_MultipleInheritanceLevels_NestedMixinInheritance",
+        "Mixin_RuntimeMixing_DynamicMixinApplication",
+        "Mixin_PropertyAccess_AccessMixinProperties",
+        "Mixin_MethodResolutionOrder_ResolvesCorrectMethod",
+        "Mixin_StaticMembers_StaticMixinMembers"
+      ],
+      "coveredBy": [
+        "SYN-OOP-004-N1",
+        "SYN-OOP-004-N2",
+        "SYN-OOP-004-N3",
+        "tests/Old8Lang.Tests.Backends/Interpreter/Classes/MixinRetainedTests.cs"
+      ],
+      "reason": "11 个方法逐方法核对；公共可观察预期由 SYN-OOP-004-N1、SYN-OOP-004-N2、SYN-OOP-004-N3 承接；保留片段 MixinRetainedTests.cs。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Classes/ClassDeclarationTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Classes/ClassDeclarationTests.cs",
+      "batch": "12-classes",
+      "methods": [
+        "Class_BasicDeclaration_CompilesAndExecutes",
+        "Class_WithMethods_CompilesAndExecutes",
+        "Class_WithPrivateMembers_CompilesAndExecutes",
+        "Class_MethodCanReadBareField_CompilesAndExecutes",
+        "Class_StaticMembers_CompilesAndExecutes"
+      ],
+      "coveredBy": [
+        "SYN-OOP-001-N1",
+        "SYN-OOP-001-N8"
+      ],
+      "reason": "5 个方法逐方法核对；公共可观察预期由 SYN-OOP-001-N1、SYN-OOP-001-N8 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Classes/ClassInstantiationTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Classes/ClassInstantiationTests.cs",
+      "batch": "12-classes",
+      "methods": [
+        "MethodParameter_ShadowsFieldForReadsAndAssignments",
+        "InstanceMethod_ReadsFieldFromCorrectReceiver",
+        "InstanceMethod_BoxesValueForObjectReturn",
+        "BasicClassInstantiation_CompilesAndExecutesCorrectly",
+        "ClassWithDefaultConstructor_CompilesAndExecutesCorrectly",
+        "MultipleInstances_CompilesAndExecutesCorrectly",
+        "ClassWithMethods_CompilesAndExecutesCorrectly",
+        "ClassWithPublicPrivateFields_CompilesAndExecutesCorrectly",
+        "ClassWithStaticFields_CompilesAndExecutesCorrectly",
+        "NestedClassInstantiation_CompilesAndExecutesCorrectly",
+        "ClassWithComplexTypes_CompilesAndExecutesCorrectly",
+        "ClassInstanceInArray_CompilesAndExecutesCorrectly",
+        "ClassInstanceInDictionary_CompilesAndExecutesCorrectly",
+        "ClassWithMethodOverloading_CompilesAndExecutesCorrectly",
+        "ClassMethod_NumberSqrt_CompilesAndExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-OOP-001-N1",
+        "SYN-OOP-001-N9",
+        "SYN-OOP-001-N10",
+        "SYN-OOP-001-N7",
+        "tests/Old8Lang.Tests.Backends/Compiler/Classes/ClassInstantiationRetainedTests.cs"
+      ],
+      "reason": "15 个方法逐方法核对；公共可观察预期由 SYN-OOP-001-N1、SYN-OOP-001-N9、SYN-OOP-001-N10、SYN-OOP-001-N7 承接；保留片段 ClassInstantiationRetainedTests.cs。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Classes/ConstructorTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Classes/ConstructorTests.cs",
+      "batch": "12-classes",
+      "methods": [
+        "BasicConstructor_CompilesAndExecutesCorrectly",
+        "DefaultConstructor_CompilesAndExecutesCorrectly",
+        "ConstructorWithDefaultParameters_CompilesAndExecutesCorrectly",
+        "ConstructorWithValidation_CompilesAndExecutesCorrectly",
+        "ConstructorWithComplexLogic_CompilesAndExecutesCorrectly",
+        "ConstructorWithDependencyInjection_CompilesAndExecutesCorrectly",
+        "ConstructorWithStaticInitialization_CompilesAndExecutesCorrectly",
+        "ConstructorChaining_CompilesAndExecutesCorrectly",
+        "ConstructorWithOptionalParameters_CompilesAndExecutesCorrectly",
+        "ConstructorWithResourceManagement_CompilesAndExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-OOP-001-N1",
+        "SYN-OOP-001-N10",
+        "SYN-OOP-001-N7",
+        "SYN-OOP-002-N1",
+        "SYN-OOP-003-N3",
+        "tests/Old8Lang.Tests.Backends/Compiler/Classes/ConstructorRetainedTests.cs"
+      ],
+      "reason": "10 个方法逐方法核对；公共可观察预期由 SYN-OOP-001-N1、SYN-OOP-001-N10、SYN-OOP-001-N7、SYN-OOP-002-N1、SYN-OOP-003-N3 承接；保留片段 ConstructorRetainedTests.cs。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Classes/GenericClassTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Classes/GenericClassTests.cs",
+      "batch": "12-classes",
+      "methods": [
+        "GenericClass_SelfSpecializationReturnsIndependentInstance",
+        "BasicGenericClass_CompilesAndExecutesCorrectly",
+        "GenericClassWithMultipleTypeParameters_CompilesAndExecutesCorrectly",
+        "GenericClassWithConstraints_CompilesAndExecutesCorrectly",
+        "GenericClassWithCollections_CompilesAndExecutesCorrectly",
+        "GenericClassInheritance_CompilesAndExecutesCorrectly",
+        "GenericClassWithStaticMembers_CompilesAndExecutesCorrectly",
+        "GenericClassWithMethods_CompilesAndExecutesCorrectly",
+        "GenericClassWithNestedGenerics_CompilesAndExecutesCorrectly",
+        "GenericClassWithDefaultValues_CompilesAndExecutesCorrectly",
+        "GenericClassWithComparisons_CompilesAndExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-OOP-005-N1",
+        "SYN-OOP-005-N2",
+        "SYN-OOP-005-N8",
+        "SYN-OOP-005-N9",
+        "tests/Old8Lang.Tests.Backends/Compiler/Classes/GenericClassRetainedTests.cs"
+      ],
+      "reason": "11 个方法逐方法核对；公共可观察预期由 SYN-OOP-005-N1、SYN-OOP-005-N2、SYN-OOP-005-N8、SYN-OOP-005-N9 承接；保留片段 GenericClassRetainedTests.cs。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Classes/GenericConstraintExtensionCompilerTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Classes/GenericConstraintExtensionCompilerTests.cs",
+      "batch": "12-classes",
+      "methods": [
+        "NewConstraint_FunctionWithNewConstraint_CompilesAndExecutesCorrectly",
+        "NewConstraint_ClassWithNewConstraint_CompilesAndExecutesCorrectly",
+        "NewConstraint_WhereClauseWithNew_CompilesAndExecutesCorrectly",
+        "ClassConstraint_FunctionWithClassConstraint_CompilesAndExecutesCorrectly",
+        "ClassConstraint_ClassWithClassConstraint_CompilesAndExecutesCorrectly",
+        "ClassConstraint_WhereClauseWithClass_CompilesAndExecutesCorrectly",
+        "StructConstraint_FunctionWithStructConstraint_CompilesAndExecutesCorrectly",
+        "StructConstraint_ClassWithStructConstraint_CompilesAndExecutesCorrectly",
+        "StructConstraint_WhereClauseWithStruct_CompilesAndExecutesCorrectly",
+        "MultipleConstraints_ClassAndNew_CompilesAndExecutesCorrectly",
+        "MultipleConstraints_WithTypeName_CompilesAndExecutesCorrectly",
+        "MultipleConstraints_WhereClauseMultiple_CompilesAndExecutesCorrectly",
+        "ComplexScenario_GenericClassWithMultipleConstraints_CompilesAndExecutesCorrectly",
+        "ComplexScenario_NestedGenericWithConstraints_CompilesAndExecutesCorrectly",
+        "ComplexScenario_GenericFunctionWithMultipleTypeParams_CompilesAndExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-FN-005-N10",
+        "SYN-OOP-005-N8"
+      ],
+      "reason": "15 个方法逐方法核对；公共可观察预期由 SYN-FN-005-N10、SYN-OOP-005-N8 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Classes/GenericConstraintExtensionInterpreterTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Classes/GenericConstraintExtensionInterpreterTests.cs",
+      "batch": "12-classes",
+      "methods": [
+        "NewConstraint_FunctionWithNewConstraint_ParsesCorrectly",
+        "NewConstraint_ClassWithNewConstraint_ParsesCorrectly",
+        "NewConstraint_WhereClauseWithNew_ParsesCorrectly",
+        "ClassConstraint_FunctionWithClassConstraint_ParsesCorrectly",
+        "ClassConstraint_ClassWithClassConstraint_ParsesCorrectly",
+        "ClassConstraint_WhereClauseWithClass_ParsesCorrectly",
+        "StructConstraint_FunctionWithStructConstraint_ParsesCorrectly",
+        "StructConstraint_ClassWithStructConstraint_ParsesCorrectly",
+        "StructConstraint_WhereClauseWithStruct_ParsesCorrectly",
+        "MultipleConstraints_ClassAndNew_ParsesCorrectly",
+        "MultipleConstraints_WithTypeName_ParsesCorrectly",
+        "MultipleConstraints_WhereClauseMultiple_ParsesCorrectly",
+        "TypeParameterConstraint_WhereClause_ParsesCorrectly",
+        "ComplexScenario_GenericClassWithMultipleConstraints_WorksCorrectly",
+        "ComplexScenario_NestedGenericWithConstraints_WorksCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-FN-005-N10",
+        "SYN-OOP-005-N8"
+      ],
+      "reason": "15 个方法逐方法核对；公共可观察预期由 SYN-FN-005-N10、SYN-OOP-005-N8 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Classes/InheritanceTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Classes/InheritanceTests.cs",
+      "batch": "12-classes",
+      "methods": [
+        "BasicInheritance_CompilesAndExecutesCorrectly",
+        "InheritanceWithMethodOverriding_CompilesAndExecutesCorrectly",
+        "MultiLevelInheritance_CompilesAndExecutesCorrectly",
+        "InheritanceWithProtectedAccess_CompilesAndExecutesCorrectly",
+        "InheritanceWithSuperMethodCall_CompilesAndExecutesCorrectly",
+        "InheritanceWithPolymorphism_CompilesAndExecutesCorrectly",
+        "InheritanceWithConstructorChaining_CompilesAndExecutesCorrectly",
+        "InheritanceWithAbstractMethod_CompilesAndExecutesCorrectly",
+        "MultipleInstancesWithInheritance_CompilesAndExecutesCorrectly",
+        "InheritanceWithStaticFields_CompilesAndExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-OOP-002-N1",
+        "SYN-OOP-002-N2",
+        "SYN-OOP-002-N3",
+        "tests/Old8Lang.Tests.Backends/Compiler/Classes/InheritanceRetainedTests.cs"
+      ],
+      "reason": "10 个方法逐方法核对；公共可观察预期由 SYN-OOP-002-N1、SYN-OOP-002-N2、SYN-OOP-002-N3 承接；保留片段 InheritanceRetainedTests.cs。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Classes/InterfaceTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Classes/InterfaceTests.cs",
+      "batch": "12-classes",
+      "methods": [
+        "BasicInterface_CompilesAndExecutesCorrectly",
+        "InterfaceWithMultipleMethods_CompilesAndExecutesCorrectly",
+        "InterfaceInheritance_CompilesAndExecutesCorrectly",
+        "MultipleInterfaceImplementation_CompilesAndExecutesCorrectly",
+        "InterfaceWithProperties_CompilesAndExecutesCorrectly",
+        "InterfaceWithDefaultImplementation_CompilesAndExecutesCorrectly",
+        "InterfacePolymorphism_CompilesAndExecutesCorrectly",
+        "InterfaceWithClassInheritance_CompilesAndExecutesCorrectly",
+        "InterfaceWithStaticMethods_CompilesAndExecutesCorrectly",
+        "InterfaceWithGenerics_CompilesAndExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-OOP-003-N1",
+        "SYN-OOP-003-N3",
+        "tests/Old8Lang.Tests.Backends/Compiler/Classes/InterfaceRetainedTests.cs"
+      ],
+      "reason": "10 个方法逐方法核对；公共可观察预期由 SYN-OOP-003-N1、SYN-OOP-003-N3 承接；保留片段 InterfaceRetainedTests.cs。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Classes/MemberAccessTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Classes/MemberAccessTests.cs",
+      "batch": "12-classes",
+      "methods": [
+        "BasicFieldAccess_CompilesAndExecutesCorrectly",
+        "MethodAccess_CompilesAndExecutesCorrectly",
+        "PublicPrivateAccess_CompilesAndExecutesCorrectly",
+        "StaticMemberAccess_CompilesAndExecutesCorrectly",
+        "ChainedMemberAccess_CompilesAndExecutesCorrectly",
+        "MemberAccessWithComplexTypes_CompilesAndExecutesCorrectly",
+        "MemberAccessWithInheritance_CompilesAndExecutesCorrectly",
+        "MemberAccessWithThis_CompilesAndExecutesCorrectly",
+        "MemberAccessErrorHandling_CompilesAndExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-OOP-001-N1",
+        "SYN-OOP-001-N2",
+        "SYN-OOP-001-N8",
+        "SYN-OOP-001-N9",
+        "tests/Old8Lang.Tests.Backends/Compiler/Classes/MemberAccessRetainedTests.cs"
+      ],
+      "reason": "9 个方法逐方法核对；公共可观察预期由 SYN-OOP-001-N1、SYN-OOP-001-N2、SYN-OOP-001-N8、SYN-OOP-001-N9 承接；保留片段 MemberAccessRetainedTests.cs。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Classes/MixinTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Classes/MixinTests.cs",
+      "batch": "12-classes",
+      "methods": [
+        "BasicMixin_CompilesAndExecutesCorrectly",
+        "MultipleMixins_CompilesAndExecutesCorrectly",
+        "MixinWithInheritance_CompilesAndExecutesCorrectly",
+        "MixinMethodOverride_CompilesAndExecutesCorrectly",
+        "MixinWithState_CompilesAndExecutesCorrectly",
+        "MixinWithCollections_CompilesAndExecutesCorrectly",
+        "MixinWithValidation_CompilesAndExecutesCorrectly",
+        "MixinWithComputedProperties_CompilesAndExecutesCorrectly",
+        "MixinChaining_CompilesAndExecutesCorrectly",
+        "MixinWithInterface_CompilesAndExecutesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-OOP-004-N1",
+        "SYN-OOP-004-N2",
+        "SYN-OOP-004-N3",
+        "tests/Old8Lang.Tests.Backends/Compiler/Classes/MixinRetainedTests.cs"
+      ],
+      "reason": "10 个方法逐方法核对；公共可观察预期由 SYN-OOP-004-N1、SYN-OOP-004-N2、SYN-OOP-004-N3 承接；保留片段 MixinRetainedTests.cs。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Compiler/Classes/OperatorOverloadTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/Compiler/Classes/OperatorOverloadTests.cs",
+      "batch": "12-classes",
+      "methods": [
+        "BinaryArithmeticAndChaining_AllThreeModes",
+        "BinaryAddWithStringRightOperand_PrefersOverload_AllThreeModes",
+        "ComparisonOperatorsAndNullSafety_AllThreeModes",
+        "DynamicObjectContext_OperatorsDispatchCorrectly_AllThreeModes",
+        "InheritanceAndPolymorphism_OperatorsDispatchCorrectly_AllThreeModes",
+        "GenericClass_OperatorOverload_AllThreeModes",
+        "GenericClass_OperatorOverloadReturningSelf_IlAndVm",
+        "UnaryOperators_NegAndNot_AllThreeModes",
+        "IndexOperators_GetItemAndSetItem_AllThreeModes",
+        "MissingOperators_ThrowCatchableLanguageError_AllThreeModes"
+      ],
+      "coveredBy": [
+        "SYN-OOP-006-N1",
+        "SYN-OOP-006-N2",
+        "SYN-OOP-006-N3",
+        "SYN-OOP-006-N4",
+        "SYN-OOP-006-N5",
+        "SYN-OOP-006-N6"
+      ],
+      "reason": "10 个方法逐方法核对；公共可观察预期由 SYN-OOP-006-N1、SYN-OOP-006-N2、SYN-OOP-006-N3、SYN-OOP-006-N4、SYN-OOP-006-N5、SYN-OOP-006-N6 承接；整文件删除。"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/VirtualMachine/Classes/VMMixinTests.cs",
+      "deletedTarget": "tests/Old8Lang.Tests.Backends/VirtualMachine/Classes/VMMixinTests.cs",
+      "batch": "12-classes",
+      "methods": [
+        "Mixin_SimpleMixin_CompilesCorrectly",
+        "Mixin_MultipleMixins_CompilesCorrectly",
+        "Mixin_WithInterfaceAndMixin_CompilesCorrectly"
+      ],
+      "coveredBy": [
+        "SYN-OOP-004-N1",
+        "SYN-OOP-004-N3"
+      ],
+      "reason": "3 个方法逐方法核对；公共可观察预期由 SYN-OOP-004-N1、SYN-OOP-004-N3 承接；整文件删除。"
     }
   ]
 }

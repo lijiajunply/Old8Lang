@@ -1308,6 +1308,42 @@ public class FunctionsConformanceTests
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "42,3.14,hello,test,world,100,2.5,true\n0,multi,test,999,Number: 42\n")
         },
+        new ConformanceCase
+        {
+            CaseId = "SYN-FN-005-N10",
+            FeatureIds = ["SYN-FN-005"],
+            ScenarioIds = ["SYN-FN-005:constraint_satisfaction_and_failure", "SYN-FN-005:explicit_type_args"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                func createInstance<T: new()>(defaultValue:T) -> T {
+                    return defaultValue
+                }
+                func processRef<T: class>(item:T) -> T {
+                    return item
+                }
+                func processValue<T: struct>(item:T) -> T {
+                    return item
+                }
+                func processNew<T>(value:T) -> T where T: new() {
+                    return value
+                }
+                func handleRef<T>(item:T) -> T where T: class {
+                    return item
+                }
+                func handleValue<T>(item:T) -> T where T: struct {
+                    return item
+                }
+                a <- createInstance<int>(42)
+                b <- processRef<string>("hello")
+                c <- processValue<int>(100)
+                d <- processNew<double>(3.14)
+                e <- handleRef<string>("world")
+                f <- handleValue<bool>(true)
+                PrintLine($"{a},{b},{c}|{d},{e},{f}")
+
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "42,hello,100|3.14,world,true\n")
+        },
     ];
 
     public static IEnumerable<object[]> CaseData() => ConformanceHarness.CaseRows(Cases);
