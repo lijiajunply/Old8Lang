@@ -105,7 +105,33 @@ public class GenericClassRetainedTests
         Assert.Null(exception);
     }
 
+    [Fact]
+    public void GenericClassStaticMethod_BareClassNameCall_UsesDefaultObjectSpecialization()
+    {
+        // 裸类名 Counter.bump() 在 IL 中按「默认 object 特化」解析（与解释器/VM 一致），
+        // 静态存储与显式特化 Counter<int> 共享；连续两次调用返回 1、2。
+        const string code = """
+            class Counter<T> {
+                public static count <- 0
 
+                public static func bump() -> int {
+                    Counter<T>.count <- Counter<T>.count + 1
+                    return Counter<T>.count
+                }
+            }
 
+            Assert.Equal(1, Counter.bump())
+            Assert.Equal(2, Counter.bump())
+            Assert.Equal(2, Counter.count)
+            Assert.Equal(3, Counter<int>.bump())
+            Assert.Equal(3, Counter.count)
+            """;
+        var interpreter = new LangInterpreter();
 
+        var ast = interpreter.Build(code);
+        var compiledAction = Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter);
+
+        var exception = Record.Exception(() => compiledAction());
+        Assert.Null(exception);
+    }
 }

@@ -9,6 +9,7 @@ using Old8Lang.Runtime;
 using System.Collections;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Compiler.Helpers;
+using Old8Lang.Compiler.Specialization;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.LangParser;
 
@@ -340,68 +341,143 @@ public static class DotOperatorILHelper
         }
 
         // 用户定义类的静态方法需要直接从类型调用，不能把类名当作局部变量加载。
-        if ((left is LangId || left is GenericInstanceExpression { IsFunctionCall: false }) && leftType is not null)
+        if (left is LangId || left is GenericInstanceExpression { IsFunctionCall: false })
         {
-            // 命名实参必须先按形参名重排；普通实参走精确匹配，匹配不到再看默认值登记。
-            if (instance.NamedArgs is { Count: > 0 })
-            {
-                var namedResolution = ResolveCallWithDefaults(leftType, instance, local, isStatic: true);
-                if (namedResolution is not null)
-                {
-                    var (namedMethod, namedArguments, namedTypes) = namedResolution.Value;
-                    foreach (var argument in namedArguments)
-                    {
-                        argument.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-                    }
+            // 泛型类原名作静态接收者（Counter.bump()）：外壳类型只承载静态字段，
+            // 其静态方法体在未特化上下文中引用 Counter<T> 会生成无效 IL；可执行的
+            // 静态方法只存在于具体特化上。裁决为「默认 object 特化」：全部类型参数
+            // 取 object，与解释器（类原名模板）和 VM（默认特化）一样落到共享的静态
+            // 存储；不做任何实参类型推断。显式形式 Counter<int>.bump() 不经过这里
+            // （左操作数是 GenericInstanceExpression，leftType 已是特化类型）。
+            var defaultGenericOwner = left is LangId genericOwner
+                ? TryResolveDefaultGenericSpecialization(genericOwner, local, leftType)
+                : null;
 
-                    EmitInstanceArgumentConversions(ilGenerator, namedMethod, namedTypes);
-                    ilGenerator.Emit(OpCodes.Call, namedMethod);
-                    return namedMethod.ReturnType;
-                }
+            if (defaultGenericOwner is not null &&
+                TryEmitUserStaticMethodCall(defaultGenericOwner, instance, ilGenerator, local) is { } defaultValueResult)
+            {
+                return defaultValueResult;
             }
 
-            var argumentTypes = instance.Ids
-                .Select(argument => argument.Accept(new TypeInferenceVisitor(local)) ?? typeof(object))
-                .ToArray();
-            var staticMethod = leftType
-                .GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.FlattenHierarchy)
-                .Where(candidate => candidate.Name == instance.Id.IdName)
-                .FirstOrDefault(candidate => ParametersMatch(candidate.GetParameters(), argumentTypes));
-
-            // 省略了带默认值的尾部实参：按类定义时的默认值表达式补全。
-            if (staticMethod is null && instance.NamedArgs.Count == 0)
+            // 非泛型类的静态方法，或泛型类名解析不到默认特化时，按已解析类型处理。
+            if (leftType is not null && leftType != defaultGenericOwner &&
+                TryEmitUserStaticMethodCall(leftType, instance, ilGenerator, local) is { } staticResult)
             {
-                var defaultResolution = ResolveCallWithDefaults(leftType, instance, local, isStatic: true);
-                if (defaultResolution is not null)
-                {
-                    var (defaultMethod, defaultArguments, defaultTypes) = defaultResolution.Value;
-                    foreach (var argument in defaultArguments)
-                    {
-                        argument.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-                    }
-
-                    EmitInstanceArgumentConversions(ilGenerator, defaultMethod, defaultTypes);
-                    ilGenerator.Emit(OpCodes.Call, defaultMethod);
-                    return defaultMethod.ReturnType;
-                }
-            }
-
-            if (staticMethod is not null)
-            {
-                foreach (var argument in instance.Ids)
-                {
-                    argument.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-                }
-
-                // 未标注类型的形参是 object，值类型实参不装箱会生成无效 IL。
-                EmitInstanceArgumentConversions(ilGenerator, staticMethod, argumentTypes.ToList());
-                ilGenerator.Emit(OpCodes.Call, staticMethod);
-                return staticMethod.ReturnType;
+                return staticResult;
             }
         }
 
         // 普通实例方法调用
         return GenerateRegularInstanceMethodCall(left, instance, ilGenerator, local, leftType, operation);
+    }
+
+    /// <summary>
+    /// 在给定类型上按「命名实参重排 → 精确签名匹配 → 默认值补全」的顺序解析并发射静态方法调用。
+    /// </summary>
+    /// <returns>已发射调用时返回返回类型；该类型上不存在匹配的静态方法时返回 null，交由后续分支处理。</returns>
+    private static Type? TryEmitUserStaticMethodCall(
+        Type ownerType,
+        Instance instance,
+        ILGenerator ilGenerator,
+        LocalManager local)
+    {
+        // 命名实参必须先按形参名重排；普通实参走精确匹配，匹配不到再看默认值登记。
+        if (instance.NamedArgs is { Count: > 0 })
+        {
+            var namedResolution = ResolveCallWithDefaults(ownerType, instance, local, isStatic: true);
+            if (namedResolution is not null)
+            {
+                var (namedMethod, namedArguments, namedTypes) = namedResolution.Value;
+                foreach (var argument in namedArguments)
+                {
+                    argument.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+                }
+
+                EmitInstanceArgumentConversions(ilGenerator, namedMethod, namedTypes);
+                ilGenerator.Emit(OpCodes.Call, namedMethod);
+                return namedMethod.ReturnType;
+            }
+        }
+
+        var argumentTypes = instance.Ids
+            .Select(argument => argument.Accept(new TypeInferenceVisitor(local)) ?? typeof(object))
+            .ToArray();
+        var staticMethod = ownerType
+            .GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.FlattenHierarchy)
+            .Where(candidate => candidate.Name == instance.Id.IdName)
+            .FirstOrDefault(candidate => ParametersMatch(candidate.GetParameters(), argumentTypes));
+
+        // 省略了带默认值的尾部实参：按类定义时的默认值表达式补全。
+        if (staticMethod is null && instance.NamedArgs.Count == 0)
+        {
+            var defaultResolution = ResolveCallWithDefaults(ownerType, instance, local, isStatic: true);
+            if (defaultResolution is not null)
+            {
+                var (defaultMethod, defaultArguments, defaultTypes) = defaultResolution.Value;
+                foreach (var argument in defaultArguments)
+                {
+                    argument.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+                }
+
+                EmitInstanceArgumentConversions(ilGenerator, defaultMethod, defaultTypes);
+                ilGenerator.Emit(OpCodes.Call, defaultMethod);
+                return defaultMethod.ReturnType;
+            }
+        }
+
+        if (staticMethod is null)
+        {
+            return null;
+        }
+
+        foreach (var argument in instance.Ids)
+        {
+            argument.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+        }
+
+        // 未标注类型的形参是 object，值类型实参不装箱会生成无效 IL。
+        EmitInstanceArgumentConversions(ilGenerator, staticMethod, argumentTypes.ToList());
+        ilGenerator.Emit(OpCodes.Call, staticMethod);
+        return staticMethod.ReturnType;
+    }
+
+    /// <summary>
+    /// 把「泛型类原名」解析为默认 object 特化，供 <c>Counter.bump()</c> 这类裸类名静态调用使用。
+    /// </summary>
+    /// <param name="classId">裸类名节点</param>
+    /// <param name="local">局部管理器</param>
+    /// <param name="currentType">调用方已解析出的类型（外壳类型）；与默认特化相同则不重复解析</param>
+    /// <returns>默认特化类型；名字不是泛型类或与 <paramref name="currentType"/> 相同时返回 null</returns>
+    internal static Type? TryResolveDefaultGenericSpecialization(LangId classId, LocalManager local, Type? currentType)
+    {
+        if (!local.GenericClasses.TryGetValue(classId.IdName, out var template) ||
+            template.GenericParameters is not { Count: > 0 } parameters)
+        {
+            return null;
+        }
+
+        var mapping = new Dictionary<string, Type>(parameters.Count);
+        foreach (var parameter in parameters)
+        {
+            mapping[parameter.Name] = typeof(object);
+        }
+
+        Type specialization;
+        try
+        {
+            specialization = GenericClassSpecializer.CreateSpecialization(template, mapping, local);
+        }
+        catch (Exception exception) when (exception is ArgumentException or TypeError)
+        {
+            // 例如 T : struct 的约束不接受 object 默认特化：给出可读错误并要求显式类型实参，
+            // 而不是生成无效 IL 后在运行期报 RUNTIME_ERROR。约束验证器抛的是 TypeError。
+            throw new CompilerException(
+                $"泛型类 '{classId.IdName}' 的泛型约束不接受默认 object 特化；" +
+                $"请显式写出类型实参，例如 {classId.IdName}<int>.方法(...)（{exception.Message}）",
+                classId.Position);
+        }
+
+        return specialization == currentType ? null : specialization;
     }
 
     /// <summary>

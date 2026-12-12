@@ -1915,10 +1915,21 @@ EOF
   - **现象**：前三行 `<int>`/`<double>`/`<string>` 三模式正常；`<list>` 行 `-f` 报「不支持字符串与 TypeLangValue 的比较」、IL 编译期 `INVALID_OPERATION_ERROR`、VM `NAME_ERROR 名称 'id2' 未定义`。
   - **待办**：确认显式类型实参是否支持 `list`/`array`/`dict` 等容器名，三模式统一接受或解析期拒绝。
   - **处置（2026-12-13 批次 24）**：裁决为支持。解析启发式 `IsBuiltInTypeName` 补 `any/list/array/dict/dictionary/tuple/function/error/type/task`，`id2<list>(l)` 按泛型调用解析；`<array>`/`<dict>`/嵌套 `<list>` 三模式一致。回归 `ExplicitGenericOverloadResolutionTests` 新增跨模式用例（共 8 例，含 `i < list.Count()` 比较误判回归）。
-- [ ] **泛型类静态方法的调用形态跨模式不一致**
+- [x] **泛型类静态方法的调用形态跨模式不一致**
   - **来源**：批次 25 修复「解释器不支持泛型类体内 `Counter<T>.count`」时实测（2026-12-13）。
   - **现象**：`Counter<int>.bump()` 在 `-f`/`-il` 可执行，VM 报 `METHOD_NOT_FOUND_ERROR`；`Counter.bump()` 仅 `-f` 可执行，`-il` 编译期 `CompilerException`、VM 报 `METHOD_NOT_FOUND_ERROR`。类体内 `Counter<T>.count` 的静态读写与实例方法路径已三模式一致。
   - **待办**：统一泛型类静态方法在显式类型实参与类原名两种调用形态下的三模式行为。
+  - **处置（2026-12-13 批次 26）**：裁决为「`Counter<int>.bump()` 与类原名 `Counter.bump()` 都可用；类原名按全部类型参数取 `object` 的默认特化作静态接收者，不做实参推断，静态存储与显式特化共享外壳字段」。根因有两处：① 原探针与测试把函数声明写成 `public static function bump()`，而 `function` 不是关键字，带修饰符时被 ClassParser 当成未初始化静态字段、`bump` 退化为实例方法，显式形态因此只在解释器/IL 偶然可用；改用文档语法 `static func` 后显式形态三模式一致。② IL 的裸类名此前没有静态方法解析入口，`DotOperatorILHelper.TryResolveDefaultGenericSpecialization` 经 `GenericClassSpecializer.CreateSpecialization` 解析默认 object 特化并按「命名实参 → 精确签名 → 默认值」发射静态调用；约束（如 `T : struct`）不接受 object 时抛可读 `CompilerException` 并要求显式类型实参。VM 的裸类名沿用默认特化，无代码改动。探针（`/tmp/gs/bare_func.old8`、`explicit_func.old8`）三模式逐行一致（`1 2 2 2 3 3 10 11 11`、`1 2 3 3`）；回归 `GenericStaticMemberCrossModeTests`（3 例）与 `GenericClassRetainedTests`（6 例），`--filter "FullyQualifiedName~Generic"` 105/105 通过。见 batch26.md §1。
+
+- [ ] **`public static function f()` 中的 `function` 被解析成静态字段，方法退化为实例方法**
+  - **来源**：批次 26 修泛型类静态方法调用形态时实测。
+  - **现象**：`function` 不是关键字（EBNF 只有 `func` 或省略），带修饰符时 `ClassParser` 的「带修饰符的未初始化字段」分支把 `function` 当字段名，随后 `f(...)` 按省略 `func` 的形式解析为**实例**方法；`-f` 因静态成员兜底仍可调用，IL 报「变量未声明」、VM 报 `METHOD_NOT_FOUND_ERROR`。`PrintLine(C.function)` 可读到 `null` 证实伪字段存在。实例方法场景（`public function poke()`）三模式只是碰巧可用。
+  - **待办**：解析期拒绝该形态（或把 `function` 收敛为 `func` 别名），并补语法/三模式回归。
+
+- [ ] **裸类名静态调用给 `T` 形参传实参时解释器/VM 未按 object 接受**
+  - **来源**：批次 26 修泛型类静态方法调用形态时实测。
+  - **现象**：`class Box<T> { static func put(v:T) -> object { ... } }` 的 `Box.put(5)` 在 `-il` 按默认 object 特化返回 5，`-f`/`-vm` 报 `TYPE_ERROR 期望 T，但得到 int`；无参数形态 `Counter.bump()` 三模式一致。`T : struct` 且签名不含 `T` 的裸类名调用（`Num.bump()`）在 `-f`/`-vm` 得 `1 2 2`，`-il` 因默认 object 特化不满足约束在编译期拒绝并要求显式类型实参（与裁决一致）。
+  - **待办**：解释器与 VM 的裸类名静态调用按 `T → object` 绑定形参类型，并对不接受 object 的约束给出同口径可读错误。
 
 - [x] **解释器 `ATTRIBUTE_ERROR` 消息泄漏内部类型名 `StringLangValue`**
   - **来源**：批次 17 `ex6_strmsg.old8`（`throw "boom"` 后 `e.Message`）。
