@@ -102,7 +102,7 @@ public class GenericInferenceRetainedTests
             Console.SetOut(original);
         }
 
-        return writer.ToString();
+        return writer.ToString().Replace("\r\n", "\n").Replace('\r', '\n');
     }
 
     [Fact]

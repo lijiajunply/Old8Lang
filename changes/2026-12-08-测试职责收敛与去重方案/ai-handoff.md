@@ -12,39 +12,39 @@
 逐方法断言令牌 0 丢失，19 条语句差异登记于 `assertion-changes.json` 并经人工核验。旧 HEAD 测试项目双跑
 8,400 项（8,397 通过 / 3 跳过 / 0 失败），与默认档七个 TRX 逐用例对账无丢失。
 
-实际数量（按当前工作树统计，计数范围与 `file-inventory.json` 的 provisional 基线不同，以本表为准）：
+实际数量（按 2026-12-12 去重收尾后的工作树统计，以本表为准）：
 
 | 项 | 实测 |
 |---|---|
-| 八个 tests 项目 C# 文件 | 781（732 个含 xUnit Fact/Theory 的测试源码，49 个辅助/基础设施） |
-| Shared | 11 个 C# 文件，0 个 Fact/Theory |
+| 七个 tests 项目 C# 文件 | 522（485 个含 xUnit Fact/Theory 的测试源码，3,998 个 `[Fact]/[Theory]` 特性，其余为辅助/基础设施） |
+| Shared | 12 个 C# 文件，0 个 Fact/Theory |
 | 测试项目目录 | `tests/Old8Lang.Tests.{Parser,Conformance,Runtime,Backends,Libraries,LanguageServer,Integration}` |
 | TestFiles | 1,065 个文件；`resource-index.json` 校验 1,063 条 |
-| Catalog | api 786、syntax 62、scenario 848、migration 742、known-defects 0 |
-| 默认档 | 8,495 项 / 8,492 通过 / 3 跳过，runId `20261212T053555Z-e4670370` |
-| 性能整档 | 214/214，runId `20261212T050207Z-0517aef8` |
-| 环境档 | 本机六服务与 Compose MQTT/MySQL/Postgres 均严格通过；Python 用例迁移后 `--environment python` 组合运行 Conformance 10/10 + Backends 26/26（runId `20261212T053926Z-bce56b1f`） |
-| Linux PR 默认档 | 本地 Linux 容器同命令通过：8,495 项 / 8,492 通过 / 3 跳过，runId `20261212T053236Z-b686c872`，对账 `ok: true` |
+| Catalog | api 786、syntax 62、scenario 848、migration 742；known-defects 1 条测试缺陷 + 31 条 Conformance 精确缺陷 |
+| 去重地图 | 332 个删除文件 / 4,042 个方法全部有 Conformance/Parser 承接，stale/unknown/mismatch 0 |
+| 默认档 | 4,611 项 / 4,609 通过 / 2 声明跳过，runId `20261212T102023Z-371b2c38` |
+| 严格档 | 同计数 4,611 项，runId `20261212T102342Z-67b4e06c` |
+| 性能整档 | 214/214，runId `20261212T102637Z-d6a24b68` |
+| 环境档 | Compose MQTT/MySQL/PostgreSQL 10/10，runId `20261212T102559Z-ec528df4` |
+| 远端 push 门禁 | `48962889848` success，4,611 项，契约报告门禁通过 |
 
 仍未完成（外部条件，见下方“下一步”）：
 
-- 远端三平台 CI 实跑：工作流已配置，但需要提交并推送后由 GitHub Actions 执行；本机已用 Linux
-  容器实跑 PR 默认档并通过，macOS 默认档亦本机验证；Windows 无本地条件，远端执行仍待授权推送。
-- 104 条文档/注册差异已全部裁决（`api-catalog.json.discrepancies` 为 `[]`、`discrepancyCount` 为 0；详见 [test.md](test.md)），
-  不再阻断测试体系验收。
+- 远端三平台完整档已触发并在测试可移植性修复后重跑；首跑 `48963112940` 暴露的 macOS Mutex 时序与 Windows CRLF 断言已修复，待重跑确认。
+- 长稳与环境矩阵（服务重启、网络抖动、低配机器性能阈值）未做，按需扩展，不阻断本 change 验收。
+
 
 ## 下一步可执行任务
 
-1. **推送并触发远端 CI**（需用户明确授权共享状态操作）：提交当前工作树 → 推送 master/分支 →
-   观察 `conformance-gate`（Linux PR 默认档 + 契约门禁）与 `ci-cd`（Tag strict）工作流；
-   周一 02:00（Asia/Shanghai）的 `conformance-gate.full` 覆盖 Windows/macOS 完整默认档。
-2. **严格正确性档**：已完成，`--gate strict --no-build` 与 PR 档同数通过（8,495 项 / 8,492 通过 /
-   3 跳过 / 0 已知失败，runId `20261212T053747Z-3707904c`）；后续改动需重跑并单独记录。
+1. **三平台完整档收尾**（进行中）：测试可移植性修复推送后，以 `full=true` 重跑 `conformance-gate`
+   （Linux gate + macOS/Windows 默认档），确认 Windows 仅保留已登记 `DEF-WIN-EXTERN-LONG-IL`、
+   其余平台无未登记失败；结果回填 [test.md](test.md)。
+2. **严格正确性档**：已完成，去重后 `--gate strict` 与 PR 档同数通过（4,611 项 / 4,609 通过 /
+   2 声明跳过，runId `20261212T102342Z-67b4e06c`）；后续改动需重跑并单独记录。
 3. **104 条文档/注册差异（已完成）**：全部裁决为补文档锚点或修正 `modeExpectation`，
-   `api-catalog.json.discrepancies` 为 `[]`、`discrepancyCount` 0，已映射场景未改动；
-   全局 `Assert` 的 IL/VM 行为按实测改为 `partial` 并写入 API_REFERENCE/MODE_SUPPORT，
-   细节见 [test.md](test.md)“104 条文档/注册差异裁决”。
-4. **长稳与环境矩阵**：服务重启、网络抖动、低配机器性能阈值稳定性尚未验证，按需扩展。
+   `api-catalog.json.discrepancies` 为 `[]`、`discrepancyCount` 0；全局 `Assert` 的 IL/VM 行为按实测
+   改为 `partial` 并写入 API_REFERENCE/MODE_SUPPORT，细节见 [test.md](test.md)“104 条文档/注册差异裁决”。
+4. **长稳与环境矩阵**：服务重启、网络抖动、低配机器性能阈值稳定性尚未验证，按需扩展，不阻断本 change。
 
 ## 原始执行约束（历史）
 

@@ -102,13 +102,22 @@ public class VMConcurrencyMutexTests
     [Fact]
     public void MutexTryLock_Timeout_ReturnsFalse()
     {
-        // Arrange - 使用手动启动线程的模式
+        // Arrange - 用闩锁确保竞争者在线程持锁期间尝试，避免依赖调度时序
         var code = @"
             mutex <- MutexCreate()
-            MutexLock(mutex)
+            holderReady <- CountDownLatchCreate(1)
+            releaseHolder <- CountDownLatchCreate(1)
             timeoutOccurred <- AtomicIntCreate(0)
 
+            func holder() -> void {
+                MutexLock(mutex)
+                CountDownLatchCountDown(holderReady)
+                CountDownLatchWait(releaseHolder)
+                MutexUnlock(mutex)
+            }
+
             func tryLockTask() -> void {
+                CountDownLatchWaitTimeout(holderReady, 5000)
                 result <- MutexTryLock(mutex, 100)
                 if result {
                     PrintLine(""Lock acquired"")
@@ -119,13 +128,16 @@ public class VMConcurrencyMutexTests
                 }
             }
 
+            h <- spawn(holder)
             t <- spawn(tryLockTask)
+            h.Start()
             t.Start()
-
-            Sleep(200)
-            MutexUnlock(mutex)
-            Sleep(100)
+            t.Join()
+            CountDownLatchCountDown(releaseHolder)
+            h.Join()
             MutexDispose(mutex)
+            CountDownLatchDispose(holderReady)
+            CountDownLatchDispose(releaseHolder)
             AtomicIntDispose(timeoutOccurred)
         ";
 

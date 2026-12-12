@@ -823,3 +823,24 @@ libpython 并经 `PYTHONNET_PYDLL` 注入。适配只改运行条件与错误呈
 - 验证：目标套件 74/74；f/VM 证据为 `KnownDefectRecovered`，IL 仍为已登记 `KnownFailure`；`VmRoundTrip` 证据按第四模式对账。
 - 全量默认档（修复后）：`runId=20261212T102023Z-371b2c38`，4,611 项（4,609 通过 + 2 跳过），Conformance 999，退出码 0；Conformance 证据 `runId=20261212T102033Z-638b1184`。
 - 契约报告门禁（本地按 CI 口径，单轮证据）：`conformance gate passed: 999 tests, 111 declared unrun entries, scenarios mapped 2656/3060, executed 2911`；`--self-test` 的 R-COVERAGE / R-DEFECT / R-DEFECT-PRECISE / R-EVIDENCE / R-ASSERTION / R-DECLARED / R-STAGE 反例全部检出。
+
+## 2026-12-12 去重后四档复跑
+
+- 默认档（修复后，同上次）：`runId=20261212T102023Z-371b2c38`，4,611 项（4,609 通过 + 2 声明跳过），退出码 0。
+- 严格档：`runId=20261212T102342Z-67b4e06c`，与默认档同计数 4,611 项全绿，退出码 0。
+- 环境档（Compose MQTT/MySQL/PostgreSQL）：`runId=20261212T102559Z-ec528df4`，Conformance 10/10，退出码 0。
+- 性能档：`runId=20261212T102637Z-d6a24b68`，Parser 4 / Conformance 9 / Runtime 34 / Backends 164 / LanguageServer 3，合计 214/214，退出码 0。
+- 迁移审计复跑：`ok:true`，332 条 / 4,042 方法，stale/unknown/mismatch/assertion loss 全 0；布局检查通过。
+- 远端 push 门禁 `48962889848`（commit `8a07fbb8`）：`gate` 作业 success；七项目默认档 Parser 940 / Conformance 999 / Runtime 209 / Backends 1,650（1,648 通过 + 2 跳过）/ Libraries 109 / LanguageServer 556 / Integration 148，合计 4,611 项，失败与未登记失败均为 0；契约报告步骤在同一工作区执行，输出 `conformance gate passed: 999 tests, 111 declared unrun entries, scenarios mapped 2656/3060, executed 2911`，`--self-test` 反例全部检出。
+
+## 2026-12-12 三平台完整档首跑与测试可移植性修复
+
+- 首次三平台完整档 `48963112940`（commit `8a07fbb8`，`full=true`）：Linux `gate` success；macOS 与 Windows 作业各暴露 1 个未登记失败而失败，Conformance/Parser/Runtime/Libraries/LanguageServer/Integration 六项目均全绿。
+- macOS：`VMConcurrencyMutexTests.MutexTryLock_Timeout_ReturnsFalse` 在持锁线程调度延迟时先执行解锁，任务反而拿到锁（期望 `Lock timeout`，实际 `Lock acquired`），属依赖 `Sleep` 时序的偶发失败。
+- Windows：`Compiler.Types.GenericInferenceRetainedTests.ImplicitTypeArguments_RecursiveAndForwardingTiers_AllModes` 捕获的 `Console.Out` 为 CRLF，与期望 LF 字面量不一致；同时 `DEF-WIN-EXTERN-LONG-IL` 按登记精确命中为 KnownFailure（非未登记失败）。
+- 修复（仅测试，无产品代码改动）：
+  - Mutex 用例改用 `CountDownLatch` 闩锁与 `Join`：holder 线程持锁并通知，竞争者在其持锁期间 `MutexTryLock(100)`，主线程等待竞争者结束后再释放，去掉对调度顺序的依赖。
+  - 泛型推断用例的 `Capture` 统一将 CRLF/CR 归一化为 `\n`，保持三模式共用同一 stdout 预期。
+- 修复后目标验证：`VMConcurrencyMutexTests` + `GenericInferenceRetainedTests` 合计 13/13；Mutex 超时用例连续 10 次单跑全部通过。
+
+
