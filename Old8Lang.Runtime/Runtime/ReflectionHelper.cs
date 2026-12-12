@@ -143,7 +143,61 @@ public static class ReflectionHelper
 
             throw new AttributeError(anyValue, memberName, anyValue.ClassId.IdName);
         }
+
+        // IL 模式下用户类的实例是编译生成的 CLR 类型（LangObject 子类），没有
+        // AnyLangValue 的元数据表；与 GetClassInfo 一样按 CLR 成员表回答，
+        // 保证 GetMemberInfo 在三种模式下都能返回同样的成员信息结构。
+        if (obj is not null and not LangValueType)
+        {
+            return GetClrMemberInfo(obj.GetType(), memberName);
+        }
+
         throw new InvalidOperationException("对象不是类实例");
+    }
+
+    /// <summary>
+    /// 按 CLR 类型成员表生成成员信息字典（IL 模式下的类实例走这条路径）。
+    /// </summary>
+    private static object GetClrMemberInfo(Type type, string memberName)
+    {
+        const BindingFlags flags = BindingFlags.Public | BindingFlags.NonPublic |
+                                   BindingFlags.Instance | BindingFlags.Static;
+
+        var methods = type.GetMethods(flags)
+            .Where(m => m.Name == memberName && m.DeclaringType != typeof(object) && !m.IsSpecialName)
+            .ToArray();
+        if (methods.Length > 0)
+        {
+            // 重载取第一条，与解释器按方法表顺序取第一个重载的约定一致。
+            var method = methods[0];
+            var methodTuples = new List<TupleLangValue>
+            {
+                new TupleLangValue([new StringLangValue("name"), new StringLangValue(method.Name)]),
+                new TupleLangValue([new StringLangValue("type"), new StringLangValue("method")]),
+                new TupleLangValue([new StringLangValue("isStatic"), new BoolLangValue(method.IsStatic)]),
+                new TupleLangValue([new StringLangValue("isPublic"), new BoolLangValue(method.IsPublic)]),
+                new TupleLangValue([new StringLangValue("isPrivate"), new BoolLangValue(method.IsPrivate)]),
+                new TupleLangValue([new StringLangValue("parameterCount"), new IntLangValue(method.GetParameters().Length)]),
+                new TupleLangValue([new StringLangValue("overloadCount"), new IntLangValue(methods.Length)])
+            };
+            return new DictionaryLangValue(methodTuples);
+        }
+
+        var field = type.GetFields(flags).FirstOrDefault(f => f.Name == memberName);
+        if (field is not null)
+        {
+            var fieldTuples = new List<TupleLangValue>
+            {
+                new TupleLangValue([new StringLangValue("name"), new StringLangValue(field.Name)]),
+                new TupleLangValue([new StringLangValue("type"), new StringLangValue("field")]),
+                new TupleLangValue([new StringLangValue("isStatic"), new BoolLangValue(field.IsStatic)]),
+                new TupleLangValue([new StringLangValue("isPublic"), new BoolLangValue(field.IsPublic)]),
+                new TupleLangValue([new StringLangValue("isPrivate"), new BoolLangValue(field.IsPrivate)])
+            };
+            return new DictionaryLangValue(fieldTuples);
+        }
+
+        throw new AttributeError(new SourcePosition(), memberName, type.Name);
     }
 
     /// <summary>

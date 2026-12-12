@@ -2414,6 +2414,16 @@ public static class DotOperatorILHelper
             return typeof(object);
         }
 
+        // 语言层列表把 Length 视作与 Count 等价的集合长度属性（ListLangValue.Dot 的约定），
+        // 但它不是 CLR 集合；直接调用 GetLength()，否则会落到 CLR 字段/属性查找并报
+        // 「类型 ListLangValue 没有属性 Length」。
+        if (id.IdName == "Length" && typeof(ListLangValue).IsAssignableFrom(leftType))
+        {
+            ilGenerator.Emit(OpCodes.Callvirt,
+                typeof(ListLangValue).GetMethod(nameof(ListLangValue.GetLength))!);
+            return typeof(int);
+        }
+
         // 特殊处理 ValueTuple 的 Length
         if (leftType!.FullName?.StartsWith("System.ValueTuple") == true && id.IdName == "Length")
         {

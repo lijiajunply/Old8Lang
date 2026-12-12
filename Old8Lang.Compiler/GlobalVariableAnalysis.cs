@@ -541,14 +541,48 @@ public static class GlobalVariableAnalysis
             case IEnumerable enumerable:
                 foreach (var item in enumerable)
                 {
-                    if (item is IOldLangTree itemTree)
+                    switch (item)
                     {
-                        yield return itemTree;
+                        case IOldLangTree itemTree:
+                            yield return itemTree;
+                            break;
+                        // select 的分支不是 IOldLangTree，但其中的 channel / 发送值表达式和
+                        // case 块都在函数体内求值：不展开它们，函数里引用顶层通道就会漏提升
+                        // 而报「变量未声明」。分支收在 Cases 列表里，只能在集合展开时识别。
+                        case SelectCase selectCase:
+                            foreach (var caseChild in EnumerateSelectCase(selectCase))
+                            {
+                                yield return caseChild;
+                            }
+
+                            break;
                     }
                 }
 
                 yield break;
+
+            case SelectCase selectCase:
+                foreach (var caseChild in EnumerateSelectCase(selectCase))
+                {
+                    yield return caseChild;
+                }
+
+                yield break;
         }
+    }
+
+    /// <summary>
+    /// 展开 <see cref="SelectCase"/> 中会在函数体内求值的子表达式。
+    /// </summary>
+    private static IEnumerable<object> EnumerateSelectCase(SelectCase selectCase)
+    {
+        yield return selectCase.ChannelExpression;
+        if (selectCase.SendValueExpression is not null)
+        {
+            yield return selectCase.SendValueExpression;
+        }
+
+        yield return selectCase.BlockStatement;
     }
 
     /// <summary>

@@ -2307,6 +2307,8 @@ public partial class CompilerVisitor
                 {
                     local.FilePath = cachedOriginalPath;
                 }
+
+                RegisterFileModuleAliases(node);
                 return null;
             }
 
@@ -2331,11 +2333,139 @@ public partial class CompilerVisitor
                 local.FilePath = importOriginalPath;
             }
 
+            RegisterFileModuleAliases(node);
             return null;
         }
         finally
         {
             local.ModuleImportStack.Remove(moduleAbsolutePath);
+        }
+    }
+
+    /// <summary>
+    /// 为 <c>import { name as alias } from "./file.old8"</c> 登记文件模块别名。
+    /// </summary>
+    /// <remarks>
+    /// 文件模块的 IL 编译把模块体内联进当前方法：函数、类、泛型与模块变量都直接登记在
+    /// 当前 <see cref="LocalManager"/> 的同名键下。这里把这些条目复制到别名键，
+    /// 让 <c>alias(...)</c> / <c>alias.member</c> 按普通名字解析，与解释器/VM 的别名导入一致。
+    /// 标准库的别名导入已在上方按 <c>GlobalStaticClasses</c> 单独处理，不会走到这里。
+    /// </remarks>
+    private void RegisterFileModuleAliases(ImportStatement node)
+    {
+        if (!node.FromClause || node.Specifiers.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var specifier in node.Specifiers)
+        {
+            var name = specifier.Name;
+            var alias = specifier.Alias;
+            if (string.IsNullOrEmpty(name) || string.IsNullOrEmpty(alias) || alias == name)
+            {
+                continue;
+            }
+
+            RegisterFunctionAlias(name, alias);
+            RegisterClassAlias(name, alias);
+            RegisterGenericAlias(name, alias);
+            RegisterVariableAlias(name, alias);
+            RegisterStaticClassAlias(name, alias);
+        }
+    }
+
+    /// <summary>
+    /// 复制具名函数的委托条目（含裸名字键与 <c>name$参数类型</c> 精确键）及其形参信息。
+    /// </summary>
+    private void RegisterFunctionAlias(string name, string alias)
+    {
+        var prefix = $"{name}$";
+        foreach (var (key, method) in local.DelegateVar.ToArray())
+        {
+            if (key != name && !key.StartsWith(prefix, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            var aliasKey = alias + key[name.Length..];
+            local.DelegateVar.TryAdd(aliasKey, method);
+            if (local.FuncParameters.TryGetValue(key, out var parameters))
+            {
+                local.FuncParameters.TryAdd(aliasKey, parameters);
+            }
+        }
+    }
+
+    private void RegisterClassAlias(string name, string alias)
+    {
+        if (local.ClassVar.TryGetValue(name, out var classType))
+        {
+            local.ClassVar.TryAdd(alias, classType);
+        }
+
+        foreach (var (key, value) in local.ClassVar.ToArray())
+        {
+            if (!key.StartsWith($"{name}.", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            // 嵌套类以 `Outer.Inner` 形式登记，别名同样替换前缀。
+            local.ClassVar.TryAdd(alias + key[name.Length..], value);
+        }
+    }
+
+    private void RegisterGenericAlias(string name, string alias)
+    {
+        if (local.GenericClasses.TryGetValue(name, out var genericClass))
+        {
+            local.GenericClasses.TryAdd(alias, genericClass);
+        }
+
+        if (local.GenericFunctions.TryGetValue(name, out var genericFunction))
+        {
+            local.GenericFunctions.TryAdd(alias, genericFunction);
+        }
+    }
+
+    /// <summary>
+    /// 复制模块变量的当前值到别名槽位。
+    /// </summary>
+    /// <remarks>
+    /// 与函数/类不同，模块变量在导入时已有确定的值，别名以「导入那一刻的副本」绑定，
+    /// 此后两者的写入互不影响（解释器里别名导入同样是导入的独立绑定）。
+    /// </remarks>
+    private void RegisterVariableAlias(string name, string alias)
+    {
+        if (local.LocalVar.TryGetValue(name, out var sourceLocal))
+        {
+            local.EmitCheckDeletionFlag(ilGenerator, name);
+            ilGenerator.Emit(OpCodes.Ldloc, sourceLocal);
+            var aliasLocal = ilGenerator.DeclareLocal(sourceLocal.LocalType);
+            ilGenerator.Emit(OpCodes.Stloc, aliasLocal);
+            local.LocalVar[alias] = aliasLocal;
+            local.LocalVarTypes[alias] = sourceLocal.LocalType;
+            return;
+        }
+
+        // 被函数体引用而提升到全局槽位的模块变量：读取槽位后落到别名局部变量。
+        if (local.Globals is { } globals && globals.IsSlot(name))
+        {
+            var slotType = globals.GetType(name);
+            Old8Lang.Compiler.Persistence.PersistedAssemblyHelper.EmitLoadGlobal(ilGenerator, local, name, slotType);
+            var aliasLocal = ilGenerator.DeclareLocal(slotType);
+            ilGenerator.Emit(OpCodes.Stloc, aliasLocal);
+            local.LocalVar[alias] = aliasLocal;
+            local.LocalVarTypes[alias] = slotType;
+        }
+    }
+
+    private void RegisterStaticClassAlias(string name, string alias)
+    {
+        if (local.GlobalStaticClasses.TryGetValue(name, out var staticClass))
+        {
+            local.GlobalStaticClasses.TryAdd(alias, staticClass);
         }
     }
 
