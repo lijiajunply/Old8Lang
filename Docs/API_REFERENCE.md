@@ -551,6 +551,8 @@ IsLower  IsPunctuation  IsSymbol  IsUpper  IsWhiteSpace  ToInt  ToLower  ToUpper
 > **必须显式传数组，不能展开成变参**：
 > `Math.VectorMagnitude([3.0, 4.0])` → `5` ✅；
 > `Math.VectorMagnitude(3.0, 4.0)` → `[ARGUMENT_ERROR]` ❌。
+> 例外是 `VectorAdd`：传一个二维列表/数组（内层每行一个向量），
+> `Math.VectorAdd([[1.0, 2.0], [3.0, 4.0]])` → `[4, 6]`；行不等长或单元格非数值时报可捕获的参数错误。
 
 ```old8
 import "Math"

@@ -628,10 +628,11 @@ EOF
   - **现象**：`Vector2(3,4).GetHashCode()` 在 IL 与解释器/VM 结果不同且不稳定，无法用于跨模式断言；用例改为只断言哈希字符串非空。
   - **处置（2026-12-12 批次 12）**：`VectorLib` 不再用带进程级随机种子的 `HashCode.Combine`，改为按分量做确定性混合。三模式固定为 `209190912 / 209190912 / 1444413440`，回归断言常量（避免同进程复用种子掩盖问题），见 batch12.md §6。
 
-- [ ] **Math.VectorAdd：嵌套列表参数抛宿主 `InvalidCastException`（全模式）**
+- [x] **Math.VectorAdd：嵌套列表参数抛宿主 `InvalidCastException`（全模式）**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P3 `API-MOD-104` 探针。
   - **现象**：`Math.VectorAdd([[1.0],[2.0]], [[3.0],[4.0]])` 无法转为 `double[][]`，异常未包装为语言错误，用例无法捕获，单列未执行。
   - **待办**：在绑定层把语言列表转换为 `double[][]` 或抛 `TypeError`。
+  - **处置（2026-12-12 批次 26）**：`Math.VectorAdd` 改为 `params object[]`，单个语言二维列表按「内层每行一个向量」逐个转 `double[]`，维度不一致、单元格非数值、实参非列表都抛带参数名的 `ArgumentException`；`FuncLangValue` 的原生方法调用路径把 `ArgumentException`/`InvalidCastException` 一并包装为语言 `ArgumentError`，语言 try/catch 可捕获。三模式探针 `[[1.0,2.0],[3.0,4.0]]` → `[4, 6]`，三类非法实参均 `caught`；回归 `MathLibVectorAddTests` 8 例、`MathVectorAddListArgumentTests` 2 例。见 batch26.md §1。
 
 - [x] **Csv：`WriteCsv`/`WriteCsvFromDictionary` 宿主强转失败**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P3 `API-MOD-138/139` 探针。

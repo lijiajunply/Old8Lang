@@ -579,6 +579,20 @@ public partial class FuncLangValue
                 // 语言 throw 的 LangThrownException 必须原样透传，其余统一转成语言错误。
                 throw HostExceptionBridge.Translate(ex, Position);
             }
+            catch (ArgumentException ex)
+            {
+                // 模块方法用 ArgumentException 报告实参不合法（例如语言集合无法转为宿主集合）。
+                // 包装为语言参数错误，使 try/catch 在三种模式下都能捕获，而不是抛宿主异常。
+                throw new ArgumentError(Position,
+                    $"调用原生方法 '{Method?.Name}' 失败：{ex.Message}");
+            }
+            catch (InvalidCastException ex)
+            {
+                // 实参无法转换为原生方法声明的形参类型（如非列表实参绑定 params 数组）。
+                // 同样包装为语言参数错误，避免宿主异常穿透语言层。
+                throw new ArgumentError(Position,
+                    $"调用原生方法 '{Method?.Name}' 失败：实参类型不匹配（{ex.Message}）");
+            }
             finally
             {
                 // 出栈：函数调用结束

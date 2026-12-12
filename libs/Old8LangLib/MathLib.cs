@@ -522,28 +522,38 @@ public static class MathLib
     /// <summary>
     /// 计算向量的和
     /// </summary>
-    public static double[] VectorAdd(params double[][] vectors)
+    /// <remarks>
+    /// 语言侧传一个二维列表（内层每行一个向量），例如 <c>Math.VectorAdd({{1.0, 2.0}, {3.0, 4.0}})</c>；
+    /// 绑定层会把二维列表展开为多个向量实参。宿主侧仍可传 <c>double[]</c>（多个向量）或
+    /// <c>double[][]</c>（一个向量组）。至少需要一个向量，所有向量必须等长且非空；
+    /// 非数值元素、空行与非列表实参都以带参数名的 <see cref="ArgumentException"/> 拒绝。
+    /// </remarks>
+    public static double[] VectorAdd(params object[] vectors)
     {
         if (vectors == null || vectors.Length == 0)
         {
             throw new ArgumentException("至少需要一个向量", nameof(vectors));
         }
 
-        if (vectors[0] == null || vectors[0].Length == 0)
+        double[][] rows = vectors.Length == 1
+            ? HostCollectionConverter.ToDoubleVectors(vectors[0], nameof(vectors))
+            : vectors.Select((vector, index) =>
+                HostCollectionConverter.ToDoubleVector(vector, $"{nameof(vectors)}[{index}]")).ToArray();
+
+        int dimension = rows[0].Length;
+
+        foreach (double[] vector in rows)
         {
-            throw new ArgumentException("向量不能为空且至少包含一个元素");
+            if (vector.Length != dimension)
+            {
+                throw new ArgumentException("所有向量必须具有相同的维度", nameof(vectors));
+            }
         }
 
-        int dimension = vectors[0].Length;
         double[] result = new double[dimension];
 
-        foreach (double[] vector in vectors)
+        foreach (double[] vector in rows)
         {
-            if (vector == null || vector.Length != dimension)
-            {
-                throw new ArgumentException("所有向量必须具有相同的维度");
-            }
-
             for (int i = 0; i < dimension; i++)
             {
                 result[i] += vector[i];

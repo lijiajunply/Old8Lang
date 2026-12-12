@@ -74,6 +74,54 @@ internal static class HostCollectionConverter
     }
 
     /// <summary>
+    /// 把单个向量实参转换为 <c>double[]</c>。实参必须是数值列表（语言列表或宿主数组），
+    /// 元素按数值转换，非数值元素、嵌套集合与空向量都以 <see cref="ArgumentException"/> 拒绝。
+    /// </summary>
+    /// <param name="vector">语言列表或宿主数值数组。</param>
+    /// <param name="parameterName">错误信息中使用的参数名（如 <c>vectors[0]</c>）。</param>
+    public static double[] ToDoubleVector(object? vector, string parameterName)
+    {
+        if (vector is null)
+            throw new ArgumentNullException(parameterName, "向量不能为空");
+
+        if (vector is string || vector is not IEnumerable enumerable)
+            throw new ArgumentException(
+                $"{parameterName} 要求向量（数值列表），实际为 {Describe(vector)}", parameterName);
+
+        return ToDoubleVector(enumerable.Cast<object?>().ToList(), parameterName);
+    }
+
+    /// <summary>
+    /// 把单个实参解析为向量组：元素都是列表时视为“列表的列表”（每个子列表一个向量），
+    /// 否则把整个实参视为一个向量。空实参按空向量组拒绝。
+    /// </summary>
+    /// <param name="vectors">语言列表或宿主数组。</param>
+    /// <param name="parameterName">错误信息中使用的参数名（如 <c>vectors</c>）。</param>
+    public static double[][] ToDoubleVectors(object? vectors, string parameterName)
+    {
+        if (vectors is null)
+            throw new ArgumentNullException(parameterName, "向量组不能为空");
+
+        if (vectors is string || vectors is not IEnumerable enumerable)
+            throw new ArgumentException(
+                $"{parameterName} 要求向量或向量列表（列表的列表），实际为 {Describe(vectors)}", parameterName);
+
+        var items = enumerable.Cast<object?>().ToList();
+        if (items.Count == 0)
+            throw new ArgumentException($"{parameterName} 不能为空，至少需要一个向量", parameterName);
+
+        if (items.All(IsSequence))
+        {
+            var rows = new List<double[]>(items.Count);
+            for (int i = 0; i < items.Count; i++)
+                rows.Add(ToDoubleVector(items[i], $"{parameterName}[{i}]"));
+            return rows.ToArray();
+        }
+
+        return [ToDoubleVector(items, parameterName)];
+    }
+
+    /// <summary>
     /// 把语言字典转换为模板变量表。键统一为字符串，嵌套字典递归转换为
     /// <c>Dictionary&lt;string, object&gt;</c>，以便模板的 <c>{{obj.prop}}</c> 属性访问与循环渲染可用。
     /// </summary>
@@ -91,6 +139,62 @@ internal static class HostCollectionConverter
             result[ToKeyText(key, parameterName)] = NormalizeValue(dictionary[key], parameterName)!;
 
         return result;
+    }
+
+    private static double[] ToDoubleVector(List<object?> values, string parameterName)
+    {
+        if (values.Count == 0)
+            throw new ArgumentException($"{parameterName} 不能为空，向量至少需要一个元素", parameterName);
+
+        var result = new double[values.Count];
+        for (int i = 0; i < values.Count; i++)
+            result[i] = ToDoubleCell(values[i], $"{parameterName}[{i}]");
+        return result;
+    }
+
+    private static double ToDoubleCell(object? value, string parameterName)
+    {
+        switch (value)
+        {
+            case null:
+                throw new ArgumentException($"{parameterName} 的元素不能为 null", parameterName);
+            case double number:
+                return number;
+            case float number:
+                return number;
+            case decimal number:
+                return (double)number;
+            case sbyte number:
+                return number;
+            case byte number:
+                return number;
+            case short number:
+                return number;
+            case ushort number:
+                return number;
+            case int number:
+                return number;
+            case uint number:
+                return number;
+            case long number:
+                return number;
+            case ulong number:
+                return number;
+            case string:
+            case bool:
+            case char:
+            case IEnumerable:
+                throw new ArgumentException(
+                    $"{parameterName} 的元素必须是数值，实际为 {Describe(value)}", parameterName);
+            default:
+                throw new ArgumentException(
+                    $"{parameterName} 的元素必须是数值，实际为 {value.GetType().Name}", parameterName);
+        }
+    }
+
+    private static bool IsSequence(object? value)
+    {
+        return value is not null && value is not string && value is IEnumerable;
     }
 
     private static object? NormalizeValue(object? value, string parameterName)
