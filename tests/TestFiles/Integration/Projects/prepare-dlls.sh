@@ -11,7 +11,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 LIBS=("Old8LangLib" "Old8Lang.NetLib")
 
 for lib in "${LIBS[@]}"; do
-    src="$ROOT/$lib/bin/$CONFIG/net10.0/$lib.dll"
+    src="$ROOT/libs/$lib/bin/$CONFIG/net10.0/$lib.dll"
     if [ ! -f "$src" ]; then
         echo "未找到构建产物: $src" >&2
         echo "请先执行: dotnet build Old8Lang.sln -c $CONFIG" >&2
@@ -23,7 +23,7 @@ for fixture in PackageIntegrationTest ThirdPartyLibTest; do
     target="$ROOT/TestFiles/TestProjects/$fixture/packages/OldLib/dll"
     mkdir -p "$target"
     for lib in "${LIBS[@]}"; do
-        cp "$ROOT/$lib/bin/$CONFIG/net10.0/$lib.dll" "$target/"
+        cp "$ROOT/libs/$lib/bin/$CONFIG/net10.0/$lib.dll" "$target/"
     done
     echo "已生成: $target"
 done

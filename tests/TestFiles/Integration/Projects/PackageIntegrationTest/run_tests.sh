@@ -19,7 +19,7 @@ PROJECT_ROOT="$(cd "$TEST_DIR/../.." && pwd)"
 TESTS_DIR="$TEST_DIR/tests"
 
 # Old8Lang 可执行文件
-OLD8LANG="dotnet run --project $PROJECT_ROOT/Old8Lang.App --"
+OLD8LANG="dotnet run --project $PROJECT_ROOT/apps/Old8Lang.App --"
 
 # 统计变量
 TOTAL_TESTS=0
@@ -68,7 +68,7 @@ if ! command -v dotnet &> /dev/null; then
     exit 1
 fi
 
-if [ ! -d "$PROJECT_ROOT/Old8Lang.App" ]; then
+if [ ! -d "$PROJECT_ROOT/apps/Old8Lang.App" ]; then
     echo -e "${RED}错误: Old8Lang.App 项目未找到${NC}"
     exit 1
 fi

@@ -53,13 +53,13 @@ Old8Lang 支持三种执行模式，每种模式有不同的性能特征。选�
 **推荐场景**:
 ```bash
 # 自动化脚本（运行时间 < 10秒）
-dotnet run --project Old8Lang.App -- -f scripts/deploy.old8
+dotnet run --project apps/Old8Lang.App -- -f scripts/deploy.old8
 
 # 快速原型验证
-dotnet run --project Old8Lang.App -- -f prototypes/algorithm_test.old8
+dotnet run --project apps/Old8Lang.App -- -f prototypes/algorithm_test.old8
 
 # 开发调试
-dotnet run --project Old8Lang.App -- -f src/main.old8 -d
+dotnet run --project apps/Old8Lang.App -- -f src/main.old8 -d
 ```
 
 #### 何时使用 IL 模式
@@ -77,13 +77,13 @@ dotnet run --project Old8Lang.App -- -f src/main.old8 -d
 **推荐场景**:
 ```bash
 # 长时间运行的服务
-dotnet run --project Old8Lang.App -- -il services/api_server.old8
+dotnet run --project apps/Old8Lang.App -- -il services/api_server.old8
 
 # 计算密集型任务
-dotnet run --project Old8Lang.App -- -il algorithms/matrix_multiply.old8
+dotnet run --project apps/Old8Lang.App -- -il algorithms/matrix_multiply.old8
 
 # 生产环境部署
-dotnet run --project Old8Lang.App -- -il production/app.old8
+dotnet run --project apps/Old8Lang.App -- -il production/app.old8
 ```
 
 #### 何时使用 VM 模式 ⚠️ 实验性
@@ -101,11 +101,11 @@ dotnet run --project Old8Lang.App -- -il production/app.old8
 **推荐场景**:
 ```bash
 # 跨平台分发：编译为字节码，再分发执行
-dotnet run --project Old8Lang.App -- -compile app.old8 app.o8c
-dotnet run --project Old8Lang.App -- -execute app.o8c
+dotnet run --project apps/Old8Lang.App -- -compile app.old8 app.o8c
+dotnet run --project apps/Old8Lang.App -- -execute app.o8c
 
 # 调试输出
-dotnet run --project Old8Lang.App -- -vm app.old8 --debug
+dotnet run --project apps/Old8Lang.App -- -vm app.old8 --debug
 ```
 
 ### 第二轮性能证据（2026-12-05 Release）
@@ -152,16 +152,16 @@ dotnet Old8Lang.Benchmarks/bin/Release/net10.0/Old8Lang.Benchmarks.dll --phase5-
 
 ```bash
 # 开发阶段：使用解释模式
-dotnet run --project Old8Lang.App -- -f src/app.old8
+dotnet run --project apps/Old8Lang.App -- -f src/app.old8
 
 # 性能测试：使用 IL 模式
-dotnet run --project Old8Lang.App -- -il src/app.old8
+dotnet run --project apps/Old8Lang.App -- -il src/app.old8
 
 # 生产部署：使用 IL 模式
-dotnet run --project Old8Lang.App -- -il production/app.old8
+dotnet run --project apps/Old8Lang.App -- -il production/app.old8
 
 # 跨平台分发：使用 VM 模式
-dotnet run --project Old8Lang.App -- -compile src/app.old8 app.o8c
+dotnet run --project apps/Old8Lang.App -- -compile src/app.old8 app.o8c
 ```
 
 #### 2. 混合使用模式
@@ -201,13 +201,13 @@ Old8Lang 提供内置的性能分析器（Profiler）用于识别性能瓶颈。
 
 ```bash
 # 基础监控
-dotnet run --project Old8Lang.App -- -f mycode.old8 --perf
+dotnet run --project apps/Old8Lang.App -- -f mycode.old8 --perf
 
 # 详细监控（包含函数级指标）
-dotnet run --project Old8Lang.App -- -f mycode.old8 --perf-detailed
+dotnet run --project apps/Old8Lang.App -- -f mycode.old8 --perf-detailed
 
 # 报告写入文件（支持 .txt / .json / .csv）
-dotnet run --project Old8Lang.App -- -f mycode.old8 --perf --perf-output report.json
+dotnet run --project apps/Old8Lang.App -- -f mycode.old8 --perf --perf-output report.json
 ```
 
 **实测输出**（对一个 500 行脚本运行 `--perf`）：
@@ -720,13 +720,13 @@ public class MyBenchmark
 
 ```bash
 # 跑完直接输出执行时间、内存、GC、变量查找次数、缓存命中率与对象池统计
-dotnet run --project Old8Lang.App -- -f test_performance.old8 --perf
+dotnet run --project apps/Old8Lang.App -- -f test_performance.old8 --perf
 
 # 需要函数级指标时
-dotnet run --project Old8Lang.App -- -f test_performance.old8 --perf-detailed
+dotnet run --project apps/Old8Lang.App -- -f test_performance.old8 --perf-detailed
 
 # 报告存成文件（支持 .txt / .json / .csv）
-dotnet run --project Old8Lang.App -- -f test_performance.old8 --perf --perf-output report.json
+dotnet run --project apps/Old8Lang.App -- -f test_performance.old8 --perf --perf-output report.json
 ```
 
 `--perf` 系列参数必须写在**文件名之后**。

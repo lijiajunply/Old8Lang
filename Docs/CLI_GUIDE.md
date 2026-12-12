@@ -16,12 +16,12 @@ dotnet build Old8Lang.sln
 逐行解释执行代码，适合开发和调试。
 
 ```bash
-dotnet run --project Old8Lang.App -- -f <文件路径> [选项]
+dotnet run --project apps/Old8Lang.App -- -f <文件路径> [选项]
 ```
 
 **示例**:
 ```bash
-dotnet run --project Old8Lang.App -- -f scripts/hello.old8
+dotnet run --project apps/Old8Lang.App -- -f scripts/hello.old8
 ```
 
 > `-f` / `-il` / `-vm` 只识别本页列出的选项（`-D`、`--env`、`--perf`、`--perf-detailed`、`--perf-output` 等），
@@ -30,35 +30,35 @@ dotnet run --project Old8Lang.App -- -f scripts/hello.old8
 **性能监控选项**:
 ```bash
 # 启用基础性能监控（执行后显示性能报告）
-dotnet run --project Old8Lang.App -- -f scripts/app.old8 --perf
+dotnet run --project apps/Old8Lang.App -- -f scripts/app.old8 --perf
 
 # 启用详细性能监控（包含函数级别指标）
-dotnet run --project Old8Lang.App -- -f scripts/app.old8 --perf-detailed
+dotnet run --project apps/Old8Lang.App -- -f scripts/app.old8 --perf-detailed
 
 # 将性能报告保存到文件（按扩展名选格式：.json / .csv / .md，其余按纯文本）
-dotnet run --project Old8Lang.App -- -f scripts/app.old8 --perf --perf-output report.json
-dotnet run --project Old8Lang.App -- -f scripts/app.old8 --perf --perf-output report.csv
+dotnet run --project apps/Old8Lang.App -- -f scripts/app.old8 --perf --perf-output report.json
+dotnet run --project apps/Old8Lang.App -- -f scripts/app.old8 --perf --perf-output report.csv
 ```
 
 ### 2. IL 模式 (IL Mode)
 将代码编译为 IL 并执行，性能更高，并支持直接输出标准 .NET CLI `.dll` 程序集。
 
 ```bash
-dotnet run --project Old8Lang.App -- -il <文件路径> [选项]
+dotnet run --project apps/Old8Lang.App -- -il <文件路径> [选项]
 ```
 
 **常用选项**:
 ```bash
 # 基本编译并执行
-dotnet run --project Old8Lang.App -- -il scripts/benchmark.old8
+dotnet run --project apps/Old8Lang.App -- -il scripts/benchmark.old8
 
 # 打印入口方法 / 全部方法 / 按名称筛选的 IL 反汇编（穿插源码位置）
-dotnet run --project Old8Lang.App -- -il scripts/benchmark.old8 --disasm
-dotnet run --project Old8Lang.App -- -il scripts/benchmark.old8 --disasm-all
-dotnet run --project Old8Lang.App -- -il scripts/benchmark.old8 --disasm-filter fib
+dotnet run --project apps/Old8Lang.App -- -il scripts/benchmark.old8 --disasm
+dotnet run --project apps/Old8Lang.App -- -il scripts/benchmark.old8 --disasm-all
+dotnet run --project apps/Old8Lang.App -- -il scripts/benchmark.old8 --disasm-filter fib
 
 # 使用 run 命令指定执行模式（il / f / vm / s）
-dotnet run --project Old8Lang.App -- run --mode il scripts/benchmark.old8
+dotnet run --project apps/Old8Lang.App -- run --mode il scripts/benchmark.old8
 ```
 
 ### 2.1 编译为标准 .NET CLI DLL (`build-dll` / `-dll`)
@@ -66,11 +66,11 @@ dotnet run --project Old8Lang.App -- run --mode il scripts/benchmark.old8
 
 ```bash
 # 编译为可执行程序集（默认生成 .dll、.runtimeconfig.json、.deps.json 并复制运行期依赖）
-dotnet run --project Old8Lang.App -- build-dll app.old8 -o dist/app.dll
+dotnet run --project apps/Old8Lang.App -- build-dll app.old8 -o dist/app.dll
 dotnet dist/app.dll
 
 # 编译为类库（导出顶层静态方法与用户定义类，供 C# 项目直接引用）
-dotnet run --project Old8Lang.App -- build-dll math.old8 --type lib --namespace MyLib --entry-class MathApi -o dist/MyLib.dll
+dotnet run --project apps/Old8Lang.App -- build-dll math.old8 --type lib --namespace MyLib --entry-class MathApi -o dist/MyLib.dll
 ```
 
 `build-dll` 参数说明：
@@ -91,14 +91,14 @@ dotnet run --project Old8Lang.App -- build-dll math.old8 --type lib --namespace 
 仅解析代码语法，不执行。用于验证代码格式。
 
 ```bash
-dotnet run --project Old8Lang.App -- -s <文件路径>
+dotnet run --project apps/Old8Lang.App -- -s <文件路径>
 ```
 
 ### 4. 虚拟机模式 (Virtual Machine Mode)
 使用 Old8Lang 虚拟机执行字节码（实验性功能）。
 
 ```bash
-dotnet run --project Old8Lang.App -- -vm <文件路径>
+dotnet run --project apps/Old8Lang.App -- -vm <文件路径>
 ```
 
 ### 5. 调试模式 (Debug Mode)
@@ -106,19 +106,19 @@ dotnet run --project Old8Lang.App -- -vm <文件路径>
 
 ```bash
 # 配合其他模式使用，添加 -d 参数查看详细调试日志
-dotnet run --project Old8Lang.App -- -f scripts/test.old8 -d
+dotnet run --project apps/Old8Lang.App -- -f scripts/test.old8 -d
 
 # 以虚拟机交互式终端调试会话运行
-dotnet run --project Old8Lang.App -- -vm scripts/test.old8 --debug-session --break 10
+dotnet run --project apps/Old8Lang.App -- -vm scripts/test.old8 --debug-session --break 10
 
 # 以标准 DAP 模式（stdio）启动 VM 调试适配器
-dotnet run --project Old8Lang.App -- --dap
+dotnet run --project apps/Old8Lang.App -- --dap
 
 # 以 TCP 方式等待远程编辑器附加（默认只允许回环地址）
-dotnet run --project Old8Lang.App -- --dap --listen 127.0.0.1:4711 --program scripts/test.old8 --auth-token s3cret
+dotnet run --project apps/Old8Lang.App -- --dap --listen 127.0.0.1:4711 --program scripts/test.old8 --auth-token s3cret
 
 # 一次会话结束后继续等待下一个客户端
-dotnet run --project Old8Lang.App -- --dap --listen 0.0.0.0:4711 --auth-token s3cret --wait-for-attach
+dotnet run --project apps/Old8Lang.App -- --dap --listen 0.0.0.0:4711 --auth-token s3cret --wait-for-attach
 ```
 
 `--dap` 参数说明：
@@ -167,13 +167,13 @@ Old8Lang 支持三种主要执行模式，每种模式有不同的特点和适�
 **示例**:
 ```bash
 # 快速运行脚本
-dotnet run --project Old8Lang.App -- -f scripts/automation.old8
+dotnet run --project apps/Old8Lang.App -- -f scripts/automation.old8
 
 # 使用泛型函数
-dotnet run --project Old8Lang.App -- -f examples/generics_demo.old8
+dotnet run --project apps/Old8Lang.App -- -f examples/generics_demo.old8
 
 # 运算符重载示例
-dotnet run --project Old8Lang.App -- -f examples/operator_overload.old8
+dotnet run --project apps/Old8Lang.App -- -f examples/operator_overload.old8
 ```
 
 #### IL 模式 (`-il`) - 推荐用于生产
@@ -192,13 +192,13 @@ dotnet run --project Old8Lang.App -- -f examples/operator_overload.old8
 **示例**:
 ```bash
 # 高性能计算
-dotnet run --project Old8Lang.App -- -il scripts/performance_critical.old8
+dotnet run --project apps/Old8Lang.App -- -il scripts/performance_critical.old8
 
 # 生产服务
-dotnet run --project Old8Lang.App -- -il services/api_server.old8
+dotnet run --project apps/Old8Lang.App -- -il services/api_server.old8
 
 # 执行前打印 IL 反汇编（含源码穿插与元数据 Token 解析）
-dotnet run --project Old8Lang.App -- -il scripts/app.old8 --disasm
+dotnet run --project apps/Old8Lang.App -- -il scripts/app.old8 --disasm
 ```
 
 #### VM 模式 (`-vm`) - 推荐用于分发和调试 ⚠️ 实验性
@@ -217,22 +217,22 @@ dotnet run --project Old8Lang.App -- -il scripts/app.old8 --disasm
 **示例**:
 ```bash
 # 直接执行
-dotnet run --project Old8Lang.App -- -vm scripts/app.old8
+dotnet run --project apps/Old8Lang.App -- -vm scripts/app.old8
 
 # 编译为字节码
-dotnet run --project Old8Lang.App -- -compile scripts/app.old8 app.o8c
+dotnet run --project apps/Old8Lang.App -- -compile scripts/app.old8 app.o8c
 
 # 执行字节码
-dotnet run --project Old8Lang.App -- -execute app.o8c
+dotnet run --project apps/Old8Lang.App -- -execute app.o8c
 
 # 执行前打印字节码反汇编
-dotnet run --project Old8Lang.App -- -vm scripts/app.old8 --disasm
+dotnet run --project apps/Old8Lang.App -- -vm scripts/app.old8 --disasm
 
 # 执行后打印函数 / 指令性能统计
-dotnet run --project Old8Lang.App -- -vm scripts/app.old8 --profile
+dotnet run --project apps/Old8Lang.App -- -vm scripts/app.old8 --profile
 
 # 交互式调试：在源码第 12 行下断点
-dotnet run --project Old8Lang.App -- -vm scripts/app.old8 --debug-session --break 12
+dotnet run --project apps/Old8Lang.App -- -vm scripts/app.old8 --debug-session --break 12
 ```
 
 调试会话命令：`c` 继续、`s` 单步进入、`n` 单步跳过、`o` 跳出、`bt` 调用栈、
@@ -248,15 +248,15 @@ dotnet run --project Old8Lang.App -- -vm scripts/app.old8 --debug-session --brea
 # 测试脚本: 计算前 1000000 个数字的和
 
 # 解释模式
-dotnet run --project Old8Lang.App -- -f benchmark/sum.old8
+dotnet run --project apps/Old8Lang.App -- -f benchmark/sum.old8
 # 预期时间: ~2-3 秒
 
 # IL 模式
-dotnet run --project Old8Lang.App -- -il benchmark/sum_typed.old8
+dotnet run --project apps/Old8Lang.App -- -il benchmark/sum_typed.old8
 # 预期时间: ~0.5-1 秒
 
 # VM 模式
-dotnet run --project Old8Lang.App -- -vm benchmark/sum.old8
+dotnet run --project apps/Old8Lang.App -- -vm benchmark/sum.old8
 # 预期时间: ~1-1.5 秒
 ```
 
@@ -267,8 +267,8 @@ dotnet run --project Old8Lang.App -- -vm benchmark/sum.old8
 Old8Lang 提供了完整的包管理 CLI 命令，支持包打包、签名、验证和证书管理等功能。
 
 > **注意**: 以下命令假设您已将 `Old8Lang.App` 安装为全局工具 `old8lang`。
-> 如果未安装，可以使用 `dotnet run --project Old8Lang.App -- <command>` 替代 `old8lang <command>`。
-> 例如: `old8lang publish` 等同于 `dotnet run --project Old8Lang.App -- publish`。
+> 如果未安装，可以使用 `dotnet run --project apps/Old8Lang.App -- <command>` 替代 `old8lang <command>`。
+> 例如: `old8lang publish` 等同于 `dotnet run --project apps/Old8Lang.App -- publish`。
 
 ### 运行模式与包加载顺序
 
@@ -599,7 +599,7 @@ old8lang debug-start <文件路径>
 语义是「挂上调试器把文件跑一遍」——程序会**同步执行到结束**，然后命令返回。
 
 ```bash
-dotnet run --project Old8Lang.App -- debug-start app.old8
+dotnet run --project apps/Old8Lang.App -- debug-start app.old8
 ```
 
 ### 2. `debug-bp` - 断点管理
@@ -673,14 +673,14 @@ old8lang profile <子命令> [参数]
 
 ```bash
 # 基础监控：执行时间、内存/累计分配、GC、变量查找次数、缓存命中率、对象池统计
-dotnet run --project Old8Lang.App -- -f app.old8 --perf
+dotnet run --project apps/Old8Lang.App -- -f app.old8 --perf
 
 # 详细监控（含函数级指标）
-dotnet run --project Old8Lang.App -- -il app.old8 --perf-detailed
+dotnet run --project apps/Old8Lang.App -- -il app.old8 --perf-detailed
 
 # 报告写入文件（按扩展名选择 text/json/csv/markdown）
-dotnet run --project Old8Lang.App -- -vm app.old8 --perf --perf-output report.md
-dotnet run --project Old8Lang.App -- -f app.old8 --perf --perf-output report.json
+dotnet run --project apps/Old8Lang.App -- -vm app.old8 --perf --perf-output report.md
+dotnet run --project apps/Old8Lang.App -- -f app.old8 --perf --perf-output report.json
 
 # profile 子命令停止会话时也可输出报告
 old8lang profile stop --perf --perf-output profile.md

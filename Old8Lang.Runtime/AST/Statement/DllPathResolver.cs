@@ -49,18 +49,18 @@ public static class DllPathResolver
         // 5. 当前工作目录
         (dllName, _, _) => Path.Combine(Directory.GetCurrentDirectory(), $"{dllName}.dll"),
 
-        // 6. Old8LangLib 开发路径：bin/Debug/net10.0
+        // 6. Old8LangLib 开发路径：libs/<dll>/bin/Debug/net10.0
         (dllName, _, _) =>
         {
             if (dllName != "Old8LangLib" && dllName != "Old8Lang.NetLib") return null;
-            return Path.Combine(Directory.GetCurrentDirectory(), dllName, "bin", "Debug", "net10.0", $"{dllName}.dll");
+            return Path.Combine(Directory.GetCurrentDirectory(), "libs", dllName, "bin", "Debug", "net10.0", $"{dllName}.dll");
         },
 
-        // 7. Old8LangLib 开发路径：bin/Debug/net8.0
+        // 7. Old8LangLib 开发路径：libs/<dll>/bin/Debug/net8.0
         (dllName, _, _) =>
         {
             if (dllName != "Old8LangLib" && dllName != "Old8Lang.NetLib") return null;
-            return Path.Combine(Directory.GetCurrentDirectory(), dllName, "bin", "Debug", "net8.0", $"{dllName}.dll");
+            return Path.Combine(Directory.GetCurrentDirectory(), "libs", dllName, "bin", "Debug", "net8.0", $"{dllName}.dll");
         }
     ];
 

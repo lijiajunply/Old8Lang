@@ -40,7 +40,7 @@ public class PythonProcessExitTests
             startInfo.ArgumentList.Add("-c");
             startInfo.ArgumentList.Add(BuildArtifactLocator.Configuration);
             startInfo.ArgumentList.Add("--project");
-            startInfo.ArgumentList.Add(Path.Combine(repositoryRoot, "Old8Lang.App"));
+            startInfo.ArgumentList.Add(Path.Combine(repositoryRoot, "apps", "Old8Lang.App"));
             startInfo.ArgumentList.Add("--");
         }
 

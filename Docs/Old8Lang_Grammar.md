@@ -3661,7 +3661,7 @@ extern "script.py" {
 }
 
 // ✅ 使用解释器模式运行
-// dotnet run --project Old8Lang.App -- -f program.old8
+// dotnet run --project apps/Old8Lang.App -- -f program.old8
 ```
 
 ## 6. 类型系统
@@ -4100,10 +4100,10 @@ Old8Lang 支持类似于 C# 的预编译指令，用于条件编译。
 
 ```bash
 # 解释器模式
-dotnet run --project Old8Lang.App -- -f test.old8 -D DEBUG -D FEATURE_A
+dotnet run --project apps/Old8Lang.App -- -f test.old8 -D DEBUG -D FEATURE_A
 
 # IL 模式
-dotnet run --project Old8Lang.App -- -il test.old8 -D PRODUCTION -D FAST_MODE
+dotnet run --project apps/Old8Lang.App -- -il test.old8 -D PRODUCTION -D FAST_MODE
 ```
 
 ### 注意事项

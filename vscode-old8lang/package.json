@@ -57,7 +57,7 @@
         },
         "old8lang.compiler.project": {
           "type": "string",
-          "default": "Old8Lang.App",
+          "default": "apps/Old8Lang.App",
           "description": "编译器项目路径（相对于工作区根目录），仅当 compiler.path 为空时使用"
         },
         "old8lang.compiler.mode": {

@@ -18,7 +18,7 @@
     <ProjectReference Include="..\..\Old8Lang.ProjectSystem\Old8Lang.ProjectSystem.csproj" />
     <ProjectReference Include="..\..\Old8Lang.Hosting\Old8Lang.Hosting.csproj" />
     <ProjectReference Include="..\..\Old8Lang.Modules.Official\Old8Lang.Modules.Official.csproj" />
-    <ProjectReference Include="..\..\Old8Lang.App\Old8Lang.App.csproj" />
+    <ProjectReference Include="..\..\apps\Old8Lang.App\Old8Lang.App.csproj" />
     <ProjectReference Include="..\..\Old8Lang.Benchmarks\Old8Lang.Benchmarks.csproj" />
     <ProjectReference Include="..\Old8Lang.Tests.Shared\Old8Lang.Tests.Shared.csproj" />
   </ItemGroup>

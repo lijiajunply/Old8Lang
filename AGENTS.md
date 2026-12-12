@@ -27,10 +27,10 @@ python3 tests/Tools/run_tests.py --profile default --configuration Release --gat
 dotnet test tests/Old8Lang.Tests.Parser/Old8Lang.Tests.Parser.csproj
 
 # 运行 Old8Lang 代码
-dotnet run --project Old8Lang.App -- -f  <file.old8>   # 解释模式
-dotnet run --project Old8Lang.App -- -il <file.old8>   # IL 模式
-dotnet run --project Old8Lang.App -- -vm <file.old8>   # 虚拟机模式
-dotnet run --project Old8Lang.App -- -s  <file.old8>   # 只做语法检查
+dotnet run --project apps/Old8Lang.App -- -f  <file.old8>   # 解释模式
+dotnet run --project apps/Old8Lang.App -- -il <file.old8>   # IL 模式
+dotnet run --project apps/Old8Lang.App -- -vm <file.old8>   # 虚拟机模式
+dotnet run --project apps/Old8Lang.App -- -s  <file.old8>   # 只做语法检查
 
 # 加 -d 或 --log-level debug 打开调试输出
 ```
@@ -162,10 +162,10 @@ Old8Lang.Syntax（语法节点 + 解析器）→ Old8Lang.Core（源位置、诊
 | 侧向 | `Old8Lang.Observability/` | 性能监控、分析与报告模型（对象池统计由 Runtime 注入） |
 | 侧向 | `Old8Lang.ProjectSystem/` | `o8package.json` 与环境配置（不含运行时包加载） |
 | 工具 | `Old8Lang.CodeGen/` | 生成 `IVisitor` 接口、标记 `partial`、生成 Visitor 骨架 |
-| 应用 | `Old8Lang.App/` | 命令行应用 |
+| 应用 | `apps/Old8Lang.App/` | 命令行应用 |
 | 应用 | `Old8Lang.LanguageServer/`、`vscode-old8lang/` | LSP 服务与 VS Code 扩展 |
-| 扩展库 | `Old8LangLib/` | 标准库（数学、字符串、文件、集合、JSON、向量） |
-| 扩展库 | `Old8Lang.NetLib/`、`Old8Lang.SerializationLib/`、`Old8Lang.DatabaseLib/`、`Old8Lang.MachineLearningLib/` | 网络、序列化、数据库、机器学习 |
+| 扩展库 | `libs/Old8LangLib/` | 标准库（数学、字符串、文件、集合、JSON、向量） |
+| 扩展库 | `libs/Old8Lang.NetLib/`、`libs/Old8Lang.SerializationLib/`、`libs/Old8Lang.DatabaseLib/`、`libs/Old8Lang.MachineLearningLib/` | 网络、序列化、数据库、机器学习 |
 | 测试 | `tests/Old8Lang.Tests.{Parser,Conformance,Runtime,Backends,Libraries,LanguageServer,Integration}/` | 七个可发现 xUnit 项目，职责与依赖边界见 [TESTING_GUIDE §1](Docs/TESTING_GUIDE.md#1-七个测试项目)（程序集边界测试在 Integration 的 `Architecture/`） |
 | 测试 | `tests/Old8Lang.Tests.Shared/` | 非测试工具库（IO、进程、配置、产物），禁止导入测试 SDK |
 | 测试 | `Old8Lang.Benchmarks/` | 性能基准测量（非测试项目，保留测量工具与工作负载） |

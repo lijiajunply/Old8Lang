@@ -143,10 +143,10 @@ Visitor 四个实现与接口的关系见 [ARCHITECTURE.md §4](./ARCHITECTURE.m
 
 ```bash
 # 打开调试输出
-dotnet run --project Old8Lang.App -- -f test.old8 -d
+dotnet run --project apps/Old8Lang.App -- -f test.old8 -d
 
 # 指定日志级别
-dotnet run --project Old8Lang.App -- -f test.old8 --log-level debug
+dotnet run --project apps/Old8Lang.App -- -f test.old8 --log-level debug
 ```
 
 调试输出包含：词法分析得到的 Token 流、AST 结构、IL 生成步骤（编译模式）、变量作用域变化、类型推断决策。

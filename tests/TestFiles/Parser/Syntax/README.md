@@ -16,7 +16,7 @@ Old8Lang 项目（`o8package.json`）—— 运行时模式：`interpreter`。
 单个文件可手动做语法检查：
 
 ```bash
-dotnet run --project Old8Lang.App -- -s tests/TestFiles/Parser/Syntax/<file>.old8
+dotnet run --project apps/Old8Lang.App -- -s tests/TestFiles/Parser/Syntax/<file>.old8
 ```
 
 ## 备注

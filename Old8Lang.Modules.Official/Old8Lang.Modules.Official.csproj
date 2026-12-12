@@ -9,11 +9,11 @@
   <ItemGroup>
     <ProjectReference Include="..\Old8Lang.Modules.Abstractions\Old8Lang.Modules.Abstractions.csproj" />
     <ProjectReference Include="..\Old8Lang.Runtime\Old8Lang.Runtime.csproj" />
-    <ProjectReference Include="..\Old8Lang.DatabaseLib\Old8Lang.DatabaseLib.csproj" />
-    <ProjectReference Include="..\Old8Lang.MachineLearningLib\Old8Lang.MachineLearningLib.csproj" />
-    <ProjectReference Include="..\Old8Lang.SerializationLib\Old8Lang.SerializationLib.csproj" />
-    <ProjectReference Include="..\Old8LangLib\Old8LangLib.csproj" />
-    <ProjectReference Include="..\Old8Lang.NetLib\Old8Lang.NetLib.csproj" />
+    <ProjectReference Include="..\libs\Old8Lang.DatabaseLib\Old8Lang.DatabaseLib.csproj" />
+    <ProjectReference Include="..\libs\Old8Lang.MachineLearningLib\Old8Lang.MachineLearningLib.csproj" />
+    <ProjectReference Include="..\libs\Old8Lang.SerializationLib\Old8Lang.SerializationLib.csproj" />
+    <ProjectReference Include="..\libs\Old8LangLib\Old8LangLib.csproj" />
+    <ProjectReference Include="..\libs\Old8Lang.NetLib\Old8Lang.NetLib.csproj" />
   </ItemGroup>
 
 </Project>

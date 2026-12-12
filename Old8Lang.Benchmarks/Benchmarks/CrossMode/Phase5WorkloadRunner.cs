@@ -828,7 +828,7 @@ public static class Phase5WorkloadRunner
     {
         Console.WriteLine("=== [阶段 5.3] 进程冷启动、预编译字节码(.o8b)与持久化 IL DLL 摊销测试 ===");
 
-        var appDll = Path.Combine(Directory.GetCurrentDirectory(), "Old8Lang.App", "bin", "Release", "net10.0", "Old8Lang.App.dll");
+        var appDll = Path.Combine(Directory.GetCurrentDirectory(), "apps", "Old8Lang.App", "bin", "Release", "net10.0", "Old8Lang.App.dll");
         var tempDir = Path.Combine(Path.GetTempPath(), $"old8_phase5_startup_{Guid.NewGuid():N}");
         Directory.CreateDirectory(tempDir);
 

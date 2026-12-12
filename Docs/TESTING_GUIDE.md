@@ -101,10 +101,10 @@ dotnet test tests/Old8Lang.Tests.Backends/Old8Lang.Tests.Backends.csproj --filte
 旧的四个模式 runner 已退役；单个 `.old8` 用 CLI 验证：
 
 ```bash
-dotnet run --project Old8Lang.App -- -s  <file.old8>   # 语法
-dotnet run --project Old8Lang.App -- -f  <file.old8>   # 解释
-dotnet run --project Old8Lang.App -- -il <file.old8>   # IL
-dotnet run --project Old8Lang.App -- -vm <file.old8>   # VM
+dotnet run --project apps/Old8Lang.App -- -s  <file.old8>   # 语法
+dotnet run --project apps/Old8Lang.App -- -f  <file.old8>   # 解释
+dotnet run --project apps/Old8Lang.App -- -il <file.old8>   # IL
+dotnet run --project apps/Old8Lang.App -- -vm <file.old8>   # VM
 ```
 
 ### 2.3 共享文件契约

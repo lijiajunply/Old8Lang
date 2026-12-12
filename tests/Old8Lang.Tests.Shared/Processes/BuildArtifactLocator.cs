@@ -17,7 +17,7 @@ public static class BuildArtifactLocator
         foreach (var configuration in configurations)
         {
             var candidate = Path.Combine(
-                RepositoryRoot, "Old8Lang.App", "bin", configuration, "net10.0", "Old8Lang.App.dll");
+                RepositoryRoot, "apps", "Old8Lang.App", "bin", configuration, "net10.0", "Old8Lang.App.dll");
             if (File.Exists(candidate))
             {
                 return candidate;

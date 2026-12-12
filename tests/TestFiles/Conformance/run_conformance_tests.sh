@@ -10,8 +10,8 @@ if [ -n "${OLD8_APP_DLL:-}" ]; then
 else
     APP_DLL=""
     for candidate in \
-        "$REPO_ROOT/Old8Lang.App/bin/Debug/net10.0/Old8Lang.App.dll" \
-        "$REPO_ROOT/Old8Lang.App/bin/Release/net10.0/Old8Lang.App.dll"; do
+        "$REPO_ROOT/apps/Old8Lang.App/bin/Debug/net10.0/Old8Lang.App.dll" \
+        "$REPO_ROOT/apps/Old8Lang.App/bin/Release/net10.0/Old8Lang.App.dll"; do
         if [ -f "$candidate" ]; then
             APP_DLL="$candidate"
             break

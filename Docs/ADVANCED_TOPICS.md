@@ -303,7 +303,7 @@ dotnet build Old8Lang.sln
 #### 语法测试
 
 ```bash
-dotnet run --project Old8Lang.App -- -s tests/TestFiles/Backends/Interpreter/test_python_extern_basic.old8
+dotnet run --project apps/Old8Lang.App -- -s tests/TestFiles/Backends/Interpreter/test_python_extern_basic.old8
 ```
 
 #### 功能测试
@@ -323,7 +323,7 @@ PrintLine("pow(2.0, 3.0) = " + result2.ToStr())
 ```
 
 ```bash
-dotnet run --project Old8Lang.App -- -f test_extern_factory.old8
+dotnet run --project apps/Old8Lang.App -- -f test_extern_factory.old8
 ```
 
 ### 兼容性
@@ -1170,11 +1170,11 @@ PrintLine(getDayName(1))  // Monday
 Old8Lang 的标准库位于独立的项目中，可以轻松扩展。
 
 **标准库项目**:
-- `Old8LangLib/` - 核心标准库
-- `Old8Lang.NetLib/` - 网络库
-- `Old8Lang.DatabaseLib/` - 数据库库
-- `Old8Lang.SerializationLib/` - 序列化库
-- `Old8Lang.MachineLearningLib/` - 机器学习库
+- `libs/Old8LangLib/` - 核心标准库
+- `libs/Old8Lang.NetLib/` - 网络库
+- `libs/Old8Lang.DatabaseLib/` - 数据库库
+- `libs/Old8Lang.SerializationLib/` - 序列化库
+- `libs/Old8Lang.MachineLearningLib/` - 机器学习库
 
 #### 创建新的标准库模块
 
@@ -1361,7 +1361,7 @@ namespace Old8Lang.JIT
 **步骤 3：添加命令行支持**
 
 ```csharp
-// Old8Lang.App/Commands/JITCommand.cs
+// apps/Old8Lang.App/Commands/JITCommand.cs
 public class JITCommand : ICommand
 {
     public string Name => "jit";
@@ -1388,14 +1388,14 @@ public class JITCommand : ICommand
 **步骤 4：注册命令**
 
 ```csharp
-// Old8Lang.App/Program.cs
+// apps/Old8Lang.App/Program.cs
 CommandRegistry.Register(new JITCommand());
 ```
 
 **步骤 5：使用 JIT 模式**
 
 ```bash
-dotnet run --project Old8Lang.App -- jit test.old8
+dotnet run --project apps/Old8Lang.App -- jit test.old8
 ```
 
 #### 执行模式对比
@@ -1420,7 +1420,7 @@ dotnet run --project Old8Lang.App -- jit test.old8
 #### 示例代码
 
 - `Old8Lang.Interpreter/Visitors/`、`Old8Lang.Compiler/Visitors/`、`Old8Lang.VirtualMachine/Visitors/` - 四个 Visitor 实现示例
-- `Old8LangLib/` - 标准库实现示例
+- `libs/Old8LangLib/` - 标准库实现示例
 - `tests/` - 七个测试项目与测试用例示例
 
 #### 贡献指南

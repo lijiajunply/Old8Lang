@@ -29,18 +29,18 @@ Old8Lang 是一门基于 .NET 10 实现的现代多模式编程语言，集动�
 dotnet build Old8Lang.sln
 
 # 查看版本与帮助
-dotnet run --project Old8Lang.App -- --version
-dotnet run --project Old8Lang.App -- --help
+dotnet run --project apps/Old8Lang.App -- --version
+dotnet run --project apps/Old8Lang.App -- --help
 
 # 以三种模式运行脚本
-dotnet run --project Old8Lang.App -- -f  example.old8   # 解释模式
-dotnet run --project Old8Lang.App -- -il example.old8   # IL 模式
-dotnet run --project Old8Lang.App -- -vm example.old8   # 虚拟机模式
-dotnet run --project Old8Lang.App -- -s  example.old8   # 语法检查
+dotnet run --project apps/Old8Lang.App -- -f  example.old8   # 解释模式
+dotnet run --project apps/Old8Lang.App -- -il example.old8   # IL 模式
+dotnet run --project apps/Old8Lang.App -- -vm example.old8   # 虚拟机模式
+dotnet run --project apps/Old8Lang.App -- -s  example.old8   # 语法检查
 
 # 编译并执行字节码
-dotnet run --project Old8Lang.App -- -compile example.old8 example.o8c
-dotnet run --project Old8Lang.App -- -execute example.o8c
+dotnet run --project apps/Old8Lang.App -- -compile example.old8 example.o8c
+dotnet run --project apps/Old8Lang.App -- -execute example.o8c
 ```
 
 ### 语法示例

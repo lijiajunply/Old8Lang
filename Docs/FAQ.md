@@ -31,7 +31,7 @@
 
 **A**: 运行以下命令:
 ```bash
-dotnet run --project Old8Lang.App -- --version
+dotnet run --project apps/Old8Lang.App -- --version
 ```
 
 ### Q: 如何配置 VS Code 支持 Old8Lang?
@@ -120,16 +120,16 @@ func greet(name:string, prefix: "Hello") -> string {
 **A**:
 ```bash
 # 解释器模式
-dotnet run --project Old8Lang.App -- -f mycode.old8
+dotnet run --project apps/Old8Lang.App -- -f mycode.old8
 
 # IL 模式
-dotnet run --project Old8Lang.App -- -il mycode.old8
+dotnet run --project apps/Old8Lang.App -- -il mycode.old8
 
 # 语法测试（不执行）
-dotnet run --project Old8Lang.App -- -s mycode.old8
+dotnet run --project apps/Old8Lang.App -- -s mycode.old8
 
 # 虚拟机模式
-dotnet run --project Old8Lang.App -- -vm mycode.old8
+dotnet run --project apps/Old8Lang.App -- -vm mycode.old8
 ```
 
 ---
@@ -240,7 +240,7 @@ func validateAge(age:int) -> void {
 2. **添加类型标注** 到所有函数
 3. **使用性能监控** 找到热点:
    ```bash
-   dotnet run --project Old8Lang.App -- -f code.old8 --perf
+   dotnet run --project apps/Old8Lang.App -- -f code.old8 --perf
    ```
 4. **优化算法** 降低时间复杂度
 5. **选择合适的数据结构** (数组/列表/字典)
@@ -253,7 +253,7 @@ func validateAge(age:int) -> void {
 
 ```bash
 # 1. 命令行开关：输出执行时间、内存、GC、变量查找次数、缓存命中率与对象池统计
-dotnet run --project Old8Lang.App -- -f mycode.old8 --perf
+dotnet run --project apps/Old8Lang.App -- -f mycode.old8 --perf
 
 # 2. 交互式会话里的 profile 命令：按函数聚合的诊断（热点排序）
 profile start mycode.old8    # 开始分析
@@ -403,7 +403,7 @@ import "MyCustomLib"     // 导入自定义库
 **A**: 使用内置调试器:
 
 ```bash
-dotnet run --project Old8Lang.App -- debug-start mycode.old8
+dotnet run --project apps/Old8Lang.App -- debug-start mycode.old8
 ```
 
 详细文档: [开发工具 · 调试器](DEVELOPER_TOOLS.md#调试器)
@@ -419,7 +419,7 @@ python3 tests/Tools/run_tests.py --profile default --configuration Release --gat
 dotnet test tests/Old8Lang.Tests.Parser/Old8Lang.Tests.Parser.csproj
 
 # 单个 .old8 用例
-dotnet run --project Old8Lang.App -- -f tests/TestFiles/Backends/Interpreter/<case>.old8
+dotnet run --project apps/Old8Lang.App -- -f tests/TestFiles/Backends/Interpreter/<case>.old8
 ```
 
 ### Q: 如何提交 Bug 或功能请求?

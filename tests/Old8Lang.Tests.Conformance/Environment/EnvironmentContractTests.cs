@@ -363,7 +363,7 @@ public class EnvironmentContractTests
     {
         var candidates = new[] { "Release", "Debug" }
             .Select(configuration => Path.Combine(
-                ResourceLocator.RepositoryRoot, "Old8Lang.App", "bin", configuration, "net10.0", "Old8Lang.App.dll"))
+                ResourceLocator.RepositoryRoot, "apps", "Old8Lang.App", "bin", configuration, "net10.0", "Old8Lang.App.dll"))
             .Where(File.Exists)
             .OrderByDescending(File.GetLastWriteTimeUtc)
             .ToArray();

@@ -1,6 +1,6 @@
 # 验证计划与本轮记录
 
-## 1. 本轮记录（规划）
+## 1. 首版记录（历史规划，HEAD 9232c808）
 
 2026-12-12；HEAD `9232c808`。开始时 `git status --short` 无输出。
 
@@ -37,41 +37,59 @@
 
 矩阵按问题挑选，不要求每个补丁做全笛卡尔积。先补定向反例，再补有界的交互组合。
 
-## 4. 实施时命令与顺序
+## 4. 实施时命令与顺序（已切换七项目入口）
 
-以下为调查起始时的命令模板。收尾已有并发测试迁移，E0 必须先确认实际项目、资源与脚本位置，再替换命令；不应直接假定旧项目仍包含全部用例：
+以下只作后续实施模板，本次没有执行。依据当前 TESTING_GUIDE §1–§4 与现有 CI，旧单测试项目及四模式 runner 不再作为入口。
 
 ```bash
-dotnet build Old8Lang.sln
-dotnet test Old8Lang.Tests/Old8Lang.Tests.csproj --filter "FullyQualifiedName~<本批回归类>"
-dotnet test Old8Lang.Tests/Old8Lang.Tests.csproj --filter "Category=Conformance" --logger "trx;LogFileName=conformance.trx" --results-directory <本批证据目录>
-dotnet test Old8Lang.Tests/Old8Lang.Tests.csproj
+dotnet build Old8Lang.sln --configuration Release
+dotnet test tests/Old8Lang.Tests.Backends/Old8Lang.Tests.Backends.csproj --filter "FullyQualifiedName~本批回归类"
+python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr --run-id todo-batch
+python3 tests/Tools/conformance_report.py --trx tests/artifacts/todo-batch/Conformance/results.trx --app apps/Old8Lang.App/bin/Release/net10.0/Old8Lang.App.dll --output conformance-artifacts/todo-batch --self-test
+python3 tests/Tools/reconcile_results.py --run-dir tests/artifacts/todo-batch
 ```
+
+每批使用独立 runId，报告紧接同轮测试执行，不混用其他轮次的 inventory、evidence 与 TRX；如指定非默认位置须同时传 `--inventory`、`--evidence`、`--run-id`。按改动选择 Parser/Runtime/Libraries/LanguageServer/Integration 的定向项目，单项目通过不算完整七项目验收。修复批次相关正确预期必须通过；全量历史基线另列，PR 接受不等于产品严格通过。
 
 修改模块装配或作用域派生时附加：
 
 ```bash
-dotnet test Old8Lang.Tests/Old8Lang.Tests.csproj --filter "FullyQualifiedName~Old8Lang.Tests.Architecture"
+dotnet test tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj --filter "FullyQualifiedName~Old8Lang.Tests.Architecture"
 ```
 
-修改/新增语法严格先语法，再解释，再 IL，再 VM，前一级不过不继续；用例分别位于 SyntaxTests、InterpreterTests、CompilerTests、VirtualMachine。跨模式文件契约同步 manifest，执行 `TestFiles/Conformance/run_conformance_tests.sh`。每批产生 TRX 后运行：
+新增/修改语法严格按语法 → 解释 → IL → VM 逐级验证，前一级不过不进下一级。Parser 资源在 `tests/TestFiles/Parser/Syntax/`，后端资源在 `tests/TestFiles/Backends/{Interpreter,Compiler,VirtualMachine}/`，共享文件契约在 `tests/TestFiles/Conformance/` 并登记 manifest。CLI 项目静态查找实际位于 `apps/Old8Lang.App/Old8Lang.App.csproj`，后续手工探针应使用这个实际路径，不复用初版根目录命令。
+
+公共契约进 `tests/Old8Lang.Tests.Conformance/{Language,Api}/`；更新后先执行 ScenarioInventoryTests，再运行 `python3 tests/Tools/update_scenario_catalog.py`。涉及旧断言替代时核对 migration-map/dedup-map，不恢复已退役四模式脚本。E1 复用文件桥接 PrepareSource/prepare_source 和门禁 self-test，验证 parse、compile、execute 错位及行号/路径，不重写已有能力。
+
+必要专项与严格验收：
 
 ```bash
-python3 Old8Lang.Tests/Conformance/Tools/conformance_report.py --trx <trx> --output <报告目录>
+python3 tests/Tools/run_tests.py --profile default --configuration Release --gate strict
+python3 tests/Tools/run_tests.py --profile performance --configuration Release --gate strict
+python3 tests/Tools/run_tests.py --profile environment --environment mqtt,mysql,postgres --gate strict
 ```
 
-E1 负例设施完成后按语法 → 解释 → IL → VM 顺序复跑旧四套脚本，单独报告受假阳性影响的用例迁移结果；修复前不能把旧负例脚本“全绿”当作产品正确性证据。
+性能档替换 runsettings 为 `tests/RunSettings/performance.runsettings`，默认档排除 Performance/EnvironmentRequired、包含 PerformanceSmoke。过滤档允许无适用用例的项目空，但整轮全空或显式单项目为空不能算通过。strict 可能被已有平台限定缺陷阻断，应完整报告，不声称本批引入。外部依赖未执行不能算通过；显式专项缺必需依赖按环境失败处理。
 
-涉及 GC、调度/耗时和内存测量的场景遵循 Performance 分档；必要的性能验证：
-
-```bash
-dotnet test Old8Lang.Tests/Old8Lang.Tests.csproj --settings Old8Lang.Tests/performance.runsettings
-```
-
-默认档含 PerformanceSmoke。`--filter` 与 runsettings 是 AND，发现数为零不能计通过。外部服务与平台专项缺依赖时记录未执行，显式验收该专项则缺依赖即失败；不能用模拟成功替代 ML/数据库/序列化端到端能力。
+安全/LSP 专项后续先保留当前失败，再按项目支持版本做干净还原、依赖树/审计、正常策略 npm test 与 VSIX/服务打包；不用 warn 策略验收。Windows long 参数/返回需在 Windows 真正运行，基线 ID 虽含 IL，Todo 归为 VM extern，实施先核对真实测试和调用链再归因。
 
 ## 5. 每批验收
 
 同时满足：失败先证实、正确预期通过、相关模式和边界覆盖、默认档无新增回归、KnownDefectLink/ModeOverrides/catalog 与恢复维度对账、文档与原始 Todo 状态一致。已有失败单列并指向证据，不靠 Skip、宽泛豁免或修改预期隐藏。
 
 E7 分别列出“产品严格正确性”“测试设施可信度”“未复现调查”“未执行环境”“待裁决/延期能力”结论。产品缺陷未全部解决时，不写“全部通过”或“全量完成”。
+
+## 6. 本次方案更新记录（HEAD ea056117）
+
+2026-12-12，开始时工作树干净。本次没有实施产品修复，也未运行构建、xUnit、CLI、npm test、audit 或环境档。
+
+- 相对初版源码按标题核对新增 109 条，原 158 条全部保留；当前 267 条复选项（266 未完成、1 已完成）及 U159。沿用原 ID，新增 T160–T268；扩展到 20 个工作包，补复合项拆分及阶段优先级。
+- 阅读测试指南 §1–§4；静态核对七项目、目录、runner/报告参数及当前 CI。引用测试重构 test.md 已有迁移与三平台验收，不把这些历史运行计为本轮验证。
+- C# 文件桥接 PrepareSource 与 Python prepare_source 已剥离末行标记，门禁已有阶段与精确缺陷自测；因此 T018 改为迁移闭环核验，不再安排修旧 runner。
+- T167 旧文件不在原路径；当前 `ErrorHandlingRetainedTests` 使用 Sequential 与保存/恢复旧值，其他多个文件仍直接写 IlVerificationEnabled。本轮只记录实时搜索与隔离审查要求，不认定原竞态已全面解决。
+- 新增 G19 依赖安全与 G20 LSP 退出；告警数量、受影响版本和失败环境仅引用 Todo，本轮未联网验证公告/修复版本或实际可利用性。
+- 确认 CLI 项目当前实际在 apps/Old8Lang.App，更新计划命令。没有修改 AGENTS 中其他无关历史入口，也未修改 Todo、archive 或测试代码。
+
+收尾时其他工作新增 T268（手动脚本根定位），已纳入本次增量。期间工作区另有应用/扩展库迁移改动；本轮只写本 change 的六份规划文档，未改动或回滚其他文件。所有现状以此次静态检查快照为准，实施前仍需核对实际布局。
+
+静态核对通过：267 条来源映射完整且 ID 唯一，行号/标题/状态与 Todo 对应，原 ID 保持，20 个工作包计数一致，Todo 哈希吻合，六份文档本地链接目标存在，范围内 git diff --check 无错误。没有产品行为测试通过声明。

@@ -44,10 +44,10 @@ jobs:
       - name: CLI acceptance (real launch per mode)
         id: cli
         run: |
-          dotnet run --project Old8Lang.App --configuration Release --no-build -- -s tests/TestFiles/Parser/Syntax/12_in_expression.old8
-          dotnet run --project Old8Lang.App --configuration Release --no-build -- -f tests/TestFiles/Backends/Interpreter/03_arithmetic_expressions.old8
-          dotnet run --project Old8Lang.App --configuration Release --no-build -- -il tests/TestFiles/Backends/Compiler/03_arithmetic_expressions.old8
-          dotnet run --project Old8Lang.App --configuration Release --no-build -- -vm tests/TestFiles/Backends/VirtualMachine/AnnotatedLocalAssignmentTest.old8
+          dotnet run --project apps/Old8Lang.App --configuration Release --no-build -- -s tests/TestFiles/Parser/Syntax/12_in_expression.old8
+          dotnet run --project apps/Old8Lang.App --configuration Release --no-build -- -f tests/TestFiles/Backends/Interpreter/03_arithmetic_expressions.old8
+          dotnet run --project apps/Old8Lang.App --configuration Release --no-build -- -il tests/TestFiles/Backends/Compiler/03_arithmetic_expressions.old8
+          dotnet run --project apps/Old8Lang.App --configuration Release --no-build -- -vm tests/TestFiles/Backends/VirtualMachine/AnnotatedLocalAssignmentTest.old8
       - name: Write test report
         if: always()
         env:
@@ -89,7 +89,7 @@ jobs:
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
       - name: Publish executable
-        run: dotnet publish Old8Lang.App/Old8Lang.App.csproj --configuration Release --runtime ${{ matrix.runtime }} --self-contained true --output dist/${{ matrix.runtime }}
+        run: dotnet publish apps/Old8Lang.App/Old8Lang.App.csproj --configuration Release --runtime ${{ matrix.runtime }} --self-contained true --output dist/${{ matrix.runtime }}
       - name: Create package
         run: tar -czf old8lang-${{ matrix.runtime }}.tar.gz -C dist/${{ matrix.runtime }} .
       - uses: actions/upload-artifact@v4

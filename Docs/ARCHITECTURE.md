@@ -1010,16 +1010,16 @@ AST → BytecodeVisitor.Visit() → 字节码 → VirtualMachine.Execute() → �
 
 ```bash
 # 解释模式测试
-dotnet run --project Old8Lang.App -- -f <path-to-test-file.old8>
+dotnet run --project apps/Old8Lang.App -- -f <path-to-test-file.old8>
 
 # IL 模式测试
-dotnet run --project Old8Lang.App -- -il <path-to-test-file.old8>
+dotnet run --project apps/Old8Lang.App -- -il <path-to-test-file.old8>
 
 # 语法测试
-dotnet run --project Old8Lang.App -- -s <path-to-test-file.old8>
+dotnet run --project apps/Old8Lang.App -- -s <path-to-test-file.old8>
 
 # 虚拟机模式测试
-dotnet run --project Old8Lang.App -- -vm <path-to-test-file.old8>
+dotnet run --project apps/Old8Lang.App -- -vm <path-to-test-file.old8>
 
 # 七个测试项目统一入口（默认档，PR 门禁）
 python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr
@@ -1047,14 +1047,16 @@ Old8Lang/
 ├── Old8Lang.Concurrency/        # 并发资源
 ├── Old8Lang.Observability/      # 性能观测
 ├── Old8Lang.ProjectSystem/      # 项目与环境配置
-├── Old8Lang.App/                # 命令行应用
+├── apps/                        # 应用入口
+│   └── Old8Lang.App/            # 命令行应用
 ├── tests/                       # 七个 xUnit 测试项目 + Shared 工具库 + TestFiles 资源 + Catalog/RunSettings/Tools
 ├── Old8Lang.Benchmarks/         # 性能基准测量（非测试项目）
-├── Old8LangLib/                 # 标准库
-├── Old8Lang.NetLib/             # 网络库
-├── Old8Lang.SerializationLib/   # 序列化库
-├── Old8Lang.DatabaseLib/        # 数据库库
-├── Old8Lang.MachineLearningLib/ # 机器学习库
+├── libs/                        # 公共库与扩展库
+│   ├── Old8LangLib/             # 标准库
+│   ├── Old8Lang.NetLib/         # 网络库
+│   ├── Old8Lang.SerializationLib/ # 序列化库
+│   ├── Old8Lang.DatabaseLib/    # 数据库库
+│   └── Old8Lang.MachineLearningLib/ # 机器学习库
 ├── Old8Lang.LanguageServer/     # LSP 服务
 ├── Old8Lang.CodeGen/            # 代码生成器
 ├── changes/                     # 长期开发留档（「日期-简述」子文件夹：spec/design/plan/task/test）＋全局 Todo.md

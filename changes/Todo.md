@@ -1469,3 +1469,8 @@ EOF
   - **来源**：批次 17 表达式域去重（转换方法用例核对时发现）。
   - **现象**：`42.ToStr()` 在 `-f`/`-il` 报 `NAME_ERROR`、`-vm` 报 `METHOD_NOT_FOUND_ERROR`；改为变量接收者（`iv <- 42; iv.ToStr()`）三模式均正常。
   - **待办**：确认是否为设计限制；若应支持，统一解析与方法分派。
+
+- [ ] **三个手动脚本的仓库根定位在测试目录迁移后失效**
+  - **来源**：2026-12-12 应用/扩展库目录调整核对路径时发现（早于本次调整存在）。
+  - **现象**：`tests/TestFiles/Conformance/run_conformance_tests.sh` 的 `REPO_ROOT`、`tests/TestFiles/Integration/Projects/prepare-dlls.sh` 的 `ROOT`、`PackageIntegrationTest/run_tests.sh` 的 `PROJECT_ROOT` 上溯层数不足，默认路径找不到仓库根的 `apps/Old8Lang.App` 与 `libs/*`。`tests/TestFiles/Integration/Projects/README.md` 仍指向旧路径 `TestFiles/TestProjects/prepare-dlls.sh`。
+  - **待办**：三处根目录分别改为相对脚本的 `../../..`、`../../../..`、`../../../../..`，并同步 README 用法。

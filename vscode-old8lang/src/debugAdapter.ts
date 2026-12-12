@@ -69,7 +69,7 @@ export function resolveDapInvocation(
         return { command: dotnet, args: [bundledDll, '--dap'], cwd: root };
     }
 
-    const project = (config.get<string>('compiler.project') ?? 'Old8Lang.App').trim() || 'Old8Lang.App';
+    const project = (config.get<string>('compiler.project') ?? 'apps/Old8Lang.App').trim() || 'apps/Old8Lang.App';
     const projectPath = path.isAbsolute(project) || !root ? project : path.join(root, project);
 
     return {

@@ -4,7 +4,7 @@
 默认不被 runner 或 CI 扫描，按需手动运行：
 
 ```bash
-dotnet run --project Old8Lang.App -- -f tests/TestFiles/Scripts/<file>.old8
+dotnet run --project apps/Old8Lang.App -- -f tests/TestFiles/Scripts/<file>.old8
 ```
 
 需要长期保留的用例请按用途移到 `tests/TestFiles/Parser/Syntax/`、

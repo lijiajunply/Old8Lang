@@ -16,7 +16,7 @@ Old8Lang 项目（`o8package.json`）—— 运行时模式：`compiler`。
 单个文件可手动运行：
 
 ```bash
-dotnet run --project Old8Lang.App -- -il tests/TestFiles/Backends/Compiler/<file>.old8
+dotnet run --project apps/Old8Lang.App -- -il tests/TestFiles/Backends/Compiler/<file>.old8
 ```
 
 ## 备注

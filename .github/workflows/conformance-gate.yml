@@ -43,7 +43,7 @@ jobs:
         run: >-
           python tests/Tools/conformance_report.py
           --trx "tests/artifacts/${O8_CONFORMANCE_RUN_ID}/Conformance/results.trx"
-          --app Old8Lang.App/bin/Release/net10.0/Old8Lang.App.dll
+          --app apps/Old8Lang.App/bin/Release/net10.0/Old8Lang.App.dll
           --output conformance-artifacts
           --self-test
       - name: Upload conformance evidence

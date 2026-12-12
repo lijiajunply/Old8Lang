@@ -70,14 +70,14 @@
 运行一个 Old8Lang 脚本（示例见 [`examples/`](./examples/)）：
 
 ```bash
-dotnet run --project Old8Lang.App -- -f Docs/examples/interpretation_mode_example.old8
+dotnet run --project apps/Old8Lang.App -- -f Docs/examples/interpretation_mode_example.old8
 ```
 
 另外两种模式：
 
 ```bash
-dotnet run --project Old8Lang.App -- -il Docs/examples/compilation_mode_example.old8
-dotnet run --project Old8Lang.App -- -vm Docs/examples/vm_mode_example.old8
+dotnet run --project apps/Old8Lang.App -- -il Docs/examples/compilation_mode_example.old8
+dotnet run --project apps/Old8Lang.App -- -vm Docs/examples/vm_mode_example.old8
 ```
 
 更多命令请参考 [CLI 指南](./CLI_GUIDE.md)。

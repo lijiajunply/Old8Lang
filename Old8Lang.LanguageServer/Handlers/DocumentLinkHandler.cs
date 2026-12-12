@@ -195,14 +195,14 @@ public class DocumentLinkHandler(DocumentManager documentManager) : IDocumentLin
                     var searchPaths = new[]
                     {
                         // 策略 1: 从运行时目录向上查找项目结构
-                        // 例如: /path/to/Old8Lang.App/bin/Debug/net10.0/ -> /path/to/Old8LangLib/
-                        Path.Combine(baseDirectory, "..", "..", "..", "..", "Old8LangLib", sourceFileName),
+                        // 例如: /path/to/apps/Old8Lang.App/bin/Debug/net10.0/ -> /path/to/libs/Old8LangLib/
+                        Path.Combine(baseDirectory, "..", "..", "..", "..", "libs", "Old8LangLib", sourceFileName),
 
                         // 策略 2: 从当前工作目录查找
-                        Path.Combine(Directory.GetCurrentDirectory(), "..", "Old8LangLib", sourceFileName),
+                        Path.Combine(Directory.GetCurrentDirectory(), "..", "libs", "Old8LangLib", sourceFileName),
 
-                        // 策略 3: 直接在 Old8LangLib 目录中查找（如果在解决方案根目录运行）
-                        Path.Combine(Directory.GetCurrentDirectory(), "Old8LangLib", sourceFileName)
+                        // 策略 3: 直接在 libs/Old8LangLib 目录中查找（如果在解决方案根目录运行）
+                        Path.Combine(Directory.GetCurrentDirectory(), "libs", "Old8LangLib", sourceFileName)
                     };
 
                     foreach (var path in searchPaths)
@@ -228,9 +228,9 @@ public class DocumentLinkHandler(DocumentManager documentManager) : IDocumentLin
                 // 由于无法准确定位到具体类文件，返回项目目录
                 var netLibPaths = new[]
                 {
-                    Path.Combine(baseDirectory, "..", "..", "..", "..", "Old8Lang.NetLib"),
-                    Path.Combine(Directory.GetCurrentDirectory(), "..", "Old8Lang.NetLib"),
-                    Path.Combine(Directory.GetCurrentDirectory(), "Old8Lang.NetLib")
+                    Path.Combine(baseDirectory, "..", "..", "..", "..", "libs", "Old8Lang.NetLib"),
+                    Path.Combine(Directory.GetCurrentDirectory(), "..", "libs", "Old8Lang.NetLib"),
+                    Path.Combine(Directory.GetCurrentDirectory(), "libs", "Old8Lang.NetLib")
                 };
 
                 foreach (var path in netLibPaths)

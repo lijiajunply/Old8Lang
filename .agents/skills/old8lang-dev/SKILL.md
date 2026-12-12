@@ -55,16 +55,16 @@ dotnet run                 # 确认后写入
 dotnet build Old8Lang.sln
 
 # 1) 语法：只解析
-dotnet run --project Old8Lang.App -- -s tests/TestFiles/Parser/Syntax/<case>.old8
+dotnet run --project apps/Old8Lang.App -- -s tests/TestFiles/Parser/Syntax/<case>.old8
 
 # 2) 解释
-dotnet run --project Old8Lang.App -- -f tests/TestFiles/Backends/Interpreter/<case>.old8
+dotnet run --project apps/Old8Lang.App -- -f tests/TestFiles/Backends/Interpreter/<case>.old8
 
 # 3) IL（-c 是 -il 的等价别名）
-dotnet run --project Old8Lang.App -- -il tests/TestFiles/Backends/Compiler/<case>.old8
+dotnet run --project apps/Old8Lang.App -- -il tests/TestFiles/Backends/Compiler/<case>.old8
 
 # 4) VM
-dotnet run --project Old8Lang.App -- -vm tests/TestFiles/Backends/VirtualMachine/<case>.old8
+dotnet run --project apps/Old8Lang.App -- -vm tests/TestFiles/Backends/VirtualMachine/<case>.old8
 ```
 
 - `-s` 通过只说明能解析，**不代表语义正确**，必须继续跑 `-f` 复核。

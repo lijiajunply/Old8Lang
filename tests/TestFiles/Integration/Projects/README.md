@@ -19,7 +19,7 @@ bash TestFiles/TestProjects/prepare-dlls.sh          # Debug
 bash TestFiles/TestProjects/prepare-dlls.sh Release  # Release
 ```
 
-不生成也能运行：`DllPathResolver` 会回退到构建输出（`Old8Lang.App/bin/<Config>/net10.0/`）。
+不生成也能运行：`DllPathResolver` 会回退到构建输出（`apps/Old8Lang.App/bin/<Config>/net10.0/`）。
 
 > `packages/OldLib/index.old8` 直接声明 `Old8LangLib` 的 `extern`，`import "OldLib"` 后
 > MathLib / Time / CryptoLib / FileLib / OS / Csv / Terminal 的静态方法进入当前作用域；

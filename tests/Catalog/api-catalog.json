@@ -17524,7 +17524,7 @@
         }
       ],
       "implClass": "OS",
-      "implFile": "Old8LangLib/OS.cs",
+      "implFile": "libs/Old8LangLib/OS.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -17566,7 +17566,7 @@
         }
       ],
       "implClass": "OS",
-      "implFile": "Old8LangLib/OS.cs",
+      "implFile": "libs/Old8LangLib/OS.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -17608,7 +17608,7 @@
         }
       ],
       "implClass": "FileLib",
-      "implFile": "Old8LangLib/FileLib.cs",
+      "implFile": "libs/Old8LangLib/FileLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -17649,7 +17649,7 @@
         }
       ],
       "implClass": "FileLib",
-      "implFile": "Old8LangLib/FileLib.cs",
+      "implFile": "libs/Old8LangLib/FileLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -17692,7 +17692,7 @@
         }
       ],
       "implClass": "FileLib",
-      "implFile": "Old8LangLib/FileLib.cs",
+      "implFile": "libs/Old8LangLib/FileLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -17733,7 +17733,7 @@
         }
       ],
       "implClass": "FileLib",
-      "implFile": "Old8LangLib/FileLib.cs",
+      "implFile": "libs/Old8LangLib/FileLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -17774,7 +17774,7 @@
         }
       ],
       "implClass": "FileLib",
-      "implFile": "Old8LangLib/FileLib.cs",
+      "implFile": "libs/Old8LangLib/FileLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -17815,7 +17815,7 @@
         }
       ],
       "implClass": "FileLib",
-      "implFile": "Old8LangLib/FileLib.cs",
+      "implFile": "libs/Old8LangLib/FileLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -17856,7 +17856,7 @@
         }
       ],
       "implClass": "FileLib",
-      "implFile": "Old8LangLib/FileLib.cs",
+      "implFile": "libs/Old8LangLib/FileLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -17897,7 +17897,7 @@
         }
       ],
       "implClass": "FileLib",
-      "implFile": "Old8LangLib/FileLib.cs",
+      "implFile": "libs/Old8LangLib/FileLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -17940,7 +17940,7 @@
         }
       ],
       "implClass": "FileLib",
-      "implFile": "Old8LangLib/FileLib.cs",
+      "implFile": "libs/Old8LangLib/FileLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -17983,7 +17983,7 @@
         }
       ],
       "implClass": "FileLib",
-      "implFile": "Old8LangLib/FileLib.cs",
+      "implFile": "libs/Old8LangLib/FileLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -18024,7 +18024,7 @@
         }
       ],
       "implClass": "FileLib",
-      "implFile": "Old8LangLib/FileLib.cs",
+      "implFile": "libs/Old8LangLib/FileLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -18067,7 +18067,7 @@
         }
       ],
       "implClass": "FileLib",
-      "implFile": "Old8LangLib/FileLib.cs",
+      "implFile": "libs/Old8LangLib/FileLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -18110,7 +18110,7 @@
         }
       ],
       "implClass": "FileLib",
-      "implFile": "Old8LangLib/FileLib.cs",
+      "implFile": "libs/Old8LangLib/FileLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -18153,7 +18153,7 @@
         }
       ],
       "implClass": "FileLib",
-      "implFile": "Old8LangLib/FileLib.cs",
+      "implFile": "libs/Old8LangLib/FileLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -18196,7 +18196,7 @@
         }
       ],
       "implClass": "FileLib",
-      "implFile": "Old8LangLib/FileLib.cs",
+      "implFile": "libs/Old8LangLib/FileLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -18239,7 +18239,7 @@
         }
       ],
       "implClass": "FileLib",
-      "implFile": "Old8LangLib/FileLib.cs",
+      "implFile": "libs/Old8LangLib/FileLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -18280,7 +18280,7 @@
         }
       ],
       "implClass": "FileLib",
-      "implFile": "Old8LangLib/FileLib.cs",
+      "implFile": "libs/Old8LangLib/FileLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -18321,7 +18321,7 @@
         }
       ],
       "implClass": "FileLib",
-      "implFile": "Old8LangLib/FileLib.cs",
+      "implFile": "libs/Old8LangLib/FileLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -18362,7 +18362,7 @@
         }
       ],
       "implClass": "FileLib",
-      "implFile": "Old8LangLib/FileLib.cs",
+      "implFile": "libs/Old8LangLib/FileLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -18405,7 +18405,7 @@
         }
       ],
       "implClass": "FileLib",
-      "implFile": "Old8LangLib/FileLib.cs",
+      "implFile": "libs/Old8LangLib/FileLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -18448,7 +18448,7 @@
         }
       ],
       "implClass": "FileLib",
-      "implFile": "Old8LangLib/FileLib.cs",
+      "implFile": "libs/Old8LangLib/FileLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -18489,7 +18489,7 @@
         }
       ],
       "implClass": "FileLib",
-      "implFile": "Old8LangLib/FileLib.cs",
+      "implFile": "libs/Old8LangLib/FileLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -18530,7 +18530,7 @@
         }
       ],
       "implClass": "FileLib",
-      "implFile": "Old8LangLib/FileLib.cs",
+      "implFile": "libs/Old8LangLib/FileLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -18573,7 +18573,7 @@
         }
       ],
       "implClass": "FileLib",
-      "implFile": "Old8LangLib/FileLib.cs",
+      "implFile": "libs/Old8LangLib/FileLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -18616,7 +18616,7 @@
         }
       ],
       "implClass": "FileLib",
-      "implFile": "Old8LangLib/FileLib.cs",
+      "implFile": "libs/Old8LangLib/FileLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -18657,7 +18657,7 @@
         }
       ],
       "implClass": "FileLib",
-      "implFile": "Old8LangLib/FileLib.cs",
+      "implFile": "libs/Old8LangLib/FileLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -18700,7 +18700,7 @@
         }
       ],
       "implClass": "FileLib",
-      "implFile": "Old8LangLib/FileLib.cs",
+      "implFile": "libs/Old8LangLib/FileLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -18741,7 +18741,7 @@
         }
       ],
       "implClass": "FileLib",
-      "implFile": "Old8LangLib/FileLib.cs",
+      "implFile": "libs/Old8LangLib/FileLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -18782,7 +18782,7 @@
         }
       ],
       "implClass": "FileLib",
-      "implFile": "Old8LangLib/FileLib.cs",
+      "implFile": "libs/Old8LangLib/FileLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -18825,7 +18825,7 @@
         }
       ],
       "implClass": "FileLib",
-      "implFile": "Old8LangLib/FileLib.cs",
+      "implFile": "libs/Old8LangLib/FileLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -18868,7 +18868,7 @@
         }
       ],
       "implClass": "FileLib",
-      "implFile": "Old8LangLib/FileLib.cs",
+      "implFile": "libs/Old8LangLib/FileLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -18909,7 +18909,7 @@
         }
       ],
       "implClass": "Terminal",
-      "implFile": "Old8LangLib/Terminal.cs",
+      "implFile": "libs/Old8LangLib/Terminal.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -18951,7 +18951,7 @@
         }
       ],
       "implClass": "Terminal",
-      "implFile": "Old8LangLib/Terminal.cs",
+      "implFile": "libs/Old8LangLib/Terminal.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -18990,7 +18990,7 @@
         }
       ],
       "implClass": "Terminal",
-      "implFile": "Old8LangLib/Terminal.cs",
+      "implFile": "libs/Old8LangLib/Terminal.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -19031,7 +19031,7 @@
         }
       ],
       "implClass": "Terminal",
-      "implFile": "Old8LangLib/Terminal.cs",
+      "implFile": "libs/Old8LangLib/Terminal.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -19070,7 +19070,7 @@
         }
       ],
       "implClass": "Terminal",
-      "implFile": "Old8LangLib/Terminal.cs",
+      "implFile": "libs/Old8LangLib/Terminal.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -19111,7 +19111,7 @@
         }
       ],
       "implClass": "Time",
-      "implFile": "Old8LangLib/Time.cs",
+      "implFile": "libs/Old8LangLib/Time.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -19152,7 +19152,7 @@
         }
       ],
       "implClass": "Time",
-      "implFile": "Old8LangLib/Time.cs",
+      "implFile": "libs/Old8LangLib/Time.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -19193,7 +19193,7 @@
         }
       ],
       "implClass": "Time",
-      "implFile": "Old8LangLib/Time.cs",
+      "implFile": "libs/Old8LangLib/Time.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -19234,7 +19234,7 @@
         }
       ],
       "implClass": "Time",
-      "implFile": "Old8LangLib/Time.cs",
+      "implFile": "libs/Old8LangLib/Time.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -19275,7 +19275,7 @@
         }
       ],
       "implClass": "Time",
-      "implFile": "Old8LangLib/Time.cs",
+      "implFile": "libs/Old8LangLib/Time.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -19316,7 +19316,7 @@
         }
       ],
       "implClass": "Time",
-      "implFile": "Old8LangLib/Time.cs",
+      "implFile": "libs/Old8LangLib/Time.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -19357,7 +19357,7 @@
         }
       ],
       "implClass": "Time",
-      "implFile": "Old8LangLib/Time.cs",
+      "implFile": "libs/Old8LangLib/Time.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -19397,7 +19397,7 @@
         }
       ],
       "implClass": "Time",
-      "implFile": "Old8LangLib/Time.cs",
+      "implFile": "libs/Old8LangLib/Time.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -19437,7 +19437,7 @@
         }
       ],
       "implClass": "Time",
-      "implFile": "Old8LangLib/Time.cs",
+      "implFile": "libs/Old8LangLib/Time.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -19477,7 +19477,7 @@
         }
       ],
       "implClass": "Time",
-      "implFile": "Old8LangLib/Time.cs",
+      "implFile": "libs/Old8LangLib/Time.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -19517,7 +19517,7 @@
         }
       ],
       "implClass": "Time",
-      "implFile": "Old8LangLib/Time.cs",
+      "implFile": "libs/Old8LangLib/Time.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -19557,7 +19557,7 @@
         }
       ],
       "implClass": "Time",
-      "implFile": "Old8LangLib/Time.cs",
+      "implFile": "libs/Old8LangLib/Time.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -19596,7 +19596,7 @@
         }
       ],
       "implClass": "Time",
-      "implFile": "Old8LangLib/Time.cs",
+      "implFile": "libs/Old8LangLib/Time.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -19635,7 +19635,7 @@
         }
       ],
       "implClass": "Time",
-      "implFile": "Old8LangLib/Time.cs",
+      "implFile": "libs/Old8LangLib/Time.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -19675,7 +19675,7 @@
         }
       ],
       "implClass": "Time",
-      "implFile": "Old8LangLib/Time.cs",
+      "implFile": "libs/Old8LangLib/Time.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -19715,7 +19715,7 @@
         }
       ],
       "implClass": "Time",
-      "implFile": "Old8LangLib/Time.cs",
+      "implFile": "libs/Old8LangLib/Time.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -19755,7 +19755,7 @@
         }
       ],
       "implClass": "Time",
-      "implFile": "Old8LangLib/Time.cs",
+      "implFile": "libs/Old8LangLib/Time.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -19796,7 +19796,7 @@
         }
       ],
       "implClass": "Time",
-      "implFile": "Old8LangLib/Time.cs",
+      "implFile": "libs/Old8LangLib/Time.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -19836,7 +19836,7 @@
         }
       ],
       "implClass": "Time",
-      "implFile": "Old8LangLib/Time.cs",
+      "implFile": "libs/Old8LangLib/Time.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -19876,7 +19876,7 @@
         }
       ],
       "implClass": "Time",
-      "implFile": "Old8LangLib/Time.cs",
+      "implFile": "libs/Old8LangLib/Time.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -19916,7 +19916,7 @@
         }
       ],
       "implClass": "Time",
-      "implFile": "Old8LangLib/Time.cs",
+      "implFile": "libs/Old8LangLib/Time.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -19956,7 +19956,7 @@
         }
       ],
       "implClass": "Time",
-      "implFile": "Old8LangLib/Time.cs",
+      "implFile": "libs/Old8LangLib/Time.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -19996,7 +19996,7 @@
         }
       ],
       "implClass": "Time",
-      "implFile": "Old8LangLib/Time.cs",
+      "implFile": "libs/Old8LangLib/Time.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -20036,7 +20036,7 @@
         }
       ],
       "implClass": "Time",
-      "implFile": "Old8LangLib/Time.cs",
+      "implFile": "libs/Old8LangLib/Time.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -20075,7 +20075,7 @@
         }
       ],
       "implClass": "Time",
-      "implFile": "Old8LangLib/Time.cs",
+      "implFile": "libs/Old8LangLib/Time.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -20116,7 +20116,7 @@
         }
       ],
       "implClass": "MathLib",
-      "implFile": "Old8LangLib/MathLib.cs",
+      "implFile": "libs/Old8LangLib/MathLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -20155,7 +20155,7 @@
         }
       ],
       "implClass": "MathLib",
-      "implFile": "Old8LangLib/MathLib.cs",
+      "implFile": "libs/Old8LangLib/MathLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -20194,7 +20194,7 @@
         }
       ],
       "implClass": "MathLib",
-      "implFile": "Old8LangLib/MathLib.cs",
+      "implFile": "libs/Old8LangLib/MathLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -20233,7 +20233,7 @@
         }
       ],
       "implClass": "MathLib",
-      "implFile": "Old8LangLib/MathLib.cs",
+      "implFile": "libs/Old8LangLib/MathLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -20272,7 +20272,7 @@
         }
       ],
       "implClass": "MathLib",
-      "implFile": "Old8LangLib/MathLib.cs",
+      "implFile": "libs/Old8LangLib/MathLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -20311,7 +20311,7 @@
         }
       ],
       "implClass": "MathLib",
-      "implFile": "Old8LangLib/MathLib.cs",
+      "implFile": "libs/Old8LangLib/MathLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -20350,7 +20350,7 @@
         }
       ],
       "implClass": "MathLib",
-      "implFile": "Old8LangLib/MathLib.cs",
+      "implFile": "libs/Old8LangLib/MathLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -20389,7 +20389,7 @@
         }
       ],
       "implClass": "MathLib",
-      "implFile": "Old8LangLib/MathLib.cs",
+      "implFile": "libs/Old8LangLib/MathLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -20428,7 +20428,7 @@
         }
       ],
       "implClass": "MathLib",
-      "implFile": "Old8LangLib/MathLib.cs",
+      "implFile": "libs/Old8LangLib/MathLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -20467,7 +20467,7 @@
         }
       ],
       "implClass": "MathLib",
-      "implFile": "Old8LangLib/MathLib.cs",
+      "implFile": "libs/Old8LangLib/MathLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -20506,7 +20506,7 @@
         }
       ],
       "implClass": "MathLib",
-      "implFile": "Old8LangLib/MathLib.cs",
+      "implFile": "libs/Old8LangLib/MathLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -20545,7 +20545,7 @@
         }
       ],
       "implClass": "MathLib",
-      "implFile": "Old8LangLib/MathLib.cs",
+      "implFile": "libs/Old8LangLib/MathLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -20584,7 +20584,7 @@
         }
       ],
       "implClass": "MathLib",
-      "implFile": "Old8LangLib/MathLib.cs",
+      "implFile": "libs/Old8LangLib/MathLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -20623,7 +20623,7 @@
         }
       ],
       "implClass": "MathLib",
-      "implFile": "Old8LangLib/MathLib.cs",
+      "implFile": "libs/Old8LangLib/MathLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -20662,7 +20662,7 @@
         }
       ],
       "implClass": "MathLib",
-      "implFile": "Old8LangLib/MathLib.cs",
+      "implFile": "libs/Old8LangLib/MathLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -20701,7 +20701,7 @@
         }
       ],
       "implClass": "MathLib",
-      "implFile": "Old8LangLib/MathLib.cs",
+      "implFile": "libs/Old8LangLib/MathLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -20740,7 +20740,7 @@
         }
       ],
       "implClass": "MathLib",
-      "implFile": "Old8LangLib/MathLib.cs",
+      "implFile": "libs/Old8LangLib/MathLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -20779,7 +20779,7 @@
         }
       ],
       "implClass": "MathLib",
-      "implFile": "Old8LangLib/MathLib.cs",
+      "implFile": "libs/Old8LangLib/MathLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -20819,7 +20819,7 @@
         }
       ],
       "implClass": "MathLib",
-      "implFile": "Old8LangLib/MathLib.cs",
+      "implFile": "libs/Old8LangLib/MathLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -20859,7 +20859,7 @@
         }
       ],
       "implClass": "MathLib",
-      "implFile": "Old8LangLib/MathLib.cs",
+      "implFile": "libs/Old8LangLib/MathLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -20898,7 +20898,7 @@
         }
       ],
       "implClass": "MathLib",
-      "implFile": "Old8LangLib/MathLib.cs",
+      "implFile": "libs/Old8LangLib/MathLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -20937,7 +20937,7 @@
         }
       ],
       "implClass": "MathLib",
-      "implFile": "Old8LangLib/MathLib.cs",
+      "implFile": "libs/Old8LangLib/MathLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -20976,7 +20976,7 @@
         }
       ],
       "implClass": "MathLib",
-      "implFile": "Old8LangLib/MathLib.cs",
+      "implFile": "libs/Old8LangLib/MathLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -21015,7 +21015,7 @@
         }
       ],
       "implClass": "MathLib",
-      "implFile": "Old8LangLib/MathLib.cs",
+      "implFile": "libs/Old8LangLib/MathLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -21054,7 +21054,7 @@
         }
       ],
       "implClass": "MathLib",
-      "implFile": "Old8LangLib/MathLib.cs",
+      "implFile": "libs/Old8LangLib/MathLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -21093,7 +21093,7 @@
         }
       ],
       "implClass": "MathLib",
-      "implFile": "Old8LangLib/MathLib.cs",
+      "implFile": "libs/Old8LangLib/MathLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -21132,7 +21132,7 @@
         }
       ],
       "implClass": "MathLib",
-      "implFile": "Old8LangLib/MathLib.cs",
+      "implFile": "libs/Old8LangLib/MathLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -21171,7 +21171,7 @@
         }
       ],
       "implClass": "MathLib",
-      "implFile": "Old8LangLib/MathLib.cs",
+      "implFile": "libs/Old8LangLib/MathLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -21210,7 +21210,7 @@
         }
       ],
       "implClass": "MathLib",
-      "implFile": "Old8LangLib/MathLib.cs",
+      "implFile": "libs/Old8LangLib/MathLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -21249,7 +21249,7 @@
         }
       ],
       "implClass": "MathLib",
-      "implFile": "Old8LangLib/MathLib.cs",
+      "implFile": "libs/Old8LangLib/MathLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -21288,7 +21288,7 @@
         }
       ],
       "implClass": "MathLib",
-      "implFile": "Old8LangLib/MathLib.cs",
+      "implFile": "libs/Old8LangLib/MathLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -21327,7 +21327,7 @@
         }
       ],
       "implClass": "MathLib",
-      "implFile": "Old8LangLib/MathLib.cs",
+      "implFile": "libs/Old8LangLib/MathLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -21366,7 +21366,7 @@
         }
       ],
       "implClass": "MathLib",
-      "implFile": "Old8LangLib/MathLib.cs",
+      "implFile": "libs/Old8LangLib/MathLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -21405,7 +21405,7 @@
         }
       ],
       "implClass": "MathLib",
-      "implFile": "Old8LangLib/MathLib.cs",
+      "implFile": "libs/Old8LangLib/MathLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -21444,7 +21444,7 @@
         }
       ],
       "implClass": "MathLib",
-      "implFile": "Old8LangLib/MathLib.cs",
+      "implFile": "libs/Old8LangLib/MathLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -21483,7 +21483,7 @@
         }
       ],
       "implClass": "MathLib",
-      "implFile": "Old8LangLib/MathLib.cs",
+      "implFile": "libs/Old8LangLib/MathLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -21522,7 +21522,7 @@
         }
       ],
       "implClass": "MathLib",
-      "implFile": "Old8LangLib/MathLib.cs",
+      "implFile": "libs/Old8LangLib/MathLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -21561,7 +21561,7 @@
         }
       ],
       "implClass": "MathLib",
-      "implFile": "Old8LangLib/MathLib.cs",
+      "implFile": "libs/Old8LangLib/MathLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -21601,7 +21601,7 @@
         }
       ],
       "implClass": "MathLib",
-      "implFile": "Old8LangLib/MathLib.cs",
+      "implFile": "libs/Old8LangLib/MathLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -21641,7 +21641,7 @@
         }
       ],
       "implClass": "MathLib",
-      "implFile": "Old8LangLib/MathLib.cs",
+      "implFile": "libs/Old8LangLib/MathLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#41-math53-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -21681,7 +21681,7 @@
         }
       ],
       "implClass": "MathLib",
-      "implFile": "Old8LangLib/MathLib.cs",
+      "implFile": "libs/Old8LangLib/MathLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -21718,7 +21718,7 @@
         }
       ],
       "implClass": "MathLib",
-      "implFile": "Old8LangLib/MathLib.cs",
+      "implFile": "libs/Old8LangLib/MathLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -21758,7 +21758,7 @@
         }
       ],
       "implClass": "MathLib",
-      "implFile": "Old8LangLib/MathLib.cs",
+      "implFile": "libs/Old8LangLib/MathLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#41-math53-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -21798,7 +21798,7 @@
         }
       ],
       "implClass": "MathLib",
-      "implFile": "Old8LangLib/MathLib.cs",
+      "implFile": "libs/Old8LangLib/MathLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -21838,7 +21838,7 @@
         }
       ],
       "implClass": "MathLib",
-      "implFile": "Old8LangLib/MathLib.cs",
+      "implFile": "libs/Old8LangLib/MathLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#41-math53-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -21878,7 +21878,7 @@
         }
       ],
       "implClass": "MathLib",
-      "implFile": "Old8LangLib/MathLib.cs",
+      "implFile": "libs/Old8LangLib/MathLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#41-math53-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -21918,7 +21918,7 @@
         }
       ],
       "implClass": "MathLib",
-      "implFile": "Old8LangLib/MathLib.cs",
+      "implFile": "libs/Old8LangLib/MathLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -21958,7 +21958,7 @@
         }
       ],
       "implClass": "MathLib",
-      "implFile": "Old8LangLib/MathLib.cs",
+      "implFile": "libs/Old8LangLib/MathLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -21998,7 +21998,7 @@
         }
       ],
       "implClass": "MathLib",
-      "implFile": "Old8LangLib/MathLib.cs",
+      "implFile": "libs/Old8LangLib/MathLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -22038,7 +22038,7 @@
         }
       ],
       "implClass": "MathLib",
-      "implFile": "Old8LangLib/MathLib.cs",
+      "implFile": "libs/Old8LangLib/MathLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -22078,7 +22078,7 @@
         }
       ],
       "implClass": "MathLib",
-      "implFile": "Old8LangLib/MathLib.cs",
+      "implFile": "libs/Old8LangLib/MathLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#41-math53-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -22118,7 +22118,7 @@
         }
       ],
       "implClass": "MathLib",
-      "implFile": "Old8LangLib/MathLib.cs",
+      "implFile": "libs/Old8LangLib/MathLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -22158,7 +22158,7 @@
         }
       ],
       "implClass": "MathLib",
-      "implFile": "Old8LangLib/MathLib.cs",
+      "implFile": "libs/Old8LangLib/MathLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#41-math53-个",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -22198,7 +22198,7 @@
         }
       ],
       "implClass": "CryptoLib",
-      "implFile": "Old8LangLib/CryptoLib.cs",
+      "implFile": "libs/Old8LangLib/CryptoLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -22237,7 +22237,7 @@
         }
       ],
       "implClass": "CryptoLib",
-      "implFile": "Old8LangLib/CryptoLib.cs",
+      "implFile": "libs/Old8LangLib/CryptoLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -22276,7 +22276,7 @@
         }
       ],
       "implClass": "CryptoLib",
-      "implFile": "Old8LangLib/CryptoLib.cs",
+      "implFile": "libs/Old8LangLib/CryptoLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -22315,7 +22315,7 @@
         }
       ],
       "implClass": "CryptoLib",
-      "implFile": "Old8LangLib/CryptoLib.cs",
+      "implFile": "libs/Old8LangLib/CryptoLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -22354,7 +22354,7 @@
         }
       ],
       "implClass": "CryptoLib",
-      "implFile": "Old8LangLib/CryptoLib.cs",
+      "implFile": "libs/Old8LangLib/CryptoLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -22393,7 +22393,7 @@
         }
       ],
       "implClass": "CryptoLib",
-      "implFile": "Old8LangLib/CryptoLib.cs",
+      "implFile": "libs/Old8LangLib/CryptoLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -22432,7 +22432,7 @@
         }
       ],
       "implClass": "CryptoLib",
-      "implFile": "Old8LangLib/CryptoLib.cs",
+      "implFile": "libs/Old8LangLib/CryptoLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -22471,7 +22471,7 @@
         }
       ],
       "implClass": "CryptoLib",
-      "implFile": "Old8LangLib/CryptoLib.cs",
+      "implFile": "libs/Old8LangLib/CryptoLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -22510,7 +22510,7 @@
         }
       ],
       "implClass": "CryptoLib",
-      "implFile": "Old8LangLib/CryptoLib.cs",
+      "implFile": "libs/Old8LangLib/CryptoLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -22549,7 +22549,7 @@
         }
       ],
       "implClass": "CryptoLib",
-      "implFile": "Old8LangLib/CryptoLib.cs",
+      "implFile": "libs/Old8LangLib/CryptoLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -22588,7 +22588,7 @@
         }
       ],
       "implClass": "CryptoLib",
-      "implFile": "Old8LangLib/CryptoLib.cs",
+      "implFile": "libs/Old8LangLib/CryptoLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -22627,7 +22627,7 @@
         }
       ],
       "implClass": "CryptoLib",
-      "implFile": "Old8LangLib/CryptoLib.cs",
+      "implFile": "libs/Old8LangLib/CryptoLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -22666,7 +22666,7 @@
         }
       ],
       "implClass": "Csv",
-      "implFile": "Old8LangLib/Csv.cs",
+      "implFile": "libs/Old8LangLib/Csv.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -22705,7 +22705,7 @@
         }
       ],
       "implClass": "Csv",
-      "implFile": "Old8LangLib/Csv.cs",
+      "implFile": "libs/Old8LangLib/Csv.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -22746,7 +22746,7 @@
         }
       ],
       "implClass": "Csv",
-      "implFile": "Old8LangLib/Csv.cs",
+      "implFile": "libs/Old8LangLib/Csv.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -22785,7 +22785,7 @@
         }
       ],
       "implClass": "Csv",
-      "implFile": "Old8LangLib/Csv.cs",
+      "implFile": "libs/Old8LangLib/Csv.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -22826,7 +22826,7 @@
         }
       ],
       "implClass": "Csv",
-      "implFile": "Old8LangLib/Csv.cs",
+      "implFile": "libs/Old8LangLib/Csv.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -22865,7 +22865,7 @@
         }
       ],
       "implClass": "Csv",
-      "implFile": "Old8LangLib/Csv.cs",
+      "implFile": "libs/Old8LangLib/Csv.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -22905,7 +22905,7 @@
         }
       ],
       "implClass": "Csv",
-      "implFile": "Old8LangLib/Csv.cs",
+      "implFile": "libs/Old8LangLib/Csv.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -22944,7 +22944,7 @@
         }
       ],
       "implClass": "Csv",
-      "implFile": "Old8LangLib/Csv.cs",
+      "implFile": "libs/Old8LangLib/Csv.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -22986,7 +22986,7 @@
         }
       ],
       "implClass": "Csv",
-      "implFile": "Old8LangLib/Csv.cs",
+      "implFile": "libs/Old8LangLib/Csv.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -23027,7 +23027,7 @@
         }
       ],
       "implClass": "Csv",
-      "implFile": "Old8LangLib/Csv.cs",
+      "implFile": "libs/Old8LangLib/Csv.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -23066,7 +23066,7 @@
         }
       ],
       "implClass": "Csv",
-      "implFile": "Old8LangLib/Csv.cs",
+      "implFile": "libs/Old8LangLib/Csv.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -23105,7 +23105,7 @@
         }
       ],
       "implClass": "RegexLib",
-      "implFile": "Old8LangLib/RegexLib.cs",
+      "implFile": "libs/Old8LangLib/RegexLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -23144,7 +23144,7 @@
         }
       ],
       "implClass": "RegexLib",
-      "implFile": "Old8LangLib/RegexLib.cs",
+      "implFile": "libs/Old8LangLib/RegexLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -23183,7 +23183,7 @@
         }
       ],
       "implClass": "RegexLib",
-      "implFile": "Old8LangLib/RegexLib.cs",
+      "implFile": "libs/Old8LangLib/RegexLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -23222,7 +23222,7 @@
         }
       ],
       "implClass": "RegexLib",
-      "implFile": "Old8LangLib/RegexLib.cs",
+      "implFile": "libs/Old8LangLib/RegexLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -23261,7 +23261,7 @@
         }
       ],
       "implClass": "ColorfulTerminal",
-      "implFile": "Old8LangLib/ColorfulTerminal.cs",
+      "implFile": "libs/Old8LangLib/ColorfulTerminal.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -23302,7 +23302,7 @@
         }
       ],
       "implClass": "ColorfulTerminal",
-      "implFile": "Old8LangLib/ColorfulTerminal.cs",
+      "implFile": "libs/Old8LangLib/ColorfulTerminal.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -23343,7 +23343,7 @@
         }
       ],
       "implClass": "ColorfulTerminal",
-      "implFile": "Old8LangLib/ColorfulTerminal.cs",
+      "implFile": "libs/Old8LangLib/ColorfulTerminal.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -23384,7 +23384,7 @@
         }
       ],
       "implClass": "ColorfulTerminal",
-      "implFile": "Old8LangLib/ColorfulTerminal.cs",
+      "implFile": "libs/Old8LangLib/ColorfulTerminal.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -23425,7 +23425,7 @@
         }
       ],
       "implClass": "TemplateEngine",
-      "implFile": "Old8LangLib/TemplateEngine.cs",
+      "implFile": "libs/Old8LangLib/TemplateEngine.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -23465,7 +23465,7 @@
         }
       ],
       "implClass": "TemplateEngine",
-      "implFile": "Old8LangLib/TemplateEngine.cs",
+      "implFile": "libs/Old8LangLib/TemplateEngine.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -23517,7 +23517,7 @@
         }
       ],
       "implClass": "Vector2",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -23560,7 +23560,7 @@
         }
       ],
       "implClass": "Vector2",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -23611,7 +23611,7 @@
         }
       ],
       "implClass": "Vector2",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -23662,7 +23662,7 @@
         }
       ],
       "implClass": "Vector2",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -23713,7 +23713,7 @@
         }
       ],
       "implClass": "Vector2",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -23764,7 +23764,7 @@
         }
       ],
       "implClass": "Vector2",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -23815,7 +23815,7 @@
         }
       ],
       "implClass": "Vector2",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -23867,7 +23867,7 @@
         }
       ],
       "implClass": "Vector2",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -23918,7 +23918,7 @@
         }
       ],
       "implClass": "Vector2",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -23969,7 +23969,7 @@
         }
       ],
       "implClass": "Vector2",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -24021,7 +24021,7 @@
         }
       ],
       "implClass": "Vector2",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -24072,7 +24072,7 @@
         }
       ],
       "implClass": "Vector2",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -24111,7 +24111,7 @@
         }
       ],
       "implClass": "Vector2",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -24160,7 +24160,7 @@
         }
       ],
       "implClass": "Vector2",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -24200,7 +24200,7 @@
         }
       ],
       "implClass": "Vector2",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -24237,7 +24237,7 @@
         }
       ],
       "implClass": "Vector2",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -24290,7 +24290,7 @@
         }
       ],
       "implClass": "Vector3",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -24333,7 +24333,7 @@
         }
       ],
       "implClass": "Vector3",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -24384,7 +24384,7 @@
         }
       ],
       "implClass": "Vector3",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -24435,7 +24435,7 @@
         }
       ],
       "implClass": "Vector3",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -24486,7 +24486,7 @@
         }
       ],
       "implClass": "Vector3",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -24537,7 +24537,7 @@
         }
       ],
       "implClass": "Vector3",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -24588,7 +24588,7 @@
         }
       ],
       "implClass": "Vector3",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -24640,7 +24640,7 @@
         }
       ],
       "implClass": "Vector3",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -24691,7 +24691,7 @@
         }
       ],
       "implClass": "Vector3",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -24742,7 +24742,7 @@
         }
       ],
       "implClass": "Vector3",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -24794,7 +24794,7 @@
         }
       ],
       "implClass": "Vector3",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -24845,7 +24845,7 @@
         }
       ],
       "implClass": "Vector3",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -24884,7 +24884,7 @@
         }
       ],
       "implClass": "Vector3",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -24933,7 +24933,7 @@
         }
       ],
       "implClass": "Vector3",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -24973,7 +24973,7 @@
         }
       ],
       "implClass": "Vector3",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -25010,7 +25010,7 @@
         }
       ],
       "implClass": "Vector3",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -25063,7 +25063,7 @@
         }
       ],
       "implClass": "Vector4",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -25106,7 +25106,7 @@
         }
       ],
       "implClass": "Vector4",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -25155,7 +25155,7 @@
         }
       ],
       "implClass": "Vector4",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -25206,7 +25206,7 @@
         }
       ],
       "implClass": "Vector4",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -25257,7 +25257,7 @@
         }
       ],
       "implClass": "Vector4",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -25308,7 +25308,7 @@
         }
       ],
       "implClass": "Vector4",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -25359,7 +25359,7 @@
         }
       ],
       "implClass": "Vector4",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -25411,7 +25411,7 @@
         }
       ],
       "implClass": "Vector4",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -25462,7 +25462,7 @@
         }
       ],
       "implClass": "Vector4",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -25513,7 +25513,7 @@
         }
       ],
       "implClass": "Vector4",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -25565,7 +25565,7 @@
         }
       ],
       "implClass": "Vector4",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -25616,7 +25616,7 @@
         }
       ],
       "implClass": "Vector4",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -25655,7 +25655,7 @@
         }
       ],
       "implClass": "Vector4",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -25704,7 +25704,7 @@
         }
       ],
       "implClass": "Vector4",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -25744,7 +25744,7 @@
         }
       ],
       "implClass": "Vector4",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -25781,7 +25781,7 @@
         }
       ],
       "implClass": "Vector4",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -25834,7 +25834,7 @@
         }
       ],
       "implClass": "VectorN",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -25877,7 +25877,7 @@
         }
       ],
       "implClass": "VectorN",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -25926,7 +25926,7 @@
         }
       ],
       "implClass": "VectorN",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -25977,7 +25977,7 @@
         }
       ],
       "implClass": "VectorN",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -26028,7 +26028,7 @@
         }
       ],
       "implClass": "VectorN",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -26079,7 +26079,7 @@
         }
       ],
       "implClass": "VectorN",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -26130,7 +26130,7 @@
         }
       ],
       "implClass": "VectorN",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -26182,7 +26182,7 @@
         }
       ],
       "implClass": "VectorN",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -26233,7 +26233,7 @@
         }
       ],
       "implClass": "VectorN",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -26284,7 +26284,7 @@
         }
       ],
       "implClass": "VectorN",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -26333,7 +26333,7 @@
         }
       ],
       "implClass": "VectorN",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -26384,7 +26384,7 @@
         }
       ],
       "implClass": "VectorN",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -26423,7 +26423,7 @@
         }
       ],
       "implClass": "VectorN",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -26475,7 +26475,7 @@
         }
       ],
       "implClass": "VectorN",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -26515,7 +26515,7 @@
         }
       ],
       "implClass": "VectorN",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -26556,7 +26556,7 @@
         }
       ],
       "implClass": "VectorN",
-      "implFile": "Old8LangLib/VectorLib.cs",
+      "implFile": "libs/Old8LangLib/VectorLib.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -26597,7 +26597,7 @@
         }
       ],
       "implClass": "SocketClient",
-      "implFile": "Old8Lang.NetLib/SocketClient.cs",
+      "implFile": "libs/Old8Lang.NetLib/SocketClient.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -26636,7 +26636,7 @@
         }
       ],
       "implClass": "SocketClient",
-      "implFile": "Old8Lang.NetLib/SocketClient.cs",
+      "implFile": "libs/Old8Lang.NetLib/SocketClient.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -26675,7 +26675,7 @@
         }
       ],
       "implClass": "SocketClient",
-      "implFile": "Old8Lang.NetLib/SocketClient.cs",
+      "implFile": "libs/Old8Lang.NetLib/SocketClient.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -26714,7 +26714,7 @@
         }
       ],
       "implClass": "SocketClient",
-      "implFile": "Old8Lang.NetLib/SocketClient.cs",
+      "implFile": "libs/Old8Lang.NetLib/SocketClient.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -26753,7 +26753,7 @@
         }
       ],
       "implClass": "SocketClient",
-      "implFile": "Old8Lang.NetLib/SocketClient.cs",
+      "implFile": "libs/Old8Lang.NetLib/SocketClient.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -26792,7 +26792,7 @@
         }
       ],
       "implClass": "HttpWebClient",
-      "implFile": "Old8Lang.NetLib/HttpWebClient.cs",
+      "implFile": "libs/Old8Lang.NetLib/HttpWebClient.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -26831,7 +26831,7 @@
         }
       ],
       "implClass": "HttpWebClient",
-      "implFile": "Old8Lang.NetLib/HttpWebClient.cs",
+      "implFile": "libs/Old8Lang.NetLib/HttpWebClient.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -26870,7 +26870,7 @@
         }
       ],
       "implClass": "HttpWebClient",
-      "implFile": "Old8Lang.NetLib/HttpWebClient.cs",
+      "implFile": "libs/Old8Lang.NetLib/HttpWebClient.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -26909,7 +26909,7 @@
         }
       ],
       "implClass": "HttpWebClient",
-      "implFile": "Old8Lang.NetLib/HttpWebClient.cs",
+      "implFile": "libs/Old8Lang.NetLib/HttpWebClient.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -26948,7 +26948,7 @@
         }
       ],
       "implClass": "HttpWebClient",
-      "implFile": "Old8Lang.NetLib/HttpWebClient.cs",
+      "implFile": "libs/Old8Lang.NetLib/HttpWebClient.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -26987,7 +26987,7 @@
         }
       ],
       "implClass": "HttpWebClient",
-      "implFile": "Old8Lang.NetLib/HttpWebClient.cs",
+      "implFile": "libs/Old8Lang.NetLib/HttpWebClient.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -27026,7 +27026,7 @@
         }
       ],
       "implClass": "HttpWebClient",
-      "implFile": "Old8Lang.NetLib/HttpWebClient.cs",
+      "implFile": "libs/Old8Lang.NetLib/HttpWebClient.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -27067,7 +27067,7 @@
         }
       ],
       "implClass": "HttpWebClient",
-      "implFile": "Old8Lang.NetLib/HttpWebClient.cs",
+      "implFile": "libs/Old8Lang.NetLib/HttpWebClient.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -27108,7 +27108,7 @@
         }
       ],
       "implClass": "HttpWebClient",
-      "implFile": "Old8Lang.NetLib/HttpWebClient.cs",
+      "implFile": "libs/Old8Lang.NetLib/HttpWebClient.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -27147,7 +27147,7 @@
         }
       ],
       "implClass": "HttpWebClient",
-      "implFile": "Old8Lang.NetLib/HttpWebClient.cs",
+      "implFile": "libs/Old8Lang.NetLib/HttpWebClient.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -27186,7 +27186,7 @@
         }
       ],
       "implClass": "HttpWebClient",
-      "implFile": "Old8Lang.NetLib/HttpWebClient.cs",
+      "implFile": "libs/Old8Lang.NetLib/HttpWebClient.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -27225,7 +27225,7 @@
         }
       ],
       "implClass": "HttpWebClient",
-      "implFile": "Old8Lang.NetLib/HttpWebClient.cs",
+      "implFile": "libs/Old8Lang.NetLib/HttpWebClient.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -27264,7 +27264,7 @@
         }
       ],
       "implClass": "HttpWebClient",
-      "implFile": "Old8Lang.NetLib/HttpWebClient.cs",
+      "implFile": "libs/Old8Lang.NetLib/HttpWebClient.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -27303,7 +27303,7 @@
         }
       ],
       "implClass": "MqttClientWrapper",
-      "implFile": "Old8Lang.NetLib/MqttClientWrapper.cs",
+      "implFile": "libs/Old8Lang.NetLib/MqttClientWrapper.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -27342,7 +27342,7 @@
         }
       ],
       "implClass": "MqttClientWrapper",
-      "implFile": "Old8Lang.NetLib/MqttClientWrapper.cs",
+      "implFile": "libs/Old8Lang.NetLib/MqttClientWrapper.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -27381,7 +27381,7 @@
         }
       ],
       "implClass": "MqttClientWrapper",
-      "implFile": "Old8Lang.NetLib/MqttClientWrapper.cs",
+      "implFile": "libs/Old8Lang.NetLib/MqttClientWrapper.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -27420,7 +27420,7 @@
         }
       ],
       "implClass": "MqttClientWrapper",
-      "implFile": "Old8Lang.NetLib/MqttClientWrapper.cs",
+      "implFile": "libs/Old8Lang.NetLib/MqttClientWrapper.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -27459,7 +27459,7 @@
         }
       ],
       "implClass": "MqttClientWrapper",
-      "implFile": "Old8Lang.NetLib/MqttClientWrapper.cs",
+      "implFile": "libs/Old8Lang.NetLib/MqttClientWrapper.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -27498,7 +27498,7 @@
         }
       ],
       "implClass": "MqttClientWrapper",
-      "implFile": "Old8Lang.NetLib/MqttClientWrapper.cs",
+      "implFile": "libs/Old8Lang.NetLib/MqttClientWrapper.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -27537,7 +27537,7 @@
         }
       ],
       "implClass": "MqttClientWrapper",
-      "implFile": "Old8Lang.NetLib/MqttClientWrapper.cs",
+      "implFile": "libs/Old8Lang.NetLib/MqttClientWrapper.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -27576,7 +27576,7 @@
         }
       ],
       "implClass": "WebSocketClient",
-      "implFile": "Old8Lang.NetLib/WebSocketClient.cs",
+      "implFile": "libs/Old8Lang.NetLib/WebSocketClient.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -27615,7 +27615,7 @@
         }
       ],
       "implClass": "WebSocketClient",
-      "implFile": "Old8Lang.NetLib/WebSocketClient.cs",
+      "implFile": "libs/Old8Lang.NetLib/WebSocketClient.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -27654,7 +27654,7 @@
         }
       ],
       "implClass": "WebSocketClient",
-      "implFile": "Old8Lang.NetLib/WebSocketClient.cs",
+      "implFile": "libs/Old8Lang.NetLib/WebSocketClient.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -27693,7 +27693,7 @@
         }
       ],
       "implClass": "WebSocketClient",
-      "implFile": "Old8Lang.NetLib/WebSocketClient.cs",
+      "implFile": "libs/Old8Lang.NetLib/WebSocketClient.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -27732,7 +27732,7 @@
         }
       ],
       "implClass": "WebSocketClient",
-      "implFile": "Old8Lang.NetLib/WebSocketClient.cs",
+      "implFile": "libs/Old8Lang.NetLib/WebSocketClient.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -27771,7 +27771,7 @@
         }
       ],
       "implClass": "WebSocketClient",
-      "implFile": "Old8Lang.NetLib/WebSocketClient.cs",
+      "implFile": "libs/Old8Lang.NetLib/WebSocketClient.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -27810,7 +27810,7 @@
         }
       ],
       "implClass": "WebSocketClient",
-      "implFile": "Old8Lang.NetLib/WebSocketClient.cs",
+      "implFile": "libs/Old8Lang.NetLib/WebSocketClient.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -27849,7 +27849,7 @@
         }
       ],
       "implClass": "WebSocketClient",
-      "implFile": "Old8Lang.NetLib/WebSocketClient.cs",
+      "implFile": "libs/Old8Lang.NetLib/WebSocketClient.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -27888,7 +27888,7 @@
         }
       ],
       "implClass": "WebSocketClient",
-      "implFile": "Old8Lang.NetLib/WebSocketClient.cs",
+      "implFile": "libs/Old8Lang.NetLib/WebSocketClient.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -27927,7 +27927,7 @@
         }
       ],
       "implClass": "WebSocketClient",
-      "implFile": "Old8Lang.NetLib/WebSocketClient.cs",
+      "implFile": "libs/Old8Lang.NetLib/WebSocketClient.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -27966,7 +27966,7 @@
         }
       ],
       "implClass": "WebSocketClient",
-      "implFile": "Old8Lang.NetLib/WebSocketClient.cs",
+      "implFile": "libs/Old8Lang.NetLib/WebSocketClient.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -28005,7 +28005,7 @@
         }
       ],
       "implClass": "WebApiClient",
-      "implFile": "Old8Lang.NetLib/WebApiClient.cs",
+      "implFile": "libs/Old8Lang.NetLib/WebApiClient.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -28044,7 +28044,7 @@
         }
       ],
       "implClass": "WebApiClient",
-      "implFile": "Old8Lang.NetLib/WebApiClient.cs",
+      "implFile": "libs/Old8Lang.NetLib/WebApiClient.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -28083,7 +28083,7 @@
         }
       ],
       "implClass": "WebApiClient",
-      "implFile": "Old8Lang.NetLib/WebApiClient.cs",
+      "implFile": "libs/Old8Lang.NetLib/WebApiClient.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -28122,7 +28122,7 @@
         }
       ],
       "implClass": "WebApiClient",
-      "implFile": "Old8Lang.NetLib/WebApiClient.cs",
+      "implFile": "libs/Old8Lang.NetLib/WebApiClient.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -28161,7 +28161,7 @@
         }
       ],
       "implClass": "WebApiClient",
-      "implFile": "Old8Lang.NetLib/WebApiClient.cs",
+      "implFile": "libs/Old8Lang.NetLib/WebApiClient.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -28200,7 +28200,7 @@
         }
       ],
       "implClass": "WebApiClient",
-      "implFile": "Old8Lang.NetLib/WebApiClient.cs",
+      "implFile": "libs/Old8Lang.NetLib/WebApiClient.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -28239,7 +28239,7 @@
         }
       ],
       "implClass": "WebApiClient",
-      "implFile": "Old8Lang.NetLib/WebApiClient.cs",
+      "implFile": "libs/Old8Lang.NetLib/WebApiClient.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -28278,7 +28278,7 @@
         }
       ],
       "implClass": "WebApiClient",
-      "implFile": "Old8Lang.NetLib/WebApiClient.cs",
+      "implFile": "libs/Old8Lang.NetLib/WebApiClient.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -28317,7 +28317,7 @@
         }
       ],
       "implClass": "WebApiClient",
-      "implFile": "Old8Lang.NetLib/WebApiClient.cs",
+      "implFile": "libs/Old8Lang.NetLib/WebApiClient.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -28356,7 +28356,7 @@
         }
       ],
       "implClass": "WebApiClient",
-      "implFile": "Old8Lang.NetLib/WebApiClient.cs",
+      "implFile": "libs/Old8Lang.NetLib/WebApiClient.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -28395,7 +28395,7 @@
         }
       ],
       "implClass": "MachineLearningLibBinding",
-      "implFile": "Old8Lang.MachineLearningLib/MachineLearningLibBinding.cs",
+      "implFile": "libs/Old8Lang.MachineLearningLib/MachineLearningLibBinding.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -28436,7 +28436,7 @@
         }
       ],
       "implClass": "MachineLearningLibBinding",
-      "implFile": "Old8Lang.MachineLearningLib/MachineLearningLibBinding.cs",
+      "implFile": "libs/Old8Lang.MachineLearningLib/MachineLearningLibBinding.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -28477,7 +28477,7 @@
         }
       ],
       "implClass": "MachineLearningLibBinding",
-      "implFile": "Old8Lang.MachineLearningLib/MachineLearningLibBinding.cs",
+      "implFile": "libs/Old8Lang.MachineLearningLib/MachineLearningLibBinding.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -28518,7 +28518,7 @@
         }
       ],
       "implClass": "MachineLearningLibBinding",
-      "implFile": "Old8Lang.MachineLearningLib/MachineLearningLibBinding.cs",
+      "implFile": "libs/Old8Lang.MachineLearningLib/MachineLearningLibBinding.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -28560,7 +28560,7 @@
         }
       ],
       "implClass": "MachineLearningLibBinding",
-      "implFile": "Old8Lang.MachineLearningLib/MachineLearningLibBinding.cs",
+      "implFile": "libs/Old8Lang.MachineLearningLib/MachineLearningLibBinding.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -28602,7 +28602,7 @@
         }
       ],
       "implClass": "MachineLearningLibBinding",
-      "implFile": "Old8Lang.MachineLearningLib/MachineLearningLibBinding.cs",
+      "implFile": "libs/Old8Lang.MachineLearningLib/MachineLearningLibBinding.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -28643,7 +28643,7 @@
         }
       ],
       "implClass": "MachineLearningLibBinding",
-      "implFile": "Old8Lang.MachineLearningLib/MachineLearningLibBinding.cs",
+      "implFile": "libs/Old8Lang.MachineLearningLib/MachineLearningLibBinding.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -28684,7 +28684,7 @@
         }
       ],
       "implClass": "MachineLearningLibBinding",
-      "implFile": "Old8Lang.MachineLearningLib/MachineLearningLibBinding.cs",
+      "implFile": "libs/Old8Lang.MachineLearningLib/MachineLearningLibBinding.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -28728,7 +28728,7 @@
         }
       ],
       "implClass": "MachineLearningLibBinding",
-      "implFile": "Old8Lang.MachineLearningLib/MachineLearningLibBinding.cs",
+      "implFile": "libs/Old8Lang.MachineLearningLib/MachineLearningLibBinding.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -28769,7 +28769,7 @@
         }
       ],
       "implClass": "MachineLearningLibBinding",
-      "implFile": "Old8Lang.MachineLearningLib/MachineLearningLibBinding.cs",
+      "implFile": "libs/Old8Lang.MachineLearningLib/MachineLearningLibBinding.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -28810,7 +28810,7 @@
         }
       ],
       "implClass": "MachineLearningLibBinding",
-      "implFile": "Old8Lang.MachineLearningLib/MachineLearningLibBinding.cs",
+      "implFile": "libs/Old8Lang.MachineLearningLib/MachineLearningLibBinding.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -28851,7 +28851,7 @@
         }
       ],
       "implClass": "MachineLearningLibBinding",
-      "implFile": "Old8Lang.MachineLearningLib/MachineLearningLibBinding.cs",
+      "implFile": "libs/Old8Lang.MachineLearningLib/MachineLearningLibBinding.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -28892,7 +28892,7 @@
         }
       ],
       "implClass": "MachineLearningLibBinding",
-      "implFile": "Old8Lang.MachineLearningLib/MachineLearningLibBinding.cs",
+      "implFile": "libs/Old8Lang.MachineLearningLib/MachineLearningLibBinding.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -28933,7 +28933,7 @@
         }
       ],
       "implClass": "SerializationLibBinding",
-      "implFile": "Old8Lang.SerializationLib/SerializationLibBinding.cs",
+      "implFile": "libs/Old8Lang.SerializationLib/SerializationLibBinding.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -28974,7 +28974,7 @@
         }
       ],
       "implClass": "SerializationLibBinding",
-      "implFile": "Old8Lang.SerializationLib/SerializationLibBinding.cs",
+      "implFile": "libs/Old8Lang.SerializationLib/SerializationLibBinding.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -29015,7 +29015,7 @@
         }
       ],
       "implClass": "SerializationLibBinding",
-      "implFile": "Old8Lang.SerializationLib/SerializationLibBinding.cs",
+      "implFile": "libs/Old8Lang.SerializationLib/SerializationLibBinding.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -29056,7 +29056,7 @@
         }
       ],
       "implClass": "SerializationLibBinding",
-      "implFile": "Old8Lang.SerializationLib/SerializationLibBinding.cs",
+      "implFile": "libs/Old8Lang.SerializationLib/SerializationLibBinding.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -29097,7 +29097,7 @@
         }
       ],
       "implClass": "SerializationLibBinding",
-      "implFile": "Old8Lang.SerializationLib/SerializationLibBinding.cs",
+      "implFile": "libs/Old8Lang.SerializationLib/SerializationLibBinding.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -29138,7 +29138,7 @@
         }
       ],
       "implClass": "SerializationLibBinding",
-      "implFile": "Old8Lang.SerializationLib/SerializationLibBinding.cs",
+      "implFile": "libs/Old8Lang.SerializationLib/SerializationLibBinding.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -29179,7 +29179,7 @@
         }
       ],
       "implClass": "SerializationLibBinding",
-      "implFile": "Old8Lang.SerializationLib/SerializationLibBinding.cs",
+      "implFile": "libs/Old8Lang.SerializationLib/SerializationLibBinding.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -29220,7 +29220,7 @@
         }
       ],
       "implClass": "SerializationLibBinding",
-      "implFile": "Old8Lang.SerializationLib/SerializationLibBinding.cs",
+      "implFile": "libs/Old8Lang.SerializationLib/SerializationLibBinding.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -29261,7 +29261,7 @@
         }
       ],
       "implClass": "SerializationLibBinding",
-      "implFile": "Old8Lang.SerializationLib/SerializationLibBinding.cs",
+      "implFile": "libs/Old8Lang.SerializationLib/SerializationLibBinding.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -29300,7 +29300,7 @@
         }
       ],
       "implClass": "SerializationLibBinding",
-      "implFile": "Old8Lang.SerializationLib/SerializationLibBinding.cs",
+      "implFile": "libs/Old8Lang.SerializationLib/SerializationLibBinding.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -29339,7 +29339,7 @@
         }
       ],
       "implClass": "SerializationLibBinding",
-      "implFile": "Old8Lang.SerializationLib/SerializationLibBinding.cs",
+      "implFile": "libs/Old8Lang.SerializationLib/SerializationLibBinding.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -29378,7 +29378,7 @@
         }
       ],
       "implClass": "DatabaseLibBinding",
-      "implFile": "Old8Lang.DatabaseLib/DatabaseLibBinding.cs",
+      "implFile": "libs/Old8Lang.DatabaseLib/DatabaseLibBinding.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -29419,7 +29419,7 @@
         }
       ],
       "implClass": "DatabaseLibBinding",
-      "implFile": "Old8Lang.DatabaseLib/DatabaseLibBinding.cs",
+      "implFile": "libs/Old8Lang.DatabaseLib/DatabaseLibBinding.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -29460,7 +29460,7 @@
         }
       ],
       "implClass": "DatabaseLibBinding",
-      "implFile": "Old8Lang.DatabaseLib/DatabaseLibBinding.cs",
+      "implFile": "libs/Old8Lang.DatabaseLib/DatabaseLibBinding.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -29501,7 +29501,7 @@
         }
       ],
       "implClass": "DatabaseLibBinding",
-      "implFile": "Old8Lang.DatabaseLib/DatabaseLibBinding.cs",
+      "implFile": "libs/Old8Lang.DatabaseLib/DatabaseLibBinding.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -29542,7 +29542,7 @@
         }
       ],
       "implClass": "DatabaseLibBinding",
-      "implFile": "Old8Lang.DatabaseLib/DatabaseLibBinding.cs",
+      "implFile": "libs/Old8Lang.DatabaseLib/DatabaseLibBinding.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -29584,7 +29584,7 @@
         }
       ],
       "implClass": "DatabaseLibBinding",
-      "implFile": "Old8Lang.DatabaseLib/DatabaseLibBinding.cs",
+      "implFile": "libs/Old8Lang.DatabaseLib/DatabaseLibBinding.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -29623,7 +29623,7 @@
         }
       ],
       "implClass": "DatabaseLibBinding",
-      "implFile": "Old8Lang.DatabaseLib/DatabaseLibBinding.cs",
+      "implFile": "libs/Old8Lang.DatabaseLib/DatabaseLibBinding.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -29664,7 +29664,7 @@
         }
       ],
       "implClass": "DatabaseLibBinding",
-      "implFile": "Old8Lang.DatabaseLib/DatabaseLibBinding.cs",
+      "implFile": "libs/Old8Lang.DatabaseLib/DatabaseLibBinding.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -29703,7 +29703,7 @@
         }
       ],
       "implClass": "DatabaseLibBinding",
-      "implFile": "Old8Lang.DatabaseLib/DatabaseLibBinding.cs",
+      "implFile": "libs/Old8Lang.DatabaseLib/DatabaseLibBinding.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -29744,7 +29744,7 @@
         }
       ],
       "implClass": "DatabaseLibBinding",
-      "implFile": "Old8Lang.DatabaseLib/DatabaseLibBinding.cs",
+      "implFile": "libs/Old8Lang.DatabaseLib/DatabaseLibBinding.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -29783,7 +29783,7 @@
         }
       ],
       "implClass": "DatabaseLibBinding",
-      "implFile": "Old8Lang.DatabaseLib/DatabaseLibBinding.cs",
+      "implFile": "libs/Old8Lang.DatabaseLib/DatabaseLibBinding.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -29824,7 +29824,7 @@
         }
       ],
       "implClass": "DatabaseLibBinding",
-      "implFile": "Old8Lang.DatabaseLib/DatabaseLibBinding.cs",
+      "implFile": "libs/Old8Lang.DatabaseLib/DatabaseLibBinding.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -29865,7 +29865,7 @@
         }
       ],
       "implClass": "DatabaseLibBinding",
-      "implFile": "Old8Lang.DatabaseLib/DatabaseLibBinding.cs",
+      "implFile": "libs/Old8Lang.DatabaseLib/DatabaseLibBinding.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -29906,7 +29906,7 @@
         }
       ],
       "implClass": "DatabaseLibBinding",
-      "implFile": "Old8Lang.DatabaseLib/DatabaseLibBinding.cs",
+      "implFile": "libs/Old8Lang.DatabaseLib/DatabaseLibBinding.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -29947,7 +29947,7 @@
         }
       ],
       "implClass": "DatabaseLibBinding",
-      "implFile": "Old8Lang.DatabaseLib/DatabaseLibBinding.cs",
+      "implFile": "libs/Old8Lang.DatabaseLib/DatabaseLibBinding.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -29986,7 +29986,7 @@
         }
       ],
       "implClass": "DatabaseLibBinding",
-      "implFile": "Old8Lang.DatabaseLib/DatabaseLibBinding.cs",
+      "implFile": "libs/Old8Lang.DatabaseLib/DatabaseLibBinding.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -30027,7 +30027,7 @@
         }
       ],
       "implClass": "DatabaseLibBinding",
-      "implFile": "Old8Lang.DatabaseLib/DatabaseLibBinding.cs",
+      "implFile": "libs/Old8Lang.DatabaseLib/DatabaseLibBinding.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -30068,7 +30068,7 @@
         }
       ],
       "implClass": "DatabaseLibBinding",
-      "implFile": "Old8Lang.DatabaseLib/DatabaseLibBinding.cs",
+      "implFile": "libs/Old8Lang.DatabaseLib/DatabaseLibBinding.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -30109,7 +30109,7 @@
         }
       ],
       "implClass": "DatabaseLibBinding",
-      "implFile": "Old8Lang.DatabaseLib/DatabaseLibBinding.cs",
+      "implFile": "libs/Old8Lang.DatabaseLib/DatabaseLibBinding.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -30150,7 +30150,7 @@
         }
       ],
       "implClass": "DatabaseLibBinding",
-      "implFile": "Old8Lang.DatabaseLib/DatabaseLibBinding.cs",
+      "implFile": "libs/Old8Lang.DatabaseLib/DatabaseLibBinding.cs",
       "docAnchor": null,
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -30191,7 +30191,7 @@
         }
       ],
       "implClass": "DatabaseLibBinding",
-      "implFile": "Old8Lang.DatabaseLib/DatabaseLibBinding.cs",
+      "implFile": "libs/Old8Lang.DatabaseLib/DatabaseLibBinding.cs",
       "docAnchor": "Docs/API_REFERENCE.md#4-标准库模块",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#11-模块系统",
       "modeExpectation": {
@@ -30224,7 +30224,7 @@
       "name": "CLI 执行模式参数 (-f / -il / -c / -vm / -s / -D / -d / --log-level)",
       "aliases": [],
       "implClass": "Program / Commands",
-      "implFile": "Old8Lang.App/Program.cs",
+      "implFile": "apps/Old8Lang.App/Program.cs",
       "docAnchor": "Docs/CLI_GUIDE.md",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#16-其他特性",
       "modeExpectation": {
@@ -30258,7 +30258,7 @@
       "name": "CLI 字节码与持久化构建 (-compile / -execute / build-dll)",
       "aliases": [],
       "implClass": "Program / Commands",
-      "implFile": "Old8Lang.App/Program.cs",
+      "implFile": "apps/Old8Lang.App/Program.cs",
       "docAnchor": "Docs/CLI_GUIDE.md",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#16-其他特性",
       "modeExpectation": {
@@ -30292,7 +30292,7 @@
       "name": "CLI 调试/性能/反汇编 (--dap / --perf / --profile / --disasm)",
       "aliases": [],
       "implClass": "Program / Commands",
-      "implFile": "Old8Lang.App/Program.cs",
+      "implFile": "apps/Old8Lang.App/Program.cs",
       "docAnchor": "Docs/CLI_GUIDE.md",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#16-其他特性",
       "modeExpectation": {
@@ -30326,7 +30326,7 @@
       "name": "CLI 项目与包管理 (init / run / install / pack / publish / sign / cert / env)",
       "aliases": [],
       "implClass": "Program / Commands",
-      "implFile": "Old8Lang.App/Program.cs",
+      "implFile": "apps/Old8Lang.App/Program.cs",
       "docAnchor": "Docs/CLI_GUIDE.md",
       "modeSupportAnchor": "Docs/MODE_SUPPORT.md#16-其他特性",
       "modeExpectation": {
