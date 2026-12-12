@@ -33,13 +33,59 @@ public partial class CompilerVisitor
 
     public object? VisitAsyncStreamExpression(AsyncStreamExpression node)
     {
+        // async { ... } 等价于一个无参异步生成器：生成返回 IAsyncEnumerable<object> 的动态方法，
+        // 调用点直接调用它得到可迭代的异步流。
+        var dynamicMethod = new DynamicMethod(
+            $"AsyncStream_{Guid.NewGuid():N}",
+            typeof(IAsyncEnumerable<object>),
+            Type.EmptyTypes,
+            true);
 
-        // 对于异步流，生成类似于异步函数的 IL 代码
-        // 目前实现一个简化版本
-        ilGenerator.Emit(OpCodes.Ldnull);
+        var methodIl = dynamicMethod.GetILGenerator();
+        var funcLocal = new LocalManager
+        {
+            FilePath = local.FilePath,
+            Interpreter = local.Interpreter,
+            Globals = local.Globals,
+            DynamicAssembly = local.DynamicAssembly,
+            DynamicModule = local.DynamicModule,
+            CompilationSession = local.CompilationSession,
+            SessionModuleProvider = local.SessionModuleProvider
+        };
+
+        funcLocal.InheritLocalVarAnnotations(local);
+
+        foreach (var (key, value) in local.DelegateVar)
+        {
+            funcLocal.DelegateVar[key] = value;
+        }
+
+        foreach (var (key, value) in local.ClassVar)
+        {
+            funcLocal.ClassVar[key] = value;
+        }
+
+        foreach (var (key, value) in local.GlobalStaticClasses)
+        {
+            funcLocal.GlobalStaticClasses[key] = value;
+        }
+
+        foreach (var (key, value) in local.FuncParameters)
+        {
+            funcLocal.FuncParameters[key] = value;
+        }
+
+        foreach (var (key, value) in local.GenericFunctions)
+        {
+            funcLocal.GenericFunctions[key] = value;
+        }
+
+        var syntheticFunc = new AsyncFuncLangValue(null, null, node.Block);
+        syntheticFunc.GenerateAsyncGeneratorMethodBody(methodIl, funcLocal);
+
+        ilGenerator.Emit(OpCodes.Call, dynamicMethod);
 
         return null;
-    
     }
 
     public object? VisitAwaitExpression(AwaitExpression node)

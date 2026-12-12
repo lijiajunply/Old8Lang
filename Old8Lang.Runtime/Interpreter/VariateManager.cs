@@ -1907,17 +1907,22 @@ public class VariateManager
             GeneratorContext = new GeneratorExecutionContext()
         };
 
-        // 深拷贝作用域栈（生成器需要独立副本）
+        // 全局帧按引用共享（与 Clone 一致），使生成器对全局变量的写入可回写；
+        // 其余帧仍深拷贝隔离。末尾追加生成器专用帧承接形参与局部变量，避免污染外层作用域。
         generatorManager.Scopes.Clear(); // 清除构造函数创建的初始作用域
         generatorManager.LockedScopes.Clear();
         for (var i = 0; i < Scopes.Count; i++)
         {
-            generatorManager.Scopes.Add(new Dictionary<string, LangValueType>(Scopes[i]));
+            generatorManager.Scopes.Add(i == 0
+                ? Scopes[i]
+                : new Dictionary<string, LangValueType>(Scopes[i]));
             // 锁定标记按层深拷贝
             generatorManager.LockedScopes.Add(i < LockedScopes.Count
                 ? new Dictionary<string, LockedVariableLangValue>(LockedScopes[i], StringComparer.Ordinal)
                 : new Dictionary<string, LockedVariableLangValue>(StringComparer.Ordinal));
         }
+        generatorManager.Scopes.Add(new Dictionary<string, LangValueType>());
+        generatorManager.LockedScopes.Add(new Dictionary<string, LockedVariableLangValue>(StringComparer.Ordinal));
 
         // 作用域令牌与作用域一一对应（闭包据此判断外层帧是否存活）
         generatorManager.ScopeTokens.Clear();

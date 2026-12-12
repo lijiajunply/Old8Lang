@@ -243,3 +243,211 @@ Conformance：`dotnet test tests/Old8Lang.Tests.Conformance/Old8Lang.Tests.Confo
 ### 8.9 T227 默认参数垃圾值复验（未复现）
 
 在 HEAD 上连跑 `/tmp/o8e2/t227_defaults.old8` 6 次，三模式输出稳定为 `123,923,983,987`，不再出现历史垃圾值（此前已由 `6e3d2e63` 修复）。该项剩余部分是跨模式错误码/文本统一（E4），本轮不改动、不勾选。
+
+### 8.10 T160 LanguageServer 高危依赖告警（NU1903）
+
+失败先证：`dotnet build Old8Lang.sln -c Release` 对 `Old8Lang.LanguageServer` 与 `tests/Old8Lang.Tests.LanguageServer` 报 NU1903，涉及 `System.Text.Json 11.0.0`（经 OmniSharp.Extensions.LanguageServer 传递引入）。对应公告：
+
+- GHSA-jhxf-6qff-p2jg（CVE-2026-128145）：特制 JSON/CBOR 输入触发 CPU 拒绝服务，High 7.5。
+- GHSA-mr7c-36pq-2g89（CVE-2026-136570）：无界 JSON 属性名缓存导致内存耗尽，High 7.5。
+
+修复版本：11.0.1（10.x 线为 10.0.16）。修复：`Old8Lang.LanguageServer.csproj` 显式引用 `System.Text.Json 11.0.1` 覆盖传递版本，测试项目经项目引用继承。
+
+修复后验证：
+
+- `dotnet build Old8Lang.sln -c Release`：0 错误，无 NU1903/NU1902。
+- `dotnet list Old8Lang.sln package --vulnerable --include-transitive`：29 个项目全部为「没有易受攻击的包」。
+- `dotnet test tests/Old8Lang.Tests.LanguageServer`：556/556 通过（1 s）。
+
+### 8.11 T232 `-> stream` 生成器被普通 for-in 消费（三模式）
+
+失败先证：生成器体在 `yield` 后抛错、由顶层普通 `for-in` 消费的探针。
+
+- `-il`：`RUNTIME_ERROR Entry point was not found`——普通 `for-in` 对只实现 `IAsyncEnumerable<object>` 的值发 `callvirt IEnumerable.GetEnumerator`。
+- `-f`：异常路径下生成器 `finally` 打印两次；`for-in` 的清理 `Dispose → Close → Abort` 在异常已展开 finally 后又重放函数体。同时 `finally` 里对全局变量的赋值不回写（`CloneForGenerator` 深拷贝了全部作用域帧）。
+- `-vm`：参数化生成器的错误路径曾报 `Int<Null`（槽位错位，已由 8.13 的 T237 修复覆盖）。
+
+修复：
+
+- IL `VisitForInStatement` 静态识别 `IAsyncEnumerable<object>`，改发 `IlAsyncLoopEnumerator.CreateBlockingEnumerator`；`BlockingEnumerator` 显式实现 `IEnumerator, IDisposable`（非泛型 `IEnumerator` 不继承 `IDisposable`，否则 finally 分支被 `isinst` 跳过）。
+- 解释器 `AsyncGeneratorStateMachine.ExecuteStep` 在异常逃逸时置 `_completed`，外层清理时 `Abort` 不再重放函数体。
+- `VariateManager.CloneForGenerator` 改为全局帧按引用共享（与 `Clone` 一致）、其余帧深拷贝并追加生成器专用帧；生成器形参改用 `SetParameter` 绑定到专用帧（避免写回外层同名变量）。
+
+修复后探针三模式一致：`sum=3`；`break`/异常路径 `finally` 各执行一次；未消费的 stream 保持惰性（`-f`/`-il`/`-vm` 均无 body 输出）。
+
+回归：新增 `tests/Old8Lang.Tests.Backends/Compiler/Async/StreamGeneratorConsumptionTests.cs`（普通 for-in 求和、break 清理、异常传播与 finally 计数、async 块消费、同步生成器 finally 写回共 5 例），定向 5/5 通过；`Old8Lang.Tests.Backends` 全量 1670 通过、2 跳过（性能档用例）。
+
+### 8.12 T233 `stream <- async { yield }` 绑定（三模式）
+
+失败先证：
+
+- `/tmp/t233a.old8`（`stream <- async { yield 1..3 }` 后普通 for-in）：`-il` `RUNTIME_ERROR Entry point was not found`。
+- `/tmp/t233b.old8`（同一绑定在异步函数内用 `async for-in` 消费）：`-il` `Unable to cast 'IlAsyncGeneratorStream' to 'AsyncStreamLangValue'`——变量槽按解释器侧类型声明，加载时按该类型强转。
+
+修复：
+
+- `TypeInferenceVisitor.VisitAsyncStreamExpression` 返回 `IAsyncEnumerable<object>`，与 IL 代码生成的实际类型一致；变量槽与 for-in 分支随之一致。
+- 同一程序内两个 `async { }` 在 IL 报 `Duplicate type name within an assembly`：启动器类型名 `AsyncGenStarter_{funcName}` 对匿名块重名，补 Guid 后缀。
+
+修复后 `sum=6`（普通 for-in、`async for-in`）、`break` 与异常路径 `finally` 各一次，三模式一致；回归见 8.11 的第 4 例。
+
+### 8.13 T237 同一异步函数内多个 async 生成器（VM）
+
+失败先证：`/tmp/t237.old8`（`first(9)` 与 `second(3)` 相邻声明）。
+
+- 修复前 `-vm` 报 `Int<Null` 比较 / `Null%Int`；`-f`/`-il` 输出 `a=9`、`b=0..2`。
+- 根因：`BytecodeCompiler` 进入生成器函数体时用 `EnterScope()` 建子作用域，与外层共用 `LocalSlotAllocator`；同作用域内后声明的生成器形参从非 0 槽位开始，而运行期仍按 `Arguments[i] -> Locals[i]` 绑定。
+
+修复：生成器函数体使用独立槽位空间 `_scopes.Push(new Scope(null))`，恢复形参从槽位 0 绑定。
+
+修复后三模式输出一致：`a=9`、`b=0`、`b=1`、`b=2`；回归 `VMGapRegressionTests` 的 `AsyncGenerators_DeclaredInSameScope_KeepIndependentParameters`、`AsyncGenerator_SecondOneUsesParameterInArithmetic` 定向 2/2 通过。
+
+### 8.14 T162 扩展依赖告警（部分完成，保持未勾选）
+
+现状（`vscode-old8lang`）：
+
+- `npm audit --omit=dev`：`found 0 vulnerabilities`（运行时依赖干净）。
+- `npm audit`：`11 moderate severity vulnerabilities`，全部落在 devDependencies 的 `glob <=14.0.5` / `minimatch 7.0.0 - 11.0.7` 传递链（`eslint@8.57.1`、`@typescript-eslint/*@5.62.0`、`@vscode/vsce@4.1.1`）。
+- `npm run compile` 通过；语法与 LSP E2E 通过。
+
+阻碍（无兼容修复，不计为完成）：
+
+- `eslint@8.57.1` 自带 `glob 7`/`minimatch 3`，要修掉该公告需升级 ESLint 大版本，而 `@typescript-eslint@5.62.0` 的兼容区间上限为 ESLint 8。
+- `@vscode/vsce@4.1.1` 固定依赖 `minimatch 10.2.6`，仍在公告范围内，没有可覆盖的兼容版本。
+
+处理计划：待 ESLint/`typescript-eslint`（或 vsce）发布兼容版本后升级并复跑 `npm audit`；期间保持 dev-only，不引入运行时暴露。
+
+### 8.15 G06 值语义批次：幂/异或/`is`/`as`/`len`（三模式）
+
+失败先证（修复前，来自 Todo 既有记录与复跑探针）：
+
+- `-vm` 的 `2 ^ 3` 返回 `Double 8.0`（`-f`/`-il` 为 `Int 8`）。
+- `-vm` 的 `true xor false` 返回 `false`（其余模式 `true`）。
+- `-vm` 的 `42 is double` 返回 `true`（其余模式 `false`）；`5 is not null` 报「右操作数必须是类型名称」。
+- `-vm` 的 `7.9 as int` 为 `8`（四舍五入；其余模式截断为 `7`）。
+- `-il` 的 `x is null` 返回 `false`（解释器 `true`）。
+- `-vm` 的 `len(42)` 返回 `0`（解释器/IL 报错）。
+
+修复：
+
+- `VirtualMachine.Helpers.Arithmetic.cs`：整数底数与整数指数走整数幂，结果为 `Int`；任一侧为 double 才返回 `Double`。
+- `VirtualMachine.Instructions.Type.cs`：`IsType("double")` 要求运行期值确为 Double（整数不再按可加宽匹配）；`Cast` 的 double→int 改为向零截断；`is`/`is not` 右操作数为 null 字面量时走 `IsNull`（`is not` 取反）。
+- `BytecodeVisitor.Expressions.Operation.cs`：`xor` 改为真值不等，不再按相等比较。
+- `TypeCheckILHelper.cs`：识别 `NullLangValue` / `ILiteralSyntax { Kind: LiteralKind.Null }`，左值按需装箱后与 `ldnull` 做 `ceq`（`is not` 取反）。
+- `UtilityFunctions.cs`：VM 原生 `len` 对非集合/非字符串实参抛 `INVALID_OPERATION_ERROR 42 不是列表类型`，与解释器一致。
+
+修复后探针（`apps/Old8Lang.App -f/-il/-vm`，三模式逐行一致）：
+
+```text
+/tmp/g06probe2.old8:
+true / false / true / false / 8 / Int / true / false / 7
+（x is null、x is not null、42 is not double、42 is not int、2 ^ 3、typeof、xor、42 is double、7.9 as int）
+
+/tmp/powprobe.old8:
+2 ^ 31 -> 2147483647 Int；2 ^ 40 -> 2147483647 Int（三模式一致）
+2 ^ -1 -> -f/-vm 0.5 Double，-il 0 Int（新记 Todo「IL 负整数幂」）
+
+/tmp/lenprobe.old8:
+-f / -vm：3、4、INVALID_OPERATION_ERROR 42 不是列表类型
+-il：编译期 INVALID_OPERATION_ERROR 类型 Int32 没有 Length 或 Count 属性
+```
+
+回归：`tests/Old8Lang.Tests.Backends/Compiler/CrossModeValueSemanticsTests.cs` 的 `NumericOperatorContracts_MatchAcrossAllThreeModes`、`NullIdentityCheck_MatchesAcrossAllThreeModes`、`LenOnNonCollection_ErrorsInVmLikeInterpreter`；三例均经 `RunAllThreeModes`（解释器 / IL / 字节码序列化后 VM）执行。
+
+### 8.16 match 绑定作用域：解释器与 VM 不写穿外层（三模式）
+
+失败先证：
+
+- `typeGuard(5)`（`n <- 100; match v { case n:int if n > 10 -> n; case _ -> n }`）：`-f`/`-vm` 出 `5`，`-il` 出 `100`。
+- `aliasParam(70, 5)` / `typeNoGuard(70, 5)`（`case px -> px` / `case px:int -> px`）：`-vm` 出 `70,70`，其余 `70,5`。
+- `tupleArm((1, 3))`（`case (a, 2)` 失败后走 `_` 读 `a`）：VM 元组测试阶段即按名绑定，失败分支也改写外层 `a`。
+
+修复：
+
+- 解释器 `MatchCaseRuntimeExtensions.MatchType`：守卫绑定改 `SetLocal`，只写当前帧。
+- VM `BytecodeVisitor.Expressions.Conditional.cs`：纯变量绑定、类型守卫、元组分支、结构模式分支统一在分支体 `EnterScope`/`LeaveScope`；元组测试阶段变量元素只 `Pop`，命中后由 `PublishTupleBindings` 在子作用域发布。
+
+修复后 `/tmp/scope_probe.old8` 三模式输出一致：
+
+```text
+1,10
+10,10
+6
+99
+1
+2
+```
+
+回归：`CrossModeValueSemanticsTests.TypeGuardAndCaseBindings_DoNotWriteThroughOuterVariables`、`TupleMatchBindings_DoNotLeakOnFailedOrSuccessfulArms`。
+
+### 8.17 for-in 循环变量遮蔽与每轮捕获（三模式）
+
+失败先证：
+
+- 解释器 `for i in [1,2,3]` 后闭包读到末轮 `2/2/2`（IL/VM `0/1/2`）；外层同名 `i` 被循环变量改写。
+- VM 循环变量在循环体作用域内复用外层槽位，闭包把槽位装箱后所有轮次共享同一单元。
+- IL for-in 循环变量直接写同名 `LocalVar`，循环结束后外层局部/形参已被覆盖。
+- VM 顶层 `(a, b) <- (1, 2)` 只建局部，`GlobalVariables` 不含 `a`/`b`。
+
+修复：
+
+- 解释器 `ForInStatementRuntimeExtensions`：循环体 `BeginIterationScope()`，标准路径（同步生成器、`ILangList` 单/多绑定、`RunDirectRange`）循环变量改用 `SetLocal`。
+- VM `BytecodeVisitor.Statements.Loops.cs`：绑定前 `EnterScope`，每轮 `DeclareLocalVariable` + `RefreshLocalBinding`，循环体后 `LeaveScope`。
+- IL `CompilerVisitor.Statements.cs`：新增 `BeginForInVariableShadow`/`EndForInVariableShadow`，在取得枚举器后把循环变量临时映射到遮蔽槽位，循环结束恢复原 `LocalVar`/`LocalVarTypes`。
+- VM `BytecodeVisitor.Statements.Basic.cs`：顶层解构在脚本主函数作用域内 `DeclareGlobalVariable` + `StoreGlobal`。
+
+修复后 `/tmp/scope_probe.old8`（含 `i <- 99` 外层遮蔽与 `f1/f2` 闭包捕获）三模式均为 `6`、`99`、`1`、`2`；`bytecode.GlobalVariables` 含 `a`/`b`。
+
+回归：`ForInLoopVariable_ShadowsOuterBindingAndCapturesPerIteration`、`TopLevelTupleDestructuring_DeclaresGlobalSlotsInVm`。
+
+### 8.18 默认档回归暴露的两处旧覆写与一处旧假设（Conformance/Backends）
+
+默认档首次复跑（`run_tests.py --profile default --gate pr`）出现 3 例失败，均来自「修复后旧预期/旧假设不再成立」，不是产品回归：
+
+- `SYN-OP-003-N2`：VM 旧 `ModeOverrides` 仍按缺陷期期望 `true xor false == false`。修复后 VM 与解释器/IL 同为 `true`，删除该覆写，统一走 `CommonExpectation`。
+- `SYN-MOD-006-D1`：VM 旧 `ModeOverrides` 仍按缺陷期期望 `42.7 as int == 43`（四舍五入）。修复后三模式截断为 `42,3`，删除该覆写。
+- `ConcurrencyIdArgumentIlTests.AllConcurrencyPrimitives_WithObjectTypedIdsAndNumericArgs_CompileAndExecute`：用例在 `for t in timeouts { ... break }` 之后直接读 `t`，依赖旧的循环变量泄漏；按新作用域语义补 `t <- 10` 作为外层绑定，循环后恢复为 `10`，同时覆盖「循环变量不写穿外层」。
+
+修复后定向复跑：
+
+```text
+dotnet test tests/Old8Lang.Tests.Conformance --filter "OperatorContract_PassesThreeModes|ModuleTypeContract_PassesThreeModes"
+  -> 87/87 通过
+dotnet test tests/Old8Lang.Tests.Backends --filter "ConcurrencyIdArgumentIlTests"
+  -> 4/4 通过
+```
+
+### 8.19 扩展 LSP 退出顺序与 DAP 路径（`vscode-old8lang`）
+
+修复：
+
+- `test/run-tests.js` 的 `locateBinary` 增加 `apps/<项目>/bin/{Debug,Release}/net10.0` 候选（应用已迁至 `apps/`），按文件存在性选择。
+- LSP E2E 在 `exit` 通知后等待子进程 `exit` 事件（5s 超时）再释放连接；`finally` 先 kill 未退出进程再 `dispose`，避免销毁仍在写入的管道。
+- 新增 `testLspRestartAndRepeatedClose`：同一工作目录重启服务并重复 `dispose`，验证 initialize/shutdown/exit 生命周期与退出码 0。
+
+验证（Node.js 26.3.0，`dotnet` 需在 PATH）：
+
+```text
+npm test
+  [PASS] TextMate grammar validation
+  [PASS] Language Client <-> Language Server E2E over stdio
+  [PASS] LanguageServer restart and repeated close
+  [PASS] DAP Client <-> Old8Lang.App --dap E2E over stdio
+All vscode-old8lang tests passed!  (EXIT:0)
+```
+
+首次运行因 shell 未包含 `dotnet` 报 `spawn dotnet ENOENT`，补 PATH 后通过；与代码无关。DAP E2E 此前因 `locateBinary` 仍查仓库根 `Old8Lang.App/bin/...`（迁移后应为 `apps/Old8Lang.App`）而失败，本批一并修复并纳入上述 4/4 通过结果。
+
+### 8.20 最终全量复核（第三批收尾）
+
+代码最后改动（IL for-in 遮蔽槽位补发删除标志）后重建并复跑七项目默认档：
+
+```text
+dotnet build Old8Lang.sln -c Release
+  -> 0 警告，0 错误
+
+python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr
+  Parser 999 / Interpreter 940 / Runtime 209 / Backends 1677 (2 skipped)
+  Libraries 109 / LanguageServer 556 / Integration 148
+  合计 4638 通过，0 失败，failures: []，EXIT:0
+```

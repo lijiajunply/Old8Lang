@@ -608,8 +608,16 @@ public partial class BytecodeVisitor
                             }
                             else if (_compiler.IsLocalVariable(name))
                                 Emit(OpCode.StoreLocal, _compiler.GetLocalIndex(name));
+                            else if (_compiler.IsCapturedVariable(name))
+                                Emit(OpCode.StoreGlobal, name);
                             else if (_compiler.IsGlobalVariable(name))
                                 Emit(OpCode.StoreGlobal, name);
+                            else if (_compiler.IsInMainFunctionTopLevel())
+                            {
+                                // 顶层元组解构与数组解构一致：新名字落到全局槽位，宿主可读取。
+                                _compiler.DeclareGlobalVariable(name);
+                                Emit(OpCode.StoreGlobal, name);
+                            }
                             else
                                 Emit(OpCode.StoreLocal, _compiler.DeclareLocalVariable(name));
                         }

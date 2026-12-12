@@ -678,7 +678,9 @@ public class BytecodeCompiler : IBytecodeCompiler
         _currentFunction = func;
         _capturedVarAnnotationStack.Push(_currentCapturedVarAnnotations);
         _currentCapturedVarAnnotations = SnapshotCapturedVarAnnotations(null);
-        EnterScope();
+        // 生成器函数有独立的局部槽位空间；EnterScope 建的子作用域与外层共用槽位分配器，
+        // 会让同作用域内后声明的生成器形参从非 0 槽位开始，而运行期仍按 Arguments[i] -> Locals[i] 绑定。
+        _scopes.Push(new Scope(null));
 
         DeclareParameters(parameters, discardParameters);
 

@@ -171,6 +171,13 @@ public class AsyncGeneratorStateMachine
                 return StateExecutor.ExecutionResult.Complete();
             }
         }
+        catch
+        {
+            // 生成器体抛出的异常已沿正常栈展开执行过语言 finally；
+            // 标记完成，避免外层 for-in 清理时 Abort 重放函数体导致 finally 二次执行。
+            _completed = true;
+            throw;
+        }
         finally
         {
             Manager.GeneratorContext = null;

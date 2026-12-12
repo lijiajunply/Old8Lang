@@ -730,14 +730,7 @@ public class ModulesTypesConformanceTests
                 z <- 3.7 as int
                 PrintLine($"{y},{z}")
                 """,
-            CommonExpectation = ModeExpectation.Success(stdout: "42,3\n"),
-            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
-            {
-                // VM 的 double 转 int 按四舍五入而非截断（changes/Todo.md）。
-                [ExecutionMode.Vm] = ModeExpectation.Success(
-                    stdout: "43,4\n",
-                    differenceDocAnchor: "changes/Todo.md")
-            }
+            CommonExpectation = ModeExpectation.Success(stdout: "42,3\n")
         },
         new ConformanceCase
         {

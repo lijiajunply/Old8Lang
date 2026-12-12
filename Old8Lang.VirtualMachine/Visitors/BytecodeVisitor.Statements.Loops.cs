@@ -117,6 +117,10 @@ public partial class BytecodeVisitor
         // 注意：IteratorCurrent 也使用 Peek，所以迭代器仍在栈上
         Emit(OpCode.IteratorCurrent);
 
+        // 循环变量绑定在每轮一个的子作用域：同名外层局部/形参不被写穿，
+        // 循环结束后读回外层绑定（与解释器、IL 一致）。
+        _compiler.EnterScope();
+
         if (isDestructuring)
         {
             // 当前元素是键/元组，交由原生函数拆成一组值再逐个绑定
@@ -143,11 +147,8 @@ public partial class BytecodeVisitor
                 Emit(OpCode.GetIndex);
 
                 // 先换新共享单元，再写入本轮的值：此后新建的闭包捕获的是本轮绑定。
-                // 下标要在声明之后再取，首轮此处会把变量声明成局部变量（槽位尚未装箱，
-                // 该指令此时是空操作）。
-                int targetLocalIndex = _compiler.IsLocalVariable(targetName)
-                    ? _compiler.GetLocalIndex(targetName)
-                    : _compiler.DeclareLocalVariable(targetName);
+                // 槽位在当前循环子作用域内新建，同名外层局部/形参不被写穿。
+                int targetLocalIndex = _compiler.DeclareLocalVariable(targetName);
                 Emit(OpCode.RefreshLocalBinding, targetLocalIndex);
                 Emit(OpCode.StoreLocal, targetLocalIndex);
             }
@@ -166,11 +167,8 @@ public partial class BytecodeVisitor
             else
             {
                 // 先换新共享单元，再写入本轮的元素：此后新建的闭包捕获的是本轮绑定。
-                // 下标要在声明之后再取，首轮此处会把变量声明成局部变量（槽位尚未装箱，
-                // 该指令此时是空操作）。
-                int loopVarLocalIndex = _compiler.IsLocalVariable(varName)
-                    ? _compiler.GetLocalIndex(varName)
-                    : _compiler.DeclareLocalVariable(varName);
+                // 槽位在当前循环子作用域内新建，同名外层局部/形参不被写穿。
+                int loopVarLocalIndex = _compiler.DeclareLocalVariable(varName);
                 Emit(OpCode.RefreshLocalBinding, loopVarLocalIndex);
                 Emit(OpCode.StoreLocal, loopVarLocalIndex);
             }
@@ -181,6 +179,8 @@ public partial class BytecodeVisitor
 
         // 执行循环体
         body.Accept(this);
+
+        _compiler.LeaveScope();
 
         // 跳回循环开始
         Emit(OpCode.Jump, loopStart);

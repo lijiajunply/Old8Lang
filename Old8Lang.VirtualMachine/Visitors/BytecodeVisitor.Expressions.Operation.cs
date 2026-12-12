@@ -106,34 +106,17 @@ public partial class BytecodeVisitor
             return null;
         }
 
-        // 特殊处理类型检查运算符 (is)
-        if (node.Opera == LangTokenType.Is)
+        // 特殊处理类型检查运算符 (is / is not)
+        if (node.Opera is LangTokenType.Is or LangTokenType.IsNot)
         {
             // 生成左操作数（要检查的值）
             if (node.Left != null)
                 node.Left.Accept(this);
 
-            // 获取目标类型名称
-            string typeName;
-            if (node.Right is LangId rightId)
-            {
-                typeName = rightId.IdName;
-            }
-            else if (node.Right is TypeLangValue typeValue)
-            {
-                typeName = typeValue.ToString();
-            }
-            else if (node.Right is ILiteralSyntax { Kind: LiteralKind.String } stringValue)
-            {
-                typeName = ((StringLangValue)ScalarLiteralRuntimeValueFactory.Create(stringValue)).Value;
-            }
-            else
-            {
-                throw new Exception($"类型检查运算符 'is' 的右操作数必须是类型名称，实际为: {node.Right?.GetType().Name}");
-            }
+            EmitStrictTypeCheck(ResolveTypeOperandName(node.Right));
 
-            // 生成 IsType 指令
-            Emit(OpCode.IsType, typeName);
+            if (node.Opera == LangTokenType.IsNot)
+                Emit(OpCode.Not);
             return null;
         }
 
@@ -172,6 +155,33 @@ public partial class BytecodeVisitor
             }
 
             PatchJump(shortCircuitJump, GetCurrentPosition());
+            return null;
+        }
+
+        // 逻辑异或：两侧都按布尔校验，结果等于两侧不相等
+        if (node.Opera == LangTokenType.Xor)
+        {
+            if (node.Left != null)
+            {
+                node.Left.Accept(this);
+                if (!IsGuaranteedBoolExpression(node.Left))
+                {
+                    Emit(OpCode.LoadConst, _compiler.ConstantPool.AddConstant(true));
+                    Emit(OpCode.And);
+                }
+            }
+
+            if (node.Right != null)
+            {
+                node.Right.Accept(this);
+                if (!IsGuaranteedBoolExpression(node.Right))
+                {
+                    Emit(OpCode.LoadConst, _compiler.ConstantPool.AddConstant(true));
+                    Emit(OpCode.And);
+                }
+            }
+
+            Emit(OpCode.NotEqual);
             return null;
         }
 
@@ -388,8 +398,52 @@ public partial class BytecodeVisitor
                 or LangTokenType.Or
                 or LangTokenType.Exclamation
                 or LangTokenType.Is
+                or LangTokenType.IsNot
+                or LangTokenType.Xor
                 or LangTokenType.In } => true,
             _ => false
         };
+    }
+
+    /// <summary>解析 is / is not 右操作数携带的类型名（含 null 字面量）。</summary>
+    private static string ResolveTypeOperandName(LangExpression? right)
+    {
+        return right switch
+        {
+            LangId identifier => identifier.IdName,
+            TypeLangValue typeValue => typeValue.ToString(),
+            NullLangValue => "null",
+            ILiteralSyntax { Kind: LiteralKind.Null } => "null",
+            ILiteralSyntax { Kind: LiteralKind.String } stringLiteral =>
+                ((StringLangValue)ScalarLiteralRuntimeValueFactory.Create(stringLiteral)).Value,
+            _ => throw new Exception(
+                $"类型检查运算符的右操作数必须是类型名称，实际为: {right?.GetType().Name}")
+        };
+    }
+
+    /// <summary>
+    /// 生成运行期类型判定。赋值守卫允许 int 拓宽到 double，而 is 判定必须严格区分，
+    /// 因此 double 目标额外排除整型值。
+    /// </summary>
+    private void EmitStrictTypeCheck(string typeName)
+    {
+        if (typeName == "double")
+        {
+            Emit(OpCode.Dup);
+            Emit(OpCode.IsType, "int");
+            var notDoubleJump = GetCurrentPosition();
+            Emit(OpCode.JumpIfTrue, -1);
+            Emit(OpCode.IsType, "double");
+            var endJump = GetCurrentPosition();
+            Emit(OpCode.Jump, -1);
+
+            PatchJump(notDoubleJump, GetCurrentPosition());
+            Emit(OpCode.Pop);
+            Emit(OpCode.LoadConst, _compiler.ConstantPool.AddConstant(false));
+            PatchJump(endJump, GetCurrentPosition());
+            return;
+        }
+
+        Emit(OpCode.IsType, typeName);
     }
 }

@@ -247,7 +247,7 @@ internal static class AsyncFuncLangValueIlCompilerExtensions
 
         // 2. 生成启动器引用类型，捕获实参并提供 Start(IlAsyncYieldEmitter) -> Task<object>
         var starterTypeBuilder = moduleBuilder.DefineType(
-            $"AsyncGenStarter_{funcName}",
+            $"AsyncGenStarter_{funcName}_{Guid.NewGuid():N}",
             TypeAttributes.Public | TypeAttributes.Sealed | TypeAttributes.BeforeFieldInit,
             typeof(object));
 

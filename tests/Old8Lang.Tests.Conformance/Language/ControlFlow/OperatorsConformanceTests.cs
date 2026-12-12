@@ -520,14 +520,7 @@ public class OperatorsConformanceTests
                 g <- false or true
                 PrintLine($"{a},{b},{c},{d},{e},{f},{g}")
                 """,
-            CommonExpectation = ModeExpectation.Success(stdout: "false,true,true,true,false,false,true\n"),
-            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
-            {
-                // 已知缺陷（changes/Todo.md）：VM `true xor false` 返回 false。
-                [ExecutionMode.Vm] = ModeExpectation.Success(
-                    stdout: "false,true,false,true,false,false,true\n",
-                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
-            }
+            CommonExpectation = ModeExpectation.Success(stdout: "false,true,true,true,false,false,true\n")
         },
         new ConformanceCase
         {

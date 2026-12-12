@@ -414,8 +414,12 @@ public partial class CompilerVisitor
         // 非字典类型，使用普通的IEnumerator处理
         var current = ilGenerator.DeclareLocal(typeof(object));
 
-        // 获取枚举器
-        var getEnumeratorMethod = typeof(IEnumerable).GetMethod("GetEnumerator")!;
+        // 来源是 stream（IAsyncEnumerable）时，普通 for-in 也按阻塞方式消费；
+        // 直接把 IAsyncEnumerable 当 IEnumerable 调 GetEnumerator 会抛 MissingMethodException。
+        var isAsyncStream = typeof(IAsyncEnumerable<object>).IsAssignableFrom(ty);
+        var getEnumeratorMethod = isAsyncStream
+            ? typeof(IlAsyncLoopEnumerator).GetMethod(nameof(IlAsyncLoopEnumerator.CreateBlockingEnumerator))!
+            : typeof(IEnumerable).GetMethod("GetEnumerator")!;
         var moveNextMethod = typeof(IEnumerator).GetMethod("MoveNext")!;
         var getCurrentMethod = typeof(IEnumerator).GetProperty("Current")!.GetGetMethod()!;
 
@@ -439,7 +443,7 @@ public partial class CompilerVisitor
             var enumVarName = $"<>forin_enum_{_forInEnumSequence++}";
             local.DefineVariable(ilGenerator, enumVarName, typeof(IEnumerator));
             node.Expression.Accept(this);
-            ilGenerator.Emit(OpCodes.Callvirt, getEnumeratorMethod);
+            ilGenerator.Emit(isAsyncStream ? OpCodes.Call : OpCodes.Callvirt, getEnumeratorMethod);
             local.StoreVariable(ilGenerator, enumVarName, node.Position);
 
             // T15：循环（含体内挂起点）包进 try/finally：正常耗尽、break、return 与异常都由 finally 释放枚举器；
@@ -487,10 +491,13 @@ public partial class CompilerVisitor
         {
             var enumerator = ilGenerator.DeclareLocal(typeof(IEnumerator));
 
-            // 获取枚举器
+            // 获取枚举器（来源表达式先按外层绑定求值）
             node.Expression.Accept(this);
-            ilGenerator.Emit(OpCodes.Callvirt, getEnumeratorMethod);
+            ilGenerator.Emit(isAsyncStream ? OpCodes.Call : OpCodes.Callvirt, getEnumeratorMethod);
             ilGenerator.Emit(OpCodes.Stloc, enumerator);
+
+            // 循环变量用独立局部槽位遮蔽同名外层/全局绑定，循环结束后恢复（与解释器、VM 一致）。
+            var loopVarShadow = BeginForInVariableShadow(node);
 
             // 函数体的 return 平时直接 ret；包 try/finally 后必须经 leave 才能触发 finally。
             // 顶层/异步回退编译已自带 ReturnLabel，直接复用；普通函数在此临时建立返回标签。
@@ -520,7 +527,7 @@ public partial class CompilerVisitor
             EmitForInElementConversion(node, () => ilGenerator.Emit(OpCodes.Ldloc, enumerator));
             ilGenerator.Emit(OpCodes.Stloc, current);
 
-            EmitForInVariableBinding(node, current);
+            EmitForInVariableBinding(node, current, loopVarShadow?.LoopLocal);
 
             // 生成循环体
             node.Body.Accept(this);
@@ -539,6 +546,9 @@ public partial class CompilerVisitor
             ilGenerator.BeginFinallyBlock();
             EmitDisposeEnumerator(() => ilGenerator.Emit(OpCodes.Ldloc, enumerator));
             ilGenerator.EndExceptionBlock();
+
+            // 循环变量只属于循环作用域：恢复同名外层/全局绑定
+            EndForInVariableShadow(loopVarShadow);
 
             if (tempReturnLabel is not null)
             {
@@ -599,9 +609,66 @@ public partial class CompilerVisitor
     }
 
     /// <summary>
+    /// 为同步 for-in 循环变量建立独立局部槽位，遮蔽同名外层/全局绑定。
+    /// </summary>
+    /// <remarks>
+    /// 循环结束后由 <see cref="EndForInVariableShadow"/> 恢复外层绑定；
+    /// 异步状态机里的循环变量是方法级字段，无法用局部槽位遮蔽，保持既有绑定。
+    /// </remarks>
+    private (string Name, LocalBuilder? LoopLocal, LocalBuilder? PreviousLocal, bool HadPreviousLocal,
+        Type? PreviousType, bool HadPreviousType)? BeginForInVariableShadow(ForInStatement node)
+    {
+        if (node.Ids.Count == 0 || local.AsyncStateMachineGenerator is not null)
+        {
+            return null;
+        }
+
+        var name = node.Ids[0].IdName;
+        if (string.IsNullOrEmpty(name) || name == "_")
+        {
+            return null;
+        }
+
+        var loopLocal = ilGenerator.DeclareLocal(typeof(object));
+        var hadPreviousLocal = local.LocalVar.TryGetValue(name, out var previousLocal);
+        var hadPreviousType = local.LocalVarTypes.TryGetValue(name, out var previousType);
+        local.LocalVar[name] = loopLocal;
+        local.LocalVarTypes[name] = typeof(object);
+        return (name, loopLocal, previousLocal, hadPreviousLocal, previousType, hadPreviousType);
+    }
+
+    private void EndForInVariableShadow(
+        (string Name, LocalBuilder? LoopLocal, LocalBuilder? PreviousLocal, bool HadPreviousLocal,
+            Type? PreviousType, bool HadPreviousType)? shadow)
+    {
+        if (shadow is not { } info)
+        {
+            return;
+        }
+
+        if (info.HadPreviousLocal && info.PreviousLocal is not null)
+        {
+            local.LocalVar[info.Name] = info.PreviousLocal;
+        }
+        else
+        {
+            local.LocalVar.Remove(info.Name);
+        }
+
+        if (info.HadPreviousType && info.PreviousType is not null)
+        {
+            local.LocalVarTypes[info.Name] = info.PreviousType;
+        }
+        else
+        {
+            local.LocalVarTypes.Remove(info.Name);
+        }
+    }
+
+    /// <summary>
     /// for-in 循环变量绑定（`_` 是弃元，不建立绑定）。
     /// </summary>
-    private void EmitForInVariableBinding(ForInStatement node, LocalBuilder current)
+    private void EmitForInVariableBinding(ForInStatement node, LocalBuilder current, LocalBuilder? shadowLocal = null)
     {
         if (node.Ids[0].IdName == "_")
         {
@@ -614,6 +681,16 @@ public partial class CompilerVisitor
             local.DefineVariable(ilGenerator, node.Ids[0].IdName, typeof(object));
             ilGenerator.Emit(OpCodes.Ldloc, current);
             local.StoreVariable(ilGenerator, node.Ids[0].IdName, node.Position);
+            return;
+        }
+
+        // 循环变量已由 BeginForInVariableShadow 建立独立槽位：只写该槽位，
+        // 不走同名捕获/外层绑定的写回路径。
+        if (shadowLocal is not null)
+        {
+            ilGenerator.Emit(OpCodes.Ldloc, current);
+            ilGenerator.Emit(OpCodes.Stloc, shadowLocal);
+            local.EmitMarkDeletionFlagValid(ilGenerator, node.Ids[0].IdName);
             return;
         }
 

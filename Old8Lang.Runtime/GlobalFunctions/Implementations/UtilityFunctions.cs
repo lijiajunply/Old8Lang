@@ -123,21 +123,8 @@ public sealed class LenFunction : BaseGlobalFunction
 
     protected override object ExecuteInVMInternal(object?[] arguments)
     {
-        // VM 模式下需要获取参数的长度
-        object? value = arguments[0];
-        if (value is Array array)
-        {
-            return array.Length;
-        }
-        if (value is string str)
-        {
-            return str.Length;
-        }
-        if (value is System.Collections.ICollection collection)
-        {
-            return collection.Count;
-        }
-        return 0;
+        // 与解释器/IL 共用同一口径：语言列表、字符串与集合按元素数，其它类型报错。
+        return GetLengthDynamic(arguments[0]);
     }
 }
 

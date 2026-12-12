@@ -150,6 +150,61 @@ public class VMGapRegressionTests
     }
 
     [Fact]
+    public void AsyncGenerators_DeclaredInSameScope_KeepIndependentParameters()
+    {
+        // 同一作用域内第二个生成器的形参槽位必须从 0 开始，
+        // 不能继承前一个生成器占用的槽位分配器进度。
+        var output = ExecuteVm("""
+            async func genA(n) {
+                yield n
+            }
+            async func genB(n) {
+                j <- 0
+                while j < n {
+                    yield j
+                    j <- j + 1
+                }
+            }
+            async func run() {
+                sum <- 0
+                async for b in genB(3) {
+                    sum <- sum + b
+                }
+                PrintLine("B=" + sum.ToStr())
+            }
+            await run()
+            """);
+
+        Assert.Equal("B=3", output);
+    }
+
+    [Fact]
+    public void AsyncGenerator_SecondOneUsesParameterInArithmetic()
+    {
+        var output = ExecuteVm("""
+            async func first(x) {
+                yield x
+            }
+            async func second(x) {
+                yield x % 3
+                yield (x + 1) % 3
+                yield (x + 2) % 3
+            }
+            async func run() {
+                async for v in first(9) {
+                    PrintLine("a=" + v.ToStr())
+                }
+                async for v in second(3) {
+                    PrintLine("b=" + v.ToStr())
+                }
+            }
+            await run()
+            """);
+
+        Assert.Equal("a=9\nb=0\nb=1\nb=2", output);
+    }
+
+    [Fact]
     public void AsyncForIn_MultiIdentifier_DestructuresTuple()
     {
         var output = ExecuteVm("""

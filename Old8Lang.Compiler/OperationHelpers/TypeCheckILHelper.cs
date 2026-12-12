@@ -2,6 +2,8 @@ using System.Reflection.Emit;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Compiler.Helpers;
+using Old8Lang.Syntax;
+using Old8Lang.AST.Expression.Value;
 
 using Old8Lang.AST.Visitor;
 
@@ -222,6 +224,20 @@ public static class TypeCheckILHelper
     {
         // 处理类型检查操作：left is right
         // 右侧应该是一个类型标识符，如 int, double, string 等
+        if (IsNullLiteralOperand(right))
+        {
+            // null 字面量不是 LangId，按语言 null 身份判定；值类型装箱后恒不为 null。
+            left.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+            if (leftType is { IsValueType: true })
+            {
+                ilGenerator.Emit(OpCodes.Box, leftType);
+            }
+
+            ilGenerator.Emit(OpCodes.Ldnull);
+            ilGenerator.Emit(OpCodes.Ceq);
+            return typeof(bool);
+        }
+
         if (right is LangId rightLangId)
         {
             var typeName = rightLangId.IdName;
@@ -287,6 +303,22 @@ public static class TypeCheckILHelper
     {
         // 处理否定类型检查操作：left is not right
         // 右侧应该是一个类型标识符，如 int, double, string 等
+        if (IsNullLiteralOperand(right))
+        {
+            // null 字面量不是 LangId：先做 null 身份判定，再取反。
+            left.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+            if (leftType is { IsValueType: true })
+            {
+                ilGenerator.Emit(OpCodes.Box, leftType);
+            }
+
+            ilGenerator.Emit(OpCodes.Ldnull);
+            ilGenerator.Emit(OpCodes.Ceq);
+            ilGenerator.Emit(OpCodes.Ldc_I4_1);
+            ilGenerator.Emit(OpCodes.Xor);
+            return typeof(bool);
+        }
+
         if (right is LangId rightLangId)
         {
             var typeName = rightLangId.IdName;
@@ -425,5 +457,17 @@ public static class TypeCheckILHelper
             ilGenerator.Emit(OpCodes.Ldc_I4_1);
             ilGenerator.Emit(OpCodes.Xor); // 取反
         }
+    }
+
+    /// <summary>
+    /// 判断 <c>is</c> / <c>is not</c> 的右操作数是否是 null 字面量。
+    /// </summary>
+    /// <remarks>
+    /// 解析器把 null 表示成 <see cref="NullLangValue"/> 或字符串/标量字面量节点，两者都不是 LangId；
+    /// 旧逻辑会落入「未知类型」回退，导致 <c>x is null</c> 恒为 false。
+    /// </remarks>
+    internal static bool IsNullLiteralOperand(LangExpression? right)
+    {
+        return right is NullLangValue || right is ILiteralSyntax { Kind: LiteralKind.Null };
     }
 }

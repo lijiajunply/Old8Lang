@@ -21,6 +21,8 @@ internal static partial class ForInStatementRuntimeExtensions
     internal static void RunStandard(this ForInStatement node, VariateManager manager)
     {
         manager.AddChildren();
+        // 与 C 风格 for 保持一致：循环变量绑定在本轮作用域，闭包按轮次捕获
+        manager.BeginIterationScope();
         // 压入新的控制流状态
         manager.ControlFlowManager.PushState();
 
@@ -65,7 +67,7 @@ internal static partial class ForInStatementRuntimeExtensions
                         if (currentValue is not null && currentValue is not VoidLangValue)
                         {
                             // 赋值给标识符
-                            manager.Set(node.Id, currentValue);
+                            manager.SetLocal(node.Id, currentValue);
 
                             // 执行循环体
                             node.Body.Accept(RuntimeVisitors.CreateInterpreter(manager));
@@ -129,7 +131,7 @@ internal static partial class ForInStatementRuntimeExtensions
                         if (currentValue is not null && currentValue is not VoidLangValue)
                         {
                             // 赋值给标识符
-                            manager.Set(node.Id, currentValue);
+                            manager.SetLocal(node.Id, currentValue);
 
                             // 执行循环体
                             node.Body.Accept(RuntimeVisitors.CreateInterpreter(manager));
@@ -194,7 +196,7 @@ internal static partial class ForInStatementRuntimeExtensions
                         {
                             // 赋值给标识符
                             // 多个标识符的情况，只赋值给第一个
-                            manager.Set(node.Id, currentValue);
+                            manager.SetLocal(node.Id, currentValue);
 
                             // 执行循环体
                             node.Body.Accept(RuntimeVisitors.CreateInterpreter(manager));
@@ -253,7 +255,7 @@ internal static partial class ForInStatementRuntimeExtensions
                             singleTuple.Accept(RuntimeVisitors.CreateInterpreter(manager));
                         }
 
-                        manager.Set(node.Id, idValue);
+                        manager.SetLocal(node.Id, idValue);
                     }
                     else
                     {
@@ -268,13 +270,13 @@ internal static partial class ForInStatementRuntimeExtensions
 
                             for (var i = 0; i < node.Ids.Count && i < values.Count; i++)
                             {
-                                manager.Set(node.Ids[i], values[i]);
+                                manager.SetLocal(node.Ids[i], values[i]);
                             }
                         }
                         else
                         {
                             // 不是键值对，只赋值给第一个标识符
-                            manager.Set(node.Id, idValue);
+                            manager.SetLocal(node.Id, idValue);
                         }
                     }
 
@@ -332,7 +334,7 @@ internal static partial class ForInStatementRuntimeExtensions
             LangValueType current = plan.IsChar
                 ? new CharLangValue((char)number)
                 : new IntLangValue(number);
-            manager.Set(node.Id, current);
+            manager.SetLocal(node.Id, current);
 
             node.Body.Accept(RuntimeVisitors.CreateInterpreter(manager));
 

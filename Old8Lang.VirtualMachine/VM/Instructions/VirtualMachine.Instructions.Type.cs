@@ -49,7 +49,10 @@ public partial class VirtualMachine
                     {
                         "int" => value == null
                             ? throw new InvalidCastException("Cannot cast null to int")
-                            : Convert.ToInt32(rawValue),
+                            // 解释器/IL 的 double as int 截断取整；Convert.ToInt32 会四舍五入。
+                            : rawValue is double doubleValue
+                                ? (int)doubleValue
+                                : Convert.ToInt32(rawValue),
                         "double" => value == null
                             ? throw new InvalidCastException("Cannot cast null to double")
                             : Convert.ToDouble(rawValue),

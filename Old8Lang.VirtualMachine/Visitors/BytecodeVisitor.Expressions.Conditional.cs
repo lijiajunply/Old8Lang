@@ -58,6 +58,8 @@ public partial class BytecodeVisitor
         var caseLabels = new List<int>();
         // 结构模式 case 的匹配结果槽位：case 下标 → (暂存对局部变量, 模式)
         var structuralCases = new Dictionary<int, (int PairLocal, StructuralPattern Pattern)>();
+        // 元组模式 case 的匹配结果槽位：case 下标 → (展平数组局部变量, 模式)
+        var tupleCases = new Dictionary<int, (int FlattenedLocal, TuplePattern Pattern)>();
 
         // 3. 生成每个 case 的匹配判断
         for (int i = 0; i < node.Cases.Count; i++)
@@ -106,8 +108,9 @@ public partial class BytecodeVisitor
                     break;
 
                 case PatternType.Tuple:
-                    // 元组解构匹配
-                    GenerateTupleMatchCode(matchCase, matchValueLocal);
+                    // 元组解构匹配：测试阶段只展平暂存，元素绑定推迟到命中分支的作用域内
+                    GenerateTupleMatchCode(matchCase, matchValueLocal, out var tupleFlattenedLocal);
+                    tupleCases[i] = (tupleFlattenedLocal, matchCase.TuplePattern!);
                     int tupleMatchJumpIndex = GetCurrentPosition();
                     Emit(OpCode.JumpIfTrue, -1); // 占位，稍后修补
                     caseLabels.Add(tupleMatchJumpIndex);
@@ -166,16 +169,37 @@ public partial class BytecodeVisitor
                     _compiler.LeaveScope();
                 }
             }
-            else
+            else if (tupleCases.TryGetValue(i, out var tupleCase))
             {
-                // 如果有变量绑定，将 match 值赋给局部变量
-                if (matchCase.BindingVariable != null)
+                _compiler.EnterScope();
+                try
+                {
+                    PublishTupleBindings(tupleCase.FlattenedLocal, tupleCase.Pattern);
+                    matchCase.ResultExpression.Accept(this);
+                }
+                finally
+                {
+                    _compiler.LeaveScope();
+                }
+            }
+            else if (matchCase.BindingVariable != null)
+            {
+                // 变量绑定同样限定在分支作用域内，避免写穿同名形参/外层局部
+                _compiler.EnterScope();
+                try
                 {
                     Emit(OpCode.LoadLocal, matchValueLocal);
                     int bindingLocal = _compiler.AllocateLocal(matchCase.BindingVariable);
                     Emit(OpCode.StoreLocal, bindingLocal);
+                    matchCase.ResultExpression.Accept(this);
                 }
-
+                finally
+                {
+                    _compiler.LeaveScope();
+                }
+            }
+            else
+            {
                 // 执行 case 的结果表达式
                 matchCase.ResultExpression.Accept(this);
             }
@@ -217,16 +241,21 @@ public partial class BytecodeVisitor
             int skipGuardJump = GetCurrentPosition();
             Emit(OpCode.JumpIfFalse, -1); // 占位
 
-            // 类型匹配，绑定变量并评估守卫条件
-            Emit(OpCode.LoadLocal, matchValueLocal);
-            int guardBindingLocal = _compiler.AllocateLocal(matchCase.BindingVariable!);
-            Emit(OpCode.StoreLocal, guardBindingLocal);
+            // 类型匹配，在独立子作用域绑定变量并评估守卫条件（不写穿同名形参/外层局部）
+            _compiler.EnterScope();
+            try
+            {
+                Emit(OpCode.LoadLocal, matchValueLocal);
+                int guardBindingLocal = _compiler.AllocateLocal(matchCase.BindingVariable!);
+                Emit(OpCode.StoreLocal, guardBindingLocal);
 
-            // 评估守卫条件
-            matchCase.GuardCondition.Accept(this);
-
-            // 释放临时变量
-            _compiler.FreeLocal(guardBindingLocal);
+                // 评估守卫条件
+                matchCase.GuardCondition.Accept(this);
+            }
+            finally
+            {
+                _compiler.LeaveScope();
+            }
 
             // 守卫结果（bool）已在栈顶，跳过类型不匹配分支的补 false
             int guardEndJump = GetCurrentPosition();
@@ -266,9 +295,10 @@ public partial class BytecodeVisitor
     }
 
     /// <summary>
-    /// 生成元组解构匹配代码
+    /// 生成元组解构匹配代码。测试阶段只校验结构与元素，命中后的变量绑定由调用方在
+    /// 分支作用域内按 <paramref name="flattenedLocal"/> 发布，避免不匹配的 case 预先写穿外层。
     /// </summary>
-    private void GenerateTupleMatchCode(MatchCase matchCase, int matchValueLocal)
+    private void GenerateTupleMatchCode(MatchCase matchCase, int matchValueLocal, out int flattenedLocal)
     {
         var tuplePattern = matchCase.TuplePattern!;
 
@@ -285,7 +315,7 @@ public partial class BytecodeVisitor
         // 展平元组并检查元素数量
         Emit(OpCode.LoadLocal, matchValueLocal);
         Emit(OpCode.CallNative, new object[] { 1, "FlattenTuple" });
-        int flattenedLocal = _compiler.AllocateLocal();
+        flattenedLocal = _compiler.AllocateLocal();
         Emit(OpCode.StoreLocal, flattenedLocal);
 
         // 检查元素数量
@@ -316,9 +346,8 @@ public partial class BytecodeVisitor
 
             if (patternElement.Variable != null)
             {
-                // 变量绑定：存储到局部变量
-                int elementLocal = _compiler.AllocateLocal(patternElement.Variable);
-                Emit(OpCode.StoreLocal, elementLocal);
+                // 变量绑定推迟到命中分支：测试阶段只丢弃已取出的元素
+                Emit(OpCode.Pop);
             }
             else if (patternElement.Value != null)
             {
@@ -417,6 +446,24 @@ public partial class BytecodeVisitor
             Emit(OpCode.LoadConst, _compiler.AddConstant(index));
             Emit(OpCode.GetIndex);
             Emit(OpCode.StoreLocal, _compiler.AllocateLocal(names[index]));
+        }
+    }
+
+    /// <summary>
+    /// 把元组模式命中后的变量绑定按元素下标写回同名局部变量（调用方已进入分支子作用域）。
+    /// </summary>
+    private void PublishTupleBindings(int flattenedLocal, TuplePattern pattern)
+    {
+        for (int index = 0; index < pattern.Elements.Count; index++)
+        {
+            var element = pattern.Elements[index];
+            if (element.IsWildcard || element.Variable is null)
+                continue;
+
+            Emit(OpCode.LoadLocal, flattenedLocal);
+            Emit(OpCode.LoadConst, _compiler.AddConstant(index));
+            Emit(OpCode.GetIndex);
+            Emit(OpCode.StoreLocal, _compiler.AllocateLocal(element.Variable));
         }
     }
 

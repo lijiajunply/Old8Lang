@@ -64,6 +64,7 @@ public class ConcurrencyIdArgumentIlTests
     {
         const string code = @"
             timeouts <- {10, 20}
+            t <- 10
             for t in timeouts {
                 Sleep(t)
                 break

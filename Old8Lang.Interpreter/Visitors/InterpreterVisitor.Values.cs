@@ -1099,7 +1099,8 @@ public partial class InterpreterVisitor
             {
                 if (node.Func.IsDiscardLambdaParameterName(paramName)) continue;
                 var id = new LangId(paramName);
-                generatorManager.Set(id, paramValue);
+                // 形参必须绑定到生成器专用帧，不能用 Set 写回外层同名变量
+                generatorManager.SetParameter(id, paramValue);
             }
 
             try

@@ -1,5 +1,4 @@
 using Old8Lang.AST.Expression;
-using Old8Lang.AST.Statement;
 using Old8Lang.Bytecode.Core;
 
 namespace Old8Lang.AST.Visitor;
@@ -28,12 +27,8 @@ public partial class BytecodeVisitor
         // 异步流表达式: async { block }
         // 创建一个匿名异步生成器函数来包装块
 
-        // 获取块语句
-        var block = GetPrimaryConstructorParameter<BlockStatement>(node, "Block");
-        if (block == null)
-        {
-            return null;
-        }
+        // node.Block 是主构造参数 block 绑定的公开属性；按 "Block" 反射取不到该参数
+        var block = node.Block;
 
         // 编译为异步生成器函数
         var funcName = $"<async_stream_{GetCurrentPosition()}>";

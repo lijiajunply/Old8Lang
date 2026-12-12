@@ -11,6 +11,8 @@
         <PackageReference Include="OmniSharp.Extensions.LanguageServer" Version="0.19.9" />
         <PackageReference Include="Microsoft.Extensions.Logging" Version="11.0.0" />
         <PackageReference Include="Microsoft.Extensions.Logging.Console" Version="11.0.0" />
+        <!-- 覆盖传递引入的 11.0.0：CVE-2026-128145 / CVE-2026-136570 -->
+        <PackageReference Include="System.Text.Json" Version="11.0.1" />
     </ItemGroup>
 
     <ItemGroup>

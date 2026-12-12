@@ -13,6 +13,9 @@ const extRoot = path.resolve(__dirname, '..');
 
 function locateBinary(projectName) {
     const candidates = [
+        // 应用已迁到 apps/，语言服务仍在仓库根
+        path.join(repoRoot, 'apps', projectName, 'bin', 'Debug', 'net10.0', `${projectName}.dll`),
+        path.join(repoRoot, 'apps', projectName, 'bin', 'Release', 'net10.0', `${projectName}.dll`),
         path.join(repoRoot, projectName, 'bin', 'Debug', 'net10.0', `${projectName}.dll`),
         path.join(repoRoot, projectName, 'bin', 'Release', 'net10.0', `${projectName}.dll`),
         path.join(extRoot, 'server', `${projectName}.dll`)
@@ -114,6 +117,10 @@ async function testLspClientServerE2E() {
     const child = cp.spawn('dotnet', [serverDll], {
         cwd: tempDir,
         stdio: ['pipe', 'pipe', 'pipe']
+    });
+    // exit 通知发出后服务端应自行退出；等进程结束后再释放连接，避免销毁仍在写入的管道。
+    const childExited = new Promise(resolve => {
+        child.once('exit', (code, signal) => resolve({ code, signal }));
     });
     let stderrBuf = '';
     child.stderr.on('data', chunk => { stderrBuf += chunk.toString('utf8'); });
@@ -290,6 +297,14 @@ async function testLspClientServerE2E() {
         // 7. shutdown & exit
         await request('shutdown');
         connection.sendNotification('exit');
+        const exitResult = await Promise.race([
+            childExited,
+            new Promise((_, reject) => setTimeout(
+                () => reject(new Error('LanguageServer did not exit after exit notification')), 5000))
+        ]);
+        assert.strictEqual(
+            exitResult.code, 0,
+            `LanguageServer exited with code ${exitResult.code}, signal ${exitResult.signal}`);
         console.log('  [PASS] Language Client <-> Language Server E2E over stdio (vscode-jsonrpc)');
     } catch (err) {
         if (logMessages.length > 0) {
@@ -300,8 +315,62 @@ async function testLspClientServerE2E() {
         }
         throw err;
     } finally {
+        if (child.exitCode === null && child.signalCode === null) {
+            child.kill();
+            await childExited;
+        }
         connection.dispose();
-        child.kill();
+        fs.rmSync(tempDir, { recursive: true, force: true });
+    }
+}
+
+async function testLspRestartAndRepeatedClose() {
+    const serverDll = locateBinary('Old8Lang.LanguageServer');
+    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'old8lang-vscode-lsp-restart-'));
+    const child = cp.spawn('dotnet', [serverDll], {
+        cwd: tempDir,
+        stdio: ['pipe', 'pipe', 'pipe']
+    });
+    const childExited = new Promise(resolve => {
+        child.once('exit', (code, signal) => resolve({ code, signal }));
+    });
+    child.stderr.on('data', () => {});
+
+    const connection = rpc.createMessageConnection(
+        new rpc.StreamMessageReader(child.stdout),
+        new rpc.StreamMessageWriter(child.stdin)
+    );
+    connection.onRequest('client/registerCapability', () => null);
+    connection.listen();
+
+    try {
+        // 同一工作目录重新启动一个服务进程，只验证 initialize/shutdown/exit 生命周期。
+        const initResult = await connection.sendRequest('initialize', {
+            processId: process.pid,
+            rootUri: pathToFileURL(tempDir).toString(),
+            capabilities: {}
+        });
+        assert.ok(initResult.capabilities, 'restarted server must advertise capabilities');
+        connection.sendNotification('initialized', {});
+        await connection.sendRequest('shutdown');
+        connection.sendNotification('exit');
+        const exitResult = await Promise.race([
+            childExited,
+            new Promise((_, reject) => setTimeout(
+                () => reject(new Error('restarted LanguageServer did not exit')), 5000))
+        ]);
+        assert.strictEqual(
+            exitResult.code, 0,
+            `restarted LanguageServer exited with code ${exitResult.code}, signal ${exitResult.signal}`);
+        connection.dispose();
+        connection.dispose();
+        console.log('  [PASS] LanguageServer restart and repeated close');
+    } finally {
+        if (child.exitCode === null && child.signalCode === null) {
+            child.kill();
+            await childExited;
+        }
+        connection.dispose();
         fs.rmSync(tempDir, { recursive: true, force: true });
     }
 }
@@ -550,6 +619,7 @@ async function main() {
     await testGrammarRules();
     await testProfilerPanel();
     await testLspClientServerE2E();
+    await testLspRestartAndRepeatedClose();
     await testDapClientServerE2E();
     console.log('All vscode-old8lang tests passed!');
 }

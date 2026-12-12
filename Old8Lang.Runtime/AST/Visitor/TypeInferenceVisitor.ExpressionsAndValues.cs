@@ -29,7 +29,9 @@ public partial class TypeInferenceVisitor
     public Type VisitAsyncStreamExpression(AsyncStreamExpression node)
     {
 
-        return typeof(AsyncStreamLangValue);
+        // IL 后端把 async { ... } 编译成返回 IAsyncEnumerable<object> 的动态方法，
+        // 变量槽与 for-in 消费都按该类型生成代码，不能声明成解释器侧的 AsyncStreamLangValue。
+        return typeof(IAsyncEnumerable<object>);
     
     
     }

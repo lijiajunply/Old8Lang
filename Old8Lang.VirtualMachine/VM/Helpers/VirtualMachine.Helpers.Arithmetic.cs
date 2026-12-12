@@ -435,6 +435,18 @@ public partial class VirtualMachine
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private VmValue Pow(VmValue a, VmValue b)
     {
+        // 整型底数与指数：结果为整数时保持 int，与解释器/IL 的类型契约一致。
+        if (a.Kind == VmValueKind.Int && b.Kind == VmValueKind.Int)
+        {
+            var intResult = Math.Pow(a.AsInt, b.AsInt);
+            if (double.IsNaN(intResult) || double.IsInfinity(intResult))
+                throw new OverflowError(new SourcePosition(), "整数幂运算");
+
+            if (Math.Abs(intResult - Math.Floor(intResult)) < 1e-15)
+                return VmValue.FromInt((int)intResult);
+            return VmValue.FromDouble(intResult);
+        }
+
         if (a.Kind is VmValueKind.Int or VmValueKind.Double or VmValueKind.Long &&
             b.Kind is VmValueKind.Int or VmValueKind.Double or VmValueKind.Long)
         {

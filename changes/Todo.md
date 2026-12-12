@@ -4,12 +4,17 @@
 
 ## CodeQL 接入构建中发现的问题（2026-12-12）
 
-- [ ] **LanguageServer 依赖存在高危漏洞告警**：运行 `dotnet build Old8Lang.sln --configuration Release --no-incremental` 时，`Old8Lang.LanguageServer` 与 `tests/Old8Lang.Tests.LanguageServer` 报 `NU1903`，涉及 `System.Text.Json 11.0.0`；公告为 [GHSA-jhxf-6qff-p2jg](https://github.com/advisories/GHSA-jhxf-6qff-p2jg) 和 [GHSA-mr7c-36pq-2g89](https://github.com/advisories/GHSA-mr7c-36pq-2g89)。需单独确认直接/传递依赖来源、受影响调用路径及兼容的修复版本，本次仅记录。
+- [x] **LanguageServer 依赖存在高危漏洞告警**：运行 `dotnet build Old8Lang.sln --configuration Release --no-incremental` 时，`Old8Lang.LanguageServer` 与 `tests/Old8Lang.Tests.LanguageServer` 报 `NU1903`，涉及 `System.Text.Json 11.0.0`；公告为 [GHSA-jhxf-6qff-p2jg](https://github.com/advisories/GHSA-jhxf-6qff-p2jg) 和 [GHSA-mr7c-36pq-2g89](https://github.com/advisories/GHSA-mr7c-36pq-2g89)。需单独确认直接/传递依赖来源、受影响调用路径及兼容的修复版本，本次仅记录。
+  - 处置（2026-12-12）：两个公告均影响 11.0.0、修复于 11.0.1（10.x 线 10.0.16），来源为 OmniSharp.Extensions.LanguageServer 的传递依赖。已在 `Old8Lang.LanguageServer.csproj` 显式引用 `System.Text.Json 11.0.1` 覆盖，解决方案构建 0 错误、无 NU1903，全 29 个项目 `--vulnerable` 审计为空，LanguageServer 测试 556/556 通过。见 `changes/2026-12-12-Todo分阶段治理方案/test.md §8.10`。
 
 ## VS Code 扩展依赖检查中发现的问题（2026-12-12）
 
-- [ ] **扩展测试关闭 LSP 连接时可能出现未处理的流写入错误**：Node.js 26.3.0 下运行 `npm test`，LSP 断言通过后，`exit` 通知与连接释放之间出现 `ERR_STREAM_DESTROYED`，进程退出码为 1。以 `NODE_OPTIONS=--unhandled-rejections=warn` 运行时全部测试断言通过，但仍有警告；需要检查退出通知的完成与资源释放顺序。是否受运行环境影响尚未确定。
+- [x] **扩展测试关闭 LSP 连接时可能出现未处理的流写入错误**：Node.js 26.3.0 下运行 `npm test`，LSP 断言通过后，`exit` 通知与连接释放之间出现 `ERR_STREAM_DESTROYED`，进程退出码为 1。以 `NODE_OPTIONS=--unhandled-rejections=warn` 运行时全部测试断言通过，但仍有警告；需要检查退出通知的完成与资源释放顺序。是否受运行环境影响尚未确定。
+  - 处置（2026-12-12）：`vscode-old8lang/test/run-tests.js` 在 `exit` 通知后等待服务进程真正退出（5s 超时）再释放连接，`finally` 中先 kill 未退出进程再 `dispose`；新增「重启 + 重复 dispose」用例。Node 26.3.0 下 `npm test` 退出码 0，4 个 E2E 全部 PASS，无 `ERR_STREAM_DESTROYED`。见治理方案 test.md §8.19。
 - [ ] **扩展开发依赖仍有 npm audit 告警**：本次更新 minimatch 和 brace-expansion 后，完整 `npm audit` 报告 18 个受影响依赖（其中 1 critical、5 high、12 moderate）；`npm audit --omit=dev` 为 0。需单独评估开发工具依赖升级及兼容性。
+  - 进展（2026-12-12，部分完成，不勾选）：`npm audit fix` 后降至 11 moderate，全部为 devDependencies 的 `glob`/`minimatch` 传递链；运行时依赖仍为 0，`npm run compile` 与语法/LSP E2E 通过。无兼容修复：`eslint@8.57.1` 需跨大版本升级才能修掉 `glob <=14.0.5`，但 `@typescript-eslint@5.62.0` 兼容上限为 ESLint 8；`@vscode/vsce@4.1.1` 固定 `minimatch 10.2.6`（仍在公告范围）。待上游兼容版本发布后升级复跑。见 `changes/2026-12-12-Todo分阶段治理方案/test.md §8.14`。
+- [x] **扩展 DAP E2E 测试仍查旧应用路径**：`vscode-old8lang/test/run-tests.js` 的 `locateBinary` 按仓库根 `Old8Lang.App/bin/{Debug,Release}/net10.0` 查找，应用已迁到 `apps/Old8Lang.App`（提交 `d18b93ec`），DAP E2E 报无法定位 `Old8Lang.App.dll`；语法与 LSP E2E 不受影响。需把候选路径改为 `apps/Old8Lang.App`。
+  - 处置（2026-12-12）：`locateBinary` 同时尝试 `apps/<项目>/bin/{Debug,Release}` 与仓库根旧路径，按存在性选择；DAP `Old8Lang.App --dap` E2E 重新通过。见治理方案 test.md §8.19。
 
 ## 阶段 4 集合验收中发现的既有缺口（2026-12-05）
 
@@ -69,10 +74,11 @@
   - **最小复现**：`func applyTyped(f:(int) -> int, x:int) -> int { return f(x) }`；`-f`/`-il` 输出 `14,30,15,32`，`-vm` 在 Compile 阶段报 `NotSupportedException: 虚拟机模式不支持非常量默认参数表达式: LambdaExpression`。
   - **待办**：VM 参数解析需区分函数类型注解与默认值表达式；修复后移除 `DEF-CONF-SYN-FN-003-N5-VM` 基线。
 
-- [ ] **解释器：for-in 循环变量在闭包捕获后不按轮次独立，读到末轮值**
+- [x] **解释器：for-in 循环变量在闭包捕获后不按轮次独立，读到末轮值**
   - **来源**：把 VM `ClosureTests` 的 for-in 每轮捕获行为迁入 Conformance `SYN-FN-003-N9` 时发现。
   - **最小复现**：`fs <- {}; for i in [0~2] { fs.Add(() -> i) }; for f in fs { PrintLine(f()) }`：`-il`/`-vm` 输出 `0/1/2`（每轮独立绑定），`-f` 输出 `2/2/2`（所有闭包共享同一循环变量）；函数内 for-in 同样如此，而 C 风格 for 三模式均为 `0/1/2`。
-  - **待办**：解释器 for-in 每轮应为循环变量建立独立绑定（与 C 风格 for 及 IL/VM 对齐），修复后移除 `DEF-CONF-SYN-FN-003-N9-INTERPRETER` 基线。
+  - **处置（2026-12-12）**：解释器 `ForInStatementRuntimeExtensions` 在循环子作用域上标记 `BeginIterationScope()`，循环变量改经 `SetLocal` 写入本轮绑定；同步生成器、`ILangList` 单/多标识符与 `RunDirectRange` 路径一并覆盖。探针 `f1()/f2()` 得 `1/2`，外层 `i` 保持 `99`。VM 侧同步改为每轮子作用域 + `RefreshLocalBinding`，IL 侧用循环变量遮蔽槽位。回归 `CrossModeValueSemanticsTests.ForInLoopVariable_ShadowsOuterBindingAndCapturesPerIteration`。见治理方案 test.md §8.17。
+  - **说明**：`DEF-CONF-SYN-FN-003-N9-INTERPRETER` 基线待 Conformance 侧复核后移除（本批未改 Conformance 文件）。
 
 ## 复审轮（agy review）发现的其他问题（2026-12-08）
 
@@ -157,18 +163,19 @@
   - **现象**：上一行以表达式/赋值结束、下一行以 `[` 开头时，换行不终止表达式，`[` 被当作索引；必须在上一行补 `;` 才能开始新的解构/字面量语句。
   - **影响**：书写自然换行代码时行为反直觉；现有测试用分号规避，未改解析器。
   - **待办**：评估是否在换行 + `[` 后跟解构/字面量特征时优先断句，或至少在 Grammar 文档中明确该歧义与规避写法。
-- 既有类型模式 `case n:int if ...` 的守卫绑定在解释器/VM 会写穿外层同名变量（`-f`/`-vm` 输出 5，`-il` 输出 100）；与 P4 结构模式绑定隔离同类但属既有缺陷，未在本方案修改。探针：`func typeLeak(v) { n <- 100; r <- match v { case n:int if n > 10 -> n; case _ -> n }; return r }; PrintLine(typeLeak(5))`。
+- [x] 既有类型模式 `case n:int if ...` 的守卫绑定在解释器/VM 会写穿外层同名变量（`-f`/`-vm` 输出 5，`-il` 输出 100）；与 P4 结构模式绑定隔离同类但属既有缺陷，未在本方案修改。探针：`func typeLeak(v) { n <- 100; r <- match v { case n:int if n > 10 -> n; case _ -> n }; return r }; PrintLine(typeLeak(5))`。
+  - **处置（2026-12-12）**：解释器 `MatchCaseRuntimeExtensions.MatchType` 的守卫绑定改 `SetLocal`；VM 在守卫与分支体上 `EnterScope`/`LeaveScope`，绑定槽位不再复用外层。`typeGuard(5)` 三模式均为 `100`。回归 `CrossModeValueSemanticsTests.TypeGuardAndCaseBindings_DoNotWriteThroughOuterVariables`。见治理方案 test.md §8.16。
 
 - [ ] **无类型标注的大整数乘法在 IL 模式结果与其他模式不一致**
   - **来源**：本方案 P2/P3 基准（`P2P3ScenarioCatalog`）合并多段结果时发现：`accA * 1000000000000 + accB` 在 `-il` 输出 `62252002122956856`，`-f`/`-vm` 输出 `62252062252499000`（long 溢出后的截断方式不同），改用逐场景结果后一致。
   - **现象**：未声明类型的整数运算超出 64 位或乘积溢出时，IL 后端与解释/VM 尾数的语义不同；非本方案范围。
   - **待办**：定位 IL 无类型整数乘法选择的操作码/转换路径，与大整数提升规则对齐，补三模式回归。
 
-- [ ] **VM 的 Tuple 模式绑定会写穿外层同名变量（既有缺陷）**
+- [x] **VM 的 Tuple 模式绑定会写穿外层同名变量（既有缺陷）**
   - **来源**：审核报告残留风险条目（High-3 修复时要求顺带确认 TuplePattern），2026-12-08 探针复核。
   - **现象**：`func testPair(v) { a <- 100; b <- 100; r <- match v { case (a, b) -> a + b; case _ -> 0 }; return a }; PrintLine(testPair((1, 2)))` 在 `-f`/`-il` 输出 `100`，`-vm` 输出 `1`。
   - **判定**：HEAD `5449a337` 的 `BytecodeVisitor.Expressions.Conditional.cs` 已有 `GenerateTupleMatchCode` 按名 `AllocateLocal`，本次 diff 未触碰该路径；属既有缺陷，与 P4 结构模式绑定隔离同类但未扩大修改范围。
-  - **待办**：Tuple 分支改用遮蔽槽位/作用域隔离（与结构模式相同的 `EnterScope`/`LeaveScope` 方案），补三模式回归。
+  - **处置（2026-12-12）**：测试阶段只展平暂存，变量元素先 `Pop`；命中后进入分支 `EnterScope`，由 `PublishTupleBindings` 发布绑定，离开即恢复。`tupleArm((1,2))/((1,3))` 三模式输出 `1,10`/`10,10`。回归 `CrossModeValueSemanticsTests.TupleMatchBindings_DoNotLeakOnFailedOrSuccessfulArms`。见治理方案 test.md §8.16。
 
 - [ ] **IL 模式的 match 守卫内 `await` 不支持（既有缺陷）**
   - **来源**：审核报告残留风险条目（High-4 修复时要求确认 IL 异步状态机对 MatchExpression 的兼容边界），2026-12-08 探针复核。
@@ -185,11 +192,11 @@
   - **修复**：`LocalManager.DetachCapturedLocal`/`RestoreCapturedLocal` + `CompilerVisitor.VisitMatchExpression` 结构模式分支编译窗口（try/finally）保存、屏蔽、恢复同名 `SharedCapturedLocals`/`CapturedLocals`。
   - **验证**：`artifacts/fixes/r3high1_closure_capture.old8`、`TestFiles/*/param_shadow.old8`、`StructuralPattern_ShadowedCapturedSymbols_RestoreCaptureMetadata_ThreeModes` 三模式通过；详见本 change `fixes.md`、`test.md §16`。
 
-- [ ] **VM：match 的纯变量/类型绑定遮蔽形参后不恢复原值（既有缺陷）**
+- [x] **VM：match 的纯变量/类型绑定遮蔽形参后不恢复原值（既有缺陷）**
   - **来源**：`artifacts/fixes/r2high1_vb_type_arms.old8`。
   - **现象**：`func aliasParam(v:object, px:int) { r <- match v { case px -> px }; return r.ToStr() + "," + px.ToStr() }; PrintLine(aliasParam(70, 5))` 在 `-f`/`-il` 输出 `70,5`，`-vm` 输出 `70,70`；`case px:int` 分支同样。
   - **判定**：与上文「type 模式守卫绑定在解释器/VM 写穿外层同名变量」同类；VM 绑定槽位未按分支作用域恢复，非本轮引入。
-  - **待办**：VM 绑定改用遮蔽槽位/作用域隔离（同结构模式方案），修复后补三模式回归。
+  - **处置（2026-12-12）**：变量绑定分支改为 `EnterScope` → 绑定槽位 → 结果表达式 → `LeaveScope`；`aliasParam(70,5)`、`typeNoGuard(70,5)`、`typeNoGuard([1],5)` 三模式输出 `70,5`/`70,5`/`5,5`。回归 `CrossModeValueSemanticsTests.TypeGuardAndCaseBindings_DoNotWriteThroughOuterVariables`。见治理方案 test.md §8.16。
 
 - [x] **VM：类型模式守卫在类型不匹配时求值栈为空（既有缺陷）（2026-12-12 已修复）**
   - **处置**：`GenerateTypeMatchCode` 的类型不匹配分支补压 `false`，守卫结果路径跳过补值，外层 `JumpIfTrue` 恒有布尔可弹；探针 `judge("no")/judge(20)/judge(5)` 修复后 VM 输出 `0 20 0` 与其余模式一致。回归 `VMMatchGuardStackRetainedTests`。证据见治理方案 test.md §8.2。
@@ -208,10 +215,16 @@
 
 ## 测试体系重构 P1 试点中发现的既有跨模式差异（2026-12-08）
 
-- [ ] **整数幂运算 `2 ^ 3` 返回类型三模式不一致（VM 返回 `double`，解释器/IL 返回 `int`）**
+- [x] **整数幂运算 `2 ^ 3` 返回类型三模式不一致（VM 返回 `double`，解释器/IL 返回 `int`）**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P1 试点 `P1-SYN-ARITH-001`（宿主侧严格类型化观察 `ObservedValue` 检出，既有 `Assert.Equal(8.0, 2 ^ 3)` 因数值宽松相等未暴露）。
   - **现象**：`e <- 2 ^ 3` 在解释器与 IL 中为 `Int(8)`，在 VM 中为 `Double(8.0)`；`2.0 ^ 3` 三模式一致为 `Double(8.0)`。
-  - **待办**：明确 `int ^ int` 的语言返回类型契约并对齐三端，补跨模式类型回归。
+  - **处置（2026-12-12）**：VM 幂运算对两侧整数走整数幂并返回 Int，任一侧为 double 才返回 Double。`2 ^ 3`、`2 ^ 0`、`0 ^ 0` 三模式均为 `Int`，`2.0 ^ 3` 仍为 `Double`；回归 `CrossModeValueSemanticsTests.NumericOperatorContracts_MatchAcrossAllThreeModes`。见治理方案 test.md §8.15。
+  - **顺带发现（未修）**：`2 ^ -1` 在 IL 返回 `Int 0`，解释器/VM 返回 `Double 0.5`；已另记于本文件「IL 负整数幂」。 
+
+- [ ] **IL 负整数幂结果与解释器/VM 不一致**
+  - **来源**：修复 `2 ^ 3` 返回类型时对照 `2 ^ -1` 探针（2026-12-12）。
+  - **现象**：`2 ^ -1` 在 `-f`/`-vm` 为 `Double 0.5`，`-il` 为 `Int 0`；非负指数三模式一致。
+  - **待办**：IL 幂运算对负整数指数退回 double 路径，补三模式回归。
 
 - [ ] **VM 集合注解元素类型不匹配（`items:list<int> <- {1, "x"}`）在运行期抛未包装 CLR 异常而非 `Old8Exception`**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P1 试点 `P1-DIFF-ERRTIMING-001`。
@@ -225,15 +238,15 @@
 
 ## 测试体系重构 P2 语法迁移中发现的既有跨模式缺陷（2026-12-08）
 
-- [ ] **VM：`is not` 表达式结果丢失（返回 null），IL：`null is not null` 结果错误**
+- [x] **VM：`is not` 表达式结果丢失（返回 null），IL：`null is not null` 结果错误**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P2 `SYN-OP-002-N1` 拆分探针。
   - **现象**：`5 is not null` / `null is not null` 在解释器分别为 `true` / `false`；IL 对 `null is not null` 返回 `true`；VM 对两个表达式均返回 `null`（既非 true 也非 false）。`42 is int`、`"s" is string` 三模式一致。
-  - **待办**：确定 `is not` 三模式语义并修复 IL/VM 结果类型与取值，补充跨模式回归；当前 `SYN-OP-002-N1` 仅保留 `is` 正例并标注缺口。
+  - **处置（2026-12-12）**：VM 对 `is not` 的 null 字面量右操作数发出 `IsNull` + `Not`，不再报右操作数错误；IL `GenerateIsNotOperator` 对 null 字面量生成 `ceq` 后取反。`x is null`/`x is not null`/`x is not int` 三模式一致。回归 `CrossModeValueSemanticsTests.NullIdentityCheck_MatchesAcrossAllThreeModes`。见治理方案 test.md §8.15 与 §8.16。
 
-- [ ] **VM：逻辑异或 `xor` 结果错误（`true xor false` 返回 false）**
+- [x] **VM：逻辑异或 `xor` 结果错误（`true xor false` 返回 false）**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P2 `SYN-OP-003-N1` 拆分探针。
   - **现象**：`true xor false` 在解释器与 IL 为 `true`，VM 为 `false`；其余 `&&`/`||` 短路行为三模式一致。
-  - **待办**：修复 VM `xor` 指令实现并补三模式回归；当前 `SYN-OP-003-N1` 暂移除 xor 维度。
+  - **处置（2026-12-12）**：VM `BytecodeVisitor` 对 `xor` 不再按相等比较发射，改为真值不等（`NotEqual` 语义）。`true xor false` / `false xor false` / `true xor true` 三模式一致；回归 `CrossModeValueSemanticsTests.NumericOperatorContracts_MatchAcrossAllThreeModes`。见治理方案 test.md §8.15。
 
 - [ ] **IL：读取弃元 `_` 的未声明错误在编译期而非运行期**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P2 `SYN-LEX-003-E1`。
@@ -246,10 +259,10 @@
   - **待办**：确认该表述是否仅适用于剩余解构；若涵盖普通固定位置解构，需对齐实现或修订文档。
 EOF
 
-- [ ] **VM：顶层元组解构目标在脚本结束后不可见（绑定为局部量而非全局量）**
+- [x] **VM：顶层元组解构目标在脚本结束后不可见（绑定为局部量而非全局量）**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P2 `SYN-COL-005-N1`，宿主侧 `GetGlobalVariables()` 观察检出。
   - **现象**：`(a, b) <- (1, 2)` 在顶层执行后，解释器/IL 的全局表中可见 `a`/`b`，VM 的 `GetGlobalVariables()` 不包含它们；脚本内读取、赋值与函数访问三模式行为一致（`PrintLine` 输出相同）。`BytecodeVisitor.Statements.Basic.cs` 在名字既非已声明局部也非已声明全局时走 `DeclareLocalVariable`。
-  - **待办**：明确顶层解构创建的绑定应进入全局表（与 `<-` 一致）并修复 VM 编译，或统一三模式的可观察性契约；当前 `SYN-COL-005-N1` 以 stdout 观察取值。
+  - **处置（2026-12-12）**：顶层解构的 `EmitPattern` 先判捕获/全局；脚本主函数顶层则 `DeclareGlobalVariable` + `StoreGlobal`，其余才落局部。`bytecode.GlobalVariables` 可观察到 `a`/`b`。回归 `CrossModeValueSemanticsTests.TopLevelTupleDestructuring_DeclaresGlobalSlotsInVm`。见治理方案 test.md §8.17。
 
 - [ ] **VM：多元素元组的宿主侧表示是右嵌套 CLR 元组**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P2 `SYN-COL-001-N1`，宿主观察 `tup = (7, "ok", true)` 检出。
@@ -722,10 +735,10 @@ EOF
   - **现象**：`b?.child.tag`（b 非空、child 为 null）解释器报 ATTRIBUTE_ERROR（NullLangValue 没有属性 tag），IL 抛宿主 `NullReferenceException`（RUNTIME_ERROR），VM 报 NULL_REFERENCE_ERROR；三者错误码与阶段均不相同。对应 `SYN-OP-007:single_hop_protection` 维度按「无三模式统一语言错误契约」排除。
   - **待办**：明确 `?.` 只保护一跳后的缺失成员语义，统一为语言级 NULL 引用错误。
 
-- [ ] **VM：`42 is double` 返回 true**
+- [x] **VM：`42 is double` 返回 true**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-OP 运算符探针。
   - **现象**：`42 is double` 在解释器/IL 为 false，VM 为 true；`42 is int`、`"s" is string`、`42 is string` 三模式一致。当前 `SYN-OP-002:is_type_narrowing` 只覆盖三模式一致的 `is` 形态。
-  - **待办**：修复 VM 整数的 `is double` 判定并补三模式回归。
+  - **处置（2026-12-12）**：VM `IsType` 对 `double` 要求运行期值确实是 Double，整数不再按可加宽匹配；赋值/形参的 int→double 放宽仍保留。`42 is double` 为 false、`42 is int` 为 true，三模式一致。回归 `CrossModeValueSemanticsTests.NumericOperatorContracts_MatchAcrossAllThreeModes`。见治理方案 test.md §8.15。
 
 - [ ] **管道运算符把下一行表达式当作目标的跨模式差异**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-OP 运算符探针。
@@ -828,10 +841,10 @@ EOF
   - **现象**：无 default 且无 case 匹配时，解释器抛 INVALID_OPERATION_ERROR（Match 表达式没有匹配的分支，值为: 5），IL 抛 RUNTIME_ERROR（NullReferenceException 消息），VM 抛无错误码的 VmException。语法文档 §4.9.5 仅说明会抛 InvalidOperationError，未给出可跨模式断言的契约。对应 `SYN-PAT-001:no_match_error` 维度按「无统一负例契约」排除。
   - **待办**：三模式统一为带错误码的语言异常（建议 INVALID_OPERATION_ERROR），并在 MODE_SUPPORT 记录。
 
-- [ ] **Match case 绑定的作用域在解释器/VM 泄漏**
+- [x] **Match case 绑定的作用域在解释器/VM 泄漏**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-PAT 模式与查询语法族探针。
   - **现象**：`x <- 100` 后 `match v { case x:int if x < 10 -> ... }`，解释器/VM 输出 x=4（绑定覆盖外层变量），IL 保持 x=100。语法文档 §4.9.6 规定「变量绑定作用域仅限于该 case」。对应 `SYN-PAT-001:binding_scope_isolation` 与 `SYN-PAT-002:shadowed_outer_and_captured_var` 维度排除。
-  - **待办**：解释器/VM 为 case 绑定建立独立作用域，不写回外层同名变量。
+  - **处置（2026-12-12）**：解释器守卫绑定改 `SetLocal`；VM 的纯变量/类型/元组/结构模式绑定全部进入分支 `EnterScope`/`LeaveScope`。`typeGuard(5)`、`aliasParam`、`tupleArm` 三模式一致。回归 `CrossModeValueSemanticsTests.TypeGuardAndCaseBindings_DoNotWriteThroughOuterVariables` 与 `TupleMatchBindings_DoNotLeakOnFailedOrSuccessfulArms`。见治理方案 test.md §8.16。
 
 - [x] **VM 带 guard 的 match 在非 int 实参上崩溃（2026-12-12 已修复）**
   - **处置**：与「类型模式守卫在类型不匹配时求值栈为空」同一根因（守卫失败分支未补 false），同一补丁修复；`judge("no")` 在 VM 返回 `0`，`first_match_order` 无需再限定 int 实参。回归 `VMMatchGuardStackRetainedTests`。证据见治理方案 test.md §8.2。
@@ -1026,12 +1039,13 @@ EOF
   - **影响**：原 Compiler/EdgeCases/TypeErrorsTests 的字符串重复断言不迁 Conformance。
   - **待办**：确认字符串重复是否为语言特性，补齐 VM 后登记 MODE_SUPPORT。
 
-- [ ] **VM `len(42)` 返回 0，解释器/IL 报错**
+- [x] **VM `len(42)` 返回 0，解释器/IL 报错**
   - **来源**：批次 4 探针 `/tmp/b4probes/plen42.old8`。
   - **现象**：`len(42)` 在 `-f` 报 `INVALID_OPERATION_ERROR 42 不是列表类型`，
     `-il` 编译期报 `类型 Int32 没有 Length 或 Count 属性`，`-vm` 输出 `0`。
   - **影响**：Conformance 的空容器长度用例只覆盖集合/字符串，不覆盖非法实参。
-  - **待办**：统一 `len` 的实参校验，与 IL 的编译期检查对齐错误码后补契约。
+  - **处置（2026-12-12）**：VM 原生 `len` 对非集合/非字符串实参改抛 `INVALID_OPERATION_ERROR 42 不是列表类型`（与解释器同错误码与文案），不再静默返回 0。回归 `CrossModeValueSemanticsTests.LenOnNonCollection_ErrorsInVmLikeInterpreter`。见治理方案 test.md §8.15。
+  - **剩余**：IL 仍在编译期拒绝（阶段差异），错误时点统一不在本批范围。
 
 - [ ] **IL 注解局部变量重赋值不校验类型**
   - **来源**：批次 4 探针 `/tmp/b4probes/pannot.old8`。
@@ -1040,11 +1054,11 @@ EOF
   - **影响**：MODE_SUPPORT 的「类型错误运行期化」未覆盖注解局部重赋值；该行为不迁 Conformance。
   - **待办**：在 IL 变量赋值路径补注解类型检查（或登记为既定差异），再决定契约归属。
 
-- [ ] **VM 的 `double as int` 四舍五入，解释器/IL 截断**
+- [x] **VM 的 `double as int` 四舍五入，解释器/IL 截断**
   - **来源**：`changes/2026-12-08-测试职责收敛与去重方案/` 批次 5 去重探针 `/tmp/b5probe/cast.old8`。
   - **现象**：`42.7 as int`、`3.7 as int` 在 `-f`/`-il` 得 `42,3`，`-vm` 得 `43,4`。
   - **影响**：Conformance `SYN-MOD-006-D1` 以 VM 覆写记录该差异，不把四舍五入录为唯一快照。
-  - **待办**：裁决 `as int` 对 double 的语义（截断或取整），三端统一后移除覆写并登记 MODE_SUPPORT。
+  - **处置（2026-12-12）**：VM 的 `Cast` 对 double→int 改为向零截断；`7.9 as int` 三模式均为 `7`。回归 `CrossModeValueSemanticsTests.NumericOperatorContracts_MatchAcrossAllThreeModes`。Conformance 的 VM 覆写待该套件复跑后移除。见治理方案 test.md §8.15。
 
 - [ ] **IL 对联合类型形参调用 `GetType()` 生成非法 IL**
   - **来源**：批次 5 探针 `/tmp/b5probe/union2.old8` 第 23 行 `value.GetType().Name`。
@@ -1312,15 +1326,15 @@ EOF
   - **现象**：`defer` 块内 await 在 `-f`/`-vm` 静默执行，IL 编译期抛含 "defer" 的 `CompilerException`。
   - **待办**：明确 defer 内 await 的支持边界，三模式给出同一错误阶段或同一行为。
 
-- [ ] **`-> stream` 生成器被普通 for-in 消费的三模式差异**
+- [x] **`-> stream` 生成器被普通 for-in 消费的三模式差异**
   - **来源**：批次 14 async 域去重（async generator 保留片段）。
   - **现象**：等待消费者在 IL 报 `RUNTIME_ERROR` "Entry point was not found"，`-f`/VM 正常；未等待调用在 `-f`/IL 无输出、VM 有输出；错误/finally 路径解释器不置 `cleaned`、VM 报 `Int<Null` 崩溃。
-  - **待办**：统一 stream 生成器的消费与清理语义。
+  - **处置（2026-12-12）**：IL 普通 for-in 识别 `IAsyncEnumerable<object>` 并走 `IlAsyncLoopEnumerator.CreateBlockingEnumerator`，包装器显式实现 `IEnumerator, IDisposable`；解释器生成器异常逃逸时标记完成避免 finally 重放，`CloneForGenerator` 共享全局帧使 finally 写回可见；VM `Int<Null` 由 T237 槽位修复覆盖。三模式探针一致，回归 `StreamGeneratorConsumptionTests` 5/5。见 `changes/2026-12-12-Todo分阶段治理方案/test.md §8.11`。
 
-- [ ] **`stream <- async { yield }` 绑定的三模式差异**
+- [x] **`stream <- async { yield }` 绑定的三模式差异**
   - **来源**：批次 14 async 域去重（解释器 async stream 保留片段）。
   - **现象**：`stream <- async { yield }` 解释器求和 6；IL async for-in 目标为 null；VM 报 `STATE_ERROR`。
-  - **待办**：统一 async 块生成器的绑定与迭代行为。
+  - **处置（2026-12-12）**：`TypeInferenceVisitor` 对 `async { }` 返回 `IAsyncEnumerable<object>`，使变量槽与普通/异步 for-in 分支一致；同一程序多个匿名 async 块的 IL 启动器类型名补 Guid 去重。普通 for-in、`async for-in`、break/异常清理三模式均得 `sum=6`。见 `changes/2026-12-12-Todo分阶段治理方案/test.md §8.12`。
 
 - [ ] **空字面量 `{}` 按字符串 key 赋值的三模式错误形态**
   - **来源**：批次 14 async 域去重（async 函数流形状探针）。
@@ -1337,10 +1351,10 @@ EOF
   - **现象**：解释器 catch 值含 ANSI 格式化错误 + 位置 + 调用栈，IL 为纯 message，VM 把错误当返回值时 `TYPE_ERROR`。
   - **待办**：统一异步异常对象在 catch 中的可观察形态。
 
-- [ ] **同一异步函数内多个 async 生成器的 VM 崩溃**
+- [x] **同一异步函数内多个 async 生成器的 VM 崩溃**
   - **来源**：批次 14 async 域去重（生成器探针）。
   - **现象**：同一异步函数内并存多个 async 生成器时 `-f`/IL 正常，VM 报 `Int<Null` 比较 / `Null%Int`。
-  - **待办**：修复 VM 多 async 生成器状态隔离。
+  - **处置（2026-12-12）**：生成器函数体在 VM 中单开作用域帧（`_scopes.Push(new Scope(null))`），参数槽从 0 起与 `Arguments[i] -> Locals[i]` 对齐；`BytecodeVisitor` 直接用 `node.Block` 取代反射取值。多生成器探针 `a=9`、`b=0,1,2` 三模式一致，`VMGapRegressionTests` 覆盖。见 `changes/2026-12-12-Todo分阶段治理方案/test.md §8.13`。
 
 - [ ] **同步生成器管线 filter 在 IL/VM 丢失过滤**
   - **来源**：批次 14 async 域去重（Interpreter 管线保留片段）。
@@ -1474,10 +1488,10 @@ EOF
   - **现象**：对含必需 `init` 参数的类调用 `CreateInstance("X", {})`，`-f`/`-vm` 报 `ARGUMENT_ERROR`，`-il` 返回实例。
   - **待办**：IL 校验构造参数数量；共享用例暂只用无 init 的类创建实例。
 
-- [ ] **VM 不支持 `is null` 与 `is not <类型>`，IL `is null` 结果错误**
+- [x] **VM 不支持 `is null` 与 `is not <类型>`，IL `is null` 结果错误**
   - **来源**：批次 17 表达式域去重（AsIsExpressionTests 删除前逐方法核对）。
   - **现象**：`n is null` 在 `-f` 为 true、`-il` 为 false、`-vm` 报「类型检查运算符 'is' 的右操作数必须是类型名称，实际为: ScalarLiteralExpression」；`a is not string` 在 `-f`/`-il` 为 true，`-vm` 同样报右操作数错误。
-  - **待办**：VM 支持 null 字面量与 `not` 组合的类型检查；IL 修正 `is null` 结果。
+  - **处置（2026-12-12）**：VM 右操作数为 null 字面量时改发 `IsNull`（`is not` 再取反）；IL `TypeCheckILHelper` 识别 `NullLangValue`/`LiteralKind.Null`，装箱左值后与 `ldnull` 做 `ceq`（`is not` 取反）。`x is null`/`x is not null`/`x is not int` 三模式一致。回归 `CrossModeValueSemanticsTests.NullIdentityCheck_MatchesAcrossAllThreeModes`。见治理方案 test.md §8.15。
 
 - [ ] **Match 无匹配分支错误三模式不一致**
   - **来源**：批次 17 表达式域去重（Match 相关文件删除前核对）。

@@ -495,4 +495,43 @@ public sealed class IlAsyncLoopEnumerator : IDisposable
 
         return index == 0 ? current : null;
     }
+
+    /// <summary>
+    /// 普通 for-in 的统一入口：同步集合直接取其枚举器；异步流按完成同步等待，
+    /// 让普通 for-in 与 async for-in 一样可以消费 <c>stream</c>。
+    /// </summary>
+    public static IEnumerator CreateBlockingEnumerator(object? source)
+    {
+        if (source is null)
+        {
+            throw new InvalidOperationError(new SourcePosition(), "for-in 的目标对象为 null，无法迭代");
+        }
+
+        if (source is IEnumerable syncEnumerable)
+        {
+            return syncEnumerable.GetEnumerator();
+        }
+
+        return new BlockingEnumerator(Create(source));
+    }
+
+    // 非泛型 IEnumerator 不继承 IDisposable，for-in 的 finally 按 IDisposable 释放，
+    // 必须显式实现才能关闭异步流并触发生成器的 finally。
+    private sealed class BlockingEnumerator(IlAsyncLoopEnumerator inner) : IEnumerator, IDisposable
+    {
+        private object? _current;
+
+        public object? Current => _current;
+
+        public bool MoveNext()
+        {
+            if (!inner.MoveNextBlocking()) return false;
+            _current = inner.Current;
+            return true;
+        }
+
+        public void Reset() => throw new NotSupportedException();
+
+        public void Dispose() => inner.Dispose();
+    }
 }

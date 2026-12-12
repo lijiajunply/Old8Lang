@@ -160,7 +160,8 @@ internal static class MatchCaseRuntimeExtensions
             try
             {
                 var tempId = new LangId(node.BindingVariable);
-                manager.Set(tempId, value);
+                // 守卫期绑定只在本子作用域遮蔽同名外层变量，Set 会写穿外层已存在的绑定
+                manager.SetLocal(tempId, value);
 
                 // 评估守卫条件
                 var guardResult = node.GuardCondition.Accept(RuntimeVisitors.CreateInterpreter(manager));

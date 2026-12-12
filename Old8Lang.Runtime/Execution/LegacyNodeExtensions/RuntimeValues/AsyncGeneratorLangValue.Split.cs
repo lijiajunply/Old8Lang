@@ -153,10 +153,10 @@ public partial class AsyncGeneratorLangValue
             // 为生成器创建独立的变量环境
             var generatorManager = baseManager.CloneForGenerator();
 
-            // 设置参数值到生成器环境中
+            // 设置参数值到生成器环境中；形参绑定到生成器专用帧，不能用 Set 写回外层同名变量
             foreach (var (paramName, paramValue) in ParameterValues)
             {
-                generatorManager.Set(new LangId(paramName), paramValue);
+                generatorManager.SetParameter(new LangId(paramName), paramValue);
             }
 
             // 创建异步状态机
