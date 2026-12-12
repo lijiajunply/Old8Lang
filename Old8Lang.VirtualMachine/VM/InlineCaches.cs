@@ -1,4 +1,5 @@
 using System.Reflection;
+using Old8Lang.Bytecode.Core;
 using Old8Lang.Bytecode.Metadata;
 using Old8Lang.GlobalFunctions.Core;
 using Old8Lang.InstanceMethods.Core;
@@ -285,6 +286,18 @@ internal sealed class MakeClosureTemplateCache(
     public readonly int[] LocalCaptureOperands = localCaptureOperands;
     public readonly System.Collections.Frozen.FrozenDictionary<string, int>? FrozenIndex = frozenIndex;
     public readonly long OwnerId = ownerId;
+}
+
+/// <summary>
+/// OpCode.Jump 的 finally 展开缓存：记录该跳转指令所在 try/catch 区域中带 finally 的条目
+/// （按异常表顺序，即内层到外层），避免每次跳转都重新扫描异常表。
+/// </summary>
+internal sealed class JumpFinallyUnwindCache(ExceptionTableEntry[] entries)
+{
+    /// <summary>该跳转不需要展开任何 finally。</summary>
+    public static readonly JumpFinallyUnwindCache None = new([]);
+
+    public readonly ExceptionTableEntry[] Entries = entries;
 }
 
 /// <summary>

@@ -913,3 +913,85 @@ failures: []   knownFailures: []   knownDefectRecovered: []   infrastructureErro
 文档同步：`Docs/MODE_SUPPORT.md` 已知限制 18/20 改写为零参 `Tuple()` 与集合转换的三模式契约；
 `Docs/CHANGELOG.md` 补两条 API 说明（集合 `ToTuple`/`ToArray`、IL `Tuple()`、VM `Keys()`/`Values()`）；
 `changes/Todo.md` 关闭 6 条相关条目并记录处置与 `Tuple.ToDict()` 遗留。
+
+### 8.31 第九批：IL/VM 遗留缺陷与反射/select 绑定（2026-12-12）
+
+本批 12 项跨 IL/VM 的遗留缺陷，其中 8 项来自 R3 探针清单、4 项在本批修复过程中由回归用例暴露。
+所有修复先用 Release 二进制的三模式探针复现，再补回归用例或 Conformance 契约。
+
+| # | 缺陷 | 根因 | 修复 |
+|---|------|------|------|
+| 1 | IL：`r <- a.Insert(0, 9)` 后使用 `r` 报 `[IL001]` | void 实例方法调用不压栈值，调用点仍按有返回值生成成员访问 | `BaseInstanceMethod.GetReturnType` 把 void 映射为 `VoidLangValue`；桥接/`DotOperator` 调用后弹栈再补 `VoidLangValue.Instance` |
+| 2 | IL：`r <- MutexLock(m)` 等 void 全局函数结果捕获报 `[IL001]` | 同上，发生点在 `BaseGlobalFunction.GenerateIl` | `GetReturnType` 统一 `VoidLangValue`，`ReturnsVoid` 时补发单例；`IlCompletionSourceHelper` 的 Set/Cancel 族改返回该哨兵 |
+| 3 | IL：`Assert.Equal("a", "a")` 进程栈溢出 | `AssertHelper.AreEqual` 对「解包原地返回」的 `TypeLangValue` 无限自递归 | 解包结果与输入同引用时不再递归 |
+| 4 | IL：`Error("a","b",3)` 只输出 `a` | 多参 `Error` 的 IL 发射在拼接前丢掉后续实参 | 逐个实参转字符串后拼接，三模式 stderr 均为 `ab3` |
+| 5 | VM：`Reduce(fn, initial)` 忽略初值 | `LangListReduceMethod` 的 VM 分支始终从首元素起算 | 有初值时以初值起算，空集合直接返回初值；无初值重载不变 |
+| 6 | VM：`break`/`continue` 离开 `try` 跳过同级 `finally` | 循环跳转指令直接跳到循环外，未派发 finally 区域 | 跳转前展开未完成的 finally；`P4-HRI-002` 三模式均 `break=23` |
+| 7 | VM：`import { value } from "./mod.old8"` 找不到顶层变量 | 模块导出表只登记函数 | `ModuleLoader` 编译后把全部顶层变量注册为导出符号，`ModuleRegistry` 支持按名解析 |
+| 8 | VM：进程内 `./` 相对导入按工作目录解析 | 相对路径基准取宿主工作目录 | 优先按入口源文件目录解析，与解释器/IL/CLI 一致 |
+| 9 | VM：`ForEachAsync` 的 async lambda 写外层集合报 `NAME_ERROR` | 异步回调未捕获外层局部变量 | 回调闭包捕获外层作用域 |
+| 10 | 字典 `as` 类转换覆盖同名的全局/外层变量 | 字段赋值路径回退到作用域写入 | 只更新实例字段，全局绑定保持不变 |
+| 11 | IL：`select` 接收分支 `case v from ch` 始终得到 0 | 接收分支新建 `LangValueType` 局部槽并直接 `stloc`，已有 int 槽/闭包/全局槽不可见 | 改用 `EmitDestructuredStore(name, typeof(object))`，与普通赋值共用目标槽存储路径 |
+| 12 | IL：反射函数以基元接收者调用报 `[IL001]` | 基元实参直接压栈 `call object`，生成无效 IL | 新增 `ReflectionIlRuntime`：值类型实参装箱、接收者/类型名先做语言级检查，不合格抛 `InvalidOperationError` |
+
+探针（Release 二进制，三模式）：
+
+```text
+// 1/2: void 结果捕获（list 的 Insert 与 MutexLock）
+il-void-instance: a=[9, 1, 2, 3]；r：-f/-il=[]、-vm=[null]（显示差异，不再是 IL001）
+il-void-global:   r=[]（三模式一致，不再出现 IL001）
+// 3/4
+assert-string:    assert-ok（不再栈溢出）
+error-multi:      stderr=ab3
+// 5/6: VM
+reduce-initial:   16|7|6（有初值 / 空集合 / 无初值）
+break-finally:    break=23（三模式一致）
+// 7/8/9/10: VM
+import-var:       SYN-MOD-001-N1 增加 varOnly=33 选择性导入
+relative-import:  SYN-MOD-001-N1 的 `./modhelper.old8` 与 `./varsonly.old8` 在进程内 VM 可解析
+async-capture:    res=[1, 2, 3]
+dict-as:          field=9,global=1
+// 11: select（v <- 0 后接收 200）
+-f/-il/-vm:       in=200 / out=200
+// 12: 反射基元接收者
+-f/-il/-vm:       [INVALID_OPERATION_ERROR] 对象不是类实例（GetField/SetField/GetClassInfo/GetMemberInfo）
+-f/-il/-vm:       [INVALID_OPERATION_ERROR] 类型名必须是字符串（GetTypeInfo）
+```
+
+Conformance 契约变化：新增 `API-GLB-010-E1`，在一个用例内用 try/catch 计数覆盖
+`API-GLB-092/094/096/100/101` 的 `invalid_args_negative` 维度（五个调用各触发一次语言错误，
+输出 `invalid=5`），`api-catalog.json` 中这 5 条删除原「IL001 无统一错误契约」的维度排除并登记新用例；
+`SYN-ERR-006-N1` 增加 `r2` 观察（`sent,100,idle,1`，全局 `r2=100`），锁定 IL select 接收值。
+重新生成 `scenario-catalog.json`：executableCases 615→616、applicableScenarios 3062→3067、
+coveredScenarios 2674→2679、excludedDimensions 400→395、mappingRate 0.8733→0.8735。
+
+定向验证：
+
+```text
+dotnet test ...Backends --filter "IlInvalidProgramDefectRegressionTests|IlVoidReturnRegressionTests|SelectReceiveBindingIlTests|TaskAPIRetainedTests" -> 31 passed, 0 failed
+dotnet test ...Conformance --filter "FullyQualifiedName~ApiGlobalFunctionsConformanceTests" -> 30 passed, 0 failed
+dotnet test ...Conformance --filter "FullyQualifiedName~ExceptionsAsyncConformanceTests" -> 40 passed, 0 failed
+dotnet test ...Conformance --filter "FullyQualifiedName~ScenarioInventoryTests" -> 1 passed, 0 failed
+```
+
+回归用例新增：`IlVoidReturnRegressionTests`（void 实例/全局结果捕获、字符串断言、多参 `Error`）、
+`IlInvalidProgramDefectRegressionTests` 增补 7 例反射（基元接收者 5 例 + 类实例仍可编译 + 正常路径）、
+`SelectReceiveBindingIlTests` 3 例（新变量、既有 `v <- 0`、丢弃接收与发送分支）。
+
+遗留（已记入 `changes/Todo.md`）：VM 在函数体内 select 接收后写回外层/全局变量不生效（函数内读 `200`、
+返回后外层仍为 `0`，顶层 select 写全局正常）；IL 在函数体内 select 引用顶层通道变量报编译期
+「变量 'ch' 未声明」（通道作参数传入时正常）；类实例接收者的 `GetMemberInfo` 在 IL 仍报「对象不是类实例」
+（`DEF-CONF-API-GLB-011-N1-IL`，本批范围外）。
+
+全量门禁 `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr`（run `20261212T144356Z-0e004a3a`）：
+
+```text
+Parser 947 / 947
+Conformance 996 / 996
+Runtime 96 / 96
+Backends 1749（1747 passed, 2 skipped, 0 failed）
+Libraries 109 / 109
+LanguageServer 556 / 556
+Integration 148 / 148
+failures: []   knownFailures: []   knownDefectRecovered: []   infrastructureErrors: []
+```

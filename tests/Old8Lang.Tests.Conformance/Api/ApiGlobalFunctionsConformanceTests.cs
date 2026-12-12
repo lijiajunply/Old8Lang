@@ -968,6 +968,23 @@ public class ApiGlobalFunctionsConformanceTests
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "ti=Person,null,0,1,1,false,false\nci=Person,1,1,false\ntypes=Person,Person\nmember=true,true,false\nall=true\n")
         },
+        new ConformanceCase
+        {
+            CaseId = "API-GLB-010-E1",
+            ApiIds = ["API-GLB-092", "API-GLB-094", "API-GLB-096", "API-GLB-100", "API-GLB-101"],
+            ScenarioIds = Dims(["API-GLB-092", "API-GLB-094", "API-GLB-096", "API-GLB-100", "API-GLB-101"], "invalid_args_negative"),
+            ScenarioKind = ScenarioKind.Error,
+            SourceCode = """
+                n <- 0
+                try { GetField(42, "x") } catch (e) { n <- n + 1 }
+                try { SetField(42, "x", 1) } catch (e) { n <- n + 1 }
+                try { GetClassInfo(42) } catch (e) { n <- n + 1 }
+                try { GetTypeInfo(42) } catch (e) { n <- n + 1 }
+                try { GetMemberInfo(42, "x") } catch (e) { n <- n + 1 }
+                PrintLine("invalid=" + n.ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "invalid=5\n")
+        },
     ];
 
     /// <summary>

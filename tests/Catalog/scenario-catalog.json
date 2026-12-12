@@ -4,20 +4,20 @@
     "syntaxCatalog": "syntax-catalog.json",
     "apiCatalog": "api-catalog.json",
     "inventory": "TestResults/conformance-inventory.json",
-    "inventoryRunId": "20261212T140900Z-980fa6c3",
-    "catalogVersion": "2ba1395558315245"
+    "inventoryRunId": "20261212T144227Z-f7404765",
+    "catalogVersion": "84eb6808eac40dd5"
   },
   "summary": {
     "entries": 848,
     "declarationEntries": 101,
-    "executableCases": 615,
-    "applicableScenarios": 3062,
-    "coveredScenarios": 2674,
+    "executableCases": 616,
+    "applicableScenarios": 3067,
+    "coveredScenarios": 2679,
     "declaredScenarios": 388,
-    "excludedDimensions": 400,
+    "excludedDimensions": 395,
     "uncoveredScenarios": 0,
     "extraScenarios": 256,
-    "mappingRate": 0.8733
+    "mappingRate": 0.8735
   },
   "caseIndex": {
     "API-GLB-001-N1": {
@@ -476,6 +476,32 @@
         "API-GLB-004:return_value_and_type",
         "API-GLB-005:normal",
         "API-GLB-005:return_value_and_type"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "API-GLB-010-E1": {
+      "caseId": "API-GLB-010-E1",
+      "suite": "Old8Lang.Tests.Conformance.Api.ApiGlobalFunctionsConformanceTests",
+      "entryIds": [
+        "API-GLB-092",
+        "API-GLB-094",
+        "API-GLB-096",
+        "API-GLB-100",
+        "API-GLB-101"
+      ],
+      "scenarioIds": [
+        "API-GLB-092:invalid_args_negative",
+        "API-GLB-094:invalid_args_negative",
+        "API-GLB-096:invalid_args_negative",
+        "API-GLB-100:invalid_args_negative",
+        "API-GLB-101:invalid_args_negative"
       ],
       "modes": [
         "Interpreter",
@@ -1154,7 +1180,7 @@
         "Il",
         "Vm"
       ],
-      "knownDefectLink": "changes/2026-12-08-测试体系重构方案/test.md",
+      "knownDefectLink": null,
       "policy": "FullRegression",
       "environmentDependencies": []
     },
@@ -2218,7 +2244,7 @@
         "Il",
         "Vm"
       ],
-      "knownDefectLink": "changes/2026-12-08-测试体系重构方案/test.md",
+      "knownDefectLink": null,
       "policy": "FullRegression",
       "environmentDependencies": []
     },
@@ -3255,7 +3281,7 @@
         "Il",
         "Vm"
       ],
-      "knownDefectLink": "changes/2026-12-08-测试体系重构方案/test.md",
+      "knownDefectLink": null,
       "policy": "FullRegression",
       "environmentDependencies": []
     },
@@ -36031,8 +36057,7 @@
         "return_value_and_type"
       ],
       "excludedDimensions": {
-        "boundary": "反射查询无独立边界形态；未知输入的错误/返回值已由非法实参维或 normal 用例覆盖。",
-        "invalid_args_negative": "非类实例接收者使 IL 生成无效 IL（IL001），解释器/VM 抛属性错误；无三模式统一错误契约（实测 GetField/SetField/GetClassInfo/GetTypeInfo/GetMemberInfo），见 changes/Todo.md。"
+        "boundary": "反射查询无独立边界形态；未知输入的错误/返回值已由非法实参维或 normal 用例覆盖。"
       },
       "scenarios": [
         {
@@ -36054,9 +36079,11 @@
         {
           "id": "API-GLB-092:invalid_args_negative",
           "dimension": "invalid_args_negative",
-          "status": "excluded",
-          "reason": "非类实例接收者使 IL 生成无效 IL（IL001），解释器/VM 抛属性错误；无三模式统一错误契约（实测 GetField/SetField/GetClassInfo/GetTypeInfo/GetMemberInfo），见 changes/Todo.md。",
-          "caseIds": []
+          "status": "covered",
+          "reason": null,
+          "caseIds": [
+            "API-GLB-010-E1"
+          ]
         },
         {
           "id": "API-GLB-092:return_value_and_type",
@@ -36080,6 +36107,19 @@
         }
       ],
       "cases": [
+        {
+          "caseId": "API-GLB-010-E1",
+          "scenarioIds": [
+            "API-GLB-092:invalid_args_negative"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
         {
           "caseId": "API-GLB-010-N1",
           "scenarioIds": [
@@ -36220,8 +36260,7 @@
         "return_value_and_type"
       ],
       "excludedDimensions": {
-        "boundary": "反射查询无独立边界形态；未知输入的错误/返回值已由非法实参维或 normal 用例覆盖。",
-        "invalid_args_negative": "非类实例接收者使 IL 生成无效 IL（IL001），解释器/VM 抛属性错误；无三模式统一错误契约（实测 GetField/SetField/GetClassInfo/GetTypeInfo/GetMemberInfo），见 changes/Todo.md。"
+        "boundary": "反射查询无独立边界形态；未知输入的错误/返回值已由非法实参维或 normal 用例覆盖。"
       },
       "scenarios": [
         {
@@ -36243,9 +36282,11 @@
         {
           "id": "API-GLB-094:invalid_args_negative",
           "dimension": "invalid_args_negative",
-          "status": "excluded",
-          "reason": "非类实例接收者使 IL 生成无效 IL（IL001），解释器/VM 抛属性错误；无三模式统一错误契约（实测 GetField/SetField/GetClassInfo/GetTypeInfo/GetMemberInfo），见 changes/Todo.md。",
-          "caseIds": []
+          "status": "covered",
+          "reason": null,
+          "caseIds": [
+            "API-GLB-010-E1"
+          ]
         },
         {
           "id": "API-GLB-094:return_value_and_type",
@@ -36259,6 +36300,19 @@
       ],
       "extraScenarios": [],
       "cases": [
+        {
+          "caseId": "API-GLB-010-E1",
+          "scenarioIds": [
+            "API-GLB-094:invalid_args_negative"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
         {
           "caseId": "API-GLB-011-N1",
           "scenarioIds": [
@@ -36409,8 +36463,7 @@
         "return_value_and_type"
       ],
       "excludedDimensions": {
-        "boundary": "反射查询无独立边界形态；未知输入的错误/返回值已由非法实参维或 normal 用例覆盖。",
-        "invalid_args_negative": "非类实例接收者使 IL 生成无效 IL（IL001），解释器/VM 抛属性错误；无三模式统一错误契约（实测 GetField/SetField/GetClassInfo/GetTypeInfo/GetMemberInfo），见 changes/Todo.md。"
+        "boundary": "反射查询无独立边界形态；未知输入的错误/返回值已由非法实参维或 normal 用例覆盖。"
       },
       "scenarios": [
         {
@@ -36432,9 +36485,11 @@
         {
           "id": "API-GLB-096:invalid_args_negative",
           "dimension": "invalid_args_negative",
-          "status": "excluded",
-          "reason": "非类实例接收者使 IL 生成无效 IL（IL001），解释器/VM 抛属性错误；无三模式统一错误契约（实测 GetField/SetField/GetClassInfo/GetTypeInfo/GetMemberInfo），见 changes/Todo.md。",
-          "caseIds": []
+          "status": "covered",
+          "reason": null,
+          "caseIds": [
+            "API-GLB-010-E1"
+          ]
         },
         {
           "id": "API-GLB-096:return_value_and_type",
@@ -36458,6 +36513,19 @@
         }
       ],
       "cases": [
+        {
+          "caseId": "API-GLB-010-E1",
+          "scenarioIds": [
+            "API-GLB-096:invalid_args_negative"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
         {
           "caseId": "API-GLB-010-N1",
           "scenarioIds": [
@@ -36963,8 +37031,7 @@
         "return_value_and_type"
       ],
       "excludedDimensions": {
-        "boundary": "反射查询无独立边界形态；未知输入的错误/返回值已由非法实参维或 normal 用例覆盖。",
-        "invalid_args_negative": "非类实例接收者使 IL 生成无效 IL（IL001），解释器/VM 抛属性错误；无三模式统一错误契约（实测 GetField/SetField/GetClassInfo/GetTypeInfo/GetMemberInfo），见 changes/Todo.md。"
+        "boundary": "反射查询无独立边界形态；未知输入的错误/返回值已由非法实参维或 normal 用例覆盖。"
       },
       "scenarios": [
         {
@@ -36987,9 +37054,11 @@
         {
           "id": "API-GLB-100:invalid_args_negative",
           "dimension": "invalid_args_negative",
-          "status": "excluded",
-          "reason": "非类实例接收者使 IL 生成无效 IL（IL001），解释器/VM 抛属性错误；无三模式统一错误契约（实测 GetField/SetField/GetClassInfo/GetTypeInfo/GetMemberInfo），见 changes/Todo.md。",
-          "caseIds": []
+          "status": "covered",
+          "reason": null,
+          "caseIds": [
+            "API-GLB-010-E1"
+          ]
         },
         {
           "id": "API-GLB-100:return_value_and_type",
@@ -37022,6 +37091,19 @@
         }
       ],
       "cases": [
+        {
+          "caseId": "API-GLB-010-E1",
+          "scenarioIds": [
+            "API-GLB-100:invalid_args_negative"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
         {
           "caseId": "API-GLB-010-N1",
           "scenarioIds": [
@@ -37099,8 +37181,7 @@
       ],
       "excludedDimensions": {
         "return_value_and_type": "SetField 以语句形式调用，返回值未被断言；效果由 GetField 观测。",
-        "boundary": "反射查询无独立边界形态；未知输入的错误/返回值已由非法实参维或 normal 用例覆盖。",
-        "invalid_args_negative": "非类实例接收者使 IL 生成无效 IL（IL001），解释器/VM 抛属性错误；无三模式统一错误契约（实测 GetField/SetField/GetClassInfo/GetTypeInfo/GetMemberInfo），见 changes/Todo.md。"
+        "boundary": "反射查询无独立边界形态；未知输入的错误/返回值已由非法实参维或 normal 用例覆盖。"
       },
       "scenarios": [
         {
@@ -37123,9 +37204,11 @@
         {
           "id": "API-GLB-101:invalid_args_negative",
           "dimension": "invalid_args_negative",
-          "status": "excluded",
-          "reason": "非类实例接收者使 IL 生成无效 IL（IL001），解释器/VM 抛属性错误；无三模式统一错误契约（实测 GetField/SetField/GetClassInfo/GetTypeInfo/GetMemberInfo），见 changes/Todo.md。",
-          "caseIds": []
+          "status": "covered",
+          "reason": null,
+          "caseIds": [
+            "API-GLB-010-E1"
+          ]
         },
         {
           "id": "API-GLB-101:return_value_and_type",
@@ -37156,6 +37239,19 @@
         }
       ],
       "cases": [
+        {
+          "caseId": "API-GLB-010-E1",
+          "scenarioIds": [
+            "API-GLB-101:invalid_args_negative"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
         {
           "caseId": "API-GLB-010-N1",
           "scenarioIds": [
@@ -42850,7 +42946,7 @@
             "Il",
             "Vm"
           ],
-          "knownDefectLink": "changes/2026-12-08-测试体系重构方案/test.md",
+          "knownDefectLink": null,
           "policy": "FullRegression"
         },
         {
@@ -55536,7 +55632,7 @@
             "Il",
             "Vm"
           ],
-          "knownDefectLink": "changes/2026-12-08-测试体系重构方案/test.md",
+          "knownDefectLink": null,
           "policy": "FullRegression"
         },
         {
@@ -62041,7 +62137,7 @@
             "Il",
             "Vm"
           ],
-          "knownDefectLink": "changes/2026-12-08-测试体系重构方案/test.md",
+          "knownDefectLink": null,
           "policy": "FullRegression"
         },
         {
@@ -62156,7 +62252,7 @@
             "Il",
             "Vm"
           ],
-          "knownDefectLink": "changes/2026-12-08-测试体系重构方案/test.md",
+          "knownDefectLink": null,
           "policy": "FullRegression"
         },
         {
@@ -62271,7 +62367,7 @@
             "Il",
             "Vm"
           ],
-          "knownDefectLink": "changes/2026-12-08-测试体系重构方案/test.md",
+          "knownDefectLink": null,
           "policy": "FullRegression"
         },
         {
@@ -62386,7 +62482,7 @@
             "Il",
             "Vm"
           ],
-          "knownDefectLink": "changes/2026-12-08-测试体系重构方案/test.md",
+          "knownDefectLink": null,
           "policy": "FullRegression"
         },
         {
@@ -62501,7 +62597,7 @@
             "Il",
             "Vm"
           ],
-          "knownDefectLink": "changes/2026-12-08-测试体系重构方案/test.md",
+          "knownDefectLink": null,
           "policy": "FullRegression"
         },
         {
@@ -62616,7 +62712,7 @@
             "Il",
             "Vm"
           ],
-          "knownDefectLink": "changes/2026-12-08-测试体系重构方案/test.md",
+          "knownDefectLink": null,
           "policy": "FullRegression"
         },
         {
@@ -62731,7 +62827,7 @@
             "Il",
             "Vm"
           ],
-          "knownDefectLink": "changes/2026-12-08-测试体系重构方案/test.md",
+          "knownDefectLink": null,
           "policy": "FullRegression"
         },
         {
@@ -62846,7 +62942,7 @@
             "Il",
             "Vm"
           ],
-          "knownDefectLink": "changes/2026-12-08-测试体系重构方案/test.md",
+          "knownDefectLink": null,
           "policy": "FullRegression"
         },
         {
@@ -62961,7 +63057,7 @@
             "Il",
             "Vm"
           ],
-          "knownDefectLink": "changes/2026-12-08-测试体系重构方案/test.md",
+          "knownDefectLink": null,
           "policy": "FullRegression"
         },
         {
@@ -63076,7 +63172,7 @@
             "Il",
             "Vm"
           ],
-          "knownDefectLink": "changes/2026-12-08-测试体系重构方案/test.md",
+          "knownDefectLink": null,
           "policy": "FullRegression"
         },
         {
@@ -63191,7 +63287,7 @@
             "Il",
             "Vm"
           ],
-          "knownDefectLink": "changes/2026-12-08-测试体系重构方案/test.md",
+          "knownDefectLink": null,
           "policy": "FullRegression"
         },
         {
@@ -63306,7 +63402,7 @@
             "Il",
             "Vm"
           ],
-          "knownDefectLink": "changes/2026-12-08-测试体系重构方案/test.md",
+          "knownDefectLink": null,
           "policy": "FullRegression"
         },
         {
@@ -63421,7 +63517,7 @@
             "Il",
             "Vm"
           ],
-          "knownDefectLink": "changes/2026-12-08-测试体系重构方案/test.md",
+          "knownDefectLink": null,
           "policy": "FullRegression"
         },
         {
@@ -63536,7 +63632,7 @@
             "Il",
             "Vm"
           ],
-          "knownDefectLink": "changes/2026-12-08-测试体系重构方案/test.md",
+          "knownDefectLink": null,
           "policy": "FullRegression"
         },
         {
@@ -63705,7 +63801,7 @@
             "Il",
             "Vm"
           ],
-          "knownDefectLink": "changes/2026-12-08-测试体系重构方案/test.md",
+          "knownDefectLink": null,
           "policy": "FullRegression"
         },
         {
@@ -63820,7 +63916,7 @@
             "Il",
             "Vm"
           ],
-          "knownDefectLink": "changes/2026-12-08-测试体系重构方案/test.md",
+          "knownDefectLink": null,
           "policy": "FullRegression"
         },
         {
@@ -63935,7 +64031,7 @@
             "Il",
             "Vm"
           ],
-          "knownDefectLink": "changes/2026-12-08-测试体系重构方案/test.md",
+          "knownDefectLink": null,
           "policy": "FullRegression"
         },
         {
@@ -64050,7 +64146,7 @@
             "Il",
             "Vm"
           ],
-          "knownDefectLink": "changes/2026-12-08-测试体系重构方案/test.md",
+          "knownDefectLink": null,
           "policy": "FullRegression"
         },
         {
@@ -64165,7 +64261,7 @@
             "Il",
             "Vm"
           ],
-          "knownDefectLink": "changes/2026-12-08-测试体系重构方案/test.md",
+          "knownDefectLink": null,
           "policy": "FullRegression"
         },
         {
@@ -64280,7 +64376,7 @@
             "Il",
             "Vm"
           ],
-          "knownDefectLink": "changes/2026-12-08-测试体系重构方案/test.md",
+          "knownDefectLink": null,
           "policy": "FullRegression"
         },
         {
@@ -65545,7 +65641,7 @@
             "Il",
             "Vm"
           ],
-          "knownDefectLink": "changes/2026-12-08-测试体系重构方案/test.md",
+          "knownDefectLink": null,
           "policy": "FullRegression"
         },
         {

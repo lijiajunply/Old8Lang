@@ -7,10 +7,24 @@ namespace Old8Lang.Bytecode.ModuleSystem;
 /// <summary>
 /// 模块加载器 - 负责加载和编译模块
 /// </summary>
-public class ModuleLoader(string? baseDirectory = null, StandardLibraryCatalog? standardLibraries = null)
+/// <param name="baseDirectory">模块解析的基础目录（找不到源文件路径时使用）</param>
+/// <param name="standardLibraries">标准库目录</param>
+/// <param name="sourceFilePath">发起导入的源文件路径；相对路径优先相对它所在的目录解析</param>
+public class ModuleLoader(
+    string? baseDirectory = null,
+    StandardLibraryCatalog? standardLibraries = null,
+    string? sourceFilePath = null)
 {
     private readonly StandardLibraryCatalog _standardLibraries = standardLibraries ?? StandardLibraryCatalog.Empty;
     private readonly ModuleResolver _moduleResolver = new(standardLibraries ?? StandardLibraryCatalog.Empty);
+
+    /// <summary>
+    /// 相对导入的解析基准：优先源文件所在目录，与解释器/IL 的行为一致。
+    /// 容器式宿主只给了工作目录时，退回基础目录（与旧行为相同）。
+    /// </summary>
+    private string? ResolutionBaseDirectory => string.IsNullOrWhiteSpace(sourceFilePath)
+        ? baseDirectory
+        : sourceFilePath;
 
     /// <summary>
     /// 加载模块并编译为字节码
@@ -18,7 +32,7 @@ public class ModuleLoader(string? baseDirectory = null, StandardLibraryCatalog? 
     public BytecodeFile LoadModule(string moduleName)
     {
         // 解析模块路径
-        var resolveResult = _moduleResolver.ResolveModule(moduleName, baseDirectory);
+        var resolveResult = _moduleResolver.ResolveModule(moduleName, ResolutionBaseDirectory);
 
         if (!resolveResult.IsSuccess)
         {
@@ -100,6 +114,22 @@ public class ModuleLoader(string? baseDirectory = null, StandardLibraryCatalog? 
                     i
                 );
             }
+
+            // 导出所有顶层变量：`import { value } from "./mod.old8"` 在解释器/IL 下能取到
+            // 模块顶层变量，VM 的导出表此前只登记函数/类/接口/Mixin，导致选择性导入变量时报
+            // 「模块中未找到符号」。变量的值在执行模块初始化后从模块全局空间读取。
+            foreach (var globalName in bytecodeFile.GlobalVariables)
+            {
+                if (bytecodeFile.Exports.ContainsKey(globalName))
+                {
+                    continue;
+                }
+
+                bytecodeFile.Exports[globalName] = new ExportedSymbol(
+                    globalName,
+                    ExportedSymbolType.Variable
+                );
+            }
         }
 
         return bytecodeFile;
@@ -110,7 +140,7 @@ public class ModuleLoader(string? baseDirectory = null, StandardLibraryCatalog? 
     /// </summary>
     public string? ResolveModulePath(string moduleName)
     {
-        var result = _moduleResolver.ResolveModule(moduleName, baseDirectory);
+        var result = _moduleResolver.ResolveModule(moduleName, ResolutionBaseDirectory);
         return result.IsSuccess ? result.ResolvedPath : null;
     }
 }

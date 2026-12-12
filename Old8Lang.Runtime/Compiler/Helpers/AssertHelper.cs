@@ -379,15 +379,25 @@ public static class AssertHelper
         if (ReferenceEquals(a, b)) return true;
         if (a is null || b is null) return false;
 
-        // 比较前把语言值解包成原生值（列表元素可能是 IntLangValue/StringLangValue）
+        // 比较前把语言值解包成原生值（列表元素可能是 IntLangValue/StringLangValue）。
+        // 解包可能「原地返回」（例如 TypeLangValue 代表类型本身，没有更原生的一层），
+        // 直接递归会无限自调用导致栈溢出，因此解包结果与输入是同一对象时继续按 ToString 比较。
         if (a is AST.Expression.LangValueType leftLangValue)
         {
-            return AreEqual(InstanceMethods.Core.IlValueBridge.Unwrap(leftLangValue), b);
+            var unwrapped = InstanceMethods.Core.IlValueBridge.Unwrap(leftLangValue);
+            if (!ReferenceEquals(unwrapped, a))
+            {
+                return AreEqual(unwrapped, b);
+            }
         }
 
         if (b is AST.Expression.LangValueType rightLangValue)
         {
-            return AreEqual(a, InstanceMethods.Core.IlValueBridge.Unwrap(rightLangValue));
+            var unwrapped = InstanceMethods.Core.IlValueBridge.Unwrap(rightLangValue);
+            if (!ReferenceEquals(unwrapped, b))
+            {
+                return AreEqual(a, unwrapped);
+            }
         }
 
         // 处理字符串比较

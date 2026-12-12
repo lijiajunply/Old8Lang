@@ -28,11 +28,14 @@ public partial class VirtualMachine
                 string moduleName = (string)operands[0];
                 string symbolName = (string)operands[1];
 
-                var symbol = _moduleRegistry.GetModuleSymbol(moduleName, symbolName);
+                if (!_moduleRegistry.TryGetModuleSymbol(moduleName, symbolName, out var symbol))
+                {
+                    throw new ImportError(GetPosition(instruction), moduleName,
+                        $"模块 '{moduleName}' 中未找到符号 '{symbolName}'");
+                }
 
-                // 将符号添加到当前全局变量
-                SetGlobalValue(symbolName, symbol ?? throw new ImportError(GetPosition(instruction), moduleName,
-                    $"模块 '{moduleName}' 中未找到符号 '{symbolName}'"));
+                // 将符号添加到当前全局变量（导出值为 null 的变量同样算导入成功）
+                SetGlobalValue(symbolName, symbol);
             }
                 break;
 
@@ -44,11 +47,14 @@ public partial class VirtualMachine
                 string symbolName = (string)operands[1];
                 string alias = (string)operands[2];
 
-                var symbol = _moduleRegistry.GetModuleSymbol(moduleName, symbolName);
+                if (!_moduleRegistry.TryGetModuleSymbol(moduleName, symbolName, out var symbol))
+                {
+                    throw new ImportError(GetPosition(instruction), moduleName,
+                        $"模块 '{moduleName}' 中未找到符号 '{symbolName}'");
+                }
 
                 // 使用别名添加到全局变量
-                SetGlobalValue(alias, symbol ?? throw new ImportError(GetPosition(instruction), moduleName,
-                    $"模块 '{moduleName}' 中未找到符号 '{symbolName}'"));
+                SetGlobalValue(alias, symbol);
             }
                 break;
 
@@ -79,8 +85,7 @@ public partial class VirtualMachine
                 string moduleName = (string)operands[0];
                 string symbolName = (string)operands[1];
 
-                var symbol = _moduleRegistry.GetModuleSymbol(moduleName, symbolName);
-                if (symbol == null)
+                if (!_moduleRegistry.TryGetModuleSymbol(moduleName, symbolName, out var symbol))
                 {
                     throw new ImportError(GetPosition(instruction), moduleName,
                         $"模块 '{moduleName}' 中未找到符号 '{symbolName}'");

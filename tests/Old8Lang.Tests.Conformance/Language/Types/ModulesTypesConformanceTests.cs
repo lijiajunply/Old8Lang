@@ -25,24 +25,29 @@ public class ModulesTypesConformanceTests
             SourceCode = """
                 import "./modhelper.old8"
                 import { helpDouble } from "./modhelper.old8"
+                import { varOnly } from "./varsonly.old8"
                 import Math
                 import "Csv" as csv
                 a <- helpDouble(5)
                 b <- Math.Factorial(5)
                 parts <- csv.ParseCsvLine("p,q,r")
                 second <- helpDouble(2)
-                PrintLine($"{a},{b},{parts.Length},{second}")
+                PrintLine($"{a},{b},{parts.Length},{second},{varOnly}")
                 """,
             SupportFiles = new Dictionary<string, string>
             {
                 ["modhelper.old8"] = """
                     func helpDouble(x:int) -> int { return x * 2 }
                     helpValue <- 21
+                    """,
+                ["varsonly.old8"] = """
+                    varOnly <- 33
+                    func notImported() -> int { return 0 }
                     """
             },
             ObservedGlobals = ["a", "second"],
             CommonExpectation = ModeExpectation.Success(
-                stdout: "10,120,3,4\n",
+                stdout: "10,120,3,4,33\n",
                 globals: new Dictionary<string, ObservedValue>
                 {
                     ["a"] = ObservedValue.Int(10),
@@ -269,22 +274,24 @@ public class ModulesTypesConformanceTests
                 c <- b as string
                 d <- "42" as int
                 e <- true as string
+                y <- 999
                 fields <- {"x": 7, "y": 8}
                 p <- fields as Point
                 prec <- 2 + 3 as double
                 r <- 2 * 3 as string
                 px <- p.x
                 py <- p.y
-                PrintLine($"{b},{c},{d},{e},{px},{py},{prec},{r}")
+                PrintLine($"{b},{c},{d},{e},{px},{py},{prec},{r},{y}")
                 """,
-            ObservedGlobals = ["d", "px", "py"],
+            ObservedGlobals = ["d", "px", "py", "y"],
             CommonExpectation = ModeExpectation.Success(
-                stdout: "123,123,42,True,7,8,5,6\n",
+                stdout: "123,123,42,True,7,8,5,6,999\n",
                 globals: new Dictionary<string, ObservedValue>
                 {
                     ["d"] = ObservedValue.Int(42),
                     ["px"] = ObservedValue.Int(7),
-                    ["py"] = ObservedValue.Int(8)
+                    ["py"] = ObservedValue.Int(8),
+                    ["y"] = ObservedValue.Int(999)
                 })
         },
         new ConformanceCase

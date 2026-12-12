@@ -249,9 +249,20 @@ public abstract class BaseInstanceMethod : IInstanceMethod
     /// <summary>
     /// IL 模式获取返回类型
     /// </summary>
+    /// <remarks>
+    /// 无返回值的实例方法（如 <c>List.Insert</c>）在语言层用 <see cref="VoidLangValue"/> 承载：
+    /// 声明为 <see cref="VoidLangValue"/> 而不是 <c>void</c>，调用点在栈上留下一个统一空值，
+    /// 结果可以安全地存进变量或被当作表达式使用，与解释器/VM 一致。
+    /// </remarks>
     public Type GetReturnType(Type instanceType, List<LangExpression> parameters, LocalManager local)
     {
-        return GetReturnTypeInternal(instanceType, parameters, local);
+        var declared = GetReturnTypeInternal(instanceType, parameters, local);
+        if (declared == typeof(void))
+        {
+            return typeof(VoidLangValue);
+        }
+
+        return declared;
     }
 
     /// <summary>

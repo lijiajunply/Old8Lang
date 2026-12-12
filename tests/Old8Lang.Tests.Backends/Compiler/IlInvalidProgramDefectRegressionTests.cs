@@ -1,4 +1,5 @@
 using Old8Lang.Bytecode;
+using Old8Lang.Error;
 using Old8Lang.Interpreter;
 using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 
@@ -218,5 +219,123 @@ public class IlInvalidProgramDefectRegressionTests
             Assert.Contains("NoSuchAssembly.dll", message);
             Assert.DoesNotContain("NoSuchAssembly.dll.dll", message);
         }
+    }
+
+    /// <summary>
+    /// 编译并执行 IL 代码；编译期（IL001）失败会直接抛出 <see cref="CompilerException"/>。
+    /// </summary>
+    private static Exception? CompileAndRunIl(string code, string assemblyName)
+    {
+        var interpreter = new LangInterpreter();
+        var action = Old8Lang.Compiler.Compiler.Compile(interpreter.Build(code), assemblyName, interpreter);
+        return Record.Exception(() => action());
+    }
+
+    /// <summary>
+    /// 断言 IL 模式不再生成无效 IL，而是在运行期抛语言级错误且信息与解释器对齐。
+    /// </summary>
+    private static void AssertRuntimeLanguageError(string code, string assemblyName, string expectedMessage)
+    {
+        var exception = CompileAndRunIl(code, assemblyName);
+
+        // 编译阶段必须成功：失败会以 CompilerException([IL001]) 抛出
+        Assert.IsNotType<CompilerException>(exception);
+
+        var languageError = Assert.IsAssignableFrom<Old8Exception>(exception);
+        Assert.Contains(expectedMessage, languageError.Message);
+    }
+
+    // 修复前：反射全局函数以基元接收者调用时，GenerateIlInternal 直接按类实例字段访问发射，
+    // 编译通过但 CLR 检测到无效 IL（IL001）。修复后走语言级错误路径，错误信息与解释器一致。
+    [Fact]
+    public void GetField_WithPrimitiveReceiver_ThrowsLanguageErrorInsteadOfInvalidIl()
+    {
+        AssertRuntimeLanguageError(
+            "r <- GetField(42, \"x\")",
+            "test_reflect_getfield_primitive",
+            "对象不是类实例");
+    }
+
+    [Fact]
+    public void SetField_WithPrimitiveReceiver_ThrowsLanguageErrorInsteadOfInvalidIl()
+    {
+        AssertRuntimeLanguageError(
+            "SetField(42, \"x\", 1)",
+            "test_reflect_setfield_primitive",
+            "对象不是类实例");
+    }
+
+    [Fact]
+    public void GetClassInfo_WithPrimitiveReceiver_ThrowsLanguageErrorInsteadOfInvalidIl()
+    {
+        AssertRuntimeLanguageError(
+            "r <- GetClassInfo(42)",
+            "test_reflect_getclassinfo_primitive",
+            "对象不是类实例");
+    }
+
+    [Fact]
+    public void GetTypeInfo_WithPrimitiveTypeName_ThrowsLanguageErrorInsteadOfInvalidIl()
+    {
+        AssertRuntimeLanguageError(
+            "r <- GetTypeInfo(42)",
+            "test_reflect_gettypeinfo_primitive",
+            "类型名必须是字符串");
+    }
+
+    [Fact]
+    public void GetMemberInfo_WithPrimitiveReceiver_ThrowsLanguageErrorInsteadOfInvalidIl()
+    {
+        AssertRuntimeLanguageError(
+            "r <- GetMemberInfo(42, \"x\")",
+            "test_reflect_getmemberinfo_primitive",
+            "对象不是类实例");
+    }
+
+    /// <summary>
+    /// 类实例接收者保持既有行为：不再出现 IL001（IL 模式下类实例不是解释器的 AnyLangValue，
+    /// 运行期仍报「对象不是类实例」，属另一缺陷，不在本次修复范围）。
+    /// </summary>
+    [Fact]
+    public void GetMemberInfo_WithClassInstanceReceiver_StillCompilesWithoutInvalidIl()
+    {
+        var code = @"
+class Foo {
+    bar <- 1
+}
+f <- Foo()
+r <- GetMemberInfo(f, ""bar"")
+";
+        var exception = CompileAndRunIl(code, "test_reflect_getmemberinfo_class");
+
+        Assert.IsNotType<CompilerException>(exception);
+    }
+
+    /// <summary>
+    /// 正常路径（字符串类型名 / 类实例接收者）在 IL 模式仍可用。
+    /// </summary>
+    [Fact]
+    public void ReflectionFunctions_WithValidArguments_StillWorkInIl()
+    {
+        var code = @"
+class Foo {
+    bar <- 1
+}
+f <- Foo()
+
+typeInfo <- GetTypeInfo(""Foo"")
+Assert.Equal(""Foo"", typeInfo[""name""])
+
+classInfo <- GetClassInfo(f)
+Assert.Equal(""Foo"", classInfo[""className""])
+
+Assert.Equal(1, GetField(f, ""bar""))
+SetField(f, ""bar"", 9)
+Assert.Equal(9, GetField(f, ""bar""))
+Assert.Equal(true, HasMember(f, ""bar""))
+";
+        var exception = CompileAndRunIl(code, "test_reflect_valid_arguments");
+
+        Assert.Null(exception);
     }
 }

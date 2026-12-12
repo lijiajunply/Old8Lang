@@ -269,14 +269,15 @@ public class ExceptionsAsyncConformanceTests
                     case _ from ch -> { r4 <- 1 }
                     default -> { r4 <- 0 }
                 }
-                PrintLine($"{r1},{r3},{r4}")
+                PrintLine($"{r1},{r2},{r3},{r4}")
                 """,
-            ObservedGlobals = ["r1", "r3", "r4"],
+            ObservedGlobals = ["r1", "r2", "r3", "r4"],
             CommonExpectation = ModeExpectation.Success(
-                stdout: "sent,idle,1\n",
+                stdout: "sent,100,idle,1\n",
                 globals: new Dictionary<string, ObservedValue>
                 {
                     ["r1"] = ObservedValue.String("sent"),
+                    ["r2"] = ObservedValue.Int(100),
                     ["r3"] = ObservedValue.String("idle"),
                     ["r4"] = ObservedValue.Int(1)
                 })

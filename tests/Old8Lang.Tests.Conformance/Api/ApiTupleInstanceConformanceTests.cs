@@ -54,7 +54,6 @@ public class ApiTupleInstanceConformanceTests
                 "API-INS-235", "API-INS-236", "API-INS-237", "API-INS-238", "API-INS-239",
                 "API-INS-250"],
             ScenarioKind = ScenarioKind.Normal,
-            KnownDefectLink = "changes/2026-12-08-测试体系重构方案/test.md",
             SourceCode = """
                 t <- (5, 1, 4, 2, 3)
                 PrintLine("contains=" + t.Contains(4).ToStr() + "," + t.Contains(9).ToStr())

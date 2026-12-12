@@ -198,23 +198,32 @@ public sealed class ErrorFunction : BaseGlobalFunction
             return;
         }
 
-        var expr = parameters[0];
-        // 先把实参算进局部槽：Console.Error 必须压在字符串之前入栈（callvirt 需要
-        // 实例在实参下方）。原先用 Ldarg_0 试图“交换栈顶两个元素”，既不存在这种指令，
-        // 又会多压一个参数，导致整个程序被 CLR 判为无效 IL（IL001）。
-        expr.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        var exprType = expr.Accept(new TypeInferenceVisitor(local));
-
-        if (exprType != typeof(string))
+        // 与解释器/VM 一致：所有实参按从左到右求值，转成字符串后拼接，只写一次 stderr。
+        // 实参依次存进 object[]（值类型装箱），求值顺序与书写顺序相同。
+        ilGenerator.Emit(OpCodes.Ldc_I4, parameters.Count);
+        ilGenerator.Emit(OpCodes.Newarr, typeof(object));
+        for (var index = 0; index < parameters.Count; index++)
         {
+            ilGenerator.Emit(OpCodes.Dup);
+            ilGenerator.Emit(OpCodes.Ldc_I4, index);
+
+            var expr = parameters[index];
+            expr.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+            var exprType = expr.Accept(new TypeInferenceVisitor(local));
             if (exprType is { IsValueType: true })
             {
+                // null 推断（未知表达式）不装箱，避免对引用可能为 null 的值发射 box。
                 ilGenerator.Emit(OpCodes.Box, exprType);
             }
-            var toStringMethod = GlobalMethodInfoCache.GetMethod(typeof(object), "ToString", Type.EmptyTypes)!;
-            ilGenerator.Emit(OpCodes.Callvirt, toStringMethod);
+
+            ilGenerator.Emit(OpCodes.Stelem_Ref);
         }
 
+        ilGenerator.Emit(OpCodes.Call,
+            GlobalMethodInfoCache.GetMethod(typeof(ErrorFunction), nameof(FormatErrorMessage), [typeof(object[])])!);
+
+        // Console.Error 必须压在消息字符串之前入栈（callvirt 需要实例在实参下方），
+        // 先把拼接结果存进局部槽再按正确顺序重新入栈。
         var messageLocal = ilGenerator.DeclareLocal(typeof(string));
         ilGenerator.Emit(OpCodes.Stloc, messageLocal);
 
@@ -223,6 +232,21 @@ public sealed class ErrorFunction : BaseGlobalFunction
         ilGenerator.Emit(OpCodes.Ldloc, messageLocal);
         var writeLineStringMethod = GlobalMethodInfoCache.GetMethod(typeof(TextWriter), "WriteLine", [typeof(string)])!;
         ilGenerator.Emit(OpCodes.Callvirt, writeLineStringMethod);
+    }
+
+    /// <summary>
+    /// 把 <c>Error(...)</c> 的实参按语言显示形式拼接成一行错误信息（IL 模式调用）。
+    /// </summary>
+    /// <remarks>必须是 public static：IL 生成按 <see cref="Type.GetMethod(string, Type[])"/> 查找该方法。</remarks>
+    public static string FormatErrorMessage(object?[] values)
+    {
+        var builder = new System.Text.StringBuilder();
+        foreach (var value in values)
+        {
+            builder.Append(ToString(value));
+        }
+
+        return builder.ToString();
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)

@@ -523,6 +523,267 @@ public partial class VirtualMachine
         return FinallyBodyOutcome.Completed;
     }
 
+    /// <summary>break/continue（编译为 Jump）展开 finally 之后的去向。</summary>
+    private enum JumpUnwindOutcome
+    {
+        /// <summary>跳转照常执行（所需 finally 已展开）</summary>
+        Jump,
+
+        /// <summary>finally 内的 return 覆盖了本次跳转，调用方应以 pending 结束当前函数</summary>
+        Return,
+
+        /// <summary>finally 内的 throw 已被本帧 catch 捕获，frame.IP 已指向 catch 块</summary>
+        Transferred
+    }
+
+    /// <summary>
+    /// 取该跳转指令的 finally 展开缓存（首次访问时扫描异常表，之后复用）。
+    /// 缓存挂在 <see cref="Instruction.InlineCache"/> 上，避免循环体内的跳转反复扫描异常表。
+    /// </summary>
+    private static JumpFinallyUnwindCache GetJumpFinallyUnwindCache(
+        FunctionMetadata function,
+        Instruction instruction,
+        int fromIP)
+    {
+        if (function.ExceptionTable.Count == 0)
+        {
+            return JumpFinallyUnwindCache.None;
+        }
+
+        if (instruction.InlineCache is JumpFinallyUnwindCache cache)
+        {
+            return cache;
+        }
+
+        cache = BuildJumpFinallyUnwindCache(function, fromIP);
+        instruction.InlineCache = cache;
+        return cache;
+    }
+
+    /// <summary>判断该跳转是否会离开缓存中任一带 finally 的保护区。</summary>
+    private static bool JumpLeavesFinallyRegion(JumpFinallyUnwindCache cache, int target)
+    {
+        var entries = cache.Entries;
+        for (var i = 0; i < entries.Length; i++)
+        {
+            var entry = entries[i];
+            // 目标仍在该 try/catch/finally 区域内：没有离开保护区，不需要展开
+            if (target < entry.TryStart || target >= entry.FinallyEnd)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// 收集某条指令所在 try/catch 区域中带 finally 的异常表条目（异常表顺序即内层到外层）。
+    /// </summary>
+    private static JumpFinallyUnwindCache BuildJumpFinallyUnwindCache(FunctionMetadata function, int fromIP)
+    {
+        var candidates = function.GetExceptionDispatchCandidates(fromIP);
+        if (candidates.Length == 0)
+        {
+            return JumpFinallyUnwindCache.None;
+        }
+
+        var entries = new List<ExceptionTableEntry>(candidates.Length);
+        foreach (var candidate in candidates)
+        {
+            if ((!candidate.InTryBlock && !candidate.InCatchBlock) || candidate.Entry.FinallyStart < 0)
+            {
+                continue;
+            }
+
+            entries.Add(candidate.Entry);
+        }
+
+        return entries.Count == 0 ? JumpFinallyUnwindCache.None : new JumpFinallyUnwindCache([.. entries]);
+    }
+
+    /// <summary>
+    /// break/continue（编译为 Jump）离开 try/catch 区域前派发尚未执行的 finally 块（内层优先），
+    /// 与 return/throw 的展开路径保持一致：finally 内的 return 覆盖本次跳转，throw 取代本次跳转。
+    /// </summary>
+    /// <returns>
+    /// <see cref="JumpUnwindOutcome.Jump"/>：按 <paramref name="target"/> 继续跳转；
+    /// <see cref="JumpUnwindOutcome.Return"/>：应以 <paramref name="pending"/> 结束当前函数；
+    /// <see cref="JumpUnwindOutcome.Transferred"/>：finally 内的 throw 已被本帧 catch 接管，frame.IP 已改指 catch 块。
+    /// </returns>
+    private JumpUnwindOutcome ExecuteFinallysForJump(
+        CallFrame frame,
+        FunctionMetadata function,
+        JumpFinallyUnwindCache cache,
+        ref int target,
+        out PendingReturnState pending)
+    {
+        pending = new PendingReturnState { HasValue = false, Value = VmValue.Null };
+        if (cache.Entries.Length == 0)
+        {
+            return JumpUnwindOutcome.Jump;
+        }
+
+        // 已执行过的 finally 起点：finally 体内嵌套跳转/return 递归展开时，
+        // 外层 finally 会先被内层递归执行一次，外层循环必须跳过，避免重复执行
+        var executed = new HashSet<int>();
+        return UnwindFinallysForJumpCore(frame, function, cache.Entries, ref target, ref pending, executed);
+    }
+
+    private JumpUnwindOutcome UnwindFinallysForJumpCore(
+        CallFrame frame,
+        FunctionMetadata function,
+        ExceptionTableEntry[] entries,
+        ref int target,
+        ref PendingReturnState pending,
+        HashSet<int> executed)
+    {
+        foreach (var entry in entries)
+        {
+            // 目标仍在本 try/catch/finally 区域内：没有离开保护区，不展开
+            if (target >= entry.TryStart && target < entry.FinallyEnd)
+            {
+                continue;
+            }
+
+            if (!executed.Add(entry.FinallyStart))
+            {
+                continue;
+            }
+
+            var outcome = ExecuteFinallyBodyForJump(frame, function, entry, ref target, ref pending, executed);
+            if (outcome != JumpUnwindOutcome.Jump)
+            {
+                return outcome;
+            }
+        }
+
+        return JumpUnwindOutcome.Jump;
+    }
+
+    /// <summary>
+    /// 执行一个 finally 块体（break/continue 展开路径），跟踪其内部的控制流：
+    /// return 覆盖待跳转状态（并递归展开其外层 finally），throw 按正常异常分发处理，
+    /// 嵌套的 break/continue 以自身目标覆盖原目标。
+    /// </summary>
+    private JumpUnwindOutcome ExecuteFinallyBodyForJump(
+        CallFrame frame,
+        FunctionMetadata function,
+        ExceptionTableEntry entry,
+        ref int target,
+        ref PendingReturnState pending,
+        HashSet<int> executed)
+    {
+        var finallyStart = entry.FinallyStart;
+        var finallyEnd = entry.FinallyEnd;
+        var savedIP = frame.IP;
+        frame.IP = finallyStart;
+
+        while (frame.IP < finallyEnd && frame.IP < function.Instructions.Count)
+        {
+            var instructionIP = frame.IP;
+            var instruction = function.Instructions[instructionIP];
+
+            switch (instruction.OpCode)
+            {
+                case OpCode.Return:
+                {
+                    frame.IP = instructionIP + 1;
+                    var newValue = Stack.Pop();
+                    CheckReturnValueType(function, instruction, newValue);
+                    pending.HasValue = true;
+                    pending.Value = newValue;
+
+                    if (!UnwindFinallysForReturn(frame, function, instructionIP, ref pending, executed))
+                    {
+                        return JumpUnwindOutcome.Transferred;
+                    }
+
+                    frame.IP = savedIP;
+                    return JumpUnwindOutcome.Return;
+                }
+
+                case OpCode.ReturnVoid:
+                {
+                    frame.IP = instructionIP + 1;
+                    pending.HasValue = false;
+                    pending.Value = VmValue.Null;
+
+                    if (!UnwindFinallysForReturn(frame, function, instructionIP, ref pending, executed))
+                    {
+                        return JumpUnwindOutcome.Transferred;
+                    }
+
+                    frame.IP = savedIP;
+                    return JumpUnwindOutcome.Return;
+                }
+
+                case OpCode.Throw:
+                {
+                    frame.IP = instructionIP + 1;
+                    var exceptionValue = Stack.Pop();
+                    MaybePauseOnException(exceptionValue, frame, instruction);
+
+                    if (TryHandleExceptionInline(exceptionValue, frame, function))
+                    {
+                        // 命中的 catch 仍在本 finally 体内：内部自捕获，继续执行 finally
+                        if (frame.IP >= finallyStart && frame.IP < finallyEnd)
+                        {
+                            frame.InlineExecutedFinallyStarts = null;
+                            continue;
+                        }
+
+                        // 异常逃出了本 finally（被外层 catch 接管）：不再恢复原 IP
+                        frame.InlineExecutedFinallyStarts = null;
+                        return JumpUnwindOutcome.Transferred;
+                    }
+
+                    // 未被处理：异常取代本次跳转继续传播
+                    throw new VmException(exceptionValue.ToObject());
+                }
+
+                case OpCode.Jump:
+                {
+                    // finally 体内的 break/continue：先按新目标展开更外层 finally，
+                    // 再用新目标覆盖本次跳转（共享 executed，避免重复执行外层 finally）
+                    frame.IP = instructionIP + 1;
+                    var innerTarget = instruction.IntOperand;
+                    var innerCache = GetJumpFinallyUnwindCache(function, instruction, instructionIP);
+                    if (innerCache.Entries.Length > 0)
+                    {
+                        var innerOutcome = UnwindFinallysForJumpCore(
+                            frame, function, innerCache.Entries, ref innerTarget, ref pending, executed);
+                        if (innerOutcome != JumpUnwindOutcome.Jump)
+                        {
+                            frame.IP = savedIP;
+                            return innerOutcome;
+                        }
+                    }
+
+                    if (innerTarget >= finallyStart && innerTarget < finallyEnd)
+                    {
+                        // 新目标仍在本 finally 内（例如 finally 体内的循环）
+                        frame.IP = innerTarget;
+                        continue;
+                    }
+
+                    frame.IP = savedIP;
+                    target = innerTarget;
+                    return JumpUnwindOutcome.Jump;
+                }
+
+                default:
+                    frame.IP = instructionIP + 1;
+                    // 执行指令（不捕获异常，让finally块中的异常直接抛出）
+                    ExecuteInstruction(instruction, frame);
+                    break;
+            }
+        }
+
+        frame.IP = savedIP;
+        return JumpUnwindOutcome.Jump;
+    }
+
     /// <summary>
     /// 校验 return 值是否匹配函数声明的返回类型（快慢路径与 finally 内 return 共用）。
     /// </summary>

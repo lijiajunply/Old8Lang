@@ -90,8 +90,7 @@ public class HighRiskInteractionConformanceTests
                 PrintLine("break=" + total.ToStr())
                 """,
             CommonExpectation = ModeExpectation.Success(
-                stdout: "finally1\npos=1\nfinally-1\nneg=2|orig\nbreak=23\n"),
-            KnownDefectLink = "changes/Todo.md"
+                stdout: "finally1\npos=1\nfinally-1\nneg=2|orig\nbreak=23\n")
         }
     ];
 
@@ -103,17 +102,5 @@ public class HighRiskInteractionConformanceTests
     {
         Assert.Equal(caseId, caseDef.CaseId);
         ConformanceHarness.Verify(caseDef, Runner);
-    }
-
-    [Fact]
-    public void VmBreakFinallyDefect_KeepsCorrectContractWithoutOverride()
-    {
-        var caseDef = Cases.Single(c => c.CaseId == "P4-HRI-002");
-        var vmExpectation = caseDef.GetExpectationFor(ExecutionMode.Vm);
-
-        Assert.False(caseDef.ModeOverrides.ContainsKey(ExecutionMode.Vm));
-        Assert.Equal(caseDef.CommonExpectation.ExpectedStdout, vmExpectation.ExpectedStdout);
-        Assert.Contains("break=23", vmExpectation.ExpectedStdout, StringComparison.Ordinal);
-        Assert.Equal("changes/Todo.md", caseDef.KnownDefectLink);
     }
 }

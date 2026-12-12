@@ -94,7 +94,6 @@ public class ApiArrayInstanceConformanceTests
             ApiIds = ["API-INS-159"],
             ScenarioKind = ScenarioKind.Normal,
             ScenarioIds = [.. Dims(["API-INS-159"], "normal", "return_value_and_side_effect")],
-            KnownDefectLink = "changes/2026-12-08-测试体系重构方案/test.md",
             SourceCode = """
                 PrintLine("reduce1=" + [1, 2, 3].Reduce((a, x) -> a + x).ToStr() + "|reduce2=" + [1, 2, 3].Reduce((a, x) -> a + x, 10).ToStr())
                 """,

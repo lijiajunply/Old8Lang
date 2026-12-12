@@ -64,6 +64,19 @@ public class ModuleRegistry
     }
 
     /// <summary>
+    /// 尝试获取模块的导出符号；模块未加载时抛出，符号不存在时返回 <c>false</c>。
+    /// </summary>
+    public bool TryGetModuleSymbol(string moduleName, string symbolName, out object? value)
+    {
+        if (!_modules.TryGetValue(moduleName, out var module))
+        {
+            throw new Exception($"模块 '{moduleName}' 未加载");
+        }
+
+        return module.TryGetSymbol(symbolName, out value);
+    }
+
+    /// <summary>
     /// 获取所有已加载的模块名称
     /// </summary>
     public IEnumerable<string> GetLoadedModuleNames()
@@ -115,90 +128,140 @@ public class LoadedModule(string name, BytecodeFile bytecodeFile, Dictionary<str
     private Dictionary<string, object?>? _exportCache;
 
     /// <summary>
+    /// 已成功解析的导出符号名（用于区分「导出值为 null」与「符号不存在」）
+    /// </summary>
+    private readonly HashSet<string> _resolvedSymbols = new(StringComparer.Ordinal);
+
+    /// <summary>
     /// 获取导出的符号
     /// </summary>
-    public object? GetSymbol(string symbolName)
+    public object? GetSymbol(string symbolName) =>
+        TryGetSymbol(symbolName, out var value) ? value : null;
+
+    /// <summary>
+    /// 尝试获取导出的符号：符号存在但值为 null（如模块顶层变量尚未赋值的空值）时
+    /// 返回 <c>true</c> 且 <paramref name="value"/> 为 null；未导出时返回 <c>false</c>。
+    /// </summary>
+    public bool TryGetSymbol(string symbolName, out object? value)
     {
-        // 构建导出缓存
-        if (_exportCache == null)
+        EnsureExportCacheBuilt();
+        if (_resolvedSymbols.Contains(symbolName))
         {
-            _exportCache = new Dictionary<string, object?>();
-
-            // 从Exports字段获取导出符号
-            if (BytecodeFile.Exports != null)
-            {
-                foreach (var export in BytecodeFile.Exports)
-                {
-                    var symbol = export.Value;
-                    object? value = null;
-
-                    switch (symbol.Type)
-                    {
-                        case ExportedSymbolType.Function:
-                            // 查找函数并包装成闭包，捕获模块的全局变量空间和常量池
-                            if (symbol.MetadataIndex >= 0 && symbol.MetadataIndex < BytecodeFile.Functions.Count)
-                            {
-                                var funcMetadata = BytecodeFile.Functions[symbol.MetadataIndex];
-                                // 将函数包装成闭包，捕获模块的全局变量空间和常量池
-                                value = new ClosureValue(funcMetadata, new ClosureEnvironment(Globals), BytecodeFile.ConstantPool);
-                            }
-                            break;
-
-                        case ExportedSymbolType.Class:
-                            // 查找类
-                            if (symbol.MetadataIndex >= 0 && symbol.MetadataIndex < BytecodeFile.Classes.Count)
-                            {
-                                value = BytecodeFile.Classes[symbol.MetadataIndex];
-                            }
-                            break;
-
-                        case ExportedSymbolType.Variable:
-                            // 从全局变量中获取
-                            if (Globals.TryGetValue(symbol.Name, out var globalValue))
-                            {
-                                value = globalValue;
-                            }
-                            break;
-
-                        case ExportedSymbolType.Interface:
-                            // 查找接口
-                            if (symbol.MetadataIndex >= 0 && symbol.MetadataIndex < BytecodeFile.Interfaces.Count)
-                            {
-                                value = BytecodeFile.Interfaces[symbol.MetadataIndex];
-                            }
-                            break;
-
-                        case ExportedSymbolType.Mixin:
-                            // 查找Mixin
-                            if (symbol.MetadataIndex >= 0 && symbol.MetadataIndex < BytecodeFile.Mixins.Count)
-                            {
-                                value = BytecodeFile.Mixins[symbol.MetadataIndex];
-                            }
-                            break;
-                    }
-
-                    _exportCache[symbol.Name] = value;
-                }
-            }
-            else
-            {
-                // 如果没有显式导出，则导出所有顶层函数和类
-                for (int i = 0; i < BytecodeFile.Functions.Count; i++)
-                {
-                    var func = BytecodeFile.Functions[i];
-                    // 将函数包装成闭包，捕获模块的全局变量空间和常量池
-                    _exportCache[func.Name] = new ClosureValue(func, new ClosureEnvironment(Globals), BytecodeFile.ConstantPool);
-                }
-
-                for (int i = 0; i < BytecodeFile.Classes.Count; i++)
-                {
-                    var cls = BytecodeFile.Classes[i];
-                    _exportCache[cls.Name] = cls;
-                }
-            }
+            value = _exportCache![symbolName];
+            return true;
         }
 
-        return _exportCache.TryGetValue(symbolName, out var result) ? result : null;
+        value = null;
+        return false;
+    }
+
+    /// <summary>
+    /// 构建导出缓存（首次访问时）
+    /// </summary>
+    private void EnsureExportCacheBuilt()
+    {
+        if (_exportCache != null)
+        {
+            return;
+        }
+
+        _exportCache = new Dictionary<string, object?>();
+        _resolvedSymbols.Clear();
+
+        // 从Exports字段获取导出符号
+        if (BytecodeFile.Exports != null)
+        {
+            foreach (var export in BytecodeFile.Exports)
+            {
+                var symbol = export.Value;
+                object? value = null;
+                bool resolved;
+
+                switch (symbol.Type)
+                {
+                    case ExportedSymbolType.Function:
+                        // 查找函数并包装成闭包，捕获模块的全局变量空间和常量池
+                        resolved = symbol.MetadataIndex >= 0 &&
+                                   symbol.MetadataIndex < BytecodeFile.Functions.Count;
+                        if (resolved)
+                        {
+                            var funcMetadata = BytecodeFile.Functions[symbol.MetadataIndex];
+                            // 将函数包装成闭包，捕获模块的全局变量空间和常量池
+                            value = new ClosureValue(funcMetadata, new ClosureEnvironment(Globals),
+                                BytecodeFile.ConstantPool);
+                        }
+
+                        break;
+
+                    case ExportedSymbolType.Class:
+                        // 查找类
+                        resolved = symbol.MetadataIndex >= 0 &&
+                                   symbol.MetadataIndex < BytecodeFile.Classes.Count;
+                        if (resolved)
+                        {
+                            value = BytecodeFile.Classes[symbol.MetadataIndex];
+                        }
+
+                        break;
+
+                    case ExportedSymbolType.Variable:
+                        // 从模块全局变量空间获取；变量已声明但值为 null 时同样算已导出
+                        resolved = Globals.TryGetValue(symbol.Name, out var globalValue);
+                        value = globalValue;
+                        break;
+
+                    case ExportedSymbolType.Interface:
+                        // 查找接口
+                        resolved = symbol.MetadataIndex >= 0 &&
+                                   symbol.MetadataIndex < BytecodeFile.Interfaces.Count;
+                        if (resolved)
+                        {
+                            value = BytecodeFile.Interfaces[symbol.MetadataIndex];
+                        }
+
+                        break;
+
+                    case ExportedSymbolType.Mixin:
+                        // 查找Mixin
+                        resolved = symbol.MetadataIndex >= 0 &&
+                                   symbol.MetadataIndex < BytecodeFile.Mixins.Count;
+                        if (resolved)
+                        {
+                            value = BytecodeFile.Mixins[symbol.MetadataIndex];
+                        }
+
+                        break;
+                    default:
+                        resolved = false;
+                        break;
+                }
+
+                _exportCache[symbol.Name] = value;
+                if (resolved)
+                {
+                    _resolvedSymbols.Add(symbol.Name);
+                }
+            }
+
+            return;
+        }
+
+        // 如果没有显式导出，则导出所有顶层函数和类
+        for (int i = 0; i < BytecodeFile.Functions.Count; i++)
+        {
+            var func = BytecodeFile.Functions[i];
+            // 将函数包装成闭包，捕获模块的全局变量空间和常量池
+            _exportCache[func.Name] =
+                new ClosureValue(func, new ClosureEnvironment(Globals), BytecodeFile.ConstantPool);
+            _resolvedSymbols.Add(func.Name);
+        }
+
+        for (int i = 0; i < BytecodeFile.Classes.Count; i++)
+        {
+            var cls = BytecodeFile.Classes[i];
+            _exportCache[cls.Name] = cls;
+            _resolvedSymbols.Add(cls.Name);
+        }
     }
 
     /// <summary>
@@ -206,10 +269,7 @@ public class LoadedModule(string name, BytecodeFile bytecodeFile, Dictionary<str
     /// </summary>
     public IEnumerable<string> GetExportedSymbolNames()
     {
-        if (_exportCache == null)
-        {
-            GetSymbol(""); // 触发缓存构建
-        }
-        return _exportCache?.Keys.Where(name => name != ModuleRegistry.ModuleObjectSymbol) ?? Enumerable.Empty<string>();
+        EnsureExportCacheBuilt();
+        return _resolvedSymbols.Where(name => name != ModuleRegistry.ModuleObjectSymbol);
     }
 }

@@ -1853,7 +1853,15 @@ public static class DotOperatorILHelper
         ilGenerator.Emit(OpCodes.Call,
             typeof(IlNativeCollectionBridge).GetMethod(nameof(IlNativeCollectionBridge.Invoke))!);
 
-        if (returnType == typeof(void))
+        if (returnType == typeof(VoidLangValue))
+        {
+            // 无返回值的方法：桥接调用返回 native 结果（void 为 null），这里换成语言层统一空值，
+            // 让「结果被捕获/继续使用」的写法也能生成合法 IL。
+            ilGenerator.Emit(OpCodes.Pop);
+            ilGenerator.Emit(OpCodes.Ldsfld,
+                typeof(VoidLangValue).GetField(nameof(VoidLangValue.Instance))!);
+        }
+        else if (returnType == typeof(void))
         {
             ilGenerator.Emit(OpCodes.Pop);
         }

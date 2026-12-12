@@ -144,7 +144,9 @@ public class LangListReduceMethod : BaseLangListMethod, IIlNativeValueInstanceMe
             throw new ArgumentException("Reduce 方法需要一个 reducer 参数");
         }
 
-        if (items.Count == 0)
+        // 带初值重载：以初值起算，空集合直接返回初值（与解释器/IL 一致）
+        var hasInitial = arguments.Length >= 2;
+        if (!hasInitial && items.Count == 0)
         {
             throw new InvalidOperationException("序列不包含任何元素");
         }
@@ -156,8 +158,20 @@ public class LangListReduceMethod : BaseLangListMethod, IIlNativeValueInstanceMe
             throw new InvalidOperationException("VM 上下文未初始化");
         }
 
-        var accumulator = items[0];
-        for (int i = 1; i < items.Count; i++)
+        object? accumulator;
+        int startIndex;
+        if (hasInitial)
+        {
+            accumulator = arguments[1];
+            startIndex = 0;
+        }
+        else
+        {
+            accumulator = items[0];
+            startIndex = 1;
+        }
+
+        for (int i = startIndex; i < items.Count; i++)
         {
             accumulator = vm.CallFunctionObject(reducer, [accumulator, items[i]]);
         }

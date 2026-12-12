@@ -275,6 +275,34 @@ public class ClosureCaptureAnalyzer
             return;
         }
 
+        // 表达式语句：表达式只放在属性里、Count 为 0，通用子节点遍历看不到它。
+        // 不在这里补，块体闭包/异步 lambda 里 `res.Add(x)`、`throw e`、`yield v`
+        // 引用的外层局部变量就不会被捕获，运行期报「名称未定义」。
+        if (node is FuncRunStatement funcRunStatement)
+        {
+            AnalyzeNode(funcRunStatement.Expression);
+            return;
+        }
+
+        if (node is ThrowStatement throwStatement)
+        {
+            AnalyzeNode(throwStatement.Expression);
+            return;
+        }
+
+        if (node is YieldStatement yieldStatement)
+        {
+            AnalyzeNode(yieldStatement.YieldExpression);
+            return;
+        }
+
+        // 实例字段赋值（`this.x <- v`）：字段名不是本层变量，只需分析右值。
+        if (node is ClassFieldSetStatement classFieldSet)
+        {
+            AnalyzeNode(classFieldSet.Value);
+            return;
+        }
+
         // 处理 Operation（二元操作）
         if (node is Operation operation)
         {

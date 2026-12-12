@@ -54,6 +54,26 @@ public class VMClosureScopeRegressionTests
     }
 
     [Fact]
+    public void AsyncLambdaCapture_AccumulatesAcrossIterations()
+    {
+        var output = ExecuteVm("""
+            async func flow() -> int {
+                res <- {}
+                await ForEachAsync({1, 2}, async (x) -> {
+                    res.Add(x)
+                    return x
+                })
+                return res.Count()
+            }
+            t <- flow()
+            r <- await t
+            PrintLine("count=" + r.ToStr())
+            """);
+
+        Assert.Equal("count=2", output);
+    }
+
+    [Fact]
     public void FunctionTypeParameterAnnotation_IsNotTreatedAsDefaultValue()
     {
         var output = ExecuteVm("""

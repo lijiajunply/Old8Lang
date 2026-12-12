@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
+using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.AST.Visitor;
 using Old8Lang.Compiler.CodeGeneration;
@@ -87,7 +88,15 @@ public static class IlNativeCollectionBridge
         ilGenerator.Emit(OpCodes.Call, typeof(IlNativeCollectionBridge).GetMethod(nameof(Invoke))!);
 
         var expectedReturnType = method.GetReturnType(receiverType ?? typeof(object), parameters, local);
-        if (expectedReturnType == typeof(void))
+        if (expectedReturnType == typeof(VoidLangValue))
+        {
+            // 无返回值的方法在语言层是 VoidLangValue：桥接调用压回来的是 native 结果（void 为 null），
+            // 先弹掉再补一个 VoidLangValue.Instance，保证调用点始终恰好压入一个语言值。
+            ilGenerator.Emit(OpCodes.Pop);
+            ilGenerator.Emit(OpCodes.Ldsfld,
+                typeof(VoidLangValue).GetField(nameof(VoidLangValue.Instance))!);
+        }
+        else if (expectedReturnType == typeof(void))
         {
             ilGenerator.Emit(OpCodes.Pop);
         }

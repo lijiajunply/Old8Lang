@@ -872,8 +872,14 @@ public partial class AnyLangValue : LangValueType
         // 记录这个字段已经通过SetField修改过
         FieldsModifiedBySetField.Add(fieldName);
 
-        // 同时更新执行作用域（让 SyncFieldsFromExecutionScope 能够读取到更新后的值）
-        manager.Set(new LangId(fieldName), value);
+        // 只有「在实例自己的方法体里写字段」才镜像回执行作用域：方法体后续按名读同名字段
+        // 依赖这份镜像。外部写字段（obj.f <- v、字典 as 类转换）绝不能再写穿调用方作用域：
+        // manager.Set 会向上找到最近的同名绑定（可能正是外层局部变量或全局变量），
+        // 于是 `b <- 123` 会在 `{"a":7,"b":8} as Pair` 之后变成 8。
+        if (isInternalAccess)
+        {
+            manager.Set(new LangId(fieldName), value);
+        }
 
         // 也更新 InstanceScope（如果方法执行期间修改字段）
         InstanceScope.Set(new LangId(fieldName), value);

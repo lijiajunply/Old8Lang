@@ -110,7 +110,8 @@ internal static class InstanceMethodTypeResolver
     {
         if (declared == typeof(void) || declared == typeof(VoidLangValue))
         {
-            return typeof(void);
+            // 桥接调用拿到的原生结果恢复成语言层统一空值，保证调用点在栈上恰好留下一个语言值。
+            return typeof(VoidLangValue);
         }
 
         if (declared == typeof(ListLangValue) || declared == typeof(List<object?>))

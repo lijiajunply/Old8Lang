@@ -16,7 +16,33 @@ public partial class VirtualMachine
         {
             case OpCode.Jump:
             {
-                frame.IP = instruction.IntOperand;
+                var jumpTarget = instruction.IntOperand;
+                // break/continue 被编译成 Jump：跳出 try/catch 区域前必须派发同级 finally
+                var finallyCache = GetJumpFinallyUnwindCache(frame.Function, instruction, frame.IP - 1);
+                if (finallyCache.Entries.Length > 0 && JumpLeavesFinallyRegion(finallyCache, jumpTarget))
+                {
+                    var outcome = ExecuteFinallysForJump(
+                        frame, frame.Function, finallyCache, ref jumpTarget, out var pending);
+                    if (outcome == JumpUnwindOutcome.Return)
+                    {
+                        if (pending.HasValue)
+                        {
+                            Stack.Push(pending.Value);
+                        }
+
+                        frame.LeftReturnValue = pending.HasValue;
+                        frame.IP = frame.Function.Instructions.Count;
+                        return;
+                    }
+
+                    if (outcome == JumpUnwindOutcome.Transferred)
+                    {
+                        // finally 内的 throw 已被本帧 catch 捕获，frame.IP 已指向 catch 块
+                        return;
+                    }
+                }
+
+                frame.IP = jumpTarget;
             }
                 break;
 

@@ -3361,12 +3361,12 @@
         "return_value_and_type"
       ],
       "mappedCases": [
-        "API-GLB-010-N1"
+        "API-GLB-010-N1",
+        "API-GLB-010-E1"
       ],
       "status": "Mapped",
       "excludedDimensions": {
-        "boundary": "反射查询无独立边界形态；未知输入的错误/返回值已由非法实参维或 normal 用例覆盖。",
-        "invalid_args_negative": "非类实例接收者使 IL 生成无效 IL（IL001），解释器/VM 抛属性错误；无三模式统一错误契约（实测 GetField/SetField/GetClassInfo/GetTypeInfo/GetMemberInfo），见 changes/Todo.md。"
+        "boundary": "反射查询无独立边界形态；未知输入的错误/返回值已由非法实参维或 normal 用例覆盖。"
       }
     },
     {
@@ -3433,12 +3433,12 @@
         "return_value_and_type"
       ],
       "mappedCases": [
-        "API-GLB-011-N1"
+        "API-GLB-011-N1",
+        "API-GLB-010-E1"
       ],
       "status": "Mapped",
       "excludedDimensions": {
-        "boundary": "反射查询无独立边界形态；未知输入的错误/返回值已由非法实参维或 normal 用例覆盖。",
-        "invalid_args_negative": "非类实例接收者使 IL 生成无效 IL（IL001），解释器/VM 抛属性错误；无三模式统一错误契约（实测 GetField/SetField/GetClassInfo/GetTypeInfo/GetMemberInfo），见 changes/Todo.md。"
+        "boundary": "反射查询无独立边界形态；未知输入的错误/返回值已由非法实参维或 normal 用例覆盖。"
       }
     },
     {
@@ -3503,12 +3503,12 @@
         "return_value_and_type"
       ],
       "mappedCases": [
-        "API-GLB-010-N1"
+        "API-GLB-010-N1",
+        "API-GLB-010-E1"
       ],
       "status": "Mapped",
       "excludedDimensions": {
-        "boundary": "反射查询无独立边界形态；未知输入的错误/返回值已由非法实参维或 normal 用例覆盖。",
-        "invalid_args_negative": "非类实例接收者使 IL 生成无效 IL（IL001），解释器/VM 抛属性错误；无三模式统一错误契约（实测 GetField/SetField/GetClassInfo/GetTypeInfo/GetMemberInfo），见 changes/Todo.md。"
+        "boundary": "反射查询无独立边界形态；未知输入的错误/返回值已由非法实参维或 normal 用例覆盖。"
       }
     },
     {
@@ -3643,12 +3643,12 @@
         "return_value_and_type"
       ],
       "mappedCases": [
-        "API-GLB-010-N1"
+        "API-GLB-010-N1",
+        "API-GLB-010-E1"
       ],
       "status": "Mapped",
       "excludedDimensions": {
-        "boundary": "反射查询无独立边界形态；未知输入的错误/返回值已由非法实参维或 normal 用例覆盖。",
-        "invalid_args_negative": "非类实例接收者使 IL 生成无效 IL（IL001），解释器/VM 抛属性错误；无三模式统一错误契约（实测 GetField/SetField/GetClassInfo/GetTypeInfo/GetMemberInfo），见 changes/Todo.md。"
+        "boundary": "反射查询无独立边界形态；未知输入的错误/返回值已由非法实参维或 normal 用例覆盖。"
       }
     },
     {
@@ -3678,13 +3678,13 @@
         "return_value_and_type"
       ],
       "mappedCases": [
-        "API-GLB-010-N1"
+        "API-GLB-010-N1",
+        "API-GLB-010-E1"
       ],
       "status": "Mapped",
       "excludedDimensions": {
         "return_value_and_type": "SetField 以语句形式调用，返回值未被断言；效果由 GetField 观测。",
-        "boundary": "反射查询无独立边界形态；未知输入的错误/返回值已由非法实参维或 normal 用例覆盖。",
-        "invalid_args_negative": "非类实例接收者使 IL 生成无效 IL（IL001），解释器/VM 抛属性错误；无三模式统一错误契约（实测 GetField/SetField/GetClassInfo/GetTypeInfo/GetMemberInfo），见 changes/Todo.md。"
+        "boundary": "反射查询无独立边界形态；未知输入的错误/返回值已由非法实参维或 normal 用例覆盖。"
       }
     },
     {

@@ -2,6 +2,7 @@ using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
+using Old8Lang.AST.Expression.Value;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
@@ -213,14 +214,37 @@ public abstract class BaseGlobalFunction : IGlobalFunction
     {
         ValidateParameterCount(parameters.Count, position);
         GenerateIlInternal(parameters, ilGenerator, local, position);
+
+        // 无返回值的全局函数（MutexLock / Error / PrintLine 等）在 GenerateIlInternal 里只发射
+        // void 原生调用，不压语言值。结果被捕获（`r <- MutexLock(m)`）或被使用时，求值栈会少一个值，
+        // CLR 在创建委托时判为无效程序（IL001）。这里按解释器/VM 的约定补一个 VoidLangValue，
+        // 与 GetReturnType 声明的 VoidLangValue 保持一致。
+        if (ReturnsVoid)
+        {
+            EmitVoidLangValue(ilGenerator);
+        }
     }
 
     /// <summary>
     /// IL 模式获取返回类型
     /// </summary>
+    /// <remarks>
+    /// 语言层没有返回值时统一按 <see cref="VoidLangValue"/> 承载，避免把 <c>void</c> 当成
+    /// 变量槽位类型（会生成 <c>stloc</c> 到 void 局部变量的无效 IL）。
+    /// </remarks>
     public Type GetReturnType(List<LangExpression> parameters, LocalManager local)
     {
-        return GetReturnTypeInternal(parameters, local);
+        var declared = GetReturnTypeInternal(parameters, local);
+        return declared == typeof(void) ? typeof(VoidLangValue) : declared;
+    }
+
+    /// <summary>
+    /// 在求值栈上压入语言层统一空值（<see cref="VoidLangValue.Instance"/>）。
+    /// </summary>
+    internal static void EmitVoidLangValue(ILGenerator ilGenerator)
+    {
+        ilGenerator.Emit(OpCodes.Ldsfld,
+            typeof(VoidLangValue).GetField(nameof(VoidLangValue.Instance))!);
     }
 
     /// <summary>

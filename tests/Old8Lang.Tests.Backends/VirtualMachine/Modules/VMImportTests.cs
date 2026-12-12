@@ -56,6 +56,69 @@ public class VMImportTests
         }
     }
 
+    [Fact]
+    public void SelectiveImport_OfTopLevelVariable_ReturnsValue()
+    {
+        var directory = Directory.CreateTempSubdirectory();
+        try
+        {
+            File.WriteAllText(Path.Combine(directory.FullName, "var_fixture.old8"), """
+                helpValue <- 21
+                func helpDouble(x:int) -> int {
+                    return x * 2
+                }
+                """);
+
+            var code = """
+                import { helpValue, helpDouble } from "var_fixture"
+                PrintLine("sel=" + helpValue.ToStr() + "," + helpDouble(2).ToStr())
+                """;
+
+            Assert.Equal("sel=21,4", ExecuteVMCode(code, directory.FullName));
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public void RelativeImport_ResolvesAgainstSourceFile_WhenBaseDirectoryDiffers()
+    {
+        var sourceDirectory = Directory.CreateTempSubdirectory();
+        var baseDirectory = Directory.CreateTempSubdirectory();
+        try
+        {
+            File.WriteAllText(Path.Combine(sourceDirectory.FullName, "helper.old8"), "helpValue <- 21");
+            var mainPath = Path.Combine(sourceDirectory.FullName, "main.old8");
+            File.WriteAllText(mainPath, """
+                import { helpValue } from "./helper.old8"
+                PrintLine("sel=" + helpValue.ToStr())
+                """);
+
+            var ast = new LangInterpreter().Build(File.ReadAllText(mainPath));
+            var bytecodeFile = new BytecodeCompiler().Compile(ast, mainPath);
+
+            var originalOut = Console.Out;
+            using var writer = new StringWriter();
+            Console.SetOut(writer);
+            try
+            {
+                new VM(bytecodeFile, baseDirectory.FullName).Execute();
+                Assert.Equal("sel=21", writer.ToString().Trim());
+            }
+            finally
+            {
+                Console.SetOut(originalOut);
+            }
+        }
+        finally
+        {
+            sourceDirectory.Delete(recursive: true);
+            baseDirectory.Delete(recursive: true);
+        }
+    }
+
     [Theory]
     [InlineData("import cast_fixture", "Pair", "")]
     [InlineData("import { Pair as ImportedPair } from \"cast_fixture\"", "ImportedPair", "class Pair {}")]

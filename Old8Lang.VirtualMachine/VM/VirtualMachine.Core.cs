@@ -124,7 +124,7 @@ public partial class VirtualMachine : IVirtualMachine
         _bytecodeFile = bytecodeFile ?? throw new ArgumentNullException(nameof(bytecodeFile));
         _baseDirectory = baseDirectory ?? Directory.GetCurrentDirectory();
         _standardLibraries = standardLibraries;
-        _moduleLoader = new ModuleLoader(_baseDirectory, _standardLibraries);
+        _moduleLoader = new ModuleLoader(_baseDirectory, _standardLibraries, _bytecodeFile.SourceFilePath);
         _globals = sharedGlobals ?? new ConcurrentDictionary<string, GlobalSlot>(StringComparer.Ordinal);
         _globalsState = sharedGlobalsState ?? new GlobalTableState();
         _globalsOwnerId = sharedGlobals != null
@@ -994,8 +994,42 @@ public partial class VirtualMachine : IVirtualMachine
                     }
 
                     case OpCode.Jump:
-                        ip = instruction.IntOperand;
+                    {
+                        int jumpTarget = instruction.IntOperand;
+                        // break/continue 被编译成 Jump：跳出 try/catch 区域前必须派发同级 finally
+                        if (function.ExceptionTable.Count > 0 && (uint)(ip - 1) < (uint)instructionCount)
+                        {
+                            var finallyCache = GetJumpFinallyUnwindCache(function, instruction, ip - 1);
+                            if (finallyCache.Entries.Length > 0 && JumpLeavesFinallyRegion(finallyCache, jumpTarget))
+                            {
+                                frame.IP = ip;
+                                var outcome = ExecuteFinallysForJump(
+                                    frame, function, finallyCache, ref jumpTarget, out var pending);
+                                if (outcome == JumpUnwindOutcome.Return)
+                                {
+                                    if (pending.HasValue)
+                                    {
+                                        stack.Push(pending.Value);
+                                    }
+
+                                    frame.LeftReturnValue = pending.HasValue;
+                                    frame.IP = instructionCount;
+                                    ip = frame.IP;
+                                    continue;
+                                }
+
+                                if (outcome == JumpUnwindOutcome.Transferred)
+                                {
+                                    // finally 内的 throw 已被本帧 catch 捕获，frame.IP 已指向 catch 块
+                                    ip = frame.IP;
+                                    continue;
+                                }
+                            }
+                        }
+
+                        ip = jumpTarget;
                         continue;
+                    }
 
                     case OpCode.JumpIfFalse:
                     {

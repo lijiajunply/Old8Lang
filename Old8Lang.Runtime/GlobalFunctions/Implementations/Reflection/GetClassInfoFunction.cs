@@ -85,8 +85,9 @@ public sealed class GetClassInfoFunction : BaseGlobalFunction
         LocalManager local,
         SourcePosition position)
     {
-        // 加载对象参数
-        parameters[0].Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+        // 加载对象参数（值类型接收者先装箱，交给运行期检查抛语言错误，避免生成无效 IL）
+        ReflectionIlRuntime.EmitObjectArgument(parameters[0], ilGenerator, local);
+        ReflectionIlRuntime.EmitEnsureClassInstanceReceiver(ilGenerator);
 
         // 调用 ReflectionHelper.GetClassInfo(object)
         var method = GlobalMethodInfoCache.GetMethod(typeof(ReflectionHelper), nameof(ReflectionHelper.GetClassInfo));

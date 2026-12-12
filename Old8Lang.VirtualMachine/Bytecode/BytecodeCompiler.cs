@@ -192,6 +192,10 @@ public class BytecodeCompiler : IBytecodeCompiler
             SourceFilePath = sourceFilePath;
         }
 
+        // 源文件路径顺带记到字节码上（不序列化）：虚拟机执行时据此把
+        // `import "./x.old8"` 解析到源文件所在目录，与解释器/IL 保持一致。
+        _bytecodeFile.SourceFilePath = SourceFilePath;
+
         _bytecodeFile.ConstantPool = ConstantPool;
 
         // `del` 的保守分析：收集删除目标名与 const 声明名，供读写点决定是否附加删除检查。

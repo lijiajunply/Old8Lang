@@ -76,44 +76,8 @@
       "state": "Active",
       "reviewedAt": "2026-12-12"
     },
-    {
-      "defectId": "DEF-CONF-API-INS-A001B-N1-VM",
-      "todoLink": "changes/2026-12-08-测试体系重构方案/test.md",
-      "caseId": "API-INS-A001B-N1",
-      "mode": "Vm",
-      "platforms": [],
-      "stage": "Observe",
-      "failureContains": ["reduce2=16", "reduce2=6"],
-      "expectedRef": "catalog:API-INS-A001B",
-      "state": "Active",
-      "reviewedAt": "2026-12-12"
-    },
-    {
-      "defectId": "DEF-CONF-API-INS-L005B-N1-VM",
-      "todoLink": "changes/2026-12-08-测试体系重构方案/test.md",
-      "caseId": "API-INS-L005B-N1",
-      "mode": "Vm",
-      "platforms": [],
-      "stage": "Observe",
-      "failureContains": ["reduce2=16", "reduce2=6"],
-      "expectedRef": "catalog:API-INS-L005B",
-      "state": "Active",
-      "reviewedAt": "2026-12-12"
-    },
-    
-    {
-      "defectId": "DEF-CONF-API-INS-T002-N1-VM",
-      "todoLink": "changes/2026-12-08-测试体系重构方案/test.md",
-      "caseId": "API-INS-T002-N1",
-      "mode": "Vm",
-      "platforms": [],
-      "stage": "Observe",
-      "failureContains": ["reduce2=16", "reduce2=6"],
-      "expectedRef": "catalog:API-INS-T002",
-      "state": "Active",
-      "reviewedAt": "2026-12-12"
-    },
-    {
+            
+        {
       "defectId": "DEF-CONF-API-INS-TV004-N1-IL",
       "todoLink": "changes/Todo.md",
       "caseId": "API-INS-TV004-N1",
@@ -233,19 +197,7 @@
       "state": "Active",
       "reviewedAt": "2026-12-12"
     },
-    {
-      "defectId": "DEF-CONF-P4-HRI-002-VM",
-      "todoLink": "changes/Todo.md",
-      "caseId": "P4-HRI-002",
-      "mode": "Vm",
-      "platforms": [],
-      "stage": "Observe",
-      "failureContains": ["break=23", "break=22"],
-      "expectedRef": "catalog:P4-HRI-002",
-      "state": "Active",
-      "reviewedAt": "2026-12-12"
-    },
-    {
+        {
       "defectId": "DEF-CONF-SYN-FN-003-N9-INTERPRETER",
       "todoLink": "changes/Todo.md",
       "caseId": "SYN-FN-003-N9",

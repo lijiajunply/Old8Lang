@@ -145,6 +145,22 @@ public class CrossModeValueSemanticsTests
     }
 
     [Fact]
+    public void DictionaryClassCast_DoesNotOverwriteSameNamedOuterBinding()
+    {
+        RunAllThreeModes("""
+            class Pair {
+                public a:int <- 0
+                public b:int <- 0
+            }
+            b <- 123
+            p <- {"a": 7, "b": 8} as Pair
+            Assert.Equal(7, p.a)
+            Assert.Equal(8, p.b)
+            Assert.Equal(123, b)
+            """);
+    }
+
+    [Fact]
     public void TopLevelTupleDestructuring_DeclaresGlobalSlotsInVm()
     {
         const string code = """

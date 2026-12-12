@@ -40,6 +40,13 @@
 - `Substring` 的起始索引/长度越界三模式统一报 `ARGUMENT_ERROR`（IL 此前为 `RUNTIME_ERROR`，消息也不再是 .NET 原文）。
 - `List`/`Array` 的 `ToTuple()` 三模式返回完整元素（解释器/IL 此前返回空元组）；`Tuple()`/`tuple()` 在 IL 也构造出真正的空元组。
 - 字典的 `ToArray()`/`ToTuple()` 三模式统一返回键值对集合，`Keys()`/`Values()` 在虚拟机模式返回语言列表而不是宿主集合视图。
+- `Reduce(fn, initial)` 在虚拟机模式以初值起算（空集合返回初值）；无初值重载不变。
+- `break`/`continue` 离开 `try` 时虚拟机模式也执行同级 `finally`，与解释器/IL 一致。
+- 文件模块的选择性导入支持顶层变量，进程内虚拟机的 `./` 相对导入按入口源文件目录解析。
+- 捕获 void 实例方法/全局函数的结果不再让 IL 生成无效程序；多参 `Error(...)` 在 IL 输出全部实参（`ab3`）。
+- 字典 `as` 类转换只写实例字段，不再覆盖同名的全局/外层变量。
+- 反射函数（`GetField`/`SetField`/`GetClassInfo`/`GetTypeInfo`/`GetMemberInfo`）以基元接收者或非字符串类型名调用时，IL 不再生成无效程序，三模式统一报 `INVALID_OPERATION_ERROR`。
+- IL 的 `select` 接收分支写回既有变量（含被闭包捕获或提升为全局的变量），与解释器/VM 一致。
 
 ---
 

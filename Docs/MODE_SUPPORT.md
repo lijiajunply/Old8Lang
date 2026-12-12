@@ -46,6 +46,18 @@
 
 ## 本次复核修正的条目
 
+### 2026-12-12（Todo 分阶段治理第九批：IL/VM 遗留缺陷）
+
+- **IL 无返回值调用的结果（2026-12-12）**：`r <- a.Insert(0, 9)`、`r <- MutexLock(m)` 等把 void 实例方法/全局函数的结果赋给变量不再生成无效 IL；结果按语言层「统一空值」（`VoidLangValue`）参与后续表达式。实例方法结果解释器/IL 显示为空值、VM 显示 `null`，全局函数结果三模式均为空值（既有显示差异，不影响可执行性）。
+- **IL 字符串断言与多参 `Error(...)`（2026-12-12）**：`Assert.Equal("a", "a")` 不再因解包「原地返回」的语言值而栈溢出；`Error("a","b",3)` 三模式 stderr 均为 `ab3`。
+- **VM `Reduce(fn, initial)`（2026-12-12）**：带初值重载真正以初值起算（`{1,2,3}` → 16），空集合直接返回初值，`Reduce(fn)` 仍为 6；List/Array/Tuple 共用该实现。
+- **VM `break` 退出 `try` 执行同级 `finally`（2026-12-12）**：循环跳转（break/continue）在离开 `try` 区域前派发未完成的 finally，`P4-HRI-002` 三模式均输出 `break=23`，VM 覆写与 known-defect 基线已删除。
+- **VM 模块导入（2026-12-12）**：选择性导入顶层变量（`import { helpValue } from "./mod.old8"`）可用；进程内 VM 的 `./` 相对导入优先按入口源文件所在目录解析，与解释器/IL/CLI 一致。
+- **VM 异步回调闭包捕获（2026-12-12）**：`ForEachAsync` 的 async lambda 内可读写外层集合等局部变量（`res.Add(x)` 不再 `NAME_ERROR`）。
+- **字典 `as` 类转换不写穿外层（2026-12-12）**：字段名与同名全局/外层变量重合时只更新实例字段，全局绑定保持不变。
+- **IL `select` 接收分支写回既有变量（2026-12-12）**：`v <- 0` 后 `case v from ch` 接收值与普通赋值共用存储路径，按目标槽类型收敛；目标被闭包捕获或提升为全局槽时接收端可见。
+- **IL 反射函数基元接收者（2026-12-12）**：`GetField`/`SetField`/`GetClassInfo`/`GetTypeInfo`/`GetMemberInfo` 以基元值或非字符串类型名调用不再生成无效 IL（IL001），三模式统一报 `INVALID_OPERATION_ERROR`（「对象不是类实例」/「类型名必须是字符串」）。
+
 ### 2026-12-08（Todo 确定性缺口修复：G1–G8）
 
 - **可空物理表示与全局作用域（G1/T01/T02/T05）**：IL 的 `int?`/`double?`/`bool?` 形参、返回值、局部与全局统一用 `object` 槽承载 null 与装箱值；null 起步的全局在赋值前后读取一致；同名的函数局部/形参不再污染顶层全局槽与字段类型。三模式结果一致，证据见 `changes/2026-12-07-Todo确定性缺口修复方案/test.md` §8。
@@ -543,11 +555,9 @@
 13. **Task 实例方法自 2026-10-10 起可用**：`Then` / `Catch` / `Finally` / `ContinueWith` 在
     `TaskLangValue` 上已实现；continuation 会切到 worker 虚拟机执行（`VMContext.CurrentVM` 是
     `[ThreadStatic]`，不能在线程池线程上复用当前 VM 的求值栈）。
-14. **`break` 退出 `try` 时不执行同级 `finally`（2026-12-08 实测）**：解释器与 IL 在 `break`
-    跳出循环时先执行 `try` 的 `finally`；VM 直接跳到循环外，`finally` 被跳过。P4 高风险交互
-    用例 `P4-HRI-002` 固定该差异：解释器/IL 输出 `break=23`，VM 输出 `break=22`。
-    `return`/`throw` 展开路径三模式一致；`continue` 路径未单独探测。已记入 `changes/Todo.md`，
-    Conformance 用例以 VM 模式覆写锁定现状。
+14. **`break` 退出 `try` 时执行同级 `finally`（2026-12-12 已对齐）**：VM 的循环跳转指令在离开
+    `try` 区域前派发未完成的 finally 区域，`P4-HRI-002` 三模式均输出 `break=23`，Conformance
+    已移除 VM 覆写与 known-defect 基线。
 15. **实例方法越界参数的结构化包装（2026-12-12 更新）**：`"abc".Substring(5)` 三模式均报
     `ARGUMENT_ERROR`（`ArgumentError`，消息「起始索引 5 超出范围」）。IL 此前按原生
     `string.Substring` 的越界包装为 `RUNTIME_ERROR`，根因是 `StringSubstringMethod` 的
@@ -579,9 +589,9 @@
     VM 的 `d.Keys()` / `d.Values()` 返回语言列表，不再泄漏宿主 `KeyCollection`/`ValueCollection`。
     覆盖用例为 `API-INS-L009/L012/L013-N1`、`A003/A005/A006-N1`、`D002/D005-N1`，原先单列的声明
     Fact 已移除。
-21. **IL：捕获 void 返回的实例方法结果生成无效 IL（2026-12-08 实测）**：`r <- a.Insert(0, 9)` 后使用 `r`
-    （如 `r.ToStr()`）在 IL 编译期报 `[IL001] invalid program`（委托创建期），解释器得到空值、VM 得到 `null`。
-    Conformance 用例只断言 `Insert` 的列表状态，不断言返回值；该编译缺陷已记入 `changes/Todo.md`。
+21. **IL：捕获 void 返回的实例方法结果（2026-12-12 已对齐）**：`r <- a.Insert(0, 9)` 后使用 `r`
+    （如 `r.ToStr()`）不再于 IL 编译期报 `[IL001] invalid program`；void 实例方法/全局函数的结果
+    按语言层统一空值参与后续表达式。回归用例见 `tests/Old8Lang.Tests.Backends/Compiler/IlVoidReturnRegressionTests.cs`。
 
 ---
 

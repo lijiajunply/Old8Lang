@@ -58,6 +58,13 @@ public class BytecodeFile
     public Dictionary<string, ExportedSymbol>? Exports { get; set; }
 
     /// <summary>
+    /// 编译该字节码的源文件路径（不入字节码文件，不参与序列化）。
+    /// 虚拟机用它把 `import "./x.old8"` 解析到源文件所在目录，与解释器/IL 一致；
+    /// 从 .o8c 读回的字节码没有此信息，此时按虚拟机的基础目录解析。
+    /// </summary>
+    public string? SourceFilePath { get; set; }
+
+    /// <summary>
     /// 保存到文件
     /// </summary>
     public void SaveToFile(string filePath)

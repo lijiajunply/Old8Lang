@@ -2728,23 +2728,20 @@ public partial class CompilerVisitor
                     // Success == true: 设置变量（如果有）并执行块；`_` 是弃元，不建立绑定
                     if (selectCase.VariableName is not null && selectCase.VariableName != "_")
                     {
-                        // 获取 receiveResult.Value
+                        // 获取 receiveResult.Value（通道里承载的原始运行期值，静态类型为 object）
                         ilGenerator.Emit(OpCodes.Ldloca, receiveResultLocal);
                         var valueProperty =
                             typeof(ChannelReceiveResult).GetProperty(nameof(ChannelReceiveResult.Value));
                         if (valueProperty?.GetMethod != null)
+                        {
                             ilGenerator.Emit(OpCodes.Call, valueProperty.GetMethod);
 
-                        // 将值转换为 LangValueType
-                        var objToValueMethod = typeof(LangValueType).GetMethod(
-                            nameof(LangValueType.ObjToValue),
-                            [typeof(object)]);
-                        if (objToValueMethod != null) ilGenerator.Emit(OpCodes.Call, objToValueMethod);
-
-                        // 存储到变量（获取或创建局部变量）
-                        var varLocal = local.GetOrCreateLocalVar(ilGenerator, selectCase.VariableName,
-                            typeof(LangValueType));
-                        ilGenerator.Emit(OpCodes.Stloc, varLocal);
+                            // 与普通赋值共用存储路径：按目标变量槽的实际 CLR 类型收敛后写回。
+                            // 不能沿用「新建 LangValueType 槽再 stloc」的写法：目标变量已存在时槽位类型
+                            // 由已有绑定决定（如 int），把对象引用直接写进值类型槽会读到垃圾值/0；
+                            // 目标变量被闭包捕获或提升为状态机字段时新建局部槽也不会被读取端看到。
+                            EmitDestructuredStore(selectCase.VariableName, typeof(object));
+                        }
                     }
                 }
 

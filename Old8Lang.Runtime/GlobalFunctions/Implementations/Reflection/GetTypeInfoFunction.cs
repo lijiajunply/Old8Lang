@@ -107,12 +107,11 @@ public sealed class GetTypeInfoFunction : BaseGlobalFunction
         LocalManager local,
         SourcePosition position)
     {
-        // 加载类型名参数
-        parameters[0].Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+        // 加载类型名参数（值类型实参先装箱，交给运行期检查抛语言错误，避免生成无效 IL）
+        ReflectionIlRuntime.EmitObjectArgument(parameters[0], ilGenerator, local);
 
-        // 调用 ReflectionHelper.GetTypeInfo(string)
-        var method = GlobalMethodInfoCache.GetMethod(typeof(ReflectionHelper), nameof(ReflectionHelper.GetTypeInfo));
-        ilGenerator.Emit(OpCodes.Call, method!);
+        // 调用 ReflectionIlRuntime.GetTypeInfoChecked(object)，非字符串实参与解释器同口径报错
+        ReflectionIlRuntime.EmitGetTypeInfoChecked(ilGenerator);
     }
 
     protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
