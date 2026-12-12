@@ -27,6 +27,7 @@
 - `Csv.WriteCsv`/`WriteCsvFromDictionary` 与 `TemplateEngine.RenderHtml`/`RenderConfig` 直接接受语言列表与字典实参，三种模式都能写入与渲染，不再因宿主类型不匹配失败。
 - `Vector` 模块的静态成员（`Vector2/3/4.Zero`、`VectorN.Zero/Unit`）在三种模式下都可用，覆盖模块别名与选择性导入；`VectorN(...)` 支持任意维度实参构造，零向量 `Normalize()` 抛出的错误可在语言层捕获。
 - 无类型标注的 `int` 乘法溢出时，IL 模式不再按 32 位回绕，与解释器/VM 一致地提升为更宽数值；整数的减法溢出在 IL 仍按 32 位回绕。
+- 虚拟机模式下省略类型参数的泛型函数调用支持变量实参：`identity(intVal)` 与 `identity(5)` 一样可直接调用；同一函数用不同类型实参连续调用互不影响。
 
 ---
 

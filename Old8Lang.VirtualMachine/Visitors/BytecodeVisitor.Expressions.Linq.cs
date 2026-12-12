@@ -461,9 +461,14 @@ public partial class BytecodeVisitor
                 constructor = funcValue;
         }
 
-        var typeArgNames = constructor?.Ids is { } constructorParameters
-            ? TryInferTypeArgumentNames(typeTemplate.GenericParameters, constructorParameters, node.Ids)
-            : null;
+        List<string>? typeArgNames = null;
+        if (constructor?.Ids is { } constructorParameters &&
+            TryInferTypeArgumentNames(typeTemplate.GenericParameters, constructorParameters, node.Ids,
+                out var usesDynamicPlaceholder) is { } inferredTypeArgs)
+        {
+            // 类特化只接受确定的类型实参；动态占位暂只用于泛型函数调用
+            typeArgNames = usesDynamicPlaceholder ? null : inferredTypeArgs;
+        }
 
         if (typeArgNames is null)
         {

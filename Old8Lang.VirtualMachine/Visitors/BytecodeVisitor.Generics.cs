@@ -150,7 +150,8 @@ public partial class BytecodeVisitor
     /// <summary>
     /// 生成泛型函数的特化版本
     /// </summary>
-    private void GenerateSpecializedFunction(FuncLangValue genericFunc, List<string> typeArguments, string specializedFuncName)
+    private void GenerateSpecializedFunction(FuncLangValue genericFunc, List<string> typeArguments,
+        string specializedFuncName, bool skipConstraintValidation = false)
     {
         // 创建类型参数映射
         var typeMapping = new Dictionary<string, string>();
@@ -163,8 +164,9 @@ public partial class BytecodeVisitor
                 typeMapping[genericParamName] = typeArgName;
             }
 
-            // 验证泛型约束
-            ValidateGenericConstraints(genericFunc.GenericParameters, typeMapping, genericFunc);
+            // 验证泛型约束（动态占位特化跳过：占位名 any 不是真实类型，约束只能在运行期按实际值判断）
+            if (!skipConstraintValidation)
+                ValidateGenericConstraints(genericFunc.GenericParameters, typeMapping, genericFunc);
         }
 
         // 保存当前的类型参数映射
@@ -777,6 +779,16 @@ public partial class BytecodeVisitor
     // ===== 普通调用点的泛型类型实参推断 =====
 
     /// <summary>
+    /// 省略类型参数的调用点在编译期无法确定类型实参时，写进特化名的动态占位类型名。
+    /// </summary>
+    /// <remarks>
+    /// 虚拟机按动态类型执行，特化体里的 T 只用于形参/返回注解和运行期 <c>IsType</c> 校验；
+    /// 映射成 <c>any</c> 后这些校验恒真，等价于解释器按实参实际值实例化泛型函数的效果，
+    /// 因此同一份 <c>f$any</c> 特化可以服务任意运行期类型，不必在运行期再生成特化。
+    /// </remarks>
+    private const string DynamicTypeArgumentPlaceholder = "any";
+
+    /// <summary>
     /// 确保泛型函数的特化版本已生成（同一次编译内每个特化只生成一次）。
     /// </summary>
     /// <remarks>
@@ -786,7 +798,7 @@ public partial class BytecodeVisitor
     /// 函数元数据会在外层特化编译完成后入表，运行期按名字即可解析到。
     /// </remarks>
     private void EnsureSpecializedFunction(FuncLangValue genericFunc, IReadOnlyList<string> typeArguments,
-        string specializedFuncName)
+        string specializedFuncName, bool skipConstraintValidation = false)
     {
         if (_compiler.GetFunctionIndex(specializedFuncName) != -1)
             return;
@@ -796,7 +808,8 @@ public partial class BytecodeVisitor
 
         try
         {
-            GenerateSpecializedFunction(genericFunc, typeArguments.ToList(), specializedFuncName);
+            GenerateSpecializedFunction(genericFunc, typeArguments.ToList(), specializedFuncName,
+                skipConstraintValidation);
         }
         finally
         {
@@ -915,8 +928,10 @@ public partial class BytecodeVisitor
         if (string.IsNullOrEmpty(annotation))
             return null;
 
-        var typeArguments = TryInferTypeArgumentNames(genericFunc.GenericParameters, genericFunc.Ids, arguments);
-        if (typeArguments is null)
+        var typeArguments = TryInferTypeArgumentNames(genericFunc.GenericParameters, genericFunc.Ids, arguments,
+            out var usesDynamicPlaceholder);
+        // 动态占位不是可用的静态返回类型：让上层调用点自己退回动态占位或报错
+        if (typeArguments is null || usesDynamicPlaceholder)
             return null;
 
         var mapping = new Dictionary<string, string>();
@@ -1014,14 +1029,24 @@ public partial class BytecodeVisitor
     /// <summary>
     /// 按形参注解与实参静态类型推断一套类型实参名；推断不完整时返回 <c>null</c>。
     /// </summary>
+    /// <param name="usesDynamicPlaceholder">
+    /// 是否用 <see cref="DynamicTypeArgumentPlaceholder"/> 补了编译期无法确定的类型实参
+    /// （变量实参等）。为 true 时调用方应生成动态占位特化并跳过约束校验。
+    /// </param>
     private List<string>? TryInferTypeArgumentNames(IReadOnlyList<GenericParameter>? genericParameters,
-        IReadOnlyList<LangId>? parameterIds, IReadOnlyList<LangExpression> arguments)
+        IReadOnlyList<LangId>? parameterIds, IReadOnlyList<LangExpression> arguments,
+        out bool usesDynamicPlaceholder)
     {
+        usesDynamicPlaceholder = false;
         if (genericParameters is not { Count: > 0 } || parameterIds is null)
             return null;
 
         var genericParameterNames = genericParameters.Select(parameter => parameter.Name).ToHashSet();
         var mapping = new Dictionary<string, string>();
+
+        // 形参注解就是类型参数本身（`x:T`）、但实参的静态类型编译期未知（变量实参等）：
+        // 记下来，稍后用动态占位补，交给运行期的 IsType 按实际值校验。
+        var runtimeOnlyParameters = new HashSet<string>();
 
         var argumentCount = Math.Min(arguments.Count, parameterIds.Count);
         for (var i = 0; i < argumentCount; i++)
@@ -1032,7 +1057,12 @@ public partial class BytecodeVisitor
 
             var actualTypeName = TryGetStaticTypeName(arguments[i]);
             if (actualTypeName is null)
+            {
+                var trimmedAnnotation = annotation.Trim();
+                if (genericParameterNames.Contains(trimmedAnnotation))
+                    runtimeOnlyParameters.Add(trimmedAnnotation);
                 continue;
+            }
 
             // 实参静态类型仍是未映射的泛型参数名时不参与推断
             if (genericParameterNames.Contains(actualTypeName))
@@ -1045,10 +1075,22 @@ public partial class BytecodeVisitor
         var typeArguments = new List<string>(genericParameters.Count);
         foreach (var parameter in genericParameters)
         {
-            if (!mapping.TryGetValue(parameter.Name, out var typeName) || string.IsNullOrEmpty(typeName))
-                return null;
+            if (mapping.TryGetValue(parameter.Name, out var typeName) && !string.IsNullOrEmpty(typeName))
+            {
+                typeArguments.Add(typeName);
+                continue;
+            }
 
-            typeArguments.Add(typeName);
+            // 注解牵涉到该类型参数、只是实参静态类型未知：退回动态占位特化，
+            // 与解释器按运行期实参类型实例化泛型函数的行为一致。
+            if (runtimeOnlyParameters.Contains(parameter.Name))
+            {
+                typeArguments.Add(DynamicTypeArgumentPlaceholder);
+                usesDynamicPlaceholder = true;
+                continue;
+            }
+
+            return null;
         }
 
         return typeArguments;
@@ -1067,7 +1109,8 @@ public partial class BytecodeVisitor
         }
 
         var genericFunc = _compiler.GenericFunctions[funcName];
-        var typeArguments = TryInferTypeArgumentNames(genericFunc.GenericParameters, genericFunc.Ids, node.Ids);
+        var typeArguments = TryInferTypeArgumentNames(genericFunc.GenericParameters, genericFunc.Ids, node.Ids,
+            out var usesDynamicPlaceholder);
         if (typeArguments is null)
         {
             throw new InvalidOperationError(node,
@@ -1076,7 +1119,8 @@ public partial class BytecodeVisitor
         }
 
         var specializedFuncName = $"{funcName}${string.Join("_", typeArguments)}";
-        EnsureSpecializedFunction(genericFunc, typeArguments, specializedFuncName);
+        EnsureSpecializedFunction(genericFunc, typeArguments, specializedFuncName,
+            skipConstraintValidation: usesDynamicPlaceholder);
 
         // 生成调用参数的字节码
         foreach (var argument in node.Ids)

@@ -1592,10 +1592,21 @@ EOF
   - **现象**：非函数装饰器结果在 `-f`/`-il` 报 `INVALID_OPERATION_ERROR`、VM 报 `TYPE_ERROR`；包装函数签名不匹配时 `-f`/`-il` 报 `ARGUMENT_ERROR`、VM 打印 42；未定义装饰器为解释期 `NAME_ERROR`、IL 编译期报错；装饰 void 函数在 VM 报 `METHOD_NOT_FOUND_ERROR`、`-f`/`-il` 返回 6。
   - **待办**：统一装饰器的结果校验与错误码/错误阶段。
 
-- [ ] **VM 无法从变量实参推断泛型类型参数**
+- [x] **VM 无法从变量实参推断泛型类型参数**
   - **来源**：批次 13 函数域去重（泛型推断保留片段）。
   - **现象**：`identity(intVal)` 在 `-f`/`-il` 返回 5，VM 报 `INVALID_OPERATION_ERROR`；字面量实参推断三模式一致。
   - **待办**：补齐 VM 的变量实参泛型推断。
+  - **处置（2026-12-13 批次 26）**：`TryInferTypeArgumentNames` 对「注解是类型参数本身、实参静态类型编译期未知」的类型参数改用动态占位 `any`（`f$any` 特化，跳过约束校验），VM 动态执行下与解释器按实际值实例化的语义一致；探针三模式逐行一致，回归测试见 `tests/Old8Lang.Tests.Backends/VirtualMachine/Generics/VMGenericImplicitVariableArgumentTests.cs`。
+
+- [ ] **解释器泛型推断不覆盖列表与表达式实参**
+  - **来源**：批次 26 修 Todo 1595 时实测（VM 已支持，非本次范围）。
+  - **现象**：`listVal <- [1, 2, 3]; identity(listVal)`、`identity(intVal + 2)` 在 `-il`/`-vm` 正常，`-f` 报「无法推断泛型函数」，原因是 `GenericTypeInference.GetTypeInfoFromValue` 只认基础值与类实例，复杂表达式按 `InferArgumentType` 的 default 分支返回 null。
+  - **待办**：补齐解释器的容器/表达式实参推断，三模式对齐。
+
+- [ ] **泛型函数体内的类型参数局部变量三模式不一致**
+  - **来源**：批次 26 修 Todo 1595 时实测（显式与省略类型参数都复现，与本次改动无关）。
+  - **现象**：`func relay<T>(x:T) -> T { y:T <- x; return y }` 中 `relay<int>(v)` 在 `-il` 返回 9，`-f`/`-vm` 报「期望 T，但得到 int」——函数体内的 `T` 未按特化映射替换。
+  - **待办**：特化时替换函数体内局部变量/参数的 `T` 注解（解释器与 VM）。
 
 - [ ] **函数调用/返回边界三模式差异**
   - **来源**：批次 13 函数域去重（调用边界保留片段）。
