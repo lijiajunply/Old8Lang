@@ -1580,3 +1580,77 @@ python3 tests/Tools/run_tests.py --profile default --configuration Release --gat
 - 代理 A 的 `TypeInferenceVisitor` / `GenericMethodSpecializer` 与 `GenericVoidFunctionIlTests` 属于 §1.5 同一修复，主分支仅保留一份。
 
 遗留观察（未改）：IL 对普通缺失属性返回 `INVALID_OPERATION_ERROR` 而非 `ATTRIBUTE_ERROR`，属错误码口径差异，单独追踪。
+
+### 8.46 第二十二批主分支先合入项：集合 Length() 与缺失属性错误表面（2026-12-13）
+
+探针（`apps/Old8Lang.App/bin/Release/net10.0/Old8Lang.App -f | -il | -vm`）：
+
+| 探针 | 场景 | `-f` | `-il` | `-vm` |
+|---|---|---|---|---|
+| `/tmp/b22len.old8` | `values.Length()` / `arr.Length()` / `values.Count()` | `3,4,3` | `3,4,3` | `3,4,3` |
+| `/tmp/b22attr2.old8` | `x <- "boom"; x.Message` | `ATTRIBUTE_ERROR` 类型 `'String'`，2:13 | 同码同消息，编译期 2:13 | 同码同消息，2:11 |
+| `/tmp/b22attr3.old8` | 用户类 `u.nope` | `ATTRIBUTE_ERROR` 类型 `'User'` | 同码同消息，编译期 10:8 | 同码同消息（类型名由 `BytecodeObject` 改为 `User`），10:6 |
+| `/tmp/b22dictattr.old8` | 字典 `d.nope` | `KEY_ERROR 键 'nope' 不存在` | `ATTRIBUTE_ERROR 类型 'Dictionary'` | 同 IL |
+
+测试：
+
+```text
+dotnet build Old8Lang.sln -c Release                      -> 0 错误
+dotnet test tests/Old8Lang.Tests.Backends -c Release      -> 2007 passed / 2 skipped / 0 failed
+dotnet test tests/Old8Lang.Tests.Conformance -c Release   -> 996 passed / 0 failed
+```
+
+改动与回归：
+
+- `LangListCountMethod.Names` 补齐 `Length`/`length`，解释器列表/数组的 `Length()` 与 IL/VM 同值；`ErrorSurfaceCrossModeBatchTests.CollectionLengthAlias_CallableAcrossModes` 覆盖三模式。
+- `DotOperatorILHelper` 缺失成员改抛 `AttributeError`（成员访问位置 + `DescribeTypeName`）；`SYN-OP-007-E1/E2`、`SYN-OOP-001-E2` 的 IL 覆写错误码同步为 `ATTRIBUTE_ERROR`。
+- VM `BytecodeObjectInstance` 缺失成员改用 `bytecodeObj.ClassName`；`ErrorSurfaceCrossModeBatchTests.PlainClassMissingProperty_ReportsAttributeErrorAcrossModes` 扩为三模式。
+
+遗留观察（未改，已记 Todo）：字典点访问缺失键解释器 `KEY_ERROR` vs IL/VM `ATTRIBUTE_ERROR`；私有成员访问解释器/IL `ATTRIBUTE_ERROR` vs VM `ACCESS_VIOLATION_ERROR`。
+
+### 8.47 第二十二批反射元数据（代理 reflection，2026-12-13）
+
+探针（三模式）：
+
+| 探针 | 场景 | `-f` | `-il` | `-vm` |
+|---|---|---|---|---|
+| `/tmp/b22refl_type.old8` | `GetType("NoSuchType")` | `INVALID_OPERATION_ERROR 找不到类型` | 同码（运行期） | 同码 |
+| `/tmp/b22refl_iface.old8` | 接口 `IsInterface()` / `IsClass()` / `GetAllTypes()` 含接口 | `true/false/true` | `true/false/true` | `true/false/true` |
+| `/tmp/b22refl_base.old8` | 独立类 / `Dog extends Animal` / `extends LangObject` 的 `baseClass` | `true/Animal/LangObject` | `true/Animal/LangObject` | `true/Animal/LangObject` |
+
+测试：
+
+```text
+dotnet build Old8Lang.sln -c Release  -> 0 错误
+ReflectionMetadataCrossModeTests（5 例） + 反射/跨模式定向（63 例） -> 0 failed
+```
+
+改动文件：`IVirtualMachine`（新增 `GetInterfaces`/`GetMixins` 默认实现）、`VirtualMachine.Core`、`VMReflectionHelper`（`GetAllTypeNames`/`HasType`/`IsInterfaceType`）、`GetTypeFunction`、`GetAllTypesFunction`、`TypeJudgmentMethods`、`ReflectionHelper`（声明的父类登记与缺失类型错误码）、`CompilerVisitor.Statements2`（登记 `ParentClassName`）。
+
+残余风险：IL 持久化重载不经过父类登记表，显式 `extends LangObject` 的 `baseClass` 可能回落为 null；VM `GetAllTypes` 顺序与解释器注册序不同，只保证集合内容一致；模块导入接口未单独实测。
+
+### 8.48 第二十二批集合语义（代理 collections，2026-12-13）
+
+探针（三模式输出一致）：
+
+| 探针 | 场景 | `-f` | `-il` | `-vm` |
+|---|---|---|---|---|
+| `/tmp/b22c_eq.old8` | 列表/数组/字典（键序不同）/数组与列表的 `==` | `true/false/true/true/false` | 同左 | 同左 |
+| `/tmp/b22c_concat.old8` | `[1,2,3] + {4,5}` | `INVALID_OPERATION_ERROR 无法对类型 Array 和 List 执行加法` | 同左 | 同左 |
+| `/tmp/b22c_sort.old8` | `SortBy((a,b)->b-a)` 与 `SortBy((x)->x)` | `3,2,1` / `1,2,3` | 同左 | 同左 |
+| `/tmp/t194.old8` | `void` 返回值 `!= null`（合并回归） | `true` | `true` | `true` |
+
+测试：
+
+```text
+dotnet build Old8Lang.sln -c Release  -> 0 错误
+CollectionSemanticsCrossModeTests（5 例）+ ReflectionMetadataCrossModeTests（5 例）+ ErrorSurfaceCrossModeBatchTests -> 15 passed
+Backends 全量 -> 2017 passed / 2 skipped / 0 failed
+Conformance 全量 -> 996 passed
+```
+
+改动文件：`LangCollectionOperations`（`DeepEquals` 与非集合值退回 `EqualsForDynamic`）、`ArrayLangValue`/`ListLangValue`（混合拼接抛错）、`LangListSortByMethod`（VM 双参数比较器按元数据形参个数识别）、`VirtualMachine.Helpers.Comparison`（原生集合走 `DeepEquals`）、`ComparisonOpHelper`（集合静态类型与 object 动态分支）、`NumericBinaryOpHelper`（保留语言层加法回退）。
+
+合并注意：代理补丁把 `GenerateNotEquals` 的 `else if` 链拆成独立的 `if`，`VoidLangValue != null` 会同时执行 `Equal` 与对象比较两条路径，生成无效 IL（`T194_VoidComparedWithNull_AllModes` 抓获）；已改回 `else if` 并复验。
+
+残余风险：字典点访问缺失键的解释器 `KEY_ERROR` 与 IL/VM `ATTRIBUTE_ERROR` 仍未统一（已记 Todo）；集合相等对同一对象内的自引用结构未专门覆盖。

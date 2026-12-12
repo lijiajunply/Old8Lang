@@ -129,9 +129,10 @@ public class ErrorSurfaceCrossModeBatchTests
     }
 
     [Fact]
-    public void PlainClassMissingProperty_StillReportsAttributeErrorInInterpreter()
+    public void PlainClassMissingProperty_ReportsAttributeErrorAcrossModes()
     {
-        // 非调用形态的属性访问保持既有契约：解释器报 ATTRIBUTE_ERROR（IL 的编译期差异是已知限制）。
+        // 非调用形态的属性访问三模式统一 ATTRIBUTE_ERROR，类型名取声明的类名；
+        // IL 在编译期完成检查，但错误码与消息已与运行期对齐。
         const string code = """
             class C {
                 x:int <- 1
@@ -140,9 +141,45 @@ public class ErrorSurfaceCrossModeBatchTests
             z <- c.missing
             """;
 
-        var error = CaptureError(code, ModeInterpreter);
-        Assert.NotNull(error);
-        Assert.Equal("ATTRIBUTE_ERROR", error.ErrorCode);
-        Assert.Equal("类型 'C' 没有属性 'missing'", error.OriginalMessage);
+        foreach (var mode in Modes)
+        {
+            var error = CaptureError(code, mode);
+            Assert.NotNull(error);
+            Assert.Equal("ATTRIBUTE_ERROR", error.ErrorCode);
+            Assert.Equal("类型 'C' 没有属性 'missing'", error.OriginalMessage);
+        }
+    }
+
+    [Fact]
+    public void CollectionLengthAlias_CallableAcrossModes()
+    {
+        // 解释器的 ListLangValue 缺少 Length() 实例方法（IL/VM 原生支持 Length），
+        // 补上后三模式与 Count() 同口径。
+        const string code = """
+            values <- {1, 2, 3}
+            arr <- [4, 5, 6, 7]
+            PrintLine(values.Length().ToStr())
+            PrintLine(arr.Length().ToStr())
+            PrintLine(values.Count().ToStr())
+            """;
+
+        foreach (var mode in Modes)
+        {
+            var writer = new StringWriter();
+            var original = Console.Out;
+            Console.SetOut(writer);
+            try
+            {
+                Execute(code, mode);
+            }
+            finally
+            {
+                Console.SetOut(original);
+            }
+
+            // IL 编译会向标准输出写编译提示，只校验程序自身的输出段。
+            Assert.EndsWith($"3{Environment.NewLine}4{Environment.NewLine}3{Environment.NewLine}",
+                writer.ToString());
+        }
     }
 }

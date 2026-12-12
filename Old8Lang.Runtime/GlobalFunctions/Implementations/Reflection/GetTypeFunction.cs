@@ -88,6 +88,20 @@ public sealed class GetTypeFunction : BaseGlobalFunction
         if (TypeLangValue.TryResolveBuiltinTypeName(typeName, out var builtinName))
         {
             typeName = builtinName;
+            return new TypeLangValue(typeName);
+        }
+
+        // 解释器/IL 对未注册的类型名都报 INVALID_OPERATION_ERROR；虚拟机原先直接
+        // 返回一个 IsClass=false 的类型值，等于把拼写错误静默吞掉，这里补上同一契约。
+        var vm = Bytecode.Core.VMContext.CurrentVM;
+        if (vm == null)
+        {
+            throw new InvalidOperationException("无法获取当前虚拟机实例");
+        }
+
+        if (!VMReflectionHelper.HasType(vm, typeName))
+        {
+            throw new InvalidOperationError(new SourcePosition(), $"找不到类型: {typeName}");
         }
         else if (TypeTemplate.FindType(typeName) is null)
         {
@@ -95,7 +109,6 @@ public sealed class GetTypeFunction : BaseGlobalFunction
             throw new InvalidOperationError(new SourcePosition(), $"找不到类型: {typeName}");
         }
 
-        // 在 VM 模式下，返回 TypeLangValue
         return new TypeLangValue(typeName);
     }
 }

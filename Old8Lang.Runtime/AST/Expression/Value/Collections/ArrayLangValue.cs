@@ -1,6 +1,7 @@
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
+using Old8Lang.Runtime;
 
 using Old8Lang.AST.Visitor;
 
@@ -94,7 +95,10 @@ public partial class ArrayLangValue : LangValueType, ILangList
             return new ArrayLangValue(items, ElementType, Position);
         }
 
-        return base.Plus(otherLangValueType);
+        // 数组只与数组拼接；与列表等其它类型混用时报语言错误，
+        // 文案与 IL/虚拟机共用（原生集合在那边同样不支持混合加法）。
+        throw new InvalidOperationError(this,
+            LangCollectionOperations.AdditionMismatchMessage(this, otherLangValueType));
     }
 
     public LangValueType Get(IntLangValue a)

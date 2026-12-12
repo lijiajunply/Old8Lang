@@ -398,6 +398,19 @@ internal static class ComparisonOpHelper
             return typeof(bool);
         }
 
+        // 数组 / 列表 / 字典按集合深度值相等（与解释器一致）；
+        // object.Equals 与 ceq 在这里只会比较引用，内容相同也返回 false。
+        if (Old8Lang.Runtime.LangCollectionEquality.IsCollectionType(leftOpType) ||
+            Old8Lang.Runtime.LangCollectionEquality.IsCollectionType(rightOpType))
+        {
+            // DeepEquals 接收 object，值类型操作数（元组等）必须逐个装箱
+            EmitBoxedOperands(left, right, leftOpType, rightOpType, ilGenerator, local);
+            ilGenerator.Emit(OpCodes.Call,
+                typeof(Old8Lang.Runtime.LangCollectionEquality).GetMethod(
+                    nameof(Old8Lang.Runtime.LangCollectionEquality.DeepEquals))!);
+            return typeof(bool);
+        }
+
         // 如果都是字符串，使用字符串比较
         if (leftOpType == typeof(string) && rightOpType == typeof(string))
         {
@@ -406,14 +419,16 @@ internal static class ComparisonOpHelper
             var equalsMethod = typeof(string).GetMethod("Equals", [typeof(string), typeof(string)])!;
             ilGenerator.Emit(OpCodes.Call, equalsMethod);
         }
-        // 任一侧静态类型为 object：运行期按值比较（装箱值 / 字符串 / 任意引用）
+        // 任一侧静态类型为 object：运行期按值比较（动态值可能是集合）
         else if (HasObjectOperand(leftOpType, rightOpType))
         {
             // 按位置装箱：值类型操作数必须各自装箱
             EmitBoxedOperands(left, right, leftOpType, rightOpType, ilGenerator, local);
 
-            // 走运行期动态相等：装箱枚举按 int32 比较，而不是 object.Equals 的枚举身份比较。
-            var equalsMethod = typeof(IlValueBridge).GetMethod(nameof(IlValueBridge.EqualsForDynamic))!;
+            // 运行期动态值可能是集合，按集合深度相等；
+            // 非集合值由 DeepEquals 内部退回动态相等（装箱枚举按 int32 比较）。
+            var equalsMethod = typeof(Old8Lang.Runtime.LangCollectionEquality).GetMethod(
+                nameof(Old8Lang.Runtime.LangCollectionEquality.DeepEquals))!;
             ilGenerator.Emit(OpCodes.Call, equalsMethod);
         }
         else
@@ -475,6 +490,16 @@ internal static class ComparisonOpHelper
                 nameof(LangValueType.Equal), [typeof(LangValueType)])!;
             ilGenerator.Emit(OpCodes.Callvirt, equalMethod);
         }
+        // 数组 / 列表 / 字典按集合深度值相等（与解释器一致），末尾统一取反
+        else if (Old8Lang.Runtime.LangCollectionEquality.IsCollectionType(leftOpType) ||
+            Old8Lang.Runtime.LangCollectionEquality.IsCollectionType(rightOpType))
+        {
+            // DeepEquals 接收 object，值类型操作数（元组等）必须逐个装箱
+            EmitBoxedOperands(left, right, leftOpType, rightOpType, ilGenerator, local);
+            ilGenerator.Emit(OpCodes.Call,
+                typeof(Old8Lang.Runtime.LangCollectionEquality).GetMethod(
+                    nameof(Old8Lang.Runtime.LangCollectionEquality.DeepEquals))!);
+        }
         // 字符串按值比较，否则 Ceq 只比较引用
         else if (leftOpType == typeof(string) && rightOpType == typeof(string))
         {
@@ -483,11 +508,13 @@ internal static class ComparisonOpHelper
             var equalsMethod = typeof(string).GetMethod("Equals", [typeof(string), typeof(string)])!;
             ilGenerator.Emit(OpCodes.Call, equalsMethod);
         }
-        // 任一侧静态类型为 object：运行期按值比较（装箱枚举按 int32 比较）
+        // 任一侧静态类型为 object：运行期按值比较；动态值可能是集合，
+        // 非集合值由 DeepEquals 内部退回动态相等（装箱枚举按 int32 比较）。
         else if (HasObjectOperand(leftOpType, rightOpType))
         {
             EmitBoxedOperands(left, right, leftOpType, rightOpType, ilGenerator, local);
-            var equalsMethod = typeof(IlValueBridge).GetMethod(nameof(IlValueBridge.EqualsForDynamic))!;
+            var equalsMethod = typeof(Old8Lang.Runtime.LangCollectionEquality).GetMethod(
+                nameof(Old8Lang.Runtime.LangCollectionEquality.DeepEquals))!;
             ilGenerator.Emit(OpCodes.Call, equalsMethod);
         }
         else

@@ -197,7 +197,8 @@ public partial class VirtualMachine
                     }
                     else
                     {
-                        throw new AttributeError(GetPosition(instruction), fieldName, "BytecodeObject");
+                        // 与解释器/IL 一致：类型名取对象声明的类名，不暴露 VM 内部表示名。
+                        throw new AttributeError(GetPosition(instruction), fieldName, bytecodeObj.ClassName);
                     }
                 }
                 // 如果是静态类值对象（如 t <- Task; t.Factory 或 f <- t.Delay）

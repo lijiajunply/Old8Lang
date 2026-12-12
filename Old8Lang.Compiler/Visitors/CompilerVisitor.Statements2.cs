@@ -1562,6 +1562,10 @@ public partial class CompilerVisitor
         // 8. 创建类型
         var createdType = typeBuilder.CreateType();
 
+        // GetClassInfo 只能看到 CLR 基类，而「没写父类」与「显式 extends LangObject」
+        // 都生成成 LangObject 基类；把源码声明的父类名登记下来供反射还原。
+        ReflectionHelper.RegisterDeclaredBaseClass(createdType, node.GetTypeTemplate().ParentClassName);
+
         // 方法默认值登记随类型完成转移键，供类外调用点按默认值补全实参。
         classLocal.CommitClassMethodDefaults(typeBuilder, createdType);
 

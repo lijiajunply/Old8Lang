@@ -107,7 +107,13 @@
 - **IL 重载按实参类型打分（2026-12-13）**：精确匹配优先，`double` 实参不再落到 `int` 专用重载；无匹配时三模式一致报 `TYPE_ERROR`，不再截断或产出无效 IL。
 - **顶层嵌套元组解构解析（2026-12-13）**：`a <- 1` 之后直接写 `(x, (y, z)) <- ...` 三模式都按解构目标解析（不再被当成上一行调用实参）；支持平坦、嵌套与单元素目标。
 - **带注解目标的解构类型校验（2026-12-13）**：`x:int` 等目标参与数组/元组/嵌套/剩余解构时，三模式都先校验后写入，不匹配统一抛可捕获 `TYPE_ERROR` 且不改动任何目标（IL 不再抛宿主转换异常或写入错值）。
-- **错误表面口径（2026-12-13）**：缺失方法调用三模式统一 `METHOD_NOT_FOUND_ERROR`，普通属性访问仍为 `ATTRIBUTE_ERROR`；属性错误消息的类型名统一为语言层名称（`String`，不再是 `StringLangValue` / `LockedVariable`），IL 补齐成员访问的真实行列；模块桥接的实参转换失败三模式统一为 `CAST_ERROR`。IL 对缺失属性仍报 `INVALID_OPERATION_ERROR`（错误码口径差异，单独追踪）。
+- **错误表面口径（2026-12-13）**：缺失方法调用三模式统一 `METHOD_NOT_FOUND_ERROR`，普通属性访问仍为 `ATTRIBUTE_ERROR`；属性错误消息的类型名统一为语言层名称（`String`，不再是 `StringLangValue` / `LockedVariable` / `BytecodeObject`），IL 补齐成员访问的真实行列；模块桥接的实参转换失败三模式统一为 `CAST_ERROR`。IL 对缺失属性同样报 `ATTRIBUTE_ERROR`（编译期完成检查，阶段差异见「已知限制」）。
+
+### 2026-12-13（Todo 分阶段治理第二十二批：反射元数据与集合长度）
+
+- **反射元数据（2026-12-13）**：`GetType("缺失名")` 三模式统一 `INVALID_OPERATION_ERROR`（VM 不再静默返回类型值）；接口的 `IsInterface()` 与 `GetAllTypes()` 在 VM 从字节码声明读取接口/mixin；独立类的 `baseClass` 三模式为 null，显式 `extends LangObject` 保留为 `LangObject`（IL 编译期登记声明的父类名）。VM `GetAllTypes` 的顺序与解释器注册序不同，只保证集合内容一致。
+- **集合长度调用 `Length()`（2026-12-13）**：列表与数组的 `Length()` 与 `Count()` 同为长度口径，三模式可用；声明同名扩展方法时仍按「原生优先」回落。
+- **集合相等与混合拼接（2026-12-13）**：数组/列表/字典的 `==`/`!=` 按内容深度比较（支持嵌套、字典键序无关），类型不同（数组 vs 列表 vs 元组）仍不相等；`Array + List` 等混合拼接三模式统一抛 `INVALID_OPERATION_ERROR`，文案为「无法对类型 Array 和 List 执行加法」。VM 的 `SortBy` 双参数比较器按比较函数排序，单参数仍按 key selector 升序。
 
 ### 2026-12-13（Todo 分阶段治理第二十批：用户类扩展、块作用域与整数/解构）
 

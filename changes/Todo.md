@@ -1658,20 +1658,23 @@ EOF
   - **现象**：解释器 TaskAPI 7 个墙钟/调度方法、`AsyncFunction_WithException` 运行时值内部观测、TaskDelay 墙钟与 DelayWithCancellation、IL `AwaitWithTaskWhenAny`、生成器 Prime/Factorial/Caching/External/ComplexDataStructures 代表化、VMAsyncGeneratorDebug 字节码元数据断言，均未做语言级三模式复现。
   - **待办**：需要时补确定性探针再决定是否收敛。
 
-- [ ] **数组+列表混合拼接在 IL 返回垃圾整数**
+- [x] **数组+列表混合拼接在 IL 返回垃圾整数**
   - **来源**：批次 15 集合域去重（集合拼接保留片段）。
   - **现象**：`Array + List` 在 `-f`/`-vm` 报 `INVALID_OPERATION_ERROR`（消息分别为「加法」「Array 和 List 加法」），`-il` 返回任意 int（探针两次得到 1668504 / -2116422232）。
-  - **待办**：IL 对混合类型加法报错而非返回未定义值，并统一错误消息。
+  - **处置（2026-12-13 批次 22 集合代理）**：Array/List 的 `Plus` 共用 `LangCollectionOperations.AdditionMismatchMessage`，IL 非数值静态类型操作数改走语言层加法，三模式统一 `INVALID_OPERATION_ERROR 无法对类型 Array 和 List 执行加法`。
+  - **证据**：`CollectionSemanticsCrossModeTests.MixedArrayAndListAddition_RejectedWithSameErrorInAllModes` 三模式通过；Batch 22 test.md §8.48。
 
-- [ ] **字典/列表相等性三模式不一致**
+- [x] **字典/列表相等性三模式不一致**
   - **来源**：批次 15 集合域去重（DictionaryTests/ListTests 保留）。
   - **现象**：内容相等的字典/列表在 `-f` 为 true、`-il`/`-vm` 为 false（探针 p19）；`TryGet` 未进入 API 目录。
-  - **待办**：统一集合相等性语义，补 `TryGet` API 条目。
+  - **处置（2026-12-13 批次 22 集合代理）**：新增 `LangCollectionEquality.DeepEquals`，数组/列表/字典按内容深度比较（嵌套、混合元素、字典键序无关），类型不同仍不相等；IL 的集合静态类型与 object 动态操作数都走该入口。`TryGet` 已是 `API-INS-124`（Dictionary `GetOrElse`）的别名，目录无需新增。
+  - **证据**：`CollectionSemanticsCrossModeTests.CollectionEquality_*` 三模式通过；Batch 22 test.md §8.48。
 
-- [ ] **VM 双参数比较器 `SortBy((a,b)->b-a)` 报参数缺失**
+- [x] **VM 双参数比较器 `SortBy((a,b)->b-a)` 报参数缺失**
   - **来源**：批次 15 集合域去重（ListTests 保留）。
   - **现象**：`-f`/`-il` 正常，VM 报 `ARGUMENT_ERROR` 参数 'b' 未提供值（探针 p20）。
-  - **待办**：修复 VM 双参数比较器绑定。
+  - **处置（2026-12-13 批次 22 集合代理）**：VM 的 `SortBy` 按委托形参数量选择排序重载，双参数按比较器排序、单参数仍按选择器升序。
+  - **证据**：`CollectionSemanticsCrossModeTests.SortBy_*` 三模式通过；Batch 22 test.md §8.48。
 
 - [ ] **切片赋值/删除与反向切片三模式差异**
   - **来源**：批次 15 集合域去重（SliceTests 保留）。
@@ -1707,15 +1710,17 @@ EOF
     `UNEXPECTED_PASS`，三模式输出均 `bar|method|true` / `x|field|true`；已删除该用例的
     `KnownDefectLink`（原指向 2026-12-08 方案 test.md），不再作为已知缺陷。
 
-- [ ] **GetType 缺失类型三模式错误不一致**
+- [x] **GetType 缺失类型三模式错误不一致**
   - **来源**：批次 16 反射/诊断域去重（TypeLangValueReflectionRetainedTests 保留）。
   - **现象**：不存在的类名在 `-f` 报 `INVALID_OPERATION_ERROR`、`-il` 报 `RUNTIME_ERROR`、`-vm` 返回 `IsClass=false` 的类型值而不报错。
-  - **待办**：统一缺失类型的错误形态。
+  - **处置（2026-12-13 批次 22）**：IL 的 `ReflectionHelper.GetType` 改抛 `InvalidOperationError`（位置取最近语句标记）；VM 的 `GetType` 先按类/接口/mixin 校验，再抛同码错误，不再静默返回类型值。
+  - **证据**：`/tmp/b22refl_type.old8` 三模式均 `INVALID_OPERATION_ERROR 找不到类型: NoSuchType`；`ReflectionMetadataCrossModeTests` 通过。
 
-- [ ] **TypeValue.IsInterface 对接口在 VM 返回 false**
+- [x] **TypeValue.IsInterface 对接口在 VM 返回 false**
   - **来源**：批次 16 反射/诊断域去重（TypeLangValueReflectionRetainedTests 保留）。
   - **现象**：`GetType("IDrawable").IsInterface()` 在 `-f`/`-il` 为 true，`-vm` 为 false。
-  - **待办**：VM 类型元数据补接口标记。
+  - **处置（2026-12-13 批次 22）**：接口不是运行期值、没有全局槽位；`IVirtualMachine` 新增 `GetInterfaces()`，VM 从字节码接口声明回查，`IsInterface` 在类元数据缺失时回落到该表。
+  - **证据**：`/tmp/b22refl_iface.old8` 三模式 `true/false/true`。
 
 - [ ] **GetFunctionInfo 函数对象三模式不一致**
   - **来源**：批次 16 反射/诊断域去重（反射 API 用例）。
@@ -1727,20 +1732,22 @@ EOF
   - **现象**：全局函数信息中的 `parameters` 在 `-f`/`-vm` 存在，`-il` 抛 `KEY_ERROR`。
   - **待办**：IL 返回完整参数元数据；共享用例暂只断言 name/type。
 
-- [ ] **GetClassInfo 独立类 baseClass 在 IL 为 "LangObject"**
+- [x] **GetClassInfo 独立类 baseClass 在 IL 为 "LangObject"**
   - **来源**：批次 16 反射/诊断域去重（反射 API 用例）。
   - **现象**：独立类的 `baseClass` 在 `-f`/`-vm` 为 null，`-il` 为 `"LangObject"`。
-  - **待办**：统一无父类时的 baseClass 表示；共享用例暂省略该字段。
+  - **处置（2026-12-13 批次 22）**：IL 把「未写父类」与「显式 `extends LangObject`」都生成为 LangObject 基类；编译期用 `ConditionalWeakTable` 登记源码声明的父类名（`ReflectionHelper.RegisterDeclaredBaseClass`），`GetClassInfo` 优先用登记值，未登记时把 `LangObject` 基类视为无父类。
+  - **证据**：`/tmp/b22refl_base.old8` 三模式 `true/Animal/LangObject`；IL 持久化重载不经过登记表，显式 `extends LangObject` 的 baseClass 可能回落为 null（残余风险，未单独实测）。
 
 - [ ] **GetTypeInfo 继承字段在 IL 缺失**
   - **来源**：批次 16 反射/诊断域去重（反射 API 用例）。
   - **现象**：`Dog` 的 fields 数量在 `-f`/`-vm` 为 2，`-il` 为 1（漏掉继承字段）。
   - **待办**：IL 类型信息的字段集合包含继承字段；共享用例暂用独立类。
 
-- [ ] **GetAllTypes 含接口时 VM 数量不符**
+- [x] **GetAllTypes 含接口时 VM 数量不符**
   - **来源**：批次 16 反射/诊断域去重（反射 API 用例）。
   - **现象**：1 个接口 + 2 个类时 `Len(GetAllTypes()) >= 3` 在 `-f`/`-il` 为 true，`-vm` 为 false。
-  - **待办**：VM 全类型列表纳入接口；共享用例暂用 2 个普通类。
+  - **处置（2026-12-13 批次 22）**：`VMReflectionHelper.GetAllClassNames` 改为 `GetAllTypeNames`，在类之外并入字节码声明的接口与 mixin；VM 顺序为「全局表类 → 接口 → mixin」，只保证集合内容与解释器一致。
+  - **证据**：`/tmp/b22refl_iface.old8` 三模式 `Len(GetAllTypes()) >= 2` 为 true。
 
 - [ ] **元组越界错误类型三模式不一致**
   - **来源**：批次 16 反射/诊断域去重（RuntimeTypeErrorRetainedTests 保留）。
@@ -1862,11 +1869,11 @@ EOF
   - **来源**：批次 17 `ex6_strmsg.old8`（`throw "boom"` 后 `e.Message`）。
   - **现象**：错误码已统一 `ATTRIBUTE_ERROR`；消息中解释器为「类型 'StringLangValue' 没有属性 'Message'」，IL/VM 为「类型 'String' 没有属性 'Message'」。
   - **待办**：解释器错误消息改用语言类型名，与 `typeof()` 口径一致。
-  - **处置（2026-12-13 批次 21）**：`LangValueType.Dot` 与 `Instance.Dot` 的缺失成员错误改用 `TypeToString()` 并取成员访问处位置；`x <- "boom"; x.Message` 解释器/VM 均为「类型 'String' 没有属性 'Message'」，IL 类型名同为 `String`（错误码仍为它既有的 `INVALID_OPERATION_ERROR`）。回归 `AttributeErrorTypeNameTests`（覆盖 String/Int/Bool 与缺失方法）。
+  - **处置（2026-12-13 批次 21）**：`LangValueType.Dot` 与 `Instance.Dot` 的缺失成员错误改用 `TypeToString()` 并取成员访问处位置；`x <- "boom"; x.Message` 解释器/VM 均为「类型 'String' 没有属性 'Message'」，IL 类型名同为 `String`。回归 `AttributeErrorTypeNameTests`（覆盖 String/Int/Bool 与缺失方法）。IL 错误码已在批次 22 统一为 `ATTRIBUTE_ERROR`。
 
 - [ ] **IL 的 `spawn(obj.method, args...)` 带额外实参不支持**
   - **来源**：批次 17 `spawn_args.old8`（`spawn(c.work, 5)`）。
-  - **现象**：`-f`/`-vm` 得 `15`；IL 编译期 `INVALID_OPERATION_ERROR 类型 C 没有属性 work`。无额外实参的 `spawn(c.work)` 三模式可用。
+  - **现象**：`-f`/`-vm` 得 `15`；IL 编译期报「类型 C 没有属性 work」（批次 22 起错误码为 `ATTRIBUTE_ERROR`）。无额外实参的 `spawn(c.work)` 三模式可用。
   - **待办**：为合成 lambda 的形参按目标方法形参类型标注（或改为运行期动态调用），再放开 IL 的额外实参路径。
 
 ## 批次 21 探针顺带发现（2026-12-13）
@@ -1876,12 +1883,26 @@ EOF
   - **现象**：`-il` 报 `IL001 … CLR在创建委托时检测到无效IL代码`，`-f`/`-vm` 正常；`a56fdd82` 起存在，`7a31a185` 正常。
   - **处置（2026-12-13 批次 21）**：类型推断的泛型分支原样返回 `System.Void`，而发射端在调用点压 `VoidLangValue`，语句丢弃不 `pop` 导致求值栈失衡。`GenericMethodSpecializer.ResolveSpecializedReturnType` 统一特化签名，推断把 `void` 映射为 `VoidLangValue`。探针三模式 `generic: 42`，`GenericVoidFunctionIlTests` 通过。
 
-- [ ] **解释器 `ListLangValue` 缺少 `Length()`（IL/VM 原生提供）**
+- [x] **解释器 `ListLangValue` 缺少 `Length()`（IL/VM 原生提供）**
   - **来源**：批次 21 扩展方法优先级探针 `/tmp/b21len.old8` 与 `/tmp/b21extprec.old8`。
   - **现象**：无扩展时 `values <- {1, 2, 3}; values.Length()` 在 `-f` 报 `ATTRIBUTE_ERROR 类型 'ListLangValue' 没有属性 'Length'`，`-il`/`-vm` 输出 `3`；声明 `extension list { func Length() -> int { return 999 } }` 后，`-f` 命中扩展输出 `999`，IL/VM 仍命中原生输出 `3`。
-  - **待办**：解释器补齐 list 的 `Length()` 原生方法（与 IL/VM 对齐），之后扩展同名方法按「原生优先」三模式一致。
+  - **处置（2026-12-13 批次 22）**：`LangListCountMethod` 的 `Names` 补齐 `Length`/`length`（`Count` 与 `Length` 同为长度口径），列表与数组三模式均输出 `3`/`4`；扩展同名方法随之按「原生优先」回落。
+  - **证据**：`/tmp/b22len.old8` 三模式 `3,4,3`；`ErrorSurfaceCrossModeBatchTests.CollectionLengthAlias_CallableAcrossModes` 通过。
 
-- [ ] **IL 缺失属性的错误码与解释器/VM 不一致（`INVALID_OPERATION_ERROR` vs `ATTRIBUTE_ERROR`）**
+- [x] **IL 缺失属性的错误码与解释器/VM 不一致（`INVALID_OPERATION_ERROR` vs `ATTRIBUTE_ERROR`）**
   - **来源**：批次 21 错误表面探针 `/tmp/b22attr.old8`（`x <- "boom"; x.Message`）。
   - **现象**：类型名已统一为 `String`，但 `-il` 编译期报 `INVALID_OPERATION_ERROR`，`-f`/`-vm` 为 `ATTRIBUTE_ERROR`。IL 的这一路径早于本批存在，与「属性访问报 `ATTRIBUTE_ERROR`」的契约不符。
-  - **待办**：IL 属性访问缺失成员统一改抛 `AttributeError`（注意与编译期诊断阶段区分），补三模式负例。
+  - **处置（2026-12-13 批次 22）**：`DotOperatorILHelper.GenerateFieldOrPropertyAccess` 的缺失成员改抛 `AttributeError`（位置取成员访问处，类型名走 `VMReflectionHelper.DescribeTypeName`），与枚举缺失成员的 `NameError` 先例一致；`SYN-OP-007-E1/E2` 的 IL 覆写同步改为 `ATTRIBUTE_ERROR`。
+  - **证据**：`/tmp/b22attr2.old8`、`/tmp/b22attr3.old8` 三模式均为 `ATTRIBUTE_ERROR`（`String`/`User`），IL 位置 `2:13`/`10:8`；`ErrorSurfaceCrossModeBatchTests` 5 例与 `OperatorsConformanceTests` 57 例通过。
+
+## 批次 22 探针顺带发现（2026-12-13）
+
+- [ ] **字典缺失键的点访问错误码因模式而异（解释器 `KEY_ERROR` vs IL/VM `ATTRIBUTE_ERROR`）**
+  - **来源**：批次 22 错误表面探针 `/tmp/b22dictattr.old8`（`d <- {"k": 1}; z <- d.nope`）。
+  - **现象**：`-f` 报 `KEY_ERROR 键 'nope' 不存在`；`-il`/`-vm` 报 `ATTRIBUTE_ERROR 类型 'Dictionary' 没有属性 'nope'`。
+  - **待办**：裁决点访问缺失键的契约（按键错误还是属性错误），三模式统一错误码与消息；索引访问 `d["nope"]` 的既有 `KEY_ERROR` 不受影响。
+
+- [ ] **私有成员访问的错误码因模式而异（解释器/IL `ATTRIBUTE_ERROR` vs VM `ACCESS_VIOLATION_ERROR`）**
+  - **来源**：批次 22 全量 Conformance 复跑（`SYN-OOP-001-E2`）。
+  - **现象**：`private code:int` 后 `s.code`：`-f` 与 `-il`（编译期）报 `ATTRIBUTE_ERROR 类型 'Secret' 没有属性 'code'`；`-vm` 报 `ACCESS_VIOLATION_ERROR 无法访问类 'Secret' 的 private 成员 'code'`。
+  - **待办**：裁决私有成员访问的统一错误码（倾向 `ACCESS_VIOLATION_ERROR`），让解释器与 IL 区分「不存在」与「不可访问」；IL 受编译器可见性限制，需要额外元数据支持。

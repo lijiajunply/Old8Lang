@@ -55,7 +55,8 @@ public class TypeIsInterfaceMethod : BaseInstanceMethod
         var vm = Bytecode.Core.VMContext.CurrentVM;
         if (vm == null) return false;
         var classMetadata = Runtime.VMReflectionHelper.GetClassMetadata(vm, typeName);
-        return classMetadata?.IsInterface ?? false;
+        // 接口不是运行期值，没有全局变量槽位，只能从字节码文件的接口声明判断
+        return classMetadata?.IsInterface ?? Runtime.VMReflectionHelper.IsInterfaceType(vm, typeName);
     }
 }
 

@@ -6,7 +6,9 @@ using Old8Lang.Bytecode.Core;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using Old8Lang.Bytecode.Metadata;
+using Old8Lang.Compiler.Helpers;
 using Old8Lang.GlobalFunctions.Core;
 
 namespace Old8Lang.Runtime;
@@ -17,6 +19,33 @@ namespace Old8Lang.Runtime;
 /// </summary>
 public static class ReflectionHelper
 {
+    /// <summary>
+    /// IL 模式下源级声明的父类名（按运行时类型索引）。
+    /// </summary>
+    /// <remarks>
+    /// IL 把「没写 extends」的类也生成成派生自 <see cref="LangObject"/>，因此单看 CLR 基类
+    /// 无法区分「没有父类」与「显式 extends LangObject」。编译期把声明值登记在这里，
+    /// 反射输出才能与解释器契约一致（没写父类 → null）。用弱引用表避免拖住动态程序集。
+    /// </remarks>
+    private static readonly ConditionalWeakTable<Type, string> DeclaredBaseClassNames = new();
+
+    /// <summary>登记 IL 类型在源码里声明的父类名；无父类时不需要登记。</summary>
+    public static void RegisterDeclaredBaseClass(Type type, string? parentClassName)
+    {
+        if (string.IsNullOrEmpty(parentClassName))
+        {
+            return;
+        }
+
+        DeclaredBaseClassNames.AddOrUpdate(type, parentClassName);
+    }
+
+    /// <summary>读取 IL 类型在源码里声明的父类名；未登记（即无父类）时为 null。</summary>
+    public static string? GetDeclaredBaseClass(Type type)
+    {
+        return DeclaredBaseClassNames.TryGetValue(type, out var parentClassName) ? parentClassName : null;
+    }
+
     /// <summary>
     /// 获取类的完整信息（合并了 GetClassName, GetClassMethods, GetClassFields）
     /// </summary>
@@ -80,9 +109,14 @@ public static class ReflectionHelper
             var interfaces = type.GetInterfaces()
                 .Select(i => (LangValueType)new StringLangValue(i.Name))
                 .ToList();
-            var baseClass = type.BaseType is not null && type.BaseType != typeof(object)
-                ? (LangValueType)new StringLangValue(type.BaseType.Name)
-                : new NullLangValue();
+            // 优先用编译期登记的声明值：显式 extends LangObject 与没写父类在 CLR 侧
+            // 都表现为基类 LangObject，只有声明值能区分。
+            var declaredBaseClass = GetDeclaredBaseClass(type);
+            var baseClass = declaredBaseClass is not null
+                ? (LangValueType)new StringLangValue(declaredBaseClass)
+                : type.BaseType is not null && type.BaseType != typeof(object) && type.BaseType != typeof(LangObject)
+                    ? new StringLangValue(type.BaseType.Name)
+                    : new NullLangValue();
 
             var tuples = new List<TupleLangValue>
             {
@@ -871,9 +905,11 @@ public static class ReflectionHelper
             return new TypeLangValue(builtinName);
         }
 
-        // 与解释器 GetType 保持一致：未知类型名抛语言错误（可被 catch 捕获），
-        // 而不是裸的 CLR InvalidOperationException。
-        throw new InvalidOperationError(new SourcePosition(0, 0), $"找不到类型: {typeName}");
+        // 与解释器一致：缺失类型统一报 INVALID_OPERATION_ERROR，而不是被 IL 执行包装成
+        // 通用 RUNTIME_ERROR。位置取最近一次语句标记，保持 IL 的定位精度。
+        throw new InvalidOperationError(
+            IlExecutionLocationTracker.CurrentPosition ?? new SourcePosition(0, 0),
+            $"找不到类型: {typeName}");
     }
 
     /// <summary>

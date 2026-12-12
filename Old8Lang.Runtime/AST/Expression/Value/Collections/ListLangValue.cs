@@ -122,7 +122,10 @@ public partial class ListLangValue : LangValueType, ILangList
             return new ListLangValue([.. Values, .. other.Values], ElementType, Position);
         }
 
-        return base.Plus(otherLangValueType);
+        // 列表只与列表拼接；与数组等其它类型混用时报语言错误，
+        // 文案与 IL/虚拟机共用（原生集合在那边同样不支持混合加法）。
+        throw new InvalidOperationError(this,
+            LangCollectionOperations.AdditionMismatchMessage(this, otherLangValueType));
     }
 
     public override string ToString() =>

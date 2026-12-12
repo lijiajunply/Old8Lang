@@ -96,9 +96,10 @@ public class ClassesConformanceTests
                 messageContains: ["code"]),
             ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
             {
+                // IL 在编译期完成成员检查；私有成员对编译器不可见，按缺失成员报 ATTRIBUTE_ERROR。
                 [ExecutionMode.Il] = ModeExpectation.ExpectError(
                     stage: ExecutionStage.Compile,
-                    errorCode: "INVALID_OPERATION_ERROR",
+                    errorCode: "ATTRIBUTE_ERROR",
                     messageContains: ["code"],
                     differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制"),
                 [ExecutionMode.Vm] = ModeExpectation.ExpectError(

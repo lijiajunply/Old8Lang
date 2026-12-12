@@ -15,7 +15,8 @@ namespace Old8Lang.InstanceMethods.Implementations.Generic;
 /// </summary>
 public class LangListCountMethod : BaseLangListMethod, IIlNativeValueInstanceMethod
 {
-    public override string[] Names => ["Count", "count"];
+    // Length 与 Count 同为集合长度口径（IL/VM 原生支持 Length）。
+    public override string[] Names => ["Count", "count", "Length", "length"];
     public override string[]? ParameterNames => null;
     public override int MinParameterCount => 0;
     public override int MaxParameterCount => 0;

@@ -302,23 +302,43 @@ public static class VMReflectionHelper
     }
 
     /// <summary>
-    /// 获取所有已注册的类名
+    /// 获取所有已声明的类型名（类、接口、mixin）。
     /// </summary>
-    public static List<string> GetAllClassNames(IVirtualMachine vm)
+    /// <remarks>
+    /// 类以 <see cref="ClassMetadata"/> 的形式落在全局变量表里，接口与 mixin 则只在
+    /// 字节码文件的元数据列表中（不是运行期值）。只遍历全局变量会漏掉后两者，
+    /// 与解释器的 <c>GetAllTypes</c> 口径不一致。
+    /// </remarks>
+    public static List<string> GetAllTypeNames(IVirtualMachine vm)
     {
-        var classNames = new List<string>();
+        var typeNames = new List<string>();
 
         // 遍历全局变量，查找所有 ClassMetadata
-        var globals = vm.GetAllGlobalVariables();
-        foreach (var (name, value) in globals)
+        foreach (var (name, value) in vm.GetAllGlobalVariables())
         {
             if (value is ClassMetadata)
             {
-                classNames.Add(name);
+                AddDistinct(typeNames, [name]);
             }
         }
 
-        return classNames;
+        AddDistinct(typeNames, vm.GetInterfaces().Select(metadata => metadata.Name));
+        AddDistinct(typeNames, vm.GetMixins().Select(metadata => metadata.Name));
+
+        return typeNames;
+    }
+
+    /// <summary>类型名是否在虚拟机里声明过（类、接口或 mixin）。</summary>
+    public static bool HasType(IVirtualMachine vm, string? typeName)
+    {
+        return !string.IsNullOrEmpty(typeName) && GetAllTypeNames(vm).Contains(typeName, StringComparer.Ordinal);
+    }
+
+    /// <summary>类型名是否对应接口声明（接口不在全局变量表里，需要单独查）。</summary>
+    public static bool IsInterfaceType(IVirtualMachine vm, string? typeName)
+    {
+        return !string.IsNullOrEmpty(typeName) &&
+               vm.GetInterfaces().Any(metadata => string.Equals(metadata.Name, typeName, StringComparison.Ordinal));
     }
 
     /// <summary>

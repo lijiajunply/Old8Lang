@@ -9,6 +9,17 @@
 
 ---
 
+## 2026-12-13（反射元数据与集合语义）
+
+**API**
+
+- 列表与数组新增 `Length()` / `length()`，与 `Count()` 等价。
+- 反射：`GetType("缺失名")` 三模式统一抛 `INVALID_OPERATION_ERROR`；`IsInterface()`、`GetAllTypes()` 在虚拟机包含接口与 mixin；独立类的 `baseClass` 为 `null`，显式 `extends LangObject` 保留为 `LangObject`。
+- 集合的 `==`/`!=` 按内容深度比较（嵌套数组、列表、字典均支持，字典与键顺序无关），不同集合类型之间仍不相等；`Array + List` 等混合拼接三模式统一报 `INVALID_OPERATION_ERROR`。
+- 虚拟机的 `SortBy` 支持双参数比较器（如 `SortBy((a, b) -> b - a)`），单参数仍按取值器升序。
+
+---
+
 ## 2026-12-13（扩展优先级、显式泛型与重载）
 
 **语法**

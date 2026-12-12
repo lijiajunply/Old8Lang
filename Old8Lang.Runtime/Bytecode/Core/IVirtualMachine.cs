@@ -17,6 +17,18 @@ public interface IVirtualMachine
     /// <summary>枚举全部全局变量。</summary>
     IEnumerable<KeyValuePair<string, object?>> GetAllGlobalVariables();
 
+    /// <summary>
+    /// 枚举字节码里声明的接口元数据。
+    /// </summary>
+    /// <remarks>
+    /// 接口不是运行期值，没有全局变量槽位，只能从字节码文件读取；
+    /// 反射（IsInterface / GetAllTypes）需要它才能与解释器口径一致。
+    /// </remarks>
+    IEnumerable<InterfaceMetadata> GetInterfaces() => [];
+
+    /// <summary>枚举字节码里声明的 mixin 元数据（同样不在全局变量表里）。</summary>
+    IEnumerable<MixinMetadata> GetMixins() => [];
+
     /// <summary>读取常量池项。</summary>
     object? GetConstant(int index);
 

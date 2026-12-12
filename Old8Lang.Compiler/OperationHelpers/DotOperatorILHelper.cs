@@ -2716,7 +2716,10 @@ public static class DotOperatorILHelper
             var p = leftType.GetProperty(id.IdName);
             if (p is null)
             {
-                throw new InvalidOperationError(operation, $"类型 {leftType.Name} 没有属性 {id.IdName}");
+                // 与解释器/虚拟机同口径：缺失成员是 ATTRIBUTE_ERROR，类型名按语言口径。
+                // IL 在编译期发现，因而由编译包装层报告，但错误码与消息保持一致。
+                throw new AttributeError(id.Position, id.IdName,
+                    Old8Lang.Runtime.VMReflectionHelper.DescribeTypeName(leftType));
             }
 
             var getMethod = p.GetGetMethod();

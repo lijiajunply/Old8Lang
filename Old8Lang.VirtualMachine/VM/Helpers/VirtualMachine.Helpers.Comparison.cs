@@ -104,6 +104,14 @@ public partial class VirtualMachine
             return ea.EnumTypeName == eb.EnumTypeName && ea.Value == eb.Value;
         }
 
+        // 数组 / 列表 / 字典按集合深度值相等（与解释器一致）；
+        // object.Equals 对原生集合只比较引用，内容相同也返回 false。
+        if (Old8Lang.Runtime.LangCollectionEquality.IsCollection(a) ||
+            Old8Lang.Runtime.LangCollectionEquality.IsCollection(b))
+        {
+            return Old8Lang.Runtime.LangCollectionEquality.DeepEquals(a, b);
+        }
+
         return object.Equals(a, b);
     }
 

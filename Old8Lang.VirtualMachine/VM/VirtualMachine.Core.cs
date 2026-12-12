@@ -388,6 +388,16 @@ public partial class VirtualMachine : IVirtualMachine
     }
 
     /// <summary>
+    /// 枚举字节码文件里声明的接口元数据。
+    /// </summary>
+    public IEnumerable<InterfaceMetadata> GetInterfaces() => _bytecodeFile.Interfaces;
+
+    /// <summary>
+    /// 枚举字节码文件里声明的 mixin 元数据。
+    /// </summary>
+    public IEnumerable<MixinMetadata> GetMixins() => _bytecodeFile.Mixins;
+
+    /// <summary>
     /// 按名字解析全局变量槽位（冷路径；热路径走指令上的 <see cref="Instruction.CachedGlobalSlot"/>）。
     /// </summary>
     private GlobalSlot GetOrCreateGlobalSlot(string name)

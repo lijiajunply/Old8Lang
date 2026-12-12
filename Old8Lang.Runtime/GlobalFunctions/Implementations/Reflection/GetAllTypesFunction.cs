@@ -59,7 +59,7 @@ public sealed class GetAllTypesFunction : BaseGlobalFunction
             return new List<string>();
         }
 
-        var classNames = VMReflectionHelper.GetAllClassNames(vm);
+        var classNames = VMReflectionHelper.GetAllTypeNames(vm);
         return classNames.Select(name => new TypeLangValue(name)).Cast<object>().ToList();
     }
 }

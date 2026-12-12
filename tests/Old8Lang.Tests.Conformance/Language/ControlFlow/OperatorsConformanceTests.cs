@@ -773,10 +773,10 @@ public class OperatorsConformanceTests
                 messageContains: ["nope"]),
             ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
             {
-                // 已知差异（MODE_SUPPORT 已知限制）：IL 在编译期报 INVALID_OPERATION_ERROR。
+                // 已知差异（MODE_SUPPORT 已知限制）：IL 在编译期完成成员检查，错误码与运行期一致。
                 [ExecutionMode.Il] = ModeExpectation.ExpectError(
                     stage: ExecutionStage.Compile,
-                    errorCode: "INVALID_OPERATION_ERROR",
+                    errorCode: "ATTRIBUTE_ERROR",
                     messageContains: ["nope"],
                     differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
             }
@@ -806,10 +806,10 @@ public class OperatorsConformanceTests
                 messageContains: ["_x"]),
             ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
             {
-                // 下划线成员并非语法错误：三模式都按「成员不存在」拒绝，IL 在编译期报不同错误码。
+                // 下划线成员并非语法错误：三模式都按「成员不存在」拒绝，IL 在编译期完成检查。
                 [ExecutionMode.Il] = ModeExpectation.ExpectError(
                     stage: ExecutionStage.Compile,
-                    errorCode: "INVALID_OPERATION_ERROR",
+                    errorCode: "ATTRIBUTE_ERROR",
                     messageContains: ["_x"],
                     differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
             }

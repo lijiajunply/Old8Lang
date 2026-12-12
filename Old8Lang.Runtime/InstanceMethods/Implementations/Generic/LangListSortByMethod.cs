@@ -3,7 +3,9 @@ using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
+using Old8Lang.Bytecode.Closures;
 using Old8Lang.Bytecode.Core;
+using Old8Lang.Bytecode.Metadata;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
 using Old8Lang.InstanceMethods.Core;
@@ -236,6 +238,22 @@ public class LangListSortByMethod : BaseLangListMethod, IIlNativeValueInstanceMe
         var keySelector = arguments[0];
         var vm = VMContext.CurrentVM!;
 
+        // 双参数比较器 (a, b) -> int 直接作为比较函数使用。
+        // 以前 VM 一律按单参数 key selector 调用，比较器的第二个形参拿不到值，
+        // 运行期报 ARGUMENT_ERROR（解释器/IL 已支持比较器模式）。
+        if (IsTwoParameterComparer(keySelector))
+        {
+            var comparatorSorted = new List<object?>(items);
+            comparatorSorted.Sort((a, b) =>
+            {
+                var result = vm.CallFunctionObject(keySelector, [a, b]);
+                return result is int comparison
+                    ? comparison
+                    : Convert.ToInt32(IlValueBridge.UnwrapDynamic(result) ?? 0);
+            });
+            return comparatorSorted;
+        }
+
         // 获取排序方向（默认升序）
         bool isAscending = true;
         if (arguments.Length > 1 && arguments[1] is bool ascending)
@@ -268,6 +286,20 @@ public class LangListSortByMethod : BaseLangListMethod, IIlNativeValueInstanceMe
         // 提取排序后的元素
         return indexedItems.Select(x => x.item).ToList();
     }
+
+    /// <summary>
+    /// VM 函数对象是否声明了两个及以上参数（比较器而非单参数 key selector）。
+    /// </summary>
+    /// <remarks>
+    /// VM 里 lambda 以 <see cref="ClosureValue"/> 或 <see cref="FunctionMetadata"/> 形态传入，
+    /// 参数个数只能从元数据读取；无法判断的形态按 key selector 处理，保持旧行为。
+    /// </remarks>
+    private static bool IsTwoParameterComparer(object? func) => func switch
+    {
+        ClosureValue closure => closure.Function.Parameters.Count >= 2,
+        FunctionMetadata metadata => metadata.Parameters.Count >= 2,
+        _ => false
+    };
 
     /// <summary>
     /// 比较两个键的大小（解释器模式）
