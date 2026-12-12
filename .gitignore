@@ -14,8 +14,7 @@ Old8Lang.Tests/OldLib/temp/
 # IDE 工作区状态（每人不同，不应入库）
 .idea/**/workspace.xml
 
-# 包夹具的 DLL 由 TestFiles/TestProjects/prepare-dlls.sh 从构建产物生成
-TestFiles/TestProjects/*/packages/OldLib/dll/*.dll
+# 包夹具的 DLL 由 tests/TestFiles/Integration/Projects/prepare-dlls.sh 从构建产物生成
 tests/TestFiles/Integration/Projects/*/packages/OldLib/dll/
 
 # 测试运行产物只保留在本地

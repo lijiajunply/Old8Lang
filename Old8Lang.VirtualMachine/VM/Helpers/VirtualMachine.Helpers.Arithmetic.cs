@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using System.Text;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.Bytecode.Core;
@@ -284,6 +285,13 @@ public partial class VirtualMachine
             }
         }
 
+        // 字符串重复：“abc” * 3 与 3 * “abc”
+        // 与解释器 StringLangValue.Times 同口径：次数为 0 或负数得到空串。
+        if (TryGetStringRepeat(a, b, out var repeated, out var repeatCount))
+        {
+            return RepeatText(repeated, repeatCount);
+        }
+
         // 检查是否是 LangValueType（IntLangValue, DoubleLangValue 等）
         if (a is LangValueType langValueA)
         {
@@ -299,6 +307,60 @@ public partial class VirtualMachine
         }
 
         throw new InvalidOperationError(new SourcePosition(), $"无法对类型 {DescribeValueType(a)} 和 {DescribeValueType(b)} 执行乘法");
+    }
+
+    /// <summary>
+    /// 识别字符串 × 整数（两种操作数顺序都接受）。
+    /// </summary>
+    private static bool TryGetStringRepeat(object? a, object? b, out string text, out int count)
+    {
+        if (a is string leftText && TryGetRepeatCount(b, out count))
+        {
+            text = leftText;
+            return true;
+        }
+
+        if (b is string rightText && TryGetRepeatCount(a, out count))
+        {
+            text = rightText;
+            return true;
+        }
+
+        text = string.Empty;
+        count = 0;
+        return false;
+    }
+
+    private static bool TryGetRepeatCount(object? value, out int count)
+    {
+        switch (value)
+        {
+            case int intCount:
+                count = intCount;
+                return true;
+            case long longCount:
+                count = (int)Math.Clamp(longCount, int.MinValue, int.MaxValue);
+                return true;
+            default:
+                count = 0;
+                return false;
+        }
+    }
+
+    private static string RepeatText(string text, int count)
+    {
+        if (count <= 0 || text.Length == 0)
+        {
+            return string.Empty;
+        }
+
+        var builder = new StringBuilder(text.Length * count > 0 ? text.Length * count : text.Length);
+        for (var i = 0; i < count; i++)
+        {
+            builder.Append(text);
+        }
+
+        return builder.ToString();
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

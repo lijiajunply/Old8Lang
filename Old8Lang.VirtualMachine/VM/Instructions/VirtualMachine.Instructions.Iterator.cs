@@ -30,7 +30,8 @@ public partial class VirtualMachine
                     var pairs = new List<object?>(dict.Count);
                     foreach (DictionaryEntry entry in dict)
                     {
-                        pairs.Add(new Tuple<object?, object?>(entry.Key, entry.Value));
+                        // (键, 值) 是真正的二元组：登记形状，值即使本身是元组也不会被当成嵌套脊展开。
+                        pairs.Add(Runtime.VmTupleShape.FromElements([entry.Key, entry.Value]));
                     }
 
                     Stack.PushObject(pairs.GetEnumerator());
@@ -125,23 +126,9 @@ public partial class VirtualMachine
                 }
                 else if (collection is Tuple<object?, object?> tuple)
                 {
-                    var tupleAsList = new List<object?>();
-                    var traverseStack = new Stack<object?>();
-                    traverseStack.Push(tuple);
-
-                    while (traverseStack.Count > 0)
-                    {
-                        var current = traverseStack.Pop();
-                        if (current is Tuple<object?, object?> t)
-                        {
-                            traverseStack.Push(t.Item2);
-                            traverseStack.Push(t.Item1);
-                        }
-                        else if (current != null)
-                        {
-                            tupleAsList.Add(current);
-                        }
-                    }
+                    var tupleAsList = Runtime.VmTupleShape.TryGetElements(tuple, out var sourceElements)
+                        ? new List<object?>(sourceElements)
+                        : [];
 
                     var sliceResult = SliceList(tupleAsList, startIdx, endIdx, stepValInt);
                     var slicedList = sliceResult as List<object?>;
@@ -158,33 +145,7 @@ public partial class VirtualMachine
                         }
                     }
 
-                    object? resultTuple;
-
-                    if (slicedList.Count == 0)
-                    {
-                        resultTuple = new Tuple<object?, object?>(null, null);
-                    }
-                    else if (slicedList.Count == 1)
-                    {
-                        resultTuple = new Tuple<object?, object?>(slicedList[0], null);
-                    }
-                    else if (slicedList.Count == 2)
-                    {
-                        resultTuple = new Tuple<object?, object?>(slicedList[0], slicedList[1]);
-                    }
-                    else
-                    {
-                        object current = new Tuple<object?, object?>(slicedList[^2],
-                            slicedList[^1]);
-
-                        for (int i = slicedList.Count - 3; i >= 0; i--)
-                        {
-                            current = new Tuple<object?, object?>(slicedList[i], current);
-                        }
-
-                        resultTuple = current;
-                    }
-
+                    object? resultTuple = Runtime.VmTupleShape.FromElements(slicedList.ToArray());
                     Stack.PushObject(resultTuple);
                 }
                 else

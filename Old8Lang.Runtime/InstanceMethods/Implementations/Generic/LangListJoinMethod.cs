@@ -6,6 +6,7 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
+using Old8Lang.Runtime;
 
 using Old8Lang.AST.Visitor;
 
@@ -142,40 +143,12 @@ public class LangListJoinMethod : BaseLangListMethod, IIlNativeValueInstanceMeth
         }
 
         // 如果是 Tuple<object?, object?> (VM 模式下的元组)
-        if (item.GetType().IsGenericType && item.GetType().GetGenericTypeDefinition() == typeof(Tuple<,>))
+        if (VmTupleShape.TryGetElements(item, out var tupleItems))
         {
-            var items = FlattenTuple(item);
-            var formatted = items.Select(FormatItem);
+            var formatted = tupleItems.Select(FormatItem);
             return $"[{string.Join(", ", formatted)}]";
         }
 
         return item.ToString() ?? "null";
-    }
-
-    /// <summary>
-    /// 将嵌套的 Tuple<object?, object?> 展平为列表
-    /// </summary>
-    private static List<object?> FlattenTuple(object tuple)
-    {
-        var result = new List<object?>();
-
-        if (tuple is not Tuple<object?, object?> t)
-        {
-            return result;
-        }
-
-        result.Add(t.Item1);
-
-        if (t.Item2?.GetType().IsGenericType == true &&
-            t.Item2.GetType().GetGenericTypeDefinition() == typeof(Tuple<,>))
-        {
-            result.AddRange(FlattenTuple(t.Item2));
-        }
-        else if (t.Item2 != null)
-        {
-            result.Add(t.Item2);
-        }
-
-        return result;
     }
 }

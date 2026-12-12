@@ -9,6 +9,7 @@ using System.Collections;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Compiler.Helpers;
 using Old8Lang.InstanceMethods.Core;
+using Old8Lang.LangParser;
 
 using Old8Lang.AST.Visitor;
 
@@ -2470,6 +2471,18 @@ public static class DotOperatorILHelper
         // 普通实例成员访问
         left!.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
 
+        // 可选链（?.）只保护它直接作用的那一跳：`b?.child.tag` 里 child 为 null 时，
+        // 随后的普通 `.` 直接在 null 上 ldfld，泄漏宿主 NullReferenceException（RUNTIME_ERROR）。
+        // 这里对引用类型接收者补一次语言级空引用检查，统一成 NULL_REFERENCE_ERROR。
+        if (operation.Left is Operation { Opera: LangTokenType.QuestionDot } &&
+            leftType is { IsValueType: false } && leftType != typeof(object))
+        {
+            ilGenerator.Emit(OpCodes.Dup);
+            ilGenerator.Emit(OpCodes.Ldstr, id.IdName);
+            ilGenerator.Emit(OpCodes.Call,
+                typeof(IlTypeErrors).GetMethod(nameof(IlTypeErrors.GuardNonNullReceiver))!);
+        }
+
         // 泛型类特化尚未完成时，参数类型可能是当前的 TypeBuilder（例如
         // ComparableBox<T>.compare(other: ComparableBox<T>)）。DynamicMethod
         // 不能可靠地把该未完成类型的 FieldBuilder 直接作为 ldfld 操作数；
@@ -2608,9 +2621,10 @@ public static class DotOperatorILHelper
     /// </summary>
     public static object? GetDynamicObjectProperty(object? receiver, string propertyName)
     {
-        if (receiver is null)
+        if (receiver is null or NullLangValue)
         {
-            throw new NullReferenceException($"无法在 null 上访问属性 '{propertyName}'");
+            // 语言层空引用错误（NULL_REFERENCE_ERROR），不再泄漏宿主 NullReferenceException
+            throw new NullReferenceError(new SourcePosition(), propertyName);
         }
 
         // lock() 包装器的 .Value 是语言层的内层值；反射看不到同名公共成员，必须解包，

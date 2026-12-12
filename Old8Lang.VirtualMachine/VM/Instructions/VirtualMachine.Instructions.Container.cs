@@ -70,34 +70,9 @@ public partial class VirtualMachine
                     elements[i] = Stack.PopObject();
                 }
 
-                object tuple;
-                if (count == 0)
-                {
-                    tuple = new Tuple<object?, object?>(null, null);
-                }
-                else if (count == 1)
-                {
-                    tuple = new Tuple<object?, object?>(elements[0], null);
-                }
-                else if (count == 2)
-                {
-                    tuple = new Tuple<object?, object?>(elements[0], elements[1]);
-                }
-                else
-                {
-                    // 构建嵌套元组: (1, 2, 3) -> (1, (2, 3))
-                    // 从后往前构建
-                    object? current = new Tuple<object?, object?>(elements[count - 2], elements[count - 1]);
-
-                    for (int i = count - 3; i >= 0; i--)
-                    {
-                        current = new Tuple<object?, object?>(elements[i], current);
-                    }
-
-                    tuple = current;
-                }
-                TupleElementStore.Register(tuple, elements);
-                Stack.PushRef(tuple);
+                // 元组的直接元素登记在 VmTupleShape 里：右嵌套编码无法区分
+                // 「(1, (2, 3))」与「(1, 2, 3)」，深层索引、长度、显示都要按登记的形状解。
+                Stack.PushRef(Runtime.VmTupleShape.FromElements(elements));
             }
                 break;
 
@@ -152,24 +127,8 @@ public partial class VirtualMachine
                 }
                 else if (collection is Tuple<object?, object?> tuple)
                 {
-                    // 递归计算嵌套元组的长度
-                    length = 0;
-                    var traverseStack = new Stack<object?>();
-                    traverseStack.Push(tuple);
-
-                    while (traverseStack.Count > 0)
-                    {
-                        var current = traverseStack.Pop();
-                        if (current is Tuple<object?, object?> t)
-                        {
-                            traverseStack.Push(t.Item2);
-                            traverseStack.Push(t.Item1);
-                        }
-                        else if (current != null)
-                        {
-                            length++;
-                        }
-                    }
+                    // 元组长度是直接元素个数，不是右嵌套脊的层数（Length 见 VmTupleShape）
+                    length = Runtime.VmTupleShape.Count(tuple);
                 }
                 else
                 {
@@ -256,25 +215,12 @@ public partial class VirtualMachine
                 }
                 else if (collection is Tuple<object?, object?> tuple)
                 {
-                    var tupleItems = new List<object?>();
-                    var traverseStack = new Stack<object?>();
-                    traverseStack.Push(tuple);
-
-                    while (traverseStack.Count > 0)
+                    if (!Runtime.VmTupleShape.TryGetElements(tuple, out var tupleItems))
                     {
-                        var current = traverseStack.Pop();
-                        if (current is Tuple<object?, object?> t)
-                        {
-                            traverseStack.Push(t.Item2);
-                            traverseStack.Push(t.Item1);
-                        }
-                        else if (current != null)
-                        {
-                            tupleItems.Add(current);
-                        }
+                        throw new TypeError(GetPosition(instruction), "无法读取元组元素");
                     }
 
-                    Stack.PushObject(tupleItems[NormalizeIndex(indexVal.ToInt32(), tupleItems.Count,
+                    Stack.PushObject(tupleItems[NormalizeIndex(indexVal.ToInt32(), tupleItems.Length,
                         GetPosition(instruction))]);
                 }
                 else if (collection is BytecodeObjectInstance objInstance)

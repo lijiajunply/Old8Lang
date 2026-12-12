@@ -196,4 +196,20 @@ public static class IlTypeErrors
     public static object? ThrowReadonlyAssignment(string actualType, string variableName)
         => throw new TypeError(new SourcePosition(), "any", actualType,
             $"不能修改 const 变量 '{variableName}'（只读变量不可重新赋值）");
+
+    /// <summary>
+    /// 可选链（<c>?.</c>）接收者非空守卫：接收者为空时抛语言级 NULL_REFERENCE_ERROR。
+    /// </summary>
+    /// <remarks>
+    /// <c>?.</c> 只保护它直接作用的那一跳；后续普通 <c>.</c> 的接收者若为 null，
+    /// IL 之前直接在 null 上 <c>ldfld</c>，泄漏宿主的 NullReferenceException（RUNTIME_ERROR）。
+    /// 这里在访问成员前显式检查，统一成语言级错误。
+    /// </remarks>
+    public static void GuardNonNullReceiver(object? receiver, string memberName)
+    {
+        if (receiver is null or NullLangValue)
+        {
+            throw new NullReferenceError(new SourcePosition(), memberName);
+        }
+    }
 }

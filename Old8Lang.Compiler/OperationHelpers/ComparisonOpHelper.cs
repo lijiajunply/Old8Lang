@@ -16,6 +16,49 @@ namespace Old8Lang.AST.Expression.OperationHelpers;
 internal static class ComparisonOpHelper
 {
     /// <summary>
+    /// 静态类型不同的两个操作数是否需要走语言层比较（<see cref="IlDynamicComparison"/>）。
+    /// </summary>
+    /// <remarks>
+    /// 原先这类组合直接落到 <c>clt</c>/<c>cgt</c>：`"hello" &lt; 5` 把字符串引用与整数按位比较，
+    /// 静默得到 false；解释器/VM 都抛 INVALID_OPERATION_ERROR。这里把这部分组合交给
+    /// 运行期按语言值语义分派。以下组合保持原路径：
+    /// <list type="bullet">
+    /// <item>同一静态类型（数值、字符串、字符）；</item>
+    /// <item>两侧都是数值（按 double 提升）；</item>
+    /// <item>任意一侧是 <see cref="char"/>：字符比较的解释器/VM 语义本就不一致，不在本次范围内；</item>
+    /// <item>任意一侧是 <see cref="object"/>：已有 object 分支处理。</item>
+    /// </list>
+    /// </remarks>
+    private static bool RequiresLanguageOrdering(Type? leftType, Type? rightType)
+    {
+        if (leftType is null || rightType is null) return false;
+        if (leftType == typeof(object) || rightType == typeof(object)) return false;
+        if (leftType == typeof(char) || rightType == typeof(char)) return false;
+        if (leftType == rightType) return false;
+        if (IsNumericType(leftType) && IsNumericType(rightType)) return false;
+        if (typeof(LangValueType).IsAssignableFrom(leftType) ||
+            typeof(LangValueType).IsAssignableFrom(rightType)) return false;
+        return true;
+    }
+
+    /// <summary>
+    /// 类型不匹配时发射语言层比较；返回是否已发射。
+    /// </summary>
+    private static bool TryEmitLanguageOrdering(
+        string op,
+        LangExpression? left,
+        LangExpression? right,
+        Type? leftType,
+        Type? rightType,
+        ILGenerator ilGenerator,
+        LocalManager local)
+    {
+        if (!RequiresLanguageOrdering(leftType, rightType)) return false;
+        EmitDynamicComparison(op, left, right, leftType, rightType, ilGenerator, local);
+        return true;
+    }
+
+    /// <summary>
     /// 比较前把数值操作数提升到 double。
     /// </summary>
     /// <remarks>
@@ -175,6 +218,11 @@ internal static class ComparisonOpHelper
             return typeof(bool);
         }
 
+        if (TryEmitLanguageOrdering(">", left, right, gtLeftType, gtRightType, ilGenerator, local))
+        {
+            return typeof(bool);
+        }
+
         // 处理 ForIn 循环中变量的特殊情况（object vs int）
         if (IsObjectVsNumericComparison(gtLeftType, gtRightType))
         {
@@ -255,6 +303,11 @@ internal static class ComparisonOpHelper
             // 调用 Less 方法: AnyLangValue.Less(LangValueType)
             var lessMethod = typeof(LangValueType).GetMethod("Less", [typeof(LangValueType)])!;
             ilGenerator.Emit(OpCodes.Callvirt, lessMethod);
+            return typeof(bool);
+        }
+
+        if (TryEmitLanguageOrdering("<", left, right, ltLeftType, ltRightType, ilGenerator, local))
+        {
             return typeof(bool);
         }
 
@@ -508,6 +561,11 @@ internal static class ComparisonOpHelper
             return typeof(bool);
         }
 
+        if (TryEmitLanguageOrdering("<=", left, right, leftType, rightType, ilGenerator, local))
+        {
+            return typeof(bool);
+        }
+
         left?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
         right?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
         EmitNumericPromotion(ilGenerator, leftType, rightType);
@@ -590,6 +648,11 @@ internal static class ComparisonOpHelper
             ilGenerator.Emit(OpCodes.Clt);
             ilGenerator.Emit(OpCodes.Ldc_I4_1);
             ilGenerator.Emit(OpCodes.Xor);
+            return typeof(bool);
+        }
+
+        if (TryEmitLanguageOrdering(">=", left, right, leftType, rightType, ilGenerator, local))
+        {
             return typeof(bool);
         }
 

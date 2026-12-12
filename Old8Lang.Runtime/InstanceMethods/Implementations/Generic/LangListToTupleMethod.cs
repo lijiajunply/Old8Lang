@@ -5,6 +5,7 @@ using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Interpreter;
+using Old8Lang.Runtime;
 
 namespace Old8Lang.InstanceMethods.Implementations.Generic;
 
@@ -59,37 +60,7 @@ protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpres
             return instance;
         }
 
-        // 使用基类的辅助方法获取元素列表
-        var items = GetItemsForVM(instance);
-
-        if (items.Count == 0)
-        {
-            return new Tuple<object?, object?>(null, null);
-        }
-
-        if (items.Count == 1)
-        {
-            return new Tuple<object?, object?>(WrapTupleElement(items[0]), null);
-        }
-
-        // 构建嵌套元组：(a, (b, (c, d)))
-        // 元素本身是元组时必须包装成语言元组：否则展平会把最后一个元素元组
-        // 当成嵌套脊，把 ("a", 1) 的第二个元素拆到外层。
-        object? current = WrapTupleElement(items[^1]);
-        for (int i = items.Count - 2; i >= 0; i--)
-        {
-            current = new Tuple<object?, object?>(WrapTupleElement(items[i]), current);
-        }
-
-        return current;
-    }
-
-    private static object? WrapTupleElement(object? item)
-    {
-        return item is not null &&
-               item.GetType().IsGenericType &&
-               item.GetType().GetGenericTypeDefinition() == typeof(Tuple<,>)
-            ? IlValueBridge.Wrap(item)
-            : item;
+        // 使用基类的辅助方法获取元素列表，再按 VM 的右嵌套编码构造并登记形状
+        return VmTupleShape.FromElements(GetItemsForVM(instance).ToArray());
     }
 }

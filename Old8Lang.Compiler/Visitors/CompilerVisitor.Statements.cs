@@ -819,6 +819,34 @@ public partial class CompilerVisitor
     /// </summary>
 
     /// <summary>
+    /// 无注解重新赋值时，取变量声明时的注解及其对应的 CLR 类型。
+    /// </summary>
+    /// <remarks>
+    /// 绑定的注解在声明处写进 <see cref="LocalManager.LocalVarAnnotations"/>（全局变量在
+    /// <c>GlobalVariableScope</c>），这里只读取，不写入。
+    /// 期望类型必须由注解本身解析，不能用槽位类型：IL 会把 `o : object <- 1` 的槽位
+    /// 按初始值收窄成 int，用槽位类型会把合法的 `o <- "x"` 误判成类型错误。
+    /// </remarks>
+    private static (string Annotation, Type Expected, bool IsGlobal) ResolveRebindTargetType(LocalManager local, string name)
+    {
+        var annotation = local.GetEffectiveLocalAnnotation(name);
+        var isGlobal = false;
+        if (string.IsNullOrEmpty(annotation) && local.Globals is { } globals && globals.IsGlobal(name))
+        {
+            annotation = globals.GetAnnotation(name);
+            isGlobal = true;
+        }
+
+        if (string.IsNullOrEmpty(annotation))
+        {
+            return ("", typeof(object), false);
+        }
+
+        var expected = new LangId(name, annotation).Accept(new TypeInferenceVisitor(local));
+        return (annotation, expected ?? typeof(object), isGlobal);
+    }
+
+    /// <summary>
     /// 赋值场景的类型兼容判断（与解释器/VM 的自动转换保持一致）。
     /// </summary>
     private static bool IsTypeCompatibleForAssignment(Type expected, Type actual)
@@ -1480,6 +1508,68 @@ public partial class CompilerVisitor
                     local.AddLocalVar(node.Id.IdName, fallbackLocal);
                     local.LocalVarTypes[node.Id.IdName] = annotatedType;
                     return null;
+                }
+            }
+
+            // 无注解的重新赋值：沿用变量声明时的注解做同样的校验。
+            // `x : int <- 42; x <- "hello"` 之前把字符串强写进 int 槽位并输出 hello，
+            // 而解释器/VM 都报 TYPE_ERROR。这里在写入前拒绝，诊断口径与解释器一致。
+            // 集合/引用类型的注解仍由集合校验器负责，这里只覆盖标量注解（值类型与 string），
+            // 避免与 list<T> 这类泛型注解的既有规则重复判定。
+            if (string.IsNullOrEmpty(node.Id.AssumptionType))
+            {
+                var (declaredAnnotation, declaredType, isGlobalBinding) =
+                    ResolveRebindTargetType(local, node.Id.IdName);
+                var reboundType = node.Value.Accept(new TypeInferenceVisitor(local));
+                var expectedType = Nullable.GetUnderlyingType(declaredType) ?? declaredType;
+                var actualType = reboundType is null
+                    ? null
+                    : Nullable.GetUnderlyingType(reboundType) ?? reboundType;
+                var isEmptyCollectionLiteral =
+                    node.Value is ListLiteralExpression { Elements.Count: 0 } ||
+                    node.Value is ListLangValue { Value.Count: 0, Values.Count: 0 };
+
+                if (!string.IsNullOrEmpty(declaredAnnotation) &&
+                    (expectedType.IsValueType || expectedType == typeof(string)) &&
+                    !isEmptyCollectionLiteral &&
+                    actualType is not null && actualType != typeof(object) && actualType != typeof(void) &&
+                    !IsTypeCompatibleForAssignment(expectedType, actualType))
+                {
+                    // `del` 会在运行期清除声明注解；清除后再赋值必须放行到普通写入路径。
+                    // 只有能证明注解不会被清除（没有清除标记）时才在编译期直接拒绝。
+                    var canBeCleared = isGlobalBinding ||
+                                       local.TryGetAnnotationClearedFlag(node.Id.IdName, out _);
+                    System.Reflection.Emit.Label? allowAssignLabel =
+                        canBeCleared ? ilGenerator.DefineLabel() : null;
+
+                    if (isGlobalBinding)
+                    {
+                        ilGenerator.Emit(OpCodes.Ldstr, node.Id.IdName);
+                        ilGenerator.Emit(OpCodes.Call,
+                            typeof(RuntimeGlobals).GetMethod(nameof(RuntimeGlobals.IsAnnotationCleared))!);
+                        ilGenerator.Emit(OpCodes.Brtrue, allowAssignLabel!.Value);
+                    }
+                    else if (local.TryGetAnnotationClearedFlag(node.Id.IdName, out var clearedFlag))
+                    {
+                        ilGenerator.Emit(OpCodes.Ldloc, clearedFlag);
+                        ilGenerator.Emit(OpCodes.Brtrue, allowAssignLabel!.Value);
+                    }
+
+                    ilGenerator.Emit(OpCodes.Ldstr, declaredAnnotation.Trim());
+                    ilGenerator.Emit(OpCodes.Ldstr, IlTypeErrors.TypeName(actualType));
+                    ilGenerator.Emit(OpCodes.Ldstr, node.Id.IdName);
+                    ilGenerator.Emit(OpCodes.Call,
+                        typeof(IlTypeErrors).GetMethod(nameof(IlTypeErrors.ThrowAssignmentMismatch))!);
+                    ilGenerator.Emit(OpCodes.Pop);
+
+                    if (allowAssignLabel is { } allowAssign)
+                    {
+                        ilGenerator.MarkLabel(allowAssign);
+                    }
+                    else
+                    {
+                        return null;
+                    }
                 }
             }
 

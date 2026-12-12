@@ -46,10 +46,11 @@
 
 ## 空值合并与安全访问审核中发现的其他问题（2026-12-07）
 
-- [ ] **IL：带注解顶层全局重赋「非 null 的错误类型」仍不报错（R05/R06 修复后的已知限制）**
+- [x] **IL：带注解顶层全局重赋「非 null 的错误类型」仍不报错（R05/R06 修复后的已知限制）**
   - **来源**：`changes/2026-12-08-Todo非偶发问题修复方案/` P1/G1 修复范围说明。
   - **现象**：`x:int <- 1; x <- "hello"` 在 IL 编译/运行均不报错，而解释器与 VM 会拒绝；本组验收只覆盖 null 契约，非 null 的错误类型重赋值未处理。
   - **待办**：把 `GlobalVariableScope.Annotations` 的写入守卫从「非空」扩展到完整类型匹配，补三模式回归后勾选。
+  - **处置（2026-12-12 批次 13）**：IL 无注解重赋值在写入前解析声明注解（局部 `LocalVarAnnotations` / 全局注解表），标量/字符串注解与右值静态类型不兼容时抛 `TYPE_ERROR`（与解释器同错误码与文案）；`del` 清除注解后经运行期 `IsAnnotationCleared` 放行。三模式 `x:int<-42; x<-"hello"` 均报 `TYPE_ERROR 期望 int`，`del` 后重赋字符串正常。回归 `IlBatch13OperatorSafetyTests`，见 batch13.md §2。
 
 ## R10 同步闭包修复中发现的其他问题（2026-12-08）
 
@@ -534,11 +535,12 @@ EOF
   - **待办**：修正 VM 中 Tuple 实例方法的参数解包。
   - **处置（2026-12-12 批次 10）**：选择器结果统一经 `IlValueBridge.ToDouble` 取数（Sum/Average），Min/Max 比较前 `UnwrapDynamic`，`IndexOf` 把原生实参先 `Wrap` 成语言值再 `Equal`。探针三模式均为 `12 / 4 / 2 / 6`、`0`。回归 `VMCollectionAndPatternRegressionTests.TupleSelectorAggregates_UnwrapLanguageFunctionResults` 与 `TupleIndexOf_WrapsNativeSearchArgument`，见 test.md §8.32。
 
-- [ ] **VM：`Tuple.ToDict()` 拒绝元组对/列表对**
+- [x] **VM：`Tuple.ToDict()` 拒绝元组对/列表对**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P3 `API-INS-260` 探针。
   - **现象**：`(("a",1),("b",2)).ToDict()` 在 VM 抛宿主 `InvalidOperationException`（「ToDict 要求列表元素是键值对（元组或包含两个元素的列表）」），解释器/IL 正常；改为数组对 `(["a",1],...)` 仍然失败。用例已单列为已知缺陷。
   - **待办**：修正 `LangListToDictMethod.ExecuteInVMInternal` 对 Tuple 实例的元素解包。
   - **复议（2026-12-12 批次 8）**：列表形态 `{{"a",1},{"b",2}}.ToDict()` 与 `(["a",1],["b",2])` 的元素对路径在 VM 已可用；仍失败的是「元组字面量直接包含元组对」`(("a",1),("b",2)).ToDict()`。根因是 VM 右嵌套元组表示无法区分「最后一个元素是元组」与「嵌套脊」，需连同元组表示一起治理，暂留待办。
+  - **处置（2026-12-12 批次 13）**：元组构造点登记直接元素（`VmTupleShape` → `TupleElementStore`），`ToDict` 按登记形状取对子，不再把末元素对子当嵌套脊展开。三模式 `{"a": 1, "b": 2}`；值本身是元组的 `(("k",(1,2)),).ToDict()` 也保留嵌套值。回归 `VmBatch13TupleAndStringTests`，见 batch13.md §5。
 
 - [x] **VM：空元组的 `First()`/`Last()`/`Reduce()`/`ElementAt()` 泄漏宿主异常**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P3 `API-INS-225/227/238/249` 探针。
@@ -805,25 +807,28 @@ EOF
   - **现象**：`i++ * 2`（无括号）三模式均报 SYNTAX_ERROR；`x <- (i++) * 2` 三模式一致返回 `(i+1)*2` 且 `i` 不变（如 i=3 得 8,3；`2 * (i--)` 在 i=5 时得 8,5），自增自减的副作用被丢弃。对应 `SYN-OP-004:precedence_with_mul` 维度按「无稳定意图契约」排除。
   - **待办**：明确后缀表达式语义（应返回旧值并修改变量），统一无括号表达式的语法支持，再恢复该维度。
 
-- [ ] **IL：布尔/列表执行 `++` 静默产出数值垃圾**
+- [x] **IL：布尔/列表执行 `++` 静默产出数值垃圾**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-OP 运算符探针。
   - **现象**：`true++` 在解释器/VM 报 INVALID_OPERATION_ERROR，IL 正常退出并得到 `2`；`[1, 2]++` 在解释器/VM 报错，IL 得到 `828737`。字符串 `++` 三模式一致拼接 `"a1"`。对应 `SYN-OP-004:non_numeric_negative` 维度按「无三模式统一负例契约」排除。
   - **待办**：IL 对非数值类型自增做类型校验并抛语言错误。
+  - **处置（2026-12-12 批次 13）**：`++` 落加法路径；IL 加法对非原生数值静态类型改走 `IlDynamicArithmetic.Add` 语言层分派。`true++`、`[1,2]++` 三模式均 `INVALID_OPERATION_ERROR`，字符串拼接与列表相加保持可用。回归 `IlBatch13OperatorSafetyTests`，见 batch13.md §3。
 
-- [ ] **IL：字典相加静默产出数值垃圾**
+- [x] **IL：字典相加静默产出数值垃圾**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-OP 运算符探针。
   - **现象**：`{"a": 1} + {"b": 2}` 在解释器/VM 报 INVALID_OPERATION_ERROR，IL 正常退出并得到 `1054619200`；列表/集合相加三模式一致。对应集合拼接维度只覆盖列表与集合。
   - **待办**：IL 对字典 `+` 抛语言级操作错误。
+  - **处置（2026-12-12 批次 13）**：字典静态类型经语言层 `IlDynamicArithmetic.Add` 分派，三模式均 `INVALID_OPERATION_ERROR`（解释器/IL 消息一致，VM 为虚拟机口径）。回归 `IlBatch13OperatorSafetyTests`，见 batch13.md §3。
 
 - [ ] **void 表达式参与空值合并 `??` 的跨模式差异**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-OP 运算符探针。
   - **现象**：`r <- v() ?? 1`（v 返回 void 并打印）在解释器/VM 继续执行且 `r` 为空串（输出 `after=`），IL 编译期抛 CompilerException「空值合并 '??' 的操作数不能是 void 表达式」。对应 `SYN-OP-006:void_not_null` 维度按「无三模式统一契约」排除。
   - **待办**：统一 void 表达式参与 `??` 的行为（建议三模式一致的语言级错误）。
 
-- [ ] **安全成员访问 `?.` 单跳保护的跨模式差异**
+- [x] **安全成员访问 `?.` 单跳保护的跨模式差异**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-OP 运算符探针。
   - **现象**：`b?.child.tag`（b 非空、child 为 null）解释器报 ATTRIBUTE_ERROR（NullLangValue 没有属性 tag），IL 抛宿主 `NullReferenceException`（RUNTIME_ERROR），VM 报 NULL_REFERENCE_ERROR；三者错误码与阶段均不相同。对应 `SYN-OP-007:single_hop_protection` 维度按「无三模式统一语言错误契约」排除。
   - **待办**：明确 `?.` 只保护一跳后的缺失成员语义，统一为语言级 NULL 引用错误。
+  - **处置（2026-12-12 批次 13）**：IL 在 `?.` 之后的首个普通成员访问前补 `IlTypeErrors.GuardNonNullReceiver`，接收者为 null/NullLangValue 时抛 `NULL_REFERENCE_ERROR`；`GetDynamicObjectProperty` 同步改为语言错误。探针 `holder?.child.tag` 三模式均 `NULL_REFERENCE_ERROR tag`；正常 `empty?.label` 仍返回 null。回归 `IlBatch13OperatorSafetyTests`，见 batch13.md §4。
 
 - [x] **VM：`42 is double` 返回 true**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-OP 运算符探针。
@@ -1008,10 +1013,10 @@ EOF
 
 ## 测试并行安全（2026-12-12）
 
-- [ ] **`.gitignore` 仍忽略迁移前的包夹具 DLL 路径**
+- [x] **`.gitignore` 仍忽略迁移前的包夹具 DLL 路径**
   - **来源**：T268 脚本根路径修复时顺带发现。
   - **现象**：`.gitignore` 第 17–18 行仍写 `TestFiles/TestProjects/...dll`，迁移到 `tests/TestFiles/Integration/Projects/` 后该规则不再命中，`prepare-dlls.sh` 生成的 DLL 可能被误提交。
-  - **待办**：把忽略规则改到新路径，并确认现有 `packages/OldLib/dll/` 产物不被跟踪。
+  - **处置（2026-12-12 批次 13）**：删除失效的旧路径规则，只保留 `tests/TestFiles/Integration/Projects/*/packages/OldLib/dll/` 并更新脚本路径注释；`git ls-files '*.dll'` 为 0，现有夹具产物未被跟踪。
 
 - [x] **`Backends/Compiler/Exceptions/ErrorPropagationTests.ErrorPropagationThroughAsync` 无串行集合却改写全局 `Compiler.IlVerificationEnabled`（2026-12-12 已核销）**
   - **处置**：该文件在当前版本已不存在；全仓写入者复核后确认开关由 `AsyncLocal<bool?>` 承载（`IlCompilerOptions`），不同测试/任务的异步上下文互不影响。新增 `IlVerificationIsolationTests` 用两个交错上下文验证隔离（静态 bool 会失败），并置于 `Sequential` 集合。证据见治理方案 test.md §7。
@@ -1048,13 +1053,14 @@ EOF
     pr 门禁按 KnownFailure 列出，strict 档仍失败；不计为产品正确性通过。
   - **待办**：核对 Windows 调用约定下 long 的栈/寄存器宽度与转换路径，修复后移除该基线。
 
-- [ ] **VM：嵌套元组字面量的深层索引失效**
+- [x] **VM：嵌套元组字面量的深层索引失效**
   - **来源**：`changes/2026-12-08-测试职责收敛与去重方案/` 批次 2（Compiler/Collections）去重探针
     `/tmp/o8_probe_col_batch2.old8`：`nestedT <- ((1, 2), 3); nestedT[0][0]`。
   - **现象**：`-f`/`-il` 输出 `1`；`-vm` 在 `nestedT[0][0]` 处抛
     `[TYPE_ERROR] 无法对类型 Int 执行索引访问`（内层元组被摊平成 Int）。同一探针其余行为三模式一致。
   - **影响**：Conformance 暂不收录嵌套元组深层索引断言；批次 2 仅保留单层大元组与普通嵌套集合。
   - **待办**：检查 VM 元组字面量的宿主表示与索引取值路径，修复后补三模式回归并回填 Conformance。
+  - **处置（2026-12-12 批次 13）**：VM 元组构造登记直接元素，索引/计数/切片/显示按登记形状解码，未登记的外部元组才回退旧启发式。三模式 `((1,2),3)` 的 `[0][0]`/`[0][1]`/`[1]`/`Count()` 均为 `1/2/3/2`，`(((1,2),3),4)[0][0][1]` 为 `2`。回归 `VmBatch13TupleAndStringTests`，见 batch13.md §5。
 
 - [x] **解释器/VM：`:dict <- {}` 注解空字典字面量被当作 list 拒绝**
   - **来源**：同批次去重探针 `/tmp/o8_probe_col_pipeline.old8`：`annotated:dict <- {}`。
@@ -1131,26 +1137,29 @@ EOF
     VM 在下溢路径未提升，Conformance 不收录该形态。
   - **待办**：核对 VM 整数加法的提升条件（溢出 vs 下溢），修正后补三模式用例并同步 MODE_SUPPORT。
 
-- [ ] **IL 对字符串/混合集合做错误算术时返回垃圾整数而非报错**
+- [x] **IL 对字符串/混合集合做错误算术时返回垃圾整数而非报错**
   - **来源**：批次 4 探针 `/tmp/b4probes/terr3.old8`。
   - **现象**：`"hello" - 1`、`"hello" / 2`、`[1] + {2}` 在 `-f`/`-vm` 均抛语言错误（try/catch 可捕获），
     `-il` 编译运行后分别得到 `836966191`、`-1729000552`、`1675223240`。
   - **影响**：MODE_SUPPORT 明文「数组 + 列表混合一致报错」，IL 现状与文档冲突；
     原 Interpreter/EdgeCases/TypeErrorsTests 属解释器错误契约，保留在 Diagnostics，不迁 Conformance。
   - **待办**：修复 IL 数值二元运算的字符串/混合集合分派，补齐错误码后恢复三模式契约。
+  - **处置（2026-12-12 批次 13）**：IL 加减乘除、取模、幂对「非原生数值静态类型」改走 `IlDynamicArithmetic` 语言层分派，不再直接发 CLR 算术指令。`"hello"-1`、`"hello"/2`、`[1]+{2}` 三模式均 `INVALID_OPERATION_ERROR`。回归 `IlBatch13OperatorSafetyTests`，见 batch13.md §3。
 
-- [ ] **IL 布尔参与算术/比较时发生隐式强转**
+- [x] **IL 布尔参与算术/比较时发生隐式强转**
   - **来源**：批次 4 探针 `/tmp/b4probes/p14_coercions.old8`、`/tmp/b4probes/pbool.old8`。
   - **现象**：`true + 1` 在 `-il` 得 `2`，`"hello" < 5` 得 `false`，`true < "hello"` 在编译期报
     `INVALID_OPERATION_ERROR`；`-f`/`-vm` 均在运行期抛语言错误。
   - **影响**：MODE_SUPPORT 未登记布尔运算数差异；Conformance 不把 IL 输出录为快照。
   - **待办**：裁决布尔是否允许数值化，统一编译期/运行期与错误码后更新 MODE_SUPPORT。
+  - **处置（2026-12-12 批次 13）**：裁决布尔不参与数值化。IL 加法对 bool 走语言层分派；大小比较对静态类型不匹配（含字符串 vs 数值）走 `IlDynamicComparison`。`true+1`、`"hello"<5`、`"hello">=5` 三模式均 `INVALID_OPERATION_ERROR`；`true < "hello"` 保持既有编译期拒绝。回归 `IlBatch13OperatorSafetyTests`，见 batch13.md §3–§4。
 
-- [ ] **VM 不支持字符串重复（`"abc" * 3`）**
+- [x] **VM 不支持字符串重复（`"abc" * 3`）**
   - **来源**：批次 4 探针 `/tmp/b4probes/pstrmul.old8`。
   - **现象**：`-f`/`-il` 输出 `abcabcabc`；`-vm` 报 `INVALID_OPERATION_ERROR 无法对类型 String 和 Int 执行乘法`。
   - **影响**：原 Compiler/EdgeCases/TypeErrorsTests 的字符串重复断言不迁 Conformance。
   - **待办**：确认字符串重复是否为语言特性，补齐 VM 后登记 MODE_SUPPORT。
+  - **处置（2026-12-12 批次 13）**：裁决字符串重复为语言特性，与解释器同口径（次数 ≤0 或空串返回空串；字符串×整数与整数×字符串均支持）。VM `MulSlow` 补字符串分支，`"abc"*3`/`*0`/`*-1` 三模式均为 `abcabcabc`/空串/空串。回归 `VmBatch13TupleAndStringTests`，见 batch13.md §6；MODE_SUPPORT 已登记。
 
 - [x] **VM `len(42)` 返回 0，解释器/IL 报错**
   - **来源**：批次 4 探针 `/tmp/b4probes/plen42.old8`。
@@ -1160,12 +1169,13 @@ EOF
   - **处置（2026-12-12）**：VM 原生 `len` 对非集合/非字符串实参改抛 `INVALID_OPERATION_ERROR 42 不是列表类型`（与解释器同错误码与文案），不再静默返回 0。回归 `CrossModeValueSemanticsTests.LenOnNonCollection_ErrorsInVmLikeInterpreter`。见治理方案 test.md §8.15。
   - **剩余**：IL 仍在编译期拒绝（阶段差异），错误时点统一不在本批范围。
 
-- [ ] **IL 注解局部变量重赋值不校验类型**
+- [x] **IL 注解局部变量重赋值不校验类型**
   - **来源**：批次 4 探针 `/tmp/b4probes/pannot.old8`。
   - **现象**：`x : int <- 42; x <- "hello"` 在 `-il` 编译运行成功并打印 `hello`；
     `-f` 报 `TYPE_ERROR 期望 int`，`-vm` 报「变量 'x' 类型不匹配: 期望 int」。
   - **影响**：MODE_SUPPORT 的「类型错误运行期化」未覆盖注解局部重赋值；该行为不迁 Conformance。
   - **待办**：在 IL 变量赋值路径补注解类型检查（或登记为既定差异），再决定契约归属。
+  - **处置（2026-12-12 批次 13）**：与顶层全局同批修复，IL 对局部/形参/捕获绑定的无注解重赋值按声明注解校验；`del` 运行期清除后放行。`x:int<-42; x<-"hello"`、`letter:char<-'a'; letter<-"zz"` 三模式均 `TYPE_ERROR`；`int<-43`、`double<-2`、`object<-"text"` 保持可用。回归 `IlBatch13OperatorSafetyTests`，见 batch13.md §2。
 
 - [x] **VM 的 `double as int` 四舍五入，解释器/IL 截断**
   - **来源**：`changes/2026-12-08-测试职责收敛与去重方案/` 批次 5 去重探针 `/tmp/b5probe/cast.old8`。
@@ -1585,10 +1595,11 @@ EOF
   - **待办**：统一 null 接收者的错误码与消息。
   - **处置（2026-12-12）**：`NullLangValue.Dot` 改抛 `NullReferenceError`（成员/方法访问），解释器索引分支、VM `Index` 指令与 `IlIndexHelper` 的 null 目标统一抛 `NULL_REFERENCE_ERROR`。三模式成员调用与索引均为 `NULL_REFERENCE_ERROR`。回归 `CrossModeDefectsRetainedTests.StructuredErrorContracts_AreConsistentAcrossModes`，见 test.md §8.28。
 
-- [ ] **IL 对字符串/布尔/字典算术不抛错**
+- [x] **IL 对字符串/布尔/字典算术不抛错**
   - **来源**：批次 16 反射/诊断域去重（TypeErrorsRetainedTests 保留）。
   - **现象**：`"hello"-1`、`"hello"/2`、`true+1`、`dict+dict` 在 `-f`/`-vm` 报 `INVALID_OPERATION_ERROR`，`-il` 返回任意值；`array*2` 在 IL 抛 ExceptionWrapper。
   - **待办**：IL 对不支持的类型组合统一抛 `INVALID_OPERATION_ERROR`。
+  - **处置（2026-12-12 批次 13）**：与批次 4/16 同类项一并修复，IL 非数值静态类型的算术改走语言层分派。探针 `"hello"-1`、`"hello"/2`、`true+1`、`dict+dict`、`dict-dict`、`[1,2]*2` 三模式均 `INVALID_OPERATION_ERROR`。见 batch13.md §3。
 
 - [x] **浮点/字符串作数组索引三模式不一致**
   - **来源**：批次 16 反射/诊断域去重（UnexpectedInputsRetainedTests 保留）。

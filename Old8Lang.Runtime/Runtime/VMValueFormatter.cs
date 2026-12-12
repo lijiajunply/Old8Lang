@@ -186,13 +186,17 @@ public static class VMValueFormatter
     /// 格式化虚拟机元组。
     /// </summary>
     /// <remarks>
-    /// 虚拟机把 <c>(1, 2, 3)</c> 编码成 <c>Tuple(1, Tuple(2, 3))</c>，
-    /// 直接按两个字段打印会得到 <c>(1, (2, 3))</c>，与解释器的 <c>(1, 2, 3)</c> 不一致，
-    /// 因此这里沿 Item2 展开成扁平形式（与 <c>Count()</c> / 切片的展平口径相同）。
-    /// 代价是 <c>(1, (2, 3))</c> 与 <c>(1, 2, 3)</c> 在虚拟机里本就同构，无法区分。
+    /// 虚拟机把 <c>(1, 2, 3)</c> 编码成 <c>Tuple(1, Tuple(2, 3))</c>，直接按两个字段打印会得到
+    /// <c>(1, (2, 3))</c>。有形状登记时按直接元素打印（嵌套元组保留一层括号，与解释器一致）；
+    /// 未登记的元组才沿 <c>Item2</c> 展开成扁平形式（与旧的 <c>Count()</c> / 切片展平口径相同）。
     /// </remarks>
     private static string FormatTuple(Tuple<object?, object?> tuple)
     {
+        if (VmTupleShape.TryGetElements(tuple, out var elements))
+        {
+            return "(" + string.Join(", ", elements.Select(FormatValueForDisplay)) + ")";
+        }
+
         var parts = new List<string>();
         object? current = tuple;
         while (current is not null && IsTuple(current))

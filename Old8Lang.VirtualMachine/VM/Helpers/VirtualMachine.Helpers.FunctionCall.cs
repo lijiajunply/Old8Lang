@@ -86,14 +86,12 @@ public partial class VirtualMachine
                 var source = args[0];
                 var index = (int)args[1]!;
                 object?[]? elements = null;
-                if (TupleElementStore.TryGetElements(source, out var tupleItems))
-                    elements = tupleItems;
+                if (Runtime.VmTupleShape.TryGetElements(source, out var tupleShape))
+                    elements = tupleShape;
                 else if (source is ILangList langList)
                     elements = langList.GetItems().Cast<object?>().ToArray();
                 else if (source is IList list)
                     elements = list.Cast<object?>().ToArray();
-                else if (source is System.Runtime.CompilerServices.ITuple tupleValue)
-                    elements = Enumerable.Range(0, tupleValue.Length).Select(i => tupleValue[i]).ToArray();
                 if (elements is null)
                     throw new TypeError(new SourcePosition(), "元组解构赋值右侧必须是可索引的集合");
                 if (index >= elements.Length)
@@ -282,30 +280,19 @@ public partial class VirtualMachine
                 int arity = Convert.ToInt32(args[2]);
 
                 // 情况一：迭代元素本身是序列，直接解构。
-                // 字节码中的元组是嵌套的 Tuple<object,object>（(1,2,3) 表示为 (1,(2,3))），
-                // 因此需要按嵌套结构展开到 arity 个元素。
-                if (item is System.Runtime.CompilerServices.ITuple tupleValue)
+                // 元组的直接元素按 VmTupleShape 还原（登记形状优先），(键, 值) 这种二元组的
+                // 第二个元素本身可能就是元组，只有按形状取才不会被误当成右嵌套脊展开。
+                if (item is System.Runtime.CompilerServices.ITuple
+                    && Runtime.VmTupleShape.TryGetElements(item, out var tupleElements)
+                    && tupleElements.Length >= arity)
                 {
-                    // 长度恰好等于 arity 时按位取，不走嵌套展开：
-                    // FlattenVmTuple 会把「最后一个元素本身是元组」的情形递归展开，
-                    // 而 (键, 值) 这种二元组的第二个元素恰恰可能是元组（字典的值是元组，
-                    // 或 for a, b in [(1, (2, 3))] 这类写法），展开会取错元素。
-                    if (tupleValue.Length == arity)
+                    var exact = new List<object?>(arity);
+                    for (int i = 0; i < arity; i++)
                     {
-                        var exact = new List<object?>(arity);
-                        for (int i = 0; i < arity; i++)
-                        {
-                            exact.Add(tupleValue[i]);
-                        }
-
-                        return exact;
+                        exact.Add(tupleElements[i]);
                     }
 
-                    var flattened = FlattenVmTuple(tupleValue);
-                    if (flattened.Count >= arity)
-                    {
-                        return flattened.GetRange(0, arity);
-                    }
+                    return exact;
                 }
 
                 if (item is IList itemList && itemList.Count >= arity)
@@ -474,34 +461,20 @@ public partial class VirtualMachine
     }
 
     /// <summary>
-    /// 展开字节码中的嵌套元组
+    /// 展开虚拟机元组为元素列表
     /// </summary>
     /// <param name="tuple">元组</param>
     /// <returns>按顺序展开的元素列表</returns>
     /// <remarks>
-    /// 字节码中的多元元组按右嵌套表示：(1, 2, 3) 实际是 (1, (2, 3))。
-    /// 末元素若仍是元组则继续展开，因此 (1, (2, 3)) 与 (1, 2, 3) 无法区分，
-    /// 这与 OrCode.NewTuple 的构造方式一致。
+    /// 元组的直接元素由 <see cref="Runtime.VmTupleShape"/> 记录：字节码构造元组时会登记源元素，
+    /// 因此 <c>(1, (2, 3))</c> 与 <c>(1, 2, 3)</c> 能区分开。只有未登记的元组才回退到
+    /// 「沿 Item2 展开」的旧编码启发式。
     /// </remarks>
     private static List<object?> FlattenVmTuple(System.Runtime.CompilerServices.ITuple tuple)
     {
-        var result = new List<object?>();
-
-        for (var i = 0; i < tuple.Length; i++)
-        {
-            var element = tuple[i];
-
-            if (i == tuple.Length - 1 && element is System.Runtime.CompilerServices.ITuple nested)
-            {
-                result.AddRange(FlattenVmTuple(nested));
-            }
-            else
-            {
-                result.Add(element);
-            }
-        }
-
-        return result;
+        return Runtime.VmTupleShape.TryGetElements(tuple, out var elements)
+            ? new List<object?>(elements)
+            : [];
     }
 
     /// <summary>

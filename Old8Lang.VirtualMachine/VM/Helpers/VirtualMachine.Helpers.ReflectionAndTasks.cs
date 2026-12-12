@@ -92,8 +92,9 @@ public partial class VirtualMachine
         // ExecuteInVMInternal（vm.CallFunctionObject），而不是解释器路径。
         if (obj is System.Runtime.CompilerServices.ITuple nativeTuple && obj is not TupleLangValue)
         {
+            // FlattenVmTuple 按 VmTupleShape 登记的直接元素展开，嵌套元组元素不会被摊平，
+            // null 元素也就无需再过滤掉。
             var tupleItems = FlattenVmTuple(nativeTuple)
-                .Where(item => item is not null)
                 .Select(item => (LangExpression)IlValueBridge.Wrap(item))
                 .ToList();
             var tupleValue = new TupleLangValue(tupleItems);

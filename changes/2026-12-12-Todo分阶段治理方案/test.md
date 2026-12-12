@@ -1164,3 +1164,44 @@ dotnet test tests/Old8Lang.Tests.Conformance -c Release
 新增回归：`VMBatch12RegressionTests`（8 例）、`CrossModeValueSemanticsTests` 两条新用例；
 Conformance `ApiTestRunnerStaticClassConformanceTests` 删除 IL 覆写（10 例全绿）。
 另登记一条与本批无关的跨模式差异（catch 变量 `.Message`），见 Todo.md。
+
+### 8.36 第十三批：IL 运算符/注解与 VM 元组/字符串（2026-12-13）
+
+详见 `batch13.md`。修复 11 条 Todo（IL 7 条、VM 3 条、跨模式 1 条），
+探针在 `/tmp/batch13_*.old8`（不入库），全部用 Release 二进制实测。
+
+探针结果（`-f` / `-il` / `-vm` 一致）：
+
+```text
+annot:   TYPE_ERROR（x:int <- 1; x <- "hello"）
+del:     s（顶层与函数局部，del 后改类型放行）
+arith:   INVALID_OPERATION_ERROR（true+1 / "hello"-1 / "/2" / [1]+{2} / {"a":1}+{"b":2} / [1,2]*2）
+order:   "hello"<5 / >=5 三模式 INVALID_OPERATION_ERROR；true<"hello" IL 编译期拒绝
+optchain:NULL_REFERENCE_ERROR tag（三模式）
+tuple:   1 / 2 / 3 / 2；(((1,2),3),4)[0][0][1] = 2
+todict:  {"a": 1, "b": 2} / 1
+strmul:  [abcabcabc] / [] / []
+concat:  "ab"+"cd" = abcd；[1,2]+[3] 正常
+```
+
+测试：
+
+```text
+dotnet build Old8Lang.sln -c Release
+  -> 0 警告 / 0 错误
+IlBatch13OperatorSafetyTests + VmBatch13TupleAndStringTests
+  -> 23 passed / 0 failed
+dotnet test tests/Old8Lang.Tests.Backends -c Release
+  -> 1840 passed / 2 skipped / 0 failed
+dotnet test tests/Old8Lang.Tests.Conformance -c Release
+  -> 994 passed / 0 failed
+```
+
+合并说明：两个代理分支基于旧 HEAD `7a31a185`，与主仓批次 6/8/11/12 冲突按 `batch13.md` §7 处理
+（`VmTupleShape` 存储委托 `TupleElementStore`；保留批次 12 负常量幂分支；`del` 清除注解的运行期检查）。
+
+全量 PR 门禁（`python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr`）：
+
+```text
+七个项目全绿：947 / 994 / 99 / 1840 / 109 / 556 / 148 passed，failed 均为 0；gate_exit=0
+```

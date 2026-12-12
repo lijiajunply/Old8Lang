@@ -47,6 +47,57 @@ internal static class NumericBinaryOpHelper
         return true;
     }
 
+    /// <summary>
+    /// 可以直接用 CLR 指令参与二元算术的静态类型（未知类型按数值处理，保持旧行为）。
+    /// </summary>
+    internal static bool IsRawNumericOperandType(Type? type) => type is null || type == typeof(object) ||
+        type == typeof(int) || type == typeof(double) || type == typeof(char) ||
+        type == typeof(long) || type == typeof(float) || type == typeof(decimal) ||
+        type == typeof(short) || type == typeof(byte) || type == typeof(sbyte) ||
+        type == typeof(uint) || type == typeof(ulong) || type == typeof(ushort);
+
+    /// <summary>
+    /// 静态类型不是数值（bool / string / 数组 / 列表 / 字典等）时必须交给语言层运算。
+    /// </summary>
+    /// <remarks>
+    /// 直接发 <c>add</c> / <c>sub</c> 等指令会把引用当整数位模式计算，
+    /// <c>true + 1</c>、<c>[1, 2] + 1</c>、<c>"a" - 1</c>、<c>{"a":1} + {"b":2}</c>
+    /// 会静默得到垃圾整数。语言层运算按解释器/VM 的同一套规则抛
+    /// INVALID_OPERATION_ERROR（可被 try/catch 捕获的 Old8Exception）。
+    /// </remarks>
+    private static bool RequiresLanguageLevelBinary(Type? leftType, Type? rightType) =>
+        (leftType is not null && !IsRawNumericOperandType(leftType)) ||
+        (rightType is not null && !IsRawNumericOperandType(rightType));
+
+    /// <summary>
+    /// 生成运行期按语言值语义分派的二元算术调用（结果静态类型为 <see cref="object"/>）。
+    /// </summary>
+    private static void EmitLanguageLevelBinary(
+        LangExpression? left,
+        LangExpression? right,
+        ILGenerator ilGenerator,
+        LocalManager local,
+        Type? leftType,
+        Type? rightType,
+        string helperName)
+    {
+        left?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+        if (leftType is { IsValueType: true })
+        {
+            ilGenerator.Emit(OpCodes.Box, leftType);
+        }
+
+        right?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+        if (rightType is { IsValueType: true })
+        {
+            ilGenerator.Emit(OpCodes.Box, rightType);
+        }
+
+        ilGenerator.Emit(OpCodes.Call,
+            typeof(InstanceMethods.Core.IlDynamicArithmetic)
+                .GetMethod(helperName, [typeof(object), typeof(object)])!);
+    }
+
     private static bool TryEmitLanguageBinary(LangExpression? left, LangExpression? right,
         ILGenerator il, LocalManager local, Type? leftType, Type? rightType, string method)
     {
@@ -222,6 +273,13 @@ internal static class NumericBinaryOpHelper
                 nameof(InstanceMethods.Core.IlDynamicArithmetic.Add)))
             return typeof(object);
 
+        if (RequiresLanguageLevelBinary(leftType, rightType))
+        {
+            EmitLanguageLevelBinary(left, right, ilGenerator, local, leftType, rightType,
+                nameof(InstanceMethods.Core.IlDynamicArithmetic.Add));
+            return typeof(object);
+        }
+
         LoadAndConvertOperands(left, right, ilGenerator, local, ref leftType, ref rightType);
 
         if (ConvertToDoubleIfNeeded(ilGenerator, leftType, rightType))
@@ -278,6 +336,13 @@ internal static class NumericBinaryOpHelper
         if (TryEmitDynamicObjectBinary(left, right, ilGenerator, local, leftType, rightType,
                 nameof(InstanceMethods.Core.IlDynamicArithmetic.Subtract)))
             return typeof(object);
+
+        if (RequiresLanguageLevelBinary(leftType, rightType))
+        {
+            EmitLanguageLevelBinary(left, right, ilGenerator, local, leftType, rightType,
+                nameof(InstanceMethods.Core.IlDynamicArithmetic.Subtract));
+            return typeof(object);
+        }
 
         LoadAndConvertOperands(left, right, ilGenerator, local, ref leftType, ref rightType);
 
@@ -437,6 +502,13 @@ internal static class NumericBinaryOpHelper
                 nameof(InstanceMethods.Core.IlDynamicArithmetic.Divide)))
             return typeof(object);
 
+        if (RequiresLanguageLevelBinary(leftType, rightType))
+        {
+            EmitLanguageLevelBinary(left, right, ilGenerator, local, leftType, rightType,
+                nameof(InstanceMethods.Core.IlDynamicArithmetic.Divide));
+            return typeof(object);
+        }
+
         // 加载操作数，并把 object（未注解的函数参数）按 int 拆箱
         LoadAndConvertOperands(left, right, ilGenerator, local, ref leftType, ref rightType);
 
@@ -493,6 +565,13 @@ internal static class NumericBinaryOpHelper
         if (TryEmitDynamicObjectBinary(left, right, ilGenerator, local, leftType, rightType,
                 nameof(InstanceMethods.Core.IlDynamicArithmetic.Modulo)))
             return typeof(object);
+
+        if (RequiresLanguageLevelBinary(leftType, rightType))
+        {
+            EmitLanguageLevelBinary(left, right, ilGenerator, local, leftType, rightType,
+                nameof(InstanceMethods.Core.IlDynamicArithmetic.Modulo));
+            return typeof(object);
+        }
 
         // 加载操作数，并把 object（未注解的函数参数）按 int 拆箱
         LoadAndConvertOperands(left, right, ilGenerator, local, ref leftType, ref rightType);
@@ -569,6 +648,13 @@ internal static class NumericBinaryOpHelper
 
             ilGenerator.Emit(OpCodes.Callvirt, typeof(LangValueType).GetMethod(nameof(LangValueType.Power), [typeof(LangValueType)])!);
             return typeof(LangValueType);
+        }
+
+        if (RequiresLanguageLevelBinary(leftType, rightType))
+        {
+            EmitLanguageLevelBinary(left, right, ilGenerator, local, leftType, rightType,
+                nameof(InstanceMethods.Core.IlDynamicArithmetic.Power));
+            return typeof(object);
         }
 
         left?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));

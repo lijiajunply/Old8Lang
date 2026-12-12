@@ -97,25 +97,7 @@ public partial class VirtualMachine
     /// </summary>
     private static object BuildVmTuple(List<LangValueType> items)
     {
-        var elements = items.Select(UnwrapToVmValue).ToArray();
-        return elements.Length switch
-        {
-            0 => new Tuple<object?, object?>(null, null),
-            1 => new Tuple<object?, object?>(elements[0], null),
-            2 => new Tuple<object?, object?>(elements[0], elements[1]),
-            _ => BuildVmTupleChain(elements)
-        };
-    }
-
-    private static object BuildVmTupleChain(object?[] elements)
-    {
-        object current = new Tuple<object?, object?>(elements[^2], elements[^1]);
-        for (var i = elements.Length - 3; i >= 0; i--)
-        {
-            current = new Tuple<object?, object?>(elements[i], current);
-        }
-
-        return current;
+        return Runtime.VmTupleShape.FromElements(items.Select(UnwrapToVmValue).ToArray());
     }
 
     /// <summary>

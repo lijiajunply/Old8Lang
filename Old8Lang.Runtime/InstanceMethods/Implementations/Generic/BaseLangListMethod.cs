@@ -1,6 +1,7 @@
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.InstanceMethods.Core;
+using Old8Lang.Runtime;
 
 namespace Old8Lang.InstanceMethods.Implementations.Generic;
 
@@ -81,10 +82,9 @@ public abstract class BaseLangListMethod : BaseInstanceMethod
             return ilist.Cast<object?>().ToList();
         }
         // 支持 Tuple<object?, object?> (VM 模式下的元组表示)
-        else if (instance?.GetType().IsGenericType == true &&
-                 instance.GetType().GetGenericTypeDefinition() == typeof(Tuple<,>))
+        else if (VmTupleShape.TryGetElements(instance, out var tupleElements))
         {
-            return FlattenTuple(instance);
+            return [.. tupleElements];
         }
         throw new ArgumentException(
             $"实例必须实现 ILangList 接口或是数组/列表/元组类型，当前类型：{Runtime.VMReflectionHelper.DescribeValueType(instance)}");
@@ -116,43 +116,11 @@ public abstract class BaseLangListMethod : BaseInstanceMethod
             return collection.Count;
         }
         // 支持 Tuple<object?, object?> (VM 模式下的元组表示)
-        else if (instance?.GetType().IsGenericType == true &&
-                 instance.GetType().GetGenericTypeDefinition() == typeof(Tuple<,>))
+        else if (VmTupleShape.TryGetElements(instance, out var tupleElements))
         {
-            return FlattenTuple(instance).Count;
+            return tupleElements.Length;
         }
         throw new ArgumentException(
             $"实例必须实现 ILangList 接口或是数组/列表/元组类型，当前类型：{Runtime.VMReflectionHelper.DescribeValueType(instance)}");
-    }
-
-    /// <summary>
-    /// 将嵌套的 Tuple<object?, object?> 展平为列表
-    /// VM 模式下，(1, 2, 3) 表示为 Tuple<object?, object?>(1, Tuple<object?, object?>(2, 3))
-    /// </summary>
-    private static List<object?> FlattenTuple(object tuple)
-    {
-        var result = new List<object?>();
-
-        if (tuple is not Tuple<object?, object?> t)
-        {
-            return result;
-        }
-
-        // 添加第一个元素
-        result.Add(t.Item1);
-
-        // 如果第二个元素也是 Tuple，递归展平
-        if (t.Item2?.GetType().IsGenericType == true &&
-            t.Item2.GetType().GetGenericTypeDefinition() == typeof(Tuple<,>))
-        {
-            result.AddRange(FlattenTuple(t.Item2));
-        }
-        else if (t.Item2 != null)
-        {
-            // 否则直接添加第二个元素（如果不是 null）
-            result.Add(t.Item2);
-        }
-
-        return result;
     }
 }
