@@ -144,6 +144,30 @@ libpython 并经 `PYTHONNET_PYDLL` 注入。适配只改运行条件与错误呈
 - CI 配置静态校验：PyYAML 解析 `ci-cd.yml`、`conformance-gate.yml`、`performance-regression.yml`
   通过，jobs 分别为 `test/package/release`、`gate/full`、`nightly`（仅语法校验，远端执行仍待推送）。
 
+## 远端 CI 实跑（2026-12-12）
+
+- 提交：`d4d3b572`，推送至 `origin/master`（`45e0416b..d4d3b572`）。
+- push 运行 `48938711176` 全绿：Linux `gate` 8,495 项 / 8,492 通过 / 3 跳过 / 0 失败，
+  契约门禁自检通过。
+- 手动 `workflow_dispatch`（`full=true`）运行 `48938724795` 三平台均失败，逐项定位如下，
+  修复后需在同一最终提交上重跑：
+  | 平台 | 失败 | 定位与处理 |
+  |---|---|---|
+  | Linux `gate` | `PerformanceEvolutionTests.RecordMemoryUsage_ShouldPopulateHeapAllocationAndUnmanagedEstimate` 第 112 行 `HeapSizeBytes > 0` | 空堆/容器环境 GC 已提交堆可合法为 0；断言改为 `>= 0` 并登记 `assertion-changes.json` |
+  | macOS `full` | `API-INS-THR002-N1` 解释器偶发 `NAME_ERROR 名称 't7' 未定义` | `Thread.Then` 在后台线程用调用方管理器执行 continuation，与主线程作用域竞争；产品缺陷登记 `changes/Todo.md`，契约用例改为显式 `Join` 等待并按 int 结果断言 |
+  | Windows `full` | `UnicodeEncodeError: 'charmap' codec can't encode characters` | Python 工具在 cp1252 控制台打印中文 JSON；所有测试/环境脚本启动时把 stdout/stderr 重置为 UTF-8 |
+- 修复后的本机复核（2026-12-12）：
+  - `PerformanceEvolutionTests` 连跑 3 轮 6/6 通过；`ApiThreadInstanceConformanceTests` 连跑 10 轮 4/4 通过。
+  - 默认档 `run_tests.py --profile default --configuration Release --gate pr` 退出码 0，
+    runId `20261212T061538Z-4e2887c9`：8,497 项 / 8,494 通过 / 0 失败 / 3 跳过；新增
+    `SYN-FN-003-CAPTURE-REGRESSION` 与后置检查自检各 1 项。
+  - 契约门禁（本轮 TRX + 证据 `20261212T061545Z-24064362.jsonl` + `--self-test`）：
+    822 项、111 条声明未运行、场景映射 2656/3060、执行 2757；四类反例全部检出，gate passed。
+  - 布局 `check_layout.py`、资源索引 `refresh_resource_index.py --check`（1,063 文件）、
+    `audit_migration.py`（`sourceRevision 9232c808`，0 丢失 / 0 未审阅 / 0 陈旧）均通过；
+    `PYTHONIOENCODING=cp1252` 下运行 `check_layout.py` 不再出现编码错误。
+- 三平台最终提交的实跑结果待重跑后补录；当前不得计为跨平台验收完成。
+
 ## 文档验证
 
 2026-12-12：使用 Python 标准库解析 file-inventory.json，校验 609 条路径无重复、200 个目标目录及分类计数可重算，结果通过。扫描本 change 所有 Markdown 相对链接，未发现缺失；`git diff --check` 通过。
@@ -173,3 +197,20 @@ libpython 并经 `PYTHONNET_PYDLL` 注入。适配只改运行条件与错误呈
 每批记录日期、BatchId、源码/工作树与清单版本、环境及命令、runId、计划/发现/执行/通过/已知失败/未执行数量、原始 TRX 与证据路径、失败原因、删除清单和结论。
 
 体系验收与产品正确性分别记录；KnownFailure 不计正确通过。环境缺失和被过滤的项目列为未执行。基准专项产物可按现有约定输出 Reports，普通测试报告保留本文件。
+
+
+## 继续实施：Parser 首批（2026-12-12）
+
+- 将 `LambdaTypeInferenceTests.ParseProgram_BasicLambdaTypeInference_ParsesSuccessfully` 的非空断言加强为检查四个 lambda AST 节点、参数数量、同步标志及非空函数体；此测试验证语法结构，不证明类型推断行为。
+- `dotnet test tests/Old8Lang.Tests.Parser/Old8Lang.Tests.Parser.csproj --filter "FullyQualifiedName~ParseProgram_BasicLambdaTypeInference_ParsesSuccessfully" --no-restore`：1/1 通过。
+- `dotnet test tests/Old8Lang.Tests.Parser/Old8Lang.Tests.Parser.csproj --no-restore`：925/925 通过。
+- 其余弱断言、后端去重、未执行场景和精确证据门禁仍未完成，不能作为总体完成依据。
+
+
+## 证据后置检查批次
+
+- ConformanceHarness 在记录证据之前执行模式与临时目录后置检查；证据记录 `postconditionsPassed`，检查失败时按失败记录；报告门禁拒绝缺失或失败的后置状态。
+- 新增真实残留目录反例和报告门禁缺失/失败状态反例（包括已知缺陷），框架自测 18/18 通过。
+- `O8_CONFORMANCE_RUN_ID=postcondition-audit-20261212 ... dotnet test ... --filter Category=Conformance`：555/555 通过，TRX `TestResults/postcondition-audit.trx`。
+- `conformance_report.py` 对本轮 TRX、inventory、JSONL 及真实 CLI 阶段反例执行 `--self-test`：通过；输出仍报告 111 项声明未运行，场景映射 2656/3060。
+- 本批只补后置检查的失败关闭语义；尚未完成逐断言精确证据、精确缺陷基线、后端去重或覆盖补齐。历史证据缺少新字段不再被误判为有效本轮证据。

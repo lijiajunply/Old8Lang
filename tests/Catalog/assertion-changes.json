@@ -219,6 +219,59 @@
         "Assert.Equal(provider, result)"
       ],
       "reason": "测试桩替换：LangInterpreter 改为 StubSourceContextProvider，仍验证 get/set 行为"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Diagnostics/PerformanceEvolutionTests.cs",
+      "method": "RecordMemoryUsage_ShouldPopulateHeapAllocationAndUnmanagedEstimate",
+      "missing": [
+        "Assert.True(snapshot.HeapSizeBytes > 0)"
+      ],
+      "added": [
+        "Assert.True(snapshot.HeapSizeBytes >= 0)"
+      ],
+      "reason": "GC 已提交堆在空堆/容器环境可合法为 0；保留 ManagedMemoryBytes/TotalAllocatedBytes 的 >0 断言，HeapSizeBytes 只验证字段非负"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Lambda/LambdaTypeInferenceTests.cs",
+      "method": "ParseProgram_BasicLambdaTypeInference_ParsesSuccessfully",
+      "missing": [],
+      "added": [
+        "Assert.Equal(8, program.OtherStatements.Count)",
+        "Assert.Equal(expectedParameters[i], lambda.Parameters.Count)",
+        "Assert.False(lambda.IsAsync)",
+        "Assert.IsType<LambdaExpression>(assignment.Value)",
+        "Assert.IsType<SetStatement>(program.OtherStatements[i])",
+        "Assert.NotEmpty(lambda.Body.OtherStatements)"
+      ],
+      "reason": "Parser 弱断言补强：在保留 Assert.NotNull(program) 的前提下新增 AST 结构、语句数量与 lambda 参数断言"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Lambda/LambdaTypeInferenceTests.cs",
+      "method": "ParseProgram_ComplexExpressionTypeInference_ParsesSuccessfully",
+      "missing": [],
+      "added": [
+        "Assert.All(program.OtherStatements.Take(4), statement => { var assignment = Assert.IsType<SetStatement>(statement); var lambda = Assert.IsType<LambdaExpression>(assignment.Value); Assert.NotEmpty(lambda.Parameters); Assert.NotEmpty(lambda.Body.OtherStatements); })",
+        "Assert.Equal(8, program.OtherStatements.Count)",
+        "Assert.IsType<LambdaExpression>(assignment.Value)",
+        "Assert.IsType<SetStatement>(statement)",
+        "Assert.NotEmpty(lambda.Body.OtherStatements)",
+        "Assert.NotEmpty(lambda.Parameters)"
+      ],
+      "reason": "Parser 弱断言补强：在保留 Assert.NotNull(program) 的前提下新增 AST 结构、语句数量与 lambda 参数断言"
+    },
+    {
+      "oldPath": "Old8Lang.Tests/Parser/Lambda/LambdaTypeInferenceTests.cs",
+      "method": "ParseProgram_ConditionalExpressionTypeInference_ParsesSuccessfully",
+      "missing": [],
+      "added": [
+        "Assert.All(program.OtherStatements.Take(3), statement => { var assignment = Assert.IsType<SetStatement>(statement); var lambda = Assert.IsType<LambdaExpression>(assignment.Value); Assert.NotEmpty(lambda.Parameters); Assert.NotEmpty(lambda.Body.OtherStatements); })",
+        "Assert.Equal(6, program.OtherStatements.Count)",
+        "Assert.IsType<LambdaExpression>(assignment.Value)",
+        "Assert.IsType<SetStatement>(statement)",
+        "Assert.NotEmpty(lambda.Body.OtherStatements)",
+        "Assert.NotEmpty(lambda.Parameters)"
+      ],
+      "reason": "Parser 弱断言补强：在保留 Assert.NotNull(program) 的前提下新增 AST 结构、语句数量与 lambda 参数断言"
     }
   ]
 }

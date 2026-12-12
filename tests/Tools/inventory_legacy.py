@@ -15,6 +15,10 @@ import sys
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
 
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OLD_TESTS = os.path.join(REPO, "Old8Lang.Tests")
 TESTFILES = os.path.join(REPO, "TestFiles")

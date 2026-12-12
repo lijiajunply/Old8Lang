@@ -10,9 +10,16 @@ public static class ConformanceHarness
     public static void Verify(ConformanceCase caseDef, ConformanceRunner? runner = null)
     {
         var report = (runner ?? ConformanceRunner.Default).Run(caseDef);
-        EvidenceRecorder.Record(report);
+        var postconditionError = Record.Exception(() => VerifyPostconditions(report));
+        EvidenceRecorder.Record(report, postconditionError?.ToString());
+        if (postconditionError is not null)
+            throw new Xunit.Sdk.XunitException($"Conformance 后置检查失败: {postconditionError}");
         ConformanceAssert.Pass(report);
+    }
 
+    internal static void VerifyPostconditions(ConformanceReport report)
+    {
+        var caseDef = report.Case;
         var executedModes = report.ModeResults.Select(r => r.Mode).ToArray();
         Assert.Contains(ExecutionMode.Interpreter, executedModes);
         Assert.Contains(ExecutionMode.Il, executedModes);

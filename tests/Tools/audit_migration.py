@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """核对 migration-map 的旧文件指纹、目标落点与方法名存留。
 
-旧源以 git HEAD 内容为准；字节相同视为强等价，差异文件仍需人工复核。
+旧源以迁移清单记录的 sourceRevision 为准；字节相同视为强等价，差异文件仍需人工复核。
 缺失目标、缺失旧方法或指纹不符时返回非零。
 """
 from __future__ import annotations
@@ -14,6 +14,10 @@ import subprocess
 import sys
 from collections import Counter
 from pathlib import Path
+
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
 REPO = Path(__file__).resolve().parents[2]
 MAP_PATH = REPO / "tests" / "Catalog" / "migration-map.json"
@@ -92,9 +96,9 @@ def declared_methods() -> dict[str, list[str]]:
     return index
 
 
-def show_head(path: str) -> bytes | None:
+def show_source(revision: str, path: str) -> bytes | None:
     completed = subprocess.run(
-        ["git", "show", f"HEAD:{path}"], cwd=REPO, capture_output=True
+        ["git", "show", f"{revision}:{path}"], cwd=REPO, capture_output=True
     )
     if completed.returncode != 0:
         return None
@@ -105,9 +109,14 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--map", default=str(MAP_PATH))
     parser.add_argument("--report", default="")
+    parser.add_argument("--source-revision", default="", help="覆盖清单中的旧源码提交")
     args = parser.parse_args()
 
     data = json.loads(Path(args.map).read_text(encoding="utf-8"))
+    revision = args.source_revision or data.get("sourceRevision")
+    if not revision:
+        print("缺少旧源码 sourceRevision，无法审计", file=sys.stderr)
+        return 2
     entries = data.get("entries", [])
     identical: list[str] = []
     changed: list[dict] = []
@@ -129,7 +138,7 @@ def main() -> int:
 
     for entry in entries:
         old_path = entry["oldPath"]
-        old_bytes = show_head(old_path)
+        old_bytes = show_source(revision, old_path)
         if old_bytes is None:
             missing_sources.append(old_path)
             continue

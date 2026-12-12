@@ -37,7 +37,7 @@ public static class EvidenceRecorder
 
     public static string OutputPath => OutputPathLazy.Value;
 
-    public static void Record(ConformanceReport report)
+    public static void Record(ConformanceReport report, string? postconditionError = null)
     {
         var lines = new List<string>(report.ModeResults.Count);
         var timestamp = DateTimeOffset.UtcNow;
@@ -53,7 +53,11 @@ public static class EvidenceRecorder
                 featureIds = report.Case.FeatureIds,
                 apiIds = report.Case.ApiIds,
                 mode = modeResult.Mode.ToString(),
-                modeOutcome = ResolveModeOutcome(report, modeResult).ToString(),
+                modeOutcome = (postconditionError is null
+                    ? ResolveModeOutcome(report, modeResult)
+                    : ConformanceOutcome.Failed).ToString(),
+                postconditionsPassed = postconditionError is null,
+                postconditionError,
                 modePassed = modeResult.Passed,
                 caseOutcome = report.Outcome.ToString(),
                 executionStatus = modeResult.Execution.Status.ToString(),

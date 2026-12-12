@@ -1,4 +1,6 @@
 using Old8Lang.Error;
+using Old8Lang.AST.Expression;
+using Old8Lang.AST.Statement;
 using Old8Lang.Tests.Parser.Infrastructure;
 
 namespace Old8Lang.Tests.Parser.Lambda;
@@ -41,6 +43,16 @@ result4 <- lambda4(true)";
         // Act & Assert
         var program = parser.ParseProgram();
         Assert.NotNull(program);
+        Assert.Equal(8, program.OtherStatements.Count);
+        var expectedParameters = new[] { 1, 2, 1, 1 };
+        for (var i = 0; i < expectedParameters.Length; i++)
+        {
+            var assignment = Assert.IsType<SetStatement>(program.OtherStatements[i]);
+            var lambda = Assert.IsType<LambdaExpression>(assignment.Value);
+            Assert.Equal(expectedParameters[i], lambda.Parameters.Count);
+            Assert.False(lambda.IsAsync);
+            Assert.NotEmpty(lambda.Body.OtherStatements);
+        }
     }
 
     /// <summary>
@@ -73,6 +85,14 @@ result4 <- lambda4(""abc"", 3) // ""abcabcabc""";
         // Act & Assert
         var program = parser.ParseProgram();
         Assert.NotNull(program);
+        Assert.Equal(8, program.OtherStatements.Count);
+        Assert.All(program.OtherStatements.Take(4), statement =>
+        {
+            var assignment = Assert.IsType<SetStatement>(statement);
+            var lambda = Assert.IsType<LambdaExpression>(assignment.Value);
+            Assert.NotEmpty(lambda.Parameters);
+            Assert.NotEmpty(lambda.Body.OtherStatements);
+        });
     }
 
     /// <summary>
@@ -101,6 +121,14 @@ result3 <- lambda3(3, 7)  // 7";
         // Act & Assert
         var program = parser.ParseProgram();
         Assert.NotNull(program);
+        Assert.Equal(6, program.OtherStatements.Count);
+        Assert.All(program.OtherStatements.Take(3), statement =>
+        {
+            var assignment = Assert.IsType<SetStatement>(statement);
+            var lambda = Assert.IsType<LambdaExpression>(assignment.Value);
+            Assert.NotEmpty(lambda.Parameters);
+            Assert.NotEmpty(lambda.Body.OtherStatements);
+        });
     }
 
     /// <summary>

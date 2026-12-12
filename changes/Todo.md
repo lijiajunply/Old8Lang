@@ -843,3 +843,22 @@ EOF
   - **来源**：`changes/2026-12-08-测试职责收敛与去重方案/` 收尾链接校验。
   - **现象**：`AGENTS.md` 指向的 `Docs/ROADMAP.md` 不存在；`Docs/README.md` 指向的 `changes/2026-12-07-Todo确定性缺口修复方案/spec.md` 在 `changes/` 与 `archive/` 下均找不到。
   - **待办**：补回 ROADMAP 或移除索引项；确认该 Todo 缺口方案的去向并修正链接。
+
+## 测试职责收敛验收中发现的运行时问题（2026-12-12）
+
+- [ ] **解释器 `Thread.Then` 用调用方管理器在后台线程执行 continuation，与主线程作用域操作竞争**
+  - **来源**：`changes/2026-12-08-测试职责收敛与去重方案/` 的三平台验收。GitHub Actions macOS 完整档
+    （run 48938724795，commit d4d3b572）Conformance 用例 `API-INS-THR002-N1` 偶发失败：解释器在
+    `t7.Cancel()` 处报 `NAME_ERROR 名称 't7' 未定义`，同源 `t6.Start()` 之后的 continuation 仍在后台运行；
+    本地 macOS 连续 10 轮未复现，IL/VM 同用例通过。
+  - **根因定位**：`ThreadThenMethod.ExecuteInternal` 把 `thread.ExternalManager`（主解释器共享管理器）传给
+    `continuation.Run(capturedManager, args)`，该调用发生在 `Then` 的后台线程；主线程同时在该管理器的
+    作用域栈上执行赋值/查找，形成数据竞争（作用域压栈/弹栈与读取并发）。
+  - **影响**：解释器线程组合 API（`Then` 等）与主线程交错执行时作用域不可靠；单线程顺序使用正常。
+  - **待办**：为 `Then` continuation 提供独立克隆管理器或为作用域栈加并发保护，与 VM/IL 的隔离语义对齐，
+    补三模式回归；在此之前 Conformance 的 THR001/THR002 显式 `Join` 等待 continuation 完成后再继续，
+    以保持契约用例确定性（期望输出不变）。
+  - **附带缺口**：`ThreadLangValue.Then` 在 continuation 返回 `spawn(void函数)` 时于结果传播处调用
+    `VoidLangValue.GetValue()` 抛 `INVALID_OPERATION_ERROR`；此前用例未 `Join`，异常被静默吞掉。
+    Conformance 用例已改为 continuation 返回 `spawn(work)`（int）并 `Join` 观察结果，期望输出不变；
+    产品侧应允许 void 结果并单独补回归。

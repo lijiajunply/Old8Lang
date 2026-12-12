@@ -74,6 +74,35 @@ public class ConformanceFrameworkSelfTests
         };
 
     [Fact]
+    public void HarnessPostconditions_RejectLeakedDirectoryEvenWhenValuesMatch()
+    {
+        var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        var leaked = Path.Combine(root, "Vm");
+        Directory.CreateDirectory(leaked);
+        try
+        {
+            var runner = CreateFakeRunner((mode, c) => new ModeExecutionResult
+            {
+                CaseId = c.CaseId,
+                Mode = mode,
+                Status = ExecutionStatus.Succeeded,
+                ActualStage = ExecutionStage.Observe,
+                ObservedGlobals = new Dictionary<string, ObservedValue> { ["x"] = ObservedValue.Int(4) },
+                TempDirectoryPath = Path.Combine(root, mode.ToString()),
+                CleanupSucceeded = true
+            }, out _);
+            var report = runner.Run(BasicCase(ModeExpectation.Success(
+                globals: new Dictionary<string, ObservedValue> { ["x"] = ObservedValue.Int(4) })));
+            Assert.True(report.RawPassed);
+            Assert.NotNull(Record.Exception(() => Old8Lang.Tests.Conformance.ConformanceHarness.VerifyPostconditions(report)));
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
     public void AllThreeModesReturnSameWrongValue_MustFail()
     {
         var runner = CreateFakeRunner(

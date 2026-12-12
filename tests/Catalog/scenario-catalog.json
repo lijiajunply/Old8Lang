@@ -4,13 +4,13 @@
     "syntaxCatalog": "syntax-catalog.json",
     "apiCatalog": "api-catalog.json",
     "inventory": "TestResults/conformance-inventory.json",
-    "inventoryRunId": "20261212T045318Z-a7ca8224",
-    "catalogVersion": "2791902306f510f5"
+    "inventoryRunId": "closure-capture-audit-20261212",
+    "catalogVersion": "8103669a49f0186d"
   },
   "summary": {
     "entries": 848,
     "declarationEntries": 105,
-    "executableCases": 437,
+    "executableCases": 438,
     "applicableScenarios": 3060,
     "coveredScenarios": 2656,
     "declaredScenarios": 404,
@@ -9869,6 +9869,24 @@
       "policy": "FullRegression",
       "environmentDependencies": []
     },
+    "SYN-FN-003-CAPTURE-REGRESSION": {
+      "caseId": "SYN-FN-003-CAPTURE-REGRESSION",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
+      "entryIds": [
+        "SYN-FN-003"
+      ],
+      "scenarioIds": [
+        "SYN-FN-003:read_capture"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
     "SYN-FN-003-N1": {
       "caseId": "SYN-FN-003-N1",
       "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
@@ -17186,6 +17204,7 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
+            "SYN-FN-003-CAPTURE-REGRESSION",
             "SYN-FN-003-N1"
           ]
         },
@@ -17235,6 +17254,19 @@
       ],
       "extraScenarios": [],
       "cases": [
+        {
+          "caseId": "SYN-FN-003-CAPTURE-REGRESSION",
+          "scenarioIds": [
+            "SYN-FN-003:read_capture"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
         {
           "caseId": "SYN-FN-003-N1",
           "scenarioIds": [

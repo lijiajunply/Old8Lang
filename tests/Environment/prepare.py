@@ -32,6 +32,10 @@ RESOLVED: dict[str, str] = {}
 
 PYTHON_PYDLL_SCRIPT = r"""
 import os, sys, sysconfig
+
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 libdir = sysconfig.get_config_var("LIBDIR") or ""
 version = "%d%d" % sys.version_info[:2]
 candidates = []

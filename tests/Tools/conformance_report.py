@@ -36,6 +36,10 @@ import xml.etree.ElementTree as ET
 from collections import Counter
 from pathlib import Path
 
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+
 KNOWN_STATUSES = {"Mapped", "MappedUnexecuted", "MappedKnownDefect", "MappedSpecialized", "MappedEnvironmentGated"}
 UNRUN_STATUSES = {"MappedUnexecuted", "MappedEnvironmentGated", "MappedKnownDefect", "MappedSpecialized"}
 CASE_ID_RE = re.compile(r"^(?:API|SYN|P\d)-[A-Z0-9]+(?:-[A-Z0-9]+)+$")
@@ -263,6 +267,10 @@ def reconcile_evidence(
             continue
         if outcome not in OUTCOMES:
             errors.append(f"非法 modeOutcome={outcome}: {case_id} [{mode}] ({source})")
+            continue
+
+        if row.get("postconditionsPassed") is not True:
+            errors.append(f"后置检查缺失或失败: {case_id} [{mode}] ({source})")
             continue
 
         key = (case_id, mode)
@@ -740,6 +748,15 @@ def run_self_test(base_snapshot: dict, errors: list[str]) -> int:
         return 1
     def evaluate(snapshot: dict) -> list[str]:
         return reconcile_snapshot(snapshot)
+
+    # 后置清理及模式检查必须明确完成，已知缺陷也不能掩盖。
+    for status in (False, None):
+        snapshot = copy.deepcopy(base_snapshot)
+        row = snapshot["evidence_rows"][0]
+        row["postconditionsPassed"] = status
+        row["knownDefectLink"] = "changes/Todo.md#cleanup"
+        row["modeOutcome"] = "KnownFailure"
+        _expect(evaluate(snapshot), "后置检查缺失或失败", "R-EVIDENCE(postconditions)", failures)
 
     # R-COVERAGE：covered 场景移除映射后必须报缺口
     snapshot = copy.deepcopy(base_snapshot)

@@ -31,3 +31,19 @@
 ## 本次范围
 
 本复核修正文档和候选清单，没有改动生产代码、测试代码、旧测试资源或 CI。详细阶段检查见 plan.md 与 task.md，验证命令及输出见 test.md。
+
+## 实施后验收复核（2026-12-12）
+
+结论：项目/目录搬迁和运行基础设施已经落地，但尚不符合“语义去重、系统补齐覆盖和精确执行证据全部完成”的原验收要求。不能仅以保持旧断言的文件搬迁和测试全绿关闭 P3–P7。
+
+- `tests/Catalog/migration-map.json` 显示 739 项 Move、3 项 ReplicatePerProject，Backends 接收 500 个文件；`Backends/Compiler/Functions/ClosureTests.cs` 仍验证基本闭包结果，说明公共语义尚未统一归 Conformance。
+- `Conformance/Language/Collections/ObjectDestructuringTests.cs` 等仍自带 RunAllThreeModes；迁目录未完成统一 Case/Runner/证据归口。
+- Parser `Expressions/LambdaTypeInferenceTests.cs` 仍多处仅 Assert.NotNull；migration-map 记录 weakAssertionMethods=608。旧断言未丢失不等于原弱断言已补强。
+- scenario-catalog 的 applicable=3060、covered=2656、declared=404、mappingRate=0.868；api-catalog 尚有 MappedUnexecuted=69、MappedKnownDefect=32。uncovered=0 不能表述为所有适用场景已有效执行覆盖。
+- ConformanceHarness 仍先 EvidenceRecorder.Record 再执行模式和清理断言；ConformanceAssert 非严格路径对已知失败直接 return。known-defects.json 为空不代表没有产品缺陷。这不符合保留真实失败并按模式/观察精确匹配的目标。
+- reconcile_results.py 主要核对七项目、计数及汇总状态，尚未实现合同要求的逐 TestId/dataKey/Scenario/Mode/Assertion 双向集合对账。
+- 远端两个已登记运行 48938711176、48938724795 本次查询时仍 in_progress，三平台不能计完成。
+
+本次执行 `check_layout.py` 通过；对已有 run 20261212T054806Z-e49ae9f4 执行 `reconcile_results.py` 返回 ok=true。仅说明当前检查器接受已有产物，不证明其未实现的验收要求已满足。未重新运行全套产品测试。
+
+建议重开 P3 公共行为去重与 Parser 补强、P4 实际场景覆盖、P1/P2 精确证据与缺陷门禁、P7 总体验收；保留已完成的七项目搬迁、资源归位和本机测试成果。

@@ -90,6 +90,26 @@ public class FunctionsConformanceTests
         },
         new ConformanceCase
         {
+            CaseId = "SYN-FN-003-CAPTURE-REGRESSION",
+            FeatureIds = ["SYN-FN-003"],
+            ScenarioIds = ["SYN-FN-003:read_capture"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                func makeAdder(n:int) -> function {
+                    return (x:int) -> x + n
+                }
+                add5 <- makeAdder(5)
+                result <- add5(10)
+                """,
+            ObservedGlobals = ["result"],
+            CommonExpectation = ModeExpectation.Success(
+                globals: new Dictionary<string, ObservedValue>
+                {
+                    ["result"] = ObservedValue.Int(15)
+                })
+        },
+        new ConformanceCase
+        {
             CaseId = "SYN-FN-003-N1",
             FeatureIds = ["SYN-FN-003"],
             ScenarioIds = ["SYN-FN-003:normal", "SYN-FN-003:read_capture", "SYN-FN-003:param_capture"],

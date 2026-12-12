@@ -6,6 +6,11 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import sys
+
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
 REPO = Path(__file__).resolve().parents[2]
 TESTFILES = REPO / "tests" / "TestFiles"
