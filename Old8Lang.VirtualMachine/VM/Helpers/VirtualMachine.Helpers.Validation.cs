@@ -150,8 +150,8 @@ public partial class VirtualMachine
             return;
 
         var classFile = FindClassModule(classMetadata)?.BytecodeFile ?? _bytecodeFile;
-        var fieldMetadata = GetClassHierarchy(classMetadata, classFile)
-            .SelectMany(metadata => metadata.Fields)
+        var fieldMetadata = GetClassHierarchyWithFiles(classMetadata, classFile)
+            .SelectMany(entry => entry.Metadata.Fields)
             .FirstOrDefault(field => field.Name == fieldName);
         if (fieldMetadata != null)
             ValidateFieldType(classMetadata, fieldMetadata, value, instruction);

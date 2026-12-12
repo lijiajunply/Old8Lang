@@ -10,6 +10,7 @@ namespace Old8Lang.Tests.Compiler.Modules;
 /// InvalidCastException，语言 try/catch 无法捕获；现在正常二维列表可求和，
 /// 维度不符 / 非数值 / 非列表实参都以语言参数错误被捕获。
 /// </summary>
+[Collection("Sequential")]
 public class MathVectorAddListArgumentTests
 {
     private static string Capture(Action action)

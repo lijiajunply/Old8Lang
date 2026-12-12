@@ -11,6 +11,7 @@ namespace Old8Lang.Tests.Compiler;
 /// 2. 锁定变量未知成员的类型名统一为语言层名称，IL 给出真实源码位置；
 /// 3. 普通类实例缺失方法调用统一为 METHOD_NOT_FOUND_ERROR。
 /// </summary>
+[Collection("Sequential")]
 public class ErrorSurfaceCrossModeBatchTests
 {
     private const string ModeInterpreter = "interpreter";

@@ -1820,6 +1820,42 @@ public partial class CompilerVisitor
             return mismatchReturnType == typeof(void) ? null : mismatchReturnType;
         }
 
+        // 类方法体是动态程序集模块里的 MethodBuilder，ILGenerator 无法为另一个模块的
+        // DynamicMethod（例如类方法体内声明的泛型嵌套函数特化）导入 Call 令牌，会抛
+        // "Unable to import a global method or field from a different module"。
+        // 与闭包路径一致：先在栈底放一个该签名的委托，实参照常加载，最后 Callvirt Invoke。
+        // 闭包/lambda 体本身是 DynamicMethod（IsInDynamicMethod），不需要也不应走这里；
+        // 异步状态机有自己的委托注册表路径。
+        LocalBuilder? moduleBridgeDelegate = null;
+        MethodInfo? moduleBridgeInvoke = null;
+        if (matchingMethod is DynamicMethod &&
+            local.GenericSpecializations.Values.Any(method => ReferenceEquals(method, matchingMethod)) &&
+            local.InClassEnv is not null &&
+            !local.IsInDynamicMethod &&
+            local.AsyncStateMachineGenerator is null)
+        {
+            var bridgeSignature = matchingParams
+                .Select(parameter => parameter.ParameterType)
+                .Concat([matchingMethod.ReturnType])
+                .ToArray();
+            if (bridgeSignature.Length <= 17 &&
+                !bridgeSignature.Any(static type => type.IsByRef || type.IsPointer))
+            {
+                var bridgeDelegateType = System.Linq.Expressions.Expression.GetDelegateType(bridgeSignature);
+                // 委托实例在编译期登记到注册表，生成代码只嵌 id：ModuleBuilder 里的 IL
+                // 引用不了 DynamicMethod 的 ldftn 令牌，但可以正常引用注册表的静态方法。
+                var bridgeId = CompiledDelegateRegistry.RegisterFunctionValue(matchingMethod);
+                moduleBridgeDelegate = ilGenerator.DeclareLocal(bridgeDelegateType);
+                ilGenerator.Emit(OpCodes.Ldc_I4, bridgeId);
+                ilGenerator.Emit(OpCodes.Call,
+                    typeof(CompiledDelegateRegistry).GetMethod(nameof(CompiledDelegateRegistry.Get))!);
+                ilGenerator.Emit(OpCodes.Castclass, bridgeDelegateType);
+                ilGenerator.Emit(OpCodes.Stloc, moduleBridgeDelegate);
+                ilGenerator.Emit(OpCodes.Ldloc, moduleBridgeDelegate);
+                moduleBridgeInvoke = bridgeDelegateType.GetMethod("Invoke");
+            }
+        }
+
         // 检查是否有 params 参数
         int paramsIndex = -1;
         if (funcParams is not null)
@@ -2008,7 +2044,15 @@ public partial class CompilerVisitor
         // 调用方法：根据方法类型采用不同的调用方式
         if (matchingMethod is DynamicMethod dynamicMethod)
         {
-            if (local.AsyncStateMachineGenerator != null && matchedDelegateKey is not null)
+            if (moduleBridgeInvoke is not null && moduleBridgeDelegate is not null)
+            {
+                // 类方法体（MethodBuilder，属于动态程序集模块）不能直接用 Call 引用
+                // 另一个模块里的 DynamicMethod（如泛型特化）：改为经局部委托 Invoke。
+                // 委托实例已在加载实参之前压入栈，这里直接按签名调用。
+                ilGenerator.Emit(OpCodes.Callvirt, moduleBridgeInvoke);
+                EmitVoidValueIfMethodReturnsVoid(ilGenerator, matchingMethod);
+            }
+            else if (local.AsyncStateMachineGenerator != null && matchedDelegateKey is not null)
             {
                 var parameterTypes = matchingParams.Select(p => p.ParameterType).ToArray();
                 var argLocals = new LocalBuilder[parameterTypes.Length];

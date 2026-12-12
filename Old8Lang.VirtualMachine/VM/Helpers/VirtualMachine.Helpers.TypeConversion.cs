@@ -32,8 +32,8 @@ public partial class VirtualMachine
             if (fieldName == null)
                 continue;
 
-            var (declaringClass, field) = GetClassHierarchy(targetClass, classFile)
-                .SelectMany(metadata => metadata.Fields.Select(field => (metadata, field)))
+            var (declaringClass, field) = GetClassHierarchyWithFiles(targetClass, classFile)
+                .SelectMany(entry => entry.Metadata.Fields.Select(field => (entry.Metadata, field)))
                 .FirstOrDefault(candidate => candidate.field.Name == fieldName);
             if (field == null)
                 throw new AttributeError(GetPosition(instruction), fieldName, targetClass.Name);

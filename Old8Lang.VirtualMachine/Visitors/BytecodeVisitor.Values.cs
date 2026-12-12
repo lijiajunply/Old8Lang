@@ -332,8 +332,26 @@ public partial class BytecodeVisitor
                 _compiler.MarkLockedVariable(lockedId.IdName);
             }
 
+            // 类方法体内的裸方法调用（隐式 this，Todo 1566）：解释器进入实例方法时把全部
+            // 非静态方法注入方法作用域，裸调用按「局部绑定 → 实例方法 → 全局函数」解析；
+            // 虚拟机此前只按全局函数名查找，父类方法里调用同类方法（如 A.describe 里调
+            // value()）会报 NAME_ERROR。这里发 LoadThis + CallMethod，运行期按实际类型分派。
+            if (namedCount == 0 &&
+                !isLocalVariable &&
+                _compiler.IsCompilingClassMethodBody &&
+                _compiler.CurrentClassName is { } enclosingClass &&
+                _compiler.IsInstanceMethodInClassChain(enclosingClass, funcName))
+            {
+                Emit(OpCode.LoadThis);
+                foreach (var arg in node.Ids)
+                {
+                    arg.Accept(this);
+                }
+
+                Emit(OpCode.CallMethod, new object[] { positionalCount + 1, funcName });
+            }
             // 如果是 Lambda 变量，使用 CallDynamic 指令
-            if (isLambdaVariable && !isFunctionDefined)
+            else if (isLambdaVariable && !isFunctionDefined)
             {
                 // Lambda 变量调用: f(arg1, arg2)
                 // 1. 加载函数对象到栈

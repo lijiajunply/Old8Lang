@@ -1677,6 +1677,43 @@ public class BytecodeCompiler : IBytecodeCompiler
     }
 
     /// <summary>
+    /// 当前是否正在编译类方法体本身（而不是方法体内嵌套的 lambda / 具名函数）。
+    /// 实例方法的第一个形参固定是 <c>this</c>，闭包里的 <c>this</c> 只能来自捕获环境。
+    /// </summary>
+    public bool IsCompilingClassMethodBody =>
+        _currentClass is not null &&
+        _currentFunction is { Parameters.Count: > 0, ParameterTypes.Count: > 0 } function &&
+        function.Parameters[0] == "this" &&
+        function.ParameterTypes[0] == _currentClass.Name;
+
+    /// <summary>
+    /// 类（含父类链）是否声明了指定名称的实例方法。
+    /// 供类方法体内的裸方法调用按隐式 <c>this.method()</c> 解析。
+    /// </summary>
+    public bool IsInstanceMethodInClassChain(string className, string methodName)
+    {
+        var visited = new HashSet<string>(StringComparer.Ordinal);
+        var current = className;
+        while (current is not null && visited.Add(current))
+        {
+            var metadata = GetClassMetadata(current);
+            if (metadata is null)
+            {
+                return false;
+            }
+
+            if (metadata.Methods.Any(method => method.Name == methodName))
+            {
+                return true;
+            }
+
+            current = metadata.BaseClassName;
+        }
+
+        return false;
+    }
+
+    /// <summary>
     /// 已声明的类（按声明顺序）。
     /// </summary>
     /// <remarks>

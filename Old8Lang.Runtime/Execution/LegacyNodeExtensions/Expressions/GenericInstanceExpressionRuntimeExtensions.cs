@@ -144,6 +144,39 @@ internal static class GenericInstanceExpressionRuntimeExtensions
             specializedMethod = GenericMethodSpecializer.CreateSpecialization(genericFunc, typeMapping, local);
         }
 
+        // 类方法体是动态程序集模块里的 MethodBuilder，ILGenerator 无法为另一模块的
+        // DynamicMethod 特化导入 Call 令牌（"Unable to import a global method or field
+        // from a different module"）。先把同签名委托压到栈底，实参照常加载，最后 Invoke。
+        // 委托经 RuntimeConstantRegistry 在运行期取回，生成代码只嵌整数 id。
+        LocalBuilder? moduleBridgeDelegate = null;
+        MethodInfo? moduleBridgeInvoke = null;
+        if (specializedMethod is DynamicMethod &&
+            local.InClassEnv is not null &&
+            !local.IsInDynamicMethod &&
+            local.AsyncStateMachineGenerator is null)
+        {
+            var bridgeSignature = specializedMethod.GetParameters()
+                .Select(parameter => parameter.ParameterType)
+                .Concat([specializedMethod.ReturnType])
+                .ToArray();
+            if (bridgeSignature.Length <= 17 &&
+                !bridgeSignature.Any(static type => type.IsByRef || type.IsPointer))
+            {
+                var bridgeDelegateType = System.Linq.Expressions.Expression.GetDelegateType(bridgeSignature);
+                var bridgeId = Old8Lang.Compiler.RuntimeConstantRegistry.Register(
+                    specializedMethod.CreateDelegate(bridgeDelegateType));
+                moduleBridgeDelegate = ilGenerator.DeclareLocal(bridgeDelegateType);
+                ilGenerator.Emit(OpCodes.Ldc_I4, bridgeId);
+                ilGenerator.Emit(OpCodes.Call,
+                    typeof(Old8Lang.Compiler.RuntimeConstantRegistry)
+                        .GetMethod(nameof(Old8Lang.Compiler.RuntimeConstantRegistry.Get))!);
+                ilGenerator.Emit(OpCodes.Castclass, bridgeDelegateType);
+                ilGenerator.Emit(OpCodes.Stloc, moduleBridgeDelegate);
+                ilGenerator.Emit(OpCodes.Ldloc, moduleBridgeDelegate);
+                moduleBridgeInvoke = bridgeDelegateType.GetMethod("Invoke");
+            }
+        }
+
         // 生成所有调用参数的IL代码（记录类型，供按形参转换）
         var argumentTypes = Array.Empty<Type>();
         if (node.CallArguments is not null)
@@ -165,8 +198,15 @@ internal static class GenericInstanceExpressionRuntimeExtensions
         // 不转换会生成无效 IL。
         EmitInitArgumentConversions(ilGenerator, specializedMethod, argumentTypes);
 
-        // 调用特化方法
-        ilGenerator.Emit(OpCodes.Call, specializedMethod);
+        // 调用特化方法：类方法体经委托桥接，其余作用域保持直调。
+        if (moduleBridgeInvoke is not null)
+        {
+            ilGenerator.Emit(OpCodes.Callvirt, moduleBridgeInvoke);
+        }
+        else
+        {
+            ilGenerator.Emit(OpCodes.Call, specializedMethod);
+        }
     }
 
     /// <summary>

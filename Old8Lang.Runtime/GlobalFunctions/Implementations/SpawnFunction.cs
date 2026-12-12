@@ -21,6 +21,9 @@ namespace Old8Lang.GlobalFunctions.Implementations;
 /// </summary>
 public sealed class SpawnFunction : BaseGlobalFunction
 {
+    /// <summary>三种模式共用的「期望 spawn 目标」类型描述，保证 TYPE_ERROR 文案一致。</summary>
+    private const string ExpectedTargetType = "FuncValue or AsyncFuncValue";
+
     public override string[] Names => ["Spawn", "spawn"];
     public override string[] ParameterNames => ["func"];
     public override int MinParameterCount => 1;
@@ -66,7 +69,7 @@ public sealed class SpawnFunction : BaseGlobalFunction
         }
         else
         {
-            throw new TypeError(parameters[0], "FuncValue or AsyncFuncValue", funcValue.GetType().Name);
+            throw new TypeError(parameters[0], ExpectedTargetType, funcValue.TypeToString());
         }
 
         // 创建线程参数列表（跳过第一个函数参数）
@@ -135,6 +138,36 @@ public sealed class SpawnFunction : BaseGlobalFunction
                 tempThread?.SetException(ex);
             }
         }
+    }
+
+    /// <summary>
+    /// IL / 虚拟机共用的 spawn 目标校验：非法实参与解释器抛同一语言错误（TYPE_ERROR），
+    /// 不再静默创建线程（虚拟机）或落到 CLR 层抛不可捕获的异常。
+    /// </summary>
+    /// <remarks>
+    /// 虚拟机把函数值以 <see cref="Bytecode.Metadata.FunctionMetadata"/> 或
+    /// <see cref="Bytecode.Closures.ClosureValue"/> 形式入栈，IL 以函数值（或委托）传入，
+    /// 因此这些表示都视为合法目标；其余（如 <c>42</c>）统一报类型错误。
+    /// </remarks>
+    public static void ValidateRuntimeTarget(object? funcObj)
+    {
+        var isFunctionTarget = funcObj switch
+        {
+            FuncLangValue => true,
+            AsyncFuncLangValue => true,
+            Bytecode.Metadata.FunctionMetadata => true,
+            Bytecode.Closures.ClosureValue => true,
+            Delegate => true,
+            _ => false
+        };
+
+        if (isFunctionTarget)
+        {
+            return;
+        }
+
+        throw new TypeError(new SourcePosition(0, 0), ExpectedTargetType,
+            Runtime.VMReflectionHelper.DescribeValueType(funcObj));
     }
 
     /// <summary>
@@ -213,10 +246,10 @@ public sealed class SpawnFunction : BaseGlobalFunction
             .ToList();
         var spawnTarget = TryCreateBoundMethodLambda(
             parameters[0], extraParameters, position, parameterTypeAnnotations) ?? parameters[0];
-        spawnTarget.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        ilGenerator.Emit(OpCodes.Call,
-            typeof(InstanceMethods.Core.IlValueBridge).GetMethod(
-                nameof(InstanceMethods.Core.IlValueBridge.WrapFunction))!);
+
+        // 统一走「加载 → 装箱 → Wrap/WrapFunction」：非函数实参（如字面量 42）也能生成合法 IL，
+        // 由运行期 SpawnHelper 抛与解释器一致的 TYPE_ERROR，而不是在这里生成无效 IL。
+        InstanceMethods.Core.IlValueBridge.EmitLoadWrapped(spawnTarget, ilGenerator, local);
 
         var extraArgumentCount = parameters.Count - 1;
         ilGenerator.Emit(OpCodes.Ldc_I4, extraArgumentCount);
@@ -248,9 +281,11 @@ public sealed class SpawnFunction : BaseGlobalFunction
     /// </summary>
     public static ThreadLangValue SpawnHelper(LangValueType func, LangValueType[] arguments)
     {
+        ValidateRuntimeTarget(func);
         if (func is not FuncLangValue spawnFunc)
         {
-            throw new ArgumentException("spawn 函数需要一个函数参数");
+            // 异步函数值在 IL 侧目前没有可包装的委托表示，与解释器统一报类型错误而不是 CLR 异常。
+            throw new TypeError(new SourcePosition(0, 0), ExpectedTargetType, func.TypeToString());
         }
 
         var globalContext = RuntimeGlobals.CaptureContext();
@@ -304,6 +339,9 @@ public sealed class SpawnFunction : BaseGlobalFunction
 
         var funcObj = arguments[0];
         var funcArgs = arguments.Skip(1).ToArray();
+
+        // 先按解释器口径校验目标类型，非法实参抛可捕获的 TYPE_ERROR，不再静默创建线程。
+        ValidateRuntimeTarget(funcObj);
 
         // 获取虚拟机实例（通过 VMContext）
         var vm = Bytecode.Core.VMContext.CurrentVM;

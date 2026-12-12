@@ -163,6 +163,58 @@ public partial class VirtualMachine
         }
     }
 
+    /// <summary>
+    /// 模块感知的类层级解析：父类可能定义在另一个已加载模块里（跨模块继承）。
+    /// 返回每一层及其所属字节码文件，字段默认值必须从该层自己的常量池读取，
+    /// 否则导入类的继承字段会按入口文件的常量池取到错误值或丢失。
+    /// </summary>
+    private IEnumerable<(ClassMetadata Metadata, BytecodeFile File)> GetClassHierarchyWithFiles(
+        ClassMetadata classMetadata, BytecodeFile classFile)
+    {
+        var visited = new HashSet<ClassMetadata>();
+        var current = classMetadata;
+        var currentFile = classFile;
+        while (current != null && visited.Add(current))
+        {
+            yield return (current, currentFile);
+
+            var baseClassName = current.BaseClassName;
+            if (string.IsNullOrEmpty(baseClassName))
+                yield break;
+
+            var baseClass = currentFile.Classes.FirstOrDefault(candidate => candidate.Name == baseClassName);
+            if (baseClass == null)
+                baseClass = FindImportedClassMetadata(baseClassName);
+            if (baseClass == null)
+                yield break;
+
+            current = baseClass;
+            currentFile = ResolveClassFile(baseClass);
+        }
+    }
+
+    private ClassMetadata? FindImportedClassMetadata(string className)
+    {
+        if (TryGetGlobalValue(className, out var globalValue) && globalValue is ClassMetadata globalClass)
+            return globalClass;
+
+        foreach (var moduleName in _moduleRegistry.GetLoadedModuleNames())
+        {
+            if (TryGetModuleSymbolCached(moduleName, className, out var symbol) && symbol is ClassMetadata moduleClass)
+                return moduleClass;
+        }
+
+        return null;
+    }
+
+    private BytecodeFile ResolveClassFile(ClassMetadata classMetadata)
+    {
+        if (_bytecodeFile.Classes.Contains(classMetadata))
+            return _bytecodeFile;
+
+        return FindClassModule(classMetadata)?.BytecodeFile ?? _bytecodeFile;
+    }
+
     private ClassInstanceLayout GetOrBuildClassLayout(ClassMetadata classMetadata, BytecodeFile classFile)
     {
         if (_classLayoutCache.TryGetValue(classMetadata, out var cached))
@@ -180,8 +232,8 @@ public partial class VirtualMachine
         var visitedMixins = new HashSet<string>(StringComparer.Ordinal);
         var assignableTypes = new HashSet<string>(StringComparer.Ordinal);
 
-        var hierarchy = GetClassHierarchy(classMetadata, classFile).ToList();
-        foreach (var current in hierarchy)
+        var hierarchy = GetClassHierarchyWithFiles(classMetadata, classFile).ToList();
+        foreach (var (current, currentFile) in hierarchy)
         {
             assignableTypes.Add(current.Name);
             var trimmedName = current.Name.TrimEnd('?');
@@ -220,8 +272,8 @@ public partial class VirtualMachine
                 fieldSlotByName[field.Name] = slotIndex;
 
                 var index = field.DefaultValueIndex;
-                var rawVal = index >= 0 && index < classFile.ConstantPool.Count
-                    ? classFile.ConstantPool.GetConstant(index)
+                var rawVal = index >= 0 && index < currentFile.ConstantPool.Count
+                    ? currentFile.ConstantPool.GetConstant(index)
                     : null;
 
                 rawDefaultObjects.Add(rawVal);
@@ -237,11 +289,11 @@ public partial class VirtualMachine
             }
         }
 
-        foreach (var current in hierarchy)
+        foreach (var (current, currentFile) in hierarchy)
         {
             CollectMixinsForLayout(
                 current.Mixins,
-                classFile,
+                currentFile,
                 visitedMixins,
                 mixins,
                 assignableTypes,

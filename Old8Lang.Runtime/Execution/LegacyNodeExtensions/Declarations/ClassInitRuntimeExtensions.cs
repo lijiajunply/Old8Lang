@@ -62,10 +62,11 @@ public static partial class ClassInitRuntimeExtensions
     /// <summary>
     /// 定义类的字段
     /// </summary>
-    internal static List<(FieldBuilder, LangExpression)> DefineFields(this ClassInit node, TypeBuilder typeBuilder, LocalManager local)
+    internal static List<(FieldInfo, LangExpression)> DefineFields(this ClassInit node, TypeBuilder typeBuilder, LocalManager local)
     {
         var fields = new List<(ClassMemberId, LangExpression)>();
-        var fieldBuilders = new List<(FieldBuilder, LangExpression)>();
+        // 元素类型放宽到 FieldInfo：子类重声明同名字段时复用父类（已完成类型的）字段槽位。
+        var fieldBuilders = new List<(FieldInfo, LangExpression)>();
 
         // 首先，如果有父类，将父类的字段信息复制到当前类的FieldVar中
         var parentClassName = node.GetTypeTemplate().ParentClassName;
@@ -130,7 +131,22 @@ public static partial class ClassInitRuntimeExtensions
             {
                 fieldAttributes |= FieldAttributes.Static;
             }
-            
+
+            // 子类重声明同名实例字段时采用「共享槽位」语义：解释器与虚拟机的实例数据按字段名
+            // 存一份，子类初值覆盖父类初值，父类方法读到的也是子类重声明后的值（Todo 1566）。
+            // IL 此前为子类另发一个同名字段，父类方法 `ldfld` 绑定到父类槽位，读到旧值。
+            // 这里在父类槽位类型相同且子类可访问时复用父类槽位，把子类初值写进同一槽位。
+            if (!memberId.HasModifier(AccessModifierType.Static) &&
+                local.FieldVar.TryGetValue(memberId.IdName, out var inheritedField) &&
+                !inheritedField.IsStatic &&
+                inheritedField.FieldType == fieldType &&
+                (inheritedField.IsPublic || inheritedField.IsFamily || inheritedField.IsFamilyOrAssembly))
+            {
+                // 不再声明新字段，也不覆盖 FieldVar：类内读写都落到父类槽位
+                fieldBuilders.Add((inheritedField, expr));
+                continue;
+            }
+
             // 定义字段
             var fieldBuilder = typeBuilder.DefineField(
                 memberId.IdName,
@@ -302,7 +318,7 @@ public static partial class ClassInitRuntimeExtensions
     /// <param name="baseType">基类类型</param>
     /// <param name="fieldBuilders">字段列表</param>
     /// <param name="local">局部变量管理器</param>
-    internal static void DefineConstructor(TypeBuilder typeBuilder, Type baseType, List<(FieldBuilder, LangExpression)> fieldBuilders, LocalManager local)
+    internal static void DefineConstructor(TypeBuilder typeBuilder, Type baseType, List<(FieldInfo, LangExpression)> fieldBuilders, LocalManager local)
     {
         // 定义无参数构造函数
         var constructorBuilder = typeBuilder.DefineConstructor(
