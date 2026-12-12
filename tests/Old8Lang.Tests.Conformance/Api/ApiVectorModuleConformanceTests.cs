@@ -6,15 +6,13 @@ namespace Old8Lang.Tests.Conformance.Api;
 
 /// <summary>
 /// Vector 模块的 Vector2/Vector3/Vector4/VectorN 公共实例行为契约（API-MOD-150..213）。
-/// 目录为按名称并集生成的产物：不存在的成员与仅解释器可用的静态属性单列声明。
+/// 目录为按名称并集生成的产物：不存在的成员单列声明。
 /// </summary>
 [Collection("Sequential")]
 [Trait("Category", "Conformance")]
 [Trait("Phase", "P3Api")]
 public class ApiVectorModuleConformanceTests
 {
-    private const string Anchor = "changes/2026-12-08-测试体系重构方案/test.md";
-
     public static IReadOnlyList<ConformanceCase> Cases { get; } =
     [
         new ConformanceCase
@@ -149,7 +147,6 @@ public class ApiVectorModuleConformanceTests
             CaseId = "API-MOD-VECTOR-STATIC-N1",
             ApiIds = ["API-MOD-165", "API-MOD-181", "API-MOD-197", "API-MOD-212", "API-MOD-213"],
             ScenarioKind = ScenarioKind.Normal,
-            KnownDefectLink = Anchor,
             SourceCode = """
                 import Vector
                 PrintLine("z2=" + Vector.Vector2.Zero.ToString())
@@ -583,23 +580,23 @@ public class ApiVectorModuleConformanceTests
     }
 
     /// <summary>
-    /// Vector2/3/4/N 的 Zero（及 VectorN 的 Unit）是模块静态成员，只在解释模式可用；
-    /// IL/VM 不支持访问，作为 KnownDefect 用例走三模式执行并保持正确契约。
+    /// Vector2/3/4/N 的 Zero（及 VectorN 的 Unit）是模块静态成员，三种模式都必须可用；
+    /// 用例保持正确契约，不再挂 KnownDefectLink。
     /// </summary>
     [Fact]
-    public void VectorStaticMembers_AreCoveredAsKnownDefectCase()
+    public void VectorStaticMembers_AreCoveredAcrossModes()
     {
         var caseDef = Cases.Single(c => c.CaseId == "API-MOD-VECTOR-STATIC-N1");
-        Assert.Equal(Anchor, caseDef.KnownDefectLink);
+        Assert.Null(caseDef.KnownDefectLink);
         Assert.Equal(5, caseDef.ApiIds.Count);
     }
 
     /// <summary>
-    /// VectorN 的 params double[] 构造与 VectorN(int) 单参构造产生歧义，Normalize 只能在零向量上执行
-    /// （零向量归一化会除零），API-MOD-207 单列未执行项。
+    /// VectorN 的 params double[] 构造可由多个实参调用，零向量 Normalize 抛出可在语言层捕获的错误。
+    /// API-MOD-207 由该探针覆盖，不并入 Cases 以免改变场景清单。
     /// </summary>
     [Fact]
-    public void VectorNNormalize_IsDeclaredUnexecutableNormalizeZeroVector()
+    public void VectorNParamsConstructor_AndZeroVectorNormalize_BehaveAcrossModes()
     {
         Assert.DoesNotContain(Cases, c => c.ApiIds.Contains("API-MOD-207"));
 
@@ -611,12 +608,19 @@ public class ApiVectorModuleConformanceTests
             SourceCode = """
                 import Vector
                 v <- Vector.VectorN(3.0, 4.0, 0.0)
+                v.Normalize()
+                PrintLine(v.ToString())
+                z <- Vector.VectorN(3)
+                try {
+                    z.Normalize()
+                } catch (e) {
+                    PrintLine("zero-caught")
+                }
                 """,
-            CommonExpectation = ModeExpectation.Success()
+            CommonExpectation = ModeExpectation.Success(stdout: "(0.6, 0.8, 0)\nzero-caught\n")
         };
 
-        // 宿主参数绑定缺陷：VectorN(params double[]) 无法由三个参数调用。
-        Assert.Equal(ExecutionStatus.HostException, new InterpreterAdapter().Execute(caseDef).Status);
+        ConformanceHarness.Verify(caseDef);
     }
 
     [Fact]

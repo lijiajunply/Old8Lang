@@ -4,8 +4,8 @@
     "syntaxCatalog": "syntax-catalog.json",
     "apiCatalog": "api-catalog.json",
     "inventory": "TestResults/conformance-inventory.json",
-    "inventoryRunId": "20261212T220721Z-2ddbfdff",
-    "catalogVersion": "c03857537ec6ebea"
+    "inventoryRunId": "20261212T222520Z-1e775e00",
+    "catalogVersion": "c30d81dda7910e78"
   },
   "summary": {
     "entries": 848,
@@ -7277,7 +7277,7 @@
         "Il",
         "Vm"
       ],
-      "knownDefectLink": "changes/2026-12-08-测试体系重构方案/test.md",
+      "knownDefectLink": null,
       "policy": "FullRegression",
       "environmentDependencies": []
     },
@@ -96297,7 +96297,7 @@
             "Il",
             "Vm"
           ],
-          "knownDefectLink": "changes/2026-12-08-测试体系重构方案/test.md",
+          "knownDefectLink": null,
           "policy": "FullRegression"
         }
       ]
@@ -97935,7 +97935,7 @@
             "Il",
             "Vm"
           ],
-          "knownDefectLink": "changes/2026-12-08-测试体系重构方案/test.md",
+          "knownDefectLink": null,
           "policy": "FullRegression"
         }
       ]
@@ -99512,7 +99512,7 @@
             "Il",
             "Vm"
           ],
-          "knownDefectLink": "changes/2026-12-08-测试体系重构方案/test.md",
+          "knownDefectLink": null,
           "policy": "FullRegression"
         }
       ]
@@ -101035,7 +101035,7 @@
             "Il",
             "Vm"
           ],
-          "knownDefectLink": "changes/2026-12-08-测试体系重构方案/test.md",
+          "knownDefectLink": null,
           "policy": "FullRegression"
         }
       ]
@@ -101109,7 +101109,7 @@
             "Il",
             "Vm"
           ],
-          "knownDefectLink": "changes/2026-12-08-测试体系重构方案/test.md",
+          "knownDefectLink": null,
           "policy": "FullRegression"
         }
       ]

@@ -205,11 +205,10 @@
 - [x] 既有类型模式 `case n:int if ...` 的守卫绑定在解释器/VM 会写穿外层同名变量（`-f`/`-vm` 输出 5，`-il` 输出 100）；与 P4 结构模式绑定隔离同类但属既有缺陷，未在本方案修改。探针：`func typeLeak(v) { n <- 100; r <- match v { case n:int if n > 10 -> n; case _ -> n }; return r }; PrintLine(typeLeak(5))`。
   - **处置（2026-12-12）**：解释器 `MatchCaseRuntimeExtensions.MatchType` 的守卫绑定改 `SetLocal`；VM 在守卫与分支体上 `EnterScope`/`LeaveScope`，绑定槽位不再复用外层。`typeGuard(5)` 三模式均为 `100`。回归 `CrossModeValueSemanticsTests.TypeGuardAndCaseBindings_DoNotWriteThroughOuterVariables`。见治理方案 test.md §8.16。
 
-- [ ] **无类型标注的大整数乘法在 IL 模式结果与其他模式不一致**
+- [x] **无类型标注的大整数乘法在 IL 模式结果与其他模式不一致**
   - **来源**：本方案 P2/P3 基准（`P2P3ScenarioCatalog`）合并多段结果时发现：`accA * 1000000000000 + accB` 在 `-il` 输出 `62252002122956856`，`-f`/`-vm` 输出 `62252062252499000`（long 溢出后的截断方式不同），改用逐场景结果后一致。
   - **现象**：未声明类型的整数运算超出 64 位或乘积溢出时，IL 后端与解释/VM 尾数的语义不同；非本方案范围。
-  - **待办**：定位 IL 无类型整数乘法选择的操作码/转换路径，与大整数提升规则对齐，补三模式回归。
-  - **进展（2026-12-12）**：本批未处理，仍在待办；需先确定超 64 位时的统一提升规则再动 IL 操作码选择。
+  - **处置（2026-12-13 批次 25）**：根因是无注解 `int × int` 在 IL 走裸 `mul` 按 32 位回绕。`NumericBinaryOpHelper` 改为把两个 int 装箱后调用 `IlDynamicArithmetic.Multiply`，乘积溢出时按语言语义提升；`TypeInferenceVisitor` 的 `Star` 对 int×int 统一返回 `object`，避免 IL 栈类型不匹配。`65536 * 65536 -> 4294967296`、`2147483647 * 3 -> 6442450941`、基准形态 `62252062252499000` 三模式一致；真超 64 位（`9223372036854775807 * 2`）本就三模式一致。回归 `IntegerMultiplicationOverflowCrossModeTests` 4 例（溢出、边界、基准形态、类型化消费）。IL 减法溢出仍按 32 位回绕（`VMBatch20NumericBoundaryTests` 保留该差异断言），另记待办。见 test.md §8.60。
 
 - [x] **VM 的 Tuple 模式绑定会写穿外层同名变量（既有缺陷）**
   - **来源**：审核报告残留风险条目（High-3 修复时要求顺带确认 TuplePattern），2026-12-08 探针复核。
@@ -614,15 +613,15 @@ EOF
 
 ## 测试体系重构 P3 API 迁移中发现的既有缺陷（2026-12-08）
 
-- [ ] **IL/VM：统一模块静态成员访问不可用（Vector2/3/4/N.Zero、VectorN.Unit）**
+- [x] **IL/VM：统一模块静态成员访问不可用（Vector2/3/4/N.Zero、VectorN.Unit）**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P3 `API-MOD-165/181/197/212/213` 探针。
   - **现象**：解释器返回向量值；IL 抛出未包装 `NotSupportedException`（归类 `HostException`），VM 抛 `AttributeError`（归类 `LanguageError`）。属平台限制而非语言语义，用例已单列已知缺陷。
-  - **待办**：让 IL/VM 分派统一模块静态成员，或同步 `Docs/MODE_SUPPORT.md` 标注仅解释器可用。
+  - **处置（2026-12-13 批次 25）**：`NativeAnyLangValue` 静态成员/工厂与构造按语言语义分派，IL 侧 `StandardLibraryILHelper` 识别模块链、别名链与选择性导入的原生类；VM 的模块符号访问与原生接收者调用走同一 Runtime 路径（含内联缓存排除原生接收者）。三种模式输出一致；`API-MOD-VECTOR-STATIC-N1` 移除 KnownDefectLink，`known-defects.json` 删除 IL/VM 两条。回归 `VectorNativeStaticCrossModeTests` 6 例、`ApiVectorModuleConformanceTests` 12 例。见 test.md §8.60。
 
-- [ ] **VectorN：`params double[]` 构造无法由语言调用，`Normalize` 不可达**
+- [x] **VectorN：`params double[]` 构造无法由语言调用，`Normalize` 不可达**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P3 `API-MOD-207` 探针。
   - **现象**：`Vector.VectorN(3.0, 4.0, 0.0)` 报参数绑定失败（仅 `VectorN(3)` 单参可用）；零向量调用 `Normalize` 会除零，因此该成员没有可执行路径。
-  - **待办**：修正宿主参数展开或提供 `VectorN(int, double[])` 重载。
+  - **处置（2026-12-13 批次 25）**：构造实参统一经 Runtime 原生工厂绑定并传入位置信息，`params double[]` 现可由多实参调用；零向量 `Normalize` 抛可在语言层捕获的错误。三模式 `(3, 4, 0) → (0.6, 0.8, 0)`，零向量 `norm-caught`。回归 `VectorNativeStaticCrossModeTests.VectorN_ParamsConstructorAndNormalize_AllModes` 与 `ApiVectorModuleConformanceTests` 的 API-MOD-207 探针。
 
 - [x] **IL：值对象 `GetHashCode()` 与相等性不一致**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P3 Vector 用例。

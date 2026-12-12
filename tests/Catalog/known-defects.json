@@ -78,30 +78,6 @@
       "reviewedAt": "2026-12-12"
     },
     {
-      "defectId": "DEF-CONF-API-MOD-VECTOR-STATIC-N1-IL",
-      "todoLink": "changes/2026-12-08-测试体系重构方案/test.md",
-      "caseId": "API-MOD-VECTOR-STATIC-N1",
-      "mode": "Il",
-      "platforms": [],
-      "stage": "Compile",
-      "failureContains": ["UnifiedModule 暂不支持 Visitor 模式访问"],
-      "expectedRef": "catalog:API-MOD-VECTOR-STATIC",
-      "state": "Active",
-      "reviewedAt": "2026-12-12"
-    },
-    {
-      "defectId": "DEF-CONF-API-MOD-VECTOR-STATIC-N1-VM",
-      "todoLink": "changes/2026-12-08-测试体系重构方案/test.md",
-      "caseId": "API-MOD-VECTOR-STATIC-N1",
-      "mode": "Vm",
-      "platforms": [],
-      "stage": "Execute",
-      "failureContains": ["AttributeError", "Vector2"],
-      "expectedRef": "catalog:API-MOD-VECTOR-STATIC",
-      "state": "Active",
-      "reviewedAt": "2026-12-12"
-    },
-    {
       "defectId": "DEF-CONF-API-STC-TASK002-N1-IL",
       "todoLink": "changes/2026-12-08-测试体系重构方案/test.md",
       "caseId": "API-STC-TASK002-N1",

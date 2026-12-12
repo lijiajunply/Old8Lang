@@ -589,6 +589,7 @@
 14. **未知类型注解与引用集合注解 null（2026-12-12 已对齐）**：`y:NonExistentType <- 1` 三模式均在声明点拒绝；`l:list<int> <- null` 三模式均接受（列表/数组/字典注解与 string/用户类一致）。回归见治理方案 test.md §8.23。
 15. **读取弃元的错误时点差异（2026-12-12 登记）**：`_ <- 1; PrintLine(_)` 在解释器/VM 为运行期 `NAME_ERROR`，IL 为编译期 `CompilerException`（「变量 '_' 未声明」）；与第 1 条「未定义变量在 IL 为编译期报错」同源，按模式断言时需区分阶段。
 16. **批次 12 对齐（2026-12-12）**：`ReadLine()` / `Input()` 读取标准输入并输出提示；`TestRunner` 静态方法（含 `GetStatistics` / `RunAllWithReport`）按语言静态类分派；`int` 注解拒绝 `double` 赋值（只允许 `int → double`）；`2 ^ 负整数常量` 返回 `Double`；同一模块重复 import 只执行一次模块体；`Vector` 值对象的 `GetHashCode()` 跨进程稳定。仍存差异：`catch` 变量读取 `.Message`（IL 报成员缺失），见 `changes/Todo.md`。
+17. **模块原生类静态成员（2026-12-13 修复）**：统一模块导出的原生类静态属性与工厂（`Vector.Vector2.Zero`、`Vector.VectorN.Unit(3, 1)`）在模块链、别名链与选择性导入下均可编译，与解释器/VM 输出一致；`VectorN(params double[])` 构造可由多实参调用，零向量 `Normalize` 抛出的错误可在语言层捕获。回归见治理方案 test.md §8.60。
 
 ### 虚拟机模式
 

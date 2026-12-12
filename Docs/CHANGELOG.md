@@ -25,6 +25,8 @@
 - 元组越界统一为运行期 `INDEX_ERROR`（`索引越界: 索引 N 超出范围 [0, M]`），IL 不再在编译期抛 CLR 异常。
 - IL 模式下 `spawn(obj.method, args...)` 支持额外实参，与解释器/VM 结果一致；全局函数的宿主异常在 IL 统一包装为 `INVALID_OPERATION_ERROR`。
 - `Csv.WriteCsv`/`WriteCsvFromDictionary` 与 `TemplateEngine.RenderHtml`/`RenderConfig` 直接接受语言列表与字典实参，三种模式都能写入与渲染，不再因宿主类型不匹配失败。
+- `Vector` 模块的静态成员（`Vector2/3/4.Zero`、`VectorN.Zero/Unit`）在三种模式下都可用，覆盖模块别名与选择性导入；`VectorN(...)` 支持任意维度实参构造，零向量 `Normalize()` 抛出的错误可在语言层捕获。
+- 无类型标注的 `int` 乘法溢出时，IL 模式不再按 32 位回绕，与解释器/VM 一致地提升为更宽数值；整数的减法溢出在 IL 仍按 32 位回绕。
 
 ---
 

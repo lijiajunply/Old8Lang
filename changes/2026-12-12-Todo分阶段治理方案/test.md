@@ -1923,3 +1923,34 @@ IL 全局函数宿主异常包装（972）、`GetFunctionInfo`/`GetTypeInfo` 元
 | `run_tests.py --gate pr` | `failures=[]`、`knownFailures=[]`、`unregisteredFailure=0`，七项目退出码 0 |
 
 提交：`f0d55b38`、`4e08a470`、`9113bb09`、`9e8b8129`、`b6081cc2`、`63a68091`、`0d21f4cc`、`4e2fabd3`、`7343fa60`（共 9 个，batch24.md §3）。
+
+### 8.60 第二十五批：宿主集合绑定、Vector 原生静态与 IL 乘法溢出（2026-12-13）
+
+**Csv / TemplateEngine 集合实参（Todo 637/642）**
+
+`/tmp` 探针写入二维行、字典行与模板变量后回读，`-f`/`-il`/`-vm` 输出逐行一致；空集合与非法形态见 `HostCollectionArgumentRegressionTests` 4 例与库级 `CsvTests`/`TemplateEngineTests`。修复：新增 `libs/Old8LangLib/HostCollectionConverter`，模块入口按语言值显式转换，非法形态抛带参数名的 `ArgumentException`，由绑定层包装为语言错误。
+
+**Vector 原生类静态成员（Todo 617）与 VectorN 构造**
+
+探针形态（`Vector.Vector2.Zero`、`VectorN.Zero(3)`、`VectorN.Unit(3, 1)`、别名 `V.Vector2.Zero`、选择性导入 `Vector2.Zero`）三模式逐行一致；`VectorN(3.0, 4.0, 0.0)` → `(3, 4, 0)`，`Normalize` 后 `(0.6, 0.8, 0)`；零向量 `Normalize` 三模式均输出 `norm-caught`。回归：`VectorNativeStaticCrossModeTests` 6 例，`ApiVectorModuleConformanceTests` 12 例（API-MOD-207 探针改为三模式执行）。`API-MOD-VECTOR-STATIC-N1` 的 `KnownDefectLink` 与 `known-defects.json` 的 IL/VM 两条登记已删除，严格档已知缺陷 4 → 3。
+
+**IL 整数乘法溢出（Todo 208）**
+
+`65536 * 65536` → `4294967296`，`2147483647 * 3` → `6442450941`，边界 `46340²` 保持 `int`、`46341²` 提升，benchmark 形态 → `62252062252499000`；超出 64 位的 `9223372036854775807 * 2` 三模式本就一致。修复：`NumericBinaryOpHelper` 溢出乘积走 `IlDynamicArithmetic.Multiply`，`TypeInferenceVisitor` 对 `int × int` 的 `Star` 返回 `object`；回归 `IntegerMultiplicationOverflowCrossModeTests` 5 例。
+
+移植时排除了 agent 引入的 `LocalManager.LoopDepth` 一次性迁移守卫：它让嵌套循环里 `row <- []` 这类每轮重置被跳过，`NestedGenericTypes_CompilesAndExecutesCorrectly` 的 `matrix[0].Length()` 由 3 变成 6。去掉后循环入口的 `PrecomputeLoopBodySlots` 仍只搬运一次，Backends 恢复全绿。
+
+门禁复跑又暴露一处提升类型引发的无效 IL：运算符重载 `NumB(this.v * o.v)` 把 `object` 乘积直接传给 `init(v:int)`，报 `Common Language Runtime detected an invalid program`。构造函数实参改为统一走 `IlTypeCoercion`（object→int 拆箱、值类型→object 装箱），补 `PromotedProductArgument_IsConvertedToTypedParameterAcrossAllModes`。IL 减法溢出仍按文档化 32 位回绕（`VMBatch20NumericBoundaryTests` 保留该差异断言，见 Todo 1291）。
+
+**门禁**
+
+| 步骤 | 结果 |
+|---|---|
+| `dotnet build Old8Lang.sln -c Release` | 0 错误 |
+| Backends 全量 | 2086 通过 / 2 跳过（2088），0 失败 |
+| Conformance | 996/996 通过 |
+| Conformance 严格档（`O8_CONFORMANCE_STRICT=1`） | 993 通过 / 3 失败，恰为剩余已登记缺陷 `API-STC-TASK002-N1`、`API-STC-TASK004-N1`、`API-STC-THREAD001-N1` |
+| 场景目录 | `uncoveredScenarios=0`，848 条目 |
+| `run_tests.py --gate pr` | `failures=[]`、`knownDefectRecovered=[]`，七项目退出码 0 |
+
+提交：`1cd0996d`、`69cfcf4d`、`778d0c81`、`d9c4abc8`、`3f2f228a`、`c81c99c4`，文档提交见 batch25.md §3。
