@@ -2957,3 +2957,39 @@ Todo「方法重载与嵌套类在 VM/IL 受限」、Todo「IL 对联合类型�
 - 一致性覆盖门禁通过（EXIT=0，证据 runId `20261213T081836Z-008d6141`，按批次 50 口径不加 `--strict`）：`1003 tests, 83 declared unrun entries, scenarios mapped 2720/3012, executed 2976`；证据 jsonl 单独复制到 `/tmp/b51-ev` 隔离运行，`--app` 指向 Release App。`--strict` 仍会因既有的 292 条仅有声明场景失败，属既有口径，非本批引入。
 - `--self-test` 通过（EXIT=0）：`R-COVERAGE / R-DEFECT / R-DEFECT-PRECISE / R-EVIDENCE / R-ASSERTION / R-DECLARED / R-STAGE 反例全部检出`。
 - `check_layout.py` 通过。
+
+## 8.86 批次 52 修复记录（2026-12-13）
+
+**探针（修复前 → 修复后，三模式）**
+
+| 探针 | 修复前 | 修复后 |
+|---|---|---|
+| 入口函数声明在别名导入之前、函数体调用 `m.bumpB()` `/tmp/b51res/fnbefore.old8` | `-f`/`-vm` `42`；`-il` 编译期 `变量 'bumpB' 未声明` | 三模式 `42` |
+| `m.greet(m.hello())` 别名成员调用作实参 `/tmp/b51res/aliasarg.old8` | `-f`/`-vm` `hi ok`；`-il` `hi System.String` | 三模式 `hi ok` |
+| 别名导入后读模块裸名 `/tmp/b51res/leak.old8` | `-f`/`-vm` NAME_ERROR；`-il` `41` | 三模式一致报错（`-il` 编译期「未声明」） |
+| 选择性导入读列表外名字 `/tmp/b52sel/sel_unlisted.old8` | `-f`/`-vm` NAME_ERROR；`-il` `7` | 三模式一致报错（`-il` 编译期「未声明」） |
+| 改名选择性导入读原名 `/tmp/b52sel/sel_renamed.old8` | `-f`/`-vm` NAME_ERROR；`-il` `41` | 三模式一致报错（`-il` 编译期「未声明」） |
+| 反例：选择性/改名/别名/普通/别名实参 | —— | `selective` `41`/`hi x`、`rename` `41`、`alias` `41`、`plain` `41/42/ok`、`aliasarg` `hi ok` |
+| 交替声明下两次普通导入的执行顺序 `/tmp/b52probe/order.old8` | 未覆盖 | 三模式 `A B 3`（导入副作用顺序不变） |
+| 类方法体内 `m.bumpB()` `/tmp/b52probe/clsbefore.old8`、`cls_after.old8` | `-il` 编译期 `变量 'm' 未声明`（两种声明顺序均如此） | 未修复，记入 Todo（跨动态模块引用） |
+
+**根因与修复**
+
+- Todo 2505（入口函数声明在别名导入之前）：入口块原先按 `ImportStatements` 源序逐条编译，声明在导入之前时函数体先编译、别名导出表尚未登记。改为两阶段：先按源码顺序编译全部 `ImportStatement`，再编译块内声明（函数/类声明没有运行期效果，导入之间与声明之间的相对顺序均不变）。入口块判定 `isEntryBlock` 必须在 `BlockDepth` 自增前取。
+- Todo 2510（别名成员调用作实参输出类型名）：`Instance.LoadParameterWithConversion` 的 string 转换分支对 `object` 接收者用非虚 `Call object.ToString()`，执行 `object` 的实现返回类型名。引用类型改 `Callvirt object.ToString()` 虚分派到运行期覆写，值类型保持直接 `Call`。
+- Todo 2500（别名导入泄漏裸名）：IL 内联模块后无条件把隔离槽位复制成导入方裸名局部（`PromoteModuleVariables`）并传播槽位映射（`PropagateModuleVariableSlots`）。改为只有普通导入提升裸名；槽位传播按导入形态过滤（别名传空集）。
+- 批次 52 探针发现（选择性导入泄漏）：同类无条件提升对选择性导入同样生效，列表外与改名后的原名都成为裸名。`PromoteModuleVariables` 改为仅普通导入调用；`PropagateModuleVariableSlots(exports, onlyNames)` 选择性导入只传播未改名的列表项。列表内绑定仍由 `RegisterVariableAlias` 逐项建立。
+- 顺带发现（类方法体别名调用）：类方法体的 `methodLocal` 不继承别名表；补上后 CLR 报 `Unable to import a global method or field from a different module`——类方法生成在类的动态模块，别名成员调用跨动态模块引用被拒。两处试探改动已回退，记录为 Todo「批次 52 探针顺带发现」。
+
+**回归**
+
+- `EntryFunctionBeforeImportModuleVariableCrossModeTests` 扩到 6 例（新增别名成员调用、交替声明下的导入顺序与副作用）。
+- `ModuleAliasBareNameLeakCrossModeTests` 新增 8 例（别名裸名拒绝、缓存命中、别名成员可读、普通后别名保留、选择性列表内可读、列表外拒绝、改名原名拒绝、改名别名可读）。
+- 新增 `AliasMemberArgumentConversionCrossModeTests`（1 例，去掉修复时失败）。
+- `dotnet test tests/Old8Lang.Tests.Backends -c Release --filter "FullyQualifiedName~Modules"`：275/275 通过。
+- `dotnet test tests/Old8Lang.Tests.Backends -c Release`：2445 通过 / 2 跳过 / 0 失败（2447）。
+- `dotnet test tests/Old8Lang.Tests.Runtime -c Release`：212/212 通过。
+- `dotnet test tests/Old8Lang.Tests.Conformance -c Release`：1003/1003 通过。
+- `dotnet build Old8Lang.sln -c Release --no-incremental`：0 错误 / 2 警告（两处既有 xUnit 分析器告警，与批次 52 无关，已记入 Todo）。
+- `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr`：七项目 5480 例 / 5478 通过 / 2 跳过 / 0 失败，knownFailures/failures/knownDefectRecovered 均为空，`runId 20261213T084808Z-80e63abf`。
+- `python3 tests/Tools/check_layout.py`：布局检查通过。

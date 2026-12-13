@@ -2497,17 +2497,49 @@ EOF
 
 ## 批次 51 探针顺带发现（2026-12-13）
 
-- [ ] **IL：别名导入仍泄漏裸名变量绑定**
+- [x] **IL：别名导入仍泄漏裸名变量绑定**
   - **来源**：批次 51 复现三模式不一致时的探针 `/tmp/b51res/leak.old8`（`import "./mod.old8" as m` 后直接 `PrintLine(base)`）。
   - **现象**：`-f`/`-vm` 报 `NAME_ERROR 名称 'base' 未定义`，`-il` 输出 `41`；别名导入按契约只绑定别名对象，不应把模块顶层变量提升为裸名。
   - **待办**：别名导入的模块内联不要回填裸名提升（`PromoteModuleVariables` 按导入形态区分），补跨模式回归。按硬规则 6 记录。
+  - **处置（2026-12-13 批次 52）**：`VisitImportStatement` 按导入形态分支——别名导入跳过 `PromoteModuleVariables`，槽位传播改为按名字过滤（别名导入传空集，选择性导入只传未改名的列表项），缓存命中路径同口径。探针 `/tmp/b51res/leak.old8` 三模式一致报错（`-il` 编译期「未声明」）；回归 `ModuleAliasBareNameLeakCrossModeTests`（8 例，含选择性导入泄漏）。
 
-- [ ] **IL：入口函数声明在别名导入之前、函数体调用 `别名.成员()` 报「变量未声明」**
+- [x] **IL：入口函数声明在别名导入之前、函数体调用 `别名.成员()` 报「变量未声明」**
   - **来源**：批次 51 探针 `/tmp/b51res/fnbefore.old8`（`func f() { return m.bumpB() }` 写在 `import "./mod.old8" as m` 之前）。
   - **现象**：`-f`/`-vm` 输出 `42`，`-il` 编译期报 `变量 'bumpB' 未声明`。批次 51 的入口预扫描按设计跳过别名导入（不提升裸名），未登记别名导出表。
   - **待办**：预扫描别名导入时只登记模块别名→导出快照元数据、不提升裸名，并让函数体里的 `别名.成员()` 能按快照解析。按硬规则 6 记录。
+  - **处置（2026-12-13 批次 52）**：入口块改为两阶段编译——先按源码顺序编译全部 `ImportStatement`，再编译块内声明（函数/类声明没有运行期效果，导入之间与声明之间的相对顺序均不变），使声明写在导入之前时别名导出表与普通模块变量都已登记。探针 `/tmp/b51res/fnbefore.old8` 三模式均 `42`；回归 `EntryFunctionBeforeImportModuleVariableCrossModeTests` 新增别名用例（5 例）。
 
-- [ ] **IL：别名成员调用作为别名函数实参时输出 `hi System.String`**
+- [x] **IL：别名成员调用作为别名函数实参时输出 `hi System.String`**
   - **来源**：批次 51 探针 `/tmp/b51res/aliasarg.old8`（`import "./mod.old8" as m; PrintLine(m.greet(m.hello()))`）。
   - **现象**：`-f`/`-vm` 输出 `hi ok`，`-il` 输出 `hi System.String`，实参被按委托/类型名求值。
   - **待办**：核查嵌套别名成员调用的求值顺序与栈上传值（外层调用的实参退化为类型名说明内层结果被丢弃或替换），补跨模式回归。按硬规则 6 记录。
+  - **处置（2026-12-13 批次 52）**：根因在 `Instance.LoadParameterWithConversion` 的 string 转换分支——对 `object` 接收者用非虚 `Call object.ToString()`，执行的是 `object` 的实现，返回类型名。改为引用类型走 `Callvirt object.ToString()`（虚分派到运行期覆写）、值类型保持直接 `Call`。探针 `/tmp/b51res/aliasarg.old8` 三模式均 `hi ok`；回归 `AliasMemberArgumentConversionCrossModeTests`（1 例，去掉修复时失败）。
+
+## 批次 52 探针顺带发现（2026-12-13）
+
+- [x] **IL：选择性导入把未列出（或改名后的原名）的模块变量提升为裸名**
+  - **来源**：批次 52 复检别名裸名泄漏时补测的探针 `/tmp/b52sel/sel_unlisted.old8`（模块导出 `base`/`other`，入口 `import { base } from ...` 后读 `other`）与 `sel_renamed.old8`（`import { base as b }` 后读 `base`）。
+  - **现象**：`-f`/`-vm` 均 `NAME_ERROR`；`-il` 分别输出 `7`、`41`。`PromoteModuleVariables` 对选择性导入仍提升模块全部顶层变量，选择性绑定本身只登记列表内的名字。
+  - **待办**：把裸名提升与槽位传播（`PromoteModuleVariables`/`PropagateModuleVariableSlots`）限制为普通导入；选择性导入已由 `RegisterVariableAlias` 逐项绑定。补跨模式回归。
+  - **处置（2026-12-13 批次 52）**：只有普通导入调用 `PromoteModuleVariables`；`PropagateModuleVariableSlots` 增加 `onlyNames` 过滤，选择性导入只传播未改名的列表项，改名后的原名与列表外名字均不再绑定。探针 `sel_unlisted`/`sel_renamed` 三模式一致报错（`-il` 编译期「未声明」）；列表内与改名绑定仍正常（`selective` 41/hi x、`rename` 41）。回归同 `ModuleAliasBareNameLeakCrossModeTests`。
+
+- [ ] **IL：类方法体内调用 `别名.成员()` 无法解析别名或跨动态模块引用**
+  - **来源**：批次 52 修入口函数先于别名导入时补测的类方法探针 `/tmp/b52probe/clsbefore.old8`（类声明在别名导入前）与 `/tmp/b52probe/cls_after.old8`（类声明在导入后）。
+  - **现象**：`-f`/`-vm` 输出 `42`；`-il` 两种声明顺序均编译期报 `变量 'm' 未声明`。把别名表补进类作用域（`classLocal`）与类方法局部作用域（`methodLocal`）后，错误变为 CLR `Unable to import a global method or field from a different module`——类方法体生成在类的动态模块里，别名成员调用跨动态模块引用被 CLR 拒绝。
+  - **待办**：类方法体里的别名成员调用改为经委托表/`Globals` 间接调用以避开跨模块 MemberRef，或统一类方法的动态模块归属；与模块函数体内的别名调用（批次 51 已修）对照定位。
+  - **注**：两处试探性改动已回退，未进入批次 52 提交。按硬规则 6 记录。
+
+- [ ] **IL：入口函数读取改名选择性导入的别名 `{ base as b }` 报「变量未声明」**
+  - **来源**：批次 52 选择性导入收口后的自测探针 `/tmp/b52sel/fn_renamed.old8`（函数在导入前）与 `fn_renamed_after.old8`（函数在导入后）：`func f() -> int { return b }` + `import { base as b } from "./mod.old8"`。
+  - **现象**：`-f`/`-vm` 输出 `41`；`-il` 两种声明顺序均编译期报 `变量 'b' 未声明`。改名绑定只落在导入方的顶层局部副本，入口函数体按全局槽位解析裸名，看不到该副本；未改名的选择性导入因槽位传播碰巧可读。
+  - **待办**：入口作用域为改名选择性绑定建立可被函数体共享的存储（全局槽位或捕获单元），并保证顶层读写与函数读取同一份；与普通导入的提升/重赋值语义（批次 50）对齐后再补跨模式回归。按硬规则 6 记录。
+
+- [ ] **IL：选择性导入的变量被入口重赋值后，读取该变量的入口函数报运行期 `NAME_ERROR`**
+  - **来源**：批次 52 自测探针 `/tmp/b52sel/sel_listed_reassign.old8`：`import { base }` + `func f() { return base }` + `base <- 7`。
+  - **现象**：`-f`/`-vm` 输出 `41/7/42`（入口函数读入口绑定，模块函数读模块存储）；`-il` 运行期报 `名称 'base' 未定义`。入口函数按模块导入槽位解析 `base`，而顶层重赋值落在入口自己的绑定，二者不一致。
+  - **待办**：选择性导入的入口绑定与函数体读取统一到同一存储，重赋值后函数读到新值；参考普通导入在 `GlobalVariableAnalysis` 下的槽位提升路径。按硬规则 6 记录。
+
+- [ ] **构建告警：两处 xUnit 分析器告警（与批次 52 无关）**
+  - **来源**：批次 52 全量 `dotnet build Old8Lang.sln -c Release --no-incremental` 暴露（0 错误 / 2 警告）。
+  - **现象**：`tests/Old8Lang.Tests.Conformance/Language/Types/ModulesTypesConformanceTests.cs:1151`（xUnit2031：`Assert.Single` 前用 `Where` 过滤）、`tests/Old8Lang.Tests.LanguageServer/Handlers/Visualization/SemanticTokensHandlerTests.cs:195`（xUnit2002：对值类型 `ImmutableArray<int>` 断言 `NotNull`）。
+  - **待办**：按分析器建议改写断言。按硬规则 6 记录，不在批次 52 顺带修改。

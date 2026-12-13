@@ -41,13 +41,22 @@ public class EntryFunctionBeforeImportModuleVariableCrossModeTests
     private static string Normalize(string output) => string.Join('\n', output.Split('\n')
         .Where(line => !line.StartsWith("[DEBUG]") && !line.StartsWith("[编译信息]")));
 
-    private static (string Interpreter, string Il, string Vm) RunAllModes(string mainCode)
+    private static (string Interpreter, string Il, string Vm) RunAllModes(
+        string mainCode,
+        IReadOnlyDictionary<string, string>? extraModules = null)
     {
         var tempDir = Path.Combine(Path.GetTempPath(), "o8-entry-before-import-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempDir);
         try
         {
             File.WriteAllText(Path.Combine(tempDir, "mod_leaf.old8"), Module);
+            if (extraModules is not null)
+            {
+                foreach (var (name, code) in extraModules)
+                {
+                    File.WriteAllText(Path.Combine(tempDir, name), code);
+                }
+            }
             var mainPath = Path.Combine(tempDir, "main.old8");
             File.WriteAllText(mainPath, mainCode);
 
@@ -72,9 +81,12 @@ public class EntryFunctionBeforeImportModuleVariableCrossModeTests
         }
     }
 
-    private static void AssertAllModes(string expected, string mainCode)
+    private static void AssertAllModes(
+        string expected,
+        string mainCode,
+        IReadOnlyDictionary<string, string>? extraModules = null)
     {
-        var (interpreted, il, vm) = RunAllModes(mainCode);
+        var (interpreted, il, vm) = RunAllModes(mainCode, extraModules);
         Assert.Equal(expected, interpreted);
         Assert.Equal(expected, il);
         Assert.Equal(expected, vm);
@@ -125,6 +137,40 @@ public class EntryFunctionBeforeImportModuleVariableCrossModeTests
             """;
 
         AssertAllModes("41\n", main);
+    }
+
+    [Fact]
+    public void EntryFunction_DeclaredBeforeAliasImport_CallsAliasMember_AllModes()
+    {
+        const string main = """
+            func callB() -> int {
+                return m.bumpB()
+            }
+            import "./mod_leaf.old8" as m
+            PrintLine(callB())
+            """;
+
+        AssertAllModes("42\n", main);
+    }
+
+    [Fact]
+    public void InterleavedDeclaration_KeepsImportOrderAndSideEffects_AllModes()
+    {
+        var modules = new Dictionary<string, string>
+        {
+            ["mod_a.old8"] = "PrintLine(\"A\")\nax <- 1\n",
+            ["mod_b.old8"] = "PrintLine(\"B\")\nbx <- 2\n"
+        };
+        const string main = """
+            import "./mod_a.old8"
+            func sum() -> int {
+                return ax + bx
+            }
+            import "./mod_b.old8"
+            PrintLine(sum())
+            """;
+
+        AssertAllModes("A\nB\n3\n", main, modules);
     }
 
     [Fact]

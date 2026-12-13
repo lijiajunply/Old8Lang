@@ -457,7 +457,15 @@ public partial class Instance : LangValueType
             else if (paramType == typeof(string) && idType != typeof(string))
             {
                 // 从其他类型转换为string
-                ilGenerator.Emit(OpCodes.Call, idType.GetMethod("ToString", Type.EmptyTypes)!);
+                if (idType.IsValueType)
+                {
+                    ilGenerator.Emit(OpCodes.Call, idType.GetMethod("ToString", Type.EmptyTypes)!);
+                }
+                else
+                {
+                    // 引用类型必须虚分派到运行期覆写；非虚 Call 会落到 object.ToString() 返回类型名（如 "System.String"）。
+                    ilGenerator.Emit(OpCodes.Callvirt, typeof(object).GetMethod("ToString", Type.EmptyTypes)!);
+                }
             }
         }
     }

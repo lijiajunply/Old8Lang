@@ -49,6 +49,8 @@
 - [x] 批次 44：接口泛型实参 `is`/`as` 判定、mixin 静态字段裸名三模式、IL/VM 模块顶层变量存储隔离与 VM 写回持久、解释器泛型父类字段注解替换、IL 特化类字段初值、VM 继承 init、泛型父类 `extends` 解析期契约。见 batch44.md 与四个子报告、test.md §8.78。
 - [x] 批次 45：继承静态字段裸名三模式（声明类单一存储、跨类遮蔽、父类链查找）、非泛型子类继承裸泛型父类按 `object` 特化、IL Task 静态类（Delay/Await、Factory.StartNew、Sleep/TaskScheduler/CurrentThread）与 `VoidLangValue` 桥接保留、IL `super` 缺失目标改为运行期 `METHOD_NOT_FOUND_ERROR`；清理一致性目录 10 条 known-defect 基线与 3 条 `KnownDefectLink`。见 batch45.md 与四个子报告、test.md §8.79。
 - [x] 批次 46：`super` 错误分类（实参不匹配 `ARGUMENT_ERROR`、无父类 `INVALID_OPERATION_ERROR`、`super.父类名` 映射 `init`）、VM 继承静态方法与泛型静态外壳字段、Task 值语义（`WhenAny().Result` 空串、`Task.Factory` 值对象、`StartNew` 调度器校验）、IL 约束错误文本语言化、资源索引刷新。见 batch46.md 与三个子代理改动、test.md §8.80。
+- [x] 批次 47–51：各批修复清单与证据见同目录 `batch47.md`–`batch51.md` 及 test.md §8.81–§8.85（批次 51 收口 IL 导入模块变量的声明顺序与多模块同名）。
+- [x] 批次 52：IL 导入形态的裸名边界（别名导入、选择性导入列表外/改名原名不再泄漏）、入口函数写在别名导入之前、选择性导入槽位传播过滤、别名成员调用作字符串实参。见 batch52.md、test.md §8.86；类方法体别名调用与两个入口作用域选择性绑定缺口按硬规则 6 记入 Todo。
 - [ ] E7：全量和平台验收、移除已修精确基线、恢复覆盖并逐变体更新 Todo。
 
 每阶段完成时还需逐子项核对 [spec.md §4](spec.md#4-完成与保留规则)，不能仅勾选阶段标题。

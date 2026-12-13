@@ -2835,6 +2835,19 @@ public partial class CompilerVisitor
                 $"检测到循环依赖：模块 '{moduleName}' 正在导入中");
         }
 
+        // 别名导入只绑定别名对象、选择性导入只绑定列表内的名字（与解释器/VM 一致）：
+        // 只有普通导入把模块顶层变量整体提升为导入方裸名。
+        var isModuleAliasImport = node.GetModuleAlias() is not null;
+        var isPlainImport = !isModuleAliasImport && !node.FromClause;
+        // 模块函数体可解析的导入变量名：普通导入不限，别名导入为空，选择性导入只含未改名的列表项。
+        HashSet<string>? importedVariableFilter = isPlainImport
+            ? null
+            : isModuleAliasImport
+                ? []
+                : node.Specifiers.Where(s => s.Alias == s.Name)
+                    .Select(s => s.Name)
+                    .ToHashSet(StringComparer.Ordinal);
+
         try
         {
             // 检查模块缓存
@@ -2885,7 +2898,7 @@ public partial class CompilerVisitor
                         : null;
                 RegisterFileModuleAliases(node, cachedModuleExports);
                 RegisterModuleAliasExports(node, cachedModuleExports);
-                PropagateModuleVariableSlots(cachedModuleExports);
+                PropagateModuleVariableSlots(cachedModuleExports, importedVariableFilter);
                 return null;
             }
 
@@ -2971,7 +2984,10 @@ public partial class CompilerVisitor
                     // （裸名可读、后导入者覆盖）；这里按模块另记一份值快照供选择性导入与别名使用，
                     // 并把提升到全局槽位的模块变量复制回导入方裸名绑定。
                     CaptureModuleVariables(freshExports, localsBefore, moduleAssignedNames, moduleVariableMap);
-                    PromoteModuleVariables(freshExports);
+                    if (isPlainImport)
+                    {
+                        PromoteModuleVariables(freshExports);
+                    }
                     // 该模块作用域里可读的模块变量（自己声明的优先，其次是自己 import 进来的）：
                     // 导入方的函数体要靠它把裸名绑定到提供方模块的槽位。
                     foreach (var (name, slotName) in moduleVariableMap)
@@ -3007,7 +3023,8 @@ public partial class CompilerVisitor
             local.FileModuleExports.TryGetValue(moduleAbsolutePath, out var freshRegistered);
             RegisterFileModuleAliases(node, freshRegistered);
             RegisterModuleAliasExports(node, freshRegistered);
-            PropagateModuleVariableSlots(freshRegistered);
+            PropagateModuleVariableSlots(freshRegistered, importedVariableFilter);
+
             return null;
         }
         finally
@@ -3274,8 +3291,9 @@ public partial class CompilerVisitor
     /// 只能按本映射把裸名解析到 B 的槽位（同一份存储）。后导入者覆盖先导入者，
     /// 模块自己的声明优先级由 <see cref="GlobalVariableScope.ResolveSlotName"/> 保证；
     /// 入口作用域也带本映射（批次 50），入口函数体才能读到导入提升的模块变量。
+    /// <paramref name="onlyNames"/> 非空时只传播其中的名字（选择性导入只含未改名的列表项）。
     /// </remarks>
-    private void PropagateModuleVariableSlots(FileModuleExports? exports)
+    private void PropagateModuleVariableSlots(FileModuleExports? exports, HashSet<string>? onlyNames)
     {
         if (exports is null || local.Globals is not { } globals || globals.ActiveModuleImports is not { } imports)
         {
@@ -3285,6 +3303,11 @@ public partial class CompilerVisitor
         foreach (var (name, slotName) in exports.VariableSlots)
         {
             if (name.Length == 0 || name[0] == '\u0001' || !globals.IsSlot(slotName))
+            {
+                continue;
+            }
+
+            if (onlyNames is not null && !onlyNames.Contains(name))
             {
                 continue;
             }

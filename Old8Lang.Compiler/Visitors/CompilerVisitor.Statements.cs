@@ -285,13 +285,15 @@ public partial class CompilerVisitor
     /// </summary>
     public object? VisitBlockStatement(BlockStatement node)
     {
+        // 入口块判定必须在 BlockDepth 自增前完成。
+        var isEntryBlock = local.IsTopLevelScope && local.BlockDepth == 0;
         // 块内的窄化结论不能泄漏到块外（例如 if 分支里 `x is int` 的结论）。
         var savedNarrowedTypes = new Dictionary<string, Type>(local.NarrowedVarTypes);
 
         // 入口块里函数/类声明可以排在 import 之前：静态导入虽被提升进 ImportStatements，
         // 但保留源码顺序，声明会先于导入编译，此刻导入模块变量还没有槽位映射（批次 51）。
         // 先只登记元数据，模块体仍由下面的 ImportStatement 按原顺序内联。
-        if (local.IsTopLevelScope && local.BlockDepth == 0)
+        if (isEntryBlock)
         {
             PreRegisterImportedModuleVariables(node);
         }
@@ -303,8 +305,35 @@ public partial class CompilerVisitor
             // 先登记块内全部类声明：子类写在父类之前时，编译子类要能按前向声明找到父类。
             RegisterForwardClassDeclarations(node, local);
 
-            // 先生成导入语句的IL
-            node.GenerateImportIl(ilGenerator, local);
+            if (isEntryBlock)
+            {
+                // 入口块的 ImportStatements 同时含导入与函数/类声明（源码顺序）。
+                // 声明写在 import 之前时函数体也要能引用导入的别名/普通符号，因此先把
+                // 导入按源码顺序编译，再编译声明；声明本身没有运行期效果，提前导入不改变
+                // 可观察顺序，导入之间的相对顺序保持不变（批次 52）。
+                foreach (var statement in node.ImportStatements)
+                {
+                    if (statement is ImportStatement)
+                    {
+                        EmitLocationMarker(statement);
+                        statement.Accept(this);
+                    }
+                }
+
+                foreach (var statement in node.ImportStatements)
+                {
+                    if (statement is not ImportStatement)
+                    {
+                        EmitLocationMarker(statement);
+                        statement.Accept(this);
+                    }
+                }
+            }
+            else
+            {
+                // 先生成导入语句的IL
+                node.GenerateImportIl(ilGenerator, local);
+            }
 
             // 生成其他语句的IL
             for (int i = 0; i < node.Count; i++)
