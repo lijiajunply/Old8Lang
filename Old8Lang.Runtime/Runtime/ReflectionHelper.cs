@@ -1107,6 +1107,15 @@ public static class ReflectionHelper
         var manager = new VariateManager();
         var metadata = template.BuildMetadata(manager);
 
+        return BuildTypeInfoDictionary(template, metadata);
+    }
+
+    /// <summary>
+    /// 构建类型信息字典（反射辅助与 GetTypeInfo 全局函数共用）。
+    /// </summary>
+    internal static DictionaryLangValue BuildTypeInfoDictionary(TypeTemplate template,
+        Old8Lang.AST.Expression.AnyValues.ClassMetadata metadata)
+    {
         var tuples = new List<TupleLangValue>
         {
             new TupleLangValue([new StringLangValue("name"), new StringLangValue(metadata.ClassName)]),

@@ -442,31 +442,7 @@ public partial class TupleLangValue : LangValueType, ILangList
 
     public LangValueType Slice(int start, int end, int step)
     {
-        var items = ItemValues;
-        var length = items.Count;
-        var result = new List<LangValueType>();
-
-        if (step > 0)
-        {
-            if (start < 0) start += length;
-            if (end < 0) end += length;
-            start = Math.Max(0, Math.Min(start, length));
-            end = Math.Max(0, Math.Min(end, length));
-            for (int i = start; i < end; i += step) result.Add(items[i]);
-        }
-        else if (step < 0)
-        {
-            if (start < -1) start += length;
-            if (end < -1) end += length;
-            if (start >= length) start = length - 1;
-            if (start < -1) start = -1;
-            if (end >= length) end = length - 1;
-            for (int i = start; i > end; i += step) result.Add(items[i]);
-        }
-        else
-        {
-            throw new InvalidOperationError(this, "切片步长不能为0");
-        }
+        var result = SliceValueCollector.Collect(ItemValues, start, end, step, this);
 
         var newTuple = new TupleLangValue(result.Cast<LangExpression>().ToList());
         newTuple.ItemValues.AddRange(result);

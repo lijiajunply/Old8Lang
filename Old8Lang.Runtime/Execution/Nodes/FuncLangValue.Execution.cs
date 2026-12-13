@@ -957,6 +957,14 @@ public partial class FuncLangValue
     /// </summary>
     internal FuncLangValue ApplySingleDecoratorLazy(FunctionDecorator decorator, FuncLangValue targetFunc,
         VariateManager manager)
+        => ApplySingleDecoratorCore(decorator, targetFunc, manager, preserveReturnTypeAnnotation: false);
+
+    /// <summary>
+    /// 解释与编译路径共用的装饰器应用实现。
+    /// </summary>
+    /// <param name="preserveReturnTypeAnnotation">返回包装函数时是否保留原函数 Id 的返回类型注解。</param>
+    internal static FuncLangValue ApplySingleDecoratorCore(FunctionDecorator decorator, FuncLangValue targetFunc,
+        VariateManager manager, bool preserveReturnTypeAnnotation)
     {
         // 将目标函数临时注册到全局作用域，以便装饰器可以引用它
         var tempFuncName = $"__temp_func_{Guid.NewGuid():N}";
@@ -1024,15 +1032,15 @@ public partial class FuncLangValue
             throw new TypeError(decorator.Position, $"装饰器 '{decorator.Name}' 必须返回一个函数");
         }
 
-        // 保留原函数的名称，但不保留返回类型注解
-        // 因为装饰器可能会改变函数的返回类型
+        // 保留原函数的名称；延迟路径不保留返回类型注解，因为装饰器可能改变函数的返回类型
         if (targetFunc.Id is not null)
         {
-            // 创建新的 LangId，只保留名称，不保留返回类型注解
-            var newId = new LangId(targetFunc.Id.IdName, position: targetFunc.Id.Position);
+            var decoratedId = preserveReturnTypeAnnotation
+                ? targetFunc.Id
+                : new LangId(targetFunc.Id.IdName, position: targetFunc.Id.Position);
 
             return new FuncLangValue(
-                newId,
+                decoratedId,
                 wrappedFunc.Ids ?? [],
                 wrappedFunc.BlockStatement,
                 wrappedFunc.GenericParameters,

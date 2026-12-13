@@ -1629,55 +1629,7 @@ public partial class CompilerVisitor
 
                         // 编译期无法直接解析（相互递归的后定义函数、命名实参、params 变参、
                         // 或真正未定义的函数）：重建 Instance 交给解释器执行。
-                        ilGenerator.Emit(OpCodes.Ldstr, node.Id.IdName);
-
-                        ilGenerator.Emit(OpCodes.Ldc_I4, node.Ids.Count);
-                        ilGenerator.Emit(OpCodes.Newarr, typeof(object));
-                        for (var index = 0; index < node.Ids.Count; index++)
-                        {
-                            ilGenerator.Emit(OpCodes.Dup);
-                            ilGenerator.Emit(OpCodes.Ldc_I4, index);
-                            var argument = node.Ids[index];
-                            argument.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-                            var argumentType = argument.Accept(new TypeInferenceVisitor(local));
-                            if (argumentType is { IsValueType: true })
-                            {
-                                ilGenerator.Emit(OpCodes.Box, argumentType);
-                            }
-
-                            ilGenerator.Emit(OpCodes.Stelem_Ref);
-                        }
-
-                        var namedArguments = node.NamedArgs ?? [];
-                        ilGenerator.Emit(OpCodes.Ldc_I4, namedArguments.Count);
-                        ilGenerator.Emit(OpCodes.Newarr, typeof(string));
-                        for (var index = 0; index < namedArguments.Count; index++)
-                        {
-                            ilGenerator.Emit(OpCodes.Dup);
-                            ilGenerator.Emit(OpCodes.Ldc_I4, index);
-                            ilGenerator.Emit(OpCodes.Ldstr, namedArguments[index].Name);
-                            ilGenerator.Emit(OpCodes.Stelem_Ref);
-                        }
-
-                        ilGenerator.Emit(OpCodes.Ldc_I4, namedArguments.Count);
-                        ilGenerator.Emit(OpCodes.Newarr, typeof(object));
-                        for (var index = 0; index < namedArguments.Count; index++)
-                        {
-                            ilGenerator.Emit(OpCodes.Dup);
-                            ilGenerator.Emit(OpCodes.Ldc_I4, index);
-                            var argument = namedArguments[index].Value;
-                            argument.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-                            var argumentType = argument.Accept(new TypeInferenceVisitor(local));
-                            if (argumentType is { IsValueType: true })
-                            {
-                                ilGenerator.Emit(OpCodes.Box, argumentType);
-                            }
-
-                            ilGenerator.Emit(OpCodes.Stelem_Ref);
-                        }
-
-                        ilGenerator.Emit(OpCodes.Call,
-                            typeof(IlRuntimeFunctions).GetMethod(nameof(IlRuntimeFunctions.InvokeInstance))!);
+                        EmitInstanceCallViaInterpreter(node, ilGenerator, local);
                         return typeof(object);
                     }
                 }

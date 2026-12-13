@@ -47,58 +47,7 @@ public sealed class GetTypeInfoFunction : BaseGlobalFunction
         var metadata = template.BuildMetadata(manager);
 
         // 构建类型信息字典
-        var tuples = new List<TupleLangValue>
-        {
-            new TupleLangValue([new StringLangValue("name"), new StringLangValue(metadata.ClassName)]),
-            new TupleLangValue([new StringLangValue("isInterface"), new BoolLangValue(metadata.IsInterface)]),
-            new TupleLangValue([new StringLangValue("isAbstract"), new BoolLangValue(metadata.IsAbstract)]),
-            new TupleLangValue([new StringLangValue("isMixin"), new BoolLangValue(metadata.IsMixin)]),
-            new TupleLangValue([
-                new StringLangValue("baseClass"),
-                metadata.ParentClassName is not null
-                    ? new StringLangValue(metadata.ParentClassName)
-                    : new NullLangValue()
-            ]),
-            new TupleLangValue([
-                new StringLangValue("interfaces"),
-                new ListLangValue(
-                    metadata.InterfaceNames
-                        .Select(name => new StringLangValue(name))
-                        .Cast<LangValueType>()
-                        .ToList()
-                )
-            ]),
-            new TupleLangValue([
-                new StringLangValue("mixins"),
-                new ListLangValue(
-                    metadata.MixinNames
-                        .Select(name => new StringLangValue(name))
-                        .Cast<LangValueType>()
-                        .ToList()
-                )
-            ]),
-            new TupleLangValue([
-                new StringLangValue("methods"),
-                new ListLangValue(
-                    metadata.MethodTable.GetAllMethodNames()
-                        .Select(name => new StringLangValue(name))
-                        .Cast<LangValueType>()
-                        .ToList()
-                )
-            ]),
-            new TupleLangValue([
-                new StringLangValue("fields"),
-                new ListLangValue(
-                    metadata.FieldTable.GetAllFieldNames()
-                        .Select(name => new StringLangValue(name))
-                        .Cast<LangValueType>()
-                        .ToList()
-                )
-            ]),
-            new TupleLangValue([new StringLangValue("isGeneric"), new BoolLangValue(template.IsGeneric)])
-        };
-
-        return new DictionaryLangValue(tuples);
+        return ReflectionHelper.BuildTypeInfoDictionary(template, metadata);
     }
 
     protected override void GenerateIlInternal(

@@ -217,45 +217,7 @@ public partial class ListLangValue : LangValueType, ILangList
 
     public LangValueType Slice(int start, int end, int step)
     {
-        var length = Values.Count;
-        var result = new List<LangValueType>();
-
-        if (step > 0)
-        {
-            // 正向切片
-            if (start < 0) start += length;
-            if (end < 0) end += length;
-
-            start = Math.Max(0, Math.Min(start, length));
-            end = Math.Max(0, Math.Min(end, length));
-
-            for (int i = start; i < end; i += step)
-            {
-                result.Add(Values[i]);
-            }
-        }
-        else if (step < 0)
-        {
-            // 反向切片
-            // 处理负数索引，但保留 -1 作为特殊值（表示"到开头之前"）
-            if (start < -1) start += length;
-            if (end < -1) end += length;
-
-            // 设置边界
-            if (start >= length) start = length - 1;
-            if (start < -1) start = -1;
-            if (end >= length) end = length - 1;
-
-            for (int i = start; i > end; i += step)
-            {
-                result.Add(Values[i]);
-            }
-        }
-        else
-        {
-            throw new InvalidOperationError(this, "切片步长不能为0");
-        }
-
+        var result = SliceValueCollector.Collect(Values, start, end, step, this);
         return new ListLangValue(result, ElementType, Position);
     }
 

@@ -550,62 +550,8 @@ internal static partial class ForInStatementRuntimeExtensions
     /// </summary>
     private static void RunStandardAsyncStream(this ForInStatement node, VariateManager manager, AsyncStreamLangValue asyncStream)
     {
-        var context = manager.GeneratorContext!;
-        var suspended = false;
-        try
-        {
-            while (true)
-            {
-                manager.ControlFlowManager.ResetCurrentState();
-                asyncStream.Accept(RuntimeVisitors.CreateInterpreter(manager));
-
-                if (asyncStream.State == AsyncGeneratorLangValue.AsyncGeneratorState.Completed)
-                {
-                    break;
-                }
-
-                if (asyncStream.State == AsyncGeneratorLangValue.AsyncGeneratorState.Suspended)
-                {
-                    var currentValue = asyncStream.NextValue;
-
-                    if (currentValue is not null and not VoidLangValue)
-                    {
-                        manager.Set(node.Id, currentValue);
-                        node.Body.Accept(RuntimeVisitors.CreateInterpreter(manager));
-
-                        if (context.HasYielded)
-                        {
-                            suspended = true;
-                            return;
-                        }
-
-                        if (manager.IsReturn)
-                        {
-                            break;
-                        }
-
-                        if (manager.ControlFlowManager.BreakFlag)
-                        {
-                            manager.ControlFlowManager.BreakFlag = false;
-                            break;
-                        }
-
-                        if (manager.ControlFlowManager.ContinueFlag)
-                        {
-                            manager.ControlFlowManager.ContinueFlag = false;
-                        }
-                    }
-                }
-            }
-        }
-        finally
-        {
-            if (!suspended &&
-                asyncStream.State != AsyncGeneratorLangValue.AsyncGeneratorState.Completed)
-            {
-                asyncStream.Dispose();
-            }
-        }
+        // 异步流的 Accept/State/NextValue/Dispose 都委托给内部生成器，枚举语义与异步生成器完全一致
+        node.RunStandardAsyncGenerator(manager, asyncStream._generator);
     }
     /// <summary>
     /// 在生成器上下文中处理同步生成器（新架构：支持嵌套生成器状态保存）

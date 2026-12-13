@@ -308,43 +308,11 @@ public partial class InterpreterVisitor
                     // Retry 方法需要特殊处理，因为需要重新执行原始函数调用
                     if (instance.Id.IdName == "Retry")
                     {
-                        if (instance.Ids.Count is < 1 or > 2)
-                        {
-                            throw new ArgumentError(instance.Position,
-                                $"Retry 方法需要 1-2 个参数，实际提供了 {instance.Ids.Count} 个");
-                        }
-
-                        var retryCountValue = instance.Ids[0].Accept(new InterpreterVisitor(manager));
-                        if (retryCountValue is not IntLangValue retryCount)
-                        {
-                            throw new TypeError(instance, "Retry 的第一个参数必须是整数");
-                        }
-
-                        var delayMs = 0;
-                        if (instance.Ids.Count == 2)
-                        {
-                            var delayValue = instance.Ids[1].Accept(new InterpreterVisitor(manager));
-                            if (delayValue is IntLangValue delayInt)
-                            {
-                                delayMs = delayInt.Value;
-                            }
-                            else
-                            {
-                                throw new TypeError(instance, "Retry 的第二个参数必须是整数");
-                            }
-                        }
-
-                        // Retry 需要重新执行原始函数，而不是重试同一个 Task 对象
-                        var funcCall = node.Left is CallExpression leftCall
-                            ? leftCall.ToInstance()
-                            : node.Left as Instance;
-                        if (funcCall is null)
-                        {
-                            throw new InvalidOperationError(instance, "Retry 只能用于异步函数调用（如 func().Retry(...)）");
-                        }
+                        var retry = ParseRetryArguments(node.Left, instance, manager,
+                            "Retry 只能用于异步函数调用（如 func().Retry(...)）");
 
                         // 使用 TaskRetryHelper 创建重试任务，实现代码抽离
-                        return TaskRetryHelper.CreateRetryTask(funcCall, manager, retryCount.Value, delayMs,
+                        return TaskRetryHelper.CreateRetryTask(retry.FuncCall, manager, retry.RetryCount, retry.DelayMs,
                             instance.Position);
                     }
 
@@ -367,44 +335,12 @@ public partial class InterpreterVisitor
                     // Retry 方法需要特殊处理，因为需要重新执行原始函数调用
                     if (instance.Id.IdName == "Retry")
                     {
-                        if (instance.Ids.Count is < 1 or > 2)
-                        {
-                            throw new ArgumentError(instance.Position,
-                                $"Retry 方法需要 1-2 个参数，实际提供了 {instance.Ids.Count} 个");
-                        }
-
-                        var retryCountValue = instance.Ids[0].Accept(new InterpreterVisitor(manager));
-                        if (retryCountValue is not IntLangValue retryCount)
-                        {
-                            throw new TypeError(instance, "Retry 的第一个参数必须是整数");
-                        }
-
-                        var delayMs = 0;
-                        if (instance.Ids.Count == 2)
-                        {
-                            var delayValue = instance.Ids[1].Accept(new InterpreterVisitor(manager));
-                            if (delayValue is IntLangValue delayInt)
-                            {
-                                delayMs = delayInt.Value;
-                            }
-                            else
-                            {
-                                throw new TypeError(instance, "Retry 的第二个参数必须是整数");
-                            }
-                        }
-
-                        // Retry 需要重新执行原始函数，而不是重试同一个 Thread 对象
-                        var funcCall = node.Left is CallExpression leftCall
-                            ? leftCall.ToInstance()
-                            : node.Left as Instance;
-                        if (funcCall is null)
-                        {
-                            throw new InvalidOperationError(instance, "Retry 只能用于函数调用（如 func().Retry(...)）");
-                        }
+                        var retry = ParseRetryArguments(node.Left, instance, manager,
+                            "Retry 只能用于函数调用（如 func().Retry(...)）");
 
                         // 使用 ThreadRetryHelper 创建重试线程，实现代码抽离
-                        return ThreadRetryHelper.CreateRetryThread(funcCall, manager, retryCount.Value, delayMs,
-                            instance.Position);
+                        return ThreadRetryHelper.CreateRetryThread(retry.FuncCall, manager, retry.RetryCount,
+                            retry.DelayMs, instance.Position);
                     }
 
                     // 其他方法调用（如 Then），使用扩展方法或 Dot 处理
@@ -635,6 +571,48 @@ public partial class InterpreterVisitor
         throw new InvalidOperationError(node, $"不支持的操作类型: {node.OperaToString()}");
     
     
+    }
+
+    /// <summary>
+    /// 解析 Retry 调用实参：重试次数、可选延迟与需要重新执行的函数调用。
+    /// </summary>
+    private static (int RetryCount, int DelayMs, Instance FuncCall) ParseRetryArguments(
+        LangExpression receiver, Instance retryInstance, VariateManager manager, string invalidTargetMessage)
+    {
+        if (retryInstance.Ids.Count is < 1 or > 2)
+        {
+            throw new ArgumentError(retryInstance.Position,
+                $"Retry 方法需要 1-2 个参数，实际提供了 {retryInstance.Ids.Count} 个");
+        }
+
+        var retryCountValue = retryInstance.Ids[0].Accept(new InterpreterVisitor(manager));
+        if (retryCountValue is not IntLangValue retryCount)
+        {
+            throw new TypeError(retryInstance, "Retry 的第一个参数必须是整数");
+        }
+
+        var delayMs = 0;
+        if (retryInstance.Ids.Count == 2)
+        {
+            var delayValue = retryInstance.Ids[1].Accept(new InterpreterVisitor(manager));
+            if (delayValue is IntLangValue delayInt)
+            {
+                delayMs = delayInt.Value;
+            }
+            else
+            {
+                throw new TypeError(retryInstance, "Retry 的第二个参数必须是整数");
+            }
+        }
+
+        // Retry 需要重新执行原始函数，而不是重试同一个 Task/Thread 对象
+        var funcCall = receiver is CallExpression receiverCall ? receiverCall.ToInstance() : receiver as Instance;
+        if (funcCall is null)
+        {
+            throw new InvalidOperationError(retryInstance, invalidTargetMessage);
+        }
+
+        return (retryCount.Value, delayMs, funcCall);
     }
 
     /// <summary>
