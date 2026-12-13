@@ -96,68 +96,32 @@ internal static class TryStatementRuntimeExtensions
 
                 try
                 {
-                    // 遍历所有catch块，查找匹配的异常类型
-                    foreach (var (exceptionType, exceptionVar, filter, catchBlock) in node.CatchBlocks)
+                    var matchedCatch = FindMatchingCatchBlock(node.CatchBlocks, ex, manager);
+                    if (matchedCatch is null)
                     {
-                        // 如果异常类型为null，则匹配所有异常
-                        if (exceptionType is null || IsMatch(ex, exceptionType))
-                        {
-                            // 检查过滤器
-                            if (filter != null)
-                            {
-                                if (exceptionVar is not null && !string.IsNullOrEmpty(exceptionVar.IdName))
-                                {
-                                    manager.Set(exceptionVar, BindExceptionValue(ex));
-                                }
-                                else
-                                {
-                                    var defaultExceptionVar = new LangId("exception");
-                                    manager.Set(defaultExceptionVar, BindExceptionValue(ex));
-                                }
-
-                                var filterResult = filter.Accept(RuntimeVisitors.CreateInterpreter(manager));
-                                if (filterResult is not BoolLangValue boolValue || !boolValue.Value)
-                                {
-                                    continue;
-                                }
-                            }
-                            else
-                            {
-                                if (exceptionVar is not null && !string.IsNullOrEmpty(exceptionVar.IdName))
-                                {
-                                    manager.Set(exceptionVar, BindExceptionValue(ex));
-                                }
-                                else
-                                {
-                                    var defaultExceptionVar = new LangId("exception");
-                                    manager.Set(defaultExceptionVar, BindExceptionValue(ex));
-                                }
-                            }
-
-                            // 执行catch块
-                            catchBlock.Accept(RuntimeVisitors.CreateInterpreter(manager));
-
-                            // 检查是否 yield
-                            if (context.HasYielded)
-                            {
-                                suspended = true;
-                                return;
-                            }
-
-                            // 检查catch块是否执行了return语句
-                            if (manager.IsReturn)
-                            {
-                                return;
-                            }
-
-                            // 弹出 catch 路径
-                            context.PathStack.Pop();
-                            return; // 只执行第一个匹配的catch块
-                        }
+                        // 如果没有匹配的catch块，则重新抛出异常
+                        throw;
                     }
 
-                    // 如果没有匹配的catch块，则重新抛出异常
-                    throw;
+                    // 执行catch块
+                    matchedCatch.Accept(RuntimeVisitors.CreateInterpreter(manager));
+
+                    // 检查是否 yield
+                    if (context.HasYielded)
+                    {
+                        suspended = true;
+                        return;
+                    }
+
+                    // 检查catch块是否执行了return语句
+                    if (manager.IsReturn)
+                    {
+                        return;
+                    }
+
+                    // 弹出 catch 路径
+                    context.PathStack.Pop();
+                    return; // 只执行第一个匹配的catch块
                 }
                 finally
                 {
@@ -235,58 +199,17 @@ internal static class TryStatementRuntimeExtensions
             }
             catch (Exception ex) when (IsCatchable(ex))
             {
-                // 遍历所有catch块，查找匹配的异常类型
-                foreach (var (exceptionType, exceptionVar, filter, catchBlock) in node.CatchBlocks)
+                var matchedCatch = FindMatchingCatchBlock(node.CatchBlocks, ex, manager);
+                if (matchedCatch is null)
                 {
-                    // 如果异常类型为null，则匹配所有异常
-                    if (exceptionType is not null &&
-                        !IsMatch(ex, exceptionType)) continue;
-                    // 检查过滤器
-                    if (filter != null)
-                    {
-                        // 需要先将异常赋值给变量，以便过滤器可以使用它
-                        // 注意：这里需要保存之前的变量状态，以便在过滤器不匹配时恢复
-                        // 但为了简单起见，我们假设变量名不会冲突，或者接受副作用
-
-                        if (exceptionVar is not null && !string.IsNullOrEmpty(exceptionVar.IdName))
-                        {
-                            manager.Set(exceptionVar, BindExceptionValue(ex));
-                        }
-                        else
-                        {
-                            var defaultExceptionVar = new LangId("exception");
-                            manager.Set(defaultExceptionVar, BindExceptionValue(ex));
-                        }
-
-                        var filterResult = filter.Accept(RuntimeVisitors.CreateInterpreter(manager));
-                        if (filterResult is not BoolLangValue boolValue || !boolValue.Value)
-                        {
-                            // 过滤器不匹配，继续下一个catch块
-                            continue;
-                        }
-                    }
-                    else
-                    {
-                        // 没有过滤器，直接赋值变量
-                        if (exceptionVar is not null && !string.IsNullOrEmpty(exceptionVar.IdName))
-                        {
-                            manager.Set(exceptionVar, BindExceptionValue(ex));
-                        }
-                        else
-                        {
-                            var defaultExceptionVar = new LangId("exception");
-                            manager.Set(defaultExceptionVar, BindExceptionValue(ex));
-                        }
-                    }
-
-                    // 执行catch块
-                    catchBlock.Accept(RuntimeVisitors.CreateInterpreter(manager));
-
-                    return; // 只执行第一个匹配的catch块
+                    // 如果没有匹配的catch块，则重新抛出异常
+                    throw;
                 }
 
-                // 如果没有匹配的catch块，则重新抛出异常
-                throw;
+                // 执行catch块
+                matchedCatch.Accept(RuntimeVisitors.CreateInterpreter(manager));
+
+                return; // 只执行第一个匹配的catch块
             }
         }
         catch
@@ -360,6 +283,47 @@ internal static class TryStatementRuntimeExtensions
                 }
             }
         }
+    }
+
+    /// <summary>
+    /// 按声明顺序查找首个匹配的 catch 块，并把异常绑定到 catch 变量
+    /// （未命名时绑定 <c>exception</c>）；过滤器求值为假时继续尝试后续块。
+    /// </summary>
+    private static BlockStatement? FindMatchingCatchBlock(
+        List<(string? exceptionType, LangId? exceptionVar, LangExpression? filter, BlockStatement catchBlock)> catchBlocks,
+        Exception exception,
+        VariateManager manager)
+    {
+        foreach (var (exceptionType, exceptionVar, filter, catchBlock) in catchBlocks)
+        {
+            // 异常类型为 null 表示匹配所有异常
+            if (exceptionType is not null && !IsMatch(exception, exceptionType))
+            {
+                continue;
+            }
+
+            if (exceptionVar is not null && !string.IsNullOrEmpty(exceptionVar.IdName))
+            {
+                manager.Set(exceptionVar, BindExceptionValue(exception));
+            }
+            else
+            {
+                manager.Set(new LangId("exception"), BindExceptionValue(exception));
+            }
+
+            if (filter is not null)
+            {
+                var filterResult = filter.Accept(RuntimeVisitors.CreateInterpreter(manager));
+                if (filterResult is not BoolLangValue { Value: true })
+                {
+                    continue;
+                }
+            }
+
+            return catchBlock;
+        }
+
+        return null;
     }
 
     /// <summary>

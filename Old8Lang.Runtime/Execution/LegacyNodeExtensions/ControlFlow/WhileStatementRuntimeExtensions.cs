@@ -42,13 +42,7 @@ internal static class WhileStatementRuntimeExtensions
                 manager.ControlFlowManager.ResetCurrentState();
 
                 // 获取条件表达式的值
-                var value = node.Condition.Accept(RuntimeVisitors.CreateInterpreter(manager));
-                if (value is not BoolLangValue varBool)
-                {
-                    throw new TypeError(node, "期望布尔类型", $"实际得到了 {value.GetType().Name}");
-                }
-
-                bool conditionResult = varBool.Value;
+                bool conditionResult = EvaluateCondition(node, manager);
 
                 // 如果条件为 false，退出循环
                 if (!conditionResult)
@@ -105,6 +99,20 @@ internal static class WhileStatementRuntimeExtensions
     }
 
     /// <summary>
+    /// 求值循环条件并要求布尔结果；生成器上下文与标准路径共用。
+    /// </summary>
+    private static bool EvaluateCondition(WhileStatement node, VariateManager manager)
+    {
+        var value = node.Condition.Accept(RuntimeVisitors.CreateInterpreter(manager));
+        if (value is not BoolLangValue varBool)
+        {
+            throw new TypeError(node, "期望布尔类型", $"实际得到了 {value.GetType().Name}");
+        }
+
+        return varBool.Value;
+    }
+
+    /// <summary>
     /// 标准 while 循环（非生成器）
     /// </summary>
     /// <param name="node">while 语句</param>
@@ -124,13 +132,7 @@ internal static class WhileStatementRuntimeExtensions
             while (true)
             {
                 // 获取条件表达式的值
-                var value = node.Condition.Accept(RuntimeVisitors.CreateInterpreter(manager));
-                if (value is not BoolLangValue varBool)
-                {
-                    throw new TypeError(node, "期望布尔类型", $"实际得到了 {value.GetType().Name}");
-                }
-
-                bool conditionResult = varBool.Value;
+                bool conditionResult = EvaluateCondition(node, manager);
                 // 注意：不要在这里调用 ReturnToPool()，因为表达式可能会重用这个对象
                 // 如果在这里归还到池并重置，下次迭代时可能会得到错误的值
 
