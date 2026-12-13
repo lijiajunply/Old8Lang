@@ -692,21 +692,76 @@ PrintLine(Csv.ParseCsvLine("a,b", 44, 34).ToStr())    // ["a", "b"]
 
 ### 4.11 Vector / Net / Database / Serialization / MachineLearning
 
-这五个模块注册在案，但**从 Old8Lang 直接可用性受限**：
+这五个模块注册在案；`Vector` / `Net` 是普通类（需先构造实例），
+`Database` / `Serialization` / `MachineLearning` 是静态类，
+其中**多数入口可由 Old8Lang 直接调用**，少数需要 CLR 实参的入口仅供宿主 C# 使用（2026-12-13 实测裁决）：
 
-| 模块 | 注册实现 | 状况 |
-|------|---------|------|
+| 模块 | 注册实现 | 语言侧可用范围 |
+|------|---------|----------------|
 | `Vector` | `Vector2` / `Vector3` / `Vector4` / `VectorN`（普通类，非静态类） | 需先构造实例再用其方法 |
 | `Net` | `SocketClient` / `HttpWebClient` / `MqttClientWrapper` / `WebSocketClient` / `WebApiClient` | 同上；主要能力在构造函数与属性上 |
-| `Database` | `DatabaseLibBinding` | 方法签名大量使用 .NET 的 `object` / `Type` 参数（如 `QueryById(orm, entityType: Type, id)`），**Old8Lang 侧无法构造这些实参** |
-| `Serialization` | `SerializationLibBinding` | 同上（`MsgPackDeserialize(data, targetType: Type)`） |
-| `MachineLearning` | `MachineLearningLibBinding` | 同上（`IDataView` / `ITransformer`） |
+| `Database` | `DatabaseLibBinding` | 连接/建表/命名参数增删改/`ExecuteScalar` 可用；ORM 的 `Insert`/`Update`/`Delete` 与 `QueryAll`/`QueryById` **仅供宿主 C#** |
+| `Serialization` | `SerializationLibBinding` | `MsgPackSerialize` / `MsgPackToJson` / `ProtobufSerialize` 等**序列化**入口可用；**反序列化**入口 **仅供宿主 C#** |
+| `MachineLearning` | `MachineLearningLibBinding` | 训练→评估→保存→加载的完整链路可用；训练产物是**不透明句柄** |
+
+#### Database
+
+```old8
+import "Database"
+conn <- Database.CreateInMemoryConnection("demo")
+Database.OpenConnection(conn)
+Database.ExecuteNonQuery(conn, "CREATE TABLE users (Id INTEGER PRIMARY KEY, Name TEXT)")
+Database.ExecuteNonQuery(conn, "INSERT INTO users (Name) VALUES (@name)", {"name": "alice"})
+n <- Database.ExecuteScalar(conn, "SELECT COUNT(*) FROM users WHERE Name = @name", {"name": "alice"})
+```
+
+- `ExecuteQuery` / `ExecuteNonQuery` / `ExecuteScalar` 的 `parameters` 可以传**语言字典**：
+  绑定层把键统一转成字符串后交给 Dapper 做命名参数绑定，嵌套字典/列表递归规范化。
+  注意 `ExecuteQuery` 返回的行是 `DapperRow`，运行时的字典转换暂不识别它
+  （语言侧打印为「字典转换失败」字符串），批量取行请用 `ExecuteScalar` 或宿主 C#。
+- ORM 的 `Insert(orm, entity)` / `Update(orm, entity)` / `Delete(orm, entity)` 要求 entity 是
+  **带 `[Table]` / `[Key]` 标注的宿主 CLR 类实例**；`QueryAll(orm, entityType)` / `QueryById(orm, entityType, id)`
+  要求 `entityType` 是宿主 `System.Type`。语言侧的字典、列表、类实例与
+  `TypeLangValue`/类型名字符串都**不是** CLR 类型，传进去会得到
+  `ARGUMENT_ERROR`（消息里注明「仅供宿主 C# 调用」）。
+  语言侧请改用 `ExecuteNonQuery` + SQL，或在宿主代码里调用这些入口。
+
+#### Serialization
+
+- `MsgPackSerialize(obj)` / `MsgPackSerializeToFile(obj, path)` / `MsgPackToJson(obj)` /
+  `ProtobufSerialize(obj)` / `ProtobufSerializeToFile(obj, path)` / `DeepClone(obj)`
+  可以直接传语言值（字典、列表、标量）；Protobuf 的被序列化对象必须是 protoc 生成的 `IMessage`，
+  否则报「必须实现 IMessage 接口」。
+- `MsgPackDeserialize(data, targetType)` / `MsgPackDeserializeFromFile(path, targetType)` /
+  `ProtobufDeserialize(data, targetType)` / `ProtobufDeserializeFromFile(path, targetType)`
+  的 `targetType` 是宿主 `System.Type`（C# 的 `typeof(T)`），**语言侧无法构造**：
+  `GetType("X")` 交给宿主时只是类型名字符串，不是 CLR 类型，调用会得到
+  `ARGUMENT_ERROR`（消息里注明「仅供宿主 C# 调用」）。
+
+#### MachineLearning
+
+```old8
+import "MachineLearning"
+MachineLearning.InitMLContext(0)
+data <- MachineLearning.LoadDataFromCsv("data.csv", true, ",")
+parts <- MachineLearning.SplitData(data, 0.25)
+model <- MachineLearning.TrainLogisticRegression(parts[0], "Label")
+metrics <- MachineLearning.EvaluateBinaryClassification(model, parts[1], "Label")
+MachineLearning.SaveModel(model, parts[0], "model.zip")
+restored <- MachineLearning.LoadModel("model.zip")
+```
+
+- 二分类训练器（`TrainLogisticRegression` / `TrainFastTreeClassification`）在绑定层**规范化标签列**：
+  `Boolean` 原样使用，数值按「非零即真」，文本按 `"true"`/`"false"` 解析。
+  CSV 加载出的 `Single` 0/1 标签可直接训练，不再报
+  `Schema mismatch for label column ... expected Boolean, got Single`。
+- 所有训练方法（含回归与 KMeans）返回 **`MlModelHandle` 不透明句柄**，不再把
+  `TransformerChain` 按集合展开成语言列表。语言侧只能观察其类型名
+  （`PrintLine(model)` 输出 `MlModelHandle`），或把它原样传回
+  `EvaluateBinaryClassification` / `EvaluateRegression` / `EvaluateClustering` / `SaveModel`；
+  传其他值（如语言列表）会得到 `ARGUMENT_ERROR`。
 
 `SocketClient.ReceiveAsync` 按 UTF-8 流解码，拆分的字符可能暂时产生空字符串；`IsReadClosed` 表示已收到远端发送方向的 EOF，`IsConnected` 表示本地连接仍打开，EOF 不阻止本地发送。`WebSocketClient` 会派发空消息。`MqttClientWrapper` 的异步事件按订阅顺序等待，订阅者失败时停止后续调用；显式断开的取消和错误会传播给调用方。
-
-`import "Database"` + `Database.CreateSqliteConnection("Data Source=:memory:")` 这类**无 .NET 类型参数**的入口
-是可以调用的，但随后的 `ExecuteQuery` 等方法需要 `object` 参数，从 Old8Lang 传值不可靠。
-**本次未逐方法实测**，使用时请自行验证。
 
 ---
 
@@ -853,5 +908,5 @@ try {
 | `CSV.Read` / `CSV.Write` | 模块名是 `Csv`，方法是 `ReadCsv` / `WriteCsv` |
 | `Vector.Create` / `Vector.Add` / `Vector.Dot` | 模块注册的是 `Vector2/3/4/N` 类，无这些静态方法 |
 | `Template.Render` | 模块名是 `TemplateEngine` |
-| `MySQL.*` / `PostgreSQL.*` / `SQLite.*` / `ORM.*` / `Classification.*` / `Regression.*` / `Clustering.*` / `Predictor.*` / `MessagePack.*` / `Protobuf.*` / `HTTP.*` / `MQTT.*` / `Socket.*` / `WebAPI.*` | 这些**都不是模块名**；对应模块分别是 `Database`、`MachineLearning`、`Serialization`、`Net`，且这些模块的方法签名多含 .NET 类型，从 Old8Lang 直接调用受限 |
+| `MySQL.*` / `PostgreSQL.*` / `SQLite.*` / `ORM.*` / `Classification.*` / `Regression.*` / `Clustering.*` / `Predictor.*` / `MessagePack.*` / `Protobuf.*` / `HTTP.*` / `MQTT.*` / `Socket.*` / `WebAPI.*` | 这些**都不是模块名**；对应模块分别是 `Database`、`MachineLearning`、`Serialization`、`Net`。语言侧可用范围与宿主专用入口见 [4.11](#411-vector--net--database--serialization--machinelearning) |
 | 全局反射函数 `GetClassName` / `GetClassMethods` / `HasMethod` / `HasField` 等 | 不存在；真实反射 API 见 [2.4](#24-反射) |

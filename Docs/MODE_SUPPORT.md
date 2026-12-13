@@ -529,6 +529,27 @@
 | 类字段可变集合初值（如 `public items <- {1, 2}`） | 每实例独立 | 每实例独立 | 每实例独立 | 2026-11-28 统一：VM 实例化时深拷贝常量池集合初值，修改互不影响 |
 | `type(枚举值)` / `TypeOf(枚举值)` 与内建类型名 | `Int` | `Int` | `Int` | 2026-11-28 统一返回语言类型名（`Int`/`Double`/`String`/`List`/`Array`/`Dictionary`/`Null` 等） |
 
+### 扩展库宿主专用入口（2026-12-13）
+
+`Database` / `Serialization` / `MachineLearning` 三个扩展库经宿主反射绑定，三种模式行为一致。
+下列入口需要宿主 CLR 实参，语言侧**无法构造**，调用会得到可被 `try/catch` 捕获的
+`ARGUMENT_ERROR`（消息注明「仅供宿主 C# 调用」）：
+
+| 模块 | 宿主专用入口 | 原因 |
+|------|--------------|------|
+| `Database` | `Insert` / `Update` / `Delete(entity)`、`QueryAll` / `QueryById(entityType)` | entity 必须是带 `[Table]` / `[Key]` 标注的宿主 CLR 类实例，entityType 必须是 `System.Type`；语言侧的字典/列表/类实例与类型名都不是 CLR 实体（IL 动态生成的模式类也没有属性），无法参与 ORM 映射 |
+| `Serialization` | `MsgPackDeserialize` / `MsgPackDeserializeFromFile` / `ProtobufDeserialize` / `ProtobufDeserializeFromFile` 的 `targetType` | 需要宿主 `System.Type`；语言侧 `GetType("X")` 交给宿主时只是类型名字符串，Protobuf 还要求 protoc 生成的 `IMessage` 类型 |
+| `MachineLearning` | 无 | 2026-12-13 起「加载 → 拆分 → 训练 → 评估 → 保存 → 加载」全链路可由语言调用 |
+
+`MachineLearning` 的补充约定：二分类训练器在绑定层把标签列规范化为 Boolean（数值非零即真、
+文本按 `"true"`/`"false"`），CSV 的 `Single` 0/1 标签可直接训练；所有训练方法返回不透明的
+`MlModelHandle`（不再按 `TransformerChain` 的集合语义展开成列表），语言侧只能观察类型名或把它
+传回 Evaluate / SaveModel。
+
+`Database.ExecuteQuery` 返回的行是 Dapper 的 `DapperRow`（实现 `IDictionary<string, object>`），
+运行时的字典转换目前只识别 `Dictionary<,>` 与非泛型 `IDictionary`，语言侧读到的是
+「字典转换失败」字符串；批量取行请改用 `ExecuteScalar` 或宿主 C#（已登记到 `changes/Todo.md`）。
+
 ### 三种模式共同
 
 1. **`new` 关键字不存在**：类实例化直接写 `ClassName()` 或 `Box<int>()`。

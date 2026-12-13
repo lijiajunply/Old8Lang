@@ -16,14 +16,15 @@ public static class SerializationLibBinding
     }
 
     /// <summary>
-    /// MessagePack 从字节数组反序列化
+    /// MessagePack 从字节数组反序列化。targetType 必须是宿主 System.Type（仅供宿主 C# 调用）。
     /// </summary>
-    public static object? MsgPackDeserialize(byte[] data, Type targetType)
+    public static object? MsgPackDeserialize(byte[] data, object targetType)
     {
         var serializer = new MessagePackSerializer();
+        var type = RequireTargetType(targetType, nameof(MsgPackDeserialize));
         var method = typeof(MessagePackSerializer)
             .GetMethod(nameof(ISerializer.Deserialize))!
-            .MakeGenericMethod(targetType);
+            .MakeGenericMethod(type);
         return method.Invoke(serializer, [data]);
     }
 
@@ -37,14 +38,15 @@ public static class SerializationLibBinding
     }
 
     /// <summary>
-    /// MessagePack 从文件反序列化
+    /// MessagePack 从文件反序列化。targetType 必须是宿主 System.Type（仅供宿主 C# 调用）。
     /// </summary>
-    public static object? MsgPackDeserializeFromFile(string filePath, Type targetType)
+    public static object? MsgPackDeserializeFromFile(string filePath, object targetType)
     {
         var serializer = new MessagePackSerializer();
+        var type = RequireTargetType(targetType, nameof(MsgPackDeserializeFromFile));
         var method = typeof(MessagePackSerializer)
             .GetMethod(nameof(ISerializer.DeserializeFromFile))!
-            .MakeGenericMethod(targetType);
+            .MakeGenericMethod(type);
         return method.Invoke(serializer, [filePath]);
     }
 
@@ -67,14 +69,15 @@ public static class SerializationLibBinding
     }
 
     /// <summary>
-    /// Protobuf 从字节数组反序列化
+    /// Protobuf 从字节数组反序列化。targetType 必须是 protoc 生成的 IMessage 类型（宿主 System.Type）。
     /// </summary>
-    public static object ProtobufDeserialize(byte[] data, Type targetType)
+    public static object ProtobufDeserialize(byte[] data, object targetType)
     {
         var serializer = new ProtobufSerializer();
+        var type = RequireTargetType(targetType, nameof(ProtobufDeserialize));
         var method = typeof(ProtobufSerializer)
             .GetMethod(nameof(ISerializer.Deserialize))!
-            .MakeGenericMethod(targetType);
+            .MakeGenericMethod(type);
         return method.Invoke(serializer, [data])!;
     }
 
@@ -88,14 +91,15 @@ public static class SerializationLibBinding
     }
 
     /// <summary>
-    /// Protobuf 从文件反序列化
+    /// Protobuf 从文件反序列化。targetType 必须是 protoc 生成的 IMessage 类型（宿主 System.Type）。
     /// </summary>
-    public static object ProtobufDeserializeFromFile(string filePath, Type targetType)
+    public static object ProtobufDeserializeFromFile(string filePath, object targetType)
     {
         var serializer = new ProtobufSerializer();
+        var type = RequireTargetType(targetType, nameof(ProtobufDeserializeFromFile));
         var method = typeof(ProtobufSerializer)
             .GetMethod(nameof(ISerializer.DeserializeFromFile))!
-            .MakeGenericMethod(targetType);
+            .MakeGenericMethod(type);
         return method.Invoke(serializer, [filePath])!;
     }
 
@@ -120,5 +124,24 @@ public static class SerializationLibBinding
             .GetMethod(nameof(ISerializer.Deserialize))!
             .MakeGenericMethod(targetType);
         return method.Invoke(serializer, [data]);
+    }
+
+    /// <summary>
+    /// 校验反序列化目标类型实参：只接受宿主 System.Type。
+    /// </summary>
+    /// <remarks>
+    /// 语言侧没有构造 <see cref="Type"/> 的语法，<c>GetType("X")</c> 返回的 <c>TypeLangValue</c>
+    /// 交给宿主时也只是类型名字符串。这里统一给出可被语言 <c>try/catch</c> 捕获的参数错误，
+    /// 并说明该入口仅供宿主 C# 调用。
+    /// </remarks>
+    private static Type RequireTargetType(object? targetType, string methodName)
+    {
+        if (targetType is Type type)
+            return type;
+
+        throw new ArgumentException(
+            $"{methodName} 的 targetType 必须是宿主 System.Type（C# 的 typeof(T)）；" +
+            "语言侧的字符串类型名与 TypeLangValue 都不是 CLR 类型，该入口仅供宿主 C# 调用",
+            nameof(targetType));
     }
 }

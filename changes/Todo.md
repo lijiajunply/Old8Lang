@@ -655,20 +655,28 @@ EOF
   - **待办**：与 Csv 同类，补齐字典参数绑定。
   - **处置（2026-12-13 批次 25）**：同一 `HostCollectionConverter` 递归规范化模板变量表（嵌套字典/列表），`RenderHtml/RenderConfig` 形参改为 `object`；三模式变量替换、嵌套与循环渲染一致。回归 `HostCollectionArgumentRegressionTests` 与 `TemplateEngineTests`。
 
-- [ ] **ML：分类标签 schema 不匹配与训练产物退化**
+- [x] **ML：分类标签 schema 不匹配与训练产物退化（2026-12-13 批次 41 已修复）**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P3 `API-MOD-260..262/265/266/268..272` 探针。
   - **现象**：`TrainLogisticRegression`/`TrainFastTreeClassification` 期望标签为 Boolean，CSV 加载器却给 Single；回归/KMeans 训练可跑通但返回的 `ITransformer` 退化为 `List<object>`，导致 Evaluate/Save/Load 链不可达。
   - **待办**：统一标签列类型并在返回时保留训练器宿主对象。
+  - **处置（2026-12-13 批次 41）**：绑定层 `NormalizeClassificationLabel` 把 Boolean/数值/文本标签统一为 Boolean（非零即真、`"true"`/`"false"` 解析）；训练方法返回不实现集合接口的 `MlModelHandle`，Evaluate/SaveModel 接受句柄并兼容宿主 `ITransformer`。三模式实测「训练→评估→保存→加载」全链路通过，证据见 `changes/2026-12-12-Todo分阶段治理方案/batch41-libs.md`。
 
-- [ ] **Database：ORM 的 `Type`/CLR 实体参数无法由语言构造**
+- [x] **Database：ORM 的 `Type`/CLR 实体参数无法由语言构造（2026-12-13 批次 41 已裁决：文档化宿主专用）**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P3 `API-MOD-293/298/300/301/304` 探针。
   - **现象**：`Delete/Insert/Update(entity)` 与 `QueryAll/QueryById(entityType)` 需要 CLR 对象或 `System.Type` 实参，语言侧没有对应值，单列未执行。
   - **待办**：设计语言侧实体/类型描述符，或调整 API 签名。
+  - **处置（2026-12-13 批次 41）**：语言侧无 CLR 实体/`System.Type` 构造能力，ORM 入口明确为宿主专用；绑定层新增可捕获的 `ARGUMENT_ERROR` 诊断，并把 `ExecuteQuery/ExecuteNonQuery/ExecuteScalar` 的语言字典参数规范化为 Dapper 命名参数。文档见 API_REFERENCE §4.11 与 MODE_SUPPORT「扩展库宿主专用入口」。
 
-- [ ] **Serialization：Protobuf 与 `Type` 参数入口对语言不可用**
+- [x] **Serialization：Protobuf 与 `Type` 参数入口对语言不可用（2026-12-13 批次 41 已裁决：文档化宿主专用）**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P3 `API-MOD-274/275/279..283` 探针。
   - **现象**：反序列化需要 `System.Type`，Protobuf 系列要求 protoc 生成的 `IMessage` 类型；语言值触发宿主异常，7 项单列未执行。
   - **待办**：决定是否为语言提供类型令牌，或文档明确这些 API 仅供宿主使用。
+  - **处置（2026-12-13 批次 41）**：反序列化目标类型没有语言侧等价物（`GetType("X")` 传给宿主是字符串），4 个反序列化入口明确为宿主专用并给出 `ARGUMENT_ERROR`；序列化入口保持语言可用。7 项清单与逐项未执行原因见 `batch41-libs.md`。
+
+- [ ] **Database：`ExecuteQuery` 返回的 `DapperRow` 语言侧字典转换失败**
+  - **来源**：`changes/2026-12-12-Todo分阶段治理方案/batch41-libs.md` 探针。
+  - **现象**：Dapper 行实现 `IDictionary<string, object>`，而 `ObjToValue` 的字典分支只识别 `Dictionary<,>`/非泛型 `IDictionary`，语言侧打印为「字典转换失败: Unable to cast object of type 'DapperRow'…」。
+  - **待办**：在绑定层把行物化为语言字典列表（会改变 C# 宿主现有的 `dynamic` 行契约），或扩展运行时的字典转换识别泛型 `IDictionary<,>`。
 
 - [x] **全局 `Assert(actual, expected)` 在 IL/VM 不校验、恒返回 true（2026-12-12 已修复）**
   - **处置**：IL 求值两侧参数后调用 `AssertHelper.AssertValues` 比较并抛 `AssertionError`，VM 走同一实现；集合按元素比较、整数按精确值比较。Conformance `API-GLB-017-N1` 移除 KnownDefectLink，三模式现均须报错。证据见 `changes/2026-12-12-Todo分阶段治理方案/test.md` §7。
