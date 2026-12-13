@@ -9,7 +9,8 @@ namespace Old8Lang.Tests.VirtualMachine.BytecodeSerialization;
 /// </summary>
 public class BytecodeFileTests
 {
-    private readonly string _testFilePath = Path.Combine(Path.GetTempPath(), "test_bytecode.o8c");
+    private readonly string _testFilePath = Path.Combine(
+        Path.GetTempPath(), $"test_bytecode_{Guid.NewGuid():N}.o8c");
 
     /// <summary>
     /// 清理测试文件

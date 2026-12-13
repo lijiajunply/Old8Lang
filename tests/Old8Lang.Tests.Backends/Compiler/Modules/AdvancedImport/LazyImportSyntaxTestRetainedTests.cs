@@ -17,8 +17,7 @@ public class LazyImportSyntaxTestRetainedTests(ITestOutputHelper output)
     {
         // 测试带别名的懒导入语法
         var tempDir = Path.Combine(
-            Path.GetTempPath(),
-            "old8lang-module-tests",
+            Old8Lang.Tests.Shared.IO.TemporaryDirectory.ProcessScopedRoot("old8lang-module-tests"),
             "Compiler_LazyImportSyntaxTest"
         );
         Directory.CreateDirectory(tempDir);

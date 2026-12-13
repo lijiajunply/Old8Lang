@@ -25,7 +25,8 @@ public abstract class ModuleImportTestBase(ITestOutputHelper output) : IDisposab
     /// <summary>
     /// 所有模块测试共用的临时根目录。放在系统临时目录下，避免在仓库里生成 OldLib/temp。
     /// </summary>
-    private static readonly string TempRoot = Path.Combine(Path.GetTempPath(), "old8lang-module-tests");
+    private static readonly string TempRoot =
+        Old8Lang.Tests.Shared.IO.TemporaryDirectory.ProcessScopedRoot("old8lang-module-tests");
 
     private string TempDirectory => Path.Combine(
         TempRoot,

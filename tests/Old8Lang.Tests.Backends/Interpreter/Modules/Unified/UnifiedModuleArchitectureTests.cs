@@ -13,8 +13,7 @@ namespace Old8Lang.Tests.Interpreter.Modules.Unified;
 public class UnifiedModuleArchitectureTests(ITestOutputHelper output)
 {
     private readonly string TempDirectory = Path.Combine(
-        Path.GetTempPath(),
-        "old8lang-module-tests",
+        Old8Lang.Tests.Shared.IO.TemporaryDirectory.ProcessScopedRoot("old8lang-module-tests"),
         "Interpreter_UnifiedModuleArchitectureTests"
     );
 
