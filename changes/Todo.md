@@ -2095,3 +2095,10 @@ EOF
   - **来源**：批次 38 复核 union 分支探针 `/tmp/b38/union_gettype.old8`（`func show(v:int|string|bool) -> string { return v.GetType().Name }`）。
   - **现象**：`-f` 返回 `IntLangValue`/`StringLangValue`/`BoolLangValue`，`-il`/`-vm` 返回 `Int32`/`String`/`Boolean`。`.GetType()` 是作为 CLR 实例方法暴露的宿主反射，两种模式各自暴露宿主类型，均与语言类型名（`Int`/`String`/`Bool`）不对应。
   - **待办**：裁决 `.GetType()` 的契约——改为返回语言类型值（与 `TypeOf` 一致，`.Name` 给语言名）或在文档登记为宿主反射限制；改动需同步 MODE_SUPPORT 与 API_REFERENCE。
+
+## 批次 39 验证顺带发现（2026-12-13）
+
+- [ ] **Debug 构建下解释器 `sumDown(100)` 递归触发 RECURSION_ERROR**
+  - **来源**：合入 VM tuple 返回注解修复后，在 master 上跑 `CircularReferenceTests`（Debug）。
+  - **现象**：`RecursionDepth_WithinLimit_ExecutesSuccessfully`（`sumDown(100)`）在 `-c Debug` 报 `RECURSION_ERROR 最大递归深度为 200`，同一测试在 `-c Release` 通过；`VariateManager.MaxRecursionDepth=200` 且 `TryEnsureSufficientExecutionStack()` 在 Debug 加大的解释器调用栈上更早失败。与本次改动的 VM 校验无关，属既有的构建配置敏感问题。
+  - **待办**：评估按构建配置放宽深度上限或降低单次语言调用的托管栈占用；在此之前该用例只在 Release 档稳定。
