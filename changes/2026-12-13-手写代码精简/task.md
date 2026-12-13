@@ -21,9 +21,10 @@
 - [x] P3b 按族迁移，复核剩余差额并更新后续候选预算。
   - [x] P3c Char/String 无参实例方法三端骨架（27837a28，净 −488）。
   - [x] P3d List 排序六方法共用 `ListSortMethodBase` 骨架与 `Less`（ccbd54c0，净 −272）；List/Generic 其余方法经归一化扫描无完全重复，剩余以跨文件静态辅助提取推进。
-- [ ] P4 按资源所有权拆分循环与运行时规则，验证提前退出、异常、取消和释放。
+- [x] P4 按资源所有权拆分循环与运行时规则，验证提前退出、异常、取消和释放。
   - [x] P4a for-in / async for-in 循环变量绑定收敛到 `LoopVariableBinding`（0ed9477f，净 −195）。
   - [x] P4b try/catch 匹配与 while 条件求值收敛到统一辅助（5d9ce32d，净 −31）。
+  - [x] 其余分支核查后保留：同步 `ForInStatement.GenerateDictionaryIl` 需双路径——普通函数体内循环变量走 `AddLocalVar`，async 函数体内（`local.AsyncStateMachineGenerator != null`）必须经 `DefineVariable`/`StoreVariable` 提升为状态机字段才能跨 `await` 存活；`AsyncForInStatement.GenerateDictionaryIl` 的字典分支一律 `AddLocalVar`，其状态机提升在 `GenerateAsyncEnumerableIl` 内单独处理。两处局部槽声明位置（循环外 vs 循环内）与 finally dispose/循环变量阴影恢复路径也不同，不能证明等价，保留独立实现，本项净减少 0 行。
 - [x] P5 分别审查 IL、VM、LSP，保留无法证明等价的分支。
   - [x] P5a IL：比较运算发射路径收敛（5a0dec06，净 −210）；`DotOperatorILHelper`（2,946 有效行）结构级重复扫描 0 处，无安全抽取点。
   - [x] P5b VM：`BytecodeCompiler` 三个函数编译入口共用前后置流程（8f332aa9，净 −37）；`VmStaticClassRegistry` 仅别名注册数据；`VirtualMachine.Exceptions` 三个 finally 执行器的 Return 语义按路径不同，throw 分发抽取实测 +19 行已回退。
@@ -31,7 +32,8 @@
   - [x] P5d 工具链与编译器包装：LSP 补全项构造、符号表函数登记、包命令选项/密码读取、编译器失败日志与 AnyLangValue 二元发射共用辅助（761ef47c，净 −307）。
   - [x] P5e P1c 迁移候选：lambda 与闭包工厂子 `LocalManager` 初始化、9 个静态类型节点发射、verify/sign/unpack 包路径解析共用（1b6f48da，净 −84）；批次首轮 Runtime 分配采样用例偶发失败已登记 Todo，干净默认档复跑通过。
   - [x] P5f P1c 迁移候选：`LocalManager` Clone/Restore 复制辅助、泛型特化派生 `LocalManager` 复用 `CreateInferenceLocal`、默认值发射合并到 `GenericIlEmitHelpers`、`GetClassInfo`/`GetMemberInfo` 解释路径委托 `ReflectionHelper`（b8574027，净 −229）；特征测试钉住恢复集合边界与 string 缺省返回归一化。
-- [ ] P6 核对实际净减少、未完成目标、剩余风险与全套测试结果，形成结论。
+- [x] P6 核对实际净减少、未完成目标、剩余风险与全套测试结果，形成结论（见 [test.md#P6 总验收](test.md#p6-总验收2026-12-13)）。
+  - 净减少 4,382 / 目标 35,032（12.51%）；干净默认档 GATE_EXIT=0；公开面仅 6 个排序辅助静态方法由同实现新位置替代；两轮基准无方向一致的回退；按 spec 回退条款收口并列出继续所需设计决策。
 
 ## 候选表
 
@@ -46,9 +48,10 @@
 | P3b | 并发全局函数族（Mutex/Semaphore/ReadWriteLock/CountDownLatch/CyclicBarrier/Cancellation/Channel 纯 int）（已完成 8d71e7c8，净 −1,041） | ~800 / ~400 | 同上，另加线程语义 | Runtime + PerformanceSmoke | P3a 后 |
 | P3c | Char/String 无参实例方法三端骨架（已完成 27837a28，净 −488） | ~600 / ~120 | 方法名别名、IL 辅助方法签名、VM 返回形态 | Conformance 多模式 + 默认档 | 4f613814 |
 | P3d | InstanceMethods List/Generic 两族（各约 5.9k 行）：List 排序六方法共用 `ListSortMethodBase`（已完成 ccbd54c0，净 −272）；其余方法经归一化扫描无完全重复 | 实测删除 435 / 新增 106 | 方法名、参数求值、IL/VM 桥接 | Conformance 17 + Backends 55 + 默认档 | 195ffad9 |
-| P3d-h | 跨文件静态辅助重复：`GetIlItems`×7、`CompareValues`×2、ValueType 转换×4、`ReorderArgumentsWithNamedParameters`×2、分析器 `GetChildren`×2、匹配评分×2、集合 VM 体×2、泛型拆分×2、`Slice`×2、Task/Thread `WhenAll/WhenAny`、`SplitTopLevel`×3 | 预估 ~400 删除 | 名字解析、常量转换、匹配评分与 VM 集合语义 | Runtime + Conformance + 默认档 | ccbd54c0 |
+| P3d-h | 跨文件静态辅助重复：`GetIlItems`×7、`CompareValues`×2、ValueType 转换×4、`ReorderArgumentsWithNamedParameters`×2、分析器 `GetChildren`×2、匹配评分×2、集合 VM 体×2、泛型拆分×2、Task/Thread `WhenAll/WhenAny`、`SplitTopLevel`×3（已完成 52e57aaa，净 −454） | 删除 1,264 / 新增 740 | 名字解析、常量转换、匹配评分与 VM 集合语义 | Runtime + Conformance + 默认档 | ccbd54c0 |
+| P3d-i | 跨文件静态辅助第二轮：装饰器包装合并、反射类型信息字典、`CanAccept`/`MatchScore` 评分收敛、`Slice` 归一化、AST 子节点枚举回调化、`Retry` 参数解析、实例调用桥接（已完成 27fd913b，净 −434） | 删除 885 / 新增 357 | 装饰器返回注解保留、两个基类的参数类型分叉、SelectCase 展开、切片步长错误文案 | Runtime + Conformance + 默认档 | 52e57aaa |
 | P2 | 解析器约束与参数检查收敛（已完成 9a33f789，净 −119） | 有效行 1,963→1,844（删除 416 / 新增 584 含 27 条测试） | 错误文案与消耗 token 逐字保持，特征测试钉住 | Parser 1045 + 默认档 | 45bba1c6 |
-| P4 | ForIn/AsyncForIn 控制流（相似度 0.171，风险偏高）；P4a 绑定辅助已完成（0ed9477f，净 −195）、P4b try/catch 匹配与 while 条件已完成（5d9ce32d，净 −31），其余循环/资源分支待拆 | ~300 / ~250 | 取消、释放、finally 路径 | Backends + 默认档 | 9bb765d3 |
+| P4 | ForIn/AsyncForIn 控制流（相似度 0.171，风险偏高）；P4a 绑定辅助已完成（0ed9477f，净 −195）、P4b try/catch 匹配与 while 条件已完成（5d9ce32d，净 −31）；其余字典遍历分支经核查语义不同保留（同步侧需状态机字段提升双路径，异步侧状态机提升在 `GenerateAsyncEnumerableIl`），P4 收口，其余净减 0 | 有效行合计 −226（P4a −195 + P4b −31） | 取消、释放、finally 路径 | Backends + 默认档 | 9bb765d3 |
 | P5 | IL/VM/LSP 大文件重复分支：IL 比较发射已收敛（P5a 5a0dec06，净 −210）；VM 函数编译入口已合并（P5b 8f332aa9，净 −37）；LSP 与其余大文件扫描 0 处可安全抽取重复 | 实际 −247 / +0 新增文件 | IL 栈、字节码序列化、LSP 诊断 | 对应项目 + 默认档 | fa5c5e42（P5a）、5a0dec06（P5b） |
 | P5d | LSP 补全/符号表、包命令选项与密码读取、编译器失败日志与 AnyLangValue 二元发射共用辅助（已完成 761ef47c，净 −307） | 删除 601 / 新增 243；有效行 LanguageServer −180、App −97、Compiler −30 | 补全项字段与排序、选项解析错误文案、IL 发射顺序 | LanguageServer 563 + 默认档 | 21ee289e |
 | P5e | P1c 迁移候选：子函数 `LocalManager` 初始化、9 个静态类型节点发射、包路径解析（已完成 1b6f48da，净 −84） | 删除 190 / 新增 56；有效行 Compiler −62、App −22 | lambda/闭包捕获绑定、Ldtoken 发射目标、缺参错误文案 | Backends 定向 61 + 默认档 | 2fc6b641 |

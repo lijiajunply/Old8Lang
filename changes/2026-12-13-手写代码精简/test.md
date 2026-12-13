@@ -80,3 +80,53 @@ dotnet Old8Lang.Benchmarks/bin/Release/net10.0/Old8Lang.Benchmarks.dll --cross-m
 | P5e 1b6f48da | `Old8Lang.Compiler/{ClosureDisplayClassFactory.cs,Compilers/FuncLangValueIlCompilerExtensions.cs,Visitors/CompilerVisitor.ExpressionsAndValues.cs}`、`apps/Old8Lang.App/Commands/{CommandHelper,SignCommand,UnpackCommand,VerifyCommand}.cs`，回滚点 2fc6b641 | 删除 190 / 新增 56 / **−84**（有效行：Compiler 22,903→22,841、App 5,340→5,318） | −2,993 / 32,039 | Release 构建 0 警告 0 错误；Backends 定向 61/61（改动前后同组通过）；CLI 探针 `verify`/`sign`/`unpack` 均输出「✗ 错误: 缺少包文件路径参数」；`Assert` 三模式探针一致输出 `ok`；首轮默认档 Runtime `StopProfiling_ShouldReturnMetricsWithAllocationTotals` 并行负载下偶发断言失败（单独隔离 3/3 通过，已按硬规则登记 [Todo](../Todo.md)，未放宽断言），重跑干净默认档 `--gate pr` 退出码 0（Parser 1045、Conformance 1026、Runtime 266、Backends 2479 通过 / 2 例既有 skip、Libraries 144、LanguageServer 563、Integration 155，failed=0）；`git archive` 复算 172,247 → 172,163 | 未跑真实 LSP 客户端会话；密码回显未在交互终端复验；静态类型 token 发射由既有三模式测试覆盖 |
 | P5f b8574027 | `Old8Lang.Runtime/Compiler/{CodeGeneration/LocalManager.cs,Specialization/GenericMethodSpecializer.cs,Specialization/GenericClassSpecializer.cs,Specialization/GenericIlEmitHelpers.cs}`、`Old8Lang.Runtime/GlobalFunctions/Implementations/Reflection/{GetClassInfoFunction,GetMemberInfoFunction}.cs`，回滚点 92dd7bb1 | 删除 413 / 新增 260 / **−229**（有效行：Runtime 75,813→75,584；测试新增 435 行不计入指标） | −3,222 / 31,810 | 先补特征基线：`LocalManagerTests` 新增 Clone/Restore 集合保真用例、`GenericDefaultReturnCharacterizationTests`（int/string/char 缺省返回）在旧实现定向 40/40 全绿；重构后同组 40/40，`ApiGlobalFunctionsConformanceTests` 30/30；`GetClassInfo`/`GetMemberInfo` 的 `-f`/`-il`/`-vm` CLI 探针输出与重构前一致（Foo/method/field 及非实例报错文案）；泛型缺省返回三模式探针一致（`[0]`/`[]`/NUL 字符，len=1、cmp=false）；Release 构建 0 警告 0 错误；干净七项目默认档 `--gate pr` 退出码 0（Parser 1045、Conformance 1026、Runtime 266、Backends 2485 中 2483 通过 / 2 例既有 skip、Libraries 144、LanguageServer 563、Integration 155，failed=0）；`git archive` 复算 172,163 → 171,934 | `LocalManager.Restore` 的恢复集合与原实现逐项一致（注解/只读/锁定/`FuncParameters`/`ArgumentIndices` 本就不恢复，特征测试钉住该边界）；默认值发射合并后 `Ldloca_S` 短形式改为 `Ldloca` 长形式，语义相同；string 缺省返回经全局槽归一化为 null 为实测旧行为，未改 |
 | P3d-sort ccbd54c0 | `Old8Lang.Runtime/InstanceMethods/Implementations/List/` 六个 `List*SortMethod.cs` 与新增 `ListSortMethodBase.cs`，回滚点 195ffad9 | 删除 435 / 新增 106 / **−272**（有效行：Runtime 75,584→75,312） | −3,494 / 31,538 | 基线 `ApiListInstanceConformanceTests` 17/17（六排序 × 三模式，含空表/单元素/重复元素），抽取后同组 17/17；`VMNativeSequenceRegressionTests`+`NativeCollectionMethodBridgeTests`+`VMIntegrationTests` 55/55；三模式 CLI 探针 12 行输出完全一致（六排序结果、原列表不变、字符串/浮点/字符、重复元素、`Count()`）；Runtime Release 构建 0 警告 0 错误；干净七项目默认档 `--gate pr` 退出码 0（Parser 1045、Conformance 1026、Runtime 266、Backends 2485 中 2483 通过 / 2 例既有 skip、Libraries 144、LanguageServer 563、Integration 155，failed=0）；`git archive` 复算 171,934 → 171,662 | IL 调用目标由各排序类的 `XSortNativeHelper` 收敛为 `ListSortMethodBase.SortNativeHelper`（同实现，仅内部名字）；六个算法逐字保留；`Less` 移入基类，异常文案不变 |
+| P3d-h 52e57aaa | `Old8Lang.Runtime/` 跨文件静态辅助（Native 参数绑定、值类型转换委托、`GetIlItems`×7、集合 VM 桥、`WhenAll/WhenAny` 绑定、分析器 AST 枚举、类型注解委托等）25 个文件 + 8 个新 `internal static` 辅助类，回滚点 ccbd54c0 | 删除 1,264 / 新增 740 / **−454**（有效行：Runtime 75,312→74,858） | −3,948 / 31,084 | 定向：Backends 61/61（native/命名实参/WhenAll/To*/SetEquals/Overlaps/Min/Max selector）、Conformance 47/47（ApiList/ApiGlobal/Conversion/ListInstance）、Backends 泛型推断+跨模式 48/48、Runtime 类型注解 25/25；三模式 CLI 探针 15 行输出完全一致（`"42".ToInt()`=42、`3.9.ToInt()`=4、`'A'.ToInt()`=65、`true.ToInt()`=1、ToBool/ToDouble/ToChar、集合 `SetEquals`/`Overlaps` 各 true/false）；首轮默认档 Runtime `VMConcurrencyAtomicIntTests.AtomicInt_ConcurrentAddOperations_ExecutesCorrectly` 并行负载下偶发失败（隔离 3/3 通过、Backends 全量 2483 通过 / 2 例既有 skip，已按硬规则登记 [Todo](../Todo.md)，未放宽断言），重跑干净默认档 `--gate pr` 退出码 0（Parser 1045、Conformance 1026、Runtime 266、Backends 2485 中 2483 通过 / 2 例既有 skip、Libraries 144、LanguageServer 563、Integration 155，failed=0）；`git archive` 复算 171,662 → 171,208 | 7 个泛型 List 方法改经 `BaseLangListMethod.GetIlItems`；集合 `SetEquals`/`Overlaps` 改走 `ListVmArgumentBridge`；IL 调用目标由各方法自带 helper 收敛到内部辅助类（同实现，仅内部名字）；候选表中的 `Slice`×2 本批未改，留至 P3d-i 评估 |
+| P3d-i 27fd913b | 18 文件：`Old8Lang.Runtime/{Execution/{Nodes/FuncLangValue.Execution,LegacyNodeExtensions/{ControlFlow/ForInStatementRuntimeExtensions,Declarations/FuncInitRuntimeExtensions},CallableArgumentMatching}、TypeSystem/{FunctionTypeDescription,TypeChecker,TypeAnnotationManager}、Runtime/ReflectionHelper、Compiler/AstTreeChildEnumerator、GlobalFunctions/{Core/BaseGlobalFunction,Implementations/Reflection/GetTypeInfoFunction}、InstanceMethods/Core/BaseInstanceMethod、AST/Expression/Value/Collections/{ListLangValue,TupleLangValue,SliceValueCollector}}`、`Old8Lang.Compiler/{GlobalVariableAnalysis,Visitors/CompilerVisitor.ExpressionsAndValues}`、`Old8Lang.Interpreter/Visitors/InterpreterVisitor.Expressions`，回滚点 52e57aaa | 删除 885 / 新增 357 / **−434**（有效行：Runtime 74,858→74,575） | −4,382 / 30,650 | 定向：Backends 165/165（Decorator/Retry/AsyncStream/Overload/NamedArgument/GlobalVariable）、Runtime 25/25（TypeAnnotation/TypeChecker/Reflection/GetTypeInfo）、Conformance 63/63（Reflection/ApiGlobal/Overload/Decorator/TypeAnnotation）、Backends 113/113（Reflection/GetTypeInfo/AsyncGenerator/AsyncStream/ForIn）、Backends 69/69 + Conformance 37/37（Select）、Backends 27/27（Slice）；三模式 `decorator_compiler.old8` 探针输出一致（`-il`/`-vm` 计时行先于头部的打印顺序为既有跨模式差异）；干净七项目默认档 `--gate pr` GATE_EXIT=0（Parser 1045、Conformance 1026、Runtime 266、Backends 2485 中 2483 通过 / 2 例既有 skip、Libraries 144、LanguageServer 563、Integration 155，failed=0）；`git archive` 复算 171,208 → 170,774 | 装饰器合并用 `preserveReturnTypeAnnotation` 区分解释/编译入口（编译侧保留返回类型注解）；`CanAccept`/`MatchScore` 共用评分，两个基类各自的 `TryGetParameterType` 分叉保留；`GlobalVariableAnalysis` 的 SelectCase 展开经 `AstTreeChildEnumerator` 回调保持；`Slice` 抽取后 List/Tuple 返回形态与「切片步长不能为0」文案不变；`InMemoryConnectionWrapper` 未并入泛型基类（需虚拟化基类成员，等价性无法证明），保留独立实现；`CompileChurn` 与基准未在本批运行 |
+
+## P6 总验收（2026-12-13）
+
+### 计量复算
+
+固定口径（`git archive` 固定提交，只数非空非注释行，排除 tests/Benchmarks/generated）：
+
+- 基线 `5c5ea636`：175,156。
+- 最终代码提交 `27fd913b`：**170,774**（Runtime 74,575）。
+- 净减少 **4,382**（2.50%）；目标净减 35,032（上限 140,124），**差额 30,650**，按净减少/目标计**达成率 12.51%**。
+- 逐批净收益见上表 17 行，最后一行累计 −4,382 / 30,650。
+
+### 全套验证
+
+- 干净七项目默认档（`27fd913b`）：`python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr` → **GATE_EXIT=0**；Parser 1045、Conformance 1026、Runtime 266、Backends 2485（2483 通过 + 2 例既有 skip）、Libraries 144、LanguageServer 563、Integration 155，failed=0，knownFailures / failures 为空。程序集边界（Architecture）测试包含在 Integration 155 内。
+- 逐批定向测试、三模式 CLI 探针与 `git archive` 复算见上表各行。
+- 性能 A/B（基线 worktree `5c5ea636` vs HEAD `27fd913b`，同一 Benchmarks 工具，warmup 5 / rounds 7，11 场景 × 5–6 个执行阶段，共 56 项中位数）：
+  - 两轮总中位数差 +0.4% / +1.83%；按后端中位数：IL −0.5% / −0.3%，Interpreter +0.3% / −1.0%，VM +2.1% / +4.2%，C# 对照 +0.3% / +3.7%。
+  - 第一轮最大差 `ArithmeticLoop_50k VM.ConstructAndExecute` +40.5%，第二轮为 −6.1%（基线自身 10.4→14.5 ms），方向不一致，属测量噪声；两轮间无方向一致的可复现回退。VM 执行期代码本次未改（`Old8Lang.VirtualMachine` 仅 `BytecodeCompiler` 编译期流程合并），VM/Backends 测试全绿。
+  - 报告：HEAD 两轮 `Reports/CrossMode/cross_mode_baseline_20261213_231450.md`、`…_231721.md`（目录按 `.gitignore:41` 不入库）；基线两轮输出在临时 worktree `~/o8base/Reports/CrossMode/`（构建产物，未提交）。
+- 公开面（MetadataLoadContext 直接读取两侧 Release 产物，覆盖 Core/Syntax/Runtime/Interpreter/Compiler/VirtualMachine/Hosting/Modules.Abstractions/Modules.Official/Concurrency/Observability/ProjectSystem/LanguageServer/App/Ide/Ide.Core/Tooling.Protocol/Tooling.Worker/五个扩展库/CodeGen 共 24 个程序集）：
+  - 声明面：基线 12,918 行 vs HEAD 12,792 行；移除 166 行、新增 40 行，全部集中在 DatabaseLib（48 行）与 Runtime（118 行）。
+  - 展开继承后的有效面（DatabaseLib + Runtime）：仅 **6 处**真实移除——6 个 List 排序类的 `public static XSortNativeHelper`；同实现的 `ListSortMethodBase.SortNativeHelper`（public static）取代，IL 发射目标同步切换（`ListSortMethodBase.cs:46`）。DatabaseLib 的成员上移到公开泛型基类 `DbConnectionWrapper<TConnection>` / `TransactionWrapper` 后有效面 0 缺失。
+  - 无公开类型移除；新增 6 个公开基类/辅助类型（`CharMethodBase`、`StringMethodBase`、`ListSortMethodBase`、`IntResourceGlobalFunction<T>`、`IntVoidResourceGlobalFunction`、`GenericParameterParserBase`）与若干成员，均为增量。
+  - 本批新增辅助（`CallableArgumentMatching`、`FunctionTypeDescription`、`SliceValueCollector` 等）均为 internal，不在导出面内。
+- 字节码：`Old8Lang.VirtualMachine/Bytecode` 仅 `BytecodeCompiler.cs` 变化（三入口合并，未改指令发射）；字节码格式与序列化类型未动，VM 测试与 Backends 全量通过。
+- 语言/CLI/包工具：七项目门禁含 Libraries 144、Integration 155（包/环境集成）与 LanguageServer 563；包命令探针（P5e）与三模式 CLI 探针逐批一致；既有跨模式差异（如 decorator 计时行的打印顺序）按要求保留。
+
+### 结论（分开报告）
+
+- **兼容性**：语言行为、CLI、包与工具、字节码与扩展在既有测试与探针覆盖范围内兼容；.NET 公开面除上述 6 个排序辅助静态方法外无移除，且已由同实现的新位置替代。未发现新增失败、跳过或放宽断言。
+- **目标达成率**：净减少 4,382 / 目标 35,032 = **12.51%**，未达到 20% 工程目标；按 spec 回退条款保留已验证成果并报告缺口。
+
+### 剩余风险与未覆盖项
+
+- 默认档并行负载下的偶发失败已按硬规则登记 [Todo](../Todo.md)（`VMConcurrencyAtomicIntTests` 并行计时、`PerformanceEvolutionTests` 分配采样），隔离复跑均通过，未放宽断言；未定位根因。
+- 性能对照为两轮短样本，VM 毫秒级阶段波动大（CV 最高约 27%），只能排除方向一致的系统性回退，不能给出置信度更高的等价性结论。
+- 真实 LSP 客户端会话、密码回显交互未复验（P5d/P5e 已注明）；`check_layout` 两项既有未登记文件、IDE MainWindow 本地构建、VM 跨模块 `super` 等既有问题见 Todo，均非本 change 引入。
+- `InMemoryConnectionWrapper` 文件族未合并（需虚拟化基类成员，等价性无法证明）；ForIn/AsyncForIn 字典遍历分支因状态机提升路径不同保留独立实现。
+
+### 缺口与继续所需设计决策
+
+- 可证明等价的完全重复已耗尽：P1c 归一化滑窗扫描 40 + 30 处、0 组完全重复方法；P5c 大文件结构扫描 0 处可安全抽取；P3d/P3d-h/P3d-i 后剩余相似实现均为语义不同分支（spec 允许保留）。
+- spec 已说明：即使删除全部完全重复，离目标仍差 24,560 行。继续压缩需要新的方案决策，方向至少包括：
+  1. 把归一化相似（约 39,358 行重叠）纳入候选，逐处建立行为等价证明并配套特征测试预算；
+  2. 对内置函数/实例方法做事元数据表驱动改造（不引入公共 IR，但需要新生成器与 IL/VM 发射等价验证）；
+  3. 运行时热路径的合并式重构（风险与性能门禁成本更高，需单独方案）。
+- 在未获上述新方案批准前，本 change 按「安全候选耗尽」收口，不再扩大抽取范围。

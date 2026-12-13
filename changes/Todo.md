@@ -68,3 +68,7 @@
 - [ ] 补登记 `tests/TestFiles/Backends/Compiler/LambdaReassignment.old8` 和 `tests/TestFiles/Integration/Projects/Environment/.old8ide/session.json`，当前 `python3 tests/Tools/check_layout.py` 报两项未登记。
 - [ ] 本地工作区 Release 构建时，IDE 项目已切换主题依赖，MainWindow.axaml.cs 仍引用 FluentAvalonia 和 FAAppWindow，报 CS0246。待 IDE 改动完成后复验。
 - [ ] VM 模式下跨模块导入类后在子类方法体内调用 `super.<method>()` 时运行期报 `CLASS_NOT_FOUND_ERROR`（导入模块的基类未合入运行期全局类表；新旧继承语法表现一致，待后续统一补齐）。
+
+## 手写代码精简 P3d-h 闸门发现（2026-12-13）
+
+- [ ] `Old8Lang.Tests.VirtualMachine.Concurrency.VMConcurrencyAtomicIntTests.AtomicInt_ConcurrentAddOperations_ExecutesCorrectly` 在七项目默认档并行负载下偶发失败：用例固定 `Sleep(500)` 等待 4 个 VM 线程各完成 50 次 `AtomicIntAdd`，负载高时可能读到的累计值不足 400。2026-12-13 P3d-h 批次闸门首轮出现 1 次；同代码隔离运行 3/3 通过、整个 Backends 项目 Release 全量运行通过。该用例无 `Performance`/`PerformanceSmoke` 标记且断言按精确值 400 校验，不能靠放宽断言收口；待评估改为有界轮询或按并发用例分档。与手写代码精简改动无关（本批未触碰 spawn/AtomicInt）。
