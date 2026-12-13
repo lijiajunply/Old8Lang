@@ -437,6 +437,48 @@ public abstract class LangValueType(SourcePosition position = default) : LangExp
     }
 
     /// <summary>
+    /// 枚举宿主字典的键值对。标准字典实现非泛型 <see cref="System.Collections.IDictionary"/>，直接枚举；
+    /// 只显式实现泛型 <c>IDictionary&lt;,&gt;</c> / <c>IReadOnlyDictionary&lt;,&gt;</c> 的宿主类型
+    /// （如 Dapper 的 DapperRow）不实现非泛型接口，改按其 <c>IEnumerable&lt;KeyValuePair&lt;,&gt;&gt;</c>
+    /// 枚举，并通过条目的 Key/Value 属性取值。
+    /// </summary>
+    private static IEnumerable<(object? Key, object? Value)> EnumerateDictionaryEntries(object dictionary)
+    {
+        if (dictionary is System.Collections.IDictionary nonGenericDictionary)
+        {
+            foreach (System.Collections.DictionaryEntry entry in nonGenericDictionary)
+            {
+                yield return (entry.Key, entry.Value);
+            }
+
+            yield break;
+        }
+
+        if (dictionary is not System.Collections.IEnumerable enumerable)
+        {
+            throw new InvalidCastException($"无法枚举类型 '{dictionary.GetType().FullName}' 的字典条目");
+        }
+
+        foreach (var item in enumerable)
+        {
+            if (item is null)
+            {
+                continue;
+            }
+
+            var itemType = item.GetType();
+            var keyProperty = itemType.GetProperty("Key");
+            var valueProperty = itemType.GetProperty("Value");
+            if (keyProperty is null || valueProperty is null)
+            {
+                throw new InvalidCastException($"无法从类型 '{itemType.FullName}' 读取字典键值");
+            }
+
+            yield return (keyProperty.GetValue(item), valueProperty.GetValue(item));
+        }
+    }
+
+    /// <summary>
     /// 处理字典类型转换（泛型版本）
     /// </summary>
     internal static LangValueType HandleDictionaryConversionGeneric(object dictionary,
@@ -446,11 +488,10 @@ public abstract class LangValueType(SourcePosition position = default) : LangExp
         {
             var pairs = new List<KeyValuePair<LangExpression, LangExpression>>();
 
-            foreach (var item in (System.Collections.IDictionary)dictionary)
+            foreach (var (rawKey, rawValue) in EnumerateDictionaryEntries(dictionary))
             {
-                var entry = (System.Collections.DictionaryEntry)item;
-                var key = ObjToValue(entry.Key, position);
-                var value = ObjToValue(entry.Value, position);
+                var key = ObjToValue(rawKey, position);
+                var value = ObjToValue(rawValue, position);
                 pairs.Add(new KeyValuePair<LangExpression, LangExpression>(key, value));
             }
 
@@ -596,6 +637,17 @@ public abstract class LangValueType(SourcePosition position = default) : LangExp
         if (dictionaryInterface is not null)
         {
             var args = dictionaryInterface.GetGenericArguments();
+            if (args.Length >= 2)
+            {
+                return true;
+            }
+        }
+
+        // 只实现只读泛型字典接口的宿主类型（如自定义只读行对象）同样按字典转换
+        var readOnlyDictionaryInterface = type.GetInterface("System.Collections.Generic.IReadOnlyDictionary`2");
+        if (readOnlyDictionaryInterface is not null)
+        {
+            var args = readOnlyDictionaryInterface.GetGenericArguments();
             if (args.Length >= 2)
             {
                 return true;

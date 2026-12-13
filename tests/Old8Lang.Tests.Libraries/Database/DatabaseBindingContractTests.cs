@@ -1,12 +1,47 @@
+using Old8Lang.AST.Expression;
+using Old8Lang.AST.Expression.Value;
 using Old8Lang.DatabaseLib;
 
 namespace Old8Lang.Tests.Libraries;
 
 /// <summary>
-/// Database 模块绑定契约：语言字典命名参数、ORM 宿主专用入口的诊断。
+/// Database 模块绑定契约：语言字典命名参数、ORM 宿主专用入口的诊断、查询行到语言字典的转换。
 /// </summary>
 public class DatabaseBindingContractTests
 {
+    [Fact]
+    public void ExecuteQuery_DapperRow_ConvertsToLanguageDictionary()
+    {
+        var connection = DatabaseLibBinding.CreateInMemoryConnection($"b42_{Guid.NewGuid():N}");
+        DatabaseLibBinding.OpenConnection(connection);
+
+        try
+        {
+            DatabaseLibBinding.ExecuteNonQuery(connection,
+                "CREATE TABLE users (Id INTEGER, Name TEXT)");
+            DatabaseLibBinding.ExecuteNonQuery(connection,
+                "INSERT INTO users (Id, Name) VALUES (1, 'alice')");
+
+            var rows = ((IEnumerable<dynamic>)DatabaseLibBinding.ExecuteQuery(connection,
+                "SELECT Id, Name FROM users")).ToList();
+            var row = (object)rows.Single();
+
+            // DapperRow 只显式实现泛型 IDictionary<string, object>，不是非泛型 IDictionary
+            Assert.IsNotAssignableFrom<System.Collections.IDictionary>(row);
+
+            var converted = LangValueType.ObjToValue(row);
+
+            var dict = Assert.IsType<DictionaryLangValue>(converted);
+            Assert.Equal(2, dict.Value.Count);
+            Assert.Contains(dict.Value, pair => pair.Key is StringLangValue { Value: "Name" }
+                                                 && pair.Value is StringLangValue { Value: "alice" });
+        }
+        finally
+        {
+            DatabaseLibBinding.CloseConnection(connection);
+        }
+    }
+
     [Fact]
     public void ExecuteNonQuery_LanguageStyleDictionary_BindsNamedParameters()
     {
