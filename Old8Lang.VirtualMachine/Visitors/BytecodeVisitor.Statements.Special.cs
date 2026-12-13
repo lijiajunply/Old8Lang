@@ -674,11 +674,12 @@ public partial class BytecodeVisitor
             parentMixins.Add(typeTemplate.ParentClassName);
         }
 
+        // 静态成员挂在混入同名类型上，使 `MixinName.count` / `MixinName.method()` 与类静态访问一致。
+        // 先登记外壳：mixin 方法体里的裸名静态字段要按外壳解析（DeclareMixin 会读取它）。
+        _compiler.DeclareMixinStaticHolder(mixinName, staticFields, staticMethods);
+
         // 在编译器中注册 Mixin 定义（含字段与父 Mixin）
         _compiler.DeclareMixin(mixinName, methods, fields, parentMixins);
-
-        // 静态成员挂在混入同名类型上，使 `MixinName.count` / `MixinName.method()` 与类静态访问一致。
-        _compiler.DeclareMixinStaticHolder(mixinName, staticFields, staticMethods);
     }
 
     /// <summary>

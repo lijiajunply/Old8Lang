@@ -28,9 +28,10 @@ public partial class BytecodeVisitor
             Emit(OpCode.LoadGlobal, varName);
         }
         // 静态字段属于类型本身：先加载类元数据再取字段，不能把首个参数当作 this。
+        // 声明类型可能是本类，也可能是声明该静态字段的 mixin 静态外壳（裸名与限定名共享存储）。
         else if (_compiler.IsStaticClassField(varName))
         {
-            Emit(OpCode.LoadGlobal, _compiler.CurrentClassName!);
+            Emit(OpCode.LoadGlobal, _compiler.GetStaticFieldOwner(varName)!);
             Emit(OpCode.GetField, varName);
         }
         // 检查是否是当前类的字段

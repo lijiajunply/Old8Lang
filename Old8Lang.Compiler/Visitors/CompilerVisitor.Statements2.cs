@@ -1468,7 +1468,8 @@ public partial class CompilerVisitor
 
         // Mixin：解释器/VM 在构建方法表时会合并 mixin 的字段与方法，
         // IL 直接按类模板生成类型，需要先把 mixin 成员并入类模板（类自身成员优先）。
-        MergeMixinMembers(node, local);
+        // 静态数据字段不并入模板，而是返回归属信息，稍后重定向到声明 mixin 的静态字段。
+        var mixinStaticFields = MergeMixinMembers(node, local);
 
         // 1. 检查类或接口是否已经存在
         if (local.ClassVar.ContainsKey(node.GetTypeTemplate().ClassName))
@@ -1549,6 +1550,22 @@ public partial class CompilerVisitor
         foreach (var (nestedName, nestedType) in nestedTypes)
         {
             classLocal.ClassVar[nestedName] = nestedType;
+        }
+
+        // 5.5 mixin 静态字段：裸名读写重定向到声明它的 mixin 类型的静态字段，
+        // 与限定名 `MixinName.field` 共享同一份类级存储（多实例、多类累加）。
+        // 声明 mixin 的类型若尚未生成（前向引用），退回旧的「本类单独一份存储」行为。
+        foreach (var (fieldName, binding) in mixinStaticFields)
+        {
+            if (classLocal.ClassVar.TryGetValue(binding.OwnerName, out var ownerType) &&
+                ownerType.GetField(fieldName,
+                    BindingFlags.Public | BindingFlags.Static | BindingFlags.FlattenHierarchy) is { IsStatic: true } mixinStaticField)
+            {
+                classLocal.FieldVar[fieldName] = mixinStaticField;
+                continue;
+            }
+
+            node.GetTypeTemplate().StaticVariates[binding.MemberId] = binding.Value;
         }
 
         // 6. 定义类或接口的成员
@@ -2412,12 +2429,74 @@ public partial class CompilerVisitor
     /// 自身成员 &gt; `with` 列表中靠后的 mixin &gt; 靠前的 mixin &gt; `extends` 的父 mixin（递归），
     /// 因此按优先级从高到低遍历，先登记者胜出。
     /// </summary>
-    private static void MergeMixinMembers(ClassInit node, LocalManager local)
+    /// <returns>
+    /// mixin 静态数据字段名 → 声明它的 mixin 类名（连同成员信息）。这些字段不复制进本类模板：
+    /// 裸名与限定名 <c>MixinName.field</c> 必须共享同一份类级存储，因此由调用方把
+    /// <see cref="LocalManager.FieldVar"/> 重定向到声明 mixin 的静态字段（见 <c>VisitClassInit</c>）。
+    /// </returns>
+    private static Dictionary<string, (ClassMemberId MemberId, LangExpression Value, string OwnerName)>
+        MergeMixinMembers(ClassInit node, LocalManager local)
     {
+        var mixinStaticFields = new Dictionary<string, (ClassMemberId, LangExpression, string)>(StringComparer.Ordinal);
+
         var template = node.GetTypeTemplate();
-        if (template.IsMixin || local.Interpreter?.Manager is not { } manager)
+        if (template.IsMixin)
         {
-            return;
+            // mixin 类型自身的方法体也可能裸名读写父 mixin 的静态字段（`mixin Q extends P`）。
+            // 自身静态成员已在模板里，这里只登记父链静态数据字段的归属，不并入父 mixin 的其它成员。
+            if (local.Interpreter?.Manager is { } mixinManager)
+            {
+                var visitedMixins = new HashSet<string>(StringComparer.Ordinal) { template.ClassName };
+                CollectParentMixins(template);
+
+                void CollectParentMixins(TypeTemplate source)
+                {
+                    void MergeParent(string name)
+                    {
+                        if (mixinManager.GetAny(new LangId(name)) is not TypeTemplate parent ||
+                            !visitedMixins.Add(parent.ClassName))
+                        {
+                            return;
+                        }
+
+                        foreach (var (memberId, memberValue) in parent.StaticVariates)
+                        {
+                            if (memberValue is FuncLangValue or MethodOverloadList or TypeTemplate)
+                            {
+                                continue;
+                            }
+
+                            if (template.StaticVariates.Keys.Any(existing => existing.IdName == memberId.IdName) ||
+                                template.Variates.Keys.Any(existing => existing.IdName == memberId.IdName))
+                            {
+                                continue;
+                            }
+
+                            mixinStaticFields.TryAdd(memberId.IdName, (memberId, memberValue, parent.ClassName));
+                        }
+
+                        CollectParentMixins(parent);
+                    }
+
+                    // 优先级与类一致：`with` 列表靠后者优先，`extends` 的父 mixin 最低。
+                    for (var i = source.MixinNames.Count - 1; i >= 0; i--)
+                    {
+                        MergeParent(source.MixinNames[i]);
+                    }
+
+                    if (source.ParentClassName is not null)
+                    {
+                        MergeParent(source.ParentClassName);
+                    }
+                }
+            }
+
+            return mixinStaticFields;
+        }
+
+        if (local.Interpreter?.Manager is not { } manager)
+        {
+            return mixinStaticFields;
         }
 
         var mergedNames = new HashSet<string>(StringComparer.Ordinal);
@@ -2449,6 +2528,19 @@ public partial class CompilerVisitor
             {
                 if (template.StaticVariates.Keys.Any(existing => existing.IdName == memberId.IdName))
                 {
+                    continue;
+                }
+
+                // 静态数据字段属于声明它的 mixin 类型：不能在本类再复制一份存储，
+                // 否则裸名写入只改本类副本，`MixinName.field` 仍读旧值（三模式不一致）。
+                // 这里只登记归属，VisitClassInit 把它重定向到 mixin 的静态字段。
+                if (memberValue is not FuncLangValue and not MethodOverloadList and not TypeTemplate)
+                {
+                    if (!mixinStaticFields.ContainsKey(memberId.IdName))
+                    {
+                        mixinStaticFields[memberId.IdName] = (memberId, memberValue, source.ClassName);
+                    }
+
                     continue;
                 }
 
@@ -2498,6 +2590,8 @@ public partial class CompilerVisitor
                 MergeTemplate(interfaceTemplate, includeFields: false);
             }
         }
+
+        return mixinStaticFields;
     }
 
     /// <summary>

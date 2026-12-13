@@ -311,7 +311,8 @@ public partial class BytecodeVisitor
 
                 if (_compiler.IsStaticClassField(varName))
                 {
-                    Emit(OpCode.LoadGlobal, _compiler.CurrentClassName!);
+                    // 静态字段的声明类型：本类或声明它的 mixin 静态外壳。
+                    Emit(OpCode.LoadGlobal, _compiler.GetStaticFieldOwner(varName)!);
                 }
                 else
                 {
@@ -457,8 +458,17 @@ public partial class BytecodeVisitor
                     }
                     else if (_compiler.IsClassField(aliasName))
                     {
-                        // 字段赋值：this.field <- value（SetField 期望栈顶为 value、其下为对象）
-                        Emit(OpCode.LoadLocal, 0);
+                        // 字段赋值：this.field <- value（SetField 期望栈顶为 value、其下为对象）。
+                        // 静态字段的对象是类元数据（本类或 mixin 静态外壳），不加载 this。
+                        if (_compiler.IsStaticClassField(aliasName))
+                        {
+                            Emit(OpCode.LoadGlobal, _compiler.GetStaticFieldOwner(aliasName)!);
+                        }
+                        else
+                        {
+                            Emit(OpCode.LoadLocal, 0);
+                        }
+
                         Emit(OpCode.Swap);
                         Emit(OpCode.SetField, aliasName);
                     }
@@ -831,8 +841,17 @@ public partial class BytecodeVisitor
         }
         else if (_compiler.IsClassField(name))
         {
-            // SetField 期望栈顶为 value、其下为对象
-            Emit(OpCode.LoadLocal, 0);
+            // SetField 期望栈顶为 value、其下为对象；静态字段的对象是类元数据，
+            // 声明类型可能是本类或 mixin 静态外壳，不能统一加载 this。
+            if (_compiler.IsStaticClassField(name))
+            {
+                Emit(OpCode.LoadGlobal, _compiler.GetStaticFieldOwner(name)!);
+            }
+            else
+            {
+                Emit(OpCode.LoadLocal, 0);
+            }
+
             Emit(OpCode.Swap);
             Emit(OpCode.SetField, name);
         }

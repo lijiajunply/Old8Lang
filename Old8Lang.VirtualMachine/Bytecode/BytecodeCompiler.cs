@@ -1211,7 +1211,63 @@ public class BytecodeCompiler : IBytecodeCompiler
     /// </summary>
     public bool IsStaticClassField(string name)
     {
-        return _currentClass != null && _currentClass.StaticFields.Any(f => f.Name == name);
+        return GetStaticFieldOwner(name) != null;
+    }
+
+    /// <summary>
+    /// 解析静态字段的声明类型名：本类静态字段优先，其次按混入优先级查找 mixin 的静态外壳类。
+    /// </summary>
+    /// <remarks>
+    /// mixin 的静态成员挂在同名「静态外壳」类上（<see cref="DeclareMixinStaticHolder"/>），
+    /// 类只记录混入名。类方法体里的裸名静态字段必须落到声明它的 mixin 类型上，
+    /// 才能与限定名 <c>MixinName.field</c> 共享同一份存储；返回空表示不是静态字段。
+    /// </remarks>
+    public string? GetStaticFieldOwner(string name)
+    {
+        if (_currentClass == null)
+        {
+            return null;
+        }
+
+        if (_currentClass.StaticFields.Any(f => f.Name == name))
+        {
+            return _currentClass.Name;
+        }
+
+        return FindMixinStaticFieldOwner(_currentClass.Mixins, name, new HashSet<string>(StringComparer.Ordinal));
+    }
+
+    /// <summary>
+    /// 按混入优先级（列表正序）在 mixin 链上查找声明静态字段的外壳类名。
+    /// </summary>
+    private string? FindMixinStaticFieldOwner(List<string> mixinNames, string name, HashSet<string> visited)
+    {
+        foreach (var mixinName in mixinNames)
+        {
+            if (!visited.Add(mixinName))
+            {
+                continue;
+            }
+
+            // 静态外壳与 mixin 同名；外壳只含静态成员，命中即归它所有。
+            if (GetClassMetadata(mixinName) is { } holder &&
+                holder.StaticFields.Any(f => f.Name == name))
+            {
+                return mixinName;
+            }
+
+            var mixin = _bytecodeFile.Mixins.FirstOrDefault(m => m.Name == mixinName);
+            if (mixin is { Mixins.Count: > 0 })
+            {
+                var owner = FindMixinStaticFieldOwner(mixin.Mixins, name, visited);
+                if (owner != null)
+                {
+                    return owner;
+                }
+            }
+        }
+
+        return null;
     }
 
     /// <summary>
@@ -1232,8 +1288,8 @@ public class BytecodeCompiler : IBytecodeCompiler
             IsInstanceFieldInBaseChain(baseClassName, name))
             return true;
 
-        // 检查静态字段（静态字段的继承语义另行裁决，这里不沿父链）
-        if (_currentClass.StaticFields.Any(f => f.Name == name))
+        // 检查静态字段（本类静态字段；mixin 静态字段归同名外壳类。静态字段的继承语义另行裁决，这里不沿父链）
+        if (GetStaticFieldOwner(name) != null)
             return true;
 
         return false;
@@ -2354,6 +2410,15 @@ public class BytecodeCompiler : IBytecodeCompiler
         if (mixinMetadata.Mixins.Count > 0)
         {
             MergeMixinFieldsIntoClass(mixinFieldContext, mixinMetadata.Mixins, new HashSet<string>(StringComparer.Ordinal));
+        }
+
+        // 静态成员挂在同名「静态外壳」类上（调用方已先行登记）。方法体里的裸名静态字段
+        // 必须落到外壳的类级存储，才能与限定名 `MixinName.field` 共享；父 mixin 的静态字段
+        // 沿 Mixins 链由 GetStaticFieldOwner 解析到对应外壳。
+        mixinFieldContext.Mixins.AddRange(mixinMetadata.Mixins);
+        if (GetClassMetadata(mixinName) is { } staticHolder)
+        {
+            mixinFieldContext.StaticFields.AddRange(staticHolder.StaticFields);
         }
 
         var previousClass = _currentClass;
