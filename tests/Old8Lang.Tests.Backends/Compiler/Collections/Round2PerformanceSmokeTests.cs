@@ -12,6 +12,12 @@ namespace Old8Lang.Tests.Compiler.Collections;
 [Trait("Category", "PerformanceSmoke")]
 public class Round2PerformanceSmokeTests(ITestOutputHelper output)
 {
+    /// <summary>
+    /// 时间断言只做「停滞/算法级退化」的上限保护：实测最慢一条约 18 ms，
+    /// 高负载（并行构建、CI 共享机器）下单次墙钟可放大一个数量级，250 ms 曾误报。
+    /// 取 2000 ms（约 100 倍实测）：仍能拦住 O(n²) 等数量级退化，又不随负载抖动。
+    /// </summary>
+    private const int TimeLimitMs = 2_000;
     private const string ListCode = """
         func runList(n:int) -> int {
             items:list <- {}
@@ -114,6 +120,6 @@ public class Round2PerformanceSmokeTests(ITestOutputHelper output)
         Assert.Equal(expected, result());
         output.WriteLine($"{(vm ? "VM" : "IL")}: {ms:F3} ms / {bytes} B; budget {budget} B");
         Assert.True(bytes < budget, $"Allocated {bytes} B, budget {budget} B");
-        Assert.True(ms < 250, $"Execution {ms:F3} ms exceeds coarse 250 ms limit");
+        Assert.True(ms < TimeLimitMs, $"Execution {ms:F3} ms exceeds coarse {TimeLimitMs} ms limit");
     }
 }

@@ -665,7 +665,10 @@ public class VariateManager
     }
 
     /// <summary>
-    /// 最大递归深度限制,防止栈溢出（每层解释器调用会消耗多层 CLR 栈帧，阈值需保守以保证先触发语言级 RecursionError）
+    /// 最大递归深度限制,防止栈溢出（每层解释器调用会消耗多层 CLR 栈帧，阈值需保守以保证先触发语言级 RecursionError）。
+    /// 这是「语言级」上限；实际可达深度还取决于宿主线程的栈大小与构建配置：Debug 不优化，单层托管栈占用
+    /// 约为 Release 的数倍，默认 1 MB 线程栈会先被 <see cref="System.Runtime.CompilerServices.RuntimeHelpers.TryEnsureSufficientExecutionStack"/>
+    /// 的栈保护拦下。需要逼近该上限的宿主应显式使用更大栈的线程执行（见 tests 中 RunWithLargeStack）。
     /// </summary>
     private const int MaxRecursionDepth = 200;
 

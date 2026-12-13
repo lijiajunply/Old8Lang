@@ -76,6 +76,35 @@ updatedCount <- node[""count""]
 
     #region 函数递归深度
 
+    /// <summary>
+    /// 解释模式每层语言调用要叠加多组 Accept/Visit/函数体栈帧；Debug 构建不做优化，单层托管栈占用
+    /// 约为 Release 的数倍，默认 1 MB 线程栈在 ~100 层就会触发 <c>TryEnsureSufficientExecutionStack</c>
+    /// 的栈保护，而语言级上限是 200。这里显式用 8 MB 栈的线程执行，使「200 层以内可执行、超出上限报
+    /// RecursionError」的契约与构建配置无关；测试线程自身异常回抛到 xUnit 报告。
+    /// </summary>
+    private static void RunWithLargeStack(Action action)
+    {
+        const int stackBytes = 8 * 1024 * 1024;
+        Exception? failure = null;
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                action();
+            }
+            catch (Exception ex)
+            {
+                failure = ex;
+            }
+        }, stackBytes);
+        thread.Start();
+        thread.Join();
+        if (failure is not null)
+        {
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
+        }
+    }
+
     [Fact]
     public void RecursionDepth_WithinLimit_ExecutesSuccessfully()
     {
@@ -89,9 +118,12 @@ func sumDown(n:int) -> int {
 result <- sumDown(100)
 ";
         var interpreter = new LangInterpreter();
-        interpreter.Build(code).Run(interpreter.Manager);
 
-        Assert.Equal(5050, Assert.IsType<IntLangValue>(interpreter.Manager.GetValue(new LangId("result"))).Value);
+        RunWithLargeStack(() =>
+        {
+            interpreter.Build(code).Run(interpreter.Manager);
+            Assert.Equal(5050, Assert.IsType<IntLangValue>(interpreter.Manager.GetValue(new LangId("result"))).Value);
+        });
     }
 
     [Fact]
@@ -106,8 +138,11 @@ res <- recurseForever(1)
         var interpreter = new LangInterpreter();
         var ast = interpreter.Build(code);
 
-        var ex = Assert.Throws<RecursionError>(() => ast.Run(interpreter.Manager));
-        Assert.NotNull(ex);
+        RunWithLargeStack(() =>
+        {
+            var ex = Assert.Throws<RecursionError>(() => ast.Run(interpreter.Manager));
+            Assert.NotNull(ex);
+        });
     }
 
     [Fact]
@@ -126,9 +161,12 @@ r1 <- isEven(30)
 r2 <- isOdd(31)
 ";
         var okInterp = new LangInterpreter();
-        okInterp.Build(okCode).Run(okInterp.Manager);
-        Assert.True(Assert.IsType<BoolLangValue>(okInterp.Manager.GetValue(new LangId("r1"))).Value);
-        Assert.True(Assert.IsType<BoolLangValue>(okInterp.Manager.GetValue(new LangId("r2"))).Value);
+        RunWithLargeStack(() =>
+        {
+            okInterp.Build(okCode).Run(okInterp.Manager);
+            Assert.True(Assert.IsType<BoolLangValue>(okInterp.Manager.GetValue(new LangId("r1"))).Value);
+            Assert.True(Assert.IsType<BoolLangValue>(okInterp.Manager.GetValue(new LangId("r2"))).Value);
+        });
 
         var infCode = @"
 func ping(n:int) -> int {
@@ -142,8 +180,11 @@ res <- ping(1)
         var infInterp = new LangInterpreter();
         var ast = infInterp.Build(infCode);
 
-        var ex = Assert.Throws<RecursionError>(() => ast.Run(infInterp.Manager));
-        Assert.NotNull(ex);
+        RunWithLargeStack(() =>
+        {
+            var ex = Assert.Throws<RecursionError>(() => ast.Run(infInterp.Manager));
+            Assert.NotNull(ex);
+        });
     }
 
     #endregion
