@@ -304,27 +304,10 @@ public partial class BytecodeVisitor
             }
             else if (_compiler.IsClassField(varName))
             {
-                // 字段赋值：this.field <- value（静态字段走类型级存储，不加载 this）
+                // 字段赋值：this.field <- value 或 类级静态字段 <- value
                 // SetField期望栈布局(从栈顶到栈底): value, object
-                // 当前栈布局：value（在栈顶）
-                // 我们需要：先加载 this（或静态字段所属的类元数据），然后交换栈顶两个元素
-
-                if (_compiler.IsStaticClassField(varName))
-                {
-                    // 静态字段的声明类型：本类或声明它的 mixin 静态外壳。
-                    Emit(OpCode.LoadGlobal, _compiler.GetStaticFieldOwner(varName)!);
-                }
-                else
-                {
-                    // 加载 this（第一个局部变量）
-                    Emit(OpCode.LoadLocal, 0);
-                }
-
-                // 交换栈顶两个元素：现在栈布局是 value, object（从栈顶到栈底）
-                Emit(OpCode.Swap);
-
-                // 发出 SetField 指令
-                Emit(OpCode.SetField, varName);
+                // 当前栈布局：value（在栈顶），先压入接收者再交换。
+                EmitBareFieldStoreTarget(varName);
             }
             else
             {
@@ -841,19 +824,8 @@ public partial class BytecodeVisitor
         }
         else if (_compiler.IsClassField(name))
         {
-            // SetField 期望栈顶为 value、其下为对象；静态字段的对象是类元数据，
-            // 声明类型可能是本类或 mixin 静态外壳，不能统一加载 this。
-            if (_compiler.IsStaticClassField(name))
-            {
-                Emit(OpCode.LoadGlobal, _compiler.GetStaticFieldOwner(name)!);
-            }
-            else
-            {
-                Emit(OpCode.LoadLocal, 0);
-            }
-
-            Emit(OpCode.Swap);
-            Emit(OpCode.SetField, name);
+            // SetField 期望栈顶为 value、其下为对象
+            EmitBareFieldStoreTarget(name);
         }
         else if (_compiler.IsInMainFunctionTopLevel())
         {
@@ -864,6 +836,57 @@ public partial class BytecodeVisitor
         {
             Emit(OpCode.StoreLocal, _compiler.DeclareLocalVariable(name));
         }
+    }
+
+    /// <summary>
+    /// 裸名读取当前类（含父类链）的字段。
+    /// </summary>
+    /// <remarks>
+    /// 实例字段走 <c>this.field</c>；静态字段走声明类的类级存储
+    /// （<c>LoadGlobal 声明类</c> + <c>GetField</c>），不复制字段。
+    /// 在实例方法体内若子类用同名声明的实例字段遮蔽父类静态字段，实例字段优先。
+    /// 静态方法体没有 <c>this</c>，静态字段必须按类级路径访问。
+    /// </remarks>
+    private void EmitBareFieldLoad(string name)
+    {
+        var staticOwner = _compiler.GetStaticFieldOwner(name);
+        var prefersInstanceField = _compiler.IsInstanceFieldInClassChain(name) &&
+                                   _compiler.IsCompilingClassMethodBody;
+
+        if (staticOwner is not null && !prefersInstanceField)
+        {
+            Emit(OpCode.LoadGlobal, staticOwner);
+        }
+        else
+        {
+            // 实例字段：加载 this（实例方法的第一个局部变量）
+            Emit(OpCode.LoadLocal, 0);
+        }
+
+        Emit(OpCode.GetField, name);
+    }
+
+    /// <summary>
+    /// 裸名写入当前类（含父类链）的字段；进入时栈顶是待写入值，退出时值已写入字段。
+    /// </summary>
+    private void EmitBareFieldStoreTarget(string name)
+    {
+        var staticOwner = _compiler.GetStaticFieldOwner(name);
+        var prefersInstanceField = _compiler.IsInstanceFieldInClassChain(name) &&
+                                   _compiler.IsCompilingClassMethodBody;
+
+        if (staticOwner is not null && !prefersInstanceField)
+        {
+            Emit(OpCode.LoadGlobal, staticOwner);
+        }
+        else
+        {
+            Emit(OpCode.LoadLocal, 0);
+        }
+
+        // SetField 期望栈布局（从栈顶到栈底）：value, object
+        Emit(OpCode.Swap);
+        Emit(OpCode.SetField, name);
     }
 
     /// <summary>

@@ -6,10 +6,10 @@ using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 namespace Old8Lang.Tests.Interpreter.Classes;
 
 /// <summary>
-/// 批次 43 的 super 调用跨模式回归：
+/// 批次 43 / 45 的 super 调用跨模式回归：
 /// 1. 合法的 super.init() / super.method() 三模式正常；
-/// 2. 父类（含更上层）找不到目标方法时，解释器与虚拟机都报可捕获的 METHOD_NOT_FOUND_ERROR，
-///    不再静默通过；IL 在编译期报父类缺方法（阶段差异，单独断言）。
+/// 2. 父类（含更上层）找不到目标方法时，解释器、IL 与虚拟机都在调用点报可捕获的
+///    METHOD_NOT_FOUND_ERROR（批次 45 起 IL 不再是编译期 INVALID_OPERATION_ERROR）。
 /// </summary>
 [Collection("Sequential")]
 public class SuperMissingTargetCrossModeTests
@@ -116,9 +116,9 @@ public class SuperMissingTargetCrossModeTests
     }
 
     [Fact]
-    public void MissingParentInit_ReportsMethodNotFoundInInterpreterAndVm()
+    public void MissingParentInit_ReportsMethodNotFoundInAllModes()
     {
-        // 父类及其祖先都没有 init：解释器不再静默通过，与虚拟机同报 METHOD_NOT_FOUND_ERROR。
+        // 父类及其祖先都没有 init：三模式同报运行期可捕获的 METHOD_NOT_FOUND_ERROR。
         const string code = """
             class A {
                 func hello() -> string { return "a" }
@@ -131,7 +131,7 @@ public class SuperMissingTargetCrossModeTests
             b <- B()
             """;
 
-        foreach (var mode in new[] { ModeInterpreter, ModeVm })
+        foreach (var mode in new[] { ModeInterpreter, ModeIl, ModeVm })
         {
             var error = CaptureError(code, mode);
             Assert.NotNull(error);
@@ -141,9 +141,58 @@ public class SuperMissingTargetCrossModeTests
     }
 
     [Fact]
-    public void MissingParentInit_IsCompileErrorInIl()
+    public void MissingParentMethod_Uncaught_StopsScriptAtRuntimeInAllModes()
     {
-        // IL 在编译期完成父类方法检查：报父类 'A' 未找到 init（已知阶段差异，不参与运行期错误码对齐）。
+        // 未被语言 catch 时，三模式都因运行期 METHOD_NOT_FOUND_ERROR 中止，
+        // 后续语句不执行（IL 不再在编译期就把程序挡掉）。
+        const string code = """
+            class A { }
+            class B extends A {
+                func callMissing() -> void {
+                    super.nope()
+                }
+            }
+            b <- B()
+            b.callMissing()
+            PrintLine("unreachable")
+            """;
+
+        foreach (var mode in new[] { ModeInterpreter, ModeIl, ModeVm })
+        {
+            var error = CaptureError(code, mode);
+            Assert.NotNull(error);
+            Assert.Equal("METHOD_NOT_FOUND_ERROR", error.ErrorCode);
+            Assert.DoesNotContain("unreachable", CaptureOutputIgnoringThrow(code, mode));
+        }
+    }
+
+    /// <summary>执行并收集输出；异常照常吞下（由 <see cref="CaptureError"/> 单独断言）。</summary>
+    private static string CaptureOutputIgnoringThrow(string code, string mode)
+    {
+        var writer = new StringWriter();
+        var original = Console.Out;
+        Console.SetOut(writer);
+        try
+        {
+            Execute(code, mode);
+        }
+        catch (Exception)
+        {
+            // 预期：错误已被 CaptureError 断言，这里只要确认没有打印后续语句。
+        }
+        finally
+        {
+            Console.SetOut(original);
+        }
+
+        return writer.ToString();
+    }
+
+    [Fact]
+    public void MissingParentInit_ReportsMethodNotFoundAtCallSiteInIl()
+    {
+        // 批次 45：IL 不再在编译期中断，改为在 super.init() 调用点抛语言异常，
+        // 错误带调用点位置（与解释器/VM 的运行期错误同一阶段）。
         const string code = """
             class A {
                 func hello() -> string { return "a" }
@@ -158,12 +207,12 @@ public class SuperMissingTargetCrossModeTests
 
         var error = CaptureError(code, ModeIl);
         Assert.NotNull(error);
-        Assert.Contains("未找到方法 'init'", error.OriginalMessage);
-        Assert.Contains("A", error.OriginalMessage);
+        Assert.Equal("METHOD_NOT_FOUND_ERROR", error.ErrorCode);
+        Assert.Equal(6, error.Position.Line);
     }
 
     [Fact]
-    public void MissingParentMethod_ReportsMethodNotFoundInInterpreterAndVm()
+    public void MissingParentMethod_ReportsMethodNotFoundInAllModes()
     {
         // super.nope() 与普通缺失方法同口径：父类链里没有该方法就报 METHOD_NOT_FOUND_ERROR。
         const string code = """
@@ -179,7 +228,7 @@ public class SuperMissingTargetCrossModeTests
             b.callMissing()
             """;
 
-        foreach (var mode in new[] { ModeInterpreter, ModeVm })
+        foreach (var mode in new[] { ModeInterpreter, ModeIl, ModeVm })
         {
             var error = CaptureError(code, mode);
             Assert.NotNull(error);
@@ -189,9 +238,10 @@ public class SuperMissingTargetCrossModeTests
     }
 
     [Fact]
-    public void MissingParentInit_IsCatchableWithErrorCodeInInterpreterAndVm()
+    public void MissingParentInit_IsCatchableWithErrorCodeInAllModes()
     {
-        // 修复后 super.init() 的缺失错误可被语言 try/catch 捕获，错误码与 VM 一致。
+        // super.init() 的缺失错误可被语言 try/catch 捕获；批次 45 起 IL 也走运行期，
+        // 与解释器/VM 的错误码一致。
         const string code = """
             class A { }
             class B extends A {
@@ -206,7 +256,7 @@ public class SuperMissingTargetCrossModeTests
             b <- B()
             """;
 
-        foreach (var mode in new[] { ModeInterpreter, ModeVm })
+        foreach (var mode in new[] { ModeInterpreter, ModeIl, ModeVm })
         {
             Assert.EndsWith($"caught:METHOD_NOT_FOUND_ERROR{Environment.NewLine}", CaptureOutput(code, mode));
         }

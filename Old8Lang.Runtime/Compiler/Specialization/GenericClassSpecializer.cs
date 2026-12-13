@@ -88,34 +88,38 @@ public static class GenericClassSpecializer
             // 2. 如果是泛型类模板，需要特化
             if (parentTemplate is { IsGeneric: true })
             {
-                // 构建父类的类型参数映射
+                // 构建父类的类型参数映射：写出的实参按位置绑定到父类参数，
+                // 缺少实参的类型参数按动态类型处理（object 特化）。
+                // 非泛型子类继承裸泛型父类的入口不经过本类特化，
+                // 但这里仍保持同一条规则，供省略实参的泛型子类（class C<T> extends Box 之外
+                // 的实参个数不足形态）使用。
+                var parentParameters = parentTemplate.GenericParameters!;
+                var declaredArguments = typeTemplate.ParentGenericTypeParameters;
                 var parentTypeArgs = new Dictionary<string, Type>();
 
-                if (typeTemplate.ParentGenericTypeParameters != null &&
-                    typeTemplate.ParentGenericTypeParameters.Count == parentTemplate.GenericParameters!.Count)
+                for (var i = 0; i < parentParameters.Count; i++)
                 {
-                    for (int i = 0; i < typeTemplate.ParentGenericTypeParameters.Count; i++)
+                    var paramName = parentParameters[i].Name;
+                    if (declaredArguments is not null && i < declaredArguments.Count)
                     {
-                        var argName = typeTemplate.ParentGenericTypeParameters[i];
-                        var paramName = parentTemplate.GenericParameters[i].Name;
+                        var argName = declaredArguments[i];
 
                         // 解析 argName
                         // 优先从当前类的 typeArguments 查找（T -> int）
-                        var resolvedType = typeArguments.TryGetValue(argName, out var t) ? t :
+                        parentTypeArgs[paramName] = typeArguments.TryGetValue(argName, out var t)
+                            ? t
                             // 尝试作为具体类型解析
-                            resolver.ResolveType(argName);
-
-                        parentTypeArgs[paramName] = resolvedType;
+                            : resolver.ResolveType(argName);
                     }
+                    else
+                    {
+                        // 未绑定类型参数：按动态类型处理
+                        parentTypeArgs[paramName] = typeof(object);
+                    }
+                }
 
-                    // 递归特化父类
-                    parentType = CreateSpecialization(parentTemplate, parentTypeArgs, local);
-                }
-                else
-                {
-                    // 泛型参数不匹配，回退到 object (或者应该报错)
-                    parentType = typeof(object);
-                }
+                // 递归特化父类
+                parentType = CreateSpecialization(parentTemplate, parentTypeArgs, local);
             }
             // 3. 检查是否是已编译的类
             else if (local.ClassVar.TryGetValue(parentName, out var pType))

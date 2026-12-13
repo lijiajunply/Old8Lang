@@ -228,8 +228,9 @@ public static class IlNativeCollectionBridge
         // 别名（例如字典的 Delete / delete）通过方法自身的规范名判断，而不是调用点写法。
         var canonicalName = method.Names.Length > 0 ? method.Names[0] : methodName;
         SyncBack(wrapped, receiver, canonicalName);
-        // 元组保持语言值，链式 .ToStr() / 切片显示才与解释器一致；其余结果还原成原生值。
-        result = value is TupleLangValue ? value : IlValueBridge.Unwrap(value);
+        // 元组保持语言值，链式 .ToStr() / 切片显示才与解释器一致；无返回值方法（如 Task.Delay().Await()）
+        // 也保持 VoidLangValue，解包成原生 null 会让后续 ToStr() 得到 "null" 而不是空字符串。
+        result = value is TupleLangValue or VoidLangValue ? value : IlValueBridge.Unwrap(value);
         return true;
     }
 

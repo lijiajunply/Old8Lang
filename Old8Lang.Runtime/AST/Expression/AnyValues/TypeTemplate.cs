@@ -97,6 +97,87 @@ public partial class TypeTemplate(
     }
 
     /// <summary>
+    /// 沿父类链枚举类方法体内可见的静态成员（字段与方法），子类同名声明优先。
+    /// </summary>
+    /// <remarks>
+    /// 方法体执行时把这些成员注入当前帧，裸名读写才能解析到类级存储；
+    /// <c>IsField</c> 为 true 的条目在方法返回时需要把修改同步回 <c>Owner</c> 的静态存储。
+    /// </remarks>
+    internal IEnumerable<(TypeTemplate Owner, string Name, LangValueType Value, bool IsField)>
+        EnumerateStaticMembersAlongChain(VariateManager manager)
+    {
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var visited = new HashSet<TypeTemplate>();
+        TypeTemplate? current = this;
+        // visited 由展开方法维护（每层先登记自身再展开 mixin），外层据此防父链成环。
+        while (current is not null && !visited.Contains(current))
+        {
+            foreach (var member in EnumerateStaticMembersWithMixins(current, manager, seen, visited))
+            {
+                yield return member;
+            }
+
+            current = current.ParentClassName is not null &&
+                      manager.GetAny(new LangId(current.ParentClassName)) is TypeTemplate parent
+                ? parent
+                : null;
+        }
+    }
+
+    /// <summary>
+    /// 枚举一个类层级上的静态成员：自身优先，其次按声明顺序展开 mixin（含父 mixin）。
+    /// </summary>
+    private static IEnumerable<(TypeTemplate Owner, string Name, LangValueType Value, bool IsField)>
+        EnumerateStaticMembersWithMixins(TypeTemplate template, VariateManager manager,
+            HashSet<string> seen, HashSet<TypeTemplate> visited)
+    {
+        if (!visited.Add(template))
+        {
+            yield break;
+        }
+
+        foreach (var (memberId, memberExpr) in template.StaticVariates)
+        {
+            var name = memberId.IdName;
+            if (!seen.Add(name))
+            {
+                continue;
+            }
+
+            if (memberExpr is FuncLangValue or MethodOverloadList)
+            {
+                yield return (template, name, memberExpr.Accept(RuntimeVisitors.CreateInterpreter(manager)), false);
+                continue;
+            }
+
+            yield return (template, name, template.GetStaticVariableValue(name, manager), true);
+        }
+
+        foreach (var mixinName in template.MixinNames)
+        {
+            if (manager.GetAny(new LangId(mixinName)) is not TypeTemplate mixin)
+            {
+                continue;
+            }
+
+            foreach (var member in EnumerateStaticMembersWithMixins(mixin, manager, seen, visited))
+            {
+                yield return member;
+            }
+        }
+
+        // 父 mixin（mixin Q extends P）的静态成员在子 mixin 与混入类方法体内同样可见。
+        if (template.IsMixin && template.ParentClassName is not null &&
+            manager.GetAny(new LangId(template.ParentClassName)) is TypeTemplate parentMixin)
+        {
+            foreach (var member in EnumerateStaticMembersWithMixins(parentMixin, manager, seen, visited))
+            {
+                yield return member;
+            }
+        }
+    }
+
+    /// <summary>
     /// 设置静态成员的值
     /// </summary>
     /// <param name="memberName">成员名称</param>
@@ -312,23 +393,20 @@ public partial class TypeTemplate(
                 // 记录注入快照：方法体若没有改动某个静态变量的局部绑定，
                 // 提取时不能把这份旧快照回写，否则会覆盖嵌套静态调用里
                 // SetStaticMember 已经写入 _staticVariableValues 的新值。
-                var injectedStaticValues = new Dictionary<string, LangValueType?>(StringComparer.Ordinal);
+                var injectedStaticFields = new List<(TypeTemplate Owner, string Name, LangValueType Injected)>();
 
                 try
                 {
-                    // 静态变量与静态方法都作为本帧的局部绑定注入
-                    foreach (var (staticKey, staticValue) in StaticVariates)
+                    // 静态变量与静态方法都作为本帧的局部绑定注入。
+                    // 父类静态成员按词法链一并注入：子类静态方法体内的裸名读写
+                    // 落到声明该成员的父类模板存储上（Todo「静态字段裸名不沿父类链继承」）。
+                    foreach (var (owner, memberName, memberValue, isField) in EnumerateStaticMembersAlongChain(manager))
                     {
-                        if (staticValue is FuncLangValue staticMethod)
+                        tempManager.SetLocal(new LangId(memberName), memberValue);
+                        if (isField)
                         {
-                            tempManager.SetLocal(staticKey, staticMethod);
-                            continue;
+                            injectedStaticFields.Add((owner, memberName, memberValue));
                         }
-
-                        var currentVariableName = staticKey.IdName;
-                        var currentValue = GetStaticVariableValue(currentVariableName, manager);
-                        injectedStaticValues[currentVariableName] = currentValue;
-                        tempManager.SetLocal(new LangId(currentVariableName), currentValue);
                     }
 
                     // 泛型类的静态方法：显式类型实参来自 InstantiateGeneric，
@@ -400,42 +478,29 @@ public partial class TypeTemplate(
                 var result = func.Run(tempManager, callArgs ?? instance.Ids, callNamedArgs ?? instance.NamedArgs,
                     instance.Position);
 
-                // 从临时管理器中提取更新后的静态变量值，并保存到类中
-                // 注意:如果静态方法内部通过 ClassName.staticField <- value 进行赋值,
-                // 值已经通过 SetStaticMember 直接更新到 StaticVariableValues 了,
-                // 这里我们只需要同步那些作为局部变量被修改的静态变量
-                foreach (var (staticKey, staticValue) in StaticVariates)
+                // 从临时管理器中提取更新后的静态变量值，写回声明该字段的类模板。
+                // 静态方法内部通过 ClassName.staticField <- value 赋值时已经直接写入存储，
+                // 这里只同步那些作为局部绑定被改动过的静态字段。
+                foreach (var (owner, variableName, injectedValue) in injectedStaticFields)
                 {
-                    if (staticValue is not FuncLangValue) // 只处理变量，不处理方法
+                    var tempValue = tempManager.GetValue(new LangId(variableName));
+                    if (tempValue is null)
                     {
-                        var variableName = staticKey.IdName;
-                        // 尝试从tempManager中获取局部变量形式的更新值
-                        var tempValue = tempManager.GetValue(new LangId(variableName));
-                        if (tempValue is not null)
-                        {
-                            // 局部绑定仍是注入时的快照，说明方法体没有改动它（改动可能发生在
-                            // 嵌套静态调用里，已由 SetStaticMember 写入 _staticVariableValues）
-                            if (injectedStaticValues.TryGetValue(variableName, out var injectedValue) &&
-                                ReferenceEquals(tempValue, injectedValue))
-                            {
-                                continue;
-                            }
+                        continue;
+                    }
 
-                            // 只有当tempManager中的值与StaticVariableValues中的值不同时才更新
-                            // 这样可以避免覆盖通过 SetStaticMember 已经更新的值
-                            var currentStoredValue = _staticVariableValues.GetValueOrDefault(variableName);
-                            if (currentStoredValue is null || !ReferenceEquals(tempValue, currentStoredValue))
-                            {
-                                // 保存到 StaticVariableValues（TypeTemplate 的实例字段）
-                                _staticVariableValues[variableName] = tempValue;
-                                // 同时保存到元数据缓存（如果存在）
-                                if (MetadataCache is not null &&
-                                    MetadataCache.StaticMembers.ContainsKey(variableName))
-                                {
-                                    MetadataCache.StaticMembers[variableName] = tempValue;
-                                }
-                            }
-                        }
+                    // 局部绑定仍是注入时的快照，说明方法体没有改动它（改动可能发生在
+                    // 嵌套静态调用里，已由 SetStaticMember 写入类级存储）。
+                    if (ReferenceEquals(tempValue, injectedValue))
+                    {
+                        continue;
+                    }
+
+                    // 只有当临时绑定与类级存储不同时才更新，避免覆盖嵌套静态调用刚写入的值。
+                    var currentStoredValue = owner._staticVariableValues.GetValueOrDefault(variableName);
+                    if (currentStoredValue is null || !ReferenceEquals(tempValue, currentStoredValue))
+                    {
+                        owner.SetStaticMember(variableName, tempValue, tempManager);
                     }
                 }
 
@@ -641,25 +706,27 @@ public partial class TypeTemplate(
     /// 按子类当前实参替换后，再对应到父类自己的参数名上（<c>E → int</c>）。
     /// </summary>
     /// <remarks>
-    /// 实参个数与父类声明不匹配（含 <c>extends Base</c> 未写实参）时返回 null，
-    /// 保持原有「按裸父类名解析」的回退行为，不臆造特化。
+    /// 实参个数少于父类声明（含 <c>extends Base</c> 未写实参）时，缺少实参的类型参数
+    /// 按动态类型处理（替换为 <c>object</c>），与 IL/VM 的 object 特化同一条契约。
     /// </remarks>
     private static Dictionary<string, string>? BuildParentTypeParameterSubstitution(
         TypeTemplate child,
         TypeTemplate parent,
         IReadOnlyDictionary<string, string>? childSubstitution)
     {
-        if (parent.GenericParameters is not { Count: > 0 } parentParameters ||
-            child.ParentGenericTypeParameters is not { Count: > 0 } declaredArguments ||
-            declaredArguments.Count != parentParameters.Count)
+        if (parent.GenericParameters is not { Count: > 0 } parentParameters)
         {
             return null;
         }
 
+        var declaredArguments = child.ParentGenericTypeParameters;
         var substitution = new Dictionary<string, string>(StringComparer.Ordinal);
         for (var i = 0; i < parentParameters.Count; i++)
         {
-            var argument = declaredArguments[i];
+            // 未写出的实参（含整个 extends Base 裸父类名）按动态类型处理。
+            var argument = declaredArguments is not null && i < declaredArguments.Count
+                ? declaredArguments[i]
+                : "object";
             if (childSubstitution is { Count: > 0 })
             {
                 argument = SubstituteTypeAnnotation(argument, childSubstitution);
@@ -930,7 +997,8 @@ public partial class TypeTemplate(
 
     /// <summary>
     /// 递归收集父类链上类型参数到实际类型的映射。
-    /// 父类参数名与子类不同（<c>Base&lt;E&gt;</c> / <c>extends Base&lt;T&gt;</c>）时补一条 <c>E -> int</c>。
+    /// 父类参数名与子类不同（<c>Base&lt;E&gt;</c> / <c>extends Base&lt;T&gt;</c>）时补一条 <c>E -> int</c>；
+    /// 未写出的实参（<c>class IntBox extends Box</c>）按动态类型处理（<c>E -> object</c>）。
     /// </summary>
     private static void CollectInheritedTypeArgumentMapping(
         TypeTemplate type,
@@ -940,17 +1008,18 @@ public partial class TypeTemplate(
     {
         if (type.ParentClassName is null ||
             ResolveTypeTemplate(manager, type.ParentClassName) is not { IsGeneric: true } parent ||
-            parent.GenericParameters is not { Count: > 0 } parentParameters ||
-            type.ParentGenericTypeParameters is not { Count: > 0 } declaredArguments ||
-            declaredArguments.Count != parentParameters.Count)
+            parent.GenericParameters is not { Count: > 0 } parentParameters)
         {
             return;
         }
 
+        var declaredArguments = type.ParentGenericTypeParameters;
         for (var i = 0; i < parentParameters.Count; i++)
         {
             // 实参可能仍是子类的类型参数（extends Base<T>）：先按已收集的映射替换。
-            var resolvedName = declaredArguments[i];
+            // 未写出的实参（裸父类名或个数不足）按动态类型处理，与 IL/VM 的 object 特化一致。
+            var isBound = declaredArguments is not null && i < declaredArguments.Count;
+            var resolvedName = isBound ? declaredArguments![i] : "object";
             if (mapping.Count > 0)
             {
                 resolvedName = FuncLangValue.ReplaceGenericTypeParameters(resolvedName, mapping);
@@ -958,6 +1027,23 @@ public partial class TypeTemplate(
 
             var typeInfo = annotationManager?.GetTypeFamily().GetType(resolvedName)
                            ?? new PrimitiveTypeInfo(resolvedName);
+
+            // 未写出实参时父类按 object 特化：约束不接受 object 的父类（如 where T: struct）
+            // 必须与 IL/VM 一样拒绝，而不是静默按动态类型跑通（批次 45）。
+            if (!isBound)
+            {
+                var validation = GenericConstraintValidator.Validate(
+                    parentParameters[i], typeInfo, mapping, manager);
+                if (!validation.IsValid)
+                {
+                    throw new TypeError(type.Position,
+                        $"泛型父类 '{parent.ClassName}' 的类型参数 '{parentParameters[i].Name}' " +
+                        $"不接受默认动态（object）特化；请让子类声明类型参数" +
+                        $"（例如 class {type.ClassName}<T> extends {parent.ClassName}<T>）" +
+                        $"或改为继承非泛型父类（{validation.ErrorMessage}）");
+                }
+            }
+
             mapping[parentParameters[i].Name] = typeInfo;
         }
 

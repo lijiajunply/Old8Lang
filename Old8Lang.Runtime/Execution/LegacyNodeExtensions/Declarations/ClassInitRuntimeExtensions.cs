@@ -68,18 +68,54 @@ public static partial class ClassInitRuntimeExtensions
         // 元素类型放宽到 FieldInfo：子类重声明同名字段时复用父类（已完成类型的）字段槽位。
         var fieldBuilders = new List<(FieldInfo, LangExpression)>();
 
-        // 首先，如果有父类，将父类的字段信息复制到当前类的FieldVar中
+        // 首先，如果有父类，将父类（含整条祖先链）的字段信息复制到当前类的FieldVar中。
+        // 优先按 TypeBuilder 已确定的基类取字段：非泛型子类继承裸泛型父类时，
+        // 基类是父类模板的 object 特化（Box<T> -> Box_Object），它不在 ClassVar 里，
+        // 只查 ClassVar 会让子类方法看不到继承字段（批次 45）。
+        // 继承字段（含 protected、静态字段）需要在子类方法中参与类型推断与直接访问；
+        // 静态字段只在声明类存一份，代码生成按 ldsfld/stsfld 发射，不压入 this。
         var parentClassName = node.GetTypeTemplate().ParentClassName;
-        if (parentClassName is not null &&
-            local.ClassVar.TryGetValue(parentClassName, out var parentType))
+        var declaredBaseType = typeBuilder.BaseType;
+        Type? inheritedStart = null;
+        if (declaredBaseType is not null &&
+            declaredBaseType is not TypeBuilder &&
+            declaredBaseType != typeof(object) &&
+            declaredBaseType != typeof(Old8Lang.Runtime.LangObject) &&
+            !declaredBaseType.IsInterface)
         {
-            // 继承字段（含 protected）需要在子类方法中参与类型推断与直接访问。
-            var parentFields = parentType.GetFields(
-                BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
-            foreach (var parentField in parentFields)
+            inheritedStart = declaredBaseType;
+        }
+        else if (parentClassName is not null &&
+                 local.ClassVar.TryGetValue(parentClassName, out var parentType))
+        {
+            inheritedStart = parentType;
+        }
+
+        if (inheritedStart is not null)
+        {
+            var visitedAncestors = new HashSet<Type>();
+            for (var ancestorType = inheritedStart;
+                 ancestorType is not null &&
+                 ancestorType != typeof(object) &&
+                 ancestorType != typeof(Old8Lang.Runtime.LangObject) &&
+                 visitedAncestors.Add(ancestorType);
+                 ancestorType = ancestorType.BaseType)
             {
-                // 将父类字段添加到FieldVar中，这样子类方法就能访问父类字段
-                local.FieldVar[parentField.Name] = parentField;
+                // 只取该层自己声明的字段（DeclaredOnly）：反射的 GetFields 不保证
+                // 返回祖先的静态字段，逐级上溯后才能看到爷爷类的成员。
+                foreach (var ancestorField in ancestorType.GetFields(
+                             BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance |
+                             BindingFlags.Static | BindingFlags.DeclaredOnly))
+                {
+                    // private 字段不参与继承（子类方法不能按裸名访问父类私有字段）。
+                    if (!ancestorField.IsPublic && !ancestorField.IsFamily && !ancestorField.IsFamilyOrAssembly)
+                    {
+                        continue;
+                    }
+
+                    // TryAdd：更近的父类/子类同名声明已登记时保留近者。
+                    local.FieldVar.TryAdd(ancestorField.Name, ancestorField);
+                }
             }
         }
 

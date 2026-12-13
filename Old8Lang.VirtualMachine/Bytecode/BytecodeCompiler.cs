@@ -1215,7 +1215,8 @@ public class BytecodeCompiler : IBytecodeCompiler
     }
 
     /// <summary>
-    /// 解析静态字段的声明类型名：本类静态字段优先，其次按混入优先级查找 mixin 的静态外壳类。
+    /// 解析静态字段的声明类型名：本类静态字段优先，其次按混入优先级查找 mixin 的静态外壳类，
+    /// 最后沿父类链上溯（更近的类遮蔽更远父类的同名静态成员）。
     /// </summary>
     /// <remarks>
     /// mixin 的静态成员挂在同名「静态外壳」类上（<see cref="DeclareMixinStaticHolder"/>），
@@ -1229,12 +1230,23 @@ public class BytecodeCompiler : IBytecodeCompiler
             return null;
         }
 
-        if (_currentClass.StaticFields.Any(f => f.Name == name))
+        var visitedMixins = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var metadata in EnumerateCurrentClassHierarchy())
         {
-            return _currentClass.Name;
+            if (metadata.StaticFields.Any(f => f.Name == name))
+            {
+                return metadata.Name;
+            }
+
+            // 每层先看本层 mixin：更近的类遮蔽更远父类的静态字段。
+            var mixinOwner = FindMixinStaticFieldOwner(metadata.Mixins, name, visitedMixins);
+            if (mixinOwner != null)
+            {
+                return mixinOwner;
+            }
         }
 
-        return FindMixinStaticFieldOwner(_currentClass.Mixins, name, new HashSet<string>(StringComparer.Ordinal));
+        return null;
     }
 
     /// <summary>
@@ -1271,58 +1283,44 @@ public class BytecodeCompiler : IBytecodeCompiler
     }
 
     /// <summary>
-    /// 检查变量是否是当前类的字段（实例字段沿父类链上溯；静态字段仍只认本类）。
+    /// 沿当前类 → 父类链枚举类元数据（父类按 <see cref="ClassMetadata.BaseClassName"/> 解析）。
     /// </summary>
-    public bool IsClassField(string name)
+    /// <remarks>
+    /// mixin 方法体编译时 <see cref="_currentClass"/> 是临时的字段上下文，不在字节码文件里，
+    /// 此时链到此为止（其字段已合并在上下文自身）。
+    /// </remarks>
+    private IEnumerable<ClassMetadata> EnumerateCurrentClassHierarchy()
     {
-        if (_currentClass == null)
-            return false;
+        var visited = new HashSet<ClassMetadata>();
+        ClassMetadata? current = _currentClass;
+        while (current is not null && visited.Add(current))
+        {
+            yield return current;
 
-        // 本类字段（含随类合并的 mixin 字段，以及 mixin 方法编译时的合成上下文；
-        // 合成上下文不登记在类表里，不能依赖 GetClassMetadata 查找）
-        if (_currentClass.Fields.Any(f => f.Name == name))
-            return true;
+            if (string.IsNullOrEmpty(current.BaseClassName))
+            {
+                yield break;
+            }
 
-        // 父类链上的实例字段（运行期 GetField/SetField 本身按 BaseClassName 解析）
-        if (_currentClass.BaseClassName is { } baseClassName &&
-            IsInstanceFieldInBaseChain(baseClassName, name))
-            return true;
-
-        // 检查静态字段（本类静态字段；mixin 静态字段归同名外壳类。静态字段的继承语义另行裁决，这里不沿父链）
-        if (GetStaticFieldOwner(name) != null)
-            return true;
-
-        return false;
+            current = _bytecodeFile.Classes.FirstOrDefault(candidate => candidate.Name == current.BaseClassName);
+        }
     }
 
     /// <summary>
-    /// 从给定类名起沿 <c>BaseClassName</c> 查找实例字段（不含起点类自身之外的静态字段）。
+    /// 当前类（含父类链）是否声明了指定名称的实例字段。
     /// </summary>
-    /// <remarks>
-    /// 供类方法体内的裸名字段读写按隐式 <c>this.field</c> 解析。泛型特化类的父类名
-    /// 已在声明时替换成特化名（如 <c>Base$int</c>），这里沿用同一份 <see cref="ClassMetadata"/> 表查找。
-    /// </remarks>
-    private bool IsInstanceFieldInBaseChain(string className, string fieldName)
+    public bool IsInstanceFieldInClassChain(string name)
     {
-        var visitedClasses = new HashSet<string>(StringComparer.Ordinal);
-        var current = className;
-        while (current is not null && visitedClasses.Add(current))
-        {
-            var metadata = GetClassMetadata(current);
-            if (metadata is null)
-            {
-                return false;
-            }
+        return _currentClass is not null &&
+               EnumerateCurrentClassHierarchy().Any(metadata => metadata.Fields.Any(f => f.Name == name));
+    }
 
-            if (metadata.Fields.Any(field => field.Name == fieldName))
-            {
-                return true;
-            }
-
-            current = metadata.BaseClassName;
-        }
-
-        return false;
+    /// <summary>
+    /// 检查变量是否是当前类或其父类的字段（实例字段优先，其次静态字段）。
+    /// </summary>
+    public bool IsClassField(string name)
+    {
+        return IsInstanceFieldInClassChain(name) || GetStaticFieldOwner(name) is not null;
     }
 
     /// <summary>

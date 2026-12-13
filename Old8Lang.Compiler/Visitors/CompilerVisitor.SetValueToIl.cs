@@ -312,7 +312,7 @@ public partial class CompilerVisitor
             return;
         }
 
-        // 1. 检查是否为字段赋值 (在类的方法中)
+        // 1. 检查是否为字段赋值 (在类的方法中，含沿父链继承的实例/静态字段)
         if (!local.LocalVar.ContainsKey(idName) && !local.ArgumentIndices.ContainsKey(idName) &&
             local.FieldVar.TryGetValue(idName, out var fieldInfo))
         {
@@ -792,7 +792,7 @@ public partial class CompilerVisitor
             return;
         }
 
-        // 2. 字段运算赋值：`calls <- calls + 1` 必须写回实例字段（R09），
+        // 2. 字段运算赋值：`calls <- calls + 1` 必须写回实例/静态字段（R09），
         // 不能落到下面新建同名局部，否则字段值永远不变。
         if (!local.LocalVar.ContainsKey(idName) && !local.ArgumentIndices.ContainsKey(idName) &&
             local.FieldVar.TryGetValue(idName, out var fieldInfo))

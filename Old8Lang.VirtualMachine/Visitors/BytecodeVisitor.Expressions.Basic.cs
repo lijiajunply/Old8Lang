@@ -27,22 +27,10 @@ public partial class BytecodeVisitor
             // 这是一个类名，应该作为全局变量加载（类元数据）
             Emit(OpCode.LoadGlobal, varName);
         }
-        // 静态字段属于类型本身：先加载类元数据再取字段，不能把首个参数当作 this。
-        // 声明类型可能是本类，也可能是声明该静态字段的 mixin 静态外壳（裸名与限定名共享存储）。
-        else if (_compiler.IsStaticClassField(varName))
-        {
-            Emit(OpCode.LoadGlobal, _compiler.GetStaticFieldOwner(varName)!);
-            Emit(OpCode.GetField, varName);
-        }
-        // 检查是否是当前类的字段
+        // 检查是否是当前类（含父类链）的字段
         else if (_compiler.IsClassField(varName))
         {
-            // 这是一个字段访问：this.field
-            // 加载 this（第一个局部变量）
-            Emit(OpCode.LoadLocal, 0);
-
-            // 加载字段
-            Emit(OpCode.GetField, varName);
+            EmitBareFieldLoad(varName);
         }
         // 静态类本身作为一等值（如 value <- Task / a <- Assert / t <- Thread）：
         // 编译期改写为带前缀的原生调用，运行期产出 VmStaticClassValue。

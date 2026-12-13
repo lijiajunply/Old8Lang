@@ -208,6 +208,46 @@ public partial class BytecodeVisitor
     }
 
     /// <summary>
+    /// 非泛型类声明时写入 <c>ClassMetadata.BaseClassName</c> 的父类名。
+    /// </summary>
+    /// <remarks>
+    /// 非泛型子类继承裸泛型父类（<c>class IntBox extends Box</c>）时没有类型参数可绑定，
+    /// 父类模板的每个类型参数按动态类型处理，指向父类的 object 特化（<c>Box$object</c>）；
+    /// 与 IL 的 <c>Box_Object</c> 和解释器的未绑定行为是同一条契约。
+    /// 泛型子类的父链由 <see cref="ResolveSpecializedParentClassName"/> 在其特化时解析。
+    /// </remarks>
+    private string? ResolveDeclaredParentClassName(TypeTemplate typeTemplate)
+    {
+        var parentName = typeTemplate.ParentClassName;
+        if (string.IsNullOrEmpty(parentName))
+        {
+            return null;
+        }
+
+        // 子类自身泛型：父链按 extends 实参/位置绑定在特化时解析。
+        // 非泛型子类写显式实参（extends Box<int>）的形态已在解析期拒绝。
+        if (typeTemplate.GenericParameters is { Count: > 0 } ||
+            !_compiler.GenericClasses.TryGetValue(parentName, out var parentTemplate) ||
+            parentTemplate.GenericParameters is not { Count: > 0 } parentParameters)
+        {
+            return parentName;
+        }
+
+        var typeArgumentNames = parentParameters.Select(_ => "object").ToList();
+        try
+        {
+            return EnsureSpecializedClass(parentName, typeArgumentNames);
+        }
+        catch (Exception exception) when (exception is TypeError or ArgumentException)
+        {
+            throw new TypeError(typeTemplate.Position,
+                $"泛型父类 '{parentName}' 的类型参数约束不接受默认动态（object）特化；" +
+                $"请让子类声明类型参数（例如 class {typeTemplate.ClassName}<T> extends {parentName}<T>）" +
+                $"或改为继承非泛型父类（{exception.Message}）");
+        }
+    }
+
+    /// <summary>
     /// 解析泛型类静态入口 / 实例化写出的类型实参名（嵌套泛型上下文里把 T 换成实际类型）。
     /// </summary>
     private List<string> ResolveGenericTypeArgumentNames(IReadOnlyList<string> typeArguments)

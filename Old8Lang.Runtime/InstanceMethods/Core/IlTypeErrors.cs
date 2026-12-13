@@ -158,6 +158,17 @@ public static class IlTypeErrors
     public static object? ThrowInvalidOperation(string message)
         => throw new InvalidOperationError(new SourcePosition(), message);
 
+    /// <summary>
+    /// 父类链上找不到目标方法（与解释器/VM 的 METHOD_NOT_FOUND_ERROR 一致）。
+    /// </summary>
+    /// <remarks>
+    /// <c>super.method(...)</c> 的目标缺失时，IL 无法构造调用签名；与其在编译期
+    /// 中断（异常会绕过语言层 try/catch），不如在调用点发射本方法，运行期抛可捕获的
+    /// 语言异常。
+    /// </remarks>
+    public static object? ThrowMethodNotFound(string className, string methodName, int line, int column)
+        => throw new MethodNotFoundError(new SourcePosition(line, column), methodName, className);
+
     /// <summary>函数参数类型不匹配。</summary>
     public static object? ThrowParameterMismatch(string expected, string actual, string parameterName)
         => throw new TypeError(new SourcePosition(), expected, actual,

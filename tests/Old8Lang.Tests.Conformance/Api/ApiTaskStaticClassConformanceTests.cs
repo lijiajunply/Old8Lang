@@ -55,7 +55,6 @@ public class ApiTaskStaticClassConformanceTests
             CaseId = "API-STC-TASK002-N1",
             ApiIds = ["API-STC-001", "API-STC-002", "API-STC-003"],
             ScenarioKind = ScenarioKind.Normal,
-            KnownDefectLink = Anchor,
             SourceCode = """
                 PrintLine("delay=" + Task.Delay(5).Await().ToStr())
                 ta <- Task.WhenAll([Task.FromResult(1), Task.FromResult(2)])
@@ -81,7 +80,6 @@ public class ApiTaskStaticClassConformanceTests
             CaseId = "API-STC-TASK004-N1",
             ApiIds = ["API-STC-011"],
             ScenarioKind = ScenarioKind.Normal,
-            KnownDefectLink = Anchor,
             SourceCode = """
                 PrintLine("factory=" + Task.Factory.StartNew(() -> 5).Result.ToStr())
                 """,
@@ -93,7 +91,6 @@ public class ApiTaskStaticClassConformanceTests
             ApiIds = ["API-STC-012", "API-STC-013", "API-STC-014"],
             ScenarioIds = Dims(["API-STC-012", "API-STC-013", "API-STC-014"], "normal"),
             ScenarioKind = ScenarioKind.SideEffect,
-            KnownDefectLink = Anchor,
             SourceCode = """
                 Thread.Sleep(1)
                 PrintLine("sleep-ok")
@@ -489,20 +486,16 @@ public class ApiTaskStaticClassConformanceTests
     }
 
     /// <summary>
-    /// 以下条目是已登记的产品缺陷分类；用例保持正确契约并由 KnownDefectLink 标记失败状态。
-    /// 本 Fact 只固定分类文本，不构成任何覆盖或通过证据。
+    /// 仍未修复的已登记缺陷分类；用例保持正确契约，不构成覆盖或通过证据。
     /// </summary>
     [Fact]
     public void TaskStaticKnownDefects_AreCategorized()
     {
         var declared = new Dictionary<string, string>
         {
-            ["API-STC-001"] = "Task.Delay(...).Await() 的 IL 返回 null（解释器/VM 为字符串空值）。",
-            ["API-STC-003"] = "Task.WhenAny(...).Result 的 IL 返回内层 Task 对象、VM 返回内层 Task 包装（解释器为内层结果值）。",
-            ["API-STC-011"] = "Task.Factory.StartNew(...).Result 的 IL 抛 RUNTIME_ERROR（Task.Result 成员缺失）。",
-            ["API-STC-012"] = "Thread.Sleep / TaskScheduler.Default / Thread.CurrentThread 在 IL 下触发编译期非法 IL（COMPILER_ERROR）。"
+            ["API-STC-003"] = "Task.WhenAny(...).Result 含无结果任务时的 IL 返回值与解释器/VM 不一致。"
         };
-        Assert.Equal(4, declared.Count);
+        Assert.Single(declared);
     }
 
     [Fact]

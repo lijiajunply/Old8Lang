@@ -1,6 +1,7 @@
 using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
+using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.InstanceMethods.Core;
@@ -61,7 +62,9 @@ public class TaskAwaitMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
                 case TaskLangValue taskLangValue:
                 {
                     var awaited = taskLangValue.Await();
-                    return IlValueBridge.Unwrap(awaited);
+                    // 无返回值的任务（如 Task.Delay）在语言层是 VoidLangValue；
+                    // 解包成原生 null 会让后续 ToStr()/字符串拼接与解释器不一致。
+                    return awaited is VoidLangValue ? VoidLangValue.Instance : IlValueBridge.Unwrap(awaited);
                 }
                 case Task<object> objectTask:
                     return objectTask.GetAwaiter().GetResult();
@@ -77,13 +80,13 @@ public class TaskAwaitMethod : BaseInstanceMethod, IIlNativeValueInstanceMethod
                             // 排除 VoidTaskResult（非泛型 Task 的内部状态机结果类型）
                             if (resultProp.PropertyType.Name == "VoidTaskResult")
                             {
-                                return null;
+                                return VoidLangValue.Instance;
                             }
                             return resultProp.GetValue(nativeTask);
                         }
                     }
 
-                    return null;
+                    return VoidLangValue.Instance;
                 }
                 default:
                     throw new ArgumentException($"Await 方法的实例必须是 Task 类型，实际为 {taskObj.GetType().Name}");

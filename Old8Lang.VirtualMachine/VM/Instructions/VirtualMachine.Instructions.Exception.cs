@@ -171,10 +171,12 @@ public partial class VirtualMachine
                         // 这是嵌套类访问，将嵌套类的 ClassMetadata 压入栈
                         Stack.PushRef(nestedClass);
                     }
-                    else if (classMetadata.StaticFieldValues.TryGetValue(fieldName, out var staticValue))
+                    else if (FindStaticFieldOwnerInHierarchy(classMetadata, fieldName) is { } staticOwner)
                     {
-                        ValidateFieldAccess(classMetadata.Name, fieldName, isStatic: true, instruction);
-                        Stack.PushObject(staticValue);
+                        // 静态字段沿父类链解析：子类名限定访问与子类方法体裸名访问
+                        // 都落到声明该字段的类级存储（不复制字段）。
+                        ValidateFieldAccess(staticOwner.Name, fieldName, isStatic: true, instruction, staticOwner);
+                        Stack.PushObject(staticOwner.StaticFieldValues[fieldName]);
                     }
                     else
                     {
@@ -192,10 +194,10 @@ public partial class VirtualMachine
                         Stack.Push(vmVal);
                     }
                     else if (bytecodeObj.Metadata is { } objClassMeta &&
-                             objClassMeta.StaticFieldValues.TryGetValue(fieldName, out var staticVal))
+                             FindStaticFieldOwnerInHierarchy(objClassMeta, fieldName) is { } staticOwner)
                     {
-                        ValidateFieldAccess(objClassMeta.Name, fieldName, isStatic: true, instruction, objClassMeta);
-                        Stack.PushObject(staticVal);
+                        ValidateFieldAccess(staticOwner.Name, fieldName, isStatic: true, instruction, staticOwner);
+                        Stack.PushObject(staticOwner.StaticFieldValues[fieldName]);
                     }
                     else
                     {
@@ -496,12 +498,12 @@ public partial class VirtualMachine
                 // 如果是 ClassMetadata（设置静态字段）
                 if (obj is ClassMetadata classMetadata)
                 {
-                    if (classMetadata.StaticFieldValues.ContainsKey(fieldName))
+                    if (FindStaticFieldOwnerInHierarchy(classMetadata, fieldName) is { } staticOwner)
                     {
-                        ValidateFieldAccess(classMetadata.Name, fieldName, isStatic: true, instruction);
-                        // 检查静态字段类型
-                        ValidateStaticFieldType(classMetadata, fieldName, value, instruction);
-                        classMetadata.StaticFieldValues[fieldName] = value;
+                        // 静态字段沿父类链解析：写入落在声明该字段的类级存储。
+                        ValidateFieldAccess(staticOwner.Name, fieldName, isStatic: true, instruction, staticOwner);
+                        ValidateStaticFieldType(staticOwner, fieldName, value, instruction);
+                        staticOwner.StaticFieldValues[fieldName] = value;
                     }
                     else
                     {
@@ -521,11 +523,11 @@ public partial class VirtualMachine
                         bytecodeObj.TrySetFieldVmValue(fieldName, VmValue.FromObject(value));
                     }
                     else if (bytecodeObj.Metadata is { } objClassMeta &&
-                             objClassMeta.StaticFieldValues.ContainsKey(fieldName))
+                             FindStaticFieldOwnerInHierarchy(objClassMeta, fieldName) is { } staticOwner)
                     {
-                        ValidateFieldAccess(objClassMeta.Name, fieldName, isStatic: true, instruction, objClassMeta);
-                        ValidateStaticFieldType(objClassMeta, fieldName, value, instruction);
-                        objClassMeta.StaticFieldValues[fieldName] = value;
+                        ValidateFieldAccess(staticOwner.Name, fieldName, isStatic: true, instruction, staticOwner);
+                        ValidateStaticFieldType(staticOwner, fieldName, value, instruction);
+                        staticOwner.StaticFieldValues[fieldName] = value;
                     }
                     else if (bytecodeObj.Metadata != null)
                     {

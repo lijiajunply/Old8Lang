@@ -866,10 +866,14 @@ public partial class CompilerVisitor
         if (!local.LocalVar.ContainsKey(aliasName) && !local.ArgumentIndices.ContainsKey(aliasName) &&
             local.FieldVar.TryGetValue(aliasName, out var fieldInfo))
         {
-            ilGenerator.Emit(OpCodes.Ldarg_0);
+            if (!fieldInfo.IsStatic)
+            {
+                ilGenerator.Emit(OpCodes.Ldarg_0);
+            }
+
             ilGenerator.Emit(OpCodes.Ldloc, valueLocal);
             IlTypeCoercion.Emit(ilGenerator, typeof(object), fieldInfo.FieldType);
-            ilGenerator.Emit(OpCodes.Stfld, fieldInfo);
+            ilGenerator.Emit(fieldInfo.IsStatic ? OpCodes.Stsfld : OpCodes.Stfld, fieldInfo);
             return;
         }
 
@@ -1041,9 +1045,13 @@ public partial class CompilerVisitor
         if (!local.LocalVar.ContainsKey(name) && !local.ArgumentIndices.ContainsKey(name) &&
             local.FieldVar.TryGetValue(name, out var field))
         {
-            ilGenerator.Emit(OpCodes.Ldarg_0);
+            if (!field.IsStatic)
+            {
+                ilGenerator.Emit(OpCodes.Ldarg_0);
+            }
+
             LoadAs(field.FieldType);
-            ilGenerator.Emit(OpCodes.Stfld, field);
+            ilGenerator.Emit(field.IsStatic ? OpCodes.Stsfld : OpCodes.Stfld, field);
             return;
         }
 

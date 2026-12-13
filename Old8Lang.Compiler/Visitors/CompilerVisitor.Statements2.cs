@@ -10,6 +10,7 @@ using Old8Lang.AST.Expression.Value;
 using Old8Lang.AsyncGeneration;
 using Old8Lang.Compiler;
 using Old8Lang.Compiler.CodeGeneration;
+using Old8Lang.Compiler.Specialization;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 using Old8Lang.ModuleSystem.Resolution;
@@ -1500,9 +1501,39 @@ public partial class CompilerVisitor
             typeAttributes = TypeAttributes.Public | TypeAttributes.BeforeFieldInit;
 
             // 定义基类
+            // 父类名同时命中泛型模板与 ClassVar 时（泛型类带静态成员会额外生成只含静态成员的
+            // 「静态外壳」并登记 ClassVar），必须优先按泛型模板的 object 特化取基类，
+            // 否则子类会继承只有静态成员的外壳，丢掉父类的实例字段（批次 45）。
             var parentClassName = node.GetTypeTemplate().ParentClassName;
             if (parentClassName is not null &&
-                local.ClassVar.TryGetValue(parentClassName, out var parentType))
+                local.GenericClasses.TryGetValue(parentClassName, out var bareGenericParent) &&
+                bareGenericParent.IsGeneric &&
+                bareGenericParent.GenericParameters is { Count: > 0 } bareGenericParameters)
+            {
+                // 非泛型子类继承裸泛型父类（class IntBox extends Box）：子类没有类型参数可绑定，
+                // 父类的每个类型参数按动态类型处理 —— 用 object 特化父类模板作为基类，
+                // 与「extends Box<T> 按位置绑定」和裸类名静态调用的 object 特化同一条规则。
+                // 父类字段注解里的 T 随特化变成 object，父类 init 与子类共用同一套字段槽位。
+                var parentTypeArguments = bareGenericParameters.ToDictionary(
+                    parameter => parameter.Name,
+                    _ => typeof(object));
+                try
+                {
+                    baseType = GenericClassSpecializer.CreateSpecialization(
+                        bareGenericParent, parentTypeArguments, local);
+                }
+                catch (Exception exception) when (exception is TypeError or ArgumentException)
+                {
+                    // 约束不接受 object 的父类（如 where T: struct）无法动态特化：
+                    // 与解释器/VM 同口径拒绝，提示让子类声明类型参数。
+                    throw new TypeError(node.Position,
+                        $"泛型父类 '{bareGenericParent.ClassName}' 的类型参数约束不接受默认动态（object）特化；" +
+                        $"请让子类声明类型参数（例如 class {node.GetTypeTemplate().ClassName}<T> " +
+                        $"extends {bareGenericParent.ClassName}<T>）或改为继承非泛型父类（{exception.Message}）");
+                }
+            }
+            else if (parentClassName is not null &&
+                     local.ClassVar.TryGetValue(parentClassName, out var parentType))
             {
                 baseType = parentType;
             }

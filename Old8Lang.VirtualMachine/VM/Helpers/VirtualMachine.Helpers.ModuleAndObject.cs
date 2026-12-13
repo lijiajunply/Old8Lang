@@ -207,6 +207,27 @@ public partial class VirtualMachine
         return null;
     }
 
+    /// <summary>
+    /// 沿类层级查找静态字段的声明类（子类同名声明优先）。
+    /// </summary>
+    /// <remarks>
+    /// 静态字段只存一份，位于声明类；子类名限定访问（<c>派生类.父类静态字段</c>）
+    /// 与子类实例方法体内的裸名访问都解析到同一份类级存储。
+    /// </remarks>
+    private ClassMetadata? FindStaticFieldOwnerInHierarchy(ClassMetadata startClass, string fieldName)
+    {
+        var classFile = ResolveClassFile(startClass);
+        foreach (var (metadata, _) in GetClassHierarchyWithFiles(startClass, classFile))
+        {
+            if (metadata.StaticFieldValues.ContainsKey(fieldName))
+            {
+                return metadata;
+            }
+        }
+
+        return null;
+    }
+
     private BytecodeFile ResolveClassFile(ClassMetadata classMetadata)
     {
         if (_bytecodeFile.Classes.Contains(classMetadata))

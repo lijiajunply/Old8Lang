@@ -62,6 +62,16 @@ public static class DotOperatorILHelper
             return typeof(Thread);
         }
 
+        // TaskScheduler.Default：解释器/虚拟机都返回 TaskSchedulerLangValue（显示为 TaskScheduler）。
+        // IL 里 TaskScheduler 是全局静态类对象，没有对应的 CLR 类型可反射，必须显式构造语言值；
+        // 否则左操作数不发射任何指令，栈下溢会被 CLR 判为无效 IL（IL001）。
+        if (left is LangId { IdName: "TaskScheduler" } && right is LangId { IdName: "Default" })
+        {
+            ilGenerator.Emit(OpCodes.Call,
+                typeof(DotOperatorILHelper).GetMethod(nameof(CreateDefaultTaskScheduler))!);
+            return typeof(TaskSchedulerLangValue);
+        }
+
         // 接收者是无返回值调用（例如 TaskCompletionSource.SetResult(...)、PrintLine(...)）：
         // 解释器里 void 调用的结果是一个 VoidLangValue，可以继续 .ToStr()；
         // IL 里 void 调用不产生栈值，直接当接收者会栈下溢，整个程序被 CLR 判为无效 IL（IL001）。
@@ -107,6 +117,28 @@ public static class DotOperatorILHelper
 
         return typeof(void);
     }
+
+    /// <summary>
+    /// 判断成员访问的接收者是否是 <c>Task.Factory</c>（语法上是 <c>Operation{ Dot, Task, Factory }</c>）。
+    /// </summary>
+    /// <remarks>
+    /// 解释器把 <c>Task.Factory</c> 求值成 TaskFactoryClassLangValue，IL 里它只是
+    /// 「Task 静态类的属性」这一语法形态；<c>Task.Factory.StartNew</c> 需要按
+    /// Task.Run 的语义发射，而不能按静态类型 TaskFactory 反射 CLR 重载。
+    /// </remarks>
+    internal static bool IsTaskFactoryReceiver(LangExpression? left) =>
+        left is Operation
+        {
+            Opera: LangTokenType.Dot,
+            Left: LangId { IdName: "Task" },
+            Right: LangId { IdName: "Factory" }
+        };
+
+    /// <summary>
+    /// <c>TaskScheduler.Default</c> 的语言值包装：IL 模式没有静态类值对象，按值构造。
+    /// </summary>
+    public static TaskSchedulerLangValue CreateDefaultTaskScheduler() =>
+        new(System.Threading.Tasks.TaskScheduler.Default);
 
     /// <summary>
     /// 生成模块别名成员访问的 IL（IL 模式）：import "m" as tm 后，tm.member 等价于 member。
@@ -319,6 +351,30 @@ public static class DotOperatorILHelper
         if (left is LangId staticClassId && StaticClassNamedArguments.IsStaticClass(staticClassId.IdName))
         {
             instance = StaticClassNamedArguments.ReorderInstance(staticClassId.IdName, instance);
+        }
+
+        // Task.Factory.StartNew(...)：解释器/虚拟机里 Task.Factory 是 TaskFactory 对象，
+        // StartNew 的语义与 Task.Run 一致（在线程池上执行语言函数值）。
+        // IL 没有 TaskFactory 值对象：若按 CLR 反射分派会落到 StartNew(Action) 得到无结果的 Task，
+        // 后续 .Result 取不到语言值。这里直接按 Task.Run 发射，并按共享形参表重排命名实参。
+        if (IsTaskFactoryReceiver(left) && instance.Id.IdName == "StartNew")
+        {
+            var call = StaticClassNamedArguments.ReorderInstance("Task.Factory", instance);
+            if (call.Ids.Count is < 1 or > 2)
+            {
+                throw new ArgumentError(call.Position,
+                    $"StartNew 期望 1-2 个参数,但提供了 {call.Ids.Count} 个");
+            }
+
+            // 第二个实参（TaskScheduler）与解释器/虚拟机一致：求值后忽略，只执行第一个函数实参。
+            for (var i = 1; i < call.Ids.Count; i++)
+            {
+                call.Ids[i].Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+                ilGenerator.Emit(OpCodes.Pop);
+            }
+
+            return GenerateTaskStartNew(new Instance(call.Id, [call.Ids[0]], call.Position),
+                ilGenerator, local);
         }
 
         // 特殊处理Assert静态方法调用
@@ -656,8 +712,16 @@ public static class DotOperatorILHelper
             .FirstOrDefault(candidate => ParametersMatch(candidate.GetParameters(), argumentTypes));
         if (method is null)
         {
-            throw new InvalidOperationError(operation,
-                $"父类 '{parentType.Name}' 中未找到方法 '{instance.Id.IdName}'");
+            // 父类（含 CLR 继承链上的祖先）没有目标方法：与解释器/VM 一样在调用点
+            // 抛可被语言 try/catch 捕获的 METHOD_NOT_FOUND_ERROR。若继续在编译期
+            // 中断，异常会绕过语言层的 catch，三模式契约不可对齐。
+            ilGenerator.Emit(OpCodes.Ldstr, ResolveLanguageClassName(parentType, local));
+            ilGenerator.Emit(OpCodes.Ldstr, instance.Id.IdName);
+            ilGenerator.Emit(OpCodes.Ldc_I4, instance.Position.Line);
+            ilGenerator.Emit(OpCodes.Ldc_I4, instance.Position.Column);
+            ilGenerator.Emit(OpCodes.Call,
+                typeof(IlTypeErrors).GetMethod(nameof(IlTypeErrors.ThrowMethodNotFound))!);
+            return typeof(object);
         }
 
         ilGenerator.Emit(OpCodes.Ldarg_0);
@@ -668,6 +732,23 @@ public static class DotOperatorILHelper
 
         ilGenerator.Emit(OpCodes.Call, method);
         return method.ReturnType;
+    }
+
+    /// <summary>
+    /// 把已创建的 CLR 类型反查成语言类名，用于运行期错误消息与解释器/VM 对齐；
+    /// 反查不到（如内部生成的类型）时退回 CLR 名称。
+    /// </summary>
+    private static string ResolveLanguageClassName(Type type, LocalManager local)
+    {
+        foreach (var (name, classType) in local.ClassVar)
+        {
+            if (ReferenceEquals(classType, type))
+            {
+                return name;
+            }
+        }
+
+        return type.Name;
     }
 
     internal static bool ParametersMatch(ParameterInfo[] parameters, Type[] argumentTypes)
@@ -2681,7 +2762,9 @@ public static class DotOperatorILHelper
                 var manager = Compiler.RuntimeGlobalWriter.CurrentManager ??
                               new Interpreter.VariateManager();
                 var result = instanceMethod.Execute(languageReceiver, wrappedArguments, manager, new SourcePosition());
-                return IlValueBridge.Unwrap(result);
+                // VoidLangValue 保留语言值形态：解包成原生 null 后，后续 ToStr()/字符串拼接
+                // 会按 NullLangValue 语义得到 "null"，与解释器的空字符串不一致。
+                return result is VoidLangValue ? result : IlValueBridge.Unwrap(result);
             }
 
             // 注册表声明了同名语言方法、但实参超出声明形参：按语言口径报参数错误，

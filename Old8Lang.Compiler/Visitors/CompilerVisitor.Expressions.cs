@@ -108,7 +108,7 @@ public partial class CompilerVisitor
             return null;
         }
 
-        // 检查是否为字段 (在类的方法中)
+        // 检查是否为字段 (在类的方法中，含沿父链继承的实例/静态字段)
         if (local.FieldVar.TryGetValue(node.IdName, out var field))
         {
             // 静态字段属于类型本身，与实例方法/静态方法都无关，必须用 ldsfld；
