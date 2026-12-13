@@ -128,6 +128,66 @@ public partial class CompilerVisitor
     }
 
     /// <summary>
+    /// 动态（object）结果写入未定型的值类型槽位时，该槽位是否可以就地拓宽成 object。
+    /// </summary>
+    /// <remarks>
+    /// 未注解变量是动态类型，可以持有 null。首赋值把槽位定成 int 后，再赋动态结果（可能为 null）
+    /// 若按槽位类型收敛，null 会变成 0，后续 <c>y == null</c>、<c>typeof(y)</c> 与解释器/VM 不一致。
+    /// 换槽位只在「已发射的代码不会再读旧槽」的位置安全：
+    /// 分支体的汇合由 <see cref="ControlFlowTypeAnalyzer"/> 在分支之前预计算，循环头已发射的
+    /// ldloc 仍指向旧槽，异步状态机字段同理，所以这三类位置保持原有的运行期收敛行为。
+    /// </remarks>
+    private bool CanWidenSlotToObject(Type exprType, string? annotation)
+    {
+        if (exprType != typeof(object)) return false;
+        if (local.AsyncStateMachineGenerator is not null) return false;
+        // 循环体 / 循环条件 / 迭代语句：循环头已发射的 ldloc 仍指向旧槽。
+        if (local.ContinueLabel is not null) return false;
+        // 只处理函数/脚本顶层的直线代码；分支体内改槽可能让另一条路径读到未写入的新槽。
+        if (local.BlockDepth > 1) return false;
+        // 非可空值类型注解固定了存储类型：null 由写槽守卫报 TYPE_ERROR，不放宽。
+        return !PinsNonNullableValueTypeAnnotation(annotation);
+    }
+
+    /// <summary>注解是否是非可空值类型（固定存储类型，null 必须报 TYPE_ERROR）。</summary>
+    private static bool PinsNonNullableValueTypeAnnotation(string? annotation)
+    {
+        var trimmed = annotation?.Trim();
+        if (string.IsNullOrEmpty(trimmed)) return false;
+        if (DeletionAnalysis.IsConstAnnotation(trimmed))
+            trimmed = trimmed["const".Length..].Trim();
+        // 可空注解（int?）、联合与交叉注解都不固定为单一值类型。
+        if (trimmed.EndsWith('?') || trimmed.Contains('|') || trimmed.Contains('&')) return false;
+        return TryResolveScalarAnnotation(trimmed, out var declaredType) && declaredType.IsValueType;
+    }
+
+    /// <summary>
+    /// 把值类型槽位拓宽成 object 槽位，并把栈顶的本次写入值存进新槽。
+    /// 旧值已无未发射的读取者（见 <see cref="CanWidenSlotToObject"/>）。
+    /// </summary>
+    private void EmitWidenedObjectSlotStore(Type exprType, string idName, string effectiveAnnotation,
+        bool needsNullGuard, bool skipWhenCleared)
+    {
+        var widenedSlot = ilGenerator.DeclareLocal(typeof(object));
+        if (exprType.IsValueType)
+        {
+            ilGenerator.Emit(OpCodes.Box, exprType);
+        }
+
+        if (needsNullGuard)
+        {
+            EmitAnnotatedNullGuard(idName, effectiveAnnotation, skipWhenCleared);
+        }
+
+        // 绑定替换放在右值求值之后：RHS 里对同名变量的读取仍走旧槽。
+        local.RemoveLocalVar(idName);
+        local.AddLocalVar(idName, widenedSlot);
+        local.LocalVarTypes[idName] = typeof(object);
+        ilGenerator.Emit(OpCodes.Stloc, widenedSlot);
+        local.EmitMarkDeletionFlagValid(ilGenerator, idName);
+    }
+
+    /// <summary>
     /// 声明注解是否接受 null（G1）：引用类型与可空注解放行；非可空值类型与
     /// 编译期无法解析的类型名不接受，动态 null 写入必须在写槽前拒绝。
     /// </summary>
@@ -361,8 +421,14 @@ public partial class CompilerVisitor
             var slotVar = local.GetLocalVar(idName);
             if (slotVar is null || slotVar.LocalType == precomputedSlotType)
             {
-                valueType = precomputedSlotType;
-                local.LocalVarTypes[idName] = precomputedSlotType;
+                // 预计算槽位是值类型、右值却是动态 object 时不能收敛到值类型：
+                // 对 null 拆箱会抛 NRE，非空动态值也会被转换成默认值。
+                // 保留动态写入路径，由下面的槽位拓宽 / 运行期收敛处理。
+                if (!(precomputedSlotType.IsValueType && exprType == typeof(object)))
+                {
+                    valueType = precomputedSlotType;
+                    local.LocalVarTypes[idName] = precomputedSlotType;
+                }
             }
         }
 
@@ -413,15 +479,22 @@ public partial class CompilerVisitor
                     return;
                 }
 
-                // 动态结果（object）写回具体类型槽：运行期收敛到槽位类型。
-                // 不能在中途替换 LocalBuilder——循环开头已生成的 ldloc 仍指向旧槽，
-                // 会出现 `r <- fn(r, item)` 每次迭代都读到初值的问题。
+                // 动态结果（object）写回具体类型槽：未注解变量允许持有 null，
+                // 安全位置（直线代码）把槽位拓宽为 object，否则 null 会被收敛成默认值。
                 if (valueType == typeof(object) && localVar.LocalType != typeof(object))
                 {
                     if (expression is Operation add && TryEmitIntDynamicAdd(add, localVar))
                     {
                         local.LocalVarTypes[idName] = typeof(int);
                         local.EmitMarkDeletionFlagValid(ilGenerator, idName);
+                        return;
+                    }
+
+                    if (CanWidenSlotToObject(exprType, effectiveAnnotation))
+                    {
+                        expression.Accept(this);
+                        EmitWidenedObjectSlotStore(exprType, idName, effectiveAnnotation,
+                            needsNullGuard, skipWhenCleared);
                         return;
                     }
 
@@ -831,9 +904,17 @@ public partial class CompilerVisitor
                 }
 
                 // 动态运算结果（object）写回已有具体类型槽（例如 for-in 中的 `sum <- sum + item`）：
-                // 运行期收敛到原槽位类型，不能替换 LocalBuilder，否则循环开头已生成的 ldloc 仍读旧槽。
+                // 循环里必须运行期收敛到原槽位类型，不能替换 LocalBuilder，否则循环开头已生成的
+                // ldloc 仍读旧槽；直线代码里未注解变量可以持有 null，改为拓宽成 object 槽位。
                 if (type == typeof(object) && existingLocal.LocalType != typeof(object))
                 {
+                    if (CanWidenSlotToObject(type, effectiveAnnotation))
+                    {
+                        EmitWidenedObjectSlotStore(type, idName, effectiveAnnotation,
+                            NeedsNullGuard(type), skipWhenCleared);
+                        return;
+                    }
+
                     if (NeedsNullGuard(type))
                     {
                         EmitAnnotatedNullGuard(idName, effectiveAnnotation, skipWhenCleared);
