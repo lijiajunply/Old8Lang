@@ -2422,3 +2422,62 @@ Todo 2058（静态方法体内裸静态方法名：`-f` NAME_ERROR，`-il`/`-vm`
 **遗留**
 
 - 类方法命名实参的默认值补全在 `TryEmitBuildingClassMethodCall` 中未实现（缺参时编译期 `ArgumentError`），`this.method(a: ...)` 与本次裸名形态一致；现有用例未覆盖，未在本批扩展。
+
+### 8.72 第三十七批：内置实例方法元数、VM 裸名命名实参、IL 装饰器实参与循环作用域复核（2026-12-13）
+
+**范围**
+
+Todo 2044（内置实例方法多余实参：`-il` 宿主 NRE/静默 `false`、`-vm` 输出 `2A`/裸 `Parameter count mismatch.`）、Todo 1684（IL 装饰函数作实参与 async 装饰器共存 NAME_ERROR）、Todo 2079（VM 实例方法体内裸名实例方法命名实参 NAME_ERROR）、Todo 1678（函数内循环变量覆写同名顶层变量，复核）。
+
+**修复前探针**
+
+| 探针 | 场景 | 修复前 |
+|---|---|---|
+| `/tmp/b31/tostring_x.old8` | `i.ToString("X")` | `-il` NULL_REFERENCE_ERROR；`-vm` 输出 `2A` |
+| `/tmp/b31/equals_extra.old8` | `i.Equals(42, 1)` | `-il` 静默 `false`；`-vm` 裸 `Parameter count mismatch.` |
+| 装饰器实参（回归内联） | async 装饰器在前、`@syncDec` 装饰函数作实参 | `-il` NAME_ERROR |
+| `/tmp/b36/inst_named.old8` | 实例方法体内 `mul(a: 2, b: 3)` | `-vm` NAME_ERROR |
+| `/tmp/b37/loop_scope.old8`、`loop_scope3.old8` | 循环变量与同名顶层 `i` | 三模式已一致（不复现） |
+
+**修复后探针（三模式一致）**
+
+| 探针 | `-f` | `-il` | `-vm` |
+|---|---|---|---|
+| `tostring_x.old8` | ARGUMENT_ERROR（最多 0 个，实际 1 个） | 编译期同码 | 运行期同码 |
+| `equals_extra.old8` | ARGUMENT_ERROR（最多 1 个，实际 2 个） | 编译期同码 | 运行期同码 |
+| `legal2.old8`（合法调用） | `42/hello/HELLO WORLD/4/11` | 同左 | 同左 |
+| 装饰器实参 | `Assert.Equal(11, apply(base, 5))` 通过 | 同左 | 同左 |
+| `inst_named.old8` | `7` | `7` | `7` |
+| `loop_scope.old8`、`loop_scope3.old8` | `0 1 2 100` | 同左 | 同左 |
+
+**元数契约裁决**
+
+内置实例方法按语言侧声明的形参表绑定，不因 CLR 存在同名重载而放宽；多余实参三模式均为可捕获 `ARGUMENT_ERROR`（IL 编译期、解释器/VM 运行期），消息统一为「方法 'X' 期望最多 N 个参数，实际提供了 M 个」。`ToString` 不开放 CLR 格式化重载。`params` 视为无限元数。
+
+**实现**
+
+- IL：`DotOperatorILHelper` 在静态/实例路径与反射回落前按 `InstanceMethodRegistry.TryGetDeclaredMaxArgumentCount`（新增 public）及同名 CLR 重载最大形参数校验；静态路径的接收者守卫只放行用户类与裸泛型类名。
+- VM：`VirtualMachine.Helpers.ReflectionAndTasks` 在原生实例方法分派与 CLR 重载回落处同口径校验，`TargetParameterCountException` 兜底桥接为 `ArgumentError`。
+- Runtime：`FuncLangValue.Run` 保存并还原调用方 `IsFunc`（正常与异常路径），装饰器求值不再污染其后顶层函数声明的作用域。
+- VM 字节码：`BytecodeVisitor.Values` 隐式 this 分支支持命名实参，`CallMethod` 携带命名参数名数组。
+
+**全量门禁暴露的回归与修复**
+
+首次全量门禁在 `GenericStaticMemberCrossModeTests` 失败 2 例（裸泛型类名 `Box.put(5)` / `Box.id("s")` 在 `-il` 报 `变量 'Box' 未声明`）：元数守卫的 `IsUserClassReceiver(leftType)` 把静态类型为 `object` 的裸泛型类名挡回实例路径。修复为额外放行 `LangId` 且命中 `LocalManager.GenericClasses` 的接收者；内置值类型的同名方法仍被挡住。
+
+**回归**
+
+- 新增 `BuiltinInstanceMethodArityCrossModeTests` 3 例（`ToString`/`Equals` 多余实参三模式拒绝、合法调用一致），替换原先仅断言解释器的 `IntToString_ExtraArgument_InterpreterRejects`。
+- 新增 `BareInstanceNamedArgsCrossModeTests` 7 例、`DecoratedFunctionAsArgumentCrossModeTests` 2 例。
+
+**定向**
+
+`dotnet test tests/Old8Lang.Tests.Backends -c Debug --no-build --filter "FullyQualifiedName~BuiltinInstanceMethodArityCrossModeTests|FullyQualifiedName~BareInstanceNamedArgsCrossModeTests|FullyQualifiedName~DecoratedFunctionAsArgumentCrossModeTests|FullyQualifiedName~ExtraArgumentRejectionCrossModeTests|FullyQualifiedName~BareStaticNameCrossModeTests|FullyQualifiedName~StaticBareNameNamedArgsCrossModeTests|FullyQualifiedName~ExplicitThisMethodCallCrossModeTests|FullyQualifiedName~GenericStaticMemberCrossModeTests"`：30/30 通过。
+
+**门禁**
+
+`python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr` -> 退出码 0（Parser 965 / Conformance 996 / Runtime 209 / Backends 2194+2 skipped / Libraries 131 / LanguageServer 556 / Integration 148；knownFailures 与 failures 均为空）。首次全量曾暴露 `GenericStaticMemberCrossModeTests` 2 例回归（裸泛型类名被接收者守卫挡住），补修后重跑如上。
+
+**遗留**
+
+- 类方法命名实参的默认值补全在 `TryEmitBuildingClassMethodCall` 中未实现（缺参时编译期 `ArgumentError`），`this.method(a: ...)` 与裸名形态一致；现有用例未覆盖，未在本批扩展。

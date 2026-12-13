@@ -1675,16 +1675,19 @@ EOF
   - **处置（2026-12-13 批次 23）**：解释器、IL、VM 的命名实参校验统一为同一顺序与同一 `ARGUMENT_ERROR` 消息（位置实参超量 → 重复命名 → params 命名 → 未知/冲突 → 缺失必需参数），默认值填充与 params 收集三端一致；IL 全默认部分覆盖的错误值由 `TypeInferenceVisitor` 对命名实参调用按 `object` 推断返回类型（原先按位置实参数量推导委托返回类型导致二次装箱）修复。IL 仍在编译期报错、解释器/VM 在运行期报错，属已登记的阶段差异。
   - **证据**：`/tmp/b23p/valid.old8` 三模式逐行一致（`h_b=703;h_1=108;h_0=708;g_0=0;g_3=3;m_c=129;m_ac=426`）；`/tmp/b23p2/params_named.old8`、`missing.old8` 三模式同码同文（`不支持对 params 参数 'xs' 使用命名参数`、`必需参数 'b' (第2个参数) 未提供值`、`期望最多 2 个参数，但实际提供了 3 个参数`）；回归 `NamedArgumentsAndListIndexCrossModeTests` 3/3。
 
-- [ ] **函数内循环变量覆写同名顶层变量**
+- [x] **函数内循环变量覆写同名顶层变量**
   - **来源**：批次 13 函数域去重（高阶函数探针）。
   - **现象**：顶层标识符 `i` 被函数内循环变量改写为 0，三模式一致；改名后异常消失。
   - **影响**：不属于模式差异，但符合同名遮蔽语义疑问，需单独调查作用域隔离。
   - **待办**：确认为预期语义或修复函数/顶层作用域隔离。
+  - **复核（2026-12-13 批次 37）**：当前版本不复现。`/tmp/b37/loop_scope.old8`（C 风格 `for i <- 0, i < 3, i <- i + 1`）与 `/tmp/b37/loop_scope3.old8`（`for i in [0, 1, 2]`）三模式均输出循环值后保持顶层 `i=100`；循环变量已在函数内独立绑定，判定为已由后续循环作用域修复覆盖。函数体内**语句赋值** `i <- 7` 改写同名顶层变量仍存在，属已登记的动态作用域问题（见「解释器函数/静态方法可见调用者局部变量」），不在本条范围。
 
-- [ ] **IL 装饰函数作为实参与 async 装饰器共存时 NAME_ERROR**
+- [x] **IL 装饰函数作为实参与 async 装饰器共存时 NAME_ERROR**
   - **来源**：批次 13 函数域去重（装饰器异步探针）。
   - **现象**：源码同时含 async 装饰器时，把装饰后的函数值作为实参传递，IL 报 `NAME_ERROR`；拆出异步装饰器用例后消失，未完全归约是前向引用限制还是 async 专属问题。
   - **待办**：定位 IL 装饰函数前向引用边界并给出统一错误。
+  - **处置（2026-12-13 批次 37）**：根因是 `FuncLangValue.Run` 把调用方 `IsFunc` 置 true 后未还原；装饰器求值返回后，其后的顶层函数声明被登记为局部变量而非 `ImportInfos`。IL 装饰器转发委托 `IlRuntimeFunctions.InvokeByName` 只按 `ImportInfos` 查名，于是 `NAME_ERROR`。`restoreCallerState` 在正常与异常路径都还原调用方 `IsFunc`。
+  - **证据**：async 装饰器在前、`@syncDec` 装饰函数作实参的用例三模式均通过 `Assert.Equal(11, apply(base, 5))`；新增 `DecoratedFunctionAsArgumentCrossModeTests` 2 例（有/无 async 装饰器）；test.md §8.72。
 
 - [x] **await 位于 catch/finally 块的三模式差异**
   - **来源**：批次 14 async 域去重（await 保留片段）。
@@ -2041,10 +2044,12 @@ EOF
 
 ## 批次 31 探针顺带发现（2026-12-13）
 
-- [ ] **IL/VM 内置实例方法的多余实参报错口径不一致**
+- [x] **IL/VM 内置实例方法的多余实参报错口径不一致**
   - **来源**：批次 31 修 Todo 863 的邻近探针 `/tmp/b31/tostring_x.old8`、`/tmp/b31/equals_extra.old8`。
   - **现象**：`i.ToString("X")`：`-f` 已统一为 `ARGUMENT_ERROR`；`-il` 泄漏宿主 `NULL_REFERENCE_ERROR`（Object reference not set…）；`-vm` 输出 `2A`（反射命中 CLR `ToString(string)`，属合法格式化重载）。`i.Equals(42, 1)`：`-f` 为 `ARGUMENT_ERROR`，`-il` 静默输出 `false`（多余实参被忽略），`-vm` 抛裸 `Parameter count mismatch.`（无语言错误码）。
   - **待办**：为内置实例方法建立统一的「按形参元数绑定」契约：IL 不应把多余实参打成宿主 NRE，VM 应把反射 `TargetParameterCountException` 桥接为语言级 `ARGUMENT_ERROR`；`ToString` 是否开放 CLR 格式化重载需单独立裁决。
+  - **处置（2026-12-13 批次 37）**：契约定为「按语言侧声明形参表绑定，不因 CLR 同名重载放宽」。IL 在 `DotOperatorILHelper` 的静态/实例路径与反射回落前，按 `InstanceMethodRegistry` 声明最大元数（`params` 视为无限）与同名 CLR 重载最大形参数校验，超出抛语言级 `ArgumentError`；VM 在原生实例方法分派与 CLR 重载回落处同口径校验，并把 `TargetParameterCountException` 兜底桥接为 `ArgumentError`。注册表新增 public `TryGetDeclaredMaxArgumentCount`。
+  - **证据**：`/tmp/b31/tostring_x.old8` 三模式均 `ARGUMENT_ERROR 方法 'ToString' 期望最多 0 个参数，实际提供了 1 个`；`/tmp/b31/equals_extra.old8` 三模式均 `ARGUMENT_ERROR 方法 'Equals' 期望最多 1 个参数，实际提供了 2 个`；`/tmp/b37/legal2.old8` 三模式 `42/hello/HELLO WORLD/4/11` 不变。新增 `BuiltinInstanceMethodArityCrossModeTests` 3 例（取代原先仅断言解释器的同名用例）；test.md §8.72。
 
 - [x] **类体内裸静态方法名（VM）跨模式不一致**
   - **来源**：批次 31 修 Todo 1975 时验证合法 `func` 声明，探针 `/tmp/b31/static_self.old8`、`/tmp/b31/static_self_explicit.old8`。
@@ -2076,7 +2081,9 @@ EOF
 
 ## 批次 36 探针顺带发现（2026-12-13）
 
-- [ ] **VM 实例方法体内裸名实例方法的命名实参调用**
+- [x] **VM 实例方法体内裸名实例方法的命名实参调用**
   - **来源**：批次 36 修复 IL 类体裸名命名实参时的邻近探针 `/tmp/b36/inst_named.old8`（`func compute() -> int { x <- mul(a: 2, b: 3); return x + 1 }`）。
   - **现象**：`-f`/`-il` 输出 `7`，`-vm` 报 `NAME_ERROR 名称 'mul' 未定义`；同形的裸名位置实参（`mul(2, 3)`）与显式 `this.mul(a: 2, b: 3)` 在 `-vm` 均正常，缺口仅在「裸名 + 命名实参」的实例方法回落。
   - **待办**：VM `ExecuteCallInstruction` 在类环境内对裸名命名实参调用补同类实例方法解析（可参照批次 35 的 `TryInvokeEnclosingClassStaticMethod`，但需按 `this` 接收者发 `callvirt`）。
+  - **处置（2026-12-13 批次 37）**：`BytecodeVisitor.Values` 的隐式 this 分支（`LoadThis + CallMethod`）去掉 `namedCount == 0` 限制：命名值紧跟位置实参压栈，`CallMethod` 操作数携带命名参数名数组，运行期按形参名重排并校验元数。位置实参与显式 `this.method(...)` 路径保持原状。
+  - **证据**：`/tmp/b36/inst_named.old8` 修复前 `-vm` NAME_ERROR，修复后三模式 `7/7/7`；新增 `BareInstanceNamedArgsCrossModeTests` 7 例（裸名命名实参、混排、逆序、private、父类继承、子类重写、静态回落防回归）；test.md §8.72。
