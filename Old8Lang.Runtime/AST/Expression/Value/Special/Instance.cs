@@ -81,6 +81,17 @@ public partial class Instance : LangValueType
         // 检查方法是否需要参数
         var parameters = m?.GetParameters() ?? [];
 
+        // 反射兜底此前按参数个数循环、把多余实参直接截断，导致解释器静默忽略
+        // `i.ToString("X")` 这类多余实参（IL/VM 会报错）。这里按形参元数拒绝。
+        var allowedArgumentCount = m?.IsStatic == true
+            ? Math.Max(0, parameters.Length - 1)
+            : parameters.Length;
+        if (Ids.Count > allowedArgumentCount)
+        {
+            throw new ArgumentError(Position,
+                $"方法 '{Id.IdName}' 期望最多 {allowedArgumentCount} 个参数，实际提供了 {Ids.Count} 个");
+        }
+
         // 对于静态方法（扩展方法），第一个参数是 baseLangValue
         if (m?.IsStatic == true && parameters.Length > 0)
         {

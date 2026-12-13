@@ -2,10 +2,10 @@
  "schemaVersion": 2,
  "description": "tests/TestFiles 全部静态资源与旧路径迁移映射；未登记为入口的文件只作资源。",
  "summary": {
-  "files": 1063,
-  "entries": 1025,
+  "files": 1064,
+  "entries": 1026,
   "migrated": 1057,
-  "new": 6,
+  "new": 7,
   "removedTargets": []
  },
  "entries": [
@@ -9948,8 +9948,8 @@
   {
    "targetPath": "tests/TestFiles/Conformance/run_conformance_tests.sh",
    "oldPath": "TestFiles/Conformance/run_conformance_tests.sh",
-   "sha256": "5b91a9120844f7de5c556110d7e551c469a22d6658a3bf095a7273fe4d5e937c",
-   "bytes": 981,
+   "sha256": "cb157dd58138e2abee3350aa28d88d698343de537185cd47cf69627a809fc1b2",
+   "bytes": 984,
    "extension": ".sh",
    "lastLine": "--self-test",
    "expectsError": false,
@@ -10308,8 +10308,8 @@
   {
    "targetPath": "tests/TestFiles/Integration/Projects/PackageIntegrationTest/run_tests.sh",
    "oldPath": "TestFiles/TestProjects/PackageIntegrationTest/run_tests.sh",
-   "sha256": "f4b1ed04f72402db0126de46455ce60c428e52d7e51a91702dfdf9e098932876",
-   "bytes": 5601,
+   "sha256": "f002138543c125f179e42d1b44a05dc04fd3be15f3ea03bb7ec3ecb798d8b5b0",
+   "bytes": 5610,
    "extension": ".sh",
    "lastLine": "fi",
    "expectsError": false,
@@ -10404,8 +10404,8 @@
   {
    "targetPath": "tests/TestFiles/Integration/Projects/README.md",
    "oldPath": "TestFiles/TestProjects/README.md",
-   "sha256": "5e30235f7d4501f79e59304ff8317acd48c4da079914ee10b9a1741bdd7f92e0",
-   "bytes": 1110,
+   "sha256": "34bb4aaec980a01dd6054470f0a2a633a33575b5e42b99275206c0b923b4d4f5",
+   "bytes": 1146,
    "extension": ".md",
    "lastLine": "> `Async` / `CollectionLib` / `Json` 模块因对应 C# 类已移除而删除。",
    "expectsError": false,
@@ -10740,8 +10740,8 @@
   {
    "targetPath": "tests/TestFiles/Integration/Projects/prepare-dlls.sh",
    "oldPath": "TestFiles/TestProjects/prepare-dlls.sh",
-   "sha256": "53fdcb569bbc23291c86c3187d7069f34a9c6935205a70c4b4304b88a7fb583c",
-   "bytes": 881,
+   "sha256": "be7d28324223bed500c366ef142a7f7b4f541f3b55817a365ad05753a4a7da19",
+   "bytes": 901,
    "extension": ".sh",
    "lastLine": "done",
    "expectsError": false,
@@ -11120,6 +11120,18 @@
    "candidateOwner": "Parser",
    "role": "entry",
    "reviewState": "Migrated"
+  },
+  {
+   "targetPath": "tests/TestFiles/Parser/Syntax/class_member_function_keyword_error.old8",
+   "oldPath": null,
+   "sha256": "23c9d70cd1af3a987fff3457620d3589300ec80d6a7621b69e27d408b5d675d2",
+   "bytes": 156,
+   "extension": ".old8",
+   "lastLine": "error",
+   "expectsError": true,
+   "candidateOwner": "Parser",
+   "role": "entry",
+   "reviewState": "New"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Syntax/comprehensive_class_declaration_test.old8",

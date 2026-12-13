@@ -1,0 +1,6 @@
+// 类成员不支持 `function` 关键字：只有 func 或省略 func 两种声明形态。
+class A {
+    public static function f() -> void { }
+}
+
+error

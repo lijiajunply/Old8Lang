@@ -371,6 +371,14 @@ public class ClassParser(
                         throw CreateSyntaxError("'_' 是弃元，不能作为类成员名");
                     }
 
+                    // `function` 不是关键字（EBNF 只有 func 或省略）。带修饰符时它会被
+                    // 当成未初始化字段、后面的标识符再按省略 func 的形式解析成实例方法，
+                    // 造成「静态方法静默退化为实例方法」。这里直接拒绝这种声明形态。
+                    if (CurrentToken.Value == "function" && Peek().Type == LangTokenType.Identifier)
+                    {
+                        throw CreateSyntaxError("类成员声明不支持 'function'，请改用 'func'");
+                    }
+
                     var nextToken = Peek();
                     // 字段声明的特征：
                     // 1. 后面是冒号（类型假注）：identifier:type

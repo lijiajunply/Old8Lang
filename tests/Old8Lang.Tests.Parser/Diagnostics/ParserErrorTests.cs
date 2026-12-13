@@ -31,6 +31,16 @@ public class ParserErrorTests
         Assert.Contains("SYNTAX_ERROR", ex.Message);
     }
 
+    [Theory]
+    [InlineData("class A { public static function f() -> void { } }")]
+    [InlineData("class A { public function poke() -> void { } }")]
+    [InlineData("class A { function f() -> void { } }")]
+    public void Parser_ClassMemberWithFunctionKeyword_ThrowsSyntaxError(string code)
+    {
+        var ex = Assert.ThrowsAny<SyntaxError>(() => ParserTestHost.Parse(code));
+        Assert.Contains("func", ex.Message);
+    }
+
     [Fact]
     public void Parser_ErrorLocationOnSpecificLine_ReportsAccuratePositionAndMessage()
     {

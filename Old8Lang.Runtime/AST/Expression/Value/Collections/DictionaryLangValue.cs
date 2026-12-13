@@ -123,6 +123,14 @@ public partial class DictionaryLangValue : LangValueType, ILangList
             var methodName = a.Id.IdName;
             if (methodName is "Keys" or "Values")
             {
+                // Keys/Values 是零参方法：多余实参按 ArgumentError 拒绝，不能静默忽略
+                //（与 IL 编译期、VM 运行期同一契约）。
+                if (a.Ids.Count > 0)
+                {
+                    throw new ArgumentError(a.Position,
+                        $"方法 '{methodName}' 期望最多 0 个参数，实际提供了 {a.Ids.Count} 个");
+                }
+
                 // 直接返回对应的集合，不调用 FromClassToResult
                 return methodName == "Keys"
                     ? new ListLangValue(Value.Select(x => x.Key).ToList())

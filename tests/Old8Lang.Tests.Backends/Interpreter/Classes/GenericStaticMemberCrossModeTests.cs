@@ -14,7 +14,7 @@ public class GenericStaticMemberCrossModeTests
     private const string InstanceMethodCode = """
         class Counter<T> {
             public static count:int <- 0
-            public function poke() -> void {
+            public func poke() -> void {
                 Counter<T>.count <- Counter<T>.count + 1
             }
         }
