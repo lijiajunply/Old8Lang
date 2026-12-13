@@ -3,6 +3,7 @@ using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.AST.Expression.Value;
+using Old8Lang.LangParser;
 
 using Old8Lang.AST.Visitor;
 
@@ -242,6 +243,22 @@ public class GenericTypeInference(TypeAnnotationManager typeAnnotationManager)
                 case CharLangValue:
                     return typeAnnotationManager.GetTypeFamily().GetType("char");
 
+                // 容器字面量不执行即可确定类型名：数组/列表/字典字面量分别对应
+                // 运行期的 array / list / dict（与 TypeChecker.GetLangValueType 的口径一致）。
+                case ArrayLiteralExpression:
+                    return GetNamedTypeInfo("array");
+
+                case ListLiteralExpression:
+                    return GetNamedTypeInfo("list");
+
+                case DictionaryLiteralExpression:
+                    return GetNamedTypeInfo("dict");
+
+                // 二元/一元运算按操作数的已知类型静态推断结果类型；
+                // 不执行表达式，避免带副作用的实参被求值两次。
+                case Operation operation:
+                    return InferOperationType(operation, manager);
+
                 case NullLangValue:
                     // null 可以匹配任何引用类型
                     return null;
@@ -310,6 +327,97 @@ public class GenericTypeInference(TypeAnnotationManager typeAnnotationManager)
     }
 
     /// <summary>
+    /// 推断二元/一元运算表达式的静态结果类型。
+    /// </summary>
+    /// <remarks>
+    /// 只使用操作数的已知类型做静态推断，绝不在推断阶段执行表达式：
+    /// 实参随后还会真正求值一次，执行会带来重复副作用。
+    /// 静态判不准的组合（如 <c>^</c> 幂运算的 int/double 分歧）返回 null。
+    /// </remarks>
+    private ITypeInfo? InferOperationType(Operation operation, Interpreter.VariateManager manager)
+    {
+        var leftType = operation.Left is null ? null : InferArgumentType(operation.Left, manager);
+        var rightType = operation.Right is null ? null : InferArgumentType(operation.Right, manager);
+
+        // 一元运算：! 得到 bool，负号保持操作数的数值类型
+        if (operation.Left is null)
+        {
+            return operation.Opera switch
+            {
+                LangTokenType.Exclamation or LangTokenType.NullIdentityCheck => GetNamedTypeInfo("bool"),
+                LangTokenType.Minus when IsIntOrDouble(rightType) => rightType,
+                _ => null
+            };
+        }
+
+        switch (operation.Opera)
+        {
+            // 比较、逻辑与成员判定都得到 bool，与操作数具体类型无关
+            case LangTokenType.Equals:
+            case LangTokenType.NotEquals:
+            case LangTokenType.LessThan:
+            case LangTokenType.GreaterThan:
+            case LangTokenType.LessThanEquals:
+            case LangTokenType.GreaterThanEquals:
+            case LangTokenType.In:
+            case LangTokenType.Is:
+            case LangTokenType.IsNot:
+            case LangTokenType.And:
+            case LangTokenType.Or:
+                return GetNamedTypeInfo("bool");
+
+            // 布尔异或得到 bool；数值 ^ 是幂运算，结果可能是 int 也可能是 double，静态不判
+            case LangTokenType.Xor:
+                return leftType?.Name == "bool" && rightType?.Name == "bool"
+                    ? GetNamedTypeInfo("bool")
+                    : null;
+
+            // 字符串拼接：左操作数是 string 时，Plus 对任何右操作数都做拼接
+            case LangTokenType.Plus when leftType?.Name == "string":
+                return GetNamedTypeInfo("string");
+
+            // 右操作数是 string 时，只有 int/double/string 能与它拼接成 string
+            case LangTokenType.Plus
+                when rightType?.Name == "string" && leftType?.Name is "int" or "double" or "string":
+                return GetNamedTypeInfo("string");
+
+            // int/double 的加减乘除与取模按数值提升推断
+            case LangTokenType.Plus:
+            case LangTokenType.Minus:
+            case LangTokenType.Star:
+            case LangTokenType.Slash:
+            case LangTokenType.Percent:
+                return PromoteArithmeticOperands(leftType, rightType);
+
+            default:
+                return null;
+        }
+    }
+
+    /// <summary>
+    /// 按 int/double 的数值提升规则推断算术结果类型；出现其他类型时返回 null。
+    /// </summary>
+    private ITypeInfo? PromoteArithmeticOperands(ITypeInfo? left, ITypeInfo? right)
+    {
+        if (!IsIntOrDouble(left) || !IsIntOrDouble(right))
+        {
+            return null;
+        }
+
+        return left!.Name == "double" || right!.Name == "double"
+            ? GetNamedTypeInfo("double")
+            : GetNamedTypeInfo("int");
+    }
+
+    private static bool IsIntOrDouble(ITypeInfo? typeInfo) => typeInfo?.Name is "int" or "double";
+
+    /// <summary>
+    /// 按内置类型名取类型信息；类型族未登记的名字（如 tuple）用基本类型信息兜底。
+    /// </summary>
+    private ITypeInfo GetNamedTypeInfo(string typeName) =>
+        typeAnnotationManager.GetTypeFamily().GetType(typeName) ?? new PrimitiveTypeInfo(typeName);
+
+    /// <summary>
     /// 从运行时值获取类型信息
     /// </summary>
     private ITypeInfo? GetTypeInfoFromValue(LangValueType value)
@@ -321,6 +429,12 @@ public class GenericTypeInference(TypeAnnotationManager typeAnnotationManager)
             StringLangValue => typeAnnotationManager.GetTypeFamily().GetType("string"),
             BoolLangValue => typeAnnotationManager.GetTypeFamily().GetType("bool"),
             CharLangValue => typeAnnotationManager.GetTypeFamily().GetType("char"),
+            // 容器值按运行期类型族里的名字映射：list / array / dict / tuple。
+            // 只取基础名（不带元素类型），特化后的注解与 TypeChecker 的兼容规则一致。
+            ListLangValue => GetNamedTypeInfo("list"),
+            ArrayLangValue => GetNamedTypeInfo("array"),
+            DictionaryLangValue => GetNamedTypeInfo("dict"),
+            TupleLangValue => GetNamedTypeInfo("tuple"),
             // 用户定义类的实例：类型族里通常没有登记，直接按类名构造类型信息
             AnyLangValue anyValue => new ClassTypeInfo(anyValue.ClassId.IdName),
             TypeTemplate template => new ClassTypeInfo(template.ClassName),

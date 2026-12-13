@@ -71,7 +71,10 @@ public partial class VirtualMachine
                             ConvertDictionaryToObject(
                                 value is DictionaryLangValue dictionary ? UnwrapDictionary(dictionary) : (IDictionary)value,
                                 targetClass, instruction),
-                        _ => value // 其他类型直接返回原值
+                        // 目标是已定义的用户类型（类/接口/Mixin/枚举）却没匹配上：
+                        // as 是安全转换，转换失败返回 null（与解释器的 TypeError→null 一致），
+                        // 不能把原值当作转换结果返回。
+                        _ => IsKnownVmTypeName(targetTypeName) ? null : value
                     };
                     Stack.PushObject(convertedValue);
                 }

@@ -520,9 +520,11 @@ public partial class VirtualMachine
     /// </remarks>
     private string DisplayAssertValue(object? value)
     {
+        // 非自有对象统一走语言显示口径：字符串带引号、bool 小写、集合展开，
+        // 与解释器断言消息（LangValueType.ToString）以及 IL 侧 AssertHelper 保持一致。
         return IsOpaqueVmValue(value)
             ? $"{GetStaticClassTypeName(value)}#{System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(value):x8}"
-            : ToString(value);
+            : Runtime.VMValueFormatter.FormatValueForDisplay(value);
     }
 
     /// <summary>

@@ -640,6 +640,25 @@ public partial class InterpreterVisitor
     }
 
     /// <summary>
+    /// 按当前泛型类型参数映射替换注解中的类型参数（T -> int）。
+    /// 非泛型上下文或没有映射时原样返回。
+    /// </summary>
+    private string? ResolveGenericAnnotation(string? annotation)
+    {
+        if (string.IsNullOrEmpty(annotation))
+            return annotation;
+
+        if (manager.CurrentFunctionTypeArgumentMapping is not { Count: > 0 } mapping)
+            return annotation;
+
+        // const 只是只读标记，真正的类型约束在其后，替换时保留前缀
+        if (annotation.StartsWith("const ", StringComparison.OrdinalIgnoreCase))
+            return "const " + FuncLangValue.ReplaceGenericTypeParameters(annotation["const".Length..].Trim(), mapping);
+
+        return FuncLangValue.ReplaceGenericTypeParameters(annotation, mapping);
+    }
+
+    /// <summary>
     /// 访问 SetStatement 节点
     /// </summary>
     public LangValueType VisitSetStatement(SetStatement node)
@@ -708,12 +727,15 @@ public partial class InterpreterVisitor
         {
             var isInitialAssignment = !manager.IsDefined(node.Id.IdName);
 
+            // 泛型特化后函数体内局部变量注解里的类型参数要换成实际类型（T -> int），否则会拿未替换的注解校验实际值
+            var declaredType = ResolveGenericAnnotation(node.Id.AssumptionType);
+
             // 如果有类型注解，进行类型检查
-            if (!string.IsNullOrEmpty(node.Id.AssumptionType))
+            if (!string.IsNullOrEmpty(declaredType))
             {
                 // 注解为 dict 的空字面量 `{}` 按空字典解释（与 IL 的静态判定一致）。
-                result = TypeChecker.CoerceEmptyCollectionLiteral(node.Id.AssumptionType, node.Value, result);
-                TypeChecker.ValidateVariableAssignment(node.Id.AssumptionType, result, node, node.Id.IdName, isInitialAssignment);
+                result = TypeChecker.CoerceEmptyCollectionLiteral(declaredType, node.Value, result);
+                TypeChecker.ValidateVariableAssignment(declaredType, result, node, node.Id.IdName, isInitialAssignment);
             }
             else if (!isInitialAssignment)
             {

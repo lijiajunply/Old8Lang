@@ -1,5 +1,7 @@
 using Old8Lang.AST.Expression;
+using Old8Lang.AST.Expression.Value;
 using Old8Lang.Compiler.CodeGeneration;
+using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 using Old8Lang.Compiler.Specialization;
 
@@ -13,6 +15,21 @@ public class GenericTypeResolver(
     LocalManager local,
     ILangInterpreter? interpreter = null)
 {
+    /// <summary>
+    /// 按特化映射替换注解里的类型参数（T -> int），保留可空、泛型与联合结构。
+    /// 没有可替换的参数时原样返回。
+    /// </summary>
+    public string? ResolveAnnotation(string? annotation)
+    {
+        if (string.IsNullOrEmpty(annotation))
+            return annotation;
+
+        var languageTypes = typeMapping.ToDictionary(
+            pair => pair.Key,
+            pair => (ITypeInfo)new PrimitiveTypeInfo(IlTypeErrors.TypeName(pair.Value)));
+        return FuncLangValue.ReplaceGenericTypeParameters(annotation, languageTypes);
+    }
+
     /// <summary>
     /// 解析类型，如果是泛型参数则替换为具体类型
     /// </summary>

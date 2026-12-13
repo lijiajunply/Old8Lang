@@ -14,6 +14,13 @@ namespace Old8Lang.Compiler.Helpers;
 /// </remarks>
 public static class AssertHelper
 {
+    /// <summary>
+    /// 断言消息里的值统一按语言显示口径格式化（字符串带引号、bool 小写、集合展开）。
+    /// IL 侧拿到的是原生 .NET 值，直接插值会得到「x」「True」「System.Object[]」，
+    /// 与解释器使用 <c>LangValueType.ToString()</c> 的消息不一致。
+    /// </summary>
+    private static string Fmt(object? value) => VMValueFormatter.FormatValueForDisplay(value);
+
     private static void ThrowAssertionError(string message)
     {
         const string prefix = "断言失败: ";
@@ -29,7 +36,7 @@ public static class AssertHelper
     {
         if (!AreEqual(expected, actual))
         {
-            var msg = message ?? $"断言失败: 期望值 '{expected}' 但实际为 '{actual}'";
+            var msg = message ?? $"断言失败: 期望值 '{Fmt(expected)}' 但实际为 '{Fmt(actual)}'";
             ThrowAssertionError(msg);
         }
     }
@@ -53,7 +60,7 @@ public static class AssertHelper
     {
         if (AreEqual(notExpected, actual))
         {
-            var msg = message ?? $"断言失败: 期望值不为 '{notExpected}' 但实际相等";
+            var msg = message ?? $"断言失败: 期望值不为 '{Fmt(notExpected)}' 但实际相等";
             ThrowAssertionError(msg);
         }
     }
@@ -89,7 +96,7 @@ public static class AssertHelper
     {
         if (value is not null)
         {
-            var msg = message ?? $"断言失败: 期望为 null 但实际为 '{value}'";
+            var msg = message ?? $"断言失败: 期望为 null 但实际为 '{Fmt(value)}'";
             ThrowAssertionError(msg);
         }
     }
@@ -113,7 +120,7 @@ public static class AssertHelper
     {
         if (!TryCompare(value, other, out var compareResult) || compareResult <= 0)
         {
-            var msg = message ?? $"断言失败: 期望 '{value}' > '{other}'";
+            var msg = message ?? $"断言失败: 期望 '{Fmt(value)}' > '{Fmt(other)}'";
             ThrowAssertionError(msg);
         }
     }
@@ -125,7 +132,7 @@ public static class AssertHelper
     {
         if (!TryCompare(value, other, out var compareResult) || compareResult < 0)
         {
-            var msg = message ?? $"断言失败: 期望 '{value}' >= '{other}'";
+            var msg = message ?? $"断言失败: 期望 '{Fmt(value)}' >= '{Fmt(other)}'";
             ThrowAssertionError(msg);
         }
     }
@@ -137,7 +144,7 @@ public static class AssertHelper
     {
         if (!TryCompare(value, other, out var compareResult) || compareResult >= 0)
         {
-            var msg = message ?? $"断言失败: 期望 '{value}' < '{other}'";
+            var msg = message ?? $"断言失败: 期望 '{Fmt(value)}' < '{Fmt(other)}'";
             ThrowAssertionError(msg);
         }
     }
@@ -149,7 +156,7 @@ public static class AssertHelper
     {
         if (!TryCompare(value, other, out var compareResult) || compareResult > 0)
         {
-            var msg = message ?? $"断言失败: 期望 '{value}' <= '{other}'";
+            var msg = message ?? $"断言失败: 期望 '{Fmt(value)}' <= '{Fmt(other)}'";
             ThrowAssertionError(msg);
         }
     }
@@ -226,7 +233,7 @@ public static class AssertHelper
             }
         }
 
-        var msg = message ?? $"断言失败: 集合不包含元素 '{item}'";
+        var msg = message ?? $"断言失败: 集合不包含元素 '{Fmt(item)}'";
         ThrowAssertionError(msg);
     }
 
@@ -241,7 +248,7 @@ public static class AssertHelper
         {
             if (AreEqual(element, item))
             {
-                var msg = message ?? $"断言失败: 集合包含元素 '{item}'";
+                var msg = message ?? $"断言失败: 集合包含元素 '{Fmt(item)}'";
                 ThrowAssertionError(msg);
             }
         }

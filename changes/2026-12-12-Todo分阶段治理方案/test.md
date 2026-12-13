@@ -2046,3 +2046,49 @@ IL 全局函数宿主异常包装（972）、`GetFunctionInfo`/`GetTypeInfo` 元
 首跑门禁有 3 个并行 Console 捕获竞态偶发失败（`MathVectorAddListArgumentTests.VectorAdd_InvalidArguments_AreCaughtByLanguageAcrossModes`、`AsyncAwaitTryBlockTests.AwaitInsideNestedTryBlocks_CompilesAndExecutesCorrectly`、`ErrorSurfaceCrossModeBatchTests.CollectionLengthAlias_CallableAcrossModes`），单类复跑均通过；前两类中的两个 Console 采集类已并入 `[Collection("Sequential")]`，复跑门禁全绿。异步时序类（`AsyncAwaitTryBlockTests`，不采集 Console）复跑通过，继续观察。
 
 提交：见 batch28.md §3。
+
+### 8.64 第二十九批：装饰器错误码、泛型推断/特化、接口运行时检查与转换/导入文案契约（2026-12-13）
+
+**装饰器错误语义（Todo 1626）**
+
+三模式探针：非函数装饰器结果统一 `TYPE_ERROR`；包装函数签名不匹配统一 `ARGUMENT_ERROR`；装饰 void 函数输出 `6`；合法装饰器输出 `10`。修复点：解释器 `FuncLangValue.Execution`、运行期 `FuncInitRuntimeExtensions`、`AsyncFuncInitRuntimeExtensions` 的装饰器结果校验统一改抛 `TypeError`。回归 `DecoratorErrorSemanticsCrossModeTests` 7 例。
+
+**解释器泛型推断（Todo 1643）**
+
+`identity([1,2,3])`、`identity(intVal + 2)` 等容器/表达式实参三模式一致；无法推断的实参形态三模式均报「无法推断泛型函数 'identity'」。修复：`GenericTypeInference.GetTypeInfoFromValue` 增加数组/列表/字典字面量与一元/二元运算的静态类型推断，推断阶段不执行表达式。回归 `GenericInferenceArgumentShapesRetainedTests` 3 例。
+
+**泛型体内类型参数局部注解（Todo 1648）**
+
+显式/隐式类型参数、列表局部、可空注解三模式一致，`struct` 约束违反三模式 `TYPE_ERROR`。修复：解释器 `VariateManager.ResolveGenericAnnotation`、IL `GenericTypeResolver.ResolveAnnotation`、VM `BytecodeVisitor.Generics` 按特化映射替换注解。回归 `GenericBodyLocalAnnotationSpecializationTests` 5 例。
+
+**IL 布尔 `.ToInt()` 与断言消息（Todo 1606/1601）**
+
+`(s=="hi").ToInt()`、`true.ToInt()`、`false.ToInt()`、`2.9.ToInt()` 三模式 `1/0/1/0/3`；`Assert.Equal("x","y")` 三模式消息均为 `断言失败: 期望值 '"x"' 但实际为 '"y"'`。修复：`ValueTypeToIntMethod` 走 `IlValueBridge.EmitLoadWrapped` + helper 返回原生 `int`；`AssertHelper` 与 VM `DisplayAssertValue` 统一 `VMValueFormatter.FormatValueForDisplay`。回归 `ValueConversionAndAssertMessageContractTests` 2 例。
+
+**接口 `is`/`as`（Todo 1621 部分）**
+
+`m is Runnable` 三模式 true/false；`as` 成功 `7`、失败 `null`。修复：新增 `IlInterfaceRegistry`（类名 + implements + mixin，沿基类链匹配），`TypeCheckILHelper` 对接口目标查表；解释器 `ClassMetadata.IsAssignableTo` 沿父类模板链；IL `as` 失败返回 null；VM `as` 对已知类型名失败返回 null。回归 `InterfaceRuntimeCheckRetainedTests` 5 例。接口类型参数与模块导出接口的 IL 运行时检查留待后续。
+
+**选择性导入提升顺序与别名（Todo 1566 部分）**
+
+`/tmp/b29/mod/m1.old8` 三模式 `from B`；`m2.old8` 三模式 `from A` / `from B`。修复：IL 模块内联期间允许覆盖已登记符号；`LocalManager.FileModuleExports` 记录每次内联的导出差异，缓存命中与别名导入按模块自身导出绑定。回归 `SelectiveImportOrderCrossModeTests` 1 例。模块函数引用模块级变量（m3）与命名空间别名成员访问（m4）仍留 Todo。
+
+**定向回归**
+
+`dotnet test tests/Old8Lang.Tests.Backends -c Release --filter "FullyQualifiedName~InterfaceRuntimeCheckRetainedTests|FullyQualifiedName~ValueConversionAndAssertMessageContractTests|FullyQualifiedName~SelectiveImportOrderCrossModeTests"`：8/8 通过。
+
+**全量回归**
+
+Backends 全量：2153 通过 / 2 跳过 / 0 失败。
+
+**场景目录**
+
+`python3 tests/Tools/update_scenario_catalog.py`：848 条目、618 可执行用例、`uncoveredScenarios=0`，run id `20261213T000247Z-dc6f535d`。
+
+**门禁**
+
+| 步骤 | 结果 |
+|---|---|
+| `dotnet build Old8Lang.sln -c Release` | 0 错误（2 警告） |
+| `run_tests.py --gate pr` | 七项目全绿：Parser 962、Conformance 996、Runtime 209、Backends 2153 通过/2 跳过、Libraries 131、LanguageServer 556、Integration 148；`failures=[]`、`knownDefectRecovered=[]` |
+| `O8_CONFORMANCE_STRICT=1 dotnet test tests/Old8Lang.Tests.Conformance` | 993 通过 / 3 失败，均为已登记 KnownDefect（API-STC-TASK002-N1、API-STC-TASK004-N1、API-STC-THREAD001-N1） |

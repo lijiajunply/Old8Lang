@@ -760,6 +760,19 @@ public class LocalManager
     public readonly HashSet<string> ModuleAliases = [];
 
     /// <summary>
+    /// 正在内联导入模块体。模块内定义按解释器语义允许「后定义覆盖先定义」，
+    /// 普通同文件重名仍走 TryAdd 首定义保留，由静态检查报重名错误。
+    /// </summary>
+    public bool IsImportingModule { get; set; }
+
+    /// <summary>
+    /// 每个文件模块首次内联时导出的符号快照（按模块绝对路径）。
+    /// 重复导入命中缓存时模块体不再发射，选择性别名只能从这个快照取该模块自己的定义，
+    /// 否则会拿到被后续模块覆盖后的同名符号。
+    /// </summary>
+    public Dictionary<string, FileModuleExports> FileModuleExports { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>
     /// 当前正在构建的类的构造函数（如果存在）
     /// </summary>
     public ConstructorBuilder? CurrentConstructorBuilder { get; set; }
@@ -2004,3 +2017,15 @@ public sealed record PendingClassMethod(
 /// 已完成类方法的默认值表达式登记：<see cref="Defaults"/> 与形参一一对应，无默认值为 null。
 /// </summary>
 public sealed record ClassMethodDefaults(string Name, LangExpression?[] Defaults, bool IsStatic);
+
+/// <summary>
+/// 文件模块首次内联后导出的符号：供重复导入时的选择性别名按该模块自己的定义绑定。
+/// </summary>
+public sealed class FileModuleExports
+{
+    public Dictionary<string, MethodInfo> Delegates { get; } = new(StringComparer.Ordinal);
+    public Dictionary<string, List<LangId>> Parameters { get; } = new(StringComparer.Ordinal);
+    public Dictionary<string, Type> Classes { get; } = new(StringComparer.Ordinal);
+    public Dictionary<string, FuncLangValue> GenericFunctions { get; } = new(StringComparer.Ordinal);
+    public Dictionary<string, AST.Expression.AnyValues.TypeTemplate> GenericClasses { get; } = new(StringComparer.Ordinal);
+}

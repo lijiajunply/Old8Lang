@@ -37,7 +37,9 @@ public static class IlConversionHelper
 
         if (value is not System.Collections.IDictionary dictionary)
         {
-            throw new InvalidCastException($"无法将类型 '{value.GetType().Name}' 转换为 '{targetType.Name}'");
+            // as 是安全转换：与解释器 Converse 抛 TypeError → 调用点返回 null 的语义一致，
+            // 类型无关时返回 null，不能抛 InvalidCastException 终止程序。
+            return null;
         }
 
         var instance = targetType.GetConstructor(Type.EmptyTypes) is not null

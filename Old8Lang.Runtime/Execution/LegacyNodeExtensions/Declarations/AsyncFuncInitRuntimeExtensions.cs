@@ -63,7 +63,7 @@ public static partial class AsyncFuncInitRuntimeExtensions
 
             if (wrapperFunc is not FuncLangValue wrapper)
             {
-                throw new InvalidOperationError(decorator.Position, $"装饰器 '{decorator.Name}' 必须返回一个函数");
+                throw new TypeError(decorator.Position, $"装饰器 '{decorator.Name}' 必须返回一个函数");
             }
 
             // 将包装器临时注册（保留其闭包作用域，支持带参装饰器捕获外层参数）

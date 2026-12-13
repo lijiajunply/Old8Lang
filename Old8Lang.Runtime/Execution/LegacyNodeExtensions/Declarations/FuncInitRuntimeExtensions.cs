@@ -156,7 +156,7 @@ public static partial class FuncInitRuntimeExtensions
 
             if (wrapperFunc is not FuncLangValue wrapper)
             {
-                throw new InvalidOperationError(decorator.Position, $"装饰器 '{decorator.Name}' 必须返回一个函数");
+                throw new TypeError(decorator.Position, $"装饰器 '{decorator.Name}' 必须返回一个函数");
             }
 
             // 第二步：调用包装器，传入目标函数
@@ -175,7 +175,7 @@ public static partial class FuncInitRuntimeExtensions
 
             if (decoratorFunc is not FuncLangValue)
             {
-                throw new InvalidOperationError(decorator.Position, $"装饰器 '{decorator.Name}' 必须是一个函数");
+                throw new TypeError(decorator.Position, $"装饰器 '{decorator.Name}' 必须是一个函数");
             }
 
             var callExpr = new FunctionCallExpression(
@@ -189,7 +189,7 @@ public static partial class FuncInitRuntimeExtensions
         // 装饰器应该返回一个新的函数
         if (result is not FuncLangValue wrappedFunc)
         {
-            throw new InvalidOperationError(decorator.Position, $"装饰器 '{decorator.Name}' 必须返回一个函数");
+            throw new TypeError(decorator.Position, $"装饰器 '{decorator.Name}' 必须返回一个函数");
         }
 
         // 保留原函数的名称
@@ -274,7 +274,7 @@ public static partial class FuncInitRuntimeExtensions
 
             if (wrapperFunc is not FuncLangValue wrapper)
             {
-                throw new InvalidOperationError(decorator.Position, $"装饰器 '{decorator.Name}' 必须返回一个函数");
+                throw new TypeError(decorator.Position, $"装饰器 '{decorator.Name}' 必须返回一个函数");
             }
 
             // 第二步：调用包装器，传入目标函数
@@ -296,7 +296,7 @@ public static partial class FuncInitRuntimeExtensions
 
             if (decoratorFunc is not FuncLangValue)
             {
-                throw new InvalidOperationError(decorator.Position, $"装饰器 '{decorator.Name}' 必须是一个函数");
+                throw new TypeError(decorator.Position, $"装饰器 '{decorator.Name}' 必须是一个函数");
             }
 
             var callExpr = new FunctionCallExpression(
@@ -310,7 +310,7 @@ public static partial class FuncInitRuntimeExtensions
         // 装饰器应该返回一个新的函数
         if (result is not FuncLangValue wrappedFunc)
         {
-            throw new InvalidOperationError(decorator.Position, $"装饰器 '{decorator.Name}' 必须返回一个函数");
+            throw new TypeError(decorator.Position, $"装饰器 '{decorator.Name}' 必须返回一个函数");
         }
 
         // 保留原函数的名称

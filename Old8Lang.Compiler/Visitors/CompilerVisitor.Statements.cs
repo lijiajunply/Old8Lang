@@ -1837,6 +1837,10 @@ public partial class CompilerVisitor
 
         if (node.Id is not null && !string.IsNullOrEmpty(node.Id.IdName))
         {
+            // 泛型特化函数体内，声明注解里的类型参数要换成实际类型（T -> int），
+            // 否则校验与槽位记录都会拿未替换的 T 去比较。
+            var resolvedAnnotation = ResolveGenericAnnotation(node.Id.AssumptionType);
+
             // const 变量重赋值：给出专门的只读诊断，不能静默写入。
             // 右值先求值，保持与解释器「先求值、后报错」的顺序。
             if (local.IsReadonlyName(node.Id.IdName) &&
@@ -1869,15 +1873,15 @@ public partial class CompilerVisitor
 
             // 非可空值类型显式赋 null：与解释器/VM 一致，运行期抛 TYPE_ERROR。
             // 注解本身是静态信息，无需先求值右值（null 字面量没有副作用）。
-            if (!string.IsNullOrEmpty(node.Id.AssumptionType) && isNullLiteralValue)
+            if (!string.IsNullOrEmpty(resolvedAnnotation) && isNullLiteralValue)
             {
                 var declaredType = node.Id.Accept(new TypeInferenceVisitor(local));
-                var declaredAnnotation = node.Id.AssumptionType.Trim();
+                var nullTargetAnnotation = resolvedAnnotation.Trim();
                 if (declaredType is { IsValueType: true } &&
                     Nullable.GetUnderlyingType(declaredType) is null &&
-                    !declaredAnnotation.EndsWith('?') &&
-                    !declaredAnnotation.Contains('|') &&
-                    !declaredAnnotation.Contains('&'))
+                    !nullTargetAnnotation.EndsWith('?') &&
+                    !nullTargetAnnotation.Contains('|') &&
+                    !nullTargetAnnotation.Contains('&'))
                 {
                     ilGenerator.Emit(OpCodes.Ldstr, IlTypeErrors.TypeName(declaredType));
                     ilGenerator.Emit(OpCodes.Ldstr, "null");
@@ -1896,8 +1900,8 @@ public partial class CompilerVisitor
 
             // 无法解析的类型注解：与解释器/VM 一致，在声明赋值点抛 TYPE_ERROR，
             // 不能把未知注解静默降级成 object 放行（只有 null 变体此前有守卫）。
-            if (!string.IsNullOrEmpty(node.Id.AssumptionType) &&
-                !IsResolvableAnnotation(node.Id.AssumptionType))
+            if (!string.IsNullOrEmpty(resolvedAnnotation) &&
+                !IsResolvableAnnotation(resolvedAnnotation))
             {
                 // 先求值右值，保持解释器「先求值、后报错」的顺序。
                 node.Value.Accept(this);
@@ -1907,7 +1911,7 @@ public partial class CompilerVisitor
                     ilGenerator.Emit(OpCodes.Pop);
                 }
 
-                ilGenerator.Emit(OpCodes.Ldstr, node.Id.AssumptionType.Trim());
+                ilGenerator.Emit(OpCodes.Ldstr, resolvedAnnotation.Trim());
                 ilGenerator.Emit(OpCodes.Ldstr, isNullLiteralValue
                     ? "null"
                     : IlTypeErrors.TypeName(unknownValueType));
@@ -1925,10 +1929,10 @@ public partial class CompilerVisitor
 
             // 如果有类型注解,进行编译时类型检查
             // G1：列表/数组/字典注解属引用类型，`<- null` 不能再按「实际值不是列表」拒绝。
-            if (!string.IsNullOrEmpty(node.Id.AssumptionType) && !isNullLiteralValue)
+            if (!string.IsNullOrEmpty(resolvedAnnotation) && !isNullLiteralValue)
             {
                 CollectionTypeValidator.ValidateCollectionTypeAnnotation(
-                    node.Id.AssumptionType,
+                    resolvedAnnotation,
                     node.Value,
                     local,
                     node.Id.IdName,
@@ -1938,7 +1942,7 @@ public partial class CompilerVisitor
 
             // 带类型注解的赋值：静态已知的不兼容类型在运行期报 TYPE_ERROR
             // （与解释器/VM 一致），而不是把值强写进错误类型的局部变量/槽位。
-            if (!string.IsNullOrEmpty(node.Id.AssumptionType))
+            if (!string.IsNullOrEmpty(resolvedAnnotation))
             {
                 var annotatedType = node.Id.Accept(new TypeInferenceVisitor(local));
                 var assignedType = node.Value.Accept(new TypeInferenceVisitor(local));
@@ -1953,9 +1957,9 @@ public partial class CompilerVisitor
                     !IsTypeCompatibleForAssignment(annotatedType, assignedType))
                 {
                     // 报错信息优先使用源码注解原文（如 int?），与解释器可观察诊断一致。
-                    var expectedTypeName = string.IsNullOrWhiteSpace(node.Id.AssumptionType)
+                    var expectedTypeName = string.IsNullOrWhiteSpace(resolvedAnnotation)
                         ? IlTypeErrors.TypeName(annotatedType)
-                        : node.Id.AssumptionType.Trim();
+                        : resolvedAnnotation.Trim();
                     ilGenerator.Emit(OpCodes.Ldstr, expectedTypeName);
                     ilGenerator.Emit(OpCodes.Ldstr, IlTypeErrors.TypeName(assignedType));
                     ilGenerator.Emit(OpCodes.Ldstr, node.Id.IdName);
@@ -2092,9 +2096,9 @@ public partial class CompilerVisitor
             // 空花括号字面量在语法层默认是列表；显式 dict 注解应当消除该歧义，
             // 在 IL 中生成真正的空 Dictionary，才能继续调用 Keys/Values 等字典方法。
             if ((node.Value is ListLiteralExpression { Elements.Count: 0 } or ListLangValue { Value.Count: 0, Values.Count: 0 }) &&
-                node.Id.AssumptionType is not null &&
-                (node.Id.AssumptionType.Equals("dict", StringComparison.OrdinalIgnoreCase) ||
-                 node.Id.AssumptionType.Equals("dictionary", StringComparison.OrdinalIgnoreCase)))
+                resolvedAnnotation is not null &&
+                (resolvedAnnotation.Equals("dict", StringComparison.OrdinalIgnoreCase) ||
+                 resolvedAnnotation.Equals("dictionary", StringComparison.OrdinalIgnoreCase)))
             {
                 EmitSetValueToIl(new DictionaryLangValue(position: node.Value.Position), node.Id.IdName);
             }
@@ -2111,7 +2115,7 @@ public partial class CompilerVisitor
             else
             {
                 // 普通变量赋值: name <- value
-                EmitSetValueToIl(node.Value, node.Id.IdName, node.Id.AssumptionType);
+                EmitSetValueToIl(node.Value, node.Id.IdName, resolvedAnnotation);
             }
         }
         else if (node.LeftExpression is not null)

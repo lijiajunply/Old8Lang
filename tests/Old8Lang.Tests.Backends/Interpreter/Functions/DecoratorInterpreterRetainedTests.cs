@@ -59,7 +59,7 @@ public class DecoratorInterpreterRetainedTests
         var ast = interpreter.Build(code);
 
         // Assert
-        Assert.Throws<InvalidOperationError>(() => ast.Run(interpreter.Manager));
+        Assert.Throws<TypeError>(() => ast.Run(interpreter.Manager));
     }
 
     [Fact]
@@ -135,7 +135,7 @@ public class DecoratorInterpreterRetainedTests
         var ast = interpreter.Build(code);
 
         // Assert
-        Assert.Throws<InvalidOperationError>(() => ast.Run(interpreter.Manager));
+        Assert.Throws<TypeError>(() => ast.Run(interpreter.Manager));
     }
 
     #endregion

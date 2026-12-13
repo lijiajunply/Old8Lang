@@ -55,8 +55,8 @@ public class DecoratorCompilerRetainedTests
         // Act
         var ast = interpreter.Build(code);
 
-        // Assert - 编译期应用装饰器时即校验返回值必须是函数
-        Assert.Throws<InvalidOperationError>(() =>
+        // Assert - 编译期应用装饰器时即校验返回值必须是函数（统一报 TYPE_ERROR）
+        Assert.Throws<TypeError>(() =>
             Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter));
     }
 
@@ -100,8 +100,8 @@ public class DecoratorCompilerRetainedTests
         // Act
         var ast = interpreter.Build(code);
 
-        // Assert - 编译期应用装饰器时即校验返回值必须是函数
-        Assert.Throws<InvalidOperationError>(() =>
+        // Assert - 编译期应用装饰器时即校验返回值必须是函数（统一报 TYPE_ERROR）
+        Assert.Throws<TypeError>(() =>
             Old8Lang.Compiler.Compiler.Compile(ast, "test", interpreter));
     }
 

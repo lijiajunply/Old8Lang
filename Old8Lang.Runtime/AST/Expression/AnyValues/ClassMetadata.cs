@@ -110,30 +110,42 @@ public class ClassMetadata(
     /// </summary>
     public bool IsAssignableTo(ClassMetadata targetType, VariateManager manager)
     {
-        // 同一类型
-        if (ClassName == targetType.ClassName)
-            return true;
+        var targetName = targetType.ClassName;
 
-        // 检查父类
-        if (ParentClassName is not null)
+        // 自身声明：同一类型、直接 implements 的接口、直接 with 的 Mixin
+        if (ClassName == targetName ||
+            InterfaceNames.Contains(targetName) ||
+            MixinNames.Contains(targetName))
         {
-            if (ParentClassName == targetType.ClassName)
-                return true;
-
-            // 递归检查祖先类
-            if (manager.GetAny(new LangId(ParentClassName)) is TypeTemplate { Metadata: not null } parentTemplate)
-            {
-                return parentTemplate.Metadata.IsAssignableTo(targetType, manager);
-            }
+            return true;
         }
 
-        // 检查接口
-        if (InterfaceNames.Contains(targetType.ClassName))
-            return true;
+        // 沿父类名链查模板声明。这里不能沿用父类的 Metadata 属性：
+        // 父类元数据是懒构建的，未构建时 `Metadata is not null` 判定会漏掉
+        // 「接口由父类实现」的情况，导致 `child is IInterface` 的结果取决于
+        // 父类元数据是否恰好已被先前的检查触发构建。
+        var parentName = ParentClassName;
+        while (parentName is not null)
+        {
+            if (parentName == targetName)
+            {
+                return true;
+            }
 
-        // 检查 Mixin
-        if (MixinNames.Contains(targetType.ClassName))
-            return true;
+            if (manager.GetAny(new LangId(parentName)) is not TypeTemplate parentTemplate)
+            {
+                return false;
+            }
+
+            if (parentTemplate.ClassName == targetName ||
+                parentTemplate.ImplementsNames.Contains(targetName) ||
+                parentTemplate.MixinNames.Contains(targetName))
+            {
+                return true;
+            }
+
+            parentName = parentTemplate.ParentClassName;
+        }
 
         return false;
     }

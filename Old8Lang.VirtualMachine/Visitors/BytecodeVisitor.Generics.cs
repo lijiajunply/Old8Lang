@@ -691,6 +691,13 @@ public partial class BytecodeVisitor
         if (string.IsNullOrEmpty(typeName) || typeMapping.Count == 0)
             return typeName;
 
+        // 可空注解 T?：先替换基础类型再补回 ?，否则 T? 整体匹配不到映射
+        if (typeName.EndsWith('?'))
+        {
+            var replacedBase = ReplaceTypeParameters(typeName[..^1].Trim(), typeMapping);
+            return replacedBase.EndsWith('?') ? replacedBase : replacedBase + "?";
+        }
+
         // 如果类型名称不包含泛型参数标记，直接检查是否需要替换
         if (!typeName.Contains('<') && !typeName.Contains('$'))
         {

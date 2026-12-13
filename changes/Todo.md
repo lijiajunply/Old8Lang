@@ -1567,6 +1567,8 @@ EOF
   - **来源**：批次 11 模块域去重（`Interpreter/Modules/Namespace/ModuleNamespace*` 保留）。
   - **现象**：同名符号提升顺序在解释器/其它模式呈 first-wins 与 later-wins 差异，选择性别名导入在 IL/VM 报 `NAME_ERROR`。
   - **待办**：统一命名空间隔离与导入提升规则，登记 MODE_SUPPORT。
+  - **处置（2026-12-13 批次 29，部分）**：契约定为「后导入覆盖先导入」。IL 模块内联期间允许覆盖已登记符号（`RegisterFunctionBinding/RegisterFunctionParameters`），与解释器/VM 一致；新增 `LocalManager.FileModuleExports` 在内联前后做符号表差异快照，缓存命中与 `import { x as y }` 按该模块自身导出解析别名。探针 `/tmp/b29/mod/m1.old8` 三模式 `from B`，`m2.old8` 三模式 `from A`/`from B`；回归 `SelectiveImportOrderCrossModeTests`。
+  - **仍待办**：模块函数引用模块级变量在 IL 报「变量未声明」（m3）；命名空间别名成员访问在 IL 只按同名符号展开、无法区分两模块同名函数（m4）。
 
 - [x] **VM 字典转导入类实例的默认字段丢失**
   - **来源**：批次 11 模块域去重（`VM/Modules/VMImportTests` 保留）。
@@ -1598,15 +1600,17 @@ EOF
   - **现象**：`class A { func value() -> int { return 1 } func describe() -> int { return value() } }` 在 `-f`/`-vm` 按隐式 `this.value()` 正常，`-il` 报 `NAME_ERROR 名称 'value' 未定义`；显式 `this.value()` 三模式一致。属 IL 既有缺口，非本批引入。
   - **待办**：IL 把类方法体内的裸调用按「局部绑定 → 本类/父类实例方法 → 全局函数」解析，复用 `this.method()` 的实例调用发射，补三模式回归。
 
-- [ ] **断言失败消息的引号格式三模式不一**
+- [x] **断言失败消息的引号格式三模式不一**
   - **来源**：2026-12-13 批次 28 Spawn/Assert 对齐时实测。
   - **现象**：`Assert(false, "x")` 三种模式均抛 `ASSERTION_ERROR`，但异常消息里期望值的呈现不同：解释器为带引号 `"x"`，IL/VM 为裸 `x`。错误码已一致，仅文案差异。
   - **待办**：统一断言失败消息的字符串呈现（带引号或统一裸值）。
+  - **处置（2026-12-13 批次 29）**：统一按语言显示口径渲染——`AssertHelper` 的消息模板与 VM `DisplayAssertValue` 均走 `VMValueFormatter.FormatValueForDisplay`（字符串带引号、布尔小写）。探针 `Assert.Equal("x","y")` 三模式消息均为 `断言失败: 期望值 '"x"' 但实际为 '"y"'`；回归 `ValueConversionAndAssertMessageContractTests.AssertFailureMessage_QuotesStringsInAllModes`。
 
-- [ ] **IL：布尔值 `.ToInt()` 返回垃圾值**
+- [x] **IL：布尔值 `.ToInt()` 返回垃圾值**
   - **来源**：2026-12-13 批次 28 IL 泛型嵌套函数代理的邻近探针。
   - **现象**：`return (b == "hi").ToInt()` 在 `-il` 返回非 0/1 的垃圾值；与泛型无关、独立复现；`-f`/`-vm` 正常。
   - **待办**：核查 IL 对布尔接收者 `.ToInt()` 的返回值转换路径。
+  - **处置（2026-12-13 批次 29）**：`ValueTypeToIntMethod` 原先按接收者静态类型直接返回 `IntLangValue`，调用方却按原生 `int` 读取。现改为与 `ToBool/ToDouble/ToChar` 同口径：`IlValueBridge.EmitLoadWrapped` 包装接收者，helper 返回原生 `int`，`GetReturnTypeInternal => typeof(int)`。探针 `(s == "hi").ToInt()/true.ToInt()/false.ToInt()/2.9.ToInt()` 三模式 `1/0/1/0/3`；回归 `ValueConversionAndAssertMessageContractTests.BoolAndNumericToInt_AllModes`。
 
 - [ ] **方法重载与嵌套类在 VM/IL 受限**
   - **来源**：批次 12 类域去重（类声明/实例化保留片段）。
@@ -1622,6 +1626,8 @@ EOF
   - **来源**：批次 12 类域去重（接口保留片段）。
   - **现象**：`m is Runnable` 在 `-f`/`-vm` 为 true、`-il` 为 false；`as` 在 `-il` 失败、在 `-vm` 对无关类返回非空；接口类型参数在 `-il` 失败；VM 缺接口默认方法。
   - **待办**：统一接口运行时检查与默认方法支持，登记 MODE_SUPPORT。
+  - **处置（2026-12-13 批次 29，部分）**：IL 新增 `IlInterfaceRegistry`（类 → 类名 + `implements` + `mixin` 名集合，运行时沿 CLR 基类链匹配），`TypeCheckILHelper` 的 `is`/`as` 对接口目标查表；解释器 `ClassMetadata.IsAssignableTo` 沿父类 `TypeTemplate` 链判定；IL `as` 失败返回 null 不再抛 `InvalidCastException`，VM `as` 对已知类型名失败返回 null。探针 `is`/`as` 三模式一致（true/false/7/null）；回归 `InterfaceRuntimeCheckRetainedTests` 5 例。接口默认方法在现有探针中三模式已可用。
+  - **仍待办**：接口类型参数（`Box<int>` 实现形态）与模块导出接口的 IL 运行时检查待补。
 
 - [x] **静态工厂返回 null 仅解释器报类型错误**
   - **来源**：批次 12 类域去重（类实例化保留片段）。
@@ -1629,10 +1635,11 @@ EOF
   - **待办**：统一空值返回的类型检查。
   - **处置（2026-12-13 批次 26）**：返回值类型检查改为对引用类型注解（用户类、`string`、容器）接受 `null`，与声明赋值点一致；用户类会登记进类型族，`TypeAnnotationManager.IsTypeCompatible` 在族内比较前先按 `TypeChecker.AcceptsNullAnnotation` 放行，`IsKnownCustomTypeAnnotation` 增加静态类型注册表兜底。非可空值类型（`int` 等）仍报 `TYPE_ERROR`。三模式探针与回归 `CrossModeDefectsRetainedTests.NullReturn_AcceptedForReferenceAnnotations_AcrossAllThreeModes` 通过。
 
-- [ ] **装饰器错误语义三模式不一致**
+- [x] **装饰器错误语义三模式不一致**
   - **来源**：批次 13 函数域去重（装饰器保留片段）。
   - **现象**：非函数装饰器结果在 `-f`/`-il` 报 `INVALID_OPERATION_ERROR`、VM 报 `TYPE_ERROR`；包装函数签名不匹配时 `-f`/`-il` 报 `ARGUMENT_ERROR`、VM 打印 42；未定义装饰器为解释期 `NAME_ERROR`、IL 编译期报错；装饰 void 函数在 VM 报 `METHOD_NOT_FOUND_ERROR`、`-f`/`-il` 返回 6。
   - **待办**：统一装饰器的结果校验与错误码/错误阶段。
+  - **处置（2026-12-13 批次 29）**：装饰器本身/其结果不是函数时三处包装路径（解释器 `FuncLangValue.Execution`、`FuncInitRuntimeExtensions`、`AsyncFuncInitRuntimeExtensions`）统一抛 `TYPE_ERROR`；包装函数签名不匹配三模式均为可捕获 `ARGUMENT_ERROR`；装饰 void 函数返回 `6`；未定义装饰器均为 `NAME_ERROR`。回归 `DecoratorErrorSemanticsCrossModeTests` 7 例。
 
 - [x] **VM 无法从变量实参推断泛型类型参数**
   - **来源**：批次 13 函数域去重（泛型推断保留片段）。
@@ -1640,15 +1647,17 @@ EOF
   - **待办**：补齐 VM 的变量实参泛型推断。
   - **处置（2026-12-13 批次 26）**：`TryInferTypeArgumentNames` 对「注解是类型参数本身、实参静态类型编译期未知」的类型参数改用动态占位 `any`（`f$any` 特化，跳过约束校验），VM 动态执行下与解释器按实际值实例化的语义一致；探针三模式逐行一致，回归测试见 `tests/Old8Lang.Tests.Backends/VirtualMachine/Generics/VMGenericImplicitVariableArgumentTests.cs`。
 
-- [ ] **解释器泛型推断不覆盖列表与表达式实参**
+- [x] **解释器泛型推断不覆盖列表与表达式实参**
   - **来源**：批次 26 修 Todo 1595 时实测（VM 已支持，非本次范围）。
   - **现象**：`listVal <- [1, 2, 3]; identity(listVal)`、`identity(intVal + 2)` 在 `-il`/`-vm` 正常，`-f` 报「无法推断泛型函数」，原因是 `GenericTypeInference.GetTypeInfoFromValue` 只认基础值与类实例，复杂表达式按 `InferArgumentType` 的 default 分支返回 null。
   - **待办**：补齐解释器的容器/表达式实参推断，三模式对齐。
+  - **处置（2026-12-13 批次 29）**：`GetTypeInfoFromValue` 增加数组/列表/字典字面量（按 `array`/`list`/`dict` 口径）与一元/二元运算的静态类型推断；比较/逻辑/成员判定得 `bool`，数值运算沿操作数类型，`^` 等 int/double 分歧组合返回 null。推断只读类型不执行表达式。回归 `GenericInferenceArgumentShapesRetainedTests` 3 例。
 
-- [ ] **泛型函数体内的类型参数局部变量三模式不一致**
+- [x] **泛型函数体内的类型参数局部变量三模式不一致**
   - **来源**：批次 26 修 Todo 1595 时实测（显式与省略类型参数都复现，与本次改动无关）。
   - **现象**：`func relay<T>(x:T) -> T { y:T <- x; return y }` 中 `relay<int>(v)` 在 `-il` 返回 9，`-f`/`-vm` 报「期望 T，但得到 int」——函数体内的 `T` 未按特化映射替换。
   - **待办**：特化时替换函数体内局部变量/参数的 `T` 注解（解释器与 VM）。
+  - **处置（2026-12-13 批次 29）**：解释器 `VariateManager.ResolveGenericAnnotation` 按 `CurrentFunctionTypeArgumentMapping` 替换局部变量/循环变量/解构目标注解；IL `GenericTypeResolver.ResolveAnnotation` 与 VM `BytecodeVisitor.Generics` 按特化映射替换并保留可空/泛型/联合结构。显式/隐式类型参数、列表局部、可空注解三模式一致，`struct` 约束违反三模式 `TYPE_ERROR`；回归 `GenericBodyLocalAnnotationSpecializationTests` 5 例。
 
 - [ ] **函数调用/返回边界三模式差异**
   - **来源**：批次 13 函数域去重（调用边界保留片段）。

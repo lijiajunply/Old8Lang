@@ -347,7 +347,7 @@ public partial class CompilerVisitor
 
             var fParamTypeNames = string.Join("_", parameterTypes.Select(t => t!.Name));
             var forwarderKey = $"{methodName}${fParamTypeNames}";
-            local.DelegateVar.TryAdd(forwarderKey, forwarder);
+            RegisterFunctionBinding(local, forwarderKey, forwarder);
             if (Old8Lang.Compiler.Compiler.EnableAsyncStateMachineAwait)
             {
                 if (local.CompilationSession is CompilationSession forwarderSession)
@@ -361,7 +361,7 @@ public partial class CompilerVisitor
             }
             if (asyncFuncValue.Ids is not null)
             {
-                local.FuncParameters.TryAdd(forwarderKey, asyncFuncValue.Ids);
+                RegisterFunctionParameters(local, forwarderKey, asyncFuncValue.Ids);
             }
 
             RegisterCompiledFunctionReflection(forwarder, methodName, asyncFuncValue);
@@ -429,7 +429,7 @@ public partial class CompilerVisitor
 
         // 将方法添加到本地变量管理器
         // 使用函数名+参数类型作为键，支持更准确的函数重载
-        local.DelegateVar.TryAdd(delegateKey, compiledAsyncMethod);
+        RegisterFunctionBinding(local, delegateKey, compiledAsyncMethod);
 
         funcLocal.DelegateVar.TryAdd(delegateKey, compiledAsyncMethod);
         if (!local.IsPersistedAssemblyMode &&
@@ -447,7 +447,7 @@ public partial class CompilerVisitor
         }
 
         // 同时存储函数的参数列表信息
-        local.FuncParameters.TryAdd(delegateKey, asyncIds);
+        RegisterFunctionParameters(local, delegateKey, asyncIds);
         funcLocal.FuncParameters.TryAdd(delegateKey, asyncIds);
 
         return null;
@@ -1573,8 +1573,21 @@ public partial class CompilerVisitor
         // 方法默认值登记随类型完成转移键，供类外调用点按默认值补全实参。
         classLocal.CommitClassMethodDefaults(typeBuilder, createdType);
 
+        // 接口不进入 CLR 继承关系，is/as 对接口目标按类元数据判定（见 IlInterfaceRegistry）。
+        var template = node.GetTypeTemplate();
+        if (!template.IsInterface)
+        {
+            var assignableNames = new List<string>(template.ImplementsNames.Count + template.MixinNames.Count + 1)
+            {
+                template.ClassName
+            };
+            assignableNames.AddRange(template.ImplementsNames);
+            assignableNames.AddRange(template.MixinNames);
+            IlInterfaceRegistry.Register(createdType, assignableNames.ToArray());
+        }
+
         // 9. 将类型添加到原始LocalManager中，以便其他类可以访问
-        local.ClassVar[node.GetTypeTemplate().ClassName] = createdType;
+        local.ClassVar[template.ClassName] = createdType;
     
     
         return null;
@@ -1911,10 +1924,10 @@ public partial class CompilerVisitor
                 forwarderKey = $"{methodName}${string.Join("_", parameterTypes.Select(t => t!.Name))}";
             }
 
-            local.DelegateVar.TryAdd(forwarderKey, forwarder);
+            RegisterFunctionBinding(local, forwarderKey, forwarder);
             if (funcToCompile.Ids is not null)
             {
-                local.FuncParameters.TryAdd(forwarderKey, funcToCompile.Ids);
+                RegisterFunctionParameters(local, forwarderKey, funcToCompile.Ids);
             }
 
             RegisterCompiledFunctionReflection(forwarder, methodName, funcToCompile);
@@ -1970,7 +1983,7 @@ public partial class CompilerVisitor
         }
 
         // 先注册到 local.DelegateVar（外部作用域）
-        local.DelegateVar.TryAdd(delegateKey, compiledFuncMethod);
+        RegisterFunctionBinding(local, delegateKey, compiledFuncMethod);
 
         // 登记函数反射元数据：IL 模式把函数当值传给 GetFunctionInfo 时按 MethodInfo 还原名称/形参。
         RegisterCompiledFunctionReflection(compiledFuncMethod, methodName, funcToCompile);
@@ -1981,7 +1994,7 @@ public partial class CompilerVisitor
         // 对于泛型函数，也需要注册基础版本
         if (funcToCompile.IsGeneric)
         {
-            local.DelegateVar.TryAdd(methodName, compiledFuncMethod);
+            RegisterFunctionBinding(local, methodName, compiledFuncMethod);
             funcLocal.DelegateVar.TryAdd(methodName, compiledFuncMethod);
             local.GenericFunctions[methodName] = funcToCompile;
         }
@@ -2006,7 +2019,7 @@ public partial class CompilerVisitor
 
             if (funcToCompile.Ids is not null)
             {
-                local.FuncParameters.TryAdd(delegateKey, funcToCompile.Ids);
+                RegisterFunctionParameters(local, delegateKey, funcToCompile.Ids);
             }
 
             return null;
@@ -2126,12 +2139,12 @@ public partial class CompilerVisitor
         // 这里只需要存储函数的参数列表信息，用于支持默认参数
         if (funcToCompile.Ids is not null)
         {
-            local.FuncParameters.TryAdd(delegateKey, funcToCompile.Ids);
+            RegisterFunctionParameters(local, delegateKey, funcToCompile.Ids);
 
             // 对于泛型函数，也存储基础版本的参数信息
             if (funcToCompile.IsGeneric)
             {
-                local.FuncParameters.TryAdd(methodName, funcToCompile.Ids);
+                RegisterFunctionParameters(local, methodName, funcToCompile.Ids);
             }
         }
     
@@ -2406,6 +2419,30 @@ public partial class CompilerVisitor
     }
 
     /// <summary>
+    /// 登记函数绑定。导入模块体内联时按解释器语义「后定义覆盖先定义」；
+    /// 普通同文件重名保留首个绑定（重名错误由静态检查报告）。
+    /// </summary>
+    private static void RegisterFunctionBinding(LocalManager target, string key, MethodInfo method)
+    {
+        if (target.IsImportingModule)
+            target.DelegateVar[key] = method;
+        else
+            target.DelegateVar.TryAdd(key, method);
+    }
+
+    /// <summary>
+    /// 登记函数参数列表，覆盖规则与 <see cref="RegisterFunctionBinding"/> 一致。
+    /// </summary>
+    private static void RegisterFunctionParameters(LocalManager target, string key, List<LangId>? parameters)
+    {
+        if (parameters is null) return;
+        if (target.IsImportingModule)
+            target.FuncParameters[key] = parameters;
+        else
+            target.FuncParameters.TryAdd(key, parameters);
+    }
+
+    /// <summary>
     /// 访问 ImportStatement 节点（编译器）
     /// </summary>
     public object? VisitImportStatement(ImportStatement node)
@@ -2506,7 +2543,8 @@ public partial class CompilerVisitor
                     local.FilePath = cachedOriginalPath;
                 }
 
-                RegisterFileModuleAliases(node);
+                RegisterFileModuleAliases(node,
+                    local.FileModuleExports.TryGetValue(moduleAbsolutePath, out var cachedExports) ? cachedExports : null);
                 return null;
             }
 
@@ -2524,14 +2562,37 @@ public partial class CompilerVisitor
                     local.Interpreter.ModuleCache[moduleAbsolutePath] = block;
                 }
 
-                block?.GenerateImportIl(ilGenerator, local, includeBody: true);
+                var wasImportingModule = local.IsImportingModule;
+                local.IsImportingModule = true;
+                // 模块体首次内联会把导出直接登记进当前 LocalManager。快照内联前后的差异，
+                // 得到「这个模块自身导出了什么」；重复导入命中缓存时必须按这份快照解析别名，
+                // 否则同名符号已被后导入的模块覆盖，别名会全部指向最后一个模块。
+                var delegatesBefore = new Dictionary<string, MethodInfo>(local.DelegateVar, StringComparer.Ordinal);
+                var parametersBefore = new Dictionary<string, List<LangId>>(local.FuncParameters, StringComparer.Ordinal);
+                var classesBefore = new Dictionary<string, Type>(local.ClassVar, StringComparer.Ordinal);
+                var genericFunctionsBefore = new Dictionary<string, FuncLangValue>(local.GenericFunctions, StringComparer.Ordinal);
+                var genericClassesBefore = new Dictionary<string, TypeTemplate>(local.GenericClasses, StringComparer.Ordinal);
+                FileModuleExports freshExports;
+                try
+                {
+                    block?.GenerateImportIl(ilGenerator, local, includeBody: true);
+                }
+                finally
+                {
+                    local.IsImportingModule = wasImportingModule;
+                }
+
+                freshExports = CaptureModuleExports(
+                    delegatesBefore, parametersBefore, classesBefore, genericFunctionsBefore, genericClassesBefore);
+                local.FileModuleExports[moduleAbsolutePath] = freshExports;
             }
             finally
             {
                 local.FilePath = importOriginalPath;
             }
 
-            RegisterFileModuleAliases(node);
+            local.FileModuleExports.TryGetValue(moduleAbsolutePath, out var freshRegistered);
+            RegisterFileModuleAliases(node, freshRegistered);
             return null;
         }
         finally
@@ -2549,7 +2610,7 @@ public partial class CompilerVisitor
     /// 让 <c>alias(...)</c> / <c>alias.member</c> 按普通名字解析，与解释器/VM 的别名导入一致。
     /// 标准库的别名导入已在上方按 <c>GlobalStaticClasses</c> 单独处理，不会走到这里。
     /// </remarks>
-    private void RegisterFileModuleAliases(ImportStatement node)
+    private void RegisterFileModuleAliases(ImportStatement node, FileModuleExports? exports)
     {
         if (!node.FromClause || node.Specifiers.Count == 0)
         {
@@ -2565,21 +2626,78 @@ public partial class CompilerVisitor
                 continue;
             }
 
-            RegisterFunctionAlias(name, alias);
-            RegisterClassAlias(name, alias);
-            RegisterGenericAlias(name, alias);
+            RegisterFunctionAlias(name, alias, exports);
+            RegisterClassAlias(name, alias, exports);
+            RegisterGenericAlias(name, alias, exports);
             RegisterVariableAlias(name, alias);
             RegisterStaticClassAlias(name, alias);
         }
     }
 
     /// <summary>
+    /// 计算模块内联前后各符号表的差异，得到该模块自身的导出快照。
+    /// </summary>
+    private FileModuleExports CaptureModuleExports(
+        Dictionary<string, MethodInfo> delegatesBefore,
+        Dictionary<string, List<LangId>> parametersBefore,
+        Dictionary<string, Type> classesBefore,
+        Dictionary<string, FuncLangValue> genericFunctionsBefore,
+        Dictionary<string, TypeTemplate> genericClassesBefore)
+    {
+        var exports = new FileModuleExports();
+        foreach (var (key, method) in local.DelegateVar)
+        {
+            if (!delegatesBefore.TryGetValue(key, out var previous) || !ReferenceEquals(previous, method))
+            {
+                exports.Delegates[key] = method;
+            }
+        }
+
+        foreach (var (key, parameters) in local.FuncParameters)
+        {
+            if (exports.Delegates.ContainsKey(key) ||
+                (!parametersBefore.TryGetValue(key, out var previous) || !ReferenceEquals(previous, parameters)))
+            {
+                exports.Parameters[key] = parameters;
+            }
+        }
+
+        foreach (var (key, type) in local.ClassVar)
+        {
+            if (!classesBefore.TryGetValue(key, out var previous) || previous != type)
+            {
+                exports.Classes[key] = type;
+            }
+        }
+
+        foreach (var (key, function) in local.GenericFunctions)
+        {
+            if (!genericFunctionsBefore.TryGetValue(key, out var previous) || !ReferenceEquals(previous, function))
+            {
+                exports.GenericFunctions[key] = function;
+            }
+        }
+
+        foreach (var (key, template) in local.GenericClasses)
+        {
+            if (!genericClassesBefore.TryGetValue(key, out var previous) || !ReferenceEquals(previous, template))
+            {
+                exports.GenericClasses[key] = template;
+            }
+        }
+
+        return exports;
+    }
+
+    /// <summary>
     /// 复制具名函数的委托条目（含裸名字键与 <c>name$参数类型</c> 精确键）及其形参信息。
     /// </summary>
-    private void RegisterFunctionAlias(string name, string alias)
+    private void RegisterFunctionAlias(string name, string alias, FileModuleExports? exports)
     {
+        var sourceDelegates = exports?.Delegates ?? local.DelegateVar;
+        var sourceParameters = exports?.Parameters ?? local.FuncParameters;
         var prefix = $"{name}$";
-        foreach (var (key, method) in local.DelegateVar.ToArray())
+        foreach (var (key, method) in sourceDelegates.ToArray())
         {
             if (key != name && !key.StartsWith(prefix, StringComparison.Ordinal))
             {
@@ -2588,21 +2706,22 @@ public partial class CompilerVisitor
 
             var aliasKey = alias + key[name.Length..];
             local.DelegateVar.TryAdd(aliasKey, method);
-            if (local.FuncParameters.TryGetValue(key, out var parameters))
+            if (sourceParameters.TryGetValue(key, out var parameters))
             {
                 local.FuncParameters.TryAdd(aliasKey, parameters);
             }
         }
     }
 
-    private void RegisterClassAlias(string name, string alias)
+    private void RegisterClassAlias(string name, string alias, FileModuleExports? exports)
     {
-        if (local.ClassVar.TryGetValue(name, out var classType))
+        var sourceClasses = exports?.Classes ?? local.ClassVar;
+        if (sourceClasses.TryGetValue(name, out var classType))
         {
             local.ClassVar.TryAdd(alias, classType);
         }
 
-        foreach (var (key, value) in local.ClassVar.ToArray())
+        foreach (var (key, value) in sourceClasses.ToArray())
         {
             if (!key.StartsWith($"{name}.", StringComparison.Ordinal))
             {
@@ -2614,14 +2733,16 @@ public partial class CompilerVisitor
         }
     }
 
-    private void RegisterGenericAlias(string name, string alias)
+    private void RegisterGenericAlias(string name, string alias, FileModuleExports? exports)
     {
-        if (local.GenericClasses.TryGetValue(name, out var genericClass))
+        var sourceClasses = exports?.GenericClasses ?? local.GenericClasses;
+        var sourceFunctions = exports?.GenericFunctions ?? local.GenericFunctions;
+        if (sourceClasses.TryGetValue(name, out var genericClass))
         {
             local.GenericClasses.TryAdd(alias, genericClass);
         }
 
-        if (local.GenericFunctions.TryGetValue(name, out var genericFunction))
+        if (sourceFunctions.TryGetValue(name, out var genericFunction))
         {
             local.GenericFunctions.TryAdd(alias, genericFunction);
         }

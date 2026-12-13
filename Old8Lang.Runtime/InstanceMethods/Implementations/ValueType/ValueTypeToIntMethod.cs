@@ -3,6 +3,7 @@ using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Compiler.CodeGeneration;
+using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
 
 using Old8Lang.AST.Visitor;
@@ -29,134 +30,25 @@ public class ValueTypeToIntMethod : BaseValueTypeMethod
     protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
         ILGenerator ilGenerator, LocalManager local, SourcePosition position)
     {
-        instance.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+        // 与 ToBool / ToDouble / ToChar 保持一致：接收者先包装成语言值，再由 helper
+        // 返回原生 int。此前按实例静态类型直接返回 IntLangValue 对象，但调用方的
+        // 类型推断（与 GetReturnTypeInternal）也按 IntLangValue 处理，用于 int 返回值时
+        // 引用被当成 int32 读走，产生与 0/1 无关的垃圾值。
+        IlValueBridge.EmitLoadWrapped(instance, ilGenerator, local);
 
-        // 获取实例类型
-        var instanceType = instance.Accept(new TypeInferenceVisitor(local));
-
-        // 根据类型选择合适的辅助方法
-        if (instanceType == typeof(int))
-        {
-            var helperMethod = typeof(ValueTypeToIntMethod).GetMethod(nameof(ConvertIntToIntLangValue),
-                System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-            ilGenerator.Emit(OpCodes.Call, helperMethod!);
-        }
-        else if (instanceType == typeof(long))
-        {
-            var helperMethod = typeof(ValueTypeToIntMethod).GetMethod(nameof(ConvertLongToIntLangValue),
-                System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-            ilGenerator.Emit(OpCodes.Call, helperMethod!);
-        }
-        else if (instanceType == typeof(double))
-        {
-            var helperMethod = typeof(ValueTypeToIntMethod).GetMethod(nameof(ConvertDoubleToIntLangValue),
-                System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-            ilGenerator.Emit(OpCodes.Call, helperMethod!);
-        }
-        else if (instanceType == typeof(bool))
-        {
-            var helperMethod = typeof(ValueTypeToIntMethod).GetMethod(nameof(ConvertBoolToIntLangValue),
-                System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-            ilGenerator.Emit(OpCodes.Call, helperMethod!);
-        }
-        else if (instanceType == typeof(char))
-        {
-            var helperMethod = typeof(ValueTypeToIntMethod).GetMethod(nameof(ConvertCharToIntLangValue),
-                System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-            ilGenerator.Emit(OpCodes.Call, helperMethod!);
-        }
-        else if (instanceType == typeof(string))
-        {
-            var helperMethod = typeof(ValueTypeToIntMethod).GetMethod(nameof(ConvertStringToInt),
-                System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-            ilGenerator.Emit(OpCodes.Call, helperMethod!);
-        }
-        else
-        {
-            if (instanceType is { IsValueType: true })
-            {
-                ilGenerator.Emit(OpCodes.Box, instanceType);
-            }
-
-            if (instanceType is null || !typeof(LangValueType).IsAssignableFrom(instanceType))
-            {
-                ilGenerator.Emit(OpCodes.Call,
-                    typeof(Core.IlValueBridge).GetMethod(nameof(Core.IlValueBridge.Wrap))!);
-            }
-
-            // LangValueType -> IntLangValue
-            var helperMethod = typeof(ValueTypeToIntMethod).GetMethod(nameof(ConvertToIntHelper),
-                System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-            ilGenerator.Emit(OpCodes.Call, helperMethod!);
-        }
+        var helperMethod = typeof(ValueTypeToIntMethod).GetMethod(nameof(ConvertToIntHelper),
+            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
+        ilGenerator.Emit(OpCodes.Call, helperMethod!);
     }
 
-    public static IntLangValue ConvertIntToIntLangValue(int value)
+    public static int ConvertToIntHelper(LangValueType type)
     {
-        return new IntLangValue(value);
-    }
-
-    public static IntLangValue ConvertLongToIntLangValue(long value)
-    {
-        return new IntLangValue((int)value);
-    }
-
-    public static IntLangValue ConvertDoubleToIntLangValue(double value)
-    {
-        return new IntLangValue(Convert.ToInt32(value));
-    }
-
-    public static IntLangValue ConvertBoolToIntLangValue(bool value)
-    {
-        return new IntLangValue(value ? 1 : 0);
-    }
-
-    public static IntLangValue ConvertCharToIntLangValue(char value)
-    {
-        return new IntLangValue(Convert.ToInt32(value));
-    }
-
-    public static IntLangValue ConvertStringToInt(string str)
-    {
-        // Handle quoted strings
-        if (str.StartsWith("\"") && str.EndsWith("\""))
-        {
-            str = str.Substring(1, str.Length - 2);
-        }
-
-        // Handle common boolean strings
-        if (str.Equals("true", StringComparison.OrdinalIgnoreCase))
-        {
-            return new IntLangValue(1);
-        }
-        if (str.Equals("false", StringComparison.OrdinalIgnoreCase))
-        {
-            return new IntLangValue();
-        }
-
-        // Try to parse as integer
-        if (int.TryParse(str, out var intResult))
-        {
-            return new IntLangValue(intResult);
-        }
-
-        // Try to parse as double and convert to int
-        if (double.TryParse(str, out var doubleResult))
-        {
-            return new IntLangValue(Convert.ToInt32(doubleResult));
-        }
-
-        throw new FormatException($"Cannot convert '{str}' to integer");
-    }
-
-    public static IntLangValue ConvertToIntHelper(LangValueType type)
-    {
-        return ConvertToInt(type);
+        return ConvertToInt(type).Value;
     }
 
     protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
     {
-        return typeof(IntLangValue);
+        return typeof(int);
     }
 
     protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)

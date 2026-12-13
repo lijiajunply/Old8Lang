@@ -128,6 +128,27 @@ public partial class BytecodeVisitor
             throw new InvalidOperationError(node, $"不能删除只读变量 '{name}'");
     }
 
+    /// <summary>
+    /// 按当前泛型特化映射替换变量声明注解中的类型参数（T -> int）。
+    /// 非泛型上下文或没有映射时原样返回。
+    /// </summary>
+    private string? ResolveGenericAnnotation(string? annotation)
+    {
+        if (string.IsNullOrEmpty(annotation) || _compiler.CurrentTypeParameterMapping.Count == 0)
+            return annotation;
+
+        // const 只是只读标记，真正的类型约束在其后，替换时保留前缀
+        if (DeletionAnalysis.IsConstAnnotation(annotation!))
+        {
+            var typePart = annotation.Length > "const".Length ? annotation["const".Length..].Trim() : "";
+            return string.IsNullOrEmpty(typePart)
+                ? annotation
+                : "const " + ReplaceTypeParameters(typePart, _compiler.CurrentTypeParameterMapping);
+        }
+
+        return ReplaceTypeParameters(annotation, _compiler.CurrentTypeParameterMapping);
+    }
+
     public Instruction? VisitSetStatement(SetStatement node)
     {
         MarkPosition(node);
@@ -152,7 +173,9 @@ public partial class BytecodeVisitor
                 return null;
             }
 
-            string typeToCheck = node.Id.AssumptionType;
+            // 泛型函数特化后，函数体内局部变量注解里的类型参数要换成实际类型（T -> int）
+            var declaredAnnotation = ResolveGenericAnnotation(node.Id.AssumptionType) ?? "";
+            string typeToCheck = declaredAnnotation;
             // 无注解写入沿用绑定注解；该注解可能已在运行期被 del 清除（死分支里的 del 不执行）。
             var hasOwnAnnotation = !string.IsNullOrEmpty(node.Id.AssumptionType);
             var skipWhenCleared = !hasOwnAnnotation;
@@ -244,9 +267,9 @@ public partial class BytecodeVisitor
                 int localIndex = _compiler.GetLocalIndex(varName);
 
                 // 如果有显式类型注解，更新变量类型
-                if (!string.IsNullOrEmpty(node.Id.AssumptionType))
+                if (!string.IsNullOrEmpty(declaredAnnotation))
                 {
-                    _compiler.DeclareLocalVariable(varName, node.Id.AssumptionType);
+                    _compiler.DeclareLocalVariable(varName, declaredAnnotation);
                 }
 
                 Emit(OpCode.StoreLocal, localIndex);
@@ -268,9 +291,9 @@ public partial class BytecodeVisitor
             else if (_compiler.IsGlobalVariable(varName))
             {
                 // 全局变量更新；带注解的赋值同时把类型记进编译器，供泛型调用点推断
-                if (!string.IsNullOrEmpty(node.Id.AssumptionType))
+                if (!string.IsNullOrEmpty(declaredAnnotation))
                 {
-                    _compiler.DeclareGlobalVariable(varName, node.Id.AssumptionType);
+                    _compiler.DeclareGlobalVariable(varName, declaredAnnotation);
                 }
 
                 Emit(OpCode.StoreGlobal, varName);
@@ -302,7 +325,7 @@ public partial class BytecodeVisitor
                 if (_compiler.IsInMainFunctionTopLevel())
                 {
                     // 在主函数顶层：声明为全局变量（顺带记录类型注解，供泛型调用点推断）
-                    _compiler.DeclareGlobalVariable(varName, node.Id.AssumptionType);
+                    _compiler.DeclareGlobalVariable(varName, declaredAnnotation);
                     Emit(OpCode.StoreGlobal, varName);
                     if (hasOwnAnnotation)
                     {
@@ -312,7 +335,7 @@ public partial class BytecodeVisitor
                 else
                 {
                     // 在其他作用域：声明为局部变量
-                    int localIndex = _compiler.DeclareLocalVariable(varName, node.Id.AssumptionType);
+                    int localIndex = _compiler.DeclareLocalVariable(varName, declaredAnnotation);
                     Emit(OpCode.StoreLocal, localIndex);
                 }
             }

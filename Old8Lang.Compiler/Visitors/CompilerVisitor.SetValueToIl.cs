@@ -147,6 +147,27 @@ public partial class CompilerVisitor
             local.GenericClasses.ContainsKey(name) ||
             local.GlobalStaticClasses.ContainsKey(name));
 
+    /// <summary>
+    /// 泛型特化函数体内，声明注解里的类型参数要换成实际类型（T -> int）。
+    /// 非特化上下文原样返回。
+    /// </summary>
+    private string? ResolveGenericAnnotation(string? annotation)
+    {
+        if (string.IsNullOrEmpty(annotation) || local.CurrentGenericTypeResolver is not { } resolver)
+            return annotation;
+
+        // const 只是只读标记，真正的类型约束在其后，替换时保留前缀
+        if (DeletionAnalysis.IsConstAnnotation(annotation!))
+        {
+            var typePart = annotation.Length > "const".Length ? annotation["const".Length..].Trim() : "";
+            return string.IsNullOrEmpty(typePart)
+                ? annotation
+                : "const " + resolver.ResolveAnnotation(typePart);
+        }
+
+        return resolver.ResolveAnnotation(annotation);
+    }
+
     private void EmitDefaultSetValueToIl(LangExpression expression, string idName, string? annotation = null)
     {
         var declaredAnnotation = DeletionAnalysis.IsConstAnnotation(annotation)

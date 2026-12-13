@@ -834,6 +834,29 @@ public class VariateManager
         annotation.StartsWith("const ", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
+    /// 按当前泛型类型参数映射替换注解里的类型参数（T -> int）。
+    /// </summary>
+    /// <remarks>
+    /// 泛型函数体里的局部变量（含循环变量、解构目标）注解在 AST 上是未替换的 <c>T</c>，
+    /// 记录声明类型前必须换成特化后的实际类型，否则后续无注解写入会拿 <c>T</c> 去比较。
+    /// </remarks>
+    private string? ResolveGenericAnnotation(string? annotation)
+    {
+        if (string.IsNullOrEmpty(annotation) || CurrentFunctionTypeArgumentMapping is not { Count: > 0 } mapping)
+            return annotation;
+
+        if (IsConstTypeAnnotation(annotation!))
+        {
+            var typePart = annotation.Length > "const".Length ? annotation["const".Length..].Trim() : "";
+            return string.IsNullOrEmpty(typePart)
+                ? annotation
+                : "const " + FuncLangValue.ReplaceGenericTypeParameters(typePart, mapping);
+        }
+
+        return FuncLangValue.ReplaceGenericTypeParameters(annotation, mapping);
+    }
+
+    /// <summary>
     /// 记录局部变量的声明类型注解，并对同一调用帧内的无注解赋值做类型校验。
     /// </summary>
     /// <remarks>
@@ -843,7 +866,7 @@ public class VariateManager
     /// </remarks>
     private void ApplyDeclaredLocalTypePolicy(int scopeIndex, LangId id, LangValueType langValueType)
     {
-        var annotation = id.AssumptionType;
+        var annotation = ResolveGenericAnnotation(id.AssumptionType);
         var hasAnnotation = !string.IsNullOrWhiteSpace(annotation);
         var actualType = TypeChecker.GetLangValueType(langValueType);
 

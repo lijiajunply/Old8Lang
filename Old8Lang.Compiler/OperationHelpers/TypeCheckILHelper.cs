@@ -3,6 +3,7 @@ using System.Reflection.Emit;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Compiler.Helpers;
+using Old8Lang.Runtime;
 using Old8Lang.Syntax;
 using Old8Lang.AST.Expression.Value;
 
@@ -95,6 +96,21 @@ public static class TypeCheckILHelper
             if (builtinTargetType is null &&
                 local.ClassVar.TryGetValue(typeName, out var customClassType))
             {
+                // 接口在 IL 里没有进入类的 CLR 继承关系，castclass 必然失败；
+                // 按类元数据登记判断，实现则原样返回实例、否则返回 null（与解释器一致）。
+                if (customClassType.IsInterface)
+                {
+                    if (leftType is { IsValueType: true })
+                    {
+                        ilGenerator.Emit(OpCodes.Box, leftType);
+                    }
+
+                    ilGenerator.Emit(OpCodes.Ldstr, typeName);
+                    ilGenerator.Emit(OpCodes.Call,
+                        typeof(IlInterfaceRegistry).GetMethod(nameof(IlInterfaceRegistry.CastTo))!);
+                    return typeof(object);
+                }
+
                 if (leftType is { IsValueType: true })
                 {
                     ilGenerator.Emit(OpCodes.Box, leftType);
@@ -261,6 +277,11 @@ public static class TypeCheckILHelper
                 ilGenerator.Emit(OpCodes.Ldnull);
                 ilGenerator.Emit(OpCodes.Ceq);
             }
+            else if (targetType is { IsInterface: true })
+            {
+                // 接口不在 CLR 继承链上：按类元数据登记判断（见 IlInterfaceRegistry）。
+                GenerateInterfaceCheck(ilGenerator, leftType, typeName, isNegated: false);
+            }
             else if (targetType is not null)
             {
                 GenerateTypeCheck(left, ilGenerator, local, leftType, targetType, isNegated: false);
@@ -348,6 +369,10 @@ public static class TypeCheckILHelper
                 ilGenerator.Emit(OpCodes.Ldc_I4_1);
                 ilGenerator.Emit(OpCodes.Xor); // 取反
             }
+            else if (targetType is { IsInterface: true })
+            {
+                GenerateInterfaceCheck(ilGenerator, leftType, typeName, isNegated: true);
+            }
             else if (targetType is not null)
             {
                 GenerateTypeCheck(left, ilGenerator, local, leftType, targetType, isNegated: true);
@@ -367,6 +392,35 @@ public static class TypeCheckILHelper
         ilGenerator.Emit(OpCodes.Pop);
         ilGenerator.Emit(OpCodes.Ldc_I4_1);
         return typeof(bool);
+    }
+
+    /// <summary>
+    /// 生成接口类型检查的 IL：栈上的值已就绪，查询运行期登记的接口列表。
+    /// </summary>
+    /// <remarks>
+    /// IL 模式生成的类没有实现 .NET 接口类型，<c>isinst</c> 恒为 false，
+    /// 因此改用 <see cref="IlInterfaceRegistry.IsInstanceOf"/> 按类元数据判定。
+    /// </remarks>
+    internal static void GenerateInterfaceCheck(
+        ILGenerator ilGenerator,
+        Type? leftType,
+        string typeName,
+        bool isNegated)
+    {
+        if (leftType is { IsValueType: true })
+        {
+            ilGenerator.Emit(OpCodes.Box, leftType);
+        }
+
+        ilGenerator.Emit(OpCodes.Ldstr, typeName);
+        ilGenerator.Emit(OpCodes.Call,
+            typeof(IlInterfaceRegistry).GetMethod(nameof(IlInterfaceRegistry.IsInstanceOf))!);
+
+        if (isNegated)
+        {
+            ilGenerator.Emit(OpCodes.Ldc_I4_1);
+            ilGenerator.Emit(OpCodes.Xor); // 取反
+        }
     }
 
     /// <summary>
