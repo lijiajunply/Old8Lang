@@ -19,6 +19,8 @@
   - [x] 27 条特征测试先于重构全绿；Parser 1045/1045；干净七项目默认档退出码 0。
 - [x] P3a 对一个简单函数族验证注册、解释、IL 和 VM 行为及分配。
 - [x] P3b 按族迁移，复核剩余差额并更新后续候选预算。
+  - [x] P3c Char/String 无参实例方法三端骨架（27837a28，净 −488）。
+  - [x] P3d List 排序六方法共用 `ListSortMethodBase` 骨架与 `Less`（ccbd54c0，净 −272）；List/Generic 其余方法经归一化扫描无完全重复，剩余以跨文件静态辅助提取推进。
 - [ ] P4 按资源所有权拆分循环与运行时规则，验证提前退出、异常、取消和释放。
   - [x] P4a for-in / async for-in 循环变量绑定收敛到 `LoopVariableBinding`（0ed9477f，净 −195）。
   - [x] P4b try/catch 匹配与 while 条件求值收敛到统一辅助（5d9ce32d，净 −31）。
@@ -43,7 +45,8 @@
 | P3a | AtomicInt 8 函数 × 4 内部方法试行公共参数检查与 IL/VM 调用辅助（已完成 47b69103，净 −132） | ~200 / ~120 | 名称别名、参数数量、求值次数、IL 调用目标 | Runtime + Conformance + 三模式 | P1c 后 |
 | P3b | 并发全局函数族（Mutex/Semaphore/ReadWriteLock/CountDownLatch/CyclicBarrier/Cancellation/Channel 纯 int）（已完成 8d71e7c8，净 −1,041） | ~800 / ~400 | 同上，另加线程语义 | Runtime + PerformanceSmoke | P3a 后 |
 | P3c | Char/String 无参实例方法三端骨架（已完成 27837a28，净 −488） | ~600 / ~120 | 方法名别名、IL 辅助方法签名、VM 返回形态 | Conformance 多模式 + 默认档 | 4f613814 |
-| P3d | InstanceMethods List/Generic 两族（各约 5.9k 行） | ~3000 / ~1800 | 方法名、参数求值、IL/VM 桥接 | Runtime + 默认档 | 27837a28 |
+| P3d | InstanceMethods List/Generic 两族（各约 5.9k 行）：List 排序六方法共用 `ListSortMethodBase`（已完成 ccbd54c0，净 −272）；其余方法经归一化扫描无完全重复 | 实测删除 435 / 新增 106 | 方法名、参数求值、IL/VM 桥接 | Conformance 17 + Backends 55 + 默认档 | 195ffad9 |
+| P3d-h | 跨文件静态辅助重复：`GetIlItems`×7、`CompareValues`×2、ValueType 转换×4、`ReorderArgumentsWithNamedParameters`×2、分析器 `GetChildren`×2、匹配评分×2、集合 VM 体×2、泛型拆分×2、`Slice`×2、Task/Thread `WhenAll/WhenAny`、`SplitTopLevel`×3 | 预估 ~400 删除 | 名字解析、常量转换、匹配评分与 VM 集合语义 | Runtime + Conformance + 默认档 | ccbd54c0 |
 | P2 | 解析器约束与参数检查收敛（已完成 9a33f789，净 −119） | 有效行 1,963→1,844（删除 416 / 新增 584 含 27 条测试） | 错误文案与消耗 token 逐字保持，特征测试钉住 | Parser 1045 + 默认档 | 45bba1c6 |
 | P4 | ForIn/AsyncForIn 控制流（相似度 0.171，风险偏高）；P4a 绑定辅助已完成（0ed9477f，净 −195）、P4b try/catch 匹配与 while 条件已完成（5d9ce32d，净 −31），其余循环/资源分支待拆 | ~300 / ~250 | 取消、释放、finally 路径 | Backends + 默认档 | 9bb765d3 |
 | P5 | IL/VM/LSP 大文件重复分支：IL 比较发射已收敛（P5a 5a0dec06，净 −210）；VM 函数编译入口已合并（P5b 8f332aa9，净 −37）；LSP 与其余大文件扫描 0 处可安全抽取重复 | 实际 −247 / +0 新增文件 | IL 栈、字节码序列化、LSP 诊断 | 对应项目 + 默认档 | fa5c5e42（P5a）、5a0dec06（P5b） |
