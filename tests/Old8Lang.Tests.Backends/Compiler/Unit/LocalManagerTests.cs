@@ -1,6 +1,8 @@
 using System.Reflection.Emit;
 using Old8Lang.AST.Expression;
+using Old8Lang.AST.Expression.Value;
 using Old8Lang.Compiler.CodeGeneration;
+using Old8Lang.TypeSystem;
 
 namespace Old8Lang.Tests.Compiler.Unit;
 
@@ -260,5 +262,85 @@ public class LocalManagerTests
         // Assert
         Assert.Equal(breakLabel, localManager.BreakLabel);
         Assert.Equal(continueLabel, localManager.ContinueLabel);
+    }
+
+    [Fact]
+    public void LocalManager_CloneAndRestore_PreserveCollectionState()
+    {
+        // Arrange
+        var dynamicMethod = new DynamicMethod("CloneRestoreTestMethod", typeof(void), null);
+        var ilGenerator = dynamicMethod.GetILGenerator();
+        var localBuilder = ilGenerator.DeclareLocal(typeof(int));
+        var flagBuilder = ilGenerator.DeclareLocal(typeof(bool));
+        var method = typeof(Math).GetMethod(nameof(Math.Abs), [typeof(int)])!;
+        var field = typeof(string).GetField(nameof(string.Empty))!;
+        var logicalType = new PrimitiveTypeInfo("int");
+        var source = new LocalManager { FilePath = "clone.old8" };
+
+        source.LocalVar["x"] = localBuilder;
+        source.DelegateVar["f"] = method;
+        source.ClassVar["C"] = typeof(int);
+        source.FieldVar["fld"] = field;
+        source.LocalVarAnnotations["x"] = "int";
+        source.InheritedLocalVarAnnotations["y"] = "string";
+        source.ReadonlyNames.Add("c");
+        source.InheritedReadonlyNames.Add("d");
+        source.AnnotationClearedFlags["x"] = flagBuilder;
+        source.DeletionValidityFlags["x"] = flagBuilder;
+        source.LockedNames.Add("l");
+        source.LocalDelegateReturnTypes["f"] = typeof(int);
+        source.LocalDelegateTypes["f"] = typeof(int);
+        source.FuncParameters["f"] = [new LangId("p")];
+        source.ArgumentIndices["p"] = 0;
+        source.GlobalStaticClasses["S"] = new IntLangValue(1);
+        source.InferredFunctionParamTypes["f"] = [typeof(int)];
+        source.InferredFunctionReturnTypes["f"] = typeof(int);
+        source.PrecomputedSlotTypes["x"] = typeof(int);
+        source.LogicalVarTypes["x"] = logicalType;
+        source.NarrowedVarTypes["x"] = typeof(int);
+        source.CapturedLocals["cap"] = new CapturedLocal(0, typeof(int));
+
+        // Act
+        var cloned = source.Clone();
+
+        // Assert：克隆复制全部集合
+        Assert.Equal("clone.old8", cloned.FilePath);
+        Assert.Same(localBuilder, cloned.LocalVar["x"]);
+        Assert.Same(method, cloned.DelegateVar["f"]);
+        Assert.Equal(typeof(int), cloned.ClassVar["C"]);
+        Assert.Same(field, cloned.FieldVar["fld"]);
+        Assert.Equal("int", cloned.LocalVarAnnotations["x"]);
+        Assert.Equal("string", cloned.InheritedLocalVarAnnotations["y"]);
+        Assert.Contains("c", cloned.ReadonlyNames);
+        Assert.Contains("d", cloned.InheritedReadonlyNames);
+        Assert.Same(flagBuilder, cloned.AnnotationClearedFlags["x"]);
+        Assert.Same(flagBuilder, cloned.DeletionValidityFlags["x"]);
+        Assert.Contains("l", cloned.LockedNames);
+        Assert.Equal(typeof(int), cloned.LocalDelegateReturnTypes["f"]);
+        Assert.Equal(typeof(int), cloned.LocalDelegateTypes["f"]);
+        Assert.Equal("p", cloned.FuncParameters["f"][0].IdName);
+        Assert.Equal(0, cloned.ArgumentIndices["p"]);
+        Assert.IsType<IntLangValue>(cloned.GlobalStaticClasses["S"]);
+        Assert.Equal(typeof(int), cloned.InferredFunctionParamTypes["f"]![0]);
+        Assert.Equal(typeof(int), cloned.InferredFunctionReturnTypes["f"]);
+        Assert.Equal(typeof(int), cloned.PrecomputedSlotTypes["x"]);
+        Assert.Same(logicalType, cloned.LogicalVarTypes["x"]);
+        Assert.Equal(typeof(int), cloned.NarrowedVarTypes["x"]);
+        Assert.Equal(0, cloned.CapturedLocals["cap"].Index);
+
+        // Act：改写当前状态后用克隆快照恢复
+        source.LocalVar.Clear();
+        source.DelegateVar.Remove("f");
+        source.DelegateVar["g"] = method;
+        source.ClassVar["C"] = typeof(string);
+        source.LocalVarAnnotations["x"] = "changed";
+        source.Restore(cloned);
+
+        // Assert：Restore 替换克隆覆盖的集合，声明注解不在恢复范围内（与原语义一致）
+        Assert.Same(localBuilder, source.LocalVar["x"]);
+        Assert.True(source.DelegateVar.ContainsKey("f"));
+        Assert.False(source.DelegateVar.ContainsKey("g"));
+        Assert.Equal(typeof(int), source.ClassVar["C"]);
+        Assert.Equal("changed", source.LocalVarAnnotations["x"]);
     }
 }

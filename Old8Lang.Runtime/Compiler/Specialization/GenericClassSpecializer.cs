@@ -345,7 +345,7 @@ public static class GenericClassSpecializer
             }
 
             ctorIL.Emit(OpCodes.Ldarg_0);
-            GenerateDefaultValue(ctorIL, fieldBuilder.FieldType);
+            GenericIlEmitHelpers.EmitDefaultValue(ctorIL, fieldBuilder.FieldType);
             ctorIL.Emit(OpCodes.Stfld, fieldBuilder);
         }
 
@@ -705,39 +705,4 @@ public static class GenericClassSpecializer
         }
     }
 
-    /// <summary>
-    /// 生成指定类型的默认值
-    /// </summary>
-    private static void GenerateDefaultValue(ILGenerator il, Type type)
-    {
-        if (type == typeof(int))
-        {
-            il.Emit(OpCodes.Ldc_I4_0);
-        }
-        else if (type == typeof(double))
-        {
-            il.Emit(OpCodes.Ldc_R8, 0.0);
-        }
-        else if (type == typeof(bool))
-        {
-            il.Emit(OpCodes.Ldc_I4_0);
-        }
-        else if (type == typeof(string))
-        {
-            il.Emit(OpCodes.Ldnull);
-        }
-        else if (type.IsValueType)
-        {
-            // 对于其他值类型，创建默认值
-            var defaultLocal = il.DeclareLocal(type);
-            il.Emit(OpCodes.Ldloca_S, defaultLocal);
-            il.Emit(OpCodes.Initobj, type);
-            il.Emit(OpCodes.Ldloc, defaultLocal);
-        }
-        else
-        {
-            // 引用类型返回null
-            il.Emit(OpCodes.Ldnull);
-        }
     }
-}

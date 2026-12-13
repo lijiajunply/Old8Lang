@@ -238,7 +238,8 @@ public static class GenericMethodSpecializer
     }
 
     /// <summary>
-    /// 为返回类型推断创建独立的局部管理器，避免推断副作用写回调用点或特化方法体的管理器。
+    /// 为返回类型推断与特化方法体创建独立的局部管理器，
+    /// 避免推断副作用写回调用点或外层管理器的状态。
     /// </summary>
     private static LocalManager CreateInferenceLocal(LocalManager local, GenericTypeResolver resolver)
     {
@@ -364,44 +365,7 @@ public static class GenericMethodSpecializer
             var methodIl = dynamicMethod.GetILGenerator();
 
             // 创建专门的函数本地管理器（共享 GenericSpecializations 以支持递归和相互递归泛型调用）
-            var funcLocal = new LocalManager()
-            {
-                FilePath = local.FilePath,
-                Interpreter = local.Interpreter,
-                CurrentGenericTypeResolver = resolver,
-                Globals = local.Globals,
-                GenericSpecializations = local.GenericSpecializations,
-                CompilationSession = local.CompilationSession,
-                SessionModuleProvider = local.SessionModuleProvider,
-                DynamicAssembly = local.DynamicAssembly,
-                DynamicModule = local.DynamicModule
-            };
-
-            // 复制全局信息
-            foreach (var (key, value) in local.DelegateVar)
-            {
-                funcLocal.DelegateVar[key] = value;
-            }
-            foreach (var (key, value) in local.ClassVar)
-            {
-                funcLocal.ClassVar[key] = value;
-            }
-            foreach (var (key, value) in local.GlobalStaticClasses)
-            {
-                funcLocal.GlobalStaticClasses[key] = value;
-            }
-            foreach (var (key, value) in local.FuncParameters)
-            {
-                funcLocal.FuncParameters[key] = value;
-            }
-            foreach (var (key, value) in local.GenericFunctions)
-            {
-                funcLocal.GenericFunctions[key] = value;
-            }
-            foreach (var (key, value) in local.GenericClasses)
-            {
-                funcLocal.GenericClasses[key] = value;
-            }
+            var funcLocal = CreateInferenceLocal(local, resolver);
 
             // 处理参数：为特化版本创建具体的参数局部变量
             for (var i = 0; i < funcValue.Ids!.Count; i++)
@@ -444,7 +408,7 @@ public static class GenericMethodSpecializer
                 if (returnType != typeof(void))
                 {
                     // 提供默认返回值
-                    GenerateDefaultValue(methodIl, returnType);
+                    GenericIlEmitHelpers.EmitDefaultValue(methodIl, returnType);
                     methodIl.Emit(OpCodes.Stloc, funcLocal.ReturnValueLocal!);
                 }
                 
@@ -489,41 +453,5 @@ public static class GenericMethodSpecializer
     {
         // 使用特化的类型信息生成方法体
         funcValue.BlockStatement.Accept(RuntimeVisitors.CreateCompiler(methodIl, funcLocal));
-    }
-
-    /// <summary>
-    /// 生成指定类型的默认值
-    /// </summary>
-    private static void GenerateDefaultValue(ILGenerator methodIl, Type type)
-    {
-        if (type == typeof(int))
-        {
-            methodIl.Emit(OpCodes.Ldc_I4_0);
-        }
-        else if (type == typeof(double))
-        {
-            methodIl.Emit(OpCodes.Ldc_R8, 0.0);
-        }
-        else if (type == typeof(bool))
-        {
-            methodIl.Emit(OpCodes.Ldc_I4_0);
-        }
-        else if (type == typeof(string))
-        {
-            methodIl.Emit(OpCodes.Ldnull);
-        }
-        else if (type.IsValueType)
-        {
-            // 对于其他值类型，初始化并加载默认值
-            var defaultLocal = methodIl.DeclareLocal(type);
-            methodIl.Emit(OpCodes.Ldloca, defaultLocal);
-            methodIl.Emit(OpCodes.Initobj, type);
-            methodIl.Emit(OpCodes.Ldloc, defaultLocal);
-        }
-        else
-        {
-            // 引用类型返回null
-            methodIl.Emit(OpCodes.Ldnull);
-        }
     }
 }

@@ -40,43 +40,7 @@ public sealed class GetMemberInfoFunction : BaseGlobalFunction
             throw new InvalidOperationError(position, "对象不是类实例");
         }
 
-        // 先尝试查找方法
-        var methods = anyValue.Metadata.MethodTable.LookupMethod(memberName);
-        if (methods is not null && methods.Count > 0)
-        {
-            // 如果有多个重载，返回第一个
-            var method = methods[0];
-
-            var methodTuples = new List<TupleLangValue>
-            {
-                new TupleLangValue([new StringLangValue("name"), new StringLangValue(method.MethodName)]),
-                new TupleLangValue([new StringLangValue("type"), new StringLangValue("method")]),
-                new TupleLangValue([new StringLangValue("isStatic"), new BoolLangValue(method.IsStatic)]),
-                new TupleLangValue([new StringLangValue("isPublic"), new BoolLangValue(!method.HasModifier(AccessModifierType.Private))]),
-                new TupleLangValue([new StringLangValue("isPrivate"), new BoolLangValue(method.HasModifier(AccessModifierType.Private))]),
-                new TupleLangValue([new StringLangValue("parameterCount"), new IntLangValue(method.ParameterCount)]),
-                new TupleLangValue([new StringLangValue("overloadCount"), new IntLangValue(methods.Count)])
-            };
-            return new DictionaryLangValue(methodTuples);
-        }
-
-        // 再尝试查找字段
-        var field = anyValue.Metadata.FieldTable.LookupField(memberName);
-        if (field is not null)
-        {
-            var fieldTuples = new List<TupleLangValue>
-            {
-                new TupleLangValue([new StringLangValue("name"), new StringLangValue(field.FieldName)]),
-                new TupleLangValue([new StringLangValue("type"), new StringLangValue("field")]),
-                new TupleLangValue([new StringLangValue("isStatic"), new BoolLangValue(field.IsStatic)]),
-                new TupleLangValue([new StringLangValue("isPublic"), new BoolLangValue(!field.HasModifier(AccessModifierType.Private))]),
-                new TupleLangValue([new StringLangValue("isPrivate"), new BoolLangValue(field.HasModifier(AccessModifierType.Private))])
-            };
-            return new DictionaryLangValue(fieldTuples);
-        }
-
-        // 成员不存在
-        throw new AttributeError(anyValue, memberName, anyValue.ClassId.IdName);
+        return (LangValueType)ReflectionHelper.GetMemberInfo(anyValue, memberName);
     }
 
     protected override void GenerateIlInternal(

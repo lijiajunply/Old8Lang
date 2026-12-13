@@ -1309,6 +1309,30 @@ public class LocalManager
         }
     }
 
+    private static void CopyEntries<TKey, TValue>(Dictionary<TKey, TValue> source, Dictionary<TKey, TValue> target)
+        where TKey : notnull
+    {
+        foreach (var (key, value) in source)
+        {
+            target[key] = value;
+        }
+    }
+
+    private static void CopySet<T>(HashSet<T> source, HashSet<T> target)
+    {
+        foreach (var item in source)
+        {
+            target.Add(item);
+        }
+    }
+
+    private static void ReplaceEntries<TKey, TValue>(Dictionary<TKey, TValue> source, Dictionary<TKey, TValue> target)
+        where TKey : notnull
+    {
+        target.Clear();
+        CopyEntries(source, target);
+    }
+
     /// <summary>
     /// 克隆当前LocalManager实例
     /// </summary>
@@ -1338,130 +1362,31 @@ public class LocalManager
             DeletionScope = DeletionScope
         };
 
-        // 克隆局部变量
-        foreach (var (name, local) in LocalVar)
-        {
-            cloned.LocalVar[name] = local;
-        }
-
-        // 克隆委托变量
-        foreach (var (name, method) in DelegateVar)
-        {
-            cloned.DelegateVar[name] = method;
-        }
-
-        foreach (var (name, captured) in CapturedLocals)
-        {
-            cloned.CapturedLocals[name] = captured;
-        }
-
-        foreach (var (name, shared) in SharedCapturedLocals)
-        {
-            cloned.SharedCapturedLocals[name] = shared;
-        }
-
+        CopyEntries(LocalVar, cloned.LocalVar);
+        CopyEntries(DelegateVar, cloned.DelegateVar);
+        CopyEntries(CapturedLocals, cloned.CapturedLocals);
+        CopyEntries(SharedCapturedLocals, cloned.SharedCapturedLocals);
         // 绑定注解随捕获进入内层函数：闭包写回仍按外层声明注解拒绝 null（G1）。
-        foreach (var (name, annotation) in LocalVarAnnotations)
-        {
-            cloned.LocalVarAnnotations[name] = annotation;
-        }
-
-        foreach (var (name, annotation) in InheritedLocalVarAnnotations)
-        {
-            cloned.InheritedLocalVarAnnotations[name] = annotation;
-        }
-
-        foreach (var name in ReadonlyNames)
-        {
-            cloned.ReadonlyNames.Add(name);
-        }
-
-        foreach (var name in InheritedReadonlyNames)
-        {
-            cloned.InheritedReadonlyNames.Add(name);
-        }
-
-        foreach (var (name, flag) in AnnotationClearedFlags)
-        {
-            cloned.AnnotationClearedFlags[name] = flag;
-        }
-
-        foreach (var (name, flag) in DeletionValidityFlags)
-        {
-            cloned.DeletionValidityFlags[name] = flag;
-        }
-
-        foreach (var name in LockedNames)
-        {
-            cloned.LockedNames.Add(name);
-        }
-
-        foreach (var (name, returnType) in LocalDelegateReturnTypes)
-        {
-            cloned.LocalDelegateReturnTypes[name] = returnType;
-        }
-
-        foreach (var (name, delegateType) in LocalDelegateTypes)
-        {
-            cloned.LocalDelegateTypes[name] = delegateType;
-        }
-
-        // 克隆类变量
-        foreach (var (name, type) in ClassVar)
-        {
-            cloned.ClassVar[name] = type;
-        }
-
-        // 克隆字段变量
-        foreach (var (name, field) in FieldVar)
-        {
-            cloned.FieldVar[name] = field;
-        }
-
-        // 克隆函数参数信息
-        foreach (var (name, @params) in FuncParameters)
-        {
-            cloned.FuncParameters[name] = @params;
-        }
-
-        // 克隆参数索引映射
-        foreach (var (name, index) in ArgumentIndices)
-        {
-            cloned.ArgumentIndices[name] = index;
-        }
-
-        // 克隆全局静态类
-        foreach (var (name, instance) in GlobalStaticClasses)
-        {
-            cloned.GlobalStaticClasses[name] = instance;
-        }
-
+        CopyEntries(LocalVarAnnotations, cloned.LocalVarAnnotations);
+        CopyEntries(InheritedLocalVarAnnotations, cloned.InheritedLocalVarAnnotations);
+        CopySet(ReadonlyNames, cloned.ReadonlyNames);
+        CopySet(InheritedReadonlyNames, cloned.InheritedReadonlyNames);
+        CopyEntries(AnnotationClearedFlags, cloned.AnnotationClearedFlags);
+        CopyEntries(DeletionValidityFlags, cloned.DeletionValidityFlags);
+        CopySet(LockedNames, cloned.LockedNames);
+        CopyEntries(LocalDelegateReturnTypes, cloned.LocalDelegateReturnTypes);
+        CopyEntries(LocalDelegateTypes, cloned.LocalDelegateTypes);
+        CopyEntries(ClassVar, cloned.ClassVar);
+        CopyEntries(FieldVar, cloned.FieldVar);
+        CopyEntries(FuncParameters, cloned.FuncParameters);
+        CopyEntries(ArgumentIndices, cloned.ArgumentIndices);
+        CopyEntries(GlobalStaticClasses, cloned.GlobalStaticClasses);
         // 程序级类型推断结果只读，子作用域直接共享，避免重复推断。
-        foreach (var (name, types) in InferredFunctionParamTypes)
-        {
-            cloned.InferredFunctionParamTypes[name] = types;
-        }
-
-        foreach (var (name, type) in InferredFunctionReturnTypes)
-        {
-            cloned.InferredFunctionReturnTypes[name] = type;
-        }
-
-        foreach (var (name, type) in PrecomputedSlotTypes)
-        {
-            cloned.PrecomputedSlotTypes[name] = type;
-        }
-
-        foreach (var (name, type) in LogicalVarTypes)
-        {
-            cloned.LogicalVarTypes[name] = type;
-        }
-
-        foreach (var (name, type) in NarrowedVarTypes)
-        {
-            cloned.NarrowedVarTypes[name] = type;
-        }
-
+        CopyEntries(InferredFunctionParamTypes, cloned.InferredFunctionParamTypes);
+        CopyEntries(InferredFunctionReturnTypes, cloned.InferredFunctionReturnTypes);
+        CopyEntries(PrecomputedSlotTypes, cloned.PrecomputedSlotTypes);
+        CopyEntries(LogicalVarTypes, cloned.LogicalVarTypes);
+        CopyEntries(NarrowedVarTypes, cloned.NarrowedVarTypes);
         return cloned;
     }
 
@@ -1475,113 +1400,25 @@ public class LocalManager
     public void Restore(LocalManager cloned)
     {
         CapturedEnvironmentLocal = cloned.CapturedEnvironmentLocal;
-        // 清空当前局部变量
-        LocalVar.Clear();
-
-        // 恢复局部变量
-        foreach (var (name, local) in cloned.LocalVar)
-        {
-            LocalVar[name] = local;
-        }
-
-        // 清空当前委托变量
-        DelegateVar.Clear();
-
-        // 恢复委托变量
-        foreach (var (name, method) in cloned.DelegateVar)
-        {
-            DelegateVar[name] = method;
-        }
-
-        CapturedLocals.Clear();
-        foreach (var (name, captured) in cloned.CapturedLocals)
-        {
-            CapturedLocals[name] = captured;
-        }
-
-        SharedCapturedLocals.Clear();
-        foreach (var (name, shared) in cloned.SharedCapturedLocals)
-        {
-            SharedCapturedLocals[name] = shared;
-        }
-
-        DeletionValidityFlags.Clear();
-        foreach (var (name, flag) in cloned.DeletionValidityFlags)
-        {
-            DeletionValidityFlags[name] = flag;
-        }
-
-        LocalDelegateReturnTypes.Clear();
-        foreach (var (name, returnType) in cloned.LocalDelegateReturnTypes)
-        {
-            LocalDelegateReturnTypes[name] = returnType;
-        }
-
-        LocalDelegateTypes.Clear();
-        foreach (var (name, delegateType) in cloned.LocalDelegateTypes)
-        {
-            LocalDelegateTypes[name] = delegateType;
-        }
-
-        // 清空当前类变量
-        ClassVar.Clear();
-
-        // 恢复类变量
-        foreach (var (name, type) in cloned.ClassVar)
-        {
-            ClassVar[name] = type;
-        }
-
-        // 清空当前字段变量
-        FieldVar.Clear();
-
-        // 恢复字段变量
-        foreach (var (name, field) in cloned.FieldVar)
-        {
-            FieldVar[name] = field;
-        }
-
+        ReplaceEntries(cloned.LocalVar, LocalVar);
+        ReplaceEntries(cloned.DelegateVar, DelegateVar);
+        ReplaceEntries(cloned.CapturedLocals, CapturedLocals);
+        ReplaceEntries(cloned.SharedCapturedLocals, SharedCapturedLocals);
+        ReplaceEntries(cloned.DeletionValidityFlags, DeletionValidityFlags);
+        ReplaceEntries(cloned.LocalDelegateReturnTypes, LocalDelegateReturnTypes);
+        ReplaceEntries(cloned.LocalDelegateTypes, LocalDelegateTypes);
+        ReplaceEntries(cloned.ClassVar, ClassVar);
+        ReplaceEntries(cloned.FieldVar, FieldVar);
         // 恢复其他属性（注意：InClassEnv是init-only属性，不能修改）
         FilePath = cloned.FilePath;
         BreakLabel = cloned.BreakLabel;
         ContinueLabel = cloned.ContinueLabel;
-
-        // 清空并恢复全局静态类
-        GlobalStaticClasses.Clear();
-        foreach (var (name, instance) in cloned.GlobalStaticClasses)
-        {
-            GlobalStaticClasses[name] = instance;
-        }
-
-        InferredFunctionParamTypes.Clear();
-        foreach (var (name, types) in cloned.InferredFunctionParamTypes)
-        {
-            InferredFunctionParamTypes[name] = types;
-        }
-
-        InferredFunctionReturnTypes.Clear();
-        foreach (var (name, type) in cloned.InferredFunctionReturnTypes)
-        {
-            InferredFunctionReturnTypes[name] = type;
-        }
-
-        PrecomputedSlotTypes.Clear();
-        foreach (var (name, type) in cloned.PrecomputedSlotTypes)
-        {
-            PrecomputedSlotTypes[name] = type;
-        }
-
-        LogicalVarTypes.Clear();
-        foreach (var (name, type) in cloned.LogicalVarTypes)
-        {
-            LogicalVarTypes[name] = type;
-        }
-
-        NarrowedVarTypes.Clear();
-        foreach (var (name, type) in cloned.NarrowedVarTypes)
-        {
-            NarrowedVarTypes[name] = type;
-        }
+        ReplaceEntries(cloned.GlobalStaticClasses, GlobalStaticClasses);
+        ReplaceEntries(cloned.InferredFunctionParamTypes, InferredFunctionParamTypes);
+        ReplaceEntries(cloned.InferredFunctionReturnTypes, InferredFunctionReturnTypes);
+        ReplaceEntries(cloned.PrecomputedSlotTypes, PrecomputedSlotTypes);
+        ReplaceEntries(cloned.LogicalVarTypes, LogicalVarTypes);
+        ReplaceEntries(cloned.NarrowedVarTypes, NarrowedVarTypes);
     }
 
     /// <summary>

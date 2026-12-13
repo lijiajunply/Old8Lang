@@ -38,45 +38,7 @@ public sealed class GetClassInfoFunction : BaseGlobalFunction
             throw new InvalidOperationError(position, "对象不是类实例");
         }
 
-        // 获取所有方法名
-        var methods = anyValue.Metadata.MethodTable.GetAllMethods()
-            .Select(m => new StringLangValue(m.MethodName))
-            .Cast<LangValueType>()
-            .ToList();
-
-        // 获取所有字段名
-        var fields = anyValue.Metadata.FieldTable.GetAllFields()
-            .Select(f => new StringLangValue(f.FieldName))
-            .Cast<LangValueType>()
-            .ToList();
-
-        // 构建完整的类信息字典
-        var tuples = new List<TupleLangValue>
-        {
-            new TupleLangValue([new StringLangValue("className"), new StringLangValue(anyValue.ClassId.IdName)]),
-            new TupleLangValue([new StringLangValue("methods"), new ListLangValue(methods)]),
-            new TupleLangValue([new StringLangValue("fields"), new ListLangValue(fields)]),
-            new TupleLangValue([new StringLangValue("isInterface"), new BoolLangValue(anyValue.Metadata.IsInterface)]),
-            new TupleLangValue([new StringLangValue("isAbstract"), new BoolLangValue(anyValue.Metadata.IsAbstract)]),
-            new TupleLangValue([new StringLangValue("isMixin"), new BoolLangValue(anyValue.Metadata.IsMixin)]),
-            new TupleLangValue([
-                new StringLangValue("baseClass"),
-                anyValue.Metadata.ParentClassName is not null
-                    ? new StringLangValue(anyValue.Metadata.ParentClassName)
-                    : new NullLangValue()
-            ]),
-            new TupleLangValue([
-                new StringLangValue("interfaces"),
-                new ListLangValue(
-                    anyValue.Metadata.InterfaceNames
-                        .Select(name => new StringLangValue(name))
-                        .Cast<LangValueType>()
-                        .ToList()
-                )
-            ])
-        };
-
-        return new DictionaryLangValue(tuples);
+        return (LangValueType)ReflectionHelper.GetClassInfo(anyValue);
     }
 
     protected override void GenerateIlInternal(
