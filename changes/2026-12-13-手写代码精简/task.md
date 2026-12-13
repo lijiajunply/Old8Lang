@@ -8,7 +8,12 @@
 - [x] P1a 先补类、接口、函数的多参数、嵌套泛型、可空、约束合并、缺冒号和未知参数用例，对比 AST、错误消息与位置。
 - [x] P1b 仅共用泛型参数解析，运行定向与默认档验证，复算净收益并决定推广范围。
 - [ ] P1c 核查其余完全重复及疑似不可达代码，逐项记录保留或删除理由。
-- [ ] P2 分批收敛解析约束和参数检查，验证错误路径与求值顺序。
+- [x] P2 分批收敛解析约束和参数检查，验证错误路径与求值顺序（9a33f789，净 −119）。
+  - [x] 同步/异步函数签名前缀与返回类型尾部共用 `ParseFunctionSignature`/`ParseFunctionSignatureTail`，async 箭头单标识符分叉保留。
+  - [x] for-in / async for-in 标识符列表共用 `ParseForInIdentifiers`。
+  - [x] LINQ 范围变量与查询体共用 `ParseRangeVariableAndSource`/`ParseQueryBody`，主查询与 `into` 延续错误文案保持不同。
+  - [x] where 子句核共用 `ParseWhereClauseCore`（类/函数缺冒号路径参数化）、implements/with 名单共用、`ParseIdentifierToken` 上移 ParserBase。
+  - [x] 27 条特征测试先于重构全绿；Parser 1045/1045；干净七项目默认档退出码 0。
 - [x] P3a 对一个简单函数族验证注册、解释、IL 和 VM 行为及分配。
 - [x] P3b 按族迁移，复核剩余差额并更新后续候选预算。
 - [ ] P4 按资源所有权拆分循环与运行时规则，验证提前退出、异常、取消和释放。
@@ -33,6 +38,6 @@
 | P3b | 并发全局函数族（Mutex/Semaphore/ReadWriteLock/CountDownLatch/CyclicBarrier/Cancellation/Channel 纯 int）（已完成 8d71e7c8，净 −1,041） | ~800 / ~400 | 同上，另加线程语义 | Runtime + PerformanceSmoke | P3a 后 |
 | P3c | Char/String 无参实例方法三端骨架（已完成 27837a28，净 −488） | ~600 / ~120 | 方法名别名、IL 辅助方法签名、VM 返回形态 | Conformance 多模式 + 默认档 | 4f613814 |
 | P3d | InstanceMethods List/Generic 两族（各约 5.9k 行） | ~3000 / ~1800 | 方法名、参数求值、IL/VM 桥接 | Runtime + 默认档 | 27837a28 |
-| P2 | 解析器约束与参数检查收敛 | ~600 / ~400 | 错误文案与消耗 token 必须逐字保持 | Parser + 默认档 | 各批前 |
+| P2 | 解析器约束与参数检查收敛（已完成 9a33f789，净 −119） | 有效行 1,963→1,844（删除 416 / 新增 584 含 27 条测试） | 错误文案与消耗 token 逐字保持，特征测试钉住 | Parser 1045 + 默认档 | 45bba1c6 |
 | P4 | ForIn/AsyncForIn 控制流（相似度 0.171，风险偏高）；P4a 绑定辅助已完成（0ed9477f，净 −195）、P4b try/catch 匹配与 while 条件已完成（5d9ce32d，净 −31），其余循环/资源分支待拆 | ~300 / ~250 | 取消、释放、finally 路径 | Backends + 默认档 | 9bb765d3 |
 | P5 | IL/VM/LSP 大文件重复分支：IL 比较发射已收敛（P5a 5a0dec06，净 −210）；VM 函数编译入口已合并（P5b 8f332aa9，净 −37）；LSP 与其余大文件扫描 0 处可安全抽取重复 | 实际 −247 / +0 新增文件 | IL 栈、字节码序列化、LSP 诊断 | 对应项目 + 默认档 | fa5c5e42（P5a）、5a0dec06（P5b） |
