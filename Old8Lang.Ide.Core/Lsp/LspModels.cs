@@ -1,0 +1,108 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace Old8Lang.Ide.Core.Lsp;
+
+public sealed record LspPosition(
+    [property: JsonPropertyName("line")] int Line,
+    [property: JsonPropertyName("character")] int Character);
+
+public sealed record LspRange(
+    [property: JsonPropertyName("start")] LspPosition Start,
+    [property: JsonPropertyName("end")] LspPosition End);
+
+public sealed record LspLocation(
+    [property: JsonPropertyName("uri")] string Uri,
+    [property: JsonPropertyName("range")] LspRange Range);
+
+public sealed record LspDiagnostic(
+    [property: JsonPropertyName("range")] LspRange Range,
+    [property: JsonPropertyName("severity")] int? Severity,
+    [property: JsonPropertyName("message")] string Message,
+    [property: JsonPropertyName("source")] string? Source = null,
+    [property: JsonPropertyName("code")] JsonElement? Code = null);
+
+public sealed record LspPublishDiagnosticsParams(
+    [property: JsonPropertyName("uri")] string Uri,
+    [property: JsonPropertyName("version")] int? Version,
+    [property: JsonPropertyName("diagnostics")] IReadOnlyList<LspDiagnostic> Diagnostics);
+
+public sealed record LspCompletionItem(
+    [property: JsonPropertyName("label")] string Label,
+    [property: JsonPropertyName("kind")] int? Kind = null,
+    [property: JsonPropertyName("detail")] string? Detail = null,
+    [property: JsonPropertyName("documentation")] JsonElement? Documentation = null,
+    [property: JsonPropertyName("insertText")] string? InsertText = null,
+    [property: JsonPropertyName("insertTextFormat")] int? InsertTextFormat = null);
+
+public sealed record LspHoverResult(
+    string MarkdownContent,
+    LspRange? Range = null);
+
+public sealed record LspSignatureHelpResult(
+    string ActiveSignatureLabel,
+    string? Documentation,
+    int ActiveSignature,
+    int ActiveParameter,
+    IReadOnlyList<string> Parameters);
+
+public sealed record LspTextEdit(
+    [property: JsonPropertyName("range")] LspRange Range,
+    [property: JsonPropertyName("newText")] string? NewText);
+
+public sealed record LspWorkspaceEdit(
+    IReadOnlyDictionary<string, IReadOnlyList<LspTextEdit>> Changes);
+
+public sealed record LspDocumentSymbol(
+    [property: JsonPropertyName("name")] string Name,
+    [property: JsonPropertyName("detail")] string? Detail,
+    [property: JsonPropertyName("kind")] int Kind,
+    [property: JsonPropertyName("range")] LspRange Range,
+    [property: JsonPropertyName("selectionRange")] LspRange SelectionRange,
+    [property: JsonPropertyName("children")] IReadOnlyList<LspDocumentSymbol>? Children = null);
+
+public sealed record LspWorkspaceSymbol(
+    string Name,
+    int Kind,
+    string? ContainerName,
+    LspLocation Location);
+
+public sealed record LspCodeAction(
+    string Title,
+    string? Kind,
+    LspWorkspaceEdit? Edit);
+
+public sealed record LspFoldingRange(
+    [property: JsonPropertyName("startLine")] int StartLine,
+    [property: JsonPropertyName("endLine")] int EndLine,
+    [property: JsonPropertyName("kind")] string? Kind = null);
+
+public sealed record LspDocumentHighlight(
+    [property: JsonPropertyName("range")] LspRange Range,
+    [property: JsonPropertyName("kind")] int? Kind = null);
+
+public sealed record LspDocumentLink(
+    [property: JsonPropertyName("range")] LspRange Range,
+    [property: JsonPropertyName("target")] string? Target = null,
+    [property: JsonPropertyName("tooltip")] string? Tooltip = null);
+
+public sealed record LspCodeLens(
+    [property: JsonPropertyName("range")] LspRange Range,
+    string? Title);
+
+public sealed record LspInlayHint(
+    LspPosition Position,
+    string Label,
+    int? Kind = null);
+
+public sealed record LspInlineValue(
+    LspRange Range,
+    string Text);
+
+public sealed record LspHierarchyItem(
+    string Name,
+    int Kind,
+    string Uri,
+    LspRange Range,
+    LspRange SelectionRange,
+    JsonElement RawItem);

@@ -1,0 +1,1017 @@
+using System.Collections.Concurrent;
+using System.Diagnostics;
+using System.Text;
+using System.Text.Json;
+using Old8Lang.Tooling.Protocol;
+
+namespace Old8Lang.Ide.Core.Lsp;
+
+/// <summary>
+/// 面向 <c>Old8Lang.LanguageServer</c> 的原生 stdio JSON-RPC 2.0 客户端。
+/// 完整覆盖 E01–E12 语言能力、<c>old8lang/ast</c> 与 <c>old8lang/updateDebugSnapshot</c>。
+/// </summary>
+public sealed class LspClient(ToolPathsResolver pathsResolver) : IAsyncDisposable
+{
+    private static readonly JsonSerializerOptions JsonOptions = ToolingProtocolConstants.JsonOptions;
+
+    private readonly SemaphoreSlim _writeLock = new(1, 1);
+    private readonly ConcurrentDictionary<int, TaskCompletionSource<JsonElement>> _pending = new();
+    private Process? _process;
+    private CancellationTokenSource? _readLoopCts;
+    private Task? _readLoopTask;
+    private int _nextId;
+    private bool _isInitialized;
+
+    public bool IsRunning => _process is { HasExited: false } && _isInitialized;
+    public bool TraceEnabled { get; set; }
+    public string? RootUri { get; private set; }
+
+    public event Action<LspPublishDiagnosticsParams>? DiagnosticsReceived;
+    public event Action<string>? TraceMessage;
+    public event Action<string>? ServerErrorReceived;
+    public event Action? ServerExited;
+
+    public async Task StartAsync(string? rootDirectory, CancellationToken cancellationToken = default)
+    {
+        await StopAsync();
+
+        var psi = pathsResolver.CreateLspStartInfo(rootDirectory);
+        _process = Process.Start(psi) ?? throw new InvalidOperationException("无法启动 Old8Lang.LanguageServer 进程。");
+        _process.EnableRaisingEvents = true;
+        _process.Exited += (_, _) =>
+        {
+            _isInitialized = false;
+            FailAllPending(new IOException("Old8Lang.LanguageServer 进程已退出。"));
+            ServerExited?.Invoke();
+        };
+
+        _ = Task.Run(() => PumpStderrAsync(_process));
+
+        _readLoopCts = new CancellationTokenSource();
+        _readLoopTask = Task.Run(() => ReadLoopAsync(_process.StandardOutput.BaseStream, _readLoopCts.Token));
+
+        RootUri = string.IsNullOrWhiteSpace(rootDirectory) ? null : ToDocumentUri(rootDirectory);
+        var workspaceFolders = RootUri is not null
+            ? new[] { new { uri = RootUri, name = Path.GetFileName(rootDirectory!.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)) } }
+            : [];
+
+        await SendRequestAsync<JsonElement>("initialize", new
+        {
+            processId = Environment.ProcessId,
+            rootUri = RootUri,
+            workspaceFolders,
+            capabilities = new
+            {
+                workspace = new { workspaceFolders = true, symbol = new { } },
+                textDocument = new
+                {
+                    synchronization = new { didSave = true, willSave = false, dynamicRegistration = false },
+                    completion = new { completionItem = new { snippetSupport = true } },
+                    hover = new { contentFormat = new[] { "markdown", "plaintext" } },
+                    signatureHelp = new { },
+                    definition = new { },
+                    references = new { },
+                    rename = new { prepareSupport = true },
+                    documentSymbol = new { hierarchicalDocumentSymbolSupport = true },
+                    formatting = new { },
+                    codeAction = new { },
+                    foldingRange = new { },
+                    documentHighlight = new { },
+                    semanticTokens = new { },
+                    documentLink = new { },
+                    codeLens = new { },
+                    selectionRange = new { },
+                    inlayHint = new { },
+                    inlineValue = new { },
+                    callHierarchy = new { },
+                    typeHierarchy = new { }
+                }
+            }
+        }, cancellationToken);
+
+        await SendNotificationAsync("initialized", new { }, cancellationToken);
+        _isInitialized = true;
+    }
+
+    public async Task StopAsync()
+    {
+        _isInitialized = false;
+        var proc = _process;
+        _process = null;
+
+        if (proc is { HasExited: false })
+        {
+            try
+            {
+                using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+                await SendRequestRawAsync(proc, "shutdown", null, cts.Token);
+                await SendNotificationRawAsync(proc, "exit", null, cts.Token);
+            }
+            catch
+            {
+                // 忽略关闭期异常，直接终止进程树
+            }
+
+            try
+            {
+                if (!proc.HasExited)
+                {
+                    proc.Kill(entireProcessTree: true);
+                }
+            }
+            catch
+            {
+                // 忽略已退出
+            }
+        }
+
+        if (_readLoopCts is not null)
+        {
+            await _readLoopCts.CancelAsync();
+            _readLoopCts.Dispose();
+            _readLoopCts = null;
+        }
+
+        if (_readLoopTask is not null)
+        {
+            try { await _readLoopTask.WaitAsync(TimeSpan.FromSeconds(1)); } catch { }
+            _readLoopTask = null;
+        }
+
+        proc?.Dispose();
+        FailAllPending(new OperationCanceledException("LSP 客户端已停止。"));
+    }
+
+    public Task DidOpenAsync(string filePath, string text, int version, CancellationToken ct = default)
+        => SendNotificationAsync("textDocument/didOpen", new
+        {
+            textDocument = new
+            {
+                uri = ToDocumentUri(filePath),
+                languageId = "old8lang",
+                version,
+                text
+            }
+        }, ct);
+
+    public Task DidChangeAsync(string filePath, string fullText, int version, CancellationToken ct = default)
+        => SendNotificationAsync("textDocument/didChange", new
+        {
+            textDocument = new { uri = ToDocumentUri(filePath), version },
+            contentChanges = new[] { new { text = fullText } }
+        }, ct);
+
+    public Task DidSaveAsync(string filePath, string? text = null, CancellationToken ct = default)
+        => SendNotificationAsync("textDocument/didSave", new
+        {
+            textDocument = new { uri = ToDocumentUri(filePath) },
+            text
+        }, ct);
+
+    public Task DidCloseAsync(string filePath, CancellationToken ct = default)
+        => SendNotificationAsync("textDocument/didClose", new
+        {
+            textDocument = new { uri = ToDocumentUri(filePath) }
+        }, ct);
+
+    public Task UpdateWorkspaceFoldersAsync(IReadOnlyList<string> addedPaths, IReadOnlyList<string> removedPaths, CancellationToken ct = default)
+        => SendNotificationAsync("workspace/didChangeWorkspaceFolders", new
+        {
+            @event = new
+            {
+                added = addedPaths.Select(p => new { uri = ToDocumentUri(p), name = Path.GetFileName(p) }).ToArray(),
+                removed = removedPaths.Select(p => new { uri = ToDocumentUri(p), name = Path.GetFileName(p) }).ToArray()
+            }
+        }, ct);
+
+    public async Task<AstSnapshotDto?> RequestAstAsync(
+        string filePath,
+        int? documentVersion,
+        int maxDepth = 64,
+        int maxNodes = 20_000,
+        string? preprocessorSignature = null,
+        CancellationToken ct = default)
+    {
+        var result = await SendRequestAsync<AstSnapshotDto>(ToolingProtocolConstants.LspAstMethod, new
+        {
+            uri = ToDocumentUri(filePath),
+            documentVersion,
+            maxDepth,
+            maxNodes,
+            preprocessorSignature
+        }, ct);
+        return result;
+    }
+
+    public async Task<bool> UpdateDebugSnapshotAsync(
+        string filePath,
+        int frameId,
+        int stoppedLine,
+        IReadOnlyDictionary<string, string>? variables,
+        bool clear = false,
+        CancellationToken ct = default)
+    {
+        return await SendRequestAsync<bool>(ToolingProtocolConstants.LspUpdateDebugSnapshotMethod, new
+        {
+            uri = ToDocumentUri(filePath),
+            frameId,
+            stoppedLine,
+            variables = variables ?? new Dictionary<string, string>(),
+            clear
+        }, ct);
+    }
+
+    public async Task<IReadOnlyList<LspCompletionItem>> RequestCompletionAsync(
+        string filePath, int line, int character, CancellationToken ct = default)
+    {
+        var raw = await SendRequestAsync<JsonElement>("textDocument/completion", new
+        {
+            textDocument = new { uri = ToDocumentUri(filePath) },
+            position = new { line, character }
+        }, ct);
+
+        if (raw.ValueKind == JsonValueKind.Array)
+        {
+            return raw.Deserialize<List<LspCompletionItem>>(JsonOptions) ?? [];
+        }
+
+        if (raw.ValueKind == JsonValueKind.Object && raw.TryGetProperty("items", out var items))
+        {
+            return items.Deserialize<List<LspCompletionItem>>(JsonOptions) ?? [];
+        }
+
+        return [];
+    }
+
+    public async Task<LspHoverResult?> RequestHoverAsync(string filePath, int line, int character, CancellationToken ct = default)
+    {
+        var raw = await SendRequestAsync<JsonElement>("textDocument/hover", new
+        {
+            textDocument = new { uri = ToDocumentUri(filePath) },
+            position = new { line, character }
+        }, ct);
+
+        if (raw.ValueKind != JsonValueKind.Object || !raw.TryGetProperty("contents", out var contents))
+        {
+            return null;
+        }
+
+        string text = contents.ValueKind switch
+        {
+            JsonValueKind.String => contents.GetString() ?? "",
+            JsonValueKind.Object when contents.TryGetProperty("value", out var v) => v.GetString() ?? "",
+            JsonValueKind.Array => string.Join("\n\n", contents.EnumerateArray().Select(e =>
+                e.ValueKind == JsonValueKind.String ? e.GetString() :
+                e.TryGetProperty("value", out var v) ? v.GetString() : "")),
+            _ => ""
+        };
+
+        if (string.IsNullOrWhiteSpace(text)) return null;
+        LspRange? range = raw.TryGetProperty("range", out var r) ? r.Deserialize<LspRange>(JsonOptions) : null;
+        return new LspHoverResult(text, range);
+    }
+
+    public async Task<LspSignatureHelpResult?> RequestSignatureHelpAsync(string filePath, int line, int character, CancellationToken ct = default)
+    {
+        var raw = await SendRequestAsync<JsonElement>("textDocument/signatureHelp", new
+        {
+            textDocument = new { uri = ToDocumentUri(filePath) },
+            position = new { line, character }
+        }, ct);
+
+        if (raw.ValueKind != JsonValueKind.Object ||
+            !raw.TryGetProperty("signatures", out var sigs) ||
+            sigs.ValueKind != JsonValueKind.Array ||
+            sigs.GetArrayLength() == 0)
+        {
+            return null;
+        }
+
+        int activeSig = raw.TryGetProperty("activeSignature", out var aSig) && aSig.ValueKind == JsonValueKind.Number
+            ? aSig.GetInt32()
+            : 0;
+        int activeParam = raw.TryGetProperty("activeParameter", out var aParam) && aParam.ValueKind == JsonValueKind.Number
+            ? aParam.GetInt32()
+            : 0;
+
+        activeSig = Math.Clamp(activeSig, 0, sigs.GetArrayLength() - 1);
+        var sig = sigs[activeSig];
+        var label = sig.TryGetProperty("label", out var l) ? l.GetString() ?? "" : "";
+        string? doc = null;
+        if (sig.TryGetProperty("documentation", out var d))
+        {
+            doc = d.ValueKind == JsonValueKind.String ? d.GetString()
+                : d.ValueKind == JsonValueKind.Object && d.TryGetProperty("value", out var dv) ? dv.GetString()
+                : null;
+        }
+
+        var parameters = new List<string>();
+        if (sig.TryGetProperty("parameters", out var pArr) && pArr.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var p in pArr.EnumerateArray())
+            {
+                if (p.TryGetProperty("label", out var pl))
+                {
+                    parameters.Add(pl.ValueKind == JsonValueKind.String ? pl.GetString() ?? "" : pl.GetRawText());
+                }
+            }
+        }
+
+        return new LspSignatureHelpResult(label, doc, activeSig, activeParam, parameters);
+    }
+
+    public async Task<IReadOnlyList<LspLocation>> RequestDefinitionAsync(string filePath, int line, int character, CancellationToken ct = default)
+    {
+        var raw = await SendRequestAsync<JsonElement>("textDocument/definition", new
+        {
+            textDocument = new { uri = ToDocumentUri(filePath) },
+            position = new { line, character }
+        }, ct);
+
+        return ParseLocations(raw);
+    }
+
+    public async Task<IReadOnlyList<LspLocation>> RequestReferencesAsync(string filePath, int line, int character, bool includeDeclaration = true, CancellationToken ct = default)
+    {
+        var raw = await SendRequestAsync<JsonElement>("textDocument/references", new
+        {
+            textDocument = new { uri = ToDocumentUri(filePath) },
+            position = new { line, character },
+            context = new { includeDeclaration }
+        }, ct);
+
+        return ParseLocations(raw);
+    }
+
+    public async Task<LspWorkspaceEdit?> RequestRenameAsync(string filePath, int line, int character, string newName, CancellationToken ct = default)
+    {
+        var raw = await SendRequestAsync<JsonElement>("textDocument/rename", new
+        {
+            textDocument = new { uri = ToDocumentUri(filePath) },
+            position = new { line, character },
+            newName
+        }, ct);
+
+        return ParseWorkspaceEdit(raw);
+    }
+
+    public async Task<IReadOnlyList<LspDocumentSymbol>> RequestDocumentSymbolsAsync(string filePath, CancellationToken ct = default)
+    {
+        var raw = await SendRequestAsync<JsonElement>("textDocument/documentSymbol", new
+        {
+            textDocument = new { uri = ToDocumentUri(filePath) }
+        }, ct);
+
+        if (raw.ValueKind != JsonValueKind.Array) return [];
+        var list = new List<LspDocumentSymbol>();
+        foreach (var item in raw.EnumerateArray())
+        {
+            if (item.TryGetProperty("selectionRange", out _))
+            {
+                var sym = item.Deserialize<LspDocumentSymbol>(JsonOptions);
+                if (sym is not null) list.Add(sym);
+            }
+            else if (item.TryGetProperty("location", out var loc) && loc.TryGetProperty("range", out var r))
+            {
+                var range = r.Deserialize<LspRange>(JsonOptions);
+                if (range is not null)
+                {
+                    list.Add(new LspDocumentSymbol(
+                        item.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "",
+                        null,
+                        item.TryGetProperty("kind", out var k) ? k.GetInt32() : 1,
+                        range,
+                        range));
+                }
+            }
+        }
+
+        return list;
+    }
+
+    public async Task<IReadOnlyList<LspWorkspaceSymbol>> RequestWorkspaceSymbolsAsync(string query, CancellationToken ct = default)
+    {
+        var raw = await SendRequestAsync<JsonElement>("workspace/symbol", new { query }, ct);
+        if (raw.ValueKind != JsonValueKind.Array) return [];
+
+        var results = new List<LspWorkspaceSymbol>();
+        foreach (var item in raw.EnumerateArray())
+        {
+            if (!item.TryGetProperty("location", out var locEl)) continue;
+            var loc = locEl.Deserialize<LspLocation>(JsonOptions);
+            if (loc is null) continue;
+            results.Add(new LspWorkspaceSymbol(
+                item.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "",
+                item.TryGetProperty("kind", out var k) ? k.GetInt32() : 1,
+                item.TryGetProperty("containerName", out var c) ? c.GetString() : null,
+                loc));
+        }
+
+        return results;
+    }
+
+    public async Task<IReadOnlyList<LspTextEdit>> RequestFormattingAsync(string filePath, int tabSize = 4, bool insertSpaces = true, CancellationToken ct = default)
+    {
+        var raw = await SendRequestAsync<JsonElement>("textDocument/formatting", new
+        {
+            textDocument = new { uri = ToDocumentUri(filePath) },
+            options = new { tabSize, insertSpaces }
+        }, ct);
+
+        return raw.ValueKind == JsonValueKind.Array
+            ? raw.Deserialize<List<LspTextEdit>>(JsonOptions) ?? []
+            : [];
+    }
+
+    public async Task<IReadOnlyList<LspCodeAction>> RequestCodeActionsAsync(
+        string filePath, LspRange range, IReadOnlyList<LspDiagnostic> diagnostics, CancellationToken ct = default)
+    {
+        var raw = await SendRequestAsync<JsonElement>("textDocument/codeAction", new
+        {
+            textDocument = new { uri = ToDocumentUri(filePath) },
+            range,
+            context = new { diagnostics }
+        }, ct);
+
+        if (raw.ValueKind != JsonValueKind.Array) return [];
+        var list = new List<LspCodeAction>();
+        foreach (var item in raw.EnumerateArray())
+        {
+            var title = item.TryGetProperty("title", out var t) ? t.GetString() ?? "" : "";
+            var kind = item.TryGetProperty("kind", out var k) ? k.GetString() : null;
+            var edit = item.TryGetProperty("edit", out var e) ? ParseWorkspaceEdit(e) : null;
+            if (!string.IsNullOrEmpty(title))
+            {
+                list.Add(new LspCodeAction(title, kind, edit));
+            }
+        }
+
+        return list;
+    }
+
+    public async Task<IReadOnlyList<LspFoldingRange>> RequestFoldingRangesAsync(string filePath, CancellationToken ct = default)
+    {
+        var raw = await SendRequestAsync<JsonElement>("textDocument/foldingRange", new
+        {
+            textDocument = new { uri = ToDocumentUri(filePath) }
+        }, ct);
+
+        return raw.ValueKind == JsonValueKind.Array
+            ? raw.Deserialize<List<LspFoldingRange>>(JsonOptions) ?? []
+            : [];
+    }
+
+    public async Task<IReadOnlyList<LspDocumentHighlight>> RequestDocumentHighlightsAsync(string filePath, int line, int character, CancellationToken ct = default)
+    {
+        var raw = await SendRequestAsync<JsonElement>("textDocument/documentHighlight", new
+        {
+            textDocument = new { uri = ToDocumentUri(filePath) },
+            position = new { line, character }
+        }, ct);
+
+        return raw.ValueKind == JsonValueKind.Array
+            ? raw.Deserialize<List<LspDocumentHighlight>>(JsonOptions) ?? []
+            : [];
+    }
+
+    public async Task<IReadOnlyList<LspDocumentLink>> RequestDocumentLinksAsync(string filePath, CancellationToken ct = default)
+    {
+        var raw = await SendRequestAsync<JsonElement>("textDocument/documentLink", new
+        {
+            textDocument = new { uri = ToDocumentUri(filePath) }
+        }, ct);
+
+        return raw.ValueKind == JsonValueKind.Array
+            ? raw.Deserialize<List<LspDocumentLink>>(JsonOptions) ?? []
+            : [];
+    }
+
+    public async Task<IReadOnlyList<LspCodeLens>> RequestCodeLensAsync(string filePath, CancellationToken ct = default)
+    {
+        var raw = await SendRequestAsync<JsonElement>("textDocument/codeLens", new
+        {
+            textDocument = new { uri = ToDocumentUri(filePath) }
+        }, ct);
+
+        if (raw.ValueKind != JsonValueKind.Array) return [];
+        var list = new List<LspCodeLens>();
+        foreach (var item in raw.EnumerateArray())
+        {
+            var range = item.TryGetProperty("range", out var r) ? r.Deserialize<LspRange>(JsonOptions) : null;
+            string? title = null;
+            if (item.TryGetProperty("command", out var cmd) && cmd.ValueKind == JsonValueKind.Object &&
+                cmd.TryGetProperty("title", out var t))
+            {
+                title = t.GetString();
+            }
+
+            if (range is not null)
+            {
+                list.Add(new LspCodeLens(range, title));
+            }
+        }
+
+        return list;
+    }
+
+    public async Task<IReadOnlyList<LspInlayHint>> RequestInlayHintsAsync(string filePath, LspRange range, CancellationToken ct = default)
+    {
+        var raw = await SendRequestAsync<JsonElement>("textDocument/inlayHint", new
+        {
+            textDocument = new { uri = ToDocumentUri(filePath) },
+            range
+        }, ct);
+
+        if (raw.ValueKind != JsonValueKind.Array) return [];
+        var list = new List<LspInlayHint>();
+        foreach (var item in raw.EnumerateArray())
+        {
+            var pos = item.TryGetProperty("position", out var p) ? p.Deserialize<LspPosition>(JsonOptions) : null;
+            if (pos is null) continue;
+            string label = "";
+            if (item.TryGetProperty("label", out var l))
+            {
+                label = l.ValueKind == JsonValueKind.String
+                    ? l.GetString() ?? ""
+                    : l.ValueKind == JsonValueKind.Array
+                        ? string.Concat(l.EnumerateArray().Select(part => part.TryGetProperty("value", out var v) ? v.GetString() : ""))
+                        : "";
+            }
+
+            int? kind = item.TryGetProperty("kind", out var k) && k.ValueKind == JsonValueKind.Number ? k.GetInt32() : null;
+            list.Add(new LspInlayHint(pos, label, kind));
+        }
+
+        return list;
+    }
+
+    public async Task<IReadOnlyList<LspInlineValue>> RequestInlineValuesAsync(string filePath, LspRange range, LspRange stoppedLocation, CancellationToken ct = default)
+    {
+        var raw = await SendRequestAsync<JsonElement>("textDocument/inlineValue", new
+        {
+            textDocument = new { uri = ToDocumentUri(filePath) },
+            range,
+            context = new { frameId = 0, stoppedLocation }
+        }, ct);
+
+        if (raw.ValueKind != JsonValueKind.Array) return [];
+        var list = new List<LspInlineValue>();
+        foreach (var item in raw.EnumerateArray())
+        {
+            var r = item.TryGetProperty("range", out var re) ? re.Deserialize<LspRange>(JsonOptions) : null;
+            var text = item.TryGetProperty("text", out var te) ? te.GetString()
+                : item.TryGetProperty("variableName", out var ve) ? ve.GetString()
+                : null;
+            if (r is not null && !string.IsNullOrEmpty(text))
+            {
+                list.Add(new LspInlineValue(r, text));
+            }
+        }
+
+        return list;
+    }
+
+    public async Task<IReadOnlyList<LspRange>> RequestSelectionRangesAsync(string filePath, int line, int character, CancellationToken ct = default)
+    {
+        var raw = await SendRequestAsync<JsonElement>("textDocument/selectionRange", new
+        {
+            textDocument = new { uri = ToDocumentUri(filePath) },
+            positions = new[] { new { line, character } }
+        }, ct);
+
+        var ranges = new List<LspRange>();
+        if (raw.ValueKind == JsonValueKind.Array && raw.GetArrayLength() > 0)
+        {
+            var current = raw[0];
+            while (current.ValueKind == JsonValueKind.Object)
+            {
+                if (current.TryGetProperty("range", out var r))
+                {
+                    var range = r.Deserialize<LspRange>(JsonOptions);
+                    if (range is not null) ranges.Add(range);
+                }
+
+                if (!current.TryGetProperty("parent", out var parent) || parent.ValueKind != JsonValueKind.Object)
+                {
+                    break;
+                }
+
+                current = parent;
+            }
+        }
+
+        return ranges;
+    }
+
+    public async Task<IReadOnlyList<LspHierarchyItem>> RequestCallHierarchyAsync(string filePath, int line, int character, CancellationToken ct = default)
+    {
+        var raw = await SendRequestAsync<JsonElement>("textDocument/prepareCallHierarchy", new
+        {
+            textDocument = new { uri = ToDocumentUri(filePath) },
+            position = new { line, character }
+        }, ct);
+
+        return ParseHierarchyItems(raw);
+    }
+
+    public async Task<IReadOnlyList<LspHierarchyItem>> RequestIncomingCallsAsync(LspHierarchyItem item, CancellationToken ct = default)
+    {
+        var raw = await SendRequestAsync<JsonElement>("callHierarchy/incomingCalls", new { item = item.RawItem }, ct);
+        if (raw.ValueKind != JsonValueKind.Array) return [];
+        var list = new List<LspHierarchyItem>();
+        foreach (var call in raw.EnumerateArray())
+        {
+            if (call.TryGetProperty("from", out var fromEl))
+            {
+                list.AddRange(ParseHierarchyItems(fromEl));
+            }
+        }
+
+        return list;
+    }
+
+    public async Task<IReadOnlyList<LspHierarchyItem>> RequestOutgoingCallsAsync(LspHierarchyItem item, CancellationToken ct = default)
+    {
+        var raw = await SendRequestAsync<JsonElement>("callHierarchy/outgoingCalls", new { item = item.RawItem }, ct);
+        if (raw.ValueKind != JsonValueKind.Array) return [];
+        var list = new List<LspHierarchyItem>();
+        foreach (var call in raw.EnumerateArray())
+        {
+            if (call.TryGetProperty("to", out var toEl))
+            {
+                list.AddRange(ParseHierarchyItems(toEl));
+            }
+        }
+
+        return list;
+    }
+
+    public async Task<IReadOnlyList<LspHierarchyItem>> RequestTypeHierarchyAsync(string filePath, int line, int character, CancellationToken ct = default)
+    {
+        var raw = await SendRequestAsync<JsonElement>("textDocument/prepareTypeHierarchy", new
+        {
+            textDocument = new { uri = ToDocumentUri(filePath) },
+            position = new { line, character }
+        }, ct);
+
+        return ParseHierarchyItems(raw);
+    }
+
+    public static string ToDocumentUri(string path)
+    {
+        if (path.StartsWith("file://", StringComparison.OrdinalIgnoreCase))
+        {
+            return path;
+        }
+
+        return new Uri(Path.GetFullPath(path)).AbsoluteUri;
+    }
+
+    public static string FromDocumentUri(string uri)
+    {
+        if (Uri.TryCreate(uri, UriKind.Absolute, out var parsed) && parsed.IsFile)
+        {
+            return parsed.LocalPath;
+        }
+
+        return uri;
+    }
+
+    private async Task<T?> SendRequestAsync<T>(string method, object? parameters, CancellationToken ct)
+    {
+        var proc = _process ?? throw new InvalidOperationException("LSP 客户端未启动。");
+        var element = await SendRequestRawAsync(proc, method, parameters, ct);
+        if (element.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined)
+        {
+            return default;
+        }
+
+        if (typeof(T) == typeof(JsonElement))
+        {
+            return (T)(object)element;
+        }
+
+        return element.Deserialize<T>(JsonOptions);
+    }
+
+    private async Task<JsonElement> SendRequestRawAsync(Process proc, string method, object? parameters, CancellationToken ct)
+    {
+        var id = Interlocked.Increment(ref _nextId);
+        var tcs = new TaskCompletionSource<JsonElement>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _pending[id] = tcs;
+
+        using var reg = ct.Register(() =>
+        {
+            if (_pending.TryRemove(id, out var pendingTcs))
+            {
+                pendingTcs.TrySetCanceled(ct);
+            }
+        });
+
+        var payload = JsonSerializer.Serialize(new
+        {
+            jsonrpc = "2.0",
+            id,
+            method,
+            @params = parameters
+        }, JsonOptions);
+
+        if (TraceEnabled) TraceMessage?.Invoke($"[LSP ->] {method} (#{id})");
+        await WriteMessageAsync(proc.StandardInput.BaseStream, payload, ct);
+        return await tcs.Task;
+    }
+
+    private Task SendNotificationAsync(string method, object? parameters, CancellationToken ct)
+    {
+        if (_process is not { HasExited: false } proc)
+        {
+            return Task.CompletedTask;
+        }
+
+        return SendNotificationRawAsync(proc, method, parameters, ct);
+    }
+
+    private async Task SendNotificationRawAsync(Process proc, string method, object? parameters, CancellationToken ct)
+    {
+        var payload = JsonSerializer.Serialize(new
+        {
+            jsonrpc = "2.0",
+            method,
+            @params = parameters
+        }, JsonOptions);
+
+        if (TraceEnabled) TraceMessage?.Invoke($"[LSP ->] {method} (notify)");
+        await WriteMessageAsync(proc.StandardInput.BaseStream, payload, ct);
+    }
+
+    private async Task WriteMessageAsync(Stream stream, string json, CancellationToken ct)
+    {
+        var bodyBytes = Encoding.UTF8.GetBytes(json);
+        var headerBytes = Encoding.ASCII.GetBytes($"Content-Length: {bodyBytes.Length}\r\n\r\n");
+
+        await _writeLock.WaitAsync(ct);
+        try
+        {
+            await stream.WriteAsync(headerBytes, ct);
+            await stream.WriteAsync(bodyBytes, ct);
+            await stream.FlushAsync(ct);
+        }
+        finally
+        {
+            _writeLock.Release();
+        }
+    }
+
+    private async Task ReadLoopAsync(Stream stream, CancellationToken ct)
+    {
+        try
+        {
+            while (!ct.IsCancellationRequested)
+            {
+                var contentLength = await ReadHeadersAsync(stream, ct);
+                if (contentLength <= 0)
+                {
+                    break;
+                }
+
+                var buffer = new byte[contentLength];
+                int read = 0;
+                while (read < contentLength)
+                {
+                    var n = await stream.ReadAsync(buffer.AsMemory(read, contentLength - read), ct);
+                    if (n == 0) return;
+                    read += n;
+                }
+
+                using var doc = JsonDocument.Parse(buffer);
+                HandleIncomingMessage(doc.RootElement);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex)
+        {
+            ServerErrorReceived?.Invoke($"LSP 读取循环异常：{ex.Message}");
+        }
+    }
+
+    private void HandleIncomingMessage(JsonElement root)
+    {
+        if (root.TryGetProperty("id", out var idEl) && idEl.ValueKind == JsonValueKind.Number &&
+            !root.TryGetProperty("method", out _))
+        {
+            var id = idEl.GetInt32();
+            if (_pending.TryRemove(id, out var tcs))
+            {
+                if (root.TryGetProperty("error", out var err))
+                {
+                    var msg = err.TryGetProperty("message", out var m) ? m.GetString() : err.GetRawText();
+                    tcs.TrySetException(new InvalidOperationException($"LSP Error: {msg}"));
+                }
+                else if (root.TryGetProperty("result", out var res))
+                {
+                    tcs.TrySetResult(res.Clone());
+                }
+                else
+                {
+                    tcs.TrySetResult(default);
+                }
+            }
+
+            return;
+        }
+
+        if (root.TryGetProperty("method", out var methodEl))
+        {
+            var method = methodEl.GetString();
+            if (TraceEnabled) TraceMessage?.Invoke($"[LSP <-] {method}");
+
+            if (method == "textDocument/publishDiagnostics" && root.TryGetProperty("params", out var p))
+            {
+                var diagParams = p.Deserialize<LspPublishDiagnosticsParams>(JsonOptions);
+                if (diagParams is not null)
+                {
+                    DiagnosticsReceived?.Invoke(diagParams);
+                }
+            }
+            else if (method == "window/logMessage" && root.TryGetProperty("params", out var lp) &&
+                     lp.TryGetProperty("message", out var lm))
+            {
+                TraceMessage?.Invoke($"[LSP log] {lm.GetString()}");
+            }
+        }
+    }
+
+    private static async Task<int> ReadHeadersAsync(Stream stream, CancellationToken ct)
+    {
+        var headerBuffer = new List<byte>(128);
+        var single = new byte[1];
+        int contentLength = -1;
+
+        while (true)
+        {
+            var n = await stream.ReadAsync(single, ct);
+            if (n == 0) return -1;
+            headerBuffer.Add(single[0]);
+
+            int count = headerBuffer.Count;
+            if (count >= 4 &&
+                headerBuffer[count - 4] == '\r' &&
+                headerBuffer[count - 3] == '\n' &&
+                headerBuffer[count - 2] == '\r' &&
+                headerBuffer[count - 1] == '\n')
+            {
+                var headerText = Encoding.ASCII.GetString(headerBuffer.ToArray());
+                foreach (var line in headerText.Split("\r\n", StringSplitOptions.RemoveEmptyEntries))
+                {
+                    if (line.StartsWith("Content-Length:", StringComparison.OrdinalIgnoreCase))
+                    {
+                        if (int.TryParse(line["Content-Length:".Length..].Trim(), out var len))
+                        {
+                            contentLength = len;
+                        }
+                    }
+                }
+
+                return contentLength;
+            }
+        }
+    }
+
+    private async Task PumpStderrAsync(Process proc)
+    {
+        try
+        {
+            while (!proc.HasExited)
+            {
+                var line = await proc.StandardError.ReadLineAsync();
+                if (line is null) break;
+                ServerErrorReceived?.Invoke(line);
+            }
+        }
+        catch
+        {
+        }
+    }
+
+    private void FailAllPending(Exception ex)
+    {
+        foreach (var kv in _pending)
+        {
+            if (_pending.TryRemove(kv.Key, out var tcs))
+            {
+                tcs.TrySetException(ex);
+            }
+        }
+    }
+
+    private static IReadOnlyList<LspLocation> ParseLocations(JsonElement raw)
+    {
+        if (raw.ValueKind == JsonValueKind.Object)
+        {
+            var single = raw.Deserialize<LspLocation>(JsonOptions);
+            return single is not null ? [single] : [];
+        }
+
+        if (raw.ValueKind == JsonValueKind.Array)
+        {
+            var list = new List<LspLocation>();
+            foreach (var item in raw.EnumerateArray())
+            {
+                if (item.TryGetProperty("targetUri", out var targetUri) &&
+                    item.TryGetProperty("targetSelectionRange", out var targetRange))
+                {
+                    var range = targetRange.Deserialize<LspRange>(JsonOptions);
+                    if (range is not null)
+                    {
+                        list.Add(new LspLocation(targetUri.GetString() ?? "", range));
+                    }
+                }
+                else
+                {
+                    var loc = item.Deserialize<LspLocation>(JsonOptions);
+                    if (loc is not null) list.Add(loc);
+                }
+            }
+
+            return list;
+        }
+
+        return [];
+    }
+
+    private static LspWorkspaceEdit? ParseWorkspaceEdit(JsonElement raw)
+    {
+        if (raw.ValueKind != JsonValueKind.Object) return null;
+        var map = new Dictionary<string, IReadOnlyList<LspTextEdit>>(StringComparer.Ordinal);
+
+        if (raw.TryGetProperty("changes", out var changes) && changes.ValueKind == JsonValueKind.Object)
+        {
+            foreach (var prop in changes.EnumerateObject())
+            {
+                var edits = prop.Value.Deserialize<List<LspTextEdit>>(JsonOptions);
+                if (edits is not null)
+                {
+                    map[prop.Name] = edits;
+                }
+            }
+        }
+
+        if (raw.TryGetProperty("documentChanges", out var docChanges) && docChanges.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var dc in docChanges.EnumerateArray())
+            {
+                if (dc.TryGetProperty("textDocument", out var td) &&
+                    td.TryGetProperty("uri", out var uriEl) &&
+                    dc.TryGetProperty("edits", out var editsEl))
+                {
+                    var uri = uriEl.GetString();
+                    var edits = editsEl.Deserialize<List<LspTextEdit>>(JsonOptions);
+                    if (!string.IsNullOrEmpty(uri) && edits is not null)
+                    {
+                        map[uri] = edits;
+                    }
+                }
+            }
+        }
+
+        return map.Count > 0 ? new LspWorkspaceEdit(map) : null;
+    }
+
+    private static IReadOnlyList<LspHierarchyItem> ParseHierarchyItems(JsonElement raw)
+    {
+        var list = new List<LspHierarchyItem>();
+        void AddOne(JsonElement el)
+        {
+            if (el.ValueKind != JsonValueKind.Object) return;
+            var range = el.TryGetProperty("range", out var r) ? r.Deserialize<LspRange>(JsonOptions) : null;
+            var sel = el.TryGetProperty("selectionRange", out var s) ? s.Deserialize<LspRange>(JsonOptions) : range;
+            if (range is null || sel is null) return;
+            list.Add(new LspHierarchyItem(
+                el.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "",
+                el.TryGetProperty("kind", out var k) ? k.GetInt32() : 1,
+                el.TryGetProperty("uri", out var u) ? u.GetString() ?? "" : "",
+                range,
+                sel,
+                el.Clone()));
+        }
+
+        if (raw.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var el in raw.EnumerateArray()) AddOne(el);
+        }
+        else if (raw.ValueKind == JsonValueKind.Object)
+        {
+            AddOne(raw);
+        }
+
+        return list;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await StopAsync();
+        _writeLock.Dispose();
+    }
+}

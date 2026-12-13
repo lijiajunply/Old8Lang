@@ -1,0 +1,601 @@
+<faw:FAAppWindow xmlns="https://github.com/avaloniaui"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:ui="using:FluentAvalonia.UI.Controls"
+                 xmlns:faw="using:FluentAvalonia.UI.Windowing"
+        xmlns:ae="clr-namespace:AvaloniaEdit;assembly=AvaloniaEdit"
+        xmlns:vm="using:Old8Lang.Ide.ViewModels"
+        xmlns:ws="using:Old8Lang.Ide.Core.Workspace"
+        xmlns:lsp="using:Old8Lang.Ide.Core.Lsp"
+        xmlns:proto="using:Old8Lang.Tooling.Protocol"
+        xmlns:dap="using:Old8Lang.Ide.Core.Dap"
+        xmlns:prof="using:Old8Lang.Ide.Core.Profiler"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d" d:DesignWidth="1440" d:DesignHeight="900"
+        x:Class="Old8Lang.Ide.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Width="1440" Height="900"
+        MinWidth="960" MinHeight="620"
+        Icon="/Assets/avalonia-logo.ico"
+        Title="Old8Lang Studio (FluentAvalonia)">
+
+    <Design.DataContext>
+        <vm:MainViewModel />
+    </Design.DataContext>
+
+    <DockPanel LastChildFill="True">
+        <!-- 顶部 Fluent 工具栏 -->
+        <Border DockPanel.Dock="Top"
+                Padding="10,6"
+                BorderThickness="0,0,0,1"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                Background="{DynamicResource LayerFillColorDefaultBrush}">
+            <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Name="OpenFileButton" Margin="0,0,6,0" ToolTip.Tip="打开单个 .old8 文件 (Ctrl/Cmd+O)" Click="OnOpenFileClicked">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <ui:FASymbolIcon Symbol="Document" FontSize="15" />
+                        <TextBlock Text="打开文件" />
+                    </StackPanel>
+                </Button>
+                <Button Name="OpenFolderButton" Margin="0,0,6,0" ToolTip.Tip="打开项目或文件夹" Click="OnOpenFolderClicked">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <ui:FASymbolIcon Symbol="Folder" FontSize="15" />
+                        <TextBlock Text="打开项目" />
+                    </StackPanel>
+                </Button>
+                <Button Margin="0,0,12,0" Command="{Binding SaveActiveDocumentCommand}" ToolTip.Tip="保存当前文件 (Ctrl/Cmd+S)">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <ui:FASymbolIcon Symbol="Save" FontSize="15" />
+                        <TextBlock Text="保存" />
+                    </StackPanel>
+                </Button>
+
+                <TextBlock Text="模式:" VerticalAlignment="Center" Margin="0,0,4,0" Opacity="0.8" />
+                <ComboBox Width="118" Margin="0,0,8,0"
+                          ItemsSource="{Binding AvailableModes}"
+                          SelectedItem="{Binding SelectedMode}" />
+
+                <TextBlock Text="环境:" VerticalAlignment="Center" Margin="0,0,4,0" Opacity="0.8" />
+                <ComboBox Width="108" Margin="0,0,8,0"
+                          ItemsSource="{Binding AvailableEnvironments}"
+                          SelectedItem="{Binding SelectedEnvironment}" />
+
+                <TextBox Width="120" Margin="0,0,12,0"
+                         PlaceholderText="-D 预处理符号"
+                         Text="{Binding PreprocessorSymbolsText}" />
+
+                <Button Margin="0,0,6,0" Command="{Binding BuildCommand}" IsEnabled="{Binding !IsBuilding}" ToolTip.Tip="纯构建：只编译生成 VM/IL 快照，不执行入口">
+                    <StackPanel Orientation="Horizontal" Spacing="5">
+                        <ui:FASymbolIcon Symbol="Repair" FontSize="15" />
+                        <TextBlock Text="构建" />
+                    </StackPanel>
+                </Button>
+                <Button Margin="0,0,6,0" Classes="accent" Command="{Binding RunCommand}" IsEnabled="{Binding !IsRunning}" ToolTip.Tip="按当前模式运行">
+                    <StackPanel Orientation="Horizontal" Spacing="5">
+                        <ui:FASymbolIcon Symbol="Play" FontSize="15" />
+                        <TextBlock Text="运行" />
+                    </StackPanel>
+                </Button>
+                <Button Margin="0,0,6,0" Command="{Binding StopRunCommand}" IsEnabled="{Binding IsRunning}" ToolTip.Tip="停止运行">
+                    <StackPanel Orientation="Horizontal" Spacing="5">
+                        <ui:FASymbolIcon Symbol="Stop" FontSize="15" />
+                        <TextBlock Text="停止" />
+                    </StackPanel>
+                </Button>
+                <Button Margin="0,0,6,0" Command="{Binding SyntaxCheckCommand}" ToolTip.Tip="仅语法检查 (-s)">
+                    <StackPanel Orientation="Horizontal" Spacing="5">
+                        <ui:FASymbolIcon Symbol="Checkmark" FontSize="15" />
+                        <TextBlock Text="检查" />
+                    </StackPanel>
+                </Button>
+                <Button Margin="0,0,6,0" Command="{Binding StartDebugCommand}" ToolTip.Tip="启动 DAP 调试 (F5)">
+                    <StackPanel Orientation="Horizontal" Spacing="5">
+                        <ui:FASymbolIcon Symbol="PlayFilled" FontSize="15" />
+                        <TextBlock Text="调试" />
+                    </StackPanel>
+                </Button>
+                <Button Margin="0,0,6,0" Command="{Binding ProfileCommand}" ToolTip.Tip="性能与内存分析 (--perf)">
+                    <StackPanel Orientation="Horizontal" Spacing="5">
+                        <ui:FASymbolIcon Symbol="Clock" FontSize="15" />
+                        <TextBlock Text="性能" />
+                    </StackPanel>
+                </Button>
+                <Button Margin="0,0,6,0" Command="{Binding FormatActiveDocumentCommand}" ToolTip.Tip="格式化当前文档">
+                    <ui:FASymbolIcon Symbol="AlignLeft" FontSize="15" />
+                </Button>
+                <Button Command="{Binding ToggleThemeCommand}" ToolTip.Tip="切换浅色/深色主题">
+                    <ui:FASymbolIcon Symbol="DarkTheme" FontSize="15" />
+                </Button>
+            </WrapPanel>
+        </Border>
+
+        <!-- 底部状态栏 -->
+        <Border DockPanel.Dock="Bottom"
+                Padding="10,4"
+                BorderThickness="0,1,0,0"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                Background="{DynamicResource LayerFillColorAltBrush}">
+            <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto">
+                <TextBlock Grid.Column="0" Text="{Binding StatusBarMessage}" FontSize="12" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Text="{Binding WorkspaceTitle}" FontSize="12" Margin="14,0" Opacity="0.8" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="2" FontSize="12" Margin="10,0" Opacity="0.8" VerticalAlignment="Center"
+                           Text="{Binding ActiveTab.EncodingName, FallbackValue='UTF-8'}" />
+                <TextBlock Grid.Column="3" Text="{Binding LspStatusText}" FontSize="12" Margin="10,0" Opacity="0.85" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="4" Text="{Binding WorkerStatusText}" FontSize="12" Margin="10,0,0,0" Opacity="0.85" VerticalAlignment="Center" />
+            </Grid>
+        </Border>
+
+        <!-- 主体区域：上下分割（上：左/中/右；下：问题/输出/日志/性能） -->
+        <Grid RowDefinitions="*,5,240">
+            <!-- 上半区：左侧边栏 | 编辑器 | 右侧分析窗 -->
+            <Grid Grid.Row="0" ColumnDefinitions="260,5,*,5,380">
+                <!-- 左侧工作区/大纲/搜索/调试面板 -->
+                <TabControl Grid.Column="0" Padding="4">
+                    <TabItem Header="文件">
+                        <TreeView ItemsSource="{Binding FileTree}" DoubleTapped="OnFileTreeDoubleTapped">
+                            <TreeView.ItemTemplate>
+                                <TreeDataTemplate DataType="ws:FileTreeNode" ItemsSource="{Binding Children}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <ui:FASymbolIcon Symbol="Document" FontSize="13" IsVisible="{Binding !IsDirectory}" />
+                                        <ui:FASymbolIcon Symbol="Folder" FontSize="13" IsVisible="{Binding IsDirectory}" />
+                                        <TextBlock Text="{Binding Name}" FontSize="13" />
+                                    </StackPanel>
+                                </TreeDataTemplate>
+                            </TreeView.ItemTemplate>
+                        </TreeView>
+                    </TabItem>
+
+                    <TabItem Header="大纲">
+                        <TreeView ItemsSource="{Binding DocumentOutline}" SelectionChanged="OnOutlineSelectionChanged">
+                            <TreeView.ItemTemplate>
+                                <TreeDataTemplate DataType="lsp:LspDocumentSymbol" ItemsSource="{Binding Children}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" />
+                                        <TextBlock Text="{Binding Detail}" FontSize="11" Opacity="0.65" />
+                                    </StackPanel>
+                                </TreeDataTemplate>
+                            </TreeView.ItemTemplate>
+                        </TreeView>
+                    </TabItem>
+
+                    <TabItem Header="搜索">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="2,4">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBox Grid.Column="0" PlaceholderText="项目文本搜索..." Text="{Binding SearchQuery}" />
+                                    <Button Grid.Column="1" Margin="4,0,0,0" Content="搜" Command="{Binding SearchInProjectCommand}" />
+                                </Grid>
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBox Grid.Column="0" PlaceholderText="工作区符号搜索..." Text="{Binding WorkspaceSymbolQuery}" />
+                                    <Button Grid.Column="1" Margin="4,0,0,0" Content="符号" Command="{Binding SearchWorkspaceSymbolsCommand}" />
+                                </Grid>
+                            </StackPanel>
+                            <ListBox ItemsSource="{Binding SearchMatches}" SelectionChanged="OnSearchMatchSelected">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate DataType="ws:TextSearchMatch">
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Text="{Binding RelativePath}" FontSize="11" Opacity="0.7" />
+                                            <TextBlock Text="{Binding LineText}" FontSize="12" TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </DockPanel>
+                    </TabItem>
+
+                    <TabItem Header="调试">
+                        <ScrollViewer>
+                            <StackPanel Spacing="8" Margin="4">
+                                <TextBlock Text="{Binding Debug.StatusText}" FontSize="12" TextWrapping="Wrap" FontWeight="SemiBold" />
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <ComboBox Width="110" ItemsSource="{Binding Debug.AvailableDebugModes}" SelectedItem="{Binding Debug.DebugMode}" />
+                                    <CheckBox Content="入口暂停" IsChecked="{Binding Debug.StopOnEntry}" />
+                                </StackPanel>
+
+                                <WrapPanel Orientation="Horizontal">
+                                    <Button Margin="0,0,4,4" Content="继续" Command="{Binding DebugContinueCommand}" IsEnabled="{Binding Debug.IsPaused}" />
+                                    <Button Margin="0,0,4,4" Content="暂停" Command="{Binding DebugPauseCommand}" IsEnabled="{Binding Debug.IsDebugging}" />
+                                    <Button Margin="0,0,4,4" Content="跳过" Command="{Binding DebugStepOverCommand}" IsEnabled="{Binding Debug.IsPaused}" />
+                                    <Button Margin="0,0,4,4" Content="进入" Command="{Binding DebugStepInCommand}" IsEnabled="{Binding Debug.IsPaused}" />
+                                    <Button Margin="0,0,4,4" Content="跳出" Command="{Binding DebugStepOutCommand}" IsEnabled="{Binding Debug.IsPaused}" />
+                                    <Button Margin="0,0,4,4" Content="停止" Command="{Binding StopDebugCommand}" IsEnabled="{Binding Debug.IsDebugging}" />
+                                </WrapPanel>
+
+                                <Expander Header="远程 TCP 附加 (D07)">
+                                    <StackPanel Spacing="4">
+                                        <TextBox PlaceholderText="主机 (127.0.0.1)" Text="{Binding Debug.RemoteHost}" />
+                                        <TextBox PlaceholderText="端口 (4711)" Text="{Binding Debug.RemotePort}" />
+                                        <TextBox PlaceholderText="Auth Token（不落盘/不写日志）" PasswordChar="*" Text="{Binding Debug.RemoteAuthToken}" />
+                                        <TextBox PlaceholderText="远程根路径映射 (可选)" Text="{Binding Debug.RemoteRootPath}" />
+                                        <Button Content="附加连接" Command="{Binding AttachRemoteDebugCommand}" />
+                                    </StackPanel>
+                                </Expander>
+
+                                <TextBlock Text="调用栈" FontWeight="SemiBold" FontSize="12" />
+                                <ListBox MaxHeight="120" ItemsSource="{Binding Debug.CallStack}" SelectionChanged="OnDebugFrameSelected">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate DataType="dap:DapStackFrame">
+                                            <TextBlock FontSize="12" Text="{Binding Name}" />
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+
+                                <TextBlock Text="变量与作用域" FontWeight="SemiBold" FontSize="12" />
+                                <TreeView MaxHeight="160" ItemsSource="{Binding Debug.ScopesAndVariables}">
+                                    <TreeView.ItemTemplate>
+                                        <TreeDataTemplate DataType="vm:VariableTreeItemViewModel" ItemsSource="{Binding Children}">
+                                            <TextBlock FontSize="12" Text="{Binding DisplayText}" />
+                                        </TreeDataTemplate>
+                                    </TreeView.ItemTemplate>
+                                </TreeView>
+
+                                <TextBlock Text="只读求值 / Watch" FontWeight="SemiBold" FontSize="12" />
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBox Grid.Column="0" PlaceholderText="表达式..." Text="{Binding Debug.WatchExpression}" />
+                                    <Button Grid.Column="1" Margin="4,0,0,0" Content="求值" Command="{Binding EvaluateWatchCommand}" />
+                                </Grid>
+                                <TextBlock Text="{Binding Debug.WatchResult}" FontSize="12" TextWrapping="Wrap" Opacity="0.85" />
+
+                                <TextBlock Text="断点列表" FontWeight="SemiBold" FontSize="12" />
+                                <ListBox MaxHeight="120" ItemsSource="{Binding Debug.Breakpoints}">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate DataType="vm:BreakpointItemViewModel">
+                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                <CheckBox IsChecked="{Binding Enabled}" />
+                                                <TextBlock FontSize="12" Text="{Binding FileName}" VerticalAlignment="Center" />
+                                                <TextBlock FontSize="12" Text="{Binding Line, StringFormat='L{0}'}" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+                </TabControl>
+
+                <GridSplitter Grid.Column="1" ResizeDirection="Columns" Background="{DynamicResource CardStrokeColorDefaultBrush}" />
+
+                <!-- 中央多标签编辑器 -->
+                <DockPanel Grid.Column="2">
+                    <!-- 文档标签栏 -->
+                    <Border DockPanel.Dock="Top"
+                            BorderThickness="0,0,0,1"
+                            BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                            Background="{DynamicResource LayerFillColorAltBrush}">
+                        <ListBox ItemsSource="{Binding OpenTabs}"
+                                 SelectedItem="{Binding ActiveTab}"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                            <ListBox.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal" />
+                                </ItemsPanelTemplate>
+                            </ListBox.ItemsPanel>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate DataType="vm:DocumentTabViewModel">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <TextBlock Text="{Binding DisplayTitle}" VerticalAlignment="Center" FontSize="13" />
+                                        <Button Content="×" Padding="4,0" FontSize="12"
+                                                Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).CloseTabCommand}"
+                                                CommandParameter="{Binding}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </Border>
+
+                    <!-- 悬停 / 签名提示信息条 -->
+                    <Border DockPanel.Dock="Bottom"
+                            Padding="8,4"
+                            IsVisible="{Binding SignatureHelpText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                            Background="{DynamicResource LayerFillColorAltBrush}"
+                            BorderThickness="0,1,0,0"
+                            BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
+                        <TextBlock Text="{Binding SignatureHelpText}" FontSize="12" FontFamily="Cascadia Code, Menlo, Consolas, monospace" />
+                    </Border>
+
+                    <!-- AvaloniaEdit 源码编辑器 -->
+                    <ae:TextEditor Name="CodeEditor"
+                                   FontFamily="Cascadia Code, JetBrains Mono, Menlo, Consolas, monospace"
+                                   FontSize="14"
+                                   ShowLineNumbers="True"
+                                   HorizontalScrollBarVisibility="Auto"
+                                   VerticalScrollBarVisibility="Auto"
+                                   WordWrap="False" />
+                </DockPanel>
+
+                <GridSplitter Grid.Column="3" ResizeDirection="Columns" Background="{DynamicResource CardStrokeColorDefaultBrush}" />
+
+                <!-- 右侧分析区：默认 AST，同区切换 VM 字节码与 .NET IL -->
+                <TabControl Grid.Column="4" SelectedIndex="{Binding RightTabIndex}" Padding="4">
+                    <!-- 实时 AST 面板 -->
+                    <TabItem Header="AST">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="2,4">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock Grid.Column="0" Text="{Binding Ast.StatusText}" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                    <Border Grid.Column="1" Padding="6,2" CornerRadius="4" Background="{DynamicResource AccentFillColorDefaultBrush}">
+                                        <TextBlock Text="{Binding Ast.VersionBadge}" FontSize="11" Foreground="White" />
+                                    </Border>
+                                </Grid>
+                                <TextBox PlaceholderText="搜索 AST 节点类型或名称..." Text="{Binding Ast.SearchQuery}" />
+                            </StackPanel>
+
+                            <Border DockPanel.Dock="Bottom" Height="140" Margin="0,6,0,0"
+                                    BorderThickness="0,1,0,0"
+                                    BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
+                                <ListBox ItemsSource="{Binding Ast.SelectedProperties}">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate DataType="vm:PropertyKeyValue">
+                                            <Grid ColumnDefinitions="100,*">
+                                                <TextBlock Grid.Column="0" Text="{Binding Key}" FontSize="12" FontWeight="SemiBold" Opacity="0.8" />
+                                                <TextBlock Grid.Column="1" Text="{Binding Value}" FontSize="12" TextWrapping="Wrap" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </Border>
+
+                            <TreeView ItemsSource="{Binding Ast.RootNodes}"
+                                      SelectedItem="{Binding Ast.SelectedNode}"
+                                      SelectionChanged="OnAstNodeSelected">
+                                <TreeView.ItemTemplate>
+                                    <TreeDataTemplate DataType="vm:AstTreeItemViewModel" ItemsSource="{Binding Children}">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <TextBlock Text="{Binding Label}" FontSize="12" FontWeight="SemiBold" />
+                                            <TextBlock Text="{Binding LocationText}" FontSize="11" Opacity="0.6" />
+                                        </StackPanel>
+                                    </TreeDataTemplate>
+                                </TreeView.ItemTemplate>
+                            </TreeView>
+                        </DockPanel>
+                    </TabItem>
+
+                    <!-- VM 字节码分析面板 -->
+                    <TabItem Header="VM 字节码">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="2,4">
+                                <TextBlock Text="{Binding Artifact.BuildStatusText}" FontSize="11" TextWrapping="Wrap" Opacity="0.85" />
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock Grid.Column="0" Text="{Binding Artifact.VmNotice}" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                    <Button Grid.Column="1" Content="导出 .o8c" Click="OnExportO8cClicked" Margin="6,0,0,0" />
+                                </Grid>
+                                <ComboBox ItemsSource="{Binding Artifact.VmFunctions}"
+                                          SelectedItem="{Binding Artifact.SelectedVmFunction}"
+                                          HorizontalAlignment="Stretch">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate DataType="proto:VmFunctionDto">
+                                            <TextBlock Text="{Binding Name}" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                            </StackPanel>
+
+                            <TabControl>
+                                <TabItem Header="指令">
+                                    <ListBox ItemsSource="{Binding Artifact.VmInstructions}" SelectionChanged="OnVmInstructionSelected">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate DataType="proto:VmInstructionDto">
+                                                <Grid ColumnDefinitions="46,120,*,56">
+                                                    <TextBlock Grid.Column="0" Text="{Binding Index, StringFormat='{}{0:D4}'}" FontFamily="monospace" FontSize="11" Opacity="0.6" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding OpCode}" FontFamily="monospace" FontSize="12" FontWeight="SemiBold" />
+                                                    <TextBlock Grid.Column="2" Text="{Binding OperandDisplay}" FontFamily="monospace" FontSize="12" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Grid.Column="3" Text="{Binding SourceLine, StringFormat='L{0}'}" FontSize="11" Opacity="0.6" HorizontalAlignment="Right" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </TabItem>
+                                <TabItem Header="常量池">
+                                    <ListBox ItemsSource="{Binding Artifact.VmConstants}">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate DataType="proto:VmConstantDto">
+                                                <TextBlock FontFamily="monospace" FontSize="12"
+                                                           Text="{Binding ValueDisplay, StringFormat='[{0}]'}" />
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </TabItem>
+                                <TabItem Header="全局变量">
+                                    <ListBox ItemsSource="{Binding Artifact.VmGlobals}" />
+                                </TabItem>
+                            </TabControl>
+                        </DockPanel>
+                    </TabItem>
+
+                    <!-- .NET IL 分析面板 -->
+                    <TabItem Header="IL 分析">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="2,4">
+                                <TextBlock Text="{Binding Artifact.BuildStatusText}" FontSize="11" TextWrapping="Wrap" Opacity="0.85" />
+                                <TextBlock Text="{Binding Artifact.IlNotice}" FontSize="12" TextWrapping="Wrap" />
+                                <Grid ColumnDefinitions="*,Auto,Auto">
+                                    <TextBox Grid.Column="0" PlaceholderText="按方法名筛选..." Text="{Binding Artifact.IlMethodFilter}" />
+                                    <Button Grid.Column="1" Margin="4,0,0,0" Content="导出文本" Click="OnExportIlTextClicked" />
+                                    <Button Grid.Column="2" Margin="4,0,0,0" Content="JSON" Click="OnExportIlJsonClicked" />
+                                </Grid>
+                                <ComboBox ItemsSource="{Binding Artifact.IlMethods}"
+                                          SelectedItem="{Binding Artifact.SelectedIlMethod}"
+                                          HorizontalAlignment="Stretch">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate DataType="proto:IlMethodDto">
+                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                                                <TextBlock Text="{Binding IlReadStatus, StringFormat='[{0}]'}" Opacity="0.65" FontSize="11" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                            </StackPanel>
+
+                            <ListBox ItemsSource="{Binding Artifact.IlInstructions}" SelectionChanged="OnIlInstructionSelected">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate DataType="proto:IlInstructionDto">
+                                        <Grid ColumnDefinitions="54,100,*,56">
+                                            <TextBlock Grid.Column="0" Text="{Binding OffsetHex}" FontFamily="monospace" FontSize="11" Opacity="0.65" />
+                                            <TextBlock Grid.Column="1" Text="{Binding OpCode}" FontFamily="monospace" FontSize="12" FontWeight="SemiBold" />
+                                            <TextBlock Grid.Column="2" Text="{Binding OperandDisplay}" FontFamily="monospace" FontSize="12" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Grid.Column="3" Text="{Binding SourceLine, StringFormat='L{0}'}" FontSize="11" Opacity="0.6" HorizontalAlignment="Right" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </DockPanel>
+                    </TabItem>
+                </TabControl>
+            </Grid>
+
+            <GridSplitter Grid.Row="1" ResizeDirection="Rows" Background="{DynamicResource CardStrokeColorDefaultBrush}" />
+
+            <!-- 底部面板：问题 / 运行输出 / 构建与服务 / 性能分析 -->
+            <TabControl Grid.Row="2" SelectedIndex="{Binding BottomTabIndex}" Padding="4">
+                <TabItem Header="问题">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="4,2">
+                            <TextBlock Text="级别筛选:" VerticalAlignment="Center" FontSize="12" />
+                            <ComboBox Width="90" ItemsSource="{Binding SeverityFilterOptions}" SelectedItem="{Binding ProblemSeverityFilter}" />
+                        </StackPanel>
+                        <ListBox ItemsSource="{Binding Problems}" SelectionChanged="OnProblemSelected">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate DataType="vm:ProblemItemViewModel">
+                                    <Grid ColumnDefinitions="60,140,60,*">
+                                        <TextBlock Grid.Column="0" Text="{Binding Severity}" FontWeight="SemiBold" FontSize="12" />
+                                        <TextBlock Grid.Column="1" Text="{Binding FileName}" FontSize="12" Opacity="0.8" />
+                                        <TextBlock Grid.Column="2" Text="{Binding Line, StringFormat='L{0}'}" FontSize="12" Opacity="0.7" />
+                                        <TextBlock Grid.Column="3" Text="{Binding Message}" FontSize="12" TextTrimming="CharacterEllipsis" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </DockPanel>
+                </TabItem>
+
+                <TabItem Header="输出控制台">
+                    <DockPanel>
+                        <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto" Margin="0,4,0,0">
+                            <TextBox Grid.Column="0" PlaceholderText="输入标准输入 (stdin) 并回车..." Text="{Binding StdinText}" />
+                            <Button Grid.Column="1" Margin="6,0,0,0" Content="发送" Command="{Binding SendStdinCommand}" />
+                        </Grid>
+                        <TextBox IsReadOnly="True"
+                                 AcceptsReturn="True"
+                                 TextWrapping="Wrap"
+                                 FontFamily="Cascadia Code, Menlo, Consolas, monospace"
+                                 FontSize="12"
+                                 Text="{Binding OutputText}" />
+                    </DockPanel>
+                </TabItem>
+
+                <TabItem Header="构建与服务">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="4,2">
+                            <CheckBox Content="LSP 通信跟踪" IsChecked="{Binding LspTraceEnabled}" />
+                            <Button Content="重启 LSP" Command="{Binding RestartLspCommand}" />
+                            <Button Content="重启 Worker" Command="{Binding RestartWorkerCommand}" />
+                        </StackPanel>
+                        <TextBox IsReadOnly="True"
+                                 AcceptsReturn="True"
+                                 TextWrapping="Wrap"
+                                 FontFamily="Cascadia Code, Menlo, Consolas, monospace"
+                                 FontSize="12"
+                                 Text="{Binding BuildLogText}" />
+                    </DockPanel>
+                </TabItem>
+
+                <TabItem Header="性能与内存分析">
+                    <ScrollViewer>
+                        <StackPanel Spacing="10" Margin="6">
+                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                <TextBlock Text="{Binding Profiler.StatusText}" FontWeight="SemiBold" FontSize="13" VerticalAlignment="Center" />
+                                <TextBlock Text="⚠ 当前源码与报告采样版本不一致，跳转可能偏移"
+                                           IsVisible="{Binding Profiler.IsSourceMismatch}"
+                                           Foreground="Orange" FontSize="12" VerticalAlignment="Center" />
+                            </StackPanel>
+
+                            <WrapPanel Orientation="Horizontal">
+                                <Border Padding="10,6" Margin="0,0,8,8" CornerRadius="6" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
+                                    <StackPanel>
+                                        <TextBlock Text="执行耗时" FontSize="11" Opacity="0.7" />
+                                        <TextBlock Text="{Binding Profiler.ExecutionTimeDisplay}" FontSize="15" FontWeight="Bold" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Padding="10,6" Margin="0,0,8,8" CornerRadius="6" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
+                                    <StackPanel>
+                                        <TextBlock Text="峰值托管堆" FontSize="11" Opacity="0.7" />
+                                        <TextBlock Text="{Binding Profiler.PeakHeapDisplay}" FontSize="15" FontWeight="Bold" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Padding="10,6" Margin="0,0,8,8" CornerRadius="6" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
+                                    <StackPanel>
+                                        <TextBlock Text="累计分配" FontSize="11" Opacity="0.7" />
+                                        <TextBlock Text="{Binding Profiler.TotalAllocatedDisplay}" FontSize="15" FontWeight="Bold" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Padding="10,6" Margin="0,0,8,8" CornerRadius="6" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
+                                    <StackPanel>
+                                        <TextBlock Text="GC 次数" FontSize="11" Opacity="0.7" />
+                                        <TextBlock Text="{Binding Profiler.GcCountDisplay}" FontSize="15" FontWeight="Bold" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Padding="10,6" Margin="0,0,8,8" CornerRadius="6" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
+                                    <StackPanel>
+                                        <TextBlock Text="函数调用" FontSize="11" Opacity="0.7" />
+                                        <TextBlock Text="{Binding Profiler.FunctionCallsDisplay}" FontSize="15" FontWeight="Bold" />
+                                    </StackPanel>
+                                </Border>
+                            </WrapPanel>
+
+                            <Grid ColumnDefinitions="*,16,*">
+                                <!-- 原生堆趋势折线图 -->
+                                <StackPanel Grid.Column="0" Spacing="4">
+                                    <TextBlock Text="{Binding Profiler.HeapChartHint}" FontSize="12" Opacity="0.8" />
+                                    <Border Height="110" Padding="6" CornerRadius="6"
+                                            BorderThickness="1"
+                                            BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
+                                        <Canvas Width="420" Height="96">
+                                            <Polyline Points="{Binding Profiler.HeapChartPoints}"
+                                                      Stroke="{DynamicResource AccentFillColorDefaultBrush}"
+                                                      StrokeThickness="2" />
+                                        </Canvas>
+                                    </Border>
+                                </StackPanel>
+
+                                <!-- Top 10 函数耗时柱状条（点击跳转源码） -->
+                                <StackPanel Grid.Column="2" Spacing="4">
+                                    <TextBlock Text="函数耗时 Top 10（点击跳转源码）" FontSize="12" FontWeight="SemiBold" />
+                                    <ListBox MaxHeight="130" ItemsSource="{Binding Profiler.TopFunctions}" SelectionChanged="OnProfiledFunctionSelected">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate DataType="vm:FunctionBarItem">
+                                                <Grid ColumnDefinitions="120,*,80">
+                                                    <TextBlock Grid.Column="0" Text="{Binding FunctionName}" FontSize="12" TextTrimming="CharacterEllipsis" />
+                                                    <Border Grid.Column="1" HorizontalAlignment="Left" Height="10" Width="{Binding BarWidth}"
+                                                            CornerRadius="3" Background="{DynamicResource AccentFillColorDefaultBrush}" />
+                                                    <TextBlock Grid.Column="2" Text="{Binding TotalTimeMs, StringFormat='{}{0:0.00} ms'}"
+                                                               FontSize="11" HorizontalAlignment="Right" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </StackPanel>
+                            </Grid>
+
+                            <!-- 对象池复用率 -->
+                            <StackPanel Spacing="4" IsVisible="{Binding Profiler.ObjectPools.Count}">
+                                <TextBlock Text="对象池复用统计" FontSize="12" FontWeight="SemiBold" />
+                                <ItemsControl ItemsSource="{Binding Profiler.ObjectPools}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="prof:ObjectPoolMetricDto">
+                                            <Grid ColumnDefinitions="160,*,80" Margin="0,2">
+                                                <TextBlock Grid.Column="0" Text="{Binding PoolName}" FontSize="12" />
+                                                <ProgressBar Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding ReuseRate}" Height="8" VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="2" Text="{Binding ReuseRate, StringFormat='{}{0:0.0}%'}" FontSize="12" HorizontalAlignment="Right" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+            </TabControl>
+        </Grid>
+    </DockPanel>
+</faw:FAAppWindow>

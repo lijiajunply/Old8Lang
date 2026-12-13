@@ -178,6 +178,218 @@ public static class IlDisassembler
         return sb.ToString();
     }
 
+    /// <summary>
+    /// 结构化反汇编方法 IL（与文本反汇编共用同一解码器、动态 Token 解析和 <see cref="IlDebugMap"/> 源码映射）。
+    /// 绝不执行目标方法。
+    /// </summary>
+    public static StructuredIlMethod DisassembleStructured(
+        MethodBase method,
+        IlDebugMap? debugMap = null,
+        bool isEntryMethod = false)
+    {
+        var signature = DescribeMethod(method);
+        var isDynamic = method is DynamicMethod;
+        byte[]? il;
+        object? dynamicScope = null;
+        ILGenerator? generator = null;
+
+        if (method is DynamicMethod dynamicMethod)
+        {
+            il = DynamicMethodIlReader.TryGetIl(dynamicMethod, out var length, out dynamicScope, out generator);
+            if (il is null)
+            {
+                return new StructuredIlMethod(
+                    method.Name,
+                    method.DeclaringType?.FullName,
+                    signature,
+                    isEntryMethod,
+                    true,
+                    "unavailable",
+                    "当前运行时无法读取此 DynamicMethod 的 IL 字节流。",
+                    0,
+                    []);
+            }
+
+            if (length <= 0)
+            {
+                return new StructuredIlMethod(
+                    method.Name,
+                    method.DeclaringType?.FullName,
+                    signature,
+                    isEntryMethod,
+                    true,
+                    "empty",
+                    "方法体为空。",
+                    0,
+                    []);
+            }
+
+            if (length < il.Length)
+            {
+                var trimmed = new byte[length];
+                Array.Copy(il, trimmed, length);
+                il = trimmed;
+            }
+        }
+        else
+        {
+            var body = method.GetMethodBody();
+            if (body is null)
+            {
+                return new StructuredIlMethod(
+                    method.Name,
+                    method.DeclaringType?.FullName,
+                    signature,
+                    isEntryMethod,
+                    false,
+                    "no_body",
+                    "方法没有托管 IL 方法体。",
+                    0,
+                    []);
+            }
+
+            il = body.GetILAsByteArray();
+            if (il is null || il.Length == 0)
+            {
+                return new StructuredIlMethod(
+                    method.Name,
+                    method.DeclaringType?.FullName,
+                    signature,
+                    isEntryMethod,
+                    false,
+                    "empty",
+                    "方法体为空。",
+                    0,
+                    []);
+            }
+        }
+
+        var locations = BuildLocationLookup(debugMap, generator);
+        var instructions = new List<StructuredIlInstruction>();
+        int offset = 0;
+        IlDebugLocation? currentLocation = null;
+
+        while (offset < il.Length)
+        {
+            int start = offset;
+            if (locations.TryGetValue(start, out var loc))
+            {
+                currentLocation = loc;
+            }
+
+            var op = ReadOpCode(il, ref offset);
+            string operandDisplay = "";
+            var branchTargets = new List<int>();
+
+            switch (op.OperandType)
+            {
+                case OperandType.InlineNone:
+                    break;
+                case OperandType.ShortInlineI:
+                    operandDisplay = ((sbyte)il[offset]).ToString();
+                    offset += 1;
+                    break;
+                case OperandType.InlineI:
+                    operandDisplay = BitConverter.ToInt32(il, offset).ToString();
+                    offset += 4;
+                    break;
+                case OperandType.InlineI8:
+                    operandDisplay = BitConverter.ToInt64(il, offset).ToString();
+                    offset += 8;
+                    break;
+                case OperandType.ShortInlineR:
+                    operandDisplay = BitConverter.ToSingle(il, offset).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    offset += 4;
+                    break;
+                case OperandType.InlineR:
+                    operandDisplay = BitConverter.ToDouble(il, offset).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    offset += 8;
+                    break;
+                case OperandType.ShortInlineBrTarget:
+                {
+                    sbyte delta = (sbyte)il[offset];
+                    offset += 1;
+                    int target = offset + delta;
+                    branchTargets.Add(target);
+                    operandDisplay = $"IL_{target:X4}";
+                    break;
+                }
+                case OperandType.InlineBrTarget:
+                {
+                    int delta = BitConverter.ToInt32(il, offset);
+                    offset += 4;
+                    int target = offset + delta;
+                    branchTargets.Add(target);
+                    operandDisplay = $"IL_{target:X4}";
+                    break;
+                }
+                case OperandType.InlineSwitch:
+                {
+                    int count = BitConverter.ToInt32(il, offset);
+                    offset += 4;
+                    var targets = new List<string>(count);
+                    for (int i = 0; i < count; i++)
+                    {
+                        int delta = BitConverter.ToInt32(il, offset);
+                        offset += 4;
+                        int target = offset + delta;
+                        branchTargets.Add(target);
+                        targets.Add($"IL_{target:X4}");
+                    }
+                    operandDisplay = $"({string.Join(", ", targets)})";
+                    break;
+                }
+                case OperandType.InlineString:
+                case OperandType.InlineField:
+                case OperandType.InlineMethod:
+                case OperandType.InlineType:
+                case OperandType.InlineTok:
+                case OperandType.InlineSig:
+                {
+                    int token = BitConverter.ToInt32(il, offset);
+                    offset += 4;
+                    operandDisplay = dynamicScope is not null
+                        ? DynamicMethodIlReader.ResolveToken(dynamicScope, token)
+                        : ResolveToken(method, op.OperandType, token);
+                    break;
+                }
+                case OperandType.ShortInlineVar:
+                    operandDisplay = il[offset].ToString();
+                    offset += 1;
+                    break;
+                case OperandType.InlineVar:
+                    operandDisplay = BitConverter.ToUInt16(il, offset).ToString();
+                    offset += 2;
+                    break;
+                default:
+                    operandDisplay = "<unknown>";
+                    break;
+            }
+
+            instructions.Add(new StructuredIlInstruction(
+                Offset: start,
+                OffsetHex: $"IL_{start:X4}",
+                OpCode: op.Name ?? "unknown",
+                OperandDisplay: operandDisplay,
+                BranchTargets: branchTargets,
+                SourceFile: currentLocation?.FilePath,
+                SourceLine: currentLocation?.Line ?? 0,
+                SourceColumn: currentLocation?.Column ?? 0,
+                HasSourceMapping: currentLocation is not null && currentLocation.Line > 0));
+        }
+
+        return new StructuredIlMethod(
+            method.Name,
+            method.DeclaringType?.FullName,
+            signature,
+            isEntryMethod,
+            isDynamic,
+            "ok",
+            null,
+            il.Length,
+            instructions);
+    }
+
     private static Dictionary<int, IlDebugLocation> BuildLocationLookup(
         IlDebugMap? debugMap,
         ILGenerator? generator)
@@ -437,3 +649,31 @@ public static class IlDisassembler
         }
     }
 }
+
+/// <summary>
+/// 单个方法的结构化 IL 反汇编结果。
+/// </summary>
+public sealed record StructuredIlMethod(
+    string Name,
+    string? DeclaringType,
+    string Signature,
+    bool IsEntryMethod,
+    bool IsDynamicMethod,
+    string IlReadStatus,
+    string? DiagnosticMessage,
+    int IlByteLength,
+    IReadOnlyList<StructuredIlInstruction> Instructions);
+
+/// <summary>
+/// 单条结构化 .NET IL 指令。
+/// </summary>
+public sealed record StructuredIlInstruction(
+    int Offset,
+    string OffsetHex,
+    string OpCode,
+    string OperandDisplay,
+    IReadOnlyList<int> BranchTargets,
+    string? SourceFile,
+    int SourceLine,
+    int SourceColumn,
+    bool HasSourceMapping);

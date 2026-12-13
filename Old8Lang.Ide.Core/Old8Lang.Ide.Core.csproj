@@ -1,0 +1,14 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Old8Lang.ProjectSystem\Old8Lang.ProjectSystem.csproj" />
+    <ProjectReference Include="..\Old8Lang.Tooling.Protocol\Old8Lang.Tooling.Protocol.csproj" />
+  </ItemGroup>
+
+</Project>

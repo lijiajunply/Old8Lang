@@ -1,0 +1,155 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Media;
+using AvaloniaEdit.Document;
+using AvaloniaEdit.Rendering;
+using Old8Lang.Ide.Core.Lsp;
+
+namespace Old8Lang.Ide.Editor;
+
+/// <summary>
+/// 在 AvaloniaEdit 上绘制诊断波浪线、调试暂停当前行高亮、断点行标记与文档符号高亮。
+/// </summary>
+public sealed class EditorOverlayRenderer : IBackgroundRenderer
+{
+    private static readonly IPen ErrorPen = new Pen(new SolidColorBrush(Color.Parse("#F14C4C")), 1.6, DashStyle.Dot);
+    private static readonly IPen WarningPen = new Pen(new SolidColorBrush(Color.Parse("#CCA700")), 1.4, DashStyle.Dot);
+    private static readonly IPen InfoPen = new Pen(new SolidColorBrush(Color.Parse("#3794FF")), 1.2, DashStyle.Dot);
+    private static readonly IBrush StoppedLineBrush = new SolidColorBrush(Color.Parse("#55CCA700"));
+    private static readonly IBrush BreakpointLineBrush = new SolidColorBrush(Color.Parse("#33F14C4C"));
+    private static readonly IBrush HighlightBrush = new SolidColorBrush(Color.Parse("#443794FF"));
+
+    public IReadOnlyList<LspDiagnostic> Diagnostics { get; set; } = [];
+    public IReadOnlyList<LspDocumentHighlight> Highlights { get; set; } = [];
+    public HashSet<int> BreakpointLines { get; set; } = [];
+    public int? DebugStoppedLine { get; set; }
+
+    public KnownLayer Layer => KnownLayer.Selection;
+
+    public void Draw(TextView textView, DrawingContext drawingContext)
+    {
+        if (textView.Document is null || !textView.VisualLinesValid) return;
+
+        var doc = textView.Document;
+
+        // 1. 断点行淡红背景 & 调试暂停当前行高亮
+        foreach (var visualLine in textView.VisualLines)
+        {
+            var lineNum = visualLine.FirstDocumentLine.LineNumber;
+            if (DebugStoppedLine == lineNum)
+            {
+                var y = visualLine.VisualTop - textView.ScrollOffset.Y;
+                drawingContext.FillRectangle(StoppedLineBrush, new Rect(0, y, textView.Bounds.Width, visualLine.Height));
+            }
+            else if (BreakpointLines.Contains(lineNum))
+            {
+                var y = visualLine.VisualTop - textView.ScrollOffset.Y;
+                drawingContext.FillRectangle(BreakpointLineBrush, new Rect(0, y, textView.Bounds.Width, visualLine.Height));
+            }
+        }
+
+        // 2. 文档高亮
+        foreach (var h in Highlights)
+        {
+            DrawRangeFill(textView, doc, drawingContext, h.Range, HighlightBrush);
+        }
+
+        // 3. 诊断下划线
+        foreach (var d in Diagnostics)
+        {
+            var pen = d.Severity switch
+            {
+                1 => ErrorPen,
+                2 => WarningPen,
+                _ => InfoPen
+            };
+            DrawDiagnosticUnderline(textView, doc, drawingContext, d.Range, pen);
+        }
+    }
+
+    private static void DrawRangeFill(TextView textView, TextDocument doc, DrawingContext ctx, LspRange range, IBrush brush)
+    {
+        var segment = TryCreateSegment(doc, range);
+        if (segment is null) return;
+        foreach (var rect in BackgroundGeometryBuilder.GetRectsForSegment(textView, segment))
+        {
+            ctx.FillRectangle(brush, rect);
+        }
+    }
+
+    private static void DrawDiagnosticUnderline(TextView textView, TextDocument doc, DrawingContext ctx, LspRange range, IPen pen)
+    {
+        var segment = TryCreateSegment(doc, range);
+        if (segment is null) return;
+        foreach (var rect in BackgroundGeometryBuilder.GetRectsForSegment(textView, segment))
+        {
+            var y = rect.Bottom - 1;
+            ctx.DrawLine(pen, new Point(rect.Left, y), new Point(Math.Max(rect.Right, rect.Left + 8), y));
+        }
+    }
+
+    private static TextSegment? TryCreateSegment(TextDocument doc, LspRange range)
+    {
+        var startLine = Math.Clamp(range.Start.Line + 1, 1, doc.LineCount);
+        var endLine = Math.Clamp(range.End.Line + 1, 1, doc.LineCount);
+        var startDocLine = doc.GetLineByNumber(startLine);
+        var endDocLine = doc.GetLineByNumber(endLine);
+
+        var startOffset = Math.Clamp(startDocLine.Offset + Math.Max(0, range.Start.Character), startDocLine.Offset, startDocLine.EndOffset);
+        var endOffset = Math.Clamp(endDocLine.Offset + Math.Max(0, range.End.Character), endDocLine.Offset, endDocLine.EndOffset);
+        if (endOffset <= startOffset)
+        {
+            endOffset = Math.Min(startDocLine.EndOffset, startOffset + 1);
+        }
+
+        return new TextSegment { StartOffset = startOffset, EndOffset = Math.Max(startOffset, endOffset) };
+    }
+}
+
+/// <summary>
+/// 在行内渲染 LSP InlayHint（参数名提示）和 D08 调试内联变量值（InlineValue）。
+/// </summary>
+public sealed class InlineHintElementGenerator : VisualLineElementGenerator
+{
+    public IReadOnlyList<(int Offset, string Label, bool IsDebugValue)> Hints { get; set; } = [];
+
+    public override int GetFirstInterestedOffset(int startOffset)
+    {
+        int best = -1;
+        foreach (var (offset, _, _) in Hints)
+        {
+            if (offset >= startOffset && (best < 0 || offset < best))
+            {
+                best = offset;
+            }
+        }
+
+        return best;
+    }
+
+    public override VisualLineElement? ConstructElement(int offset)
+    {
+        var match = Hints.FirstOrDefault(h => h.Offset == offset);
+        if (string.IsNullOrEmpty(match.Label)) return null;
+
+        var badge = new Border
+        {
+            Background = match.IsDebugValue
+                ? new SolidColorBrush(Color.Parse("#33CCA700"))
+                : new SolidColorBrush(Color.Parse("#22888888")),
+            CornerRadius = new CornerRadius(3),
+            Padding = new Thickness(4, 0),
+            Margin = new Thickness(4, 0, 2, 0),
+            Child = new TextBlock
+            {
+                Text = match.Label,
+                FontSize = 11,
+                Foreground = match.IsDebugValue
+                    ? new SolidColorBrush(Color.Parse("#E5C07B"))
+                    : new SolidColorBrush(Color.Parse("#8A8A8A"))
+            }
+        };
+
+        return new InlineObjectElement(0, badge);
+    }
+}

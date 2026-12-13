@@ -248,4 +248,56 @@ public class Disassembler
 
         return sb.ToString();
     }
+
+    /// <summary>
+    /// 结构化反汇编单个函数（与文本反汇编共享同一操作数解码与调试位置查询逻辑）。
+    /// </summary>
+    public IReadOnlyList<StructuredVmInstruction> DisassembleFunctionStructured(FunctionMetadata function)
+    {
+        var results = new List<StructuredVmInstruction>(function.Instructions.Count);
+        for (int i = 0; i < function.Instructions.Count; i++)
+        {
+            var inst = function.Instructions[i];
+            var operandDisplay = inst.Operand is not null ? FormatOperand(inst) : "";
+            int? branchTarget = IsBranchOpCode(inst.OpCode) && inst.Operand is int targetIdx ? targetIdx : null;
+            var location = _debugInfo?.GetSourceLocation(i);
+
+            results.Add(new StructuredVmInstruction(
+                Index: i,
+                OpCode: inst.OpCode.ToString(),
+                OperandDisplay: operandDisplay,
+                BranchTargetIndex: branchTarget,
+                SourceFile: location?.FilePath,
+                SourceLine: location?.Line ?? 0,
+                SourceColumn: location?.Column ?? 0,
+                HasSourceMapping: location is not null && location.Line > 0));
+        }
+
+        return results;
+    }
+
+    private static bool IsBranchOpCode(OpCode opCode) => opCode is
+        OpCode.Jump or
+        OpCode.JumpIfFalse or
+        OpCode.JumpIfFalseStrict or
+        OpCode.JumpIfTrue or
+        OpCode.BranchIfNotEqual or
+        OpCode.BranchIfEqual or
+        OpCode.BranchIfGreaterEqual or
+        OpCode.BranchIfGreater or
+        OpCode.BranchIfLessEqual or
+        OpCode.BranchIfLess;
 }
+
+/// <summary>
+/// 单条结构化 VM 字节码指令。
+/// </summary>
+public sealed record StructuredVmInstruction(
+    int Index,
+    string OpCode,
+    string OperandDisplay,
+    int? BranchTargetIndex,
+    string? SourceFile,
+    int SourceLine,
+    int SourceColumn,
+    bool HasSourceMapping);
