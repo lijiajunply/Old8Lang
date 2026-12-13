@@ -667,6 +667,9 @@ public partial class FuncLangValue
         // 提前声明executionManager以便在finally中使用
         VariateManager? executionManager = null;
 
+        // 实例方法体内裸名读写的静态字段：注入的是当前值快照，退出时把改动写回类型级存储。
+        List<(TypeTemplate Template, string Name, LangValueType? Injected)>? injectedStaticValues = null;
+
         // 函数出口在异常路径同样要恢复调用者的返回值槽与控制标志（T20）：
         // 函数体内 finally 的 return 不得停留在调用者的完成状态上。
         Action? restoreCallerState = null;
@@ -766,6 +769,18 @@ public partial class FuncLangValue
             var thisValue = executionManager.GetValue(new LangId("this"));
             if (thisValue is AnyLangValue)
             {
+                injectedStaticValues = [];
+                // 形参同名时按语言惯例遮蔽静态字段（IL/VM 均如此），此时不注入也不写回。
+                HashSet<string>? parameterNames = null;
+                if (Ids is not null)
+                {
+                    parameterNames = new HashSet<string>(StringComparer.Ordinal);
+                    foreach (var parameterId in Ids)
+                    {
+                        parameterNames.Add(parameterId.IdName);
+                    }
+                }
+
                 // 将类的静态成员添加到方法的变量管理器中
                 foreach (var importInfo in executionManager.ImportInfos)
                 {
@@ -773,7 +788,22 @@ public partial class FuncLangValue
                     {
                         foreach (var staticMember in typeTemplate.StaticVariates)
                         {
-                            executionManager.Set(staticMember.Key, staticMember.Value.Accept(RuntimeVisitors.CreateInterpreter(executionManager)));
+                            if (staticMember.Value is FuncLangValue)
+                            {
+                                executionManager.Set(staticMember.Key, staticMember.Value.Accept(RuntimeVisitors.CreateInterpreter(executionManager)));
+                                continue;
+                            }
+
+                            if (parameterNames is not null && parameterNames.Contains(staticMember.Key.IdName))
+                            {
+                                continue;
+                            }
+
+                            // 静态字段注入当前值而不是重新求值初始表达式，否则每次调用都从初值开始，
+                            // 且写入只会落在方法帧的局部绑定上。改动在函数出口统一写回。
+                            var injectedValue = typeTemplate.GetStaticVariableValue(staticMember.Key.IdName, executionManager);
+                            injectedStaticValues.Add((typeTemplate, staticMember.Key.IdName, injectedValue));
+                            executionManager.Set(new LangId(staticMember.Key.IdName), injectedValue);
                         }
                     }
                 }
@@ -837,6 +867,22 @@ public partial class FuncLangValue
             if (executionManager is not null)
             {
                 executionManager.ExecuteDefers();
+
+                // 裸名静态字段的改动写回类型级存储：与注入快照不同的才写，避免覆盖
+                // 嵌套静态调用已经通过 SetStaticMember 写入的新值。
+                if (injectedStaticValues is not null)
+                {
+                    foreach (var (template, name, injectedValue) in injectedStaticValues)
+                    {
+                        var currentValue = executionManager.GetValue(new LangId(name));
+                        if (currentValue is null || ReferenceEquals(currentValue, injectedValue))
+                        {
+                            continue;
+                        }
+
+                        template.SetStaticMember(name, currentValue, executionManager);
+                    }
+                }
 
                 // 移除子作用域，但是要注意，在init方法中使用this关键字设置的值已经被保存到实例中了
                 // 所以这里移除子作用域不会影响实例的状态
