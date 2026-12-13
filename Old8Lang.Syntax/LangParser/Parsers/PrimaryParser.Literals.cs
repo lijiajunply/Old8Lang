@@ -8,28 +8,7 @@ namespace Old8Lang.LangParser.Parsers;
 /// </summary>
 public partial class PrimaryParser
 {
-    public LangId ParseIdentifier()
-    {
-        var identifierToken = CurrentToken;
-        var position = new SourcePosition(identifierToken.Line, identifierToken.Column,
-            tokenValue: identifierToken.Value);
-        var value = identifierToken.Value;
-
-        // 检查当前token是否是标识符或关键字
-        if (CurrentToken.Type is LangTokenType.Identifier or LangTokenType.Func or LangTokenType.Class
-            or LangTokenType.If or LangTokenType.Else or LangTokenType.While or LangTokenType.For
-            or LangTokenType.Return or LangTokenType.Import or LangTokenType.True or LangTokenType.False)
-        {
-            CurrentIndex++;
-        }
-        else
-        {
-            Expect(LangTokenType.Identifier);
-        }
-
-        // 默认不处理类型注解
-        return new LangId(value, position: position);
-    }
+    public LangId ParseIdentifier() => ParseIdentifierToken();
 
     /// <summary>
     /// 解析字符串字面量

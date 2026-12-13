@@ -148,54 +148,16 @@ public class ClassParser(
             if (CurrentToken is { Type: LangTokenType.Implements })
             {
                 hasKeywordInheritance = true;
-                // 跳过 implements 关键字
                 Expect(LangTokenType.Implements);
-
-                // 解析多个接口，用逗号分隔
-                while (true)
-                {
-                    if (CurrentToken.Type == LangTokenType.Identifier)
-                    {
-                        implementsNames.Add(CurrentToken.Value);
-                        CurrentIndex++;
-                    }
-
-                    // 检查是否还有更多接口
-                    if (CurrentToken.Type == LangTokenType.Comma)
-                    {
-                        CurrentIndex++;
-                        continue;
-                    }
-
-                    break;
-                }
+                implementsNames.AddRange(ParseCommaSeparatedNames());
             }
 
             // 处理 with 子句：class Name extends ParentClass with Mixin1, Mixin2 {
             if (CurrentToken is { Type: LangTokenType.With })
             {
                 hasKeywordInheritance = true;
-                // 跳过 with 关键字
                 Expect(LangTokenType.With);
-
-                // 解析多个 mixin 类，用逗号分隔
-                while (true)
-                {
-                    if (CurrentToken.Type == LangTokenType.Identifier)
-                    {
-                        mixinNames.Add(CurrentToken.Value);
-                        CurrentIndex++;
-                    }
-
-                    // 检查是否还有更多 mixin
-                    if (CurrentToken.Type == LangTokenType.Comma)
-                    {
-                        CurrentIndex++;
-                        continue;
-                    }
-
-                    break;
-                }
+                mixinNames.AddRange(ParseCommaSeparatedNames());
             }
 
             if (hasKeywordInheritance && CurrentToken.Type == LangTokenType.Colon)
@@ -819,55 +781,37 @@ public class ClassParser(
     }
 
     /// <summary>
+    /// 解析逗号分隔的名称列表（implements 与 with 子句共用）。
+    /// </summary>
+    private List<string> ParseCommaSeparatedNames()
+    {
+        var names = new List<string>();
+        while (true)
+        {
+            if (CurrentToken.Type == LangTokenType.Identifier)
+            {
+                names.Add(CurrentToken.Value);
+                CurrentIndex++;
+            }
+
+            if (CurrentToken.Type == LangTokenType.Comma)
+            {
+                CurrentIndex++;
+                continue;
+            }
+
+            break;
+        }
+
+        return names;
+    }
+
+    /// <summary>
     /// 解析类声明上的 where 子句，并把约束合并到对应的泛型参数。
     /// 语法：where T: IComparable, U: ICloneable
     /// </summary>
-    private void ParseWhereClause(ref List<GenericParameter>? genericParameters)
-    {
-        if (genericParameters is null || genericParameters.Count == 0)
-        {
-            throw CreateSyntaxError("where 子句只能用于泛型类");
-        }
-
-        Expect(LangTokenType.Where);
-        var genericParamNames = new HashSet<string>(genericParameters.Select(p => p.Name));
-
-        while (true)
-        {
-            if (CurrentToken.Type != LangTokenType.Identifier)
-            {
-                throw CreateSyntaxError($"期望类型参数名称，但得到 {CurrentToken.Type}");
-            }
-
-            var typeParamName = CurrentToken.Value;
-            Expect(LangTokenType.Identifier);
-
-            var genericParam = genericParameters.FirstOrDefault(p => p.Name == typeParamName);
-            if (genericParam is null)
-            {
-                throw CreateSyntaxError($"未定义的类型参数 '{typeParamName}'");
-            }
-
-            Expect(LangTokenType.Colon);
-            var constraints = ParseGenericConstraintsStructured(genericParamNames);
-            var mergedConstraints = genericParam.StructuredConstraints ?? [];
-            mergedConstraints.AddRange(constraints);
-
-            var index = genericParameters.IndexOf(genericParam);
-            genericParameters[index] = new GenericParameter(
-                genericParam.Name,
-                mergedConstraints,
-                genericParam.Position,
-                genericParam.IsNullable);
-
-            if (CurrentToken.Type != LangTokenType.Comma)
-            {
-                break;
-            }
-
-            Expect(LangTokenType.Comma);
-        }
-    }
+    private void ParseWhereClause(ref List<GenericParameter>? genericParameters) =>
+        ParseWhereClauseCore(ref genericParameters, "类", explicitColonMessage: false);
 
 
     /// <summary>

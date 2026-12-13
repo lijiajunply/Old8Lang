@@ -23,49 +23,8 @@ public class LinqParser(ParserContext context, Func<ExpressionParser> expression
         var fromClause = ParseFromClause();
 
         // 解析查询体（零个或多个子句）
-        var bodyClauses = new List<LinqClause>();
-        LinqClause terminationClause;
-
-        while (true)
-        {
-            // 检查是否是终止子句（select 或 group）
-            if (CurrentToken.Type == LangTokenType.Select)
-            {
-                terminationClause = ParseSelectClause();
-                break;
-            }
-            else if (CurrentToken.Type == LangTokenType.Group)
-            {
-                terminationClause = ParseGroupByClause();
-                break;
-            }
-            // 解析查询体子句
-            else if (CurrentToken.Type == LangTokenType.Where)
-            {
-                bodyClauses.Add(ParseWhereClause());
-            }
-            else if (CurrentToken.Type == LangTokenType.OrderBy)
-            {
-                bodyClauses.Add(ParseOrderByClause());
-            }
-            else if (CurrentToken.Type == LangTokenType.Let)
-            {
-                bodyClauses.Add(ParseLetClause());
-            }
-            else if (CurrentToken.Type == LangTokenType.Join)
-            {
-                bodyClauses.Add(ParseJoinClause());
-            }
-            else if (CurrentToken.Type == LangTokenType.From)
-            {
-                // 支持多个 from 子句
-                bodyClauses.Add(ParseFromClause());
-            }
-            else
-            {
-                throw CreateSyntaxError($"LINQ 查询表达式缺少 select 或 group 终止子句");
-            }
-        }
+        var (bodyClauses, terminationClause) =
+            ParseQueryBody(allowJoinAndFrom: true, "LINQ 查询表达式缺少 select 或 group 终止子句");
 
         // 检查是否有 into 查询延续
         QueryContinuation? continuation = null;
@@ -86,39 +45,7 @@ public class LinqParser(ParserContext context, Func<ExpressionParser> expression
         var position = CreateSourcePosition(CurrentToken);
         Expect(LangTokenType.From);
 
-        string? typeAnnotation = null;
-        string rangeVariable;
-
-        // 检查是否有类型注解
-        // from int x in numbers 或 from x in numbers
-        if (CurrentToken.Type == LangTokenType.Identifier)
-        {
-            var nextToken = Peek();
-            if (nextToken.Type == LangTokenType.Identifier)
-            {
-                // 有类型注解: from Type variable in ...
-                typeAnnotation = CurrentToken.Value;
-                Expect(LangTokenType.Identifier);
-                rangeVariable = CurrentToken.Value;
-                Expect(LangTokenType.Identifier);
-            }
-            else
-            {
-                // 没有类型注解: from variable in ...
-                rangeVariable = CurrentToken.Value;
-                Expect(LangTokenType.Identifier);
-            }
-        }
-        else
-        {
-            throw CreateSyntaxError("期望范围变量名称");
-        }
-
-        // 期望 in 关键字
-        Expect(LangTokenType.In);
-
-        // 解析数据源表达式（使用 ParseBoolOpera 避免解析过多）
-        var dataSource = expressionParserFactory().ParseBoolOpera();
+        var (typeAnnotation, rangeVariable, dataSource) = ParseRangeVariableAndSource();
 
         return new FromClause(rangeVariable, dataSource, typeAnnotation, position);
     }
@@ -263,38 +190,7 @@ public class LinqParser(ParserContext context, Func<ExpressionParser> expression
         var position = CreateSourcePosition(CurrentToken);
         Expect(LangTokenType.Join);
 
-        string? typeAnnotation = null;
-        string rangeVariable;
-
-        // 检查是否有类型注解
-        if (CurrentToken.Type == LangTokenType.Identifier)
-        {
-            var nextToken = Peek();
-            if (nextToken.Type == LangTokenType.Identifier)
-            {
-                // 有类型注解: join Type variable in ...
-                typeAnnotation = CurrentToken.Value;
-                Expect(LangTokenType.Identifier);
-                rangeVariable = CurrentToken.Value;
-                Expect(LangTokenType.Identifier);
-            }
-            else
-            {
-                // 没有类型注解: join variable in ...
-                rangeVariable = CurrentToken.Value;
-                Expect(LangTokenType.Identifier);
-            }
-        }
-        else
-        {
-            throw CreateSyntaxError("期望范围变量名称");
-        }
-
-        // 期望 in 关键字
-        Expect(LangTokenType.In);
-
-        // 解析数据源表达式
-        var innerDataSource = expressionParserFactory().ParseBoolOpera();
+        var (typeAnnotation, rangeVariable, innerDataSource) = ParseRangeVariableAndSource();
 
         // 期望 on 关键字
         Expect(LangTokenType.On);
@@ -349,12 +245,75 @@ public class LinqParser(ParserContext context, Func<ExpressionParser> expression
         var variable = CurrentToken.Value;
         Expect(LangTokenType.Identifier);
 
-        // 解析查询体（与主查询体相同的结构）
+        // 解析查询体（与主查询体相同的结构，但不支持 join / 多个 from）
+        var (bodyClauses, terminationClause) =
+            ParseQueryBody(allowJoinAndFrom: false, "查询延续中缺少 select 或 group 终止子句");
+
+        QueryContinuation? nextContinuation = null;
+        if (CurrentToken.Type == LangTokenType.Into)
+        {
+            nextContinuation = ParseQueryContinuation();
+        }
+
+        return new QueryContinuation(variable, bodyClauses, terminationClause, position, nextContinuation);
+    }
+
+    /// <summary>
+    /// 解析 [类型注解] 范围变量 in 数据源（from 与 join 共用）。
+    /// </summary>
+    private (string? TypeAnnotation, string RangeVariable, LangExpression DataSource) ParseRangeVariableAndSource()
+    {
+        string? typeAnnotation = null;
+        string rangeVariable;
+
+        // 检查是否有类型注解：from int x in numbers 或 from x in numbers
+        if (CurrentToken.Type == LangTokenType.Identifier)
+        {
+            var nextToken = Peek();
+            if (nextToken.Type == LangTokenType.Identifier)
+            {
+                // 有类型注解: Type variable in ...
+                typeAnnotation = CurrentToken.Value;
+                Expect(LangTokenType.Identifier);
+                rangeVariable = CurrentToken.Value;
+                Expect(LangTokenType.Identifier);
+            }
+            else
+            {
+                // 没有类型注解: variable in ...
+                rangeVariable = CurrentToken.Value;
+                Expect(LangTokenType.Identifier);
+            }
+        }
+        else
+        {
+            throw CreateSyntaxError("期望范围变量名称");
+        }
+
+        // 期望 in 关键字
+        Expect(LangTokenType.In);
+
+        // 解析数据源表达式（使用 ParseBoolOpera 避免解析过多）
+        var dataSource = expressionParserFactory().ParseBoolOpera();
+
+        return (typeAnnotation, rangeVariable, dataSource);
+    }
+
+    /// <summary>
+    /// 解析查询体子句列表，直到 select / group 终止子句。
+    /// </summary>
+    /// <param name="allowJoinAndFrom">是否允许 join 与多个 from（查询延续不允许）</param>
+    /// <param name="missingTerminationMessage">缺少终止子句时的错误消息</param>
+    private (List<LinqClause> BodyClauses, LinqClause TerminationClause) ParseQueryBody(
+        bool allowJoinAndFrom,
+        string missingTerminationMessage)
+    {
         var bodyClauses = new List<LinqClause>();
         LinqClause terminationClause;
 
         while (true)
         {
+            // 检查是否是终止子句（select 或 group）
             if (CurrentToken.Type == LangTokenType.Select)
             {
                 terminationClause = ParseSelectClause();
@@ -365,6 +324,7 @@ public class LinqParser(ParserContext context, Func<ExpressionParser> expression
                 terminationClause = ParseGroupByClause();
                 break;
             }
+            // 解析查询体子句
             else if (CurrentToken.Type == LangTokenType.Where)
             {
                 bodyClauses.Add(ParseWhereClause());
@@ -377,18 +337,21 @@ public class LinqParser(ParserContext context, Func<ExpressionParser> expression
             {
                 bodyClauses.Add(ParseLetClause());
             }
+            else if (allowJoinAndFrom && CurrentToken.Type == LangTokenType.Join)
+            {
+                bodyClauses.Add(ParseJoinClause());
+            }
+            else if (allowJoinAndFrom && CurrentToken.Type == LangTokenType.From)
+            {
+                // 支持多个 from 子句
+                bodyClauses.Add(ParseFromClause());
+            }
             else
             {
-                throw CreateSyntaxError($"查询延续中缺少 select 或 group 终止子句");
+                throw CreateSyntaxError(missingTerminationMessage);
             }
         }
 
-        QueryContinuation? nextContinuation = null;
-        if (CurrentToken.Type == LangTokenType.Into)
-        {
-            nextContinuation = ParseQueryContinuation();
-        }
-
-        return new QueryContinuation(variable, bodyClauses, terminationClause, position, nextContinuation);
+        return (bodyClauses, terminationClause);
     }
 }

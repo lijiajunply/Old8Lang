@@ -1,4 +1,5 @@
 using Old8Lang.AST;
+using Old8Lang.AST.Expression;
 using Old8Lang.AST.Statement;
 using Old8Lang.Error;
 using Old8Lang.LangParser.ParserHelpers;
@@ -125,6 +126,30 @@ public abstract class ParserBase(ParserContext context)
             Context.FileName,
             message,
             context);
+    }
+
+    /// <summary>
+    /// 解析一个标识符（允许 <c>func</c>、<c>class</c> 等关键字充当软关键字标识符），不处理类型注解。
+    /// </summary>
+    protected LangId ParseIdentifierToken()
+    {
+        var identifierToken = CurrentToken;
+        var position = new SourcePosition(identifierToken.Line, identifierToken.Column,
+            tokenValue: identifierToken.Value);
+        var value = identifierToken.Value;
+
+        if (CurrentToken.Type is LangTokenType.Identifier or LangTokenType.Func or LangTokenType.Class
+            or LangTokenType.If or LangTokenType.Else or LangTokenType.While or LangTokenType.For
+            or LangTokenType.Return or LangTokenType.Import or LangTokenType.True or LangTokenType.False)
+        {
+            CurrentIndex++;
+        }
+        else
+        {
+            Expect(LangTokenType.Identifier);
+        }
+
+        return new LangId(value, position: position);
     }
 
     /// <summary>

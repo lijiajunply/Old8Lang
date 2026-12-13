@@ -210,4 +210,66 @@ public abstract class GenericParameterParserBase(ParserContext context) : Parser
 
         throw CreateSyntaxError($"期望约束类型（new()、class、struct 或类型名称），但得到 {CurrentToken.Type}");
     }
+
+    /// <summary>
+    /// 解析 where 子句，并把约束合并进对应的泛型参数（类与函数共用）。
+    /// 语法：where T: IComparable, U: ICloneable，约束之间可用 | 或 & 分隔。
+    /// </summary>
+    /// <param name="genericParameters">泛型参数列表的引用，将在其中更新约束</param>
+    /// <param name="targetName">适用对象的名称，用于错误提示（如“类”“函数”）</param>
+    /// <param name="explicitColonMessage">缺冒号时是否先给出显式错误，而非通用的 Expect 提示</param>
+    internal void ParseWhereClauseCore(
+        ref List<GenericParameter>? genericParameters,
+        string targetName,
+        bool explicitColonMessage)
+    {
+        if (genericParameters is null || genericParameters.Count == 0)
+        {
+            throw CreateSyntaxError($"where 子句只能用于泛型{targetName}");
+        }
+
+        Expect(LangTokenType.Where);
+        var genericParamNames = new HashSet<string>(genericParameters.Select(p => p.Name));
+
+        while (true)
+        {
+            if (CurrentToken.Type != LangTokenType.Identifier)
+            {
+                throw CreateSyntaxError($"期望类型参数名称，但得到 {CurrentToken.Type}");
+            }
+
+            var typeParamName = CurrentToken.Value;
+            Expect(LangTokenType.Identifier);
+
+            var genericParam = genericParameters.FirstOrDefault(p => p.Name == typeParamName);
+            if (genericParam is null)
+            {
+                throw CreateSyntaxError($"未定义的类型参数 '{typeParamName}'");
+            }
+
+            if (explicitColonMessage && CurrentToken.Type != LangTokenType.Colon)
+            {
+                throw CreateSyntaxError($"期望 ':', 但得到 {CurrentToken.Type}");
+            }
+            Expect(LangTokenType.Colon);
+
+            var constraints = ParseGenericConstraintsStructured(genericParamNames);
+            var mergedConstraints = genericParam.StructuredConstraints ?? [];
+            mergedConstraints.AddRange(constraints);
+
+            var index = genericParameters.IndexOf(genericParam);
+            genericParameters[index] = new GenericParameter(
+                genericParam.Name,
+                mergedConstraints,
+                genericParam.Position,
+                genericParam.IsNullable);
+
+            if (CurrentToken.Type != LangTokenType.Comma)
+            {
+                break;
+            }
+
+            Expect(LangTokenType.Comma);
+        }
+    }
 }

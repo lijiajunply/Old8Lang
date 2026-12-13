@@ -38,40 +38,7 @@ public class FunctionParser(
             Expect(LangTokenType.Func);
         }
 
-        var funcName = ParseIdentifier();
-        if (funcName.IdName == "_")
-        {
-            throw CreateSyntaxError("'_' 是弃元，不能作为函数名");
-        }
-
-        var returnType = string.Empty;
-
-        // 解析泛型参数（如果有）
-        List<GenericParameter>? genericParameters = null;
-        if (CurrentToken.Type == LangTokenType.LessThan)
-        {
-            genericParameters = ParseGenericParameters();
-        }
-
-        // 检查是否有类型注解语法：identifier:returnType
-        if (CurrentToken.Type == LangTokenType.Colon)
-        {
-            Expect(LangTokenType.Colon);
-            if (CurrentToken.Type != LangTokenType.Identifier)
-            {
-                throw CreateSyntaxError("请返回类型标识符");
-            }
-
-            // 使用 ParseComplexTypeAnnotation 处理复杂类型注解（包括联合类型和交叉类型）
-            returnType = ParseComplexTypeAnnotation();
-        }
-
-        Expect(LangTokenType.LeftParen);
-        var parameters = ParseIdList();
-        Expect(LangTokenType.RightParen);
-
-        // 形参列表规则（重复形参名、params 位置 / 类型）在解析期统一校验，三模式同码
-        ParameterListValidator.Validate(funcName.IdName, parameters);
+        var (funcName, parameters, genericParameters, returnType) = ParseFunctionSignature();
 
         // 检查是否有箭头语法用于返回类型注解或函数体
         if (CurrentToken.Type == LangTokenType.Arrow)
@@ -92,18 +59,7 @@ public class FunctionParser(
             }
         }
 
-        // 解析 where 子句（如果有）
-        if (CurrentToken.Type == LangTokenType.Where)
-        {
-            ParseWhereClause(ref genericParameters);
-        }
-
-        // 如果有返回类型注解，创建新的LangId并设置AssumptionType
-        var updatedFuncName = funcName;
-        if (!string.IsNullOrEmpty(returnType))
-        {
-            updatedFuncName = new LangId(funcName.IdName, returnType, position: funcName.Position);
-        }
+        var updatedFuncName = ParseFunctionSignatureTail(funcName, ref genericParameters, returnType);
 
         BlockStatement block;
         
@@ -166,6 +122,60 @@ public class FunctionParser(
             : asyncKeywordPosition ?? CreateSourcePosition(CurrentToken);
 
         // 这里假设 async 和 func 关键字已经被消费了
+        var (funcName, parameters, genericParameters, returnType) = ParseFunctionSignature();
+
+        // 检查是否有箭头语法用于返回类型注解或函数体
+        if (CurrentToken.Type == LangTokenType.Arrow)
+        {
+            Expect(LangTokenType.Arrow);
+            // 解析返回类型标识符（如果有）
+            if (CurrentToken.Type == LangTokenType.Identifier)
+            {
+                if (!string.IsNullOrEmpty(returnType))
+                {
+                    throw CreateSyntaxError("函数返回类型重复声明");
+                }
+
+                returnType = CurrentToken.Value;
+                Expect(LangTokenType.Identifier);
+            }
+        }
+
+        var updatedFuncName = ParseFunctionSignatureTail(funcName, ref genericParameters, returnType);
+
+        var stmtParser = statementParserFactory();
+        var savedAsyncLoopDepth = Context.EnterFunctionBody();
+        BlockStatement block;
+        try
+        {
+            block = ParseFunctionScopeBody(() => stmtParser.ParseBlock());
+        }
+        finally
+        {
+            Context.ExitFunctionBody(savedAsyncLoopDepth);
+        }
+
+        // 异步函数声明：只产出语法模型，运行时函数值由 Runtime 工厂按需创建
+        var syntax = new FunctionSyntax(
+            updatedFuncName,
+            parameters,
+            block,
+            genericParameters,
+            decorators,
+            docComment,
+            isAsync: true,
+            startPosition);
+
+        return new AsyncFuncInit(syntax, startPosition);
+    }
+
+    /// <summary>
+    /// 解析 func 与 async func 共用的签名前缀：函数名、泛型参数、冒号返回类型、形参列表与形参校验。
+    /// </summary>
+    /// <remarks>箭头返回类型的解析方式两者不同，由各调用方自行处理。</remarks>
+    private (LangId FuncName, List<LangId> Parameters, List<GenericParameter>? GenericParameters, string ReturnType)
+        ParseFunctionSignature()
+    {
         var funcName = ParseIdentifier();
         if (funcName.IdName == "_")
         {
@@ -201,23 +211,17 @@ public class FunctionParser(
         // 形参列表规则（重复形参名、params 位置 / 类型）在解析期统一校验，三模式同码
         ParameterListValidator.Validate(funcName.IdName, parameters);
 
-        // 检查是否有箭头语法用于返回类型注解或函数体
-        if (CurrentToken.Type == LangTokenType.Arrow)
-        {
-            Expect(LangTokenType.Arrow);
-            // 解析返回类型标识符（如果有）
-            if (CurrentToken.Type == LangTokenType.Identifier)
-            {
-                if (!string.IsNullOrEmpty(returnType))
-                {
-                    throw CreateSyntaxError("函数返回类型重复声明");
-                }
+        return (funcName, parameters, genericParameters, returnType);
+    }
 
-                returnType = CurrentToken.Value;
-                Expect(LangTokenType.Identifier);
-            }
-        }
-
+    /// <summary>
+    /// 解析签名尾部：where 子句，并把返回类型注解并入函数名。
+    /// </summary>
+    private LangId ParseFunctionSignatureTail(
+        LangId funcName,
+        ref List<GenericParameter>? genericParameters,
+        string returnType)
+    {
         // 解析 where 子句（如果有）
         if (CurrentToken.Type == LangTokenType.Where)
         {
@@ -225,36 +229,9 @@ public class FunctionParser(
         }
 
         // 如果有返回类型注解，创建新的LangId并设置AssumptionType
-        var updatedFuncName = funcName;
-        if (!string.IsNullOrEmpty(returnType))
-        {
-            updatedFuncName = new LangId(funcName.IdName, returnType, position: funcName.Position);
-        }
-
-        var stmtParser = statementParserFactory();
-        var savedAsyncLoopDepth = Context.EnterFunctionBody();
-        BlockStatement block;
-        try
-        {
-            block = ParseFunctionScopeBody(() => stmtParser.ParseBlock());
-        }
-        finally
-        {
-            Context.ExitFunctionBody(savedAsyncLoopDepth);
-        }
-
-        // 异步函数声明：只产出语法模型，运行时函数值由 Runtime 工厂按需创建
-        var syntax = new FunctionSyntax(
-            updatedFuncName,
-            parameters,
-            block,
-            genericParameters,
-            decorators,
-            docComment,
-            isAsync: true,
-            startPosition);
-
-        return new AsyncFuncInit(syntax, startPosition);
+        return string.IsNullOrEmpty(returnType)
+            ? funcName
+            : new LangId(funcName.IdName, returnType, position: funcName.Position);
     }
 
     /// <summary>
@@ -463,28 +440,7 @@ public class FunctionParser(
     /// <summary>
     /// 解析标识符
     /// </summary>
-    public LangId ParseIdentifier()
-    {
-        var identifierToken = CurrentToken;
-        var position = new SourcePosition(identifierToken.Line, identifierToken.Column,
-            tokenValue: identifierToken.Value);
-        var value = identifierToken.Value;
-
-        // 检查当前token是否是标识符或关键字
-        if (CurrentToken.Type is LangTokenType.Identifier or LangTokenType.Func or LangTokenType.Class
-            or LangTokenType.If or LangTokenType.Else or LangTokenType.While or LangTokenType.For
-            or LangTokenType.Return or LangTokenType.Import or LangTokenType.True or LangTokenType.False)
-        {
-            CurrentIndex++;
-        }
-        else
-        {
-            Expect(LangTokenType.Identifier);
-        }
-
-        // 默认不处理类型注解
-        return new LangId(value, position: position);
-    }
+    public LangId ParseIdentifier() => ParseIdentifierToken();
 
     /// <summary>
     /// 解析泛型类型注解
@@ -661,73 +617,8 @@ public class FunctionParser(
     /// 支持：where T: new() & class & IComparable
     /// </summary>
     /// <param name="genericParameters">泛型参数列表的引用，将在其中更新约束</param>
-    internal void ParseWhereClause(ref List<GenericParameter>? genericParameters)
-    {
-        if (genericParameters is null || genericParameters.Count == 0)
-        {
-            throw CreateSyntaxError("where 子句只能用于泛型函数");
-        }
-
-        Expect(LangTokenType.Where);
-
-        // 收集所有泛型参数名称（用于判断类型参数约束）
-        var genericParamNames = new HashSet<string>(genericParameters.Select(p => p.Name));
-
-        // 解析一个或多个约束，用逗号分隔
-        // 例如: where T: IComparable, U: ICloneable
-        while (true)
-        {
-            // 解析类型参数名称
-            if (CurrentToken.Type != LangTokenType.Identifier)
-            {
-                throw CreateSyntaxError($"期望类型参数名称，但得到 {CurrentToken.Type}");
-            }
-
-            var typeParamName = CurrentToken.Value;
-            Expect(LangTokenType.Identifier);
-
-            // 查找对应的泛型参数
-            var genericParam = genericParameters.FirstOrDefault(p => p.Name == typeParamName);
-            if (genericParam is null)
-            {
-                throw CreateSyntaxError($"未定义的类型参数 '{typeParamName}'");
-            }
-
-            // 期望冒号
-            if (CurrentToken.Type != LangTokenType.Colon)
-            {
-                throw CreateSyntaxError($"期望 ':', 但得到 {CurrentToken.Type}");
-            }
-            Expect(LangTokenType.Colon);
-
-            // 解析结构化约束列表
-            var constraints = ParseGenericConstraintsStructured(genericParamNames);
-
-            // 更新泛型参数的约束
-            // 如果已有约束，则合并
-            var existingConstraints = genericParam.StructuredConstraints ?? [];
-            existingConstraints.AddRange(constraints);
-
-            // 创建新的 GenericParameter 对象替换旧的，保留原有的 IsNullable 属性
-            var index = genericParameters.IndexOf(genericParam);
-            genericParameters[index] = new GenericParameter(
-                genericParam.Name,
-                existingConstraints,
-                genericParam.Position,
-                genericParam.IsNullable
-            );
-
-            // 检查是否有更多约束（逗号分隔）
-            if (CurrentToken.Type == LangTokenType.Comma)
-            {
-                Expect(LangTokenType.Comma);
-                continue;
-            }
-
-            // 没有更多约束，退出循环
-            break;
-        }
-    }
+    internal void ParseWhereClause(ref List<GenericParameter>? genericParameters) =>
+        ParseWhereClauseCore(ref genericParameters, "函数", explicitColonMessage: true);
 
     /// <summary>
     /// 解析单个装饰器

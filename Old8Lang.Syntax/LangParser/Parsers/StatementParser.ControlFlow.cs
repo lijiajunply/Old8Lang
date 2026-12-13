@@ -70,12 +70,11 @@ public partial class StatementParser
 
     // forInStatement = "for" identifier ( "," identifier )* "in" expression block ;
 
-    public ForInStatement ParseForInStatement()
+    /// <summary>
+    /// 解析 for-in 与 async for-in 共用的循环变量列表（支持 key, value 形式）。
+    /// </summary>
+    private List<LangId> ParseForInIdentifiers()
     {
-        var forToken = CurrentToken;
-        Expect(LangTokenType.For);
-
-        // 解析多个标识符，支持 key, value 格式
         var identifiers = new List<LangId>();
         while (true)
         {
@@ -89,6 +88,16 @@ public partial class StatementParser
 
             Expect(LangTokenType.Comma);
         }
+
+        return identifiers;
+    }
+
+    public ForInStatement ParseForInStatement()
+    {
+        var forToken = CurrentToken;
+        Expect(LangTokenType.For);
+
+        var identifiers = ParseForInIdentifiers();
 
         Expect(LangTokenType.In);
         var expression = expressionParser.ParseExpression();
@@ -113,20 +122,7 @@ public partial class StatementParser
         var asyncForToken = CurrentToken;
         Expect(LangTokenType.For);
 
-        // 解析多个标识符，支持 key, value 格式
-        var identifiers = new List<LangId>();
-        while (true)
-        {
-            var idPos = CreateSourcePosition(CurrentToken);
-            var identifier = CurrentToken.Value;
-            Expect(LangTokenType.Identifier);
-            identifiers.Add(new LangId(identifier, position: idPos));
-
-            if (CurrentToken.Type != LangTokenType.Comma)
-                break;
-
-            Expect(LangTokenType.Comma);
-        }
+        var identifiers = ParseForInIdentifiers();
 
         Expect(LangTokenType.In);
         var expression = expressionParser.ParseExpression();
