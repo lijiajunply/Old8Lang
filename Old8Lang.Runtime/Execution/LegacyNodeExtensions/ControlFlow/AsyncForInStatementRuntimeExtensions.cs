@@ -65,32 +65,7 @@ internal static partial class AsyncForInStatementRuntimeExtensions
                             if (currentValue is not null && currentValue is not VoidLangValue)
                             {
                                 // 赋值给标识符
-                                if (node.Ids.Count == 1)
-                                {
-                                    manager.Set(node.Id, currentValue);
-                                }
-                                else
-                                {
-                                    // 多个标识符的情况，处理键值对
-                                    if (currentValue is TupleLangValue tupleValue)
-                                    {
-                                        // 运行元组，获取实际值
-                                        tupleValue.Accept(RuntimeVisitors.CreateInterpreter(manager));
-
-                                        // 字典键值对，赋值给多个标识符
-                                        var values = tupleValue.GetItems().ToList();
-
-                                        for (int i = 0; i < node.Ids.Count && i < values.Count; i++)
-                                        {
-                                            manager.Set(node.Ids[i], values[i]);
-                                        }
-                                    }
-                                    else
-                                    {
-                                        // 不是键值对，只赋值给第一个标识符
-                                        manager.Set(node.Id, currentValue);
-                                    }
-                                }
+                                LoopVariableBinding.Bind(node.Ids, currentValue, manager, localScope: false);
 
                                 // 执行循环体
                                 node.Body.Accept(RuntimeVisitors.CreateInterpreter(manager));
@@ -172,32 +147,7 @@ internal static partial class AsyncForInStatementRuntimeExtensions
                             if (currentValue is not null && !(currentValue is VoidLangValue))
                             {
                                 // 赋值给标识符
-                                if (node.Ids.Count == 1)
-                                {
-                                    manager.Set(node.Id, currentValue);
-                                }
-                                else
-                                {
-                                    // 多个标识符的情况，处理键值对
-                                    if (currentValue is TupleLangValue tupleValue)
-                                    {
-                                        // 运行元组，获取实际值
-                                        tupleValue.Accept(RuntimeVisitors.CreateInterpreter(manager));
-
-                                        // 字典键值对，赋值给多个标识符
-                                        var values = tupleValue.GetItems().ToList();
-
-                                        for (int i = 0; i < node.Ids.Count && i < values.Count; i++)
-                                        {
-                                            manager.Set(node.Ids[i], values[i]);
-                                        }
-                                    }
-                                    else
-                                    {
-                                        // 不是键值对，只赋值给第一个标识符
-                                        manager.Set(node.Id, currentValue);
-                                    }
-                                }
+                                LoopVariableBinding.Bind(node.Ids, currentValue, manager, localScope: false);
 
                                 // 执行循环体
                                 node.Body.Accept(RuntimeVisitors.CreateInterpreter(manager));
@@ -268,27 +218,7 @@ internal static partial class AsyncForInStatementRuntimeExtensions
 
                             if (currentValue is not null && !(currentValue is VoidLangValue))
                             {
-                                if (node.Ids.Count == 1)
-                                {
-                                    manager.Set(node.Id, currentValue);
-                                }
-                                else
-                                {
-                                    if (currentValue is TupleLangValue tupleValue)
-                                    {
-                                        tupleValue.Accept(RuntimeVisitors.CreateInterpreter(manager));
-                                        var values = tupleValue.GetItems().ToList();
-
-                                        for (int i = 0; i < node.Ids.Count && i < values.Count; i++)
-                                        {
-                                            manager.Set(node.Ids[i], values[i]);
-                                        }
-                                    }
-                                    else
-                                    {
-                                        manager.Set(node.Id, currentValue);
-                                    }
-                                }
+                                LoopVariableBinding.Bind(node.Ids, currentValue, manager, localScope: false);
 
                                 node.Body.Accept(RuntimeVisitors.CreateInterpreter(manager));
 
@@ -324,24 +254,7 @@ internal static partial class AsyncForInStatementRuntimeExtensions
 
                         var idValue = enumerator.Current as LangValueType
                                       ?? LangValueType.ObjToValue(enumerator.Current, node.Position);
-                        if (node.Ids.Count == 1)
-                        {
-                            manager.Set(node.Id, idValue);
-                        }
-                        else if (idValue is TupleLangValue tupleValue)
-                        {
-                            tupleValue.Accept(RuntimeVisitors.CreateInterpreter(manager));
-                            var values = tupleValue.GetItems().ToList();
-
-                            for (int i = 0; i < node.Ids.Count && i < values.Count; i++)
-                            {
-                                manager.Set(node.Ids[i], values[i]);
-                            }
-                        }
-                        else
-                        {
-                            manager.Set(node.Id, idValue);
-                        }
+                        LoopVariableBinding.Bind(node.Ids, idValue, manager, localScope: false);
 
                         node.Body.Accept(RuntimeVisitors.CreateInterpreter(manager));
 
@@ -376,27 +289,7 @@ internal static partial class AsyncForInStatementRuntimeExtensions
                 {
                     manager.ControlFlowManager.ResetCurrentState();
 
-                    if (node.Ids.Count == 1)
-                    {
-                        manager.Set(node.Id, idValue);
-                    }
-                    else
-                    {
-                        if (idValue is TupleLangValue tupleValue)
-                        {
-                            tupleValue.Accept(RuntimeVisitors.CreateInterpreter(manager));
-                            var values = tupleValue.GetItems().ToList();
-
-                            for (int i = 0; i < node.Ids.Count && i < values.Count; i++)
-                            {
-                                manager.Set(node.Ids[i], values[i]);
-                            }
-                        }
-                        else
-                        {
-                            manager.Set(node.Id, idValue);
-                        }
-                    }
+                    LoopVariableBinding.Bind(node.Ids, idValue, manager, localScope: false);
 
                     node.Body.Accept(RuntimeVisitors.CreateInterpreter(manager));
 
@@ -567,23 +460,7 @@ internal static partial class AsyncForInStatementRuntimeExtensions
                     continue;
                 }
 
-                if (node.Ids.Count == 1)
-                {
-                    manager.Set(node.Id, currentValue);
-                }
-                else if (currentValue is TupleLangValue tupleValue)
-                {
-                    tupleValue.Accept(RuntimeVisitors.CreateInterpreter(manager));
-                    var values = tupleValue.GetItems().ToList();
-                    for (var i = 0; i < node.Ids.Count && i < values.Count; i++)
-                    {
-                        manager.Set(node.Ids[i], values[i]);
-                    }
-                }
-                else
-                {
-                    manager.Set(node.Id, currentValue);
-                }
+                LoopVariableBinding.Bind(node.Ids, currentValue, manager, localScope: false);
 
                 node.Body.Accept(RuntimeVisitors.CreateInterpreter(manager));
 
@@ -682,23 +559,7 @@ internal static partial class AsyncForInStatementRuntimeExtensions
                 var currentValue = enumerator.Current as LangValueType
                                    ?? LangValueType.ObjToValue(enumerator.Current, node.Position);
 
-                if (node.Ids.Count == 1)
-                {
-                    manager.Set(node.Id, currentValue);
-                }
-                else if (currentValue is TupleLangValue tupleValue)
-                {
-                    tupleValue.Accept(RuntimeVisitors.CreateInterpreter(manager));
-                    var values = tupleValue.GetItems().ToList();
-                    for (int i = 0; i < node.Ids.Count && i < values.Count; i++)
-                    {
-                        manager.Set(node.Ids[i], values[i]);
-                    }
-                }
-                else
-                {
-                    manager.Set(node.Id, currentValue);
-                }
+                LoopVariableBinding.Bind(node.Ids, currentValue, manager, localScope: false);
 
                 node.Body.Accept(RuntimeVisitors.CreateInterpreter(manager));
 
@@ -807,26 +668,7 @@ internal static partial class AsyncForInStatementRuntimeExtensions
                     if (currentValue is not null && !(currentValue is VoidLangValue))
                     {
                         // 设置循环变量
-                        if (node.Ids.Count == 1)
-                        {
-                            manager.Set(node.Id, currentValue);
-                        }
-                        else
-                        {
-                            if (currentValue is TupleLangValue tupleValue)
-                            {
-                                tupleValue.Accept(RuntimeVisitors.CreateInterpreter(manager));
-                                var values = tupleValue.GetItems().ToList();
-                                for (int i = 0; i < node.Ids.Count && i < values.Count; i++)
-                                {
-                                    manager.Set(node.Ids[i], values[i]);
-                                }
-                            }
-                            else
-                            {
-                                manager.Set(node.Id, currentValue);
-                            }
-                        }
+                        LoopVariableBinding.Bind(node.Ids, currentValue, manager, localScope: false);
 
                         node.Body.Accept(RuntimeVisitors.CreateInterpreter(manager));
 
@@ -960,26 +802,7 @@ internal static partial class AsyncForInStatementRuntimeExtensions
                         try
                         {
                             // 设置循环变量
-                            if (node.Ids.Count == 1)
-                            {
-                                manager.Set(node.Id, currentValue);
-                            }
-                            else
-                            {
-                                if (currentValue is TupleLangValue tupleValue)
-                                {
-                                    tupleValue.Accept(RuntimeVisitors.CreateInterpreter(manager));
-                                    var values = tupleValue.GetItems().ToList();
-                                    for (int i = 0; i < node.Ids.Count && i < values.Count; i++)
-                                    {
-                                        manager.Set(node.Ids[i], values[i]);
-                                    }
-                                }
-                                else
-                                {
-                                    manager.Set(node.Id, currentValue);
-                                }
-                            }
+                            LoopVariableBinding.Bind(node.Ids, currentValue, manager, localScope: false);
 
                             node.Body.Accept(RuntimeVisitors.CreateInterpreter(manager));
 
@@ -1086,26 +909,7 @@ internal static partial class AsyncForInStatementRuntimeExtensions
                 var idValue = items[i];
 
                 // 设置循环变量
-                if (node.Ids.Count == 1)
-                {
-                    manager.Set(node.Id, idValue);
-                }
-                else
-                {
-                    if (idValue is TupleLangValue tupleValue)
-                    {
-                        tupleValue.Accept(RuntimeVisitors.CreateInterpreter(manager));
-                        var values = tupleValue.GetItems().ToList();
-                        for (var j = 0; j < node.Ids.Count && j < values.Count; j++)
-                        {
-                            manager.Set(node.Ids[j], values[j]);
-                        }
-                    }
-                    else
-                    {
-                        manager.Set(node.Id, idValue);
-                    }
-                }
+                LoopVariableBinding.Bind(node.Ids, idValue, manager, localScope: false);
 
                 // 执行循环体
                 node.Body.Accept(RuntimeVisitors.CreateInterpreter(manager));

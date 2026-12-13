@@ -246,39 +246,7 @@ internal static partial class ForInStatementRuntimeExtensions
             {
                 foreach (var idValue in oldList.GetItems())
                 {
-                    if (node.Ids.Count == 1)
-                    {
-                        // 单个标识符的情况：迭代元素若是元组（例如字典迭代产出的键值对），
-                        // 必须先求值再绑定，否则绑定到的元组 ItemValues 为空，读取时会得到空元组
-                        if (idValue is TupleLangValue singleTuple)
-                        {
-                            singleTuple.Accept(RuntimeVisitors.CreateInterpreter(manager));
-                        }
-
-                        manager.SetLocal(node.Id, idValue);
-                    }
-                    else
-                    {
-                        // 多个标识符的情况，处理键值对
-                        if (idValue is TupleLangValue tupleValue)
-                        {
-                            // 运行元组，获取实际值
-                            tupleValue.Accept(RuntimeVisitors.CreateInterpreter(manager));
-
-                            // 字典键值对，赋值给多个标识符
-                            var values = tupleValue.GetItems().ToList();
-
-                            for (var i = 0; i < node.Ids.Count && i < values.Count; i++)
-                            {
-                                manager.SetLocal(node.Ids[i], values[i]);
-                            }
-                        }
-                        else
-                        {
-                            // 不是键值对，只赋值给第一个标识符
-                            manager.SetLocal(node.Id, idValue);
-                        }
-                    }
+                    LoopVariableBinding.Bind(node.Ids, idValue, manager, localScope: true);
 
                     // 执行循环体
                     node.Body.Accept(RuntimeVisitors.CreateInterpreter(manager));
@@ -446,27 +414,7 @@ internal static partial class ForInStatementRuntimeExtensions
 
                         var idValue = items[i];
 
-                        // 设置循环变量
-                        if (node.Ids.Count == 1)
-                        {
-                            manager.Set(node.Id, idValue);
-                        }
-                        else
-                        {
-                            if (idValue is TupleLangValue tupleValue)
-                            {
-                                tupleValue.Accept(RuntimeVisitors.CreateInterpreter(manager));
-                                var values = tupleValue.GetItems().ToList();
-                                for (var j = 0; j < node.Ids.Count && j < values.Count; j++)
-                                {
-                                    manager.Set(node.Ids[j], values[j]);
-                                }
-                            }
-                            else
-                            {
-                                manager.Set(node.Id, idValue);
-                            }
-                        }
+                        LoopVariableBinding.Bind(node.Ids, idValue, manager, localScope: false);
 
                         // 清除 ExecutionPath，让新的迭代能够完整执行
                         // 关键修复：只有在从当前迭代内部的 yield 恢复时才保持 ExecutionPath
