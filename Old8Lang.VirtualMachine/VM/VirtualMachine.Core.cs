@@ -1819,6 +1819,9 @@ public partial class VirtualMachine : IVirtualMachine
         var stack = cachedStack ?? Stack;
         var callStack = CallStack;
         callStack.Push(frame);
+        // 记录帧入口的求值栈深度：调用方在压入本次调用实参之前已存在的操作数位于该深度之下。
+        // 异常被本帧 catch 捕获时按此截断，丢弃异常发生前压入的临时值（见 HandleException）。
+        frame.OperandStackBase = stack.Count;
         if (_toolingEnabled)
         {
             OnFrameEnter(frame);

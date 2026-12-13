@@ -82,6 +82,13 @@ public class CallFrame
     public ConstantPool? ConstantPool { get; set; }
 
     /// <summary>
+    /// 帧入口时共享求值栈的深度（调用方已压入的操作数仍位于该深度之下）。
+    /// 异常被本帧 catch 捕获时，先把求值栈截断回该深度再压入异常对象，
+    /// 这样异常发生前压入的临时值（例如守卫指令待写入值的副本）不会顶替调用方操作数。
+    /// </summary>
+    public int OperandStackBase { get; set; }
+
+    /// <summary>
     /// 本次调用是否已向求值栈留下返回值
     /// </summary>
     /// <remarks>
@@ -131,9 +138,10 @@ public class CallFrame
         ConstantPool = null;
         InlineExecutedFinallyStarts = null;
         ClearedAnnotationLocals?.Clear();
-        // 帧是池化复用的，必须清掉上一次调用留下的返回值标记，
-        // 否则复用该帧的无返回值函数会被误判为"已留下返回值"，调用方拿到空栈
+        // 帧是池化复用的，必须清掉上一次调用留下的返回值标记与求值栈基准，
+        // 否则复用该帧的无返回值函数会被误判为"已留下返回值"，或异常展开时截断到旧深度
         LeftReturnValue = false;
+        OperandStackBase = 0;
     }
 
     /// <summary>
@@ -152,6 +160,7 @@ public class CallFrame
         ProfileSample = null;
         InlineExecutedFinallyStarts = null;
         ClearedAnnotationLocals = null;
+        OperandStackBase = 0;
     }
 
     /// <summary>

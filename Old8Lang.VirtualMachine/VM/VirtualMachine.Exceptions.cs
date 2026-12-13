@@ -207,6 +207,7 @@ public partial class VirtualMachine
 
                         // 已交给本帧 catch：此前探测执行的 finally 不会再由慢路径消费
                         frame.InlineExecutedFinallyStarts = null;
+                        TruncateOperandStackToFrameBase(frame);
                         Stack.Push(exceptionValue);
                         frame.IP = entry.CatchStart;
                         return true;
@@ -236,6 +237,25 @@ public partial class VirtualMachine
     {
         frame.InlineExecutedFinallyStarts ??= [];
         frame.InlineExecutedFinallyStarts.Add(finallyStart);
+    }
+
+    /// <summary>
+    /// 异常被本帧 catch 捕获前，把共享求值栈截断回帧入口深度。
+    /// </summary>
+    /// <remarks>
+    /// 语言级语句（try/catch 语句）进入时求值栈在本帧内是空的，因此 catch 块入口只应看到
+    /// 一个待绑定的异常对象。若守卫/返回类型检查等指令在抛出前压入过临时值（例如待写入值或
+    /// 待返回值的副本），展开到 catch 后它们会滞留在调用方已压入的操作数之上，导致
+    /// <c>f(1, thrower())</c> 这类内联调用读到错位实参。这里按帧基准统一截断，
+    /// 不针对单个指令做补偿，所有抛出路径都受同一规则约束。
+    /// </remarks>
+    private void TruncateOperandStackToFrameBase(CallFrame frame)
+    {
+        var floor = frame.OperandStackBase;
+        while (Stack.Count > floor)
+        {
+            Stack.PopDiscard();
+        }
     }
 
     /// <summary>
@@ -302,7 +322,8 @@ public partial class VirtualMachine
                     // 如果有catch块，跳转到catch块
                     if (entry.CatchStart >= 0)
                     {
-                        // 将异常对象压入栈
+                        // 截断异常发生前压入的临时值，再把异常对象压入栈供 catch 绑定
+                        TruncateOperandStackToFrameBase(frame);
                         Stack.PushObject(exceptionValue);
                         frame.IP = entry.CatchStart;
                         return true;

@@ -206,12 +206,57 @@ public class CrossModeDefectsRetainedTests
                 }
             }
 
-            // 先落局部再断言：VM 的注解写回异常路径会把一个栈值留在操作数栈上，
-            // 若直接写成 Assert.Equal(1, testBlock())，第二个实参会读到残留值（既有 VM 缺陷，非本次修复范围）。
+            // 先落局部再断言：这里顺带锁定「catch 恢复后保持旧值」这一契约；
+            // 直接内联的实参顺序由 AnnotatedLocalWriteBack_InlineCallArgument_NoOperandStackResidue 覆盖。
             blockValue <- testBlock()
             closureValue <- testClosure()
             Assert.Equal(1, blockValue)
             Assert.Equal(5, closureValue)
+            """);
+    }
+
+    [Fact]
+    public void AnnotatedLocalWriteBack_InlineCallArgument_NoOperandStackResidue()
+    {
+        // 守卫类异常在同函数 catch 后展开时，必须先把求值栈截断回帧入口深度再进 catch；
+        // 否则异常前压入的临时值会滞留在调用方已压入的操作数之上，让内联调用读到错位实参。
+        // 这里把带守卫的调用直接作为两参函数的第二个实参，一旦残留就无法通过断言。
+        RunAllThreeModes("""
+            func withWriteBackGuard() -> int {
+                x:int <- 1
+                try {
+                    x <- "bad"
+                    return -1
+                } catch (e) {
+                    return x
+                }
+            }
+
+            func withReturnGuard() -> int {
+                try {
+                    return "bad"
+                } catch (e) {
+                    return 2
+                }
+            }
+
+            func withGuardedArgument() -> int {
+                ref:int <- 3
+                f <- (v:string) -> {
+                    ref <- v
+                }
+                try {
+                    f("bad")
+                    return -1
+                } catch (e) {
+                    return ref
+                }
+            }
+
+            Assert.Equal(1, withWriteBackGuard())
+            Assert.Equal(2, withReturnGuard())
+            Assert.Equal(3, withGuardedArgument())
+            PrintLine("inline-call-ok")
             """);
     }
 

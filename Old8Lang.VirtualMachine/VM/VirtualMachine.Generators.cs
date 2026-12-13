@@ -99,6 +99,10 @@ public partial class VirtualMachine
             Stack.PushObject(item);
         }
 
+        // 生成器帧的求值栈只包含它自己的元素，帧基准固定为 0；
+        // catch 展开时据此丢弃异常前压入的临时值。
+        frame.OperandStackBase = 0;
+
         CallStack.Push(frame);
 
         try
@@ -197,6 +201,9 @@ public partial class VirtualMachine
         {
             Stack.PushObject(item);
         }
+
+        // 与 ResumeGenerator 一致：取消/清理期间帧基准为 0
+        frame.OperandStackBase = 0;
 
         CallStack.Push(frame);
         try

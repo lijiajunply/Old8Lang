@@ -84,6 +84,9 @@ public partial class VirtualMachine
             Stack.PushObject(item);
         }
 
+        // 异步生成器帧的求值栈只包含它自己的元素：帧基准为 0，catch 展开时据此截断
+        frame.OperandStackBase = 0;
+
         CallStack.Push(frame);
 
         try
