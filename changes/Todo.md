@@ -1667,7 +1667,7 @@ EOF
   - **来源**：批次 13 函数域去重（调用边界保留片段）。
   - **现象**：`-> tuple` 返回在 IL 报 `TYPE_ERROR`；字符范围比较与字符串迭代在 IL 返回 0,0,11、VM 报 `INVALID_OPERATION_ERROR`；`^` 在 `-f`/`-il` 为 int、VM 为 double；读取未赋值全局在 `-f`/`-vm` 为 `NAME_ERROR`、IL 为编译期 `COMPILER_ERROR`；类字段初始化读取顶层变量被 VM 拒绝。
   - **待办**：统一上述边界的类型与错误阶段，登记 MODE_SUPPORT。
-  - **进展（2026-12-13 批次 38）**：已解决两个子项——① VM 的 Char 比较（`< > <= >=`）补齐 Char 分支，字符范围比较三模式一致；② VM 类字段默认值支持引用顶层变量/表达式（首次实例化时按类层级与所属模块常量池求值）。仍开放：`tuple<int,int>` 返回注解在 VM 报 `TYPE_ERROR`（`-f`/`-il` 正常，批次 39 处理；裸 `(int,int)` 不是合法注解写法）、`^` 的 int/double 分歧、未赋值全局的错误阶段差异。IL 字符串 for-in 元素类型（`-il` 为单字符 String、`-f`/`-vm` 为 Char）在批次 38 复核中确认仍未对齐，转批次 39 修复。见 batch38.md、test.md §8.73。
+  - **进展（2026-12-13 批次 38）**：已解决两个子项——① VM 的 Char 比较（`< > <= >=`）补齐 Char 分支，字符范围比较三模式一致；② VM 类字段默认值支持引用顶层变量/表达式（首次实例化时按类层级与所属模块常量池求值）。仍开放：`tuple<int,int>` 返回注解在 VM 报 `TYPE_ERROR`（`-f`/`-il` 正常，批次 39 处理；裸 `(int,int)` 不是合法注解写法）、未赋值全局的错误阶段差异（`-f`/`-vm` 运行期 `NAME_ERROR`、IL 编译期，属已知阶段差异）。`^` 的幂类型经复核已三模式一致（`TypeOf(2 ^ 3)=Int`、`TypeOf(2.0 ^ 3)=Double`）。IL 字符串 for-in 元素类型（`-il` 为单字符 String、`-f`/`-vm` 为 Char）在批次 38 复核中确认仍未对齐，转批次 39 修复。见 batch38.md、test.md §8.73。
 
 - [x] **命名参数边界差异与 IL 静默错误值**
   - **来源**：批次 13 函数域去重（命名参数保留片段）。
@@ -2088,3 +2088,10 @@ EOF
   - **待办**：VM `ExecuteCallInstruction` 在类环境内对裸名命名实参调用补同类实例方法解析（可参照批次 35 的 `TryInvokeEnclosingClassStaticMethod`，但需按 `this` 接收者发 `callvirt`）。
   - **处置（2026-12-13 批次 37）**：`BytecodeVisitor.Values` 的隐式 this 分支（`LoadThis + CallMethod`）去掉 `namedCount == 0` 限制：命名值紧跟位置实参压栈，`CallMethod` 操作数携带命名参数名数组，运行期按形参名重排并校验元数。位置实参与显式 `this.method(...)` 路径保持原状。
   - **证据**：`/tmp/b36/inst_named.old8` 修复前 `-vm` NAME_ERROR，修复后三模式 `7/7/7`；新增 `BareInstanceNamedArgsCrossModeTests` 7 例（裸名命名实参、混排、逆序、private、父类继承、子类重写、静态回落防回归）；test.md §8.72。
+
+## 批次 38 探针顺带发现（2026-12-13）
+
+- [ ] **值的 `GetType().Name` 三模式返回宿主类型名**
+  - **来源**：批次 38 复核 union 分支探针 `/tmp/b38/union_gettype.old8`（`func show(v:int|string|bool) -> string { return v.GetType().Name }`）。
+  - **现象**：`-f` 返回 `IntLangValue`/`StringLangValue`/`BoolLangValue`，`-il`/`-vm` 返回 `Int32`/`String`/`Boolean`。`.GetType()` 是作为 CLR 实例方法暴露的宿主反射，两种模式各自暴露宿主类型，均与语言类型名（`Int`/`String`/`Bool`）不对应。
+  - **待办**：裁决 `.GetType()` 的契约——改为返回语言类型值（与 `TypeOf` 一致，`.Name` 给语言名）或在文档登记为宿主反射限制；改动需同步 MODE_SUPPORT 与 API_REFERENCE。
