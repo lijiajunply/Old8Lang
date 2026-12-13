@@ -158,11 +158,12 @@
   - **待办**：闭包路径支持先声明后绑定的自引用槽位。
   - **处置（2026-12-13 批次 27 复测）**：批次 20 的自引用槽位已覆盖该形态；探针 `/tmp/b27_t147_153.old8` 三模式均 `7`，无需代码改动，条目作废。泛型嵌套具名函数（下一条）仍不可用。
 
-- [ ] **IL：类方法体内泛型嵌套具名函数仍报跨模块 token 错误**
+- [x] **IL：类方法体内泛型嵌套具名函数仍报跨模块 token 错误**
   - **来源**：2026-12-13 批次 20 nested-fn 代理的邻近探针。
   - **现象**：类方法体内声明的泛型嵌套具名函数在 `-il` 抛 `Unable to import a global method or field from a different module`；`-f`/`-vm` 正常。
   - **影响**：`GenericMethodSpecializer` 生成的特化 `DynamicMethod` 被类方法直接 `Call`，未走闭包/同模块委托路径。
   - **待办**：泛型嵌套具名函数在类方法体内改走闭包路径并验证多实例化。
+  - **处置（2026-12-13 批次 28）**：类方法体（动态程序集 `MethodBuilder`）调用泛型特化 `DynamicMethod` 时改为「编译期登记同签名委托 → 实参照常加载 → `Callvirt Invoke`」：隐式推断调用点在 `CompilerVisitor` 判定 `matchingMethod` 属于 `GenericSpecializations` 后桥接，显式 `f<T>(...)` 在 `GenericInstanceExpressionRuntimeExtensions` 经 `RuntimeConstantRegistry` 桥接。探针 `/tmp/b28_genericnested{,_explicit,_multi}.old8` 三模式一致（`5`/`7`/`hi:11`）。回归 `NestedGenericNamedFunctionInClassMethodTests` 6 例（隐式、显式、重复特化、int+string 多实例化、类方法内 lambda）。
 
 - [x] **短解构 `[a, b, c] <- [1, 2]` 三模式行为不一致（原子性/const 守卫）**
   - **来源**：治理第四批核验旧数组解构路径时的探针 `/tmp/il_destruct_atomic.old8`。
@@ -773,11 +774,12 @@ EOF
   - **待办**：零参 `Tuple()` 在 IL 返回真实空元组而非 null；修好后恢复 `API-GLB-106` 的 boundary 用例。
   - **处置（2026-12-12 批次 8）**：与上方「IL：空元组 `Tuple()` 产出的值为 NullLangValue」同一修复（`TupleFunction` 发射 `ValueTuple.Create()`）。`API-GLB-106` 的 `boundary`/`return_value_and_type` 维度已恢复：`API-GLB-001-N1` 增加 `Tuple().ToStr()=()`、`Count()=0` 断言，目录排除项移除，见 test.md §8.30。
 
-- [ ] **全局函数非法实参的跨模式行为差异（静默接受/异常类型不一致）**
+- [x] **全局函数非法实参的跨模式行为差异（静默接受/异常类型不一致）**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 全局函数非法实参探针。
   - **现象**：`char("A")`、`Len(42)`、`Sleep(1.5)`、`GetEnv(42)`、`Lock("abc")`、`Spawn(42)`、`Assert(false, "x")`、`ToObj(42)` 在 VM 被静默接受或返回非错误结果，解释器/IL 抛错或崩溃；`GetType("NoSuch")` 解释器/IL 抛错、VM 返回 null。这些维度的 Conformance 用例已按「无三模式统一契约」逐项排除并记录原因。
   - **待办**：逐个入口明确「接受任意值」还是「抛语言错误」，对齐三种模式后再恢复覆盖。
   - **进展（2026-12-13 批次 15）**：探针（`/tmp/b15/g_*.old8`）三模式已对齐：`char("A")=A`、`GetEnv(42)=null`、`Sleep(1.5)` 一致返回空值、`Len(42)` 三模式均 `INVALID_OPERATION_ERROR`（IL 为编译期同码）、`ToObj(42)` 三模式 `TYPE_ERROR`、`Lock("abc").ToStr()=abc`（IL/VM 现转发内部值实例方法）、`GetType("NoSuch")` 三模式 `INVALID_OPERATION_ERROR`。仍不一致：`Spawn(42)` 在 `-f` 为 `TYPE_ERROR`、VM 静默返回 `Thread#1`（IL 编译期报错）；`Assert(false, "x")` 未复测。本项保持打开，仅剩 Spawn/Assert 两入口。
+  - **处置（2026-12-13 批次 28）**：`Spawn` 在三种模式统一校验目标类型：IL 改用 `IlValueBridge.EmitLoadWrapped`（不再为字面量实参生成无效 IL），VM 新增 `SpawnFunction.ValidateRuntimeTarget`，非法实参抛可捕获的 `TYPE_ERROR`（文案「期望 FuncValue or AsyncFuncValue，但得到 Int」）；`Assert(false, "x")` 复测三种模式本就都抛 `ASSERTION_ERROR`。探针 `/tmp/b28/{spawn,assert,both}.old8` 三模式逐行一致（`spawn:TYPE_ERROR`、`assert:ASSERTION_ERROR`、`caught=2`），合法 `Spawn(f, 21)` 仍可取回 42。回归 `SpawnAndAssertArgumentContractCrossModeTests` 4 例。
 
 - [x] **锁定变量未知成员的错误码因模式而异**
   - **来源**：批次 15 Agent A 复核 `Lock("abc")` 成员转发时发现（低优先级）。
@@ -862,10 +864,16 @@ EOF
   - **现象**：`d.Keys(1)` 走 `DictionaryLangValue.Dot` 特判、`i.ToString("X")` 走 `Instance.FromClassToResult` 旧反射兜底，二者在 `-f` 忽略多余实参；VM/IL 报可捕获错误。
   - **待办**：这两条旧分派路径同样按形参元数校验，补三模式回归。
 
-- [ ] **`CollectionLengthAlias_CallableAcrossModes` 偶发失败：IL 输出未过滤编译提示**
+- [x] **`CollectionLengthAlias_CallableAcrossModes` 偶发失败：IL 输出未过滤编译提示**
   - **来源**：2026-12-13 批次 27 修 Todo 845 时全量 Backends 偶发。
   - **现象**：该用例按精确 stdout 断言，IL 模式的 `[编译信息] 编译成功` 行偶发未被过滤（单独运行通过），疑与并行 Console 捕获/编译提示时序有关。
   - **待办**：与 batch27 修 `GenericStaticMemberCrossModeTests` 同法：位置无关地剥离编译提示，或把用例并入串行集合。
+  - **处置（2026-12-13 批次 28）**：根因是并行集合下多个用例同时 `Console.SetOut` 互踩，输出互相串入；`MathVectorAddListArgumentTests`、`ErrorSurfaceCrossModeBatchTests` 与本类同源，一并并入 `[Collection("Sequential")]`。探针复跑：三类单独运行样本（2/7/1 例）全过；PR 门禁复跑见 test.md §8.63。`AsyncAwaitTryBlockTests.AwaitInsideNestedTryBlocks_CompilesAndExecutesCorrectly` 属异步时序偶发（不采集 Console），复跑通过，继续观察。
+
+- [ ] **严格档 Conformance 的已知缺陷用例计数抖动（3 ↔ 5）**
+  - **来源**：2026-12-13 批次 28 严格档首跑 5 失败、复跑 3 失败（993 通过）。
+  - **现象**：稳定失败的 `API-STC-TASK002-N1`、`TASK004-N1`、`THREAD001-N1` 之外，首跑多出 2 条（落在 `API-STC-TASK003-N1`、`API-INS-TV004-N1` 一带的已知缺陷台账项）。严格档把 `KnownFailure` 与 `KnownDefectRecovered` 都判失败，这两条在异步/时序影响下是否命中 `failureContains` 不稳定，导致计数在 3 与 5 间抖动。
+  - **待办**：固定这两条已知缺陷用例的观察窗口或错误文本匹配，或把它们移入串行/单进程隔离级别；必要时拆分 `known-defects.json` 的条目。
 
 - [x] **MachineLearning 缺参调用在解释器/VM 抛宿主异常**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 MachineLearning 模块非法实参探针。
@@ -1560,10 +1568,11 @@ EOF
   - **现象**：同名符号提升顺序在解释器/其它模式呈 first-wins 与 later-wins 差异，选择性别名导入在 IL/VM 报 `NAME_ERROR`。
   - **待办**：统一命名空间隔离与导入提升规则，登记 MODE_SUPPORT。
 
-- [ ] **VM 字典转导入类实例的默认字段丢失**
+- [x] **VM 字典转导入类实例的默认字段丢失**
   - **来源**：批次 11 模块域去重（`VM/Modules/VMImportTests` 保留）。
   - **现象**：字节码层把字典转成导入类实例时，VM 的默认字段与解释器/IL 不一致。
   - **待办**：对齐 VM 字典到类实例的字段初始化。
+  - **处置（2026-12-13 批次 28）**：字段默认值此前一律从入口文件的常量池按索引取值，父类定义在其它模块时索引落在错误常量池。现按「类层级 + 所属字节码文件」逐层解析（`GetClassHierarchyWithFiles`），每层从自己模块的常量池取默认值；实例布局、字段写入类型校验与字典转换共用该层级。回归 `ImportedClassDefaultsCrossModeTests` 2 例（继承默认字段保留、字典覆盖继承字段），三模式 `Bob/5/1`、`Bob/9/1`。
 
 - [x] **字符串扩展方法的 `ToUpper()` 在 f/il 不生效**
   - **来源**：批次 12 类域去重探针（`SYN-FN-006-N3` 删除改用例）。
@@ -1578,10 +1587,26 @@ EOF
   - **影响**：该负例保留在解释器/VM 扩展套件，不迁 Conformance。
   - **处置（2026-12-13 批次 21）**：根因是 VM 把 `BytecodeExtensionMethod`（只支持 `ExecuteInVM`，`Execute`/`GenerateIl` 抛 `NotSupportedException`）写进进程级 `InstanceMethodRegistry`，同进程后续解释器/IL 命中该包装器。`VirtualMachine.RegisterExtensionMethods` 改为只登记 VM 私有表；约束满足/违反三模式结果一致。探针 `/tmp/b21genext.old8` 三模式 `6`；`GenericExtensionConstraintCrossModeTests` 5 例通过（含 VM 先行后解释器/IL 的污染顺序）。
 
-- [ ] **多级 `super.method()` 链三模式结果不同**
+- [x] **多级 `super.method()` 链三模式结果不同**
   - **来源**：批次 12 类域去重（继承保留片段）。
   - **现象**：父方法读取子类重声明字段时，`-f` 与 `-il` 输出不同，`-vm` 报方法不存在。
   - **待办**：统一 `super` 调用与字段解析语义。
+  - **处置（2026-12-13 批次 28）**：同名实例字段改为「名字共享一份存储」——IL 子类重声明可访问的同类型字段时复用父类 `FieldInfo` 槽位（`ClassInitRuntimeExtensions.DefineFields`），父类方法读到最派生类写入的值；VM 类方法体内裸方法调用按隐式 `this.method()` 发 `LoadThis + CallMethod`，运行期按实际类型分派。探针 `/tmp/b28/field.old8` 三模式均 `3`；`/tmp/b28/super.old8` 的解释器/VM 均 `43`、`33`。回归 `InheritedFieldRedeclarationCrossModeTests` 3 例。IL 类方法体内**裸**实例方法调用仍报 `NAME_ERROR`（既有缺口，另立条目）。
+
+- [ ] **IL：类方法体内裸实例方法调用报 NAME_ERROR**
+  - **来源**：2026-12-13 批次 28 收口 Todo 1581 时实测（`/tmp/b28/s1.old8`）。
+  - **现象**：`class A { func value() -> int { return 1 } func describe() -> int { return value() } }` 在 `-f`/`-vm` 按隐式 `this.value()` 正常，`-il` 报 `NAME_ERROR 名称 'value' 未定义`；显式 `this.value()` 三模式一致。属 IL 既有缺口，非本批引入。
+  - **待办**：IL 把类方法体内的裸调用按「局部绑定 → 本类/父类实例方法 → 全局函数」解析，复用 `this.method()` 的实例调用发射，补三模式回归。
+
+- [ ] **断言失败消息的引号格式三模式不一**
+  - **来源**：2026-12-13 批次 28 Spawn/Assert 对齐时实测。
+  - **现象**：`Assert(false, "x")` 三种模式均抛 `ASSERTION_ERROR`，但异常消息里期望值的呈现不同：解释器为带引号 `"x"`，IL/VM 为裸 `x`。错误码已一致，仅文案差异。
+  - **待办**：统一断言失败消息的字符串呈现（带引号或统一裸值）。
+
+- [ ] **IL：布尔值 `.ToInt()` 返回垃圾值**
+  - **来源**：2026-12-13 批次 28 IL 泛型嵌套函数代理的邻近探针。
+  - **现象**：`return (b == "hi").ToInt()` 在 `-il` 返回非 0/1 的垃圾值；与泛型无关、独立复现；`-f`/`-vm` 正常。
+  - **待办**：核查 IL 对布尔接收者 `.ToInt()` 的返回值转换路径。
 
 - [ ] **方法重载与嵌套类在 VM/IL 受限**
   - **来源**：批次 12 类域去重（类声明/实例化保留片段）。

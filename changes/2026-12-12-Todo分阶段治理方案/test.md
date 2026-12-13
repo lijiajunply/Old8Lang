@@ -2009,3 +2009,40 @@ IL 全局函数宿主异常包装（972）、`GetFunctionInfo`/`GetTypeInfo` 元
 | `run_tests.py --gate pr` | Parser 962、Conformance 996、Runtime 209、Backends 2115（2 跳过）、Libraries 131、LanguageServer 556、Integration 148；`failures=[]`、`knownDefectRecovered=[]` |
 
 提交：`c21eeada`、`0600896d`，文档与场景目录见 batch27.md §3。
+
+### 8.63 第二十八批：继承字段槽共享、类方法裸调用、IL 泛型嵌套函数桥接与 Spawn 契约（2026-12-13）
+
+**继承字段槽共享与 VM 类方法裸调用（Todo 1581）**
+
+`/tmp/b28/field.old8`（三级继承均重声明 `x`，父类方法读字段）`-f`/`-il`/`-vm` 均 `3`（修复前 IL 为 `1`）；`/tmp/b28/super.old8` 的解释器/VM 均 `43`、`33`。修复：IL 子类重声明可访问同类型字段时复用父类 `FieldInfo`；VM 类方法体内裸调用发 `LoadThis + CallMethod`。`/tmp/b28/s1.old8` 显示 IL 裸实例方法调用仍 `NAME_ERROR`（既有缺口，回退对照确认基线一致，另立 Todo）。回归 `InheritedFieldRedeclarationCrossModeTests` 3 例。
+
+**IL 类方法体内泛型嵌套具名函数（Todo 159）**
+
+`/tmp/b28_genericnested.old8`、`_explicit.old8`、`_multi.old8` 三模式一致（`5`/`7`/`hi:11`）。修复：特化 `DynamicMethod` 在类环境内经编译期登记的同签名委托 `Callvirt Invoke`（显式 `f<T>` 走 `RuntimeConstantRegistry`）。期间合入的 IL 隐式 `this` 合成曾致 invalid program，已剥离。回归 `NestedGenericNamedFunctionInClassMethodTests` 6 例。
+
+**VM 导入类默认字段（Todo 1548）**
+
+模块探针（`base_mod`/`derived_mod`，`d as Box`）三模式 `Bob/5/1`；字典覆盖形态 `Bob/9/1`。修复：类层级逐层按所属 `BytecodeFile` 常量池取字段默认值。回归 `ImportedClassDefaultsCrossModeTests` 2 例。
+
+**Spawn/Assert 实参契约（Todo 773）**
+
+`/tmp/b28/spawn.old8` 三模式 `spawn:TYPE_ERROR`；`/tmp/b28/assert.old8` 三模式 `assert:ASSERTION_ERROR`；`/tmp/b28/both.old8` 三模式 `caught=2`；合法 `Spawn(f, 21)` 得 `42`。修复：IL 用 `IlValueBridge.EmitLoadWrapped` 加载目标，VM 增加 `ValidateRuntimeTarget`。回归 `SpawnAndAssertArgumentContractCrossModeTests` 4 例。
+
+**定向回归**
+
+`dotnet test tests/Old8Lang.Tests.Backends -c Release --filter "FullyQualifiedName~InheritedFieldRedeclarationCrossModeTests|FullyQualifiedName~NestedGenericNamedFunctionInClassMethodTests|FullyQualifiedName~ImportedClassDefaultsCrossModeTests|FullyQualifiedName~SpawnAndAssertArgumentContractCrossModeTests"`：15/15 通过；全量 Backends：2127 通过 / 2 跳过 / 0 失败。
+
+**门禁**
+
+| 步骤 | 结果 |
+|---|---|
+| `dotnet build Old8Lang.sln -c Release` | 0 错误（2 警告） |
+| Parser | 962/962 |
+| Conformance（默认档） | 996/996 |
+| Conformance 严格档（`O8_CONFORMANCE_STRICT=1`） | 993 通过 / 3 失败，与基线相同：`API-STC-TASK002-N1`、`API-STC-TASK004-N1`、`API-STC-THREAD001-N1`（均为 Task 已知缺陷台账项；首跑曾出现 5 失败，复跑回归 3，另两条为已知缺陷用例的严格档时序抖动，已记 `changes/Todo.md`） |
+| 场景目录 | `uncoveredScenarios=0`，848 条目 |
+| `run_tests.py --gate pr` | Parser 962、Conformance 996、Runtime 209、Backends 2132（2130 通过 / 2 跳过）、Libraries 131、LanguageServer 556、Integration 148；`failures=[]`、`knownDefectRecovered=[]` |
+
+首跑门禁有 3 个并行 Console 捕获竞态偶发失败（`MathVectorAddListArgumentTests.VectorAdd_InvalidArguments_AreCaughtByLanguageAcrossModes`、`AsyncAwaitTryBlockTests.AwaitInsideNestedTryBlocks_CompilesAndExecutesCorrectly`、`ErrorSurfaceCrossModeBatchTests.CollectionLengthAlias_CallableAcrossModes`），单类复跑均通过；前两类中的两个 Console 采集类已并入 `[Collection("Sequential")]`，复跑门禁全绿。异步时序类（`AsyncAwaitTryBlockTests`，不采集 Console）复跑通过，继续观察。
+
+提交：见 batch28.md §3。
