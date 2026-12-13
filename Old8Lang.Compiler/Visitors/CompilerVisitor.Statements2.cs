@@ -2408,7 +2408,9 @@ public partial class CompilerVisitor
 
     /// <summary>
     /// 把 `class C with M` / `implements I` 的 mixin/接口默认成员并入类模板，
-    /// 供 IL 生成字段/方法。类自身成员优先；mixin 的父 mixin 递归合并。
+    /// 供 IL 生成字段/方法。类自身成员优先；mixin 的解析顺序与解释器一致：
+    /// 自身成员 &gt; `with` 列表中靠后的 mixin &gt; 靠前的 mixin &gt; `extends` 的父 mixin（递归），
+    /// 因此按优先级从高到低遍历，先登记者胜出。
     /// </summary>
     private static void MergeMixinMembers(ClassInit node, LocalManager local)
     {
@@ -2420,19 +2422,8 @@ public partial class CompilerVisitor
 
         var mergedNames = new HashSet<string>(StringComparer.Ordinal);
 
-        void MergeTemplate(TypeTemplate source, bool includeFields)
+        void MergeMembers(TypeTemplate source, bool includeFields)
         {
-            if (!mergedNames.Add(source.ClassName))
-            {
-                return;
-            }
-
-            if (source.ParentClassName is not null &&
-                manager.GetAny(new LangId(source.ParentClassName)) is TypeTemplate parentTemplate)
-            {
-                MergeTemplate(parentTemplate, includeFields);
-            }
-
             foreach (var (memberId, memberValue) in source.Variates)
             {
                 // 接口中只有签名的方法声明没有实现体，不并入实现类（缺失即调用错误）。
@@ -2465,9 +2456,36 @@ public partial class CompilerVisitor
             }
         }
 
-        foreach (var mixinName in template.MixinNames)
+        void MergeTemplate(TypeTemplate source, bool includeFields)
         {
-            if (manager.GetAny(new LangId(mixinName)) is TypeTemplate mixin)
+            if (!mergedNames.Add(source.ClassName))
+            {
+                return;
+            }
+
+            // 自身成员优先级最高。
+            MergeMembers(source, includeFields);
+
+            // `with A, B`：靠后的 B 覆盖靠前的 A，与解释器的后混入者优先一致。
+            for (var i = source.MixinNames.Count - 1; i >= 0; i--)
+            {
+                if (manager.GetAny(new LangId(source.MixinNames[i])) is TypeTemplate declaredMixin)
+                {
+                    MergeTemplate(declaredMixin, includeFields);
+                }
+            }
+
+            // `extends` 的父 mixin 优先级最低（与解释器一致）。
+            if (source.ParentClassName is not null &&
+                manager.GetAny(new LangId(source.ParentClassName)) is TypeTemplate parentTemplate)
+            {
+                MergeTemplate(parentTemplate, includeFields);
+            }
+        }
+
+        for (var i = template.MixinNames.Count - 1; i >= 0; i--)
+        {
+            if (manager.GetAny(new LangId(template.MixinNames[i])) is TypeTemplate mixin)
             {
                 MergeTemplate(mixin, includeFields: true);
             }

@@ -304,13 +304,20 @@ public partial class BytecodeVisitor
             }
             else if (_compiler.IsClassField(varName))
             {
-                // 字段赋值：this.field <- value
+                // 字段赋值：this.field <- value（静态字段走类型级存储，不加载 this）
                 // SetField期望栈布局(从栈顶到栈底): value, object
                 // 当前栈布局：value（在栈顶）
-                // 我们需要：先加载 this，然后交换栈顶两个元素
+                // 我们需要：先加载 this（或静态字段所属的类元数据），然后交换栈顶两个元素
 
-                // 加载 this（第一个局部变量）
-                Emit(OpCode.LoadLocal, 0);
+                if (_compiler.IsStaticClassField(varName))
+                {
+                    Emit(OpCode.LoadGlobal, _compiler.CurrentClassName!);
+                }
+                else
+                {
+                    // 加载 this（第一个局部变量）
+                    Emit(OpCode.LoadLocal, 0);
+                }
 
                 // 交换栈顶两个元素：现在栈布局是 value, object（从栈顶到栈底）
                 Emit(OpCode.Swap);

@@ -1066,32 +1066,80 @@ public partial class VirtualMachine
                         }
                     }
 
-                    // 如果在类继承链中没找到，尝试在 Mixin 中查找
+                    // 如果在类继承链中没找到，尝试在 Mixin 中查找。
+                    // 解析顺序与解释器一致：派生类声明的 mixin 优先于父类的；同一层里
+                    // `with A, B` 靠后的 B 优先；mixin 自身成员优先于它的父 mixin。
+                    // 类与 mixin 的 Mixins 列表在编译期都已按优先级排好序，
+                    // 因此这里按正序深度优先展开即可。
                     if (methodMetadata == null && bytecodeObj.HasMixins)
                     {
-                        var fastMixins = bytecodeObj.FastMixins;
-                        for (int mi = 0; mi < fastMixins.Count && methodMetadata == null; mi++)
+                        var orderedMixins = new List<string>();
+                        var visitedMixins = new HashSet<string>(StringComparer.Ordinal);
+
+                        void CollectMixins(IReadOnlyList<string>? mixinNames)
                         {
-                            var mixinName = fastMixins[mi];
-                            MixinMetadata? mixinMetadata = null;
-                            for (int k = 0; k < classFile.Mixins.Count; k++)
+                            if (mixinNames == null)
                             {
-                                if (classFile.Mixins[k].Name == mixinName)
-                                {
-                                    mixinMetadata = classFile.Mixins[k];
-                                    break;
-                                }
+                                return;
                             }
-                            if (mixinMetadata != null)
+
+                            for (var i = 0; i < mixinNames.Count; i++)
                             {
-                                for (int k = 0; k < mixinMetadata.Methods.Count; k++)
+                                var name = mixinNames[i];
+                                if (!visitedMixins.Add(name))
                                 {
-                                    if (mixinMetadata.Methods[k].Name == methodName)
+                                    continue;
+                                }
+
+                                orderedMixins.Add(name);
+
+                                MixinMetadata? declaredMixin = null;
+                                for (var k = 0; k < classFile.Mixins.Count; k++)
+                                {
+                                    if (classFile.Mixins[k].Name == name)
                                     {
-                                        methodMetadata = mixinMetadata.Methods[k];
+                                        declaredMixin = classFile.Mixins[k];
                                         break;
                                     }
                                 }
+
+                                if (declaredMixin is { Mixins.Count: > 0 })
+                                {
+                                    CollectMixins(declaredMixin.Mixins);
+                                }
+                            }
+                        }
+
+                        var mixinOwner = classMetadata;
+                        while (mixinOwner != null)
+                        {
+                            CollectMixins(mixinOwner.Mixins);
+                            mixinOwner = string.IsNullOrEmpty(mixinOwner.BaseClassName)
+                                ? null
+                                : classFile.Classes.FirstOrDefault(c => c.Name == mixinOwner.BaseClassName);
+                        }
+
+                        for (var mi = 0; mi < orderedMixins.Count && methodMetadata == null; mi++)
+                        {
+                            for (var k = 0; k < classFile.Mixins.Count; k++)
+                            {
+                                if (classFile.Mixins[k].Name != orderedMixins[mi])
+                                {
+                                    continue;
+                                }
+
+                                for (var methodIndex = 0;
+                                     methodIndex < classFile.Mixins[k].Methods.Count;
+                                     methodIndex++)
+                                {
+                                    if (classFile.Mixins[k].Methods[methodIndex].Name == methodName)
+                                    {
+                                        methodMetadata = classFile.Mixins[k].Methods[methodIndex];
+                                        break;
+                                    }
+                                }
+
+                                break;
                             }
                         }
                     }

@@ -623,6 +623,8 @@ public partial class BytecodeVisitor
         string mixinName = typeTemplate.ClassName;
         var fields = new List<(string fieldName, string fieldType, LangExpression? initialValue, AccessModifier accessModifier)>();
         var methods = new List<(string methodName, FuncLangValue funcValue)>();
+        var staticFields = new List<(string fieldName, string fieldType, LangExpression initialValue, AccessModifier accessModifier)>();
+        var staticMethods = new List<(string methodName, FuncLangValue funcValue, AccessModifier accessModifier)>();
 
         // 提取 Mixin 字段和方法
         foreach (var (memberId, memberExpr) in typeTemplate.Variates)
@@ -639,25 +641,44 @@ public partial class BytecodeVisitor
             }
         }
 
+        // 静态成员不进入混入实例，但 `MixinName.member` 要能像类静态成员一样访问，
+        // 因此单独登记为混入同名的「静态外壳」类（见 DeclareMixinStaticHolder）。
+        foreach (var (memberId, memberExpr) in typeTemplate.StaticVariates)
+        {
+            if (memberExpr is FuncLangValue funcValue)
+            {
+                staticMethods.Add((memberId.IdName, funcValue, GetAccessModifier(memberId.Modifiers)));
+            }
+            else if (memberExpr is not TypeTemplate)
+            {
+                var fieldType = memberId.AssumptionType ?? "";
+                staticFields.Add((memberId.IdName, fieldType, memberExpr, GetAccessModifier(memberId.Modifiers)));
+            }
+        }
+
         // `mixin B extends A` 的父 mixin 记在 ParentClassName 上（与类 extends 同一条语法），
         // 只读 MixinNames 会漏掉它，导致父 mixin 的字段与方法既不进实例也不参与分派。
+        // 顺序：`with` 列表中靠后者优先，`extends` 父 mixin 优先级最低（与解释器一致）。
         var parentMixins = new List<string>();
+        for (var i = typeTemplate.MixinNames.Count - 1; i >= 0; i--)
+        {
+            if (!parentMixins.Contains(typeTemplate.MixinNames[i]))
+            {
+                parentMixins.Add(typeTemplate.MixinNames[i]);
+            }
+        }
+
         if (!string.IsNullOrEmpty(typeTemplate.ParentClassName) &&
             !parentMixins.Contains(typeTemplate.ParentClassName))
         {
             parentMixins.Add(typeTemplate.ParentClassName);
         }
 
-        foreach (var declaredMixin in typeTemplate.MixinNames)
-        {
-            if (!parentMixins.Contains(declaredMixin))
-            {
-                parentMixins.Add(declaredMixin);
-            }
-        }
-
         // 在编译器中注册 Mixin 定义（含字段与父 Mixin）
         _compiler.DeclareMixin(mixinName, methods, fields, parentMixins);
+
+        // 静态成员挂在混入同名类型上，使 `MixinName.count` / `MixinName.method()` 与类静态访问一致。
+        _compiler.DeclareMixinStaticHolder(mixinName, staticFields, staticMethods);
     }
 
     /// <summary>

@@ -1207,6 +1207,14 @@ public class BytecodeCompiler : IBytecodeCompiler
     }
 
     /// <summary>
+    /// 检查变量是否是当前类的静态字段（静态成员属于类型本身，读写都不经过 this）。
+    /// </summary>
+    public bool IsStaticClassField(string name)
+    {
+        return _currentClass != null && _currentClass.StaticFields.Any(f => f.Name == name);
+    }
+
+    /// <summary>
     /// 检查变量是否是当前类的字段
     /// </summary>
     public bool IsClassField(string name)
@@ -1455,7 +1463,9 @@ public class BytecodeCompiler : IBytecodeCompiler
             BaseClassName = parentClassName,
             InterfaceNames = implementsNames ?? [],
             ImplementsInterfaces = implementsNames ?? [],
-            Mixins = mixinNames ?? [],
+            // 与 MixinMetadata.Mixins 一样按「优先级从高到低」存储：`with A, B` 里 B 优先。
+            // 分派与字段布局都按列表正序取第一个匹配项，避免两处再各写一次倒序逻辑。
+            Mixins = ToMixinPriorityOrder(mixinNames),
             GenericTypeMapping = CurrentTypeParameterMapping.Count > 0
                 ? new Dictionary<string, string>(CurrentTypeParameterMapping)
                 : null
@@ -2191,6 +2201,28 @@ public class BytecodeCompiler : IBytecodeCompiler
         }
     }
 
+    /// <summary>
+    /// 把源码里的 `with A, B` 列表转换成「优先级从高到低」的列表（后者优先）。
+    /// </summary>
+    private static List<string> ToMixinPriorityOrder(List<string>? mixinNames)
+    {
+        if (mixinNames is not { Count: > 0 })
+        {
+            return [];
+        }
+
+        var ordered = new List<string>(mixinNames.Count);
+        for (var i = mixinNames.Count - 1; i >= 0; i--)
+        {
+            if (!ordered.Contains(mixinNames[i]))
+            {
+                ordered.Add(mixinNames[i]);
+            }
+        }
+
+        return ordered;
+    }
+
     private void MergeMixinFieldsIntoClass(ClassMetadata classMetadata, List<string> mixinNames, HashSet<string> visited)
     {
         foreach (var mixinName in mixinNames)
@@ -2206,17 +2238,19 @@ public class BytecodeCompiler : IBytecodeCompiler
                 continue;
             }
 
-            if (mixin.Mixins.Count > 0)
-            {
-                MergeMixinFieldsIntoClass(classMetadata, mixin.Mixins, visited);
-            }
-
+            // 列表本身已按优先级排序：先收本 mixin 的字段，再展开它的父 mixin，
+            // 保证「自身 > 后混入 > 先混入 > extends 父 mixin」且同名只登记一次。
             foreach (var field in mixin.Fields)
             {
                 if (classMetadata.Fields.All(f => f.Name != field.Name))
                 {
                     classMetadata.Fields.Add(field);
                 }
+            }
+
+            if (mixin.Mixins.Count > 0)
+            {
+                MergeMixinFieldsIntoClass(classMetadata, mixin.Mixins, visited);
             }
         }
     }
@@ -2342,5 +2376,46 @@ public class BytecodeCompiler : IBytecodeCompiler
         }
 
         _bytecodeFile.Mixins.Add(mixinMetadata);
+    }
+
+    /// <summary>
+    /// 为 mixin 的静态成员登记一个同名「静态外壳」类。
+    /// </summary>
+    /// <remarks>
+    /// 字节码格式里 mixin 只承载实例字段/方法；`MixinName.count` / `MixinName.method()`
+    /// 需要像类一样从类型级存储读取，因此把静态成员放进 <see cref="ClassMetadata"/>，
+    /// 让它进入全局类表与静态字段表。外壳只含静态成员，不参与混入展开（展开查 Mixins 表）。
+    /// </remarks>
+    public void DeclareMixinStaticHolder(
+        string mixinName,
+        List<(string fieldName, string fieldType, LangExpression initialValue, AccessModifier accessModifier)> staticFields,
+        List<(string methodName, FuncLangValue funcValue, AccessModifier accessModifier)> staticMethods)
+    {
+        if (staticFields.Count == 0 && staticMethods.Count == 0)
+        {
+            return;
+        }
+
+        // 与 mixin 同名的类已经存在时保持既有类（类与 mixin 重名按类处理）。
+        if (GetClassMetadata(mixinName) != null)
+        {
+            return;
+        }
+
+        var methods = staticMethods
+            .Select(method => (method.methodName, method.funcValue, isStatic: true, method.accessModifier))
+            .ToList();
+
+        DeclareClass(
+            mixinName,
+            new List<(string fieldName, string fieldType, LangExpression? initialValue, AccessModifier accessModifier)>(),
+            staticFields,
+            methods,
+            parentClassName: null);
+
+        if (GetClassMetadata(mixinName) is { } holder)
+        {
+            holder.IsMixin = true;
+        }
     }
 }

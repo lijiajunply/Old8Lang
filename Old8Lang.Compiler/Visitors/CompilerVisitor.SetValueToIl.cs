@@ -316,7 +316,12 @@ public partial class CompilerVisitor
         if (!local.LocalVar.ContainsKey(idName) && !local.ArgumentIndices.ContainsKey(idName) &&
             local.FieldVar.TryGetValue(idName, out var fieldInfo))
         {
-            ilGenerator.Emit(OpCodes.Ldarg_0);
+            // 静态字段不属于实例：不能压 this，而是用 stsfld 写类型级存储。
+            if (!fieldInfo.IsStatic)
+            {
+                ilGenerator.Emit(OpCodes.Ldarg_0);
+            }
+
             expression.Accept(this);
 
             var fieldValueType = expression.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
@@ -343,7 +348,7 @@ public partial class CompilerVisitor
                 }
             }
 
-            ilGenerator.Emit(OpCodes.Stfld, fieldInfo);
+            ilGenerator.Emit(fieldInfo.IsStatic ? OpCodes.Stsfld : OpCodes.Stfld, fieldInfo);
             return;
         }
 
@@ -795,7 +800,12 @@ public partial class CompilerVisitor
             var fieldValueType = operation.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
             local.ValidateType(fieldInfo.FieldType, fieldValueType, operation.Position);
 
-            ilGenerator.Emit(OpCodes.Ldarg_0);
+            // 静态字段属于类型本身：静态方法里没有 this，压 ldarg.0 会生成无效程序。
+            if (!fieldInfo.IsStatic)
+            {
+                ilGenerator.Emit(OpCodes.Ldarg_0);
+            }
+
             operation.Accept(this);
             if (fieldInfo.FieldType != fieldValueType)
             {
@@ -817,7 +827,7 @@ public partial class CompilerVisitor
                 }
             }
 
-            ilGenerator.Emit(OpCodes.Stfld, fieldInfo);
+            ilGenerator.Emit(fieldInfo.IsStatic ? OpCodes.Stsfld : OpCodes.Stfld, fieldInfo);
             local.EmitMarkDeletionFlagValid(ilGenerator, idName);
             return;
         }

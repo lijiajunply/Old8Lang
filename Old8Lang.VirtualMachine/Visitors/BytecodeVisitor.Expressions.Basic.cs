@@ -27,6 +27,12 @@ public partial class BytecodeVisitor
             // 这是一个类名，应该作为全局变量加载（类元数据）
             Emit(OpCode.LoadGlobal, varName);
         }
+        // 静态字段属于类型本身：先加载类元数据再取字段，不能把首个参数当作 this。
+        else if (_compiler.IsStaticClassField(varName))
+        {
+            Emit(OpCode.LoadGlobal, _compiler.CurrentClassName!);
+            Emit(OpCode.GetField, varName);
+        }
         // 检查是否是当前类的字段
         else if (_compiler.IsClassField(varName))
         {

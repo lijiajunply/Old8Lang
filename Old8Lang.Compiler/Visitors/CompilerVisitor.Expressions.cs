@@ -110,6 +110,14 @@ public partial class CompilerVisitor
         // 检查是否为字段 (在类的方法中)
         if (local.FieldVar.TryGetValue(node.IdName, out var field))
         {
+            // 静态字段属于类型本身，与实例方法/静态方法都无关，必须用 ldsfld；
+            // 走实例路径会为无参静态方法生成 `ldarg.0` + `ldfld`，CLR 判为无效程序。
+            if (field.IsStatic)
+            {
+                ilGenerator.Emit(OpCodes.Ldsfld, field);
+                return null;
+            }
+
             // 确保我们在实例方法中（有 node 指针）
             // 加载 node
             ilGenerator.Emit(OpCodes.Ldarg_0);
