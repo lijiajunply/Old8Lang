@@ -177,93 +177,119 @@ internal static class ComparisonOpHelper
     }
 
     /// <summary>
-    /// 生成大于比较 IL 代码
+    /// 生成大小比较 IL 代码（&lt; / &gt; / &lt;= / &gt;=）。
     /// </summary>
-    public static Type GenerateGreaterThan(
+    /// <remarks>
+    /// 四种比较共用同一条发射路径：动态分派、LangObject 重载、语言值比较、
+    /// 语言层排序分派、数值提升与末尾 Cgt/Clt；非严格比较再取反。
+    /// </remarks>
+    private static Type GenerateOrdering(
+        string op,
+        bool strict,
+        string objectMethod,
+        string valueMethod,
+        bool useGreaterOpcode,
         LangExpression? left,
         LangExpression? right,
         ILGenerator ilGenerator,
         LocalManager local)
     {
         // 获取操作数类型
-        var gtLeftType = left?.Accept(new TypeInferenceVisitor(local));
-        var gtRightType = right?.Accept(new TypeInferenceVisitor(local));
-        RejectBooleanOrderingOperands(left, right, gtLeftType, gtRightType);
-        RejectDistinctEnumOrdering(left, right, gtLeftType, gtRightType);
-        if ((gtLeftType == typeof(object) && gtRightType == typeof(object)) ||
-            IsObjectVsNumericComparison(gtLeftType, gtRightType))
+        var leftType = left?.Accept(new TypeInferenceVisitor(local));
+        var rightType = right?.Accept(new TypeInferenceVisitor(local));
+        RejectBooleanOrderingOperands(left, right, leftType, rightType);
+        RejectDistinctEnumOrdering(left, right, leftType, rightType);
+        if ((leftType == typeof(object) && rightType == typeof(object)) ||
+            IsObjectVsNumericComparison(leftType, rightType))
         {
-            EmitDynamicComparison(">", left, right, gtLeftType, gtRightType, ilGenerator, local);
+            EmitDynamicComparison(op, left, right, leftType, rightType, ilGenerator, local);
             return typeof(bool);
         }
 
-
         // 检查是否是 LangObject（IL 模式的自定义类）运算符重载
-        if (gtLeftType != null && typeof(LangObject).IsAssignableFrom(gtLeftType))
+        if (leftType != null && typeof(LangObject).IsAssignableFrom(leftType))
         {
-            // 生成调用 _gt 方法的 IL 代码
-            left?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-            right?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-
-            // 如果右操作数是值类型，需要装箱
-            if (gtRightType is { IsValueType: true })
-            {
-                ilGenerator.Emit(OpCodes.Box, gtRightType);
-            }
-
-            // 调用 _gt 方法: LangObject._gt(object)
-            var gtMethod = typeof(LangObject).GetMethod("_gt")!;
-            ilGenerator.Emit(OpCodes.Callvirt, gtMethod);
+            EmitLangObjectOrdering(objectMethod, left, right, rightType, ilGenerator, local);
             return typeof(bool);
         }
 
         // 语言值（LangValueType / AnyLangValue）走语言层比较方法
-        if (gtLeftType is not null && typeof(LangValueType).IsAssignableFrom(gtLeftType))
+        if (leftType is not null && typeof(LangValueType).IsAssignableFrom(leftType))
         {
-            // 生成调用 Greater 方法的 IL 代码
-            left?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-            right?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-
-            // 如果右操作数不是 LangValueType，需要装箱
-            if (gtRightType != null && !typeof(LangValueType).IsAssignableFrom(gtRightType))
-            {
-                // 将基本类型转换为 LangValueType
-                ConvertToLangValueType(ilGenerator, gtRightType);
-            }
-
-            // 调用 Greater 方法: AnyLangValue.Greater(LangValueType)
-            var greaterMethod = typeof(LangValueType).GetMethod("Greater", [typeof(LangValueType)])!;
-            ilGenerator.Emit(OpCodes.Callvirt, greaterMethod);
+            EmitLangValueOrdering(valueMethod, left, right, rightType, ilGenerator, local);
             return typeof(bool);
         }
 
-        if (TryEmitLanguageOrdering(">", left, right, gtLeftType, gtRightType, ilGenerator, local))
+        if (TryEmitLanguageOrdering(op, left, right, leftType, rightType, ilGenerator, local))
         {
             return typeof(bool);
         }
 
-        // 处理 ForIn 循环中变量的特殊情况（object vs int）
-        if (IsObjectVsNumericComparison(gtLeftType, gtRightType))
+        left?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+        right?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+        EmitNumericPromotion(ilGenerator, leftType, rightType);
+        ilGenerator.Emit(useGreaterOpcode ? OpCodes.Cgt : OpCodes.Clt);
+        if (!strict)
         {
-            // 按位置装箱：数值在左侧时必须先装箱左操作数
-            EmitBoxedOperands(left, right, gtLeftType, gtRightType, ilGenerator, local);
-
-            // 使用 IComparable.CompareTo 方法进行比较
-            var compareToMethod = typeof(IComparable).GetMethod("CompareTo", [typeof(object)])!;
-            ilGenerator.Emit(OpCodes.Callvirt, compareToMethod);
-            ilGenerator.Emit(OpCodes.Ldc_I4_0);
-            ilGenerator.Emit(OpCodes.Cgt);
-        }
-        else
-        {
-            left?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-            right?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-            EmitNumericPromotion(ilGenerator, gtLeftType, gtRightType);
-            ilGenerator.Emit(OpCodes.Cgt);
+            ilGenerator.Emit(OpCodes.Ldc_I4_1);
+            ilGenerator.Emit(OpCodes.Xor);
         }
 
         return typeof(bool);
     }
+
+    /// <summary>
+    /// 对 LangObject 操作数调用 <c>_gt/_lt/_le/_ge</c> 重载，右侧值类型先装箱。
+    /// </summary>
+    private static void EmitLangObjectOrdering(
+        string methodName,
+        LangExpression? left,
+        LangExpression? right,
+        Type? rightType,
+        ILGenerator ilGenerator,
+        LocalManager local)
+    {
+        left?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+        right?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+        if (rightType is { IsValueType: true })
+        {
+            ilGenerator.Emit(OpCodes.Box, rightType);
+        }
+
+        ilGenerator.Emit(OpCodes.Callvirt, typeof(LangObject).GetMethod(methodName)!);
+    }
+
+    /// <summary>
+    /// 对 LangValueType 操作数调用语言层比较方法，右侧非语言值先包装。
+    /// </summary>
+    private static void EmitLangValueOrdering(
+        string methodName,
+        LangExpression? left,
+        LangExpression? right,
+        Type? rightType,
+        ILGenerator ilGenerator,
+        LocalManager local)
+    {
+        left?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+        right?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+        if (rightType != null && !typeof(LangValueType).IsAssignableFrom(rightType))
+        {
+            ConvertToLangValueType(ilGenerator, rightType);
+        }
+
+        ilGenerator.Emit(OpCodes.Callvirt,
+            typeof(LangValueType).GetMethod(methodName, [typeof(LangValueType)])!);
+    }
+
+    /// <summary>
+    /// 生成大于比较 IL 代码
+    /// </summary>
+    public static Type GenerateGreaterThan(
+        LangExpression? left,
+        LangExpression? right,
+        ILGenerator ilGenerator,
+        LocalManager local) =>
+        GenerateOrdering(">", true, "_gt", nameof(LangValueType.Greater), true, left, right, ilGenerator, local);
 
     /// <summary>
     /// 生成小于比较 IL 代码
@@ -272,87 +298,8 @@ internal static class ComparisonOpHelper
         LangExpression? left,
         LangExpression? right,
         ILGenerator ilGenerator,
-        LocalManager local)
-    {
-        // 获取操作数类型
-        var ltLeftType = left?.Accept(new TypeInferenceVisitor(local));
-        var ltRightType = right?.Accept(new TypeInferenceVisitor(local));
-        RejectBooleanOrderingOperands(left, right, ltLeftType, ltRightType);
-        RejectDistinctEnumOrdering(left, right, ltLeftType, ltRightType);
-        if ((ltLeftType == typeof(object) && ltRightType == typeof(object)) ||
-            IsObjectVsNumericComparison(ltLeftType, ltRightType))
-        {
-            EmitDynamicComparison("<", left, right, ltLeftType, ltRightType, ilGenerator, local);
-            return typeof(bool);
-        }
-
-
-        // 检查是否是 LangObject（IL 模式的自定义类）运算符重载
-        if (ltLeftType != null && typeof(LangObject).IsAssignableFrom(ltLeftType))
-        {
-            // 生成调用 _lt 方法的 IL 代码
-            left?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-            right?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-
-            // 如果右操作数是值类型，需要装箱
-            if (ltRightType is { IsValueType: true })
-            {
-                ilGenerator.Emit(OpCodes.Box, ltRightType);
-            }
-
-            // 调用 _lt 方法: LangObject._lt(object)
-            var ltMethod = typeof(LangObject).GetMethod("_lt")!;
-            ilGenerator.Emit(OpCodes.Callvirt, ltMethod);
-            return typeof(bool);
-        }
-
-        // 语言值（LangValueType / AnyLangValue）走语言层比较方法
-        if (ltLeftType is not null && typeof(LangValueType).IsAssignableFrom(ltLeftType))
-        {
-            // 生成调用 Less 方法的 IL 代码
-            left?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-            right?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-
-            // 如果右操作数不是 LangValueType，需要装箱
-            if (ltRightType != null && !typeof(LangValueType).IsAssignableFrom(ltRightType))
-            {
-                // 将基本类型转换为 LangValueType
-                ConvertToLangValueType(ilGenerator, ltRightType);
-            }
-
-            // 调用 Less 方法: AnyLangValue.Less(LangValueType)
-            var lessMethod = typeof(LangValueType).GetMethod("Less", [typeof(LangValueType)])!;
-            ilGenerator.Emit(OpCodes.Callvirt, lessMethod);
-            return typeof(bool);
-        }
-
-        if (TryEmitLanguageOrdering("<", left, right, ltLeftType, ltRightType, ilGenerator, local))
-        {
-            return typeof(bool);
-        }
-
-        // 处理 ForIn 循环中变量的特殊情况（object vs int）
-        if (IsObjectVsNumericComparison(ltLeftType, ltRightType))
-        {
-            // 按位置装箱：数值在左侧时必须先装箱左操作数
-            EmitBoxedOperands(left, right, ltLeftType, ltRightType, ilGenerator, local);
-
-            // 使用 IComparable.CompareTo 方法进行比较
-            var compareToMethod = typeof(IComparable).GetMethod("CompareTo", [typeof(object)])!;
-            ilGenerator.Emit(OpCodes.Callvirt, compareToMethod);
-            ilGenerator.Emit(OpCodes.Ldc_I4_0);
-            ilGenerator.Emit(OpCodes.Clt);
-        }
-        else
-        {
-            left?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-            right?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-            EmitNumericPromotion(ilGenerator, ltLeftType, ltRightType);
-            ilGenerator.Emit(OpCodes.Clt);
-        }
-
-        return typeof(bool);
-    }
+        LocalManager local) =>
+        GenerateOrdering("<", true, "_lt", nameof(LangValueType.Less), false, left, right, ilGenerator, local);
 
     /// <summary>
     /// 生成等于比较 IL 代码
@@ -480,86 +427,9 @@ internal static class ComparisonOpHelper
         ILGenerator ilGenerator,
         LocalManager local)
     {
-        var leftOpType = left?.Accept(new TypeInferenceVisitor(local));
-        var rightOpType = right?.Accept(new TypeInferenceVisitor(local));
-
-        // 不同枚举类型之间恒不相等（!= 恒为 true），与解释器/VM 一致
-        if (AreDistinctEnums(leftOpType, rightOpType))
-        {
-            EmitDiscardedOperands(left, right, ilGenerator, local);
-            ilGenerator.Emit(OpCodes.Ldc_I4_1);
-            return typeof(bool);
-        }
-
-        if (leftOpType != null && typeof(LangObject).IsAssignableFrom(leftOpType))
-        {
-            // != 自动通过 !SafeEquals(left, right) 实现，与解释器/VM 语义一致
-            left?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-            right?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-            if (rightOpType is { IsValueType: true })
-            {
-                ilGenerator.Emit(OpCodes.Box, rightOpType);
-            }
-
-            var safeEqualsMethod = typeof(LangObject).GetMethod(nameof(LangObject.SafeEquals))!;
-            ilGenerator.Emit(OpCodes.Call, safeEqualsMethod);
-        }
-        else if (leftOpType is not null && typeof(LangValueType).IsAssignableFrom(leftOpType))
-        {
-            // 语言值走 Equal；否则 Ceq 只比较引用。
-            left?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-            right?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-            if (rightOpType != null && !typeof(LangValueType).IsAssignableFrom(rightOpType))
-            {
-                ConvertToLangValueType(ilGenerator, rightOpType);
-            }
-
-            var equalMethod = typeof(LangValueType).GetMethod(
-                nameof(LangValueType.Equal), [typeof(LangValueType)])!;
-            ilGenerator.Emit(OpCodes.Callvirt, equalMethod);
-        }
-        // 元组：与 == 同一套语言层逐元素比较，再取反。
-        else if (IsValueTupleType(leftOpType) || IsValueTupleType(rightOpType))
-        {
-            EmitBoxedOperands(left, right, leftOpType, rightOpType, ilGenerator, local);
-            ilGenerator.Emit(OpCodes.Call,
-                typeof(IlValueBridge).GetMethod(nameof(IlValueBridge.ValuesEqual))!);
-        }
-        // 数组 / 列表 / 字典按集合深度值相等（与解释器一致），末尾统一取反
-        else if (Old8Lang.Runtime.LangCollectionEquality.IsCollectionType(leftOpType) ||
-            Old8Lang.Runtime.LangCollectionEquality.IsCollectionType(rightOpType))
-        {
-            // DeepEquals 接收 object，值类型操作数（元组等）必须逐个装箱
-            EmitBoxedOperands(left, right, leftOpType, rightOpType, ilGenerator, local);
-            ilGenerator.Emit(OpCodes.Call,
-                typeof(Old8Lang.Runtime.LangCollectionEquality).GetMethod(
-                    nameof(Old8Lang.Runtime.LangCollectionEquality.DeepEquals))!);
-        }
-        // 字符串按值比较，否则 Ceq 只比较引用
-        else if (leftOpType == typeof(string) && rightOpType == typeof(string))
-        {
-            left?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-            right?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-            var equalsMethod = typeof(string).GetMethod("Equals", [typeof(string), typeof(string)])!;
-            ilGenerator.Emit(OpCodes.Call, equalsMethod);
-        }
-        // 任一侧静态类型为 object：运行期按值比较；动态值可能是集合，
-        // 非集合值由 DeepEquals 内部退回动态相等（装箱枚举按 int32 比较）。
-        else if (HasObjectOperand(leftOpType, rightOpType))
-        {
-            EmitBoxedOperands(left, right, leftOpType, rightOpType, ilGenerator, local);
-            var equalsMethod = typeof(Old8Lang.Runtime.LangCollectionEquality).GetMethod(
-                nameof(Old8Lang.Runtime.LangCollectionEquality.DeepEquals))!;
-            ilGenerator.Emit(OpCodes.Call, equalsMethod);
-        }
-        else
-        {
-            left?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-            right?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-            EmitNumericPromotion(ilGenerator, leftOpType, rightOpType);
-            ilGenerator.Emit(OpCodes.Ceq);
-        }
-
+        // != 与 == 走同一条发射路径后整体取反：
+        // 枚举、LangObject、语言值、元组、集合、字符串、object、数值分支逐一对应。
+        GenerateEquals(left, right, ilGenerator, local);
         ilGenerator.Emit(OpCodes.Ldc_I4_1);
         ilGenerator.Emit(OpCodes.Xor);
         return typeof(bool);
@@ -573,88 +443,8 @@ internal static class ComparisonOpHelper
         LangExpression? left,
         LangExpression? right,
         ILGenerator ilGenerator,
-        LocalManager local)
-    {
-        // 获取操作数类型
-        var leftType = left?.Accept(new TypeInferenceVisitor(local));
-        var rightType = right?.Accept(new TypeInferenceVisitor(local));
-
-        RejectBooleanOrderingOperands(left, right, leftType, rightType);
-        RejectDistinctEnumOrdering(left, right, leftType, rightType);
-        if ((leftType == typeof(object) && rightType == typeof(object)) ||
-            IsObjectVsNumericComparison(leftType, rightType))
-        {
-            EmitDynamicComparison("<=", left, right, leftType, rightType, ilGenerator, local);
-            return typeof(bool);
-        }
-
-
-        // 检查是否是 LangObject（IL 模式的自定义类）运算符重载
-        if (leftType != null && typeof(LangObject).IsAssignableFrom(leftType))
-        {
-            // 生成调用 _le 方法的 IL 代码
-            left?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-            right?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-
-            // 如果右操作数是值类型，需要装箱
-            if (rightType is { IsValueType: true })
-            {
-                ilGenerator.Emit(OpCodes.Box, rightType);
-            }
-
-            // 调用 _le 方法: LangObject._le(object)
-            var leMethod = typeof(LangObject).GetMethod("_le")!;
-            ilGenerator.Emit(OpCodes.Callvirt, leMethod);
-            return typeof(bool);
-        }
-
-        // 语言值（LangValueType / AnyLangValue）走语言层比较方法
-        if (leftType is not null && typeof(LangValueType).IsAssignableFrom(leftType))
-        {
-            // 生成调用 LessEqual 方法的 IL 代码
-            left?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-            right?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-
-            // 如果右操作数不是 LangValueType，需要装箱
-            if (rightType != null && !typeof(LangValueType).IsAssignableFrom(rightType))
-            {
-                // 将基本类型转换为 LangValueType
-                ConvertToLangValueType(ilGenerator, rightType);
-            }
-
-            // 调用 LessEqual 方法: AnyLangValue.LessEqual(LangValueType)
-            var lessEqualMethod = typeof(LangValueType).GetMethod("LessEqual", [typeof(LangValueType)])!;
-            ilGenerator.Emit(OpCodes.Callvirt, lessEqualMethod);
-            return typeof(bool);
-        }
-
-        // object 与 int 混用（如未注解的函数参数）：装箱后按 IComparable 比较
-        if (IsObjectVsNumericComparison(leftType, rightType))
-        {
-            // 按位置装箱：数值在左侧时必须先装箱左操作数
-            EmitBoxedOperands(left, right, leftType, rightType, ilGenerator, local);
-            var compareToMethod = typeof(IComparable).GetMethod("CompareTo", [typeof(object)])!;
-            ilGenerator.Emit(OpCodes.Callvirt, compareToMethod);
-            ilGenerator.Emit(OpCodes.Ldc_I4_0);
-            ilGenerator.Emit(OpCodes.Cgt);
-            ilGenerator.Emit(OpCodes.Ldc_I4_1);
-            ilGenerator.Emit(OpCodes.Xor);
-            return typeof(bool);
-        }
-
-        if (TryEmitLanguageOrdering("<=", left, right, leftType, rightType, ilGenerator, local))
-        {
-            return typeof(bool);
-        }
-
-        left?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        right?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        EmitNumericPromotion(ilGenerator, leftType, rightType);
-        ilGenerator.Emit(OpCodes.Cgt);
-        ilGenerator.Emit(OpCodes.Ldc_I4_1);
-        ilGenerator.Emit(OpCodes.Xor);
-        return typeof(bool);
-    }
+        LocalManager local) =>
+        GenerateOrdering("<=", false, "_le", nameof(LangValueType.LessEqual), true, left, right, ilGenerator, local);
 
     /// <summary>
     /// 生成大于等于比较 IL 代码
@@ -664,88 +454,8 @@ internal static class ComparisonOpHelper
         LangExpression? left,
         LangExpression? right,
         ILGenerator ilGenerator,
-        LocalManager local)
-    {
-        // 获取操作数类型
-        var leftType = left?.Accept(new TypeInferenceVisitor(local));
-        var rightType = right?.Accept(new TypeInferenceVisitor(local));
-
-        RejectBooleanOrderingOperands(left, right, leftType, rightType);
-        RejectDistinctEnumOrdering(left, right, leftType, rightType);
-        if ((leftType == typeof(object) && rightType == typeof(object)) ||
-            IsObjectVsNumericComparison(leftType, rightType))
-        {
-            EmitDynamicComparison(">=", left, right, leftType, rightType, ilGenerator, local);
-            return typeof(bool);
-        }
-
-
-        // 检查是否是 LangObject（IL 模式的自定义类）运算符重载
-        if (leftType != null && typeof(LangObject).IsAssignableFrom(leftType))
-        {
-            // 生成调用 _ge 方法的 IL 代码
-            left?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-            right?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-
-            // 如果右操作数是值类型，需要装箱
-            if (rightType is { IsValueType: true })
-            {
-                ilGenerator.Emit(OpCodes.Box, rightType);
-            }
-
-            // 调用 _ge 方法: LangObject._ge(object)
-            var geMethod = typeof(LangObject).GetMethod("_ge")!;
-            ilGenerator.Emit(OpCodes.Callvirt, geMethod);
-            return typeof(bool);
-        }
-
-        // 语言值（LangValueType / AnyLangValue）走语言层比较方法
-        if (leftType is not null && typeof(LangValueType).IsAssignableFrom(leftType))
-        {
-            // 生成调用 GreaterEqual 方法的 IL 代码
-            left?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-            right?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-
-            // 如果右操作数不是 LangValueType，需要装箱
-            if (rightType != null && !typeof(LangValueType).IsAssignableFrom(rightType))
-            {
-                // 将基本类型转换为 LangValueType
-                ConvertToLangValueType(ilGenerator, rightType);
-            }
-
-            // 调用 GreaterEqual 方法: AnyLangValue.GreaterEqual(LangValueType)
-            var greaterEqualMethod = typeof(LangValueType).GetMethod("GreaterEqual", [typeof(LangValueType)])!;
-            ilGenerator.Emit(OpCodes.Callvirt, greaterEqualMethod);
-            return typeof(bool);
-        }
-
-        // object 与 int 混用（如未注解的函数参数）：装箱后按 IComparable 比较
-        if (IsObjectVsNumericComparison(leftType, rightType))
-        {
-            // 按位置装箱：数值在左侧时必须先装箱左操作数
-            EmitBoxedOperands(left, right, leftType, rightType, ilGenerator, local);
-            var compareToMethod = typeof(IComparable).GetMethod("CompareTo", [typeof(object)])!;
-            ilGenerator.Emit(OpCodes.Callvirt, compareToMethod);
-            ilGenerator.Emit(OpCodes.Ldc_I4_0);
-            ilGenerator.Emit(OpCodes.Clt);
-            ilGenerator.Emit(OpCodes.Ldc_I4_1);
-            ilGenerator.Emit(OpCodes.Xor);
-            return typeof(bool);
-        }
-
-        if (TryEmitLanguageOrdering(">=", left, right, leftType, rightType, ilGenerator, local))
-        {
-            return typeof(bool);
-        }
-
-        left?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        right?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-        EmitNumericPromotion(ilGenerator, leftType, rightType);
-        ilGenerator.Emit(OpCodes.Clt);
-        ilGenerator.Emit(OpCodes.Ldc_I4_1);
-        ilGenerator.Emit(OpCodes.Xor);
-        return typeof(bool);
-    }
+        LocalManager local) =>
+        GenerateOrdering(">=", false, "_ge", nameof(LangValueType.GreaterEqual), false, left, right, ilGenerator, local);
 
     /// <summary>
     /// 两个操作数是否属于不同的枚举类型。
