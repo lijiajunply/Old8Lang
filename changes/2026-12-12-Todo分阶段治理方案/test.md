@@ -2710,3 +2710,38 @@ Todo「方法重载与嵌套类在 VM/IL 受限」、Todo「IL 对联合类型�
 **遗留**
 
 见 `changes/Todo.md`「批次 44 探针顺带发现」与各子报告「遗留」段。
+
+## 8.79 批次 45 修复记录（2026-12-13）
+
+**探针（修复前 → 修复后，三模式）**
+
+| 探针 | 修复前 | 修复后 |
+|---|---|---|
+| 子类方法裸名读/写父类静态字段（`A.count`） | `-il` 变量未声明/无效 IL；`-vm` 编译期 `NAME_ERROR`；解释器仅导入表可见时部分可用 | 三模式 `5/6/6/6/6` |
+| 父类方法词法绑定 + 子类 `A.count` 限定写 | 同上 | 三模式 `5/6/6/10/10` |
+| 三级继承静态字段 | 同上 | 三模式 `1/2/2/2` |
+| 子类静态方法裸名读写 | `-il` 静态方法无 `this`；`-vm` `NAME_ERROR` | 三模式 `5/6/6/6` |
+| 子类重声明同名静态字段（遮蔽） | 跨模式不一致 | 三模式 `100/110/110/5/6/6/6/110` |
+| `class IntBox extends Box`（裸泛型父类） | `-f` `3`；`-il`/`-vm` `ATTRIBUTE_ERROR 'IntBox' 没有属性 'val'` | 三模式 `3 7 14 box:7 7` 等（7 个探针） |
+| `class Num<T> where T: struct` + `class IntNum extends Num` | `-f` `3`（静默）、`-il`/`-vm` `ATTRIBUTE_ERROR` | 三模式 `TYPE_ERROR` |
+| `Task.Delay(5).Await().ToStr()` | `-il` `delay=null` | 三模式 `delay=` |
+| `Task.Factory.StartNew(() -> 5).Result` | `-il` `ATTRIBUTE_ERROR 'Task' 没有属性 'Result'` | 三模式 `factory=5` |
+| `Thread.Sleep` / `TaskScheduler.Default` / `Thread.CurrentThread()` | `-il` 编译期 `IL001` 无效 IL | 三模式 `sleep-ok` / `sched=TaskScheduler` / `current-ok` |
+| `super.init()` / `super.nope()` 缺目标（`try/catch`） | `-il` 编译期 `INVALID_OPERATION_ERROR`，`catch` 不执行 | 三模式 `caught=METHOD_NOT_FOUND_ERROR` |
+| 未捕获的 `super.nope()` | `-il` 编译期退出 | 三模式运行期退出，位置 7:9/7:15（IL 指向方法名记号） |
+
+**回归**
+
+- `InheritedStaticFieldCrossModeTests` 5 例、`BareGenericParentInheritanceCrossModeTests` 7 例、`SuperMissingTargetCrossModeTests` 6 例。
+- `ApiTaskStaticClassConformanceTests` strict 22/22（含恢复的 `API-STC-003` 分类 Fact）；一致性目录 `conformanceEntries` 清空，3 条 `KnownDefectLink` 删除。
+- 门禁首轮发现解释器 mixin 静态字段回归（`MixinStaticFieldBareNameCrossModeTests` 3 例 `NAME_ERROR`）：原因是新的父链注入只走类模板、漏掉 mixin；`EnumerateStaticMembersAlongChain` 改为每层「自身 → mixin（含父 mixin）」后 28/28 定向通过（含 `MixinStaticAndMroCrossModeTests`）。
+
+**门禁**
+
+全量 PR 门禁通过（EXIT=0，runId `20261213T052359Z-9032ad88`）：七项目共 5336 例，5334 通过、2 跳过、0 失败；`knownFailures`、`knownDefectRecovered`、`infrastructureErrors` 均为空。分项目：Parser 970、Conformance 996、Runtime 212、Backends 2308（2310 中 2 跳过）、Libraries 144、LanguageServer 556、Integration 148。
+
+严格档：`O8_CONFORMANCE_STRICT=1` 全量 995/995（恢复分类 Fact 前）；恢复后 `ApiTaskStaticClass` strict 22/22。
+
+**遗留**
+
+见 `changes/Todo.md`「批次 45 探针顺带发现」与各子报告「遗留」段。

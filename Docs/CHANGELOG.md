@@ -9,6 +9,20 @@
 
 ---
 
+## 2026-12-13（继承静态字段、裸泛型父类与 Task 静态类）
+
+**语法**
+
+- 非泛型类继承裸泛型父类（`class IntBox extends Box`）时，父类未写出的类型参数按动态类型处理；父类约束不接受动态类型（如 `where T: struct`）时报 `TYPE_ERROR`，提示保留类型参数。
+
+**API**
+
+- 类的静态字段可被派生类方法按裸名读写，写入落在声明该字段的类；派生类重声明同名静态字段时以派生类存储为准。
+- IL 模式下 `Task.Delay(...).Await()` 的无返回值结果、`Task.Factory.StartNew(...).Result`、`Thread.Sleep`、`TaskScheduler.Default`、`Thread.CurrentThread()` 与其他两种模式一致。
+- `super` 调用的目标不存在时，IL 也在运行期报可捕获的 `METHOD_NOT_FOUND_ERROR`。
+
+---
+
 ## 2026-12-13（泛型父类继承、模块变量与泛型接口检查）
 
 **语法**

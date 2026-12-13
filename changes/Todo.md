@@ -2225,10 +2225,11 @@ EOF
 
 ## 批次 43 探针顺带发现（2026-12-13）
 
-- [ ] **IL `super` 缺失目标为编译期 `INVALID_OPERATION_ERROR`**
+- [x] **IL `super` 缺失目标为编译期 `INVALID_OPERATION_ERROR`**
   - **来源**：批次 43 解释器 super 修复（`batch43-super.md` §遗留）。
   - **现象**：`super.init()`/`super.nope()` 缺目标时 `-f`/`-vm` 为运行期可捕获 `METHOD_NOT_FOUND_ERROR`，`-il` 在编译期报 `INVALID_OPERATION_ERROR`（消息一致）。
   - **待办**：裁决 IL 是否改为运行期检查；若保留阶段差异，在 MODE_SUPPORT 已知限制中登记。
+  - **处置（2026-12-13 批次 45）**：裁决为运行期可捕获。IL 找不到父类目标签名时不再编译期抛错，改为发射 `IlTypeErrors.ThrowMethodNotFound` 桩（类名 + 方法名 + 调用点行列），三模式均 `METHOD_NOT_FOUND_ERROR` 且错误码/消息一致。回归 `SuperMissingTargetCrossModeTests` 6 例，见 `batch45-super.md`。
 
 - [x] **直接父类无 `init`、祖类有 `init` 时跨模式行为未验证**
   - **来源**：批次 43 解释器 super 修复（`batch43-super.md` §遗留）。
@@ -2254,15 +2255,70 @@ EOF
   - **待办**：三模式统一「显式特化父类名」解析，或语法层拒绝该形态并给可捕获错误。
   - **处置（2026-12-13 批次 44）**：裁决为解析期拒绝（提示让子类声明类型参数），三模式统一 `SYNTAX_ERROR`；`class C<T> extends Box` 省略实参改为按位置绑定子类类型参数（三模式 `3`）。回归 `GenericInheritanceBindingParserTests` 与 `GenericInheritanceFieldAndInitCrossModeTests`，见 `batch44-inherit.md`。裸父类形态（`class IntBox extends Box`）另记条目。
 
-- [ ] **静态字段裸名不沿父类链继承**
+- [x] **静态字段裸名不沿父类链继承**
   - **来源**：批次 43 VM 父类字段修复（显式保留本类静态字段判定，`batch43-vmfield.md`）。
   - **现象**：实例字段裸名已沿父链；静态字段裸名仍只认本类，跨模式语义未裁决。
   - **待办**：与 mixin 静态字段裸名（上节条目）一起裁决「裸名可见性 + 限定名要求」。
+  - **处置（2026-12-13 批次 45）**：裁决为「静态字段只有声明类一份存储」。解释器 `TypeTemplate.EnumerateStaticMembersAlongChain` 按当前类→父类注入（每层先自身、再 mixin，含父 mixin）并在出口写回声明类；IL `DefineFields` 登记祖先字段、裸名静态走 `ldsfld/stsfld`（不再压 `ldarg.0`）；VM 编译期 `GetStaticFieldOwner` 与运行期 `FindStaticFieldOwnerInHierarchy` 都沿父链解析。三模式 `5/6/6/6/6`、`1/2/2/2`、跨类遮蔽 `100/110/…/110` 一致；回归 `InheritedStaticFieldCrossModeTests` 5 例，见 `batch45-static.md`。
 
 ## 批次 44 探针顺带发现（2026-12-13）
 
-- [ ] **非泛型子类继承裸泛型父类（`class IntBox extends Box`）三模式不一致**
+- [x] **非泛型子类继承裸泛型父类（`class IntBox extends Box`）三模式不一致**
   - **来源**：批次 44 泛型继承解析期契约（`batch44-inherit.md` §遗留）。
   - **现象**：`class Box<T> { val:T <- 3 }`、`class IntBox extends Box`：`-f` 输出 `3`，`-il`/`-vm` 报 `ATTRIBUTE_ERROR 类型 'IntBox' 没有属性 'val'`。语法层无法判定父类是否泛型（父类声明可在后），因此未与 `extends Box<int>` 一起在解析期拒绝。
   - **待办**：裁决裸父类形态（要求实参、要求子类保留类型参数，或运行期按未绑定类型参数处理），再统一三模式。
+  - **处置（2026-12-13 批次 45）**：裁决为「未写出的类型参数按动态类型（`object`）处理」——IL 继承父类 `Box_Object` 特化、VM `BaseClassName` 指向 `Box$object`、解释器把父类 `T` 替换为 `object`；约束不接受 `object`（如 `where T: struct`）时三模式统一 `TYPE_ERROR` 并提示保留类型参数。回归 `BareGenericParentInheritanceCrossModeTests` 7 例，见 `batch45-baregen.md`。
 
+## 批次 45 探针顺带发现（2026-12-13）
+
+- [ ] **`super` 目标存在但实参不匹配的 IL 错误码**
+  - **来源**：`batch45-super.md` §6.1。
+  - **现象**：`class A { func init(x:int) }` + `super.init()` 时 `-f`/`-vm` 为运行期 `ARGUMENT_ERROR`，IL 因找不到匹配签名报 `METHOD_NOT_FOUND_ERROR`。
+  - **待办**：对齐「方法存在但重载不匹配」与「方法不存在」的错误码分类。
+
+- [ ] **无父类类里的 `super` 错误码三模式不一致**
+  - **来源**：`batch45-super.md` §6.2。
+  - **现象**：IL 报运行期 `METHOD_NOT_FOUND_ERROR 类 'LangObject' 中未找到方法`；`-f` 为 `INVALID_OPERATION_ERROR 当前类没有父类`；`-vm` 为 `TYPE_ERROR 类 Standalone 没有父类`。
+  - **待办**：统一该形态的错误码（批次 45 只把它从编译期改为运行期可捕获）。
+
+- [ ] **`super.父类名(...)` 构造调用 IL/VM 不支持**
+  - **来源**：`batch45-super.md` §6.3。
+  - **现象**：`-f` 支持 `super.Person(name)` 映射到父类 `init`；IL/VM 只查字面名为 `Person` 的方法，报 `METHOD_NOT_FOUND_ERROR`。
+  - **待办**：三模式统一构造调用映射或在语法层限定。
+
+- [ ] **类声明前向引用时 IL/VM 丢父链**
+  - **来源**：`batch45-baregen.md` §5.1。
+  - **现象**：`class IntBox extends Box` 写在 `class Box` 之前：`-f` 正常，IL「变量 'val' 未声明」/ VM `NAME_ERROR`；非泛型父类同样。
+  - **待办**：IL/VM 类表改为两阶段构建（先登记全部类名再解析父链）。
+
+- [ ] **VM 经子类名调用继承的静态方法报 `METHOD_NOT_FOUND_ERROR`**
+  - **来源**：`batch45-baregen.md` §5.2。
+  - **待办**：VM 静态方法查找沿 `BaseClassName` 上溯（与静态字段一致）。
+
+- [ ] **VM 泛型类静态方法体内裸名写静态字段报 `NAME_ERROR`**
+  - **来源**：`batch45-baregen.md` §5.3。
+  - **现象**：`class Holder<T> { static count; static func bump() { count <- count + 1 } }` 在 `-vm` 报 `NAME_ERROR 名称 'count' 未定义`；普通类正常。
+  - **待办**：泛型特化外壳的静态字段裸名解析与普通类对齐。
+
+- [ ] **IL 约束错误文本用 CLR 类型名**
+  - **来源**：`batch45-baregen.md` §5.4。
+  - **现象**：非泛型子类继承泛型父类的约束拒绝，`-il` 文本为 `Object`，解释器/VM 为 `object`。
+  - **待办**：类型名展示统一走语言层名称。
+
+- [ ] **`Task.WhenAny` 含无结果任务的 `.Result` 三模式不一致**
+  - **来源**：`batch45-taskstatic.md` §7.1；一致性目录保留 `API-STC-003`。
+  - **现象**：`Task.WhenAny([Task.Delay(1)]).Result.ToStr()` 为 `-f` 空串 / `-il` `null` / `-vm` 空串。
+  - **待办**：`.Result` 路径复用 `.Await()` 的 `VoidLangValue` 保留语义。
+
+- [ ] **裸 `Task.Factory` 值对象三模式建模不一致**
+  - **来源**：`batch45-taskstatic.md` §7.2。
+  - **现象**：`f <- Task.Factory; f.ToStr()` 为 `-f` `ATTRIBUTE_ERROR`、`-il` `NativeObject(...TaskFactory)`、`-vm` `TaskFactory`。
+  - **待办**：统一静态属性值对象是否可当作语言值。
+
+- [ ] **`Task.Factory.StartNew` 第二实参类型校验不齐**
+  - **来源**：`batch45-taskstatic.md` §7.3、§7.4。
+  - **现象**：解释器/VM 要求第二实参是 `TaskScheduler`，IL 求值后忽略任意类型；`StaticClassNamedArguments` 表中该方法的第二形参名仍写作 `cancellationToken`。
+  - **待办**：值语义与类型错误路径对齐后再改共享命名表。
+
+
+- [ ] 2026-12-13 布局检查：三个后端目录的 g7_string_forin.old8 与资源索引哈希不一致，核对语料后刷新索引并复跑 check_layout.py。

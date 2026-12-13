@@ -2128,7 +2128,12 @@ class Box<T> {
 
 class Child<T> extends Box<T> { }   // 父类实参可省略：extends Box 等价 extends Box<T>
 class IntBox extends Box<int> { }   // 解析期拒绝：非泛型子类不能直接继承泛型特化
+class ObjBox extends Box { }        // 父类类型参数按动态类型处理（val 视为 object）
 ```
+
+`ObjBox` 这类非泛型子类继承裸泛型父类时，父类未绑定的类型参数按动态类型
+（`object`）处理；若父类约束不接受动态类型（如 `where T: struct`），三种模式
+统一报 `TYPE_ERROR`，需要让子类保留类型参数。
 
 #### 5.7.4 泛型类
 

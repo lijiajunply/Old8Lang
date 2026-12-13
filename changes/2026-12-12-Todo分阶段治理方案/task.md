@@ -47,6 +47,7 @@
 - [x] 批次 42：VM 泛型特化类父链（非泛型/泛型父类方法字段继承）、宿主只显式实现泛型字典接口对象（DapperRow/只读字典）转换为语言字典。见 batch42.md 与 test.md §8.76。
 - [x] 批次 43：解释器 `super` 缺失目标报 `METHOD_NOT_FOUND_ERROR`、VM 方法体裸名读写父类实例字段、IL 泛型特化类虚表分派、按名 `GetType` 类型值三模式对齐与桥接二次求值、测试临时目录按进程隔离。见 batch43.md 与 test.md §8.77。
 - [x] 批次 44：接口泛型实参 `is`/`as` 判定、mixin 静态字段裸名三模式、IL/VM 模块顶层变量存储隔离与 VM 写回持久、解释器泛型父类字段注解替换、IL 特化类字段初值、VM 继承 init、泛型父类 `extends` 解析期契约。见 batch44.md 与四个子报告、test.md §8.78。
+- [x] 批次 45：继承静态字段裸名三模式（声明类单一存储、跨类遮蔽、父类链查找）、非泛型子类继承裸泛型父类按 `object` 特化、IL Task 静态类（Delay/Await、Factory.StartNew、Sleep/TaskScheduler/CurrentThread）与 `VoidLangValue` 桥接保留、IL `super` 缺失目标改为运行期 `METHOD_NOT_FOUND_ERROR`；清理一致性目录 10 条 known-defect 基线与 3 条 `KnownDefectLink`。见 batch45.md 与四个子报告、test.md §8.79。
 - [ ] E7：全量和平台验收、移除已修精确基线、恢复覆盖并逐变体更新 Todo。
 
 每阶段完成时还需逐子项核对 [spec.md §4](spec.md#4-完成与保留规则)，不能仅勾选阶段标题。

@@ -46,6 +46,13 @@
 
 ## 本次复核修正的条目
 
+### 2026-12-13（Todo 分阶段治理第四十五批：继承静态字段、裸泛型父类与 Task 静态类）
+
+- **继承的静态字段裸名（2026-12-13）**：实例方法体与静态方法体内直接写 `count` 读写父类声明的静态字段，写入落在声明类唯一一份存储；`派生类.父类静态字段` 限定名同值；派生类重声明同名静态字段时派生类存储优先，父类方法仍词法绑定父类存储。三模式 `5/6/6/6/6`、`1/2/2/2`、跨类遮蔽 `100/110/…/110` 一致。回归 `InheritedStaticFieldCrossModeTests` 5 例。
+- **非泛型子类继承裸泛型父类（2026-12-13）**：`class IntBox extends Box`（`Box<T>`）在三种模式下把未写出的父类类型参数按动态类型处理（`val:T` 视为 `object`），字段、继承的 `init`、`T` 注解形参/返回值可用；父类约束不接受 `object`（如 `where T: struct`）时三模式统一 `TYPE_ERROR` 并提示保留类型参数。回归 `BareGenericParentInheritanceCrossModeTests` 7 例。
+- **IL Task / Thread 静态类（2026-12-13）**：`Task.Delay(...).Await()` 无返回值任务的结果与另两模式一致（`ToStr()` 为空串而非 `"null"`）；`Task.Factory.StartNew(...).Result` 可用；`Thread.Sleep`、`TaskScheduler.Default`、`Thread.CurrentThread()` 不再生成非法 IL。回归 `ApiTaskStaticClassConformanceTests`（strict 22 例，清理 10 条 known-defect 基线）。
+- **`super` 缺失目标（2026-12-13）**：IL 由编译期 `INVALID_OPERATION_ERROR` 改为运行期可捕获 `METHOD_NOT_FOUND_ERROR`，三模式错误码、消息与调用点行号一致。回归 `SuperMissingTargetCrossModeTests` 6 例。
+
 ### 2026-12-13（Todo 分阶段治理第四十四批：接口泛型实参、mixin 静态字段、模块存储与泛型继承）
 
 - **接口泛型实参的 `is`/`as`（2026-12-13）**：`b is Container<int>` / `b as Container<int>` 三模式只按接口基名判定，实参不参与（运行时与语法都不保留实现处实参）。类实现 `Container` 时 `is` 为 true、`as` 返回原实例；未实现时 false/null；非接口泛型目标（`Box<int>`）恒 false/null。VM 不再抛未处理异常。回归 `InterfaceGenericArgumentTargetCrossModeTests`。
@@ -526,7 +533,7 @@
 | 32 位 `int` 溢出（`2147483647 + 2147483646`） | 提升为 `double`（`4294967293`） | 32 位 `unchecked` 回绕（`-3`） | 64 位整数 `Int64`（`4294967293`） | **既定差异**：IL 刻意保持 `int` 静态映射 CLR `Int32` 以保性能；VM 不提升为 `double` 而以 64 位整数保留（`TypeOf` 为 `Int64`）；超范围计算请使用 `double` 字面量 |
 | 私有成员访问 / 未声明变量 / 未声明字段 / 未知方法 | 运行期报错 | 编译期报错 | 运行期报错 || 函数实参数量不匹配（过多/过少） | 运行期 `ARGUMENT_ERROR` | 编译期 `ARGUMENT_ERROR` | 运行期 `ARGUMENT_ERROR` | **既定差异**：IL 在发射调用前做静态数量检查；三端错误类别一致，仅阶段不同（2026-12-12 实测） |
  **既定差异**：2026-11-23 起 VM 补齐私有字段访问控制（`ACCESS_VIOLATION_ERROR`），2026-11-28 起三模式统一未声明字段报 `FIELD_NOT_DECLARED_ERROR`；编译期 vs 运行期阶段差异属后端模型本身 |
-| `super` 缺失目标（`super.init()` / `super.foo()` 在父类链找不到） | 运行期 `METHOD_NOT_FOUND_ERROR` | 编译期 `INVALID_OPERATION_ERROR` | 运行期 `METHOD_NOT_FOUND_ERROR` | **既定差异**：三端都是可诊断的语言错误且消息一致（「类 'A' 中未找到方法 'init'」），仅 IL 因静态解析发生在编译期；2026-12-13 实测（批次 43） |
+| `super` 缺失目标（`super.init()` / `super.foo()` 在父类链找不到） | 运行期 `METHOD_NOT_FOUND_ERROR` | 运行期 `METHOD_NOT_FOUND_ERROR` | 运行期 `METHOD_NOT_FOUND_ERROR` | 2026-12-13 批次 45 起三模式均为运行期可捕获错误，错误码、消息与调用点行号一致（IL 原先编译期 `INVALID_OPERATION_ERROR`） |
 | `(-1.0).Sqrt()` 与 `number.Sqrt()` | ✅（负数抛错） | ✅（负数抛错） | ✅（负数抛错） | 2026-11-28 统一：三模式均支持 `int`/`double` 实例 `.Sqrt()`，有效值返回 `double`，负数统一抛「平方根函数的参数必须是非负数」 |
 | `obj + 1`（`obj` 静态类型 `object`，运行期是 `double`） | ✅ | ✅ | ✅ | 2026-11-28 起 IL 六种算术运算均走 `IlDynamicArithmetic` 并在写回已定型变量时做动态转换 |
 | 数组 / 列表 `+` 拼接 | ✅ | ✅ | ✅ | 2026-11-15 统一：同类型按顺序拼接；数组 + 列表混合一致报错 |
@@ -650,10 +657,13 @@
 37. **IL 模块函数读取本模块顶层变量（2026-12-13 批次 41 修复）**：被导入模块的函数体按裸名读写本模块顶层变量在 IL 下可编译并取运行时当前值，别名/选择性导入仍按该模块快照取回；缺失的选择性导入符号由静默跳过改为编译期 `IMPORT_ERROR`（三模式错误码一致，但 IL 发生在编译期）。回归 `ModuleTopLevelVariableCrossModeTests` 4 例，见 test.md §8.76。遗留：同名模块变量共享全局槽位、VM 写回不持久，见 Todo。
 38. **VM 泛型特化类继承父类（2026-12-13 批次 42 修复）**：`class Derived<T> extends Base` 的特化类登记父类链，父类方法/字段与 `Derived<T> extends Base<T>` 的泛型父类特化在 VM 可用；覆盖方法经子类调用三模式一致。回归 `GenericInheritanceParentChainCrossModeTests` 3 例，见 `batch42-vmgen.md`；方法体内裸名读写父类实例字段已由批次 43 补齐（见第 41 条）。
 39. **宿主字典对象转换（2026-12-13 批次 42 修复）**：只显式实现 `IDictionary<,>`/`IReadOnlyDictionary<,>` 的宿主对象（如 Dapper 的 `DapperRow`）按条目转换为语言字典，`rows[0]["Name"]` 三模式可直接取值；非泛型 `IDictionary` 与 `Dictionary<,>` 行为不变。回归 `HostDictionaryConversionTests`、`DatabaseRowDictionaryTests`，见 `batch42-dapper.md`。
-40. **`super` 缺失目标的错误语义（2026-12-13 批次 43 修复）**：父类链（已合并祖类方法）找不到 `init` 或 `super.foo()` 目标时，解释器由静默返回 null / `ATTRIBUTE_ERROR` 改为可捕获的 `METHOD_NOT_FOUND_ERROR`，与 VM 一致；合法的 `super.init()`/`super.method()` 不变。IL 仍在编译期报 `INVALID_OPERATION_ERROR`（消息一致、错误码不同，见已知限制）。回归 `SuperMissingTargetCrossModeTests` 5 例，见 `batch43-super.md`。
-41. **VM 类方法裸名读写父类实例字段（2026-12-13 批次 43 修复）**：`class B extends A { func readX() -> int { return x } }`（`x` 定义在 `A`）的裸名读与 `x <- x + 1` 写回在 VM 可编译，沿 `BaseClassName` 链解析（含泛型特化名、防环）；mixin 方法体的合成类上下文仍按本类字段直查。三模式一致。回归 `InheritedFieldBareNameCrossModeTests` 4 例，见 `batch43-vmfield.md`。静态字段继承语义未裁决，见 Todo。
+40. **`super` 缺失目标的错误语义（2026-12-13 批次 43 修复）**：父类链（已合并祖类方法）找不到 `init` 或 `super.foo()` 目标时，解释器由静默返回 null / `ATTRIBUTE_ERROR` 改为可捕获的 `METHOD_NOT_FOUND_ERROR`，与 VM 一致；合法的 `super.init()`/`super.method()` 不变。IL 自批次 45 起也改为运行期可捕获错误（`IlTypeErrors.ThrowMethodNotFound` 桩），三模式错误码/消息/调用点一致。回归 `SuperMissingTargetCrossModeTests` 6 例，见 `batch43-super.md`、`batch45-super.md`。
+41. **VM 类方法裸名读写父类实例字段（2026-12-13 批次 43 修复）**：`class B extends A { func readX() -> int { return x } }`（`x` 定义在 `A`）的裸名读与 `x <- x + 1` 写回在 VM 可编译，沿 `BaseClassName` 链解析（含泛型特化名、防环）；mixin 方法体的合成类上下文仍按本类字段直查。三模式一致。回归 `InheritedFieldBareNameCrossModeTests` 4 例，见 `batch43-vmfield.md`。静态字段的父链继承由批次 45 补齐（见第 44 条）。
 42. **IL 泛型特化类实例方法虚表分派（2026-12-13 批次 43 修复）**：`GenericClassSpecializer` 生成的实例方法统一标为 `Public | Virtual | HideBySig`（不带 `NewSlot`），与普通类一致；父类方法体内的裸调 `hello()` 在兼容签名被 `Derived<T>` 覆盖时按运行期接收者分派（`derived`），未覆盖与私有方法行为不变。回归 `ParentMethodImplicitOverrideDispatchCrossModeTests` 6 例，见 `batch43-vmdispatch.md`。
 43. **按名 `GetType` 类型值与桥接实参（2026-12-13 批次 43 修复）**：`GetType("User")`/`GetType("int")` 三模式返回类型值（`.Name`、`IsPrimitive()`、与字符串比较一致），未知类型名报可捕获 `INVALID_OPERATION_ERROR`；类型值作为模块/静态类桥接实参不再被二次求值（原 IL/VM 报「类型表达式求值失败」），`GetType(非字符串)` 统一报 `INVALID_OPERATION_ERROR`（IL 不再生成无效 IL）。回归 `GetTypeByNameCrossModeTests` 4 例，见 `batch43-gettype.md`。
+44. **继承的静态字段裸名读写（2026-12-13 批次 45 修复）**：实例/静态方法体内的裸名静态字段沿「当前执行类 → 父类」解析，写入落在声明类唯一一份存储；`派生类.父类静态字段` 限定名同值；子类重声明同名静态字段时子类存储优先。IL 祖先字段登记进 `FieldVar`、静态字段发 `ldsfld/stsfld`（不再压 `ldarg.0`）；VM 编译期与运行期都沿父链查找声明类。回归 `InheritedStaticFieldCrossModeTests` 5 例，见 `batch45-static.md`。
+45. **非泛型子类继承裸泛型父类（2026-12-13 批次 45 修复）**：`class IntBox extends Box` 的父类类型参数按 `object` 特化（IL `Box_Object`、VM `Box$object`、解释器把 `T` 替换为 `object`），字段/`init`/`T` 注解形参与返回值可用；约束拒绝 `object` 时三模式统一 `TYPE_ERROR`。回归 `BareGenericParentInheritanceCrossModeTests` 7 例，见 `batch45-baregen.md`。
+46. **IL `Task` / `Thread` 静态类（2026-12-13 批次 45 修复）**：`Task.Delay(...).Await()` 的无返回值结果保留语言空值（`ToStr()` 为空串）、桥接实例方法结果不再把 `VoidLangValue` 解包成原生 null；`Task.Factory.StartNew(...).Result` 与 `Thread.Sleep`/`TaskScheduler.Default`/`Thread.CurrentThread()` 不再触发 `ATTRIBUTE_ERROR` 或非法 IL。回归 `ApiTaskStaticClassConformanceTests`（strict 22 例），见 `batch45-taskstatic.md`。
 
 ### 虚拟机模式
 
