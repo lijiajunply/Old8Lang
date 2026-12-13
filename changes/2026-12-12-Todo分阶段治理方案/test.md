@@ -2135,3 +2135,46 @@ Backends 全量：2153 通过 / 2 跳过 / 0 失败。
 **Todo 845 复核**
 
 `VectorNativeStaticCrossModeTests`（直接路径/别名链/选择性导入）7/7 通过，条目已回勾，无代码改动。
+
+### 8.66 第三十一批：类成员 `function` 解析期拒绝与解释器多余实参守卫（2026-12-13）
+
+**范围**
+
+Todo 1975（类成员 `function` 被当成伪静态字段、方法退化为实例方法）与 Todo 863（解释器非 Vector 路径静默忽略多余实参）。
+
+**修复前探针**
+
+| 探针 | 场景 | 修复前 |
+|---|---|---|
+| `/tmp/b31/fn_keyword.old8` | `public static function f()` | `-f` 走伪字段分支、方法退化，三模式表现各不相同（IL「变量未声明」、VM `METHOD_NOT_FOUND_ERROR`） |
+| `/tmp/b31/keys_extra.old8` | `d.Keys(1)` | `-f` 输出键列表（静默忽略实参） |
+| `/tmp/b31/tostring_x.old8` | `i.ToString("X")` | `-f` 输出 `42`（静默忽略实参） |
+
+**修复后探针**
+
+| 探针 | `-f` | `-il` | `-vm` |
+|---|---|---|---|
+| `fn_keyword.old8` | `SYNTAX_ERROR 类成员声明不支持 'function'` | 同左 | 同左 |
+| `keys_extra.old8` | `ARGUMENT_ERROR 期望最多 0 个参数` | 编译期「方法 'Keys' 未找到」 | `METHOD_NOT_FOUND_ERROR` |
+| `tostring_x.old8` | `ARGUMENT_ERROR 期望最多 0 个参数` | `NULL_REFERENCE_ERROR`（宿主 NRE，另记） | `2A`（CLR 格式化重载，另记） |
+| `equals_extra.old8` | `ARGUMENT_ERROR 期望最多 1 个参数` | 静默 `false`（另记） | `Parameter count mismatch.`（另记） |
+
+`fn_keyword` 三模式逐列一致；`keys_extra` 三模式均拒绝。`tostring_x`/`equals_extra` 的 IL/VM 分派差异与解释器守卫正交，登记至 `changes/Todo.md`「批次 31 探针顺带发现」。
+
+**回归**
+
+- Parser：`ParserErrorTests.Parser_ClassMemberWithFunctionKeyword_ThrowsSyntaxError` 3 例；语料 `tests/TestFiles/Parser/Syntax/class_member_function_keyword_error.old8`。
+- Backends：`FunctionKeywordMemberRejectedTests` 5 例（4 种修饰符组合三入口拒绝 + 合法 `func` 声明三模式可运行）、`ExtraArgumentRejectionCrossModeTests` 3 例；`GenericStaticMemberCrossModeTests` 的 `public function poke()` 改为 `public func poke()` 后 4 例仍通过。
+
+**定向**
+
+`dotnet test tests/Old8Lang.Tests.Backends -c Release --filter "FullyQualifiedName~FunctionKeywordMemberRejectedTests|FullyQualifiedName~GenericStaticMemberCrossModeTests|FullyQualifiedName~ExtraArgumentRejectionCrossModeTests"`：12/12 通过。
+
+`dotnet test tests/Old8Lang.Tests.Parser -c Release --filter "FullyQualifiedName~ParserErrorTests"`：15/15 通过。
+
+**门禁**
+
+| 命令 | 结果 |
+|---|---|
+| `dotnet build Old8Lang.sln -c Release` | 0 错误 / 0 警告 |
+| `run_tests.py --profile default --configuration Release --gate pr` | 七项目全绿：Parser 965、Conformance 996、Runtime 209、Backends 2167 通过/2 跳过（共 2169）、Libraries 131、LanguageServer 556、Integration 148；`failures=[]`、`knownFailures=[]`、`knownDefectRecovered=[]` |

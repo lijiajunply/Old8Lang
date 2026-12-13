@@ -860,10 +860,11 @@ EOF
   - **待办**：统一构造器与静态工厂的参数校验错误为语言级错误。
   - **处置（2026-12-13 批次 27）**：宿主异常不可捕获已在 `778d0c81` 与 `c81c99c4` 收口；剩余差异是 `VectorN.Unit(3,9)` 在原生实例方法路径被泛化 catch 转成 `INVALID_OPERATION_ERROR`。`NativeAnyLangValue.Dot` 在泛化 catch 前新增 `catch (ArgumentException)` → `ArgumentError`，8 类非法实参三模式统一 `ARGUMENT_ERROR`（探针 `/tmp/b27_t850.old8` `caught=8`）。回归 `VectorInvalidArgumentContractCrossModeTests` 10 例、库级 `VectorInvalidArgumentTests` 7 例。
 
-- [ ] **非 Vector 实例方法的多余实参仍被解释器忽略**
+- [x] **非 Vector 实例方法的多余实参仍被解释器忽略**
   - **来源**：2026-12-13 批次 27 修 Todo 845 时的邻近探针。
   - **现象**：`d.Keys(1)` 走 `DictionaryLangValue.Dot` 特判、`i.ToString("X")` 走 `Instance.FromClassToResult` 旧反射兜底，二者在 `-f` 忽略多余实参；VM/IL 报可捕获错误。
   - **待办**：这两条旧分派路径同样按形参元数校验，补三模式回归。
+  - **处置（2026-12-13 批次 31）**：`DictionaryLangValue.Dot` 的 `Keys`/`Values` 特判在多余实参时抛 `ArgumentError`；`Instance.Dot` 的反射兜底按形参元数（静态方法去 `this`）拒绝多余实参，删除原先截断实参的循环。探针 `/tmp/b31/keys_extra.old8`：`-f` 为 `ARGUMENT_ERROR 期望最多 0 个参数`，`-il` 编译期「方法 'Keys' 未找到」、`-vm` `METHOD_NOT_FOUND_ERROR`，三模式均拒绝。回归 `ExtraArgumentRejectionCrossModeTests`（3 例）。`ToString("X")` 的 IL/VM 差异见「批次 31 探针顺带发现」。
 
 - [x] **`CollectionLengthAlias_CallableAcrossModes` 偶发失败：IL 输出未过滤编译提示**
   - **来源**：2026-12-13 批次 27 修 Todo 845 时全量 Backends 偶发。
@@ -1972,10 +1973,11 @@ EOF
   - **待办**：统一泛型类静态方法在显式类型实参与类原名两种调用形态下的三模式行为。
   - **处置（2026-12-13 批次 26）**：裁决为「`Counter<int>.bump()` 与类原名 `Counter.bump()` 都可用；类原名按全部类型参数取 `object` 的默认特化作静态接收者，不做实参推断，静态存储与显式特化共享外壳字段」。根因有两处：① 原探针与测试把函数声明写成 `public static function bump()`，而 `function` 不是关键字，带修饰符时被 ClassParser 当成未初始化静态字段、`bump` 退化为实例方法，显式形态因此只在解释器/IL 偶然可用；改用文档语法 `static func` 后显式形态三模式一致。② IL 的裸类名此前没有静态方法解析入口，`DotOperatorILHelper.TryResolveDefaultGenericSpecialization` 经 `GenericClassSpecializer.CreateSpecialization` 解析默认 object 特化并按「命名实参 → 精确签名 → 默认值」发射静态调用；约束（如 `T : struct`）不接受 object 时抛可读 `CompilerException` 并要求显式类型实参。VM 的裸类名沿用默认特化，无代码改动。探针（`/tmp/gs/bare_func.old8`、`explicit_func.old8`）三模式逐行一致（`1 2 2 2 3 3 10 11 11`、`1 2 3 3`）；回归 `GenericStaticMemberCrossModeTests`（3 例）与 `GenericClassRetainedTests`（6 例），`--filter "FullyQualifiedName~Generic"` 105/105 通过。见 batch26.md §1。
 
-- [ ] **`public static function f()` 中的 `function` 被解析成静态字段，方法退化为实例方法**
+- [x] **`public static function f()` 中的 `function` 被解析成静态字段，方法退化为实例方法**
   - **来源**：批次 26 修泛型类静态方法调用形态时实测。
   - **现象**：`function` 不是关键字（EBNF 只有 `func` 或省略），带修饰符时 `ClassParser` 的「带修饰符的未初始化字段」分支把 `function` 当字段名，随后 `f(...)` 按省略 `func` 的形式解析为**实例**方法；`-f` 因静态成员兜底仍可调用，IL 报「变量未声明」、VM 报 `METHOD_NOT_FOUND_ERROR`。`PrintLine(C.function)` 可读到 `null` 证实伪字段存在。实例方法场景（`public function poke()`）三模式只是碰巧可用。
   - **待办**：解析期拒绝该形态（或把 `function` 收敛为 `func` 别名），并补语法/三模式回归。
+  - **处置（2026-12-13 批次 31）**：裁决为解析期直接拒绝——`ClassParser` 在类成员位置检测到标识符 `function` 后跟标识符即抛 `SYNTAX_ERROR`「类成员声明不支持 'function'，请改用 'func'」，不再落入伪字段分支。探针 `/tmp/b31/fn_keyword.old8` 三模式均在同一条语法错误处中止。回归：Parser `ParserErrorTests.Parser_ClassMemberWithFunctionKeyword_ThrowsSyntaxError`（3 例）、Backends `FunctionKeywordMemberRejectedTests`（4 种修饰符组合 + 合法 `func` 声明三模式可运行）；语料 `tests/TestFiles/Parser/Syntax/class_member_function_keyword_error.old8`。`GenericStaticMemberCrossModeTests` 里误用的 `public function poke()` 一并改为 `public func poke()`（该用例原本依赖的伪解析路径已被关闭）。
 
 - [ ] **裸类名静态调用给 `T` 形参传实参时解释器/VM 未按 object 接受**
   - **来源**：批次 26 修泛型类静态方法调用形态时实测。
@@ -2033,3 +2035,15 @@ EOF
   - **来源**：批次 30 探针 `/tmp/b30m/m3.old8`（`x <- 1`；`func inc() -> void { x <- x + 1 }`；`func run() { this.inc(); PrintLine(...) }`）。
   - **现象**：`-f` 输出 `after=1/final=1`，`-il`/`-vm` 为 `after=2/final=2`。被调方法内字段已加 1，但 `run` 结束时 `SyncFieldsFromExecutionScope` 用调用方的旧局部 `x` 覆盖了写回值。批次 30 已让裸调用（隐式 this）改在调用方作用域执行以避开该路径；显式 `this.` 调用仍走嵌套 `ExecuteMethod`，属独立遗留。
   - **待办**：显式 `this.method()` 也改为共享调用方作用域，或在 `ExecuteMethod` 返回后把被调方法写回的字段值合并进调用方局部再做字段回写。
+
+## 批次 31 探针顺带发现（2026-12-13）
+
+- [ ] **IL/VM 内置实例方法的多余实参报错口径不一致**
+  - **来源**：批次 31 修 Todo 863 的邻近探针 `/tmp/b31/tostring_x.old8`、`/tmp/b31/equals_extra.old8`。
+  - **现象**：`i.ToString("X")`：`-f` 已统一为 `ARGUMENT_ERROR`；`-il` 泄漏宿主 `NULL_REFERENCE_ERROR`（Object reference not set…）；`-vm` 输出 `2A`（反射命中 CLR `ToString(string)`，属合法格式化重载）。`i.Equals(42, 1)`：`-f` 为 `ARGUMENT_ERROR`，`-il` 静默输出 `false`（多余实参被忽略），`-vm` 抛裸 `Parameter count mismatch.`（无语言错误码）。
+  - **待办**：为内置实例方法建立统一的「按形参元数绑定」契约：IL 不应把多余实参打成宿主 NRE，VM 应把反射 `TargetParameterCountException` 桥接为语言级 `ARGUMENT_ERROR`；`ToString` 是否开放 CLR 格式化重载需单独立裁决。
+
+- [ ] **类体内用类名显式调用同类静态方法（IL）/ 裸静态方法名（VM）跨模式不一致**
+  - **来源**：批次 31 修 Todo 1975 时验证合法 `func` 声明，探针 `/tmp/b31/static_self.old8`、`/tmp/b31/static_self_explicit.old8`。
+  - **现象**：`class A { static func f()…; func poke() { return A.f() + 1 } }`：`-f`/`-vm` 输出 `8`，`-il` 编译期 `NotSupportedException`（`TryEmitUserStaticMethodCall` 在 `TypeBuilder` 未 `CreateType` 前调用 `GetMethods`）。`poke()` 里写裸名 `f()`：`-f`/`-il` 输出 `8`，`-vm` 报 `NAME_ERROR 名称 'f' 未定义`。类外 `A.f()` 三模式均正常。
+  - **待办**：IL 对同类静态调用改为按已登记元数据发射（不依赖运行期反射 `GetMethods`）；VM 在实例方法作用域内的裸名解析补静态方法回落。
