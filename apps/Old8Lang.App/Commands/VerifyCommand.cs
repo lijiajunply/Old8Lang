@@ -37,7 +37,7 @@ public class VerifyCommand : ICommand
         }
 
         // 获取包文件路径
-        var packagePath = GetPackagePath(args);
+        var packagePath = CommandHelper.GetPackagePath(args);
         if (string.IsNullOrEmpty(packagePath))
         {
             CommandHelper.PrintError("错误: 缺少包文件路径参数");
@@ -154,20 +154,6 @@ public class VerifyCommand : ICommand
 #endif
             return 1;
         }
-    }
-
-    private string? GetPackagePath(string[] args)
-    {
-        // 查找第一个不是选项的参数
-        foreach (var arg in args)
-        {
-            if (!arg.StartsWith("-"))
-            {
-                return arg;
-            }
-        }
-
-        return null;
     }
 
     private string GetSignaturePath(string[] args, string packagePath)

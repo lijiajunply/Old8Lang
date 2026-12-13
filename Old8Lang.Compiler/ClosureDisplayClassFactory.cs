@@ -46,34 +46,7 @@ internal static class ClosureDisplayClassFactory
         string methodName,
         IReadOnlyList<FuncLangValueIlCompilerExtensions.CapturedLocalValue> capturedValues)
     {
-        var funcLocal = new LocalManager
-        {
-            FilePath = local.FilePath,
-            Interpreter = local.Interpreter,
-            Globals = local.Globals,
-            InClassEnv = local.InClassEnv,
-            BuildingClassMethods = local.BuildingClassMethods,
-            IsInDynamicMethod = true,
-            CompilationSession = local.CompilationSession,
-            SessionModuleProvider = local.SessionModuleProvider,
-            DynamicAssembly = local.DynamicAssembly,
-            DynamicModule = local.DynamicModule,
-            OwnBody = func.BlockStatement
-        };
-
-        funcLocal.InheritLocalVarAnnotations(local);
-
-        foreach (var (key, value) in local.GlobalStaticClasses)
-            funcLocal.GlobalStaticClasses[key] = value;
-
-        foreach (var (key, value) in local.DelegateVar)
-            funcLocal.DelegateVar.TryAdd(key, value);
-
-        foreach (var (key, value) in local.FuncParameters)
-            funcLocal.FuncParameters.TryAdd(key, value);
-
-        foreach (var (key, value) in local.FieldVar)
-            funcLocal.FieldVar.TryAdd(key, value);
+        var funcLocal = FuncLangValueIlCompilerExtensions.CreateChildLocalManager(local, func.BlockStatement);
 
         var parameterNames = new HashSet<string>(func.Ids!.Select(id => id.IdName), StringComparer.Ordinal);
         for (var i = 0; i < capturedValues.Count; i++)

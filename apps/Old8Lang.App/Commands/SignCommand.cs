@@ -46,7 +46,7 @@ public class SignCommand : ICommand
         }
 
         // 获取包文件路径
-        var packagePath = GetPackagePath(args);
+        var packagePath = CommandHelper.GetPackagePath(args);
         if (string.IsNullOrEmpty(packagePath))
         {
             CommandHelper.PrintError("错误: 缺少包文件路径参数");
@@ -190,20 +190,6 @@ public class SignCommand : ICommand
         // 没有指定证书
         CommandHelper.PrintError("错误: 必须指定证书文件（-c）或使用自动生成（--auto-cert）");
         Console.WriteLine("使用 old8lang sign -h 查看帮助");
-        return null;
-    }
-
-    private string? GetPackagePath(string[] args)
-    {
-        // 查找第一个不是选项的参数
-        foreach (var arg in args)
-        {
-            if (!arg.StartsWith("-"))
-            {
-                return arg;
-            }
-        }
-
         return null;
     }
 

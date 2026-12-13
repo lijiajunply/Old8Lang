@@ -43,16 +43,11 @@ internal static class FuncLangValueIlCompilerExtensions
     }
 
     /// <summary>
-    /// 把匿名函数 / lambda 编译成 <see cref="DynamicMethod"/>（不注册到 DelegateVar）。
+    /// 为 lambda / 闭包函数体创建继承外层上下文的子 <see cref="LocalManager"/>。
     /// </summary>
-    internal static DynamicMethod BuildLambdaDynamicMethod(
-        this FuncLangValue func,
-        LocalManager local,
-        string methodName,
-        IReadOnlyList<CapturedLocalValue> capturedValues)
+    internal static LocalManager CreateChildLocalManager(LocalManager local, BlockStatement? ownBody)
     {
-        // 创建一个新的 LocalManager 实例，专门用于函数体的 IL 生成
-        var funcLocal = new LocalManager
+        var child = new LocalManager
         {
             FilePath = local.FilePath,
             Interpreter = local.Interpreter,
@@ -64,30 +59,37 @@ internal static class FuncLangValueIlCompilerExtensions
             SessionModuleProvider = local.SessionModuleProvider,
             DynamicAssembly = local.DynamicAssembly,
             DynamicModule = local.DynamicModule,
-            OwnBody = func.BlockStatement
+            OwnBody = ownBody
         };
 
-        funcLocal.InheritLocalVarAnnotations(local);
+        child.InheritLocalVarAnnotations(local);
 
         foreach (var (key, value) in local.GlobalStaticClasses)
-            funcLocal.GlobalStaticClasses[key] = value;
+            child.GlobalStaticClasses[key] = value;
 
-        // 继承外层的函数委托表：让 lambda 体内可以按名字调用已定义的函数
-        // （例如 `spawn(f).Then((r:int) -> spawn(g))` 里的 g）。
+        // 继承外层的函数委托表、形参与字段绑定，函数体内才能按名字调用外层函数或类成员。
         foreach (var (key, value) in local.DelegateVar)
-        {
-            funcLocal.DelegateVar.TryAdd(key, value);
-        }
+            child.DelegateVar.TryAdd(key, value);
 
         foreach (var (key, value) in local.FuncParameters)
-        {
-            funcLocal.FuncParameters.TryAdd(key, value);
-        }
+            child.FuncParameters.TryAdd(key, value);
 
         foreach (var (key, value) in local.FieldVar)
-        {
-            funcLocal.FieldVar.TryAdd(key, value);
-        }
+            child.FieldVar.TryAdd(key, value);
+
+        return child;
+    }
+
+    /// <summary>
+    /// 把匿名函数 / lambda 编译成 <see cref="DynamicMethod"/>（不注册到 DelegateVar）。
+    /// </summary>
+    internal static DynamicMethod BuildLambdaDynamicMethod(
+        this FuncLangValue func,
+        LocalManager local,
+        string methodName,
+        IReadOnlyList<CapturedLocalValue> capturedValues)
+    {
+        var funcLocal = CreateChildLocalManager(local, func.BlockStatement);
 
         var paramNameSet = new HashSet<string>(func.Ids!.Select(id => id.IdName), StringComparer.Ordinal);
         for (var i = 0; i < capturedValues.Count; i++)

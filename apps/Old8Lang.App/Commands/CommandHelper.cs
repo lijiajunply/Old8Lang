@@ -119,6 +119,22 @@ public static class CommandHelper
     }
 
     /// <summary>
+    /// 取第一个非选项参数作为包文件路径，未找到返回 null。
+    /// </summary>
+    public static string? GetPackagePath(string[] args)
+    {
+        foreach (var arg in args)
+        {
+            if (!arg.StartsWith("-"))
+            {
+                return arg;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
     /// 从控制台读取密码：回显星号，回车结束，空输入返回 null。
     /// </summary>
     public static string? ReadPassword()

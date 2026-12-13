@@ -3047,17 +3047,14 @@ public partial class CompilerVisitor
         return null;
     }
 
-    public object? VisitTaskClassLangValue(TaskClassLangValue node)
+    private object? EmitStaticTypeToken(Type type)
     {
-
-        // 对于 Task 类静态方法，我们不需要加载实例
-        // 直接返回 Task 类型本身
-        ilGenerator.Emit(OpCodes.Ldtoken, typeof(Task));
+        ilGenerator.Emit(OpCodes.Ldtoken, type);
         ilGenerator.Emit(OpCodes.Call, typeof(Type).GetMethod("GetTypeFromHandle")!);
-
         return null;
-    
     }
+
+    public object? VisitTaskClassLangValue(TaskClassLangValue node) => EmitStaticTypeToken(typeof(Task));
 
     public object? VisitTaskCompletionSourceLangValue(TaskCompletionSourceLangValue node)
     {
@@ -3108,17 +3105,7 @@ public partial class CompilerVisitor
         return null;
     }
 
-    public object? VisitTaskStaticMethodWrapper(TaskStaticMethodWrapper node)
-    {
-
-        // 对于 Task 类静态方法，我们不需要加载实例
-        // 直接返回 Task 类型本身
-        ilGenerator.Emit(OpCodes.Ldtoken, typeof(Task));
-        ilGenerator.Emit(OpCodes.Call, typeof(Type).GetMethod("GetTypeFromHandle")!);
-
-        return null;
-    
-    }
+    public object? VisitTaskStaticMethodWrapper(TaskStaticMethodWrapper node) => EmitStaticTypeToken(typeof(Task));
 
     public object? VisitThreadClassLangValue(ThreadClassLangValue node)
     {
@@ -3228,89 +3215,19 @@ public partial class CompilerVisitor
         return null;
     }
 
-    public object? VisitAssertClassLangValue(AssertClassLangValue node)
-    {
+    public object? VisitAssertClassLangValue(AssertClassLangValue node) => EmitStaticTypeToken(typeof(AssertHelper));
 
-        // 对于 Assert 类静态方法，我们不需要加载实例
-        // 直接返回 Assert 类型本身
-        ilGenerator.Emit(OpCodes.Ldtoken, typeof(AssertHelper));
-        ilGenerator.Emit(OpCodes.Call, typeof(Type).GetMethod("GetTypeFromHandle")!);
+    public object? VisitAssertStaticMethodWrapper(AssertStaticMethodWrapper node) => EmitStaticTypeToken(typeof(AssertHelper));
 
-        return null;
-    
-    }
+    public object? VisitMockLibClassLangValue(MockLibClassLangValue node) => EmitStaticTypeToken(typeof(MockLibClassLangValue));
 
-    public object? VisitAssertStaticMethodWrapper(AssertStaticMethodWrapper node)
-    {
+    public object? VisitMockObjectLangValue(MockObjectLangValue node) => EmitStaticTypeToken(typeof(MockLibClassLangValue));
 
-        // 对于 Assert 类静态方法，我们不需要加载实例
-        // 直接返回 Assert 类型本身
-        ilGenerator.Emit(OpCodes.Ldtoken, typeof(AssertHelper));
-        ilGenerator.Emit(OpCodes.Call, typeof(Type).GetMethod("GetTypeFromHandle")!);
+    public object? VisitMockLibStaticMethodWrapper(MockLibStaticMethodWrapper node) => EmitStaticTypeToken(typeof(MockLibClassLangValue));
 
-        return null;
-    
-    }
+    public object? VisitTestRunnerClassLangValue(TestRunnerClassLangValue node) => EmitStaticTypeToken(typeof(TestRunnerClassLangValue));
 
-    public object? VisitMockLibClassLangValue(MockLibClassLangValue node)
-    {
-
-        // 对于 MockLib 类静态方法，我们不需要加载实例
-        // 直接返回 MockLib 类型本身
-        ilGenerator.Emit(OpCodes.Ldtoken, typeof(MockLibClassLangValue));
-        ilGenerator.Emit(OpCodes.Call, typeof(Type).GetMethod("GetTypeFromHandle")!);
-
-        return null;
-    
-    }
-
-    public object? VisitMockObjectLangValue(MockObjectLangValue node)
-    {
-
-        // 对于 MockLib 类静态方法，我们不需要加载实例
-        // 直接返回 MockLib 类型本身
-        ilGenerator.Emit(OpCodes.Ldtoken, typeof(MockLibClassLangValue));
-        ilGenerator.Emit(OpCodes.Call, typeof(Type).GetMethod("GetTypeFromHandle")!);
-
-        return null;
-    
-    }
-
-    public object? VisitMockLibStaticMethodWrapper(MockLibStaticMethodWrapper node)
-    {
-
-        // 对于 MockLib 类静态方法，我们不需要加载实例
-        // 直接返回 MockLib 类型本身
-        ilGenerator.Emit(OpCodes.Ldtoken, typeof(MockLibClassLangValue));
-        ilGenerator.Emit(OpCodes.Call, typeof(Type).GetMethod("GetTypeFromHandle")!);
-
-        return null;
-    
-    }
-
-    public object? VisitTestRunnerClassLangValue(TestRunnerClassLangValue node)
-    {
-
-        // 对于 TestRunner 类静态方法，我们不需要加载实例
-        // 直接返回 TestRunner 类型本身
-        ilGenerator.Emit(OpCodes.Ldtoken, typeof(TestRunnerClassLangValue));
-        ilGenerator.Emit(OpCodes.Call, typeof(Type).GetMethod("GetTypeFromHandle")!);
-
-        return null;
-    
-    }
-
-    public object? VisitTestRunnerStaticMethodWrapper(TestRunnerStaticMethodWrapper node)
-    {
-
-        // 对于 TestRunner 类静态方法，我们不需要加载实例
-        // 直接返回 TestRunner 类型本身
-        ilGenerator.Emit(OpCodes.Ldtoken, typeof(TestRunnerClassLangValue));
-        ilGenerator.Emit(OpCodes.Call, typeof(Type).GetMethod("GetTypeFromHandle")!);
-
-        return null;
-    
-    }
+    public object? VisitTestRunnerStaticMethodWrapper(TestRunnerStaticMethodWrapper node) => EmitStaticTypeToken(typeof(TestRunnerClassLangValue));
 
     public object? VisitLockedVariableLangValue(LockedVariableLangValue node)
     {
