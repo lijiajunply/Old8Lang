@@ -1524,6 +1524,30 @@ public partial class CompilerVisitor
                 return typeof(object);
             }
 
+            // 类方法体内的裸实例方法调用（隐式 this，Todo 1598）：解释器/VM 在无同名
+            // 全局或局部绑定时按实例方法解析；IL 此前落到下方的类构造分支，报
+            // NAME_ERROR。复用 this.method() 的实例调用发射，运行期按实际类型分派。
+            if (local.InClassEnv is TypeBuilder implicitThisType &&
+                local.TryResolveBuildingMethod(implicitThisType, node.Id.IdName, node.Ids.Count,
+                    null,
+                    node.Ids.Select(argument => argument.Accept(new TypeInferenceVisitor(local)) ?? typeof(object))
+                        .ToArray(),
+                    out _, out _))
+            {
+                var implicitReturnType = DotOperatorILHelper.GenerateInstanceMethodCall(
+                    new ThisExpression(node.Position), node, ilGenerator, local, implicitThisType,
+                    new Operation(null, LangTokenType.Dot, null, node.Position));
+                // 语言层 void 是 VoidLangValue 单例：CLR 方法返回 void 时调用点要补压该单例，
+                // 与显式 this.method() 的发射保持一致，避免语句丢弃 Pop 空栈。
+                if (implicitReturnType == typeof(void))
+                {
+                    EmitVoidValueInstance(ilGenerator);
+                    return typeof(VoidLangValue);
+                }
+
+                return implicitReturnType;
+            }
+
             var classType = local.ClassVar.GetValueOrDefault(node.Id.IdName);
             if (classType is null)
             {

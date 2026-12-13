@@ -1692,9 +1692,10 @@ public class BytecodeCompiler : IBytecodeCompiler
     /// </summary>
     public bool IsInstanceMethodInClassChain(string className, string methodName)
     {
-        var visited = new HashSet<string>(StringComparer.Ordinal);
+        var visitedClasses = new HashSet<string>(StringComparer.Ordinal);
+        var visitedMixins = new HashSet<string>(StringComparer.Ordinal);
         var current = className;
-        while (current is not null && visited.Add(current))
+        while (current is not null && visitedClasses.Add(current))
         {
             var metadata = GetClassMetadata(current);
             if (metadata is null)
@@ -1707,10 +1708,40 @@ public class BytecodeCompiler : IBytecodeCompiler
                 return true;
             }
 
+            // mixin 方法经运行期方法表参与实例分派，编译期同样要算进类的实例方法面。
+            foreach (var mixinName in metadata.Mixins)
+            {
+                if (IsInstanceMethodInMixin(mixinName, methodName, visitedMixins))
+                {
+                    return true;
+                }
+            }
+
             current = metadata.BaseClassName;
         }
 
         return false;
+    }
+
+    private bool IsInstanceMethodInMixin(string mixinName, string methodName, HashSet<string> visited)
+    {
+        if (!visited.Add(mixinName))
+        {
+            return false;
+        }
+
+        var metadata = _bytecodeFile.Mixins.FirstOrDefault(mixin => mixin.Name == mixinName);
+        if (metadata is null)
+        {
+            return false;
+        }
+
+        if (metadata.Methods.Any(method => method.Name == methodName))
+        {
+            return true;
+        }
+
+        return metadata.Mixins.Any(nested => IsInstanceMethodInMixin(nested, methodName, visited));
     }
 
     /// <summary>

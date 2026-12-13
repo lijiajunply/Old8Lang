@@ -268,6 +268,69 @@ public partial class InterpreterVisitor
     public LangValueType VisitInstance(Instance node)
     {
 
+        // 类方法体内的裸调用按隐式 this 解析，且优先于同名全局函数（与 IL/VM 一致，
+        // Todo 1598）。此前依赖 ImportInfos 的登记顺序，同名顶层函数先声明时会抢先命中。
+        // 方法体内的局部绑定优先，同名顶层函数不抢占实例方法（与 IL/VM 的
+        // 「局部绑定 → 实例方法 → 全局函数」一致）。顶层函数与局部 lambda 都以
+        // FuncLangValue 存在作用域里，靠「是否登记在全局导入表」区分。
+        var locallyShadowed = false;
+        if (manager.IsDefined(node.Id.IdName))
+        {
+            try
+            {
+                var shadowValue = manager.GetValue(new LangId(node.Id.IdName));
+                locallyShadowed = shadowValue switch
+                {
+                    // 匿名 lambda 或捕获了外层环境的闭包属于局部绑定；
+                    // 顶层具名函数不是局部绑定，让同名实例方法优先
+                    FuncLangValue shadowFunc => shadowFunc.IsLambdaExpression ||
+                                                shadowFunc.CapturedScope is not null,
+                    null => false,
+                    _ => true
+                };
+            }
+            catch (Old8Exception)
+            {
+                // 已删除的绑定仍遮蔽同名方法
+                locallyShadowed = true;
+            }
+        }
+
+        if (node.NamedArgs.Count == 0 &&
+            !locallyShadowed &&
+            manager.IsDefined("this") &&
+            manager.GetValue(new LangId("this")) is AnyLangValue implicitThis &&
+            implicitThis.Metadata.MethodTable.LookupMethod(node.Id.IdName) is { } implicitMethods &&
+            implicitMethods.FirstOrDefault(method =>
+                !method.IsStatic && method.ParameterCount == node.Ids.Count) is { } implicitMethod)
+        {
+            // 在调用方执行作用域内直接运行方法体（与「方法实现登记为局部绑定」的旧路径一致）。
+            // 不能走 ExecuteMethod：它会另建执行作用域，返回后同步字段时被调用方的旧局部值覆盖，
+            // 造成 mixin/字段直写类方法里裸调用后字段回退。
+            var implementation = implicitMethod.Implementation;
+            if (implementation is { IsGeneric: true, TypeArgumentMapping: null })
+            {
+                if (manager.Interpreter is null)
+                {
+                    throw new InvalidOperationError(node, "无法执行泛型类型推断：解释器未初始化");
+                }
+
+                var typeAnnotationManager = manager.Interpreter.TypeAnnotationManager;
+                var inference = new GenericTypeInference(typeAnnotationManager);
+                var inferredTypes = inference.InferFunctionTypeArguments(implementation, node.Ids, manager, node.Position);
+                if (inferredTypes is null)
+                {
+                    throw new InvalidOperationError(node,
+                        $"无法推断泛型函数 '{implementation.Id?.IdName}' 的类型参数，请使用显式类型参数调用：{implementation.Id?.IdName}<类型>(...)");
+                }
+
+                var instantiatedFunc = implementation.InstantiateGeneric(inferredTypes, typeAnnotationManager, manager);
+                return instantiatedFunc.Run(manager, node.Ids, node.NamedArgs, node.Position);
+            }
+
+            return implementation.Run(manager, node.Ids, node.NamedArgs, node.Position);
+        }
+
         // 首先尝试通过全局函数注册器执行
         if (node.TryExecuteGlobalFunction(manager, out var globalFuncResult))
         {

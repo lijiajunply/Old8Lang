@@ -1197,6 +1197,24 @@ return typeof(object);
             return result.ReturnType == typeof(void) ? typeof(VoidLangValue) : result.ReturnType;
         }
 
+        // 类方法体内的裸实例方法调用（隐式 this）：编译端按 this.method() 发射，
+        // 返回类型必须同步解析，否则调用点按 object 做转换会生成无效 IL。
+        if (local.InClassEnv is TypeBuilder implicitThisType)
+        {
+            var positionalTypes = node.NamedArgs is { Count: > 0 }
+                ? null
+                : node.Ids.Select(id => id.Accept(this) ?? typeof(object)).ToArray();
+            if (local.TryResolveBuildingMethod(implicitThisType, node.Id.IdName, node.Ids.Count,
+                    node.NamedArgs is { Count: > 0 } ? node.NamedArgs.Select(argument => argument.Name).ToArray() : null,
+                    positionalTypes,
+                    out var implicitPending,
+                    out var implicitCompletedBase))
+            {
+                var implicitReturnType = implicitPending?.ReturnType ?? implicitCompletedBase?.ReturnType ?? typeof(object);
+                return implicitReturnType == typeof(void) ? typeof(VoidLangValue) : implicitReturnType;
+            }
+        }
+
         var classType = local.ClassVar.GetValueOrDefault(node.Id.IdName);
         if (classType is null)
         {

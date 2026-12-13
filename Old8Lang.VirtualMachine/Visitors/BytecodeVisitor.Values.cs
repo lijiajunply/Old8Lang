@@ -332,8 +332,8 @@ public partial class BytecodeVisitor
                 _compiler.MarkLockedVariable(lockedId.IdName);
             }
 
-            // 类方法体内的裸方法调用（隐式 this，Todo 1566）：解释器进入实例方法时把全部
-            // 非静态方法注入方法作用域，裸调用按「局部绑定 → 实例方法 → 全局函数」解析；
+            // 类方法体内的裸方法调用（隐式 this，Todo 1566）：裸调用按「局部绑定 →
+            // 本类/父类实例方法 → 全局函数」解析（Todo 1598，解释器/IL 同口径）；
             // 虚拟机此前只按全局函数名查找，父类方法里调用同类方法（如 A.describe 里调
             // value()）会报 NAME_ERROR。这里发 LoadThis + CallMethod，运行期按实际类型分派。
             if (namedCount == 0 &&
