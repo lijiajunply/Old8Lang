@@ -5,19 +5,41 @@ namespace Old8Lang.Interpreter;
 /// </summary>
 public class VariableCache
 {
+    /// <summary>
+    /// 命中统计，可在父管理器与其派生帧之间共享，使派生帧的查找也计入同一份统计。
+    /// </summary>
+    internal sealed class Statistics
+    {
+        private int _hitCount;
+        private int _missCount;
+
+        public int HitCount => Volatile.Read(ref _hitCount);
+        public int MissCount => Volatile.Read(ref _missCount);
+
+        public void RecordHit() => Interlocked.Increment(ref _hitCount);
+        public void RecordMiss() => Interlocked.Increment(ref _missCount);
+
+        public void Reset()
+        {
+            Interlocked.Exchange(ref _hitCount, 0);
+            Interlocked.Exchange(ref _missCount, 0);
+        }
+    }
+
     private readonly int _maxSize;
     private readonly Dictionary<string, CacheEntry> _cache;
     private readonly LinkedList<string> _lruList;
+    private readonly Statistics _statistics;
 
     /// <summary>
     /// 缓存命中次数
     /// </summary>
-    public int HitCount { get; private set; }
+    public int HitCount => _statistics.HitCount;
 
     /// <summary>
     /// 缓存未命中次数
     /// </summary>
-    public int MissCount { get; private set; }
+    public int MissCount => _statistics.MissCount;
 
     /// <summary>
     /// 缓存命中率
@@ -29,7 +51,11 @@ public class VariableCache
     /// </summary>
     public int Count => _cache.Count;
 
-    public VariableCache(int maxSize = 1000)
+    public VariableCache(int maxSize = 1000) : this(maxSize, new Statistics())
+    {
+    }
+
+    private VariableCache(int maxSize, Statistics statistics)
     {
         if (maxSize <= 0)
         {
@@ -39,7 +65,13 @@ public class VariableCache
         _maxSize = maxSize;
         _cache = new Dictionary<string, CacheEntry>(maxSize);
         _lruList = new LinkedList<string>();
+        _statistics = statistics;
     }
+
+    /// <summary>
+    /// 创建一个共享命中统计、但不共享缓存条目的派生缓存。
+    /// </summary>
+    internal VariableCache CreateChild() => new(_maxSize, _statistics);
 
     /// <summary>
     /// 尝试从缓存获取变量值
@@ -49,7 +81,7 @@ public class VariableCache
         if (_cache.TryGetValue(variableName, out var entry))
         {
             // 命中缓存
-            HitCount++;
+            _statistics.RecordHit();
             entry.AccessCount++;
             entry.LastAccessTime = DateTime.Now;
 
@@ -62,7 +94,7 @@ public class VariableCache
         }
 
         // 未命中缓存
-        MissCount++;
+        _statistics.RecordMiss();
         value = null;
         return false;
     }
@@ -160,8 +192,7 @@ public class VariableCache
     {
         _cache.Clear();
         _lruList.Clear();
-        HitCount = 0;
-        MissCount = 0;
+        _statistics.Reset();
     }
 
     /// <summary>

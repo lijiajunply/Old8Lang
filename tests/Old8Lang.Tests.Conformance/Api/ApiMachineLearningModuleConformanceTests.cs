@@ -104,6 +104,8 @@ public class ApiMachineLearningModuleConformanceTests
             ],
             ScenarioKind = ScenarioKind.SideEffect,
             EnvironmentDependencies = ["temp_filesystem"],
+            // ML.NET 训练链在满并发档下可能远超默认 10s；隔离运行约 0.6s，按粗阈值放宽。
+            Timeout = TimeSpan.FromSeconds(60),
             SourceCode = """
                 import MachineLearning
                 import File
@@ -156,6 +158,8 @@ public class ApiMachineLearningModuleConformanceTests
             ],
             ScenarioKind = ScenarioKind.Normal,
             EnvironmentDependencies = ["temp_filesystem"],
+            // 同 ML004：满并发下训练链的 IL 执行可超过默认 10s。
+            Timeout = TimeSpan.FromSeconds(60),
             SourceCode = """
                 import MachineLearning as ML
                 import File

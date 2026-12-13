@@ -2539,7 +2539,7 @@ EOF
   - **现象**：`-f`/`-vm` 输出 `41/7/42`（入口函数读入口绑定，模块函数读模块存储）；`-il` 运行期报 `名称 'base' 未定义`。入口函数按模块导入槽位解析 `base`，而顶层重赋值落在入口自己的绑定，二者不一致。
   - **待办**：选择性导入的入口绑定与函数体读取统一到同一存储，重赋值后函数读到新值；参考普通导入在 `GlobalVariableAnalysis` 下的槽位提升路径。按硬规则 6 记录。
 
-- [ ] **构建告警：两处 xUnit 分析器告警（与批次 52 无关）**
+- [x] **构建告警：两处 xUnit 分析器告警（与批次 52 无关）**
   - **来源**：批次 52 全量 `dotnet build Old8Lang.sln -c Release --no-incremental` 暴露（0 错误 / 2 警告）。
   - **现象**：`tests/Old8Lang.Tests.Conformance/Language/Types/ModulesTypesConformanceTests.cs:1151`（xUnit2031：`Assert.Single` 前用 `Where` 过滤）、`tests/Old8Lang.Tests.LanguageServer/Handlers/Visualization/SemanticTokensHandlerTests.cs:195`（xUnit2002：对值类型 `ImmutableArray<int>` 断言 `NotNull`）。
-  - **待办**：按分析器建议改写断言。按硬规则 6 记录，不在批次 52 顺带修改。
+  - **处置（2026-12-13 E7 收口）**：前者改为 `Assert.Single(Cases, predicate)`；后者改为断言 `result.Data.IsDefault == false` 并去掉无意义的值类型 `!` 抑制。详见治理方案 `test.md` E7 验收段。

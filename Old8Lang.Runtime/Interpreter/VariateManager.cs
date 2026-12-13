@@ -1725,6 +1725,11 @@ public class VariateManager
             newManager._declaredGlobalTypes = _declaredGlobalTypes;
         }
 
+        // 派生帧共享父管理器的命中统计（条目各自独立），
+        // 使顶层函数体内的查找也计入父管理器的 GetCacheStats。
+        // 全局值缓存不复制：派生帧的清空语义与父帧不同，按需重新预热。
+        newManager._variableCache = _variableCache?.CreateChild();
+
         // 复制导入信息（线程安全）
         lock (ImportInfosLock)
         {

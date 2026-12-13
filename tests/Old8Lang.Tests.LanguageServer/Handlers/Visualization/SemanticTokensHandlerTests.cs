@@ -192,8 +192,8 @@ func test() -> void {
 
         // Assert - Legend 中 Operator 的索引为 22
         Assert.NotNull(result);
-        Assert.NotNull(result!.Data);
-        var tokens = Decode(result.Data!);
+        Assert.False(result!.Data.IsDefault);
+        var tokens = Decode(result.Data);
         Assert.Contains(tokens, token => token is { Line: 1, Start: 14, Length: 2, TokenType: 22 });
         Assert.Contains(tokens, token => token is { Line: 8, Start: 6, Length: 2, TokenType: 22 });
     }

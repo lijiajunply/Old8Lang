@@ -1238,6 +1238,14 @@ public partial class InterpreterVisitor
             // 如果导入栈不为空，说明是在导入的模块中定义函数，允许不同模块的同名函数共存
             if (existingFunc is not null && manager.ImportStack.Count == 0)
             {
+                // 同一声明节点被重复执行（例如对同一棵 AST 热重跑）：注册结果已经存在，
+                // 跳过重注册即可，不算重复定义。
+                if (existingFunc is FuncLangValue existingFuncValue
+                    && ReferenceEquals(existingFuncValue.BlockStatement, funcValue.BlockStatement))
+                {
+                    return new VoidLangValue();
+                }
+
                 throw new DuplicateNameError(node, funcId.IdName, "函数");
             }
         }
@@ -1346,6 +1354,13 @@ public partial class InterpreterVisitor
 
             if (existingFunc is not null)
             {
+                // 与同步函数一致：同一声明节点被重复执行时按幂等处理。
+                if (existingFunc is AsyncFuncLangValue existingAsyncFunc
+                    && ReferenceEquals(existingAsyncFunc.BlockStatement, asyncFuncValue.BlockStatement))
+                {
+                    return new VoidLangValue();
+                }
+
                 throw new DuplicateNameError(
                     node,
                     asyncFuncId.IdName,

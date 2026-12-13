@@ -5,4 +5,8 @@
     <TestCaseFilter>(Category=Performance)|(Category=PerformanceSmoke)</TestCaseFilter>
     <CollectSourceInformation>false</CollectSourceInformation>
   </RunConfiguration>
+  <xUnit>
+    <!-- 顺序执行各测试集合：并发运行的性能用例会互相抢占 CPU，使墙钟阈值失真。 -->
+    <ParallelizeTestCollections>false</ParallelizeTestCollections>
+  </xUnit>
 </RunSettings>

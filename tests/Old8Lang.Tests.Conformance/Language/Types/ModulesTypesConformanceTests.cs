@@ -1148,7 +1148,7 @@ public class ModulesTypesConformanceTests
     [Fact]
     public void EnvironmentGatedCases_DeclareDependenciesAndRejections()
     {
-        var pythonCase = Assert.Single(Cases.Where(c => c.FeatureIds.Contains("SYN-MOD-004")));
+        var pythonCase = Assert.Single(Cases, c => c.FeatureIds.Contains("SYN-MOD-004"));
         Assert.Contains("python_runtime", pythonCase.EnvironmentDependencies);
         Assert.True(pythonCase.ModeOverrides.ContainsKey(ExecutionMode.Il));
         Assert.All(Cases.Where(c => c.EnvironmentDependencies.Count > 0),

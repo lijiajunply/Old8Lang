@@ -2993,3 +2993,51 @@ Todo「方法重载与嵌套类在 VM/IL 受限」、Todo「IL 对联合类型�
 - `dotnet build Old8Lang.sln -c Release --no-incremental`：0 错误 / 2 警告（两处既有 xUnit 分析器告警，与批次 52 无关，已记入 Todo）。
 - `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr`：七项目 5480 例 / 5478 通过 / 2 跳过 / 0 失败，knownFailures/failures/knownDefectRecovered 均为空，`runId 20261213T084808Z-80e63abf`。
 - `python3 tests/Tools/check_layout.py`：布局检查通过。
+
+## 8.87 E7 收口：验收与分类报告（2026-12-13）
+
+**验收命令与结果**
+
+| 验收项 | 命令 | 结果 |
+|---|---|---|
+| 默认档 PR 门禁 | `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr` | EXIT=0，runId `20261213T092043Z-42631539`：七项目 5480 例 / 5478 通过 / 2 跳过 / 0 失败；Parser 970、Conformance 1003、Runtime 212、Backends 2447（2445 通过 / 2 跳过）、Libraries 144、LanguageServer 556、Integration 148；`failures`/`knownFailures`/`knownDefectRecovered`/`emptyProjects`/`infrastructureErrors` 均为空 |
+| 契约一致性（常规档，不加 `--strict`） | `python3 tests/Tools/conformance_report.py --trx tests/artifacts/20261213T092043Z-42631539/Conformance/results.trx --evidence TestResults/conformance-evidence/20261213T092125Z-0bdee0f9.jsonl --run-id 20261213T092125Z-0bdee0f9 --app apps/Old8Lang.App/bin/Release/net10.0/Old8Lang.App.dll --output /tmp/e7-conformance-2` | exit 0，`conformance gate passed: 1003 tests, 83 declared unrun entries, scenarios mapped 2720/3012, executed 2976` |
+| 契约自测 | 同上参数再加 `--self-test`（必须同时给 `--evidence`/`--run-id`/`--app`，否则默认证据目录会混入历史运次） | exit 0，输出 `门禁自检：R-COVERAGE / R-DEFECT / R-DEFECT-PRECISE / R-EVIDENCE / R-ASSERTION / R-DECLARED / R-STAGE 反例全部检出`，并附常规档 `conformance gate passed` 结果 |
+| 文件与布局 | `python3 tests/Tools/check_layout.py`；`python3 tests/Tools/refresh_resource_index.py --check` | 布局检查通过；资源索引校验通过（1064 个文件） |
+| 性能档 | `python3 tests/Tools/run_tests.py --profile performance --configuration Release --gate pr` | EXIT=0，runId `20261213T091054Z-9af434ad`：Parser 4、Conformance 9、Runtime 34、Backends 164、LanguageServer 3，共 214 例全通过，`failures`/`knownFailures`/`knownDefectRecovered` 为空 |
+| 环境档 | `python3 tests/Tools/run_tests.py --profile environment --environment mqtt,mysql,postgres --configuration Release --gate pr` | EXIT=0，runId `20261213T091312Z-11c08152`：Conformance 10/10 通过，mqtt/mysql/postgres 三服务由 `prepare.py` 就绪 |
+
+**性能档收口（本轮修复 2 个产品问题 + 1 个测试设施问题）**
+
+1. 增强变量缓存命中统计不随全局帧派生管理器传播（批次 48 回归）。
+   - 现象：`VariableCache_ShouldImprovePerformance` 与 `GlobalVariableCache_ShouldImproveGlobalAccess` 断言 `hitCount > 0`，性能档稳定失败。
+   - 根因：顶层具名函数经 `DeclaringManager.NewGlobalScopeManager()` 在派生管理器上执行，`CloneInternal` 未传播 `_variableCache`，函数体内的查找不计入父管理器 `GetCacheStats()`。
+   - 修复：`VariableCache` 增加共享的 `Statistics`（Interlocked 计数）与 `CreateChild()`；`CloneInternal` 给派生管理器接子缓存（条目独立、统计共享），不复制全局值缓存以免陈旧值。
+2. 同一棵 AST 热重跑触发重复定义错误。
+   - 现象：`LazyPipelineEvidenceTests.Interpreter_ColdParseVsHotExecution_LazyTake10` 对同一 Manager 第二次 `ast.Run` 报 `[DUPLICATE_NAME_ERROR] 函数 'gen' 已被定义`。
+   - 修复：`VisitFuncInit`/`VisitAsyncFuncInit` 的重复检查在既有函数来自同一声明节点（`BlockStatement` 引用相同）时按幂等跳过；不同声明的同名函数仍报 `DuplicateNameError`。
+3. 性能档墙钟阈值被并发测量干扰。
+   - 现象：`SimpleLoop_ExecutionTime_ShouldBeFast` 平均 163.3ms（阈值 100ms）、`VariableLookup_GlobalVariables_ShouldBeFast` 99.4ms（阈值 50ms），单项隔离运行均通过。
+   - 修复：`tests/RunSettings/performance.runsettings` 增加 `<xUnit><ParallelizeTestCollections>false</ParallelizeTestCollections></xUnit>`。Backends 档耗时 24s→32s，`SimpleLoop` 实测 88.6ms、`VariableLookup` 11ms，其余 162 例通过。
+4. 默认档 ML 合约长链在满并发下超时。
+   - 现象：默认档 runId `20261213T091454Z-da25a0cb`，`API-MOD-ML004-N1`/`ML005-N1` 的 IL 执行在 FastTree 分类后停在 10s 超时；同类用例单独运行 6/6 通过（4.07s），解释器/VM 均通过。
+   - 修复：ML.NET 训练链的用例超时按粗阈值放宽到 60s（隔离值约 0.6s 的 100 倍），与性能档串行化同理，消除满并发抖动。
+
+**回归与构建**
+
+- 定向：`PerformanceOptimizationTests` 4/4 通过；`LazyPipelineEvidenceTests.Interpreter_ColdParseVsHotExecution_LazyTake10` 通过；`ApiMachineLearningModuleConformanceTests` 6/6 通过（4.07s）。
+- `dotnet build Old8Lang.sln -c Release`：0 错误 / 0 警告（两处 xUnit 分析器告警已修：`Assert.Single(Cases, predicate)` 与 `ImmutableArray<int>.IsDefault` 断言）。
+
+**分类报告**
+
+- **已修复**：2 个产品问题（缓存统计传播、热重跑幂等）+ 2 个测试设施问题（性能档串行化、ML 长链超时粗阈值）、两处构建告警。Todo 当前 389 条已复选 / 7 条保留。
+- **既定差异**：
+  - `--strict` 一致性覆盖仍报 292 条「仅有声明」场景，属既有口径（批次 50 起记录），非本轮引入；常规档与 `--self-test` 通过。
+  - 2 例栈溢出用例按声明跳过，不属于本次运行范围。
+  - IL 对别名/选择性导入的越界读取为编译期「未声明」，`-f`/`-vm` 为运行期 `NAME_ERROR`，已登记 MODE_SUPPORT 已知限制。
+  - 性能档墙钟阈值对机器负载敏感：本轮已通过串行化消除测试间自干扰，外部负载下仍可能抖动，不作为产品回归信号。
+- **未复现**：G17 四条历史偶发项（await 条件空串、IL async 局部快照 NRE、同步 lambda await 静默跳过、同进程 IL 异步生成器提前结束）在批次 48–50 复检均未复现，保留 Todo 条目与探针。
+- **待裁决**：批次 52 三条（类方法体内别名成员调用、入口改名选择性别名读取、选择性列表内变量重赋值）与 T239 覆盖债务保留在 Todo/inventory。
+- **设计延期**：T169 Windows long 参数/返回需 Windows 实测（E6 保留 `[~]`）；E3/E4/E5 的剩余子项按 Todo 各自阶段追踪。
+
+结论：默认/契约/文件/性能/环境五类验收均给出本轮命令与证据；剩余未关闭项均已归入上述五类，不以「清单清空」作为完成条件。
