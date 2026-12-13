@@ -718,6 +718,11 @@ public partial class FuncLangValue
             // 保存当前的IsReturn标志，防止函数调用影响生成器上下文
             var originalIsReturn = executionManager.IsReturn;
 
+            // 保存调用者的函数上下文标志：函数体内置 true 以便嵌套具名函数登记为局部，
+            // 但调用返回后必须还原，否则顶层随后的函数声明会被当成局部登记，
+            // 只有 ImportInfos 可见它们的按名调用（如 IL 装饰器转发）就会失败。
+            var originalIsFunc = executionManager.IsFunc;
+
             // 保存并清除生成器上下文，防止函数内部错误地操作生成器状态
             // 函数应该以标准模式执行，即使它是在生成器中被调用的
             var originalGeneratorContext = executionManager.GeneratorContext;
@@ -728,6 +733,7 @@ public partial class FuncLangValue
             {
                 callerStateManager.Result = originalResult;
                 callerStateManager.IsReturn = originalIsReturn;
+                callerStateManager.IsFunc = originalIsFunc;
                 callerStateManager.GeneratorContext = originalGeneratorContext;
                 callerStateManager.CurrentFunctionReturnType = originalReturnType;
                 callerStateManager.CurrentFunctionTypeArgumentMapping = originalTypeArgumentMapping;
