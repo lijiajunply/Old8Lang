@@ -367,9 +367,11 @@ public static class GenericClassSpecializer
                 funcValue.Id,
                 resolver.ResolveReturnType(funcValue.Id?.AssumptionType));
 
-            var methodAttributes = AST.Statement.ClassInitRuntimeExtensions.OperatorNames.Contains(memberId.IdName)
-                ? MethodAttributes.Public | MethodAttributes.Virtual | MethodAttributes.HideBySig
-                : MethodAttributes.Public;
+            // 与普通类的 DefineMethods 一致：特化类的实例方法也必须是 virtual（不带 NewSlot）。
+            // 否则同签名重写父类方法时 CLR 不会占同一虚表槽位，父类方法体内的
+            // this.method()/裸名调用（callvirt 到父类槽位）会静态跑到父类实现上，
+            // 而解释器/VM 按运行期接收者分派（批次 43）。
+            var methodAttributes = MethodAttributes.Public | MethodAttributes.Virtual | MethodAttributes.HideBySig;
 
             var methodBuilder = typeBuilder.DefineMethod(
                 memberId.IdName,
