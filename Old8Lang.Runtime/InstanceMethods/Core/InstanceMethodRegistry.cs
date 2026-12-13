@@ -314,6 +314,50 @@ public sealed class InstanceMethodRegistry
     }
 
     /// <summary>
+    /// 查询同名实例方法（内置 + 扩展）声明的实参个数上限。
+    /// </summary>
+    /// <remarks>
+    /// IL/VM 在实例方法注册表解析不到重载时，会回落到 CLR 反射按名调用；
+    /// CLR 可能恰好存在同名但语言层未声明的重载（如 <c>int.ToString(string)</c>），
+    /// 直接调用会让多余实参被接受。后端应在回落前用本方法按语言声明的形参拒绝。
+    /// </remarks>
+    /// <param name="instanceTypes">候选接收者类型，按优先级排列</param>
+    /// <param name="methodName">方法名称</param>
+    /// <param name="maxArgumentCount">
+    /// 语言层声明的最大实参个数；存在不定长重载时为 <see cref="int.MaxValue"/>。
+    /// </param>
+    /// <returns>注册表里存在同名实例方法时返回 true。</returns>
+    public bool TryGetDeclaredMaxArgumentCount(IReadOnlyList<Type> instanceTypes, string methodName,
+        out int maxArgumentCount)
+    {
+        maxArgumentCount = -1;
+
+        lock (_registerLock)
+        {
+            var groups = CollectOverloadGroupsUnlocked(instanceTypes, methodName);
+
+            foreach (var group in groups)
+            {
+                foreach (var method in group.GetAllOverloads())
+                {
+                    if (method.MaxParameterCount == -1)
+                    {
+                        maxArgumentCount = int.MaxValue;
+                        return true;
+                    }
+
+                    if (method.MaxParameterCount > maxArgumentCount)
+                    {
+                        maxArgumentCount = method.MaxParameterCount;
+                    }
+                }
+            }
+
+            return maxArgumentCount >= 0;
+        }
+    }
+
+    /// <summary>
     /// 收集所有适用于给定接收者类型的重载组：精确类型优先，然后是可用于该类型的已注册基类/接口。
     /// 调用方必须持有 <see cref="_registerLock"/>。
     /// </summary>

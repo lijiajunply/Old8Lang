@@ -4,6 +4,8 @@ using Old8Lang.AST.Expression.StaticValues;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Error;
 using Old8Lang.InstanceMethods.Core;
+using Old8Lang.Runtime;
+using System.Reflection;
 
 // ReSharper disable once CheckNamespace
 namespace Old8Lang.Bytecode.VM;
@@ -198,6 +200,17 @@ public partial class VirtualMachine
             }
         }
 
+        // 注册表声明了同名语言实例方法、但实参超出声明形参：按语言口径报参数错误，
+        // 不能继续回落 CLR 同名方法（如 int.ToString(string) 的格式化重载）。
+        if (instanceMethod is null &&
+            registry.TryGetDeclaredMaxArgumentCount([obj.GetType(), VMTypeMapper.GetEquivalentLangType(obj.GetType())],
+                methodName, out var declaredMaxArgumentCount) &&
+            args.Length > declaredMaxArgumentCount)
+        {
+            throw new ArgumentError(callPosition,
+                $"方法 '{methodName}' 期望最多 {declaredMaxArgumentCount} 个参数，实际提供了 {args.Length} 个");
+        }
+
         // 如果没有参数，再尝试作为属性访问
         if (args.Length == 0)
         {
@@ -279,6 +292,18 @@ public partial class VirtualMachine
             var allInstanceMethods = objType.GetMethods().Where(x => x.Name == actualMethodName).ToArray();
             if (allInstanceMethods.Length > 0)
             {
+                // 实参超出全部同名重载的形参上限：按语言口径报参数错误，
+                // 避免回落到 allInstanceMethods[0] 后泄漏宿主 TargetParameterCountException。
+                if (!typeof(LangObject).IsAssignableFrom(objType) &&
+                    !allInstanceMethods.Any(x => x.GetParameters() is [.., var last] &&
+                                                 last.GetCustomAttribute<System.ParamArrayAttribute>() is not null) &&
+                    args.Length > allInstanceMethods.Max(x => x.GetParameters().Length))
+                {
+                    var declaredMax = allInstanceMethods.Max(x => x.GetParameters().Length);
+                    throw new ArgumentError(callPosition,
+                        $"方法 '{methodName}' 期望最多 {declaredMax} 个参数，实际提供了 {args.Length} 个");
+                }
+
                 // 对于实例方法，预期参数数量 = 传入参数数量
                 var expectedParamCount = args.Length;
                 method = allInstanceMethods.FirstOrDefault(x => x.GetParameters().Length == expectedParamCount)
@@ -348,6 +373,12 @@ public partial class VirtualMachine
             // 否则用户看到的报错信息完全不指向真实原因。
             System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(ex.InnerException).Throw();
             throw;
+        }
+        catch (System.Reflection.TargetParameterCountException)
+        {
+            // 兜底：实参个数与选中的 CLR 重载不符时不得泄漏宿主异常。
+            throw new ArgumentError(callPosition,
+                $"方法 '{methodName}' 期望最多 {parameters.Length} 个参数，实际提供了 {args.Length} 个");
         }
     }
 }

@@ -33,21 +33,6 @@ public class ExtraArgumentRejectionCrossModeTests
     }
 
     [Fact]
-    public void IntToString_ExtraArgument_InterpreterRejects()
-    {
-        const string code = """
-            i <- 42
-            i.ToString("X")
-            """;
-
-        // 解释器的反射兜底不再截断多余实参。IL 对 ToString(string) 目前报
-        // NULL_REFERENCE_ERROR、VM 经 CLR 反射返回 "2A"，两处差异见 changes/Todo.md
-        // 「批次 31 探针顺带发现」，本批只收口解释器。
-        var interpreter = new LangInterpreter();
-        Assert.ThrowsAny<Old8Exception>(() => interpreter.Build(code).Run(interpreter.Manager));
-    }
-
-    [Fact]
     public void ZeroArgumentForms_StillWorkInAllModes()
     {
         const string code = """

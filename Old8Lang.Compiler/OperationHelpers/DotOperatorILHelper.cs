@@ -341,7 +341,12 @@ public static class DotOperatorILHelper
         }
 
         // 用户定义类的静态方法需要直接从类型调用，不能把类名当作局部变量加载。
-        if (left is LangId || left is GenericInstanceExpression { IsFunctionCall: false })
+        // 只对用户类（LangObject 子类）与裸泛型类名尝试：内置值类型的接收者（int/string 等）
+        // 若也走这里，会把 object.Equals(object, object) 这类 CLR 静态方法当成
+        // 用户静态方法命中，导致 `i.Equals(x, y)` 的多余实参被静默接受。
+        // 裸泛型类名的接收者静态类型是 object（默认特化在下方解析），需按类模板名放行。
+        if ((left is LangId || left is GenericInstanceExpression { IsFunctionCall: false }) &&
+            (IsUserClassReceiver(leftType) || IsBareGenericClassName(left, local)))
         {
             // 泛型类原名作静态接收者（Counter.bump()）：外壳类型只承载静态字段，
             // 其静态方法体在未特化上下文中引用 Counter<T> 会生成无效 IL；可执行的
@@ -370,6 +375,19 @@ public static class DotOperatorILHelper
         // 普通实例方法调用
         return GenerateRegularInstanceMethodCall(left, instance, ilGenerator, local, leftType, operation);
     }
+
+    /// <summary>
+    /// 判断接收者静态类型是否可能承载用户类静态方法（LangObject 子类或类体内的 TypeBuilder）。
+    /// </summary>
+    private static bool IsUserClassReceiver(Type? receiverType) =>
+        receiverType is TypeBuilder || (receiverType is not null && typeof(LangObject).IsAssignableFrom(receiverType));
+
+    /// <summary>
+    /// 裸泛型类名（<c>Counter.bump()</c>）的接收者静态类型是 object，
+    /// 需按编译器登记的类模板名识别，与内置值类型的同名方法区分开。
+    /// </summary>
+    private static bool IsBareGenericClassName(LangExpression left, LocalManager local) =>
+        left is LangId classId && local.GenericClasses.ContainsKey(classId.IdName);
 
     /// <summary>
     /// 在给定类型上按「命名实参重排 → 精确签名匹配 → 默认值补全」的顺序解析并发射静态方法调用。
@@ -1427,6 +1445,18 @@ public static class DotOperatorILHelper
             return bridgeReturnType;
         }
 
+        // 注册表声明了同名语言实例方法、但实参个数超出声明的形参：编译期按语言口径
+        // 报参数错误，不能回落 CLR 同名重载（如 int.ToString(string) 的格式化重载），
+        // 否则多余实参会静默生效。错误码与解释器/VM 统一为 ARGUMENT_ERROR。
+        var providedArgumentCount = instance.Ids.Count + instance.NamedArgs.Count;
+        if (InstanceMethodRegistry.Instance.TryGetDeclaredMaxArgumentCount([mappedType], instance.Id.IdName,
+                out var declaredMaxArgumentCount) &&
+            providedArgumentCount > declaredMaxArgumentCount)
+        {
+            throw new ArgumentError(operation.Position,
+                $"方法 '{instance.Id.IdName}' 期望最多 {declaredMaxArgumentCount} 个参数，实际提供了 {providedArgumentCount} 个");
+        }
+
         // 带命名实参的实例方法调用：按 CLR 方法形参名重排实参后再发射调用。
         if (leftType is not null && instance.NamedArgs is { Count: > 0 })
         {
@@ -1554,6 +1584,25 @@ public static class DotOperatorILHelper
 
         if (m is null)
         {
+            // 同名 CLR 实例方法存在、但没有形参个数匹配的重载：按语言口径报参数错误。
+            // 否则多余实参要么被首个重载静默截断，要么被当作「方法未找到」的宿主异常。
+            // 用户类（LangObject 子类）保持原有「方法未找到」口径，不受内置值的影响。
+            if (instance.NamedArgs.Count == 0 && !typeof(LangObject).IsAssignableFrom(leftType!))
+            {
+                var sameNameMethods = leftType!.GetMethods(BindingFlags.Public | BindingFlags.Instance)
+                    .Where(candidate => candidate.Name == instance.Id.IdName)
+                    .ToArray();
+                if (sameNameMethods.Length > 0 &&
+                    !sameNameMethods.Any(candidate => candidate.GetParameters() is [.., var last] &&
+                                                      last.GetCustomAttribute<ParamArrayAttribute>() is not null) &&
+                    instance.Ids.Count > sameNameMethods.Max(candidate => candidate.GetParameters().Length))
+                {
+                    var maxDeclared = sameNameMethods.Max(candidate => candidate.GetParameters().Length);
+                    throw new ArgumentError(operation.Position,
+                        $"方法 '{instance.Id.IdName}' 期望最多 {maxDeclared} 个参数，实际提供了 {instance.Ids.Count} 个");
+                }
+            }
+
             // 省略了带默认值的尾部实参：按登记表补全（接收者与已提供实参已在栈上）。
             if (instance.NamedArgs.Count == 0)
             {
@@ -2494,6 +2543,16 @@ public static class DotOperatorILHelper
                 var result = instanceMethod.Execute(languageReceiver, wrappedArguments, manager, new SourcePosition());
                 return IlValueBridge.Unwrap(result);
             }
+
+            // 注册表声明了同名语言方法、但实参超出声明形参：按语言口径报参数错误，
+            // 不能继续回落 CLR 同名方法（如 int.ToString(string) 的格式化重载）。
+            if (InstanceMethodRegistry.Instance.TryGetDeclaredMaxArgumentCount([languageReceiver.GetType()],
+                    methodName, out var declaredMaxArgumentCount) &&
+                arguments.Length > declaredMaxArgumentCount)
+            {
+                throw new ArgumentError(new SourcePosition(),
+                    $"方法 '{methodName}' 期望最多 {declaredMaxArgumentCount} 个参数，实际提供了 {arguments.Length} 个");
+            }
         }
 
         // 字典索引或动态变量得到的集合静态类型是 object；运行期再判定它是否为原生集合，
@@ -2503,6 +2562,35 @@ public static class DotOperatorILHelper
                 out var languageResult))
         {
             return languageResult;
+        }
+
+        // 同名 CLR 实例方法存在、但没有形参个数匹配的重载：按语言口径报参数错误，
+        // 避免静默截断（Equals(a, b) 命中 object.Equals(object, object) 式的误判）。
+        if (!typeof(LangObject).IsAssignableFrom(type))
+        {
+            // 内置值类型映射到语言类型后，先按注册表声明的形参上限判定，
+            // 保证动态接收者与静态类型接收者的报错口径一致。
+            var mappedLanguageType = InstanceMethodTypeResolver.MapToLangValueType(type);
+            if (InstanceMethodRegistry.Instance.TryGetDeclaredMaxArgumentCount([mappedLanguageType], methodName,
+                    out var declaredLanguageMax) &&
+                arguments.Length > declaredLanguageMax)
+            {
+                throw new ArgumentError(new SourcePosition(),
+                    $"方法 '{methodName}' 期望最多 {declaredLanguageMax} 个参数，实际提供了 {arguments.Length} 个");
+            }
+
+            var sameNameMethods = type.GetMethods(BindingFlags.Public | BindingFlags.Instance)
+                .Where(candidate => candidate.Name == methodName)
+                .ToArray();
+            if (sameNameMethods.Length > 0 &&
+                !sameNameMethods.Any(candidate => candidate.GetParameters() is [.., var last] &&
+                                                  last.GetCustomAttribute<ParamArrayAttribute>() is not null) &&
+                arguments.Length > sameNameMethods.Max(candidate => candidate.GetParameters().Length))
+            {
+                var declaredMax = sameNameMethods.Max(candidate => candidate.GetParameters().Length);
+                throw new ArgumentError(new SourcePosition(),
+                    $"方法 '{methodName}' 期望最多 {declaredMax} 个参数，实际提供了 {arguments.Length} 个");
+            }
         }
 
         var method = type.GetMethods(BindingFlags.Public | BindingFlags.Instance)
