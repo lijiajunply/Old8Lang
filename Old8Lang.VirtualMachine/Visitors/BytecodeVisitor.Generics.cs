@@ -130,7 +130,10 @@ public partial class BytecodeVisitor
             // 特化类只共享外壳的静态值字典，避免每个特化重复声明同名字段。
             // 接口/Mixin 名必须随特化类一起登记：instanceof / as 的接口判定按类元数据匹配，
             // 漏传会让 `Box<int>() is Tagged` 在 VM 恒为 false（解释器为 true）。
-            _compiler.DeclareClass(specializedClassName, fields, [], methods, null,
+            // 父类名同理不能漏：特化类的方法/字段查找、super 分派与实例字段布局都沿
+            // BaseClassName 上溯，漏传会让 `class Derived<T> extends Base` 的特化看不到 Base 的成员。
+            var parentClassName = ResolveSpecializedParentClassName(typeTemplate, typeMapping, specializedClassName);
+            _compiler.DeclareClass(specializedClassName, fields, [], methods, parentClassName,
                 typeTemplate.ImplementsNames, typeTemplate.MixinNames);
 
             // 让特化类与未特化类名的外壳共用同一份静态值存储，
@@ -148,6 +151,60 @@ public partial class BytecodeVisitor
             // 恢复之前的类型参数映射
             _compiler.CurrentTypeParameterMapping = previousTypeMapping;
         }
+    }
+
+    /// <summary>
+    /// 计算泛型特化类的父类名（写入 <c>ClassMetadata.BaseClassName</c> 的值）。
+    /// </summary>
+    /// <remarks>
+    /// 父类可能是普通类（<c>class Derived&lt;T&gt; extends Base</c>），也可能是泛型类
+    /// （<c>class Derived&lt;T&gt; extends Base&lt;T&gt;</c>）。
+    /// 前者直接沿用父类名；后者必须把 <c>ParentGenericTypeParameters</c> 按当前类型实参替换后，
+    /// 指向对应的父类特化名（<c>Base$int</c>），并确保该特化已登记——否则父类的字段/方法
+    /// 在运行期类表里查不到，子类特化的成员查找会直接 METHOD_NOT_FOUND / NAME_ERROR。
+    /// 父类泛型实参个数与父类声明不匹配（或未写实参）时保持原样，回到修复前的行为。
+    /// </remarks>
+    private string? ResolveSpecializedParentClassName(
+        TypeTemplate typeTemplate,
+        IReadOnlyDictionary<string, string> typeMapping,
+        string specializedClassName)
+    {
+        var parentName = typeTemplate.ParentClassName;
+        if (string.IsNullOrEmpty(parentName))
+        {
+            return null;
+        }
+
+        if (!_compiler.GenericClasses.TryGetValue(parentName, out var parentTemplate) ||
+            parentTemplate.GenericParameters is not { Count: > 0 } parentParameters)
+        {
+            return parentName;
+        }
+
+        var declaredArguments = typeTemplate.ParentGenericTypeParameters;
+        if (declaredArguments is null || declaredArguments.Count != parentParameters.Count)
+        {
+            return parentName;
+        }
+
+        // 父类实参可能是子类自己的类型参数（T -> int），也可能已经是具体类型（string），
+        // 与 IL 的 GenericClassSpecializer 同一条规则：先查当前映射，取不到就当具体类型。
+        var parentArgumentNames = declaredArguments
+            .Select(argument =>
+            {
+                var resolved = ResolveSimpleTypeName(argument);
+                return typeMapping.GetValueOrDefault(resolved, resolved);
+            })
+            .ToList();
+
+        // 自继承（class Node<T> extends Node<T>）时父类特化名就是自己，不能再递归生成。
+        var parentSpecializedName = $"{parentName}${string.Join("_", parentArgumentNames)}";
+        if (string.Equals(parentSpecializedName, specializedClassName, StringComparison.Ordinal))
+        {
+            return parentName;
+        }
+
+        return EnsureSpecializedClass(parentName, parentArgumentNames);
     }
 
     /// <summary>
