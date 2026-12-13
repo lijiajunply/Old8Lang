@@ -2033,10 +2033,11 @@ EOF
 
 ## 批次 30 探针顺带发现（2026-12-13）
 
-- [ ] **解释器：显式 `this.method()` 调用后调用方字段的局部值回退**
+- [x] **解释器：显式 `this.method()` 调用后调用方字段的局部值回退**
   - **来源**：批次 30 探针 `/tmp/b30m/m3.old8`（`x <- 1`；`func inc() -> void { x <- x + 1 }`；`func run() { this.inc(); PrintLine(...) }`）。
   - **现象**：`-f` 输出 `after=1/final=1`，`-il`/`-vm` 为 `after=2/final=2`。被调方法内字段已加 1，但 `run` 结束时 `SyncFieldsFromExecutionScope` 用调用方的旧局部 `x` 覆盖了写回值。批次 30 已让裸调用（隐式 this）改在调用方作用域执行以避开该路径；显式 `this.` 调用仍走嵌套 `ExecuteMethod`，属独立遗留。
-  - **待办**：显式 `this.method()` 也改为共享调用方作用域，或在 `ExecuteMethod` 返回后把被调方法写回的字段值合并进调用方局部再做字段回写。
+  - **处置（2026-12-13 批次 34）**：`AnyLangValue.CallMethod` 在接收者正是调用方 `this`、且实现是普通 `FuncLangValue` 时，与批次 30 裸调用路径一致，直接在调用方作用域运行方法体，字段写回走调用方同一帧；非本类接收者仍走嵌套 `ExecuteMethod`。
+  - **证据**：`/tmp/b34/{this_field,this_return,this_recursive}.old8` 修复前解释器 `1/1`、`36/0`、`3`，修复后三模式均为 `2/2`、`36/6`、`3`；新增 `ExplicitThisMethodCallCrossModeTests` 3 例，与风险回归合计 25/25 通过；test.md §8.69。
 
 ## 批次 31 探针顺带发现（2026-12-13）
 
@@ -2045,11 +2046,26 @@ EOF
   - **现象**：`i.ToString("X")`：`-f` 已统一为 `ARGUMENT_ERROR`；`-il` 泄漏宿主 `NULL_REFERENCE_ERROR`（Object reference not set…）；`-vm` 输出 `2A`（反射命中 CLR `ToString(string)`，属合法格式化重载）。`i.Equals(42, 1)`：`-f` 为 `ARGUMENT_ERROR`，`-il` 静默输出 `false`（多余实参被忽略），`-vm` 抛裸 `Parameter count mismatch.`（无语言错误码）。
   - **待办**：为内置实例方法建立统一的「按形参元数绑定」契约：IL 不应把多余实参打成宿主 NRE，VM 应把反射 `TargetParameterCountException` 桥接为语言级 `ARGUMENT_ERROR`；`ToString` 是否开放 CLR 格式化重载需单独立裁决。
 
-- [ ] **类体内裸静态方法名（VM）跨模式不一致**
+- [x] **类体内裸静态方法名（VM）跨模式不一致**
   - **来源**：批次 31 修 Todo 1975 时验证合法 `func` 声明，探针 `/tmp/b31/static_self.old8`、`/tmp/b31/static_self_explicit.old8`。
   - **现象**：`class A { static func f()…; func poke() { return A.f() + 1 } }`：`-f`/`-vm` 输出 `8`，`-il` 编译期 `NotSupportedException`（`TryEmitUserStaticMethodCall` 在 `TypeBuilder` 未 `CreateType` 前调用 `GetMethods`）。`poke()` 里写裸名 `f()`：`-f`/`-il` 输出 `8`，`-vm` 报 `NAME_ERROR 名称 'f' 未定义`。类外 `A.f()` 三模式均正常。
   - **处置（2026-12-13 批次 33）**：显式 `A.f()`（IL）已随 `TryEmitUserStaticMethodCall` 的 `TypeBuilder` 守卫修复，三模式均输出 `8`；仅剩 VM 在实例方法作用域内的裸静态方法名回落未实现。
-  - **待办**：VM 在实例方法作用域内的裸名解析补静态方法回落。
+  - **处置（2026-12-13 批次 35）**：VM 在 `ExecuteCallInstruction` 两处 `NameError` 前新增 `TryInvokeEnclosingClassStaticMethod`：从帧函数名 `类名.方法名` 取类名前缀，经 `TryResolveClassByName` 后按名查 `StaticMethods`，命名实参先 `ArrangeArgumentsWithNamed`，随后与显式路径同样校验并 `CallFunction`；调用点在类体内，private 静态方法可见。
+  - **证据**：`/tmp/b31/static_self.old8` 修复前 `-vm` NAME_ERROR，修复后 `8/8/8`；新增 `BareStaticNameCrossModeTests` 3 例（public、private、带实参），与静态成员回归合计 16/16 通过；test.md §8.70。
+
+## 批次 35 探针顺带发现（2026-12-13）
+
+- [x] **静态方法体内的裸静态方法名（解释器）跨模式不一致**
+  - **来源**：批次 35 验证 VM 裸名回落时的邻近探针 `/tmp/b35/static_static.old8`（`static func f(); static func g() { return f() + 1 }`）。
+  - **现象**：`-il`/`-vm` 输出 `8`，`-f` 报 `NAME_ERROR 名称 'f' 未定义`。解释器静态方法在隔离管理器执行，只注入静态变量、不注入同类静态方法绑定。
+  - **处置（2026-12-13 批次 36）**：解释器 `TypeTemplate.CallStaticMethod` 改为先压独立帧，再在同一帧 `SetLocal` 注入同类静态方法与静态变量（参数临时绑定也进同帧），`finally` 统一弹帧；方法体内裸名经 `VisitInstance` 回退命中局部绑定后按函数值调用。
+  - **证据**：`/tmp/b35/static_static.old8` 三模式 `8/8/8`；新增 `StaticBareNameNamedArgsCrossModeTests.BareStaticName_InStaticMethod_MatchesAcrossModes` 与带位置实参用例，三模式逐行一致；test.md §8.71。
+
+- [x] **IL 类体内裸静态方法名的命名实参调用**
+  - **来源**：批次 35 探针 `/tmp/b35/named.old8`（`add(a: 2, b: 3)`，`add` 为同类静态方法）。
+  - **现象**：`-f`/`-vm` 输出 `6`，`-il` 报 `NAME_ERROR 名称 'add' 未定义`；位置实参版本 `-il` 正常。
+  - **处置（2026-12-13 批次 36）**：`CompilerVisitor.VisitInstance` 的命名实参分支在全局函数回落之后、解释器桥接之前，按 `InClassEnv` 的 `TypeBuilder` 解析同类方法并复用 `this.method(命名实参)` 的发射（`TryEmitBuildingClassMethodCall` 按形参名重排）；`TypeInferenceVisitor.VisitInstance` 同步解析该形态的返回类型，避免调用点按 `object` 做转换生成无效 IL。
+  - **证据**：`/tmp/b36/named.old8` 修复前 `-il` NAME_ERROR（补发射后曾出现 InvalidProgram），修复后三模式 `6/6/6`；`StaticBareNameNamedArgsCrossModeTests.BareStaticName_WithNamedArguments_MatchesAcrossModes` 通过；test.md §8.71。
 
 ## 批次 33 探针顺带发现（2026-12-13）
 
@@ -2057,3 +2073,10 @@ EOF
   - **来源**：批次 33 验证静态方法隔离性，探针 `/tmp/b33/isolation.old8`、`/tmp/b33/dyn.old8`。
   - **现象**：`func f() { return y }` 由 `func g() { y <- 5; return f() }` 调用时，`-f` 输出 `5`（解析到调用者局部 `y`），`-il` 编译期报未定义、`-vm` 运行期 `NAME_ERROR`；静态方法 `S.f()` 同样如此。解释器按调用者作用域执行未捕获闭包的具名函数，形成动态作用域。
   - **待办**：明确函数/静态方法体的名字解析契约（词法 vs 动态作用域）并与 IL/VM 对齐；属独立语义裁决，不在静态链式调用修复范围内。
+
+## 批次 36 探针顺带发现（2026-12-13）
+
+- [ ] **VM 实例方法体内裸名实例方法的命名实参调用**
+  - **来源**：批次 36 修复 IL 类体裸名命名实参时的邻近探针 `/tmp/b36/inst_named.old8`（`func compute() -> int { x <- mul(a: 2, b: 3); return x + 1 }`）。
+  - **现象**：`-f`/`-il` 输出 `7`，`-vm` 报 `NAME_ERROR 名称 'mul' 未定义`；同形的裸名位置实参（`mul(2, 3)`）与显式 `this.mul(a: 2, b: 3)` 在 `-vm` 均正常，缺口仅在「裸名 + 命名实参」的实例方法回落。
+  - **待办**：VM `ExecuteCallInstruction` 在类环境内对裸名命名实参调用补同类实例方法解析（可参照批次 35 的 `TryInvokeEnclosingClassStaticMethod`，但需按 `this` 接收者发 `callvirt`）。

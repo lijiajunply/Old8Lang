@@ -2274,3 +2274,151 @@ Todo 1542（静态方法体内链式调用同类静态方法、静态方法经�
 
 - VM 实例方法体内的裸静态方法名（`poke()` 里写 `f()`）仍报 `NAME_ERROR`，并入 Todo 2048（批次 35 处理）。
 - 解释器函数/静态方法体可见调用者局部变量（动态作用域），单独立项 Todo 2056。
+
+### 8.69 第三十四批：显式 `this.method()` 字段回退与字段镜像帧（2026-12-13）
+
+**范围**
+
+Todo 2036（解释器中显式 `this.method()` 改本类字段后，调用方方法结束时用旧局部值覆盖字段；`-f` 输出 `after=1/final=1`，`-il`/`-vm` 为 `2/2`）。同时补修本批引入后门禁暴露的构造链回归。
+
+**修复前探针**
+
+| 探针 | 场景 | 修复前 `-f` |
+|---|---|---|
+| `/tmp/b34/this_field.old8` | `run()` 内 `this.inc()` 改字段后打印局部 `x` 与 `a.x` | `after=1` / `final=1` |
+| `/tmp/b34/this_return.old8` | `twice()` 内两次 `this.add(n)` 承接返回值 | `36` / `total=0` |
+| `/tmp/b34/this_recursive.old8` | 递归 `this.down(n-1)+1` | `3` |
+
+**修复后探针（三模式一致）**
+
+| 探针 | `-f` | `-il` | `-vm` |
+|---|---|---|---|
+| `this_field.old8` | `2/2` | `2/2` | `2/2` |
+| `this_return.old8` | `36` / `6` | `36` / `6` | `36` / `6` |
+| `this_recursive.old8` | `3` | `3` | `3` |
+
+**构造链回归与补修**
+
+- 现象：`ConstructorRetainedTests.Constructor_ChainingInitialization_CallsOtherConstructor` 期望 `category2="Electronics"`，实际 `"General"`。
+- 原因：直接运行分支下，内层 `init` 的 `this.category <- "General"` 经 `SetField` 的字段镜像 `manager.Set` 按名向上写，命中外层 4 参 `init` 的 `category` 形参。
+- 补修：`SetField` 镜像改走 `VariateManager.SetFieldBinding`，只写字段克隆帧（`FieldBindingScopeDepth`）；帧无效时退回 `SetCore`。`SuperProxy` 建好字段帧后补 `MarkFieldBindingScope`。
+
+**实现**
+
+- `AnyLangValue.CallMethod`：接收者正是调用方 `this`、选中方法非静态且实现为普通 `FuncLangValue`（非泛型、非生成器、无捕获作用域）时，直接在调用方作用域运行方法体（与批次 30 的裸调用路径一致）；其他情况仍走嵌套 `ExecuteMethod`。
+- `VariateManager.SetFieldBinding`：写字段克隆帧并失效该名字的查找缓存（同名形参可能仍遮蔽字段帧）。
+
+**回归**
+
+新增 `tests/Old8Lang.Tests.Backends/Compiler/Classes/ExplicitThisMethodCallCrossModeTests.cs` 3 例：字段回写（`after=2/final=2`）、返回值累加（`36/6`）、递归（`3`），三模式逐行一致。
+
+**定向**
+
+- `dotnet test tests/Old8Lang.Tests.Backends -c Debug --filter "...ExplicitThisMethodCallCrossModeTests|...ImplicitThisMethodCallCrossModeTests|...InheritedFieldRedeclarationCrossModeTests|...MixinRetainedTests|...ClassMethodArgumentConversionTests|...LegacyItemsAndCrossModeConsistencyTests"`：25/25 通过。
+- 补修后 `--filter "...ConstructorRetainedTests|...ExplicitThisMethodCallCrossModeTests|...BareStaticNameCrossModeTests"`：9/9 通过。
+- 全量 Debug：除 `CircularReferenceTests.RecursionDepth_WithinLimit_ExecutesSuccessfully` 外无失败；该例在 Debug 下由 `RuntimeHelpers.TryEnsureSufficientExecutionStack` 的栈余量守卫提前触发，Release 单独复跑通过，与本批无关。
+
+**门禁**
+
+`python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr` -> 退出码 0（Parser 965 / Conformance 996 / Runtime 209 / Backends 2183+2 skipped / Libraries 131 / LanguageServer 556 / Integration 148；knownFailures 与 failures 均为空）。
+
+**遗留**
+
+- 泛型方法与生成器的显式 `this.method()` 仍走嵌套 `ExecuteMethod`（现有用例未覆盖字段回写）。
+- 解释器动态作用域（方法体赋值可写同名全局）仍存在，见 Todo 2056。
+
+### 8.70 第三十五批：VM 类体内裸静态方法名回落（2026-12-13）
+
+**范围**
+
+Todo 2048（实例方法体内裸名字调用同类静态方法：`-f`/`-il` 输出 `8`，`-vm` 报 `NAME_ERROR 名称 'f' 未定义`）。
+
+**修复前探针**
+
+| 探针 | 场景 | 修复前 `-vm` |
+|---|---|---|
+| `/tmp/b31/static_self.old8` | `poke()` 内裸名 `f() + 1` | `NAME_ERROR 名称 'f' 未定义` |
+| `/tmp/b35/named.old8` | 裸名 `add(a: 2, b: 3)`（同类静态方法） | `6` |
+
+**修复后探针**
+
+| 探针 | `-f` | `-il` | `-vm` |
+|---|---|---|---|
+| `static_self.old8` | `8` | `8` | `8` |
+| `named.old8` | `6` | NAME_ERROR（遗留见 Todo 2063） | `6` |
+| `/tmp/b35/static_static.old8`（静态方法体内裸名 `f()`） | NAME_ERROR（遗留见 Todo 2058） | `8` | `8` |
+
+**实现**
+
+`VirtualMachine.Helpers.CallDispatch.ExecuteCallInstruction` 在两处 `NameError`（位置实参、命名实参）之前调用 `TryInvokeEnclosingClassStaticMethod`：从帧函数名 `类名.方法名` 取类名前缀，`TryResolveClassByName` 命中后按名查 `StaticMethods`；命名实参先 `ArrangeArgumentsWithNamed`，再与显式 `ClassName.method(...)` 同一路径 `ValidateParameterTypes` + `CallFunction`。调用点必在类体内，private 静态方法可见。
+
+**回归**
+
+新增 `tests/Old8Lang.Tests.Backends/Interpreter/Classes/BareStaticNameCrossModeTests.cs` 3 例：实例方法内裸名 public 静态方法（8）、private 静态方法（42）、带位置实参（6），三模式逐行一致。
+
+**定向**
+
+`dotnet test tests/Old8Lang.Tests.Backends -c Debug --filter "...BareStaticNameCrossModeTests|...StaticMemberChainedCrossModeTests|...VMStaticMemberRetainedTests|...GenericStaticMemberCrossModeTests"`：16/16 通过。
+
+**门禁**
+
+`python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr` -> 退出码 0（Parser 965 / Conformance 996 / Runtime 209 / Backends 2183+2 skipped / Libraries 131 / LanguageServer 556 / Integration 148；knownFailures 与 failures 均为空）。
+
+**遗留**
+
+- 静态方法体内的裸静态方法名（解释器）报 `NAME_ERROR`，已登记 Todo 2058。
+- IL 类体内裸静态方法名的命名实参调用报 `NAME_ERROR`，已登记 Todo 2063。
+
+### 8.71 第三十六批：静态方法体裸静态名（解释器）与 IL 命名实参回落（2026-12-13）
+
+**范围**
+
+Todo 2058（静态方法体内裸静态方法名：`-f` NAME_ERROR，`-il`/`-vm` 输出 `8`）与 Todo 2063（IL 类体内裸静态方法名的命名实参调用：`-il` NAME_ERROR，`-f`/`-vm` 输出 `6`）。
+
+**修复前探针**
+
+| 探针 | 场景 | 修复前 |
+|---|---|---|
+| `/tmp/b35/static_static.old8` | 静态方法体内裸名 `f() + 1` | `-f` `NAME_ERROR 名称 'f' 未定义` |
+| `/tmp/b36/named.old8` | 实例方法体内裸名 `add(a: 2, b: 3) + 1` | `-il` `NAME_ERROR 名称 'add' 未定义` |
+
+**修复后探针（三模式一致）**
+
+| 探针 | `-f` | `-il` | `-vm` |
+|---|---|---|---|
+| `static_static.old8` | `8` | `8` | `8` |
+| `named.old8` | `6` | `6` | `6` |
+| `direct.old8`（`return add(a: 2, b: 3)`） | `5` | `5` | `5` |
+| `inst_named.old8`（实例方法命名实参） | `7` | `7` | NAME_ERROR（独立缺口，已记入 Todo） |
+| `sep_named_print.old8`（`PrintLine(add(a: 2, b: 3))`） | `5`、`9` | `5`、`9` | `5`、`9` |
+
+**IL 无效程序根因**
+
+补发射分支后 `Calc.compute()` 先报 `invalid program`（常量探针亦然），排除了调用发射本身。对照位置实参与显式 `this.add(a: 2, b: 3)` 均正常，差异锁定在类型推断：`TypeInferenceVisitor.VisitInstance` 对命名实参在类环境直接回落 `object`，发射端却产出 `int`；`return`/实参位置按推断结果生成 `unbox`，运行期崩溃。补同一解析后发射与推断一致。
+
+**实现**
+
+- 解释器：`TypeTemplate.CallStaticMethod` 先 `AddChildren()` 压独立帧，再 `SetLocal` 注入同类静态方法（函数值）、静态变量与实参临时绑定，`finally` 统一 `RemoveChildren()`。
+- IL 发射：`CompilerVisitor.VisitInstance` 命名实参分支在全局函数回落之后、解释器桥接之前，按 `InClassEnv` 的 `TypeBuilder` 解析同类方法并复用 `this.method(命名实参)` 的发射。
+- IL 推断：`TypeInferenceVisitor.VisitInstance` 在命名实参回落 `object` 之前，用同一 `TryResolveBuildingMethod` 解析返回类型。
+
+**全量门禁暴露的回归与修复**
+
+独立子帧注入改变了提取语义：`StaticMemberChainedCrossModeTests.StaticListField_InitializedByStaticMethod_MatchesAcrossModes` 在 `-f` 下由 `3` 退化为 `0`。外层静态调用进入时把 `initialized=false` 快照注入自己的子帧；方法体内的嵌套静态调用已通过 `SetStaticMember` 把 `_staticVariableValues` 更新为 `true`；外层提取时读到仍是快照的局部绑定，与存储值 `ReferenceEquals` 不等，回写覆盖了新值。修复：注入时记录 `injectedStaticValues`，提取循环先判断局部绑定是否仍与注入快照同一对象，是则说明方法体未改动该绑定（改动已由 `SetStaticMember` 落盘），跳过回写。探针 `/tmp/b36/registry.old8` 修复前 `0`、修复后 `3`。
+
+**回归**
+
+新增 `tests/Old8Lang.Tests.Backends/Compiler/Classes/StaticBareNameNamedArgsCrossModeTests.cs` 3 例：命名实参裸静态名（`6`）、静态方法体内裸名（`8`）、静态方法体内裸名带位置实参（`7`）。
+静态字段回归补修后定向复跑（上述 3 个测试类 + `StaticMemberChainedCrossModeTests|VMStaticMemberRetainedTests|GenericStaticMemberCrossModeTests`）：22/22 通过。
+
+**定向**
+
+`dotnet test tests/Old8Lang.Tests.Backends -c Debug --filter "FullyQualifiedName~StaticBareNameNamedArgsCrossModeTests|FullyQualifiedName~BareStaticNameCrossModeTests|FullyQualifiedName~ExplicitThisMethodCallCrossModeTests"`：9/9 通过。
+
+**门禁**
+
+`python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr` -> 退出码 0（Parser 965 / Conformance 996 / Runtime 209 / Backends 2183+2 skipped / Libraries 131 / LanguageServer 556 / Integration 148；knownFailures 与 failures 均为空）。首次全量曾暴露 `StaticListField_InitializedByStaticMethod_MatchesAcrossModes` 回归，补修后重跑如上。
+
+**遗留**
+
+- 类方法命名实参的默认值补全在 `TryEmitBuildingClassMethodCall` 中未实现（缺参时编译期 `ArgumentError`），`this.method(a: ...)` 与本次裸名形态一致；现有用例未覆盖，未在本批扩展。
