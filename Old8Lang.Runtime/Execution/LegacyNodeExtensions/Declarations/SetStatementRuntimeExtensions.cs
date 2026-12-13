@@ -75,15 +75,22 @@ internal static class SetStatementRuntimeExtensions
             return false;
         }
 
-        if (!globals.IsSlot(name))
+        string slotName;
+        if (!globals.IsSlotScoped(name))
         {
             // 函数体给顶层变量赋值：分析阶段通常已经提升过；这里兜底处理遗漏。
-            if (local.IsTopLevelScope || !globals.IsGlobal(name))
+            if (local.IsTopLevelScope || !globals.IsGlobalScoped(name))
             {
                 return false;
             }
 
-            globals.Promote(name);
+            slotName = globals.ResolveSlotName(name);
+            globals.Promote(slotName);
+        }
+        else
+        {
+            // 被导入模块的顶层变量按「模块 + 变量名」隔离槽位（批次 44）。
+            slotName = globals.ResolveSlotName(name);
         }
 
         // 先求值：部分节点（如一元运算）只有在 LoadIlValue 之后才会缓存真实类型。
@@ -111,7 +118,7 @@ internal static class SetStatementRuntimeExtensions
             targetType = node.ComputeGlobalValueType(local);
         }
 
-        var slotType = globals.GetType(name);
+        var slotType = globals.GetType(slotName);
         if (slotType == typeof(void))
         {
             slotType = typeof(object);
@@ -127,7 +134,7 @@ internal static class SetStatementRuntimeExtensions
             if (!compatible)
             {
                 slotType = typeof(object);
-                globals.Types[name] = slotType;
+                globals.Types[slotName] = slotType;
             }
         }
 
@@ -138,7 +145,7 @@ internal static class SetStatementRuntimeExtensions
         // 栈上已是值类型时不可能为 null，无需守卫；未知类型名同样不接受 null。
         // 无注解写入按运行期「当前有效注解」校验：del 清除后跳过，换类型重声明后改用新注解；
         // 带注解的显式声明永远按自身注解守卫，并在写槽后记录为当前有效注解。
-        var annotation = globals.GetAnnotation(name);
+        var annotation = globals.GetAnnotation(slotName);
         var guardAnnotation = DeletionAnalysis.IsConstAnnotation(annotation)
             ? annotation["const".Length..].Trim()
             : annotation;
@@ -170,7 +177,7 @@ internal static class SetStatementRuntimeExtensions
             {
                 var guardAnnotationLocal = ilGenerator.DeclareLocal(typeof(string));
                 var guardDoneLabel = ilGenerator.DefineLabel();
-                RuntimeGlobals.EmitLoadGuardAnnotation(ilGenerator, name, guardAnnotation, guardAcceptsNull);
+                RuntimeGlobals.EmitLoadGuardAnnotation(ilGenerator, slotName, guardAnnotation, guardAcceptsNull);
                 ilGenerator.Emit(OpCodes.Stloc, guardAnnotationLocal);
                 ilGenerator.Emit(OpCodes.Ldloc, guardAnnotationLocal);
                 ilGenerator.Emit(OpCodes.Brfalse, guardDoneLabel);
@@ -185,19 +192,19 @@ internal static class SetStatementRuntimeExtensions
 
         if (hasOwnAnnotation)
         {
-            RuntimeGlobals.EmitMarkAnnotationActive(ilGenerator, name, guardAnnotation, guardAcceptsNull);
+            RuntimeGlobals.EmitMarkAnnotationActive(ilGenerator, slotName, guardAnnotation, guardAcceptsNull);
         }
 
         if (local.IsPersistedAssemblyMode && local.PersistedTypeBuilder is not null)
         {
-            if (!local.PersistedGlobalFields.TryGetValue(name, out var field))
+            if (!local.PersistedGlobalFields.TryGetValue(slotName, out var field))
             {
                 var fieldType = slotType == typeof(void) ? typeof(object) : slotType;
                 field = local.PersistedTypeBuilder.DefineField(
-                    $"__global_{name}",
+                    $"__global_{slotName}",
                     fieldType,
                     System.Reflection.FieldAttributes.Private | System.Reflection.FieldAttributes.Static);
-                local.PersistedGlobalFields[name] = field;
+                local.PersistedGlobalFields[slotName] = field;
             }
 
             if (stackType != field.FieldType)
@@ -228,7 +235,7 @@ internal static class SetStatementRuntimeExtensions
             return true;
         }
 
-        RuntimeGlobals.EmitStore(ilGenerator, name, slotType, stackType);
+        RuntimeGlobals.EmitStore(ilGenerator, slotName, slotType, stackType);
         return true;
     }
 

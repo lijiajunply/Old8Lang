@@ -69,10 +69,10 @@ public sealed class LockFunction : BaseGlobalFunction
             // 全局槽位由顶层代码与所有函数共享，标记放进共享的 GlobalVariableScope；
             // 函数局部绑定只在本函数的 LocalManager 内有效。
             if (local.Globals is { } globals &&
-                (globals.IsSlot(idRef.IdName) ||
-                 (!local.IsTopLevelScope && globals.IsGlobal(idRef.IdName))))
+                (globals.IsSlotScoped(idRef.IdName) ||
+                 (!local.IsTopLevelScope && globals.IsGlobalScoped(idRef.IdName))))
             {
-                globals.LockedNames.Add(idRef.IdName);
+                globals.LockedNames.Add(globals.ResolveSlotName(idRef.IdName));
             }
             else
             {

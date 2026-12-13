@@ -123,6 +123,21 @@ public class LoadedModule(string name, BytecodeFile bytecodeFile, Dictionary<str
     public Dictionary<string, object?> Globals { get; } = globals;
 
     /// <summary>
+    /// 模块导出函数共享的闭包环境。
+    /// </summary>
+    /// <remarks>
+    /// 模块函数必须与「模块别名读取的变量」指向同一份存储（批次 44）：
+    /// 若每个导出函数各自 <c>new ClosureEnvironment(Globals)</c>，函数体里的
+    /// <c>count &lt;- count + 1</c> 只写进自己那份共享单元，调用结束后丢弃，
+    /// 表现为 VM 写回不持久（<c>get()/inc()/get()</c> 输出 <c>1/2/1</c>）。
+    /// 整模块共用一个环境后，写入落在同一组 <c>UpValueCell</c> 上，
+    /// 变量符号读取也走这份环境，与解释器/IL 的模块存储口径一致。
+    /// </remarks>
+    private ClosureEnvironment? _environment;
+
+    private ClosureEnvironment Environment => _environment ??= new ClosureEnvironment(Globals);
+
+    /// <summary>
     /// 导出符号缓存
     /// </summary>
     private Dictionary<string, object?>? _exportCache;
@@ -196,8 +211,9 @@ public class LoadedModule(string name, BytecodeFile bytecodeFile, Dictionary<str
                         if (resolved)
                         {
                             var funcMetadata = BytecodeFile.Functions[symbol.MetadataIndex];
-                            // 将函数包装成闭包，捕获模块的全局变量空间和常量池
-                            value = new ClosureValue(funcMetadata, new ClosureEnvironment(Globals),
+                            // 将函数包装成闭包，捕获模块共享的变量环境与常量池：
+                            // 同模块所有导出函数与变量读取共用这一份环境，函数内写回持久可见。
+                            value = new ClosureValue(funcMetadata, Environment,
                                 BytecodeFile.ConstantPool);
                         }
 
@@ -215,8 +231,10 @@ public class LoadedModule(string name, BytecodeFile bytecodeFile, Dictionary<str
                         break;
 
                     case ExportedSymbolType.Variable:
-                        // 从模块全局变量空间获取；变量已声明但值为 null 时同样算已导出
-                        resolved = Globals.TryGetValue(symbol.Name, out var globalValue);
+                        // 从模块共享变量环境取当前值：模块函数写回后这里能看到新值。
+                        // 变量已声明但值为 null 时同样算已导出。
+                        resolved = Environment.TryGetValue(symbol.Name, out var globalValue) ||
+                                   Globals.TryGetValue(symbol.Name, out globalValue);
                         value = globalValue;
                         break;
 
@@ -260,9 +278,9 @@ public class LoadedModule(string name, BytecodeFile bytecodeFile, Dictionary<str
         for (int i = 0; i < BytecodeFile.Functions.Count; i++)
         {
             var func = BytecodeFile.Functions[i];
-            // 将函数包装成闭包，捕获模块的全局变量空间和常量池
+            // 将函数包装成闭包，捕获模块共享的变量环境与常量池
             _exportCache[func.Name] =
-                new ClosureValue(func, new ClosureEnvironment(Globals), BytecodeFile.ConstantPool);
+                new ClosureValue(func, Environment, BytecodeFile.ConstantPool);
             _resolvedSymbols.Add(func.Name);
         }
 

@@ -46,7 +46,7 @@ public partial class FuncLangValue
                     if (local.CapturedLocals.ContainsKey(name) ||
                         local.SharedCapturedLocals.ContainsKey(name) ||
                         local.ArgumentIndices.ContainsKey(name) ||
-                        (local.Globals?.Types.ContainsKey(name) ?? false))
+                        (local.Globals?.IsGlobalScoped(name) ?? false))
                     {
                         break;
                     }

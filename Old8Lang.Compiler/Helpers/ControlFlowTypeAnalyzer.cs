@@ -77,7 +77,7 @@ internal static class ControlFlowTypeAnalyzer
                 local.CatchAssignedVariables.Contains(name) ||
                 // 顶层全局变量由 RuntimeGlobals 承载，改成局部槽会吞掉全局写入
                 (local.Globals is { } globals &&
-                 (globals.IsSlot(name) || (!local.IsTopLevelScope && globals.IsGlobal(name)))))
+                 (globals.IsSlotScoped(name) || (!local.IsTopLevelScope && globals.IsGlobalScoped(name)))))
             {
                 continue;
             }

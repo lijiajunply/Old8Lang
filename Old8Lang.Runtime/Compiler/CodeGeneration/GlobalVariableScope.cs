@@ -28,15 +28,43 @@ public sealed class GlobalVariableScope
     /// </summary>
     public HashSet<string> LockedNames { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>
+    /// 当前正在内联的模块的顶层变量映射：模块内原始变量名 → 模块专属槽位名。
+    /// </summary>
+    /// <remarks>
+    /// 被导入模块的顶层变量按「模块 + 变量名」隔离槽位（批次 44）：模块 A 的
+    /// <c>payload</c> 落在自己带模块前缀的槽位上，不再与模块 B 的同名变量共用裸名槽。
+    /// 编译模块体与其函数期间在此登记映射，所有全局槽位查询经
+    /// <see cref="ResolveSlotName"/> 换名；模块体编译完立即恢复外层映射，
+    /// 入口代码仍按裸名解析。嵌套导入按栈式保存/恢复。
+    /// </remarks>
+    public IReadOnlyDictionary<string, string>? ActiveModuleVariables { get; set; }
+
+    /// <summary>把标识符名换成当前模块的隔离槽位名；不在映射内时原样返回。</summary>
+    public string ResolveSlotName(string name) =>
+        ActiveModuleVariables is { } map && map.TryGetValue(name, out var slotName) ? slotName : name;
+
     public bool IsGlobal(string name) => Types.ContainsKey(name);
+
+    /// <summary>按当前模块映射解析后的全局绑定判断。</summary>
+    public bool IsGlobalScoped(string name) => IsGlobal(ResolveSlotName(name));
 
     public bool IsSlot(string name) => SlotNames.Contains(name);
 
+    /// <summary>按当前模块映射解析后的全局槽位判断。</summary>
+    public bool IsSlotScoped(string name) => IsSlot(ResolveSlotName(name));
+
     public Type GetType(string name) => Types.TryGetValue(name, out var type) ? type : typeof(object);
+
+    /// <summary>按当前模块映射解析后的槽位类型。</summary>
+    public Type GetScopedType(string name) => GetType(ResolveSlotName(name));
 
     /// <summary>查询顶层变量的声明注解；没有注解时返回空串。</summary>
     public string GetAnnotation(string name) =>
         Annotations.TryGetValue(name, out var annotation) ? annotation : "";
+
+    /// <summary>按当前模块映射解析后的声明注解。</summary>
+    public string GetScopedAnnotation(string name) => GetAnnotation(ResolveSlotName(name));
 
     /// <summary>把一个顶层变量提升为全局槽位，返回是否是本次新提升。</summary>
     public bool Promote(string name) => SlotNames.Add(name);

@@ -887,12 +887,13 @@ public partial class CompilerVisitor
         // 顶层脚本里被其他函数读取的绑定是全局槽：必须走全局写入，
         // 否则后续引用会被判为「未声明」。
         if (!local.LocalVar.ContainsKey(aliasName) && local.Globals is { } globals &&
-            (globals.IsSlot(aliasName) || (!local.IsTopLevelScope && globals.IsGlobal(aliasName))))
+            (globals.IsSlotScoped(aliasName) || (!local.IsTopLevelScope && globals.IsGlobalScoped(aliasName))))
         {
-            globals.Promote(aliasName);
+            var slotName = globals.ResolveSlotName(aliasName);
+            globals.Promote(slotName);
             ilGenerator.Emit(OpCodes.Ldloc, valueLocal);
             Old8Lang.Compiler.Persistence.PersistedAssemblyHelper.EmitStoreGlobal(
-                ilGenerator, local, aliasName, globals.GetType(aliasName), typeof(object));
+                ilGenerator, local, slotName, globals.GetType(slotName), typeof(object));
             return;
         }
 
@@ -930,9 +931,9 @@ public partial class CompilerVisitor
     {
         var annotation = local.GetEffectiveLocalAnnotation(name);
         var isGlobal = false;
-        if (string.IsNullOrEmpty(annotation) && local.Globals is { } globals && globals.IsGlobal(name))
+        if (string.IsNullOrEmpty(annotation) && local.Globals is { } globals && globals.IsGlobalScoped(name))
         {
-            annotation = globals.GetAnnotation(name);
+            annotation = globals.GetScopedAnnotation(name);
             isGlobal = true;
         }
 
@@ -996,11 +997,12 @@ public partial class CompilerVisitor
         if (local.AsyncStateMachineGenerator is { } asyncStateMachine)
         {
             var fieldType = asyncStateMachine.GetVariableType(name);
-            if (fieldType is null && local.Globals is { } asyncGlobals && asyncGlobals.IsSlot(name))
+            if (fieldType is null && local.Globals is { } asyncGlobals && asyncGlobals.IsSlotScoped(name))
             {
                 ilGenerator.Emit(OpCodes.Ldloc, value);
                 Old8Lang.Compiler.Persistence.PersistedAssemblyHelper.EmitStoreGlobal(
-                    ilGenerator, local, name, asyncGlobals.GetType(name), valueType);
+                    ilGenerator, local, asyncGlobals.ResolveSlotName(name),
+                    asyncGlobals.GetScopedType(name), valueType);
                 return;
             }
 
@@ -1054,12 +1056,13 @@ public partial class CompilerVisitor
         }
 
         if (!local.LocalVar.ContainsKey(name) && local.Globals is { } globals &&
-            (globals.IsSlot(name) || (!local.IsTopLevelScope && globals.IsGlobal(name))))
+            (globals.IsSlotScoped(name) || (!local.IsTopLevelScope && globals.IsGlobalScoped(name))))
         {
-            globals.Promote(name);
+            var slotName = globals.ResolveSlotName(name);
+            globals.Promote(slotName);
             ilGenerator.Emit(OpCodes.Ldloc, value);
             Old8Lang.Compiler.Persistence.PersistedAssemblyHelper.EmitStoreGlobal(
-                ilGenerator, local, name, globals.GetType(name), valueType);
+                ilGenerator, local, slotName, globals.GetType(slotName), valueType);
             return;
         }
 
@@ -1373,7 +1376,10 @@ public partial class CompilerVisitor
             return existing.LocalType;
         }
 
-        if (local.Globals is { } globals && globals.IsSlot(name)) return globals.GetType(name);
+        if (local.Globals is { } globals && globals.IsSlotScoped(name))
+        {
+            return globals.GetScopedType(name);
+        }
         return local.GetVarType(name);
     }
 
@@ -1543,29 +1549,30 @@ public partial class CompilerVisitor
         }
 
         if (local.Globals is { } globals &&
-            (globals.IsSlot(name) || (!local.IsTopLevelScope && globals.IsGlobal(name))))
+            (globals.IsSlotScoped(name) || (!local.IsTopLevelScope && globals.IsGlobalScoped(name))))
         {
+            var slotName = globals.ResolveSlotName(name);
             // 全局槽位被 lock() 锁定时，函数体里的 del 同样被拒绝（T10）
-            if (globals.LockedNames.Contains(name))
+            if (globals.LockedNames.Contains(slotName))
             {
                 local.ReportError($"不能删除被锁定的变量 '{name}'", node.Position);
             }
 
-            globals.Promote(name);
+            globals.Promote(slotName);
             if (local.IsPersistedAssemblyMode && local.PersistedTypeBuilder is not null)
             {
                 var field = Old8Lang.Compiler.Persistence.PersistedAssemblyHelper.GetOrCreateGlobalField(
-                    local, name, globals.GetType(name));
+                    local, slotName, globals.GetType(slotName));
                 ilGenerator.Emit(OpCodes.Ldsfld, field);
-                DeletedBindingRuntime.EmitBeginDeleteGlobal(ilGenerator, name);
+                DeletedBindingRuntime.EmitBeginDeleteGlobal(ilGenerator, slotName);
                 ilGenerator.Emit(OpCodes.Stsfld, field);
             }
             else
             {
-                RuntimeGlobals.EmitDelete(ilGenerator, name);
+                RuntimeGlobals.EmitDelete(ilGenerator, slotName);
             }
 
-            RuntimeGlobals.EmitMarkAnnotationCleared(ilGenerator, name);
+            RuntimeGlobals.EmitMarkAnnotationCleared(ilGenerator, slotName);
             return null;
         }
 
@@ -1999,7 +2006,8 @@ public partial class CompilerVisitor
 
                     if (isGlobalBinding)
                     {
-                        ilGenerator.Emit(OpCodes.Ldstr, node.Id.IdName);
+                        var annotationBindingName = local.Globals?.ResolveSlotName(node.Id.IdName) ?? node.Id.IdName;
+                        ilGenerator.Emit(OpCodes.Ldstr, annotationBindingName);
                         ilGenerator.Emit(OpCodes.Call,
                             typeof(RuntimeGlobals).GetMethod(nameof(RuntimeGlobals.IsAnnotationCleared))!);
                         ilGenerator.Emit(OpCodes.Brtrue, allowAssignLabel!.Value);
@@ -2708,11 +2716,12 @@ public partial class CompilerVisitor
                         // 必须写回参数槽，函数内后续读取才能看到提升后的对象。
                         ilGenerator.Emit(OpCodes.Starg, argumentIndex);
                     }
-                    else if (local.Globals is { } globals && globals.IsSlot(listItem.ListId.IdName))
+                    else if (local.Globals is { } globals && globals.IsSlotScoped(listItem.ListId.IdName))
                     {
+                        var slotName = globals.ResolveSlotName(listItem.ListId.IdName);
                         Old8Lang.Compiler.Persistence.PersistedAssemblyHelper.EmitStoreGlobal(
-                            ilGenerator, local, listItem.ListId.IdName,
-                            globals.GetType(listItem.ListId.IdName), typeof(object));
+                            ilGenerator, local, slotName,
+                            globals.GetType(slotName), typeof(object));
                     }
                     else
                     {

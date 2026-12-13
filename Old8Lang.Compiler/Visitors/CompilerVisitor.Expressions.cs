@@ -48,10 +48,11 @@ public partial class CompilerVisitor
             // 顶层变量由运行期全局槽位承载；异步函数也要和同步函数读同一份槽位，
             // 否则续体线程只能看到自己的状态机字段。模式绑定遮蔽同名全局时让位给分支槽位。
             if (!asyncStateMachine.IsVariableShadowed(node.IdName) &&
-                local.Globals is { } globalScope && globalScope.IsSlot(node.IdName))
+                local.Globals is { } globalScope && globalScope.IsSlotScoped(node.IdName))
             {
                 Old8Lang.Compiler.Persistence.PersistedAssemblyHelper.EmitLoadGlobal(
-                    ilGenerator, local, node.IdName, globalScope.GetType(node.IdName));
+                    ilGenerator, local, globalScope.ResolveSlotName(node.IdName),
+                    globalScope.GetScopedType(node.IdName));
                 return null;
             }
         }
@@ -151,10 +152,11 @@ public partial class CompilerVisitor
 
         // 被函数体访问的顶层变量存放在运行期全局槽位中：
         // 读取时按变量名从全局环境取回，而不是复用 OldLangRun 的 LocalBuilder。
-        if (local.Globals is { } globals && globals.IsSlot(node.IdName))
+        if (local.Globals is { } globals && globals.IsSlotScoped(node.IdName))
         {
             Old8Lang.Compiler.Persistence.PersistedAssemblyHelper.EmitLoadGlobal(
-                ilGenerator, local, node.IdName, globals.GetType(node.IdName));
+                ilGenerator, local, globals.ResolveSlotName(node.IdName),
+                globals.GetScopedType(node.IdName));
             return null;
         }
 

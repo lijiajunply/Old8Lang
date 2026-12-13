@@ -395,9 +395,9 @@ public partial class TypeInferenceVisitor
         }
 
         // 被函数体访问的顶层变量：使用分析阶段记录的静态类型。
-        if (local.Globals is { } globals && globals.IsSlot(node.IdName))
+        if (local.Globals is { } globals && globals.IsSlotScoped(node.IdName))
         {
-            return globals.GetType(node.IdName);
+            return globals.GetScopedType(node.IdName);
         }
 
         return typeof(object);

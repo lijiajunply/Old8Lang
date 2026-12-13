@@ -15,7 +15,8 @@ namespace Old8Lang.Tests.Compiler.Modules;
 /// <item>选择性导入缺失符号报 <c>IMPORT_ERROR</c>（IL 在编译期抛出，解释器/VM 在导入时抛出）。</item>
 /// </list>
 /// 说明：模块函数在独立 <c>DynamicMethod</c> 中执行，IL 只能经全局槽位访问模块顶层变量。
-/// 批次 41 在内联模块前按模块补齐全局槽位，并让别名成员快照覆盖这些槽位。
+/// 批次 41 在内联模块前按模块补齐全局槽位，并让别名成员快照覆盖这些槽位；
+/// 批次 44 把这些槽位按「模块 + 变量名」隔离，并让 VM 模块函数写回落在模块存储上。
 /// </remarks>
 [Collection("Sequential")]
 public class ModuleTopLevelVariableCrossModeTests
@@ -189,6 +190,118 @@ public class ModuleTopLevelVariableCrossModeTests
         Assert.Equal(expected, interpreted);
         Assert.Equal(expected, il);
         Assert.Equal(expected, vm);
+    }
+
+    [Fact]
+    public void SameNameTopLevelVariables_AreIsolatedPerModule_AndWritesPersist_AllModes()
+    {
+        const string moduleA = """
+            payload <- 1
+
+            func readOwn() -> int {
+                return payload
+            }
+
+            func bump() {
+                payload <- payload + 1
+            }
+            """;
+        const string moduleB = """
+            payload <- 100
+            """;
+        const string main = """
+            import "./isovar_a.old8" as a
+            import "./isovar_b.old8" as b
+            PrintLine(a.readOwn())
+            PrintLine(b.payload)
+            a.bump()
+            a.bump()
+            PrintLine(a.readOwn())
+            PrintLine(b.payload)
+            """;
+
+        var (interpreted, il, vm) = RunAllModes(
+            main,
+            ("isovar_a.old8", moduleA),
+            ("isovar_b.old8", moduleB));
+
+        // 同名顶层变量各占「模块 + 变量名」槽位：b 的 payload 不覆盖 a 的写入，
+        // 模块函数写回持续生效（IL 槽位隔离 / VM 写回持久化）。
+        const string expected = "1\n100\n3\n100\n";
+        Assert.Equal(expected, interpreted);
+        Assert.Equal(expected, il);
+        Assert.Equal(expected, vm);
+    }
+
+    [Fact]
+    public void ModuleFunctionWritesTopLevelVariable_PersistAcrossCalls_AllModes()
+    {
+        const string counter = """
+            count <- 1
+
+            func get() -> int {
+                return count
+            }
+
+            func inc() {
+                count <- count + 1
+            }
+            """;
+        const string main = """
+            import "./counterw.old8" as c
+            PrintLine(c.get())
+            c.inc()
+            PrintLine(c.get())
+            c.inc()
+            PrintLine(c.get())
+            """;
+
+        var (interpreted, il, vm) = RunAllModes(main, ("counterw.old8", counter));
+
+        const string expected = "1\n2\n3\n";
+        Assert.Equal(expected, interpreted);
+        Assert.Equal(expected, il);
+        Assert.Equal(expected, vm);
+    }
+
+    [Fact]
+    public void LaterImportWinsBareName_ButModuleOwnReadsStayIsolated_AllModes()
+    {
+        const string moduleA = """
+            payload <- 1
+
+            func readOwn() -> int {
+                return payload
+            }
+            """;
+        const string moduleB = """
+            payload <- 100
+            """;
+        const string forward = """
+            import "./prom_a.old8"
+            PrintLine(payload)
+            import "./prom_b.old8"
+            PrintLine(payload)
+            PrintLine(readOwn())
+            """;
+        const string reverse = """
+            import "./prom_b.old8"
+            import "./prom_a.old8"
+            PrintLine(payload)
+            """;
+        var files = new[] { ("prom_a.old8", moduleA), ("prom_b.old8", moduleB) };
+
+        var (fwInterpreter, fwIl, fwVm) = RunAllModes(forward, files);
+        const string forwardExpected = "100\n100\n1\n";
+        Assert.Equal(forwardExpected, fwInterpreter);
+        Assert.Equal(forwardExpected, fwIl);
+        Assert.Equal(forwardExpected, fwVm);
+
+        var (rvInterpreter, rvIl, rvVm) = RunAllModes(reverse, files);
+        const string reverseExpected = "1\n";
+        Assert.Equal(reverseExpected, rvInterpreter);
+        Assert.Equal(reverseExpected, rvIl);
+        Assert.Equal(reverseExpected, rvVm);
     }
 
     [Fact]

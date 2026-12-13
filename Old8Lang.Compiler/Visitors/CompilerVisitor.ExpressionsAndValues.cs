@@ -1529,10 +1529,11 @@ public partial class CompilerVisitor
             }
 
             // 顶层全局槽位保存的函数值（如顶层 lambda 在具名函数内被调用）
-            if (local.Globals is { } globalSlots && globalSlots.IsSlot(node.Id.IdName))
+            if (local.Globals is { } globalSlots && globalSlots.IsSlotScoped(node.Id.IdName))
             {
                 Old8Lang.Compiler.Persistence.PersistedAssemblyHelper.EmitLoadGlobal(
-                    ilGenerator, local, node.Id.IdName, globalSlots.GetType(node.Id.IdName));
+                    ilGenerator, local, globalSlots.ResolveSlotName(node.Id.IdName),
+                    globalSlots.GetScopedType(node.Id.IdName));
                 EmitInvokeFunctionValueCall(ilGenerator, local, node.Ids);
                 return typeof(object);
             }
