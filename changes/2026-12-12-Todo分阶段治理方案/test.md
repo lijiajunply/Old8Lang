@@ -2178,3 +2178,49 @@ Todo 1975（类成员 `function` 被当成伪静态字段、方法退化为实�
 |---|---|
 | `dotnet build Old8Lang.sln -c Release` | 0 错误 / 0 警告 |
 | `run_tests.py --profile default --configuration Release --gate pr` | 七项目全绿：Parser 965、Conformance 996、Runtime 209、Backends 2167 通过/2 跳过（共 2169）、Libraries 131、LanguageServer 556、Integration 148；`failures=[]`、`knownFailures=[]`、`knownDefectRecovered=[]` |
+
+### 8.67 第三十二批：裸类名静态调用按 object 特化绑定 `T`（2026-12-13）
+
+**范围**
+
+Todo 1982（`Box.put(5)` 形参注解为 `T` 时 `-f`/`-vm` 报类型错误；`T : struct` 且签名不含 `T` 的裸静态调用在 `-f`/`-vm` 静默成功、与 IL 拒绝不一致）。
+
+**修复前探针**
+
+| 探针 | 场景 | 修复前 |
+|---|---|---|
+| `/tmp/b32/box_put.old8` | `Box.put(5)`，`put(v:T)` | `-f`/`-vm` 报 `TYPE_ERROR 期望 T，但得到 int`；`-il` 输出 `5` |
+| `/tmp/b32/num_bump.old8` | `Num<T> where T : struct` 的裸调用 `Num.bump()` | `-f`/`-vm` 静默输出 `1`；`-il` 编译期拒绝 |
+| `/tmp/b32/exp_int.old8` | 显式 `Box<int>.put(7)` | `-f`/`-vm` 同在 `T` 形参校验处失败 |
+
+**修复后探针**
+
+| 探针 | `-f` | `-il` | `-vm` |
+|---|---|---|---|
+| `box_put.old8` | `5` | `5` | `5` |
+| `box_put2.old8`（裸 + `Box<int>` + `Box<string>`） | `5 7 x` | `5 7 x` | `5 7 x` |
+| `exp_int.old8` / `exp_str.old8` / `exp_inta.old8` | `7` / `x` / `7` | 同左 | 同左 |
+| `static_field.old8`（裸与显式交替 `bump()`） | `1 2 2 2` | `1 2 2 2` | `1 2 2 2` |
+| `ret_t.old8`（返回注解也是 `T`） | `3 s` | `3 s` | `3 s` |
+| `num_bump.old8` | `TYPE_ERROR 泛型类 'Num' 的泛型约束不接受默认 object 特化…请显式写出类型实参…Num<int>` | 同口径（编译期，方法名占位 `方法`、类型名 `Object` 沿用既有文案） | 同口径（运行期） |
+| `num_int.old8`（显式 `Num<int>.bump()`） | `1` | `1` | `1` |
+
+**实现**
+
+- 解释器：`TypeTemplate.CallStaticMethod` 在泛型类原名模板执行静态方法前绑定类型映射——显式调用取 `TypeArgumentMapping`，裸类名取「全部类型参数 → object」并逐条 `GenericConstraintValidator` 校验，随后写入临时管理器的 `CurrentFunctionTypeArgumentMapping`，形参校验按 object 接受实参；约束拒绝抛 `TypeError`。
+- 虚拟机：新增 `EnsureSpecializedClass`/`ResolveGenericTypeArgumentNames`，显式 `Box<int>.静态方法` 加载特化类元数据；裸类名由 `TryCompileBareGenericStaticCall` 在 Dot 分派前拦截，按 `T → object` 路由到 `Box$object`；静态存储仍与外壳共享；约束拒绝包装为与 IL 同口径的可读 `TypeError`。
+
+**回归**
+
+- `tests/Old8Lang.Tests.Backends/Interpreter/Classes/GenericStaticMemberCrossModeTests.cs` 新增 3 例：`GenericStaticMethodWithTypeParameterParameter_MatchesAcrossModes`、`GenericStaticMethodWithTypeParameterReturn_MatchesAcrossModes`、`BareStaticCall_ConstraintRejectingObject_ThrowsReadableErrorInAllModes`；既有 4 例未改动。
+
+**定向**
+
+`dotnet test tests/Old8Lang.Tests.Backends -c Debug --filter "FullyQualifiedName~GenericStaticMemberCrossModeTests"`：7/7 通过。
+
+**门禁**
+
+| 命令 | 结果 |
+|---|---|
+| `run_tests.py --profile default --configuration Release --gate pr` | 七项目全绿：Parser 965、Conformance 996、Runtime 209、Backends 2170 通过/2 跳过（共 2172）、Libraries 131、LanguageServer 556、Integration 148；合计 5177 通过、2 跳过；`failures=[]`、`knownFailures=[]`、`knownDefectRecovered=[]`、`infrastructureErrors=[]` |
+| 构建 | 0 错误；2 条既有 xUnit 分析器警告（`ModulesTypesConformanceTests` xUnit2031、`SemanticTokensHandlerTests` xUnit2002），与本批无关 |

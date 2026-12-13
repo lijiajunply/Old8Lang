@@ -1979,10 +1979,11 @@ EOF
   - **待办**：解析期拒绝该形态（或把 `function` 收敛为 `func` 别名），并补语法/三模式回归。
   - **处置（2026-12-13 批次 31）**：裁决为解析期直接拒绝——`ClassParser` 在类成员位置检测到标识符 `function` 后跟标识符即抛 `SYNTAX_ERROR`「类成员声明不支持 'function'，请改用 'func'」，不再落入伪字段分支。探针 `/tmp/b31/fn_keyword.old8` 三模式均在同一条语法错误处中止。回归：Parser `ParserErrorTests.Parser_ClassMemberWithFunctionKeyword_ThrowsSyntaxError`（3 例）、Backends `FunctionKeywordMemberRejectedTests`（4 种修饰符组合 + 合法 `func` 声明三模式可运行）；语料 `tests/TestFiles/Parser/Syntax/class_member_function_keyword_error.old8`。`GenericStaticMemberCrossModeTests` 里误用的 `public function poke()` 一并改为 `public func poke()`（该用例原本依赖的伪解析路径已被关闭）。
 
-- [ ] **裸类名静态调用给 `T` 形参传实参时解释器/VM 未按 object 接受**
+- [x] **裸类名静态调用给 `T` 形参传实参时解释器/VM 未按 object 接受**
   - **来源**：批次 26 修泛型类静态方法调用形态时实测。
   - **现象**：`class Box<T> { static func put(v:T) -> object { ... } }` 的 `Box.put(5)` 在 `-il` 按默认 object 特化返回 5，`-f`/`-vm` 报 `TYPE_ERROR 期望 T，但得到 int`；无参数形态 `Counter.bump()` 三模式一致。`T : struct` 且签名不含 `T` 的裸类名调用（`Num.bump()`）在 `-f`/`-vm` 得 `1 2 2`，`-il` 因默认 object 特化不满足约束在编译期拒绝并要求显式类型实参（与裁决一致）。
   - **待办**：解释器与 VM 的裸类名静态调用按 `T → object` 绑定形参类型，并对不接受 object 的约束给出同口径可读错误。
+  - **处置（2026-12-13 批次 32）**：解释器 `TypeTemplate.CallStaticMethod` 在泛型类原名模板上执行静态方法前绑定类型映射——显式调用用 `TypeArgumentMapping`，裸类名用「全部类型参数 → object」并逐条跑 `GenericConstraintValidator`，约束拒绝时报与 IL 同口径的 `TypeError`；映射写入临时管理器的 `CurrentFunctionTypeArgumentMapping`，`FuncLangValue` 的参数校验随即按 `object` 接受实参。VM 把显式 `Box<int>.静态方法` 与裸类名 `Box.静态方法` 都路由到特化类元数据（`Box$int` / `Box$object`，`EnsureSpecializedClass` 统一生成入口），静态存储仍与外壳共享。探针 `/tmp/b32/` 三模式逐行一致：`box_put2` → `5 7 x`、`static_field` → `1 2 2 2`、`ret_t` → `3 s`；`Num.bump()` 三模式均拒绝并提示写显式类型实参，`Num<int>.bump()` 三模式为 `1`。回归 `GenericStaticMemberCrossModeTests` 新增 3 例（7/7 通过）。见 batch32.md、test.md §8.67。
 
 - [x] **解释器 `ATTRIBUTE_ERROR` 消息泄漏内部类型名 `StringLangValue`**
   - **来源**：批次 17 `ex6_strmsg.old8`（`throw "boom"` 后 `e.Message`）。
