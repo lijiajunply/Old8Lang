@@ -973,6 +973,65 @@ public class BytecodeCompiler : IBytecodeCompiler
                 : null
         };
 
+        return CompileFunctionBody(func, parameters, body, capturedVars, discardParameters);
+    }
+
+    /// <summary>
+    /// 编译异步函数
+    /// </summary>
+    public FunctionMetadata CompileAsyncFunction(string funcName, List<string> parameters, List<string> parameterTypes, List<object?> defaultValues,
+        BlockStatement body, int paramsParameterIndex = -1, string returnType = "", List<string>? capturedVars = null,
+        IReadOnlyList<bool>? discardParameters = null)
+    {
+        var func = new FunctionMetadata
+        {
+            Name = funcName,
+            Parameters = parameters,
+            ParameterTypes = parameterTypes,
+            DefaultValues = defaultValues,
+            ReturnType = returnType,
+            ParamsParameterIndex = paramsParameterIndex,
+            IsAsync = true // 标记为异步函数
+        };
+
+        return CompileFunctionBody(func, parameters, body, capturedVars, discardParameters);
+    }
+
+    /// <summary>
+    /// 编译异步生成器函数
+    /// </summary>
+    public FunctionMetadata CompileAsyncGeneratorFunction(string funcName, List<string> parameters, List<string> parameterTypes,
+        List<object?> defaultValues, BlockStatement body, int paramsParameterIndex = -1, string returnType = "",
+        IReadOnlyList<bool>? discardParameters = null)
+    {
+        // 检测函数是否包含yield语句
+        bool isGenerator = ContainsYieldStatement(body);
+
+        var func = new FunctionMetadata
+        {
+            Name = funcName,
+            Parameters = parameters,
+            ParameterTypes = parameterTypes,
+            DefaultValues = defaultValues,
+            ReturnType = returnType,
+            ParamsParameterIndex = paramsParameterIndex,
+            IsAsync = true, // 标记为异步函数
+            IsGenerator = isGenerator // 标记为生成器函数
+        };
+
+        return CompileFunctionBody(func, parameters, body, null, discardParameters);
+    }
+
+    /// <summary>
+    /// 在隔离的函数作用域中编译函数体并归并元数据（同步、异步与异步生成器共用）。
+    /// </summary>
+    private FunctionMetadata CompileFunctionBody(
+        FunctionMetadata func,
+        List<string> parameters,
+        BlockStatement body,
+        List<string>? capturedVars,
+        IReadOnlyList<bool>? discardParameters)
+    {
         var oldFunc = _currentFunction;
         _currentFunction = func;
         // 本函数体有独立的嵌套函数命名空间：同名嵌套函数按所在外层函数区分
@@ -1007,123 +1066,6 @@ public class BytecodeCompiler : IBytecodeCompiler
         func.Instructions = visitor.GetInstructions();
         func.MaxStackSize = visitor.MaxStackSize;
 
-        func.LocalCount = _scopes.Peek().LocalCount;
-
-        LeaveScope();
-        _currentCapturedVarAnnotations = _capturedVarAnnotationStack.Pop();
-        _currentCapturedReadonlyNames = _capturedReadonlyStack.Pop();
-        _nestedFunctionScopes.Pop();
-        _currentFunction = oldFunc;
-
-        _bytecodeFile.Functions.Add(func);
-
-        return func;
-    }
-
-    /// <summary>
-    /// 编译异步函数
-    /// </summary>
-    public FunctionMetadata CompileAsyncFunction(string funcName, List<string> parameters, List<string> parameterTypes, List<object?> defaultValues,
-        BlockStatement body, int paramsParameterIndex = -1, string returnType = "", List<string>? capturedVars = null,
-        IReadOnlyList<bool>? discardParameters = null)
-    {
-        var func = new FunctionMetadata
-        {
-            Name = funcName,
-            Parameters = parameters,
-            ParameterTypes = parameterTypes,
-            DefaultValues = defaultValues,
-            ReturnType = returnType,
-            ParamsParameterIndex = paramsParameterIndex,
-            IsAsync = true // 标记为异步函数
-        };
-
-        var oldFunc = _currentFunction;
-        _currentFunction = func;
-        // 本函数体有独立的嵌套函数命名空间：同名嵌套函数按所在外层函数区分
-        _nestedFunctionScopes.Push(new Dictionary<string, int>(StringComparer.Ordinal));
-        // 捕获变量的声明注解从外层作用域快照进来（必须在压入隔离作用域前读取）
-        _capturedVarAnnotationStack.Push(_currentCapturedVarAnnotations);
-        _currentCapturedVarAnnotations = SnapshotCapturedVarAnnotations(capturedVars);
-        _capturedReadonlyStack.Push(_currentCapturedReadonlyNames);
-        _currentCapturedReadonlyNames = SnapshotCapturedReadonlyNames(capturedVars);
-        // 函数有独立的作用域和局部变量索引空间，不继承父作用域
-        _scopes.Push(new Scope(null));
-
-        DeclareParameters(parameters, discardParameters);
-
-        // 嵌套闭包会按引用捕获本函数的局部变量，提前为这些变量分配槽位
-        PredeclareLocalsCapturedByNestedClosures(body, parameters);
-
-        if (capturedVars is { Count: > 0 })
-        {
-            func.CapturedVariables = new List<string>(capturedVars);
-        }
-
-        // 编译函数体
-        var visitor = RuntimeVisitors.CreateBytecode(this);
-        body.Accept(visitor);
-
-        func.Instructions = visitor.GetInstructions();
-        func.MaxStackSize = visitor.MaxStackSize;
-        func.LocalCount = _scopes.Peek().LocalCount;
-
-        LeaveScope();
-        _currentCapturedVarAnnotations = _capturedVarAnnotationStack.Pop();
-        _currentCapturedReadonlyNames = _capturedReadonlyStack.Pop();
-        _nestedFunctionScopes.Pop();
-        _currentFunction = oldFunc;
-
-        _bytecodeFile.Functions.Add(func);
-
-        return func;
-    }
-
-    /// <summary>
-    /// 编译异步生成器函数
-    /// </summary>
-    public FunctionMetadata CompileAsyncGeneratorFunction(string funcName, List<string> parameters, List<string> parameterTypes,
-        List<object?> defaultValues, BlockStatement body, int paramsParameterIndex = -1, string returnType = "",
-        IReadOnlyList<bool>? discardParameters = null)
-    {
-        // 检测函数是否包含yield语句
-        bool isGenerator = ContainsYieldStatement(body);
-
-        var func = new FunctionMetadata
-        {
-            Name = funcName,
-            Parameters = parameters,
-            ParameterTypes = parameterTypes,
-            DefaultValues = defaultValues,
-            ReturnType = returnType,
-            ParamsParameterIndex = paramsParameterIndex,
-            IsAsync = true, // 标记为异步函数
-            IsGenerator = isGenerator // 标记为生成器函数
-        };
-
-        var oldFunc = _currentFunction;
-        _currentFunction = func;
-        // 本函数体有独立的嵌套函数命名空间：同名嵌套函数按所在外层函数区分
-        _nestedFunctionScopes.Push(new Dictionary<string, int>(StringComparer.Ordinal));
-        _capturedVarAnnotationStack.Push(_currentCapturedVarAnnotations);
-        _currentCapturedVarAnnotations = SnapshotCapturedVarAnnotations(null);
-        _capturedReadonlyStack.Push(_currentCapturedReadonlyNames);
-        _currentCapturedReadonlyNames = SnapshotCapturedReadonlyNames(null);
-        // 生成器函数有独立的局部槽位空间；EnterScope 建的子作用域与外层共用槽位分配器，
-        // 会让同作用域内后声明的生成器形参从非 0 槽位开始，而运行期仍按 Arguments[i] -> Locals[i] 绑定。
-        _scopes.Push(new Scope(null));
-
-        DeclareParameters(parameters, discardParameters);
-
-        // 嵌套闭包会按引用捕获本函数的局部变量，提前为这些变量分配槽位
-        PredeclareLocalsCapturedByNestedClosures(body, parameters);
-
-        // 编译函数体
-        var visitor = RuntimeVisitors.CreateBytecode(this);
-        body.Accept(visitor);
-
-        func.Instructions = visitor.GetInstructions();
-        func.MaxStackSize = visitor.MaxStackSize;
         func.LocalCount = _scopes.Peek().LocalCount;
 
         LeaveScope();
