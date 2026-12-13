@@ -7,7 +7,10 @@
 - [x] P0 建候选表，逐项登记所属阶段、路径、预估删除与新增、动态入口、测试和回滚点。
 - [x] P1a 先补类、接口、函数的多参数、嵌套泛型、可空、约束合并、缺冒号和未知参数用例，对比 AST、错误消息与位置。
 - [x] P1b 仅共用泛型参数解析，运行定向与默认档验证，复算净收益并决定推广范围。
-- [ ] P1c 核查其余完全重复及疑似不可达代码，逐项记录保留或删除理由。
+- [x] P1c 核查其余完全重复及疑似不可达代码，逐项记录保留或删除理由。
+  - 全仓归一化 25 行扫描 40 处、15 行补充扫描约 30 处；完全重复方法 0 组，未发现不可达分支。
+  - 保留（语义或上下文不同）：`VirtualMachine.Exceptions` 三个 finally 执行器的 Return 语义不同（throw 分发试做回退）；`GlobalVariableAnalysis` 与 `LockedBindingAnalysis` 的 SelectCase 处理不同；async for-in 与 for-in 的 finally dispose/循环变量阴影恢复不同；CodeGen `--dry-run` 与 `--preview` 参数行为不同。
+  - 迁入 P5e 候选（语义等价，待特征测试钉住）：Verify/Unpack/Sign 三处 `GetPackagePath`；lambda 与闭包工厂的子 `LocalManager` 初始化；9 个静态类型 token 发射方法；函数体默认返回值发射；静态字段存储；FieldVar→TypeBuilder 字段查找。
 - [x] P2 分批收敛解析约束和参数检查，验证错误路径与求值顺序（9a33f789，净 −119）。
   - [x] 同步/异步函数签名前缀与返回类型尾部共用 `ParseFunctionSignature`/`ParseFunctionSignatureTail`，async 箭头单标识符分叉保留。
   - [x] for-in / async for-in 标识符列表共用 `ParseForInIdentifiers`。
@@ -23,6 +26,7 @@
   - [x] P5a IL：比较运算发射路径收敛（5a0dec06，净 −210）；`DotOperatorILHelper`（2,946 有效行）结构级重复扫描 0 处，无安全抽取点。
   - [x] P5b VM：`BytecodeCompiler` 三个函数编译入口共用前后置流程（8f332aa9，净 −37）；`VmStaticClassRegistry` 仅别名注册数据；`VirtualMachine.Exceptions` 三个 finally 执行器的 Return 语义按路径不同，throw 分发抽取实测 +19 行已回退。
   - [x] P5c LSP：`SemanticAnalyzer`（1,743 有效行）结构级重复扫描 0 处，无可证明的重复或不可达分支。
+  - [x] P5d 工具链与编译器包装：LSP 补全项构造、符号表函数登记、包命令选项/密码读取、编译器失败日志与 AnyLangValue 二元发射共用辅助（761ef47c，净 −307）。
 - [ ] P6 核对实际净减少、未完成目标、剩余风险与全套测试结果，形成结论。
 
 ## 候选表
@@ -41,3 +45,4 @@
 | P2 | 解析器约束与参数检查收敛（已完成 9a33f789，净 −119） | 有效行 1,963→1,844（删除 416 / 新增 584 含 27 条测试） | 错误文案与消耗 token 逐字保持，特征测试钉住 | Parser 1045 + 默认档 | 45bba1c6 |
 | P4 | ForIn/AsyncForIn 控制流（相似度 0.171，风险偏高）；P4a 绑定辅助已完成（0ed9477f，净 −195）、P4b try/catch 匹配与 while 条件已完成（5d9ce32d，净 −31），其余循环/资源分支待拆 | ~300 / ~250 | 取消、释放、finally 路径 | Backends + 默认档 | 9bb765d3 |
 | P5 | IL/VM/LSP 大文件重复分支：IL 比较发射已收敛（P5a 5a0dec06，净 −210）；VM 函数编译入口已合并（P5b 8f332aa9，净 −37）；LSP 与其余大文件扫描 0 处可安全抽取重复 | 实际 −247 / +0 新增文件 | IL 栈、字节码序列化、LSP 诊断 | 对应项目 + 默认档 | fa5c5e42（P5a）、5a0dec06（P5b） |
+| P5d | LSP 补全/符号表、包命令选项与密码读取、编译器失败日志与 AnyLangValue 二元发射共用辅助（已完成 761ef47c，净 −307） | 删除 601 / 新增 243；有效行 LanguageServer −180、App −97、Compiler −30 | 补全项字段与排序、选项解析错误文案、IL 发射顺序 | LanguageServer 563 + 默认档 | 21ee289e |
