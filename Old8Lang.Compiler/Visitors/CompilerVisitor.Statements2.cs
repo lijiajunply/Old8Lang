@@ -3102,6 +3102,170 @@ public partial class CompilerVisitor
     }
 
     /// <summary>
+    /// 入口块编译前，先把排在函数/类声明之后的静态导入所提供模块变量登记到入口作用域。
+    /// </summary>
+    /// <remarks>
+    /// 静态导入在 AST 里被提升进 <see cref="BlockStatement.ImportStatements"/>，但列表仍保留源码顺序：
+    /// 函数声明写在 import 之前时，<c>GenerateImportIl</c> 会先编译函数体，此时
+    /// <see cref="GlobalVariableScope.ActiveModuleImports"/> 尚未建立，函数体里的裸名读取
+    /// 会报「变量未声明」（批次 51）。这里在编译任何语句之前按模块补齐槽位与映射，
+    /// 只登记元数据、不内联模块体，模块体仍由后面的 ImportStatement 按原顺序发射。
+    /// 导入在声明之前时映射已随导入建立，无需重复处理。
+    /// </remarks>
+    private void PreRegisterImportedModuleVariables(BlockStatement node)
+    {
+        if (local.Globals is not { ActiveModuleImports: not null } globals || local.Interpreter is not { } interpreter)
+        {
+            return;
+        }
+
+        var hasPriorDeclaration = false;
+        foreach (var statement in node.ImportStatements)
+        {
+            if (statement is not ImportStatement import)
+            {
+                hasPriorDeclaration = true;
+                continue;
+            }
+
+            if (hasPriorDeclaration)
+            {
+                PreRegisterImportedModuleVariables(import, globals, interpreter);
+            }
+        }
+    }
+
+    /// <summary>
+    /// 解析单个导入并登记其模块变量的隔离槽位与入口/当前作用域映射（不发射模块体）。
+    /// </summary>
+    private void PreRegisterImportedModuleVariables(
+        ImportStatement import,
+        GlobalVariableScope globals,
+        ILangInterpreter interpreter)
+    {
+        // 别名导入只绑定别名对象、选择性导入只绑定列出的符号：都没有提升裸名模块变量，
+        // 预登记会让解释器/VM 报名称错误的程序在 IL 下被静默放行。
+        HashSet<string>? exposedNames = null;
+        if (import.GetModuleAlias() is not null)
+        {
+            return;
+        }
+
+        if (import.FromClause)
+        {
+            // 只处理不带改名的选择性导入：改名后的裸名是导入方的副本，不能绑定模块存储。
+            exposedNames = new HashSet<string>(
+                import.Specifiers.Where(specifier => specifier.Name == specifier.Alias).Select(s => s.Name),
+                StringComparer.Ordinal);
+            if (exposedNames.Count == 0)
+            {
+                return;
+            }
+        }
+
+        var standardLibraries = interpreter.Manager.StandardLibraries;
+        if (standardLibraries.IsStandardLibrary(import.ImportString))
+        {
+            return;
+        }
+
+        ModuleResolutionResult resolution;
+        try
+        {
+            resolution = new ModuleResolver(standardLibraries).ResolveModule(import.ImportString, local.FilePath);
+        }
+        catch
+        {
+            // 真正的 ImportStatement 编译会按原口径报告解析错误。
+            return;
+        }
+
+        if (!resolution.IsSuccess || string.IsNullOrEmpty(resolution.ResolvedPath))
+        {
+            return;
+        }
+
+        var moduleAbsolutePath = Path.GetFullPath(resolution.ResolvedPath);
+        if (local.FileModuleExports.TryGetValue(moduleAbsolutePath, out var knownExports))
+        {
+            RegisterPreRegisteredVariableSlots(globals, knownExports.VariableSlots, exposedNames);
+            return;
+        }
+
+        BlockStatement? block;
+        try
+        {
+            var isDirectory = Directory.Exists(moduleAbsolutePath);
+            var code = isDirectory ? Apis.FromDirectory(moduleAbsolutePath) : Apis.FromFile(moduleAbsolutePath);
+            block = interpreter.Build(code, moduleAbsolutePath);
+        }
+        catch
+        {
+            // 解析失败由真正的导入环节报错，这里只放弃预登记。
+            return;
+        }
+
+        if (block is null)
+        {
+            return;
+        }
+
+        var moduleAssignedNames = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var statement in block.OtherStatements)
+        {
+            CollectModuleAssignedNames(statement, moduleAssignedNames);
+        }
+
+        var moduleVariableMap = BuildModuleVariableMap(moduleAbsolutePath, moduleAssignedNames);
+        var previousModuleVariables = globals.ActiveModuleVariables;
+        var previousModuleImports = globals.ActiveModuleImports;
+        var previousPath = local.FilePath;
+        globals.ActiveModuleVariables = moduleVariableMap;
+        globals.ActiveModuleImports = new Dictionary<string, string>(StringComparer.Ordinal);
+        local.FilePath = moduleAbsolutePath;
+        try
+        {
+            // 与导入内联时同口径：模块函数体引用的顶层变量提升为模块隔离槽位。
+            MergeImportedModuleGlobals(block);
+        }
+        finally
+        {
+            globals.ActiveModuleVariables = previousModuleVariables;
+            globals.ActiveModuleImports = previousModuleImports;
+            local.FilePath = previousPath;
+        }
+
+        RegisterPreRegisteredVariableSlots(globals, moduleVariableMap, exposedNames);
+    }
+
+    /// <summary>把预登记的模块变量映射并入当前作用域；后导入者覆盖先导入者。</summary>
+    private static void RegisterPreRegisteredVariableSlots(
+        GlobalVariableScope globals,
+        IReadOnlyDictionary<string, string> variableSlots,
+        HashSet<string>? exposedNames)
+    {
+        if (globals.ActiveModuleImports is not { } imports)
+        {
+            return;
+        }
+
+        foreach (var (name, slotName) in variableSlots)
+        {
+            if (name.Length == 0 || name[0] == '\u0001' || !globals.IsSlot(slotName))
+            {
+                continue;
+            }
+
+            if (exposedNames is not null && !exposedNames.Contains(name))
+            {
+                continue;
+            }
+
+            imports[name] = slotName;
+        }
+    }
+
+    /// <summary>
     /// 把刚导入模块的模块变量并入「当前模块 import 进来的变量」映射。
     /// </summary>
     /// <remarks>
@@ -3215,18 +3379,8 @@ public partial class CompilerVisitor
                 continue;
             }
 
-            if (local.LocalVar.TryGetValue(name, out var slot))
-            {
-                var slotType = local.LocalVarTypes.TryGetValue(name, out var known) ? known : slot.LocalType;
-                var snapshot = ilGenerator.DeclareLocal(slotType);
-                ilGenerator.Emit(OpCodes.Ldloc, slot);
-                ilGenerator.Emit(OpCodes.Stloc, snapshot);
-                exports.Variables[name] = snapshot;
-                exports.VariableTypes[name] = slotType;
-                continue;
-            }
-
-            // 被模块函数体引用而提升到模块隔离槽位的变量：从运行期槽位取一份同口径快照。
+            // 模块隔离槽位才是模块顶层变量的真实存储。导入方可能残留同名裸名局部变量
+            // （上一个模块提升过来的），必须先取槽位快照，否则会把导入方的旧值当成模块导出值。
             if (local.Globals is { } globals && moduleVariableMap.TryGetValue(name, out var slotName) &&
                 globals.IsSlot(slotName))
             {
@@ -3234,6 +3388,17 @@ public partial class CompilerVisitor
                 Old8Lang.Compiler.Persistence.PersistedAssemblyHelper.EmitLoadGlobal(
                     ilGenerator, local, slotName, slotType);
                 var snapshot = ilGenerator.DeclareLocal(slotType);
+                ilGenerator.Emit(OpCodes.Stloc, snapshot);
+                exports.Variables[name] = snapshot;
+                exports.VariableTypes[name] = slotType;
+                continue;
+            }
+
+            if (local.LocalVar.TryGetValue(name, out var slot))
+            {
+                var slotType = local.LocalVarTypes.TryGetValue(name, out var known) ? known : slot.LocalType;
+                var snapshot = ilGenerator.DeclareLocal(slotType);
+                ilGenerator.Emit(OpCodes.Ldloc, slot);
                 ilGenerator.Emit(OpCodes.Stloc, snapshot);
                 exports.Variables[name] = snapshot;
                 exports.VariableTypes[name] = slotType;
@@ -3360,6 +3525,9 @@ public partial class CompilerVisitor
         {
             var slotName = globals.ResolveSlotName(name);
             globals.Types.TryAdd(slotName, type);
+            // 模块顶层变量一律提升为隔离槽位：即使没有模块函数引用它，
+            // 导入方的函数体也要能按导出表绑定到同一份存储（批次 51）。
+            globals.Promote(slotName);
             var annotation = moduleScope.GetAnnotation(name);
             if (!string.IsNullOrEmpty(annotation))
             {

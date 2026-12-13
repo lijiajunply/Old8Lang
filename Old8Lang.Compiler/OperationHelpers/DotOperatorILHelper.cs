@@ -195,17 +195,39 @@ public static class DotOperatorILHelper
                 ? new FunctionCallExpression(new LangId(memberName), instance.Ids, instance.NamedArgs, aliasId.Position)
                 : new FunctionCallExpression(new LangId(memberName), instance.Ids, aliasId.Position);
             call.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-            return call.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
+            return EmitModuleAliasValueType(ilGenerator, call.Accept(new TypeInferenceVisitor(local)));
         }
 
         if (right is LangId memberId)
         {
             var value = new LangId(memberId.IdName, position: memberId.Position);
             value.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-            return value.Accept(new TypeInferenceVisitor(local)) ?? typeof(object);
+            return EmitModuleAliasValueType(ilGenerator, value.Accept(new TypeInferenceVisitor(local)));
         }
 
         throw new InvalidOperationError(aliasId, $"不支持访问模块别名 '{aliasId.IdName}' 的成员");
+    }
+
+    /// <summary>
+    /// 模块别名链的取值统一按 <c>object</c> 压栈：<see cref="TypeInferenceVisitor"/> 不认识别名，
+    /// 对 <c>alias.member</c> 一律推断为 <c>object</c>；发射端若压入原生值类型（int 等），
+    /// 「先推断后发射」的调用点（return / 赋值转换）会按 object 读取栈上的原生值，生成无效 IL
+    /// （例如被内联模块函数体里的 <c>return c.inner()</c>）。值类型结果在这里装箱，
+    /// 让发射类型与推断类型保持同一约定。
+    /// </summary>
+    private static Type EmitModuleAliasValueType(ILGenerator ilGenerator, Type? emittedType)
+    {
+        if (emittedType is null || emittedType == typeof(void))
+        {
+            return typeof(void);
+        }
+
+        if (emittedType.IsValueType)
+        {
+            ilGenerator.Emit(OpCodes.Box, emittedType);
+        }
+
+        return typeof(object);
     }
 
     /// <summary>
@@ -254,7 +276,10 @@ public static class DotOperatorILHelper
 
                 ilGenerator.Emit(OpCodes.Call, method);
                 CompilerVisitor.EmitVoidValueIfMethodReturnsVoid(ilGenerator, method);
-                resultType = method.ReturnType == typeof(void) ? typeof(VoidLangValue) : method.ReturnType;
+                // 与别名链的 object 约定一致：值类型返回值装箱后再交给调用点（见 EmitModuleAliasValueType）。
+                resultType = method.ReturnType == typeof(void)
+                    ? typeof(VoidLangValue)
+                    : EmitModuleAliasValueType(ilGenerator, method.ReturnType);
                 return true;
             }
 

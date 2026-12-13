@@ -80,6 +80,17 @@ public sealed class GlobalVariableScope
 
     public bool IsGlobal(string name) => Types.ContainsKey(name);
 
+    /// <summary>
+    /// 当前是否正处于某个模块的内联编译中，且该名字被映射到本模块自己的隔离槽位。
+    /// </summary>
+    /// <remarks>
+    /// 模块体内联进导入方方法后，导入方的同名裸名局部变量会先于槽位被查到。
+    /// 模块自己的顶层变量必须读写自己的隔离槽位，不能被这些裸名遮蔽（批次 51）。
+    /// </remarks>
+    public bool IsOwnModuleSlotScoped(string name) =>
+        ActiveModuleVariables is { } ownMap && ownMap.TryGetValue(name, out var ownSlot) &&
+        !string.Equals(ownSlot, name, StringComparison.Ordinal) && SlotNames.Contains(ownSlot);
+
     /// <summary>按当前模块映射解析后的全局绑定判断。</summary>
     public bool IsGlobalScoped(string name) => IsGlobal(ResolveSlotName(name));
 

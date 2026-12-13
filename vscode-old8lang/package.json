@@ -361,7 +361,7 @@
     "compile": "tsc -p ./ && npm run bundle",
     "bundle": "esbuild src/extension.ts --bundle --platform=node --target=node18 --external:vscode --outfile=out/extension.js --sourcemap",
     "watch": "tsc -watch -p ./",
-    "lint": "eslint src --ext ts",
+    "lint": "eslint src",
     "test": "tsc -p ./ && node test/run-tests.js",
     "package:vsix": "npm run prepare:server && vsce package --no-dependencies",
     "prepare:server": "dotnet publish ../Old8Lang.LanguageServer/Old8Lang.LanguageServer.csproj -c Release -o server --nologo"
@@ -369,11 +369,11 @@
   "devDependencies": {
     "@types/node": "^18.0.0",
     "@types/vscode": "^1.75.0",
-    "@typescript-eslint/eslint-plugin": "^5.0.0",
-    "@typescript-eslint/parser": "^5.0.0",
+    "@typescript-eslint/eslint-plugin": "^8.75.0",
+    "@typescript-eslint/parser": "^8.75.0",
     "@vscode/vsce": "^4.0.0",
     "esbuild": "^0.25.12",
-    "eslint": "^8.0.0",
+    "eslint": "^10.17.0",
     "typescript": "^5.0.0"
   },
   "dependencies": {

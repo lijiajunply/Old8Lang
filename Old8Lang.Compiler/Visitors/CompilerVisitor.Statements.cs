@@ -287,6 +287,15 @@ public partial class CompilerVisitor
     {
         // 块内的窄化结论不能泄漏到块外（例如 if 分支里 `x is int` 的结论）。
         var savedNarrowedTypes = new Dictionary<string, Type>(local.NarrowedVarTypes);
+
+        // 入口块里函数/类声明可以排在 import 之前：静态导入虽被提升进 ImportStatements，
+        // 但保留源码顺序，声明会先于导入编译，此刻导入模块变量还没有槽位映射（批次 51）。
+        // 先只登记元数据，模块体仍由下面的 ImportStatement 按原顺序内联。
+        if (local.IsTopLevelScope && local.BlockDepth == 0)
+        {
+            PreRegisterImportedModuleVariables(node);
+        }
+
         local.BlockDepth++;
         try
         {

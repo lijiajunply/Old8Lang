@@ -11,7 +11,8 @@
 
 - [x] **扩展测试关闭 LSP 连接时可能出现未处理的流写入错误**：Node.js 26.3.0 下运行 `npm test`，LSP 断言通过后，`exit` 通知与连接释放之间出现 `ERR_STREAM_DESTROYED`，进程退出码为 1。以 `NODE_OPTIONS=--unhandled-rejections=warn` 运行时全部测试断言通过，但仍有警告；需要检查退出通知的完成与资源释放顺序。是否受运行环境影响尚未确定。
   - 处置（2026-12-12）：`vscode-old8lang/test/run-tests.js` 在 `exit` 通知后等待服务进程真正退出（5s 超时）再释放连接，`finally` 中先 kill 未退出进程再 `dispose`；新增「重启 + 重复 dispose」用例。Node 26.3.0 下 `npm test` 退出码 0，4 个 E2E 全部 PASS，无 `ERR_STREAM_DESTROYED`。见治理方案 test.md §8.19。
-- [ ] **扩展开发依赖仍有 npm audit 告警**：本次更新 minimatch 和 brace-expansion 后，完整 `npm audit` 报告 18 个受影响依赖（其中 1 critical、5 high、12 moderate）；`npm audit --omit=dev` 为 0。需单独评估开发工具依赖升级及兼容性。
+- [x] **扩展开发依赖仍有 npm audit 告警**：本次更新 minimatch 和 brace-expansion 后，完整 `npm audit` 报告 18 个受影响依赖（其中 1 critical、5 high、12 moderate）；`npm audit --omit=dev` 为 0。需单独评估开发工具依赖升级及兼容性。
+  - 处置（2026-12-13 批次 51，已关闭）：执行 ESLint 10 迁移——`eslint@^10.17.0`、`@typescript-eslint/{parser,eslint-plugin}@^8.75.0`，新增 `vscode-old8lang/eslint.config.mjs`（flat config，`src/**/*.ts`，typescript-eslint recommended），`lint` 脚本改为 `eslint src`。审计从 9 moderate 降到 **0/0**（含 `--omit=dev`）；`npm run lint`、`npm run compile`、扩展 E2E、`npx vsce ls` 全部通过；vsce 的 `minimatch ^11` override 保留。见 `test.md §8.85`。
   - **2026-12-12 复核**：`npm audit --omit=dev` 仍为 0；完整审计已降为 11 个 moderate、0 high/critical，根因集中在 `eslint`（8→10）、`@typescript-eslint/*`（5→8）、`@vscode/vsce`（4→3.9.1）三个开发链大版本迁移；仓库内暂未提供 ESLint 配置文件，升级后需同步迁移 flat config 并补 `npm run lint` 基线。证据见治理方案 test.md §8.25，保留未关闭。
   - 进展（2026-12-12，部分完成，不勾选）：`npm audit fix` 后降至 11 moderate，全部为 devDependencies 的 `glob`/`minimatch` 传递链；运行时依赖仍为 0，`npm run compile` 与语法/LSP E2E 通过。无兼容修复：`eslint@8.57.1` 需跨大版本升级才能修掉 `glob <=14.0.5`，但 `@typescript-eslint@5.62.0` 兼容上限为 ESLint 8；`@vscode/vsce@4.1.1` 固定 `minimatch 10.2.6`（仍在公告范围）。待上游兼容版本发布后升级复跑。见 `changes/2026-12-12-Todo分阶段治理方案/test.md §8.14`。
   - 核验（2026-12-13 批次 49，保持未关闭）：Node 26.3.0 / npm 11.16.0 下完整审计仍为 11 moderate（high/critical 0），`--omit=dev` 为 0，生产运行时仅 `vscode-languageclient@8.1.0`（minimatch ^5.1.0 不在公告范围），bundle 无暴露。`npm audit fix` 报告 no fix available，锁文件未变；受影响顶层全部为 dev（`eslint@8.57.1`、`@typescript-eslint/{parser,eslint-plugin}@5.62.0`、`@vscode/vsce@4.1.1`）。隔离验证候选 `eslint@10 + @typescript-eslint@8`（audit 0、可运行 `src`）与 vsce `overrides minimatch ^11`，均属大版本迁移，未实施；`npm run compile` 通过、`npm test` 4/4 通过，`npm run lint` 仍因仓库缺 ESLint 配置失败（既有基线缺口）。待决定是否执行 ESLint 10/flat config 迁移。
@@ -2458,15 +2459,17 @@ EOF
   - **处置（2026-12-13 批次 50）**：`GlobalVariableAnalysis.Analyze` 的成功与回退两条路径都给入口作用域初始化 `ActiveModuleImports` 映射，入口导入时 `PropagateModuleVariableSlots` 把提供方隔离槽位登记进来；`ResolveSlotName` 在入口作用域先认「入口自己的裸名槽位」（入口顶层重新赋值写自己的绑定，不污染模块存储），再认导入映射。探针 `/tmp/b49x/main_entryfn.old8` 修复后三模式均 `41`；`/tmp/b50edge/main3.old8`（导入后入口重赋值 7、模块函数回读）三模式均 `41/7/42`。回归 `EntryFunctionModuleVariableCrossModeTests`（2 例）。见 `test.md §8.84`。
   - **残留（另立条目）**：入口函数声明在导入之前、入口先后普通导入两个同名模块变量两种顺序形态仍不一致。
 
-- [ ] **IL：入口函数声明在导入之前时，函数体读取导入模块变量报「变量未声明」**
+- [x] **IL：入口函数声明在导入之前时，函数体读取导入模块变量报「变量未声明」**
   - **来源**：批次 50 补 2451 回归时的对照探针 `/tmp/b50edge/main4.old8`（`func readEntry() { return base }` 写在 `import "./mod_one.old8"` 之前）。
   - **现象**：`-f`/`-vm` 输出 `41`，`-il` 编译期报 `变量 'base' 未声明`（2451 只覆盖「先导入、后声明函数」的顺序）。
   - **待办**：IL 编译函数体时尚未处理后面的导入语句；需要预扫描入口导入（或延迟函数体编译）再解析导入变量。
+  - **处置（2026-12-13 批次 51）**：入口块编译前按源码顺序预扫描排在声明之后的普通/选择性导入，只登记模块变量的隔离槽位与入口导入映射、不内联模块体；别名导入与改名选择性导入按设计跳过（它们不提升裸名）。探针 `/tmp/b50edge/main4.old8` 三模式均 `41`。回归 `EntryFunctionBeforeImportModuleVariableCrossModeTests`（4 例）。见 `test.md §8.85`。
 
-- [ ] **IL：入口先后普通导入两个都导出同名模块变量的模块时，后者的初始化写槽报 NAME_ERROR**
+- [x] **IL：入口先后普通导入两个都导出同名模块变量的模块时，后者的初始化写槽报 NAME_ERROR**
   - **来源**：批次 50 补 2451 回归时的边界探针 `/tmp/b50edge/main2.old8`（`mod_a` 与 `mod_b` 都导出 `x`，入口 `import` 两者后读 `x`/`readA()`/`readB()`）。
   - **现象**：`-f`/`-vm` 输出 `20/10/20`；`-il` 在 `mod_b` 的 `x <- 20` 处运行期报 `NAME_ERROR 名称 '__o8module_..._mod_b_old8_x' 未定义`。已用基线版本二分确认该缺陷在批次 50 改动前同样存在，与本批无关。
   - **待办**：核查后导入模块的隔离槽位为何不在运行期全局槽表中（疑似槽位类型初始化与内联后补登记的先后顺序）。
+  - **处置（2026-12-13 批次 51）**：根因不是槽位登记顺序，而是模块体内联时 `TryEmitGlobalStore` 以「导入方已有同名裸名局部变量」为由放弃槽位写入（第一个模块 `PromoteModuleVariables` 建立的裸名局部），导致第二个模块的隔离槽位从未赋值，模块函数读取时报未定义。新增 `GlobalVariableScope.IsOwnModuleSlotScoped`，模块顶层读写都优先自己的隔离槽位；`CaptureModuleVariables` 也改为优先取槽位快照（否则会捕获导入方的旧值）。同时 `MergeImportedModuleGlobals` 把模块全部顶层变量提升为隔离槽位，修掉「只有变量没有函数的模块」导入方读不到的问题。探针 `/tmp/b50edge/main2.old8`、`/tmp/b51dup/t2.old8`、`t3.old8`、`/tmp/b51probe/main_v{1,2}.old8` 三模式一致。回归 `MultipleImportedModuleVariablesCrossModeTests`（4 例）。见 `test.md §8.85`。
 
 - [x] **VM 模块函数写入导入的模块变量不与下层模块共享存储**
   - **来源**：批次 49 嵌套导入探针 `/tmp/b49z/main_write.old8`（A 的 `writeBase(10)` 写 B 的 `base`，再读 A 的 `readBase()`/`bumpA()`）。
@@ -2480,13 +2483,31 @@ EOF
   - **待办**：统一入口相对导入的基准目录（优先入口文件目录，找不到再回退当前目录），并补跨模式回归。与本次 IL 模块变量绑定无关，按硬规则 6 记录。
   - **处置（2026-12-13 批次 50）**：`ModuleResolver.ResolveLocalFile` 统一为入口/来源目录优先、回退 CWD；IL 入口 `Build(code, path)` 与内联模块 `Build(code, moduleAbsolutePath)` 保留基准目录，并在内联期间同步 `Manager.Path`。从 CWD=/tmp 运行 `/tmp/b50wb/main_{plain,alias,sel}.old8` 三模式均 `10`/`11`。回归 `EntryRelativeImportCrossModeTests` 15 例（入口目录优先、CWD 回退、两者皆缺报错、模块内部嵌套相对导入等）。
 
-- [ ] **IL：模块函数体内调用 `别名.成员()` 形式的导入模块函数生成无效程序**
+- [x] **IL：模块函数体内调用 `别名.成员()` 形式的导入模块函数生成无效程序**
   - **来源**：批次 50 相对导入复检（代理在旧基线报告同类场景 `变量未声明`；批次 50 修好路径解析后暴露为 codegen 问题）。
   - **现象**：`mod_d.old8` 以 `import "./mod_c.old8" as c` 导入，函数体 `return c.inner()`；入口 `d.callInner()` 时 `-f`/`-vm` 输出 `7`，`-il` 运行期报 `RUNTIME_ERROR Common Language Runtime detected an invalid program`。模块变量读写与直接调用在三模式均正常，缺口限于函数体内对别名成员函数的调用代码生成。
   - **待办**：核查 `CompilerVisitor` 生成模块函数体（独立 `DynamicMethod`）时别名成员调用的 IL 栈/签名，补跨模式回归。按硬规则 6 记录，与本批相对导入修复无关。
+  - **处置（2026-12-13 批次 51）**：别名成员调用按 `TypeInferenceVisitor` 契约把值类型结果装箱为 `object`（新增 `EmitModuleAliasValueType`），void 调用保持 `VoidLangValue`，修掉导出函数分支与两处回退分支的无效 IL。探针 `/tmp/b50wb/main_nested.old8` 三模式均 `7`。回归 `NestedModuleAliasFunctionCallCrossModeTests`（3 例）。见 `test.md §8.85`。
 
 - [x] **VM mixin 方法体内裸名前向调用（`return name()`，`name` 声明在后）报名称未定义**
   - **来源**：批次 48 前向声明泛型探针顺带发现（IL 代理报告）。
   - **现象**：方法与后声明的同类方法之间以裸名互相调用（含非泛型形态），`-f`/`-il` 正常，`-vm` 报 `NAME_ERROR 名称 'b' 未定义`。
   - **待办**：VM 类体编译期预先登记全部方法的符号，允许裸名前向调用。
   - **处置（2026-12-13 批次 49，V1 收口）**：复检确认普通类方法的前向裸名调用已在批次 47 的「先登记签名再编译方法体」中修复（`class_fwd` 探针三模式 `7`）；残留缺陷只在 mixin 方法体。VM 现在对 mixin 同样先登记全部方法占位元数据、把 mixin 元数据先入表再编译方法体，并让 `IsInstanceMethodInClassChain` 识别 mixin 名、沿 mixin 自身与父 mixin 查找实例方法（运行期按 `this` 实际类型分派）。探针 `/tmp/b49v/mixin_fwd.old8` 修复前 `-vm` 报 `名称 'name' 未定义`，修复后三模式均 `hi o8`。回归 `ForwardBareNameMethodCallCrossModeTests` 6 例（普通类位置/命名/语句/互递归 + mixin 位置/命名）。
+
+## 批次 51 探针顺带发现（2026-12-13）
+
+- [ ] **IL：别名导入仍泄漏裸名变量绑定**
+  - **来源**：批次 51 复现三模式不一致时的探针 `/tmp/b51res/leak.old8`（`import "./mod.old8" as m` 后直接 `PrintLine(base)`）。
+  - **现象**：`-f`/`-vm` 报 `NAME_ERROR 名称 'base' 未定义`，`-il` 输出 `41`；别名导入按契约只绑定别名对象，不应把模块顶层变量提升为裸名。
+  - **待办**：别名导入的模块内联不要回填裸名提升（`PromoteModuleVariables` 按导入形态区分），补跨模式回归。按硬规则 6 记录。
+
+- [ ] **IL：入口函数声明在别名导入之前、函数体调用 `别名.成员()` 报「变量未声明」**
+  - **来源**：批次 51 探针 `/tmp/b51res/fnbefore.old8`（`func f() { return m.bumpB() }` 写在 `import "./mod.old8" as m` 之前）。
+  - **现象**：`-f`/`-vm` 输出 `42`，`-il` 编译期报 `变量 'bumpB' 未声明`。批次 51 的入口预扫描按设计跳过别名导入（不提升裸名），未登记别名导出表。
+  - **待办**：预扫描别名导入时只登记模块别名→导出快照元数据、不提升裸名，并让函数体里的 `别名.成员()` 能按快照解析。按硬规则 6 记录。
+
+- [ ] **IL：别名成员调用作为别名函数实参时输出 `hi System.String`**
+  - **来源**：批次 51 探针 `/tmp/b51res/aliasarg.old8`（`import "./mod.old8" as m; PrintLine(m.greet(m.hello()))`）。
+  - **现象**：`-f`/`-vm` 输出 `hi ok`，`-il` 输出 `hi System.String`，实参被按委托/类型名求值。
+  - **待办**：核查嵌套别名成员调用的求值顺序与栈上传值（外层调用的实参退化为类型名说明内层结果被丢弃或替换），补跨模式回归。按硬规则 6 记录。

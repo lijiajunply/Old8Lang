@@ -2916,3 +2916,44 @@ Todo「方法重载与嵌套类在 VM/IL 受限」、Todo「IL 对联合类型�
 - 一致性覆盖门禁通过（EXIT=0，证据 runId `20261213T075600Z-57024fdf`）：`1003 tests, 83 declared unrun entries, scenarios mapped 2720/3012, executed 2976`；本地证据目录含历史运次，校验时把该 jsonl 单独复制到 `/tmp/b50-ev` 隔离运行，`--app` 指向 Release App。
 - `--self-test` 通过（EXIT=0）：`R-COVERAGE / R-DEFECT / R-DEFECT-PRECISE / R-EVIDENCE / R-ASSERTION / R-DECLARED / R-STAGE 反例全部检出`；`R-STAGE` 需 `dotnet` 在 PATH（已导出 `/usr/local/share/dotnet`）。
 - `check_layout.py` 通过。
+
+## 8.85 批次 51 修复记录（2026-12-13）
+
+**探针（修复前 → 修复后，三模式）**
+
+| 探针 | 修复前 | 修复后 |
+|---|---|---|
+| 入口先后普通导入同名模块变量 `/tmp/b50edge/main2.old8` | `-il` 运行期 `NAME_ERROR`（第二个模块的 `x <- 20` 写进导入方裸名局部，模块槽位未赋值）；`-f`/`-vm` `20/10/20` | 三模式 `20/10/20` |
+| 同上反向导入顺序 `/tmp/b51dup/t2.old8`、`t3.old8`（含入口重赋值） | `-il` `NAME_ERROR` / 输出错误 | 三模式 `20/10`、`20` |
+| 入口函数声明在导入之前 `/tmp/b50edge/main4.old8` | `-il` 编译期 `变量 'base' 未声明`；`-f`/`-vm` `41` | 三模式 `41` |
+| 只有顶层变量的模块（函数在导入前/后）`/tmp/b51probe/main_v1.old8`、`main_v2.old8` | `-il` 编译期 `变量 'base' 未声明` | 三模式 `41` |
+| 模块函数体内调用别名导入函数 `/tmp/b50wb/main_nested.old8`（`c.inner()`） | `-il` `RUNTIME_ERROR invalid program`；`-f`/`-vm` `7` | 三模式 `7` |
+| 别名链结果作返回值 / 成员访问 `/tmp/b51z/main_direct.old8`、`main_write.old8` | `-il` 类型错位 | 三模式 `42`、`10/11` |
+| 别名导入裸名泄漏 `/tmp/b51res/leak.old8` | `-f`/`-vm` `NAME_ERROR`；`-il` `41` | 未修复，记入 Todo（批次 51 探针顺带发现） |
+| 函数声明在别名导入之前、函数体调用 `m.bumpB()` `/tmp/b51res/fnbefore.old8` | `-f`/`-vm` `42`；`-il` 编译期 `变量 'bumpB' 未声明` | 未修复，记入 Todo（预登记按设计跳过别名导入） |
+| `m.greet(m.hello())` 别名成员调用作实参 `/tmp/b51res/aliasarg.old8` | `-f`/`-vm` `hi ok`；`-il` `hi System.String` | 未修复，记入 Todo |
+
+**根因与修复**
+
+- Todo 2466（第二个模块 `x <- ...` 运行期 NAME_ERROR）：`TryEmitGlobalStore` 在 `local.LocalVar` 已有同名裸名时提前返回，第一个模块提升出的裸名局部吞掉了第二个模块的顶层赋值；新增 `GlobalVariableScope.IsOwnModuleSlotScoped`，模块内联且名字映射到本模块隔离槽位时绕过该提前返回；模块顶层读取同样优先自己的槽位；`CaptureModuleVariables` 先取槽位快照再退回裸名局部。
+- Todo 2461（入口函数在导入之前）：入口块编译前按源码顺序预登记后续普通导入的模块变量元数据（`PreRegisterImportedModuleVariables`），别名与改名的选择性导入按设计跳过。
+- Todo 2483（模块函数体 `别名.成员()`）：别名链结果按 `object` 装箱，void 保持 `VoidLangValue`。
+- 只有顶层变量的模块：`MergeImportedModuleGlobals` 把模块全部顶层变量提升为隔离槽位，不再只提升被模块函数引用的那些。
+- npm audit 开发依赖：迁移 `eslint@10.17.0` + `@typescript-eslint@8.75.0`，补 flat config `vscode-old8lang/eslint.config.mjs`，`overrides` 处理 vsce 的 minimatch；审计 0/0。
+
+**回归**
+
+- 新增 `tests/Old8Lang.Tests.Backends/Compiler/Modules/EntryFunctionBeforeImportModuleVariableCrossModeTests.cs`（4 例）。
+- 新增 `tests/Old8Lang.Tests.Backends/Compiler/Modules/NestedModuleAliasFunctionCallCrossModeTests.cs`（3 例）。
+- 新增 `tests/Old8Lang.Tests.Backends/Compiler/Modules/MultipleImportedModuleVariablesCrossModeTests.cs`（4 例：双普通导入、反向顺序、变量-only 模块函数在导入后/前）。
+- 针对性运行 11/11 通过。
+- `dotnet test tests/Old8Lang.Tests.Backends -c Release`：2434 通过 / 2 跳过 / 0 失败。
+- `dotnet test tests/Old8Lang.Tests.Runtime -c Release`：212/212 通过。
+- `vscode-old8lang`：`npm audit` 0 漏洞（`--omit=dev` 0）、`npm run lint` 通过、`npm run compile` 通过、E2E 通过。
+
+**门禁**
+
+- 严格档全量 PR 门禁通过（EXIT=0，run-id `20261213T082000Z-b51gate`）：七项目共 5469 例，5467 通过、2 跳过、0 失败；`failures`/`knownFailures`/`knownDefectRecovered`/`emptyProjects`/`infrastructureErrors` 均为空。分项目：Parser 970、Conformance 1003、Runtime 212、Backends 2436（2434 过 / 2 跳过）、Libraries 144、LanguageServer 556、Integration 148。
+- 一致性覆盖门禁通过（EXIT=0，证据 runId `20261213T081836Z-008d6141`，按批次 50 口径不加 `--strict`）：`1003 tests, 83 declared unrun entries, scenarios mapped 2720/3012, executed 2976`；证据 jsonl 单独复制到 `/tmp/b51-ev` 隔离运行，`--app` 指向 Release App。`--strict` 仍会因既有的 292 条仅有声明场景失败，属既有口径，非本批引入。
+- `--self-test` 通过（EXIT=0）：`R-COVERAGE / R-DEFECT / R-DEFECT-PRECISE / R-EVIDENCE / R-ASSERTION / R-DECLARED / R-STAGE 反例全部检出`。
+- `check_layout.py` 通过。

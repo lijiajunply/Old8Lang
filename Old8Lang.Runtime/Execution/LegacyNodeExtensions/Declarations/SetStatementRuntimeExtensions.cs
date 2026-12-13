@@ -67,10 +67,14 @@ internal static class SetStatementRuntimeExtensions
             return false;
         }
 
-        if (local.LocalVar.ContainsKey(name) ||
-            local.ArgumentIndices.ContainsKey(name) ||
-            local.CapturedLocals.ContainsKey(name) ||
-            local.FieldVar.ContainsKey(name))
+        // 模块内联时导入方的同名裸名局部变量已存在，但模块自己的顶层赋值必须写自己的隔离槽位，
+        // 否则槽位永远没有值，模块函数读取时按「名称未定义」失败（批次 51）。
+        var ownModuleTopLevel = local.IsTopLevelScope && globals.IsOwnModuleSlotScoped(name);
+        if (!ownModuleTopLevel &&
+            (local.LocalVar.ContainsKey(name) ||
+             local.ArgumentIndices.ContainsKey(name) ||
+             local.CapturedLocals.ContainsKey(name) ||
+             local.FieldVar.ContainsKey(name)))
         {
             return false;
         }

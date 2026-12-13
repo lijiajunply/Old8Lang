@@ -71,6 +71,17 @@ public partial class CompilerVisitor
             return null;
         }
 
+        // 模块内联期间，模块自己的顶层变量读自己的隔离槽位；导入方遗留的同名裸名局部变量
+        // 属于导入方作用域，不能遮蔽模块槽位（批次 51）。
+        if (local.IsTopLevelScope && local.Globals is { } moduleGlobals &&
+            moduleGlobals.IsOwnModuleSlotScoped(node.IdName))
+        {
+            Old8Lang.Compiler.Persistence.PersistedAssemblyHelper.EmitLoadGlobal(
+                ilGenerator, local, moduleGlobals.ResolveSlotName(node.IdName),
+                moduleGlobals.GetScopedType(node.IdName));
+            return null;
+        }
+
         // 参数和局部变量遮蔽同名字段；字段可通过 node.member 显式访问。
         var value = local.GetLocalVar(node.IdName);
         if (value is not null)
