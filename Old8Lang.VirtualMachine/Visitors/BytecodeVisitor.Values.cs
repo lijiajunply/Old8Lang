@@ -336,8 +336,9 @@ public partial class BytecodeVisitor
             // 本类/父类实例方法 → 全局函数」解析（Todo 1598，解释器/IL 同口径）；
             // 虚拟机此前只按全局函数名查找，父类方法里调用同类方法（如 A.describe 里调
             // value()）会报 NAME_ERROR。这里发 LoadThis + CallMethod，运行期按实际类型分派。
-            if (namedCount == 0 &&
-                !isLocalVariable &&
+            // 命名实参与显式 this.method(name: value) 走同一形态：命名值紧跟位置实参压栈，
+            // 方法名后的操作数携带命名参数名，由 CallMethod 按形参名重排并校验。
+            if (!isLocalVariable &&
                 _compiler.IsCompilingClassMethodBody &&
                 _compiler.CurrentClassName is { } enclosingClass &&
                 _compiler.IsInstanceMethodInClassChain(enclosingClass, funcName))
@@ -348,7 +349,21 @@ public partial class BytecodeVisitor
                     arg.Accept(this);
                 }
 
-                Emit(OpCode.CallMethod, new object[] { positionalCount + 1, funcName });
+                if (namedCount > 0)
+                {
+                    foreach (var namedArg in node.NamedArgs!)
+                    {
+                        namedArg.Value.Accept(this);
+                    }
+
+                    var namedArgNames = node.NamedArgs!.Select(na => na.Name).ToArray();
+                    Emit(OpCode.CallMethod,
+                        new object[] { positionalCount + namedCount + 1, funcName, namedArgNames });
+                }
+                else
+                {
+                    Emit(OpCode.CallMethod, new object[] { positionalCount + 1, funcName });
+                }
             }
             // 如果是 Lambda 变量，使用 CallDynamic 指令
             else if (isLambdaVariable && !isFunctionDefined)
