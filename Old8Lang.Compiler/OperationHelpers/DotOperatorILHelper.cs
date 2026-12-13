@@ -314,6 +314,13 @@ public static class DotOperatorILHelper
             return GenerateLockedVariableMethodCall(left!, instance, ilGenerator, local, operation);
         }
 
+        // 语言层 GetType() 统一返回语言类型值（等价 TypeOf），不能落到 CLR 的
+        // object.GetType()：那会在 IL 模式泄漏 Int32 / List`1 这类宿主类型名。
+        if (left is not null && TryEmitLanguageGetTypeCall(left, instance, ilGenerator, local, leftType))
+        {
+            return typeof(TypeLangValue);
+        }
+
         // 在类定义尚未 CreateType 时，TypeBuilder 无法可靠地枚举当前类正在
         // 构造的方法。对 this 的调用先按签名从父类解析；使用 Callvirt 保留
         // 同签名重写的动态分派，也支持 this.init(...) 和受保护父类方法。
@@ -388,6 +395,71 @@ public static class DotOperatorILHelper
     /// </summary>
     private static bool IsBareGenericClassName(LangExpression left, LocalManager local) =>
         left is LangId classId && local.GenericClasses.ContainsKey(classId.IdName);
+
+    /// <summary>
+    /// 发射语言层 <c>GetType()</c>：把接收者包装后调用 <see cref="ReflectionHelper.TypeOf"/>，
+    /// 返回与全局 <c>TypeOf</c> 相同的语言类型值。
+    /// </summary>
+    /// <remarks>
+    /// 覆盖所有静态类型（基本类型、集合、<c>object</c>、用户类实例），避免落入
+    /// CLR <see cref="object.GetType"/> 而泄漏 <c>Int32</c> / <c>List`1</c> 等宿主类型名。
+    /// 用户类自己声明了 <c>GetType()</c> 时保留用户方法。
+    /// </remarks>
+    private static bool TryEmitLanguageGetTypeCall(
+        LangExpression left,
+        Instance instance,
+        ILGenerator ilGenerator,
+        LocalManager local,
+        Type? leftType)
+    {
+        if (instance.Id.IdName != "GetType" || instance.Ids.Count != 0 || instance.NamedArgs.Count > 0 ||
+            !ShouldEmitLanguageGetType(leftType, local))
+        {
+            return false;
+        }
+
+        left.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+        if (leftType is { IsValueType: true })
+        {
+            ilGenerator.Emit(OpCodes.Box, leftType);
+        }
+
+        ilGenerator.Emit(OpCodes.Call,
+            typeof(ReflectionHelper).GetMethod(nameof(ReflectionHelper.TypeOf))!);
+        return true;
+    }
+
+    /// <summary>
+    /// 判断无参 <c>GetType()</c> 是否按语言语义发射（用户类显式声明同名方法时不拦截）。
+    /// </summary>
+    private static bool ShouldEmitLanguageGetType(Type? leftType, LocalManager local)
+    {
+        // 类定义尚未 CreateType：只能查预登记的方法/父类方法。
+        // 注意：基类链最终是 LangObject，其 GetMethods() 会带上继承自 System.Object 的
+        // GetType；那个 CLR 方法不构成用户声明，不能挡住这里的语言语义。
+        if (leftType is TypeBuilder buildingType)
+        {
+            if (!local.TryResolveBuildingMethod(buildingType, "GetType", 0, null, null,
+                    out var pendingMethod, out var completedBaseMethod))
+            {
+                return true;
+            }
+
+            return pendingMethod is null &&
+                   (completedBaseMethod is null || completedBaseMethod.DeclaringType == typeof(object));
+        }
+
+        if (leftType is not null && typeof(LangObject).IsAssignableFrom(leftType))
+        {
+            // 排除 System.Object 继承来的 GetType，只保留用户类自身或语言父类的声明。
+            return !leftType.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)
+                .Any(method => method.Name == "GetType" &&
+                               method.GetParameters().Length == 0 &&
+                               method.DeclaringType != typeof(object));
+        }
+
+        return true;
+    }
 
     /// <summary>
     /// 在给定类型上按「命名实参重排 → 精确签名匹配 → 默认值补全」的顺序解析并发射静态方法调用。
@@ -2419,6 +2491,12 @@ public static class DotOperatorILHelper
     /// </summary>
     public static object? InvokeDynamicObjectMethod(object? receiver, string methodName, object?[] arguments)
     {
+        // 语言层 GetType() 与全局 TypeOf 等价；null 也给出 "Null"，不落到 CLR 反射。
+        if (methodName == "GetType" && arguments.Length == 0)
+        {
+            return ReflectionHelper.TypeOf(receiver);
+        }
+
         if (receiver is null)
         {
             // 与解释器/VM 一致：空引用的 ToStr() 返回 "null"。

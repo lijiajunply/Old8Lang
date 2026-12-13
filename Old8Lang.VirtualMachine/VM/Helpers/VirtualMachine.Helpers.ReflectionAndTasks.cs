@@ -54,10 +54,16 @@ public partial class VirtualMachine
     {
         if (obj == null)
         {
-            // 与解释器/IL 一致：空引用的 ToStr() 返回 "null"。
+            // 与解释器/IL 一致：空引用的 ToStr() 返回 "null"，
+            // GetType() 与 TypeOf(null) 一样给出语言类型值 Null。
             if (methodName == "ToStr" && args.Length == 0)
             {
                 return "null";
+            }
+
+            if (methodName == "GetType" && args.Length == 0)
+            {
+                return new TypeLangValue("Null");
             }
 
             throw new NullReferenceError(new SourcePosition(), methodName);

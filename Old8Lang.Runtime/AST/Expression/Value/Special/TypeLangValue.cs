@@ -14,6 +14,16 @@ public partial class TypeLangValue : LangValueType
     public string? Value { get; internal set; }
 
     /// <summary>
+    /// 类型名（语言口径）。
+    /// </summary>
+    /// <remarks>
+    /// <c>value.GetType().Name</c> 与 <c>TypeOf(value).Name</c> 都取这个属性，
+    /// 给出 <c>Int</c> / <c>String</c> / 用户类名等语言类型名；
+    /// 不再把 <c>IntLangValue</c>（解释器包装器）或 <c>Int32</c>（宿主类型）泄漏给使用者。
+    /// </remarks>
+    public string Name => Value ?? "";
+
+    /// <summary>
     /// 类型模板引用（懒加载）
     /// </summary>
     internal TypeTemplate? _typeTemplate;
@@ -323,6 +333,7 @@ public partial class TypeLangValue : LangValueType
             return id.IdName switch
             {
                 "Value" => new StringLangValue(Value ?? ""),
+                "Name" => new StringLangValue(Value ?? ""),
                 _ => throw new AttributeError(this, id.IdName, "TypeLangValue")
             };
         }

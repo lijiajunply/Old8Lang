@@ -416,6 +416,7 @@ public static class InstanceMethodInitializer
             registry.Register(new Implementations.ValueType.ValueTypeToStrMethod());
             registry.Register(new Implementations.ValueType.ValueTypeToHashMethod());
             registry.Register(new Implementations.ValueType.ValueTypeToTypeMethod());
+            registry.Register(new Implementations.ValueType.ValueTypeGetTypeMethod());
             registry.Register(new Implementations.ValueType.ValueTypeEqualMethod());
             registry.Register(new Implementations.ValueType.IntSqrtMethod());
             registry.Register(new Implementations.ValueType.DoubleSqrtMethod());

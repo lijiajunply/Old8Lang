@@ -789,10 +789,18 @@ public partial class VirtualMachine
                 var obj = Stack.PopObject();
                 if (obj == null)
                 {
-                    // 与解释器/IL 一致：空引用的 ToStr() 返回 "null"。
+                    // 与解释器/IL 一致：空引用的 ToStr() 返回 "null"，
+                    // GetType() 与 TypeOf(null) 一样给出语言类型值 Null。
                     if (methodName == "ToStr" && args.Length == 0)
                     {
                         Stack.PushRef("null");
+                        break;
+                    }
+
+                    if (methodName == "GetType" && args.Length == 0 &&
+                        callNamedNames is null or { Length: 0 })
+                    {
+                        Stack.PushObject(new TypeLangValue("Null"));
                         break;
                     }
 
@@ -1106,6 +1114,16 @@ public partial class VirtualMachine
                                 objectClass: classMetadata);
                             var fieldCallResult = CallFunctionObject(fieldValue, args);
                             Stack.Push(VmValue.FromObject(fieldCallResult));
+                            break;
+                        }
+
+                        // 语言层 GetType() 返回类型值（等价 TypeOf）：类实例没有同名的
+                        // 字节码方法时，原先会报 METHOD_NOT_FOUND；这里统一成类名类型值。
+                        // 类自己声明的方法、扩展方法与可调用字段已在上方优先命中。
+                        if (methodName == "GetType" && args.Length == 0 &&
+                            callNamedNames is null or { Length: 0 })
+                        {
+                            Stack.PushObject(new TypeLangValue(bytecodeObj.ClassName));
                             break;
                         }
 

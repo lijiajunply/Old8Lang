@@ -254,6 +254,14 @@ public partial class AnyLangValue : LangValueType
                 return classExtension.Execute(this, orderedParameters, manager, instance.Position);
             }
 
+            // 语言层 GetType() 返回类型值（等价 TypeOf(this)）：类实例没有 CLR 同名方法，
+            // 解释器若继续回退反射会报 METHOD_NOT_FOUND。用户类自己声明的方法优先，
+            // 已在上方方法表命中，不受这里影响。
+            if (methodName == "GetType" && instance.Ids.Count == 0 && instance.NamedArgs.Count == 0)
+            {
+                return new TypeLangValue(ClassId.IdName);
+            }
+
             // 调用形态下的缺失成员与 IL / 虚拟机一致报 METHOD_NOT_FOUND_ERROR；
             // 普通属性访问（obj.missing）仍由 AccessMemberById 报 ATTRIBUTE_ERROR。
             throw new MethodNotFoundError(instance, methodName, ClassId.IdName);
