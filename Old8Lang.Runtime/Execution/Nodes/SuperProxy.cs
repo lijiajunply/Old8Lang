@@ -233,6 +233,9 @@ public partial class SuperProxy(AnyLangValue currentInstance, VariateManager var
         // 5. 添加类型信息
         executionManager.AddImportInfoRange(currentInstance.InstanceScope.ImportInfos);
 
+        // 字段镜像（this.x <- v）必须回写本帧，不能让克隆里的外层字段帧抢先
+        executionManager.MarkFieldBindingScope();
+
         // 6. 设置函数上下文
         executionManager.IsFunc = true;
 

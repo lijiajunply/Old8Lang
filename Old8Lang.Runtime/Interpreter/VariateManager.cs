@@ -1308,6 +1308,37 @@ public class VariateManager
     }
 
     /// <summary>
+    /// 把字段镜像写回字段克隆帧，不向上查找。
+    /// </summary>
+    /// <remarks>
+    /// 方法体内 <c>this.x &lt;- v</c> 的镜像只能落在注入字段的那一帧：按名向上更新会命中
+    /// 同名的形参或调用方局部变量，把字段写入泄漏成对调用方绑定的改写
+    /// （构造函数链里内层 <c>init</c> 会改掉外层 <c>init</c> 的同名形参）。
+    /// 当前帧没有字段克隆（<see cref="FieldBindingScopeDepth"/> 无效）时退回普通按名赋值。
+    /// </remarks>
+    public void SetFieldBinding(LangId id, LangValueType langValueType)
+    {
+        if (id.IdName == "_") return;
+        lock (_scopeLock)
+        {
+            var depth = FieldBindingScopeDepth;
+            if (depth <= 0 || depth >= Scopes.Count)
+            {
+                SetCore(id, langValueType);
+                return;
+            }
+
+            CheckCanModify(id.IdName, depth, id);
+            EnsureScopeNotShared(depth);
+            Scopes[depth][id.IdName] = langValueType;
+
+            // 同名形参可能仍遮蔽字段帧，缓存必须按需重新解析最近绑定
+            _lookupCache?.Remove(id.IdName);
+            _variableCache?.Remove(id.IdName);
+        }
+    }
+
+    /// <summary>
     /// 最近一层绑定该名称的作用域深度；未绑定时返回 -1。
     /// </summary>
     public int GetBindingScopeDepth(string name)

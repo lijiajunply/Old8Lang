@@ -351,6 +351,12 @@ public partial class VirtualMachine
                 return;
             }
 
+            // 类体内裸静态方法名：帧函数名为 "类名.方法名"，回落到该类的静态方法表
+            if (TryInvokeEnclosingClassStaticMethod(frame, funcName, fallbackArgs, null, null, instruction))
+            {
+                return;
+            }
+
             throw new NameError(position, funcName);
         }
 
@@ -373,6 +379,12 @@ public partial class VirtualMachine
             }
 
             ThrowIfUnknownNamedGlobalArgument(namedFuncName, namedArgNames, position);
+
+            if (TryInvokeEnclosingClassStaticMethod(frame, namedFuncName, positionalArgs, namedArgNames, namedArgValues, instruction))
+            {
+                return;
+            }
+
             throw new NameError(position, namedFuncName);
         }
 
@@ -380,6 +392,48 @@ public partial class VirtualMachine
         var normalizedNamedArgs = NormalizeArguments(namedFunction, arrangedArgs, position);
         ValidateParameterTypes(namedFunction, normalizedNamedArgs, instruction);
         InvokeResolvedFunction(namedFunction, normalizedNamedArgs, namedClosureEnvironment, namedClosureConstantPool);
+    }
+
+    /// <summary>
+    /// 类体内裸静态方法名回落：字节码把类方法编译为「类名.方法名」，
+    /// 当前帧的类前缀若在该类静态方法表中命中同名方法，则按显式
+    /// <c>ClassName.method(...)</c> 的同一路径调用。调用点就在类体内，private 可见。
+    /// </summary>
+    private bool TryInvokeEnclosingClassStaticMethod(CallFrame frame, string methodName, object?[] args,
+        string[]? namedArgNames, object?[]? namedArgValues, Instruction instruction)
+    {
+        var frameName = frame.Function?.Name;
+        if (string.IsNullOrEmpty(frameName))
+        {
+            return false;
+        }
+
+        var separator = frameName.LastIndexOf('.');
+        if (separator <= 0 || separator == frameName.Length - 1)
+        {
+            return false;
+        }
+
+        var enclosingClassName = frameName[..separator];
+        if (!TryResolveClassByName(enclosingClassName, out var classMetadata))
+        {
+            return false;
+        }
+
+        var staticMethod = classMetadata.StaticMethods.FirstOrDefault(m => m.Name == methodName);
+        if (staticMethod is null)
+        {
+            return false;
+        }
+
+        if (namedArgNames is { Length: > 0 } && namedArgValues is not null)
+        {
+            args = ArrangeArgumentsWithNamed(staticMethod.Function, args, namedArgNames, namedArgValues);
+        }
+
+        ValidateParameterTypes(staticMethod.Function, args, instruction);
+        CallFunction(staticMethod.Function, args);
+        return true;
     }
 
     /// <summary>

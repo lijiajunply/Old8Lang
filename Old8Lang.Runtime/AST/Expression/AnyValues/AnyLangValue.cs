@@ -272,6 +272,18 @@ public partial class AnyLangValue : LangValueType
             selectedMethod = ResolveMethodOverload(methods, instance.Ids, instance.NamedArgs, manager);
         }
 
+        // 显式 this.m(...)：接收者就是调用方的 this 时与裸调用同一语义，
+        // 直接在调用方作用域运行方法体；否则嵌套 ExecuteMethod 返回后，
+        // 调用方同步字段时会用旧局部值覆盖被调方法已写回的字段。
+        if (!selectedMethod.IsStatic &&
+            selectedMethod.Implementation is FuncLangValue { IsGeneric: false, IsGenerator: false, CapturedScope: null }
+                implementation &&
+            manager.GetValue(new LangId("this")) is AnyLangValue callerThis &&
+            ReferenceEquals(callerThis, this))
+        {
+            return implementation.Run(manager, instance.Ids, instance.NamedArgs, instance.Position);
+        }
+
         // 执行方法，传递命名参数（确保不传递 null）
         return ExecuteMethod(selectedMethod, instance.Ids, instance.NamedArgs, manager);
     }
@@ -949,7 +961,7 @@ public partial class AnyLangValue : LangValueType
         // 于是 `b <- 123` 会在 `{"a":7,"b":8} as Pair` 之后变成 8。
         if (isInternalAccess)
         {
-            manager.Set(new LangId(fieldName), value);
+            manager.SetFieldBinding(new LangId(fieldName), value);
         }
 
         // 也更新 InstanceScope（如果方法执行期间修改字段）

@@ -1135,6 +1135,18 @@ return typeof(object);
             }
         }
 
+        // 类方法体内裸方法名 + 命名实参（Todo 2063）：编译端按 this.method(命名实参) 发射，
+        // 返回类型必须同步解析，否则调用点按 object 做转换会生成无效 IL。
+        if (node.NamedArgs is { Count: > 0 } && local.InClassEnv is TypeBuilder namedImplicitThisType &&
+            local.TryResolveBuildingMethod(namedImplicitThisType, node.Id.IdName, node.Ids.Count,
+                node.NamedArgs.Select(argument => argument.Name).ToArray(), null,
+                out var namedImplicitPending, out var namedImplicitCompletedBase))
+        {
+            var namedImplicitReturnType = namedImplicitPending?.ReturnType ??
+                                          namedImplicitCompletedBase?.ReturnType ?? typeof(object);
+            return namedImplicitReturnType == typeof(void) ? typeof(VoidLangValue) : namedImplicitReturnType;
+        }
+
         // 命名实参的调用由编译器重建为解释器 Instance 执行（参数按名重排、默认值填充都在运行期完成），
         // 生成的方法返回 object。这里若按位置实参数量推导委托返回类型，调用点会按 int/double
         // 再装箱一次，把已装箱的返回值当成新对象，得到错误数值。

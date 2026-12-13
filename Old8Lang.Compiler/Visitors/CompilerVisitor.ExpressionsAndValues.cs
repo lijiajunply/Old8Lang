@@ -1330,6 +1330,19 @@ public partial class CompilerVisitor
                 return namedGlobalReturnType;
             }
 
+            // 类体内裸方法名 + 命名实参（Todo 2063）：按当前正在构建的类解析同类方法，
+            // 复用 this.method(命名实参) 的发射（按形参名重排后在类内直接 call/callvirt）。
+            // 否则会落到解释器桥接，而桥接的执行管理器里没有类静态方法的绑定，报 NAME_ERROR。
+            if (local.InClassEnv is TypeBuilder namedImplicitType &&
+                local.TryResolveBuildingMethod(namedImplicitType, node.Id.IdName, node.Ids.Count,
+                    node.NamedArgs!.Select(argument => argument.Name).ToArray(), null,
+                    out _, out _))
+            {
+                return DotOperatorILHelper.GenerateInstanceMethodCall(
+                    new ThisExpression(node.Position), node, ilGenerator, local, namedImplicitType,
+                    new Operation(null, LangTokenType.Dot, null, node.Position));
+            }
+
             EmitInstanceCallViaInterpreter(node, ilGenerator, local);
             return typeof(object);
         }
@@ -1527,6 +1540,7 @@ public partial class CompilerVisitor
             // 类方法体内的裸实例方法调用（隐式 this，Todo 1598）：解释器/VM 在无同名
             // 全局或局部绑定时按实例方法解析；IL 此前落到下方的类构造分支，报
             // NAME_ERROR。复用 this.method() 的实例调用发射，运行期按实际类型分派。
+            // 命名实参的裸调用在上方命名实参分支里已按同类方法重排（Todo 2063）。
             if (local.InClassEnv is TypeBuilder implicitThisType &&
                 local.TryResolveBuildingMethod(implicitThisType, node.Id.IdName, node.Ids.Count,
                     null,
