@@ -1,6 +1,6 @@
 # 技术设计与契约建议
 
-状态：规划；技术方向需用 E0 的当前版本复现和代码调查验证，不能把 Todo 中的疑似原因当成最终归因。编号来源见 [inventory.md](inventory.md)。
+状态：规划已按批次实施；技术方向以各批修复记录与 [test.md](test.md) 的实测结果为准。编号来源见 [inventory.md](inventory.md)。
 
 ## 1. 设计边界
 
