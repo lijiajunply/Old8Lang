@@ -1215,20 +1215,56 @@ public class BytecodeCompiler : IBytecodeCompiler
     }
 
     /// <summary>
-    /// 检查变量是否是当前类的字段
+    /// 检查变量是否是当前类的字段（实例字段沿父类链上溯；静态字段仍只认本类）。
     /// </summary>
     public bool IsClassField(string name)
     {
         if (_currentClass == null)
             return false;
 
-        // 检查实例字段
+        // 本类字段（含随类合并的 mixin 字段，以及 mixin 方法编译时的合成上下文；
+        // 合成上下文不登记在类表里，不能依赖 GetClassMetadata 查找）
         if (_currentClass.Fields.Any(f => f.Name == name))
             return true;
 
-        // 检查静态字段
+        // 父类链上的实例字段（运行期 GetField/SetField 本身按 BaseClassName 解析）
+        if (_currentClass.BaseClassName is { } baseClassName &&
+            IsInstanceFieldInBaseChain(baseClassName, name))
+            return true;
+
+        // 检查静态字段（静态字段的继承语义另行裁决，这里不沿父链）
         if (_currentClass.StaticFields.Any(f => f.Name == name))
             return true;
+
+        return false;
+    }
+
+    /// <summary>
+    /// 从给定类名起沿 <c>BaseClassName</c> 查找实例字段（不含起点类自身之外的静态字段）。
+    /// </summary>
+    /// <remarks>
+    /// 供类方法体内的裸名字段读写按隐式 <c>this.field</c> 解析。泛型特化类的父类名
+    /// 已在声明时替换成特化名（如 <c>Base$int</c>），这里沿用同一份 <see cref="ClassMetadata"/> 表查找。
+    /// </remarks>
+    private bool IsInstanceFieldInBaseChain(string className, string fieldName)
+    {
+        var visitedClasses = new HashSet<string>(StringComparer.Ordinal);
+        var current = className;
+        while (current is not null && visitedClasses.Add(current))
+        {
+            var metadata = GetClassMetadata(current);
+            if (metadata is null)
+            {
+                return false;
+            }
+
+            if (metadata.Fields.Any(field => field.Name == fieldName))
+            {
+                return true;
+            }
+
+            current = metadata.BaseClassName;
+        }
 
         return false;
     }
