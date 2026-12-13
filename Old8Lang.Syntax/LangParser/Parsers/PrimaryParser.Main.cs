@@ -207,8 +207,8 @@ public partial class PrimaryParser(
             return new Operation(expr, LangTokenType.Minus, new ScalarLiteralExpression(new LiteralSyntax(LiteralKind.Int, 1, position)), position);
         }
 
-        // 处理 match 表达式
-        if (CurrentToken.Type == LangTokenType.Match)
+        // 处理 match / switch 表达式
+        if (CurrentToken.Type is LangTokenType.Match or LangTokenType.Switch)
         {
             return ParseMatchExpression();
         }

@@ -148,10 +148,16 @@ classDeclaration = accessModifier*
                   "class" identifier
                   genericTypeParameters?
                   ( "where" whereClause )?
-                  ( "extends" identifier )?
-                  ( "implements" identifierList )?
-                  ( "with" identifier ( "," identifier )* )?
+                  ( colonBaseTypeList | legacyInheritanceClauses )?
                   classBlock ;
+
+colonBaseTypeList = ":" baseTypeRef ( "," baseTypeRef )* ;
+
+baseTypeRef = identifier genericTypeArguments? ;
+
+legacyInheritanceClauses = ( "extends" identifier genericTypeArguments? )?
+                           ( "implements" identifierList )?
+                           ( "with" identifier ( "," identifier )* )? ;
 
 mixinDeclaration = accessModifier*
                   "mixin" identifier
@@ -393,7 +399,7 @@ templatePart = ~("{" | "}" | "\\")* | "\\\\" | "\\\{" | "\\\}" ;
 (* 形参写 "_" 时一律是弃元（含具名函数与单个 "_"）；不能带类型注解 *)
 lambdaExpression = "(" parameterList? ")" "->" ( expression | blockStatement ) ;
 
-matchExpression = "match" expression "{" matchCase* "}" ;
+matchExpression = ( "switch" | "match" ) expression "{" matchCase* "}" ;
 
 matchCase = "case" matchPattern ( "if" expression )? "->" expression
           | "default" "->" expression ;

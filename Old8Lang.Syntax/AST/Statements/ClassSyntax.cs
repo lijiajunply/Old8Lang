@@ -3,6 +3,26 @@ using Old8Lang.AST.Expression;
 namespace Old8Lang.AST.Statement;
 
 /// <summary>
+/// 类头继承语法形式。
+/// </summary>
+public enum ClassInheritanceSyntaxKind
+{
+    /// <summary>关键字形式（或无继承）：extends / implements / with。</summary>
+    Keyword = 0,
+
+    /// <summary>冒号列表形式：class A : Base, I, M。</summary>
+    Colon = 1
+}
+
+/// <summary>
+/// 冒号继承列表中的未分类类型引用（Parser 阶段不判定 class / interface / mixin）。
+/// </summary>
+public sealed record BaseTypeReference(
+    string Name,
+    List<string>? GenericTypeArguments,
+    SourcePosition Position);
+
+/// <summary>
 /// 类/接口/混入声明的纯语法模型。
 /// </summary>
 /// <remarks>
@@ -21,7 +41,9 @@ public sealed class ClassSyntax(
     List<string>? parentGenericTypeParameters = null,
     DocCommentInfo? docComment = null,
     SourcePosition position = default,
-    SourcePosition namePosition = default) : IOldLangTree
+    SourcePosition namePosition = default,
+    List<BaseTypeReference>? baseTypeReferences = null,
+    ClassInheritanceSyntaxKind inheritanceSyntaxKind = ClassInheritanceSyntaxKind.Keyword) : IOldLangTree
 {
     /// <summary>类名。</summary>
     public string ClassName { get; } = className;
@@ -43,6 +65,15 @@ public sealed class ClassSyntax(
 
     /// <summary>实现的接口名列表（接口声明时为父接口）。</summary>
     public List<string> ImplementsNames { get; } = implementsNames ?? [];
+
+    /// <summary>冒号继承列表中的未分类类型引用（保留源码顺序与位置）。</summary>
+    public List<BaseTypeReference> BaseTypeReferences { get; } = baseTypeReferences ?? [];
+
+    /// <summary>类头继承语法形式。</summary>
+    public ClassInheritanceSyntaxKind InheritanceSyntaxKind { get; } = inheritanceSyntaxKind;
+
+    /// <summary>是否使用冒号继承列表语法。</summary>
+    public bool UsesColonInheritance => InheritanceSyntaxKind == ClassInheritanceSyntaxKind.Colon;
 
     /// <summary>是否为接口。</summary>
     public bool IsInterface { get; } = isInterface;

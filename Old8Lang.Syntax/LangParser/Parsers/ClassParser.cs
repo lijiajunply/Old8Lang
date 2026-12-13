@@ -77,121 +77,131 @@ public class ClassParser(
         List<string>? parentGenericTypeParameters = null;
         List<string> mixinNames = [];
         List<string> implementsNames = [];
+        List<BaseTypeReference>? baseTypeReferences = null;
+        var inheritanceSyntaxKind = ClassInheritanceSyntaxKind.Keyword;
 
-        // 处理继承语法：class Name extends ParentClass {
-        if (CurrentToken is { Type: LangTokenType.Extends })
+        // 冒号继承列表：class Name : Base, Interface1, Mixin1 {
+        if (CurrentToken.Type == LangTokenType.Colon)
         {
-            // 跳过 extends 关键字
-            Expect(LangTokenType.Extends);
-
-            // 获取父类名称
-            if (CurrentToken.Type == LangTokenType.Identifier)
+            if (isMixin)
             {
-                parentClassName = CurrentToken.Value;
-                CurrentIndex++;
+                throw CreateSyntaxError("mixin 声明暂不支持冒号继承语法，请使用既有 extends / with 写法");
+            }
 
-                // 处理父类的泛型参数（如果有）：extends List<T>
-                if (CurrentToken.Type == LangTokenType.LessThan)
+            inheritanceSyntaxKind = ClassInheritanceSyntaxKind.Colon;
+            baseTypeReferences = ParseColonBaseTypeReferences();
+
+            if (CurrentToken.Type is LangTokenType.Extends or LangTokenType.Implements or LangTokenType.With)
+            {
+                throw CreateSyntaxError(
+                    $"类 '{className}' 不能混写冒号继承与 '{CurrentToken.Value}' 子句；请统一使用冒号列表或既有关键字写法");
+            }
+        }
+        else
+        {
+            var hasKeywordInheritance = false;
+
+            // 处理继承语法：class Name extends ParentClass {
+            if (CurrentToken is { Type: LangTokenType.Extends })
+            {
+                hasKeywordInheritance = true;
+                // 跳过 extends 关键字
+                Expect(LangTokenType.Extends);
+
+                // 获取父类名称
+                if (CurrentToken.Type == LangTokenType.Identifier)
                 {
-                    parentGenericTypeParameters = [];
-                    Expect(LangTokenType.LessThan);
+                    parentClassName = CurrentToken.Value;
+                    CurrentIndex++;
 
-                    while (CurrentToken.Type != LangTokenType.GreaterThan)
+                    // 处理父类的泛型参数（如果有）：extends List<T>
+                    if (CurrentToken.Type == LangTokenType.LessThan)
                     {
-                        var funcParser = functionParserFactory();
-                        // ParseComplexTypeAnnotation 会解析 T, List<T>, int 等
-                        // 并且它会在逗号或 > 处停止
-                        var typeArg = funcParser.ParseComplexTypeAnnotation();
-                        if (string.IsNullOrEmpty(typeArg))
-                        {
-                            throw CreateSyntaxError("泛型参数不能为空");
-                        }
-                        parentGenericTypeParameters.Add(typeArg);
-
-                        if (CurrentToken.Type == LangTokenType.Comma)
-                        {
-                            Expect(LangTokenType.Comma);
-                            continue;
-                        }
-
-                        break;
+                        parentGenericTypeParameters = ParseGenericTypeArgumentList();
                     }
-                    Expect(LangTokenType.GreaterThan);
                 }
             }
-        }
 
-        // 语法文档里 extends 只写父类名（extends identifier）。父类是泛型类而实参省略时，
-        // 按位置把父类的类型参数绑定到子类声明的类型参数上（extends Base 等价 extends Base<T>），
-        // 与 extends Base<T> 走同一套替换逻辑，避免三后端各自解析出父类失败（批次 44）。
-        if (parentClassName != null &&
-            parentGenericTypeParameters is null &&
-            genericParameters is { Count: > 0 })
-        {
-            parentGenericTypeParameters = genericParameters.Select(parameter => parameter.Name).ToList();
-        }
-
-        // 非泛型子类直接继承泛型父类的显式特化（class IntBox extends Box<int>）：
-        // 三个后端都无法一致地把 <int> 落到父类特化（IL/VM 会丢失父链，解释器也不会替换父类
-        // 类型参数），批次 44 裁决为语法层拒绝，并提示让子类保留类型参数。
-        if (parentGenericTypeParameters is { Count: > 0 } &&
-            genericParameters is not { Count: > 0 })
-        {
-            throw CreateSyntaxError(
-                $"非泛型类不能直接继承泛型父类的特化形态（extends {parentClassName}<...>）；" +
-                $"请让子类声明类型参数（例如 class {className}<T> extends {parentClassName}<T>），" +
-                "或改为继承非泛型父类");
-        }
-
-        // 处理 implements 子句：class Name implements Interface1, Interface2 {
-        if (CurrentToken is { Type: LangTokenType.Implements })
-        {
-            // 跳过 implements 关键字
-            Expect(LangTokenType.Implements);
-
-            // 解析多个接口，用逗号分隔
-            while (true)
+            // 语法文档里 extends 只写父类名（extends identifier）。父类是泛型类而实参省略时，
+            // 按位置把父类的类型参数绑定到子类声明的类型参数上（extends Base 等价 extends Base<T>），
+            // 与 extends Base<T> 走同一套替换逻辑，避免三后端各自解析出父类失败（批次 44）。
+            if (parentClassName != null &&
+                parentGenericTypeParameters is null &&
+                genericParameters is { Count: > 0 })
             {
-                if (CurrentToken.Type == LangTokenType.Identifier)
-                {
-                    implementsNames.Add(CurrentToken.Value);
-                    CurrentIndex++;
-                }
-
-                // 检查是否还有更多接口
-                if (CurrentToken.Type == LangTokenType.Comma)
-                {
-                    CurrentIndex++;
-                    continue;
-                }
-
-                break;
+                parentGenericTypeParameters = genericParameters.Select(parameter => parameter.Name).ToList();
             }
-        }
 
-        // 处理 with 子句：class Name extends ParentClass with Mixin1, Mixin2 {
-        if (CurrentToken is { Type: LangTokenType.With })
-        {
-            // 跳过 with 关键字
-            Expect(LangTokenType.With);
-
-            // 解析多个 mixin 类，用逗号分隔
-            while (true)
+            // 非泛型子类直接继承泛型父类的显式特化（class IntBox extends Box<int>）：
+            // 三个后端都无法一致地把 <int> 落到父类特化（IL/VM 会丢失父链，解释器也不会替换父类
+            // 类型参数），批次 44 裁决为语法层拒绝，并提示让子类保留类型参数。
+            if (parentGenericTypeParameters is { Count: > 0 } &&
+                genericParameters is not { Count: > 0 })
             {
-                if (CurrentToken.Type == LangTokenType.Identifier)
-                {
-                    mixinNames.Add(CurrentToken.Value);
-                    CurrentIndex++;
-                }
+                throw CreateSyntaxError(
+                    $"非泛型类不能直接继承泛型父类的特化形态（extends {parentClassName}<...>）；" +
+                    $"请让子类声明类型参数（例如 class {className}<T> extends {parentClassName}<T>），" +
+                    "或改为继承非泛型父类");
+            }
 
-                // 检查是否还有更多 mixin
-                if (CurrentToken.Type == LangTokenType.Comma)
-                {
-                    CurrentIndex++;
-                    continue;
-                }
+            // 处理 implements 子句：class Name implements Interface1, Interface2 {
+            if (CurrentToken is { Type: LangTokenType.Implements })
+            {
+                hasKeywordInheritance = true;
+                // 跳过 implements 关键字
+                Expect(LangTokenType.Implements);
 
-                break;
+                // 解析多个接口，用逗号分隔
+                while (true)
+                {
+                    if (CurrentToken.Type == LangTokenType.Identifier)
+                    {
+                        implementsNames.Add(CurrentToken.Value);
+                        CurrentIndex++;
+                    }
+
+                    // 检查是否还有更多接口
+                    if (CurrentToken.Type == LangTokenType.Comma)
+                    {
+                        CurrentIndex++;
+                        continue;
+                    }
+
+                    break;
+                }
+            }
+
+            // 处理 with 子句：class Name extends ParentClass with Mixin1, Mixin2 {
+            if (CurrentToken is { Type: LangTokenType.With })
+            {
+                hasKeywordInheritance = true;
+                // 跳过 with 关键字
+                Expect(LangTokenType.With);
+
+                // 解析多个 mixin 类，用逗号分隔
+                while (true)
+                {
+                    if (CurrentToken.Type == LangTokenType.Identifier)
+                    {
+                        mixinNames.Add(CurrentToken.Value);
+                        CurrentIndex++;
+                    }
+
+                    // 检查是否还有更多 mixin
+                    if (CurrentToken.Type == LangTokenType.Comma)
+                    {
+                        CurrentIndex++;
+                        continue;
+                    }
+
+                    break;
+                }
+            }
+
+            if (hasKeywordInheritance && CurrentToken.Type == LangTokenType.Colon)
+            {
+                throw CreateSyntaxError(
+                    $"类 '{className}' 不能混写既有继承关键字与冒号继承 ':'；请统一使用冒号列表或既有关键字写法");
             }
         }
 
@@ -209,9 +219,93 @@ public class ClassParser(
             parentGenericTypeParameters: parentGenericTypeParameters,
             docComment: docComment,
             position: startPosition,
-            namePosition: classNamePosition);
+            namePosition: classNamePosition,
+            baseTypeReferences: baseTypeReferences,
+            inheritanceSyntaxKind: inheritanceSyntaxKind);
 
         return new ClassInit(classSyntax, startPosition);
+    }
+
+    private List<BaseTypeReference> ParseColonBaseTypeReferences()
+    {
+        Expect(LangTokenType.Colon);
+        var references = new List<BaseTypeReference>();
+
+        if (CurrentToken.Type == LangTokenType.LeftBrace)
+        {
+            throw CreateSyntaxError("冒号继承列表不能为空，期望至少一个基类、接口或 mixin 名称");
+        }
+
+        while (true)
+        {
+            if (CurrentToken.Type != LangTokenType.Identifier)
+            {
+                throw CreateSyntaxError($"冒号继承列表期望类型名称，但得到 '{CurrentToken.Value}' ({CurrentToken.Type})");
+            }
+
+            var refPosition = CreateSourcePosition(CurrentToken);
+            var typeName = CurrentToken.Value;
+            if (typeName == "_")
+            {
+                throw CreateSyntaxError("'_' 是弃元，不能作为继承目标类型名");
+            }
+
+            Expect(LangTokenType.Identifier);
+
+            List<string>? genericArgs = null;
+            if (CurrentToken.Type == LangTokenType.LessThan)
+            {
+                genericArgs = ParseGenericTypeArgumentList();
+            }
+
+            references.Add(new BaseTypeReference(typeName, genericArgs, refPosition));
+
+            if (CurrentToken.Type == LangTokenType.Comma)
+            {
+                Expect(LangTokenType.Comma);
+                if (CurrentToken.Type is LangTokenType.LeftBrace or LangTokenType.Extends or LangTokenType.Implements or LangTokenType.With)
+                {
+                    throw CreateSyntaxError("冒号继承列表不允许尾随逗号，期望类型名称");
+                }
+                continue;
+            }
+
+            break;
+        }
+
+        return references;
+    }
+
+    private List<string> ParseGenericTypeArgumentList()
+    {
+        var genericArgs = new List<string>();
+        Expect(LangTokenType.LessThan);
+
+        while (CurrentToken.Type != LangTokenType.GreaterThan)
+        {
+            var funcParser = functionParserFactory();
+            var typeArg = funcParser.ParseComplexTypeAnnotation();
+            if (string.IsNullOrEmpty(typeArg))
+            {
+                throw CreateSyntaxError("泛型参数不能为空");
+            }
+            genericArgs.Add(typeArg);
+
+            if (CurrentToken.Type == LangTokenType.Comma)
+            {
+                Expect(LangTokenType.Comma);
+                continue;
+            }
+
+            break;
+        }
+
+        Expect(LangTokenType.GreaterThan);
+        if (genericArgs.Count == 0)
+        {
+            throw CreateSyntaxError("泛型实参列表不能为空");
+        }
+        return genericArgs;
     }
 
     public ClassInit ParseInterfaceDeclaration()

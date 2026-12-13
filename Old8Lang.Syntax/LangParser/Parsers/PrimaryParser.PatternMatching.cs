@@ -9,11 +9,24 @@ namespace Old8Lang.LangParser.Parsers;
 /// </summary>
 public partial class PrimaryParser
 {
+    private void ExpectMatchArrow(bool isSwitchSyntax)
+    {
+        if (CurrentToken.Type == LangTokenType.LeftBrace)
+        {
+            var keyword = isSwitchSyntax ? "switch" : "match";
+            throw CreateSyntaxError(
+                $"语法错误：{keyword} 表达式分支必须使用 '->'，不能混写块分支 '{{ ... }}'");
+        }
+
+        Expect(LangTokenType.Arrow);
+    }
+
     private LangExpression ParseMatchExpression()
     {
         var matchToken = CurrentToken;
+        var isSwitchSyntax = matchToken.Type == LangTokenType.Switch;
         var position = new SourcePosition(matchToken.Line, matchToken.Column, tokenValue: matchToken.Value);
-        Expect(LangTokenType.Match);
+        Expect(isSwitchSyntax ? LangTokenType.Switch : LangTokenType.Match);
 
         // 解析被匹配的表达式
         var matchValue = expressionParserFactory().ParseExpression();
@@ -29,7 +42,7 @@ public partial class PrimaryParser
             if (CurrentToken.Type == LangTokenType.Default)
             {
                 Expect(LangTokenType.Default);
-                Expect(LangTokenType.Arrow);
+                ExpectMatchArrow(isSwitchSyntax);
                 var resultExpr = expressionParserFactory().ParseExpression();
                 cases.Add(new MatchCase("_", resultExpr, isWildcard: true));
                 continue;
@@ -42,7 +55,7 @@ public partial class PrimaryParser
             if (CurrentToken is { Type: LangTokenType.Identifier, Value: "_" })
             {
                 Expect(LangTokenType.Identifier); // 消费 _
-                Expect(LangTokenType.Arrow);
+                ExpectMatchArrow(isSwitchSyntax);
                 var resultExpr = expressionParserFactory().ParseExpression();
                 cases.Add(new MatchCase("_", resultExpr, isWildcard: true));
             }
@@ -56,14 +69,14 @@ public partial class PrimaryParser
                     var listPattern = ParseListPattern(bindings);
                     EnsureUniqueStructuralBindings(bindings);
                     var guard = ParseOptionalStructuralGuard();
-                    Expect(LangTokenType.Arrow);
+                    ExpectMatchArrow(isSwitchSyntax);
                     var resultExpr = expressionParserFactory().ParseExpression();
                     cases.Add(new MatchCase(listPattern, resultExpr, guard));
                 }
                 else
                 {
                     var rangePattern = ParseRangePattern();
-                    Expect(LangTokenType.Arrow);
+                    ExpectMatchArrow(isSwitchSyntax);
                     var resultExpr = expressionParserFactory().ParseExpression();
                     cases.Add(new MatchCase(rangePattern, resultExpr));
                 }
@@ -75,7 +88,7 @@ public partial class PrimaryParser
                 {
                     // 键为字面量/表达式的字典字面量值匹配，回退为普通表达式。
                     var pattern = expressionParserFactory().ParseExpression();
-                    Expect(LangTokenType.Arrow);
+                    ExpectMatchArrow(isSwitchSyntax);
                     var resultExpr = expressionParserFactory().ParseExpression();
                     cases.Add(new MatchCase(pattern, resultExpr));
                 }
@@ -87,7 +100,7 @@ public partial class PrimaryParser
                     var objectPattern = ParseObjectPattern(bindings);
                     EnsureUniqueStructuralBindings(bindings);
                     var guard = ParseOptionalStructuralGuard();
-                    Expect(LangTokenType.Arrow);
+                    ExpectMatchArrow(isSwitchSyntax);
                     var resultExpr = expressionParserFactory().ParseExpression();
                     cases.Add(new MatchCase(objectPattern, resultExpr, guard));
                 }
@@ -96,7 +109,7 @@ public partial class PrimaryParser
             else if (CurrentToken.Type == LangTokenType.LeftParen)
             {
                 var tuplePattern = ParseTuplePattern();
-                Expect(LangTokenType.Arrow);
+                ExpectMatchArrow(isSwitchSyntax);
                 var resultExpr = expressionParserFactory().ParseExpression();
                 cases.Add(new MatchCase(tuplePattern, resultExpr));
             }
@@ -135,7 +148,7 @@ public partial class PrimaryParser
                         }
                     }
 
-                    Expect(LangTokenType.Arrow);
+                    ExpectMatchArrow(isSwitchSyntax);
                     var resultExpr = expressionParserFactory().ParseExpression();
                     cases.Add(new MatchCase(varName, typeAnnotation, resultExpr, guardCondition));
                 }
@@ -145,6 +158,12 @@ public partial class PrimaryParser
                     Expect(LangTokenType.Arrow);
                     var resultExpr = expressionParserFactory().ParseExpression();
                     cases.Add(new MatchCase(varName, resultExpr));
+                }
+                else if (CurrentToken.Type == LangTokenType.LeftBrace)
+                {
+                    var keyword = isSwitchSyntax ? "switch" : "match";
+                    throw CreateSyntaxError(
+                        $"语法错误：{keyword} 表达式分支必须使用 '->'，不能混写块分支 '{{ ... }}'");
                 }
                 else
                 {
@@ -158,7 +177,7 @@ public partial class PrimaryParser
             else
             {
                 var pattern = expressionParserFactory().ParseExpression();
-                Expect(LangTokenType.Arrow);
+                ExpectMatchArrow(isSwitchSyntax);
                 var resultExpr = expressionParserFactory().ParseExpression();
                 cases.Add(new MatchCase(pattern, resultExpr));
             }
@@ -170,10 +189,11 @@ public partial class PrimaryParser
         // 检查是否至少有一个 case
         if (cases.Count == 0)
         {
-            throw CreateSyntaxError("Match 表达式至少需要一个 case 或 default 分支");
+            var keyword = isSwitchSyntax ? "switch" : "Match";
+            throw CreateSyntaxError($"{keyword} 表达式至少需要一个 case 或 default 分支");
         }
 
-        return new MatchExpression(matchValue, cases, position);
+        return new MatchExpression(matchValue, cases, position, isSwitchSyntax);
     }
 
     /// <summary>

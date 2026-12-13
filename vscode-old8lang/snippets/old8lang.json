@@ -34,6 +34,15 @@
     ],
     "description": "声明带字段、构造函数和方法的类"
   },
+  "Class with Colon Inheritance": {
+    "prefix": ["class:", "class-inherit"],
+    "body": [
+      "class ${1:Name} : ${2:Base}, ${3:Interface}, ${4:Mixin} {",
+      "\t$0",
+      "}"
+    ],
+    "description": "使用冒号继承列表声明类（单基类、多接口、多 mixin）"
+  },
   "If / Elif / Else": {
     "prefix": ["if", "ifelse"],
     "body": [
@@ -111,6 +120,16 @@
       "}"
     ],
     "description": "switch 分支"
+  },
+  "Switch Expression": {
+    "prefix": ["switchexpr", "switch-expr"],
+    "body": [
+      "switch ${1:value} {",
+      "\tcase ${2:0} -> ${3:\"zero\"}",
+      "\tdefault -> ${0:\"other\"}",
+      "}"
+    ],
+    "description": "switch 模式匹配表达式（与 match 等价）"
   },
   "Import Module": {
     "prefix": ["import"],

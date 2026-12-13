@@ -371,6 +371,26 @@
     "types": {
       "patterns": [
         {
+          "name": "meta.class.inheritance.colon.old8lang",
+          "begin": "\\b(class)\\s+([a-zA-Z_][a-zA-Z0-9_]*)(\\s*<[^>{}]*>)?(\\s+where\\s+[^{}:]+?:[^{}:]+)?\\s*(:)",
+          "beginCaptures": {
+            "1": { "name": "keyword.other.old8lang" },
+            "2": { "name": "entity.name.type.class.old8lang" },
+            "5": { "name": "punctuation.separator.inheritance.old8lang" }
+          },
+          "end": "(?=\\{)",
+          "patterns": [
+            {
+              "name": "entity.other.inherited-class.old8lang",
+              "match": "\\b[a-zA-Z_][a-zA-Z0-9_]*\\b"
+            },
+            {
+              "name": "punctuation.separator.comma.old8lang",
+              "match": ","
+            }
+          ]
+        },
+        {
           "name": "support.type.old8lang",
           "match": "\\b(int|double|string|bool|char|void|var|any|object|list|array|dict|dictionary|tuple|function|task)\\b"
         }

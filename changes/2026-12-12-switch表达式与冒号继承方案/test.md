@@ -1,37 +1,49 @@
 # 验证计划与记录
 
-## 1. 本轮记录
+## 1. 历史记录
 
-2026-12-12：仅新增方案和 AGENTS.md 入口索引。已静态核对相关文档、解析器、ClassSyntax、模板工厂缓存与 LSP 符号读取点。五份方案文件存在性及 AGENTS.md 新增索引链接检查通过；`git diff --check` 通过。
+2026-12-12：仅新增方案和 AGENTS.md 入口索引。已静态核对相关文档、解析器、ClassSyntax、模板工厂缓存与 LSP 符号读取点。
 
-未执行构建、Parser、解释、IL、VM 或 xUnit 测试。新语法尚未实现，支持矩阵只作为既有能力依据，不能视为新语法测试通过。
+## 2. 2026-12-13 实施与验收实测记录
 
-## 2. 必测矩阵
+### 2.1 P1：switch 表达式
 
-| 范围 | 用例 |
-|---|---|
-| switch 解析 | 赋值、返回、实参、嵌套、括号表达式语句、旧块语句、对象模式、混写及错误位置 |
-| switch 行为 | 既有模式族、目标单次求值、未选分支不执行、守卫及作用域、默认分支、无匹配、新旧等价 |
-| 冒号解析 | 单/多项、泛型逗号、where 冒号边界、修饰符、缺项/尾逗号/混写/非法名称 |
-| 类型分类 | 仅基类/接口/mixin、三者组合、基类非首项、同类顺序、双基类、重复、未知、自继承/循环 |
-| 类行为 | super/继承成员、接口校验及默认方法、mixin 字段/方法及冲突覆盖、实例隔离、新旧等价 |
-| 组合与工具 | 泛型基类及约束、嵌套、导入与声明顺序、复用 AST 的宿主隔离、VM 字节码往返、LSP 与编辑器 |
+| 阶段 | 命令 | 结果 |
+|---|---|---|
+| Parser 单元测试 | `dotnet test tests/Old8Lang.Tests.Parser/Old8Lang.Tests.Parser.csproj --filter "FullyQualifiedName~SwitchExpressionParserTests"` | 通过（10/10） |
+| 语法检查 `-s` | `dotnet run --project apps/Old8Lang.App --no-build -- -s tests/TestFiles/Parser/Syntax/switch_expression.old8` | 通过（exit 0） |
+| 解释模式 `-f` | `dotnet run --project apps/Old8Lang.App --no-build -- -f tests/TestFiles/Backends/Interpreter/switch_expression.old8` | 通过（输出 `zero,small,int:50,big` / `true,true,true` / `t:20,eval=1,side=20` / `adult:Alice|head=10,rest=2|sum=7` / `paren-ok` / `stmt=two`） |
+| IL 模式 `-il` | `dotnet run --project apps/Old8Lang.App --no-build -- -il tests/TestFiles/Backends/Compiler/switch_expression.old8` | 通过（与解释模式输出逐字一致） |
+| VM 模式 `-vm` | `dotnet run --project apps/Old8Lang.App --no-build -- -vm tests/TestFiles/Backends/VirtualMachine/switch_expression.old8` | 通过（与解释/IL 模式输出逐字一致） |
+| Conformance 契约 | `dotnet test tests/Old8Lang.Tests.Conformance/Old8Lang.Tests.Conformance.csproj --filter "FullyQualifiedName~SwitchExpressionConformanceTests"` | 通过（6/6，覆盖三端 + Catalog 校验） |
 
-错误用例明确各模式的阶段、错误码和行号。冲突及边界规则先对旧写法建立基线，不凭方案猜测旧运行时行为。
+实施过程中发现并修复：换行后独立书写的括号 switch/match 表达式语句 `(switch ...)` 曾被 `ExpressionParser` 误识别为上一行表达式的链式调用；已增加换行前瞻保护，避免与上一行粘连。
 
-## 3. 归属和执行顺序
+### 2.2 P2：冒号继承列表
 
-每个功能按 Parser→解释→IL→VM 推进，IL 正例补齐类型注解。Parser 断言 AST 内容和位置；共享行为放 Conformance；后端专属机制放 Backends；分类器独立机制放 Runtime。
+| 阶段 | 命令 | 结果 |
+|---|---|---|
+| Parser 单元测试 | `dotnet test tests/Old8Lang.Tests.Parser/Old8Lang.Tests.Parser.csproj --filter "FullyQualifiedName~ColonInheritanceParserTests"` | 通过（14/14） |
+| Runtime 分类器单元测试 | `dotnet test tests/Old8Lang.Tests.Runtime/Old8Lang.Tests.Runtime.csproj --filter "FullyQualifiedName~ClassInheritanceClassifierTests"` | 通过（6/6） |
+| 语法检查 `-s` | `dotnet run --project apps/Old8Lang.App --no-build -- -s tests/TestFiles/Parser/Syntax/colon_inheritance.old8` | 通过（exit 0） |
+| 解释模式 `-f` | `dotnet run --project apps/Old8Lang.App --no-build -- -f tests/TestFiles/Backends/Interpreter/colon_inheritance.old8` | 通过（exit 0） |
+| IL 模式 `-il` | `dotnet run --project apps/Old8Lang.App --no-build -- -il tests/TestFiles/Backends/Compiler/colon_inheritance.old8` | 通过（与解释模式输出逐字一致） |
+| VM 模式 `-vm` | `dotnet run --project apps/Old8Lang.App --no-build -- -vm tests/TestFiles/Backends/VirtualMachine/colon_inheritance.old8` | 通过（与解释/IL 模式输出逐字一致，无类型检查警告） |
+| Conformance 契约（含泛型/嵌套/导入/错误/VM字节码往返） | `dotnet test tests/Old8Lang.Tests.Conformance/Old8Lang.Tests.Conformance.csproj --filter "FullyQualifiedName~ColonInheritanceConformanceTests"` | 通过（11/11） |
+| 多宿主共享 AST 上下文隔离 | `dotnet test tests/Old8Lang.Tests.Backends/Old8Lang.Tests.Backends.csproj --filter "FullyQualifiedName~ColonInheritanceContextIsolationTests"` | 通过（1/1） |
 
-文件语料按用途放 tests/TestFiles/Parser/Syntax、Backends/{Interpreter,Compiler,VirtualMachine} 或 Conformance。共享文件入口和期望必须登记 Conformance/manifest.json；新语法条目登记 tests/Catalog/syntax-catalog.json。使用 //、PrintLine，期望失败文件最后一行写 error。
+与本任务无关的遗留问题已按硬规则 6 记入 `changes/Todo.md`：VM 模式下跨模块导入类后在子类方法体内调用 `super.<method>()` 运行期报 `CLASS_NOT_FOUND_ERROR`（新旧继承语法表现一致）。
 
-最终门禁命令（实施后执行）：
+### 2.3 P3：工具、文档与最终门禁
 
-```bash
-dotnet build Old8Lang.sln
-dotnet test tests/Old8Lang.Tests.Conformance/Old8Lang.Tests.Conformance.csproj
-dotnet test tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj --filter "FullyQualifiedName~Old8Lang.Tests.Architecture"
-python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr
-```
+| 检查项 | 命令 | 结果 |
+|---|---|---|
+| LSP 回归测试 | `dotnet test tests/Old8Lang.Tests.LanguageServer/Old8Lang.Tests.LanguageServer.csproj --filter "FullyQualifiedName~ColonInheritanceAndSwitchLspTests"` | 通过（1/1） |
+| VS Code 扩展与 TextMate 语法测试 | `node vscode-old8lang/test/run-tests.js` | 通过（4/4） |
+| 解决方案全量构建 | `dotnet build Old8Lang.slnx -v minimal` | 通过（0 警告，0 错误） |
+| 架构与程序集边界测试 | `dotnet test tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj --filter "FullyQualifiedName~Old8Lang.Tests.Architecture"` | 通过（74/74） |
+| 七项目默认档 Release PR 门禁 | `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr` | **通过**（`runId: 20261213T125632Z-a41e61c4`；Parser 994/994、Conformance 1026/1026、Runtime 218/218、Backends 2450/2452(2 skipped)、Libraries 144/144、LanguageServer 563/563、Integration 155/155，0 失败） |
 
-实施时补录每一级实际命令、结果、失败项和产物，不预填通过。无关问题登记 changes/Todo.md。
+## 3. 结论
+
+P1（switch 表达式）、P2（冒号继承列表）与 P3（LSP/VS Code/正式文档/语法清单/CHANGELOG）全部实现并通过四级验证及七项目 Release PR 门禁，满足验收标准。

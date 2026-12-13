@@ -86,6 +86,133 @@ public class VariateManager
         return PackageManager;
     }
 
+    /// <summary>
+    /// 当前正在执行声明收集的块内前向类声明栈（按 VariateManager 实例隔离，供冒号继承解析前向引用）。
+    /// </summary>
+    private readonly Stack<Dictionary<string, AST.Statement.ClassSyntax>> _pendingClassSyntaxesStack = new();
+
+    /// <summary>
+    /// 将块内所有顶层类声明（以及静态导入的本地模块中的类声明，仅做 AST 扫描无副作用）登记到当前上下文的前向符号表。
+    /// </summary>
+    public bool PushPendingClassDeclarations(AST.Statement.BlockStatement block)
+    {
+        Dictionary<string, AST.Statement.ClassSyntax>? pendingClasses = null;
+        foreach (var statement in block.ImportStatements.Concat(block.OtherStatements))
+        {
+            if (statement is AST.Statement.ClassInit classInit)
+            {
+                pendingClasses ??= new Dictionary<string, AST.Statement.ClassSyntax>(StringComparer.Ordinal);
+                pendingClasses.TryAdd(classInit.Syntax.ClassName, classInit.Syntax);
+            }
+            else if (statement is AST.Statement.ImportStatement { IsDynamicImport: false } importStatement)
+            {
+                CollectImportedClassSyntaxes(importStatement, ref pendingClasses);
+            }
+        }
+
+        if (pendingClasses is null)
+        {
+            return false;
+        }
+
+        _pendingClassSyntaxesStack.Push(pendingClasses);
+        return true;
+    }
+
+    private void CollectImportedClassSyntaxes(
+        AST.Statement.ImportStatement importStatement,
+        ref Dictionary<string, AST.Statement.ClassSyntax>? pendingClasses)
+    {
+        try
+        {
+            var moduleName = importStatement.GetImportString();
+            if (string.IsNullOrEmpty(moduleName) || StandardLibraries.IsStandardLibrary(moduleName))
+            {
+                return;
+            }
+
+            if (importStatement.GetModuleAlias() is not null || !RuntimeVisitors.HasInterpreterHost)
+            {
+                return;
+            }
+
+            var resolver = new ModuleSystem.Resolution.ModuleResolver(StandardLibraries);
+            var resolution = resolver.ResolveModule(moduleName, Path);
+            if (!resolution.IsSuccess || string.IsNullOrEmpty(resolution.ResolvedPath) || !File.Exists(resolution.ResolvedPath))
+            {
+                return;
+            }
+
+            var host = RuntimeVisitors.CreateInterpreterHost(StandardLibraries);
+            var moduleBlock = host.Build(File.ReadAllText(resolution.ResolvedPath), resolution.ResolvedPath);
+            var moduleClasses = new Dictionary<string, AST.Statement.ClassSyntax>(StringComparer.Ordinal);
+            foreach (var stmt in moduleBlock.ImportStatements.Concat(moduleBlock.OtherStatements))
+            {
+                if (stmt is AST.Statement.ClassInit importedClass)
+                {
+                    moduleClasses.TryAdd(importedClass.Syntax.ClassName, importedClass.Syntax);
+                }
+            }
+
+            if (moduleClasses.Count == 0)
+            {
+                return;
+            }
+
+            pendingClasses ??= new Dictionary<string, AST.Statement.ClassSyntax>(StringComparer.Ordinal);
+            var specifiers = importStatement.GetImportSpecifiers();
+            if (importStatement.GetFromClause() && specifiers.Count > 0)
+            {
+                foreach (var specifier in specifiers)
+                {
+                    if (moduleClasses.TryGetValue(specifier.Name, out var syntax))
+                    {
+                        pendingClasses.TryAdd(specifier.Alias, syntax);
+                    }
+                }
+            }
+            else
+            {
+                foreach (var (name, syntax) in moduleClasses)
+                {
+                    pendingClasses.TryAdd(name, syntax);
+                }
+            }
+        }
+        catch
+        {
+            // 探测失败不影响正常执行/编译流程
+        }
+    }
+
+    /// <summary>
+    /// 弹出当前块的前向类声明表。
+    /// </summary>
+    public void PopPendingClassDeclarations()
+    {
+        if (_pendingClassSyntaxesStack.Count > 0)
+        {
+            _pendingClassSyntaxesStack.Pop();
+        }
+    }
+
+    /// <summary>
+    /// 在当前上下文的前向类声明栈中查找类语法。
+    /// </summary>
+    public bool TryGetPendingClassSyntax(string name, out AST.Statement.ClassSyntax? syntax)
+    {
+        foreach (var scopeClasses in _pendingClassSyntaxesStack)
+        {
+            if (scopeClasses.TryGetValue(name, out syntax))
+            {
+                return true;
+            }
+        }
+
+        syntax = null;
+        return false;
+    }
+
     #endregion
 
     #region Variate

@@ -30,6 +30,53 @@ public static class ClassSyntaxRuntimeFactory
         if (syntax.DocComment is not null) template.DocComment = syntax.DocComment;
         return template;
     }
+
+    /// <summary>
+    /// 从类语法模型与当前上下文解析完成的继承分类结果创建新的 TypeTemplate（不写入共享静态缓存，保证多宿主上下文隔离）。
+    /// </summary>
+    public static TypeTemplate CreateResolved(
+        ClassSyntax syntax,
+        ClassifiedClassInheritance inheritance,
+        Func<ClassInit, TypeTemplate>? nestedClassResolver = null)
+    {
+        var template = new TypeTemplate(
+            syntax.ClassName,
+            syntax.Body.ToAnyData(nestedClassResolver),
+            syntax.Body.ToStaticData(nestedClassResolver),
+            inheritance.ParentClassName,
+            syntax.IsMixin,
+            inheritance.MixinNames,
+            inheritance.ImplementsNames,
+            syntax.IsInterface,
+            syntax.IsAbstract,
+            syntax.GenericParameters,
+            inheritance.ParentGenericTypeParameters,
+            syntax.Position);
+
+        if (syntax.DocComment is not null) template.DocComment = syntax.DocComment;
+        return template;
+    }
+
+    /// <summary>
+    /// 检查类语法（含其任意层级嵌套类）是否包含冒号继承列表。
+    /// </summary>
+    public static bool ContainsColonInheritance(ClassSyntax syntax)
+    {
+        if (syntax.UsesColonInheritance)
+        {
+            return true;
+        }
+
+        foreach (var stmt in syntax.Body.OtherStatements.Concat(syntax.Body.ImportStatements))
+        {
+            if (stmt is ClassInit nested && ContainsColonInheritance(nested.Syntax))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 }
 
 /// <summary>
@@ -70,9 +117,12 @@ public static partial class ClassInitRuntimeExtensions
     }
 
     /// <summary>注册类类型到类型注解系统。</summary>
-    public static void RegisterTypeToTypeSystem(this ClassInit init)
+    public static void RegisterTypeToTypeSystem(this ClassInit init) =>
+        init.GetTypeTemplate().RegisterTypeToTypeSystem();
+
+    /// <summary>注册已绑定继承关系的 TypeTemplate 到类型注解系统。</summary>
+    public static void RegisterTypeToTypeSystem(this TypeTemplate template)
     {
-        var template = init.GetTypeTemplate();
         try
         {
             if (template.IsInterface)

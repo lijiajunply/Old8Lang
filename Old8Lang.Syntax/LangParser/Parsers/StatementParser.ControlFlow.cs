@@ -174,6 +174,11 @@ public partial class StatementParser
         if (CurrentToken.Type == LangTokenType.Default)
         {
             Expect(LangTokenType.Default);
+            if (CurrentToken.Type == LangTokenType.Arrow)
+            {
+                throw CreateSyntaxError(
+                    "语法错误：switch 语句不能混写 '->' 箭头分支；如需 switch 表达式，请用于表达式位置或用括号包裹");
+            }
             defaultBlock = ParseBlock();
         }
 
@@ -189,6 +194,11 @@ public partial class StatementParser
         var position = new SourcePosition(caseToken.Line, caseToken.Column, tokenValue: caseToken.Value);
         Expect(LangTokenType.Case);
         var expression = expressionParser.ParseExpression();
+        if (CurrentToken.Type == LangTokenType.Arrow)
+        {
+            throw CreateSyntaxError(
+                "语法错误：switch 语句不能混写 '->' 箭头分支；如需 switch 表达式，请用于表达式位置或用括号包裹");
+        }
         var block = ParseBlock();
         return new CaseStatement(expression, block, position);
     }

@@ -239,9 +239,20 @@ public partial class InterpreterVisitor
 
     private void ExecuteImports(BlockStatement node)
     {
-        foreach (var statement in node.ImportStatements)
+        var pushedPending = manager.PushPendingClassDeclarations(node);
+        try
         {
-            statement.Accept(this);
+            foreach (var statement in node.ImportStatements)
+            {
+                statement.Accept(this);
+            }
+        }
+        finally
+        {
+            if (pushedPending)
+            {
+                manager.PopPendingClassDeclarations();
+            }
         }
     }
 
@@ -1400,29 +1411,112 @@ public partial class InterpreterVisitor
     /// </summary>
     public LangValueType VisitClassInit(ClassInit node)
     {
+        var template = ResolveClassTemplateForInterpreter(node);
 
-        // 注册类型到类型假注系统
-        node.RegisterTypeToTypeSystem();
+        // 注册类型到类型注解系统（使用已完成冒号分类的模板）
+        template.RegisterTypeToTypeSystem();
 
         // 首先注册所有嵌套类
-        node.RegisterNestedClasses(manager);
+        RegisterNestedClassesFromTemplate(template);
 
         // 检查类是否已存在
-        var existingClass = manager.GetAny(new LangId(node.GetTypeTemplate().ClassName));
+        var existingClass = manager.GetAny(new LangId(template.ClassName));
 
         if (existingClass is not null)
         {
-            throw new DuplicateNameError(node, node.GetTypeTemplate().ClassName, "类");
+            throw new DuplicateNameError(node, template.ClassName, "类");
         }
 
         // 立即将类添加到ImportInfos中，以便在类定义内部访问
-        manager.AddClassAndFunc(node.GetTypeTemplate());
+        manager.AddClassAndFunc(template);
 
         // 注册类型到全局反射注册表（用于反射功能）
-        TypeTemplate.RegisterType(node.GetTypeTemplate().ClassName, node.GetTypeTemplate());
+        TypeTemplate.RegisterType(template.ClassName, template);
 
         return new VoidLangValue();
-    
+    }
+
+    private TypeTemplate ResolveClassTemplateForInterpreter(ClassInit node)
+    {
+        if (!ClassSyntaxRuntimeFactory.ContainsColonInheritance(node.Syntax))
+        {
+            return node.GetTypeTemplate();
+        }
+
+        var classified = ClassInheritanceClassifier.Classify(
+            node.Syntax,
+            ResolveInheritableSymbolForInterpreter);
+
+        return ClassSyntaxRuntimeFactory.CreateResolved(
+            node.Syntax,
+            classified,
+            ResolveClassTemplateForInterpreter);
+    }
+
+    private ResolvedInheritableSymbol ResolveInheritableSymbolForInterpreter(string name)
+    {
+        if (ClassInheritanceClassifier.IsBuiltinNonInheritableName(name))
+        {
+            return new ResolvedInheritableSymbol(InheritableSymbolKind.NonInheritable, name);
+        }
+
+        if (manager.GetAny(new LangId(name)) is TypeTemplate existingTemplate)
+        {
+            var kind = existingTemplate.IsInterface
+                ? InheritableSymbolKind.Interface
+                : existingTemplate.IsMixin
+                    ? InheritableSymbolKind.Mixin
+                    : InheritableSymbolKind.Class;
+            return new ResolvedInheritableSymbol(
+                kind,
+                existingTemplate.ClassName,
+                existingTemplate.IsGeneric,
+                existingTemplate.GenericParameters?.Count ?? 0);
+        }
+
+        if (manager.TryGetPendingClassSyntax(name, out var pendingSyntax) && pendingSyntax is not null)
+        {
+            var kind = pendingSyntax.IsInterface
+                ? InheritableSymbolKind.Interface
+                : pendingSyntax.IsMixin
+                    ? InheritableSymbolKind.Mixin
+                    : InheritableSymbolKind.Class;
+            return new ResolvedInheritableSymbol(
+                kind,
+                pendingSyntax.ClassName,
+                pendingSyntax.GenericParameters is { Count: > 0 },
+                pendingSyntax.GenericParameters?.Count ?? 0);
+        }
+
+        if (manager.GetValue(new LangId(name)) is not null)
+        {
+            return new ResolvedInheritableSymbol(InheritableSymbolKind.NonInheritable, name);
+        }
+
+        return new ResolvedInheritableSymbol(InheritableSymbolKind.Unknown, name);
+    }
+
+    private void RegisterNestedClassesFromTemplate(TypeTemplate template)
+    {
+        foreach (var (_, memberExpr) in template.Variates)
+        {
+            if (memberExpr is TypeTemplate nestedTemplate)
+            {
+                nestedTemplate.RegisterTypeToTypeSystem();
+                RegisterNestedClassesFromTemplate(nestedTemplate);
+                manager.AddClassAndFunc(nestedTemplate);
+            }
+        }
+
+        foreach (var (_, memberExpr) in template.StaticVariates)
+        {
+            if (memberExpr is TypeTemplate nestedTemplate)
+            {
+                nestedTemplate.RegisterTypeToTypeSystem();
+                RegisterNestedClassesFromTemplate(nestedTemplate);
+                manager.AddClassAndFunc(nestedTemplate);
+            }
+        }
     }
 
     /// <summary>

@@ -23,28 +23,39 @@ public static class BlockStatementRuntimeExtensions
     /// <param name="manager">变量管理器</param>
     public static void ExecuteDeclarations(this BlockStatement block, VariateManager manager)
     {
-        // ImportStatements 里只包含声明与导入；导入语句由调用方单独处理
-        foreach (var statement in block.ImportStatements)
+        var pushedPending = manager.PushPendingClassDeclarations(block);
+        try
         {
-            // extern 由各后端自行处理（IL 对 JS/Python 等给出「不支持 IL 模式」错误）；
-            // 预执行会真的去加载脚本文件，导致报错变成「文件不存在」。
-            if (statement is not ImportStatement && statement is not NativeStatement &&
-                statement is not ExternStatement)
+            // ImportStatements 里只包含声明与导入；导入语句由调用方单独处理
+            foreach (var statement in block.ImportStatements)
             {
-                statement.Accept(RuntimeVisitors.CreateInterpreter(manager));
+                // extern 由各后端自行处理（IL 对 JS/Python 等给出「不支持 IL 模式」错误）；
+                // 预执行会真的去加载脚本文件，导致报错变成「文件不存在」。
+                if (statement is not ImportStatement && statement is not NativeStatement &&
+                    statement is not ExternStatement)
+                {
+                    statement.Accept(RuntimeVisitors.CreateInterpreter(manager));
+                }
+            }
+
+            // OtherStatements 里绝大多数是有副作用的普通语句，只挑出声明类节点执行
+            foreach (var statement in block.OtherStatements)
+            {
+                switch (statement)
+                {
+                    case EnumInit:
+                    case ExtensionDeclaration:
+                    case ImportStatement { IsDynamicImport: true }:
+                        statement.Accept(RuntimeVisitors.CreateInterpreter(manager));
+                        break;
+                }
             }
         }
-
-        // OtherStatements 里绝大多数是有副作用的普通语句，只挑出声明类节点执行
-        foreach (var statement in block.OtherStatements)
+        finally
         {
-            switch (statement)
+            if (pushedPending)
             {
-                case EnumInit:
-                case ExtensionDeclaration:
-                case ImportStatement { IsDynamicImport: true }:
-                    statement.Accept(RuntimeVisitors.CreateInterpreter(manager));
-                    break;
+                manager.PopPendingClassDeclarations();
             }
         }
     }
@@ -58,26 +69,37 @@ public static class BlockStatementRuntimeExtensions
     /// <param name="skipFunctionClassInit">是否跳过函数定义和类定义，只执行变量赋值语句</param>
     public static void ExecuteModule(this BlockStatement block, VariateManager manager, bool skipFunctionClassInit = false)
     {
-        // 执行ImportStatements中的非导入语句（函数定义、类定义）
-        foreach (var statement in block.ImportStatements)
+        var pushedPending = manager.PushPendingClassDeclarations(block);
+        try
         {
-            // 只跳过 ImportStatement 和 NativeStatement
-            if (statement is not ImportStatement && statement is not NativeStatement)
+            // 执行ImportStatements中的非导入语句（函数定义、类定义）
+            foreach (var statement in block.ImportStatements)
             {
-                // 如果跳过函数和类定义，则只执行其他类型的语句
-                if (skipFunctionClassInit)
+                // 只跳过 ImportStatement 和 NativeStatement
+                if (statement is not ImportStatement && statement is not NativeStatement)
                 {
-                    // 跳过 FuncInit 和 ClassInit，只执行其他类型的语句
-                    if (statement is not FuncInit && statement is not ClassInit)
+                    // 如果跳过函数和类定义，则只执行其他类型的语句
+                    if (skipFunctionClassInit)
                     {
+                        // 跳过 FuncInit 和 ClassInit，只执行其他类型的语句
+                        if (statement is not FuncInit && statement is not ClassInit)
+                        {
+                            statement.Accept(RuntimeVisitors.CreateInterpreter(manager));
+                        }
+                    }
+                    else
+                    {
+                        // 执行所有非导入语句，包括 FuncInit 和 ClassInit
                         statement.Accept(RuntimeVisitors.CreateInterpreter(manager));
                     }
                 }
-                else
-                {
-                    // 执行所有非导入语句，包括 FuncInit 和 ClassInit
-                    statement.Accept(RuntimeVisitors.CreateInterpreter(manager));
-                }
+            }
+        }
+        finally
+        {
+            if (pushedPending)
+            {
+                manager.PopPendingClassDeclarations();
             }
         }
 
@@ -122,16 +144,19 @@ public static class BlockStatementRuntimeExtensions
     }
 
     /// <summary>
+    /// <summary>
     /// 获取实例成员字典
     /// </summary>
-    public static Dictionary<ClassMemberId, LangExpression> ToAnyData(this BlockStatement block)
+    public static Dictionary<ClassMemberId, LangExpression> ToAnyData(
+        this BlockStatement block,
+        Func<ClassInit, TypeTemplate>? nestedClassResolver = null)
     {
         var c = new Dictionary<ClassMemberId, LangExpression>();
 
         // 处理所有语句，筛选出非静态成员
         foreach (var x in block.OtherStatements.Concat(block.ImportStatements))
         {
-            var (id, expr) = GetTuple(x);
+            var (id, expr) = GetTuple(x, nestedClassResolver);
             if (id is null || expr is null) continue;
             // 只添加非静态成员
             if (!id.HasModifier(AccessModifierType.Static))
@@ -146,14 +171,16 @@ public static class BlockStatementRuntimeExtensions
     /// <summary>
     /// 获取静态成员字典
     /// </summary>
-    public static Dictionary<ClassMemberId, LangExpression> ToStaticData(this BlockStatement block)
+    public static Dictionary<ClassMemberId, LangExpression> ToStaticData(
+        this BlockStatement block,
+        Func<ClassInit, TypeTemplate>? nestedClassResolver = null)
     {
         var c = new Dictionary<ClassMemberId, LangExpression>();
 
         // 处理所有语句，筛选出静态成员
         foreach (var x in block.OtherStatements.Concat(block.ImportStatements))
         {
-            var (id, expr) = GetTuple(x);
+            var (id, expr) = GetTuple(x, nestedClassResolver);
             if (id is null || expr is null) continue;
             // 只添加静态成员
             if (id.HasModifier(AccessModifierType.Static))
@@ -194,7 +221,9 @@ public static class BlockStatementRuntimeExtensions
         }
     }
 
-    private static (ClassMemberId? id, LangExpression? Expr) GetTuple(IOldLangTree a)
+    private static (ClassMemberId? id, LangExpression? Expr) GetTuple(
+        IOldLangTree a,
+        Func<ClassInit, TypeTemplate>? nestedClassResolver = null)
     {
         switch (a)
         {
@@ -216,10 +245,13 @@ public static class BlockStatementRuntimeExtensions
                 // 直接使用 ClassFuncInitStatement 中的 ClassMemberId
                 return (id: classFuncInit.Id, Expr: classFuncInit.GetFuncValue());
             case ClassInit classInit:
+                var nestedTemplate = nestedClassResolver is not null
+                    ? nestedClassResolver(classInit)
+                    : classInit.GetTypeTemplate();
                 // 对于嵌套类，创建一个特殊的ClassMemberId来标识它
-                var nestedClassId = new ClassMemberId(classInit.GetTypeTemplate().ClassName, "", [], classInit.Position);
+                var nestedClassId = new ClassMemberId(nestedTemplate.ClassName, "", [], classInit.Position);
                 // 将嵌套类作为TypeTemplate存储
-                return (id: nestedClassId, Expr: classInit.GetTypeTemplate());
+                return (id: nestedClassId, Expr: nestedTemplate);
             default:
                 return (null, null);
         }

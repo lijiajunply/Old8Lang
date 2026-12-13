@@ -480,9 +480,9 @@ public class ExpressionParser(ParserContext context, PrimaryParser primaryParser
             }
             else if (CurrentToken.Type == LangTokenType.LeftParen)
             {
-                // 下一行的元组赋值是新语句，不是前一个表达式的调用参数。
+                // 下一行的元组赋值或括号 switch/match 表达式语句是新语句，不是前一个表达式的调用参数。
                 if (CurrentIndex > 0 && CurrentToken.Line > Tokens[CurrentIndex - 1].Line &&
-                    IsFollowingTupleAssignment())
+                    (IsFollowingTupleAssignment() || Peek().Type is LangTokenType.Switch or LangTokenType.Match))
                     break;
 
                 // 处理函数调用: left(arguments)

@@ -1347,9 +1347,11 @@
   {
    "id": "SYN-OOP-002",
    "family": "ClassesAndOOP",
-   "name": "类继承 (extends)、方法覆盖与 super",
+   "name": "类继承 (冒号列表 : / extends)、方法覆盖与 super",
    "ebnfRules": [
-    "classDeclaration"
+    "classDeclaration",
+    "colonBaseTypeList",
+    "baseTypeRef"
    ],
    "grammarAnchor": "Docs/Old8Lang_Grammar.md#57-类声明",
    "modeSupportAnchor": "Docs/MODE_SUPPORT.md#7-类和面向对象",
@@ -1370,7 +1372,17 @@
    "knownDefects": [],
    "docConflicts": [],
    "mappedCases": [
-    "SYN-OOP-002-N1"
+    "SYN-OOP-002-N1",
+    "SYN-OOP-002-COL1",
+    "SYN-OOP-002-COL2-GEN",
+    "SYN-OOP-002-COL3-NESTED",
+    "SYN-OOP-002-COL4-IMPORT",
+    "SYN-OOP-002-COL5-ERR-MULTIBASE",
+    "SYN-OOP-002-COL6-ERR-DUP",
+    "SYN-OOP-002-COL7-ERR-UNKNOWN",
+    "SYN-OOP-002-COL8-ERR-SELF",
+    "SYN-OOP-002-COL9-ERR-NONINHERITABLE",
+    "SYN-OOP-002-COL10-ERR-MIX"
    ],
    "status": "Mapped"
   },
@@ -1539,7 +1551,7 @@
   {
    "id": "SYN-PAT-001",
    "family": "PatternQueryAndGenerators",
-   "name": "Match 基础模式 (常量/通配 _/变量绑定/范围/类型/guard/default)",
+   "name": "Switch / Match 基础模式 (常量/通配 _/变量绑定/范围/类型/guard/default)",
    "ebnfRules": [
     "matchExpression",
     "matchCase",

@@ -567,23 +567,39 @@ escaped <- $"This is {{escaped}} bracket"
 mixed <- $"Value: {x + 1}, Literal: {{5}}"
 ```
 
-### 4.9 Match 表达式
+### 4.9 Switch / Match 表达式
 
 **模式支持**: `[✅ | ✅ | ✅]`
 
-Match 表达式提供了模式匹配功能，是一种返回值的表达式（类似三元表达式）。
+Switch 表达式（原 `match` 表达式保留为等价别名）提供了模式匹配功能，是一种返回值的表达式（类似三元表达式）。
 
 #### 4.9.1 基本语法
 
 **模式支持**: `[✅ | ✅ | ✅]`
 
 ```old8
-result <- match value {
+// 推荐写法：前缀 switch 表达式
+result <- switch value {
     case pattern1 -> expression1
     case pattern2 -> expression2
+    default -> defaultExpression
+}
+
+// 兼容别名：match（语义完全等价）
+result2 <- match value {
+    case pattern1 -> expression1
     case _ -> defaultExpression
 }
+
+// 语句位置直接以 switch 开头仍按 switch 语句（块分支）解析；
+// 若要在语句位置执行并丢弃 switch 表达式结果，可用括号包裹：
+(switch value {
+    case 1 -> PrintLine("one")
+    default -> PrintLine("other")
+})
 ```
+
+> 同一结构中不允许混写箭头分支（`->`）与块分支（`{ ... }`）。
 
 #### 4.9.2 模式类型
 
@@ -2100,7 +2116,24 @@ class Example {
 
 **模式支持**: `[✅ | ✅ | ✅]`
 
+类声明支持**冒号继承列表**（推荐），在一个列表内统一书写单基类、多接口与多 mixin，按符号实际声明种类自动分类，不依赖名称惯例或首项位置，同类项保留源码顺序；既有 `extends` / `implements` / `with` 写法完整保留（同一类头不可混写两种形式）：
+
 ```old8
+// Base 是类，Drawable 是接口，Logger、Serializable 是 mixin
+class A : Base, Drawable, Logger, Serializable {
+    func draw() -> string {
+        return "A"
+    }
+}
+
+// 允许仅接口、仅 mixin 或基类位于非首项
+class OnlyInterface : Drawable { }
+class OnlyMixin : Logger, Serializable { }
+
+// 带 where 约束的泛型类冒号继承
+class NamedBox<T> where T: struct : Box<T>, Drawable, Logger { }
+
+// 兼容写法继续有效
 class Animal {
     public name <- ""
     

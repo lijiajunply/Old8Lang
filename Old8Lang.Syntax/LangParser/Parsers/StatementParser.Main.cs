@@ -1,5 +1,6 @@
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
+using Old8Lang.AST.Expression.Intermediates;
 using Old8Lang.AST.Statement;
 using Old8Lang.Error;
 using Old8Lang.LangParser.Core;
@@ -71,10 +72,10 @@ public partial class StatementParser(
         }
 
 
-        // 处理括号块：(statement) 或 元组解构赋值 (a, b) <- ...
+        // 处理括号块：(statement) 或 元组解构赋值 (a, b) <- ... 或括号表达式语句 (switch value { ... })
         if (CurrentToken.Type == LangTokenType.LeftParen)
         {
-            // 尝试解析为解构赋值
+            // 尝试解析为解构赋值或括号包裹的表达式语句
             var savedIndex = CurrentIndex;
             try
             {
@@ -87,6 +88,12 @@ public partial class StatementParser(
                     // 是元组解构赋值，回退并调用 ParseSet
                     CurrentIndex = savedIndex;
                     return ParseSet();
+                }
+
+                // 独立丢弃表达式结果：(switch value { ... }) / (match value { ... })
+                if (expr is MatchExpression)
+                {
+                    return new FuncRunStatement(expr, expr.Position);
                 }
             }
             catch

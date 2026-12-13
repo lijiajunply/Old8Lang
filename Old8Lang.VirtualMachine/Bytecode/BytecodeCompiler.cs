@@ -336,21 +336,32 @@ public class BytecodeCompiler : IBytecodeCompiler
     /// </summary>
     private void RegisterTypeDefinitions(BlockStatement ast, VariateManager manager)
     {
-        // 注册 ImportStatements 中的函数和类定义
-        foreach (var statement in ast.ImportStatements)
+        var pushedPending = manager.PushPendingClassDeclarations(ast);
+        try
         {
-            if (statement is FuncInit or ClassInit or AsyncFuncInit)
+            // 注册 ImportStatements 中的函数和类定义
+            foreach (var statement in ast.ImportStatements)
             {
-                statement.Accept(RuntimeVisitors.CreateInterpreter(manager));
+                if (statement is FuncInit or ClassInit or AsyncFuncInit)
+                {
+                    statement.Accept(RuntimeVisitors.CreateInterpreter(manager));
+                }
+            }
+
+            // 注册 OtherStatements 中的函数和类定义
+            foreach (var statement in ast.OtherStatements)
+            {
+                if (statement is FuncInit or ClassInit or AsyncFuncInit)
+                {
+                    statement.Accept(RuntimeVisitors.CreateInterpreter(manager));
+                }
             }
         }
-
-        // 注册 OtherStatements 中的函数和类定义
-        foreach (var statement in ast.OtherStatements)
+        finally
         {
-            if (statement is FuncInit or ClassInit or AsyncFuncInit)
+            if (pushedPending)
             {
-                statement.Accept(RuntimeVisitors.CreateInterpreter(manager));
+                manager.PopPendingClassDeclarations();
             }
         }
     }
@@ -413,6 +424,7 @@ public class BytecodeCompiler : IBytecodeCompiler
                     {
                         RegisterImportedName(specifier.Alias);
                     }
+                    RegisterImportedClassSyntaxes(moduleName, specifiers.Select(s => (s.Name, s.Alias)));
                 }
                 else
                 {
@@ -471,11 +483,146 @@ public class BytecodeCompiler : IBytecodeCompiler
                     RegisterImportedName(setStatement.Id.IdName);
                 }
             }
+
+            foreach (var statement in block.ImportStatements.Concat(block.OtherStatements))
+            {
+                if (statement is ClassInit importedClass)
+                {
+                    _importedClassSyntaxes.TryAdd(importedClass.Syntax.ClassName, importedClass.Syntax);
+                }
+            }
         }
         catch (Exception)
         {
             // 编译期探测失败不改变编译结果：运行时仍按原有导入流程装载模块。
         }
+    }
+
+    private readonly Dictionary<string, ClassSyntax> _pendingClassSyntaxes = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, ClassSyntax> _importedClassSyntaxes = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _nonInheritableSymbolNames = new(StringComparer.Ordinal);
+
+    private void RegisterImportedClassSyntaxes(string moduleName, IEnumerable<(string Name, string Alias)> specifiers)
+    {
+        try
+        {
+            var resolver = new ModuleResolver(StandardLibraries);
+            var resolution = resolver.ResolveModule(moduleName, ImportResolutionFileName);
+            if (!resolution.IsSuccess || string.IsNullOrEmpty(resolution.ResolvedPath))
+            {
+                return;
+            }
+
+            var resolvedPath = resolution.ResolvedPath;
+            if (!File.Exists(resolvedPath) || !RuntimeVisitors.HasInterpreterHost)
+            {
+                return;
+            }
+
+            var host = RuntimeVisitors.CreateInterpreterHost(StandardLibraries);
+            var block = host.Build(File.ReadAllText(resolvedPath), resolvedPath);
+            var moduleClasses = new Dictionary<string, ClassSyntax>(StringComparer.Ordinal);
+            foreach (var statement in block.ImportStatements.Concat(block.OtherStatements))
+            {
+                if (statement is ClassInit importedClass)
+                {
+                    moduleClasses.TryAdd(importedClass.Syntax.ClassName, importedClass.Syntax);
+                }
+            }
+
+            foreach (var specifier in specifiers)
+            {
+                if (moduleClasses.TryGetValue(specifier.Name, out var syntax))
+                {
+                    _importedClassSyntaxes.TryAdd(specifier.Alias, syntax);
+                }
+            }
+        }
+        catch (Exception)
+        {
+            // 探测失败不影响常规导入流程
+        }
+    }
+
+    /// <summary>
+    /// 在当前编译上下文中解析类的 TypeTemplate（冒号继承按符号种类分类且不污染共享静态缓存）。
+    /// </summary>
+    public TypeTemplate ResolveClassTemplate(ClassInit node)
+    {
+        if (!ClassSyntaxRuntimeFactory.ContainsColonInheritance(node.Syntax))
+        {
+            return node.GetTypeTemplate();
+        }
+
+        var classified = ClassInheritanceClassifier.Classify(node.Syntax, ResolveInheritableSymbol);
+        return ClassSyntaxRuntimeFactory.CreateResolved(node.Syntax, classified, ResolveClassTemplate);
+    }
+
+    private ResolvedInheritableSymbol ResolveInheritableSymbol(string name)
+    {
+        if (ClassInheritanceClassifier.IsBuiltinNonInheritableName(name))
+        {
+            return new ResolvedInheritableSymbol(InheritableSymbolKind.NonInheritable, name);
+        }
+
+        if (_pendingClassSyntaxes.TryGetValue(name, out var pendingSyntax))
+        {
+            var kind = pendingSyntax.IsInterface
+                ? InheritableSymbolKind.Interface
+                : pendingSyntax.IsMixin
+                    ? InheritableSymbolKind.Mixin
+                    : InheritableSymbolKind.Class;
+            return new ResolvedInheritableSymbol(
+                kind,
+                pendingSyntax.ClassName,
+                pendingSyntax.GenericParameters is { Count: > 0 },
+                pendingSyntax.GenericParameters?.Count ?? 0);
+        }
+
+        if (_importedClassSyntaxes.TryGetValue(name, out var importedSyntax))
+        {
+            var kind = importedSyntax.IsInterface
+                ? InheritableSymbolKind.Interface
+                : importedSyntax.IsMixin
+                    ? InheritableSymbolKind.Mixin
+                    : InheritableSymbolKind.Class;
+            return new ResolvedInheritableSymbol(
+                kind,
+                importedSyntax.ClassName,
+                importedSyntax.GenericParameters is { Count: > 0 },
+                importedSyntax.GenericParameters?.Count ?? 0);
+        }
+
+        if (GetInterfaceMetadata(name) is not null)
+        {
+            return new ResolvedInheritableSymbol(InheritableSymbolKind.Interface, name);
+        }
+
+        if (GenericClasses.TryGetValue(name, out var genericTemplate))
+        {
+            var kind = genericTemplate.IsInterface
+                ? InheritableSymbolKind.Interface
+                : genericTemplate.IsMixin
+                    ? InheritableSymbolKind.Mixin
+                    : InheritableSymbolKind.Class;
+            return new ResolvedInheritableSymbol(
+                kind,
+                genericTemplate.ClassName,
+                genericTemplate.IsGeneric,
+                genericTemplate.GenericParameters?.Count ?? 0);
+        }
+
+        if (GetClassMetadata(name) is not null)
+        {
+            return new ResolvedInheritableSymbol(InheritableSymbolKind.Class, name);
+        }
+
+        if (_nonInheritableSymbolNames.Contains(name))
+        {
+            return new ResolvedInheritableSymbol(InheritableSymbolKind.NonInheritable, name);
+        }
+
+        return new ResolvedInheritableSymbol(InheritableSymbolKind.Unknown, name);
     }
 
     /// <summary>
@@ -489,14 +636,33 @@ public class BytecodeCompiler : IBytecodeCompiler
     /// </remarks>
     private void PreprocessClassDefinitions(BlockStatement ast)
     {
+        _pendingClassSyntaxes.Clear();
+        _nonInheritableSymbolNames.Clear();
+        foreach (var statement in ast.ImportStatements.Concat(ast.OtherStatements))
+        {
+            switch (statement)
+            {
+                case ClassInit classInit:
+                    _pendingClassSyntaxes.TryAdd(classInit.Syntax.ClassName, classInit.Syntax);
+                    break;
+                case EnumInit enumInit:
+                    _nonInheritableSymbolNames.Add(enumInit.EnumName);
+                    break;
+                case FuncInit { Id: not null } funcInit:
+                    _nonInheritableSymbolNames.Add(funcInit.Id.IdName);
+                    break;
+            }
+        }
+
         // 第一遍：登记所有顶层泛型类模板。
         // 非泛型子类继承写在后面的泛型父类（class IntBox extends Box / class Box<T>）时，
         // ResolveDeclaredParentClassName 要查 GenericClasses；模板缺席会退回裸父类名而丢掉父链。
         foreach (var statement in ast.ImportStatements.Concat(ast.OtherStatements))
         {
             if (statement is ClassInit classInit &&
-                classInit.GetTypeTemplate() is { GenericParameters.Count: > 0 } genericTemplate)
+                classInit.Syntax.GenericParameters is { Count: > 0 })
             {
+                var genericTemplate = ResolveClassTemplate(classInit);
                 RegisterGenericClass(genericTemplate.ClassName, genericTemplate);
             }
         }

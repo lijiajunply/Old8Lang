@@ -1,0 +1,51 @@
+// switch 表达式语法测试
+class Person {
+    public name:string
+    public age:int
+}
+
+func classify(v:int) -> string {
+    return switch v {
+        case 0 -> "zero"
+        case [1~5] -> "small"
+        case n:int if n > 10 -> "big"
+        default -> "mid"
+    }
+}
+
+r1 <- switch 0 {
+    case 0 -> "zero"
+    case _ -> "other"
+}
+
+r2 <- switch [1, 2, 3] {
+    case [] -> "empty"
+    case [h, ..t] -> "list"
+    default -> "other"
+}
+
+p <- Person()
+p.name <- "Alice"
+p.age <- 22
+r3 <- switch p {
+    case {name: n, age: a} if a >= 18 -> switch n {
+        case "Alice" -> "ok"
+        default -> n
+    }
+    default -> "minor"
+}
+
+(switch 1 {
+    case 1 -> PrintLine("discard")
+    default -> PrintLine("none")
+})
+
+// 旧 switch 语句兼容
+switch 1 {
+    case 1 {
+        PrintLine("stmt")
+    }
+    default {
+        PrintLine("default")
+    }
+}

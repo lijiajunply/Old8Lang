@@ -20,6 +20,9 @@ public class SymbolTableBuilder(string uri, List<LangToken>? tokens = null)
     private int _currentClassStartTokenIndex = -1;
     private int _currentClassEndTokenIndex = -1;
 
+    // 冒号继承类延迟解析列表（待同文档所有声明进入作用域后按实际符号种类分类，不猜测未知符号）
+    private readonly List<(SymbolInfo Symbol, ClassSyntax Syntax, SymbolScope Scope)> _pendingColonInheritanceClasses = [];
+
     /// <summary>构建完成后的全局词法作用域根结点</summary>
     public SymbolScope? RootScope { get; private set; }
 
@@ -52,8 +55,48 @@ public class SymbolTableBuilder(string uri, List<LangToken>? tokens = null)
             Range = globalRange
         };
 
+        _pendingColonInheritanceClasses.Clear();
         VisitBlockStatement(ast, RootScope);
+        ResolvePendingColonInheritance();
         return RootScope;
+    }
+
+    private void ResolvePendingColonInheritance()
+    {
+        foreach (var (classSymbol, syntax, scope) in _pendingColonInheritanceClasses)
+        {
+            var seenNames = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var reference in syntax.BaseTypeReferences)
+            {
+                if (!seenNames.Add(reference.Name))
+                {
+                    continue;
+                }
+
+                var targetSymbol = scope.Resolve(reference.Name);
+                if (targetSymbol is null)
+                {
+                    // 静态未知符号保留未解析状态，不按命名惯例或首项位置猜测种类
+                    continue;
+                }
+
+                var refLocation = CreateLocation(reference.Position, reference.Name.Length, syntax.Position);
+                targetSymbol.References.Add(refLocation);
+
+                if (targetSymbol.IsInterface)
+                {
+                    classSymbol.InterfaceNames.Add(reference.Name);
+                }
+                else if (targetSymbol.IsMixin)
+                {
+                    classSymbol.MixinNames.Add(reference.Name);
+                }
+                else if (targetSymbol.Kind == SymbolKind.Class && classSymbol.BaseClassName is null)
+                {
+                    classSymbol.BaseClassName = reference.Name;
+                }
+            }
+        }
     }
 
     /// <summary>
@@ -305,6 +348,11 @@ public class SymbolTableBuilder(string uri, List<LangToken>? tokens = null)
         };
 
         parentScope.Declare(classSymbol);
+
+        if (syntax.UsesColonInheritance)
+        {
+            _pendingColonInheritanceClasses.Add((classSymbol, syntax, parentScope));
+        }
 
         var classScope = CreateChildScope(
             ScopeKind.Class,

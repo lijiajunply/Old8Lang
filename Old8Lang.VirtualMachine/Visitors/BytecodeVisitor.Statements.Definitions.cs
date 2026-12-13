@@ -143,8 +143,8 @@ public partial class BytecodeVisitor
     {
         MarkPosition(node);
         // 类定义编译
-        // 从 TypeTemplate 中提取类名、字段和方法
-        var typeTemplate = node.GetTypeTemplate();
+        // 从当前编译上下文解析 TypeTemplate（冒号继承在此按实际符号种类分类）
+        var typeTemplate = _compiler.ResolveClassTemplate(node);
         string className = typeTemplate.ClassName;
 
         // 检查类是否已经被编译过（在PreprocessClassDefinitions阶段）

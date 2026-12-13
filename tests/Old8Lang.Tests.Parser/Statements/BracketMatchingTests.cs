@@ -24,7 +24,7 @@ public class BracketMatchingTests
     [Fact]
     public void ClassWithInvalidInheritanceSyntax_ReportsExpectedBrace()
     {
-        const string code = "class Dog : Animal {}";
+        const string code = "class Dog inherits Animal {}";
         var error = Assert.Throws<SyntaxError>(() => ParserTestHost.Parse(code));
         Assert.Contains("缺少左大括号 '{'", error.Message);
         Assert.DoesNotContain("correct format", error.Message);

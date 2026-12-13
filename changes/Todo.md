@@ -66,3 +66,4 @@
 
 - [ ] 补登记 `tests/TestFiles/Backends/Compiler/LambdaReassignment.old8` 和 `tests/TestFiles/Integration/Projects/Environment/.old8ide/session.json`，当前 `python3 tests/Tools/check_layout.py` 报两项未登记。
 - [ ] 本地工作区 Release 构建时，IDE 项目已切换主题依赖，MainWindow.axaml.cs 仍引用 FluentAvalonia 和 FAAppWindow，报 CS0246。待 IDE 改动完成后复验。
+- [ ] VM 模式下跨模块导入类后在子类方法体内调用 `super.<method>()` 时运行期报 `CLASS_NOT_FOUND_ERROR`（导入模块的基类未合入运行期全局类表；新旧继承语法表现一致，待后续统一补齐）。

@@ -1460,7 +1460,7 @@ public partial class CompilerVisitor
     {
         // 前向物化父类时会重入本方法（A extends B、B extends A 会无限递归）。
         // 用「正在生成」集合发现循环继承，抛出可捕获的语言错误而不是栈溢出。
-        var className = node.GetTypeTemplate().ClassName;
+        var className = node.Syntax.ClassName;
         if (!local.MaterializingClasses.Add(node))
         {
             throw new TypeError(node.Position,
@@ -1492,7 +1492,7 @@ public partial class CompilerVisitor
         {
             if (statement is ClassInit classInit)
             {
-                target.PendingClassDeclarations.TryAdd(classInit.GetTypeTemplate().ClassName, classInit);
+                target.PendingClassDeclarations.TryAdd(classInit.Syntax.ClassName, classInit);
             }
         }
     }
@@ -1527,15 +1527,112 @@ public partial class CompilerVisitor
         pendingClass.Accept(this);
     }
 
+    private TypeTemplate ResolveClassTemplateForCompiler(ClassInit node, LocalManager target)
+    {
+        if (!ClassSyntaxRuntimeFactory.ContainsColonInheritance(node.Syntax))
+        {
+            return node.GetTypeTemplate();
+        }
+
+        var classified = ClassInheritanceClassifier.Classify(
+            node.Syntax,
+            name => ResolveInheritableSymbolForCompiler(name, target));
+
+        return ClassSyntaxRuntimeFactory.CreateResolved(
+            node.Syntax,
+            classified,
+            nested => ResolveClassTemplateForCompiler(nested, target));
+    }
+
+    private static ResolvedInheritableSymbol ResolveInheritableSymbolForCompiler(string name, LocalManager target)
+    {
+        if (ClassInheritanceClassifier.IsBuiltinNonInheritableName(name))
+        {
+            return new ResolvedInheritableSymbol(InheritableSymbolKind.NonInheritable, name);
+        }
+
+        if (target.PendingClassDeclarations.TryGetValue(name, out var pending) &&
+            pending is ClassInit pendingInit)
+        {
+            var syntax = pendingInit.Syntax;
+            var kind = syntax.IsInterface
+                ? InheritableSymbolKind.Interface
+                : syntax.IsMixin
+                    ? InheritableSymbolKind.Mixin
+                    : InheritableSymbolKind.Class;
+            return new ResolvedInheritableSymbol(
+                kind,
+                syntax.ClassName,
+                syntax.GenericParameters is { Count: > 0 },
+                syntax.GenericParameters?.Count ?? 0);
+        }
+
+        if (target.GenericClasses.TryGetValue(name, out var genericTemplate))
+        {
+            var kind = genericTemplate.IsInterface
+                ? InheritableSymbolKind.Interface
+                : genericTemplate.IsMixin
+                    ? InheritableSymbolKind.Mixin
+                    : InheritableSymbolKind.Class;
+            return new ResolvedInheritableSymbol(
+                kind,
+                genericTemplate.ClassName,
+                genericTemplate.IsGeneric,
+                genericTemplate.GenericParameters?.Count ?? 0);
+        }
+
+        if (target.Interpreter?.Manager.GetAny(new LangId(name)) is TypeTemplate runtimeTemplate)
+        {
+            var kind = runtimeTemplate.IsInterface
+                ? InheritableSymbolKind.Interface
+                : runtimeTemplate.IsMixin
+                    ? InheritableSymbolKind.Mixin
+                    : InheritableSymbolKind.Class;
+            return new ResolvedInheritableSymbol(
+                kind,
+                runtimeTemplate.ClassName,
+                runtimeTemplate.IsGeneric,
+                runtimeTemplate.GenericParameters?.Count ?? 0);
+        }
+
+        if (target.ClassVar.TryGetValue(name, out var compiledType))
+        {
+            if (compiledType.IsEnum)
+            {
+                return new ResolvedInheritableSymbol(InheritableSymbolKind.NonInheritable, name);
+            }
+
+            var kind = compiledType.IsInterface
+                ? InheritableSymbolKind.Interface
+                : InheritableSymbolKind.Class;
+            return new ResolvedInheritableSymbol(kind, name);
+        }
+
+        if (target.DelegateVar.ContainsKey(name) ||
+            target.LocalVar.ContainsKey(name) ||
+            target.Interpreter?.Manager.GetValue(new LangId(name)) is not null)
+        {
+            return new ResolvedInheritableSymbol(InheritableSymbolKind.NonInheritable, name);
+        }
+
+        return new ResolvedInheritableSymbol(InheritableSymbolKind.Unknown, name);
+    }
+
     /// <summary>
     /// 访问 ClassInit 节点的实际生成逻辑（父链解析、字段与方法定义）。
     /// </summary>
     private object? VisitClassInitCore(ClassInit node)
     {
+        if (ClassSyntaxRuntimeFactory.ContainsColonInheritance(node.Syntax))
+        {
+            var resolvedTemplate = ResolveClassTemplateForCompiler(node, local);
+            node = ClassInitRuntimeExtensions.CreateForTemplate(resolvedTemplate);
+        }
 
         // 0. 如果是泛型类，注册到泛型类缓存中，不立即生成类型
         if (node.GetTypeTemplate().IsGeneric)
         {
+            MergeMixinMembers(node, local);
             local.GenericClasses.TryAdd(node.GetTypeTemplate().ClassName, node.GetTypeTemplate());
             TryDefineGenericStaticShell(node, local);
             return null;
@@ -2669,6 +2766,22 @@ public partial class CompilerVisitor
             }
         }
 
+        TypeTemplate? ResolveTemplate(string name)
+        {
+            if (manager.GetAny(new LangId(name)) is TypeTemplate fromManager)
+            {
+                return fromManager;
+            }
+
+            if (local.PendingClassDeclarations.TryGetValue(name, out var pending) &&
+                pending is ClassInit pendingInit)
+            {
+                return pendingInit.GetTypeTemplate();
+            }
+
+            return null;
+        }
+
         void MergeTemplate(TypeTemplate source, bool includeFields)
         {
             if (!mergedNames.Add(source.ClassName))
@@ -2682,7 +2795,7 @@ public partial class CompilerVisitor
             // `with A, B`：靠后的 B 覆盖靠前的 A，与解释器的后混入者优先一致。
             for (var i = source.MixinNames.Count - 1; i >= 0; i--)
             {
-                if (manager.GetAny(new LangId(source.MixinNames[i])) is TypeTemplate declaredMixin)
+                if (ResolveTemplate(source.MixinNames[i]) is { } declaredMixin)
                 {
                     MergeTemplate(declaredMixin, includeFields);
                 }
@@ -2690,7 +2803,7 @@ public partial class CompilerVisitor
 
             // `extends` 的父 mixin 优先级最低（与解释器一致）。
             if (source.ParentClassName is not null &&
-                manager.GetAny(new LangId(source.ParentClassName)) is TypeTemplate parentTemplate)
+                ResolveTemplate(source.ParentClassName) is { } parentTemplate)
             {
                 MergeTemplate(parentTemplate, includeFields);
             }
@@ -2698,7 +2811,7 @@ public partial class CompilerVisitor
 
         for (var i = template.MixinNames.Count - 1; i >= 0; i--)
         {
-            if (manager.GetAny(new LangId(template.MixinNames[i])) is TypeTemplate mixin)
+            if (ResolveTemplate(template.MixinNames[i]) is { } mixin)
             {
                 MergeTemplate(mixin, includeFields: true);
             }
@@ -2706,7 +2819,7 @@ public partial class CompilerVisitor
 
         foreach (var interfaceName in template.ImplementsNames)
         {
-            if (manager.GetAny(new LangId(interfaceName)) is TypeTemplate interfaceTemplate)
+            if (ResolveTemplate(interfaceName) is { } interfaceTemplate)
             {
                 MergeTemplate(interfaceTemplate, includeFields: false);
             }

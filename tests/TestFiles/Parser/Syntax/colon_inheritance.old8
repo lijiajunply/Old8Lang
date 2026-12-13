@@ -1,0 +1,54 @@
+// 冒号继承列表语法测试
+class Base {
+    public value:int <- 1
+}
+
+interface Drawable {
+    func draw() -> string
+}
+
+mixin Logger {
+    public func log(msg:string) -> string {
+        return "[LOG] " + msg
+    }
+}
+
+mixin Serializable {
+    public func serialize() -> string {
+        return "serialized"
+    }
+}
+
+class A : Base, Drawable, Logger, Serializable {
+    public func draw() -> string {
+        return "A"
+    }
+}
+
+class OnlyInterface : Drawable {
+    public func draw() -> string {
+        return "I"
+    }
+}
+
+class OnlyMixin : Logger, Serializable {
+}
+
+class BaseNotFirst : Drawable, Logger, Base {
+    public func draw() -> string {
+        return "B"
+    }
+}
+
+abstract class AbstractSub<T> where T: class : Base, Drawable {
+    public func draw() -> string {
+        return "Abs"
+    }
+}
+
+// 兼容旧写法
+class Legacy extends Base implements Drawable with Logger, Serializable {
+    public func draw() -> string {
+        return "Legacy"
+    }
+}
