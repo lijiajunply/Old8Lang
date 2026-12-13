@@ -2156,10 +2156,11 @@ EOF
   - **现象**：`run=null`、`IL001`、`预期语言错误，但实际执行成功` 三类旧指纹会让 `conformance_report.py` 确定性报 `RecoveredNeedsReview`；增量失败已由 `50d494c8` 修复，当前严格档实际只剩 3 条构造性 `KnownDefectLink` 失败。
   - **待办**：人工确认后清理/重签这些 `conformanceEntries`，与恢复覆盖（E7）一并处理。
 
-- [ ] **IL/VM 类型表达式 `GetType("User")` 求值失败**
+- [x] **IL/VM 类型表达式 `GetType("User")` 求值失败**
   - **来源**：批次 41 扩展库宿主专用入口裁决（`batch41-libs.md` §遗留 2）。
   - **现象**：`GetType("User")` 在 `-f` 可执行（交给宿主是字符串），`-il`/`-vm` 在语言层先报「类型表达式求值失败」。
   - **待办**：裁决带字符串参数的类型表达式在 IL/VM 的支持面，或统一报可捕获的语言错误。
+  - **处置（2026-12-13 批次 43）**：核查确认直接 `GetType("X")` 三模式本就一致（返回类型值）；真实触发点是类型值作模块/静态类桥接实参时被二次求值。解释器对值形态 `TypeLangValue` 直接返回；IL 改走 `GetTypeChecked(object)` 桥接、VM 非字符串实参改为可捕获 `INVALID_OPERATION_ERROR`。回归 `GetTypeByNameCrossModeTests` 4 例，见 `batch43-gettype.md`。
 
 - [ ] **`tests/Catalog/api-catalog.json` 扩展库条目状态未刷新**
   - **来源**：批次 41 扩展库修复（`batch41-libs.md` §遗留 3）。
@@ -2188,27 +2189,63 @@ EOF
   - **现象**：`mixin MC { static count }`、`class MA with MC { func inc() { count <- count + 1 } }`：`-f` `1/2/2`、`-il` `1/2/0`（裸名写入不落 mixin 类级存储，`MC.count` 仍为 0）、`-vm` `NAME_ERROR`。
   - **待办**：IL/VM 的类内标识符解析需把 mixin 静态字段纳入类作用域（或统一裁决裸名不可见、要求限定名，并让解释器同样报错）。
 
-- [ ] **VM 方法体内裸名读父类实例字段报 `NAME_ERROR`**
+- [x] **VM 方法体内裸名读父类实例字段报 `NAME_ERROR`**
   - **来源**：批次 42 VM 泛型父链修复的邻近探针（`batch42-vmgen.md` §遗留 1）。
   - **现象**：`class B extends A { func readX() { return x } }`（`x` 定义在 `A`）在 `-vm` 编译期 `NAME_ERROR`；`-f`/`-il` 正常，运行期 `GetField` 本身能沿链解析。普通类与泛型类均复现。
   - **待办**：`BytecodeCompiler.IsClassField` 沿 `BaseClassName` 上溯；注意与静态字段继承语义一起裁决。
+  - **处置（2026-12-13 批次 43）**：`IsClassField` 改为本类字段直查 → 父类链实例字段（带防环，复用特化类名）→ 本类静态字段；读写均可。mixin 方法编译用不登记类表的合成上下文，仍走本类直查。回归 `InheritedFieldBareNameCrossModeTests` 4 例，见 `batch43-vmfield.md`。静态字段仍不沿父链（另行裁决）。
 
-- [ ] **IL 父类方法内裸调被覆盖方法按静态绑定**
+- [x] **IL 父类方法内裸调被覆盖方法按静态绑定**
   - **来源**：批次 42 VM 泛型父链探针（`batch42-vmgen.md` §遗留 2）。
   - **现象**：`d.callHello()`（`callHello` 定义在父类、裸调 `hello()`，子类覆盖 `hello`）：`-f`/`-vm` 输出 `derived`，`-il` 输出 `base`。Todo 1598 条目只覆盖了子类方法体内裸调。
   - **待办**：IL 类方法内裸名实例方法调用按运行期接收者分派（与批次 30 的解析顺序契约一致）。
+  - **处置（2026-12-13 批次 43）**：复查确认非泛型子类已正确，真因在泛型特化类：`GenericClassSpecializer` 的实例方法只标 `Public`，同签名方法不占父类虚表槽位。统一改为 `Public | Virtual | HideBySig`（不带 `NewSlot`），与普通类一致。回归 `ParentMethodImplicitOverrideDispatchCrossModeTests` 6 例，见 `batch43-vmdispatch.md`。
 
 - [ ] **泛型父类字段在子类特化下的校验与初值**
   - **来源**：批次 42 VM 泛型父链探针（`batch42-vmgen.md` §遗留 3）。
   - **现象**：父类字段类型参数为 `E`、子类特化 `Derived<T>` 时，解释器把父类字段挂到子类名下按未替换的 `E` 校验报错；IL 同场景父类字段初值丢失（输出 0）；VM 修复后为正确值。
   - **待办**：解释器特化时替换父类字段注解；IL 在特化类初始化中补父类字段初值。
 
-- [ ] **解释器 `super.init()` 调到无 `init` 的父类静默通过**
+- [x] **解释器 `super.init()` 调到无 `init` 的父类静默通过**
   - **来源**：批次 42 VM 泛型父链探针（`batch42-vmgen.md` §遗留 4）。
   - **现象**：`-f` 静默通过，`-il`/`-vm` 报 `METHOD_NOT_FOUND init`。
   - **待办**：解释器 `super` 调用找不到目标方法时报 `METHOD_NOT_FOUND_ERROR`。
+  - **处置（2026-12-13 批次 43）**：`SuperProxy` 的 `CallParentConstructor`/`CallParentMethod` 在父链方法表缺失时改抛可捕获 `MethodNotFoundError`（错误码 `METHOD_NOT_FOUND_ERROR`），不再返回 null 或报 `ATTRIBUTE_ERROR`。回归 `SuperMissingTargetCrossModeTests` 5 例，见 `batch43-super.md`。IL 仍为编译期 `INVALID_OPERATION_ERROR`（阶段差异）。
 
-- [ ] **Backends 与 Conformance 并行运行时偶发共享临时目录干扰**
+- [x] **Backends 与 Conformance 并行运行时偶发共享临时目录干扰**
   - **来源**：批次 42 DapperRow 修复的并行测试（`batch42-dapper.md` §测试）。
   - **现象**：两项目并行跑时 Conformance 曾现 1 条失败，单独复跑 996/996 通过；疑似共享临时目录/文件。
   - **待办**：排查测试基类的临时目录命名（按进程/用例隔离），或在门禁中保持项目串行。
+  - **处置（2026-12-13 批次 43）**：模块导入测试的按类名子目录仍跨进程共用根 `old8lang-module-tests`，`BytecodeFileTests` 用固定文件名。新增 `TemporaryDirectory.ProcessScopedRoot` 按进程号隔离根目录，字节码文件改 GUID 命名。定向 8 例通过，提交 `2c60128a`。
+
+## 批次 43 探针顺带发现（2026-12-13）
+
+- [ ] **IL `super` 缺失目标为编译期 `INVALID_OPERATION_ERROR`**
+  - **来源**：批次 43 解释器 super 修复（`batch43-super.md` §遗留）。
+  - **现象**：`super.init()`/`super.nope()` 缺目标时 `-f`/`-vm` 为运行期可捕获 `METHOD_NOT_FOUND_ERROR`，`-il` 在编译期报 `INVALID_OPERATION_ERROR`（消息一致）。
+  - **待办**：裁决 IL 是否改为运行期检查；若保留阶段差异，在 MODE_SUPPORT 已知限制中登记。
+
+- [ ] **直接父类无 `init`、祖类有 `init` 时跨模式行为未验证**
+  - **来源**：批次 43 解释器 super 修复（`batch43-super.md` §遗留）。
+  - **现象**：解释器会调用祖类 `init`；VM 是否同样未验证（继承模型未改）。
+  - **待办**：补三模式探针后统一；若应为 `METHOD_NOT_FOUND_ERROR` 需同时调整解释器查找语义。
+
+- [ ] **VM 泛型特化子类不执行继承来的 `init`**
+  - **来源**：批次 43 VM 父类字段修复（`batch43-vmfield.md` §遗留 2）。
+  - **现象**：特化子类字段读写已通，但实例化时不运行继承的 `init`，字段保持 null。
+  - **待办**：VM 特化类实例化补父类构造链。
+
+- [ ] **VM 父类方法体内带实参裸调报 `NAME_ERROR`**
+  - **来源**：批次 43 IL 分派修复（`batch43-vmdispatch.md` §遗留 1）。
+  - **现象**：无参裸调已按运行期接收者分派；带实参的裸调在 VM 仍 `NAME_ERROR`（`-f`/`-il` 正常）。
+  - **待办**：VM 编译器带实参方法调用解析补同层覆盖。
+
+- [ ] **非泛型子类直接 `extends` 泛型父类特化（`class C extends B<int>`）三模式不完整**
+  - **来源**：批次 43 VM 父类字段与 IL 分派修复（`batch43-vmfield.md` §遗留 1、`batch43-vmdispatch.md` §遗留 2）。
+  - **现象**：IL/VM 报 `METHOD_NOT_FOUND`，VM 父类名 `Box<int>` 未映射到特化名；解释器类型参数未替换。
+  - **待办**：三模式统一「显式特化父类名」解析，或语法层拒绝该形态并给可捕获错误。
+
+- [ ] **静态字段裸名不沿父类链继承**
+  - **来源**：批次 43 VM 父类字段修复（显式保留本类静态字段判定，`batch43-vmfield.md`）。
+  - **现象**：实例字段裸名已沿父链；静态字段裸名仍只认本类，跨模式语义未裁决。
+  - **待办**：与 mixin 静态字段裸名（上节条目）一起裁决「裸名可见性 + 限定名要求」。

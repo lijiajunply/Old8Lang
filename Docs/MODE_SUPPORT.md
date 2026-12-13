@@ -519,6 +519,7 @@
 | 32 位 `int` 溢出（`2147483647 + 2147483646`） | 提升为 `double`（`4294967293`） | 32 位 `unchecked` 回绕（`-3`） | 64 位整数 `Int64`（`4294967293`） | **既定差异**：IL 刻意保持 `int` 静态映射 CLR `Int32` 以保性能；VM 不提升为 `double` 而以 64 位整数保留（`TypeOf` 为 `Int64`）；超范围计算请使用 `double` 字面量 |
 | 私有成员访问 / 未声明变量 / 未声明字段 / 未知方法 | 运行期报错 | 编译期报错 | 运行期报错 || 函数实参数量不匹配（过多/过少） | 运行期 `ARGUMENT_ERROR` | 编译期 `ARGUMENT_ERROR` | 运行期 `ARGUMENT_ERROR` | **既定差异**：IL 在发射调用前做静态数量检查；三端错误类别一致，仅阶段不同（2026-12-12 实测） |
  **既定差异**：2026-11-23 起 VM 补齐私有字段访问控制（`ACCESS_VIOLATION_ERROR`），2026-11-28 起三模式统一未声明字段报 `FIELD_NOT_DECLARED_ERROR`；编译期 vs 运行期阶段差异属后端模型本身 |
+| `super` 缺失目标（`super.init()` / `super.foo()` 在父类链找不到） | 运行期 `METHOD_NOT_FOUND_ERROR` | 编译期 `INVALID_OPERATION_ERROR` | 运行期 `METHOD_NOT_FOUND_ERROR` | **既定差异**：三端都是可诊断的语言错误且消息一致（「类 'A' 中未找到方法 'init'」），仅 IL 因静态解析发生在编译期；2026-12-13 实测（批次 43） |
 | `(-1.0).Sqrt()` 与 `number.Sqrt()` | ✅（负数抛错） | ✅（负数抛错） | ✅（负数抛错） | 2026-11-28 统一：三模式均支持 `int`/`double` 实例 `.Sqrt()`，有效值返回 `double`，负数统一抛「平方根函数的参数必须是非负数」 |
 | `obj + 1`（`obj` 静态类型 `object`，运行期是 `double`） | ✅ | ✅ | ✅ | 2026-11-28 起 IL 六种算术运算均走 `IlDynamicArithmetic` 并在写回已定型变量时做动态转换 |
 | 数组 / 列表 `+` 拼接 | ✅ | ✅ | ✅ | 2026-11-15 统一：同类型按顺序拼接；数组 + 列表混合一致报错 |
@@ -640,8 +641,12 @@
 35. **模块导入提升与别名快照（2026-12-13 修复）**：普通 `import "mod"` 提升模块导出（含顶层变量），同名按导入顺序后者覆盖；选择性导入在导入时刻按值拷贝；模块别名成员（`a.f()`、`a.payload`）按各自模块快照解析，IL 不再把不同别名的同名成员解析到最后一个模块。VM 现状已一致。回归 `ModuleImportScopeCrossModeTests` 6 例，见 test.md §8.75。
 36. **泛型类的接口运行时检查（2026-12-13 修复）**：`class Box<T> implements Tagged` 的实例 `b is Tagged` 三模式均为 `true`、`as` 取到实例；IL 把特化类型按模板登记进接口注册表，VM 特化类声明补传接口与 mixin 名；非匹配特化仍为 `false`/`null`。模块导出接口经选择性导入后 `as` 失败同样返回 `null`（VM 的类型名查询覆盖已加载模块）。回归 `InterfaceGenericAndModuleImportCrossModeTests` 4 例，见 test.md §8.76。
 37. **IL 模块函数读取本模块顶层变量（2026-12-13 批次 41 修复）**：被导入模块的函数体按裸名读写本模块顶层变量在 IL 下可编译并取运行时当前值，别名/选择性导入仍按该模块快照取回；缺失的选择性导入符号由静默跳过改为编译期 `IMPORT_ERROR`（三模式错误码一致，但 IL 发生在编译期）。回归 `ModuleTopLevelVariableCrossModeTests` 4 例，见 test.md §8.76。遗留：同名模块变量共享全局槽位、VM 写回不持久，见 Todo。
-38. **VM 泛型特化类继承父类（2026-12-13 批次 42 修复）**：`class Derived<T> extends Base` 的特化类登记父类链，父类方法/字段与 `Derived<T> extends Base<T>` 的泛型父类特化在 VM 可用；覆盖方法经子类调用三模式一致。回归 `GenericInheritanceParentChainCrossModeTests` 3 例，见 `batch42-vmgen.md`。遗留：方法体内裸名读父类实例字段在 VM 仍 `NAME_ERROR`。
+38. **VM 泛型特化类继承父类（2026-12-13 批次 42 修复）**：`class Derived<T> extends Base` 的特化类登记父类链，父类方法/字段与 `Derived<T> extends Base<T>` 的泛型父类特化在 VM 可用；覆盖方法经子类调用三模式一致。回归 `GenericInheritanceParentChainCrossModeTests` 3 例，见 `batch42-vmgen.md`；方法体内裸名读写父类实例字段已由批次 43 补齐（见第 41 条）。
 39. **宿主字典对象转换（2026-12-13 批次 42 修复）**：只显式实现 `IDictionary<,>`/`IReadOnlyDictionary<,>` 的宿主对象（如 Dapper 的 `DapperRow`）按条目转换为语言字典，`rows[0]["Name"]` 三模式可直接取值；非泛型 `IDictionary` 与 `Dictionary<,>` 行为不变。回归 `HostDictionaryConversionTests`、`DatabaseRowDictionaryTests`，见 `batch42-dapper.md`。
+40. **`super` 缺失目标的错误语义（2026-12-13 批次 43 修复）**：父类链（已合并祖类方法）找不到 `init` 或 `super.foo()` 目标时，解释器由静默返回 null / `ATTRIBUTE_ERROR` 改为可捕获的 `METHOD_NOT_FOUND_ERROR`，与 VM 一致；合法的 `super.init()`/`super.method()` 不变。IL 仍在编译期报 `INVALID_OPERATION_ERROR`（消息一致、错误码不同，见已知限制）。回归 `SuperMissingTargetCrossModeTests` 5 例，见 `batch43-super.md`。
+41. **VM 类方法裸名读写父类实例字段（2026-12-13 批次 43 修复）**：`class B extends A { func readX() -> int { return x } }`（`x` 定义在 `A`）的裸名读与 `x <- x + 1` 写回在 VM 可编译，沿 `BaseClassName` 链解析（含泛型特化名、防环）；mixin 方法体的合成类上下文仍按本类字段直查。三模式一致。回归 `InheritedFieldBareNameCrossModeTests` 4 例，见 `batch43-vmfield.md`。静态字段继承语义未裁决，见 Todo。
+42. **IL 泛型特化类实例方法虚表分派（2026-12-13 批次 43 修复）**：`GenericClassSpecializer` 生成的实例方法统一标为 `Public | Virtual | HideBySig`（不带 `NewSlot`），与普通类一致；父类方法体内的裸调 `hello()` 在兼容签名被 `Derived<T>` 覆盖时按运行期接收者分派（`derived`），未覆盖与私有方法行为不变。回归 `ParentMethodImplicitOverrideDispatchCrossModeTests` 6 例，见 `batch43-vmdispatch.md`。
+43. **按名 `GetType` 类型值与桥接实参（2026-12-13 批次 43 修复）**：`GetType("User")`/`GetType("int")` 三模式返回类型值（`.Name`、`IsPrimitive()`、与字符串比较一致），未知类型名报可捕获 `INVALID_OPERATION_ERROR`；类型值作为模块/静态类桥接实参不再被二次求值（原 IL/VM 报「类型表达式求值失败」），`GetType(非字符串)` 统一报 `INVALID_OPERATION_ERROR`（IL 不再生成无效 IL）。回归 `GetTypeByNameCrossModeTests` 4 例，见 `batch43-gettype.md`。
 
 ### 虚拟机模式
 

@@ -2651,3 +2651,32 @@ Todo「方法重载与嵌套类在 VM/IL 受限」、Todo「IL 对联合类型�
 **遗留**
 
 见 `changes/Todo.md`「批次 41 探针顺带发现」「批次 42 探针顺带发现」以及 `batch41.md` / `batch42.md` §5。
+
+## 8.77 批次 43 修复记录（2026-12-13）
+
+**探针（修复前 → 修复后，三模式）**
+
+| 探针 | 修复前 | 修复后 |
+|---|---|---|
+| 缺父类 `init` 的 `super.init()` | `-f` 静默 `done`、exit 0 | 三模式 `METHOD_NOT_FOUND_ERROR`（IL 为编译期 `INVALID_OPERATION_ERROR`） |
+| 带 catch 的 `super.init()` | `-f` 无输出 | `-f`/`-vm` `caught:METHOD_NOT_FOUND_ERROR` |
+| `super.nope()` | `-f` `ATTRIBUTE_ERROR` | `-f`/`-vm` `METHOD_NOT_FOUND_ERROR` |
+| 合法 `super.init(n)` + `super.hello()` | `a:x:b` | 三模式 `a:x:b`（不回归） |
+| VM 方法体裸名读/写父类实例字段 | `-vm` `NAME_ERROR` | 三模式 `5/6/6`；多级 `3`；泛型父类 `4` |
+| IL 泛型特化子类父类方法裸调 | `-il` `derived/base` | 三模式 `derived/derived` |
+| 桥接实参 `Csv.WriteCsv(path, GetType("User"))` | `-f` `ARGUMENT_ERROR`；`-il`/`-vm`「类型表达式求值失败」 | 三模式一致 |
+| `GetType("User")` / `GetType(123)` | 直接调用本就一致；非字符串 IL 生成无效 IL | 类型值一致；非字符串三模式 `INVALID_OPERATION_ERROR` |
+
+**回归**
+
+- `SuperMissingTargetCrossModeTests`（5 例）、`InheritedFieldBareNameCrossModeTests`（4 例）、`ParentMethodImplicitOverrideDispatchCrossModeTests`（6 例）、`GetTypeByNameCrossModeTests`（4 例）；`SuperExpressionTests` 旧静默断言更新。
+- 临时目录隔离：模块导入族与 `BytecodeFileTests` 定向 8/8。
+- 各代理全量：Backends 2275 通过 / 2 跳过 / 0 失败，Runtime 212，Conformance 996。
+
+**门禁**
+
+全量 PR 门禁通过（EXIT=0，runId `20261213T040823Z-d51a088f`）：七项目共 5302 例，5300 通过、2 跳过、0 失败；`knownFailures`、`knownDefectRecovered`、`infrastructureErrors` 均为空。分项目：Parser 965、Conformance 996、Runtime 212、Backends 2281（2279 过 / 2 跳过）、Libraries 144、LanguageServer 556、Integration 148。
+
+**遗留**
+
+见 `changes/Todo.md`「批次 43 探针顺带发现」与 `batch43.md` §5。
