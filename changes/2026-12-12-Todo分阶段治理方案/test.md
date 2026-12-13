@@ -2481,3 +2481,45 @@ Todo 2044（内置实例方法多余实参：`-il` 宿主 NRE/静默 `false`、`
 **遗留**
 
 - 类方法命名实参的默认值补全在 `TryEmitBuildingClassMethodCall` 中未实现（缺参时编译期 `ArgumentError`），`this.method(a: ...)` 与裸名形态一致；现有用例未覆盖，未在本批扩展。
+
+### 8.73 第三十八批：VM Char 比较与类字段非常量默认值（2026-12-13）
+
+**范围**
+
+Todo「函数调用/返回边界三模式差异」的两个子项：VM 字符比较（`< > <= >=` 报 `INVALID_OPERATION_ERROR`）、类字段初始化读取顶层变量/表达式被 VM 拒绝。
+
+**修复前探针**
+
+| 探针 | 场景 | 修复前 |
+|---|---|---|
+| `/tmp/b38/char_cmp2.old8` | `'x'`/`'y'` 六个比较运算符 | `-vm` `INVALID_OPERATION_ERROR` |
+| `/tmp/b38/field_default.old8`、`field_arith.old8` | 字段默认值 `<- g` / `<- g * 2 + 1` | `-vm` 拒绝创建实例 |
+
+**修复后探针（三模式一致）**
+
+| 探针 | `-f` | `-il` | `-vm` |
+|---|---|---|---|
+| `char_cmp2.old8` | `true false true false false true` | 同左 | 同左 |
+| `char_range2.old8`（`'a' < 'b'`、`'b' <= 'a'`） | `true false` | 同左 | 同左 |
+| `field_default.old8` | `5` | `5` | `5` |
+| `field_arith.old8` | `11` | `11` | `11` |
+| `field_rebind.old8`（`g<-5; c1; g<-7; c2`） | `5` `7` | `5` `7` | `5` `7` |
+
+**实现**
+
+- VM 比较：`VirtualMachine.Helpers.Comparison.cs` 的 `Greater`/`Less`/`GreaterEqual`/`LessEqual` 增加 `Char` 与 `Char` 分支，按 `AsChar` 比较；`Equals` 原有 Char 快路径不变。
+- VM 字段默认值：`BytecodeCompiler.DeclareClass` 先做常量求值，仅在 `NotSupportedException` 时把默认值编译为零参合成函数 `<field_default:类.字段>`（`CompileDeferredFieldInitializer`，编译期间临时清空 `_currentClass`）；`ClassInstanceLayout.DeferredFieldDefaultsPlan` 以 `internal object?` 保存合成函数名（不序列化）；`AllocateObjectInstanceFromLayout`/`CreateObjectInstance` 首次实例化时按「类层级 + 所属字节码文件/常量池」逐层解析并求值（派生子类优先），异常时回退栈快照。常量默认值仍走常量池，不生成合成函数。
+
+**回归**
+
+- 新增 `CharComparisonCrossModeTests`：6 个比较运算符、`char()` 与字面量混用、`CompareTo`，三模式逐行比对。
+- 新增 `ClassFieldDefaultExpressionCrossModeTests` 4 例：顶层变量默认值、表达式默认值、多实例各取当前值、常量默认值不产生合成函数。
+- 定向 26/26 通过（含批次 28 `ImportedClassDefaultsCrossModeTests`）。
+
+**残留**
+
+`for c in "abc"` 的循环元素在 `-il` 仍为单字符 `String`（`-f`/`-vm` 为 `Char`），`c >= 'b'` 在 IL 恒真；根因在 `EmitForInElementConversion`/`ForInElementConverter`，转批次 39 修复。
+
+**门禁**
+
+`python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr` -> 退出码 0（Parser 965 / Conformance 996 / Runtime 209 / Backends 2199+2 skipped / Libraries 131 / LanguageServer 556 / Integration 148；knownFailures 与 failures 均为空；runId `20261213T023139Z-32862cbf`）。
