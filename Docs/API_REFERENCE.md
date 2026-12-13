@@ -477,6 +477,8 @@ IsLower  IsPunctuation  IsSymbol  IsUpper  IsWhiteSpace  ToInt  ToLower  ToUpper
 ### 3.9 任务与线程（`Task` / `Thread`）
 
 `Task` 静态方法：`Delay` `FromResult` `FromException` `Run` `StartNew` `WhenAll` `WhenAny` `WaitAll` `WaitAny` `Completed`
+`Task` 静态属性：`Factory`（值对象，可调 `StartNew`，打印为 `TaskFactory`）
+`Task.Factory.StartNew(action, scheduler)`：第二实参必须是 `TaskScheduler`，命名实参为 `scheduler`
 `Task` 实例方法：`Await` `Catch` `ContinueWith` `Finally` `Then`
 `Thread`：`Cancel` `IsAlive` `Join` `Retry` `Start` `Then` `WithTimeout`
 

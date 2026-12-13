@@ -9,6 +9,21 @@
 
 ---
 
+## 2026-12-13（`super` 错误分类、Task 值对象与继承静态方法）
+
+**语法**
+
+- `super.父类名(...)` 与 `super.init(...)` 等价，都调用父类构造；父类方法名存在但实参不匹配时统一报 `ARGUMENT_ERROR`，类没有父类时统一报 `INVALID_OPERATION_ERROR`（消息 `类 'X' 没有父类`）。
+
+**API**
+
+- `Task.WhenAny` 结果为无返回值任务时，`.Result` 在三种模式下都是空串；`Task.Factory` 可直接作为值使用（打印为 `TaskFactory`、可调 `StartNew`）。
+- `Task.Factory.StartNew` 的第二个实参必须是 `TaskScheduler`，传入其他类型报 `TYPE_ERROR`；命名实参为 `scheduler`。
+- 派生类可用类名调用继承来的静态方法；泛型类的静态方法体内按裸名读写静态字段三模式一致。
+- 泛型约束拒绝时的错误消息使用语言类型名（如 `object`），不再出现 `Object`。
+
+---
+
 ## 2026-12-13（继承静态字段、裸泛型父类与 Task 静态类）
 
 **语法**

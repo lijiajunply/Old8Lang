@@ -2271,54 +2271,86 @@ EOF
 
 ## 批次 45 探针顺带发现（2026-12-13）
 
-- [ ] **`super` 目标存在但实参不匹配的 IL 错误码**
+- [x] **`super` 目标存在但实参不匹配的 IL 错误码**
   - **来源**：`batch45-super.md` §6.1。
   - **现象**：`class A { func init(x:int) }` + `super.init()` 时 `-f`/`-vm` 为运行期 `ARGUMENT_ERROR`，IL 因找不到匹配签名报 `METHOD_NOT_FOUND_ERROR`。
   - **待办**：对齐「方法存在但重载不匹配」与「方法不存在」的错误码分类。
+  - **处置（2026-12-13 批次 46）**：裁决为「名字存在但签名不匹配 → `ARGUMENT_ERROR`，名字完全缺席 → `METHOD_NOT_FOUND_ERROR`」。IL `GenerateSuperInstanceMethodCall` 区分两种情形，后者仍发 `IlTypeErrors.ThrowMethodNotFound` 桩，前者发新 `ThrowParameterMismatchAt`（运行期可捕获 `ArgumentError`，消息带调用点行列）；VM `CallSuperMethod` 在调用前用 `ValidateSuperArguments` 统一口径，实参元数不符抛 `ArgumentError`。回归 `SuperMissingTargetCrossModeTests` 新增 `ParentInitArgumentCountMismatch_*`、`ParentInitTooManyArguments_*` 两例，11/11 通过。
 
-- [ ] **无父类类里的 `super` 错误码三模式不一致**
+- [x] **无父类类里的 `super` 错误码三模式不一致**
   - **来源**：`batch45-super.md` §6.2。
   - **现象**：IL 报运行期 `METHOD_NOT_FOUND_ERROR 类 'LangObject' 中未找到方法`；`-f` 为 `INVALID_OPERATION_ERROR 当前类没有父类`；`-vm` 为 `TYPE_ERROR 类 Standalone 没有父类`。
   - **待办**：统一该形态的错误码（批次 45 只把它从编译期改为运行期可捕获）。
+  - **处置（2026-12-13 批次 46）**：裁决为 `INVALID_OPERATION_ERROR`，消息统一 `类 'X' 没有父类`，`X` 取 `super` 的解析起点类（方法声明类）而非最派生实例类。解释器 `SuperProxy` 新增 `CreateNoParentClassError()`（`ResolveCurrentClassName()` 先取 `CurrentExecutingClassName` 再退回实例元数据）；IL 改发新 `IlTypeErrors.ThrowNoParentClass` 桩；VM `CallSuperMethod` 抛 `InvalidOperationError`。回归 `SuperWithoutParent_ReportsInvalidOperationInAllModes`、`SuperWithoutParent_Uncaught_StopsScriptAtRuntimeInAllModes`。
 
-- [ ] **`super.父类名(...)` 构造调用 IL/VM 不支持**
+- [x] **`super.父类名(...)` 构造调用 IL/VM 不支持**
   - **来源**：`batch45-super.md` §6.3。
   - **现象**：`-f` 支持 `super.Person(name)` 映射到父类 `init`；IL/VM 只查字面名为 `Person` 的方法，报 `METHOD_NOT_FOUND_ERROR`。
   - **待办**：三模式统一构造调用映射或在语法层限定。
+  - **处置（2026-12-13 批次 46）**：按解释器既有语义统一——`super.init(...)` 与 `super.父类名(...)` 都先查父类 `init`，该名字完全缺席时才退回「与父类同名」的旧式构造方法。IL `GenerateSuperInstanceMethodCall` 与 VM `CallSuperMethod` 的 `lookupNames` 同步为 `["init", 父类名]`。回归 `SuperWithParentClassName_MapsToParentConstructorInAllModes`。
 
 - [ ] **类声明前向引用时 IL/VM 丢父链**
   - **来源**：`batch45-baregen.md` §5.1。
   - **现象**：`class IntBox extends Box` 写在 `class Box` 之前：`-f` 正常，IL「变量 'val' 未声明」/ VM `NAME_ERROR`；非泛型父类同样。
   - **待办**：IL/VM 类表改为两阶段构建（先登记全部类名再解析父链）。
 
-- [ ] **VM 经子类名调用继承的静态方法报 `METHOD_NOT_FOUND_ERROR`**
+- [x] **VM 经子类名调用继承的静态方法报 `METHOD_NOT_FOUND_ERROR`**
   - **来源**：`batch45-baregen.md` §5.2。
   - **待办**：VM 静态方法查找沿 `BaseClassName` 上溯（与静态字段一致）。
+  - **处置（2026-12-13 批次 46）**：VM 新增 `FindStaticMethodInHierarchy`，沿 `BaseClassName` 逐层查找并返回声明类元数据；裸名静态回落与静态分派都改走它，最近层声明优先（子类重声明同名静态方法遮蔽父类，且命中后不再上溯）。探针三模式 `5/5/5`、`3/3/3`；回归 `InheritedStaticMethodAndGenericStaticFieldCrossModeTests` 7/7。
 
-- [ ] **VM 泛型类静态方法体内裸名写静态字段报 `NAME_ERROR`**
+- [x] **VM 泛型类静态方法体内裸名写静态字段报 `NAME_ERROR`**
   - **来源**：`batch45-baregen.md` §5.3。
   - **现象**：`class Holder<T> { static count; static func bump() { count <- count + 1 } }` 在 `-vm` 报 `NAME_ERROR 名称 'count' 未定义`；普通类正常。
   - **待办**：泛型特化外壳的静态字段裸名解析与普通类对齐。
+  - **处置（2026-12-13 批次 46）**：`BytecodeCompiler` 新增 `ResolveGenericStaticShellName`，泛型特化静态字段的属主回退到未特化静态外壳（`Holder$int` → `Holder`），静态存储与外壳共享。探针 `bump` 三模式 `1/2/2`；回归同上（`GenericStaticMethod_BareStaticFieldReadWrite_AllModes`、`GenericInstanceMethod_BareStaticFieldReadWrite_AllModes`）。
 
-- [ ] **IL 约束错误文本用 CLR 类型名**
+- [x] **IL 约束错误文本用 CLR 类型名**
   - **来源**：`batch45-baregen.md` §5.4。
   - **现象**：非泛型子类继承泛型父类的约束拒绝，`-il` 文本为 `Object`，解释器/VM 为 `object`。
   - **待办**：类型名展示统一走语言层名称。
+  - **处置（2026-12-13 批次 46）**：`GenericConstraintValidator` 的 `*WithDotNetType` 四条错误消息改走 `ToLanguageTypeName`（`object`/`int`/`double`/`string`/`bool`/`char` 用语言写法）；`CompilerVisitor.ToLanguageTypeName` 补 `object` 映射。探针三模式均报 `'object'`；回归 `BareGenericParentInheritanceCrossModeTests` 增断言消息含 `'object'`、不含 `'Object'`，7/7 通过。
 
-- [ ] **`Task.WhenAny` 含无结果任务的 `.Result` 三模式不一致**
+- [x] **`Task.WhenAny` 含无结果任务的 `.Result` 三模式不一致**
   - **来源**：`batch45-taskstatic.md` §7.1；一致性目录保留 `API-STC-003`。
   - **现象**：`Task.WhenAny([Task.Delay(1)]).Result.ToStr()` 为 `-f` 空串 / `-il` `null` / `-vm` 空串。
   - **待办**：`.Result` 路径复用 `.Await()` 的 `VoidLangValue` 保留语义。
+  - **处置（2026-12-13 批次 46）**：IL `RuntimeWhenAny` 对无结果任务返回 `VoidLangValue.Instance`（与 `.Await()` 一致），`.Result` 桥接层按空串投影。探针三模式 `whenany=[]`；回归 `TaskFactoryValueCrossModeTests.WhenAnyWithoutResultTask_ResultIsVoidAcrossModes`，一致性用例 `API-STC-003` 转正。
 
-- [ ] **裸 `Task.Factory` 值对象三模式建模不一致**
+- [x] **裸 `Task.Factory` 值对象三模式建模不一致**
   - **来源**：`batch45-taskstatic.md` §7.2。
   - **现象**：`f <- Task.Factory; f.ToStr()` 为 `-f` `ATTRIBUTE_ERROR`、`-il` `NativeObject(...TaskFactory)`、`-vm` `TaskFactory`。
   - **待办**：统一静态属性值对象是否可当作语言值。
+  - **处置（2026-12-13 批次 46）**：裁决为语言值。`TaskFactoryClassLangValue` 作为 `Task.Factory` 的值形态，`ToStr()` 为 `TaskFactory`，支持 `StartNew`；IL 在 `Task.Factory` 取值处生成该值对象，未知成员回落 `ThrowMethodNotFound` 桩；类型推断把 `Task.Factory` 推为 `TaskFactoryClassLangValue`、工厂 `StartNew` 推为 `Task<object>`。探针三模式 `factory=TaskFactory value=5 run=METHOD_NOT_FOUND_ERROR`；回归 `BareTaskFactory_IsPrintableLanguageValueAcrossModes`、`FactoryValueStartNew_WorksAcrossModes`、`FactoryValueMissingMember_ReportsMethodNotFoundAcrossModes`。
 
-- [ ] **`Task.Factory.StartNew` 第二实参类型校验不齐**
+- [x] **`Task.Factory.StartNew` 第二实参类型校验不齐**
   - **来源**：`batch45-taskstatic.md` §7.3、§7.4。
   - **现象**：解释器/VM 要求第二实参是 `TaskScheduler`，IL 求值后忽略任意类型；`StaticClassNamedArguments` 表中该方法的第二形参名仍写作 `cancellationToken`。
   - **待办**：值语义与类型错误路径对齐后再改共享命名表。
+  - **处置（2026-12-13 批次 46）**：IL 在 `StartNew` 调用点插入 `EmitTaskSchedulerArgumentCheck`/`EnsureTaskSchedulerArgument`，第二实参不是 `TaskScheduler` 时抛运行期 `TYPE_ERROR`（消息经 `DescribeValueType` 写语言类型名，如 `期望 TaskScheduler，但得到 Int`）；共享命名表 `["Task.Factory.StartNew"]` 第二形参改名为 `scheduler`，VM 值对象分派按新表重排命名实参。探针三模式 `bad=TYPE_ERROR`；回归 `StartNew_NonSchedulerSecondArgument_ReportsTypeErrorAcrossModes`、`StartNew_WithSchedulerArgument_WorksAcrossModes` 与一致性用例 `TASK018`–`TASK020`。
 
 
-- [ ] 2026-12-13 布局检查：三个后端目录的 g7_string_forin.old8 与资源索引哈希不一致，核对语料后刷新索引并复跑 check_layout.py。
+- [x] 2026-12-13 布局检查：三个后端目录的 g7_string_forin.old8 与资源索引哈希不一致，核对语料后刷新索引并复跑 check_layout.py。
+  - **处置（2026-12-13 批次 46）**：三份语料内容一致（同 MD5），索引停留在 `8216ad7c` 之前；运行 `tests/Tools/refresh_resource_index.py`（1064 文件 / 1026 条目 / 新增 7）后 `check_layout.py` 通过。
+
+## 批次 46 探针顺带发现（2026-12-13）
+
+- [ ] **`TaskAPI_TaskWithCancellation_HandlesTaskCancellation` 时序竞态导致门禁偶发失败**
+  - **来源**：批次 46 全量门禁 runId `20261213T054511Z-31b75432`（Backends 未登记失败 1 例），断言 `Expected "cancelled" / Actual "completed"`。
+  - **现象**：用例 `Task.Run` 内循环 1000 次并在每次检查 `token.IsCancellationRequested`，主线程随即 `cts.Cancel()`；并发负载下任务可能在取消生效前跑完，返回 `"completed"`。单测重复 8/8 通过，属负载敏感的既有时序竞态，与批次 46 改动无关。
+  - **待办**：用例改为确定性同步（如任务内等待显式信号后再检查取消），或收紧为「取消已请求」的前置断言后再比较结果。
+
+- [ ] **解释器继承来的父类静态方法体读不到父类静态字段（裸名）**
+  - **来源**：批次 46 修 VM 泛型静态字段时的邻近探针 `/tmp/b46/generic_parent_static.old8`。
+  - **现象**：`class Base { static tag; static func label() { return tag } }` + `class Holder<T> extends Base { static func callLabel() { return label() } }`，`Holder<int>.callLabel()` 为 `-il`/`-vm` 输出 `b`，`-f` 报 `NAME_ERROR 名称 'tag' 未定义`。解释器在调用者类（Holder）的隔离帧里执行父类静态方法，只注入 Holder 的静态成员。
+  - **待办**：静态方法帧按「方法声明类」注入静态成员，而不是按接收者类。
+
+- [ ] **无父类类里 `super.字段` 三模式结果不同**
+  - **来源**：批次 46 修 `super` 错误码时的邻近探针 `/tmp/b46/superfield.old8`（`class A { val: int <- 1; func f() { return super.val } }`）。
+  - **现象**：`-f` 报 `INVALID_OPERATION_ERROR`；`-il` 报 `ATTRIBUTE_ERROR 类型 'LangObject' 没有属性 'val'`；`-vm` 输出 `1`（落到本类字段）。方法调用的无父类错误已在批次 46 统一，字段形态未覆盖。
+  - **待办**：IL/VM 的 `super.字段` 与 `super.方法()` 一样先判父类存在，错误码与消息对齐解释器。
+
+- [ ] **`super.方法(...)` 不支持命名实参**
+  - **来源**：批次 46 修 `super` 错误码时的邻近探针 `/tmp/b46/supernamed.old8`（`super.hi(msg: msg)`）。
+  - **现象**：`-vm` 输出 `A:x`，`-f`/`-il` 报 `ARGUMENT_ERROR 参数 'msg' 缺少实参`——两后端把命名实参当位置实参校验。
+  - **待办**：`super` 调用路径接入 `StaticClassNamedArguments`/命名实参重排（参照各后端普通方法调用）。

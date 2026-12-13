@@ -2745,3 +2745,34 @@ Todo「方法重载与嵌套类在 VM/IL 受限」、Todo「IL 对联合类型�
 **遗留**
 
 见 `changes/Todo.md`「批次 45 探针顺带发现」与各子报告「遗留」段。
+
+## 8.80 批次 46 修复记录（2026-12-13）
+
+**探针（修复前 → 修复后，三模式）**
+
+| 探针 | 修复前 | 修复后 |
+|---|---|---|
+| `super.init()` 实参过少/过多（父类有 `init(x:int)`） | `-f`/`-vm` `ARGUMENT_ERROR`；`-il` `METHOD_NOT_FOUND_ERROR` | 三模式 `ARGUMENT_ERROR`（可捕获，带调用点行列） |
+| 无父类类里 `super.init()` / `super.foo()` | `-f` `INVALID_OPERATION_ERROR`、`-il` `METHOD_NOT_FOUND_ERROR 类 'LangObject'`、`-vm` `TYPE_ERROR` | 三模式 `INVALID_OPERATION_ERROR`，消息 `类 'Standalone' 没有父类` |
+| `super.Person(name)`（Person 为父类名） | `-f` 调父类 `init`；`-il`/`-vm` `METHOD_NOT_FOUND_ERROR` | 三模式调父类 `init` |
+| `Child.parentStatic()`（静态方法声明在父类） | `-vm` `METHOD_NOT_FOUND_ERROR` | 三模式同值；子类重声明同名静态方法时遮蔽父类 |
+| `class Holder<T> { static count; static func bump() { count <- count + 1 } }` | `-vm` `NAME_ERROR 名称 'count' 未定义` | 三模式 `1/2/2`（与外壳共享存储） |
+| `Task.WhenAny([Task.Delay(1)]).Result.ToStr()` | `-il` `null`，`-f`/`-vm` 空串 | 三模式 `whenany=[]` |
+| `f <- Task.Factory; f.ToStr()` / `f.StartNew(() -> 5)` / `f.Run(...)` | `-f` `ATTRIBUTE_ERROR`、`-il` `NativeObject(...)`、`-vm` `TaskFactory` | 三模式 `factory=TaskFactory value=5 run=METHOD_NOT_FOUND_ERROR` |
+| `Task.Factory.StartNew(() -> 5, 42)` | `-il` 忽略第二实参 | 三模式 `TYPE_ERROR`（`期望 TaskScheduler，但得到 Int`） |
+| `class Num<T> where T: struct` + `class IntNum extends Num` | `-il` 消息含 `'Object'` | 三模式消息含 `'object'`、不含 `'Object'` |
+
+**回归**
+
+- `SuperMissingTargetCrossModeTests` 11 例、`InheritedStaticMethodAndGenericStaticFieldCrossModeTests` 7 例、`TaskFactoryValueCrossModeTests` 6 例、`BareGenericParentInheritanceCrossModeTests` 7 例。
+- 严格档 `O8_CONFORMANCE_STRICT=1` 定向 `ApiTaskStaticClass` 25/25（含 `TASK017`–`TASK020` 与目录校验）。
+
+**门禁**
+
+- 首轮全量 PR 门禁 runId `20261213T054511Z-31b75432`：Backends 出现 1 例未登记失败 `TaskAPIRetainedTests.TaskAPI_TaskWithCancellation_HandlesTaskCancellation`（`Expected "cancelled" / Actual "completed"`）。单测重复 8/8 通过，判定为用例自身的负载敏感竞态（`Task.Run` 千次循环可能在 `cts.Cancel()` 生效前跑完），与本批改动无关，已记入 `changes/Todo.md`。
+- 复跑全量 PR 门禁（`O8_CONFORMANCE_STRICT=1`）通过（EXIT=0，runId `20261213T054900Z-36f3bc94`）：七项目共 5357 例，5355 通过、2 跳过、0 失败；`knownFailures`、`knownDefectRecovered`、`infrastructureErrors` 均为空。分项目：Parser 970、Conformance 999、Runtime 212、Backends 2328（2326 过 / 2 跳过）、Libraries 144、LanguageServer 556、Integration 148。
+- 场景目录经 `update_scenario_catalog.py` 重生成，仅 `inventoryRunId`/`catalogVersion` 元数据随本次 inventory 更新；`check_layout.py` 通过。
+
+**遗留**
+
+见 `changes/Todo.md`「批次 46 探针顺带发现」（解释器父类静态字段、无父类 `super.字段`、`super` 命名实参）与竞态用例条目。
