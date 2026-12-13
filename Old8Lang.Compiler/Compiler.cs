@@ -761,8 +761,9 @@ public static class Compiler
         try
         {
             Log("解析代码", LogLevel.Debug);
-            // 从文件读取代码并解析为AST
-            var statement = i.Build(Apis.FromFile(path));
+            // 从文件读取代码并解析为AST；必须带上文件路径，否则解释器上下文丢失入口基准目录，
+            // 模块体内的相对导入会退化成「相对当前工作目录」。
+            var statement = i.Build(Apis.FromFile(path), path);
             Log("解析完成", LogLevel.Debug);
 
             // 调用另一个Compile重载方法编译AST

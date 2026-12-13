@@ -14,7 +14,7 @@ public class ModuleRegistry
     /// <summary>
     /// 注册模块
     /// </summary>
-    public void RegisterModule(string moduleName, BytecodeFile bytecodeFile, Dictionary<string, object?> globals)
+    public void RegisterModule(string moduleName, BytecodeFile bytecodeFile, ModuleGlobals globals)
     {
         var loadedModule = new LoadedModule(moduleName, bytecodeFile, globals);
         _modules[moduleName] = loadedModule;
@@ -105,7 +105,7 @@ public class ModuleRegistry
 /// <summary>
 /// 已加载的模块信息
 /// </summary>
-public class LoadedModule(string name, BytecodeFile bytecodeFile, Dictionary<string, object?> globals)
+public class LoadedModule(string name, BytecodeFile bytecodeFile, ModuleGlobals globals)
 {
     /// <summary>
     /// 模块名称
@@ -118,29 +118,19 @@ public class LoadedModule(string name, BytecodeFile bytecodeFile, Dictionary<str
     public BytecodeFile BytecodeFile { get; } = bytecodeFile;
 
     /// <summary>
-    /// 模块的全局变量空间
+    /// 模块的全局变量空间（共享单元存储：模块函数写入与外部读取看到同一份）
     /// </summary>
-    public Dictionary<string, object?> Globals { get; } = globals;
+    public ModuleGlobals Globals { get; } = globals;
 
     /// <summary>
-    /// 模块导出函数共享的闭包环境。
-    /// </summary>
-    /// <remarks>
-    /// 模块函数必须与「模块别名读取的变量」指向同一份存储（批次 44）：
-    /// 若每个导出函数各自 <c>new ClosureEnvironment(Globals)</c>，函数体里的
-    /// <c>count &lt;- count + 1</c> 只写进自己那份共享单元，调用结束后丢弃，
-    /// 表现为 VM 写回不持久（<c>get()/inc()/get()</c> 输出 <c>1/2/1</c>）。
-    /// 整模块共用一个环境后，写入落在同一组 <c>UpValueCell</c> 上，
-    /// 变量符号读取也走这份环境，与解释器/IL 的模块存储口径一致。
-    /// </remarks>
-    private ClosureEnvironment? _environment;
-
-    private ClosureEnvironment Environment => _environment ??= new ClosureEnvironment(Globals);
-
-    /// <summary>
-    /// 导出符号缓存
+    /// 导出符号缓存（变量不缓存值，每次按模块存储的当前值解析）
     /// </summary>
     private Dictionary<string, object?>? _exportCache;
+
+    /// <summary>
+    /// 顶层变量类导出：值必须按模块存储实时解析，否则导入方会读到快照。
+    /// </summary>
+    private readonly HashSet<string> _variableExports = new(StringComparer.Ordinal);
 
     /// <summary>
     /// 已成功解析的导出符号名（用于区分「导出值为 null」与「符号不存在」）
@@ -160,6 +150,13 @@ public class LoadedModule(string name, BytecodeFile bytecodeFile, Dictionary<str
     public bool TryGetSymbol(string symbolName, out object? value)
     {
         EnsureExportCacheBuilt();
+        // 顶层变量按模块存储的当前值解析：模块函数写回后，导入方与模块对象都要读到新值。
+        if (_variableExports.Contains(symbolName))
+        {
+            Globals.TryGetValue(symbolName, out value);
+            return true;
+        }
+
         if (_resolvedSymbols.Contains(symbolName))
         {
             value = _exportCache![symbolName];
@@ -192,6 +189,7 @@ public class LoadedModule(string name, BytecodeFile bytecodeFile, Dictionary<str
 
         _exportCache = new Dictionary<string, object?>();
         _resolvedSymbols.Clear();
+        _variableExports.Clear();
 
         // 从Exports字段获取导出符号
         if (BytecodeFile.Exports != null)
@@ -211,9 +209,9 @@ public class LoadedModule(string name, BytecodeFile bytecodeFile, Dictionary<str
                         if (resolved)
                         {
                             var funcMetadata = BytecodeFile.Functions[symbol.MetadataIndex];
-                            // 将函数包装成闭包，捕获模块共享的变量环境与常量池：
-                            // 同模块所有导出函数与变量读取共用这一份环境，函数内写回持久可见。
-                            value = new ClosureValue(funcMetadata, Environment,
+                            // 包装成闭包：环境是模块存储的共享单元视图，写入能回落到模块存储；
+                            // 同模块所有导出函数共用一份环境，函数内写回持久可见。
+                            value = new ClosureValue(funcMetadata, Globals.CreateFunctionEnvironment(),
                                 BytecodeFile.ConstantPool);
                         }
 
@@ -231,11 +229,8 @@ public class LoadedModule(string name, BytecodeFile bytecodeFile, Dictionary<str
                         break;
 
                     case ExportedSymbolType.Variable:
-                        // 从模块共享变量环境取当前值：模块函数写回后这里能看到新值。
-                        // 变量已声明但值为 null 时同样算已导出。
-                        resolved = Environment.TryGetValue(symbol.Name, out var globalValue) ||
-                                   Globals.TryGetValue(symbol.Name, out globalValue);
-                        value = globalValue;
+                        // 变量值不缓存：读取时按模块存储的当前值解析（见 TryGetSymbol）
+                        resolved = Globals.Contains(symbol.Name);
                         break;
 
                     case ExportedSymbolType.Interface:
@@ -268,6 +263,10 @@ public class LoadedModule(string name, BytecodeFile bytecodeFile, Dictionary<str
                 if (resolved)
                 {
                     _resolvedSymbols.Add(symbol.Name);
+                    if (symbol.Type == ExportedSymbolType.Variable)
+                    {
+                        _variableExports.Add(symbol.Name);
+                    }
                 }
             }
 
@@ -278,9 +277,9 @@ public class LoadedModule(string name, BytecodeFile bytecodeFile, Dictionary<str
         for (int i = 0; i < BytecodeFile.Functions.Count; i++)
         {
             var func = BytecodeFile.Functions[i];
-            // 将函数包装成闭包，捕获模块共享的变量环境与常量池
+            // 包装成闭包：与显式导出路径共用同一份模块存储视图
             _exportCache[func.Name] =
-                new ClosureValue(func, Environment, BytecodeFile.ConstantPool);
+                new ClosureValue(func, Globals.CreateFunctionEnvironment(), BytecodeFile.ConstantPool);
             _resolvedSymbols.Add(func.Name);
         }
 
@@ -290,6 +289,15 @@ public class LoadedModule(string name, BytecodeFile bytecodeFile, Dictionary<str
             _exportCache[cls.Name] = cls;
             _resolvedSymbols.Add(cls.Name);
         }
+    }
+
+    /// <summary>
+    /// 指定名字是否作为「模块顶层变量」导出（函数/类等导出值是拷贝，不参与共享存储绑定）。
+    /// </summary>
+    public bool IsVariableExport(string symbolName)
+    {
+        EnsureExportCacheBuilt();
+        return _variableExports.Contains(symbolName);
     }
 
     /// <summary>

@@ -87,6 +87,10 @@ public partial class VirtualMachine : IVirtualMachine
 
     // 模块系统
     private readonly ModuleRegistry _moduleRegistry = new();
+    // 本文件顶层从其它模块导入的变量：导入名 -> (提供方模块名, 提供方符号名)。
+    // 模块加载时据此把导入名绑定到提供方模块的共享单元，使导入方函数写入即写提供方存储（Todo 2456）。
+    private readonly Dictionary<string, (string ModuleName, string SymbolName)> _importedGlobalAliases =
+        new(StringComparer.Ordinal);
     private readonly ModuleLoader _moduleLoader;
     private readonly string? _baseDirectory;
     private readonly StandardLibraryCatalog _standardLibraries;
@@ -142,11 +146,11 @@ public partial class VirtualMachine : IVirtualMachine
 
         if (initializeRuntimeMetadata)
         {
-            foreach (var globalVar in _bytecodeFile.GlobalVariables)
-            {
-                GetOrCreateGlobalSlot(globalVar).Value = null;
-            }
-
+            // 顶层变量声明不再预先在全局表里创建 null 槽位：先读后赋值必须与解释器一致，
+            // 在读取点报运行期 NAME_ERROR（「名称 'x' 未定义」）。预置 null 槽位会把
+            // 「从未赋值」伪装成合法空值（只有 `x <- null` 这类显式赋值才是合法 null）。
+            // 槽位改为首次写入（StoreGlobal / SetGlobalValue）时按需创建；读取未登记的名字
+            // 由 ResolveGlobalSlot / ResolveGlobalVmValue 统一抛 NameError。
             foreach (var function in _bytecodeFile.Functions)
             {
                 _functionByName.TryAdd(function.Name, function);
@@ -455,17 +459,29 @@ public partial class VirtualMachine : IVirtualMachine
     }
 
     /// <summary>
-    /// 复制当前全局表的「名字 -> 值」快照（模块加载时用）。
+    /// 把当前全局表转成模块存储：普通名字复制当前值；本文件顶层从其它模块
+    /// 导入的变量改为绑定提供方模块的共享单元，使模块函数对它的写入回落到提供方存储（Todo 2456）。
     /// </summary>
-    private Dictionary<string, object?> SnapshotGlobalValues()
+    private ModuleGlobals BuildModuleGlobals()
     {
-        var snapshot = new Dictionary<string, object?>(_globals.Count, StringComparer.Ordinal);
+        var table = new ModuleGlobals();
         foreach (var pair in _globals)
         {
-            snapshot[pair.Key] = pair.Value.Value;
+            if (_importedGlobalAliases.Count != 0 &&
+                _importedGlobalAliases.TryGetValue(pair.Key, out var alias))
+            {
+                var provider = _moduleRegistry.GetModule(alias.ModuleName);
+                if (provider != null && provider.Globals.TryGetCell(alias.SymbolName, out var cell))
+                {
+                    table.BindCell(pair.Key, cell!);
+                    continue;
+                }
+            }
+
+            table.SetValue(pair.Key, pair.Value.Value);
         }
 
-        return snapshot;
+        return table;
     }
 
     /// <summary>
@@ -673,6 +689,8 @@ public partial class VirtualMachine : IVirtualMachine
                             }
 
                             slot.SetValue(globalValue);
+                            // 本文件顶层重新赋值后，原先的模块导入别名不再成立
+                            ClearImportedGlobalAlias(varName);
                             continue;
                         }
 

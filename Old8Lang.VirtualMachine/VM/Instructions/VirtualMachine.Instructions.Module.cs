@@ -36,6 +36,7 @@ public partial class VirtualMachine
 
                 // 将符号添加到当前全局变量（导出值为 null 的变量同样算导入成功）
                 SetGlobalValue(symbolName, symbol);
+                RecordImportedGlobalAlias(symbolName, moduleName, symbolName);
             }
                 break;
 
@@ -55,6 +56,7 @@ public partial class VirtualMachine
 
                 // 使用别名添加到全局变量
                 SetGlobalValue(alias, symbol);
+                RecordImportedGlobalAlias(alias, moduleName, symbolName);
             }
                 break;
 
@@ -74,6 +76,7 @@ public partial class VirtualMachine
                 {
                     var symbol = module.GetSymbol(symbolName);
                     SetGlobalValue(symbolName, symbol);
+                    RecordImportedGlobalAlias(symbolName, moduleName, symbolName);
                 }
             }
                 break;
@@ -105,6 +108,35 @@ public partial class VirtualMachine
             }
                 break;
 
+        }
+    }
+
+    /// <summary>
+    /// 记录本文件顶层从其它模块导入的变量，模块加载时据此绑定提供方的共享单元（Todo 2456）。
+    /// </summary>
+    /// <remarks>
+    /// 只对模块顶层变量生效：函数/类在导入时是值拷贝（函数还是带模块环境的闭包），
+    /// 若把它们的名字也绑成提供方存储单元，调用方会拿到裸函数元数据而丢掉模块环境。
+    /// </remarks>
+    private void RecordImportedGlobalAlias(string localName, string moduleName, string symbolName)
+    {
+        var module = _moduleRegistry.GetModule(moduleName);
+        if (module == null || !module.IsVariableExport(symbolName))
+        {
+            return;
+        }
+
+        _importedGlobalAliases[localName] = (moduleName, symbolName);
+    }
+
+    /// <summary>
+    /// 本文件重新给某个名字赋值后，原来的导入别名不再成立（局部赋值遮蔽导入）。
+    /// </summary>
+    private void ClearImportedGlobalAlias(string name)
+    {
+        if (_importedGlobalAliases.Count != 0)
+        {
+            _importedGlobalAliases.Remove(name);
         }
     }
 }

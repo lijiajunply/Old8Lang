@@ -21,6 +21,9 @@ namespace Old8Lang.AsyncGeneration;
 /// </remarks>
 internal sealed class AsyncExpressionAwaitLowerer(bool isAsyncGenerator)
 {
+    /// <summary>await 求值顺序展开时合成临时变量的名字前缀（不属于用户块作用域）。</summary>
+    public const string TempVariablePrefix = "<>__async_tmp_";
+
     private int _tempCounter;
 
     public BlockStatement LowerBlock(BlockStatement block)
@@ -986,7 +989,7 @@ internal sealed class AsyncExpressionAwaitLowerer(bool isAsyncGenerator)
 
     private LangId CreateTempId(SourcePosition position)
     {
-        return new LangId($"<>__async_tmp_{_tempCounter++}", position: position);
+        return new LangId($"{TempVariablePrefix}{_tempCounter++}", position: position);
     }
 
     private static bool IsPureIdentifier(LangExpression expr)

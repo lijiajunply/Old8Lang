@@ -45,6 +45,8 @@ public class CliDllCompilationTests : IDisposable
             async func fastTask(signal:object) -> string { await signal; return "fast" }
             async func slowTask(signal:object) -> string { await signal; return "slow" }
             async func choose(useFast:bool, fast:object, slow:object) -> string {
+                // 分支内首次赋值属于块作用域（与解释器/VM 一致），先声明函数级变量再在分支里写穿。
+                result <- ""
                 if useFast { result <- await fastTask(fast) }
                 else { result <- await slowTask(slow) }
                 return result

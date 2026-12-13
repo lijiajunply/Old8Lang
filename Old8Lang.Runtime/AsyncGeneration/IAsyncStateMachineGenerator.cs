@@ -37,8 +37,16 @@ public interface IAsyncStateMachineGenerator
     /// <summary>该名称当前是否被模式绑定遮蔽（被遮蔽时提升字段与删除检查都不应生效）。</summary>
     bool IsVariableShadowed(string name);
 
-    /// <summary>获取已提升变量的字段类型；不存在时返回 null。</summary>
+    /// <summary>获取已提升变量的字段类型；当前作用域不可见或不存在时返回 null。</summary>
     Type? GetVariableType(string name);
+
+    /// <summary>快照当前词法作用域里可见的提升变量名（进入控制流语句体前调用）。</summary>
+    HashSet<string> SnapshotVisibleVariables();
+
+    /// <summary>
+    /// 恢复到快照的可见集合（退出控制流语句体时调用），返回因退出块作用域而变得不可见的变量名。
+    /// </summary>
+    IReadOnlyList<string> RestoreVisibleVariables(HashSet<string> snapshot);
 
     /// <summary>保存已提升的变量。</summary>
     void StoreVariable(ILGenerator il, string name);

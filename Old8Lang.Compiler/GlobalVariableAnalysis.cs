@@ -22,7 +22,12 @@ public static class GlobalVariableAnalysis
     /// </summary>
     public static GlobalVariableScope Analyze(BlockStatement program, string path, ILangInterpreter interpreter)
     {
-        var scope = new GlobalVariableScope();
+        var scope = new GlobalVariableScope
+        {
+            // 入口程序也要记录 import 提升进来的模块变量（原始名 → 提供方隔离槽位），
+            // 入口函数体才能像模块函数一样绑定到提供方模块的同一份存储（批次 50）。
+            ActiveModuleImports = new Dictionary<string, string>(StringComparer.Ordinal)
+        };
 
         try
         {
@@ -82,7 +87,10 @@ public static class GlobalVariableAnalysis
         {
             // 分析失败时退回旧行为：所有顶层变量保持为局部变量，
             // 由后续编译阶段按原逻辑报告未声明变量。
-            return new GlobalVariableScope();
+            return new GlobalVariableScope
+            {
+                ActiveModuleImports = new Dictionary<string, string>(StringComparer.Ordinal)
+            };
         }
 
         return scope;

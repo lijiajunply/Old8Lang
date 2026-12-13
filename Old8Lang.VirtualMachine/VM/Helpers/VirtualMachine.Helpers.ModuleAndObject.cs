@@ -45,18 +45,18 @@ public partial class VirtualMachine
                     Exports = symbols.Keys.ToDictionary(name => name,
                         name => new ExportedSymbol(name, ExportedSymbolType.Variable))
                 };
-                _moduleRegistry.RegisterModule(moduleName, bytecode, symbols);
+                _moduleRegistry.RegisterModule(moduleName, bytecode, ModuleGlobals.FromValues(symbols));
                 return;
             }
 
             // 加载并编译模块
             var moduleBytecode = _moduleLoader.LoadModule(moduleName);
 
-            // 创建模块的全局变量空间
-            var moduleGlobals = new Dictionary<string, object?>();
+            // 创建模块的全局变量存储（名字 -> 共享单元）
+            var moduleGlobals = new ModuleGlobals();
             foreach (var globalVar in moduleBytecode.GlobalVariables)
             {
-                moduleGlobals[globalVar] = null;
+                moduleGlobals.Declare(globalVar);
             }
 
             // 执行模块的初始化代码（如果有入口点）
@@ -95,8 +95,9 @@ public partial class VirtualMachine
                 // 执行模块初始化
                 moduleVM.Execute();
 
-                // 获取模块的全局变量（从 ConcurrentDictionary 转换为 Dictionary）
-                moduleGlobals = moduleVM.SnapshotGlobalValues();
+                // 获取模块的全局变量存储：导入别名按引用绑定到提供方模块的共享单元，
+                // 其余名字复制当前值（都在同一份模块存储里，不再另建快照副本）。
+                moduleGlobals = moduleVM.BuildModuleGlobals();
 
                 // 传递性导入：将模块VM加载的所有依赖模块也注册到当前VM的模块注册表中
                 foreach (var depModuleName in moduleVM._moduleRegistry.GetLoadedModuleNames())

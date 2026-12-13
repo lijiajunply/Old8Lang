@@ -11,6 +11,7 @@ using Old8Lang.Bytecode.Core;
 using Old8Lang.Compiler;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Interpreter;
+using Old8Lang.ModuleSystem.Resolution;
 using Old8Lang.ModuleSystem.StandardLibrary;
 using Old8Lang.TypeSystem;
 using Old8Lang.Error;
@@ -31,6 +32,16 @@ public class BytecodeCompiler : IBytecodeCompiler
     /// 这样主文件与模块文件编译出的指令都能带上真实路径（跨文件断点依赖）。
     /// </summary>
     public string? SourceFilePath { get; set; }
+
+    /// <summary>
+    /// 编译期解析 <c>import</c> 目标模块、登记导入符号名时使用的参考文件路径。
+    /// </summary>
+    /// <remarks>
+    /// 优先取 <see cref="SourceFilePath"/>；命令行只把文件名传给解释器而不传给编译器时，
+    /// 退回 AST 记录的文件名。它只用于编译期取模块顶层姓名，不写入字节码，
+    /// 因此不会改变运行时相对导入的解析基准。
+    /// </remarks>
+    public string? ImportResolutionFileName { get; set; }
     private readonly Stack<Scope> _scopes = new();
     private FunctionMetadata? _currentFunction;
     private ClassMetadata? _currentClass;
@@ -215,6 +226,10 @@ public class BytecodeCompiler : IBytecodeCompiler
             SourceFilePath = sourceFilePath;
         }
 
+        ImportResolutionFileName = string.IsNullOrWhiteSpace(SourceFilePath)
+            ? ast.Position.FileName
+            : SourceFilePath;
+
         // 源文件路径顺带记到字节码上（不序列化）：虚拟机执行时据此把
         // `import "./x.old8"` 解析到源文件所在目录，与解释器/IL 保持一致。
         _bytecodeFile.SourceFilePath = SourceFilePath;
@@ -232,6 +247,10 @@ public class BytecodeCompiler : IBytecodeCompiler
 
         // 第一阶段：预处理，扫描所有顶层变量声明（全局变量）
         PreprocessGlobalVariables(ast);
+
+        // 模块导入带来的符号名必须在类/函数体编译之前登记：类方法与函数体先于顶层语句编译，
+        // 否则它们对导入变量的赋值会被误判成「新声明的局部变量」（Todo 2456）。
+        PreprocessImportNames(ast);
 
         // 顶层 lock(全局标识符) 的锁定标记提前登记（T10）：函数体先于顶层语句编译，
         // 顺序登记会漏掉函数体里对同名全局的 del 检查。
@@ -358,6 +377,104 @@ public class BytecodeCompiler : IBytecodeCompiler
                 // 供函数体等后续无注解写入时继续按原注解校验（G1/R06）。
                 DeclareGlobalVariable(setStatement.Id.IdName, setStatement.Id.AssumptionType);
             }
+        }
+    }
+
+    /// <summary>
+    /// 预处理阶段：登记 import 语句引入的名字（模块别名、选择性导入名、plain import 的模块顶层变量名）。
+    /// </summary>
+    /// <remarks>
+    /// 这些名字在运行期是「已存在的绑定」，函数体里的 <c>名字 &lt;- 值</c> 必须写回该绑定，
+    /// 而不是新声明一个同名局部变量；与解释器按作用域查找绑定的语义保持一致（Todo 2456）。
+    /// 普通文件模块的导出名只有在编译期能解析到模块文件时才登记；
+    /// 标准库与动态导入不在此列（运行期按模块对象解析）。
+    /// </remarks>
+    private void PreprocessImportNames(BlockStatement ast)
+    {
+        foreach (var statement in ast.ImportStatements.Concat(ast.OtherStatements))
+        {
+            if (statement is not ImportStatement import || import.IsDynamicImport)
+            {
+                continue;
+            }
+
+            var moduleName = import.GetImportString();
+            if (StandardLibraries.IsStandardLibrary(moduleName))
+            {
+                continue;
+            }
+
+            if (import.GetFromClause())
+            {
+                var specifiers = import.GetImportSpecifiers();
+                if (specifiers.Count > 0)
+                {
+                    foreach (var specifier in specifiers)
+                    {
+                        RegisterImportedName(specifier.Alias);
+                    }
+                }
+                else
+                {
+                    // import * from "module"
+                    RegisterPlainImportedVariableNames(moduleName);
+                }
+
+                continue;
+            }
+
+            if (import.GetModuleAlias() is { } moduleAlias)
+            {
+                RegisterImportedName(moduleAlias);
+                continue;
+            }
+
+            // import "module"
+            RegisterPlainImportedVariableNames(moduleName);
+        }
+    }
+
+    /// <summary>
+    /// 编译期登记 plain import（<c>import "mod"</c>）带来的模块顶层变量名。
+    /// </summary>
+    /// <remarks>
+    /// 运行时导入发生在编译之后，编译器若不知道这些名字，模块函数体里的
+    /// <c>x &lt;- 值</c> 会被当成新声明的局部变量，写入落不到提供方模块的存储上（Todo 2456）。
+    /// 这里按运行时同一条路径解析模块、只解析出 AST，取顶层变量名登记为导入名；
+    /// 解析不到（运行时才可见的路径、解析失败等）时保持旧行为，不影响编译结果。
+    /// </remarks>
+    private void RegisterPlainImportedVariableNames(string moduleName)
+    {
+        try
+        {
+            var resolver = new ModuleResolver(StandardLibraries);
+            var resolution = resolver.ResolveModule(moduleName, ImportResolutionFileName);
+            if (!resolution.IsSuccess || string.IsNullOrEmpty(resolution.ResolvedPath))
+            {
+                return;
+            }
+
+            var resolvedPath = resolution.ResolvedPath;
+            if (!File.Exists(resolvedPath) || !RuntimeVisitors.HasInterpreterHost)
+            {
+                return;
+            }
+
+            var host = RuntimeVisitors.CreateInterpreterHost(StandardLibraries);
+            var block = host.Build(File.ReadAllText(resolvedPath), resolvedPath);
+            foreach (var statement in block.OtherStatements)
+            {
+                // 顶层无注解的 `_ <- ...` 是弃元，不会成为模块变量（与全局变量预处理一致）
+                if (statement is SetStatement { Id: not null } setStatement &&
+                    (setStatement.Id.IdName != "_" || !string.IsNullOrEmpty(setStatement.Id.AssumptionType)))
+                {
+                    RegisterImportedName(setStatement.Id.IdName);
+                }
+            }
+        }
+        catch (Exception)
+        {
+            // 编译期探测失败不改变编译结果：运行时仍按原有导入流程装载模块。
         }
     }
 

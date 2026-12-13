@@ -23,6 +23,8 @@ public sealed class AwaitInterleavingMatrixTests : IDisposable
         async func fastTask(signal:object) -> string { await signal; return "fast" }
         async func slowTask(signal:object) -> string { await signal; return "slow" }
         async func choose(useFast:bool, fast:object, slow:object) -> string {
+            // 分支内首次赋值属于块作用域（与解释器/VM 一致），先声明函数级变量再在分支里写穿。
+            result <- ""
             if useFast { result <- await fastTask(fast) }
             else { result <- await slowTask(slow) }
             return result
@@ -125,12 +127,13 @@ public sealed class AwaitInterleavingMatrixTests : IDisposable
                                     line.Contains("::<>u__0", StringComparison.Ordinal));
         Assert.Contains(il, line => line.Contains(": ldfld ", StringComparison.Ordinal) &&
                                     line.Contains("::<>u__1", StringComparison.Ordinal));
-        // 两支分别写入 result，再合流到同一段读取。
-        Assert.Equal(2, il.Count(line => line.Contains(": stfld ", StringComparison.Ordinal) &&
+        // 声明处写一次，随后两支各写一次；两处写入后合流到同一段读取。
+        Assert.Equal(3, il.Count(line => line.Contains(": stfld ", StringComparison.Ordinal) &&
                                          line.Contains("::result", StringComparison.Ordinal)));
-        int mergeJump = Array.FindIndex(il, line => line.Contains("br 0111", StringComparison.Ordinal));
-        Assert.True(mergeJump >= 0, "缺少快分支合流跳转");
-        Assert.Contains(il.Skip(mergeJump), line => line.Contains(": ldfld ", StringComparison.Ordinal) &&
+        int lastWrite = Array.FindLastIndex(il, line => line.Contains(": stfld ", StringComparison.Ordinal) &&
+                                                        line.Contains("::result", StringComparison.Ordinal));
+        Assert.True(lastWrite >= 0, "缺少 result 写入");
+        Assert.Contains(il.Skip(lastWrite), line => line.Contains(": ldfld ", StringComparison.Ordinal) &&
                                                     line.Contains("::result", StringComparison.Ordinal));
         // 返回槽只由合流路径写入，完成时只调用一次 SetResult；异常路径只调用一次 SetException。
         Assert.Contains(il, line => line.Contains(": stfld ", StringComparison.Ordinal) &&

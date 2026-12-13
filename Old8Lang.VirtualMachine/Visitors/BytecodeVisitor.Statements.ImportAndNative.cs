@@ -52,7 +52,7 @@ public partial class BytecodeVisitor
             }
             else if (importSpecifiers is { Count: 0 })
             {
-                // import * from "module"
+                // import * from "module"（导入名已在预处理阶段登记）
                 Emit(OpCode.ImportAll, moduleName);
             }
         }
@@ -69,7 +69,7 @@ public partial class BytecodeVisitor
             }
             else
             {
-                // 简单导入：导入所有导出符号
+                // 简单导入：导入所有导出符号（导入名已在预处理阶段登记）
                 Emit(OpCode.ImportAll, moduleName);
             }
         }

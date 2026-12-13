@@ -2875,3 +2875,44 @@ Todo「方法重载与嵌套类在 VM/IL 受限」、Todo「IL 对联合类型�
 - `--self-test` 通过（EXIT=0）：`R-COVERAGE / R-DEFECT / R-DEFECT-PRECISE / R-EVIDENCE / R-ASSERTION / R-DECLARED / R-STAGE 反例全部检出`。
 - `check_layout.py` 通过。
 - V1 代理触达 150 轮上限后由主代理接管：在其工作树验证 6/6 通过后取 diff 合入主树，重新构建并复跑 22/22 与 mixin/类前向探针。
+
+## 8.84 批次 50 修复记录（2026-12-13）
+
+**探针（修复前 → 修复后，三模式）**
+
+| 探针 | 修复前 | 修复后 |
+|---|---|---|
+| VM 未赋值全局 `/tmp/b50p/read_before_assign.old8` | `-vm` 输出 `null`（预置槽位） | `-f`/`-vm` 读取点 `NAME_ERROR 名称 'x' 未定义`，`-il` 编译期拒绝；`x <- null` 仍为合法空值 |
+| IL 异步分支首赋变量 `/tmp/b50b2-worktree` 探针 `p1_async_branch.old8` | `-il` 输出 `cond[fast]`/`cond[slow]`；`-f`/`-vm` `NAME_ERROR` | 三模式一致拒绝（`-il` 编译期、`-f`/`-vm` 运行期，均含变量名）；`while`/`for` 同因泄漏同步修正 |
+| IL 异步块作用域正向用例（分支写穿、跨 await、嵌套块、try/catch/finally、块后重声明） | — | 三模式输出一致，无回归 |
+| MoveNext NRE 复检（B2 探针 `p2_global_rebind.old8`） | 历史 NRE | 基线与修复后各 `-il` 20/20 无 NRE、无异常退出，未复现，保持待办 |
+| 同步 lambda await 复检（B2 探针 `p3_sync_lambda_await.old8`） | 历史静默跳过 | 基线与修复后各 `-il` 20/20 均 `sync:1/final:2:2/done`，未复现，保持待办 |
+| await 条件分支复检 `/tmp/b50-main/await_cond.old8` | 历史偶发空串 | `-il` 30/30、`-f`/`-vm` 各 1 次一致；批次 49/50 累计 120 次无空串，未复现 |
+| IL 异步生成器同进程连续编译复检 | 历史偶发提前结束 | 10 进程 × 20 轮、200 组/400 次编译全过（累计 20 进程/400 组/800 编译），未复现 |
+| 入口函数读导入模块变量 `/tmp/b49x/main_entryfn.old8` | `-il` 编译期 `变量 'base' 未声明`；`-f` `41` | 三模式 `41` |
+| 入口重赋值与模块存储隔离 `/tmp/b50edge/main3.old8` | — | 三模式 `41/7/42`（入口重赋值 7，模块函数仍读 41） |
+| 入口先后普通导入同名模块变量 `/tmp/b50edge/main2.old8` | `-il` 运行期 `NAME_ERROR` 槽位未定义（基线复现，与本批无关） | 另立 Todo；`-f`/`-vm` `20/10/20` |
+| 入口函数声明在导入之前 `/tmp/b50edge/main4.old8` | `-il` 编译期 `变量 'base' 未声明`；`-f`/`-vm` `41` | 另立 Todo 待后续批次 |
+| VM 导入变量写回 `/tmp/b50wb/main_{plain,alias,sel}.old8` | `-vm` `41/42`（写入副本）；普通导入下 `-f` `10/42`（闭包导入表陈旧） | 三模式均 `10/11`（普通/别名/选择性三种入口） |
+| 入口相对导入、CWD 为其它目录（`cd /tmp; dotnet App.dll -f /tmp/b50wb/main_*.old8`） | `-f`/`-il` 报模块不存在（按 CWD 解析） | 三模式均 `10/11`；入口目录优先、CWD 回退 |
+| 模块函数体内调用别名导入函数 `/tmp/b50wb/main_nested.old8`（`c.inner()`） | — | `-f`/`-vm` `7`；`-il` `RUNTIME_ERROR invalid program`，另立 Todo（既有 IL codegen 缺口） |
+| 一致性 `SYN-OP-006-N4`（`candidate?.one(await ...) ?? "none"`） | 严格档首跑 `-il` 编译期 `变量 '<>__async_tmp_1' 未声明`（块作用域可见集合把合成临时变量一并隐藏，批次 50 B2 回归） | 三模式均 `1,none,0,arg,1,fallback,changed,user!,none`；合成临时变量不随块退出隐藏，一致性严格档 1003/1003 通过 |
+| npm audit（`vscode-old8lang`） | 11 moderate（1 critical/5 high/12 moderate 的更早基线） | 9 moderate，`--omit=dev` 为 0；剩 eslint 8 依赖链，保持待办 |
+
+**回归**
+
+- 新增 `tests/Old8Lang.Tests.Backends/VirtualMachine/Execution/VMUnassignedGlobalReadCrossModeTests.cs`（4 例）。
+- 新增 `tests/Old8Lang.Tests.Backends/Compiler/AsyncBlockScopeCrossModeTests.cs`（6 例）；`AwaitInterleavingMatrixTests`/`CliDllCompilationTests` 按新作用域语义预声明变量。
+- 新增 `tests/Old8Lang.Tests.Backends/Compiler/Modules/EntryFunctionModuleVariableCrossModeTests.cs`（2 例）。
+- 新增 `tests/Old8Lang.Tests.Backends/Compiler/Modules/VMImportedModuleVariableWriteBackCrossModeTests.cs`（3 例，普通/别名/选择性写回）。
+- 新增 `tests/Old8Lang.Tests.Backends/Compiler/Modules/EntryRelativeImportCrossModeTests.cs`（15 例，入口目录优先 / CWD 回退 / 两者皆缺 / 模块内部嵌套相对导入）。
+- 针对性运行（上述新增 + `NestedModuleVariable` + `VMUnassignedGlobalRead`）：37/37 通过。
+- `dotnet test tests/Old8Lang.Tests.Backends -c Release`：2423 通过 / 2 跳过 / 0 失败（46s）。
+
+**门禁**
+
+- 严格档全量 PR 门禁通过（EXIT=0，run-id `b50-strict-20261213b`）：七项目共 5458 例，5456 通过、2 跳过、0 失败；`failures`/`knownFailures`/`knownDefectRecovered`/`emptyProjects`/`infrastructureErrors` 均为空。分项目：Parser 970、Conformance 1003、Runtime 212、Backends 2425（2423 过 / 2 跳过）、Libraries 144、LanguageServer 556、Integration 148。
+- 首跑 `b50-strict-20261213` 抓到一条批次 50 回归（一致性 `SYN-OP-006-N4`：IL 块作用域可见集合把 `<>__async_tmp_*` 合成临时变量一并隐藏），已修复；单独复跑一致性严格档 1003/1003 通过，再以新 run-id 全量复跑获得上述全绿结果。
+- 一致性覆盖门禁通过（EXIT=0，证据 runId `20261213T075600Z-57024fdf`）：`1003 tests, 83 declared unrun entries, scenarios mapped 2720/3012, executed 2976`；本地证据目录含历史运次，校验时把该 jsonl 单独复制到 `/tmp/b50-ev` 隔离运行，`--app` 指向 Release App。
+- `--self-test` 通过（EXIT=0）：`R-COVERAGE / R-DEFECT / R-DEFECT-PRECISE / R-EVIDENCE / R-ASSERTION / R-DECLARED / R-STAGE 反例全部检出`；`R-STAGE` 需 `dotnet` 在 PATH（已导出 `/usr/local/share/dotnet`）。
+- `check_layout.py` 通过。

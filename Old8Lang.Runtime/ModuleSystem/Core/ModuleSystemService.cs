@@ -282,7 +282,11 @@ public class ModuleSystemService
                 var moduleManager = CreateIsolatedModuleManager(manager, absolutePath);
                 loadResult.Block.Accept(RuntimeVisitors.CreateInterpreter(moduleManager));
 
-                UpdateFunctionCapturedScopes(moduleManager.ImportInfos.ToList(), moduleManager, bindUnboundFunctions: true);
+                // 与 from 子句共用同一份模块捕获作用域：各函数独立克隆会留下重绑前的导入表，
+                // 模块函数经由导入函数写回提供方时读到的仍是旧环境（普通导入写回不传播）。
+                var moduleCaptureScope = moduleManager.Clone();
+                UpdateFunctionCapturedScopes(moduleManager.ImportInfos.ToList(), moduleManager,
+                    bindUnboundFunctions: true, captureScope: moduleCaptureScope);
 
                 // 提取符号创建模块对象
                 var symbols = _symbolExtractor.ExtractSymbols(moduleManager);

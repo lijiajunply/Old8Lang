@@ -102,6 +102,8 @@ public partial class VirtualMachine
                     }
 
                     slot.SetValue(globalValue);
+                    // 本文件重新赋值后，原先的模块导入别名不再成立
+                    ClearImportedGlobalAlias(varName);
                 }
                 else if (!frame.ClosureEnvironment.TrySetVmValue(varName, globalValue))
                 {

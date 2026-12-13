@@ -309,6 +309,16 @@ public partial class BytecodeVisitor
                 // 当前栈布局：value（在栈顶），先压入接收者再交换。
                 EmitBareFieldStoreTarget(varName);
             }
+            else if (_compiler.IsImportedName(varName))
+            {
+                // 从其它模块导入的名字（plain import / 选择性导入）：与解释器一致，
+                // 赋值写回原绑定而不是新声明的局部变量，否则模块函数写入不会落到提供方存储（Todo 2456）
+                Emit(OpCode.StoreGlobal, varName);
+                if (hasOwnAnnotation)
+                {
+                    Emit(OpCode.MarkAnnotationActive, varName);
+                }
+            }
             else
             {
                 // 新变量：根据作用域决定是全局变量还是局部变量

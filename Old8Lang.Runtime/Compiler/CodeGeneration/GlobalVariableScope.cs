@@ -60,6 +60,14 @@ public sealed class GlobalVariableScope
             return ownSlot;
         }
 
+        // 入口程序没有模块映射（ActiveModuleVariables 为 null）：入口自己的顶层变量
+        // 若已提升为裸名槽位，优先使用该槽位。导入提升在运行期把模块值复制到这个槽位，
+        // 先后顺序由执行顺序保证；函数体读它才能看到入口自己的重新赋值（批次 50）。
+        if (ActiveModuleVariables is null && SlotNames.Contains(name))
+        {
+            return name;
+        }
+
         // 本模块 import 进来的模块变量：提供方模块的槽位才是真实存储，
         // 函数体只能按这条槽位读写（否则嵌套导入的内层变量会被判成「变量未声明」）。
         if (ActiveModuleImports is { } importedMap && importedMap.TryGetValue(name, out var importedSlot))

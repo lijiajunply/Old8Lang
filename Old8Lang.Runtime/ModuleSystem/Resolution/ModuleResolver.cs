@@ -626,12 +626,17 @@ public class ModuleResolver
     /// <summary>
     /// 解析本地文件
     /// </summary>
+    /// <remarks>
+    /// 相对路径优先按发起导入的源文件所在目录解析（入口文件即入口所在目录，模块文件即模块所在目录）；
+    /// 源文件目录下找不到时回退进程当前工作目录，保持「以工作目录启动脚本」的既有用法。
+    /// 入口用绝对路径从任意目录启动、依赖模块只放在工作目录时依赖这条回退。
+    /// </remarks>
     private string? ResolveLocalFile(string moduleName, string? currentFilePath, List<string> attemptedPaths)
     {
         // 添加扩展名（如果需要）
         var fileName = _pathResolver.EnsureExtension(moduleName);
 
-        // 解析路径
+        // 解析路径：优先源文件所在目录
         var filePath = _pathResolver.ResolvePath(fileName, currentFilePath);
 
         attemptedPaths.Add(filePath);
@@ -640,6 +645,20 @@ public class ModuleResolver
         if (File.Exists(filePath))
         {
             return Path.GetFullPath(filePath);
+        }
+
+        // 回退：源文件目录下不存在时按进程当前工作目录再试一次
+        if (!string.IsNullOrEmpty(currentFilePath))
+        {
+            var cwdPath = _pathResolver.ResolvePath(fileName, null);
+            if (!string.Equals(cwdPath, filePath, StringComparison.Ordinal))
+            {
+                attemptedPaths.Add(cwdPath);
+                if (File.Exists(cwdPath))
+                {
+                    return Path.GetFullPath(cwdPath);
+                }
+            }
         }
 
         return null;

@@ -54,6 +54,32 @@ public class AsyncStateMachineGenerator : IAsyncStateMachineGenerator
     // match 分支绑定遮蔽同名提升变量期间，暂时让名字解析落到分支绑定槽位。
     private readonly Dictionary<string, int> _shadowedVariableNames = new(StringComparer.Ordinal);
 
+    // 当前词法作用域里可见的提升字段名：块体内首次赋值的变量在块结束后必须不可见，
+    // 与解释器/VM 的块作用域一致（字段本身保留，只是退出块后不再参与名字解析）。
+    private readonly HashSet<string> _visibleVariableNames = new(StringComparer.Ordinal);
+
+    /// <summary>快照当前可见的提升变量名。</summary>
+    public HashSet<string> SnapshotVisibleVariables() => new(_visibleVariableNames, StringComparer.Ordinal);
+
+    /// <summary>恢复到快照的可见集合，返回因退出块作用域而不可见的变量名。</summary>
+    public IReadOnlyList<string> RestoreVisibleVariables(HashSet<string> snapshot)
+    {
+        List<string>? hidden = null;
+        foreach (var name in VariableFields.Keys)
+        {
+            if (snapshot.Contains(name)) continue;
+            // 编译器合成的 await 临时变量不属于用户块作用域：它们在分支块内赋值、
+            // 在块外被 ?? / ?. 的短路展开读取，不能随块退出隐藏。
+            if (name.StartsWith(AsyncExpressionAwaitLowerer.TempVariablePrefix, StringComparison.Ordinal)) continue;
+            if (_visibleVariableNames.Remove(name))
+            {
+                (hidden ??= []).Add(name);
+            }
+        }
+
+        return (IReadOnlyList<string>?)hidden ?? [];
+    }
+
     /// <summary>分支绑定遮蔽窗口内，同名提升字段不得参与名字解析。</summary>
     public bool IsVariableShadowed(string name) => _shadowedVariableNames.ContainsKey(name);
 
@@ -842,11 +868,17 @@ public class AsyncStateMachineGenerator : IAsyncStateMachineGenerator
     /// </summary>
     public void DefineVariable(string name, Type type)
     {
-        if (VariableFields.ContainsKey(name)) return;
+        if (VariableFields.ContainsKey(name))
+        {
+            // 同名变量在块结束后再次声明：字段沿用第一次的类型，但重新进入当前作用域。
+            _visibleVariableNames.Add(name);
+            return;
+        }
         if (TypeBuilder == null) throw new InvalidOperationException("TypeBuilder not initialized");
         
         var field = TypeBuilder.DefineField(name, type, FieldAttributes.Public);
         VariableFields[name] = field;
+        _visibleVariableNames.Add(name);
 
         if (_captureCellNames.Contains(name))
         {
@@ -1000,6 +1032,7 @@ public class AsyncStateMachineGenerator : IAsyncStateMachineGenerator
     public bool TryLoadVariable(ILGenerator il, string name)
     {
         if (IsVariableShadowed(name)) return false;
+        if (!_visibleVariableNames.Contains(name)) return false;
         if (!VariableFields.TryGetValue(name, out var field)) return false;
 
         if (_captureCellFields.TryGetValue(name, out var cellField))
@@ -1038,6 +1071,7 @@ public class AsyncStateMachineGenerator : IAsyncStateMachineGenerator
     public bool TryLoadVariableSnapshotObject(ILGenerator il, string name)
     {
         if (IsVariableShadowed(name)) return false;
+        if (!_visibleVariableNames.Contains(name)) return false;
         if (!VariableFields.TryGetValue(name, out var field)) return false;
 
         if (_captureCellFields.TryGetValue(name, out var cellField))
@@ -1087,14 +1121,16 @@ public class AsyncStateMachineGenerator : IAsyncStateMachineGenerator
     }
 
     public Type? GetVariableType(string name) =>
-        VariableFields.TryGetValue(name, out var field) ? field.FieldType : null;
+        _visibleVariableNames.Contains(name) && VariableFields.TryGetValue(name, out var field)
+            ? field.FieldType
+            : null;
 
     /// <summary>
     /// 存储变量（到字段）
     /// </summary>
     public void StoreVariable(ILGenerator il, string name)
     {
-        if (VariableFields.TryGetValue(name, out var field))
+        if (_visibleVariableNames.Contains(name) && VariableFields.TryGetValue(name, out var field))
         {
             if (_captureCellFields.TryGetValue(name, out var cellField))
             {

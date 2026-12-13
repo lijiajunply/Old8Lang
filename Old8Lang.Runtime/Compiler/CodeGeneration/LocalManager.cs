@@ -495,7 +495,8 @@ public class LocalManager
     /// 与解释器「语句体内首次声明的变量在语句之后不可见」的块作用域一致。
     /// 对进入前已存在绑定的赋值不在移除范围内，写穿语义保持不变。
     /// </remarks>
-    public BlockScopeSnapshot PushBlockScope() => new(LocalVar.Keys);
+    public BlockScopeSnapshot PushBlockScope() =>
+        new(LocalVar.Keys, AsyncStateMachineGenerator?.SnapshotVisibleVariables());
 
     /// <summary>退出控制流语句体的块作用域，移除体内新声明的局部绑定。</summary>
     public void PopBlockScope(BlockScopeSnapshot scope)
@@ -509,19 +510,32 @@ public class LocalManager
             }
         }
 
-        if (declarations is null)
+        if (declarations is not null)
         {
-            return;
+            foreach (var name in declarations)
+            {
+                RemoveBlockScopedBinding(name);
+            }
         }
 
-        foreach (var name in declarations)
+        // 异步状态机的提升字段不登记在 LocalVar 里，块结束后要让名字解析重新不可见，
+        // 否则体内首次赋值的变量会泄漏到函数作用域（与解释器/VM 的块作用域不一致）。
+        if (AsyncStateMachineGenerator is { } stateMachine && scope.AsyncVisibleVariables is { } visibleBefore)
         {
-            LocalVar.Remove(name);
-            LocalVarTypes.Remove(name);
-            LocalVarAnnotations.Remove(name);
-            LogicalVarTypes.Remove(name);
-            ReadonlyNames.Remove(name);
+            foreach (var name in stateMachine.RestoreVisibleVariables(visibleBefore))
+            {
+                RemoveBlockScopedBinding(name);
+            }
         }
+    }
+
+    private void RemoveBlockScopedBinding(string name)
+    {
+        LocalVar.Remove(name);
+        LocalVarTypes.Remove(name);
+        LocalVarAnnotations.Remove(name);
+        LogicalVarTypes.Remove(name);
+        ReadonlyNames.Remove(name);
     }
 
     /// <summary>
@@ -529,12 +543,16 @@ public class LocalManager
     /// </summary>
     public sealed class BlockScopeSnapshot
     {
-        internal BlockScopeSnapshot(IEnumerable<string> boundNames)
+        internal BlockScopeSnapshot(IEnumerable<string> boundNames, HashSet<string>? asyncVisibleVariables = null)
         {
             BoundNames = new HashSet<string>(boundNames, StringComparer.Ordinal);
+            AsyncVisibleVariables = asyncVisibleVariables;
         }
 
         internal HashSet<string> BoundNames { get; }
+
+        /// <summary>进入块之前异步状态机里可见的提升变量；非异步编译为 null。</summary>
+        internal HashSet<string>? AsyncVisibleVariables { get; }
     }
 
     /// <summary>

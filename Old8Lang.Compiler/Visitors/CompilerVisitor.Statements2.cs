@@ -2892,10 +2892,17 @@ public partial class CompilerVisitor
             // 执行导入并缓存
             var code = isDirectory ? Apis.FromDirectory(moduleAbsolutePath) : Apis.FromFile(moduleAbsolutePath);
             var importOriginalPath = local.FilePath;
+            // 解释器上下文的 Manager.Path 也要指向模块文件：模块体内的嵌套别名导入会走解释器侧
+            // 路径解析，保持空值会退化成「相对当前工作目录」，与解释器/VM 按模块自身目录解析不一致。
+            var importOriginalManagerPath = local.Interpreter?.Manager.Path ?? "";
             local.FilePath = moduleAbsolutePath;
+            if (local.Interpreter is not null)
+            {
+                local.Interpreter.Manager.Path = moduleAbsolutePath;
+            }
             try
             {
-                var block = local.Interpreter?.Build(code: code);
+                var block = local.Interpreter?.Build(code, moduleAbsolutePath);
 
                 // 缓存模块
                 if (block is not null && local.Interpreter is not null)
@@ -2991,6 +2998,10 @@ public partial class CompilerVisitor
             finally
             {
                 local.FilePath = importOriginalPath;
+                if (local.Interpreter is not null)
+                {
+                    local.Interpreter.Manager.Path = importOriginalManagerPath;
+                }
             }
 
             local.FileModuleExports.TryGetValue(moduleAbsolutePath, out var freshRegistered);
@@ -3097,8 +3108,8 @@ public partial class CompilerVisitor
     /// 嵌套导入（A 导入 B，A 的导出函数读 B 的模块变量）时，B 的变量落在 B 自己的隔离槽位上。
     /// A 的函数体编译进独立 <c>DynamicMethod</c>，看不到内联时建立的裸名局部槽，
     /// 只能按本映射把裸名解析到 B 的槽位（同一份存储）。后导入者覆盖先导入者，
-    /// 模块自己的声明优先级由 <see cref="GlobalVariableScope.ResolveSlotName"/> 保证。
-    /// 入口程序没有模块上下文（<see cref="GlobalVariableScope.ActiveModuleImports"/> 为 null），保持既有行为。
+    /// 模块自己的声明优先级由 <see cref="GlobalVariableScope.ResolveSlotName"/> 保证；
+    /// 入口作用域也带本映射（批次 50），入口函数体才能读到导入提升的模块变量。
     /// </remarks>
     private void PropagateModuleVariableSlots(FileModuleExports? exports)
     {
