@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
@@ -16,88 +17,34 @@ namespace Old8Lang.GlobalFunctions.Implementations.Concurrency;
 /// <summary>
 /// ChannelCreate 函数 - 创建无界通道
 /// </summary>
-public sealed class ChannelCreateFunction : BaseGlobalFunction
+public sealed class ChannelCreateFunction : IntResourceGlobalFunction<int>
 {
     public override string[] Names => ["ChannelCreate"];
     public override string[] ParameterNames => [];
     public override int MinParameterCount => 0;
     public override int MaxParameterCount => 0;
 
-    protected override LangValueType ExecuteInternal(
-        List<LangExpression> parameters,
-        VariateManager manager,
-        SourcePosition position)
-    {
-        int id = ResourceManager.CreateChannel();
-        return new IntLangValue(id);
-    }
+    protected override MethodInfo ResourceMethod =>
+        GlobalMethodInfoCache.GetMethod(typeof(ResourceManager), nameof(ResourceManager.CreateChannel));
 
-    protected override void GenerateIlInternal(
-        List<LangExpression> parameters,
-        ILGenerator ilGenerator,
-        LocalManager local,
-        SourcePosition position)
-    {
-        var method = GlobalMethodInfoCache.GetMethod(typeof(ResourceManager), nameof(ResourceManager.CreateChannel));
-        GlobalFunctionIlBoundary.EmitCall(ilGenerator, PrimaryName, method, position);
-    }
-
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
-    {
-        return typeof(int);
-    }
-
-    protected override object ExecuteInVMInternal(object?[] arguments)
-    {
-        return ResourceManager.CreateChannel();
-    }
+    protected override int Invoke(ReadOnlySpan<int> arguments) => ResourceManager.CreateChannel();
 }
 
 /// <summary>
 /// ChannelCreateBounded 函数 - 创建有界通道
 /// </summary>
-public sealed class ChannelCreateBoundedFunction : BaseGlobalFunction
+public sealed class ChannelCreateBoundedFunction : IntResourceGlobalFunction<int>
 {
     public override string[] Names => ["ChannelCreateBounded"];
     public override string[] ParameterNames => ["capacity"];
     public override int MinParameterCount => 1;
     public override int MaxParameterCount => 1;
 
-    protected override LangValueType ExecuteInternal(
-        List<LangExpression> parameters,
-        VariateManager manager,
-        SourcePosition position)
-    {
-        var results = EvaluateParameters(parameters, manager);
-        int capacity = ((IntLangValue)results[0]).Value;
-        int id = ResourceManager.CreateBoundedChannel(capacity);
-        return new IntLangValue(id);
-    }
+    protected override MethodInfo ResourceMethod =>
+        GlobalMethodInfoCache.GetMethod(typeof(ResourceManager), nameof(ResourceManager.CreateBoundedChannel));
 
-    protected override void GenerateIlInternal(
-        List<LangExpression> parameters,
-        ILGenerator ilGenerator,
-        LocalManager local,
-        SourcePosition position)
-    {
-        // 加载 capacity 参数
-        ConcurrencyIlHelpers.EmitLoadIntArgument(parameters[0], ilGenerator, local);
-
-        // 调用 ResourceManager.CreateBoundedChannel(int)
-        var method = GlobalMethodInfoCache.GetMethod(typeof(ResourceManager), nameof(ResourceManager.CreateBoundedChannel));
-        GlobalFunctionIlBoundary.EmitCall(ilGenerator, PrimaryName, method, position);
-    }
-
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
-    {
-        return typeof(int);
-    }
-
-    protected override object ExecuteInVMInternal(object?[] arguments)
-    {
-        int capacity = Convert.ToInt32(arguments[0]);
-        return ResourceManager.CreateBoundedChannel(capacity);
-    }
+    protected override int Invoke(ReadOnlySpan<int> arguments) =>
+        ResourceManager.CreateBoundedChannel(arguments[0]);
 }
 
 /// <summary>
@@ -325,95 +272,31 @@ public sealed class ChannelTryReceiveFunction : BaseGlobalFunction
 /// <summary>
 /// ChannelClose 函数 - 关闭通道
 /// </summary>
-public sealed class ChannelCloseFunction : BaseGlobalFunction
+public sealed class ChannelCloseFunction : IntVoidResourceGlobalFunction
 {
     public override string[] Names => ["ChannelClose"];
     public override string[] ParameterNames => ["channelId"];
     public override int MinParameterCount => 1;
     public override int MaxParameterCount => 1;
 
-    protected override LangValueType ExecuteInternal(
-        List<LangExpression> parameters,
-        VariateManager manager,
-        SourcePosition position)
-    {
-        var results = EvaluateParameters(parameters, manager);
-        int channelId = ((IntLangValue)results[0]).Value;
-        ResourceManager.CloseChannel(channelId);
-        return new VoidLangValue();
-    }
+    protected override MethodInfo ResourceMethod =>
+        GlobalMethodInfoCache.GetMethod(typeof(ResourceManager), nameof(ResourceManager.CloseChannel));
 
-    protected override void GenerateIlInternal(
-        List<LangExpression> parameters,
-        ILGenerator ilGenerator,
-        LocalManager local,
-        SourcePosition position)
-    {
-        // 加载 channelId 参数
-        ConcurrencyIlHelpers.EmitLoadIntArgument(parameters[0], ilGenerator, local);
-
-        // 调用 ResourceManager.CloseChannel(int)
-        var method = GlobalMethodInfoCache.GetMethod(typeof(ResourceManager), nameof(ResourceManager.CloseChannel));
-        GlobalFunctionIlBoundary.EmitCall(ilGenerator, PrimaryName, method, position);
-    }
-
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
-    {
-        return typeof(void);
-    }
-
-    protected override object? ExecuteInVMInternal(object?[] arguments)
-    {
-        int channelId = Convert.ToInt32(arguments[0]);
-        ResourceManager.CloseChannel(channelId);
-        return null;
-    }
+    protected override void Invoke(ReadOnlySpan<int> arguments) => ResourceManager.CloseChannel(arguments[0]);
 }
 
 /// <summary>
 /// ChannelDispose 函数 - 销毁通道
 /// </summary>
-public sealed class ChannelDisposeFunction : BaseGlobalFunction
+public sealed class ChannelDisposeFunction : IntVoidResourceGlobalFunction
 {
     public override string[] Names => ["ChannelDispose"];
     public override string[] ParameterNames => ["channelId"];
     public override int MinParameterCount => 1;
     public override int MaxParameterCount => 1;
 
-    protected override LangValueType ExecuteInternal(
-        List<LangExpression> parameters,
-        VariateManager manager,
-        SourcePosition position)
-    {
-        var results = EvaluateParameters(parameters, manager);
-        int channelId = ((IntLangValue)results[0]).Value;
-        ResourceManager.DisposeChannel(channelId);
-        return new VoidLangValue();
-    }
+    protected override MethodInfo ResourceMethod =>
+        GlobalMethodInfoCache.GetMethod(typeof(ResourceManager), nameof(ResourceManager.DisposeChannel));
 
-    protected override void GenerateIlInternal(
-        List<LangExpression> parameters,
-        ILGenerator ilGenerator,
-        LocalManager local,
-        SourcePosition position)
-    {
-        // 加载 channelId 参数
-        ConcurrencyIlHelpers.EmitLoadIntArgument(parameters[0], ilGenerator, local);
-
-        // 调用 ResourceManager.DisposeChannel(int)
-        var method = GlobalMethodInfoCache.GetMethod(typeof(ResourceManager), nameof(ResourceManager.DisposeChannel));
-        GlobalFunctionIlBoundary.EmitCall(ilGenerator, PrimaryName, method, position);
-    }
-
-    protected override Type GetReturnTypeInternal(List<LangExpression> parameters, LocalManager local)
-    {
-        return typeof(void);
-    }
-
-    protected override object? ExecuteInVMInternal(object?[] arguments)
-    {
-        int channelId = Convert.ToInt32(arguments[0]);
-        ResourceManager.DisposeChannel(channelId);
-        return null;
-    }
+    protected override void Invoke(ReadOnlySpan<int> arguments) => ResourceManager.DisposeChannel(arguments[0]);
 }
