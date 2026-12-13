@@ -1473,10 +1473,8 @@ public class BytecodeCompiler : IBytecodeCompiler
             };
 
             // 如果有初始值，计算并添加到常量池
-            if (initialValue != null)
+            if (initialValue != null && TryEvaluateConstantExpression(initialValue, out var constantValue))
             {
-                var constantValue = EvaluateConstantExpression(initialValue);
-
                 // 处理 null 默认值
                 if (constantValue == null)
                 {
@@ -1488,6 +1486,13 @@ public class BytecodeCompiler : IBytecodeCompiler
                     int constantIndex = ConstantPool.AddConstant(constantValue);
                     fieldMetadata.DefaultValueIndex = constantIndex;
                 }
+            }
+            else if (initialValue != null)
+            {
+                // WHY: 非常量默认值不能在编译期求值，编译成 <field_default:类.字段> 函数，实例创建时按运行期作用域求值。
+                CompileDeferredFieldInitializer(className, fieldName, initialValue);
+                fieldMetadata.IsDefaultNull = true;
+                fieldMetadata.DefaultValueIndex = -1;
             }
             else
             {
@@ -1897,6 +1902,49 @@ public class BytecodeCompiler : IBytecodeCompiler
                     entry => EvaluateConstantExpression(entry.Value)),
             _ => throw new NotSupportedException($"虚拟机模式不支持非常量默认参数表达式: {expr.GetType().Name}")
         };
+    }
+
+    /// <summary>
+    /// 尝试在编译期求值；非常量表达式返回 false。
+    /// </summary>
+    private bool TryEvaluateConstantExpression(LangExpression expr, out object? value)
+    {
+        try
+        {
+            value = EvaluateConstantExpression(expr);
+            return true;
+        }
+        catch (NotSupportedException)
+        {
+            value = null;
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// 字段默认值初始化函数的命名约定：<c>&lt;field_default:类名.字段名&gt;</c>。
+    /// 虚拟机在实例创建时按该名字查找并调用，让非常量默认值在运行期按语言作用域求值。
+    /// </summary>
+    public static string FieldDefaultInitializerName(string className, string fieldName) =>
+        $"<field_default:{className}.{fieldName}>";
+
+    /// <summary>
+    /// 把非常量的字段默认值表达式编译成无参函数，并登记进当前字节码文件。
+    /// </summary>
+    private void CompileDeferredFieldInitializer(string className, string fieldName, LangExpression initialValue)
+    {
+        // WHY: 字段默认值在实例创建时于类作用域之外求值，裸名不能解析成 this.字段。
+        var oldClass = _currentClass;
+        _currentClass = null;
+        try
+        {
+            var body = new BlockStatement([new ReturnStatement(initialValue)], initialValue.Position);
+            CompileFunction(FieldDefaultInitializerName(className, fieldName), [], [], [], body);
+        }
+        finally
+        {
+            _currentClass = oldClass;
+        }
     }
 
     /// <summary>

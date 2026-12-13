@@ -20,6 +20,12 @@ internal sealed class ClassInstanceLayout
     public readonly string[] Mixins;
     public readonly string[] AssignableTypeNames;
 
+    /// <summary>
+    /// 非常量字段默认值的运行期求值计划（由虚拟机在首次分配实例时填充）。
+    /// null 表示尚未确定；虚拟机用私有哨兵对象标记「已确定且无需运行期求值」。
+    /// </summary>
+    internal object? DeferredFieldDefaultsPlan { get; set; }
+
     public ClassInstanceLayout(
         ClassMetadata classMetadata,
         string[] fieldNames,

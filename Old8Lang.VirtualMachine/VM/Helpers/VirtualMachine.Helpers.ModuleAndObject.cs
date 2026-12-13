@@ -397,7 +397,35 @@ public partial class VirtualMachine
     private static bool IsMutableFieldDefault(object? value) =>
         value is List<object?> or object?[] or Dictionary<object, object?>;
 
-    private static BytecodeObjectInstance AllocateObjectInstanceFromLayout(ClassMetadata classMetadata, ClassInstanceLayout layout)
+    /// <summary>非常量字段默认值的单个初始化入口。</summary>
+    private sealed record DeferredFieldDefaultEntry(string FieldName, FunctionMetadata Function, ConstantPool ConstantPool);
+
+    /// <summary>非常量字段默认值的运行期求值计划。</summary>
+    private sealed record DeferredFieldDefaultPlan(DeferredFieldDefaultEntry[] Entries);
+
+    /// <summary>已确定「该布局没有非常量字段默认值」的哨兵，避免每次分配重复查找。</summary>
+    private static readonly DeferredFieldDefaultPlan NoDeferredFieldDefaults = new([]);
+
+    private BytecodeObjectInstance AllocateObjectInstanceFromLayout(ClassMetadata classMetadata, ClassInstanceLayout layout)
+    {
+        var obj = AllocateObjectInstanceFromLayoutCore(classMetadata, layout);
+        // WHY: 非常量字段默认值延后到实例创建时求值（与解释器一致），常量默认值仍走预计算槽位。
+        var plan = layout.DeferredFieldDefaultsPlan;
+        if (plan is null)
+        {
+            plan = BuildDeferredFieldDefaults(classMetadata, layout) ?? NoDeferredFieldDefaults;
+            layout.DeferredFieldDefaultsPlan = plan;
+        }
+
+        if (plan is DeferredFieldDefaultPlan { Entries.Length: > 0 } deferred)
+        {
+            ApplyDeferredFieldDefaults(obj, deferred);
+        }
+
+        return obj;
+    }
+
+    private static BytecodeObjectInstance AllocateObjectInstanceFromLayoutCore(ClassMetadata classMetadata, ClassInstanceLayout layout)
     {
         int fieldCount = layout.FieldCount;
         if (fieldCount == 0)
@@ -438,6 +466,94 @@ public partial class VirtualMachine
         }
 
         return new BytecodeObjectInstance(classMetadata, layout, slots);
+    }
+
+    /// <summary>
+    /// 收集布局中每个字段对应的 <c>&lt;field_default:类.字段&gt;</c> 初始化函数。
+    /// 按 <see cref="ClassInstanceLayout.FieldNames"/> 的槽位顺序遍历，字段归属与布局一致（派生类先声明者优先），
+    /// 初始化函数从其声明类所在的字节码文件查找（父类可能来自已加载模块）。
+    /// </summary>
+    private DeferredFieldDefaultPlan? BuildDeferredFieldDefaults(ClassMetadata classMetadata, ClassInstanceLayout layout)
+    {
+        var declaringClasses = new Dictionary<string, ClassMetadata>(StringComparer.Ordinal);
+        var visited = new HashSet<ClassMetadata>();
+        ClassMetadata? current = classMetadata;
+        while (current != null && visited.Add(current))
+        {
+            foreach (var field in current.Fields)
+            {
+                declaringClasses.TryAdd(field.Name, current);
+            }
+
+            current = string.IsNullOrEmpty(current.BaseClassName)
+                ? null
+                : FindClassMetadataAcrossFiles(current.BaseClassName);
+        }
+
+        List<DeferredFieldDefaultEntry>? entries = null;
+        foreach (var fieldName in layout.FieldNames)
+        {
+            if (!declaringClasses.TryGetValue(fieldName, out var declaringClass))
+            {
+                continue;
+            }
+
+            var classFile = FindClassModule(declaringClass)?.BytecodeFile ?? _bytecodeFile;
+            var functionName = BytecodeCompiler.FieldDefaultInitializerName(declaringClass.Name, fieldName);
+            var function = classFile.Functions.FirstOrDefault(f => f.Name == functionName);
+            if (function == null)
+            {
+                continue;
+            }
+
+            (entries ??= []).Add(new DeferredFieldDefaultEntry(fieldName, function, classFile.ConstantPool));
+        }
+
+        return entries is null ? null : new DeferredFieldDefaultPlan(entries.ToArray());
+    }
+
+    private ClassMetadata? FindClassMetadataAcrossFiles(string className)
+    {
+        var local = _bytecodeFile.Classes.FirstOrDefault(c => c.Name == className);
+        if (local != null)
+        {
+            return local;
+        }
+
+        foreach (var moduleName in _moduleRegistry.GetLoadedModuleNames())
+        {
+            var found = _moduleRegistry.GetModule(moduleName)?.BytecodeFile.Classes
+                .FirstOrDefault(c => c.Name == className);
+            if (found != null)
+            {
+                return found;
+            }
+        }
+
+        return null;
+    }
+
+    private void ApplyDeferredFieldDefaults(BytecodeObjectInstance obj, DeferredFieldDefaultPlan plan)
+    {
+        foreach (var entry in plan.Entries)
+        {
+            var stackDepth = Stack.Count;
+            try
+            {
+                CallFunction(entry.Function, [], entry.ConstantPool);
+                var value = Stack.Count > stackDepth ? Stack.PopObject() : null;
+                obj.TrySetFieldVmValue(entry.FieldName, Core.VmValue.FromObject(value));
+            }
+            catch
+            {
+                while (Stack.Count > stackDepth)
+                {
+                    Stack.PopDiscard();
+                }
+
+                throw;
+            }
+        }
     }
 
     private BytecodeObjectInstance AllocateObjectInstance(ClassMetadata classMetadata, BytecodeFile classFile)
@@ -563,6 +679,20 @@ public partial class VirtualMachine
                     : null;
                 obj.Fields[field.Name] = value;
             }
+        }
+
+        // 非常量字段默认值同样在实例创建时求值（与解释器一致）
+        var ownerLayout = GetOrBuildClassLayout(classMetadata, ownerClassFile);
+        var deferredPlan = ownerLayout.DeferredFieldDefaultsPlan;
+        if (deferredPlan is null)
+        {
+            deferredPlan = BuildDeferredFieldDefaults(classMetadata, ownerLayout) ?? NoDeferredFieldDefaults;
+            ownerLayout.DeferredFieldDefaultsPlan = deferredPlan;
+        }
+
+        if (deferredPlan is DeferredFieldDefaultPlan { Entries.Length: > 0 } deferredDefaults)
+        {
+            ApplyDeferredFieldDefaults(obj, deferredDefaults);
         }
 
         // 查找并调用构造函数（init方法）
