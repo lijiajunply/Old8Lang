@@ -90,6 +90,21 @@ public partial class BytecodeVisitor
 
             // 获取目标类型名称
             string typeName;
+            if (node.Right is GenericInstanceExpression { BaseExpression: LangId genericBaseId })
+            {
+                // `x as Container<int>`：运行时不保留实现处的泛型实参，
+                // 按接口名 Container 判定；非接口的泛型实参目标 as 失败返回 null。
+                if (IsDeclaredInterfaceName(genericBaseId.IdName))
+                {
+                    EmitInterfaceSafeCast(genericBaseId.IdName);
+                    return null;
+                }
+
+                Emit(OpCode.Pop);
+                Emit(OpCode.LoadNull);
+                return null;
+            }
+
             if (node.Right is LangId rightId)
             {
                 typeName = rightId.IdName;
@@ -107,6 +122,14 @@ public partial class BytecodeVisitor
                 throw new Exception($"类型转换运算符 'as' 的右操作数必须是类型名称，实际为: {node.Right?.GetType().Name}");
             }
 
+            // 接口目标按运行期类型判定后保留原值或 null，不依赖「已知类型名」表：
+            // 泛型接口没有字节码接口元数据，Cast 的失败兜底认不出它，会把原值当转换结果返回。
+            if (IsDeclaredInterfaceName(typeName))
+            {
+                EmitInterfaceSafeCast(typeName);
+                return null;
+            }
+
             // 生成 Cast 指令
             Emit(OpCode.Cast, typeName);
             return null;
@@ -119,7 +142,28 @@ public partial class BytecodeVisitor
             if (node.Left != null)
                 node.Left.Accept(this);
 
-            EmitStrictTypeCheck(ResolveTypeOperandName(node.Right));
+            string typeName;
+            if (node.Right is GenericInstanceExpression { BaseExpression: LangId genericBaseId })
+            {
+                // `x is Container<int>`：运行时不保留实现处的泛型实参，按接口名判定；
+                // 非接口的泛型实参目标不参与运行期判定，统一为 false。
+                if (!IsDeclaredInterfaceName(genericBaseId.IdName))
+                {
+                    Emit(OpCode.Pop);
+                    Emit(OpCode.LoadConst, _compiler.ConstantPool.AddConstant(false));
+                    if (node.Opera == LangTokenType.IsNot)
+                        Emit(OpCode.Not);
+                    return null;
+                }
+
+                typeName = genericBaseId.IdName;
+            }
+            else
+            {
+                typeName = ResolveTypeOperandName(node.Right);
+            }
+
+            EmitStrictTypeCheck(typeName);
 
             if (node.Opera == LangTokenType.IsNot)
                 Emit(OpCode.Not);
@@ -425,6 +469,40 @@ public partial class BytecodeVisitor
             _ => throw new Exception(
                 $"类型检查运算符的右操作数必须是类型名称，实际为: {right?.GetType().Name}")
         };
+    }
+
+    /// <summary>名称是否指向本文件声明的接口（含只登记在 GenericClasses 的泛型接口）。</summary>
+    private bool IsDeclaredInterfaceName(string typeName)
+    {
+        if (_interfaceTemplates.TryGetValue(typeName, out var template) && template.IsInterface)
+        {
+            return true;
+        }
+
+        return _compiler.GenericClasses.TryGetValue(typeName, out var genericTemplate) &&
+               genericTemplate.IsInterface;
+    }
+
+    /// <summary>
+    /// 生成接口目标的 <c>as</c>：栈上已加载左值时，实现接口则保留原值，否则压入 null。
+    /// </summary>
+    /// <remarks>
+    /// 不直接发 <c>Cast</c>：泛型接口没有字节码接口元数据，<c>Cast</c> 的失败兜底
+    /// 认不出该名字是已定义类型，会把原值当作转换结果返回（解释器/IL 为 null）。
+    /// </remarks>
+    private void EmitInterfaceSafeCast(string typeName)
+    {
+        Emit(OpCode.Dup);
+        Emit(OpCode.IsType, typeName);
+        var failJump = GetCurrentPosition();
+        Emit(OpCode.JumpIfFalse, -1);
+        var endJump = GetCurrentPosition();
+        Emit(OpCode.Jump, -1);
+
+        PatchJump(failJump, GetCurrentPosition());
+        Emit(OpCode.Pop);
+        Emit(OpCode.LoadNull);
+        PatchJump(endJump, GetCurrentPosition());
     }
 
     /// <summary>

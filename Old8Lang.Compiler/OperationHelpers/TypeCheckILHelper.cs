@@ -85,6 +85,26 @@ public static class TypeCheckILHelper
     {
         // 处理类型转换操作：left as right
         // 右侧应该是一个类型标识符，如 int, double, string 等
+        // `left as Container<int>`：运行时不保留实现处的泛型实参，
+        // 按接口名 Container 判定（与 `implements Container` 的语义兼容）。
+        if (right is GenericInstanceExpression { BaseExpression: LangId genericBaseId } &&
+            IsInterfaceTypeName(local, genericBaseId.IdName))
+        {
+            left.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+            EmitInterfaceCast(ilGenerator, leftType, genericBaseId.IdName);
+            return typeof(object);
+        }
+
+        // 非接口的泛型实参目标（如 `x as Box<int>`）：运行期不保留实参信息，安全转换失败，
+        // 与解释器一致返回 null（此前 IL 直接把原值当作结果返回）。
+        if (right is GenericInstanceExpression)
+        {
+            left.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+            ilGenerator.Emit(OpCodes.Pop);
+            ilGenerator.Emit(OpCodes.Ldnull);
+            return typeof(object);
+        }
+
         if (right is LangId rightLangId)
         {
             var typeName = rightLangId.IdName;
@@ -93,24 +113,20 @@ public static class TypeCheckILHelper
 
             // 优先检查是否为当前作用域中定义的用户自定义类
             var builtinTargetType = GetTargetType(typeName);
+
+            // 泛型接口不会生成 CLR 类型（只登记在 GenericClasses），ClassVar 里查不到；
+            // 只要名字与已声明接口匹配，就按类元数据登记做安全转换。
+            if (builtinTargetType is null && IsInterfaceTypeName(local, typeName))
+            {
+                EmitInterfaceCast(ilGenerator, leftType, typeName);
+                return typeof(object);
+            }
+
             if (builtinTargetType is null &&
                 local.ClassVar.TryGetValue(typeName, out var customClassType))
             {
                 // 接口在 IL 里没有进入类的 CLR 继承关系，castclass 必然失败；
                 // 按类元数据登记判断，实现则原样返回实例、否则返回 null（与解释器一致）。
-                if (customClassType.IsInterface)
-                {
-                    if (leftType is { IsValueType: true })
-                    {
-                        ilGenerator.Emit(OpCodes.Box, leftType);
-                    }
-
-                    ilGenerator.Emit(OpCodes.Ldstr, typeName);
-                    ilGenerator.Emit(OpCodes.Call,
-                        typeof(IlInterfaceRegistry).GetMethod(nameof(IlInterfaceRegistry.CastTo))!);
-                    return typeof(object);
-                }
-
                 if (leftType is { IsValueType: true })
                 {
                     ilGenerator.Emit(OpCodes.Box, leftType);
@@ -263,6 +279,16 @@ public static class TypeCheckILHelper
             return typeof(bool);
         }
 
+        // `left is Container<int>`：运行时不保留实现处的泛型实参，
+        // 按接口名 Container 判定（与 `implements Container` 的语义兼容）。
+        if (right is GenericInstanceExpression { BaseExpression: LangId genericBaseId } &&
+            IsInterfaceTypeName(local, genericBaseId.IdName))
+        {
+            left.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+            GenerateInterfaceCheck(ilGenerator, leftType, genericBaseId.IdName, isNegated: false);
+            return typeof(bool);
+        }
+
         if (right is LangId rightLangId)
         {
             var typeName = rightLangId.IdName;
@@ -276,6 +302,11 @@ public static class TypeCheckILHelper
                 // 检查是否为 null
                 ilGenerator.Emit(OpCodes.Ldnull);
                 ilGenerator.Emit(OpCodes.Ceq);
+            }
+            else if (targetType is null && IsInterfaceTypeName(local, typeName))
+            {
+                // 泛型接口只登记在 GenericClasses、没有 CLR 类型，同样按类元数据登记判断。
+                GenerateInterfaceCheck(ilGenerator, leftType, typeName, isNegated: false);
             }
             else if (targetType is { IsInterface: true })
             {
@@ -353,6 +384,15 @@ public static class TypeCheckILHelper
             return typeof(bool);
         }
 
+        // `left is not Container<int>`：同 is，按接口名判定后取反。
+        if (right is GenericInstanceExpression { BaseExpression: LangId genericBaseId } &&
+            IsInterfaceTypeName(local, genericBaseId.IdName))
+        {
+            left.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+            GenerateInterfaceCheck(ilGenerator, leftType, genericBaseId.IdName, isNegated: true);
+            return typeof(bool);
+        }
+
         if (right is LangId rightLangId)
         {
             var typeName = rightLangId.IdName;
@@ -368,6 +408,11 @@ public static class TypeCheckILHelper
                 ilGenerator.Emit(OpCodes.Ceq);
                 ilGenerator.Emit(OpCodes.Ldc_I4_1);
                 ilGenerator.Emit(OpCodes.Xor); // 取反
+            }
+            else if (targetType is null && IsInterfaceTypeName(local, typeName))
+            {
+                // 泛型接口只登记在 GenericClasses、没有 CLR 类型，同样按类元数据登记判断。
+                GenerateInterfaceCheck(ilGenerator, leftType, typeName, isNegated: true);
             }
             else if (targetType is { IsInterface: true })
             {
@@ -421,6 +466,37 @@ public static class TypeCheckILHelper
             ilGenerator.Emit(OpCodes.Ldc_I4_1);
             ilGenerator.Emit(OpCodes.Xor); // 取反
         }
+    }
+
+    /// <summary>
+    /// 名称是否指向当前编译上下文中声明的接口。
+    /// </summary>
+    /// <remarks>
+    /// 非泛型接口生成了 CLR 类型并登记在 <see cref="LocalManager.ClassVar"/>；
+    /// 泛型接口不生成类型，只登记在 <see cref="LocalManager.GenericClasses"/>，
+    /// 两条来源都要查，否则 <c>x is Container</c>（接口带类型参数）在 IL 恒为 false。
+    /// </remarks>
+    private static bool IsInterfaceTypeName(LocalManager local, string typeName)
+    {
+        if (local.ClassVar.TryGetValue(typeName, out var knownType) && knownType.IsInterface)
+        {
+            return true;
+        }
+
+        return local.GenericClasses.TryGetValue(typeName, out var template) && template.IsInterface;
+    }
+
+    /// <summary>生成 <c>as</c> 的接口安全转换：实现则原实例，否则 null（栈上已加载左值）。</summary>
+    private static void EmitInterfaceCast(ILGenerator ilGenerator, Type? leftType, string typeName)
+    {
+        if (leftType is { IsValueType: true })
+        {
+            ilGenerator.Emit(OpCodes.Box, leftType);
+        }
+
+        ilGenerator.Emit(OpCodes.Ldstr, typeName);
+        ilGenerator.Emit(OpCodes.Call,
+            typeof(IlInterfaceRegistry).GetMethod(nameof(IlInterfaceRegistry.CastTo))!);
     }
 
     /// <summary>

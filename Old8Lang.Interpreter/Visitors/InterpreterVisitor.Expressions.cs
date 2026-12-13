@@ -7,6 +7,7 @@ using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.AST.Expression.Generators;
 using Old8Lang.AST.Expression.StaticValues;
 using Old8Lang.Execution;
+using Old8Lang.Interpreter;
 using Old8Lang.LangParser;
 using Old8Lang.TypeSystem;
 
@@ -452,6 +453,12 @@ public partial class InterpreterVisitor
             string typeName;
             switch (node.Right)
             {
+                case GenericInstanceExpression genericTarget
+                    when TryResolveInterfaceTargetName(genericTarget, manager, out var interfaceName):
+                    // `x as Container<int>`：运行时不保留实现处的泛型实参，
+                    // 按接口名判定（与 `implements Container` 的语义兼容）。
+                    typeName = interfaceName;
+                    break;
                 case LangId rightLangId:
                     typeName = rightLangId.IdName;
                     break;
@@ -501,6 +508,12 @@ public partial class InterpreterVisitor
             string typeName;
             switch (node.Right)
             {
+                case GenericInstanceExpression genericTarget
+                    when TryResolveInterfaceTargetName(genericTarget, manager, out var interfaceName):
+                    // `x is Container<int>`：运行时不保留实现处的泛型实参，
+                    // 按接口名判定（与 `implements Container` 的语义兼容）。
+                    typeName = interfaceName;
+                    break;
                 case LangId rightLangId:
                     typeName = rightLangId.IdName;
                     break;
@@ -536,6 +549,11 @@ public partial class InterpreterVisitor
             string typeName;
             switch (node.Right)
             {
+                case GenericInstanceExpression genericTarget
+                    when TryResolveInterfaceTargetName(genericTarget, manager, out var interfaceName):
+                    // `x is not Container<int>`：同 is，按接口名判定。
+                    typeName = interfaceName;
+                    break;
                 case LangId rightLangId:
                     typeName = rightLangId.IdName;
                     break;
@@ -968,5 +986,39 @@ public partial class InterpreterVisitor
         throw new InvalidOperationError(node, "Match 表达式没有匹配的分支");
     
     
+    }
+
+    /// <summary>
+    /// 把 <c>is</c>/<c>as</c> 右操作数的泛型实参形式（<c>Container&lt;int&gt;</c>）
+    /// 解析为接口名（<c>Container</c>）。
+    /// </summary>
+    /// <remarks>
+    /// 运行时值不保留泛型接口实现处的类型实参信息（类只声明 <c>implements Container</c>），
+    /// 因此裁决为「只按接口名参与判定，实参不参与」，与不带实参的写法语义一致。
+    /// 若基名不是接口（例如泛型类实例化 <c>Box&lt;int&gt;</c>）则返回 false，保持原有语义不变。
+    /// </remarks>
+    private static bool TryResolveInterfaceTargetName(
+        GenericInstanceExpression target, VariateManager? manager, out string interfaceName)
+    {
+        interfaceName = string.Empty;
+        if (manager is null || target.BaseExpression is not LangId baseId)
+        {
+            return false;
+        }
+
+        try
+        {
+            if (manager.GetAny(new LangId(baseId.IdName)) is TypeTemplate { IsInterface: true })
+            {
+                interfaceName = baseId.IdName;
+                return true;
+            }
+        }
+        catch
+        {
+            // 名字不存在时保持原有路径（求值右操作数并按普通类型名处理）。
+        }
+
+        return false;
     }
 }
