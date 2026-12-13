@@ -33,7 +33,7 @@
   - [x] P5e P1c 迁移候选：lambda 与闭包工厂子 `LocalManager` 初始化、9 个静态类型节点发射、verify/sign/unpack 包路径解析共用（1b6f48da，净 −84）；批次首轮 Runtime 分配采样用例偶发失败已登记 Todo，干净默认档复跑通过。
   - [x] P5f P1c 迁移候选：`LocalManager` Clone/Restore 复制辅助、泛型特化派生 `LocalManager` 复用 `CreateInferenceLocal`、默认值发射合并到 `GenericIlEmitHelpers`、`GetClassInfo`/`GetMemberInfo` 解释路径委托 `ReflectionHelper`（b8574027，净 −229）；特征测试钉住恢复集合边界与 string 缺省返回归一化。
 - [x] P6 核对实际净减少、未完成目标、剩余风险与全套测试结果，形成结论（见 [test.md#P6 总验收](test.md#p6-总验收2026-12-13)）。
-  - 净减少 4,382 / 目标 35,032（12.51%）；干净默认档 GATE_EXIT=0；公开面仅 6 个排序辅助静态方法由同实现新位置替代；两轮基准无方向一致的回退；按 spec 回退条款收口并列出继续所需设计决策。
+  - 净减少 4,382 / 目标 35,032（12.51%）；干净默认档 GATE_EXIT=0，性能档 214/214 与环境档（python 10+13，mysql/postgres/mqtt 10/10）通过；基线编译的 `.o8c` 在 HEAD 执行语义一致；公开面仅 6 个排序辅助静态方法由同实现新位置替代；两轮基准无方向一致的回退；按 spec 回退条款收口并列出继续所需设计决策。
 
 ## 候选表
 

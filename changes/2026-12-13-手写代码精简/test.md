@@ -98,6 +98,8 @@ dotnet Old8Lang.Benchmarks/bin/Release/net10.0/Old8Lang.Benchmarks.dll --cross-m
 
 - 干净七项目默认档（`27fd913b`）：`python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr` → **GATE_EXIT=0**；Parser 1045、Conformance 1026、Runtime 266、Backends 2485（2483 通过 + 2 例既有 skip）、Libraries 144、LanguageServer 563、Integration 155，failed=0，knownFailures / failures 为空。程序集边界（Architecture）测试包含在 Integration 155 内。
 - 逐批定向测试、三模式 CLI 探针与 `git archive` 复算见上表各行。
+- 环境档：`python3 tests/Tools/run_tests.py --profile environment --environment python --configuration Release --gate pr` → 退出码 0（Conformance 10/10、Backends 13/13，含 pythonnet Extern 与 plan 契约）。mysql/postgres/mqtt 复用 P0 启动的同 change compose 环境（runId `20261213T091312Z-11c08152`，端口 13306/15432/18830），以 HEAD 构建执行 `EnvironmentContractTests` 10/10（真实 MySQL/Postgres 查询经 DatabaseLib 合并后的连接/事务包装器，MQTT 经 NetLib）；新起 compose 项目因上述端口被 P0 容器占用而失败，失败项目已 `docker compose down -v` 清理，未动 P0 容器。
+- 性能档：`python3 tests/Tools/run_tests.py --profile performance --configuration Release --gate strict` → 退出码 0（Parser 4、Conformance 9、Runtime 34、Backends 164、LanguageServer 3，合计 214 通过；failed / skipped / knownFailure 均为 0）。
 - 性能 A/B（基线 worktree `5c5ea636` vs HEAD `27fd913b`，同一 Benchmarks 工具，warmup 5 / rounds 7，11 场景 × 5–6 个执行阶段，共 56 项中位数）：
   - 两轮总中位数差 +0.4% / +1.83%；按后端中位数：IL −0.5% / −0.3%，Interpreter +0.3% / −1.0%，VM +2.1% / +4.2%，C# 对照 +0.3% / +3.7%。
   - 第一轮最大差 `ArithmeticLoop_50k VM.ConstructAndExecute` +40.5%，第二轮为 −6.1%（基线自身 10.4→14.5 ms），方向不一致，属测量噪声；两轮间无方向一致的可复现回退。VM 执行期代码本次未改（`Old8Lang.VirtualMachine` 仅 `BytecodeCompiler` 编译期流程合并），VM/Backends 测试全绿。
@@ -107,7 +109,7 @@ dotnet Old8Lang.Benchmarks/bin/Release/net10.0/Old8Lang.Benchmarks.dll --cross-m
   - 展开继承后的有效面（DatabaseLib + Runtime）：仅 **6 处**真实移除——6 个 List 排序类的 `public static XSortNativeHelper`；同实现的 `ListSortMethodBase.SortNativeHelper`（public static）取代，IL 发射目标同步切换（`ListSortMethodBase.cs:46`）。DatabaseLib 的成员上移到公开泛型基类 `DbConnectionWrapper<TConnection>` / `TransactionWrapper` 后有效面 0 缺失。
   - 无公开类型移除；新增 6 个公开基类/辅助类型（`CharMethodBase`、`StringMethodBase`、`ListSortMethodBase`、`IntResourceGlobalFunction<T>`、`IntVoidResourceGlobalFunction`、`GenericParameterParserBase`）与若干成员，均为增量。
   - 本批新增辅助（`CallableArgumentMatching`、`FunctionTypeDescription`、`SliceValueCollector` 等）均为 internal，不在导出面内。
-- 字节码：`Old8Lang.VirtualMachine/Bytecode` 仅 `BytecodeCompiler.cs` 变化（三入口合并，未改指令发射）；字节码格式与序列化类型未动，VM 测试与 Backends 全量通过。
+- 字节码：`Old8Lang.VirtualMachine/Bytecode` 仅 `BytecodeCompiler.cs` 变化（三入口合并，未改指令发射）；`BytecodeFile` 序列化格式未动。跨版本实测：基线 `5c5ea636` 的 App `-compile` 生成 `/tmp/bc_base.o8c`（函数/常量池/全局变量 3/12/3），HEAD `-execute` 成功加载执行；与 HEAD 编译的同源 `.o8c` 语义输出一致（`42/15/55/3/alpha-beta`，排除加载路径与计时行后逐字节相同），两次退出码均为 0。
 - 语言/CLI/包工具：七项目门禁含 Libraries 144、Integration 155（包/环境集成）与 LanguageServer 563；包命令探针（P5e）与三模式 CLI 探针逐批一致；既有跨模式差异（如 decorator 计时行的打印顺序）按要求保留。
 
 ### 结论（分开报告）
@@ -120,6 +122,7 @@ dotnet Old8Lang.Benchmarks/bin/Release/net10.0/Old8Lang.Benchmarks.dll --cross-m
 - 默认档并行负载下的偶发失败已按硬规则登记 [Todo](../Todo.md)（`VMConcurrencyAtomicIntTests` 并行计时、`PerformanceEvolutionTests` 分配采样），隔离复跑均通过，未放宽断言；未定位根因。
 - 性能对照为两轮短样本，VM 毫秒级阶段波动大（CV 最高约 27%），只能排除方向一致的系统性回退，不能给出置信度更高的等价性结论。
 - 真实 LSP 客户端会话、密码回显交互未复验（P5d/P5e 已注明）；`check_layout` 两项既有未登记文件、IDE MainWindow 本地构建、VM 跨模块 `super` 等既有问题见 Todo，均非本 change 引入。
+- 跨平台 CI 未运行：全部验证都在 macOS 27.2.0 / arm64 / .NET SDK 11.0.100 完成；Linux/Windows 仅覆盖既有测试语料与代码审阅结论，未实测。
 - `InMemoryConnectionWrapper` 文件族未合并（需虚拟化基类成员，等价性无法证明）；ForIn/AsyncForIn 字典遍历分支因状态机提升路径不同保留独立实现。
 
 ### 缺口与继续所需设计决策
