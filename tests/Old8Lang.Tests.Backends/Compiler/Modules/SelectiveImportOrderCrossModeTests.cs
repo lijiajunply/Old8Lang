@@ -12,8 +12,8 @@ namespace Old8Lang.Tests.Compiler.Modules;
 /// 永远指向第一个模块。现模块内联期间允许覆盖，与解释器的提升顺序一致；
 /// 选择性别名在每次导入时按当时生效的符号复制，因此 <c>greetA</c>/<c>greetB</c>
 /// 仍分别绑定各自模块。
-/// 命名空间别名成员访问（<c>a.greet()</c>）在 IL 仍按别名展开到同名符号，
-/// 无法区分两个模块的同名函数，留在 changes/Todo.md 待办。
+/// 命名空间别名成员访问（<c>a.greet()</c>）在 IL 已按别名的模块导出快照解析，
+/// 不同模块的同名函数/变量互不串扰，见 <see cref="ModuleImportScopeCrossModeTests"/>。
 /// </remarks>
 [Collection("Sequential")]
 public class SelectiveImportOrderCrossModeTests

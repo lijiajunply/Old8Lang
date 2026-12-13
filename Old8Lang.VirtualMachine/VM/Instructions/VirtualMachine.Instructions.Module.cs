@@ -69,7 +69,7 @@ public partial class VirtualMachine
                     throw new ImportError(GetPosition(instruction), moduleName, $"模块 '{moduleName}' 未加载");
                 }
 
-                // 导入所有导出的符号
+                // 导入所有导出的符号（含模块顶层变量，与解释器/IL 的提升口径一致）
                 foreach (var symbolName in module.GetExportedSymbolNames())
                 {
                     var symbol = module.GetSymbol(symbolName);

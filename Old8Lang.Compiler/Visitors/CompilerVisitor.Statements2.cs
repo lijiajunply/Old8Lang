@@ -2627,6 +2627,8 @@ public partial class CompilerVisitor
 
                 RegisterFileModuleAliases(node,
                     local.FileModuleExports.TryGetValue(moduleAbsolutePath, out var cachedExports) ? cachedExports : null);
+                RegisterModuleAliasExports(node,
+                    local.FileModuleExports.TryGetValue(moduleAbsolutePath, out var cachedAliasExports) ? cachedAliasExports : null);
                 return null;
             }
 
@@ -2654,6 +2656,7 @@ public partial class CompilerVisitor
                 var classesBefore = new Dictionary<string, Type>(local.ClassVar, StringComparer.Ordinal);
                 var genericFunctionsBefore = new Dictionary<string, FuncLangValue>(local.GenericFunctions, StringComparer.Ordinal);
                 var genericClassesBefore = new Dictionary<string, TypeTemplate>(local.GenericClasses, StringComparer.Ordinal);
+                var localsBefore = new HashSet<string>(local.LocalVar.Keys, StringComparer.Ordinal);
                 FileModuleExports freshExports;
                 try
                 {
@@ -2666,6 +2669,16 @@ public partial class CompilerVisitor
 
                 freshExports = CaptureModuleExports(
                     delegatesBefore, parametersBefore, classesBefore, genericFunctionsBefore, genericClassesBefore);
+                // 契约（三模式一致）：普通 import "mod" 把模块顶层变量提升到导入方作用域
+                // （槽位保持原样、裸名可读）；这里只额外记一份按模块的值快照，
+                // 供选择性导入与别名成员访问在后来者覆盖同名符号时仍取回本模块的值。
+                var moduleAssignedNames = new HashSet<string>(StringComparer.Ordinal);
+                foreach (var statement in block?.OtherStatements ?? [])
+                {
+                    CollectModuleAssignedNames(statement, moduleAssignedNames);
+                }
+
+                CaptureModuleVariables(freshExports, localsBefore, moduleAssignedNames);
                 local.FileModuleExports[moduleAbsolutePath] = freshExports;
             }
             finally
@@ -2675,6 +2688,7 @@ public partial class CompilerVisitor
 
             local.FileModuleExports.TryGetValue(moduleAbsolutePath, out var freshRegistered);
             RegisterFileModuleAliases(node, freshRegistered);
+            RegisterModuleAliasExports(node, freshRegistered);
             return null;
         }
         finally
@@ -2703,17 +2717,36 @@ public partial class CompilerVisitor
         {
             var name = specifier.Name;
             var alias = specifier.Alias;
-            if (string.IsNullOrEmpty(name) || string.IsNullOrEmpty(alias) || alias == name)
+            if (string.IsNullOrEmpty(name) || string.IsNullOrEmpty(alias))
             {
                 continue;
             }
 
+            // 显式选择性导入按导入顺序覆盖既有绑定（与解释器/VM 的「后导入覆盖先导入」一致）。
+            // 别名与原名相同的条目也要重新绑定：普通导入可能已被后导入模块的同名符号覆盖，
+            // 只有显式导入本身才能把该模块的定义/值带进作用域。
             RegisterFunctionAlias(name, alias, exports);
             RegisterClassAlias(name, alias, exports);
             RegisterGenericAlias(name, alias, exports);
-            RegisterVariableAlias(name, alias);
-            RegisterStaticClassAlias(name, alias);
+            RegisterVariableAlias(name, alias, exports);
+            if (alias != name)
+            {
+                RegisterStaticClassAlias(name, alias);
+            }
         }
+    }
+
+    /// <summary>
+    /// 登记模块别名到该模块自身导出快照的映射，供 <c>alias.member</c> 按模块解析。
+    /// </summary>
+    private void RegisterModuleAliasExports(ImportStatement node, FileModuleExports? exports)
+    {
+        if (exports is null || node.GetModuleAlias() is not { } alias)
+        {
+            return;
+        }
+
+        local.ModuleAliasExports[alias] = exports;
     }
 
     /// <summary>
@@ -2772,6 +2805,69 @@ public partial class CompilerVisitor
     }
 
     /// <summary>
+    /// 为模块顶层变量建立「导入那一刻的值快照」，登记进该模块的导出表（不改动裸名绑定）。
+    /// </summary>
+    /// <remarks>
+    /// 契约（三模式一致）：普通 <c>import "mod"</c> 与解释器/VM 一样把模块顶层变量提升到
+    /// 导入方作用域，裸名直接可读。IL 把模块体内联进同一方法，后导入模块的同名赋值会复写
+    /// 同一个局部槽位；按模块另存一份值快照，<c>alias.member</c> 与选择性导入才能取回
+    /// 「本模块」的值（与解释器模块对象的符号快照一致）。
+    /// </remarks>
+    private void CaptureModuleVariables(
+        FileModuleExports exports,
+        HashSet<string> localsBefore,
+        HashSet<string> moduleAssignedNames)
+    {
+        var candidates = new HashSet<string>(moduleAssignedNames, StringComparer.Ordinal);
+        foreach (var name in local.LocalVar.Keys)
+        {
+            if (!localsBefore.Contains(name))
+            {
+                candidates.Add(name);
+            }
+        }
+
+        foreach (var name in candidates)
+        {
+            if (name.Length == 0 || name[0] == '\u0001' || !local.LocalVar.TryGetValue(name, out var slot))
+            {
+                continue;
+            }
+
+            var slotType = local.LocalVarTypes.TryGetValue(name, out var known) ? known : slot.LocalType;
+            var snapshot = ilGenerator.DeclareLocal(slotType);
+            ilGenerator.Emit(OpCodes.Ldloc, slot);
+            ilGenerator.Emit(OpCodes.Stloc, snapshot);
+            exports.Variables[name] = snapshot;
+            exports.VariableTypes[name] = slotType;
+        }
+    }
+
+    /// <summary>
+    /// 收集模块体内在模块作用域赋值的名字（跳过函数/类等独立作用域的声明）。
+    /// </summary>
+    private static void CollectModuleAssignedNames(OldStatement statement, HashSet<string> names)
+    {
+        switch (statement)
+        {
+            case SetStatement { Id: { } id } when !string.IsNullOrEmpty(id.IdName):
+                names.Add(id.IdName);
+                return;
+            case FuncInit or AsyncFuncInit or ClassInit or ClassFuncInitStatement or ClassFieldSetStatement
+                or ExtensionDeclaration or ImportStatement or NativeStatement or ExternStatement or EnumInit:
+                return;
+        }
+
+        for (var i = 0; i < statement.Count; i++)
+        {
+            if (statement[i] is { } child)
+            {
+                CollectModuleAssignedNames(child, names);
+            }
+        }
+    }
+
+    /// <summary>
     /// 复制具名函数的委托条目（含裸名字键与 <c>name$参数类型</c> 精确键）及其形参信息。
     /// </summary>
     private void RegisterFunctionAlias(string name, string alias, FileModuleExports? exports)
@@ -2787,10 +2883,10 @@ public partial class CompilerVisitor
             }
 
             var aliasKey = alias + key[name.Length..];
-            local.DelegateVar.TryAdd(aliasKey, method);
+            local.DelegateVar[aliasKey] = method;
             if (sourceParameters.TryGetValue(key, out var parameters))
             {
-                local.FuncParameters.TryAdd(aliasKey, parameters);
+                local.FuncParameters[aliasKey] = parameters;
             }
         }
     }
@@ -2800,7 +2896,7 @@ public partial class CompilerVisitor
         var sourceClasses = exports?.Classes ?? local.ClassVar;
         if (sourceClasses.TryGetValue(name, out var classType))
         {
-            local.ClassVar.TryAdd(alias, classType);
+            local.ClassVar[alias] = classType;
         }
 
         foreach (var (key, value) in sourceClasses.ToArray())
@@ -2811,7 +2907,7 @@ public partial class CompilerVisitor
             }
 
             // 嵌套类以 `Outer.Inner` 形式登记，别名同样替换前缀。
-            local.ClassVar.TryAdd(alias + key[name.Length..], value);
+            local.ClassVar[alias + key[name.Length..]] = value;
         }
     }
 
@@ -2821,12 +2917,12 @@ public partial class CompilerVisitor
         var sourceFunctions = exports?.GenericFunctions ?? local.GenericFunctions;
         if (sourceClasses.TryGetValue(name, out var genericClass))
         {
-            local.GenericClasses.TryAdd(alias, genericClass);
+            local.GenericClasses[alias] = genericClass;
         }
 
         if (sourceFunctions.TryGetValue(name, out var genericFunction))
         {
-            local.GenericFunctions.TryAdd(alias, genericFunction);
+            local.GenericFunctions[alias] = genericFunction;
         }
     }
 
@@ -2836,17 +2932,42 @@ public partial class CompilerVisitor
     /// <remarks>
     /// 与函数/类不同，模块变量在导入时已有确定的值，别名以「导入那一刻的副本」绑定，
     /// 此后两者的写入互不影响（解释器里别名导入同样是导入的独立绑定）。
+    /// 优先取该模块自身的导出快照：同名变量被后导入模块覆盖后，
+    /// 只有快照还能给出「本模块」的槽位。
     /// </remarks>
-    private void RegisterVariableAlias(string name, string alias)
+    private void RegisterVariableAlias(string name, string alias, FileModuleExports? exports)
     {
-        if (local.LocalVar.TryGetValue(name, out var sourceLocal))
+        LocalBuilder? sourceLocal = null;
+        Type? sourceType = null;
+        if (exports is not null && exports.Variables.TryGetValue(name, out sourceLocal))
         {
+            sourceType = exports.VariableTypes.TryGetValue(name, out var exportedType)
+                ? exportedType
+                : sourceLocal.LocalType;
+        }
+        else if (local.LocalVar.TryGetValue(name, out sourceLocal))
+        {
+            sourceType = local.LocalVarTypes.TryGetValue(name, out var localType)
+                ? localType
+                : sourceLocal.LocalType;
+        }
+
+        if (sourceLocal is not null)
+        {
+            sourceType ??= sourceLocal.LocalType;
+            if (alias == name && exports is null)
+            {
+                // 同名且没有模块快照时槽位已在裸名下，无需复制。
+                return;
+            }
+
             local.EmitCheckDeletionFlag(ilGenerator, name);
             ilGenerator.Emit(OpCodes.Ldloc, sourceLocal);
-            var aliasLocal = ilGenerator.DeclareLocal(sourceLocal.LocalType);
+            var aliasLocal = ilGenerator.DeclareLocal(sourceType);
             ilGenerator.Emit(OpCodes.Stloc, aliasLocal);
             local.LocalVar[alias] = aliasLocal;
-            local.LocalVarTypes[alias] = sourceLocal.LocalType;
+            local.LocalVarTypes[alias] = sourceType;
+            local.LocalVarAnnotations.Remove(alias);
             return;
         }
 
@@ -2866,7 +2987,7 @@ public partial class CompilerVisitor
     {
         if (local.GlobalStaticClasses.TryGetValue(name, out var staticClass))
         {
-            local.GlobalStaticClasses.TryAdd(alias, staticClass);
+            local.GlobalStaticClasses[alias] = staticClass;
         }
     }
 

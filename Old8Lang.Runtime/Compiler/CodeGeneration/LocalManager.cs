@@ -773,6 +773,13 @@ public class LocalManager
     public Dictionary<string, FileModuleExports> FileModuleExports { get; } = new(StringComparer.Ordinal);
 
     /// <summary>
+    /// 模块别名到该模块自身导出快照的映射（<c>import "mod" as m</c>）。
+    /// 模块体内联后同名符号会被后导入的模块覆盖，成员访问必须按别名查到自己的快照，
+    /// 才能区分两个模块导出的同名函数/变量。
+    /// </summary>
+    public Dictionary<string, FileModuleExports> ModuleAliasExports { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>
     /// 当前正在构建的类的构造函数（如果存在）
     /// </summary>
     public ConstructorBuilder? CurrentConstructorBuilder { get; set; }
@@ -2028,4 +2035,14 @@ public sealed class FileModuleExports
     public Dictionary<string, Type> Classes { get; } = new(StringComparer.Ordinal);
     public Dictionary<string, FuncLangValue> GenericFunctions { get; } = new(StringComparer.Ordinal);
     public Dictionary<string, AST.Expression.AnyValues.TypeTemplate> GenericClasses { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// 模块顶层变量的槽位（变量名 → 局部槽位）。普通导入与解释器/VM 一样把这些名字
+    /// 提升到导入方作用域；这份快照供选择性导入（值拷贝到别名键）与模块别名成员访问
+    /// （<c>m.name</c>）在后来者覆盖同名符号后仍取回本模块的值。
+    /// </summary>
+    public Dictionary<string, LocalBuilder> Variables { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>模块顶层变量的槽位类型，与 <see cref="Variables"/> 一一对应。</summary>
+    public Dictionary<string, Type> VariableTypes { get; } = new(StringComparer.Ordinal);
 }

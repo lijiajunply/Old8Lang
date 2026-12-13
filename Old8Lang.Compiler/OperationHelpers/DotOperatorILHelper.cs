@@ -110,7 +110,8 @@ public static class DotOperatorILHelper
 
     /// <summary>
     /// 生成模块别名成员访问的 IL（IL 模式）：import "m" as tm 后，tm.member 等价于 member。
-    /// 模块体已被 GenerateImportIl 内联到当前方法，因此直接把成员名当作普通符号编译。
+    /// 模块体已被 GenerateImportIl 内联到当前方法；同名符号可能已被后导入的模块覆盖，
+    /// 因此优先按该别名自己的导出快照解析，快照缺失时才退回普通同名符号。
     /// </summary>
     internal static Type GenerateModuleAliasMember(
         LangId aliasId,
@@ -118,6 +119,12 @@ public static class DotOperatorILHelper
         ILGenerator ilGenerator,
         LocalManager local)
     {
+        if (local.ModuleAliasExports.TryGetValue(aliasId.IdName, out var exports) &&
+            TryEmitModuleExportMember(exports, right, ilGenerator, local, out var exportType))
+        {
+            return exportType;
+        }
+
         if (right is Instance instance)
         {
             var memberName = instance.Id.IdName;
@@ -136,6 +143,55 @@ public static class DotOperatorILHelper
         }
 
         throw new InvalidOperationError(aliasId, $"不支持访问模块别名 '{aliasId.IdName}' 的成员");
+    }
+
+    /// <summary>
+    /// 按模块自己的导出快照发射 <c>alias.member</c>：函数取该模块的委托，变量取私有槽位。
+    /// </summary>
+    private static bool TryEmitModuleExportMember(
+        FileModuleExports exports,
+        LangExpression? right,
+        ILGenerator ilGenerator,
+        LocalManager local,
+        out Type resultType)
+    {
+        resultType = typeof(object);
+        switch (right)
+        {
+            case Instance { NamedArgs.Count: 0 } instance:
+            {
+                var memberName = instance.Id.IdName;
+                var paramTypes = instance.Ids
+                    .Select(arg => arg.Accept(new TypeInferenceVisitor(local)) ?? typeof(object))
+                    .ToArray();
+                var delegateKey = $"{memberName}${string.Join("_", paramTypes.Select(type => type.Name))}";
+                if (!exports.Delegates.TryGetValue(delegateKey, out var method) &&
+                    !exports.Delegates.TryGetValue(memberName, out method))
+                {
+                    return false;
+                }
+
+                var compiler = RuntimeVisitors.CreateCompiler(ilGenerator, local);
+                foreach (var argument in instance.Ids)
+                {
+                    argument.Accept(compiler);
+                }
+
+                ilGenerator.Emit(OpCodes.Call, method);
+                resultType = method.ReturnType;
+                return true;
+            }
+
+            case LangId memberId when exports.Variables.TryGetValue(memberId.IdName, out var slot):
+                ilGenerator.Emit(OpCodes.Ldloc, slot);
+                resultType = exports.VariableTypes.TryGetValue(memberId.IdName, out var slotType)
+                    ? slotType
+                    : slot.LocalType;
+                return true;
+
+            default:
+                return false;
+        }
     }
 
     /// <summary>

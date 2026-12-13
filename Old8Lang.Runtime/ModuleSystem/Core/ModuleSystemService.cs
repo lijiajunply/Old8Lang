@@ -377,6 +377,8 @@ public class ModuleSystemService
         var currentScope = manager.Scopes[^1];
         foreach (var (symbolName, symbolValue) in symbols)
         {
+            // 契约（三模式一致）：普通 import "mod" 把模块导出（含顶层变量）提升到导入方作用域；
+            // 跨模块同名顶层变量按导入顺序后者覆盖。模块别名成员与选择性导入仍按各自模块快照解析。
             currentScope[symbolName] = symbolValue;
             manager.MarkImportedSymbol(symbolName);
             if (symbolValue is ImportInfo importInfo && !manager.ImportInfos.Contains(importInfo))
