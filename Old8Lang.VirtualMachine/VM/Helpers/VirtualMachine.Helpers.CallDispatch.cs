@@ -423,9 +423,9 @@ public partial class VirtualMachine
             return false;
         }
 
-        var staticMethod = SelectOverloadedMethod(classMetadata.StaticMethods, methodName, args, 0,
-            namedArgNames?.Length ?? 0);
-        if (staticMethod is null)
+        var staticMethodOwner = FindStaticMethodInHierarchy(classMetadata, methodName, args,
+            namedArgNames?.Length ?? 0, out var staticMethod);
+        if (staticMethodOwner is null || staticMethod is null)
         {
             return false;
         }

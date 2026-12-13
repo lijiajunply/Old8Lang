@@ -173,6 +173,29 @@ public partial class VirtualMachine
             return UnwrapToVmValue(nativeReceiver.Dot(call, manager));
         }
 
+        // TaskFactory 值对象（f <- Task.Factory; f.StartNew(...)）：解释器由
+        // TaskFactoryClassLangValue.Dot 承接，依赖 VariateManager；虚拟机改为复用静态类
+        // 实现，命名实参按 Task.Factory.StartNew 的共享形参表重排，三模式语义一致。
+        if (obj is TaskFactoryClassLangValue && methodName == "StartNew")
+        {
+            var factoryArgs = args;
+            if (namedArgNames is { Length: > 0 })
+            {
+                var namedPairs = namedArgNames
+                    .Select((name, index) => (name, Value: (object?)(namedArgValues?[index])))
+                    .ToList();
+                if (!StaticClassNamedArguments.TryReorder("Task.Factory.StartNew", args, namedPairs, null,
+                        out var orderedArgs, out var reorderError))
+                {
+                    throw new ArgumentError(callPosition, reorderError);
+                }
+
+                factoryArgs = orderedArgs.ToArray();
+            }
+
+            return InvokeTaskFactoryStartNew(factoryArgs, callPosition);
+        }
+
         // 用户类实例的扩展方法按语言类名登记，不参与 .NET 类型分派
         if (obj is Bytecode.Metadata.BytecodeObjectInstance bytecodeObject)
         {

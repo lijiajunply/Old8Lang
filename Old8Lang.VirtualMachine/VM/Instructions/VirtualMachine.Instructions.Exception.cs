@@ -947,16 +947,18 @@ public partial class VirtualMachine
                         break;
                     }
 
-                    // 不是嵌套类，尝试查找静态方法（同名重载按实参个数/类型选择）
-                    var staticMethod = SelectOverloadedMethod(staticClassMetadata.StaticMethods, methodName, args, 0,
-                        callNamedNames?.Length ?? 0);
+                    // 不是嵌套类，尝试查找静态方法（同名重载按实参个数/类型选择）。
+                    // 经子类名调用继承的静态方法沿 BaseClassName 上溯（子类同名声明遮蔽父类），
+                    // 与静态字段、解释器的按名回退保持同一条语义。
+                    var staticMethodOwner = FindStaticMethodInHierarchy(staticClassMetadata, methodName, args,
+                        callNamedNames?.Length ?? 0, out var staticMethod);
 
-                    if (staticMethod == null)
+                    if (staticMethodOwner == null || staticMethod == null)
                     {
                         throw new MethodNotFoundError(GetPosition(instruction), methodName, staticClassMetadata.Name);
                     }
 
-                    // 检查方法访问修饰符
+                    // 检查方法访问修饰符（按声明该方法的类判定内部访问）
                     if (staticMethod.AccessModifier == AccessModifier.Private)
                     {
                         // 检查是否在类内部调用
@@ -966,7 +968,7 @@ public partial class VirtualMachine
                             // 检查当前帧的第一个参数（this）是否是同一个类的实例
                             if (callFrame.Arguments is { Length: > 0 } &&
                                 callFrame.Arguments[0] is BytecodeObjectInstance frameObj &&
-                                frameObj.ClassName == staticClassMetadata.Name)
+                                frameObj.ClassName == staticMethodOwner.Name)
                             {
                                 isInternalCall = true;
                                 break;
@@ -975,7 +977,7 @@ public partial class VirtualMachine
                             // 检查当前帧是否是同一个类的静态方法
                             // 函数名格式为 "ClassName.MethodName"
                             var funcName = callFrame.Function.Name;
-                            if (funcName.StartsWith(staticClassMetadata.Name + "."))
+                            if (funcName.StartsWith(staticMethodOwner.Name + "."))
                             {
                                 isInternalCall = true;
                                 break;
@@ -985,7 +987,7 @@ public partial class VirtualMachine
                         if (!isInternalCall)
                         {
                             throw new AccessViolationError(GetPosition(instruction), methodName,
-                                staticClassMetadata.Name, "private");
+                                staticMethodOwner.Name, "private");
                         }
                     }
 
@@ -1489,7 +1491,9 @@ public partial class VirtualMachine
                     // 查找父类
                     if (string.IsNullOrEmpty(currentClass.BaseClassName))
                     {
-                        throw new TypeError(GetPosition(instruction), $"类 {bytecodeObj.ClassName} 没有父类");
+                        // 与解释器/IL 一致：没有父类的类里用 super 报 INVALID_OPERATION_ERROR，
+                        // 消息带语言层类名（super 的解析起点，而不是最派生实例类）。
+                        throw new InvalidOperationError(GetPosition(instruction), $"类 '{currentClass.Name}' 没有父类");
                     }
 
                     var parentClass = classFile.Classes.FirstOrDefault(c => c.Name == currentClass.BaseClassName);
@@ -1498,27 +1502,45 @@ public partial class VirtualMachine
                         throw new ClassNotFoundError(GetPosition(instruction), currentClass.BaseClassName);
                     }
 
-                    // 从父类开始沿继承链查找：中间层未覆盖时继续上溯到祖先实现
+                    // super.父类名(...) 与 super.init(...) 在解释器里都映射到父类构造：
+                    // 先查 init，只有该名字完全缺席时才退回「与父类同名」的旧式构造方法。
+                    var lookupNames = methodName == "init" || methodName == parentClass.Name
+                        ? new[] { "init", parentClass.Name }
+                        : new[] { methodName };
+
                     MethodMetadata? methodMetadata = null;
-                    var visited = new HashSet<ClassMetadata>();
-                    var searchClass = (ClassMetadata?)parentClass;
-                    while (searchClass != null && visited.Add(searchClass))
+                    foreach (var lookupName in lookupNames)
                     {
-                        methodMetadata = SelectOverloadedMethod(searchClass.Methods, methodName, args, 1);
+                        // 从父类开始沿继承链查找：中间层未覆盖时继续上溯到祖先实现
+                        var visited = new HashSet<ClassMetadata>();
+                        var searchClass = (ClassMetadata?)parentClass;
+                        while (searchClass != null && visited.Add(searchClass))
+                        {
+                            methodMetadata = SelectOverloadedMethod(searchClass.Methods, lookupName, args, 1);
+                            if (methodMetadata != null)
+                            {
+                                break;
+                            }
+
+                            searchClass = string.IsNullOrEmpty(searchClass.BaseClassName)
+                                ? null
+                                : classFile.Classes.FirstOrDefault(c => c.Name == searchClass.BaseClassName);
+                        }
+
                         if (methodMetadata != null)
                         {
                             break;
                         }
-
-                        searchClass = string.IsNullOrEmpty(searchClass.BaseClassName)
-                            ? null
-                            : classFile.Classes.FirstOrDefault(c => c.Name == searchClass.BaseClassName);
                     }
 
                     if (methodMetadata == null)
                     {
                         throw new MethodNotFoundError(GetPosition(instruction), methodName, parentClass.Name);
                     }
+
+                    // 目标方法存在但实参元数不匹配：与解释器同文抛 ARGUMENT_ERROR
+                    // （原先由 NormalizeArguments 抛措辞不同、计数含隐式 this 的错误）。
+                    ValidateSuperArguments(methodMetadata, args, GetPosition(instruction));
 
                     // 准备方法调用参数：第一个参数是 this
                     var methodArgs = new object?[args.Length + 1];
@@ -1616,5 +1638,55 @@ public partial class VirtualMachine
             "argument" => new ArgumentError(position, message),
             _ => new InvalidOperationError(position, message)
         };
+    }
+
+    /// <summary>
+    /// <c>super</c> 调用的实参元数校验：措辞与解释器的 ARGUMENT_ERROR 保持一致。
+    /// </summary>
+    /// <remarks>
+    /// 通用的 <c>NormalizeArguments</c> 用带类前缀的完整函数名，且把隐式 this 计入实际实参数，
+    /// 与解释器对不上；<c>super</c> 在确定目标重载后按语言层用户实参个数单独校验。
+    /// </remarks>
+    private static void ValidateSuperArguments(MethodMetadata method, object?[] arguments, SourcePosition position)
+    {
+        var function = method.Function;
+        const int thisOffset = 1; // CallSuperMethod 只用于实例方法
+        var userParameterCount = Math.Max(0, function.Parameters.Count - thisOffset);
+
+        if (function.ParamsParameterIndex >= 0)
+        {
+            // params 形参把多余实参打包，只要求普通形参够数。
+            var regularCount = Math.Max(0, function.ParamsParameterIndex - thisOffset);
+            if (arguments.Length < regularCount)
+            {
+                throw new ArgumentError(position,
+                    $"函数 '{method.Name}' 至少需要 {regularCount} 个参数，但实际提供了 {arguments.Length} 个参数");
+            }
+
+            return;
+        }
+
+        if (arguments.Length > userParameterCount)
+        {
+            throw new ArgumentError(position,
+                $"函数 '{method.Name}' 期望最多 {userParameterCount} 个参数，但实际提供了 {arguments.Length} 个参数");
+        }
+
+        for (var i = arguments.Length; i < userParameterCount; i++)
+        {
+            var parameterIndex = i + thisOffset;
+            var hasDefault = parameterIndex < function.DefaultValues.Count &&
+                             function.DefaultValues[parameterIndex] != null;
+            if (hasDefault)
+            {
+                continue;
+            }
+
+            var parameterName = parameterIndex < function.Parameters.Count
+                ? function.Parameters[parameterIndex]
+                : $"参数{i}";
+            throw new ArgumentError(position,
+                $"函数 '{method.Name}' 的参数 '{parameterName}' 缺少实参且没有默认值");
+        }
     }
 }

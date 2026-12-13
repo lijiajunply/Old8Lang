@@ -1,6 +1,7 @@
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Error;
 using Old8Lang.Interpreter;
+using Old8Lang.Runtime;
 
 using Old8Lang.AST.Visitor;
 
@@ -35,7 +36,17 @@ public partial class TaskFactoryClassLangValue : LangValueType
 
             if (method is null)
             {
-                throw new AttributeError(dotExpression.Position, methodName, "TaskFactory");
+                // ToStr / ToInt / ToHash 这类 LangValueType 通用实例方法交给基类按实例方法注册表分派；
+                // 真正不存在的成员在解释器里也应是「方法未找到」，与 IL/VM 的
+                // METHOD_NOT_FOUND_ERROR 对齐（基类此时抛 AttributeError，这里换码）。
+                try
+                {
+                    return base.Dot(dotExpression, manager);
+                }
+                catch (AttributeError)
+                {
+                    throw new MethodNotFoundError(dotExpression, methodName, TypeToString());
+                }
             }
 
             // 使用 ExternalManager 或传入的 manager 执行参数；命名实参先按形参名重排再求值
@@ -82,7 +93,8 @@ public partial class TaskFactoryClassLangValue : LangValueType
         if (args is [_, not TaskSchedulerLangValue])
         {
             var tempNode = new NullLangValue(position);
-            throw new TypeError(tempNode, "TaskScheduler", args[1].TypeToString());
+            // 类型名用语言口径（Int / String …），与 IL/VM 的报错文本一致。
+            throw new TypeError(tempNode, "TaskScheduler", VMReflectionHelper.DescribeValueType(args[1]));
         }
 
         // 注意：当前实现忽略 TaskScheduler 参数，因为 TaskLangValue.Run 使用 Task.Run

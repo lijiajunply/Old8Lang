@@ -2244,7 +2244,7 @@
   {
    "targetPath": "tests/TestFiles/Backends/Compiler/g7_string_forin.old8",
    "oldPath": "TestFiles/CompilerTests/g7_string_forin.old8",
-   "sha256": "43cc34e8f24501bc1777287f06001c7b86e5ef2347bd704f51c72d3c7676ff0b",
+   "sha256": "32f5e229e3db6988e820de1665da342b4e053b573ffca8ebb04140a4fd259e65",
    "bytes": 168,
    "extension": ".old8",
    "lastLine": "}",
@@ -5724,7 +5724,7 @@
   {
    "targetPath": "tests/TestFiles/Backends/Interpreter/g7_string_forin.old8",
    "oldPath": "TestFiles/InterpreterTests/g7_string_forin.old8",
-   "sha256": "43cc34e8f24501bc1777287f06001c7b86e5ef2347bd704f51c72d3c7676ff0b",
+   "sha256": "32f5e229e3db6988e820de1665da342b4e053b573ffca8ebb04140a4fd259e65",
    "bytes": 168,
    "extension": ".old8",
    "lastLine": "}",
@@ -8592,7 +8592,7 @@
   {
    "targetPath": "tests/TestFiles/Backends/VirtualMachine/g7_string_forin.old8",
    "oldPath": "TestFiles/VirtualMachine/g7_string_forin.old8",
-   "sha256": "43cc34e8f24501bc1777287f06001c7b86e5ef2347bd704f51c72d3c7676ff0b",
+   "sha256": "32f5e229e3db6988e820de1665da342b4e053b573ffca8ebb04140a4fd259e65",
    "bytes": 168,
    "extension": ".old8",
    "lastLine": "}",
@@ -11131,7 +11131,7 @@
    "expectsError": true,
    "candidateOwner": "Parser",
    "role": "entry",
-   "reviewState": "New"
+   "reviewState": "Migrated"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Syntax/comprehensive_class_declaration_test.old8",

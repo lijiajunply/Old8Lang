@@ -4,19 +4,19 @@
     "syntaxCatalog": "syntax-catalog.json",
     "apiCatalog": "api-catalog.json",
     "inventory": "TestResults/conformance-inventory.json",
-    "inventoryRunId": "20261213T000247Z-dc6f535d",
-    "catalogVersion": "605577be79a7365e"
+    "inventoryRunId": "20261213T054920Z-6a419123",
+    "catalogVersion": "b6fe1ca1dbd4d61a"
   },
   "summary": {
     "entries": 848,
     "declarationEntries": 100,
-    "executableCases": 618,
+    "executableCases": 622,
     "applicableScenarios": 3068,
     "coveredScenarios": 2684,
     "declaredScenarios": 384,
     "excludedDimensions": 394,
     "uncoveredScenarios": 0,
-    "extraScenarios": 256,
+    "extraScenarios": 257,
     "mappingRate": 0.8748
   },
   "caseIndex": {
@@ -7766,7 +7766,7 @@
         "Il",
         "Vm"
       ],
-      "knownDefectLink": "changes/2026-12-08-测试体系重构方案/test.md",
+      "knownDefectLink": null,
       "policy": "FullRegression",
       "environmentDependencies": []
     },
@@ -7804,7 +7804,7 @@
         "Il",
         "Vm"
       ],
-      "knownDefectLink": "changes/2026-12-08-测试体系重构方案/test.md",
+      "knownDefectLink": null,
       "policy": "FullRegression",
       "environmentDependencies": []
     },
@@ -8056,6 +8056,80 @@
       "policy": "FullRegression",
       "environmentDependencies": []
     },
+    "API-STC-TASK017-N1": {
+      "caseId": "API-STC-TASK017-N1",
+      "suite": "Old8Lang.Tests.Conformance.Api.ApiTaskStaticClassConformanceTests",
+      "entryIds": [
+        "API-STC-003"
+      ],
+      "scenarioIds": [
+        "API-STC-003:normal"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "API-STC-TASK018-N1": {
+      "caseId": "API-STC-TASK018-N1",
+      "suite": "Old8Lang.Tests.Conformance.Api.ApiTaskStaticClassConformanceTests",
+      "entryIds": [
+        "API-STC-011",
+        "API-STC-014"
+      ],
+      "scenarioIds": [
+        "API-STC-011:normal",
+        "API-STC-014:normal"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "API-STC-TASK019-N1": {
+      "caseId": "API-STC-TASK019-N1",
+      "suite": "Old8Lang.Tests.Conformance.Api.ApiTaskStaticClassConformanceTests",
+      "entryIds": [
+        "API-STC-011"
+      ],
+      "scenarioIds": [
+        "API-STC-011:named_args"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "API-STC-TASK020-N1": {
+      "caseId": "API-STC-TASK020-N1",
+      "suite": "Old8Lang.Tests.Conformance.Api.ApiTaskStaticClassConformanceTests",
+      "entryIds": [
+        "API-STC-011"
+      ],
+      "scenarioIds": [
+        "API-STC-011:error"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
     "API-STC-THREAD001-N1": {
       "caseId": "API-STC-THREAD001-N1",
       "suite": "Old8Lang.Tests.Conformance.Api.ApiTaskStaticClassConformanceTests",
@@ -8074,7 +8148,7 @@
         "Il",
         "Vm"
       ],
-      "knownDefectLink": "changes/2026-12-08-测试体系重构方案/test.md",
+      "knownDefectLink": null,
       "policy": "FullRegression",
       "environmentDependencies": []
     },
@@ -71359,7 +71433,7 @@
             "Il",
             "Vm"
           ],
-          "knownDefectLink": "changes/2026-12-08-测试体系重构方案/test.md",
+          "knownDefectLink": null,
           "policy": "FullRegression"
         },
         {
@@ -71495,7 +71569,7 @@
             "Il",
             "Vm"
           ],
-          "knownDefectLink": "changes/2026-12-08-测试体系重构方案/test.md",
+          "knownDefectLink": null,
           "policy": "FullRegression"
         },
         {
@@ -71583,7 +71657,8 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
-            "API-STC-TASK002-N1"
+            "API-STC-TASK002-N1",
+            "API-STC-TASK017-N1"
           ]
         },
         {
@@ -71624,7 +71699,7 @@
             "Il",
             "Vm"
           ],
-          "knownDefectLink": "changes/2026-12-08-测试体系重构方案/test.md",
+          "knownDefectLink": null,
           "policy": "FullRegression"
         },
         {
@@ -71644,6 +71719,19 @@
           "caseId": "API-STC-TASK009-N1",
           "scenarioIds": [
             "API-STC-003:invalid_args_negative"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-STC-TASK017-N1",
+          "scenarioIds": [
+            "API-STC-003:normal"
           ],
           "modes": [
             "Interpreter",
@@ -72441,7 +72529,8 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
-            "API-STC-TASK004-N1"
+            "API-STC-TASK004-N1",
+            "API-STC-TASK018-N1"
           ]
         },
         {
@@ -72450,7 +72539,8 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
-            "API-STC-TASK005-N1"
+            "API-STC-TASK005-N1",
+            "API-STC-TASK019-N1"
           ]
         },
         {
@@ -72468,7 +72558,17 @@
           "caseIds": []
         }
       ],
-      "extraScenarios": [],
+      "extraScenarios": [
+        {
+          "id": "API-STC-011:error",
+          "dimension": "error",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "API-STC-TASK020-N1"
+          ]
+        }
+      ],
       "cases": [
         {
           "caseId": "API-STC-TASK004-N1",
@@ -72480,13 +72580,52 @@
             "Il",
             "Vm"
           ],
-          "knownDefectLink": "changes/2026-12-08-测试体系重构方案/test.md",
+          "knownDefectLink": null,
           "policy": "FullRegression"
         },
         {
           "caseId": "API-STC-TASK005-N1",
           "scenarioIds": [
             "API-STC-011:named_args"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-STC-TASK018-N1",
+          "scenarioIds": [
+            "API-STC-011:normal"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-STC-TASK019-N1",
+          "scenarioIds": [
+            "API-STC-011:named_args"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "API-STC-TASK020-N1",
+          "scenarioIds": [
+            "API-STC-011:error"
           ],
           "modes": [
             "Interpreter",
@@ -72569,7 +72708,7 @@
             "Il",
             "Vm"
           ],
-          "knownDefectLink": "changes/2026-12-08-测试体系重构方案/test.md",
+          "knownDefectLink": null,
           "policy": "FullRegression"
         },
         {
@@ -72670,7 +72809,7 @@
             "Il",
             "Vm"
           ],
-          "knownDefectLink": "changes/2026-12-08-测试体系重构方案/test.md",
+          "knownDefectLink": null,
           "policy": "FullRegression"
         },
         {
@@ -72720,6 +72859,7 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
+            "API-STC-TASK018-N1",
             "API-STC-THREAD001-N1"
           ]
         },
@@ -72748,6 +72888,19 @@
       "extraScenarios": [],
       "cases": [
         {
+          "caseId": "API-STC-TASK018-N1",
+          "scenarioIds": [
+            "API-STC-014:normal"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
           "caseId": "API-STC-THREAD001-N1",
           "scenarioIds": [
             "API-STC-014:normal"
@@ -72757,7 +72910,7 @@
             "Il",
             "Vm"
           ],
-          "knownDefectLink": "changes/2026-12-08-测试体系重构方案/test.md",
+          "knownDefectLink": null,
           "policy": "FullRegression"
         }
       ]

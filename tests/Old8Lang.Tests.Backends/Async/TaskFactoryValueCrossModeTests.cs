@@ -1,0 +1,185 @@
+using Old8Lang.Bytecode;
+using Old8Lang.Error;
+using Old8Lang.Interpreter;
+using Xunit;
+using VM = Old8Lang.Bytecode.VM.VirtualMachine;
+
+namespace Old8Lang.Tests.Async;
+
+/// <summary>
+/// 批次 46：Task 静态类跨模式契约补齐。
+/// <list type="bullet">
+/// <item>Task.WhenAny 只含无结果任务时，.Result 与 .Await() 都按 VoidLangValue 处理，
+/// 三模式 ToStr() 均为空串（IL 不再返回 null）；</item>
+/// <item>裸 Task.Factory 是可打印的语言值，ToStr() 为 TaskFactory（IL 不再把
+/// System.Threading.Tasks.TaskFactory 裸交给语言层）；</item>
+/// <item>Task.Factory.StartNew 的第二个位置参数在 IL 运行期也校验为 TaskScheduler，
+/// 错误码与消息和解释器/VM 一致；命名参数为 scheduler:；</item>
+/// <item>经值对象的 f.StartNew 三模式可用，未支持的 f.Run 三模式统一报运行期
+/// METHOD_NOT_FOUND_ERROR。</item>
+/// </list>
+/// </summary>
+[Collection("Sequential")]
+public class TaskFactoryValueCrossModeTests
+{
+    private const string ModeInterpreter = "interpreter";
+    private const string ModeIl = "il";
+    private const string ModeVm = "vm";
+
+    private static void Execute(string code, string mode)
+    {
+        switch (mode)
+        {
+            case ModeInterpreter:
+            {
+                var interpreter = new LangInterpreter();
+                interpreter.Build(code).Run(interpreter.Manager);
+                return;
+            }
+            case ModeIl:
+            {
+                var interpreter = new LangInterpreter();
+                var action = Old8Lang.Compiler.Compiler.Compile(
+                    interpreter.Build(code), "task_factory_value", interpreter);
+                action();
+                return;
+            }
+            default:
+            {
+                var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(code));
+                new VM(bytecode).Execute();
+                return;
+            }
+        }
+    }
+
+    private static Old8Exception? CaptureError(string code, string mode)
+    {
+        try
+        {
+            Execute(code, mode);
+        }
+        catch (Exception exception)
+        {
+            // 反射/委托边界可能再包一层，逐层剥到语言错误。
+            while (exception is System.Reflection.TargetInvocationException { InnerException: { } inner })
+            {
+                exception = inner;
+            }
+
+            return exception as Old8Exception;
+        }
+
+        return null;
+    }
+
+    private static string CaptureOutput(string code, string mode)
+    {
+        var writer = new StringWriter();
+        var original = Console.Out;
+        Console.SetOut(writer);
+        try
+        {
+            Execute(code, mode);
+        }
+        finally
+        {
+            Console.SetOut(original);
+        }
+
+        return writer.ToString();
+    }
+
+    [Fact]
+    public void WhenAnyWithoutResultTask_ResultIsVoidAcrossModes()
+    {
+        const string code = """
+            tw <- Task.WhenAny([Task.Delay(1)])
+            PrintLine("any=" + tw.Result.ToStr())
+            PrintLine("await=" + tw.Await().ToStr())
+            """;
+
+        foreach (var mode in new[] { ModeInterpreter, ModeIl, ModeVm })
+        {
+            Assert.EndsWith($"any=\nawait=\n", CaptureOutput(code, mode));
+        }
+    }
+
+    [Fact]
+    public void BareTaskFactory_IsPrintableLanguageValueAcrossModes()
+    {
+        const string code = """
+            f <- Task.Factory
+            PrintLine("f=" + f.ToStr())
+            """;
+
+        foreach (var mode in new[] { ModeInterpreter, ModeIl, ModeVm })
+        {
+            Assert.EndsWith($"f=TaskFactory{Environment.NewLine}", CaptureOutput(code, mode));
+        }
+    }
+
+    [Fact]
+    public void StartNew_NonSchedulerSecondArgument_ReportsTypeErrorAcrossModes()
+    {
+        const string code = """
+            Task.Factory.StartNew(() -> 5, 42)
+            PrintLine("unreachable")
+            """;
+
+        foreach (var mode in new[] { ModeInterpreter, ModeIl, ModeVm })
+        {
+            var error = CaptureError(code, mode);
+            Assert.NotNull(error);
+            Assert.Equal("TYPE_ERROR", error.ErrorCode);
+            Assert.Equal("类型不匹配: 期望 TaskScheduler，但得到 Int", error.OriginalMessage);
+        }
+    }
+
+    [Fact]
+    public void StartNew_WithSchedulerArgument_WorksAcrossModes()
+    {
+        const string code = """
+            PrintLine("value=" + Task.Factory.StartNew(() -> 5, TaskScheduler.Default).Result.ToStr())
+            PrintLine("named=" + Task.Factory.StartNew(action: () -> 6, scheduler: TaskScheduler.Default).Result.ToStr())
+            """;
+
+        foreach (var mode in new[] { ModeInterpreter, ModeIl, ModeVm })
+        {
+            Assert.EndsWith($"value=5\nnamed=6\n", CaptureOutput(code, mode));
+        }
+    }
+
+    [Fact]
+    public void FactoryValueStartNew_WorksAcrossModes()
+    {
+        const string code = """
+            f <- Task.Factory
+            PrintLine("plain=" + f.StartNew(() -> 5).Result.ToStr())
+            PrintLine("sched=" + f.StartNew(() -> 6, TaskScheduler.Default).Result.ToStr())
+            PrintLine("named=" + f.StartNew(action: () -> 7, scheduler: TaskScheduler.Default).Result.ToStr())
+            """;
+
+        foreach (var mode in new[] { ModeInterpreter, ModeIl, ModeVm })
+        {
+            Assert.EndsWith($"plain=5\nsched=6\nnamed=7\n", CaptureOutput(code, mode));
+        }
+    }
+
+    [Fact]
+    public void FactoryValueMissingMember_ReportsMethodNotFoundAcrossModes()
+    {
+        const string code = """
+            f <- Task.Factory
+            f.Run(() -> 1)
+            """;
+
+        foreach (var mode in new[] { ModeInterpreter, ModeIl, ModeVm })
+        {
+            var error = CaptureError(code, mode);
+            Assert.NotNull(error);
+            Assert.Equal("METHOD_NOT_FOUND_ERROR", error.ErrorCode);
+            Assert.Equal("类 'TaskFactoryClass' 中未找到方法 'Run'", error.OriginalMessage);
+        }
+    }
+}

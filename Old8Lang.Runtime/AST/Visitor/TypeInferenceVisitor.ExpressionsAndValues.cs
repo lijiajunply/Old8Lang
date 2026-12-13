@@ -455,6 +455,11 @@ public partial class TypeInferenceVisitor
             (right is LangId { IdName: "CurrentThread" } ||
              right is Instance { Id.IdName: "CurrentThread", Ids.Count: 0 }))
             return typeof(Thread);
+        // Task.Factory：IL 发射的是 TaskFactoryClassLangValue（与解释器/虚拟机的值对象一致），
+        // 不能按 CLR 的 Task.Factory 属性推断成宿主 TaskFactory。
+        if (node.Opera == LangTokenType.Dot && node.Left is LangId { IdName: "Task" } &&
+            right is LangId { IdName: "Factory" })
+            return typeof(TaskFactoryClassLangValue);
         // 直接返回类型信息，不创建临时方法
         var leftType = node.Left?.Accept(new TypeInferenceVisitor(local));
         var rightType = right?.Accept(new TypeInferenceVisitor(local));
@@ -685,6 +690,13 @@ public partial class TypeInferenceVisitor
                 instance.Id.IdName == "Count")
             {
                 return typeof(int);
+            }
+
+            // TaskFactory 值对象（f <- Task.Factory）上的 StartNew：IL 按 Task.Run 语义发射
+            // （见 DotOperatorILHelper 的值对象分支），静态类型与 Task.StartNew 一致。
+            if (leftType == typeof(TaskFactoryClassLangValue) && instance.Id.IdName == "StartNew")
+            {
+                return typeof(Task<object>);
             }
 
             // 处理内置类型的扩展方法返回类型

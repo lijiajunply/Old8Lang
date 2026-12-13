@@ -72,6 +72,17 @@ public static class DotOperatorILHelper
             return typeof(TaskSchedulerLangValue);
         }
 
+        // Task.Factory：解释器/虚拟机都返回 TaskFactoryClassLangValue（显示为 TaskFactory）。
+        // IL 里不能落到 CLR 的 Task.Factory 属性（那会把宿主 TaskFactory 直接交给语言层，
+        // ToStr() 打印出 NativeObject(...)），必须显式构造同一语言值。
+        // 直接链式调用 Task.Factory.StartNew(...) 在上面/下面的专用分支里发射，不经过这里。
+        if (left is LangId { IdName: "Task" } && right is LangId { IdName: "Factory" })
+        {
+            ilGenerator.Emit(OpCodes.Call,
+                typeof(DotOperatorILHelper).GetMethod(nameof(CreateTaskFactory))!);
+            return typeof(TaskFactoryClassLangValue);
+        }
+
         // 接收者是无返回值调用（例如 TaskCompletionSource.SetResult(...)、PrintLine(...)）：
         // 解释器里 void 调用的结果是一个 VoidLangValue，可以继续 .ToStr()；
         // IL 里 void 调用不产生栈值，直接当接收者会栈下溢，整个程序被 CLR 判为无效 IL（IL001）。
@@ -139,6 +150,26 @@ public static class DotOperatorILHelper
     /// </summary>
     public static TaskSchedulerLangValue CreateDefaultTaskScheduler() =>
         new(System.Threading.Tasks.TaskScheduler.Default);
+
+    /// <summary>
+    /// <c>Task.Factory</c> 的语言值包装：IL 模式没有静态类值对象，按值构造。
+    /// </summary>
+    public static TaskFactoryClassLangValue CreateTaskFactory() => new();
+
+    /// <summary>
+    /// <c>Task.Factory.StartNew</c> 第二实参的 IL 运行期校验：必须是
+    /// <see cref="TaskSchedulerLangValue"/>（与解释器/虚拟机的 TYPE_ERROR 一致）。
+    /// </summary>
+    public static void EnsureTaskSchedulerArgument(object? value)
+    {
+        if (value is TaskSchedulerLangValue)
+        {
+            return;
+        }
+
+        throw new TypeError(new SourcePosition(), "TaskScheduler",
+            VMReflectionHelper.DescribeValueType(value));
+    }
 
     /// <summary>
     /// 生成模块别名成员访问的 IL（IL 模式）：import "m" as tm 后，tm.member 等价于 member。
@@ -366,11 +397,35 @@ public static class DotOperatorILHelper
                     $"StartNew 期望 1-2 个参数,但提供了 {call.Ids.Count} 个");
             }
 
-            // 第二个实参（TaskScheduler）与解释器/虚拟机一致：求值后忽略，只执行第一个函数实参。
+            // 第二个实参（TaskScheduler）与解释器/虚拟机一致：求值后按类型校验，通过则忽略，
+            // 非 TaskScheduler 在运行期抛 TYPE_ERROR（此前 IL 直接丢弃任意类型）。
             for (var i = 1; i < call.Ids.Count; i++)
             {
-                call.Ids[i].Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-                ilGenerator.Emit(OpCodes.Pop);
+                EmitTaskSchedulerArgumentCheck(call.Ids[i], ilGenerator, local);
+            }
+
+            return GenerateTaskStartNew(new Instance(call.Id, [call.Ids[0]], call.Position),
+                ilGenerator, local);
+        }
+
+        // TaskFactory 值对象上的 StartNew（f <- Task.Factory; f.StartNew(...)）：
+        // 解释器由 TaskFactoryClassLangValue.Dot 承接；IL 没有对应的实例方法表项，
+        // 这里与上面的静态链式调用同语义发射（求值接收者保留副作用后丢弃）。
+        if (leftType == typeof(TaskFactoryClassLangValue) && instance.Id.IdName == "StartNew")
+        {
+            var call = StaticClassNamedArguments.ReorderInstance("Task.Factory", instance);
+            if (call.Ids.Count is < 1 or > 2)
+            {
+                throw new ArgumentError(call.Position,
+                    $"StartNew 期望 1-2 个参数,但提供了 {call.Ids.Count} 个");
+            }
+
+            left!.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+            ilGenerator.Emit(OpCodes.Pop);
+
+            for (var i = 1; i < call.Ids.Count; i++)
+            {
+                EmitTaskSchedulerArgumentCheck(call.Ids[i], ilGenerator, local);
             }
 
             return GenerateTaskStartNew(new Instance(call.Id, [call.Ids[0]], call.Position),
@@ -698,40 +753,157 @@ public static class DotOperatorILHelper
         LocalManager local,
         Operation operation)
     {
-        var parentType = local.InClassEnv?.BaseType;
-        if (parentType is null || parentType == typeof(object))
+        var currentType = local.InClassEnv;
+        if (currentType is null)
         {
+            // 类外使用 super 属于结构性错误（拿不到当前类名），仍在编译期拒绝。
             throw new InvalidOperationError(operation, "super 只能在具有父类的实例方法中使用");
+        }
+
+        var parentType = currentType.BaseType;
+        if (parentType is null || parentType == typeof(object) || parentType == typeof(LangObject))
+        {
+            // 类没有父类：与解释器/VM 一致，在调用点抛运行期 INVALID_OPERATION_ERROR
+            // （消息带当前类语言名），而不是让编译期异常绕过语言层 try/catch。
+            ilGenerator.Emit(OpCodes.Ldstr, ResolveLanguageClassName(currentType, local));
+            ilGenerator.Emit(OpCodes.Ldc_I4, instance.Position.Line);
+            ilGenerator.Emit(OpCodes.Ldc_I4, instance.Position.Column);
+            ilGenerator.Emit(OpCodes.Call,
+                typeof(IlTypeErrors).GetMethod(nameof(IlTypeErrors.ThrowNoParentClass))!);
+            return typeof(object);
         }
 
         var argumentTypes = instance.Ids
             .Select(argument => argument.Accept(new TypeInferenceVisitor(local)) ?? typeof(object))
             .ToArray();
-        var method = parentType.GetMethods(BindingFlags.Public | BindingFlags.Instance)
-            .Where(candidate => candidate.Name == instance.Id.IdName)
-            .FirstOrDefault(candidate => ParametersMatch(candidate.GetParameters(), argumentTypes));
-        if (method is null)
+
+        // super.父类名(...) 与 super.init(...) 在解释器里都映射到父类构造：
+        // 先查 init，只有该名字完全缺席时才退回「与父类同名」的旧式构造方法。
+        var callName = instance.Id.IdName;
+        var parentLanguageName = ResolveLanguageClassName(parentType, local);
+        var lookupNames = callName == "init" || callName == parentLanguageName
+            ? new[] { "init", parentLanguageName }
+            : [callName];
+
+        foreach (var lookupName in lookupNames)
         {
-            // 父类（含 CLR 继承链上的祖先）没有目标方法：与解释器/VM 一样在调用点
-            // 抛可被语言 try/catch 捕获的 METHOD_NOT_FOUND_ERROR。若继续在编译期
-            // 中断，异常会绕过语言层的 catch，三模式契约不可对齐。
-            ilGenerator.Emit(OpCodes.Ldstr, ResolveLanguageClassName(parentType, local));
-            ilGenerator.Emit(OpCodes.Ldstr, instance.Id.IdName);
+            var named = parentType
+                .GetMethods(BindingFlags.Public | BindingFlags.Instance)
+                .Where(candidate => candidate.Name == lookupName)
+                .ToArray();
+            if (named.Length == 0)
+            {
+                continue;
+            }
+
+            var method = named.FirstOrDefault(candidate =>
+                ParametersMatch(candidate.GetParameters(), argumentTypes));
+            if (method is null)
+            {
+                // 方法名存在但没有匹配签名：与解释器一致按实参问题抛运行期错误，
+                // 不再误报 METHOD_NOT_FOUND_ERROR。
+                EmitSuperArgumentError(ilGenerator, named, argumentTypes, instance);
+                return typeof(object);
+            }
+
+            ilGenerator.Emit(OpCodes.Ldarg_0);
+            foreach (var argument in instance.Ids)
+            {
+                argument.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+            }
+
+            ilGenerator.Emit(OpCodes.Call, method);
+            return method.ReturnType;
+        }
+
+        // 父类（含 CLR 继承链上的祖先）没有目标方法名：与解释器/VM 一样在调用点
+        // 抛可被语言 try/catch 捕获的 METHOD_NOT_FOUND_ERROR。若继续在编译期
+        // 中断，异常会绕过语言层的 catch，三模式契约不可对齐。
+        ilGenerator.Emit(OpCodes.Ldstr, parentLanguageName);
+        ilGenerator.Emit(OpCodes.Ldstr, callName);
+        ilGenerator.Emit(OpCodes.Ldc_I4, instance.Position.Line);
+        ilGenerator.Emit(OpCodes.Ldc_I4, instance.Position.Column);
+        ilGenerator.Emit(OpCodes.Call,
+            typeof(IlTypeErrors).GetMethod(nameof(IlTypeErrors.ThrowMethodNotFound))!);
+        return typeof(object);
+    }
+
+    /// <summary>
+    /// 父类中存在目标方法名但没有匹配签名时，在调用点发射运行期错误桩。
+    /// </summary>
+    /// <remarks>
+    /// 元数不匹配按解释器的 ARGUMENT_ERROR 措辞（多一个/少几个实参）；
+    /// 元数相同但类型不符时解释器只按实参个数选重载、再在形参校验抛 TYPE_ERROR，
+    /// 因此这里同样发射 TYPE_ERROR，保持三模式错误码一致。
+    /// </remarks>
+    private static void EmitSuperArgumentError(
+        ILGenerator ilGenerator,
+        MethodInfo[] candidates,
+        Type[] argumentTypes,
+        Instance instance)
+    {
+        var provided = argumentTypes.Length;
+
+        var sameArity = candidates.FirstOrDefault(candidate => candidate.GetParameters().Length == provided);
+        if (sameArity is not null &&
+            TryFindParameterTypeMismatch(sameArity, argumentTypes, out var expected, out var actual, out var parameterName))
+        {
+            ilGenerator.Emit(OpCodes.Ldstr, expected);
+            ilGenerator.Emit(OpCodes.Ldstr, actual);
+            ilGenerator.Emit(OpCodes.Ldstr, parameterName);
             ilGenerator.Emit(OpCodes.Ldc_I4, instance.Position.Line);
             ilGenerator.Emit(OpCodes.Ldc_I4, instance.Position.Column);
             ilGenerator.Emit(OpCodes.Call,
-                typeof(IlTypeErrors).GetMethod(nameof(IlTypeErrors.ThrowMethodNotFound))!);
-            return typeof(object);
+                typeof(IlTypeErrors).GetMethod(nameof(IlTypeErrors.ThrowParameterMismatchAt))!);
+            return;
         }
 
-        ilGenerator.Emit(OpCodes.Ldarg_0);
-        foreach (var argument in instance.Ids)
+        var methodName = candidates[0].Name;
+        var acceptsMore = candidates
+            .Where(candidate => candidate.GetParameters().Length > provided)
+            .OrderBy(candidate => candidate.GetParameters().Length)
+            .FirstOrDefault();
+        var message = acceptsMore is not null
+            ? $"函数 '{methodName}' 的参数 '{acceptsMore.GetParameters()[provided].Name}' 缺少实参且没有默认值"
+            : $"函数 '{methodName}' 期望最多 {candidates.Max(candidate => candidate.GetParameters().Length)} 个参数，但实际提供了 {provided} 个参数";
+
+        ilGenerator.Emit(OpCodes.Ldstr, message);
+        ilGenerator.Emit(OpCodes.Ldc_I4, instance.Position.Line);
+        ilGenerator.Emit(OpCodes.Ldc_I4, instance.Position.Column);
+        ilGenerator.Emit(OpCodes.Call,
+            typeof(IlTypeErrors).GetMethod(nameof(IlTypeErrors.ThrowArgument))!);
+    }
+
+    /// <summary>按 CLR 签名找出第一个类型不符的形参，用于构造 TYPE_ERROR 桩。</summary>
+    private static bool TryFindParameterTypeMismatch(
+        MethodInfo method,
+        Type[] argumentTypes,
+        out string expected,
+        out string actual,
+        out string parameterName)
+    {
+        var parameters = method.GetParameters();
+        for (var i = 0; i < parameters.Length && i < argumentTypes.Length; i++)
         {
-            argument.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+            var parameterType = parameters[i].ParameterType;
+            var argumentType = argumentTypes[i];
+            if (parameterType == argumentType ||
+                argumentType == typeof(object) ||
+                parameterType.IsAssignableFrom(argumentType))
+            {
+                continue;
+            }
+
+            expected = IlTypeErrors.TypeName(parameterType);
+            actual = IlTypeErrors.TypeName(argumentType);
+            parameterName = parameters[i].Name ?? $"参数{i}";
+            return true;
         }
 
-        ilGenerator.Emit(OpCodes.Call, method);
-        return method.ReturnType;
+        expected = string.Empty;
+        actual = string.Empty;
+        parameterName = string.Empty;
+        return false;
     }
 
     /// <summary>
@@ -1296,6 +1468,24 @@ public static class DotOperatorILHelper
     }
 
     /// <summary>
+    /// 发射 <c>Task.Factory.StartNew</c> 可选第二实参的求值与类型校验：
+    /// 值求出后交给 <see cref="EnsureTaskSchedulerArgument"/> 判定，非 TaskScheduler 抛 TYPE_ERROR。
+    /// </summary>
+    private static void EmitTaskSchedulerArgumentCheck(LangExpression expression, ILGenerator ilGenerator,
+        LocalManager local)
+    {
+        expression.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+        var argumentType = expression.Accept(new TypeInferenceVisitor(local));
+        if (argumentType is { IsValueType: true })
+        {
+            ilGenerator.Emit(OpCodes.Box, argumentType);
+        }
+
+        ilGenerator.Emit(OpCodes.Call,
+            typeof(DotOperatorILHelper).GetMethod(nameof(EnsureTaskSchedulerArgument))!);
+    }
+
+    /// <summary>
     /// 生成 Task.Run 的IL代码
     /// </summary>
     internal static Type GenerateTaskRun(Instance instance, ILGenerator ilGenerator, LocalManager local)
@@ -1351,9 +1541,10 @@ public static class DotOperatorILHelper
     /// 运行时辅助方法：Task.WhenAny
     /// </summary>
     /// <remarks>
-    /// 与解释器/虚拟机保持一致：<c>await Task.WhenAny(...)</c> 得到第一个完成任务的**结果值**，
-    /// 而不是内层 Task。集合允许混合有结果的 <c>Task&lt;object&gt;</c>（FromResult、异步函数）
-    /// 与无结果的 <c>Task</c>（Delay），后者按空值返回；首个任务失败时重新抛出其异常。
+    /// 与解释器/虚拟机保持一致：<c>await Task.WhenAny(...)</c> 与 <c>.Result</c> 都得到首个完成任务的
+    /// **结果值**，而不是内层 Task。集合允许混合有结果的 <c>Task&lt;object&gt;</c>（FromResult、异步函数）
+    /// 与无结果的 <c>Task</c>（Delay），后者保留 <see cref="VoidLangValue"/>（解包成原生 null 会让后续
+    /// <c>ToStr()</c> 得到 "null"，与解释器/虚拟机的空串不一致）；首个任务失败时重新抛出其异常。
     /// </remarks>
     public static async Task<object?> RuntimeWhenAny(object tasks)
     {
@@ -1386,7 +1577,7 @@ public static class DotOperatorILHelper
         }
 
         var completed = await Task.WhenAny(pending);
-        return completed is Task<object> typed ? await typed : null;
+        return completed is Task<object> typed ? await typed : VoidLangValue.Instance;
     }
 
     private static Task[] ExtractRuntimeTasks(object tasks)
@@ -1644,6 +1835,22 @@ public static class DotOperatorILHelper
             instanceMethod.GenerateIl(left!, instance.Ids, ilGenerator, local, operation.Position);
             var returnReceiverType = instanceMethod is ExtensionMethodWrapper ? leftType! : mappedType;
             return instanceMethod.GetReturnType(returnReceiverType, instance.Ids, local);
+        }
+
+        // TaskFactory 值对象没有对应的 CLR 类型可反射：除 StartNew 与 LangValueType 通用实例方法
+        // 之外的成员名，在解释器/VM 都属于「方法未找到」。这里发射运行期桩，让语言 try/catch
+        // 能捕获 METHOD_NOT_FOUND_ERROR，而不是落到 CLR 反射并在编译期中断。
+        if (leftType == typeof(TaskFactoryClassLangValue))
+        {
+            left!.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+            ilGenerator.Emit(OpCodes.Pop);
+            ilGenerator.Emit(OpCodes.Ldstr, "TaskFactoryClass");
+            ilGenerator.Emit(OpCodes.Ldstr, instance.Id.IdName);
+            ilGenerator.Emit(OpCodes.Ldc_I4, instance.Position.Line);
+            ilGenerator.Emit(OpCodes.Ldc_I4, instance.Position.Column);
+            ilGenerator.Emit(OpCodes.Call,
+                typeof(IlTypeErrors).GetMethod(nameof(IlTypeErrors.ThrowMethodNotFound))!);
+            return typeof(object);
         }
 
         // 注册表里有对应语言方法、但该方法只有解释器实现（未实现 IIlNativeValueInstanceMethod）时，

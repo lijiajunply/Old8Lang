@@ -169,9 +169,30 @@ public static class IlTypeErrors
     public static object? ThrowMethodNotFound(string className, string methodName, int line, int column)
         => throw new MethodNotFoundError(new SourcePosition(line, column), methodName, className);
 
+    /// <summary>
+    /// 父类方法存在但实参元数与目标重载不匹配（与解释器的 ARGUMENT_ERROR 同文）。
+    /// </summary>
+    /// <remarks>
+    /// 消息不带 <c>参数错误：</c> 前缀，由 <see cref="ArgumentError"/> 统一补齐，
+    /// 从而与解释器 <c>FuncLangValue</c> 抛出的措辞完全一致。
+    /// </remarks>
+    public static object? ThrowArgument(string message, int line, int column)
+        => throw new ArgumentError(new SourcePosition(line, column), message);
+
+    /// <summary>
+    /// 当前类没有父类却使用 <c>super</c>（与解释器/虚拟机的 INVALID_OPERATION_ERROR 同文）。
+    /// </summary>
+    public static object? ThrowNoParentClass(string className, int line, int column)
+        => throw new InvalidOperationError(new SourcePosition(line, column), $"类 '{className}' 没有父类");
+
     /// <summary>函数参数类型不匹配。</summary>
     public static object? ThrowParameterMismatch(string expected, string actual, string parameterName)
         => throw new TypeError(new SourcePosition(), expected, actual,
+            $"参数 '{parameterName}' 类型不匹配");
+
+    /// <summary>函数参数类型不匹配（带调用点位置，供 <c>super</c> 调用点发射）。</summary>
+    public static object? ThrowParameterMismatchAt(string expected, string actual, string parameterName, int line, int column)
+        => throw new TypeError(new SourcePosition(line, column), expected, actual,
             $"参数 '{parameterName}' 类型不匹配");
 
     /// <summary>索引不是 int（与解释器的 TYPE_ERROR 一致）。</summary>

@@ -102,7 +102,7 @@ public static class StaticClassNamedArguments
         ["Task.FromException"] = ["message"],
         ["Task.Run"] = ["action", "cancellationToken"],
         ["Task.StartNew"] = ["action", "cancellationToken"],
-        ["Task.Factory.StartNew"] = ["action", "cancellationToken"],
+        ["Task.Factory.StartNew"] = ["action", "scheduler"],
 
         // ===== Thread =====
         ["Thread.Sleep"] = ["milliseconds"],

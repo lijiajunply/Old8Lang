@@ -6,10 +6,12 @@ using VM = Old8Lang.Bytecode.VM.VirtualMachine;
 namespace Old8Lang.Tests.Interpreter.Classes;
 
 /// <summary>
-/// 批次 43 / 45 的 super 调用跨模式回归：
+/// 批次 43 / 45 / 46 的 super 调用跨模式回归：
 /// 1. 合法的 super.init() / super.method() 三模式正常；
 /// 2. 父类（含更上层）找不到目标方法时，解释器、IL 与虚拟机都在调用点报可捕获的
-///    METHOD_NOT_FOUND_ERROR（批次 45 起 IL 不再是编译期 INVALID_OPERATION_ERROR）。
+///    METHOD_NOT_FOUND_ERROR（批次 45 起 IL 不再是编译期 INVALID_OPERATION_ERROR）；
+/// 3. 批次 46：目标存在但实参不匹配报 ARGUMENT_ERROR、没有父类报 INVALID_OPERATION_ERROR、
+///    super.父类名(...) 映射到父类构造，三者三模式同码同文。
 /// </summary>
 [Collection("Sequential")]
 public class SuperMissingTargetCrossModeTests
@@ -259,6 +261,157 @@ public class SuperMissingTargetCrossModeTests
         foreach (var mode in new[] { ModeInterpreter, ModeIl, ModeVm })
         {
             Assert.EndsWith($"caught:METHOD_NOT_FOUND_ERROR{Environment.NewLine}", CaptureOutput(code, mode));
+        }
+    }
+
+    [Fact]
+    public void ParentInitArgumentCountMismatch_ReportsArgumentErrorInAllModes()
+    {
+        // 批次 46：父类 init 存在但实参个数不够时，IL 不再误报 METHOD_NOT_FOUND_ERROR，
+        // 三模式同报 ARGUMENT_ERROR 且消息逐字一致（以解释器措辞为准）。
+        const string code = """
+            class A {
+                public x:int <- 0
+                func init(v:int) -> void {
+                    this.x <- v
+                }
+            }
+            class B extends A {
+                init() {
+                    try {
+                        super.init()
+                    } catch (e) {
+                        PrintLine("caught:" + e.ErrorCode)
+                        PrintLine("msg:" + e.Message)
+                    }
+                }
+            }
+            b <- B()
+            """;
+
+        foreach (var mode in new[] { ModeInterpreter, ModeIl, ModeVm })
+        {
+            Assert.EndsWith(
+                $"caught:ARGUMENT_ERROR{Environment.NewLine}" +
+                $"msg:参数错误：函数 'init' 的参数 'v' 缺少实参且没有默认值{Environment.NewLine}",
+                CaptureOutput(code, mode));
+        }
+    }
+
+    [Fact]
+    public void ParentInitTooManyArguments_ReportsArgumentErrorInAllModes()
+    {
+        // 多余实参同样按实参问题报 ARGUMENT_ERROR，三个模式的实参计数口径一致。
+        const string code = """
+            class A {
+                public x:int <- 0
+                func init(v:int) -> void {
+                    this.x <- v
+                }
+            }
+            class B extends A {
+                init() {
+                    try {
+                        super.init(1, 2)
+                    } catch (e) {
+                        PrintLine("caught:" + e.ErrorCode)
+                        PrintLine("msg:" + e.Message)
+                    }
+                }
+            }
+            b <- B()
+            """;
+
+        foreach (var mode in new[] { ModeInterpreter, ModeIl, ModeVm })
+        {
+            Assert.EndsWith(
+                $"caught:ARGUMENT_ERROR{Environment.NewLine}" +
+                $"msg:参数错误：函数 'init' 期望最多 1 个参数，但实际提供了 2 个参数{Environment.NewLine}",
+                CaptureOutput(code, mode));
+        }
+    }
+
+    [Fact]
+    public void SuperWithoutParent_ReportsInvalidOperationInAllModes()
+    {
+        // 批次 46：没有父类的类里使用 super 统一为 INVALID_OPERATION_ERROR，
+        // 消息带当前类语言名（不再出现 TYPE_ERROR / LangObject 的宿主名）。
+        const string code = """
+            class Standalone {
+                func go() -> void {
+                    try {
+                        super.nope()
+                    } catch (e) {
+                        PrintLine("caught:" + e.ErrorCode)
+                        PrintLine("msg:" + e.Message)
+                    }
+                }
+            }
+            s <- Standalone()
+            s.go()
+            """;
+
+        foreach (var mode in new[] { ModeInterpreter, ModeIl, ModeVm })
+        {
+            Assert.EndsWith(
+                $"caught:INVALID_OPERATION_ERROR{Environment.NewLine}" +
+                $"msg:类 'Standalone' 没有父类{Environment.NewLine}",
+                CaptureOutput(code, mode));
+        }
+    }
+
+    [Fact]
+    public void SuperWithoutParent_Uncaught_StopsScriptAtRuntimeInAllModes()
+    {
+        // 未捕获时运行期中止，错误码为 INVALID_OPERATION_ERROR，后续语句不执行。
+        const string code = """
+            class Standalone {
+                func go() -> void {
+                    super.nope()
+                }
+            }
+            s <- Standalone()
+            s.go()
+            PrintLine("unreachable")
+            """;
+
+        foreach (var mode in new[] { ModeInterpreter, ModeIl, ModeVm })
+        {
+            var error = CaptureError(code, mode);
+            Assert.NotNull(error);
+            Assert.Equal("INVALID_OPERATION_ERROR", error.ErrorCode);
+            Assert.Equal("类 'Standalone' 没有父类", error.OriginalMessage);
+            Assert.DoesNotContain("unreachable", CaptureOutputIgnoringThrow(code, mode));
+        }
+    }
+
+    [Fact]
+    public void SuperWithParentClassName_MapsToParentConstructorInAllModes()
+    {
+        // 批次 46：super.父类名(args) 与解释器一样映射到父类构造（init），
+        // IL/VM 不再按字面方法名报 METHOD_NOT_FOUND_ERROR。
+        const string code = """
+            class Person {
+                public name:string <- ""
+                func init(n:string) -> void {
+                    this.name <- n
+                }
+            }
+            class Student extends Person {
+                func init(n:string) -> void {
+                    super.Person(n)
+                }
+                func who() -> string {
+                    return "s:" + this.name
+                }
+            }
+            s <- Student("amy")
+            PrintLine(s.who())
+            """;
+
+        foreach (var mode in new[] { ModeInterpreter, ModeIl, ModeVm })
+        {
+            Assert.EndsWith($"s:amy{Environment.NewLine}", CaptureOutput(code, mode));
         }
     }
 }

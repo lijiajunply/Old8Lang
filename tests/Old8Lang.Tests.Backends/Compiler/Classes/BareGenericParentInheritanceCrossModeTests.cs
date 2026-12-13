@@ -217,9 +217,19 @@ public class BareGenericParentInheritanceCrossModeTests
     public void BareGenericParentWithIncompatibleConstraint_RejectedInAllModes()
     {
         // object 不满足 struct 约束：三模式统一 TYPE_ERROR，并提示让子类声明类型参数。
-        Assert.ThrowsAny<TypeError>(() => RunInterpreter(ConstrainedParentCode));
-        Assert.ThrowsAny<TypeError>(() => RunIl(ConstrainedParentCode));
-        Assert.ThrowsAny<TypeError>(() => RunVm(ConstrainedParentCode));
+        // 错误文本里的类型名走语言层写法（object），不暴露 CLR 名称（Object）。
+        var errors = new[]
+        {
+            Assert.ThrowsAny<TypeError>(() => RunInterpreter(ConstrainedParentCode)),
+            Assert.ThrowsAny<TypeError>(() => RunIl(ConstrainedParentCode)),
+            Assert.ThrowsAny<TypeError>(() => RunVm(ConstrainedParentCode))
+        };
+
+        foreach (var error in errors)
+        {
+            Assert.Contains("'object'", error.Message);
+            Assert.DoesNotContain("'Object'", error.Message);
+        }
     }
 
     private const string GenericChildRegressionCode = """

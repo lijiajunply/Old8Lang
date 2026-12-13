@@ -293,7 +293,8 @@ public partial class VirtualMachine
 
         if (args.Length == 2 && args[1] is not TaskSchedulerLangValue)
         {
-            throw new TypeError(position, "TaskScheduler", GetValueTypeName(args[1]));
+            // 类型名用语言口径（Int / String …），与解释器 / IL 的报错文本一致。
+            throw new TypeError(position, "TaskScheduler", DescribeValueType(args[1]));
         }
 
         return InvokeTaskRun([args[0]], position, "Task.Factory.StartNew");

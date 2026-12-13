@@ -562,6 +562,20 @@ public static class GenericConstraintValidator
     }
 
     /// <summary>
+    /// 错误消息里的类型名走语言层写法，避免暴露 CLR 名称（如 `Object`）。
+    /// </summary>
+    private static string ToLanguageTypeName(Type type)
+    {
+        if (type == typeof(int)) return "int";
+        if (type == typeof(double)) return "double";
+        if (type == typeof(string)) return "string";
+        if (type == typeof(bool)) return "bool";
+        if (type == typeof(char)) return "char";
+        if (type == typeof(object)) return "object";
+        return type.Name;
+    }
+
+    /// <summary>
     /// 验证泛型参数的所有约束（使用 .NET Type）
     /// </summary>
     public static ConstraintValidationResult ValidateWithDotNetType(
@@ -624,7 +638,7 @@ public static class GenericConstraintValidator
         }
 
         return ConstraintValidationResult.Failure(
-            $"类型 '{actualType.Name}' 不满足泛型参数 '{genericParamName}' 的 new() 约束：类型没有无参构造函数",
+            $"类型 '{ToLanguageTypeName(actualType)}' 不满足泛型参数 '{genericParamName}' 的 new() 约束：类型没有无参构造函数",
             GenericConstraint.CreateNew());
     }
 
@@ -633,7 +647,7 @@ public static class GenericConstraintValidator
         if (actualType.IsValueType)
         {
             return ConstraintValidationResult.Failure(
-                $"类型 '{actualType.Name}' 不满足泛型参数 '{genericParamName}' 的 class 约束：'{actualType.Name}' 是值类型，不是引用类型",
+                $"类型 '{ToLanguageTypeName(actualType)}' 不满足泛型参数 '{genericParamName}' 的 class 约束：'{ToLanguageTypeName(actualType)}' 是值类型，不是引用类型",
                 GenericConstraint.CreateClass());
         }
 
@@ -645,7 +659,7 @@ public static class GenericConstraintValidator
         if (!actualType.IsValueType || actualType == typeof(void))
         {
             return ConstraintValidationResult.Failure(
-                $"类型 '{actualType.Name}' 不满足泛型参数 '{genericParamName}' 的 struct 约束：'{actualType.Name}' 不是值类型",
+                $"类型 '{ToLanguageTypeName(actualType)}' 不满足泛型参数 '{genericParamName}' 的 struct 约束：'{ToLanguageTypeName(actualType)}' 不是值类型",
                 GenericConstraint.CreateStruct());
         }
 
@@ -674,7 +688,7 @@ public static class GenericConstraintValidator
         }
 
         return ConstraintValidationResult.Failure(
-            $"类型 '{actualType.Name}' 不满足泛型参数 '{genericParamName}' 的约束 '{constraintTypeName}'：类型没有实现接口或继承自该基类",
+            $"类型 '{ToLanguageTypeName(actualType)}' 不满足泛型参数 '{genericParamName}' 的约束 '{constraintTypeName}'：类型没有实现接口或继承自该基类",
             constraint);
     }
 

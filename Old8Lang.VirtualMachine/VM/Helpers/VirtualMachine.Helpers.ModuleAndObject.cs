@@ -228,6 +228,37 @@ public partial class VirtualMachine
         return null;
     }
 
+    /// <summary>
+    /// 沿类层级查找静态方法（返回声明它的类与选中的重载）。
+    /// </summary>
+    /// <remarks>
+    /// 静态方法属于类型本身，经子类名调用继承的静态方法与解释器的按名回退一致：
+    /// 最近的声明层优先并把父类同名方法遮蔽，因此某一层声明了同名方法后不再继续上溯；
+    /// 该层没有与实参匹配的重载时返回该层而不回退，由调用方报「未找到方法」。
+    /// </remarks>
+    private ClassMetadata? FindStaticMethodInHierarchy(
+        ClassMetadata startClass,
+        string methodName,
+        object?[] args,
+        int namedArgCount,
+        out MethodMetadata? method)
+    {
+        method = null;
+        var classFile = ResolveClassFile(startClass);
+        foreach (var (metadata, _) in GetClassHierarchyWithFiles(startClass, classFile))
+        {
+            if (!metadata.StaticMethods.Any(candidate => candidate.Name == methodName))
+            {
+                continue;
+            }
+
+            method = SelectOverloadedMethod(metadata.StaticMethods, methodName, args, 0, namedArgCount);
+            return metadata;
+        }
+
+        return null;
+    }
+
     private BytecodeFile ResolveClassFile(ClassMetadata classMetadata)
     {
         if (_bytecodeFile.Classes.Contains(classMetadata))

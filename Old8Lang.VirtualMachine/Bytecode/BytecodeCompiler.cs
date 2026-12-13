@@ -1221,7 +1221,8 @@ public class BytecodeCompiler : IBytecodeCompiler
     /// <remarks>
     /// mixin 的静态成员挂在同名「静态外壳」类上（<see cref="DeclareMixinStaticHolder"/>），
     /// 类只记录混入名。类方法体里的裸名静态字段必须落到声明它的 mixin 类型上，
-    /// 才能与限定名 <c>MixinName.field</c> 共享同一份存储；返回空表示不是静态字段。
+    /// 才能与限定名 <c>MixinName.field</c> 共享同一份存储；泛型特化类（<c>Holder$int</c>）
+    /// 同理落到未特化的外壳类 <c>Holder</c>。返回空表示不是静态字段。
     /// </remarks>
     public string? GetStaticFieldOwner(string name)
     {
@@ -1238,11 +1239,44 @@ public class BytecodeCompiler : IBytecodeCompiler
                 return metadata.Name;
             }
 
+            // 泛型特化类（Holder$int / static 外壳）的静态字段声明在未特化类名的外壳上，
+            // 特化本体只共享外壳的静态值字典；方法体裸名必须落到外壳，才能与
+            // Holder.count / Holder<int>.count 读同一份存储。
+            if (ResolveGenericStaticShellName(metadata) is { } shellName &&
+                GetClassMetadata(shellName) is { } shell &&
+                shell.StaticFields.Any(f => f.Name == name))
+            {
+                return shellName;
+            }
+
             // 每层先看本层 mixin：更近的类遮蔽更远父类的静态字段。
             var mixinOwner = FindMixinStaticFieldOwner(metadata.Mixins, name, visitedMixins);
             if (mixinOwner != null)
             {
                 return mixinOwner;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// 把泛型特化类名（<c>Holder$int</c>）映射回声明静态字段的未特化外壳类名（<c>Holder</c>）。
+    /// </summary>
+    /// <remarks>
+    /// 特化类由 <see cref="EnsureSpecializedClass"/> 命名（模板名 + <c>$</c> + 实参）；
+    /// 静态成员只在 <see cref="DeclareGenericStaticShell"/> 的外壳类上声明一份。
+    /// 非特化类返回 <c>null</c>。
+    /// </remarks>
+    private string? ResolveGenericStaticShellName(ClassMetadata metadata)
+    {
+        foreach (var templateName in GenericClasses.Keys)
+        {
+            if (metadata.Name.Length > templateName.Length + 1 &&
+                metadata.Name[templateName.Length] == '$' &&
+                metadata.Name.StartsWith(templateName, StringComparison.Ordinal))
+            {
+                return templateName;
             }
         }
 

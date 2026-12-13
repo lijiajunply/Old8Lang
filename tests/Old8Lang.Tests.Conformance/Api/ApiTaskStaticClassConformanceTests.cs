@@ -473,6 +473,64 @@ public class ApiTaskStaticClassConformanceTests
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "true\nwaitall-ok\n0\n")
         },
+        new ConformanceCase
+        {
+            CaseId = "API-STC-TASK017-N1",
+            ApiIds = ["API-STC-003"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                tw <- Task.WhenAny([Task.Delay(1)])
+                PrintLine("any=" + tw.Result.ToStr())
+                PrintLine("await=" + tw.Await().ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "any=\nawait=\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-STC-TASK018-N1",
+            ApiIds = ["API-STC-011", "API-STC-014"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                f <- Task.Factory
+                PrintLine("factory=" + f.ToStr())
+                PrintLine("sched=" + TaskScheduler.Default.ToStr())
+                PrintLine("value=" + f.StartNew(() -> 5).Result.ToStr())
+                PrintLine("named=" + f.StartNew(action: () -> 6, scheduler: TaskScheduler.Default).Result.ToStr())
+                PrintLine("direct=" + Task.Factory.StartNew(action: () -> 7, scheduler: TaskScheduler.Default).Result.ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "factory=TaskFactory\nsched=TaskScheduler\nvalue=5\nnamed=6\ndirect=7\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-STC-TASK019-N1",
+            ApiIds = ["API-STC-011"],
+            ScenarioIds = ["API-STC-011:named_args"],
+            ScenarioKind = ScenarioKind.Error,
+            SourceCode = """
+                Task.Factory.StartNew(() -> 5, 42)
+                PrintLine("unreachable")
+                """,
+            CommonExpectation = ModeExpectation.ExpectError(
+                stage: ExecutionStage.Execute,
+                errorCode: "TYPE_ERROR",
+                messageContains: ["期望 TaskScheduler，但得到 Int"])
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-STC-TASK020-N1",
+            ApiIds = ["API-STC-011"],
+            ScenarioKind = ScenarioKind.Error,
+            SourceCode = """
+                f <- Task.Factory
+                f.Run(() -> 1)
+                PrintLine("unreachable")
+                """,
+            CommonExpectation = ModeExpectation.ExpectError(
+                stage: ExecutionStage.Execute,
+                errorCode: "METHOD_NOT_FOUND_ERROR",
+                messageContains: ["未找到方法 'Run'"])
+        },
     ];
 
     public static IEnumerable<object[]> CaseData() => ConformanceHarness.CaseRows(Cases);
@@ -483,19 +541,6 @@ public class ApiTaskStaticClassConformanceTests
     {
         Assert.Equal(caseId, caseDef.CaseId);
         ConformanceHarness.Verify(caseDef);
-    }
-
-    /// <summary>
-    /// 仍未修复的已登记缺陷分类；用例保持正确契约，不构成覆盖或通过证据。
-    /// </summary>
-    [Fact]
-    public void TaskStaticKnownDefects_AreCategorized()
-    {
-        var declared = new Dictionary<string, string>
-        {
-            ["API-STC-003"] = "Task.WhenAny(...).Result 含无结果任务时的 IL 返回值与解释器/VM 不一致。"
-        };
-        Assert.Single(declared);
     }
 
     [Fact]

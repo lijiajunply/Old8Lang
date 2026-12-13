@@ -53,7 +53,7 @@ public partial class SuperProxy(AnyLangValue currentInstance, VariateManager var
     internal LangValueType CallParentMethod(Instance instance, VariateManager manager)
     {
         var parentMetadata = GetDirectParentMetadata()
-                             ?? throw new InvalidOperationError(this, "当前类没有父类");
+                             ?? throw CreateNoParentClassError();
 
         var methods = parentMetadata.MethodTable.LookupMethod(instance.Id.IdName);
         if (methods is null || methods.Count == 0)
@@ -77,7 +77,7 @@ public partial class SuperProxy(AnyLangValue currentInstance, VariateManager var
         var parentMetadata = GetDirectParentMetadata();
         if (parentMetadata is null)
         {
-            throw new InvalidOperationError(this, "当前类没有父类");
+            throw CreateNoParentClassError();
         }
 
         // 查找父类的构造函数（init 或与类名相同的方法）
@@ -111,7 +111,7 @@ public partial class SuperProxy(AnyLangValue currentInstance, VariateManager var
 
         if (parentMetadata is null)
         {
-            throw new InvalidOperationError(this, "当前类没有父类");
+            throw CreateNoParentClassError();
         }
 
         // 查找父类方法
@@ -134,6 +134,22 @@ public partial class SuperProxy(AnyLangValue currentInstance, VariateManager var
 
         throw new AttributeError(this, memberName, parentMetadata.ClassName);
     }
+
+    /// <summary>
+    /// super 用在没有父类的类里：与 IL/虚拟机统一为 INVALID_OPERATION_ERROR，
+    /// 消息带当前类语言名（与 METHOD_NOT_FOUND_ERROR 的单引号风格一致）。
+    /// </summary>
+    internal InvalidOperationError CreateNoParentClassError()
+        => new(this, $"类 '{ResolveCurrentClassName()}' 没有父类");
+
+    /// <summary>
+    /// 当前类语言名：优先取正在执行的方法所属类（super 的解析起点），
+    /// 拿不到时退回实例的最派生类。
+    /// </summary>
+    internal string ResolveCurrentClassName()
+        => variateManager.CurrentExecutingClassName is { Length: > 0 } executingClassName
+            ? executingClassName
+            : currentInstance.Metadata.ClassName;
 
     /// <summary>
     /// 获取指定名称的父类元数据

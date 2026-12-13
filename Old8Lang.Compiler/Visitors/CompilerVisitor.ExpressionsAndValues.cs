@@ -1016,6 +1016,7 @@ public partial class CompilerVisitor
         if (type == typeof(string)) return "string";
         if (type == typeof(bool)) return "bool";
         if (type == typeof(char)) return "char";
+        if (type == typeof(object)) return "object";
         return type.Name;
     }
 
