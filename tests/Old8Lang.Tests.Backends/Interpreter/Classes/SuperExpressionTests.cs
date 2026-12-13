@@ -108,7 +108,7 @@ sum <- cfg.total()
     }
 
     [Fact]
-    public void Super_CallParentConstructorByClassNameAndWhenNoParentInit_WorksCorrectly()
+    public void Super_CallParentConstructorByClassName_WorksCorrectly()
     {
         var code = @"
 class Person {
@@ -126,28 +126,15 @@ class Student extends Person {
     }
 }
 
-class EmptyParent {
-    public marker:int <- 7
-}
-
-class ChildOfEmpty extends EmptyParent {
-    func init() {
-        super.init()
-    }
-}
-
 s <- Student(""Lin"", 10)
 sname <- s.name
 sgrade <- s.grade
-c <- ChildOfEmpty()
-cmarker <- c.marker
 ";
         var interpreter = new LangInterpreter();
         interpreter.Build(code).Run(interpreter.Manager);
 
         Assert.Equal("Lin", Assert.IsType<StringLangValue>(interpreter.Manager.GetValue(new LangId("sname"))).Value);
         Assert.Equal(10, Assert.IsType<IntLangValue>(interpreter.Manager.GetValue(new LangId("sgrade"))).Value);
-        Assert.Equal(7, Assert.IsType<IntLangValue>(interpreter.Manager.GetValue(new LangId("cmarker"))).Value);
     }
 
     [Fact]
@@ -218,7 +205,7 @@ s.test()
     }
 
     [Fact]
-    public void Super_AccessNonExistentParentMember_ThrowsAttributeError()
+    public void Super_CallNonExistentParentMethod_ThrowsMethodNotFoundError()
     {
         var code = @"
 class Parent {
@@ -237,6 +224,68 @@ c.badMethod()
         var interpreter = new LangInterpreter();
         var ast = interpreter.Build(code);
 
-        Assert.Throws<AttributeError>(() => ast.Run(interpreter.Manager));
+        // 调用形态的缺失父类方法与普通缺失方法同口径：METHOD_NOT_FOUND_ERROR（与 VM 一致）。
+        var error = Assert.Throws<MethodNotFoundError>(() => ast.Run(interpreter.Manager));
+        Assert.Equal("METHOD_NOT_FOUND_ERROR", ((Old8Exception)error).ErrorCode);
+        Assert.Contains("noSuchMethod", error.OriginalMessage);
+        Assert.Contains("Parent", error.OriginalMessage);
+    }
+
+    [Fact]
+    public void Super_CallParentConstructorWhenParentChainHasNoInit_ThrowsMethodNotFoundError()
+    {
+        var code = @"
+class A {
+    func hello() -> string { return ""a"" }
+}
+
+class B extends A {
+    init() {
+        super.init()
+    }
+}
+
+b <- B()
+";
+        var interpreter = new LangInterpreter();
+        var ast = interpreter.Build(code);
+
+        // 父类及其祖先都没有构造函数：不再静默通过，报与 VM 一致的 METHOD_NOT_FOUND_ERROR。
+        var error = Assert.Throws<MethodNotFoundError>(() => ast.Run(interpreter.Manager));
+        Assert.Equal("METHOD_NOT_FOUND_ERROR", ((Old8Exception)error).ErrorCode);
+        Assert.Contains("init", error.OriginalMessage);
+        Assert.Contains("A", error.OriginalMessage);
+    }
+
+    [Fact]
+    public void Super_MissingParentInit_IsCatchableWithErrorCode()
+    {
+        var code = @"
+class A { }
+class B extends A {
+    init() {
+        try {
+            super.init()
+        } catch (e) {
+            PrintLine(""caught:"" + e.ErrorCode)
+        }
+    }
+}
+b <- B()
+";
+        var writer = new StringWriter();
+        var original = Console.Out;
+        Console.SetOut(writer);
+        try
+        {
+            var interpreter = new LangInterpreter();
+            interpreter.Build(code).Run(interpreter.Manager);
+        }
+        finally
+        {
+            Console.SetOut(original);
+        }
+
+        Assert.Equal($"caught:METHOD_NOT_FOUND_ERROR{Environment.NewLine}", writer.ToString());
     }
 }

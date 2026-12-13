@@ -58,7 +58,10 @@ public partial class SuperProxy(AnyLangValue currentInstance, VariateManager var
         var methods = parentMetadata.MethodTable.LookupMethod(instance.Id.IdName);
         if (methods is null || methods.Count == 0)
         {
-            throw new AttributeError(this, instance.Id.IdName, parentMetadata.ClassName);
+            // 父类链（父类元数据的方法表已合并祖类方法）里都没有该方法：
+            // 与虚拟机一致报可被语言 catch 的 METHOD_NOT_FOUND_ERROR，
+            // 不再静默跳过，也不回退到全局同名函数。
+            throw new MethodNotFoundError(this, instance.Id.IdName, parentMetadata.ClassName);
         }
 
         var method = SelectMethod(methods, instance.Ids);
@@ -86,8 +89,9 @@ public partial class SuperProxy(AnyLangValue currentInstance, VariateManager var
 
         if (initMethods is null || initMethods.Count == 0)
         {
-            // 如果父类没有构造函数，返回 null（不返回 VoidLangValue）
-            return new NullLangValue();
+            // 父类及其祖先都没有构造函数：与虚拟机一致报可被语言 catch 的
+            // METHOD_NOT_FOUND_ERROR，不再静默返回 null。
+            throw new MethodNotFoundError(this, instance.Id.IdName, parentMetadata.ClassName);
         }
 
         // 选择匹配的构造函数
