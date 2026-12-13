@@ -83,7 +83,7 @@ public class SyntaxParserBoundaryTests
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null)
         {
-            if (File.Exists(Path.Combine(dir.FullName, "Old8Lang.sln")))
+            if (File.Exists(Path.Combine(dir.FullName, "Old8Lang.slnx")))
             {
                 return dir.FullName;
             }

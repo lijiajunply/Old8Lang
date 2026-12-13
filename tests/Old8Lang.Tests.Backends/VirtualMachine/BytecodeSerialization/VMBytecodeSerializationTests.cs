@@ -10,7 +10,7 @@ public class VMBytecodeSerializationTests
     public void MigrationBaseline_LoadsHistoricalBytecodeAndExecutes()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "Old8Lang.sln")))
+        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "Old8Lang.slnx")))
             directory = directory.Parent;
         Assert.NotNull(directory);
 

@@ -52,7 +52,7 @@ dotnet run                 # 确认后写入
 ### 1.4 语法测试 → 解释 → IL → VM
 
 ```bash
-dotnet build Old8Lang.sln
+dotnet build Old8Lang.slnx
 
 # 1) 语法：只解析
 dotnet run --project apps/Old8Lang.App -- -s tests/TestFiles/Parser/Syntax/<case>.old8
@@ -166,4 +166,4 @@ dotnet test tests/Old8Lang.Tests.Backends/Old8Lang.Tests.Backends.csproj --filte
 
 ## 8. 收尾
 
-逐条过 `references/checklists.md`。最少确认：`dotnet build Old8Lang.sln` 通过；四级测试按顺序通过；xUnit 默认档通过；文档与 CHANGELOG 已同步；测试报告已落到 change 的 `test.md`。
+逐条过 `references/checklists.md`。最少确认：`dotnet build Old8Lang.slnx` 通过；四级测试按顺序通过；xUnit 默认档通过；文档与 CHANGELOG 已同步；测试报告已落到 change 的 `test.md`。

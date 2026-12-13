@@ -25,7 +25,7 @@
 安装步骤:
 1. 下载并安装 [.NET 10.0 SDK](https://dotnet.microsoft.com/download)
 2. 克隆 Old8Lang 仓库
-3. 运行 `dotnet build Old8Lang.sln`
+3. 运行 `dotnet build Old8Lang.slnx`
 
 ### Q: 如何验证安装成功?
 

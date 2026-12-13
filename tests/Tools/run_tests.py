@@ -51,7 +51,7 @@ def utc_now() -> str:
 
 def source_digest() -> str:
     digest = hashlib.sha256()
-    paths = [REPO / "Old8Lang.sln"]
+    paths = [REPO / "Old8Lang.slnx"]
     paths.extend(project_path(p) for p in PROJECTS)
     paths.append(REPO / "tests" / "Directory.Build.props")
     paths.extend(TESTS.glob("RunSettings/*.runsettings"))
@@ -214,7 +214,7 @@ def main() -> int:
 
     if not args.no_build:
         build = subprocess.run(
-            ["dotnet", "build", str(REPO / "Old8Lang.sln"), "--configuration", args.configuration, "--nologo"],
+            ["dotnet", "build", str(REPO / "Old8Lang.slnx"), "--configuration", args.configuration, "--nologo"],
             cwd=REPO,
         )
         if build.returncode != 0:

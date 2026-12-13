@@ -61,3 +61,8 @@
   - **来源**：批次 52 自测探针 `/tmp/b52sel/sel_listed_reassign.old8`：`import { base }` + `func f() { return base }` + `base <- 7`。
   - **现象**：`-f`/`-vm` 输出 `41/7/42`（入口函数读入口绑定，模块函数读模块存储）；`-il` 运行期报 `名称 'base' 未定义`。入口函数按模块导入槽位解析 `base`，而顶层重赋值落在入口自己的绑定，二者不一致。
   - **待办**：选择性导入的入口绑定与函数体读取统一到同一存储，重赋值后函数读到新值；参考普通导入在 `GlobalVariableAnalysis` 下的槽位提升路径。按硬规则 6 记录。
+
+## 解决方案迁移时发现的既有问题（2026-12-13）
+
+- [ ] 补登记 `tests/TestFiles/Backends/Compiler/LambdaReassignment.old8` 和 `tests/TestFiles/Integration/Projects/Environment/.old8ide/session.json`，当前 `python3 tests/Tools/check_layout.py` 报两项未登记。
+- [ ] 本地工作区 Release 构建时，IDE 项目已切换主题依赖，MainWindow.axaml.cs 仍引用 FluentAvalonia 和 FAAppWindow，报 CS0246。待 IDE 改动完成后复验。

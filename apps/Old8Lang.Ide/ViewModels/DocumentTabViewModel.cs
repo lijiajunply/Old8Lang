@@ -24,6 +24,8 @@ public partial class DocumentTabViewModel : ViewModelBase
 
     public string FilePath { get; }
 
+    public bool IsOld8File => string.Equals(Path.GetExtension(FilePath), ".old8", StringComparison.OrdinalIgnoreCase);
+
     [ObservableProperty]
     private string _title;
 

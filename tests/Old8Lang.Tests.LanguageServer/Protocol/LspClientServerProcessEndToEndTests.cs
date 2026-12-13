@@ -216,7 +216,7 @@ public class LspClientServerProcessEndToEndTests : IDisposable
         var dir = new DirectoryInfo(baseDir);
         while (dir != null)
         {
-            var sln = Path.Combine(dir.FullName, "Old8Lang.sln");
+            var sln = Path.Combine(dir.FullName, "Old8Lang.slnx");
             if (File.Exists(sln))
             {
                 var candidate = Path.Combine(dir.FullName, "Old8Lang.LanguageServer", "bin", "Debug", "net10.0", "Old8Lang.LanguageServer.dll");

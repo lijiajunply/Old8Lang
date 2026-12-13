@@ -14,6 +14,12 @@ public partial class ArtifactViewModel : ViewModelBase
     private BuildResultDto? _lastBuildResult;
 
     [ObservableProperty]
+    private bool _isSupported;
+
+    [ObservableProperty]
+    private string _unsupportedMessage = "等待打开 .old8 文档";
+
+    [ObservableProperty]
     private string _buildStatusText = "尚未构建（点击“构建”只编译，不执行程序）";
 
     [ObservableProperty]
@@ -68,6 +74,21 @@ public partial class ArtifactViewModel : ViewModelBase
     }
 
     partial void OnIlMethodFilterChanged(string value) => RefreshFilteredIlMethods();
+
+    public void SetActiveDocument(bool isOld8File, string? fileName = null)
+    {
+        if (isOld8File)
+        {
+            IsSupported = true;
+            UnsupportedMessage = "";
+            return;
+        }
+
+        IsSupported = false;
+        UnsupportedMessage = string.IsNullOrWhiteSpace(fileName)
+            ? "等待打开 .old8 文档"
+            : $"仅 .old8 文件显示 VM 字节码与 .NET IL（当前：{fileName}）";
+    }
 
     public void ApplyBuildResult(BuildResultDto result)
     {

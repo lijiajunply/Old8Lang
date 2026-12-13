@@ -1,17 +1,12 @@
 ﻿{
   "openFiles": [
-    "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/tests/TestFiles/Integration/Projects/Environment/main.old8",
-    "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/tests/TestFiles/Integration/Projects/Environment/.old8env.development",
-    "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/tests/TestFiles/Integration/Projects/Environment/.old8env",
-    "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/tests/TestFiles/Integration/Projects/Environment/.old8env.production",
-    "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/tests/TestFiles/Integration/Projects/Environment/o8package.json",
-    "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/tests/TestFiles/Integration/Projects/Environment/test_environment_legacy.old8"
+    "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/tests/TestFiles/Libraries/OldLib/network_utils.old8"
   ],
-  "activeFile": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/tests/TestFiles/Integration/Projects/Environment/main.old8",
+  "activeFile": "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/tests/TestFiles/Libraries/OldLib/network_utils.old8",
   "recentFiles": [],
   "recentFolders": [],
   "entryFileOverride": null,
-  "selectedMode": 0,
+  "selectedMode": 1,
   "selectedEnvironment": null,
   "preprocessorSymbols": [],
   "breakpoints": [],

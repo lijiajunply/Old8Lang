@@ -298,7 +298,7 @@ ExternProviderFactory.RegisterProvider(ExternType.Lua, () => new LuaProvider());
 #### 构建测试
 
 ```bash
-dotnet build Old8Lang.sln
+dotnet build Old8Lang.slnx
 ```
 
 #### 语法测试

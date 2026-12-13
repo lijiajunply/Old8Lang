@@ -9,7 +9,7 @@ Old8Lang 提供了多种运行模式，可以通过 `Old8Lang.App` 项目直接�
 ### 前置条件
 确保已安装 .NET 10.0 SDK，并在项目根目录下执行：
 ```bash
-dotnet build Old8Lang.sln
+dotnet build Old8Lang.slnx
 ```
 
 ### 1. 解释器模式 (Interpreter Mode)

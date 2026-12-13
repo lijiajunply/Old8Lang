@@ -43,7 +43,7 @@
     }
   ],
   "requiredPaths": [
-    "Old8Lang.sln",
+    "Old8Lang.slnx",
     "tests/Directory.Build.props",
     "tests/Directory.Build.targets",
     "tests/TestPackages.props",

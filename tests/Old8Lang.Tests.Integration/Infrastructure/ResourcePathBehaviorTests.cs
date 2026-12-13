@@ -30,8 +30,8 @@ public class ResourcePathBehaviorTests
     [Fact]
     public void ResolveTestFile_RejectsParentTraversal()
     {
-        Assert.Throws<ArgumentException>(() => ResourceLocator.ResolveTestFile("../Old8Lang.sln"));
-        Assert.Throws<ArgumentException>(() => ResourceLocator.ResolveTestFile("Parser/../../Old8Lang.sln"));
+        Assert.Throws<ArgumentException>(() => ResourceLocator.ResolveTestFile("../Old8Lang.slnx"));
+        Assert.Throws<ArgumentException>(() => ResourceLocator.ResolveTestFile("Parser/../../Old8Lang.slnx"));
     }
 
     [Fact]

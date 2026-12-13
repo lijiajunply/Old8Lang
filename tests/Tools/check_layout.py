@@ -94,7 +94,7 @@ def main() -> int:
             ):
                 problems.append(f"迁移目标与目标项目不符: {old_path} -> {target}")
 
-    solution = (REPO / "Old8Lang.sln").read_text(encoding="utf-8")
+    solution = (REPO / "Old8Lang.slnx").read_text(encoding="utf-8")
     if "Old8Lang.Tests\\Old8Lang.Tests.csproj" in solution or "Old8Lang.Tests/Old8Lang.Tests.csproj" in solution:
         problems.append("解决方案仍包含退役的 Old8Lang.Tests 项目")
 

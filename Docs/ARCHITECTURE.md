@@ -1065,7 +1065,7 @@ Old8Lang/
 ├── vscode-old8lang/             # VS Code 扩展
 ├── AGENTS.md                    # 代理开发指南（AI 入口）
 ├── CLAUDE.md                    # Claude Code 入口（导入 AGENTS.md）
-├── Old8Lang.sln                 # 解决方案文件
+├── Old8Lang.slnx                 # 解决方案文件
 ├── README.md                    # 项目说明
 └── LICENSE                      # 许可证
 ```

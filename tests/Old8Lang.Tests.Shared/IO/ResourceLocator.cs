@@ -40,12 +40,12 @@ public static class ResourceLocator
             var dir = new DirectoryInfo(start);
             while (dir is not null)
             {
-                if (File.Exists(Path.Combine(dir.FullName, "Old8Lang.sln")))
+                if (File.Exists(Path.Combine(dir.FullName, "Old8Lang.slnx")))
                     return dir.FullName;
                 dir = dir.Parent;
             }
         }
 
-        throw new InvalidOperationException("找不到 Old8Lang.sln，无法定位测试资源根。");
+        throw new InvalidOperationException("找不到 Old8Lang.slnx，无法定位测试资源根。");
     }
 }

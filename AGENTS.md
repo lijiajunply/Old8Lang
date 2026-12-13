@@ -18,7 +18,7 @@ Old8Lang 是一门用 C#（.NET 10.0）实现的**动态类型**编程语言，�
 
 ```bash
 # 构建
-dotnet build Old8Lang.sln
+dotnet build Old8Lang.slnx
 
 # 单元测试（七项目默认档，自动排除 Performance/EnvironmentRequired）
 python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr

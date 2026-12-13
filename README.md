@@ -26,7 +26,7 @@ Old8Lang 是一门基于 .NET 10 实现的现代多模式编程语言，集动�
 
 ```bash
 # 构建解决方案
-dotnet build Old8Lang.sln
+dotnet build Old8Lang.slnx
 
 # 查看版本与帮助
 dotnet run --project apps/Old8Lang.App -- --version

@@ -9948,8 +9948,8 @@
   {
    "targetPath": "tests/TestFiles/Conformance/run_conformance_tests.sh",
    "oldPath": "TestFiles/Conformance/run_conformance_tests.sh",
-   "sha256": "cb157dd58138e2abee3350aa28d88d698343de537185cd47cf69627a809fc1b2",
-   "bytes": 984,
+   "sha256": "a732d28edab8cbdca7888d676d47154dc7ae6b1623486be7a8ebb5ae5b2c7075",
+   "bytes": 985,
    "extension": ".sh",
    "lastLine": "--self-test",
    "expectsError": false,
@@ -10308,8 +10308,8 @@
   {
    "targetPath": "tests/TestFiles/Integration/Projects/PackageIntegrationTest/run_tests.sh",
    "oldPath": "TestFiles/TestProjects/PackageIntegrationTest/run_tests.sh",
-   "sha256": "f002138543c125f179e42d1b44a05dc04fd3be15f3ea03bb7ec3ecb798d8b5b0",
-   "bytes": 5610,
+   "sha256": "bb6a37e5417b84033aa7cd9c0262961915e3356bef9b441a8e7f475d867f2956",
+   "bytes": 5611,
    "extension": ".sh",
    "lastLine": "fi",
    "expectsError": false,
@@ -10740,8 +10740,8 @@
   {
    "targetPath": "tests/TestFiles/Integration/Projects/prepare-dlls.sh",
    "oldPath": "TestFiles/TestProjects/prepare-dlls.sh",
-   "sha256": "be7d28324223bed500c366ef142a7f7b4f541f3b55817a365ad05753a4a7da19",
-   "bytes": 901,
+   "sha256": "d490d77df65ca24102312f6c09cea3ab1af2bf6dc78998c5b2cafc882578cc7c",
+   "bytes": 902,
    "extension": ".sh",
    "lastLine": "done",
    "expectsError": false,

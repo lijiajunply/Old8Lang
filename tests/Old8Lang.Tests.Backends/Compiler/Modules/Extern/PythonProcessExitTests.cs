@@ -79,7 +79,7 @@ public class PythonProcessExitTests
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
         while (directory is not null)
         {
-            if (File.Exists(Path.Combine(directory.FullName, "Old8Lang.sln")))
+            if (File.Exists(Path.Combine(directory.FullName, "Old8Lang.slnx")))
             {
                 return directory.FullName;
             }

@@ -46,7 +46,10 @@ public partial class AstViewModel : ViewModelBase
     private AstNodeDto? _lastValidRoot;
 
     [ObservableProperty]
-    private string _statusText = "等待打开文档";
+    private string _statusText = "等待打开 .old8 文档";
+
+    [ObservableProperty]
+    private bool _isSupported;
 
     [ObservableProperty]
     private string _versionBadge = "v-";
@@ -87,6 +90,7 @@ public partial class AstViewModel : ViewModelBase
 
     public void ApplySnapshot(AstSnapshotDto? snapshot)
     {
+        IsSupported = true;
         if (snapshot is null)
         {
             StatusText = "AST 暂不可用";
@@ -134,7 +138,7 @@ public partial class AstViewModel : ViewModelBase
         StatusText = reason;
     }
 
-    public void Clear()
+    public void PrepareForDocument()
     {
         _lastValidRoot = null;
         RootNodes.Clear();
@@ -142,8 +146,37 @@ public partial class AstViewModel : ViewModelBase
         SelectedNode = null;
         IsStale = false;
         HasParseError = false;
+        IsSupported = true;
         VersionBadge = "v-";
-        StatusText = "等待打开文档";
+        StatusText = "正在解析 AST...";
+    }
+
+    public void SetUnsupportedFile(string? fileName = null)
+    {
+        _lastValidRoot = null;
+        RootNodes.Clear();
+        SelectedProperties.Clear();
+        SelectedNode = null;
+        IsStale = false;
+        HasParseError = false;
+        IsSupported = false;
+        VersionBadge = "v-";
+        StatusText = string.IsNullOrWhiteSpace(fileName)
+            ? "仅 .old8 文件显示 AST"
+            : $"仅 .old8 文件显示 AST（当前：{fileName}）";
+    }
+
+    public void Clear(string statusText = "等待打开 .old8 文档")
+    {
+        _lastValidRoot = null;
+        RootNodes.Clear();
+        SelectedProperties.Clear();
+        SelectedNode = null;
+        IsStale = false;
+        HasParseError = false;
+        IsSupported = false;
+        VersionBadge = "v-";
+        StatusText = statusText;
     }
 
     private void RebuildTree()

@@ -29,7 +29,7 @@ public static class BuildArtifactLocator
 
     public static string AppAssemblyPath =>
         FindAppAssembly() ?? throw new FileNotFoundException(
-            "无法定位已构建的 Old8Lang.App.dll，请先按当前配置执行 dotnet build Old8Lang.sln。");
+            "无法定位已构建的 Old8Lang.App.dll，请先按当前配置执行 dotnet build Old8Lang.slnx。");
 
     private static string ResolveConfiguration()
     {

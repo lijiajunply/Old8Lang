@@ -9,7 +9,6 @@ using AvaloniaEdit.CodeCompletion;
 using AvaloniaEdit.Document;
 using AvaloniaEdit.Editing;
 using AvaloniaEdit.TextMate;
-using FluentAvalonia.UI.Windowing;
 using Old8Lang.Ide.Core.Dap;
 using Old8Lang.Ide.Core.Lsp;
 using Old8Lang.Ide.Core.Workspace;
@@ -20,7 +19,7 @@ using TextMateSharp.Grammars;
 
 namespace Old8Lang.Ide.Views;
 
-public partial class MainWindow : FAAppWindow
+public partial class MainWindow : Window
 {
     private readonly EditorOverlayRenderer _overlayRenderer = new();
     private readonly InlineHintElementGenerator _inlineHintGenerator = new();
@@ -29,13 +28,19 @@ public partial class MainWindow : FAAppWindow
     private CompletionWindow? _completionWindow;
     private bool _suppressTextChanged;
     private MainViewModel? _vm;
+    private double _savedLeftWidth = 250;
+    private double _savedRightWidth = 360;
+    private double _savedBottomHeight = 220;
 
     public MainWindow()
     {
         InitializeComponent();
 
+        TrafficLightSpacer.Width = OperatingSystem.IsMacOS() ? 76 : 8;
+
         Opened += OnWindowOpened;
         Closing += OnWindowClosing;
+        ActualThemeVariantChanged += OnActualThemeVariantChanged;
 
         CodeEditor.TextArea.TextView.BackgroundRenderers.Add(_overlayRenderer);
         CodeEditor.TextArea.TextView.ElementGenerators.Add(_inlineHintGenerator);
@@ -47,13 +52,31 @@ public partial class MainWindow : FAAppWindow
         InstallTextMate();
     }
 
+    private void OnActualThemeVariantChanged(object? sender, EventArgs e)
+    {
+        ApplyTextMateTheme();
+    }
+
     private void InstallTextMate()
     {
-        var isLight = Application.Current?.ActualThemeVariant == ThemeVariant.Light;
-        var theme = isLight ? ThemeName.LightPlus : ThemeName.DarkPlus;
+        var theme = GetCurrentTextMateTheme();
         var options = new Old8LangTextMateOptions(theme);
         _textMateInstallation = CodeEditor.InstallTextMate(options);
         _textMateInstallation.SetGrammar(Old8LangTextMateOptions.Old8LangScopeName);
+    }
+
+    private void ApplyTextMateTheme()
+    {
+        if (_textMateInstallation is null) return;
+        var theme = GetCurrentTextMateTheme();
+        var options = new Old8LangTextMateOptions(theme);
+        _textMateInstallation.SetTheme(options.GetDefaultTheme());
+    }
+
+    private ThemeName GetCurrentTextMateTheme()
+    {
+        var variant = ActualThemeVariant ?? Application.Current?.ActualThemeVariant;
+        return variant == ThemeVariant.Light ? ThemeName.LightPlus : ThemeName.DarkPlus;
     }
 
     private async void OnWindowOpened(object? sender, EventArgs e)
@@ -81,6 +104,76 @@ public partial class MainWindow : FAAppWindow
         if (e.PropertyName == nameof(MainViewModel.ActiveTab))
         {
             BindActiveDocument(_vm.ActiveTab);
+        }
+        else if (e.PropertyName == nameof(MainViewModel.IsLeftSidebarVisible))
+        {
+            UpdateLeftSidebarLayout(_vm.IsLeftSidebarVisible);
+        }
+        else if (e.PropertyName == nameof(MainViewModel.IsRightInspectorVisible))
+        {
+            UpdateRightInspectorLayout(_vm.IsRightInspectorVisible);
+        }
+        else if (e.PropertyName == nameof(MainViewModel.IsBottomDebugAreaVisible))
+        {
+            UpdateBottomDebugAreaLayout(_vm.IsBottomDebugAreaVisible);
+        }
+    }
+
+    private void UpdateLeftSidebarLayout(bool visible)
+    {
+        var col = MainWorkspaceGrid.ColumnDefinitions[0];
+        if (visible)
+        {
+            col.Width = new GridLength(_savedLeftWidth > 80 ? _savedLeftWidth : 250, GridUnitType.Pixel);
+        }
+        else
+        {
+            if (col.ActualWidth > 80) _savedLeftWidth = col.ActualWidth;
+            col.Width = new GridLength(0, GridUnitType.Pixel);
+        }
+    }
+
+    private void UpdateRightInspectorLayout(bool visible)
+    {
+        var col = MainWorkspaceGrid.ColumnDefinitions[4];
+        if (visible)
+        {
+            col.Width = new GridLength(_savedRightWidth > 120 ? _savedRightWidth : 360, GridUnitType.Pixel);
+        }
+        else
+        {
+            if (col.ActualWidth > 120) _savedRightWidth = col.ActualWidth;
+            col.Width = new GridLength(0, GridUnitType.Pixel);
+        }
+    }
+
+    private void UpdateBottomDebugAreaLayout(bool visible)
+    {
+        var row = CenterAreaGrid.RowDefinitions[2];
+        if (visible)
+        {
+            row.Height = new GridLength(_savedBottomHeight > 80 ? _savedBottomHeight : 220, GridUnitType.Pixel);
+        }
+        else
+        {
+            if (row.ActualHeight > 80) _savedBottomHeight = row.ActualHeight;
+            row.Height = new GridLength(0, GridUnitType.Pixel);
+        }
+    }
+
+    private void OnTitleBarPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed && e.Source is Border or Grid or StackPanel or TextBlock)
+        {
+            BeginMoveDrag(e);
+        }
+    }
+
+    private void OnTitleBarDoubleTapped(object? sender, TappedEventArgs e)
+    {
+        if (e.Source is Border or Grid)
+        {
+            WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
         }
     }
 
@@ -178,12 +271,13 @@ public partial class MainWindow : FAAppWindow
         }
     }
 
-    private async void OnCaretPositionChanged(object? sender, EventArgs e)
+    private void OnCaretPositionChanged(object? sender, EventArgs e)
     {
         if (_vm?.ActiveTab is null) return;
         var loc = CodeEditor.TextArea.Caret.Location;
         _vm.ActiveTab.CaretLine = loc.Line;
         _vm.ActiveTab.CaretColumn = loc.Column;
+        _vm.UpdateCaretContext(loc.Line, loc.Column);
     }
 
     private async void OnEditorKeyDown(object? sender, KeyEventArgs e)
@@ -299,6 +393,10 @@ public partial class MainWindow : FAAppWindow
         CodeEditor.ScrollTo(clampedLine, clampedCol + 1);
         CodeEditor.Focus();
     }
+
+    private void OnNativeOpenFileClicked(object? sender, EventArgs e) => OnOpenFileClicked(sender, new RoutedEventArgs());
+
+    private void OnNativeOpenFolderClicked(object? sender, EventArgs e) => OnOpenFolderClicked(sender, new RoutedEventArgs());
 
     private async void OnOpenFileClicked(object? sender, RoutedEventArgs e)
     {

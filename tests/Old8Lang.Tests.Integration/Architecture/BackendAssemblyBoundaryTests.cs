@@ -214,7 +214,7 @@ public class BackendAssemblyBoundaryTests
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null)
         {
-            if (File.Exists(Path.Combine(dir.FullName, "Old8Lang.sln")))
+            if (File.Exists(Path.Combine(dir.FullName, "Old8Lang.slnx")))
             {
                 return dir.FullName;
             }
@@ -222,6 +222,6 @@ public class BackendAssemblyBoundaryTests
             dir = dir.Parent;
         }
 
-        throw new DirectoryNotFoundException("找不到 Old8Lang.sln。");
+        throw new DirectoryNotFoundException("找不到 Old8Lang.slnx。");
     }
 }

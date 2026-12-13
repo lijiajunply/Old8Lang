@@ -34,7 +34,7 @@ public sealed class ToolPathsResolver
             var dir = new DirectoryInfo(start);
             while (dir is not null)
             {
-                if (File.Exists(Path.Combine(dir.FullName, "Old8Lang.sln")))
+                if (File.Exists(Path.Combine(dir.FullName, "Old8Lang.slnx")))
                 {
                     return dir.FullName;
                 }

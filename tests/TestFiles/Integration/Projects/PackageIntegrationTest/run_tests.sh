@@ -96,7 +96,7 @@ echo ""
 # 构建项目
 echo "构建 Old8Lang 项目..."
 cd "$PROJECT_ROOT"
-if ! dotnet build Old8Lang.sln > /dev/null 2>&1; then
+if ! dotnet build Old8Lang.slnx > /dev/null 2>&1; then
     echo -e "${RED}错误: 项目构建失败${NC}"
     exit 1
 fi

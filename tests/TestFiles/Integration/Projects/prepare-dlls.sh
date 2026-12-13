@@ -14,7 +14,7 @@ for lib in "${LIBS[@]}"; do
     src="$ROOT/libs/$lib/bin/$CONFIG/net10.0/$lib.dll"
     if [ ! -f "$src" ]; then
         echo "未找到构建产物: $src" >&2
-        echo "请先执行: dotnet build Old8Lang.sln -c $CONFIG" >&2
+        echo "请先执行: dotnet build Old8Lang.slnx -c $CONFIG" >&2
         exit 1
     fi
 done

@@ -8,7 +8,7 @@
 - [ ] `cd Old8Lang.CodeGen && dotnet run -- --preview` 预览无误后再 `dotnet run`
 - [ ] 生成文件 `Old8Lang.Runtime/AST/Visitor/Generated/IVisitor.generated.cs` 的 diff 只含预期节点，没有手改痕迹
 - [ ] 解析器已改（`Old8Lang.Syntax/LangParser/Parsers/`）
-- [ ] `dotnet build Old8Lang.sln` 通过
+- [ ] `dotnet build Old8Lang.slnx` 通过
 - [ ] 语法测试 `-s` 通过，文件在 `tests/TestFiles/Parser/Syntax/`
 - [ ] 解释测试 `-f` 通过，文件在 `tests/TestFiles/Backends/Interpreter/`
 - [ ] IL 测试 `-il` 通过（类型注解已补齐），文件在 `tests/TestFiles/Backends/Compiler/`
@@ -57,7 +57,7 @@
 
 | 命令 | 结果 | 备注 |
 |------|------|------|
-| `dotnet build Old8Lang.sln` | 通过 / 失败 | |
+| `dotnet build Old8Lang.slnx` | 通过 / 失败 | |
 | `-s tests/TestFiles/Parser/Syntax/xxx.old8` | | |
 | `-f tests/TestFiles/Backends/Interpreter/xxx.old8` | | |
 | `-il tests/TestFiles/Backends/Compiler/xxx.old8` | | |
@@ -74,7 +74,7 @@
 
 ## F. 收尾（任何任务）
 
-- [ ] `dotnet build Old8Lang.sln` 通过
+- [ ] `dotnet build Old8Lang.slnx` 通过
 - [ ] 受影响测试全部通过，失败项已如实记录
 - [ ] 文档与 CHANGELOG 按规则同步
 - [ ] 测试报告已落到 change 的 `test.md`（长期任务）

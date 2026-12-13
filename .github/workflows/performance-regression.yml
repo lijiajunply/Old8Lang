@@ -19,7 +19,7 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.100'
-      - run: dotnet build Old8Lang.sln -c Release
+      - run: dotnet build Old8Lang.slnx -c Release
       # Run serially: no build/test competes with sampling and long-running workloads.
       - name: Lifecycle and concurrent resource regressions
         run: dotnet test tests/Old8Lang.Tests.Backends/Old8Lang.Tests.Backends.csproj -c Release --no-build --filter 'FullyQualifiedName~VMThreadLifecycleAndReclamationTests|FullyQualifiedName~VmLifecycleRetentionTests' --logger 'trx;LogFileName=nightly.trx' --results-directory tests/artifacts/performance-nightly

@@ -1,0 +1,46 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Folder Name="/apps/">
+    <Project Path="apps/Old8Lang.App/Old8Lang.App.csproj" />
+    <Project Path="apps/Old8Lang.Ide/Old8Lang.Ide.csproj" />
+    <Project Path="apps/Old8Lang.Tooling.Worker/Old8Lang.Tooling.Worker.csproj" />
+  </Folder>
+  <Folder Name="/libs/">
+    <Project Path="libs/Old8Lang.DatabaseLib/Old8Lang.DatabaseLib.csproj" />
+    <Project Path="libs/Old8Lang.MachineLearningLib/Old8Lang.MachineLearningLib.csproj" />
+    <Project Path="libs/Old8Lang.NetLib/Old8Lang.NetLib.csproj" />
+    <Project Path="libs/Old8Lang.SerializationLib/Old8Lang.SerializationLib.csproj" />
+    <Project Path="libs/Old8LangLib/Old8LangLib.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Old8Lang.Tests.Backends/Old8Lang.Tests.Backends.csproj" />
+    <Project Path="tests/Old8Lang.Tests.Conformance/Old8Lang.Tests.Conformance.csproj" />
+    <Project Path="tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj" />
+    <Project Path="tests/Old8Lang.Tests.LanguageServer/Old8Lang.Tests.LanguageServer.csproj" />
+    <Project Path="tests/Old8Lang.Tests.Libraries/Old8Lang.Tests.Libraries.csproj" />
+    <Project Path="tests/Old8Lang.Tests.Parser/Old8Lang.Tests.Parser.csproj" />
+    <Project Path="tests/Old8Lang.Tests.Runtime/Old8Lang.Tests.Runtime.csproj" />
+    <Project Path="tests/Old8Lang.Tests.Shared/Old8Lang.Tests.Shared.csproj" />
+  </Folder>
+  <Project Path="Old8Lang.Benchmarks/Old8Lang.Benchmarks.csproj" />
+  <Project Path="Old8Lang.CodeGen/Old8Lang.CodeGen.csproj" />
+  <Project Path="Old8Lang.Compiler/Old8Lang.Compiler.csproj" />
+  <Project Path="Old8Lang.Concurrency/Old8Lang.Concurrency.csproj" />
+  <Project Path="Old8Lang.Core/Old8Lang.Core.csproj" />
+  <Project Path="Old8Lang.Hosting/Old8Lang.Hosting.csproj" />
+  <Project Path="Old8Lang.Ide.Core/Old8Lang.Ide.Core.csproj" />
+  <Project Path="Old8Lang.Interpreter/Old8Lang.Interpreter.csproj" />
+  <Project Path="Old8Lang.LanguageServer/Old8Lang.LanguageServer.csproj" />
+  <Project Path="Old8Lang.Modules.Abstractions/Old8Lang.Modules.Abstractions.csproj" />
+  <Project Path="Old8Lang.Modules.Official/Old8Lang.Modules.Official.csproj" />
+  <Project Path="Old8Lang.Observability/Old8Lang.Observability.csproj" />
+  <Project Path="Old8Lang.ProjectSystem/Old8Lang.ProjectSystem.csproj" />
+  <Project Path="Old8Lang.Runtime/Old8Lang.Runtime.csproj" />
+  <Project Path="Old8Lang.Syntax/Old8Lang.Syntax.csproj" />
+  <Project Path="Old8Lang.Tooling.Protocol/Old8Lang.Tooling.Protocol.csproj" />
+  <Project Path="Old8Lang.VirtualMachine/Old8Lang.VirtualMachine.csproj" />
+</Solution>

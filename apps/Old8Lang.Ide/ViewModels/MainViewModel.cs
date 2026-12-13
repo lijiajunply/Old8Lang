@@ -136,10 +136,195 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     private bool _lspTraceEnabled;
 
     [ObservableProperty]
+    private int _leftTabIndex; // 0=Files, 1=Outline, 2=Search, 3=Debug
+
+    [ObservableProperty]
     private int _rightTabIndex; // 0=AST, 1=VM, 2=IL
 
     [ObservableProperty]
     private int _bottomTabIndex; // 0=Problems, 1=Output, 2=Build/LSP, 3=Profiler
+
+    [ObservableProperty]
+    private bool _isLeftSidebarVisible = true;
+
+    [ObservableProperty]
+    private bool _isRightInspectorVisible = true;
+
+    [ObservableProperty]
+    private bool _isBottomDebugAreaVisible = true;
+
+    [ObservableProperty]
+    private int _errorCount;
+
+    [ObservableProperty]
+    private int _warningCount;
+
+    [ObservableProperty]
+    private string _currentSymbolName = "";
+
+    [ObservableProperty]
+    private string _caretPositionText = "Ln 1, Col 1";
+
+    public bool IsBusy => IsRunning || IsBuilding;
+    public bool HasErrors => ErrorCount > 0;
+    public bool HasWarnings => WarningCount > 0;
+
+    public string ActiveDocumentBreadcrumb
+    {
+        get
+        {
+            if (ActiveTab is null) return "未打开文件";
+            var root = _workspaceService.Current.RootDirectory;
+            if (!string.IsNullOrEmpty(root) &&
+                ActiveTab.FilePath.StartsWith(root, StringComparison.OrdinalIgnoreCase))
+            {
+                return Path.GetRelativePath(root, ActiveTab.FilePath).Replace('\\', '/');
+            }
+
+            return ActiveTab.Title;
+        }
+    }
+
+    public bool IsNavFilesSelected
+    {
+        get => LeftTabIndex == 0;
+        set { if (value) LeftTabIndex = 0; }
+    }
+
+    public bool IsNavOutlineSelected
+    {
+        get => LeftTabIndex == 1;
+        set { if (value) LeftTabIndex = 1; }
+    }
+
+    public bool IsNavSearchSelected
+    {
+        get => LeftTabIndex == 2;
+        set { if (value) LeftTabIndex = 2; }
+    }
+
+    public bool IsNavDebugSelected
+    {
+        get => LeftTabIndex == 3;
+        set { if (value) LeftTabIndex = 3; }
+    }
+
+    public bool IsRightAstSelected
+    {
+        get => RightTabIndex == 0;
+        set { if (value) RightTabIndex = 0; }
+    }
+
+    public bool IsRightVmSelected
+    {
+        get => RightTabIndex == 1;
+        set { if (value) RightTabIndex = 1; }
+    }
+
+    public bool IsRightIlSelected
+    {
+        get => RightTabIndex == 2;
+        set { if (value) RightTabIndex = 2; }
+    }
+
+    public bool IsBottomProblemsSelected
+    {
+        get => BottomTabIndex == 0;
+        set { if (value) BottomTabIndex = 0; }
+    }
+
+    public bool IsBottomOutputSelected
+    {
+        get => BottomTabIndex == 1;
+        set { if (value) BottomTabIndex = 1; }
+    }
+
+    public bool IsBottomBuildSelected
+    {
+        get => BottomTabIndex == 2;
+        set { if (value) BottomTabIndex = 2; }
+    }
+
+    public bool IsBottomProfilerSelected
+    {
+        get => BottomTabIndex == 3;
+        set { if (value) BottomTabIndex = 3; }
+    }
+
+    partial void OnIsRunningChanged(bool value) => OnPropertyChanged(nameof(IsBusy));
+    partial void OnIsBuildingChanged(bool value) => OnPropertyChanged(nameof(IsBusy));
+    partial void OnErrorCountChanged(int value) => OnPropertyChanged(nameof(HasErrors));
+    partial void OnWarningCountChanged(int value) => OnPropertyChanged(nameof(HasWarnings));
+
+    partial void OnLeftTabIndexChanged(int value)
+    {
+        OnPropertyChanged(nameof(IsNavFilesSelected));
+        OnPropertyChanged(nameof(IsNavOutlineSelected));
+        OnPropertyChanged(nameof(IsNavSearchSelected));
+        OnPropertyChanged(nameof(IsNavDebugSelected));
+    }
+
+    partial void OnRightTabIndexChanged(int value)
+    {
+        OnPropertyChanged(nameof(IsRightAstSelected));
+        OnPropertyChanged(nameof(IsRightVmSelected));
+        OnPropertyChanged(nameof(IsRightIlSelected));
+    }
+
+    partial void OnBottomTabIndexChanged(int value)
+    {
+        OnPropertyChanged(nameof(IsBottomProblemsSelected));
+        OnPropertyChanged(nameof(IsBottomOutputSelected));
+        OnPropertyChanged(nameof(IsBottomBuildSelected));
+        OnPropertyChanged(nameof(IsBottomProfilerSelected));
+    }
+
+    [RelayCommand]
+    public void ToggleLeftSidebar() => IsLeftSidebarVisible = !IsLeftSidebarVisible;
+
+    [RelayCommand]
+    public void ToggleRightInspector() => IsRightInspectorVisible = !IsRightInspectorVisible;
+
+    [RelayCommand]
+    public void ToggleBottomDebugArea() => IsBottomDebugAreaVisible = !IsBottomDebugAreaVisible;
+
+    [RelayCommand]
+    public void ShowProblemsPanel()
+    {
+        IsBottomDebugAreaVisible = true;
+        BottomTabIndex = 0;
+    }
+
+    [RelayCommand]
+    public void ClearConsoleOutput() => ClearOutput();
+
+    public void UpdateCaretContext(int line, int column)
+    {
+        CaretPositionText = $"Ln {line}, Col {column}";
+        CurrentSymbolName = FindEnclosingSymbolName(DocumentOutline, line - 1) ?? "";
+    }
+
+    private static string? FindEnclosingSymbolName(IEnumerable<LspDocumentSymbol> symbols, int zeroBasedLine)
+    {
+        foreach (var sym in symbols)
+        {
+            if (zeroBasedLine >= sym.Range.Start.Line && zeroBasedLine <= sym.Range.End.Line)
+            {
+                if (sym.Children is { Count: > 0 })
+                {
+                    var child = FindEnclosingSymbolName(sym.Children, zeroBasedLine);
+                    if (!string.IsNullOrEmpty(child))
+                    {
+                        return $"{sym.Name} › {child}";
+                    }
+                }
+
+                return sym.Name;
+            }
+        }
+
+        return null;
+    }
 
     [ObservableProperty]
     private string _hoverInfoText = "";
@@ -168,13 +353,35 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
 
     partial void OnActiveTabChanged(DocumentTabViewModel? value)
     {
+        _astDebounceCts?.Cancel();
+        OnPropertyChanged(nameof(ActiveDocumentBreadcrumb));
         if (value is null)
         {
             Ast.Clear();
+            Artifact.SetActiveDocument(false);
             DocumentOutline.Clear();
+            CurrentSymbolName = "";
+            CaretPositionText = "Ln 1, Col 1";
             return;
         }
 
+        Artifact.SetActiveDocument(value.IsOld8File, value.Title);
+
+        if (!value.IsOld8File)
+        {
+            Ast.SetUnsupportedFile(value.Title);
+        }
+        else if (value.IsReadOnly)
+        {
+            Ast.Clear("只读源码暂不支持实时 AST");
+        }
+        else
+        {
+            Ast.PrepareForDocument();
+            UpdateStaleState();
+        }
+
+        UpdateCaretContext(value.CaretLine, value.CaretColumn);
         _ = RefreshActiveDocumentIntelligenceAsync(value);
         Profiler.CheckSourceHash(ComputeTextHash(value.Document.Text));
         EditorDecorationsChanged?.Invoke();
@@ -320,6 +527,11 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
                 if (_lspClient.IsRunning)
                 {
                     await _lspClient.DidChangeAsync(path, text, version, ct);
+                    if (!tab.IsOld8File)
+                    {
+                        return;
+                    }
+
                     var snapshot = await _lspClient.RequestAstAsync(
                         path,
                         version,
@@ -330,7 +542,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
                     {
                         await Dispatcher.UIThread.InvokeAsync(() =>
                         {
-                            if (ActiveTab == tab && tab.DocumentVersion == version)
+                            if (ActiveTab == tab && tab.DocumentVersion == version && tab.IsOld8File)
                             {
                                 Ast.ApplySnapshot(snapshot);
                             }
@@ -436,7 +648,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
             AppendBuildLog($"[Build] 完成：success={result.Success}, status={result.Status}, compile={result.CompileTimeMs:0.0}ms");
 
             // 编译成功后自动切换到对应产物分析视图（解释模式保留 AST）
-            if (result.Success)
+            if (result.Success && ActiveTab is { IsOld8File: true })
             {
                 RightTabIndex = SelectedMode switch
                 {
@@ -1238,18 +1450,42 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
 
     private async Task RefreshActiveDocumentIntelligenceAsync(DocumentTabViewModel tab)
     {
-        if (!_lspClient.IsRunning || tab.IsReadOnly) return;
+        if (tab.IsReadOnly) return;
+        if (!_lspClient.IsRunning)
+        {
+            if (ActiveTab == tab && tab.IsOld8File)
+            {
+                Ast.ApplySnapshot(null);
+            }
+
+            return;
+        }
+
         try
         {
-            var ast = await _lspClient.RequestAstAsync(
-                tab.FilePath,
-                tab.DocumentVersion,
-                preprocessorSignature: PreprocessorSymbolsText);
-            Ast.ApplySnapshot(ast);
+            if (tab.IsOld8File)
+            {
+                var ast = await _lspClient.RequestAstAsync(
+                    tab.FilePath,
+                    tab.DocumentVersion,
+                    preprocessorSignature: PreprocessorSymbolsText);
+                if (ActiveTab == tab)
+                {
+                    Ast.ApplySnapshot(ast);
+                }
+            }
+            else if (ActiveTab == tab)
+            {
+                Ast.SetUnsupportedFile(tab.Title);
+            }
 
             var symbols = await _lspClient.RequestDocumentSymbolsAsync(tab.FilePath);
-            DocumentOutline.Clear();
-            foreach (var s in symbols) DocumentOutline.Add(s);
+            if (ActiveTab == tab)
+            {
+                DocumentOutline.Clear();
+                foreach (var s in symbols) DocumentOutline.Add(s);
+                UpdateCaretContext(tab.CaretLine, tab.CaretColumn);
+            }
         }
         catch (Exception ex)
         {
@@ -1299,10 +1535,15 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     private void RebuildProblemsList()
     {
         Problems.Clear();
+        int errors = 0;
+        int warnings = 0;
         foreach (var tab in OpenTabs)
         {
             foreach (var d in tab.Diagnostics)
             {
+                if (d.Severity == 1) errors++;
+                else if (d.Severity == 2) warnings++;
+
                 var sev = d.Severity switch
                 {
                     1 => "错误",
@@ -1323,6 +1564,9 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
                     d.Source));
             }
         }
+
+        ErrorCount = errors;
+        WarningCount = warnings;
     }
 
     private void ClearOutput()

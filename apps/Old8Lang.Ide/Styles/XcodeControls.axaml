@@ -1,0 +1,269 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- 统一工具栏透明图标按钮 -->
+    <Style Selector="Button.xcode-toolbar-btn">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="5" />
+        <Setter Property="Padding" Value="6,4" />
+        <Setter Property="MinHeight" Value="26" />
+        <Setter Property="MinWidth" Value="28" />
+        <Setter Property="Foreground" Value="{DynamicResource XcodePrimaryTextBrush}" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.xcode-toolbar-btn:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource XcodeControlHoverBrush}" />
+    </Style>
+    <Style Selector="Button.xcode-toolbar-btn:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource XcodeControlPressedBrush}" />
+    </Style>
+    <Style Selector="Button.xcode-toolbar-btn:disabled">
+        <Setter Property="Opacity" Value="0.38" />
+    </Style>
+
+    <!-- 工具栏运行按钮（Xcode 强调高亮） -->
+    <Style Selector="Button.xcode-run-btn">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="5" />
+        <Setter Property="Padding" Value="7,4" />
+        <Setter Property="MinHeight" Value="26" />
+        <Setter Property="MinWidth" Value="28" />
+        <Setter Property="Foreground" Value="{DynamicResource XcodeAccentBrush}" />
+    </Style>
+    <Style Selector="Button.xcode-run-btn:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource XcodeAccentSoftBrush}" />
+    </Style>
+    <Style Selector="Button.xcode-run-btn:disabled">
+        <Setter Property="Opacity" Value="0.35" />
+    </Style>
+
+    <!-- 面板折叠 ToggleButton -->
+    <Style Selector="ToggleButton.xcode-pane-toggle">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="5" />
+        <Setter Property="Padding" Value="6,4" />
+        <Setter Property="MinHeight" Value="26" />
+        <Setter Property="MinWidth" Value="28" />
+        <Setter Property="Foreground" Value="{DynamicResource XcodeSecondaryTextBrush}" />
+    </Style>
+    <Style Selector="ToggleButton.xcode-pane-toggle:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource XcodeControlHoverBrush}" />
+    </Style>
+    <Style Selector="ToggleButton.xcode-pane-toggle:checked /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource XcodeControlHoverBrush}" />
+    </Style>
+    <Style Selector="ToggleButton.xcode-pane-toggle:checked">
+        <Setter Property="Foreground" Value="{DynamicResource XcodeAccentBrush}" />
+    </Style>
+
+    <!-- Navigator / Inspector 顶部图标切换按钮 -->
+    <Style Selector="RadioButton.xcode-nav-tab">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="Padding" Value="7,4" />
+        <Setter Property="MinHeight" Value="24" />
+        <Setter Property="Foreground" Value="{DynamicResource XcodeMutedTextBrush}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Name="TabBg"
+                        Background="{TemplateBinding Background}"
+                        CornerRadius="{TemplateBinding CornerRadius}"
+                        Padding="{TemplateBinding Padding}">
+                    <ContentPresenter Content="{TemplateBinding Content}"
+                                      HorizontalAlignment="Center"
+                                      VerticalAlignment="Center" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="RadioButton.xcode-nav-tab:pointerover">
+        <Setter Property="Foreground" Value="{DynamicResource XcodePrimaryTextBrush}" />
+        <Setter Property="Background" Value="{DynamicResource XcodeControlHoverBrush}" />
+    </Style>
+    <Style Selector="RadioButton.xcode-nav-tab:checked">
+        <Setter Property="Foreground" Value="{DynamicResource XcodeAccentBrush}" />
+        <Setter Property="Background" Value="{DynamicResource XcodeAccentSoftBrush}" />
+    </Style>
+
+    <!-- 底部 Debug Area / Inspector 紧凑分段标签 -->
+    <Style Selector="RadioButton.xcode-segment-tab">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="Padding" Value="9,3" />
+        <Setter Property="FontSize" Value="11.5" />
+        <Setter Property="Foreground" Value="{DynamicResource XcodeSecondaryTextBrush}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Background="{TemplateBinding Background}"
+                        CornerRadius="{TemplateBinding CornerRadius}"
+                        Padding="{TemplateBinding Padding}">
+                    <ContentPresenter Content="{TemplateBinding Content}"
+                                      HorizontalAlignment="Center"
+                                      VerticalAlignment="Center" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="RadioButton.xcode-segment-tab:pointerover">
+        <Setter Property="Foreground" Value="{DynamicResource XcodePrimaryTextBrush}" />
+        <Setter Property="Background" Value="{DynamicResource XcodeControlHoverBrush}" />
+    </Style>
+    <Style Selector="RadioButton.xcode-segment-tab:checked">
+        <Setter Property="Foreground" Value="{DynamicResource XcodePrimaryTextBrush}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Background" Value="{DynamicResource XcodeSegmentedActiveBgBrush}" />
+    </Style>
+
+    <!-- Xcode 居中胶囊 Activity 栏 -->
+    <Style Selector="Border.xcode-activity-pill">
+        <Setter Property="Background" Value="{DynamicResource XcodeActivityPillBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource XcodeActivityPillBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Padding" Value="10,0" />
+        <Setter Property="Height" Value="26" />
+    </Style>
+
+    <!-- 1px 极细视觉分割线（保留 5px 透明拖拽热区） -->
+    <Style Selector="GridSplitter.xcode-splitter-v">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Width" Value="5" />
+        <Setter Property="Margin" Value="-2,0" />
+        <Setter Property="ZIndex" Value="10" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Background="Transparent">
+                    <Border Width="1"
+                            HorizontalAlignment="Center"
+                            Background="{DynamicResource XcodeHairlineBrush}" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+    <Style Selector="GridSplitter.xcode-splitter-h">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Height" Value="5" />
+        <Setter Property="Margin" Value="0,-2" />
+        <Setter Property="ZIndex" Value="10" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Background="Transparent">
+                    <Border Height="1"
+                            VerticalAlignment="Center"
+                            Background="{DynamicResource XcodeHairlineBrush}" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+    <!-- 扁平紧凑文档标签栏 -->
+    <Style Selector="ListBox.xcode-tabs">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="0" />
+    </Style>
+    <Style Selector="ListBox.xcode-tabs ListBoxItem">
+        <Setter Property="Padding" Value="10,0,6,0" />
+        <Setter Property="Margin" Value="0" />
+        <Setter Property="MinHeight" Value="28" />
+        <Setter Property="Height" Value="28" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{DynamicResource XcodeHairlineBrush}" />
+        <Setter Property="BorderThickness" Value="0,0,1,0" />
+        <Setter Property="CornerRadius" Value="0" />
+        <Setter Property="Foreground" Value="{DynamicResource XcodeSecondaryTextBrush}" />
+    </Style>
+    <Style Selector="ListBox.xcode-tabs ListBoxItem:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource XcodeTabHoverBgBrush}" />
+    </Style>
+    <Style Selector="ListBox.xcode-tabs ListBoxItem:selected /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource XcodeTabActiveBgBrush}" />
+    </Style>
+    <Style Selector="ListBox.xcode-tabs ListBoxItem:selected">
+        <Setter Property="Foreground" Value="{DynamicResource XcodePrimaryTextBrush}" />
+        <Setter Property="FontWeight" Value="Medium" />
+    </Style>
+
+    <!-- 标签页关闭按钮 -->
+    <Style Selector="Button.xcode-tab-close">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="3" />
+        <Setter Property="Padding" Value="3" />
+        <Setter Property="Width" Value="16" />
+        <Setter Property="Height" Value="16" />
+        <Setter Property="Opacity" Value="0.45" />
+        <Setter Property="Foreground" Value="{DynamicResource XcodeSecondaryTextBrush}" />
+    </Style>
+    <Style Selector="Button.xcode-tab-close:pointerover">
+        <Setter Property="Opacity" Value="1" />
+        <Setter Property="Background" Value="{DynamicResource XcodeControlHoverBrush}" />
+    </Style>
+
+    <!-- 侧边栏紧凑 TreeView 与 ListBox -->
+    <Style Selector="TreeView.xcode-tree">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="4,2" />
+    </Style>
+    <Style Selector="ListBox.xcode-list">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="4,2" />
+    </Style>
+
+    <!-- 小型紧凑辅助按钮 -->
+    <Style Selector="Button.xcode-subtle-btn">
+        <Setter Property="Background" Value="{DynamicResource XcodeSegmentedBgBrush}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="Padding" Value="8,3" />
+        <Setter Property="FontSize" Value="11.5" />
+        <Setter Property="MinHeight" Value="22" />
+        <Setter Property="Foreground" Value="{DynamicResource XcodePrimaryTextBrush}" />
+    </Style>
+    <Style Selector="Button.xcode-subtle-btn:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource XcodeControlHoverBrush}" />
+    </Style>
+
+    <!-- 胶囊内状态徽章按钮 -->
+    <Style Selector="Button.xcode-badge-btn">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="Padding" Value="4,1" />
+        <Setter Property="MinHeight" Value="18" />
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.xcode-badge-btn:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource XcodeControlHoverBrush}" />
+    </Style>
+
+    <!-- 线框 / 实心矢量图标通用样式（自动继承外层控件 Foreground） -->
+    <Style Selector="Path.xcode-stroke-icon">
+        <Setter Property="Width" Value="14" />
+        <Setter Property="Height" Value="14" />
+        <Setter Property="Stretch" Value="Uniform" />
+        <Setter Property="Fill" Value="Transparent" />
+        <Setter Property="Stroke" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TemplatedControl}}" />
+        <Setter Property="StrokeThickness" Value="1.6" />
+        <Setter Property="StrokeLineCap" Value="Round" />
+        <Setter Property="StrokeJoin" Value="Round" />
+    </Style>
+    <Style Selector="Path.xcode-fill-icon">
+        <Setter Property="Width" Value="13" />
+        <Setter Property="Height" Value="13" />
+        <Setter Property="Stretch" Value="Uniform" />
+        <Setter Property="Fill" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TemplatedControl}}" />
+    </Style>
+</Styles>

@@ -20,7 +20,7 @@ else
 fi
 
 if [ -z "$APP_DLL" ] || [ ! -f "$APP_DLL" ]; then
-    echo "无法定位 Old8Lang.App.dll，请先执行 dotnet build Old8Lang.sln（或设置 OLD8_APP_DLL）。" >&2
+    echo "无法定位 Old8Lang.App.dll，请先执行 dotnet build Old8Lang.slnx（或设置 OLD8_APP_DLL）。" >&2
     exit 1
 fi
 
