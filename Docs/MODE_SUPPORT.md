@@ -546,9 +546,9 @@
 `MlModelHandle`（不再按 `TransformerChain` 的集合语义展开成列表），语言侧只能观察类型名或把它
 传回 Evaluate / SaveModel。
 
-`Database.ExecuteQuery` 返回的行是 Dapper 的 `DapperRow`（实现 `IDictionary<string, object>`），
-运行时的字典转换目前只识别 `Dictionary<,>` 与非泛型 `IDictionary`，语言侧读到的是
-「字典转换失败」字符串；批量取行请改用 `ExecuteScalar` 或宿主 C#（已登记到 `changes/Todo.md`）。
+`Database.ExecuteQuery` 返回的行是 Dapper 的 `DapperRow`（只显式实现 `IDictionary<string, object>`）；
+运行时自 2026-12-13 起按条目枚举转换为语言字典（只读泛型字典 `IReadOnlyDictionary<,>` 同样可转换），
+`rows[0]["Name"]` 可直接取值，三种模式一致。
 
 ### 三种模式共同
 
@@ -634,6 +634,10 @@
 33. **`GetType()` 返回语言类型值（2026-12-13 裁决）**：语言层 `v.GetType()` 与 `TypeOf(v)` 等价，`.Name` 给出 `Int`/`String`/`Bool`/类名等语言名，不再暴露 `IntLangValue`/`Int32` 等宿主类型；IL 无参 `GetType()` 发射 `ReflectionHelper.TypeOf`，动态接收者与 null 同口径，用户类显式声明同名方法时保留用户实现。回归 `GetTypeNameCrossModeTests` 4 例，见 test.md §8.75。
 34. **mixin 静态成员、MRO 与覆盖（2026-12-13 修复）**：`mixin C with A, B` 的方法解析顺序为「自身 > `with` 靠后 > 靠前 > `extends` 父 mixin」，类自身覆盖优先；IL 静态字段读写统一 `ldsfld`/`stsfld`（运算赋值路径不再误压 `ldarg.0` 生成无效程序），VM 把 mixin 静态成员登记为同名外壳类并按优先级深度优先展开方法链。回归 `MixinStaticAndMroCrossModeTests` 5 例，见 test.md §8.75。
 35. **模块导入提升与别名快照（2026-12-13 修复）**：普通 `import "mod"` 提升模块导出（含顶层变量），同名按导入顺序后者覆盖；选择性导入在导入时刻按值拷贝；模块别名成员（`a.f()`、`a.payload`）按各自模块快照解析，IL 不再把不同别名的同名成员解析到最后一个模块。VM 现状已一致。回归 `ModuleImportScopeCrossModeTests` 6 例，见 test.md §8.75。
+36. **泛型类的接口运行时检查（2026-12-13 修复）**：`class Box<T> implements Tagged` 的实例 `b is Tagged` 三模式均为 `true`、`as` 取到实例；IL 把特化类型按模板登记进接口注册表，VM 特化类声明补传接口与 mixin 名；非匹配特化仍为 `false`/`null`。模块导出接口经选择性导入后 `as` 失败同样返回 `null`（VM 的类型名查询覆盖已加载模块）。回归 `InterfaceGenericAndModuleImportCrossModeTests` 4 例，见 test.md §8.76。
+37. **IL 模块函数读取本模块顶层变量（2026-12-13 批次 41 修复）**：被导入模块的函数体按裸名读写本模块顶层变量在 IL 下可编译并取运行时当前值，别名/选择性导入仍按该模块快照取回；缺失的选择性导入符号由静默跳过改为编译期 `IMPORT_ERROR`（三模式错误码一致，但 IL 发生在编译期）。回归 `ModuleTopLevelVariableCrossModeTests` 4 例，见 test.md §8.76。遗留：同名模块变量共享全局槽位、VM 写回不持久，见 Todo。
+38. **VM 泛型特化类继承父类（2026-12-13 批次 42 修复）**：`class Derived<T> extends Base` 的特化类登记父类链，父类方法/字段与 `Derived<T> extends Base<T>` 的泛型父类特化在 VM 可用；覆盖方法经子类调用三模式一致。回归 `GenericInheritanceParentChainCrossModeTests` 3 例，见 `batch42-vmgen.md`。遗留：方法体内裸名读父类实例字段在 VM 仍 `NAME_ERROR`。
+39. **宿主字典对象转换（2026-12-13 批次 42 修复）**：只显式实现 `IDictionary<,>`/`IReadOnlyDictionary<,>` 的宿主对象（如 Dapper 的 `DapperRow`）按条目转换为语言字典，`rows[0]["Name"]` 三模式可直接取值；非泛型 `IDictionary` 与 `Dictionary<,>` 行为不变。回归 `HostDictionaryConversionTests`、`DatabaseRowDictionaryTests`，见 `batch42-dapper.md`。
 
 ### 虚拟机模式
 

@@ -9,6 +9,21 @@
 
 ---
 
+## 2026-12-13（泛型接口检查、extern 解析时点与扩展库宿主入口）
+
+**语法**
+
+- 泛型类实现的接口可用于 `is`/`as` 运行时检查：`class Box<T> implements Tagged` 的实例 `is Tagged` 为 `true`，三种模式一致。
+- 被导入模块的函数可读写本模块顶层变量（IL 补齐），取运行时当前值。
+
+**API**
+
+- `extern` 原生函数在**首次调用时**解析符号：只声明不调用不报错；缺符号抛可捕获的 `METHOD_NOT_FOUND_ERROR`，缺库或库格式错误抛可捕获的 `IO_ERROR`，三种模式一致。
+- 机器学习扩展库：分类标签自动规范化为布尔；训练结果以不透明模型句柄返回（打印为 `MlModelHandle`），不再被展开为内部管线。
+- Database / Serialization 扩展库的宿主专用入口（实体/目标类型需传宿主 `System.Type`）在语言侧统一报可捕获的 `ARGUMENT_ERROR`；Database 的语言字典参数按具名参数绑定。
+
+---
+
 ## 2026-12-13（GetType 语言语义、mixin 与模块导入契约）
 
 **语法**

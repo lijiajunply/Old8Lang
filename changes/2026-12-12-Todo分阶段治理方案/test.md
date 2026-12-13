@@ -2612,3 +2612,42 @@ Todo「方法重载与嵌套类在 VM/IL 受限」、Todo「IL 对联合类型�
 **门禁**
 
 全量 PR 门禁通过（EXIT=0，runId `20261213T031539Z-76157f8b`，与 §8.74 同一次运行）：七项目共 5244 例，5242 通过、2 跳过、0 失败。
+
+## 8.76 批次 41–42 修复记录（2026-12-13）
+
+**范围**
+
+- 批次 41：接口泛型实参与模块导出接口、原生 extern 解析时点与错误码、扩展库宿主专用入口与 ML 标签/模型句柄、IL 模块函数读写本模块顶层变量、测试可靠性三条、解释器实例方法裸名静态字段。
+- 批次 42：VM 泛型特化父链、宿主只显式实现泛型字典接口对象（DapperRow）转换。
+
+**探针（三模式逐行一致）**
+
+| 探针 | 修复前 | 修复后 |
+|---|---|---|
+| `box is Tagged`（泛型类实现接口） | `-il`/`-vm` false | 三模式 true |
+| `plain as Greeter`（模块导出接口，VM） | 返回原值 | `null` |
+| extern 仅声明不调用 | `-f` 导入阶段报错 | 三模式继续执行 |
+| extern 缺符号调用 | `INVALID_OPERATION_ERROR`/`RUNTIME_ERROR` | 三模式 `METHOD_NOT_FOUND_ERROR` |
+| extern 缺库/坏格式 | 三种错误码 | 三模式 `IO_ERROR` |
+| ML 训练标签 `1/0` | 文本/数值不一致 | `true/false` |
+| ML 训练结果打印 | TransformerChain 展开 | `MlModelHandle` |
+| ORM/反序列化宿主类型令牌 | 宿主异常 | 三模式 `ARGUMENT_ERROR` |
+| 模块函数读本模块顶层变量（`/tmp/b41-mod/`） | `-il` 编译错误 | 三模式 `42` / `42,41` |
+| 实例方法裸名静态字段（`/tmp/b42/static_bare.old8`） | `-f` `1/1/0` | 三模式 `1/2/2` |
+| 形参同名遮蔽（`/tmp/b42/shadow.old8`） | `-f` `3/3/5/5` | 三模式 `3/7/5/5` |
+| 泛型子类继承非泛型父类（`/tmp/b42` p1） | `-vm` `METHOD_NOT_FOUND` | 三模式 `base:10 / 10` |
+| 泛型子类继承泛型父类（p3） | `-vm` `METHOD_NOT_FOUND` | 三模式 `7 / 7` |
+| DapperRow 行打印 / 取值 | 「字典转换失败」/`TYPE_ERROR` | 三模式 `{"Id": 1, "Name": "alice"}`、`alice` |
+
+**回归**
+
+- `InterfaceGenericAndModuleImportCrossModeTests`（4 例）、`ExternBindingContractTests`（6 例）、`ModuleTopLevelVariableCrossModeTests`（4 例）、`StaticFieldBareNameCrossModeTests`（3 例）、`GenericInheritanceParentChainCrossModeTests`（3 例）、`HostDictionaryConversionTests`（3 例）、`DatabaseRowDictionaryTests`（1 例）及 Libraries 契约测试。
+- 定向：接口族 14/14、extern 76/76、模块 10/10、静态字段族 18/18、VM 泛型 3/3、Runtime 字典 3/3、Database 行字典 1/1。
+
+**门禁**
+
+全量 PR 门禁通过（EXIT=0，runId `20261213T034750Z-4ed8707f`）：七项目共 5281 例，5279 通过、2 跳过、0 失败；`knownDefectRecovered`、`infrastructureErrors` 均为空。分项目：Parser 965、Conformance 996、Runtime 212、Backends 2260（2258 过 / 2 跳过）、Libraries 144、LanguageServer 556、Integration 148。
+
+**遗留**
+
+见 `changes/Todo.md`「批次 41 探针顺带发现」「批次 42 探针顺带发现」以及 `batch41.md` / `batch42.md` §5。

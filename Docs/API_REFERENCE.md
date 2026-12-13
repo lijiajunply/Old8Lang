@@ -717,8 +717,9 @@ n <- Database.ExecuteScalar(conn, "SELECT COUNT(*) FROM users WHERE Name = @name
 
 - `ExecuteQuery` / `ExecuteNonQuery` / `ExecuteScalar` 的 `parameters` 可以传**语言字典**：
   绑定层把键统一转成字符串后交给 Dapper 做命名参数绑定，嵌套字典/列表递归规范化。
-  注意 `ExecuteQuery` 返回的行是 `DapperRow`，运行时的字典转换暂不识别它
-  （语言侧打印为「字典转换失败」字符串），批量取行请用 `ExecuteScalar` 或宿主 C#。
+  注意 `ExecuteQuery` 返回的行是 `DapperRow`（只显式实现 `IDictionary<string, object>`）；
+  运行时自 2026-12-13 起按条目 `Key`/`Value` 把它转换为语言字典，`rows[0]["Name"]` 可直接取值，
+  只读泛型字典（`IReadOnlyDictionary<,>`）同样可转换。
 - ORM 的 `Insert(orm, entity)` / `Update(orm, entity)` / `Delete(orm, entity)` 要求 entity 是
   **带 `[Table]` / `[Key]` 标注的宿主 CLR 类实例**；`QueryAll(orm, entityType)` / `QueryById(orm, entityType, id)`
   要求 `entityType` 是宿主 `System.Type`。语言侧的字典、列表、类实例与

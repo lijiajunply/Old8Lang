@@ -673,10 +673,11 @@ EOF
   - **待办**：决定是否为语言提供类型令牌，或文档明确这些 API 仅供宿主使用。
   - **处置（2026-12-13 批次 41）**：反序列化目标类型没有语言侧等价物（`GetType("X")` 传给宿主是字符串），4 个反序列化入口明确为宿主专用并给出 `ARGUMENT_ERROR`；序列化入口保持语言可用。7 项清单与逐项未执行原因见 `batch41-libs.md`。
 
-- [ ] **Database：`ExecuteQuery` 返回的 `DapperRow` 语言侧字典转换失败**
+- [x] **Database：`ExecuteQuery` 返回的 `DapperRow` 语言侧字典转换失败**
   - **来源**：`changes/2026-12-12-Todo分阶段治理方案/batch41-libs.md` 探针。
   - **现象**：Dapper 行实现 `IDictionary<string, object>`，而 `ObjToValue` 的字典分支只识别 `Dictionary<,>`/非泛型 `IDictionary`，语言侧打印为「字典转换失败: Unable to cast object of type 'DapperRow'…」。
   - **待办**：在绑定层把行物化为语言字典列表（会改变 C# 宿主现有的 `dynamic` 行契约），或扩展运行时的字典转换识别泛型 `IDictionary<,>`。
+  - **处置（2026-12-13 批次 42）**：选择扩展运行时转换（不改绑定层行契约）。`ObjToValue` 的非泛型 `IDictionary` 分支保留，其余实现泛型 `IDictionary<,>`/`IReadOnlyDictionary<,>` 的宿主对象按 `IEnumerable` 枚举条目 `Key`/`Value` 递归转换；`DapperRow` 打印为 `{"Id": 1, "Name": "alice"}`，`rows[0]["Name"]` 三模式可取 `alice`。回归 `HostDictionaryConversionTests`、`DatabaseBindingContractTests`、`DatabaseRowDictionaryTests`，见 `batch42-dapper.md`。
 
 - [x] **全局 `Assert(actual, expected)` 在 IL/VM 不校验、恒返回 true（2026-12-12 已修复）**
   - **处置**：IL 求值两侧参数后调用 `AssertHelper.AssertValues` 比较并抛 `AssertionError`，VM 走同一实现；集合按元素比较、整数按精确值比较。Conformance `API-GLB-017-N1` 移除 KnownDefectLink，三模式现均须报错。证据见 `changes/2026-12-12-Todo分阶段治理方案/test.md` §7。
@@ -2123,14 +2124,91 @@ EOF
   - **待办**：评估按构建配置放宽深度上限或降低单次语言调用的托管栈占用；在此之前该用例只在 Release 档稳定。
   - **处置（2026-12-13 批次 41）**：裁决为「语言上限 200 与 `RecursionError` 契约不变，栈探测保留」——放宽栈保护会把语言级错误变成不可捕获的 `StackOverflowException`。测试侧改用 `RunWithLargeStack`（8 MB 显式栈线程 + `ExceptionDispatchInfo` 回抛），Debug 下 `CircularReferenceTests` 8/8、Release 8/8；`VariateManager` 补注释说明可达深度依赖宿主栈与构建配置。见 batch41-test.md。
 
-- [ ] **`Round2PerformanceSmokeTests` 的 250 ms 时间上限在机器高负载下会误报**
+- [x] **`Round2PerformanceSmokeTests` 的 250 ms 时间上限在机器高负载下会误报**
   - **来源**：批次 39 全量门禁（`20261213T024719Z-20fc0eed`）在四个并发 Agent 编译/测试期间运行，`EscapingClosureCreateAndCall_StaysWithinAllocationBudget(vm: True)` 失败；随后隔离复跑三次均为 10 ms / 1,600,000 B，Backends 全量复跑通过（该用例 222 ms，接近 250 ms 上限）。
   - **现象**：分配量阈值（7.25 MB）远未触及，失败来自 `ms < 250` 的时间断言；CPU 被并发构建占满时真实耗时显著放大。
   - **待办**：评估把时间上限放宽或改为可配置（如按 `Stopwatch` 的 CPU 时间而非墙钟），并在高负载机器上避免把该用例当门禁硬失败；在此之前全量门禁应在无并发构建时运行。
+  - **处置（2026-12-13 批次 41）**：`Round2PerformanceSmokeTests` 时间上限调整为 `TimeLimitMs = 2_000`（实测 10~222 ms 的 9~200 倍余量），分配量断言保持硬阈值不变；并发四代理构建期间连跑 3 次全部通过。粗阈值用例仍保留 `PerformanceSmoke` 分档随默认档运行。见 batch41-test.md。
 
 ## 批次 40 验证顺带发现（2026-12-13）
 
-- [ ] **实例方法内不写类名访问静态字段（裸名）三模式不一致**
+- [x] **实例方法内不写类名访问静态字段（裸名）三模式不一致**
   - **来源**：批次 40 修复 mixin 静态成员时，继任代理用 `/tmp` 探针发现；普通类同样复现。
   - **现象**：`static count:int <- 0` 后在实例方法里执行 `count <- count + 1`：`-f` 把静态成员按值复制到方法作用域，写入落到局部（`1/1/0`）；`-il`/`-vm` 为 `1/2/2`。裸名读取在 `-f`/`-il` 可用，`-vm` 报 `NAME_ERROR`。限定名 `M.count` / `M.bump()` 三模式一致。
   - **待办**：统一解释器对静态成员的绑定（裸名读写应解析回类型级存储，而不是复制值）；修复后把 mixin 静态成员回归扩展到裸名形态，并同步 MODE_SUPPORT。
+  - **处置（2026-12-13 批次 41）**：解释器实例方法注入静态字段改为「注入类型级当前值 + 函数出口写回」，不再每次调用重新求值初值；形参同名时按 IL/VM 惯例遮蔽、不注入不回写。常规类三模式 `1/2/2`，形参遮蔽 `3/7`。回归 `StaticFieldBareNameCrossModeTests` 3 例，见 `batch41-scope.md`。**mixin 静态字段的裸名形态仍未对齐**（`-f` `1/2/2`、`-il` `1/2/0`、`-vm` `NAME_ERROR`），另记下方「批次 42 探针顺带发现」。
+
+## 批次 41 探针顺带发现（2026-12-13）
+
+- [ ] **接口带泛型实参作 `is`/`as` 目标三模式均未实现**
+  - **来源**：批次 41 接口泛型修复时发现（`batch41-iface.md` §5）。
+  - **现象**：`b is Container<int>`（类写 `implements Container`）：`-f`/`-il` 为 false（解释器按类名精确比对，特化名不匹配），`-vm` 在 `BytecodeVisitor.Expressions.Operation` 直接抛异常。语法可解析，三模式均未实现泛型接口实参判定。
+  - **待办**：裁决语法契约（是否允许带实参接口作 `is` 目标、实参是否参与判定），再统一三模式；VM 至少要给出可捕获错误而不是未处理异常。
+
+- [x] **VM 泛型特化类的父类元数据丢失（`parentClassName = null`）**
+  - **来源**：批次 41 接口泛型修复时发现（`batch41-iface.md` §5）。
+  - **现象**：VM `GenerateSpecializedClass` 以 `parentClassName = null` 声明特化类，`class Derived<T> extends Base` 的特化不继承 `Base` 的成员表；本批只补了接口与 mixin 名。
+  - **待办**：核实 IL/解释器对特化类父链的处理，VM 补父类名与成员查找。
+  - **处置（2026-12-13 批次 42）**：`GenerateSpecializedClass` 新增 `ResolveSpecializedParentClassName`——父类非泛型直接沿用；父类泛型按类型映射替换实参、复用 `Base$int` 命名并预先登记父类特化；实参不匹配/自继承回退原行为。回归 `GenericInheritanceParentChainCrossModeTests` 3 例（非泛型父类方法/字段、泛型父类方法、覆盖方法），见 `batch42-vmgen.md`。遗留见下方「批次 42 探针顺带发现」。
+
+- [ ] **`tests/Catalog/known-defects.json` 的 `conformanceEntries` 旧指纹未清理**
+  - **来源**：批次 41 严格档计数调查（本文件「808 行」条目的调查记录）。
+  - **现象**：`run=null`、`IL001`、`预期语言错误，但实际执行成功` 三类旧指纹会让 `conformance_report.py` 确定性报 `RecoveredNeedsReview`；增量失败已由 `50d494c8` 修复，当前严格档实际只剩 3 条构造性 `KnownDefectLink` 失败。
+  - **待办**：人工确认后清理/重签这些 `conformanceEntries`，与恢复覆盖（E7）一并处理。
+
+- [ ] **IL/VM 类型表达式 `GetType("User")` 求值失败**
+  - **来源**：批次 41 扩展库宿主专用入口裁决（`batch41-libs.md` §遗留 2）。
+  - **现象**：`GetType("User")` 在 `-f` 可执行（交给宿主是字符串），`-il`/`-vm` 在语言层先报「类型表达式求值失败」。
+  - **待办**：裁决带字符串参数的类型表达式在 IL/VM 的支持面，或统一报可捕获的语言错误。
+
+- [ ] **`tests/Catalog/api-catalog.json` 扩展库条目状态未刷新**
+  - **来源**：批次 41 扩展库修复（`batch41-libs.md` §遗留 3）。
+  - **现象**：API-MOD-260..272 仍标 `MappedKnownDefect`，API-MOD-274..283/293..304 仍标 `MappedUnexecuted`；本批已修复对应缺陷但未同步 mappedCases。
+  - **待办**：随 E7 恢复覆盖时一并更新目录状态。
+
+- [ ] **IL 同名模块顶层变量共享全局槽位**
+  - **来源**：批次 41 IL 模块函数读取本模块变量修复（`batch41-mod.md` §遗留）。
+  - **现象**：同一裸名变量被两个模块函数引用时共享全局槽位，`a.readOwn()` 可能读到后导入模块的值；别名直接访问 `a.payload` 仍正确。
+  - **待办**：彻底隔离需按模块改名槽位，改动面较大，留待专项。
+
+- [ ] **VM 模块函数写回模块顶层变量不持久**
+  - **来源**：批次 41 IL 模块顶层变量修复（`batch41-mod.md` §遗留）。
+  - **现象**：模块函数内写回模块顶层变量后，VM 输出 `1,2,1`，解释器/IL 为 `1,2,2`（运行时当前值语义）。
+  - **待办**：对齐 VM 的模块变量存储与写回。
+
+- [ ] **IL 缺失导入符号只能编译期抛 `ImportError`**
+  - **来源**：批次 41 IL 模块顶层变量修复（`batch41-mod.md` §遗留）。
+  - **现象**：错误码与解释器/VM 的 `IMPORT_ERROR` 一致，但发生在编译期，语言层 `try/catch` 无法捕获。
+  - **待办**：评估编译期导入错误与运行期可捕获错误的边界，必要时改为运行期检查。
+
+## 批次 42 探针顺带发现（2026-12-13）
+
+- [ ] **mixin 静态字段裸名三模式不一致**
+  - **来源**：批次 41 修常规类裸名静态字段时用 `/tmp/b42/mixin_bare.old8` 复测。
+  - **现象**：`mixin MC { static count }`、`class MA with MC { func inc() { count <- count + 1 } }`：`-f` `1/2/2`、`-il` `1/2/0`（裸名写入不落 mixin 类级存储，`MC.count` 仍为 0）、`-vm` `NAME_ERROR`。
+  - **待办**：IL/VM 的类内标识符解析需把 mixin 静态字段纳入类作用域（或统一裁决裸名不可见、要求限定名，并让解释器同样报错）。
+
+- [ ] **VM 方法体内裸名读父类实例字段报 `NAME_ERROR`**
+  - **来源**：批次 42 VM 泛型父链修复的邻近探针（`batch42-vmgen.md` §遗留 1）。
+  - **现象**：`class B extends A { func readX() { return x } }`（`x` 定义在 `A`）在 `-vm` 编译期 `NAME_ERROR`；`-f`/`-il` 正常，运行期 `GetField` 本身能沿链解析。普通类与泛型类均复现。
+  - **待办**：`BytecodeCompiler.IsClassField` 沿 `BaseClassName` 上溯；注意与静态字段继承语义一起裁决。
+
+- [ ] **IL 父类方法内裸调被覆盖方法按静态绑定**
+  - **来源**：批次 42 VM 泛型父链探针（`batch42-vmgen.md` §遗留 2）。
+  - **现象**：`d.callHello()`（`callHello` 定义在父类、裸调 `hello()`，子类覆盖 `hello`）：`-f`/`-vm` 输出 `derived`，`-il` 输出 `base`。Todo 1598 条目只覆盖了子类方法体内裸调。
+  - **待办**：IL 类方法内裸名实例方法调用按运行期接收者分派（与批次 30 的解析顺序契约一致）。
+
+- [ ] **泛型父类字段在子类特化下的校验与初值**
+  - **来源**：批次 42 VM 泛型父链探针（`batch42-vmgen.md` §遗留 3）。
+  - **现象**：父类字段类型参数为 `E`、子类特化 `Derived<T>` 时，解释器把父类字段挂到子类名下按未替换的 `E` 校验报错；IL 同场景父类字段初值丢失（输出 0）；VM 修复后为正确值。
+  - **待办**：解释器特化时替换父类字段注解；IL 在特化类初始化中补父类字段初值。
+
+- [ ] **解释器 `super.init()` 调到无 `init` 的父类静默通过**
+  - **来源**：批次 42 VM 泛型父链探针（`batch42-vmgen.md` §遗留 4）。
+  - **现象**：`-f` 静默通过，`-il`/`-vm` 报 `METHOD_NOT_FOUND init`。
+  - **待办**：解释器 `super` 调用找不到目标方法时报 `METHOD_NOT_FOUND_ERROR`。
+
+- [ ] **Backends 与 Conformance 并行运行时偶发共享临时目录干扰**
+  - **来源**：批次 42 DapperRow 修复的并行测试（`batch42-dapper.md` §测试）。
+  - **现象**：两项目并行跑时 Conformance 曾现 1 条失败，单独复跑 996/996 通过；疑似共享临时目录/文件。
+  - **待办**：排查测试基类的临时目录命名（按进程/用例隔离），或在门禁中保持项目串行。
