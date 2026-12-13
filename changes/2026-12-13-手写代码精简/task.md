@@ -14,7 +14,10 @@
 - [ ] P4 按资源所有权拆分循环与运行时规则，验证提前退出、异常、取消和释放。
   - [x] P4a for-in / async for-in 循环变量绑定收敛到 `LoopVariableBinding`（0ed9477f，净 −195）。
   - [x] P4b try/catch 匹配与 while 条件求值收敛到统一辅助（5d9ce32d，净 −31）。
-- [ ] P5 分别审查 IL、VM、LSP，保留无法证明等价的分支。
+- [x] P5 分别审查 IL、VM、LSP，保留无法证明等价的分支。
+  - [x] P5a IL：比较运算发射路径收敛（5a0dec06，净 −210）；`DotOperatorILHelper`（2,946 有效行）结构级重复扫描 0 处，无安全抽取点。
+  - [x] P5b VM：`BytecodeCompiler` 三个函数编译入口共用前后置流程（8f332aa9，净 −37）；`VmStaticClassRegistry` 仅别名注册数据；`VirtualMachine.Exceptions` 三个 finally 执行器的 Return 语义按路径不同，throw 分发抽取实测 +19 行已回退。
+  - [x] P5c LSP：`SemanticAnalyzer`（1,743 有效行）结构级重复扫描 0 处，无可证明的重复或不可达分支。
 - [ ] P6 核对实际净减少、未完成目标、剩余风险与全套测试结果，形成结论。
 
 ## 候选表
@@ -32,4 +35,4 @@
 | P3d | InstanceMethods List/Generic 两族（各约 5.9k 行） | ~3000 / ~1800 | 方法名、参数求值、IL/VM 桥接 | Runtime + 默认档 | 27837a28 |
 | P2 | 解析器约束与参数检查收敛 | ~600 / ~400 | 错误文案与消耗 token 必须逐字保持 | Parser + 默认档 | 各批前 |
 | P4 | ForIn/AsyncForIn 控制流（相似度 0.171，风险偏高）；P4a 绑定辅助已完成（0ed9477f，净 −195）、P4b try/catch 匹配与 while 条件已完成（5d9ce32d，净 −31），其余循环/资源分支待拆 | ~300 / ~250 | 取消、释放、finally 路径 | Backends + 默认档 | 9bb765d3 |
-| P5 | IL/VM/LSP 大文件重复分支（DotOperatorILHelper、BytecodeCompiler、SemanticAnalyzer） | 待审计 / 待审计 | IL 栈、字节码序列化、LSP 诊断 | 对应项目 + 默认档 | 各批前 |
+| P5 | IL/VM/LSP 大文件重复分支：IL 比较发射已收敛（P5a 5a0dec06，净 −210）；VM 函数编译入口已合并（P5b 8f332aa9，净 −37）；LSP 与其余大文件扫描 0 处可安全抽取重复 | 实际 −247 / +0 新增文件 | IL 栈、字节码序列化、LSP 诊断 | 对应项目 + 默认档 | fa5c5e42（P5a）、5a0dec06（P5b） |
