@@ -2528,8 +2528,14 @@ public static class DotOperatorILHelper
 
         // 静态类型为 object 的运行期值是语言值（如 Thread.Join 返回的结果）：
         // 用解释器的实例方法表分派，保证 list.Count() / list.Add() 等与解释器一致。
-        if (receiver is LangValueType languageReceiver)
+        // 装箱 char（字符串 for-in 的元素、动态 char 槽位）也走这里：System.Char 上
+        // 没有语言的实例方法（ToUpper/ToInt 等在 CLR 里是静态方法），按反射调用会报
+        // 「方法未找到」，与解释器、VM 的 Char 语义不一致。
+        var languageReceiver = receiver as LangValueType ?? WrapDynamicCharReceiver(receiver);
+        if (languageReceiver is not null)
         {
+            // IL 代码生成不经过解释器的实例方法分派；动态分派同样要先确保注册表已初始化。
+            InstanceMethodInitializer.EnsureInitialized();
             var wrappedArguments = arguments
                 .Select(argument => (LangExpression)IlValueBridge.Wrap(argument))
                 .ToList();
@@ -2648,6 +2654,13 @@ public static class DotOperatorILHelper
             throw;
         }
     }
+
+    /// <summary>
+    /// 动态接收者是装箱 <see cref="char"/> 时包装成语言 Char 值，供实例方法表分派；
+    /// 其它接收者返回 <c>null</c>，保持原有反射分派路径。
+    /// </summary>
+    private static LangValueType? WrapDynamicCharReceiver(object? receiver) =>
+        receiver is char ? IlValueBridge.Wrap(receiver) : null;
 
     internal static bool ParametersMatch(ParameterInfo[] parameters, object?[] arguments)
     {

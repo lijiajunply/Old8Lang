@@ -536,7 +536,7 @@ public partial class CompilerVisitor
             // 获取当前元素
             local.LoadVariable(ilGenerator, enumVarName, node.Position);
             ilGenerator.Emit(OpCodes.Callvirt, getCurrentMethod);
-            EmitForInElementConversion(node, () => local.LoadVariable(ilGenerator, enumVarName, node.Position));
+            EmitForInElementConversion(node);
             ilGenerator.Emit(OpCodes.Stloc, current);
 
             EmitForInVariableBinding(node, current);
@@ -597,7 +597,7 @@ public partial class CompilerVisitor
             // 获取当前元素
             ilGenerator.Emit(OpCodes.Ldloc, enumerator);
             ilGenerator.Emit(OpCodes.Callvirt, getCurrentMethod);
-            EmitForInElementConversion(node, () => ilGenerator.Emit(OpCodes.Ldloc, enumerator));
+            EmitForInElementConversion(node);
             ilGenerator.Emit(OpCodes.Stloc, current);
 
             EmitForInVariableBinding(node, current, loopVarShadow?.LoopLocal);
@@ -656,10 +656,10 @@ public partial class CompilerVisitor
     private int _forInEnumSequence;
 
     /// <summary>
-    /// for-in 元素类型适配（int 数组/泛型集合先拆箱再装箱以保持统一性；
-    /// 字符串迭代的装箱 char 转成单字符 string，动态来源按运行期枚举器类型识别）。
+    /// for-in 元素类型适配：int 数组/泛型集合先拆箱再装箱以保持统一性。
+    /// 字符串迭代的元素保持语言 Char 值（原生 char），不再转成单字符 string。
     /// </summary>
-    private void EmitForInElementConversion(ForInStatement node, Action loadEnumerator)
+    private void EmitForInElementConversion(ForInStatement node)
     {
         var exprType = node.Expression.Accept(new TypeInferenceVisitor(local));
         if (exprType is null) return;
@@ -674,15 +674,6 @@ public partial class CompilerVisitor
         {
             ilGenerator.Emit(OpCodes.Unbox_Any, typeof(int));
             ilGenerator.Emit(OpCodes.Box, typeof(int)); // 重新装箱以保持统一性
-        }
-        else if (exprType == typeof(string) || exprType == typeof(object))
-        {
-            // 静态 string 与动态来源共用同一运行期适配：只有字符串的非泛型枚举
-            // （CharEnumerator）产出的 char 才转 string，语言中的独立 char 值不受影响。
-            loadEnumerator();
-            ilGenerator.Emit(OpCodes.Call,
-                typeof(Old8Lang.Execution.ForInElementConverter).GetMethod(
-                    nameof(Old8Lang.Execution.ForInElementConverter.ConvertDynamicElement))!);
         }
     }
 

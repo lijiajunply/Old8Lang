@@ -694,7 +694,12 @@ public partial class TypeInferenceVisitor
                 return builtInReturnType;
             }
 
-            if (leftType is not null)
+            // 物理槽位是 object 的接收者（如 for-in 循环里装箱的字符、动态值）在 IL 发射端
+            // 一律走 DotOperatorILHelper.GenerateDynamicObjectMethodCall，运行期经实例方法注册表
+            // 分派后把结果按 object 压栈；这里若再按注册表推出 int/string 等精确类型，调用点会
+            // 按值类型语义读取栈上的引用（例如把装箱 int 当 int32 直接相加），得到垃圾值。
+            // 因此动态接收者保持 object，与发射端严格一致。
+            if (leftType is not null && leftType != typeof(object))
             {
                 var registeredReturnType = InstanceMethodTypeResolver.InferInstanceMethodReturnType(leftType, instance, local);
                 if (registeredReturnType is not null)

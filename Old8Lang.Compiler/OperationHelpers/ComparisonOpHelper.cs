@@ -78,17 +78,28 @@ internal static class ComparisonOpHelper
     }
 
     /// <summary>
-    /// 处理 object 与数值的比较：集合索引和动态调用会返回 object，
-    /// 但其运行期值仍可能是任意 CLR 数值类型。
+    /// 处理 object 与数值/字符的比较：集合索引和动态调用会返回 object，
+    /// 但其运行期值仍可能是任意 CLR 数值类型或字符。
     /// </summary>
+    /// <remarks>
+    /// 字符也算在内：字符串 for-in 的循环元素是 <c>object</c> 槽位里的装箱 char，
+    /// 直接发 <c>clt</c>/<c>cgt</c> 会把引用与字符按位比较（恒为 true/false）。
+    /// 纳入本判定后走 <see cref="EmitDynamicComparison"/>，由 CharLangValue 比较码点，
+    /// 与解释器、VM 一致。字符与其它类型的比较语义不在本判定范围内。
+    /// </remarks>
     /// <param name="leftType">左操作数类型</param>
     /// <param name="rightType">右操作数类型</param>
-    /// <returns>如果是 object vs int 特殊情况返回 true</returns>
+    /// <returns>如果是 object 与数值/字符的混合比较返回 true</returns>
     internal static bool IsObjectVsNumericComparison(Type? leftType, Type? rightType)
     {
-        return (leftType == typeof(object) && IsNumericType(rightType)) ||
-               (IsNumericType(leftType) && rightType == typeof(object));
+        return (leftType == typeof(object) && IsNumericOrCharType(rightType)) ||
+               (IsNumericOrCharType(leftType) && rightType == typeof(object));
     }
+
+    /// <summary>
+    /// 比较运算中按数值口径处理的 CLR 类型（字符按码点参与）。
+    /// </summary>
+    private static bool IsNumericOrCharType(Type? type) => IsNumericType(type) || type == typeof(char);
 
     /// <summary>
     /// 相等比较是否必须走 <c>object.Equals</c>：任一侧的静态类型是 <see cref="object"/>。
