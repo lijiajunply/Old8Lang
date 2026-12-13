@@ -152,6 +152,10 @@ public partial class VirtualMachine
         if (a.Kind == VmValueKind.Double && b.Kind == VmValueKind.Long)
             return a.AsDouble > b.AsLong;
 
+        // Char 按字符码比较，与解释器 CharLangValue.Greater 保持一致
+        if (a.Kind == VmValueKind.Char && b.Kind == VmValueKind.Char)
+            return a.AsChar > b.AsChar;
+
         return GreaterSlow(a.ToObject(), b.ToObject());
     }
 
@@ -215,6 +219,10 @@ public partial class VirtualMachine
         if (a.Kind == VmValueKind.Double && b.Kind == VmValueKind.Long)
             return a.AsDouble < b.AsLong;
 
+        // Char 按字符码比较，与解释器 CharLangValue.Less 保持一致
+        if (a.Kind == VmValueKind.Char && b.Kind == VmValueKind.Char)
+            return a.AsChar < b.AsChar;
+
         return LessSlow(a.ToObject(), b.ToObject());
     }
 
@@ -271,6 +279,10 @@ public partial class VirtualMachine
 
         if (a.Kind == VmValueKind.Long && b.Kind == VmValueKind.Int)
             return a.AsLong >= (long)b.AsInt;
+
+        // Char 按字符码比较，与解释器 CharLangValue.GreaterEqual 保持一致
+        if (a.Kind == VmValueKind.Char && b.Kind == VmValueKind.Char)
+            return a.AsChar >= b.AsChar;
 
         return GreaterEqualSlow(a, b);
     }
@@ -331,6 +343,10 @@ public partial class VirtualMachine
 
         if (a.Kind == VmValueKind.Long && b.Kind == VmValueKind.Int)
             return a.AsLong <= (long)b.AsInt;
+
+        // Char 按字符码比较，与解释器 CharLangValue.LessEqual 保持一致
+        if (a.Kind == VmValueKind.Char && b.Kind == VmValueKind.Char)
+            return a.AsChar <= b.AsChar;
 
         return LessEqualSlow(a, b);
     }
