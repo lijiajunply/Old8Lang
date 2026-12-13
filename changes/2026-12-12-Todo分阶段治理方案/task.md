@@ -40,6 +40,9 @@
 - [x] 批次 22：解释器集合 `Length()`、IL 缺失属性 `ATTRIBUTE_ERROR`、VM 类实例缺失属性类型名；反射元数据四项（缺失类型 `GetType`、接口元数据、`GetAllTypes`、`baseClass`）；集合语义三项（混合拼接、深度相等、VM 双参数比较器）；字典点访问契约统一；私有成员 `ACCESS_VIOLATION_ERROR`；异步边界三项（finally 内 await、defer await、守卫 await）与 finally 完成状态回归；错误对象 `ToString()`；VM 文件模块别名、IL 条件导入与动态导入裁决；反向切片边界与零步长校验。共 22 项，见 batch22.md 与 test.md §8.46–§8.51。
 - [x] 批次 23：切片赋值/删除三模式统一、元组索引赋值只读化、`IsInstanceOf`/`HasMember` 反射判定、JSON 顶层数组/标量与空通道接收、命名实参/默认值/params 统一（含 IL 默认值二次装箱）、`{}` 字符串下标统一 `TYPE_ERROR`、元组切片形态与相等性、字典单标识符迭代、VM `Sort(comparator)` 与 `-> tuple` 返回。共 12 项，见 batch23.md 与 test.md §8.53–§8.57。
 - [x] 批次 24：IL 全局函数宿主异常包装、`GetFunctionInfo`/`GetTypeInfo` 反射元数据补齐、`() -> void` 空 Lambda 与字面量接收者裁决、IL void 返回清栈、元组越界与 `CreateInstance` 参数错误、类型化 catch 三模式（含继承链与重抛）、显式泛型容器实参（并修复 `i < list.Count()` 比较误判）、IL `spawn(obj.method, args...)`。共 11 项，见 batch24.md 与 test.md §8.59。
+- [x] 批次 25–38：各批修复清单与证据见同目录 `batch25.md`–`batch38.md` 及 test.md §8.60–§8.73。
+- [x] 批次 39：IL 字符串迭代 Char、IL 动态变量重赋 null、VM `tuple<...>` 返回注解、VM 守卫异常后操作数栈截断。见 batch39.md、test.md §8.74。
+- [x] 批次 40：VM 同名同元数重载分派与 IL 嵌套类、`GetType()` 语言类型值契约、mixin 静态成员/MRO/覆盖、IL 模块别名成员快照与导入提升契约。见 batch40.md、test.md §8.75；与批次 39 共用全量门禁 runId `20261213T031539Z-76157f8b`（七项目 5244 例 / 5242 通过 / 2 跳过 / 0 失败）。
 - [ ] E7：全量和平台验收、移除已修精确基线、恢复覆盖并逐变体更新 Todo。
 
 每阶段完成时还需逐子项核对 [spec.md §4](spec.md#4-完成与保留规则)，不能仅勾选阶段标题。

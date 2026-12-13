@@ -502,10 +502,11 @@ EOF
   - **待办**：VM 注解校验抛出带 `TYPE_ERROR` 码的 `Old8Exception`；补三模式负例回归。
   - **处置（2026-12-12）**：复核 `x:int <- "bad"` 三模式均抛 `TYPE_ERROR`（VM 已带结构化错误码，消息为「变量 'x' 类型不匹配…」），本条按实测核销，无需改码；探针见 test.md §8.28。
 
-- [ ] **原生 extern 符号解析时点不一：解释器导入时即解析，IL/VM 首次调用才解析**
+- [x] **原生 extern 符号解析时点不一：解释器导入时即解析，IL/VM 首次调用才解析**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P2 `SYN-MOD-003` 探针。
   - **现象**：仅声明 `extern "libc.dylib" func definitely_not_a_symbol_98765() -> int`（不调用）时，解释器导入阶段报 `INVALID_OPERATION_ERROR`，IL/VM 正常输出后续语句；调用后三模式均报错但错误码不同（解释器 `INVALID_OPERATION_ERROR`、IL `RUNTIME_ERROR`、VM `METHOD_NOT_FOUND_ERROR`）。
   - **待办**：统一解析时点或明确文档化；`Docs/MODE_SUPPORT.md` §12 只写了「缺符号报 `METHOD_NOT_FOUND_ERROR`」，与解释器/IL 实际不符。
+  - **处置（2026-12-13 批次 41）**：裁决为「三模式均在首次调用时解析原生符号」——只声明不调用不因缺符号/缺库失败；缺符号统一可捕获 `METHOD_NOT_FOUND_ERROR`，缺库/库格式错误统一可捕获 `IO_ERROR`。解释器 `NativeDllProvider` 导入期只登记签名，委托用 `Lazy<Delegate>` 在首次调用解析；IL 的 P/Invoke 方法外加同签名托管包装，`try/catch` 把绑定失败翻译为语言错误；VM 的缺库/格式诊断走同一映射。探针 `/tmp/b41-extern/`：不调用三模式输出 `after extern`，调用缺符号三模式 `caught:METHOD_NOT_FOUND_ERROR`，缺库/格式错误三模式 `caught:IO_ERROR`，`abs(-42)` 三模式 `42`。回归 `ExternBindingContractTests` 6 例 + 既有 `Extern` 76 例；Conformance `ModuleTypeContract_PassesThreeModes` 31 例通过。MODE_SUPPORT §12 与 ADVANCED_TOPICS 已同步。
 
 - [x] **文档冲突：集合注解元素不匹配在 VM 实际为运行期报错**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` P2 `SYN-MOD-005` 负例探针。
@@ -876,10 +877,11 @@ EOF
   - **待办**：与 batch27 修 `GenericStaticMemberCrossModeTests` 同法：位置无关地剥离编译提示，或把用例并入串行集合。
   - **处置（2026-12-13 批次 28）**：根因是并行集合下多个用例同时 `Console.SetOut` 互踩，输出互相串入；`MathVectorAddListArgumentTests`、`ErrorSurfaceCrossModeBatchTests` 与本类同源，一并并入 `[Collection("Sequential")]`。探针复跑：三类单独运行样本（2/7/1 例）全过；PR 门禁复跑见 test.md §8.63。`AsyncAwaitTryBlockTests.AwaitInsideNestedTryBlocks_CompilesAndExecutesCorrectly` 属异步时序偶发（不采集 Console），复跑通过，继续观察。
 
-- [ ] **严格档 Conformance 的已知缺陷用例计数抖动（3 ↔ 5）**
+- [x] **严格档 Conformance 的已知缺陷用例计数抖动（3 ↔ 5）**
   - **来源**：2026-12-13 批次 28 严格档首跑 5 失败、复跑 3 失败（993 通过）。
   - **现象**：稳定失败的 `API-STC-TASK002-N1`、`TASK004-N1`、`THREAD001-N1` 之外，首跑多出 2 条（落在 `API-STC-TASK003-N1`、`API-INS-TV004-N1` 一带的已知缺陷台账项）。严格档把 `KnownFailure` 与 `KnownDefectRecovered` 都判失败，这两条在异步/时序影响下是否命中 `failureContains` 不稳定，导致计数在 3 与 5 间抖动。
   - **待办**：固定这两条已知缺陷用例的观察窗口或错误文本匹配，或把它们移入串行/单进程隔离级别；必要时拆分 `known-defects.json` 的条目。
+  - **调查（2026-12-13 批次 41）**：判定逻辑中没有随机分支。3 条挂 `KnownDefectLink` 的用例（TASK002/TASK004/THREAD001）在严格档被构造性判失败，3 是下限；增量来自 `API-STC-TASK003-N1`、`API-INS-TV004-N1` 的**真实失败**（它们没有 `KnownDefectLink`，对应缺陷已由 `50d494c8` 修复）。定向 3 轮与严格档首轮复跑均只剩 3 条，当前树不复现 5。剩余是 `known-defects.json` 的 `conformanceEntries` 旧指纹（`run=null`、`IL001`、`预期语言错误，但实际执行成功`）会让 `conformance_report.py` 确定性报 `RecoveredNeedsReview`，清理需人工确认，另记条目。
 
 - [x] **MachineLearning 缺参调用在解释器/VM 抛宿主异常**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 MachineLearning 模块非法实参探针。
@@ -1633,12 +1635,12 @@ EOF
   - **待办**：统一 mixin 的静态成员、方法解析顺序与覆盖规则。
   - **处置（2026-12-13 批次 40）**：IL 的 `MergeMixinMembers` 按「自身 > `with` 靠后 > 靠前 > `extends` 父 mixin」合并；静态字段读写统一用 `ldsfld`/`stsfld`（根因是运算赋值路径 `EmitOperationSetValueToIl` 在静态方法里压 `ldarg.0` 导致 invalid program）。VM 按优先级登记 mixin，静态成员登记为同名外壳类，方法查找沿类继承链按优先级深度优先展开。探针 `mixin_static` 三模式 `1 2 2`、`mixin_mro` 三模式 `B`、`mixin_override` 三模式 `class`。回归 `MixinStaticAndMroCrossModeTests` 5 例，见 batch40.md §2、test.md §8.75。残留：实例方法内不写类名访问静态字段（裸名）解释器与 IL/VM 仍不一致，另记「批次 40 验证顺带发现」。
 
-- [ ] **接口 `is`/`as` 与接口类型参数三模式不一致**
+- [x] **接口 `is`/`as` 与接口类型参数三模式不一致**
   - **来源**：批次 12 类域去重（接口保留片段）。
   - **现象**：`m is Runnable` 在 `-f`/`-vm` 为 true、`-il` 为 false；`as` 在 `-il` 失败、在 `-vm` 对无关类返回非空；接口类型参数在 `-il` 失败；VM 缺接口默认方法。
   - **待办**：统一接口运行时检查与默认方法支持，登记 MODE_SUPPORT。
   - **处置（2026-12-13 批次 29，部分）**：IL 新增 `IlInterfaceRegistry`（类 → 类名 + `implements` + `mixin` 名集合，运行时沿 CLR 基类链匹配），`TypeCheckILHelper` 的 `is`/`as` 对接口目标查表；解释器 `ClassMetadata.IsAssignableTo` 沿父类 `TypeTemplate` 链判定；IL `as` 失败返回 null 不再抛 `InvalidCastException`，VM `as` 对已知类型名失败返回 null。探针 `is`/`as` 三模式一致（true/false/7/null）；回归 `InterfaceRuntimeCheckRetainedTests` 5 例。接口默认方法在现有探针中三模式已可用。
-  - **仍待办**：接口类型参数（`Box<int>` 实现形态）与模块导出接口的 IL 运行时检查待补。
+  - **处置（2026-12-13 批次 41，收口）**：① 接口类型参数：泛型特化类是新 CLR 类型且原未登记可赋值名——`GenericClassSpecializer.CreateSpecialization` 在 `CreateType` 后按模板登记类名 + `implements` + `with`；VM 的 `GenerateSpecializedClass` 声明特化类时补传 `ImplementsNames`/`MixinNames`（原先传 null）。`Box<int>() is Tagged` 修复前三模式 `true/false/false`，修复后一致。② 模块导出接口：IL 侧在当前 HEAD 已不复现（如实核销）；实测暴露 VM 的 `IsKnownVmTypeName` 只查主字节码文件，`plain as Greeter` 返回原值，已改为同时扫描已加载模块的接口/mixin/类名。探针 `/tmp/b41-iface/` 三模式逐行一致；回归 `InterfaceGenericAndModuleImportCrossModeTests` 4 例；全量 Backends 2199 通过 / 2 跳过 / 0 失败。新缺口（泛型接口实参作 `is` 目标）另记条目。
 
 - [x] **静态工厂返回 null 仅解释器报类型错误**
   - **来源**：批次 12 类域去重（类实例化保留片段）。
@@ -2107,10 +2109,11 @@ EOF
 
 ## 批次 39 验证顺带发现（2026-12-13）
 
-- [ ] **Debug 构建下解释器 `sumDown(100)` 递归触发 RECURSION_ERROR**
+- [x] **Debug 构建下解释器 `sumDown(100)` 递归触发 RECURSION_ERROR**
   - **来源**：合入 VM tuple 返回注解修复后，在 master 上跑 `CircularReferenceTests`（Debug）。
   - **现象**：`RecursionDepth_WithinLimit_ExecutesSuccessfully`（`sumDown(100)`）在 `-c Debug` 报 `RECURSION_ERROR 最大递归深度为 200`，同一测试在 `-c Release` 通过；`VariateManager.MaxRecursionDepth=200` 且 `TryEnsureSufficientExecutionStack()` 在 Debug 加大的解释器调用栈上更早失败。与本次改动的 VM 校验无关，属既有的构建配置敏感问题。
   - **待办**：评估按构建配置放宽深度上限或降低单次语言调用的托管栈占用；在此之前该用例只在 Release 档稳定。
+  - **处置（2026-12-13 批次 41）**：裁决为「语言上限 200 与 `RecursionError` 契约不变，栈探测保留」——放宽栈保护会把语言级错误变成不可捕获的 `StackOverflowException`。测试侧改用 `RunWithLargeStack`（8 MB 显式栈线程 + `ExceptionDispatchInfo` 回抛），Debug 下 `CircularReferenceTests` 8/8、Release 8/8；`VariateManager` 补注释说明可达深度依赖宿主栈与构建配置。见 batch41-test.md。
 
 - [ ] **`Round2PerformanceSmokeTests` 的 250 ms 时间上限在机器高负载下会误报**
   - **来源**：批次 39 全量门禁（`20261213T024719Z-20fc0eed`）在四个并发 Agent 编译/测试期间运行，`EscapingClosureCreateAndCall_StaysWithinAllocationBudget(vm: True)` 失败；随后隔离复跑三次均为 10 ms / 1,600,000 B，Backends 全量复跑通过（该用例 222 ms，接近 250 ms 上限）。
