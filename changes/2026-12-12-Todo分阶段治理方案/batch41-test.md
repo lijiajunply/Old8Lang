@@ -64,6 +64,7 @@ if (value > MaxRecursionDepth /*200*/ ||
 |---|---|
 | Debug：`--filter "FullyQualifiedName~CircularReferenceTests.RecursionDepth"` | 3/3 通过（`/tmp/b41-test/recursion-debug-after.log`） |
 | Release：`--filter "FullyQualifiedName~CircularReferenceTests"` | 8/8 通过 |
+| Debug：`--filter "~Round2PerformanceSmokeTests\|~CircularReferenceTests"`（两条修复同跑） | 14/14 通过（`/tmp/b41-test/debug-combined.log`） |
 
 ## 2. `Round2PerformanceSmokeTests` 的 250 ms 墙钟上限在高负载下误报
 
@@ -97,6 +98,11 @@ dotnet test tests/Old8Lang.Tests.Backends/Old8Lang.Tests.Backends.csproj -c Rele
 `Round2PerformanceSmokeTests` 引入类常量 `TimeLimitMs = 2_000`（约最慢实测值的 100 倍、正常值的三个数量级余量），
 时间断言改为 `ms < TimeLimitMs`，并在注释中写明定位：**时间断言只做停滞/算法级退化（O(n²)）的上限保护，
 分配量断言才是硬约束**。仍在 `PerformanceSmoke` 档（随默认档跑），未改用例组合与分配预算。
+
+说明与 `Docs/TESTING_GUIDE.md` §1「粗阈值放到实测值 5~10 倍」的偏差：本组用例的墙钟与负载强耦合（最慢一条实测
+18 ms 已是旧 250 ms 阈值的 1/13，仍被并行构建拖过线），5~10 倍只有 92~184 ms，等于把同一误报留在原地；
+而这批用例本来就用「分配量」作为硬约束（与负载无关、余量 3~12 倍），时间只承担“卡死 / 数量级退化”的兜底。
+因此这里取约 100 倍实测的 2000 ms，并在注释里显式说明理由。
 
 ### 验证（三遍，含并发构建）
 
