@@ -167,4 +167,102 @@ public class GenericStaticMemberCrossModeTests
 
         RunAllThreeModes(code);
     }
+
+    /// <summary>
+    /// Todo 1980：静态方法形参注解就是类型参数 <c>T</c> 时，裸类名调用按默认 object 特化，
+    /// 显式类型实参调用按实际特化绑定 <c>T</c>；三模式输出一致。
+    /// </summary>
+    [Fact]
+    public void GenericStaticMethodWithTypeParameterParameter_MatchesAcrossModes()
+    {
+        const string code = """
+            class Box<T> {
+                public static func put(v:T) -> object {
+                    return v
+                }
+            }
+            PrintLine(Box.put(5))
+            PrintLine(Box<int>.put(7))
+            PrintLine(Box<string>.put("x"))
+            """;
+
+        const string expected = "5\n7\nx\n";
+        Assert.Equal(expected, RunInterpreter(code));
+        Assert.Equal(expected, RunIl(code));
+        Assert.Equal(expected, RunVm(code));
+    }
+
+    /// <summary>
+    /// 类型参数同时出现在返回注解时，特化后的返回类型同样生效；裸类名走 object 特化。
+    /// </summary>
+    [Fact]
+    public void GenericStaticMethodWithTypeParameterReturn_MatchesAcrossModes()
+    {
+        const string code = """
+            class Box<T> {
+                public static func id(v:T) -> T {
+                    return v
+                }
+            }
+            PrintLine(Box<int>.id(3))
+            PrintLine(Box.id("s"))
+            """;
+
+        const string expected = "3\ns\n";
+        Assert.Equal(expected, RunInterpreter(code));
+        Assert.Equal(expected, RunIl(code));
+        Assert.Equal(expected, RunVm(code));
+    }
+
+    /// <summary>
+    /// 约束不接受 object 时，裸类名调用在三种模式都报可读错误并要求写显式类型实参；
+    /// 显式 <c>Num&lt;int&gt;</c> 调用照常可用。
+    /// </summary>
+    [Fact]
+    public void BareStaticCall_ConstraintRejectingObject_ThrowsReadableErrorInAllModes()
+    {
+        const string bareCallCode = """
+            class Num<T> where T : struct {
+                public static func bump() -> int {
+                    return 1
+                }
+            }
+            PrintLine(Num.bump())
+            """;
+
+        var interpreter = new LangInterpreter();
+        var interpreterError = Assert.ThrowsAny<Exception>(() =>
+            interpreter.Build(bareCallCode).Run(interpreter.Manager));
+        Assert.Contains("默认 object 特化", interpreterError.Message);
+        Assert.Contains("Num<int>", interpreterError.Message);
+
+        var ilError = Assert.ThrowsAny<Exception>(() =>
+        {
+            var ilInterpreter = new LangInterpreter();
+            Old8Lang.Compiler.Compiler.Compile(
+                ilInterpreter.Build(bareCallCode), "constraint_bare", ilInterpreter)();
+        });
+        Assert.Contains("默认 object 特化", ilError.Message);
+        Assert.Contains("Num<int>", ilError.Message);
+
+        var vmError = Assert.ThrowsAny<Exception>(() =>
+        {
+            var bytecode = new BytecodeCompiler().Compile(new LangInterpreter().Build(bareCallCode));
+            new VM(bytecode).Execute();
+        });
+        Assert.Contains("默认 object 特化", vmError.Message);
+        Assert.Contains("Num<int>", vmError.Message);
+
+        const string explicitCallCode = """
+            class Num<T> where T : struct {
+                public static func bump() -> int {
+                    return 1
+                }
+            }
+            PrintLine(Num<int>.bump())
+            """;
+        Assert.Equal("1\n", RunInterpreter(explicitCallCode));
+        Assert.Equal("1\n", RunIl(explicitCallCode));
+        Assert.Equal("1\n", RunVm(explicitCallCode));
+    }
 }

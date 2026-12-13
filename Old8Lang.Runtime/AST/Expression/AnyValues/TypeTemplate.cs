@@ -315,6 +315,40 @@ public partial class TypeTemplate(
                     }
                 }
 
+                // 泛型类的静态方法：显式类型实参来自 InstantiateGeneric，
+                // 裸类名调用则与 IL 模式一致，按「全部类型参数 → object」做默认特化，
+                // 不做实参类型推断。约束不接受 object 时报可读错误，要求写显式类型实参。
+                var effectiveMapping = TypeArgumentMapping;
+                if (effectiveMapping is null && IsGeneric)
+                {
+                    var objectType = new PrimitiveTypeInfo("object");
+                    var defaultMapping = new Dictionary<string, ITypeInfo>(GenericParameters!.Count);
+                    foreach (var parameter in GenericParameters)
+                    {
+                        defaultMapping[parameter.Name] = objectType;
+                    }
+
+                    foreach (var parameter in GenericParameters)
+                    {
+                        var validationResult = GenericConstraintValidator.Validate(
+                            parameter, objectType, defaultMapping, manager);
+                        if (!validationResult.IsValid)
+                        {
+                            throw new TypeError(
+                                instance.Position,
+                                $"泛型类 '{ClassName}' 的泛型约束不接受默认 object 特化；" +
+                                $"请显式写出类型实参，例如 {ClassName}<int>.{instance.Id.IdName}(...)（{validationResult.ErrorMessage}）");
+                        }
+                    }
+
+                    effectiveMapping = defaultMapping;
+                }
+
+                if (effectiveMapping is not null)
+                {
+                    tempManager.CurrentFunctionTypeArgumentMapping = effectiveMapping;
+                }
+
                 // 在临时管理器中执行静态方法
                 var result = func.Run(tempManager, instance.Ids, instance.NamedArgs, instance.Position);
 

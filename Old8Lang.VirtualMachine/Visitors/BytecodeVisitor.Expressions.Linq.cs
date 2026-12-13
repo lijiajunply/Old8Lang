@@ -415,14 +415,7 @@ public partial class BytecodeVisitor
     /// </summary>
     private void HandleGenericClassInstantiation(GenericInstanceExpression node, string className)
     {
-        // 解析类型参数时，需要考虑当前的类型参数映射
-        var typeArgNames = node.TypeArguments.Select(typeArg =>
-        {
-            var resolvedType = ResolveSimpleTypeName(typeArg);
-            // 如果类型参数在当前映射中，替换为实际类型
-            return _compiler.CurrentTypeParameterMapping.GetValueOrDefault(resolvedType, resolvedType);
-        }).ToList();
-
+        var typeArgNames = ResolveGenericTypeArgumentNames(node.TypeArguments);
         EmitSpecializedClassInstantiation(className, className, typeArgNames, node.CallArguments);
     }
 
@@ -493,14 +486,7 @@ public partial class BytecodeVisitor
         var typeTemplate = _compiler.GenericClasses[className];
 
         // 构建特化类名：ClassName$Type1_Type2_...
-        var specializedClassName = $"{className}${string.Join("_", typeArgNames)}";
-
-        // 检查是否已经生成过特化类
-        if (!_compiler.IsClassName(specializedClassName))
-        {
-            // 生成特化类定义
-            GenerateSpecializedClass(typeTemplate, typeArgNames, specializedClassName);
-        }
+        var specializedClassName = EnsureSpecializedClass(className, typeArgNames);
 
         // 生成创建对象的字节码
         Emit(OpCode.NewObject, specializedClassName);

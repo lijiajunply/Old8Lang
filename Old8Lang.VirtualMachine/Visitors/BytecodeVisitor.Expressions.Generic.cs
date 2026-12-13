@@ -27,9 +27,12 @@ public partial class BytecodeVisitor
         {
             if (!node.IsFunctionCall)
             {
-                // 不带调用括号的类型引用（Holder<int>.count / Holder<int>.bump()）
-                // 只是静态成员入口：静态成员属于未特化类本身，按类名加载外壳元数据，不创建实例。
-                Emit(OpCode.LoadGlobal, name);
+                // 不带调用括号的类型引用（Holder<int>.count / Holder<int>.bump()）：
+                // 静态方法形参里的 T 要按类型实参特化，因此加载对应特化类元数据；
+                // 静态字段由特化类与未特化外壳共享的静态值字典承载。
+                var typeArgNames = ResolveGenericTypeArgumentNames(node.TypeArguments);
+                var specializedClassName = EnsureSpecializedClass(name, typeArgNames);
+                Emit(OpCode.LoadGlobal, specializedClassName);
                 return null;
             }
 

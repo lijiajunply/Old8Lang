@@ -148,6 +148,89 @@ public partial class BytecodeVisitor
     }
 
     /// <summary>
+    /// 解析泛型类静态入口 / 实例化写出的类型实参名（嵌套泛型上下文里把 T 换成实际类型）。
+    /// </summary>
+    private List<string> ResolveGenericTypeArgumentNames(IReadOnlyList<string> typeArguments)
+    {
+        return typeArguments.Select(typeArg =>
+        {
+            var resolvedType = ResolveSimpleTypeName(typeArg);
+            return _compiler.CurrentTypeParameterMapping.GetValueOrDefault(resolvedType, resolvedType);
+        }).ToList();
+    }
+
+    /// <summary>
+    /// 确保泛型类的某个特化版本已生成，返回特化类名（ClassName$Type1_Type2_...）。
+    /// </summary>
+    private string EnsureSpecializedClass(string className, List<string> typeArgumentNames)
+    {
+        var specializedClassName = $"{className}${string.Join("_", typeArgumentNames)}";
+        if (!_compiler.IsClassName(specializedClassName))
+        {
+            GenerateSpecializedClass(_compiler.GenericClasses[className], typeArgumentNames, specializedClassName);
+        }
+
+        return specializedClassName;
+    }
+
+    /// <summary>
+    /// 裸类名调用泛型类静态方法（<c>Holder.bump()</c>）：与 IL 模式一致，
+    /// 按「全部类型参数 → object」的默认特化执行，不推断实参类型。
+    /// </summary>
+    /// <remarks>
+    /// 静态方法形参注解里的 T 需要绑定到具体类型，否则按外壳上的裸 T 校验会误报类型错误。
+    /// 约束不接受 object 时报与 IL 同口径的可读错误，要求写显式类型实参。
+    /// </remarks>
+    private bool TryCompileBareGenericStaticCall(Operation node)
+    {
+        if (node.Left is not LangId { IdName: var className } ||
+            !_compiler.IsGenericClass(className) ||
+            _compiler.IsLocalVariable(className) ||
+            _compiler.IsGlobalVariable(className) ||
+            _compiler.IsCapturedVariable(className) ||
+            _compiler.IsClassField(className) ||
+            CallSyntaxAdapter.Normalize(node.Right) is not Instance staticCall)
+        {
+            return false;
+        }
+
+        var typeTemplate = _compiler.GenericClasses[className];
+        if (typeTemplate.GenericParameters is not { Count: > 0 } genericParameters)
+        {
+            return false;
+        }
+
+        var methodName = staticCall.Id.IdName;
+        var isStaticMethod = typeTemplate.StaticVariates.Any(entry =>
+            entry.Key.IdName == methodName && entry.Value is FuncLangValue);
+        if (!isStaticMethod)
+        {
+            return false;
+        }
+
+        // 类体 / 泛型上下文里已有 T 的实际映射时沿用它，否则取默认 object 特化。
+        var typeArgumentNames = genericParameters
+            .Select(parameter => _compiler.CurrentTypeParameterMapping.GetValueOrDefault(parameter.Name, "object"))
+            .ToList();
+
+        string specializedClassName;
+        try
+        {
+            specializedClassName = EnsureSpecializedClass(className, typeArgumentNames);
+        }
+        catch (Exception exception) when (exception is TypeError or ArgumentException)
+        {
+            throw new TypeError(node,
+                $"泛型类 '{className}' 的泛型约束不接受默认 object 特化；" +
+                $"请显式写出类型实参，例如 {className}<int>.{methodName}(...)（{exception.Message}）");
+        }
+
+        Emit(OpCode.LoadGlobal, specializedClassName);
+        EmitDotAccessBody(staticCall, false);
+        return true;
+    }
+
+    /// <summary>
     /// 生成泛型函数的特化版本
     /// </summary>
     private void GenerateSpecializedFunction(FuncLangValue genericFunc, List<string> typeArguments,

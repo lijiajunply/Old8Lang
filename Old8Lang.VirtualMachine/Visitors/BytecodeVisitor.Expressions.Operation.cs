@@ -36,6 +36,12 @@ public partial class BytecodeVisitor
                 return null;
             }
 
+            // 裸类名调用泛型类静态方法（Holder.bump()）：按默认 object 特化执行。
+            if (node.Opera == LangTokenType.Dot && TryCompileBareGenericStaticCall(node))
+            {
+                return null;
+            }
+
             // 检查是否是 super 表达式
             bool isSuperAccess = node.Left is SuperExpression;
 
