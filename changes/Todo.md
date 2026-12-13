@@ -2140,10 +2140,11 @@ EOF
 
 ## 批次 41 探针顺带发现（2026-12-13）
 
-- [ ] **接口带泛型实参作 `is`/`as` 目标三模式均未实现**
+- [x] **接口带泛型实参作 `is`/`as` 目标三模式均未实现**
   - **来源**：批次 41 接口泛型修复时发现（`batch41-iface.md` §5）。
   - **现象**：`b is Container<int>`（类写 `implements Container`）：`-f`/`-il` 为 false（解释器按类名精确比对，特化名不匹配），`-vm` 在 `BytecodeVisitor.Expressions.Operation` 直接抛异常。语法可解析，三模式均未实现泛型接口实参判定。
   - **待办**：裁决语法契约（是否允许带实参接口作 `is` 目标、实参是否参与判定），再统一三模式；VM 至少要给出可捕获错误而不是未处理异常。
+  - **处置（2026-12-13 批次 44）**：裁决为「只按接口基名判定，实参不参与」；解释器识别 `GenericInstanceExpression` 接口目标、IL 走 `IlInterfaceRegistry`、VM 消除裸异常（非接口泛型目标 `is` 恒 false / `as` 恒 null）。回归 `InterfaceGenericArgumentTargetCrossModeTests`，见 `batch44-ifaceargs.md`。
 
 - [x] **VM 泛型特化类的父类元数据丢失（`parentClassName = null`）**
   - **来源**：批次 41 接口泛型修复时发现（`batch41-iface.md` §5）。
@@ -2167,15 +2168,17 @@ EOF
   - **现象**：API-MOD-260..272 仍标 `MappedKnownDefect`，API-MOD-274..283/293..304 仍标 `MappedUnexecuted`；本批已修复对应缺陷但未同步 mappedCases。
   - **待办**：随 E7 恢复覆盖时一并更新目录状态。
 
-- [ ] **IL 同名模块顶层变量共享全局槽位**
+- [x] **IL 同名模块顶层变量共享全局槽位**
   - **来源**：批次 41 IL 模块函数读取本模块变量修复（`batch41-mod.md` §遗留）。
   - **现象**：同一裸名变量被两个模块函数引用时共享全局槽位，`a.readOwn()` 可能读到后导入模块的值；别名直接访问 `a.payload` 仍正确。
   - **待办**：彻底隔离需按模块改名槽位，改动面较大，留待专项。
+  - **处置（2026-12-13 批次 44）**：`GlobalVariableScope.ActiveModuleVariables` 按模块路径哈希改名槽位（`__o8module_<hash>_...`），导入内联、缓存命中、嵌套导入统一换名；导入方裸名提升保持既有「后导入覆盖」。探针三模式 `1/100/3/100`，回归 `ModuleTopLevelVariableCrossModeTests` 新增 3 例，见 `batch44-modvars.md`。
 
-- [ ] **VM 模块函数写回模块顶层变量不持久**
+- [x] **VM 模块函数写回模块顶层变量不持久**
   - **来源**：批次 41 IL 模块顶层变量修复（`batch41-mod.md` §遗留）。
   - **现象**：模块函数内写回模块顶层变量后，VM 输出 `1,2,1`，解释器/IL 为 `1,2,2`（运行时当前值语义）。
   - **待办**：对齐 VM 的模块变量存储与写回。
+  - **处置（2026-12-13 批次 44）**：`LoadedModule` 惰性 `Environment` 由全部导出函数闭包与变量导出共享，`StoreGlobal` 落到同一 `UpValueCell`。探针三模式 `1/2/3`，回归同上。
 
 - [ ] **IL 缺失导入符号只能编译期抛 `ImportError`**
   - **来源**：批次 41 IL 模块顶层变量修复（`batch41-mod.md` §遗留）。
@@ -2184,10 +2187,11 @@ EOF
 
 ## 批次 42 探针顺带发现（2026-12-13）
 
-- [ ] **mixin 静态字段裸名三模式不一致**
+- [x] **mixin 静态字段裸名三模式不一致**
   - **来源**：批次 41 修常规类裸名静态字段时用 `/tmp/b42/mixin_bare.old8` 复测。
   - **现象**：`mixin MC { static count }`、`class MA with MC { func inc() { count <- count + 1 } }`：`-f` `1/2/2`、`-il` `1/2/0`（裸名写入不落 mixin 类级存储，`MC.count` 仍为 0）、`-vm` `NAME_ERROR`。
   - **待办**：IL/VM 的类内标识符解析需把 mixin 静态字段纳入类作用域（或统一裁决裸名不可见、要求限定名，并让解释器同样报错）。
+  - **处置（2026-12-13 批次 44）**：IL `MergeMixinMembers` 不再复制 mixin 静态字段，裸名重定向到声明 mixin 的类级存储；VM `GetStaticFieldOwner` 沿本类 → mixin 优先级链（含父 mixin）查找，`DeclareMixin` 先登记外壳再编译方法体。探针三模式 `1/2/2`，回归 `MixinStaticFieldBareNameCrossModeTests`，见 `batch44-mixinstatic.md`。
 
 - [x] **VM 方法体内裸名读父类实例字段报 `NAME_ERROR`**
   - **来源**：批次 42 VM 泛型父链修复的邻近探针（`batch42-vmgen.md` §遗留 1）。
@@ -2201,10 +2205,11 @@ EOF
   - **待办**：IL 类方法内裸名实例方法调用按运行期接收者分派（与批次 30 的解析顺序契约一致）。
   - **处置（2026-12-13 批次 43）**：复查确认非泛型子类已正确，真因在泛型特化类：`GenericClassSpecializer` 的实例方法只标 `Public`，同签名方法不占父类虚表槽位。统一改为 `Public | Virtual | HideBySig`（不带 `NewSlot`），与普通类一致。回归 `ParentMethodImplicitOverrideDispatchCrossModeTests` 6 例，见 `batch43-vmdispatch.md`。
 
-- [ ] **泛型父类字段在子类特化下的校验与初值**
+- [x] **泛型父类字段在子类特化下的校验与初值**
   - **来源**：批次 42 VM 泛型父链探针（`batch42-vmgen.md` §遗留 3）。
   - **现象**：父类字段类型参数为 `E`、子类特化 `Derived<T>` 时，解释器把父类字段挂到子类名下按未替换的 `E` 校验报错；IL 同场景父类字段初值丢失（输出 0）；VM 修复后为正确值。
   - **待办**：解释器特化时替换父类字段注解；IL 在特化类初始化中补父类字段初值。
+  - **处置（2026-12-13 批次 44）**：解释器 `BuildMethodTableAndFieldTable` 按本类映射与 `extends` 实参替换父类字段注解、方法映射同源；IL `GenerateConstructor` 编译模板字段初值为 `Stfld`。探针 `-f`/`-il` 均 `3/3/3`，回归 `GenericInheritanceFieldAndInitCrossModeTests`，见 `batch44-inherit.md`。
 
 - [x] **解释器 `super.init()` 调到无 `init` 的父类静默通过**
   - **来源**：批次 42 VM 泛型父链探针（`batch42-vmgen.md` §遗留 4）。
@@ -2225,27 +2230,39 @@ EOF
   - **现象**：`super.init()`/`super.nope()` 缺目标时 `-f`/`-vm` 为运行期可捕获 `METHOD_NOT_FOUND_ERROR`，`-il` 在编译期报 `INVALID_OPERATION_ERROR`（消息一致）。
   - **待办**：裁决 IL 是否改为运行期检查；若保留阶段差异，在 MODE_SUPPORT 已知限制中登记。
 
-- [ ] **直接父类无 `init`、祖类有 `init` 时跨模式行为未验证**
+- [x] **直接父类无 `init`、祖类有 `init` 时跨模式行为未验证**
   - **来源**：批次 43 解释器 super 修复（`batch43-super.md` §遗留）。
   - **现象**：解释器会调用祖类 `init`；VM 是否同样未验证（继承模型未改）。
   - **待办**：补三模式探针后统一；若应为 `METHOD_NOT_FOUND_ERROR` 需同时调整解释器查找语义。
+  - **处置（2026-12-13 批次 44 复测）**：`A.init`、`B extends A`、`C extends B` 实例化三模式均 `1`，无需改动。
 
-- [ ] **VM 泛型特化子类不执行继承来的 `init`**
+- [x] **VM 泛型特化子类不执行继承来的 `init`**
   - **来源**：批次 43 VM 父类字段修复（`batch43-vmfield.md` §遗留 2）。
   - **现象**：特化子类字段读写已通，但实例化时不运行继承的 `init`，字段保持 null。
   - **待办**：VM 特化类实例化补父类构造链。
+  - **处置（2026-12-13 批次 44）**：`SelectInheritedInitMethod` 沿类层级（含 `Base$int` 特化名）找最近可接受 `init`，对象构造与无参构造共用；泛型特化表达式构造同样沿 `BaseClassName` 查。探针修复前 `5/5/0`、修复后 `5/5/5`，回归 `GenericInheritanceFieldAndInitCrossModeTests`，见 `batch44-inherit.md`。
 
-- [ ] **VM 父类方法体内带实参裸调报 `NAME_ERROR`**
+- [x] **VM 父类方法体内带实参裸调报 `NAME_ERROR`**
   - **来源**：批次 43 IL 分派修复（`batch43-vmdispatch.md` §遗留 1）。
   - **现象**：无参裸调已按运行期接收者分派；带实参的裸调在 VM 仍 `NAME_ERROR`（`-f`/`-il` 正常）。
   - **待办**：VM 编译器带实参方法调用解析补同层覆盖。
+  - **处置（2026-12-13 批次 44 复测）**：`class B extends A { func h() { return g(41) } }` 三模式均 `42`，已不复现，无需改动。
 
-- [ ] **非泛型子类直接 `extends` 泛型父类特化（`class C extends B<int>`）三模式不完整**
+- [x] **非泛型子类直接 `extends` 泛型父类特化（`class C extends B<int>`）三模式不完整**
   - **来源**：批次 43 VM 父类字段与 IL 分派修复（`batch43-vmfield.md` §遗留 1、`batch43-vmdispatch.md` §遗留 2）。
   - **现象**：IL/VM 报 `METHOD_NOT_FOUND`，VM 父类名 `Box<int>` 未映射到特化名；解释器类型参数未替换。
   - **待办**：三模式统一「显式特化父类名」解析，或语法层拒绝该形态并给可捕获错误。
+  - **处置（2026-12-13 批次 44）**：裁决为解析期拒绝（提示让子类声明类型参数），三模式统一 `SYNTAX_ERROR`；`class C<T> extends Box` 省略实参改为按位置绑定子类类型参数（三模式 `3`）。回归 `GenericInheritanceBindingParserTests` 与 `GenericInheritanceFieldAndInitCrossModeTests`，见 `batch44-inherit.md`。裸父类形态（`class IntBox extends Box`）另记条目。
 
 - [ ] **静态字段裸名不沿父类链继承**
   - **来源**：批次 43 VM 父类字段修复（显式保留本类静态字段判定，`batch43-vmfield.md`）。
   - **现象**：实例字段裸名已沿父链；静态字段裸名仍只认本类，跨模式语义未裁决。
   - **待办**：与 mixin 静态字段裸名（上节条目）一起裁决「裸名可见性 + 限定名要求」。
+
+## 批次 44 探针顺带发现（2026-12-13）
+
+- [ ] **非泛型子类继承裸泛型父类（`class IntBox extends Box`）三模式不一致**
+  - **来源**：批次 44 泛型继承解析期契约（`batch44-inherit.md` §遗留）。
+  - **现象**：`class Box<T> { val:T <- 3 }`、`class IntBox extends Box`：`-f` 输出 `3`，`-il`/`-vm` 报 `ATTRIBUTE_ERROR 类型 'IntBox' 没有属性 'val'`。语法层无法判定父类是否泛型（父类声明可在后），因此未与 `extends Box<int>` 一起在解析期拒绝。
+  - **待办**：裁决裸父类形态（要求实参、要求子类保留类型参数，或运行期按未绑定类型参数处理），再统一三模式。
+

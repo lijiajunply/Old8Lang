@@ -2680,3 +2680,33 @@ Todo「方法重载与嵌套类在 VM/IL 受限」、Todo「IL 对联合类型�
 **遗留**
 
 见 `changes/Todo.md`「批次 43 探针顺带发现」与 `batch43.md` §5。
+
+## 8.78 批次 44 修复记录（2026-12-13）
+
+**探针（修复前 → 修复后，三模式）**
+
+| 探针 | 修复前 | 修复后 |
+|---|---|---|
+| `b is Container<int>` / `as`（泛型接口实参） | `-f`/`-il` false；`-vm` 未处理异常 | 三模式按接口名判定（true/原实例） |
+| mixin 静态字段裸名（实例方法体） | `-f` `1/2/2`、`-il` `1/2/0`、`-vm` `NAME_ERROR` | 三模式 `1/2/2`（含 mixin 自身与父 mixin 方法体） |
+| 两模块同名 `payload`（别名访问） | `-il` `100/100/3/100` | 三模式 `1/100/3/100` |
+| 模块函数写回顶层变量 | `-vm` `1/2/1` | 三模式 `1/2/3` |
+| 普通导入裸名快照 / 后导入覆盖 | `-il`/`-vm` 不一致 | 三模式 `1/1`、`100/100/1`、`1` |
+| 泛型父类字段初值（`val:T <- 3`） | `-il` `0/0` | 三模式 `3/3/3` |
+| 泛型特化子类继承 init | `-vm` `5/5/0` | 三模式 `5/5/5` |
+| `class C<T> extends Box` | `-il`/`-vm` `ATTRIBUTE_ERROR` | 三模式 `3/3/3` |
+| `class C extends Box<int>` | 三模式都构造成功（语义各异） | 三模式同一 `SYNTAX_ERROR` |
+| 非泛型父类 init / 祖类 init / 带实参裸调 | 已一致（7/7/7、1/1/1、42/42/42） | 不变 |
+
+**回归**
+
+- `InterfaceGenericArgumentTargetCrossModeTests`、`MixinStaticFieldBareNameCrossModeTests`、`ModuleTopLevelVariableCrossModeTests`（新增 3 例，共 7 例）、`GenericInheritanceFieldAndInitCrossModeTests`（5 例）、`GenericInheritanceBindingParserTests`（5 例）。
+- 定向：模块族 7/7、泛型继承 5/5、解析 5/5；代理阶段 Backends 2290 通过 / 2 跳过 / 0 失败，Conformance 996，Runtime 212。
+
+**门禁**
+
+全量 PR 门禁通过（EXIT=0，runId `20261213T044139Z-0d80bdfe`）：七项目共 5323 例，5321 通过、2 跳过、0 失败；`knownFailures`、`knownDefectRecovered`、`infrastructureErrors` 均为空。分项目：Parser 970、Conformance 996、Runtime 212、Backends 2297（2295 过 / 2 跳过）、Libraries 144、LanguageServer 556、Integration 148。
+
+**遗留**
+
+见 `changes/Todo.md`「批次 44 探针顺带发现」与各子报告「遗留」段。

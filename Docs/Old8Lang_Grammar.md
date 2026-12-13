@@ -2119,6 +2119,17 @@ dog <- Dog()
 dog.speak()  // 输出：Woof!
 ```
 
+泛型父类的继承要求子类保留类型参数：
+
+```old8
+class Box<T> {
+    val: T <- 3
+}
+
+class Child<T> extends Box<T> { }   // 父类实参可省略：extends Box 等价 extends Box<T>
+class IntBox extends Box<int> { }   // 解析期拒绝：非泛型子类不能直接继承泛型特化
+```
+
 #### 5.7.4 泛型类
 
 **模式支持**: `[✅ | ✅ | ✅]`

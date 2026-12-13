@@ -46,6 +46,13 @@
 
 ## 本次复核修正的条目
 
+### 2026-12-13（Todo 分阶段治理第四十四批：接口泛型实参、mixin 静态字段、模块存储与泛型继承）
+
+- **接口泛型实参的 `is`/`as`（2026-12-13）**：`b is Container<int>` / `b as Container<int>` 三模式只按接口基名判定，实参不参与（运行时与语法都不保留实现处实参）。类实现 `Container` 时 `is` 为 true、`as` 返回原实例；未实现时 false/null；非接口泛型目标（`Box<int>`）恒 false/null。VM 不再抛未处理异常。回归 `InterfaceGenericArgumentTargetCrossModeTests`。
+- **mixin 静态字段裸名（2026-12-13）**：混入类实例方法体（含 mixin 自身与父 mixin 方法体）内直接写 `count <- count + 1`，读写落到声明 mixin 的类级存储，限定名 `MC.count` 同值；三模式 `1/2/2`。回归 `MixinStaticFieldBareNameCrossModeTests`。
+- **模块顶层变量存储（2026-12-13）**：每个模块的同名顶层变量互相隔离；模块函数写回持久，别名读取与后续调用看到新值；普通导入的裸名在导入时快照、后导入模块覆盖先导入的裸名（均为既有契约，现三模式一致）。IL 改为按模块路径哈希改名全局槽位，VM 让全部导出函数闭包与变量导出共享同一环境。回归 `ModuleTopLevelVariableCrossModeTests` 新增 3 例。
+- **泛型父类继承（2026-12-13）**：泛型父类字段初值（`val:T <- 3`）与继承来的 `init` 在三模式一致；`class C<T> extends Box` 省略父类实参按位置绑定到子类类型参数；`class C extends Box<int>`（非泛型子类直接继承特化）在解析期统一拒绝。回归 `GenericInheritanceFieldAndInitCrossModeTests` 与 `GenericInheritanceBindingParserTests`；非泛型子类继承裸泛型父类（`extends Box`）仍是遗留差异（见 Todo）。
+
 ### 2026-12-13（Todo 分阶段治理第四十三批：按名 `GetType` 的类型值语义）
 
 - **按名取类型值（2026-12-13）**：`GetType("User")` / `GetType("int")` 三模式均返回类型值（打印为类型名、`.Name` 同值、内建类型可 `IsPrimitive()`）；未知类型名与非字符串实参三模式统一抛可捕获 `INVALID_OPERATION_ERROR`。类型值作为模块/静态类桥接实参时按已求值类型值传递，IL/VM 不再报「类型表达式求值失败」。回归 `GetTypeByNameCrossModeTests` 4 例。
