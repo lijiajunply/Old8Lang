@@ -85,7 +85,12 @@ public static partial class ClassInitRuntimeExtensions
 
         foreach (var variate in node.GetTypeTemplate().Variates.Concat(node.GetTypeTemplate().StaticVariates))
         {
-            if (variate.Value is not FuncLangValue && variate.Value is not MethodOverloadList)
+            // 嵌套类在类模板里也是 TypeTemplate 成员，但不是字段：生成器会在外层类之前
+            // 递归把它编译成独立类型（见 CompilerVisitor.CompileNestedClasses），
+            // 这里跳过，避免被当成字段初值再由构造函数求值。
+            if (variate.Value is not FuncLangValue &&
+                variate.Value is not MethodOverloadList &&
+                variate.Value is not TypeTemplate)
             {
                 fields.Add((variate.Key, variate.Value));
             }

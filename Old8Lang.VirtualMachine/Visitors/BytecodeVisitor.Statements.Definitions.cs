@@ -200,6 +200,16 @@ public partial class BytecodeVisitor
                 // 这是一个嵌套类，已在上面的 ProcessNestedClasses 中处理，跳过
                 continue;
             }
+            else if (memberExpr is MethodOverloadList overloadList)
+            {
+                // 同名重载方法在类模板里以 MethodOverloadList 存储，不是字段初值：
+                // 逐个登记为方法，调用点再按实参个数/类型选择。
+                var accessModifier = GetAccessModifier(memberId.Modifiers);
+                foreach (var overload in overloadList.Overloads)
+                {
+                    methods.Add((memberId.IdName, overload, false, accessModifier));
+                }
+            }
             else
             {
                 // 这是一个实例字段，保存字段名、类型、初始值和访问修饰符
@@ -222,6 +232,15 @@ public partial class BytecodeVisitor
             {
                 // 这是一个嵌套类，已在上面的 ProcessNestedClasses 中处理，跳过
                 continue;
+            }
+            else if (memberExpr is MethodOverloadList overloadList)
+            {
+                // 静态重载方法同样按方法登记，避免被当成静态字段初值求常量。
+                var accessModifier = GetAccessModifier(memberId.Modifiers);
+                foreach (var overload in overloadList.Overloads)
+                {
+                    methods.Add((memberId.IdName, overload, true, accessModifier));
+                }
             }
             else
             {

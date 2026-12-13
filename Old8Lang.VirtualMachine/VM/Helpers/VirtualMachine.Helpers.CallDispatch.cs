@@ -316,13 +316,16 @@ public partial class VirtualMachine
                     !classMetadata.IsMixin)
                 {
                     var layout = GetOrBuildClassLayout(classMetadata, _bytecodeFile);
-                    var initMethod = classMetadata.Methods.FirstOrDefault(static m => m.Name == "init");
-                    if (initMethod == null && argCount == 0)
+                    var initMethod = SelectOverloadedMethod(classMetadata.Methods, "init", fallbackArgs, 1);
+                    // 同名同元数的多个 init 重载不能只按类与元数缓存。
+                    var canCacheConstructor =
+                        CountAcceptingOverloads(classMetadata, "init", argCount, 1) <= 1;
+                    if (canCacheConstructor && initMethod == null && argCount == 0)
                     {
                         instruction.InlineCache = new ClassConstructorInlineCache(
                             classMetadata, layout, null, null, 0, _globalsOwnerId);
                     }
-                    else if (initMethod != null &&
+                    else if (canCacheConstructor && initMethod != null &&
                              !initMethod.Function.IsAsync &&
                              !initMethod.Function.IsGenerator &&
                              initMethod.Function.TryGetPositionalFastCallTypeKinds(argCount + 1, out var initKinds))
@@ -420,7 +423,8 @@ public partial class VirtualMachine
             return false;
         }
 
-        var staticMethod = classMetadata.StaticMethods.FirstOrDefault(m => m.Name == methodName);
+        var staticMethod = SelectOverloadedMethod(classMetadata.StaticMethods, methodName, args, 0,
+            namedArgNames?.Length ?? 0);
         if (staticMethod is null)
         {
             return false;

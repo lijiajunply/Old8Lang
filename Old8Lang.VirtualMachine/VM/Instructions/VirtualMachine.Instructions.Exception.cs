@@ -923,8 +923,8 @@ public partial class VirtualMachine
                                 }
                             }
 
-                            // 查找并调用构造函数（init方法）
-                            var initMethod = nestedClass.Methods.FirstOrDefault(m => m.Name == "init");
+                            // 查找并调用构造函数（init方法，多个重载按实参选择）
+                            var initMethod = SelectOverloadedMethod(nestedClass.Methods, "init", args, 1);
                             if (initMethod != null)
                             {
                                 // 调用构造函数，传入对象实例和参数
@@ -945,8 +945,9 @@ public partial class VirtualMachine
                         break;
                     }
 
-                    // 不是嵌套类，尝试查找静态方法
-                    var staticMethod = staticClassMetadata.StaticMethods.FirstOrDefault(m => m.Name == methodName);
+                    // 不是嵌套类，尝试查找静态方法（同名重载按实参个数/类型选择）
+                    var staticMethod = SelectOverloadedMethod(staticClassMetadata.StaticMethods, methodName, args, 0,
+                        callNamedNames?.Length ?? 0);
 
                     if (staticMethod == null)
                     {
@@ -1047,10 +1048,11 @@ public partial class VirtualMachine
                     MethodMetadata? methodMetadata = null;
                     var currentClass = classMetadata;
 
-                    // 沿着继承链查找方法
+                    // 沿着继承链查找方法（同名重载按实参个数/类型选择）
                     while (currentClass != null && methodMetadata == null)
                     {
-                        methodMetadata = currentClass.Methods.FirstOrDefault(m => m.Name == methodName);
+                        methodMetadata = SelectOverloadedMethod(currentClass.Methods, methodName, args, 1,
+                            callNamedNames?.Length ?? 0);
 
                         if (methodMetadata == null && !string.IsNullOrEmpty(currentClass.BaseClassName))
                         {
@@ -1168,8 +1170,11 @@ public partial class VirtualMachine
                         }
                     }
 
-                    // 回填方法调用内联缓存（仅无命名参数且对象携带 ClassMetadata 时）
-                    if (operands.Length == 2 && bytecodeObj.Metadata != null)
+                    // 回填方法调用内联缓存（仅无命名参数且对象携带 ClassMetadata 时）。
+                    // 同名同元数的多个重载不能按「类 + 元数」缓存，否则第二次用另一类型实参
+                    // 调用会命中错误重载并直接抛类型错误；这类调用退回常规分派。
+                    if (operands.Length == 2 && bytecodeObj.Metadata != null &&
+                        CountAcceptingOverloads(bytecodeObj.Metadata, methodName, args.Length, 1) <= 1)
                     {
                         var fastKindsReady = methodMetadata.Function.TryGetPositionalFastCallTypeKinds(argCount, out var fastParamKinds);
                         var callMethodCache = instruction.InlineCache as MethodCallInlineCache;
@@ -1449,7 +1454,7 @@ public partial class VirtualMachine
                     var searchClass = (ClassMetadata?)parentClass;
                     while (searchClass != null && visited.Add(searchClass))
                     {
-                        methodMetadata = searchClass.Methods.FirstOrDefault(m => m.Name == methodName);
+                        methodMetadata = SelectOverloadedMethod(searchClass.Methods, methodName, args, 1);
                         if (methodMetadata != null)
                         {
                             break;

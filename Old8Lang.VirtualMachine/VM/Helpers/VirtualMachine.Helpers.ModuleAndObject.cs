@@ -695,8 +695,8 @@ public partial class VirtualMachine
             ApplyDeferredFieldDefaults(obj, deferredDefaults);
         }
 
-        // 查找并调用构造函数（init方法）
-        var initMethod = classMetadata.Methods.FirstOrDefault(m => m.Name == "init");
+        // 查找并调用构造函数（init方法；多个重载按实参个数/类型选择）
+        var initMethod = SelectOverloadedMethod(classMetadata.Methods, "init", constructorArgs, 1);
         if (initMethod != null)
         {
             // 准备方法调用参数：第一个参数是 this（对象本身）

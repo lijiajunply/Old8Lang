@@ -1477,6 +1477,10 @@ public partial class CompilerVisitor
             return null;
         }
 
+        // 1.5 先递归编译类体内声明的嵌套类（完整名 Outer.Inner 登记到 ClassVar），
+        // 外层类的字段初始化、方法体与返回类型注解才能按类体内可见的短名解析。
+        var nestedTypes = CompileNestedClasses(node, local);
+
         // 2. 获取或创建所属编译会话的动态程序集和模块
         var moduleBuilder = local.EnsureDynamicModule();
 
@@ -1540,6 +1544,13 @@ public partial class CompilerVisitor
 
         classLocal.ClassVar[node.GetTypeTemplate().ClassName] = typeBuilder;
 
+        // 嵌套类已编译完成：把类体内可见的短名绑定到完成类型，
+        // 供本类的字段类型推断、方法签名（含返回类型注解）与方法体解析。
+        foreach (var (nestedName, nestedType) in nestedTypes)
+        {
+            classLocal.ClassVar[nestedName] = nestedType;
+        }
+
         // 6. 定义类或接口的成员
         if (node.GetTypeTemplate().IsInterface)
         {
@@ -1591,6 +1602,59 @@ public partial class CompilerVisitor
     
     
         return null;
+    }
+
+    /// <summary>
+    /// 递归编译类体内声明的嵌套类，并按完整名（<c>Outer.Inner</c>）登记为 CLR 类型。
+    /// </summary>
+    /// <returns>嵌套类短名 → 已完成的 CLR 类型，供外层类按类体内可见短名解析。</returns>
+    /// <remarks>
+    /// 嵌套类在类模板里以 <see cref="TypeTemplate"/> 成员出现（实例与静态成员槽都可能）。
+    /// IL 之前既不生成嵌套类型，又把它当成占位字段交给构造函数求初值，导致
+    /// <c>Outer.Make() -&gt; Inner</c> 在编译期就以 InvalidCastException 失败。
+    /// 这里沿用虚拟机 <c>ProcessNestedClasses</c> 的完整命名方式，先于外层类型生成，
+    /// 两层及以上嵌套由递归自然覆盖。
+    /// </remarks>
+    private Dictionary<string, Type> CompileNestedClasses(ClassInit node, LocalManager local)
+    {
+        var nestedTypes = new Dictionary<string, Type>(StringComparer.Ordinal);
+        var template = node.GetTypeTemplate();
+
+        foreach (var (_, memberExpr) in template.Variates.Concat(template.StaticVariates))
+        {
+            if (memberExpr is not TypeTemplate nestedTemplate)
+            {
+                continue;
+            }
+
+            var qualifiedName = template.ClassName + "." + nestedTemplate.ClassName;
+            if (!local.ClassVar.ContainsKey(qualifiedName))
+            {
+                var qualifiedTemplate = new TypeTemplate(
+                    qualifiedName,
+                    nestedTemplate.Variates,
+                    nestedTemplate.StaticVariates,
+                    nestedTemplate.ParentClassName,
+                    nestedTemplate.IsMixin,
+                    nestedTemplate.MixinNames,
+                    nestedTemplate.ImplementsNames,
+                    nestedTemplate.IsInterface,
+                    nestedTemplate.IsAbstract,
+                    nestedTemplate.GenericParameters,
+                    nestedTemplate.ParentGenericTypeParameters,
+                    nestedTemplate.Position);
+
+                var nestedInit = ClassInitRuntimeExtensions.CreateForTemplate(qualifiedTemplate);
+                nestedInit.Accept(this);
+            }
+
+            if (local.ClassVar.TryGetValue(qualifiedName, out var nestedType) && nestedType is Type completedType)
+            {
+                nestedTypes[nestedTemplate.ClassName] = completedType;
+            }
+        }
+
+        return nestedTypes;
     }
 
     /// <summary>

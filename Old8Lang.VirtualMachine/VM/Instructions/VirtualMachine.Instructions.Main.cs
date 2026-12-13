@@ -826,6 +826,137 @@ public partial class VirtualMachine
         }
     }
 
+    /// <summary>
+    /// 在同名重载方法中选出一个与实参匹配的候选：先按实参个数（含默认值补全）过滤，
+    /// 再按已注解形参类型打分，精确元数与类型全匹配的优先级最高。
+    /// </summary>
+    /// <param name="candidates">候选方法（可含其他名字，内部按 <paramref name="methodName"/> 过滤）。</param>
+    /// <param name="methodName">目标方法名。</param>
+    /// <param name="positionalArgs">位置实参（不含隐式 this）。</param>
+    /// <param name="thisOffset">形参列表开头隐式 this 的个数：实例方法 1，静态方法 0。</param>
+    /// <param name="namedArgCount">命名实参个数（参与元数判断，不参与位置类型匹配）。</param>
+    private MethodMetadata? SelectOverloadedMethod(
+        IEnumerable<MethodMetadata> candidates,
+        string methodName,
+        object?[] positionalArgs,
+        int thisOffset,
+        int namedArgCount = 0)
+    {
+        MethodMetadata? best = null;
+        var bestScore = int.MinValue;
+        foreach (var candidate in candidates)
+        {
+            if (candidate.Name != methodName)
+            {
+                continue;
+            }
+
+            var score = ScoreOverload(candidate.Function, positionalArgs, thisOffset, namedArgCount);
+            if (score > bestScore)
+            {
+                bestScore = score;
+                best = candidate;
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>
+    /// 计算一个重载候选与实参的匹配得分；返回 -1 表示该候选无法接受这组实参。
+    /// </summary>
+    private int ScoreOverload(FunctionMetadata function, object?[] positionalArgs, int thisOffset, int namedArgCount)
+    {
+        var provided = positionalArgs.Length + namedArgCount;
+        var declared = Math.Max(0, function.Parameters.Count - thisOffset);
+        if (!AcceptsArity(function, provided, thisOffset))
+        {
+            return -1;
+        }
+
+        var paramsIndex = function.ParamsParameterIndex >= 0
+            ? function.ParamsParameterIndex - thisOffset
+            : -1;
+
+        var score = provided == declared && paramsIndex < 0 ? 4 : 0;
+        var checkCount = Math.Min(positionalArgs.Length, declared);
+        for (var i = 0; i < checkCount; i++)
+        {
+            var paramPos = thisOffset + i;
+            var expected = paramPos < function.ParameterTypes.Count ? function.ParameterTypes[paramPos] : "";
+            if (string.IsNullOrEmpty(expected) || expected is "any" or "object")
+            {
+                continue;
+            }
+
+            // 有类型注解的形参要求实参类型匹配；不匹配则排除该重载，让更合适的候选胜出。
+            if (!CheckTypeMatch(expected, positionalArgs[i]))
+            {
+                return -1;
+            }
+
+            score += 2;
+        }
+
+        return score;
+    }
+
+    /// <summary>
+    /// 判断方法的形参列表能否接受给定个数的位置实参（省略的形参须有默认值）。
+    /// </summary>
+    private static bool AcceptsArity(FunctionMetadata function, int provided, int thisOffset)
+    {
+        var declared = Math.Max(0, function.Parameters.Count - thisOffset);
+        if (function.ParamsParameterIndex >= 0)
+        {
+            return provided >= function.ParamsParameterIndex - thisOffset;
+        }
+
+        if (provided > declared)
+        {
+            return false;
+        }
+
+        for (var i = provided; i < declared; i++)
+        {
+            var paramPos = thisOffset + i;
+            if (paramPos >= function.DefaultValues.Count || function.DefaultValues[paramPos] == null)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// 统计同名方法中能接受给定实参个数的重载数量，用于判断方法调用内联缓存是否安全
+    /// （同名同元数的多个重载不能只按类名与元数缓存）。
+    /// </summary>
+    private int CountAcceptingOverloads(ClassMetadata? classMetadata, string methodName, int providedArgCount,
+        int thisOffset)
+    {
+        var count = 0;
+        var visited = new HashSet<ClassMetadata>();
+        var current = classMetadata;
+        while (current != null && visited.Add(current))
+        {
+            foreach (var method in current.Methods)
+            {
+                if (method.Name == methodName && AcceptsArity(method.Function, providedArgCount, thisOffset))
+                {
+                    count++;
+                }
+            }
+
+            current = string.IsNullOrEmpty(current.BaseClassName)
+                ? null
+                : _bytecodeFile.Classes.FirstOrDefault(c => c.Name == current.BaseClassName);
+        }
+
+        return count;
+    }
+
     private static bool FastTypeMatches(FunctionMetadata.FastParameterTypeKind kind, VmValue value)
     {
         return kind switch

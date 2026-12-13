@@ -1674,6 +1674,29 @@ public class BytecodeCompiler : IBytecodeCompiler
     }
 
     /// <summary>
+    /// 类方法体内按裸名引用嵌套类时解析为完整名（<c>Outer.Inner</c>）。
+    /// 嵌套类以完整名登记在类表中，方法体内的 <c>Inner()</c> 只有经此映射
+    /// 才能按类实例化处理，而不是当成未定义函数。
+    /// </summary>
+    public bool TryResolveNestedClassName(string name, out string qualifiedName)
+    {
+        qualifiedName = name;
+        if (_currentClass is null || string.IsNullOrEmpty(_currentClass.Name))
+        {
+            return false;
+        }
+
+        var candidate = _currentClass.Name + "." + name;
+        if (GetClassMetadata(candidate) is null)
+        {
+            return false;
+        }
+
+        qualifiedName = candidate;
+        return true;
+    }
+
+    /// <summary>
     /// 获取类元数据
     /// </summary>
     public ClassMetadata? GetClassMetadata(string name)

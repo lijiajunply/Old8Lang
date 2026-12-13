@@ -23,6 +23,15 @@ public partial class BytecodeVisitor
         if (!isComplexExpression)
         {
             funcName = ((LangId)node.FunctionExpression).IdName;
+
+            // 类方法体内按裸名引用嵌套类时解析成完整名（Outer.Inner），
+            // 与类表登记方式一致，后续 NewObject / init 查找才命中嵌套类。
+            if (!_compiler.IsClassName(funcName) &&
+                _compiler.TryResolveNestedClassName(funcName, out var qualifiedNestedName))
+            {
+                funcName = qualifiedNestedName;
+            }
+
             isClassName = _compiler.IsClassName(funcName);
         }
 

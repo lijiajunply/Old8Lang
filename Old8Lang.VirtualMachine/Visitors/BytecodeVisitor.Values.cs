@@ -219,6 +219,15 @@ public partial class BytecodeVisitor
 
         // 检查是否是类实例化
         bool isClassName = _compiler.IsClassName(funcName);
+
+        // 类方法体内按裸名引用嵌套类时解析成完整名（Outer.Inner）。
+        if (!isClassName &&
+            !_compiler.IsGenericClass(funcName) &&
+            _compiler.TryResolveNestedClassName(funcName, out var qualifiedNestedName))
+        {
+            funcName = qualifiedNestedName;
+            isClassName = true;
+        }
         // 省略类型参数的泛型类实例化：Pair(1, 2.5)。
         // 泛型类名同时登记了只含静态成员的外壳类，必须先按泛型类处理，
         // 否则 Pair(1, 2.5) 会被当成外壳类实例化。
