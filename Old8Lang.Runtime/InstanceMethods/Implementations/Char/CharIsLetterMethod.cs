@@ -1,60 +1,29 @@
-using System.Reflection.Emit;
+using System.Reflection;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
-using Old8Lang.InstanceMethods.Core;
-using Old8Lang.Interpreter;
-
-using Old8Lang.AST.Visitor;
 
 namespace Old8Lang.InstanceMethods.Implementations.Char;
 
 /// <summary>
 /// Char.IsLetter() - 判断字符是否为字母
 /// </summary>
-public class CharIsLetterMethod : BaseInstanceMethod
+public class CharIsLetterMethod : CharMethodBase
 {
     public override string[] Names => ["IsLetter", "isLetter"];
-    public override Type TargetType => typeof(CharLangValue);
-    public override string[]? ParameterNames => null;
-    public override int MinParameterCount => 0;
-    public override int MaxParameterCount => 0;
 
-    protected override LangValueType ExecuteInternal(LangValueType instance, List<LangExpression> parameters,
-        VariateManager manager, SourcePosition position)
-    {
-        var charValue = (CharLangValue)instance;
-        return BoolLangValue.Create(char.IsLetter(charValue.Value), position);
-    }
+    protected override Type ReturnType => typeof(bool);
 
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        instance.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-
-        var helperMethod = typeof(CharIsLetterMethod).GetMethod(nameof(IsLetterHelper),
-            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-        ilGenerator.Emit(OpCodes.Call, helperMethod!);
-    }
+    protected override MethodInfo IlHelper =>
+        typeof(CharIsLetterMethod).GetMethod(nameof(IsLetterHelper), BindingFlags.Public | BindingFlags.Static)!;
 
     public static bool IsLetterHelper(char c)
     {
         return char.IsLetter(c);
     }
 
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
-    {
-        return typeof(bool);
-    }
+    protected override LangValueType ExecuteOnChar(char value, SourcePosition position) =>
+        BoolLangValue.Create(char.IsLetter(value), position);
 
-    protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
-    {
-        if (instance is not char c)
-        {
-            throw new ArgumentException("实例必须是 Char 类型");
-        }
-
-        return char.IsLetter(c);
-    }
+    protected override object ExecuteOnCharInVm(char value) => char.IsLetter(value);
 }

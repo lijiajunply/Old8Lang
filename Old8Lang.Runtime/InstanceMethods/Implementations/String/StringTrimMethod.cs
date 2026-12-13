@@ -1,42 +1,21 @@
-using System.Reflection.Emit;
+using System.Reflection;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
-using Old8Lang.InstanceMethods.Core;
-using Old8Lang.Interpreter;
 
 namespace Old8Lang.InstanceMethods.Implementations.String;
 
 /// <summary>
 /// String.Trim 方法 - 去除首尾空白字符
 /// </summary>
-public class StringTrimMethod : BaseInstanceMethod
+public class StringTrimMethod : StringMethodBase
 {
     public override string[] Names => ["Trim", "trim"];
-    public override Type TargetType => typeof(StringLangValue);
-    public override string[]? ParameterNames => null;
-    public override int MinParameterCount => 0;
-    public override int MaxParameterCount => 0;
 
-    protected override LangValueType ExecuteInternal(LangValueType instance, List<LangExpression> parameters,
-        VariateManager manager, SourcePosition position)
-    {
-        var str = (StringLangValue)instance;
-        return new StringLangValue(str.Value.Trim());
-    }
+    protected override Type ReturnType => typeof(string);
 
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        // 加载字符串实例
-        IlValueBridge.EmitLoadWrapped(instance, ilGenerator, local);
-
-        // 调用辅助方法
-        var helperMethod = typeof(StringTrimMethod).GetMethod(nameof(TrimHelper),
-            System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public);
-        ilGenerator.Emit(OpCodes.Call, helperMethod!);
-    }
+    protected override MethodInfo IlHelper =>
+        typeof(StringTrimMethod).GetMethod(nameof(TrimHelper), BindingFlags.Static | BindingFlags.Public)!;
 
     /// <summary>
     /// 辅助方法：去除首尾空白字符
@@ -46,18 +25,10 @@ public class StringTrimMethod : BaseInstanceMethod
         return str.Value.Trim();
     }
 
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override LangValueType ExecuteOnString(string value, SourcePosition position)
     {
-        return typeof(string);
+        return new StringLangValue(value.Trim());
     }
 
-    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
-    {
-        if (instance is string str)
-        {
-            return str.Trim();
-        }
-
-        throw new ArgumentException("实例必须是 string 类型");
-    }
+    protected override object ExecuteOnStringInVm(string value) => value.Trim();
 }

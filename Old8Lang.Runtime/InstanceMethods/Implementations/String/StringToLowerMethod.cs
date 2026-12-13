@@ -1,42 +1,21 @@
-using System.Reflection.Emit;
+using System.Reflection;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
-using Old8Lang.Compiler.CodeGeneration;
-using Old8Lang.InstanceMethods.Core;
-using Old8Lang.Interpreter;
 
 namespace Old8Lang.InstanceMethods.Implementations.String;
 
 /// <summary>
 /// String.ToLower 方法 - 转换为小写
 /// </summary>
-public class StringToLowerMethod : BaseInstanceMethod
+public class StringToLowerMethod : StringMethodBase
 {
     public override string[] Names => ["ToLower", "toLower", "Lower", "lower"];
-    public override Type TargetType => typeof(StringLangValue);
-    public override string[]? ParameterNames => null;
-    public override int MinParameterCount => 0;
-    public override int MaxParameterCount => 0;
 
-    protected override LangValueType ExecuteInternal(LangValueType instance, List<LangExpression> parameters,
-        VariateManager manager, SourcePosition position)
-    {
-        var str = (StringLangValue)instance;
-        return new StringLangValue(str.Value.ToLower());
-    }
+    protected override Type ReturnType => typeof(string);
 
-    protected override void GenerateIlInternal(LangExpression instance, List<LangExpression> parameters,
-        ILGenerator ilGenerator, LocalManager local, SourcePosition position)
-    {
-        // 加载字符串实例
-        IlValueBridge.EmitLoadWrapped(instance, ilGenerator, local);
-
-        // 调用辅助方法
-        var helperMethod = typeof(StringToLowerMethod).GetMethod(nameof(ToLowerHelper),
-            System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public);
-        ilGenerator.Emit(OpCodes.Call, helperMethod!);
-    }
+    protected override MethodInfo IlHelper =>
+        typeof(StringToLowerMethod).GetMethod(nameof(ToLowerHelper), BindingFlags.Static | BindingFlags.Public)!;
 
     /// <summary>
     /// 辅助方法：转换为小写
@@ -46,18 +25,10 @@ public class StringToLowerMethod : BaseInstanceMethod
         return str.Value.ToLower();
     }
 
-    protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
+    protected override LangValueType ExecuteOnString(string value, SourcePosition position)
     {
-        return typeof(string);
+        return new StringLangValue(value.ToLower());
     }
 
-    protected override object ExecuteInVMInternal(object? instance, object?[] arguments)
-    {
-        if (instance is string str)
-        {
-            return str.ToLower();
-        }
-
-        throw new ArgumentException("实例必须是 string 类型");
-    }
+    protected override object ExecuteOnStringInVm(string value) => value.ToLower();
 }
