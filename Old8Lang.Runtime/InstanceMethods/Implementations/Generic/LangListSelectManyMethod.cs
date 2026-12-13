@@ -181,15 +181,7 @@ public class LangListSelectManyMethod : BaseLangListMethod, IIlNativeValueInstan
     /// <summary>
     /// 与 <see cref="BaseLangListMethod.GetItems"/> 等价的静态版本（helper 必须是静态方法）。
     /// </summary>
-    private static List<LangValueType> GetIlItems(LangValueType instance)
-    {
-        if (instance is ILangList langList)
-        {
-            return langList.GetItems().ToList();
-        }
-
-        throw new ArgumentException($"实例必须实现 ILangList 接口，当前类型：{instance.GetType().Name}");
-    }
+    
 
     protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
     {

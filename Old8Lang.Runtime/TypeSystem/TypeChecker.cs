@@ -517,32 +517,8 @@ public static class TypeChecker
     /// <summary>
     /// 按顶层分隔符分割（不分割泛型括号内的内容）
     /// </summary>
-    private static List<string> SplitTopLevel(string text, char separator)
-    {
-        var result = new List<string>();
-        var current = new System.Text.StringBuilder();
-        int depth = 0;
-
-        foreach (var ch in text)
-        {
-            if (ch == '<') depth++;
-            else if (ch == '>') depth--;
-            else if (ch == separator && depth == 0)
-            {
-                result.Add(current.ToString());
-                current.Clear();
-                continue;
-            }
-            current.Append(ch);
-        }
-
-        if (current.Length > 0)
-        {
-            result.Add(current.ToString());
-        }
-
-        return result;
-    }
+    private static List<string> SplitTopLevel(string text, char separator) =>
+        TypeTextSplitter.SplitTopLevel(text, separator);
 
     /// <summary>
     /// 检查一个类是否实现了指定的接口

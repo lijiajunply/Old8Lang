@@ -2,6 +2,7 @@ using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
+using Old8Lang.AST.Expression.ValueFunctions;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
@@ -52,56 +53,5 @@ public class ValueTypeToDoubleMethod : BaseValueTypeMethod
         return result.Value;
     }
 
-    private static DoubleLangValue ConvertToDouble(LangValueType type)
-    {
-        if (type is DoubleLangValue doubleValue)
-        {
-            return doubleValue;
-        }
-
-        if (type is IntLangValue intValue)
-        {
-            return new DoubleLangValue(Convert.ToDouble(intValue.Value));
-        }
-
-        if (type is StringLangValue stringValue)
-        {
-            var str = stringValue.Value;
-            // Handle quoted strings
-            if (str.StartsWith("\"") && str.EndsWith("\""))
-            {
-                str = str.Substring(1, str.Length - 2);
-            }
-
-            // Handle boolean strings
-            if (str.Equals("true", StringComparison.OrdinalIgnoreCase))
-            {
-                return new DoubleLangValue(1.0);
-            }
-            if (str.Equals("false", StringComparison.OrdinalIgnoreCase))
-            {
-                return new DoubleLangValue();
-            }
-
-            // Try to parse as double
-            if (double.TryParse(str, out var doubleResult))
-            {
-                return new DoubleLangValue(doubleResult);
-            }
-
-            throw new FormatException($"Cannot convert '{stringValue.Value}' to double");
-        }
-
-        if (type is BoolLangValue boolValue)
-        {
-            return new DoubleLangValue(boolValue.Value ? 1.0 : 0.0);
-        }
-
-        if (type is NullLangValue)
-        {
-            return new DoubleLangValue();
-        }
-
-        throw new FormatException($"Cannot convert {type.GetType().Name} to double");
-    }
+    private static DoubleLangValue ConvertToDouble(LangValueType type) => LangValueConversion.ToDouble(type);
 }

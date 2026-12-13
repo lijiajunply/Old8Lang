@@ -60,40 +60,7 @@ public class ListSetEqualsMethod : BaseInstanceMethod
 
     protected override object? ExecuteInVMInternal(object? instance, object?[] arguments)
     {
-        // 支持 List<object?> 和 object?[] 两种类型
-        List<object?> list;
-        if (instance is List<object?> listInstance)
-        {
-            list = listInstance;
-        }
-        else if (instance is object?[] arrayInstance)
-        {
-            list = arrayInstance.ToList();
-        }
-        else
-        {
-            throw new ArgumentException("实例必须是 List<object?> 或 object?[] 类型");
-        }
-
-        if (arguments.Length > 0)
-        {
-            List<object?> other;
-            if (arguments[0] is List<object?> otherList)
-            {
-                other = otherList;
-            }
-            else if (arguments[0] is object?[] otherArray)
-            {
-                other = otherArray.ToList();
-            }
-            else
-            {
-                throw new ArgumentException("other 参数必须是列表或数组类型");
-            }
-
-            return SetEqualsHelper(list, other);
-        }
-
-        throw new ArgumentException("实例必须是 List<object?> 或 object?[] 类型");
+        var (list, other) = ListVmArgumentBridge.UnpackPair(instance, arguments);
+        return SetEqualsHelper(list, other);
     }
 }

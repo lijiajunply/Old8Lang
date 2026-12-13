@@ -168,42 +168,7 @@ public static class GenericMethodSpecializer
                name != "List" && name != "Dictionary"; // 排除常见类型名
     }
 
-    private static List<string> SplitGenericArguments(string args)
-    {
-        var result = new List<string>();
-        var current = "";
-        var depth = 0;
-
-        foreach (var ch in args)
-        {
-            if (ch == '<')
-            {
-                depth++;
-                current += ch;
-            }
-            else if (ch == '>')
-            {
-                depth--;
-                current += ch;
-            }
-            else if (ch == ',' && depth == 0)
-            {
-                result.Add(current.Trim());
-                current = "";
-            }
-            else
-            {
-                current += ch;
-            }
-        }
-
-        if (current.Length > 0)
-        {
-            result.Add(current.Trim());
-        }
-
-        return result;
-    }
+    private static List<string> SplitGenericArguments(string args) => GenericArgumentTextSplitter.Split(args);
 
     /// <summary>
     /// 计算特化方法的 CLR 返回类型。

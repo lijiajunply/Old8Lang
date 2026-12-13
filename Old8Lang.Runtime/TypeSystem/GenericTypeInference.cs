@@ -166,42 +166,7 @@ public class GenericTypeInference(TypeAnnotationManager typeAnnotationManager)
     /// 分割泛型参数（考虑嵌套）
     /// 例如: "T, List&lt;U>" -> ["T", "List&lt;U>"]
     /// </summary>
-    private List<string> SplitGenericArguments(string args)
-    {
-        var result = new List<string>();
-        var current = "";
-        var depth = 0;
-
-        foreach (var ch in args)
-        {
-            if (ch == '<')
-            {
-                depth++;
-                current += ch;
-            }
-            else if (ch == '>')
-            {
-                depth--;
-                current += ch;
-            }
-            else if (ch == ',' && depth == 0)
-            {
-                result.Add(current.Trim());
-                current = "";
-            }
-            else
-            {
-                current += ch;
-            }
-        }
-
-        if (current.Length > 0)
-        {
-            result.Add(current.Trim());
-        }
-
-        return result;
-    }
+    private List<string> SplitGenericArguments(string args) => GenericArgumentTextSplitter.Split(args);
 
     /// <summary>
     /// 推断表达式的类型

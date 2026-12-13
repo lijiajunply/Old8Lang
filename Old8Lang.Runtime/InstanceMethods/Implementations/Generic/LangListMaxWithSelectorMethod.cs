@@ -123,15 +123,7 @@ public class LangListMaxWithSelectorMethod : BaseLangListMethod, IIlNativeValueI
     /// <summary>
     /// 与 <see cref="BaseLangListMethod.GetItems"/> 等价的静态版本（helper 必须是静态方法）。
     /// </summary>
-    private static List<LangValueType> GetIlItems(LangValueType instance)
-    {
-        if (instance is ILangList langList)
-        {
-            return langList.GetItems().ToList();
-        }
-
-        throw new ArgumentException($"实例必须实现 ILangList 接口，当前类型：{instance.GetType().Name}");
-    }
+    
 
     protected override Type GetReturnTypeInternal(Type instanceType, List<LangExpression> parameters, LocalManager local)
     {
@@ -173,23 +165,11 @@ public class LangListMaxWithSelectorMethod : BaseLangListMethod, IIlNativeValueI
     /// <summary>
     /// 比较两个值的大小（解释器模式）
     /// </summary>
-    private static int CompareValues(LangValueType a, LangValueType b)
-    {
-        return (a, b) switch
-        {
-            (IntLangValue ia, IntLangValue ib) => ia.Value.CompareTo(ib.Value),
-            (DoubleLangValue da, DoubleLangValue db) => da.Value.CompareTo(db.Value),
-            (IntLangValue ia, DoubleLangValue db) => ((double)ia.Value).CompareTo(db.Value),
-            (DoubleLangValue da, IntLangValue ib) => da.Value.CompareTo((double)ib.Value),
-            (StringLangValue sa, StringLangValue sb) => string.Compare(sa.Value, sb.Value, StringComparison.Ordinal),
-            (BoolLangValue ba, BoolLangValue bb) => ba.Value.CompareTo(bb.Value),
-            (CharLangValue ca, CharLangValue cb) => ca.Value.CompareTo(cb.Value),
-            _ => string.Compare(a.ToDisplayString(), b.ToDisplayString(), StringComparison.Ordinal)
-        };
-    }
+    private static int CompareValues(LangValueType a, LangValueType b) =>
+        LangListAggregateCompare.CompareValues(a, b);
 
     /// <summary>
     /// 比较两个值的大小（VM 模式）
     /// </summary>
-    private static int CompareValuesVM(object? a, object? b) => Array.ArraySortVmSupport.Compare(a, b);
+    private static int CompareValuesVM(object? a, object? b) => LangListAggregateCompare.CompareValuesVM(a, b);
 }

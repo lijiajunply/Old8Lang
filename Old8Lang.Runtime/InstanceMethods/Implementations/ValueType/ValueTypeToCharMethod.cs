@@ -2,6 +2,7 @@ using System.Reflection.Emit;
 using Old8Lang.AST;
 using Old8Lang.AST.Expression;
 using Old8Lang.AST.Expression.Value;
+using Old8Lang.AST.Expression.ValueFunctions;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.Interpreter;
@@ -52,43 +53,5 @@ public class ValueTypeToCharMethod : BaseValueTypeMethod
         return result.Value;
     }
 
-    private static CharLangValue ConvertToChar(LangValueType type)
-    {
-        if (type is CharLangValue charValue)
-        {
-            return charValue;
-        }
-
-        if (type is IntLangValue intValue)
-        {
-            if (intValue.Value is >= 0 and <= 65535)
-            {
-                return new CharLangValue(Convert.ToChar(intValue.Value));
-            }
-            throw new FormatException($"Integer value {intValue.Value} is out of valid character range");
-        }
-
-        if (type is StringLangValue stringValue)
-        {
-            var str = stringValue.Value;
-            // Handle quoted strings
-            if (str.StartsWith("\"") && str.EndsWith("\""))
-            {
-                str = str.Substring(1, str.Length - 2);
-            }
-
-            if (str.Length == 1)
-            {
-                return new CharLangValue(str[0]);
-            }
-            throw new FormatException($"String '{stringValue.Value}' is not a single character");
-        }
-
-        if (type is NullLangValue)
-        {
-            return new CharLangValue();
-        }
-
-        throw new FormatException($"Cannot convert {type.GetType().Name} to char");
-    }
+    private static CharLangValue ConvertToChar(LangValueType type) => LangValueConversion.ToChar(type);
 }

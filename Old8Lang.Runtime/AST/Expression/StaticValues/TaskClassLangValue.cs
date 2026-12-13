@@ -93,70 +93,18 @@ public partial class TaskClassLangValue : LangValueType
     /// <summary>
     /// WhenAll 静态方法实现
     /// </summary>
-    internal static LangValueType WhenAll(List<LangValueType> args, SourcePosition position)
-    {
-        if (args.Count != 1)
-        {
-            throw new ArgumentError(position,
-                $"WhenAll 期望 1 个参数(任务数组),但提供了 {args.Count} 个");
-        }
-
-        var taskList = args[0];
-        if (taskList is not ILangList list)
-        {
-            // 创建临时节点用于错误报告
-            var tempNode = new NullLangValue(position);
-            throw new TypeError(tempNode, "Array/List", taskList.TypeToString());
-        }
-
-        var tasks = new List<TaskLangValue>();
-        foreach (var item in list.GetItems())
-        {
-            if (item is not TaskLangValue task)
-            {
-                var tempNode = new NullLangValue(position);
-                throw new TypeError(tempNode, "Task", item.TypeToString());
-            }
-
-            tasks.Add(task);
-        }
-
-        return TaskLangValue.WhenAll(tasks, position);
-    }
+    internal static LangValueType WhenAll(List<LangValueType> args, SourcePosition position) =>
+        TaskLangValue.WhenAll(
+            StaticTaskArgumentBinder.RequireTaskArray<TaskLangValue>(args, nameof(WhenAll), position, "Task"),
+            position);
 
     /// <summary>
     /// WhenAny 静态方法实现
     /// </summary>
-    internal static LangValueType WhenAny(List<LangValueType> args, SourcePosition position)
-    {
-        if (args.Count != 1)
-        {
-            throw new ArgumentError(position,
-                $"WhenAny 期望 1 个参数(任务数组),但提供了 {args.Count} 个");
-        }
-
-        var taskList = args[0];
-        if (taskList is not ILangList list)
-        {
-            // 创建临时节点用于错误报告
-            var tempNode = new NullLangValue(position);
-            throw new TypeError(tempNode, "Array/List", taskList.TypeToString());
-        }
-
-        var tasks = new List<TaskLangValue>();
-        foreach (var item in list.GetItems())
-        {
-            if (item is not TaskLangValue task)
-            {
-                var tempNode = new NullLangValue(position);
-                throw new TypeError(tempNode, "Task", item.TypeToString());
-            }
-
-            tasks.Add(task);
-        }
-
-        return TaskLangValue.WhenAny(tasks, position);
-    }
+    internal static LangValueType WhenAny(List<LangValueType> args, SourcePosition position) =>
+        TaskLangValue.WhenAny(
+            StaticTaskArgumentBinder.RequireTaskArray<TaskLangValue>(args, nameof(WhenAny), position, "Task"),
+            position);
 
     /// <summary>
     /// WaitAll 静态方法实现：同步阻塞等待所有任务完成

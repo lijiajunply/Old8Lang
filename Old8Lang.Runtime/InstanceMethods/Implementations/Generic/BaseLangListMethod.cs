@@ -30,6 +30,19 @@ public abstract class BaseLangListMethod : BaseInstanceMethod
     }
 
     /// <summary>
+    /// 从 ILangList 获取元素列表（IL 模式辅助）
+    /// </summary>
+    protected static List<LangValueType> GetIlItems(LangValueType instance)
+    {
+        if (instance is ILangList langList)
+        {
+            return langList.GetItems().ToList();
+        }
+
+        throw new ArgumentException($"实例必须实现 ILangList 接口，当前类型：{instance.GetType().Name}");
+    }
+
+    /// <summary>
     /// 从 ILangList 获取长度
     /// </summary>
     protected int GetLength(LangValueType instance)
