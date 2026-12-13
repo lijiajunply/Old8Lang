@@ -2224,3 +2224,53 @@ Todo 1982（`Box.put(5)` 形参注解为 `T` 时 `-f`/`-vm` 报类型错误；`T
 |---|---|
 | `run_tests.py --profile default --configuration Release --gate pr` | 七项目全绿：Parser 965、Conformance 996、Runtime 209、Backends 2170 通过/2 跳过（共 2172）、Libraries 131、LanguageServer 556、Integration 148；合计 5177 通过、2 跳过；`failures=[]`、`knownFailures=[]`、`knownDefectRecovered=[]`、`infrastructureErrors=[]` |
 | 构建 | 0 错误；2 条既有 xUnit 分析器警告（`ModulesTypesConformanceTests` xUnit2031、`SemanticTokensHandlerTests` xUnit2002），与本批无关 |
+
+### 8.68 第三十三批：静态方法链式调用与静态 List 字段三模式补齐（2026-12-13）
+
+**范围**
+
+Todo 1542（静态方法体内链式调用同类静态方法、静态方法经静态初始化建立 `list<string>?` 字段；`-il` 抛 `TypeBuilder.GetMethods` 的 `NotSupportedException`，`-f` 报 `NAME_ERROR 名称 'x' 未定义`）。顺带修复批次 31 记录的类体内显式 `A.f()`（IL）缺口。
+
+**修复前探针**
+
+| 探针 | 场景 | 修复前 |
+|---|---|---|
+| `/tmp/b33/chain.old8` | `Calculator.square(Calculator.add(3, 2))`，`square` 内调 `Calculator.multiply(x, x)` | `-f` `NAME_ERROR 名称 'x' 未定义`；`-il` `NotSupportedException: The invoked member is not supported before the type is created.`；`-vm` `25` |
+| `/tmp/b33/static_list.old8` | `Registry` 静态 `list<string>?` 字段经 `ensureInitialized()` 建立后注册 3 项 | `-f` `3`；`-il` 同一 `NotSupportedException`；`-vm` `3` |
+| `/tmp/b31/static_self_explicit.old8` | 类体内显式 `A.f()` | `-il` 同一 `NotSupportedException` |
+
+**修复后探针**
+
+| 探针 | `-f` | `-il` | `-vm` |
+|---|---|---|---|
+| `chain.old8` | `25` | `25` | `25` |
+| `static_list.old8` | `3` | `3` | `3` |
+| `chain_arg.old8`（静态方法形参作实参） | `15` | `15` | `15` |
+| `inst_static.old8`（实例方法内 `Calc.add(this.v, x)`） | `7` | `7` | `7` |
+| `static_self_explicit.old8` | `8` | `8` | `8` |
+| `isolation.old8`（静态方法体引用调用者局部 `y`） | `5`（既有动态作用域，另立待办） | 编译期拒绝 | `NAME_ERROR`（词法作用域，保持） |
+
+**实现**
+
+- IL：`DotOperatorILHelper.TryEmitUserStaticMethodCall` 在 `ownerType is TypeBuilder` 时直接返回 null，交回 `GenerateRegularInstanceMethodCall` 的 `TypeBuilder` 分支，按 Pass 1 预登记的 `MethodBuilder`（`LocalManager.TryResolveBuildingMethod`）发射静态 `call`，不再在 `CreateType` 前反射枚举方法。
+- 解释器：`TypeTemplate.CallStaticMethod` 先在调用者作用域求值位置/命名实参，以 `__o8_static_arg_N` 临时绑定注入隔离管理器（压入独立帧、`finally` 弹出），再执行静态方法体；方法体仍看不到调用者局部变量。
+
+**回归**
+
+- 新增 `tests/Old8Lang.Tests.Backends/Interpreter/Classes/StaticMemberChainedCrossModeTests.cs` 4 例：链式静态调用（25）、静态 List 字段（3）、静态方法形参作实参（15）、实例方法内 `this` + 形参实参（7）；`VMStaticMemberRetainedTests` 2 例、`GenericStaticMemberCrossModeTests` 7 例未改动。
+
+**定向**
+
+`dotnet test tests/Old8Lang.Tests.Backends -c Debug --filter "FullyQualifiedName~VMStaticMemberRetainedTests|FullyQualifiedName~GenericStaticMemberCrossModeTests|FullyQualifiedName~StaticMemberChainedCrossModeTests"`：13/13 通过。
+
+**门禁**
+
+| 命令 | 结果 |
+|---|---|
+| `run_tests.py --profile default --configuration Release --gate pr` | 七项目全绿：Parser 965、Conformance 996、Runtime 209、Backends 2174 通过/2 跳过（共 2176）、Libraries 131、LanguageServer 556、Integration 148；合计 5181 通过、2 跳过；`failures=[]`、`knownFailures=[]`、`knownDefectRecovered=[]`、`infrastructureErrors=[]` |
+| 构建 | 0 错误；2 条既有 xUnit 分析器警告（同上表），与本批无关 |
+
+**遗留**
+
+- VM 实例方法体内的裸静态方法名（`poke()` 里写 `f()`）仍报 `NAME_ERROR`，并入 Todo 2048（批次 35 处理）。
+- 解释器函数/静态方法体可见调用者局部变量（动态作用域），单独立项 Todo 2056。

@@ -1539,11 +1539,12 @@ EOF
   - **待办**：统一约束检查并登记 MODE_SUPPORT。
   - **处置（2026-12-13 批次 18）**：`GenericConstraintValidator` 新增 `IsLanguageTypeAssignable`/`InterfaceReaches`，`class Has implements IHas` 与 `class Child extends Base` 三模式接受；`new()` 约束形态仍留待后续批次。探针 `/tmp/b18/iface_constraint.old8`、`base_constraint.old8`。见 test.md §8.41。
 
-- [ ] **静态链式调用与静态 List 字段在解释器/IL 失败**
+- [x] **静态链式调用与静态 List 字段在解释器/IL 失败**
   - **来源**：批次 10 去重（`VM/Types/VMStaticMemberTests` 保留）。
   - **现象**：静态方法链式调用与静态 List 字段在 `-vm` 正常，解释器报 `NAME_ERROR`，IL 抛 `NotSupportedException`。
   - **影响**：该形态留在 `VMStaticMemberRetainedTests`。
   - **待办**：补齐解释器/IL 的静态成员链式访问与静态集合字段。
+  - **处置（2026-12-13 批次 33）**：IL 在 `TryEmitUserStaticMethodCall` 遇到尚未 `CreateType` 的 `TypeBuilder` 时不再反射枚举方法，改由 `GenerateRegularInstanceMethodCall` 的预登记 `MethodBuilder` 路径发射静态调用；解释器 `TypeTemplate.CallStaticMethod` 改为在调用者作用域预先求值实参、再以临时绑定注入隔离的执行管理器（静态方法体仍不可见调用者局部变量）。`Calculator.square(Calculator.add(3,2))` 输出 25、静态 List 字段注册 3 项在 `-f`/`-il`/`-vm` 一致；回归 `StaticMemberChainedCrossModeTests` 4/4，`VMStaticMemberRetainedTests` 保留未改动。探针 `/tmp/b33/`。见 test.md §8.68。
 
 - [x] **条件导入与动态导入仅解释器支持**
   - **来源**：批次 11 模块域去重（`Interpreter/Modules/AdvancedImport` 保留）。
@@ -2044,7 +2045,15 @@ EOF
   - **现象**：`i.ToString("X")`：`-f` 已统一为 `ARGUMENT_ERROR`；`-il` 泄漏宿主 `NULL_REFERENCE_ERROR`（Object reference not set…）；`-vm` 输出 `2A`（反射命中 CLR `ToString(string)`，属合法格式化重载）。`i.Equals(42, 1)`：`-f` 为 `ARGUMENT_ERROR`，`-il` 静默输出 `false`（多余实参被忽略），`-vm` 抛裸 `Parameter count mismatch.`（无语言错误码）。
   - **待办**：为内置实例方法建立统一的「按形参元数绑定」契约：IL 不应把多余实参打成宿主 NRE，VM 应把反射 `TargetParameterCountException` 桥接为语言级 `ARGUMENT_ERROR`；`ToString` 是否开放 CLR 格式化重载需单独立裁决。
 
-- [ ] **类体内用类名显式调用同类静态方法（IL）/ 裸静态方法名（VM）跨模式不一致**
+- [ ] **类体内裸静态方法名（VM）跨模式不一致**
   - **来源**：批次 31 修 Todo 1975 时验证合法 `func` 声明，探针 `/tmp/b31/static_self.old8`、`/tmp/b31/static_self_explicit.old8`。
   - **现象**：`class A { static func f()…; func poke() { return A.f() + 1 } }`：`-f`/`-vm` 输出 `8`，`-il` 编译期 `NotSupportedException`（`TryEmitUserStaticMethodCall` 在 `TypeBuilder` 未 `CreateType` 前调用 `GetMethods`）。`poke()` 里写裸名 `f()`：`-f`/`-il` 输出 `8`，`-vm` 报 `NAME_ERROR 名称 'f' 未定义`。类外 `A.f()` 三模式均正常。
-  - **待办**：IL 对同类静态调用改为按已登记元数据发射（不依赖运行期反射 `GetMethods`）；VM 在实例方法作用域内的裸名解析补静态方法回落。
+  - **处置（2026-12-13 批次 33）**：显式 `A.f()`（IL）已随 `TryEmitUserStaticMethodCall` 的 `TypeBuilder` 守卫修复，三模式均输出 `8`；仅剩 VM 在实例方法作用域内的裸静态方法名回落未实现。
+  - **待办**：VM 在实例方法作用域内的裸名解析补静态方法回落。
+
+## 批次 33 探针顺带发现（2026-12-13）
+
+- [ ] **解释器函数/静态方法可见调用者局部变量（动态作用域）**
+  - **来源**：批次 33 验证静态方法隔离性，探针 `/tmp/b33/isolation.old8`、`/tmp/b33/dyn.old8`。
+  - **现象**：`func f() { return y }` 由 `func g() { y <- 5; return f() }` 调用时，`-f` 输出 `5`（解析到调用者局部 `y`），`-il` 编译期报未定义、`-vm` 运行期 `NAME_ERROR`；静态方法 `S.f()` 同样如此。解释器按调用者作用域执行未捕获闭包的具名函数，形成动态作用域。
+  - **待办**：明确函数/静态方法体的名字解析契约（词法 vs 动态作用域）并与 IL/VM 对齐；属独立语义裁决，不在静态链式调用修复范围内。
