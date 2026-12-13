@@ -12,6 +12,7 @@
 - [x] P3a 对一个简单函数族验证注册、解释、IL 和 VM 行为及分配。
 - [x] P3b 按族迁移，复核剩余差额并更新后续候选预算。
 - [ ] P4 按资源所有权拆分循环与运行时规则，验证提前退出、异常、取消和释放。
+  - [x] P4a for-in / async for-in 循环变量绑定收敛到 `LoopVariableBinding`（0ed9477f，净 −195）。
 - [ ] P5 分别审查 IL、VM、LSP，保留无法证明等价的分支。
 - [ ] P6 核对实际净减少、未完成目标、剩余风险与全套测试结果，形成结论。
 
@@ -29,5 +30,5 @@
 | P3c | Char/String 无参实例方法三端骨架（已完成 27837a28，净 −488） | ~600 / ~120 | 方法名别名、IL 辅助方法签名、VM 返回形态 | Conformance 多模式 + 默认档 | 4f613814 |
 | P3d | InstanceMethods List/Generic 两族（各约 5.9k 行） | ~3000 / ~1800 | 方法名、参数求值、IL/VM 桥接 | Runtime + 默认档 | 27837a28 |
 | P2 | 解析器约束与参数检查收敛 | ~600 / ~400 | 错误文案与消耗 token 必须逐字保持 | Parser + 默认档 | 各批前 |
-| P4 | ForIn/AsyncForIn 控制流（相似度 0.171，风险偏高） | ~300 / ~250 | 取消、释放、finally 路径 | Backends + 默认档 | 各批前 |
+| P4 | ForIn/AsyncForIn 控制流（相似度 0.171，风险偏高）；P4a 绑定辅助已完成（0ed9477f，净 −195），其余循环/资源分支待拆 | ~300 / ~250 | 取消、释放、finally 路径 | Backends + 默认档 | 6a32680f |
 | P5 | IL/VM/LSP 大文件重复分支（DotOperatorILHelper、BytecodeCompiler、SemanticAnalyzer） | 待审计 / 待审计 | IL 栈、字节码序列化、LSP 诊断 | 对应项目 + 默认档 | 各批前 |
