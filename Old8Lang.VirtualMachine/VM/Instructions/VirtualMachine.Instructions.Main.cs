@@ -678,14 +678,33 @@ public partial class VirtualMachine
             return true;
         }
 
-        // 6. Function Types (function, function<int>, function<int, string, bool>)
+        // 6. Generic Tuple Types (tuple<T1, T2, ...>)
+        // 虚拟机把元组编码成 Tuple<object?, object?>（3 元及以上为右嵌套），
+        // 元素类型与个数按 VmTupleShape 登记的直接元素逐项校验，
+        // 否则 tuple<int, int> 这类注解会落到 CheckCustomType 而误报。
+        if (typeNameLower.StartsWith("tuple<") && typeNameLower.EndsWith(">"))
+        {
+            if (!Runtime.VmTupleShape.TryGetElements(val, out var tupleElements)) return false;
+
+            var elementTypes = SplitGenericArgs(typeName.Substring(6, typeName.Length - 7));
+            if (elementTypes.Length != tupleElements.Length) return false;
+
+            for (var i = 0; i < elementTypes.Length; i++)
+            {
+                if (!CheckTypeMatch(elementTypes[i], tupleElements[i])) return false;
+            }
+
+            return true;
+        }
+
+        // 7. Function Types (function, function<int>, function<int, string, bool>)
         var typeNameLowerForFunc = typeName.ToLower();
         if (typeNameLowerForFunc == "function" || typeNameLowerForFunc.StartsWith("function<"))
         {
             return CheckFunctionTypeMatch(typeName, val);
         }
 
-        // 7. Basic Types (with implicit numeric conversion: int -> double)
+        // 8. Basic Types (with implicit numeric conversion: int -> double)
         return typeName.ToLower() switch
         {
             "int" => val is int,
