@@ -141,6 +141,12 @@ public static class GenericClassSpecializer
             var specializedType = typeBuilder.CreateType();
             local.CommitClassMethodDefaults(typeBuilder, specializedType);
             local.GenericClassSpecializations[specializationKey] = specializedType;
+
+            // 接口/Mixin 不进入 CLR 继承关系，is/as 对接口目标按类元数据判定（见 IlInterfaceRegistry）。
+            // 泛型特化会生成新的运行时类型，必须按模板重新登记类名/接口/Mixin，
+            // 否则 `Box<int>() is Tagged` 在 IL 模式恒为 false（解释器为 true）。
+            RegisterAssignableTypeNames(typeTemplate, specializedType);
+
             return specializedType;
         }
         catch
@@ -154,6 +160,26 @@ public static class GenericClassSpecializer
             local.GenericClassConstructors.Remove(typeBuilder);
             local.GenericClassInitializers.Remove(typeBuilder);
         }
+    }
+
+    /// <summary>
+    /// 把泛型模板声明的可赋值类型名（类名 + implements + with）登记到 IL 接口运行时表。
+    /// </summary>
+    /// <remarks>
+    /// 语义与普通类声明处的登记（<c>CompilerVisitor</c> 的 ClassInit）一致：
+    /// 特化类型自身是一个新的 CLR 类型，登记表按运行时类型索引，因此需要单独登记一次。
+    /// </remarks>
+    private static void RegisterAssignableTypeNames(TypeTemplate typeTemplate, Type specializedType)
+    {
+        var assignableNames = new List<string>(
+            typeTemplate.ImplementsNames.Count + typeTemplate.MixinNames.Count + 1)
+        {
+            typeTemplate.ClassName
+        };
+        assignableNames.AddRange(typeTemplate.ImplementsNames);
+        assignableNames.AddRange(typeTemplate.MixinNames);
+
+        Runtime.IlInterfaceRegistry.Register(specializedType, assignableNames.ToArray());
     }
 
     /// <summary>

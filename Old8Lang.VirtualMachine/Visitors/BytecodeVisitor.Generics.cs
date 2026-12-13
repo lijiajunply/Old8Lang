@@ -128,7 +128,10 @@ public partial class BytecodeVisitor
 
             // 注册特化类。静态字段的元数据与初值由未特化类名的外壳承载（见 DeclareGenericStaticShell），
             // 特化类只共享外壳的静态值字典，避免每个特化重复声明同名字段。
-            _compiler.DeclareClass(specializedClassName, fields, [], methods, null);
+            // 接口/Mixin 名必须随特化类一起登记：instanceof / as 的接口判定按类元数据匹配，
+            // 漏传会让 `Box<int>() is Tagged` 在 VM 恒为 false（解释器为 true）。
+            _compiler.DeclareClass(specializedClassName, fields, [], methods, null,
+                typeTemplate.ImplementsNames, typeTemplate.MixinNames);
 
             // 让特化类与未特化类名的外壳共用同一份静态值存储，
             // 于是 Holder<int>.count、this.count、Holder.count 与另一个特化读写的是同一处。

@@ -745,6 +745,31 @@ public partial class VirtualMachine
             if (mixin.Name == typeName || mixin.Name == normalized) return true;
         }
 
+        // 从模块导入的接口/Mixin/类只登记在模块自己的字节码文件里，不在主文件名表中。
+        // `as` 转换失败时要把这些名字识别为「已知类型」才能返回 null，
+        // 否则会把原值当作转换结果返回（解释器/IL 为 null）。
+        foreach (var moduleName in _moduleRegistry.GetLoadedModuleNames())
+        {
+            var moduleFile = _moduleRegistry.GetModule(moduleName)?.BytecodeFile;
+            if (moduleFile is null)
+                continue;
+
+            foreach (var iface in moduleFile.Interfaces)
+            {
+                if (iface.Name == typeName || iface.Name == normalized) return true;
+            }
+
+            foreach (var mixin in moduleFile.Mixins)
+            {
+                if (mixin.Name == typeName || mixin.Name == normalized) return true;
+            }
+
+            foreach (var cls in moduleFile.Classes)
+            {
+                if (cls.Name == typeName || cls.Name == normalized) return true;
+            }
+        }
+
         return _globals.TryGetValue(typeName, out var slot) &&
                slot.Value is AST.Expression.AnyValues.EnumTemplate or AST.Expression.AnyValues.TypeTemplate;
     }
