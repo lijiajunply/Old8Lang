@@ -2523,3 +2523,92 @@ Todo「函数调用/返回边界三模式差异」的两个子项：VM 字符比
 **门禁**
 
 `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr` -> 退出码 0（Parser 965 / Conformance 996 / Runtime 209 / Backends 2199+2 skipped / Libraries 131 / LanguageServer 556 / Integration 148；knownFailures 与 failures 均为空；runId `20261213T023139Z-32862cbf`）。
+
+### 8.74 第三十九批：IL 字符串迭代 Char、IL 重赋 null、VM tuple 返回注解与守卫栈截断（2026-12-13）
+
+**范围**
+
+Todo 1666 的两个子项（IL 字符串 for-in 元素类型、VM tuple 返回注解）、Todo「IL：无注解动态变量经闭包写回 null…」剩余项（纯重赋 null）、Todo「VM：注解写回守卫异常被同函数捕获后，内联调用仍残留操作数栈值」。
+
+**修复前探针**
+
+| 探针 | 场景 | 修复前 |
+|---|---|---|
+| `/tmp/b38/char_iter.old8` | `for c in "abc"` 的 `TypeOf`/`c >= 'b'`/`c == 'a'` | `-il` `String,true,false`（其余模式 `Char,false,true`） |
+| `/tmp/b38/char_range2.old8` | 字符串迭代中 `c >= 'b'` 计数 | `-il` `3`（其余 `2`） |
+| `/tmp/b38/il_null.old8` | `y <- 5; y <- getNull(); y == null` | `-il` `false` |
+| `/tmp/b38/tuple_ret2.old8` | `-> tuple<int,int>` 返回 `(1,2)` | `-vm` `TYPE_ERROR` |
+| `/tmp/o8probe/probe4.old8` | try 内返回错误类型、catch 返回，内联作 `Assert.Equal` 实参 | `-vm` `ASSERTION_ERROR`（实参错位） |
+
+**修复后探针（三模式一致）**
+
+| 探针 | `-f` | `-il` | `-vm` |
+|---|---|---|---|
+| `char_iter.old8` | `Char,false,true` ×3 | 同左 | 同左 |
+| `char_range2.old8` | `true false 2` | 同左 | 同左 |
+| `il_null.old8` | `true` | `true` | `true` |
+| `tuple_ret2.old8` | `3` | `3` | `3` |
+| `probe4.old8` | 通过 | 通过 | 通过 |
+
+**实现**
+
+- IL 字符串迭代：删除 `ForInElementConverter.ConvertDynamicElement`（早期 Char 实例方法缺失时的 char→string 适配）与 `EmitForInElementConversion` 中的 string/object 分支；`ComparisonOpHelper.IsObjectVsNumericComparison` 纳入 char；`DotOperatorILHelper.InvokeDynamicObjectMethod` 把装箱 char 经 `IlValueBridge.Wrap` 转 `CharLangValue` 分派；`TypeInferenceVisitor` 对 object 接收者的实例调用保持返回 `object`，与发射端一致。
+- IL 重赋 null：`CompilerVisitor.SetValueToIl` 不再把 `object` 右值收敛到预计算的值类型槽；`CanWidenSlotToObject` 仅对顶层直线代码（非循环/异步/深层块、无非可空值类型注解）拓宽为 `object`，`EmitWidenedObjectSlotStore` 保留 null 并在写槽前执行注解守卫。
+- VM tuple 注解：`CheckTypeMatch(string, object?)` 增加 `tuple<...>` 分支，按 `VmTupleShape.TryGetElements` 逐项递归匹配。
+- VM 守卫栈：`CallFrame.OperandStackBase` 记录帧入口栈深，异常分发入 catch 前 `TruncateOperandStackToFrameBase` 截断调用方残留；生成器帧基准置 0。
+
+**回归**
+
+- `TupleReturnAnnotationCrossModeTests` 6 例、`NullReassignmentCrossModeTests` 7 例、`StringIterationCharSemanticsCrossModeTests` 4 例、`AnnotatedLocalWriteBack_InlineCallArgument_NoOperandStackResidue`（写回/返回/闭包守卫三形态）。
+- 定向（新用例 + 既有 `AnnotatedLocalWriteBack`）20/20 通过。
+
+**门禁**
+
+全量 PR 门禁 `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr` 通过（EXIT=0，runId `20261213T031539Z-76157f8b`，无并发 Agent 负载）：Parser 965、Conformance 996、Runtime 209、Backends 2237/2239（2 跳过）、Libraries 131、LanguageServer 556、Integration 148，全部通过，0 失败。
+
+### 8.75 第四十批：方法重载与嵌套类、GetType 契约、mixin 与模块别名（2026-12-13）
+
+**范围**
+
+Todo「方法重载与嵌套类在 VM/IL 受限」、Todo「IL 对联合类型形参调用 `GetType()` 生成非法 IL」与「值的 `GetType().Name` 三模式返回宿主类型名」、Todo「mixin 静态成员、MRO 与覆盖三模式不一致」、Todo「模块导入后全局变量作用域不一致」。
+
+**修复前探针**
+
+| 探针 | 场景 | 修复前 |
+|---|---|---|
+| `/tmp/probe-55869c8f/overload.old8` | 同名重载调用 | `-vm` 报「不支持非常量默认参数表达式: MethodOverloadList」 |
+| `/tmp/probe-55869c8f/nested.old8` | `Outer.Make()` 返回内嵌 `Inner` | `-il` 编译期 InvalidCast / 变量未声明，`-vm` NameError |
+| union 分支 `v.GetType().Name` | `v: int | string | bool` | `-f` `IntLangValue` 等，`-il`/`-vm` `Int32` 等 |
+| `/tmp/b40/mixin_static.old8` | mixin 静态字段/方法 | `-vm` 失败，`-il` invalid program |
+| `/tmp/b40/mixin_mro.old8` | `mixin C with A, B` | `-il`/`-vm` 报错 |
+| `/tmp/b40/mixin_override.old8` | 类覆盖 mixin 方法 | `-vm` 失败 |
+| `/tmp/b40probe/mm.old8` | 两个模块别名 `a.f()`/`b.f()`/`a.payload`/`b.payload` | `-il` 全取后者 `20 20 20 20` |
+
+**修复后探针（三模式一致）**
+
+| 探针 | `-f` | `-il` | `-vm` |
+|---|---|---|---|
+| `overload.old8` | `3 6 int str` | 同左 | 同左 |
+| `nested.old8` / `nested_instance.old8` / `nested_two_level.old8` | `7 7` / `5` / `21` | 同左 | 同左 |
+| union `GetType().Name` / `TypeOf(v).Name` / 用户类 / 自声明方法 | `Int`/`String`/`Bool`、`Point`、`custom` | 同左 | 同左 |
+| `mixin_static.old8` | `1 2 2` | 同左 | 同左 |
+| `mixin_mro.old8` / `mixin_override.old8` | `B` / `class` | 同左 | 同左 |
+| `mm.old8` | `10 20 10 20` | 同左 | 同左 |
+| 普通导入读模块顶层变量 | `21 42` | 同左 | 同左 |
+
+**实现**
+
+- VM 重载：`BytecodeVisitor.VisitClassInit` 把 `MethodOverloadList` 登记为方法；`SelectOverloadedMethod` 以元数与注解类型打分，内联缓存仅在唯一可接受重载时命中。
+- IL 嵌套类：`CompileNestedClasses` 递归生成嵌套类型并登记短名别名；字段定义跳过 `TypeTemplate`。
+- GetType：新增 `ValueTypeGetTypeMethod` 返回 `TypeOf` 等价类型值；`TypeLangValue.Name` 提供语言类型名；IL 无参 `GetType()` 统一发射 `ReflectionHelper.TypeOf`，动态接收者与 null 同口径；用户类显式声明同名方法仍优先。
+- mixin：IL 按「自身 > `with` 靠后 > 靠前 > `extends` 父 mixin」合并，静态字段读写用 `ldsfld`/`stsfld`（含运算赋值路径）；VM 按优先级登记 mixin、静态成员登记同名外壳类、方法查找沿继承链深度优先展开。
+- 模块别名：IL 记录每个别名对应的模块导出快照（`ModuleAliasExports`、`FileModuleExports.Variables/VariableTypes`），`a.f()`/`a.value` 按自己模块解析；普通导入提升模块导出（含顶层变量），同名后者覆盖。
+
+**回归**
+
+- `OverloadDispatchAndNestedClassCrossModeTests` 5 例、`GetTypeNameCrossModeTests` 4 例、`MixinStaticAndMroCrossModeTests` 5 例、`ModuleImportScopeCrossModeTests` 6 例。
+- 各 worktree 全量 Backends 0 失败；master 定向（含模块/导入过滤）255/255 通过。
+
+**门禁**
+
+全量 PR 门禁通过（EXIT=0，runId `20261213T031539Z-76157f8b`，与 §8.74 同一次运行）：七项目共 5244 例，5242 通过、2 跳过、0 失败。

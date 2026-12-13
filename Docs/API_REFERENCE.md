@@ -186,6 +186,8 @@ Regex.RegexIsMatch("a1", "\\d+", false)   // true
   （`Int` / `Double` / `Bool` / `String` / `List` / `Dictionary` / `Tuple` / `Null`…）；
   捕获到的错误值返回异常类名（如 `ZeroDivisionError`）。
 - 类型值可与同名的类型值或字符串比较：`GetType("A") == GetType("A")`、`typeof(e) == "ZeroDivisionError"` 均为 `true`。
+- 任意值的 `v.GetType()`（2026-12-13 起）返回与 `TypeOf(v)` 等价的类型值，`.Name` 为语言类型名
+  （`Int` / `String` / `Bool` / 类名…），三种模式一致；用户类显式声明的 `GetType()` 方法优先。
 - 虚拟机下 `TypeLangValue` 的实例方法自 2026-10-10 起全部可用
   （此前整族抛 `ArgumentException`，不是「固定返回 false」）。
 - `IsInstanceOf` 是**类名精确匹配**，不沿继承链或接口实现链判断。
@@ -505,6 +507,9 @@ IsLower  IsPunctuation  IsSymbol  IsUpper  IsWhiteSpace  ToInt  ToLower  ToUpper
 | `.GetInterfaces()` | 实现的接口列表 |
 | `.GetMethodNames()` | 全部方法名 |
 | `.GetFieldNames()` | 全部字段名 |
+
+**属性**（2026-12-13 起）：`.Value` 为类型名的字符串表示；`.Name` 与 `.Value` 相同
+（`TypeOf(1).Name == "Int"`、`TypeOf(p).Name == "Point"`），三种模式一致。
 
 **模式差异**：自 2026-10-10 起，以上 9 个方法在虚拟机下全部可用
 （`IsGeneric()` 依据虚拟机的特化类名 `Box$int` 上的类型参数映射判断；

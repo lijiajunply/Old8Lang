@@ -585,7 +585,7 @@
 10. **类内 `this.method()` 直接分派（2026-11-28 优化）**：普通类与泛型特化类在构建期间预先登记所有 `MethodBuilder`，类内 `this.method()`（含前向调用、私有方法、重载、命名实参与继承父类方法）直接发射 `callvirt`/`call` 并保留精确返回类型推断；闭包 `DynamicMethod`、异步状态机及函数值字段仍安全回退运行期分派。
 11. **异步函数内的闭包捕获其局部变量**：`async func` 内定义并捕获该函数局部变量的 lambda 在 IL 下编译报「变量 … 未声明」；不使用 `del` 时同样失败，属既有缺口（记录于 `changes/Todo.md`），与变量删除无关。
 12. **非可空注解错误消息差异（2026-12-08）**：动态 null 写入的拒绝时机三模式一致（均在写入点抛类型不匹配），但 IL 对闭包写回与字段写入复用局部变量守卫，消息为「变量 'x' 赋值类型不匹配」；解释器/VM 字段写入报「字段 'C.x' 类型不匹配」。按消息文本断言时需按模式区分。
-13. **无注解动态变量写 null（2026-12-12 更新）**：闭包写回动态 null 已三模式一致（均为 `true`）；仅剩普通重赋 `x <- 5; x <- getNull()` 在 IL 静默保留旧值（`x == null` 为 `false`），属 IL 静态槽与动态值分裂的既有缺口，已记入 `changes/Todo.md`。
+13. **无注解动态变量写 null（2026-12-13 已对齐）**：闭包写回与普通重赋 `x <- 5; x <- getNull()` 在三种模式下均得 `x == null` 为 `true`；IL 对函数/脚本顶层直线代码把槽位拓宽为 `object`（循环/分支/闭包路径维持预计算槽位），重赋后 `typeof` 三模式均为 `Null`。`int` 等带注解变量重赋 null 仍三模式 `TYPE_ERROR`。回归见治理方案 test.md §8.74。
 14. **未知类型注解与引用集合注解 null（2026-12-12 已对齐）**：`y:NonExistentType <- 1` 三模式均在声明点拒绝；`l:list<int> <- null` 三模式均接受（列表/数组/字典注解与 string/用户类一致）。回归见治理方案 test.md §8.23。
 15. **读取弃元的错误时点差异（2026-12-12 登记）**：`_ <- 1; PrintLine(_)` 在解释器/VM 为运行期 `NAME_ERROR`，IL 为编译期 `CompilerException`（「变量 '_' 未声明」）；与第 1 条「未定义变量在 IL 为编译期报错」同源，按模式断言时需区分阶段。
 16. **批次 12 对齐（2026-12-12）**：`ReadLine()` / `Input()` 读取标准输入并输出提示；`TestRunner` 静态方法（含 `GetStatistics` / `RunAllWithReport`）按语言静态类分派；`int` 注解拒绝 `double` 赋值（只允许 `int → double`）；`2 ^ 负整数常量` 返回 `Double`；同一模块重复 import 只执行一次模块体；`Vector` 值对象的 `GetHashCode()` 跨进程稳定。仍存差异：`catch` 变量读取 `.Message`（IL 报成员缺失），见 `changes/Todo.md`。
@@ -599,8 +599,15 @@
 24. **静态方法字段经嵌套静态调用初始化（2026-12-13 修复）**：静态方法体内的嵌套静态调用经 `SetStaticMember` 写入的静态字段值不再被外层调用进入时的快照回写覆盖（`Registry.ensureInitialized()` 后 `getCount()` 三模式一致）。回归见治理方案 test.md §8.71。
 25. **内置实例方法多余实参（2026-12-13 对齐）**：内置实例方法按语言侧声明的形参表绑定，多余实参在三种模式下都报可捕获的 `ARGUMENT_ERROR`（IL 编译期、解释器/VM 运行期），不再回落到 CLR 同名重载（`i.ToString("X")` 不再输出 `2A`、`i.Equals(42, 1)` 不再静默 `false`）。`ToString` 不开放 CLR 格式化重载。回归见治理方案 test.md §8.72。
 26. **IL 装饰函数作实参与 async 装饰器共存（2026-12-13 修复）**：`FuncLangValue.Run` 还原调用方 `IsFunc` 后，装饰器求值不再把其后声明的顶层函数登记为局部，IL 装饰器转发委托按名查找不再报 `NAME_ERROR`。回归见治理方案 test.md §8.72。
-27. **VM 字符比较（2026-12-13 修复）**：`'a' < 'b'`、`>=`、`<=` 等字符比较在 VM 不再抛 `INVALID_OPERATION_ERROR`，与解释器/IL 一致；`==`/`!=` 原有 Char 快路径不变。IL 字符串 for-in 的元素类型（`-il` 仍为单字符 String）另记，见 `changes/Todo.md`。回归见治理方案 test.md §8.73。
+27. **VM 字符比较（2026-12-13 修复）**：`'a' < 'b'`、`>=`、`<=` 等字符比较在 VM 不再抛 `INVALID_OPERATION_ERROR`，与解释器/IL 一致；`==`/`!=` 原有 Char 快路径不变。回归见治理方案 test.md §8.73。
 28. **类字段非常量默认值（2026-12-13 修复）**：字段默认值引用顶层变量或表达式（`x:int <- g * 2 + 1`）时，VM 在首次创建实例时按「类层级 + 所属字节码模块常量池」求值，与解释器/IL 一致；多次实例化各取当前值，常量默认值仍走常量池。静态字段与 mixin 字段的非常量默认值暂未支持。回归见治理方案 test.md §8.73。
+29. **IL 字符串 for-in 元素为 Char（2026-12-13 修复）**：`for c in "abc"` 的循环元素在三种模式下均为 `Char`（`TypeOf(c)`、字符比较、`ToInt`、`ToUpper` 与拼接一致）；删除历史上把 char 转单字符 string 的适配后，动态接收者的 Char 实例方法经 `CharLangValue` 分派，`object` 与 `char` 比较走动态比较。回归见治理方案 test.md §8.74。
+30. **VM tuple 泛型返回注解（2026-12-13 修复）**：`func pair() -> tuple<int, int>` 在 VM 按元组直接元素逐项校验，不再报 `TYPE_ERROR 期望 tuple<int, int>，但得到 Tuple`；嵌套、`tuple<string,int>`、泛型 `tuple<T,T>` 与 union 含 tuple 均可；非元组或元素类型不符仍报语言级 `TYPE_ERROR`。回归见治理方案 test.md §8.74。
+31. **VM 守卫异常后的调用方操作数栈（2026-12-13 修复）**：函数内守卫抛错被同函数 `catch` 后，异常展开按帧基准截断操作数栈，内联调用作为其他函数实参不再错位（`Assert.Equal(1, badReturn())` 三模式一致）。回归见治理方案 test.md §8.74。
+32. **VM 同名同元数方法重载与 IL 嵌套类（2026-12-13 修复）**：`MethodOverloadList` 在 VM 登记为方法并按「元数 + 注解类型打分」选择重载（内联缓存以可接受重载数守卫），`int`/`string` 实参分别命中对应版本；IL 递归生成嵌套类型并登记短名别名，嵌套类字段初值跳过 `TypeTemplate`，不再抛 `InvalidCastException`。嵌套实例、两级嵌套、重载三模式逐行一致。回归 `OverloadDispatchAndNestedClassCrossModeTests` 5 例，见 test.md §8.75。
+33. **`GetType()` 返回语言类型值（2026-12-13 裁决）**：语言层 `v.GetType()` 与 `TypeOf(v)` 等价，`.Name` 给出 `Int`/`String`/`Bool`/类名等语言名，不再暴露 `IntLangValue`/`Int32` 等宿主类型；IL 无参 `GetType()` 发射 `ReflectionHelper.TypeOf`，动态接收者与 null 同口径，用户类显式声明同名方法时保留用户实现。回归 `GetTypeNameCrossModeTests` 4 例，见 test.md §8.75。
+34. **mixin 静态成员、MRO 与覆盖（2026-12-13 修复）**：`mixin C with A, B` 的方法解析顺序为「自身 > `with` 靠后 > 靠前 > `extends` 父 mixin」，类自身覆盖优先；IL 静态字段读写统一 `ldsfld`/`stsfld`（运算赋值路径不再误压 `ldarg.0` 生成无效程序），VM 把 mixin 静态成员登记为同名外壳类并按优先级深度优先展开方法链。回归 `MixinStaticAndMroCrossModeTests` 5 例，见 test.md §8.75。
+35. **模块导入提升与别名快照（2026-12-13 修复）**：普通 `import "mod"` 提升模块导出（含顶层变量），同名按导入顺序后者覆盖；选择性导入在导入时刻按值拷贝；模块别名成员（`a.f()`、`a.payload`）按各自模块快照解析，IL 不再把不同别名的同名成员解析到最后一个模块。VM 现状已一致。回归 `ModuleImportScopeCrossModeTests` 6 例，见 test.md §8.75。
 
 ### 虚拟机模式
 

@@ -85,11 +85,13 @@
 
 ## 复审轮（agy review）发现的其他问题（2026-12-08）
 
-- [ ] **IL：无注解动态变量经闭包写回 null 报托管 NRE / 普通重赋静默保留旧值**
+- [x] **IL：无注解动态变量经闭包写回 null 报托管 NRE / 普通重赋静默保留旧值**
   - **来源**：复审探针 `p03e_no_annot.old8` / `p03f_plain_reassign.old8`（无类型注解，不属 G1 注解契约范围）。
   - **现象**：`x <- 5; g <- () -> { x <- getNull() }; g()`：`-f`/`-vm` 接受写回（后续 `x == null` 为 true），`-il` 运行期报 `[RUNTIME_ERROR] Object reference not set...`；纯重赋 `x <- getNull()` 时 `-il` 打印 `false`（值未变成 null），另两模式 `true`。
   - **待办**：无注解动态变量在 IL 的静态槽与动态值分裂需统一（与「非 null 错误类型顶层重赋值偏宽」同属 IL 动态赋值缺口），修复后补三模式回归。
   - **2026-12-12 复检**：闭包写回变体三模式均得 `true`（未复现 NRE）；仅剩纯重赋 `y <- 5; y <- getNull(); y == null` 在 `-il` 为 `false`。根因 narrowed 到 `CompilerVisitor.SetValueToIl` 的 object→具体槽位分支：对已有 `int` 槽写动态 null 时走 `IlValueBridge.CoerceDynamic` 收敛为 `0`，而不是把槽位拓宽为 `object`；槽位迁移会影响循环内已发出的 `ldloc`，需结合预计算槽位类型处理。
+  - **处置（2026-12-13 批次 39）**：`CompilerVisitor.SetValueToIl` 对预计算为值类型、右值为 `object` 的槽位不再收敛到值类型；新增 `CanWidenSlotToObject`（仅函数/脚本顶层直线代码、非循环、非异步、`BlockDepth<=1`、无非可空值类型注解）把槽位拓宽为 `object` 并保留 null，写槽前仍执行注解 null 守卫；循环/分支/switch/闭包捕获维持预计算路径。分支合并后再赋 null 不再报 `NULL_REFERENCE_ERROR`；`int` 注解重赋 null 三模式仍 `TYPE_ERROR`。
+  - **证据**：`/tmp/b38/il_null.old8` 修复后三模式 `true`；重赋后 `typeof(y)` 三模式 `Null`；回归 `NullReassignmentCrossModeTests` 7 例；batch39.md、test.md §8.74。
 
 - [x] **IL：未知类型注解的非 null 值放行**
   - **来源**：复审探针 `p04b_unknown_value.old8`。
@@ -172,10 +174,12 @@
   - **待办**：确定统一契约（建议三模式均原子失败并保持原值，与 `RestDestructuringRuntime.Stage` 一致），在解释器/VM 的对齐点复用 Stage 语义，补三模式回归。
   - **处置（2026-12-13 批次 15）**：`RestDestructuringRuntime` 新增 `StageArrayFixed`/`StageTupleFixed`（先校验长度再返回任何元素），解释器先暂存后统一 `Set`，IL 元组路径新增 `EmitStagedTuplePattern`（数组路径复用既有 `Stage`），VM 新增 `__array_destructure_fixed`/`__tuple_destructure_fixed` 原生并在写回前暂存。探针：`[a,b,c] <- [1,2]` 与 `(a,b,c) <- (1,2)` 捕获后均 `1|0|0`且 const 目标 `1|0`，未捕获三模式均 `INVALID_OPERATION_ERROR`，多余元素仍忽略（`exact=5|6`）。回归 `FixedDestructuringAtomicityTests`（7 例），`SYN-COL-005-E1` 的 IL 覆写已删除。
 
-- [ ] **VM：注解写回守卫异常被同函数捕获后，内联调用仍残留操作数栈值**
+- [x] **VM：注解写回守卫异常被同函数捕获后，内联调用仍残留操作数栈值**
   - **来源**：治理第四批 `AnnotatedLocalWriteBack_*` 回归编写时发现。
   - **现象**：`Assert.Equal(1, testBlock())` 中 `testBlock` 在 try 内触发写回守卫并 catch 后返回，VM 会把守卫抛出瞬间的残值留在调用方操作数栈上，导致 `Assert.Equal` 读到错位实参；先赋给局部变量再断言则正确（现有回归按此规避）。
   - **待办**：与「守卫抛出前平衡操作数栈」同源，按帧基准确截断或彻底移除守卫路径的残留副本，补内联调用回归。
+  - **处置（2026-12-13 批次 39）**：`CallFrame` 新增 `OperandStackBase`（池化时重置），`ExecuteFrame` 记录帧入口栈深；`TryHandleExceptionInline` 与慢路径 `HandleException` 在入 catch 前调用 `TruncateOperandStackToFrameBase` 截断调用方残留再压异常；生成器与异步生成器帧基准置 0。
+  - **证据**：`/tmp/o8probe/probe4.old8`（try 内返回错误类型、同函数 catch 返回，调用点 `Assert.Equal(1, badReturn())`）修复前 `-vm` ASSERTION_ERROR、修复后三模式通过；新增 `AnnotatedLocalWriteBack_InlineCallArgument_NoOperandStackResidue`（写回/返回/闭包守卫三种形态内联作两参实参）。
 
 ## 本轮最终验收中发现的测试问题（2026-12-08）
 
@@ -1117,10 +1121,11 @@ EOF
   - **现象**：`group x by x % 2 into g select g.Length`：解释器/IL 正常，VM 报 `BytecodeObject 没有属性 Length`；join/group join 的结果不受影响。
   - **处置（2026-12-12 批次 12）**：VM 字典属性访问对 `Length`/`Count` 返回条目数（与解释器 `DictionaryLangValue.Dot` 一致），其余字段名再查键。三模式 `[2, 2] / [2, 2] / [2, 1]`，join/group join 组值回归 `GroupJoin_GroupValueStillExposesLength`，见 batch12.md §1。
 
-- [ ] **模块导入后全局变量作用域不一致**
+- [x] **模块导入后全局变量作用域不一致**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 SYN-MOD 模块与类型语法族探针。
   - **现象**：`import "./modhelper.old8"` 后直接 PrintLine(helpValue)：解释器/IL 输出模块内全局变量值 21，VM 报 NAME_ERROR「名称 'helpValue' 未定义」。语法文档未规定导入模块的全局变量是否进入当前作用域。对应 `SYN-MOD-001:scope_isolation` 维度按「无统一作用域契约」排除。
   - **待办**：明确 import 的名称可见性（建议只导出显式 import 的名称），三模式一致。
+  - **处置（2026-12-13 批次 40）**：裁决为「普通 `import "mod"` 提升模块导出（含顶层变量），同名按导入顺序后者覆盖；选择性导入按导入时刻的值拷贝到别名；模块别名成员按各自模块快照解析」。实测 VM 的变量提升现状已一致（`21/42`），本轮实际修复的是 IL 模块别名成员串味：`a.f()/b.f()/a.payload/b.payload` 修复前 `20 20 20 20`，修复后三模式 `10 20 10 20`。IL 记录每个别名的导出快照（`ModuleAliasExports`、`FileModuleExports.Variables/VariableTypes`），`DotOperatorILHelper` 按别名查快照。回归 `ModuleImportScopeCrossModeTests` 6 例，见 batch40.md §2、test.md §8.75。
 
 - [x] **IL：任一函数内的 `const` 声明会让其他函数的同名局部被判「未声明」**
   - **来源**：批次 15 复核解构探针时发现（与解构改动无关，按硬规则 6 记录）。
@@ -1362,13 +1367,13 @@ EOF
   - **影响**：Conformance `SYN-MOD-006-D1` 以 VM 覆写记录该差异，不把四舍五入录为唯一快照。
   - **处置（2026-12-12）**：VM 的 `Cast` 对 double→int 改为向零截断；`7.9 as int` 三模式均为 `7`。回归 `CrossModeValueSemanticsTests.NumericOperatorContracts_MatchAcrossAllThreeModes`。Conformance 的 VM 覆写待该套件复跑后移除。见治理方案 test.md §8.15。
 
-- [ ] **IL 对联合类型形参调用 `GetType()` 生成非法 IL**
+- [x] **IL 对联合类型形参调用 `GetType()` 生成非法 IL**
   - **来源**：批次 5 探针 `/tmp/b5probe/union2.old8` 第 23 行 `value.GetType().Name`。
   - **现象**：`-il` 运行期报 `RUNTIME_ERROR Bad IL format`；`-f`/`-vm` 可调用，但返回的 `GetType().Name`
     分别为 `IntLangValue`/`StringLangValue`/`BoolLangValue` 与 `Int32`/`String`/`Boolean`。
   - **影响**：Conformance `SYN-MOD-005-N2` 只覆盖联合类型的集合元素与 `is` 守卫，不覆盖 `GetType()`。
   - **待办**：修复 IL 对联合注解形参的 `GetType()` 调用发射，并统一 `GetType().Name` 的三模式返回值。
-  - **进展**：IL 非法程序已修复（object 接收者不再按静态 `System.Type` 发抽象方法调用），`union2.old8` 三模式退出 0；`GetType().Name` 解释器仍返回 `*LangValue`、IL/VM 返回 CLR 名，名称统一留待 E4。证据见 test.md §8.7。
+  - **处置（2026-12-13 批次 40）**：非法 IL 已修复（object 接收者不再按静态 `System.Type` 发抽象方法调用）；名称统一改为语言语义：`ValueTypeGetTypeMethod` 让语言层 `GetType()` 返回与 `TypeOf` 等价的类型值，`TypeLangValue.Name` 给出 `Int`/`String`/`Bool`/类名等语言名。联合形参、`TypeOf(v).Name`、集合、用户类实例三模式逐行一致；用户类显式声明 `GetType()` 仍优先。回归 `GetTypeNameCrossModeTests` 4 例，见 batch40.md §2、test.md §8.75。
 
 - [x] **IL 的 `switch` 不匹配枚举标签分支**
   - **来源**：批次 5 探针 `/tmp/b5probe/enum2.old8`（`case Neg.Cold` / `case Neg.Cool`）。
@@ -1616,15 +1621,17 @@ EOF
   - **待办**：核查 IL 对布尔接收者 `.ToInt()` 的返回值转换路径。
   - **处置（2026-12-13 批次 29）**：`ValueTypeToIntMethod` 原先按接收者静态类型直接返回 `IntLangValue`，调用方却按原生 `int` 读取。现改为与 `ToBool/ToDouble/ToChar` 同口径：`IlValueBridge.EmitLoadWrapped` 包装接收者，helper 返回原生 `int`，`GetReturnTypeInternal => typeof(int)`。探针 `(s == "hi").ToInt()/true.ToInt()/false.ToInt()/2.9.ToInt()` 三模式 `1/0/1/0/3`；回归 `ValueConversionAndAssertMessageContractTests.BoolAndNumericToInt_AllModes`。
 
-- [ ] **方法重载与嵌套类在 VM/IL 受限**
+- [x] **方法重载与嵌套类在 VM/IL 受限**
   - **来源**：批次 12 类域去重（类声明/实例化保留片段）。
   - **现象**：重载方法在 VM 运行期报 `虚拟机模式不支持非常量默认参数表达式: MethodOverloadList`；IL 无法调用 `Outer.Make()` 返回 `Inner` 的嵌套类构造。
   - **待办**：补齐 VM 重载分派与 IL 嵌套类返回类型的解析。
+  - **处置（2026-12-13 批次 40）**：VM 把 `MethodOverloadList` 登记为方法，`SelectOverloadedMethod` 按元数 + 注解类型打分，内联缓存仅在唯一可接受重载时命中；IL 递归生成嵌套类型并登记短名别名，字段定义跳过 `TypeTemplate`。探针 `overload.old8` 三模式 `3/6/int/str`，`nested.old8`/`nested_instance.old8`/`nested_two_level.old8` 三模式 `7/7`、`5`、`21`。回归 `OverloadDispatchAndNestedClassCrossModeTests` 5 例，见 batch40.md §2、test.md §8.75。
 
-- [ ] **mixin 静态成员、MRO 与覆盖三模式不一致**
+- [x] **mixin 静态成员、MRO 与覆盖三模式不一致**
   - **来源**：批次 12 类域去重（mixin 保留片段）。
   - **现象**：mixin 静态成员在 `-f`/`-vm` 失败；`mixin C with A, B` 的 MRO 在 `-f` 取 `B`，`-il`/`-vm` 报错；类覆盖 mixin 方法在 VM 失败。
   - **待办**：统一 mixin 的静态成员、方法解析顺序与覆盖规则。
+  - **处置（2026-12-13 批次 40）**：IL 的 `MergeMixinMembers` 按「自身 > `with` 靠后 > 靠前 > `extends` 父 mixin」合并；静态字段读写统一用 `ldsfld`/`stsfld`（根因是运算赋值路径 `EmitOperationSetValueToIl` 在静态方法里压 `ldarg.0` 导致 invalid program）。VM 按优先级登记 mixin，静态成员登记为同名外壳类，方法查找沿类继承链按优先级深度优先展开。探针 `mixin_static` 三模式 `1 2 2`、`mixin_mro` 三模式 `B`、`mixin_override` 三模式 `class`。回归 `MixinStaticAndMroCrossModeTests` 5 例，见 batch40.md §2、test.md §8.75。残留：实例方法内不写类名访问静态字段（裸名）解释器与 IL/VM 仍不一致，另记「批次 40 验证顺带发现」。
 
 - [ ] **接口 `is`/`as` 与接口类型参数三模式不一致**
   - **来源**：批次 12 类域去重（接口保留片段）。
@@ -1667,7 +1674,8 @@ EOF
   - **来源**：批次 13 函数域去重（调用边界保留片段）。
   - **现象**：`-> tuple` 返回在 IL 报 `TYPE_ERROR`；字符范围比较与字符串迭代在 IL 返回 0,0,11、VM 报 `INVALID_OPERATION_ERROR`；`^` 在 `-f`/`-il` 为 int、VM 为 double；读取未赋值全局在 `-f`/`-vm` 为 `NAME_ERROR`、IL 为编译期 `COMPILER_ERROR`；类字段初始化读取顶层变量被 VM 拒绝。
   - **待办**：统一上述边界的类型与错误阶段，登记 MODE_SUPPORT。
-  - **进展（2026-12-13 批次 38）**：已解决两个子项——① VM 的 Char 比较（`< > <= >=`）补齐 Char 分支，字符范围比较三模式一致；② VM 类字段默认值支持引用顶层变量/表达式（首次实例化时按类层级与所属模块常量池求值）。仍开放：`tuple<int,int>` 返回注解在 VM 报 `TYPE_ERROR`（`-f`/`-il` 正常，批次 39 处理；裸 `(int,int)` 不是合法注解写法）、未赋值全局的错误阶段差异（`-f`/`-vm` 运行期 `NAME_ERROR`、IL 编译期，属已知阶段差异）。`^` 的幂类型经复核已三模式一致（`TypeOf(2 ^ 3)=Int`、`TypeOf(2.0 ^ 3)=Double`）。IL 字符串 for-in 元素类型（`-il` 为单字符 String、`-f`/`-vm` 为 Char）在批次 38 复核中确认仍未对齐，转批次 39 修复。见 batch38.md、test.md §8.73。
+  - **进展（2026-12-13 批次 38）**：已解决两个子项——① VM 的 Char 比较（`< > <= >=`）补齐 Char 分支，字符范围比较三模式一致；② VM 类字段默认值支持引用顶层变量/表达式（首次实例化时按类层级与所属模块常量池求值）。`^` 的幂类型经复核已三模式一致（`TypeOf(2 ^ 3)=Int`、`TypeOf(2.0 ^ 3)=Double`）。见 batch38.md、test.md §8.73。
+  - **进展（2026-12-13 批次 39）**：① IL 字符串 for-in 元素保持 `Char`（删除历史 char→string 改写，动态接收者的 Char 实例方法经 `CharLangValue` 分派），`c >= 'b'` 三模式一致；② VM 接受 `tuple<int,int>` 等泛型元组返回注解，按 `VmTupleShape` 逐项校验。剩余：裸 `(int,int)` 不是合法注解写法；未赋值全局的错误阶段差异（`-f`/`-vm` 运行期 `NAME_ERROR`、IL 编译期）属已知阶段差异。见 batch39.md、test.md §8.74。
 
 - [x] **命名参数边界差异与 IL 静默错误值**
   - **来源**：批次 13 函数域去重（命名参数保留片段）。
@@ -2091,10 +2099,11 @@ EOF
 
 ## 批次 38 探针顺带发现（2026-12-13）
 
-- [ ] **值的 `GetType().Name` 三模式返回宿主类型名**
+- [x] **值的 `GetType().Name` 三模式返回宿主类型名**
   - **来源**：批次 38 复核 union 分支探针 `/tmp/b38/union_gettype.old8`（`func show(v:int|string|bool) -> string { return v.GetType().Name }`）。
   - **现象**：`-f` 返回 `IntLangValue`/`StringLangValue`/`BoolLangValue`，`-il`/`-vm` 返回 `Int32`/`String`/`Boolean`。`.GetType()` 是作为 CLR 实例方法暴露的宿主反射，两种模式各自暴露宿主类型，均与语言类型名（`Int`/`String`/`Bool`）不对应。
   - **待办**：裁决 `.GetType()` 的契约——改为返回语言类型值（与 `TypeOf` 一致，`.Name` 给语言名）或在文档登记为宿主反射限制；改动需同步 MODE_SUPPORT 与 API_REFERENCE。
+  - **处置（2026-12-13 批次 40）**：裁决为语言语义——`GetType()` 返回与 `TypeOf` 等价的类型值，`TypeLangValue` 增加 `Name`（同 `Value`）。解释器、IL、VM 三路径统一：无参 `GetType()` 在 IL 发射 `ReflectionHelper.TypeOf`，动态接收者与 null 同口径；用户类显式声明同名方法时保留用户实现。基本类型、联合形参、集合、用户类实例均返回 `Int`/`String`/`Bool`/类名。回归 `GetTypeNameCrossModeTests` 4 例，见 batch40.md §2、test.md §8.75。
 
 ## 批次 39 验证顺带发现（2026-12-13）
 
@@ -2102,3 +2111,15 @@ EOF
   - **来源**：合入 VM tuple 返回注解修复后，在 master 上跑 `CircularReferenceTests`（Debug）。
   - **现象**：`RecursionDepth_WithinLimit_ExecutesSuccessfully`（`sumDown(100)`）在 `-c Debug` 报 `RECURSION_ERROR 最大递归深度为 200`，同一测试在 `-c Release` 通过；`VariateManager.MaxRecursionDepth=200` 且 `TryEnsureSufficientExecutionStack()` 在 Debug 加大的解释器调用栈上更早失败。与本次改动的 VM 校验无关，属既有的构建配置敏感问题。
   - **待办**：评估按构建配置放宽深度上限或降低单次语言调用的托管栈占用；在此之前该用例只在 Release 档稳定。
+
+- [ ] **`Round2PerformanceSmokeTests` 的 250 ms 时间上限在机器高负载下会误报**
+  - **来源**：批次 39 全量门禁（`20261213T024719Z-20fc0eed`）在四个并发 Agent 编译/测试期间运行，`EscapingClosureCreateAndCall_StaysWithinAllocationBudget(vm: True)` 失败；随后隔离复跑三次均为 10 ms / 1,600,000 B，Backends 全量复跑通过（该用例 222 ms，接近 250 ms 上限）。
+  - **现象**：分配量阈值（7.25 MB）远未触及，失败来自 `ms < 250` 的时间断言；CPU 被并发构建占满时真实耗时显著放大。
+  - **待办**：评估把时间上限放宽或改为可配置（如按 `Stopwatch` 的 CPU 时间而非墙钟），并在高负载机器上避免把该用例当门禁硬失败；在此之前全量门禁应在无并发构建时运行。
+
+## 批次 40 验证顺带发现（2026-12-13）
+
+- [ ] **实例方法内不写类名访问静态字段（裸名）三模式不一致**
+  - **来源**：批次 40 修复 mixin 静态成员时，继任代理用 `/tmp` 探针发现；普通类同样复现。
+  - **现象**：`static count:int <- 0` 后在实例方法里执行 `count <- count + 1`：`-f` 把静态成员按值复制到方法作用域，写入落到局部（`1/1/0`）；`-il`/`-vm` 为 `1/2/2`。裸名读取在 `-f`/`-il` 可用，`-vm` 报 `NAME_ERROR`。限定名 `M.count` / `M.bump()` 三模式一致。
+  - **待办**：统一解释器对静态成员的绑定（裸名读写应解析回类型级存储，而不是复制值）；修复后把 mixin 静态成员回归扩展到裸名形态，并同步 MODE_SUPPORT。
