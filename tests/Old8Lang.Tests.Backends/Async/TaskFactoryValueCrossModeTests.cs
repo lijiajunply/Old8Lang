@@ -106,6 +106,27 @@ public class TaskFactoryValueCrossModeTests
     }
 
     [Fact]
+    public void WhenAnyCompletedSource_ResultIsFirstCompletedValueAcrossModes()
+    {
+        // Fast TCS 先完成、Slow 保持挂起：WhenAny 的结果值必须是 "fast"。
+        // IL 曾把 TaskCompletionSource 的 Task<LangValueType> 当成无结果任务，
+        // 导致 .Result 退化为 VoidLangValue（ToStr() 为空串）。
+        const string code = """
+            fastTcs <- TaskCompletionSource()
+            slowTcs <- TaskCompletionSource()
+            fastTcs.SetResult("fast")
+            tw <- Task.WhenAny([fastTcs.Task, slowTcs.Task])
+            PrintLine("result=" + tw.Result.ToStr())
+            PrintLine("await=" + tw.Await().ToStr())
+            """;
+
+        foreach (var mode in new[] { ModeInterpreter, ModeIl, ModeVm })
+        {
+            Assert.EndsWith($"result=fast\nawait=fast\n", CaptureOutput(code, mode));
+        }
+    }
+
+    [Fact]
     public void BareTaskFactory_IsPrintableLanguageValueAcrossModes()
     {
         const string code = """

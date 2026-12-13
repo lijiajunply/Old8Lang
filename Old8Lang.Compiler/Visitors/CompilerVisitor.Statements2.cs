@@ -2028,6 +2028,18 @@ public partial class CompilerVisitor
             funcLocal.GenericClasses[key] = value;
         }
 
+        // 模块别名也在函数体的独立 DynamicMethod 里可见：模块内 `import "./x" as m` 后，
+        // 函数体里的 `m.member` 与顶层同口径按该模块自己的导出快照解析。
+        foreach (var alias in local.ModuleAliases)
+        {
+            funcLocal.ModuleAliases.Add(alias);
+        }
+
+        foreach (var (alias, exports) in local.ModuleAliasExports)
+        {
+            funcLocal.ModuleAliasExports[alias] = exports;
+        }
+
         // 先处理参数，将它们添加到funcLocal中，这样GetItemType才能正确推断返回类型
         for (var i = 0; i < funcToCompile.Ids!.Count; i++)
         {
@@ -2776,7 +2788,20 @@ public partial class CompilerVisitor
             !local.ModuleAliases.Contains(nestedAlias) &&
             local.Interpreter is not null)
         {
-            node.Accept(RuntimeVisitors.CreateInterpreter(local.Interpreter.Manager));
+            // 解释器按 manager.Path 解析相对模块路径；模块体内联期间它必须指向当前模块文件，
+            // 否则模块目录与进程工作目录不同时（例如测试的临时目录）会报「无法导入模块」。
+            var interpreterManager = local.Interpreter.Manager;
+            var interpreterPath = interpreterManager.Path;
+            interpreterManager.Path = local.FilePath;
+            try
+            {
+                node.Accept(RuntimeVisitors.CreateInterpreter(interpreterManager));
+            }
+            finally
+            {
+                interpreterManager.Path = interpreterPath;
+            }
+
             local.ModuleAliases.Add(nestedAlias);
         }
 
@@ -2828,9 +2853,12 @@ public partial class CompilerVisitor
 
                 var cachedVariableMap = BuildModuleVariableMap(moduleAbsolutePath, cachedModuleVariables);
                 var cachedPreviousModuleVariables = local.Globals?.ActiveModuleVariables;
+                var cachedPreviousModuleImports = local.Globals?.ActiveModuleImports;
                 if (local.Globals is not null)
                 {
                     local.Globals.ActiveModuleVariables = cachedVariableMap;
+                    // 缓存命中不再重放模块体，它自己 import 的变量沿用首次内联时记下的映射。
+                    local.Globals.ActiveModuleImports = new Dictionary<string, string>(StringComparer.Ordinal);
                 }
 
                 try
@@ -2845,15 +2873,19 @@ public partial class CompilerVisitor
                     if (local.Globals is not null)
                     {
                         local.Globals.ActiveModuleVariables = cachedPreviousModuleVariables;
+                        local.Globals.ActiveModuleImports = cachedPreviousModuleImports;
                     }
 
                     local.FilePath = cachedOriginalPath;
                 }
 
-                RegisterFileModuleAliases(node,
-                    local.FileModuleExports.TryGetValue(moduleAbsolutePath, out var cachedExports) ? cachedExports : null);
-                RegisterModuleAliasExports(node,
-                    local.FileModuleExports.TryGetValue(moduleAbsolutePath, out var cachedAliasExports) ? cachedAliasExports : null);
+                var cachedModuleExports =
+                    local.FileModuleExports.TryGetValue(moduleAbsolutePath, out var cachedRegistered)
+                        ? cachedRegistered
+                        : null;
+                RegisterFileModuleAliases(node, cachedModuleExports);
+                RegisterModuleAliasExports(node, cachedModuleExports);
+                PropagateModuleVariableSlots(cachedModuleExports);
                 return null;
             }
 
@@ -2892,9 +2924,14 @@ public partial class CompilerVisitor
 
                 var moduleVariableMap = BuildModuleVariableMap(moduleAbsolutePath, moduleAssignedNames);
                 var previousModuleVariables = local.Globals?.ActiveModuleVariables;
+                var previousModuleImports = local.Globals?.ActiveModuleImports;
+                // 本模块 import 进来的模块变量：内联期间由内层导入逐个登记，
+                // 内联结束后并入导出快照，供导入方的函数体绑定到提供方槽位。
+                var moduleImports = new Dictionary<string, string>(StringComparer.Ordinal);
                 if (local.Globals is not null)
                 {
                     local.Globals.ActiveModuleVariables = moduleVariableMap;
+                    local.Globals.ActiveModuleImports = moduleImports;
                 }
 
                 FileModuleExports freshExports;
@@ -2928,6 +2965,18 @@ public partial class CompilerVisitor
                     // 并把提升到全局槽位的模块变量复制回导入方裸名绑定。
                     CaptureModuleVariables(freshExports, localsBefore, moduleAssignedNames, moduleVariableMap);
                     PromoteModuleVariables(freshExports);
+                    // 该模块作用域里可读的模块变量（自己声明的优先，其次是自己 import 进来的）：
+                    // 导入方的函数体要靠它把裸名绑定到提供方模块的槽位。
+                    foreach (var (name, slotName) in moduleVariableMap)
+                    {
+                        freshExports.VariableSlots[name] = slotName;
+                    }
+
+                    foreach (var (name, slotName) in moduleImports)
+                    {
+                        freshExports.VariableSlots.TryAdd(name, slotName);
+                    }
+
                     local.FileModuleExports[moduleAbsolutePath] = freshExports;
                 }
                 finally
@@ -2935,6 +2984,7 @@ public partial class CompilerVisitor
                     if (local.Globals is not null)
                     {
                         local.Globals.ActiveModuleVariables = previousModuleVariables;
+                        local.Globals.ActiveModuleImports = previousModuleImports;
                     }
                 }
             }
@@ -2946,6 +2996,7 @@ public partial class CompilerVisitor
             local.FileModuleExports.TryGetValue(moduleAbsolutePath, out var freshRegistered);
             RegisterFileModuleAliases(node, freshRegistered);
             RegisterModuleAliasExports(node, freshRegistered);
+            PropagateModuleVariableSlots(freshRegistered);
             return null;
         }
         finally
@@ -3037,6 +3088,34 @@ public partial class CompilerVisitor
         }
 
         local.ModuleAliasExports[alias] = exports;
+    }
+
+    /// <summary>
+    /// 把刚导入模块的模块变量并入「当前模块 import 进来的变量」映射。
+    /// </summary>
+    /// <remarks>
+    /// 嵌套导入（A 导入 B，A 的导出函数读 B 的模块变量）时，B 的变量落在 B 自己的隔离槽位上。
+    /// A 的函数体编译进独立 <c>DynamicMethod</c>，看不到内联时建立的裸名局部槽，
+    /// 只能按本映射把裸名解析到 B 的槽位（同一份存储）。后导入者覆盖先导入者，
+    /// 模块自己的声明优先级由 <see cref="GlobalVariableScope.ResolveSlotName"/> 保证。
+    /// 入口程序没有模块上下文（<see cref="GlobalVariableScope.ActiveModuleImports"/> 为 null），保持既有行为。
+    /// </remarks>
+    private void PropagateModuleVariableSlots(FileModuleExports? exports)
+    {
+        if (exports is null || local.Globals is not { } globals || globals.ActiveModuleImports is not { } imports)
+        {
+            return;
+        }
+
+        foreach (var (name, slotName) in exports.VariableSlots)
+        {
+            if (name.Length == 0 || name[0] == '\u0001' || !globals.IsSlot(slotName))
+            {
+                continue;
+            }
+
+            imports[name] = slotName;
+        }
     }
 
     /// <summary>

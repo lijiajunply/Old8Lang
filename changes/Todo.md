@@ -14,6 +14,7 @@
 - [ ] **扩展开发依赖仍有 npm audit 告警**：本次更新 minimatch 和 brace-expansion 后，完整 `npm audit` 报告 18 个受影响依赖（其中 1 critical、5 high、12 moderate）；`npm audit --omit=dev` 为 0。需单独评估开发工具依赖升级及兼容性。
   - **2026-12-12 复核**：`npm audit --omit=dev` 仍为 0；完整审计已降为 11 个 moderate、0 high/critical，根因集中在 `eslint`（8→10）、`@typescript-eslint/*`（5→8）、`@vscode/vsce`（4→3.9.1）三个开发链大版本迁移；仓库内暂未提供 ESLint 配置文件，升级后需同步迁移 flat config 并补 `npm run lint` 基线。证据见治理方案 test.md §8.25，保留未关闭。
   - 进展（2026-12-12，部分完成，不勾选）：`npm audit fix` 后降至 11 moderate，全部为 devDependencies 的 `glob`/`minimatch` 传递链；运行时依赖仍为 0，`npm run compile` 与语法/LSP E2E 通过。无兼容修复：`eslint@8.57.1` 需跨大版本升级才能修掉 `glob <=14.0.5`，但 `@typescript-eslint@5.62.0` 兼容上限为 ESLint 8；`@vscode/vsce@4.1.1` 固定 `minimatch 10.2.6`（仍在公告范围）。待上游兼容版本发布后升级复跑。见 `changes/2026-12-12-Todo分阶段治理方案/test.md §8.14`。
+  - 核验（2026-12-13 批次 49，保持未关闭）：Node 26.3.0 / npm 11.16.0 下完整审计仍为 11 moderate（high/critical 0），`--omit=dev` 为 0，生产运行时仅 `vscode-languageclient@8.1.0`（minimatch ^5.1.0 不在公告范围），bundle 无暴露。`npm audit fix` 报告 no fix available，锁文件未变；受影响顶层全部为 dev（`eslint@8.57.1`、`@typescript-eslint/{parser,eslint-plugin}@5.62.0`、`@vscode/vsce@4.1.1`）。隔离验证候选 `eslint@10 + @typescript-eslint@8`（audit 0、可运行 `src`）与 vsce `overrides minimatch ^11`，均属大版本迁移，未实施；`npm run compile` 通过、`npm test` 4/4 通过，`npm run lint` 仍因仓库缺 ESLint 配置失败（既有基线缺口）。待决定是否执行 ESLint 10/flat config 迁移。
 - [x] **扩展 DAP E2E 测试仍查旧应用路径**：`vscode-old8lang/test/run-tests.js` 的 `locateBinary` 按仓库根 `Old8Lang.App/bin/{Debug,Release}/net10.0` 查找，应用已迁到 `apps/Old8Lang.App`（提交 `d18b93ec`），DAP E2E 报无法定位 `Old8Lang.App.dll`；语法与 LSP E2E 不受影响。需把候选路径改为 `apps/Old8Lang.App`。
   - 处置（2026-12-12）：`locateBinary` 同时尝试 `apps/<项目>/bin/{Debug,Release}` 与仓库根旧路径，按存在性选择；DAP `Old8Lang.App --dap` E2E 重新通过。见治理方案 test.md §8.19。
 
@@ -28,6 +29,7 @@
   - 2026-12-05 第三轮 B2：新增 `AwaitInterleavingMatrixTests`（受控 TCS 交错、故障/取消、实例隔离、探针开关一致性、静态状态机/IL 形状），并从 20 个独立进程各跑 10,000 次、共 200,000 次；历史用例 50 个独立进程与完整默认档 3 次均通过。仍未复现，未改产品代码；边界为仅 IL 后端、宿主侧被动探针、不控制系统调度/GC 时机。证据：`changes/2026-12-05-第三轮性能与确定性验证/test.md` §7。
   - 2026-12-06 第五轮阶段 4：新增 `FailureDump_InjectedHostError_WritesSourceMoveNextMetaAndEventsWithSeedAndThreadIds` 验证测试宿主故障注入时 `source.old8`/`movenext.il`/`meta.json`/`events.jsonl`（含 seed、线程 ID、IL 形状）完整落盘；固定 `O8_AWAIT_SEED=20261206` 下 `O8_AWAIT_PROBE=1`（8/8）、`O8_AWAIT_PROBE=0`（8/8）及性能档受控压力（1/1）均通过，仍未复现，未修改产品异步状态机，继续保持未解决。证据：`changes/2026-12-06-第五轮性能再验收与编译生命周期/test.md`。
   - 2026-12-06 第五轮阶段 4：在 `AwaitInterleavingMatrixTests` 新增宿主侧故障注入验证 `FailureDump_InjectedHostError_WritesSourceMoveNextMetaAndEventsWithSeedAndThreadIds`（不改产品状态机），验证 `source.old8`、`movenext.il`、`meta.json`、`events.jsonl` 与 seed/线程 ID/IL 形状落盘可用；固定 `O8_AWAIT_SEED=20261206` 在 `O8_AWAIT_PROBE=1`（8/8）与 `O8_AWAIT_PROBE=0`（8/8）下结果一致；性能压力档（1/1）通过。仍未复现历史偶发空串，未修改产品状态机，保持未解决。
+  - 复检（2026-12-13 批次 49，G17 预算）：按原形态（async 函数内条件分支 `await Task.Delay(0/1/10)`，顶层 await）每形态在 `-il` 独立进程各跑 30 次，共 90 次，全部输出 `cond[fast]/cond[slow]`，空串/异常 0；`-f`/`-vm` 各 3 次全过。仍未复现，保持未勾选，证据见治理方案 `test.md §8.83`。
 
 - [ ] **IL 异步函数中「保存局部副本后 await，期间全局类实例被重绑定」触发 MoveNext NRE（2026-12-07 `??`/`?.` 快照回归探针中发现）**
   - **来源**：`changes/2026-12-07-空值合并与安全访问/` 的对照探针；**不含 `??`/`?.` 同样复现**：`recv <- target; tmp <- await swap("!"); return recv.greet(tmp)`，其中 `swap` 在 await 内把全局 `target <- null`。
@@ -1117,6 +1119,7 @@ EOF
   - **来源**：批次 20 验证同步生成器恢复迭代时发现（按硬规则 6 记录）。
   - **现象**：`async func outer()` 内 `async for v in produce()` 且循环体 `yield` 的形态，在同进程先编译并运行另一段 IL 程序后再运行该程序，`-il` 约 1/3 概率只消费首个值（`total=10`）；单独运行该测试、或 CLI 连续 20 次运行同一 `.old8`，均 20/20 正常。
   - **待办**：排查 `IlAsyncGeneratorStream`/`IlSyncGenerator` 在同进程多次编译运行时的状态串扰（重点 `IlAsyncYieldEmitter` 的 `_hasYielded`/`_resumeTcs` 与线程池可续体），确认是否影响生产场景。
+  - 复检（2026-12-13 批次 49）：按原形态新增 `AsyncGeneratorSameProcessProbeTests`（`[Collection("Sequential")]`，单测内先编译执行简单 IL，再编译执行 `async for`+`yield` 管线并断言消费数=10），完整测试进程重复运行 10 次全部通过，合计 200 组、400 次 IL 编译，无 `total≠10`。未复现，保留测试作为回归守卫；保持未勾选，证据见治理方案 `test.md §8.83`。
 
 - [x] **同步生成器的 `async for` 分支不重置 `BreakFlag`**
   - **来源**：批次 19 生成器清理代理发现（按硬规则 6 记录）。
@@ -1217,18 +1220,23 @@ EOF
   - **待办**：为 `Then` continuation 提供独立克隆管理器或为作用域栈加并发保护，与 VM/IL 的隔离语义对齐，
     补三模式回归；在此之前 Conformance 的 THR001/THR002 显式 `Join` 等待 continuation 完成后再继续，
     以保持契约用例确定性（期望输出不变）。
-  - **附带缺口**：`ThreadLangValue.Then` 在 continuation 返回 `spawn(void函数)` 时于结果传播处调用
+  - **附带缺口（2026-12-13 已修复）**：`ThreadLangValue.Then` 在 continuation 返回 `spawn(void函数)` 时于结果传播处调用
     `VoidLangValue.GetValue()` 抛 `INVALID_OPERATION_ERROR`；此前用例未 `Join`，异常被静默吞掉。
-    Conformance 用例已改为 continuation 返回 `spawn(work)`（int）并 `Join` 观察结果，期望输出不变；
-    产品侧应允许 void 结果并单独补回归。
+    现结果传播改为保留空结果（`SetResult(null)`），`Join` 返回 void 值，三模式一致为「类型 `Value`、文本为空」；
+    回归 `ThreadThenVoidResultCrossModeTests`。Conformance 的 THR 用例保持不变（continuation 返回 int 线程）。
+  - **同源遗留（未修，实测记录）**：`ThreadLangValue.WithTimeout` 仍用 `Join().GetValue()` 传播结果，void 线程下解释器抛
+    `INVALID_OPERATION_ERROR`（`-il` / `-vm` 正常）；`spawn(...).Retry(n)` 在解释器报「Retry 只能用于函数调用」，IL/VM 可用。
+    另解释器对 continuation 形参做类型校验：`Then((r:int) -> …)` 在 continuation 收到 void 时报 `TYPE_ERROR`，IL/VM 不校验。
+    以上均为既有三模式差异，未纳入本次修改范围。
 
-- [ ] **VM 外部互操作的 long 参数/返回值在 Windows 上被截断**
+- [x] **VM 外部互操作的 long 参数/返回值在 Windows 上被截断**
   - **来源**：`changes/2026-12-08-测试职责收敛与去重方案/` 三平台验收。GitHub Actions Windows 完整档
     （run 48940822491，commit d4d3b572）`Old8Lang.Tests.VirtualMachine.Extern.VMExternConventionTests.ExternLongArgumentAndReturn_ConvertsCorrectly`
     期望 `1234567890123`、实际 `1912276171`；Linux/macOS 同用例通过。
   - **状态**：已在 `tests/Catalog/known-defects.json` 登记平台限定基线 `DEF-WIN-EXTERN-LONG-IL`（`platforms: ["win32-amd64"]`），
     pr 门禁按 KnownFailure 列出，strict 档仍失败；不计为产品正确性通过。
   - **待办**：核对 Windows 调用约定下 long 的栈/寄存器宽度与转换路径，修复后移除该基线。
+  - **处置（2026-12-13 批次 49）**：缺陷在用例而非封送路径。`ExternFunctionWrapper.InvokeNativeDll` 按 `typeof(long)` 生成委托，栈/寄存器宽度正确；Windows 是 LLP64，`msvcrt!labs` 的 C `long` 只有 32 位，把 64 位实参截断成低 32 位（`1912276171` 即 `1234567890123` 的低 32 位）。用例改用跨平台 64 位的 `llabs`（Windows 上位于 `ucrtbase.dll`），并移除 `DEF-WIN-EXTERN-LONG-IL` 基线（`entries` 清零）。macOS 针对性回归 16/16 通过；Windows 主机在本仓库不可用，Windows CI 上的实际结果待下次三平台验收确认。
 
 - [x] **VM：嵌套元组字面量的深层索引失效**
   - **来源**：`changes/2026-12-08-测试职责收敛与去重方案/` 批次 2（Compiler/Collections）去重探针
@@ -1585,7 +1593,7 @@ EOF
   - **待办**：IL 增加循环导入检测并统一错误码。
   - **处置（2026-12-12）**：IL 在编译期用 `LocalManager.ModuleImportStack` 检测重复展开并抛 `ImportError`（不再沿 `ModuleCache` 递归）；VM 的子模块虚拟机继承父注册表的「加载中」集合，同样输出 IMPORT_ERROR；`-vm` 修复前也会栈溢出（退出 134），一并覆盖。三模式现均退出 1 并给出循环依赖诊断。证据见 `changes/2026-12-12-Todo分阶段治理方案/test.md` §8.5，回归 `CircularImportRetainedTests` 3/3。
 
-- [ ] **模块命名空间隔离与提升顺序三模式不一致**
+- [x] **模块命名空间隔离与提升顺序三模式不一致**
   - **来源**：批次 11 模块域去重（`Interpreter/Modules/Namespace/ModuleNamespace*` 保留）。
   - **现象**：同名符号提升顺序在解释器/其它模式呈 first-wins 与 later-wins 差异，选择性别名导入在 IL/VM 报 `NAME_ERROR`。
   - **待办**：统一命名空间隔离与导入提升规则，登记 MODE_SUPPORT。
@@ -1593,6 +1601,7 @@ EOF
   - **处置（2026-12-13 批次 47，m4）**：IL 命名空间别名成员访问改为按该别名的导出快照（`ModuleAliasExports`）解析，两个模块的同名函数不再串味；回归 `ModuleAliasSameNameFunctionCrossModeTests` 3 例（同签名、不同参数类型、与普通导入混用），三模式输出一致。
   - **处置（2026-12-13 批次 48，m3 原形收口）**：原 m3 形状（同模块内函数读写模块级变量）在当前 HEAD 的普通/选择性/别名三种导入形式下 `-f`/`-il`/`-vm` 均输出 `42`，批次 44 的模块变量存储共享已覆盖。
   - **仍待办（批次 48 工具复检发现）**：嵌套导入链上，被导入模块的函数读取再下一层导入模块的变量（`base`）时，`-il` 报「变量 'base' 未声明」，`-f`/`-vm` 正常（普通/选择性/别名三种入口同形）。见下方「批次 48 探针顺带发现」。
+  - **处置（2026-12-13 批次 49，M1）**：IL 内联导入时记录 `GlobalVariableScope.ActiveModuleImports`，被内联模块的模块变量槽位进入 `FileModuleExports.VariableSlots`，模块函数内访问下层模块变量与 `alias.member` 都按提供方槽位读取；探针 `/tmp/b48p/m3n/` 的普通/嵌套两级/别名/选择性四种入口三模式均 `42`/`41`。回归 `NestedModuleVariableCrossModeTests` 7 例。该条目收口；同批复检发现的入口函数内读导入变量、VM 导入写回、相对导入基准目录三项差异已另立待办。
 
 - [x] **VM 字典转导入类实例的默认字段丢失**
   - **来源**：批次 11 模块域去重（`VM/Modules/VMImportTests` 保留）。
@@ -1686,12 +1695,18 @@ EOF
   - **待办**：特化时替换函数体内局部变量/参数的 `T` 注解（解释器与 VM）。
   - **处置（2026-12-13 批次 29）**：解释器 `VariateManager.ResolveGenericAnnotation` 按 `CurrentFunctionTypeArgumentMapping` 替换局部变量/循环变量/解构目标注解；IL `GenericTypeResolver.ResolveAnnotation` 与 VM `BytecodeVisitor.Generics` 按特化映射替换并保留可空/泛型/联合结构。显式/隐式类型参数、列表局部、可空注解三模式一致，`struct` 约束违反三模式 `TYPE_ERROR`；回归 `GenericBodyLocalAnnotationSpecializationTests` 5 例。
 
-- [ ] **函数调用/返回边界三模式差异**
+- [x] **函数调用/返回边界三模式差异**
   - **来源**：批次 13 函数域去重（调用边界保留片段）。
   - **现象**：`-> tuple` 返回在 IL 报 `TYPE_ERROR`；字符范围比较与字符串迭代在 IL 返回 0,0,11、VM 报 `INVALID_OPERATION_ERROR`；`^` 在 `-f`/`-il` 为 int、VM 为 double；读取未赋值全局在 `-f`/`-vm` 为 `NAME_ERROR`、IL 为编译期 `COMPILER_ERROR`；类字段初始化读取顶层变量被 VM 拒绝。
   - **待办**：统一上述边界的类型与错误阶段，登记 MODE_SUPPORT。
   - **进展（2026-12-13 批次 38）**：已解决两个子项——① VM 的 Char 比较（`< > <= >=`）补齐 Char 分支，字符范围比较三模式一致；② VM 类字段默认值支持引用顶层变量/表达式（首次实例化时按类层级与所属模块常量池求值）。`^` 的幂类型经复核已三模式一致（`TypeOf(2 ^ 3)=Int`、`TypeOf(2.0 ^ 3)=Double`）。见 batch38.md、test.md §8.73。
   - **进展（2026-12-13 批次 39）**：① IL 字符串 for-in 元素保持 `Char`（删除历史 char→string 改写，动态接收者的 Char 实例方法经 `CharLangValue` 分派），`c >= 'b'` 三模式一致；② VM 接受 `tuple<int,int>` 等泛型元组返回注解，按 `VmTupleShape` 逐项校验。剩余：裸 `(int,int)` 不是合法注解写法；未赋值全局的错误阶段差异（`-f`/`-vm` 运行期 `NAME_ERROR`、IL 编译期）属已知阶段差异。见 batch39.md、test.md §8.74。
+  - **处置（2026-12-13 批次 49）**：残留两项裁决完成并登记 MODE_SUPPORT §第四十九批。① 裸 `(int,int)` 三模式均在解析期报 `SYNTAX_ERROR`（「表达式 'int' 不能作为独立语句使用」），合法写法为 `tuple<int,int>`，属写法问题而非模式差异；② 从未声明名字的读取三模式一致（`-f`/`-vm` 运行期 `NAME_ERROR`、`-il` 编译期拒绝），属已登记阶段差异。探针 `/tmp/b49p/tuple_ann.old8`、`unassigned_global2.old8`。顺带发现「先读后赋值」的 VM `null` 形态另立条目。
+
+- [ ] **全局变量先读后赋值在 VM 输出 `null`**
+  - **来源**：批次 49 裁决调用/返回边界时探针顺带发现。
+  - **现象**：`PrintLine(x)` 之后才 `x <- 5` 时，`-f` 报运行期 `NAME_ERROR 名称 'x' 未定义`、`-il` 编译期拒绝，而 VM 因模块级全局预声明输出 `null`。
+  - **待办**：裁决 VM 全局预初始化为空值的语义是否保留（如保留则在 MODE_SUPPORT 明确登记，否则改为读取未赋值全局时报 `NAME_ERROR`）。
 
 - [x] **命名参数边界差异与 IL 静默错误值**
   - **来源**：批次 13 函数域去重（命名参数保留片段）。
@@ -1766,10 +1781,22 @@ EOF
   - **待办**：修复 IL/VM 生成器管线中 filter 的组合。
   - **处置（2026-12-13 批次 19 复测）**：按同一形状（source/filter/transform 三层生成器，偶数平方和 220）在当前 HEAD 三模式均通过，缺陷已被前批生成器改动收口；新增回归 `GeneratorPipelineFilterCrossModeTests` 防止回退。无需代码改动。
 
-- [ ] **async 域保留用例的未探针项**
+- [x] **IL `Task.WhenAny([...]).Result` 对 TaskCompletionSource 任务返回空值**
+  - **来源**：批次 49 async 探针（批次 14 未探针项补探）。
+  - **现象**：`Task.WhenAny([fastTcs.Task, slowTcs.Task]).Result` 在 `-f`/`-vm` 输出 `fast`，`-il` 输出空串；`await Task.WhenAny(...)` 形态已一致，只有先赋值再 `.Result` 暴露。
+  - **处置（2026-12-13 批次 49）**：两处根因——① `StaticClassCompiler.CompileTaskWhenAny` 直接调 CLR `Task.WhenAny(Task<object>[])` 返回 `Task<Task<object>>`（内层任务），改为与成员调用路径共用 `RuntimeWhenAny`；② `RuntimeWhenAny` 只按 `Task<object>` 取结果，而语言任务 `TaskCompletionSource().Task` 是 `Task<LangValueType>`，被判成无结果任务退化为 `VoidLangValue`，改为 await 后按实际泛型任务反射取 `Result`。无结果任务仍保留 `VoidLangValue`（批次 46 契约不变）。
+  - **证据**：`/tmp/b49p/whenany_dbg.old8` 三模式 `type=String / [fast]`；回归 `TaskFactoryValueCrossModeTests.WhenAnyCompletedSource_ResultIsFirstCompletedValueAcrossModes`；Task/WhenAny 相关 25 例与 `ApiTaskStaticClassConformanceTests` 25 例全过。
+
+- [x] **async 域保留用例的未探针项**
   - **来源**：批次 14 async 域去重（dossier `unverified`）。
   - **现象**：解释器 TaskAPI 7 个墙钟/调度方法、`AsyncFunction_WithException` 运行时值内部观测、TaskDelay 墙钟与 DelayWithCancellation、IL `AwaitWithTaskWhenAny`、生成器 Prime/Factorial/Caching/External/ComplexDataStructures 代表化、VMAsyncGeneratorDebug 字节码元数据断言，均未做语言级三模式复现。
   - **待办**：需要时补确定性探针再决定是否收敛。
+  - **处置（2026-12-13 批次 49）**：语言级探针补齐——`Task.Delay(10)`+`Wait`、`Task.Delay(10, token)`、`await Task.WhenAny`、生成器 primes/factorials/caching 代表项三模式一致；`WhenAny(...).Result` 暴露出 IL 空值缺陷，已单列并修复。剩余 `AsyncFunction_WithException` 与 `VMAsyncGeneratorDebug` 属后端运行时值/字节码元数据内部观测，不是语言级契约差异，保留各后端自身断言，不做跨模式复现。见 test.md §8.83。
+
+- [ ] **IL 异步函数把分支内首次赋值的变量提升到函数作用域**
+  - **来源**：批次 49 async 探针顺带发现（`/tmp/b49a/isolate_async_branch_nodelay.old8`）。
+  - **现象**：`async func choose(flag) { if flag { result <- "fast" } else { result <- "slow" } return result }` 在 `-il` 输出 `cond[fast]/cond[slow]`，`-f`/`-vm` 报 `NAME_ERROR 名称 'result' 未定义`；同形同步函数三模式均拒绝（IL 编译期）。
+  - **待办**：裁决分支内首次赋值的作用域（应沿用同步/解释器/VM 的块作用域），修正 IL 异步状态机的变量提升。
 
 - [x] **数组+列表混合拼接在 IL 返回垃圾整数**
   - **来源**：批次 15 集合域去重（集合拼接保留片段）。
@@ -2409,12 +2436,29 @@ EOF
 
 ## 批次 48 探针顺带发现（2026-12-13）
 
-- [ ] **IL 嵌套导入链上模块函数读取下层模块变量报「变量未声明」**
+- [x] **IL 嵌套导入链上模块函数读取下层模块变量报「变量未声明」**
   - **来源**：批次 48 工具代理复检 m3 时的探针 `/tmp/b48p/c/main_{nested,nested2,sel,alias}.old8`。
   - **现象**：模块 A 导入模块 B、B 的函数读取 B 自己导入的模块 C 的模块级变量（`base`）时，`-f` 输出 `42`/`41` 等正确值，`-vm` 同值，`-il` 报 `变量 'base' 未声明`（普通、选择性、别名三种导入入口同形）；同模块内「函数后声明变量」与「函数读写本模块变量」在 IL 已正常。
   - **待办**：IL 内联多层模块时把下层模块的模块级变量绑定传播到引用处，补回归。独立于批次 44 已收口的单层形态。
+  - **处置（2026-12-13 批次 49）**：`GlobalVariableScope` 增加「本模块 import 进来的变量」映射（`ActiveModuleImports`，按嵌套栈式保存/恢复），模块内联结束时按提供方模块的隔离槽位把变量登记进外层映射并在 `ResolveSlotName` 里解析；`FileModuleExports.VariableSlots` 记录模块可见变量的槽位，缓存命中同样可传播。模块函数体经 `VisitFuncInit` 继承 `ModuleAliases`/`ModuleAliasExports`，`alias.member` 在非顶层作用域改读提供方槽位。探针 `/tmp/b48p/m3n/`：修复前 `main_nested`/`main_nested2`/`main_sel` 的 `-il` 报「变量 'base' 未声明」、`main_alias` 报「变量 'b' 未声明」；修复后 `main_nested`/`main_nested2` 三模式均 `42`/`41`，`main_sel`/`main_alias` 三模式均 `41`。回归 `NestedModuleVariableCrossModeTests`（7 例）。
 
-- [ ] **VM 类方法体内裸名前向调用（`return b()`，`b` 声明在后）报名称未定义**
+- [ ] **IL 入口程序函数读取导入模块的模块级变量仍报「变量未声明」**
+  - **来源**：批次 49 复检嵌套导入时的探针 `/tmp/b49x/main_entryfn.old8`（入口 `import "./b.old8"` 后 `func readBase() -> int { return base }`）。
+  - **现象**：`-f` 输出 `41`，`-il` 报 `变量 'base' 未声明`。入口程序没有模块上下文，本次修复只把绑定传播到「模块内 import」，未覆盖入口作用域。
+  - **待办**：给入口程序也建立导入变量映射，并按「入口自己的顶层槽位优先、其次导入提升」解析；同时处理入口顶层重新赋值与函数体读取的存储一致性。
+
+- [ ] **VM 模块函数写入导入的模块变量不与下层模块共享存储**
+  - **来源**：批次 49 嵌套导入探针 `/tmp/b49z/main_write.old8`（A 的 `writeBase(10)` 写 B 的 `base`，再读 A 的 `readBase()`/`bumpA()`）。
+  - **现象**：`-f` 与 `-il` 输出 `10`/`11`（写回共享绑定），`-vm` 输出 `41`/`42`（写入落在副本上）。本次修复让 IL 与解释器一致，VM 侧差异待裁决。
+  - **待办**：按解释器语义统一 VM 的导入变量写入是否回写提供方模块作用域。
+
+- [ ] **入口文件里的相对导入在 `-f`/`-il` 按当前工作目录解析，`-vm` 按入口文件目录解析**
+  - **来源**：批次 49 复检探针时顺带发现：在 worktree 根目录执行 `-f/-il /tmp/b48p/m3n/main_alias.old8`，`import "./b"` 被解析成「当前目录/b.old8」并报模块不存在；同一条命令 `-vm` 正常输出 `41`。`cd` 到模块目录后三模式一致。
+  - **现象**：解释器与 IL 的入口导入以进程当前目录为基准，VM 以入口文件所在目录（`baseDirectory`）为基准，跨模式不一致。
+  - **待办**：统一入口相对导入的基准目录（优先入口文件目录，找不到再回退当前目录），并补跨模式回归。与本次 IL 模块变量绑定无关，按硬规则 6 记录。
+
+- [x] **VM mixin 方法体内裸名前向调用（`return name()`，`name` 声明在后）报名称未定义**
   - **来源**：批次 48 前向声明泛型探针顺带发现（IL 代理报告）。
   - **现象**：方法与后声明的同类方法之间以裸名互相调用（含非泛型形态），`-f`/`-il` 正常，`-vm` 报 `NAME_ERROR 名称 'b' 未定义`。
   - **待办**：VM 类体编译期预先登记全部方法的符号，允许裸名前向调用。
+  - **处置（2026-12-13 批次 49，V1 收口）**：复检确认普通类方法的前向裸名调用已在批次 47 的「先登记签名再编译方法体」中修复（`class_fwd` 探针三模式 `7`）；残留缺陷只在 mixin 方法体。VM 现在对 mixin 同样先登记全部方法占位元数据、把 mixin 元数据先入表再编译方法体，并让 `IsInstanceMethodInClassChain` 识别 mixin 名、沿 mixin 自身与父 mixin 查找实例方法（运行期按 `this` 实际类型分派）。探针 `/tmp/b49v/mixin_fwd.old8` 修复前 `-vm` 报 `名称 'name' 未定义`，修复后三模式均 `hi o8`。回归 `ForwardBareNameMethodCallCrossModeTests` 6 例（普通类位置/命名/语句/互递归 + mixin 位置/命名）。

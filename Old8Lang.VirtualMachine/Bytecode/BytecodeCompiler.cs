@@ -2057,8 +2057,20 @@ public class BytecodeCompiler : IBytecodeCompiler
     /// 类（含父类链）是否声明了指定名称的实例方法。
     /// 供类方法体内的裸方法调用按隐式 <c>this.method()</c> 解析。
     /// </summary>
+    /// <remarks>
+    /// 方法体编译期的「当前类」也可能是一个 mixin（<see cref="DeclareMixin"/> 以 mixin 名
+    /// 作 <c>this</c> 的声明类型）：mixin 方法体里的裸名调用要沿 mixin 自身与父 mixin
+    /// 的方法表解析，运行期再按实现类的实际类型分派。
+    /// </remarks>
     public bool IsInstanceMethodInClassChain(string className, string methodName)
     {
+        // mixin 与同名静态外壳类可能同时存在，先按 mixin 处理：
+        // 外壳类只登记静态成员，查不到实例方法。
+        if (_bytecodeFile.Mixins.Any(mixin => mixin.Name == className))
+        {
+            return IsInstanceMethodInMixin(className, methodName, new HashSet<string>(StringComparer.Ordinal));
+        }
+
         var visitedClasses = new HashSet<string>(StringComparer.Ordinal);
         var visitedMixins = new HashSet<string>(StringComparer.Ordinal);
         var current = className;
@@ -2658,12 +2670,31 @@ public class BytecodeCompiler : IBytecodeCompiler
             mixinFieldContext.StaticFields.AddRange(staticHolder.StaticFields);
         }
 
+        // 先登记全部方法签名（占位元数据），再编译方法体：mixin 方法体里的裸名调用
+        // 与类方法同样按隐式 this 解析。签名先就位后，方法体才能命中写在后面的
+        // 同类 mixin 方法；方法体编译完成后回填 Function。
+        var methodBodies = new List<(string MethodName, MethodMetadata Method, FuncLangValue Body)>(methods.Count);
+        foreach (var (methodName, funcValue) in methods)
+        {
+            var methodMetadata = new MethodMetadata
+            {
+                Name = methodName,
+                IsStatic = false
+            };
+            mixinMetadata.Methods.Add(methodMetadata);
+            methodBodies.Add((methodName, methodMetadata, funcValue));
+        }
+
+        // 方法体里的裸名方法要沿 mixin 自身与父 mixin 的方法表解析，
+        // 查找表是 _bytecodeFile.Mixins，因此元数据必须在编译方法体之前入表。
+        _bytecodeFile.Mixins.Add(mixinMetadata);
+
         var previousClass = _currentClass;
         _currentClass = mixinFieldContext;
 
         try
         {
-            foreach (var (methodName, funcValue) in methods)
+            foreach (var (methodName, methodMetadata, funcValue) in methodBodies)
             {
                 var paramNames = funcValue.Ids?.Select(id => id.IdName).ToList() ?? [];
                 var paramTypes = funcValue.Ids?.Select(id => id.AssumptionType).ToList() ?? [];
@@ -2700,20 +2731,13 @@ public class BytecodeCompiler : IBytecodeCompiler
                     discardParameters: mixinMethodDiscards
                 );
 
-                mixinMetadata.Methods.Add(new MethodMetadata
-                {
-                    Name = methodName,
-                    IsStatic = false,
-                    Function = functionMetadata
-                });
+                methodMetadata.Function = functionMetadata;
             }
         }
         finally
         {
             _currentClass = previousClass;
         }
-
-        _bytecodeFile.Mixins.Add(mixinMetadata);
     }
 
     /// <summary>

@@ -40,9 +40,35 @@ public sealed class GlobalVariableScope
     /// </remarks>
     public IReadOnlyDictionary<string, string>? ActiveModuleVariables { get; set; }
 
+    /// <summary>
+    /// 当前模块通过 <c>import</c> 提升进来的模块顶层变量：原始名 → 提供它的模块的隔离槽位名。
+    /// </summary>
+    /// <remarks>
+    /// 嵌套导入（A 导入 B、A 的导出函数又读 B 的模块变量）时，B 的内联在 A 体内完成：
+    /// B 的变量只落在 B 自己的隔离槽位上，A 的函数体在独立 <c>DynamicMethod</c> 里
+    /// 拿不到内联时建立的裸名局部槽。这里把「A 作用域里可读的模块变量」记下来，
+    /// 让 A 的函数体在引用处绑定到提供方模块的同一份槽位存储。
+    /// 与 <see cref="ActiveModuleVariables"/> 一样按嵌套栈式保存/恢复。
+    /// </remarks>
+    public Dictionary<string, string>? ActiveModuleImports { get; set; }
+
     /// <summary>把标识符名换成当前模块的隔离槽位名；不在映射内时原样返回。</summary>
-    public string ResolveSlotName(string name) =>
-        ActiveModuleVariables is { } map && map.TryGetValue(name, out var slotName) ? slotName : name;
+    public string ResolveSlotName(string name)
+    {
+        if (ActiveModuleVariables is { } ownMap && ownMap.TryGetValue(name, out var ownSlot))
+        {
+            return ownSlot;
+        }
+
+        // 本模块 import 进来的模块变量：提供方模块的槽位才是真实存储，
+        // 函数体只能按这条槽位读写（否则嵌套导入的内层变量会被判成「变量未声明」）。
+        if (ActiveModuleImports is { } importedMap && importedMap.TryGetValue(name, out var importedSlot))
+        {
+            return importedSlot;
+        }
+
+        return name;
+    }
 
     public bool IsGlobal(string name) => Types.ContainsKey(name);
 

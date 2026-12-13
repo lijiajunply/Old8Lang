@@ -2844,3 +2844,34 @@ Todo「方法重载与嵌套类在 VM/IL 受限」、Todo「IL 对联合类型�
 - `--self-test` 通过（EXIT=0）：`R-COVERAGE / R-DEFECT / R-DEFECT-PRECISE / R-EVIDENCE / R-ASSERTION / R-DECLARED / R-STAGE 反例全部检出`；全绿运次下由内存合成 KnownFailure 驱动 R-DEFECT-PRECISE，不再前置失败。常规校验（不带 `--self-test`）同样 EXIT=0。
 - `check_layout.py` 通过。
 - 注意：`R-STAGE` 反例需要 `dotnet` 在 PATH 中（runner 以 `--app …Old8Lang.App.dll` 启动）；未导出 `/usr/local/share/dotnet` 时会报 `R-STAGE: CLI runner 未输出错误阶段不匹配诊断`，属环境问题而非工具缺陷。
+
+## 8.83 批次 49 修复记录（2026-12-13）
+
+**探针（修复前 → 修复后，三模式）**
+
+| 探针 | 修复前 | 修复后 |
+|---|---|---|
+| IL 嵌套导入链 `/tmp/b48p/m3n/main_nested.old8`、`main_nested2.old8` | `-il` `变量 'base' 未声明`；`-f`/`-vm` `42`/`41` | 三模式 `42`/`41` |
+| 别名/选择性导入 `/tmp/b48p/m3n/main_alias.old8`、`main_sel.old8` | `-il` `变量 'b' 未声明`；`-f`/`-vm` `41` | 三模式 `41` |
+| `Thread.Then` 返回 void 线程 `/tmp/b49-probe3.old8` | `-f` 抛 `INVALID_OPERATION_ERROR` | 三模式 `work`/`work2`/`then-join-str=[]` |
+| VM mixin 裸名前向调用 `/tmp/b49v/mixin_fwd.old8` | `-vm` `NAME_ERROR 名称 'name' 未定义`；`-f`/`-il` `hi o8` | 三模式 `hi o8`（普通类形态 `/tmp/b49v/class_fwd.old8` 修复前后三模式均 `7`） |
+| `Task.WhenAny([fastTcs.Task, slowTcs.Task]).Result`（xUnit 探针） | `-il` `.Result` 为空串（`TaskCompletionSource().Task` 为 `Task<LangValueType>`，不匹配 `Task<object>` 分支） | 三模式 `result=fast`/`await=fast`；无结果任务仍为空值 |
+| VM extern `long`（Windows） | 测试用 `msvcrt!labs`（32 位 C `long`）截断 64 位值 | 用例改用 `llabs`（ucrtbase/glibc/libSystem），包装按 `typeof(long)` 传递；macOS 16/16 |
+| async 保留项探针（Delay/带 token Delay/await WhenAny/生成器） | 未探针 | 三模式一致 |
+| await 条件分支（G17 复检） | 历史偶发空串 | `-il` 90/90 通过，未复现，保持待办 |
+| IL 异步生成器同进程连续编译（A1 复检） | 历史偶发提前结束 | 10 个进程 × 20 轮、200 组/400 次编译全过，未复现，保持待办 |
+
+**回归**
+
+- 新增 `tests/Old8Lang.Tests.Backends/Compiler/Modules/NestedModuleVariableCrossModeTests.cs`（7 例）、`Compiler/Generators/AsyncGeneratorSameProcessProbeTests.cs`、`Interpreter/Threads/ThreadThenVoidResultCrossModeTests.cs`（2 例）、`VirtualMachine/Classes/ForwardBareNameMethodCallCrossModeTests.cs`（6 例）。
+- `TaskFactoryValueCrossModeTests` 增补 `WhenAnyCompletedSource_ResultIsFirstCompletedValueAcrossModes`，全套 7/7。
+- 针对性运行（NestedModule + ThreadThen + TaskFactory + ForwardBareName + AsyncGeneratorProbe）：22/22 + 探针通过。
+- `dotnet test tests/Old8Lang.Tests.Backends -c Release`：2387 通过 / 2 跳过 / 0 失败（41s）。
+
+**门禁**
+
+- 严格档全量 PR 门禁通过（EXIT=0，run-id `20261213T071800Z-b49`）：七项目共 5428 例，5426 通过、2 跳过、0 失败；`failures`/`knownFailures`/`knownDefectRecovered`/`emptyProjects`/`infrastructureErrors` 均为空。分项目：Parser 970、Conformance 1003、Runtime 212、Backends 2395（2393 过 / 2 跳过）、Libraries 144、LanguageServer 556、Integration 148。
+- 一致性覆盖门禁通过（EXIT=0）：`1003 tests, 83 declared unrun entries, scenarios mapped 2720/3012, executed 2976`。本轮证据 runId 为 `20261213T071838Z-d7dfbd8b`；校验时把该 jsonl 单独复制到 `/tmp/b49-ev` 隔离运行。
+- `--self-test` 通过（EXIT=0）：`R-COVERAGE / R-DEFECT / R-DEFECT-PRECISE / R-EVIDENCE / R-ASSERTION / R-DECLARED / R-STAGE 反例全部检出`。
+- `check_layout.py` 通过。
+- V1 代理触达 150 轮上限后由主代理接管：在其工作树验证 6/6 通过后取 diff 合入主树，重新构建并复跑 22/22 与 mixin/类前向探针。

@@ -34,6 +34,13 @@ public class VMExternConventionTests
         : OperatingSystem.IsMacOS() ? "libSystem.dylib"
         : "libm.so.6";
 
+    /// <summary>
+    /// 当前平台上接收 64 位整数并返回同宽的 C 函数所在库。
+    /// Windows 是 LLP64：C <c>long</c> 只有 32 位，<c>labs</c> 会把 64 位实参截断；
+    /// 用 <c>llabs</c>（UCRT 导出）做跨平台 64 位封送验证。
+    /// </summary>
+    private static string LongAbsLibrary => OperatingSystem.IsWindows() ? "ucrtbase.dll" : CLibrary;
+
     private static string RunVm(string code)
     {
         var interpreter = new LangInterpreter();
@@ -170,11 +177,13 @@ public class VMExternConventionTests
     [Fact]
     public void ExternLongArgumentAndReturn_ConvertsCorrectly()
     {
+        // Windows 的 msvcrt!labs 接收 32 位 C long，会把 64 位实参截断成低 32 位；
+        // 这里统一用 llabs 验证完整的 long 参数封送与返回值转换。
         var output = RunVm($$"""
-            extern "{{CLibrary}}" {
-                func labs(x:long) -> long
+            extern "{{LongAbsLibrary}}" {
+                func llabs(x:long) -> long
             }
-            print(labs(-1234567890123))
+            print(llabs(-1234567890123))
             """);
 
         Assert.Equal("1234567890123", output);

@@ -1,20 +1,7 @@
 {
   "schemaVersion": 1,
   "policy": "只登记经审阅、可精确定位的正确预期失败；pr 接受并列出 KnownFailure，strict 失败。禁止按名称前缀或异常大类放行。",
-  "entries": [
-    {
-      "defectId": "DEF-WIN-EXTERN-LONG-IL",
-      "todoLink": "changes/Todo.md",
-      "testId": "Old8Lang.Tests.VirtualMachine.Extern.VMExternConventionTests.ExternLongArgumentAndReturn_ConvertsCorrectly",
-      "platforms": [
-        "win32-amd64"
-      ],
-      "assertionId": "test",
-      "failurePattern": "Expected: \"1234567890123\"[\\s\\S]*Actual:\\s+\"1912276171\"",
-      "state": "Active",
-      "reviewedAt": "2026-12-12"
-    }
-  ],
+  "entries": [],
   "skippedEntries": [
     {
       "testId": "Old8Lang.Tests.Compiler.Basic.ErrorHandlingTests.InfiniteRecursion_ThrowsStackOverflowException_WhenExecuted",

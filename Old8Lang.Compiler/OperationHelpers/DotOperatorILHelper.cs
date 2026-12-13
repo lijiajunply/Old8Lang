@@ -259,11 +259,28 @@ public static class DotOperatorILHelper
             }
 
             case LangId memberId when exports.Variables.TryGetValue(memberId.IdName, out var slot):
+            {
+                // 函数体/方法体编译进独立 DynamicMethod，内联方法里的局部快照槽在那里不可见：
+                // 改读提供方模块的隔离全局槽位，与模块自己的函数读写同一份存储。
+                // 模块别名链的类型推断统一按 object 处理，这里也按 object 取值（值类型保持装箱），
+                // 避免调用点按 object 生成拆箱时撞上原生栈类型。
+                if (!local.IsTopLevelScope &&
+                    local.Globals is { } globals &&
+                    exports.VariableSlots.TryGetValue(memberId.IdName, out var moduleSlotName) &&
+                    globals.IsSlot(moduleSlotName))
+                {
+                    resultType = typeof(object);
+                    Old8Lang.Compiler.Persistence.PersistedAssemblyHelper.EmitLoadGlobal(
+                        ilGenerator, local, moduleSlotName, resultType);
+                    return true;
+                }
+
                 ilGenerator.Emit(OpCodes.Ldloc, slot);
                 resultType = exports.VariableTypes.TryGetValue(memberId.IdName, out var slotType)
                     ? slotType
                     : slot.LocalType;
                 return true;
+            }
 
             default:
                 return false;
@@ -1806,7 +1823,18 @@ public static class DotOperatorILHelper
         }
 
         var completed = await Task.WhenAny(pending);
-        return completed is Task<object> typed ? await typed : VoidLangValue.Instance;
+
+        // 先 await 让失败/取消按原始异常外抛（与 await Task.WhenAny 一致），
+        // 再按实际任务类型取 Result：语言任务的 Task 形参是 Task<LangValueType>，
+        // 不能被 Task<object> 的形态判断漏掉（会退化成 VoidLangValue 而丢结果）。
+        await completed;
+        var completedType = completed.GetType();
+        if (completedType.IsGenericType)
+        {
+            return completedType.GetProperty("Result")?.GetValue(completed);
+        }
+
+        return VoidLangValue.Instance;
     }
 
     private static Task[] ExtractRuntimeTasks(object tasks)

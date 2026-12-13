@@ -2062,4 +2062,15 @@ public sealed class FileModuleExports
 
     /// <summary>模块顶层变量的槽位类型，与 <see cref="Variables"/> 一一对应。</summary>
     public Dictionary<string, Type> VariableTypes { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// 该模块作用域里可读的模块变量 → 提供方模块的隔离全局槽位名
+    /// （模块自己声明的在前，其次是它 import 进来的变量）。
+    /// </summary>
+    /// <remarks>
+    /// 导入方在自己的函数体里读这些变量时，必须绑定到提供方模块的槽位（同一份存储），
+    /// 而不是内联时建立的裸名局部槽——后者只存在于导入方方法体内，独立
+    /// <c>DynamicMethod</c> 里的函数体访问不到。
+    /// </remarks>
+    public Dictionary<string, string> VariableSlots { get; } = new(StringComparer.Ordinal);
 }

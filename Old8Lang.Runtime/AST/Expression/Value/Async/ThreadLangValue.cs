@@ -308,8 +308,8 @@ public partial class ThreadLangValue : LangValueType
     /// <summary>
     /// 设置线程执行结果
     /// </summary>
-    /// <param name="result">执行结果</param>
-    public void SetResult(object result)
+    /// <param name="result">执行结果；<c>null</c> 表示无结果（<see cref="Join"/> 返回 <see cref="VoidLangValue"/>）</param>
+    public void SetResult(object? result)
     {
         lock (_lock)
         {
@@ -632,8 +632,10 @@ public partial class ThreadLangValue : LangValueType
                 // 等待下一个线程完成
                 var nextResult = nextThread.Join();
 
-                // 设置结果
-                thenThread?.SetResult(nextResult.GetValue()!);
+                // 设置结果。continuation 可能返回 void 线程，Join 得到 VoidLangValue，
+                // 而 VoidLangValue.GetValue() 会抛 INVALID_OPERATION_ERROR；这里保留空结果，
+                // 让本线程 Join 仍返回 VoidLangValue（与 IL / 虚拟机一致）。
+                thenThread?.SetResult(nextResult is VoidLangValue ? null : nextResult.GetValue());
             }
             catch (Exception ex)
             {

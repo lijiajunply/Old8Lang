@@ -9,6 +9,17 @@
 
 ---
 
+## 2026-12-13（`Thread.Then` 的 void 结果、`Task.WhenAny` 取值与嵌套导入变量）
+
+**API**
+
+- `Thread.Then` 的 continuation 返回无返回值的线程时，解释器不再报 `INVALID_OPERATION_ERROR`；对组合后的线程 `Join`，三种模式都得到空值。
+- `Task.WhenAny([...])` 的 `.Result` 在 IL 模式返回首个完成任务的结果值，与解释器/VM 一致（无结果任务仍为空值）。
+- IL 模式下，模块函数可以读取它导入的下层模块的模块级变量（普通、别名与选择性导入形态一致），与解释器/VM 的输出相同。
+- VM 模式下，mixin 方法体内对后声明方法做裸名调用（如 `return name()`）不再报 `NAME_ERROR`，与解释器/IL 一致。
+
+---
+
 ## 2026-12-13（前向类声明与 `super` 命名实参）
 
 **语法**
