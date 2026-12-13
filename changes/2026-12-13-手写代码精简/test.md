@@ -1,0 +1,66 @@
+# 计量与验证
+
+[目标](spec.md) · [执行清单](task.md)
+
+## 1. 复算手写 C# 规模
+
+从仓库根执行。为复现初筛，使用近似有效行数，保留括号行，略过空行和常见注释前缀。该指标无法精确识别块注释或多行字符串，须配合差异审阅。按 Git 提交读取，未提交的文件不参与统计。
+
+```bash
+python3 - 5c5ea636 HEAD <<'PY'
+import subprocess, sys, tarfile
+for rev in sys.argv[1:]:
+    files = lines = 0
+    with subprocess.Popen(['git', 'archive', rev, '--', '*.cs'], stdout=subprocess.PIPE) as proc:
+        with tarfile.open(fileobj=proc.stdout, mode='r|') as archive:
+            for item in archive:
+                path = item.name
+                if not item.isfile() or path.startswith(('tests/', 'Old8Lang.Benchmarks/')):
+                    continue
+                if any(s in path for s in ('.generated.', '/Generated/', '.g.cs')):
+                    continue
+                files += 1
+                source = archive.extractfile(item).read().decode('utf-8-sig')
+                for line in source.splitlines():
+                    text = line.strip()
+                    if text and not text.startswith(('//', '/*', '*')):
+                        lines += 1
+        if proc.wait():
+            raise SystemExit('git archive failed')
+    print(rev, files, lines)
+PY
+```
+
+原始净减少 = 175,156 − 候选版本行数。另列迁入模板、配置或其他语言的手写实现成本，扣除机械搬移和格式变化形成的虚假收益。并行功能变更按独立提交对账，另列项目净贡献与全仓实测值，不能将他人删行记为本项目收益。验收同时列出两项，差异未核清前不宣称达标。
+
+## 2. 验证步骤
+
+**P0 和每批**记录提交、操作系统、架构、SDK、配置与完整命令。先在旧实现跑新增特征测试，再在新实现跑同一组。下列 Parser 为首批定向测试，其余批次替换为对应项目。每批构建并跑七项目默认档。
+
+```bash
+dotnet --info
+dotnet build Old8Lang.slnx -c Release
+dotnet test tests/Old8Lang.Tests.Parser/Old8Lang.Tests.Parser.csproj -c Release
+python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr
+```
+
+- 按[测试指南](../../Docs/TESTING_GUIDE.md)维护测试语料。语法相关改动依次验证语法、解释、IL、VM，前一级失败先停。依照[模式矩阵](../../Docs/MODE_SUPPORT.md)逐模式对照相同输入的 stdout、stderr、退出码、异常阶段和行列。对不支持的组合保留原失败行为。
+- 对比导出类型和成员签名、内置调用清单、别名、CLI 帮助及实际命令结果。涉及 VM 时用基线字节码在候选版本执行。工具改动复放补全、跳转、诊断及调试会话。
+- 模块装配或作用域变化必须运行下列架构测试。涉及并发、热路径或阶段总验收时执行性能档与相关基准。性能与并发新测试按指南标记 Performance。
+
+```bash
+dotnet test tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj -c Release --filter "FullyQualifiedName~Old8Lang.Tests.Architecture"
+python3 tests/Tools/run_tests.py --profile performance --configuration Release --gate strict
+dotnet build Old8Lang.Benchmarks/Old8Lang.Benchmarks.csproj -c Release
+dotnet Old8Lang.Benchmarks/bin/Release/net10.0/Old8Lang.Benchmarks.dll --cross-mode-report --warmup 5 --rounds 7
+```
+
+**阶段与最终验收**按相同平台、相同负载交替对照至少三组，比较耗时中位数、分配与冷启动。若持续超出基线波动，定位并复测，无法解释则不合入。按服务契约补跑相关环境档，最终复跑严格默认档和跨平台 CI。环境缺失标记未验证。核对用例身份、跳过及已知失败，禁止通过放宽断言或扩大豁免放行。遇到无关问题按仓库规则登记在 [Todo](../Todo.md)。
+
+## 3. 实测记录
+
+2026-12-13 方案期仅复核静态规模。基线为 1,055 个文件、175,156 行。产品代码未修改，本轮未执行构建、功能测试或性能基准。历史默认档结果不能代替 P0。
+
+| 批次与提交 | 影响路径和回滚点 | 删除 / 新增 / 净减少 | 累计 / 剩余 | 命令、结果和证据 | 未验证项 |
+|---|---|---|---|---|---|
+| 方案期 5c5ea636 | 仅文档 | 0 / 0 / 0 | 0 / 35,032 | §1 规模复核 | P0 待执行 |
