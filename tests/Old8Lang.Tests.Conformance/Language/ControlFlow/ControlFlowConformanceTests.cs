@@ -1198,6 +1198,25 @@ public class ControlFlowConformanceTests
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "20,60,30\n")
         },
+        new ConformanceCase
+        {
+            CaseId = "SYN-CTL-003-E-SCOPE",
+            FeatureIds = ["SYN-CTL-003"],
+            ScenarioIds = ["SYN-CTL-003:branch_scope_isolation"],
+            ScenarioKind = ScenarioKind.Error,
+            SourceCode = """
+                if true { innerVar <- "in" }
+                PrintLine(innerVar)
+                """,
+            CommonExpectation = ModeExpectation.ExpectError(
+                stage: ExecutionStage.Execute, errorCode: "NAME_ERROR", messageContains: ["innerVar"]),
+            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
+            {
+                [ExecutionMode.Il] = ModeExpectation.ExpectError(
+                    stage: ExecutionStage.Compile, exceptionTypeName: "CompilerException",
+                    messageContains: ["innerVar"], differenceDocAnchor: "Docs/MODE_SUPPORT.md#已知限制")
+            }
+        },
     ];
 
     public static IEnumerable<object[]> CaseData() => ConformanceHarness.CaseRows(Cases);

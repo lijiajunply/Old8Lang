@@ -878,6 +878,19 @@ public class CollectionsConformanceTests
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "7|8|{\"a\": 1, \"b\": 2}|[1, 2, 3, 4]|[10, 20]|1\n")
         },
+        new ConformanceCase
+        {
+            CaseId = "SYN-COL-001-N-DUP",
+            FeatureIds = ["SYN-COL-001"],
+            ScenarioIds = ["SYN-COL-001:duplicate_dict_key"],
+            ScenarioKind = ScenarioKind.Boundary,
+            SourceCode = """
+                d <- {"a": 1, "b": 9, "a": 2}
+                PrintLine(d.Count().ToStr() + ":" + d["a"].ToStr())
+                PrintLine(d.ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "2:2\n{\"a\": 2, \"b\": 9}\n")
+        },
     ];
 
     public static IEnumerable<object[]> CaseData() => ConformanceHarness.CaseRows(Cases);

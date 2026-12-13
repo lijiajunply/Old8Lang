@@ -4,20 +4,20 @@
     "syntaxCatalog": "syntax-catalog.json",
     "apiCatalog": "api-catalog.json",
     "inventory": "TestResults/conformance-inventory.json",
-    "inventoryRunId": "20261213T062344Z-3c21ab54",
-    "catalogVersion": "010f74ede04fc248"
+    "inventoryRunId": "20261213T100657Z-6a9eccc8",
+    "catalogVersion": "2ab67e75da131294"
   },
   "summary": {
     "entries": 848,
     "declarationEntries": 77,
-    "executableCases": 629,
-    "applicableScenarios": 3012,
-    "coveredScenarios": 2720,
+    "executableCases": 635,
+    "applicableScenarios": 3017,
+    "coveredScenarios": 2725,
     "declaredScenarios": 292,
-    "excludedDimensions": 450,
+    "excludedDimensions": 445,
     "uncoveredScenarios": 0,
-    "extraScenarios": 257,
-    "mappingRate": 0.9031
+    "extraScenarios": 259,
+    "mappingRate": 0.9032
   },
   "caseIndex": {
     "API-GLB-001-N1": {
@@ -9509,6 +9509,24 @@
       "policy": "FullRegression",
       "environmentDependencies": []
     },
+    "SYN-COL-001-N-DUP": {
+      "caseId": "SYN-COL-001-N-DUP",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.CollectionsConformanceTests",
+      "entryIds": [
+        "SYN-COL-001"
+      ],
+      "scenarioIds": [
+        "SYN-COL-001:duplicate_dict_key"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
     "SYN-COL-001-N1": {
       "caseId": "SYN-COL-001-N1",
       "suite": "Old8Lang.Tests.Conformance.Syntax.CollectionsConformanceTests",
@@ -10487,6 +10505,24 @@
       ],
       "scenarioIds": [
         "SYN-CTL-002:const_propagation"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-CTL-003-E-SCOPE": {
+      "caseId": "SYN-CTL-003-E-SCOPE",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.ControlFlowConformanceTests",
+      "entryIds": [
+        "SYN-CTL-003"
+      ],
+      "scenarioIds": [
+        "SYN-CTL-003:branch_scope_isolation"
       ],
       "modes": [
         "Interpreter",
@@ -11987,6 +12023,24 @@
       "policy": "FullRegression",
       "environmentDependencies": []
     },
+    "SYN-FN-003-N-ESCAPE": {
+      "caseId": "SYN-FN-003-N-ESCAPE",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
+      "entryIds": [
+        "SYN-FN-003"
+      ],
+      "scenarioIds": [
+        "SYN-FN-003:escaping_named_closure"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
     "SYN-FN-003-N1": {
       "caseId": "SYN-FN-003-N1",
       "suite": "Old8Lang.Tests.Conformance.Syntax.FunctionsConformanceTests",
@@ -13210,6 +13264,25 @@
       "policy": "FullRegression",
       "environmentDependencies": []
     },
+    "SYN-MOD-001-N-MODULE-STATE": {
+      "caseId": "SYN-MOD-001-N-MODULE-STATE",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.ModulesTypesConformanceTests",
+      "entryIds": [
+        "SYN-MOD-001"
+      ],
+      "scenarioIds": [
+        "SYN-MOD-001:side_effect",
+        "SYN-MOD-001:return_value_and_side_effect"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
     "SYN-MOD-001-N1": {
       "caseId": "SYN-MOD-001-N1",
       "suite": "Old8Lang.Tests.Conformance.Syntax.ModulesTypesConformanceTests",
@@ -14169,6 +14242,24 @@
       "policy": "FullRegression",
       "environmentDependencies": []
     },
+    "SYN-OOP-004-N-FORWARD": {
+      "caseId": "SYN-OOP-004-N-FORWARD",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.ClassesConformanceTests",
+      "entryIds": [
+        "SYN-OOP-004"
+      ],
+      "scenarioIds": [
+        "SYN-OOP-004:normal"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
     "SYN-OOP-004-N1": {
       "caseId": "SYN-OOP-004-N1",
       "suite": "Old8Lang.Tests.Conformance.Syntax.ClassesConformanceTests",
@@ -15110,6 +15201,24 @@
       ],
       "scenarioIds": [
         "SYN-OP-006:falsy_non_null_preserved"
+      ],
+      "modes": [
+        "Interpreter",
+        "Il",
+        "Vm"
+      ],
+      "knownDefectLink": null,
+      "policy": "FullRegression",
+      "environmentDependencies": []
+    },
+    "SYN-OP-006-N-VOID": {
+      "caseId": "SYN-OP-006-N-VOID",
+      "suite": "Old8Lang.Tests.Conformance.Syntax.OperatorsConformanceTests",
+      "entryIds": [
+        "SYN-OP-006"
+      ],
+      "scenarioIds": [
+        "SYN-OP-006:void_not_null"
       ],
       "modes": [
         "Interpreter",
@@ -18682,9 +18791,7 @@
         "nullable_value_type",
         "void_not_null"
       ],
-      "excludedDimensions": {
-        "void_not_null": "void 表达式参与 `??`：解释器/VM 视为空串继续执行，IL 编译期抛 CompilerException，无三模式统一契约，见 changes/Todo.md。"
-      },
+      "excludedDimensions": {},
       "scenarios": [
         {
           "id": "SYN-OP-006:normal",
@@ -18746,9 +18853,11 @@
         {
           "id": "SYN-OP-006:void_not_null",
           "dimension": "void_not_null",
-          "status": "excluded",
-          "reason": "void 表达式参与 `??`：解释器/VM 视为空串继续执行，IL 编译期抛 CompilerException，无三模式统一契约，见 changes/Todo.md。",
-          "caseIds": []
+          "status": "covered",
+          "reason": null,
+          "caseIds": [
+            "SYN-OP-006-N-VOID"
+          ]
         }
       ],
       "extraScenarios": [],
@@ -18770,6 +18879,19 @@
           "caseId": "SYN-OP-006-F1",
           "scenarioIds": [
             "SYN-OP-006:falsy_non_null_preserved"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-OP-006-N-VOID",
+          "scenarioIds": [
+            "SYN-OP-006:void_not_null"
           ],
           "modes": [
             "Interpreter",
@@ -19520,9 +19642,7 @@
         "display_format",
         "alias_vs_copy"
       ],
-      "excludedDimensions": {
-        "duplicate_dict_key": "三模式无统一契约：f 重复键首次生效（Count 仍为 2），IL 抛 RUNTIME_ERROR，VM 后者覆盖（Count 为 1）；已记录 changes/Todo.md，待语言规范明确后补用例。"
-      },
+      "excludedDimensions": {},
       "scenarios": [
         {
           "id": "SYN-COL-001:normal",
@@ -19557,9 +19677,11 @@
         {
           "id": "SYN-COL-001:duplicate_dict_key",
           "dimension": "duplicate_dict_key",
-          "status": "excluded",
-          "reason": "三模式无统一契约：f 重复键首次生效（Count 仍为 2），IL 抛 RUNTIME_ERROR，VM 后者覆盖（Count 为 1）；已记录 changes/Todo.md，待语言规范明确后补用例。",
-          "caseIds": []
+          "status": "covered",
+          "reason": null,
+          "caseIds": [
+            "SYN-COL-001-N-DUP"
+          ]
         },
         {
           "id": "SYN-COL-001:display_format",
@@ -19651,6 +19773,19 @@
           "caseId": "SYN-COL-001-D1",
           "scenarioIds": [
             "SYN-COL-001:display_format"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-COL-001-N-DUP",
+          "scenarioIds": [
+            "SYN-COL-001:duplicate_dict_key"
           ],
           "modes": [
             "Interpreter",
@@ -21202,7 +21337,6 @@
         "non_bool_condition_negative"
       ],
       "excludedDimensions": {
-        "branch_scope_isolation": "分支体内声明不隔离：解释器在分支结束后读 innerVar 报 NAME_ERROR，IL/VM 泄漏为全局可见（输出 \"in\"）；三模式无统一作用域契约，见 changes/Todo.md。",
         "non_bool_condition_negative": "非布尔条件无统一负例：`if 1` 在解释器静默判假（无输出、退出 0），IL/VM 判真执行分支；三模式均不报错，无法断言统一负向契约，见 changes/Todo.md。"
       },
       "scenarios": [
@@ -21238,9 +21372,11 @@
         {
           "id": "SYN-CTL-003:branch_scope_isolation",
           "dimension": "branch_scope_isolation",
-          "status": "excluded",
-          "reason": "分支体内声明不隔离：解释器在分支结束后读 innerVar 报 NAME_ERROR，IL/VM 泄漏为全局可见（输出 \"in\"）；三模式无统一作用域契约，见 changes/Todo.md。",
-          "caseIds": []
+          "status": "covered",
+          "reason": null,
+          "caseIds": [
+            "SYN-CTL-003-E-SCOPE"
+          ]
         },
         {
           "id": "SYN-CTL-003:non_bool_condition_negative",
@@ -21289,6 +21425,19 @@
         }
       ],
       "cases": [
+        {
+          "caseId": "SYN-CTL-003-E-SCOPE",
+          "scenarioIds": [
+            "SYN-CTL-003:branch_scope_isolation"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
         {
           "caseId": "SYN-CTL-003-N1",
           "scenarioIds": [
@@ -22656,9 +22805,7 @@
         "loop_capture_per_iteration",
         "escaping_named_closure"
       ],
-      "excludedDimensions": {
-        "escaping_named_closure": "具名函数作为返回值逃逸时解释器丢失捕获环境：`inner` 返回后读取外层局部 `x` 在 f 报 NAME_ERROR，IL/VM 正常返回 10；三模式无统一契约，见 changes/Todo.md。"
-      },
+      "excludedDimensions": {},
       "scenarios": [
         {
           "id": "SYN-FN-003:normal",
@@ -22736,9 +22883,11 @@
         {
           "id": "SYN-FN-003:escaping_named_closure",
           "dimension": "escaping_named_closure",
-          "status": "excluded",
-          "reason": "具名函数作为返回值逃逸时解释器丢失捕获环境：`inner` 返回后读取外层局部 `x` 在 f 报 NAME_ERROR，IL/VM 正常返回 10；三模式无统一契约，见 changes/Todo.md。",
-          "caseIds": []
+          "status": "covered",
+          "reason": null,
+          "caseIds": [
+            "SYN-FN-003-N-ESCAPE"
+          ]
         }
       ],
       "extraScenarios": [],
@@ -22747,6 +22896,19 @@
           "caseId": "SYN-FN-003-CAPTURE-REGRESSION",
           "scenarioIds": [
             "SYN-FN-003:read_capture"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-FN-003-N-ESCAPE",
+          "scenarioIds": [
+            "SYN-FN-003:escaping_named_closure"
           ],
           "modes": [
             "Interpreter",
@@ -23952,6 +24114,7 @@
           "status": "covered",
           "reason": null,
           "caseIds": [
+            "SYN-OOP-004-N-FORWARD",
             "SYN-OOP-004-N1",
             "SYN-OOP-004-N3"
           ]
@@ -23987,6 +24150,19 @@
       ],
       "extraScenarios": [],
       "cases": [
+        {
+          "caseId": "SYN-OOP-004-N-FORWARD",
+          "scenarioIds": [
+            "SYN-OOP-004:normal"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
         {
           "caseId": "SYN-OOP-004-N1",
           "scenarioIds": [
@@ -26478,9 +26654,7 @@
         "early_break_cleanup",
         "exception_propagation"
       ],
-      "excludedDimensions": {
-        "early_break_cleanup": "async for 提前 break 时生成器 finally 清理行为分歧：解释器不执行清理，IL/VM 执行（输出 cleanup;1）；无三模式统一清理契约，见 changes/Todo.md。"
-      },
+      "excludedDimensions": {},
       "scenarios": [
         {
           "id": "SYN-ERR-005:normal",
@@ -26518,8 +26692,8 @@
         {
           "id": "SYN-ERR-005:early_break_cleanup",
           "dimension": "early_break_cleanup",
-          "status": "excluded",
-          "reason": "async for 提前 break 时生成器 finally 清理行为分歧：解释器不执行清理，IL/VM 执行（输出 cleanup;1）；无三模式统一清理契约，见 changes/Todo.md。",
+          "status": "covered",
+          "reason": null,
           "caseIds": [
             "SYN-ERR-005-N4"
           ]
@@ -26995,12 +27169,45 @@
           ]
         }
       ],
-      "extraScenarios": [],
+      "extraScenarios": [
+        {
+          "id": "SYN-MOD-001:return_value_and_side_effect",
+          "dimension": "return_value_and_side_effect",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-MOD-001-N-MODULE-STATE"
+          ]
+        },
+        {
+          "id": "SYN-MOD-001:side_effect",
+          "dimension": "side_effect",
+          "status": "covered",
+          "reason": "用例显式声明的附加场景（既定差异/环境依赖等），不计入适用维度分母。",
+          "caseIds": [
+            "SYN-MOD-001-N-MODULE-STATE"
+          ]
+        }
+      ],
       "cases": [
         {
           "caseId": "SYN-MOD-001-E1",
           "scenarioIds": [
             "SYN-MOD-001:missing_module_negative"
+          ],
+          "modes": [
+            "Interpreter",
+            "Il",
+            "Vm"
+          ],
+          "knownDefectLink": null,
+          "policy": "FullRegression"
+        },
+        {
+          "caseId": "SYN-MOD-001-N-MODULE-STATE",
+          "scenarioIds": [
+            "SYN-MOD-001:side_effect",
+            "SYN-MOD-001:return_value_and_side_effect"
           ],
           "modes": [
             "Interpreter",

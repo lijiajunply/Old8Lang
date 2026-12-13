@@ -1312,6 +1312,22 @@ public class OperatorsConformanceTests
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "0.30000000000000004,0.3,false,0.3333333333333333,1\n")
         },
+        new ConformanceCase
+        {
+            CaseId = "SYN-OP-006-N-VOID",
+            FeatureIds = ["SYN-OP-006"],
+            ScenarioIds = ["SYN-OP-006:void_not_null"],
+            ScenarioKind = ScenarioKind.SideEffect,
+            SourceCode = """
+                async func noValue() -> void { return }
+                async func nullValue() { return null }
+                a <- await noValue()
+                b <- await nullValue()
+                PrintLine("void=" + (a ?? "wrong").ToStr())
+                PrintLine("null=" + (b ?? "fallback").ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "void=\nnull=fallback\n")
+        },
     ];
 
     public static IEnumerable<object[]> CaseData() => ConformanceHarness.CaseRows(Cases);

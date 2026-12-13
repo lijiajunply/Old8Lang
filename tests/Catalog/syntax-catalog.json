@@ -480,9 +480,7 @@
     "nullable_value_type",
     "void_not_null"
    ],
-   "excludedDimensions": {
-    "void_not_null": "void 表达式参与 `??`：解释器/VM 视为空串继续执行，IL 编译期抛 CompilerException，无三模式统一契约，见 changes/Todo.md。"
-   },
+   "excludedDimensions": {},
    "knownDifferences": [],
    "knownDefects": [],
    "docConflicts": [
@@ -630,9 +628,7 @@
     "display_format",
     "alias_vs_copy"
    ],
-   "excludedDimensions": {
-    "duplicate_dict_key": "三模式无统一契约：f 重复键首次生效（Count 仍为 2），IL 抛 RUNTIME_ERROR，VM 后者覆盖（Count 为 1）；已记录 changes/Todo.md，待语言规范明确后补用例。"
-   },
+   "excludedDimensions": {},
    "knownDifferences": [],
    "knownDefects": [],
    "docConflicts": [],
@@ -941,7 +937,6 @@
     "non_bool_condition_negative"
    ],
    "excludedDimensions": {
-    "branch_scope_isolation": "分支体内声明不隔离：解释器在分支结束后读 innerVar 报 NAME_ERROR，IL/VM 泄漏为全局可见（输出 \"in\"）；三模式无统一作用域契约，见 changes/Todo.md。",
     "non_bool_condition_negative": "非布尔条件无统一负例：`if 1` 在解释器静默判假（无输出、退出 0），IL/VM 判真执行分支；三模式均不报错，无法断言统一负向契约，见 changes/Todo.md。"
    },
    "knownDifferences": [],
@@ -1184,12 +1179,9 @@
     "loop_capture_per_iteration",
     "escaping_named_closure"
    ],
-   "excludedDimensions": {
-    "escaping_named_closure": "具名函数作为返回值逃逸时解释器丢失捕获环境：`inner` 返回后读取外层局部 `x` 在 f 报 NAME_ERROR，IL/VM 正常返回 10；三模式无统一契约，见 changes/Todo.md。"
-   },
+   "excludedDimensions": {},
    "knownDifferences": [],
    "knownDefects": [
-    "Todo: 解释器内层具名函数逃逸后写回外层局部报 NAME_ERROR",
     "Todo: VM 不同外层函数中的同名嵌套函数按名冲突",
     "Todo: IL 方法体内嵌套具名函数捕获 this 编译报错"
    ],
@@ -1925,9 +1917,7 @@
     "early_break_cleanup",
     "exception_propagation"
    ],
-   "excludedDimensions": {
-    "early_break_cleanup": "async for 提前 break 时生成器 finally 清理行为分歧：解释器不执行清理，IL/VM 执行（输出 cleanup;1）；无三模式统一清理契约，见 changes/Todo.md。"
-   },
+   "excludedDimensions": {},
    "knownDifferences": [
     "VM 异步生成器采用同步恢复（await 阻塞等待）以避免线程本地求值栈切线程 (MODE_SUPPORT VM #1)"
    ],

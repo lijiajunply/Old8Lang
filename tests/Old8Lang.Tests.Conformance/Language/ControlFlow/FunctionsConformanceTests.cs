@@ -1749,6 +1749,27 @@ public class FunctionsConformanceTests
                 errorCode: "TYPE_ERROR",
                 messageContains: ["参数 'x' 类型不匹配"])
         },
+        new ConformanceCase
+        {
+            CaseId = "SYN-FN-003-N-ESCAPE",
+            FeatureIds = ["SYN-FN-003"],
+            ScenarioIds = ["SYN-FN-003:escaping_named_closure"],
+            ScenarioKind = ScenarioKind.SideEffect,
+            SourceCode = """
+                func makeCounter(seed: int) -> object {
+                    count <- seed
+                    func bump() -> int {
+                        count <- count + 1
+                        return count
+                    }
+                    return bump
+                }
+                f <- makeCounter(10)
+                PrintLine(f().ToStr())
+                PrintLine(f().ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "11\n12\n")
+        },
     ];
 
     public static IEnumerable<object[]> CaseData() => ConformanceHarness.CaseRows(Cases);

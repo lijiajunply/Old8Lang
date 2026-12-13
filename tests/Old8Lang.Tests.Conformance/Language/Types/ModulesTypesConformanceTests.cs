@@ -1126,6 +1126,25 @@ public class ModulesTypesConformanceTests
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "100,-50,123.456,12300,true,false,1,0,65,42,3.5,3,2\n")
         },
+        new ConformanceCase
+        {
+            CaseId = "SYN-MOD-001-N-MODULE-STATE",
+            FeatureIds = ["SYN-MOD-001"],
+            ScenarioKind = ScenarioKind.SideEffect,
+            SourceCode = """
+                import "./mod_a.old8"
+                import "./mod_b.old8"
+                PrintLine(x)
+                PrintLine(readA())
+                PrintLine(readB())
+                """,
+            SupportFiles = new Dictionary<string, string>
+            {
+                ["mod_a.old8"] = "x <- 10\nfunc readA() -> int { return x }\n",
+                ["mod_b.old8"] = "x <- 20\nfunc readB() -> int { return x }\n"
+            },
+            CommonExpectation = ModeExpectation.Success(stdout: "20\n10\n20\n")
+        },
     ];
 
     /// <summary>

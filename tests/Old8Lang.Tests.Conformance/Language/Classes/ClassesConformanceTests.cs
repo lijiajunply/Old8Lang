@@ -2026,6 +2026,21 @@ public class ClassesConformanceTests
                 """,
             CommonExpectation = ModeExpectation.Success(stdout: "42,99,100,77\n")
         },
+        new ConformanceCase
+        {
+            CaseId = "SYN-OOP-004-N-FORWARD",
+            FeatureIds = ["SYN-OOP-004"],
+            ScenarioKind = ScenarioKind.Normal,
+            SourceCode = """
+                mixin Adder {
+                    func total() -> int { return add(left: 3, right: 4) }
+                    func add(left: int, right: int) -> int { return left + right }
+                }
+                class Calc with Adder { }
+                PrintLine(Calc().total())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "7\n")
+        },
     ];
 
     public static IEnumerable<object[]> CaseData() => ConformanceHarness.CaseRows(Cases);
