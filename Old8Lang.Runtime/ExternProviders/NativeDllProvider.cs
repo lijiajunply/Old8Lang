@@ -20,7 +20,7 @@ public class NativeDllProvider : IExternProvider
     public bool SupportsCompilation => true;
 
     /// <summary>
-    /// 解释模式：加载原生 DLL 函数
+    /// 解释模式：登记原生 DLL 函数；符号解析推迟到首次调用（与其他两种模式一致）。
     /// </summary>
     public void LoadFunctions(
         string source,
@@ -36,29 +36,48 @@ public class NativeDllProvider : IExternProvider
 
             var targetName = funcDecl.Alias ?? funcDecl.FunctionName;
 
-            try
-            {
-                // 创建 P/Invoke 委托
-                var delegateType = CreateDelegateType(funcDecl, callingConv);
-                var libHandle = NativeLibrary.Load(source);
-                var funcPtr = NativeLibrary.GetExport(libHandle, funcDecl.FunctionName);
+            // 签名本身是声明期可判定的错误，仍在导入阶段校验并建好委托类型；
+            // 只把「打开库、查符号」推迟到首次调用（与 IL、VM 的解析时点一致）。
+            var delegateType = CreateDelegateType(funcDecl, callingConv);
 
-                var del = Marshal.GetDelegateForFunctionPointer(funcPtr, delegateType);
-
-                // 将委托包装为 Old8Lang 函数
-                // 注意: 需要使用 NativeDelegateFuncLangValue 来保存委托实例
-                var funcValue = new NativeDelegateFuncLangValue(targetName, del);
-                manager.AddClassAndFunc(funcValue);
-            }
-            catch (DllNotFoundException ex)
-            {
-                throw new InvalidOperationError(new SourcePosition(0, 0), $"无法加载 DLL '{source}': {ex.Message}");
-            }
-            catch (EntryPointNotFoundException ex)
-            {
-                throw new InvalidOperationError(new SourcePosition(0, 0), $"在 DLL '{source}' 中找不到函数 '{funcDecl.FunctionName}': {ex.Message}");
-            }
+            // 导入阶段只登记函数，不打开库、不查符号：缺库/缺符号统一在首次调用时
+            // 报 IO_ERROR / METHOD_NOT_FOUND_ERROR，与 IL、VM 的解析时点一致。
+            var funcValue = new NativeDelegateFuncLangValue(
+                targetName,
+                () => ResolveNativeDelegate(source, funcDecl, delegateType));
+            manager.AddClassAndFunc(funcValue);
         }
+    }
+
+    /// <summary>
+    /// 首次调用时解析库与符号并创建 P/Invoke 委托。
+    /// </summary>
+    private Delegate ResolveNativeDelegate(
+        string source,
+        ExternFunctionDeclaration funcDecl,
+        Type delegateType)
+    {
+        IntPtr libHandle;
+        try
+        {
+            libHandle = NativeLibrary.Load(source);
+        }
+        catch (Exception ex) when (ex is DllNotFoundException or BadImageFormatException)
+        {
+            throw NativeExternBindingErrors.LibraryLoadFailure(source, ex.Message);
+        }
+
+        IntPtr funcPtr;
+        try
+        {
+            funcPtr = NativeLibrary.GetExport(libHandle, funcDecl.FunctionName);
+        }
+        catch (EntryPointNotFoundException)
+        {
+            throw NativeExternBindingErrors.MissingSymbol(funcDecl.FunctionName);
+        }
+
+        return Marshal.GetDelegateForFunctionPointer(funcPtr, delegateType);
     }
 
     /// <summary>
@@ -190,8 +209,77 @@ public class NativeDllProvider : IExternProvider
         methodBuilder.SetImplementationFlags(
             methodBuilder.GetMethodImplementationFlags() | MethodImplAttributes.PreserveSig);
 
+        // 生成同签名的托管包装方法：CLR 在首次调用 P/Invoke 时才解析原生符号，
+        // 包装用 try/catch 把解析失败翻译成语言错误（缺符号 METHOD_NOT_FOUND_ERROR、
+        // 缺库 IO_ERROR），使 IL 的解析时点与错误码和解释器、VM 一致。
+        var wrapperName = $"__extern_{funcDecl.FunctionName}";
+        var wrapperBuilder = typeBuilder.DefineMethod(
+            wrapperName,
+            MethodAttributes.Public | MethodAttributes.Static | MethodAttributes.HideBySig,
+            returnType,
+            paramTypes);
+        EmitCallWithBindingDiagnostics(
+            wrapperBuilder.GetILGenerator(),
+            methodBuilder,
+            dllName,
+            funcDecl.FunctionName,
+            returnType,
+            paramTypes);
+
         var type = typeBuilder.CreateType()!;
-        return type.GetMethod(funcDecl.FunctionName)!;
+        return type.GetMethod(wrapperName)!;
+    }
+
+    /// <summary>
+    /// 生成 <c>try { return pinvoke(args); } catch (Exception ex) { throw Translate(...); }</c>。
+    /// </summary>
+    private static void EmitCallWithBindingDiagnostics(
+        ILGenerator ilGenerator,
+        MethodBuilder pinvokeMethod,
+        string dllName,
+        string functionName,
+        Type returnType,
+        Type[] paramTypes)
+    {
+        var translateMethod = typeof(NativeExternBindingErrors).GetMethod(
+            nameof(NativeExternBindingErrors.Translate))!;
+
+        LocalBuilder? resultLocal = returnType == typeof(void)
+            ? null
+            : ilGenerator.DeclareLocal(returnType);
+
+        var endOfTry = ilGenerator.BeginExceptionBlock();
+
+        for (var i = 0; i < paramTypes.Length; i++)
+        {
+            ilGenerator.Emit(OpCodes.Ldarg, i);
+        }
+
+        ilGenerator.Emit(OpCodes.Call, pinvokeMethod);
+
+        if (resultLocal is not null)
+        {
+            ilGenerator.Emit(OpCodes.Stloc, resultLocal);
+        }
+
+        ilGenerator.Emit(OpCodes.Leave, endOfTry);
+
+        ilGenerator.BeginCatchBlock(typeof(Exception));
+        // 栈顶是捕获到的宿主异常；Translate(Exception, string, string) 只改绑定时失败，
+        // 其他异常原样返回再由 throw 上抛，保持原生调用本身的异常语义。
+        ilGenerator.Emit(OpCodes.Ldstr, dllName);
+        ilGenerator.Emit(OpCodes.Ldstr, functionName);
+        ilGenerator.Emit(OpCodes.Call, translateMethod);
+        ilGenerator.Emit(OpCodes.Throw);
+
+        ilGenerator.EndExceptionBlock();
+
+        if (resultLocal is not null)
+        {
+            ilGenerator.Emit(OpCodes.Ldloc, resultLocal);
+        }
+
+        ilGenerator.Emit(OpCodes.Ret);
     }
 
     /// <summary>

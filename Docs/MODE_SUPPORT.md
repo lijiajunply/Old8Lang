@@ -46,6 +46,11 @@
 
 ## 本次复核修正的条目
 
+### 2026-12-13（Todo 分阶段治理第四十一批：原生 extern 符号解析时点与错误码统一）
+
+- **原生 extern 解析时点（2026-12-13）**：三模式统一为**首次调用时**解析原生符号。仅声明 `extern "libc.dylib" func no_such_symbol() -> int`（不调用）在解释器、IL、VM 都不再报错；解释器导入阶段只登记函数（延迟 P/Invoke 解析），与 CLR 首次调用解析 P/Invoke、VM `LoadExtern` 只建包装器的行为一致。
+- **缺符号 / 缺库错误码（2026-12-13）**：调用缺符号统一抛可捕获的 `METHOD_NOT_FOUND_ERROR`（原先解释器 `INVALID_OPERATION_ERROR`、IL `RUNTIME_ERROR`、VM `METHOD_NOT_FOUND_ERROR`）；缺库或库格式错误统一抛可捕获的 `IO_ERROR`。
+
 ### 2026-12-12（Todo 分阶段治理第九批：IL/VM 遗留缺陷）
 
 - **IL 无返回值调用的结果（2026-12-12）**：`r <- a.Insert(0, 9)`、`r <- MutexLock(m)` 等把 void 实例方法/全局函数的结果赋给变量不再生成无效 IL；结果按语言层「统一空值」（`VoidLangValue`）参与后续表达式。实例方法结果解释器/IL 显示为空值、VM 显示 `null`，全局函数结果三模式均为空值（既有显示差异，不影响可执行性）。
@@ -447,7 +452,7 @@
 
 | 特性 | 解释器 | IL | 虚拟机 | 备注 |
 |------|--------|-----|--------|------|
-| 原生 C 库（`extern "dll" func`） | ✅ | ✅ | ✅ | 三模式均支持 P/Invoke、调用约定、批量/单函数导入与别名；缺库报 `IO_ERROR`/加载错、缺符号报 `METHOD_NOT_FOUND_ERROR` |
+| 原生 C 库（`extern "dll" func`） | ✅ | ✅ | ✅ | 三模式均支持 P/Invoke、调用约定、批量/单函数导入与别名；原生符号在**首次调用时**解析（只声明不调用不报错），缺库/库格式错误报可捕获的 `IO_ERROR`、缺符号报可捕获的 `METHOD_NOT_FOUND_ERROR`（2026-12-13 起三模式一致） |
 | 托管 C# DLL（`extern "C#:..."` / `dotnetdll:`） | ✅ | ✅ | ✅ | 三模式统一经 `CSharpDllProvider.ParseSource` 与 `AssemblyTypeCache` 解析加载静态方法 |
 | 托管库导入（`extern "Old8LangLib" ...`） | ✅ | ✅ | ✅ | 三模式均支持单方法、选择性 `{ M1, M2 }` 与批量 `*` 导入 |
 | `extern` 动态脚本运行时（Python / JavaScript） | ✅ | ❌ | ⚠️ | IL 明确拒绝（`SupportsCompilation == false`）；VM 经 `ExternFunctionWrapper` 通过 PythonNet / Jint 运行期桥接（依赖宿主机运行时环境） |

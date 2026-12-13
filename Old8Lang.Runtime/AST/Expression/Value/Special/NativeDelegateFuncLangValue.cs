@@ -11,14 +11,38 @@ namespace Old8Lang.AST.Expression.Value;
 /// 原生委托函数值类
 /// 用于保存 P/Invoke 委托实例和方法信息
 /// </summary>
-public class NativeDelegateFuncLangValue(
-    string idName,
-    Delegate delegateInstance,
-    SourcePosition position = default)
-    : ImportInfo(position)
+/// <remarks>
+/// 委托既可以直接传入，也可以延迟到首次 <see cref="Run(VariateManager, List{LangExpression}, object?)"/>
+/// 时再解析：原生 extern 的三模式契约是「首次调用才解析符号」，解释器导入阶段只登记函数。
+/// 延迟解析失败（缺符号 / 缺库）在调用点抛出语言错误，可被 <c>try/catch</c> 捕获。
+/// </remarks>
+public class NativeDelegateFuncLangValue : ImportInfo
 {
-    public readonly LangId Id = new(idName);
-    internal readonly Delegate _delegateInstance = delegateInstance;
+    public readonly LangId Id;
+
+    private readonly Lazy<Delegate> _delegateInstance;
+
+    /// <summary>
+    /// 使用已解析的委托创建函数值。
+    /// </summary>
+    public NativeDelegateFuncLangValue(string idName, Delegate delegateInstance, SourcePosition position = default)
+        : base(position)
+    {
+        Id = new LangId(idName);
+        _delegateInstance = new Lazy<Delegate>(() => delegateInstance, LazyThreadSafetyMode.ExecutionAndPublication);
+    }
+
+    /// <summary>
+    /// 使用延迟解析器创建函数值：解析器在首次调用时执行。
+    /// </summary>
+    public NativeDelegateFuncLangValue(string idName, Func<Delegate> resolver, SourcePosition position = default)
+        : base(position)
+    {
+        Id = new LangId(idName);
+        _delegateInstance = new Lazy<Delegate>(resolver, LazyThreadSafetyMode.ExecutionAndPublication);
+    }
+
+    internal Delegate DelegateInstance => _delegateInstance.Value;
 
     /// <summary>
     /// 执行原生委托函数
@@ -33,11 +57,11 @@ public class NativeDelegateFuncLangValue(
         try
         {
             // 入栈：记录函数调用
-            Old8Exception.PushCallStack(_delegateInstance.Method.Name, Position);
+            Old8Exception.PushCallStack(DelegateInstance.Method.Name, Position);
 
             // 使用委托缓存优化反射调用性能
             // 重要: 传递委托实例作为 instance 参数
-            result = MethodInvokerCache.Invoke(_delegateInstance.Method, _delegateInstance, convertedValues);
+            result = MethodInvokerCache.Invoke(DelegateInstance.Method, DelegateInstance, convertedValues);
         }
         catch (TargetInvocationException ex) when (ex.InnerException is not null)
         {
@@ -100,7 +124,7 @@ public class NativeDelegateFuncLangValue(
         SourcePosition callPosition)
     {
         // 获取委托方法的参数信息
-        var delegateMethod = _delegateInstance.Method;
+        var delegateMethod = DelegateInstance.Method;
         var methodParams = delegateMethod.GetParameters();
 
         // 1. 验证命名参数的合法性
@@ -185,7 +209,7 @@ public class NativeDelegateFuncLangValue(
     {
         if (obj is NativeDelegateFuncLangValue other)
         {
-            return Id.IdName == other.Id.IdName && _delegateInstance == other._delegateInstance;
+            return Id.IdName == other.Id.IdName;
         }
 
         return false;
@@ -193,7 +217,7 @@ public class NativeDelegateFuncLangValue(
 
     public override int GetHashCode()
     {
-        return HashCode.Combine(Id.IdName, _delegateInstance);
+        return HashCode.Combine(Id.IdName);
     }
 
     public override TResult Accept<TResult>(IVisitor<TResult> visitor)

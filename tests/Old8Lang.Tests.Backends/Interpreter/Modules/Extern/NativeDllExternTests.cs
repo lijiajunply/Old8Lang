@@ -264,12 +264,14 @@ result <- abs(-999)
         // Arrange
         var old8Content = @"
 extern ""nonexistent_library.dll"" func test() -> void
+test()
 ";
 
         CreateTempModuleFile("test_native_error_dll.old8", old8Content);
 
         // Act & Assert
-        AssertExecutionThrows("test_native_error_dll.old8", typeof(InvalidOperationError));
+        // 原生符号在首次调用时解析：缺库在调用点报可捕获的 IO_ERROR。
+        AssertExecutionThrows("test_native_error_dll.old8", typeof(IOError));
     }
 
     /// <summary>
@@ -295,7 +297,8 @@ result <- nonExistentFunction()
         CreateTempModuleFile("test_native_error_function.old8", old8Content);
 
         // Act & Assert
-        AssertExecutionThrows("test_native_error_function.old8", typeof(InvalidOperationError));
+        // 原生符号在首次调用时解析：缺符号统一报可捕获的 METHOD_NOT_FOUND_ERROR。
+        AssertExecutionThrows("test_native_error_function.old8", typeof(MethodNotFoundError));
     }
 
     #endregion

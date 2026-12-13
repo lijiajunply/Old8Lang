@@ -158,21 +158,8 @@ public class ModulesTypesConformanceTests
             EnvironmentDependencies = ["native_c_abi"],
             CommonExpectation = ModeExpectation.ExpectError(
                 stage: ExecutionStage.Execute,
-                errorCode: "INVALID_OPERATION_ERROR",
-                messageContains: ["definitely_not_a_symbol_98765"]),
-            ModeOverrides = new Dictionary<ExecutionMode, ModeExpectation>
-            {
-                [ExecutionMode.Il] = ModeExpectation.ExpectError(
-                    stage: ExecutionStage.Execute,
-                    errorCode: "RUNTIME_ERROR",
-                    messageContains: ["definitely_not_a_symbol_98765"],
-                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#12-外部互操作"),
-                [ExecutionMode.Vm] = ModeExpectation.ExpectError(
-                    stage: ExecutionStage.Execute,
-                    errorCode: "METHOD_NOT_FOUND_ERROR",
-                    messageContains: ["definitely_not_a_symbol_98765"],
-                    differenceDocAnchor: "Docs/MODE_SUPPORT.md#12-外部互操作")
-            }
+                errorCode: "METHOD_NOT_FOUND_ERROR",
+                messageContains: ["definitely_not_a_symbol_98765"])
         },
         new ConformanceCase
         {

@@ -22,12 +22,14 @@ public class ExternBoundaryAndErrorTests(ITestOutputHelper output) : ModuleImpor
         // Arrange
         var old8Content = @"
 extern """" func test() -> void
+test()
 ";
 
         CreateTempModuleFile("test_empty_filename.old8", old8Content);
 
         // Act & Assert
-        AssertExecutionThrows("test_empty_filename.old8", typeof(InvalidOperationError));
+        // 原生符号在首次调用时解析：空库名在调用点报 IO_ERROR，而不是导入阶段报错。
+        AssertExecutionThrows("test_empty_filename.old8", typeof(IOError));
     }
 
     /// <summary>
@@ -57,12 +59,14 @@ extern ""{longFileName}"" func test() -> void
         // Arrange
         var old8Content = @"
 extern ""../../../etc/passwd"" func test() -> void
+test()
 ";
 
         CreateTempModuleFile("test_special_chars.old8", old8Content);
 
         // Act & Assert
-        AssertExecutionThrows("test_special_chars.old8", typeof(InvalidOperationError));
+        // 原生符号在首次调用时解析：无法加载的库在调用点报 IO_ERROR。
+        AssertExecutionThrows("test_special_chars.old8", typeof(IOError));
     }
 
     #endregion

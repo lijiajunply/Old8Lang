@@ -120,6 +120,7 @@ public interface IExternProvider
 - 使用 `System.Runtime.InteropServices.NativeLibrary`
 - 动态创建委托类型
 - 高性能直接调用
+- 解析时点：三种模式都在**首次调用**时解析原生符号（只声明不调用不报错），缺符号报可捕获的 `METHOD_NOT_FOUND_ERROR`，缺库/库格式错误报可捕获的 `IO_ERROR`
 
 **示例：**
 ```old8lang

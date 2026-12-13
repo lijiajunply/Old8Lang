@@ -234,9 +234,10 @@ public class ExternFunctionWrapper(
             {
                 _cachedLibHandle = NativeLibrary.Load(dllName);
             }
-            catch (DllNotFoundException ex)
+            catch (Exception ex) when (ex is DllNotFoundException or BadImageFormatException)
             {
-                throw new IOError(new SourcePosition(), $"无法加载 DLL '{dllName}': {ex.Message}");
+                // 与解释器/IL 一致：缺库或库格式错误统一报可捕获的 IO_ERROR。
+                throw ExternProviders.NativeExternBindingErrors.LibraryLoadFailure(dllName, ex.Message);
             }
         }
 
@@ -249,7 +250,8 @@ public class ExternFunctionWrapper(
             }
             catch (EntryPointNotFoundException)
             {
-                throw new MethodNotFoundError(new SourcePosition(), funcName);
+                // 与解释器/IL 一致：缺符号统一报可捕获的 METHOD_NOT_FOUND_ERROR。
+                throw ExternProviders.NativeExternBindingErrors.MissingSymbol(funcName);
             }
         }
 
