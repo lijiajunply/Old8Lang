@@ -386,6 +386,75 @@ public class SuperMissingTargetCrossModeTests
     }
 
     [Fact]
+    public void SuperFieldWithoutParent_ReportsInvalidOperationInAllModes()
+    {
+        // 批次 47：没有父类的类里读写 super.字段 与 super.方法() 同口径，
+        // 三模式统一 INVALID_OPERATION_ERROR，消息带当前类语言名。
+        const string code = """
+            class Standalone {
+                func go() -> void {
+                    try {
+                        PrintLine(super.val)
+                    } catch (e) {
+                        PrintLine("read:" + e.ErrorCode + ":" + e.Message)
+                    }
+                    try {
+                        super.val <- 1
+                    } catch (e) {
+                        PrintLine("write:" + e.ErrorCode + ":" + e.Message)
+                    }
+                }
+            }
+            s <- Standalone()
+            s.go()
+            """;
+
+        foreach (var mode in new[] { ModeInterpreter, ModeIl, ModeVm })
+        {
+            Assert.EndsWith(
+                $"read:INVALID_OPERATION_ERROR:类 'Standalone' 没有父类{Environment.NewLine}" +
+                $"write:INVALID_OPERATION_ERROR:类 'Standalone' 没有父类{Environment.NewLine}",
+                CaptureOutput(code, mode));
+        }
+    }
+
+    [Fact]
+    public void SuperMethodNamedArguments_AreReorderedAndValidatedInAllModes()
+    {
+        // 批次 47：super.method(命名实参) 按父类形参重排（y: "w", x: "v" -> v/w），
+        // 缺失命名实参报 ARGUMENT_ERROR，与普通方法调用一致。
+        const string code = """
+            class A {
+                func hi(x: string, y: string) -> string {
+                    return x + "/" + y
+                }
+            }
+            class B extends A {
+                func call() -> string {
+                    return super.hi(y: "w", x: "v")
+                }
+                func bad() -> void {
+                    try {
+                        super.hi(x: "v")
+                    } catch (e) {
+                        PrintLine("bad:" + e.ErrorCode)
+                    }
+                }
+            }
+            b <- B()
+            PrintLine(b.call())
+            b.bad()
+            """;
+
+        foreach (var mode in new[] { ModeInterpreter, ModeIl, ModeVm })
+        {
+            Assert.EndsWith(
+                $"v/w{Environment.NewLine}bad:ARGUMENT_ERROR{Environment.NewLine}",
+                CaptureOutput(code, mode));
+        }
+    }
+
+    [Fact]
     public void SuperWithParentClassName_MapsToParentConstructorInAllModes()
     {
         // 批次 46：super.父类名(args) 与解释器一样映射到父类构造（init），

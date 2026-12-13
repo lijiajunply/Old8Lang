@@ -1180,6 +1180,9 @@ public partial class InterpreterVisitor
                 // 这样即使外层函数返回，lambda 仍然可以访问捕获的变量
                 CapturedScope = manager.Clone(),
                 TypeArgumentMapping = frozenMapping,
+                // 类静态方法即使被当作值注入裸名绑定，也保持声明类身份：
+                // 方法体仍按声明类注入静态成员（批次 47）。
+                StaticDeclaringClassName = node.StaticDeclaringClassName,
                 // 同时记住外层管理器：外层帧还活着时直接在外层帧上执行，
                 // 闭包内对局部变量的赋值才能写回外层（见 ClosureFrameStillAlive）
                 CapturedHomeManager = canUseHomeFrame ? manager : null,

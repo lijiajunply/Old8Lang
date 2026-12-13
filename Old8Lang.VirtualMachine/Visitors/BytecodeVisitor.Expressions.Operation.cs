@@ -375,8 +375,11 @@ public partial class BytecodeVisitor
 
             if (isSuperAccess)
             {
-                // super.method(args) - 调用父类方法
-                Emit(OpCode.CallSuperMethod, new object[] { argCount, methodName });
+                // super.method(args) - 调用父类方法；命名实参把名字一并交给 VM，
+                // 由 CallSuperMethod 按父类形参重排并做重复/未知/缺失校验。
+                Emit(OpCode.CallSuperMethod, namedCallArgs.Count > 0
+                    ? new object[] { argCount, methodName, namedCallArgs.Select(item => item.Name).ToArray() }
+                    : new object[] { argCount, methodName });
             }
             else if (namedCallArgs.Count > 0)
             {

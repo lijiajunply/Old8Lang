@@ -591,7 +591,15 @@ public partial class VirtualMachine
                 {
                     // 注意: 在 Old8Lang 中,所有字段(包括父类字段)都存储在对象实例的 Fields 字典中
                     // super.field 访问的是继承自父类的字段,但实际存储位置在对象本身
-                    // 因此我们直接从对象的 Fields 字典中获取字段值即可
+                    // 因此我们直接从对象的 Fields 字典中获取字段值即可。
+
+                    // 先判父类存在：没有父类的类里使用 super 与 super.method() 同口径，
+                    // 报可被语言 catch 的 INVALID_OPERATION_ERROR（批次 47）。
+                    var (currentClass, _) = ResolveSuperDeclaringClass(bytecodeObj, frame, GetPosition(instruction));
+                    if (string.IsNullOrEmpty(currentClass.BaseClassName))
+                    {
+                        throw new InvalidOperationError(GetPosition(instruction), $"类 '{currentClass.Name}' 没有父类");
+                    }
 
                     // 字段不存在,返回 null
                     Stack.PushObject(bytecodeObj.Fields.GetValueOrDefault(fieldName));
@@ -648,7 +656,16 @@ public partial class VirtualMachine
                 {
                     // 注意: 在 Old8Lang 中,所有字段(包括父类字段)都存储在对象实例的 Fields 字典中
                     // super.field <- value 设置的是继承自父类的字段,但实际存储位置在对象本身
-                    // 因此我们直接设置对象的 Fields 字典中的字段值即可
+                    // 因此我们直接设置对象的 Fields 字典中的字段值即可。
+
+                    // 先判父类存在：没有父类时与读取/super.method() 同口径抛
+                    // INVALID_OPERATION_ERROR（批次 47）。
+                    var (currentClass, _) = ResolveSuperDeclaringClass(bytecodeObj, frame, GetPosition(instruction));
+                    if (string.IsNullOrEmpty(currentClass.BaseClassName))
+                    {
+                        throw new InvalidOperationError(GetPosition(instruction), $"类 '{currentClass.Name}' 没有父类");
+                    }
+
                     bytecodeObj.Fields[fieldName] = value;
                 }
                 else
@@ -1447,6 +1464,8 @@ public partial class VirtualMachine
                 var operands = (object[])instruction.Operand!;
                 int argCount = (int)operands[0];
                 string methodName = (string)operands[1];
+                // 命名实参的名字跟在位置参数之后（与 CallMethod 的操作数布局一致）。
+                string[]? callNamedNames = operands.Length > 2 ? operands[2] as string[] : null;
 
                 // 从栈中弹出参数（逆序）
                 var args = new object?[argCount - 1]; // -1 因为第一个参数是 this
@@ -1465,28 +1484,20 @@ public partial class VirtualMachine
                 // 检查是否是 BytecodeObjectInstance
                 if (thisInstance is BytecodeObjectInstance bytecodeObj)
                 {
+                    // 命名实参的值紧跟在位置实参之后；分开后按父类形参名重排。
+                    var positionalArgs = args;
+                    object?[]? callNamedValues = null;
+                    if (callNamedNames is { Length: > 0 } && callNamedNames.Length <= positionalArgs.Length)
+                    {
+                        callNamedValues = positionalArgs[^callNamedNames.Length..];
+                        positionalArgs = positionalArgs[..^callNamedNames.Length];
+                    }
+
                     // super 的分派起点必须是「定义当前方法的类」，而不是运行时对象类。
                     // 运行时类恒为最派生类：若每层 super 都从它找父类，会反复落到同一父类
                     // （C -> B -> B -> ...），最终栈溢出。
-                    var runtimeClass = _bytecodeFile.Classes.FirstOrDefault(c => c.Name == bytecodeObj.ClassName);
-                    if (runtimeClass == null)
-                    {
-                        throw new ClassNotFoundError(GetPosition(instruction), bytecodeObj.ClassName);
-                    }
-
-                    var classFile = FindClassModule(runtimeClass)?.BytecodeFile ?? _bytecodeFile;
-
-                    ClassMetadata? currentClass = null;
-                    foreach (var candidate in GetClassHierarchy(runtimeClass, classFile))
-                    {
-                        if (candidate.Methods.Any(m => ReferenceEquals(m.Function, frame.Function)))
-                        {
-                            currentClass = candidate;
-                            break;
-                        }
-                    }
-
-                    currentClass ??= runtimeClass;
+                    var (currentClass, classFile) =
+                        ResolveSuperDeclaringClass(bytecodeObj, frame, GetPosition(instruction));
 
                     // 查找父类
                     if (string.IsNullOrEmpty(currentClass.BaseClassName))
@@ -1516,7 +1527,8 @@ public partial class VirtualMachine
                         var searchClass = (ClassMetadata?)parentClass;
                         while (searchClass != null && visited.Add(searchClass))
                         {
-                            methodMetadata = SelectOverloadedMethod(searchClass.Methods, lookupName, args, 1);
+                            methodMetadata = SelectOverloadedMethod(searchClass.Methods, lookupName, positionalArgs, 1,
+                                callNamedNames?.Length ?? 0);
                             if (methodMetadata != null)
                             {
                                 break;
@@ -1538,14 +1550,28 @@ public partial class VirtualMachine
                         throw new MethodNotFoundError(GetPosition(instruction), methodName, parentClass.Name);
                     }
 
-                    // 目标方法存在但实参元数不匹配：与解释器同文抛 ARGUMENT_ERROR
-                    // （原先由 NormalizeArguments 抛措辞不同、计数含隐式 this 的错误）。
-                    ValidateSuperArguments(methodMetadata, args, GetPosition(instruction));
-
                     // 准备方法调用参数：第一个参数是 this
-                    var methodArgs = new object?[args.Length + 1];
-                    methodArgs[0] = bytecodeObj;
-                    Array.Copy(args, 0, methodArgs, 1, args.Length);
+                    object?[] methodArgs;
+                    if (callNamedNames is { Length: > 0 } && callNamedValues is not null)
+                    {
+                        // 命名实参按父类形参重排并补默认值；this 占形参首位，一并参与排列。
+                        // 重复/未知/与位置实参冲突/缺失都由 ArrangeArgumentsWithNamed 报 ARGUMENT_ERROR。
+                        var argsWithThis = new object?[positionalArgs.Length + 1];
+                        argsWithThis[0] = bytecodeObj;
+                        Array.Copy(positionalArgs, 0, argsWithThis, 1, positionalArgs.Length);
+                        methodArgs = ArrangeArgumentsWithNamed(
+                            methodMetadata.Function, argsWithThis, callNamedNames, callNamedValues);
+                        ValidateParameterTypes(methodMetadata.Function, methodArgs, instruction);
+                    }
+                    else
+                    {
+                        // 目标方法存在但实参元数不匹配：与解释器同文抛 ARGUMENT_ERROR
+                        // （原先由 NormalizeArguments 抛措辞不同、计数含隐式 this 的错误）。
+                        ValidateSuperArguments(methodMetadata, positionalArgs, GetPosition(instruction));
+                        methodArgs = new object?[positionalArgs.Length + 1];
+                        methodArgs[0] = bytecodeObj;
+                        Array.Copy(positionalArgs, 0, methodArgs, 1, positionalArgs.Length);
+                    }
 
                     // 调用父类方法
                     CallFunction(methodMetadata.Function, methodArgs);
@@ -1638,6 +1664,32 @@ public partial class VirtualMachine
             "argument" => new ArgumentError(position, message),
             _ => new InvalidOperationError(position, message)
         };
+    }
+
+    /// <summary>
+    /// 解析 super 的声明类：沿实例的类层级找到「当前正在执行帧所属的类」，
+    /// 即定义该方法的类，而不是运行时最派生类。
+    /// </summary>
+    private (ClassMetadata CurrentClass, BytecodeFile ClassFile) ResolveSuperDeclaringClass(
+        BytecodeObjectInstance bytecodeObj,
+        CallFrame frame,
+        SourcePosition position)
+    {
+        var runtimeClass = _bytecodeFile.Classes.FirstOrDefault(c => c.Name == bytecodeObj.ClassName)
+                           ?? throw new ClassNotFoundError(position, bytecodeObj.ClassName);
+        var classFile = FindClassModule(runtimeClass)?.BytecodeFile ?? _bytecodeFile;
+
+        ClassMetadata? currentClass = null;
+        foreach (var candidate in GetClassHierarchy(runtimeClass, classFile))
+        {
+            if (candidate.Methods.Any(m => ReferenceEquals(m.Function, frame.Function)))
+            {
+                currentClass = candidate;
+                break;
+            }
+        }
+
+        return (currentClass ?? runtimeClass, classFile);
     }
 
     /// <summary>

@@ -65,21 +65,21 @@ public class TaskAPIRetainedTests
     [Fact]
     public void TaskAPI_TaskWithCancellation_HandlesTaskCancellation()
     {
-        // Arrange
+        // Arrange: 任务先阻塞在显式信号上，主线程 Cancel 后再放行，避免高负载下任务先跑完的时序竞态
         var code = @"
             cts <- CancellationTokenSource()
             token <- cts.Token
+            gate <- TaskCompletionSource()
             task <- Task.Run(() -> {
-                for i in [1~1000] {
-                    if token.IsCancellationRequested {
-                        throw ""Task cancelled""
-                    }
-                    // Do some work
+                gate.Task.Wait()
+                if token.IsCancellationRequested {
+                    throw ""Task cancelled""
                 }
                 return ""completed""
             }, token)
-            // Cancel after a short delay
+            // Cancel while the task is still blocked on the gate, then release it
             cts.Cancel()
+            gate.SetResult(0)
             try {
                 result <- task.Result
             } catch {

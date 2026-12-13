@@ -87,7 +87,9 @@ public partial class FuncLangValue
         )
         {
             // 设置类型参数映射
-            TypeArgumentMapping = typeArguments
+            TypeArgumentMapping = typeArguments,
+            // 泛型静态方法实例化后仍属于声明类（批次 47）
+            StaticDeclaringClassName = StaticDeclaringClassName
         };
 
         // 复制闭包环境（如果有）

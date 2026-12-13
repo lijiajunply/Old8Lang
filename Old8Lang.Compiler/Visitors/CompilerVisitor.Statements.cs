@@ -291,6 +291,9 @@ public partial class CompilerVisitor
         try
         {
             // 迁移自 BlockStatement.GenerateIl()
+            // 先登记块内全部类声明：子类写在父类之前时，编译子类要能按前向声明找到父类。
+            RegisterForwardClassDeclarations(node, local);
+
             // 先生成导入语句的IL
             node.GenerateImportIl(ilGenerator, local);
 
@@ -2257,6 +2260,15 @@ public partial class CompilerVisitor
                 if (operation is { Opera: LangTokenType.Dot, Right: LangId memberId })
                 {
                     // 成员访问赋值: left.right <- value
+
+                    // super.field <- value：没有父类时与读取/super.method() 同口径，
+                    // 在写入点抛运行期 INVALID_OPERATION_ERROR（批次 47）。
+                    if (operation.Left is SuperExpression &&
+                        !DotOperatorILHelper.EmitSuperFieldParentGuard(ilGenerator, local, operation,
+                            memberId.Position))
+                    {
+                        return null;
+                    }
 
                     // 类名仅用于解析静态成员，并不是可加载的运行期变量。
                     if (operation.Left is LangId classId &&

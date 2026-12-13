@@ -13,6 +13,7 @@ using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Interpreter;
 using Old8Lang.ModuleSystem.StandardLibrary;
 using Old8Lang.TypeSystem;
+using Old8Lang.Error;
 using ClassMetadata = Old8Lang.Bytecode.Metadata.ClassMetadata;
 
 namespace Old8Lang.Bytecode;
@@ -33,6 +34,31 @@ public class BytecodeCompiler : IBytecodeCompiler
     private readonly Stack<Scope> _scopes = new();
     private FunctionMetadata? _currentFunction;
     private ClassMetadata? _currentClass;
+
+    /// <summary>
+    /// 批量声明类时延迟编译的方法体（父链、接口默认方法可能晚于子类登记）。
+    /// </summary>
+    /// <remarks>
+    /// 类表按源码顺序构建时，子类方法体的编译发生在父类登记之前：方法体里的裸字段名、
+    /// 隐式 <c>this.method()</c> 与构造函数查找都要沿 <see cref="ClassMetadata.BaseClassName"/>
+    /// 上溯，父链缺失会退化成全局变量/函数名（运行期 NAME_ERROR）。
+    /// 批处理先登记全部类元数据与方法签名占位，再统一编译方法体，父链与接口默认方法对所有类都完整。
+    /// </remarks>
+    private readonly List<DeferredClassMethodBody> _deferredClassMethodBodies = [];
+
+    /// <summary>批处理期间为 true：<see cref="DeclareClass"/> 只登记方法签名，方法体入队。</summary>
+    private bool _deferClassMethodBodies;
+
+    /// <summary>延迟编译的类方法体（含批处理期间并入的接口默认方法）。</summary>
+    /// <param name="Owner">方法所属类（编译时作为 <see cref="_currentClass"/>）。</param>
+    /// <param name="Method">声明阶段已登记的签名占位，编译后回填 <see cref="MethodMetadata.Function"/>。</param>
+    /// <param name="Body">方法体（含形参默认值等声明信息）。</param>
+    /// <param name="TypeParameterMapping">声明时刻的泛型类型实参映射，编译方法体时必须复原。</param>
+    private sealed record DeferredClassMethodBody(
+        ClassMetadata Owner,
+        MethodMetadata Method,
+        FuncLangValue Body,
+        Dictionary<string, string> TypeParameterMapping);
 
     /// <summary>
     /// 正在编译的函数体作用域栈：每层记录本函数体内声明的嵌套具名函数（源名 → 函数索引）。
@@ -338,29 +364,114 @@ public class BytecodeCompiler : IBytecodeCompiler
     /// <summary>
     /// 预处理阶段：遍历AST，注册所有类定义
     /// </summary>
+    /// <remarks>
+    /// 分三步：先登记泛型类模板（否则「子类在前、泛型父类在后」解析父链时看不到模板），
+    /// 再登记全部类元数据（类名/父链/字段/方法签名），最后统一编译方法体。
+    /// 父类、mixin、接口都可能写在子类之后，方法体里的裸字段名与隐式 <c>this.method()</c>
+    /// 必须等所有类名与签名就位后才有完整父链可查。
+    /// </remarks>
     private void PreprocessClassDefinitions(BlockStatement ast)
     {
-        // 第一遍：遍历所有语句，找到类定义并编译它们
-        // 这样在编译类实例化表达式时，类元数据已经存在
-        var visitor = RuntimeVisitors.CreateBytecode(this);
-
-        // 遍历 ImportStatements 中的类定义
-        foreach (var statement in ast.ImportStatements)
+        // 第一遍：登记所有顶层泛型类模板。
+        // 非泛型子类继承写在后面的泛型父类（class IntBox extends Box / class Box<T>）时，
+        // ResolveDeclaredParentClassName 要查 GenericClasses；模板缺席会退回裸父类名而丢掉父链。
+        foreach (var statement in ast.ImportStatements.Concat(ast.OtherStatements))
         {
-            if (statement is ClassInit classInit)
+            if (statement is ClassInit classInit &&
+                classInit.GetTypeTemplate() is { GenericParameters.Count: > 0 } genericTemplate)
             {
-                // 编译类定义
-                classInit.Accept(visitor);
+                RegisterGenericClass(genericTemplate.ClassName, genericTemplate);
             }
         }
 
-        // 遍历 OtherStatements 中的类定义
-        foreach (var statement in ast.OtherStatements)
+        // 第二遍：登记全部类元数据与方法签名，方法体入队延迟编译
+        var visitor = RuntimeVisitors.CreateBytecode(this);
+        BeginClassDeclarationBatch();
+        try
         {
-            if (statement is ClassInit classInit)
+            // 遍历 ImportStatements 中的类定义
+            foreach (var statement in ast.ImportStatements)
             {
-                // 编译类定义
-                classInit.Accept(visitor);
+                if (statement is ClassInit classInit)
+                {
+                    // 编译类定义
+                    classInit.Accept(visitor);
+                }
+            }
+
+            // 遍历 OtherStatements 中的类定义
+            foreach (var statement in ast.OtherStatements)
+            {
+                if (statement is ClassInit classInit)
+                {
+                    // 编译类定义
+                    classInit.Accept(visitor);
+                }
+            }
+        }
+        catch
+        {
+            // 声明中途失败时复位批处理状态，避免同一编译器实例的后续编译仍处于延迟模式
+            CancelClassDeclarationBatch();
+            throw;
+        }
+
+        // 第三遍：统一编译方法体（含批处理期间并入的接口默认方法）
+        CompleteClassDeclarationBatch();
+    }
+
+    /// <summary>
+    /// 开始类声明批处理：<see cref="DeclareClass"/> 只登记类元数据与方法签名，方法体进入延迟队列。
+    /// </summary>
+    public void BeginClassDeclarationBatch() => _deferClassMethodBodies = true;
+
+    /// <summary>
+    /// 结束类声明批处理并编译所有延迟的方法体。
+    /// </summary>
+    public void CompleteClassDeclarationBatch()
+    {
+        _deferClassMethodBodies = false;
+        try
+        {
+            CompileDeferredClassMethodBodies();
+        }
+        finally
+        {
+            _deferredClassMethodBodies.Clear();
+        }
+    }
+
+    /// <summary>放弃类声明批处理：复位延迟模式并丢弃队列（编译已失败时调用）。</summary>
+    public void CancelClassDeclarationBatch()
+    {
+        _deferClassMethodBodies = false;
+        _deferredClassMethodBodies.Clear();
+    }
+
+    private void CompileDeferredClassMethodBodies()
+    {
+        // 编译方法体时可能生成新的泛型特化类（它们此刻不再延迟，直接编译）。
+        // 队列在遍历中可能增长，因此按批取走再处理。
+        while (_deferredClassMethodBodies.Count > 0)
+        {
+            var batch = _deferredClassMethodBodies.ToArray();
+            _deferredClassMethodBodies.Clear();
+
+            foreach (var deferred in batch)
+            {
+                var oldClass = _currentClass;
+                var oldMapping = CurrentTypeParameterMapping;
+                _currentClass = deferred.Owner;
+                CurrentTypeParameterMapping = deferred.TypeParameterMapping;
+                try
+                {
+                    CompileClassMethodBody(deferred.Owner, deferred.Method, deferred.Body);
+                }
+                finally
+                {
+                    _currentClass = oldClass;
+                    CurrentTypeParameterMapping = oldMapping;
+                }
             }
         }
     }
@@ -1579,7 +1690,8 @@ public class BytecodeCompiler : IBytecodeCompiler
         List<(string methodName, FuncLangValue funcValue, bool isStatic, AccessModifier accessModifier)> methods,
         string? parentClassName,
         List<string>? implementsNames = null,
-        List<string>? mixinNames = null)
+        List<string>? mixinNames = null,
+        SourcePosition position = default)
     {
         var classMetadata = new ClassMetadata
         {
@@ -1679,18 +1791,99 @@ public class BytecodeCompiler : IBytecodeCompiler
         // 这样在编译方法体时，IsClassName 可以正确识别类名
         _bytecodeFile.Classes.Add(classMetadata);
 
+        // 父类可能晚于子类声明，继承环只能在后声明的那个类登记时暴露（A -> B -> A）。
+        // 不拦截的话，构造函数查找与字段布局会沿父链无限上溯。
+        EnsureInheritanceChainIsAcyclic(classMetadata, position);
+
+        // 先登记全部方法签名（占位元数据），再编译方法体：
+        // 方法体里的隐式 this 调用、构造函数查找与父链判断都按方法表名匹配，
+        // 签名先就位才能让「子类写在父类之前」的继承方法与 init 被发现。
+        var methodBodies = new List<(MethodMetadata Method, FuncLangValue Body)>(methods.Count);
+        foreach (var (methodName, funcValue, isStatic, accessModifier) in methods)
+        {
+            var methodMetadata = CreateClassMethodMetadata(methodName, isStatic, accessModifier);
+            if (isStatic)
+            {
+                classMetadata.StaticMethods.Add(methodMetadata);
+            }
+            else
+            {
+                classMetadata.Methods.Add(methodMetadata);
+            }
+
+            methodBodies.Add((methodMetadata, funcValue));
+        }
+
+        if (_deferClassMethodBodies)
+        {
+            // 批处理：方法体等全部类登记完再编译，泛型实参映射要随队列保存
+            var mapping = new Dictionary<string, string>(CurrentTypeParameterMapping);
+            foreach (var (methodMetadata, funcValue) in methodBodies)
+            {
+                _deferredClassMethodBodies.Add(
+                    new DeferredClassMethodBody(classMetadata, methodMetadata, funcValue, mapping));
+            }
+
+            return;
+        }
+
         // 保存当前类上下文
         var oldClass = _currentClass;
         _currentClass = classMetadata;
 
-        // 编译所有方法
-        foreach (var (methodName, funcValue, isStatic, accessModifier) in methods)
+        try
         {
-            CompileClassMethod(classMetadata, methodName, funcValue, isStatic, accessModifier);
+            // 编译所有方法
+            foreach (var (methodMetadata, funcValue) in methodBodies)
+            {
+                CompileClassMethodBody(classMetadata, methodMetadata, funcValue);
+            }
         }
+        finally
+        {
+            // 恢复之前的类上下文
+            _currentClass = oldClass;
+        }
+    }
 
-        // 恢复之前的类上下文
-        _currentClass = oldClass;
+    /// <summary>
+    /// 创建类方法元数据占位（只含签名，方法体编译后回填）。
+    /// </summary>
+    private static MethodMetadata CreateClassMethodMetadata(string methodName, bool isStatic,
+        AccessModifier accessModifier) => new()
+    {
+        Name = methodName,
+        IsStatic = isStatic,
+        AccessModifier = accessModifier
+    };
+
+    /// <summary>
+    /// 拒绝继承成环（<c>class A extends B</c> 与 <c>class B extends A</c>）。
+    /// </summary>
+    /// <remarks>
+    /// 父链查找（构造函数选择、字段布局、方法分派）都会沿 <see cref="ClassMetadata.BaseClassName"/>
+    /// 上溯，成环会让这些循环无法终止。解释器在该形态下是运行期栈溢出，VM 在编译期直接报可捕获的
+    /// 语言错误，比挂死更容易定位。
+    /// </remarks>
+    private void EnsureInheritanceChainIsAcyclic(ClassMetadata classMetadata, SourcePosition position)
+    {
+        var visited = new HashSet<ClassMetadata>();
+        var path = new List<string>();
+        ClassMetadata? current = classMetadata;
+        while (current is not null)
+        {
+            if (!visited.Add(current))
+            {
+                path.Add(current.Name);
+                throw new TypeError(position,
+                    $"类 '{classMetadata.Name}' 的继承链存在循环：{string.Join(" -> ", path)}");
+            }
+
+            path.Add(current.Name);
+            current = string.IsNullOrEmpty(current.BaseClassName)
+                ? null
+                : GetClassMetadata(current.BaseClassName);
+        }
     }
 
     /// <summary>
@@ -1711,19 +1904,47 @@ public class BytecodeCompiler : IBytecodeCompiler
             return;
         }
 
+        // 先把默认方法的签名登记进类方法表（类自身同名方法优先，已存在则跳过），
+        // 再编译方法体：类方法体里的隐式 this 调用与其他类的编译都要先看到方法存在。
+        var pendingBodies = new List<(MethodMetadata Method, FuncLangValue Body)>();
+        foreach (var (methodName, funcValue) in defaultMethods)
+        {
+            if (classMetadata.Methods.Any(m => m.Name == methodName))
+            {
+                continue;
+            }
+
+            var methodMetadata = CreateClassMethodMetadata(methodName, isStatic: false, AccessModifier.Public);
+            classMetadata.Methods.Add(methodMetadata);
+            pendingBodies.Add((methodMetadata, funcValue));
+        }
+
+        if (pendingBodies.Count == 0)
+        {
+            return;
+        }
+
+        if (_deferClassMethodBodies)
+        {
+            // 批处理：与类方法体一起延迟编译，泛型实参映射随队列保存
+            var mapping = new Dictionary<string, string>(CurrentTypeParameterMapping);
+            foreach (var (methodMetadata, funcValue) in pendingBodies)
+            {
+                _deferredClassMethodBodies.Add(
+                    new DeferredClassMethodBody(classMetadata, methodMetadata, funcValue, mapping));
+            }
+
+            return;
+        }
+
         var oldClass = _currentClass;
         _currentClass = classMetadata;
 
         try
         {
-            foreach (var (methodName, funcValue) in defaultMethods)
+            foreach (var (methodMetadata, funcValue) in pendingBodies)
             {
-                if (classMetadata.Methods.Any(m => m.Name == methodName))
-                {
-                    continue;
-                }
-
-                CompileClassMethod(classMetadata, methodName, funcValue, isStatic: false, AccessModifier.Public);
+                CompileClassMethodBody(classMetadata, methodMetadata, funcValue);
             }
         }
         finally
@@ -1733,13 +1954,16 @@ public class BytecodeCompiler : IBytecodeCompiler
     }
 
     /// <summary>
-    /// 按类方法的调用约定编译一个方法（实例方法的第一个形参是 <c>this</c>）。
+    /// 按类方法的调用约定编译一个方法（实例方法的第一个形参是 <c>this</c>），
+    /// 并把结果回填到已登记的签名占位上。
     /// 调用方负责把 <see cref="_currentClass"/> 指向目标类，字段名才能解析成字段访问。
     /// </summary>
-    private void CompileClassMethod(ClassMetadata classMetadata, string methodName, FuncLangValue funcValue,
-        bool isStatic, AccessModifier accessModifier)
+    private void CompileClassMethodBody(ClassMetadata classMetadata, MethodMetadata methodMetadata,
+        FuncLangValue funcValue)
     {
         var className = classMetadata.Name;
+        var methodName = methodMetadata.Name;
+        var isStatic = methodMetadata.IsStatic;
 
         // 提取方法参数
         var paramNames = funcValue.Ids?.Select(id => id.IdName).ToList() ?? [];
@@ -1773,7 +1997,7 @@ public class BytecodeCompiler : IBytecodeCompiler
             classMethodDiscards.Insert(0, false); // 实例方法的 this 参数占首位
         }
 
-        var functionMetadata = CompileFunction(
+        methodMetadata.Function = CompileFunction(
             $"{className}.{methodName}",
             paramNames,
             paramTypes,
@@ -1781,25 +2005,6 @@ public class BytecodeCompiler : IBytecodeCompiler
             funcValue.BlockStatement,
             discardParameters: classMethodDiscards
         );
-
-        // 创建方法元数据
-        var methodMetadata = new MethodMetadata
-        {
-            Name = methodName,
-            IsStatic = isStatic,
-            AccessModifier = accessModifier,
-            Function = functionMetadata
-        };
-
-        // 添加到类元数据
-        if (isStatic)
-        {
-            classMetadata.StaticMethods.Add(methodMetadata);
-        }
-        else
-        {
-            classMetadata.Methods.Add(methodMetadata);
-        }
     }
 
     public bool IsClassName(string name)

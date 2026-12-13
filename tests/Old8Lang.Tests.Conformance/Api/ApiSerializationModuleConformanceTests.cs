@@ -4,7 +4,7 @@ namespace Old8Lang.Tests.Conformance.Api;
 
 /// <summary>
 /// Serialization 模块方法（API-MOD-273..283）公共行为契约：MessagePack 与 DeepClone 可用语言值直接验证；
-/// Protobuf 需要 protoc 生成的 IMessage 类型，反序列化需要 .NET Type 实参，单列未执行。
+/// Protobuf 与反序列化入口是宿主专用，语言侧统一给出可捕获的 ARGUMENT_ERROR。
 /// </summary>
 [Collection("Sequential")]
 [Trait("Category", "Conformance")]
@@ -123,6 +123,37 @@ public class ApiSerializationModuleConformanceTests
                 """,
             CommonExpectation = ModeExpectation.Success(
                 stdout: "arity=4\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-MOD-SER005-N1",
+            ApiIds = [
+                "API-MOD-274", "API-MOD-275", "API-MOD-279", "API-MOD-280",
+                "API-MOD-281", "API-MOD-282", "API-MOD-283"
+            ],
+            ScenarioIds = [
+                "API-MOD-274:invalid_args_negative", "API-MOD-275:invalid_args_negative",
+                "API-MOD-279:invalid_args_negative", "API-MOD-280:invalid_args_negative",
+                "API-MOD-281:invalid_args_negative", "API-MOD-282:invalid_args_negative",
+                "API-MOD-283:invalid_args_negative"
+            ],
+            ScenarioKind = ScenarioKind.Error,
+            SourceCode = """
+                import Serialization
+                b <- Serialization.MsgPackSerialize("hi")
+                n <- 0
+                try { Serialization.MsgPackDeserialize(b, "System.String") } catch (x) { n <- n + 1 }
+                try { Serialization.MsgPackDeserializeFromFile("o8conf-none.msgpack", "System.String") } catch (x) { n <- n + 1 }
+                try { Serialization.ProtobufDeserialize(b, "System.String") } catch (x) { n <- n + 1 }
+                try { Serialization.ProtobufDeserializeFromFile("o8conf-none.pb", "System.String") } catch (x) { n <- n + 1 }
+                try { Serialization.ProtobufSerialize({"a": 1}) } catch (x) { n <- n + 1 }
+                try { Serialization.ProtobufSerializeToFile({"a": 1}, "o8conf-none.pb") } catch (x) { n <- n + 1 }
+                try { Serialization.ProtobufToJson({"a": 1}) } catch (x) { n <- n + 1 }
+                PrintLine("hostonly=" + n.ToStr())
+                PrintLine("ser-host-done")
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "hostonly=7\nser-host-done\n")
         }
     ];
 
@@ -134,27 +165,6 @@ public class ApiSerializationModuleConformanceTests
     {
         Assert.Equal(caseId, caseDef.CaseId);
         ConformanceHarness.Verify(caseDef);
-    }
-
-    /// <summary>
-    /// Protobuf 入口要求实现 IMessage 的 protoc 生成类型；反序列化入口要求 .NET Type 实参，
-    /// 均无法由 Old8Lang 直接构造，单列未执行项。
-    /// </summary>
-    [Fact]
-    public void ProtobufAndTypeParameterEntries_AreDeclaredUnexecuted()
-    {
-        var declared = new Dictionary<string, string>
-        {
-            ["API-MOD-274"] = "MsgPackDeserialize(data, targetType: Type)：Type 实参无法由语言构造。",
-            ["API-MOD-275"] = "MsgPackDeserializeFromFile(path, targetType: Type)：Type 实参无法由语言构造。",
-            ["API-MOD-279"] = "ProtobufDeserialize(data, targetType: Type)：Type 实参无法由语言构造。",
-            ["API-MOD-280"] = "ProtobufDeserializeFromFile(path, targetType: Type)：Type 实参无法由语言构造。",
-            ["API-MOD-281"] = "ProtobufSerialize：要求实现 IMessage 的 protoc 生成类型，语言值触发宿主异常。",
-            ["API-MOD-282"] = "ProtobufSerializeToFile：要求实现 IMessage 的 protoc 生成类型。",
-            ["API-MOD-283"] = "ProtobufToJson：要求实现 IMessage 的 protoc 生成类型。"
-        };
-        Assert.Equal(7, declared.Count);
-        Assert.DoesNotContain(Cases, c => c.ApiIds.Any(declared.ContainsKey));
     }
 
     [Fact]

@@ -1089,7 +1089,7 @@ public partial class CompilerVisitor
     /// 与解释器/VM 语义对齐：double 实参不会隐式落到 int 形参（那会截断小数点后的值），
     /// 因此这类有损收窄一律视为不兼容，让调用回落到泛型特化或运行期判定。
     /// </summary>
-    private static int ScoreOverloadCandidate(MethodInfo method, Type?[] argumentTypes)
+    internal static int ScoreOverloadCandidate(MethodInfo method, Type?[] argumentTypes)
     {
         var parameters = method.GetParameters();
         var score = 0;
@@ -2162,7 +2162,7 @@ public partial class CompilerVisitor
         return null;
     }
 
-    private static void EmitVoidValueIfMethodReturnsVoid(ILGenerator ilGenerator, MethodInfo method)
+    internal static void EmitVoidValueIfMethodReturnsVoid(ILGenerator ilGenerator, MethodInfo method)
     {
         if (method.ReturnType == typeof(void))
         {
@@ -2170,7 +2170,7 @@ public partial class CompilerVisitor
         }
     }
 
-    private static void EmitVoidValueInstance(ILGenerator ilGenerator)
+    internal static void EmitVoidValueInstance(ILGenerator ilGenerator)
     {
         ilGenerator.Emit(OpCodes.Ldsfld,
             typeof(VoidLangValue).GetField(nameof(VoidLangValue.Instance))!);

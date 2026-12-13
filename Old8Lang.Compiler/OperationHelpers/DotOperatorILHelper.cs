@@ -227,21 +227,34 @@ public static class DotOperatorILHelper
                 var paramTypes = instance.Ids
                     .Select(arg => arg.Accept(new TypeInferenceVisitor(local)) ?? typeof(object))
                     .ToArray();
-                var delegateKey = $"{memberName}${string.Join("_", paramTypes.Select(type => type.Name))}";
-                if (!exports.Delegates.TryGetValue(delegateKey, out var method) &&
-                    !exports.Delegates.TryGetValue(memberName, out method))
+
+                // 按该模块自身导出的同名函数做重载选择：精确键未命中时不能直接落回
+                // 全局同名符号，否则 a.f(1) 会串到后导入模块 b 的 f（批次 29 m4）。
+                if (!TryResolveModuleExportFunction(exports, memberName, paramTypes, out var method))
                 {
                     return false;
                 }
 
                 var compiler = RuntimeVisitors.CreateCompiler(ilGenerator, local);
-                foreach (var argument in instance.Ids)
+                var parameters = method!.GetParameters();
+                for (var index = 0; index < instance.Ids.Count; index++)
                 {
+                    var argument = instance.Ids[index];
                     argument.Accept(compiler);
+
+                    // 导出快照按实参类型选出的重载不一定与实参栈类型一致（例如形参 object、
+                    // 实参 int）。与普通函数调用同口径补装箱/转换，否则会生成无效 IL。
+                    if (index < parameters.Length)
+                    {
+                        var argumentType = argument.Accept(new TypeInferenceVisitor(local));
+                        instance.LoadParameterWithConversion(
+                            ilGenerator, local, argument, argumentType, parameters[index].ParameterType);
+                    }
                 }
 
                 ilGenerator.Emit(OpCodes.Call, method);
-                resultType = method.ReturnType;
+                CompilerVisitor.EmitVoidValueIfMethodReturnsVoid(ilGenerator, method);
+                resultType = method.ReturnType == typeof(void) ? typeof(VoidLangValue) : method.ReturnType;
                 return true;
             }
 
@@ -255,6 +268,73 @@ public static class DotOperatorILHelper
             default:
                 return false;
         }
+    }
+
+    /// <summary>
+    /// 在模块自身导出快照里解析同名函数调用（精确签名优先，其次按实参类型在同一模块的重载里打分）。
+    /// </summary>
+    /// <returns>
+    /// 模块没有导出该名字的函数时返回 <c>false</c>（调用方按原有规则退回普通符号）；
+    /// 导出了同名函数但没有兼容的签名时抛 <see cref="TypeError"/>，与解释器/VM 的实参类型检查同口径。
+    /// </returns>
+    private static bool TryResolveModuleExportFunction(
+        FileModuleExports exports,
+        string memberName,
+        Type?[] argumentTypes,
+        out MethodInfo? method)
+    {
+        method = null;
+        var prefix = memberName + "$";
+        var candidateKeys = exports.Delegates.Keys
+            .Where(key => key == memberName || key.StartsWith(prefix, StringComparison.Ordinal))
+            .ToList();
+        if (candidateKeys.Count == 0)
+        {
+            return false;
+        }
+
+        var exactKey = $"{memberName}${string.Join("_", argumentTypes.Select(type => type?.Name ?? "object"))}";
+        if (exports.Delegates.TryGetValue(exactKey, out var exact))
+        {
+            method = exact;
+            return true;
+        }
+
+        var bestScore = -1;
+        MethodInfo? best = null;
+        foreach (var key in candidateKeys)
+        {
+            var candidate = exports.Delegates[key];
+            var parameters = candidate.GetParameters();
+            if (parameters.Length != argumentTypes.Length)
+            {
+                continue;
+            }
+
+            var score = CompilerVisitor.ScoreOverloadCandidate(candidate, argumentTypes);
+            if (score > bestScore)
+            {
+                bestScore = score;
+                best = candidate;
+            }
+        }
+
+        if (best is not null)
+        {
+            method = best;
+            return true;
+        }
+
+        // 模块确有名该函数，但没有任何签名接受这组实参：直接报 TYPE_ERROR，
+        // 不再落回全局同名符号（那会把调用串到另一个模块的实现）。
+        var expected = string.Join(" | ", candidateKeys.Select(key =>
+        {
+            var parameters = exports.Delegates[key].GetParameters();
+            return $"({string.Join(", ", parameters.Select(parameter => parameter.ParameterType.Name))})";
+        }));
+        var actual = string.Join(", ", argumentTypes.Select(type => type?.Name ?? "object"));
+        throw new TypeError(new SourcePosition(),
+            $"模块函数 '{memberName}' 没有接受实参 ({actual}) 的重载；该模块导出的签名：{expected}");
     }
 
     /// <summary>
@@ -796,6 +876,44 @@ public static class DotOperatorILHelper
                 continue;
             }
 
+            if (instance.NamedArgs is { Count: > 0 } namedArgs)
+            {
+                // 命名实参：与解释器的 super 调用一致，按父类形参名重排并做
+                // 重复/未知/位置冲突/缺失校验，错误在调用点以 ARGUMENT_ERROR 抛出。
+                if (!TryResolveSuperNamedArguments(named, namedArgs, instance, local, parentType,
+                        out var namedMethod, out var orderedArguments, out var namedFailure))
+                {
+                    EmitSuperArgumentFailure(ilGenerator, namedFailure!.Value.Message,
+                        namedFailure.Value.Position);
+                    return typeof(object);
+                }
+
+                var reorderedTypes = orderedArguments
+                    .Select(argument => argument.Accept(new TypeInferenceVisitor(local)) ?? typeof(object))
+                    .ToArray();
+                if (TryFindParameterTypeMismatch(namedMethod!, reorderedTypes,
+                        out var expectedType, out var actualType, out var parameterName))
+                {
+                    ilGenerator.Emit(OpCodes.Ldstr, expectedType);
+                    ilGenerator.Emit(OpCodes.Ldstr, actualType);
+                    ilGenerator.Emit(OpCodes.Ldstr, parameterName);
+                    ilGenerator.Emit(OpCodes.Ldc_I4, instance.Position.Line);
+                    ilGenerator.Emit(OpCodes.Ldc_I4, instance.Position.Column);
+                    ilGenerator.Emit(OpCodes.Call,
+                        typeof(IlTypeErrors).GetMethod(nameof(IlTypeErrors.ThrowParameterMismatchAt))!);
+                    return typeof(object);
+                }
+
+                ilGenerator.Emit(OpCodes.Ldarg_0);
+                foreach (var argument in orderedArguments)
+                {
+                    argument.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+                }
+
+                ilGenerator.Emit(OpCodes.Call, namedMethod!);
+                return namedMethod!.ReturnType;
+            }
+
             var method = named.FirstOrDefault(candidate =>
                 ParametersMatch(candidate.GetParameters(), argumentTypes));
             if (method is null)
@@ -826,6 +944,117 @@ public static class DotOperatorILHelper
         ilGenerator.Emit(OpCodes.Call,
             typeof(IlTypeErrors).GetMethod(nameof(IlTypeErrors.ThrowMethodNotFound))!);
         return typeof(object);
+    }
+
+    /// <summary>
+    /// 按父类形参名重排 <c>super.method(...)</c> 的位置实参与命名实参。
+    /// </summary>
+    /// <remarks>
+    /// 校验顺序与措辞对齐解释器的 <c>ReorderArgumentsWithNamedParameters</c>：
+    /// 先查重复命名，再查位置实参溢出，再逐个命名参数查未知/与位置实参冲突，
+    /// 最后用类方法默认值登记补全缺位；补不出来就是必需参数缺失。
+    /// </remarks>
+    private static bool TryResolveSuperNamedArguments(
+        MethodInfo[] candidates,
+        List<NamedArgument> namedArgs,
+        Instance instance,
+        LocalManager local,
+        Type parentType,
+        out MethodInfo? method,
+        out List<LangExpression> orderedArguments,
+        out (string Message, SourcePosition Position)? failure)
+    {
+        method = null;
+        orderedArguments = [];
+        failure = null;
+
+        var positional = instance.Ids;
+        var seenNames = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var namedArg in namedArgs)
+        {
+            if (!seenNames.Add(namedArg.Name))
+            {
+                failure = ($"命名参数 '{namedArg.Name}' 重复指定", namedArg.Position);
+                return false;
+            }
+        }
+
+        // 选重载口径同解释器：优先所有命名参数名都能落到的重载，
+        // 其次是「位置+命名」总数正好相等的重载，最后退回第一个同名方法。
+        var candidate = candidates.FirstOrDefault(candidateMethod =>
+                            {
+                                var parameters = candidateMethod.GetParameters();
+                                return namedArgs.All(namedArg =>
+                                    parameters.Any(parameter => parameter.Name == namedArg.Name));
+                            })
+                        ?? candidates.FirstOrDefault(candidateMethod =>
+                            candidateMethod.GetParameters().Length == positional.Count + namedArgs.Count)
+                        ?? candidates[0];
+
+        var parameterInfos = candidate.GetParameters();
+        if (positional.Count > parameterInfos.Length)
+        {
+            failure = (
+                $"函数 '{candidate.Name}' 期望最多 {parameterInfos.Length} 个参数，但位置参数提供了 {positional.Count} 个",
+                instance.Position);
+            return false;
+        }
+
+        var slots = new LangExpression?[parameterInfos.Length];
+        for (var i = 0; i < positional.Count; i++)
+        {
+            slots[i] = positional[i];
+        }
+
+        foreach (var namedArg in namedArgs)
+        {
+            var index = Array.FindIndex(parameterInfos, parameter => parameter.Name == namedArg.Name);
+            if (index < 0)
+            {
+                failure = ($"函数 '{candidate.Name}' 没有名为 '{namedArg.Name}' 的参数",
+                    namedArg.Position);
+                return false;
+            }
+
+            if (slots[index] is not null)
+            {
+                failure = ($"参数 '{namedArg.Name}' 已经通过位置参数提供，不能重复指定",
+                    namedArg.Position);
+                return false;
+            }
+
+            slots[index] = namedArg.Value;
+        }
+
+        local.TryGetClassMethodDefaults(parentType, candidate.Name, parameterInfos.Length, out var defaults);
+        for (var i = 0; i < parameterInfos.Length; i++)
+        {
+            slots[i] ??= defaults is not null && i < defaults.Length ? defaults[i] : null;
+            if (slots[i] is null)
+            {
+                failure = (
+                    $"函数 '{candidate.Name}' 的必需参数 '{parameterInfos[i].Name ?? $"参数{i}"}' (第{i + 1}个参数) 未提供值",
+                    instance.Position);
+                return false;
+            }
+        }
+
+        method = candidate;
+        orderedArguments = slots.Select(slot => slot!).ToList();
+        return true;
+    }
+
+    /// <summary>在调用点发射可被语言 try/catch 捕获的 ARGUMENT_ERROR。</summary>
+    private static void EmitSuperArgumentFailure(
+        ILGenerator ilGenerator,
+        string message,
+        SourcePosition position)
+    {
+        ilGenerator.Emit(OpCodes.Ldstr, message);
+        ilGenerator.Emit(OpCodes.Ldc_I4, position.Line);
+        ilGenerator.Emit(OpCodes.Ldc_I4, position.Column);
+        ilGenerator.Emit(OpCodes.Call,
+            typeof(IlTypeErrors).GetMethod(nameof(IlTypeErrors.ThrowArgument))!);
     }
 
     /// <summary>
@@ -3117,6 +3346,37 @@ public static class DotOperatorILHelper
     }
 
     /// <summary>
+    /// <c>super.field</c> 读/写前先判父类存在：没有父类时在访问点发射可被语言 catch 的
+    /// INVALID_OPERATION_ERROR（与解释器/虚拟机同码同文）。有父类时返回 true，由调用方
+    /// 继续按原有字段访问路径发射。
+    /// </summary>
+    internal static bool EmitSuperFieldParentGuard(
+        ILGenerator ilGenerator,
+        LocalManager local,
+        LangExpression operation,
+        SourcePosition position)
+    {
+        var currentType = local.InClassEnv;
+        if (currentType is null)
+        {
+            throw new InvalidOperationError(operation, "super 只能在具有父类的实例方法中使用");
+        }
+
+        var parentType = currentType.BaseType;
+        if (parentType is not null && parentType != typeof(object) && parentType != typeof(LangObject))
+        {
+            return true;
+        }
+
+        ilGenerator.Emit(OpCodes.Ldstr, ResolveLanguageClassName(currentType, local));
+        ilGenerator.Emit(OpCodes.Ldc_I4, position.Line);
+        ilGenerator.Emit(OpCodes.Ldc_I4, position.Column);
+        ilGenerator.Emit(OpCodes.Call,
+            typeof(IlTypeErrors).GetMethod(nameof(IlTypeErrors.ThrowNoParentClass))!);
+        return false;
+    }
+
+    /// <summary>
     /// 生成字段和属性访问的IL代码
     /// </summary>
     internal static Type GenerateFieldOrPropertyAccess(
@@ -3127,6 +3387,14 @@ public static class DotOperatorILHelper
         Type? leftType,
         Operation operation)
     {
+        // super.field：没有父类的类里使用 super 与 super.method() 同口径，
+        // 在访问点抛运行期 INVALID_OPERATION_ERROR，而不是落到 LangObject 反射报 ATTRIBUTE_ERROR。
+        if (left is SuperExpression &&
+            !EmitSuperFieldParentGuard(ilGenerator, local, operation, id.Position))
+        {
+            return typeof(object);
+        }
+
         if (leftType == typeof(LockedVariableLangValue) && id.IdName == "Value")
         {
             left!.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));

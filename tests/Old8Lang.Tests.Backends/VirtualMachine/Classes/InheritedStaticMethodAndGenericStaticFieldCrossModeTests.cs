@@ -93,6 +93,36 @@ public class InheritedStaticMethodAndGenericStaticFieldCrossModeTests
     }
 
     [Fact]
+    public void InheritedStaticMethodBody_ReadWriteParentStaticField_AllModes()
+    {
+        // 批次 47：执行继承来的父类静态方法时，裸名静态字段按方法声明类解析；
+        // 解释器原先把静态方法帧绑到接收者类，读不到父类静态字段。
+        const string code = """
+            class A {
+                static count <- 5
+
+                static func read() -> int {
+                    return count
+                }
+
+                static func bump() -> void {
+                    count <- count + 1
+                }
+            }
+
+            class B extends A {
+            }
+
+            PrintLine(B.read())
+            B.bump()
+            PrintLine(A.count)
+            PrintLine(B.read())
+            """;
+
+        AssertAllModes("5\n6\n6\n", code);
+    }
+
+    [Fact]
     public void InheritedStaticMethod_FromBareGenericParent_AllModes()
     {
         // class B extends Box：父类按 Box 的 object 特化（Box$object）作为基类，静态方法随之上溯。

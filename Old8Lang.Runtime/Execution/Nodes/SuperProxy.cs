@@ -64,8 +64,8 @@ public partial class SuperProxy(AnyLangValue currentInstance, VariateManager var
             throw new MethodNotFoundError(this, instance.Id.IdName, parentMetadata.ClassName);
         }
 
-        var method = SelectMethod(methods, instance.Ids);
-        return ExecuteParentMethod(method, parentMetadata, instance.Ids, manager);
+        var method = SelectMethod(methods, instance.Ids, instance.NamedArgs);
+        return ExecuteParentMethod(method, parentMetadata, instance.Ids, instance.NamedArgs, manager, instance.Position);
     }
 
     /// <summary>
@@ -95,10 +95,11 @@ public partial class SuperProxy(AnyLangValue currentInstance, VariateManager var
         }
 
         // 选择匹配的构造函数
-        var initMethod = SelectMethod(initMethods, instance.Ids);
+        var initMethod = SelectMethod(initMethods, instance.Ids, instance.NamedArgs);
 
         // 在当前实例的上下文中执行父类构造函数
-        return ExecuteParentMethod(initMethod, parentMetadata, instance.Ids, manager);
+        return ExecuteParentMethod(initMethod, parentMetadata, instance.Ids, instance.NamedArgs, manager,
+            instance.Position);
     }
 
     /// <summary>
@@ -133,6 +134,28 @@ public partial class SuperProxy(AnyLangValue currentInstance, VariateManager var
         }
 
         throw new AttributeError(this, memberName, parentMetadata.ClassName);
+    }
+
+    /// <summary>
+    /// 写入父类字段：<c>super.field &lt;- value</c>。
+    /// </summary>
+    /// <remarks>
+    /// 与 <see cref="AccessParentMember"/> 同口径：先判父类存在，没有父类报
+    /// INVALID_OPERATION_ERROR；字段必须声明在直接父类上，否则报 ATTRIBUTE_ERROR。
+    /// </remarks>
+    internal LangValueType SetParentMember(string memberName, LangValueType value, VariateManager manager)
+    {
+        var parentMetadata = GetDirectParentMetadata()
+                             ?? throw CreateNoParentClassError();
+
+        var fieldDef = parentMetadata.FieldTable.LookupField(memberName);
+        if (fieldDef is null || fieldDef.OriginClassName != parentMetadata.ClassName)
+        {
+            throw new AttributeError(this, memberName, parentMetadata.ClassName);
+        }
+
+        currentInstance.SetField(memberName, value, manager);
+        return value;
     }
 
     /// <summary>
@@ -195,16 +218,32 @@ public partial class SuperProxy(AnyLangValue currentInstance, VariateManager var
     /// <summary>
     /// 选择匹配的方法（处理重载）
     /// </summary>
-    internal LangMethodInfo SelectMethod(List<LangMethodInfo> methods, List<LangExpression> arguments)
+    internal LangMethodInfo SelectMethod(List<LangMethodInfo> methods, List<LangExpression> arguments,
+        List<NamedArgument>? namedArguments = null)
     {
         if (methods.Count == 1)
         {
             return methods[0];
         }
 
+        var providedCount = arguments.Count + (namedArguments?.Count ?? 0);
+
+        // 命名实参存在时优先选择形参名能覆盖全部命名实参的重载，
+        // 与普通方法调用的「按名绑定」口径一致。
+        if (namedArguments is { Count: > 0 })
+        {
+            var named = methods.FirstOrDefault(candidate =>
+                candidate.ParameterCount >= providedCount &&
+                namedArguments.All(namedArg => candidate.Implementation.Ids?.Any(
+                    parameter => parameter.IdName == namedArg.Name) == true));
+            if (named is not null)
+            {
+                return named;
+            }
+        }
+
         // 简单的重载解析：根据参数数量选择
-        var argCount = arguments.Count;
-        var exactMatch = methods.FirstOrDefault(m => m.ParameterCount == argCount);
+        var exactMatch = methods.FirstOrDefault(m => m.ParameterCount == providedCount);
 
         return exactMatch ?? methods[0];
     }
@@ -216,11 +255,25 @@ public partial class SuperProxy(AnyLangValue currentInstance, VariateManager var
         LangMethodInfo methodInfo,
         ClassMetadata parentMetadata,
         List<LangExpression> arguments,
-        VariateManager manager)
+        List<NamedArgument>? namedArguments,
+        VariateManager manager,
+        SourcePosition callPosition)
     {
         // 计算参数值（在调用者作用域中）
         var parameterValues = arguments.Select(arg => arg.Accept(RuntimeVisitors.CreateInterpreter(manager))).ToList();
         var parameterValueExpressions = parameterValues.Select<LangValueType, LangExpression>(val => val).ToList();
+
+        // 命名实参按目标方法形参名重排；缺失/重复/未知的校验与普通方法调用同一套实现，
+        // 错误码与措辞保持一致（批次 47）。
+        if (namedArguments is { Count: > 0 })
+        {
+            var evaluatedNamedArguments = namedArguments
+                .Select(namedArg => new NamedArgument(namedArg.Name,
+                    namedArg.Value.Accept(RuntimeVisitors.CreateInterpreter(manager)), namedArg.Position))
+                .ToList();
+            parameterValueExpressions = methodInfo.Implementation
+                .ReorderArgumentsWithNamedParameters(parameterValueExpressions, evaluatedNamedArguments, callPosition);
+        }
 
         // 创建方法执行作用域(基于调用者作用域,能访问外部变量和类型定义)
         var executionManager = manager.NewManger();

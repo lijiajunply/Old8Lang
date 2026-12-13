@@ -972,6 +972,12 @@ public partial class InterpreterVisitor
                         anyObjV2.SetField(memberNameObj.IdName, result, manager);
                         return new VoidLangValue();
                     }
+                    // super.field <- value：与 super.field 读取同口径，先判父类存在（批次 47）。
+                    if (leftValue is SuperProxy superProxy)
+                    {
+                        superProxy.SetParentMember(memberNameObj.IdName, result, manager);
+                        return new VoidLangValue();
+                    }
                     // null 接收者的成员写入必须是错误；静默成功会掩盖空引用（R08）。
                     if (leftValue is NullLangValue)
                     {

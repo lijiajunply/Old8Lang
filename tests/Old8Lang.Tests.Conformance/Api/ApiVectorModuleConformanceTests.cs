@@ -526,6 +526,59 @@ public class ApiVectorModuleConformanceTests
                         "v3arity=10\n" +
                         "v4arity=9\n" +
                         "vnarity=9\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-MOD-VECN-NORMALIZE-N1",
+            ApiIds = ["API-MOD-207"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["API-MOD-207:normal", "API-MOD-207:boundary"],
+            SourceCode = """
+                import Vector
+                v <- Vector.VectorN(3.0, 4.0, 0.0)
+                v.Normalize()
+                PrintLine(v.ToString())
+                z <- Vector.VectorN(3)
+                try {
+                    z.Normalize()
+                } catch (e) {
+                    PrintLine("zero-caught")
+                }
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "(0.6, 0.8, 0)\nzero-caught\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-MOD-VECN-ALIAS-N1",
+            ApiIds = ["API-MOD-207"],
+            ScenarioKind = ScenarioKind.Normal,
+            ScenarioIds = ["API-MOD-207:import_alias_and_selective"],
+            SourceCode = """
+                import Vector as V
+                v <- V.VectorN(3.0, 4.0, 0.0)
+                v.Normalize()
+                PrintLine(v.ToString())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "(0.6, 0.8, 0)\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-MOD-VECN-INVALID-N1",
+            ApiIds = ["API-MOD-207"],
+            ScenarioKind = ScenarioKind.Error,
+            ScenarioIds = ["API-MOD-207:invalid_args_negative"],
+            SourceCode = """
+                import Vector
+                v <- Vector.VectorN(3.0, 4.0, 0.0)
+                caught <- 0
+                try {
+                    v.Normalize(1)
+                } catch (e) {
+                    caught <- caught + 1
+                }
+                PrintLine("arg-caught=" + caught.ToStr())
+                """,
+            CommonExpectation = ModeExpectation.Success(stdout: "arg-caught=1\n")
         }
     ];
 
@@ -591,37 +644,7 @@ public class ApiVectorModuleConformanceTests
         Assert.Equal(5, caseDef.ApiIds.Count);
     }
 
-    /// <summary>
-    /// VectorN 的 params double[] 构造可由多个实参调用，零向量 Normalize 抛出可在语言层捕获的错误。
-    /// API-MOD-207 由该探针覆盖，不并入 Cases 以免改变场景清单。
-    /// </summary>
-    [Fact]
-    public void VectorNParamsConstructor_AndZeroVectorNormalize_BehaveAcrossModes()
-    {
-        Assert.DoesNotContain(Cases, c => c.ApiIds.Contains("API-MOD-207"));
 
-        var caseDef = new ConformanceCase
-        {
-            CaseId = "API-MOD-VECN-NORMALIZE-PROBE",
-            ApiIds = ["API-MOD-207"],
-            ScenarioKind = ScenarioKind.Normal,
-            SourceCode = """
-                import Vector
-                v <- Vector.VectorN(3.0, 4.0, 0.0)
-                v.Normalize()
-                PrintLine(v.ToString())
-                z <- Vector.VectorN(3)
-                try {
-                    z.Normalize()
-                } catch (e) {
-                    PrintLine("zero-caught")
-                }
-                """,
-            CommonExpectation = ModeExpectation.Success(stdout: "(0.6, 0.8, 0)\nzero-caught\n")
-        };
-
-        ConformanceHarness.Verify(caseDef);
-    }
 
     [Fact]
     public void VectorSuite_ValidatesAgainstCatalog()

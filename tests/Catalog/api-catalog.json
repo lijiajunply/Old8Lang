@@ -26312,11 +26312,13 @@
         "invalid_args_negative"
       ],
       "mappedCases": [
-        "ApiVectorModuleConformanceTests.VectorNNormalize_IsDeclaredUnexecutableNormalizeZeroVector"
+        "API-MOD-VECN-NORMALIZE-N1",
+        "API-MOD-VECN-ALIAS-N1",
+        "API-MOD-VECN-INVALID-N1"
       ],
-      "status": "MappedUnexecuted",
+      "status": "Mapped",
       "excludedDimensions": {},
-      "statusNote": "VectorN(params double[]) 无法由三参数调用，Normalize 仅零向量可执行且归一化除零；探针单列宿主异常。"
+      "statusNote": "VectorN 的 params double[] 构造可由多个实参调用，零向量 Normalize 抛可捕获错误。"
     },
     {
       "id": "API-MOD-208",
@@ -28417,7 +28419,7 @@
         "ml_dotnet_types"
       ],
       "knownDifferences": [
-        "部分参数为 .NET 类型，Old8Lang 侧调用受限 (API_REFERENCE §4)"
+        "训练产物为不透明 MlModelHandle：解释器打印 NativeObject(MlModelHandle)，IL/VM 打印 MlModelHandle；目录用例不打印句柄。"
       ],
       "adjudicationNeeded": null,
       "applicableDimensions": [
@@ -28427,11 +28429,14 @@
         "invalid_args_negative"
       ],
       "mappedCases": [
-        "ApiMachineLearningModuleConformanceTests.TrainAndEvaluateEntries_AreDeclaredKnownDefects"
+        "API-MOD-ML004-N1",
+        "API-MOD-ML005-N1"
       ],
-      "status": "MappedKnownDefect",
-      "excludedDimensions": {},
-      "statusNote": "训练产物退化为 List<object>，无 ITransformer 可评估。"
+      "status": "Mapped",
+      "excludedDimensions": {
+        "boundary": "训练/评估链的边界样本受 ML.NET 训练器约束（单类或单行会拒绝训练），无法形成稳定 stdout 契约；正常链与别名链已覆盖。",
+        "invalid_args_negative": "缺参形态在解释器/VM 抛宿主异常（不可捕获），IL 为语言错误，无三模式统一非法实参契约，见 changes/Todo.md。"
+      }
     },
     {
       "id": "API-MOD-261",
@@ -28458,7 +28463,7 @@
         "ml_dotnet_types"
       ],
       "knownDifferences": [
-        "部分参数为 .NET 类型，Old8Lang 侧调用受限 (API_REFERENCE §4)"
+        "训练产物为不透明 MlModelHandle：解释器打印 NativeObject(MlModelHandle)，IL/VM 打印 MlModelHandle；目录用例不打印句柄。"
       ],
       "adjudicationNeeded": null,
       "applicableDimensions": [
@@ -28468,11 +28473,14 @@
         "invalid_args_negative"
       ],
       "mappedCases": [
-        "ApiMachineLearningModuleConformanceTests.TrainAndEvaluateEntries_AreDeclaredKnownDefects"
+        "API-MOD-ML004-N1",
+        "API-MOD-ML005-N1"
       ],
-      "status": "MappedKnownDefect",
-      "excludedDimensions": {},
-      "statusNote": "同上，聚类评估链不可达。"
+      "status": "Mapped",
+      "excludedDimensions": {
+        "boundary": "训练/评估链的边界样本受 ML.NET 训练器约束（单类或单行会拒绝训练），无法形成稳定 stdout 契约；正常链与别名链已覆盖。",
+        "invalid_args_negative": "缺参形态在解释器/VM 抛宿主异常（不可捕获），IL 为语言错误，无三模式统一非法实参契约，见 changes/Todo.md。"
+      }
     },
     {
       "id": "API-MOD-262",
@@ -28499,7 +28507,7 @@
         "ml_dotnet_types"
       ],
       "knownDifferences": [
-        "部分参数为 .NET 类型，Old8Lang 侧调用受限 (API_REFERENCE §4)"
+        "训练产物为不透明 MlModelHandle：解释器打印 NativeObject(MlModelHandle)，IL/VM 打印 MlModelHandle；目录用例不打印句柄。"
       ],
       "adjudicationNeeded": null,
       "applicableDimensions": [
@@ -28509,11 +28517,14 @@
         "invalid_args_negative"
       ],
       "mappedCases": [
-        "ApiMachineLearningModuleConformanceTests.TrainAndEvaluateEntries_AreDeclaredKnownDefects"
+        "API-MOD-ML004-N1",
+        "API-MOD-ML005-N1"
       ],
-      "status": "MappedKnownDefect",
-      "excludedDimensions": {},
-      "statusNote": "同上，回归评估链不可达。"
+      "status": "Mapped",
+      "excludedDimensions": {
+        "boundary": "训练/评估链的边界样本受 ML.NET 训练器约束（单类或单行会拒绝训练），无法形成稳定 stdout 契约；正常链与别名链已覆盖。",
+        "invalid_args_negative": "缺参形态在解释器/VM 抛宿主异常（不可捕获），IL 为语言错误，无三模式统一非法实参契约，见 changes/Todo.md。"
+      }
     },
     {
       "id": "API-MOD-263",
@@ -28624,7 +28635,7 @@
         "ml_dotnet_types"
       ],
       "knownDifferences": [
-        "部分参数为 .NET 类型，Old8Lang 侧调用受限 (API_REFERENCE §4)"
+        "训练产物为不透明 MlModelHandle：解释器打印 NativeObject(MlModelHandle)，IL/VM 打印 MlModelHandle；目录用例不打印句柄。"
       ],
       "adjudicationNeeded": null,
       "applicableDimensions": [
@@ -28634,11 +28645,14 @@
         "invalid_args_negative"
       ],
       "mappedCases": [
-        "ApiMachineLearningModuleConformanceTests.TrainAndEvaluateEntries_AreDeclaredKnownDefects"
+        "API-MOD-ML004-N1",
+        "API-MOD-ML005-N1"
       ],
-      "status": "MappedKnownDefect",
-      "excludedDimensions": {},
-      "statusNote": "LoadModel 依赖不可达的 SaveModel 产物。"
+      "status": "Mapped",
+      "excludedDimensions": {
+        "boundary": "训练/评估链的边界样本受 ML.NET 训练器约束（单类或单行会拒绝训练），无法形成稳定 stdout 契约；正常链与别名链已覆盖。",
+        "invalid_args_negative": "缺参形态在解释器/VM 抛宿主异常（不可捕获），IL 为语言错误，无三模式统一非法实参契约，见 changes/Todo.md。"
+      }
     },
     {
       "id": "API-MOD-266",
@@ -28665,7 +28679,7 @@
         "ml_dotnet_types"
       ],
       "knownDifferences": [
-        "部分参数为 .NET 类型，Old8Lang 侧调用受限 (API_REFERENCE §4)"
+        "训练产物为不透明 MlModelHandle：解释器打印 NativeObject(MlModelHandle)，IL/VM 打印 MlModelHandle；目录用例不打印句柄。"
       ],
       "adjudicationNeeded": null,
       "applicableDimensions": [
@@ -28675,11 +28689,14 @@
         "invalid_args_negative"
       ],
       "mappedCases": [
-        "ApiMachineLearningModuleConformanceTests.TrainAndEvaluateEntries_AreDeclaredKnownDefects"
+        "API-MOD-ML004-N1",
+        "API-MOD-ML005-N1"
       ],
-      "status": "MappedKnownDefect",
-      "excludedDimensions": {},
-      "statusNote": "SaveModel 需要合法 ITransformer 实参。"
+      "status": "Mapped",
+      "excludedDimensions": {
+        "boundary": "训练/评估链的边界样本受 ML.NET 训练器约束（单类或单行会拒绝训练），无法形成稳定 stdout 契约；正常链与别名链已覆盖。",
+        "invalid_args_negative": "缺参形态在解释器/VM 抛宿主异常（不可捕获），IL 为语言错误，无三模式统一非法实参契约，见 changes/Todo.md。"
+      }
     },
     {
       "id": "API-MOD-267",
@@ -28750,7 +28767,7 @@
         "ml_dotnet_types"
       ],
       "knownDifferences": [
-        "部分参数为 .NET 类型，Old8Lang 侧调用受限 (API_REFERENCE §4)"
+        "训练产物为不透明 MlModelHandle：解释器打印 NativeObject(MlModelHandle)，IL/VM 打印 MlModelHandle；目录用例不打印句柄。"
       ],
       "adjudicationNeeded": null,
       "applicableDimensions": [
@@ -28760,11 +28777,14 @@
         "invalid_args_negative"
       ],
       "mappedCases": [
-        "ApiMachineLearningModuleConformanceTests.TrainAndEvaluateEntries_AreDeclaredKnownDefects"
+        "API-MOD-ML004-N1",
+        "API-MOD-ML005-N1"
       ],
-      "status": "MappedKnownDefect",
-      "excludedDimensions": {},
-      "statusNote": "标签列期望 Boolean，CSV 加载器提供 Single。"
+      "status": "Mapped",
+      "excludedDimensions": {
+        "boundary": "训练/评估链的边界样本受 ML.NET 训练器约束（单类或单行会拒绝训练），无法形成稳定 stdout 契约；正常链与别名链已覆盖。",
+        "invalid_args_negative": "缺参形态在解释器/VM 抛宿主异常（不可捕获），IL 为语言错误，无三模式统一非法实参契约，见 changes/Todo.md。"
+      }
     },
     {
       "id": "API-MOD-269",
@@ -28791,7 +28811,7 @@
         "ml_dotnet_types"
       ],
       "knownDifferences": [
-        "部分参数为 .NET 类型，Old8Lang 侧调用受限 (API_REFERENCE §4)"
+        "训练产物为不透明 MlModelHandle：解释器打印 NativeObject(MlModelHandle)，IL/VM 打印 MlModelHandle；目录用例不打印句柄。"
       ],
       "adjudicationNeeded": null,
       "applicableDimensions": [
@@ -28801,11 +28821,14 @@
         "invalid_args_negative"
       ],
       "mappedCases": [
-        "ApiMachineLearningModuleConformanceTests.TrainAndEvaluateEntries_AreDeclaredKnownDefects"
+        "API-MOD-ML004-N1",
+        "API-MOD-ML005-N1"
       ],
-      "status": "MappedKnownDefect",
-      "excludedDimensions": {},
-      "statusNote": "训练返回 ITransformer 退化为 List<object>。"
+      "status": "Mapped",
+      "excludedDimensions": {
+        "boundary": "训练/评估链的边界样本受 ML.NET 训练器约束（单类或单行会拒绝训练），无法形成稳定 stdout 契约；正常链与别名链已覆盖。",
+        "invalid_args_negative": "缺参形态在解释器/VM 抛宿主异常（不可捕获），IL 为语言错误，无三模式统一非法实参契约，见 changes/Todo.md。"
+      }
     },
     {
       "id": "API-MOD-270",
@@ -28832,7 +28855,7 @@
         "ml_dotnet_types"
       ],
       "knownDifferences": [
-        "部分参数为 .NET 类型，Old8Lang 侧调用受限 (API_REFERENCE §4)"
+        "训练产物为不透明 MlModelHandle：解释器打印 NativeObject(MlModelHandle)，IL/VM 打印 MlModelHandle；目录用例不打印句柄。"
       ],
       "adjudicationNeeded": null,
       "applicableDimensions": [
@@ -28842,11 +28865,14 @@
         "invalid_args_negative"
       ],
       "mappedCases": [
-        "ApiMachineLearningModuleConformanceTests.TrainAndEvaluateEntries_AreDeclaredKnownDefects"
+        "API-MOD-ML004-N1",
+        "API-MOD-ML005-N1"
       ],
-      "status": "MappedKnownDefect",
-      "excludedDimensions": {},
-      "statusNote": "同上。"
+      "status": "Mapped",
+      "excludedDimensions": {
+        "boundary": "训练/评估链的边界样本受 ML.NET 训练器约束（单类或单行会拒绝训练），无法形成稳定 stdout 契约；正常链与别名链已覆盖。",
+        "invalid_args_negative": "缺参形态在解释器/VM 抛宿主异常（不可捕获），IL 为语言错误，无三模式统一非法实参契约，见 changes/Todo.md。"
+      }
     },
     {
       "id": "API-MOD-271",
@@ -28873,7 +28899,7 @@
         "ml_dotnet_types"
       ],
       "knownDifferences": [
-        "部分参数为 .NET 类型，Old8Lang 侧调用受限 (API_REFERENCE §4)"
+        "训练产物为不透明 MlModelHandle：解释器打印 NativeObject(MlModelHandle)，IL/VM 打印 MlModelHandle；目录用例不打印句柄。"
       ],
       "adjudicationNeeded": null,
       "applicableDimensions": [
@@ -28883,11 +28909,14 @@
         "invalid_args_negative"
       ],
       "mappedCases": [
-        "ApiMachineLearningModuleConformanceTests.TrainAndEvaluateEntries_AreDeclaredKnownDefects"
+        "API-MOD-ML004-N1",
+        "API-MOD-ML005-N1"
       ],
-      "status": "MappedKnownDefect",
-      "excludedDimensions": {},
-      "statusNote": "标签列 schema 不匹配。"
+      "status": "Mapped",
+      "excludedDimensions": {
+        "boundary": "训练/评估链的边界样本受 ML.NET 训练器约束（单类或单行会拒绝训练），无法形成稳定 stdout 契约；正常链与别名链已覆盖。",
+        "invalid_args_negative": "缺参形态在解释器/VM 抛宿主异常（不可捕获），IL 为语言错误，无三模式统一非法实参契约，见 changes/Todo.md。"
+      }
     },
     {
       "id": "API-MOD-272",
@@ -28914,7 +28943,7 @@
         "ml_dotnet_types"
       ],
       "knownDifferences": [
-        "部分参数为 .NET 类型，Old8Lang 侧调用受限 (API_REFERENCE §4)"
+        "训练产物为不透明 MlModelHandle：解释器打印 NativeObject(MlModelHandle)，IL/VM 打印 MlModelHandle；目录用例不打印句柄。"
       ],
       "adjudicationNeeded": null,
       "applicableDimensions": [
@@ -28924,11 +28953,14 @@
         "invalid_args_negative"
       ],
       "mappedCases": [
-        "ApiMachineLearningModuleConformanceTests.TrainAndEvaluateEntries_AreDeclaredKnownDefects"
+        "API-MOD-ML004-N1",
+        "API-MOD-ML005-N1"
       ],
-      "status": "MappedKnownDefect",
-      "excludedDimensions": {},
-      "statusNote": "训练返回 ITransformer 退化为 List<object>。"
+      "status": "Mapped",
+      "excludedDimensions": {
+        "boundary": "训练/评估链的边界样本受 ML.NET 训练器约束（单类或单行会拒绝训练），无法形成稳定 stdout 契约；正常链与别名链已覆盖。",
+        "invalid_args_negative": "缺参形态在解释器/VM 抛宿主异常（不可捕获），IL 为语言错误，无三模式统一非法实参契约，见 changes/Todo.md。"
+      }
     },
     {
       "id": "API-MOD-273",
@@ -29006,11 +29038,14 @@
         "invalid_args_negative"
       ],
       "mappedCases": [
-        "ApiSerializationModuleConformanceTests.ProtobufAndTypeParameterEntries_AreDeclaredUnexecuted"
+        "API-MOD-SER005-N1"
       ],
-      "status": "MappedUnexecuted",
-      "excludedDimensions": {},
-      "statusNote": "Type 实参无法由语言构造。"
+      "status": "Mapped",
+      "excludedDimensions": {
+        "normal": "宿主专用入口：语言侧无 System.Type 或 protoc IMessage，正常路径只能由宿主 C# 调用。",
+        "import_alias_and_selective": "同上；别名与选择性导入不改变宿主专用诊断契约。",
+        "boundary": "同上；边界值仍需宿主类型实参。"
+      }
     },
     {
       "id": "API-MOD-275",
@@ -29047,11 +29082,14 @@
         "invalid_args_negative"
       ],
       "mappedCases": [
-        "ApiSerializationModuleConformanceTests.ProtobufAndTypeParameterEntries_AreDeclaredUnexecuted"
+        "API-MOD-SER005-N1"
       ],
-      "status": "MappedUnexecuted",
-      "excludedDimensions": {},
-      "statusNote": "Type 实参无法由语言构造。"
+      "status": "Mapped",
+      "excludedDimensions": {
+        "normal": "宿主专用入口：语言侧无 System.Type 或 protoc IMessage，正常路径只能由宿主 C# 调用。",
+        "import_alias_and_selective": "同上；别名与选择性导入不改变宿主专用诊断契约。",
+        "boundary": "同上；边界值仍需宿主类型实参。"
+      }
     },
     {
       "id": "API-MOD-276",
@@ -29211,11 +29249,14 @@
         "invalid_args_negative"
       ],
       "mappedCases": [
-        "ApiSerializationModuleConformanceTests.ProtobufAndTypeParameterEntries_AreDeclaredUnexecuted"
+        "API-MOD-SER005-N1"
       ],
-      "status": "MappedUnexecuted",
-      "excludedDimensions": {},
-      "statusNote": "Type 实参无法由语言构造。"
+      "status": "Mapped",
+      "excludedDimensions": {
+        "normal": "宿主专用入口：语言侧无 System.Type 或 protoc IMessage，正常路径只能由宿主 C# 调用。",
+        "import_alias_and_selective": "同上；别名与选择性导入不改变宿主专用诊断契约。",
+        "boundary": "同上；边界值仍需宿主类型实参。"
+      }
     },
     {
       "id": "API-MOD-280",
@@ -29252,11 +29293,14 @@
         "invalid_args_negative"
       ],
       "mappedCases": [
-        "ApiSerializationModuleConformanceTests.ProtobufAndTypeParameterEntries_AreDeclaredUnexecuted"
+        "API-MOD-SER005-N1"
       ],
-      "status": "MappedUnexecuted",
-      "excludedDimensions": {},
-      "statusNote": "Type 实参无法由语言构造。"
+      "status": "Mapped",
+      "excludedDimensions": {
+        "normal": "宿主专用入口：语言侧无 System.Type 或 protoc IMessage，正常路径只能由宿主 C# 调用。",
+        "import_alias_and_selective": "同上；别名与选择性导入不改变宿主专用诊断契约。",
+        "boundary": "同上；边界值仍需宿主类型实参。"
+      }
     },
     {
       "id": "API-MOD-281",
@@ -29291,11 +29335,14 @@
         "invalid_args_negative"
       ],
       "mappedCases": [
-        "ApiSerializationModuleConformanceTests.ProtobufAndTypeParameterEntries_AreDeclaredUnexecuted"
+        "API-MOD-SER005-N1"
       ],
-      "status": "MappedUnexecuted",
-      "excludedDimensions": {},
-      "statusNote": "要求 protoc 生成的 IMessage 类型。"
+      "status": "Mapped",
+      "excludedDimensions": {
+        "normal": "宿主专用入口：语言侧无 System.Type 或 protoc IMessage，正常路径只能由宿主 C# 调用。",
+        "import_alias_and_selective": "同上；别名与选择性导入不改变宿主专用诊断契约。",
+        "boundary": "同上；边界值仍需宿主类型实参。"
+      }
     },
     {
       "id": "API-MOD-282",
@@ -29330,11 +29377,14 @@
         "invalid_args_negative"
       ],
       "mappedCases": [
-        "ApiSerializationModuleConformanceTests.ProtobufAndTypeParameterEntries_AreDeclaredUnexecuted"
+        "API-MOD-SER005-N1"
       ],
-      "status": "MappedUnexecuted",
-      "excludedDimensions": {},
-      "statusNote": "要求 protoc 生成的 IMessage 类型。"
+      "status": "Mapped",
+      "excludedDimensions": {
+        "normal": "宿主专用入口：语言侧无 System.Type 或 protoc IMessage，正常路径只能由宿主 C# 调用。",
+        "import_alias_and_selective": "同上；别名与选择性导入不改变宿主专用诊断契约。",
+        "boundary": "同上；边界值仍需宿主类型实参。"
+      }
     },
     {
       "id": "API-MOD-283",
@@ -29369,11 +29419,14 @@
         "invalid_args_negative"
       ],
       "mappedCases": [
-        "ApiSerializationModuleConformanceTests.ProtobufAndTypeParameterEntries_AreDeclaredUnexecuted"
+        "API-MOD-SER005-N1"
       ],
-      "status": "MappedUnexecuted",
-      "excludedDimensions": {},
-      "statusNote": "要求 protoc 生成的 IMessage 类型。"
+      "status": "Mapped",
+      "excludedDimensions": {
+        "normal": "宿主专用入口：语言侧无 System.Type 或 protoc IMessage，正常路径只能由宿主 C# 调用。",
+        "import_alias_and_selective": "同上；别名与选择性导入不改变宿主专用诊断契约。",
+        "boundary": "同上；边界值仍需宿主类型实参。"
+      }
     },
     {
       "id": "API-MOD-284",
@@ -29774,11 +29827,14 @@
         "invalid_args_negative"
       ],
       "mappedCases": [
-        "ApiDatabaseModuleConformanceTests.ExternalServerAndOrmEntityEntries_AreDeclaredUnexecuted"
+        "API-MOD-DB005-N1"
       ],
-      "status": "MappedUnexecuted",
-      "excludedDimensions": {},
-      "statusNote": "entity 需要 CLR 对象，语言侧无法构造。"
+      "status": "Mapped",
+      "excludedDimensions": {
+        "normal": "宿主专用入口：ORM 要求带 [Table]/[Key] 的宿主 CLR 实体或 System.Type，语言侧无构造能力。",
+        "import_alias_and_selective": "同上；别名与选择性导入不改变宿主专用诊断契约。",
+        "boundary": "同上；边界值仍需宿主实体或类型实参。"
+      }
     },
     {
       "id": "API-MOD-294",
@@ -29977,11 +30033,14 @@
         "invalid_args_negative"
       ],
       "mappedCases": [
-        "ApiDatabaseModuleConformanceTests.ExternalServerAndOrmEntityEntries_AreDeclaredUnexecuted"
+        "API-MOD-DB005-N1"
       ],
-      "status": "MappedUnexecuted",
-      "excludedDimensions": {},
-      "statusNote": "entity 需要 CLR 对象，语言侧无法构造。"
+      "status": "Mapped",
+      "excludedDimensions": {
+        "normal": "宿主专用入口：ORM 要求带 [Table]/[Key] 的宿主 CLR 实体或 System.Type，语言侧无构造能力。",
+        "import_alias_and_selective": "同上；别名与选择性导入不改变宿主专用诊断契约。",
+        "boundary": "同上；边界值仍需宿主实体或类型实参。"
+      }
     },
     {
       "id": "API-MOD-299",
@@ -30059,11 +30118,14 @@
         "invalid_args_negative"
       ],
       "mappedCases": [
-        "ApiDatabaseModuleConformanceTests.ExternalServerAndOrmEntityEntries_AreDeclaredUnexecuted"
+        "API-MOD-DB005-N1"
       ],
-      "status": "MappedUnexecuted",
-      "excludedDimensions": {},
-      "statusNote": "QueryAll 需要 Type 实参。"
+      "status": "Mapped",
+      "excludedDimensions": {
+        "normal": "宿主专用入口：ORM 要求带 [Table]/[Key] 的宿主 CLR 实体或 System.Type，语言侧无构造能力。",
+        "import_alias_and_selective": "同上；别名与选择性导入不改变宿主专用诊断契约。",
+        "boundary": "同上；边界值仍需宿主实体或类型实参。"
+      }
     },
     {
       "id": "API-MOD-301",
@@ -30100,11 +30162,14 @@
         "invalid_args_negative"
       ],
       "mappedCases": [
-        "ApiDatabaseModuleConformanceTests.ExternalServerAndOrmEntityEntries_AreDeclaredUnexecuted"
+        "API-MOD-DB005-N1"
       ],
-      "status": "MappedUnexecuted",
-      "excludedDimensions": {},
-      "statusNote": "QueryById 需要 Type 实参。"
+      "status": "Mapped",
+      "excludedDimensions": {
+        "normal": "宿主专用入口：ORM 要求带 [Table]/[Key] 的宿主 CLR 实体或 System.Type，语言侧无构造能力。",
+        "import_alias_and_selective": "同上；别名与选择性导入不改变宿主专用诊断契约。",
+        "boundary": "同上；边界值仍需宿主实体或类型实参。"
+      }
     },
     {
       "id": "API-MOD-302",
@@ -30221,11 +30286,14 @@
         "invalid_args_negative"
       ],
       "mappedCases": [
-        "ApiDatabaseModuleConformanceTests.ExternalServerAndOrmEntityEntries_AreDeclaredUnexecuted"
+        "API-MOD-DB005-N1"
       ],
-      "status": "MappedUnexecuted",
-      "excludedDimensions": {},
-      "statusNote": "entity 需要 CLR 对象，语言侧无法构造。"
+      "status": "Mapped",
+      "excludedDimensions": {
+        "normal": "宿主专用入口：ORM 要求带 [Table]/[Key] 的宿主 CLR 实体或 System.Type，语言侧无构造能力。",
+        "import_alias_and_selective": "同上；别名与选择性导入不改变宿主专用诊断契约。",
+        "boundary": "同上；边界值仍需宿主实体或类型实参。"
+      }
     },
     {
       "id": "API-CLI-001",

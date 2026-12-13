@@ -766,11 +766,22 @@ public partial class FuncLangValue
             }
 
             // 将静态成员添加到方法的变量管理器中。
-            // 方法体里的裸名静态字段按「当前执行类 → 父类」词法链注入：父类方法读到父类声明，
+            // 方法体里的裸名静态字段按「方法声明类 → 父类」词法链注入：父类方法读到父类声明，
             // 子类方法能读到继承来的静态字段（Todo「静态字段裸名不沿父类链继承」）。注入值取类级存储的当前值，
             // 方法返回时把被改动的字段写回声明类，避免每次调用都回到初值。
+            // 静态方法的声明类优先于接收者/调用者类：子类静态方法里裸名调用继承来的父类静态方法时，
+            // 父类方法体必须看到父类自己的静态字段，而不是子类同名声明（批次 47）。
             var thisValue = executionManager.GetValue(new LangId("this"));
-            if (thisValue is AnyLangValue thisInstance)
+            var staticOwnerTemplate = StaticDeclaringClassName is { Length: > 0 } declaringClassName
+                ? executionManager.GetAny(new LangId(declaringClassName)) as TypeTemplate
+                : null;
+            var instanceTemplate = staticOwnerTemplate is null && thisValue is AnyLangValue thisInstance
+                ? executionManager.GetAny(new LangId(
+                    executionManager.CurrentExecutingClassName ?? thisInstance.ClassId.IdName)) as TypeTemplate
+                : null;
+            var classTemplate = staticOwnerTemplate ?? instanceTemplate;
+
+            if (classTemplate is not null)
             {
                 // 形参同名时按语言惯例遮蔽静态字段（IL/VM 均如此），此时不注入也不写回。
                 HashSet<string>? parameterNames = null;
@@ -783,37 +794,33 @@ public partial class FuncLangValue
                     }
                 }
 
-                var executingClassName = executionManager.CurrentExecutingClassName ?? thisInstance.ClassId.IdName;
-                if (executionManager.GetAny(new LangId(executingClassName)) is TypeTemplate classTemplate)
+                injectedStaticFields = [];
+                foreach (var (owner, name, value, isField) in
+                         classTemplate.EnumerateStaticMembersAlongChain(executionManager))
                 {
-                    injectedStaticFields = [];
-                    foreach (var (owner, name, value, isField) in
-                             classTemplate.EnumerateStaticMembersAlongChain(executionManager))
+                    if (parameterNames is not null && parameterNames.Contains(name))
                     {
-                        if (parameterNames is not null && parameterNames.Contains(name))
-                        {
-                            continue;
-                        }
+                        continue;
+                    }
 
-                        executionManager.Set(new LangId(name), value);
-                        if (isField)
-                        {
-                            injectedStaticFields.Add((owner, name, value));
-                        }
+                    executionManager.Set(new LangId(name), value);
+                    if (isField)
+                    {
+                        injectedStaticFields.Add((owner, name, value));
                     }
                 }
-                else
+            }
+            else if (thisValue is AnyLangValue)
+            {
+                // 类模板不可见时保持旧行为：把作用域里所有类型模板的静态成员注入当前帧。
+                foreach (var importInfo in executionManager.ImportInfos)
                 {
-                    // 类模板不可见时保持旧行为：把作用域里所有类型模板的静态成员注入当前帧。
-                    foreach (var importInfo in executionManager.ImportInfos)
+                    if (importInfo is TypeTemplate typeTemplate)
                     {
-                        if (importInfo is TypeTemplate typeTemplate)
+                        foreach (var staticMember in typeTemplate.StaticVariates)
                         {
-                            foreach (var staticMember in typeTemplate.StaticVariates)
-                            {
-                                executionManager.Set(staticMember.Key,
-                                    staticMember.Value.Accept(RuntimeVisitors.CreateInterpreter(executionManager)));
-                            }
+                            executionManager.Set(staticMember.Key,
+                                staticMember.Value.Accept(RuntimeVisitors.CreateInterpreter(executionManager)));
                         }
                     }
                 }

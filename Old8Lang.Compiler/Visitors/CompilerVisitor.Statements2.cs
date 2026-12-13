@@ -1458,6 +1458,80 @@ public partial class CompilerVisitor
     /// </summary>
     public object? VisitClassInit(ClassInit node)
     {
+        // 前向物化父类时会重入本方法（A extends B、B extends A 会无限递归）。
+        // 用「正在生成」集合发现循环继承，抛出可捕获的语言错误而不是栈溢出。
+        var className = node.GetTypeTemplate().ClassName;
+        if (!local.MaterializingClasses.Add(node))
+        {
+            throw new TypeError(node.Position,
+                $"检测到循环继承：类 '{className}' 直接或间接继承了自身");
+        }
+
+        try
+        {
+            return VisitClassInitCore(node);
+        }
+        finally
+        {
+            local.MaterializingClasses.Remove(node);
+        }
+    }
+
+    /// <summary>
+    /// 登记块内全部类声明（类名 → 声明节点），供 <see cref="VisitClassInitCore"/> 解析前向父链。
+    /// </summary>
+    /// <remarks>
+    /// 块的声明部分（<see cref="BlockStatement.ImportStatements"/>）按源码顺序逐个编译，
+    /// 子类写在父类之前时，父类此时还不在 <see cref="LocalManager.ClassVar"/> 里，
+    /// 父链会退回 <c>LangObject</c>、父类字段/方法对子类不可见。先登记声明节点，
+    /// 解析父类时再按需物化，保持解释器「类声明整体可见」的语义。
+    /// </remarks>
+    private static void RegisterForwardClassDeclarations(BlockStatement block, LocalManager target)
+    {
+        foreach (var statement in block.ImportStatements)
+        {
+            if (statement is ClassInit classInit)
+            {
+                target.PendingClassDeclarations.TryAdd(classInit.GetTypeTemplate().ClassName, classInit);
+            }
+        }
+    }
+
+    /// <summary>
+    /// 父类写在本类之后（前向声明）时，先按登记表物化父类类型，供常规父链解析使用。
+    /// </summary>
+    private void MaterializeForwardParentClass(ClassInit node, LocalManager target)
+    {
+        var template = node.GetTypeTemplate();
+        var parentClassName = template.ParentClassName;
+        if (string.IsNullOrEmpty(parentClassName))
+        {
+            return;
+        }
+
+        // 父类已生成，或已是泛型模板（裸泛型父类由下方的特化分支处理）。
+        if (target.ClassVar.ContainsKey(parentClassName) ||
+            target.GenericClasses.ContainsKey(parentClassName))
+        {
+            return;
+        }
+
+        if (!target.PendingClassDeclarations.TryGetValue(parentClassName, out var pending) ||
+            pending is not ClassInit pendingClass)
+        {
+            return;
+        }
+
+        // 直接物化父类：VisitClassInit 的「正在生成」集合负责发现 A extends B、B extends A
+        // 这类循环继承并抛语言错误，这里不要重复登记父类名。
+        pendingClass.Accept(this);
+    }
+
+    /// <summary>
+    /// 访问 ClassInit 节点的实际生成逻辑（父链解析、字段与方法定义）。
+    /// </summary>
+    private object? VisitClassInitCore(ClassInit node)
+    {
 
         // 0. 如果是泛型类，注册到泛型类缓存中，不立即生成类型
         if (node.GetTypeTemplate().IsGeneric)
@@ -1482,6 +1556,10 @@ public partial class CompilerVisitor
         // 1.5 先递归编译类体内声明的嵌套类（完整名 Outer.Inner 登记到 ClassVar），
         // 外层类的字段初始化、方法体与返回类型注解才能按类体内可见的短名解析。
         var nestedTypes = CompileNestedClasses(node, local);
+
+        // 1.6 父类声明写在本类之后时按登记表补生成父类：否则父链只到 LangObject，
+        // 父类字段/方法在子类里全部不可见（`val` 未声明 / ATTRIBUTE_ERROR）。
+        MaterializeForwardParentClass(node, local);
 
         // 2. 获取或创建所属编译会话的动态程序集和模块
         var moduleBuilder = local.EnsureDynamicModule();
@@ -2758,6 +2836,8 @@ public partial class CompilerVisitor
                 try
                 {
                     // 缓存命中：模块体已在首次导入时发射过，重复发射会让顶层副作用执行多次。
+                    // 但仍会重发模块内的类声明，前向父链同样要先登记。
+                    RegisterForwardClassDeclarations(cachedBlock, local);
                     cachedBlock.GenerateImportIl(ilGenerator, local, includeBody: false);
                 }
                 finally
@@ -2829,6 +2909,11 @@ public partial class CompilerVisitor
 
                     try
                     {
+                        if (block is not null)
+                        {
+                            RegisterForwardClassDeclarations(block, local);
+                        }
+
                         block?.GenerateImportIl(ilGenerator, local, includeBody: true);
                     }
                     finally

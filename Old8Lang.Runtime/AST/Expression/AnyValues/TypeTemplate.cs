@@ -68,6 +68,39 @@ public partial class TypeTemplate(
     internal readonly Dictionary<string, LangValueType> _staticVariableValues = staticVariableValues ?? [];
 
     /// <summary>
+    /// 构造时登记静态方法（含重载）的声明类，供静态方法帧按声明类注入静态成员。
+    /// </summary>
+    /// <remarks>
+    /// <c>StaticVariates</c> 被泛型特化模板共享，登记到同一批 <c>FuncLangValue</c> 上是幂等的；
+    /// 方法体执行时以该名字解析「方法声明类」而不是调用者/接收者类。
+    /// </remarks>
+    private readonly bool _staticDeclaringClassTagged =
+        TagStaticMemberDeclaringClass(staticVariates, className);
+
+    private static bool TagStaticMemberDeclaringClass(
+        Dictionary<ClassMemberId, LangExpression> statics, string className)
+    {
+        foreach (var memberExpr in statics.Values)
+        {
+            switch (memberExpr)
+            {
+                case FuncLangValue func:
+                    func.StaticDeclaringClassName = className;
+                    break;
+                case MethodOverloadList overloads:
+                    foreach (var overload in overloads.Overloads)
+                    {
+                        overload.StaticDeclaringClassName = className;
+                    }
+
+                    break;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>
     /// 获取静态变量的当前值，如果已修改则返回存储的值，否则返回初始值
     /// </summary>
     /// <param name="variableName">变量名</param>

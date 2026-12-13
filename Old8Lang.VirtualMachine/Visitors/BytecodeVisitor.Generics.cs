@@ -53,7 +53,23 @@ public partial class BytecodeVisitor
         }
 
         // 静态初值不支持时由 DeclareClass 直接抛出，与普通类静态字段的行为保持一致。
-        _compiler.DeclareClass(className, [], staticFields, methods, null);
+        _compiler.DeclareClass(className, [], staticFields, methods, null, position: typeTemplate.Position);
+
+        // 子类可能写在泛型父类之前：批处理登记子类时就会生成父类特化（Box$object），
+        // 那一刻外壳还没有登记，特化类没机会共享外壳的静态值字典。
+        // 外壳登记后回填共享，`IntBox.count` / `Box.count` 与特化类静态读写才指向同一份存储。
+        if (staticFields.Count > 0 && _compiler.GetClassMetadata(className) is { } shellMetadata)
+        {
+            var specializationPrefix = className + "$";
+            foreach (var metadata in _compiler.DeclaredClasses)
+            {
+                if (metadata.Name.StartsWith(specializationPrefix, StringComparison.Ordinal) &&
+                    !ReferenceEquals(metadata.StaticFieldValues, shellMetadata.StaticFieldValues))
+                {
+                    metadata.StaticFieldValues = shellMetadata.StaticFieldValues;
+                }
+            }
+        }
     }
     /// <summary>
     /// 生成泛型类的特化版本
@@ -134,7 +150,7 @@ public partial class BytecodeVisitor
             // BaseClassName 上溯，漏传会让 `class Derived<T> extends Base` 的特化看不到 Base 的成员。
             var parentClassName = ResolveSpecializedParentClassName(typeTemplate, typeMapping, specializedClassName);
             _compiler.DeclareClass(specializedClassName, fields, [], methods, parentClassName,
-                typeTemplate.ImplementsNames, typeTemplate.MixinNames);
+                typeTemplate.ImplementsNames, typeTemplate.MixinNames, typeTemplate.Position);
 
             // 让特化类与未特化类名的外壳共用同一份静态值存储，
             // 于是 Holder<int>.count、this.count、Holder.count 与另一个特化读写的是同一处。

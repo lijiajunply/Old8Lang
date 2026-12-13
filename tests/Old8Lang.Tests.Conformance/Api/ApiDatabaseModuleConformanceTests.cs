@@ -4,7 +4,8 @@ namespace Old8Lang.Tests.Conformance.Api;
 
 /// <summary>
 /// Database 模块方法（API-MOD-284..304）公共行为契约。内存库与 SQLite 内存连接无需外部服务，
-/// 使用宿主包装对象在同一用例内串起连接、SQL、事务与统计；ORM 实体与 Type 参数单列未执行。
+/// 使用宿主包装对象在同一用例内串起连接、SQL、事务与统计；ORM 实体与 Type 参数为宿主专用，
+/// 语言侧统一给出可捕获的 ARGUMENT_ERROR。
 /// </summary>
 [Collection("Sequential")]
 [Trait("Category", "Conformance")]
@@ -201,6 +202,42 @@ public class ApiDatabaseModuleConformanceTests
                 """,
             CommonExpectation = ModeExpectation.Success(
                 stdout: "arity=13\n")
+        },
+        new ConformanceCase
+        {
+            CaseId = "API-MOD-DB005-N1",
+            ApiIds = ["API-MOD-293", "API-MOD-298", "API-MOD-300", "API-MOD-301", "API-MOD-304"],
+            ScenarioIds = [
+                "API-MOD-293:invalid_args_negative", "API-MOD-298:invalid_args_negative",
+                "API-MOD-300:invalid_args_negative", "API-MOD-301:invalid_args_negative",
+                "API-MOD-304:invalid_args_negative"
+            ],
+            ScenarioKind = ScenarioKind.Error,
+            EnvironmentDependencies = ["sqlite_memory"],
+            SourceCode = """
+                import Database
+                c <- Database.CreateInMemoryConnection()
+                Database.OpenConnection(c)
+                // IL/VM 的 CreateInMemoryConnection 复用同一连接串，表可能已存在，先清理保证三模式可重复执行
+                Database.ExecuteNonQuery(c, "DROP TABLE IF EXISTS t")
+                Database.ExecuteNonQuery(c, "CREATE TABLE t (id INTEGER, name TEXT)")
+                PrintLine("ins=" + Database.ExecuteNonQuery(c, "INSERT INTO t (id, name) VALUES (@id, @name)", {"id": 1, "name": "alice"}).ToStr())
+                rows <- Database.ExecuteQuery(c, "SELECT id, name FROM t")
+                PrintLine("row-name=" + rows[0]["name"].ToStr())
+                PrintLine("scalar=" + Database.ExecuteScalar(c, "SELECT COUNT(*) FROM t WHERE name = @name", {"name": "alice"}).ToStr())
+                o <- Database.CreateOrm(c)
+                n <- 0
+                try { Database.Insert(o, {"name": "bob"}) } catch (x) { n <- n + 1 }
+                try { Database.Update(o, {"name": "bob"}) } catch (x) { n <- n + 1 }
+                try { Database.Delete(o, {"name": "bob"}) } catch (x) { n <- n + 1 }
+                try { Database.QueryAll(o, "User") } catch (x) { n <- n + 1 }
+                try { Database.QueryById(o, "User", 1) } catch (x) { n <- n + 1 }
+                PrintLine("hostonly=" + n.ToStr())
+                Database.CloseConnection(c)
+                PrintLine("db-host-done")
+                """,
+            CommonExpectation = ModeExpectation.Success(
+                stdout: "ins=1\nrow-name=alice\nscalar=1\nhostonly=5\ndb-host-done\n")
         }
     ];
 
@@ -215,8 +252,8 @@ public class ApiDatabaseModuleConformanceTests
     }
 
     /// <summary>
-    /// 外部服务器连接与需要 .NET 实体/Type 实参的入口在本机不可执行：
-    /// MySQL/PostgreSQL 需要真实服务，ORM 增删改与 QueryById/QueryAll 需要 CLR 实体类型。
+    /// 外部服务器连接在本机不可执行：MySQL/PostgreSQL 需要真实服务与连接串。
+    /// ORM 增删改与 QueryById/QueryAll 是宿主专用入口，语言侧由 API-MOD-DB005-N1 验证可捕获诊断。
     /// </summary>
     [Fact]
     public void ExternalServerAndOrmEntityEntries_AreDeclaredUnexecuted()
@@ -224,14 +261,9 @@ public class ApiDatabaseModuleConformanceTests
         var declared = new Dictionary<string, string>
         {
             ["API-MOD-289"] = "CreateMySqlConnection：需要外部 MySQL 服务与连接串。",
-            ["API-MOD-291"] = "CreatePostgresConnection：需要外部 PostgreSQL 服务与连接串。",
-            ["API-MOD-293"] = "Delete(orm, entity)：entity 需要 CLR 对象，语言侧无法构造。",
-            ["API-MOD-298"] = "Insert(orm, entity)：entity 需要 CLR 对象，语言侧无法构造。",
-            ["API-MOD-300"] = "QueryAll(orm, entityType: Type)：Type 实参无法由语言构造。",
-            ["API-MOD-301"] = "QueryById(orm, entityType: Type, id)：Type 实参无法由语言构造。",
-            ["API-MOD-304"] = "Update(orm, entity)：entity 需要 CLR 对象，语言侧无法构造。"
+            ["API-MOD-291"] = "CreatePostgresConnection：需要外部 PostgreSQL 服务与连接串。"
         };
-        Assert.Equal(7, declared.Count);
+        Assert.Equal(2, declared.Count);
         Assert.DoesNotContain(Cases, c => c.ApiIds.Any(declared.ContainsKey));
     }
 

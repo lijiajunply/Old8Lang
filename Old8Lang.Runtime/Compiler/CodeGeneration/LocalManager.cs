@@ -780,6 +780,23 @@ public class LocalManager
     public Dictionary<string, FileModuleExports> ModuleAliasExports { get; } = new(StringComparer.Ordinal);
 
     /// <summary>
+    /// 同一块内已登记、尚未生成类型的类声明（类名 → 声明节点）。
+    /// 顶层语句按源码顺序编译，子类写在父类之前时父类还不在 <see cref="ClassVar"/> 里；
+    /// 这里先登记全部类声明，<c>VisitClassInit</c> 解析父链时再按需物化父类。
+    /// </summary>
+    public Dictionary<string, OldStatement> PendingClassDeclarations { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// 正在生成的类声明节点（含按前向声明物化的父类）。用于发现 A extends B、B extends A 的循环继承，
+    /// 避免物化父类时无限递归导致栈溢出。
+    /// </summary>
+    /// <remarks>
+    /// 按节点引用而不是类名判定：泛型类带静态成员时还会生成同名的「静态外壳」声明，
+    /// 按类名会把外壳的重入误判成循环继承，导致外壳被撤销登记。
+    /// </remarks>
+    public HashSet<OldStatement> MaterializingClasses { get; } = new(ReferenceEqualityComparer.Instance);
+
+    /// <summary>
     /// 当前正在构建的类的构造函数（如果存在）
     /// </summary>
     public ConstructorBuilder? CurrentConstructorBuilder { get; set; }

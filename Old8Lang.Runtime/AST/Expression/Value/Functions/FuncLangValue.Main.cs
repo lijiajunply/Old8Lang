@@ -133,6 +133,16 @@ public partial class FuncLangValue : ImportInfo
     /// </summary>
     public bool IsDeclarationOnly { get; init; }
 
+    /// <summary>
+    /// 静态方法的声明类名（类体 <c>static func</c> 所在的类）。
+    /// </summary>
+    /// <remarks>
+    /// 静态方法执行帧按「声明类 → 父类」注入静态成员，而不是按接收者/调用者类。
+    /// 子类静态方法里裸名调用继承来的父类静态方法时，父类方法体因此能看到父类自己的
+    /// 静态字段；<c>null</c> 表示非类静态方法。
+    /// </remarks>
+    public string? StaticDeclaringClassName { get; internal set; }
+
     public FuncLangValue(
         LangId? id,
         List<LangId> ids,
