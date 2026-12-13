@@ -2092,3 +2092,46 @@ Backends 全量：2153 通过 / 2 跳过 / 0 失败。
 | `dotnet build Old8Lang.sln -c Release` | 0 错误（2 警告） |
 | `run_tests.py --gate pr` | 七项目全绿：Parser 962、Conformance 996、Runtime 209、Backends 2153 通过/2 跳过、Libraries 131、LanguageServer 556、Integration 148；`failures=[]`、`knownDefectRecovered=[]` |
 | `O8_CONFORMANCE_STRICT=1 dotnet test tests/Old8Lang.Tests.Conformance` | 993 通过 / 3 失败，均为已登记 KnownDefect（API-STC-TASK002-N1、API-STC-TASK004-N1、API-STC-THREAD001-N1） |
+
+### 8.65 第三十批：类方法体内裸实例方法调用三模式收口（2026-12-13）
+
+**探针（`/tmp/b30/`）**
+
+| 探针 | 场景 | `-f` | `-il` | `-vm` |
+|---|---|---|---|---|
+| `s1.old8` | 方法体内裸调用 `value() + 1` | 2 | 2 | 2 |
+| `s2.old8` | 同名顶层函数与实例方法冲突 | 2 | 2 | 2 |
+| `s3.old8` | 显式 `this.value() + 1` | 2 | 2 | 2 |
+| `s4.old8` | 裸 `return value()` | 1 | 1 | 1 |
+| `s5.old8` | 局部 lambda `value <- () -> 50` 遮蔽方法 | 51 | 51 | 51 |
+
+修复前：`s1` 的 IL 报 `NAME_ERROR 名称 'value' 未定义`；`s2` 解释器输出 101（同名顶层函数抢先）。修复：IL `VisitInstance` 在方法解析落空时用 `TryResolveBuildingMethod` 兜底并按 `this.method()` 发射，void 调用点补压 `VoidLangValue`，`TypeInferenceVisitor.VisitInstance` 同步返回类型；解释器前置隐式 this 分派并用「匿名 lambda / 捕获闭包」识别局部绑定，命中方法直接在调用方作用域执行；VM 的类链实例方法判定纳入类声明的 mixin（含父 mixin）。解析顺序统一为 局部绑定 → 本类/父类（含 mixin）实例方法 → 同名顶层函数。
+
+**门禁回归探针（`/tmp/b30m/`）**
+
+| 探针 | 场景 | `-f` | `-il` | `-vm` |
+|---|---|---|---|---|
+| `m1.old8` | mixin 方法被裸调用并改 mixin 字段 | 2/2/2 | 2/2/2 | 2/2/2 |
+| `m2.old8` | 裸调用改本类字段 | 2/2 | 2/2 | 2/2 |
+| `m3.old8` | 显式 `this.inc()` 改本类字段 | 1/1（遗留） | 2/2 | 2/2 |
+
+首轮 PR 门禁暴露 `MixinRetainedTests.Mixin_PropertyAccess_AccessMixinProperties`（期望 `Doc v2` 得 `Doc v1`）、`m1`/`m2` IL `invalid program`、`m1` VM `NAME_ERROR`；上述三处修复后逐列一致。`m3` 的解释器差异（显式 `this.` 调用的调用方字段旧值回写）为本批之前既有缺陷，已记入 `changes/Todo.md`「批次 30 探针顺带发现」。
+
+**回归**
+
+`ImplicitThisMethodCallCrossModeTests` 6 例（新增字段回写、mixin 方法两例）；`InheritedFieldRedeclarationCrossModeTests.BareCallInClassMethod_DispatchesLikeExplicitThis_AllModes` 纳入 IL。
+
+**定向**
+
+`dotnet test tests/Old8Lang.Tests.Backends -c Release --filter "FullyQualifiedName~ImplicitThisMethodCallCrossModeTests|FullyQualifiedName~MixinRetainedTests|FullyQualifiedName~InheritedFieldRedeclarationCrossModeTests"`：16/16 通过。
+
+**门禁**
+
+| 命令 | 结果 |
+|---|---|
+| `dotnet build Old8Lang.sln -c Release` | 0 错误 / 0 警告 |
+| `run_tests.py --profile default --configuration Release --gate pr` | 七项目全绿：Parser 962、Conformance 996、Runtime 209、Backends 2159 通过/2 跳过（共 2161）、Libraries 131、LanguageServer 556、Integration 148；`failures=[]`、`knownFailures=[]` |
+
+**Todo 845 复核**
+
+`VectorNativeStaticCrossModeTests`（直接路径/别名链/选择性导入）7/7 通过，条目已回勾，无代码改动。

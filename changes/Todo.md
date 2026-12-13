@@ -842,10 +842,11 @@ EOF
   - **待办**：空模板输入统一为语言级参数错误，或把「模板未加载」改为可捕获的语言错误码。
   - **处置（2026-12-13 批次 15）**：`InvalidOperationException` 经 `HostExceptionBridge` 统一为 `RUNTIME_ERROR`，三模式可捕获。回归 `NativeModuleHostExceptionTests.TemplateEngine_EmptyTemplate_IsCatchableRuntimeError` 族。
 
-- [ ] **Vector 静态成员经模块别名/选择性导入访问的跨模式差异**
+- [x] **Vector 静态成员经模块别名/选择性导入访问的跨模式差异**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 Vector 模块探针。
   - **现象**：`V.Vector2.Zero`（别名链式访问）解释器正常、IL 正常（需同名选择性导入）、VM 报 `ATTRIBUTE_ERROR: 类型 'Value' 没有属性 'Vector2'`；`VectorN.Zero/Unit` 选择性导入形式 VM 报 `METHOD_NOT_FOUND_ERROR`；`Vector2.Zero` 等选择性导入在 IL 触发 `IL001 无效的 IL 代码` 编译失败。直接模块路径 `Vector.Vector2.Zero` 三模式正常（normal 已覆盖）。对应 5 个静态入口的 alias 维度按「无统一导入形态契约」排除。
   - **待办**：统一静态成员在别名链、选择性导入、直接模块路径三种形态下的解析与分派。
+  - **处置（2026-12-13 批次 30 复核）**：已由 `778d0c81`（补齐 Vector 原生类静态成员三模式访问）与后续 `0600896d` 修复，此前仅未回勾。`VectorNativeStaticCrossModeTests.ModuleQualifiedStaticMembers_PropertyAndFactory_AllModes` 与 `ModuleAliasAndSelectiveImport_StaticMembers_AllModes` 覆盖直接路径、别名链 `V.Vector2.Zero`/`V.VectorN.Unit`、选择性导入 `Vector2.Zero`/`VectorN.Zero/Unit` 及别名构造，三模式输出一致；本批定向复跑该类 7/7 通过。
 
 - [x] **Vector 零参方法多余实参的跨模式差异**
   - **来源**：`changes/2026-12-08-测试体系重构方案/` R3 Vector 模块非法实参探针。
@@ -1595,10 +1596,11 @@ EOF
   - **待办**：统一 `super` 调用与字段解析语义。
   - **处置（2026-12-13 批次 28）**：同名实例字段改为「名字共享一份存储」——IL 子类重声明可访问的同类型字段时复用父类 `FieldInfo` 槽位（`ClassInitRuntimeExtensions.DefineFields`），父类方法读到最派生类写入的值；VM 类方法体内裸方法调用按隐式 `this.method()` 发 `LoadThis + CallMethod`，运行期按实际类型分派。探针 `/tmp/b28/field.old8` 三模式均 `3`；`/tmp/b28/super.old8` 的解释器/VM 均 `43`、`33`。回归 `InheritedFieldRedeclarationCrossModeTests` 3 例。IL 类方法体内**裸**实例方法调用仍报 `NAME_ERROR`（既有缺口，另立条目）。
 
-- [ ] **IL：类方法体内裸实例方法调用报 NAME_ERROR**
+- [x] **IL：类方法体内裸实例方法调用报 NAME_ERROR**
   - **来源**：2026-12-13 批次 28 收口 Todo 1581 时实测（`/tmp/b28/s1.old8`）。
   - **现象**：`class A { func value() -> int { return 1 } func describe() -> int { return value() } }` 在 `-f`/`-vm` 按隐式 `this.value()` 正常，`-il` 报 `NAME_ERROR 名称 'value' 未定义`；显式 `this.value()` 三模式一致。属 IL 既有缺口，非本批引入。
   - **待办**：IL 把类方法体内的裸调用按「局部绑定 → 本类/父类实例方法 → 全局函数」解析，复用 `this.method()` 的实例调用发射，补三模式回归。
+  - **处置（2026-12-13 批次 30）**：IL 在 `VisitInstance` 未命中方法时新增隐式 this 兜底——`LocalManager.TryResolveBuildingMethod` 命中本类/父类方法便复用 `DotOperatorILHelper.GenerateInstanceMethodCall` 发射 `this.method()`；`TypeInferenceVisitor.VisitInstance` 同步解析返回类型，避免裸调用参与运算/返回时的栈类型错配。解释器在 `VisitInstance` 前置隐式 this 分派，并用「匿名 lambda 或捕获了外层环境的闭包」区分局部绑定与同名顶层函数（顶层具名函数不再抢先）。探针 `/tmp/b30/s1`（裸调用）、`s2`（同名顶层函数冲突，实例方法优先）、`s3`（显式 `this`）、`s4`（裸 `return value()`）、`s5`（局部 lambda 遮蔽）三模式全部一致，分别输出 `2/2/2/1/51`；回归 `ImplicitThisMethodCallCrossModeTests` 4 例 + `InheritedFieldRedeclarationCrossModeTests` 裸调用用例纳入 IL（共 7 例通过）。
 
 - [x] **断言失败消息的引号格式三模式不一**
   - **来源**：2026-12-13 批次 28 Spawn/Assert 对齐时实测。
@@ -2024,3 +2026,10 @@ EOF
   - **现象**：`private code:int` 后 `s.code`：`-f` 与 `-il`（编译期）报 `ATTRIBUTE_ERROR 类型 'Secret' 没有属性 'code'`；`-vm` 报 `ACCESS_VIOLATION_ERROR 无法访问类 'Secret' 的 private 成员 'code'`。
   - **处置（2026-12-13 批次 22）**：裁决统一为 `ACCESS_VIOLATION_ERROR`，区分「存在但不可访问」与「不存在」。解释器 `AnyLangValue` 的字段/方法/函数值字段权限检查改抛 `AccessViolationError`（按修饰符给 private/protected）；IL 在公开查找落空后再查非公开字段，命中 CLR `Private`/`Family` 时编译期抛同码错误。
   - **证据**：`/tmp/b22priv.old8` 三模式均为 `ACCESS_VIOLATION_ERROR 无法访问类 'Secret' 的 private 成员 'code'`；`ErrorSurfaceCrossModeBatchTests` 6 例与 `ClassesConformanceTests` 44 例通过；`SYN-OOP-001-E2` 三模式期望同步为 `ACCESS_VIOLATION_ERROR`（IL 仍为编译期）。
+
+## 批次 30 探针顺带发现（2026-12-13）
+
+- [ ] **解释器：显式 `this.method()` 调用后调用方字段的局部值回退**
+  - **来源**：批次 30 探针 `/tmp/b30m/m3.old8`（`x <- 1`；`func inc() -> void { x <- x + 1 }`；`func run() { this.inc(); PrintLine(...) }`）。
+  - **现象**：`-f` 输出 `after=1/final=1`，`-il`/`-vm` 为 `after=2/final=2`。被调方法内字段已加 1，但 `run` 结束时 `SyncFieldsFromExecutionScope` 用调用方的旧局部 `x` 覆盖了写回值。批次 30 已让裸调用（隐式 this）改在调用方作用域执行以避开该路径；显式 `this.` 调用仍走嵌套 `ExecuteMethod`，属独立遗留。
+  - **待办**：显式 `this.method()` 也改为共享调用方作用域，或在 `ExecuteMethod` 返回后把被调方法写回的字段值合并进调用方局部再做字段回写。
