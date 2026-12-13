@@ -2776,3 +2776,38 @@ Todo「方法重载与嵌套类在 VM/IL 受限」、Todo「IL 对联合类型�
 **遗留**
 
 见 `changes/Todo.md`「批次 46 探针顺带发现」（解释器父类静态字段、无父类 `super.字段`、`super` 命名实参）与竞态用例条目。
+
+## 8.81 批次 47 修复记录（2026-12-13）
+
+**探针（修复前 → 修复后，三模式）**
+
+| 探针 | 修复前 | 修复后 |
+|---|---|---|
+| `class IntBox extends Box` 写在 `class Box` 之前（普通父类） | `-f` 正常；`-il` `变量 'val' 未声明`；`-vm` `NAME_ERROR` | 三模式同值（字段/方法/`init` 均可继承） |
+| 前向泛型父类、三层链、泛型子类继承前向父类 | `-il`/`-vm` 丢父链 | 三模式逐行一致；`A extends B`/`B extends A` 在 IL/VM 报可捕获 `TYPE_ERROR` |
+| 子类静态方法里裸名调用继承来的父类静态方法，方法体读父类静态字段 | `-f` `NAME_ERROR 名称 'tag' 未定义`（`-il`/`-vm` 正常） | 三模式 `5/6/6`（`read/bump + 父类字段回读`） |
+| 无父类类里 `super.val` 读/写 | `-f` `INVALID_OPERATION_ERROR`；`-il` `ATTRIBUTE_ERROR 类型 'LangObject' 没有属性 'val'`；`-vm` 读到本类字段 `1` | 三模式 `read/write:INVALID_OPERATION_ERROR:类 'Standalone' 没有父类` |
+| `super.hi(y: "w", x: "v")` / `super.hi(x: "v")` | `-f`/`-il` 把命名实参当位置实参，报 `ARGUMENT_ERROR 参数 … 缺少实参`；`-vm` 正常 | 三模式按父类形参重排 `v/w`；缺命名实参同报 `ARGUMENT_ERROR` |
+| `known-defects.json` 的旧 `conformanceEntries`（`run=null`、`IL001`、`预期语言错误，但实际执行成功`） | 一致性报告确定性报 `RecoveredNeedsReview` | `conformanceEntries` 为空，报告通过 |
+| API-MOD-260..272 / 274..283 / 293..304 | `MappedKnownDefect` / `MappedUnexecuted` | 全部 `Mapped` 且 `mappedCases` 非空 |
+| 两个模块同名函数经命名空间别名访问（m4） | `-il` 的 `a.f()` 退到后导入模块实现（输出 `B`） | 三模式 `A/B`；参数类型不同也不串味 |
+| `TaskAPI_TaskWithCancellation_HandlesTaskCancellation` | 并发负载下偶发 `Expected "cancelled" / Actual "completed"` | 任务体先等门、取消后再放行，连续 10 次过滤运行全过 |
+| IL 选择性导入缺失符号 | 编译期 `IMPORT_ERROR`（与解释器/VM 的运行期阶段不同） | 裁决保留编译期检查，错误码对齐 `IMPORT_ERROR`，阶段差异登记 MODE_SUPPORT 第 54 条 |
+
+**回归**
+
+- 新增 `tests/Old8Lang.Tests.Backends/Compiler/Classes/ForwardClassDeclarationCrossModeTests.cs`（5 例）、`tests/Old8Lang.Tests.Backends/VirtualMachine/Classes/ForwardClassDeclarationCrossModeTests.cs`（8 例）、`tests/Old8Lang.Tests.Backends/Compiler/Modules/ModuleAliasSameNameFunctionCrossModeTests.cs`（3 例）。
+- 扩充 `SuperMissingTargetCrossModeTests`（+2：无父类 `super.字段`、`super` 命名实参）与 `InheritedStaticMethodAndGenericStaticFieldCrossModeTests`（+1：继承静态方法体读写父类静态字段）。
+- 一致性向量套件新增 `API-MOD-VECN-NORMALIZE-N1` / `-ALIAS-N1` / `-INVALID-N1` 三个正式用例，替换已删除的声明 Fact 与计划外探针。
+
+**门禁**
+
+- 严格档全量 PR 门禁 `O8_CONFORMANCE_STRICT=1` 通过（EXIT=0，runId `20261213T063000Z-b47gate`）：七项目共 5380 例，5378 通过、2 跳过、0 失败；`failures`、`knownFailures`、`knownDefectRecovered`、`emptyProjects`、`infrastructureErrors` 均为空。分项目：Parser 970、Conformance 1003、Runtime 212、Backends 2347（2345 过 / 2 跳过）、Libraries 144、LanguageServer 556、Integration 148。
+- 一致性覆盖门禁通过（EXIT=0）：`1003 tests, 83 declared unrun entries, scenarios mapped 2720/3012, executed 2976`。因本地 `TestResults/conformance-evidence` 残留历史运次，校验时把本轮证据单独拷贝到临时目录并固定 `--run-id 20261213T062420Z-3b49723b`（本轮证据文件内嵌的 runId）；CI 干净环境无需此处理。
+- 带 `--self-test` 时因 `R-DEFECT-PRECISE: 证据中没有 KnownFailure，无法构造反例` 中断。当前缺陷基线仅剩 win32 平台项，全绿运次不产生 KnownFailure 行，属自检工具的前置条件缺陷，已按硬规则 6 记入 `changes/Todo.md`，不在本批修改。
+- 场景目录经 `update_scenario_catalog.py` 重生成：`entries 848`、`executableCases 629`、`coveredScenarios 2720/3012`、`uncoveredScenarios 0`；`check_layout.py` 通过。
+
+**遗留**
+
+见 `changes/Todo.md`「批次 47 修复中确认的遗留」：解释器循环继承栈溢出、IL 未注解返回值的泛型方法调用、解释器选择性导入 `TrainKMeans` 的 `MlModelHandle` 解析，以及自检 `R-DEFECT-PRECISE` 前置条件。
+

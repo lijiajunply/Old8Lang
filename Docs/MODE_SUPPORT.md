@@ -676,6 +676,11 @@
 47. **`super` 错误分类与父类构造映射（2026-12-13 批次 46 修复）**：实参不匹配统一运行期 `ARGUMENT_ERROR`（IL 新增 `ThrowParameterMismatchAt` 桩，VM 调用前 `ValidateSuperArguments`）；无父类统一 `INVALID_OPERATION_ERROR` 且消息 `类 'X' 没有父类`（解释器 `SuperProxy.CreateNoParentClassError`、IL `ThrowNoParentClass`、VM `CallSuperMethod`）；`super.父类名(...)` 映射父类 `init` 在 IL/VM 补齐。回归 `SuperMissingTargetCrossModeTests` 11 例，见 `batch46.md`。
 48. **VM 继承静态方法与泛型静态外壳字段（2026-12-13 批次 46 修复）**：静态方法查找沿 `BaseClassName` 上溯并返回声明类（最近层优先，子类重声明遮蔽父类）；泛型特化类静态方法体内裸名读写静态字段回退到未特化静态外壳（`Holder$int` → `Holder`）。回归 `InheritedStaticMethodAndGenericStaticFieldCrossModeTests` 7 例，见 `batch46.md`。
 49. **Task 值语义与 `StartNew` 调度器校验（2026-12-13 批次 46 修复）**：`Task.WhenAny([无结果任务]).Result` 为空串；裸 `Task.Factory` 为语言值（`ToStr()` = `TaskFactory`、可 `StartNew`、未知成员 `METHOD_NOT_FOUND_ERROR`）；`StartNew` 第二实参非 `TaskScheduler` 时三模式 `TYPE_ERROR`，命名形参统一 `scheduler`；IL 泛型约束错误文本改用语言类型名。回归 `TaskFactoryValueCrossModeTests` 6 例、`TASK017`–`TASK020`，见 `batch46.md`。
+50. **前向类声明（2026-12-13 批次 47 修复）**：同一块内子类写在父类之前时三模式一致——父类字段、`super`、继承来的 `init`、静态方法与静态字段都沿父链解析。IL/VM 改为「先登记全部类声明元数据与方法签名，再统一编译方法体」；互相继承（`A extends B` / `B extends A`）在 IL/VM 报可捕获 `TYPE_ERROR`（消息含继承环）。普通父类、泛型父类、三级父链与泛型子类继承前向父类均有回归；IL 未注解返回值的泛型方法调用仍被当作无返回值，单独跟踪。回归 `ForwardClassDeclarationCrossModeTests`（Compiler 5 例、VM 8 例），见 test.md §8.81。
+51. **继承父类静态成员的裸名访问（2026-12-13 批次 47 修复）**：解释器执行继承来的父类静态方法时，裸名读写静态字段按**方法声明类**而不是接收者类解析（`Child.tag()` 读 `Parent.count`）；子类重声明同名静态字段仍以子类为准。回归 `InheritedStaticMethodAndGenericStaticFieldCrossModeTests`、`BareGenericParentInheritanceCrossModeTests`，见 test.md §8.81。
+52. **`super.字段` 与 `super` 命名实参（2026-12-13 批次 47 修复）**：没有父类的类里写 `super.field` 时三模式统一 `INVALID_OPERATION_ERROR`，消息 `类 'X' 没有父类`；`super.method(name: value)` 的解释器与 IL 路径接入普通方法调用的命名实参重排与形参校验（重复/未知/缺失统一 `ARGUMENT_ERROR`，与 VM 一致）。回归 `SuperMissingTargetCrossModeTests`（含无父类字段读写与命名实参两例），见 test.md §8.81。
+53. **IL 模块别名同名函数（2026-12-13 批次 47 修复）**：`import "mod" as a` 后 `a.f(...)` 按该模块自身导出快照选择重载，不再落到后导入模块或全局同名符号；快照里无兼容签名时编译期 `TYPE_ERROR`，不静默改调他人函数。解释器/VM 现状一致。回归 `ModuleAliasSameNameFunctionCrossModeTests`，见 test.md §8.81。
+54. **IL 缺失导入符号的阶段差异（2026-12-13 批次 47 裁决）**：选择性导入缺失符号保留 IL 编译期 `IMPORT_ERROR`（静态模块链接的既有设计），与解释器/VM 的运行期 `IMPORT_ERROR` 错误码一致、发生阶段不同；本批只对齐错误码与消息，不改运行期化。登记为阶段差异，见 `changes/Todo.md`。
 
 ### 虚拟机模式
 

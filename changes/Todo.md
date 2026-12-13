@@ -1587,7 +1587,8 @@ EOF
   - **现象**：同名符号提升顺序在解释器/其它模式呈 first-wins 与 later-wins 差异，选择性别名导入在 IL/VM 报 `NAME_ERROR`。
   - **待办**：统一命名空间隔离与导入提升规则，登记 MODE_SUPPORT。
   - **处置（2026-12-13 批次 29，部分）**：契约定为「后导入覆盖先导入」。IL 模块内联期间允许覆盖已登记符号（`RegisterFunctionBinding/RegisterFunctionParameters`），与解释器/VM 一致；新增 `LocalManager.FileModuleExports` 在内联前后做符号表差异快照，缓存命中与 `import { x as y }` 按该模块自身导出解析别名。探针 `/tmp/b29/mod/m1.old8` 三模式 `from B`，`m2.old8` 三模式 `from A`/`from B`；回归 `SelectiveImportOrderCrossModeTests`。
-  - **仍待办**：模块函数引用模块级变量在 IL 报「变量未声明」（m3）；命名空间别名成员访问在 IL 只按同名符号展开、无法区分两模块同名函数（m4）。
+  - **处置（2026-12-13 批次 47，m4）**：IL 命名空间别名成员访问改为按该别名的导出快照（`ModuleAliasExports`）解析，两个模块的同名函数不再串味；回归 `ModuleAliasSameNameFunctionCrossModeTests` 3 例（同签名、不同参数类型、与普通导入混用），三模式输出一致。
+  - **仍待办**：模块函数引用模块级变量在 IL 报「变量未声明」（m3）。
 
 - [x] **VM 字典转导入类实例的默认字段丢失**
   - **来源**：批次 11 模块域去重（`VM/Modules/VMImportTests` 保留）。
@@ -2163,10 +2164,11 @@ EOF
   - **待办**：裁决带字符串参数的类型表达式在 IL/VM 的支持面，或统一报可捕获的语言错误。
   - **处置（2026-12-13 批次 43）**：核查确认直接 `GetType("X")` 三模式本就一致（返回类型值）；真实触发点是类型值作模块/静态类桥接实参时被二次求值。解释器对值形态 `TypeLangValue` 直接返回；IL 改走 `GetTypeChecked(object)` 桥接、VM 非字符串实参改为可捕获 `INVALID_OPERATION_ERROR`。回归 `GetTypeByNameCrossModeTests` 4 例，见 `batch43-gettype.md`。
 
-- [ ] **`tests/Catalog/api-catalog.json` 扩展库条目状态未刷新**
+- [x] **`tests/Catalog/api-catalog.json` 扩展库条目状态未刷新**
   - **来源**：批次 41 扩展库修复（`batch41-libs.md` §遗留 3）。
   - **现象**：API-MOD-260..272 仍标 `MappedKnownDefect`，API-MOD-274..283/293..304 仍标 `MappedUnexecuted`；本批已修复对应缺陷但未同步 mappedCases。
   - **待办**：随 E7 恢复覆盖时一并更新目录状态。
+  - **处置（2026-12-13 批次 47）**：逐项核对 36 个入口均为 `Mapped` 且 `mappedCases` 非空（260–272、274–283、293–304），不再有 `MappedKnownDefect`/`MappedUnexecuted` 残留；场景清单重生成后 `uncoveredScenarios` 为 0。
 
 - [x] **IL 同名模块顶层变量共享全局槽位**
   - **来源**：批次 41 IL 模块函数读取本模块变量修复（`batch41-mod.md` §遗留）。
@@ -2289,10 +2291,11 @@ EOF
   - **待办**：三模式统一构造调用映射或在语法层限定。
   - **处置（2026-12-13 批次 46）**：按解释器既有语义统一——`super.init(...)` 与 `super.父类名(...)` 都先查父类 `init`，该名字完全缺席时才退回「与父类同名」的旧式构造方法。IL `GenerateSuperInstanceMethodCall` 与 VM `CallSuperMethod` 的 `lookupNames` 同步为 `["init", 父类名]`。回归 `SuperWithParentClassName_MapsToParentConstructorInAllModes`。
 
-- [ ] **类声明前向引用时 IL/VM 丢父链**
+- [x] **类声明前向引用时 IL/VM 丢父链**
   - **来源**：`batch45-baregen.md` §5.1。
   - **现象**：`class IntBox extends Box` 写在 `class Box` 之前：`-f` 正常，IL「变量 'val' 未声明」/ VM `NAME_ERROR`；非泛型父类同样。
   - **待办**：IL/VM 类表改为两阶段构建（先登记全部类名再解析父链）。
+  - **处置（2026-12-13 批次 47）**：IL 先 `RegisterForwardClassDeclarations` 登记全部声明，编译子类时用 `MaterializeForwardParentClass` 物化父类，重入用节点身份防环；VM 的 `BytecodeCompiler.PreprocessClassDefinitions` 三轮收集类名/父链/方法体后再统一登记。普通父类、泛型父类、三层链、泛型子类继承前向父类的三模式输出一致；互相继承在 IL/VM 报可捕获 `TYPE_ERROR`（解释器栈溢出另记条目）。回归 IL `ForwardClassDeclarationCrossModeTests` 5 例、VM 同名类 8 例。
 
 - [x] **VM 经子类名调用继承的静态方法报 `METHOD_NOT_FOUND_ERROR`**
   - **来源**：`batch45-baregen.md` §5.2。
@@ -2335,15 +2338,16 @@ EOF
 
 ## 批次 46 探针顺带发现（2026-12-13）
 
-- [ ] **`TaskAPI_TaskWithCancellation_HandlesTaskCancellation` 时序竞态导致门禁偶发失败**
+- [x] **`TaskAPI_TaskWithCancellation_HandlesTaskCancellation` 时序竞态导致门禁偶发失败**
   - **来源**：批次 46 全量门禁 runId `20261213T054511Z-31b75432`（Backends 未登记失败 1 例），断言 `Expected "cancelled" / Actual "completed"`。
   - **现象**：用例 `Task.Run` 内循环 1000 次并在每次检查 `token.IsCancellationRequested`，主线程随即 `cts.Cancel()`；并发负载下任务可能在取消生效前跑完，返回 `"completed"`。单测重复 8/8 通过，属负载敏感的既有时序竞态，与批次 46 改动无关。
-  - **待办**：用例改为确定性同步（如任务内等待显式信号后再检查取消），或收紧为「取消已请求」的前置断言后再比较结果。
+  - **处置（2026-12-13 批次 47）**：任务体改为先 `gate.Task.Wait()` 阻塞，主线程 `cts.Cancel()` 后再 `gate.SetResult(0)` 放行；任务要么在启动前被取消，要么放行后必见 `IsCancellationRequested`，断言保持 `cancelled` 不变。连续 10 次过滤运行全部通过。
 
-- [ ] **解释器继承来的父类静态方法体读不到父类静态字段（裸名）**
+- [x] **解释器继承来的父类静态方法体读不到父类静态字段（裸名）**
   - **来源**：批次 46 修 VM 泛型静态字段时的邻近探针 `/tmp/b46/generic_parent_static.old8`。
   - **现象**：`class Base { static tag; static func label() { return tag } }` + `class Holder<T> extends Base { static func callLabel() { return label() } }`，`Holder<int>.callLabel()` 为 `-il`/`-vm` 输出 `b`，`-f` 报 `NAME_ERROR 名称 'tag' 未定义`。解释器在调用者类（Holder）的隔离帧里执行父类静态方法，只注入 Holder 的静态成员。
   - **待办**：静态方法帧按「方法声明类」注入静态成员，而不是按接收者类。
+  - **处置（2026-12-13 批次 47）**：`FuncLangValue` 增加 `StaticDeclaringClassName`（泛型实例化与函数值化时一并复制），执行帧优先按声明类注入静态成员、找不到再退回接收者类；`super.field <- v` 也补了 `SuperProxy.SetParentMember` 同口径判定。回归 `InheritedStaticMethodAndGenericStaticFieldCrossModeTests.InheritedStaticMethodBody_ReadWriteParentStaticField_AllModes`（`5/6/6` 三模式一致）。
 
 - [ ] **无父类类里 `super.字段` 三模式结果不同**
   - **来源**：批次 46 修 `super` 错误码时的邻近探针 `/tmp/b46/superfield.old8`（`class A { val: int <- 1; func f() { return super.val } }`）。
@@ -2354,3 +2358,38 @@ EOF
   - **来源**：批次 46 修 `super` 错误码时的邻近探针 `/tmp/b46/supernamed.old8`（`super.hi(msg: msg)`）。
   - **现象**：`-vm` 输出 `A:x`，`-f`/`-il` 报 `ARGUMENT_ERROR 参数 'msg' 缺少实参`——两后端把命名实参当位置实参校验。
   - **待办**：`super` 调用路径接入 `StaticClassNamedArguments`/命名实参重排（参照各后端普通方法调用）。
+
+## 批次 47 探针顺带发现（2026-12-13）
+
+- [x] **`api-catalog.json` API-MOD-207 的 mappedCases 指向已删除的声明 Fact，conformance gate 直接失败**
+  - **来源**：批次 47 跑 `python3 tests/Tools/conformance_report.py` 时输出 `api-catalog.json: API-MOD-207 引用不存在的声明方法: ApiVectorModuleConformanceTests.VectorNNormalize_IsDeclaredUnexecutableNormalizeZeroVector`。
+  - **处置（2026-12-13 批次 47）**：删掉已不存在的声明 Fact 引用，把 API-MOD-207 升级为 `Mapped`，由正式用例 `API-MOD-VECN-NORMALIZE-N1` / `API-MOD-VECN-ALIAS-N1` / `API-MOD-VECN-INVALID-N1` 覆盖 normal、别名与非法实参三个维度；boundary 由 zero 向量分支覆盖。场景清单已重生成。
+
+- [x] **探针用例 `API-MOD-VECN-NORMALIZE-PROBE` 写证据但不进 inventory，gate 报「计划与发现不一致」**
+  - **来源**：同一批 `conformance_report.py` 运行，证据文件出现该用例的 Interpreter/Il/Vm 三行，但 inventory 与计划中没有它。
+  - **处置（2026-12-13 批次 47）**：inline 探针改为向量套件 `Cases` 中的三个正式用例，进入 inventory 与场景清单（`caseIndex`），不再有计划外证据行。
+
+- [ ] **解释器选择性导入 `TrainKMeans` 时 `MlModelHandle` 构造解析失败**
+  - **来源**：批次 47 刷新 ML catalog 状态时的探针 `/tmp/b47t2/probe_ml_alias.old8`。
+  - **现象**：`import { TrainKMeans } from MachineLearning` 后调用 `TrainKMeans(...)`，解释器报 `MlModelHandle` 构造相关错误；改成 `import MachineLearning as ML` 或整模块导入则正常，IL/VM 也正常。
+  - **待办**：选择性导入的符号绑定需带上模块内部依赖类型（`MlModelHandle`）的构造信息。
+
+## 批次 47 修复中确认的遗留（2026-12-13）
+
+- [ ] **解释器循环继承（`class A extends B` / `class B extends A`）直接栈溢出**
+  - **来源**：批次 47 前向类声明回归 `ForwardClassDeclarationCrossModeTests.MutualInheritance_ReportsCatchableLanguageError`。
+  - **现象**：IL/VM 已改为编译期可捕获 `TYPE_ERROR`（消息含继承环），解释器在该形态下运行期栈溢出，单元测试无法安全捕获。
+  - **待办**：解释器构建类表时同样做祖先环检测，统一报 `TYPE_ERROR`。
+
+- [ ] **IL 未注解返回值的泛型方法调用被当作无返回值**
+  - **来源**：批次 47 前向声明探针 `/tmp/b47/generic_method.old8`（`Holder<int>().twice()`，泛型方法体 `return 2` 无 `-> int`）。
+  - **现象**：`-il` 报「打印参数不能是无返回值的表达式」，即使不涉及前向声明；补 `-> int` 后正常，解释器/VM 无注解也可用。
+  - **待办**：泛型方法特化时按方法体推导返回类型，或在缺失注解时按动态 `object` 返回值处理。
+
+- [x] **IL 缺失导入符号保持编译期 `IMPORT_ERROR`（批次 47 裁决）**
+  - **裁决**：IL 的静态模块链接保留编译期检查，不改为运行期；错误码与解释器/VM 一致、阶段不同，作为阶段差异登记在 `Docs/MODE_SUPPORT.md` 第 54 条。
+
+- [ ] **`conformance_report.py --self-test` 在零 KnownFailure 的运次上无法构造 R-DEFECT-PRECISE 反例**
+  - **来源**：批次 47 严格档门禁（runId `20261213T063000Z-b47gate`，零失败）后带 `--self-test` 复核。
+  - **现象**：输出 `SELFTEST FAIL R-DEFECT-PRECISE: 证据中没有 KnownFailure，无法构造反例`。`known-defects.json` 现仅剩 win32 平台项 `DEF-WIN-EXTERN-LONG-IL`，macOS/Linux 的全绿运次不产生 KnownFailure 行，自检直接判失败；CI 的 Linux gate 会命中同一路径。
+  - **待办**：自检在无 KnownFailure 时用合成行构造反例，或改为对缺陷基线表做变异。与本批修复无关，按硬规则 6 记录，不在批次 47 内改工具。
