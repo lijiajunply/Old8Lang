@@ -135,6 +135,10 @@ dotnet test tests/Old8Lang.Tests.Backends/Old8Lang.Tests.Backends.csproj -c Rele
 4. 定向复跑（严格档，`ApiTaskStaticClassConformanceTests` + `ApiValueInstancesConformanceTests` 三轮）：
    每轮都是 `Failed: 3 / Passed: 40`，失败恒为 TASK002/TASK004/THREAD001；TASK003-N1、TV004-N1 三模式
    稳定通过（日志 `/tmp/b41-test/strict-classes-3x.log`）。当前代码下无法复现 5。
+5. 全量严格档复跑（`O8_CONFORMANCE_STRICT=1`，`/tmp/b41-test/strict-full-3x.sh`、`strict-full-3x.log`）：
+   首轮 996 例只有 3 条 `[FAIL]`，即 `API-STC-TASK002-N1`、`API-STC-TASK004-N1`、`API-STC-THREAD001-N1`，
+   TASK003-N1 / TV004-N1 在全量并行负载下同样通过。注意复跑脚本的汇总行是本地化的「失败!/已通过!」，
+   `grep Passed!` 抓不到，需按 `[FAIL]` 行计数。
 
 ### 根因结论
 
