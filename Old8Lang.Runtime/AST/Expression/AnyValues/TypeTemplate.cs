@@ -349,40 +349,84 @@ public partial class TypeTemplate(
                     tempManager.CurrentFunctionTypeArgumentMapping = effectiveMapping;
                 }
 
-                // 在临时管理器中执行静态方法
-                var result = func.Run(tempManager, instance.Ids, instance.NamedArgs, instance.Position);
-
-                // 从临时管理器中提取更新后的静态变量值，并保存到类中
-                // 注意:如果静态方法内部通过 ClassName.staticField <- value 进行赋值,
-                // 值已经通过 SetStaticMember 直接更新到 StaticVariableValues 了,
-                // 这里我们只需要同步那些作为局部变量被修改的静态变量
-                foreach (var (staticKey, staticValue) in StaticVariates)
+                // 实参要在调用者作用域求值：静态方法体在隔离的管理器里执行，
+                // 看不到调用者的局部变量（如静态方法体内 Calculator.multiply(x, x)）。
+                // 先求值再以临时绑定注入，方法体仍按独立帧执行。
+                List<LangExpression>? callArgs = null;
+                List<NamedArgument>? callNamedArgs = null;
+                if (instance.Ids.Count > 0 || instance.NamedArgs.Count > 0)
                 {
-                    if (staticValue is not FuncLangValue) // 只处理变量，不处理方法
+                    tempManager.AddChildren();
+                    callArgs = new List<LangExpression>(instance.Ids.Count);
+                    for (var i = 0; i < instance.Ids.Count; i++)
                     {
-                        var variableName = staticKey.IdName;
-                        // 尝试从tempManager中获取局部变量形式的更新值
-                        var tempValue = tempManager.GetValue(new LangId(variableName));
-                        if (tempValue is not null)
+                        var syntheticName = $"__o8_static_arg_{i}";
+                        tempManager.Set(new LangId(syntheticName),
+                            instance.Ids[i].Accept(RuntimeVisitors.CreateInterpreter(manager)));
+                        callArgs.Add(new LangId(syntheticName));
+                    }
+
+                    if (instance.NamedArgs.Count > 0)
+                    {
+                        callNamedArgs = new List<NamedArgument>(instance.NamedArgs.Count);
+                        for (var i = 0; i < instance.NamedArgs.Count; i++)
                         {
-                            // 只有当tempManager中的值与StaticVariableValues中的值不同时才更新
-                            // 这样可以避免覆盖通过 SetStaticMember 已经更新的值
-                            var currentStoredValue = _staticVariableValues.GetValueOrDefault(variableName);
-                            if (currentStoredValue is null || !ReferenceEquals(tempValue, currentStoredValue))
-                            {
-                                // 保存到 StaticVariableValues（TypeTemplate 的实例字段）
-                                _staticVariableValues[variableName] = tempValue;
-                                // 同时保存到元数据缓存（如果存在）
-                                if (MetadataCache is not null && MetadataCache.StaticMembers.ContainsKey(variableName))
-                                {
-                                    MetadataCache.StaticMembers[variableName] = tempValue;
-                                }
-                            }
+                            var namedArg = instance.NamedArgs[i];
+                            var syntheticName = $"__o8_static_named_{i}";
+                            tempManager.Set(new LangId(syntheticName),
+                                namedArg.Value.Accept(RuntimeVisitors.CreateInterpreter(manager)));
+                            callNamedArgs.Add(new NamedArgument(namedArg.Name, new LangId(syntheticName),
+                                namedArg.Position));
                         }
                     }
                 }
 
-                return result;
+                try
+                {
+                    // 在临时管理器中执行静态方法
+                    var result = func.Run(tempManager, callArgs ?? instance.Ids, callNamedArgs ?? instance.NamedArgs,
+                        instance.Position);
+
+                    // 从临时管理器中提取更新后的静态变量值，并保存到类中
+                    // 注意:如果静态方法内部通过 ClassName.staticField <- value 进行赋值,
+                    // 值已经通过 SetStaticMember 直接更新到 StaticVariableValues 了,
+                    // 这里我们只需要同步那些作为局部变量被修改的静态变量
+                    foreach (var (staticKey, staticValue) in StaticVariates)
+                    {
+                        if (staticValue is not FuncLangValue) // 只处理变量，不处理方法
+                        {
+                            var variableName = staticKey.IdName;
+                            // 尝试从tempManager中获取局部变量形式的更新值
+                            var tempValue = tempManager.GetValue(new LangId(variableName));
+                            if (tempValue is not null)
+                            {
+                                // 只有当tempManager中的值与StaticVariableValues中的值不同时才更新
+                                // 这样可以避免覆盖通过 SetStaticMember 已经更新的值
+                                var currentStoredValue = _staticVariableValues.GetValueOrDefault(variableName);
+                                if (currentStoredValue is null || !ReferenceEquals(tempValue, currentStoredValue))
+                                {
+                                    // 保存到 StaticVariableValues（TypeTemplate 的实例字段）
+                                    _staticVariableValues[variableName] = tempValue;
+                                    // 同时保存到元数据缓存（如果存在）
+                                    if (MetadataCache is not null &&
+                                        MetadataCache.StaticMembers.ContainsKey(variableName))
+                                    {
+                                        MetadataCache.StaticMembers[variableName] = tempValue;
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    return result;
+                }
+                finally
+                {
+                    if (callArgs is not null)
+                    {
+                        tempManager.RemoveChildren();
+                    }
+                }
             }
         }
 

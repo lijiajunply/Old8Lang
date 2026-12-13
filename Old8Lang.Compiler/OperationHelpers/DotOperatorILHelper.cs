@@ -381,6 +381,13 @@ public static class DotOperatorILHelper
         ILGenerator ilGenerator,
         LocalManager local)
     {
+        // 类体尚未 CreateType 时无法反射枚举方法（TypeBuilder.GetMethods 抛 NotSupportedException）。
+        // 交回 GenerateRegularInstanceMethodCall 的 TypeBuilder 分支，按预登记的 MethodBuilder 发射调用。
+        if (ownerType is TypeBuilder)
+        {
+            return null;
+        }
+
         // 命名实参必须先按形参名重排；普通实参走精确匹配，匹配不到再看默认值登记。
         if (instance.NamedArgs is { Count: > 0 })
         {
