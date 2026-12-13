@@ -1033,6 +1033,26 @@ public static class ReflectionHelper
     }
 
     /// <summary>
+    /// 按名取类型值（任意实参的 IL 桥接入口）。
+    /// </summary>
+    /// <remarks>
+    /// 解释器与虚拟机对非字符串实参统一报「类型名必须是字符串」。IL 原先直接按
+    /// <see cref="GetType(string)"/> 发射调用，实参是 int 等非字符串时生成无效 IL
+    /// （IL001），这里先按 <c>object</c> 接收再给出同一语言错误。
+    /// </remarks>
+    public static TypeLangValue GetTypeChecked(object? typeName)
+    {
+        if (typeName is not string name)
+        {
+            throw new InvalidOperationError(
+                IlExecutionLocationTracker.CurrentPosition ?? new SourcePosition(0, 0),
+                "类型名必须是字符串");
+        }
+
+        return GetType(name);
+    }
+
+    /// <summary>
     /// 获取所有已注册类型
     /// </summary>
     public static ListLangValue GetAllTypes()

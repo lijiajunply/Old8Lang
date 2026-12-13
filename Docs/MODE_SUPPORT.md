@@ -46,6 +46,10 @@
 
 ## 本次复核修正的条目
 
+### 2026-12-13（Todo 分阶段治理第四十三批：按名 `GetType` 的类型值语义）
+
+- **按名取类型值（2026-12-13）**：`GetType("User")` / `GetType("int")` 三模式均返回类型值（打印为类型名、`.Name` 同值、内建类型可 `IsPrimitive()`）；未知类型名与非字符串实参三模式统一抛可捕获 `INVALID_OPERATION_ERROR`。类型值作为模块/静态类桥接实参时按已求值类型值传递，IL/VM 不再报「类型表达式求值失败」。回归 `GetTypeByNameCrossModeTests` 4 例。
+
 ### 2026-12-13（Todo 分阶段治理第四十一批：原生 extern 符号解析时点与错误码统一）
 
 - **原生 extern 解析时点（2026-12-13）**：三模式统一为**首次调用时**解析原生符号。仅声明 `extern "libc.dylib" func no_such_symbol() -> int`（不调用）在解释器、IL、VM 都不再报错；解释器导入阶段只登记函数（延迟 P/Invoke 解析），与 CLR 首次调用解析 P/Invoke、VM `LoadExtern` 只建包装器的行为一致。
@@ -259,7 +263,7 @@
 | 集合直接打印（虚拟机） | ⚠️ | ✅ | 直接打印与 `.ToStr()` 一致：`[1, 2, 3]` / `{"a": 1}` / `(1, 2, 3)` |
 | 原生函数「无返回值」与 `null`（虚拟机） | ⚠️ | ✅ | `r <- Sleep(1)` 后 `r == null` 为 `false`（与解释器一致） |
 | `TypeLangValue` 实例方法（虚拟机） | ⚠️ | ✅ | 原为整族抛 `ArgumentException`（不是「固定返回 false」），现 9 个方法全部可用 |
-| `TypeOf` / `GetType`（三模式） | 未记录 | ✅ | `TypeOf` 接受任意值，`GetType` 接受内建类型名（`int` / `list` / `dict` …） |
+| `TypeOf` / `GetType`（三模式） | 未记录 | ✅ | `TypeOf` 接受任意值，`GetType` 接受内建类型名（`int` / `list` / `dict` …）；2026-12-13 起按名 `GetType` 返回与本表一致的类型值（打印为类型名、`.Name` 同值），未知类型名与非字符串实参三模式统一可捕获 `INVALID_OPERATION_ERROR`，类型值作模块桥接实参不再报「类型表达式求值失败」 |
 | 运行期错误位置（虚拟机） | ⚠️ | ✅ | 编译期把源码位置写进指令，错误报告带行列与上下文；除零改为 `ZERO_DIVISION_ERROR` |
 
 ### 2026-10-09（合并两份旧文档时实测裁决）

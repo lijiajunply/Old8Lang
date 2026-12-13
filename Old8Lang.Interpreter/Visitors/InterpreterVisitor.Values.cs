@@ -741,10 +741,22 @@ public partial class InterpreterVisitor
     /// <summary>
     /// 访问 TypeLangValue 节点
     /// </summary>
+    /// <remarks>
+    /// 只有 <c>new TypeLangValue(expression)</c> 这种「待求值类型表达式」才需要回算；
+    /// 由 <c>GetType("X")</c> / <c>TypeOf(v)</c> / IL、VM 或反射直接构造的**值形态**
+    /// TypeLangValue（只有 <c>Value</c>）本身已经是结果。IL 的模块/静态类桥接会把实参
+    /// 先求值成运行期值再重建 Invocation 交给解释器执行，若这里仍按表达式回算，就会
+    /// 把已求值的类型值再算一遍并报「类型表达式求值失败」（批次 43）。
+    /// </remarks>
     public LangValueType VisitTypeLangValue(TypeLangValue node)
     {
         // 迁移自 TypeLangValue.Run()
-        var result = node._expression?.Accept(this);
+        if (node._expression is null)
+        {
+            return node;
+        }
+
+        var result = node._expression.Accept(this);
         if (result is null) throw new InvalidOperationError(node, "类型表达式求值失败");
         node.Value = result.TypeToString();
         return node;

@@ -180,8 +180,11 @@ Regex.RegexIsMatch("a1", "\\d+", false)   // true
 
 - 虚拟机下 `GetFunctionInfo(obj, methodName)`（类方法反射）暂不支持，会抛错。
 - `GetType` 同时接受用户类名与内建类型名（`int` / `double` / `bool` / `char` / `string` / `null` /
-  `array` / `list` / `dict` / `tuple`，大小写不敏感），内建类型返回的类型值可参与
-  `.IsPrimitive()` 判断；`GetTypeInfo` 仍然只接受已注册的用户类。
+  `array` / `list` / `dict` / `tuple`，大小写不敏感），返回类型值：`PrintLine` 显示类型名，
+  `.Name` 同值，内建类型返回的类型值可参与 `.IsPrimitive()` 判断；`GetTypeInfo` 仍然只接受已注册的用户类。
+  未知类型名与非字符串实参在三种模式统一抛可捕获的 `INVALID_OPERATION_ERROR`（消息为「找不到类型: …」/
+  「类型名必须是字符串」）；类型值作为实参传给模块或静态类入口时按**已求值类型值**传递（交付宿主时是
+  类型名字符串），不会再出现 IL/VM 的「类型表达式求值失败」。
 - `TypeOf` 接受**任意值**：类实例返回该类，其他值返回语言类型名
   （`Int` / `Double` / `Bool` / `String` / `List` / `Dictionary` / `Tuple` / `Null`…）；
   捕获到的错误值返回异常类名（如 `ZeroDivisionError`）。

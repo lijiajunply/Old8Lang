@@ -62,11 +62,19 @@ public sealed class GetTypeFunction : BaseGlobalFunction
         // 加载类型名参数
         parameters[0].Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
 
-        // 调用 ReflectionHelper.GetType(string)（显式指定参数签名，避免与 object.GetType() 重载歧义）
+        // 实参静态类型是值类型时先装箱：桥接入口按 object 接收，非字符串实参
+        // 由 ReflectionHelper 统一报「类型名必须是字符串」，不能直接调用 string 形参
+        // （那会让 GetType(123) 生成无效 IL）。
+        var argumentType = parameters[0].Accept(new TypeInferenceVisitor(local));
+        if (argumentType is { IsValueType: true })
+        {
+            ilGenerator.Emit(OpCodes.Box, argumentType);
+        }
+
         var method = GlobalMethodInfoCache.GetMethod(
             typeof(ReflectionHelper),
-            nameof(ReflectionHelper.GetType),
-            [typeof(string)]);
+            nameof(ReflectionHelper.GetTypeChecked),
+            [typeof(object)]);
         ilGenerator.Emit(OpCodes.Call, method!);
     }
 
@@ -77,11 +85,11 @@ public sealed class GetTypeFunction : BaseGlobalFunction
 
     protected override object ExecuteInVMInternal(object?[] arguments)
     {
-        var typeName = arguments[0] as string;
-
-        if (string.IsNullOrEmpty(typeName))
+        // 非字符串实参与解释器/IL 同一措辞的语言错误；空串不是「实参类型错误」，
+        // 继续走下方「找不到类型」路径，与解释器一致。
+        if (arguments[0] is not string typeName)
         {
-            throw new InvalidOperationException("类型名必须是字符串");
+            throw new InvalidOperationError(new SourcePosition(), "类型名必须是字符串");
         }
 
         // 内建类型名归一化（int → Int），与解释器的 GetType 行为一致
