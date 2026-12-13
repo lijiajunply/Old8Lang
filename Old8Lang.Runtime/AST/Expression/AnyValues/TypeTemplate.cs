@@ -546,7 +546,11 @@ public partial class TypeTemplate(
         );
 
         // 构建方法表和字段表
-        BuildMethodTableAndFieldTable(manager, this, MetadataCache.MethodTable, MetadataCache.FieldTable);
+        // 泛型实例化后，本类字段注解里引用的类型参数需要先按实参替换；
+        // 父类（extends Base<T>）的字段注解还要再按父类参数名替换一次，
+        // 否则子类实例会拿未替换的 E 去校验父类字段的初值/写入（批次 44）。
+        BuildMethodTableAndFieldTable(manager, this, MetadataCache.MethodTable, MetadataCache.FieldTable,
+            BuildOwnTypeParameterSubstitution());
 
         // 记录静态成员名（静态成员不进实例表，反射判断成员存在性时使用）
         CollectStaticMemberNames(manager, this, MetadataCache.StaticMemberNames);
@@ -567,11 +571,18 @@ public partial class TypeTemplate(
     /// <summary>
     /// 递归构建方法表和字段表（包括继承的成员）
     /// </summary>
+    /// <param name="typeParameterSubstitution">
+    /// 当前类型（含父类）的类型参数到实际类型注解字符串的映射。泛型实例化后，
+    /// 继承来的字段声明写的是父类自己的类型参数名（如 <c>Base&lt;E&gt;</c> 的 <c>E</c>），
+    /// 必须按 <c>extends Base&lt;T&gt;</c> 的实参替换成 <c>int</c> 等具体类型后再进入字段表，
+    /// 否则子类实例的字段校验会拿未替换的 <c>E</c> 报 TYPE_ERROR（批次 44）。
+    /// </param>
     internal void BuildMethodTableAndFieldTable(
         VariateManager manager,
         TypeTemplate type,
         MethodTable methodTable,
-        FieldDefinitionTable fieldTable)
+        FieldDefinitionTable fieldTable,
+        IReadOnlyDictionary<string, string>? typeParameterSubstitution = null)
     {
         // 1. 先递归处理父类
         if (type.ParentClassName is not null)
@@ -579,7 +590,8 @@ public partial class TypeTemplate(
             if (ResolveTypeTemplate(manager, type.ParentClassName) is { } parentType)
             {
                 // 递归处理父类（会添加父类及其祖先的所有成员）
-                BuildMethodTableAndFieldTable(manager, parentType, methodTable, fieldTable);
+                BuildMethodTableAndFieldTable(manager, parentType, methodTable, fieldTable,
+                    BuildParentTypeParameterSubstitution(type, parentType, typeParameterSubstitution));
             }
         }
 
@@ -602,7 +614,83 @@ public partial class TypeTemplate(
         }
 
         // 4. 最后添加当前类的成员（子类成员可以覆盖父类）
-        AddMembersToTables(type, methodTable, fieldTable);
+        AddMembersToTables(type, methodTable, fieldTable, typeParameterSubstitution);
+    }
+
+    /// <summary>
+    /// 当前泛型实例化模板自身的「类型参数名 → 实际类型名」映射；未实例化时为 null。
+    /// </summary>
+    private Dictionary<string, string>? BuildOwnTypeParameterSubstitution()
+    {
+        if (TypeArgumentMapping is not { Count: > 0 } mapping)
+        {
+            return null;
+        }
+
+        var substitution = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var (parameter, argument) in mapping)
+        {
+            substitution[parameter] = argument.Name;
+        }
+
+        return substitution;
+    }
+
+    /// <summary>
+    /// 计算父类成员的类型参数替换：把 <c>extends Base&lt;T&gt;</c> 中写的实参
+    /// 按子类当前实参替换后，再对应到父类自己的参数名上（<c>E → int</c>）。
+    /// </summary>
+    /// <remarks>
+    /// 实参个数与父类声明不匹配（含 <c>extends Base</c> 未写实参）时返回 null，
+    /// 保持原有「按裸父类名解析」的回退行为，不臆造特化。
+    /// </remarks>
+    private static Dictionary<string, string>? BuildParentTypeParameterSubstitution(
+        TypeTemplate child,
+        TypeTemplate parent,
+        IReadOnlyDictionary<string, string>? childSubstitution)
+    {
+        if (parent.GenericParameters is not { Count: > 0 } parentParameters ||
+            child.ParentGenericTypeParameters is not { Count: > 0 } declaredArguments ||
+            declaredArguments.Count != parentParameters.Count)
+        {
+            return null;
+        }
+
+        var substitution = new Dictionary<string, string>(StringComparer.Ordinal);
+        for (var i = 0; i < parentParameters.Count; i++)
+        {
+            var argument = declaredArguments[i];
+            if (childSubstitution is { Count: > 0 })
+            {
+                argument = SubstituteTypeAnnotation(argument, childSubstitution);
+            }
+
+            substitution[parentParameters[i].Name] = argument;
+        }
+
+        return substitution;
+    }
+
+    /// <summary>
+    /// 按「类型参数名 → 实际类型注解」映射替换注解里的类型参数（含嵌套泛型、可空、联合/交叉）。
+    /// </summary>
+    private static string SubstituteTypeAnnotation(string annotation, IReadOnlyDictionary<string, string> substitution)
+    {
+        if (string.IsNullOrEmpty(annotation) || substitution.Count == 0)
+        {
+            return annotation;
+        }
+
+        var replaced = annotation;
+        foreach (var (parameter, argument) in substitution)
+        {
+            replaced = System.Text.RegularExpressions.Regex.Replace(
+                replaced,
+                $@"\b{System.Text.RegularExpressions.Regex.Escape(parameter)}\b",
+                _ => argument);
+        }
+
+        return replaced;
     }
 
     /// <summary>
@@ -651,7 +739,8 @@ public partial class TypeTemplate(
     internal void AddMembersToTables(
         TypeTemplate type,
         MethodTable methodTable,
-        FieldDefinitionTable fieldTable)
+        FieldDefinitionTable fieldTable,
+        IReadOnlyDictionary<string, string>? typeParameterSubstitution = null)
     {
         foreach (var (memberId, expr) in type.Variates)
         {
@@ -700,13 +789,19 @@ public partial class TypeTemplate(
             else
             {
                 // 字段
+                var fieldAnnotation = memberId.AssumptionType;
+                if (!string.IsNullOrEmpty(fieldAnnotation) && typeParameterSubstitution is { Count: > 0 })
+                {
+                    fieldAnnotation = SubstituteTypeAnnotation(fieldAnnotation, typeParameterSubstitution);
+                }
+
                 var fieldDef = new FieldDefinition(
                     fieldName: memberId.IdName,
                     initialValueExpression: expr,
                     modifiers: memberId.Modifiers,
                     isStatic: memberId.HasModifier(AccessModifierType.Static),
                     originClassName: type.ClassName,
-                    typeAnnotation: memberId.AssumptionType
+                    typeAnnotation: fieldAnnotation
                 );
 
                 fieldTable.AddField(fieldDef);
@@ -792,15 +887,81 @@ public partial class TypeTemplate(
         );
 
         // 如果是泛型实例，传递类型参数映射
-        if (TypeArgumentMapping is not null)
+        // 继承来的父类方法体里写的是父类自己的类型参数名（Base<E> 的 E），
+        // 只带子类实参（T -> int）会让这些形参/返回注解解析不到而误报类型不匹配。
+        // 这里把父类链的类型参数一并并入实例映射，与字段表的注解替换保持同源（批次 44）。
+        var effectiveMapping = BuildEffectiveTypeArgumentMapping(manager);
+        if (effectiveMapping is not null)
         {
-            instance.TypeArgumentMapping = TypeArgumentMapping;
+            instance.TypeArgumentMapping = effectiveMapping;
         }
 
         // 初始化字段
         instance.InitializeFields(manager);
 
         return instance;
+    }
+
+    /// <summary>
+    /// 实例执行时使用的类型参数映射：本类实参 + 沿父类链按
+    /// <c>extends Base&lt;T&gt;</c> 的实参解析出的父类参数（含祖类）。
+    /// </summary>
+    private Dictionary<string, ITypeInfo>? BuildEffectiveTypeArgumentMapping(VariateManager manager)
+    {
+        var ownMapping = TypeArgumentMapping is { Count: > 0 } ? TypeArgumentMapping : null;
+        if (ownMapping is null && ParentClassName is null)
+        {
+            return null;
+        }
+
+        var mapping = ownMapping is null
+            ? new Dictionary<string, ITypeInfo>(StringComparer.Ordinal)
+            : new Dictionary<string, ITypeInfo>(ownMapping, StringComparer.Ordinal);
+        if (mapping.Count == 0 && ParentClassName is null)
+        {
+            return null;
+        }
+
+        var annotationManager = manager.Interpreter?.TypeAnnotationManager;
+        CollectInheritedTypeArgumentMapping(this, mapping, manager, annotationManager);
+
+        return mapping.Count == 0 ? null : mapping;
+    }
+
+    /// <summary>
+    /// 递归收集父类链上类型参数到实际类型的映射。
+    /// 父类参数名与子类不同（<c>Base&lt;E&gt;</c> / <c>extends Base&lt;T&gt;</c>）时补一条 <c>E -> int</c>。
+    /// </summary>
+    private static void CollectInheritedTypeArgumentMapping(
+        TypeTemplate type,
+        Dictionary<string, ITypeInfo> mapping,
+        VariateManager manager,
+        TypeAnnotationManager? annotationManager)
+    {
+        if (type.ParentClassName is null ||
+            ResolveTypeTemplate(manager, type.ParentClassName) is not { IsGeneric: true } parent ||
+            parent.GenericParameters is not { Count: > 0 } parentParameters ||
+            type.ParentGenericTypeParameters is not { Count: > 0 } declaredArguments ||
+            declaredArguments.Count != parentParameters.Count)
+        {
+            return;
+        }
+
+        for (var i = 0; i < parentParameters.Count; i++)
+        {
+            // 实参可能仍是子类的类型参数（extends Base<T>）：先按已收集的映射替换。
+            var resolvedName = declaredArguments[i];
+            if (mapping.Count > 0)
+            {
+                resolvedName = FuncLangValue.ReplaceGenericTypeParameters(resolvedName, mapping);
+            }
+
+            var typeInfo = annotationManager?.GetTypeFamily().GetType(resolvedName)
+                           ?? new PrimitiveTypeInfo(resolvedName);
+            mapping[parentParameters[i].Name] = typeInfo;
+        }
+
+        CollectInheritedTypeArgumentMapping(parent, mapping, manager, annotationManager);
     }
 
     /// <summary>

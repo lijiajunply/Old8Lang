@@ -696,7 +696,9 @@ public partial class VirtualMachine
         }
 
         // 查找并调用构造函数（init方法；多个重载按实参个数/类型选择）
-        var initMethod = SelectOverloadedMethod(classMetadata.Methods, "init", constructorArgs, 1);
+        // 继承来的 init 可能只声明在父类（含泛型特化父类 Base$int）上：
+        // 解释器的成员表会把父类方法并入，VM 必须沿类层级查找，否则字段保持默认值（批次 44）。
+        var initMethod = SelectInheritedInitMethod(classMetadata, constructorArgs);
         if (initMethod != null)
         {
             // 准备方法调用参数：第一个参数是 this（对象本身）
@@ -712,6 +714,29 @@ public partial class VirtualMachine
         }
 
         return obj;
+    }
+
+    /// <summary>
+    /// 沿类层级（子类 → 父类）查找最近一个能接受给定实参的 <c>init</c> 方法。
+    /// </summary>
+    /// <remarks>
+    /// 子类未声明 <c>init</c> 时沿用父类构造是解释器已有的语义（方法表合并父类成员）；
+    /// 泛型特化父类（<c>Base$int</c>）的 init 同样要参与，否则 `class D&lt;T&gt; extends Base&lt;T&gt;`
+    /// 实例化后字段仍是默认值（批次 44）。只取第一个命中的层级，避免把父类 init 重复执行。
+    /// </remarks>
+    private MethodMetadata? SelectInheritedInitMethod(ClassMetadata classMetadata, object?[] constructorArgs)
+    {
+        var classFile = ResolveClassFile(classMetadata);
+        foreach (var (metadata, _) in GetClassHierarchyWithFiles(classMetadata, classFile))
+        {
+            var initMethod = SelectOverloadedMethod(metadata.Methods, "init", constructorArgs, 1);
+            if (initMethod != null)
+            {
+                return initMethod;
+            }
+        }
+
+        return null;
     }
 
     /// <summary>

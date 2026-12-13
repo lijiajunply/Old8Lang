@@ -316,7 +316,7 @@ public partial class VirtualMachine
                     !classMetadata.IsMixin)
                 {
                     var layout = GetOrBuildClassLayout(classMetadata, _bytecodeFile);
-                    var initMethod = SelectOverloadedMethod(classMetadata.Methods, "init", fallbackArgs, 1);
+                    var initMethod = SelectInheritedInitMethod(classMetadata, fallbackArgs);
                     // 同名同元数的多个 init 重载不能只按类与元数缓存。
                     var canCacheConstructor =
                         CountAcceptingOverloads(classMetadata, "init", argCount, 1) <= 1;

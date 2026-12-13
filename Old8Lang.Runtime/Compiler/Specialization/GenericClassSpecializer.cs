@@ -5,6 +5,7 @@ using Old8Lang.AST.Expression.AnyValues;
 using Old8Lang.AST.Expression.Value;
 using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Error;
+using Old8Lang.Syntax;
 using Old8Lang.TypeSystem;
 
 using Old8Lang.AST.Visitor;
@@ -240,7 +241,8 @@ public static class GenericClassSpecializer
         GenerateStaticFieldInitializer(typeTemplate, typeBuilder, resolver, local, fieldMap);
 
         // 2. 生成构造函数
-        local.GenericClassConstructors[typeBuilder] = GenerateConstructor(typeBuilder, fieldMap);
+        local.GenericClassConstructors[typeBuilder] = GenerateConstructor(
+            typeTemplate, typeBuilder, resolver, local, fieldMap);
 
         // 3. 生成实例方法与静态方法
         GenerateInstanceMethods(typeTemplate, typeBuilder, resolver, local, fieldMap, staticFieldMap);
@@ -305,7 +307,12 @@ public static class GenericClassSpecializer
     /// <summary>
     /// 生成构造函数
     /// </summary>
-    private static ConstructorBuilder GenerateConstructor(TypeBuilder typeBuilder, Dictionary<string, FieldBuilder> fieldMap)
+    private static ConstructorBuilder GenerateConstructor(
+        TypeTemplate typeTemplate,
+        TypeBuilder typeBuilder,
+        GenericTypeResolver resolver,
+        LocalManager local,
+        Dictionary<string, FieldBuilder> fieldMap)
     {
         var constructor = typeBuilder.DefineConstructor(
             MethodAttributes.Public,
@@ -338,8 +345,57 @@ public static class GenericClassSpecializer
             ctorIL.Emit(OpCodes.Stfld, fieldBuilder);
         }
 
+        // 模板里的实例字段初值（如 `val:E <- 3`）必须在构造函数里求值，
+        // 否则特化类只有 CLR 默认值（0/null），与解释器/VM 的初值语义不一致（批次 44）。
+        // 父类字段的初值由其特化类的构造函数负责，这里只处理本类声明的字段。
+        GenerateInstanceFieldInitializers(typeTemplate, ctorIL, resolver, local, typeBuilder, fieldMap);
+
         ctorIL.Emit(OpCodes.Ret);
         return constructor;
+    }
+
+    /// <summary>
+    /// 在构造函数里写入本类声明字段的显式初值（模板表达式按特化映射编译）。
+    /// </summary>
+    private static void GenerateInstanceFieldInitializers(
+        TypeTemplate typeTemplate,
+        ILGenerator ctorIL,
+        GenericTypeResolver resolver,
+        LocalManager local,
+        TypeBuilder typeBuilder,
+        Dictionary<string, FieldBuilder> fieldMap)
+    {
+        var initializerLocal = CreateMethodLocalManager(local, resolver, typeBuilder, fieldMap);
+        foreach (var (memberId, expression) in typeTemplate.Variates)
+        {
+            if (expression is FuncLangValue ||
+                !fieldMap.TryGetValue(memberId.IdName, out var field) ||
+                field.IsStatic)
+            {
+                continue;
+            }
+
+            // 未初始化字段的占位 null 不能写进值类型字段（与普通类构造函数一致）。
+            if (expression is ILiteralSyntax { Kind: LiteralKind.Null } && field.FieldType.IsValueType)
+            {
+                continue;
+            }
+
+            ctorIL.Emit(OpCodes.Ldarg_0);
+            expression.Accept(RuntimeVisitors.CreateCompiler(ctorIL, initializerLocal));
+
+            var valueType = expression.Accept(new TypeInferenceVisitor(initializerLocal)) ?? typeof(object);
+            if (field.FieldType == typeof(object) && valueType.IsValueType)
+            {
+                ctorIL.Emit(OpCodes.Box, valueType);
+            }
+            else if (field.FieldType.IsValueType && valueType == typeof(object))
+            {
+                ctorIL.Emit(OpCodes.Unbox_Any, field.FieldType);
+            }
+
+            ctorIL.Emit(OpCodes.Stfld, field);
+        }
     }
 
     /// <summary>

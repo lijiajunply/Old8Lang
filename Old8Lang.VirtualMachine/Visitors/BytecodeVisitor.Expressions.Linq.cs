@@ -491,19 +491,25 @@ public partial class BytecodeVisitor
         // 生成创建对象的字节码
         Emit(OpCode.NewObject, specializedClassName);
 
-        // 查找并调用构造函数
+        // 查找并调用构造函数（优先 init，其次与原始类同名的方法）。
+        // 泛型特化类自身通常不声明 init，构造函数继承自父类特化（IntBox$int -> Box$int），
+        // 只查自己的 Methods 会漏掉继承来的 init 而让字段停留在默认值（批次 44）。
         var classMetadata = _compiler.GetClassMetadata(specializedClassName);
         string? constructorName = null;
 
-        if (classMetadata != null)
+        for (var currentClass = classMetadata;
+             currentClass != null && constructorName == null;
+             currentClass = string.IsNullOrEmpty(currentClass.BaseClassName)
+                 ? null
+                 : _compiler.GetClassMetadata(currentClass.BaseClassName))
         {
             // 优先查找 init 方法
-            if (classMetadata.Methods.Any(m => m.Name == "init"))
+            if (currentClass.Methods.Any(m => m.Name == "init"))
             {
                 constructorName = "init";
             }
             // 其次查找与原始类名相同的方法
-            else if (classMetadata.Methods.Any(m => m.Name == constructorClassName))
+            else if (currentClass.Methods.Any(m => m.Name == constructorClassName))
             {
                 constructorName = constructorClassName;
             }

@@ -121,6 +121,28 @@ public class ClassParser(
             }
         }
 
+        // 语法文档里 extends 只写父类名（extends identifier）。父类是泛型类而实参省略时，
+        // 按位置把父类的类型参数绑定到子类声明的类型参数上（extends Base 等价 extends Base<T>），
+        // 与 extends Base<T> 走同一套替换逻辑，避免三后端各自解析出父类失败（批次 44）。
+        if (parentClassName != null &&
+            parentGenericTypeParameters is null &&
+            genericParameters is { Count: > 0 })
+        {
+            parentGenericTypeParameters = genericParameters.Select(parameter => parameter.Name).ToList();
+        }
+
+        // 非泛型子类直接继承泛型父类的显式特化（class IntBox extends Box<int>）：
+        // 三个后端都无法一致地把 <int> 落到父类特化（IL/VM 会丢失父链，解释器也不会替换父类
+        // 类型参数），批次 44 裁决为语法层拒绝，并提示让子类保留类型参数。
+        if (parentGenericTypeParameters is { Count: > 0 } &&
+            genericParameters is not { Count: > 0 })
+        {
+            throw CreateSyntaxError(
+                $"非泛型类不能直接继承泛型父类的特化形态（extends {parentClassName}<...>）；" +
+                $"请让子类声明类型参数（例如 class {className}<T> extends {parentClassName}<T>），" +
+                "或改为继承非泛型父类");
+        }
+
         // 处理 implements 子句：class Name implements Interface1, Interface2 {
         if (CurrentToken is { Type: LangTokenType.Implements })
         {
