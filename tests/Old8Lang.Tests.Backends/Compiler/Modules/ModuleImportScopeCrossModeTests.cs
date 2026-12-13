@@ -17,9 +17,9 @@ namespace Old8Lang.Tests.Compiler.Modules;
 /// <item>模块别名 <c>import "./mod.old8" as m</c> 的成员（<c>m.f()</c>、<c>m.value</c>）
 /// 始终按该模块自己的快照解析，不同模块的同名导出互不串扰。</item>
 /// </list>
-/// 已知模式差异：IL 对被导入模块里「函数体内读取本模块顶层变量」仍是编译期错误
-/// （<c>GlobalVariableAnalysis</c> 不进入被内联的模块），因此本文件里的模块函数只使用形参；
-/// 该差异属于 MODE_SUPPORT 已记录的限制，不在本契约范围内。
+/// 已知模式差异：模块函数体内读取本模块顶层变量在 IL 曾因 <c>GlobalVariableAnalysis</c>
+/// 不进入被内联的模块而编译失败；批次 41 已按模块补齐全局槽位，
+/// 覆盖见 <see cref="ModuleTopLevelVariableCrossModeTests"/>。本文件里的模块函数仍只使用形参。
 /// </remarks>
 [Collection("Sequential")]
 public class ModuleImportScopeCrossModeTests
@@ -237,8 +237,8 @@ public class ModuleImportScopeCrossModeTests
         Assert.Equal(expected, interpreted);
         Assert.Equal(expected, vm);
 
-        // IL 对未声明的导入符号是编译期诊断（已记录的跨模式差异），这里锁定其行为。
-        var compileError = Assert.Throws<CompilerException>(() =>
+        // IL 对未声明的导入符号是编译期诊断（错误码与解释器/VM 同为 IMPORT_ERROR）。
+        var compileError = Assert.Throws<ImportError>(() =>
             InWorkspace(main, files, (mainPath, _) => RunIl(main, mainPath)));
         Assert.Contains("missingName", compileError.Message);
     }
