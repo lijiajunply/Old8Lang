@@ -1,0 +1,3 @@
+a <- 42
+a <- (c:int,b:int) -> c + b
+PrintLine(a(5,2))

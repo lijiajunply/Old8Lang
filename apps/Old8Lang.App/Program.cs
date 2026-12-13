@@ -56,7 +56,7 @@ public abstract class Program
         {
             args =
             [
-                "-il",
+                "-vm",
                 "/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/apps/Old8Lang.App/Ex/init.old8"
             ];
         }

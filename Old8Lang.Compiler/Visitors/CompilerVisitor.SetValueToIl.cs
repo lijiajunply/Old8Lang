@@ -112,6 +112,12 @@ public partial class CompilerVisitor
             slotType = typeof(object);
         }
 
+        UpdateSharedCapturedSlotType(idName, sharedCaptured, slotType);
+        return slotType;
+    }
+
+    private void UpdateSharedCapturedSlotType(string idName, SharedCapturedLocal sharedCaptured, Type slotType)
+    {
         local.SharedCapturedLocals[idName] = sharedCaptured with { Type = slotType };
         local.LocalVarTypes[idName] = slotType;
 
@@ -123,8 +129,6 @@ public partial class CompilerVisitor
             local.RemoveLocalVar(idName);
             local.AddLocalVar(idName, ilGenerator.DeclareLocal(slotType));
         }
-
-        return slotType;
     }
 
     /// <summary>
@@ -1195,6 +1199,8 @@ public partial class CompilerVisitor
     {
         if (local.TryGetSharedCapturedLocal(idName, out var sharedCaptured))
         {
+            // 委托调用按局部槽类型选择调用路径，须与共享环境中的新绑定一致。
+            UpdateSharedCapturedSlotType(idName, sharedCaptured, typeof(Delegate));
             var assignedDelegate = ilGenerator.DeclareLocal(typeof(Delegate));
             ilGenerator.Emit(OpCodes.Stloc, assignedDelegate);
             local.EmitLoadSharedCaptureCell(ilGenerator, sharedCaptured);

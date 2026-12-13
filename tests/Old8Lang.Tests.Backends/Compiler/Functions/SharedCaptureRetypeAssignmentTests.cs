@@ -15,6 +15,32 @@ namespace Old8Lang.Tests.Compiler.Functions;
 /// </remarks>
 public class SharedCaptureRetypeAssignmentTests
 {
+    [Theory]
+    [InlineData("42")]
+    [InlineData("Test(2, 3)")]
+    public void ReassignToLambda_InvokesNewBinding(string initialValue)
+    {
+        var interpreter = new LangInterpreter();
+        var ast = interpreter.Build($$"""
+            class Test {
+                a <- 0
+                b <- 0
+                func init(x, y) {
+                    this.a <- x
+                    this.b <- y
+                }
+            }
+            a <- {{initialValue}}
+            a <- (c:int, b:int) -> c + b
+            result <- a(5, 2)
+            """);
+
+        Old8Lang.Compiler.Compiler.Compile(ast, "lambda_reassignment", interpreter)();
+
+        var result = interpreter.Manager.GetValue(new LangId("result"));
+        Assert.Equal(7, Assert.IsType<IntLangValue>(result).Value);
+    }
+
     [Fact]
     public void SameVariable_AssignedIntThenTypedLambdaDouble_KeepsDouble()
     {
