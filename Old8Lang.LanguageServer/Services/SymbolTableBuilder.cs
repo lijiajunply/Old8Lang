@@ -197,19 +197,33 @@ public class SymbolTableBuilder(string uri, List<LangToken>? tokens = null)
     /// </summary>
     private void VisitFunction(FuncInit funcInit, SymbolScope parentScope)
     {
-        var syntax = funcInit.Syntax;
+        DeclareFunction(funcInit.Syntax, funcInit.Position, isAsync: false, parentScope);
+    }
+
+    /// <summary>
+    /// 访问异步函数声明
+    /// </summary>
+    private void VisitAsyncFunction(AsyncFuncInit asyncFuncInit, SymbolScope parentScope)
+    {
+        DeclareFunction(asyncFuncInit.Syntax, asyncFuncInit.Position, isAsync: true, parentScope);
+    }
+
+    /// <summary>
+    /// 注册函数或异步函数符号，并在其独立词法作用域内注册参数、遍历函数体。
+    /// </summary>
+    private void DeclareFunction(FunctionSyntax syntax, SourcePosition declarationPosition, bool isAsync,
+        SymbolScope parentScope)
+    {
         if (syntax.Id == null) return; // 跳过 Lambda
 
         var funcName = syntax.Id.IdName;
-        var location = CreateLocation(syntax.Id.Position, funcName.Length, funcInit.Position);
+        var location = CreateLocation(syntax.Id.Position, funcName.Length, declarationPosition);
 
-        var paramList = syntax.Parameters.Count > 0
-            ? string.Join(", ",
-                syntax.Parameters.Select(p =>
-                    $"{p.IdName}{(string.IsNullOrEmpty(p.AssumptionType) ? "" : ":" + p.AssumptionType)}"))
-            : "";
+        var paramList = string.Join(", ",
+            syntax.Parameters.Select(p =>
+                $"{p.IdName}{(string.IsNullOrEmpty(p.AssumptionType) ? "" : ":" + p.AssumptionType)}"));
         var returnType = string.IsNullOrEmpty(syntax.Id.AssumptionType) ? "void" : syntax.Id.AssumptionType;
-        var funcSignature = $"func {funcName}({paramList}) -> {returnType}";
+        var funcSignature = $"{(isAsync ? "async " : "")}func {funcName}({paramList}) -> {returnType}";
 
         var documentation = syntax.DocComment != null ? FormatDocComment(syntax.DocComment) : null;
 
@@ -226,17 +240,17 @@ public class SymbolTableBuilder(string uri, List<LangToken>? tokens = null)
 
         parentScope.Declare(funcSymbol);
 
-        // 为函数体创建独立词法作用域（涵盖声明行到右花括号，保证参数和函数体均落入该作用域）
+        // 函数体使用独立词法作用域（涵盖声明行到右花括号，保证参数和函数体均落入该作用域）
         var funcScope = CreateChildScope(
             ScopeKind.Function,
             parentScope,
-            CreateDeclarationBlockRange(funcInit.Position, syntax.Body),
+            CreateDeclarationBlockRange(declarationPosition, syntax.Body),
             ownerSymbol: funcSymbol);
 
         foreach (var param in syntax.Parameters)
         {
             if (param.IdName == "_") continue; // `_` 形参是弃元，不进入普通符号表
-            var paramLocation = CreateLocation(param.Position, param.IdName.Length, funcInit.Position);
+            var paramLocation = CreateLocation(param.Position, param.IdName.Length, declarationPosition);
             var paramSymbol = new SymbolInfo
             {
                 Name = param.IdName,
@@ -248,68 +262,6 @@ public class SymbolTableBuilder(string uri, List<LangToken>? tokens = null)
             };
 
             funcSymbol.Parameters.Add(paramSymbol);
-            funcScope.Declare(paramSymbol);
-        }
-
-        VisitBlockStatement(syntax.Body, funcScope);
-    }
-
-    /// <summary>
-    /// 访问异步函数声明
-    /// </summary>
-    private void VisitAsyncFunction(AsyncFuncInit asyncFuncInit, SymbolScope parentScope)
-    {
-        var syntax = asyncFuncInit.Syntax;
-        if (syntax.Id == null) return;
-
-        var funcName = syntax.Id.IdName;
-        var location = CreateLocation(syntax.Id.Position, funcName.Length, asyncFuncInit.Position);
-
-        var paramList = syntax.Parameters.Count > 0
-            ? string.Join(", ",
-                syntax.Parameters.Select(p =>
-                    $"{p.IdName}{(string.IsNullOrEmpty(p.AssumptionType) ? "" : ":" + p.AssumptionType)}"))
-            : "";
-        var returnType = string.IsNullOrEmpty(syntax.Id.AssumptionType) ? "void" : syntax.Id.AssumptionType;
-        var funcSignature = $"async func {funcName}({paramList}) -> {returnType}";
-
-        var documentation = syntax.DocComment != null ? FormatDocComment(syntax.DocComment) : null;
-
-        var asyncFuncSymbol = new SymbolInfo
-        {
-            Name = funcName,
-            Kind = SymbolKind.Function,
-            Type = funcSignature,
-            Location = location,
-            Documentation = documentation,
-            HasExplicitTypeAnnotation = !string.IsNullOrEmpty(syntax.Id.AssumptionType),
-            GenericParameters = syntax.GenericParameters?.Select(g => g.Name).ToList() ?? []
-        };
-
-        parentScope.Declare(asyncFuncSymbol);
-
-        // 异步函数同样拥有独立的词法作用域，局部变量不污染顶层符号表
-        var funcScope = CreateChildScope(
-            ScopeKind.Function,
-            parentScope,
-            CreateDeclarationBlockRange(asyncFuncInit.Position, syntax.Body),
-            ownerSymbol: asyncFuncSymbol);
-
-        foreach (var param in syntax.Parameters)
-        {
-            if (param.IdName == "_") continue; // `_` 形参是弃元，不进入普通符号表
-            var paramLocation = CreateLocation(param.Position, param.IdName.Length, asyncFuncInit.Position);
-            var paramSymbol = new SymbolInfo
-            {
-                Name = param.IdName,
-                Kind = SymbolKind.Parameter,
-                Type = string.IsNullOrEmpty(param.AssumptionType) ? "var" : param.AssumptionType,
-                Location = paramLocation,
-                Parent = asyncFuncSymbol,
-                HasExplicitTypeAnnotation = !string.IsNullOrEmpty(param.AssumptionType)
-            };
-
-            asyncFuncSymbol.Parameters.Add(paramSymbol);
             funcScope.Declare(paramSymbol);
         }
 

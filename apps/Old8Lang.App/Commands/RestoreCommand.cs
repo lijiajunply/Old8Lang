@@ -54,8 +54,8 @@ public class RestoreCommand : ICommand
         }
 
         var productionOnly = args.Contains("--production");
-        var registryOverride = GetOptionValue(args, "-r", "--registry");
-        var apiKeyOverride = GetOptionValue(args, "-k", "--api-key");
+        var registryOverride = CommandHelper.GetOptionValue(args, "-r", "--registry");
+        var apiKeyOverride = CommandHelper.GetOptionValue(args, "-k", "--api-key");
 
         using var packageService = new PackageService(projectRoot, config, registryOverride, apiKeyOverride);
 
@@ -116,16 +116,4 @@ public class RestoreCommand : ICommand
         return result.Success ? 0 : 1;
     }
 
-    private static string? GetOptionValue(string[] args, params string[] optionNames)
-    {
-        for (int i = 0; i < args.Length; i++)
-        {
-            if (optionNames.Contains(args[i]) && i + 1 < args.Length)
-            {
-                return args[i + 1];
-            }
-        }
-
-        return null;
-    }
 }

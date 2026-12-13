@@ -598,19 +598,7 @@ public static class Compiler
         }
         catch (Exception ex)
         {
-            // 处理编译过程中的异常，输出详细错误信息
-            LogFormat("\n{0}", LogLevel.Error, path);
-            LogFormat("错误类型: {0}", LogLevel.Error, ex.GetType().Name);
-            LogFormat("错误信息: {0}", LogLevel.Error, ex.Message);
-
-            // 仅在调试模式下输出完整堆栈跟踪
-            if (CurrentLogLevel >= LogLevel.Debug)
-            {
-                if (ex.StackTrace is not null)
-                {
-                    LogFormat("堆栈跟踪: {0}", LogLevel.Error, ex.StackTrace);
-                }
-            }
+            LogCompilationFailure(ex, path);
 
             // 尝试获取更详细的位置信息
             if (ex is InvalidOperationError invalidOpError)
@@ -771,19 +759,7 @@ public static class Compiler
         }
         catch (Exception ex)
         {
-            // 处理编译过程中的异常，输出详细错误信息
-            LogFormat("\n{0}", LogLevel.Error, path);
-            LogFormat("错误类型: {0}", LogLevel.Error, ex.GetType().Name);
-            LogFormat("错误信息: {0}", LogLevel.Error, ex.Message);
-
-            // 仅在调试模式下输出完整堆栈跟踪
-            if (CurrentLogLevel >= LogLevel.Debug)
-            {
-                if (ex.StackTrace is not null)
-                {
-                    LogFormat("堆栈跟踪: {0}", LogLevel.Error, ex.StackTrace);
-                }
-            }
+            LogCompilationFailure(ex, path);
 
             // 尝试获取更详细的位置信息
             if (ex is SyntaxError syntaxError)
@@ -805,6 +781,19 @@ public static class Compiler
             }
 
             throw;
+        }
+    }
+
+    private static void LogCompilationFailure(Exception ex, string path)
+    {
+        LogFormat("\n{0}", LogLevel.Error, path);
+        LogFormat("错误类型: {0}", LogLevel.Error, ex.GetType().Name);
+        LogFormat("错误信息: {0}", LogLevel.Error, ex.Message);
+
+        // 仅在调试模式下输出完整堆栈跟踪
+        if (CurrentLogLevel >= LogLevel.Debug && ex.StackTrace is not null)
+        {
+            LogFormat("堆栈跟踪: {0}", LogLevel.Error, ex.StackTrace);
         }
     }
 

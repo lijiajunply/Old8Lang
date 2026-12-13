@@ -57,17 +57,17 @@ public class PublishCommand : ICommand
             return 0;
         }
 
-        var outputDir = GetOptionValue(args, "-o", "--output") ?? "dist";
-        var registryOverride = GetOptionValue(args, "-r", "--registry");
-        var apiKeyOverride = GetOptionValue(args, "-k", "--api-key");
+        var outputDir = CommandHelper.GetOptionValue(args, "-o", "--output") ?? "dist";
+        var registryOverride = CommandHelper.GetOptionValue(args, "-r", "--registry");
+        var apiKeyOverride = CommandHelper.GetOptionValue(args, "-k", "--api-key");
         var localOnly = args.Contains("--local-only");
         var isPrerelease = args.Contains("--prerelease");
         var force = args.Contains("-f") || args.Contains("--force");
-        var certPath = GetOptionValue(args, "-c", "--cert");
-        var password = GetOptionValue(args, "-p", "--password");
+        var certPath = CommandHelper.GetOptionValue(args, "-c", "--cert");
+        var password = CommandHelper.GetOptionValue(args, "-p", "--password");
         var autoCert = args.Contains("--auto-cert");
-        var certName = GetOptionValue(args, "--cert-name");
-        var certEmail = GetOptionValue(args, "--cert-email");
+        var certName = CommandHelper.GetOptionValue(args, "--cert-name");
+        var certEmail = CommandHelper.GetOptionValue(args, "--cert-email");
         var noSign = args.Contains("--no-sign");
         var skipValidation = args.Contains("--skip-validation");
 
@@ -307,7 +307,7 @@ public class PublishCommand : ICommand
                 }
 
                 Console.Write("  证书密码（按回车跳过）: ");
-                var savePassword = ReadPassword();
+                var savePassword = CommandHelper.ReadPassword();
 
                 service.ExportCertificateAsync(certificate, savePath, savePassword).GetAwaiter().GetResult();
                 CommandHelper.PrintSuccess($"  ✓ 证书已保存到: {savePath}");
@@ -328,7 +328,7 @@ public class PublishCommand : ICommand
             if (string.IsNullOrEmpty(password) && certPath.EndsWith(".pfx", StringComparison.OrdinalIgnoreCase))
             {
                 Console.Write("  请输入证书密码（按回车跳过）: ");
-                password = ReadPassword();
+                password = CommandHelper.ReadPassword();
             }
 
             CommandHelper.PrintInfo($"  正在加载证书: {certPath}");
@@ -342,44 +342,6 @@ public class PublishCommand : ICommand
         CommandHelper.PrintInfo("  或者使用 --no-sign 跳过签名（不推荐）");
         Console.WriteLine("\n  使用 old8lang publish -h 查看帮助");
         return null;
-    }
-
-    private static string? GetOptionValue(string[] args, params string[] optionNames)
-    {
-        for (int i = 0; i < args.Length; i++)
-        {
-            if (optionNames.Contains(args[i]) && i + 1 < args.Length)
-            {
-                return args[i + 1];
-            }
-        }
-
-        return null;
-    }
-
-    private static string? ReadPassword()
-    {
-        var password = string.Empty;
-        ConsoleKeyInfo key;
-
-        do
-        {
-            key = Console.ReadKey(true);
-
-            if (key.Key == ConsoleKey.Backspace && password.Length > 0)
-            {
-                password = password[..^1];
-                Console.Write("\b \b");
-            }
-            else if (!char.IsControl(key.KeyChar))
-            {
-                password += key.KeyChar;
-                Console.Write("*");
-            }
-        } while (key.Key != ConsoleKey.Enter);
-
-        Console.WriteLine();
-        return string.IsNullOrEmpty(password) ? null : password;
     }
 
     private static string FormatFileSize(long bytes)

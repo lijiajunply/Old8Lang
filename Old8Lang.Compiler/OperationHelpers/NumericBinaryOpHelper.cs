@@ -230,6 +230,38 @@ internal static class NumericBinaryOpHelper
     }
 
     /// <summary>
+    /// AnyLangValue（解释器模式）运算符重载：求值操作数并把右侧装箱后调用对应方法。
+    /// 左侧不是 AnyLangValue 时返回 null，由调用方继续其它分支。
+    /// </summary>
+    private static Type? TryEmitAnyLangValueBinary(
+        LangExpression? left,
+        LangExpression? right,
+        ILGenerator ilGenerator,
+        LocalManager local,
+        Type? leftType,
+        Type? rightType,
+        string methodName)
+    {
+        if (leftType != typeof(AnyLangValue) && leftType?.IsSubclassOf(typeof(AnyLangValue)) != true)
+        {
+            return null;
+        }
+
+        left?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+        right?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
+
+        // 如果右操作数不是 LangValueType，需要装箱
+        if (rightType != null && !typeof(LangValueType).IsAssignableFrom(rightType))
+        {
+            ConvertToLangValueType(ilGenerator, rightType);
+        }
+
+        var method = typeof(LangValueType).GetMethod(methodName, [typeof(LangValueType)])!;
+        ilGenerator.Emit(OpCodes.Callvirt, method);
+        return typeof(LangValueType);
+    }
+
+    /// <summary>
     /// 生成加法运算IL代码
     /// </summary>
     public static Type GenerateAddition(
@@ -249,25 +281,9 @@ internal static class NumericBinaryOpHelper
         if (TryEmitLanguageBinary(left, right, ilGenerator, local, leftType, rightType, nameof(LangValueType.Plus)))
             return typeof(LangValueType);
 
-        // 检查是否是 AnyLangValue（解释器模式）运算符重载
-        if (leftType == typeof(AnyLangValue) || leftType?.IsSubclassOf(typeof(AnyLangValue)) == true)
-        {
-            // 生成调用 Plus 方法的 IL 代码
-            left?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-            right?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-
-            // 如果右操作数不是 LangValueType，需要装箱
-            if (rightType != null && !typeof(LangValueType).IsAssignableFrom(rightType))
-            {
-                // 将基本类型转换为 LangValueType
-                ConvertToLangValueType(ilGenerator, rightType);
-            }
-
-            // 调用 Plus 方法: AnyLangValue.Plus(LangValueType)
-            var plusMethod = typeof(LangValueType).GetMethod("Plus", [typeof(LangValueType)])!;
-            ilGenerator.Emit(OpCodes.Callvirt, plusMethod);
-            return typeof(LangValueType);
-        }
+        if (TryEmitAnyLangValueBinary(left, right, ilGenerator, local, leftType, rightType, "Plus")
+            is { } anyLangValueReturn)
+            return anyLangValueReturn;
 
         if (TryEmitDynamicObjectBinary(left, right, ilGenerator, local, leftType, rightType,
                 nameof(InstanceMethods.Core.IlDynamicArithmetic.Add)))
@@ -313,25 +329,9 @@ internal static class NumericBinaryOpHelper
         if (TryEmitLanguageBinary(left, right, ilGenerator, local, leftType, rightType, nameof(LangValueType.Minus)))
             return typeof(LangValueType);
 
-        // 检查是否是 AnyLangValue（解释器模式）运算符重载
-        if (leftType == typeof(AnyLangValue) || leftType?.IsSubclassOf(typeof(AnyLangValue)) == true)
-        {
-            // 生成调用 Minus 方法的 IL 代码
-            left?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-            right?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-
-            // 如果右操作数不是 LangValueType，需要装箱
-            if (rightType != null && !typeof(LangValueType).IsAssignableFrom(rightType))
-            {
-                // 将基本类型转换为 LangValueType
-                ConvertToLangValueType(ilGenerator, rightType);
-            }
-
-            // 调用 Minus 方法: AnyLangValue.Minus(LangValueType)
-            var minusMethod = typeof(LangValueType).GetMethod("Minus", [typeof(LangValueType)])!;
-            ilGenerator.Emit(OpCodes.Callvirt, minusMethod);
-            return typeof(LangValueType);
-        }
+        if (TryEmitAnyLangValueBinary(left, right, ilGenerator, local, leftType, rightType, "Minus")
+            is { } anyLangValueReturn)
+            return anyLangValueReturn;
 
         if (TryEmitDynamicObjectBinary(left, right, ilGenerator, local, leftType, rightType,
                 nameof(InstanceMethods.Core.IlDynamicArithmetic.Subtract)))
@@ -501,25 +501,9 @@ internal static class NumericBinaryOpHelper
         if (TryEmitLanguageBinary(left, right, ilGenerator, local, leftType, rightType, nameof(LangValueType.Divide)))
             return typeof(LangValueType);
 
-        // 检查是否是 AnyLangValue（解释器模式）运算符重载
-        if (leftType == typeof(AnyLangValue) || leftType?.IsSubclassOf(typeof(AnyLangValue)) == true)
-        {
-            // 生成调用 Divide 方法的 IL 代码
-            left?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-            right?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-
-            // 如果右操作数不是 LangValueType，需要装箱
-            if (rightType != null && !typeof(LangValueType).IsAssignableFrom(rightType))
-            {
-                // 将基本类型转换为 LangValueType
-                ConvertToLangValueType(ilGenerator, rightType);
-            }
-
-            // 调用 Divide 方法: AnyLangValue.Divide(LangValueType)
-            var divideMethod = typeof(LangValueType).GetMethod("Divide", [typeof(LangValueType)])!;
-            ilGenerator.Emit(OpCodes.Callvirt, divideMethod);
-            return typeof(LangValueType);
-        }
+        if (TryEmitAnyLangValueBinary(left, right, ilGenerator, local, leftType, rightType, "Divide")
+            is { } anyLangValueReturn)
+            return anyLangValueReturn;
 
         if (TryEmitDynamicObjectBinary(left, right, ilGenerator, local, leftType, rightType,
                 nameof(InstanceMethods.Core.IlDynamicArithmetic.Divide)))
@@ -565,25 +549,9 @@ internal static class NumericBinaryOpHelper
         if (TryEmitLanguageBinary(left, right, ilGenerator, local, leftType, rightType, nameof(LangValueType.Mod)))
             return typeof(LangValueType);
 
-        // 检查是否是 AnyLangValue（解释器模式）运算符重载
-        if (leftType == typeof(AnyLangValue) || leftType?.IsSubclassOf(typeof(AnyLangValue)) == true)
-        {
-            // 生成调用 Mod 方法的 IL 代码
-            left?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-            right?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-
-            // 如果右操作数不是 LangValueType，需要装箱
-            if (rightType != null && !typeof(LangValueType).IsAssignableFrom(rightType))
-            {
-                // 将基本类型转换为 LangValueType
-                ConvertToLangValueType(ilGenerator, rightType);
-            }
-
-            // 调用 Mod 方法: AnyLangValue.Mod(LangValueType)
-            var modMethod = typeof(LangValueType).GetMethod("Mod", [typeof(LangValueType)])!;
-            ilGenerator.Emit(OpCodes.Callvirt, modMethod);
-            return typeof(LangValueType);
-        }
+        if (TryEmitAnyLangValueBinary(left, right, ilGenerator, local, leftType, rightType, "Mod")
+            is { } anyLangValueReturn)
+            return anyLangValueReturn;
 
         if (TryEmitDynamicObjectBinary(left, right, ilGenerator, local, leftType, rightType,
                 nameof(InstanceMethods.Core.IlDynamicArithmetic.Modulo)))
@@ -629,25 +597,9 @@ internal static class NumericBinaryOpHelper
         if (TryEmitLanguageBinary(left, right, ilGenerator, local, leftType, rightType, nameof(LangValueType.Power)))
             return typeof(LangValueType);
 
-        // 检查是否是 AnyLangValue（解释器模式）运算符重载
-        if (leftType == typeof(AnyLangValue) || leftType?.IsSubclassOf(typeof(AnyLangValue)) == true)
-        {
-            // 生成调用 Power 方法的 IL 代码
-            left?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-            right?.Accept(RuntimeVisitors.CreateCompiler(ilGenerator, local));
-
-            // 如果右操作数不是 LangValueType，需要装箱
-            if (rightType != null && !typeof(LangValueType).IsAssignableFrom(rightType))
-            {
-                // 将基本类型转换为 LangValueType
-                ConvertToLangValueType(ilGenerator, rightType);
-            }
-
-            // 调用 Power 方法: AnyLangValue.Power(LangValueType)
-            var powerMethod = typeof(LangValueType).GetMethod("Power", [typeof(LangValueType)])!;
-            ilGenerator.Emit(OpCodes.Callvirt, powerMethod);
-            return typeof(LangValueType);
-        }
+        if (TryEmitAnyLangValueBinary(left, right, ilGenerator, local, leftType, rightType, "Power")
+            is { } anyLangValueReturn)
+            return anyLangValueReturn;
 
         if (TryEmitDynamicObjectBinary(left, right, ilGenerator, local, leftType, rightType,
                 nameof(InstanceMethods.Core.IlDynamicArithmetic.Power)))

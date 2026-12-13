@@ -131,15 +131,15 @@ public class SignCommand : ICommand
         PackageService service, string[] args)
     {
         var autoCert = args.Contains("--auto-cert");
-        var certPath = GetOptionValue(args, "-c", "--cert");
+        var certPath = CommandHelper.GetOptionValue(args, "-c", "--cert");
 
         // 自动生成证书
         if (autoCert)
         {
             CommandHelper.PrintInfo("正在生成自签名证书...");
 
-            var certName = GetOptionValue(args, "--cert-name") ?? "Old8Lang Package Publisher";
-            var certEmail = GetOptionValue(args, "--cert-email");
+            var certName = CommandHelper.GetOptionValue(args, "--cert-name") ?? "Old8Lang Package Publisher";
+            var certEmail = CommandHelper.GetOptionValue(args, "--cert-email");
 
             var certificate = service.GenerateSelfSignedCertificate(certName, certEmail, 5);
 
@@ -156,7 +156,7 @@ public class SignCommand : ICommand
                 }
 
                 Console.Write("证书密码（按回车跳过）: ");
-                var password = ReadPassword();
+                var password = CommandHelper.ReadPassword();
 
                 service.ExportCertificateAsync(certificate, savePath, password).GetAwaiter().GetResult();
                 CommandHelper.PrintSuccess($"✓ 证书已保存到: {savePath}");
@@ -174,13 +174,13 @@ public class SignCommand : ICommand
                 return null;
             }
 
-            var password = GetOptionValue(args, "-p", "--password");
+            var password = CommandHelper.GetOptionValue(args, "-p", "--password");
 
             // 如果没有提供密码，询问用户
             if (string.IsNullOrEmpty(password) && certPath.EndsWith(".pfx", StringComparison.OrdinalIgnoreCase))
             {
                 Console.Write("请输入证书密码（按回车跳过）: ");
-                password = ReadPassword();
+                password = CommandHelper.ReadPassword();
             }
 
             CommandHelper.PrintInfo($"正在加载证书: {certPath}");
@@ -209,7 +209,7 @@ public class SignCommand : ICommand
 
     private string GetSignaturePath(string[] args, string packagePath)
     {
-        var outputPath = GetOptionValue(args, "-o", "--output");
+        var outputPath = CommandHelper.GetOptionValue(args, "-o", "--output");
         if (!string.IsNullOrEmpty(outputPath))
         {
             return Path.GetFullPath(outputPath);
@@ -217,43 +217,5 @@ public class SignCommand : ICommand
 
         // 默认：包文件路径 + .sig
         return packagePath + ".sig";
-    }
-
-    private string? GetOptionValue(string[] args, params string[] optionNames)
-    {
-        for (int i = 0; i < args.Length; i++)
-        {
-            if (optionNames.Contains(args[i]) && i + 1 < args.Length)
-            {
-                return args[i + 1];
-            }
-        }
-
-        return null;
-    }
-
-    private string? ReadPassword()
-    {
-        var password = string.Empty;
-        ConsoleKeyInfo key;
-
-        do
-        {
-            key = Console.ReadKey(true);
-
-            if (key.Key == ConsoleKey.Backspace && password.Length > 0)
-            {
-                password = password[..^1];
-                Console.Write("\b \b");
-            }
-            else if (!char.IsControl(key.KeyChar))
-            {
-                password += key.KeyChar;
-                Console.Write("*");
-            }
-        } while (key.Key != ConsoleKey.Enter);
-
-        Console.WriteLine();
-        return string.IsNullOrEmpty(password) ? null : password;
     }
 }

@@ -74,17 +74,17 @@ export 子命令选项:
     {
         try
         {
-            var name = GetOptionValue(args, "-n", "--name");
+            var name = CommandHelper.GetOptionValue(args, "-n", "--name");
             if (string.IsNullOrEmpty(name))
             {
                 CommandHelper.PrintError("错误: 必须指定证书名称（-n 或 --name）");
                 return 1;
             }
 
-            var email = GetOptionValue(args, "-e", "--email");
-            var yearsStr = GetOptionValue(args, "-y", "--years") ?? "5";
-            var outputPath = GetOptionValue(args, "-o", "--output") ?? "certificate.pfx";
-            var password = GetOptionValue(args, "-p", "--password");
+            var email = CommandHelper.GetOptionValue(args, "-e", "--email");
+            var yearsStr = CommandHelper.GetOptionValue(args, "-y", "--years") ?? "5";
+            var outputPath = CommandHelper.GetOptionValue(args, "-o", "--output") ?? "certificate.pfx";
+            var password = CommandHelper.GetOptionValue(args, "-p", "--password");
 
             if (!int.TryParse(yearsStr, out int years) || years < 1 || years > 30)
             {
@@ -96,7 +96,7 @@ export 子命令选项:
             if (string.IsNullOrEmpty(password) && outputPath.EndsWith(".pfx", StringComparison.OrdinalIgnoreCase))
             {
                 Console.Write("请输入证书密码（按回车跳过）: ");
-                password = ReadPassword();
+                password = CommandHelper.ReadPassword();
             }
 
             using var service = new PackageService(Directory.GetCurrentDirectory());
@@ -128,7 +128,7 @@ export 子命令选项:
     {
         try
         {
-            var certPath = GetOptionValue(args, "-c", "--cert");
+            var certPath = CommandHelper.GetOptionValue(args, "-c", "--cert");
             if (string.IsNullOrEmpty(certPath))
             {
                 CommandHelper.PrintError("错误: 必须指定证书文件路径（-c 或 --cert）");
@@ -141,13 +141,13 @@ export 子命令选项:
                 return 1;
             }
 
-            var password = GetOptionValue(args, "-p", "--password");
+            var password = CommandHelper.GetOptionValue(args, "-p", "--password");
 
             // 如果没有提供密码且是 .pfx 文件，询问用户
             if (string.IsNullOrEmpty(password) && certPath.EndsWith(".pfx", StringComparison.OrdinalIgnoreCase))
             {
                 Console.Write("请输入证书密码（按回车跳过）: ");
-                password = ReadPassword();
+                password = CommandHelper.ReadPassword();
             }
 
             using var service = new PackageService(Directory.GetCurrentDirectory());
@@ -173,14 +173,14 @@ export 子命令选项:
     {
         try
         {
-            var certPath = GetOptionValue(args, "-c", "--cert");
+            var certPath = CommandHelper.GetOptionValue(args, "-c", "--cert");
             if (string.IsNullOrEmpty(certPath))
             {
                 CommandHelper.PrintError("错误: 必须指定输入证书文件路径（-c 或 --cert）");
                 return 1;
             }
 
-            var outputPath = GetOptionValue(args, "-o", "--output");
+            var outputPath = CommandHelper.GetOptionValue(args, "-o", "--output");
             if (string.IsNullOrEmpty(outputPath))
             {
                 CommandHelper.PrintError("错误: 必须指定输出文件路径（-o 或 --output）");
@@ -193,20 +193,20 @@ export 子命令选项:
                 return 1;
             }
 
-            var password = GetOptionValue(args, "-p", "--password");
-            var outPassword = GetOptionValue(args, "--out-password");
+            var password = CommandHelper.GetOptionValue(args, "-p", "--password");
+            var outPassword = CommandHelper.GetOptionValue(args, "--out-password");
 
             // 如果没有提供密码且是 .pfx 文件，询问用户
             if (string.IsNullOrEmpty(password) && certPath.EndsWith(".pfx", StringComparison.OrdinalIgnoreCase))
             {
                 Console.Write("请输入输入证书密码（按回车跳过）: ");
-                password = ReadPassword();
+                password = CommandHelper.ReadPassword();
             }
 
             if (string.IsNullOrEmpty(outPassword) && outputPath.EndsWith(".pfx", StringComparison.OrdinalIgnoreCase))
             {
                 Console.Write("请输入输出证书密码（按回车跳过）: ");
-                outPassword = ReadPassword();
+                outPassword = CommandHelper.ReadPassword();
             }
 
             using var service = new PackageService(Directory.GetCurrentDirectory());
@@ -237,43 +237,5 @@ export 子命令选项:
         CommandHelper.PrintError($"错误: 未知子命令 '{subCommand}'");
         Console.WriteLine("使用 old8lang cert -h 查看帮助");
         return 1;
-    }
-
-    private string? GetOptionValue(string[] args, params string[] optionNames)
-    {
-        for (int i = 0; i < args.Length; i++)
-        {
-            if (optionNames.Contains(args[i]) && i + 1 < args.Length)
-            {
-                return args[i + 1];
-            }
-        }
-
-        return null;
-    }
-
-    private string? ReadPassword()
-    {
-        var password = string.Empty;
-        ConsoleKeyInfo key;
-
-        do
-        {
-            key = Console.ReadKey(true);
-
-            if (key.Key == ConsoleKey.Backspace && password.Length > 0)
-            {
-                password = password[..^1];
-                Console.Write("\b \b");
-            }
-            else if (!char.IsControl(key.KeyChar))
-            {
-                password += key.KeyChar;
-                Console.Write("*");
-            }
-        } while (key.Key != ConsoleKey.Enter);
-
-        Console.WriteLine();
-        return string.IsNullOrEmpty(password) ? null : password;
     }
 }

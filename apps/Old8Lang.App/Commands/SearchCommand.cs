@@ -38,8 +38,8 @@ public class SearchCommand : ICommand
         }
 
         var includePrerelease = args.Contains("--prerelease");
-        var registryOverride = GetOptionValue(args, "-r", "--registry");
-        var apiKeyOverride = GetOptionValue(args, "-k", "--api-key");
+        var registryOverride = CommandHelper.GetOptionValue(args, "-r", "--registry");
+        var apiKeyOverride = CommandHelper.GetOptionValue(args, "-k", "--api-key");
         var query = GetQuery(args) ?? string.Empty;
 
         var projectRoot = CommandHelper.FindProjectRoot() ?? Directory.GetCurrentDirectory();
@@ -85,19 +85,6 @@ public class SearchCommand : ICommand
             CommandHelper.PrintError($"搜索失败: {ex.Message}");
             return 1;
         }
-    }
-
-    private static string? GetOptionValue(string[] args, params string[] optionNames)
-    {
-        for (int i = 0; i < args.Length; i++)
-        {
-            if (optionNames.Contains(args[i]) && i + 1 < args.Length)
-            {
-                return args[i + 1];
-            }
-        }
-
-        return null;
     }
 
     private static string? GetQuery(string[] args)

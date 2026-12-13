@@ -226,6 +226,31 @@ public class CompletionHandler(DocumentManager documentManager, WorkspaceIndex? 
         });
     }
 
+    private static CompletionItem CreateSnippet(string label, string detail, string documentation, string insertText)
+    {
+        return new CompletionItem
+        {
+            Label = label,
+            Kind = CompletionItemKind.Snippet,
+            Detail = detail,
+            Documentation = documentation,
+            InsertText = insertText,
+            InsertTextFormat = InsertTextFormat.Snippet
+        };
+    }
+
+    private static CompletionItem CreateOperator(string label, string detail, string documentation)
+    {
+        return new CompletionItem
+        {
+            Label = label,
+            Kind = CompletionItemKind.Operator,
+            Detail = detail,
+            Documentation = documentation,
+            InsertText = label
+        };
+    }
+
     /// <summary>
     /// 获取操作符补全
     /// </summary>
@@ -233,90 +258,39 @@ public class CompletionHandler(DocumentManager documentManager, WorkspaceIndex? 
     {
         return
         [
-            // 联合类型操作符
-            new CompletionItem
-            {
-                Label = "|",
-                Kind = CompletionItemKind.Operator,
-                Detail = "联合类型操作符",
-                Documentation = "用于联合类型（union types）：int | string",
-                InsertText = "|"
-            },
-            // 交叉类型操作符
-            new CompletionItem
-            {
-                Label = "&",
-                Kind = CompletionItemKind.Operator,
-                Detail = "交叉类型操作符",
-                Documentation = "用于交叉类型（intersection types）：IComparable & ICloneable",
-                InsertText = "&"
-            },
-            // 赋值操作符
-            new CompletionItem
-            {
-                Label = "<-",
-                Kind = CompletionItemKind.Operator,
-                Detail = "赋值操作符",
-                Documentation = "Old8Lang 赋值操作符：a <- 123",
-                InsertText = "<-"
-            },
-            // 箭头操作符（lambda）
-            new CompletionItem
-            {
-                Label = "->",
-                Kind = CompletionItemKind.Operator,
-                Detail = "箭头操作符",
-                Documentation = "用于函数返回类型或 lambda 表达式：func() -> int 或 (x) -> x * 2",
-                InsertText = "->"
-            }
+            CreateOperator("|", "联合类型操作符", "用于联合类型（union types）：int | string"),
+            CreateOperator("&", "交叉类型操作符", "用于交叉类型（intersection types）：IComparable & ICloneable"),
+            CreateOperator("<-", "赋值操作符", "Old8Lang 赋值操作符：a <- 123"),
+            CreateOperator("->", "箭头操作符", "用于函数返回类型或 lambda 表达式：func() -> int 或 (x) -> x * 2")
         ];
     }
 
     /// <summary>
     /// 将符号列表转换为补全项（替换原来的 GetSymbolCompletions）
     /// </summary>
+    private static CompletionItem CreateSymbolCompletion(Models.SymbolInfo symbol, string detail, string insertText,
+        bool isSnippet)
+    {
+        return new CompletionItem
+        {
+            Label = symbol.Name,
+            Kind = ConvertSymbolKind(symbol.Kind),
+            Detail = detail,
+            Documentation = symbol.Documentation,
+            InsertText = insertText,
+            InsertTextFormat = isSnippet ? InsertTextFormat.Snippet : default
+        };
+    }
+
     private static IEnumerable<CompletionItem> ConvertSymbolsToCompletionItems(List<Models.SymbolInfo> symbols)
     {
-        return symbols.Select(symbol =>
+        return symbols.Select(symbol => symbol.Kind switch
         {
-            // 根据符号类型构建不同的 CompletionItem
-            if (symbol.Kind == Models.SymbolKind.Function || symbol.Kind == Models.SymbolKind.Method)
-            {
-                // 函数/方法：使用 Snippet 格式
-                return new CompletionItem
-                {
-                    Label = symbol.Name,
-                    Kind = ConvertSymbolKind(symbol.Kind),
-                    Detail = BuildSimpleFunctionSignature(symbol),
-                    Documentation = symbol.Documentation,
-                    InsertText = $"{symbol.Name}($0)",
-                    InsertTextFormat = InsertTextFormat.Snippet
-                };
-            }
-            else if (symbol.Kind == Models.SymbolKind.Class)
-            {
-                // 类：普通文本
-                return new CompletionItem
-                {
-                    Label = symbol.Name,
-                    Kind = ConvertSymbolKind(symbol.Kind),
-                    Detail = $"class {symbol.Name}",
-                    Documentation = symbol.Documentation,
-                    InsertText = symbol.Name
-                };
-            }
-            else
-            {
-                // 其他符号（变量、常量、参数等）：普通文本
-                return new CompletionItem
-                {
-                    Label = symbol.Name,
-                    Kind = ConvertSymbolKind(symbol.Kind),
-                    Detail = symbol.Type ?? symbol.Kind.ToString(),
-                    Documentation = symbol.Documentation,
-                    InsertText = symbol.Name
-                };
-            }
+            Models.SymbolKind.Function or Models.SymbolKind.Method => CreateSymbolCompletion(
+                symbol, BuildSimpleFunctionSignature(symbol), $"{symbol.Name}($0)", isSnippet: true),
+            Models.SymbolKind.Class => CreateSymbolCompletion(
+                symbol, $"class {symbol.Name}", symbol.Name, isSnippet: false),
+            _ => CreateSymbolCompletion(symbol, symbol.Type ?? symbol.Kind.ToString(), symbol.Name, isSnippet: false)
         });
     }
 
@@ -396,150 +370,33 @@ public class CompletionHandler(DocumentManager documentManager, WorkspaceIndex? 
     {
         return
         [
-            new CompletionItem
-            {
-                Label = "func",
-                Kind = CompletionItemKind.Snippet,
-                Detail = "函数定义",
-                Documentation = "创建一个新函数",
-                InsertText = "func ${1:functionName}(${2:params}) -> ${3:void} {\n\t$0\n}",
-                InsertTextFormat = InsertTextFormat.Snippet
-            },
-            new CompletionItem
-            {
-                Label = "async func",
-                Kind = CompletionItemKind.Snippet,
-                Detail = "异步函数定义",
-                Documentation = "创建一个新的异步函数",
-                InsertText = "async func ${1:functionName}(${2:params}) -> ${3:void} {\n\t$0\n}",
-                InsertTextFormat = InsertTextFormat.Snippet
-            },
-            new CompletionItem
-            {
-                Label = "class",
-                Kind = CompletionItemKind.Snippet,
-                Detail = "类定义",
-                Documentation = "创建一个新类",
-                InsertText = "class ${1:ClassName} {\n\t$0\n}",
-                InsertTextFormat = InsertTextFormat.Snippet
-            },
-            new CompletionItem
-            {
-                Label = "interface",
-                Kind = CompletionItemKind.Snippet,
-                Detail = "接口定义",
-                Documentation = "创建一个新接口",
-                InsertText = "interface ${1:InterfaceName} {\n\tfunc ${2:methodName}(${3:params}) -> ${4:void}\n}",
-                InsertTextFormat = InsertTextFormat.Snippet
-            },
-            new CompletionItem
-            {
-                Label = "enum",
-                Kind = CompletionItemKind.Snippet,
-                Detail = "枚举定义",
-                Documentation = "创建一个新枚举",
-                InsertText = "enum ${1:EnumName} {\n\t${2:Value1},\n\t${3:Value2}\n}",
-                InsertTextFormat = InsertTextFormat.Snippet
-            },
-            new CompletionItem
-            {
-                Label = "if",
-                Kind = CompletionItemKind.Snippet,
-                Detail = "if 语句",
-                Documentation = "创建 if 条件语句",
-                InsertText = "if ${1:condition} {\n\t$0\n}",
-                InsertTextFormat = InsertTextFormat.Snippet
-            },
-            new CompletionItem
-            {
-                Label = "ifelse",
-                Kind = CompletionItemKind.Snippet,
-                Detail = "if-else 语句",
-                Documentation = "创建 if-else 条件语句",
-                InsertText = "if ${1:condition} {\n\t$0\n} else {\n\t\n}",
-                InsertTextFormat = InsertTextFormat.Snippet
-            },
-            new CompletionItem
-            {
-                Label = "for",
-                Kind = CompletionItemKind.Snippet,
-                Detail = "for 循环",
-                Documentation = "创建 for 循环",
-                InsertText = "for ${1:i} <- ${2:0}, ${1:i} < ${3:10}, ${1:i} <- ${1:i} + 1 {\n\t$0\n}",
-                InsertTextFormat = InsertTextFormat.Snippet
-            },
-            new CompletionItem
-            {
-                Label = "forin",
-                Kind = CompletionItemKind.Snippet,
-                Detail = "for-in 循环",
-                Documentation = "创建 for-in 循环",
-                InsertText = "for ${1:item} in ${2:collection} {\n\t$0\n}",
-                InsertTextFormat = InsertTextFormat.Snippet
-            },
-            new CompletionItem
-            {
-                Label = "while",
-                Kind = CompletionItemKind.Snippet,
-                Detail = "while 循环",
-                Documentation = "创建 while 循环",
-                InsertText = "while ${1:condition} {\n\t$0\n}",
-                InsertTextFormat = InsertTextFormat.Snippet
-            },
-            new CompletionItem
-            {
-                Label = "try",
-                Kind = CompletionItemKind.Snippet,
-                Detail = "try-catch 语句",
-                Documentation = "创建异常处理",
-                InsertText = "try {\n\t$0\n} catch ${1:e} {\n\t\n}",
-                InsertTextFormat = InsertTextFormat.Snippet
-            },
-            new CompletionItem
-            {
-                Label = "switch",
-                Kind = CompletionItemKind.Snippet,
-                Detail = "switch 语句",
-                Documentation = "创建 switch 分支",
-                InsertText = "switch ${1:value} {\n\tcase ${2:value1}:\n\t\t$0\n\t\tbreak\n\tdefault:\n\t\tbreak\n}",
-                InsertTextFormat = InsertTextFormat.Snippet
-            },
-            new CompletionItem
-            {
-                Label = "match",
-                Kind = CompletionItemKind.Snippet,
-                Detail = "match 表达式",
-                Documentation = "创建 match 模式匹配表达式",
-                InsertText = "${1:result} <- match ${2:value} {\n\tcase ${3:pattern1} -> ${4:expression1}\n\tcase _ -> ${5:defaultExpression}\n}",
-                InsertTextFormat = InsertTextFormat.Snippet
-            },
-            new CompletionItem
-            {
-                Label = "defer",
-                Kind = CompletionItemKind.Snippet,
-                Detail = "defer 语句",
-                Documentation = "创建延迟执行语句",
-                InsertText = "defer ${1:statement}",
-                InsertTextFormat = InsertTextFormat.Snippet
-            },
-            new CompletionItem
-            {
-                Label = "using",
-                Kind = CompletionItemKind.Snippet,
-                Detail = "using 语句",
-                Documentation = "创建资源管理语句",
-                InsertText = "using ${1:resource} <- ${2:CreateResource()} {\n\t$0\n}",
-                InsertTextFormat = InsertTextFormat.Snippet
-            },
-            new CompletionItem
-            {
-                Label = "select",
-                Kind = CompletionItemKind.Snippet,
-                Detail = "select 语句",
-                Documentation = "创建 channel 多路选择语句",
-                InsertText = "select {\n\tcase ${1:ch1} <- ${2:value} -> {\n\t\t$0\n\t}\n\tcase ${3:val} from ${4:ch2} -> {\n\t\t\n\t}\n\tdefault -> {\n\t\t\n\t}\n}",
-                InsertTextFormat = InsertTextFormat.Snippet
-            }
+            CreateSnippet("func", "函数定义", "创建一个新函数",
+                "func ${1:functionName}(${2:params}) -> ${3:void} {\n\t$0\n}"),
+            CreateSnippet("async func", "异步函数定义", "创建一个新的异步函数",
+                "async func ${1:functionName}(${2:params}) -> ${3:void} {\n\t$0\n}"),
+            CreateSnippet("class", "类定义", "创建一个新类", "class ${1:ClassName} {\n\t$0\n}"),
+            CreateSnippet("interface", "接口定义", "创建一个新接口",
+                "interface ${1:InterfaceName} {\n\tfunc ${2:methodName}(${3:params}) -> ${4:void}\n}"),
+            CreateSnippet("enum", "枚举定义", "创建一个新枚举",
+                "enum ${1:EnumName} {\n\t${2:Value1},\n\t${3:Value2}\n}"),
+            CreateSnippet("if", "if 语句", "创建 if 条件语句", "if ${1:condition} {\n\t$0\n}"),
+            CreateSnippet("ifelse", "if-else 语句", "创建 if-else 条件语句",
+                "if ${1:condition} {\n\t$0\n} else {\n\t\n}"),
+            CreateSnippet("for", "for 循环", "创建 for 循环",
+                "for ${1:i} <- ${2:0}, ${1:i} < ${3:10}, ${1:i} <- ${1:i} + 1 {\n\t$0\n}"),
+            CreateSnippet("forin", "for-in 循环", "创建 for-in 循环",
+                "for ${1:item} in ${2:collection} {\n\t$0\n}"),
+            CreateSnippet("while", "while 循环", "创建 while 循环", "while ${1:condition} {\n\t$0\n}"),
+            CreateSnippet("try", "try-catch 语句", "创建异常处理", "try {\n\t$0\n} catch ${1:e} {\n\t\n}"),
+            CreateSnippet("switch", "switch 语句", "创建 switch 分支",
+                "switch ${1:value} {\n\tcase ${2:value1}:\n\t\t$0\n\t\tbreak\n\tdefault:\n\t\tbreak\n}"),
+            CreateSnippet("match", "match 表达式", "创建 match 模式匹配表达式",
+                "${1:result} <- match ${2:value} {\n\tcase ${3:pattern1} -> ${4:expression1}\n\tcase _ -> ${5:defaultExpression}\n}"),
+            CreateSnippet("defer", "defer 语句", "创建延迟执行语句", "defer ${1:statement}"),
+            CreateSnippet("using", "using 语句", "创建资源管理语句",
+                "using ${1:resource} <- ${2:CreateResource()} {\n\t$0\n}"),
+            CreateSnippet("select", "select 语句", "创建 channel 多路选择语句",
+                "select {\n\tcase ${1:ch1} <- ${2:value} -> {\n\t\t$0\n\t}\n\tcase ${3:val} from ${4:ch2} -> {\n\t\t\n\t}\n\tdefault -> {\n\t\t\n\t}\n}")
         ];
     }
 

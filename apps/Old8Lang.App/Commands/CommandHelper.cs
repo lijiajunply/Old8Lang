@@ -101,4 +101,48 @@ public static class CommandHelper
 
         return input == "y" || input == "yes";
     }
+
+    /// <summary>
+    /// 读取选项值：返回任一选项名后随的第一个参数，未找到返回 null。
+    /// </summary>
+    public static string? GetOptionValue(string[] args, params string[] optionNames)
+    {
+        for (int i = 0; i < args.Length; i++)
+        {
+            if (optionNames.Contains(args[i]) && i + 1 < args.Length)
+            {
+                return args[i + 1];
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// 从控制台读取密码：回显星号，回车结束，空输入返回 null。
+    /// </summary>
+    public static string? ReadPassword()
+    {
+        var password = string.Empty;
+        ConsoleKeyInfo key;
+
+        do
+        {
+            key = Console.ReadKey(true);
+
+            if (key.Key == ConsoleKey.Backspace && password.Length > 0)
+            {
+                password = password[..^1];
+                Console.Write("\b \b");
+            }
+            else if (!char.IsControl(key.KeyChar))
+            {
+                password += key.KeyChar;
+                Console.Write("*");
+            }
+        } while (key.Key != ConsoleKey.Enter);
+
+        Console.WriteLine();
+        return string.IsNullOrEmpty(password) ? null : password;
+    }
 }
