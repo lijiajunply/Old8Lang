@@ -27,6 +27,7 @@
   - [x] P5b VM：`BytecodeCompiler` 三个函数编译入口共用前后置流程（8f332aa9，净 −37）；`VmStaticClassRegistry` 仅别名注册数据；`VirtualMachine.Exceptions` 三个 finally 执行器的 Return 语义按路径不同，throw 分发抽取实测 +19 行已回退。
   - [x] P5c LSP：`SemanticAnalyzer`（1,743 有效行）结构级重复扫描 0 处，无可证明的重复或不可达分支。
   - [x] P5d 工具链与编译器包装：LSP 补全项构造、符号表函数登记、包命令选项/密码读取、编译器失败日志与 AnyLangValue 二元发射共用辅助（761ef47c，净 −307）。
+  - [x] P5e P1c 迁移候选：lambda 与闭包工厂子 `LocalManager` 初始化、9 个静态类型节点发射、verify/sign/unpack 包路径解析共用（1b6f48da，净 −84）；批次首轮 Runtime 分配采样用例偶发失败已登记 Todo，干净默认档复跑通过。
 - [ ] P6 核对实际净减少、未完成目标、剩余风险与全套测试结果，形成结论。
 
 ## 候选表
@@ -46,3 +47,4 @@
 | P4 | ForIn/AsyncForIn 控制流（相似度 0.171，风险偏高）；P4a 绑定辅助已完成（0ed9477f，净 −195）、P4b try/catch 匹配与 while 条件已完成（5d9ce32d，净 −31），其余循环/资源分支待拆 | ~300 / ~250 | 取消、释放、finally 路径 | Backends + 默认档 | 9bb765d3 |
 | P5 | IL/VM/LSP 大文件重复分支：IL 比较发射已收敛（P5a 5a0dec06，净 −210）；VM 函数编译入口已合并（P5b 8f332aa9，净 −37）；LSP 与其余大文件扫描 0 处可安全抽取重复 | 实际 −247 / +0 新增文件 | IL 栈、字节码序列化、LSP 诊断 | 对应项目 + 默认档 | fa5c5e42（P5a）、5a0dec06（P5b） |
 | P5d | LSP 补全/符号表、包命令选项与密码读取、编译器失败日志与 AnyLangValue 二元发射共用辅助（已完成 761ef47c，净 −307） | 删除 601 / 新增 243；有效行 LanguageServer −180、App −97、Compiler −30 | 补全项字段与排序、选项解析错误文案、IL 发射顺序 | LanguageServer 563 + 默认档 | 21ee289e |
+| P5e | P1c 迁移候选：子函数 `LocalManager` 初始化、9 个静态类型节点发射、包路径解析（已完成 1b6f48da，净 −84） | 删除 190 / 新增 56；有效行 Compiler −62、App −22 | lambda/闭包捕获绑定、Ldtoken 发射目标、缺参错误文案 | Backends 定向 61 + 默认档 | 2fc6b641 |
