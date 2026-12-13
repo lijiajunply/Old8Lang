@@ -55,6 +55,15 @@ public partial class FuncLangValue : ImportInfo
     internal FrameCaptureHandle? CapturedFrame { get; init; }
 
     /// <summary>
+    /// 顶层具名函数的定义环境（仅解释器登记顶层函数时记录）。
+    /// </summary>
+    /// <remarks>
+    /// 函数体按词法作用域执行：只从该环境的全局帧派生新作用域，调用者的局部帧不可见。
+    /// 方法（以实例/静态分派调用）与闭包（<see cref="CapturedScope"/> 非空）不设置此属性。
+    /// </remarks>
+    internal VariateManager? DeclaringManager { get; init; }
+
+    /// <summary>
     /// 获取捕获的作用域（用于装饰器等场景）
     /// </summary>
     internal VariateManager? GetCapturedScope() => CapturedScope;

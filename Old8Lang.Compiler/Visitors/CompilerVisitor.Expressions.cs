@@ -60,12 +60,14 @@ public partial class CompilerVisitor
         if (local.TryGetSharedCapturedLocal(node.IdName, out var sharedCaptured))
         {
             local.EmitLoadSharedCapturedLocalGuarded(ilGenerator, node.IdName, sharedCaptured);
+            EmitNarrowedCaptureCoercion(node.IdName, sharedCaptured.Type);
             return null;
         }
 
         if (local.TryGetCapturedLocal(node.IdName, out var captured))
         {
             local.EmitLoadCapturedLocalGuarded(ilGenerator, node.IdName, captured);
+            EmitNarrowedCaptureCoercion(node.IdName, captured.Type);
             return null;
         }
 
@@ -166,6 +168,22 @@ public partial class CompilerVisitor
     
     
         return null;
+    }
+
+    /// <summary>
+    /// 闭包捕获槽位读取后按当前流敏感窄化补拆箱/铸铁。
+    /// </summary>
+    /// <remarks>
+    /// 捕获槽位（共享单元或闭包环境数组）按捕获时的静态类型还原，通常是 object；
+    /// 窄化分支内（<c>x is int</c>）参与运算前必须再按窄化类型拆箱，
+    /// 否则对象引用会被当成原生值参与算术，得到垃圾值。
+    /// </remarks>
+    private void EmitNarrowedCaptureCoercion(string name, Type storageType)
+    {
+        if (local.NarrowedVarTypes.TryGetValue(name, out var narrowedType) && narrowedType != storageType)
+        {
+            IlTypeCoercion.Emit(ilGenerator, storageType, narrowedType);
+        }
     }
 
     /// <summary>

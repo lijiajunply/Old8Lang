@@ -725,7 +725,11 @@ public partial class InterpreterVisitor
         // 注意：TypeTemplate.CreateInstanceV2 路径已经处理了构造函数调用
         // 移除了这里的重复 init 调用逻辑，避免构造函数被调用两次
 
-        if (result is NativeAnyLangValue nativeAnyValue)
+        // 只有「尚未绑定实例的类型持有者」才需要在这里按实参构造。
+        // 原生方法把 .NET 对象作为返回值包成 NativeAnyLangValue 时已带 InstanceObj，
+        // 再构造一次会用返回对象的运行时类型（如 Microsoft.ML.Data.TextLoader+BoundLoader）
+        // 去匹配构造函数，导致 ARGUMENT_ERROR。
+        if (result is NativeAnyLangValue { InstanceObj: null } nativeAnyValue)
         {
             List<LangValueType> a = [];
             a.AddRange(node.Ids.Select(id => id.Accept(this)));

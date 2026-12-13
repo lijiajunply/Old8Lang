@@ -423,9 +423,8 @@ public static class GenericClassSpecializer
 
             var parameterTypes = resolver.ResolveParameterTypes(funcValue.Ids!);
             var parameterNames = funcValue.Ids?.Select(id => id.IdName).ToArray() ?? [];
-            var returnType = AST.Statement.IlReturnTypeHelper.Resolve(
-                funcValue.Id,
-                resolver.ResolveReturnType(funcValue.Id?.AssumptionType));
+            var returnType = ResolveMethodReturnType(
+                funcValue, resolver, typeBuilder, local, fieldMap, staticFieldMap, parameterTypes);
 
             // 与普通类的 DefineMethods 一致：特化类的实例方法也必须是 virtual（不带 NewSlot）。
             // 否则同签名重写父类方法时 CLR 不会占同一虚表槽位，父类方法体内的
@@ -508,9 +507,8 @@ public static class GenericClassSpecializer
 
             var parameterTypes = resolver.ResolveParameterTypes(funcValue.Ids!);
             var parameterNames = funcValue.Ids?.Select(id => id.IdName).ToArray() ?? [];
-            var returnType = AST.Statement.IlReturnTypeHelper.Resolve(
-                funcValue.Id,
-                resolver.ResolveReturnType(funcValue.Id?.AssumptionType));
+            var returnType = ResolveMethodReturnType(
+                funcValue, resolver, typeBuilder, local, fieldMap, staticFieldMap, parameterTypes);
             var methodBuilder = typeBuilder.DefineMethod(
                 memberId.IdName,
                 MethodAttributes.Public | MethodAttributes.Static | MethodAttributes.HideBySig,
@@ -549,6 +547,43 @@ public static class GenericClassSpecializer
             GenerateMethodBody(funcValue, methodBuilder.GetILGenerator(), methodLocal,
                 parameterTypes, returnType, isStatic: true);
         }
+    }
+
+    /// <summary>
+    /// 计算特化方法的 CLR 返回类型。
+    /// </summary>
+    /// <remarks>
+    /// 有显式 <c>-&gt; T</c> 注解时按注解解析；缺少注解时按函数体 return 表达式推断，
+    /// 与普通类 <c>DefineMethods</c> 的规则一致。若不推断而按「无注解即 void」处理，
+    /// 方法体内 return 的值会被丢弃，调用点也会被当成无返回值表达式拒绝。
+    /// </remarks>
+    private static Type ResolveMethodReturnType(
+        FuncLangValue funcValue,
+        GenericTypeResolver resolver,
+        TypeBuilder typeBuilder,
+        LocalManager local,
+        Dictionary<string, FieldBuilder> fieldMap,
+        Dictionary<string, FieldInfo>? staticFieldMap,
+        Type[] parameterTypes)
+    {
+        var annotation = funcValue.Id?.AssumptionType;
+        if (!string.IsNullOrWhiteSpace(annotation))
+        {
+            return AST.Statement.IlReturnTypeHelper.Resolve(
+                funcValue.Id,
+                resolver.ResolveReturnType(annotation));
+        }
+
+        var methodLocal = CreateMethodLocalManager(local, resolver, typeBuilder, fieldMap, staticFieldMap);
+        if (funcValue.Ids is not null)
+        {
+            for (var i = 0; i < funcValue.Ids.Count && i < parameterTypes.Length; i++)
+            {
+                methodLocal.LocalVarTypes[funcValue.Ids[i].IdName] = parameterTypes[i];
+            }
+        }
+
+        return FuncLangValue.GetItemType(funcValue.BlockStatement, methodLocal);
     }
 
     /// <summary>

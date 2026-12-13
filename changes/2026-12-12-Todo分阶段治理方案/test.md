@@ -2811,3 +2811,36 @@ Todo「方法重载与嵌套类在 VM/IL 受限」、Todo「IL 对联合类型�
 
 见 `changes/Todo.md`「批次 47 修复中确认的遗留」：解释器循环继承栈溢出、IL 未注解返回值的泛型方法调用、解释器选择性导入 `TrainKMeans` 的 `MlModelHandle` 解析，以及自检 `R-DEFECT-PRECISE` 前置条件。
 
+
+## 8.82 批次 48 修复记录（2026-12-13）
+
+**探针（修复前 → 修复后，三模式）**
+
+| 探针 | 修复前 | 修复后 |
+|---|---|---|
+| 解释器循环继承 `/tmp/b48p/cyclic2.old8` | `-f` `Stack overflow`；`-il`/`-vm` `TYPE_ERROR` | 三模式 `TYPE_ERROR`（`-f` 运行期可捕获、`-il` 编译期、`-vm` 运行期，消息含「循环继承」） |
+| 动态作用域 `/tmp/b48p/dyn.old8`（`f` 读调用者局部 `y`） | `-f` 输出 `5`；`-vm` `NAME_ERROR`；`-il` 编译期拒绝 | `-f`/`-vm` `NAME_ERROR 名称 'y' 未定义`；`-il` 仍编译期拒绝（缺类型注解，符合 IL 约束） |
+| ML 选择性导入 `/tmp/b48p/ml/main.old8` | `-f` `类型 'BoundLoader' 没有匹配 1 个参数的构造函数`；`-il`/`-vm` `kmeans-ok` | 三模式 `kmeans-ok` |
+| 选择性导入模块状态 `/tmp/b48p/state/main.old8` | `-f` `1/1`；`-il`/`-vm` `1/2` | 三模式 `1/2` |
+| IL 泛型方法缺返回注解 `/tmp/b48p/generic_method.old8` | `-il` 打印参数不能是无返回值的表达式；`-f`/`-vm` `2` | 三模式 `2/2/2` |
+| IL 捕获 + `is` 窄化 `/tmp/b48p/nomatch.old8` | `-il` `857730,42`；`-f`/`-vm` `44,42` | 三模式 `44,42` |
+| m3 原形 `/tmp/b48p/m3/{main,main2,main3}.old8` | 批次 44 后已收口 | 三种导入形式三模式均 `42` |
+| 嵌套导入链（工具代理复检） | `-il` `变量 'base' 未声明` | 未修复，已记入 `changes/Todo.md`「批次 48 探针顺带发现」 |
+| IL async MoveNext NRE `/tmp/b48p/c/c1.old8` | 历史 NRE | 三模式 `user! / global target: true`，`-il` 连跑 20 次全过，未复现 |
+| IL 同步 lambda await `/tmp/b48p/d/d1.old8` | 历史静默跳过 | 三模式 `sync:1 / final:2:2 / done`，`-il` 连跑 20 次全过，未复现 |
+| `conformance_report.py --self-test`（全绿运次） | `SELFTEST FAIL R-DEFECT-PRECISE: 证据中没有 KnownFailure，无法构造反例` | 无 KnownFailure 行时在内存副本合成一条带登记项的反例载体，正常判定不受影响 |
+
+**回归**
+
+- 新增 `tests/Old8Lang.Tests.Backends/Interpreter/Classes/CyclicInheritanceCrossModeTests.cs`、`Interpreter/Functions/LexicalScopeCrossModeTests.cs`、`Interpreter/Modules/SelectiveImportInternalTypesCrossModeTests.cs`、`Interpreter/Modules/SelectiveImportModuleStateCrossModeTests.cs`。
+- 新增 `tests/Old8Lang.Tests.Backends/Compiler/Classes/GenericMethodInferredReturnCrossModeTests.cs`、`Compiler/Closures/ClosureNarrowingCrossModeTests.cs`。
+- 针对性运行：I1 15/15、I2 4/4、L 12/12。
+- `dotnet test tests/Old8Lang.Tests.Backends -c Release`：2376 通过 / 2 跳过 / 0 失败（41s），`DeclaringManager`/defer 改动无回归。
+
+**门禁**
+
+- 严格档全量 PR 门禁通过（EXIT=0，run-id `20261213T070000Z-b48gate`）：七项目共 5411 例，5409 通过、2 跳过、0 失败；`failures`/`knownFailures`/`knownDefectRecovered`/`emptyProjects`/`infrastructureErrors` 均为空。分项目：Parser 970、Conformance 1003、Runtime 212、Backends 2378（2376 过 / 2 跳过）、Libraries 144、LanguageServer 556、Integration 148。
+- 一致性覆盖门禁通过（EXIT=0）：`1003 tests, 83 declared unrun entries, scenarios mapped 2720/3012, executed 2976`。本轮证据 runId 为 `20261213T065736Z-f6d9b6f0`（与门禁 run-id 参数不同）；因本地证据目录含历史运次，校验时把该 jsonl 单独复制到 `/tmp/b48-ev` 隔离运行。
+- `--self-test` 通过（EXIT=0）：`R-COVERAGE / R-DEFECT / R-DEFECT-PRECISE / R-EVIDENCE / R-ASSERTION / R-DECLARED / R-STAGE 反例全部检出`；全绿运次下由内存合成 KnownFailure 驱动 R-DEFECT-PRECISE，不再前置失败。常规校验（不带 `--self-test`）同样 EXIT=0。
+- `check_layout.py` 通过。
+- 注意：`R-STAGE` 反例需要 `dotnet` 在 PATH 中（runner 以 `--app …Old8Lang.App.dll` 启动）；未导出 `/usr/local/share/dotnet` 时会报 `R-STAGE: CLI runner 未输出错误阶段不匹配诊断`，属环境问题而非工具缺陷。

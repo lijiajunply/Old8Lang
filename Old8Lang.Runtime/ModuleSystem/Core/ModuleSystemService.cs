@@ -205,8 +205,11 @@ public class ModuleSystemService
 
                     // 更新函数的 CapturedScope，确保它们包含模块中定义的所有变量
                     // 这是因为函数定义（FuncInit）在 BlockStatement 中被提升到 ImportStatements，
-                    // 导致函数定义时捕获的作用域不包含后来定义的变量
-                    UpdateFunctionCapturedScopes(newImportInfos, manager);
+                    // 导致函数定义时捕获的作用域不包含后来定义的变量。
+                    // 同一个模块导出的函数必须共享同一份模块环境：若每个函数各自克隆一份快照，
+                    // 函数之间的写回互不可见（选择性导入 inc() 后 get() 仍读到旧值）。
+                    var moduleCaptureScope = manager.Clone();
+                    UpdateFunctionCapturedScopes(newImportInfos, manager, captureScope: moduleCaptureScope);
 
                     // 提取符号 - 使用限定范围的 ImportInfos
                     var moduleName = Path.GetFileNameWithoutExtension(modulePath);
@@ -430,10 +433,15 @@ public class ModuleSystemService
     /// <param name="importInfos">新增的 ImportInfo 列表</param>
     /// <param name="manager">当前的变量管理器（包含模块执行后的完整作用域）</param>
     /// <param name="bindUnboundFunctions">是否同时为尚未绑定捕获作用域的模块顶层函数绑定作用域</param>
+    /// <param name="captureScope">
+    /// 供所有被更新的函数共享的捕获作用域。为空时为每个函数单独克隆 <paramref name="manager"/>；
+    /// 传入共享实例可让同一模块的多个函数读写同一份模块状态。
+    /// </param>
     private static void UpdateFunctionCapturedScopes(
         List<ImportInfo> importInfos,
         VariateManager manager,
-        bool bindUnboundFunctions = false)
+        bool bindUnboundFunctions = false,
+        VariateManager? captureScope = null)
     {
         // 创建一个映射，用于跟踪需要更新的函数
         var updatedFunctions = new Dictionary<string, ImportInfo>();
@@ -455,7 +463,7 @@ public class ModuleSystemService
                     func.Position,
                     func.Id is null) // IsLambda
                 {
-                    CapturedScope = manager.Clone(),
+                    CapturedScope = captureScope ?? manager.Clone(),
                     DocComment = func.DocComment,
                     Decorators = func.Decorators,
                     TypeArgumentMapping = func.TypeArgumentMapping
@@ -480,7 +488,7 @@ public class ModuleSystemService
                     asyncFunc.BlockStatement,
                     asyncFunc.Position)
                 {
-                    CapturedScope = manager.Clone(),
+                    CapturedScope = captureScope ?? manager.Clone(),
                     DocComment = asyncFunc.DocComment,
                     Decorators = asyncFunc.Decorators
                 };
@@ -524,6 +532,16 @@ public class ModuleSystemService
                 manager.ClearImportInfos();
                 manager.AddImportInfoRange(importInfosList);
             }
+        }
+
+        // 共享捕获作用域是在重绑前克隆的，其 ImportInfos 还指向旧的函数对象；
+        // 模块内部按裸名调用其它模块函数（如 incTwice 里的 inc）会走这份列表，
+        // 旧函数的闭包指向已弹出的模块帧，读模块顶层变量会报未定义。
+        // 重绑完成后同步一次，使模块内部的裸名调用与导出符号使用同一份环境。
+        if (captureScope is not null)
+        {
+            captureScope.ClearImportInfos();
+            captureScope.AddImportInfoRange(manager.ImportInfos);
         }
     }
 

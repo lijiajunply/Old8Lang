@@ -1144,7 +1144,7 @@ return typeof(object);
                 // 使用 GenericTypeResolver 解析返回类型；特化方法的签名由
                 // GenericMethodSpecializer 决定，这里必须与发射端一致。
                 var resolver = new GenericTypeResolver(typeArgs, local, local.Interpreter);
-                var returnType = GenericMethodSpecializer.ResolveSpecializedReturnType(genericFunc, resolver);
+                var returnType = GenericMethodSpecializer.ResolveSpecializedReturnType(genericFunc, resolver, local);
 
                 // 发射端在 void 调用点补压 VoidLangValue 单例（语言层 void 是值，不是空栈），
                 // 推断若仍报 void，语句丢弃就不会 pop，求值栈残留一个值。
@@ -1742,10 +1742,11 @@ return node.Value.GetType();
 
         if (local.GenericFunctions.TryGetValue(name, out var genericFunc))
         {
-            // 泛型函数调用：返回函数的返回类型
+            // 泛型函数调用：返回类型与特化方法声明共用同一入口（含无注解时的函数体推断）。
             var typeMapping = node.CreateTypeMapping(genericFunc.GenericParameters, local);
             var resolver = new GenericTypeResolver(typeMapping, local, local.Interpreter);
-            return resolver.ResolveReturnType(genericFunc.Id?.AssumptionType);
+            var genericReturnType = GenericMethodSpecializer.ResolveSpecializedReturnType(genericFunc, resolver, local);
+            return genericReturnType;
         }
 
         // 默认返回 object 类型

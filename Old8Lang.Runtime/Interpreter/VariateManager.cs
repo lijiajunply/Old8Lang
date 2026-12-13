@@ -582,6 +582,14 @@ public class VariateManager
                 var mergedScopes = new List<Dictionary<string, LangValueType>>();
                 for (int i = 0; i < deferEntry.CapturedScopes.Count; i++)
                 {
+                    // 全局帧不走快照：defer 执行期间别的管理器（如被调函数按定义环境执行）
+                    // 可能直接写全局，用注册时的副本替换后再回写会把那些写入回滚掉。
+                    if (i == 0)
+                    {
+                        mergedScopes.Add(Scopes[0]);
+                        continue;
+                    }
+
                     var capturedScope = new Dictionary<string, LangValueType>(deferEntry.CapturedScopes[i]);
 
                     // 如果当前Scopes中也有对应的作用域，用当前值更新捕获的作用域
@@ -610,6 +618,15 @@ public class VariateManager
                 LockedScopes.Clear();
                 for (int i = 0; i < mergedScopes.Count; i++)
                 {
+                    if (i == 0)
+                    {
+                        // 全局锁定标记与共享的全局帧一致，保持当前引用
+                        LockedScopes.Add(currentLockedScopes.Count > 0
+                            ? currentLockedScopes[0]
+                            : new Dictionary<string, LockedVariableLangValue>(StringComparer.Ordinal));
+                        continue;
+                    }
+
                     LockedScopes.Add(i < deferEntry.CapturedLockScopes.Count
                         ? new Dictionary<string, LockedVariableLangValue>(
                             deferEntry.CapturedLockScopes[i], StringComparer.Ordinal)
@@ -627,8 +644,8 @@ public class VariateManager
                 }
                 finally
                 {
-                    // 同步defer对变量的修改回当前作用域
-                    for (int i = 0; i < Scopes.Count && i < currentScopes.Count; i++)
+                    // 同步defer对局部变量的修改回当前作用域；全局帧是同一个引用，无需回写
+                    for (int i = 1; i < Scopes.Count && i < currentScopes.Count; i++)
                     {
                         var mergedScope = Scopes[i];
                         var currentScope = currentScopes[i];
@@ -1609,11 +1626,24 @@ public class VariateManager
     }
 
     /// <summary>
+    /// 只看得到全局帧的派生管理器（顶层具名函数按词法作用域执行时使用）。
+    /// </summary>
+    /// <remarks>
+    /// 全局帧与导入表按引用/调用时内容共享，保证全局写入可回写、晚声明的全局函数可见；
+    /// 本管理器的其余局部帧不会带过去，函数体因此看不到调用者的局部变量。
+    /// </remarks>
+    internal VariateManager NewGlobalScopeManager()
+    {
+        return CloneInternal(copyIsYield: false, globalFrameOnly: true);
+    }
+
+    /// <summary>
     /// 克隆变量管理器的内部实现
     /// </summary>
     /// <param name="copyIsYield">是否复制 IsYield 字段</param>
+    /// <param name="globalFrameOnly">为 true 时只保留全局帧（丢弃全部局部帧）</param>
     /// <returns>克隆后的变量管理器实例</returns>
-    private VariateManager CloneInternal(bool copyIsYield)
+    private VariateManager CloneInternal(bool copyIsYield, bool globalFrameOnly = false)
     {
         var newManager = new VariateManager
         {
@@ -1648,7 +1678,8 @@ public class VariateManager
             newManager.LockedScopes.Clear();
             newManager.ScopeTokens.Clear();
             newManager.ScopeImportedNames.Clear();
-            for (int i = 0; i < Scopes.Count; i++)
+            var copiedScopeCount = globalFrameOnly ? Math.Min(1, Scopes.Count) : Scopes.Count;
+            for (int i = 0; i < copiedScopeCount; i++)
             {
                 var scope = Scopes[i];
                 var lockedScope = i < LockedScopes.Count

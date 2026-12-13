@@ -18,7 +18,9 @@ Artifacts (written to --output):
 
 --self-test mutates the real inputs in memory (coverage/defect/evidence variants) and, when
 --app is given, reruns the Python CLI bridge against a wrong-stage manifest; every mutation
-must be detected or the gate itself fails.
+must be detected or the gate itself fails. Runs whose evidence has no KnownFailure row (the
+baseline may only carry other-platform defects) get one synthetic, in-memory defect row plus
+its registry entry as the reverse-case carrier; it is never written to real evidence.
 """
 
 from __future__ import annotations
@@ -906,6 +908,47 @@ def _expect(errors: list[str], needle: str, label: str, failures: list[str]) -> 
         failures.append(f"{label}: 未检出预期错误（期望包含 {needle!r}，实际 {len(errors)} 条）")
 
 
+def build_synthetic_defect_snapshot(snapshot: dict) -> tuple[dict, str]:
+    """为 R-DEFECT-PRECISE 构造一条合成 KnownFailure 基线（仅存在于自检内存副本）。
+
+    合成行挂在不进入计划的独立用例上，并配套一条 conformance 缺陷登记；它不写入真实证据，
+    也不参与正式门禁判定，只用来在全绿运次里反向验证「表现漂移 / 缺陷恢复 / 基线未执行」三条规则。
+    """
+    case_id = "SELFTEST-SYN-DEFECT-001"
+    mode = "Interpreter"
+    stage = "Execute"
+    assertion_id = "selftest.synthetic"
+    detail = "自检合成失败"
+    synthetic = copy.deepcopy(snapshot)
+    # 严格档按契约拒绝一切 KnownFailure，合成基线改在非严格口径下验证规则本身。
+    synthetic["strict"] = False
+    synthetic["evidence_rows"].append({
+        "caseId": case_id,
+        "mode": mode,
+        "actualStage": stage,
+        "modeOutcome": "KnownFailure",
+        "runId": snapshot.get("expected_run_id"),
+        "catalogVersion": snapshot.get("catalog_version"),
+        "postconditionsPassed": True,
+        "knownDefectLink": "changes/Todo.md#selftest-synthetic",
+        "failureReasons": [detail],
+        "assertions": [
+            {"assertionId": assertion_id, "status": "Failed", "stage": stage, "detail": detail}
+        ],
+        "featureIds": ["SELFTEST-SYN-FEATURE"],
+        "apiIds": [],
+    })
+    synthetic["defect_entries"] = list(snapshot.get("defect_entries") or []) + [{
+        "defectId": "DEF-SELFTEST-SYNTHETIC",
+        "caseId": case_id,
+        "mode": mode,
+        "stage": stage,
+        "assertionId": assertion_id,
+        "failureContains": [detail],
+    }]
+    return synthetic, case_id
+
+
 def run_self_test(base_snapshot: dict, errors: list[str]) -> int:
     """四项强制反例：覆盖缺失、缺陷计为通过、证据缺失/重复/陈旧/声明 Fact、阶段错位。"""
     failures: list[str] = []
@@ -1053,15 +1096,26 @@ def run_self_test(base_snapshot: dict, errors: list[str]) -> int:
     else:
         failures.append("R-DECLARED: 目录中没有可用的声明 Fact 反例")
 
-    # R-DEFECT-PRECISE：缺陷表现变化 / 缺陷恢复 / 基线用例未执行都必须阻断
+    # R-DEFECT-PRECISE：缺陷表现变化 / 缺陷恢复 / 基线用例未执行都必须阻断。
+    # 全绿运次不会产生 KnownFailure 行（当前基线只剩非本平台缺陷），此时在内存副本里
+    # 追加一条合成 KnownFailure 及其登记项作为反例载体；它不会写入真实证据，也不影响正式判定。
     known_rows = [
         row for row in base_snapshot.get("evidence_rows", [])
         if row.get("modeOutcome") == "KnownFailure"
     ]
-    if not known_rows:
-        failures.append("R-DEFECT-PRECISE: 证据中没有 KnownFailure，无法构造反例")
+    synthetic_case_id = None
+    if known_rows:
+        defect_base = base_snapshot
     else:
-        snapshot = copy.deepcopy(base_snapshot)
+        defect_base, synthetic_case_id = build_synthetic_defect_snapshot(base_snapshot)
+        synthetic_errors = [error for error in evaluate(defect_base) if synthetic_case_id in error]
+        if synthetic_errors:
+            failures.append(
+                "R-DEFECT-PRECISE: 合成的 KnownFailure 基线未被接受: " + synthetic_errors[0]
+            )
+            defect_base = None
+    if defect_base is not None:
+        snapshot = copy.deepcopy(defect_base)
         target = next(row for row in snapshot["evidence_rows"] if row.get("modeOutcome") == "KnownFailure")
         target["failureReasons"] = ["未登记的额外失败"]
         _expect(
@@ -1069,13 +1123,13 @@ def run_self_test(base_snapshot: dict, errors: list[str]) -> int:
             "R-DEFECT-PRECISE(changed)", failures,
         )
 
-        snapshot = copy.deepcopy(base_snapshot)
+        snapshot = copy.deepcopy(defect_base)
         target = next(row for row in snapshot["evidence_rows"] if row.get("modeOutcome") == "KnownFailure")
         target["modeOutcome"] = "Passed"
         target.pop("knownDefectLink", None)
         _expect(evaluate(snapshot), "RecoveredNeedsReview", "R-DEFECT-PRECISE(recovered)", failures)
 
-        snapshot = copy.deepcopy(base_snapshot)
+        snapshot = copy.deepcopy(defect_base)
         index = next(
             i for i, row in enumerate(snapshot["evidence_rows"])
             if row.get("modeOutcome") == "KnownFailure"

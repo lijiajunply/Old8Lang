@@ -1301,6 +1301,26 @@ public partial class InterpreterVisitor
         }
         else
         {
+            // 顶层具名函数记录定义环境：调用时只从全局帧派生作用域，
+            // 不把调用者的局部变量带进函数体（与 IL/VM 的词法绑定一致）。
+            if (finalFunc.Id is not null && finalFunc.GetCapturedScope() is null && finalFunc.DeclaringManager is null)
+            {
+                finalFunc = new FuncLangValue(
+                    finalFunc.Id,
+                    finalFunc.Ids ?? [],
+                    finalFunc.BlockStatement,
+                    finalFunc.GenericParameters,
+                    finalFunc.Position,
+                    finalFunc.IsLambda)
+                {
+                    DeclaringManager = manager,
+                    DocComment = finalFunc.DocComment,
+                    Decorators = finalFunc.Decorators,
+                    TypeArgumentMapping = finalFunc.TypeArgumentMapping,
+                    CachedDefaultValues = finalFunc.CachedDefaultValues
+                };
+            }
+
             manager.AddClassAndFunc(finalFunc);
         }
 

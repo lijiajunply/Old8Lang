@@ -643,24 +643,33 @@ public partial class TypeTemplate(
             isMixin: IsMixin
         );
 
-        // 构建方法表和字段表
-        // 泛型实例化后，本类字段注解里引用的类型参数需要先按实参替换；
-        // 父类（extends Base<T>）的字段注解还要再按父类参数名替换一次，
-        // 否则子类实例会拿未替换的 E 去校验父类字段的初值/写入（批次 44）。
-        BuildMethodTableAndFieldTable(manager, this, MetadataCache.MethodTable, MetadataCache.FieldTable,
-            BuildOwnTypeParameterSubstitution());
-
-        // 记录静态成员名（静态成员不进实例表，反射判断成员存在性时使用）
-        CollectStaticMemberNames(manager, this, MetadataCache.StaticMemberNames);
-
-        // 初始化静态成员
-        foreach (var (memberId, expr) in StaticVariates)
+        try
         {
-            if (expr is not FuncLangValue)
+            // 构建方法表和字段表（继承路径上的重复祖先即为循环继承，直接报错）
+            // 泛型实例化后，本类字段注解里引用的类型参数需要先按实参替换；
+            // 父类（extends Base<T>）的字段注解还要再按父类参数名替换一次，
+            // 否则子类实例会拿未替换的 E 去校验父类字段的初值/写入（批次 44）。
+            BuildMethodTableAndFieldTable(manager, this, MetadataCache.MethodTable, MetadataCache.FieldTable,
+                BuildOwnTypeParameterSubstitution(), new HashSet<string>(StringComparer.Ordinal));
+
+            // 记录静态成员名（静态成员不进实例表，反射判断成员存在性时使用）
+            CollectStaticMemberNames(manager, this, MetadataCache.StaticMemberNames);
+
+            // 初始化静态成员
+            foreach (var (memberId, expr) in StaticVariates)
             {
-                var value = expr.Accept(RuntimeVisitors.CreateInterpreter(manager));
-                MetadataCache.StaticMembers[memberId.IdName] = value;
+                if (expr is not FuncLangValue)
+                {
+                    var value = expr.Accept(RuntimeVisitors.CreateInterpreter(manager));
+                    MetadataCache.StaticMembers[memberId.IdName] = value;
+                }
             }
+        }
+        catch
+        {
+            // 半成品元数据不能留在缓存里：循环继承修正后重新实例化必须重新构建
+            MetadataCache = null;
+            throw;
         }
 
         return MetadataCache;
@@ -675,44 +684,66 @@ public partial class TypeTemplate(
     /// 必须按 <c>extends Base&lt;T&gt;</c> 的实参替换成 <c>int</c> 等具体类型后再进入字段表，
     /// 否则子类实例的字段校验会拿未替换的 <c>E</c> 报 TYPE_ERROR（批次 44）。
     /// </param>
+    /// <param name="inheritancePath">当前递归路径上的类名，用于识别循环继承。</param>
     internal void BuildMethodTableAndFieldTable(
         VariateManager manager,
         TypeTemplate type,
         MethodTable methodTable,
         FieldDefinitionTable fieldTable,
-        IReadOnlyDictionary<string, string>? typeParameterSubstitution = null)
+        IReadOnlyDictionary<string, string>? typeParameterSubstitution = null,
+        HashSet<string>? inheritancePath = null)
     {
-        // 1. 先递归处理父类
-        if (type.ParentClassName is not null)
+        inheritancePath ??= new HashSet<string>(StringComparer.Ordinal);
+
+        // 父类/接口/Mixin 解析回路径上已出现的类，说明继承链成环（A -> B -> A），
+        // 继续递归只会栈溢出，必须在语言层报可捕获的 TYPE_ERROR。
+        if (!inheritancePath.Add(type.ClassName))
         {
-            if (ResolveTypeTemplate(manager, type.ParentClassName) is { } parentType)
-            {
-                // 递归处理父类（会添加父类及其祖先的所有成员）
-                BuildMethodTableAndFieldTable(manager, parentType, methodTable, fieldTable,
-                    BuildParentTypeParameterSubstitution(type, parentType, typeParameterSubstitution));
-            }
+            throw new TypeError(type, $"检测到循环继承：类 '{type.ClassName}' 直接或间接继承了自身");
         }
 
-        // 2. 处理接口
-        foreach (var interfaceName in type.ImplementsNames)
+        try
         {
-            if (ResolveTypeTemplate(manager, interfaceName) is { } interfaceType)
+            // 1. 先递归处理父类
+            if (type.ParentClassName is not null)
             {
-                BuildMethodTableAndFieldTable(manager, interfaceType, methodTable, fieldTable);
+                if (ResolveTypeTemplate(manager, type.ParentClassName) is { } parentType)
+                {
+                    // 递归处理父类（会添加父类及其祖先的所有成员）
+                    BuildMethodTableAndFieldTable(manager, parentType, methodTable, fieldTable,
+                        BuildParentTypeParameterSubstitution(type, parentType, typeParameterSubstitution),
+                        inheritancePath);
+                }
             }
-        }
 
-        // 3. 处理 Mixin
-        foreach (var mixinName in type.MixinNames)
+            // 2. 处理接口
+            foreach (var interfaceName in type.ImplementsNames)
+            {
+                if (ResolveTypeTemplate(manager, interfaceName) is { } interfaceType)
+                {
+                    BuildMethodTableAndFieldTable(manager, interfaceType, methodTable, fieldTable,
+                        inheritancePath: inheritancePath);
+                }
+            }
+
+            // 3. 处理 Mixin
+            foreach (var mixinName in type.MixinNames)
+            {
+                if (ResolveTypeTemplate(manager, mixinName) is { } mixinType)
+                {
+                    BuildMethodTableAndFieldTable(manager, mixinType, methodTable, fieldTable,
+                        inheritancePath: inheritancePath);
+                }
+            }
+
+            // 4. 最后添加当前类的成员（子类成员可以覆盖父类）
+            AddMembersToTables(type, methodTable, fieldTable, typeParameterSubstitution);
+        }
+        finally
         {
-            if (ResolveTypeTemplate(manager, mixinName) is { } mixinType)
-            {
-                BuildMethodTableAndFieldTable(manager, mixinType, methodTable, fieldTable);
-            }
+            // 只拦截当前路径上的环：同一接口经不同分支重复出现（菱形继承）仍然合法。
+            inheritancePath.Remove(type.ClassName);
         }
-
-        // 4. 最后添加当前类的成员（子类成员可以覆盖父类）
-        AddMembersToTables(type, methodTable, fieldTable, typeParameterSubstitution);
     }
 
     /// <summary>

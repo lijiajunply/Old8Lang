@@ -211,12 +211,81 @@ public static class GenericMethodSpecializer
     /// <remarks>
     /// 调用点发射与类型推断必须得到同一个返回类型：前者按它决定是否补压 <c>VoidLangValue</c>，
     /// 后者按它决定语句丢弃是否 <c>pop</c>。两边各算一次容易在注解校正上漂移，这里统一入口。
+    /// 缺少返回注解时按函数体 return 表达式推断，与普通函数一致，而不是当作 void。
     /// </remarks>
-    public static Type ResolveSpecializedReturnType(FuncLangValue funcValue, GenericTypeResolver resolver)
+    public static Type ResolveSpecializedReturnType(FuncLangValue funcValue, GenericTypeResolver resolver,
+        LocalManager local)
     {
-        return AST.Statement.IlReturnTypeHelper.Resolve(
-            funcValue.Id,
-            resolver.ResolveReturnType(funcValue.Id?.AssumptionType));
+        var annotation = funcValue.Id?.AssumptionType;
+        if (!string.IsNullOrWhiteSpace(annotation))
+        {
+            return AST.Statement.IlReturnTypeHelper.Resolve(
+                funcValue.Id,
+                resolver.ResolveReturnType(annotation));
+        }
+
+        var inferenceLocal = CreateInferenceLocal(local, resolver);
+        var parameterTypes = resolver.ResolveParameterTypes(funcValue.Ids ?? []);
+        if (funcValue.Ids is not null)
+        {
+            for (var i = 0; i < funcValue.Ids.Count && i < parameterTypes.Length; i++)
+            {
+                inferenceLocal.LocalVarTypes[funcValue.Ids[i].IdName] = parameterTypes[i];
+            }
+        }
+
+        return FuncLangValue.GetItemType(funcValue.BlockStatement, inferenceLocal);
+    }
+
+    /// <summary>
+    /// 为返回类型推断创建独立的局部管理器，避免推断副作用写回调用点或特化方法体的管理器。
+    /// </summary>
+    private static LocalManager CreateInferenceLocal(LocalManager local, GenericTypeResolver resolver)
+    {
+        var inferenceLocal = new LocalManager
+        {
+            FilePath = local.FilePath,
+            Interpreter = local.Interpreter,
+            CurrentGenericTypeResolver = resolver,
+            Globals = local.Globals,
+            GenericSpecializations = local.GenericSpecializations,
+            CompilationSession = local.CompilationSession,
+            SessionModuleProvider = local.SessionModuleProvider,
+            DynamicAssembly = local.DynamicAssembly,
+            DynamicModule = local.DynamicModule
+        };
+
+        foreach (var (key, value) in local.DelegateVar)
+        {
+            inferenceLocal.DelegateVar[key] = value;
+        }
+
+        foreach (var (key, value) in local.ClassVar)
+        {
+            inferenceLocal.ClassVar[key] = value;
+        }
+
+        foreach (var (key, value) in local.GlobalStaticClasses)
+        {
+            inferenceLocal.GlobalStaticClasses[key] = value;
+        }
+
+        foreach (var (key, value) in local.FuncParameters)
+        {
+            inferenceLocal.FuncParameters[key] = value;
+        }
+
+        foreach (var (key, value) in local.GenericFunctions)
+        {
+            inferenceLocal.GenericFunctions[key] = value;
+        }
+
+        foreach (var (key, value) in local.GenericClasses)
+        {
+            inferenceLocal.GenericClasses[key] = value;
+        }
+
+        return inferenceLocal;
     }
 
     /// <summary>
@@ -276,7 +345,7 @@ public static class GenericMethodSpecializer
         var parameterTypes = resolver.ResolveParameterTypes(funcValue.Ids!);
 
         // 解析返回类型
-        var returnType = ResolveSpecializedReturnType(funcValue, resolver);
+        var returnType = ResolveSpecializedReturnType(funcValue, resolver, local);
 
         // 创建特化方法
         var dynamicMethod = new DynamicMethod(

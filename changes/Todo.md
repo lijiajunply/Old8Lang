@@ -35,6 +35,7 @@
   - **影响**：IL 模式 async 中「局部持有类实例 + await 改写同名全局」不可用，属状态机字段提升/类型推断边界。
   - **待办**：复查提升字段的类型与赋值路径（是否被推断为具体类并在重绑定后保存了失效引用），补最小回归。
   - **复检（2026-12-07，G3/T04）**：G3 状态机捕获改造后重跑 `artifacts/p0/t04_async_local_snapshot.old8`，三模式仍输出 `user!` 与 `global target: null`，原 NRE **未复现**；按「未复现保留条目」规则不标已修，后续入口为该 probe。详见 `changes/2026-12-07-Todo确定性缺口修复方案/test.md` §9。
+  - **复检（2026-12-13 批次 48）**：按本条形状重建探针 `/tmp/b48p/c/c1.old8`，`-f`/`-il`/`-vm` 均 `user! / global target: true`（探针在 await 后回读目标而非打印 null），`-il` 独立进程连跑 20 次全过，**仍未复现**；保持未勾选，证据见治理方案 `test.md §8.82`。
 
 ## 弃元与变量删除开发中发现的其他问题（2026-12-07）
 
@@ -43,6 +44,7 @@
   - **现象**：解释器/VM 输出 `sync:1 / final:2:2`；IL 编译成功、退出码 0，但没有任何输出，lambda 内的 await 调用点被跳过。IL 路径本次未改动，属于既有缺口。
   - **待办**：单独复现 IL 对 lambda 内 await 的编译/执行路径，确认状态机边界后再修。
   - **复检（2026-12-08，R01）**：探针 `changes/2026-12-08-Todo非偶发问题修复方案/artifacts/p0/r01_sync_lambda_await.old8` 三模式均 `sync:1 / final:2:2 / done`，`-il`/`-vm` 各重复 3 次稳定，**未复现**；按规则保持未勾选，后续入口为该探针。
+  - **复检（2026-12-13 批次 48）**：按语法重建探针 `/tmp/b48p/d/d1.old8`，`-f`/`-il`/`-vm` 均 `sync:1 / final:2:2 / done`，`-il` 独立进程连跑 20 次全过，**仍未复现**；保持未勾选，证据见治理方案 `test.md §8.82`。
 
 ## 空值合并与安全访问审核中发现的其他问题（2026-12-07）
 
@@ -254,7 +256,8 @@
 
 ## IL 闭包捕获与 is 窄化交互（2026-12-08 agy第五轮审核）
 
-- [ ] 不含match时，`func noMatch(x:object) -> string { get <- () -> x; if (x is int) { return (x + 2).ToStr() + "," + get().ToStr() }; return "no" }` 的 IL 捕获加载未按窄化信息拆箱，`noMatch(42)` 的算术输出错误，后半仍为42。agy独立探针确认与本任务无关，记录于语法增强change review.md §18；未顺手修复，后续需在当前版本重新复现并补回归。
+- [x] 不含match时，`func noMatch(x:object) -> string { get <- () -> x; if (x is int) { return (x + 2).ToStr() + "," + get().ToStr() }; return "no" }` 的 IL 捕获加载未按窄化信息拆箱，`noMatch(42)` 的算术输出错误，后半仍为42。agy独立探针确认与本任务无关，记录于语法增强change review.md §18；未顺手修复，后续需在当前版本重新复现并补回归。
+  - **处置（2026-12-13 批次 48）**：`CompilerVisitor.EmitNarrowedCaptureCoercion` 在 `TryGetSharedCapturedLocal`/`TryGetCapturedLocal` 命中捕获局部后，按 `is` 窄化后的存储类型补发拆箱/装箱转换，捕获读取不再把 `object` 槽当 `int` 直接算术。探针 `/tmp/b48p/nomatch.old8` 修复前三模式 `44,42`/`857730,42`/`44,42`，修复后三模式均 `44,42`；回归 `ClosureNarrowingCrossModeTests`。
 
 - [x] **语法增强最终性能档 ObjectRelease 内存回收断言失败（2026-12-08）（2026-12-12 已重写断言）**
   - **处置**：不再比较「GC 后读数 < 峰值 × 1.5」；改为执行前/强制完整回收后各取 `GC.GetTotalMemory(true)`，断言残留 < 1 MB，避免峰值与 GC 时机互相扰动。完整性能档 27/27 通过。证据见治理方案 test.md §7。
@@ -1588,7 +1591,8 @@ EOF
   - **待办**：统一命名空间隔离与导入提升规则，登记 MODE_SUPPORT。
   - **处置（2026-12-13 批次 29，部分）**：契约定为「后导入覆盖先导入」。IL 模块内联期间允许覆盖已登记符号（`RegisterFunctionBinding/RegisterFunctionParameters`），与解释器/VM 一致；新增 `LocalManager.FileModuleExports` 在内联前后做符号表差异快照，缓存命中与 `import { x as y }` 按该模块自身导出解析别名。探针 `/tmp/b29/mod/m1.old8` 三模式 `from B`，`m2.old8` 三模式 `from A`/`from B`；回归 `SelectiveImportOrderCrossModeTests`。
   - **处置（2026-12-13 批次 47，m4）**：IL 命名空间别名成员访问改为按该别名的导出快照（`ModuleAliasExports`）解析，两个模块的同名函数不再串味；回归 `ModuleAliasSameNameFunctionCrossModeTests` 3 例（同签名、不同参数类型、与普通导入混用），三模式输出一致。
-  - **仍待办**：模块函数引用模块级变量在 IL 报「变量未声明」（m3）。
+  - **处置（2026-12-13 批次 48，m3 原形收口）**：原 m3 形状（同模块内函数读写模块级变量）在当前 HEAD 的普通/选择性/别名三种导入形式下 `-f`/`-il`/`-vm` 均输出 `42`，批次 44 的模块变量存储共享已覆盖。
+  - **仍待办（批次 48 工具复检发现）**：嵌套导入链上，被导入模块的函数读取再下一层导入模块的变量（`base`）时，`-il` 报「变量 'base' 未声明」，`-f`/`-vm` 正常（普通/选择性/别名三种入口同形）。见下方「批次 48 探针顺带发现」。
 
 - [x] **VM 字典转导入类实例的默认字段丢失**
   - **来源**：批次 11 模块域去重（`VM/Modules/VMImportTests` 保留）。
@@ -2095,10 +2099,11 @@ EOF
 
 ## 批次 33 探针顺带发现（2026-12-13）
 
-- [ ] **解释器函数/静态方法可见调用者局部变量（动态作用域）**
+- [x] **解释器函数/静态方法可见调用者局部变量（动态作用域）**
   - **来源**：批次 33 验证静态方法隔离性，探针 `/tmp/b33/isolation.old8`、`/tmp/b33/dyn.old8`。
   - **现象**：`func f() { return y }` 由 `func g() { y <- 5; return f() }` 调用时，`-f` 输出 `5`（解析到调用者局部 `y`），`-il` 编译期报未定义、`-vm` 运行期 `NAME_ERROR`；静态方法 `S.f()` 同样如此。解释器按调用者作用域执行未捕获闭包的具名函数，形成动态作用域。
   - **待办**：明确函数/静态方法体的名字解析契约（词法 vs 动态作用域）并与 IL/VM 对齐；属独立语义裁决，不在静态链式调用修复范围内。
+  - **处置（2026-12-13 批次 48 裁决）**：契约定为词法作用域——函数体只解析声明处可见的名字，调用者局部不可见。顶层具名函数记录 `DeclaringManager`，执行时由其 `NewGlobalScopeManager()` 派生帧（共享全局帧、不继承调用者帧）；defer/全局写回行为保持不变。探针 `/tmp/b48p/dyn.old8` 修复前 `-f` 输出 `5`，修复后 `-f`/`-vm` 均 `NAME_ERROR 名称 'y' 未定义`，`-il` 编译期拒绝（IL 需完整类型注解）。回归 `LexicalScopeCrossModeTests`（调用者局部不可见、全局可见、闭包写回 `11/8`、静态方法隔离）。
 
 ## 批次 36 探针顺带发现（2026-12-13）
 
@@ -2153,10 +2158,11 @@ EOF
   - **待办**：核实 IL/解释器对特化类父链的处理，VM 补父类名与成员查找。
   - **处置（2026-12-13 批次 42）**：`GenerateSpecializedClass` 新增 `ResolveSpecializedParentClassName`——父类非泛型直接沿用；父类泛型按类型映射替换实参、复用 `Base$int` 命名并预先登记父类特化；实参不匹配/自继承回退原行为。回归 `GenericInheritanceParentChainCrossModeTests` 3 例（非泛型父类方法/字段、泛型父类方法、覆盖方法），见 `batch42-vmgen.md`。遗留见下方「批次 42 探针顺带发现」。
 
-- [ ] **`tests/Catalog/known-defects.json` 的 `conformanceEntries` 旧指纹未清理**
+- [x] **`tests/Catalog/known-defects.json` 的 `conformanceEntries` 旧指纹未清理**
   - **来源**：批次 41 严格档计数调查（本文件「808 行」条目的调查记录）。
   - **现象**：`run=null`、`IL001`、`预期语言错误，但实际执行成功` 三类旧指纹会让 `conformance_report.py` 确定性报 `RecoveredNeedsReview`；增量失败已由 `50d494c8` 修复，当前严格档实际只剩 3 条构造性 `KnownDefectLink` 失败。
   - **待办**：人工确认后清理/重签这些 `conformanceEntries`，与恢复覆盖（E7）一并处理。
+  - **处置（2026-12-13 批次 47）**：`conformanceEntries` 已为空，`conformance_report.py` 对本轮 TRX 返回 EXIT=0（无 `RecoveredNeedsReview`）；`entries` 仅剩 win32 平台项 `DEF-WIN-EXTERN-LONG-IL`，`skippedEntries` 3 条为不可捕获栈溢出用例。
 
 - [x] **IL/VM 类型表达式 `GetType("User")` 求值失败**
   - **来源**：批次 41 扩展库宿主专用入口裁决（`batch41-libs.md` §遗留 2）。
@@ -2182,10 +2188,11 @@ EOF
   - **待办**：对齐 VM 的模块变量存储与写回。
   - **处置（2026-12-13 批次 44）**：`LoadedModule` 惰性 `Environment` 由全部导出函数闭包与变量导出共享，`StoreGlobal` 落到同一 `UpValueCell`。探针三模式 `1/2/3`，回归同上。
 
-- [ ] **IL 缺失导入符号只能编译期抛 `ImportError`**
+- [x] **IL 缺失导入符号只能编译期抛 `ImportError`**
   - **来源**：批次 41 IL 模块顶层变量修复（`batch41-mod.md` §遗留）。
   - **现象**：错误码与解释器/VM 的 `IMPORT_ERROR` 一致，但发生在编译期，语言层 `try/catch` 无法捕获。
   - **待办**：评估编译期导入错误与运行期可捕获错误的边界，必要时改为运行期检查。
+  - **处置（2026-12-13 批次 47 裁决）**：保留编译期检查（静态模块链接的既有设计），不改为运行期；错误码与消息已与解释器/VM 对齐，作为阶段差异登记在 `Docs/MODE_SUPPORT.md` 第 54 条与 `changes/Todo.md` 批次 47 裁决条目。
 
 ## 批次 42 探针顺带发现（2026-12-13）
 
@@ -2349,15 +2356,17 @@ EOF
   - **待办**：静态方法帧按「方法声明类」注入静态成员，而不是按接收者类。
   - **处置（2026-12-13 批次 47）**：`FuncLangValue` 增加 `StaticDeclaringClassName`（泛型实例化与函数值化时一并复制），执行帧优先按声明类注入静态成员、找不到再退回接收者类；`super.field <- v` 也补了 `SuperProxy.SetParentMember` 同口径判定。回归 `InheritedStaticMethodAndGenericStaticFieldCrossModeTests.InheritedStaticMethodBody_ReadWriteParentStaticField_AllModes`（`5/6/6` 三模式一致）。
 
-- [ ] **无父类类里 `super.字段` 三模式结果不同**
+- [x] **无父类类里 `super.字段` 三模式结果不同**
   - **来源**：批次 46 修 `super` 错误码时的邻近探针 `/tmp/b46/superfield.old8`（`class A { val: int <- 1; func f() { return super.val } }`）。
   - **现象**：`-f` 报 `INVALID_OPERATION_ERROR`；`-il` 报 `ATTRIBUTE_ERROR 类型 'LangObject' 没有属性 'val'`；`-vm` 输出 `1`（落到本类字段）。方法调用的无父类错误已在批次 46 统一，字段形态未覆盖。
   - **待办**：IL/VM 的 `super.字段` 与 `super.方法()` 一样先判父类存在，错误码与消息对齐解释器。
+  - **处置（2026-12-13 批次 47）**：IL/VM 的 `super.字段` 读写先判父类存在，三模式统一 `INVALID_OPERATION_ERROR` + `类 'X' 没有父类`；解释器补 `SuperProxy.SetParentMember` 覆盖写形态。回归 `SuperMissingTargetCrossModeTests.SuperFieldWithoutParent_ReportsInvalidOperationInAllModes`（读、写各一条）。
 
-- [ ] **`super.方法(...)` 不支持命名实参**
+- [x] **`super.方法(...)` 不支持命名实参**
   - **来源**：批次 46 修 `super` 错误码时的邻近探针 `/tmp/b46/supernamed.old8`（`super.hi(msg: msg)`）。
   - **现象**：`-vm` 输出 `A:x`，`-f`/`-il` 报 `ARGUMENT_ERROR 参数 'msg' 缺少实参`——两后端把命名实参当位置实参校验。
   - **待办**：`super` 调用路径接入 `StaticClassNamedArguments`/命名实参重排（参照各后端普通方法调用）。
+  - **处置（2026-12-13 批次 47）**：解释器 `SuperProxy.SelectMethod`/`ExecuteParentMethod` 与 IL 的 super 调用路径接入普通方法的命名实参重排与校验，三模式 `super.hi(y: "w", x: "v")` 均为 `v/w`，缺命名实参均为 `ARGUMENT_ERROR`。回归 `SuperMissingTargetCrossModeTests.SuperMethodNamedArguments_AreReorderedAndValidatedInAllModes`。
 
 ## 批次 47 探针顺带发现（2026-12-13）
 
@@ -2369,27 +2378,43 @@ EOF
   - **来源**：同一批 `conformance_report.py` 运行，证据文件出现该用例的 Interpreter/Il/Vm 三行，但 inventory 与计划中没有它。
   - **处置（2026-12-13 批次 47）**：inline 探针改为向量套件 `Cases` 中的三个正式用例，进入 inventory 与场景清单（`caseIndex`），不再有计划外证据行。
 
-- [ ] **解释器选择性导入 `TrainKMeans` 时 `MlModelHandle` 构造解析失败**
+- [x] **解释器选择性导入 `TrainKMeans` 时 `MlModelHandle` 构造解析失败**
   - **来源**：批次 47 刷新 ML catalog 状态时的探针 `/tmp/b47t2/probe_ml_alias.old8`。
   - **现象**：`import { TrainKMeans } from MachineLearning` 后调用 `TrainKMeans(...)`，解释器报 `MlModelHandle` 构造相关错误；改成 `import MachineLearning as ML` 或整模块导入则正常，IL/VM 也正常。
   - **待办**：选择性导入的符号绑定需带上模块内部依赖类型（`MlModelHandle`）的构造信息。
+  - **处置（2026-12-13 批次 48）**：选择性导入加载模块自身类型表与内部绑定，不只抽取显式导出符号；`InterpreterVisitor` 对 `NativeAnyLangValue` 返回的宿主对象不再重复包装构造（`InstanceObj` 已存在时直接复用）。探针 `/tmp/b48p/ml/main.old8` 修复前 `-f` 报 `类型 'BoundLoader' 没有匹配 1 个参数的构造函数`，修复后三模式均 `kmeans-ok`。回归 `SelectiveImportInternalTypesCrossModeTests`。
 
 ## 批次 47 修复中确认的遗留（2026-12-13）
 
-- [ ] **解释器循环继承（`class A extends B` / `class B extends A`）直接栈溢出**
+- [x] **解释器循环继承（`class A extends B` / `class B extends A`）直接栈溢出**
   - **来源**：批次 47 前向类声明回归 `ForwardClassDeclarationCrossModeTests.MutualInheritance_ReportsCatchableLanguageError`。
   - **现象**：IL/VM 已改为编译期可捕获 `TYPE_ERROR`（消息含继承环），解释器在该形态下运行期栈溢出，单元测试无法安全捕获。
   - **待办**：解释器构建类表时同样做祖先环检测，统一报 `TYPE_ERROR`。
+  - **处置（2026-12-13 批次 48）**：`TypeTemplate.BuildMethodTableAndFieldTable` 增加继承路径 `HashSet`，进入时登记类名、退出时移除，重复入栈抛 `TypeError`（消息「检测到循环继承：类 'A' 直接或间接继承了自身」），与批次 44 的类型参数替换合并实现；`BuildMetadata` 捕获异常时清空元数据缓存避免脏数据。探针 `/tmp/b48p/cyclic2.old8` 修复前 `-f` `Stack overflow`，修复后 `-f` 报可捕获 `TYPE_ERROR`（`-il` 编译期、`-vm` 运行期同码）。回归 `CyclicInheritanceCrossModeTests`。
 
-- [ ] **IL 未注解返回值的泛型方法调用被当作无返回值**
+- [x] **IL 未注解返回值的泛型方法调用被当作无返回值**
   - **来源**：批次 47 前向声明探针 `/tmp/b47/generic_method.old8`（`Holder<int>().twice()`，泛型方法体 `return 2` 无 `-> int`）。
   - **现象**：`-il` 报「打印参数不能是无返回值的表达式」，即使不涉及前向声明；补 `-> int` 后正常，解释器/VM 无注解也可用。
   - **待办**：泛型方法特化时按方法体推导返回类型，或在缺失注解时按动态 `object` 返回值处理。
+  - **处置（2026-12-13 批次 48）**：`GenericClassSpecializer.ResolveMethodReturnType` 与 `GenericMethodSpecializer.ResolveSpecializedReturnType` 在缺 `-> T` 时用临时局部按方法体做类型推断（`FuncLangValue.GetItemType`），推断不出时回退动态 `object`；`TypeInferenceVisitor` 两个调用点同步传入局部管理器。探针 `/tmp/b48p/generic_method.old8` 修复前 `-il` 报「无返回值」，修复后三模式均 `2`。回归 `GenericMethodInferredReturnCrossModeTests`。
 
 - [x] **IL 缺失导入符号保持编译期 `IMPORT_ERROR`（批次 47 裁决）**
   - **裁决**：IL 的静态模块链接保留编译期检查，不改为运行期；错误码与解释器/VM 一致、阶段不同，作为阶段差异登记在 `Docs/MODE_SUPPORT.md` 第 54 条。
 
-- [ ] **`conformance_report.py --self-test` 在零 KnownFailure 的运次上无法构造 R-DEFECT-PRECISE 反例**
+- [x] **`conformance_report.py --self-test` 在零 KnownFailure 的运次上无法构造 R-DEFECT-PRECISE 反例**
   - **来源**：批次 47 严格档门禁（runId `20261213T063000Z-b47gate`，零失败）后带 `--self-test` 复核。
   - **现象**：输出 `SELFTEST FAIL R-DEFECT-PRECISE: 证据中没有 KnownFailure，无法构造反例`。`known-defects.json` 现仅剩 win32 平台项 `DEF-WIN-EXTERN-LONG-IL`，macOS/Linux 的全绿运次不产生 KnownFailure 行，自检直接判失败；CI 的 Linux gate 会命中同一路径。
   - **待办**：自检在无 KnownFailure 时用合成行构造反例，或改为对缺陷基线表做变异。与本批修复无关，按硬规则 6 记录，不在批次 47 内改工具。
+  - **处置（2026-12-13 批次 48）**：`build_synthetic_defect_snapshot` 在证据没有任何 KnownFailure 行时，于内存副本追加一条独立的合成 KnownFailure 用例与配套缺陷登记（`DEF-SELFTEST-SYNTHETIC`，不写入真实证据、不进入正式计划），并先验证该合成基线本身可被接受，再用它驱动「表现漂移 / 缺陷恢复 / 基线未执行」三条反例；有真实 KnownFailure 时行为不变。证据：本轮 `--self-test` EXIT=0（`R-COVERAGE / R-DEFECT / R-DEFECT-PRECISE / R-EVIDENCE / R-ASSERTION / R-DECLARED / R-STAGE 反例全部检出`），常规校验同样 EXIT=0；见治理方案 `test.md §8.82`。
+
+## 批次 48 探针顺带发现（2026-12-13）
+
+- [ ] **IL 嵌套导入链上模块函数读取下层模块变量报「变量未声明」**
+  - **来源**：批次 48 工具代理复检 m3 时的探针 `/tmp/b48p/c/main_{nested,nested2,sel,alias}.old8`。
+  - **现象**：模块 A 导入模块 B、B 的函数读取 B 自己导入的模块 C 的模块级变量（`base`）时，`-f` 输出 `42`/`41` 等正确值，`-vm` 同值，`-il` 报 `变量 'base' 未声明`（普通、选择性、别名三种导入入口同形）；同模块内「函数后声明变量」与「函数读写本模块变量」在 IL 已正常。
+  - **待办**：IL 内联多层模块时把下层模块的模块级变量绑定传播到引用处，补回归。独立于批次 44 已收口的单层形态。
+
+- [ ] **VM 类方法体内裸名前向调用（`return b()`，`b` 声明在后）报名称未定义**
+  - **来源**：批次 48 前向声明泛型探针顺带发现（IL 代理报告）。
+  - **现象**：方法与后声明的同类方法之间以裸名互相调用（含非泛型形态），`-f`/`-il` 正常，`-vm` 报 `NAME_ERROR 名称 'b' 未定义`。
+  - **待办**：VM 类体编译期预先登记全部方法的符号，允许裸名前向调用。

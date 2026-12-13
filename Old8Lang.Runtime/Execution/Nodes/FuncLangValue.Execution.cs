@@ -703,6 +703,16 @@ public partial class FuncLangValue
                 // 增加递归深度
                 executionManager.RecursionDepth = variateManagerFunc.RecursionDepth;
             }
+            else if (DeclaringManager is not null)
+            {
+                // 顶层具名函数按词法作用域执行：从定义处的全局环境派生新帧，
+                // 调用者的局部帧不进入函数体（与 IL/VM 的编译期绑定一致）。
+                executionManager = DeclaringManager.NewGlobalScopeManager();
+                executionManager.IsClass = false;
+                executionManager.ParameterShadowedFields = null;
+                executionManager.FieldBindingScopeDepth = -1;
+                executionManager.RecursionDepth = variateManagerFunc.RecursionDepth;
+            }
             else
             {
                 // 没有捕获作用域，使用调用时的作用域
