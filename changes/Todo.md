@@ -76,3 +76,7 @@
 ## DSL 插件 change 门禁发现（2026-12-13）
 
 - [ ] `Old8Lang.Tests.Libraries.Net.HttpWebClientTests` 三条用例依赖公网 `jsonplaceholder.typicode.com`，无环境分档标记；2026-12-13 默认档门禁第二轮（runId `20261213T162924Z-829ef2cb`）因 5 秒 HttpClient 超时失败 3 条（同日首轮通过）。与本任务无关（本 change 未改网络库），按硬规则 6 记录；待评估将它们归入 `EnvironmentRequired` 档或改用本地回环服务。
+
+## Parser 性能评估发现（2026-12-14）
+
+- [ ] 在 670bab13 按 ParserCoreBenchmark 的 Tokenize → new LangParser(tokens, code).ParseProgram() 路径，TestData 下 small_script_500、medium_project_3000、large_script_5000 三份 .old8 均在「函数 1 的文档注释」处报无法识别的 DocComment。需核对语料与注释处理并恢复大文件成功解析基准。
