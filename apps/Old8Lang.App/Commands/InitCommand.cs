@@ -1,12 +1,16 @@
+using System.Text;
 using Old8Lang.ProjectManagement;
+using Old8Lang.ProjectManagement.Templates;
 
 namespace Old8Lang.App.Commands;
 
 /// <summary>
-/// old8lang init - 项目初始化命令
+/// old8lang init - 项目初始化命令（保留交互与旧参数兼容，底层复用 ProjectConfigFactory 与真实测试模板）
 /// </summary>
 public class InitCommand : ICommand
 {
+    private static readonly UTF8Encoding Utf8NoBom = new(false);
+
     public string Name => "init";
     public string Description => "初始化 Old8Lang 项目";
 
@@ -22,10 +26,19 @@ public class InitCommand : ICommand
   old8lang init                    # 交互式创建项目
   old8lang init -y                 # 使用默认配置
   old8lang init --template library  # 使用库模板
+
+提示:
+  如需使用新项目模板系统，请运行 'old8lang new --help'。
 ";
 
     public int Execute(string[] args)
     {
+        if (args.Contains("-h") || args.Contains("--help"))
+        {
+            Console.WriteLine(Help);
+            return 0;
+        }
+
         // 检查是否已存在项目配置
         var projectRoot = CommandHelper.FindProjectRoot();
         if (projectRoot != null)
@@ -39,7 +52,6 @@ public class InitCommand : ICommand
         var template = GetTemplate(args);
 
         ProjectConfig config;
-
         if (useDefaults)
         {
             config = CreateDefaultConfig();
@@ -50,18 +62,18 @@ public class InitCommand : ICommand
             config = CreateInteractiveConfig();
         }
 
-        // 应用模板
+        var isLibrary = false;
         if (!string.IsNullOrEmpty(template))
         {
-            ApplyTemplate(config, template);
+            isLibrary = ApplyTemplate(config, template);
         }
 
-        // 创建项目结构
         var currentDir = Directory.GetCurrentDirectory();
-        CreateProjectStructure(currentDir, config);
-
-        // 保存配置
-        config.SaveToDirectory(currentDir);
+        if (!TryValidateAndCreateProjectStructure(currentDir, config, isLibrary, out var errorMessage))
+        {
+            CommandHelper.PrintError(errorMessage);
+            return 1;
+        }
 
         CommandHelper.PrintSuccess("项目初始化完成！");
         Console.WriteLine();
@@ -81,45 +93,11 @@ public class InitCommand : ICommand
     private ProjectConfig CreateDefaultConfig()
     {
         var dirName = new DirectoryInfo(Directory.GetCurrentDirectory()).Name;
-
-        return new ProjectConfig
-        {
-            ProjectName = dirName.ToLower().Replace(" ", "-"),
-            Version = "1.0.0",
-            Description = $"{dirName} project",
-            Author = "",
-            License = "MIT",
-            Main = "src/main.old8",
-            Old8Lang = new Old8LangConfig
-            {
-                Version = "^1.0.0",
-                Runtime = "interpreter",
-                Environments = new Dictionary<string, EnvironmentConfig>
-                {
-                    ["development"] = new EnvironmentConfig
-                    {
-                        Debug = true,
-                        LogLevel = "debug",
-                        Runtime = "interpreter"
-                    },
-                    ["production"] = new EnvironmentConfig
-                    {
-                        Debug = false,
-                        LogLevel = "error",
-                        Runtime = "il"
-                    }
-                }
-            },
-            Framework = "interpreter",
-            References = [],
-            Scripts = new Dictionary<string, string>
-            {
-                ["start"] = "run src/main.old8",
-                ["test"] = "run tests/test_main.old8",
-                ["dev"] = "-f src/main.old8 --env development",
-                ["prod"] = "-f src/main.old8 --env production"
-            }
-        };
+        var projectName = dirName.ToLowerInvariant().Replace(" ", "-");
+        return ProjectConfigFactory.CreateApplicationConfig(
+            projectName: projectName,
+            description: $"{dirName} project",
+            includeTests: true);
     }
 
     private ProjectConfig CreateInteractiveConfig()
@@ -131,168 +109,280 @@ public class InitCommand : ICommand
         Console.WriteLine();
 
         var dirName = new DirectoryInfo(Directory.GetCurrentDirectory()).Name;
-        var defaultName = dirName.ToLower().Replace(" ", "-");
+        var defaultName = dirName.ToLowerInvariant().Replace(" ", "-");
 
         var name = CommandHelper.ReadLine("项目名称", defaultName) ?? defaultName;
         var version = CommandHelper.ReadLine("项目版本", "1.0.0") ?? "1.0.0";
         var description = CommandHelper.ReadLine("项目描述", $"{name} project") ?? $"{name} project";
-        var author = CommandHelper.ReadLine("作者", "");
+        var author = CommandHelper.ReadLine("作者", "") ?? "";
         var license = CommandHelper.ReadLine("License", "MIT") ?? "MIT";
         var main = CommandHelper.ReadLine("入口文件", "src/main.old8") ?? "src/main.old8";
         var old8LangVersion = CommandHelper.ReadLine("Old8Lang 版本", "^1.0.0") ?? "^1.0.0";
 
         Console.WriteLine();
 
-        return new ProjectConfig
-        {
-            ProjectName = name,
-            Version = version,
-            Description = description,
-            Author = author,
-            License = license,
-            Main = main,
-            Old8Lang = new Old8LangConfig
-            {
-                Version = old8LangVersion,
-                Runtime = "interpreter",
-                Environments = new Dictionary<string, EnvironmentConfig>
-                {
-                    ["development"] = new EnvironmentConfig
-                    {
-                        Debug = true,
-                        LogLevel = "debug",
-                        Runtime = "interpreter"
-                    },
-                    ["production"] = new EnvironmentConfig
-                    {
-                        Debug = false,
-                        LogLevel = "error",
-                        Runtime = "il"
-                    }
-                }
-            },
-            References = [],
-            Scripts = new Dictionary<string, string>
-            {
-                ["start"] = $"run {main}",
-                ["test"] = "run tests/test_main.old8",
-                ["dev"] = $"-f {main} --env development",
-                ["prod"] = $"-f {main} --env production"
-            }
-        };
+        return ProjectConfigFactory.CreateApplicationConfig(
+            projectName: name,
+            version: version,
+            description: description,
+            author: author,
+            license: license,
+            main: main,
+            old8LangVersion: old8LangVersion,
+            includeTests: true);
     }
 
-    private void CreateProjectStructure(string projectRoot, ProjectConfig config)
+    private static bool TryValidateAndCreateProjectStructure(
+        string projectRoot,
+        ProjectConfig config,
+        bool isLibrary,
+        out string errorMessage)
     {
-        // 创建 src 目录和主文件
-        var mainFilePath = Path.Combine(projectRoot, config.Main ?? "src/main.old8");
-        var mainDir = Path.GetDirectoryName(mainFilePath);
-
-        if (!string.IsNullOrEmpty(mainDir) && !Directory.Exists(mainDir))
+        errorMessage = string.Empty;
+        string normalizedMain;
+        try
         {
-            Directory.CreateDirectory(mainDir);
-            CommandHelper.PrintSuccess($"创建目录: {mainDir}");
+            normalizedMain = TemplateValidator.ValidateRelativePath(config.Main ?? "src/main.old8", "main");
+            config.Main = normalizedMain;
+        }
+        catch (TemplateException ex)
+        {
+            errorMessage = $"入口文件路径无效: {ex.Message}";
+            return false;
         }
 
-        if (!File.Exists(mainFilePath))
-        {
-            var mainContent = "// " + config.ProjectName + @" - 主程序入口
+        // 构造待写入文件列表（保留既有文件，写入前先检查类型冲突）
+        var filesToEnsure = new List<(string RelativePath, string Content)>();
 
-PrintLine(""Hello, Old8Lang!"")
-PrintLine($""项目名称: " + config.ProjectName + @""")
-PrintLine($""版本: " + config.Version + @""")
-";
-            File.WriteAllText(mainFilePath, mainContent);
-            CommandHelper.PrintSuccess($"创建文件: {config.Main}");
+        if (isLibrary)
+        {
+            filesToEnsure.Add((normalizedMain, """
+                // 类库入口模块
+
+                func Add(a:int, b:int) -> int {
+                    return a + b
+                }
+
+                func Greet(name:string) -> string {
+                    return "Hello, " + name + "!"
+                }
+                """));
+
+            var importPathFromTests = ComputeRelativeImportPath("tests/test_main.old8", normalizedMain);
+            filesToEnsure.Add(("tests/test_main.old8", $$"""
+                // 单元测试入口
+                import "{{importPathFromTests}}"
+
+                TestRunner.Clear()
+
+                TestRunner.Describe("library", () -> {
+                    TestRunner.It("adds numbers", () -> {
+                        Assert.Equal(5, Add(2, 3))
+                    })
+
+                    TestRunner.It("greets by name", () -> {
+                        Assert.Equal("Hello, Old8Lang!", Greet("Old8Lang"))
+                    })
+                })
+
+                results <- TestRunner.RunAll()
+                TestRunner.PrintSummary(results)
+                stats <- TestRunner.GetStatistics(results)
+                Assert.Greater(stats["total"], 0)
+                Assert.Equal(0, stats["failed"])
+                """));
+        }
+        else
+        {
+            var mainDirRel = Path.GetDirectoryName(normalizedMain)?.Replace('\\', '/');
+            var calcRelPath = string.IsNullOrEmpty(mainDirRel) ? "calculator.old8" : $"{mainDirRel}/calculator.old8";
+            var importCalcFromMain = "./calculator.old8";
+            var importCalcFromTests = ComputeRelativeImportPath("tests/test_main.old8", calcRelPath);
+
+            filesToEnsure.Add((calcRelPath, """
+                // 示例业务模块
+                func Add(a:int, b:int) -> int {
+                    return a + b
+                }
+                """));
+
+            filesToEnsure.Add((normalizedMain, $$"""
+                // 主程序入口
+                import "{{importCalcFromMain}}"
+
+                PrintLine("Hello, Old8Lang!")
+                sum <- Add(2, 3)
+                PrintLine("2 + 3 = " + sum.ToStr())
+                """));
+
+            filesToEnsure.Add(("tests/test_main.old8", $$"""
+                // 单元测试入口
+                import "{{importCalcFromTests}}"
+
+                TestRunner.Clear()
+
+                TestRunner.Describe("calculator", () -> {
+                    TestRunner.It("adds positive numbers", () -> {
+                        Assert.Equal(5, Add(2, 3))
+                    })
+
+                    TestRunner.It("adds with zero", () -> {
+                        Assert.Equal(7, Add(7, 0))
+                    })
+                })
+
+                results <- TestRunner.RunAll()
+                TestRunner.PrintSummary(results)
+                stats <- TestRunner.GetStatistics(results)
+                Assert.Greater(stats["total"], 0)
+                Assert.Equal(0, stats["failed"])
+                """));
         }
 
-        // 创建 tests 目录
-        var testsDir = Path.Combine(projectRoot, "tests");
-        if (!Directory.Exists(testsDir))
+        filesToEnsure.Add(("README.md", $"""
+            # {config.ProjectName}
+
+            {config.Description}
+
+            ## 安装
+
+            ```bash
+            old8lang install
+            ```
+
+            ## 运行
+
+            ```bash
+            old8lang run {normalizedMain}
+            ```
+
+            ## 测试
+
+            ```bash
+            old8lang run tests/test_main.old8
+            ```
+
+            ## License
+
+            {config.License}
+            """));
+
+        filesToEnsure.Add((".gitignore", """
+            # 忽略 dll 目录
+            dll/
+
+            # 忽略 dist 目录
+            dist/
+
+            # 忽略环境文件
+            .old8env.local
+            .old8env.*.local
+            """));
+
+        foreach (var (envFile, envContent) in ProjectConfigFactory.CreateDefaultEnvFileContents())
         {
-            Directory.CreateDirectory(testsDir);
-            CommandHelper.PrintSuccess("创建目录: tests");
+            filesToEnsure.Add((envFile, envContent));
         }
 
-        // 创建测试文件
-        var testFilePath = Path.Combine(testsDir, "test_main.old8");
-        if (!File.Exists(testFilePath))
+        var requiredDirs = new[] { "dll", "tests" };
+
+        // 写入前预检冲突（避免破坏已有文件）
+        foreach (var dir in requiredDirs)
         {
-            var testContent = """
-                              // 测试文件
-                              PrintLine("运行测试...")
-                              PrintLine("✓ 所有测试通过")
-                              """;
-            File.WriteAllText(testFilePath, testContent);
-            CommandHelper.PrintSuccess("创建文件: tests/test_main.old8");
+            var fullDir = Path.Combine(projectRoot, dir);
+            if (File.Exists(fullDir))
+            {
+                errorMessage = $"初始化冲突: '{dir}' 已作为文件存在，无法创建目录。";
+                return false;
+            }
         }
 
-        // 创建 README.md
-        var readmePath = Path.Combine(projectRoot, "README.md");
-        if (!File.Exists(readmePath))
+        foreach (var (relPath, _) in filesToEnsure)
         {
-            var readmeContent = $@"# {config.ProjectName}
+            var fullPath = Path.Combine(projectRoot, relPath.Replace('/', Path.DirectorySeparatorChar));
+            if (Directory.Exists(fullPath))
+            {
+                errorMessage = $"初始化冲突: '{relPath}' 已作为目录存在，无法写入文件。";
+                return false;
+            }
 
-{config.Description}
-
-## 安装
-
-```bash
-old8lang install
-```
-
-## 运行
-
-```bash
-old8lang run {config.Main}
-```
-
-## 测试
-
-```bash
-old8lang run tests/test_main.old8
-```
-
-## License
-
-{config.License}
-";
-            File.WriteAllText(readmePath, readmeContent);
-            CommandHelper.PrintSuccess("创建文件: README.md");
+            var parent = Path.GetDirectoryName(fullPath);
+            while (!string.IsNullOrEmpty(parent) &&
+                   !string.Equals(Path.GetFullPath(parent), Path.GetFullPath(projectRoot), StringComparison.Ordinal))
+            {
+                if (File.Exists(parent))
+                {
+                    errorMessage = $"初始化冲突: 路径 '{relPath}' 的父路径 '{parent}' 是文件。";
+                    return false;
+                }
+                parent = Path.GetDirectoryName(parent);
+            }
         }
 
-        // 创建 dll 目录
-        var dllDir = Path.Combine(projectRoot, "dll");
-        if (!Directory.Exists(dllDir))
+        // 执行写入（不覆盖已有文件）
+        var createdFiles = new List<string>();
+        try
         {
-            Directory.CreateDirectory(dllDir);
-            CommandHelper.PrintSuccess("创建目录: dll");
-        }
+            foreach (var dir in requiredDirs)
+            {
+                var fullDir = Path.Combine(projectRoot, dir);
+                if (!Directory.Exists(fullDir))
+                {
+                    Directory.CreateDirectory(fullDir);
+                    CommandHelper.PrintSuccess($"创建目录: {dir}");
+                }
+            }
 
-        // 创建 gitignore 文件
-        var gitignorePath = Path.Combine(projectRoot, ".gitignore");
-        if (!File.Exists(gitignorePath))
+            foreach (var (relPath, content) in filesToEnsure)
+            {
+                var fullPath = Path.Combine(projectRoot, relPath.Replace('/', Path.DirectorySeparatorChar));
+                if (File.Exists(fullPath))
+                {
+                    continue;
+                }
+
+                var dir = Path.GetDirectoryName(fullPath);
+                if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
+                {
+                    Directory.CreateDirectory(dir);
+                }
+
+                File.WriteAllText(fullPath, content + "\n", Utf8NoBom);
+                createdFiles.Add(fullPath);
+                CommandHelper.PrintSuccess($"创建文件: {relPath}");
+            }
+
+            config.SaveToDirectory(projectRoot);
+            return true;
+        }
+        catch (Exception ex)
         {
-            var gitignoreContent = """
-                                   # 忽略 dll 目录
-                                   dll/
+            foreach (var f in createdFiles)
+            {
+                try { if (File.Exists(f)) File.Delete(f); } catch { }
+            }
 
-                                   # 忽略 dist 目录
-                                   dist/
-
-                                   # 忽略环境文件
-                                   .old8env.local
-                                   .old8env.*.local
-                                   """;
-            File.WriteAllText(gitignorePath, gitignoreContent);
+            errorMessage = $"初始化项目文件失败: {ex.Message}";
+            return false;
         }
-
-        // 创建环境配置文件
-        EnvironmentManager.CreateExampleEnvFiles(projectRoot);
-        CommandHelper.PrintSuccess("创建环境配置文件");
     }
 
-    private string? GetTemplate(string[] args)
+    private static string ComputeRelativeImportPath(string fromRelativeFile, string toRelativeFile)
+    {
+        var fromDir = Path.GetDirectoryName(fromRelativeFile.Replace('/', Path.DirectorySeparatorChar)) ?? string.Empty;
+        var fakeRoot = Path.Combine(Path.GetTempPath(), "old8_rel_root");
+        var fromFull = Path.Combine(fakeRoot, fromDir);
+        var toFull = Path.Combine(fakeRoot, toRelativeFile.Replace('/', Path.DirectorySeparatorChar));
+        var rel = Path.GetRelativePath(fromFull, toFull).Replace('\\', '/');
+        if (!rel.StartsWith("./", StringComparison.Ordinal) && !rel.StartsWith("../", StringComparison.Ordinal))
+        {
+            rel = "./" + rel;
+        }
+
+        return rel;
+    }
+
+    private static string? GetTemplate(string[] args)
     {
         for (int i = 0; i < args.Length; i++)
         {
@@ -305,9 +395,9 @@ old8lang run tests/test_main.old8
         return null;
     }
 
-    private void ApplyTemplate(ProjectConfig config, string template)
+    private static bool ApplyTemplate(ProjectConfig config, string template)
     {
-        switch (template.ToLower())
+        switch (template.ToLowerInvariant())
         {
             case "library":
                 config.Main = "src/index.old8";
@@ -316,17 +406,16 @@ old8lang run tests/test_main.old8
                 config.Scripts["prod"] = "-f src/index.old8 --env production";
                 config.Scripts["build"] = "build-dll src/index.old8";
                 CommandHelper.PrintInfo("应用库模板");
-                break;
+                return true;
 
             case "application":
             case "app":
-                // 默认就是应用模板
                 CommandHelper.PrintInfo("应用应用程序模板");
-                break;
+                return false;
 
             default:
                 CommandHelper.PrintWarning($"未知模板: {template}，使用默认模板");
-                break;
+                return false;
         }
     }
 }

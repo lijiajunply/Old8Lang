@@ -1,0 +1,2 @@
+# Old8Lang WebAPI 环境变量配置
+OLD8_WEB_PORT={{param.port}}

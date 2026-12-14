@@ -33,7 +33,8 @@ public static class BasicInfo
     -execute <文件.o8c>             执行字节码文件
 
   项目管理命令：
-    init                   初始化 Old8Lang 项目
+    new <子命令|模板>       使用原生项目模板创建项目（list / <短名> / install / uninstall / update）
+    init                   初始化 Old8Lang 项目（兼容交互入口）
     install                安装项目的所有依赖或指定远程包
     restore                恢复项目的所有依赖（基于 o8package.json）
     remove <包名>          从项目移除依赖包
@@ -80,6 +81,8 @@ public static class BasicInfo
     Old8Lang.App -execute example.o8c               # 执行字节码
 
   项目与发布：
+    Old8Lang.App new list                           # 列出内置与已安装项目模板
+    Old8Lang.App new console -n HelloWorld          # 创建控制台项目
     Old8Lang.App init                               # 初始化项目
     Old8Lang.App install                            # 安装依赖
     Old8Lang.App list                               # 列出已安装包

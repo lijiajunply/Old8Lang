@@ -85,6 +85,7 @@ public partial class NativeAnyLangValue
 
             try
             {
+                using var _ = VariateManager.PushNativeCallManager(manager);
                 // params 数组已由绑定器展开，其余情况复用委托缓存
                 var result = method.GetParameters().Any(parameter =>
                                  parameter.GetCustomAttributes(typeof(ParamArrayAttribute), false).Any())

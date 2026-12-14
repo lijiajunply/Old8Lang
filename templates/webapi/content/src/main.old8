@@ -1,0 +1,33 @@
+// {{ProjectName}} - WebAPI 服务入口（首版仅支持解释模式）
+import "Net"
+import "./services/hello.old8"
+
+portRaw <- GetEnv("OLD8_WEB_PORT")
+if portRaw == null || portRaw == "" {
+    portRaw <- "{{param.port}}"
+}
+
+port <- portRaw.ToInt()
+if port < 1 || port > 65535 {
+    throw "OLD8_WEB_PORT 必须在 1..65535 之间，当前值: " + portRaw
+}
+
+app <- Net.WebApiServer()
+
+app.Get("/", (request) -> {
+    return GetWelcomeText()
+})
+
+app.Get("/health", (request) -> {
+    return GetHealthPayload()
+})
+
+app.Get("/api/hello", (request) -> {
+    return GetHelloPayload()
+})
+
+app.Post("/api/echo", (request) -> {
+    return request.Json()
+})
+
+app.Run("127.0.0.1", port)

@@ -239,17 +239,23 @@ old8lang env get API_URL
 
 ## 项目初始化
 
-使用 `init` 命令创建新项目时，会自动创建环境配置：
+使用 `new` 或 `init` 命令创建新项目时，会自动创建环境配置：
 
 ```bash
-# 创建新项目
-old8lang init
+# 使用原生模板创建项目
+old8lang new console -n MyApp
+old8lang new webapi -n HelloApi --port 8080
 
-# 使用默认配置快速创建
+# 或使用兼容交互入口
+old8lang init
 old8lang init -y
 ```
 
-生成的 `o8package.json` 会包含默认的开发和生产环境配置。
+生成的 `o8package.json` 会包含默认的开发和生产环境配置。其中 `webapi` 模板会把默认监听端口写入 `.old8env` 的 `OLD8_WEB_PORT`，可在启动时按环境变量加载优先级覆盖（系统环境变量优先级最高）：
+
+```bash
+OLD8_WEB_PORT=9090 old8lang run start
+```
 
 ## 依赖
 

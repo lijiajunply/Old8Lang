@@ -725,7 +725,7 @@ PrintLine(Csv.ParseCsvLine("a,b", 44, 34).ToStr())    // ["a", "b"]
 | 模块 | 注册实现 | 语言侧可用范围 |
 |------|---------|----------------|
 | `Vector` | `Vector2` / `Vector3` / `Vector4` / `VectorN`（普通类，非静态类） | 需先构造实例再用其方法 |
-| `Net` | `SocketClient` / `HttpWebClient` / `MqttClientWrapper` / `WebSocketClient` / `WebApiClient` | 同上；主要能力在构造函数与属性上 |
+| `Net` | `SocketClient` / `HttpWebClient` / `MqttClientWrapper` / `WebSocketClient` / `WebApiClient` / `WebApiServer` | 需先构造实例；`WebApiServer` 首版仅支持解释模式，提供 `Get(path, handler)`、`Post(path, handler)`、`Run(host, port)`、`Stop()`，回调接收只读 `request`（`Method`、`Path`、`ContentType`、`Body`、`Json()`） |
 | `Database` | `DatabaseLibBinding` | 连接/建表/命名参数增删改/`ExecuteScalar` 可用；ORM 的 `Insert`/`Update`/`Delete` 与 `QueryAll`/`QueryById` **仅供宿主 C#** |
 | `Serialization` | `SerializationLibBinding` | `MsgPackSerialize` / `MsgPackToJson` / `ProtobufSerialize` 等**序列化**入口可用；**反序列化**入口 **仅供宿主 C#** |
 | `MachineLearning` | `MachineLearningLibBinding` | 训练→评估→保存→加载的完整链路可用；训练产物是**不透明句柄** |

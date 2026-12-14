@@ -1,0 +1,9 @@
+# 忽略 dll 目录
+dll/
+
+# 忽略 dist 目录
+dist/
+
+# 忽略本地环境覆写文件
+.old8env.local
+.old8env.*.local

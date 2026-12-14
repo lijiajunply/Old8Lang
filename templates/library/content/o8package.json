@@ -1,0 +1,32 @@
+{
+  "projectName": "library-pkg",
+  "version": "1.0.0",
+  "description": "Old8Lang class library",
+  "author": "",
+  "license": "MIT",
+  "main": "src/index.old8",
+  "framework": "interpreter",
+  "old8lang": {
+    "version": "^1.0.0",
+    "runtime": "interpreter",
+    "environments": {
+      "development": {
+        "runtime": "interpreter",
+        "debug": true,
+        "logLevel": "debug"
+      },
+      "production": {
+        "runtime": "il",
+        "debug": false,
+        "logLevel": "error"
+      }
+    }
+  },
+  "references": [],
+  "scripts": {
+    "start": "run src/index.old8",
+    "dev": "-f src/index.old8 --env development",
+    "prod": "-f src/index.old8 --env production",
+    "build": "build-dll src/index.old8"
+  }
+}

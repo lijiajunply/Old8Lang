@@ -1,0 +1,20 @@
+// 单元测试入口
+import "../src/calculator.old8"
+
+TestRunner.Clear()
+
+TestRunner.Describe("calculator", () -> {
+    TestRunner.It("adds positive numbers", () -> {
+        Assert.Equal(5, Add(2, 3))
+    })
+
+    TestRunner.It("adds with zero", () -> {
+        Assert.Equal(7, Add(7, 0))
+    })
+})
+
+results <- TestRunner.RunAll()
+TestRunner.PrintSummary(results)
+stats <- TestRunner.GetStatistics(results)
+Assert.Greater(stats["total"], 0)
+Assert.Equal(0, stats["failed"])

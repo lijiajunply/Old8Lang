@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "name": "Console Application",
+  "shortName": "console",
+  "description": "创建 Old8Lang 控制台项目",
+  "runtimeRequirement": "默认解释执行（--env production 支持 IL）",
+  "parameters": {
+    "tests": {
+      "type": "bool",
+      "default": false,
+      "description": "加入单元测试示例与 test 脚本"
+    }
+  },
+  "directories": [
+    "dll"
+  ],
+  "files": [
+    { "source": "o8package.json", "target": "o8package.json", "mode": "project" },
+    { "source": "README.md", "target": "README.md", "mode": "text" },
+    { "source": ".gitignore", "target": ".gitignore", "mode": "copy" },
+    { "source": ".old8env", "target": ".old8env", "mode": "copy" },
+    { "source": ".old8env.development", "target": ".old8env.development", "mode": "copy" },
+    { "source": ".old8env.production", "target": ".old8env.production", "mode": "copy" },
+    { "source": "src/main.old8", "target": "src/main.old8", "mode": "text", "when": "!tests" },
+    { "source": "fragments/main-with-tests.old8", "target": "src/main.old8", "mode": "text", "when": "tests" },
+    { "source": "src/calculator.old8", "target": "src/calculator.old8", "mode": "copy", "when": "tests" },
+    { "source": "tests/test_main.old8", "target": "tests/test_main.old8", "mode": "copy", "when": "tests" },
+    { "source": "fragments/testing.md", "target": "README.md", "mode": "append", "when": "tests" }
+  ],
+  "scripts": [
+    { "name": "test", "command": "run tests/test_main.old8", "when": "tests" }
+  ]
+}

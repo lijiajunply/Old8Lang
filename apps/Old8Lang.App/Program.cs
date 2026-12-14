@@ -43,12 +43,23 @@ public abstract class Program
             });
         }
 
+        // 提前解析全局调试选项并识别模板命令（new 无需加载所在项目的 DSL 插件或初始化执行后端）
+        var debugEnabled = false;
+        var logLevel = Compiler.Compiler.LogLevel.Info;
+        var parsedArgs = ParseGlobalDebugAndLogOptions(args, ref debugEnabled, ref logLevel);
+
+        if (parsedArgs.Length > 0 && parsedArgs[0].Equals("new", StringComparison.OrdinalIgnoreCase))
+        {
+            var newCmd = new NewCommand();
+            return newCmd.Execute(parsedArgs.Skip(1).ToArray());
+        }
+
         // 应用组合根显式装配官方模块；语言核心本身不再引用扩展库程序集。
         var hostBuilder = new Old8HostBuilder();
         OfficialModules.RegisterAll(hostBuilder);
         try
         {
-            RegisterConfiguredDslPlugins(hostBuilder, args);
+            RegisterConfiguredDslPlugins(hostBuilder, parsedArgs);
         }
         catch (Exception e)
         {
@@ -84,9 +95,7 @@ public abstract class Program
             }
         }
 
-        // 初始化调试和日志设置
-        var debugEnabled = false;
-        var logLevel = Compiler.Compiler.LogLevel.Info;
+        // 重新解析普通命令行的调试和日志设置（保持普通命令原有任意位置 -d/-l 兼容）
         args = ParseDebugAndLogOptions(args, ref debugEnabled, ref logLevel);
 
         // 设置编译器的调试输出开关和日志级别
@@ -260,6 +269,7 @@ public abstract class Program
         CommandRegistry.Register(new CommandAlias("--version", versionCommand, "-var 命令的别名"));
 
         // 项目管理命令
+        CommandRegistry.Register(new NewCommand());
         CommandRegistry.Register(new InitCommand());
         CommandRegistry.Register(new InstallCommand());
         CommandRegistry.Register(new RemoveCommand());
@@ -292,6 +302,54 @@ public abstract class Program
         var listCommand = new ListCommand();
         CommandRegistry.Register(listCommand);
         CommandRegistry.Register(new CommandAlias("ls", listCommand, "list 命令的别名"));
+    }
+
+    /// <summary>
+    /// 仅解析位于子命令之前的前导全局调试选项，避免吞掉 new 等子命令的同名选项。
+    /// </summary>
+    private static string[] ParseGlobalDebugAndLogOptions(
+        string[] args,
+        ref bool debugEnabled,
+        ref Old8Lang.Compiler.Compiler.LogLevel logLevel)
+    {
+        var index = 0;
+        while (index < args.Length)
+        {
+            if (args[index] is "-d" or "--debug")
+            {
+                debugEnabled = true;
+                logLevel = Compiler.Compiler.LogLevel.Debug;
+                index++;
+                continue;
+            }
+
+            if (args[index] is "-l" or "--log-level" && index + 1 < args.Length)
+            {
+                switch (args[index + 1].ToLowerInvariant())
+                {
+                    case "error":
+                        logLevel = Compiler.Compiler.LogLevel.Error;
+                        break;
+                    case "warning":
+                        logLevel = Compiler.Compiler.LogLevel.Warning;
+                        break;
+                    case "info":
+                        logLevel = Compiler.Compiler.LogLevel.Info;
+                        break;
+                    case "debug":
+                        logLevel = Compiler.Compiler.LogLevel.Debug;
+                        debugEnabled = true;
+                        break;
+                }
+
+                index += 2;
+                continue;
+            }
+
+            break;
+        }
+
+        return index == 0 ? args : args[index..];
     }
 
     /// <summary>

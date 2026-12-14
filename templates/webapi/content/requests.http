@@ -1,0 +1,14 @@
+### 根路径欢迎文本
+GET http://127.0.0.1:{{param.port}}/
+
+### 健康检查
+GET http://127.0.0.1:{{param.port}}/health
+
+### Hello JSON 接口
+GET http://127.0.0.1:{{param.port}}/api/hello
+
+### Echo JSON 接口
+POST http://127.0.0.1:{{param.port}}/api/echo
+Content-Type: application/json
+
+{"value": 42}

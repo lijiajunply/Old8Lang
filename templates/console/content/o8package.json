@@ -1,0 +1,31 @@
+{
+  "projectName": "console-app",
+  "version": "1.0.0",
+  "description": "Old8Lang console application",
+  "author": "",
+  "license": "MIT",
+  "main": "src/main.old8",
+  "framework": "interpreter",
+  "old8lang": {
+    "version": "^1.0.0",
+    "runtime": "interpreter",
+    "environments": {
+      "development": {
+        "runtime": "interpreter",
+        "debug": true,
+        "logLevel": "debug"
+      },
+      "production": {
+        "runtime": "il",
+        "debug": false,
+        "logLevel": "error"
+      }
+    }
+  },
+  "references": [],
+  "scripts": {
+    "start": "run src/main.old8",
+    "dev": "-f src/main.old8 --env development",
+    "prod": "-f src/main.old8 --env production"
+  }
+}

@@ -74,7 +74,8 @@ public static class OfficialModules
                 StandardLibraryTypeExport.NormalClass(typeof(HttpWebClient)),
                 StandardLibraryTypeExport.NormalClass(typeof(MqttClientWrapper)),
                 StandardLibraryTypeExport.NormalClass(typeof(WebSocketClient)),
-                StandardLibraryTypeExport.NormalClass(typeof(WebApiClient))
+                StandardLibraryTypeExport.NormalClass(typeof(WebApiClient)),
+                StandardLibraryTypeExport.NormalClass(typeof(WebApiServer))
             ]));
             registry.Register(new StandardLibraryModuleDescriptor("MachineLearning", "Old8Lang.MachineLearningLib",
                 [StandardLibraryTypeExport.StaticClass(typeof(MachineLearningLibBinding))]));

@@ -269,6 +269,51 @@ dotnet run --project apps/Old8Lang.App -- -vm benchmark/sum.old8
 
 ---
 
+## 原生项目模板命令 (`new`)
+
+Old8Lang 提供原生项目模板命令族 `old8lang new`，内置 `console`、`library`、`webapi` 三个离线模板，并支持通过本地目录安装团队多模板包。
+
+### 常用命令
+
+```bash
+# 查看用法与示例（不写文件）
+old8lang new --help
+
+# 离线列出所有内置与已安装模板（按短名排序）
+old8lang new list
+
+# 查看指定模板的参数、默认值与运行要求
+old8lang new console --help
+old8lang new webapi --help
+
+# 创建项目
+old8lang new console -n HelloWorld
+old8lang new console -n Calculator --tests -o ./examples/calculator
+old8lang new library -n MyMathLib
+old8lang new webapi -n HelloApi --port 8080 --tests
+
+# 管理用户级本地模板包（按快照安装到 ~/.old8lang/templates/，可通过 OLD8LANG_TEMPLATES_HOME 覆写）
+old8lang new install ./company-templates
+old8lang new uninstall Company.Templates
+old8lang new update
+```
+
+### 名称与输出目录规则
+
+| 输入 | 项目名 | 目标目录 |
+|---|---|---|
+| `old8lang new console` | 当前目录末段 | 当前目录（须为空） |
+| `old8lang new console -n Demo` | `Demo` | `./Demo` |
+| `old8lang new console -o ./apps/Demo` | `Demo` | `./apps/Demo` |
+| `old8lang new console -n Demo -o ./apps/api` | `Demo` | `./apps/api`（不再追加 `Demo`） |
+
+- `new` 仅写入新目录或已有空目录，拒绝非空目录与符号链接目标；可在已有项目内显式指定新的空子目录。
+- `new` 命令不会加载当前目录所在项目的 DSL 插件配置。
+- `old8lang init`（含 `-y`、`--template application|app|library` 及交互式模式）保持向后兼容，保留已有文件，并将默认测试升级为基于 `TestRunner` 与 `Assert` 的真实业务断言。
+- 当前版本模板包安装仅支持本地目录快照（含 `o8templates.json` 根清单与各模板 `o8template.json` + `content/`）；远程模板仓库安装需待仓库协议支持模板类型隔离与下载前签名校验后启用。
+
+---
+
 ## 包管理 CLI 命令
 
 Old8Lang 提供了完整的包管理 CLI 命令，支持包打包、签名、验证和证书管理等功能。

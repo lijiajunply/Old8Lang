@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "name": "Class Library",
+  "shortName": "library",
+  "description": "创建 Old8Lang 类库项目",
+  "runtimeRequirement": "支持解释执行与 build-dll 编译",
+  "parameters": {},
+  "directories": [
+    "dll"
+  ],
+  "files": [
+    { "source": "o8package.json", "target": "o8package.json", "mode": "project" },
+    { "source": "README.md", "target": "README.md", "mode": "text" },
+    { "source": ".gitignore", "target": ".gitignore", "mode": "copy" },
+    { "source": ".old8env", "target": ".old8env", "mode": "copy" },
+    { "source": ".old8env.development", "target": ".old8env.development", "mode": "copy" },
+    { "source": ".old8env.production", "target": ".old8env.production", "mode": "copy" },
+    { "source": "src/index.old8", "target": "src/index.old8", "mode": "copy" }
+  ],
+  "scripts": []
+}

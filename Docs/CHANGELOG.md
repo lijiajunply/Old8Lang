@@ -9,6 +9,15 @@
 
 ---
 
+## 2026-12-14（原生项目模板与 Net.WebApiServer）
+
+**API**
+
+- 新增 `old8lang new` 原生项目模板命令族（`list`、`<短名>`、`install`、`uninstall`、`update`），内置离线 `console`、`library`、`webapi` 模板，并支持本地多模板包快照安装与卸载；`old8lang init` 保留向后兼容并改用基于 `TestRunner`/`Assert` 的真实业务测试。
+- `Net` 模块新增 `WebApiServer`（首版仅支持解释模式），提供 `Get(path, handler)`、`Post(path, handler)`、`Run(host, port)`、`Stop()`，支持只读 `request.Json()`、JSON/文本/204 响应与优雅停机释放端口；`webapi` 模板默认通过 `OLD8_WEB_PORT` 配置监听端口。
+
+---
+
 ## 2026-12-13（原文嵌入 DSL 块与插件）
 
 **语法**

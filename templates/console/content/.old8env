@@ -1,0 +1,11 @@
+# Old8Lang 环境变量配置
+# 通用环境变量（所有环境共享）
+
+# 应用配置
+APP_NAME=MyOld8App
+APP_VERSION=1.0.0
+
+# 数据库配置（开发环境默认值）
+DB_HOST=localhost
+DB_PORT=5432
+DB_NAME=old8lang_dev

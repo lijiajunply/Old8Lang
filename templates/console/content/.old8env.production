@@ -1,0 +1,4 @@
+# 生产环境特定配置
+DEBUG=false
+LOG_LEVEL=error
+API_URL=https://api.production.com

@@ -1,0 +1,9 @@
+// {{ProjectName}} - 主程序入口
+import "./calculator.old8"
+
+PrintLine("Hello, Old8Lang!")
+PrintLine("项目名称: {{ProjectName}}")
+PrintLine("版本: {{Version}}")
+
+sum <- Add(2, 3)
+PrintLine("2 + 3 = " + sum.ToStr())

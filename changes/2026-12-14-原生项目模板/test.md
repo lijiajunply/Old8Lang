@@ -59,3 +59,40 @@ python3 tests/Tools/run_tests.py --profile performance --gate strict
 ## 4. 后续记录格式
 
 按日期追加提交版本、操作系统、CLI 和运行时版本、命令、测试组、发现数、通过数、失败与跳过原因、复现步骤、对应 AC 和是否允许交付。未执行与已通过分开记录。与本任务无关的失败登记到 changes/Todo.md。
+
+---
+
+## 5. 实施与验收实测记录 · 2026-12-14
+
+- **基线提交**：`e73c53bf`（含本次原生项目模板与 `Net.WebApiServer` 工作区改动）
+- **操作系统**：`Darwin 27.2.0 arm64`（macOS）
+- **SDK / 目标运行时**：.NET SDK `11.0.100`，目标框架 `net10.0`（`Microsoft.NETCore.App 10.0.0`）
+- **P0-B 远程包协议核查结论**：核对 `Old8Lang.PackageManager.Core 1.2.0` 的 `PackageArchiveService` 与 `RemotePackageSource` 后确认：现有归档验证仅识别 `o8package.json`/`package.json`（不识别 `o8templates.json`），且远程 `v3` 下载端点未提供解包前签名获取接口。按 `spec.md §4` 与 `design.md §4.3` 约定，本期不填充假入口、不公开未验证的远程模板安装（`G5` / `AC06` 暂缓，调用远程包名时明确报错返回 1），仅交付已完整验证的本地目录快照安装能力（`G4` / `AC05`）。
+
+### 5.1 实测命令与结果
+
+| 测试组 | 执行命令 | 发现数 | 通过 | 失败 | 跳过 | 结论 |
+|---|---|---:|---:|---:|---:|---|
+| 构建 | `dotnet build Old8Lang.slnx -c Release --no-restore` | 34 项目 | 34 | 0 | 0 | 0 警告 0 错误 |
+| G1 / G2 / G3 / G4 | `dotnet test tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj -c Release --filter "FullyQualifiedName~TemplateCoreAndValidationTests\|FullyQualifiedName~NewCommandCliTests\|FullyQualifiedName~InitAndRunScriptTests"` | 23 | 23 | 0 | 0 | 全部通过 |
+| G6（库级） | `dotnet test tests/Old8Lang.Tests.Libraries/Old8Lang.Tests.Libraries.csproj -c Release --filter "FullyQualifiedName~WebApiHttpServerTests"` | 3 | 3 | 0 | 0 | 全部通过（0 警告） |
+| G6（端到端） | `dotnet test tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj -c Release --filter "FullyQualifiedName~WebApiTemplateEndToEndTests"` | 3 | 3 | 0 | 0 | 全部通过 |
+| 架构边界 | `dotnet test tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj -c Release --filter "FullyQualifiedName~Old8Lang.Tests.Architecture"` | 74 | 74 | 0 | 0 | 全部通过 |
+| G7（发布产物） | `dotnet publish apps/Old8Lang.App/Old8Lang.App.csproj -c Release -o <tmp>` + 仓外干净目录离线创建并执行 `console --tests` / `library` / `webapi --tests` | 1 套件 | 全部 | 0 | 0 | 通过；`runtimeconfig.json` 仅依赖 `Microsoft.NETCore.App 10.0.0`，无 ASP.NET Core 依赖 |
+| 全量默认档回归 | `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr`（`runId: 20261214T143757Z-7cf2e502`） | 5888 | 5886 | 0 | 2 | 通过（Parser 1093/1093、Conformance 1035/1035、Runtime 285/285、Backends 2486/2488 含 2 既有跳过、Libraries 147/147、LanguageServer 563/563、Integration 277/277） |
+| G5（远程包） | 未执行（依赖外部 `Old8Lang.PackageManager` 协议升级） | - | - | - | - | 未公开远程安装，本地安装与冲突/卸载已由 G4 覆盖 |
+
+### 5.2 验收标准（AC）核对
+
+| 编号 | 状态 | 依据 |
+|---|---|---|
+| AC01 | 已通过 | G1、G7 发布产物离线列出/创建/运行 `console`、`library`、`webapi` |
+| AC02 | 已通过 | G1 四种 `-n`/`-o` 组合、参数换序、中文名与含空格父目录、DSL 插件隔离；G2 严格清单校验与冲突保护 |
+| AC03 | 已通过 | G3 `console` 有无 `--tests` 文件/脚本/README 同步，改坏业务函数及零用例均返回非零 |
+| AC04 | 已通过 | `InitAndRunScriptTests`、`NewCommandCliTests.G3_LibraryTemplateAndInitCompatibility` 验证旧 `init`、已有文件保护与 `library` 构建 |
+| AC05 | 已通过 | `NewCommandCliTests.G4_LocalTemplatePackageLifecycle_ConflictsAndCorruptRegistryRecovery` 验证多模板安装、幂等、删源离线创建、冲突拒绝、升级、卸载与坏索引保留 |
+| AC06 | 暂缓 | P0-B 核查确认外部包仓库客户端/协议暂不支持纯模板包与下载前签名验证；CLI 已明确限制为本地安装 |
+| AC07 | 已通过 | `WebApiHttpServerTests` 与 `WebApiTemplateEndToEndTests` 验证四条路由、400/404/405/413/415/500/503、端口覆盖、闭包状态、异常隔离、循环引用与优雅停机；普通 CLI 无 Web 框架依赖 |
+| AC08 | 已通过 | 已同步 `Docs/CLI_GUIDE.md`、`Docs/ENVIRONMENT_GUIDE.md`、`Docs/API_REFERENCE.md`、`Docs/MODE_SUPPORT.md`、`Docs/CHANGELOG.md` 并附完整实测记录 |
+
+**交付结论**：**允许交付第一批与 WebAPI 稳定能力**（`console`、`library`、`webapi` 内置模板、本地模板包安装/卸载、`init` 兼容与 `Net.WebApiServer` 解释模式服务端）；远程模板仓库安装（AC06）继续保留为未启用状态直至包管理协议独立升级。

@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "name": "Web API Service",
+  "shortName": "webapi",
+  "description": "创建 Old8Lang WebAPI 服务端项目",
+  "runtimeRequirement": "首版仅支持解释模式（interpreter）",
+  "parameters": {
+    "tests": {
+      "type": "bool",
+      "default": false,
+      "description": "加入业务层单元测试与 test 脚本"
+    },
+    "port": {
+      "type": "int",
+      "default": 8080,
+      "min": 1,
+      "max": 65535,
+      "description": "默认监听端口（写入 .old8env 的 OLD8_WEB_PORT）"
+    }
+  },
+  "directories": [
+    "dll"
+  ],
+  "files": [
+    { "source": "o8package.json", "target": "o8package.json", "mode": "project" },
+    { "source": "README.md", "target": "README.md", "mode": "text" },
+    { "source": "requests.http", "target": "requests.http", "mode": "text" },
+    { "source": ".gitignore", "target": ".gitignore", "mode": "copy" },
+    { "source": ".old8env", "target": ".old8env", "mode": "text" },
+    { "source": ".old8env.development", "target": ".old8env.development", "mode": "copy" },
+    { "source": ".old8env.production", "target": ".old8env.production", "mode": "copy" },
+    { "source": "src/main.old8", "target": "src/main.old8", "mode": "text" },
+    { "source": "src/services/hello.old8", "target": "src/services/hello.old8", "mode": "copy" },
+    { "source": "tests/test_main.old8", "target": "tests/test_main.old8", "mode": "copy", "when": "tests" },
+    { "source": "fragments/testing.md", "target": "README.md", "mode": "append", "when": "tests" }
+  ],
+  "scripts": [
+    { "name": "test", "command": "run tests/test_main.old8", "when": "tests" }
+  ]
+}

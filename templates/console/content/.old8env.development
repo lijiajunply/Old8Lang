@@ -1,0 +1,4 @@
+# 开发环境特定配置
+DEBUG=true
+LOG_LEVEL=debug
+API_URL=http://localhost:3000

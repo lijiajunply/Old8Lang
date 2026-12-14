@@ -1,0 +1,9 @@
+// 类库入口模块
+
+func Add(a:int, b:int) -> int {
+    return a + b
+}
+
+func Greet(name:string) -> string {
+    return "Hello, " + name + "!"
+}

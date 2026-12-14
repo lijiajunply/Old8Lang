@@ -35,6 +35,32 @@ public class VariateManager
     public LangInfo? LangInfo { get; set; }
 
     /// <summary>
+    /// 当前线程正在调用原生扩展方法时的宿主变量管理器（供原生回调捕获宿主作用域与标准库目录）。
+    /// </summary>
+    [ThreadStatic]
+    private static VariateManager? _currentNativeCallManager;
+
+    /// <summary>
+    /// 获取当前原生方法调用上下文中的变量管理器。
+    /// </summary>
+    public static VariateManager? CurrentNativeCallManager => _currentNativeCallManager;
+
+    /// <summary>
+    /// 在原生方法调用期间设置当前上下文的变量管理器，并在释放时恢复。
+    /// </summary>
+    internal static IDisposable PushNativeCallManager(VariateManager manager)
+    {
+        var previous = _currentNativeCallManager;
+        _currentNativeCallManager = manager;
+        return new NativeCallManagerScope(previous);
+    }
+
+    private sealed class NativeCallManagerScope(VariateManager? previous) : IDisposable
+    {
+        public void Dispose() => _currentNativeCallManager = previous;
+    }
+
+    /// <summary>
     /// 当前执行上下文可见的标准库目录。
     /// </summary>
     /// <remarks>
