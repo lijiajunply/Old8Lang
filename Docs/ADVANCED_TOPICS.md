@@ -1069,7 +1069,8 @@ public sealed class EchoPluginFactory : IDslPluginFactory
   程序集解析失败时按包目录查找同名文件；契约程序集即使出现在包目录也不会从那里加载。
 - 仓库内的 `libs/Old8Lang.SonqelraDsl` 是包依赖形态的完整示例：入口程序集不引用 Sonqelra 源码，
   运行时从包目录解析 `Sonqelra.Lang` 及随包依赖，导出 `Sonqelra.Summary` / `Export` / `ExportTo` /
-  `ExportCount` 模块方法。
+  `ExportCount` 模块方法。用 `python3 tests/Tools/pack_sonqelra_dsl.py --output packages` 可从相邻
+  `Sonqelra` 构建生成 `Old8Lang.SonqelraDsl@0.1.0/`；放入项目 `packages/` 或 `~/.old8lang/packages/` 即可加载。
 
 ---
 

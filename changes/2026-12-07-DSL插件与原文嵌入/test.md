@@ -87,6 +87,18 @@ dotnet test tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj \
 
 打包脚本（已实测生成包目录）：`python3 tests/Tools/pack_sonqelra_dsl.py --output packages`。
 
+本地适配复验（2026-12-14）：
+
+- 用相邻 `Sonqelra` 的 Release 构建（源文件与产物同为 2026-12-06）生成
+  `packages/Old8Lang.SonqelraDsl@0.1.0/`（适配 DLL + `Sonqelra.Lang/Core/Backends/Tablature.dll`）；
+  同一目录复制到 `~/.old8lang/packages/` 后，无本地 `packages/` 的项目也能直接解析插件。
+- 演示项目在 `-f`/`-il`/`-vm` 三模式从 `work/` 子目录以 `../main.old8` 运行：摘要、导出计数与
+  `demo.mid` 一致；默认导出落源文件目录，`ExportTo("exports")` 落显式目录。
+- 嵌入本地示例 `Sonqelra/examples/guitar_tablature.sonqelra`（含 tablature 段）在三模式均导出 musicxml，输出一致。
+- `-compile` 后新进程 `-execute` 仍按项目插件配置加载并导出；`ExportTo` 目标目录沿用 Sonqelra 语义需事先存在，
+  否则报含完整路径的 `midi export failed` 运行期错误（已实测，错误位置映射到调用行）。
+- 环境专项复跑 6/6 通过。
+
 ## 5. Conformance 契约与覆盖
 
 命令：
@@ -146,7 +158,7 @@ python3 tests/Tools/refresh_resource_index.py --check   # 资源索引校验通�
 - Sonqelra 适配采用包依赖集成：适配插件通过反射调用 Sonqelra.Lang，不引用相邻仓库源码，也未修改 `Sonqelra/`。
   生成可运行包需要本机先构建 Sonqelra 仓库（`tests/Tools/pack_sonqelra_dsl.py` 或测试内组装）；
   环境专项测试标记为 `EnvironmentRequired`，默认档不运行，缺少 Sonqelra 构建输出时该专项会失败而非静默跳过。
-- Sonqelra 导出沿用其非事务语义（失败可能留下已写入文件），不提供 PDF/外部音乐软件适配；插件仍为进程内代码，不承诺沙箱或热卸载。
+- Sonqelra 导出沿用其非事务语义（失败可能留下已写入文件，目标目录需已存在），不提供 PDF/外部音乐软件适配；插件仍为进程内代码，不承诺沙箱或热卸载。
 - `build-dll` 仅在编译时存在项目插件配置且使用 `--type exe` 时嵌入依赖；目标机器仍需已还原的插件包（`packages/` 或 `~/.old8lang/packages/`），产物只按编译时源文件目录解析，不会自动安装或联网。
 - 包版本范围仅支持精确版本、`^`、`~`；`>`、`<`、`*`、空格区间等返回「暂不受支持」。
 - 不包含运行中热卸载、进程沙箱、执行取消、编译缓存；同名依赖的不同版本冲突未做显式拒绝或隔离。
