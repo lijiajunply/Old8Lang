@@ -56,6 +56,11 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     private CancellationTokenSource? _buildCts;
     private readonly StringBuilder _outputBuffer = new();
     private readonly StringBuilder _buildLogBuffer = new();
+    private readonly List<string> _recentFiles = [];
+    private readonly List<string> _recentCommandIds = [];
+    private readonly ExecutionSessionController _runSession = new();
+    private readonly DebugSessionController _debugSession = new();
+    private long _activeDebugSessionId;
     private string? _lastScriptName;
 
     public MainViewModel()
@@ -69,7 +74,17 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         Artifact = new ArtifactViewModel();
         Debug = new DebugViewModel();
         Profiler = new ProfilerViewModel();
+        CommandRegistry = IdeCommandRegistry.CreateDefault();
+        UnifiedSearch = new UnifiedSearchViewModel(
+            CommandRegistry,
+            BuildCommandContext,
+            () => _recentFiles.ToArray(),
+            () => _recentCommandIds.ToArray(),
+            ct => Task.Run(() => _workspaceService.ListWorkspaceFiles(cancellationToken: ct), ct),
+            SearchSymbolsForUnifiedSearchAsync,
+            ExecuteUnifiedSearchItemAsync);
 
+        RegisterCommandHandlers();
         WireEvents();
     }
 
@@ -77,6 +92,8 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     public ArtifactViewModel Artifact { get; }
     public DebugViewModel Debug { get; }
     public ProfilerViewModel Profiler { get; }
+    public IdeCommandRegistry CommandRegistry { get; }
+    public UnifiedSearchViewModel UnifiedSearch { get; }
 
     public ObservableCollection<FileTreeNode> FileTree { get; } = [];
     public ObservableCollection<DocumentTabViewModel> OpenTabs { get; } = [];
@@ -87,6 +104,32 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     public ObservableCollection<ReferenceItemViewModel> References { get; } = [];
     public ObservableCollection<string> AvailableEnvironments { get; } = ["(默认)"];
     public ObservableCollection<ProjectScriptEntry> ProjectScripts { get; } = [];
+    public ObservableCollection<RunTargetOption> RunTargets { get; } = [];
+
+    [ObservableProperty]
+    private RunTargetOption? _selectedRunTarget;
+
+    [ObservableProperty]
+    private ExecutionSessionState _runSessionState = ExecutionSessionState.Idle;
+
+    [ObservableProperty]
+    private string _runSessionStatusText = "空闲";
+
+    public bool CanStartRun => RunSessionState is ExecutionSessionState.Idle or ExecutionSessionState.Exited or ExecutionSessionState.Failed;
+    public bool CanStopRun => RunSessionState is ExecutionSessionState.Starting or ExecutionSessionState.Running;
+    public bool CanStartDebug => SelectedMode != ExecutionMode.Il && !Debug.IsDebugging;
+    public string DebugStartTooltip => SelectedMode == ExecutionMode.Il
+        ? "IL 模式不支持源码断点调试（请切换到 VM 或解释模式）"
+        : Debug.IsDebugging
+            ? "已有调试会话进行中"
+            : "启动 DAP 调试 (F5)";
+
+    partial void OnRunSessionStateChanged(ExecutionSessionState value)
+    {
+        IsRunning = value is ExecutionSessionState.Starting or ExecutionSessionState.Running or ExecutionSessionState.Stopping;
+        OnPropertyChanged(nameof(CanStartRun));
+        OnPropertyChanged(nameof(CanStopRun));
+    }
 
     public IReadOnlyList<ExecutionMode> AvailableModes { get; } =
         [ExecutionMode.Interpreter, ExecutionMode.Vm, ExecutionMode.Il];
@@ -165,6 +208,15 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
 
     [ObservableProperty]
     private UiDensity _densityPreference = UiDensity.Standard;
+
+    [ObservableProperty]
+    private bool _highContrastEnabled;
+
+    [ObservableProperty]
+    private UiMotionPreference _motionPreference = UiMotionPreference.System;
+
+    [ObservableProperty]
+    private bool _doubleShiftSearchEnabled = true;
 
     [ObservableProperty]
     private double _leftPaneWidth = LayoutRules.DefaultLeftWidth;
@@ -301,11 +353,23 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         set { if (value) BottomTabIndex = 3; }
     }
 
-    partial void OnThemePreferenceChanged(UiThemePreference value) =>
+    partial void OnThemePreferenceChanged(UiThemePreference value)
+    {
         IdeAppearance.ApplyTheme(Application.Current, value);
+        if (HighContrastEnabled)
+        {
+            IdeAppearance.ApplyHighContrast(Application.Current, true);
+        }
+    }
 
     partial void OnDensityPreferenceChanged(UiDensity value) =>
         IdeAppearance.ApplyDensity(Application.Current, value);
+
+    partial void OnHighContrastEnabledChanged(bool value) =>
+        IdeAppearance.ApplyHighContrast(Application.Current, value);
+
+    partial void OnMotionPreferenceChanged(UiMotionPreference value) =>
+        IdeAppearance.ApplyMotion(Application.Current, value);
 
     partial void OnIsRunningChanged(bool value) => OnPropertyChanged(nameof(IsBusy));
     partial void OnIsBuildingChanged(bool value) => OnPropertyChanged(nameof(IsBusy));
@@ -363,6 +427,31 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         DensityPreference = DensityPreference == UiDensity.Standard ? UiDensity.Compact : UiDensity.Standard;
 
     [RelayCommand]
+    public void ToggleHighContrast() => HighContrastEnabled = !HighContrastEnabled;
+
+    [RelayCommand]
+    public void ToggleReducedMotion() =>
+        MotionPreference = MotionPreference == UiMotionPreference.Reduced
+            ? UiMotionPreference.Normal
+            : UiMotionPreference.Reduced;
+
+    [RelayCommand]
+    public void ToggleDoubleShiftSearch()
+    {
+        DoubleShiftSearchEnabled = !DoubleShiftSearchEnabled;
+        StatusBarMessage = DoubleShiftSearchEnabled ? "已启用双 Shift 统一搜索" : "已关闭双 Shift 统一搜索";
+    }
+
+    [RelayCommand]
+    public void OpenUnifiedSearch() => UnifiedSearch.Open(UnifiedSearchScope.All);
+
+    [RelayCommand]
+    public void OpenCommandPalette() => UnifiedSearch.Open(UnifiedSearchScope.Commands);
+
+    [RelayCommand]
+    public void OpenContextActions() => UnifiedSearch.OpenContextActions();
+
+    [RelayCommand]
     public void ResetLayout()
     {
         IsLeftSidebarVisible = true;
@@ -381,6 +470,9 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     {
         Theme = ThemePreference,
         Density = DensityPreference,
+        HighContrast = HighContrastEnabled,
+        Motion = MotionPreference,
+        DoubleShiftSearchEnabled = DoubleShiftSearchEnabled,
         LeftPaneWidth = LeftPaneWidth,
         RightPaneWidth = RightPaneWidth,
         BottomPaneHeight = BottomPaneHeight,
@@ -391,6 +483,223 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         RightTabIndex = RightTabIndex,
         BottomTabIndex = BottomTabIndex
     };
+
+    public IdeCommandContext BuildCommandContext() => new()
+    {
+        HasActiveDocument = ActiveTab is not null,
+        ActiveDocumentIsOld8 = ActiveTab is { IsOld8File: true },
+        ActiveDocumentIsReadOnly = ActiveTab is { IsReadOnly: true },
+        ActiveDocumentIsFormAvailable = ActiveTab is { IsFormAvailable: true },
+        ActiveDocumentIsProjectConfig = ActiveTab is { IsProjectConfig: true },
+        HasWorkspace = _workspaceService.Current.Kind != WorkspaceKind.None,
+        IsProjectWorkspace = _workspaceService.Current.Kind == WorkspaceKind.Project,
+        IsLspRunning = _lspClient.IsRunning,
+        IsRunning = IsRunning,
+        IsBuilding = IsBuilding,
+        IsDebugging = Debug.IsDebugging,
+        IsDebugPaused = Debug.IsPaused,
+        CanDebugContinue = Debug.IsDebugging && Debug.IsPaused,
+        IsIlMode = SelectedMode == ExecutionMode.Il,
+        HasLastScript = HasLastScript,
+        IsMacOs = OperatingSystem.IsMacOS()
+    };
+
+    public async Task<bool> ExecuteCommandAsync(string commandId)
+    {
+        var (executed, reason) = await CommandRegistry.ExecuteAsync(commandId, BuildCommandContext());
+        if (executed)
+        {
+            RecordRecentCommand(commandId);
+            return true;
+        }
+
+        if (!string.IsNullOrWhiteSpace(reason))
+        {
+            StatusBarMessage = reason;
+        }
+
+        return false;
+    }
+
+    public IReadOnlyList<string> RecentFiles => _recentFiles;
+    public IReadOnlyList<string> RecentCommandIds => _recentCommandIds;
+
+    private void RecordRecentFile(string filePath)
+    {
+        if (string.IsNullOrWhiteSpace(filePath)) return;
+        _recentFiles.RemoveAll(p => string.Equals(p, filePath, StringComparison.OrdinalIgnoreCase));
+        _recentFiles.Insert(0, filePath);
+        if (_recentFiles.Count > 20)
+        {
+            _recentFiles.RemoveRange(20, _recentFiles.Count - 20);
+        }
+    }
+
+    private void RecordRecentCommand(string commandId)
+    {
+        if (string.IsNullOrWhiteSpace(commandId) ||
+            commandId is IdeCommandRegistry.SearchEverywhere or IdeCommandRegistry.SearchCommands or IdeCommandRegistry.EditContextActions)
+        {
+            return;
+        }
+
+        _recentCommandIds.RemoveAll(id => string.Equals(id, commandId, StringComparison.Ordinal));
+        _recentCommandIds.Insert(0, commandId);
+        if (_recentCommandIds.Count > 16)
+        {
+            _recentCommandIds.RemoveRange(16, _recentCommandIds.Count - 16);
+        }
+    }
+
+    private void RegisterCommandHandlers()
+    {
+        CommandRegistry.BindHandler(IdeCommandRegistry.SearchEverywhere, OpenUnifiedSearch);
+        CommandRegistry.BindHandler(IdeCommandRegistry.SearchCommands, OpenCommandPalette);
+        CommandRegistry.BindHandler(IdeCommandRegistry.SearchInProject, ShowProjectSearch);
+        CommandRegistry.BindHandler(IdeCommandRegistry.EditContextActions, OpenContextActions);
+
+        CommandRegistry.BindHandler(IdeCommandRegistry.FileOpen, () => OpenFileDialogRequested?.Invoke());
+        CommandRegistry.BindHandler(IdeCommandRegistry.FileOpenFolder, () => OpenFolderDialogRequested?.Invoke());
+        CommandRegistry.BindHandler(IdeCommandRegistry.FileSave, SaveActiveDocumentAsync);
+        CommandRegistry.BindHandler(IdeCommandRegistry.FileSaveAs, () => SaveAsDialogRequested?.Invoke());
+        CommandRegistry.BindHandler(IdeCommandRegistry.FileReload, ReloadActiveDocumentAsync);
+        CommandRegistry.BindHandler(IdeCommandRegistry.FileCloseTab, () => CloseTabAsync(ActiveTab));
+
+        CommandRegistry.BindHandler(IdeCommandRegistry.EditFormat, FormatActiveDocumentAsync);
+        CommandRegistry.BindHandler(IdeCommandRegistry.EditToggleComment, () => ToggleCommentRequested?.Invoke());
+        CommandRegistry.BindHandler(IdeCommandRegistry.EditGoToDefinition, () =>
+            ActiveTab is not null ? GoToDefinitionAsync(Math.Max(0, ActiveTab.CaretLine - 1), Math.Max(0, ActiveTab.CaretColumn - 1)) : Task.CompletedTask);
+        CommandRegistry.BindHandler(IdeCommandRegistry.EditFindReferences, () =>
+            ActiveTab is not null ? FindReferencesAsync(Math.Max(0, ActiveTab.CaretLine - 1), Math.Max(0, ActiveTab.CaretColumn - 1)) : Task.CompletedTask);
+        CommandRegistry.BindHandler(IdeCommandRegistry.EditToggleFormMode, ToggleFormMode);
+
+        CommandRegistry.BindHandler(IdeCommandRegistry.ViewToggleLeftSidebar, ToggleLeftSidebar);
+        CommandRegistry.BindHandler(IdeCommandRegistry.ViewToggleBottomArea, ToggleBottomDebugArea);
+        CommandRegistry.BindHandler(IdeCommandRegistry.ViewToggleRightInspector, ToggleRightInspector);
+        CommandRegistry.BindHandler(IdeCommandRegistry.ViewShowProblems, ShowProblemsPanel);
+        CommandRegistry.BindHandler(IdeCommandRegistry.ViewToggleDensity, ToggleDensity);
+        CommandRegistry.BindHandler(IdeCommandRegistry.ViewToggleTheme, ToggleTheme);
+        CommandRegistry.BindHandler(IdeCommandRegistry.ViewToggleHighContrast, ToggleHighContrast);
+        CommandRegistry.BindHandler(IdeCommandRegistry.ViewToggleReducedMotion, ToggleReducedMotion);
+        CommandRegistry.BindHandler(IdeCommandRegistry.ViewToggleDoubleShift, ToggleDoubleShiftSearch);
+        CommandRegistry.BindHandler(IdeCommandRegistry.ViewResetLayout, ResetLayout);
+
+        CommandRegistry.BindHandler(IdeCommandRegistry.RunStart, RunAsync);
+        CommandRegistry.BindHandler(IdeCommandRegistry.RunStop, StopRun);
+        CommandRegistry.BindHandler(IdeCommandRegistry.RunProjectEntry, RunProjectEntryAsync);
+        CommandRegistry.BindHandler(IdeCommandRegistry.RunLastScript, RunLastScriptAsync);
+        CommandRegistry.BindHandler(IdeCommandRegistry.BuildStart, BuildAsync);
+        CommandRegistry.BindHandler(IdeCommandRegistry.RunSyntaxCheck, SyntaxCheckAsync);
+        CommandRegistry.BindHandler(IdeCommandRegistry.RunProfile, ProfileAsync);
+
+        CommandRegistry.BindHandler(IdeCommandRegistry.DebugStart, StartDebugAsync);
+        CommandRegistry.BindHandler(IdeCommandRegistry.DebugStop, StopDebugAsync);
+        CommandRegistry.BindHandler(IdeCommandRegistry.DebugContinue, DebugContinueAsync);
+        CommandRegistry.BindHandler(IdeCommandRegistry.DebugPause, DebugPauseAsync);
+        CommandRegistry.BindHandler(IdeCommandRegistry.DebugStepOver, DebugStepOverAsync);
+        CommandRegistry.BindHandler(IdeCommandRegistry.DebugStepIn, DebugStepInAsync);
+        CommandRegistry.BindHandler(IdeCommandRegistry.DebugStepOut, DebugStepOutAsync);
+        CommandRegistry.BindHandler(IdeCommandRegistry.DebugToggleBreakpoint, () =>
+            ActiveTab is { IsOld8File: true, IsReadOnly: false }
+                ? ToggleBreakpointAsync(ActiveTab.FilePath, Math.Max(1, ActiveTab.CaretLine))
+                : Task.CompletedTask);
+
+        CommandRegistry.BindHandler(IdeCommandRegistry.ServiceRestartLsp, RestartLspAsync);
+        CommandRegistry.BindHandler(IdeCommandRegistry.ServiceRestartWorker, RestartWorkerAsync);
+    }
+
+    private async Task<IReadOnlyList<SearchSymbolCandidate>> SearchSymbolsForUnifiedSearchAsync(string query, CancellationToken ct)
+    {
+        var results = new List<SearchSymbolCandidate>();
+        var root = _workspaceService.Current.RootDirectory;
+
+        // 1. 当前文档大纲符号（即使离线/跨工作区也能即时定位）
+        if (ActiveTab is { } activeTab && DocumentOutline.Count > 0)
+        {
+            var rel = !string.IsNullOrWhiteSpace(root) &&
+                      activeTab.FilePath.StartsWith(root, StringComparison.OrdinalIgnoreCase)
+                ? Path.GetRelativePath(root, activeTab.FilePath).Replace('\\', '/')
+                : activeTab.Title;
+            FlattenOutlineSymbols(DocumentOutline, activeTab.FilePath, rel, container: null, results);
+        }
+
+        // 2. LSP 工作区符号
+        if (_lspClient.IsRunning)
+        {
+            var lspSymbols = await _lspClient.RequestWorkspaceSymbolsAsync(query, ct);
+            foreach (var sym in lspSymbols)
+            {
+                var path = LspClient.FromDocumentUri(sym.Location.Uri);
+                var rel = !string.IsNullOrWhiteSpace(root) &&
+                          path.StartsWith(root, StringComparison.OrdinalIgnoreCase)
+                    ? Path.GetRelativePath(root, path).Replace('\\', '/')
+                    : Path.GetFileName(path);
+                results.Add(new SearchSymbolCandidate(
+                    sym.Name,
+                    sym.ContainerName,
+                    path,
+                    rel,
+                    sym.Location.Range.Start.Line + 1,
+                    sym.Location.Range.Start.Character + 1,
+                    sym.Kind));
+            }
+        }
+
+        return results;
+    }
+
+    private static void FlattenOutlineSymbols(
+        IEnumerable<LspDocumentSymbol> symbols,
+        string filePath,
+        string relativePath,
+        string? container,
+        List<SearchSymbolCandidate> output)
+    {
+        foreach (var sym in symbols)
+        {
+            output.Add(new SearchSymbolCandidate(
+                sym.Name,
+                container,
+                filePath,
+                relativePath,
+                sym.SelectionRange.Start.Line + 1,
+                sym.SelectionRange.Start.Character + 1,
+                sym.Kind));
+            if (sym.Children is { Count: > 0 })
+            {
+                FlattenOutlineSymbols(sym.Children, filePath, relativePath, sym.Name, output);
+            }
+        }
+    }
+
+    private async Task<bool> ExecuteUnifiedSearchItemAsync(UnifiedSearchItem item)
+    {
+        switch (item.Kind)
+        {
+            case UnifiedSearchItemKind.File or UnifiedSearchItemKind.RecentFile when !string.IsNullOrWhiteSpace(item.FilePath):
+                await OpenFileAsync(item.FilePath);
+                if (item.Line > 0)
+                {
+                    NavigateToLocationRequested?.Invoke(item.FilePath, item.Line, Math.Max(1, item.Column));
+                }
+                else
+                {
+                    FocusEditorRequested?.Invoke();
+                }
+
+                return true;
+
+            case UnifiedSearchItemKind.Symbol when !string.IsNullOrWhiteSpace(item.FilePath):
+                await JumpToSourceAsync(item.FilePath, Math.Max(1, item.Line), Math.Max(1, item.Column));
+                return true;
+
+            case UnifiedSearchItemKind.Command or UnifiedSearchItemKind.RecentCommand when !string.IsNullOrWhiteSpace(item.CommandId):
+                return await ExecuteCommandAsync(item.CommandId);
+
+            default:
+                return false;
+        }
+    }
 
     [RelayCommand]
     public void ClearConsoleOutput() => ClearOutput();
@@ -434,6 +743,11 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     public event Action<string, int, int>? NavigateToLocationRequested;
     public event Action? EditorDecorationsChanged;
     public event Action? LayoutResetRequested;
+    public event Action? FocusEditorRequested;
+    public event Action? OpenFileDialogRequested;
+    public event Action? OpenFolderDialogRequested;
+    public event Action? SaveAsDialogRequested;
+    public event Action? ToggleCommentRequested;
 
     partial void OnSelectedModeChanged(ExecutionMode value)
     {
@@ -442,6 +756,9 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
             RightTabIndex = 0;
         }
 
+        Debug.IsIlModeBlocked = value == ExecutionMode.Il;
+        OnPropertyChanged(nameof(CanStartDebug));
+        OnPropertyChanged(nameof(DebugStartTooltip));
         UpdateStaleState();
     }
 
@@ -462,6 +779,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     {
         _astDebounceCts?.Cancel();
         OnPropertyChanged(nameof(ActiveDocumentBreadcrumb));
+        RefreshRunTargets();
         if (value is null)
         {
             Ast.Clear();
@@ -502,6 +820,9 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         var uiPreferences = IdeUiPreferences.FromSession(session);
         ThemePreference = uiPreferences.Theme;
         DensityPreference = uiPreferences.Density;
+        HighContrastEnabled = uiPreferences.HighContrast;
+        MotionPreference = uiPreferences.Motion;
+        DoubleShiftSearchEnabled = uiPreferences.DoubleShiftSearchEnabled;
         LeftPaneWidth = uiPreferences.LeftPaneWidth;
         RightPaneWidth = uiPreferences.RightPaneWidth;
         BottomPaneHeight = uiPreferences.BottomPaneHeight;
@@ -511,7 +832,12 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         LeftTabIndex = uiPreferences.LeftTabIndex;
         RightTabIndex = uiPreferences.RightTabIndex;
         BottomTabIndex = uiPreferences.BottomTabIndex;
-        IdeAppearance.Apply(Application.Current, ThemePreference, DensityPreference);
+        IdeAppearance.Apply(
+            Application.Current,
+            ThemePreference,
+            DensityPreference,
+            HighContrastEnabled,
+            MotionPreference);
 
         if (session.SelectedMode is { } savedMode)
         {
@@ -534,6 +860,12 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
                 HitCondition = bp.HitCondition,
                 LogMessage = bp.LogMessage
             });
+        }
+
+        _recentFiles.Clear();
+        foreach (var rf in session.RecentFiles.Where(File.Exists).Take(20))
+        {
+            _recentFiles.Add(rf);
         }
 
         _lastScriptName = session.LastScriptName;
@@ -572,6 +904,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         if (existing is not null)
         {
             ActiveTab = existing;
+            RecordRecentFile(fullPath);
             return;
         }
 
@@ -592,13 +925,14 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
             await EnsureLspStartedAsync(_workspaceService.Current.RootDirectory);
             if (_lspClient.IsRunning)
             {
-                await _lspClient.DidOpenAsync(tab.FilePath, tab.Document.Text, tab.DocumentVersion);
+                await _lspClient.DidOpenAsync(tab.FilePath, content, tab.DocumentVersion);
                 tab.IsLspOpened = true;
             }
         }
 
         RefreshLocalDocumentState(tab);
         await RefreshActiveDocumentIntelligenceAsync(tab);
+        RecordRecentFile(fullPath);
         StatusBarMessage = $"已打开：{fullPath}";
     }
 
@@ -1032,7 +1366,29 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     }
 
     [RelayCommand]
-    public Task RunAsync() => RunInternalAsync(syntaxCheckOnly: false, enableProfiler: false);
+    public Task RunAsync()
+    {
+        if (SelectedRunTarget is { } target)
+        {
+            if (!target.IsSupported)
+            {
+                StatusBarMessage = target.UnsupportedReason ?? $"{target.DisplayName} 当前不可运行。";
+                return Task.CompletedTask;
+            }
+
+            if (target.Kind == RunTargetKind.ProjectScript && target.ScriptEntry is { } script)
+            {
+                return RunProjectScriptAsync(script);
+            }
+
+            if (target.Kind == RunTargetKind.ProjectEntry)
+            {
+                return RunInternalAsync(syntaxCheckOnly: false, enableProfiler: false, projectEntryOnly: true);
+            }
+        }
+
+        return RunInternalAsync(syntaxCheckOnly: false, enableProfiler: false);
+    }
 
     [RelayCommand]
     public Task RunProjectEntryAsync() => RunInternalAsync(syntaxCheckOnly: false, enableProfiler: false, projectEntryOnly: true);
@@ -1045,43 +1401,69 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
 
     private async Task RunInternalAsync(bool syntaxCheckOnly, bool enableProfiler, bool projectEntryOnly = false)
     {
-        if (!await SaveDirtyDocumentsBeforeActionAsync()) return;
-        var (entryPath, error) = projectEntryOnly ? ResolveProjectEntry() : ResolveCurrentEntry();
-        if (entryPath is null)
+        var actionLabel = syntaxCheckOnly ? "语法检查" : enableProfiler ? "性能分析" : $"运行 ({SelectedMode})";
+        var sessionId = _runSession.TryBeginStart(actionLabel);
+        if (sessionId is null)
         {
-            StatusBarMessage = error ?? "无法确定运行入口。";
+            // 防重复启动：启动中/运行中/停止中连点不创建第二会话
             return;
         }
 
-        if (!DocumentClassifier.IsOld8Source(entryPath))
-        {
-            StatusBarMessage = "运行入口必须是 .old8 源码文件。";
-            return;
-        }
-
-        _runCts?.Cancel();
-        _runCts = new CancellationTokenSource();
-        var ct = _runCts.Token;
-
-        ClearOutput();
-        BottomTabIndex = enableProfiler ? 3 : 1;
-        IsRunning = true;
-
-        string? perfJsonPath = enableProfiler
-            ? Path.Combine(Path.GetTempPath(), $"old8lang-perf-{Guid.NewGuid():N}.json")
-            : null;
-        string? sourceHash = enableProfiler && File.Exists(entryPath)
-            ? ComputeTextHash(await File.ReadAllTextAsync(entryPath, ct))
-            : null;
+        var sid = sessionId.Value;
+        string? perfJsonPath = null;
 
         try
         {
+            if (!await SaveDirtyDocumentsBeforeActionAsync())
+            {
+                _runSession.CompleteFailed(sid, StatusBarMessage);
+                return;
+            }
+
+            var (entryPath, error) = projectEntryOnly ? ResolveProjectEntry() : ResolveCurrentEntry();
+            if (entryPath is null)
+            {
+                StatusBarMessage = error ?? "无法确定运行入口。";
+                _runSession.CompleteFailed(sid, StatusBarMessage);
+                return;
+            }
+
+            if (!DocumentClassifier.IsOld8Source(entryPath))
+            {
+                StatusBarMessage = "运行入口必须是 .old8 源码文件。";
+                _runSession.CompleteFailed(sid, StatusBarMessage);
+                return;
+            }
+
+            _runCts?.Cancel();
+            _runCts = new CancellationTokenSource();
+            var ct = _runCts.Token;
+
+            ClearOutput();
+            IsBottomDebugAreaVisible = true;
+            BottomTabIndex = enableProfiler ? 3 : 1;
+
+            perfJsonPath = enableProfiler
+                ? Path.Combine(Path.GetTempPath(), $"old8lang-perf-{Guid.NewGuid():N}.json")
+                : null;
+            string? sourceHash = enableProfiler && File.Exists(entryPath)
+                ? ComputeTextHash(await File.ReadAllTextAsync(entryPath, ct))
+                : null;
+
             var symbols = ParsePreprocessorSymbols();
             var runCfg = BuildCurrentRunConfig(entryPath);
             var envVars = _workspaceService.ResolveEnvironmentVariables(runCfg);
 
-            var actionLabel = syntaxCheckOnly ? "语法检查" : enableProfiler ? "性能分析" : $"运行 ({SelectedMode})";
-            AppendOutput($">>> {actionLabel}: {entryPath}\n");
+            if (!_runSession.TryMarkRunning(sid))
+            {
+                // 启动阶段用户已点停止
+                _runSession.CompleteExited(sid, null);
+                AppendSessionOutput(sid, "\n>>> 已取消启动。\n", allowAfterStop: true);
+                StatusBarMessage = "运行已停止";
+                return;
+            }
+
+            AppendSessionOutput(sid, $">>> {actionLabel}: {entryPath}\n");
             StatusBarMessage = $"正在{actionLabel}...";
 
             var exitCode = await _runnerService.RunFileAsync(
@@ -1093,12 +1475,17 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
                 syntaxCheckOnly: syntaxCheckOnly,
                 perfOutputJsonPath: perfJsonPath,
                 perfDetailed: enableProfiler && SelectedMode == ExecutionMode.Interpreter,
+                onOutput: line => AppendSessionOutput(sid, line + "\n"),
+                onError: line => AppendSessionOutput(sid, "[stderr] " + line + "\n"),
                 cancellationToken: ct);
 
-            AppendOutput($"\n>>> 进程退出，退出码：{exitCode}\n");
-            StatusBarMessage = $"{actionLabel}完成（退出码 {exitCode}）";
+            if (_runSession.CompleteExited(sid, exitCode))
+            {
+                AppendSessionOutput(sid, $"\n>>> 进程退出，退出码：{exitCode}\n", allowAfterStop: true);
+                StatusBarMessage = $"{actionLabel}完成（退出码 {exitCode}）";
+            }
 
-            if (enableProfiler && perfJsonPath is not null && File.Exists(perfJsonPath))
+            if (enableProfiler && perfJsonPath is not null && File.Exists(perfJsonPath) && _runSession.IsCurrentSession(sid))
             {
                 var json = await File.ReadAllTextAsync(perfJsonPath, Encoding.UTF8, ct);
                 var report = ProfilerReportParser.Parse(json, entryPath, sourceHash);
@@ -1108,17 +1495,28 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         }
         catch (OperationCanceledException)
         {
-            AppendOutput("\n>>> 已停止运行。\n");
-            StatusBarMessage = "运行已停止";
+            if (_runSession.CompleteExited(sid, null))
+            {
+                AppendSessionOutput(sid, "\n>>> 已停止运行。\n", allowAfterStop: true);
+                StatusBarMessage = "运行已停止";
+            }
         }
         catch (Exception ex)
         {
-            AppendOutput($"\n>>> 执行失败：{ex.Message}\n");
-            StatusBarMessage = $"执行失败：{ex.Message}";
+            if (_runSession.CompleteFailed(sid, ex.Message))
+            {
+                AppendSessionOutput(sid, $"\n>>> 执行失败：{ex.Message}\n", allowAfterStop: true);
+                StatusBarMessage = $"执行失败：{ex.Message}";
+            }
         }
         finally
         {
-            IsRunning = false;
+            // 兜底解锁，避免任何意外路径卡死按钮
+            if (_runSession.IsCurrentSession(sid) && _runSession.Snapshot.IsActive)
+            {
+                _runSession.CompleteFailed(sid, "会话异常终止");
+            }
+
             if (perfJsonPath is not null && File.Exists(perfJsonPath))
             {
                 try { File.Delete(perfJsonPath); } catch { }
@@ -1129,10 +1527,16 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     [RelayCommand]
     public void StopRun()
     {
+        var stoppedSession = _runSession.TryRequestStop();
+        if (stoppedSession is null)
+        {
+            // 幂等：已在停止或空闲时不重复操作
+            return;
+        }
+
         _runCts?.Cancel();
         _runnerService.Stop();
-        IsRunning = false;
-        StatusBarMessage = "已请求停止进程";
+        StatusBarMessage = "正在停止进程...";
     }
 
     [RelayCommand]
@@ -1150,14 +1554,6 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     [RelayCommand]
     public async Task StartDebugAsync()
     {
-        if (!await SaveDirtyDocumentsBeforeActionAsync()) return;
-        var (entryPath, error) = ResolveCurrentEntry();
-        if (entryPath is null)
-        {
-            StatusBarMessage = error ?? "无法确定调试入口。";
-            return;
-        }
-
         if (SelectedMode == ExecutionMode.Il)
         {
             Debug.StatusText = "IL 模式暂不支持源码断点调试：已禁用以 IL 启动调试。请切换到 VM 或解释模式；IL 仍可用运行命令与错误定位。";
@@ -1165,21 +1561,40 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
             return;
         }
 
-        if (!DocumentClassifier.IsOld8Source(entryPath))
-        {
-            Debug.StatusText = "调试入口必须是 .old8 源码文件。";
-            StatusBarMessage = Debug.StatusText;
-            return;
-        }
+        var sessionId = _debugSession.TryBeginStart($"DAP ({Debug.DebugMode})");
+        if (sessionId is null) return;
+        var sid = sessionId.Value;
+        _activeDebugSessionId = sid;
 
         try
         {
-            Debug.ResetSession();
-            Debug.IsDebugging = true;
-            Debug.StatusText = $"正在启动 DAP ({Debug.DebugMode})...";
+            if (!await SaveDirtyDocumentsBeforeActionAsync())
+            {
+                _debugSession.CompleteFailed(sid, StatusBarMessage);
+                return;
+            }
+
+            var (entryPath, error) = ResolveCurrentEntry();
+            if (entryPath is null)
+            {
+                StatusBarMessage = error ?? "无法确定调试入口。";
+                _debugSession.CompleteFailed(sid, StatusBarMessage);
+                return;
+            }
+
+            if (!DocumentClassifier.IsOld8Source(entryPath))
+            {
+                StatusBarMessage = "调试入口必须是 .old8 源码文件。";
+                _debugSession.CompleteFailed(sid, StatusBarMessage);
+                return;
+            }
+
+            Debug.ClearRuntimeState();
+            IsBottomDebugAreaVisible = true;
             BottomTabIndex = 1;
 
             var caps = await _dapClient.ConnectStdioAsync(_workspaceService.Current.RootDirectory);
+            if (!_debugSession.IsCurrentSession(sid)) return;
             Debug.ApplyCapabilities(caps);
 
             await SyncAllBreakpointsToDapAsync();
@@ -1196,13 +1611,12 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
                 await _dapClient.ConfigurationDoneAsync();
             }
 
-            Debug.StatusText = $"正在调试 ({Debug.DebugMode})：{Path.GetFileName(entryPath)}";
-            StatusBarMessage = Debug.StatusText;
+            _debugSession.TryMarkRunning(sid);
+            StatusBarMessage = $"正在调试 ({Debug.DebugMode})：{Path.GetFileName(entryPath)}";
         }
         catch (Exception ex)
         {
-            Debug.ResetSession();
-            Debug.StatusText = $"调试启动失败：{ex.Message}";
+            _debugSession.CompleteFailed(sid, ex.Message);
             AppendOutput($"[DAP] {ex.Message}\n");
         }
     }
@@ -1210,11 +1624,14 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     [RelayCommand]
     public async Task AttachRemoteDebugAsync()
     {
+        var sessionId = _debugSession.TryBeginStart($"远程 {Debug.RemoteHost}:{Debug.RemotePort}");
+        if (sessionId is null) return;
+        var sid = sessionId.Value;
+        _activeDebugSessionId = sid;
+
         try
         {
-            Debug.ResetSession();
-            Debug.IsDebugging = true;
-            Debug.StatusText = $"正在连接远程 DAP {Debug.RemoteHost}:{Debug.RemotePort}...";
+            Debug.ClearRuntimeState();
 
             var mappings = new List<DapPathMapping>();
             if (!string.IsNullOrWhiteSpace(_workspaceService.Current.RootDirectory) &&
@@ -1224,6 +1641,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
             }
 
             var caps = await _dapClient.ConnectTcpAsync(Debug.RemoteHost, Debug.RemotePort, mappings);
+            if (!_debugSession.IsCurrentSession(sid)) return;
             Debug.ApplyCapabilities(caps);
             await SyncAllBreakpointsToDapAsync();
 
@@ -1238,19 +1656,19 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
                 await _dapClient.ConfigurationDoneAsync();
             }
 
-            Debug.StatusText = $"已附加到远程 {Debug.RemoteHost}:{Debug.RemotePort}";
+            _debugSession.TryMarkRunning(sid);
+            StatusBarMessage = $"已附加到远程 {Debug.RemoteHost}:{Debug.RemotePort}";
         }
         catch (Exception ex)
         {
-            Debug.ResetSession();
-            Debug.StatusText = $"远程附加失败：{ex.Message}";
+            _debugSession.CompleteFailed(sid, ex.Message);
         }
     }
 
     [RelayCommand]
     public async Task DebugContinueAsync()
     {
-        if (!_dapClient.IsConnected) return;
+        if (!_dapClient.IsConnected || !_debugSession.TryBeginContinue(_activeDebugSessionId)) return;
         await ClearDebugInlineSnapshotAsync();
         Debug.ClearRuntimeState();
         await _dapClient.ContinueAsync(Debug.ActiveThreadId);
@@ -1260,14 +1678,14 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     [RelayCommand]
     public async Task DebugPauseAsync()
     {
-        if (!_dapClient.IsConnected) return;
+        if (!_dapClient.IsConnected || !_debugSession.Snapshot.CanPause) return;
         await _dapClient.PauseAsync(Debug.ActiveThreadId);
     }
 
     [RelayCommand]
     public async Task DebugStepOverAsync()
     {
-        if (!_dapClient.IsConnected) return;
+        if (!_dapClient.IsConnected || !_debugSession.Snapshot.CanStep) return;
         await ClearDebugInlineSnapshotAsync();
         await _dapClient.StepOverAsync(Debug.ActiveThreadId);
     }
@@ -1275,7 +1693,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     [RelayCommand]
     public async Task DebugStepInAsync()
     {
-        if (!_dapClient.IsConnected) return;
+        if (!_dapClient.IsConnected || !_debugSession.Snapshot.CanStep) return;
         await ClearDebugInlineSnapshotAsync();
         await _dapClient.StepInAsync(Debug.ActiveThreadId);
     }
@@ -1283,7 +1701,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     [RelayCommand]
     public async Task DebugStepOutAsync()
     {
-        if (!_dapClient.IsConnected) return;
+        if (!_dapClient.IsConnected || !_debugSession.Snapshot.CanStep) return;
         await ClearDebugInlineSnapshotAsync();
         await _dapClient.StepOutAsync(Debug.ActiveThreadId);
     }
@@ -1291,16 +1709,25 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     [RelayCommand]
     public async Task StopDebugAsync()
     {
-        await ClearDebugInlineSnapshotAsync();
-        await _dapClient.DisconnectAsync(terminateDebuggee: true);
-        Debug.ResetSession();
-        EditorDecorationsChanged?.Invoke();
+        var sid = _debugSession.TryRequestStop();
+        if (sid is null) return;
+        try
+        {
+            await ClearDebugInlineSnapshotAsync();
+            await _dapClient.DisconnectAsync(terminateDebuggee: true);
+        }
+        finally
+        {
+            _debugSession.CompleteExited(sid.Value);
+            Debug.ClearRuntimeState();
+            EditorDecorationsChanged?.Invoke();
+        }
     }
 
     [RelayCommand]
     public async Task EvaluateWatchAsync()
     {
-        if (!_dapClient.IsConnected || string.IsNullOrWhiteSpace(Debug.WatchExpression)) return;
+        if (!_dapClient.IsConnected || !_debugSession.Snapshot.CanEvaluate || string.IsNullOrWhiteSpace(Debug.WatchExpression)) return;
         try
         {
             var res = await _dapClient.EvaluateAsync(Debug.WatchExpression, Debug.SelectedFrame?.Id, "watch");
@@ -1314,6 +1741,12 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
 
     public async Task ToggleBreakpointAsync(string filePath, int line)
     {
+        if (SelectedMode == ExecutionMode.Il)
+        {
+            StatusBarMessage = "IL 模式暂不支持源码断点，请切换到 VM 或解释模式。";
+            return;
+        }
+
         if (line < 1 || !DocumentClassifier.IsOld8Source(filePath)) return;
         var existing = Debug.Breakpoints.FirstOrDefault(b =>
             string.Equals(b.FilePath, filePath, StringComparison.OrdinalIgnoreCase) && b.Line == line);
@@ -1696,6 +2129,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
                 WorkspaceRoot = _workspaceService.Current.RootDirectory,
                 OpenFiles = OpenTabs.Where(t => !t.IsReadOnly).Select(t => t.FilePath).ToList(),
                 ActiveFile = ActiveTab is { IsReadOnly: false } ? ActiveTab.FilePath : null,
+                RecentFiles = _recentFiles.Take(20).ToList(),
                 SelectedMode = SelectedMode,
                 SelectedEnvironment = SelectedEnvironment == "(默认)" ? null : SelectedEnvironment,
                 PreprocessorSymbols = ParsePreprocessorSymbols().ToList(),
@@ -1928,6 +2362,81 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         {
             ProjectScriptStatus = ProjectScripts.Count == 0 ? "项目未声明脚本" : "未选择脚本（上次脚本已失效）";
         }
+
+        RefreshRunTargets();
+    }
+
+    public void RefreshRunTargets()
+    {
+        var previousId = SelectedRunTarget?.Id;
+        var items = new List<RunTargetOption>();
+        var workspace = _workspaceService.Current;
+
+        if (workspace.Kind == WorkspaceKind.Project && workspace.ProjectConfig is { } config)
+        {
+            if (!string.IsNullOrWhiteSpace(config.Main))
+            {
+                items.Add(new RunTargetOption(
+                    "project:entry",
+                    RunTargetKind.ProjectEntry,
+                    $"项目入口 ({config.Main})",
+                    $"运行项目 main 入口：{config.Main}"));
+            }
+            else
+            {
+                items.Add(new RunTargetOption(
+                    "project:entry",
+                    RunTargetKind.ProjectEntry,
+                    "项目入口（未配置）",
+                    "o8package.json 未声明 main 字段",
+                    IsSupported: false,
+                    UnsupportedReason: "请在 o8package.json 中配置 main 入口，或选择当前文件/脚本"));
+            }
+        }
+
+        if (ActiveTab is { } tab)
+        {
+            if (tab.IsOld8File)
+            {
+                items.Add(new RunTargetOption(
+                    "file:current",
+                    RunTargetKind.CurrentFile,
+                    $"当前文件 ({tab.Title})",
+                    $"运行当前打开的文件：{tab.FilePath}"));
+            }
+            else
+            {
+                items.Add(new RunTargetOption(
+                    "file:current",
+                    RunTargetKind.CurrentFile,
+                    $"当前文件 ({tab.Title})",
+                    $"当前文档 {tab.Title} 不是 .old8 源码",
+                    IsSupported: false,
+                    UnsupportedReason: "仅支持运行 .old8 源码文件"));
+            }
+        }
+
+        foreach (var script in ProjectScripts)
+        {
+            items.Add(new RunTargetOption(
+                $"script:{script.DisplayLabel}",
+                RunTargetKind.ProjectScript,
+                $"脚本：{script.DisplayLabel}",
+                script.MaskedCommand,
+                IsSupported: !script.IsEnvironmentScript,
+                UnsupportedReason: script.IsEnvironmentScript ? "环境内脚本当前 CLI 不合并执行" : null,
+                ScriptEntry: script));
+        }
+
+        RunTargets.Clear();
+        foreach (var item in items)
+        {
+            RunTargets.Add(item);
+        }
+
+        SelectedRunTarget = (previousId is not null ? RunTargets.FirstOrDefault(t => t.Id == previousId) : null)
+                            ?? RunTargets.FirstOrDefault(t => t.IsSupported)
+                            ?? RunTargets.FirstOrDefault();
     }
 
     private void RefreshWorkspaceFromSavedConfig()
@@ -1978,76 +2487,101 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
             return;
         }
 
-        var configTab = OpenTabs.FirstOrDefault(t => t.IsProjectConfig);
-        if (configTab is not null)
+        var sessionId = _runSession.TryBeginStart($"脚本 {entry.DisplayLabel}");
+        if (sessionId is null)
         {
-            var index = JsonSourceIndex.Parse(configTab.Document.Text);
-            if (!index.IsValid)
-            {
-                var line = index.ErrorOffset >= 0
-                    ? JsonSourceIndex.LineFromOffset(configTab.Document.Text, index.ErrorOffset) + 1
-                    : 1;
-                ActiveTab = configTab;
-                NavigateToLocationRequested?.Invoke(configTab.FilePath, line, 1);
-                ProjectScriptStatus = $"o8package.json 存在语法错误（第 {line} 行），已中止运行。";
-                StatusBarMessage = ProjectScriptStatus;
-                return;
-            }
-
-            if (configTab.IsDirty)
-            {
-                if (configTab.CheckExternalModification())
-                {
-                    ProjectScriptStatus = "项目配置已被外部修改，已中止运行；请先重载或覆盖保存。";
-                    StatusBarMessage = ProjectScriptStatus;
-                    return;
-                }
-
-                if (ConfirmSaveAndRunAsync is not null)
-                {
-                    var confirmed = await ConfirmSaveAndRunAsync(entry.DisplayLabel);
-                    if (!confirmed) return;
-                }
-
-                try
-                {
-                    await SaveTabAsync(configTab);
-                }
-                catch (Exception ex)
-                {
-                    ProjectScriptStatus = $"保存配置失败：{ex.Message}（已中止运行，草稿保留）";
-                    StatusBarMessage = ProjectScriptStatus;
-                    return;
-                }
-            }
-
-            var latest = ProjectScriptIndex.Parse(configTab.Document.Text)
-                .FirstOrDefault(e => !e.IsEnvironmentScript && string.Equals(e.Name, entry.Name, StringComparison.Ordinal));
-            if (latest is null)
-            {
-                ProjectScriptStatus = $"脚本 “{entry.Name}” 已失效，请在配置中重新确认后运行。";
-                StatusBarMessage = ProjectScriptStatus;
-                return;
-            }
-
-            entry = latest;
+            // 防重复启动
+            return;
         }
 
-        _runCts?.Cancel();
-        _runCts = new CancellationTokenSource();
-        var ct = _runCts.Token;
-
-        ClearOutput();
-        BottomTabIndex = 1;
-        IsRunning = true;
-        IsProjectScriptRunning = true;
-        ActiveProjectScript = entry;
-        HasLastScript = true;
-        ProjectScriptStatus = $"运行中：{entry.DisplayLabel}";
-        StatusBarMessage = ProjectScriptStatus;
+        var sid = sessionId.Value;
 
         try
         {
+            var configTab = OpenTabs.FirstOrDefault(t => t.IsProjectConfig);
+            if (configTab is not null)
+            {
+                var index = JsonSourceIndex.Parse(configTab.Document.Text);
+                if (!index.IsValid)
+                {
+                    var line = index.ErrorOffset >= 0
+                        ? JsonSourceIndex.LineFromOffset(configTab.Document.Text, index.ErrorOffset) + 1
+                        : 1;
+                    ActiveTab = configTab;
+                    NavigateToLocationRequested?.Invoke(configTab.FilePath, line, 1);
+                    ProjectScriptStatus = $"o8package.json 存在语法错误（第 {line} 行），已中止运行。";
+                    StatusBarMessage = ProjectScriptStatus;
+                    _runSession.CompleteFailed(sid, ProjectScriptStatus);
+                    return;
+                }
+
+                if (configTab.IsDirty)
+                {
+                    if (configTab.CheckExternalModification())
+                    {
+                        ProjectScriptStatus = "项目配置已被外部修改，已中止运行；请先重载或覆盖保存。";
+                        StatusBarMessage = ProjectScriptStatus;
+                        _runSession.CompleteFailed(sid, ProjectScriptStatus);
+                        return;
+                    }
+
+                    if (ConfirmSaveAndRunAsync is not null)
+                    {
+                        var confirmed = await ConfirmSaveAndRunAsync(entry.DisplayLabel);
+                        if (!confirmed)
+                        {
+                            _runSession.CompleteExited(sid, null);
+                            return;
+                        }
+                    }
+
+                    try
+                    {
+                        await SaveTabAsync(configTab);
+                    }
+                    catch (Exception ex)
+                    {
+                        ProjectScriptStatus = $"保存配置失败：{ex.Message}（已中止运行，草稿保留）";
+                        StatusBarMessage = ProjectScriptStatus;
+                        _runSession.CompleteFailed(sid, ProjectScriptStatus);
+                        return;
+                    }
+                }
+
+                var latest = ProjectScriptIndex.Parse(configTab.Document.Text)
+                    .FirstOrDefault(e => !e.IsEnvironmentScript && string.Equals(e.Name, entry.Name, StringComparison.Ordinal));
+                if (latest is null)
+                {
+                    ProjectScriptStatus = $"脚本 “{entry.Name}” 已失效，请在配置中重新确认后运行。";
+                    StatusBarMessage = ProjectScriptStatus;
+                    _runSession.CompleteFailed(sid, ProjectScriptStatus);
+                    return;
+                }
+
+                entry = latest;
+            }
+
+            _runCts?.Cancel();
+            _runCts = new CancellationTokenSource();
+            var ct = _runCts.Token;
+
+            ClearOutput();
+            IsBottomDebugAreaVisible = true;
+            BottomTabIndex = 1;
+            IsProjectScriptRunning = true;
+            ActiveProjectScript = entry;
+            HasLastScript = true;
+            ProjectScriptStatus = $"运行中：{entry.DisplayLabel}";
+            StatusBarMessage = ProjectScriptStatus;
+
+            if (!_runSession.TryMarkRunning(sid))
+            {
+                _runSession.CompleteExited(sid, null);
+                ProjectScriptStatus = $"{entry.DisplayLabel}：已停止";
+                StatusBarMessage = ProjectScriptStatus;
+                return;
+            }
+
             // 脚本命令自带 --env 时由 CLI 决定环境文件优先级，IDE 不再注入进程环境覆盖它。
             var commandUsesEnvFile = ProjectScriptIndex.CommandDeclaresEnvFile(entry.Command);
             var envVars = commandUsesEnvFile
@@ -2055,36 +2589,51 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
                 : _workspaceService.ResolveEnvironmentVariables(BuildCurrentRunConfig(null));
             if (commandUsesEnvFile)
             {
-                AppendOutput(">>> 脚本命令显式使用 --env，已跳过 IDE 环境变量注入。\n");
+                AppendSessionOutput(sid, ">>> 脚本命令显式使用 --env，已跳过 IDE 环境变量注入。\n");
             }
 
-            AppendOutput($">>> run {entry.Name}  (cwd={workspace.RootDirectory})\n");
+            AppendSessionOutput(sid, $">>> run {entry.Name}  (cwd={workspace.RootDirectory})\n");
 
             var exitCode = await _runnerService.RunScriptAsync(
                 entry.Name,
                 workspace.RootDirectory,
                 environmentVariables: envVars,
+                onOutput: line => AppendSessionOutput(sid, line + "\n"),
+                onError: line => AppendSessionOutput(sid, "[stderr] " + line + "\n"),
                 cancellationToken: ct);
 
-            AppendOutput($"\n>>> 进程退出，退出码：{exitCode}\n");
-            ProjectScriptStatus = $"{entry.DisplayLabel}：退出码 {exitCode}";
-            StatusBarMessage = ProjectScriptStatus;
+            if (_runSession.CompleteExited(sid, exitCode))
+            {
+                AppendSessionOutput(sid, $"\n>>> 进程退出，退出码：{exitCode}\n", allowAfterStop: true);
+                ProjectScriptStatus = $"{entry.DisplayLabel}：退出码 {exitCode}";
+                StatusBarMessage = ProjectScriptStatus;
+            }
         }
         catch (OperationCanceledException)
         {
-            AppendOutput("\n>>> 已停止脚本。\n");
-            ProjectScriptStatus = $"{entry.DisplayLabel}：已停止";
-            StatusBarMessage = ProjectScriptStatus;
+            if (_runSession.CompleteExited(sid, null))
+            {
+                AppendSessionOutput(sid, "\n>>> 已停止脚本。\n", allowAfterStop: true);
+                ProjectScriptStatus = $"{entry.DisplayLabel}：已停止";
+                StatusBarMessage = ProjectScriptStatus;
+            }
         }
         catch (Exception ex)
         {
-            AppendOutput($"\n>>> 脚本执行失败：{ex.Message}\n");
-            ProjectScriptStatus = $"脚本执行失败：{ex.Message}";
-            StatusBarMessage = ProjectScriptStatus;
+            if (_runSession.CompleteFailed(sid, ex.Message))
+            {
+                AppendSessionOutput(sid, $"\n>>> 脚本执行失败：{ex.Message}\n", allowAfterStop: true);
+                ProjectScriptStatus = $"脚本执行失败：{ex.Message}";
+                StatusBarMessage = ProjectScriptStatus;
+            }
         }
         finally
         {
-            IsRunning = false;
+            if (_runSession.IsCurrentSession(sid) && _runSession.Snapshot.IsActive)
+            {
+                _runSession.CompleteFailed(sid, "脚本会话异常终止");
+            }
+
             IsProjectScriptRunning = false;
         }
     }
@@ -2178,15 +2727,51 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         _lspClient.ServerErrorReceived += err => AppendBuildLog($"[LSP stderr] {err}");
         _lspClient.ServerExited += () => Dispatcher.UIThread.Post(() => LspStatusText = "LSP: 已退出（可点击重启）");
 
-        _runnerService.OutputReceived += line => AppendOutput(line + "\n");
-        _runnerService.ErrorReceived += line => AppendOutput("[stderr] " + line + "\n");
+        _runSession.StateChanged += snapshot =>
+        {
+            void Apply()
+            {
+                RunSessionState = snapshot.State;
+                RunSessionStatusText = snapshot.StatusSummary;
+            }
+
+            if (Application.Current is null || Dispatcher.UIThread.CheckAccess()) Apply();
+            else Dispatcher.UIThread.Post(Apply);
+        };
+
+        _debugSession.StateChanged += snapshot =>
+        {
+            void Apply()
+            {
+                Debug.ApplySessionSnapshot(snapshot);
+                OnPropertyChanged(nameof(CanStartDebug));
+                OnPropertyChanged(nameof(DebugStartTooltip));
+            }
+
+            if (Application.Current is null || Dispatcher.UIThread.CheckAccess()) Apply();
+            else Dispatcher.UIThread.Post(Apply);
+        };
+
         _workerClient.WorkerStderrReceived += line => AppendBuildLog("[Worker] " + line);
 
-        _dapClient.OutputReceived += ev => AppendOutput($"[{ev.Category}] {ev.Output}");
+        _dapClient.OutputReceived += ev =>
+        {
+            var sid = _activeDebugSessionId;
+            if (sid > 0 && _debugSession.IsCurrentSession(sid))
+            {
+                AppendOutput($"[{ev.Category}] {ev.Output}");
+            }
+        };
         _dapClient.ProtocolLog += log => AppendBuildLog(log);
         _dapClient.Terminated += () => Dispatcher.UIThread.Post(() =>
         {
-            Debug.ResetSession();
+            var sid = _activeDebugSessionId;
+            if (sid > 0)
+            {
+                _debugSession.CompleteExited(sid);
+            }
+
+            Debug.ClearRuntimeState();
             ResetBreakpointVerification();
             _ = ClearDebugInlineSnapshotAsync();
             EditorDecorationsChanged?.Invoke();
@@ -2194,8 +2779,12 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         _dapClient.Stopped += ev => Dispatcher.UIThread.Post(() => _ = HandleDapStoppedAsync(ev));
         _dapClient.Continued += _ => Dispatcher.UIThread.Post(() =>
         {
-            Debug.ClearRuntimeState();
-            EditorDecorationsChanged?.Invoke();
+            var sid = _activeDebugSessionId;
+            if (sid > 0 && _debugSession.TryMarkRunning(sid))
+            {
+                Debug.ClearRuntimeState();
+                EditorDecorationsChanged?.Invoke();
+            }
         });
 
         _workspaceService.ExternalFileChanged += changedPath =>
@@ -2211,9 +2800,14 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
 
     private async Task HandleDapStoppedAsync(DapStoppedEvent ev)
     {
-        Debug.IsPaused = true;
+        var sid = _activeDebugSessionId;
+        var detail = string.IsNullOrEmpty(ev.Description) ? ev.Reason : $"{ev.Reason} ({ev.Description})";
+        if (sid > 0 && !_debugSession.TryMarkPaused(sid, detail))
+        {
+            return;
+        }
+
         Debug.ActiveThreadId = ev.ThreadId;
-        Debug.StatusText = $"已暂停：{ev.Reason}" + (string.IsNullOrEmpty(ev.Description) ? "" : $" ({ev.Description})");
 
         try
         {
@@ -2513,6 +3107,20 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         OutputText = "";
     }
 
+    private void AppendSessionOutput(long sessionId, string text, bool allowAfterStop = false)
+    {
+        if (allowAfterStop)
+        {
+            if (!_runSession.IsCurrentSession(sessionId)) return;
+        }
+        else if (!_runSession.TryAcceptOutput(sessionId))
+        {
+            return;
+        }
+
+        AppendOutput(text);
+    }
+
     private void AppendOutput(string text)
     {
         Dispatcher.UIThread.Post(() =>
@@ -2550,6 +3158,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         SaveSession();
+        UnifiedSearch.Dispose();
         _astDebounceCts?.Cancel();
         _localDocDebounceCts?.Cancel();
         _runCts?.Cancel();

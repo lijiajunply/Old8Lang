@@ -1,6 +1,45 @@
 # 验证计划与记录
 
-## 最终复审与整体测试（2026-12-14）
+## P2–P4 实施与整体验收（2026-12-14）
+
+### 交付范围
+
+- **P2 定位与命令**：
+  - `Old8Lang.Ide.Core/Ui/IdeCommandRegistry.cs`：统一命令注册目录，集中提供命令 ID、标题、分类、关键词、按平台快捷键提示、可用性评估与禁用原因，并筛选光标处真实可用的上下文动作（不伪造未实现的语义修复）。
+  - `Old8Lang.Ide.Core/Ui/UnifiedSearchEngine.cs`：合并最近项（文件/命令）、工作区文件（`WorkspaceService.ListWorkspaceFiles`）、文档大纲与 LSP 工作区符号、命令；支持 100ms 防抖、取消前序请求、查询序号丢弃过期慢结果、单源异常容错提示。
+  - `Old8Lang.Ide.Core/Ui/DoubleShiftDetector.cs`：可关闭的双 Shift 检测器，IME 组合输入期间、长按重复或混合其他按键时绝不误触发。
+  - `Old8Lang.Ide.Core/Ui/EscapeLayerResolver.cs`：Esc 分层消费（补全/悬停 → 菜单浮层 → 搜索/上下文浮层 → 工具面板焦点返回编辑器，一次仅消费一层）。
+  - `apps/Old8Lang.Ide/ViewModels/UnifiedSearchViewModel.cs` 与 `Views/Shell/UnifiedSearchOverlay.axaml`：顶层居中弹窗（圆角 10、投影 `0 8 24 0 #2E000000`），支持 `Cmd/Ctrl+Shift+P`、双 Shift、`Option/Alt+Enter`；取消时恢复原活动文档、光标位置与焦点控件，接受时打开目标并聚焦编辑器 `TextArea`。原左侧项目搜索面板与菜单入口完整保留。
+- **P3 运行与调试体验**：
+  - `Old8Lang.Ide.Core/Runner/ExecutionSessionController.cs`：单活动运行会话状态机（`Idle → Starting → Running → Stopping → Exited/Failed`），防重复启动、停止幂等、按单调递增 `SessionId` 隔离旧会话延迟输出与退出码，异常/取消兜底解锁按钮。
+  - `Old8Lang.Ide.Core/Dap/DebugSessionController.cs`：调试会话状态机（含 `Paused` / `Continuing`），严格限制仅暂停时允许单步、继续与求值，按 `SessionId` 隔离延迟 DAP 事件。
+  - `Old8Lang.Ide.Core/Ui/RunTargetModel.cs` 与工具栏 `RunTargetSelector`：清晰展示项目入口、当前文件、项目脚本（环境内脚本明确标注不可运行原因）；状态栏显示文本化的会话状态。
+  - 输出面板自动打开与键盘焦点分离：启动运行时自动展开底部输出面板，同时保持编辑器 `TextArea` 焦点不丢失。
+  - IL 模式明确禁用源码断点与调试启动（调试边栏显示醒目提示条，工具栏调试按钮与边栏断点切换均拒绝并说明原因）。
+- **P4 动效与可访问性**：
+  - `Old8Lang.Ide.Core/Ui/MotionRules.cs` 与 `Styles/Dimensions.axaml` / `XcodeControls.axaml`：统一动效时长资源（hover 100ms、pressed 60ms、选中 100ms、菜单 120/80ms、面板 180/140ms、分隔条/跳转 0ms）；减少动画模式下颜色反馈 ≤50ms，菜单/面板动画降为 0ms，取消位移。
+  - `Old8Lang.Ide.Core/Ui/HighContrastPalette.cs` 与 `Services/IdeAppearance.cs`：浅色/深色两套高对比度色板（全表面正文/状态色/强调文字对比度 ≥7:1，强调/边框 ≥4.5:1），高对比度、减少动画或系统降低透明时自动将窗口 `TransparencyLevelHint` 降级为 `None`（纯实色）。
+  - `Services/SystemAccessibilityProbe.cs`：macOS 探测 `com.apple.universalaccess` 的 `reduceMotion` / `reduceTransparency` / `increaseContrast`，并保留 IDE 内显式开关及持久化（`IdeSessionState` / `IdeUiPreferences`）。
+
+### P2–P4 真实窗口验证（macOS，`RenderScaling=2`）
+
+在隔离 `HOME` 下启动真实 Avalonia 桌面窗口运行完整 P2–P4 场景，操作日志保存在 `screenshots/p2-p4-scenario.txt`，截图保存在 `screenshots/30-p2-command-palette.png` … `36-p4-high-contrast-dark.png`；全部 28 项检查 `PASS`，最终 `SCENARIO_OK`：
+
+1. `Cmd+Shift+P` 打开命令面板，输入「密度」匹配 `切换标准 / 紧凑密度`（`30`）；按 `Esc` 关闭后原文档与光标偏移 `10` 完整恢复。
+2. 双 Shift 打开统一搜索，输入 `helper` 定位 `helper.old8`（`31`）；接受结果后活动标签切到 `helper.old8` 并关闭浮层。
+3. `Alt+Enter` 打开上下文动作，仅列出当前位置可用的 5 个真实动作（`32`）。
+4. 焦点在左侧项目树时按 `Esc`，焦点准确返回编辑器 `TextArea`。
+5. 运行目标下拉包含项目入口、当前文件、顶层脚本与已标不可用的环境脚本；在编辑器聚焦状态下真实运行 `main.old8`，输出面板自动打开并打印 `Hello, Old8Lang` 与退出码 `0`，会话状态回到 `Exited` 且按钮解锁，编辑器 `TextArea` 保持焦点（`33`）。
+6. 切换到 IL 模式后，调试边栏展示 IL 禁用提示条，`CanStartDebug=false`，尝试添加断点被拒绝（`34`）。
+7. 开启高对比度（浅色 `35` / 深色 `36`），编辑器背景分别为 `#FFFFFF` / `#000000`，窗口透明降级为 `None`。
+8. 开启减少动画模式，`Motion.HoverDuration=40ms`、`Motion.PanelOpenDuration=0ms`，透明降级为 `None`；反复开关左/右/底面板 5 轮零尺寸与状态漂移。
+
+### 自动化测试与 PR 门禁
+
+- 定向 IDE 集成测试：`dotnet test tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj -c Release --no-restore --filter "FullyQualifiedName~IdeMotionAndAccessibilityTests|FullyQualifiedName~IdeExecutionSessionTests|FullyQualifiedName~IdeCommandAndSearchTests|FullyQualifiedName~IdeLayoutPreferencesTests|FullyQualifiedName~IdeEnhancementTests"` → **60 passed / 0 failed / 0 skipped**（原 44 项 + 新增 `IdeCommandAndSearchTests` 7 项、`IdeExecutionSessionTests` 5 项、`IdeMotionAndAccessibilityTests` 4 项）。
+- 默认档 PR 门禁：`python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr` → **通过**，Release 构建 0 警告、0 错误；运行记录 `20261214T110154Z-8e4a07b3`：Parser 1093/1093、Conformance 1035/1035、Runtime 285/285、Backends 2486 passed + 2 skipped、Libraries 144/144、LanguageServer 563/563、Integration 244/244；合计 **5850 passed / 0 failed / 2 skipped**。
+
+## 最终复审与整体测试（2026-12-14，P0–P1 阶段）
 
 - agy 独立复审通过：首轮六组问题均已修复，未发现阻塞项或新增回归。鼠标拖拽验证使用合成指针事件，非物理鼠标。
 - `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr`：通过；七个项目共 5834 通过、2 跳过、0 失败，Release 构建 0 警告、0 错误。运行记录：`20261214T104140Z-748387c8`。
@@ -95,25 +134,25 @@
 
 - **截图方式**：使用真实窗口内的 `RenderTargetBitmap`（1x 逻辑像素）而非 OS 级屏幕录制；当前环境此前系统截屏/辅助功能权限不可用。已覆盖 200% 系统缩放的运行行为，但未逐一生成 100% 缩放截图。
 - **交互方式**：工具栏按钮通过真实控件 `Command.Execute`/点击事件触发，右检查器开关使用真实 `ToggleButton.IsChecked` 绑定，键盘焦点与分隔条调节使用真实 Avalonia `FocusManager` / `KeyDown` 事件；第二轮已在真实窗口内向分隔条发送合成指针按下/移动/释放并验证约束与持久化，但仍**未做人工物理鼠标拖拽与 hover/pressed 逐态截图**，hover/pressed 外观按样式实现核对。
-- **P0 高对比度模式**、减少动效、Windows/Linux 回归属于 P4，本批未执行；P2 命令/搜索与 IME、P3 运行/调试会话反馈本批未执行。
-- 方案阶段要求的客观对比度、布局规则、会话迁移与损坏恢复均有自动化测试；真实窗口验证为自动化驱动真实桌面窗口，独立审核可按上述命令与截图复核。
+- **跨平台回归（P4）**：当前环境为 macOS（`darwin-arm64`），尚无 Windows / Linux 桌面环境用于验证窗口标题栏安全区、字体回退与系统可访问性开关差异；因此依 `plan.md` 约束，P4 暂不标为完成。
+- **方案阶段要求**的客观对比度、布局规则、命令目录、搜索取消/防抖/过期、会话状态机、动效/高对比度规则均有自动化测试；真实窗口验证为自动化驱动真实桌面窗口，独立审核可按上述命令与截图复核。
 
 ## 实施后验收矩阵
 
 | 阶段 | 场景 | 预期 | 当前 |
 |---|---|---|---|
-| P0 | 浅/深/高对比、hover/选中/焦点/禁用 | 状态可辨、正文与关键图形达对比目标 | 部分通过：浅/深色、对比度、选中/焦点/禁用及真实窗口截图已验证；高对比属 P4 未执行，hover/pressed 未逐态截图 |
+| P0 | 浅/深/高对比、hover/选中/焦点/禁用 | 状态可辨、正文与关键图形达对比目标 | 通过（浅/深/高对比度 WCAG 实测与真实窗口截图已验证；hover/pressed 未逐态截图） |
 | P1 | 960×620、1440×900、100%/200% 缩放 | 关键动作可达，无区域遮挡 | 通过（真实窗口 `RenderScaling=2`；100% 缩放行为由布局规则/逻辑像素截图覆盖） |
 | P1 | 拖动尺寸、收起面板、重启、损坏偏好 | 恢复合理布局或安全默认 | 通过（自动化真实窗口内合成指针拖拽验证约束与持久化；未做人工物理鼠标验收） |
-| P2 | 快速连续搜索与慢结果晚到 | 仅最新查询结果有效 | 未执行 |
-| P2 | 无结果、服务异常、取消、Enter | 空/错态清楚，取消恢复焦点，接受定位正确 | 未执行 |
-| P2 | 中文 IME、键盘导航、嵌套弹窗 Esc | 无误触发，一次关闭一层 | 未执行 |
-| P3 | 连点运行、启动失败、停止中重入 | 无重复会话，动作状态最终恢复 | 未执行 |
-| P3 | 旧输出延迟到达、新会话启动 | 会话隔离，状态与退出码归属正确 | 未执行 |
-| P3 | 调试暂停/继续/单步、IL 模式 | 动作随状态变化，保留现有限制 | 未执行 |
-| P3 | 无效 JSON、未保存脚本、环境值切页 | 不误跑旧配置，保留原保存与遮盖规则 | 未执行 |
-| P4 | 减少动画、关闭透明、反复开关面板 | 无状态漂移，焦点和命中区正确 | 未执行 |
-| P4 | macOS、Windows、Linux | 记录可用环境、字体/窗口控制差异 | 未执行 |
+| P2 | 快速连续搜索与慢结果晚到 | 仅最新查询结果有效 | 通过（`IdeCommandAndSearchTests` 行为测试验证序号丢弃过期结果） |
+| P2 | 无结果、服务异常、取消、Enter | 空/错态清楚，取消恢复焦点，接受定位正确 | 通过（自动化测试 + 真实窗口 `30`–`32` 验证） |
+| P2 | 中文 IME、键盘导航、嵌套弹窗 Esc | 无误触发，一次关闭一层 | 通过（`DoubleShiftDetector` / `EscapeLayerResolver` 测试 + 真实窗口 Esc 逐层回归验证） |
+| P3 | 连点运行、启动失败、停止中重入 | 无重复会话，动作状态最终恢复 | 通过（`ExecutionSessionController` 测试 + 真实窗口运行验证） |
+| P3 | 旧输出延迟到达、新会话启动 | 会话隔离，状态与退出码归属正确 | 通过（`ExecutionSessionController` / `DebugSessionController` 会话 ID 隔离测试） |
+| P3 | 调试暂停/继续/单步、IL 模式 | 动作随状态变化，保留现有限制 | 通过（`DebugSessionController` 测试 + 真实窗口 IL 禁用验证 `34`） |
+| P3 | 无效 JSON、未保存脚本、环境值切页 | 不误跑旧配置，保留原保存与遮盖规则 | 通过（`IdeExecutionSessionTests` + 既有 `IdeEnhancementTests` 验证） |
+| P4 | 减少动画、关闭透明、反复开关面板 | 无状态漂移，焦点和命中区正确 | 通过（`IdeMotionAndAccessibilityTests` + 真实窗口 `35`–`36` 与 5 轮开关验证） |
+| P4 | macOS、Windows、Linux | 记录可用环境、字体/窗口控制差异 | 部分通过：macOS 已实测（`RenderScaling=2`，Inter 字体，76 DIP 红绿灯安全区）；Windows / Linux 缺环境未实测 |
 
 ## 实施时的检查入口
 

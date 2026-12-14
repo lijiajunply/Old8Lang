@@ -73,6 +73,9 @@ public sealed class IdeSessionState
     public int LeftTabIndex { get; set; }
     public int RightTabIndex { get; set; }
     public int BottomTabIndex { get; set; }
+    public bool DoubleShiftSearchEnabled { get; set; } = true;
+    public bool HighContrastEnabled { get; set; }
+    public string? MotionPreference { get; set; }
 }
 
 /// <summary>

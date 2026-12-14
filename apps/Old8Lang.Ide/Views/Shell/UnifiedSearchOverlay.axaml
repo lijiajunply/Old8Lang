@@ -1,0 +1,152 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Old8Lang.Ide.ViewModels"
+             xmlns:ui="using:Old8Lang.Ide.Core.Ui"
+             x:Class="Old8Lang.Ide.Views.Shell.UnifiedSearchOverlay"
+             x:DataType="vm:UnifiedSearchViewModel"
+             IsVisible="{Binding IsOpen}">
+    <Grid>
+        <!-- 半透明背景遮罩：点击外部取消并恢复焦点 -->
+        <Border Name="Backdrop"
+                Background="#40000000"
+                PointerPressed="OnBackdropPointerPressed" />
+
+        <!-- 居中浮层弹窗：圆角 10，阴影 offsetY=8 blur=24 alpha=0.18 -->
+        <Border Name="DialogSurface"
+                Width="600"
+                MaxWidth="640"
+                MaxHeight="480"
+                Margin="24,52,24,24"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Top"
+                Background="{DynamicResource Surface.Popup}"
+                BorderBrush="{DynamicResource Border.Default}"
+                BorderThickness="1"
+                CornerRadius="{DynamicResource Radius.Popup}"
+                BoxShadow="0 8 24 0 #2E000000">
+            <DockPanel LastChildFill="True">
+                <!-- 顶部标题 + 输入框 + 分类筛选 -->
+                <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="12,12,12,8">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="{Binding HeaderTitle}"
+                                   FontSize="12"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource Text.Secondary}"
+                                   VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1"
+                                   Text="↑↓ 选择 · Enter 打开 · Tab 切换分类 · Esc 取消"
+                                   FontSize="11"
+                                   Foreground="{DynamicResource Text.Muted}"
+                                   VerticalAlignment="Center" />
+                    </Grid>
+
+                    <TextBox Name="SearchInputBox"
+                             Text="{Binding Query}"
+                             PlaceholderText="{Binding PlaceholderText}"
+                             FontSize="13"
+                             AutomationProperties.Name="统一搜索输入框"
+                             KeyDown="OnSearchInputKeyDown" />
+
+                    <!-- 分类切换条（上下文动作模式隐藏） -->
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="4"
+                                IsVisible="{Binding !IsContextActionMode}">
+                        <RadioButton Classes="xcode-segment-tab" GroupName="SearchScope"
+                                     Content="全部" IsChecked="{Binding IsScopeAll, Mode=OneWay}"
+                                     Command="{Binding SelectScopeAllCommand}" />
+                        <RadioButton Classes="xcode-segment-tab" GroupName="SearchScope"
+                                     Content="最近" IsChecked="{Binding IsScopeRecent, Mode=OneWay}"
+                                     Command="{Binding SelectScopeRecentCommand}" />
+                        <RadioButton Classes="xcode-segment-tab" GroupName="SearchScope"
+                                     Content="文件" IsChecked="{Binding IsScopeFiles, Mode=OneWay}"
+                                     Command="{Binding SelectScopeFilesCommand}" />
+                        <RadioButton Classes="xcode-segment-tab" GroupName="SearchScope"
+                                     Content="符号" IsChecked="{Binding IsScopeSymbols, Mode=OneWay}"
+                                     Command="{Binding SelectScopeSymbolsCommand}" />
+                        <RadioButton Classes="xcode-segment-tab" GroupName="SearchScope"
+                                     Content="命令" IsChecked="{Binding IsScopeCommands, Mode=OneWay}"
+                                     Command="{Binding SelectScopeCommandsCommand}" />
+                    </StackPanel>
+
+                    <!-- 服务异常或禁用提示条 -->
+                    <Border IsVisible="{Binding HasWarning}"
+                            Background="{DynamicResource Surface.Card}"
+                            BorderBrush="{DynamicResource Status.Warning}"
+                            BorderThickness="1"
+                            CornerRadius="{DynamicResource Radius.ControlSmall}"
+                            Padding="8,4">
+                        <TextBlock Text="{Binding WarningMessage}"
+                                   FontSize="12"
+                                   Foreground="{DynamicResource Status.Warning}"
+                                   TextWrapping="Wrap" />
+                    </Border>
+                </StackPanel>
+
+                <!-- 分隔线 -->
+                <Border DockPanel.Dock="Top" Height="1" Background="{DynamicResource Border.Default}" />
+
+                <!-- 结果列表 / 空态 / 加载态 -->
+                <Grid MinHeight="120">
+                    <ListBox Name="ResultsListBox"
+                             Classes="xcode-list"
+                             Padding="6"
+                             ItemsSource="{Binding Results}"
+                             SelectedItem="{Binding SelectedItem}"
+                             DoubleTapped="OnResultDoubleTapped"
+                             KeyDown="OnResultsKeyDown"
+                             AutomationProperties.Name="统一搜索结果列表">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate DataType="ui:UnifiedSearchItem">
+                                <Grid ColumnDefinitions="Auto,*,Auto" Margin="4,3" ColumnSpacing="8">
+                                    <Border Grid.Column="0"
+                                            Background="{DynamicResource Control.SegmentedBg}"
+                                            CornerRadius="4"
+                                            Padding="6,2"
+                                            VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding KindBadge}"
+                                                   FontSize="11"
+                                                   Foreground="{DynamicResource Text.Secondary}" />
+                                    </Border>
+
+                                    <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Title}"
+                                                   FontSize="13"
+                                                   FontWeight="Medium"
+                                                   Foreground="{DynamicResource Text.Primary}"
+                                                   TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding DisplaySubtitle}"
+                                                   FontSize="11"
+                                                   Foreground="{DynamicResource Text.Muted}"
+                                                   TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+
+                                    <TextBlock Grid.Column="2"
+                                               Text="{Binding ShortcutHint}"
+                                               FontSize="11"
+                                               Foreground="{DynamicResource Text.Secondary}"
+                                               VerticalAlignment="Center"
+                                               IsVisible="{Binding ShortcutHint, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <TextBlock Text="正在搜索..."
+                               IsVisible="{Binding IsSearching}"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center"
+                               FontSize="12"
+                               Foreground="{DynamicResource Text.Muted}" />
+
+                    <TextBlock Text="{Binding EmptyMessage}"
+                               IsVisible="{Binding ShowEmptyState}"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center"
+                               FontSize="12"
+                               Foreground="{DynamicResource Text.Muted}"
+                               Margin="16" />
+                </Grid>
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>

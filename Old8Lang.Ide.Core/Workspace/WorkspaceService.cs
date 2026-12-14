@@ -231,6 +231,27 @@ public sealed class WorkspaceService : IDisposable
         return [root];
     }
 
+    /// <summary>枚举工作区中的文件候选列表，供统一搜索使用。</summary>
+    public IReadOnlyList<Ui.SearchFileCandidate> ListWorkspaceFiles(int maxFiles = 2000, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(Current.RootDirectory) || !Directory.Exists(Current.RootDirectory))
+        {
+            return [];
+        }
+
+        var root = Current.RootDirectory;
+        var results = new List<Ui.SearchFileCandidate>();
+        foreach (var file in EnumerateWorkspaceFiles(root))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (results.Count >= maxFiles) break;
+            var rel = Path.GetRelativePath(root, file).Replace('\\', '/');
+            results.Add(new Ui.SearchFileCandidate(file, rel, Path.GetFileName(file)));
+        }
+
+        return results;
+    }
+
     public async Task<IReadOnlyList<TextSearchMatch>> SearchTextAsync(
         string query,
         bool caseSensitive = false,

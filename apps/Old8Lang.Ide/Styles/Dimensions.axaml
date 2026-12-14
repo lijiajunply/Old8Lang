@@ -23,4 +23,13 @@
     <Thickness x:Key="Density.PanelPadding">12</Thickness>
     <Thickness x:Key="Density.ControlPadding">10,4</Thickness>
     <x:Double x:Key="Icon.DefaultSize">16</x:Double>
+
+    <!-- 动效时长令牌（由 IdeAppearance.ApplyMotion 按正常 / 减少动画动态更新） -->
+    <x:TimeSpan x:Key="Motion.HoverDuration">0:0:0.10</x:TimeSpan>
+    <x:TimeSpan x:Key="Motion.PressedDuration">0:0:0.06</x:TimeSpan>
+    <x:TimeSpan x:Key="Motion.SelectionDuration">0:0:0.10</x:TimeSpan>
+    <x:TimeSpan x:Key="Motion.MenuOpenDuration">0:0:0.12</x:TimeSpan>
+    <x:TimeSpan x:Key="Motion.MenuCloseDuration">0:0:0.08</x:TimeSpan>
+    <x:TimeSpan x:Key="Motion.PanelOpenDuration">0:0:0.18</x:TimeSpan>
+    <x:TimeSpan x:Key="Motion.PanelCloseDuration">0:0:0.14</x:TimeSpan>
 </ResourceDictionary>

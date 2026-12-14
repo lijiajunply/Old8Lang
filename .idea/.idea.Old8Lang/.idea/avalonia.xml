@@ -5,6 +5,7 @@
       <map>
         <entry key="apps/Old8Lang.Ide/App.axaml" value="apps/Old8Lang.Ide/Old8Lang.Ide.csproj" />
         <entry key="apps/Old8Lang.Ide/Views/MainWindow.axaml" value="apps/Old8Lang.Ide/Old8Lang.Ide.csproj" />
+        <entry key="apps/Old8Lang.Ide/Views/Shell/TitleToolbarView.axaml" value="apps/Old8Lang.Ide/Old8Lang.Ide.csproj" />
       </map>
     </option>
   </component>

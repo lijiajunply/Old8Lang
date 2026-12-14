@@ -48,6 +48,16 @@ public partial class MainWindow : Window
     private int _hoverColumn = -1;
     private WorkspaceLayoutPlan? _lastLayoutPlan;
     private bool _workspaceLayoutInitialized;
+    private readonly DoubleShiftDetector _doubleShiftDetector = new();
+    private bool _isImeComposing;
+    private FocusSnapshot? _savedFocusBeforeOverlay;
+
+    private sealed record FocusSnapshot(
+        IInputElement? FocusedElement,
+        DocumentTabViewModel? ActiveTab,
+        int CaretOffset,
+        int SelectionStart,
+        int SelectionLength);
 
     public MainWindow()
     {
@@ -64,6 +74,10 @@ public partial class MainWindow : Window
         ActualThemeVariantChanged += OnActualThemeVariantChanged;
         SizeChanged += OnWindowSizeChanged;
         AddHandler(GotFocusEvent, OnWindowGotFocus, RoutingStrategies.Bubble, handledEventsToo: true);
+        AddHandler(KeyDownEvent, OnWindowTunnelKeyDown, RoutingStrategies.Tunnel, handledEventsToo: true);
+        AddHandler(KeyUpEvent, OnWindowTunnelKeyUp, RoutingStrategies.Tunnel, handledEventsToo: true);
+        AddHandler(TextInputEvent, OnWindowTunnelTextInput, RoutingStrategies.Tunnel, handledEventsToo: true);
+        Deactivated += (_, _) => _doubleShiftDetector.OnFocusLost();
         foreach (var splitter in new[] { LeftSplitter, RightSplitter, BottomSplitter })
         {
             splitter.AddHandler(Thumb.DragStartedEvent, OnSplitterDragStarted);
@@ -91,6 +105,10 @@ public partial class MainWindow : Window
     private void OnActualThemeVariantChanged(object? sender, EventArgs e)
     {
         ApplyTextMateTheme();
+        if (_vm is { HighContrastEnabled: true })
+        {
+            Services.IdeAppearance.ApplyHighContrast(Application.Current, true, ActualThemeVariant);
+        }
     }
 
     private void InstallTextMate()
@@ -124,8 +142,23 @@ public partial class MainWindow : Window
         vm.EditorDecorationsChanged += RefreshEditorDecorations;
         vm.ConfirmSaveAndRunAsync = ConfirmSaveAndRunAsync;
         vm.LayoutResetRequested += OnLayoutResetRequested;
+        vm.FocusEditorRequested += FocusCodeEditor;
+        vm.OpenFileDialogRequested += () => OnOpenFileClicked(this, new RoutedEventArgs());
+        vm.OpenFolderDialogRequested += () => OnOpenFolderClicked(this, new RoutedEventArgs());
+        vm.SaveAsDialogRequested += () => OnSaveAsClicked(this, new RoutedEventArgs());
+        vm.ToggleCommentRequested += ToggleLineComment;
+        vm.UnifiedSearch.Opened += OnUnifiedSearchOpened;
+        vm.UnifiedSearch.Closed += OnUnifiedSearchClosed;
+        _doubleShiftDetector.IsEnabled = vm.DoubleShiftSearchEnabled;
 
         await vm.InitializeAsync();
+        Services.IdeAppearance.Apply(
+            Application.Current,
+            vm.ThemePreference,
+            vm.DensityPreference,
+            vm.HighContrastEnabled,
+            vm.MotionPreference,
+            this);
         _workspaceLayoutInitialized = true;
         ApplyWorkspaceLayout();
     }
@@ -155,6 +188,209 @@ public partial class MainWindow : Window
         {
             ApplyWorkspaceLayout();
         }
+        else if (e.PropertyName == nameof(MainViewModel.DoubleShiftSearchEnabled))
+        {
+            _doubleShiftDetector.IsEnabled = _vm.DoubleShiftSearchEnabled;
+        }
+        else if (e.PropertyName is nameof(MainViewModel.HighContrastEnabled)
+                 or nameof(MainViewModel.MotionPreference)
+                 or nameof(MainViewModel.ThemePreference))
+        {
+            Services.IdeAppearance.Apply(
+                Application.Current,
+                _vm.ThemePreference,
+                _vm.DensityPreference,
+                _vm.HighContrastEnabled,
+                _vm.MotionPreference,
+                this);
+        }
+    }
+
+    private void OnUnifiedSearchOpened()
+    {
+        if (_vm is null) return;
+        var focused = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();
+        _savedFocusBeforeOverlay = new FocusSnapshot(
+            FocusedElement: focused,
+            ActiveTab: _vm.ActiveTab,
+            CaretOffset: CodeEditor.CaretOffset,
+            SelectionStart: CodeEditor.SelectionStart,
+            SelectionLength: CodeEditor.SelectionLength);
+        HideHover();
+        _completionWindow?.Close();
+        SearchOverlay.FocusInput();
+    }
+
+    private void OnUnifiedSearchClosed(bool accepted)
+    {
+        var snapshot = _savedFocusBeforeOverlay;
+        _savedFocusBeforeOverlay = null;
+        if (accepted || snapshot is null || _vm is null) return;
+
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (snapshot.ActiveTab is not null && _vm.OpenTabs.Contains(snapshot.ActiveTab))
+            {
+                _vm.ActiveTab = snapshot.ActiveTab;
+            }
+
+            if (CodeEditor.Document is { } doc)
+            {
+                var max = doc.TextLength;
+                CodeEditor.CaretOffset = Math.Clamp(snapshot.CaretOffset, 0, max);
+                if (snapshot.SelectionLength > 0 && snapshot.SelectionStart <= max)
+                {
+                    CodeEditor.Select(
+                        Math.Clamp(snapshot.SelectionStart, 0, max),
+                        Math.Clamp(snapshot.SelectionLength, 0, max - Math.Clamp(snapshot.SelectionStart, 0, max)));
+                }
+            }
+
+            if (snapshot.FocusedElement is Control { IsVisible: true, IsEffectivelyEnabled: true } control)
+            {
+                TopLevel.GetTopLevel(this)?.FocusManager?.Focus(control, NavigationMethod.Unspecified);
+            }
+            else
+            {
+                FocusCodeEditorCore();
+            }
+        }, DispatcherPriority.Input);
+    }
+
+    private void FocusCodeEditor()
+    {
+        Dispatcher.UIThread.Post(FocusCodeEditorCore, DispatcherPriority.Input);
+    }
+
+    private void FocusCodeEditorCore()
+    {
+        TopLevel.GetTopLevel(this)?.FocusManager?.Focus(CodeEditor.TextArea, NavigationMethod.Unspecified);
+    }
+
+    private void OnWindowTunnelTextInput(object? sender, TextInputEventArgs e)
+    {
+        // 一旦有字符提交（含 IME 上屏），清除挂起状态，避免 Shift 切换中英文或输入标点误触双 Shift
+        _isImeComposing = false;
+        _doubleShiftDetector.Reset();
+    }
+
+    private void OnWindowTunnelKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (_vm is null) return;
+
+        if (e.Key is Key.ImeProcessed or Key.DeadCharProcessed)
+        {
+            _isImeComposing = true;
+            _doubleShiftDetector.Reset();
+            return;
+        }
+
+        var isShift = e.Key is Key.LeftShift or Key.RightShift;
+        var hasNonShiftModifiers =
+            e.KeyModifiers.HasFlag(KeyModifiers.Control) ||
+            e.KeyModifiers.HasFlag(KeyModifiers.Meta) ||
+            e.KeyModifiers.HasFlag(KeyModifiers.Alt);
+
+        _doubleShiftDetector.OnKeyDown(isShift, hasNonShiftModifiers, _isImeComposing, DateTimeOffset.UtcNow);
+
+        var ctrlOrCmd = e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Meta);
+
+        // Cmd/Ctrl + Shift + P → 命令面板
+        if (ctrlOrCmd && e.KeyModifiers.HasFlag(KeyModifiers.Shift) && e.Key == Key.P)
+        {
+            e.Handled = true;
+            _doubleShiftDetector.Reset();
+            _vm.OpenCommandPalette();
+            return;
+        }
+
+        // Alt/Option + Enter（编辑区）→ 上下文动作
+        if (e.KeyModifiers == KeyModifiers.Alt && e.Key == Key.Enter && !_vm.UnifiedSearch.IsOpen)
+        {
+            e.Handled = true;
+            _doubleShiftDetector.Reset();
+            _vm.OpenContextActions();
+            return;
+        }
+
+        // Esc 分层消费：补全/悬停 → 菜单浮层 → 搜索浮层 → 工具面板焦点返回编辑器
+        if (e.Key == Key.Escape && !e.Handled)
+        {
+            var action = EscapeLayerResolver.Resolve(BuildEscapeLayerState());
+            switch (action)
+            {
+                case EscapeAction.CloseCompletionOrHover:
+                    if (_completionWindow is not null)
+                    {
+                        _completionWindow.Close();
+                        _completionWindow = null;
+                    }
+                    else
+                    {
+                        HideHover();
+                    }
+
+                    e.Handled = true;
+                    break;
+
+                case EscapeAction.ClosePopupMenu:
+                    // 由菜单/Flyout 自身处理关闭，本次不再向更低层传递
+                    break;
+
+                case EscapeAction.CloseSearchOverlay:
+                    _vm.UnifiedSearch.CancelAndClose();
+                    e.Handled = true;
+                    break;
+
+                case EscapeAction.ReturnFocusToEditor:
+                    FocusCodeEditorCore();
+                    e.Handled = true;
+                    break;
+            }
+        }
+    }
+
+    private void OnWindowTunnelKeyUp(object? sender, KeyEventArgs e)
+    {
+        if (_vm is null) return;
+        if (e.Key is Key.ImeProcessed or Key.DeadCharProcessed)
+        {
+            _isImeComposing = false;
+            _doubleShiftDetector.Reset();
+            return;
+        }
+
+        var isShift = e.Key is Key.LeftShift or Key.RightShift;
+        if (_doubleShiftDetector.OnKeyUp(isShift, _isImeComposing, DateTimeOffset.UtcNow))
+        {
+            if (!_vm.UnifiedSearch.IsOpen)
+            {
+                _vm.OpenUnifiedSearch();
+                e.Handled = true;
+            }
+        }
+    }
+
+    private EscapeLayerState BuildEscapeLayerState()
+    {
+        var focused = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() as Visual;
+        var hasPopupMenu = focused is not null &&
+                           focused.GetSelfAndVisualAncestors().Any(v =>
+                               v is MenuItem or Popup ||
+                               v.GetType().Name.Contains("PopupRoot", StringComparison.Ordinal));
+        var inEditor = focused is not null &&
+                       (focused == CodeEditor || focused.GetSelfAndVisualAncestors().Contains(CodeEditor));
+        var inToolPanel = focused is not null && !inEditor &&
+                          (focused.GetSelfAndVisualAncestors().Contains(LeftNavigatorPanel) ||
+                           focused.GetSelfAndVisualAncestors().Contains(RightInspectorPanel) ||
+                           focused.GetSelfAndVisualAncestors().Contains(BottomDebugAreaPanel));
+
+        return new EscapeLayerState(
+            HasCompletionOrHover: _completionWindow is not null || _hoverPopup is { IsOpen: true },
+            HasOpenPopupMenu: hasPopupMenu,
+            HasSearchOverlay: _vm?.UnifiedSearch.IsOpen == true,
+            IsFocusInToolPanel: inToolPanel,
+            IsFocusInEditor: inEditor);
     }
 
     private void OnLayoutResetRequested() => ApplyWorkspaceLayout();
@@ -975,7 +1211,7 @@ public partial class MainWindow : Window
         };
 
         _ideMargin.CanToggleBreakpoint = _ =>
-            _vm?.ActiveTab is { IsOld8File: true, IsReadOnly: false };
+            _vm is { SelectedMode: not ExecutionMode.Il, ActiveTab: { IsOld8File: true, IsReadOnly: false } };
 
         _ideMargin.BreakpointToggleAsync = async line =>
         {
@@ -1061,7 +1297,7 @@ public partial class MainWindow : Window
         var clampedCol = Math.Clamp(column - 1, 0, docLine.Length);
         CodeEditor.CaretOffset = docLine.Offset + clampedCol;
         CodeEditor.ScrollTo(clampedLine, clampedCol + 1);
-        CodeEditor.Focus();
+        FocusCodeEditorCore();
     }
 
     private async void OnProjectScriptDoubleTapped(object? sender, TappedEventArgs e)

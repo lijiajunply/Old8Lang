@@ -26,17 +26,27 @@
 
                     <Border Width="1" Height="16" Margin="4,0" Background="{DynamicResource Border.Default}" />
 
-                    <!-- 执行组：运行 / 停止 / 构建 / 模式 / 环境 -->
+                    <!-- 执行组：运行目标 / 模式 / 运行 / 停止 / 构建 / 环境 -->
+                    <ComboBox Name="RunTargetSelector"
+                              Width="136"
+                              Height="{DynamicResource Density.ControlMinHeight}"
+                              FontSize="12"
+                              Padding="8,2"
+                              ItemsSource="{Binding RunTargets}"
+                              SelectedItem="{Binding SelectedRunTarget}"
+                              IsVisible="{Binding RunTargets.Count}"
+                              ToolTip.Tip="{Binding SelectedRunTarget.FullDescription, FallbackValue='选择运行目标'}"
+                              AutomationProperties.Name="运行目标" />
                     <Button Classes="xcode-run-btn"
                             Command="{Binding RunCommand}"
-                            IsEnabled="{Binding !IsRunning}"
-                            ToolTip.Tip="运行 (Cmd+R)"
+                            IsEnabled="{Binding CanStartRun}"
+                            ToolTip.Tip="运行当前目标 (Cmd+R)"
                             AutomationProperties.Name="运行">
                         <Path Classes="xcode-fill-icon" Data="{StaticResource IconPlay}" />
                     </Button>
                     <Button Classes="xcode-toolbar-btn"
                             Command="{Binding StopRunCommand}"
-                            IsEnabled="{Binding IsRunning}"
+                            IsEnabled="{Binding CanStopRun}"
                             ToolTip.Tip="停止运行 (Cmd+.)"
                             AutomationProperties.Name="停止运行">
                         <Path Classes="xcode-fill-icon" Data="{StaticResource IconStop}" Width="11" Height="11" />
@@ -77,10 +87,11 @@
                         </Button.Flyout>
                     </Button>
 
-                    <Button Classes="xcode-toolbar-btn"
-                            Command="{Binding ShowProjectSearchCommand}"
-                            ToolTip.Tip="搜索项目（左侧搜索面板）"
-                            AutomationProperties.Name="搜索项目">
+                    <Button Name="UnifiedSearchButton"
+                            Classes="xcode-toolbar-btn"
+                            Command="{Binding OpenUnifiedSearchCommand}"
+                            ToolTip.Tip="统一搜索（文件 / 符号 / 命令，双 Shift 或 Cmd+Shift+P）"
+                            AutomationProperties.Name="统一搜索">
                         <Path Classes="xcode-stroke-icon" Data="{StaticResource IconSearch}" />
                     </Button>
 
@@ -130,7 +141,8 @@
                         </Button>
                         <Button Classes="xcode-toolbar-btn"
                                 Command="{Binding StartDebugCommand}"
-                                ToolTip.Tip="启动 DAP 调试 (F5)"
+                                IsEnabled="{Binding CanStartDebug}"
+                                ToolTip.Tip="{Binding DebugStartTooltip}"
                                 AutomationProperties.Name="启动调试">
                             <Path Classes="xcode-stroke-icon" Data="{StaticResource IconBug}" />
                         </Button>
@@ -169,16 +181,20 @@
                         <Path Classes="xcode-fill-icon" Data="{StaticResource IconMore}" />
                         <Button.Flyout>
                             <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                                <MenuItem Header="命令面板..." Command="{Binding OpenCommandPaletteCommand}" />
+                                <MenuItem Header="项目文本搜索（左侧面板）" Command="{Binding ShowProjectSearchCommand}" />
                                 <MenuItem Header="打开文件..." Click="OnOpenFileClicked" />
                                 <MenuItem Header="打开项目文件夹..." Click="OnOpenFolderClicked" />
                                 <MenuItem Header="保存" Command="{Binding SaveActiveDocumentCommand}" />
                                 <MenuItem Header="运行上次项目脚本" Command="{Binding RunLastScriptCommand}" IsEnabled="{Binding HasLastScript}" />
                                 <MenuItem Header="运行项目入口" Command="{Binding RunProjectEntryCommand}" IsEnabled="{Binding !IsRunning}" />
                                 <MenuItem Header="仅语法检查 (-s)" Command="{Binding SyntaxCheckCommand}" />
-                                <MenuItem Header="启动调试 (DAP)" Command="{Binding StartDebugCommand}" />
+                                <MenuItem Header="启动调试 (DAP)" Command="{Binding StartDebugCommand}" IsEnabled="{Binding CanStartDebug}" />
                                 <MenuItem Header="性能与内存分析" Command="{Binding ProfileCommand}" />
                                 <MenuItem Header="格式化当前文档" Command="{Binding FormatActiveDocumentCommand}" />
                                 <MenuItem Header="切换浅色 / 深色外观" Command="{Binding ToggleThemeCommand}" />
+                                <MenuItem Header="切换高对比度外观" Command="{Binding ToggleHighContrastCommand}" />
+                                <MenuItem Header="切换减少动画模式" Command="{Binding ToggleReducedMotionCommand}" />
                                 <MenuItem Header="切换标准 / 紧凑密度" Command="{Binding ToggleDensityCommand}" />
                                 <MenuItem Header="恢复默认布局" Command="{Binding ResetLayoutCommand}" />
                             </MenuFlyout>

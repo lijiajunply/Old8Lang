@@ -36,6 +36,8 @@ public sealed class ProcessRunnerService(ToolPathsResolver pathsResolver) : IDis
         bool syntaxCheckOnly = false,
         string? perfOutputJsonPath = null,
         bool perfDetailed = false,
+        Action<string>? onOutput = null,
+        Action<string>? onError = null,
         CancellationToken cancellationToken = default)
     {
         var args = new List<string>();
@@ -81,7 +83,7 @@ public sealed class ProcessRunnerService(ToolPathsResolver pathsResolver) : IDis
         }
 
         var cwd = workingDirectory ?? Path.GetDirectoryName(Path.GetFullPath(filePath));
-        return await RunProcessAsync(args, cwd, environmentVariables, cancellationToken);
+        return await RunProcessAsync(args, cwd, environmentVariables, onOutput, onError, cancellationToken);
     }
 
     /// <summary>
@@ -93,6 +95,8 @@ public sealed class ProcessRunnerService(ToolPathsResolver pathsResolver) : IDis
         string projectDirectory,
         IReadOnlyList<string>? extraArgs = null,
         IReadOnlyDictionary<string, string>? environmentVariables = null,
+        Action<string>? onOutput = null,
+        Action<string>? onError = null,
         CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(scriptName))
@@ -106,13 +110,15 @@ public sealed class ProcessRunnerService(ToolPathsResolver pathsResolver) : IDis
             args.AddRange(extraArgs);
         }
 
-        return await RunProcessAsync(args, projectDirectory, environmentVariables, cancellationToken);
+        return await RunProcessAsync(args, projectDirectory, environmentVariables, onOutput, onError, cancellationToken);
     }
 
     private async Task<int> RunProcessAsync(
         List<string> args,
         string? cwd,
         IReadOnlyDictionary<string, string>? environmentVariables,
+        Action<string>? onOutput,
+        Action<string>? onError,
         CancellationToken cancellationToken)
     {
         var psi = pathsResolver.CreateCliStartInfo(args, cwd);
@@ -134,8 +140,10 @@ public sealed class ProcessRunnerService(ToolPathsResolver pathsResolver) : IDis
 
         using var reg = cancellationToken.Register(Stop);
 
-        var stdoutTask = PumpStreamAsync(process.StandardOutput, line => OutputReceived?.Invoke(line));
-        var stderrTask = PumpStreamAsync(process.StandardError, line => ErrorReceived?.Invoke(line));
+        var outputHandler = onOutput ?? (line => OutputReceived?.Invoke(line));
+        var errorHandler = onError ?? (line => ErrorReceived?.Invoke(line));
+        var stdoutTask = PumpStreamAsync(process.StandardOutput, outputHandler);
+        var stderrTask = PumpStreamAsync(process.StandardError, errorHandler);
 
         try
         {

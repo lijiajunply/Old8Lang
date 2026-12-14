@@ -22,6 +22,12 @@
         <Setter Property="Foreground" Value="{DynamicResource Text.Primary}" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <BrushTransition Property="Background" Duration="{DynamicResource Motion.HoverDuration}" />
+                <BrushTransition Property="Foreground" Duration="{DynamicResource Motion.HoverDuration}" />
+            </Transitions>
+        </Setter>
     </Style>
     <Style Selector="Button.xcode-toolbar-btn:pointerover /template/ ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource Control.Hover}" />
@@ -85,6 +91,12 @@
         <Setter Property="MinHeight" Value="{DynamicResource Density.ControlMinHeight}" />
         <Setter Property="MinWidth" Value="{DynamicResource Density.SidebarEntryWidth}" />
         <Setter Property="Foreground" Value="{DynamicResource Text.Secondary}" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <BrushTransition Property="Background" Duration="{DynamicResource Motion.SelectionDuration}" />
+                <BrushTransition Property="Foreground" Duration="{DynamicResource Motion.SelectionDuration}" />
+            </Transitions>
+        </Setter>
     </Style>
     <Style Selector="ToggleButton.xcode-pane-toggle:pointerover /template/ ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource Control.Hover}" />
@@ -124,6 +136,12 @@
         <Setter Property="MinWidth" Value="{DynamicResource Density.SidebarEntryWidth}" />
         <Setter Property="Foreground" Value="{DynamicResource Text.Muted}" />
         <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <BrushTransition Property="Background" Duration="{DynamicResource Motion.SelectionDuration}" />
+                <BrushTransition Property="Foreground" Duration="{DynamicResource Motion.SelectionDuration}" />
+            </Transitions>
+        </Setter>
         <Setter Property="Template">
             <ControlTemplate>
                 <Border Name="TabBg"
@@ -273,6 +291,12 @@
         <Setter Property="BorderThickness" Value="0,0,1,0" />
         <Setter Property="CornerRadius" Value="0" />
         <Setter Property="Foreground" Value="{DynamicResource Text.Secondary}" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <BrushTransition Property="Background" Duration="{DynamicResource Motion.SelectionDuration}" />
+                <BrushTransition Property="Foreground" Duration="{DynamicResource Motion.SelectionDuration}" />
+            </Transitions>
+        </Setter>
     </Style>
     <Style Selector="ListBox.xcode-tabs ListBoxItem:pointerover /template/ ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource Surface.TabHover}" />
@@ -299,6 +323,12 @@
         <Setter Property="Width" Value="18" />
         <Setter Property="Height" Value="18" />
         <Setter Property="Foreground" Value="{DynamicResource Text.Secondary}" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <BrushTransition Property="Background" Duration="{DynamicResource Motion.SelectionDuration}" />
+                <BrushTransition Property="Foreground" Duration="{DynamicResource Motion.SelectionDuration}" />
+            </Transitions>
+        </Setter>
     </Style>
     <Style Selector="Button.xcode-tab-close:pointerover">
         <Setter Property="Background" Value="{DynamicResource Control.Hover}" />

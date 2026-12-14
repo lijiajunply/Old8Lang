@@ -1,0 +1,37 @@
+﻿Window opened: RenderScaling=2, Client=1440x900
+PASS: Initial active tab is main.old8
+PASS: Cmd+Shift+P opens command palette
+PASS: Command palette finds density command
+CAPTURE 30-p2-command-palette.png (1440x900)
+PASS: Esc closes command palette
+PASS: Esc restores caret offset (10 == 10)
+PASS: Double Shift opens unified search
+PASS: Unified search finds helper.old8
+CAPTURE 31-p2-unified-search-file.png (1440x900)
+PASS: Accepting unified search item closes overlay
+PASS: Active tab switched to helper.old8 (actual: helper.old8)
+PASS: Alt+Enter opens context actions
+PASS: Context actions populated (count=5)
+CAPTURE 32-p2-context-actions.png (1440x900)
+PASS: LeftNavigatorPanel exists
+PASS: Esc from tool panel returns focus to editor (focused=TextArea)
+PASS: RunTargets contains ProjectEntry
+PASS: RunTargets contains hello script
+PASS: RunTargets marks env script unsupported
+PASS: Run auto-opens output panel
+PASS: Run completed cleanly (state=Exited, canStart=True)
+PASS: Run output contains Hello, Old8Lang
+PASS: Editor kept focus when output panel auto-opened (focused=TextArea)
+CAPTURE 33-p3-run-targets-and-output.png (1440x900)
+PASS: IL mode blocks debug start
+PASS: IL mode rejects breakpoint toggle
+CAPTURE 34-p3-il-debug-blocked.png (1440x900)
+PASS: HighContrast degrades transparency to None
+PASS: HighContrast Light Surface.Editor is #FFFFFF
+CAPTURE 35-p4-high-contrast-light.png (1440x900)
+PASS: HighContrast Dark Surface.Editor is #000000
+CAPTURE 36-p4-high-contrast-dark.png (1440x900)
+PASS: Reduced motion durations applied (hover=40ms, panel=0ms)
+PASS: Reduced motion degrades transparency to None
+PASS: Repeated panel toggles cause zero state/size drift
+SCENARIO_OK

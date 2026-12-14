@@ -44,17 +44,24 @@
             <NativeMenuItem Header="编辑">
                 <NativeMenu>
                     <NativeMenuItem Header="格式化当前文档" Command="{Binding FormatActiveDocumentCommand}" />
+                    <NativeMenuItem Header="显示上下文动作" Command="{Binding OpenContextActionsCommand}" Gesture="Alt+Enter" />
                 </NativeMenu>
             </NativeMenuItem>
             <NativeMenuItem Header="视图">
                 <NativeMenu>
+                    <NativeMenuItem Header="统一搜索..." Command="{Binding OpenUnifiedSearchCommand}" />
+                    <NativeMenuItem Header="命令面板..." Command="{Binding OpenCommandPaletteCommand}" Gesture="Cmd+Shift+P" />
+                    <NativeMenuItem Header="搜索项目（左侧搜索面板）" Command="{Binding ShowProjectSearchCommand}" />
+                    <NativeMenuItemSeparator />
                     <NativeMenuItem Header="切换左侧导航栏" Command="{Binding ToggleLeftSidebarCommand}" Gesture="Cmd+0" />
                     <NativeMenuItem Header="切换底部调试区" Command="{Binding ToggleBottomDebugAreaCommand}" Gesture="Cmd+Shift+Y" />
                     <NativeMenuItem Header="切换右侧检查器" Command="{Binding ToggleRightInspectorCommand}" Gesture="Cmd+Alt+0" />
                     <NativeMenuItemSeparator />
-                    <NativeMenuItem Header="搜索项目（左侧搜索面板）" Command="{Binding ShowProjectSearchCommand}" />
                     <NativeMenuItem Header="切换标准 / 紧凑密度" Command="{Binding ToggleDensityCommand}" />
                     <NativeMenuItem Header="切换浅色 / 深色外观" Command="{Binding ToggleThemeCommand}" />
+                    <NativeMenuItem Header="切换高对比度外观" Command="{Binding ToggleHighContrastCommand}" />
+                    <NativeMenuItem Header="切换减少动画模式" Command="{Binding ToggleReducedMotionCommand}" />
+                    <NativeMenuItem Header="开关双 Shift 统一搜索" Command="{Binding ToggleDoubleShiftSearchCommand}" />
                     <NativeMenuItem Header="恢复默认布局" Command="{Binding ResetLayoutCommand}" />
                 </NativeMenu>
             </NativeMenuItem>
@@ -72,7 +79,8 @@
         </NativeMenu>
     </NativeMenu.Menu>
 
-    <DockPanel LastChildFill="True">
+    <Grid>
+        <DockPanel LastChildFill="True">
         <shell:TitleToolbarView x:Name="TitleToolbar" DockPanel.Dock="Top" />
 
         <shell:StatusBarView x:Name="StatusBar" DockPanel.Dock="Bottom" />
@@ -239,13 +247,25 @@
                                     <CheckBox Content="入口暂停" FontSize="12" IsChecked="{Binding Debug.StopOnEntry}" />
                                 </StackPanel>
 
+                                <Border IsVisible="{Binding Debug.IsIlModeBlocked}"
+                                        Background="{DynamicResource Surface.Card}"
+                                        BorderBrush="{DynamicResource Status.Warning}"
+                                        BorderThickness="1"
+                                        CornerRadius="{DynamicResource Radius.ControlSmall}"
+                                        Padding="8,5">
+                                    <TextBlock Text="IL 模式仅支持运行与错误定位，已禁用源码断点调试。请切换到 VM 或 Interpreter 模式。"
+                                               FontSize="12"
+                                               TextWrapping="Wrap"
+                                               Foreground="{DynamicResource Status.Warning}" />
+                                </Border>
+
                                 <WrapPanel Orientation="Horizontal">
-                                    <Button Classes="xcode-subtle-btn" Margin="0,0,4,4" Content="继续" Command="{Binding DebugContinueCommand}" IsEnabled="{Binding Debug.IsPaused}" />
-                                    <Button Classes="xcode-subtle-btn" Margin="0,0,4,4" Content="暂停" Command="{Binding DebugPauseCommand}" IsEnabled="{Binding Debug.IsDebugging}" />
-                                    <Button Classes="xcode-subtle-btn" Margin="0,0,4,4" Content="跳过" Command="{Binding DebugStepOverCommand}" IsEnabled="{Binding Debug.IsPaused}" />
-                                    <Button Classes="xcode-subtle-btn" Margin="0,0,4,4" Content="进入" Command="{Binding DebugStepInCommand}" IsEnabled="{Binding Debug.IsPaused}" />
-                                    <Button Classes="xcode-subtle-btn" Margin="0,0,4,4" Content="跳出" Command="{Binding DebugStepOutCommand}" IsEnabled="{Binding Debug.IsPaused}" />
-                                    <Button Classes="xcode-subtle-btn" Margin="0,0,4,4" Content="停止" Command="{Binding StopDebugCommand}" IsEnabled="{Binding Debug.IsDebugging}" />
+                                    <Button Classes="xcode-subtle-btn" Margin="0,0,4,4" Content="继续" Command="{Binding DebugContinueCommand}" IsEnabled="{Binding Debug.CanContinueDebug}" />
+                                    <Button Classes="xcode-subtle-btn" Margin="0,0,4,4" Content="暂停" Command="{Binding DebugPauseCommand}" IsEnabled="{Binding Debug.CanPauseDebug}" />
+                                    <Button Classes="xcode-subtle-btn" Margin="0,0,4,4" Content="跳过" Command="{Binding DebugStepOverCommand}" IsEnabled="{Binding Debug.CanStepDebug}" />
+                                    <Button Classes="xcode-subtle-btn" Margin="0,0,4,4" Content="进入" Command="{Binding DebugStepInCommand}" IsEnabled="{Binding Debug.CanStepDebug}" />
+                                    <Button Classes="xcode-subtle-btn" Margin="0,0,4,4" Content="跳出" Command="{Binding DebugStepOutCommand}" IsEnabled="{Binding Debug.CanStepDebug}" />
+                                    <Button Classes="xcode-subtle-btn" Margin="0,0,4,4" Content="停止" Command="{Binding StopDebugCommand}" IsEnabled="{Binding Debug.CanStopDebug}" />
                                 </WrapPanel>
 
                                 <Expander Header="远程 TCP 附加 (D07)" FontSize="12">
@@ -278,8 +298,8 @@
 
                                 <TextBlock Text="只读求值 / Watch" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource XcodeSecondaryTextBrush}" />
                                 <Grid ColumnDefinitions="*,Auto">
-                                    <TextBox Grid.Column="0" FontSize="12" PlaceholderText="表达式..." Text="{Binding Debug.WatchExpression}" />
-                                    <Button Grid.Column="1" Classes="xcode-subtle-btn" Margin="4,0,0,0" Content="求值" Command="{Binding EvaluateWatchCommand}" />
+                                    <TextBox Grid.Column="0" FontSize="12" PlaceholderText="表达式..." Text="{Binding Debug.WatchExpression}" IsEnabled="{Binding Debug.CanEvaluateWatch}" />
+                                    <Button Grid.Column="1" Classes="xcode-subtle-btn" Margin="4,0,0,0" Content="求值" Command="{Binding EvaluateWatchCommand}" IsEnabled="{Binding Debug.CanEvaluateWatch}" />
                                 </Grid>
                                 <TextBlock Text="{Binding Debug.WatchResult}" FontSize="12" TextWrapping="Wrap"
                                            Foreground="{DynamicResource XcodeSecondaryTextBrush}" />
@@ -1176,4 +1196,10 @@
             </Border>
         </Grid>
     </DockPanel>
+
+        <!-- 顶层统一搜索 / 命令面板 / 上下文动作浮层 -->
+        <shell:UnifiedSearchOverlay x:Name="SearchOverlay"
+                                    DataContext="{Binding UnifiedSearch}"
+                                    ZIndex="100" />
+    </Grid>
 </Window>

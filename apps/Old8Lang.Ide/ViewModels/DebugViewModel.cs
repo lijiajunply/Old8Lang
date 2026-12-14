@@ -88,6 +88,38 @@ public partial class DebugViewModel : ViewModelBase
     private bool _isPaused;
 
     [ObservableProperty]
+    private DebugSessionState _sessionState = DebugSessionState.Idle;
+
+    [ObservableProperty]
+    private bool _isIlModeBlocked;
+
+    public bool CanPauseDebug => SessionState == DebugSessionState.Running;
+    public bool CanContinueDebug => SessionState == DebugSessionState.Paused;
+    public bool CanStepDebug => SessionState == DebugSessionState.Paused;
+    public bool CanEvaluateWatch => SessionState == DebugSessionState.Paused;
+    public bool CanStopDebug => SessionState is DebugSessionState.Starting
+        or DebugSessionState.Running
+        or DebugSessionState.Paused
+        or DebugSessionState.Continuing;
+
+    partial void OnSessionStateChanged(DebugSessionState value)
+    {
+        OnPropertyChanged(nameof(CanPauseDebug));
+        OnPropertyChanged(nameof(CanContinueDebug));
+        OnPropertyChanged(nameof(CanStepDebug));
+        OnPropertyChanged(nameof(CanEvaluateWatch));
+        OnPropertyChanged(nameof(CanStopDebug));
+    }
+
+    public void ApplySessionSnapshot(DebugSessionSnapshot snapshot)
+    {
+        SessionState = snapshot.State;
+        IsDebugging = snapshot.IsActive;
+        IsPaused = snapshot.State == DebugSessionState.Paused;
+        StatusText = snapshot.StatusSummary;
+    }
+
+    [ObservableProperty]
     private string _debugMode = "vm";
 
     [ObservableProperty]
@@ -170,6 +202,7 @@ public partial class DebugViewModel : ViewModelBase
 
     public void ResetSession()
     {
+        SessionState = DebugSessionState.Idle;
         IsDebugging = false;
         ClearRuntimeState();
         StatusText = "调试会话已结束";

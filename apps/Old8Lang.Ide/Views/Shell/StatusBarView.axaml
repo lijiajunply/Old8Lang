@@ -14,11 +14,20 @@
                 <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                     <Ellipse Width="7" Height="7" Fill="{DynamicResource Accent}" IsVisible="{Binding IsBusy}" />
                     <Ellipse Width="7" Height="7" Fill="{DynamicResource Status.Success}" IsVisible="{Binding !IsBusy}" />
+                    <TextBlock Text="{Binding RunSessionStatusText}"
+                               FontSize="12"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource Text.Primary}"
+                               MaxWidth="140"
+                               TextTrimming="CharacterEllipsis"
+                               VerticalAlignment="Center"
+                               ToolTip.Tip="{Binding RunSessionStatusText}" />
+                    <TextBlock Text="|" FontSize="12" Foreground="{DynamicResource Text.Muted}" VerticalAlignment="Center" />
                     <TextBlock Text="{Binding WorkspaceTitle}"
                                FontSize="12"
                                FontWeight="Medium"
-                               Foreground="{DynamicResource Text.Primary}"
-                               MaxWidth="180"
+                               Foreground="{DynamicResource Text.Secondary}"
+                               MaxWidth="160"
                                TextTrimming="CharacterEllipsis"
                                VerticalAlignment="Center" />
                     <TextBlock Text="|" FontSize="12" Foreground="{DynamicResource Text.Muted}" VerticalAlignment="Center" />

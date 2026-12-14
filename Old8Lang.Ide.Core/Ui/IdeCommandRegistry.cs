@@ -1,0 +1,541 @@
+namespace Old8Lang.Ide.Core.Ui;
+
+/// <summary>
+/// 命令可用性评估结果。禁用时必须给出明确原因，供工具栏提示与命令面板展示。
+/// </summary>
+public readonly record struct CommandAvailability(bool CanExecute, string? DisabledReason = null)
+{
+    public static CommandAvailability Enabled => new(true);
+    public static CommandAvailability Disabled(string reason) => new(false, reason);
+}
+
+/// <summary>
+/// 供命令目录评估可用条件的只读上下文快照；纯数据，不依赖 Avalonia。
+/// </summary>
+public sealed record IdeCommandContext
+{
+    public bool HasActiveDocument { get; init; }
+    public bool ActiveDocumentIsOld8 { get; init; }
+    public bool ActiveDocumentIsReadOnly { get; init; }
+    public bool ActiveDocumentIsFormAvailable { get; init; }
+    public bool ActiveDocumentIsProjectConfig { get; init; }
+    public bool HasWorkspace { get; init; }
+    public bool IsProjectWorkspace { get; init; }
+    public bool IsLspRunning { get; init; }
+    public bool IsRunning { get; init; }
+    public bool IsBuilding { get; init; }
+    public bool IsDebugging { get; init; }
+    public bool IsDebugPaused { get; init; }
+    public bool CanDebugContinue { get; init; }
+    public bool IsIlMode { get; init; }
+    public bool HasLastScript { get; init; }
+    public bool IsMacOs { get; init; } = OperatingSystem.IsMacOS();
+}
+
+/// <summary>
+/// 统一命令描述：同一注册目录供菜单、工具栏、命令面板与上下文动作共用。
+/// </summary>
+public sealed record IdeCommandDescriptor(
+    string Id,
+    string Title,
+    string Category,
+    string? MacShortcut,
+    string? DefaultShortcut,
+    IReadOnlyList<string> Keywords,
+    Func<IdeCommandContext, CommandAvailability> EvaluateAvailability,
+    bool IsContextAction = false)
+{
+    public string? GetShortcutHint(bool isMacOs) => isMacOs ? MacShortcut : DefaultShortcut;
+}
+
+/// <summary>
+/// 已评估可用性的命令视图项。
+/// </summary>
+public sealed record EvaluatedIdeCommand(
+    IdeCommandDescriptor Descriptor,
+    CommandAvailability Availability,
+    string? ShortcutHint);
+
+/// <summary>
+/// 桌面 IDE 统一命令注册目录。
+/// 所有命令 ID、标题、快捷键提示与可用条件集中于此，避免菜单/工具栏/命令面板各自维护一套判断。
+/// </summary>
+public sealed class IdeCommandRegistry
+{
+    public const string FileOpen = "file.open";
+    public const string FileOpenFolder = "file.openFolder";
+    public const string FileSave = "file.save";
+    public const string FileSaveAs = "file.saveAs";
+    public const string FileReload = "file.reload";
+    public const string FileCloseTab = "file.closeTab";
+
+    public const string EditFormat = "edit.format";
+    public const string EditToggleComment = "edit.toggleComment";
+    public const string EditGoToDefinition = "edit.goToDefinition";
+    public const string EditFindReferences = "edit.findReferences";
+    public const string EditToggleFormMode = "edit.toggleFormMode";
+    public const string EditContextActions = "edit.contextActions";
+
+    public const string SearchEverywhere = "search.everywhere";
+    public const string SearchCommands = "search.commands";
+    public const string SearchInProject = "search.inProject";
+
+    public const string ViewToggleLeftSidebar = "view.toggleLeftSidebar";
+    public const string ViewToggleBottomArea = "view.toggleBottomArea";
+    public const string ViewToggleRightInspector = "view.toggleRightInspector";
+    public const string ViewShowProblems = "view.showProblems";
+    public const string ViewToggleDensity = "view.toggleDensity";
+    public const string ViewToggleTheme = "view.toggleTheme";
+    public const string ViewToggleHighContrast = "view.toggleHighContrast";
+    public const string ViewToggleReducedMotion = "view.toggleReducedMotion";
+    public const string ViewToggleDoubleShift = "view.toggleDoubleShift";
+    public const string ViewResetLayout = "view.resetLayout";
+
+    public const string RunStart = "run.start";
+    public const string RunStop = "run.stop";
+    public const string RunProjectEntry = "run.projectEntry";
+    public const string RunLastScript = "run.lastScript";
+    public const string BuildStart = "build.start";
+    public const string RunSyntaxCheck = "run.syntaxCheck";
+    public const string RunProfile = "run.profile";
+
+    public const string DebugStart = "debug.start";
+    public const string DebugStop = "debug.stop";
+    public const string DebugContinue = "debug.continue";
+    public const string DebugPause = "debug.pause";
+    public const string DebugStepOver = "debug.stepOver";
+    public const string DebugStepIn = "debug.stepIn";
+    public const string DebugStepOut = "debug.stepOut";
+    public const string DebugToggleBreakpoint = "debug.toggleBreakpoint";
+
+    public const string ServiceRestartLsp = "service.restartLsp";
+    public const string ServiceRestartWorker = "service.restartWorker";
+
+    private readonly Dictionary<string, IdeCommandDescriptor> _byId = new(StringComparer.Ordinal);
+    private readonly List<IdeCommandDescriptor> _ordered = [];
+    private readonly Dictionary<string, Func<Task>> _handlers = new(StringComparer.Ordinal);
+
+    public IReadOnlyList<IdeCommandDescriptor> Commands => _ordered;
+
+    public static IdeCommandRegistry CreateDefault()
+    {
+        var registry = new IdeCommandRegistry();
+
+        registry.Register(new IdeCommandDescriptor(
+            SearchEverywhere, "统一搜索（文件 / 符号 / 命令）", "导航",
+            "双 Shift", "双 Shift",
+            ["search", "everywhere", "find", "goto", "搜索", "查找", "定位"],
+            _ => CommandAvailability.Enabled));
+
+        registry.Register(new IdeCommandDescriptor(
+            SearchCommands, "命令面板", "导航",
+            "Cmd+Shift+P", "Ctrl+Shift+P",
+            ["command", "palette", "action", "命令", "面板"],
+            _ => CommandAvailability.Enabled));
+
+        registry.Register(new IdeCommandDescriptor(
+            SearchInProject, "项目文本搜索（左侧面板）", "导航",
+            null, null,
+            ["find in files", "grep", "text", "项目搜索", "文本"],
+            _ => CommandAvailability.Enabled));
+
+        registry.Register(new IdeCommandDescriptor(
+            EditContextActions, "显示上下文动作", "编辑",
+            "Option+Enter", "Alt+Enter",
+            ["context", "action", "quick", "上下文", "动作"],
+            ctx => ctx.HasActiveDocument
+                ? CommandAvailability.Enabled
+                : CommandAvailability.Disabled("未打开文档")));
+
+        // 文件
+        registry.Register(new IdeCommandDescriptor(
+            FileOpen, "打开文件...", "文件",
+            "Cmd+O", "Ctrl+O",
+            ["open", "file", "打开"],
+            _ => CommandAvailability.Enabled));
+
+        registry.Register(new IdeCommandDescriptor(
+            FileOpenFolder, "打开项目文件夹...", "文件",
+            "Cmd+Shift+O", "Ctrl+Shift+O",
+            ["open", "folder", "project", "workspace", "项目", "文件夹"],
+            _ => CommandAvailability.Enabled));
+
+        registry.Register(new IdeCommandDescriptor(
+            FileSave, "保存当前文件", "文件",
+            "Cmd+S", "Ctrl+S",
+            ["save", "保存"],
+            ctx => ctx.HasActiveDocument && !ctx.ActiveDocumentIsReadOnly
+                ? CommandAvailability.Enabled
+                : CommandAvailability.Disabled(ctx.HasActiveDocument ? "当前文档为只读" : "未打开文档")));
+
+        registry.Register(new IdeCommandDescriptor(
+            FileSaveAs, "另存为...", "文件",
+            "Cmd+Shift+S", "Ctrl+Shift+S",
+            ["save as", "另存为"],
+            ctx => ctx.HasActiveDocument
+                ? CommandAvailability.Enabled
+                : CommandAvailability.Disabled("未打开文档")));
+
+        registry.Register(new IdeCommandDescriptor(
+            FileReload, "重载磁盘版本", "文件",
+            null, null,
+            ["reload", "revert", "disk", "重载"],
+            ctx => ctx.HasActiveDocument && !ctx.ActiveDocumentIsReadOnly
+                ? CommandAvailability.Enabled
+                : CommandAvailability.Disabled("当前文档不可重载")));
+
+        registry.Register(new IdeCommandDescriptor(
+            FileCloseTab, "关闭当前标签页", "文件",
+            "Cmd+W", "Ctrl+W",
+            ["close", "tab", "关闭"],
+            ctx => ctx.HasActiveDocument
+                ? CommandAvailability.Enabled
+                : CommandAvailability.Disabled("没有已打开的标签页")));
+
+        // 编辑与上下文动作（仅暴露已有真实能力，不伪造未实现的语义修复）
+        registry.Register(new IdeCommandDescriptor(
+            EditGoToDefinition, "转到定义", "编辑",
+            "F12", "F12",
+            ["goto", "definition", "symbol", "定义", "跳转"],
+            ctx => EvaluateOld8LspAction(ctx, "转到定义"),
+            IsContextAction: true));
+
+        registry.Register(new IdeCommandDescriptor(
+            EditFindReferences, "查找引用", "编辑",
+            "Shift+F12", "Shift+F12",
+            ["references", "usages", "引用"],
+            ctx => EvaluateOld8LspAction(ctx, "查找引用"),
+            IsContextAction: true));
+
+        registry.Register(new IdeCommandDescriptor(
+            EditFormat, "格式化当前文档", "编辑",
+            null, null,
+            ["format", "pretty", "格式化"],
+            ctx =>
+            {
+                if (!ctx.HasActiveDocument) return CommandAvailability.Disabled("未打开文档");
+                if (ctx.ActiveDocumentIsReadOnly) return CommandAvailability.Disabled("只读文档不可格式化");
+                if (!ctx.ActiveDocumentIsOld8) return CommandAvailability.Disabled("仅支持 .old8 源码文档");
+                if (!ctx.IsLspRunning) return CommandAvailability.Disabled("LSP 未连接");
+                return CommandAvailability.Enabled;
+            },
+            IsContextAction: true));
+
+        registry.Register(new IdeCommandDescriptor(
+            EditToggleComment, "切换行注释", "编辑",
+            "Cmd+/", "Ctrl+/",
+            ["comment", "注释"],
+            ctx => ctx.HasActiveDocument && !ctx.ActiveDocumentIsReadOnly
+                ? CommandAvailability.Enabled
+                : CommandAvailability.Disabled("当前文档不可编辑"),
+            IsContextAction: true));
+
+        registry.Register(new IdeCommandDescriptor(
+            EditToggleFormMode, "切换源码 / 表单视图", "编辑",
+            null, null,
+            ["form", "source", "env", "config", "表单", "源码"],
+            ctx => ctx.ActiveDocumentIsFormAvailable
+                ? CommandAvailability.Enabled
+                : CommandAvailability.Disabled("当前文档没有可用表单视图"),
+            IsContextAction: true));
+
+        // 视图与外观
+        registry.Register(new IdeCommandDescriptor(
+            ViewToggleLeftSidebar, "切换左侧导航栏", "视图",
+            "Cmd+0", "Ctrl+0",
+            ["sidebar", "left", "navigator", "左侧"],
+            _ => CommandAvailability.Enabled));
+
+        registry.Register(new IdeCommandDescriptor(
+            ViewToggleBottomArea, "切换底部调试区", "视图",
+            "Cmd+Shift+Y", "Ctrl+Shift+Y",
+            ["bottom", "output", "debug", "底部"],
+            _ => CommandAvailability.Enabled));
+
+        registry.Register(new IdeCommandDescriptor(
+            ViewToggleRightInspector, "切换右侧检查器", "视图",
+            "Cmd+Option+0", "Ctrl+Alt+0",
+            ["inspector", "right", "ast", "vm", "il", "检查器"],
+            _ => CommandAvailability.Enabled));
+
+        registry.Register(new IdeCommandDescriptor(
+            ViewShowProblems, "显示问题面板", "视图",
+            null, null,
+            ["problems", "errors", "warnings", "diagnostics", "问题", "诊断"],
+            _ => CommandAvailability.Enabled));
+
+        registry.Register(new IdeCommandDescriptor(
+            ViewToggleDensity, "切换标准 / 紧凑密度", "视图",
+            null, null,
+            ["density", "compact", "standard", "密度", "紧凑"],
+            _ => CommandAvailability.Enabled));
+
+        registry.Register(new IdeCommandDescriptor(
+            ViewToggleTheme, "切换浅色 / 深色外观", "视图",
+            null, null,
+            ["theme", "light", "dark", "主题", "外观", "浅色", "深色"],
+            _ => CommandAvailability.Enabled));
+
+        registry.Register(new IdeCommandDescriptor(
+            ViewToggleHighContrast, "切换高对比度外观", "视图",
+            null, null,
+            ["contrast", "accessibility", "a11y", "高对比", "无障碍"],
+            _ => CommandAvailability.Enabled));
+
+        registry.Register(new IdeCommandDescriptor(
+            ViewToggleReducedMotion, "切换减少动画模式", "视图",
+            null, null,
+            ["motion", "animation", "reduce", "动画", "减少动画"],
+            _ => CommandAvailability.Enabled));
+
+        registry.Register(new IdeCommandDescriptor(
+            ViewToggleDoubleShift, "开关双 Shift 统一搜索", "视图",
+            null, null,
+            ["shift", "double shift", "search", "双shift"],
+            _ => CommandAvailability.Enabled));
+
+        registry.Register(new IdeCommandDescriptor(
+            ViewResetLayout, "恢复默认布局", "视图",
+            null, null,
+            ["reset", "layout", "布局", "恢复"],
+            _ => CommandAvailability.Enabled));
+
+        // 运行与构建
+        registry.Register(new IdeCommandDescriptor(
+            RunStart, "运行", "运行",
+            "Cmd+R", "Ctrl+R",
+            ["run", "execute", "start", "运行"],
+            ctx => ctx.IsRunning
+                ? CommandAvailability.Disabled("已有运行会话进行中")
+                : ctx.HasActiveDocument || ctx.IsProjectWorkspace
+                    ? CommandAvailability.Enabled
+                    : CommandAvailability.Disabled("请先打开 .old8 文件或项目")));
+
+        registry.Register(new IdeCommandDescriptor(
+            RunStop, "停止运行", "运行",
+            "Cmd+.", "Ctrl+.",
+            ["stop", "kill", "terminate", "停止"],
+            ctx => ctx.IsRunning
+                ? CommandAvailability.Enabled
+                : CommandAvailability.Disabled("当前没有运行中的会话")));
+
+        registry.Register(new IdeCommandDescriptor(
+            RunProjectEntry, "运行项目入口", "运行",
+            null, null,
+            ["run", "entry", "main", "project", "入口"],
+            ctx => ctx.IsRunning
+                ? CommandAvailability.Disabled("已有运行会话进行中")
+                : ctx.IsProjectWorkspace
+                    ? CommandAvailability.Enabled
+                    : CommandAvailability.Disabled("当前不是项目模式")));
+
+        registry.Register(new IdeCommandDescriptor(
+            RunLastScript, "重新运行上次项目脚本", "运行",
+            null, null,
+            ["script", "last", "rerun", "脚本"],
+            ctx => ctx.IsRunning
+                ? CommandAvailability.Disabled("已有运行会话进行中")
+                : ctx.HasLastScript
+                    ? CommandAvailability.Enabled
+                    : CommandAvailability.Disabled("尚无上次执行的项目脚本")));
+
+        registry.Register(new IdeCommandDescriptor(
+            BuildStart, "纯构建 (VM / IL 快照)", "构建",
+            "Cmd+B", "Ctrl+B",
+            ["build", "compile", "构建", "编译"],
+            ctx => ctx.IsBuilding
+                ? CommandAvailability.Disabled("正在构建中")
+                : ctx.HasActiveDocument || ctx.IsProjectWorkspace
+                    ? CommandAvailability.Enabled
+                    : CommandAvailability.Disabled("请先打开 .old8 文件或项目")));
+
+        registry.Register(new IdeCommandDescriptor(
+            RunSyntaxCheck, "仅语法检查 (-s)", "运行",
+            null, null,
+            ["syntax", "check", "语法检查"],
+            ctx => ctx.IsRunning
+                ? CommandAvailability.Disabled("已有运行会话进行中")
+                : ctx.HasActiveDocument || ctx.IsProjectWorkspace
+                    ? CommandAvailability.Enabled
+                    : CommandAvailability.Disabled("请先打开 .old8 文件或项目")));
+
+        registry.Register(new IdeCommandDescriptor(
+            RunProfile, "性能与内存分析 (--perf)", "运行",
+            null, null,
+            ["profile", "perf", "benchmark", "性能", "分析"],
+            ctx => ctx.IsRunning
+                ? CommandAvailability.Disabled("已有运行会话进行中")
+                : ctx.HasActiveDocument || ctx.IsProjectWorkspace
+                    ? CommandAvailability.Enabled
+                    : CommandAvailability.Disabled("请先打开 .old8 文件或项目")));
+
+        // 调试
+        registry.Register(new IdeCommandDescriptor(
+            DebugStart, "启动调试 (DAP)", "调试",
+            "F5", "F5",
+            ["debug", "dap", "调试"],
+            ctx =>
+            {
+                if (ctx.IsIlMode) return CommandAvailability.Disabled("IL 模式不支持源码断点调试，请切换到 VM 或解释模式");
+                if (ctx.IsDebugging) return CommandAvailability.Disabled("已有调试会话进行中");
+                if (!ctx.HasActiveDocument && !ctx.IsProjectWorkspace) return CommandAvailability.Disabled("请先打开 .old8 文件或项目");
+                return CommandAvailability.Enabled;
+            }));
+
+        registry.Register(new IdeCommandDescriptor(
+            DebugStop, "停止调试", "调试",
+            "Shift+F5", "Shift+F5",
+            ["debug", "stop", "停止调试"],
+            ctx => ctx.IsDebugging
+                ? CommandAvailability.Enabled
+                : CommandAvailability.Disabled("当前没有活动调试会话")));
+
+        registry.Register(new IdeCommandDescriptor(
+            DebugContinue, "调试：继续", "调试",
+            "F5", "F5",
+            ["continue", "resume", "继续"],
+            ctx => ctx.CanDebugContinue
+                ? CommandAvailability.Enabled
+                : CommandAvailability.Disabled("仅在调试暂停时可继续")));
+
+        registry.Register(new IdeCommandDescriptor(
+            DebugPause, "调试：暂停", "调试",
+            null, null,
+            ["pause", "break", "暂停"],
+            ctx => ctx.IsDebugging && !ctx.IsDebugPaused
+                ? CommandAvailability.Enabled
+                : CommandAvailability.Disabled("仅在调试运行中可暂停")));
+
+        registry.Register(new IdeCommandDescriptor(
+            DebugStepOver, "调试：单步跳过", "调试",
+            "F10", "F10",
+            ["step over", "next", "跳过"],
+            ctx => ctx.IsDebugPaused
+                ? CommandAvailability.Enabled
+                : CommandAvailability.Disabled("仅在调试暂停时可单步")));
+
+        registry.Register(new IdeCommandDescriptor(
+            DebugStepIn, "调试：单步进入", "调试",
+            "F11", "F11",
+            ["step in", "into", "进入"],
+            ctx => ctx.IsDebugPaused
+                ? CommandAvailability.Enabled
+                : CommandAvailability.Disabled("仅在调试暂停时可单步")));
+
+        registry.Register(new IdeCommandDescriptor(
+            DebugStepOut, "调试：单步跳出", "调试",
+            "Shift+F11", "Shift+F11",
+            ["step out", "跳出"],
+            ctx => ctx.IsDebugPaused
+                ? CommandAvailability.Enabled
+                : CommandAvailability.Disabled("仅在调试暂停时可单步")));
+
+        registry.Register(new IdeCommandDescriptor(
+            DebugToggleBreakpoint, "切换当前行断点", "调试",
+            "F9", "F9",
+            ["breakpoint", "toggle", "断点"],
+            ctx =>
+            {
+                if (ctx.IsIlMode) return CommandAvailability.Disabled("IL 模式暂不支持源码断点");
+                if (!ctx.HasActiveDocument || !ctx.ActiveDocumentIsOld8 || ctx.ActiveDocumentIsReadOnly)
+                    return CommandAvailability.Disabled("仅可在可编辑的 .old8 文件中设置断点");
+                return CommandAvailability.Enabled;
+            },
+            IsContextAction: true));
+
+        // 服务
+        registry.Register(new IdeCommandDescriptor(
+            ServiceRestartLsp, "重启语言服务器 (LSP)", "服务",
+            null, null,
+            ["lsp", "restart", "语言服务器"],
+            _ => CommandAvailability.Enabled));
+
+        registry.Register(new IdeCommandDescriptor(
+            ServiceRestartWorker, "重启构建工作进程 (Worker)", "服务",
+            null, null,
+            ["worker", "restart", "构建进程"],
+            _ => CommandAvailability.Enabled));
+
+        return registry;
+    }
+
+    private static CommandAvailability EvaluateOld8LspAction(IdeCommandContext ctx, string actionName)
+    {
+        if (!ctx.HasActiveDocument) return CommandAvailability.Disabled("未打开文档");
+        if (!ctx.ActiveDocumentIsOld8) return CommandAvailability.Disabled($"{actionName}仅支持 .old8 源码文档");
+        if (!ctx.IsLspRunning) return CommandAvailability.Disabled("LSP 未连接");
+        return CommandAvailability.Enabled;
+    }
+
+    public void Register(IdeCommandDescriptor descriptor)
+    {
+        ArgumentNullException.ThrowIfNull(descriptor);
+        if (_byId.ContainsKey(descriptor.Id))
+        {
+            var idx = _ordered.FindIndex(c => c.Id == descriptor.Id);
+            if (idx >= 0) _ordered[idx] = descriptor;
+        }
+        else
+        {
+            _ordered.Add(descriptor);
+        }
+
+        _byId[descriptor.Id] = descriptor;
+    }
+
+    public void BindHandler(string commandId, Func<Task> handler)
+    {
+        ArgumentNullException.ThrowIfNull(handler);
+        _handlers[commandId] = handler;
+    }
+
+    public void BindHandler(string commandId, Action handler)
+    {
+        ArgumentNullException.ThrowIfNull(handler);
+        _handlers[commandId] = () =>
+        {
+            handler();
+            return Task.CompletedTask;
+        };
+    }
+
+    public IdeCommandDescriptor? Find(string commandId) =>
+        _byId.TryGetValue(commandId, out var desc) ? desc : null;
+
+    public CommandAvailability Evaluate(string commandId, IdeCommandContext context) =>
+        _byId.TryGetValue(commandId, out var desc)
+            ? desc.EvaluateAvailability(context)
+            : CommandAvailability.Disabled($"未知命令：{commandId}");
+
+    public IReadOnlyList<EvaluatedIdeCommand> EvaluateAll(IdeCommandContext context) =>
+        _ordered.Select(d => new EvaluatedIdeCommand(d, d.EvaluateAvailability(context), d.GetShortcutHint(context.IsMacOs)))
+            .ToArray();
+
+    public IReadOnlyList<EvaluatedIdeCommand> GetContextActions(IdeCommandContext context) =>
+        _ordered.Where(d => d.IsContextAction)
+            .Select(d => new EvaluatedIdeCommand(d, d.EvaluateAvailability(context), d.GetShortcutHint(context.IsMacOs)))
+            .Where(e => e.Availability.CanExecute)
+            .ToArray();
+
+    public async Task<(bool Executed, string? Reason)> ExecuteAsync(string commandId, IdeCommandContext context)
+    {
+        if (!_byId.TryGetValue(commandId, out var desc))
+        {
+            return (false, $"未知命令：{commandId}");
+        }
+
+        var availability = desc.EvaluateAvailability(context);
+        if (!availability.CanExecute)
+        {
+            return (false, availability.DisabledReason ?? "命令当前不可用");
+        }
+
+        if (!_handlers.TryGetValue(commandId, out var handler))
+        {
+            return (false, $"命令 {desc.Title} 尚未绑定执行入口");
+        }
+
+        await handler();
+        return (true, null);
+    }
+}

@@ -13,6 +13,13 @@ public enum UiDensity
     Compact
 }
 
+public enum UiMotionPreference
+{
+    System,
+    Reduced,
+    Normal
+}
+
 /// <summary>
 /// 桌面 IDE 的外观与布局偏好。纯数据，不含 Avalonia 类型；
 /// 负责解析会话里的字符串并以安全默认值夹紧尺寸与页签索引。
@@ -21,6 +28,9 @@ public sealed class IdeUiPreferences
 {
     public UiThemePreference Theme { get; set; } = UiThemePreference.System;
     public UiDensity Density { get; set; } = UiDensity.Standard;
+    public bool HighContrast { get; set; }
+    public UiMotionPreference Motion { get; set; } = UiMotionPreference.System;
+    public bool DoubleShiftSearchEnabled { get; set; } = true;
     public double LeftPaneWidth { get; set; } = LayoutRules.DefaultLeftWidth;
     public double RightPaneWidth { get; set; } = LayoutRules.DefaultRightWidth;
     public double BottomPaneHeight { get; set; } = LayoutRules.DefaultBottomHeight;
@@ -53,12 +63,29 @@ public sealed class IdeUiPreferences
     public static string FormatDensity(UiDensity value) =>
         value == UiDensity.Compact ? "compact" : "standard";
 
+    public static UiMotionPreference ParseMotion(string? value) => value?.Trim().ToLowerInvariant() switch
+    {
+        "reduced" => UiMotionPreference.Reduced,
+        "normal" => UiMotionPreference.Normal,
+        _ => UiMotionPreference.System
+    };
+
+    public static string FormatMotion(UiMotionPreference value) => value switch
+    {
+        UiMotionPreference.Reduced => "reduced",
+        UiMotionPreference.Normal => "normal",
+        _ => "system"
+    };
+
     public static IdeUiPreferences FromSession(Workspace.IdeSessionState session)
     {
         var prefs = new IdeUiPreferences
         {
             Theme = ParseTheme(session.ThemePreference),
             Density = ParseDensity(session.DensityPreference),
+            HighContrast = session.HighContrastEnabled,
+            Motion = ParseMotion(session.MotionPreference),
+            DoubleShiftSearchEnabled = session.DoubleShiftSearchEnabled,
             LeftPaneWidth = LayoutRules.ClampLeftWidth(session.LeftPaneWidth),
             RightPaneWidth = LayoutRules.ClampRightWidth(session.RightPaneWidth),
             BottomPaneHeight = LayoutRules.ClampBottomHeight(session.BottomPaneHeight),
@@ -76,6 +103,9 @@ public sealed class IdeUiPreferences
     {
         Theme = Theme,
         Density = Density,
+        HighContrast = HighContrast,
+        Motion = Motion,
+        DoubleShiftSearchEnabled = DoubleShiftSearchEnabled,
         LeftPaneWidth = LayoutRules.ClampLeftWidth(LeftPaneWidth),
         RightPaneWidth = LayoutRules.ClampRightWidth(RightPaneWidth),
         BottomPaneHeight = LayoutRules.ClampBottomHeight(BottomPaneHeight),
@@ -92,6 +122,9 @@ public sealed class IdeUiPreferences
         var normalized = Normalize();
         session.ThemePreference = FormatTheme(normalized.Theme);
         session.DensityPreference = FormatDensity(normalized.Density);
+        session.HighContrastEnabled = normalized.HighContrast;
+        session.MotionPreference = FormatMotion(normalized.Motion);
+        session.DoubleShiftSearchEnabled = normalized.DoubleShiftSearchEnabled;
         session.LeftPaneWidth = normalized.LeftPaneWidth;
         session.RightPaneWidth = normalized.RightPaneWidth;
         session.BottomPaneHeight = normalized.BottomPaneHeight;
