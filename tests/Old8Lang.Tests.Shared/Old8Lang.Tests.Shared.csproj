@@ -3,5 +3,8 @@
     <RootNamespace>Old8Lang.Tests.Shared</RootNamespace>
     <AssemblyName>Old8Lang.Tests.Shared</AssemblyName>
     <!-- 普通工具库：不导入 TestPackages.props，不承载可发现测试。 -->
-  </PropertyGroup>
+  </PropertyGroup>  <ItemGroup>
+    <ProjectReference Include="..\..\Old8Lang.Runtime\Old8Lang.Runtime.csproj" />
+    <ProjectReference Include="..\..\Old8Lang.Modules.Abstractions\Old8Lang.Modules.Abstractions.csproj" />
+  </ItemGroup>
 </Project>

@@ -9,7 +9,7 @@
   "changes/Todo.md"
  ],
  "summary": {
-  "totalFeatures": 62,
+  "totalFeatures": 63,
   "byFamily": {
    "LexicalAndPreprocessor": 8,
    "OperatorsAndAccess": 9,
@@ -19,11 +19,11 @@
    "ClassesAndOOP": 7,
    "PatternQueryAndGenerators": 6,
    "ExceptionsResourcesAndAsync": 6,
-   "ModulesExternAndTypes": 6
+   "ModulesExternAndTypes": 7
   },
   "docConflictCount": 16,
   "knownDefectLinkedCount": 20,
-  "mappedFeatures": 62,
+  "mappedFeatures": 63,
   "coverageStatus": "P2_Syntax_Mapped"
  },
  "entries": [
@@ -2204,6 +2204,47 @@
     "SYN-MOD-006-E1",
     "SYN-MOD-006-N1",
     "SYN-MOD-006-N2"
+   ],
+   "status": "Mapped"
+  },
+  {
+   "id": "SYN-MOD-007",
+   "family": "ModulesExternAndTypes",
+   "name": "原文嵌入 DSL 块 (dsl <id> \"\"\"…\"\"\")",
+   "ebnfRules": [
+    "dslExpression",
+    "rawDslBlock"
+   ],
+   "grammarAnchor": "Docs/Old8Lang_Grammar.md#412-原文嵌入-dsl-块",
+   "modeSupportAnchor": "Docs/MODE_SUPPORT.md#4-表达式",
+   "modeExpectation": {
+    "interpreter": "supported",
+    "il": "supported",
+    "vm": "supported"
+   },
+   "applicableDimensions": [
+    "normal",
+    "raw_fidelity",
+    "conditional_compilation",
+    "execution_timing",
+    "result_typing",
+    "diagnostics"
+   ],
+   "excludedDimensions": {
+    "host_isolation": "同一 DSL id 的多宿主隔离、空目录与冻结目录由 Runtime/Integration 单元测试覆盖；Conformance 每个用例使用固定的隔离宿主。"
+   },
+   "knownDifferences": [],
+   "knownDefects": [],
+   "docConflicts": [],
+   "mappedCases": [
+    "SYN-MOD-007-N1",
+    "SYN-MOD-007-N2",
+    "SYN-MOD-007-N3",
+    "SYN-MOD-007-E1",
+    "SYN-MOD-007-E2",
+    "SYN-MOD-007-E3",
+    "SYN-MOD-007-E4",
+    "SYN-MOD-007-E5"
    ],
    "status": "Mapped"
   }

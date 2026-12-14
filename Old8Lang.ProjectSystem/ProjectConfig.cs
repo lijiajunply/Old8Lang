@@ -208,6 +208,37 @@ public class Old8LangConfig
     /// </summary>
     [JsonPropertyName("environments")]
     public Dictionary<string, EnvironmentConfig> Environments { get; set; } = new();
+
+    /// <summary>
+    /// 显式启用的 DSL 插件；包版本取自项目 References。
+    /// </summary>
+    [JsonPropertyName("plugins")]
+    public List<Old8LangPluginConfig> Plugins { get; set; } = [];
+}
+
+/// <summary>
+/// DSL 插件配置项：只描述包内入口，不包含机器绝对路径。
+/// </summary>
+[Serializable]
+public class Old8LangPluginConfig
+{
+    /// <summary>
+    /// 提供插件的包标识（对应 References 的键与已安装包目录名）。
+    /// </summary>
+    [JsonPropertyName("packageId")]
+    public string PackageId { get; set; } = "";
+
+    /// <summary>
+    /// 包内入口程序集文件名。
+    /// </summary>
+    [JsonPropertyName("entryAssembly")]
+    public string EntryAssembly { get; set; } = "";
+
+    /// <summary>
+    /// 实现插件工厂的完整类型名。
+    /// </summary>
+    [JsonPropertyName("entryType")]
+    public string EntryType { get; set; } = "";
 }
 
 /// <summary>

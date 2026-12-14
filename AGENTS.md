@@ -166,6 +166,7 @@ Old8Lang.Syntax（语法节点 + 解析器）→ Old8Lang.Core（源位置、诊
 | 应用 | `Old8Lang.LanguageServer/`、`vscode-old8lang/` | LSP 服务与 VS Code 扩展 |
 | 扩展库 | `libs/Old8LangLib/` | 标准库（数学、字符串、文件、集合、JSON、向量） |
 | 扩展库 | `libs/Old8Lang.NetLib/`、`libs/Old8Lang.SerializationLib/`、`libs/Old8Lang.DatabaseLib/`、`libs/Old8Lang.MachineLearningLib/` | 网络、序列化、数据库、机器学习 |
+| 扩展库 | `libs/Old8Lang.SonqelraDsl/` | DSL 插件示例：Sonqelra 适配，按包依赖分发（不引用相邻仓库源码） |
 | 测试 | `tests/Old8Lang.Tests.{Parser,Conformance,Runtime,Backends,Libraries,LanguageServer,Integration}/` | 七个可发现 xUnit 项目，职责与依赖边界见 [TESTING_GUIDE §1](Docs/TESTING_GUIDE.md#1-七个测试项目)（程序集边界测试在 Integration 的 `Architecture/`） |
 | 测试 | `tests/Old8Lang.Tests.Shared/` | 非测试工具库（IO、进程、配置、产物），禁止导入测试 SDK |
 | 测试 | `Old8Lang.Benchmarks/` | 性能基准测量（非测试项目，保留测量工具与工作负载） |

@@ -9,6 +9,7 @@ using Old8Lang.AST.Expression.StaticValues;
 using Old8Lang.Execution;
 using Old8Lang.Interpreter;
 using Old8Lang.LangParser;
+using Old8Lang.Runtime.Dsl;
 using Old8Lang.TypeSystem;
 
 namespace Old8Lang.AST.Visitor;
@@ -913,6 +914,20 @@ public partial class InterpreterVisitor
 
         // 如果没有找到，抛出NameError异常，因为this关键字只能在类的方法中使用
         throw new NameError(node.Position, "this");
+    }
+
+    /// <summary>
+    /// 访问 DslExpression 节点：把原文交给当前宿主的插件目录执行。
+    /// </summary>
+    public LangValueType VisitDslExpression(DslExpression node)
+    {
+        return DslRuntimeBridge.ExecuteForManager(
+            manager,
+            node.DslId,
+            node.Body,
+            node.BodyPosition.FileName ?? "",
+            node.BodyPosition.Line,
+            node.BodyPosition.Column);
     }
 
     /// <summary>

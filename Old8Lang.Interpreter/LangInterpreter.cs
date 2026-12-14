@@ -93,7 +93,11 @@ public class LangInterpreter : ILangInterpreter, ISourceContextProvider
     /// </summary>
     /// <param name="performanceMonitor">性能监控器（可选）。</param>
     /// <param name="standardLibraries">宿主提供的模块目录。</param>
-    public LangInterpreter(IPerformanceMonitor? performanceMonitor, StandardLibraryCatalog standardLibraries)
+    /// <param name="dslPlugins">宿主提供的 DSL 插件目录；为 null 时使用进程默认目录。</param>
+    public LangInterpreter(
+        IPerformanceMonitor? performanceMonitor,
+        StandardLibraryCatalog standardLibraries,
+        Old8Lang.Runtime.Dsl.DslPluginDirectory? dslPlugins = null)
     {
         ArgumentNullException.ThrowIfNull(standardLibraries);
         PerformanceMonitor = performanceMonitor;
@@ -102,6 +106,7 @@ public class LangInterpreter : ILangInterpreter, ISourceContextProvider
             concretePerformanceMonitor.SetObjectPoolStatisticsSource(ObjectPoolManager.Instance.GetAllStats);
         }
         Manager.StandardLibraries = standardLibraries;
+        Manager.DslPlugins = dslPlugins ?? Old8Lang.Runtime.Dsl.DslPluginRegistry.DefaultDirectory;
         Manager.Interpreter = this;
         Manager.LangInfo ??= Apis.ReadJson();
 

@@ -3,7 +3,9 @@ using Old8Lang.Bytecode;
 using Old8Lang.Bytecode.VM;
 using Old8Lang.Interpreter;
 using Old8Lang.LangParser;
+using Old8Lang.ModuleSystem.StandardLibrary;
 using Old8Lang.Profiler;
+using Old8Lang.Runtime.Dsl;
 using Old8Lang.TypeSystem;
 
 namespace Old8Lang.App.Commands;
@@ -141,7 +143,11 @@ public class VMCommand : ICommand
             // 执行字节码
             stopwatch.Restart();
             var scriptDirectory = Path.GetDirectoryName(Path.GetFullPath(fileName));
-            var vm = new VirtualMachine(bytecodeFile, scriptDirectory);
+            var vm = new VirtualMachine(
+                bytecodeFile,
+                scriptDirectory,
+                StandardLibraryRegistry.DefaultCatalog,
+                DslPluginRegistry.DefaultDirectory);
 
             if (disassemble)
             {

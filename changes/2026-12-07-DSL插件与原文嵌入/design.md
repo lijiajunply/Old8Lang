@@ -1,6 +1,6 @@
 # DSL 插件与原文嵌入：设计
 
-状态：拟议设计，所有新增类型、语法和配置均未实现。需求见 [spec.md](spec.md)。
+状态：已按本设计实现通用核心、三后端、包加载、持久化产物引导与 Sonqelra 包依赖适配。Sonqelra 通过反射调用并随包分发，不直接引用相邻仓库源码。需求见 [spec.md](spec.md)。
 
 ## 1. 已核对的实现基线
 
@@ -88,6 +88,10 @@ Hosting 加载器使用插件依赖解析规则；Runtime、Core、Syntax、Modu
 ## 7. Sonqelra 适配
 
 DSL 求值调用 `Compiler.CompileSource(body, actualFilename)`，将结果包装。生成乐谱阶段可能读取相对导入，但不会自动执行 Exports。插件模块的显式导出操作调用 `Exports.Execute`，默认基于原始包含文件目录，允许显式目录覆盖。
+
+按用户确认的集成方式，适配插件（`libs/Old8Lang.SonqelraDsl`）不直接引用 Sonqelra 源码，而在运行时通过反射加载
+`Sonqelra.Lang`；Sonqelra DLL 与适配插件同目录随包分发，由宿主包目录探针解析。`tests/Tools/pack_sonqelra_dsl.py`
+可重复产出该包目录。
 
 正文诊断映射到外层文件时保留起始行偏移；来自导入文件的诊断使用导入文件自己的位置，不能全部平移。保持原文不去缩进，避免列映射额外转换。确认 Sonqelra 列单位与 Core 一致，覆盖 CRLF、中文和非 BMP 字符。
 

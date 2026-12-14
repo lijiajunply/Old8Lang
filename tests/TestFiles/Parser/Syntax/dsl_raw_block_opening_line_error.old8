@@ -1,0 +1,5 @@
+// 原文 DSL 块：开启行结束引号后只能有水平空白
+piece <- dsl se """ trailing
+<p>hello</p>
+"""
+error

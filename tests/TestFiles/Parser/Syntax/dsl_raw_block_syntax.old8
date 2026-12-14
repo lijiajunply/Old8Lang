@@ -1,0 +1,5 @@
+// 原文 DSL 块：基本语法（仅语法检查，不执行）
+piece <- dsl se """
+<p>hello</p>
+"""
+PrintLine("parsed")

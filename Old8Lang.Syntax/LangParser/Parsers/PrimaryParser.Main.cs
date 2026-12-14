@@ -22,6 +22,14 @@ public partial class PrimaryParser(
 
     public LangExpression ParsePrimary()
     {
+        // 原文 DSL 块：dsl <identifier> """ ... """（dsl 是上下文关键字，仅在完整前缀匹配时生效）
+        if (CurrentToken.Type == LangTokenType.Identifier && CurrentToken.Value == "dsl" &&
+            Peek().Type == LangTokenType.Identifier &&
+            Peek(2).Type == LangTokenType.RawDslBlock)
+        {
+            return ParseDslExpression();
+        }
+
         // 处理 LINQ 查询表达式（from ... select/group）
         if (CurrentToken.Type == LangTokenType.From)
         {
@@ -333,4 +341,23 @@ public partial class PrimaryParser(
         };
     }
     #endregion
+
+    /// <summary>
+    /// 解析原文 DSL 表达式：<c>dsl &lt;identifier&gt; """ ... """</c>。
+    /// </summary>
+    private DslExpression ParseDslExpression()
+    {
+        var dslToken = CurrentToken;
+        var position = new SourcePosition(dslToken.Line, dslToken.Column, Context.FileName, dslToken.Value);
+        Expect(LangTokenType.Identifier);
+
+        var idToken = CurrentToken;
+        Expect(LangTokenType.Identifier);
+
+        var rawToken = CurrentToken;
+        Expect(LangTokenType.RawDslBlock);
+
+        var bodyPosition = new SourcePosition(rawToken.Line, rawToken.Column, Context.FileName, idToken.Value);
+        return new DslExpression(idToken.Value, rawToken.Value, bodyPosition, position);
+    }
 }

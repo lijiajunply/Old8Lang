@@ -9,6 +9,7 @@ using Old8Lang.Error;
 using Old8Lang.GlobalFunctions.Core;
 using Old8Lang.InstanceMethods.Core;
 using Old8Lang.ModuleSystem.StandardLibrary;
+using Old8Lang.Runtime.Dsl;
 using System.Buffers;
 using System.Collections.Concurrent;
 using ClassMetadata = Old8Lang.Bytecode.Metadata.ClassMetadata;
@@ -94,22 +95,32 @@ public partial class VirtualMachine : IVirtualMachine
     private readonly ModuleLoader _moduleLoader;
     private readonly string? _baseDirectory;
     private readonly StandardLibraryCatalog _standardLibraries;
+    private readonly DslPluginDirectory _dslPlugins;
 
     /// <summary>
     /// 此虚拟机执行模块导入时使用的标准库目录。
     /// </summary>
     public StandardLibraryCatalog StandardLibraries => _standardLibraries;
 
+    /// <summary>
+    /// 此虚拟机执行 DSL 原文块时使用的插件目录。
+    /// </summary>
+    public DslPluginDirectory DslPlugins => _dslPlugins;
+
     /// <remarks>
     /// 未提供模块目录时使用进程默认目录，这是 CLI 与既有测试的兼容路径；
     /// 嵌入式宿主应通过宿主组合根创建虚拟机，或显式传入目录。
+    /// DSL 插件目录没有进程默认值：未显式传入时为空目录，求值 DSL 会报告插件缺失。
     /// </remarks>
     public VirtualMachine(
         BytecodeFile bytecodeFile,
         string? baseDirectory = null,
-        StandardLibraryCatalog? standardLibraries = null)
+        StandardLibraryCatalog? standardLibraries = null,
+        DslPluginDirectory? dslPlugins = null)
         : this(bytecodeFile, baseDirectory, null, null, 0, null, null, null,
-            standardLibraries ?? StandardLibraryRegistry.DefaultCatalog, initializeRuntimeMetadata: true)
+            standardLibraries ?? StandardLibraryRegistry.DefaultCatalog,
+            dslPlugins ?? DslPluginDirectory.Empty,
+            initializeRuntimeMetadata: true)
     {
     }
 
@@ -123,11 +134,13 @@ public partial class VirtualMachine : IVirtualMachine
         Dictionary<string, ClassMetadata>? sharedClassByName,
         ConcurrentDictionary<(string ModuleName, string SymbolName), object>? sharedModuleSymbolCache,
         StandardLibraryCatalog standardLibraries,
+        DslPluginDirectory dslPlugins,
         bool initializeRuntimeMetadata)
     {
         _bytecodeFile = bytecodeFile ?? throw new ArgumentNullException(nameof(bytecodeFile));
         _baseDirectory = baseDirectory ?? Directory.GetCurrentDirectory();
         _standardLibraries = standardLibraries;
+        _dslPlugins = dslPlugins ?? DslPluginDirectory.Empty;
         _moduleLoader = new ModuleLoader(_baseDirectory, _standardLibraries, _bytecodeFile.SourceFilePath);
         _globals = sharedGlobals ?? new ConcurrentDictionary<string, GlobalSlot>(StringComparer.Ordinal);
         _globalsState = sharedGlobalsState ?? new GlobalTableState();
@@ -197,6 +210,7 @@ public partial class VirtualMachine : IVirtualMachine
             _classByName,
             _moduleSymbolCache,
             _standardLibraries,
+            _dslPlugins,
             initializeRuntimeMetadata: false);
     }
 

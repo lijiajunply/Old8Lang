@@ -414,6 +414,11 @@ public enum OpCode : byte
     /// <summary>获取模块符号 (操作数: moduleNameIndex, symbolNameIndex)</summary>
     GetModuleSymbol = 0xD5,
 
+    /// <summary>
+    /// 执行原文 DSL 块 (操作数: object?[] { dslId, body, sourceFile, bodyLine, bodyColumn }) → 压入 DslValue
+    /// </summary>
+    DslExecute = 0xD6,
+
     // ===== 超级指令与热点特化指令 (0xE0-0xEF) =====
     /// <summary>局部变量自增1 (操作数: localIndex)</summary>
     IncLocal = 0xE0,

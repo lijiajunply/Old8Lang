@@ -2,10 +2,10 @@
  "schemaVersion": 2,
  "description": "tests/TestFiles 全部静态资源与旧路径迁移映射；未登记为入口的文件只作资源。",
  "summary": {
-  "files": 1064,
-  "entries": 1026,
+  "files": 1079,
+  "entries": 1039,
   "migrated": 1057,
-  "new": 7,
+  "new": 22,
   "removedTargets": []
  },
  "entries": [
@@ -754,6 +754,18 @@
    "reviewState": "Migrated"
   },
   {
+   "targetPath": "tests/TestFiles/Backends/Compiler/LambdaReassignment.old8",
+   "oldPath": null,
+   "sha256": "e77563602f270d5d60f2f3b90a7ff9a2fdeffc5865dbefe76ccff4713fa80284",
+   "bytes": 54,
+   "extension": ".old8",
+   "lastLine": "PrintLine(a(5,2))",
+   "expectsError": false,
+   "candidateOwner": "Backends",
+   "role": "entry",
+   "reviewState": "New"
+  },
+  {
    "targetPath": "tests/TestFiles/Backends/Compiler/LambdaTest.old8",
    "oldPath": "TestFiles/CompilerTests/LambdaTest.old8",
    "sha256": "f35b108f0f38a6dcf80eae2539bd8376e181853d9d4653b10ad9ee87af7e3ad4",
@@ -1448,6 +1460,18 @@
    "candidateOwner": "Backends",
    "role": "entry",
    "reviewState": "Migrated"
+  },
+  {
+   "targetPath": "tests/TestFiles/Backends/Compiler/colon_inheritance.old8",
+   "oldPath": null,
+   "sha256": "676c44ca7409f8849dd5fcf1bc028bf984a15b41a99ee113da3a7c1edf059c0c",
+   "bytes": 2429,
+   "extension": ".old8",
+   "lastLine": "PrintLine(nb.get().ToStr() + \"|\" + nb.label + \"|\" + nb.log(\"g\"))",
+   "expectsError": false,
+   "candidateOwner": "Backends",
+   "role": "entry",
+   "reviewState": "New"
   },
   {
    "targetPath": "tests/TestFiles/Backends/Compiler/comprehensive_try_catch.old8",
@@ -3202,6 +3226,18 @@
    "reviewState": "Migrated"
   },
   {
+   "targetPath": "tests/TestFiles/Backends/Compiler/switch_expression.old8",
+   "oldPath": null,
+   "sha256": "7edb8e0e4e1368f65f9fe9ffd26f03fe39e2b649dd74b7ee581f785e54bd26b0",
+   "bytes": 2241,
+   "extension": ".old8",
+   "lastLine": "PrintLine(\"stmt=\" + stmtRes)",
+   "expectsError": false,
+   "candidateOwner": "Backends",
+   "role": "entry",
+   "reviewState": "New"
+  },
+  {
    "targetPath": "tests/TestFiles/Backends/Compiler/sync_named_closure_r10.old8",
    "oldPath": "TestFiles/CompilerTests/sync_named_closure_r10.old8",
    "sha256": "c1028087bcf2770ed1dbe202ad1895d5748800b39ffa1cbeb6c5cf59e6c57e04",
@@ -3452,6 +3488,18 @@
    "candidateOwner": "Backends",
    "role": "entry",
    "reviewState": "Migrated"
+  },
+  {
+   "targetPath": "tests/TestFiles/Backends/Interpreter/.old8ide/session.json",
+   "oldPath": null,
+   "sha256": "d60bd98805028bf5eeea43065af723a4e7cad2d7b5e1852528be54806574b345",
+   "bytes": 324,
+   "extension": ".json",
+   "lastLine": "}",
+   "expectsError": false,
+   "candidateOwner": "Backends",
+   "role": "resource",
+   "reviewState": "New"
   },
   {
    "targetPath": "tests/TestFiles/Backends/Interpreter/01_basic_literals.old8",
@@ -4976,6 +5024,18 @@
    "candidateOwner": "Backends",
    "role": "entry",
    "reviewState": "Migrated"
+  },
+  {
+   "targetPath": "tests/TestFiles/Backends/Interpreter/colon_inheritance.old8",
+   "oldPath": null,
+   "sha256": "676c44ca7409f8849dd5fcf1bc028bf984a15b41a99ee113da3a7c1edf059c0c",
+   "bytes": 2429,
+   "extension": ".old8",
+   "lastLine": "PrintLine(nb.get().ToStr() + \"|\" + nb.label + \"|\" + nb.log(\"g\"))",
+   "expectsError": false,
+   "candidateOwner": "Backends",
+   "role": "entry",
+   "reviewState": "New"
   },
   {
    "targetPath": "tests/TestFiles/Backends/Interpreter/comprehensive_class_execution_test.old8",
@@ -6790,6 +6850,18 @@
    "reviewState": "Migrated"
   },
   {
+   "targetPath": "tests/TestFiles/Backends/Interpreter/switch_expression.old8",
+   "oldPath": null,
+   "sha256": "7edb8e0e4e1368f65f9fe9ffd26f03fe39e2b649dd74b7ee581f785e54bd26b0",
+   "bytes": 2241,
+   "extension": ".old8",
+   "lastLine": "PrintLine(\"stmt=\" + stmtRes)",
+   "expectsError": false,
+   "candidateOwner": "Backends",
+   "role": "entry",
+   "reviewState": "New"
+  },
+  {
    "targetPath": "tests/TestFiles/Backends/Interpreter/sync_iterator_simple_test.old8",
    "oldPath": "TestFiles/InterpreterTests/sync_iterator_simple_test.old8",
    "sha256": "b2f9f0493854c15c61154019a6220055bda58dc57bfce1ff75b71bd181fcccce",
@@ -7940,6 +8012,18 @@
    "candidateOwner": "Backends",
    "role": "entry",
    "reviewState": "Migrated"
+  },
+  {
+   "targetPath": "tests/TestFiles/Backends/VirtualMachine/colon_inheritance.old8",
+   "oldPath": null,
+   "sha256": "676c44ca7409f8849dd5fcf1bc028bf984a15b41a99ee113da3a7c1edf059c0c",
+   "bytes": 2429,
+   "extension": ".old8",
+   "lastLine": "PrintLine(nb.get().ToStr() + \"|\" + nb.label + \"|\" + nb.log(\"g\"))",
+   "expectsError": false,
+   "candidateOwner": "Backends",
+   "role": "entry",
+   "reviewState": "New"
   },
   {
    "targetPath": "tests/TestFiles/Backends/VirtualMachine/const_declaration.old8",
@@ -9574,6 +9658,18 @@
    "reviewState": "Migrated"
   },
   {
+   "targetPath": "tests/TestFiles/Backends/VirtualMachine/switch_expression.old8",
+   "oldPath": null,
+   "sha256": "7edb8e0e4e1368f65f9fe9ffd26f03fe39e2b649dd74b7ee581f785e54bd26b0",
+   "bytes": 2241,
+   "extension": ".old8",
+   "lastLine": "PrintLine(\"stmt=\" + stmtRes)",
+   "expectsError": false,
+   "candidateOwner": "Backends",
+   "role": "entry",
+   "reviewState": "New"
+  },
+  {
    "targetPath": "tests/TestFiles/Backends/VirtualMachine/sync_named_closure_r10.old8",
    "oldPath": "TestFiles/VirtualMachine/sync_named_closure_r10.old8",
    "sha256": "c1028087bcf2770ed1dbe202ad1895d5748800b39ffa1cbeb6c5cf59e6c57e04",
@@ -10030,10 +10126,22 @@
    "reviewState": "Migrated"
   },
   {
+   "targetPath": "tests/TestFiles/Integration/Projects/Environment/.old8ide/session.json",
+   "oldPath": null,
+   "sha256": "3010ae9985cf1c924593c5b225e815331d551d3d5dae576e7b51fa0a41c0a1c4",
+   "bytes": 550,
+   "extension": ".json",
+   "lastLine": "}",
+   "expectsError": false,
+   "candidateOwner": "Integration",
+   "role": "resource",
+   "reviewState": "New"
+  },
+  {
    "targetPath": "tests/TestFiles/Integration/Projects/Environment/main.old8",
    "oldPath": "TestFiles/TestProjects/Environment/main.old8",
-   "sha256": "0bdbec38a3cb24871b973abfa972fe604ee2166048813def3633d893caffb0f5",
-   "bytes": 1198,
+   "sha256": "272b78f6edec1222344fb88eab2126825d856b999e99b7387bdd472f0facbbbe",
+   "bytes": 1197,
    "extension": ".old8",
    "lastLine": "PrintLine(\"✓ 环境配置加载成功！\")",
    "expectsError": false,
@@ -10788,10 +10896,10 @@
   {
    "targetPath": "tests/TestFiles/Libraries/OldLib/network_utils.old8",
    "oldPath": null,
-   "sha256": "05bf2b2362a44bb91ef7715bed0becfa354d565b44a752e1c3f4d5d3cc8cec6d",
+   "sha256": "7cdd4435d12d5afeae069717d770c1b0cf5257a125c4db1d52ef374f3465fd1c",
    "bytes": 213,
    "extension": ".old8",
-   "lastLine": "const API_VERSION <- \"1.0.0\"",
+   "lastLine": "API_VERSION:const <- \"1.0.0\"",
    "expectsError": false,
    "candidateOwner": "Libraries",
    "role": "entry",
@@ -11134,6 +11242,18 @@
    "reviewState": "Migrated"
   },
   {
+   "targetPath": "tests/TestFiles/Parser/Syntax/colon_inheritance.old8",
+   "oldPath": null,
+   "sha256": "7dddc48c6968cbb7fa862855fc175867ff4639b239d22a5d9d810d912b55c33d",
+   "bytes": 972,
+   "extension": ".old8",
+   "lastLine": "}",
+   "expectsError": false,
+   "candidateOwner": "Parser",
+   "role": "entry",
+   "reviewState": "New"
+  },
+  {
    "targetPath": "tests/TestFiles/Parser/Syntax/comprehensive_class_declaration_test.old8",
    "oldPath": "TestFiles/SyntaxTests/comprehensive_class_declaration_test.old8",
    "sha256": "107b9f0ca66ec3024ebb85a5aa32486e2a71c56013ff33a2dc8bcd92049b6e1f",
@@ -11336,6 +11456,54 @@
    "candidateOwner": "Parser",
    "role": "entry",
    "reviewState": "Migrated"
+  },
+  {
+   "targetPath": "tests/TestFiles/Parser/Syntax/dsl_raw_block_fidelity_syntax.old8",
+   "oldPath": null,
+   "sha256": "ec82d43789a95c927e987553aca1fdd6dd22c94ee5b135a9757aad678582d418",
+   "bytes": 243,
+   "extension": ".old8",
+   "lastLine": "PrintLine(\"parsed\")",
+   "expectsError": false,
+   "candidateOwner": "Parser",
+   "role": "entry",
+   "reviewState": "New"
+  },
+  {
+   "targetPath": "tests/TestFiles/Parser/Syntax/dsl_raw_block_opening_line_error.old8",
+   "oldPath": null,
+   "sha256": "a4fa0cfe2825a2b366edbeaa894f0352317918c3fce3b90dc104ca199fe9d6c7",
+   "bytes": 118,
+   "extension": ".old8",
+   "lastLine": "error",
+   "expectsError": true,
+   "candidateOwner": "Parser",
+   "role": "entry",
+   "reviewState": "New"
+  },
+  {
+   "targetPath": "tests/TestFiles/Parser/Syntax/dsl_raw_block_syntax.old8",
+   "oldPath": null,
+   "sha256": "740e29b63b8048c91fa692d5daabdcef938fd6f2ef879c7d57c4a69284f25b5b",
+   "bytes": 123,
+   "extension": ".old8",
+   "lastLine": "PrintLine(\"parsed\")",
+   "expectsError": false,
+   "candidateOwner": "Parser",
+   "role": "entry",
+   "reviewState": "New"
+  },
+  {
+   "targetPath": "tests/TestFiles/Parser/Syntax/dsl_raw_block_unterminated_error.old8",
+   "oldPath": null,
+   "sha256": "28a96d5d7b147717038097216d4444d7a96415df6ceb6e5f0da5bd33961184bd",
+   "bytes": 103,
+   "extension": ".old8",
+   "lastLine": "error",
+   "expectsError": true,
+   "candidateOwner": "Parser",
+   "role": "entry",
+   "reviewState": "New"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Syntax/enum_basic.old8",
@@ -12008,6 +12176,18 @@
    "candidateOwner": "Parser",
    "role": "entry",
    "reviewState": "Migrated"
+  },
+  {
+   "targetPath": "tests/TestFiles/Parser/Syntax/switch_expression.old8",
+   "oldPath": null,
+   "sha256": "0b76b36b2928a3852de8a6b844d214d4172828d2bc01e4c5e99299f2237353e1",
+   "bytes": 852,
+   "extension": ".old8",
+   "lastLine": "}",
+   "expectsError": false,
+   "candidateOwner": "Parser",
+   "role": "entry",
+   "reviewState": "New"
   },
   {
    "targetPath": "tests/TestFiles/Parser/Syntax/test_all_ebnf_rules.old8",

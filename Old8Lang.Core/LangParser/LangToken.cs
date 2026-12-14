@@ -278,6 +278,42 @@ public static class LangTokenizer
                 continue;
             }
 
+            // 原文 DSL 块：dsl <identifier> """ ... """
+            if (code[i] == 'd')
+            {
+                var dslScan = RawDslRegionScanner.TryScan(code, i);
+                switch (dslScan.Kind)
+                {
+                    case RawDslScanKind.Matched:
+                    {
+                        var region = dslScan.Region;
+                        var idText = code.Substring(region.IdentifierStart, region.IdentifierLength);
+                        var bodyText = code.Substring(region.BodyStart, region.BodyLength);
+                        var bodyLine = line + region.BodyStartLineOffset;
+
+                        tokens.Add(new LangToken("dsl", LangTokenType.Identifier, line, i - column));
+                        tokens.Add(new LangToken(idText, LangTokenType.Identifier, line,
+                            region.IdentifierStart - column));
+                        tokens.Add(new LangToken(bodyText, LangTokenType.RawDslBlock, bodyLine, 0));
+
+                        for (var k = i; k < region.End; k++)
+                        {
+                            if (code[k] == '\n')
+                            {
+                                line++;
+                                column = k + 1;
+                            }
+                        }
+
+                        i = region.End - 1;
+                        continue;
+                    }
+                    case RawDslScanKind.Malformed:
+                    case RawDslScanKind.Unterminated:
+                        throw new SyntaxError("dsl", line, i - column, dslScan.ErrorMessage!);
+                }
+            }
+
             if (code[i] == '"')
             {
                 var startLine = line;
@@ -1182,6 +1218,36 @@ public struct FilteringCommentsTokenizer(string input)
                       (input[_currentIndex + 1] == '/' || input[_currentIndex + 1] == '*')))
                 {
                     isFileHeader = false;
+                }
+            }
+
+            // 原文 DSL 块整体复制，块内 //、/* */、引号和 \ 不参与宿主注释/字符串规则。
+            if (!inDoubleQuoteString && !inSingleQuoteString && currentChar == 'd')
+            {
+                var dslScan = RawDslRegionScanner.TryScan(input, _currentIndex);
+                if (dslScan.Kind is RawDslScanKind.Matched or RawDslScanKind.Malformed)
+                {
+                    var regionEnd = dslScan.Region.End;
+                    result.Append(input, _currentIndex, regionEnd - _currentIndex);
+                    for (var k = _currentIndex; k < regionEnd; k++)
+                    {
+                        if (input[k] == '\n')
+                        {
+                            line++;
+                            lineStartIndex = k + 1;
+                        }
+                    }
+
+                    _currentIndex = regionEnd;
+                    continue;
+                }
+
+                if (dslScan.Kind == RawDslScanKind.Unterminated)
+                {
+                    // 未闭合块整体保留，让词法器在开启前缀处报告统一错误，避免块内文本被过滤掉。
+                    result.Append(input, _currentIndex, input.Length - _currentIndex);
+                    _currentIndex = input.Length;
+                    continue;
                 }
             }
 

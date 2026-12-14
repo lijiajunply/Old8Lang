@@ -347,6 +347,27 @@ IL 模式在编译期拒绝未知成员和错误的实参数量（`InvalidOperat
 > `.ToStr()` 在几个容器类型上还有各自的重载（见下），
 > 虚拟机模式下**直接 `Print` 集合会输出 .NET 类型名，必须用 `.ToStr()`**。
 
+**原文嵌入 DSL 的结果值**（`dsl <id> """…"""`）是插件所属的 `object` 值：
+
+- `TypeToString()` 返回 `object`，`PrintLine` / `.ToStr()` 得到插件负载的文本。
+- 领域操作只能通过该插件导出的普通模块完成（例如 `TestDsl.PayloadText(piece)`）；
+  其他插件或宿主解包同一个值会报错，包装不能跨插件或跨宿主误用。插件工厂通过
+  `IDslPluginModuleProvider` 返回的模块随插件自动装配，三模式与 `build-dll` 产物一致。
+- 缺失插件、插件执行失败与空结果分别报 `DSL_PLUGIN_NOT_FOUND` / `DSL_EXECUTION_FAILED` / `DSL_INVALID_RESULT`。
+  插件启用方式见 [CLI_GUIDE.md](./CLI_GUIDE.md#dsl-插件配置与加载)。
+
+**Sonqelra 插件模块**（`libs/Old8Lang.SonqelraDsl`，DSL id `se`，需按包启用）：
+
+| 方法 | 说明 |
+|------|------|
+| `Sonqelra.Summary(piece)` | 返回每个乐谱的 `score "标题": tracks=N` 与每个导出计划的 `export <格式> "<路径>"`，以换行分隔 |
+| `Sonqelra.ExportCount(piece)` | 返回导出计划条数，不写文件 |
+| `Sonqelra.Export(piece)` | 以包含原文块的源文件目录为基准执行导出计划，返回条数 |
+| `Sonqelra.ExportTo(piece, baseDirectory)` | 以显式目录为基准执行导出计划，返回条数 |
+
+`dsl se` 只编译并生成乐谱与导出计划，不写文件；Sonqelra 诊断报 `SONQELRA_DSL_ERROR`，
+正文行列映射回 `.old8` 源位置，导入文件错误给关联位置。
+
 ### 3.2 字符串（`String`）
 
 ```

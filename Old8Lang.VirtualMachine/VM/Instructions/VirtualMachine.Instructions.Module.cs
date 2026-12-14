@@ -1,5 +1,6 @@
 using Old8Lang.Bytecode.Core;
 using Old8Lang.Error;
+using Old8Lang.Runtime.Dsl;
 
 // ReSharper disable once CheckNamespace
 namespace Old8Lang.Bytecode.VM;
@@ -95,6 +96,32 @@ public partial class VirtualMachine
                 }
 
                 Stack.PushObject(symbol);
+            }
+                break;
+
+            case OpCode.DslExecute:
+            {
+                var operands = (object[])instruction.Operand!;
+                var dslId = (string)operands[0];
+                var body = (string)operands[1];
+                var sourceFile = (string)operands[2];
+                var bodyLine = (int)operands[3];
+                var bodyColumn = (int)operands[4];
+
+                var position = new SourcePosition(
+                    bodyLine,
+                    bodyColumn,
+                    sourceFile.Length > 0 ? sourceFile : null,
+                    dslId);
+                var value = DslRuntime.Execute(
+                    _dslPlugins,
+                    new DslPluginRequest(
+                        dslId,
+                        body,
+                        sourceFile,
+                        position,
+                        DslRuntimeBridge.ResolveSourceDirectory(sourceFile)));
+                Stack.PushObject(value);
             }
                 break;
 

@@ -63,7 +63,7 @@ public partial class VirtualMachine
             if (moduleBytecode.EntryPointIndex >= 0)
             {
                 // 创建临时虚拟机执行模块初始化
-                var moduleVM = new VirtualMachine(moduleBytecode, _baseDirectory, _standardLibraries);
+                var moduleVM = new VirtualMachine(moduleBytecode, _baseDirectory, _standardLibraries, _dslPlugins);
 
                 // 模块初始化代码也在调试范围内：复用同一调试器与暂停回调，
                 // 否则模块顶层语句（如初始化逻辑）里的断点永远不会命中。

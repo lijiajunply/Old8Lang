@@ -87,6 +87,7 @@
 | 列表推导式 | ✅ | ✅ | ✅ | 立即求值，三模式一致：单层/多层/带过滤/空源/副作用顺序相同，结果为立即物化的列表；IL 自 2026-12-08 起为原生枚举循环实现（此前只生成空列表的缺口已修复） |
 | 集合展开 `...items`（数组/列表字面量） | ✅ | ✅ | ✅ | `[...a, 1]`、`{0, ...xs}` 逐元素浅展开；源须为数组/列表，对 null、元组、其他值报错；同一字面量内可多次出现，求值顺序自左向右 |
 | 圆括号惰性推导式 `(e for x in src if c)` | ✅ | ✅ | ✅ | 创建时只求值一次最外层来源；重复来源每次消费重新过滤/投影，单次来源第二次遍历报 `INVALID_OPERATION_ERROR`；外层变量晚绑定，函数返回后同帧闭包的写回对后续消费可见。IL 用 `NativeLazySequenceValue`，VM 用 `NativeLazySequenceRuntime` 原生实现，无解释回退；提前终止时三模式都释放来源生成器并执行其 `finally`（2026-12-13） |
+| 原文嵌入 DSL 块 `dsl <id> """…"""` | ✅ | ✅ | ✅ | 三模式共用同一 Runtime 分发，IL/VM 无解释回退；正文逐字符保真，`-s` 与编译阶段不执行 DSL、不读取 DSL 内部导入；结果为插件所属 `object` 值，只能由该插件导出模块解包；缺失插件在求值期报 `DSL_PLUGIN_NOT_FOUND`；插件由 `o8package.json` 的 `old8lang.plugins` 显式启用（2026-12-13） |
 
 ### 5. 语句与控制流
 
@@ -290,6 +291,21 @@
 `Database.ExecuteQuery` 返回的行是 Dapper 的 `DapperRow`（只显式实现 `IDictionary<string, object>`）；
 运行时自 2026-12-13 起按条目枚举转换为语言字典（只读泛型字典 `IReadOnlyDictionary<,>` 同样可转换），
 `rows[0]["Name"]` 可直接取值，三种模式一致。
+
+### 原文嵌入 DSL（2026-12-13）
+
+- 插件只在 `o8package.json` 的 `old8lang.plugins` 中显式启用，版本取自同文件 `References`；
+  只读取已还原的包（项目 `packages/` 与 `~/.old8lang/packages/`），运行时不自动安装或联网。
+- `-s` 不加载、不校验、不实例化插件；没有启用插件时求值期报 `DSL_PLUGIN_NOT_FOUND`，
+  不会退回解释器或其他进程级注册。
+- `-il`、`-vm`、`-compile` + `-execute` 均在全新进程按项目配置解析插件；VM 字节码序列化后
+  仍可重载执行，不依赖编译进程对象。
+- `build-dll` 生成的可执行产物会嵌入插件包依赖，并在新进程启动时按本机已还原包解析插件；
+  产物运行不读取 `o8package.json`，缺少包时以「DSL 插件配置无效」退出。插件工厂实现
+  `IDslPluginModuleProvider` 时，其导出模块随插件自动装配，三种模式与产物行为一致。
+- 插件包目录中的普通依赖 DLL 由宿主按包目录解析（契约程序集仍用宿主身份）；
+  `libs/Old8Lang.SonqelraDsl` 已按此形态在解释、IL、虚拟机三模式与 `-compile`/`-execute`
+  下实测：摘要与导出目录语义一致，Sonqelra 诊断映射回宿主源位置（2026-12-14）。
 
 ### 三种模式共同
 

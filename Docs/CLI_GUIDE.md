@@ -87,12 +87,19 @@ dotnet run --project apps/Old8Lang.App -- build-dll math.old8 --type lib --names
 | `--no-copy-runtime` | 不复制运行期依赖程序集 |
 | `-D <SYMBOL>` | 定义预编译符号 |
 
+当源码包含原文嵌入 DSL 块且输出为 `exe` 时，`build-dll` 会把 `o8package.json` 中启用的插件包依赖
+嵌入产物；新进程执行产物时按编译时的源文件目录从已还原包装配插件，不读取运行期的项目配置。
+缺少包时产物以「DSL 插件配置无效」退出；`--type lib` 不生成宿主引导。
+
 ### 3. 语法检查 (Syntax Check)
 仅解析代码语法，不执行。用于验证代码格式。
 
 ```bash
 dotnet run --project apps/Old8Lang.App -- -s <文件路径>
 ```
+
+语法检查不读取 `o8package.json` 的插件配置，也不实例化 DSL 插件；`dsl <id> """…"""`
+只校验原文块边界，DSL 内部内容交给运行期插件。
 
 ### 4. 虚拟机模式 (Virtual Machine Mode)
 使用 Old8Lang 虚拟机执行字节码（实验性功能）。
@@ -305,6 +312,41 @@ Old8Lang 提供了完整的包管理 CLI 命令，支持包打包、签名、验
 5. 官方默认地址 `https://package.old8lang.site`
 
 包本身的结构要求、`o8package.json` 字段说明见下文 `pack` 命令与 [ADVANCED_TOPICS.md](./ADVANCED_TOPICS.md)。
+
+### DSL 插件配置与加载
+
+原文嵌入语法 `dsl <id> """…"""` 的插件在 `o8package.json` 的 `old8lang.plugins` 中显式启用，
+每个插件声明 `packageId`、`entryAssembly` 与 `entryType`，包版本继续写在 `References`，不重复填写：
+
+```json
+{
+  "name": "demo",
+  "old8lang": {
+    "plugins": [
+      {
+        "packageId": "demo.dsl",
+        "entryAssembly": "Demo.Dsl.dll",
+        "entryType": "Demo.Dsl.PluginFactory"
+      }
+    ]
+  },
+  "References": [
+    { "PackageId": "demo.dsl", "Version": "^1.0.0" }
+  ]
+}
+```
+
+- `-f` / `-il` / `-vm` / `-compile` / `-execute` 启动时按脚本所在项目查找 `o8package.json`，
+  在项目 `packages/` 与 `~/.old8lang/packages/` 中解析**已还原**的包，不自动安装、不联网。
+- 版本支持精确版本、`^` 与 `~` 范围；缺失包、缺失入口或入口类型无效会在启动时给出
+  「DSL 插件配置无效」并退出，不打印堆栈。
+- `-s` 只检查宿主语法，不读取插件配置、不实例化插件；因此缺少插件也能通过语法检查，
+  真正运行到该 DSL 时才报 `DSL_PLUGIN_NOT_FOUND`。
+- `build-dll`（`--type exe`）会把 `old8lang.plugins` 与 `References` 解析出的插件版本写入产物；
+  产物在全新进程按编译时源文件目录解析已还原包，不依赖 `o8package.json` 或编译进程状态。
+- 包目录形如 `packages/<packageId>@<version>/`，入口程序集旁可放该插件的普通依赖 DLL
+  （如 Sonqelra 适配插件需要 `Sonqelra.Lang.dll`、`Sonqelra.Core.dll`、`Sonqelra.Backends.dll`、
+  `Sonqelra.Tablature.dll`）；宿主按包目录解析它们，但不会从包目录加载 `Old8Lang.*` 契约程序集。
 
 ### 命令列表
 

@@ -1,0 +1,5 @@
+// 原文 DSL 块：缺少关闭行必须在语法阶段失败
+piece <- dsl se """
+<p>hello</p>
+
+error

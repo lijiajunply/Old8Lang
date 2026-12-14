@@ -21,6 +21,7 @@
   - [测试包](#测试包)
   - [发布包](#发布包)
   - [最佳实践](#最佳实践)
+- [DSL 插件开发](#dsl-插件开发)
 
 ---
 
@@ -1014,6 +1015,61 @@ func shouldBePrivate() -> void {
 - **主版本号**（Major）：不兼容的 API 变更
 - **次版本号**（Minor）：向后兼容的功能添加
 - **修订号**（Patch）：向后兼容的问题修正
+
+---
+
+## DSL 插件开发
+
+原文嵌入语法 `dsl <id> """…"""` 由独立插件执行。插件是普通 .NET 程序集，引用 `Old8Lang.Runtime`
+（共享契约）并按包发布；核心、官方模块与各后端不引用具体插件，新增 DSL 不需要修改核心。
+
+### 最小插件
+
+```csharp
+using Old8Lang.Runtime.Dsl;
+
+public sealed class EchoPluginFactory : IDslPluginFactory
+{
+    public DslPluginDescriptor Descriptor { get; } = new(
+        pluginId: "demo.echo",
+        implementationVersion: "1.0.0",
+        contractMajorVersion: DslPluginDescriptor.CurrentContractMajorVersion,
+        dslIds: ["echo"]);
+
+    public IDslPluginExecution CreateExecution() => new EchoExecution();
+
+    private sealed class EchoExecution : IDslPluginExecution
+    {
+        public DslPluginResult Execute(DslPluginRequest request) => new(request.Body);
+    }
+}
+```
+
+- 工厂必须可公共无参构造；每次求值调用 `CreateExecution()` 创建独立执行实例，不要求执行实例可并发共享。
+- `Descriptor.ContractMajorVersion` 必须等于宿主支持的 `DslPluginDescriptor.CurrentContractMajorVersion`；DSL id 区分大小写。
+- 请求包含原文 `Body`（逐字符保真）、真实源文件 `SourceFile`、正文起点 `BodyPosition` 与相对导入基准目录
+  `SourceDirectory`；无文件入口时 `SourceFile` 为空、基准目录为进程当前目录。
+- 正常结果用 `DslPluginResult(payload)` 返回，运行时包装为插件所属 `DslValue`；插件内错误抛
+  `DslPluginException(code, message, bodyLine, bodyColumn, ...)`，正文行列映射回宿主源文件；诊断来自导入文件时
+  用 `relatedFile` / `relatedLine` / `relatedColumn` 给出关联位置。其他 CLR 异常统一包装为 `DSL_EXECUTION_FAILED`。
+- 领域操作（摘要、导出等）建议做成普通 Old8Lang 模块：插件模块按身份调用 `DslValue.Unwrap(pluginId, ownerKey)`
+  解包，其他插件或宿主不能误用同一个包装。工厂同时实现 `IDslPluginModuleProvider` 并返回模块列表后，
+  `RegisterDsl` 会把它们一并注册进宿主标准库目录，三种模式与 `build-dll` 产物都随插件自动装配。
+
+### 宿主装配与包配置
+
+- 代码内嵌宿主：`new Old8HostBuilder()` → 注册官方模块（如需要）→ `RegisterDsl(factory)` → `Build()`；
+  `Build` 后目录冻结，重复 DSL id 或重复插件 id 直接失败。
+- 项目运行：在 `o8package.json` 的 `old8lang.plugins` 声明 `packageId` / `entryAssembly` / `entryType`，
+  版本写在 `References`；CLI 从已还原包目录加载，详见 [CLI_GUIDE.md](./CLI_GUIDE.md#dsl-插件配置与加载)。
+- `build-dll --type exe` 会把启用的插件依赖嵌入产物，运行时不读取 `o8package.json`；
+  `--type lib` 只导出静态方法与类，不引导插件。
+- 契约程序集（`Old8Lang.Runtime` 等）必须与宿主共享同一程序集身份；加载器校验失败会拒绝插件。
+- 插件包目录除入口程序集外可携带普通依赖 DLL（例如适配插件随包附带的领域库），宿主在默认
+  程序集解析失败时按包目录查找同名文件；契约程序集即使出现在包目录也不会从那里加载。
+- 仓库内的 `libs/Old8Lang.SonqelraDsl` 是包依赖形态的完整示例：入口程序集不引用 Sonqelra 源码，
+  运行时从包目录解析 `Sonqelra.Lang` 及随包依赖，导出 `Sonqelra.Summary` / `Export` / `ExportTo` /
+  `ExportCount` 模块方法。
 
 ---
 

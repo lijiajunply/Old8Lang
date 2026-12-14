@@ -44,6 +44,14 @@ public class VariateManager
     public StandardLibraryCatalog StandardLibraries { get; set; } = StandardLibraryCatalog.Empty;
 
     /// <summary>
+    /// 当前执行上下文可见的 DSL 插件目录。
+    /// </summary>
+    /// <remarks>
+    /// 默认是共享的空目录；宿主装配插件后显式传入冻结目录，克隆作用域时随执行状态复制。
+    /// </remarks>
+    public Old8Lang.Runtime.Dsl.DslPluginDirectory DslPlugins { get; set; } = Old8Lang.Runtime.Dsl.DslPluginDirectory.Empty;
+
+    /// <summary>
     /// 当前源代码文件路径
     /// </summary>
     public string Path { get; set; } = "";

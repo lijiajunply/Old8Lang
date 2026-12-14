@@ -979,6 +979,11 @@ public partial class TypeInferenceVisitor
     
     }
 
+    public Type VisitDslExpression(DslExpression node)
+    {
+        return typeof(Old8Lang.Runtime.Dsl.DslValue);
+    }
+
     public Type? VisitTernaryExpression(TernaryExpression node)
     {
 

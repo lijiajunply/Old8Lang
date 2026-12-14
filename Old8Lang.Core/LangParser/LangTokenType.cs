@@ -58,6 +58,11 @@ public enum LangTokenType
     Char,
 
     /// <summary>
+    /// dsl 原文块正文（值为块内原文，不含开启/关闭行）
+    /// </summary>
+    RawDslBlock,
+
+    /// <summary>
     /// 0-9
     /// </summary>
     Number,

@@ -2,6 +2,8 @@ using System.Diagnostics;
 using Old8Lang.Compiler.Persistence;
 using Old8Lang.Interpreter;
 using Old8Lang.LangParser;
+using Old8Lang.ProjectManagement;
+using Old8Lang.Runtime.Dsl;
 
 namespace Old8Lang.App.Commands;
 
@@ -151,6 +153,26 @@ public class BuildDllCommand : ICommand
             outputPath += ".dll";
         }
 
+        var sourceCode = Apis.FromFile(inputFile);
+        var preprocessorSymbols = new PreprocessorSymbols(symbols);
+        var containsDsl = LangTokenizer.TokenizeWithDirectives(sourceCode, preprocessorSymbols)
+            .tokens.Any(token => token.Type == LangTokenType.RawDslBlock);
+        var emitDslBootstrap = containsDsl && outputKind == DllOutputKind.ConsoleApplication;
+
+        IReadOnlyList<DslPluginDependency> dslDependencies = [];
+        if (emitDslBootstrap)
+        {
+            try
+            {
+                dslDependencies = ResolveDslDependencies(inputFile);
+            }
+            catch (Exception e)
+            {
+                Console.WriteLine($"错误: DSL 插件配置无效: {e.Message}");
+                return 1;
+            }
+        }
+
         var options = new DllCompilationOptions
         {
             OutputPath = outputPath,
@@ -160,13 +182,14 @@ public class BuildDllCommand : ICommand
             EntryClassName = entryClass,
             GenerateRuntimeConfig = generateRuntimeConfig,
             GenerateDepsJson = generateDepsJson,
-            CopyRuntimeDependencies = copyRuntime
+            CopyRuntimeDependencies = copyRuntime,
+            EmitDslBootstrap = emitDslBootstrap,
+            DslDependencies = dslDependencies
         };
 
         var sw = Stopwatch.StartNew();
         var interpreter = new LangInterpreter();
-        var preprocessorSymbols = new PreprocessorSymbols(symbols);
-        var ast = interpreter.Build(Apis.FromFile(inputFile), inputFile, preprocessorSymbols);
+        var ast = interpreter.Build(sourceCode, inputFile, preprocessorSymbols);
         var result = PersistedIlCompiler.CompileToDll(ast, options, interpreter, inputFile);
         sw.Stop();
 
@@ -202,5 +225,42 @@ public class BuildDllCommand : ICommand
         }
 
         return 0;
+    }
+
+    private static IReadOnlyList<DslPluginDependency> ResolveDslDependencies(string inputFile)
+    {
+        var sourceDirectory = Path.GetDirectoryName(Path.GetFullPath(inputFile))
+                              ?? Environment.CurrentDirectory;
+        var projectRoot = ProjectConfig.FindProjectRoot(sourceDirectory);
+        if (projectRoot is null)
+        {
+            return [];
+        }
+
+        var config = ProjectConfig.LoadFromDirectory(projectRoot);
+        if (config is null || config.Old8Lang.Plugins.Count == 0)
+        {
+            return [];
+        }
+
+        var dependencies = new List<DslPluginDependency>();
+        foreach (var plugin in config.Old8Lang.Plugins)
+        {
+            var reference = config.References.FirstOrDefault(item =>
+                string.Equals(item.PackageId, plugin.PackageId, StringComparison.Ordinal));
+            if (reference is null)
+            {
+                throw new InvalidOperationException(
+                    $"DSL 插件包 '{plugin.PackageId}' 未在项目 References 中声明版本。");
+            }
+
+            dependencies.Add(new DslPluginDependency(
+                plugin.PackageId,
+                reference.Version,
+                plugin.EntryAssembly,
+                plugin.EntryType));
+        }
+
+        return dependencies;
     }
 }

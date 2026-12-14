@@ -43,6 +43,16 @@ public sealed class DllCompilationOptions
 
     /// <summary>目标框架标识（默认 net10.0）</summary>
     public string TargetFramework { get; init; } = "net10.0";
+
+    /// <summary>
+    /// 是否为 ConsoleApplication 入口发射 DSL 宿主引导（含插件依赖解析）。
+    /// </summary>
+    public bool EmitDslBootstrap { get; init; }
+
+    /// <summary>
+    /// 嵌入产物的 DSL 插件包依赖；运行时按此在新进程解析已还原包。
+    /// </summary>
+    public IReadOnlyList<Old8Lang.Runtime.Dsl.DslPluginDependency> DslDependencies { get; init; } = [];
 }
 
 /// <summary>

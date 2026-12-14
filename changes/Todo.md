@@ -72,3 +72,7 @@
 ## 手写代码精简 P3d-h 闸门发现（2026-12-13）
 
 - [ ] `Old8Lang.Tests.VirtualMachine.Concurrency.VMConcurrencyAtomicIntTests.AtomicInt_ConcurrentAddOperations_ExecutesCorrectly` 在七项目默认档并行负载下偶发失败：用例固定 `Sleep(500)` 等待 4 个 VM 线程各完成 50 次 `AtomicIntAdd`，负载高时可能读到的累计值不足 400。2026-12-13 P3d-h 批次闸门首轮出现 1 次；同代码隔离运行 3/3 通过、整个 Backends 项目 Release 全量运行通过。该用例无 `Performance`/`PerformanceSmoke` 标记且断言按精确值 400 校验，不能靠放宽断言收口；待评估改为有界轮询或按并发用例分档。与手写代码精简改动无关（本批未触碰 spawn/AtomicInt）。
+
+## DSL 插件 change 门禁发现（2026-12-13）
+
+- [ ] `Old8Lang.Tests.Libraries.Net.HttpWebClientTests` 三条用例依赖公网 `jsonplaceholder.typicode.com`，无环境分档标记；2026-12-13 默认档门禁第二轮（runId `20261213T162924Z-829ef2cb`）因 5 秒 HttpClient 超时失败 3 条（同日首轮通过）。与本任务无关（本 change 未改网络库），按硬规则 6 记录；待评估将它们归入 `EnvironmentRequired` 档或改用本地回环服务。

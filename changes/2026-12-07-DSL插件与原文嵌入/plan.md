@@ -1,6 +1,6 @@
 # 分阶段实施计划
 
-状态：仅制定计划；未开始功能开发。每阶段成果更新 [task.md](task.md) 和 [test.md](test.md)。
+状态：P0–P6 全部完成实测，含 Sonqelra 包依赖适配（见 test.md）。每阶段成果更新 [task.md](task.md) 和 [test.md](test.md)。
 
 | 阶段 | 交付 | 依赖与退出条件 |
 |---|---|---|

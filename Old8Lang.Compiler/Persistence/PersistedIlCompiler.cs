@@ -156,6 +156,26 @@ public static class PersistedIlCompiler
                     typeof(void),
                     [typeof(string[])]);
                 var mainIl = mainMethod.GetILGenerator();
+                if (options.EmitDslBootstrap)
+                {
+                    var bootstrapType = Type.GetType(
+                        "Old8Lang.Hosting.DslArtifactBootstrap, Old8Lang.Hosting",
+                        throwOnError: true)!;
+                    var initialize = bootstrapType.GetMethod(
+                        "Initialize",
+                        BindingFlags.Public | BindingFlags.Static,
+                        binder: null,
+                        types: [typeof(string), typeof(string)],
+                        modifiers: null)!;
+                    var sourceDirectory = string.IsNullOrEmpty(sourceFilePath)
+                        ? Directory.GetCurrentDirectory()
+                        : Path.GetDirectoryName(Path.GetFullPath(sourceFilePath)) ?? Directory.GetCurrentDirectory();
+                    var dependenciesJson = JsonSerializer.Serialize(options.DslDependencies);
+                    mainIl.Emit(OpCodes.Ldstr, sourceDirectory);
+                    mainIl.Emit(OpCodes.Ldstr, dependenciesJson);
+                    mainIl.Emit(OpCodes.Call, initialize);
+                }
+
                 mainIl.Emit(OpCodes.Call, executeMethod);
                 mainIl.Emit(OpCodes.Ret);
             }
@@ -177,7 +197,7 @@ public static class PersistedIlCompiler
             var copiedDeps = new List<string>();
             if (options.CopyRuntimeDependencies)
             {
-                CopyRequiredRuntimeDependencies(outputDir, copiedDeps);
+                CopyRequiredRuntimeDependencies(outputDir, copiedDeps, options.EmitDslBootstrap);
             }
 
             string? depsJsonPath = null;
@@ -388,7 +408,10 @@ public static class PersistedIlCompiler
         File.WriteAllText(path, json);
     }
 
-    private static void CopyRequiredRuntimeDependencies(string outputDir, List<string> copiedDeps)
+    private static void CopyRequiredRuntimeDependencies(
+        string outputDir,
+        List<string> copiedDeps,
+        bool includeDslHosting)
     {
         // 从当前加载的 Old8Lang 运行时程序集目录复制必需的运行时依赖
         var runtimeAssemblyDir = Path.GetDirectoryName(typeof(LocalManager).Assembly.Location);
@@ -414,6 +437,17 @@ public static class PersistedIlCompiler
             "Old8Lang.DatabaseLib.dll",
             "Old8Lang.MachineLearningLib.dll"
         ];
+
+        if (includeDslHosting)
+        {
+            requiredDlls =
+            [
+                .. requiredDlls,
+                "Old8Lang.Hosting.dll",
+                "Old8Lang.Interpreter.dll",
+                "Old8Lang.VirtualMachine.dll"
+            ];
+        }
 
         foreach (var dllName in requiredDlls)
         {

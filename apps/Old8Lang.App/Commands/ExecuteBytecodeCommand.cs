@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using Old8Lang.Bytecode;
 using Old8Lang.Bytecode.VM;
+using Old8Lang.ModuleSystem.StandardLibrary;
+using Old8Lang.Runtime.Dsl;
 
 namespace Old8Lang.App.Commands;
 
@@ -73,7 +75,11 @@ public class ExecuteBytecodeCommand : ICommand
 
             // 执行字节码
             stopwatch.Restart();
-            var vm = new VirtualMachine(bytecodeFile);
+            var vm = new VirtualMachine(
+                bytecodeFile,
+                Path.GetDirectoryName(Path.GetFullPath(fileName)),
+                StandardLibraryRegistry.DefaultCatalog,
+                DslPluginRegistry.DefaultDirectory);
             vm.Execute();
             stopwatch.Stop();
             var executionTime = stopwatch.Elapsed.TotalMilliseconds;

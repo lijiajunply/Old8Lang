@@ -5,6 +5,7 @@ using Old8Lang.ExternProviders;
 using Old8Lang.Hosting;
 using Old8Lang.Interpreter;
 using Old8Lang.Modules.Official;
+using Old8Lang.ProjectManagement;
 
 using Old8Lang.AST.Visitor;
 
@@ -45,6 +46,16 @@ public abstract class Program
         // 应用组合根显式装配官方模块；语言核心本身不再引用扩展库程序集。
         var hostBuilder = new Old8HostBuilder();
         OfficialModules.RegisterAll(hostBuilder);
+        try
+        {
+            RegisterConfiguredDslPlugins(hostBuilder, args);
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine($"错误: DSL 插件配置无效: {e.Message}");
+            return 1;
+        }
+
         hostBuilder.Build().InstallAsDefault();
 
         // 注册所有命令
@@ -139,6 +150,76 @@ public abstract class Program
         Console.WriteLine($"错误: 未知命令 '{commandName}'");
         Console.WriteLine("使用 -h 获取可用命令列表");
         return 1;
+    }
+
+    /// <summary>
+    /// 按项目配置启用已还原的 DSL 插件；语法检查（-s）不实例化插件。
+    /// </summary>
+    private static void RegisterConfiguredDslPlugins(Old8HostBuilder hostBuilder, string[] args)
+    {
+        if (args.Length > 0 && args[0] == "-s")
+        {
+            return;
+        }
+
+        var searchStart = ResolveProjectSearchStart(args);
+        var projectRoot = ProjectConfig.FindProjectRoot(searchStart);
+        if (projectRoot is null)
+        {
+            return;
+        }
+
+        var config = ProjectConfig.LoadFromDirectory(projectRoot);
+        if (config is null || config.Old8Lang.Plugins.Count == 0)
+        {
+            return;
+        }
+
+        var dependencies = new List<Old8Lang.Runtime.Dsl.DslPluginDependency>();
+        foreach (var plugin in config.Old8Lang.Plugins)
+        {
+            var reference = config.References.FirstOrDefault(item =>
+                string.Equals(item.PackageId, plugin.PackageId, StringComparison.Ordinal));
+            if (reference is null)
+            {
+                throw new InvalidOperationException(
+                    $"DSL 插件包 '{plugin.PackageId}' 未在项目 References 中声明版本。");
+            }
+
+            dependencies.Add(new Old8Lang.Runtime.Dsl.DslPluginDependency(
+                plugin.PackageId,
+                reference.Version,
+                plugin.EntryAssembly,
+                plugin.EntryType));
+        }
+
+        DslPluginInstaller.Register(
+            hostBuilder,
+            dependencies,
+            DslPluginInstaller.DefaultPackageRoots(projectRoot));
+    }
+
+    private static string ResolveProjectSearchStart(string[] args)
+    {
+        foreach (var arg in args)
+        {
+            if (arg.StartsWith('-'))
+            {
+                continue;
+            }
+
+            if (File.Exists(arg))
+            {
+                return Path.GetDirectoryName(Path.GetFullPath(arg)) ?? Environment.CurrentDirectory;
+            }
+
+            if (Directory.Exists(arg))
+            {
+                return Path.GetFullPath(arg);
+            }
+        }
+
+        return Environment.CurrentDirectory;
     }
 
     /// <summary>

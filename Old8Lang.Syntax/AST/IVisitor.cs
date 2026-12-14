@@ -179,4 +179,7 @@ public interface IVisitor<out TResult>
 
     /// <summary>访问 TernaryExpression 节点。</summary>
     TResult VisitTernaryExpression(TernaryExpression node);
+
+    /// <summary>访问 DslExpression 节点。</summary>
+    TResult VisitDslExpression(DslExpression node);
 }

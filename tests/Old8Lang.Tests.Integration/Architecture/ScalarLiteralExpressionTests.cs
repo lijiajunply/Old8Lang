@@ -384,6 +384,7 @@ public class ScalarLiteralExpressionTests
         public string VisitLangId(LangId node) => node.IdName;
         public string VisitPostfixUpdateExpression(PostfixUpdateExpression node) => node.ToString();
         public string VisitThisExpression(ThisExpression node) => "this";
+        public string VisitDslExpression(DslExpression node) => "dsl";
         public string VisitSuperExpression(SuperExpression node) => "super";
         public string VisitTernaryExpression(TernaryExpression node) => $"{node.Condition.Accept(this)}?{node.TrueExpression.Accept(this)}:{node.FalseExpression.Accept(this)}";
     }

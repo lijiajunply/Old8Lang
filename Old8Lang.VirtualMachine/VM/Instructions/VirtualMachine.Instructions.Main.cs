@@ -234,6 +234,7 @@ public partial class VirtualMachine
             case OpCode.ImportSymbolAs:
             case OpCode.ImportAll:
             case OpCode.GetModuleSymbol:
+            case OpCode.DslExecute:
             case OpCode.DebugPrint:
                 ExecuteModuleOperation(instruction);
                 break;

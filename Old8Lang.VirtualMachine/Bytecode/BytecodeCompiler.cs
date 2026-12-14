@@ -13,6 +13,7 @@ using Old8Lang.Compiler.CodeGeneration;
 using Old8Lang.Interpreter;
 using Old8Lang.ModuleSystem.Resolution;
 using Old8Lang.ModuleSystem.StandardLibrary;
+using Old8Lang.Runtime.Dsl;
 using Old8Lang.TypeSystem;
 using Old8Lang.Error;
 using ClassMetadata = Old8Lang.Bytecode.Metadata.ClassMetadata;
@@ -99,6 +100,7 @@ public class BytecodeCompiler : IBytecodeCompiler
             if (value is not null)
             {
                 StandardLibraries = value.Manager.StandardLibraries;
+                DslPlugins = value.Manager.DslPlugins;
             }
         }
     }
@@ -107,6 +109,12 @@ public class BytecodeCompiler : IBytecodeCompiler
     /// 编译字节码时可见的标准库目录。
     /// </summary>
     public StandardLibraryCatalog StandardLibraries { get; set; } = StandardLibraryCatalog.Empty;
+
+    /// <summary>
+    /// 编译字节码时可见的 DSL 插件目录；目录内容写入指令操作数，执行时仍由虚拟机目录解析。
+    /// </summary>
+    public DslPluginDirectory DslPlugins { get; set; } = DslPluginDirectory.Empty;
+
 
     /// <summary>
     /// 创建使用指定模块目录的字节码编译器。

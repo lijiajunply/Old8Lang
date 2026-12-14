@@ -14,6 +14,7 @@
     <Project Path="libs/Old8Lang.MachineLearningLib/Old8Lang.MachineLearningLib.csproj" />
     <Project Path="libs/Old8Lang.NetLib/Old8Lang.NetLib.csproj" />
     <Project Path="libs/Old8Lang.SerializationLib/Old8Lang.SerializationLib.csproj" />
+    <Project Path="libs/Old8Lang.SonqelraDsl/Old8Lang.SonqelraDsl.csproj" />
     <Project Path="libs/Old8LangLib/Old8LangLib.csproj" />
   </Folder>
   <Folder Name="/tests/">

@@ -917,6 +917,21 @@ public partial class BytecodeVisitor
         return null;
     }
 
+    public Instruction? VisitDslExpression(DslExpression node)
+    {
+        MarkPosition(node);
+        var sourceFile = node.BodyPosition.FileName ?? _compiler.SourceFilePath ?? "";
+        Emit(OpCode.DslExecute, new object?[]
+        {
+            node.DslId,
+            node.Body,
+            sourceFile,
+            node.BodyPosition.Line,
+            node.BodyPosition.Column
+        });
+        return null;
+    }
+
     public Instruction VisitSuperProxy(SuperProxy node)
     {
         // SuperProxy 在字节码模式中不应该直接访问

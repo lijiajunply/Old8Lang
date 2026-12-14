@@ -470,6 +470,21 @@ public partial class CompilerVisitor
         return null;
     }
 
+    public object? VisitDslExpression(DslExpression node)
+    {
+        var sourceFile = node.BodyPosition.FileName ?? local.FilePath ?? "";
+        ilGenerator.Emit(OpCodes.Ldstr, node.DslId);
+        ilGenerator.Emit(OpCodes.Ldstr, node.Body);
+        ilGenerator.Emit(OpCodes.Ldstr, sourceFile);
+        ilGenerator.Emit(OpCodes.Ldc_I4, node.BodyPosition.Line);
+        ilGenerator.Emit(OpCodes.Ldc_I4, node.BodyPosition.Column);
+        ilGenerator.Emit(
+            OpCodes.Call,
+            typeof(Old8Lang.Runtime.Dsl.DslRuntimeBridge).GetMethod(
+                nameof(Old8Lang.Runtime.Dsl.DslRuntimeBridge.ExecuteForCurrentHost))!);
+        return null;
+    }
+
     public object? VisitTernaryExpression(TernaryExpression node)
     {
 

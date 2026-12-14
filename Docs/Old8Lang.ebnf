@@ -335,12 +335,26 @@ primaryExpression = literal
                   | stringTemplate
                   | lambdaExpression
                   | matchExpression
+                  | dslExpression
                   | typeConversion
                   | parenthesizedExpression
                   | thisExpression
                   | awaitExpression
                   | spawnExpression
                   | indexAccess ;
+
+(* ===== DSL 原文嵌入 ===== *)
+
+(* "dsl" 是上下文关键字：仅当后跟标识符和原文块时识别；
+   DSL id 区分大小写，必须是普通标识符，不接受运行期计算 *)
+dslExpression = "dsl" identifier rawDslBlock ;
+
+(* 原文块由词法层整块识别。开启行为 3 个及以上连续双引号，其后只允许水平空白与换行；
+   正文从开启行换行之后开始，逐字符保留（不转义、不插值、不去缩进、不规范化换行）；
+   关闭行为水平空白 + 与开启行等量的双引号 + 水平空白，其后必须是换行或文件结尾。
+   正文中出现等量引号时由用户增大引号数量。以下用 quoteRun 表示 N (N >= 3) 个连续双引号 *)
+rawDslBlock = quoteRun NEWLINE rawText quoteRun ;
+quoteRun    = '"""' '"'* ;
 
 literal = integerLiteral
         | doubleLiteral

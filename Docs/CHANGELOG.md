@@ -9,6 +9,22 @@
 
 ---
 
+## 2026-12-13（原文嵌入 DSL 块与插件）
+
+**语法**
+
+- 新增原文嵌入 DSL 表达式 `dsl <id> """…"""`：正文逐字符保留（不转义、不插值、不去缩进、不规范化换行），解释、IL、虚拟机三模式一致；`-s` 与编译阶段不执行 DSL、不读取 DSL 内部导入。
+
+**API**
+
+- `o8package.json` 新增 `old8lang.plugins` 配置项（`packageId`、`entryAssembly`、`entryType`），包版本取自 `References`，只加载已还原的包；入口类型需实现 DSL 插件工厂契约。
+- DSL 求值结果为插件所属的 `object` 值，只能由该插件导出的普通模块解包；缺失插件报 `DSL_PLUGIN_NOT_FOUND`，插件执行失败与空结果分别报 `DSL_EXECUTION_FAILED`、`DSL_INVALID_RESULT`。
+- 插件工厂可实现 `IDslPluginModuleProvider`，随插件自动把导出模块注册进宿主；`build-dll` 可执行产物会嵌入已启用插件依赖，在全新进程按已还原包执行 DSL。
+- DSL 插件包可携带普通依赖 DLL（与入口程序集同目录），宿主在运行时按包目录解析；`Old8Lang.*` 契约程序集仍只使用宿主身份。
+- 新增 Sonqelra 适配插件（DSL id `se`），导出 `Sonqelra.Summary` / `Export` / `ExportTo` / `ExportCount`，默认导出目录为包含原文块的源文件目录。
+
+---
+
 ## 2026-12-13（switch 表达式与冒号继承列表）
 
 **语法**

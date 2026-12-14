@@ -167,6 +167,55 @@ public class PreprocessorTokenizer
                 inComment = false;
             }
 
+            // 原文 DSL 块必须整体消费：块内的 # 行不是预处理指令，引号也不参与宿主字符串状态。
+            if (ch == 'd' && !inString && !inChar && !inComment && !inMultiLineComment)
+            {
+                var dslScan = RawDslRegionScanner.TryScan(_input, _currentIndex);
+                if (dslScan.Kind != RawDslScanKind.NoMatch)
+                {
+                    bool dslActive = conditionStack.Count == 0 || conditionStack.All(x => x.isActive);
+
+                    if (dslActive)
+                    {
+                        if (dslScan.Kind is RawDslScanKind.Malformed or RawDslScanKind.Unterminated)
+                        {
+                            throw new Error.SyntaxError(
+                                "dsl",
+                                _line,
+                                GetCurrentColumn(),
+                                dslScan.ErrorMessage!);
+                        }
+
+                        result.Append(_input, _currentIndex, dslScan.Region.End - _currentIndex);
+                    }
+                    else
+                    {
+                        // 禁用分支不解析、不校验 DSL：已闭合块整体跳过以隔离块内引号与注释；
+                        // 未闭合块只能跳到下一条行首指令（通常是 #endif），保证条件栈仍能正确闭合。
+                        var skipEnd = dslScan.Kind == RawDslScanKind.Unterminated
+                            ? FindNextDirectiveLineStart(dslScan.Region.BodyStart)
+                            : dslScan.Region.End;
+
+                        // 禁用分支只保留换行，保持行号不变。
+                        for (var k = _currentIndex; k < skipEnd; k++)
+                        {
+                            if (_input[k] == '\n')
+                            {
+                                result.Append('\n');
+                            }
+                        }
+
+                        _line += RawDslRegionScanner.CountNewlines(_input, _currentIndex, skipEnd);
+                        _currentIndex = skipEnd;
+                        continue;
+                    }
+
+                    _line += RawDslRegionScanner.CountNewlines(_input, _currentIndex, dslScan.Region.End);
+                    _currentIndex = dslScan.Region.End;
+                    continue;
+                }
+            }
+
             // 检查是否是预编译指令（以 # 开头，且不在字符串/注释中，跳过 #! 文件头指令）
             if (ch == '#' && !inString && !inChar && !inComment && !inMultiLineComment && IsAtLineStart() &&
                 !(_currentIndex + 1 < _input.Length && _input[_currentIndex + 1] == '!'))
@@ -214,6 +263,15 @@ public class PreprocessorTokenizer
     }
 
     /// <summary>
+    /// 当前扫描位置相对行首的偏移（0 起始）。
+    /// </summary>
+    private int GetCurrentColumn()
+    {
+        var lineStart = _input.LastIndexOf('\n', Math.Max(0, _currentIndex - 1)) + 1;
+        return _currentIndex - lineStart;
+    }
+
+    /// <summary>
     /// 检查当前位置是否在行首（忽略空格和制表符）
     /// </summary>
     private bool IsAtLineStart()
@@ -231,6 +289,37 @@ public class PreprocessorTokenizer
             }
         }
         return true; // 文件开头
+    }
+
+    /// <summary>
+    /// 从 <paramref name="from"/> 起查找下一条行首预处理指令的起始偏移；找不到时返回输入末尾。
+    /// </summary>
+    private int FindNextDirectiveLineStart(int from)
+    {
+        var lineStart = from;
+        while (lineStart < _input.Length)
+        {
+            var cursor = lineStart;
+            while (cursor < _input.Length && (_input[cursor] == ' ' || _input[cursor] == '\t' || _input[cursor] == '\r'))
+            {
+                cursor++;
+            }
+
+            if (cursor < _input.Length && _input[cursor] == '#')
+            {
+                return lineStart;
+            }
+
+            var newlineIndex = _input.IndexOf('\n', lineStart);
+            if (newlineIndex < 0)
+            {
+                return _input.Length;
+            }
+
+            lineStart = newlineIndex + 1;
+        }
+
+        return _input.Length;
     }
 
     /// <summary>
