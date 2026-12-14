@@ -62,6 +62,7 @@ public sealed record EvaluatedIdeCommand(
 /// </summary>
 public sealed class IdeCommandRegistry
 {
+    public const string FileNewProject = "file.newProject";
     public const string FileOpen = "file.open";
     public const string FileOpenFolder = "file.openFolder";
     public const string FileSave = "file.save";
@@ -149,6 +150,12 @@ public sealed class IdeCommandRegistry
                 : CommandAvailability.Disabled("未打开文档")));
 
         // 文件
+        registry.Register(new IdeCommandDescriptor(
+            FileNewProject, "新建项目...", "文件",
+            "Cmd+Shift+N", "Ctrl+Shift+N",
+            ["new", "project", "template", "create", "新建", "项目", "模板", "创建"],
+            _ => CommandAvailability.Enabled));
+
         registry.Register(new IdeCommandDescriptor(
             FileOpen, "打开文件...", "文件",
             "Cmd+O", "Ctrl+O",

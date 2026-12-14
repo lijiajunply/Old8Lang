@@ -614,10 +614,55 @@ async function testProfilerPanel() {
     assert.ok(!unsafeHtml.includes('<script>alert(1)</script>'), 'function names must be escaped');
 }
 
+async function testProjectCreator() {
+    console.log('  - project creator helpers & CLI JSON integration');
+    const creator = require(path.join(extRoot, 'out', 'projectCreator.js'));
+
+    // 项目名校验
+    assert.strictEqual(creator.validateProjectName('HelloWorld'), undefined);
+    assert.strictEqual(creator.validateProjectName('示例项目_1.0-beta'), undefined);
+    assert.ok(creator.validateProjectName(''), 'empty name must fail');
+    assert.ok(creator.validateProjectName('a/b'), 'slash must fail');
+    assert.ok(creator.validateProjectName('CON'), 'reserved device name must fail');
+    assert.ok(creator.validateProjectName('demo.'), 'trailing dot must fail');
+
+    // 整数参数校验
+    const portParam = { name: 'port', type: 'int', default: 8080, description: 'port', min: 1, max: 65535 };
+    assert.strictEqual(creator.validateIntParameter('8080', portParam), undefined);
+    assert.ok(creator.validateIntParameter('0', portParam), 'port 0 must fail');
+    assert.ok(creator.validateIntParameter('65536', portParam), 'port 65536 must fail');
+    assert.ok(creator.validateIntParameter('abc', portParam), 'non-int must fail');
+
+    // 参数构造
+    const args = creator.buildNewProjectArgs('webapi', 'HelloApi', '/tmp/HelloApi', { tests: true, port: '9090' });
+    assert.deepStrictEqual(args, ['new', 'webapi', '-n', 'HelloApi', '-o', '/tmp/HelloApi', '--tests', '--port', '9090']);
+
+    const noTestsArgs = creator.buildNewProjectArgs('console', 'Demo', '/tmp/Demo', { tests: false });
+    assert.deepStrictEqual(noTestsArgs, ['new', 'console', '-n', 'Demo', '-o', '/tmp/Demo']);
+
+    // 解析带前导编译日志的 JSON 输出
+    const parsed = creator.parseTemplateListJson('Build succeeded.\n{"templates":[{"shortName":"console","name":"Console","description":"d","source":"内置","sourceKind":"BuiltIn","packageId":"P","version":"1.0.0","parameters":[]}],"warnings":[]}');
+    assert.strictEqual(parsed.templates.length, 1);
+    assert.strictEqual(parsed.templates[0].shortName, 'console');
+
+    // 真实调用 Old8Lang.App.dll new list --json（若已构建）
+    const appDll = path.join(repoRoot, 'apps', 'Old8Lang.App', 'bin', 'Release', 'net10.0', 'Old8Lang.App.dll');
+    if (fs.existsSync(appDll)) {
+        const res = cp.spawnSync('dotnet', [appDll, 'new', 'list', '--json'], { encoding: 'utf8' });
+        assert.strictEqual(res.status, 0, `new list --json failed: ${res.stderr}`);
+        const live = creator.parseTemplateListJson(res.stdout);
+        const names = live.templates.map(t => t.shortName);
+        assert.ok(names.includes('console'), 'missing console template');
+        assert.ok(names.includes('library'), 'missing library template');
+        assert.ok(names.includes('webapi'), 'missing webapi template');
+    }
+}
+
 async function main() {
     console.log('Running vscode-old8lang E2E & grammar tests...');
     await testGrammarRules();
     await testProfilerPanel();
+    await testProjectCreator();
     await testLspClientServerE2E();
     await testLspRestartAndRepeatedClose();
     await testDapClientServerE2E();

@@ -98,6 +98,8 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
             RestartLspAsync,
             RestartWorkerAsync);
         Settings.LoadFrom(CurrentSettings);
+        NewProject = new NewProjectViewModel();
+        NewProject.ProjectCreated += OnNewProjectCreated;
 
         RegisterCommandHandlers();
         WireEvents();
@@ -110,6 +112,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     public IdeCommandRegistry CommandRegistry { get; }
     public UnifiedSearchViewModel UnifiedSearch { get; }
     public SettingsViewModel Settings { get; }
+    public NewProjectViewModel NewProject { get; }
     public IdeSettings CurrentSettings { get; private set; } = IdeSettings.CreateDefault();
     public event Action<IdeSettings>? SettingsApplied;
 
@@ -548,6 +551,37 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     [RelayCommand]
     public void ClearBuildLog() => BuildLogText = "";
 
+    [RelayCommand]
+    public void OpenNewProject()
+    {
+        var suggestedParent = _workspaceService.Current.RootDirectory is { } currentRoot
+            ? Path.GetDirectoryName(currentRoot)
+            : null;
+        NewProject.Open(suggestedParent);
+    }
+
+    private async void OnNewProjectCreated(ProjectCreationResult result, bool openAfterCreate)
+    {
+        RunSessionStatusText = $"已创建项目: {result.ProjectName}";
+        if (!openAfterCreate)
+        {
+            return;
+        }
+
+        try
+        {
+            await OpenFolderAsync(result.ProjectDirectory);
+            if (!string.IsNullOrWhiteSpace(result.MainEntryPath) && File.Exists(result.MainEntryPath))
+            {
+                await OpenFileAsync(result.MainEntryPath);
+            }
+        }
+        catch (Exception ex)
+        {
+            RunSessionStatusText = $"打开新建项目失败: {ex.Message}";
+        }
+    }
+
     public event Action<string?>? OpenSettingsRequested;
 
     [RelayCommand]
@@ -766,6 +800,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         CommandRegistry.BindHandler(IdeCommandRegistry.EditContextActions, OpenContextActions);
 
         CommandRegistry.BindHandler(IdeCommandRegistry.FileOpen, () => OpenFileDialogRequested?.Invoke());
+        CommandRegistry.BindHandler(IdeCommandRegistry.FileNewProject, OpenNewProject);
         CommandRegistry.BindHandler(IdeCommandRegistry.FileOpenFolder, () => OpenFolderDialogRequested?.Invoke());
         CommandRegistry.BindHandler(IdeCommandRegistry.FileSave, SaveActiveDocumentAsync);
         CommandRegistry.BindHandler(IdeCommandRegistry.FileSaveAs, () => SaveAsDialogRequested?.Invoke());

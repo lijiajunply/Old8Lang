@@ -1,0 +1,252 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Old8Lang.Ide.ViewModels"
+             xmlns:tpl="using:Old8Lang.ProjectManagement.Templates"
+             x:Class="Old8Lang.Ide.Views.Shell.NewProjectOverlay"
+             x:DataType="vm:NewProjectViewModel"
+             IsVisible="{Binding IsOpen}">
+    <Grid>
+        <!-- 半透明背景遮罩 -->
+        <Border Background="#66000000"
+                PointerPressed="OnBackdropPointerPressed" />
+
+        <!-- 居中模态新建项目卡片 -->
+        <Border Name="DialogSurface"
+                Width="820"
+                Height="560"
+                MaxWidth="940"
+                MaxHeight="680"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Background="{DynamicResource Surface.Window}"
+                BorderBrush="{DynamicResource Border.Default}"
+                BorderThickness="1"
+                CornerRadius="12"
+                BoxShadow="0 18 48 0 #55000000"
+                ClipToBounds="True">
+            <DockPanel LastChildFill="True">
+                <!-- 顶部标题栏 -->
+                <Border DockPanel.Dock="Top"
+                        Padding="18,14"
+                        Background="{DynamicResource Surface.Toolbar}"
+                        BorderBrush="{DynamicResource Border.Default}"
+                        BorderThickness="0,0,0,1">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="新建 Old8Lang 项目"
+                                       FontSize="15"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource Text.Primary}" />
+                            <TextBlock Text="从内置或本地已安装模板创建标准项目结构（离线可用）"
+                                       FontSize="11.5"
+                                       Foreground="{DynamicResource Text.Muted}" />
+                        </StackPanel>
+                        <Button Grid.Column="1"
+                                Classes="xcode-subtle-btn"
+                                Content="关闭 (Esc)"
+                                Command="{Binding CloseCommand}"
+                                VerticalAlignment="Center" />
+                    </Grid>
+                </Border>
+
+                <!-- 底部操作栏 -->
+                <Border DockPanel.Dock="Bottom"
+                        Padding="18,12"
+                        Background="{DynamicResource Surface.Toolbar}"
+                        BorderBrush="{DynamicResource Border.Default}"
+                        BorderThickness="0,1,0,0">
+                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+                        <CheckBox Content="创建后立即在 IDE 中打开项目"
+                                  IsChecked="{Binding OpenAfterCreate}"
+                                  VerticalAlignment="Center"
+                                  FontSize="12" />
+                        <Button Grid.Column="1"
+                                Classes="xcode-subtle-btn"
+                                Content="取消"
+                                Command="{Binding CloseCommand}"
+                                Padding="14,6" />
+                        <Button Grid.Column="2"
+                                Classes="xcode-accent-btn"
+                                Content="创建项目"
+                                Command="{Binding CreateProjectCommand}"
+                                IsEnabled="{Binding CanCreate}"
+                                Padding="16,6" />
+                    </Grid>
+                </Border>
+
+                <!-- 主体两栏：左模板列表 + 右配置表单 -->
+                <Grid ColumnDefinitions="260,*">
+                    <!-- 左侧模板列表 -->
+                    <Border Grid.Column="0"
+                            Background="{DynamicResource Surface.Panel}"
+                            BorderBrush="{DynamicResource Border.Default}"
+                            BorderThickness="0,0,1,0"
+                            Padding="10">
+                        <DockPanel LastChildFill="True">
+                            <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="4,0,4,8">
+                                <TextBlock Text="项目模板"
+                                           FontSize="12"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource Text.Secondary}"
+                                           VerticalAlignment="Center" />
+                                <Button Grid.Column="1"
+                                        Classes="xcode-subtle-btn"
+                                        Content="刷新"
+                                        FontSize="11"
+                                        Padding="8,2"
+                                        Command="{Binding RefreshTemplatesCommand}" />
+                            </Grid>
+
+                            <ListBox Classes="xcode-list"
+                                     ItemsSource="{Binding Templates}"
+                                     SelectedItem="{Binding SelectedTemplate}">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate DataType="tpl:TemplateEntry">
+                                        <StackPanel Spacing="3" Margin="4,4">
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <TextBlock Text="{Binding Descriptor.Name}"
+                                                           FontSize="12.5"
+                                                           FontWeight="SemiBold"
+                                                           TextTrimming="CharacterEllipsis" />
+                                                <Border Grid.Column="1"
+                                                        Padding="5,1"
+                                                        CornerRadius="4"
+                                                        Background="{DynamicResource Surface.Subtle}">
+                                                    <TextBlock Text="{Binding SourceDisplayName}"
+                                                               FontSize="10"
+                                                               Foreground="{DynamicResource Text.Muted}" />
+                                                </Border>
+                                            </Grid>
+                                            <TextBlock Text="{Binding Descriptor.ShortName}"
+                                                       FontSize="11"
+                                                       FontFamily="{DynamicResource Typography.CodeFontFamily}"
+                                                       Foreground="{DynamicResource Accent}" />
+                                            <TextBlock Text="{Binding Descriptor.Description}"
+                                                       FontSize="11"
+                                                       Foreground="{DynamicResource Text.Muted}"
+                                                       TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </DockPanel>
+                    </Border>
+
+                    <!-- 右侧项目与模板参数配置 -->
+                    <ScrollViewer Grid.Column="1" Padding="20,16">
+                        <StackPanel Spacing="14">
+                            <!-- 模板运行要求提示 -->
+                            <Border IsVisible="{Binding HasRuntimeRequirement}"
+                                    Padding="10,8"
+                                    CornerRadius="6"
+                                    Background="{DynamicResource Surface.Subtle}"
+                                    BorderBrush="{DynamicResource Border.Default}"
+                                    BorderThickness="1">
+                                <TextBlock Text="{Binding SelectedRuntimeRequirement, StringFormat='运行要求：{0}'}"
+                                           FontSize="11.5"
+                                           Foreground="{DynamicResource Text.Secondary}"
+                                           TextWrapping="Wrap" />
+                            </Border>
+
+                            <!-- 项目名称 -->
+                            <StackPanel Spacing="5">
+                                <TextBlock Text="项目名称" FontSize="12" FontWeight="SemiBold" />
+                                <TextBox Name="ProjectNameBox"
+                                         Text="{Binding ProjectName, Mode=TwoWay}"
+                                         PlaceholderText="例如 HelloWorld 或 Calculator"
+                                         KeyDown="OnInputKeyDown" />
+                            </StackPanel>
+
+                            <!-- 父目录 -->
+                            <StackPanel Spacing="5">
+                                <TextBlock Text="位置（父目录）" FontSize="12" FontWeight="SemiBold" />
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                    <TextBox Text="{Binding ParentDirectory, Mode=TwoWay}"
+                                             PlaceholderText="选择或输入存放项目的父目录"
+                                             KeyDown="OnInputKeyDown" />
+                                    <Button Grid.Column="1"
+                                            Classes="xcode-subtle-btn"
+                                            Content="浏览..."
+                                            Command="{Binding BrowseParentDirectoryCommand}"
+                                            Padding="12,5" />
+                                </Grid>
+                                <TextBlock Text="{Binding TargetDirectoryPreview, StringFormat='将创建于：{0}'}"
+                                           FontSize="11"
+                                           FontFamily="{DynamicResource Typography.CodeFontFamily}"
+                                           Foreground="{DynamicResource Text.Muted}"
+                                           TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+
+                            <!-- 动态模板参数 -->
+                            <StackPanel Spacing="10" IsVisible="{Binding HasParameters}">
+                                <Border Height="1" Background="{DynamicResource Border.Default}" Margin="0,2" />
+                                <TextBlock Text="模板选项" FontSize="12" FontWeight="SemiBold" />
+                                <ItemsControl ItemsSource="{Binding Parameters}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="vm:TemplateParameterItemViewModel">
+                                            <StackPanel Spacing="4" Margin="0,0,0,8">
+                                                <!-- 布尔开关 -->
+                                                <CheckBox IsVisible="{Binding IsBool}"
+                                                          IsChecked="{Binding BoolValue, Mode=TwoWay}"
+                                                          Content="{Binding Description}"
+                                                          FontSize="12" />
+
+                                                <!-- 整数参数 -->
+                                                <StackPanel IsVisible="{Binding IsInt}" Spacing="4">
+                                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                                        <TextBlock Text="{Binding Description}" FontSize="12" />
+                                                        <TextBlock Text="{Binding RangeHint}"
+                                                                   FontSize="11"
+                                                                   Foreground="{DynamicResource Text.Muted}" />
+                                                    </StackPanel>
+                                                    <TextBox Text="{Binding TextValue, Mode=TwoWay}"
+                                                             Width="180"
+                                                             HorizontalAlignment="Left" />
+                                                </StackPanel>
+
+                                                <!-- 枚举字符串 -->
+                                                <StackPanel IsVisible="{Binding IsStringChoices}" Spacing="4">
+                                                    <TextBlock Text="{Binding Description}" FontSize="12" />
+                                                    <ComboBox ItemsSource="{Binding Choices}"
+                                                              SelectedItem="{Binding TextValue, Mode=TwoWay}"
+                                                              Width="220"
+                                                              HorizontalAlignment="Left" />
+                                                </StackPanel>
+
+                                                <!-- 自由字符串 -->
+                                                <StackPanel IsVisible="{Binding IsStringFreeText}" Spacing="4">
+                                                    <TextBlock Text="{Binding Description}" FontSize="12" />
+                                                    <TextBox Text="{Binding TextValue, Mode=TwoWay}" />
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+
+                            <!-- 校验错误提示 -->
+                            <Border IsVisible="{Binding ValidationError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                    Padding="10,8"
+                                    CornerRadius="6"
+                                    Background="#22E05252"
+                                    BorderBrush="#88E05252"
+                                    BorderThickness="1">
+                                <TextBlock Text="{Binding ValidationError}"
+                                           FontSize="12"
+                                           Foreground="#FFE05252"
+                                           TextWrapping="Wrap" />
+                            </Border>
+
+                            <!-- 状态/警告提示 -->
+                            <TextBlock IsVisible="{Binding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                       Text="{Binding StatusMessage}"
+                                       FontSize="11.5"
+                                       Foreground="{DynamicResource Text.Muted}"
+                                       TextWrapping="Wrap" />
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>

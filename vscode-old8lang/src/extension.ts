@@ -17,6 +17,7 @@ import {
 } from './debugAdapter';
 import { ProfilerPanel } from './profilerPanel';
 import { findFunctionLine, parseProfileReport } from './profilerReport';
+import { runInstallLocalTemplatePackage, runNewProjectWizard } from './newProjectCommand';
 
 type CompilerMode = 'interpreter' | 'il' | 'vm' | 'check';
 
@@ -82,6 +83,8 @@ export function activate(context: vscode.ExtensionContext): void {
             }
         }),
         vscode.commands.registerCommand('old8lang.showReferences', showReferences),
+        vscode.commands.registerCommand('old8lang.newProject', () => runNewProjectWizard()),
+        vscode.commands.registerCommand('old8lang.installTemplatePackage', () => runInstallLocalTemplatePackage()),
         vscode.commands.registerCommand('old8lang.runFile', () => runActiveFile()),
         vscode.commands.registerCommand('old8lang.debugFile', () => debugActiveFile()),
         vscode.commands.registerCommand('old8lang.checkFile', () => runActiveFile('check')),

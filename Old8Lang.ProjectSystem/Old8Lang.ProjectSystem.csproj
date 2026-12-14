@@ -10,4 +10,10 @@
     <PackageReference Include="Old8Lang.PackageManager.Core" Version="1.2.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="..\templates\**\*" Exclude="..\templates\**\.DS_Store">
+      <LogicalName>templates/%(RecursiveDir)%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+
 </Project>

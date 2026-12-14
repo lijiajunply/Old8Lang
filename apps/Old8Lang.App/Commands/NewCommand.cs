@@ -100,17 +100,60 @@ public sealed class NewCommand : ICommand
     {
         if (args.Any(IsHelpToken))
         {
-            Console.WriteLine("用法: old8lang new list\n列出所有内置与已安装的项目模板（离线，按短名排序）。");
+            Console.WriteLine("用法: old8lang new list [--json]\n列出所有内置与已安装的项目模板（离线，按短名排序）。");
             return 0;
         }
 
-        if (args.Length > 0)
+        var asJson = false;
+        foreach (var arg in args)
         {
-            CommandHelper.PrintError($"'new list' 不接受额外参数: '{args[0]}'。用法: old8lang new list");
-            return 1;
+            if (arg == "--json")
+            {
+                asJson = true;
+            }
+            else
+            {
+                CommandHelper.PrintError($"'new list' 不接受额外参数: '{arg}'。用法: old8lang new list [--json]");
+                return 1;
+            }
         }
 
         var catalog = _service.CreateCatalog();
+        if (asJson)
+        {
+            var payload = new
+            {
+                templates = catalog.Entries.Select(entry => new
+                {
+                    shortName = entry.Descriptor.ShortName,
+                    name = entry.Descriptor.Name,
+                    description = entry.Descriptor.Description,
+                    source = entry.SourceDisplayName,
+                    sourceKind = entry.SourceKind.ToString(),
+                    packageId = entry.PackageId,
+                    version = entry.Version,
+                    runtimeRequirement = entry.Descriptor.RuntimeRequirement ?? string.Empty,
+                    parameters = entry.Descriptor.Parameters.Values.Select(p => new
+                    {
+                        name = p.Name,
+                        type = p.Type.ToString().ToLowerInvariant(),
+                        @default = p.DefaultValue,
+                        description = p.Description,
+                        min = p.Min,
+                        max = p.Max,
+                        choices = p.Choices
+                    }).ToArray()
+                }).ToArray(),
+                warnings = catalog.Warnings
+            };
+
+            Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(payload, new System.Text.Json.JsonSerializerOptions
+            {
+                WriteIndented = true
+            }));
+            return 0;
+        }
+
         PrintCatalogWarnings(catalog);
 
         Console.WriteLine("可用项目模板:");

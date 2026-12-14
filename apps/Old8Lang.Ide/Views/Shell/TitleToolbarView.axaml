@@ -45,6 +45,14 @@
                               Stroke="{DynamicResource Text.Muted}" />
                     </StackPanel>
                 </Button>
+
+                <Button Name="NewProjectToolbarButton"
+                        Classes="xcode-toolbar-btn"
+                        Command="{Binding OpenNewProjectCommand}"
+                        ToolTip.Tip="新建项目... (Cmd+Shift+N)"
+                        AutomationProperties.Name="新建项目">
+                    <TextBlock Text="+" FontSize="15" FontWeight="SemiBold" Margin="2,-1,2,0" />
+                </Button>
             </StackPanel>
 
             <!-- 中段：三段式核心 Run Widget 胶囊 + 轻量活动状态胶囊 -->

@@ -162,6 +162,9 @@ public partial class MainWindow : Window
         vm.UnifiedSearch.Closed += OnUnifiedSearchClosed;
         vm.Settings.Opened += OnSettingsOverlayOpened;
         vm.Settings.Closed += OnSettingsOverlayClosed;
+        vm.NewProject.Opened += OnNewProjectOverlayOpened;
+        vm.NewProject.Closed += OnNewProjectOverlayClosed;
+        vm.NewProject.BrowseParentDirectoryRequested += OnBrowseNewProjectParentDirectoryRequested;
         vm.SettingsApplied += OnSettingsApplied;
         _doubleShiftDetector.IsEnabled = vm.DoubleShiftSearchEnabled;
         _doubleShiftDetector.Threshold = TimeSpan.FromMilliseconds(vm.DoubleShiftWindowMs);
@@ -291,6 +294,36 @@ public partial class MainWindow : Window
     private void OnSettingsOverlayClosed()
     {
         RestoreFocusAfterOverlay();
+    }
+
+    private void OnNewProjectOverlayOpened()
+    {
+        if (_vm is null) return;
+        CaptureFocusBeforeOverlay();
+        HideHover();
+        _completionWindow?.Close();
+        NewProjectOverlay.FocusNameInput(AllowPopupTranslation());
+    }
+
+    private void OnNewProjectOverlayClosed()
+    {
+        RestoreFocusAfterOverlay();
+    }
+
+    private async void OnBrowseNewProjectParentDirectoryRequested()
+    {
+        if (_vm is null) return;
+        var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+        {
+            Title = "选择项目存放目录",
+            AllowMultiple = false
+        });
+        var folder = folders.FirstOrDefault();
+        var path = folder?.TryGetLocalPath();
+        if (!string.IsNullOrEmpty(path))
+        {
+            _vm.NewProject.SetParentDirectory(path);
+        }
     }
 
     private void CaptureFocusBeforeOverlay()
@@ -437,6 +470,23 @@ public partial class MainWindow : Window
             }
         }
 
+        // Cmd/Ctrl + Shift + N → 新建项目向导
+        if (ctrlOrCmd && e.KeyModifiers.HasFlag(KeyModifiers.Shift) && e.Key == Key.N)
+        {
+            e.Handled = true;
+            _doubleShiftDetector.Reset();
+            if (_vm.NewProject.IsOpen)
+            {
+                _vm.NewProject.Close();
+            }
+            else
+            {
+                _vm.OpenNewProject();
+            }
+
+            return;
+        }
+
         // Cmd/Ctrl + Shift + P → 命令面板
         if (ctrlOrCmd && e.KeyModifiers.HasFlag(KeyModifiers.Shift) && e.Key == Key.P)
         {
@@ -455,9 +505,16 @@ public partial class MainWindow : Window
             return;
         }
 
-        // Esc 分层消费：补全/悬停 → 菜单浮层 → 搜索浮层 → 工具面板焦点返回编辑器
+        // Esc 分层消费：补全/悬停 → 菜单浮层 → 新建项目浮层 → 搜索浮层 → 工具面板焦点返回编辑器
         if (e.Key == Key.Escape && !e.Handled)
         {
+            if (_vm.NewProject.IsOpen)
+            {
+                _vm.NewProject.Close();
+                e.Handled = true;
+                return;
+            }
+
             var action = EscapeLayerResolver.Resolve(BuildEscapeLayerState());
             switch (action)
             {

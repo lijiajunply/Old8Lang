@@ -18,10 +18,4 @@
       <ProjectReference Include="..\..\Old8Lang.Modules.Official\Old8Lang.Modules.Official.csproj" />
     </ItemGroup>
 
-    <ItemGroup>
-      <EmbeddedResource Include="..\..\templates\**\*" Exclude="..\..\templates\**\.DS_Store">
-        <LogicalName>templates/%(RecursiveDir)%(Filename)%(Extension)</LogicalName>
-      </EmbeddedResource>
-    </ItemGroup>
-
 </Project>

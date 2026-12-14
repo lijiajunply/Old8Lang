@@ -34,6 +34,8 @@
         <NativeMenu>
             <NativeMenuItem Header="文件">
                 <NativeMenu>
+                    <NativeMenuItem Header="新建项目..." Command="{Binding OpenNewProjectCommand}" Gesture="Cmd+Shift+N" />
+                    <NativeMenuItemSeparator />
                     <NativeMenuItem Header="打开文件..." Click="OnNativeOpenFileClicked" Gesture="Cmd+O" />
                     <NativeMenuItem Header="打开项目文件夹..." Click="OnNativeOpenFolderClicked" Gesture="Cmd+Shift+O" />
                     <NativeMenuItemSeparator />
@@ -1206,5 +1208,10 @@
         <shell:SettingsOverlay x:Name="SettingsOverlay"
                                DataContext="{Binding Settings}"
                                ZIndex="110" />
+
+        <!-- 顶层新建项目向导模态浮层 (Cmd/Ctrl+Shift+N) -->
+        <shell:NewProjectOverlay x:Name="NewProjectOverlay"
+                                 DataContext="{Binding NewProject}"
+                                 ZIndex="115" />
     </Grid>
 </Window>

@@ -131,6 +131,14 @@
     ],
     "commands": [
       {
+        "command": "old8lang.newProject",
+        "title": "Old8Lang: 新建项目"
+      },
+      {
+        "command": "old8lang.installTemplatePackage",
+        "title": "Old8Lang: 安装本地模板包"
+      },
+      {
         "command": "old8lang.runFile",
         "title": "Old8Lang: 运行当前文件"
       },
