@@ -1,0 +1,20 @@
+parser-record v2
+file: test_single_identifier.old8
+sha256: 82e7ef56dbb9e8670eeafbe932059914753cf2617b9106ea5b51a7362d6b94a5
+tokens: 1
+token: Identifier 2 0 "x"
+headers: 0
+docs: 0
+stage: parse
+result: error
+error-type: Old8Lang.Error.SyntaxError
+error-code: SYNTAX_ERROR
+error-line: 2
+error-column: 1
+error-token: ""
+error-message: "语法错误：表达式 'x' 不能作为独立语句使用。\n建议：\n  1. 如果要赋值，请使用 'variable <- x' 格式\n  2. 如果要调用函数，请添加函数调用 'x(arguments)' 格式\n  3. 如果要返回值，请使用 'return x' 格式"
+error-context-start: 1
+error-context: 3
+error-context-line: "// 测试单独标识符（应该报错）"
+error-context-line: "x"
+error-context-line: "// error"

@@ -1,0 +1,31 @@
+parser-record v2
+file: simple_field_test.old8
+sha256: 195e864fdf3d0e90f6bea32cbb3d3c85b1626c501ac6118c1cf09171b3a3e3c1
+tokens: 10
+token: Class 3 0 "class"
+token: Identifier 3 6 "Test1"
+token: LeftBrace 3 12 "{"
+token: Public 4 4 "public"
+token: Identifier 4 11 "x"
+token: Colon 4 12 ":"
+token: Identifier 4 13 "int"
+token: Assignment 4 17 "<-"
+token: Number 4 20 "1"
+token: RightBrace 5 0 "}"
+headers: 0
+docs: 0
+tokens-after: 10
+token-after: Class 3 0 "class"
+token-after: Identifier 3 6 "Test1"
+token-after: LeftBrace 3 12 "{"
+token-after: Public 4 4 "public"
+token-after: Identifier 4 11 "x"
+token-after: Colon 4 12 ":"
+token-after: Identifier 4 13 "int"
+token-after: Assignment 4 17 "<-"
+token-after: Number 4 20 "1"
+token-after: RightBrace 5 0 "}"
+stage: parse
+result: ok
+ast:
+BlockStatement{Count=0 EndPosition=@5:1 token="}" ImportStatements=[ClassInit{Body=BlockStatement{Count=1 EndPosition=@5:0 token="}" ImportStatements=[] OtherStatements=[ClassFieldSetStatement{Count=0 Id=ClassMemberId{AssumptionType="int" DefaultValue=null IdName="x" IsParams=false Modifiers=[AccessModifierType.Public] Position=@4:11 token="x"} Position=@4:11 token="x" Value=ScalarLiteralExpression{Kind=LiteralKind.Int Literal=LiteralSyntax{Kind=LiteralKind.Int LiteralValue=1 Position=@4:20 token="1"} LiteralValue=1 Position=@4:20 token="1"}}] Position=@3:12 token="{" Total=1} ClassName="Test1" Count=0 Position=@3:0 token="class" Syntax=ClassSyntax{BaseTypeReferences=[] Body=BlockStatement{Count=1 EndPosition=@5:0 token="}" ImportStatements=[] OtherStatements=[ClassFieldSetStatement{Count=0 Id=ClassMemberId{AssumptionType="int" DefaultValue=null IdName="x" IsParams=false Modifiers=[AccessModifierType.Public] Position=@4:11 token="x"} Position=@4:11 token="x" Value=ScalarLiteralExpression{Kind=LiteralKind.Int Literal=LiteralSyntax{Kind=LiteralKind.Int LiteralValue=1 Position=@4:20 token="1"} LiteralValue=1 Position=@4:20 token="1"}}] Position=@3:12 token="{" Total=1} ClassName="Test1" DocComment=null GenericParameters=null ImplementsNames=[] InheritanceSyntaxKind=ClassInheritanceSyntaxKind.Keyword IsAbstract=false IsInterface=false IsMixin=false MixinNames=[] NamePosition=@3:6 token="Test1" ParentClassName=null ParentGenericTypeParameters=null Position=@3:0 token="class" UsesColonInheritance=false}}] OtherStatements=[] Position=@3:0 token="class" Total=1}

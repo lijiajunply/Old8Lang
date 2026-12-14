@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang='en'>
+<head>
+<meta charset='utf-8' />
+<title>Old8Lang.Benchmarks.Benchmarks.Parser.ParserHotspotBenchmark-20261214-110619</title>
+
+<style type="text/css">
+	table { border-collapse: collapse; display: block; width: 100%; overflow: auto; }
+	td, th { padding: 6px 13px; border: 1px solid #ddd; text-align: right; }
+	tr { background-color: #fff; border-top: 1px solid #ccc; }
+	tr:nth-child(even) { background: #f8f8f8; }
+</style>
+</head>
+<body>
+<pre><code>
+BenchmarkDotNet v0.15.8, macOS 27.2.1 (26B131) [Darwin 27.2.0]
+Apple M4, 1 CPU, 10 logical and 10 physical cores
+.NET SDK 11.0.100
+  [Host]     : .NET 10.0.0 (10.0.0, 10.0.25.52411), Arm64 RyuJIT armv8.0-a
+  Job-BKIKWR : .NET 10.0.0 (10.0.0, 10.0.25.52411), Arm64 RyuJIT armv8.0-a
+</code></pre>
+<pre><code>MinIterationTime=200ms  IterationCount=8  WarmupCount=3  
+</code></pre>
+
+<table>
+<thead><tr><th>Method</th><th>FileName      </th><th>Mean  </th><th>Error</th><th>StdDev</th><th>Gen0</th><th>Gen1</th><th>Gen2</th><th>Allocated</th>
+</tr>
+</thead><tbody><tr><td>热点输入全流程</td><td>assignments-100.old8</td><td>34.639 &mu;s</td><td>0.2433 &mu;s</td><td>0.1273 &mu;s</td><td>13.1836</td><td>1.8311</td><td>-</td><td>108.23 KB</td>
+</tr><tr><td>热点输入全流程</td><td>assig(...).old8 [21]</td><td>472.402 &mu;s</td><td>4.1301 &mu;s</td><td>1.8338 &mu;s</td><td>179.6875</td><td>89.8438</td><td>89.8438</td><td>1199.29 KB</td>
+</tr><tr><td>热点输入全流程</td><td>assignments-500.old8</td><td>216.946 &mu;s</td><td>1.0496 &mu;s</td><td>0.4660 &mu;s</td><td>62.5000</td><td>31.2500</td><td>30.2734</td><td>609.24 KB</td>
+</tr><tr><td>热点输入全流程</td><td>calls-expr-100.old8</td><td>402.674 &mu;s</td><td>46.2147 &mu;s</td><td>24.1712 &mu;s</td><td>62.5000</td><td>15.6250</td><td>-</td><td>534.92 KB</td>
+</tr><tr><td>热点输入全流程</td><td>calls-expr-1000.old8</td><td>4,369.256 &mu;s</td><td>40.3973 &mu;s</td><td>21.1286 &mu;s</td><td>625.0000</td><td>265.6250</td><td>78.1250</td><td>5233.6 KB</td>
+</tr><tr><td>热点输入全流程</td><td>calls-expr-500.old8</td><td>2,154.314 &mu;s</td><td>21.5451 &mu;s</td><td>9.5662 &mu;s</td><td>296.8750</td><td>62.5000</td><td>31.2500</td><td>2625.97 KB</td>
+</tr><tr><td>热点输入全流程</td><td>calls(...).old8 [21]</td><td>416.134 &mu;s</td><td>103.7224 &mu;s</td><td>54.2488 &mu;s</td><td>54.6875</td><td>7.8125</td><td>-</td><td>469.13 KB</td>
+</tr><tr><td>热点输入全流程</td><td>calls(...).old8 [22]</td><td>3,962.310 &mu;s</td><td>64.2953 &mu;s</td><td>33.6277 &mu;s</td><td>546.8750</td><td>203.1250</td><td>62.5000</td><td>4620.22 KB</td>
+</tr><tr><td>热点输入全流程</td><td>calls(...).old8 [21]</td><td>1,924.955 &mu;s</td><td>117.3614 &mu;s</td><td>61.3823 &mu;s</td><td>281.2500</td><td>109.3750</td><td>-</td><td>2310.73 KB</td>
+</tr><tr><td>热点输入全流程</td><td>chain-100.old8</td><td>6.709 &mu;s</td><td>0.1911 &mu;s</td><td>0.0999 &mu;s</td><td>3.8452</td><td>0.2136</td><td>-</td><td>31.49 KB</td>
+</tr><tr><td>热点输入全流程</td><td>chain-300.old8</td><td>19.171 &mu;s</td><td>0.3405 &mu;s</td><td>0.1781 &mu;s</td><td>12.4512</td><td>2.0142</td><td>-</td><td>101.99 KB</td>
+</tr><tr><td>热点输入全流程</td><td>chain-500.old8</td><td>30.602 &mu;s</td><td>0.6459 &mu;s</td><td>0.2868 &mu;s</td><td>16.4795</td><td>2.6855</td><td>-</td><td>134.8 KB</td>
+</tr><tr><td>热点输入全流程</td><td>comme(...).old8 [23]</td><td>38.720 &mu;s</td><td>0.1915 &mu;s</td><td>0.1002 &mu;s</td><td>14.4043</td><td>2.6855</td><td>-</td><td>117.76 KB</td>
+</tr><tr><td>热点输入全流程</td><td>comme(...).old8 [23]</td><td>81.010 &mu;s</td><td>7.9783 &mu;s</td><td>4.1728 &mu;s</td><td>28.5645</td><td>7.0801</td><td>-</td><td>235.25 KB</td>
+</tr><tr><td>热点输入全流程</td><td>comme(...).old8 [22]</td><td>20.191 &mu;s</td><td>0.6930 &mu;s</td><td>0.3625 &mu;s</td><td>7.3242</td><td>0.6714</td><td>-</td><td>59.9 KB</td>
+</tr><tr><td>热点输入全流程</td><td>decla(...).old8 [21]</td><td>66.290 &mu;s</td><td>3.3346 &mu;s</td><td>1.1891 &mu;s</td><td>34.1797</td><td>9.7656</td><td>-</td><td>282.04 KB</td>
+</tr><tr><td>热点输入全流程</td><td>declarations-20.old8</td><td>13.462 &mu;s</td><td>0.2664 &mu;s</td><td>0.1393 &mu;s</td><td>7.7515</td><td>0.6714</td><td>-</td><td>63.56 KB</td>
+</tr><tr><td>热点输入全流程</td><td>decla(...).old8 [21]</td><td>172.022 &mu;s</td><td>1.7710 &mu;s</td><td>0.7864 &mu;s</td><td>62.0117</td><td>30.7617</td><td>30.7617</td><td>562.68 KB</td>
+</tr><tr><td>热点输入全流程</td><td>deep-(...).old8 [24]</td><td>16.177 &mu;s</td><td>0.4573 &mu;s</td><td>0.2031 &mu;s</td><td>4.3945</td><td>0.1831</td><td>-</td><td>36.23 KB</td>
+</tr><tr><td>热点输入全流程</td><td>deep-(...).old8 [23]</td><td>4.219 &mu;s</td><td>0.0812 &mu;s</td><td>0.0425 &mu;s</td><td>1.3275</td><td>0.0153</td><td>-</td><td>10.84 KB</td>
+</tr><tr><td>热点输入全流程</td><td>deep-(...).old8 [23]</td><td>8.222 &mu;s</td><td>0.1009 &mu;s</td><td>0.0528 &mu;s</td><td>2.3499</td><td>0.0610</td><td>-</td><td>19.34 KB</td>
+</tr><tr><td>热点输入全流程</td><td>doc-c(...).old8 [21]</td><td>136.866 &mu;s</td><td>37.7737 &mu;s</td><td>19.7564 &mu;s</td><td>74.2188</td><td>23.4375</td><td>-</td><td>613.84 KB</td>
+</tr><tr><td>热点输入全流程</td><td>doc-comments-25.old8</td><td>30.778 &mu;s</td><td>1.6114 &mu;s</td><td>0.8428 &mu;s</td><td>18.5547</td><td>1.9531</td><td>-</td><td>154.63 KB</td>
+</tr><tr><td>热点输入全流程</td><td>doc-comments-50.old8</td><td>59.648 &mu;s</td><td>1.0720 &mu;s</td><td>0.3823 &mu;s</td><td>37.1094</td><td>6.8359</td><td>-</td><td>307.6 KB</td>
+</tr></tbody></table>
+</body>
+</html>

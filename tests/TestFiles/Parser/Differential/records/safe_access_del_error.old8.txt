@@ -1,0 +1,39 @@
+parser-record v2
+file: safe_access_del_error.old8
+sha256: 87bb55e4c98edd259c5378bbb59b211da5a7c8cda471df13e629e1c54d7bcd1b
+tokens: 20
+token: Class 2 0 "class"
+token: Identifier 2 6 "Box"
+token: LeftBrace 2 10 "{"
+token: Public 3 4 "public"
+token: Identifier 3 11 "val"
+token: Colon 3 14 ":"
+token: Identifier 3 16 "int"
+token: Assignment 3 20 "<-"
+token: Number 3 23 "1"
+token: RightBrace 4 0 "}"
+token: Identifier 6 0 "b"
+token: Assignment 6 2 "<-"
+token: Identifier 6 5 "Box"
+token: LeftParen 6 8 "("
+token: RightParen 6 9 ")"
+token: Del 7 0 "del"
+token: Identifier 7 4 "b"
+token: QuestionDot 7 5 "?."
+token: Identifier 7 7 "val"
+token: Identifier 9 0 "error"
+headers: 0
+docs: 0
+stage: parse
+result: error
+error-type: Old8Lang.Error.SyntaxError
+error-code: SYNTAX_ERROR
+error-line: 7
+error-column: 5
+error-token: "?."
+error-message: "del 不支持安全成员访问 '?.' 作为删除目标"
+error-context-start: 6
+error-context: 3
+error-context-line: "b <- Box()"
+error-context-line: "del b?.val"
+error-context-line: ""

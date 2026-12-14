@@ -1,0 +1,13 @@
+parser-record v2
+file: test_lexical_error.old8
+sha256: 0ec769762c5920e305c1e27a3d50a334589435b6db7281aa93f6b7cde5a56a8f
+stage: tokenize
+result: error
+error-type: Old8Lang.Error.SyntaxError
+error-code: SYNTAX_ERROR
+error-line: 5
+error-column: 17
+error-token: "#"
+error-message: "语法错误：无法识别的字符 '#'。建议检查是否输入了无效字符或特殊字符。"
+error-context-start: 0
+error-context: 0

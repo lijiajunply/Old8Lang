@@ -1,0 +1,195 @@
+{
+  "format": "parser-benchmark-inputs v1",
+  "corpus": "tests/TestFiles/Performance/Parser",
+  "files": [
+    {
+      "name": "assignments-100.old8",
+      "category": "assignments",
+      "size": 100,
+      "lines": 101,
+      "sha256": "02ca7ff98a9b45ed8b9c31ea7c322dd6247679a7642b29d0385e848dfefef04f"
+    },
+    {
+      "name": "assignments-1000.old8",
+      "category": "assignments",
+      "size": 1000,
+      "lines": 1001,
+      "sha256": "46684db002288bba94acb10b150574375144d88db04052a84510449e2ba46310"
+    },
+    {
+      "name": "assignments-500.old8",
+      "category": "assignments",
+      "size": 500,
+      "lines": 501,
+      "sha256": "442dfbfadb7ff8142189ad31ac88fa72b54fb80547b39cc47173e80731504ead"
+    },
+    {
+      "name": "calls-expr-100.old8",
+      "category": "calls-expr",
+      "size": 100,
+      "lines": 101,
+      "sha256": "75842e3eef917964153bfeb3568779a66d5435c7546be2c1601d95221e5f2488"
+    },
+    {
+      "name": "calls-expr-1000.old8",
+      "category": "calls-expr",
+      "size": 1000,
+      "lines": 1001,
+      "sha256": "fb491cccc2dcf5aad43c430d4a8fa823de02effb85c781e9589e713a48cd84c7"
+    },
+    {
+      "name": "calls-expr-500.old8",
+      "category": "calls-expr",
+      "size": 500,
+      "lines": 501,
+      "sha256": "52108fe627cd931c6af4ee530e68482d85f447ff807256fa6a6d4340e5be7043"
+    },
+    {
+      "name": "calls-number-100.old8",
+      "category": "calls-number",
+      "size": 100,
+      "lines": 100,
+      "sha256": "b3030fe945c685d330be4ec380c5447e3729fc3f336419e2bce7d331e41828e5"
+    },
+    {
+      "name": "calls-number-1000.old8",
+      "category": "calls-number",
+      "size": 1000,
+      "lines": 1000,
+      "sha256": "926330cf6a82b120684c757b9a0e7d6f5c10ab61f8e17c12f2a7a2d12650b882"
+    },
+    {
+      "name": "calls-number-500.old8",
+      "category": "calls-number",
+      "size": 500,
+      "lines": 500,
+      "sha256": "cbe9ee7728caed05fb2ac31bb62b481f0a64e6acc879e410ff99d22f6bec45a3"
+    },
+    {
+      "name": "chain-100.old8",
+      "category": "chain",
+      "size": 100,
+      "lines": 1,
+      "sha256": "d9bb685ca11b0ab4794269497fbc8dacb6b13d308e8a9133630aca77dead1899"
+    },
+    {
+      "name": "chain-300.old8",
+      "category": "chain",
+      "size": 300,
+      "lines": 1,
+      "sha256": "ea32745a01ddd292a4e2fb14dc54dbedfc873906e0642d1c3238ee528499289c"
+    },
+    {
+      "name": "chain-500.old8",
+      "category": "chain",
+      "size": 500,
+      "lines": 1,
+      "sha256": "8ada4df0b06fc62114729c997a40715dd34a045aaa822180c47ed2ba208a7c96"
+    },
+    {
+      "name": "comments-dense-100.old8",
+      "category": "comments-dense",
+      "size": 100,
+      "lines": 200,
+      "sha256": "63fbc733e0ea719c47e7d82a9d92e3c2a39f3036ee3198be4a786e79b0ea6b62"
+    },
+    {
+      "name": "comments-dense-200.old8",
+      "category": "comments-dense",
+      "size": 200,
+      "lines": 400,
+      "sha256": "f2b7912b3d316786dd5910b78a07029c170b9f5ad866f4445ee25b3779c2af3f"
+    },
+    {
+      "name": "comments-dense-50.old8",
+      "category": "comments-dense",
+      "size": 50,
+      "lines": 100,
+      "sha256": "f3cc7a3eb3a1c3cbcf7470ec92f157b7617431b2e99100fc757d6e5c9079e1d8"
+    },
+    {
+      "name": "declarations-100.old8",
+      "category": "declarations",
+      "size": 100,
+      "lines": 400,
+      "sha256": "e5827e41a63a8f346eebeb1e9ff09450c662930ab15b1c2765d3ac77868c7559"
+    },
+    {
+      "name": "declarations-20.old8",
+      "category": "declarations",
+      "size": 20,
+      "lines": 80,
+      "sha256": "d49fd013b8282e8bddacf2da57f0d41633a3abcec0479860e1a35bfaeca0e4a8"
+    },
+    {
+      "name": "declarations-200.old8",
+      "category": "declarations",
+      "size": 200,
+      "lines": 800,
+      "sha256": "229246defca88f278e4d48c5074e6273d8d7a97d63957cfd2443db9a6ad8abfa"
+    },
+    {
+      "name": "deep-expression-100.old8",
+      "category": "deep-expression",
+      "size": 100,
+      "lines": 1,
+      "sha256": "e7e602888debf7a4e5d20fdb77f0614eb8f702a63da3b1a7d99e6b8a8cc2314b"
+    },
+    {
+      "name": "deep-expression-25.old8",
+      "category": "deep-expression",
+      "size": 25,
+      "lines": 1,
+      "sha256": "828d6d26ddb33540452ddf37b58297ab3f19fcebde253b683b5900ac91e0e4d4"
+    },
+    {
+      "name": "deep-expression-50.old8",
+      "category": "deep-expression",
+      "size": 50,
+      "lines": 1,
+      "sha256": "769ad349337e403d29e4fe4a4c46e5ec5d88025028ca657815be29984838961a"
+    },
+    {
+      "name": "doc-comments-100.old8",
+      "category": "doc-comments",
+      "size": 100,
+      "lines": 500,
+      "sha256": "927f1c3e5d84f9f234288241e9a711126aadf292fc9aa162c4869520cd1c5156"
+    },
+    {
+      "name": "doc-comments-25.old8",
+      "category": "doc-comments",
+      "size": 25,
+      "lines": 125,
+      "sha256": "4cf39f7809401203ad5100a14fbca6d84ec069f6354c4d6aad4f9dde521b637e"
+    },
+    {
+      "name": "doc-comments-50.old8",
+      "category": "doc-comments",
+      "size": 50,
+      "lines": 250,
+      "sha256": "596eb7a3d8c302f79059f5e7255b6e9df0b19f7734f5044e117022d9d0c89010"
+    },
+    {
+      "name": "large-valid-3000.old8",
+      "category": "large-valid",
+      "size": 3000,
+      "lines": 2913,
+      "sha256": "6f95276bc861ca4fcafb268c945ef2a5c3b389f07c7d4b88866a8348ccf8d288"
+    },
+    {
+      "name": "large-valid-500.old8",
+      "category": "large-valid",
+      "size": 500,
+      "lines": 481,
+      "sha256": "08549089b1fc4174288a0154e415e35e6795380ed6feb3c610ba86e5c25202e8"
+    },
+    {
+      "name": "large-valid-5000.old8",
+      "category": "large-valid",
+      "size": 5000,
+      "lines": 4865,
+      "sha256": "b3a903f0dc5f7b50b2767a55b7d69fd7c4530245cf9094a275789f94b8dad8ea"
+    }
+  ]
+}

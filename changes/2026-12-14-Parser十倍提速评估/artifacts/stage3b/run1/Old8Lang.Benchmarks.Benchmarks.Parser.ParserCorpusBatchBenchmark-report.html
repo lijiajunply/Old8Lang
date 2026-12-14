@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang='en'>
+<head>
+<meta charset='utf-8' />
+<title>Old8Lang.Benchmarks.Benchmarks.Parser.ParserCorpusBatchBenchmark-20261214-091759</title>
+
+<style type="text/css">
+	table { border-collapse: collapse; display: block; width: 100%; overflow: auto; }
+	td, th { padding: 6px 13px; border: 1px solid #ddd; text-align: right; }
+	tr { background-color: #fff; border-top: 1px solid #ccc; }
+	tr:nth-child(even) { background: #f8f8f8; }
+</style>
+</head>
+<body>
+<pre><code>
+BenchmarkDotNet v0.15.8, macOS 27.2.1 (26B131) [Darwin 27.2.0]
+Apple M4, 1 CPU, 10 logical and 10 physical cores
+.NET SDK 11.0.100
+  [Host]     : .NET 10.0.0 (10.0.0, 10.0.25.52411), Arm64 RyuJIT armv8.0-a
+  Job-BKIKWR : .NET 10.0.0 (10.0.0, 10.0.25.52411), Arm64 RyuJIT armv8.0-a
+</code></pre>
+<pre><code>MinIterationTime=200ms  IterationCount=8  WarmupCount=3  
+</code></pre>
+
+<table>
+<thead><tr><th>Method     </th><th>Mean</th><th>Error</th><th>StdDev</th><th>Gen0</th><th>Gen1</th><th>Allocated</th>
+</tr>
+</thead><tbody><tr><td>&#39;Tokenize 108 文件&#39;</td><td>594.4 &mu;s</td><td>19.11 &mu;s</td><td>10.00 &mu;s</td><td>320.3125</td><td>31.2500</td><td>2.61 MB</td>
+</tr><tr><td>&#39;预分词解析 108 文件&#39;</td><td>1,135.8 &mu;s</td><td>146.64 &mu;s</td><td>52.29 &mu;s</td><td>359.3750</td><td>46.8750</td><td>2.9 MB</td>
+</tr><tr><td>&#39;全流程 108 文件&#39;</td><td>1,894.3 &mu;s</td><td>222.54 &mu;s</td><td>98.81 &mu;s</td><td>687.5000</td><td>125.0000</td><td>5.51 MB</td>
+</tr></tbody></table>
+</body>
+</html>

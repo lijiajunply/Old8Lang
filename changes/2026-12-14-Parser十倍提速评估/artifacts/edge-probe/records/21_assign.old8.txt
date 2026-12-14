@@ -1,0 +1,17 @@
+parser-record v2
+file: 21_assign.old8
+sha256: 66b7dd2c95677966d7e30532fe17ac4642554f6ca9c4165274d8438fd9c5a283
+tokens: 3
+token: Identifier 1 0 "x"
+token: Assignment 1 2 "<-"
+token: Number 1 5 "1"
+headers: 0
+docs: 0
+tokens-after: 3
+token-after: Identifier 1 0 "x"
+token-after: Assignment 1 2 "<-"
+token-after: Number 1 5 "1"
+stage: parse
+result: ok
+ast:
+BlockStatement{Count=1 EndPosition=@1:6 token="1" ImportStatements=[] OtherStatements=[SetStatement{Count=0 DestructuringPattern=null Id=LangId{AssumptionType="" DefaultValue=null IdName="x" IsParams=false Position=@1:0 token="x"} LeftExpression=null Position=@1:0 token="x" Value=ScalarLiteralExpression{Kind=LiteralKind.Int Literal=LiteralSyntax{Kind=LiteralKind.Int LiteralValue=1 Position=@1:5 token="1"} LiteralValue=1 Position=@1:5 token="1"}}] Position=@1:0 token="x" Total=1}

@@ -916,33 +916,29 @@ public static class LangTokenizer
 
             // 查找在当前 token 之前的文档注释
             // 文档注释应该出现在它所描述的声明之前
-            // 优化：使用反向遍历收集，然后反转，避免 InsertRange(0, ...) 的 O(n²) 问题
-            var relevantDocs = new List<LangToken>();
-            for (int line = token.Line - 1; line > 0 && docCommentGroups.ContainsKey(line); line--)
+            // 优化：使用反向遍历收集，然后反转，避免 InsertRange(0, ...) 的 O(n²) 问题。
+            // 无文档注释紧邻的 Token 不分配临时列表。
+            List<LangToken>? relevantDocs = null;
+            for (int line = token.Line - 1; line > 0 && docCommentGroups.TryGetValue(line, out var group); line--)
             {
-                // 只收集连续的文档注释行
-                if (docCommentGroups.TryGetValue(line, out var group))
-                {
-                    // 反向添加（因为我们从 token.Line - 1 向下遍历）
-                    relevantDocs.AddRange(group);
-                }
-                else
-                {
-                    break;
-                }
+                // 反向添加（因为我们从 token.Line - 1 向下遍历）
+                (relevantDocs ??= []).AddRange(group);
             }
 
-            // 反转列表以恢复正确的顺序（从上到下）
-            relevantDocs.Reverse();
-
-            // 添加相关的文档注释
-            foreach (var doc in relevantDocs)
+            if (relevantDocs is not null)
             {
-                // 避免重复添加
-                if (docCommentIndex < docComments.Count && docComments[docCommentIndex].Equals(doc))
+                // 反转列表以恢复正确的顺序（从上到下）
+                relevantDocs.Reverse();
+
+                // 添加相关的文档注释
+                foreach (var doc in relevantDocs)
                 {
-                    result.Add(doc);
-                    docCommentIndex++;
+                    // 避免重复添加
+                    if (docCommentIndex < docComments.Count && docComments[docCommentIndex].Equals(doc))
+                    {
+                        result.Add(doc);
+                        docCommentIndex++;
+                    }
                 }
             }
 

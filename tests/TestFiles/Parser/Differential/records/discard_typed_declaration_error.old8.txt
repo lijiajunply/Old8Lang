@@ -1,0 +1,24 @@
+parser-record v2
+file: discard_typed_declaration_error.old8
+sha256: c80a87064bf74ca320151d8ca500b1b185363f3f688d21ba6466bdb6a321ddda
+tokens: 5
+token: Identifier 2 0 "_"
+token: Colon 2 2 ":"
+token: Identifier 2 4 "int"
+token: Assignment 2 8 "<-"
+token: Number 2 11 "0"
+headers: 0
+docs: 0
+stage: parse
+result: error
+error-type: Old8Lang.Error.SyntaxError
+error-code: SYNTAX_ERROR
+error-line: 2
+error-column: 8
+error-token: "<-"
+error-message: "'_' 是弃元，不能带类型注解声明为变量"
+error-context-start: 1
+error-context: 3
+error-context-line: "// `_` 只能作为弃元：带类型注解的声明必须被拒绝"
+error-context-line: "_ : int <- 0"
+error-context-line: "// error"

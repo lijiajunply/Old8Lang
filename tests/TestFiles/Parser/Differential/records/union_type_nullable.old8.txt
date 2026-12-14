@@ -1,0 +1,29 @@
+parser-record v2
+file: union_type_nullable.old8
+sha256: 7df37b61af55d3418d567464b6e2e9458bfb54c2de13894a00cfb017a8b8ecdf
+tokens: 9
+token: Identifier 3 0 "d"
+token: Colon 3 1 ":"
+token: Identifier 3 3 "int"
+token: Question 3 6 "?"
+token: Pipe 3 8 "|"
+token: Identifier 3 10 "string"
+token: Question 3 16 "?"
+token: Assignment 3 18 "<-"
+token: Null 3 21 "null"
+headers: 0
+docs: 0
+tokens-after: 9
+token-after: Identifier 3 0 "d"
+token-after: Colon 3 1 ":"
+token-after: Identifier 3 3 "int"
+token-after: Question 3 6 "?"
+token-after: Pipe 3 8 "|"
+token-after: Identifier 3 10 "string"
+token-after: Question 3 16 "?"
+token-after: Assignment 3 18 "<-"
+token-after: Null 3 21 "null"
+stage: parse
+result: ok
+ast:
+BlockStatement{Count=1 EndPosition=@3:25 token="null" ImportStatements=[] OtherStatements=[SetStatement{Count=0 DestructuringPattern=null Id=LangId{AssumptionType="int?|string?" DefaultValue=null IdName="d" IsParams=false Position=@3:0 token="d"} LeftExpression=null Position=@3:0 token="d" Value=ScalarLiteralExpression{Kind=LiteralKind.Null Literal=LiteralSyntax{Kind=LiteralKind.Null LiteralValue=null Position=@3:21 token="null"} LiteralValue=null Position=@3:21 token="null"}}] Position=@3:0 token="d" Total=1}

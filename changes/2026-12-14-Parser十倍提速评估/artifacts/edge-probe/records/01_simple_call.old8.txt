@@ -1,0 +1,19 @@
+parser-record v2
+file: 01_simple_call.old8
+sha256: eb7870f625fd03ad1a34ec9a8a9b754842a6926ddcf6d76374732c817ed2b1d0
+tokens: 4
+token: Identifier 1 0 "PrintLine"
+token: LeftParen 1 9 "("
+token: Number 1 10 "1"
+token: RightParen 1 11 ")"
+headers: 0
+docs: 0
+tokens-after: 4
+token-after: Identifier 1 0 "PrintLine"
+token-after: LeftParen 1 9 "("
+token-after: Number 1 10 "1"
+token-after: RightParen 1 11 ")"
+stage: parse
+result: ok
+ast:
+BlockStatement{Count=1 EndPosition=@1:12 token=")" ImportStatements=[] OtherStatements=[FuncRunStatement{Count=0 Expression=CallExpression{Arguments=[ScalarLiteralExpression{Kind=LiteralKind.Int Literal=LiteralSyntax{Kind=LiteralKind.Int LiteralValue=1 Position=@1:10 token="1"} LiteralValue=1 Position=@1:10 token="1"}] Id=LangId{AssumptionType="" DefaultValue=null IdName="PrintLine" IsParams=false Position=@0:0} NamedArguments=[] Position=@0:0} Position=@1:0 token="PrintLine"}] Position=@1:0 token="PrintLine" Total=1}

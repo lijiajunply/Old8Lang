@@ -1,0 +1,23 @@
+parser-record v2
+file: test_single_tuple_simple.old8
+sha256: 6295d76c19b035f84581b9e8bb076d002e11612b5994b347150ea69c5126b50d
+tokens: 6
+token: Identifier 2 0 "x"
+token: Assignment 2 2 "<-"
+token: LeftParen 2 5 "("
+token: Number 2 6 "1"
+token: Comma 2 7 ","
+token: RightParen 2 8 ")"
+headers: 0
+docs: 0
+tokens-after: 6
+token-after: Identifier 2 0 "x"
+token-after: Assignment 2 2 "<-"
+token-after: LeftParen 2 5 "("
+token-after: Number 2 6 "1"
+token-after: Comma 2 7 ","
+token-after: RightParen 2 8 ")"
+stage: parse
+result: ok
+ast:
+BlockStatement{Count=1 EndPosition=@2:9 token=")" ImportStatements=[] OtherStatements=[SetStatement{Count=0 DestructuringPattern=null Id=LangId{AssumptionType="" DefaultValue=null IdName="x" IsParams=false Position=@2:0 token="x"} LeftExpression=null Position=@2:0 token="x" Value=TupleLiteralExpression{Elements=[ScalarLiteralExpression{Kind=LiteralKind.Int Literal=LiteralSyntax{Kind=LiteralKind.Int LiteralValue=1 Position=@2:6 token="1"} LiteralValue=1 Position=@2:6 token="1"}] FieldNames=null Position=@2:5 token="("}}] Position=@2:0 token="x" Total=1}

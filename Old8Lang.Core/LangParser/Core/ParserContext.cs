@@ -146,11 +146,14 @@ public class ParserContext
     /// </summary>
     public bool IsInsideMatchGuard => MatchGuardScopeDepth >= 0 && FunctionScopeDepth == MatchGuardScopeDepth;
 
+    private string[]? _sourceLines;
+
     /// <summary>
     /// 获取缓存的源代码行（延迟初始化，避免在无错误时分割）
     /// 注意：保留空行以确保行号正确匹配
     /// </summary>
-    public string[] SourceLines { get; private set; } = Array.Empty<string>();
+    public string[] SourceLines => _sourceLines ??=
+        string.IsNullOrEmpty(SourceCode) ? Array.Empty<string>() : SourceCode.Split('\n');
 
     /// <summary>
     /// 获取令牌列表
@@ -193,12 +196,6 @@ public class ParserContext
         FileName = fileName;
         CurrentIndex = 0;
         _recursionDepth = 0;
-
-        // 预先分割源代码行，避免在错误报告时重复分割
-        if (!string.IsNullOrEmpty(sourceCode))
-        {
-            SourceLines = sourceCode.Split('\n');
-        }
     }
 
     /// <summary>

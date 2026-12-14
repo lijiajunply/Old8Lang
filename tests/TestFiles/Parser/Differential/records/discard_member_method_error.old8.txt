@@ -1,0 +1,32 @@
+parser-record v2
+file: discard_member_method_error.old8
+sha256: 4e57efd0069564ea7fda2f419dcd6c4a6365799bb86526cf4bf0ca422187b751
+tokens: 13
+token: Class 2 0 "class"
+token: Identifier 2 6 "C"
+token: LeftBrace 2 8 "{"
+token: Func 3 4 "func"
+token: Identifier 3 9 "_"
+token: LeftParen 3 10 "("
+token: RightParen 3 11 ")"
+token: LeftBrace 3 13 "{"
+token: Return 4 8 "return"
+token: Number 4 15 "1"
+token: RightBrace 5 4 "}"
+token: RightBrace 6 0 "}"
+token: Identifier 8 0 "error"
+headers: 0
+docs: 0
+stage: parse
+result: error
+error-type: Old8Lang.Error.SyntaxError
+error-code: SYNTAX_ERROR
+error-line: 3
+error-column: 10
+error-token: "("
+error-message: "'_' 是弃元，不能作为函数名"
+error-context-start: 2
+error-context: 3
+error-context-line: "class C {"
+error-context-line: "    func _() {"
+error-context-line: "        return 1"

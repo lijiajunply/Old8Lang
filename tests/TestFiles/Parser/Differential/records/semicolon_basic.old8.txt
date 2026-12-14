@@ -1,0 +1,33 @@
+parser-record v2
+file: semicolon_basic.old8
+sha256: 23599aa6912bdb37cde1c78d0ba1899eb0291e5b7ffffe97c6252ee9d99a19ab
+tokens: 11
+token: Identifier 2 0 "a"
+token: Assignment 2 2 "<-"
+token: Number 2 5 "1"
+token: Semicolon 2 6 ";"
+token: Identifier 3 0 "b"
+token: Assignment 3 2 "<-"
+token: Number 3 5 "2"
+token: Semicolon 3 6 ";"
+token: Identifier 4 0 "c"
+token: Assignment 4 2 "<-"
+token: Number 4 5 "3"
+headers: 0
+docs: 0
+tokens-after: 11
+token-after: Identifier 2 0 "a"
+token-after: Assignment 2 2 "<-"
+token-after: Number 2 5 "1"
+token-after: Semicolon 2 6 ";"
+token-after: Identifier 3 0 "b"
+token-after: Assignment 3 2 "<-"
+token-after: Number 3 5 "2"
+token-after: Semicolon 3 6 ";"
+token-after: Identifier 4 0 "c"
+token-after: Assignment 4 2 "<-"
+token-after: Number 4 5 "3"
+stage: parse
+result: ok
+ast:
+BlockStatement{Count=3 EndPosition=@4:6 token="3" ImportStatements=[] OtherStatements=[SetStatement{Count=0 DestructuringPattern=null Id=LangId{AssumptionType="" DefaultValue=null IdName="a" IsParams=false Position=@2:0 token="a"} LeftExpression=null Position=@2:0 token="a" Value=ScalarLiteralExpression{Kind=LiteralKind.Int Literal=LiteralSyntax{Kind=LiteralKind.Int LiteralValue=1 Position=@2:5 token="1"} LiteralValue=1 Position=@2:5 token="1"}}, SetStatement{Count=0 DestructuringPattern=null Id=LangId{AssumptionType="" DefaultValue=null IdName="b" IsParams=false Position=@3:0 token="b"} LeftExpression=null Position=@3:0 token="b" Value=ScalarLiteralExpression{Kind=LiteralKind.Int Literal=LiteralSyntax{Kind=LiteralKind.Int LiteralValue=2 Position=@3:5 token="2"} LiteralValue=2 Position=@3:5 token="2"}}, SetStatement{Count=0 DestructuringPattern=null Id=LangId{AssumptionType="" DefaultValue=null IdName="c" IsParams=false Position=@4:0 token="c"} LeftExpression=null Position=@4:0 token="c" Value=ScalarLiteralExpression{Kind=LiteralKind.Int Literal=LiteralSyntax{Kind=LiteralKind.Int LiteralValue=3 Position=@4:5 token="3"} LiteralValue=3 Position=@4:5 token="3"}}] Position=@2:0 token="a" Total=3}

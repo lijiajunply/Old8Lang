@@ -1,0 +1,27 @@
+parser-record v2
+file: discard_class_name_error.old8
+sha256: 737a113fd406fa1fd17d48292b2689300f8579d36ba678a616622239ea832fdc
+tokens: 8
+token: Class 2 0 "class"
+token: Identifier 2 6 "_"
+token: LeftBrace 2 8 "{"
+token: Identifier 3 4 "x"
+token: Assignment 3 6 "<-"
+token: Number 3 9 "1"
+token: RightBrace 4 0 "}"
+token: Identifier 6 0 "error"
+headers: 0
+docs: 0
+stage: parse
+result: error
+error-type: Old8Lang.Error.SyntaxError
+error-code: SYNTAX_ERROR
+error-line: 2
+error-column: 6
+error-token: "_"
+error-message: "'_' 是弃元，不能作为类型名"
+error-context-start: 1
+error-context: 3
+error-context-line: "// 类型名不能是弃元 `_`"
+error-context-line: "class _ {"
+error-context-line: "    x <- 1"

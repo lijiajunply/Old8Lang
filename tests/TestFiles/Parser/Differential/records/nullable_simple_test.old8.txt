@@ -1,0 +1,23 @@
+parser-record v2
+file: nullable_simple_test.old8
+sha256: b561930bc13446a27e8bde92151ee7887cdcd5ea436fef4b150f0ed3d8c57ce4
+tokens: 6
+token: Identifier 2 0 "a"
+token: Colon 2 1 ":"
+token: Identifier 2 2 "int"
+token: Question 2 5 "?"
+token: Assignment 2 7 "<-"
+token: Number 2 10 "123"
+headers: 0
+docs: 0
+tokens-after: 6
+token-after: Identifier 2 0 "a"
+token-after: Colon 2 1 ":"
+token-after: Identifier 2 2 "int"
+token-after: Question 2 5 "?"
+token-after: Assignment 2 7 "<-"
+token-after: Number 2 10 "123"
+stage: parse
+result: ok
+ast:
+BlockStatement{Count=1 EndPosition=@2:13 token="123" ImportStatements=[] OtherStatements=[SetStatement{Count=0 DestructuringPattern=null Id=LangId{AssumptionType="int?" DefaultValue=null IdName="a" IsParams=false Position=@2:0 token="a"} LeftExpression=null Position=@2:0 token="a" Value=ScalarLiteralExpression{Kind=LiteralKind.Int Literal=LiteralSyntax{Kind=LiteralKind.Int LiteralValue=123 Position=@2:10 token="123"} LiteralValue=123 Position=@2:10 token="123"}}] Position=@2:0 token="a" Total=1}

@@ -1,0 +1,31 @@
+parser-record v2
+file: 08_block_decl.old8
+sha256: ee922bb3d43611f0436030998dcbcf4f6af7fb7263ef662c404e8658d1467931
+tokens: 10
+token: Identifier 1 0 "foo"
+token: LeftParen 1 3 "("
+token: Identifier 1 4 "a"
+token: RightParen 1 5 ")"
+token: LeftBrace 1 7 "{"
+token: Identifier 1 9 "PrintLine"
+token: LeftParen 1 18 "("
+token: Identifier 1 19 "a"
+token: RightParen 1 20 ")"
+token: RightBrace 1 22 "}"
+headers: 0
+docs: 0
+tokens-after: 10
+token-after: Identifier 1 0 "foo"
+token-after: LeftParen 1 3 "("
+token-after: Identifier 1 4 "a"
+token-after: RightParen 1 5 ")"
+token-after: LeftBrace 1 7 "{"
+token-after: Identifier 1 9 "PrintLine"
+token-after: LeftParen 1 18 "("
+token-after: Identifier 1 19 "a"
+token-after: RightParen 1 20 ")"
+token-after: RightBrace 1 22 "}"
+stage: parse
+result: ok
+ast:
+BlockStatement{Count=0 EndPosition=@1:23 token="}" ImportStatements=[FuncInit{Body=BlockStatement{Count=1 EndPosition=@1:22 token="}" ImportStatements=[] OtherStatements=[FuncRunStatement{Count=0 Expression=CallExpression{Arguments=[LangId{AssumptionType="" DefaultValue=null IdName="a" IsParams=false Position=@1:19 token="a"}] Id=LangId{AssumptionType="" DefaultValue=null IdName="PrintLine" IsParams=false Position=@0:0} NamedArguments=[] Position=@0:0} Position=@1:9 token="PrintLine"}] Position=@1:7 token="{" Total=1} Count=0 Id=LangId{AssumptionType="" DefaultValue=null IdName="foo" IsParams=false Position=@1:0 token="foo"} IsLambda=false Parameters=[LangId{AssumptionType="" DefaultValue=null IdName="a" IsParams=false Position=@1:4 token="a"}] Position=@1:0 token="foo" Syntax=FunctionSyntax{Body=BlockStatement{Count=1 EndPosition=@1:22 token="}" ImportStatements=[] OtherStatements=[FuncRunStatement{Count=0 Expression=CallExpression{Arguments=[LangId{AssumptionType="" DefaultValue=null IdName="a" IsParams=false Position=@1:19 token="a"}] Id=LangId{AssumptionType="" DefaultValue=null IdName="PrintLine" IsParams=false Position=@0:0} NamedArguments=[] Position=@0:0} Position=@1:9 token="PrintLine"}] Position=@1:7 token="{" Total=1} Decorators=null DocComment=null GenericParameters=null Id=LangId{AssumptionType="" DefaultValue=null IdName="foo" IsParams=false Position=@1:0 token="foo"} IsAsync=false IsDeclarationOnly=false Parameters=[LangId{AssumptionType="" DefaultValue=null IdName="a" IsParams=false Position=@1:4 token="a"}] Position=@1:0 token="foo"}}] OtherStatements=[] Position=@1:0 token="foo" Total=1}

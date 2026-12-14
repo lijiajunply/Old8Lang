@@ -1,0 +1,27 @@
+parser-record v2
+file: field_no_init.old8
+sha256: e898831ff38939cab4a776bf51c19102620a51dc8b01040460a0b9f41cf6cca1
+tokens: 8
+token: Class 3 0 "class"
+token: Identifier 3 6 "Test2"
+token: LeftBrace 3 12 "{"
+token: Public 4 4 "public"
+token: Identifier 4 11 "x"
+token: Colon 4 12 ":"
+token: Identifier 4 13 "int"
+token: RightBrace 5 0 "}"
+headers: 0
+docs: 0
+tokens-after: 8
+token-after: Class 3 0 "class"
+token-after: Identifier 3 6 "Test2"
+token-after: LeftBrace 3 12 "{"
+token-after: Public 4 4 "public"
+token-after: Identifier 4 11 "x"
+token-after: Colon 4 12 ":"
+token-after: Identifier 4 13 "int"
+token-after: RightBrace 5 0 "}"
+stage: parse
+result: ok
+ast:
+BlockStatement{Count=0 EndPosition=@5:1 token="}" ImportStatements=[ClassInit{Body=BlockStatement{Count=1 EndPosition=@5:0 token="}" ImportStatements=[] OtherStatements=[ClassFieldSetStatement{Count=0 Id=ClassMemberId{AssumptionType="int" DefaultValue=null IdName="x" IsParams=false Modifiers=[AccessModifierType.Public] Position=@4:11 token="x"} Position=@4:11 token="x" Value=ScalarLiteralExpression{Kind=LiteralKind.Null Literal=LiteralSyntax{Kind=LiteralKind.Null LiteralValue=null Position=@4:11 token="x"} LiteralValue=null Position=@4:11 token="x"}}] Position=@3:12 token="{" Total=1} ClassName="Test2" Count=0 Position=@3:0 token="class" Syntax=ClassSyntax{BaseTypeReferences=[] Body=BlockStatement{Count=1 EndPosition=@5:0 token="}" ImportStatements=[] OtherStatements=[ClassFieldSetStatement{Count=0 Id=ClassMemberId{AssumptionType="int" DefaultValue=null IdName="x" IsParams=false Modifiers=[AccessModifierType.Public] Position=@4:11 token="x"} Position=@4:11 token="x" Value=ScalarLiteralExpression{Kind=LiteralKind.Null Literal=LiteralSyntax{Kind=LiteralKind.Null LiteralValue=null Position=@4:11 token="x"} LiteralValue=null Position=@4:11 token="x"}}] Position=@3:12 token="{" Total=1} ClassName="Test2" DocComment=null GenericParameters=null ImplementsNames=[] InheritanceSyntaxKind=ClassInheritanceSyntaxKind.Keyword IsAbstract=false IsInterface=false IsMixin=false MixinNames=[] NamePosition=@3:6 token="Test2" ParentClassName=null ParentGenericTypeParameters=null Position=@3:0 token="class" UsesColonInheritance=false}}] OtherStatements=[] Position=@3:0 token="class" Total=1}

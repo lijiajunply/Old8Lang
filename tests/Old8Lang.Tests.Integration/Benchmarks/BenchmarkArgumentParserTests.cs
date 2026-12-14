@@ -39,4 +39,24 @@ public class BenchmarkArgumentParserTests
 
         Assert.Equal(["--filter", "Object", "--rounds", "5"], remaining);
     }
+
+    [Fact]
+    public void GetRemainingArgs_KeepsBenchmarkDotNetArgsForDefaultParser()
+    {
+        var remaining = BenchmarkArgumentParser.GetRemainingArgs(["--filter", "*ParserCorpusBatchBenchmark*"]);
+
+        Assert.Equal(["--filter", "*ParserCorpusBatchBenchmark*"], remaining);
+    }
+
+    [Theory]
+    [InlineData(new[] { "--help" }, true)]
+    [InlineData(new[] { "-h" }, true)]
+    [InlineData(new[] { "--list", "flat" }, true)]
+    [InlineData(new[] { "--list", "tree" }, true)]
+    [InlineData(new[] { "--filter", "NoSuchBenchmark" }, false)]
+    [InlineData(new string[] { }, false)]
+    public void IsInformationRequest_DetectsBenchmarkDotNetMetaArgs(string[] args, bool expected)
+    {
+        Assert.Equal(expected, BenchmarkArgumentParser.IsInformationRequest(args));
+    }
 }

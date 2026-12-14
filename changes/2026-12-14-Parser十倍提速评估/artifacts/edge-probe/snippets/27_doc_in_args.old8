@@ -1,0 +1,3 @@
+foo(a,
+/// doc
+b) { PrintLine(a) }

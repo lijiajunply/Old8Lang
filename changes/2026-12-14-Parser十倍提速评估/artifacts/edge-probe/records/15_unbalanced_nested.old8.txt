@@ -1,0 +1,24 @@
+parser-record v2
+file: 15_unbalanced_nested.old8
+sha256: 3324768e2d85295b60f0bb9b8b52e723e53f3bd96ac103c1436d53a610984219
+tokens: 6
+token: Identifier 1 0 "foo"
+token: LeftParen 1 3 "("
+token: Identifier 1 4 "bar"
+token: LeftParen 1 7 "("
+token: Number 1 8 "1"
+token: RightParen 1 9 ")"
+headers: 0
+docs: 0
+stage: parse
+result: error
+error-type: Old8Lang.Error.SyntaxError
+error-code: SYNTAX_ERROR
+error-line: 1
+error-column: 10
+error-token: ""
+error-message: "语法错误：缺少右括号 ')'。在 '' 处期望右括号。 建议：检查是否缺少右括号或括号不匹配。"
+error-context-start: 1
+error-context: 2
+error-context-line: "foo(bar(1)"
+error-context-line: ""

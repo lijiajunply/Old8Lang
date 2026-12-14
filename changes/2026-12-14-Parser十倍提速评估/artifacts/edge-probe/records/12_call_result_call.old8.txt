@@ -1,0 +1,21 @@
+parser-record v2
+file: 12_call_result_call.old8
+sha256: a08f223bda79042dbfa7c3dea58ffdbf512a941ed353450c145edccf62cbec59
+tokens: 5
+token: Identifier 1 0 "foo"
+token: LeftParen 1 3 "("
+token: RightParen 1 4 ")"
+token: LeftParen 1 5 "("
+token: RightParen 1 6 ")"
+headers: 0
+docs: 0
+tokens-after: 5
+token-after: Identifier 1 0 "foo"
+token-after: LeftParen 1 3 "("
+token-after: RightParen 1 4 ")"
+token-after: LeftParen 1 5 "("
+token-after: RightParen 1 6 ")"
+stage: parse
+result: ok
+ast:
+BlockStatement{Count=1 EndPosition=@1:7 token=")" ImportStatements=[] OtherStatements=[FuncRunStatement{Count=0 Expression=FunctionCallExpression{Arguments=[] FunctionExpression=CallExpression{Arguments=[] Id=LangId{AssumptionType="" DefaultValue=null IdName="foo" IsParams=false Position=@0:0} NamedArguments=[] Position=@0:0} NamedArguments=[] Position=@1:5 token="("} Position=@1:0 token="foo"}] Position=@1:0 token="foo" Total=1}

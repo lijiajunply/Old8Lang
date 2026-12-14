@@ -1,0 +1,2913 @@
+// 自动生成的大规模有效输入：目标约 3000 行
+// 性能基准单元 1
+globalCounter1 <- 0
+
+func compute1(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder1
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result1 <- compute1(1, 1 + 1)
+holder1 <- Holder1()
+holder1.add(result1)
+
+// 性能基准单元 2
+globalCounter2 <- 0
+
+func compute2(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder2
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result2 <- compute2(2, 2 + 1)
+holder2 <- Holder2()
+holder2.add(result2)
+
+// 性能基准单元 3
+globalCounter3 <- 0
+
+func compute3(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder3
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result3 <- compute3(3, 3 + 1)
+holder3 <- Holder3()
+holder3.add(result3)
+
+// 性能基准单元 4
+globalCounter4 <- 0
+
+func compute4(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder4
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result4 <- compute4(4, 4 + 1)
+holder4 <- Holder4()
+holder4.add(result4)
+
+// 性能基准单元 5
+globalCounter5 <- 0
+
+func compute5(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder5
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result5 <- compute5(5, 5 + 1)
+holder5 <- Holder5()
+holder5.add(result5)
+
+// 性能基准单元 6
+globalCounter6 <- 0
+
+func compute6(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder6
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result6 <- compute6(6, 6 + 1)
+holder6 <- Holder6()
+holder6.add(result6)
+
+// 性能基准单元 7
+globalCounter7 <- 0
+
+func compute7(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder7
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result7 <- compute7(7, 7 + 1)
+holder7 <- Holder7()
+holder7.add(result7)
+
+// 性能基准单元 8
+globalCounter8 <- 0
+
+func compute8(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder8
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result8 <- compute8(8, 8 + 1)
+holder8 <- Holder8()
+holder8.add(result8)
+
+// 性能基准单元 9
+globalCounter9 <- 0
+
+func compute9(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder9
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result9 <- compute9(9, 9 + 1)
+holder9 <- Holder9()
+holder9.add(result9)
+
+// 性能基准单元 10
+globalCounter10 <- 0
+
+func compute10(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder10
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result10 <- compute10(10, 10 + 1)
+holder10 <- Holder10()
+holder10.add(result10)
+
+// 性能基准单元 11
+globalCounter11 <- 0
+
+func compute11(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder11
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result11 <- compute11(11, 11 + 1)
+holder11 <- Holder11()
+holder11.add(result11)
+
+// 性能基准单元 12
+globalCounter12 <- 0
+
+func compute12(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder12
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result12 <- compute12(12, 12 + 1)
+holder12 <- Holder12()
+holder12.add(result12)
+
+// 性能基准单元 13
+globalCounter13 <- 0
+
+func compute13(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder13
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result13 <- compute13(13, 13 + 1)
+holder13 <- Holder13()
+holder13.add(result13)
+
+// 性能基准单元 14
+globalCounter14 <- 0
+
+func compute14(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder14
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result14 <- compute14(14, 14 + 1)
+holder14 <- Holder14()
+holder14.add(result14)
+
+// 性能基准单元 15
+globalCounter15 <- 0
+
+func compute15(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder15
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result15 <- compute15(15, 15 + 1)
+holder15 <- Holder15()
+holder15.add(result15)
+
+// 性能基准单元 16
+globalCounter16 <- 0
+
+func compute16(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder16
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result16 <- compute16(16, 16 + 1)
+holder16 <- Holder16()
+holder16.add(result16)
+
+// 性能基准单元 17
+globalCounter17 <- 0
+
+func compute17(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder17
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result17 <- compute17(17, 17 + 1)
+holder17 <- Holder17()
+holder17.add(result17)
+
+// 性能基准单元 18
+globalCounter18 <- 0
+
+func compute18(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder18
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result18 <- compute18(18, 18 + 1)
+holder18 <- Holder18()
+holder18.add(result18)
+
+// 性能基准单元 19
+globalCounter19 <- 0
+
+func compute19(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder19
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result19 <- compute19(19, 19 + 1)
+holder19 <- Holder19()
+holder19.add(result19)
+
+// 性能基准单元 20
+globalCounter20 <- 0
+
+func compute20(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder20
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result20 <- compute20(20, 20 + 1)
+holder20 <- Holder20()
+holder20.add(result20)
+
+// 性能基准单元 21
+globalCounter21 <- 0
+
+func compute21(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder21
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result21 <- compute21(21, 21 + 1)
+holder21 <- Holder21()
+holder21.add(result21)
+
+// 性能基准单元 22
+globalCounter22 <- 0
+
+func compute22(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder22
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result22 <- compute22(22, 22 + 1)
+holder22 <- Holder22()
+holder22.add(result22)
+
+// 性能基准单元 23
+globalCounter23 <- 0
+
+func compute23(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder23
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result23 <- compute23(23, 23 + 1)
+holder23 <- Holder23()
+holder23.add(result23)
+
+// 性能基准单元 24
+globalCounter24 <- 0
+
+func compute24(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder24
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result24 <- compute24(24, 24 + 1)
+holder24 <- Holder24()
+holder24.add(result24)
+
+// 性能基准单元 25
+globalCounter25 <- 0
+
+func compute25(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder25
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result25 <- compute25(25, 25 + 1)
+holder25 <- Holder25()
+holder25.add(result25)
+
+// 性能基准单元 26
+globalCounter26 <- 0
+
+func compute26(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder26
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result26 <- compute26(26, 26 + 1)
+holder26 <- Holder26()
+holder26.add(result26)
+
+// 性能基准单元 27
+globalCounter27 <- 0
+
+func compute27(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder27
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result27 <- compute27(27, 27 + 1)
+holder27 <- Holder27()
+holder27.add(result27)
+
+// 性能基准单元 28
+globalCounter28 <- 0
+
+func compute28(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder28
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result28 <- compute28(28, 28 + 1)
+holder28 <- Holder28()
+holder28.add(result28)
+
+// 性能基准单元 29
+globalCounter29 <- 0
+
+func compute29(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder29
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result29 <- compute29(29, 29 + 1)
+holder29 <- Holder29()
+holder29.add(result29)
+
+// 性能基准单元 30
+globalCounter30 <- 0
+
+func compute30(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder30
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result30 <- compute30(30, 30 + 1)
+holder30 <- Holder30()
+holder30.add(result30)
+
+// 性能基准单元 31
+globalCounter31 <- 0
+
+func compute31(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder31
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result31 <- compute31(31, 31 + 1)
+holder31 <- Holder31()
+holder31.add(result31)
+
+// 性能基准单元 32
+globalCounter32 <- 0
+
+func compute32(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder32
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result32 <- compute32(32, 32 + 1)
+holder32 <- Holder32()
+holder32.add(result32)
+
+// 性能基准单元 33
+globalCounter33 <- 0
+
+func compute33(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder33
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result33 <- compute33(33, 33 + 1)
+holder33 <- Holder33()
+holder33.add(result33)
+
+// 性能基准单元 34
+globalCounter34 <- 0
+
+func compute34(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder34
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result34 <- compute34(34, 34 + 1)
+holder34 <- Holder34()
+holder34.add(result34)
+
+// 性能基准单元 35
+globalCounter35 <- 0
+
+func compute35(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder35
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result35 <- compute35(35, 35 + 1)
+holder35 <- Holder35()
+holder35.add(result35)
+
+// 性能基准单元 36
+globalCounter36 <- 0
+
+func compute36(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder36
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result36 <- compute36(36, 36 + 1)
+holder36 <- Holder36()
+holder36.add(result36)
+
+// 性能基准单元 37
+globalCounter37 <- 0
+
+func compute37(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder37
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result37 <- compute37(37, 37 + 1)
+holder37 <- Holder37()
+holder37.add(result37)
+
+// 性能基准单元 38
+globalCounter38 <- 0
+
+func compute38(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder38
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result38 <- compute38(38, 38 + 1)
+holder38 <- Holder38()
+holder38.add(result38)
+
+// 性能基准单元 39
+globalCounter39 <- 0
+
+func compute39(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder39
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result39 <- compute39(39, 39 + 1)
+holder39 <- Holder39()
+holder39.add(result39)
+
+// 性能基准单元 40
+globalCounter40 <- 0
+
+func compute40(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder40
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result40 <- compute40(40, 40 + 1)
+holder40 <- Holder40()
+holder40.add(result40)
+
+// 性能基准单元 41
+globalCounter41 <- 0
+
+func compute41(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder41
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result41 <- compute41(41, 41 + 1)
+holder41 <- Holder41()
+holder41.add(result41)
+
+// 性能基准单元 42
+globalCounter42 <- 0
+
+func compute42(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder42
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result42 <- compute42(42, 42 + 1)
+holder42 <- Holder42()
+holder42.add(result42)
+
+// 性能基准单元 43
+globalCounter43 <- 0
+
+func compute43(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder43
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result43 <- compute43(43, 43 + 1)
+holder43 <- Holder43()
+holder43.add(result43)
+
+// 性能基准单元 44
+globalCounter44 <- 0
+
+func compute44(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder44
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result44 <- compute44(44, 44 + 1)
+holder44 <- Holder44()
+holder44.add(result44)
+
+// 性能基准单元 45
+globalCounter45 <- 0
+
+func compute45(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder45
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result45 <- compute45(45, 45 + 1)
+holder45 <- Holder45()
+holder45.add(result45)
+
+// 性能基准单元 46
+globalCounter46 <- 0
+
+func compute46(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder46
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result46 <- compute46(46, 46 + 1)
+holder46 <- Holder46()
+holder46.add(result46)
+
+// 性能基准单元 47
+globalCounter47 <- 0
+
+func compute47(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder47
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result47 <- compute47(47, 47 + 1)
+holder47 <- Holder47()
+holder47.add(result47)
+
+// 性能基准单元 48
+globalCounter48 <- 0
+
+func compute48(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder48
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result48 <- compute48(48, 48 + 1)
+holder48 <- Holder48()
+holder48.add(result48)
+
+// 性能基准单元 49
+globalCounter49 <- 0
+
+func compute49(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder49
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result49 <- compute49(49, 49 + 1)
+holder49 <- Holder49()
+holder49.add(result49)
+
+// 性能基准单元 50
+globalCounter50 <- 0
+
+func compute50(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder50
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result50 <- compute50(50, 50 + 1)
+holder50 <- Holder50()
+holder50.add(result50)
+
+// 性能基准单元 51
+globalCounter51 <- 0
+
+func compute51(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder51
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result51 <- compute51(51, 51 + 1)
+holder51 <- Holder51()
+holder51.add(result51)
+
+// 性能基准单元 52
+globalCounter52 <- 0
+
+func compute52(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder52
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result52 <- compute52(52, 52 + 1)
+holder52 <- Holder52()
+holder52.add(result52)
+
+// 性能基准单元 53
+globalCounter53 <- 0
+
+func compute53(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder53
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result53 <- compute53(53, 53 + 1)
+holder53 <- Holder53()
+holder53.add(result53)
+
+// 性能基准单元 54
+globalCounter54 <- 0
+
+func compute54(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder54
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result54 <- compute54(54, 54 + 1)
+holder54 <- Holder54()
+holder54.add(result54)
+
+// 性能基准单元 55
+globalCounter55 <- 0
+
+func compute55(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder55
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result55 <- compute55(55, 55 + 1)
+holder55 <- Holder55()
+holder55.add(result55)
+
+// 性能基准单元 56
+globalCounter56 <- 0
+
+func compute56(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder56
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result56 <- compute56(56, 56 + 1)
+holder56 <- Holder56()
+holder56.add(result56)
+
+// 性能基准单元 57
+globalCounter57 <- 0
+
+func compute57(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder57
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result57 <- compute57(57, 57 + 1)
+holder57 <- Holder57()
+holder57.add(result57)
+
+// 性能基准单元 58
+globalCounter58 <- 0
+
+func compute58(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder58
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result58 <- compute58(58, 58 + 1)
+holder58 <- Holder58()
+holder58.add(result58)
+
+// 性能基准单元 59
+globalCounter59 <- 0
+
+func compute59(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder59
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result59 <- compute59(59, 59 + 1)
+holder59 <- Holder59()
+holder59.add(result59)
+
+// 性能基准单元 60
+globalCounter60 <- 0
+
+func compute60(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder60
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result60 <- compute60(60, 60 + 1)
+holder60 <- Holder60()
+holder60.add(result60)
+
+// 性能基准单元 61
+globalCounter61 <- 0
+
+func compute61(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder61
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result61 <- compute61(61, 61 + 1)
+holder61 <- Holder61()
+holder61.add(result61)
+
+// 性能基准单元 62
+globalCounter62 <- 0
+
+func compute62(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder62
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result62 <- compute62(62, 62 + 1)
+holder62 <- Holder62()
+holder62.add(result62)
+
+// 性能基准单元 63
+globalCounter63 <- 0
+
+func compute63(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder63
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result63 <- compute63(63, 63 + 1)
+holder63 <- Holder63()
+holder63.add(result63)
+
+// 性能基准单元 64
+globalCounter64 <- 0
+
+func compute64(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder64
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result64 <- compute64(64, 64 + 1)
+holder64 <- Holder64()
+holder64.add(result64)
+
+// 性能基准单元 65
+globalCounter65 <- 0
+
+func compute65(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder65
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result65 <- compute65(65, 65 + 1)
+holder65 <- Holder65()
+holder65.add(result65)
+
+// 性能基准单元 66
+globalCounter66 <- 0
+
+func compute66(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder66
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result66 <- compute66(66, 66 + 1)
+holder66 <- Holder66()
+holder66.add(result66)
+
+// 性能基准单元 67
+globalCounter67 <- 0
+
+func compute67(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder67
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result67 <- compute67(67, 67 + 1)
+holder67 <- Holder67()
+holder67.add(result67)
+
+// 性能基准单元 68
+globalCounter68 <- 0
+
+func compute68(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder68
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result68 <- compute68(68, 68 + 1)
+holder68 <- Holder68()
+holder68.add(result68)
+
+// 性能基准单元 69
+globalCounter69 <- 0
+
+func compute69(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder69
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result69 <- compute69(69, 69 + 1)
+holder69 <- Holder69()
+holder69.add(result69)
+
+// 性能基准单元 70
+globalCounter70 <- 0
+
+func compute70(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder70
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result70 <- compute70(70, 70 + 1)
+holder70 <- Holder70()
+holder70.add(result70)
+
+// 性能基准单元 71
+globalCounter71 <- 0
+
+func compute71(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder71
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result71 <- compute71(71, 71 + 1)
+holder71 <- Holder71()
+holder71.add(result71)
+
+// 性能基准单元 72
+globalCounter72 <- 0
+
+func compute72(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder72
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result72 <- compute72(72, 72 + 1)
+holder72 <- Holder72()
+holder72.add(result72)
+
+// 性能基准单元 73
+globalCounter73 <- 0
+
+func compute73(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder73
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result73 <- compute73(73, 73 + 1)
+holder73 <- Holder73()
+holder73.add(result73)
+
+// 性能基准单元 74
+globalCounter74 <- 0
+
+func compute74(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder74
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result74 <- compute74(74, 74 + 1)
+holder74 <- Holder74()
+holder74.add(result74)
+
+// 性能基准单元 75
+globalCounter75 <- 0
+
+func compute75(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder75
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result75 <- compute75(75, 75 + 1)
+holder75 <- Holder75()
+holder75.add(result75)
+
+// 性能基准单元 76
+globalCounter76 <- 0
+
+func compute76(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder76
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result76 <- compute76(76, 76 + 1)
+holder76 <- Holder76()
+holder76.add(result76)
+
+// 性能基准单元 77
+globalCounter77 <- 0
+
+func compute77(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder77
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result77 <- compute77(77, 77 + 1)
+holder77 <- Holder77()
+holder77.add(result77)
+
+// 性能基准单元 78
+globalCounter78 <- 0
+
+func compute78(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder78
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result78 <- compute78(78, 78 + 1)
+holder78 <- Holder78()
+holder78.add(result78)
+
+// 性能基准单元 79
+globalCounter79 <- 0
+
+func compute79(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder79
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result79 <- compute79(79, 79 + 1)
+holder79 <- Holder79()
+holder79.add(result79)
+
+// 性能基准单元 80
+globalCounter80 <- 0
+
+func compute80(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder80
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result80 <- compute80(80, 80 + 1)
+holder80 <- Holder80()
+holder80.add(result80)
+
+// 性能基准单元 81
+globalCounter81 <- 0
+
+func compute81(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder81
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result81 <- compute81(81, 81 + 1)
+holder81 <- Holder81()
+holder81.add(result81)
+
+// 性能基准单元 82
+globalCounter82 <- 0
+
+func compute82(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder82
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result82 <- compute82(82, 82 + 1)
+holder82 <- Holder82()
+holder82.add(result82)
+
+// 性能基准单元 83
+globalCounter83 <- 0
+
+func compute83(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder83
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result83 <- compute83(83, 83 + 1)
+holder83 <- Holder83()
+holder83.add(result83)
+
+// 性能基准单元 84
+globalCounter84 <- 0
+
+func compute84(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder84
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result84 <- compute84(84, 84 + 1)
+holder84 <- Holder84()
+holder84.add(result84)
+
+// 性能基准单元 85
+globalCounter85 <- 0
+
+func compute85(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder85
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result85 <- compute85(85, 85 + 1)
+holder85 <- Holder85()
+holder85.add(result85)
+
+// 性能基准单元 86
+globalCounter86 <- 0
+
+func compute86(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder86
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result86 <- compute86(86, 86 + 1)
+holder86 <- Holder86()
+holder86.add(result86)
+
+// 性能基准单元 87
+globalCounter87 <- 0
+
+func compute87(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder87
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result87 <- compute87(87, 87 + 1)
+holder87 <- Holder87()
+holder87.add(result87)
+
+// 性能基准单元 88
+globalCounter88 <- 0
+
+func compute88(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder88
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result88 <- compute88(88, 88 + 1)
+holder88 <- Holder88()
+holder88.add(result88)
+
+// 性能基准单元 89
+globalCounter89 <- 0
+
+func compute89(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder89
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result89 <- compute89(89, 89 + 1)
+holder89 <- Holder89()
+holder89.add(result89)
+
+// 性能基准单元 90
+globalCounter90 <- 0
+
+func compute90(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder90
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result90 <- compute90(90, 90 + 1)
+holder90 <- Holder90()
+holder90.add(result90)
+
+// 性能基准单元 91
+globalCounter91 <- 0
+
+func compute91(x, y)
+{
+    total <- x + y * 2 - (x - y) / 2
+    if total > 10
+    {
+        total <- total + 1
+    }
+    else
+    {
+        total <- total - 1
+    }
+    return total
+}
+
+class Holder91
+{
+    value <- 0
+
+    func add(delta)
+    {
+        this.value <- this.value + delta
+        return this.value
+    }
+}
+
+result91 <- compute91(91, 91 + 1)
+holder91 <- Holder91()
+holder91.add(result91)
+

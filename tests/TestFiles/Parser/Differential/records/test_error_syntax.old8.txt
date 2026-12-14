@@ -1,0 +1,77 @@
+parser-record v2
+file: test_error_syntax.old8
+sha256: c4695af4248b598dba8ee28916d06c668fb225ca4127539a1e4f303220800147
+tokens: 58
+token: If 4 0 "if"
+token: Identifier 4 3 "a"
+token: GreaterThan 4 5 ">"
+token: Number 4 7 "5"
+token: LeftBrace 4 9 "{"
+token: Identifier 5 4 "PrintLine"
+token: LeftParen 5 13 "("
+token: String 5 14 "缺少右括号"
+token: RightParen 5 21 ")"
+token: If 8 0 "if"
+token: Identifier 8 3 "a"
+token: GreaterThan 8 5 ">"
+token: Number 8 7 "5"
+token: Identifier 9 4 "PrintLine"
+token: LeftParen 9 13 "("
+token: String 9 14 "缺少关键字"
+token: RightParen 9 21 ")"
+token: Elif 10 0 "elif"
+token: Identifier 10 5 "a"
+token: Equals 10 7 "=="
+token: Number 10 10 "5"
+token: Identifier 11 4 "PrintLine"
+token: LeftParen 11 13 "("
+token: String 11 14 "缺少关键字"
+token: RightParen 11 21 ")"
+token: Number 14 0 "123"
+token: Identifier 14 3 "abc"
+token: Assignment 14 7 "<-"
+token: Number 14 10 "10"
+token: Identifier 17 0 "d"
+token: Number 17 4 "20"
+token: Func 20 0 "func"
+token: Number 20 5 "123"
+token: Func 20 8 "func"
+token: LeftParen 20 12 "("
+token: RightParen 20 13 ")"
+token: LeftBrace 20 15 "{"
+token: Return 21 4 "return"
+token: Number 21 11 "0"
+token: RightBrace 22 0 "}"
+token: Identifier 25 0 "invalid_dict"
+token: Assignment 25 13 "<-"
+token: LeftBrace 25 16 "{"
+token: String 25 17 "name"
+token: String 25 24 "Alice"
+token: Comma 25 31 ","
+token: String 25 33 "age"
+token: Number 25 39 "30"
+token: RightBrace 25 41 "}"
+token: Identifier 28 0 "print"
+token: String 28 6 "缺少分号"
+token: Identifier 31 0 "invalid_range"
+token: Assignment 31 14 "<-"
+token: LeftBracket 31 17 "["
+token: Number 31 18 "1"
+token: Wavy 31 19 "~"
+token: RightBracket 31 20 "]"
+token: Identifier 32 0 "error"
+headers: 0
+docs: 0
+stage: parse
+result: error
+error-type: Old8Lang.Error.SyntaxError
+error-code: SYNTAX_ERROR
+error-line: 14
+error-column: 3
+error-token: "abc"
+error-message: "语法错误：表达式 '123' 不能作为独立语句使用。\n建议：\n  1. 如果要赋值，请使用 'variable <- 123' 格式\n  2. 如果要调用函数，请添加函数调用 '123(arguments)' 格式\n  3. 如果要返回值，请使用 'return 123' 格式"
+error-context-start: 13
+error-context: 3
+error-context-line: "// 无效标识符"
+error-context-line: "123abc <- 10"
+error-context-line: ""

@@ -1,0 +1,33 @@
+parser-record v2
+file: test_generic_field.old8
+sha256: 27044904189aa204e7040077f9caca19c3babf8de9a7e297e955150dec9dfd67
+tokens: 11
+token: Class 2 0 "class"
+token: Identifier 2 6 "Test"
+token: LeftBrace 2 11 "{"
+token: Private 3 4 "private"
+token: Identifier 3 12 "items"
+token: Colon 3 17 ":"
+token: Identifier 3 18 "List"
+token: LessThan 3 22 "<"
+token: Identifier 3 23 "int"
+token: GreaterThan 3 26 ">"
+token: RightBrace 4 0 "}"
+headers: 0
+docs: 0
+tokens-after: 11
+token-after: Class 2 0 "class"
+token-after: Identifier 2 6 "Test"
+token-after: LeftBrace 2 11 "{"
+token-after: Private 3 4 "private"
+token-after: Identifier 3 12 "items"
+token-after: Colon 3 17 ":"
+token-after: Identifier 3 18 "List"
+token-after: LessThan 3 22 "<"
+token-after: Identifier 3 23 "int"
+token-after: GreaterThan 3 26 ">"
+token-after: RightBrace 4 0 "}"
+stage: parse
+result: ok
+ast:
+BlockStatement{Count=0 EndPosition=@4:1 token="}" ImportStatements=[ClassInit{Body=BlockStatement{Count=1 EndPosition=@4:0 token="}" ImportStatements=[] OtherStatements=[ClassFieldSetStatement{Count=0 Id=ClassMemberId{AssumptionType="List<int>" DefaultValue=null IdName="items" IsParams=false Modifiers=[AccessModifierType.Private] Position=@3:12 token="items"} Position=@3:12 token="items" Value=ScalarLiteralExpression{Kind=LiteralKind.Null Literal=LiteralSyntax{Kind=LiteralKind.Null LiteralValue=null Position=@3:12 token="items"} LiteralValue=null Position=@3:12 token="items"}}] Position=@2:11 token="{" Total=1} ClassName="Test" Count=0 Position=@2:0 token="class" Syntax=ClassSyntax{BaseTypeReferences=[] Body=BlockStatement{Count=1 EndPosition=@4:0 token="}" ImportStatements=[] OtherStatements=[ClassFieldSetStatement{Count=0 Id=ClassMemberId{AssumptionType="List<int>" DefaultValue=null IdName="items" IsParams=false Modifiers=[AccessModifierType.Private] Position=@3:12 token="items"} Position=@3:12 token="items" Value=ScalarLiteralExpression{Kind=LiteralKind.Null Literal=LiteralSyntax{Kind=LiteralKind.Null LiteralValue=null Position=@3:12 token="items"} LiteralValue=null Position=@3:12 token="items"}}] Position=@2:11 token="{" Total=1} ClassName="Test" DocComment=null GenericParameters=null ImplementsNames=[] InheritanceSyntaxKind=ClassInheritanceSyntaxKind.Keyword IsAbstract=false IsInterface=false IsMixin=false MixinNames=[] NamePosition=@2:6 token="Test" ParentClassName=null ParentGenericTypeParameters=null Position=@2:0 token="class" UsesColonInheritance=false}}] OtherStatements=[] Position=@2:0 token="class" Total=1}

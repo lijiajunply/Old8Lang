@@ -1,0 +1,31 @@
+parser-record v2
+file: lazy_comprehension_missing_in.old8
+sha256: c19ec5ec7d70fa7de199fab227d82e156df49537f12cc8ea10bce032e22cc359
+tokens: 12
+token: Identifier 2 0 "bad"
+token: Assignment 2 4 "<-"
+token: LeftParen 2 7 "("
+token: Identifier 2 8 "x"
+token: For 2 10 "for"
+token: Identifier 2 14 "x"
+token: RightParen 2 15 ")"
+token: Identifier 3 0 "PrintLine"
+token: LeftParen 3 9 "("
+token: Identifier 3 10 "bad"
+token: RightParen 3 13 ")"
+token: Identifier 4 0 "error"
+headers: 0
+docs: 0
+stage: parse
+result: error
+error-type: Old8Lang.Error.SyntaxError
+error-code: SYNTAX_ERROR
+error-line: 2
+error-column: 15
+error-token: ")"
+error-message: "语法错误：期望 In，但得到了 RightParen ')'。 建议：检查语法结构是否正确。"
+error-context-start: 1
+error-context: 3
+error-context-line: "// 惰性推导式缺少 in 子句时必须报语法错误"
+error-context-line: "bad <- (x for x)"
+error-context-line: "PrintLine(bad)"

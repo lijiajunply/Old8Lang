@@ -1,0 +1,13 @@
+parser-record v2
+file: dsl_raw_block_opening_line_error.old8
+sha256: a4fa0cfe2825a2b366edbeaa894f0352317918c3fce3b90dc104ca199fe9d6c7
+stage: tokenize
+result: error
+error-type: Old8Lang.Error.SyntaxError
+error-code: SYNTAX_ERROR
+error-line: 2
+error-column: 9
+error-token: "dsl"
+error-message: "语法错误：dsl 原文块的开启行在结束引号后只能包含水平空白并换行。"
+error-context-start: 0
+error-context: 0

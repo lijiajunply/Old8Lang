@@ -1,0 +1,31 @@
+parser-record v2
+file: 10_call_then_block.old8
+sha256: 7cee63e1fac3946a19f0f1e1b729439aa77bc89516a29fbe928cd2df34231665
+tokens: 10
+token: Identifier 1 0 "foo"
+token: LeftParen 1 3 "("
+token: Number 1 4 "1"
+token: RightParen 1 5 ")"
+token: LeftBrace 2 0 "{"
+token: Identifier 2 2 "PrintLine"
+token: LeftParen 2 11 "("
+token: Number 2 12 "1"
+token: RightParen 2 13 ")"
+token: RightBrace 2 15 "}"
+headers: 0
+docs: 0
+tokens-after: 10
+token-after: Identifier 1 0 "foo"
+token-after: LeftParen 1 3 "("
+token-after: Number 1 4 "1"
+token-after: RightParen 1 5 ")"
+token-after: LeftBrace 2 0 "{"
+token-after: Identifier 2 2 "PrintLine"
+token-after: LeftParen 2 11 "("
+token-after: Number 2 12 "1"
+token-after: RightParen 2 13 ")"
+token-after: RightBrace 2 15 "}"
+stage: parse
+result: ok
+ast:
+BlockStatement{Count=2 EndPosition=@2:16 token="}" ImportStatements=[] OtherStatements=[FuncRunStatement{Count=0 Expression=CallExpression{Arguments=[ScalarLiteralExpression{Kind=LiteralKind.Int Literal=LiteralSyntax{Kind=LiteralKind.Int LiteralValue=1 Position=@1:4 token="1"} LiteralValue=1 Position=@1:4 token="1"}] Id=LangId{AssumptionType="" DefaultValue=null IdName="foo" IsParams=false Position=@0:0} NamedArguments=[] Position=@0:0} Position=@1:0 token="foo"}, BlockStatement{Count=1 EndPosition=@2:15 token="}" ImportStatements=[] OtherStatements=[FuncRunStatement{Count=0 Expression=CallExpression{Arguments=[ScalarLiteralExpression{Kind=LiteralKind.Int Literal=LiteralSyntax{Kind=LiteralKind.Int LiteralValue=1 Position=@2:12 token="1"} LiteralValue=1 Position=@2:12 token="1"}] Id=LangId{AssumptionType="" DefaultValue=null IdName="PrintLine" IsParams=false Position=@0:0} NamedArguments=[] Position=@0:0} Position=@2:2 token="PrintLine"}] Position=@2:0 token="{" Total=1}] Position=@1:0 token="foo" Total=2}

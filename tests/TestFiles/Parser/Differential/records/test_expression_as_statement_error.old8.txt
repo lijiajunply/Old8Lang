@@ -1,0 +1,22 @@
+parser-record v2
+file: test_expression_as_statement_error.old8
+sha256: 444f224fbeff3ea5dce30f8d5170873f9d287af7dca3b99419d679c8851df327
+tokens: 3
+token: Identifier 2 0 "x"
+token: Plus 2 2 "+"
+token: Identifier 2 4 "y"
+headers: 0
+docs: 0
+stage: parse
+result: error
+error-type: Old8Lang.Error.SyntaxError
+error-code: SYNTAX_ERROR
+error-line: 2
+error-column: 5
+error-token: ""
+error-message: "语法错误：表达式 'x+y' 不能作为独立语句使用。\n建议：\n  1. 如果要赋值，请使用 'variable <- x+y' 格式\n  2. 如果要调用函数，请添加函数调用 'x+y(arguments)' 格式\n  3. 如果要返回值，请使用 'return x+y' 格式"
+error-context-start: 1
+error-context: 3
+error-context-line: "// 测试表达式作为语句（应该报错）"
+error-context-line: "x + y"
+error-context-line: "// error"

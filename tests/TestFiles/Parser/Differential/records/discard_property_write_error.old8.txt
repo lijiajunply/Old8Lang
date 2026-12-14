@@ -1,0 +1,37 @@
+parser-record v2
+file: discard_property_write_error.old8
+sha256: a15bac2b3ae4df5536663c6285eb1675e36ecbc51dbf9d52e26fea6f2c65a6b4
+tokens: 18
+token: Class 2 0 "class"
+token: Identifier 2 6 "C"
+token: LeftBrace 2 8 "{"
+token: Identifier 3 4 "x"
+token: Assignment 3 6 "<-"
+token: Number 3 9 "1"
+token: RightBrace 4 0 "}"
+token: Identifier 6 0 "c"
+token: Assignment 6 2 "<-"
+token: Identifier 6 5 "C"
+token: LeftParen 6 6 "("
+token: RightParen 6 7 ")"
+token: Identifier 7 0 "c"
+token: Dot 7 1 "."
+token: Identifier 7 2 "_"
+token: Assignment 7 4 "<-"
+token: Number 7 7 "2"
+token: Identifier 9 0 "error"
+headers: 0
+docs: 0
+stage: parse
+result: error
+error-type: Old8Lang.Error.SyntaxError
+error-code: SYNTAX_ERROR
+error-line: 7
+error-column: 2
+error-token: "_"
+error-message: "'_' 是弃元，不能作为属性名"
+error-context-start: 6
+error-context: 3
+error-context-line: "c <- C()"
+error-context-line: "c._ <- 2"
+error-context-line: ""

@@ -1,0 +1,125 @@
+/// 函数 1 的文档注释
+func docFunc1(a) {
+    return a + 1
+}
+
+/// 函数 2 的文档注释
+func docFunc2(a) {
+    return a + 2
+}
+
+/// 函数 3 的文档注释
+func docFunc3(a) {
+    return a + 3
+}
+
+/// 函数 4 的文档注释
+func docFunc4(a) {
+    return a + 4
+}
+
+/// 函数 5 的文档注释
+func docFunc5(a) {
+    return a + 5
+}
+
+/// 函数 6 的文档注释
+func docFunc6(a) {
+    return a + 6
+}
+
+/// 函数 7 的文档注释
+func docFunc7(a) {
+    return a + 7
+}
+
+/// 函数 8 的文档注释
+func docFunc8(a) {
+    return a + 8
+}
+
+/// 函数 9 的文档注释
+func docFunc9(a) {
+    return a + 9
+}
+
+/// 函数 10 的文档注释
+func docFunc10(a) {
+    return a + 10
+}
+
+/// 函数 11 的文档注释
+func docFunc11(a) {
+    return a + 11
+}
+
+/// 函数 12 的文档注释
+func docFunc12(a) {
+    return a + 12
+}
+
+/// 函数 13 的文档注释
+func docFunc13(a) {
+    return a + 13
+}
+
+/// 函数 14 的文档注释
+func docFunc14(a) {
+    return a + 14
+}
+
+/// 函数 15 的文档注释
+func docFunc15(a) {
+    return a + 15
+}
+
+/// 函数 16 的文档注释
+func docFunc16(a) {
+    return a + 16
+}
+
+/// 函数 17 的文档注释
+func docFunc17(a) {
+    return a + 17
+}
+
+/// 函数 18 的文档注释
+func docFunc18(a) {
+    return a + 18
+}
+
+/// 函数 19 的文档注释
+func docFunc19(a) {
+    return a + 19
+}
+
+/// 函数 20 的文档注释
+func docFunc20(a) {
+    return a + 20
+}
+
+/// 函数 21 的文档注释
+func docFunc21(a) {
+    return a + 21
+}
+
+/// 函数 22 的文档注释
+func docFunc22(a) {
+    return a + 22
+}
+
+/// 函数 23 的文档注释
+func docFunc23(a) {
+    return a + 23
+}
+
+/// 函数 24 的文档注释
+func docFunc24(a) {
+    return a + 24
+}
+
+/// 函数 25 的文档注释
+func docFunc25(a) {
+    return a + 25
+}
+

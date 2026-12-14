@@ -105,29 +105,30 @@ public partial class StatementParser
         // 先保存当前位置
         var savedIndex = CurrentIndex;
 
+        // 检查是否是函数定义：
+        // 1. 只有当标识符前面没有赋值符号时，才可能是函数定义
+        // 2. 如果前面有赋值符号（<-），则是函数调用
+        // 3. 只有当标识符后面跟着左括号，并且接下来有箭头或左大括号时，才是函数定义
+        // 已确定是调用时在试探范围之外直接解析，参数错误不会被吞掉后重复解析。
+        var isAfterAssignment = savedIndex > 0 && Tokens[savedIndex - 1].Type == LangTokenType.Assignment;
+        if (isAfterAssignment)
+        {
+            return ParseFuncRunStatement();
+        }
+
+        // 右括号后不是箭头或左大括号时不可能构成声明，直接按调用解析，
+        // 避免用异常回退探查合法调用。
+        if (!CouldBeFunctionDeclaration(savedIndex))
+        {
+            return ParseFuncRunStatement();
+        }
+
         // 声明期的形参错误（重复形参名、params 位置）不能被下面的回退吞掉，
         // 因此真正的函数声明解析放在推测范围之外执行。
         var isFuncDeclaration = false;
 
         try
         {
-            // 检查是否是函数定义：
-            // 1. 只有当标识符前面没有赋值符号时，才可能是函数定义
-            // 2. 如果前面有赋值符号（<-），则是函数调用
-            // 3. 只有当标识符后面跟着左括号，并且接下来有箭头或左大括号时，才是函数定义
-            var isAfterAssignment = false;
-            if (savedIndex > 0)
-            {
-                var prevToken = Tokens[savedIndex - 1];
-                isAfterAssignment = prevToken.Type == LangTokenType.Assignment;
-            }
-
-            // 如果是函数调用，直接解析
-            if (isAfterAssignment)
-            {
-                return ParseFuncRunStatement();
-            }
-
             // 解析标识符和左括号
             functionParser.ParseIdentifier();
             Expect(LangTokenType.LeftParen);
@@ -177,5 +178,42 @@ public partial class StatementParser
         expr = expressionParser.ParsePipelineContinuation(expr);
 
         return new FuncRunStatement(expr, position);
+    }
+
+    /// <summary>
+    /// 判断标识符后的括号参数列表结束时是否紧跟箭头或左大括号。
+    /// 括号不配对时返回 true，交回原有推断路径处理错误。
+    /// </summary>
+    private bool CouldBeFunctionDeclaration(int identifierIndex) =>
+        !TryGetTokenAfterCall(identifierIndex, out var nextType) ||
+        nextType is LangTokenType.Arrow or LangTokenType.LeftBrace;
+
+    /// <summary>
+    /// 找到标识符后第一个参数列表的配对右括号，并返回其后的第一个 Token 类型；
+    /// 括号不配对时返回 false。
+    /// </summary>
+    private bool TryGetTokenAfterCall(int identifierIndex, out LangTokenType nextType)
+    {
+        var depth = 0;
+        for (var i = identifierIndex + 1; i < Tokens.Count; i++)
+        {
+            var type = Tokens[i].Type;
+            if (type == LangTokenType.LeftParen)
+            {
+                depth++;
+            }
+            else if (type == LangTokenType.RightParen)
+            {
+                depth--;
+                if (depth == 0)
+                {
+                    nextType = i + 1 < Tokens.Count ? Tokens[i + 1].Type : LangTokenType.EndOfFile;
+                    return true;
+                }
+            }
+        }
+
+        nextType = LangTokenType.EndOfFile;
+        return false;
     }
 }

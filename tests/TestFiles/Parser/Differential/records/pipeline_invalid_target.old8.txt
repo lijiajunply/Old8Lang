@@ -1,0 +1,22 @@
+parser-record v2
+file: pipeline_invalid_target.old8
+sha256: a86bc799eface2eb6cae3e10eab77bc96a7c60abfd7e80e7571ba654bd6678f9
+tokens: 3
+token: Number 2 0 "1"
+token: Pipeline 2 2 "|>"
+token: Number 2 5 "2"
+headers: 0
+docs: 0
+stage: parse
+result: error
+error-type: Old8Lang.Error.SyntaxError
+error-code: SYNTAX_ERROR
+error-line: 2
+error-column: 6
+error-token: ""
+error-message: "管道右侧必须是函数引用、点链或调用表达式，但得到 '2'。例如：x |> F、x |> F(args)、x |> obj.method(args)"
+error-context-start: 1
+error-context: 3
+error-context-line: "// 管道右侧必须是函数引用、点链或调用表达式；字面量非法"
+error-context-line: "1 |> 2"
+error-context-line: "// error"

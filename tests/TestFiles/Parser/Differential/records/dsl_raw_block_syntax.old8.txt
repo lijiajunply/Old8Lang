@@ -1,0 +1,29 @@
+parser-record v2
+file: dsl_raw_block_syntax.old8
+sha256: 740e29b63b8048c91fa692d5daabdcef938fd6f2ef879c7d57c4a69284f25b5b
+tokens: 9
+token: Identifier 2 0 "piece"
+token: Assignment 2 6 "<-"
+token: Identifier 2 9 "dsl"
+token: Identifier 2 13 "se"
+token: RawDslBlock 3 0 "<p>hello</p>\n"
+token: Identifier 5 0 "PrintLine"
+token: LeftParen 5 9 "("
+token: String 5 10 "parsed"
+token: RightParen 5 18 ")"
+headers: 0
+docs: 0
+tokens-after: 9
+token-after: Identifier 2 0 "piece"
+token-after: Assignment 2 6 "<-"
+token-after: Identifier 2 9 "dsl"
+token-after: Identifier 2 13 "se"
+token-after: RawDslBlock 3 0 "<p>hello</p>\n"
+token-after: Identifier 5 0 "PrintLine"
+token-after: LeftParen 5 9 "("
+token-after: String 5 10 "parsed"
+token-after: RightParen 5 18 ")"
+stage: parse
+result: ok
+ast:
+BlockStatement{Count=2 EndPosition=@5:19 token=")" ImportStatements=[] OtherStatements=[SetStatement{Count=0 DestructuringPattern=null Id=LangId{AssumptionType="" DefaultValue=null IdName="piece" IsParams=false Position=@2:0 token="piece"} LeftExpression=null Position=@2:0 token="piece" Value=DslExpression{Body="<p>hello</p>\n" BodyPosition=@3:0 token="se" DslId="se" Position=@2:9 token="dsl"}}, FuncRunStatement{Count=0 Expression=CallExpression{Arguments=[ScalarLiteralExpression{Kind=LiteralKind.String Literal=LiteralSyntax{Kind=LiteralKind.String LiteralValue="parsed" Position=@5:10 token="parsed"} LiteralValue="parsed" Position=@5:10 token="parsed"}] Id=LangId{AssumptionType="" DefaultValue=null IdName="PrintLine" IsParams=false Position=@0:0} NamedArguments=[] Position=@0:0} Position=@5:0 token="PrintLine"}] Position=@2:0 token="piece" Total=2}

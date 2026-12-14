@@ -1,0 +1,25 @@
+parser-record v2
+file: 34_empty_lines.old8
+sha256: b83fb5150fdac638583d33a13434be0d85711bbd453ab5e50c79a77716e74c4d
+tokens: 7
+token: Identifier 3 0 "x"
+token: Assignment 3 2 "<-"
+token: Number 3 5 "1"
+token: Identifier 6 0 "PrintLine"
+token: LeftParen 6 9 "("
+token: Identifier 6 10 "x"
+token: RightParen 6 11 ")"
+headers: 0
+docs: 0
+tokens-after: 7
+token-after: Identifier 3 0 "x"
+token-after: Assignment 3 2 "<-"
+token-after: Number 3 5 "1"
+token-after: Identifier 6 0 "PrintLine"
+token-after: LeftParen 6 9 "("
+token-after: Identifier 6 10 "x"
+token-after: RightParen 6 11 ")"
+stage: parse
+result: ok
+ast:
+BlockStatement{Count=2 EndPosition=@6:12 token=")" ImportStatements=[] OtherStatements=[SetStatement{Count=0 DestructuringPattern=null Id=LangId{AssumptionType="" DefaultValue=null IdName="x" IsParams=false Position=@3:0 token="x"} LeftExpression=null Position=@3:0 token="x" Value=ScalarLiteralExpression{Kind=LiteralKind.Int Literal=LiteralSyntax{Kind=LiteralKind.Int LiteralValue=1 Position=@3:5 token="1"} LiteralValue=1 Position=@3:5 token="1"}}, FuncRunStatement{Count=0 Expression=CallExpression{Arguments=[LangId{AssumptionType="" DefaultValue=null IdName="x" IsParams=false Position=@6:10 token="x"}] Id=LangId{AssumptionType="" DefaultValue=null IdName="PrintLine" IsParams=false Position=@0:0} NamedArguments=[] Position=@0:0} Position=@6:0 token="PrintLine"}] Position=@3:0 token="x" Total=2}

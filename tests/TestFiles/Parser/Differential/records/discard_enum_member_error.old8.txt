@@ -1,0 +1,25 @@
+parser-record v2
+file: discard_enum_member_error.old8
+sha256: f27899fa0d72ba6fdaff9f8aef7d38c61a17732e345c5c6c9957b78eac79b40c
+tokens: 6
+token: Enum 2 0 "enum"
+token: Identifier 2 5 "E"
+token: LeftBrace 2 7 "{"
+token: Identifier 3 4 "_"
+token: RightBrace 4 0 "}"
+token: Identifier 6 0 "error"
+headers: 0
+docs: 0
+stage: parse
+result: error
+error-type: Old8Lang.Error.SyntaxError
+error-code: SYNTAX_ERROR
+error-line: 3
+error-column: 4
+error-token: "_"
+error-message: "'_' 是弃元，不能作为枚举成员名"
+error-context-start: 2
+error-context: 3
+error-context-line: "enum E {"
+error-context-line: "    _"
+error-context-line: "}"

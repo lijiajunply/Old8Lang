@@ -1,0 +1,80 @@
+func fn1(a, b) {
+    return a + b
+}
+
+func fn2(a, b) {
+    return a + b
+}
+
+func fn3(a, b) {
+    return a + b
+}
+
+func fn4(a, b) {
+    return a + b
+}
+
+func fn5(a, b) {
+    return a + b
+}
+
+func fn6(a, b) {
+    return a + b
+}
+
+func fn7(a, b) {
+    return a + b
+}
+
+func fn8(a, b) {
+    return a + b
+}
+
+func fn9(a, b) {
+    return a + b
+}
+
+func fn10(a, b) {
+    return a + b
+}
+
+func fn11(a, b) {
+    return a + b
+}
+
+func fn12(a, b) {
+    return a + b
+}
+
+func fn13(a, b) {
+    return a + b
+}
+
+func fn14(a, b) {
+    return a + b
+}
+
+func fn15(a, b) {
+    return a + b
+}
+
+func fn16(a, b) {
+    return a + b
+}
+
+func fn17(a, b) {
+    return a + b
+}
+
+func fn18(a, b) {
+    return a + b
+}
+
+func fn19(a, b) {
+    return a + b
+}
+
+func fn20(a, b) {
+    return a + b
+}
+

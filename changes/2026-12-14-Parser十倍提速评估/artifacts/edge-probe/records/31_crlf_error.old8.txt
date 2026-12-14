@@ -1,0 +1,20 @@
+parser-record v2
+file: 31_crlf_error.old8
+sha256: c69bb6fd787a0984d97f113237845bfa2d6728ebfc9bd72a563fd54b5d809c73
+tokens: 2
+token: Identifier 1 0 "foo"
+token: LeftParen 1 3 "("
+headers: 0
+docs: 0
+stage: parse
+result: error
+error-type: Old8Lang.Error.SyntaxError
+error-code: SYNTAX_ERROR
+error-line: 1
+error-column: 4
+error-token: ""
+error-message: "语法错误：无法识别的主表达式类型 'EndOfFile'，值为 ''。建议检查表达式结构是否正确。"
+error-context-start: 1
+error-context: 2
+error-context-line: "foo(\r"
+error-context-line: ""

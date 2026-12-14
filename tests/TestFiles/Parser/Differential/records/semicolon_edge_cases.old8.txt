@@ -1,0 +1,51 @@
+parser-record v2
+file: semicolon_edge_cases.old8
+sha256: f40ebf07ea882c373c460878b08a783756aef6baf58c94e6fc2d22c792ffde23
+tokens: 20
+token: Identifier 2 0 "a"
+token: Assignment 2 2 "<-"
+token: Number 2 5 "1"
+token: Semicolon 2 6 ";"
+token: Semicolon 2 7 ";"
+token: Identifier 3 0 "b"
+token: Assignment 3 2 "<-"
+token: Number 3 5 "2"
+token: Semicolon 3 6 ";"
+token: Semicolon 6 0 ";"
+token: Semicolon 6 1 ";"
+token: Semicolon 6 2 ";"
+token: If 9 0 "if"
+token: True 9 3 "true"
+token: LeftBrace 9 8 "{"
+token: Identifier 10 4 "x"
+token: Assignment 10 6 "<-"
+token: Number 10 9 "1"
+token: Semicolon 10 10 ";"
+token: RightBrace 11 0 "}"
+headers: 0
+docs: 0
+tokens-after: 20
+token-after: Identifier 2 0 "a"
+token-after: Assignment 2 2 "<-"
+token-after: Number 2 5 "1"
+token-after: Semicolon 2 6 ";"
+token-after: Semicolon 2 7 ";"
+token-after: Identifier 3 0 "b"
+token-after: Assignment 3 2 "<-"
+token-after: Number 3 5 "2"
+token-after: Semicolon 3 6 ";"
+token-after: Semicolon 6 0 ";"
+token-after: Semicolon 6 1 ";"
+token-after: Semicolon 6 2 ";"
+token-after: If 9 0 "if"
+token-after: True 9 3 "true"
+token-after: LeftBrace 9 8 "{"
+token-after: Identifier 10 4 "x"
+token-after: Assignment 10 6 "<-"
+token-after: Number 10 9 "1"
+token-after: Semicolon 10 10 ";"
+token-after: RightBrace 11 0 "}"
+stage: parse
+result: ok
+ast:
+BlockStatement{Count=3 EndPosition=@11:1 token="}" ImportStatements=[] OtherStatements=[SetStatement{Count=0 DestructuringPattern=null Id=LangId{AssumptionType="" DefaultValue=null IdName="a" IsParams=false Position=@2:0 token="a"} LeftExpression=null Position=@2:0 token="a" Value=ScalarLiteralExpression{Kind=LiteralKind.Int Literal=LiteralSyntax{Kind=LiteralKind.Int LiteralValue=1 Position=@2:5 token="1"} LiteralValue=1 Position=@2:5 token="1"}}, SetStatement{Count=0 DestructuringPattern=null Id=LangId{AssumptionType="" DefaultValue=null IdName="b" IsParams=false Position=@3:0 token="b"} LeftExpression=null Position=@3:0 token="b" Value=ScalarLiteralExpression{Kind=LiteralKind.Int Literal=LiteralSyntax{Kind=LiteralKind.Int LiteralValue=2 Position=@3:5 token="2"} LiteralValue=2 Position=@3:5 token="2"}}, IfStatement{Children=[IfChild{Block=BlockStatement{Count=1 EndPosition=@11:0 token="}" ImportStatements=[] OtherStatements=[SetStatement{Count=0 DestructuringPattern=null Id=LangId{AssumptionType="" DefaultValue=null IdName="x" IsParams=false Position=@10:4 token="x"} LeftExpression=null Position=@10:4 token="x" Value=ScalarLiteralExpression{Kind=LiteralKind.Int Literal=LiteralSyntax{Kind=LiteralKind.Int LiteralValue=1 Position=@10:9 token="1"} LiteralValue=1 Position=@10:9 token="1"}}] Position=@9:8 token="{" Total=1} Condition=ScalarLiteralExpression{Kind=LiteralKind.Bool Literal=LiteralSyntax{Kind=LiteralKind.Bool LiteralValue=true Position=@9:3 token="true"} LiteralValue=true Position=@9:3 token="true"} Count=1 Position=@9:0}] Count=1 ElseBlock=null Position=@9:0}] Position=@2:0 token="a" Total=3}

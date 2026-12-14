@@ -1,0 +1,400 @@
+func fn1(a, b) {
+    return a + b
+}
+
+func fn2(a, b) {
+    return a + b
+}
+
+func fn3(a, b) {
+    return a + b
+}
+
+func fn4(a, b) {
+    return a + b
+}
+
+func fn5(a, b) {
+    return a + b
+}
+
+func fn6(a, b) {
+    return a + b
+}
+
+func fn7(a, b) {
+    return a + b
+}
+
+func fn8(a, b) {
+    return a + b
+}
+
+func fn9(a, b) {
+    return a + b
+}
+
+func fn10(a, b) {
+    return a + b
+}
+
+func fn11(a, b) {
+    return a + b
+}
+
+func fn12(a, b) {
+    return a + b
+}
+
+func fn13(a, b) {
+    return a + b
+}
+
+func fn14(a, b) {
+    return a + b
+}
+
+func fn15(a, b) {
+    return a + b
+}
+
+func fn16(a, b) {
+    return a + b
+}
+
+func fn17(a, b) {
+    return a + b
+}
+
+func fn18(a, b) {
+    return a + b
+}
+
+func fn19(a, b) {
+    return a + b
+}
+
+func fn20(a, b) {
+    return a + b
+}
+
+func fn21(a, b) {
+    return a + b
+}
+
+func fn22(a, b) {
+    return a + b
+}
+
+func fn23(a, b) {
+    return a + b
+}
+
+func fn24(a, b) {
+    return a + b
+}
+
+func fn25(a, b) {
+    return a + b
+}
+
+func fn26(a, b) {
+    return a + b
+}
+
+func fn27(a, b) {
+    return a + b
+}
+
+func fn28(a, b) {
+    return a + b
+}
+
+func fn29(a, b) {
+    return a + b
+}
+
+func fn30(a, b) {
+    return a + b
+}
+
+func fn31(a, b) {
+    return a + b
+}
+
+func fn32(a, b) {
+    return a + b
+}
+
+func fn33(a, b) {
+    return a + b
+}
+
+func fn34(a, b) {
+    return a + b
+}
+
+func fn35(a, b) {
+    return a + b
+}
+
+func fn36(a, b) {
+    return a + b
+}
+
+func fn37(a, b) {
+    return a + b
+}
+
+func fn38(a, b) {
+    return a + b
+}
+
+func fn39(a, b) {
+    return a + b
+}
+
+func fn40(a, b) {
+    return a + b
+}
+
+func fn41(a, b) {
+    return a + b
+}
+
+func fn42(a, b) {
+    return a + b
+}
+
+func fn43(a, b) {
+    return a + b
+}
+
+func fn44(a, b) {
+    return a + b
+}
+
+func fn45(a, b) {
+    return a + b
+}
+
+func fn46(a, b) {
+    return a + b
+}
+
+func fn47(a, b) {
+    return a + b
+}
+
+func fn48(a, b) {
+    return a + b
+}
+
+func fn49(a, b) {
+    return a + b
+}
+
+func fn50(a, b) {
+    return a + b
+}
+
+func fn51(a, b) {
+    return a + b
+}
+
+func fn52(a, b) {
+    return a + b
+}
+
+func fn53(a, b) {
+    return a + b
+}
+
+func fn54(a, b) {
+    return a + b
+}
+
+func fn55(a, b) {
+    return a + b
+}
+
+func fn56(a, b) {
+    return a + b
+}
+
+func fn57(a, b) {
+    return a + b
+}
+
+func fn58(a, b) {
+    return a + b
+}
+
+func fn59(a, b) {
+    return a + b
+}
+
+func fn60(a, b) {
+    return a + b
+}
+
+func fn61(a, b) {
+    return a + b
+}
+
+func fn62(a, b) {
+    return a + b
+}
+
+func fn63(a, b) {
+    return a + b
+}
+
+func fn64(a, b) {
+    return a + b
+}
+
+func fn65(a, b) {
+    return a + b
+}
+
+func fn66(a, b) {
+    return a + b
+}
+
+func fn67(a, b) {
+    return a + b
+}
+
+func fn68(a, b) {
+    return a + b
+}
+
+func fn69(a, b) {
+    return a + b
+}
+
+func fn70(a, b) {
+    return a + b
+}
+
+func fn71(a, b) {
+    return a + b
+}
+
+func fn72(a, b) {
+    return a + b
+}
+
+func fn73(a, b) {
+    return a + b
+}
+
+func fn74(a, b) {
+    return a + b
+}
+
+func fn75(a, b) {
+    return a + b
+}
+
+func fn76(a, b) {
+    return a + b
+}
+
+func fn77(a, b) {
+    return a + b
+}
+
+func fn78(a, b) {
+    return a + b
+}
+
+func fn79(a, b) {
+    return a + b
+}
+
+func fn80(a, b) {
+    return a + b
+}
+
+func fn81(a, b) {
+    return a + b
+}
+
+func fn82(a, b) {
+    return a + b
+}
+
+func fn83(a, b) {
+    return a + b
+}
+
+func fn84(a, b) {
+    return a + b
+}
+
+func fn85(a, b) {
+    return a + b
+}
+
+func fn86(a, b) {
+    return a + b
+}
+
+func fn87(a, b) {
+    return a + b
+}
+
+func fn88(a, b) {
+    return a + b
+}
+
+func fn89(a, b) {
+    return a + b
+}
+
+func fn90(a, b) {
+    return a + b
+}
+
+func fn91(a, b) {
+    return a + b
+}
+
+func fn92(a, b) {
+    return a + b
+}
+
+func fn93(a, b) {
+    return a + b
+}
+
+func fn94(a, b) {
+    return a + b
+}
+
+func fn95(a, b) {
+    return a + b
+}
+
+func fn96(a, b) {
+    return a + b
+}
+
+func fn97(a, b) {
+    return a + b
+}
+
+func fn98(a, b) {
+    return a + b
+}
+
+func fn99(a, b) {
+    return a + b
+}
+
+func fn100(a, b) {
+    return a + b
+}
+

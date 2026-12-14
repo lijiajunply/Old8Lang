@@ -1,0 +1,22 @@
+parser-record v2
+file: 16_trailing_comma.old8
+sha256: 2fe669351ebb6f77221b24ce937656e4eb4ebf57b3d9f8d8cd251f70f2f0a487
+tokens: 4
+token: Identifier 1 0 "foo"
+token: LeftParen 1 3 "("
+token: Number 1 4 "1"
+token: Comma 1 5 ","
+headers: 0
+docs: 0
+stage: parse
+result: error
+error-type: Old8Lang.Error.SyntaxError
+error-code: SYNTAX_ERROR
+error-line: 1
+error-column: 6
+error-token: ""
+error-message: "语法错误：无法识别的主表达式类型 'EndOfFile'，值为 ''。建议检查表达式结构是否正确。"
+error-context-start: 1
+error-context: 2
+error-context-line: "foo(1,"
+error-context-line: ""

@@ -1,0 +1,34 @@
+parser-record v2
+file: class_member_function_keyword_error.old8
+sha256: 23c9d70cd1af3a987fff3457620d3589300ec80d6a7621b69e27d408b5d675d2
+tokens: 15
+token: Class 2 0 "class"
+token: Identifier 2 6 "A"
+token: LeftBrace 2 8 "{"
+token: Public 3 4 "public"
+token: Static 3 11 "static"
+token: Identifier 3 18 "function"
+token: Identifier 3 27 "f"
+token: LeftParen 3 28 "("
+token: RightParen 3 29 ")"
+token: Arrow 3 31 "->"
+token: Identifier 3 34 "void"
+token: LeftBrace 3 39 "{"
+token: RightBrace 3 41 "}"
+token: RightBrace 4 0 "}"
+token: Identifier 6 0 "error"
+headers: 0
+docs: 0
+stage: parse
+result: error
+error-type: Old8Lang.Error.SyntaxError
+error-code: SYNTAX_ERROR
+error-line: 3
+error-column: 18
+error-token: "function"
+error-message: "类成员声明不支持 'function'，请改用 'func'"
+error-context-start: 2
+error-context: 3
+error-context-line: "class A {"
+error-context-line: "    public static function f() -> void { }"
+error-context-line: "}"

@@ -439,6 +439,24 @@ public partial class StatementParser(
         }
 
         // 处理赋值语句：identifier｜this <- expression 或 a.name <- value 或 this.name <- value 或 a[b] <- value
+        // 快速路径：identifier <- 只有一个左值候选，无需先按复杂左值推测再回退。
+        if (CurrentToken.Type == LangTokenType.Identifier && Peek().Type == LangTokenType.Assignment)
+        {
+            return ParseSet();
+        }
+
+        // 参数列表后不可能接左值或声明延续的调用直接按调用解析，避免左值推测重复构树；
+        // `<-`、`:`、`.`、`?.`、`[`、`(`、`->`、`{` 是 ParseDotExpr 继续消费的后缀
+        // 或声明延续，仍走原有推测/试探路径，保持既有分流与诊断。
+        if (CurrentToken.Type == LangTokenType.Identifier && Peek().Type == LangTokenType.LeftParen &&
+            TryGetTokenAfterCall(CurrentIndex, out var afterCallType) &&
+            afterCallType is not (LangTokenType.Assignment or LangTokenType.Colon or LangTokenType.Dot
+                or LangTokenType.QuestionDot or LangTokenType.LeftBracket or LangTokenType.LeftParen
+                or LangTokenType.Arrow or LangTokenType.LeftBrace))
+        {
+            return ParseFuncRunStatement();
+        }
+
         // 先尝试解析可能的左值表达式开头
         if (CurrentToken.Type is LangTokenType.Identifier or LangTokenType.This)
         {

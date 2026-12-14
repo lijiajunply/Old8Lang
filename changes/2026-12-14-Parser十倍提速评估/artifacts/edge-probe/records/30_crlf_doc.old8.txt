@@ -1,0 +1,34 @@
+parser-record v2
+file: 30_crlf_doc.old8
+sha256: d4cf3bc2c1f045d3cbd3bec637623742ce16a63c6a2483553eeb95dc2a03b0b9
+tokens: 11
+token: DocComment 1 3 " doc"
+token: Identifier 2 0 "foo"
+token: LeftParen 2 3 "("
+token: Identifier 2 4 "a"
+token: RightParen 2 5 ")"
+token: LeftBrace 2 7 "{"
+token: Identifier 2 9 "PrintLine"
+token: LeftParen 2 18 "("
+token: Identifier 2 19 "a"
+token: RightParen 2 20 ")"
+token: RightBrace 2 22 "}"
+headers: 0
+docs: 1
+doc: DocComment 1 3 " doc"
+tokens-after: 11
+token-after: DocComment 1 3 " doc"
+token-after: Identifier 2 0 "foo"
+token-after: LeftParen 2 3 "("
+token-after: Identifier 2 4 "a"
+token-after: RightParen 2 5 ")"
+token-after: LeftBrace 2 7 "{"
+token-after: Identifier 2 9 "PrintLine"
+token-after: LeftParen 2 18 "("
+token-after: Identifier 2 19 "a"
+token-after: RightParen 2 20 ")"
+token-after: RightBrace 2 22 "}"
+stage: parse
+result: ok
+ast:
+BlockStatement{Count=0 EndPosition=@2:23 token="}" ImportStatements=[FuncInit{Body=BlockStatement{Count=1 EndPosition=@2:22 token="}" ImportStatements=[] OtherStatements=[FuncRunStatement{Count=0 Expression=CallExpression{Arguments=[LangId{AssumptionType="" DefaultValue=null IdName="a" IsParams=false Position=@2:19 token="a"}] Id=LangId{AssumptionType="" DefaultValue=null IdName="PrintLine" IsParams=false Position=@0:0} NamedArguments=[] Position=@0:0} Position=@2:9 token="PrintLine"}] Position=@2:7 token="{" Total=1} Count=0 Id=LangId{AssumptionType="" DefaultValue=null IdName="foo" IsParams=false Position=@2:0 token="foo"} IsLambda=false Parameters=[LangId{AssumptionType="" DefaultValue=null IdName="a" IsParams=false Position=@2:4 token="a"}] Position=@2:0 token="foo" Syntax=FunctionSyntax{Body=BlockStatement{Count=1 EndPosition=@2:22 token="}" ImportStatements=[] OtherStatements=[FuncRunStatement{Count=0 Expression=CallExpression{Arguments=[LangId{AssumptionType="" DefaultValue=null IdName="a" IsParams=false Position=@2:19 token="a"}] Id=LangId{AssumptionType="" DefaultValue=null IdName="PrintLine" IsParams=false Position=@0:0} NamedArguments=[] Position=@0:0} Position=@2:9 token="PrintLine"}] Position=@2:7 token="{" Total=1} Decorators=null DocComment=DocCommentInfo{Author=null CustomTags={} Description="" Examples=[] Parameters=[] RawText=" doc" Remarks=[] Returns=null Summary="doc" Throws=[] Version=null} GenericParameters=null Id=LangId{AssumptionType="" DefaultValue=null IdName="foo" IsParams=false Position=@2:0 token="foo"} IsAsync=false IsDeclarationOnly=false Parameters=[LangId{AssumptionType="" DefaultValue=null IdName="a" IsParams=false Position=@2:4 token="a"}] Position=@2:0 token="foo"}}] OtherStatements=[] Position=@1:3 token=" doc" Total=1}

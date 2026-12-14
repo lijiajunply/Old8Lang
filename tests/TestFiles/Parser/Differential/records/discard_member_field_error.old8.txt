@@ -1,0 +1,27 @@
+parser-record v2
+file: discard_member_field_error.old8
+sha256: 10890806122f5a6b8bb85e4d17f71b4ba7600a62fb5f93968a8a524e21870334
+tokens: 8
+token: Class 2 0 "class"
+token: Identifier 2 6 "C"
+token: LeftBrace 2 8 "{"
+token: Identifier 3 4 "_"
+token: Assignment 3 6 "<-"
+token: Number 3 9 "1"
+token: RightBrace 4 0 "}"
+token: Identifier 6 0 "error"
+headers: 0
+docs: 0
+stage: parse
+result: error
+error-type: Old8Lang.Error.SyntaxError
+error-code: SYNTAX_ERROR
+error-line: 3
+error-column: 4
+error-token: "_"
+error-message: "'_' 是弃元，不能作为类成员名"
+error-context-start: 2
+error-context: 3
+error-context-line: "class C {"
+error-context-line: "    _ <- 1"
+error-context-line: "}"

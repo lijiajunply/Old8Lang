@@ -1,0 +1,40 @@
+parser-record v2
+file: safe_access_assignment_error.old8
+sha256: 50d4adf3a13f89c9cbbb7f4114a22576fe9679f43dba51a415a3923a61a5a022
+tokens: 21
+token: Class 2 0 "class"
+token: Identifier 2 6 "Box"
+token: LeftBrace 2 10 "{"
+token: Public 3 4 "public"
+token: Identifier 3 11 "val"
+token: Colon 3 14 ":"
+token: Identifier 3 16 "int"
+token: Assignment 3 20 "<-"
+token: Number 3 23 "1"
+token: RightBrace 4 0 "}"
+token: Identifier 6 0 "b"
+token: Assignment 6 2 "<-"
+token: Identifier 6 5 "Box"
+token: LeftParen 6 8 "("
+token: RightParen 6 9 ")"
+token: Identifier 7 0 "b"
+token: QuestionDot 7 1 "?."
+token: Identifier 7 3 "val"
+token: Assignment 7 7 "<-"
+token: Number 7 10 "2"
+token: Identifier 9 0 "error"
+headers: 0
+docs: 0
+stage: parse
+result: error
+error-type: Old8Lang.Error.SyntaxError
+error-code: SYNTAX_ERROR
+error-line: 7
+error-column: 1
+error-token: "?."
+error-message: "安全成员访问 '?.' 不能作为赋值目标；它只用于读取，赋值请使用普通成员访问 '.'"
+error-context-start: 6
+error-context: 3
+error-context-line: "b <- Box()"
+error-context-line: "b?.val <- 2"
+error-context-line: ""

@@ -1,0 +1,28 @@
+parser-record v2
+file: safe_member_access_underscore_error.old8
+sha256: e2c88c5e58a6225576cce88e40f9063a07de4610fdbd0967526969430f836b5d
+tokens: 9
+token: Identifier 2 0 "a"
+token: Assignment 2 2 "<-"
+token: Null 2 5 "null"
+token: Identifier 3 0 "b"
+token: Assignment 3 2 "<-"
+token: Identifier 3 5 "a"
+token: QuestionDot 3 6 "?."
+token: Identifier 3 8 "_"
+token: Identifier 4 0 "error"
+headers: 0
+docs: 0
+stage: parse
+result: error
+error-type: Old8Lang.Error.SyntaxError
+error-code: SYNTAX_ERROR
+error-line: 3
+error-column: 8
+error-token: "_"
+error-message: "'_' 是弃元，不能作为属性名"
+error-context-start: 2
+error-context: 3
+error-context-line: "a <- null"
+error-context-line: "b <- a?._"
+error-context-line: "error"

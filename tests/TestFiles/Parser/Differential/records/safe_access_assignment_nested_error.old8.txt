@@ -1,0 +1,54 @@
+parser-record v2
+file: safe_access_assignment_nested_error.old8
+sha256: 05c0123e8754beb2de5450d6f96c69f5376d3b6cfc1c9cb4a0c7f859778ed298
+tokens: 35
+token: Class 2 0 "class"
+token: Identifier 2 6 "Inner"
+token: LeftBrace 2 12 "{"
+token: Public 3 4 "public"
+token: Identifier 3 11 "val"
+token: Colon 3 14 ":"
+token: Identifier 3 16 "int"
+token: Assignment 3 20 "<-"
+token: Number 3 23 "1"
+token: RightBrace 4 0 "}"
+token: Class 6 0 "class"
+token: Identifier 6 6 "Outer"
+token: LeftBrace 6 12 "{"
+token: Public 7 4 "public"
+token: Identifier 7 11 "inner"
+token: Colon 7 16 ":"
+token: Identifier 7 18 "Inner"
+token: Assignment 7 24 "<-"
+token: Identifier 7 27 "Inner"
+token: LeftParen 7 32 "("
+token: RightParen 7 33 ")"
+token: RightBrace 8 0 "}"
+token: Identifier 10 0 "o"
+token: Assignment 10 2 "<-"
+token: Identifier 10 5 "Outer"
+token: LeftParen 10 10 "("
+token: RightParen 10 11 ")"
+token: Identifier 11 0 "o"
+token: Dot 11 1 "."
+token: Identifier 11 2 "inner"
+token: QuestionDot 11 7 "?."
+token: Identifier 11 9 "val"
+token: Assignment 11 13 "<-"
+token: Number 11 16 "2"
+token: Identifier 13 0 "error"
+headers: 0
+docs: 0
+stage: parse
+result: error
+error-type: Old8Lang.Error.SyntaxError
+error-code: SYNTAX_ERROR
+error-line: 11
+error-column: 7
+error-token: "?."
+error-message: "安全成员访问 '?.' 不能作为赋值目标；它只用于读取，赋值请使用普通成员访问 '.'"
+error-context-start: 10
+error-context: 3
+error-context-line: "o <- Outer()"
+error-context-line: "o.inner?.val <- 2"
+error-context-line: ""

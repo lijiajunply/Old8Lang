@@ -1,0 +1,28 @@
+parser-record v2
+file: discard_function_name_error.old8
+sha256: 6d78c809acd9bff15f50abab9f514c54bfbea63915d1f27ad3a4c265fc456b54
+tokens: 9
+token: Func 2 0 "func"
+token: Identifier 2 5 "_"
+token: LeftParen 2 6 "("
+token: RightParen 2 7 ")"
+token: LeftBrace 2 9 "{"
+token: Return 3 4 "return"
+token: Number 3 11 "1"
+token: RightBrace 4 0 "}"
+token: Identifier 6 0 "error"
+headers: 0
+docs: 0
+stage: parse
+result: error
+error-type: Old8Lang.Error.SyntaxError
+error-code: SYNTAX_ERROR
+error-line: 2
+error-column: 6
+error-token: "("
+error-message: "'_' 是弃元，不能作为函数名"
+error-context-start: 1
+error-context: 3
+error-context-line: "// 函数名不能是弃元 `_`"
+error-context-line: "func _() {"
+error-context-line: "    return 1"

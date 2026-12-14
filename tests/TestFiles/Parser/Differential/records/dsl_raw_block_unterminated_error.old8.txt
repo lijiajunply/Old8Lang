@@ -1,0 +1,13 @@
+parser-record v2
+file: dsl_raw_block_unterminated_error.old8
+sha256: 28a96d5d7b147717038097216d4444d7a96415df6ceb6e5f0da5bd33961184bd
+stage: tokenize
+result: error
+error-type: Old8Lang.Error.SyntaxError
+error-code: SYNTAX_ERROR
+error-line: 2
+error-column: 9
+error-token: "dsl"
+error-message: "语法错误：dsl 原文块未闭合，缺少与开启行引号数量相同的关闭行。"
+error-context-start: 0
+error-context: 0

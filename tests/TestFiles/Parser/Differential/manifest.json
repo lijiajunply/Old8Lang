@@ -1,0 +1,809 @@
+{
+  "format": "parser-differential-manifest v1",
+  "baseline": "670bab13",
+  "corpus": "Parser/Syntax",
+  "fileCount": 133,
+  "successCount": 108,
+  "successTokenCount": 19807,
+  "failureCount": 25,
+  "files": [
+    {
+      "name": "12_in_expression.old8",
+      "sha256": "8be7e6800d5c320ff55b4ac847a4220cba0e3977f63f48d48b9b50fa701c2c7b",
+      "expectedFailure": false,
+      "tokens": 120
+    },
+    {
+      "name": "DocCommentParamsTest.old8",
+      "sha256": "5774fc0493753511b60b604c9a0ce7c59548dcd17113cf54c93baccb074022f1",
+      "expectedFailure": false,
+      "tokens": 220
+    },
+    {
+      "name": "DocCommentTest.old8",
+      "sha256": "28a6ac62be190db14183c59fba4349a1ba8da7542878a3962bb400d47e6d792f",
+      "expectedFailure": false,
+      "tokens": 114
+    },
+    {
+      "name": "FunctionTypeAnnotation.old8",
+      "sha256": "49c3070cae6e047ef28fceebc8ec71f92e1bb71d94f52cdc9473b758ce795546",
+      "expectedFailure": false,
+      "tokens": 166
+    },
+    {
+      "name": "StructuredDocCommentTest.old8",
+      "sha256": "b0c6c559049da3fd1edc7f5587256d60753b9410f442dcd3ed17abee1303680c",
+      "expectedFailure": false,
+      "tokens": 222
+    },
+    {
+      "name": "async_await_short_circuit.old8",
+      "sha256": "b806aa2919ccd49ac53a16e14d9a18a6f970acd664b3f75baeb13088acfbc227",
+      "expectedFailure": false,
+      "tokens": 732
+    },
+    {
+      "name": "async_await_snapshot.old8",
+      "sha256": "d860973411a24154b711795acda71f97c745fdd9d43e408784dba80c1b208aeb",
+      "expectedFailure": false,
+      "tokens": 225
+    },
+    {
+      "name": "async_await_spread_rest.old8",
+      "sha256": "149d6c2c67985d86fbdeef5a451dfa733337cbd1727c86b8c19c793697f8c72e",
+      "expectedFailure": false,
+      "tokens": 298
+    },
+    {
+      "name": "async_basic_syntax.old8",
+      "sha256": "976af481d744e2c1e5bd3117115343a87401dda572944dfd2eb217833cfc1225",
+      "expectedFailure": false,
+      "tokens": 53
+    },
+    {
+      "name": "async_lambda_syntax_test.old8",
+      "sha256": "2308008365d3804f7b22cae9d65fd4394602cc4f71d701368d166ccb339404e1",
+      "expectedFailure": false,
+      "tokens": 113
+    },
+    {
+      "name": "async_sequence_syntax.old8",
+      "sha256": "4d85154f4b00d2b0bec29a5c6a3b9c827ad928cfff0ee924d411d244496d631c",
+      "expectedFailure": false,
+      "tokens": 233
+    },
+    {
+      "name": "async_stream_syntax_test.old8",
+      "sha256": "9c07e223f63cc2147dab0c7d4f9ba9da75efd8cdecaec2e8a7f9ce14063dd682",
+      "expectedFailure": false,
+      "tokens": 319
+    },
+    {
+      "name": "async_syntax_test.old8",
+      "sha256": "27f1d40cbbde422724ab56b656d39ed34e8cb2194de2eb803b150f5971a19507",
+      "expectedFailure": false,
+      "tokens": 105
+    },
+    {
+      "name": "capacity_list_syntax.old8",
+      "sha256": "211a4980f9b7f0b49a8e7d9e1f6b08f3aed3ef3fc10df6029747f686486d86c1",
+      "expectedFailure": false,
+      "tokens": 56
+    },
+    {
+      "name": "class_field_type_annotation.old8",
+      "sha256": "e267f1f1b310bd2e5e2f2081337644bb929c5e6c3618cb0b65126cdfbfee6e97",
+      "expectedFailure": false,
+      "tokens": 67
+    },
+    {
+      "name": "class_member_function_keyword_error.old8",
+      "sha256": "23c9d70cd1af3a987fff3457620d3589300ec80d6a7621b69e27d408b5d675d2",
+      "expectedFailure": true,
+      "tokens": 15
+    },
+    {
+      "name": "colon_inheritance.old8",
+      "sha256": "7dddc48c6968cbb7fa862855fc175867ff4639b239d22a5d9d810d912b55c33d",
+      "expectedFailure": false,
+      "tokens": 174
+    },
+    {
+      "name": "comprehensive_class_declaration_test.old8",
+      "sha256": "107b9f0ca66ec3024ebb85a5aa32486e2a71c56013ff33a2dc8bcd92049b6e1f",
+      "expectedFailure": false,
+      "tokens": 1063
+    },
+    {
+      "name": "comprehensive_function_call_test.old8",
+      "sha256": "568d7c88755f646c7326126d4f81437526cc145fcaf07603fd117bec8b053431",
+      "expectedFailure": false,
+      "tokens": 722
+    },
+    {
+      "name": "decorator_edge_cases.old8",
+      "sha256": "f45d35d1f87e11934be5bfb6a082a86a8143a09655ab89721d2b99b3b547db12",
+      "expectedFailure": false,
+      "tokens": 360
+    },
+    {
+      "name": "decorator_syntax.old8",
+      "sha256": "fb5e3ebd4a40dab41dcfbe4246fcf6a0e2a2ec50eb9d73d8d6c4eccfcc13e2f3",
+      "expectedFailure": false,
+      "tokens": 89
+    },
+    {
+      "name": "defer_syntax_test.old8",
+      "sha256": "942437db98928852ad8f048c74242a34b2a5fcf6fc0e2b5ae6939b652efecaa9",
+      "expectedFailure": false,
+      "tokens": 237
+    },
+    {
+      "name": "discard_and_del_syntax.old8",
+      "sha256": "bc5648b4673274ef00b0d0eab214852eb7bffb48c7fc6e54aafd95714eaef965",
+      "expectedFailure": false,
+      "tokens": 128
+    },
+    {
+      "name": "discard_class_name_error.old8",
+      "sha256": "737a113fd406fa1fd17d48292b2689300f8579d36ba678a616622239ea832fdc",
+      "expectedFailure": true,
+      "tokens": 8
+    },
+    {
+      "name": "discard_destructuring_key_error.old8",
+      "sha256": "efa7d894cdb4f1e2e2b3f3fa3d0aa611d748175c0cd2e3a638ec05440e0f39e8",
+      "expectedFailure": true,
+      "tokens": 20
+    },
+    {
+      "name": "discard_enum_member_error.old8",
+      "sha256": "f27899fa0d72ba6fdaff9f8aef7d38c61a17732e345c5c6c9957b78eac79b40c",
+      "expectedFailure": true,
+      "tokens": 6
+    },
+    {
+      "name": "discard_function_name_error.old8",
+      "sha256": "6d78c809acd9bff15f50abab9f514c54bfbea63915d1f27ad3a4c265fc456b54",
+      "expectedFailure": true,
+      "tokens": 9
+    },
+    {
+      "name": "discard_member_field_error.old8",
+      "sha256": "10890806122f5a6b8bb85e4d17f71b4ba7600a62fb5f93968a8a524e21870334",
+      "expectedFailure": true,
+      "tokens": 8
+    },
+    {
+      "name": "discard_member_method_error.old8",
+      "sha256": "4e57efd0069564ea7fda2f419dcd6c4a6365799bb86526cf4bf0ca422187b751",
+      "expectedFailure": true,
+      "tokens": 13
+    },
+    {
+      "name": "discard_member_names_positive.old8",
+      "sha256": "5eb09924172a42d3a99a6ccc369a3ff6a2437102bddf3ff2732ebefb0bc54581",
+      "expectedFailure": false,
+      "tokens": 62
+    },
+    {
+      "name": "discard_property_call_error.old8",
+      "sha256": "ac8f4191eebc98b8bcf7d1aad42e715a217f51a5974e7660495d5b7445dcccf9",
+      "expectedFailure": true,
+      "tokens": 18
+    },
+    {
+      "name": "discard_property_read_error.old8",
+      "sha256": "9d478a6558023918572ea1faf0a67550a46e933b6d84c998be8458d8f7b5aa06",
+      "expectedFailure": true,
+      "tokens": 19
+    },
+    {
+      "name": "discard_property_write_error.old8",
+      "sha256": "a15bac2b3ae4df5536663c6285eb1675e36ecbc51dbf9d52e26fea6f2c65a6b4",
+      "expectedFailure": true,
+      "tokens": 18
+    },
+    {
+      "name": "discard_typed_declaration_error.old8",
+      "sha256": "c80a87064bf74ca320151d8ca500b1b185363f3f688d21ba6466bdb6a321ddda",
+      "expectedFailure": true,
+      "tokens": 5
+    },
+    {
+      "name": "dsl_raw_block_fidelity_syntax.old8",
+      "sha256": "ec82d43789a95c927e987553aca1fdd6dd22c94ee5b135a9757aad678582d418",
+      "expectedFailure": false,
+      "tokens": 9
+    },
+    {
+      "name": "dsl_raw_block_opening_line_error.old8",
+      "sha256": "a4fa0cfe2825a2b366edbeaa894f0352317918c3fce3b90dc104ca199fe9d6c7",
+      "expectedFailure": true,
+      "tokens": -1
+    },
+    {
+      "name": "dsl_raw_block_syntax.old8",
+      "sha256": "740e29b63b8048c91fa692d5daabdcef938fd6f2ef879c7d57c4a69284f25b5b",
+      "expectedFailure": false,
+      "tokens": 9
+    },
+    {
+      "name": "dsl_raw_block_unterminated_error.old8",
+      "sha256": "28a96d5d7b147717038097216d4444d7a96415df6ceb6e5f0da5bd33961184bd",
+      "expectedFailure": true,
+      "tokens": -1
+    },
+    {
+      "name": "enum_basic.old8",
+      "sha256": "e3860e586597e8d6eb768c7749ed8c2c0a31d5c8ba6472d9d99e6371b23b6459",
+      "expectedFailure": false,
+      "tokens": 83
+    },
+    {
+      "name": "extern_syntax_test.old8",
+      "sha256": "49755ac6ad423721776b89da36e1502b42043a6f398c1f4a3728f38a797e03a6",
+      "expectedFailure": false,
+      "tokens": 134
+    },
+    {
+      "name": "field_char.old8",
+      "sha256": "44f52a292f5bdfdd76a7e2d91587ad385b9ab9bf916d5340bf89af88c45d065d",
+      "expectedFailure": false,
+      "tokens": 10
+    },
+    {
+      "name": "field_no_init.old8",
+      "sha256": "e898831ff38939cab4a776bf51c19102620a51dc8b01040460a0b9f41cf6cca1",
+      "expectedFailure": false,
+      "tokens": 8
+    },
+    {
+      "name": "file_header_directive_test.old8",
+      "sha256": "ab515541efc00affb9ac1ec74c2ed9620c7515599e551606f489aa352dfd6a9a",
+      "expectedFailure": false,
+      "tokens": 19
+    },
+    {
+      "name": "generic_constraints_ampersand.old8",
+      "sha256": "9f0eaf591493be60f997265ae89c902082673e200a86dc67c24764572d800f40",
+      "expectedFailure": false,
+      "tokens": 297
+    },
+    {
+      "name": "generic_extension_declarations.old8",
+      "sha256": "3736bdd3b95b75e248fdfdbda1d87f73d2ffc720eb6838e075fe02e24895e077",
+      "expectedFailure": false,
+      "tokens": 106
+    },
+    {
+      "name": "generic_nullable_types.old8",
+      "sha256": "84e3ee32c641d505d92fb913b3eeac2b49064948dd82185feeffbdfb53c39fe5",
+      "expectedFailure": false,
+      "tokens": 383
+    },
+    {
+      "name": "generic_where_clause.old8",
+      "sha256": "4d5cff5e14cdc75864c8706470968cc34674b490daa8066934b1d2561796c230",
+      "expectedFailure": false,
+      "tokens": 257
+    },
+    {
+      "name": "generics_class_basic.old8",
+      "sha256": "8b0b5737619656a9434360f18556283957a960f29a3b7504656ccec7818a7563",
+      "expectedFailure": false,
+      "tokens": 96
+    },
+    {
+      "name": "generics_constraints.old8",
+      "sha256": "6073a8a338b46dd9cb62febbeb64067e32ce70dbbb72aa8f1ed77cebd69d309b",
+      "expectedFailure": false,
+      "tokens": 143
+    },
+    {
+      "name": "generics_function_basic.old8",
+      "sha256": "c504c5b959fe1a6dc81306d4da802f6c5a623ca528cf8868da59d9eb94590c7a",
+      "expectedFailure": false,
+      "tokens": 117
+    },
+    {
+      "name": "generics_instantiation.old8",
+      "sha256": "80da790a709d9c9d816f2f3a7d7b2c0f753cd081ed72a344b39580686376d030",
+      "expectedFailure": false,
+      "tokens": 188
+    },
+    {
+      "name": "generics_multiple_params.old8",
+      "sha256": "bacb1cf3cc4aa8120bf7ad5dd433a91487ac540909c5fda579362fa7e414ea8f",
+      "expectedFailure": false,
+      "tokens": 240
+    },
+    {
+      "name": "generics_nested.old8",
+      "sha256": "d5127160b3c03c5251337901de14a6572aeb40dc8e14360f394df5c6af3c19b5",
+      "expectedFailure": false,
+      "tokens": 216
+    },
+    {
+      "name": "interface_syntax.old8",
+      "sha256": "eb93fcaaaaf17b3648ad244eca0c0655e80e836f9c4d285bb21dbbed731cc359",
+      "expectedFailure": false,
+      "tokens": 90
+    },
+    {
+      "name": "lambda_comprehensive.old8",
+      "sha256": "5c321533a93575a76fbb588944b73fc5b2e3b6014b18252984ab575ad228d808",
+      "expectedFailure": false,
+      "tokens": 115
+    },
+    {
+      "name": "lambda_correct_syntax.old8",
+      "sha256": "9a8e0b9a6d724f7f48dd356797c677c8427004f0ea0b0f09a4f5fcddb69ee0e1",
+      "expectedFailure": false,
+      "tokens": 55
+    },
+    {
+      "name": "lambda_missing_arrow_error.old8",
+      "sha256": "d1855aad93d0c8aeed6a0bec59850db3415cea69b2ad5ad0ebed0d6d03afdbac",
+      "expectedFailure": true,
+      "tokens": 10
+    },
+    {
+      "name": "lambda_multiline.old8",
+      "sha256": "0ce9c02ef0df1fe945a579e4e39028cf6bdeb7530fc19089b8c826e8c2a9febe",
+      "expectedFailure": false,
+      "tokens": 10
+    },
+    {
+      "name": "lambda_with_semicolon.old8",
+      "sha256": "682f8386404411519ee4929bafb2d4ed8c26eaf8af6f345764dafeb259f4d0a8",
+      "expectedFailure": false,
+      "tokens": 11
+    },
+    {
+      "name": "lazy_comprehension_missing_in.old8",
+      "sha256": "c19ec5ec7d70fa7de199fab227d82e156df49537f12cc8ea10bce032e22cc359",
+      "expectedFailure": true,
+      "tokens": 12
+    },
+    {
+      "name": "lazy_comprehension_syntax.old8",
+      "sha256": "0866e2e95a64c96c32a1ee63225fa6e65610616f88ef752a88a8afc090fdef37",
+      "expectedFailure": false,
+      "tokens": 158
+    },
+    {
+      "name": "lazy_sequence_operations_syntax.old8",
+      "sha256": "768c88a8492e768bac5aa5f78a980319f7720b2fc8538c571904be53a10c0e44",
+      "expectedFailure": false,
+      "tokens": 162
+    },
+    {
+      "name": "linq_basic.old8",
+      "sha256": "ce31be2d9910d011841991580c5858bd86c8b7d5c9435c4824306dfd3bcd4758",
+      "expectedFailure": false,
+      "tokens": 175
+    },
+    {
+      "name": "linq_basic_oneline.old8",
+      "sha256": "aedadb21d24237754a6623876edc9cd5bdf3ad72d10140b346727f41a51a1b95",
+      "expectedFailure": false,
+      "tokens": 43
+    },
+    {
+      "name": "linq_let.old8",
+      "sha256": "11bed2b5f7200f54f152ec857dc7a2ed8fa02eb8b766c44bdbeb361010e5e2a6",
+      "expectedFailure": false,
+      "tokens": 65
+    },
+    {
+      "name": "linq_orderby.old8",
+      "sha256": "93f9457972f335e0cae8f8125c516c1a67d90bcedefbbaa7d2b68a54766d71a3",
+      "expectedFailure": false,
+      "tokens": 48
+    },
+    {
+      "name": "linq_select_projection.old8",
+      "sha256": "76f3029c5d6392c4a3f1bec5c4e7a2f5afdaf3dc664f5a898c686392d8eb4b47",
+      "expectedFailure": false,
+      "tokens": 62
+    },
+    {
+      "name": "nullable_simple_test.old8",
+      "sha256": "b561930bc13446a27e8bde92151ee7887cdcd5ea436fef4b150f0ed3d8c57ce4",
+      "expectedFailure": false,
+      "tokens": 6
+    },
+    {
+      "name": "nullable_type_annotation_test.old8",
+      "sha256": "74ac482ed8f6cbb90886feb33d139c51eb7e55ab770fd0930dc794811788c4a1",
+      "expectedFailure": false,
+      "tokens": 112
+    },
+    {
+      "name": "nullish_coalescing_syntax.old8",
+      "sha256": "826d25fb2560c625df66c56395e0691adcb41c481bb4121d1568e29837b3de78",
+      "expectedFailure": false,
+      "tokens": 110
+    },
+    {
+      "name": "param_shadow.old8",
+      "sha256": "887cb32e0e09921642fa3ca9a3da2afb0baf62688c45da848a97ec7661d1b471",
+      "expectedFailure": false,
+      "tokens": 1211
+    },
+    {
+      "name": "pipeline_invalid_target.old8",
+      "sha256": "a86bc799eface2eb6cae3e10eab77bc96a7c60abfd7e80e7571ba654bd6678f9",
+      "expectedFailure": true,
+      "tokens": 3
+    },
+    {
+      "name": "pipeline_syntax.old8",
+      "sha256": "4799b31d4d53261b52dfc25151b2ebbfe2e1ecd029afe9f9e215622e3736c092",
+      "expectedFailure": false,
+      "tokens": 142
+    },
+    {
+      "name": "reflection_test.old8",
+      "sha256": "e10086b9bc31fab5967883cc624e8ce8d8ac3902e8ac83882b97de10f8e52c68",
+      "expectedFailure": false,
+      "tokens": 157
+    },
+    {
+      "name": "rest_destructuring.old8",
+      "sha256": "9e18ed407bd8c0f7aa3a189ae55d9ea9d30b2f6ec8bcb76de232e6dbf7872603",
+      "expectedFailure": false,
+      "tokens": 55
+    },
+    {
+      "name": "safe_access_assignment_error.old8",
+      "sha256": "50d4adf3a13f89c9cbbb7f4114a22576fe9679f43dba51a415a3923a61a5a022",
+      "expectedFailure": true,
+      "tokens": 21
+    },
+    {
+      "name": "safe_access_assignment_nested_error.old8",
+      "sha256": "05c0123e8754beb2de5450d6f96c69f5376d3b6cfc1c9cb4a0c7f859778ed298",
+      "expectedFailure": true,
+      "tokens": 35
+    },
+    {
+      "name": "safe_access_del_error.old8",
+      "sha256": "87bb55e4c98edd259c5378bbb59b211da5a7c8cda471df13e629e1c54d7bcd1b",
+      "expectedFailure": true,
+      "tokens": 20
+    },
+    {
+      "name": "safe_access_index_key.old8",
+      "sha256": "9e53600ed0047a9240fb9db41a94d5488c0a49e6bf23a6e1b4c2767203d3dad3",
+      "expectedFailure": false,
+      "tokens": 63
+    },
+    {
+      "name": "safe_member_access_syntax.old8",
+      "sha256": "0148ebe642357b4db531662bc048dec431aad8593f2552372d5a1c9b13f4bc73",
+      "expectedFailure": false,
+      "tokens": 136
+    },
+    {
+      "name": "safe_member_access_underscore_error.old8",
+      "sha256": "e2c88c5e58a6225576cce88e40f9063a07de4610fdbd0967526969430f836b5d",
+      "expectedFailure": true,
+      "tokens": 9
+    },
+    {
+      "name": "safe_member_inheritance.old8",
+      "sha256": "a01d9da81e97e118357f9463fcb7413c7af0588cb8ab17dee89986b74ac190f5",
+      "expectedFailure": false,
+      "tokens": 101
+    },
+    {
+      "name": "semicolon_basic.old8",
+      "sha256": "23599aa6912bdb37cde1c78d0ba1899eb0291e5b7ffffe97c6252ee9d99a19ab",
+      "expectedFailure": false,
+      "tokens": 11
+    },
+    {
+      "name": "semicolon_blocks.old8",
+      "sha256": "90523cbba18caeed69c7dce729005c8a251b56e38673c6161afef3823407a0b0",
+      "expectedFailure": false,
+      "tokens": 56
+    },
+    {
+      "name": "semicolon_edge_cases.old8",
+      "sha256": "f40ebf07ea882c373c460878b08a783756aef6baf58c94e6fc2d22c792ffde23",
+      "expectedFailure": false,
+      "tokens": 20
+    },
+    {
+      "name": "semicolon_inline.old8",
+      "sha256": "e1b7f329dfce50956bd141a75aaef537364c0281671e132f36358087029d2577",
+      "expectedFailure": false,
+      "tokens": 29
+    },
+    {
+      "name": "simple_field_test.old8",
+      "sha256": "195e864fdf3d0e90f6bea32cbb3d3c85b1626c501ac6118c1cf09171b3a3e3c1",
+      "expectedFailure": false,
+      "tokens": 10
+    },
+    {
+      "name": "simple_function_call_test.old8",
+      "sha256": "bb99adad3612ef8d466ae7c690dd841be3b577c1c68cb2750d37d97ebfeebb42",
+      "expectedFailure": false,
+      "tokens": 206
+    },
+    {
+      "name": "spread.old8",
+      "sha256": "7c5df47b29f4f3669180800caa1a5b943533f02b193a82b88b6293c848b40d90",
+      "expectedFailure": false,
+      "tokens": 60
+    },
+    {
+      "name": "stage4_dynamic_collections.old8",
+      "sha256": "a9bc930ad0693616e05751fd65c03f31b5246c26e5b79a24e019cc5f39474272",
+      "expectedFailure": false,
+      "tokens": 490
+    },
+    {
+      "name": "static_field_test.old8",
+      "sha256": "00733564d78e4afca8aa7dc98a799489dcc35ed6da82ef5a01e51a6188c92c69",
+      "expectedFailure": false,
+      "tokens": 16
+    },
+    {
+      "name": "stepped_char_ranges.old8",
+      "sha256": "5bcdde02d7f4f59251f30b6da40b64ab15fae575183ac6051739bead7332c51a",
+      "expectedFailure": false,
+      "tokens": 30
+    },
+    {
+      "name": "structural_match.old8",
+      "sha256": "1a258db955dfdf192c087d80772d2f9f6522e10a95028b0e162669d1c5b4cbac",
+      "expectedFailure": false,
+      "tokens": 128
+    },
+    {
+      "name": "switch_expression.old8",
+      "sha256": "0b76b36b2928a3852de8a6b844d214d4172828d2bc01e4c5e99299f2237353e1",
+      "expectedFailure": false,
+      "tokens": 184
+    },
+    {
+      "name": "test_all_ebnf_rules.old8",
+      "sha256": "7a560580d6ea4270bc2176b21865a1e050292b63f6bfcad735fcb7c4d703dfb4",
+      "expectedFailure": false,
+      "tokens": 283
+    },
+    {
+      "name": "test_basic_assignment.old8",
+      "sha256": "11a0aa272ea71f7b72ded1b46942d7ffab074cb3af92cbecc7cb84fd0b7caac7",
+      "expectedFailure": false,
+      "tokens": 23
+    },
+    {
+      "name": "test_basic_statements.old8",
+      "sha256": "019ccdc6104038b90f3a8fec5320f243354121e898fecbdcb5b0a825c82e1083",
+      "expectedFailure": false,
+      "tokens": 103
+    },
+    {
+      "name": "test_cla_0_a_syntax.old8",
+      "sha256": "4a601d04c58cbaadcaec72d1e5eadea232fd2e825017a1b6eb7a2a2b105208fd",
+      "expectedFailure": false,
+      "tokens": 41
+    },
+    {
+      "name": "test_complex_expressions.old8",
+      "sha256": "51c6c7114d2cb0f4ce3a0c79ce69ea7fec39cfabf001a12bf48c971f1b839ef0",
+      "expectedFailure": false,
+      "tokens": 367
+    },
+    {
+      "name": "test_comprehensive_syntax_coverage.old8",
+      "sha256": "5e912f4639041f2557522e4cd595d6698d8ae990cbe8927f53271f552176e95a",
+      "expectedFailure": false,
+      "tokens": 611
+    },
+    {
+      "name": "test_edge_cases.old8",
+      "sha256": "88561beed8ab35376a5285448f4f7be1a384e9da8f754ac68a1d45d1e764862b",
+      "expectedFailure": false,
+      "tokens": 138
+    },
+    {
+      "name": "test_empty_structures.old8",
+      "sha256": "a94e1539ce6aa3a73543e44750d8bf47179d007944bb1801bb19521a2b4dd673",
+      "expectedFailure": false,
+      "tokens": 231
+    },
+    {
+      "name": "test_error_syntax.old8",
+      "sha256": "c4695af4248b598dba8ee28916d06c668fb225ca4127539a1e4f303220800147",
+      "expectedFailure": true,
+      "tokens": 58
+    },
+    {
+      "name": "test_expression_as_statement_error.old8",
+      "sha256": "444f224fbeff3ea5dce30f8d5170873f9d287af7dca3b99419d679c8851df327",
+      "expectedFailure": true,
+      "tokens": 3
+    },
+    {
+      "name": "test_expressions.old8",
+      "sha256": "70aa831536b44b29014eab2a96ab8af92b5cf46ce81754ccd3d9c4b9efcb5983",
+      "expectedFailure": false,
+      "tokens": 138
+    },
+    {
+      "name": "test_extreme_values.old8",
+      "sha256": "fa5079ea8999ab1664332ffe6f7fec54cec288cfd91ac2a1805bb6a839beb695",
+      "expectedFailure": false,
+      "tokens": 574
+    },
+    {
+      "name": "test_full_grammar_matrix_2026.old8",
+      "sha256": "ef75e9d83969651ea9211bbaaf59bd33d58d6e167f3c9a197525f07974a45cfc",
+      "expectedFailure": false,
+      "tokens": 351
+    },
+    {
+      "name": "test_functions_classes.old8",
+      "sha256": "2fc9492c8f772aa8e1c5d1ea0ea2625757d91844cee8ca01d401cd944eb7044d",
+      "expectedFailure": false,
+      "tokens": 154
+    },
+    {
+      "name": "test_generic_field.old8",
+      "sha256": "27044904189aa204e7040077f9caca19c3babf8de9a7e297e955150dec9dfd67",
+      "expectedFailure": false,
+      "tokens": 11
+    },
+    {
+      "name": "test_generic_field2.old8",
+      "sha256": "8f385d4280d16a17f574a6bd328eab714721ecc12348e89511191f08414b1417",
+      "expectedFailure": false,
+      "tokens": 6
+    },
+    {
+      "name": "test_generics.old8",
+      "sha256": "0a37296376a6d384374dedaa6d6815e5012d6cff0c5fb0cb975b9e4edbe6381c",
+      "expectedFailure": false,
+      "tokens": 52
+    },
+    {
+      "name": "test_grammar_document_coverage.old8",
+      "sha256": "cab149ae263bbd9481bb74b427de5de148c1c8ce781d88fe7fca9d4ffdb19ff4",
+      "expectedFailure": false,
+      "tokens": 363
+    },
+    {
+      "name": "test_import_syntax.old8",
+      "sha256": "179814f2afaf5e77560abb80f3a948fe153bc9dcb32d8bc9b05df3385560a219",
+      "expectedFailure": false,
+      "tokens": 44
+    },
+    {
+      "name": "test_lexical_error.old8",
+      "sha256": "0ec769762c5920e305c1e27a3d50a334589435b6db7281aa93f6b7cde5a56a8f",
+      "expectedFailure": true,
+      "tokens": -1
+    },
+    {
+      "name": "test_list_comprehensions.old8",
+      "sha256": "1fe193ac24c4122c8a29fa089ce08b65afc3140db6323d33fd74a468e5706815",
+      "expectedFailure": false,
+      "tokens": 269
+    },
+    {
+      "name": "test_more_edge_cases.old8",
+      "sha256": "7d96a6579d8ba20cb9b0b209f7a8f25f0889c6a599118a09fc8486352fe35a4f",
+      "expectedFailure": false,
+      "tokens": 1063
+    },
+    {
+      "name": "test_nested_structures.old8",
+      "sha256": "999cf4659b277a3fb9a57ad7beb684f42b74a70a2390a2135e4ae9772dd42b4b",
+      "expectedFailure": false,
+      "tokens": 614
+    },
+    {
+      "name": "test_nullish_coalescing.old8",
+      "sha256": "5d65919935b9654687d2654052eb5661ba6e8841b3f3d1e346946353ee3fc260",
+      "expectedFailure": false,
+      "tokens": 83
+    },
+    {
+      "name": "test_power_operation.old8",
+      "sha256": "9b7ef92ce52c3d1dc1473e5a5748e2e93317bcf96167be5d4bc8255584aa7f81",
+      "expectedFailure": false,
+      "tokens": 80
+    },
+    {
+      "name": "test_simple_edge_cases.old8",
+      "sha256": "5441e5d25efe2385d2fdbd2f0f9102b5cf34fe33f65636292a2e37eb885b7e31",
+      "expectedFailure": false,
+      "tokens": 522
+    },
+    {
+      "name": "test_single_element_tuple.old8",
+      "sha256": "58751e91c044022d8cfc1a6c8bd95f02ce8f21221f0382d4fe835ab9de722010",
+      "expectedFailure": false,
+      "tokens": 48
+    },
+    {
+      "name": "test_single_identifier.old8",
+      "sha256": "82e7ef56dbb9e8670eeafbe932059914753cf2617b9106ea5b51a7362d6b94a5",
+      "expectedFailure": true,
+      "tokens": 1
+    },
+    {
+      "name": "test_single_tuple_simple.old8",
+      "sha256": "6295d76c19b035f84581b9e8bb076d002e11612b5994b347150ea69c5126b50d",
+      "expectedFailure": false,
+      "tokens": 6
+    },
+    {
+      "name": "test_special_syntax.old8",
+      "sha256": "cbd2d8e398d779522862a7c53b36901b7dffb36d812472628b01b1df3588dfe4",
+      "expectedFailure": false,
+      "tokens": 204
+    },
+    {
+      "name": "test_syntactic_sugar.old8",
+      "sha256": "93f57324abd3740ceacc96a7ced6a8b87a3783abcddd69c5abc0a5c52440d6d2",
+      "expectedFailure": false,
+      "tokens": 322
+    },
+    {
+      "name": "test_syntax_ambiguities.old8",
+      "sha256": "9dadd9da257252916317dbc7b323d661f4231e5f493b5c4364dcb65cb245e704",
+      "expectedFailure": false,
+      "tokens": 198
+    },
+    {
+      "name": "test_syntax_structure_error.old8",
+      "sha256": "460cf07027b8e20fbd795e5b9aa6c03c839b69c86fc0db1ff0895a1cc30b050c",
+      "expectedFailure": true,
+      "tokens": 359
+    },
+    {
+      "name": "test_ternary_expressions.old8",
+      "sha256": "8e44b3319505f3df90ed249a6fea3e0a4b8613e79abb16f12de9e0923caabac4",
+      "expectedFailure": false,
+      "tokens": 182
+    },
+    {
+      "name": "test_valid_statements.old8",
+      "sha256": "deafed5d155646662bca829036746262a98daac03ad1cb0ad75892ea865b5112",
+      "expectedFailure": false,
+      "tokens": 18
+    },
+    {
+      "name": "typetest.old8",
+      "sha256": "a647cb17be6b68f4692dd3b3ffeea8cfa5ec529dea5189c8da77a3e014b9ca74",
+      "expectedFailure": false,
+      "tokens": 34
+    },
+    {
+      "name": "union_intersection_types.old8",
+      "sha256": "83d311b9cf71fcbfe73f5b75967de478cb373111bbc88c7235192d72056285da",
+      "expectedFailure": false,
+      "tokens": 129
+    },
+    {
+      "name": "union_type_nullable.old8",
+      "sha256": "7df37b61af55d3418d567464b6e2e9458bfb54c2de13894a00cfb017a8b8ecdf",
+      "expectedFailure": false,
+      "tokens": 9
+    },
+    {
+      "name": "union_type_simple.old8",
+      "sha256": "6bc0157d9230c3b7af0b0b3a17c41610c62d9a2504bc29fbc63ef876371c447d",
+      "expectedFailure": false,
+      "tokens": 16
+    }
+  ]
+}

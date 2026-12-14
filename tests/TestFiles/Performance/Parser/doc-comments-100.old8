@@ -1,0 +1,500 @@
+/// 函数 1 的文档注释
+func docFunc1(a) {
+    return a + 1
+}
+
+/// 函数 2 的文档注释
+func docFunc2(a) {
+    return a + 2
+}
+
+/// 函数 3 的文档注释
+func docFunc3(a) {
+    return a + 3
+}
+
+/// 函数 4 的文档注释
+func docFunc4(a) {
+    return a + 4
+}
+
+/// 函数 5 的文档注释
+func docFunc5(a) {
+    return a + 5
+}
+
+/// 函数 6 的文档注释
+func docFunc6(a) {
+    return a + 6
+}
+
+/// 函数 7 的文档注释
+func docFunc7(a) {
+    return a + 7
+}
+
+/// 函数 8 的文档注释
+func docFunc8(a) {
+    return a + 8
+}
+
+/// 函数 9 的文档注释
+func docFunc9(a) {
+    return a + 9
+}
+
+/// 函数 10 的文档注释
+func docFunc10(a) {
+    return a + 10
+}
+
+/// 函数 11 的文档注释
+func docFunc11(a) {
+    return a + 11
+}
+
+/// 函数 12 的文档注释
+func docFunc12(a) {
+    return a + 12
+}
+
+/// 函数 13 的文档注释
+func docFunc13(a) {
+    return a + 13
+}
+
+/// 函数 14 的文档注释
+func docFunc14(a) {
+    return a + 14
+}
+
+/// 函数 15 的文档注释
+func docFunc15(a) {
+    return a + 15
+}
+
+/// 函数 16 的文档注释
+func docFunc16(a) {
+    return a + 16
+}
+
+/// 函数 17 的文档注释
+func docFunc17(a) {
+    return a + 17
+}
+
+/// 函数 18 的文档注释
+func docFunc18(a) {
+    return a + 18
+}
+
+/// 函数 19 的文档注释
+func docFunc19(a) {
+    return a + 19
+}
+
+/// 函数 20 的文档注释
+func docFunc20(a) {
+    return a + 20
+}
+
+/// 函数 21 的文档注释
+func docFunc21(a) {
+    return a + 21
+}
+
+/// 函数 22 的文档注释
+func docFunc22(a) {
+    return a + 22
+}
+
+/// 函数 23 的文档注释
+func docFunc23(a) {
+    return a + 23
+}
+
+/// 函数 24 的文档注释
+func docFunc24(a) {
+    return a + 24
+}
+
+/// 函数 25 的文档注释
+func docFunc25(a) {
+    return a + 25
+}
+
+/// 函数 26 的文档注释
+func docFunc26(a) {
+    return a + 26
+}
+
+/// 函数 27 的文档注释
+func docFunc27(a) {
+    return a + 27
+}
+
+/// 函数 28 的文档注释
+func docFunc28(a) {
+    return a + 28
+}
+
+/// 函数 29 的文档注释
+func docFunc29(a) {
+    return a + 29
+}
+
+/// 函数 30 的文档注释
+func docFunc30(a) {
+    return a + 30
+}
+
+/// 函数 31 的文档注释
+func docFunc31(a) {
+    return a + 31
+}
+
+/// 函数 32 的文档注释
+func docFunc32(a) {
+    return a + 32
+}
+
+/// 函数 33 的文档注释
+func docFunc33(a) {
+    return a + 33
+}
+
+/// 函数 34 的文档注释
+func docFunc34(a) {
+    return a + 34
+}
+
+/// 函数 35 的文档注释
+func docFunc35(a) {
+    return a + 35
+}
+
+/// 函数 36 的文档注释
+func docFunc36(a) {
+    return a + 36
+}
+
+/// 函数 37 的文档注释
+func docFunc37(a) {
+    return a + 37
+}
+
+/// 函数 38 的文档注释
+func docFunc38(a) {
+    return a + 38
+}
+
+/// 函数 39 的文档注释
+func docFunc39(a) {
+    return a + 39
+}
+
+/// 函数 40 的文档注释
+func docFunc40(a) {
+    return a + 40
+}
+
+/// 函数 41 的文档注释
+func docFunc41(a) {
+    return a + 41
+}
+
+/// 函数 42 的文档注释
+func docFunc42(a) {
+    return a + 42
+}
+
+/// 函数 43 的文档注释
+func docFunc43(a) {
+    return a + 43
+}
+
+/// 函数 44 的文档注释
+func docFunc44(a) {
+    return a + 44
+}
+
+/// 函数 45 的文档注释
+func docFunc45(a) {
+    return a + 45
+}
+
+/// 函数 46 的文档注释
+func docFunc46(a) {
+    return a + 46
+}
+
+/// 函数 47 的文档注释
+func docFunc47(a) {
+    return a + 47
+}
+
+/// 函数 48 的文档注释
+func docFunc48(a) {
+    return a + 48
+}
+
+/// 函数 49 的文档注释
+func docFunc49(a) {
+    return a + 49
+}
+
+/// 函数 50 的文档注释
+func docFunc50(a) {
+    return a + 50
+}
+
+/// 函数 51 的文档注释
+func docFunc51(a) {
+    return a + 51
+}
+
+/// 函数 52 的文档注释
+func docFunc52(a) {
+    return a + 52
+}
+
+/// 函数 53 的文档注释
+func docFunc53(a) {
+    return a + 53
+}
+
+/// 函数 54 的文档注释
+func docFunc54(a) {
+    return a + 54
+}
+
+/// 函数 55 的文档注释
+func docFunc55(a) {
+    return a + 55
+}
+
+/// 函数 56 的文档注释
+func docFunc56(a) {
+    return a + 56
+}
+
+/// 函数 57 的文档注释
+func docFunc57(a) {
+    return a + 57
+}
+
+/// 函数 58 的文档注释
+func docFunc58(a) {
+    return a + 58
+}
+
+/// 函数 59 的文档注释
+func docFunc59(a) {
+    return a + 59
+}
+
+/// 函数 60 的文档注释
+func docFunc60(a) {
+    return a + 60
+}
+
+/// 函数 61 的文档注释
+func docFunc61(a) {
+    return a + 61
+}
+
+/// 函数 62 的文档注释
+func docFunc62(a) {
+    return a + 62
+}
+
+/// 函数 63 的文档注释
+func docFunc63(a) {
+    return a + 63
+}
+
+/// 函数 64 的文档注释
+func docFunc64(a) {
+    return a + 64
+}
+
+/// 函数 65 的文档注释
+func docFunc65(a) {
+    return a + 65
+}
+
+/// 函数 66 的文档注释
+func docFunc66(a) {
+    return a + 66
+}
+
+/// 函数 67 的文档注释
+func docFunc67(a) {
+    return a + 67
+}
+
+/// 函数 68 的文档注释
+func docFunc68(a) {
+    return a + 68
+}
+
+/// 函数 69 的文档注释
+func docFunc69(a) {
+    return a + 69
+}
+
+/// 函数 70 的文档注释
+func docFunc70(a) {
+    return a + 70
+}
+
+/// 函数 71 的文档注释
+func docFunc71(a) {
+    return a + 71
+}
+
+/// 函数 72 的文档注释
+func docFunc72(a) {
+    return a + 72
+}
+
+/// 函数 73 的文档注释
+func docFunc73(a) {
+    return a + 73
+}
+
+/// 函数 74 的文档注释
+func docFunc74(a) {
+    return a + 74
+}
+
+/// 函数 75 的文档注释
+func docFunc75(a) {
+    return a + 75
+}
+
+/// 函数 76 的文档注释
+func docFunc76(a) {
+    return a + 76
+}
+
+/// 函数 77 的文档注释
+func docFunc77(a) {
+    return a + 77
+}
+
+/// 函数 78 的文档注释
+func docFunc78(a) {
+    return a + 78
+}
+
+/// 函数 79 的文档注释
+func docFunc79(a) {
+    return a + 79
+}
+
+/// 函数 80 的文档注释
+func docFunc80(a) {
+    return a + 80
+}
+
+/// 函数 81 的文档注释
+func docFunc81(a) {
+    return a + 81
+}
+
+/// 函数 82 的文档注释
+func docFunc82(a) {
+    return a + 82
+}
+
+/// 函数 83 的文档注释
+func docFunc83(a) {
+    return a + 83
+}
+
+/// 函数 84 的文档注释
+func docFunc84(a) {
+    return a + 84
+}
+
+/// 函数 85 的文档注释
+func docFunc85(a) {
+    return a + 85
+}
+
+/// 函数 86 的文档注释
+func docFunc86(a) {
+    return a + 86
+}
+
+/// 函数 87 的文档注释
+func docFunc87(a) {
+    return a + 87
+}
+
+/// 函数 88 的文档注释
+func docFunc88(a) {
+    return a + 88
+}
+
+/// 函数 89 的文档注释
+func docFunc89(a) {
+    return a + 89
+}
+
+/// 函数 90 的文档注释
+func docFunc90(a) {
+    return a + 90
+}
+
+/// 函数 91 的文档注释
+func docFunc91(a) {
+    return a + 91
+}
+
+/// 函数 92 的文档注释
+func docFunc92(a) {
+    return a + 92
+}
+
+/// 函数 93 的文档注释
+func docFunc93(a) {
+    return a + 93
+}
+
+/// 函数 94 的文档注释
+func docFunc94(a) {
+    return a + 94
+}
+
+/// 函数 95 的文档注释
+func docFunc95(a) {
+    return a + 95
+}
+
+/// 函数 96 的文档注释
+func docFunc96(a) {
+    return a + 96
+}
+
+/// 函数 97 的文档注释
+func docFunc97(a) {
+    return a + 97
+}
+
+/// 函数 98 的文档注释
+func docFunc98(a) {
+    return a + 98
+}
+
+/// 函数 99 的文档注释
+func docFunc99(a) {
+    return a + 99
+}
+
+/// 函数 100 的文档注释
+func docFunc100(a) {
+    return a + 100
+}
+

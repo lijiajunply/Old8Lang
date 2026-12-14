@@ -1,0 +1,17 @@
+parser-record v2
+file: 33_unicode_error.old8
+sha256: 48d29d32a039cb885e83aee5d32517fd13ff015ab3cb453b5128ab3c2fe7676c
+tokens: 3
+token: Identifier 1 0 "名字"
+token: Assignment 1 3 "<-"
+token: Number 1 6 "1"
+headers: 0
+docs: 0
+tokens-after: 3
+token-after: Identifier 1 0 "名字"
+token-after: Assignment 1 3 "<-"
+token-after: Number 1 6 "1"
+stage: parse
+result: ok
+ast:
+BlockStatement{Count=1 EndPosition=@1:7 token="1" ImportStatements=[] OtherStatements=[SetStatement{Count=0 DestructuringPattern=null Id=LangId{AssumptionType="" DefaultValue=null IdName="名字" IsParams=false Position=@1:0 token="名字"} LeftExpression=null Position=@1:0 token="名字" Value=ScalarLiteralExpression{Kind=LiteralKind.Int Literal=LiteralSyntax{Kind=LiteralKind.Int LiteralValue=1 Position=@1:6 token="1"} LiteralValue=1 Position=@1:6 token="1"}}] Position=@1:0 token="名字" Total=1}

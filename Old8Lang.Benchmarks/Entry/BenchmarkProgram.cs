@@ -41,7 +41,7 @@ internal static class BenchmarkProgram
             BenchmarkCommand.Phase5Suite => Phase5WorkloadRunner.Run(remainingArgs),
             BenchmarkCommand.CompileChurn => CompileChurnRunner.Run(remainingArgs),
             BenchmarkCommand.ClosureApp => ClosureAppBenchmarkRunner.Run(remainingArgs),
-            _ => RunDefaultParserBenchmarks()
+            _ => RunDefaultParserBenchmarks(remainingArgs)
         };
     }
 
@@ -157,10 +157,47 @@ internal static class BenchmarkProgram
         return 0;
     }
 
-    private static int RunDefaultParserBenchmarks()
+    private static int RunDefaultParserBenchmarks(string[] remainingArgs)
     {
         Console.WriteLine("测试词法分析和语法分析的性能\n");
-        BenchmarkRunner.Run<ParserCoreBenchmark>();
+        var summaries = new List<BenchmarkDotNet.Reports.Summary>();
+        if (remainingArgs.Length > 0)
+        {
+            summaries.AddRange(BenchmarkSwitcher
+                .FromTypes([
+                    typeof(ParserCoreBenchmark),
+                    typeof(ParserCorpusBatchBenchmark),
+                    typeof(ParserHotspotBenchmark),
+                    typeof(ParserLargeValidBenchmark)
+                ])
+                .Run(remainingArgs));
+        }
+        else
+        {
+            summaries.Add(BenchmarkRunner.Run<ParserCoreBenchmark>());
+            summaries.Add(BenchmarkRunner.Run<ParserCorpusBatchBenchmark>());
+            summaries.Add(BenchmarkRunner.Run<ParserHotspotBenchmark>());
+            summaries.Add(BenchmarkRunner.Run<ParserLargeValidBenchmark>());
+        }
+
+        if (summaries.Count == 0)
+        {
+            if (BenchmarkArgumentParser.IsInformationRequest(remainingArgs))
+            {
+                return 0;
+            }
+
+            Console.Error.WriteLine("没有匹配的基准用例，请检查 --filter 参数。");
+            return 1;
+        }
+
+        var failed = summaries.Count(summary => summary.HasCriticalValidationErrors);
+        if (failed > 0)
+        {
+            Console.Error.WriteLine($"{failed} 个基准存在验证错误，返回非零退出码。");
+            return 1;
+        }
+
         Console.WriteLine("\n✅ 所有性能测试已完成！");
         Console.WriteLine("结果已保存到: BenchmarkDotNet.Artifacts/results/");
         return 0;

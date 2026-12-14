@@ -1,0 +1,57 @@
+parser-record v2
+file: test_basic_assignment.old8
+sha256: 11a0aa272ea71f7b72ded1b46942d7ffab074cb3af92cbecc7cb84fd0b7caac7
+tokens: 23
+token: Identifier 4 0 "a"
+token: Assignment 4 2 "<-"
+token: Number 4 5 "10"
+token: Identifier 5 0 "PrintLine"
+token: LeftParen 5 9 "("
+token: Identifier 5 10 "a"
+token: RightParen 5 11 ")"
+token: Identifier 8 0 "b"
+token: Assignment 8 2 "<-"
+token: Number 8 5 "20"
+token: Identifier 9 0 "PrintLine"
+token: LeftParen 9 9 "("
+token: Identifier 9 10 "b"
+token: RightParen 9 11 ")"
+token: Identifier 12 0 "sum"
+token: Assignment 12 4 "<-"
+token: Identifier 12 7 "a"
+token: Plus 12 9 "+"
+token: Identifier 12 11 "b"
+token: Identifier 13 0 "PrintLine"
+token: LeftParen 13 9 "("
+token: Identifier 13 10 "sum"
+token: RightParen 13 13 ")"
+headers: 0
+docs: 0
+tokens-after: 23
+token-after: Identifier 4 0 "a"
+token-after: Assignment 4 2 "<-"
+token-after: Number 4 5 "10"
+token-after: Identifier 5 0 "PrintLine"
+token-after: LeftParen 5 9 "("
+token-after: Identifier 5 10 "a"
+token-after: RightParen 5 11 ")"
+token-after: Identifier 8 0 "b"
+token-after: Assignment 8 2 "<-"
+token-after: Number 8 5 "20"
+token-after: Identifier 9 0 "PrintLine"
+token-after: LeftParen 9 9 "("
+token-after: Identifier 9 10 "b"
+token-after: RightParen 9 11 ")"
+token-after: Identifier 12 0 "sum"
+token-after: Assignment 12 4 "<-"
+token-after: Identifier 12 7 "a"
+token-after: Plus 12 9 "+"
+token-after: Identifier 12 11 "b"
+token-after: Identifier 13 0 "PrintLine"
+token-after: LeftParen 13 9 "("
+token-after: Identifier 13 10 "sum"
+token-after: RightParen 13 13 ")"
+stage: parse
+result: ok
+ast:
+BlockStatement{Count=6 EndPosition=@13:14 token=")" ImportStatements=[] OtherStatements=[SetStatement{Count=0 DestructuringPattern=null Id=LangId{AssumptionType="" DefaultValue=null IdName="a" IsParams=false Position=@4:0 token="a"} LeftExpression=null Position=@4:0 token="a" Value=ScalarLiteralExpression{Kind=LiteralKind.Int Literal=LiteralSyntax{Kind=LiteralKind.Int LiteralValue=10 Position=@4:5 token="10"} LiteralValue=10 Position=@4:5 token="10"}}, FuncRunStatement{Count=0 Expression=CallExpression{Arguments=[LangId{AssumptionType="" DefaultValue=null IdName="a" IsParams=false Position=@5:10 token="a"}] Id=LangId{AssumptionType="" DefaultValue=null IdName="PrintLine" IsParams=false Position=@0:0} NamedArguments=[] Position=@0:0} Position=@5:0 token="PrintLine"}, SetStatement{Count=0 DestructuringPattern=null Id=LangId{AssumptionType="" DefaultValue=null IdName="b" IsParams=false Position=@8:0 token="b"} LeftExpression=null Position=@8:0 token="b" Value=ScalarLiteralExpression{Kind=LiteralKind.Int Literal=LiteralSyntax{Kind=LiteralKind.Int LiteralValue=20 Position=@8:5 token="20"} LiteralValue=20 Position=@8:5 token="20"}}, FuncRunStatement{Count=0 Expression=CallExpression{Arguments=[LangId{AssumptionType="" DefaultValue=null IdName="b" IsParams=false Position=@9:10 token="b"}] Id=LangId{AssumptionType="" DefaultValue=null IdName="PrintLine" IsParams=false Position=@0:0} NamedArguments=[] Position=@0:0} Position=@9:0 token="PrintLine"}, SetStatement{Count=0 DestructuringPattern=null Id=LangId{AssumptionType="" DefaultValue=null IdName="sum" IsParams=false Position=@12:0 token="sum"} LeftExpression=null Position=@12:0 token="sum" Value=Operation{Left=LangId{AssumptionType="" DefaultValue=null IdName="a" IsParams=false Position=@12:7 token="a"} Opera=LangTokenType.Plus Position=@12:9 token="+" Right=LangId{AssumptionType="" DefaultValue=null IdName="b" IsParams=false Position=@12:11 token="b"}}}, FuncRunStatement{Count=0 Expression=CallExpression{Arguments=[LangId{AssumptionType="" DefaultValue=null IdName="sum" IsParams=false Position=@13:10 token="sum"}] Id=LangId{AssumptionType="" DefaultValue=null IdName="PrintLine" IsParams=false Position=@0:0} NamedArguments=[] Position=@0:0} Position=@13:0 token="PrintLine"}] Position=@4:0 token="a" Total=6}
