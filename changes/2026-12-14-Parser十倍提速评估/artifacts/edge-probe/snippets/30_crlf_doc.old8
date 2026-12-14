@@ -1,2 +1,0 @@
-/// doc
-foo(a) { PrintLine(a) }

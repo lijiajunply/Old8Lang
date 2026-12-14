@@ -1,3 +1,0 @@
-x <- "你好，世界" // 注释
-PrintLine(x)
-PrintLine("emoji 🚀")
