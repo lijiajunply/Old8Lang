@@ -4,17 +4,32 @@ using Old8Lang.Ide.Core.Dap;
 
 namespace Old8Lang.Ide.ViewModels;
 
+public enum BreakpointState
+{
+    Pending,
+    Verified,
+    Rejected
+}
+
 public sealed partial class BreakpointItemViewModel : ViewModelBase
 {
     public required string FilePath { get; init; }
     public string FileName => Path.GetFileName(FilePath);
-    public required int Line { get; init; }
+
+    [ObservableProperty]
+    private int _line;
 
     [ObservableProperty]
     private bool _enabled = true;
 
     [ObservableProperty]
     private bool _verified;
+
+    [ObservableProperty]
+    private BreakpointState _state = BreakpointState.Pending;
+
+    [ObservableProperty]
+    private int? _actualLine;
 
     [ObservableProperty]
     private string? _condition;
@@ -27,6 +42,27 @@ public sealed partial class BreakpointItemViewModel : ViewModelBase
 
     [ObservableProperty]
     private string? _statusMessage;
+
+    public string StateGlyph => State switch
+    {
+        BreakpointState.Verified => "●",
+        BreakpointState.Rejected => "!",
+        _ => "○"
+    };
+
+    public string StateDescription => State switch
+    {
+        BreakpointState.Verified => "已绑定",
+        BreakpointState.Rejected => "适配器拒绝",
+        _ => "待验证"
+    };
+
+    partial void OnStateChanged(BreakpointState value)
+    {
+        OnPropertyChanged(nameof(StateGlyph));
+        OnPropertyChanged(nameof(StateDescription));
+        Verified = value == BreakpointState.Verified;
+    }
 }
 
 public sealed class VariableTreeItemViewModel

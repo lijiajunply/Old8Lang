@@ -81,6 +81,40 @@ public sealed class ProcessRunnerService(ToolPathsResolver pathsResolver) : IDis
         }
 
         var cwd = workingDirectory ?? Path.GetDirectoryName(Path.GetFullPath(filePath));
+        return await RunProcessAsync(args, cwd, environmentVariables, cancellationToken);
+    }
+
+    /// <summary>
+    /// 在项目根目录执行 <c>Old8Lang.App run &lt;script-name&gt;</c>，运行 <c>o8package.json</c>
+    /// 顶层 <c>scripts</c> 中的条目；工作目录固定为项目根。
+    /// </summary>
+    public async Task<int> RunScriptAsync(
+        string scriptName,
+        string projectDirectory,
+        IReadOnlyList<string>? extraArgs = null,
+        IReadOnlyDictionary<string, string>? environmentVariables = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(scriptName))
+        {
+            throw new ArgumentException("脚本名不能为空。", nameof(scriptName));
+        }
+
+        var args = new List<string> { "run", scriptName };
+        if (extraArgs is not null)
+        {
+            args.AddRange(extraArgs);
+        }
+
+        return await RunProcessAsync(args, projectDirectory, environmentVariables, cancellationToken);
+    }
+
+    private async Task<int> RunProcessAsync(
+        List<string> args,
+        string? cwd,
+        IReadOnlyDictionary<string, string>? environmentVariables,
+        CancellationToken cancellationToken)
+    {
         var psi = pathsResolver.CreateCliStartInfo(args, cwd);
         if (environmentVariables is not null)
         {

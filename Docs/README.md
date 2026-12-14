@@ -57,7 +57,7 @@
 
 ### 📊 项目待办
 
-- **[Old8Lang.Ide 编辑与项目运行增强方案](../changes/2026-12-14-IDE编辑与项目运行增强/plan.md)** - 文件分流、补全与悬浮、断点、项目脚本、项目配置与 .env 表单（规划中）。
+- **[Old8Lang.Ide 编辑与项目运行增强](../changes/2026-12-14-IDE编辑与项目运行增强/plan.md)** - 文件分流、补全与悬浮、断点、项目脚本、项目配置与 .env 表单（P0–P5 已实现，验收记录见 [test.md](../changes/2026-12-14-IDE编辑与项目运行增强/test.md)；使用与限制见 [DEVELOPER_TOOLS](./DEVELOPER_TOOLS.md#old8langide-桌面编辑器)）。
 - **[Avalonia Old8Lang IDE 方案](../changes/2026-12-12-Avalonia-IDE方案/plan.md)** - 单文件与项目、实时 AST、VM/IL 构建分析、现有 VS Code 功能对齐；[需求与验收矩阵](../changes/2026-12-12-Avalonia-IDE方案/spec.md)、[设计](../changes/2026-12-12-Avalonia-IDE方案/design.md)、[任务](../changes/2026-12-12-Avalonia-IDE方案/task.md)、[验证](../changes/2026-12-12-Avalonia-IDE方案/test.md)（仅规划，未实施）。
 
 - **[Todo 分阶段治理方案](../changes/2026-12-12-Todo分阶段治理方案/spec.md)** - 267 条待办的复检、分阶段修复与验收入口。

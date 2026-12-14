@@ -22,6 +22,7 @@
     <ProjectReference Include="..\..\Old8Lang.Benchmarks\Old8Lang.Benchmarks.csproj" />
     <ProjectReference Include="..\..\Old8Lang.Tooling.Protocol\Old8Lang.Tooling.Protocol.csproj" />
     <ProjectReference Include="..\..\Old8Lang.Ide.Core\Old8Lang.Ide.Core.csproj" />
+    <ProjectReference Include="..\..\apps\Old8Lang.Ide\Old8Lang.Ide.csproj" />
     <ProjectReference Include="..\Old8Lang.Tests.Shared\Old8Lang.Tests.Shared.csproj" />
     <ProjectReference Include="..\..\libs\Old8Lang.SonqelraDsl\Old8Lang.SonqelraDsl.csproj" />
   </ItemGroup>

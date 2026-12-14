@@ -29,6 +29,20 @@
         "configuration": "./language-configuration.json"
       }
     ],
+    "configurationDefaults": {
+      "[old8lang]": {
+        "editor.quickSuggestions": {
+          "other": true,
+          "comments": false,
+          "strings": false
+        },
+        "editor.quickSuggestionsDelay": 100,
+        "editor.suggestOnTriggerCharacters": true,
+        "editor.acceptSuggestionOnEnter": "on",
+        "editor.snippetSuggestions": "inline",
+        "editor.wordBasedSuggestions": "off"
+      }
+    },
     "grammars": [
       {
         "language": "old8lang",

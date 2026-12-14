@@ -1,6 +1,6 @@
 # Old8Lang 开发工具
 
-本文档汇总 Old8Lang 的开发工具，包括 Language Server、VSCode 扩展、调试器和性能分析工具。
+本文档汇总 Old8Lang 的开发工具，包括 Language Server、VSCode 扩展、Avalonia 桌面 IDE、调试器和性能分析工具。
 
 ## 目录
 
@@ -9,6 +9,7 @@
   - [架构说明](#架构说明)
   - [开发指南](#开发指南)
   - [使用说明](#使用说明)
+- [Old8Lang.Ide 桌面编辑器](#old8langide-桌面编辑器)
 - [调试器](#调试器)
   - [主要功能](#主要功能)
   - [命令参考](#命令参考)
@@ -361,6 +362,41 @@ code --install-extension old8lang-0.3.0.vsix
 1. 检查 Language Server 是否正常运行
 2. 查看是否有语法错误阻止解析
 3. 启用 trace 日志查看 LSP 通信
+
+---
+
+## Old8Lang.Ide 桌面编辑器
+
+基于 Avalonia + AvaloniaEdit 的本地桌面 IDE，入口为 `apps/Old8Lang.Ide`：
+
+```bash
+dotnet run --project apps/Old8Lang.Ide
+```
+
+### 能力
+
+- **文件分流**：只有 `.old8` 进入 Language Server；JSON、`.env` / `.old8env` 和普通文本在本地处理，不发送 LSP 文档请求。
+- **补全与悬浮**：`.old8` 由 LSP 提供前缀/成员补全、`textEdit` 替换与悬浮说明，自动触发约 100 ms、悬浮约 350 ms 且可取消；项目 JSON 按所在对象层级补全字段，环境文件只在表单中给出可用键名。
+- **断点**：行号边栏点击或 F9 切换，空心=待验证、实心=已绑定、警告=适配器拒绝；插行会跟踪行号。IL 模式禁用源码断点并给出说明。
+- **项目运行**：文件树与 `o8package.json` 源码行旁可运行顶层 `scripts`，工具栏可重跑上次脚本；工作目录固定为项目根并调用 `old8lang run <script>`。环境内脚本只读查看与编辑，当前 CLI 不合并执行。
+- **配置与环境表单**：`o8package.json` 与 `.env` / `.old8env` 可在「源码 / 表单」间切换；表单修改写入同一缓冲区（单次撤销），无效 JSON、重复键或外部修改时暂停写入/保存，保存使用保留 BOM、权限与换行的原子替换。环境值默认遮盖，切页、失焦或保存后恢复遮盖。
+
+### 快捷键
+
+| 按键 | 功能 |
+|---|---|
+| `F9` | 切换当前行断点 |
+| `F5` | 启动调试 / 继续 |
+| `F10` / `F11` / `Shift+F11` | 单步跳过 / 步入 / 步出 |
+| `F12` / `Shift+F12` | 转到定义 / 查找引用 |
+| `Ctrl+Space` | 手动触发补全（含片段） |
+
+### 限制
+
+- 解释模式只保证 `main` 内可探测语句命中；类方法与原生函数不承诺命中。IL 仅支持运行与错误定位，不支持源码断点。
+- 通用 `.env` 文件仅提供编辑，不会自动注入运行进程；加载范围以[环境配置指南](ENVIRONMENT_GUIDE.md#环境变量加载优先级)为准。
+- 多行值、引号无法无损解析的环境行不会被表单改写，需切到源码编辑。
+- 桌面 UI 交互未纳入无图形环境下的自动化测试；核心规则由 `tests/Old8Lang.Tests.Integration/IdeEnhancementTests.cs` 覆盖。
 
 ---
 

@@ -239,6 +239,49 @@ public class IdeToolingIntegrationTests
     }
 
     [Fact]
+    public async Task LspClient_FlushesOrderedChangesBeforeRequests()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), $"old8-lsp-sync-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+        var file = Path.Combine(tempDir, "sync.old8");
+        var code = "value <- 1\nPrintLine(value)\n";
+        File.WriteAllText(file, code);
+
+        try
+        {
+            await using var lsp = new LspClient(new ToolPathsResolver());
+            await lsp.StartAsync(tempDir);
+            await lsp.DidOpenAsync(file, code, 1);
+
+            var pendingChange = lsp.DidChangeAsync(file, "value <- 2\nPrintLine(value)\n", 2);
+            var ast = await lsp.RequestAstAsync(file, 2);
+
+            Assert.NotNull(ast);
+            Assert.Equal("ok", ast!.Status);
+            Assert.Equal(2, ast.DocumentVersion);
+            await pendingChange;
+
+            var versions = Enumerable.Range(3, 8).ToArray();
+            var sends = versions
+                .Select(v => lsp.DidChangeAsync(file, $"value{v} <- {v}\nPrintLine(value{v})\n", v))
+                .ToArray();
+            await lsp.FlushDocumentSyncAsync();
+
+            var final = await lsp.RequestAstAsync(file, versions[^1]);
+            Assert.NotNull(final);
+            Assert.Equal("ok", final!.Status);
+            Assert.Equal(versions[^1], final.DocumentVersion);
+
+            await Task.WhenAll(sends);
+            await lsp.StopAsync();
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir)) Directory.Delete(tempDir, true);
+        }
+    }
+
+    [Fact]
     public async Task ProcessRunner_RunsInterpreterVmAndProfilerReportEndToEnd()
     {
         var tempDir = Path.Combine(Path.GetTempPath(), $"old8-run-{Guid.NewGuid():N}");

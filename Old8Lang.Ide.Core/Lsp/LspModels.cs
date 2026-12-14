@@ -33,7 +33,8 @@ public sealed record LspCompletionItem(
     [property: JsonPropertyName("detail")] string? Detail = null,
     [property: JsonPropertyName("documentation")] JsonElement? Documentation = null,
     [property: JsonPropertyName("insertText")] string? InsertText = null,
-    [property: JsonPropertyName("insertTextFormat")] int? InsertTextFormat = null);
+    [property: JsonPropertyName("insertTextFormat")] int? InsertTextFormat = null,
+    [property: JsonPropertyName("textEdit")] LspTextEdit? TextEdit = null);
 
 public sealed record LspHoverResult(
     string MarkdownContent,

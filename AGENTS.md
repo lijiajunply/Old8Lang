@@ -195,7 +195,7 @@ Old8Lang.Syntax（语法节点 + 解析器）→ Old8Lang.Core（源位置、诊
 | 类型系统 | [ARCHITECTURE §7](Docs/ARCHITECTURE.md#7-type-system-类型系统) | 推断、检查、泛型 |
 | 性能优化与基准 | [PERFORMANCE_GUIDE](Docs/PERFORMANCE_GUIDE.md) | 写法优化 + 运行时内部优化 |
 | 环境变量、`o8package.json` 环境段 | [ENVIRONMENT_GUIDE](Docs/ENVIRONMENT_GUIDE.md) | 加载优先级、`env` 命令 |
-| LSP、调试器、性能分析器 | [DEVELOPER_TOOLS](Docs/DEVELOPER_TOOLS.md) | 编辑器集成与调试工具 |
+| LSP、桌面 IDE、调试器、性能分析器 | [DEVELOPER_TOOLS](Docs/DEVELOPER_TOOLS.md) | 编辑器集成、IDE 表单与运行、调试工具 |
 | extern、包开发、扩展语言 | [ADVANCED_TOPICS](Docs/ADVANCED_TOPICS.md) | Extern 工厂、包发布、扩展点 |
 | 语法怎么写 | [Old8Lang_Grammar](Docs/Old8Lang_Grammar.md)、[EBNF](Docs/Old8Lang.ebnf) | 每节带模式标记 |
 | 语言特性清单 | [LANGUAGE_FEATURES](Docs/LANGUAGE_FEATURES.md) | 特性总览 |

@@ -51,6 +51,7 @@ public sealed class RunConfiguration
 /// </summary>
 public sealed class IdeSessionState
 {
+    public string? WorkspaceRoot { get; set; }
     public List<string> OpenFiles { get; set; } = [];
     public string? ActiveFile { get; set; }
     public List<string> RecentFiles { get; set; } = [];
@@ -60,6 +61,7 @@ public sealed class IdeSessionState
     public string? SelectedEnvironment { get; set; }
     public List<string> PreprocessorSymbols { get; set; } = [];
     public List<PersistedBreakpoint> Breakpoints { get; set; } = [];
+    public string? LastScriptName { get; set; }
     public double LeftPaneWidth { get; set; } = 240;
     public double RightPaneWidth { get; set; } = 360;
     public double BottomPaneHeight { get; set; } = 220;

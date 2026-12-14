@@ -16,6 +16,8 @@ public sealed class LspClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
 
     private readonly SemaphoreSlim _writeLock = new(1, 1);
     private readonly ConcurrentDictionary<int, TaskCompletionSource<JsonElement>> _pending = new();
+    private readonly object _documentSyncGate = new();
+    private Task _documentSyncChain = Task.CompletedTask;
     private Process? _process;
     private CancellationTokenSource? _readLoopCts;
     private Task? _readLoopTask;
@@ -142,8 +144,20 @@ public sealed class LspClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
         FailAllPending(new OperationCanceledException("LSP 客户端已停止。"));
     }
 
+    /// <summary>
+    /// 只有 Old8Lang 源码进入 LSP 文档同步；其它文档（JSON、环境文件、普通文本）完全本地处理。
+    /// </summary>
+    public static bool IsSyncableDocument(string filePath)
+        => Documents.DocumentClassifier.IsOld8Source(filePath);
+
     public Task DidOpenAsync(string filePath, string text, int version, CancellationToken ct = default)
-        => SendNotificationAsync("textDocument/didOpen", new
+    {
+        if (!IsSyncableDocument(filePath))
+        {
+            return Task.CompletedTask;
+        }
+
+        return EnqueueDocumentSync(() => SendNotificationAsync("textDocument/didOpen", new
         {
             textDocument = new
             {
@@ -152,27 +166,94 @@ public sealed class LspClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
                 version,
                 text
             }
-        }, ct);
+        }, ct));
+    }
 
     public Task DidChangeAsync(string filePath, string fullText, int version, CancellationToken ct = default)
-        => SendNotificationAsync("textDocument/didChange", new
+    {
+        if (!IsSyncableDocument(filePath))
+        {
+            return Task.CompletedTask;
+        }
+
+        return EnqueueDocumentSync(() => SendNotificationAsync("textDocument/didChange", new
         {
             textDocument = new { uri = ToDocumentUri(filePath), version },
             contentChanges = new[] { new { text = fullText } }
-        }, ct);
+        }, ct));
+    }
 
     public Task DidSaveAsync(string filePath, string? text = null, CancellationToken ct = default)
-        => SendNotificationAsync("textDocument/didSave", new
+    {
+        if (!IsSyncableDocument(filePath))
+        {
+            return Task.CompletedTask;
+        }
+
+        return EnqueueDocumentSync(() => SendNotificationAsync("textDocument/didSave", new
         {
             textDocument = new { uri = ToDocumentUri(filePath) },
             text
-        }, ct);
+        }, ct));
+    }
 
     public Task DidCloseAsync(string filePath, CancellationToken ct = default)
-        => SendNotificationAsync("textDocument/didClose", new
+    {
+        if (!IsSyncableDocument(filePath))
+        {
+            return Task.CompletedTask;
+        }
+
+        return EnqueueDocumentSync(() => SendNotificationAsync("textDocument/didClose", new
         {
             textDocument = new { uri = ToDocumentUri(filePath) }
-        }, ct);
+        }, ct));
+    }
+
+    /// <summary>
+    /// 等待已排队的文档同步发送完毕，保证后续交互请求看到最新版本。
+    /// </summary>
+    public async Task FlushDocumentSyncAsync(CancellationToken ct = default)
+    {
+        Task tail;
+        lock (_documentSyncGate)
+        {
+            tail = _documentSyncChain;
+        }
+
+        try
+        {
+            await tail.WaitAsync(ct).ConfigureAwait(false);
+        }
+        catch
+        {
+            // 单次同步失败不阻塞后续请求，诊断与状态由调用方展示。
+        }
+    }
+
+    private Task EnqueueDocumentSync(Func<Task> send)
+    {
+        lock (_documentSyncGate)
+        {
+            var previous = _documentSyncChain;
+            _documentSyncChain = RunDocumentSyncAsync(previous, send);
+            return _documentSyncChain;
+        }
+    }
+
+    private static async Task RunDocumentSyncAsync(Task previous, Func<Task> send)
+    {
+        try
+        {
+            await previous.ConfigureAwait(false);
+        }
+        catch
+        {
+            // 前一条失败不影响后续通知继续发送
+        }
+
+        await send().ConfigureAwait(false);
+    }
 
     public Task UpdateWorkspaceFoldersAsync(IReadOnlyList<string> addedPaths, IReadOnlyList<string> removedPaths, CancellationToken ct = default)
         => SendNotificationAsync("workspace/didChangeWorkspaceFolders", new
@@ -192,6 +273,11 @@ public sealed class LspClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
         string? preprocessorSignature = null,
         CancellationToken ct = default)
     {
+        if (!IsSyncableDocument(filePath))
+        {
+            return null;
+        }
+
         var result = await SendRequestAsync<AstSnapshotDto>(ToolingProtocolConstants.LspAstMethod, new
         {
             uri = ToDocumentUri(filePath),
@@ -211,6 +297,11 @@ public sealed class LspClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
         bool clear = false,
         CancellationToken ct = default)
     {
+        if (!IsSyncableDocument(filePath))
+        {
+            return false;
+        }
+
         return await SendRequestAsync<bool>(ToolingProtocolConstants.LspUpdateDebugSnapshotMethod, new
         {
             uri = ToDocumentUri(filePath),
@@ -222,12 +313,23 @@ public sealed class LspClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
     }
 
     public async Task<IReadOnlyList<LspCompletionItem>> RequestCompletionAsync(
-        string filePath, int line, int character, CancellationToken ct = default)
+        string filePath,
+        int line,
+        int character,
+        int triggerKind = 1,
+        string? triggerCharacter = null,
+        CancellationToken ct = default)
     {
+        if (!IsSyncableDocument(filePath))
+        {
+            return [];
+        }
+
         var raw = await SendRequestAsync<JsonElement>("textDocument/completion", new
         {
             textDocument = new { uri = ToDocumentUri(filePath) },
-            position = new { line, character }
+            position = new { line, character },
+            context = new { triggerKind, triggerCharacter }
         }, ct);
 
         if (raw.ValueKind == JsonValueKind.Array)
@@ -245,6 +347,11 @@ public sealed class LspClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
 
     public async Task<LspHoverResult?> RequestHoverAsync(string filePath, int line, int character, CancellationToken ct = default)
     {
+        if (!IsSyncableDocument(filePath))
+        {
+            return null;
+        }
+
         var raw = await SendRequestAsync<JsonElement>("textDocument/hover", new
         {
             textDocument = new { uri = ToDocumentUri(filePath) },
@@ -273,6 +380,11 @@ public sealed class LspClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
 
     public async Task<LspSignatureHelpResult?> RequestSignatureHelpAsync(string filePath, int line, int character, CancellationToken ct = default)
     {
+        if (!IsSyncableDocument(filePath))
+        {
+            return null;
+        }
+
         var raw = await SendRequestAsync<JsonElement>("textDocument/signatureHelp", new
         {
             textDocument = new { uri = ToDocumentUri(filePath) },
@@ -322,6 +434,11 @@ public sealed class LspClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
 
     public async Task<IReadOnlyList<LspLocation>> RequestDefinitionAsync(string filePath, int line, int character, CancellationToken ct = default)
     {
+        if (!IsSyncableDocument(filePath))
+        {
+            return [];
+        }
+
         var raw = await SendRequestAsync<JsonElement>("textDocument/definition", new
         {
             textDocument = new { uri = ToDocumentUri(filePath) },
@@ -333,6 +450,11 @@ public sealed class LspClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
 
     public async Task<IReadOnlyList<LspLocation>> RequestReferencesAsync(string filePath, int line, int character, bool includeDeclaration = true, CancellationToken ct = default)
     {
+        if (!IsSyncableDocument(filePath))
+        {
+            return [];
+        }
+
         var raw = await SendRequestAsync<JsonElement>("textDocument/references", new
         {
             textDocument = new { uri = ToDocumentUri(filePath) },
@@ -345,6 +467,11 @@ public sealed class LspClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
 
     public async Task<LspWorkspaceEdit?> RequestRenameAsync(string filePath, int line, int character, string newName, CancellationToken ct = default)
     {
+        if (!IsSyncableDocument(filePath))
+        {
+            return null;
+        }
+
         var raw = await SendRequestAsync<JsonElement>("textDocument/rename", new
         {
             textDocument = new { uri = ToDocumentUri(filePath) },
@@ -357,6 +484,11 @@ public sealed class LspClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
 
     public async Task<IReadOnlyList<LspDocumentSymbol>> RequestDocumentSymbolsAsync(string filePath, CancellationToken ct = default)
     {
+        if (!IsSyncableDocument(filePath))
+        {
+            return [];
+        }
+
         var raw = await SendRequestAsync<JsonElement>("textDocument/documentSymbol", new
         {
             textDocument = new { uri = ToDocumentUri(filePath) }
@@ -412,6 +544,11 @@ public sealed class LspClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
 
     public async Task<IReadOnlyList<LspTextEdit>> RequestFormattingAsync(string filePath, int tabSize = 4, bool insertSpaces = true, CancellationToken ct = default)
     {
+        if (!IsSyncableDocument(filePath))
+        {
+            return [];
+        }
+
         var raw = await SendRequestAsync<JsonElement>("textDocument/formatting", new
         {
             textDocument = new { uri = ToDocumentUri(filePath) },
@@ -426,6 +563,11 @@ public sealed class LspClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
     public async Task<IReadOnlyList<LspCodeAction>> RequestCodeActionsAsync(
         string filePath, LspRange range, IReadOnlyList<LspDiagnostic> diagnostics, CancellationToken ct = default)
     {
+        if (!IsSyncableDocument(filePath))
+        {
+            return [];
+        }
+
         var raw = await SendRequestAsync<JsonElement>("textDocument/codeAction", new
         {
             textDocument = new { uri = ToDocumentUri(filePath) },
@@ -451,6 +593,11 @@ public sealed class LspClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
 
     public async Task<IReadOnlyList<LspFoldingRange>> RequestFoldingRangesAsync(string filePath, CancellationToken ct = default)
     {
+        if (!IsSyncableDocument(filePath))
+        {
+            return [];
+        }
+
         var raw = await SendRequestAsync<JsonElement>("textDocument/foldingRange", new
         {
             textDocument = new { uri = ToDocumentUri(filePath) }
@@ -463,6 +610,11 @@ public sealed class LspClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
 
     public async Task<IReadOnlyList<LspDocumentHighlight>> RequestDocumentHighlightsAsync(string filePath, int line, int character, CancellationToken ct = default)
     {
+        if (!IsSyncableDocument(filePath))
+        {
+            return [];
+        }
+
         var raw = await SendRequestAsync<JsonElement>("textDocument/documentHighlight", new
         {
             textDocument = new { uri = ToDocumentUri(filePath) },
@@ -476,6 +628,11 @@ public sealed class LspClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
 
     public async Task<IReadOnlyList<LspDocumentLink>> RequestDocumentLinksAsync(string filePath, CancellationToken ct = default)
     {
+        if (!IsSyncableDocument(filePath))
+        {
+            return [];
+        }
+
         var raw = await SendRequestAsync<JsonElement>("textDocument/documentLink", new
         {
             textDocument = new { uri = ToDocumentUri(filePath) }
@@ -488,6 +645,11 @@ public sealed class LspClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
 
     public async Task<IReadOnlyList<LspCodeLens>> RequestCodeLensAsync(string filePath, CancellationToken ct = default)
     {
+        if (!IsSyncableDocument(filePath))
+        {
+            return [];
+        }
+
         var raw = await SendRequestAsync<JsonElement>("textDocument/codeLens", new
         {
             textDocument = new { uri = ToDocumentUri(filePath) }
@@ -516,6 +678,11 @@ public sealed class LspClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
 
     public async Task<IReadOnlyList<LspInlayHint>> RequestInlayHintsAsync(string filePath, LspRange range, CancellationToken ct = default)
     {
+        if (!IsSyncableDocument(filePath))
+        {
+            return [];
+        }
+
         var raw = await SendRequestAsync<JsonElement>("textDocument/inlayHint", new
         {
             textDocument = new { uri = ToDocumentUri(filePath) },
@@ -547,6 +714,11 @@ public sealed class LspClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
 
     public async Task<IReadOnlyList<LspInlineValue>> RequestInlineValuesAsync(string filePath, LspRange range, LspRange stoppedLocation, CancellationToken ct = default)
     {
+        if (!IsSyncableDocument(filePath))
+        {
+            return [];
+        }
+
         var raw = await SendRequestAsync<JsonElement>("textDocument/inlineValue", new
         {
             textDocument = new { uri = ToDocumentUri(filePath) },
@@ -573,6 +745,11 @@ public sealed class LspClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
 
     public async Task<IReadOnlyList<LspRange>> RequestSelectionRangesAsync(string filePath, int line, int character, CancellationToken ct = default)
     {
+        if (!IsSyncableDocument(filePath))
+        {
+            return [];
+        }
+
         var raw = await SendRequestAsync<JsonElement>("textDocument/selectionRange", new
         {
             textDocument = new { uri = ToDocumentUri(filePath) },
@@ -605,6 +782,11 @@ public sealed class LspClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
 
     public async Task<IReadOnlyList<LspHierarchyItem>> RequestCallHierarchyAsync(string filePath, int line, int character, CancellationToken ct = default)
     {
+        if (!IsSyncableDocument(filePath))
+        {
+            return [];
+        }
+
         var raw = await SendRequestAsync<JsonElement>("textDocument/prepareCallHierarchy", new
         {
             textDocument = new { uri = ToDocumentUri(filePath) },
@@ -616,6 +798,11 @@ public sealed class LspClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
 
     public async Task<IReadOnlyList<LspHierarchyItem>> RequestIncomingCallsAsync(LspHierarchyItem item, CancellationToken ct = default)
     {
+        if (!IsSyncableDocument(FromDocumentUri(item.Uri)))
+        {
+            return [];
+        }
+
         var raw = await SendRequestAsync<JsonElement>("callHierarchy/incomingCalls", new { item = item.RawItem }, ct);
         if (raw.ValueKind != JsonValueKind.Array) return [];
         var list = new List<LspHierarchyItem>();
@@ -632,6 +819,11 @@ public sealed class LspClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
 
     public async Task<IReadOnlyList<LspHierarchyItem>> RequestOutgoingCallsAsync(LspHierarchyItem item, CancellationToken ct = default)
     {
+        if (!IsSyncableDocument(FromDocumentUri(item.Uri)))
+        {
+            return [];
+        }
+
         var raw = await SendRequestAsync<JsonElement>("callHierarchy/outgoingCalls", new { item = item.RawItem }, ct);
         if (raw.ValueKind != JsonValueKind.Array) return [];
         var list = new List<LspHierarchyItem>();
@@ -648,6 +840,11 @@ public sealed class LspClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
 
     public async Task<IReadOnlyList<LspHierarchyItem>> RequestTypeHierarchyAsync(string filePath, int line, int character, CancellationToken ct = default)
     {
+        if (!IsSyncableDocument(filePath))
+        {
+            return [];
+        }
+
         var raw = await SendRequestAsync<JsonElement>("textDocument/prepareTypeHierarchy", new
         {
             textDocument = new { uri = ToDocumentUri(filePath) },
@@ -679,6 +876,7 @@ public sealed class LspClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
 
     private async Task<T?> SendRequestAsync<T>(string method, object? parameters, CancellationToken ct)
     {
+        await FlushDocumentSyncAsync(ct).ConfigureAwait(false);
         var proc = _process ?? throw new InvalidOperationException("LSP 客户端未启动。");
         var element = await SendRequestRawAsync(proc, method, parameters, ct);
         if (element.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined)
