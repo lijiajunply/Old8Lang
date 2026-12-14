@@ -499,20 +499,56 @@
     </Style>
     <Style Selector="TreeView.xcode-tree TreeViewItem">
         <Setter Property="MinHeight" Value="{DynamicResource Density.RowMinHeight}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
         <Setter Property="Foreground" Value="{DynamicResource Text.Primary}" />
     </Style>
-    <Style Selector="TreeView.xcode-tree TreeViewItem:focus-visible /template/ ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource Selection.Inactive}" />
-    </Style>
-    <Style Selector="TreeView.xcode-tree TreeViewItem:focus-visible">
-        <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+    <Style Selector="TreeView.xcode-tree TreeViewItem /template/ Border#PART_LayoutRoot">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
         <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <BrushTransition Property="Background" Duration="{DynamicResource Motion.HoverDuration}" />
+            </Transitions>
+        </Setter>
     </Style>
-    <Style Selector="TreeView.xcode-tree TreeViewItem:selected /template/ ContentPresenter">
+    <Style Selector="TreeView.xcode-tree TreeViewItem /template/ ContentPresenter#PART_HeaderPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="TreeView.xcode-tree TreeViewItem /template/ Border#PART_LayoutRoot:pointerover">
+        <Setter Property="Background" Value="{DynamicResource Control.Hover}" />
+    </Style>
+    <Style Selector="TreeView.xcode-tree TreeViewItem:focus-visible /template/ Border#PART_LayoutRoot">
+        <Setter Property="Background" Value="{DynamicResource Selection.Inactive}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+    </Style>
+    <Style Selector="TreeView.xcode-tree TreeViewItem:focus-visible /template/ ContentPresenter#PART_HeaderPresenter">
+        <Setter Property="Foreground" Value="{DynamicResource Text.Primary}" />
+    </Style>
+    <Style Selector="TreeView.xcode-tree TreeViewItem:focus-visible /template/ ToggleButton#PART_ExpandCollapseChevron">
+        <Setter Property="Foreground" Value="{DynamicResource Text.Primary}" />
+    </Style>
+    <Style Selector="TreeView.xcode-tree TreeViewItem:selected /template/ Border#PART_LayoutRoot">
+        <Setter Property="Background" Value="{DynamicResource Selection.Active}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="TreeView.xcode-tree TreeViewItem:selected /template/ Border#PART_LayoutRoot:pointerover">
         <Setter Property="Background" Value="{DynamicResource Selection.Active}" />
     </Style>
-    <Style Selector="TreeView.xcode-tree TreeViewItem:pointerover /template/ ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource Control.Hover}" />
+    <Style Selector="TreeView.xcode-tree TreeViewItem:selected:focus-visible /template/ Border#PART_LayoutRoot">
+        <Setter Property="Background" Value="{DynamicResource Selection.Active}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+    </Style>
+    <Style Selector="TreeView.xcode-tree TreeViewItem:selected /template/ ContentPresenter#PART_HeaderPresenter">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource Text.Primary}" />
+    </Style>
+    <Style Selector="TreeView.xcode-tree TreeViewItem:selected /template/ ToggleButton#PART_ExpandCollapseChevron">
+        <Setter Property="Foreground" Value="{DynamicResource Text.Primary}" />
     </Style>
     <Style Selector="TreeView.xcode-tree TreeViewItem:selected">
         <Setter Property="Foreground" Value="{DynamicResource Text.Primary}" />

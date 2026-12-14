@@ -2242,20 +2242,28 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     }
 
     /// <summary>
-    /// 悬停查询：只对已同步的 .old8 文档发起，返回 Markdown 文本；不可用时返回 null。
+    /// 悬停查询：只对已同步的 .old8 文档发起，返回包含 Markdown 与范围的完整结果；不可用时返回 null。
     /// </summary>
-    public async Task<string?> RequestHoverTextAsync(int line, int character, CancellationToken ct = default)
+    public async Task<LspHoverResult?> RequestHoverAsync(int line, int character, CancellationToken ct = default)
     {
         if (ActiveTab is null || !ActiveTab.IsOld8File || !_lspClient.IsRunning) return null;
         try
         {
-            var hover = await _lspClient.RequestHoverAsync(ActiveTab.FilePath, line, character, ct);
-            return hover?.MarkdownContent;
+            return await _lspClient.RequestHoverAsync(ActiveTab.FilePath, line, character, ct);
         }
         catch
         {
             return null;
         }
+    }
+
+    /// <summary>
+    /// 悬停查询：只对已同步的 .old8 文档发起，返回 Markdown 文本；不可用时返回 null。
+    /// </summary>
+    public async Task<string?> RequestHoverTextAsync(int line, int character, CancellationToken ct = default)
+    {
+        var hover = await RequestHoverAsync(line, character, ct);
+        return hover?.MarkdownContent;
     }
 
     public async Task UpdateHoverAndSignatureAsync(int line, int character)

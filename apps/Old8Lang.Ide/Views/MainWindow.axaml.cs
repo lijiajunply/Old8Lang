@@ -10,9 +10,11 @@ using Avalonia.Platform.Storage;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using AvaloniaEdit;
 using AvaloniaEdit.CodeCompletion;
 using AvaloniaEdit.Document;
 using AvaloniaEdit.Editing;
+using AvaloniaEdit.Rendering;
 using AvaloniaEdit.TextMate;
 using Old8Lang.Ide.Core.Dap;
 using Old8Lang.Ide.Core.Documents;
@@ -42,7 +44,10 @@ public partial class MainWindow : Window
     private CompletionWindow? _completionWindow;
     private CancellationTokenSource? _completionCts;
     private CancellationTokenSource? _hoverCts;
+    private CancellationTokenSource? _hoverCloseCts;
     private Popup? _hoverPopup;
+    private Control? _hoverPopupContent;
+    private LspRange? _activeHoverRange;
     private bool _suppressTextChanged;
     private MainViewModel? _vm;
     private int _hoverLine = -1;
@@ -78,7 +83,11 @@ public partial class MainWindow : Window
         AddHandler(KeyDownEvent, OnWindowTunnelKeyDown, RoutingStrategies.Tunnel, handledEventsToo: true);
         AddHandler(KeyUpEvent, OnWindowTunnelKeyUp, RoutingStrategies.Tunnel, handledEventsToo: true);
         AddHandler(TextInputEvent, OnWindowTunnelTextInput, RoutingStrategies.Tunnel, handledEventsToo: true);
-        Deactivated += (_, _) => _doubleShiftDetector.OnFocusLost();
+        Deactivated += (_, _) =>
+        {
+            _doubleShiftDetector.OnFocusLost();
+            HideHover();
+        };
         foreach (var splitter in new[] { LeftSplitter, RightSplitter, BottomSplitter })
         {
             splitter.AddHandler(Thumb.DragStartedEvent, OnSplitterDragStarted);
@@ -95,6 +104,7 @@ public partial class MainWindow : Window
         CodeEditor.TextArea.TextView.ScrollOffsetChanged += OnEditorScrollOffsetChanged;
         CodeEditor.TextArea.TextView.PointerMoved += OnEditorPointerMoved;
         CodeEditor.TextArea.TextView.PointerExited += OnEditorPointerExited;
+        CodeEditor.TextArea.TextView.PointerPressed += (_, _) => HideHover();
         _completionTimer.Tick += OnCompletionTimerTick;
         ConfigureMargin();
 
@@ -535,6 +545,7 @@ public partial class MainWindow : Window
 
     private void OnWindowSizeChanged(object? sender, SizeChangedEventArgs e)
     {
+        HideHover();
         if (!_workspaceLayoutInitialized) return;
         ApplyWorkspaceLayout();
     }
@@ -1167,10 +1178,12 @@ public partial class MainWindow : Window
         _ideMargin.InvalidateVisual();
     }
 
-    private void OnEditorPointerExited(object? sender, PointerEventArgs e) => HideHover();
+    private void OnEditorPointerExited(object? sender, PointerEventArgs e) => ScheduleHoverClose();
 
     private void OnEditorPointerMoved(object? sender, PointerEventArgs e)
     {
+        CancelScheduledHoverClose();
+
         if (_vm?.ActiveTab is not { IsOld8File: true, IsReadOnly: false })
         {
             HideHover();
@@ -1189,6 +1202,12 @@ public partial class MainWindow : Window
         if (position is null)
         {
             HideHover();
+            return;
+        }
+
+        if (_hoverPopup is { IsOpen: true } &&
+            EditorHoverHelper.ContainsPosition(_activeHoverRange, position.Value.Line - 1, position.Value.Column - 1))
+        {
             return;
         }
 
@@ -1218,18 +1237,43 @@ public partial class MainWindow : Window
 
         if (token.IsCancellationRequested || _vm is null) return;
 
-        var text = await _vm.RequestHoverTextAsync(line - 1, column - 1, token);
-        if (token.IsCancellationRequested || string.IsNullOrWhiteSpace(text)) return;
+        var hover = await _vm.RequestHoverAsync(line - 1, column - 1, token);
+        if (token.IsCancellationRequested || hover is null || string.IsNullOrWhiteSpace(hover.MarkdownContent)) return;
         if (_hoverLine != line || _hoverColumn != column) return;
-        if (_completionWindow is not null || !CodeEditor.IsPointerOver) return;
+        if (_completionWindow is not null || !CodeEditor.TextArea.TextView.IsPointerOver) return;
 
-        ShowHoverPopup(text);
+        var lineText = line >= 1 && line <= CodeEditor.Document.LineCount
+            ? CodeEditor.Document.GetText(CodeEditor.Document.GetLineByNumber(line))
+            : null;
+        _activeHoverRange = EditorHoverHelper.ResolveEffectiveRange(hover.Range, lineText, line - 1, column - 1);
+
+        ShowHoverPopup(hover.MarkdownContent, line, column);
     }
 
-    private void ShowHoverPopup(string markdown)
+    private void ShowHoverPopup(string markdown, int line, int column)
     {
-        // 保留 _hoverLine/_hoverColumn：同一字符上的鼠标微动不应关闭并延迟重开悬浮。
+        // 保留 _hoverLine/_hoverColumn/_activeHoverRange：同一符号上的鼠标微动不应关闭并延迟重开悬浮。
         CloseHoverPopup();
+
+        var textView = CodeEditor.TextArea.TextView;
+        textView.EnsureVisualLines();
+
+        var anchorColumn = _activeHoverRange is not null && _activeHoverRange.Start.Line == line - 1
+            ? Math.Max(1, _activeHoverRange.Start.Character + 1)
+            : column;
+        var anchorPos = new TextViewPosition(line, anchorColumn);
+        var lineTop = textView.GetVisualPosition(anchorPos, VisualYPosition.LineTop) - textView.ScrollOffset;
+        var lineBottom = textView.GetVisualPosition(anchorPos, VisualYPosition.LineBottom) - textView.ScrollOffset;
+        var lineHeight = Math.Max(lineBottom.Y - lineTop.Y, textView.DefaultLineHeight);
+
+        if (lineBottom.Y < 0 || lineTop.Y > textView.Bounds.Height)
+        {
+            return;
+        }
+
+        // 上下各留 6px 缓冲，确保向下弹出或自动向上翻转时均不覆盖当前行与鼠标指针，避免 PointerExited 闪烁循环。
+        var anchorRect = new Rect(Math.Max(0, lineTop.X), lineTop.Y, 1, lineHeight)
+            .Inflate(new Thickness(0, 6));
 
         var text = new TextBlock
         {
@@ -1251,15 +1295,58 @@ public partial class MainWindow : Window
             Padding = new Thickness(9, 7),
             Child = text
         };
+        border.PointerEntered += (_, _) => CancelScheduledHoverClose();
+        border.PointerExited += (_, _) => ScheduleHoverClose();
+        _hoverPopupContent = border;
 
         _hoverPopup = new Popup
         {
-            PlacementTarget = CodeEditor,
-            Placement = PlacementMode.Pointer,
-            IsLightDismissEnabled = true,
+            PlacementTarget = textView,
+            Placement = PlacementMode.BottomEdgeAlignedLeft,
+            PlacementRect = anchorRect,
+            IsLightDismissEnabled = false,
             Child = border
         };
         _hoverPopup.Open();
+    }
+
+    private void ScheduleHoverClose()
+    {
+        CancelScheduledHoverClose();
+        if (_hoverPopup is not { IsOpen: true } && _hoverCts is null)
+        {
+            return;
+        }
+
+        var cts = new CancellationTokenSource();
+        _hoverCloseCts = cts;
+        _ = CloseHoverAfterGracePeriodAsync(cts.Token);
+    }
+
+    private async Task CloseHoverAfterGracePeriodAsync(CancellationToken token)
+    {
+        try
+        {
+            await Task.Delay(100, token);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        if (token.IsCancellationRequested) return;
+        if (CodeEditor.TextArea.TextView.IsPointerOver || _hoverPopupContent?.IsPointerOver == true)
+        {
+            return;
+        }
+
+        HideHover();
+    }
+
+    private void CancelScheduledHoverClose()
+    {
+        _hoverCloseCts?.Cancel();
+        _hoverCloseCts = null;
     }
 
     private void HideHover()
@@ -1267,14 +1354,17 @@ public partial class MainWindow : Window
         CloseHoverPopup();
         _hoverLine = -1;
         _hoverColumn = -1;
+        _activeHoverRange = null;
     }
 
     private void CloseHoverPopup()
     {
+        CancelScheduledHoverClose();
         _hoverCts?.Cancel();
         _hoverCts = null;
         _hoverPopup?.Close();
         _hoverPopup = null;
+        _hoverPopupContent = null;
     }
 
     private async void OnEditorKeyDown(object? sender, KeyEventArgs e)
