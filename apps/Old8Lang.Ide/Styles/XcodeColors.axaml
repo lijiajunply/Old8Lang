@@ -1,86 +1,148 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Old8Lang 语义色板（Light / Dark）。数值为 Old8Lang 初始设计值，需在真实 UI 检查对比度。
+         旧 Xcode* 键保留为别名，便于逐步迁移调用。 -->
     <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Light">
-            <!-- 核心表面色 -->
-            <SolidColorBrush x:Key="XcodeWindowBgBrush" Color="#F5F5F7" />
-            <SolidColorBrush x:Key="XcodeToolbarBrush" Color="#EFEFF2" />
-            <SolidColorBrush x:Key="XcodeSidebarBrush" Color="#DCECECF0" />
-            <SolidColorBrush x:Key="XcodeInspectorBrush" Color="#F3F3F5" />
-            <SolidColorBrush x:Key="XcodeDebugAreaBrush" Color="#F8F8FA" />
+            <!-- 语义表面色 -->
+            <SolidColorBrush x:Key="Surface.Window" Color="#F5F5F7" />
+            <SolidColorBrush x:Key="Surface.Editor" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="Surface.Panel" Color="#F0F0F4" />
+            <SolidColorBrush x:Key="Surface.Popup" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="Surface.Toolbar" Color="#F0F0F4" />
+            <SolidColorBrush x:Key="Surface.TabBar" Color="#E8E8ED" />
+            <SolidColorBrush x:Key="Surface.TabHover" Color="#DFDFE4" />
+            <SolidColorBrush x:Key="Surface.JumpBar" Color="#FAFAFC" />
+            <SolidColorBrush x:Key="Surface.Card" Color="#EFEFF3" />
 
-            <!-- 编辑器与标签 -->
-            <SolidColorBrush x:Key="XcodeEditorBgBrush" Color="#FFFFFF" />
-            <SolidColorBrush x:Key="XcodeEditorFgBrush" Color="#1D1D1F" />
-            <SolidColorBrush x:Key="XcodeEditorLineNumberBrush" Color="#8E8E93" />
-            <SolidColorBrush x:Key="XcodeTabBarBgBrush" Color="#E9E9EC" />
-            <SolidColorBrush x:Key="XcodeTabActiveBgBrush" Color="#FFFFFF" />
-            <SolidColorBrush x:Key="XcodeTabHoverBgBrush" Color="#DFDFE4" />
-            <SolidColorBrush x:Key="XcodeJumpBarBgBrush" Color="#FAFAFC" />
+            <!-- 语义文字色 -->
+            <SolidColorBrush x:Key="Text.Primary" Color="#1D1D1F" />
+            <SolidColorBrush x:Key="Text.Secondary" Color="#55555A" />
+            <SolidColorBrush x:Key="Text.Muted" Color="#626267" />
+            <SolidColorBrush x:Key="Text.Disabled" Color="#77777D" />
+            <SolidColorBrush x:Key="Text.OnAccent" Color="#FFFFFF" />
 
-            <!-- Activity 胶囊与卡片 -->
-            <SolidColorBrush x:Key="XcodeActivityPillBrush" Color="#E4E4E8" />
-            <SolidColorBrush x:Key="XcodeActivityPillBorderBrush" Color="#D1D1D6" />
-            <SolidColorBrush x:Key="XcodeCardBgBrush" Color="#EFEFF3" />
+            <!-- 边框、强调与选中 -->
+            <SolidColorBrush x:Key="Border.Default" Color="#D1D1D6" />
+            <SolidColorBrush x:Key="Border.Subtle" Color="#DCDCE0" />
+            <SolidColorBrush x:Key="Accent" Color="#0069D9" />
+            <SolidColorBrush x:Key="Accent.Soft" Color="#1F0069D9" />
+            <SolidColorBrush x:Key="Selection.Active" Color="#D8E9FF" />
+            <SolidColorBrush x:Key="Selection.Inactive" Color="#E6E6EB" />
 
-            <!-- 1px 极细分割线与交互态 -->
-            <SolidColorBrush x:Key="XcodeHairlineBrush" Color="#D1D1D6" />
-            <SolidColorBrush x:Key="XcodeSubtleBorderBrush" Color="#DCDCE0" />
-            <SolidColorBrush x:Key="XcodeControlHoverBrush" Color="#14000000" />
-            <SolidColorBrush x:Key="XcodeControlPressedBrush" Color="#22000000" />
-            <SolidColorBrush x:Key="XcodeSegmentedBgBrush" Color="#10000000" />
-            <SolidColorBrush x:Key="XcodeSegmentedActiveBgBrush" Color="#FFFFFF" />
+            <!-- 交互态 -->
+            <SolidColorBrush x:Key="Control.Hover" Color="#14000000" />
+            <SolidColorBrush x:Key="Control.Pressed" Color="#22000000" />
+            <SolidColorBrush x:Key="Control.SegmentedBg" Color="#10000000" />
+            <SolidColorBrush x:Key="Control.SegmentedActive" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="Control.DisabledBackground" Color="#E4E4E8" />
 
-            <!-- 文字与强调色 -->
-            <SolidColorBrush x:Key="XcodePrimaryTextBrush" Color="#1D1D1F" />
-            <SolidColorBrush x:Key="XcodeSecondaryTextBrush" Color="#55555A" />
-            <SolidColorBrush x:Key="XcodeMutedTextBrush" Color="#86868B" />
-            <SolidColorBrush x:Key="XcodeAccentBrush" Color="#007AFF" />
-            <SolidColorBrush x:Key="XcodeAccentSoftBrush" Color="#1F007AFF" />
-            <SolidColorBrush x:Key="XcodeErrorBrush" Color="#D70015" />
-            <SolidColorBrush x:Key="XcodeWarningBrush" Color="#C96A00" />
-            <SolidColorBrush x:Key="XcodeSuccessBrush" Color="#248A3D" />
+            <!-- 状态色（始终配合文字/形状，不单独承担含义） -->
+            <SolidColorBrush x:Key="Status.Error" Color="#C62828" />
+            <SolidColorBrush x:Key="Status.Warning" Color="#875300" />
+            <SolidColorBrush x:Key="Status.Success" Color="#20743A" />
+
+            <!-- 兼容别名：现有 Xcode* 调用 -->
+            <StaticResource x:Key="XcodeWindowBgBrush" ResourceKey="Surface.Window" />
+            <StaticResource x:Key="XcodeToolbarBrush" ResourceKey="Surface.Toolbar" />
+            <StaticResource x:Key="XcodeSidebarBrush" ResourceKey="Surface.Panel" />
+            <StaticResource x:Key="XcodeInspectorBrush" ResourceKey="Surface.Panel" />
+            <StaticResource x:Key="XcodeDebugAreaBrush" ResourceKey="Surface.Panel" />
+            <StaticResource x:Key="XcodeEditorBgBrush" ResourceKey="Surface.Editor" />
+            <StaticResource x:Key="XcodeEditorFgBrush" ResourceKey="Text.Primary" />
+            <StaticResource x:Key="XcodeEditorLineNumberBrush" ResourceKey="Text.Muted" />
+            <StaticResource x:Key="XcodeTabBarBgBrush" ResourceKey="Surface.TabBar" />
+            <StaticResource x:Key="XcodeTabActiveBgBrush" ResourceKey="Surface.Editor" />
+            <StaticResource x:Key="XcodeTabHoverBgBrush" ResourceKey="Surface.TabHover" />
+            <StaticResource x:Key="XcodeJumpBarBgBrush" ResourceKey="Surface.JumpBar" />
+            <StaticResource x:Key="XcodeActivityPillBrush" ResourceKey="Surface.Panel" />
+            <StaticResource x:Key="XcodeActivityPillBorderBrush" ResourceKey="Border.Default" />
+            <StaticResource x:Key="XcodeCardBgBrush" ResourceKey="Surface.Card" />
+            <StaticResource x:Key="XcodeHairlineBrush" ResourceKey="Border.Default" />
+            <StaticResource x:Key="XcodeSubtleBorderBrush" ResourceKey="Border.Subtle" />
+            <StaticResource x:Key="XcodeControlHoverBrush" ResourceKey="Control.Hover" />
+            <StaticResource x:Key="XcodeControlPressedBrush" ResourceKey="Control.Pressed" />
+            <StaticResource x:Key="XcodeSegmentedBgBrush" ResourceKey="Control.SegmentedBg" />
+            <StaticResource x:Key="XcodeSegmentedActiveBgBrush" ResourceKey="Control.SegmentedActive" />
+            <StaticResource x:Key="XcodePrimaryTextBrush" ResourceKey="Text.Primary" />
+            <StaticResource x:Key="XcodeSecondaryTextBrush" ResourceKey="Text.Secondary" />
+            <StaticResource x:Key="XcodeMutedTextBrush" ResourceKey="Text.Muted" />
+            <StaticResource x:Key="XcodeAccentBrush" ResourceKey="Accent" />
+            <StaticResource x:Key="XcodeAccentSoftBrush" ResourceKey="Accent.Soft" />
+            <StaticResource x:Key="XcodeErrorBrush" ResourceKey="Status.Error" />
+            <StaticResource x:Key="XcodeWarningBrush" ResourceKey="Status.Warning" />
+            <StaticResource x:Key="XcodeSuccessBrush" ResourceKey="Status.Success" />
         </ResourceDictionary>
 
         <ResourceDictionary x:Key="Dark">
-            <!-- 核心表面色（Xcode 16 Dark 调色板） -->
-            <SolidColorBrush x:Key="XcodeWindowBgBrush" Color="#1E1E22" />
-            <SolidColorBrush x:Key="XcodeToolbarBrush" Color="#28282C" />
-            <SolidColorBrush x:Key="XcodeSidebarBrush" Color="#D8232327" />
-            <SolidColorBrush x:Key="XcodeInspectorBrush" Color="#232327" />
-            <SolidColorBrush x:Key="XcodeDebugAreaBrush" Color="#1C1C20" />
+            <!-- 语义表面色 -->
+            <SolidColorBrush x:Key="Surface.Window" Color="#1E1E22" />
+            <SolidColorBrush x:Key="Surface.Editor" Color="#1F1F24" />
+            <SolidColorBrush x:Key="Surface.Panel" Color="#27272D" />
+            <SolidColorBrush x:Key="Surface.Popup" Color="#303038" />
+            <SolidColorBrush x:Key="Surface.Toolbar" Color="#27272D" />
+            <SolidColorBrush x:Key="Surface.TabBar" Color="#242429" />
+            <SolidColorBrush x:Key="Surface.TabHover" Color="#2E2E34" />
+            <SolidColorBrush x:Key="Surface.JumpBar" Color="#222227" />
+            <SolidColorBrush x:Key="Surface.Card" Color="#2A2A30" />
 
-            <!-- 编辑器与标签 -->
-            <SolidColorBrush x:Key="XcodeEditorBgBrush" Color="#1F1F24" />
-            <SolidColorBrush x:Key="XcodeEditorFgBrush" Color="#E6E6EB" />
-            <SolidColorBrush x:Key="XcodeEditorLineNumberBrush" Color="#6C6C75" />
-            <SolidColorBrush x:Key="XcodeTabBarBgBrush" Color="#242428" />
-            <SolidColorBrush x:Key="XcodeTabActiveBgBrush" Color="#1F1F24" />
-            <SolidColorBrush x:Key="XcodeTabHoverBgBrush" Color="#2E2E34" />
-            <SolidColorBrush x:Key="XcodeJumpBarBgBrush" Color="#222227" />
+            <!-- 语义文字色 -->
+            <SolidColorBrush x:Key="Text.Primary" Color="#ECECF1" />
+            <SolidColorBrush x:Key="Text.Secondary" Color="#AEAEB6" />
+            <SolidColorBrush x:Key="Text.Muted" Color="#9A9AA3" />
+            <SolidColorBrush x:Key="Text.Disabled" Color="#8E8E98" />
+            <SolidColorBrush x:Key="Text.OnAccent" Color="#1D1D1F" />
 
-            <!-- Activity 胶囊与卡片 -->
-            <SolidColorBrush x:Key="XcodeActivityPillBrush" Color="#323238" />
-            <SolidColorBrush x:Key="XcodeActivityPillBorderBrush" Color="#42424A" />
-            <SolidColorBrush x:Key="XcodeCardBgBrush" Color="#2A2A30" />
+            <!-- 边框、强调与选中 -->
+            <SolidColorBrush x:Key="Border.Default" Color="#45454F" />
+            <SolidColorBrush x:Key="Border.Subtle" Color="#3E3E46" />
+            <SolidColorBrush x:Key="Accent" Color="#59A7FF" />
+            <SolidColorBrush x:Key="Accent.Soft" Color="#2959A7FF" />
+            <SolidColorBrush x:Key="Selection.Active" Color="#23446B" />
+            <SolidColorBrush x:Key="Selection.Inactive" Color="#373740" />
 
-            <!-- 1px 极细分割线与交互态 -->
-            <SolidColorBrush x:Key="XcodeHairlineBrush" Color="#36363D" />
-            <SolidColorBrush x:Key="XcodeSubtleBorderBrush" Color="#3E3E46" />
-            <SolidColorBrush x:Key="XcodeControlHoverBrush" Color="#1AFFFFFF" />
-            <SolidColorBrush x:Key="XcodeControlPressedBrush" Color="#28FFFFFF" />
-            <SolidColorBrush x:Key="XcodeSegmentedBgBrush" Color="#14FFFFFF" />
-            <SolidColorBrush x:Key="XcodeSegmentedActiveBgBrush" Color="#3C3C44" />
+            <!-- 交互态 -->
+            <SolidColorBrush x:Key="Control.Hover" Color="#1AFFFFFF" />
+            <SolidColorBrush x:Key="Control.Pressed" Color="#28FFFFFF" />
+            <SolidColorBrush x:Key="Control.SegmentedBg" Color="#14FFFFFF" />
+            <SolidColorBrush x:Key="Control.SegmentedActive" Color="#3C3C44" />
+            <SolidColorBrush x:Key="Control.DisabledBackground" Color="#2C2C33" />
 
-            <!-- 文字与强调色 -->
-            <SolidColorBrush x:Key="XcodePrimaryTextBrush" Color="#ECECF1" />
-            <SolidColorBrush x:Key="XcodeSecondaryTextBrush" Color="#AEAEB6" />
-            <SolidColorBrush x:Key="XcodeMutedTextBrush" Color="#7D7D87" />
-            <SolidColorBrush x:Key="XcodeAccentBrush" Color="#0A84FF" />
-            <SolidColorBrush x:Key="XcodeAccentSoftBrush" Color="#290A84FF" />
-            <SolidColorBrush x:Key="XcodeErrorBrush" Color="#FF453A" />
-            <SolidColorBrush x:Key="XcodeWarningBrush" Color="#FFD60A" />
-            <SolidColorBrush x:Key="XcodeSuccessBrush" Color="#30D158" />
+            <!-- 状态色（始终配合文字/形状，不单独承担含义） -->
+            <SolidColorBrush x:Key="Status.Error" Color="#FF8A80" />
+            <SolidColorBrush x:Key="Status.Warning" Color="#FFD166" />
+            <SolidColorBrush x:Key="Status.Success" Color="#74D998" />
+
+            <!-- 兼容别名：现有 Xcode* 调用 -->
+            <StaticResource x:Key="XcodeWindowBgBrush" ResourceKey="Surface.Window" />
+            <StaticResource x:Key="XcodeToolbarBrush" ResourceKey="Surface.Toolbar" />
+            <StaticResource x:Key="XcodeSidebarBrush" ResourceKey="Surface.Panel" />
+            <StaticResource x:Key="XcodeInspectorBrush" ResourceKey="Surface.Panel" />
+            <StaticResource x:Key="XcodeDebugAreaBrush" ResourceKey="Surface.Panel" />
+            <StaticResource x:Key="XcodeEditorBgBrush" ResourceKey="Surface.Editor" />
+            <StaticResource x:Key="XcodeEditorFgBrush" ResourceKey="Text.Primary" />
+            <StaticResource x:Key="XcodeEditorLineNumberBrush" ResourceKey="Text.Muted" />
+            <StaticResource x:Key="XcodeTabBarBgBrush" ResourceKey="Surface.TabBar" />
+            <StaticResource x:Key="XcodeTabActiveBgBrush" ResourceKey="Surface.Editor" />
+            <StaticResource x:Key="XcodeTabHoverBgBrush" ResourceKey="Surface.TabHover" />
+            <StaticResource x:Key="XcodeJumpBarBgBrush" ResourceKey="Surface.JumpBar" />
+            <StaticResource x:Key="XcodeActivityPillBrush" ResourceKey="Surface.Panel" />
+            <StaticResource x:Key="XcodeActivityPillBorderBrush" ResourceKey="Border.Default" />
+            <StaticResource x:Key="XcodeCardBgBrush" ResourceKey="Surface.Card" />
+            <StaticResource x:Key="XcodeHairlineBrush" ResourceKey="Border.Default" />
+            <StaticResource x:Key="XcodeSubtleBorderBrush" ResourceKey="Border.Subtle" />
+            <StaticResource x:Key="XcodeControlHoverBrush" ResourceKey="Control.Hover" />
+            <StaticResource x:Key="XcodeControlPressedBrush" ResourceKey="Control.Pressed" />
+            <StaticResource x:Key="XcodeSegmentedBgBrush" ResourceKey="Control.SegmentedBg" />
+            <StaticResource x:Key="XcodeSegmentedActiveBgBrush" ResourceKey="Control.SegmentedActive" />
+            <StaticResource x:Key="XcodePrimaryTextBrush" ResourceKey="Text.Primary" />
+            <StaticResource x:Key="XcodeSecondaryTextBrush" ResourceKey="Text.Secondary" />
+            <StaticResource x:Key="XcodeMutedTextBrush" ResourceKey="Text.Muted" />
+            <StaticResource x:Key="XcodeAccentBrush" ResourceKey="Accent" />
+            <StaticResource x:Key="XcodeAccentSoftBrush" ResourceKey="Accent.Soft" />
+            <StaticResource x:Key="XcodeErrorBrush" ResourceKey="Status.Error" />
+            <StaticResource x:Key="XcodeWarningBrush" ResourceKey="Status.Warning" />
+            <StaticResource x:Key="XcodeSuccessBrush" ResourceKey="Status.Success" />
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 </ResourceDictionary>

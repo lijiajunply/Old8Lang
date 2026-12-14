@@ -62,10 +62,17 @@ public sealed class IdeSessionState
     public List<string> PreprocessorSymbols { get; set; } = [];
     public List<PersistedBreakpoint> Breakpoints { get; set; } = [];
     public string? LastScriptName { get; set; }
-    public double LeftPaneWidth { get; set; } = 240;
-    public double RightPaneWidth { get; set; } = 360;
+    public double LeftPaneWidth { get; set; } = 250;
+    public double RightPaneWidth { get; set; } = 320;
     public double BottomPaneHeight { get; set; } = 220;
     public string? ThemePreference { get; set; }
+    public string? DensityPreference { get; set; }
+    public bool IsLeftSidebarVisible { get; set; } = true;
+    public bool IsRightInspectorVisible { get; set; }
+    public bool IsBottomDebugAreaVisible { get; set; } = true;
+    public int LeftTabIndex { get; set; }
+    public int RightTabIndex { get; set; }
+    public int BottomTabIndex { get; set; }
 }
 
 /// <summary>

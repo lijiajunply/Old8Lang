@@ -1,0 +1,215 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Old8Lang.Ide.ViewModels"
+             x:Class="Old8Lang.Ide.Views.Shell.TitleToolbarView"
+             x:DataType="vm:MainViewModel">
+        <!-- ==================== 统一标题工具栏 (Unified Toolbar) ==================== -->
+        <Border Name="TitleToolbar"
+                Height="{DynamicResource Density.ToolbarHeight}"
+                Padding="0,0,10,0"
+                Background="{DynamicResource Surface.Toolbar}"
+                BorderBrush="{DynamicResource Border.Default}"
+                BorderThickness="0,0,0,1"
+                PointerPressed="OnTitleBarPointerPressed"
+                DoubleTapped="OnTitleBarDoubleTapped">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+                <!-- 主操作组：始终可见；次级动作在窄窗口进入“更多” -->
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Spacing="4">
+                    <Border Name="TrafficLightSpacer" Width="76" Background="Transparent" />
+
+                    <ToggleButton Classes="xcode-pane-toggle"
+                                  IsChecked="{Binding IsLeftSidebarVisible}"
+                                  ToolTip.Tip="显示/隐藏左侧导航栏 (Cmd+0)"
+                                  AutomationProperties.Name="切换左侧导航栏">
+                        <Path Classes="xcode-stroke-icon" Data="{StaticResource IconSidebarLeft}" />
+                    </ToggleButton>
+
+                    <Border Width="1" Height="16" Margin="4,0" Background="{DynamicResource Border.Default}" />
+
+                    <!-- 执行组：运行 / 停止 / 构建 / 模式 / 环境 -->
+                    <Button Classes="xcode-run-btn"
+                            Command="{Binding RunCommand}"
+                            IsEnabled="{Binding !IsRunning}"
+                            ToolTip.Tip="运行 (Cmd+R)"
+                            AutomationProperties.Name="运行">
+                        <Path Classes="xcode-fill-icon" Data="{StaticResource IconPlay}" />
+                    </Button>
+                    <Button Classes="xcode-toolbar-btn"
+                            Command="{Binding StopRunCommand}"
+                            IsEnabled="{Binding IsRunning}"
+                            ToolTip.Tip="停止运行 (Cmd+.)"
+                            AutomationProperties.Name="停止运行">
+                        <Path Classes="xcode-fill-icon" Data="{StaticResource IconStop}" Width="11" Height="11" />
+                    </Button>
+                    <Button Classes="xcode-toolbar-btn"
+                            Command="{Binding BuildCommand}"
+                            IsEnabled="{Binding !IsBuilding}"
+                            ToolTip.Tip="纯构建：编译生成 VM/IL 快照 (Cmd+B)"
+                            AutomationProperties.Name="构建">
+                        <Path Classes="xcode-stroke-icon" Data="{StaticResource IconHammer}" />
+                    </Button>
+
+                    <Border Width="1" Height="16" Margin="4,0" Background="{DynamicResource Border.Default}" />
+
+                    <ComboBox Width="100" Height="{DynamicResource Density.ControlMinHeight}" FontSize="12" Padding="8,2"
+                              ItemsSource="{Binding AvailableModes}"
+                              SelectedItem="{Binding SelectedMode}"
+                              ToolTip.Tip="执行模式 (Interpreter / VM / IL)"
+                              AutomationProperties.Name="执行模式" />
+                    <ComboBox Width="88" Height="{DynamicResource Density.ControlMinHeight}" FontSize="12" Padding="8,2"
+                              ItemsSource="{Binding AvailableEnvironments}"
+                              SelectedItem="{Binding SelectedEnvironment}"
+                              ToolTip.Tip="运行环境配置"
+                              AutomationProperties.Name="运行环境" />
+                    <Button Classes="xcode-toolbar-btn" ToolTip.Tip="预处理符号 (-D) 配置" AutomationProperties.Name="预处理符号">
+                        <Path Classes="xcode-stroke-icon" Data="{StaticResource IconSliders}" />
+                        <Button.Flyout>
+                            <Flyout Placement="BottomEdgeAlignedLeft">
+                                <StackPanel Width="240" Spacing="8" Margin="4">
+                                    <TextBlock Text="预处理符号 (-D)" FontSize="12" FontWeight="SemiBold" />
+                                    <TextBox PlaceholderText="例如：DEBUG;FEATURE_X"
+                                             FontSize="12"
+                                             Text="{Binding PreprocessorSymbolsText}" />
+                                    <TextBlock Text="多个符号用分号、逗号或空格分隔" FontSize="12"
+                                               Foreground="{DynamicResource Text.Muted}" />
+                                </StackPanel>
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
+
+                    <Button Classes="xcode-toolbar-btn"
+                            Command="{Binding ShowProjectSearchCommand}"
+                            ToolTip.Tip="搜索项目（左侧搜索面板）"
+                            AutomationProperties.Name="搜索项目">
+                        <Path Classes="xcode-stroke-icon" Data="{StaticResource IconSearch}" />
+                    </Button>
+
+                    <!-- 次级动作组：宽窗口直接显示 -->
+                    <StackPanel Name="SecondaryToolbarActions" Orientation="Horizontal" VerticalAlignment="Center" Spacing="3">
+                        <Border Width="1" Height="16" Margin="4,0" Background="{DynamicResource Border.Default}" />
+                        <Button Name="OpenFileButton" Classes="xcode-toolbar-btn"
+                                Click="OnOpenFileClicked"
+                                ToolTip.Tip="打开 .old8 文件 (Cmd+O)"
+                                AutomationProperties.Name="打开文件">
+                            <Path Classes="xcode-stroke-icon" Data="{StaticResource IconFile}" />
+                        </Button>
+                        <Button Name="OpenFolderButton" Classes="xcode-toolbar-btn"
+                                Click="OnOpenFolderClicked"
+                                ToolTip.Tip="打开项目文件夹 (Cmd+Shift+O)"
+                                AutomationProperties.Name="打开项目文件夹">
+                            <Path Classes="xcode-stroke-icon" Data="{StaticResource IconFolder}" />
+                        </Button>
+                        <Button Classes="xcode-toolbar-btn"
+                                Command="{Binding SaveActiveDocumentCommand}"
+                                ToolTip.Tip="保存当前文件 (Cmd+S)"
+                                AutomationProperties.Name="保存">
+                            <Path Classes="xcode-stroke-icon" Data="{StaticResource IconSave}" />
+                        </Button>
+                        <Button Classes="xcode-toolbar-btn"
+                                Command="{Binding RunLastScriptCommand}"
+                                IsEnabled="{Binding HasLastScript}"
+                                ToolTip.Tip="重新运行上次项目脚本 (old8lang run)"
+                                AutomationProperties.Name="运行上次脚本">
+                            <Path Classes="xcode-stroke-icon" Data="{StaticResource IconTerminal}" />
+                        </Button>
+                        <Button Classes="xcode-toolbar-btn"
+                                Command="{Binding RunProjectEntryCommand}"
+                                IsEnabled="{Binding !IsRunning}"
+                                ToolTip.Tip="运行项目 main 入口"
+                                AutomationProperties.Name="运行项目入口">
+                            <Path Classes="xcode-stroke-icon" Data="{StaticResource IconFolder}" />
+                        </Button>
+
+                        <Border Width="1" Height="16" Margin="4,0" Background="{DynamicResource Border.Default}" />
+
+                        <Button Classes="xcode-toolbar-btn"
+                                Command="{Binding SyntaxCheckCommand}"
+                                ToolTip.Tip="仅语法检查 (-s)"
+                                AutomationProperties.Name="语法检查">
+                            <Path Classes="xcode-stroke-icon" Data="{StaticResource IconCheckCircle}" />
+                        </Button>
+                        <Button Classes="xcode-toolbar-btn"
+                                Command="{Binding StartDebugCommand}"
+                                ToolTip.Tip="启动 DAP 调试 (F5)"
+                                AutomationProperties.Name="启动调试">
+                            <Path Classes="xcode-stroke-icon" Data="{StaticResource IconBug}" />
+                        </Button>
+                        <Button Classes="xcode-toolbar-btn"
+                                Command="{Binding ProfileCommand}"
+                                ToolTip.Tip="性能与内存分析 (--perf)"
+                                AutomationProperties.Name="性能与内存分析">
+                            <Path Classes="xcode-stroke-icon" Data="{StaticResource IconGauge}" />
+                        </Button>
+                        <Button Classes="xcode-toolbar-btn"
+                                Command="{Binding FormatActiveDocumentCommand}"
+                                ToolTip.Tip="格式化当前文档"
+                                AutomationProperties.Name="格式化当前文档">
+                            <Path Classes="xcode-stroke-icon" Data="{StaticResource IconFormat}" />
+                        </Button>
+                        <Button Classes="xcode-toolbar-btn"
+                                Command="{Binding ToggleThemeCommand}"
+                                ToolTip.Tip="切换浅色 / 深色外观"
+                                AutomationProperties.Name="切换外观">
+                            <Path Classes="xcode-stroke-icon" Data="{StaticResource IconSunMoon}" />
+                        </Button>
+                        <Button Classes="xcode-toolbar-btn"
+                                Command="{Binding ToggleDensityCommand}"
+                                ToolTip.Tip="切换标准 / 紧凑密度"
+                                AutomationProperties.Name="切换界面密度">
+                            <Path Classes="xcode-stroke-icon" Data="{StaticResource IconDensity}" />
+                        </Button>
+                    </StackPanel>
+
+                    <!-- 窄窗口“更多”溢出菜单 -->
+                    <Button Name="ToolbarOverflowButton"
+                            Classes="xcode-toolbar-btn"
+                            IsVisible="False"
+                            ToolTip.Tip="更多操作"
+                            AutomationProperties.Name="更多操作">
+                        <Path Classes="xcode-fill-icon" Data="{StaticResource IconMore}" />
+                        <Button.Flyout>
+                            <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                                <MenuItem Header="打开文件..." Click="OnOpenFileClicked" />
+                                <MenuItem Header="打开项目文件夹..." Click="OnOpenFolderClicked" />
+                                <MenuItem Header="保存" Command="{Binding SaveActiveDocumentCommand}" />
+                                <MenuItem Header="运行上次项目脚本" Command="{Binding RunLastScriptCommand}" IsEnabled="{Binding HasLastScript}" />
+                                <MenuItem Header="运行项目入口" Command="{Binding RunProjectEntryCommand}" IsEnabled="{Binding !IsRunning}" />
+                                <MenuItem Header="仅语法检查 (-s)" Command="{Binding SyntaxCheckCommand}" />
+                                <MenuItem Header="启动调试 (DAP)" Command="{Binding StartDebugCommand}" />
+                                <MenuItem Header="性能与内存分析" Command="{Binding ProfileCommand}" />
+                                <MenuItem Header="格式化当前文档" Command="{Binding FormatActiveDocumentCommand}" />
+                                <MenuItem Header="切换浅色 / 深色外观" Command="{Binding ToggleThemeCommand}" />
+                                <MenuItem Header="切换标准 / 紧凑密度" Command="{Binding ToggleDensityCommand}" />
+                                <MenuItem Header="恢复默认布局" Command="{Binding ResetLayoutCommand}" />
+                            </MenuFlyout>
+                        </Button.Flyout>
+                    </Button>
+                </StackPanel>
+
+                <!-- 右侧视图组：底部与检查器开关 -->
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Spacing="3">
+                    <Button Classes="xcode-toolbar-btn"
+                            Command="{Binding ResetLayoutCommand}"
+                            ToolTip.Tip="恢复默认布局"
+                            AutomationProperties.Name="恢复默认布局">
+                        <Path Classes="xcode-stroke-icon" Data="{StaticResource IconLayout}" />
+                    </Button>
+                    <Border Width="1" Height="16" Margin="4,0" Background="{DynamicResource Border.Default}" />
+                    <ToggleButton Classes="xcode-pane-toggle"
+                                  IsChecked="{Binding IsBottomDebugAreaVisible}"
+                                  ToolTip.Tip="显示/隐藏底部调试区 (Cmd+Shift+Y)"
+                                  AutomationProperties.Name="切换底部调试区">
+                        <Path Classes="xcode-stroke-icon" Data="{StaticResource IconPanelBottom}" />
+                    </ToggleButton>
+                    <ToggleButton Name="RightInspectorToggle"
+                                  Classes="xcode-pane-toggle"
+                                  IsChecked="{Binding IsRightInspectorVisible}"
+                                  ToolTip.Tip="显示/隐藏右侧检查器 (Cmd+Alt+0)"
+                                  AutomationProperties.Name="切换右侧检查器">
+                        <Path Classes="xcode-stroke-icon" Data="{StaticResource IconSidebarRight}" />
+                    </ToggleButton>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+</UserControl>

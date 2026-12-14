@@ -1,0 +1,103 @@
+/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/.tmp-ide-capture/Program.cs(272,9): warning CS0618: 'Bitmap.Save(string, int?)' is obsolete: 'Use the overload accepting BitmapEncoderOptions instead.' [/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/.tmp-ide-capture/Capture.csproj]
+[OP] executed toolbar command via '恢复默认布局'
+[CHECK] PASS default-1440: left visible=True
+[CHECK] PASS default-1440: right visible=False
+[CHECK] PASS default-1440: bottom visible=True
+[CHECK] PASS default-1440: secondary visible=True
+[CHECK] PASS default-1440: overflow visible=False
+[CHECK] default-1440: window=1440x900 left=250.0 right=0.0 bottom=220.0 editor=1186.0 plan=ShowLTrue/ShowRFalse/overflowFalse/L250/R0
+[SHOT] 01-default-light-1440x900: 1440x900 (75982 bytes)
+[CHECK] PASS right toggle binding updates VM
+[CHECK] PASS right-inspector-1440: left visible=True
+[CHECK] PASS right-inspector-1440: right visible=True
+[CHECK] PASS right-inspector-1440: bottom visible=True
+[CHECK] PASS right-inspector-1440: secondary visible=True
+[CHECK] PASS right-inspector-1440: overflow visible=False
+[CHECK] right-inspector-1440: window=1440x900 left=250.0 right=320.0 bottom=220.0 editor=862.0 plan=ShowLTrue/ShowRTrue/overflowFalse/L250/R320
+[OP] right inspector bounds=1120, 0, 320, 828
+[SHOT] 02-right-inspector-1440x900: 1440x900 (87390 bytes)
+[OP] executed toolbar command via '切换标准 / 紧凑密度'
+[CHECK] PASS compact button updates VM density
+[OP] density=Compact, toolbar height=40
+[SHOT] 03-compact-light-1440x900: 1440x900 (87293 bytes)
+[OP] executed toolbar command via '切换浅色 / 深色外观'
+[CHECK] PASS theme button updates VM theme
+[OP] theme=Dark density=Compact
+[SHOT] 04-dark-compact-1440x900: 1440x900 (87332 bytes)
+[OP] executed toolbar command via '切换标准 / 紧凑密度'
+[OP] executed toolbar command via '切换浅色 / 深色外观'
+[CHECK] PASS window width 1000.0 ~= 1000
+[CHECK] PASS window height 620.0 ~= 620
+[CHECK] PASS overflow secondary visibility (expected overflow=True)
+[CHECK] PASS overflow button visibility (expected overflow=True)
+[CHECK] PASS narrow-1000x620: left visible=True
+[CHECK] PASS narrow-1000x620: right visible=True
+[CHECK] PASS narrow-1000x620: bottom visible=True
+[CHECK] PASS narrow-1000x620: secondary visible=False
+[CHECK] PASS narrow-1000x620: overflow visible=True
+[CHECK] narrow-1000x620: window=1000x620 left=250.0 right=258.0 bottom=220.0 editor=484.0 plan=ShowLTrue/ShowRTrue/overflowTrue/L250/R258
+[OP] 1000x620 bounds=1000x620 editor=254, 0, 484, 548
+[SHOT] 05-narrow-1000x620-overflow: 1000x620 (79268 bytes)
+[CHECK] PASS window width 960.0 ~= 960
+[CHECK] PASS window height 620.0 ~= 620
+[CHECK] PASS min-960x620: left visible=True
+[CHECK] PASS min-960x620: right visible=True
+[CHECK] PASS min-960x620: bottom visible=True
+[CHECK] PASS min-960x620: secondary visible=False
+[CHECK] PASS min-960x620: overflow visible=True
+[CHECK] min-960x620: window=960x620 left=228.0 right=240.0 bottom=220.0 editor=484.0 plan=ShowLTrue/ShowRTrue/overflowTrue/L228/R240
+[CHECK] PASS editor width >= ~480 at min window (actual 484.0)
+[SHOT] 06-minimum-960x620-overflow: 960x620 (78916 bytes)
+[CHECK] PASS window width 900.0 ~= 900
+[CHECK] PASS window height 620.0 ~= 620
+[CHECK] PASS temporary-collapse-900: left visible=True
+[CHECK] PASS temporary-collapse-900: right visible=False
+[CHECK] PASS temporary-collapse-900: bottom visible=True
+[CHECK] PASS temporary-collapse-900: secondary visible=False
+[CHECK] PASS temporary-collapse-900: overflow visible=True
+[CHECK] temporary-collapse-900: window=900x620 left=250.0 right=240.0 bottom=220.0 editor=646.0 plan=ShowLTrue/ShowRFalse/overflowTrue/L250/R0
+[CHECK] PASS temporary collapse does not change persisted right visibility
+[SHOT] 07-temporary-collapse-900x620: 900x620 (67278 bytes)
+[CHECK] PASS widened-restore-1440: left visible=True
+[CHECK] PASS widened-restore-1440: right visible=True
+[CHECK] PASS widened-restore-1440: bottom visible=True
+[CHECK] PASS widened-restore-1440: secondary visible=True
+[CHECK] PASS widened-restore-1440: overflow visible=False
+[CHECK] widened-restore-1440: window=1440x900 left=250.0 right=320.0 bottom=220.0 editor=862.0 plan=ShowLTrue/ShowRTrue/overflowFalse/L250/R320
+[OP] widened restores temporary collapse, right bounds=1120, 0, 320, 828
+[OP] focus moved to inspector control: RadioButton
+[CHECK] PASS focused-inspector-1440: left visible=True
+[CHECK] PASS focused-inspector-1440: right visible=True
+[CHECK] PASS focused-inspector-1440: bottom visible=True
+[CHECK] PASS focused-inspector-1440: secondary visible=True
+[CHECK] PASS focused-inspector-1440: overflow visible=False
+[CHECK] focused-inspector-1440: window=1440x900 left=250.0 right=320.0 bottom=220.0 editor=862.0 plan=ShowLTrue/ShowRTrue/overflowFalse/L250/R320
+[SHOT] 08-inspector-focus-1440: 1440x900 (87553 bytes)
+[OP] splitter keyboard: left width 250.0 -> 258.0, VM.LeftPaneWidth=258.0
+[CHECK] PASS splitter keyboard Right increases left panel width
+[CHECK] PASS splitter size captured into VM preference
+[CHECK] PASS panel toggles hide all panels
+[CHECK] PASS hidden-panels-1440: left visible=False
+[CHECK] PASS hidden-panels-1440: right visible=False
+[CHECK] PASS hidden-panels-1440: bottom visible=False
+[CHECK] PASS hidden-panels-1440: secondary visible=True
+[CHECK] PASS hidden-panels-1440: overflow visible=False
+[CHECK] hidden-panels-1440: window=1440x900 left=258.0 right=320.0 bottom=220.0 editor=1440.0 plan=ShowLFalse/ShowRFalse/overflowFalse/L0/R0
+[SHOT] 09-hidden-panels-1440: 1440x900 (59001 bytes)
+[OP] executed toolbar command via '恢复默认布局'
+[CHECK] PASS reset restores panel visibility
+[CHECK] PASS reset restores left width
+[CHECK] PASS reset-1440: left visible=True
+[CHECK] PASS reset-1440: right visible=False
+[CHECK] PASS reset-1440: bottom visible=True
+[CHECK] PASS reset-1440: secondary visible=True
+[CHECK] PASS reset-1440: overflow visible=False
+[CHECK] reset-1440: window=1440x900 left=250.0 right=320.0 bottom=220.0 editor=1186.0 plan=ShowLTrue/ShowRFalse/overflowFalse/L250/R0
+[SHOT] 10-reset-default-1440: 1440x900 (75982 bytes)
+[OP] executed toolbar command via '搜索项目（左侧搜索面板）'
+[CHECK] PASS project search opens left search tab
+[OP] search: leftVisible=True tab=2
+[SHOT] 11-project-search-1440: 1440x900 (80812 bytes)
+[OP] toolbar focus: Button, pseudo=xcode-toolbar-btn,:focus-within,:focus,:focus-visible
+[SHOT] 12-toolbar-focus-visible-1440: 1440x900 (81346 bytes)
+[RESULT] SCENARIO_OK

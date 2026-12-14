@@ -1,0 +1,18 @@
+/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/.tmp-ide-capture/Program.cs(294,9): warning CS0618: 'Bitmap.Save(string, int?)' is obsolete: 'Use the overload accepting BitmapEncoderOptions instead.' [/Users/luckyfish/Documents/Project/RiderProjects/Old8Lang/.tmp-ide-capture/Capture.csproj]
+[OP] RenderScaling=2 client=1440x900
+[CHECK] PASS startup restored dark theme from workspace session
+[CHECK] PASS startup restored compact density from workspace session
+[CHECK] PASS startup restored right inspector visibility
+[CHECK] PASS startup restored left width (actual 300)
+[CHECK] PASS startup restored right width (actual 360)
+[CHECK] PASS startup reopened workspace (文件夹：/tmp/ide-verify/workspace)
+[CHECK] PASS startup reopened active file
+[CHECK] PASS startup-restored-1440: left visible=True
+[CHECK] PASS startup-restored-1440: right visible=True
+[CHECK] PASS startup-restored-1440: bottom visible=True
+[CHECK] PASS startup-restored-1440: secondary visible=True
+[CHECK] PASS startup-restored-1440: overflow visible=False
+[CHECK] startup-restored-1440: window=1440x900 left=300.0 right=360.0 bottom=150.0 editor=772.0 plan=ShowLTrue/ShowRTrue/overflowFalse/L300/R360
+[OP] startup restored theme=Dark density=Compact left=300 right=360 rightVisible=True active=/tmp/ide-verify/workspace/main.old8
+[SHOT] 13-startup-restored-dark-compact-1440x900: 1440x900 (94710 bytes)
+[RESULT] SCENARIO_OK

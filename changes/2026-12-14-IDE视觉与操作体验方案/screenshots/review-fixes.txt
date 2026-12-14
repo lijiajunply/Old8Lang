@@ -1,0 +1,69 @@
+[CHECK] PASS startup right column width is 0 (actual 0)
+[CHECK] PASS startup right inspector hidden
+[CHECK] PASS right inspector visible at 1440
+[CHECK] PASS left pointer drag: splitter visible
+[DRAG] left pointer drag: delta=70, 0 leftVM=320.0 rightVM=320.0 bottomVM=220.0
+[CHECK] PASS left splitter pointer drag widened panel (actual 320.0)
+[CHECK] PASS left width persisted to VM after drag (VM 320.0, actual 320.0)
+[CHECK] PASS left drag beyond max: splitter visible
+[DRAG] left drag beyond max: delta=1000, 0 leftVM=400.0 rightVM=320.0 bottomVM=220.0
+[CHECK] PASS left splitter respects MaxWidth (actual 400.0)
+[CHECK] PASS VM left width clamped (actual 400.0)
+[CHECK] PASS right pointer drag: splitter visible
+[DRAG] right pointer drag: delta=-60, 0 leftVM=400.0 rightVM=380.0 bottomVM=220.0
+[CHECK] PASS right width persisted to VM after drag (VM 380.0, actual 380.0)
+[CHECK] PASS bottom pointer drag: splitter visible
+[DRAG] bottom pointer drag: delta=0, 55 leftVM=400.0 rightVM=380.0 bottomVM=165.0
+[CHECK] PASS bottom height persisted to VM after drag (VM 165.0, actual 165.0)
+[CHECK] PASS session.json left width matches dragged VM value (400.0)
+[CHECK] PASS session.json right width matches dragged VM value (380.0)
+[CHECK] PASS session.json bottom height matches dragged VM value (165.0)
+[PERSIST] left=400.0 right=380.0 bottom=165.0
+[CHECK] PASS hidden right column remains 0 after layout (actual 0)
+[CHECK] PASS standard panel padding 12 (actual 12,12,12,12)
+[CHECK] PASS compact panel padding 8 (actual 8,8,8,8)
+[SHOT] 20-compact-inspector-padding-1440x900: 1440x900 (86614 bytes)
+[CHECK] PASS left nav radio receives keyboard focus
+[CHECK] PASS left nav radio has automation name
+[CHECK] PASS nav focus border 2 (actual 2,2,2,2)
+[CHECK] PASS nav focus padding compensated to 6,3 (actual 6,3,6,3)
+[FOCUS] tab close focused=True border=2,2,2,2 padding=2,2,2,2
+[CHECK] PASS tab close button has automation name
+[CHECK] PASS tab close focus border 2 (actual 2,2,2,2)
+[CHECK] PASS tab close focus padding compensated to 2 (actual 2,2,2,2)
+[CHECK] PASS bottom close button has automation name
+[FOCUS] tree item focused=True selected=False border=1,1,1,1 cpBg=#ffe6e6eb
+[CHECK] PASS tree item focus-visible border 1 (actual 1,1,1,1)
+[CHECK] PASS tree item focus-visible uses Selection.Inactive background (actual #ffe6e6eb)
+[CHECK] PASS overflow button visible at 1000x620
+[CHECK] PASS overflow: run-last-script disabled without last script
+[CHECK] PASS overflow: run-project enabled when idle
+[CHECK] PASS overflow: run-last-script enabled with last script
+[CHECK] PASS overflow: run-project disabled while running
+[OVERFLOW] hasScript=True running=True last=True project=False
+[SHOT] 21-narrow-overflow-1000x620: 1000x620 (78667 bytes)
+[CHECK] PASS right inspector visible at 960x620
+[CHECK] PASS focus moved into right inspector
+[CHECK] PASS segment focus border 2 (actual 2,2,2,2)
+[CHECK] PASS segment focus padding compensated to 8,2 (actual 8,2,8,2)
+[CHECK] PASS window width 900.0 ~= 900
+[CHECK] PASS window height 620.0 ~= 620
+[CHECK] PASS focused right inspector stays visible below minimum width
+[SHOT] 22-narrow-900x620-focused-inspector: 900x620 (78181 bytes)
+[FOCUS] leave inspector: result=True focused=RadioButton# outsideFocused=True
+[CHECK] PASS focus left the inspector control
+[CHECK] PASS right inspector temporarily collapses after focus leaves at 900x620
+[CHECK] PASS temporary collapse keeps persisted right-inspector preference
+[CHECK] PASS temporary collapse applies toolbar state class
+[CHECK] PASS temporary collapse tooltip explains state (actual '右侧检查器因窗口过窄临时收起')
+[STYLE] collapsed right toggle bg=Transparent fg=#ff626267
+[CHECK] PASS temporary collapse uses inactive toggle background (actual Transparent)
+[SHOT] 23-narrow-900x620-temporary-collapsed: 900x620 (66753 bytes)
+[CHECK] PASS widening restores temporarily collapsed inspector
+[CHECK] PASS temporary collapse class removed after widening
+[CHECK] PASS normal tooltip restored (actual '显示/隐藏右侧检查器 (Cmd+Alt+0)')
+[CHECK] PASS widening preserves right-inspector preference
+[STYLE] restored right toggle bg=#1f0069d9 fg=#ff0069d9
+[CHECK] PASS restored checked toggle regains active background (actual #1f0069d9)
+[SHOT] 24-widened-restored-1200x620: 1200x620 (82318 bytes)
+[RESULT] REVIEW_SCENARIO_OK

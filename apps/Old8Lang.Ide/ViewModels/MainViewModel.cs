@@ -13,8 +13,10 @@ using Old8Lang.Ide.Core.Documents;
 using Old8Lang.Ide.Core.Lsp;
 using Old8Lang.Ide.Core.Profiler;
 using Old8Lang.Ide.Core.Runner;
+using Old8Lang.Ide.Core.Ui;
 using Old8Lang.Ide.Core.Worker;
 using Old8Lang.Ide.Core.Workspace;
+using Old8Lang.Ide.Services;
 using Old8Lang.Tooling.Protocol;
 
 namespace Old8Lang.Ide.ViewModels;
@@ -153,10 +155,25 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     private bool _isLeftSidebarVisible = true;
 
     [ObservableProperty]
-    private bool _isRightInspectorVisible = true;
+    private bool _isRightInspectorVisible;
 
     [ObservableProperty]
     private bool _isBottomDebugAreaVisible = true;
+
+    [ObservableProperty]
+    private UiThemePreference _themePreference = UiThemePreference.System;
+
+    [ObservableProperty]
+    private UiDensity _densityPreference = UiDensity.Standard;
+
+    [ObservableProperty]
+    private double _leftPaneWidth = LayoutRules.DefaultLeftWidth;
+
+    [ObservableProperty]
+    private double _rightPaneWidth = LayoutRules.DefaultRightWidth;
+
+    [ObservableProperty]
+    private double _bottomPaneHeight = LayoutRules.DefaultBottomHeight;
 
     [ObservableProperty]
     private int _errorCount;
@@ -284,6 +301,12 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         set { if (value) BottomTabIndex = 3; }
     }
 
+    partial void OnThemePreferenceChanged(UiThemePreference value) =>
+        IdeAppearance.ApplyTheme(Application.Current, value);
+
+    partial void OnDensityPreferenceChanged(UiDensity value) =>
+        IdeAppearance.ApplyDensity(Application.Current, value);
+
     partial void OnIsRunningChanged(bool value) => OnPropertyChanged(nameof(IsBusy));
     partial void OnIsBuildingChanged(bool value) => OnPropertyChanged(nameof(IsBusy));
     partial void OnErrorCountChanged(int value) => OnPropertyChanged(nameof(HasErrors));
@@ -329,6 +352,47 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     }
 
     [RelayCommand]
+    public void ShowProjectSearch()
+    {
+        IsLeftSidebarVisible = true;
+        LeftTabIndex = 2;
+    }
+
+    [RelayCommand]
+    public void ToggleDensity() =>
+        DensityPreference = DensityPreference == UiDensity.Standard ? UiDensity.Compact : UiDensity.Standard;
+
+    [RelayCommand]
+    public void ResetLayout()
+    {
+        IsLeftSidebarVisible = true;
+        IsRightInspectorVisible = false;
+        IsBottomDebugAreaVisible = true;
+        LeftPaneWidth = LayoutRules.DefaultLeftWidth;
+        RightPaneWidth = LayoutRules.DefaultRightWidth;
+        BottomPaneHeight = LayoutRules.DefaultBottomHeight;
+        LeftTabIndex = 0;
+        RightTabIndex = 0;
+        BottomTabIndex = 0;
+        LayoutResetRequested?.Invoke();
+    }
+
+    public IdeUiPreferences BuildUiPreferences() => new()
+    {
+        Theme = ThemePreference,
+        Density = DensityPreference,
+        LeftPaneWidth = LeftPaneWidth,
+        RightPaneWidth = RightPaneWidth,
+        BottomPaneHeight = BottomPaneHeight,
+        IsLeftSidebarVisible = IsLeftSidebarVisible,
+        IsRightInspectorVisible = IsRightInspectorVisible,
+        IsBottomDebugAreaVisible = IsBottomDebugAreaVisible,
+        LeftTabIndex = LeftTabIndex,
+        RightTabIndex = RightTabIndex,
+        BottomTabIndex = BottomTabIndex
+    };
+
+    [RelayCommand]
     public void ClearConsoleOutput() => ClearOutput();
 
     public void UpdateCaretContext(int line, int column)
@@ -369,6 +433,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
 
     public event Action<string, int, int>? NavigateToLocationRequested;
     public event Action? EditorDecorationsChanged;
+    public event Action? LayoutResetRequested;
 
     partial void OnSelectedModeChanged(ExecutionMode value)
     {
@@ -433,7 +498,21 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
 
     public async Task InitializeAsync()
     {
-        var session = _workspaceService.LoadSessionState();
+        var session = _workspaceService.ResolveStartupSession(_workspaceService.LoadSessionState());
+        var uiPreferences = IdeUiPreferences.FromSession(session);
+        ThemePreference = uiPreferences.Theme;
+        DensityPreference = uiPreferences.Density;
+        LeftPaneWidth = uiPreferences.LeftPaneWidth;
+        RightPaneWidth = uiPreferences.RightPaneWidth;
+        BottomPaneHeight = uiPreferences.BottomPaneHeight;
+        IsLeftSidebarVisible = uiPreferences.IsLeftSidebarVisible;
+        IsRightInspectorVisible = uiPreferences.IsRightInspectorVisible;
+        IsBottomDebugAreaVisible = uiPreferences.IsBottomDebugAreaVisible;
+        LeftTabIndex = uiPreferences.LeftTabIndex;
+        RightTabIndex = uiPreferences.RightTabIndex;
+        BottomTabIndex = uiPreferences.BottomTabIndex;
+        IdeAppearance.Apply(Application.Current, ThemePreference, DensityPreference);
+
         if (session.SelectedMode is { } savedMode)
         {
             SelectedMode = savedMode;
@@ -1437,10 +1516,9 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     public void ToggleTheme()
     {
         if (Application.Current is null) return;
-        Application.Current.RequestedThemeVariant =
-            Application.Current.ActualThemeVariant == ThemeVariant.Dark
-                ? ThemeVariant.Light
-                : ThemeVariant.Dark;
+        ThemePreference = Application.Current.ActualThemeVariant == ThemeVariant.Dark
+            ? UiThemePreference.Light
+            : UiThemePreference.Dark;
     }
 
     public async Task<IReadOnlyList<LspCompletionItem>> RequestCompletionAsync(
@@ -1625,7 +1703,8 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
                 Breakpoints = Debug.Breakpoints.Select(b => new PersistedBreakpoint(
                     b.FilePath, b.Line, b.Enabled, b.Condition, b.HitCondition, b.LogMessage)).ToList()
             };
-            _workspaceService.SaveSessionState(state, _workspaceService.Current.RootDirectory);
+            BuildUiPreferences().ApplyToSession(state);
+            _workspaceService.SaveSessionState(state, _workspaceService.Current.RootDirectory, mirrorToAppData: true);
         }
         catch
         {

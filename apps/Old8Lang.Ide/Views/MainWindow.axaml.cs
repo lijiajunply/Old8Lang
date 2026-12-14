@@ -8,6 +8,7 @@ using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using AvaloniaEdit.CodeCompletion;
 using AvaloniaEdit.Document;
 using AvaloniaEdit.Editing;
@@ -15,6 +16,7 @@ using AvaloniaEdit.TextMate;
 using Old8Lang.Ide.Core.Dap;
 using Old8Lang.Ide.Core.Documents;
 using Old8Lang.Ide.Core.Lsp;
+using Old8Lang.Ide.Core.Ui;
 using Old8Lang.Ide.Core.Workspace;
 using Old8Lang.Ide.Editor;
 using Old8Lang.Ide.ViewModels;
@@ -44,19 +46,29 @@ public partial class MainWindow : Window
     private MainViewModel? _vm;
     private int _hoverLine = -1;
     private int _hoverColumn = -1;
-    private double _savedLeftWidth = 250;
-    private double _savedRightWidth = 360;
-    private double _savedBottomHeight = 220;
+    private WorkspaceLayoutPlan? _lastLayoutPlan;
+    private bool _workspaceLayoutInitialized;
 
     public MainWindow()
     {
         InitializeComponent();
 
-        TrafficLightSpacer.Width = OperatingSystem.IsMacOS() ? 76 : 8;
+        TitleToolbar.SetTrafficLightSpacerWidth(OperatingSystem.IsMacOS() ? 76 : 8);
+        TitleToolbar.OpenFileRequested += OnOpenFileClicked;
+        TitleToolbar.OpenFolderRequested += OnOpenFolderClicked;
+        TitleToolbar.TitleBarDragRequested += OnTitleBarPointerPressed;
+        TitleToolbar.TitleBarDoubleTapRequested += OnTitleBarDoubleTapped;
 
         Opened += OnWindowOpened;
         Closing += OnWindowClosing;
         ActualThemeVariantChanged += OnActualThemeVariantChanged;
+        SizeChanged += OnWindowSizeChanged;
+        AddHandler(GotFocusEvent, OnWindowGotFocus, RoutingStrategies.Bubble, handledEventsToo: true);
+        foreach (var splitter in new[] { LeftSplitter, RightSplitter, BottomSplitter })
+        {
+            splitter.AddHandler(Thumb.DragStartedEvent, OnSplitterDragStarted);
+            splitter.AddHandler(Thumb.DragCompletedEvent, OnSplitterDragCompleted);
+        }
 
         CodeEditor.TextArea.TextView.BackgroundRenderers.Add(_overlayRenderer);
         CodeEditor.TextArea.TextView.ElementGenerators.Add(_inlineHintGenerator);
@@ -111,8 +123,11 @@ public partial class MainWindow : Window
         vm.NavigateToLocationRequested += OnNavigateToLocation;
         vm.EditorDecorationsChanged += RefreshEditorDecorations;
         vm.ConfirmSaveAndRunAsync = ConfirmSaveAndRunAsync;
+        vm.LayoutResetRequested += OnLayoutResetRequested;
 
         await vm.InitializeAsync();
+        _workspaceLayoutInitialized = true;
+        ApplyWorkspaceLayout();
     }
 
     private async void OnWindowClosing(object? sender, WindowClosingEventArgs e)
@@ -133,59 +148,172 @@ public partial class MainWindow : Window
         {
             BindActiveDocument(_vm.ActiveTab);
         }
-        else if (e.PropertyName == nameof(MainViewModel.IsLeftSidebarVisible))
+        else if (e.PropertyName is nameof(MainViewModel.IsLeftSidebarVisible)
+                 or nameof(MainViewModel.IsRightInspectorVisible)
+                 or nameof(MainViewModel.IsBottomDebugAreaVisible)
+                 or nameof(MainViewModel.DensityPreference))
         {
-            UpdateLeftSidebarLayout(_vm.IsLeftSidebarVisible);
-        }
-        else if (e.PropertyName == nameof(MainViewModel.IsRightInspectorVisible))
-        {
-            UpdateRightInspectorLayout(_vm.IsRightInspectorVisible);
-        }
-        else if (e.PropertyName == nameof(MainViewModel.IsBottomDebugAreaVisible))
-        {
-            UpdateBottomDebugAreaLayout(_vm.IsBottomDebugAreaVisible);
+            ApplyWorkspaceLayout();
         }
     }
 
-    private void UpdateLeftSidebarLayout(bool visible)
+    private void OnLayoutResetRequested() => ApplyWorkspaceLayout();
+
+    private void OnWindowSizeChanged(object? sender, SizeChangedEventArgs e)
     {
-        var col = MainWorkspaceGrid.ColumnDefinitions[0];
-        if (visible)
+        if (!_workspaceLayoutInitialized) return;
+        ApplyWorkspaceLayout();
+    }
+
+    private void OnWindowGotFocus(object? sender, FocusChangedEventArgs e)
+    {
+        if (!_workspaceLayoutInitialized || _vm is null) return;
+        if (_lastLayoutPlan is null) return;
+        // 只有焦点在检查器/窗口宽度变化会影响临时折叠判断时才重算
+        if (_lastLayoutPlan.ShowRight)
         {
-            col.Width = new GridLength(_savedLeftWidth > 80 ? _savedLeftWidth : 250, GridUnitType.Pixel);
-        }
-        else
-        {
-            if (col.ActualWidth > 80) _savedLeftWidth = col.ActualWidth;
-            col.Width = new GridLength(0, GridUnitType.Pixel);
+            var prefs = _vm.BuildUiPreferences();
+            var plan = LayoutRules.Compute(Bounds.Width, Bounds.Height, prefs, IsRightInspectorFocused());
+            if (plan.ShowRight != _lastLayoutPlan.ShowRight || plan.UseToolbarOverflow != _lastLayoutPlan.UseToolbarOverflow)
+            {
+                ApplyWorkspaceLayout();
+            }
         }
     }
 
-    private void UpdateRightInspectorLayout(bool visible)
+    private void ApplyWorkspaceLayout()
     {
-        var col = MainWorkspaceGrid.ColumnDefinitions[4];
-        if (visible)
+        if (_vm is null || MainWorkspaceGrid is null || CenterAreaGrid is null) return;
+
+        var width = Bounds.Width > 0 ? Bounds.Width : Width;
+        var height = Bounds.Height > 0 ? Bounds.Height : Height;
+        var prefs = _vm.BuildUiPreferences();
+        var plan = LayoutRules.Compute(width, height, prefs, IsRightInspectorFocused());
+        _lastLayoutPlan = plan;
+
+        TitleToolbar.SetOverflow(plan.UseToolbarOverflow);
+        TitleToolbar.SetRightInspectorTemporarilyCollapsed(plan.RightTemporarilyCollapsed);
+
+        var leftColumn = MainWorkspaceGrid.ColumnDefinitions[0];
+        var rightColumn = MainWorkspaceGrid.ColumnDefinitions[4];
+
+        LeftNavigatorPanel.IsVisible = plan.ShowLeft;
+        LeftSplitter.IsVisible = plan.ShowLeft;
+        leftColumn.MinWidth = plan.ShowLeft ? LayoutRules.MinLeftWidth : 0;
+        leftColumn.MaxWidth = plan.ShowLeft ? LayoutRules.MaxLeftWidth : double.PositiveInfinity;
+        leftColumn.Width = new GridLength(plan.LeftWidth, GridUnitType.Pixel);
+
+        RightInspectorPanel.IsVisible = plan.ShowRight;
+        RightSplitter.IsVisible = plan.ShowRight;
+        rightColumn.MinWidth = plan.ShowRight ? LayoutRules.MinRightWidth : 0;
+        rightColumn.MaxWidth = plan.ShowRight ? LayoutRules.MaxRightWidth : double.PositiveInfinity;
+        rightColumn.Width = new GridLength(plan.RightWidth, GridUnitType.Pixel);
+
+        var bottomRow = CenterAreaGrid.RowDefinitions[2];
+        var metrics = LayoutRules.GetDensityMetrics(prefs.Density);
+        var centerHeight = CenterAreaGrid.Bounds.Height > 0
+            ? CenterAreaGrid.Bounds.Height
+            : Math.Max(0, height - metrics.ToolbarHeight - metrics.StatusBarMinHeight);
+        BottomDebugAreaPanel.IsVisible = plan.ShowBottom;
+        BottomSplitter.IsVisible = plan.ShowBottom;
+        bottomRow.MinHeight = plan.ShowBottom ? LayoutRules.MinBottomHeight : 0;
+        bottomRow.MaxHeight = plan.ShowBottom
+            ? Math.Max(LayoutRules.MinBottomHeight, centerHeight - LayoutRules.MinEditorHeight)
+            : double.PositiveInfinity;
+        bottomRow.Height = new GridLength(plan.BottomHeight, GridUnitType.Pixel);
+
+        ExtendClientAreaTitleBarHeightHint = metrics.ToolbarHeight;
+    }
+
+    private bool IsRightInspectorFocused()
+    {
+        if (!RightInspectorPanel.IsVisible) return false;
+        var focused = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() as Visual;
+        if (focused is null) return false;
+        return focused == RightInspectorPanel ||
+               focused.GetSelfAndVisualAncestors().Contains(RightInspectorPanel);
+    }
+
+    private void OnSplitterDragStarted(object? sender, VectorEventArgs e)
+    {
+        if (_vm is null || _lastLayoutPlan is not { } plan) return;
+        if (ReferenceEquals(sender, LeftSplitter) && plan.ShowLeft)
         {
-            col.Width = new GridLength(_savedRightWidth > 120 ? _savedRightWidth : 360, GridUnitType.Pixel);
+            leftColumnConstraint(plan, out var min, out var max);
+            MainWorkspaceGrid.ColumnDefinitions[0].MinWidth = min;
+            MainWorkspaceGrid.ColumnDefinitions[0].MaxWidth = max;
         }
-        else
+        else if (ReferenceEquals(sender, RightSplitter) && plan.ShowRight)
         {
-            if (col.ActualWidth > 120) _savedRightWidth = col.ActualWidth;
-            col.Width = new GridLength(0, GridUnitType.Pixel);
+            rightColumnConstraint(plan, out var min, out var max);
+            MainWorkspaceGrid.ColumnDefinitions[4].MinWidth = min;
+            MainWorkspaceGrid.ColumnDefinitions[4].MaxWidth = max;
+        }
+        else if (ReferenceEquals(sender, BottomSplitter) && plan.ShowBottom)
+        {
+            var centerHeight = CenterAreaGrid.Bounds.Height > 0 ? CenterAreaGrid.Bounds.Height : Bounds.Height;
+            CenterAreaGrid.RowDefinitions[2].MinHeight = LayoutRules.MinBottomHeight;
+            CenterAreaGrid.RowDefinitions[2].MaxHeight = Math.Max(LayoutRules.MinBottomHeight, centerHeight - LayoutRules.MinEditorHeight);
         }
     }
 
-    private void UpdateBottomDebugAreaLayout(bool visible)
+    private void leftColumnConstraint(WorkspaceLayoutPlan plan, out double min, out double max)
     {
-        var row = CenterAreaGrid.RowDefinitions[2];
-        if (visible)
+        var right = plan.ShowRight ? MainWorkspaceGrid.ColumnDefinitions[4].ActualWidth : 0;
+        var maxByWindow = Bounds.Width
+            - (plan.ShowRight ? LayoutRules.SplitterHit + right : 0)
+            - LayoutRules.SplitterHit
+            - LayoutRules.MinEditorWidth;
+        min = LayoutRules.MinLeftWidth;
+        max = Math.Max(LayoutRules.MinLeftWidth, Math.Min(LayoutRules.MaxLeftWidth, maxByWindow));
+    }
+
+    private void rightColumnConstraint(WorkspaceLayoutPlan plan, out double min, out double max)
+    {
+        var left = plan.ShowLeft ? MainWorkspaceGrid.ColumnDefinitions[0].ActualWidth : 0;
+        var maxByWindow = Bounds.Width
+            - (plan.ShowLeft ? LayoutRules.SplitterHit + left : 0)
+            - LayoutRules.SplitterHit
+            - LayoutRules.MinEditorWidth;
+        min = LayoutRules.MinRightWidth;
+        max = Math.Max(LayoutRules.MinRightWidth, Math.Min(LayoutRules.MaxRightWidth, maxByWindow));
+    }
+
+    private void OnSplitterDragCompleted(object? sender, VectorEventArgs e)
+    {
+        Dispatcher.UIThread.Post(() =>
         {
-            row.Height = new GridLength(_savedBottomHeight > 80 ? _savedBottomHeight : 220, GridUnitType.Pixel);
+            CapturePaneSizeForSplitter(sender);
+            ApplyWorkspaceLayout();
+        }, DispatcherPriority.Background);
+    }
+
+    private void OnSplitterKeyUp(object? sender, KeyEventArgs e)
+    {
+        Dispatcher.UIThread.Post(() =>
+        {
+            CapturePaneSizeForSplitter(sender);
+            ApplyWorkspaceLayout();
+        }, DispatcherPriority.Background);
+    }
+
+    private void CapturePaneSizeForSplitter(object? splitter)
+    {
+        if (_vm is null || _lastLayoutPlan is not { } plan) return;
+        if (ReferenceEquals(splitter, LeftSplitter) && plan.ShowLeft)
+        {
+            var width = MainWorkspaceGrid.ColumnDefinitions[0].ActualWidth;
+            if (width > 0) _vm.LeftPaneWidth = LayoutRules.ClampLeftWidth(width);
         }
-        else
+        else if (ReferenceEquals(splitter, RightSplitter) && plan.ShowRight)
         {
-            if (row.ActualHeight > 80) _savedBottomHeight = row.ActualHeight;
-            row.Height = new GridLength(0, GridUnitType.Pixel);
+            var width = MainWorkspaceGrid.ColumnDefinitions[4].ActualWidth;
+            if (width > 0) _vm.RightPaneWidth = LayoutRules.ClampRightWidth(width);
+        }
+        else if (ReferenceEquals(splitter, BottomSplitter) && plan.ShowBottom)
+        {
+            var height = CenterAreaGrid.RowDefinitions[2].ActualHeight;
+            if (height > 0) _vm.BottomPaneHeight = LayoutRules.ClampBottomHeight(height);
         }
     }
 

@@ -24,7 +24,13 @@ public sealed class WorkspaceService : IDisposable
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase
     };
 
+    private readonly string? _appDataRoot;
     private FileSystemWatcher? _watcher;
+
+    public WorkspaceService(string? appDataRoot = null)
+    {
+        _appDataRoot = appDataRoot;
+    }
 
     public WorkspaceState Current { get; private set; } = new();
 
@@ -356,28 +362,76 @@ public sealed class WorkspaceService : IDisposable
         return Convert.ToHexString(sha.GetHashAndReset())[..16];
     }
 
-    public IdeSessionState LoadSessionState(string? workspaceRoot = null)
+    public bool TryLoadSessionState(string? workspaceRoot, out IdeSessionState state)
     {
+        state = new IdeSessionState();
         var path = GetSessionFilePath(workspaceRoot);
         if (!File.Exists(path))
         {
-            return new IdeSessionState();
+            return false;
         }
 
         try
         {
             var json = File.ReadAllText(path, Encoding.UTF8);
-            return JsonSerializer.Deserialize<IdeSessionState>(json, SessionJsonOptions) ?? new IdeSessionState();
+            var loaded = JsonSerializer.Deserialize<IdeSessionState>(json, SessionJsonOptions);
+            if (loaded is null)
+            {
+                return false;
+            }
+
+            if (string.IsNullOrWhiteSpace(loaded.WorkspaceRoot) && !string.IsNullOrWhiteSpace(workspaceRoot))
+            {
+                loaded.WorkspaceRoot = Path.GetFullPath(workspaceRoot);
+            }
+
+            state = loaded;
+            return true;
         }
         catch
         {
-            return new IdeSessionState();
+            return false;
         }
     }
 
-    public void SaveSessionState(IdeSessionState state, string? workspaceRoot = null)
+    public IdeSessionState LoadSessionState(string? workspaceRoot = null)
     {
-        var path = GetSessionFilePath(workspaceRoot);
+        return TryLoadSessionState(workspaceRoot, out var state) ? state : new IdeSessionState();
+    }
+
+    /// <summary>启动时若全局会话指向有效工作区，则优先使用工作区自身的会话；工作区会话缺失或损坏时回退到全局会话。</summary>
+    public IdeSessionState ResolveStartupSession(IdeSessionState globalSession)
+    {
+        if (string.IsNullOrWhiteSpace(globalSession.WorkspaceRoot) || !Directory.Exists(globalSession.WorkspaceRoot))
+        {
+            return globalSession;
+        }
+
+        if (!TryLoadSessionState(globalSession.WorkspaceRoot, out var workspaceSession))
+        {
+            return globalSession;
+        }
+
+        if (string.IsNullOrWhiteSpace(workspaceSession.WorkspaceRoot))
+        {
+            return globalSession;
+        }
+
+        return workspaceSession;
+    }
+
+    public void SaveSessionState(IdeSessionState state, string? workspaceRoot = null, bool mirrorToAppData = false)
+    {
+        var hasWorkspace = !string.IsNullOrWhiteSpace(workspaceRoot) && Directory.Exists(workspaceRoot);
+        WriteSessionFile(GetSessionFilePath(workspaceRoot), state);
+        if (mirrorToAppData && hasWorkspace)
+        {
+            WriteSessionFile(GetSessionFilePath(null), state);
+        }
+    }
+
+    private static void WriteSessionFile(string path, IdeSessionState state)
+    {
         var dir = Path.GetDirectoryName(path);
         if (!string.IsNullOrWhiteSpace(dir))
         {
@@ -395,7 +449,9 @@ public sealed class WorkspaceService : IDisposable
             return Path.Combine(workspaceRoot, ".old8ide", "session.json");
         }
 
-        var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+        var appData = !string.IsNullOrWhiteSpace(_appDataRoot)
+            ? _appDataRoot
+            : Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
         return Path.Combine(appData, "Old8Lang.Ide", "session.json");
     }
 

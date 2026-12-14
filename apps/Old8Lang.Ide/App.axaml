@@ -13,7 +13,9 @@
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <ResourceInclude Source="avares://Old8Lang.Ide/Styles/XcodeColors.axaml" />
+                <ResourceInclude Source="avares://Old8Lang.Ide/Styles/Dimensions.axaml" />
                 <ResourceInclude Source="avares://Old8Lang.Ide/Styles/XcodeIcons.axaml" />
+                <ResourceInclude Source="avares://Old8Lang.Ide/Styles/ShellControls.axaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </Application.Resources>
