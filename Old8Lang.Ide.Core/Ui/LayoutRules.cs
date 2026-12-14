@@ -9,7 +9,9 @@ public sealed record DensityMetrics(
     double RowMinHeight,
     double SidebarEntryWidth,
     double StatusBarMinHeight,
-    double PanelPadding);
+    double PanelPadding,
+    double IslandRadius = 10,
+    double IslandGap = 4);
 
 /// <summary>一次布局计算的结果；Only 描述当前窗口下应生效的状态，不修改用户持久化偏好。</summary>
 public sealed record WorkspaceLayoutPlan(
@@ -51,25 +53,29 @@ public static class LayoutRules
     public const double StandardToolbarOverflowWidth = 1120;
     public const double CompactToolbarOverflowWidth = 1040;
 
-    public static DensityMetrics GetDensityMetrics(UiDensity density) => density == UiDensity.Compact
+    public static DensityMetrics GetDensityMetrics(UiDensity density, bool useIslandsLayout = true) => density == UiDensity.Compact
         ? new DensityMetrics(
-            ToolbarHeight: 40,
+            ToolbarHeight: 36,
             TabBarHeight: 28,
             PanelHeaderHeight: 28,
             ControlMinHeight: 24,
             RowMinHeight: 24,
             SidebarEntryWidth: 32,
             StatusBarMinHeight: 22,
-            PanelPadding: 8)
+            PanelPadding: 8,
+            IslandRadius: useIslandsLayout ? 8 : 0,
+            IslandGap: useIslandsLayout ? 3 : 1)
         : new DensityMetrics(
-            ToolbarHeight: 48,
-            TabBarHeight: 32,
+            ToolbarHeight: 44,
+            TabBarHeight: 34,
             PanelHeaderHeight: 32,
             ControlMinHeight: 28,
             RowMinHeight: 28,
             SidebarEntryWidth: 40,
             StatusBarMinHeight: 24,
-            PanelPadding: 12);
+            PanelPadding: 10,
+            IslandRadius: useIslandsLayout ? 10 : 0,
+            IslandGap: useIslandsLayout ? 4 : 1);
 
     public static double ClampLeftWidth(double width) =>
         Sanitize(width, DefaultLeftWidth, MinLeftWidth, MaxLeftWidth);

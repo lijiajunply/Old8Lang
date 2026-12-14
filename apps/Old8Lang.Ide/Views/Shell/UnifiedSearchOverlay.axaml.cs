@@ -1,5 +1,8 @@
+using Avalonia.Animation;
+using Avalonia.Animation.Easings;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Media;
 using Avalonia.Threading;
 using Old8Lang.Ide.Core.Ui;
 using Old8Lang.Ide.ViewModels;
@@ -13,13 +16,50 @@ public partial class UnifiedSearchOverlay : UserControl
         InitializeComponent();
     }
 
-    public void FocusInput()
+    public void FocusInput(bool allowTranslation = true)
     {
+        PlayOpenTransition(allowTranslation);
         Dispatcher.UIThread.Post(() =>
         {
             SearchInputBox.Focus();
             SearchInputBox.SelectAll();
         }, DispatcherPriority.Input);
+    }
+
+    private void PlayOpenTransition(bool allowTranslation)
+    {
+        if (!allowTranslation)
+        {
+            DialogSurface.Transitions = null;
+            DialogSurface.Opacity = 1;
+            DialogSurface.RenderTransform = null;
+            return;
+        }
+
+        DialogSurface.Transitions = null;
+        DialogSurface.Opacity = 0;
+        DialogSurface.RenderTransform = new TranslateTransform(0, 6);
+
+        Dispatcher.UIThread.Post(() =>
+        {
+            DialogSurface.Transitions =
+            [
+                new DoubleTransition
+                {
+                    Property = OpacityProperty,
+                    Duration = TimeSpan.FromMilliseconds(140),
+                    Easing = new CubicEaseOut()
+                },
+                new TransformOperationsTransition
+                {
+                    Property = RenderTransformProperty,
+                    Duration = TimeSpan.FromMilliseconds(140),
+                    Easing = new CubicEaseOut()
+                }
+            ];
+            DialogSurface.Opacity = 1;
+            DialogSurface.RenderTransform = new TranslateTransform(0, 0);
+        }, DispatcherPriority.Render);
     }
 
     private void OnBackdropPointerPressed(object? sender, PointerPressedEventArgs e)

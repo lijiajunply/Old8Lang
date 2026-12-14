@@ -36,4 +36,6 @@
     <StreamGeometry x:Key="IconMore">M6,10.5 A1.5,1.5 0 1 0 6,13.5 A1.5,1.5 0 1 0 6,10.5 Z M12,10.5 A1.5,1.5 0 1 0 12,13.5 A1.5,1.5 0 1 0 12,10.5 Z M18,10.5 A1.5,1.5 0 1 0 18,13.5 A1.5,1.5 0 1 0 18,10.5 Z</StreamGeometry>
     <StreamGeometry x:Key="IconLayout">M4,4 H20 V20 H4 Z M10,4 V20 M10,14 H20</StreamGeometry>
     <StreamGeometry x:Key="IconDensity">M4,6 H20 M4,10 H20 M4,14 H20 M4,18 H20</StreamGeometry>
+    <StreamGeometry x:Key="IconSettings">M12,8.5 A3.5,3.5 0 1 0 12,15.5 A3.5,3.5 0 1 0 12,8.5 Z M19.4,13.5 A7.6,7.6 0 0 0 19.4,10.5 L21.2,9.1 L19.5,6.2 L17.3,7.1 A7.5,7.5 0 0 0 14.7,5.6 L14.4,3.3 H11 L10.7,5.6 A7.5,7.5 0 0 0 8.1,7.1 L5.9,6.2 L4.2,9.1 L6,10.5 A7.6,7.6 0 0 0 6,13.5 L4.2,14.9 L5.9,17.8 L8.1,16.9 A7.5,7.5 0 0 0 10.7,18.4 L11,20.7 H14.4 L14.7,18.4 A7.5,7.5 0 0 0 17.3,16.9 L19.5,17.8 L21.2,14.9 Z</StreamGeometry>
+    <StreamGeometry x:Key="IconChevronDown">M6,9 L12,15 L18,9</StreamGeometry>
 </ResourceDictionary>

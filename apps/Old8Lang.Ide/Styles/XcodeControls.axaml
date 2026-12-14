@@ -218,29 +218,123 @@
         <Setter Property="Foreground" Value="{DynamicResource Text.Disabled}" />
     </Style>
 
-    <!-- Activity 胶囊（保留样式供后续面板状态使用） -->
-    <Style Selector="Border.xcode-activity-pill">
-        <Setter Property="Background" Value="{DynamicResource Surface.Panel}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Border.Default}" />
+    <!-- 顶栏三段式胶囊容器（Run Widget / 分段开关） -->
+    <Style Selector="Border.ide-capsule">
+        <Setter Property="Background" Value="{DynamicResource Surface.Capsule}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Border.GlassHighlight}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
-        <Setter Property="Padding" Value="10,0" />
-        <Setter Property="Height" Value="{DynamicResource Density.ControlMinHeight}" />
+        <Setter Property="CornerRadius" Value="14" />
+        <Setter Property="Padding" Value="4,2" />
     </Style>
 
-    <!-- 1px 极细视觉分割线（6 DIP 透明拖拽热区） -->
+    <!-- 顶栏轻量活动状态胶囊 -->
+    <Style Selector="Button.ide-activity-capsule">
+        <Setter Property="Background" Value="{DynamicResource Surface.Capsule}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Border.Subtle}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="13" />
+        <Setter Property="Padding" Value="9,3" />
+        <Setter Property="MinHeight" Value="{DynamicResource Density.ControlMinHeight}" />
+        <Setter Property="Foreground" Value="{DynamicResource Text.Primary}" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.ide-activity-capsule:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Control.Hover}" />
+    </Style>
+    <Style Selector="Button.ide-activity-capsule:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Control.Pressed}" />
+    </Style>
+
+    <!-- 顶栏统一搜索胶囊 -->
+    <Style Selector="Button.ide-search-pill">
+        <Setter Property="Background" Value="{DynamicResource Surface.Capsule}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Border.GlassHighlight}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="13" />
+        <Setter Property="Padding" Value="9,3" />
+        <Setter Property="MinHeight" Value="{DynamicResource Density.ControlMinHeight}" />
+        <Setter Property="Foreground" Value="{DynamicResource Text.Secondary}" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.ide-search-pill:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Control.Hover}" />
+    </Style>
+    <Style Selector="Button.ide-search-pill:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Control.Pressed}" />
+    </Style>
+    <Style Selector="Button.ide-search-pill:focus-visible">
+        <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+        <Setter Property="BorderThickness" Value="2" />
+    </Style>
+
+    <!-- 顶栏工作区/项目名轻量按钮 -->
+    <Style Selector="Button.ide-workspace-btn">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
+        <Setter Property="Padding" Value="8,3" />
+        <Setter Property="MinHeight" Value="{DynamicResource Density.ControlMinHeight}" />
+        <Setter Property="Foreground" Value="{DynamicResource Text.Primary}" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.ide-workspace-btn:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Control.Hover}" />
+    </Style>
+    <Style Selector="Button.ide-workspace-btn:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Control.Pressed}" />
+    </Style>
+    <Style Selector="Button.ide-workspace-btn:focus-visible">
+        <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+        <Setter Property="BorderThickness" Value="2" />
+    </Style>
+
+    <!-- 统一分组卡片（设置中心 / o8package.json / .env / Profiler） -->
+    <Style Selector="Border.ide-card">
+        <Setter Property="Background" Value="{DynamicResource Surface.Card}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Border.Subtle}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="12" />
+    </Style>
+
+    <!-- Islands 工作区岛屿容器 -->
+    <Style Selector="Border.ide-island">
+        <Setter Property="CornerRadius" Value="{DynamicResource Density.IslandRadius}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Border.Subtle}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+
+    <!-- 胶囊按钮微缩放反馈（仅非减少动画模式生效） -->
+    <Style Selector="Window:not(.reduced-motion) Button.xcode-toolbar-btn:pressed">
+        <Setter Property="RenderTransform" Value="scale(0.97)" />
+    </Style>
+    <Style Selector="Window:not(.reduced-motion) Button.xcode-run-btn:pressed">
+        <Setter Property="RenderTransform" Value="scale(0.97)" />
+    </Style>
+    <Style Selector="Window:not(.reduced-motion) Button.ide-search-pill:pressed">
+        <Setter Property="RenderTransform" Value="scale(0.97)" />
+    </Style>
+    <Style Selector="Window:not(.reduced-motion) Button.ide-activity-capsule:pressed">
+        <Setter Property="RenderTransform" Value="scale(0.97)" />
+    </Style>
+
+    <!-- Islands 间隙隐形分割热区：常态零硬线，悬停或聚焦显 2px 圆角强调条 -->
     <Style Selector="GridSplitter.xcode-splitter-v">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Width" Value="6" />
-        <Setter Property="Margin" Value="-3,0" />
+        <Setter Property="Margin" Value="-1,0" />
         <Setter Property="ZIndex" Value="10" />
         <Setter Property="Template">
             <ControlTemplate>
                 <Border Background="Transparent">
                     <Border Name="SplitLine"
-                            Width="1"
+                            Width="2"
+                            Margin="0,12"
+                            CornerRadius="1"
                             HorizontalAlignment="Center"
-                            Background="{DynamicResource Border.Default}" />
+                            Background="Transparent" />
                 </Border>
             </ControlTemplate>
         </Setter>
@@ -255,15 +349,17 @@
     <Style Selector="GridSplitter.xcode-splitter-h">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Height" Value="6" />
-        <Setter Property="Margin" Value="0,-3" />
+        <Setter Property="Margin" Value="0,-1" />
         <Setter Property="ZIndex" Value="10" />
         <Setter Property="Template">
             <ControlTemplate>
                 <Border Background="Transparent">
                     <Border Name="SplitLine"
-                            Height="1"
+                            Height="2"
+                            Margin="12,0"
+                            CornerRadius="1"
                             VerticalAlignment="Center"
-                            Background="{DynamicResource Border.Default}" />
+                            Background="Transparent" />
                 </Border>
             </ControlTemplate>
         </Setter>
@@ -275,22 +371,37 @@
         <Setter Property="Background" Value="{DynamicResource Accent}" />
     </Style>
 
-    <!-- 扁平紧凑文档标签栏 -->
+    <!-- 圆角胶囊文档标签栏 -->
     <Style Selector="ListBox.xcode-tabs">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
-        <Setter Property="Padding" Value="0" />
+        <Setter Property="Padding" Value="4,0" />
     </Style>
     <Style Selector="ListBox.xcode-tabs ListBoxItem">
         <Setter Property="Padding" Value="10,0,6,0" />
-        <Setter Property="Margin" Value="0" />
-        <Setter Property="MinHeight" Value="{DynamicResource Density.TabBarHeight}" />
-        <Setter Property="Height" Value="{DynamicResource Density.TabBarHeight}" />
+        <Setter Property="Margin" Value="2,3" />
+        <Setter Property="MinHeight" Value="24" />
         <Setter Property="Background" Value="Transparent" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Border.Default}" />
-        <Setter Property="BorderThickness" Value="0,0,1,0" />
-        <Setter Property="CornerRadius" Value="0" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
         <Setter Property="Foreground" Value="{DynamicResource Text.Secondary}" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Name="TabPillBorder"
+                        Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        CornerRadius="{TemplateBinding CornerRadius}"
+                        Padding="{TemplateBinding Padding}">
+                    <ContentPresenter Name="PART_ContentPresenter"
+                                      Content="{TemplateBinding Content}"
+                                      ContentTemplate="{TemplateBinding ContentTemplate}"
+                                      HorizontalContentAlignment="Center"
+                                      VerticalContentAlignment="Center" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
         <Setter Property="Transitions">
             <Transitions>
                 <BrushTransition Property="Background" Duration="{DynamicResource Motion.SelectionDuration}" />
@@ -298,19 +409,29 @@
             </Transitions>
         </Setter>
     </Style>
-    <Style Selector="ListBox.xcode-tabs ListBoxItem:pointerover /template/ ContentPresenter">
+    <Style Selector="ListBox.xcode-tabs ListBoxItem:pointerover">
         <Setter Property="Background" Value="{DynamicResource Surface.TabHover}" />
     </Style>
-    <Style Selector="ListBox.xcode-tabs ListBoxItem:selected /template/ ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource Surface.Editor}" />
-    </Style>
     <Style Selector="ListBox.xcode-tabs ListBoxItem:selected">
+        <Setter Property="Background" Value="{DynamicResource Surface.Editor}" />
         <Setter Property="Foreground" Value="{DynamicResource Text.Primary}" />
         <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Border.Subtle}" />
     </Style>
     <Style Selector="ListBox.xcode-tabs ListBoxItem:focus-visible">
         <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
-        <Setter Property="BorderThickness" Value="2,2,1,0" />
+        <Setter Property="BorderThickness" Value="2" />
+    </Style>
+
+    <!-- 未激活标签页静默关闭按钮；悬停或选中时显示 -->
+    <Style Selector="ListBox.xcode-tabs ListBoxItem Button.xcode-tab-close">
+        <Setter Property="Opacity" Value="0" />
+    </Style>
+    <Style Selector="ListBox.xcode-tabs ListBoxItem:pointerover Button.xcode-tab-close">
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="ListBox.xcode-tabs ListBoxItem:selected Button.xcode-tab-close">
+        <Setter Property="Opacity" Value="1" />
     </Style>
 
     <!-- 标签页关闭按钮 -->

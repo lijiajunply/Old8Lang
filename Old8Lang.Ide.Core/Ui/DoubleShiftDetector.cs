@@ -10,10 +10,11 @@ namespace Old8Lang.Ide.Core.Ui;
 /// </summary>
 public sealed class DoubleShiftDetector(TimeSpan? threshold = null)
 {
-    private readonly TimeSpan _threshold = threshold ?? TimeSpan.FromMilliseconds(400);
     private DateTimeOffset? _lastCleanShiftUpUtc;
     private bool _shiftDownClean;
     private bool _shiftCurrentlyDown;
+
+    public TimeSpan Threshold { get; set; } = threshold ?? TimeSpan.FromMilliseconds(350);
 
     public bool IsEnabled { get; set; } = true;
 
@@ -74,7 +75,7 @@ public sealed class DoubleShiftDetector(TimeSpan? threshold = null)
             return false;
         }
 
-        if (_lastCleanShiftUpUtc is { } previous && nowUtc - previous <= _threshold && nowUtc >= previous)
+        if (_lastCleanShiftUpUtc is { } previous && nowUtc - previous <= Threshold && nowUtc >= previous)
         {
             _lastCleanShiftUpUtc = null;
             return true;

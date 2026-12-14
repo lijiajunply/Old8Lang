@@ -26,12 +26,12 @@ public static class IdeAppearance
         application.RequestedThemeVariant = ResolveTheme(preference);
     }
 
-    public static void ApplyDensity(Application? application, UiDensity density)
+    public static void ApplyDensity(Application? application, UiDensity density, bool useIslandsLayout = true)
     {
         application ??= Application.Current;
         if (application is null) return;
 
-        var metrics = LayoutRules.GetDensityMetrics(density);
+        var metrics = LayoutRules.GetDensityMetrics(density, useIslandsLayout);
         IDictionary<object, object?> resources = application.Resources;
         resources["Density.ToolbarHeight"] = metrics.ToolbarHeight;
         resources["Density.TabBarHeight"] = metrics.TabBarHeight;
@@ -41,9 +41,12 @@ public static class IdeAppearance
         resources["Density.SidebarEntryWidth"] = metrics.SidebarEntryWidth;
         resources["Density.StatusBarMinHeight"] = metrics.StatusBarMinHeight;
         resources["Density.PanelPadding"] = new Thickness(metrics.PanelPadding);
+        resources["Density.IslandRadius"] = new CornerRadius(metrics.IslandRadius);
+        resources["Density.IslandGap"] = metrics.IslandGap;
+        resources["Density.WorkspacePadding"] = new Thickness(useIslandsLayout ? metrics.IslandGap : 0);
     }
 
-    public static MotionMetrics ApplyMotion(Application? application, UiMotionPreference preference)
+    public static MotionMetrics ApplyMotion(Application? application, UiMotionPreference preference, Window? window = null)
     {
         var reduced = MotionRules.ResolveReducedMotion(preference, SystemAccessibility.ReduceMotion);
         var metrics = MotionRules.GetMetrics(reduced);
@@ -59,6 +62,20 @@ public static class IdeAppearance
             resources["Motion.MenuCloseDuration"] = metrics.MenuCloseDuration;
             resources["Motion.PanelOpenDuration"] = metrics.PanelOpenDuration;
             resources["Motion.PanelCloseDuration"] = metrics.PanelCloseDuration;
+            resources["Motion.OverlayOpenDuration"] = reduced ? TimeSpan.Zero : TimeSpan.FromMilliseconds(140);
+            resources["Motion.OverlayCloseDuration"] = reduced ? TimeSpan.Zero : TimeSpan.FromMilliseconds(90);
+        }
+
+        if (window is not null)
+        {
+            if (reduced)
+            {
+                window.Classes.Add("reduced-motion");
+            }
+            else
+            {
+                window.Classes.Remove("reduced-motion");
+            }
         }
 
         return metrics;
@@ -77,38 +94,26 @@ public static class IdeAppearance
                 resources.Remove(key);
             }
 
-            foreach (var alias in HighContrastPalette.LegacyAliases.Keys)
-            {
-                resources.Remove(alias);
-            }
-
             return;
         }
 
         var variant = actualVariant ?? application.ActualThemeVariant;
         var palette = variant == ThemeVariant.Dark ? HighContrastPalette.Dark : HighContrastPalette.Light;
-        var brushes = new Dictionary<string, SolidColorBrush>(StringComparer.Ordinal);
         foreach (var (key, hex) in palette)
         {
-            var brush = new SolidColorBrush(Color.Parse(hex));
-            brushes[key] = brush;
-            resources[key] = brush;
-        }
-
-        foreach (var (alias, targetKey) in HighContrastPalette.LegacyAliases)
-        {
-            if (brushes.TryGetValue(targetKey, out var brush))
-            {
-                resources[alias] = brush;
-            }
+            resources[key] = new SolidColorBrush(Color.Parse(hex));
         }
     }
 
-    public static void ApplyWindowTransparency(Window? window, bool highContrast, UiMotionPreference motionPreference)
+    public static void ApplyWindowTransparency(
+        Window? window,
+        bool highContrast,
+        UiMotionPreference motionPreference,
+        bool enableWindowTransparency = true)
     {
         if (window is null) return;
         var reduced = MotionRules.ResolveReducedMotion(motionPreference, SystemAccessibility.ReduceMotion);
-        var useTransparency = MotionRules.ShouldUseTransparency(
+        var useTransparency = enableWindowTransparency && MotionRules.ShouldUseTransparency(
             highContrast,
             reduced,
             SystemAccessibility.ReduceTransparency);
@@ -123,12 +128,14 @@ public static class IdeAppearance
         UiDensity density,
         bool highContrast = false,
         UiMotionPreference motion = UiMotionPreference.System,
-        Window? window = null)
+        Window? window = null,
+        bool useIslandsLayout = true,
+        bool enableWindowTransparency = true)
     {
         ApplyTheme(application, theme);
-        ApplyDensity(application, density);
-        ApplyMotion(application, motion);
+        ApplyDensity(application, density, useIslandsLayout);
+        ApplyMotion(application, motion, window);
         ApplyHighContrast(application, highContrast, window?.ActualThemeVariant ?? application?.ActualThemeVariant);
-        ApplyWindowTransparency(window, highContrast, motion);
+        ApplyWindowTransparency(window, highContrast, motion, enableWindowTransparency);
     }
 }

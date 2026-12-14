@@ -18,7 +18,7 @@
         MinWidth="960" MinHeight="620"
         Icon="/Assets/avalonia-logo.ico"
         Title="Old8Lang Studio"
-        Background="{DynamicResource XcodeWindowBgBrush}"
+        Background="{DynamicResource Surface.Window}"
         ExtendClientAreaToDecorationsHint="True"
         ExtendClientAreaTitleBarHeightHint="48"
         TransparencyLevelHint="AcrylicBlur"
@@ -57,11 +57,7 @@
                     <NativeMenuItem Header="切换底部调试区" Command="{Binding ToggleBottomDebugAreaCommand}" Gesture="Cmd+Shift+Y" />
                     <NativeMenuItem Header="切换右侧检查器" Command="{Binding ToggleRightInspectorCommand}" Gesture="Cmd+Alt+0" />
                     <NativeMenuItemSeparator />
-                    <NativeMenuItem Header="切换标准 / 紧凑密度" Command="{Binding ToggleDensityCommand}" />
-                    <NativeMenuItem Header="切换浅色 / 深色外观" Command="{Binding ToggleThemeCommand}" />
-                    <NativeMenuItem Header="切换高对比度外观" Command="{Binding ToggleHighContrastCommand}" />
-                    <NativeMenuItem Header="切换减少动画模式" Command="{Binding ToggleReducedMotionCommand}" />
-                    <NativeMenuItem Header="开关双 Shift 统一搜索" Command="{Binding ToggleDoubleShiftSearchCommand}" />
+                    <NativeMenuItem Header="设置..." Command="{Binding OpenSettingsCommand}" Gesture="Cmd+," />
                     <NativeMenuItem Header="恢复默认布局" Command="{Binding ResetLayoutCommand}" />
                 </NativeMenu>
             </NativeMenuItem>
@@ -85,12 +81,15 @@
 
         <shell:StatusBarView x:Name="StatusBar" DockPanel.Dock="Bottom" />
 
-        <!-- ==================== 主体工作区（左 Navigator | 中 Editor+Debug | 右 Inspector） ==================== -->
+        <!-- ==================== 主体工作区（Islands 底框托盘 + 四岛屿板块） ==================== -->
+        <Border Background="{DynamicResource Surface.Frame}"
+                Padding="{DynamicResource Density.WorkspacePadding}">
         <Grid Name="MainWorkspaceGrid" ColumnDefinitions="250,Auto,*,Auto,0">
 
-            <!-- ========== 左侧 Navigator 导航栏（毛玻璃 Vibrancy 质感） ========== -->
+            <!-- ========== 左侧 Navigator 导航栏 ========== -->
             <Border Name="LeftNavigatorPanel"
                     Grid.Column="0"
+                    Classes="ide-island"
                     IsVisible="True"
                     Background="{DynamicResource Surface.Panel}">
                 <DockPanel>
@@ -131,12 +130,12 @@
                             <Border DockPanel.Dock="Bottom"
                                     MaxHeight="180"
                                     Padding="6,4"
-                                    BorderBrush="{DynamicResource XcodeHairlineBrush}"
+                                    BorderBrush="{DynamicResource Border.Default}"
                                     BorderThickness="0,1,0,0"
                                     IsVisible="{Binding ProjectScripts.Count}">
                                 <DockPanel>
                                     <TextBlock DockPanel.Dock="Top" Text="项目脚本" FontSize="11" FontWeight="SemiBold"
-                                               Foreground="{DynamicResource XcodeSecondaryTextBrush}"
+                                               Foreground="{DynamicResource Text.Secondary}"
                                                Margin="2,2,0,4" />
                                     <ListBox Classes="xcode-list"
                                              ItemsSource="{Binding ProjectScripts}"
@@ -148,7 +147,7 @@
                                                         <TextBlock Text="{Binding DisplayLabel}" FontSize="13"
                                                                    TextTrimming="CharacterEllipsis" />
                                                         <TextBlock Text="{Binding MaskedCommand}" FontSize="10.5"
-                                                                   Foreground="{DynamicResource XcodeMutedTextBrush}"
+                                                                   Foreground="{DynamicResource Text.Muted}"
                                                                    TextTrimming="CharacterEllipsis"
                                                                    ToolTip.Tip="{Binding MaskedCommand}" />
                                                     </StackPanel>
@@ -173,11 +172,11 @@
                                         <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,1">
                                             <Path Classes="xcode-stroke-icon" Width="13" Height="13"
                                                   Data="{StaticResource IconFile}"
-                                                  Stroke="{DynamicResource XcodeSecondaryTextBrush}"
+                                                  Stroke="{DynamicResource Text.Secondary}"
                                                   IsVisible="{Binding !IsDirectory}" />
                                             <Path Classes="xcode-stroke-icon" Width="13" Height="13"
                                                   Data="{StaticResource IconFolder}"
-                                                  Stroke="{DynamicResource XcodeAccentBrush}"
+                                                  Stroke="{DynamicResource Accent}"
                                                   IsVisible="{Binding IsDirectory}" />
                                             <TextBlock Text="{Binding Name}" FontSize="13" VerticalAlignment="Center" />
                                         </StackPanel>
@@ -196,36 +195,28 @@
                                     <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,1">
                                         <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="Medium" />
                                         <TextBlock Text="{Binding Detail}" FontSize="11"
-                                                   Foreground="{DynamicResource XcodeMutedTextBrush}"
+                                                   Foreground="{DynamicResource Text.Muted}"
                                                    VerticalAlignment="Center" />
                                     </StackPanel>
                                 </TreeDataTemplate>
                             </TreeView.ItemTemplate>
                         </TreeView>
 
-                        <!-- 2: 搜索 -->
+                        <!-- 2: 项目全文搜索（符号搜索已由双 Shift 统一搜索覆盖） -->
                         <DockPanel IsVisible="{Binding IsNavSearchSelected}">
-                            <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="0,0,0,6">
-                                <Grid ColumnDefinitions="*,Auto">
-                                    <TextBox Grid.Column="0" FontSize="12" PlaceholderText="项目文本搜索..."
-                                             Text="{Binding SearchQuery}" />
-                                    <Button Grid.Column="1" Classes="xcode-subtle-btn" Margin="4,0,0,0"
-                                            Content="搜" Command="{Binding SearchInProjectCommand}" />
-                                </Grid>
-                                <Grid ColumnDefinitions="*,Auto">
-                                    <TextBox Grid.Column="0" FontSize="12" PlaceholderText="工作区符号搜索..."
-                                             Text="{Binding WorkspaceSymbolQuery}" />
-                                    <Button Grid.Column="1" Classes="xcode-subtle-btn" Margin="4,0,0,0"
-                                            Content="符号" Command="{Binding SearchWorkspaceSymbolsCommand}" />
-                                </Grid>
-                            </StackPanel>
+                            <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,6">
+                                <TextBox Grid.Column="0" FontSize="12" PlaceholderText="项目全文搜索..."
+                                         Text="{Binding SearchQuery}" />
+                                <Button Grid.Column="1" Classes="xcode-subtle-btn" Margin="4,0,0,0"
+                                        Content="搜" Command="{Binding SearchInProjectCommand}" />
+                            </Grid>
                             <ListBox Classes="xcode-list" ItemsSource="{Binding SearchMatches}"
                                      SelectionChanged="OnSearchMatchSelected">
                                 <ListBox.ItemTemplate>
                                     <DataTemplate DataType="ws:TextSearchMatch">
                                         <StackPanel Spacing="1" Margin="0,2">
                                             <TextBlock Text="{Binding RelativePath}" FontSize="11"
-                                                       Foreground="{DynamicResource XcodeMutedTextBrush}" />
+                                                       Foreground="{DynamicResource Text.Muted}" />
                                             <TextBlock Text="{Binding LineText}" FontSize="13"
                                                        TextTrimming="CharacterEllipsis" />
                                         </StackPanel>
@@ -239,7 +230,7 @@
                             <StackPanel Spacing="8" Margin="8">
                                 <TextBlock Text="{Binding Debug.StatusText}" FontSize="12"
                                            TextWrapping="Wrap" FontWeight="SemiBold"
-                                           Foreground="{DynamicResource XcodePrimaryTextBrush}" />
+                                           Foreground="{DynamicResource Text.Primary}" />
                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                     <ComboBox Width="106" FontSize="12"
                                               ItemsSource="{Binding Debug.AvailableDebugModes}"
@@ -278,7 +269,7 @@
                                     </StackPanel>
                                 </Expander>
 
-                                <TextBlock Text="调用栈" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource XcodeSecondaryTextBrush}" />
+                                <TextBlock Text="调用栈" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource Text.Secondary}" />
                                 <ListBox Classes="xcode-list" MaxHeight="120" ItemsSource="{Binding Debug.CallStack}" SelectionChanged="OnDebugFrameSelected">
                                     <ListBox.ItemTemplate>
                                         <DataTemplate DataType="dap:DapStackFrame">
@@ -287,7 +278,7 @@
                                     </ListBox.ItemTemplate>
                                 </ListBox>
 
-                                <TextBlock Text="变量与作用域" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource XcodeSecondaryTextBrush}" />
+                                <TextBlock Text="变量与作用域" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource Text.Secondary}" />
                                 <TreeView Classes="xcode-tree" MaxHeight="160" ItemsSource="{Binding Debug.ScopesAndVariables}">
                                     <TreeView.ItemTemplate>
                                         <TreeDataTemplate DataType="vm:VariableTreeItemViewModel" ItemsSource="{Binding Children}">
@@ -296,27 +287,27 @@
                                     </TreeView.ItemTemplate>
                                 </TreeView>
 
-                                <TextBlock Text="只读求值 / Watch" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource XcodeSecondaryTextBrush}" />
+                                <TextBlock Text="只读求值 / Watch" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource Text.Secondary}" />
                                 <Grid ColumnDefinitions="*,Auto">
                                     <TextBox Grid.Column="0" FontSize="12" PlaceholderText="表达式..." Text="{Binding Debug.WatchExpression}" IsEnabled="{Binding Debug.CanEvaluateWatch}" />
                                     <Button Grid.Column="1" Classes="xcode-subtle-btn" Margin="4,0,0,0" Content="求值" Command="{Binding EvaluateWatchCommand}" IsEnabled="{Binding Debug.CanEvaluateWatch}" />
                                 </Grid>
                                 <TextBlock Text="{Binding Debug.WatchResult}" FontSize="12" TextWrapping="Wrap"
-                                           Foreground="{DynamicResource XcodeSecondaryTextBrush}" />
+                                           Foreground="{DynamicResource Text.Secondary}" />
 
-                                <TextBlock Text="断点列表" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource XcodeSecondaryTextBrush}" />
+                                <TextBlock Text="断点列表" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource Text.Secondary}" />
                                 <ListBox Classes="xcode-list" MaxHeight="120" ItemsSource="{Binding Debug.Breakpoints}">
                                     <ListBox.ItemTemplate>
                                         <DataTemplate DataType="vm:BreakpointItemViewModel">
                                             <StackPanel Orientation="Horizontal" Spacing="6">
                                                 <CheckBox IsChecked="{Binding Enabled}" />
                                                 <TextBlock FontSize="12" Text="{Binding StateGlyph}" VerticalAlignment="Center"
-                                                           Foreground="{DynamicResource XcodeErrorBrush}" />
+                                                           Foreground="{DynamicResource Status.Error}" />
                                                 <TextBlock FontSize="12" Text="{Binding FileName}" VerticalAlignment="Center" />
                                                 <TextBlock FontSize="11" Text="{Binding Line, StringFormat='L{0}'}"
-                                                           Foreground="{DynamicResource XcodeMutedTextBrush}" VerticalAlignment="Center" />
+                                                           Foreground="{DynamicResource Text.Muted}" VerticalAlignment="Center" />
                                                 <TextBlock FontSize="10.5" Text="{Binding StateDescription}" VerticalAlignment="Center"
-                                                           Foreground="{DynamicResource XcodeSecondaryTextBrush}"
+                                                           Foreground="{DynamicResource Text.Secondary}"
                                                            ToolTip.Tip="{Binding StatusMessage}" />
                                             </StackPanel>
                                         </DataTemplate>
@@ -340,16 +331,19 @@
                           ToolTip.Tip="拖动或方向键调整左侧导航栏宽度"
                           KeyUp="OnSplitterKeyUp" />
 
-            <!-- ========== 中间区域：上 Editor + 下 Debug Area（Xcode 标准结构） ========== -->
+            <!-- ========== 中间区域：上 Editor 岛屿 + 下 Debug Area 岛屿 ========== -->
             <Grid Name="CenterAreaGrid" Grid.Column="2" RowDefinitions="*,Auto,220">
-                <!-- 中央多标签编辑器 -->
-                <Border Grid.Row="0" Background="{DynamicResource XcodeEditorBgBrush}">
+                <!-- 中央多标签编辑器岛屿 -->
+                <Border Name="EditorIslandBorder"
+                        Grid.Row="0"
+                        Classes="ide-island"
+                        Background="{DynamicResource Surface.Editor}">
                     <DockPanel>
-                        <!-- 1. Xcode 扁平紧凑文档标签栏 -->
+                        <!-- 1. 圆角胶囊文档标签栏 -->
                         <Border DockPanel.Dock="Top"
                                 Height="{DynamicResource Density.TabBarHeight}"
                                 Background="{DynamicResource Surface.TabBar}"
-                                BorderBrush="{DynamicResource Border.Default}"
+                                BorderBrush="{DynamicResource Border.Subtle}"
                                 BorderThickness="0,0,0,1">
                             <ListBox Classes="xcode-tabs"
                                      ItemsSource="{Binding OpenTabs}"
@@ -364,6 +358,22 @@
                                 <ListBox.ItemTemplate>
                                     <DataTemplate DataType="vm:DocumentTabViewModel">
                                         <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                            <StackPanel.ContextMenu>
+                                                <ContextMenu>
+                                                    <MenuItem Header="关闭"
+                                                              Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).CloseTabCommand}"
+                                                              CommandParameter="{Binding}" />
+                                                    <MenuItem Header="关闭其他标签页"
+                                                              Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).CloseOtherTabsCommand}"
+                                                              CommandParameter="{Binding}" />
+                                                    <MenuItem Header="关闭右侧标签页"
+                                                              Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).CloseTabsToRightCommand}"
+                                                              CommandParameter="{Binding}" />
+                                                    <Separator />
+                                                    <MenuItem Header="复制相对路径"
+                                                              Click="OnCopyTabRelativePathClicked" />
+                                                </ContextMenu>
+                                            </StackPanel.ContextMenu>
                                             <Path Classes="xcode-stroke-icon" Width="12" Height="12"
                                                   Data="{StaticResource IconFile}"
                                                   Stroke="{DynamicResource Text.Muted}" />
@@ -392,25 +402,25 @@
                                 <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
                                     <Path Classes="xcode-stroke-icon" Width="11" Height="11"
                                           Data="{StaticResource IconFile}"
-                                          Stroke="{DynamicResource XcodeMutedTextBrush}" />
+                                          Stroke="{DynamicResource Text.Muted}" />
                                     <TextBlock Text="{Binding ActiveDocumentBreadcrumb}"
                                                FontSize="12"
-                                               Foreground="{DynamicResource XcodeSecondaryTextBrush}"
+                                               Foreground="{DynamicResource Text.Secondary}"
                                                VerticalAlignment="Center" />
                                     <StackPanel Orientation="Horizontal" Spacing="4"
                                                 IsVisible="{Binding CurrentSymbolName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                                         <Path Classes="xcode-stroke-icon" Width="10" Height="10"
                                               Data="{StaticResource IconChevronRight}"
-                                              Stroke="{DynamicResource XcodeMutedTextBrush}" />
+                                              Stroke="{DynamicResource Text.Muted}" />
                                         <TextBlock Text="{Binding CurrentSymbolName}"
                                                    FontSize="12"
                                                    FontWeight="Medium"
-                                                   Foreground="{DynamicResource XcodePrimaryTextBrush}"
+                                                   Foreground="{DynamicResource Text.Primary}"
                                                    VerticalAlignment="Center" />
                                     </StackPanel>
                                 </StackPanel>
 
-                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                                     <Button Classes="xcode-subtle-btn"
                                             FontSize="10.5"
                                             Padding="8,1"
@@ -418,12 +428,6 @@
                                             Command="{Binding ToggleFormModeCommand}"
                                             IsVisible="{Binding ActiveTab.IsFormAvailable, FallbackValue=False}"
                                             ToolTip.Tip="在源码与表单之间切换（配置 / 环境文件）" />
-                                    <TextBlock Text="{Binding CaretPositionText}"
-                                               FontSize="11"
-                                               Foreground="{DynamicResource XcodeMutedTextBrush}" />
-                                    <TextBlock Text="{Binding ActiveTab.EncodingName, FallbackValue='UTF-8'}"
-                                               FontSize="11"
-                                               Foreground="{DynamicResource XcodeMutedTextBrush}" />
                                 </StackPanel>
                             </Grid>
                         </Border>
@@ -432,13 +436,13 @@
                         <Border DockPanel.Dock="Bottom"
                                 Padding="10,4"
                                 IsVisible="{Binding SignatureHelpText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                                Background="{DynamicResource XcodeJumpBarBgBrush}"
+                                Background="{DynamicResource Surface.JumpBar}"
                                 BorderThickness="0,1,0,0"
-                                BorderBrush="{DynamicResource XcodeHairlineBrush}">
+                                BorderBrush="{DynamicResource Border.Default}">
                             <TextBlock Text="{Binding SignatureHelpText}"
                                        FontSize="12"
                                        FontFamily="{DynamicResource Typography.CodeFontFamily}"
-                                       Foreground="{DynamicResource XcodeSecondaryTextBrush}" />
+                                       Foreground="{DynamicResource Text.Secondary}" />
                         </Border>
 
                         <!-- 4. AvaloniaEdit 源码编辑器 / 配置与环境表单 -->
@@ -446,9 +450,9 @@
                             <Border Grid.Row="0"
                                     Padding="10,5"
                                     IsVisible="{Binding ActiveTab.HasExternalConflict, FallbackValue=False}"
-                                    Background="{DynamicResource XcodeJumpBarBgBrush}"
+                                    Background="{DynamicResource Surface.JumpBar}"
                                     BorderThickness="0,0,0,1"
-                                    BorderBrush="{DynamicResource XcodeHairlineBrush}">
+                                    BorderBrush="{DynamicResource Border.Default}">
                                 <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                                     <Path Classes="xcode-stroke-icon" Width="12" Height="12"
                                           Data="{StaticResource IconAlertTriangle}" />
@@ -464,9 +468,9 @@
                             <Grid Grid.Row="1">
                             <ae:TextEditor Name="CodeEditor"
                                            IsVisible="{Binding ActiveTab.ShowCodeEditor, FallbackValue=True}"
-                                           Background="{DynamicResource XcodeEditorBgBrush}"
-                                           Foreground="{DynamicResource XcodeEditorFgBrush}"
-                                           LineNumbersForeground="{DynamicResource XcodeEditorLineNumberBrush}"
+                                           Background="{DynamicResource Surface.Editor}"
+                                           Foreground="{DynamicResource Text.Primary}"
+                                           LineNumbersForeground="{DynamicResource Text.Muted}"
                                            FontFamily="{DynamicResource Typography.CodeFontFamily}"
                                            FontSize="{DynamicResource Typography.CodeSize}"
                                            ShowLineNumbers="True"
@@ -490,13 +494,13 @@
 
                                     <TextBlock Text="{Binding ValidationMessage}"
                                                IsVisible="{Binding ValidationMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                                               Foreground="{DynamicResource XcodeErrorBrush}" FontSize="12" TextWrapping="Wrap" />
+                                               Foreground="{DynamicResource Status.Error}" FontSize="12" TextWrapping="Wrap" />
                                     <TextBlock Text="{Binding MainEntryWarning}"
                                                IsVisible="{Binding MainEntryWarning, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                                               Foreground="{DynamicResource XcodeWarningBrush}" FontSize="12" TextWrapping="Wrap" />
+                                               Foreground="{DynamicResource Status.Warning}" FontSize="12" TextWrapping="Wrap" />
                                     <TextBlock Text="{Binding StatusMessage}"
                                                IsVisible="{Binding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                                               Foreground="{DynamicResource XcodeSecondaryTextBrush}" FontSize="12" TextWrapping="Wrap" />
+                                               Foreground="{DynamicResource Text.Secondary}" FontSize="12" TextWrapping="Wrap" />
 
                                     <TextBlock Text="基本信息" FontWeight="SemiBold" FontSize="13" />
                                     <Grid ColumnDefinitions="110,*,110,*" RowDefinitions="Auto,Auto,Auto,Auto"
@@ -535,8 +539,7 @@
                                     <ItemsControl ItemsSource="{Binding Scripts}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate DataType="vm:ProjectScriptFormRow">
-                                                <Border Padding="8" Margin="0,0,0,6" CornerRadius="{DynamicResource Radius.Control}"
-                                                        Background="{DynamicResource XcodeCardBgBrush}">
+                                                <Border Classes="ide-card" Padding="8" Margin="0,0,0,6">
                                                     <StackPanel Spacing="4">
                                                         <Grid ColumnDefinitions="160,*,Auto,Auto,Auto" ColumnSpacing="6">
                                                             <TextBox Text="{Binding Name}" FontSize="12"
@@ -545,7 +548,7 @@
                                                             <TextBox Grid.Column="1" Text="{Binding Command}" FontSize="12" />
                                                             <TextBlock Grid.Column="2" Text="{Binding KeyLine, StringFormat='L{0}'}"
                                                                        FontSize="11" VerticalAlignment="Center"
-                                                                       Foreground="{DynamicResource XcodeMutedTextBrush}" />
+                                                                       Foreground="{DynamicResource Text.Muted}" />
                                                             <Button Grid.Column="3" Classes="xcode-subtle-btn"
                                                                     Content="运行" Command="{Binding RunCommand}"
                                                                     IsEnabled="{Binding CanRun}"
@@ -554,7 +557,7 @@
                                                                     Content="删除" Command="{Binding DeleteCommand}" />
                                                         </Grid>
                                                         <TextBlock Text="{Binding RunHint}" FontSize="10.5"
-                                                                   Foreground="{DynamicResource XcodeMutedTextBrush}"
+                                                                   Foreground="{DynamicResource Text.Muted}"
                                                                    TextWrapping="Wrap" />
                                                     </StackPanel>
                                                 </Border>
@@ -668,19 +671,18 @@
                                                 Command="{Binding RefreshDiffCommand}" />
                                     </Grid>
 
-                                    <Border Padding="10,7" CornerRadius="{DynamicResource Radius.Control}"
-                                            Background="{DynamicResource XcodeCardBgBrush}">
+                                    <Border Classes="ide-card" Padding="10,7">
                                         <TextBlock Text="{Binding ScopeNotice}" FontSize="12" TextWrapping="Wrap" />
                                     </Border>
                                     <TextBlock Text="表单默认遮盖全部值；切换到「源码」会显示原文，切页、失焦或保存后重新遮盖。"
                                                FontSize="11" TextWrapping="Wrap"
-                                               Foreground="{DynamicResource XcodeMutedTextBrush}" />
+                                               Foreground="{DynamicResource Text.Muted}" />
                                     <TextBlock Text="{Binding StatusMessage}"
                                                IsVisible="{Binding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                                               Foreground="{DynamicResource XcodeSecondaryTextBrush}" FontSize="12" TextWrapping="Wrap" />
+                                               Foreground="{DynamicResource Text.Secondary}" FontSize="12" TextWrapping="Wrap" />
                                     <TextBlock Text="{Binding DiagnosticsText}"
                                                IsVisible="{Binding DiagnosticsText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                                               Foreground="{DynamicResource XcodeWarningBrush}" FontSize="12" TextWrapping="Wrap" />
+                                               Foreground="{DynamicResource Status.Warning}" FontSize="12" TextWrapping="Wrap" />
 
                                     <TextBox Text="{Binding SearchText}" FontSize="12"
                                              PlaceholderText="按变量名搜索（不搜索值）..." />
@@ -688,13 +690,12 @@
                                     <ItemsControl ItemsSource="{Binding Rows}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate DataType="vm:EnvFormRow">
-                                                <Border Padding="8" Margin="0,0,0,6" CornerRadius="{DynamicResource Radius.Control}"
-                                                        Background="{DynamicResource XcodeCardBgBrush}">
+                                                <Border Classes="ide-card" Padding="8" Margin="0,0,0,6">
                                                     <StackPanel Spacing="3">
                                                         <Grid ColumnDefinitions="44,160,*,Auto,Auto,Auto" ColumnSpacing="6">
                                                             <TextBlock Text="{Binding LineNumber, StringFormat='L{0}'}"
                                                                        FontSize="11" VerticalAlignment="Center"
-                                                                       Foreground="{DynamicResource XcodeMutedTextBrush}" />
+                                                                       Foreground="{DynamicResource Text.Muted}" />
                                                             <TextBox Grid.Column="1" Text="{Binding Key}" FontSize="12"
                                                                      IsEnabled="{Binding IsSupported}"
                                                                      LostFocus="OnEnvRowKeyCommit"
@@ -716,11 +717,11 @@
                                                         </Grid>
                                                         <TextBlock Text="{Binding DuplicateNotice}"
                                                                    IsVisible="{Binding DuplicateNotice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                                                                   Foreground="{DynamicResource XcodeWarningBrush}"
+                                                                   Foreground="{DynamicResource Status.Warning}"
                                                                    FontSize="10.5" TextWrapping="Wrap" />
                                                         <TextBlock Text="{Binding RowNotice}"
                                                                    IsVisible="{Binding RowNotice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                                                                   Foreground="{DynamicResource XcodeMutedTextBrush}"
+                                                                   Foreground="{DynamicResource Text.Muted}"
                                                                    FontSize="10.5" TextWrapping="Wrap" />
                                                     </StackPanel>
                                                 </Border>
@@ -768,9 +769,10 @@
                               ToolTip.Tip="拖动或方向键调整底部面板高度"
                               KeyUp="OnSplitterKeyUp" />
 
-                <!-- ========== 底部 Debug Area（可折叠：问题 / 输出 / 构建 / 性能） ========== -->
+                <!-- ========== 底部 Debug Area 岛屿（可折叠：问题 / 输出 / 构建 / 性能） ========== -->
                 <Border Name="BottomDebugAreaPanel"
                         Grid.Row="2"
+                        Classes="ide-island"
                         IsVisible="True"
                         Background="{DynamicResource Surface.Panel}">
                     <DockPanel>
@@ -795,10 +797,6 @@
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding WorkerStatusText}"
-                                               FontSize="11"
-                                               Foreground="{DynamicResource XcodeMutedTextBrush}"
-                                               VerticalAlignment="Center" />
                                     <Button Classes="xcode-subtle-btn"
                                             Content="清空输出"
                                             IsVisible="{Binding IsBottomOutputSelected}"
@@ -819,7 +817,7 @@
                             <DockPanel IsVisible="{Binding IsBottomProblemsSelected}">
                                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="8,4">
                                     <TextBlock Text="级别筛选:" VerticalAlignment="Center" FontSize="12"
-                                               Foreground="{DynamicResource XcodeSecondaryTextBrush}" />
+                                               Foreground="{DynamicResource Text.Secondary}" />
                                     <ComboBox Width="86" Height="22" MinHeight="22" FontSize="12"
                                               ItemsSource="{Binding SeverityFilterOptions}"
                                               SelectedItem="{Binding ProblemSeverityFilter}" />
@@ -829,8 +827,8 @@
                                         <DataTemplate DataType="vm:ProblemItemViewModel">
                                             <Grid ColumnDefinitions="56,140,56,*">
                                                 <TextBlock Grid.Column="0" Text="{Binding Severity}" FontWeight="SemiBold" FontSize="12" />
-                                                <TextBlock Grid.Column="1" Text="{Binding FileName}" FontSize="12" Foreground="{DynamicResource XcodeSecondaryTextBrush}" />
-                                                <TextBlock Grid.Column="2" Text="{Binding Line, StringFormat='L{0}'}" FontSize="12" Foreground="{DynamicResource XcodeMutedTextBrush}" />
+                                                <TextBlock Grid.Column="1" Text="{Binding FileName}" FontSize="12" Foreground="{DynamicResource Text.Secondary}" />
+                                                <TextBlock Grid.Column="2" Text="{Binding Line, StringFormat='L{0}'}" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
                                                 <TextBlock Grid.Column="3" Text="{Binding Message}" FontSize="12" TextTrimming="CharacterEllipsis" />
                                             </Grid>
                                         </DataTemplate>
@@ -860,9 +858,9 @@
                             <!-- 2: 构建与服务 -->
                             <DockPanel IsVisible="{Binding IsBottomBuildSelected}">
                                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="2,0,0,4">
-                                    <CheckBox Content="LSP 通信跟踪" FontSize="12" IsChecked="{Binding LspTraceEnabled}" />
                                     <Button Classes="xcode-subtle-btn" Content="重启 LSP" Command="{Binding RestartLspCommand}" />
                                     <Button Classes="xcode-subtle-btn" Content="重启 Worker" Command="{Binding RestartWorkerCommand}" />
+                                    <Button Classes="xcode-subtle-btn" Content="清空日志" Command="{Binding ClearBuildLogCommand}" />
                                 </StackPanel>
                                 <TextBox IsReadOnly="True"
                                          AcceptsReturn="True"
@@ -881,37 +879,37 @@
                                         <TextBlock Text="{Binding Profiler.StatusText}" FontWeight="SemiBold" FontSize="13" VerticalAlignment="Center" />
                                         <TextBlock Text="⚠ 当前源码与报告采样版本不一致，跳转可能偏移"
                                                    IsVisible="{Binding Profiler.IsSourceMismatch}"
-                                                   Foreground="{DynamicResource XcodeWarningBrush}" FontSize="12" VerticalAlignment="Center" />
+                                                   Foreground="{DynamicResource Status.Warning}" FontSize="12" VerticalAlignment="Center" />
                                     </StackPanel>
 
                                     <WrapPanel Orientation="Horizontal">
-                                        <Border Padding="10,6" Margin="0,0,8,8" CornerRadius="{DynamicResource Radius.Control}" Background="{DynamicResource XcodeCardBgBrush}">
+                                        <Border Classes="ide-card" Padding="10,6" Margin="0,0,8,8">
                                             <StackPanel>
-                                                <TextBlock Text="执行耗时" FontSize="10.5" Foreground="{DynamicResource XcodeMutedTextBrush}" />
+                                                <TextBlock Text="执行耗时" FontSize="10.5" Foreground="{DynamicResource Text.Muted}" />
                                                 <TextBlock Text="{Binding Profiler.ExecutionTimeDisplay}" FontSize="14" FontWeight="SemiBold" />
                                             </StackPanel>
                                         </Border>
-                                        <Border Padding="10,6" Margin="0,0,8,8" CornerRadius="{DynamicResource Radius.Control}" Background="{DynamicResource XcodeCardBgBrush}">
+                                        <Border Classes="ide-card" Padding="10,6" Margin="0,0,8,8">
                                             <StackPanel>
-                                                <TextBlock Text="峰值托管堆" FontSize="10.5" Foreground="{DynamicResource XcodeMutedTextBrush}" />
+                                                <TextBlock Text="峰值托管堆" FontSize="10.5" Foreground="{DynamicResource Text.Muted}" />
                                                 <TextBlock Text="{Binding Profiler.PeakHeapDisplay}" FontSize="14" FontWeight="SemiBold" />
                                             </StackPanel>
                                         </Border>
-                                        <Border Padding="10,6" Margin="0,0,8,8" CornerRadius="{DynamicResource Radius.Control}" Background="{DynamicResource XcodeCardBgBrush}">
+                                        <Border Classes="ide-card" Padding="10,6" Margin="0,0,8,8">
                                             <StackPanel>
-                                                <TextBlock Text="累计分配" FontSize="10.5" Foreground="{DynamicResource XcodeMutedTextBrush}" />
+                                                <TextBlock Text="累计分配" FontSize="10.5" Foreground="{DynamicResource Text.Muted}" />
                                                 <TextBlock Text="{Binding Profiler.TotalAllocatedDisplay}" FontSize="14" FontWeight="SemiBold" />
                                             </StackPanel>
                                         </Border>
-                                        <Border Padding="10,6" Margin="0,0,8,8" CornerRadius="{DynamicResource Radius.Control}" Background="{DynamicResource XcodeCardBgBrush}">
+                                        <Border Classes="ide-card" Padding="10,6" Margin="0,0,8,8">
                                             <StackPanel>
-                                                <TextBlock Text="GC 次数" FontSize="10.5" Foreground="{DynamicResource XcodeMutedTextBrush}" />
+                                                <TextBlock Text="GC 次数" FontSize="10.5" Foreground="{DynamicResource Text.Muted}" />
                                                 <TextBlock Text="{Binding Profiler.GcCountDisplay}" FontSize="14" FontWeight="SemiBold" />
                                             </StackPanel>
                                         </Border>
-                                        <Border Padding="10,6" Margin="0,0,8,8" CornerRadius="{DynamicResource Radius.Control}" Background="{DynamicResource XcodeCardBgBrush}">
+                                        <Border Classes="ide-card" Padding="10,6" Margin="0,0,8,8">
                                             <StackPanel>
-                                                <TextBlock Text="函数调用" FontSize="10.5" Foreground="{DynamicResource XcodeMutedTextBrush}" />
+                                                <TextBlock Text="函数调用" FontSize="10.5" Foreground="{DynamicResource Text.Muted}" />
                                                 <TextBlock Text="{Binding Profiler.FunctionCallsDisplay}" FontSize="14" FontWeight="SemiBold" />
                                             </StackPanel>
                                         </Border>
@@ -920,13 +918,13 @@
                                     <Grid ColumnDefinitions="*,16,*">
                                         <!-- 原生堆趋势折线图 -->
                                         <StackPanel Grid.Column="0" Spacing="4">
-                                            <TextBlock Text="{Binding Profiler.HeapChartHint}" FontSize="12" Foreground="{DynamicResource XcodeSecondaryTextBrush}" />
+                                            <TextBlock Text="{Binding Profiler.HeapChartHint}" FontSize="12" Foreground="{DynamicResource Text.Secondary}" />
                                             <Border Height="110" Padding="6" CornerRadius="{DynamicResource Radius.Control}"
                                                     BorderThickness="1"
-                                                    BorderBrush="{DynamicResource XcodeHairlineBrush}">
+                                                    BorderBrush="{DynamicResource Border.Default}">
                                                 <Canvas Width="420" Height="96">
                                                     <Polyline Points="{Binding Profiler.HeapChartPoints}"
-                                                              Stroke="{DynamicResource XcodeAccentBrush}"
+                                                              Stroke="{DynamicResource Accent}"
                                                               StrokeThickness="2" />
                                                 </Canvas>
                                             </Border>
@@ -941,9 +939,9 @@
                                                         <Grid ColumnDefinitions="120,*,80">
                                                             <TextBlock Grid.Column="0" Text="{Binding FunctionName}" FontSize="12" TextTrimming="CharacterEllipsis" />
                                                             <Border Grid.Column="1" HorizontalAlignment="Left" Height="8" Width="{Binding BarWidth}"
-                                                                    CornerRadius="3" Background="{DynamicResource XcodeAccentBrush}" />
+                                                                    CornerRadius="3" Background="{DynamicResource Accent}" />
                                                             <TextBlock Grid.Column="2" Text="{Binding TotalTimeMs, StringFormat='{}{0:0.00} ms'}"
-                                                                       FontSize="11" HorizontalAlignment="Right" Foreground="{DynamicResource XcodeMutedTextBrush}" />
+                                                                       FontSize="11" HorizontalAlignment="Right" Foreground="{DynamicResource Text.Muted}" />
                                                         </Grid>
                                                     </DataTemplate>
                                                 </ListBox.ItemTemplate>
@@ -985,15 +983,16 @@
                           ToolTip.Tip="拖动或方向键调整右侧检查器宽度"
                           KeyUp="OnSplitterKeyUp" />
 
-            <!-- ========== 右侧 Inspector 检查器（AST / VM 字节码 / .NET IL） ========== -->
+            <!-- ========== 右侧 Inspector 检查器岛屿（AST / VM 字节码 / .NET IL） ========== -->
             <Border Name="RightInspectorPanel"
                     Grid.Column="4"
+                    Classes="ide-island"
                     IsVisible="False"
                     Background="{DynamicResource Surface.Panel}">
                 <DockPanel>
                     <!-- 顶部 30px Xcode Inspector 分段栏 -->
                     <shell:PanelHeaderView DockPanel.Dock="Top" Padding="6,0">
-                        <Border Background="{DynamicResource XcodeSegmentedBgBrush}"
+                        <Border Background="{DynamicResource Control.SegmentedBg}"
                                 CornerRadius="{DynamicResource Radius.Control}"
                                 Padding="2"
                                 VerticalAlignment="Center">
@@ -1033,10 +1032,10 @@
                             <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="0,0,0,6">
                                 <Grid ColumnDefinitions="*,Auto">
                                     <TextBlock Grid.Column="0" Text="{Binding Ast.StatusText}" FontSize="12"
-                                               Foreground="{DynamicResource XcodeSecondaryTextBrush}"
+                                               Foreground="{DynamicResource Text.Secondary}"
                                                TextWrapping="Wrap" VerticalAlignment="Center" />
                                     <Border Grid.Column="1" Padding="6,2" CornerRadius="{DynamicResource Radius.ControlSmall}"
-                                            Background="{DynamicResource XcodeAccentBrush}"
+                                            Background="{DynamicResource Accent}"
                                             IsVisible="{Binding Ast.IsSupported}">
                                         <TextBlock Text="{Binding Ast.VersionBadge}" FontSize="10.5" Foreground="{DynamicResource Text.OnAccent}" />
                                     </Border>
@@ -1048,14 +1047,14 @@
 
                             <Border DockPanel.Dock="Bottom" Height="140" Margin="0,6,0,0"
                                     BorderThickness="0,1,0,0"
-                                    BorderBrush="{DynamicResource XcodeHairlineBrush}"
+                                    BorderBrush="{DynamicResource Border.Default}"
                                     IsVisible="{Binding Ast.IsSupported}">
                                 <ListBox Classes="xcode-list" ItemsSource="{Binding Ast.SelectedProperties}">
                                     <ListBox.ItemTemplate>
                                         <DataTemplate DataType="vm:PropertyKeyValue">
                                             <Grid ColumnDefinitions="96,*">
                                                 <TextBlock Grid.Column="0" Text="{Binding Key}" FontSize="12" FontWeight="SemiBold"
-                                                           Foreground="{DynamicResource XcodeSecondaryTextBrush}" />
+                                                           Foreground="{DynamicResource Text.Secondary}" />
                                                 <TextBlock Grid.Column="1" Text="{Binding Value}" FontSize="12" TextWrapping="Wrap" />
                                             </Grid>
                                         </DataTemplate>
@@ -1073,7 +1072,7 @@
                                         <StackPanel Orientation="Horizontal" Spacing="6">
                                             <TextBlock Text="{Binding Label}" FontSize="12" FontWeight="Medium" />
                                             <TextBlock Text="{Binding LocationText}" FontSize="10.5"
-                                                       Foreground="{DynamicResource XcodeMutedTextBrush}" VerticalAlignment="Center" />
+                                                       Foreground="{DynamicResource Text.Muted}" VerticalAlignment="Center" />
                                         </StackPanel>
                                     </TreeDataTemplate>
                                 </TreeView.ItemTemplate>
@@ -1086,14 +1085,14 @@
                                        Text="{Binding Artifact.UnsupportedMessage}"
                                        IsVisible="{Binding !Artifact.IsSupported}"
                                        FontSize="12"
-                                       Foreground="{DynamicResource XcodeSecondaryTextBrush}"
+                                       Foreground="{DynamicResource Text.Secondary}"
                                        TextWrapping="Wrap"
                                        Margin="0,0,0,6" />
 
                             <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="0,0,0,6"
                                         IsVisible="{Binding Artifact.IsSupported}">
                                 <TextBlock Text="{Binding Artifact.BuildStatusText}" FontSize="11" TextWrapping="Wrap"
-                                           Foreground="{DynamicResource XcodeSecondaryTextBrush}" />
+                                           Foreground="{DynamicResource Text.Secondary}" />
                                 <Grid ColumnDefinitions="*,Auto">
                                     <TextBlock Grid.Column="0" Text="{Binding Artifact.VmNotice}" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center" />
                                     <Button Grid.Column="1" Classes="xcode-subtle-btn" Content="导出 .o8c" Click="OnExportO8cClicked" Margin="6,0,0,0" />
@@ -1115,10 +1114,10 @@
                                         <ListBox.ItemTemplate>
                                             <DataTemplate DataType="proto:VmInstructionDto">
                                                 <Grid ColumnDefinitions="42,110,*,46">
-                                                    <TextBlock Grid.Column="0" Text="{Binding Index, StringFormat='{}{0:D4}'}" FontFamily="{DynamicResource Typography.CodeFontFamily}" FontSize="11" Foreground="{DynamicResource XcodeMutedTextBrush}" />
+                                                    <TextBlock Grid.Column="0" Text="{Binding Index, StringFormat='{}{0:D4}'}" FontFamily="{DynamicResource Typography.CodeFontFamily}" FontSize="11" Foreground="{DynamicResource Text.Muted}" />
                                                     <TextBlock Grid.Column="1" Text="{Binding OpCode}" FontFamily="{DynamicResource Typography.CodeFontFamily}" FontSize="12" FontWeight="SemiBold" />
                                                     <TextBlock Grid.Column="2" Text="{Binding OperandDisplay}" FontFamily="{DynamicResource Typography.CodeFontFamily}" FontSize="12" TextTrimming="CharacterEllipsis" />
-                                                    <TextBlock Grid.Column="3" Text="{Binding SourceLine, StringFormat='L{0}'}" FontSize="10.5" Foreground="{DynamicResource XcodeMutedTextBrush}" HorizontalAlignment="Right" />
+                                                    <TextBlock Grid.Column="3" Text="{Binding SourceLine, StringFormat='L{0}'}" FontSize="10.5" Foreground="{DynamicResource Text.Muted}" HorizontalAlignment="Right" />
                                                 </Grid>
                                             </DataTemplate>
                                         </ListBox.ItemTemplate>
@@ -1146,14 +1145,14 @@
                                        Text="{Binding Artifact.UnsupportedMessage}"
                                        IsVisible="{Binding !Artifact.IsSupported}"
                                        FontSize="12"
-                                       Foreground="{DynamicResource XcodeSecondaryTextBrush}"
+                                       Foreground="{DynamicResource Text.Secondary}"
                                        TextWrapping="Wrap"
                                        Margin="0,0,0,6" />
 
                             <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="0,0,0,6"
                                         IsVisible="{Binding Artifact.IsSupported}">
                                 <TextBlock Text="{Binding Artifact.BuildStatusText}" FontSize="11" TextWrapping="Wrap"
-                                           Foreground="{DynamicResource XcodeSecondaryTextBrush}" />
+                                           Foreground="{DynamicResource Text.Secondary}" />
                                 <TextBlock Text="{Binding Artifact.IlNotice}" FontSize="12" TextWrapping="Wrap" />
                                 <Grid ColumnDefinitions="*,Auto,Auto">
                                     <TextBox Grid.Column="0" FontSize="12" PlaceholderText="按方法名筛选..." Text="{Binding Artifact.IlMethodFilter}" />
@@ -1168,7 +1167,7 @@
                                             <StackPanel Orientation="Horizontal" Spacing="6">
                                                 <TextBlock Text="{Binding Name}" FontWeight="Medium" />
                                                 <TextBlock Text="{Binding IlReadStatus, StringFormat='[{0}]'}"
-                                                           Foreground="{DynamicResource XcodeMutedTextBrush}" FontSize="11" />
+                                                           Foreground="{DynamicResource Text.Muted}" FontSize="11" />
                                             </StackPanel>
                                         </DataTemplate>
                                     </ComboBox.ItemTemplate>
@@ -1182,10 +1181,10 @@
                                 <ListBox.ItemTemplate>
                                     <DataTemplate DataType="proto:IlInstructionDto">
                                         <Grid ColumnDefinitions="50,96,*,46">
-                                            <TextBlock Grid.Column="0" Text="{Binding OffsetHex}" FontFamily="{DynamicResource Typography.CodeFontFamily}" FontSize="11" Foreground="{DynamicResource XcodeMutedTextBrush}" />
+                                            <TextBlock Grid.Column="0" Text="{Binding OffsetHex}" FontFamily="{DynamicResource Typography.CodeFontFamily}" FontSize="11" Foreground="{DynamicResource Text.Muted}" />
                                             <TextBlock Grid.Column="1" Text="{Binding OpCode}" FontFamily="{DynamicResource Typography.CodeFontFamily}" FontSize="12" FontWeight="SemiBold" />
                                             <TextBlock Grid.Column="2" Text="{Binding OperandDisplay}" FontFamily="{DynamicResource Typography.CodeFontFamily}" FontSize="12" TextTrimming="CharacterEllipsis" />
-                                            <TextBlock Grid.Column="3" Text="{Binding SourceLine, StringFormat='L{0}'}" FontSize="10.5" Foreground="{DynamicResource XcodeMutedTextBrush}" HorizontalAlignment="Right" />
+                                            <TextBlock Grid.Column="3" Text="{Binding SourceLine, StringFormat='L{0}'}" FontSize="10.5" Foreground="{DynamicResource Text.Muted}" HorizontalAlignment="Right" />
                                         </Grid>
                                     </DataTemplate>
                                 </ListBox.ItemTemplate>
@@ -1195,11 +1194,17 @@
                 </DockPanel>
             </Border>
         </Grid>
+        </Border>
     </DockPanel>
 
         <!-- 顶层统一搜索 / 命令面板 / 上下文动作浮层 -->
         <shell:UnifiedSearchOverlay x:Name="SearchOverlay"
                                     DataContext="{Binding UnifiedSearch}"
                                     ZIndex="100" />
+
+        <!-- 顶层统一设置中心模态浮层 (Cmd/Ctrl+,) -->
+        <shell:SettingsOverlay x:Name="SettingsOverlay"
+                               DataContext="{Binding Settings}"
+                               ZIndex="110" />
     </Grid>
 </Window>

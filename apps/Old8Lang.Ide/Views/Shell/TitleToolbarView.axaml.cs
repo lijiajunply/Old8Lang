@@ -20,8 +20,10 @@ public partial class TitleToolbarView : UserControl
 
     public void SetOverflow(bool useOverflow)
     {
-        SecondaryToolbarActions.IsVisible = !useOverflow;
-        ToolbarOverflowButton.IsVisible = useOverflow;
+        InlineModeAndEnvPanel.IsVisible = !useOverflow;
+        InlineDebugButton.IsVisible = !useOverflow;
+        WorkspaceTitleText.MaxWidth = useOverflow ? 110 : 160;
+        RunTargetSelector.Width = useOverflow ? 120 : 136;
     }
 
     public void SetRightInspectorTemporarilyCollapsed(bool collapsed)

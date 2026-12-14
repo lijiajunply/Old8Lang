@@ -37,17 +37,19 @@ public class IdeLayoutPreferencesTests
     public void DensityMetrics_MatchStandardAndCompactTable()
     {
         var standard = LayoutRules.GetDensityMetrics(UiDensity.Standard);
-        Assert.Equal(48, standard.ToolbarHeight);
-        Assert.Equal(32, standard.TabBarHeight);
+        Assert.Equal(44, standard.ToolbarHeight);
+        Assert.Equal(34, standard.TabBarHeight);
         Assert.Equal(32, standard.PanelHeaderHeight);
         Assert.Equal(28, standard.ControlMinHeight);
         Assert.Equal(28, standard.RowMinHeight);
         Assert.Equal(40, standard.SidebarEntryWidth);
         Assert.Equal(24, standard.StatusBarMinHeight);
-        Assert.Equal(12, standard.PanelPadding);
+        Assert.Equal(10, standard.PanelPadding);
+        Assert.Equal(10, standard.IslandRadius);
+        Assert.Equal(4, standard.IslandGap);
 
         var compact = LayoutRules.GetDensityMetrics(UiDensity.Compact);
-        Assert.Equal(40, compact.ToolbarHeight);
+        Assert.Equal(36, compact.ToolbarHeight);
         Assert.Equal(28, compact.TabBarHeight);
         Assert.Equal(28, compact.PanelHeaderHeight);
         Assert.Equal(24, compact.ControlMinHeight);
@@ -55,6 +57,12 @@ public class IdeLayoutPreferencesTests
         Assert.Equal(32, compact.SidebarEntryWidth);
         Assert.Equal(22, compact.StatusBarMinHeight);
         Assert.Equal(8, compact.PanelPadding);
+        Assert.Equal(8, compact.IslandRadius);
+        Assert.Equal(3, compact.IslandGap);
+
+        var flat = LayoutRules.GetDensityMetrics(UiDensity.Standard, useIslandsLayout: false);
+        Assert.Equal(0, flat.IslandRadius);
+        Assert.Equal(1, flat.IslandGap);
     }
 
     [Fact]
@@ -148,7 +156,7 @@ public class IdeLayoutPreferencesTests
             960,
             620,
             new IdeUiPreferences { BottomPaneHeight = 500 });
-        Assert.Equal(620 - 48 - 24 - 240, clamped.BottomHeight);
+        Assert.Equal(620 - 44 - 24 - 240, clamped.BottomHeight);
 
         var hidden = LayoutRules.Compute(
             960,
@@ -336,6 +344,24 @@ public class IdeLayoutPreferencesTests
         vm.DensityPreference = UiDensity.Standard;
         vm.ToggleDensity();
         Assert.Equal(UiDensity.Compact, vm.DensityPreference);
+
+        // Rider 风格 Cmd/Ctrl+1~4 左侧导航单键切/收与归焦编辑器
+        var editorFocused = false;
+        vm.FocusEditorRequested += () => editorFocused = true;
+        vm.ToggleLeftNavTab(1);
+        Assert.True(vm.IsLeftSidebarVisible);
+        Assert.Equal(1, vm.LeftTabIndex);
+        Assert.False(editorFocused);
+
+        // 再次按同一键：收起左侧栏并归焦编辑器
+        vm.ToggleLeftNavTab(1);
+        Assert.False(vm.IsLeftSidebarVisible);
+        Assert.True(editorFocused);
+
+        // 收起状态下按另一键：重新展开并切换到目标页
+        vm.ToggleLeftNavTab(3);
+        Assert.True(vm.IsLeftSidebarVisible);
+        Assert.Equal(3, vm.LeftTabIndex);
     }
 
     [Fact]

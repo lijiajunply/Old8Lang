@@ -8,6 +8,7 @@ public static class HighContrastPalette
 {
     public static IReadOnlyDictionary<string, string> Light { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
     {
+        ["Surface.Frame"] = "#E2E2EA",
         ["Surface.Window"] = "#FFFFFF",
         ["Surface.Editor"] = "#FFFFFF",
         ["Surface.Panel"] = "#F2F2F5",
@@ -17,6 +18,7 @@ public static class HighContrastPalette
         ["Surface.TabHover"] = "#D6D6E0",
         ["Surface.JumpBar"] = "#FFFFFF",
         ["Surface.Card"] = "#F2F2F5",
+        ["Surface.Capsule"] = "#1A000000",
 
         ["Text.Primary"] = "#000000",
         ["Text.Secondary"] = "#1F1F24",
@@ -26,6 +28,7 @@ public static class HighContrastPalette
 
         ["Border.Default"] = "#3A3A44",
         ["Border.Subtle"] = "#52525E",
+        ["Border.GlassHighlight"] = "#3A3A44",
         ["Accent"] = "#0044AA",
         ["Accent.Soft"] = "#290044AA",
         ["Selection.Active"] = "#B8D6FF",
@@ -44,6 +47,7 @@ public static class HighContrastPalette
 
     public static IReadOnlyDictionary<string, string> Dark { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
     {
+        ["Surface.Frame"] = "#050507",
         ["Surface.Window"] = "#0A0A0D",
         ["Surface.Editor"] = "#000000",
         ["Surface.Panel"] = "#121217",
@@ -53,6 +57,7 @@ public static class HighContrastPalette
         ["Surface.TabHover"] = "#24242E",
         ["Surface.JumpBar"] = "#0A0A0D",
         ["Surface.Card"] = "#16161D",
+        ["Surface.Capsule"] = "#24FFFFFF",
 
         ["Text.Primary"] = "#FFFFFF",
         ["Text.Secondary"] = "#E2E2EC",
@@ -62,6 +67,7 @@ public static class HighContrastPalette
 
         ["Border.Default"] = "#A8A8BC",
         ["Border.Subtle"] = "#848498",
+        ["Border.GlassHighlight"] = "#A8A8BC",
         ["Accent"] = "#7DC4FF",
         ["Accent.Soft"] = "#387DC4FF",
         ["Selection.Active"] = "#1A4E8A",

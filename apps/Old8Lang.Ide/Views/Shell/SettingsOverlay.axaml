@@ -1,0 +1,475 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Old8Lang.Ide.ViewModels"
+             x:Class="Old8Lang.Ide.Views.Shell.SettingsOverlay"
+             x:DataType="vm:SettingsViewModel"
+             IsVisible="{Binding IsOpen}">
+    <Grid>
+        <!-- 半透明背景遮罩：点击外部关闭并恢复焦点 -->
+        <Border Name="Backdrop"
+                Background="#48000000"
+                PointerPressed="OnBackdropPointerPressed" />
+
+        <!-- 居中模态浮层 -->
+        <Border Name="DialogSurface"
+                Width="780"
+                Height="560"
+                MaxWidth="820"
+                MaxHeight="640"
+                Margin="24"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Background="{DynamicResource Surface.Popup}"
+                BorderBrush="{DynamicResource Border.Default}"
+                BorderThickness="1"
+                CornerRadius="{DynamicResource Radius.Popup}"
+                BoxShadow="0 12 32 0 #36000000">
+            <DockPanel LastChildFill="True">
+                <!-- 顶栏：标题 + 实时搜索框 + 关闭 -->
+                <Border DockPanel.Dock="Top"
+                        Padding="16,12"
+                        BorderBrush="{DynamicResource Border.Default}"
+                        BorderThickness="0,0,0,1">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <Path Classes="xcode-stroke-icon" Width="16" Height="16" Data="{StaticResource IconSettings}" />
+                            <TextBlock Text="设置" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </StackPanel>
+
+                        <TextBox Name="SettingsSearchBox"
+                                 Grid.Column="1"
+                                 MaxWidth="380"
+                                 HorizontalAlignment="Stretch"
+                                 Text="{Binding SearchQuery}"
+                                 PlaceholderText="搜索设置项（如：字号、换行、Islands、LSP、动画）..."
+                                 FontSize="12.5"
+                                 AutomationProperties.Name="搜索设置"
+                                 KeyDown="OnSearchBoxKeyDown" />
+
+                        <Button Grid.Column="2"
+                                Classes="xcode-tab-close"
+                                Width="24"
+                                Height="24"
+                                Command="{Binding CloseCommand}"
+                                ToolTip.Tip="关闭设置 (Esc)"
+                                AutomationProperties.Name="关闭设置">
+                            <Path Classes="xcode-stroke-icon" Width="11" Height="11" Data="{StaticResource IconClose}" />
+                        </Button>
+                    </Grid>
+                </Border>
+
+                <!-- 底栏：状态提示 + 重置默认 + 关闭 -->
+                <Border DockPanel.Dock="Bottom"
+                        Padding="16,10"
+                        BorderBrush="{DynamicResource Border.Default}"
+                        BorderThickness="0,1,0,0">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Grid.Column="0"
+                                   Text="{Binding StatusMessage}"
+                                   FontSize="12"
+                                   Foreground="{DynamicResource Text.Secondary}"
+                                   VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis" />
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                            <Button Classes="xcode-subtle-btn"
+                                    Content="恢复本页默认"
+                                    Command="{Binding ResetCurrentCategoryCommand}" />
+                            <Button Classes="xcode-subtle-btn"
+                                    Content="重置全部设置"
+                                    Command="{Binding ResetAllSettingsCommand}" />
+                            <Button Classes="xcode-subtle-btn"
+                                    Content="完成 (Esc)"
+                                    Command="{Binding CloseCommand}" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- 主内容：左侧 6 分类 + 右侧分组卡片 -->
+                <Grid ColumnDefinitions="184,1,*">
+                    <!-- 左侧分类导航 -->
+                    <ScrollViewer Grid.Column="0" Padding="10">
+                        <StackPanel Spacing="4">
+                            <RadioButton Classes="xcode-segment-tab"
+                                         GroupName="SettingsCategory"
+                                         HorizontalAlignment="Stretch"
+                                         HorizontalContentAlignment="Left"
+                                         Padding="10,7"
+                                         Content="外观与布局"
+                                         IsVisible="{Binding ShowCategoryAppearance}"
+                                         IsChecked="{Binding IsAppearanceSelected, Mode=OneWay}"
+                                         Command="{Binding SelectCategoryCommand}"
+                                         CommandParameter="appearance" />
+                            <RadioButton Classes="xcode-segment-tab"
+                                         GroupName="SettingsCategory"
+                                         HorizontalAlignment="Stretch"
+                                         HorizontalContentAlignment="Left"
+                                         Padding="10,7"
+                                         Content="编辑器"
+                                         IsVisible="{Binding ShowCategoryEditor}"
+                                         IsChecked="{Binding IsEditorSelected, Mode=OneWay}"
+                                         Command="{Binding SelectCategoryCommand}"
+                                         CommandParameter="editor" />
+                            <RadioButton Classes="xcode-segment-tab"
+                                         GroupName="SettingsCategory"
+                                         HorizontalAlignment="Stretch"
+                                         HorizontalContentAlignment="Left"
+                                         Padding="10,7"
+                                         Content="导航与快捷键"
+                                         IsVisible="{Binding ShowCategoryNavigation}"
+                                         IsChecked="{Binding IsNavigationSelected, Mode=OneWay}"
+                                         Command="{Binding SelectCategoryCommand}"
+                                         CommandParameter="navigation" />
+                            <RadioButton Classes="xcode-segment-tab"
+                                         GroupName="SettingsCategory"
+                                         HorizontalAlignment="Stretch"
+                                         HorizontalContentAlignment="Left"
+                                         Padding="10,7"
+                                         Content="运行与构建"
+                                         IsVisible="{Binding ShowCategoryRun}"
+                                         IsChecked="{Binding IsRunSelected, Mode=OneWay}"
+                                         Command="{Binding SelectCategoryCommand}"
+                                         CommandParameter="run" />
+                            <RadioButton Classes="xcode-segment-tab"
+                                         GroupName="SettingsCategory"
+                                         HorizontalAlignment="Stretch"
+                                         HorizontalContentAlignment="Left"
+                                         Padding="10,7"
+                                         Content="调试"
+                                         IsVisible="{Binding ShowCategoryDebug}"
+                                         IsChecked="{Binding IsDebugSelected, Mode=OneWay}"
+                                         Command="{Binding SelectCategoryCommand}"
+                                         CommandParameter="debug" />
+                            <RadioButton Classes="xcode-segment-tab"
+                                         GroupName="SettingsCategory"
+                                         HorizontalAlignment="Stretch"
+                                         HorizontalContentAlignment="Left"
+                                         Padding="10,7"
+                                         Content="语言服务与诊断"
+                                         IsVisible="{Binding ShowCategoryServices}"
+                                         IsChecked="{Binding IsServicesSelected, Mode=OneWay}"
+                                         Command="{Binding SelectCategoryCommand}"
+                                         CommandParameter="services" />
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <Border Grid.Column="1" Background="{DynamicResource Border.Default}" />
+
+                    <!-- 右侧设置内容 -->
+                    <Grid Grid.Column="2">
+                        <TextBlock Text="没有匹配的设置项，请尝试更换搜索词。"
+                                   IsVisible="{Binding ShowEmptySearchState}"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center"
+                                   FontSize="13"
+                                   Foreground="{DynamicResource Text.Muted}" />
+
+                        <ScrollViewer Padding="18,14" IsVisible="{Binding !ShowEmptySearchState}">
+                            <StackPanel Spacing="12">
+                                <!-- 分类标题 -->
+                                <StackPanel Spacing="2">
+                                    <TextBlock Text="{Binding CurrentCategoryTitle}" FontSize="15" FontWeight="SemiBold" />
+                                    <TextBlock Text="{Binding CurrentCategorySubtitle}" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
+                                </StackPanel>
+
+                                <!-- 1. 外观与布局 -->
+                                <StackPanel Spacing="10" IsVisible="{Binding IsAppearanceSelected}">
+                                    <Border Classes="ide-card" IsVisible="{Binding ShowAppearanceMainCard}">
+                                        <StackPanel Spacing="10">
+                                            <Grid ColumnDefinitions="*,170" IsVisible="{Binding ShowAppearanceTheme}">
+                                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                                    <TextBlock Text="主题外观" FontWeight="Medium" FontSize="13" />
+                                                    <TextBlock Text="选择跟随系统、浅色或深色主题（立即生效）" FontSize="11.5" Foreground="{DynamicResource Text.Muted}" />
+                                                </StackPanel>
+                                                <ComboBox Grid.Column="1" ItemsSource="{Binding ThemeChoices}" SelectedItem="{Binding SelectedThemeChoice}" HorizontalAlignment="Stretch" />
+                                            </Grid>
+
+                                            <Grid ColumnDefinitions="*,170" IsVisible="{Binding ShowAppearanceDensity}">
+                                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                                    <TextBlock Text="界面密度" FontWeight="Medium" FontSize="13" />
+                                                    <TextBlock Text="标准或紧凑模式，同步调整工具栏、标签栏与列表行高" FontSize="11.5" Foreground="{DynamicResource Text.Muted}" />
+                                                </StackPanel>
+                                                <ComboBox Grid.Column="1" ItemsSource="{Binding DensityChoices}" SelectedItem="{Binding SelectedDensityChoice}" HorizontalAlignment="Stretch" />
+                                            </Grid>
+
+                                            <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding ShowAppearanceIslands}">
+                                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                                    <TextBlock Text="Islands 岛屿化布局" FontWeight="Medium" FontSize="13" />
+                                                    <TextBlock Text="为工作区四板块添加圆角与底框间隙；关闭则退回紧凑贴合模式" FontSize="11.5" Foreground="{DynamicResource Text.Muted}" />
+                                                </StackPanel>
+                                                <ToggleSwitch Grid.Column="1" IsChecked="{Binding UseIslandsLayout}" OnContent="" OffContent="" />
+                                            </Grid>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Border Classes="ide-card" IsVisible="{Binding ShowAppearanceA11yCard}">
+                                        <StackPanel Spacing="10">
+                                            <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding ShowAppearanceHighContrast}">
+                                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                                    <TextBlock Text="高对比度模式" FontWeight="Medium" FontSize="13" />
+                                                    <TextBlock Text="使用高对比度语义色板（正文 ≥ 7:1），自动关闭透明材质" FontSize="11.5" Foreground="{DynamicResource Text.Muted}" />
+                                                </StackPanel>
+                                                <ToggleSwitch Grid.Column="1" IsChecked="{Binding HighContrast}" OnContent="" OffContent="" />
+                                            </Grid>
+
+                                            <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding ShowAppearanceTransparency}">
+                                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                                    <TextBlock Text="窗口透明材质" FontWeight="Medium" FontSize="13" />
+                                                    <TextBlock Text="窗口外框使用原生 AcrylicBlur（高对比度或减少动画时自动降级）" FontSize="11.5" Foreground="{DynamicResource Text.Muted}" />
+                                                </StackPanel>
+                                                <ToggleSwitch Grid.Column="1" IsChecked="{Binding EnableWindowTransparency}" OnContent="" OffContent="" />
+                                            </Grid>
+
+                                            <Grid ColumnDefinitions="*,170" IsVisible="{Binding ShowAppearanceMotion}">
+                                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                                    <TextBlock Text="动效模式" FontWeight="Medium" FontSize="13" />
+                                                    <TextBlock Text="减少动画模式会关闭浮层位移与按压缩放" FontSize="11.5" Foreground="{DynamicResource Text.Muted}" />
+                                                </StackPanel>
+                                                <ComboBox Grid.Column="1" ItemsSource="{Binding MotionChoices}" SelectedItem="{Binding SelectedMotionChoice}" HorizontalAlignment="Stretch" />
+                                            </Grid>
+
+                                            <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding ShowAppearanceResetLayout}">
+                                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                                    <TextBlock Text="面板布局" FontWeight="Medium" FontSize="13" />
+                                                    <TextBlock Text="将左/右/下三面板尺寸与显隐恢复为默认布局" FontSize="11.5" Foreground="{DynamicResource Text.Muted}" />
+                                                </StackPanel>
+                                                <Button Grid.Column="1" Classes="xcode-subtle-btn" Content="恢复默认布局" Command="{Binding ResetLayoutCommand}" />
+                                            </Grid>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+
+                                <!-- 2. 编辑器 -->
+                                <StackPanel Spacing="10" IsVisible="{Binding IsEditorSelected}">
+                                    <Border Classes="ide-card" IsVisible="{Binding ShowEditorTypographyCard}">
+                                        <StackPanel Spacing="10">
+                                            <Grid ColumnDefinitions="*,220" IsVisible="{Binding ShowEditorFontFamily}">
+                                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                                    <TextBlock Text="代码字体" FontWeight="Medium" FontSize="13" />
+                                                    <TextBlock Text="留空使用默认等宽字体链（SF Mono / JetBrains Mono / Menlo）" FontSize="11.5" Foreground="{DynamicResource Text.Muted}" />
+                                                </StackPanel>
+                                                <TextBox Grid.Column="1" Text="{Binding EditorFontFamily}" PlaceholderText="默认等宽字体" FontSize="12" />
+                                            </Grid>
+
+                                            <Grid ColumnDefinitions="*,180" IsVisible="{Binding ShowEditorFontSize}">
+                                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                                    <TextBlock Text="代码字号" FontWeight="Medium" FontSize="13" />
+                                                    <TextBlock Text="编辑器字号（11–24 pt），实时生效" FontSize="11.5" Foreground="{DynamicResource Text.Muted}" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                                    <Slider Width="120" Minimum="11" Maximum="24" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding EditorFontSize}" />
+                                                    <TextBlock Text="{Binding EditorFontSize, StringFormat='{}{0:0} pt'}" Width="38" VerticalAlignment="Center" FontSize="12" />
+                                                </StackPanel>
+                                            </Grid>
+
+                                            <Grid ColumnDefinitions="*,140" IsVisible="{Binding ShowEditorTabSize}">
+                                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                                    <TextBlock Text="Tab 宽度" FontWeight="Medium" FontSize="13" />
+                                                    <TextBlock Text="每级缩进对应的空格数" FontSize="11.5" Foreground="{DynamicResource Text.Muted}" />
+                                                </StackPanel>
+                                                <ComboBox Grid.Column="1" ItemsSource="{Binding TabSizeChoices}" SelectedItem="{Binding EditorTabSize}" HorizontalAlignment="Stretch" />
+                                            </Grid>
+
+                                            <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding ShowEditorConvertTabs}">
+                                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                                    <TextBlock Text="使用空格替代 Tab" FontWeight="Medium" FontSize="13" />
+                                                    <TextBlock Text="按下 Tab 键时插入空格" FontSize="11.5" Foreground="{DynamicResource Text.Muted}" />
+                                                </StackPanel>
+                                                <ToggleSwitch Grid.Column="1" IsChecked="{Binding ConvertTabsToSpaces}" OnContent="" OffContent="" />
+                                            </Grid>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Border Classes="ide-card" IsVisible="{Binding ShowEditorBehaviorCard}">
+                                        <StackPanel Spacing="10">
+                                            <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding ShowEditorWordWrap}">
+                                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                                    <TextBlock Text="自动换行" FontWeight="Medium" FontSize="13" />
+                                                    <TextBlock Text="长代码行自动折行显示" FontSize="11.5" Foreground="{DynamicResource Text.Muted}" />
+                                                </StackPanel>
+                                                <ToggleSwitch Grid.Column="1" IsChecked="{Binding WordWrap}" OnContent="" OffContent="" />
+                                            </Grid>
+
+                                            <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding ShowEditorLineNumbers}">
+                                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                                    <TextBlock Text="显示行号" FontWeight="Medium" FontSize="13" />
+                                                    <TextBlock Text="在代码区左侧显示行号边栏" FontSize="11.5" Foreground="{DynamicResource Text.Muted}" />
+                                                </StackPanel>
+                                                <ToggleSwitch Grid.Column="1" IsChecked="{Binding ShowLineNumbers}" OnContent="" OffContent="" />
+                                            </Grid>
+
+                                            <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding ShowEditorWhitespace}">
+                                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                                    <TextBlock Text="显示空白字符" FontWeight="Medium" FontSize="13" />
+                                                    <TextBlock Text="以微弱标记显示空格与制表符" FontSize="11.5" Foreground="{DynamicResource Text.Muted}" />
+                                                </StackPanel>
+                                                <ToggleSwitch Grid.Column="1" IsChecked="{Binding ShowWhitespace}" OnContent="" OffContent="" />
+                                            </Grid>
+
+                                            <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding ShowEditorFormatOnSave}">
+                                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                                    <TextBlock Text="保存时自动格式化" FontWeight="Medium" FontSize="13" />
+                                                    <TextBlock Text="保存 .old8 源码前自动调用 LSP 格式化（失败不阻断保存）" FontSize="11.5" Foreground="{DynamicResource Text.Muted}" />
+                                                </StackPanel>
+                                                <ToggleSwitch Grid.Column="1" IsChecked="{Binding FormatOnSave}" OnContent="" OffContent="" />
+                                            </Grid>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+
+                                <!-- 3. 导航与快捷键 -->
+                                <StackPanel Spacing="10" IsVisible="{Binding IsNavigationSelected}">
+                                    <Border Classes="ide-card" IsVisible="{Binding ShowNavDoubleShiftCard}">
+                                        <StackPanel Spacing="10">
+                                            <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding ShowNavDoubleShift}">
+                                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                                    <TextBlock Text="启用双 Shift 统一搜索" FontWeight="Medium" FontSize="13" />
+                                                    <TextBlock Text="连续两次轻按 Shift 快速打开文件 / 符号 / 命令统一搜索" FontSize="11.5" Foreground="{DynamicResource Text.Muted}" />
+                                                </StackPanel>
+                                                <ToggleSwitch Grid.Column="1" IsChecked="{Binding DoubleShiftSearchEnabled}" OnContent="" OffContent="" />
+                                            </Grid>
+
+                                            <Grid ColumnDefinitions="*,180" IsVisible="{Binding ShowNavDoubleShiftWindow}">
+                                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                                    <TextBlock Text="双 Shift 时间窗口" FontWeight="Medium" FontSize="13" />
+                                                    <TextBlock Text="两次按下 Shift 的最大间隔（200–600 ms）" FontSize="11.5" Foreground="{DynamicResource Text.Muted}" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                                    <Slider Width="116" Minimum="200" Maximum="600" TickFrequency="25" IsSnapToTickEnabled="True" Value="{Binding DoubleShiftWindowMs}" />
+                                                    <TextBlock Text="{Binding DoubleShiftWindowMs, StringFormat='{}{0} ms'}" Width="48" VerticalAlignment="Center" FontSize="12" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Border Classes="ide-card" IsVisible="{Binding ShowNavShortcuts}">
+                                        <StackPanel Spacing="8">
+                                            <TextBlock Text="快捷键速查表（只读）" FontWeight="SemiBold" FontSize="13" />
+                                            <ItemsControl ItemsSource="{Binding FilteredShortcuts}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate DataType="vm:ShortcutReferenceItem">
+                                                        <Grid ColumnDefinitions="70,*,Auto" Margin="0,3">
+                                                            <TextBlock Grid.Column="0" Text="{Binding Category}" FontSize="11.5" Foreground="{DynamicResource Text.Muted}" VerticalAlignment="Center" />
+                                                            <TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="12.5" VerticalAlignment="Center" />
+                                                            <Border Grid.Column="2" Background="{DynamicResource Control.SegmentedBg}" CornerRadius="4" Padding="6,2">
+                                                                <TextBlock Text="{Binding Shortcut}" FontFamily="{DynamicResource Typography.CodeFontFamily}" FontSize="11.5" Foreground="{DynamicResource Text.Secondary}" />
+                                                            </Border>
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+
+                                <!-- 4. 运行与构建 -->
+                                <StackPanel Spacing="10" IsVisible="{Binding IsRunSelected}">
+                                    <Border Classes="ide-card">
+                                        <StackPanel Spacing="10">
+                                            <Grid ColumnDefinitions="*,170" IsVisible="{Binding ShowRunDefaultMode}">
+                                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                                    <TextBlock Text="默认执行模式" FontWeight="Medium" FontSize="13" />
+                                                    <TextBlock Text="新建或未覆盖工作区模式时的默认后端" FontSize="11.5" Foreground="{DynamicResource Text.Muted}" />
+                                                </StackPanel>
+                                                <ComboBox Grid.Column="1" ItemsSource="{Binding ExecutionModeChoices}" SelectedItem="{Binding DefaultExecutionMode}" HorizontalAlignment="Stretch" />
+                                            </Grid>
+
+                                            <Grid ColumnDefinitions="*,220" IsVisible="{Binding ShowRunPreprocessor}">
+                                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                                    <TextBlock Text="默认预处理符号 (-D)" FontWeight="Medium" FontSize="13" />
+                                                    <TextBlock Text="多个符号用分号、逗号或空格分隔（如 DEBUG;FEATURE_X）" FontSize="11.5" Foreground="{DynamicResource Text.Muted}" />
+                                                </StackPanel>
+                                                <TextBox Grid.Column="1" Text="{Binding DefaultPreprocessorSymbolsText}" PlaceholderText="例如：DEBUG;FEATURE_X" FontSize="12" />
+                                            </Grid>
+
+                                            <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding ShowRunAutoSave}">
+                                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                                    <TextBlock Text="运行前自动保存" FontWeight="Medium" FontSize="13" />
+                                                    <TextBlock Text="启动运行或构建前自动保存当前修改" FontSize="11.5" Foreground="{DynamicResource Text.Muted}" />
+                                                </StackPanel>
+                                                <ToggleSwitch Grid.Column="1" IsChecked="{Binding AutoSaveBeforeRun}" OnContent="" OffContent="" />
+                                            </Grid>
+
+                                            <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding ShowRunFocusOutput}">
+                                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                                    <TextBlock Text="运行后聚焦输出面板" FontWeight="Medium" FontSize="13" />
+                                                    <TextBlock Text="关闭时展示输出但保持编辑器焦点不中断编码" FontSize="11.5" Foreground="{DynamicResource Text.Muted}" />
+                                                </StackPanel>
+                                                <ToggleSwitch Grid.Column="1" IsChecked="{Binding FocusOutputOnRun}" OnContent="" OffContent="" />
+                                            </Grid>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+
+                                <!-- 5. 调试 -->
+                                <StackPanel Spacing="10" IsVisible="{Binding IsDebugSelected}">
+                                    <Border Classes="ide-card">
+                                        <StackPanel Spacing="10">
+                                            <Grid ColumnDefinitions="*,170" IsVisible="{Binding ShowDebugDefaultMode}">
+                                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                                    <TextBlock Text="默认调试模式" FontWeight="Medium" FontSize="13" />
+                                                    <TextBlock Text="源码断点调试支持的后端（VM / Interpreter）" FontSize="11.5" Foreground="{DynamicResource Text.Muted}" />
+                                                </StackPanel>
+                                                <ComboBox Grid.Column="1" ItemsSource="{Binding DebugModeChoices}" SelectedItem="{Binding DefaultDebugMode}" HorizontalAlignment="Stretch" />
+                                            </Grid>
+
+                                            <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding ShowDebugStopOnEntry}">
+                                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                                    <TextBlock Text="默认入口暂停" FontWeight="Medium" FontSize="13" />
+                                                    <TextBlock Text="启动 DAP 调试会话时默认在首行暂停" FontSize="11.5" Foreground="{DynamicResource Text.Muted}" />
+                                                </StackPanel>
+                                                <ToggleSwitch Grid.Column="1" IsChecked="{Binding StopOnEntry}" OnContent="" OffContent="" />
+                                            </Grid>
+
+                                            <Grid ColumnDefinitions="*,140,80" ColumnSpacing="6" IsVisible="{Binding ShowDebugRemoteAddress}">
+                                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                                    <TextBlock Text="默认远程附加地址" FontWeight="Medium" FontSize="13" />
+                                                    <TextBlock Text="远程 TCP 附加默认主机与端口（Auth Token 永不落盘）" FontSize="11.5" Foreground="{DynamicResource Text.Muted}" />
+                                                </StackPanel>
+                                                <TextBox Grid.Column="1" Text="{Binding DefaultRemoteHost}" PlaceholderText="127.0.0.1" FontSize="12" />
+                                                <NumericUpDown Grid.Column="2" Minimum="1" Maximum="65535" FormatString="0" ShowButtonSpinner="False" Value="{Binding DefaultRemotePort}" FontSize="12" />
+                                            </Grid>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+
+                                <!-- 6. 语言服务与诊断 -->
+                                <StackPanel Spacing="10" IsVisible="{Binding IsServicesSelected}">
+                                    <Border Classes="ide-card">
+                                        <StackPanel Spacing="10">
+                                            <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding ShowServicesLspTrace}">
+                                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                                    <TextBlock Text="LSP 通信跟踪" FontWeight="Medium" FontSize="13" />
+                                                    <TextBlock Text="将 LSP JSON-RPC 请求与响应写入「构建与服务」日志" FontSize="11.5" Foreground="{DynamicResource Text.Muted}" />
+                                                </StackPanel>
+                                                <ToggleSwitch Grid.Column="1" IsChecked="{Binding LspTraceEnabled}" OnContent="" OffContent="" />
+                                            </Grid>
+
+                                            <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding ShowServicesActions}">
+                                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                                    <TextBlock Text="后台服务控制" FontWeight="Medium" FontSize="13" />
+                                                    <TextBlock Text="手动重启语言服务器 (LSP) 或构建工作进程 (Worker)" FontSize="11.5" Foreground="{DynamicResource Text.Muted}" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                                                    <Button Classes="xcode-subtle-btn" Content="重启 LSP" Command="{Binding RestartLspCommand}" />
+                                                    <Button Classes="xcode-subtle-btn" Content="重启 Worker" Command="{Binding RestartWorkerCommand}" />
+                                                </StackPanel>
+                                            </Grid>
+
+                                            <StackPanel Spacing="3">
+                                                <TextBlock Text="全局设置文件路径" FontSize="11.5" Foreground="{DynamicResource Text.Muted}" />
+                                                <TextBox IsReadOnly="True"
+                                                         Text="{Binding SettingsFilePath, Mode=OneWay}"
+                                                         FontFamily="{DynamicResource Typography.CodeFontFamily}"
+                                                         FontSize="11.5" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Grid>
+                </Grid>
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>

@@ -82,6 +82,12 @@ public class IdeMotionAndAccessibilityTests
 
             var onAccent = HighContrastPalette.ComputeContrastRatio(palette["Text.OnAccent"], palette["Accent"]);
             Assert.True(onAccent >= 7.0, $"HighContrast Text.OnAccent on Accent contrast {onAccent:F2} < 7.0");
+
+            Assert.True(palette.ContainsKey("Surface.Frame"));
+            Assert.True(palette.ContainsKey("Surface.Capsule"));
+            Assert.True(palette.ContainsKey("Border.GlassHighlight"));
+            var frameBorderRatio = HighContrastPalette.ComputeContrastRatio(palette["Border.Default"], palette["Surface.Frame"]);
+            Assert.True(frameBorderRatio >= 4.5, $"HighContrast Border.Default on Surface.Frame contrast {frameBorderRatio:F2} < 4.5");
         }
     }
 

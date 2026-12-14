@@ -36,6 +36,12 @@ public class IdeCommandAndSearchTests
         Assert.Equal("Cmd+Shift+P", palette.GetShortcutHint(isMacOs: true));
         Assert.Equal("Ctrl+Shift+P", palette.GetShortcutHint(isMacOs: false));
 
+        var settingsCmd = registry.Find(IdeCommandRegistry.AppOpenSettings);
+        Assert.NotNull(settingsCmd);
+        Assert.Equal("Cmd+,", settingsCmd.GetShortcutHint(isMacOs: true));
+        Assert.Equal("Ctrl+,", settingsCmd.GetShortcutHint(isMacOs: false));
+        Assert.True(registry.Evaluate(IdeCommandRegistry.AppOpenSettings, emptyCtx).CanExecute);
+
         var runningCtx = ilCtx with { IsIlMode = false, IsRunning = true };
         Assert.False(registry.Evaluate(IdeCommandRegistry.RunStart, runningCtx).CanExecute);
         Assert.True(registry.Evaluate(IdeCommandRegistry.RunStop, runningCtx).CanExecute);
@@ -202,9 +208,13 @@ public class IdeCommandAndSearchTests
         Assert.Equal(EscapeAction.ClosePopupMenu, EscapeLayerResolver.Resolve(new EscapeLayerState(
             HasCompletionOrHover: false, HasOpenPopupMenu: true, HasSearchOverlay: true, IsFocusInToolPanel: true, IsFocusInEditor: false)));
 
-        // 菜单关掉后：关搜索浮层
+        // 菜单关掉后：优先关设置中心浮层，再关搜索浮层
+        Assert.Equal(EscapeAction.CloseSettingsOverlay, EscapeLayerResolver.Resolve(new EscapeLayerState(
+            HasCompletionOrHover: false, HasOpenPopupMenu: false, HasSearchOverlay: true, IsFocusInToolPanel: true, IsFocusInEditor: false, HasSettingsOverlay: true)));
+
+        // 设置浮层关掉后：关搜索浮层
         Assert.Equal(EscapeAction.CloseSearchOverlay, EscapeLayerResolver.Resolve(new EscapeLayerState(
-            HasCompletionOrHover: false, HasOpenPopupMenu: false, HasSearchOverlay: true, IsFocusInToolPanel: true, IsFocusInEditor: false)));
+            HasCompletionOrHover: false, HasOpenPopupMenu: false, HasSearchOverlay: true, IsFocusInToolPanel: true, IsFocusInEditor: false, HasSettingsOverlay: false)));
 
         // 搜索关掉后：工具面板焦点回到编辑器
         Assert.Equal(EscapeAction.ReturnFocusToEditor, EscapeLayerResolver.Resolve(new EscapeLayerState(

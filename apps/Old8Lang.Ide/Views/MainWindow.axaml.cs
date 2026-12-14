@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
@@ -149,7 +150,11 @@ public partial class MainWindow : Window
         vm.ToggleCommentRequested += ToggleLineComment;
         vm.UnifiedSearch.Opened += OnUnifiedSearchOpened;
         vm.UnifiedSearch.Closed += OnUnifiedSearchClosed;
+        vm.Settings.Opened += OnSettingsOverlayOpened;
+        vm.Settings.Closed += OnSettingsOverlayClosed;
+        vm.SettingsApplied += OnSettingsApplied;
         _doubleShiftDetector.IsEnabled = vm.DoubleShiftSearchEnabled;
+        _doubleShiftDetector.Threshold = TimeSpan.FromMilliseconds(vm.DoubleShiftWindowMs);
 
         await vm.InitializeAsync();
         Services.IdeAppearance.Apply(
@@ -158,7 +163,10 @@ public partial class MainWindow : Window
             vm.DensityPreference,
             vm.HighContrastEnabled,
             vm.MotionPreference,
-            this);
+            this,
+            vm.UseIslandsLayout,
+            vm.EnableWindowTransparency);
+        ApplyEditorSettings(vm.CurrentSettings);
         _workspaceLayoutInitialized = true;
         ApplyWorkspaceLayout();
     }
@@ -184,17 +192,21 @@ public partial class MainWindow : Window
         else if (e.PropertyName is nameof(MainViewModel.IsLeftSidebarVisible)
                  or nameof(MainViewModel.IsRightInspectorVisible)
                  or nameof(MainViewModel.IsBottomDebugAreaVisible)
-                 or nameof(MainViewModel.DensityPreference))
+                 or nameof(MainViewModel.DensityPreference)
+                 or nameof(MainViewModel.UseIslandsLayout))
         {
             ApplyWorkspaceLayout();
         }
-        else if (e.PropertyName == nameof(MainViewModel.DoubleShiftSearchEnabled))
+        else if (e.PropertyName is nameof(MainViewModel.DoubleShiftSearchEnabled)
+                 or nameof(MainViewModel.DoubleShiftWindowMs))
         {
             _doubleShiftDetector.IsEnabled = _vm.DoubleShiftSearchEnabled;
+            _doubleShiftDetector.Threshold = TimeSpan.FromMilliseconds(_vm.DoubleShiftWindowMs);
         }
         else if (e.PropertyName is nameof(MainViewModel.HighContrastEnabled)
                  or nameof(MainViewModel.MotionPreference)
-                 or nameof(MainViewModel.ThemePreference))
+                 or nameof(MainViewModel.ThemePreference)
+                 or nameof(MainViewModel.EnableWindowTransparency))
         {
             Services.IdeAppearance.Apply(
                 Application.Current,
@@ -202,11 +214,76 @@ public partial class MainWindow : Window
                 _vm.DensityPreference,
                 _vm.HighContrastEnabled,
                 _vm.MotionPreference,
-                this);
+                this,
+                _vm.UseIslandsLayout,
+                _vm.EnableWindowTransparency);
         }
     }
 
-    private void OnUnifiedSearchOpened()
+    private void OnSettingsApplied(IdeSettings settings)
+    {
+        _doubleShiftDetector.IsEnabled = settings.Navigation.DoubleShiftSearchEnabled;
+        _doubleShiftDetector.Threshold = TimeSpan.FromMilliseconds(settings.Navigation.DoubleShiftWindowMs);
+        Services.IdeAppearance.Apply(
+            Application.Current,
+            settings.Appearance.Theme,
+            settings.Appearance.Density,
+            settings.Appearance.HighContrast,
+            settings.Appearance.Motion,
+            this,
+            settings.Appearance.UseIslandsLayout,
+            settings.Appearance.EnableWindowTransparency);
+        ApplyEditorSettings(settings);
+        if (_workspaceLayoutInitialized)
+        {
+            ApplyWorkspaceLayout();
+        }
+    }
+
+    private void ApplyEditorSettings(IdeSettings settings)
+    {
+        var editor = settings.Editor;
+        CodeEditor.FontSize = editor.FontSize;
+        if (!string.IsNullOrWhiteSpace(editor.FontFamily))
+        {
+            CodeEditor.FontFamily = new FontFamily(editor.FontFamily);
+        }
+        else if (Application.Current?.TryFindResource("Typography.CodeFontFamily", ActualThemeVariant, out var res) == true &&
+                 res is FontFamily defaultFont)
+        {
+            CodeEditor.FontFamily = defaultFont;
+        }
+
+        CodeEditor.WordWrap = editor.WordWrap;
+        CodeEditor.ShowLineNumbers = editor.ShowLineNumbers;
+        CodeEditor.Options.IndentationSize = editor.TabSize;
+        CodeEditor.Options.ConvertTabsToSpaces = editor.ConvertTabsToSpaces;
+        CodeEditor.Options.ShowSpaces = editor.ShowWhitespace;
+        CodeEditor.Options.ShowTabs = editor.ShowWhitespace;
+    }
+
+    private bool AllowPopupTranslation()
+    {
+        if (_vm is null) return true;
+        var reduced = MotionRules.ResolveReducedMotion(_vm.MotionPreference, Services.IdeAppearance.SystemAccessibility.ReduceMotion);
+        return MotionRules.GetMetrics(reduced).AllowPopupTranslation;
+    }
+
+    private void OnSettingsOverlayOpened()
+    {
+        if (_vm is null) return;
+        CaptureFocusBeforeOverlay();
+        HideHover();
+        _completionWindow?.Close();
+        SettingsOverlay.FocusSearchInput(AllowPopupTranslation());
+    }
+
+    private void OnSettingsOverlayClosed()
+    {
+        RestoreFocusAfterOverlay();
+    }
+
+    private void CaptureFocusBeforeOverlay()
     {
         if (_vm is null) return;
         var focused = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();
@@ -216,16 +293,13 @@ public partial class MainWindow : Window
             CaretOffset: CodeEditor.CaretOffset,
             SelectionStart: CodeEditor.SelectionStart,
             SelectionLength: CodeEditor.SelectionLength);
-        HideHover();
-        _completionWindow?.Close();
-        SearchOverlay.FocusInput();
     }
 
-    private void OnUnifiedSearchClosed(bool accepted)
+    private void RestoreFocusAfterOverlay()
     {
         var snapshot = _savedFocusBeforeOverlay;
         _savedFocusBeforeOverlay = null;
-        if (accepted || snapshot is null || _vm is null) return;
+        if (snapshot is null || _vm is null) return;
 
         Dispatcher.UIThread.Post(() =>
         {
@@ -255,6 +329,26 @@ public partial class MainWindow : Window
                 FocusCodeEditorCore();
             }
         }, DispatcherPriority.Input);
+    }
+
+    private void OnUnifiedSearchOpened()
+    {
+        if (_vm is null) return;
+        CaptureFocusBeforeOverlay();
+        HideHover();
+        _completionWindow?.Close();
+        SearchOverlay.FocusInput(AllowPopupTranslation());
+    }
+
+    private void OnUnifiedSearchClosed(bool accepted)
+    {
+        if (accepted)
+        {
+            _savedFocusBeforeOverlay = null;
+            return;
+        }
+
+        RestoreFocusAfterOverlay();
     }
 
     private void FocusCodeEditor()
@@ -294,6 +388,44 @@ public partial class MainWindow : Window
         _doubleShiftDetector.OnKeyDown(isShift, hasNonShiftModifiers, _isImeComposing, DateTimeOffset.UtcNow);
 
         var ctrlOrCmd = e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Meta);
+
+        // Cmd/Ctrl + , → 打开/关闭统一设置中心
+        if (ctrlOrCmd && !e.KeyModifiers.HasFlag(KeyModifiers.Shift) && !e.KeyModifiers.HasFlag(KeyModifiers.Alt) && e.Key == Key.OemComma)
+        {
+            e.Handled = true;
+            _doubleShiftDetector.Reset();
+            if (_vm.Settings.IsOpen)
+            {
+                _vm.Settings.Close();
+            }
+            else
+            {
+                _vm.OpenSettings();
+            }
+
+            return;
+        }
+
+        // Cmd/Ctrl + 1~4 → 左侧导航单键切/收（再按同键收起并归焦编辑器）
+        if (ctrlOrCmd && !e.KeyModifiers.HasFlag(KeyModifiers.Shift) && !e.KeyModifiers.HasFlag(KeyModifiers.Alt) &&
+            !_vm.Settings.IsOpen && !_vm.UnifiedSearch.IsOpen)
+        {
+            int? navIndex = e.Key switch
+            {
+                Key.D1 or Key.NumPad1 => 0,
+                Key.D2 or Key.NumPad2 => 1,
+                Key.D3 or Key.NumPad3 => 2,
+                Key.D4 or Key.NumPad4 => 3,
+                _ => null
+            };
+            if (navIndex is { } idx)
+            {
+                e.Handled = true;
+                _doubleShiftDetector.Reset();
+                _vm.ToggleLeftNavTab(idx);
+                return;
+            }
+        }
 
         // Cmd/Ctrl + Shift + P → 命令面板
         if (ctrlOrCmd && e.KeyModifiers.HasFlag(KeyModifiers.Shift) && e.Key == Key.P)
@@ -335,6 +467,11 @@ public partial class MainWindow : Window
 
                 case EscapeAction.ClosePopupMenu:
                     // 由菜单/Flyout 自身处理关闭，本次不再向更低层传递
+                    break;
+
+                case EscapeAction.CloseSettingsOverlay:
+                    _vm.Settings.Close();
+                    e.Handled = true;
                     break;
 
                 case EscapeAction.CloseSearchOverlay:
@@ -390,7 +527,8 @@ public partial class MainWindow : Window
             HasOpenPopupMenu: hasPopupMenu,
             HasSearchOverlay: _vm?.UnifiedSearch.IsOpen == true,
             IsFocusInToolPanel: inToolPanel,
-            IsFocusInEditor: inEditor);
+            IsFocusInEditor: inEditor,
+            HasSettingsOverlay: _vm?.Settings.IsOpen == true);
     }
 
     private void OnLayoutResetRequested() => ApplyWorkspaceLayout();
@@ -446,7 +584,7 @@ public partial class MainWindow : Window
         rightColumn.Width = new GridLength(plan.RightWidth, GridUnitType.Pixel);
 
         var bottomRow = CenterAreaGrid.RowDefinitions[2];
-        var metrics = LayoutRules.GetDensityMetrics(prefs.Density);
+        var metrics = LayoutRules.GetDensityMetrics(prefs.Density, _vm.UseIslandsLayout);
         var centerHeight = CenterAreaGrid.Bounds.Height > 0
             ? CenterAreaGrid.Bounds.Height
             : Math.Max(0, height - metrics.ToolbarHeight - metrics.StatusBarMinHeight);
@@ -459,6 +597,20 @@ public partial class MainWindow : Window
         bottomRow.Height = new GridLength(plan.BottomHeight, GridUnitType.Pixel);
 
         ExtendClientAreaTitleBarHeightHint = metrics.ToolbarHeight;
+    }
+
+    private async void OnCopyTabRelativePathClicked(object? sender, RoutedEventArgs e)
+    {
+        if (_vm is null) return;
+        if (sender is MenuItem { DataContext: DocumentTabViewModel tab })
+        {
+            var rel = _vm.GetRelativePath(tab);
+            if (Clipboard is { } clipboard)
+            {
+                await clipboard.SetTextAsync(rel);
+                _vm.StatusBarMessage = $"已复制相对路径：{rel}";
+            }
+        }
     }
 
     private bool IsRightInspectorFocused()
@@ -597,6 +749,11 @@ public partial class MainWindow : Window
         }
 
         ApplyDocumentLanguage(tab);
+        if (_vm is not null)
+        {
+            ApplyEditorSettings(_vm.CurrentSettings);
+        }
+
         RefreshEditorDecorations();
     }
 

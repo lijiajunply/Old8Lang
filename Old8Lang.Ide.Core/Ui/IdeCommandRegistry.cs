@@ -90,6 +90,7 @@ public sealed class IdeCommandRegistry
     public const string ViewToggleReducedMotion = "view.toggleReducedMotion";
     public const string ViewToggleDoubleShift = "view.toggleDoubleShift";
     public const string ViewResetLayout = "view.resetLayout";
+    public const string AppOpenSettings = "app.openSettings";
 
     public const string RunStart = "run.start";
     public const string RunStop = "run.stop";
@@ -298,6 +299,12 @@ public sealed class IdeCommandRegistry
             ViewResetLayout, "恢复默认布局", "视图",
             null, null,
             ["reset", "layout", "布局", "恢复"],
+            _ => CommandAvailability.Enabled));
+
+        registry.Register(new IdeCommandDescriptor(
+            AppOpenSettings, "打开设置...", "视图",
+            "Cmd+,", "Ctrl+,",
+            ["settings", "preferences", "config", "设置", "偏好"],
             _ => CommandAvailability.Enabled));
 
         // 运行与构建

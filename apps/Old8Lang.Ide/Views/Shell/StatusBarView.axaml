@@ -3,88 +3,90 @@
              xmlns:vm="using:Old8Lang.Ide.ViewModels"
              x:Class="Old8Lang.Ide.Views.Shell.StatusBarView"
              x:DataType="vm:MainViewModel">
-        <!-- ==================== 状态栏：当前文件 / 光标 / 后台任务 / 会话状态 ==================== -->
-        <Border Name="StatusBar"
-                MinHeight="{DynamicResource Density.StatusBarMinHeight}"
-                Padding="10,2"
-                Background="{DynamicResource Surface.Toolbar}"
-                BorderBrush="{DynamicResource Border.Default}"
-                BorderThickness="0,1,0,0">
-            <Grid ColumnDefinitions="Auto,*,Auto">
-                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                    <Ellipse Width="7" Height="7" Fill="{DynamicResource Accent}" IsVisible="{Binding IsBusy}" />
-                    <Ellipse Width="7" Height="7" Fill="{DynamicResource Status.Success}" IsVisible="{Binding !IsBusy}" />
-                    <TextBlock Text="{Binding RunSessionStatusText}"
-                               FontSize="12"
-                               FontWeight="SemiBold"
-                               Foreground="{DynamicResource Text.Primary}"
-                               MaxWidth="140"
-                               TextTrimming="CharacterEllipsis"
-                               VerticalAlignment="Center"
-                               ToolTip.Tip="{Binding RunSessionStatusText}" />
-                    <TextBlock Text="|" FontSize="12" Foreground="{DynamicResource Text.Muted}" VerticalAlignment="Center" />
-                    <TextBlock Text="{Binding WorkspaceTitle}"
-                               FontSize="12"
-                               FontWeight="Medium"
-                               Foreground="{DynamicResource Text.Secondary}"
-                               MaxWidth="160"
-                               TextTrimming="CharacterEllipsis"
-                               VerticalAlignment="Center" />
-                    <TextBlock Text="|" FontSize="12" Foreground="{DynamicResource Text.Muted}" VerticalAlignment="Center" />
-                </StackPanel>
-
-                <TextBlock Grid.Column="1"
-                           Margin="6,0,12,0"
-                           Text="{Binding StatusBarMessage}"
+    <!-- ==================== 精简状态栏：会话状态 / 消息 / 诊断 / 光标 / 编码 / 服务徽章 ==================== -->
+    <Border Name="StatusBar"
+            MinHeight="{DynamicResource Density.StatusBarMinHeight}"
+            Padding="10,2"
+            Background="{DynamicResource Surface.Toolbar}"
+            BorderBrush="{DynamicResource Border.Default}"
+            BorderThickness="0,1,0,0">
+        <Grid ColumnDefinitions="Auto,*,Auto">
+            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <Ellipse Width="7" Height="7" Fill="{DynamicResource Accent}" IsVisible="{Binding IsBusy}" />
+                <Ellipse Width="7" Height="7" Fill="{DynamicResource Status.Success}" IsVisible="{Binding !IsBusy}" />
+                <TextBlock Text="{Binding RunSessionStatusText}"
                            FontSize="12"
-                           Foreground="{DynamicResource Text.Secondary}"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource Text.Primary}"
+                           MaxWidth="140"
                            TextTrimming="CharacterEllipsis"
                            VerticalAlignment="Center"
-                           ToolTip.Tip="{Binding StatusBarMessage}" />
+                           ToolTip.Tip="{Binding RunSessionStatusText}" />
+                <TextBlock Text="|" FontSize="12" Foreground="{DynamicResource Text.Muted}" VerticalAlignment="Center" />
+            </StackPanel>
 
-                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                    <Button Classes="xcode-badge-btn"
-                            Command="{Binding ShowProblemsPanelCommand}"
-                            IsVisible="{Binding HasErrors}"
-                            Foreground="{DynamicResource Status.Error}"
-                            ToolTip.Tip="查看错误列表">
-                        <StackPanel Orientation="Horizontal" Spacing="3">
-                            <Path Classes="xcode-stroke-icon" Width="11" Height="11" Data="{StaticResource IconXCircle}" />
-                            <TextBlock Text="{Binding ErrorCount}" FontSize="12" FontWeight="SemiBold" />
-                        </StackPanel>
-                    </Button>
-                    <Button Classes="xcode-badge-btn"
-                            Command="{Binding ShowProblemsPanelCommand}"
-                            IsVisible="{Binding HasWarnings}"
-                            Foreground="{DynamicResource Status.Warning}"
-                            ToolTip.Tip="查看警告列表">
-                        <StackPanel Orientation="Horizontal" Spacing="3">
-                            <Path Classes="xcode-stroke-icon" Width="11" Height="11" Data="{StaticResource IconAlertTriangle}" />
-                            <TextBlock Text="{Binding WarningCount}" FontSize="12" FontWeight="SemiBold" />
-                        </StackPanel>
-                    </Button>
-                    <TextBlock Text="{Binding ActiveDocumentBreadcrumb}"
-                               FontSize="12"
-                               Foreground="{DynamicResource Text.Secondary}"
-                               MaxWidth="160"
-                               TextTrimming="CharacterEllipsis"
-                               VerticalAlignment="Center"
-                               ToolTip.Tip="{Binding ActiveDocumentBreadcrumb}" />
-                    <TextBlock Text="{Binding CaretPositionText}"
-                               FontSize="12"
-                               Foreground="{DynamicResource Text.Muted}"
-                               VerticalAlignment="Center" />
-                    <TextBlock Text="{Binding LspStatusText}"
-                               FontSize="12"
-                               Foreground="{DynamicResource Text.Muted}"
-                               VerticalAlignment="Center"
-                               ToolTip.Tip="{Binding WorkerStatusText}" />
-                    <TextBlock Text="{Binding WorkerStatusText}"
-                               FontSize="12"
-                               Foreground="{DynamicResource Text.Muted}"
-                               VerticalAlignment="Center" />
-                </StackPanel>
-            </Grid>
-        </Border>
+            <TextBlock Grid.Column="1"
+                       Margin="6,0,12,0"
+                       Text="{Binding StatusBarMessage}"
+                       FontSize="12"
+                       Foreground="{DynamicResource Text.Secondary}"
+                       TextTrimming="CharacterEllipsis"
+                       VerticalAlignment="Center"
+                       ToolTip.Tip="{Binding StatusBarMessage}" />
 
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <Button Classes="xcode-badge-btn"
+                        Command="{Binding ShowProblemsPanelCommand}"
+                        IsVisible="{Binding HasErrors}"
+                        Foreground="{DynamicResource Status.Error}"
+                        ToolTip.Tip="查看错误列表">
+                    <StackPanel Orientation="Horizontal" Spacing="3">
+                        <Path Classes="xcode-stroke-icon" Width="11" Height="11" Data="{StaticResource IconXCircle}" />
+                        <TextBlock Text="{Binding ErrorCount}" FontSize="12" FontWeight="SemiBold" />
+                    </StackPanel>
+                </Button>
+                <Button Classes="xcode-badge-btn"
+                        Command="{Binding ShowProblemsPanelCommand}"
+                        IsVisible="{Binding HasWarnings}"
+                        Foreground="{DynamicResource Status.Warning}"
+                        ToolTip.Tip="查看警告列表">
+                    <StackPanel Orientation="Horizontal" Spacing="3">
+                        <Path Classes="xcode-stroke-icon" Width="11" Height="11" Data="{StaticResource IconAlertTriangle}" />
+                        <TextBlock Text="{Binding WarningCount}" FontSize="12" FontWeight="SemiBold" />
+                    </StackPanel>
+                </Button>
+
+                <TextBlock Text="{Binding CaretPositionText}"
+                           FontSize="12"
+                           Foreground="{DynamicResource Text.Secondary}"
+                           VerticalAlignment="Center" />
+                <TextBlock Text="|" FontSize="11" Foreground="{DynamicResource Text.Muted}" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding ActiveTab.EncodingName, FallbackValue='UTF-8'}"
+                           FontSize="12"
+                           Foreground="{DynamicResource Text.Muted}"
+                           VerticalAlignment="Center" />
+                <TextBlock Text="|" FontSize="11" Foreground="{DynamicResource Text.Muted}" VerticalAlignment="Center" />
+
+                <!-- 合并后的 LSP/Worker 服务状态徽章 -->
+                <Button Classes="xcode-badge-btn"
+                        Command="{Binding OpenSettingsCommand}"
+                        CommandParameter="services"
+                        ToolTip.Tip="{Binding ServiceHealthTooltip}"
+                        AutomationProperties.Name="语言服务与构建进程状态">
+                    <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                        <Ellipse Width="6" Height="6"
+                                 Fill="{DynamicResource Status.Success}"
+                                 IsVisible="{Binding IsLspConnected}" />
+                        <Ellipse Width="6" Height="6"
+                                 Fill="{DynamicResource Text.Muted}"
+                                 IsVisible="{Binding !IsLspConnected}" />
+                        <TextBlock Text="LSP"
+                                   FontSize="11.5"
+                                   Foreground="{DynamicResource Text.Secondary}"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </Grid>
+    </Border>
 </UserControl>

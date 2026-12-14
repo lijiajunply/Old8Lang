@@ -12,16 +12,19 @@
     <CornerRadius x:Key="Radius.Control">6</CornerRadius>
     <CornerRadius x:Key="Radius.Popup">10</CornerRadius>
 
-    <!-- 密度默认值：Standard。运行时由 IdeAppearance 切换到 Compact。 -->
-    <x:Double x:Key="Density.ToolbarHeight">48</x:Double>
-    <x:Double x:Key="Density.TabBarHeight">32</x:Double>
+    <!-- 密度默认值：Standard（Islands 开启）。运行时由 IdeAppearance 动态更新。 -->
+    <x:Double x:Key="Density.ToolbarHeight">44</x:Double>
+    <x:Double x:Key="Density.TabBarHeight">34</x:Double>
     <x:Double x:Key="Density.PanelHeaderHeight">32</x:Double>
     <x:Double x:Key="Density.ControlMinHeight">28</x:Double>
     <x:Double x:Key="Density.RowMinHeight">28</x:Double>
     <x:Double x:Key="Density.SidebarEntryWidth">40</x:Double>
     <x:Double x:Key="Density.StatusBarMinHeight">24</x:Double>
-    <Thickness x:Key="Density.PanelPadding">12</Thickness>
+    <Thickness x:Key="Density.PanelPadding">10</Thickness>
     <Thickness x:Key="Density.ControlPadding">10,4</Thickness>
+    <CornerRadius x:Key="Density.IslandRadius">10</CornerRadius>
+    <x:Double x:Key="Density.IslandGap">4</x:Double>
+    <Thickness x:Key="Density.WorkspacePadding">4</Thickness>
     <x:Double x:Key="Icon.DefaultSize">16</x:Double>
 
     <!-- 动效时长令牌（由 IdeAppearance.ApplyMotion 按正常 / 减少动画动态更新） -->
@@ -32,4 +35,6 @@
     <x:TimeSpan x:Key="Motion.MenuCloseDuration">0:0:0.08</x:TimeSpan>
     <x:TimeSpan x:Key="Motion.PanelOpenDuration">0:0:0.18</x:TimeSpan>
     <x:TimeSpan x:Key="Motion.PanelCloseDuration">0:0:0.14</x:TimeSpan>
+    <x:TimeSpan x:Key="Motion.OverlayOpenDuration">0:0:0.14</x:TimeSpan>
+    <x:TimeSpan x:Key="Motion.OverlayCloseDuration">0:0:0.09</x:TimeSpan>
 </ResourceDictionary>

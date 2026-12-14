@@ -200,8 +200,6 @@ Old8Lang.Syntax（语法节点 + 解析器）→ Old8Lang.Core（源位置、诊
 | 语法怎么写 | [Old8Lang_Grammar](Docs/Old8Lang_Grammar.md)、[EBNF](Docs/Old8Lang.ebnf) | 每节带模式标记 |
 | 语言特性清单 | [LANGUAGE_FEATURES](Docs/LANGUAGE_FEATURES.md) | 特性总览 |
 | 语法/API 变更史 | [CHANGELOG](Docs/CHANGELOG.md) | 只收语法与 API（规则见上文） |
-| IDE 视觉、组件交互、动画、布局密度与 Rider 风格操作方案 | [IDE 体验方案](changes/2026-12-14-IDE视觉与操作体验方案/plan.md) | 分阶段交付；详细规范见同目录 design.md |
-| IDE 文件分流、补全、悬浮、断点、项目配置与 .env 表单 | [IDE 增强方案](changes/2026-12-14-IDE编辑与项目运行增强/plan.md) | 实施阶段、设计与验收 |
 | 待办与已知缺口 | [Todo.md](changes/Todo.md)、[Todo 分阶段治理方案](changes/2026-12-12-Todo分阶段治理方案/spec.md) | 未完成项与分阶段治理入口 |
 | 全部文档地图 | [Docs/README.md](Docs/README.md) | 完整索引 |
 

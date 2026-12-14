@@ -45,10 +45,12 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
 {
     private readonly ToolPathsResolver _pathsResolver = new();
     private readonly WorkspaceService _workspaceService = new();
+    private readonly IdeSettingsStore _settingsStore;
     private readonly LspClient _lspClient;
     private readonly ProcessRunnerService _runnerService;
     private readonly ToolingWorkerClient _workerClient;
     private readonly DapClient _dapClient;
+    private bool _isApplyingGlobalSettings;
 
     private CancellationTokenSource? _astDebounceCts;
     private CancellationTokenSource? _localDocDebounceCts;
@@ -63,8 +65,13 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     private long _activeDebugSessionId;
     private string? _lastScriptName;
 
-    public MainViewModel()
+    public MainViewModel() : this(null)
     {
+    }
+
+    public MainViewModel(IdeSettingsStore? settingsStore)
+    {
+        _settingsStore = settingsStore ?? new IdeSettingsStore();
         _lspClient = new LspClient(_pathsResolver);
         _runnerService = new ProcessRunnerService(_pathsResolver);
         _workerClient = new ToolingWorkerClient(_pathsResolver);
@@ -83,6 +90,14 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
             ct => Task.Run(() => _workspaceService.ListWorkspaceFiles(cancellationToken: ct), ct),
             SearchSymbolsForUnifiedSearchAsync,
             ExecuteUnifiedSearchItemAsync);
+        Settings = new SettingsViewModel(
+            CommandRegistry,
+            _settingsStore.SettingsFilePath,
+            updated => ApplyGlobalSettings(updated, persist: true, syncSessionRunFields: true),
+            ResetLayout,
+            RestartLspAsync,
+            RestartWorkerAsync);
+        Settings.LoadFrom(CurrentSettings);
 
         RegisterCommandHandlers();
         WireEvents();
@@ -94,6 +109,9 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     public ProfilerViewModel Profiler { get; }
     public IdeCommandRegistry CommandRegistry { get; }
     public UnifiedSearchViewModel UnifiedSearch { get; }
+    public SettingsViewModel Settings { get; }
+    public IdeSettings CurrentSettings { get; private set; } = IdeSettings.CreateDefault();
+    public event Action<IdeSettings>? SettingsApplied;
 
     public ObservableCollection<FileTreeNode> FileTree { get; } = [];
     public ObservableCollection<DocumentTabViewModel> OpenTabs { get; } = [];
@@ -219,6 +237,15 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     private bool _doubleShiftSearchEnabled = true;
 
     [ObservableProperty]
+    private int _doubleShiftWindowMs = NavigationSettings.DefaultDoubleShiftWindowMs;
+
+    [ObservableProperty]
+    private bool _useIslandsLayout = true;
+
+    [ObservableProperty]
+    private bool _enableWindowTransparency = true;
+
+    [ObservableProperty]
     private double _leftPaneWidth = LayoutRules.DefaultLeftWidth;
 
     [ObservableProperty]
@@ -270,6 +297,58 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     public bool IsBusy => IsRunning || IsBuilding;
     public bool HasErrors => ErrorCount > 0;
     public bool HasWarnings => WarningCount > 0;
+
+    public string WorkspaceDisplayName
+    {
+        get
+        {
+            var root = _workspaceService.Current.RootDirectory;
+            if (!string.IsNullOrWhiteSpace(root))
+            {
+                var name = Path.GetFileName(root.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+                if (!string.IsNullOrWhiteSpace(name)) return name;
+            }
+
+            return ActiveTab is not null ? ActiveTab.Title : "打开项目...";
+        }
+    }
+
+    public string WorkspaceFullPathTooltip
+    {
+        get
+        {
+            var root = _workspaceService.Current.RootDirectory;
+            return !string.IsNullOrWhiteSpace(root)
+                ? $"{root}（点击切换项目文件夹）"
+                : "未打开项目文件夹（点击打开）";
+        }
+    }
+
+    public bool IsLspConnected =>
+        LspStatusText.Contains("已连接", StringComparison.Ordinal) ||
+        LspStatusText.Contains("就绪", StringComparison.Ordinal);
+
+    public string ServiceHealthBadgeText => IsLspConnected ? "LSP ●" : "LSP ○";
+
+    public string ServiceHealthTooltip => $"{LspStatusText}\n{WorkerStatusText}\n点击打开构建与服务面板";
+
+    partial void OnWorkspaceTitleChanged(string value)
+    {
+        OnPropertyChanged(nameof(WorkspaceDisplayName));
+        OnPropertyChanged(nameof(WorkspaceFullPathTooltip));
+    }
+
+    partial void OnLspStatusTextChanged(string value)
+    {
+        OnPropertyChanged(nameof(IsLspConnected));
+        OnPropertyChanged(nameof(ServiceHealthBadgeText));
+        OnPropertyChanged(nameof(ServiceHealthTooltip));
+    }
+
+    partial void OnWorkerStatusTextChanged(string value)
+    {
+        OnPropertyChanged(nameof(ServiceHealthTooltip));
+    }
 
     public string ActiveDocumentBreadcrumb
     {
@@ -360,16 +439,36 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         {
             IdeAppearance.ApplyHighContrast(Application.Current, true);
         }
+
+        SyncPropertyToGlobalSettings();
     }
 
-    partial void OnDensityPreferenceChanged(UiDensity value) =>
-        IdeAppearance.ApplyDensity(Application.Current, value);
+    partial void OnDensityPreferenceChanged(UiDensity value)
+    {
+        IdeAppearance.ApplyDensity(Application.Current, value, UseIslandsLayout);
+        SyncPropertyToGlobalSettings();
+    }
 
-    partial void OnHighContrastEnabledChanged(bool value) =>
+    partial void OnUseIslandsLayoutChanged(bool value)
+    {
+        IdeAppearance.ApplyDensity(Application.Current, DensityPreference, value);
+        SyncPropertyToGlobalSettings();
+    }
+
+    partial void OnHighContrastEnabledChanged(bool value)
+    {
         IdeAppearance.ApplyHighContrast(Application.Current, value);
+        SyncPropertyToGlobalSettings();
+    }
 
-    partial void OnMotionPreferenceChanged(UiMotionPreference value) =>
+    partial void OnMotionPreferenceChanged(UiMotionPreference value)
+    {
         IdeAppearance.ApplyMotion(Application.Current, value);
+        SyncPropertyToGlobalSettings();
+    }
+
+    partial void OnDoubleShiftSearchEnabledChanged(bool value) => SyncPropertyToGlobalSettings();
+    partial void OnEnableWindowTransparencyChanged(bool value) => SyncPropertyToGlobalSettings();
 
     partial void OnIsRunningChanged(bool value) => OnPropertyChanged(nameof(IsBusy));
     partial void OnIsBuildingChanged(bool value) => OnPropertyChanged(nameof(IsBusy));
@@ -402,6 +501,23 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     [RelayCommand]
     public void ToggleLeftSidebar() => IsLeftSidebarVisible = !IsLeftSidebarVisible;
 
+    /// <summary>
+    /// Rider 风格左侧导航单键切/收：若已展开且处于目标页则收起并归焦编辑器，否则展开并切到目标页。
+    /// </summary>
+    public void ToggleLeftNavTab(int tabIndex)
+    {
+        var clamped = Math.Clamp(tabIndex, 0, 3);
+        if (IsLeftSidebarVisible && LeftTabIndex == clamped)
+        {
+            IsLeftSidebarVisible = false;
+            FocusEditorRequested?.Invoke();
+            return;
+        }
+
+        LeftTabIndex = clamped;
+        IsLeftSidebarVisible = true;
+    }
+
     [RelayCommand]
     public void ToggleRightInspector() => IsRightInspectorVisible = !IsRightInspectorVisible;
 
@@ -413,6 +529,97 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     {
         IsBottomDebugAreaVisible = true;
         BottomTabIndex = 0;
+    }
+
+    [RelayCommand]
+    public void ShowOutputOrBuildPanel()
+    {
+        IsBottomDebugAreaVisible = true;
+        BottomTabIndex = IsBuilding && !IsRunning ? 2 : 1;
+    }
+
+    [RelayCommand]
+    public void ShowBuildAndServicesPanel()
+    {
+        IsBottomDebugAreaVisible = true;
+        BottomTabIndex = 2;
+    }
+
+    [RelayCommand]
+    public void ClearBuildLog() => BuildLogText = "";
+
+    public event Action<string?>? OpenSettingsRequested;
+
+    [RelayCommand]
+    public void OpenSettings(string? category = null)
+    {
+        Settings.LoadFrom(CurrentSettings);
+        Settings.Open(category);
+        OpenSettingsRequested?.Invoke(category);
+    }
+
+    public void ApplyGlobalSettings(IdeSettings settings, bool persist = true, bool syncSessionRunFields = false)
+    {
+        var normalized = settings.Normalize();
+        CurrentSettings = normalized;
+        _isApplyingGlobalSettings = true;
+        try
+        {
+            ThemePreference = normalized.Appearance.Theme;
+            DensityPreference = normalized.Appearance.Density;
+            UseIslandsLayout = normalized.Appearance.UseIslandsLayout;
+            HighContrastEnabled = normalized.Appearance.HighContrast;
+            EnableWindowTransparency = normalized.Appearance.EnableWindowTransparency;
+            MotionPreference = normalized.Appearance.Motion;
+
+            DoubleShiftSearchEnabled = normalized.Navigation.DoubleShiftSearchEnabled;
+            DoubleShiftWindowMs = normalized.Navigation.DoubleShiftWindowMs;
+
+            LspTraceEnabled = normalized.Services.LspTraceEnabled;
+
+            Debug.DebugMode = normalized.Debug.DefaultDebugMode == ExecutionMode.Interpreter ? "interpreter" : "vm";
+            Debug.StopOnEntry = normalized.Debug.StopOnEntry;
+            Debug.RemoteHost = normalized.Debug.DefaultRemoteHost;
+            Debug.RemotePort = normalized.Debug.DefaultRemotePort;
+
+            if (syncSessionRunFields)
+            {
+                PreprocessorSymbolsText = string.Join(";", normalized.Run.DefaultPreprocessorSymbols);
+            }
+        }
+        finally
+        {
+            _isApplyingGlobalSettings = false;
+        }
+
+        if (persist)
+        {
+            _settingsStore.TrySave(normalized);
+        }
+
+        SettingsApplied?.Invoke(normalized);
+    }
+
+    private void SyncPropertyToGlobalSettings()
+    {
+        if (_isApplyingGlobalSettings) return;
+        CurrentSettings.Appearance.Theme = ThemePreference;
+        CurrentSettings.Appearance.Density = DensityPreference;
+        CurrentSettings.Appearance.UseIslandsLayout = UseIslandsLayout;
+        CurrentSettings.Appearance.HighContrast = HighContrastEnabled;
+        CurrentSettings.Appearance.EnableWindowTransparency = EnableWindowTransparency;
+        CurrentSettings.Appearance.Motion = MotionPreference;
+        CurrentSettings.Navigation.DoubleShiftSearchEnabled = DoubleShiftSearchEnabled;
+        CurrentSettings.Navigation.DoubleShiftWindowMs = DoubleShiftWindowMs;
+        CurrentSettings.Services.LspTraceEnabled = LspTraceEnabled;
+        CurrentSettings = CurrentSettings.Normalize();
+        if (!Settings.IsOpen)
+        {
+            Settings.LoadFrom(CurrentSettings);
+        }
+
+        _settingsStore.TrySave(CurrentSettings);
+        SettingsApplied?.Invoke(CurrentSettings);
     }
 
     [RelayCommand]
@@ -583,6 +790,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         CommandRegistry.BindHandler(IdeCommandRegistry.ViewToggleReducedMotion, ToggleReducedMotion);
         CommandRegistry.BindHandler(IdeCommandRegistry.ViewToggleDoubleShift, ToggleDoubleShiftSearch);
         CommandRegistry.BindHandler(IdeCommandRegistry.ViewResetLayout, ResetLayout);
+        CommandRegistry.BindHandler(IdeCommandRegistry.AppOpenSettings, () => OpenSettings());
 
         CommandRegistry.BindHandler(IdeCommandRegistry.RunStart, RunAsync);
         CommandRegistry.BindHandler(IdeCommandRegistry.RunStop, StopRun);
@@ -779,6 +987,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     {
         _astDebounceCts?.Cancel();
         OnPropertyChanged(nameof(ActiveDocumentBreadcrumb));
+        OnPropertyChanged(nameof(WorkspaceDisplayName));
         RefreshRunTargets();
         if (value is null)
         {
@@ -817,12 +1026,11 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     public async Task InitializeAsync()
     {
         var session = _workspaceService.ResolveStartupSession(_workspaceService.LoadSessionState());
+        var settingsResult = _settingsStore.Load(session);
+        ApplyGlobalSettings(settingsResult.Settings, persist: false);
+        Settings.LoadFrom(CurrentSettings);
+
         var uiPreferences = IdeUiPreferences.FromSession(session);
-        ThemePreference = uiPreferences.Theme;
-        DensityPreference = uiPreferences.Density;
-        HighContrastEnabled = uiPreferences.HighContrast;
-        MotionPreference = uiPreferences.Motion;
-        DoubleShiftSearchEnabled = uiPreferences.DoubleShiftSearchEnabled;
         LeftPaneWidth = uiPreferences.LeftPaneWidth;
         RightPaneWidth = uiPreferences.RightPaneWidth;
         BottomPaneHeight = uiPreferences.BottomPaneHeight;
@@ -837,16 +1045,25 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
             ThemePreference,
             DensityPreference,
             HighContrastEnabled,
-            MotionPreference);
+            MotionPreference,
+            window: null,
+            useIslandsLayout: UseIslandsLayout,
+            enableWindowTransparency: EnableWindowTransparency);
 
-        if (session.SelectedMode is { } savedMode)
-        {
-            SelectedMode = savedMode;
-        }
+        SelectedMode = session.SelectedMode ?? CurrentSettings.Run.DefaultExecutionMode;
 
         if (session.PreprocessorSymbols.Count > 0)
         {
             PreprocessorSymbolsText = string.Join(";", session.PreprocessorSymbols);
+        }
+        else if (CurrentSettings.Run.DefaultPreprocessorSymbols.Count > 0)
+        {
+            PreprocessorSymbolsText = string.Join(";", CurrentSettings.Run.DefaultPreprocessorSymbols);
+        }
+
+        if (!string.IsNullOrWhiteSpace(settingsResult.WarningMessage))
+        {
+            StatusBarMessage = settingsResult.WarningMessage;
         }
 
         foreach (var bp in session.Breakpoints)
@@ -1085,6 +1302,18 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
 
         try
         {
+            if (CurrentSettings.Editor.FormatOnSave && tab.IsOld8File && _lspClient.IsRunning)
+            {
+                try
+                {
+                    await FormatActiveDocumentAsync();
+                }
+                catch (Exception formatEx)
+                {
+                    AppendBuildLog($"[FormatOnSave] 自动格式化失败，已继续保存：{formatEx.Message}");
+                }
+            }
+
             await SaveTabAsync(tab);
             tab.LocalStatusMessage = "已保存到磁盘。";
             StatusBarMessage = $"已保存：{tab.Title}";
@@ -1247,6 +1476,46 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         {
             ActiveTab = OpenTabs.Count > 0 ? OpenTabs[Math.Clamp(idx - 1, 0, OpenTabs.Count - 1)] : null;
         }
+    }
+
+    [RelayCommand]
+    public async Task CloseOtherTabsAsync(DocumentTabViewModel? keepTab)
+    {
+        keepTab ??= ActiveTab;
+        if (keepTab is null) return;
+        var toClose = OpenTabs.Where(t => !ReferenceEquals(t, keepTab)).ToArray();
+        foreach (var tab in toClose)
+        {
+            await CloseTabAsync(tab);
+        }
+
+        ActiveTab = keepTab;
+    }
+
+    [RelayCommand]
+    public async Task CloseTabsToRightAsync(DocumentTabViewModel? anchorTab)
+    {
+        anchorTab ??= ActiveTab;
+        if (anchorTab is null) return;
+        var idx = OpenTabs.IndexOf(anchorTab);
+        if (idx < 0 || idx >= OpenTabs.Count - 1) return;
+        var toClose = OpenTabs.Skip(idx + 1).ToArray();
+        foreach (var tab in toClose)
+        {
+            await CloseTabAsync(tab);
+        }
+    }
+
+    public string GetRelativePath(DocumentTabViewModel tab)
+    {
+        var root = _workspaceService.Current.RootDirectory;
+        if (!string.IsNullOrWhiteSpace(root) &&
+            tab.FilePath.StartsWith(root, StringComparison.OrdinalIgnoreCase))
+        {
+            return Path.GetRelativePath(root, tab.FilePath).Replace('\\', '/');
+        }
+
+        return tab.FilePath;
     }
 
     [RelayCommand]
