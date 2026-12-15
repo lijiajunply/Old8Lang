@@ -294,10 +294,13 @@ old8lang new library -n MyMathLib
 old8lang new webapi -n HelloApi --port 8080 --tests
 old8lang new gui -n Counter --tests
 
-# 管理用户级本地模板包（按快照安装到 ~/.old8lang/templates/，可通过 OLD8LANG_TEMPLATES_HOME 覆写）
+# 管理用户级模板包（本地快照与远程仓库，默认存储在 ~/.old8lang/templates/，可通过 OLD8LANG_TEMPLATES_HOME 覆写）
 old8lang new install ./company-templates
-old8lang new uninstall Company.Templates
+old8lang new install Company.Templates
+old8lang new install Company.Templates@1.2.0 --registry https://package.old8lang.site
+old8lang new update Company.Templates
 old8lang new update
+old8lang new uninstall Company.Templates
 ```
 
 ### 名称与输出目录规则
@@ -313,7 +316,7 @@ old8lang new update
 - `new` 命令不会加载当前目录所在项目的 DSL 插件配置。
 - `new webapi` 支持 `--port <int>`（范围 `1..65535`，默认 `8080`）与 `--tests`（生成 `tests/test_main.old8`、测试脚本与测试说明）；参数非法时不产生半成品目录。生成的项目包含 `src/main.old8`、`src/services/hello.old8`、`.old8env`、`requests.http` 与可选的测试文件，脚本覆盖 `start` / `start-il` / `start-vm`、`dev` / `dev-il` / `dev-vm`、`prod` / `prod-il` / `prod-vm` 及可选 `test` / `test-il` / `test-vm`。`start` 按 `o8package.json` 的 `old8lang.runtime` 选择后端（模板默认 `interpreter`，可选 `il` / `vm`），`-c` 与 `-il` 等价；默认绑定 `127.0.0.1`，端口取自 `OLD8_WEB_PORT`（项目环境加载失败时回退入口内置端口）。
 - `old8lang init`（含 `-y`、`--template application|app|library` 及交互式模式）保持向后兼容，保留已有文件，并将默认测试升级为基于 `TestRunner` 与 `Assert` 的真实业务断言。
-- 当前版本模板包安装仅支持本地目录快照（含 `o8templates.json` 根清单与各模板 `o8template.json` + `content/`）；远程模板仓库安装需待仓库协议支持模板类型隔离与下载前签名校验后启用。
+- 模板包同时支持本地目录快照安装与远程仓库下载（含 `o8templates.json` 根清单与各模板 `o8template.json` + `content/`）。远程模板安装按 `--registry` > `OLD8LANG_REGISTRY` > `~/.old8lang/config.json` > 官方默认源解析仓库地址（刻意忽略当前项目 `o8package.json` 的仓库配置）；解包前验证包类型为 `template`、校验 SHA-256 完整性及发布者签名信任（受信任证书指纹配置在 `~/.old8lang/config.json` 的 `trustedTemplatePublishers` 或环境变量 `OLD8LANG_TRUSTED_TEMPLATE_PUBLISHERS`），且受限解包拦截越界路径、符号链接与体积超限。`old8lang publish` 亦支持在纯模板包目录下直接打包、签名并发布。
 
 ### GUI 模板（`gui`）
 

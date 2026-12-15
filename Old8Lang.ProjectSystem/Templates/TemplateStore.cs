@@ -1,7 +1,10 @@
+using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Old8Lang.PackageManager.Core.Models;
+using Old8Lang.PackageManager.Core.Services;
 
 namespace Old8Lang.ProjectManagement.Templates;
 
@@ -47,7 +50,7 @@ public sealed class TemplateRegistryDocument
 }
 
 /// <summary>
-/// 本地模板安装结果
+/// 模板包安装结果
 /// </summary>
 public sealed record TemplateInstallResult
 {
@@ -56,6 +59,24 @@ public sealed record TemplateInstallResult
     public required IReadOnlyList<string> ShortNames { get; init; }
     public bool AlreadyInstalled { get; init; }
     public string? UpgradedFromVersion { get; init; }
+    public bool IsDowngrade { get; init; }
+}
+
+/// <summary>
+/// 远程模板包归档安装请求（下载到隔离文件后由 TemplateStore 在激活前统一校验并受限解包）
+/// </summary>
+public sealed record RemoteTemplateArchiveInstallRequest
+{
+    public required string ExpectedPackageId { get; init; }
+    public required string ExpectedVersion { get; init; }
+    public required string ArchiveFilePath { get; init; }
+    public required string SourceUrl { get; init; }
+    public string? DeclaredPackageType { get; init; }
+    public string? ExpectedChecksum { get; init; }
+    public PackageSignature? Signature { get; init; }
+    public IReadOnlyCollection<string> TrustedThumbprints { get; init; } = [];
+    public bool AllowCertificateChainTrust { get; init; } = true;
+    public bool AllowDowngrade { get; init; }
 }
 
 /// <summary>
@@ -391,6 +412,405 @@ public sealed class TemplateStore
         {
             TryDeleteDirectory(stagingDir);
             throw;
+        }
+    }
+
+    /// <summary>
+    /// 从已下载到隔离路径的远程模板包归档执行激活前校验、受限解包与原子提交
+    /// </summary>
+    public TemplateInstallResult InstallRemoteArchive(
+        RemoteTemplateArchiveInstallRequest request,
+        IReadOnlySet<string> builtInShortNames)
+    {
+        TemplateValidator.ValidatePackageId(request.ExpectedPackageId, "remote-template");
+        TemplateValidator.ValidateStrictSemVer(request.ExpectedVersion, "remote-template");
+
+        if (string.IsNullOrWhiteSpace(request.ArchiveFilePath) || !File.Exists(request.ArchiveFilePath))
+        {
+            throw new TemplateException($"远程模板归档文件不存在: '{request.ArchiveFilePath}'。");
+        }
+
+        // 1. 类型隔离检查（远程声明必须是 template）
+        if (!string.IsNullOrWhiteSpace(request.DeclaredPackageType) &&
+            !string.Equals(PackageTypes.Normalize(request.DeclaredPackageType), PackageTypes.Template,
+                StringComparison.OrdinalIgnoreCase))
+        {
+            throw new TemplateException(
+                $"包 '{request.ExpectedPackageId}@{request.ExpectedVersion}' 的类型为 '{request.DeclaredPackageType}'，不是项目模板包（template），已拒绝作为模板安装。");
+        }
+
+        // 2. 完整性校验（比对下载原始字节的 SHA-256 与服务端声明的校验和）
+        if (!string.IsNullOrWhiteSpace(request.ExpectedChecksum))
+        {
+            VerifyArchiveChecksum(request.ArchiveFilePath, request.ExpectedChecksum, request.ExpectedPackageId, request.ExpectedVersion);
+        }
+
+        // 3. 签名与发布者信任校验（解包前验证原始归档字节，不以包自带自签名证书本身作为信任依据）
+        if (request.Signature is null)
+        {
+            throw new TemplateException(
+                $"远程模板包 '{request.ExpectedPackageId}@{request.ExpectedVersion}' 缺少有效签名文件（.sig），已拒绝激活。");
+        }
+
+        var signatureService = new PackageSignatureService();
+        var sigResult = signatureService.VerifySignatureWithTrustAsync(
+            request.ArchiveFilePath,
+            request.Signature,
+            request.TrustedThumbprints,
+            allowCertificateChainTrust: request.AllowCertificateChainTrust).GetAwaiter().GetResult();
+
+        if (!sigResult.IsValid || !sigResult.IsTrusted)
+        {
+            throw new TemplateException(
+                $"远程模板包 '{request.ExpectedPackageId}@{request.ExpectedVersion}' 签名或发布者信任校验失败: {sigResult.Message}");
+        }
+
+        // 4. 在隔离暂存目录执行受限解包（防 ZIP 炸弹、防路径遍历、防符号链接、防跨平台重名）
+        Directory.CreateDirectory(StagingDirectory);
+        var extractDir = Path.Combine(
+            StagingDirectory,
+            $"remote-extract-{request.ExpectedPackageId.ToLowerInvariant()}-{Guid.NewGuid():N}");
+
+        try
+        {
+            ExtractRestrictedTemplateArchive(request.ArchiveFilePath, extractDir);
+
+            // 5. 校验解包后的清单（必须含 o8templates.json 且不含根 o8package.json）
+            var rootLibraryManifest = Path.Combine(extractDir, "o8package.json");
+            if (File.Exists(rootLibraryManifest))
+            {
+                throw new TemplateException(
+                    $"远程包 '{request.ExpectedPackageId}@{request.ExpectedVersion}' 包含普通项目配置 'o8package.json'，不允许作为模板包安装。");
+            }
+
+            var manifestPath = Path.Combine(extractDir, "o8templates.json");
+            if (!File.Exists(manifestPath))
+            {
+                throw new TemplateException(
+                    $"远程包 '{request.ExpectedPackageId}@{request.ExpectedVersion}' 缺少模板包清单 'o8templates.json'，不是合法的模板包。");
+            }
+
+            var manifest = TemplateValidator.ParseAndValidatePackageManifest(
+                File.ReadAllText(manifestPath),
+                manifestPath);
+
+            // 外层包与内部 o8templates.json 的 ID 和版本必须一致
+            if (!string.Equals(manifest.PackageId, request.ExpectedPackageId, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new TemplateException(
+                    $"远程模板包 ID 不一致：请求 '{request.ExpectedPackageId}'，但归档内 o8templates.json 声明为 '{manifest.PackageId}'。");
+            }
+
+            if (!string.Equals(manifest.Version, request.ExpectedVersion, StringComparison.Ordinal))
+            {
+                throw new TemplateException(
+                    $"远程模板包版本不一致：请求 '{request.ExpectedVersion}'，但归档内 o8templates.json 声明为 '{manifest.Version}'。");
+            }
+
+            var filesToCopy = EnumerateAndValidatePackageFiles(extractDir);
+            var packageShortNames = ValidateTemplatesInDirectory(extractDir, manifest, builtInShortNames);
+            var sha256 = ComputePackageSha256(extractDir, filesToCopy);
+            var sanitizedSource = GlobalPackageConfig.SanitizeRegistryUrl(request.SourceUrl);
+
+            // 6. 持写锁校验索引并原子提交
+            Directory.CreateDirectory(RootDirectory);
+            using var storeLock = AcquireWriteLock();
+
+            var registry = LoadRegistryStrictForWrite();
+            var existingPkg = registry.Packages.FirstOrDefault(p =>
+                p.PackageId.Equals(manifest.PackageId, StringComparison.OrdinalIgnoreCase));
+
+            var isDowngrade = false;
+            if (existingPkg is not null)
+            {
+                if (!string.Equals(existingPkg.SourceType, "remote", StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new TemplateException(
+                        $"模板包 '{manifest.PackageId}' 已从本地来源（{existingPkg.Source}）安装，请先执行 'old8lang new uninstall {manifest.PackageId}' 后再从远程仓库安装。");
+                }
+
+                var existingSanitized = GlobalPackageConfig.SanitizeRegistryUrl(existingPkg.Source);
+                if (!string.Equals(existingSanitized, sanitizedSource, StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new TemplateException(
+                        $"模板包 '{manifest.PackageId}' 已绑定到其他远程源 '{existingSanitized}'，拒绝切换至 '{sanitizedSource}'。如需更换源，请先执行 'old8lang new uninstall {manifest.PackageId}'。");
+                }
+
+                if (string.Equals(existingPkg.Version, manifest.Version, StringComparison.Ordinal))
+                {
+                    var existingSnapshot = GetPackageSnapshotDirectory(existingPkg.PackageId, existingPkg.Version);
+                    if (string.Equals(existingPkg.Sha256, sha256, StringComparison.OrdinalIgnoreCase) &&
+                        Directory.Exists(existingSnapshot))
+                    {
+                        return new TemplateInstallResult
+                        {
+                            PackageId = existingPkg.PackageId,
+                            Version = existingPkg.Version,
+                            ShortNames = existingPkg.ShortNames,
+                            AlreadyInstalled = true
+                        };
+                    }
+
+                    throw new TemplateException(
+                        $"模板包 '{manifest.PackageId}@{manifest.Version}' 已存在但内容摘要不同，已拒绝覆盖。");
+                }
+
+                var cmp = TemplateValidator.CompareStrictSemVer(manifest.Version, existingPkg.Version);
+                if (cmp < 0)
+                {
+                    if (!request.AllowDowngrade)
+                    {
+                        throw new TemplateException(
+                            $"模板包 '{manifest.PackageId}' 已安装更新版本 {existingPkg.Version}，无法自动降级到 {manifest.Version}；如需显式回退，请执行 'old8lang new install {manifest.PackageId}@{manifest.Version}'。");
+                    }
+
+                    isDowngrade = true;
+                }
+            }
+
+            // 检查与其他已安装包的短名冲突
+            foreach (var other in registry.Packages)
+            {
+                if (other.PackageId.Equals(manifest.PackageId, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                foreach (var sn in packageShortNames)
+                {
+                    if (other.ShortNames.Contains(sn, StringComparer.OrdinalIgnoreCase))
+                    {
+                        throw new TemplateException(
+                            $"模板短名 '{sn}' 与已安装模板包 '{other.PackageId}@{other.Version}' 冲突，整包 '{manifest.PackageId}' 已拒绝安装。");
+                    }
+                }
+            }
+
+            // 提交快照目录
+            var targetSnapshotDir = GetPackageSnapshotDirectory(manifest.PackageId, manifest.Version);
+            var targetPkgParent = Path.GetDirectoryName(targetSnapshotDir)!;
+            Directory.CreateDirectory(targetPkgParent);
+            if (Directory.Exists(targetSnapshotDir))
+            {
+                Directory.Delete(targetSnapshotDir, recursive: true);
+            }
+
+            Directory.Move(extractDir, targetSnapshotDir);
+
+            string? oldVersion = existingPkg?.Version;
+            if (existingPkg is not null)
+            {
+                registry.Packages.Remove(existingPkg);
+            }
+
+            registry.Packages.Add(new InstalledTemplatePackageRecord
+            {
+                PackageId = manifest.PackageId,
+                Version = manifest.Version,
+                SourceType = "remote",
+                Source = sanitizedSource,
+                Sha256 = sha256,
+                ShortNames = packageShortNames,
+                InstalledAt = DateTime.UtcNow
+            });
+
+            SaveRegistryAtomic(registry);
+
+            if (!string.IsNullOrEmpty(oldVersion) &&
+                !string.Equals(oldVersion, manifest.Version, StringComparison.Ordinal))
+            {
+                TryDeleteDirectory(GetPackageSnapshotDirectory(manifest.PackageId, oldVersion));
+            }
+
+            return new TemplateInstallResult
+            {
+                PackageId = manifest.PackageId,
+                Version = manifest.Version,
+                ShortNames = packageShortNames,
+                AlreadyInstalled = false,
+                UpgradedFromVersion = oldVersion,
+                IsDowngrade = isDowngrade
+            };
+        }
+        finally
+        {
+            TryDeleteDirectory(extractDir);
+        }
+    }
+
+    private static List<string> ValidateTemplatesInDirectory(
+        string packageRootDir,
+        TemplatePackageManifest manifest,
+        IReadOnlySet<string> builtInShortNames)
+    {
+        var packageShortNames = new List<string>();
+        var packageShortNameSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var templateRelDir in manifest.Templates)
+        {
+            var templateDir = Path.Combine(packageRootDir, templateRelDir.Replace('/', Path.DirectorySeparatorChar));
+            if (!Directory.Exists(templateDir))
+            {
+                throw new TemplateException($"模板包 '{manifest.PackageId}': 声明的模板目录不存在: '{templateRelDir}'。");
+            }
+
+            var descriptorPath = Path.Combine(templateDir, "o8template.json");
+            if (!File.Exists(descriptorPath))
+            {
+                throw new TemplateException($"模板包 '{manifest.PackageId}': 目录 '{templateRelDir}' 缺少 'o8template.json'。");
+            }
+
+            var contentDir = Path.Combine(templateDir, "content");
+            if (!Directory.Exists(contentDir))
+            {
+                throw new TemplateException($"模板包 '{manifest.PackageId}': 目录 '{templateRelDir}' 缺少 'content/' 目录。");
+            }
+
+            var provider = new DirectoryTemplateContentProvider(contentDir);
+            var descriptor = TemplateValidator.ParseAndValidateDescriptor(
+                File.ReadAllText(descriptorPath),
+                provider,
+                $"{manifest.PackageId}/{templateRelDir}/o8template.json");
+
+            if (builtInShortNames.Contains(descriptor.ShortName))
+            {
+                throw new TemplateException(
+                    $"模板短名 '{descriptor.ShortName}' 与内置模板重名，整包 '{manifest.PackageId}' 已拒绝安装。");
+            }
+
+            if (!packageShortNameSet.Add(descriptor.ShortName))
+            {
+                throw new TemplateException(
+                    $"模板包 '{manifest.PackageId}' 内部存在重复的模板短名 '{descriptor.ShortName}'。");
+            }
+
+            packageShortNames.Add(descriptor.ShortName);
+        }
+
+        return packageShortNames;
+    }
+
+    private static void VerifyArchiveChecksum(
+        string archiveFilePath,
+        string expectedChecksum,
+        string packageId,
+        string version)
+    {
+        using var stream = File.OpenRead(archiveFilePath);
+        var hashBytes = SHA256.HashData(stream);
+        var actualHex = Convert.ToHexString(hashBytes).ToLowerInvariant();
+        var actualBase64 = Convert.ToBase64String(hashBytes);
+        var trimmed = expectedChecksum.Trim();
+
+        var matches = string.Equals(trimmed, actualHex, StringComparison.OrdinalIgnoreCase) ||
+                      string.Equals(trimmed, actualBase64, StringComparison.Ordinal);
+
+        if (!matches)
+        {
+            throw new TemplateException(
+                $"远程模板包 '{packageId}@{version}' 完整性校验失败：下载内容 SHA-256 与仓库声明摘要不匹配。");
+        }
+    }
+
+    private static void ExtractRestrictedTemplateArchive(string archiveFilePath, string destinationDirectory)
+    {
+        Directory.CreateDirectory(destinationDirectory);
+        var fullDestDir = Path.GetFullPath(destinationDirectory);
+
+        ZipArchive archive;
+        try
+        {
+            archive = ZipFile.OpenRead(archiveFilePath);
+        }
+        catch (InvalidDataException ex)
+        {
+            throw new TemplateException($"远程模板归档损坏或不是有效的 ZIP 格式: {ex.Message}", ex);
+        }
+
+        using (archive)
+        {
+            var fileCount = 0;
+            long totalExtractedBytes = 0;
+            var crossPlatformKeys = new HashSet<string>(StringComparer.Ordinal);
+            var buffer = new byte[81920];
+
+            foreach (var entry in archive.Entries)
+            {
+                // 跳过目录条目，但仍检查路径与符号链接属性
+                var unixMode = (entry.ExternalAttributes >> 16) & 0xF000;
+                if (unixMode == 0xA000) // S_IFLNK
+                {
+                    throw new TemplateException($"远程模板归档禁止包含符号链接条目: '{entry.FullName}'。");
+                }
+
+                if (string.IsNullOrEmpty(entry.Name) &&
+                    (entry.FullName.EndsWith('/') || entry.FullName.EndsWith('\\')))
+                {
+                    continue;
+                }
+
+                var normalizedRel = entry.FullName.Replace('\\', '/');
+                if (normalizedRel.StartsWith("./", StringComparison.Ordinal))
+                {
+                    normalizedRel = normalizedRel[2..];
+                }
+
+                TemplateValidator.ValidateRelativePath(normalizedRel, "remote-template-archive");
+
+                var normKey = TemplateValidator.NormalizeCrossPlatformKey(normalizedRel);
+                if (!crossPlatformKeys.Add(normKey))
+                {
+                    throw new TemplateException($"远程模板归档内存在跨平台大小写/Unicode 重名文件: '{normalizedRel}'。");
+                }
+
+                fileCount++;
+                if (fileCount > MaxFilesPerPackage)
+                {
+                    throw new TemplateException($"远程模板归档文件数量超过上限 {MaxFilesPerPackage}。");
+                }
+
+                if (entry.Length > MaxSingleFileBytes)
+                {
+                    throw new TemplateException(
+                        $"远程模板归档文件 '{normalizedRel}' 声明大小超过单文件上限 {MaxSingleFileBytes / (1024 * 1024)} MiB。");
+                }
+
+                var destFilePath = Path.GetFullPath(Path.Combine(fullDestDir, normalizedRel.Replace('/', Path.DirectorySeparatorChar)));
+                if (!destFilePath.StartsWith(fullDestDir + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+                {
+                    throw new TemplateException($"远程模板归档包含越界路径条目: '{entry.FullName}'。");
+                }
+
+                var destParent = Path.GetDirectoryName(destFilePath);
+                if (!string.IsNullOrEmpty(destParent))
+                {
+                    Directory.CreateDirectory(destParent);
+                }
+
+                // 实时计数写入，防范伪造 entry.Length 的 ZIP 炸弹
+                long entryWritten = 0;
+                using var entryStream = entry.Open();
+                using var outStream = new FileStream(destFilePath, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+                int bytesRead;
+                while ((bytesRead = entryStream.Read(buffer, 0, buffer.Length)) > 0)
+                {
+                    entryWritten += bytesRead;
+                    if (entryWritten > MaxSingleFileBytes)
+                    {
+                        throw new TemplateException(
+                            $"远程模板归档文件 '{normalizedRel}' 实际解压大小超过单文件上限 {MaxSingleFileBytes / (1024 * 1024)} MiB。");
+                    }
+
+                    totalExtractedBytes += bytesRead;
+                    if (totalExtractedBytes > MaxTotalPackageBytes)
+                    {
+                        throw new TemplateException(
+                            $"远程模板归档解压总大小超过上限 {MaxTotalPackageBytes / (1024 * 1024)} MiB。");
+                    }
+
+                    outStream.Write(buffer, 0, bytesRead);
+                }
+            }
         }
     }
 

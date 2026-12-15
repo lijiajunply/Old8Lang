@@ -9,6 +9,13 @@
 
 ---
 
+## 2026-12-15（远程项目模板包）
+
+**API**
+
+- `old8lang new install <包ID[@版本]>` 与 `old8lang new update [包ID]` 支持从 `Old8Lang.PackageManager.Server` 远程下载、校验签名与发布者信任、原源更新及精确版本回退；新增 `--registry` / `--api-key` 选项、全局配置 `trustedTemplatePublishers` 与环境变量 `OLD8LANG_TRUSTED_TEMPLATE_PUBLISHERS`，且与普通项目依赖缓存和类型隔离。
+- `old8lang publish` 支持在含 `o8templates.json` 的纯模板包目录直接打包、签名并发布为模板包。
+
 ## 2026-12-15（编辑器错误定位）
 
 **API**

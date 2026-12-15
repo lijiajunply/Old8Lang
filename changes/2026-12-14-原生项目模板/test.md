@@ -96,3 +96,32 @@ python3 tests/Tools/run_tests.py --profile performance --gate strict
 | AC08 | 已通过 | 已同步 `Docs/CLI_GUIDE.md`、`Docs/ENVIRONMENT_GUIDE.md`、`Docs/API_REFERENCE.md`、`Docs/MODE_SUPPORT.md`、`Docs/CHANGELOG.md` 并附完整实测记录 |
 
 **交付结论**：**允许交付第一批与 WebAPI 稳定能力**（`console`、`library`、`webapi` 内置模板、本地模板包安装/卸载、`init` 兼容与 `Net.WebApiServer` 解释模式服务端）；远程模板仓库安装（AC06）继续保留为未启用状态直至包管理协议独立升级。
+
+---
+
+## 6. P4 远程模板包协同升级与 G5 验收实测记录 · 2026-12-15
+
+- **协同仓库**：
+  - `Old8Lang.PackageManager`（`Old8Lang.PackageManager.Core 1.3.0` + `Old8Lang.PackageManager.Server` EF Migration `AddPackageType`）
+  - `Old8Lang`（`Old8Lang.ProjectSystem` 升级引用 `Old8Lang.PackageManager.Core 1.3.0`、`Old8Lang.App`、`Old8Lang.Tests.Integration`）
+- **操作系统**：`Darwin arm64`（macOS）
+- **SDK / 目标运行时**：.NET SDK `11.0.100`，目标框架 `net10.0`
+
+### 6.1 实测命令与结果
+
+| 仓库 / 测试组 | 执行命令 | 发现数 | 通过 | 失败 | 跳过 | 结论 |
+|---|---|---:|---:|---:|---:|---|
+| `Old8Lang.PackageManager` 全量测试（含 `TemplatePackageProtocolTests`） | `dotnet test Old8Lang.PackageManager.sln -c Release` | 117 | 117 | 0 | 0 | 全部通过（覆盖纯模板包打包/签名/发布、双向类型隔离、`/signature` 下载、发布者信任与跨源重定向拦截） |
+| `Old8Lang.PackageManager.Core` 打包 | `dotnet pack Old8Lang.PackageManager.Core.csproj -c Release -o artifacts/nupkg` | 1 包 | 1 | 0 | 0 | 生成 `Old8Lang.PackageManager.Core.1.3.0.nupkg` |
+| `Old8Lang` 解决方案构建 | `dotnet build Old8Lang.slnx -c Release --no-restore` | 36 项目 | 36 | 0 | 0 | 0 警告 0 错误 |
+| G5（远程模板包端到端与安全边界） | `dotnet test tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj -c Release --no-restore --filter "FullyQualifiedName~RemoteTemplatePackageG5Tests"` | 3 | 3 | 0 | 0 | 全部通过（最新稳定版、精确版本、显式回退、原源升级、批量更新、部分失败保留旧版、断网、401、签名缺失/不可信、摘要不符、ZIP 炸弹超限、跨源跳转、类型隔离、凭据同源隔离与脱敏、`publish` 纯模板包） |
+| 架构边界 | `dotnet test tests/Old8Lang.Tests.Integration/Old8Lang.Tests.Integration.csproj -c Release --no-restore --filter "FullyQualifiedName~Old8Lang.Tests.Architecture"` | 74 | 74 | 0 | 0 | 全部通过 |
+| `Old8Lang` 全量默认档回归 | `python3 tests/Tools/run_tests.py --profile default --configuration Release --gate pr`（`runId: 20261215T153641Z-5b2f4a35`） | 6194 | 6192 | 0 | 2 | 通过（Parser 1102/1102、Conformance 1071/1071、Runtime 287/287、Backends 2522/2524 含 2 既有跳过、Libraries 170/170、LanguageServer 608/608、Integration 432/432） |
+
+### 6.2 AC06 验收核对
+
+| 编号 | 状态 | 依据 |
+|---|---|---|
+| AC06 | **已通过** | `TemplatePackageProtocolTests`（PackageManager 侧）与 `RemoteTemplatePackageG5Tests`（Old8Lang CLI 侧）验证指定版本、最新稳定版、可信发布者签名校验、原源升级、显式回退、批量更新、类型隔离、受限解包与凭据脱敏，且已生成项目内容不变 |
+
+**最终交付结论**：**AC01–AC08 全部通过，允许交付完整原生项目模板能力（含本地与远程模板包安装、更新与回退）。**

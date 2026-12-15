@@ -13,12 +13,12 @@ public sealed class NewCommand : ICommand
 
     public string Help => """
         用法:
-          old8lang new list
+          old8lang new list [--json]
           old8lang new <短名> --help
           old8lang new <短名> [-n <名称>] [-o <目录>] [模板参数...]
-          old8lang new install <本地模板目录>
+          old8lang new install <本地模板目录或包ID[@版本]> [-r <仓库地址>] [-k <API密钥>]
           old8lang new uninstall <包ID>
-          old8lang new update [包ID]
+          old8lang new update [包ID] [-k <API密钥>]
 
         公共选项:
           -n, --name <名称>       指定项目名称（默认由目标目录末段推导）
@@ -30,7 +30,12 @@ public sealed class NewCommand : ICommand
           old8lang new console -n HelloWorld
           old8lang new console -n Calculator --tests -o ./examples/calculator
           old8lang new library -n MyMathLib
+          old8lang new webapi -n HelloApi --port 8080 --tests
           old8lang new install ./company-templates
+          old8lang new install Company.Templates
+          old8lang new install Company.Templates@1.2.0
+          old8lang new update Company.Templates
+          old8lang new update
           old8lang new uninstall Company.Templates
         """;
 
@@ -174,25 +179,121 @@ public sealed class NewCommand : ICommand
     {
         if (args.Length == 0 || args.Any(IsHelpToken))
         {
-            Console.WriteLine("用法: old8lang new install <本地模板目录>\n将包含 o8templates.json 的本地模板包按快照安装到用户模板仓库。");
+            Console.WriteLine("""
+                用法: old8lang new install <本地模板目录或包ID[@精确版本]> [选项]
+                将本地模板目录（按快照）或远程受信任模板包安装到用户模板仓库。
+
+                选项:
+                  -r, --registry <地址>   指定远程模板包仓库地址（覆盖环境变量与全局配置，忽略当前项目配置）
+                  -k, --api-key <密钥>    指定访问远程源的 API 密钥
+                  -h, --help              显示帮助信息
+                """);
             return args.Length == 0 ? 1 : 0;
         }
 
-        if (args.Length > 1)
+        string? specifier = null;
+        string? registryOverride = null;
+        string? apiKeyOverride = null;
+        var seenRegistry = false;
+        var seenApiKey = false;
+
+        for (int i = 0; i < args.Length; i++)
         {
-            CommandHelper.PrintError($"'new install' 仅接受一个来源参数，发现多余参数 '{args[1]}'。");
-            return 1;
+            var token = args[i];
+            if (token is "-r" or "--registry")
+            {
+                if (seenRegistry)
+                {
+                    throw new TemplateException("参数 '-r/--registry' 不能重复传入。");
+                }
+                if (i + 1 >= args.Length || IsInstallOptionToken(args[i + 1]))
+                {
+                    throw new TemplateException($"参数 '{token}' 缺少值。示例: old8lang new install Company.Templates --registry https://package.old8lang.site");
+                }
+
+                registryOverride = args[++i];
+                seenRegistry = true;
+                continue;
+            }
+
+            if (token.StartsWith("--registry=", StringComparison.Ordinal))
+            {
+                if (seenRegistry)
+                {
+                    throw new TemplateException("参数 '-r/--registry' 不能重复传入。");
+                }
+
+                registryOverride = token["--registry=".Length..];
+                if (string.IsNullOrEmpty(registryOverride))
+                {
+                    throw new TemplateException("参数 '--registry' 缺少值。");
+                }
+
+                seenRegistry = true;
+                continue;
+            }
+
+            if (token is "-k" or "--api-key")
+            {
+                if (seenApiKey)
+                {
+                    throw new TemplateException("参数 '-k/--api-key' 不能重复传入。");
+                }
+                if (i + 1 >= args.Length || IsInstallOptionToken(args[i + 1]))
+                {
+                    throw new TemplateException($"参数 '{token}' 缺少值。");
+                }
+
+                apiKeyOverride = args[++i];
+                seenApiKey = true;
+                continue;
+            }
+
+            if (token.StartsWith("--api-key=", StringComparison.Ordinal))
+            {
+                if (seenApiKey)
+                {
+                    throw new TemplateException("参数 '-k/--api-key' 不能重复传入。");
+                }
+
+                apiKeyOverride = token["--api-key=".Length..];
+                if (string.IsNullOrEmpty(apiKeyOverride))
+                {
+                    throw new TemplateException("参数 '--api-key' 缺少值。");
+                }
+
+                seenApiKey = true;
+                continue;
+            }
+
+            if (token.StartsWith('-'))
+            {
+                throw new TemplateException($"'new install' 未知选项 '{token}'。运行 'old8lang new install --help' 查看用法。");
+            }
+
+            if (specifier is not null)
+            {
+                throw new TemplateException($"'new install' 仅接受一个来源参数，发现多余参数 '{token}'。");
+            }
+
+            specifier = token;
         }
 
-        var result = _service.Install(args[0], Directory.GetCurrentDirectory());
+        if (string.IsNullOrWhiteSpace(specifier))
+        {
+            throw new TemplateException("缺少模板包来源参数。示例: old8lang new install ./my-templates 或 old8lang new install Company.Templates");
+        }
+
+        var result = _service.Install(specifier, Directory.GetCurrentDirectory(), registryOverride, apiKeyOverride);
         if (result.AlreadyInstalled)
         {
             CommandHelper.PrintInfo($"模板包 '{result.PackageId}@{result.Version}' 已安装且内容一致，无需重复安装。");
         }
         else if (!string.IsNullOrEmpty(result.UpgradedFromVersion))
         {
+            var action = result.IsDowngrade ? "回退" : "更新";
             CommandHelper.PrintSuccess(
-                $"已将模板包 '{result.PackageId}' 从 {result.UpgradedFromVersion} 更新为 {result.Version}。");
+                $"已将模板包 '{result.PackageId}' 从 {result.UpgradedFromVersion} {action}为 {result.Version}。");
         }
         else
         {
@@ -226,18 +327,72 @@ public sealed class NewCommand : ICommand
     {
         if (args.Any(IsHelpToken))
         {
-            Console.WriteLine("用法: old8lang new update [包ID]\n更新已安装的模板包；本地源模板包请重新执行 'old8lang new install <目录>'。");
+            Console.WriteLine("""
+                用法: old8lang new update [包ID] [选项]
+                从原始远程源更新已安装的模板包；省略包 ID 时逐包独立更新并汇总结果。
+                本地源模板包请重新执行 'old8lang new install <目录>'。
+
+                选项:
+                  -k, --api-key <密钥>    指定访问远程源的 API 密钥
+                  -h, --help              显示帮助信息
+                """);
             return 0;
         }
 
-        if (args.Length > 1)
+        string? targetId = null;
+        string? apiKeyOverride = null;
+        var seenApiKey = false;
+
+        for (int i = 0; i < args.Length; i++)
         {
-            CommandHelper.PrintError($"'new update' 最多接受一个包 ID 参数，发现多余参数 '{args[1]}'。");
-            return 1;
+            var token = args[i];
+            if (token is "-k" or "--api-key")
+            {
+                if (seenApiKey)
+                {
+                    throw new TemplateException("参数 '-k/--api-key' 不能重复传入。");
+                }
+                if (i + 1 >= args.Length || IsInstallOptionToken(args[i + 1]))
+                {
+                    throw new TemplateException($"参数 '{token}' 缺少值。");
+                }
+
+                apiKeyOverride = args[++i];
+                seenApiKey = true;
+                continue;
+            }
+
+            if (token.StartsWith("--api-key=", StringComparison.Ordinal))
+            {
+                if (seenApiKey)
+                {
+                    throw new TemplateException("参数 '-k/--api-key' 不能重复传入。");
+                }
+
+                apiKeyOverride = token["--api-key=".Length..];
+                if (string.IsNullOrEmpty(apiKeyOverride))
+                {
+                    throw new TemplateException("参数 '--api-key' 缺少值。");
+                }
+
+                seenApiKey = true;
+                continue;
+            }
+
+            if (token.StartsWith('-'))
+            {
+                throw new TemplateException($"'new update' 未知选项 '{token}'。运行 'old8lang new update --help' 查看用法。");
+            }
+
+            if (targetId is not null)
+            {
+                throw new TemplateException($"'new update' 最多接受一个包 ID 参数，发现多余参数 '{token}'。");
+            }
+
+            targetId = token;
         }
 
-        var targetId = args.Length == 1 ? args[0] : null;
-        var results = _service.Update(targetId);
+        var results = _service.Update(targetId, apiKeyOverride);
         if (results.Count == 0)
         {
             CommandHelper.PrintInfo("当前未安装任何用户模板包。");
@@ -527,6 +682,10 @@ public sealed class NewCommand : ICommand
 
     private static bool IsHelpToken(string token) =>
         token is "-h" or "--help";
+
+    private static bool IsInstallOptionToken(string token) =>
+        token.StartsWith("--", StringComparison.Ordinal) ||
+        token is "-r" or "-k" or "-h";
 
     private static bool IsOptionLike(string token) =>
         token.StartsWith("--", StringComparison.Ordinal) ||

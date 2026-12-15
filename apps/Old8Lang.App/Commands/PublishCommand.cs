@@ -1,6 +1,8 @@
 using Old8Lang.App.Services;
 using Old8Lang.PackageManager.Core.Interfaces;
+using Old8Lang.PackageManager.Core.Models;
 using Old8Lang.ProjectManagement;
+using Old8Lang.ProjectManagement.Templates;
 
 namespace Old8Lang.App.Commands;
 
@@ -75,34 +77,74 @@ public class PublishCommand : ICommand
 
         try
         {
-            var projectRoot = CommandHelper.FindProjectRoot();
-            if (projectRoot == null)
+            var currentDir = Directory.GetCurrentDirectory();
+            var templateManifestPath = Path.Combine(currentDir, "o8templates.json");
+            var isTemplatePackage = File.Exists(templateManifestPath) &&
+                                    !File.Exists(Path.Combine(currentDir, "o8package.json"));
+
+            string packageRoot;
+            ProjectConfig? projectConfig = null;
+            string packageId;
+            string packageVersion;
+            string packageAuthor;
+            string packageDescription;
+            string packageLicense = string.Empty;
+            string packageProjectUrl = string.Empty;
+            List<string> packageTags = [];
+
+            if (isTemplatePackage)
             {
-                CommandHelper.PrintError("错误: 未找到 Old8Lang 项目（o8package.json）");
-                CommandHelper.PrintInfo("请在项目根目录下运行此命令，或先运行 'old8lang init' 初始化项目");
-                return 1;
+                packageRoot = currentDir;
+                var manifest = TemplateValidator.ParseAndValidatePackageManifest(
+                    File.ReadAllText(templateManifestPath),
+                    templateManifestPath);
+                packageId = manifest.PackageId;
+                packageVersion = manifest.Version;
+                packageAuthor = manifest.Author;
+                packageDescription = manifest.Description;
+                packageTags = ["template"];
+            }
+            else
+            {
+                var foundRoot = CommandHelper.FindProjectRoot();
+                if (foundRoot == null)
+                {
+                    CommandHelper.PrintError("错误: 未找到 Old8Lang 项目（o8package.json）或模板包清单（o8templates.json）");
+                    CommandHelper.PrintInfo("请在项目根目录下运行此命令，或先运行 'old8lang init' 初始化项目");
+                    return 1;
+                }
+
+                packageRoot = foundRoot;
+                projectConfig = ProjectConfig.LoadFromDirectory(packageRoot);
+                if (projectConfig == null)
+                {
+                    CommandHelper.PrintError("✗ 无法读取项目配置");
+                    return 1;
+                }
+
+                packageId = projectConfig.ProjectName;
+                packageVersion = projectConfig.Version;
+                packageAuthor = projectConfig.Author ?? string.Empty;
+                packageDescription = projectConfig.Description ?? string.Empty;
+                packageLicense = projectConfig.License ?? string.Empty;
+                packageProjectUrl = projectConfig.ProjectUrl ?? string.Empty;
+                packageTags = projectConfig.Tags ?? [];
             }
 
             Console.WriteLine("========================================");
-            Console.WriteLine("  Old8Lang 包发布");
+            Console.WriteLine(isTemplatePackage ? "  Old8Lang 模板包发布" : "  Old8Lang 包发布");
             Console.WriteLine("========================================\n");
 
-            CommandHelper.PrintInfo($"项目根目录: {projectRoot}");
+            CommandHelper.PrintInfo($"包根目录: {packageRoot}");
 
-            // 1. 读取项目配置
-            CommandHelper.PrintInfo($"\n[步骤 1/{totalSteps}] 读取项目配置...");
-            var projectConfig = ProjectConfig.LoadFromDirectory(projectRoot);
-            if (projectConfig == null)
-            {
-                CommandHelper.PrintError("✗ 无法读取项目配置");
-                return 1;
-            }
+            // 1. 读取配置
+            CommandHelper.PrintInfo($"\n[步骤 1/{totalSteps}] 读取包配置...");
+            using var service = new PackageService(packageRoot, projectConfig, registryOverride, apiKeyOverride);
 
-            using var service = new PackageService(projectRoot, projectConfig, registryOverride, apiKeyOverride);
-
-            Console.WriteLine($"  项目名称: {projectConfig.ProjectName}");
-            Console.WriteLine($"  项目版本: {projectConfig.Version}");
-            Console.WriteLine($"  作者: {projectConfig.Author}");
+            Console.WriteLine($"  包名称: {packageId}");
+            Console.WriteLine($"  包版本: {packageVersion}");
+            Console.WriteLine($"  包类型: {(isTemplatePackage ? PackageTypes.Template : PackageTypes.Library)}");
+            Console.WriteLine($"  作者: {packageAuthor}");
             if (!localOnly)
             {
                 Console.WriteLine($"  目标仓库: {service.RegistryUrl}");
@@ -113,7 +155,7 @@ public class PublishCommand : ICommand
             if (!skipValidation)
             {
                 CommandHelper.PrintInfo($"\n[步骤 2/{totalSteps}] 验证包结构...");
-                var (isValid, message) = service.ValidatePackageStructureAsync(projectRoot).GetAwaiter().GetResult();
+                var (isValid, message) = service.ValidatePackageStructureAsync(packageRoot).GetAwaiter().GetResult();
 
                 if (!isValid)
                 {
@@ -139,8 +181,8 @@ public class PublishCommand : ICommand
             CommandHelper.PrintSuccess("✓ 输出目录准备完成");
 
             // 4. 打包
-            CommandHelper.PrintInfo($"\n[步骤 4/{totalSteps}] 打包项目...");
-            var packageFileName = $"{projectConfig.ProjectName}.{projectConfig.Version}.o8pkg";
+            CommandHelper.PrintInfo($"\n[步骤 4/{totalSteps}] 打包{(isTemplatePackage ? "模板包" : "项目")}...");
+            var packageFileName = $"{packageId}.{packageVersion}.o8pkg";
             var packagePath = Path.Combine(fullOutputDir, packageFileName);
 
             if (File.Exists(packagePath))
@@ -158,7 +200,7 @@ public class PublishCommand : ICommand
                 File.Delete(packagePath);
             }
 
-            service.PackAsync(projectRoot, packagePath).GetAwaiter().GetResult();
+            service.PackAsync(packageRoot, packagePath).GetAwaiter().GetResult();
             var packageInfo = new FileInfo(packagePath);
             Console.WriteLine($"  包文件: {packageFileName}");
             Console.WriteLine($"  文件大小: {FormatFileSize(packageInfo.Length)}");
@@ -181,7 +223,8 @@ public class PublishCommand : ICommand
                     password,
                     certName,
                     certEmail,
-                    projectConfig
+                    packageId,
+                    packageAuthor
                 );
 
                 if (certificate == null)
@@ -218,12 +261,13 @@ public class PublishCommand : ICommand
                 var publishOptions = new PackagePublishOptions
                 {
                     Language = "old8lang",
-                    Author = projectConfig.Author,
-                    Description = projectConfig.Description,
-                    License = projectConfig.License,
-                    ProjectUrl = projectConfig.ProjectUrl,
-                    Tags = projectConfig.Tags,
-                    IsPrerelease = isPrerelease || projectConfig.Version.Contains('-'),
+                    PackageType = isTemplatePackage ? PackageTypes.Template : PackageTypes.Library,
+                    Author = packageAuthor,
+                    Description = packageDescription,
+                    License = packageLicense,
+                    ProjectUrl = packageProjectUrl,
+                    Tags = packageTags,
+                    IsPrerelease = isPrerelease || packageVersion.Contains('-'),
                     SignatureFilePath = signaturePath
                 };
 
@@ -258,8 +302,12 @@ public class PublishCommand : ICommand
 
             if (!localOnly)
             {
-                Console.WriteLine($"\n其他项目现在可以通过以下命令安装:");
-                Console.WriteLine($"  old8lang install {projectConfig.ProjectName}@{projectConfig.Version}");
+                Console.WriteLine(isTemplatePackage
+                    ? $"\n开发者现在可以通过以下命令安装模板包:"
+                    : $"\n其他项目现在可以通过以下命令安装:");
+                Console.WriteLine(isTemplatePackage
+                    ? $"  old8lang new install {packageId}@{packageVersion}"
+                    : $"  old8lang install {packageId}@{packageVersion}");
             }
 
             return 0;
@@ -281,13 +329,14 @@ public class PublishCommand : ICommand
         string? password,
         string? certName,
         string? certEmail,
-        ProjectConfig projectConfig)
+        string packageId,
+        string packageAuthor)
     {
         if (autoCert)
         {
             CommandHelper.PrintInfo("  正在生成自签名证书...");
 
-            var name = certName ?? projectConfig.Author ?? "Old8Lang Package Publisher";
+            var name = certName ?? (string.IsNullOrWhiteSpace(packageAuthor) ? "Old8Lang Package Publisher" : packageAuthor);
             var email = certEmail;
 
             var certificate = service.GenerateSelfSignedCertificate(name, email, 5);
@@ -298,7 +347,7 @@ public class PublishCommand : ICommand
             var response = Console.ReadLine()?.Trim().ToLower();
             if (response != "n" && response != "no")
             {
-                var defaultPath = $"{projectConfig.ProjectName}.publisher.pfx";
+                var defaultPath = $"{packageId}.publisher.pfx";
                 Console.Write($"  保存路径（默认 {defaultPath}）: ");
                 var savePath = Console.ReadLine()?.Trim();
                 if (string.IsNullOrEmpty(savePath))
