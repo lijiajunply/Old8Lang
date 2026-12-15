@@ -53,7 +53,7 @@
                     <!-- 顶部 30px 图标切换条（Xcode Navigator Bar） -->
                     <shell:PanelHeaderView DockPanel.Dock="Top" Padding="6,0">
                         <UniformGrid Columns="4" VerticalAlignment="Center">
-                            <RadioButton Classes="xcode-nav-tab" GroupName="LeftNav"
+                            <RadioButton Classes="xcode-nav-tab edge-island-top-left" GroupName="LeftNav"
                                          IsChecked="{Binding IsNavFilesSelected}"
                                          ToolTip.Tip="项目文件"
                                          AutomationProperties.Name="项目文件">
@@ -71,7 +71,7 @@
                                          AutomationProperties.Name="项目搜索">
                                 <iconPacks:PackIconCodicons Classes="ide-icon" Kind="Search" />
                             </RadioButton>
-                            <RadioButton Classes="xcode-nav-tab" GroupName="LeftNav"
+                            <RadioButton Classes="xcode-nav-tab edge-island-top-right" GroupName="LeftNav"
                                          IsChecked="{Binding IsNavDebugSelected}"
                                          ToolTip.Tip="调试导航器"
                                          AutomationProperties.Name="调试导航器">
@@ -82,49 +82,94 @@
 
                     <!-- Navigator 内容面板 -->
                     <Grid Name="LeftNavigatorContent" Margin="{DynamicResource Density.PanelPadding}">
-                        <!-- 0: 文件树 + 项目脚本 -->
+                        <!-- 0: 文件树（Rider 风格顶部操作栏 + 右键上下文菜单） -->
                         <DockPanel IsVisible="{Binding IsNavFilesSelected}">
-                            <Border DockPanel.Dock="Bottom"
-                                    MaxHeight="180"
-                                    Padding="6,4"
-                                    BorderBrush="{DynamicResource Border.Default}"
-                                    BorderThickness="0,1,0,0"
-                                    IsVisible="{Binding ProjectScripts.Count}">
-                                <DockPanel>
-                                    <TextBlock DockPanel.Dock="Top" Text="项目脚本" FontSize="11" FontWeight="SemiBold"
-                                               Foreground="{DynamicResource Text.Secondary}"
-                                               Margin="2,2,0,4" />
-                                    <ListBox Classes="xcode-list"
-                                             ItemsSource="{Binding ProjectScripts}"
-                                             DoubleTapped="OnProjectScriptDoubleTapped">
-                                        <ListBox.ItemTemplate>
-                                            <DataTemplate DataType="doc:ProjectScriptEntry">
-                                                <Grid ColumnDefinitions="*,Auto" Margin="0,1">
-                                                    <StackPanel Spacing="1">
-                                                        <TextBlock Text="{Binding DisplayLabel}" FontSize="13"
-                                                                   TextTrimming="CharacterEllipsis" />
-                                                        <TextBlock Text="{Binding MaskedCommand}" FontSize="10.5"
-                                                                   Foreground="{DynamicResource Text.Muted}"
-                                                                   TextTrimming="CharacterEllipsis"
-                                                                   ToolTip.Tip="{Binding MaskedCommand}" />
-                                                    </StackPanel>
-                                                    <Button Grid.Column="1" Classes="xcode-subtle-btn"
-                                                            Padding="6,2" VerticalAlignment="Center"
-                                                            IsEnabled="{Binding !IsEnvironmentScript}"
-                                                            Click="OnRunProjectScriptClicked"
-                                                            ToolTip.Tip="{Binding MaskedCommand}">
-                                                        <iconPacks:PackIconCodicons Classes="ide-icon" Width="11" Height="11" Kind="Play" />
-                                                    </Button>
-                                                </Grid>
-                                            </DataTemplate>
-                                        </ListBox.ItemTemplate>
-                                    </ListBox>
-                                </DockPanel>
-                            </Border>
+                            <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="4,0,2,6">
+                                <TextBlock Text="资源管理器"
+                                           FontSize="11.5"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource Text.Secondary}"
+                                           VerticalAlignment="Center" />
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                                    <Button Classes="xcode-toolbar-btn"
+                                            MinWidth="24" MinHeight="24" Padding="4"
+                                            Click="OnFileTreeToolbarNewOld8FileClicked"
+                                            ToolTip.Tip="新建文件"
+                                            AutomationProperties.Name="新建文件">
+                                        <iconPacks:PackIconCodicons Classes="ide-icon" Width="13" Height="13" Kind="NewFile" />
+                                    </Button>
+                                    <Button Classes="xcode-toolbar-btn"
+                                            MinWidth="24" MinHeight="24" Padding="4"
+                                            Click="OnFileTreeToolbarNewFolderClicked"
+                                            ToolTip.Tip="新建目录"
+                                            AutomationProperties.Name="新建目录">
+                                        <iconPacks:PackIconCodicons Classes="ide-icon" Width="13" Height="13" Kind="NewFolder" />
+                                    </Button>
+                                    <Button Classes="xcode-toolbar-btn"
+                                            MinWidth="24" MinHeight="24" Padding="4"
+                                            Command="{Binding RefreshFileTreeCommand}"
+                                            ToolTip.Tip="刷新文件树"
+                                            AutomationProperties.Name="刷新文件树">
+                                        <iconPacks:PackIconCodicons Classes="ide-icon" Width="13" Height="13" Kind="Refresh" />
+                                    </Button>
+                                    <Button Classes="xcode-toolbar-btn"
+                                            MinWidth="24" MinHeight="24" Padding="4"
+                                            Click="OnFileTreeCollapseAllClicked"
+                                            ToolTip.Tip="全部折叠"
+                                            AutomationProperties.Name="全部折叠">
+                                        <iconPacks:PackIconCodicons Classes="ide-icon" Width="13" Height="13" Kind="CollapseAll" />
+                                    </Button>
+                                </StackPanel>
+                            </Grid>
 
-                            <TreeView Classes="xcode-tree"
+                            <TreeView Name="ProjectFileTree"
+                                      Classes="xcode-tree"
                                       ItemsSource="{Binding FileTree}"
-                                      DoubleTapped="OnFileTreeDoubleTapped">
+                                      DoubleTapped="OnFileTreeDoubleTapped"
+                                      KeyDown="OnFileTreeKeyDown">
+                                <TreeView.ContextMenu>
+                                    <ContextMenu Name="FileTreeContextMenu"
+                                                 Opening="OnFileTreeContextMenuOpening">
+                                        <MenuItem Name="FileTreeMenuNew" Header="新建">
+                                            <MenuItem Header="Old8Lang 文件 (.old8)"
+                                                      Click="OnFileTreeNewOld8FileClicked" />
+                                            <MenuItem Header="目录"
+                                                      Click="OnFileTreeNewFolderClicked" />
+                                            <MenuItem Header="空文件"
+                                                      Click="OnFileTreeNewPlainFileClicked" />
+                                        </MenuItem>
+                                        <MenuItem Name="FileTreeMenuOpen"
+                                                  Header="打开"
+                                                  Click="OnFileTreeOpenClicked" />
+                                        <MenuItem Name="FileTreeMenuRun"
+                                                  Header="运行此文件"
+                                                  Click="OnFileTreeRunClicked" />
+                                        <Separator Name="FileTreeMenuEditSep" />
+                                        <MenuItem Name="FileTreeMenuRename"
+                                                  Header="重命名..."
+                                                  Click="OnFileTreeRenameClicked" />
+                                        <MenuItem Name="FileTreeMenuDelete"
+                                                  Header="删除..."
+                                                  Click="OnFileTreeDeleteClicked" />
+                                        <Separator Name="FileTreeMenuCopySep" />
+                                        <MenuItem Name="FileTreeMenuCopyPath" Header="复制路径">
+                                            <MenuItem Header="复制绝对路径"
+                                                      Click="OnFileTreeCopyAbsolutePathClicked" />
+                                            <MenuItem Header="复制相对路径"
+                                                      Click="OnFileTreeCopyRelativePathClicked" />
+                                            <MenuItem Header="复制名称"
+                                                      Click="OnFileTreeCopyNameClicked" />
+                                        </MenuItem>
+                                        <MenuItem Name="FileTreeMenuReveal"
+                                                  Header="在文件管理器中显示"
+                                                  Click="OnFileTreeRevealInOsClicked" />
+                                        <Separator />
+                                        <MenuItem Header="刷新"
+                                                  Command="{Binding RefreshFileTreeCommand}" />
+                                        <MenuItem Header="全部折叠"
+                                                  Click="OnFileTreeCollapseAllClicked" />
+                                    </ContextMenu>
+                                </TreeView.ContextMenu>
                                 <TreeView.ItemTemplate>
                                     <TreeDataTemplate DataType="ws:FileTreeNode" ItemsSource="{Binding Children}">
                                         <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,1">
@@ -298,9 +343,11 @@
                                 Background="{DynamicResource Surface.TabBar}"
                                 BorderBrush="{DynamicResource Border.Subtle}"
                                 BorderThickness="0,0,0,1">
-                            <ListBox Classes="xcode-tabs"
+                            <ListBox Name="OpenTabsListBox"
+                                     Classes="xcode-tabs"
                                      ItemsSource="{Binding OpenTabs}"
                                      SelectedItem="{Binding ActiveTab}"
+                                     PointerWheelChanged="OnTabBarPointerWheelChanged"
                                      ScrollViewer.HorizontalScrollBarVisibility="Auto"
                                      ScrollViewer.VerticalScrollBarVisibility="Disabled">
                                 <ListBox.ItemsPanel>
@@ -736,7 +783,7 @@
                                                Background="{DynamicResource Surface.JumpBar}">
                             <Grid ColumnDefinitions="Auto,*,Auto">
                                 <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
-                                    <RadioButton Classes="xcode-segment-tab" GroupName="BottomArea"
+                                    <RadioButton Classes="xcode-segment-tab edge-island-top-left" GroupName="BottomArea"
                                                  IsChecked="{Binding IsBottomProblemsSelected}"
                                                  Content="问题" />
                                     <RadioButton Classes="xcode-segment-tab" GroupName="BottomArea"
@@ -761,7 +808,7 @@
                                             Content="清空输出"
                                             IsVisible="{Binding IsBottomOutputSelected}"
                                             Command="{Binding ClearConsoleOutputCommand}" />
-                                    <Button Classes="xcode-tab-close"
+                                    <Button Classes="xcode-tab-close edge-island-top-right"
                                             Command="{Binding ToggleBottomDebugAreaCommand}"
                                             ToolTip.Tip="收起底部面板"
                                             AutomationProperties.Name="收起底部面板">

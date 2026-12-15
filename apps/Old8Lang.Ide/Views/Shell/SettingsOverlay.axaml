@@ -49,7 +49,7 @@
                                  KeyDown="OnSearchBoxKeyDown" />
 
                         <Button Grid.Column="2"
-                                Classes="xcode-tab-close"
+                                Classes="xcode-tab-close edge-dialog-corner"
                                 Width="24"
                                 Height="24"
                                 Command="{Binding CloseCommand}"
@@ -79,7 +79,7 @@
                             <Button Classes="xcode-subtle-btn"
                                     Content="重置全部设置"
                                     Command="{Binding ResetAllSettingsCommand}" />
-                            <Button Classes="xcode-subtle-btn"
+                            <Button Classes="xcode-subtle-btn edge-dialog-corner"
                                     Content="完成 (Esc)"
                                     Command="{Binding CloseCommand}" />
                         </StackPanel>

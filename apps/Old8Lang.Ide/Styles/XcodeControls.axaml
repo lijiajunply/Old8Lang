@@ -1,5 +1,6 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:aecc="clr-namespace:AvaloniaEdit.CodeCompletion;assembly=AvaloniaEdit"
         xmlns:iconPacks="https://github.com/MahApps/IconPacks.Avalonia">
 
     <!-- 基础输入控件的最小高度与圆角 -->
@@ -377,11 +378,32 @@
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Padding" Value="4,0" />
+        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Auto" />
+        <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Disabled" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        CornerRadius="{TemplateBinding CornerRadius}"
+                        ClipToBounds="True">
+                    <ScrollViewer Name="PART_ScrollViewer"
+                                  HorizontalScrollBarVisibility="Auto"
+                                  VerticalScrollBarVisibility="Disabled"
+                                  AllowAutoHide="True">
+                        <ItemsPresenter Name="PART_ItemsPresenter"
+                                        ItemsPanel="{TemplateBinding ItemsPanel}"
+                                        Margin="{TemplateBinding Padding}" />
+                    </ScrollViewer>
+                </Border>
+            </ControlTemplate>
+        </Setter>
     </Style>
     <Style Selector="ListBox.xcode-tabs ListBoxItem">
         <Setter Property="Padding" Value="10,0,6,0" />
-        <Setter Property="Margin" Value="2,3" />
+        <Setter Property="Margin" Value="2,2" />
         <Setter Property="MinHeight" Value="24" />
+        <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderBrush" Value="Transparent" />
         <Setter Property="BorderThickness" Value="1" />
@@ -478,25 +500,54 @@
     </Style>
     <Style Selector="ListBox.xcode-list ListBoxItem">
         <Setter Property="MinHeight" Value="{DynamicResource Density.RowMinHeight}" />
-        <Setter Property="Padding" Value="6,2" />
+        <Setter Property="Padding" Value="8,4" />
+        <Setter Property="Margin" Value="0,1" />
         <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
         <Setter Property="Foreground" Value="{DynamicResource Text.Primary}" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Name="ListItemBorder"
+                        Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        CornerRadius="{TemplateBinding CornerRadius}"
+                        Padding="{TemplateBinding Padding}">
+                    <ContentPresenter Name="PART_ContentPresenter"
+                                      Content="{TemplateBinding Content}"
+                                      ContentTemplate="{TemplateBinding ContentTemplate}"
+                                      HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                      VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+        <Setter Property="Transitions">
+            <Transitions>
+                <BrushTransition Property="Background" Duration="{DynamicResource Motion.HoverDuration}" />
+            </Transitions>
+        </Setter>
     </Style>
-    <Style Selector="ListBox.xcode-list ListBoxItem:pointerover /template/ ContentPresenter">
+    <Style Selector="ListBox.xcode-list ListBoxItem:pointerover">
         <Setter Property="Background" Value="{DynamicResource Control.Hover}" />
     </Style>
-    <Style Selector="ListBox.xcode-list ListBoxItem:focus-visible /template/ ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource Selection.Inactive}" />
-    </Style>
     <Style Selector="ListBox.xcode-list ListBoxItem:focus-visible">
+        <Setter Property="Background" Value="{DynamicResource Selection.Inactive}" />
         <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
-        <Setter Property="BorderThickness" Value="1" />
-    </Style>
-    <Style Selector="ListBox.xcode-list ListBoxItem:selected /template/ ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource Selection.Active}" />
     </Style>
     <Style Selector="ListBox.xcode-list ListBoxItem:selected">
+        <Setter Property="Background" Value="{DynamicResource Selection.Active}" />
         <Setter Property="Foreground" Value="{DynamicResource Text.Primary}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="ListBox.xcode-list ListBoxItem:selected:pointerover">
+        <Setter Property="Background" Value="{DynamicResource Selection.Active}" />
+    </Style>
+    <Style Selector="ListBox.xcode-list ListBoxItem:selected:focus-visible">
+        <Setter Property="Background" Value="{DynamicResource Selection.Active}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
     </Style>
     <Style Selector="TreeView.xcode-tree TreeViewItem">
         <Setter Property="MinHeight" Value="{DynamicResource Density.RowMinHeight}" />
@@ -586,6 +637,53 @@
         <Setter Property="Background" Value="{DynamicResource Control.DisabledBackground}" />
     </Style>
 
+    <!-- 强调色主操作按钮（新建项目确认等） -->
+    <Style Selector="Button.xcode-accent-btn">
+        <Setter Property="Background" Value="{DynamicResource Accent}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
+        <Setter Property="Padding" Value="{DynamicResource Density.ControlPadding}" />
+        <Setter Property="FontSize" Value="{DynamicResource Typography.CaptionSize}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="MinHeight" Value="{DynamicResource Density.ControlMinHeight}" />
+        <Setter Property="Foreground" Value="{DynamicResource Text.OnAccent}" />
+    </Style>
+    <Style Selector="Button.xcode-accent-btn:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Accent}" />
+        <Setter Property="Opacity" Value="0.9" />
+    </Style>
+    <Style Selector="Button.xcode-accent-btn:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Accent}" />
+        <Setter Property="Opacity" Value="0.8" />
+    </Style>
+    <Style Selector="Button.xcode-accent-btn:disabled">
+        <Setter Property="Opacity" Value="0.55" />
+    </Style>
+
+    <!-- 父容器边缘按钮同心圆角对齐：与外层胶囊(14px)/岛屿(10px)/弹窗(10-12px)圆角保持同心 -->
+    <Style Selector="ToggleButton.edge-capsule-left, Button.edge-capsule-left">
+        <Setter Property="CornerRadius" Value="11,4,4,11" />
+    </Style>
+    <Style Selector="ToggleButton.edge-capsule-right, Button.edge-capsule-right">
+        <Setter Property="CornerRadius" Value="4,11,11,4" />
+    </Style>
+    <Style Selector="Button.edge-run-capsule-right">
+        <Setter Property="CornerRadius" Value="4,10,10,4" />
+    </Style>
+    <Style Selector="ComboBox.edge-run-capsule-left">
+        <Setter Property="CornerRadius" Value="10,4,4,10" />
+    </Style>
+    <Style Selector="RadioButton.edge-island-top-left, Button.edge-island-top-left">
+        <Setter Property="CornerRadius" Value="6,4,4,4" />
+    </Style>
+    <Style Selector="RadioButton.edge-island-top-right, Button.edge-island-top-right">
+        <Setter Property="CornerRadius" Value="4,6,4,4" />
+    </Style>
+    <Style Selector="Button.edge-dialog-corner">
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
+    </Style>
+
     <!-- 胶囊内状态徽章按钮 -->
     <Style Selector="Button.xcode-badge-btn">
         <Setter Property="Background" Value="Transparent" />
@@ -603,6 +701,93 @@
     <Style Selector="Button.xcode-badge-btn:focus-visible">
         <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
         <Setter Property="BorderThickness" Value="2" />
+    </Style>
+
+    <!-- 代码补全浮层：毛玻璃效果（ExperimentalAcrylicBorder + 原生 PopupRoot AcrylicBlur）+ 统一单层高亮项 -->
+    <Style Selector="aecc|CompletionList">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="MinWidth" Value="240" />
+        <Setter Property="MaxHeight" Value="280" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border CornerRadius="{DynamicResource Radius.Popup}"
+                        BorderBrush="{DynamicResource Glass.PopupBorder}"
+                        BorderThickness="1"
+                        BoxShadow="0 10 28 0 #48000000"
+                        Margin="6"
+                        ClipToBounds="True">
+                    <Panel>
+                        <ExperimentalAcrylicBorder IsHitTestVisible="False"
+                                                   CornerRadius="{DynamicResource Radius.Popup}">
+                            <ExperimentalAcrylicBorder.Material>
+                                <ExperimentalAcrylicMaterial BackgroundSource="Digger"
+                                                             TintColor="{DynamicResource Glass.PopupTintColor}"
+                                                             TintOpacity="0.80"
+                                                             MaterialOpacity="0.65"
+                                                             FallbackColor="{DynamicResource Glass.PopupFallbackColor}" />
+                            </ExperimentalAcrylicBorder.Material>
+                        </ExperimentalAcrylicBorder>
+                        <aecc:CompletionListBox Name="PART_ListBox"
+                                                Background="Transparent"
+                                                BorderThickness="0"
+                                                Padding="4"
+                                                ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                            <aecc:CompletionListBox.ItemTemplate>
+                                <DataTemplate x:DataType="aecc:ICompletionData">
+                                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                        <Image Source="{Binding Image}"
+                                               Width="16"
+                                               Height="16"
+                                               IsVisible="{Binding Image, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                        <ContentPresenter Content="{Binding Content}"
+                                                          VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </aecc:CompletionListBox.ItemTemplate>
+                        </aecc:CompletionListBox>
+                    </Panel>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="aecc|CompletionListBox ListBoxItem">
+        <Setter Property="MinHeight" Value="24" />
+        <Setter Property="Padding" Value="8,4" />
+        <Setter Property="Margin" Value="0,1" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.ControlSmall}" />
+        <Setter Property="Foreground" Value="{DynamicResource Text.Primary}" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Name="CompletionItemBorder"
+                        Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        CornerRadius="{TemplateBinding CornerRadius}"
+                        Padding="{TemplateBinding Padding}">
+                    <ContentPresenter Name="PART_ContentPresenter"
+                                      Content="{TemplateBinding Content}"
+                                      ContentTemplate="{TemplateBinding ContentTemplate}"
+                                      HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                      VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="aecc|CompletionListBox ListBoxItem:pointerover">
+        <Setter Property="Background" Value="{DynamicResource Control.Hover}" />
+    </Style>
+    <Style Selector="aecc|CompletionListBox ListBoxItem:selected">
+        <Setter Property="Background" Value="{DynamicResource Selection.Active}" />
+        <Setter Property="Foreground" Value="{DynamicResource Text.Primary}" />
+    </Style>
+    <Style Selector="aecc|CompletionListBox ListBoxItem:selected:pointerover">
+        <Setter Property="Background" Value="{DynamicResource Selection.Active}" />
     </Style>
 
     <!-- Codicons 矢量图标默认模板与样式（在 Avalonia 12 本地编译，避免上游 Avalonia 11 预编译 XAML 兼容问题） -->

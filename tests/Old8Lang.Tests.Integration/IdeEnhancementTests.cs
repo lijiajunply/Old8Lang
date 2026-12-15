@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json;
 using Old8Lang.Ide.Core.Documents;
 using Old8Lang.Ide.Core.Lsp;
+using Old8Lang.Ide.Core.Workspace;
 using Old8Lang.Ide.ViewModels;
 using Old8Lang.Ide.Core;
 
@@ -750,6 +751,52 @@ public class IdeEnhancementTests
         finally
         {
             Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void WorkspaceService_FileAndDirectoryCrud_ValidatesAndPersists()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "old8ide-crud", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try
+        {
+            using var ws = new WorkspaceService();
+            ws.OpenFolderOrProject(root);
+
+            // 创建目录与嵌套文件
+            var dirPath = ws.CreateDirectory(root, "src/utils");
+            Assert.True(Directory.Exists(dirPath));
+
+            var filePath = ws.CreateFile(dirPath, "helper.old8", "PrintLine(\"hi\")\n");
+            Assert.True(File.Exists(filePath));
+            Assert.Equal("PrintLine(\"hi\")\n", File.ReadAllText(filePath));
+
+            // 重命名文件与目录
+            var renamedFile = ws.RenamePath(filePath, "math.old8");
+            Assert.False(File.Exists(filePath));
+            Assert.True(File.Exists(renamedFile));
+
+            var renamedDir = ws.RenamePath(dirPath, "common");
+            Assert.False(Directory.Exists(dirPath));
+            Assert.True(File.Exists(Path.Combine(renamedDir, "math.old8")));
+
+            // 禁止路径逃逸、重名覆盖与删除/重命名工作区根
+            Assert.Throws<ArgumentException>(() => ws.CreateFile(root, "../escape.old8"));
+            Assert.Throws<IOException>(() => ws.CreateFile(renamedDir, "math.old8"));
+            Assert.Throws<InvalidOperationException>(() => ws.RenamePath(root, "other"));
+            Assert.Throws<InvalidOperationException>(() => ws.DeletePath(root));
+
+            // 删除目录
+            ws.DeletePath(renamedDir);
+            Assert.False(Directory.Exists(renamedDir));
+        }
+        finally
+        {
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, recursive: true);
+            }
         }
     }
 

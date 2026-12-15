@@ -2022,16 +2022,161 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         }
     }
 
-    public string GetRelativePath(DocumentTabViewModel tab)
+    public string? WorkspaceRootDirectory => _workspaceService.Current.RootDirectory;
+
+    public bool IsWorkspaceRoot(string fullPath)
+    {
+        var root = _workspaceService.Current.RootDirectory;
+        if (string.IsNullOrWhiteSpace(root)) return false;
+        return string.Equals(
+            Path.GetFullPath(fullPath).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar),
+            Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar),
+            StringComparison.OrdinalIgnoreCase);
+    }
+
+    public string GetRelativePath(DocumentTabViewModel tab) => GetRelativePath(tab.FilePath);
+
+    public string GetRelativePath(string fullPath)
     {
         var root = _workspaceService.Current.RootDirectory;
         if (!string.IsNullOrWhiteSpace(root) &&
-            tab.FilePath.StartsWith(root, StringComparison.OrdinalIgnoreCase))
+            fullPath.StartsWith(root, StringComparison.OrdinalIgnoreCase))
         {
-            return Path.GetRelativePath(root, tab.FilePath).Replace('\\', '/');
+            return Path.GetRelativePath(root, fullPath).Replace('\\', '/');
         }
 
-        return tab.FilePath;
+        return fullPath;
+    }
+
+    [RelayCommand]
+    public void RefreshFileTree()
+    {
+        FileTree.Clear();
+        foreach (var node in _workspaceService.BuildFileTree())
+        {
+            FileTree.Add(node);
+        }
+    }
+
+    public async Task<string> CreateFileInWorkspaceAsync(
+        string parentDirectory,
+        string fileName,
+        bool autoAppendOld8Extension = false,
+        string? initialContent = null)
+    {
+        var normalizedName = fileName.Trim();
+        if (autoAppendOld8Extension &&
+            !string.IsNullOrWhiteSpace(normalizedName) &&
+            !Path.HasExtension(normalizedName))
+        {
+            normalizedName += ".old8";
+        }
+
+        var createdPath = _workspaceService.CreateFile(parentDirectory, normalizedName, initialContent);
+        RefreshFileTree();
+        await OpenFileAsync(createdPath);
+        StatusBarMessage = $"已创建文件：{GetRelativePath(createdPath)}";
+        return createdPath;
+    }
+
+    public string CreateDirectoryInWorkspace(string parentDirectory, string directoryName)
+    {
+        var createdPath = _workspaceService.CreateDirectory(parentDirectory, directoryName);
+        RefreshFileTree();
+        StatusBarMessage = $"已创建目录：{GetRelativePath(createdPath)}";
+        return createdPath;
+    }
+
+    public async Task<string> RenameWorkspaceNodeAsync(string fullPath, string newName)
+    {
+        var normalizedOld = Path.GetFullPath(fullPath);
+        var wasDirectory = Directory.Exists(normalizedOld);
+        var affectedTabs = OpenTabs
+            .Where(t => IsSameOrChildPath(t.FilePath, normalizedOld, wasDirectory))
+            .ToArray();
+        var wasActiveTab = ActiveTab is not null && affectedTabs.Contains(ActiveTab);
+
+        var newPath = _workspaceService.RenamePath(normalizedOld, newName);
+        RefreshFileTree();
+
+        var newActivePath = wasActiveTab && ActiveTab is not null
+            ? RemapRenamedPath(ActiveTab.FilePath, normalizedOld, newPath)
+            : null;
+
+        foreach (var tab in affectedTabs)
+        {
+            var remapped = RemapRenamedPath(tab.FilePath, normalizedOld, newPath);
+            await CloseTabAsync(tab);
+            if (File.Exists(remapped))
+            {
+                await OpenFileAsync(remapped);
+            }
+        }
+
+        if (newActivePath is not null)
+        {
+            var reopenedActive = OpenTabs.FirstOrDefault(t =>
+                string.Equals(Path.GetFullPath(t.FilePath), Path.GetFullPath(newActivePath), StringComparison.OrdinalIgnoreCase));
+            if (reopenedActive is not null)
+            {
+                ActiveTab = reopenedActive;
+            }
+        }
+
+        StatusBarMessage = $"已重命名为：{GetRelativePath(newPath)}";
+        return newPath;
+    }
+
+    public async Task DeleteWorkspaceNodeAsync(string fullPath)
+    {
+        var normalized = Path.GetFullPath(fullPath);
+        var isDirectory = Directory.Exists(normalized);
+        var affectedTabs = OpenTabs
+            .Where(t => IsSameOrChildPath(t.FilePath, normalized, isDirectory))
+            .ToArray();
+
+        foreach (var tab in affectedTabs)
+        {
+            await CloseTabAsync(tab);
+        }
+
+        var display = GetRelativePath(normalized);
+        _workspaceService.DeletePath(normalized);
+        RefreshFileTree();
+        StatusBarMessage = $"已删除：{display}";
+    }
+
+    public async Task RunFileAsync(string filePath)
+    {
+        await OpenFileAsync(filePath);
+        await RunAsync();
+    }
+
+    private static bool IsSameOrChildPath(string candidatePath, string targetPath, bool targetIsDirectory)
+    {
+        var normCandidate = Path.GetFullPath(candidatePath);
+        var normTarget = Path.GetFullPath(targetPath);
+        if (string.Equals(normCandidate, normTarget, StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        if (!targetIsDirectory) return false;
+        var prefix = normTarget.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        return normCandidate.StartsWith(prefix, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string RemapRenamedPath(string originalFilePath, string oldRootPath, string newRootPath)
+    {
+        var normFile = Path.GetFullPath(originalFilePath);
+        var normOld = Path.GetFullPath(oldRootPath);
+        if (string.Equals(normFile, normOld, StringComparison.OrdinalIgnoreCase))
+        {
+            return newRootPath;
+        }
+
+        var relative = Path.GetRelativePath(normOld, normFile);
+        return Path.GetFullPath(Path.Combine(newRootPath, relative));
     }
 
     [RelayCommand]

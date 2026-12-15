@@ -758,5 +758,196 @@ public sealed class WorkspaceService : IDisposable
         }
     }
 
+    /// <summary>
+    /// 在指定目录下创建新文件（支持相对子路径如 <c>utils/helper.old8</c>），禁止越界逃逸或覆盖已有文件。
+    /// </summary>
+    public string CreateFile(string parentDirectory, string relativePathOrName, string? initialContent = null)
+    {
+        var targetPath = ResolveValidatedChildPath(parentDirectory, relativePathOrName);
+        if (File.Exists(targetPath) || Directory.Exists(targetPath))
+        {
+            throw new IOException($"目标已存在：{Path.GetFileName(targetPath)}");
+        }
+
+        var parentDir = Path.GetDirectoryName(targetPath);
+        if (!string.IsNullOrEmpty(parentDir))
+        {
+            Directory.CreateDirectory(parentDir);
+        }
+
+        File.WriteAllText(targetPath, initialContent ?? string.Empty, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+        return targetPath;
+    }
+
+    /// <summary>
+    /// 在指定目录下创建新目录（支持相对子路径如 <c>src/models</c>），禁止越界逃逸或覆盖已有条目。
+    /// </summary>
+    public string CreateDirectory(string parentDirectory, string relativePathOrName)
+    {
+        var targetPath = ResolveValidatedChildPath(parentDirectory, relativePathOrName);
+        if (File.Exists(targetPath) || Directory.Exists(targetPath))
+        {
+            throw new IOException($"目标已存在：{Path.GetFileName(targetPath)}");
+        }
+
+        Directory.CreateDirectory(targetPath);
+        return targetPath;
+    }
+
+    /// <summary>
+    /// 重命名文件或目录（仅允许修改同级名称，不支持跨目录移动或覆盖已有目标）。
+    /// </summary>
+    public string RenamePath(string fullPath, string newName)
+    {
+        if (string.IsNullOrWhiteSpace(fullPath))
+        {
+            throw new ArgumentException("源路径不能为空。", nameof(fullPath));
+        }
+
+        var normalizedSource = Path.GetFullPath(fullPath);
+        var isFile = File.Exists(normalizedSource);
+        var isDir = Directory.Exists(normalizedSource);
+        if (!isFile && !isDir)
+        {
+            throw new FileNotFoundException($"找不到要重命名的目标：{normalizedSource}", normalizedSource);
+        }
+
+        if (Current.RootDirectory is { Length: > 0 } root && PathsEqual(normalizedSource, Path.GetFullPath(root)))
+        {
+            throw new InvalidOperationException("不支持直接重命名工作区根目录。");
+        }
+
+        var trimmedName = newName?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(trimmedName) ||
+            trimmedName is "." or ".." ||
+            trimmedName.Contains('/') ||
+            trimmedName.Contains('\\') ||
+            trimmedName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+        {
+            throw new ArgumentException("名称不合法，不能包含路径分隔符或非法字符。", nameof(newName));
+        }
+
+        var parentDir = Path.GetDirectoryName(normalizedSource)
+                        ?? throw new InvalidOperationException("无法确定目标的父目录。");
+        var targetPath = Path.GetFullPath(Path.Combine(parentDir, trimmedName));
+        if (string.Equals(normalizedSource, targetPath, StringComparison.Ordinal))
+        {
+            return targetPath;
+        }
+
+        var isCaseOnlyRename = string.Equals(normalizedSource, targetPath, StringComparison.OrdinalIgnoreCase);
+        if (!isCaseOnlyRename && (File.Exists(targetPath) || Directory.Exists(targetPath)))
+        {
+            throw new IOException($"目标名称已存在：{trimmedName}");
+        }
+
+        if (isFile)
+        {
+            if (isCaseOnlyRename)
+            {
+                var tempPath = Path.Combine(parentDir, $".old8_rename_{Guid.NewGuid():N}");
+                File.Move(normalizedSource, tempPath);
+                File.Move(tempPath, targetPath);
+            }
+            else
+            {
+                File.Move(normalizedSource, targetPath);
+            }
+        }
+        else
+        {
+            if (isCaseOnlyRename)
+            {
+                var tempPath = Path.Combine(parentDir, $".old8_rename_{Guid.NewGuid():N}");
+                Directory.Move(normalizedSource, tempPath);
+                Directory.Move(tempPath, targetPath);
+            }
+            else
+            {
+                Directory.Move(normalizedSource, targetPath);
+            }
+        }
+
+        return targetPath;
+    }
+
+    /// <summary>
+    /// 删除文件或目录（拒绝删除工作区根目录）。
+    /// </summary>
+    public void DeletePath(string fullPath)
+    {
+        if (string.IsNullOrWhiteSpace(fullPath))
+        {
+            throw new ArgumentException("路径不能为空。", nameof(fullPath));
+        }
+
+        var normalized = Path.GetFullPath(fullPath);
+        if (Current.RootDirectory is { Length: > 0 } root && PathsEqual(normalized, Path.GetFullPath(root)))
+        {
+            throw new InvalidOperationException("不允许删除当前工作区根目录。");
+        }
+
+        if (File.Exists(normalized))
+        {
+            File.Delete(normalized);
+        }
+        else if (Directory.Exists(normalized))
+        {
+            Directory.Delete(normalized, recursive: true);
+        }
+        else
+        {
+            throw new FileNotFoundException($"找不到要删除的目标：{normalized}", normalized);
+        }
+    }
+
+    private static string ResolveValidatedChildPath(string parentDirectory, string relativePathOrName)
+    {
+        if (string.IsNullOrWhiteSpace(parentDirectory))
+        {
+            throw new ArgumentException("父目录不能为空。", nameof(parentDirectory));
+        }
+
+        var normalizedParent = Path.GetFullPath(parentDirectory);
+        if (!Directory.Exists(normalizedParent))
+        {
+            throw new DirectoryNotFoundException($"父目录不存在：{normalizedParent}");
+        }
+
+        var trimmed = relativePathOrName?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(trimmed))
+        {
+            throw new ArgumentException("名称不能为空。", nameof(relativePathOrName));
+        }
+
+        if (Path.IsPathRooted(trimmed))
+        {
+            throw new ArgumentException("请输入相对文件名或相对路径，不能使用绝对路径。", nameof(relativePathOrName));
+        }
+
+        var segments = trimmed.Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries);
+        if (segments.Length == 0)
+        {
+            throw new ArgumentException("名称不能为空。", nameof(relativePathOrName));
+        }
+
+        var invalidChars = Path.GetInvalidFileNameChars();
+        foreach (var seg in segments)
+        {
+            if (seg is "." or ".." || seg.IndexOfAny(invalidChars) >= 0)
+            {
+                throw new ArgumentException($"路径段 “{seg}” 包含非法字符或不允许的相对跳转。", nameof(relativePathOrName));
+            }
+        }
+
+        var combined = Path.GetFullPath(Path.Combine([normalizedParent, .. segments]));
+        if (!IsPathWithin(combined, normalizedParent) || PathsEqual(combined, normalizedParent))
+        {
+            throw new ArgumentException("目标路径超出所选目录范围。", nameof(relativePathOrName));
+        }
+
+        return combined;
+    }
+
     public void Dispose() => StopWatcher();
 }

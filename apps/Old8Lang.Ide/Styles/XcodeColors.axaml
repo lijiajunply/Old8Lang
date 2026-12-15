@@ -16,6 +16,9 @@
             <SolidColorBrush x:Key="Surface.JumpBar" Color="#FAFAFC" />
             <SolidColorBrush x:Key="Surface.Card" Color="#F0F1F5" />
             <SolidColorBrush x:Key="Surface.Capsule" Color="#10000000" />
+            <Color x:Key="Glass.PopupTintColor">#F4F5F9</Color>
+            <Color x:Key="Glass.PopupFallbackColor">#EDF0F5</Color>
+            <SolidColorBrush x:Key="Glass.PopupBorder" Color="#30000000" />
 
             <!-- 语义文字色 -->
             <SolidColorBrush x:Key="Text.Primary" Color="#1D1D1F" />
@@ -59,6 +62,9 @@
             <SolidColorBrush x:Key="Surface.JumpBar" Color="#222428" />
             <SolidColorBrush x:Key="Surface.Card" Color="#2B2D32" />
             <SolidColorBrush x:Key="Surface.Capsule" Color="#14FFFFFF" />
+            <Color x:Key="Glass.PopupTintColor">#23252A</Color>
+            <Color x:Key="Glass.PopupFallbackColor">#E823252A</Color>
+            <SolidColorBrush x:Key="Glass.PopupBorder" Color="#2EFFFFFF" />
 
             <!-- 语义文字色 -->
             <SolidColorBrush x:Key="Text.Primary" Color="#ECECF1" />

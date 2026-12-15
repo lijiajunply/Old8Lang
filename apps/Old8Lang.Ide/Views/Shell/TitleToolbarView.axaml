@@ -66,6 +66,7 @@
                 <Border Classes="ide-capsule">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="3">
                         <ComboBox Name="RunTargetSelector"
+                                  Classes="edge-run-capsule-left"
                                   Width="136"
                                   Height="{DynamicResource Density.ControlMinHeight}"
                                   FontSize="12"
@@ -152,7 +153,7 @@
                             </Button.Flyout>
                         </Button>
 
-                        <Button Classes="xcode-toolbar-btn"
+                        <Button Classes="xcode-toolbar-btn edge-run-capsule-right"
                                 Command="{Binding StopRunCommand}"
                                 IsEnabled="{Binding CanStopRun}"
                                 ToolTip.Tip="{Binding StopRunTooltip}"
@@ -208,14 +209,14 @@
 
                 <Border Classes="ide-capsule" Padding="2">
                     <StackPanel Orientation="Horizontal" Spacing="2">
-                        <ToggleButton Classes="xcode-pane-toggle"
+                        <ToggleButton Classes="xcode-pane-toggle edge-capsule-left"
                                       IsChecked="{Binding IsBottomDebugAreaVisible}"
                                       ToolTip.Tip="{Binding BottomAreaTooltip}"
                                       AutomationProperties.Name="切换底部调试区">
                             <iconPacks:PackIconCodicons Classes="ide-icon" Kind="LayoutPanel" />
                         </ToggleButton>
                         <ToggleButton Name="RightInspectorToggle"
-                                      Classes="xcode-pane-toggle"
+                                      Classes="xcode-pane-toggle edge-capsule-right"
                                       IsChecked="{Binding IsRightInspectorVisible}"
                                       ToolTip.Tip="{Binding RightInspectorTooltip}"
                                       AutomationProperties.Name="切换右侧检查器">

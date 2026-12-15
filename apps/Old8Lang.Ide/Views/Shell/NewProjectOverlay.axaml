@@ -42,7 +42,7 @@
                                        Foreground="{DynamicResource Text.Muted}" />
                         </StackPanel>
                         <Button Grid.Column="1"
-                                Classes="xcode-subtle-btn"
+                                Classes="xcode-subtle-btn edge-dialog-corner"
                                 Content="关闭 (Esc)"
                                 Command="{Binding CloseCommand}"
                                 VerticalAlignment="Center" />
@@ -66,7 +66,7 @@
                                 Command="{Binding CloseCommand}"
                                 Padding="14,6" />
                         <Button Grid.Column="2"
-                                Classes="xcode-accent-btn"
+                                Classes="xcode-accent-btn edge-dialog-corner"
                                 Content="创建项目"
                                 Command="{Binding CreateProjectCommand}"
                                 IsEnabled="{Binding CanCreate}"
@@ -111,7 +111,7 @@
                                                 <Border Grid.Column="1"
                                                         Padding="5,1"
                                                         CornerRadius="4"
-                                                        Background="{DynamicResource Surface.Subtle}">
+                                                        Background="{DynamicResource Control.SegmentedBg}">
                                                     <TextBlock Text="{Binding SourceDisplayName}"
                                                                FontSize="10"
                                                                Foreground="{DynamicResource Text.Muted}" />
@@ -139,7 +139,7 @@
                             <Border IsVisible="{Binding HasRuntimeRequirement}"
                                     Padding="10,8"
                                     CornerRadius="6"
-                                    Background="{DynamicResource Surface.Subtle}"
+                                    Background="{DynamicResource Surface.Card}"
                                     BorderBrush="{DynamicResource Border.Default}"
                                     BorderThickness="1">
                                 <TextBlock Text="{Binding SelectedRuntimeRequirement, StringFormat='运行要求：{0}'}"
