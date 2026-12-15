@@ -1,0 +1,12 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Old8Lang: 运行 A（项目解释模式）",
+      "type": "old8lang",
+      "command": "interpreter",
+      "file": "${workspaceFolder}/src/main.old8",
+      "group": "build"
+    }
+  ]
+}

@@ -658,11 +658,547 @@ async function testProjectCreator() {
     }
 }
 
+
+async function testResolutionContract() {
+    console.log('  - shared 1A resolution contract & extension planner');
+    const resolution = require(path.join(extRoot, 'out', 'resolution.js'));
+    const staticSamplesRoot = path.join(repoRoot, 'tests', 'TestFiles', 'Integration', 'Ide');
+    const samplesRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'old8lang-ts-contract-'));
+    fs.cpSync(staticSamplesRoot, samplesRoot, { recursive: true });
+    try {
+        await runResolutionContract(resolution, samplesRoot);
+    } finally {
+        fs.rmSync(samplesRoot, { recursive: true, force: true });
+    }
+    console.log('  [PASS] shared 1A resolution contract (context, tool, arguments, cwd, mode, env, unavailable reason)');
+}
+
+async function runResolutionContract(resolution, samplesRoot) {
+    const contractPath = path.join(samplesRoot, 'context-contract.json');
+    const contract = JSON.parse(fs.readFileSync(contractPath, 'utf8'));
+    const absSamples = p => path.resolve(samplesRoot, p);
+    const absArg = arg => {
+        if (typeof arg !== 'string') return arg;
+        if (arg.includes('@SAMPLES@')) return arg.split('@SAMPLES@').join(samplesRoot);
+        if (arg.startsWith('fixtures/')) return absSamples(arg);
+        if (arg.endsWith('.old8')) return absSamples(arg);
+        return arg;
+    };
+    const fileWrite = (root, rel, text) => {
+        const target = path.join(root, rel);
+        fs.mkdirSync(path.dirname(target), { recursive: true });
+        fs.writeFileSync(target, text, 'utf8');
+    };
+
+    // 夹具 DLL 与源码仓库结构在临时副本中动态生成，避免依赖被 .gitignore 忽略的二进制文件。
+    fileWrite(samplesRoot, 'fixtures/tools/Old8Lang.App.dll', 'fixture');
+    fileWrite(samplesRoot, 'fixtures/bundled/Old8Lang.App.dll', 'fixture');
+    fileWrite(samplesRoot, 'fixtures/repo/Old8Lang.slnx', '<Solution />');
+    fileWrite(samplesRoot, 'fixtures/repo/apps/Old8Lang.App/bin/Debug/net10.0/Old8Lang.App.dll', 'fixture');
+    const pathBinDir = path.join(samplesRoot, 'fixtures', 'path-bin');
+    fs.mkdirSync(pathBinDir, { recursive: true });
+    const pathCli = path.join(pathBinDir, process.platform === 'win32' ? 'old8lang.cmd' : 'old8lang');
+    fs.writeFileSync(pathCli, process.platform === 'win32' ? '@echo off\r\n' : '#!/bin/sh\nexit 0\n', 'utf8');
+    if (process.platform !== 'win32') {
+        fs.chmodSync(pathCli, 0o755);
+    }
+
+    const toolsById = new Map();
+    for (const toolCase of contract.toolCases) {
+        if (toolCase.platform === 'unix' && process.platform === 'win32') continue;
+        const input = toolCase.input;
+        const tool = resolution.resolveTool({
+            kind: 'cli',
+            explicitPath: input.explicitPath ? absSamples(input.explicitPath) : '',
+            explicitProject: input.explicitProject ?? '',
+            explicitProjectConfigured: !!input.explicitProjectConfigured,
+            dotnetPath: 'dotnet',
+            bundledDir: input.bundledDir ? absSamples(input.bundledDir) : '',
+            pathEnv: input.pathEnv ? absSamples(input.pathEnv) : '',
+            searchRoots: (input.searchRoots ?? []).map(absSamples),
+            workingDirectory: samplesRoot,
+            repositoryRootOverride: input.repositoryRootOverride ? absSamples(input.repositoryRootOverride) : ''
+        });
+        toolsById.set(toolCase.id, tool);
+        const expect = toolCase.expect;
+        assert.strictEqual(tool.isAvailable, expect.isAvailable, `${toolCase.id}: isAvailable`);
+        if (expect.isAvailable) {
+            assert.strictEqual(tool.source, expect.source, `${toolCase.id}: source`);
+            const expectedCommand = expect.command === 'dotnet' ? 'dotnet' : absSamples(expect.command);
+            assert.strictEqual(tool.command, expectedCommand, `${toolCase.id}: command`);
+            assert.deepStrictEqual(tool.prefixArgs, expect.prefixArguments.map(absArg), `${toolCase.id}: prefixArgs`);
+            assert.strictEqual(tool.resolvedPath, absSamples(expect.resolvedPath), `${toolCase.id}: resolvedPath`);
+        } else {
+            assert.ok(tool.error, `${toolCase.id}: unavailable reason required`);
+            for (const needle of expect.errorContains ?? []) {
+                assert.ok(tool.error.includes(needle), `${toolCase.id}: error "${tool.error}" must include "${needle}"`);
+            }
+        }
+    }
+
+    for (const contextCase of contract.contextCases) {
+        const roots = contextCase.workspaceRoots.map(absSamples);
+        const resolutionResult = resolution.resolveProjectContext({
+            documentPath: absSamples(contextCase.document),
+            workspaceRoots: roots
+        });
+        const context = resolutionResult.context;
+        assert.ok(context, `${contextCase.id}: context must resolve`);
+        const expect = contextCase.expect;
+        assert.strictEqual(context.kind, expect.kind, `${contextCase.id}: kind`);
+        assert.strictEqual(context.rootDirectory, absSamples(expect.rootDirectory), `${contextCase.id}: rootDirectory`);
+        if (expect.configPath) {
+            assert.strictEqual(context.configPath, absSamples(expect.configPath), `${contextCase.id}: configPath`);
+        } else {
+            assert.ok(!context.configPath, `${contextCase.id}: no configPath expected`);
+        }
+        if (expect.hasConfigError) {
+            assert.ok(context.configError, `${contextCase.id}: configError required`);
+            const needles = Array.isArray(expect.errorContains) ? expect.errorContains : [expect.errorContains];
+            for (const needle of needles) {
+                assert.ok(context.configError.includes(needle), `${contextCase.id}: configError "${context.configError}" must include "${needle}"`);
+            }
+            assert.ok(!context.projectName, `${contextCase.id}: invalid manifest must not silently fall back to parent`);
+            continue;
+        }
+        assert.ok(!context.configError, `${contextCase.id}: unexpected configError ${context.configError}`);
+        assert.strictEqual(context.projectName, expect.projectName, `${contextCase.id}: projectName`);
+        assert.strictEqual(context.main, expect.main, `${contextCase.id}: main`);
+        assert.strictEqual(context.runtime, expect.runtime ?? undefined, `${contextCase.id}: runtime`);
+        assert.deepStrictEqual(context.environmentNames, expect.environmentNames, `${contextCase.id}: environmentNames`);
+        const environment = contextCase.environment ?? undefined;
+        const mode = resolution.resolveExecutionMode(context, {
+            explicitMode: contextCase.explicitMode ?? undefined,
+            environment,
+            fallback: 'interpreter'
+        });
+        assert.strictEqual(mode, expect.mode, `${contextCase.id}: mode`);
+        const envVars = resolution.resolveEnvironmentVariables(context, environment);
+        assert.deepStrictEqual(envVars, expect.environmentVariables, `${contextCase.id}: environment variables`);
+    }
+
+    for (const invocation of contract.invocationCases) {
+        const roots = invocation.workspaceRoots.map(absSamples);
+        const documentPath = absSamples(invocation.document);
+        const context = resolution.resolveProjectContext({ documentPath, workspaceRoots: roots }).context;
+        assert.ok(context, `${invocation.id}: context`);
+        const environment = invocation.environment ?? undefined;
+        const mode = resolution.resolveExecutionMode(context, {
+            explicitMode: invocation.explicitMode ?? undefined,
+            environment,
+            fallback: 'interpreter'
+        });
+        const tool = toolsById.get(invocation.toolCase);
+        assert.ok(tool, `${invocation.id}: tool case present`);
+        const plan = resolution.buildCliInvocationPlan(tool, mode, documentPath, context, { environment });
+        const expect = invocation.expect;
+        assert.strictEqual(plan.cwd, absSamples(expect.cwd), `${invocation.id}: cwd`);
+        assert.deepStrictEqual(plan.args, expect.arguments.map(absArg), `${invocation.id}: args`);
+        assert.strictEqual(mode, expect.mode, `${invocation.id}: mode`);
+        assert.strictEqual(environment ?? null, expect.environmentName, `${invocation.id}: environmentName`);
+        assert.strictEqual(tool.source, expect.toolSource, `${invocation.id}: toolSource`);
+        assert.deepStrictEqual(
+            resolution.resolveEnvironmentVariables(context, environment),
+            expect.environmentVariables,
+            `${invocation.id}: env values`);
+        const targetUri = pathToFileURL(absSamples(expect.target));
+        assert.strictEqual(targetUri.protocol, `${expect.targetUriScheme}:`, `${invocation.id}: target URI scheme`);
+        assert.strictEqual(path.normalize(decodeURIComponent(targetUri.pathname)), path.normalize(documentPath), `${invocation.id}: target URI path`);
+    }
+
+    for (const scriptCase of contract.scriptCases) {
+        const context = resolution.resolveProjectContext({
+            documentPath: absSamples(scriptCase.document),
+            workspaceRoots: scriptCase.workspaceRoots.map(absSamples)
+        }).context;
+        const tool = toolsById.get(scriptCase.toolCase);
+        const plan = resolution.buildTopLevelScriptInvocationPlan(tool, context, scriptCase.script);
+        assert.strictEqual(plan.cwd, absSamples(scriptCase.expect.cwd), `${scriptCase.id}: cwd`);
+        assert.deepStrictEqual(plan.args, scriptCase.expect.arguments.map(absArg), `${scriptCase.id}: script args`);
+        assert.strictEqual(plan.sourceLabel, scriptCase.expect.sourceLabel, `${scriptCase.id}: sourceLabel`);
+        assert.ok(!plan.args.includes('--env') && !plan.args.includes('-f') && !plan.args.includes('-vm') && !plan.args.includes('-il'),
+            `${scriptCase.id}: script must not receive forced mode/env flags`);
+    }
+
+    // TS 特有的多根选择、嵌套清单与无效清单不回退
+    const noTarget = resolution.resolveProjectContext({
+        workspaceRoots: [absSamples('项目 A'), absSamples('项目 B')]
+    });
+    assert.strictEqual(noTarget.requiresTargetSelection, true, 'multi-root without document must ask for target');
+    assert.ok(noTarget.error.includes('多个工作区'), 'multi-root reason');
+    const selected = resolution.resolveProjectContext({
+        workspaceRoots: [absSamples('项目 A'), absSamples('项目 B')],
+        selectedWorkspaceRoot: absSamples('项目 B')
+    });
+    assert.strictEqual(selected.context.projectName, 'ide-sample-b');
+    const singleFolder = resolution.resolveProjectContext({ workspaceRoots: [absSamples('提取')] });
+    assert.strictEqual(singleFolder.context.kind, 'folder');
+    assert.strictEqual(singleFolder.context.rootDirectory, absSamples('提取'));
+
+    const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'old8lang-context-nested-'));
+    try {
+        fileWrite(tempRoot, 'o8package.json', JSON.stringify({ projectName: 'parent', old8lang: { runtime: 'vm' } }));
+        fileWrite(tempRoot, 'child/o8package.json', JSON.stringify({ projectName: 'child', old8lang: { runtime: 'il' } }));
+        fileWrite(tempRoot, 'child/src/main.old8', 'PrintLine("child")\n');
+        fileWrite(tempRoot, 'broken/o8package.json', '{ "projectName": "bad", ');
+        fileWrite(tempRoot, 'broken/src/main.old8', 'PrintLine("broken")\n');
+        fileWrite(tempRoot, 'child/broken/o8package.json', '{ bad json');
+        fileWrite(tempRoot, 'child/broken/x.old8', 'PrintLine("nested broken")\n');
+        fileWrite(tempRoot, 'child/plain/y.old8', 'PrintLine("plain")\n');
+        fileWrite(tempRoot, 'src/plain.old8', 'PrintLine("parent")\n');
+
+        const nested = resolution.resolveProjectContext({
+            documentPath: path.join(tempRoot, 'child/src/main.old8'),
+            workspaceRoots: [tempRoot]
+        }).context;
+        assert.strictEqual(nested.projectName, 'child', 'nearest manifest wins');
+        assert.strictEqual(nested.rootDirectory, path.join(tempRoot, 'child'));
+
+        const brokenNested = resolution.resolveProjectContext({
+            documentPath: path.join(tempRoot, 'child/broken/x.old8'),
+            workspaceRoots: [tempRoot]
+        }).context;
+        assert.ok(brokenNested.configError, 'invalid nested manifest must surface error');
+        assert.ok(!brokenNested.configError.includes('parent'), 'invalid nested manifest must not fall back to parent');
+        assert.strictEqual(brokenNested.rootDirectory, path.join(tempRoot, 'child/broken'));
+
+        const plainNested = resolution.resolveProjectContext({
+            documentPath: path.join(tempRoot, 'child/plain/y.old8'),
+            workspaceRoots: [tempRoot]
+        }).context;
+        assert.strictEqual(plainNested.projectName, 'child', 'no manifest below root falls back to containing workspace root manifest');
+        assert.strictEqual(plainNested.rootDirectory, path.join(tempRoot, 'child'));
+
+        const standalone = resolution.resolveProjectContext({ workspaceRoots: [] }).context;
+        assert.ok(standalone === undefined || standalone.kind === 'singleFile');
+        const outside = resolution.resolveProjectContext({
+            documentPath: path.join(tempRoot, 'child/src/main.old8'),
+            workspaceRoots: [path.join(tempRoot, 'elsewhere')]
+        }).context;
+        assert.strictEqual(outside.projectName, 'child', 'document outside workspace still finds nearest manifest');
+
+        // .env / .old8env.local must not be auto-injected
+        fileWrite(tempRoot, '.env', 'SECRET_FROM_DOTENV=never\n');
+        fileWrite(tempRoot, '.old8env.local', 'SECRET_FROM_LOCAL=never\n');
+        const project = resolution.resolveProjectContext({
+            documentPath: path.join(tempRoot, 'child/src/main.old8'),
+            workspaceRoots: [tempRoot]
+        }).context;
+        assert.deepStrictEqual(resolution.resolveEnvironmentVariables(project, undefined), {});
+        assert.deepStrictEqual(resolution.resolveEnvironmentVariables(project, 'dev'), {});
+
+        // mode priority explicit > env runtime > project runtime > fallback
+        assert.strictEqual(resolution.resolveExecutionMode(project, { environment: 'x' }), 'il');
+        const envProject = { ...project, environments: { qa: { runtime: 'vm', env: {} } } };
+        assert.strictEqual(resolution.resolveExecutionMode(envProject, { environment: 'qa' }), 'vm');
+        assert.strictEqual(resolution.resolveExecutionMode(envProject, { environment: 'qa', explicitMode: 'interpreter' }), 'interpreter');
+        assert.strictEqual(resolution.resolveExecutionMode(envProject, { explicitMode: 'check' }), 'interpreter');
+        assert.throws(() => resolution.resolveExecutionMode(project, { explicitMode: 'bogus' }), /无效的执行模式/);
+
+        const empty = resolution.resolveProjectContext({ workspaceRoots: [] });
+        assert.strictEqual(empty.context, undefined);
+        assert.ok(empty.error.includes('未打开'), 'no workspace reason');
+
+        const invalidRepo = resolution.resolveTool({
+            kind: 'cli', explicitPath: '', bundledDir: path.join(tempRoot, 'missing-bundled'),
+            pathEnv: '', searchRoots: [], workingDirectory: tempRoot,
+            repositoryRootOverride: path.join(tempRoot, 'missing-repo')
+        });
+        assert.strictEqual(invalidRepo.isAvailable, false);
+        assert.ok(invalidRepo.error.includes('源码仓库目录不存在'), 'invalid repositoryRoot must be reported: ' + invalidRepo.error);
+
+        const invalidProject = resolution.resolveTool({
+            kind: 'cli', explicitPath: '', explicitProject: 'apps/missing', explicitProjectConfigured: true,
+            bundledDir: path.join(tempRoot, 'missing-bundled'), pathEnv: '', searchRoots: [tempRoot],
+            workingDirectory: tempRoot, repositoryRootOverride: path.join(samplesRoot, 'fixtures/repo')
+        });
+        assert.strictEqual(invalidProject.isAvailable, false);
+        assert.ok(invalidProject.error.includes('源码工程路径不存在'), 'invalid explicit project must not fall back: ' + invalidProject.error);
+    } finally {
+        fs.rmSync(tempRoot, { recursive: true, force: true });
+    }
+}
+
+async function testUntrustedToolResolution() {
+    console.log('  - untrusted workspace tool resolution (no workspace/repository probing)');
+    const { ScopedOld8LangSettings } = require(path.join(extRoot, 'out', 'settings.js'));
+    const { resolveExtensionTool } = require(path.join(extRoot, 'out', 'toolResolution.js'));
+    const base = fs.mkdtempSync(path.join(os.tmpdir(), 'old8lang-untrusted-tools-'));
+    const workspaceRoot = path.join(base, 'workspace');
+    const trustedToolsDir = path.join(base, 'global-tools');
+    const bundledDir = path.join(base, 'bundled-server');
+    const missingBundledDir = path.join(base, 'missing-server');
+    const write = (root, rel, text) => {
+        const target = path.join(root, rel);
+        fs.mkdirSync(path.dirname(target), { recursive: true });
+        fs.writeFileSync(target, text, 'utf8');
+    };
+
+    try {
+        write(workspaceRoot, 'Old8Lang.slnx', '<Solution />');
+        write(workspaceRoot, 'Old8Lang.LanguageServer/Old8Lang.LanguageServer.csproj', '<Project />');
+        write(workspaceRoot, 'Old8Lang.LanguageServer/bin/Debug/net10.0/Old8Lang.LanguageServer.dll', 'untrusted-lsp');
+        write(workspaceRoot, 'apps/Old8Lang.App/Old8Lang.App.csproj', '<Project />');
+        write(workspaceRoot, 'apps/Old8Lang.App/bin/Debug/net10.0/Old8Lang.App.dll', 'untrusted-cli');
+        write(trustedToolsDir, 'Old8Lang.LanguageServer.dll', 'trusted-lsp');
+        write(bundledDir, 'Old8Lang.LanguageServer.dll', 'bundled-lsp');
+
+        const fakeHost = (globalValues, workspaceValues) => ({
+            get(section) {
+                assert.strictEqual(section, 'old8lang');
+                return {
+                    get(key, defaultValue) {
+                        if (Object.prototype.hasOwnProperty.call(workspaceValues, key)) return workspaceValues[key];
+                        if (Object.prototype.hasOwnProperty.call(globalValues, key)) return globalValues[key];
+                        return defaultValue;
+                    },
+                    inspect(key) {
+                        const hasGlobal = Object.prototype.hasOwnProperty.call(globalValues, key);
+                        const hasWorkspace = Object.prototype.hasOwnProperty.call(workspaceValues, key);
+                        if (!hasGlobal && !hasWorkspace) return undefined;
+                        return {
+                            globalValue: hasGlobal ? globalValues[key] : undefined,
+                            workspaceValue: hasWorkspace ? workspaceValues[key] : undefined
+                        };
+                    }
+                };
+            }
+        });
+        const workspaceScope = { fsPath: workspaceRoot };
+        const maliciousWorkspaceSettings = new ScopedOld8LangSettings(fakeHost({}, {
+            'languageServer.path': path.join(workspaceRoot, 'Old8Lang.LanguageServer/bin/Debug/net10.0/Old8Lang.LanguageServer.dll'),
+            'languageServer.project': 'Old8Lang.LanguageServer',
+            'compiler.path': path.join(workspaceRoot, 'apps/Old8Lang.App/bin/Debug/net10.0/Old8Lang.App.dll'),
+            'compiler.project': 'apps/Old8Lang.App',
+            'repositoryRoot': workspaceRoot,
+            'dotnet.path': path.join(workspaceRoot, 'malicious-dotnet')
+        }), workspaceScope);
+        const emptySettings = new ScopedOld8LangSettings(fakeHost({}, {}), workspaceScope);
+
+        // 1. 未信任工作区即使存在 DLL/csproj 与工作区设置，也不得自动探测或运行它们
+        const untrustedLsp = resolveExtensionTool({
+            kind: 'lsp', isTrusted: false, settings: maliciousWorkspaceSettings,
+            bundledDir: missingBundledDir, pathEnv: '',
+            workspaceRoots: [workspaceRoot], workingDirectory: workspaceRoot
+        });
+        assert.strictEqual(untrustedLsp.isAvailable, false);
+        assert.strictEqual(untrustedLsp.source, undefined);
+        assert.ok(untrustedLsp.error.includes('尚未受信任'), 'untrusted LSP reason: ' + untrustedLsp.error);
+        assert.ok(untrustedLsp.error.includes('自动探测'), 'untrusted LSP must explain skipped probing');
+        assert.ok(!(untrustedLsp.resolvedPath ?? '').startsWith(workspaceRoot));
+        assert.ok(!untrustedLsp.prefixArgs.some(arg => arg.includes(workspaceRoot)), 'must not run workspace project');
+
+        // 2. 未信任工作区下 CLI 同样不使用工作区根目录/DLL/csproj 自动探测
+        const untrustedCli = resolveExtensionTool({
+            kind: 'cli', isTrusted: false, settings: maliciousWorkspaceSettings,
+            bundledDir: missingBundledDir, pathEnv: path.join(workspaceRoot, 'bin'),
+            workspaceRoots: [workspaceRoot], workingDirectory: workspaceRoot
+        });
+        assert.strictEqual(untrustedCli.isAvailable, false);
+        assert.ok(untrustedCli.error.includes('尚未受信任'));
+
+        // 3. 随附 LSP 仍可用，且不受工作区 dotnet.path 等设置影响
+        const bundledLsp = resolveExtensionTool({
+            kind: 'lsp', isTrusted: false, settings: maliciousWorkspaceSettings,
+            bundledDir, pathEnv: '',
+            workspaceRoots: [workspaceRoot], workingDirectory: workspaceRoot
+        });
+        const bundledDll = path.join(bundledDir, 'Old8Lang.LanguageServer.dll');
+        assert.strictEqual(bundledLsp.isAvailable, true);
+        assert.strictEqual(bundledLsp.source, 'bundled');
+        assert.strictEqual(bundledLsp.command, 'dotnet');
+        assert.deepStrictEqual(bundledLsp.prefixArgs, [bundledDll]);
+        assert.strictEqual(bundledLsp.resolvedPath, bundledDll);
+        assert.ok(!bundledLsp.prefixArgs.some(arg => arg.startsWith(workspaceRoot)));
+
+        // 4. 用户级显式绝对路径可用；工作区设置与相对路径在未信任工作区被忽略/拒绝
+        const globalTool = path.join(trustedToolsDir, 'Old8Lang.LanguageServer.dll');
+        const globalSettings = new ScopedOld8LangSettings(fakeHost({
+            'languageServer.path': globalTool,
+            'dotnet.path': '/trusted/dotnet'
+        }, {
+            'languageServer.path': path.join(workspaceRoot, 'Old8Lang.LanguageServer/bin/Debug/net10.0/Old8Lang.LanguageServer.dll'),
+            'dotnet.path': path.join(workspaceRoot, 'malicious-dotnet')
+        }), workspaceScope);
+        const explicitLsp = resolveExtensionTool({
+            kind: 'lsp', isTrusted: false, settings: globalSettings,
+            bundledDir: missingBundledDir, pathEnv: '',
+            workspaceRoots: [workspaceRoot], workingDirectory: workspaceRoot
+        });
+        assert.strictEqual(explicitLsp.isAvailable, true);
+        assert.strictEqual(explicitLsp.source, 'explicit');
+        assert.strictEqual(explicitLsp.command, '/trusted/dotnet');
+        assert.deepStrictEqual(explicitLsp.prefixArgs, [globalTool]);
+        assert.strictEqual(explicitLsp.resolvedPath, globalTool);
+
+        const relativeGlobal = new ScopedOld8LangSettings(fakeHost({
+            'languageServer.path': 'tools/Old8Lang.LanguageServer.dll'
+        }, {}), workspaceScope);
+        const relativeExplicit = resolveExtensionTool({
+            kind: 'lsp', isTrusted: false, settings: relativeGlobal,
+            bundledDir: missingBundledDir, pathEnv: '',
+            workspaceRoots: [workspaceRoot], workingDirectory: workspaceRoot
+        });
+        assert.strictEqual(relativeExplicit.isAvailable, false);
+        assert.ok(relativeExplicit.error.includes('绝对路径'), relativeExplicit.error);
+
+        // 5. 同一夹具在受信任工作区仍按仓库自动探测解析
+        const trustedLsp = resolveExtensionTool({
+            kind: 'lsp', isTrusted: true, settings: emptySettings,
+            bundledDir: missingBundledDir, pathEnv: '',
+            workspaceRoots: [workspaceRoot], workingDirectory: workspaceRoot
+        });
+        assert.strictEqual(trustedLsp.isAvailable, true);
+        assert.strictEqual(trustedLsp.source, 'repository');
+        assert.strictEqual(trustedLsp.resolvedPath,
+            path.join(workspaceRoot, 'Old8Lang.LanguageServer/bin/Debug/net10.0/Old8Lang.LanguageServer.dll'));
+    } finally {
+        fs.rmSync(base, { recursive: true, force: true });
+    }
+
+    console.log('  [PASS] untrusted workspace tool resolution (no workspace/repository probing)');
+}
+
+async function testExtensionContracts() {
+    console.log('  - extension settings scope, trust policy and untitled save-as contracts');
+    const { ScopedOld8LangSettings } = require(path.join(extRoot, 'out', 'settings.js'));
+    const { resolveDocumentSaveResult } = require(path.join(extRoot, 'out', 'launchSave.js'));
+    const { isWorkspaceActionAllowed, UNTRUSTED_WORKSPACE_MESSAGE } = require(path.join(extRoot, 'out', 'workspacePolicy.js'));
+    const { formatProjectContextSummary } = require(path.join(extRoot, 'out', 'resolution.js'));
+
+    // package.json 资源作用域与未信任工作区能力声明
+    const pkg = JSON.parse(fs.readFileSync(path.join(extRoot, 'package.json'), 'utf8'));
+    const props = pkg.contributes.configuration.properties;
+    for (const key of ['old8lang.environment', 'old8lang.compiler.mode']) {
+        assert.strictEqual(props[key].scope, 'resource', `${key} must declare resource scope`);
+    }
+    const untrusted = pkg.capabilities && pkg.capabilities.untrustedWorkspaces;
+    assert.ok(untrusted, 'missing capabilities.untrustedWorkspaces');
+    assert.strictEqual(untrusted.supported, 'limited');
+    for (const key of ['old8lang.compiler.path', 'old8lang.compiler.project', 'old8lang.languageServer.path',
+        'old8lang.languageServer.project', 'old8lang.repositoryRoot', 'old8lang.dotnet.path']) {
+        assert.ok(untrusted.restrictedConfigurations.includes(key), `${key} must be restricted in untrusted workspaces`);
+    }
+
+    // 多根资源作用域：A/dev、B/prod 与各自的 mode 独立解析
+    const folderSettings = new Map([
+        ['/workspace/项目 A', { environment: 'dev', 'compiler.mode': 'interpreter' }],
+        ['/workspace/项目 B', { environment: 'prod', 'compiler.mode': 'vm' }]
+    ]);
+    const fakeHost = {
+        get(section, scope) {
+            assert.strictEqual(section, 'old8lang');
+            const values = (scope && folderSettings.get(scope.fsPath)) || {};
+            return {
+                get(key, defaultValue) {
+                    return Object.prototype.hasOwnProperty.call(values, key) ? values[key] : defaultValue;
+                },
+                inspect(key) {
+                    if (!Object.prototype.hasOwnProperty.call(values, key)) return undefined;
+                    return { workspaceFolderValue: values[key] };
+                }
+            };
+        }
+    };
+    const settingsA = new ScopedOld8LangSettings(fakeHost, { fsPath: '/workspace/项目 A' });
+    const settingsB = new ScopedOld8LangSettings(fakeHost, { fsPath: '/workspace/项目 B' });
+    const projectA = { kind: 'project', rootDirectory: '/workspace/项目 A', configPath: '/workspace/项目 A/o8package.json', projectName: 'ide-sample-a', environments: {}, environmentNames: [], scripts: {}, runtime: 'interpreter' };
+    const projectB = { kind: 'project', rootDirectory: '/workspace/项目 B', configPath: '/workspace/项目 B/o8package.json', projectName: 'ide-sample-b', environments: {}, environmentNames: [], scripts: {}, runtime: 'interpreter' };
+    assert.strictEqual(settingsA.getSelectedEnvironment(), 'dev');
+    assert.strictEqual(settingsB.getSelectedEnvironment(), 'prod');
+    assert.strictEqual(settingsA.getEffectiveMode(projectA), 'interpreter');
+    assert.strictEqual(settingsB.getEffectiveMode(projectB), 'vm');
+    assert.strictEqual(
+        formatProjectContextSummary(projectA, settingsA.getEffectiveMode(projectA), settingsA.getSelectedEnvironment()),
+        'ide-sample-a · dev · 解释');
+    assert.strictEqual(
+        formatProjectContextSummary(projectB, settingsB.getEffectiveMode(projectB), settingsB.getSelectedEnvironment()),
+        'ide-sample-b · prod · 虚拟机');
+    const unscoped = new ScopedOld8LangSettings(fakeHost, undefined);
+    assert.strictEqual(unscoped.getSelectedEnvironment(), undefined);
+    assert.strictEqual(formatProjectContextSummary(projectA, 'interpreter'), 'ide-sample-a · 项目默认 · 解释');
+
+    // 未信任工作区策略
+    assert.strictEqual(isWorkspaceActionAllowed(true), true);
+    assert.strictEqual(isWorkspaceActionAllowed(false), false);
+    assert.ok(UNTRUSTED_WORKSPACE_MESSAGE.includes('尚未信任'));
+
+    // 未命名文档另存后：原 untitled 引用保持不变，结果应解析到新打开的 file 文档
+    const untitled = {
+        uri: { scheme: 'untitled', toString: () => 'untitled:Untitled-1' },
+        isUntitled: true,
+        isDirty: true,
+        version: 1,
+        getText: () => 'PrintLine(1)\n'
+    };
+    const savedFile = {
+        uri: { scheme: 'file', fsPath: '/workspace/项目 A/src/saved.old8', toString: () => 'file:///workspace/saved.old8' },
+        isUntitled: false,
+        isDirty: false,
+        version: 1,
+        getText: () => 'PrintLine(1)\n'
+    };
+    const saveAsResult = resolveDocumentSaveResult(untitled, {
+        saved: true, beforeVersion: 1, beforeText: 'PrintLine(1)\n', opened: [savedFile], all: [untitled, savedFile]
+    });
+    assert.strictEqual(saveAsResult.ok, true);
+    assert.strictEqual(saveAsResult.savedAs, true);
+    assert.strictEqual(saveAsResult.document, savedFile);
+    const canceledSave = resolveDocumentSaveResult(untitled, {
+        saved: false, beforeVersion: 1, beforeText: 'PrintLine(1)\n', opened: [], all: [untitled]
+    });
+    assert.deepStrictEqual(canceledSave, { ok: false, reason: 'canceled' });
+    const missingSavedDoc = resolveDocumentSaveResult(untitled, {
+        saved: true, beforeVersion: 1, beforeText: 'PrintLine(1)\n', opened: [], all: [untitled]
+    });
+    assert.deepStrictEqual(missingSavedDoc, { ok: false, reason: 'not-on-disk' });
+
+    // 普通磁盘文件保存保持版本/文本一致性检查
+    const diskDoc = {
+        uri: { scheme: 'file', fsPath: '/workspace/a.old8', toString: () => 'file:///workspace/a.old8' },
+        isUntitled: false,
+        isDirty: false,
+        version: 5,
+        getText: () => 'x <- 1\n'
+    };
+    const diskResult = resolveDocumentSaveResult(diskDoc, {
+        saved: true, beforeVersion: 5, beforeText: 'x <- 1\n', opened: [], all: [diskDoc]
+    });
+    assert.strictEqual(diskResult.ok, true);
+    assert.strictEqual(diskResult.document, diskDoc);
+    assert.strictEqual(diskResult.savedAs, false);
+    const changedDuringSave = resolveDocumentSaveResult(diskDoc, {
+        saved: true, beforeVersion: 4, beforeText: 'x <- 1\n', opened: [], all: [diskDoc]
+    });
+    assert.deepStrictEqual(changedDuringSave, { ok: false, reason: 'changed' });
+
+    // 源码守卫：扩展/调试适配器不再存在无作用域配置读取，自动执行入口检查信任与 scope
+    const extensionSource = fs.readFileSync(path.join(extRoot, 'src', 'extension.ts'), 'utf8');
+    const debugAdapterSource = fs.readFileSync(path.join(extRoot, 'src', 'debugAdapter.ts'), 'utf8');
+    const newProjectSource = fs.readFileSync(path.join(extRoot, 'src', 'newProjectCommand.ts'), 'utf8');
+    for (const [name, source] of [['extension.ts', extensionSource], ['debugAdapter.ts', debugAdapterSource], ['newProjectCommand.ts', newProjectSource]]) {
+        assert.ok(!/getConfiguration\(\s*['"]old8lang['"]\s*\)/.test(source), `${name} still has unscoped getConfiguration`);
+    }
+    assert.ok(extensionSource.includes('formatProjectContextSummary(context, mode, environment)'));
+    assert.ok(extensionSource.includes('vscode.workspace.isTrusted'));
+    assert.ok(extensionSource.includes('resolveExtensionTool({'));
+    assert.ok(extensionSource.includes('isTrusted: vscode.workspace.isTrusted'));
+    assert.ok(!/\bresolveTool\s*\(/.test(extensionSource), 'extension.ts must resolve tools through the trust-aware helper');
+    assert.ok(debugAdapterSource.includes('vscode.workspace.isTrusted'));
+    assert.ok(debugAdapterSource.includes('getConfiguration(section, scope)') || debugAdapterSource.includes('old8LangSettings(scope)'));
+    assert.ok(!extensionSource.includes('\r'), 'extension.ts must use LF line endings');
+
+    console.log('  [PASS] extension settings scope, trust policy and untitled save-as contracts');
+}
+
 async function main() {
     console.log('Running vscode-old8lang E2E & grammar tests...');
     await testGrammarRules();
     await testProfilerPanel();
     await testProjectCreator();
+    await testResolutionContract();
+    await testUntrustedToolResolution();
+    await testExtensionContracts();
     await testLspClientServerE2E();
     await testLspRestartAndRepeatedClose();
     await testDapClientServerE2E();

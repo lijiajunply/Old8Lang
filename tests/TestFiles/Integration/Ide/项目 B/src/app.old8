@@ -1,0 +1,4 @@
+func greet(name) -> string {
+    return "B:" + name
+}
+PrintLine(greet("entry"))

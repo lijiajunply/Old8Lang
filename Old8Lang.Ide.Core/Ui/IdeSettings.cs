@@ -198,8 +198,24 @@ public sealed class ServicesSettings
 {
     public bool LspTraceEnabled { get; set; }
 
+    /// <summary>显式 CLI 路径；空表示自动探测（随附 → PATH → 已识别开发仓库）。</summary>
+    public string CliPath { get; set; } = "";
+
+    /// <summary>显式 Language Server 路径，与 CLI 独立探测。</summary>
+    public string LspPath { get; set; } = "";
+
+    /// <summary>显式 Worker 路径，与 CLI/LSP 独立探测。</summary>
+    public string WorkerPath { get; set; } = "";
+
+    /// <summary>显式源码仓库根目录；配置无效时报错而不是静默回退。</summary>
+    public string RepositoryRoot { get; set; } = "";
+
     public ServicesSettings Normalize() => new()
     {
-        LspTraceEnabled = LspTraceEnabled
+        LspTraceEnabled = LspTraceEnabled,
+        CliPath = (CliPath ?? "").Trim(),
+        LspPath = (LspPath ?? "").Trim(),
+        WorkerPath = (WorkerPath ?? "").Trim(),
+        RepositoryRoot = (RepositoryRoot ?? "").Trim()
     };
 }

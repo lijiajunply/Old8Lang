@@ -12,6 +12,8 @@ import {
     validateIntParameter,
     validateProjectName
 } from './projectCreator';
+import { old8LangSettingsForPath } from './vscodeSettings';
+import { isWorkspaceActionAllowed, UNTRUSTED_WORKSPACE_MESSAGE } from './workspacePolicy';
 
 let projectOutput: vscode.OutputChannel | undefined;
 
@@ -24,19 +26,47 @@ function getProjectOutput(): vscode.OutputChannel {
 }
 
 function resolveCli(cliArgs: string[], workingDirectory?: string): CliInvocation {
-    const config = vscode.workspace.getConfiguration('old8lang');
-    const workspaceRoot = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
+    const roots = (vscode.workspace.workspaceFolders ?? []).map(folder => folder.uri.fsPath);
+    const settings = old8LangSettingsForPath(workingDirectory, vscode.workspace.workspaceFolders?.[0]?.uri);
+    const compilerProject = settings.getTrimmed('compiler.project', 'apps/Old8Lang.App');
+    const projectConfigured = settings.isExplicitlyConfigured('compiler.project');
+
     const invocation = buildCliInvocation({
-        compilerPath: config.get<string>('compiler.path') ?? '',
-        compilerProject: config.get<string>('compiler.project') ?? 'apps/Old8Lang.App',
-        dotnetPath: config.get<string>('dotnet.path') ?? 'dotnet',
-        workspaceRoot
+        compilerPath: settings.get<string>('compiler.path') ?? '',
+        compilerProject,
+        compilerProjectConfigured: projectConfigured,
+        repositoryRoot: settings.get<string>('repositoryRoot') ?? '',
+        dotnetPath: settings.getDotnetPath(),
+        workspaceRoot: workingDirectory ?? roots[0],
+        searchRoots: roots,
+        bundledDir: path.resolve(__dirname, '..', 'server'),
+        pathEnv: process.env.PATH ?? '',
+        workingDirectory
     }, cliArgs);
 
     return {
         ...invocation,
         cwd: workingDirectory ?? invocation.cwd ?? os.homedir()
     };
+}
+
+function ensureTrustedWorkspace(): boolean {
+    if (isWorkspaceActionAllowed(vscode.workspace.isTrusted)) {
+        return true;
+    }
+    void vscode.window.showErrorMessage(UNTRUSTED_WORKSPACE_MESSAGE);
+    return false;
+}
+
+
+async function showCliResolutionError(error: unknown): Promise<void> {
+    const message = error instanceof Error ? error.message : String(error);
+    const action = await vscode.window.showErrorMessage(
+        `无法调用 Old8Lang CLI：${message}`,
+        '打开设置');
+    if (action === '打开设置') {
+        await vscode.commands.executeCommand('workbench.action.openSettings', 'old8lang.compiler.path');
+    }
 }
 
 function execCli(invocation: CliInvocation, token?: vscode.CancellationToken): Promise<{ exitCode: number; stdout: string; stderr: string }> {
@@ -73,6 +103,9 @@ function execCli(invocation: CliInvocation, token?: vscode.CancellationToken): P
 }
 
 export async function runNewProjectWizard(): Promise<void> {
+    if (!ensureTrustedWorkspace()) {
+        return;
+    }
     // 1. 拉取模板列表（内置 + 用户本地已安装）
     let templates: TemplateListItem[];
     try {
@@ -95,8 +128,7 @@ export async function runNewProjectWizard(): Promise<void> {
             getProjectOutput().appendLine(`[警告] ${payload.warnings.join('；')}`);
         }
     } catch (error) {
-        void vscode.window.showErrorMessage(
-            `无法调用 Old8Lang CLI：${error instanceof Error ? error.message : String(error)}。请检查 old8lang.compiler.path 或 old8lang.dotnet.path 设置。`);
+        await showCliResolutionError(error);
         return;
     }
 
@@ -230,7 +262,13 @@ export async function runNewProjectWizard(): Promise<void> {
 
     // 6. 执行创建
     const cliArgs = buildNewProjectArgs(selected.shortName, projectName.trim(), targetDir, paramValues);
-    const invocation = resolveCli(cliArgs, parentDir);
+    let invocation: CliInvocation;
+    try {
+        invocation = resolveCli(cliArgs, parentDir);
+    } catch (error) {
+        await showCliResolutionError(error);
+        return;
+    }
     const output = getProjectOutput();
     output.show(true);
     output.appendLine(`> ${invocation.command} ${invocation.args.join(' ')}`);
@@ -276,6 +314,9 @@ export async function runNewProjectWizard(): Promise<void> {
 }
 
 export async function runInstallLocalTemplatePackage(): Promise<void> {
+    if (!ensureTrustedWorkspace()) {
+        return;
+    }
     const selectedFolders = await vscode.window.showOpenDialog({
         title: 'Old8Lang: 选择包含 o8templates.json 的本地模板包目录',
         openLabel: '安装模板包',
@@ -288,7 +329,13 @@ export async function runInstallLocalTemplatePackage(): Promise<void> {
     }
 
     const packageDir = selectedFolders[0].fsPath;
-    const invocation = resolveCli(['new', 'install', packageDir], path.dirname(packageDir));
+    let invocation: CliInvocation;
+    try {
+        invocation = resolveCli(['new', 'install', packageDir], path.dirname(packageDir));
+    } catch (error) {
+        await showCliResolutionError(error);
+        return;
+    }
     const output = getProjectOutput();
     output.show(true);
     output.appendLine(`> ${invocation.command} ${invocation.args.join(' ')}`);
@@ -309,7 +356,6 @@ export async function runInstallLocalTemplatePackage(): Promise<void> {
             void vscode.window.showErrorMessage(`安装模板包失败（退出码 ${result.exitCode}），详情请查看输出面板。`);
         }
     } catch (error) {
-        void vscode.window.showErrorMessage(
-            `安装模板包失败：${error instanceof Error ? error.message : String(error)}`);
+        await showCliResolutionError(error);
     }
 }

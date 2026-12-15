@@ -43,6 +43,9 @@ public sealed class IndexedFile
     /// <summary>是否成功完成语法分析</summary>
     public bool Parsed { get; init; }
 
+    /// <summary>词法或语法分析是否失败（用于跨文件改写的索引完整性判定）</summary>
+    public bool HasError { get; init; }
+
     /// <summary>在顶层符号表中查找符号</summary>
     public bool TryGetSymbol(string name, [NotNullWhen(true)] out SymbolInfo? symbol)
     {
@@ -81,6 +84,8 @@ public sealed class WorkspaceIndex(DocumentManager documentManager)
     private readonly Dictionary<string, IndexedFile> _diskFiles = new(StringComparer.Ordinal);
     private string[] _roots = [];
     private DateTime _lastScanUtc = DateTime.MinValue;
+    private bool _diskScanTruncated;
+    private bool _diskScanHadErrors;
 
     /// <summary>当前索引根目录（文件系统绝对路径）</summary>
     public IReadOnlyList<string> Roots
@@ -119,6 +124,8 @@ public sealed class WorkspaceIndex(DocumentManager documentManager)
             _roots = normalized;
             _diskFiles.Clear();
             _lastScanUtc = DateTime.MinValue;
+            _diskScanTruncated = false;
+            _diskScanHadErrors = false;
         }
     }
 
@@ -129,7 +136,49 @@ public sealed class WorkspaceIndex(DocumentManager documentManager)
         {
             _diskFiles.Clear();
             _lastScanUtc = DateTime.MinValue;
+            _diskScanTruncated = false;
+            _diskScanHadErrors = false;
         }
+    }
+
+    /// <summary>
+    /// 检查当前工作区索引是否完整到足以进行跨文件改写。
+    /// 未配置根目录、扫描被截断、扫描/读取失败或存在无法解析的文件都会返回 false 与原因。
+    /// </summary>
+    public bool TryGetIndexCompleteness(out string? reason)
+    {
+        var files = GetFiles();
+
+        lock (_gate)
+        {
+            if (_roots.Length == 0)
+            {
+                reason = "未配置工作区根目录，无法确认相关文件是否已全部索引。";
+                return false;
+            }
+
+            if (_diskScanTruncated)
+            {
+                reason = $"工作区文件数量超过索引上限 {MaxIndexedFiles}，索引不完整，无法安全跨文件改写。";
+                return false;
+            }
+
+            if (_diskScanHadErrors)
+            {
+                reason = "工作区扫描或读取存在错误，索引不完整，无法安全跨文件改写。";
+                return false;
+            }
+        }
+
+        var broken = files.FirstOrDefault(file => file.HasError);
+        if (broken != null)
+        {
+            reason = $"索引中的文件无法完整解析：{broken.Uri}，无法确认引用是否完整。";
+            return false;
+        }
+
+        reason = null;
+        return true;
     }
 
     /// <summary>获取当前索引快照（磁盘文件 + 已打开文档覆盖）</summary>
@@ -298,6 +347,8 @@ public sealed class WorkspaceIndex(DocumentManager documentManager)
         if (_roots.Length == 0)
         {
             _diskFiles.Clear();
+            _diskScanTruncated = false;
+            _diskScanHadErrors = false;
             return;
         }
 
@@ -308,12 +359,20 @@ public sealed class WorkspaceIndex(DocumentManager documentManager)
         }
 
         _lastScanUtc = now;
+        _diskScanTruncated = false;
+        _diskScanHadErrors = false;
 
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var budget = MaxIndexedFiles;
+        var truncated = false;
 
         foreach (var root in _roots)
         {
+            if (truncated)
+            {
+                break;
+            }
+
             IEnumerable<string> paths;
             try
             {
@@ -321,15 +380,19 @@ public sealed class WorkspaceIndex(DocumentManager documentManager)
             }
             catch
             {
+                _diskScanHadErrors = true;
                 continue;
             }
 
             foreach (var path in paths)
             {
-                if (budget-- <= 0)
+                if (budget <= 0)
                 {
+                    _diskScanTruncated = true;
+                    truncated = true;
                     break;
                 }
+                budget--;
 
                 seen.Add(path);
 
@@ -340,6 +403,7 @@ public sealed class WorkspaceIndex(DocumentManager documentManager)
                 }
                 catch
                 {
+                    _diskScanHadErrors = true;
                     continue;
                 }
 
@@ -364,6 +428,7 @@ public sealed class WorkspaceIndex(DocumentManager documentManager)
                 }
                 catch
                 {
+                    _diskScanHadErrors = true;
                     continue;
                 }
 
@@ -378,7 +443,7 @@ public sealed class WorkspaceIndex(DocumentManager documentManager)
         }
     }
 
-    private static IEnumerable<string> EnumerateSourceFiles(string root)
+    private IEnumerable<string> EnumerateSourceFiles(string root)
     {
         var pending = new Stack<string>();
         pending.Push(root);
@@ -396,6 +461,7 @@ public sealed class WorkspaceIndex(DocumentManager documentManager)
             }
             catch
             {
+                _diskScanHadErrors = true;
                 continue;
             }
 
@@ -429,6 +495,7 @@ public sealed class WorkspaceIndex(DocumentManager documentManager)
         SymbolScope? rootScope = null;
         List<CallSite> topLevelCalls = [];
         var parsed = false;
+        var hasError = false;
 
         try
         {
@@ -437,6 +504,7 @@ public sealed class WorkspaceIndex(DocumentManager documentManager)
         catch
         {
             // 词法分析失败时仍保留文件条目（没有 token），不影响其他文件
+            hasError = !string.IsNullOrWhiteSpace(text);
         }
 
         if (tokens.Count > 0)
@@ -454,6 +522,7 @@ public sealed class WorkspaceIndex(DocumentManager documentManager)
             catch
             {
                 // 语法错误文件不提供符号，但 token 仍可用于文本级引用
+                hasError = true;
             }
         }
 
@@ -467,6 +536,7 @@ public sealed class WorkspaceIndex(DocumentManager documentManager)
             RootScope = rootScope,
             TopLevelCalls = topLevelCalls,
             Parsed = parsed,
+            HasError = hasError,
             LastWriteUtc = lastWriteUtc,
             Length = length
         };
@@ -495,7 +565,8 @@ public sealed class WorkspaceIndex(DocumentManager documentManager)
             RootScope = document.RootScope,
             TopLevelCalls = document.TopLevelCalls,
             IsOpen = true,
-            Parsed = document.Ast != null
+            Parsed = document.Ast != null,
+            HasError = document.Ast == null && !string.IsNullOrWhiteSpace(document.Text)
         };
     }
 

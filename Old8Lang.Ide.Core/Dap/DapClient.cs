@@ -36,11 +36,22 @@ public sealed class DapClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
     public event Action? Terminated;
     public event Action<string>? ProtocolLog;
 
-    public async Task<DapCapabilities> ConnectStdioAsync(string? workingDirectory = null, CancellationToken ct = default)
+    public async Task<DapCapabilities> ConnectStdioAsync(
+        string? workingDirectory = null,
+        IReadOnlyDictionary<string, string>? environmentVariables = null,
+        CancellationToken ct = default)
     {
         await DisconnectAsync();
 
         var psi = pathsResolver.CreateCliStartInfo(["--dap"], workingDirectory);
+        if (environmentVariables is not null)
+        {
+            foreach (var (key, value) in environmentVariables)
+            {
+                psi.Environment[key] = value;
+            }
+        }
+
         _process = Process.Start(psi) ?? throw new InvalidOperationException("无法启动 Old8Lang DAP 调试适配器进程。");
         _process.EnableRaisingEvents = true;
         _process.Exited += (_, _) =>

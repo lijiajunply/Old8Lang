@@ -1,0 +1,3 @@
+outer <- 10
+total <- outer + 2
+PrintLine(total)

@@ -2,58 +2,56 @@ using System.Diagnostics;
 
 namespace Old8Lang.Ide.Core;
 
-/// <summary>
-/// 解析 Old8Lang.App、Old8Lang.LanguageServer、Old8Lang.Tooling.Worker 的启动命令。
-/// 同时支持已发布同目录二进制与源码开发目录（bin/Debug|Release/net10.0）。
-/// </summary>
-public sealed class ToolPathsResolver
+public enum IdeToolKind
 {
-    public string? CustomCliPath { get; set; }
-    public string? CustomLspPath { get; set; }
-    public string? CustomWorkerPath { get; set; }
-    public string? RepositoryRootOverride { get; set; }
+    Cli,
+    Lsp,
+    Worker
+}
 
-    public ProcessStartInfo CreateCliStartInfo(IEnumerable<string> arguments, string? workingDirectory = null)
-        => CreateToolStartInfo(CustomCliPath, "Old8Lang.App", Path.Combine("apps", "Old8Lang.App"), arguments, workingDirectory);
+public enum IdeToolSource
+{
+    Explicit,
+    Bundled,
+    Path,
+    Repository
+}
 
-    public ProcessStartInfo CreateLspStartInfo(string? workingDirectory = null)
-        => CreateToolStartInfo(CustomLspPath, "Old8Lang.LanguageServer", "Old8Lang.LanguageServer", [], workingDirectory);
+/// <summary>
+/// 一次工具探测结果：记录来源、实际启动命令与不可用原因，供 UI 展示并按同一结果启动进程。
+/// </summary>
+public sealed record ToolResolution(
+    IdeToolKind Kind,
+    IdeToolSource? Source,
+    string? Command,
+    IReadOnlyList<string> PrefixArguments,
+    string? ResolvedPath,
+    string? Error = null)
+{
+    public bool IsAvailable => Error is null && !string.IsNullOrWhiteSpace(Command);
 
-    public ProcessStartInfo CreateWorkerStartInfo(string? workingDirectory = null)
-        => CreateToolStartInfo(CustomWorkerPath, "Old8Lang.Tooling.Worker", Path.Combine("apps", "Old8Lang.Tooling.Worker"), [], workingDirectory);
+    public string DisplayPath => ResolvedPath ?? Command ?? "(未找到)";
 
-    public string? FindRepositoryRoot()
+    public string SourceLabel => Source switch
     {
-        if (!string.IsNullOrWhiteSpace(RepositoryRootOverride) && Directory.Exists(RepositoryRootOverride))
+        IdeToolSource.Explicit => "显式配置",
+        IdeToolSource.Bundled => "随附工具",
+        IdeToolSource.Path => "PATH",
+        IdeToolSource.Repository => "开发仓库",
+        _ => "未解析"
+    };
+
+    public string Summary => IsAvailable
+        ? $"{SourceLabel}: {DisplayPath}"
+        : $"不可用: {Error ?? "未找到工具"}";
+
+    public ProcessStartInfo CreateStartInfo(IEnumerable<string> arguments, string? workingDirectory)
+    {
+        if (!IsAvailable)
         {
-            return RepositoryRootOverride;
+            throw new InvalidOperationException(Error ?? $"未找到 {Kind} 工具。");
         }
 
-        foreach (var start in new[] { AppContext.BaseDirectory, Directory.GetCurrentDirectory() })
-        {
-            var dir = new DirectoryInfo(start);
-            while (dir is not null)
-            {
-                if (File.Exists(Path.Combine(dir.FullName, "Old8Lang.slnx")))
-                {
-                    return dir.FullName;
-                }
-
-                dir = dir.Parent;
-            }
-        }
-
-        return null;
-    }
-
-    private ProcessStartInfo CreateToolStartInfo(
-        string? customPath,
-        string assemblyName,
-        string relativeProjectDir,
-        IEnumerable<string> arguments,
-        string? workingDirectory)
-    {
-        var resolved = ResolveBinary(customPath, assemblyName, relativeProjectDir);
         var psi = new ProcessStartInfo
         {
             UseShellExecute = false,
@@ -70,37 +68,10 @@ public sealed class ToolPathsResolver
             psi.WorkingDirectory = workingDirectory;
         }
 
-        if (resolved is not null)
+        psi.FileName = Command!;
+        foreach (var arg in PrefixArguments)
         {
-            if (resolved.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
-            {
-                psi.FileName = "dotnet";
-                psi.ArgumentList.Add(resolved);
-            }
-            else
-            {
-                psi.FileName = resolved;
-            }
-        }
-        else
-        {
-            var repoRoot = FindRepositoryRoot();
-            var csproj = repoRoot is not null
-                ? Path.Combine(repoRoot, relativeProjectDir, $"{assemblyName}.csproj")
-                : null;
-            if (csproj is not null && File.Exists(csproj))
-            {
-                psi.FileName = "dotnet";
-                psi.ArgumentList.Add("run");
-                psi.ArgumentList.Add("--no-build");
-                psi.ArgumentList.Add("--project");
-                psi.ArgumentList.Add(csproj);
-                psi.ArgumentList.Add("--");
-            }
-            else
-            {
-                psi.FileName = assemblyName;
-            }
+            psi.ArgumentList.Add(arg);
         }
 
         foreach (var arg in arguments)
@@ -110,44 +81,270 @@ public sealed class ToolPathsResolver
 
         return psi;
     }
+}
 
-    private string? ResolveBinary(string? customPath, string assemblyName, string relativeProjectDir)
+/// <summary>
+/// 解析 Old8Lang.App、Old8Lang.LanguageServer、Old8Lang.Tooling.Worker 的启动命令。
+/// 顺序：显式配置 → 随附同目录工具 → PATH 中的 old8lang → 已识别的开发仓库。
+/// 显式配置无效时不静默回退，而是返回可展示、可修复的错误。
+/// </summary>
+public sealed class ToolPathsResolver
+{
+    public string? CustomCliPath { get; set; }
+    public string? CustomLspPath { get; set; }
+    public string? CustomWorkerPath { get; set; }
+    public string? RepositoryRootOverride { get; set; }
+
+    /// <summary>测试注入用 PATH 搜索目录；为空时读取进程 PATH。</summary>
+    public string? PathSearchOverride { get; set; }
+
+    /// <summary>测试注入用随附工具目录；为空时使用应用基础目录。</summary>
+    public string? BundledDirectoryOverride { get; set; }
+
+    public ProcessStartInfo CreateCliStartInfo(IEnumerable<string> arguments, string? workingDirectory = null)
+        => ResolveCli(workingDirectory).CreateStartInfo(arguments, workingDirectory);
+
+    public ProcessStartInfo CreateLspStartInfo(string? workingDirectory = null)
+        => ResolveLsp(workingDirectory).CreateStartInfo([], workingDirectory);
+
+    public ProcessStartInfo CreateWorkerStartInfo(string? workingDirectory = null)
+        => ResolveWorker(workingDirectory).CreateStartInfo([], workingDirectory);
+
+    public ToolResolution ResolveCli(string? workingDirectory = null)
+        => Resolve(IdeToolKind.Cli, CustomCliPath, "Old8Lang.App", Path.Combine("apps", "Old8Lang.App"), workingDirectory);
+
+    public ToolResolution ResolveLsp(string? workingDirectory = null)
+        => Resolve(IdeToolKind.Lsp, CustomLspPath, "Old8Lang.LanguageServer", "Old8Lang.LanguageServer", workingDirectory);
+
+    public ToolResolution ResolveWorker(string? workingDirectory = null)
+        => Resolve(IdeToolKind.Worker, CustomWorkerPath, "Old8Lang.Tooling.Worker", Path.Combine("apps", "Old8Lang.Tooling.Worker"), workingDirectory);
+
+    public string? FindRepositoryRoot(string? startDirectory = null)
     {
-        if (!string.IsNullOrWhiteSpace(customPath) && File.Exists(customPath))
+        if (!string.IsNullOrWhiteSpace(RepositoryRootOverride))
         {
-            return customPath;
+            return Directory.Exists(RepositoryRootOverride)
+                ? Path.GetFullPath(RepositoryRootOverride)
+                : null;
         }
 
-        var exeName = OperatingSystem.IsWindows() ? $"{assemblyName}.exe" : assemblyName;
-        var baseDir = AppContext.BaseDirectory;
+        var starts = new List<string>();
+        if (!string.IsNullOrWhiteSpace(startDirectory)) starts.Add(startDirectory);
+        starts.Add(AppContext.BaseDirectory);
+        starts.Add(Directory.GetCurrentDirectory());
 
-        // 1. 同目录发布产物（优先 .dll 经由 dotnet 启动，避免跨平台/测试目录 apphost 签名问题）
-        var siblingDll = Path.Combine(baseDir, $"{assemblyName}.dll");
-        if (File.Exists(siblingDll)) return siblingDll;
-
-        var siblingExe = Path.Combine(baseDir, exeName);
-        if (File.Exists(siblingExe)) return siblingExe;
-
-        // 2. 源码仓库内已编译产物（优先匹配当前构型，再回退另一构型）
-        var repoRoot = FindRepositoryRoot();
-        if (repoRoot is not null)
+        foreach (var start in starts)
         {
-#if DEBUG
-            string[] configs = ["Debug", "Release"];
-#else
-            string[] configs = ["Release", "Debug"];
-#endif
-            foreach (var config in configs)
-            {
-                var binDir = Path.Combine(repoRoot, relativeProjectDir, "bin", config, "net10.0");
-                var binDll = Path.Combine(binDir, $"{assemblyName}.dll");
-                if (File.Exists(binDll)) return binDll;
+            var dir = new DirectoryInfo(start);
+            if (!dir.Exists) continue;
 
-                var binExe = Path.Combine(binDir, exeName);
-                if (File.Exists(binExe)) return binExe;
+            while (dir is not null)
+            {
+                if (File.Exists(Path.Combine(dir.FullName, "Old8Lang.slnx")))
+                {
+                    return dir.FullName;
+                }
+
+                dir = dir.Parent;
             }
         }
 
         return null;
+    }
+
+    private ToolResolution Resolve(
+        IdeToolKind kind,
+        string? customPath,
+        string assemblyName,
+        string relativeProjectDir,
+        string? workingDirectory)
+    {
+        if (!string.IsNullOrWhiteSpace(customPath))
+        {
+            var explicitPath = customPath.Trim();
+            if (File.Exists(explicitPath))
+            {
+                return FromFile(kind, IdeToolSource.Explicit, Path.GetFullPath(explicitPath));
+            }
+
+            return Unavailable(kind,
+                $"显式配置的 {kind} 路径不存在：{explicitPath}。请修复设置中的工具路径，或清空后重新自动探测。");
+        }
+
+        var bundled = ResolveBundled(kind, assemblyName);
+        if (bundled is not null)
+        {
+            return bundled;
+        }
+
+        if (kind == IdeToolKind.Cli)
+        {
+            var onPath = ResolveFromPath(kind);
+            if (onPath is not null)
+            {
+                return onPath;
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(RepositoryRootOverride) &&
+            !Directory.Exists(RepositoryRootOverride))
+        {
+            return Unavailable(kind,
+                $"显式配置的源码仓库目录不存在：{RepositoryRootOverride}。请修复设置或清空后重新自动探测。");
+        }
+
+        var repository = ResolveFromRepository(kind, assemblyName, relativeProjectDir, workingDirectory);
+        if (repository is not null)
+        {
+            return repository;
+        }
+
+        var hint = kind == IdeToolKind.Cli
+            ? $"未找到 {kind} 工具。请安装 old8lang 并确保它在 PATH 中，或在设置中指定有效的工具路径。"
+            : $"未找到 {kind} 工具。请确认随附工具完整、在设置中指定有效的工具路径，或构建对应项目。";
+        return Unavailable(kind, hint);
+    }
+
+    private ToolResolution? ResolveBundled(IdeToolKind kind, string assemblyName)
+    {
+        var exeName = OperatingSystem.IsWindows() ? $"{assemblyName}.exe" : assemblyName;
+        var baseDir = string.IsNullOrWhiteSpace(BundledDirectoryOverride)
+            ? AppContext.BaseDirectory
+            : BundledDirectoryOverride!;
+
+        // 同目录发布产物优先 .dll 经由 dotnet 启动，避免跨平台/测试目录 apphost 签名问题
+        var siblingDll = Path.Combine(baseDir, $"{assemblyName}.dll");
+        if (File.Exists(siblingDll))
+        {
+            return FromFile(kind, IdeToolSource.Bundled, siblingDll);
+        }
+
+        var siblingExe = Path.Combine(baseDir, exeName);
+        if (File.Exists(siblingExe))
+        {
+            return FromFile(kind, IdeToolSource.Bundled, siblingExe);
+        }
+
+        return null;
+    }
+
+    private ToolResolution? ResolveFromPath(IdeToolKind kind)
+    {
+        if (kind != IdeToolKind.Cli)
+        {
+            return null;
+        }
+
+        var pathValue = PathSearchOverride ?? Environment.GetEnvironmentVariable("PATH");
+        if (string.IsNullOrWhiteSpace(pathValue))
+        {
+            return null;
+        }
+
+        var names = OperatingSystem.IsWindows()
+            ? new[] { "old8lang.exe", "old8lang.cmd", "old8lang.bat" }
+            : new[] { "old8lang" };
+
+        foreach (var directory in pathValue.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            if (!Directory.Exists(directory)) continue;
+
+            foreach (var name in names)
+            {
+                var candidate = Path.Combine(directory, name);
+                if (IsExecutableFile(candidate))
+                {
+                    return FromFile(kind, IdeToolSource.Path, Path.GetFullPath(candidate));
+                }
+            }
+        }
+
+        return null;
+    }
+
+    private ToolResolution? ResolveFromRepository(
+        IdeToolKind kind,
+        string assemblyName,
+        string relativeProjectDir,
+        string? workingDirectory)
+    {
+        var repoRoot = FindRepositoryRoot(workingDirectory);
+        if (repoRoot is null)
+        {
+            return null;
+        }
+
+        var exeName = OperatingSystem.IsWindows() ? $"{assemblyName}.exe" : assemblyName;
+#if DEBUG
+        string[] configs = ["Debug", "Release"];
+#else
+        string[] configs = ["Release", "Debug"];
+#endif
+        foreach (var config in configs)
+        {
+            var binDir = Path.Combine(repoRoot, relativeProjectDir, "bin", config, "net10.0");
+            var binDll = Path.Combine(binDir, $"{assemblyName}.dll");
+            if (File.Exists(binDll))
+            {
+                return FromFile(kind, IdeToolSource.Repository, binDll);
+            }
+
+            var binExe = Path.Combine(binDir, exeName);
+            if (File.Exists(binExe))
+            {
+                return FromFile(kind, IdeToolSource.Repository, binExe);
+            }
+        }
+
+        var csproj = Path.Combine(repoRoot, relativeProjectDir, $"{assemblyName}.csproj");
+        if (File.Exists(csproj))
+        {
+            return new ToolResolution(
+                kind,
+                IdeToolSource.Repository,
+                "dotnet",
+                ["run", "--no-build", "--project", csproj, "--"],
+                csproj);
+        }
+
+        return null;
+    }
+
+    private static ToolResolution FromFile(IdeToolKind kind, IdeToolSource source, string filePath)
+    {
+        if (filePath.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+        {
+            return new ToolResolution(kind, source, "dotnet", [filePath], filePath);
+        }
+
+        return new ToolResolution(kind, source, filePath, [], filePath);
+    }
+
+    private static ToolResolution Unavailable(IdeToolKind kind, string error)
+        => new(kind, null, null, [], null, error);
+
+    private static bool IsExecutableFile(string path)
+    {
+        if (!File.Exists(path))
+        {
+            return false;
+        }
+
+        if (OperatingSystem.IsWindows())
+        {
+            return true;
+        }
+
+        try
+        {
+            var mode = File.GetUnixFileMode(path);
+            const UnixFileMode executeBits =
+                UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute;
+            return (mode & executeBits) != 0;
+        }
+        catch
+        {
+            return false;
+        }
     }
 }

@@ -1139,42 +1139,88 @@ public sealed class LspClient(ToolPathsResolver pathsResolver) : IAsyncDisposabl
         return [];
     }
 
-    private static LspWorkspaceEdit? ParseWorkspaceEdit(JsonElement raw)
+    /// <summary>
+    /// 解析 WorkspaceEdit：保留 documentChanges 中的目标版本，缺少时兼容 changes；
+    /// 包含不支持的资源操作或畸形字段时整体返回 null，避免部分应用。
+    /// </summary>
+    public static LspWorkspaceEdit? ParseWorkspaceEdit(JsonElement raw)
     {
-        if (raw.ValueKind != JsonValueKind.Object) return null;
-        var map = new Dictionary<string, IReadOnlyList<LspTextEdit>>(StringComparer.Ordinal);
-
-        if (raw.TryGetProperty("changes", out var changes) && changes.ValueKind == JsonValueKind.Object)
+        try
         {
-            foreach (var prop in changes.EnumerateObject())
+            if (raw.ValueKind != JsonValueKind.Object) return null;
+            var map = new Dictionary<string, IReadOnlyList<LspTextEdit>>(StringComparer.Ordinal);
+
+            if (raw.TryGetProperty("changes", out var changes) &&
+                changes.ValueKind is not (JsonValueKind.Null or JsonValueKind.Undefined))
             {
-                var edits = prop.Value.Deserialize<List<LspTextEdit>>(JsonOptions);
-                if (edits is not null)
+                if (changes.ValueKind != JsonValueKind.Object) return null;
+                foreach (var prop in changes.EnumerateObject())
                 {
+                    if (prop.Value.ValueKind != JsonValueKind.Array) return null;
+                    var edits = prop.Value.Deserialize<List<LspTextEdit>>(JsonOptions);
+                    if (edits is null) return null;
                     map[prop.Name] = edits;
                 }
             }
-        }
 
-        if (raw.TryGetProperty("documentChanges", out var docChanges) && docChanges.ValueKind == JsonValueKind.Array)
-        {
-            foreach (var dc in docChanges.EnumerateArray())
+            List<LspTextDocumentEdit>? documentChanges = null;
+            if (raw.TryGetProperty("documentChanges", out var docChanges) &&
+                docChanges.ValueKind is not (JsonValueKind.Null or JsonValueKind.Undefined))
             {
-                if (dc.TryGetProperty("textDocument", out var td) &&
-                    td.TryGetProperty("uri", out var uriEl) &&
-                    dc.TryGetProperty("edits", out var editsEl))
+                if (docChanges.ValueKind != JsonValueKind.Array) return null;
+                documentChanges = [];
+                foreach (var dc in docChanges.EnumerateArray())
                 {
-                    var uri = uriEl.GetString();
-                    var edits = editsEl.Deserialize<List<LspTextEdit>>(JsonOptions);
-                    if (!string.IsNullOrEmpty(uri) && edits is not null)
+                    if (dc.ValueKind != JsonValueKind.Object ||
+                        !dc.TryGetProperty("textDocument", out var td) ||
+                        td.ValueKind != JsonValueKind.Object ||
+                        !td.TryGetProperty("uri", out var uriEl) ||
+                        uriEl.ValueKind != JsonValueKind.String ||
+                        !dc.TryGetProperty("edits", out var editsEl) ||
+                        editsEl.ValueKind != JsonValueKind.Array)
                     {
-                        map[uri] = edits;
+                        // create/rename/delete 等资源操作无法按文本编辑验证，整体拒绝。
+                        return null;
                     }
+
+                    var uri = uriEl.GetString();
+                    if (string.IsNullOrWhiteSpace(uri)) return null;
+
+                    int? version = null;
+                    if (td.TryGetProperty("version", out var versionEl))
+                    {
+                        if (versionEl.ValueKind == JsonValueKind.Number && versionEl.TryGetInt32(out var parsedVersion))
+                        {
+                            version = parsedVersion;
+                        }
+                        else if (versionEl.ValueKind != JsonValueKind.Null)
+                        {
+                            return null;
+                        }
+                    }
+
+                    var edits = editsEl.Deserialize<List<LspTextEdit>>(JsonOptions);
+                    if (edits is null) return null;
+                    documentChanges.Add(new LspTextDocumentEdit(uri, version, edits));
+                }
+
+                if (documentChanges.Count == 0)
+                {
+                    documentChanges = null;
                 }
             }
-        }
 
-        return map.Count > 0 ? new LspWorkspaceEdit(map) : null;
+            if (documentChanges is { Count: > 0 })
+            {
+                return new LspWorkspaceEdit(map, documentChanges);
+            }
+
+            return map.Count > 0 ? new LspWorkspaceEdit(map) : null;
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     private static IReadOnlyList<LspHierarchyItem> ParseHierarchyItems(JsonElement raw)

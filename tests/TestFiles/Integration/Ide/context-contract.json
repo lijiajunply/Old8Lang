@@ -1,0 +1,386 @@
+{
+  "schemaVersion": 1,
+  "description": "Old8Lang IDE Core 与 VS Code 扩展共用的 1A 上下文、工具与调用计划契约。路径相对 IDE 样例根（tests/TestFiles/Integration/Ide）；测试在临时副本中动态生成 fixtures 目录，@SAMPLES@ 在测试中替换为样例根绝对路径。",
+  "contextCases": [
+    {
+      "id": "a-dev",
+      "document": "项目 A/src/main.old8",
+      "workspaceRoots": [
+        "项目 A",
+        "项目 B"
+      ],
+      "environment": "dev",
+      "explicitMode": null,
+      "expect": {
+        "kind": "project",
+        "rootDirectory": "项目 A",
+        "configPath": "项目 A/o8package.json",
+        "projectName": "ide-sample-a",
+        "main": "src/main.old8",
+        "runtime": "interpreter",
+        "environmentNames": [
+          "dev"
+        ],
+        "environmentName": "dev",
+        "mode": "vm",
+        "environmentVariables": {
+          "APP_LABEL": "A-dev"
+        }
+      }
+    },
+    {
+      "id": "b-prod",
+      "document": "项目 B/src/app.old8",
+      "workspaceRoots": [
+        "项目 A",
+        "项目 B"
+      ],
+      "environment": "prod",
+      "explicitMode": null,
+      "expect": {
+        "kind": "project",
+        "rootDirectory": "项目 B",
+        "configPath": "项目 B/o8package.json",
+        "projectName": "ide-sample-b",
+        "main": "src/app.old8",
+        "runtime": "vm",
+        "environmentNames": [
+          "prod"
+        ],
+        "environmentName": "prod",
+        "mode": "interpreter",
+        "environmentVariables": {
+          "APP_LABEL": "B-prod"
+        }
+      }
+    },
+    {
+      "id": "a-default",
+      "document": "项目 A/src/main.old8",
+      "workspaceRoots": [
+        "项目 A",
+        "项目 B"
+      ],
+      "environment": null,
+      "explicitMode": null,
+      "expect": {
+        "kind": "project",
+        "rootDirectory": "项目 A",
+        "configPath": "项目 A/o8package.json",
+        "projectName": "ide-sample-a",
+        "main": "src/main.old8",
+        "runtime": "interpreter",
+        "environmentNames": [
+          "dev"
+        ],
+        "environmentName": null,
+        "mode": "interpreter",
+        "environmentVariables": {}
+      }
+    },
+    {
+      "id": "a-il-explicit",
+      "document": "项目 A/src/main.old8",
+      "workspaceRoots": [
+        "项目 A"
+      ],
+      "environment": "dev",
+      "explicitMode": "il",
+      "expect": {
+        "kind": "project",
+        "rootDirectory": "项目 A",
+        "configPath": "项目 A/o8package.json",
+        "projectName": "ide-sample-a",
+        "main": "src/main.old8",
+        "runtime": "interpreter",
+        "environmentNames": [
+          "dev"
+        ],
+        "environmentName": "dev",
+        "mode": "il",
+        "environmentVariables": {
+          "APP_LABEL": "A-dev"
+        }
+      }
+    },
+    {
+      "id": "invalid-manifest",
+      "document": "无效清单/src/main.old8",
+      "workspaceRoots": [
+        "无效清单"
+      ],
+      "environment": null,
+      "explicitMode": null,
+      "expect": {
+        "kind": "project",
+        "rootDirectory": "无效清单",
+        "configPath": "无效清单/o8package.json",
+        "hasConfigError": true,
+        "errorContains": "o8package.json"
+      }
+    },
+    {
+      "id": "standalone",
+      "document": "提取/unsafe.old8",
+      "workspaceRoots": [
+        "项目 A"
+      ],
+      "environment": null,
+      "explicitMode": null,
+      "expect": {
+        "kind": "singleFile",
+        "rootDirectory": "提取",
+        "configPath": null,
+        "runtime": null,
+        "environmentNames": [],
+        "mode": "interpreter",
+        "environmentVariables": {}
+      }
+    }
+  ],
+  "toolCases": [
+    {
+      "id": "explicit-dll",
+      "input": {
+        "explicitPath": "fixtures/tools/Old8Lang.App.dll",
+        "explicitProject": "",
+        "explicitProjectConfigured": false,
+        "bundledDir": "fixtures/tools-missing",
+        "pathEnv": "",
+        "searchRoots": [],
+        "repositoryRootOverride": ""
+      },
+      "expect": {
+        "isAvailable": true,
+        "source": "explicit",
+        "command": "dotnet",
+        "prefixArguments": [
+          "fixtures/tools/Old8Lang.App.dll"
+        ],
+        "resolvedPath": "fixtures/tools/Old8Lang.App.dll"
+      }
+    },
+    {
+      "id": "bundled-dll",
+      "input": {
+        "explicitPath": "",
+        "explicitProject": "",
+        "explicitProjectConfigured": false,
+        "bundledDir": "fixtures/bundled",
+        "pathEnv": "",
+        "searchRoots": [],
+        "repositoryRootOverride": ""
+      },
+      "expect": {
+        "isAvailable": true,
+        "source": "bundled",
+        "command": "dotnet",
+        "prefixArguments": [
+          "fixtures/bundled/Old8Lang.App.dll"
+        ],
+        "resolvedPath": "fixtures/bundled/Old8Lang.App.dll"
+      }
+    },
+    {
+      "id": "path-unix",
+      "platform": "unix",
+      "input": {
+        "explicitPath": "",
+        "explicitProject": "",
+        "explicitProjectConfigured": false,
+        "bundledDir": "fixtures/tools-missing",
+        "pathEnv": "fixtures/path-bin",
+        "searchRoots": [],
+        "repositoryRootOverride": ""
+      },
+      "expect": {
+        "isAvailable": true,
+        "source": "path",
+        "command": "fixtures/path-bin/old8lang",
+        "prefixArguments": [],
+        "resolvedPath": "fixtures/path-bin/old8lang"
+      }
+    },
+    {
+      "id": "repository",
+      "input": {
+        "explicitPath": "",
+        "explicitProject": "",
+        "explicitProjectConfigured": false,
+        "bundledDir": "fixtures/tools-missing",
+        "pathEnv": "",
+        "searchRoots": [
+          "fixtures/repo"
+        ],
+        "repositoryRootOverride": ""
+      },
+      "expect": {
+        "isAvailable": true,
+        "source": "repository",
+        "command": "dotnet",
+        "prefixArguments": [
+          "fixtures/repo/apps/Old8Lang.App/bin/Debug/net10.0/Old8Lang.App.dll"
+        ],
+        "resolvedPath": "fixtures/repo/apps/Old8Lang.App/bin/Debug/net10.0/Old8Lang.App.dll"
+      }
+    },
+    {
+      "id": "explicit-invalid-no-fallback",
+      "input": {
+        "explicitPath": "fixtures/tools/missing-tool.dll",
+        "explicitProject": "",
+        "explicitProjectConfigured": false,
+        "bundledDir": "fixtures/bundled",
+        "pathEnv": "fixtures/path-bin",
+        "searchRoots": [],
+        "repositoryRootOverride": "fixtures/repo"
+      },
+      "expect": {
+        "isAvailable": false,
+        "source": null,
+        "prefixArguments": [],
+        "errorContains": [
+          "显式配置",
+          "路径不存在"
+        ]
+      }
+    }
+  ],
+  "invocationCases": [
+    {
+      "id": "a-dev-vm",
+      "document": "项目 A/src/main.old8",
+      "workspaceRoots": [
+        "项目 A",
+        "项目 B"
+      ],
+      "environment": "dev",
+      "explicitMode": null,
+      "toolCase": "explicit-dll",
+      "expect": {
+        "target": "项目 A/src/main.old8",
+        "targetUriScheme": "file",
+        "projectRoot": "项目 A",
+        "toolSource": "explicit",
+        "mode": "vm",
+        "environmentName": "dev",
+        "environmentVariables": {
+          "APP_LABEL": "A-dev"
+        },
+        "arguments": [
+          "fixtures/tools/Old8Lang.App.dll",
+          "-vm",
+          "项目 A/src/main.old8",
+          "--env",
+          "dev"
+        ],
+        "cwd": "项目 A"
+      }
+    },
+    {
+      "id": "b-prod-interpreter",
+      "document": "项目 B/src/app.old8",
+      "workspaceRoots": [
+        "项目 A",
+        "项目 B"
+      ],
+      "environment": "prod",
+      "explicitMode": null,
+      "toolCase": "bundled-dll",
+      "expect": {
+        "target": "项目 B/src/app.old8",
+        "targetUriScheme": "file",
+        "projectRoot": "项目 B",
+        "toolSource": "bundled",
+        "mode": "interpreter",
+        "environmentName": "prod",
+        "environmentVariables": {
+          "APP_LABEL": "B-prod"
+        },
+        "arguments": [
+          "fixtures/bundled/Old8Lang.App.dll",
+          "-f",
+          "项目 B/src/app.old8",
+          "--env",
+          "prod"
+        ],
+        "cwd": "项目 B"
+      }
+    },
+    {
+      "id": "a-default-no-env",
+      "document": "项目 A/src/main.old8",
+      "workspaceRoots": [
+        "项目 A"
+      ],
+      "environment": null,
+      "explicitMode": null,
+      "toolCase": "explicit-dll",
+      "expect": {
+        "target": "项目 A/src/main.old8",
+        "targetUriScheme": "file",
+        "projectRoot": "项目 A",
+        "toolSource": "explicit",
+        "mode": "interpreter",
+        "environmentName": null,
+        "environmentVariables": {},
+        "arguments": [
+          "fixtures/tools/Old8Lang.App.dll",
+          "-f",
+          "项目 A/src/main.old8"
+        ],
+        "cwd": "项目 A"
+      }
+    },
+    {
+      "id": "a-dev-il-explicit",
+      "document": "项目 A/src/main.old8",
+      "workspaceRoots": [
+        "项目 A"
+      ],
+      "environment": "dev",
+      "explicitMode": "il",
+      "toolCase": "explicit-dll",
+      "expect": {
+        "target": "项目 A/src/main.old8",
+        "targetUriScheme": "file",
+        "projectRoot": "项目 A",
+        "toolSource": "explicit",
+        "mode": "il",
+        "environmentName": "dev",
+        "environmentVariables": {
+          "APP_LABEL": "A-dev"
+        },
+        "arguments": [
+          "fixtures/tools/Old8Lang.App.dll",
+          "-il",
+          "项目 A/src/main.old8",
+          "--env",
+          "dev"
+        ],
+        "cwd": "项目 A"
+      }
+    }
+  ],
+  "scriptCases": [
+    {
+      "id": "a-script-greet",
+      "document": "项目 A/src/main.old8",
+      "workspaceRoots": [
+        "项目 A",
+        "项目 B"
+      ],
+      "script": "greet",
+      "toolCase": "explicit-dll",
+      "expect": {
+        "cwd": "项目 A",
+        "sourceLabel": "由项目脚本决定执行模式",
+        "arguments": [
+          "fixtures/tools/Old8Lang.App.dll",
+          "run",
+          "greet"
+        ]
+      }
+    }
+  ]
+}

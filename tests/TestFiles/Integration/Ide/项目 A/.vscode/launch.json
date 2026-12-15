@@ -1,0 +1,23 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "old8lang",
+      "request": "launch",
+      "name": "自定义 launch（显式解释模式）",
+      "program": "${workspaceFolder}/src/main.old8",
+      "cwd": "${workspaceFolder}",
+      "mode": "interpreter",
+      "environment": "dev",
+      "stopOnEntry": true
+    },
+    {
+      "type": "old8lang",
+      "request": "launch",
+      "name": "旧 launch（缺省 mode 保留 VM 默认）",
+      "program": "${workspaceFolder}/src/main.old8",
+      "cwd": "${workspaceFolder}",
+      "stopOnEntry": true
+    }
+  ]
+}

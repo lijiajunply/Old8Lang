@@ -1,0 +1,4 @@
+func sharedExport() -> int {
+    return 2
+}
+PrintLine(sharedExport())

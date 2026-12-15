@@ -36,7 +36,7 @@ public static class SettingsSearchIndex
         new(CategoryNavigation, "导航与快捷键", "双 Shift 统一搜索窗口、快捷键预设与常用快捷键速查"),
         new(CategoryRun, "运行与构建", "默认执行模式、预处理符号 (-D) 与运行行为"),
         new(CategoryDebug, "调试", "默认调试模式、入口暂停与远程附加默认地址"),
-        new(CategoryServices, "语言服务与诊断", "LSP 通信跟踪、服务重启与配置文件路径")
+        new(CategoryServices, "语言服务与诊断", "LSP 通信跟踪、服务重启、工具路径与配置文件路径")
     ];
 
     public static IReadOnlyList<SettingsSearchEntry> Entries { get; } =
@@ -107,7 +107,11 @@ public static class SettingsSearchIndex
         new("services.lspTrace", CategoryServices, "语言服务与诊断", "LSP 通信跟踪", "在「构建与服务」面板输出 LSP JSON-RPC 通信日志",
             ["lsp", "trace", "log", "rpc", "跟踪", "语言服务", "日志"]),
         new("services.actions", CategoryServices, "语言服务与诊断", "重启语言服务与构建进程", "手动重启 LSP 或 Worker 后台进程",
-            ["restart", "lsp", "worker", "重启", "服务", "诊断"])
+            ["restart", "lsp", "worker", "重启", "服务", "诊断"]),
+        new("services.toolPaths", CategoryServices, "语言服务与诊断", "工具路径", "覆盖 Old8Lang CLI、LSP 与 Worker 的可执行路径；留空自动探测",
+            ["tool", "path", "cli", "lsp", "worker", "工具", "路径", "探测", "命令"]),
+        new("services.repositoryRoot", CategoryServices, "语言服务与诊断", "开发仓库目录", "指定包含 Old8Lang.slnx 的源码仓库根目录；留空自动探测",
+            ["repository", "repo", "source", "root", "仓库", "源码", "开发", "路径"])
     ];
 
     public static IReadOnlyList<SettingsSearchEntry> Search(string? query)

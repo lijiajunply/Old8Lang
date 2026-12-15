@@ -1,4 +1,4 @@
-import * as path from 'path';
+import { resolveTool } from './resolution';
 
 export type TemplateParameterType = 'bool' | 'int' | 'string';
 
@@ -32,8 +32,14 @@ export interface TemplateListPayload {
 export interface CliResolutionOptions {
     compilerPath?: string;
     compilerProject?: string;
+    compilerProjectConfigured?: boolean;
+    repositoryRoot?: string;
     dotnetPath?: string;
     workspaceRoot?: string;
+    searchRoots?: string[];
+    bundledDir?: string;
+    pathEnv?: string;
+    workingDirectory?: string;
 }
 
 export interface CliInvocation {
@@ -161,30 +167,30 @@ export function buildCliInvocation(
 ): CliInvocation {
     const dotnet = (options.dotnetPath ?? '').trim() || 'dotnet';
     const root = options.workspaceRoot;
-    const compilerPath = (options.compilerPath ?? '').trim();
+    const searchRoots = options.searchRoots && options.searchRoots.length > 0
+        ? options.searchRoots
+        : (root ? [root] : []);
 
-    if (compilerPath) {
-        if (compilerPath.toLowerCase().endsWith('.dll')) {
-            return {
-                command: dotnet,
-                args: [compilerPath, ...cliArgs],
-                cwd: root
-            };
-        }
+    const tool = resolveTool({
+        kind: 'cli',
+        explicitPath: options.compilerPath ?? '',
+        explicitProject: options.compilerProject ?? '',
+        explicitProjectConfigured: options.compilerProjectConfigured ?? Boolean((options.compilerPath ?? '').trim() === '' && (options.compilerProject ?? '').trim() !== ''),
+        dotnetPath: dotnet,
+        bundledDir: options.bundledDir,
+        pathEnv: options.pathEnv ?? process.env.PATH ?? '',
+        searchRoots,
+        workingDirectory: options.workingDirectory ?? root,
+        repositoryRootOverride: options.repositoryRoot ?? ''
+    });
 
-        return {
-            command: compilerPath,
-            args: [...cliArgs],
-            cwd: root
-        };
+    if (!tool.isAvailable) {
+        throw new Error(tool.error ?? 'Old8Lang CLI 不可用。');
     }
 
-    const project = (options.compilerProject ?? 'apps/Old8Lang.App').trim() || 'apps/Old8Lang.App';
-    const projectPath = path.isAbsolute(project) || !root ? project : path.join(root, project);
-
     return {
-        command: dotnet,
-        args: ['run', '--project', projectPath, '--', ...cliArgs],
-        cwd: root
+        command: tool.command!,
+        args: [...tool.prefixArgs, ...cliArgs],
+        cwd: options.workingDirectory ?? root
     };
 }

@@ -167,6 +167,9 @@ public partial class MainWindow : Window
         vm.NavigateToLocationRequested += OnNavigateToLocation;
         vm.EditorDecorationsChanged += RefreshEditorDecorations;
         vm.ConfirmSaveAndRunAsync = ConfirmSaveAndRunAsync;
+        vm.ConfirmSaveDirtyFilesAsync = ConfirmSaveDirtyFilesAsync;
+        vm.ConfirmWorkspaceEditAsync = ConfirmWorkspaceEditAsync;
+        vm.ChooseDebugBackendForIlAsync = ChooseDebugBackendForIlAsync;
         vm.LayoutResetRequested += OnLayoutResetRequested;
         vm.FocusEditorRequested += FocusCodeEditor;
         vm.OpenFileDialogRequested += () => OnOpenFileClicked(this, new RoutedEventArgs());
@@ -1239,7 +1242,15 @@ public partial class MainWindow : Window
                 insertText,
                 item.Detail ?? "",
                 item.TextEdit,
-                item.InsertTextFormat == 2));
+                item.InsertTextFormat == 2,
+                additionalTextEdits: item.AdditionalTextEdits,
+                reportStatus: message =>
+                {
+                    if (_vm is not null)
+                    {
+                        _vm.StatusBarMessage = message;
+                    }
+                }));
         }
 
         if (includeSnippets && !memberAccess)
@@ -2006,7 +2017,7 @@ public partial class MainWindow : Window
         };
 
         _ideMargin.CanToggleBreakpoint = _ =>
-            _vm is { SelectedMode: not ExecutionMode.Il, ActiveTab: { IsOld8File: true, IsReadOnly: false } };
+            _vm is { ActiveTab: { IsOld8File: true, IsReadOnly: false } };
 
         _ideMargin.BreakpointToggleAsync = async line =>
         {
@@ -2077,6 +2088,170 @@ public partial class MainWindow : Window
 
         await dialog.ShowDialog(this);
         return confirmed;
+    }
+
+    private async Task<bool> ConfirmSaveDirtyFilesAsync(IReadOnlyList<string> dirtyFiles)
+    {
+        var confirmed = false;
+        var dialog = new Window
+        {
+            Title = "保存未保存的修改",
+            Width = 460,
+            SizeToContent = SizeToContent.Height,
+            CanResize = false,
+            ShowInTaskbar = false,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Background = Background
+        };
+
+        var fileList = string.Join("\n", dirtyFiles.Take(8).Select(f => $"• {f}"));
+        if (dirtyFiles.Count > 8) fileList += $"\n… 另有 {dirtyFiles.Count - 8} 个文件";
+        var message = new TextBlock
+        {
+            Text = $"以下文件有未保存的修改，启动前是否一并保存？\n\n{fileList}",
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 0, 0, 14)
+        };
+
+        var saveButton = new Button { Content = "保存并启动", IsDefault = true, MinWidth = 96 };
+        var cancelButton = new Button { Content = "取消启动", IsCancel = true, MinWidth = 80, Margin = new Thickness(8, 0, 0, 0) };
+        saveButton.Click += (_, _) =>
+        {
+            confirmed = true;
+            dialog.Close();
+        };
+        cancelButton.Click += (_, _) => dialog.Close();
+
+        dialog.Content = new StackPanel
+        {
+            Margin = new Thickness(18),
+            Spacing = 4,
+            Children =
+            {
+                message,
+                new StackPanel
+                {
+                    Orientation = Avalonia.Layout.Orientation.Horizontal,
+                    HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
+                    Children = { saveButton, cancelButton }
+                }
+            }
+        };
+
+        await dialog.ShowDialog(this);
+        return confirmed;
+    }
+
+    private async Task<bool> ConfirmWorkspaceEditAsync(IReadOnlyList<WorkspaceEditPreviewItem> previews)
+    {
+        var confirmed = false;
+        var dialog = new Window
+        {
+            Title = "确认多文件编辑",
+            Width = 620,
+            SizeToContent = SizeToContent.Height,
+            CanResize = false,
+            ShowInTaskbar = false,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Background = Background
+        };
+
+        var details = string.Join("\n\n", previews.Take(8).Select(item =>
+            $"• {item.FilePath}（{item.EditCount} 处编辑）\n  {item.Summary}"));
+        if (previews.Count > 8) details += $"\n\n… 另有 {previews.Count - 8} 个文件";
+        var message = new TextBlock
+        {
+            Text = $"以下文件将被修改，请确认后再应用：\n\n{details}",
+            TextWrapping = TextWrapping.Wrap
+        };
+        var applyButton = new Button { Content = "应用更改", IsDefault = true, MinWidth = 92 };
+        var cancelButton = new Button { Content = "取消", IsCancel = true, MinWidth = 72, Margin = new Thickness(8, 0, 0, 0) };
+        applyButton.Click += (_, _) =>
+        {
+            confirmed = true;
+            dialog.Close();
+        };
+        cancelButton.Click += (_, _) => dialog.Close();
+
+        dialog.Content = new StackPanel
+        {
+            Margin = new Thickness(18),
+            Spacing = 4,
+            Children =
+            {
+                new ScrollViewer
+                {
+                    Content = message,
+                    MaxHeight = 420,
+                    Margin = new Thickness(0, 0, 0, 14)
+                },
+                new StackPanel
+                {
+                    Orientation = Avalonia.Layout.Orientation.Horizontal,
+                    HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
+                    Children = { applyButton, cancelButton }
+                }
+            }
+        };
+
+        await dialog.ShowDialog(this);
+        return confirmed;
+    }
+
+    private async Task<string?> ChooseDebugBackendForIlAsync()
+    {
+        string? chosen = null;
+        var dialog = new Window
+        {
+            Title = "IL 模式源码调试",
+            Width = 460,
+            SizeToContent = SizeToContent.Height,
+            CanResize = false,
+            ShowInTaskbar = false,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Background = Background
+        };
+
+        var message = new TextBlock
+        {
+            Text = "当前运行模式为 IL，IL 不支持源码断点调试。\n请选择本次临时调试后端，或取消（IL 仍可运行、分析与定位错误）：",
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 0, 0, 14)
+        };
+
+        var vmButton = new Button { Content = "使用 VM 临时调试", IsDefault = true, MinWidth = 126 };
+        var interpreterButton = new Button { Content = "使用解释模式临时调试", MinWidth = 146, Margin = new Thickness(8, 0, 0, 0) };
+        var cancelButton = new Button { Content = "取消", IsCancel = true, MinWidth = 70, Margin = new Thickness(8, 0, 0, 0) };
+        vmButton.Click += (_, _) =>
+        {
+            chosen = "vm";
+            dialog.Close();
+        };
+        interpreterButton.Click += (_, _) =>
+        {
+            chosen = "interpreter";
+            dialog.Close();
+        };
+        cancelButton.Click += (_, _) => dialog.Close();
+
+        dialog.Content = new StackPanel
+        {
+            Margin = new Thickness(18),
+            Spacing = 4,
+            Children =
+            {
+                message,
+                new StackPanel
+                {
+                    Orientation = Avalonia.Layout.Orientation.Horizontal,
+                    HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
+                    Children = { vmButton, interpreterButton, cancelButton }
+                }
+            }
+        };
+
+        await dialog.ShowDialog(this);
+        return chosen;
     }
 
     private void OnNavigateToLocation(string filePath, int line, int column)
@@ -2335,7 +2510,9 @@ public partial class MainWindow : Window
         string description,
         LspTextEdit? textEdit = null,
         bool isSnippet = false,
-        int trailingRemoval = 0) : ICompletionData
+        int trailingRemoval = 0,
+        IReadOnlyList<LspTextEdit>? additionalTextEdits = null,
+        Action<string>? reportStatus = null) : ICompletionData
     {
         public Avalonia.Media.IImage? Image => null;
         public string Text => text;
@@ -2346,6 +2523,12 @@ public partial class MainWindow : Window
         public void Complete(TextArea textArea, ISegment completionSegment, EventArgs insertionRequestEventArgs)
         {
             var document = textArea.Document;
+            if (additionalTextEdits is { Count: > 0 })
+            {
+                CompleteWithAdditionalEdits(document, textArea, completionSegment);
+                return;
+            }
+
             if (textEdit is { } edit)
             {
                 var start = OffsetOf(document, edit.Range.Start);
@@ -2358,6 +2541,69 @@ public partial class MainWindow : Window
             }
 
             Insert(document, completionSegment.Offset, completionSegment.Length, textArea);
+        }
+
+        private void CompleteWithAdditionalEdits(
+            TextDocument document,
+            TextArea textArea,
+            ISegment completionSegment)
+        {
+            var originalText = document.Text;
+            int mainStart;
+            int mainEnd;
+            if (textEdit is { } edit)
+            {
+                if (!TextEditApplier.TryGetOffsets(
+                        originalText,
+                        edit.Range,
+                        out mainStart,
+                        out mainEnd,
+                        out var rangeError))
+                {
+                    reportStatus?.Invoke($"补全已取消：{rangeError}");
+                    return;
+                }
+            }
+            else
+            {
+                mainStart = Math.Clamp(completionSegment.Offset, 0, originalText.Length);
+                mainEnd = Math.Clamp(
+                    completionSegment.Offset + completionSegment.Length,
+                    mainStart,
+                    originalText.Length);
+            }
+
+            var expanded = isSnippet ? SnippetExpander.Expand(insertText) : null;
+            var mainNewText = expanded?.Text ?? insertText;
+            var mainCaretInNewText = expanded?.CaretOffset ?? mainNewText.Length;
+            if (!TextEditApplier.TryApplyCompletionEdits(
+                    originalText,
+                    mainStart,
+                    mainEnd,
+                    mainNewText,
+                    mainCaretInNewText,
+                    additionalTextEdits,
+                    out var updatedText,
+                    out var newCaret,
+                    out var error,
+                    trailingRemoval))
+            {
+                reportStatus?.Invoke($"补全已取消：{error}");
+                return;
+            }
+
+            // 主编辑与附加编辑合并为一次完整替换，保证单次撤销且失败时不破坏文档。
+            document.UndoStack.StartUndoGroup();
+            try
+            {
+                document.Replace(0, document.TextLength, updatedText);
+            }
+            finally
+            {
+                document.UndoStack.EndUndoGroup();
+            }
+
+            textArea.Caret.Offset = Math.Clamp(newCaret, 0, document.TextLength);
         }
 
         private void Insert(TextDocument document, int offset, int length, TextArea textArea)

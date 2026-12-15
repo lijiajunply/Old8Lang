@@ -516,6 +516,34 @@
                                             </StackPanel>
                                         </StackPanel>
                                     </Border>
+
+                                    <Border Classes="ide-card" IsVisible="{Binding ShowServicesToolPathsCard}">
+                                        <StackPanel Spacing="10">
+                                            <StackPanel Spacing="8" IsVisible="{Binding ShowServicesToolPaths}">
+                                                <TextBlock Text="工具路径" FontWeight="Medium" FontSize="13" />
+                                                <TextBlock Text="显式指定时优先于随附工具、PATH 与开发仓库；留空自动探测，路径无效会提示修复而不静默回退。"
+                                                           FontSize="11.5" Foreground="{DynamicResource Text.Muted}" TextWrapping="Wrap" />
+                                                <StackPanel Spacing="3">
+                                                    <TextBlock Text="CLI（Old8Lang.App）" FontSize="11.5" Foreground="{DynamicResource Text.Muted}" />
+                                                    <TextBox Text="{Binding ToolCliPath}" PlaceholderText="留空自动探测，例如 old8lang 或 Old8Lang.App.dll" FontSize="12" />
+                                                </StackPanel>
+                                                <StackPanel Spacing="3">
+                                                    <TextBlock Text="LSP（Old8Lang.LanguageServer）" FontSize="11.5" Foreground="{DynamicResource Text.Muted}" />
+                                                    <TextBox Text="{Binding ToolLspPath}" PlaceholderText="留空自动探测 Old8Lang.LanguageServer.dll" FontSize="12" />
+                                                </StackPanel>
+                                                <StackPanel Spacing="3">
+                                                    <TextBlock Text="Worker（Old8Lang.Tooling.Worker）" FontSize="11.5" Foreground="{DynamicResource Text.Muted}" />
+                                                    <TextBox Text="{Binding ToolWorkerPath}" PlaceholderText="留空自动探测 Old8Lang.Tooling.Worker.dll" FontSize="12" />
+                                                </StackPanel>
+                                            </StackPanel>
+                                            <StackPanel Spacing="3" IsVisible="{Binding ShowServicesRepositoryRoot}">
+                                                <TextBlock Text="开发仓库目录" FontWeight="Medium" FontSize="13" />
+                                                <TextBlock Text="指定包含 Old8Lang.slnx 的源码仓库根目录；留空按当前工作区与应用目录自动探测。"
+                                                           FontSize="11.5" Foreground="{DynamicResource Text.Muted}" TextWrapping="Wrap" />
+                                                <TextBox Text="{Binding ToolRepositoryRoot}" PlaceholderText="留空自动探测源码仓库根目录" FontSize="12" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Border>
                                 </StackPanel>
                             </StackPanel>
                         </ScrollViewer>

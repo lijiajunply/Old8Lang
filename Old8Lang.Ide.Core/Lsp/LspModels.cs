@@ -34,7 +34,8 @@ public sealed record LspCompletionItem(
     [property: JsonPropertyName("documentation")] JsonElement? Documentation = null,
     [property: JsonPropertyName("insertText")] string? InsertText = null,
     [property: JsonPropertyName("insertTextFormat")] int? InsertTextFormat = null,
-    [property: JsonPropertyName("textEdit")] LspTextEdit? TextEdit = null);
+    [property: JsonPropertyName("textEdit")] LspTextEdit? TextEdit = null,
+    [property: JsonPropertyName("additionalTextEdits")] IReadOnlyList<LspTextEdit>? AdditionalTextEdits = null);
 
 public sealed record LspHoverResult(
     string MarkdownContent,
@@ -51,8 +52,24 @@ public sealed record LspTextEdit(
     [property: JsonPropertyName("range")] LspRange Range,
     [property: JsonPropertyName("newText")] string? NewText);
 
+public sealed record LspTextDocumentEdit(
+    string Uri,
+    int? Version,
+    IReadOnlyList<LspTextEdit> Edits);
+
 public sealed record LspWorkspaceEdit(
-    IReadOnlyDictionary<string, IReadOnlyList<LspTextEdit>> Changes);
+    IReadOnlyDictionary<string, IReadOnlyList<LspTextEdit>> Changes,
+    IReadOnlyList<LspTextDocumentEdit>? DocumentChanges = null)
+{
+    /// <summary>优先使用带版本的 documentChanges，缺失时兼容旧协议的 changes。</summary>
+    public IReadOnlyList<LspTextDocumentEdit> EffectiveDocumentChanges =>
+        DocumentChanges is { Count: > 0 }
+            ? DocumentChanges
+            : Changes.Select(pair => new LspTextDocumentEdit(pair.Key, null, pair.Value)).ToList();
+
+    public int AffectedFileCount =>
+        DocumentChanges is { Count: > 0 } ? DocumentChanges.Count : Changes.Count;
+}
 
 public sealed record LspDocumentSymbol(
     [property: JsonPropertyName("name")] string Name,

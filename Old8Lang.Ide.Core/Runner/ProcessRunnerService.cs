@@ -38,7 +38,36 @@ public sealed class ProcessRunnerService(ToolPathsResolver pathsResolver) : IDis
         bool perfDetailed = false,
         Action<string>? onOutput = null,
         Action<string>? onError = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        string? environmentName = null)
+    {
+        var args = BuildRunArguments(
+            filePath,
+            mode,
+            preprocessorSymbols,
+            extraArgs,
+            syntaxCheckOnly,
+            perfOutputJsonPath,
+            perfDetailed,
+            environmentName);
+
+        var cwd = workingDirectory ?? Path.GetDirectoryName(Path.GetFullPath(filePath));
+        return await RunProcessAsync(args, cwd, environmentVariables, onOutput, onError, cancellationToken);
+    }
+
+    /// <summary>
+    /// 构造与 VS Code 扩展一致的 CLI 参数数组：模式或 -s、目标文件、显式环境名、预处理符号、性能参数与附加参数。
+    /// 未显式选择环境时不传 --env，让 CLI 按项目默认处理。
+    /// </summary>
+    public static List<string> BuildRunArguments(
+        string filePath,
+        ExecutionMode mode,
+        IReadOnlyList<string>? preprocessorSymbols = null,
+        IReadOnlyList<string>? extraArgs = null,
+        bool syntaxCheckOnly = false,
+        string? perfOutputJsonPath = null,
+        bool perfDetailed = false,
+        string? environmentName = null)
     {
         var args = new List<string>();
         if (syntaxCheckOnly)
@@ -56,6 +85,12 @@ public sealed class ProcessRunnerService(ToolPathsResolver pathsResolver) : IDis
         }
 
         args.Add(filePath);
+
+        if (!string.IsNullOrWhiteSpace(environmentName))
+        {
+            args.Add("--env");
+            args.Add(environmentName.Trim());
+        }
 
         if (preprocessorSymbols is not null)
         {
@@ -82,8 +117,7 @@ public sealed class ProcessRunnerService(ToolPathsResolver pathsResolver) : IDis
             args.AddRange(extraArgs);
         }
 
-        var cwd = workingDirectory ?? Path.GetDirectoryName(Path.GetFullPath(filePath));
-        return await RunProcessAsync(args, cwd, environmentVariables, onOutput, onError, cancellationToken);
+        return args;
     }
 
     /// <summary>
@@ -99,18 +133,29 @@ public sealed class ProcessRunnerService(ToolPathsResolver pathsResolver) : IDis
         Action<string>? onError = null,
         CancellationToken cancellationToken = default)
     {
+        var args = BuildScriptArguments(scriptName, extraArgs);
+        return await RunProcessAsync(args, projectDirectory, environmentVariables, onOutput, onError, cancellationToken);
+    }
+
+    /// <summary>
+    /// 构造顶层脚本调用参数：仅 <c>run &lt;script&gt;</c> 与额外参数，不强加模式或 --env 标志。
+    /// </summary>
+    public static List<string> BuildScriptArguments(
+        string scriptName,
+        IReadOnlyList<string>? extraArgs = null)
+    {
         if (string.IsNullOrWhiteSpace(scriptName))
         {
             throw new ArgumentException("脚本名不能为空。", nameof(scriptName));
         }
 
-        var args = new List<string> { "run", scriptName };
+        var args = new List<string> { "run", scriptName.Trim() };
         if (extraArgs is not null)
         {
             args.AddRange(extraArgs);
         }
 
-        return await RunProcessAsync(args, projectDirectory, environmentVariables, onOutput, onError, cancellationToken);
+        return args;
     }
 
     private async Task<int> RunProcessAsync(

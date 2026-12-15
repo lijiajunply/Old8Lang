@@ -7,6 +7,20 @@
   "engines": {
     "vscode": "^1.75.0"
   },
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "未信任工作区仅允许受信工具的静态编辑；运行、调试、性能分析、项目脚本、任务、新建项目与本地模板安装均被禁用，且忽略工作区提供的工具路径配置。",
+      "restrictedConfigurations": [
+        "old8lang.compiler.path",
+        "old8lang.compiler.project",
+        "old8lang.languageServer.path",
+        "old8lang.languageServer.project",
+        "old8lang.repositoryRoot",
+        "old8lang.dotnet.path"
+      ]
+    }
+  },
   "categories": [
     "Programming Languages"
   ],
@@ -57,22 +71,26 @@
         "old8lang.languageServer.path": {
           "type": "string",
           "default": "",
-          "description": "Language Server 可执行文件或 .dll 路径（留空则自动探测 server 目录或从源码启动）"
+          "description": "Language Server 可执行文件或 .dll 路径（留空则自动探测 server 目录或从源码启动）",
+          "scope": "resource"
         },
         "old8lang.languageServer.project": {
           "type": "string",
           "default": "Old8Lang.LanguageServer",
-          "description": "源码开发模式下要启动的 Language Server 项目（相对于工作区根目录）"
+          "description": "源码开发模式下要启动的 Language Server 项目（相对于工作区根目录）",
+          "scope": "resource"
         },
         "old8lang.compiler.path": {
           "type": "string",
           "default": "",
-          "description": "Old8Lang.App 可执行文件或 .dll 路径；留空时使用 dotnet run --project compiler.project"
+          "description": "Old8Lang.App 可执行文件或 .dll 路径；留空时使用 dotnet run --project compiler.project",
+          "scope": "resource"
         },
         "old8lang.compiler.project": {
           "type": "string",
           "default": "apps/Old8Lang.App",
-          "description": "编译器项目路径（相对于工作区根目录），仅当 compiler.path 为空时使用"
+          "description": "编译器项目路径（相对于工作区根目录），仅当 compiler.path 为空时使用",
+          "scope": "resource"
         },
         "old8lang.compiler.mode": {
           "type": "string",
@@ -87,12 +105,26 @@
             "虚拟机模式 -vm（实验性）"
           ],
           "default": "interpreter",
-          "description": "“Old8Lang: 运行当前文件”使用的执行模式"
+          "description": "“Old8Lang: 运行当前文件”使用的执行模式",
+          "scope": "resource"
+        },
+        "old8lang.environment": {
+          "type": "string",
+          "default": "",
+          "description": "项目环境名（对应 o8package.json 的 environments 或 .old8env.<env>）；留空表示项目默认，不猜测环境名，也不注入通用 .env 文件",
+          "scope": "resource"
+        },
+        "old8lang.repositoryRoot": {
+          "type": "string",
+          "default": "",
+          "description": "显式指定 Old8Lang 源码仓库根目录；留空时从工作区和扩展目录自动探测。配置了不存在的目录会直接提示修复",
+          "scope": "resource"
         },
         "old8lang.dotnet.path": {
           "type": "string",
           "default": "dotnet",
-          "description": "dotnet 可执行文件路径或命令名"
+          "description": "dotnet 可执行文件路径或命令名",
+          "scope": "resource"
         },
         "old8lang.diagnostics.level": {
           "type": "string",
@@ -109,7 +141,8 @@
             "显示全部诊断"
           ],
           "default": "hint",
-          "description": "客户端显示诊断的最高严重级别"
+          "description": "客户端显示诊断的最高严重级别",
+          "scope": "resource"
         },
         "old8lang.trace.server": {
           "type": "string",
@@ -119,7 +152,8 @@
             "verbose"
           ],
           "default": "off",
-          "description": "跟踪 Language Server 与客户端之间的通信"
+          "description": "跟踪 Language Server 与客户端之间的通信",
+          "scope": "window"
         }
       }
     },
@@ -161,6 +195,14 @@
       {
         "command": "old8lang.profileFile",
         "title": "Old8Lang: 性能与内存分析当前文件"
+      },
+      {
+        "command": "old8lang.showContext",
+        "title": "Old8Lang: 显示当前项目上下文与目标"
+      },
+      {
+        "command": "old8lang.runProjectEntry",
+        "title": "Old8Lang: 运行项目入口"
       }
     ],
     "breakpoints": [
@@ -208,6 +250,19 @@
                 "type": "boolean",
                 "description": "以非调试模式直接运行",
                 "default": false
+              },
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "interpreter",
+                  "vm",
+                  "il"
+                ],
+                "description": "显式指定调试后端；未指定时保留旧 VM 默认；IL 不支持源码断点调试，会在启动前要求选择临时后端或取消"
+              },
+              "environment": {
+                "type": "string",
+                "description": "项目环境名；省略时使用 old8lang.environment 设置，留空表示项目默认"
               }
             }
           },
@@ -273,6 +328,16 @@
           {
             "type": "old8lang",
             "request": "launch",
+            "name": "Old8Lang: 调试当前文件（显式 VM）",
+            "program": "${file}",
+            "cwd": "${workspaceFolder}",
+            "mode": "vm",
+            "environment": "",
+            "stopOnEntry": false
+          },
+          {
+            "type": "old8lang",
+            "request": "launch",
             "name": "Old8Lang: 调试当前文件（hitCondition/logpoint 可用）",
             "program": "${file}",
             "cwd": "${workspaceFolder}",
@@ -289,6 +354,7 @@
               "name": "Old8Lang: 调试当前文件",
               "program": "^\"\\${file}\"",
               "cwd": "^\"\\${workspaceFolder}\"",
+              "mode": "interpreter",
               "stopOnEntry": false
             }
           },

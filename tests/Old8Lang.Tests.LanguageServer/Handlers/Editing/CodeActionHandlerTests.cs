@@ -211,11 +211,14 @@ PrintLine(c)
             testOutputHelper.WriteLine($"Action: {action.Title} ({action.Kind})");
         }
 
-        // 应该有提取函数的重构操作
-        Assert.Contains(codeActions, ca =>
+        // 选区读取外部 a 且后续仍使用选区内声明的 c，必须被禁用并说明原因
+        var extractAction = Assert.Single(codeActions, ca =>
             ca.Title.Contains("提取为函数") &&
             ca.Kind == CodeActionKind.RefactorExtract
         );
+        Assert.Null(extractAction.Edit);
+        Assert.NotNull(extractAction.Disabled);
+        Assert.False(string.IsNullOrWhiteSpace(extractAction.Disabled!.Reason));
     }
 
     [Fact]

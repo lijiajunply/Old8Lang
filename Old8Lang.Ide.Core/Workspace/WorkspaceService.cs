@@ -70,7 +70,7 @@ public sealed class WorkspaceService : IDisposable
                         Kind = WorkspaceKind.Project,
                         RootDirectory = rootDir,
                         ConfigFilePath = configPath,
-                        ConfigError = $"无法解析项目配置文件：{configPath}"
+                        ConfigError = DescribeConfigError(configPath)
                     };
                 }
                 else
@@ -110,16 +110,168 @@ public sealed class WorkspaceService : IDisposable
     }
 
     /// <summary>
+    /// 按文档路径解析所属项目：在所属工作区内向上查找最近的 <c>o8package.json</c>；
+    /// 未找到时回退工作区根，独立文件使用文件目录。无效清单返回带定位的错误，不静默回退到父项目。
+    /// </summary>
+    public WorkspaceState ResolveDocumentContext(string? documentPath)
+    {
+        if (string.IsNullOrWhiteSpace(documentPath))
+        {
+            return Current;
+        }
+
+        var fullDocument = Path.GetFullPath(documentPath);
+        var documentDirectory = File.Exists(fullDocument)
+            ? Path.GetDirectoryName(fullDocument) ?? fullDocument
+            : Path.GetDirectoryName(fullDocument) ?? Directory.GetCurrentDirectory();
+
+        var workspaceRoot = Current.RootDirectory is { Length: > 0 } root
+            ? Path.GetFullPath(root)
+            : null;
+
+        if (workspaceRoot is not null && IsPathWithin(documentDirectory, workspaceRoot))
+        {
+            var dir = new DirectoryInfo(documentDirectory);
+            while (dir is not null)
+            {
+                var configPath = Path.Combine(dir.FullName, ProjectConfig.FileName);
+                if (File.Exists(configPath))
+                {
+                    return LoadProjectState(dir.FullName, configPath);
+                }
+
+                if (PathsEqual(dir.FullName, workspaceRoot))
+                {
+                    break;
+                }
+
+                dir = dir.Parent;
+            }
+
+            return Current.Kind switch
+            {
+                WorkspaceKind.Project when Current.ConfigFilePath is not null &&
+                    PathsEqual(Path.GetDirectoryName(Current.ConfigFilePath) ?? workspaceRoot, workspaceRoot) =>
+                    Current,
+                WorkspaceKind.SingleFile => new WorkspaceState
+                {
+                    Kind = WorkspaceKind.SingleFile,
+                    RootDirectory = documentDirectory
+                },
+                _ => new WorkspaceState
+                {
+                    Kind = WorkspaceKind.Folder,
+                    RootDirectory = workspaceRoot
+                }
+            };
+        }
+
+        // 文档不在当前工作区时，仅向上找到所属项目；没有清单则以文件目录作为独立上下文。
+        var standaloneDir = new DirectoryInfo(documentDirectory);
+        while (standaloneDir is not null)
+        {
+            var configPath = Path.Combine(standaloneDir.FullName, ProjectConfig.FileName);
+            if (File.Exists(configPath))
+            {
+                return LoadProjectState(standaloneDir.FullName, configPath);
+            }
+
+            standaloneDir = standaloneDir.Parent;
+        }
+
+        return new WorkspaceState
+        {
+            Kind = WorkspaceKind.SingleFile,
+            RootDirectory = documentDirectory
+        };
+    }
+
+    private static WorkspaceState LoadProjectState(string projectRoot, string configPath)
+    {
+        try
+        {
+            var config = ProjectConfig.LoadFromFile(configPath);
+            if (config is null)
+            {
+                return new WorkspaceState
+                {
+                    Kind = WorkspaceKind.Project,
+                    RootDirectory = projectRoot,
+                    ConfigFilePath = configPath,
+                    ConfigError = DescribeConfigError(configPath)
+                };
+            }
+
+            return new WorkspaceState
+            {
+                Kind = WorkspaceKind.Project,
+                RootDirectory = projectRoot,
+                ConfigFilePath = configPath,
+                ProjectConfig = config
+            };
+        }
+        catch (Exception ex)
+        {
+            return new WorkspaceState
+            {
+                Kind = WorkspaceKind.Project,
+                RootDirectory = projectRoot,
+                ConfigFilePath = configPath,
+                ConfigError = $"加载 {ProjectConfig.FileName} 失败：{ex.Message}"
+            };
+        }
+    }
+
+    private static string DescribeConfigError(string configPath)
+    {
+        try
+        {
+            using var _ = JsonDocument.Parse(File.ReadAllText(configPath));
+        }
+        catch (JsonException ex)
+        {
+            var line = (ex.LineNumber ?? 0) + 1;
+            var column = (ex.BytePositionInLine ?? 0) + 1;
+            return $"无法解析项目配置文件：{configPath}（第 {line} 行第 {column} 列）：{ex.Message}";
+        }
+        catch (Exception ex)
+        {
+            return $"加载 {ProjectConfig.FileName} 失败：{ex.Message}";
+        }
+
+        return $"无法解析项目配置文件：{configPath}";
+    }
+
+    private static bool IsPathWithin(string path, string root)
+    {
+        if (PathsEqual(path, root)) return true;
+        var normalizedRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(root)) + Path.DirectorySeparatorChar;
+        var normalizedPath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+        var comparison = OperatingSystem.IsWindows() || OperatingSystem.IsMacOS()
+            ? StringComparison.OrdinalIgnoreCase
+            : StringComparison.Ordinal;
+        return normalizedPath.StartsWith(normalizedRoot, comparison);
+    }
+
+    private static bool PathsEqual(string left, string right)
+        => string.Equals(
+            Path.TrimEndingDirectorySeparator(Path.GetFullPath(left)),
+            Path.TrimEndingDirectorySeparator(Path.GetFullPath(right)),
+            OperatingSystem.IsWindows() || OperatingSystem.IsMacOS()
+                ? StringComparison.OrdinalIgnoreCase
+                : StringComparison.Ordinal);
+
+    /// <summary>
     /// 按设计契约解析有效执行模式：显式运行配置 > 所选环境 > 项目默认 > 单文件默认(Interpreter)。
     /// </summary>
-    public ExecutionMode ResolveExecutionMode(RunConfiguration? config)
+    public ExecutionMode ResolveExecutionMode(RunConfiguration? config, WorkspaceState? context = null)
     {
         if (config?.ExplicitMode is { } explicitMode)
         {
             return explicitMode;
         }
 
-        var project = Current.ProjectConfig;
+        var project = (context ?? Current).ProjectConfig;
         if (project is not null)
         {
             if (!string.IsNullOrWhiteSpace(config?.EnvironmentName) &&
@@ -141,21 +293,25 @@ public sealed class WorkspaceService : IDisposable
     /// <summary>
     /// 解析入口文件路径。普通目录不会猜测唯一入口；项目模式优先显式覆盖，其次 <c>o8package.json</c> 的 <c>main</c>。
     /// </summary>
-    public (string? EntryPath, string? Error) ResolveEntryFile(RunConfiguration? config, string? activeDocumentPath)
+    public (string? EntryPath, string? Error) ResolveEntryFile(
+        RunConfiguration? config,
+        string? activeDocumentPath,
+        WorkspaceState? context = null)
     {
+        var state = context ?? Current;
         if (!string.IsNullOrWhiteSpace(config?.EntryFilePath))
         {
-            var resolved = ResolveRelativePath(config.EntryFilePath);
+            var resolved = ResolveRelativePath(config.EntryFilePath, state.RootDirectory);
             return File.Exists(resolved)
                 ? (resolved, null)
                 : (null, $"指定的入口文件不存在：{resolved}");
         }
 
-        if (Current.Kind == WorkspaceKind.Project && Current.ProjectConfig is { } project)
+        if (state.Kind == WorkspaceKind.Project && state.ProjectConfig is { } project)
         {
             if (!string.IsNullOrWhiteSpace(project.Main))
             {
-                var mainPath = ResolveRelativePath(project.Main);
+                var mainPath = ResolveRelativePath(project.Main, state.RootDirectory);
                 return File.Exists(mainPath)
                     ? (mainPath, null)
                     : (null, $"o8package.json 中配置的 main 入口不存在：{mainPath}");
@@ -180,10 +336,11 @@ public sealed class WorkspaceService : IDisposable
     /// <summary>
     /// 合并环境变量（环境配置 + 运行配置显式变量）。
     /// </summary>
-    public Dictionary<string, string> ResolveEnvironmentVariables(RunConfiguration? config)
+    public Dictionary<string, string> ResolveEnvironmentVariables(RunConfiguration? config, WorkspaceState? context = null)
     {
         var result = new Dictionary<string, string>(StringComparer.Ordinal);
-        if (Current.ProjectConfig is { } project &&
+        var state = context ?? Current;
+        if (state.ProjectConfig is { } project &&
             !string.IsNullOrWhiteSpace(config?.EnvironmentName) &&
             project.Old8Lang.Environments.TryGetValue(config.EnvironmentName, out var envConfig))
         {
@@ -476,14 +633,14 @@ public sealed class WorkspaceService : IDisposable
         return Path.Combine(appData, "Old8Lang.Ide", "session.json");
     }
 
-    private string ResolveRelativePath(string path)
+    private static string ResolveRelativePath(string path, string? rootDirectory)
     {
         if (Path.IsPathRooted(path))
         {
             return Path.GetFullPath(path);
         }
 
-        var baseDir = Current.RootDirectory ?? Directory.GetCurrentDirectory();
+        var baseDir = rootDirectory ?? Directory.GetCurrentDirectory();
         return Path.GetFullPath(Path.Combine(baseDir, path));
     }
 

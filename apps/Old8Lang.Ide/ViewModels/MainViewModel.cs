@@ -51,6 +51,15 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     private readonly ToolingWorkerClient _workerClient;
     private readonly DapClient _dapClient;
     private bool _isApplyingGlobalSettings;
+    private const string DefaultEnvironmentLabel = "项目默认";
+    private WorkspaceState _activeProjectContext = new();
+    private string? _activeContextKey;
+    private bool _isSwitchingProjectContext;
+    private readonly Dictionary<string, ProjectContextSelection> _projectSelections = new(
+        OperatingSystem.IsWindows() || OperatingSystem.IsMacOS()
+            ? StringComparer.OrdinalIgnoreCase
+            : StringComparer.Ordinal);
+    private sealed record ProjectContextSelection(ExecutionMode Mode, string Environment, string? TargetId);
 
     private CancellationTokenSource? _astDebounceCts;
     private CancellationTokenSource? _localDocDebounceCts;
@@ -128,7 +137,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     public ObservableCollection<LspWorkspaceSymbol> WorkspaceSymbols { get; } = [];
     public ObservableCollection<ProblemItemViewModel> Problems { get; } = [];
     public ObservableCollection<ReferenceItemViewModel> References { get; } = [];
-    public ObservableCollection<string> AvailableEnvironments { get; } = ["(默认)"];
+    public ObservableCollection<string> AvailableEnvironments { get; } = [DefaultEnvironmentLabel];
     public ObservableCollection<ProjectScriptEntry> ProjectScripts { get; } = [];
     public ObservableCollection<RunTargetOption> RunTargets { get; } = [];
 
@@ -143,9 +152,9 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
 
     public bool CanStartRun => RunSessionState is ExecutionSessionState.Idle or ExecutionSessionState.Exited or ExecutionSessionState.Failed;
     public bool CanStopRun => RunSessionState is ExecutionSessionState.Starting or ExecutionSessionState.Running;
-    public bool CanStartDebug => SelectedMode != ExecutionMode.Il && !Debug.IsDebugging;
+    public bool CanStartDebug => !Debug.IsDebugging;
     public string DebugStartTooltip => SelectedMode == ExecutionMode.Il
-        ? "IL 模式不支持源码断点调试（请切换到 VM 或解释模式）"
+        ? "IL 模式不支持源码断点调试；点击可选择临时调试后端或取消"
         : Debug.IsDebugging
             ? "已有调试会话进行中"
             : "启动 DAP 调试 (F5)";
@@ -167,7 +176,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     private ExecutionMode _selectedMode = ExecutionMode.Interpreter;
 
     [ObservableProperty]
-    private string _selectedEnvironment = "(默认)";
+    private string _selectedEnvironment = DefaultEnvironmentLabel;
 
     [ObservableProperty]
     private string _preprocessorSymbolsText = "";
@@ -291,6 +300,56 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
 
     public Func<string, Task<bool>>? ConfirmSaveAndRunAsync { get; set; }
 
+    /// <summary>启动运行/调试前，询问是否一并保存除目标外的关联脏文件；返回 false 则中止启动。</summary>
+    public Func<IReadOnlyList<string>, Task<bool>>? ConfirmSaveDirtyFilesAsync { get; set; }
+
+    /// <summary>多文件 WorkspaceEdit 写入前询问用户是否应用；返回 false 则取消且不写入任何文件。</summary>
+    public Func<IReadOnlyList<WorkspaceEditPreviewItem>, Task<bool>>? ConfirmWorkspaceEditAsync { get; set; }
+
+    /// <summary>在 IL 模式发起源码调试时选择临时调试后端（"vm" / "interpreter"）；返回 null 表示取消。</summary>
+    public Func<Task<string?>>? ChooseDebugBackendForIlAsync { get; set; }
+
+    public WorkspaceState ActiveProjectContext => _activeProjectContext;
+
+    public string ActiveContextSummary
+    {
+        get
+        {
+            var state = _activeProjectContext;
+            var name = state.ProjectConfig?.ProjectName;
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                var root = state.RootDirectory;
+                name = !string.IsNullOrWhiteSpace(root)
+                    ? Path.GetFileName(root.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar))
+                    : ActiveTab?.Title ?? "未打开项目";
+            }
+
+            var environment = SelectedEnvironment == DefaultEnvironmentLabel
+                ? "项目默认"
+                : SelectedEnvironment;
+            var mode = SelectedMode switch
+            {
+                ExecutionMode.Vm => "虚拟机",
+                ExecutionMode.Il => "IL",
+                _ => "解释"
+            };
+            return $"{name} · {environment} · {mode}";
+        }
+    }
+
+    public string ToolResolutionSummary
+    {
+        get
+        {
+            var workingDirectory = _activeProjectContext.RootDirectory ?? _workspaceService.Current.RootDirectory;
+            var cli = _pathsResolver.ResolveCli(workingDirectory);
+            var lsp = _pathsResolver.ResolveLsp(workingDirectory);
+            var worker = _pathsResolver.ResolveWorker(workingDirectory);
+            return $"CLI: {cli.Summary}\nLSP: {lsp.Summary}\nWorker: {worker.Summary}";
+        }
+    }
+
     partial void OnActiveProjectScriptChanged(ProjectScriptEntry? value)
     {
         if (value is null) return;
@@ -341,7 +400,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
 
     public string ServiceHealthBadgeText => IsLspConnected ? "LSP ●" : "LSP ○";
 
-    public string ServiceHealthTooltip => $"{LspStatusText}\n{WorkerStatusText}\n点击打开构建与服务面板";
+    public string ServiceHealthTooltip => $"{LspStatusText}\n{WorkerStatusText}\n{ToolResolutionSummary}\n点击打开构建与服务面板";
 
     partial void OnWorkspaceTitleChanged(string value)
     {
@@ -696,6 +755,12 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
             ShortcutPreset = normalized.Navigation.ShortcutPreset;
 
             LspTraceEnabled = normalized.Services.LspTraceEnabled;
+            _pathsResolver.CustomCliPath = string.IsNullOrWhiteSpace(normalized.Services.CliPath) ? null : normalized.Services.CliPath;
+            _pathsResolver.CustomLspPath = string.IsNullOrWhiteSpace(normalized.Services.LspPath) ? null : normalized.Services.LspPath;
+            _pathsResolver.CustomWorkerPath = string.IsNullOrWhiteSpace(normalized.Services.WorkerPath) ? null : normalized.Services.WorkerPath;
+            _pathsResolver.RepositoryRootOverride = string.IsNullOrWhiteSpace(normalized.Services.RepositoryRoot) ? null : normalized.Services.RepositoryRoot;
+            OnPropertyChanged(nameof(ToolResolutionSummary));
+            OnPropertyChanged(nameof(ServiceHealthTooltip));
 
             Debug.DebugMode = normalized.Debug.DefaultDebugMode == ExecutionMode.Interpreter ? "interpreter" : "vm";
             Debug.StopOnEntry = normalized.Debug.StopOnEntry;
@@ -1167,12 +1232,33 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         }
 
         Debug.IsIlModeBlocked = value == ExecutionMode.Il;
+        if (!_isSwitchingProjectContext) RememberCurrentSelection();
         OnPropertyChanged(nameof(CanStartDebug));
         OnPropertyChanged(nameof(DebugStartTooltip));
+        OnPropertyChanged(nameof(ActiveContextSummary));
         UpdateStaleState();
     }
 
-    partial void OnSelectedEnvironmentChanged(string value) => UpdateStaleState();
+    partial void OnSelectedEnvironmentChanged(string value)
+    {
+        if (!_isSwitchingProjectContext &&
+            SelectedEnvironment != DefaultEnvironmentLabel &&
+            _activeProjectContext.ProjectConfig is { } project &&
+            project.Old8Lang.Environments.ContainsKey(value))
+        {
+            SelectedMode = _workspaceService.ResolveExecutionMode(
+                new RunConfiguration
+                {
+                    EnvironmentName = value,
+                    ExplicitMode = null
+                },
+                _activeProjectContext);
+        }
+
+        if (!_isSwitchingProjectContext) RememberCurrentSelection();
+        OnPropertyChanged(nameof(ActiveContextSummary));
+        UpdateStaleState();
+    }
     partial void OnPreprocessorSymbolsTextChanged(string value) => UpdateStaleState();
     partial void OnLspTraceEnabledChanged(bool value) => _lspClient.TraceEnabled = value;
 
@@ -1190,6 +1276,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         _astDebounceCts?.Cancel();
         OnPropertyChanged(nameof(ActiveDocumentBreadcrumb));
         OnPropertyChanged(nameof(WorkspaceDisplayName));
+        UpdateActiveProjectContext(value?.FilePath);
         RefreshRunTargets();
         if (value is null)
         {
@@ -1364,14 +1451,18 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
             FileTree.Add(node);
         }
 
+        _projectSelections.Clear();
+        _activeContextKey = null;
+        ApplyActiveProjectContext(state, documentPath: null, restoreSelection: false);
+
         AvailableEnvironments.Clear();
-        AvailableEnvironments.Add("(默认)");
+        AvailableEnvironments.Add(DefaultEnvironmentLabel);
         foreach (var env in state.AvailableEnvironments)
         {
             AvailableEnvironments.Add(env);
         }
 
-        SelectedEnvironment = "(默认)";
+        SelectedEnvironment = DefaultEnvironmentLabel;
 
         if (state.Kind == WorkspaceKind.Project)
         {
@@ -1390,7 +1481,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
             WorkspaceTitle = $"文件夹：{state.RootDirectory}";
         }
 
-        LoadProjectScripts(state);
+        LoadProjectScripts(_activeProjectContext);
 
         if (OpenTabs.Any(t => t.IsOld8File))
         {
@@ -1807,7 +1898,6 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     [RelayCommand]
     public async Task BuildAsync()
     {
-        if (!await SaveDirtyDocumentsBeforeActionAsync()) return;
         var (entryPath, error) = ResolveCurrentEntry();
         if (entryPath is null)
         {
@@ -1823,6 +1913,15 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
             return;
         }
 
+        if (!await SaveDirtyDocumentsBeforeActionAsync(entryPath)) return;
+        (entryPath, error) = ResolveCurrentEntry();
+        if (entryPath is null)
+        {
+            StatusBarMessage = error ?? "无法解析构建入口。";
+            AppendBuildLog($"[Build] {StatusBarMessage}");
+            return;
+        }
+
         _buildCts?.Cancel();
         _buildCts = new CancellationTokenSource();
         var ct = _buildCts.Token;
@@ -1834,14 +1933,14 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         try
         {
             var symbols = ParsePreprocessorSymbols();
-            var envName = SelectedEnvironment == "(默认)" ? null : SelectedEnvironment;
+            var envName = SelectedEnvironment == DefaultEnvironmentLabel ? null : SelectedEnvironment;
             var fingerprint = _workspaceService.ComputeBuildFingerprint(entryPath, SelectedMode, symbols, envName);
-            var envVars = _workspaceService.ResolveEnvironmentVariables(BuildCurrentRunConfig(entryPath));
+            var envVars = _workspaceService.ResolveEnvironmentVariables(BuildCurrentRunConfig(entryPath), _activeProjectContext);
 
             var request = new BuildRequestDto(
                 RequestId: Guid.NewGuid().ToString("N")[..10],
                 EntryFilePath: entryPath,
-                RootDirectory: _workspaceService.Current.RootDirectory ?? Path.GetDirectoryName(entryPath),
+                RootDirectory: _activeProjectContext.RootDirectory ?? _workspaceService.Current.RootDirectory ?? Path.GetDirectoryName(entryPath),
                 Mode: SelectedMode,
                 PreprocessorSymbols: symbols,
                 EnvironmentName: envName,
@@ -1905,7 +2004,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         }
 
         var symbols = ParsePreprocessorSymbols();
-        var envName = SelectedEnvironment == "(默认)" ? null : SelectedEnvironment;
+        var envName = SelectedEnvironment == DefaultEnvironmentLabel ? null : SelectedEnvironment;
         var request = new BuildRequestDto(
             RequestId: Guid.NewGuid().ToString("N")[..10],
             EntryFilePath: entryPath,
@@ -1969,12 +2068,6 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
 
         try
         {
-            if (!await SaveDirtyDocumentsBeforeActionAsync())
-            {
-                _runSession.CompleteFailed(sid, StatusBarMessage);
-                return;
-            }
-
             var (entryPath, error) = projectEntryOnly ? ResolveProjectEntry() : ResolveCurrentEntry();
             if (entryPath is null)
             {
@@ -1986,6 +2079,20 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
             if (!DocumentClassifier.IsOld8Source(entryPath))
             {
                 StatusBarMessage = "运行入口必须是 .old8 源码文件。";
+                _runSession.CompleteFailed(sid, StatusBarMessage);
+                return;
+            }
+
+            if (!await SaveDirtyDocumentsBeforeActionAsync(entryPath))
+            {
+                _runSession.CompleteFailed(sid, StatusBarMessage);
+                return;
+            }
+
+            (entryPath, error) = projectEntryOnly ? ResolveProjectEntry() : ResolveCurrentEntry();
+            if (entryPath is null)
+            {
+                StatusBarMessage = error ?? "无法确定运行入口。";
                 _runSession.CompleteFailed(sid, StatusBarMessage);
                 return;
             }
@@ -2007,7 +2114,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
 
             var symbols = ParsePreprocessorSymbols();
             var runCfg = BuildCurrentRunConfig(entryPath);
-            var envVars = _workspaceService.ResolveEnvironmentVariables(runCfg);
+            var envVars = _workspaceService.ResolveEnvironmentVariables(runCfg, _activeProjectContext);
 
             if (!_runSession.TryMarkRunning(sid))
             {
@@ -2032,7 +2139,8 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
                 perfDetailed: enableProfiler && SelectedMode == ExecutionMode.Interpreter,
                 onOutput: line => AppendSessionOutput(sid, line + "\n"),
                 onError: line => AppendSessionOutput(sid, "[stderr] " + line + "\n"),
-                cancellationToken: ct);
+                cancellationToken: ct,
+                environmentName: runCfg.EnvironmentName);
 
             if (_runSession.CompleteExited(sid, exitCode))
             {
@@ -2109,26 +2217,34 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     [RelayCommand]
     public async Task StartDebugAsync()
     {
+        var debugMode = Debug.DebugMode;
         if (SelectedMode == ExecutionMode.Il)
         {
-            Debug.StatusText = "IL 模式暂不支持源码断点调试：已禁用以 IL 启动调试。请切换到 VM 或解释模式；IL 仍可用运行命令与错误定位。";
-            StatusBarMessage = Debug.StatusText;
-            return;
+            string? chosen = ChooseDebugBackendForIlAsync is null ? null : await ChooseDebugBackendForIlAsync();
+            if (string.IsNullOrWhiteSpace(chosen))
+            {
+                Debug.StatusText = "已取消从 IL 启动源码调试；IL 仍可用运行、分析与错误定位。";
+                StatusBarMessage = Debug.StatusText;
+                return;
+            }
+
+            debugMode = string.Equals(chosen, "interpreter", StringComparison.OrdinalIgnoreCase)
+                ? "interpreter"
+                : "vm";
+            StatusBarMessage = $"当前运行模式为 IL，本次临时使用 {debugMode} 启动源码调试。";
+        }
+        else if (string.IsNullOrWhiteSpace(debugMode))
+        {
+            debugMode = SelectedMode == ExecutionMode.Interpreter ? "interpreter" : "vm";
         }
 
-        var sessionId = _debugSession.TryBeginStart($"DAP ({Debug.DebugMode})");
+        var sessionId = _debugSession.TryBeginStart($"DAP ({debugMode})");
         if (sessionId is null) return;
         var sid = sessionId.Value;
         _activeDebugSessionId = sid;
 
         try
         {
-            if (!await SaveDirtyDocumentsBeforeActionAsync())
-            {
-                _debugSession.CompleteFailed(sid, StatusBarMessage);
-                return;
-            }
-
             var (entryPath, error) = ResolveCurrentEntry();
             if (entryPath is null)
             {
@@ -2144,21 +2260,40 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
                 return;
             }
 
+            if (!await SaveDirtyDocumentsBeforeActionAsync(entryPath))
+            {
+                _debugSession.CompleteFailed(sid, StatusBarMessage);
+                return;
+            }
+
+            (entryPath, error) = ResolveCurrentEntry();
+            if (entryPath is null)
+            {
+                StatusBarMessage = error ?? "无法确定调试入口。";
+                _debugSession.CompleteFailed(sid, StatusBarMessage);
+                return;
+            }
+
+            var workingDirectory = _activeProjectContext.RootDirectory
+                                   ?? _workspaceService.Current.RootDirectory
+                                   ?? Path.GetDirectoryName(entryPath);
+
             Debug.ClearRuntimeState();
             IsBottomDebugAreaVisible = true;
             BottomTabIndex = 1;
 
-            var caps = await _dapClient.ConnectStdioAsync(_workspaceService.Current.RootDirectory);
+            var debugEnv = _workspaceService.ResolveEnvironmentVariables(BuildCurrentRunConfig(entryPath), _activeProjectContext);
+            var caps = await _dapClient.ConnectStdioAsync(workingDirectory, debugEnv);
             if (!_debugSession.IsCurrentSession(sid)) return;
             Debug.ApplyCapabilities(caps);
 
             await SyncAllBreakpointsToDapAsync();
             await _dapClient.LaunchAsync(
                 entryPath,
-                mode: Debug.DebugMode,
+                mode: debugMode,
                 stopOnEntry: Debug.StopOnEntry,
                 noDebug: Debug.NoDebug,
-                cwd: _workspaceService.Current.RootDirectory ?? Path.GetDirectoryName(entryPath),
+                cwd: workingDirectory,
                 preprocessorSymbols: ParsePreprocessorSymbols());
 
             if (caps.SupportsConfigurationDoneRequest)
@@ -2167,7 +2302,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
             }
 
             _debugSession.TryMarkRunning(sid);
-            StatusBarMessage = $"正在调试 ({Debug.DebugMode})：{Path.GetFileName(entryPath)}";
+            StatusBarMessage = $"正在调试 ({debugMode})：{Path.GetFileName(entryPath)}";
         }
         catch (Exception ex)
         {
@@ -2296,12 +2431,6 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
 
     public async Task ToggleBreakpointAsync(string filePath, int line)
     {
-        if (SelectedMode == ExecutionMode.Il)
-        {
-            StatusBarMessage = "IL 模式暂不支持源码断点，请切换到 VM 或解释模式。";
-            return;
-        }
-
         if (line < 1 || !DocumentClassifier.IsOld8Source(filePath)) return;
         var existing = Debug.Breakpoints.FirstOrDefault(b =>
             string.Equals(b.FilePath, filePath, StringComparison.OrdinalIgnoreCase) && b.Line == line);
@@ -2603,38 +2732,33 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         StatusBarMessage = $"找到 {References.Count} 处引用";
     }
 
+    /// <summary>最近一次 ApplyWorkspaceEditSafelyAsync 的结构化结果，供状态展示与测试断言。</summary>
+    public WorkspaceEditApplyResult? LastWorkspaceEditResult { get; private set; }
+
     public async Task<bool> ApplyWorkspaceEditSafelyAsync(LspWorkspaceEdit edit)
     {
-        // 先检测所有受影响文件是否存在外部磁盘冲突，避免静默覆盖
-        foreach (var (uri, _) in edit.Changes)
+        WorkspaceEditApplyResult result;
+        try
         {
-            var path = LspClient.FromDocumentUri(uri);
-            var openTab = OpenTabs.FirstOrDefault(t => string.Equals(t.FilePath, path, StringComparison.OrdinalIgnoreCase));
-            if (openTab is not null && openTab.CheckExternalModification())
+            var coordinator = new WorkspaceEditCoordinator(new MainViewModelWorkspaceEditBackend(this))
             {
-                StatusBarMessage = $"重命名/修复已中止：{openTab.Title} 存在外部修改冲突。";
-                return false;
-            }
+                ConfirmPreviewAsync = ConfirmWorkspaceEditAsync
+            };
+            result = await coordinator.ApplyAsync(edit);
+        }
+        catch (Exception ex)
+        {
+            var affected = edit.EffectiveDocumentChanges
+                .Select(change => LspClient.FromDocumentUri(change.Uri))
+                .ToList();
+            result = WorkspaceEditApplyResult.Rejected(
+                $"应用工作区编辑异常：{ex.Message}。已中止，请检查相关文件。",
+                affectedFiles: affected);
         }
 
-        foreach (var (uri, edits) in edit.Changes)
-        {
-            var path = LspClient.FromDocumentUri(uri);
-            var openTab = OpenTabs.FirstOrDefault(t => string.Equals(t.FilePath, path, StringComparison.OrdinalIgnoreCase));
-            if (openTab is not null)
-            {
-                openTab.Document.Text = TextEditApplier.ApplyEdits(openTab.Document.Text, edits);
-                openTab.IsDirty = true;
-            }
-            else if (File.Exists(path))
-            {
-                var content = await File.ReadAllTextAsync(path, Encoding.UTF8);
-                var updated = TextEditApplier.ApplyEdits(content, edits);
-                await File.WriteAllTextAsync(path, updated, new UTF8Encoding(false));
-            }
-        }
-
-        return true;
+        LastWorkspaceEditResult = result;
+        StatusBarMessage = result.Message;
+        return result.Success;
     }
 
     public async Task<bool> RenameSymbolAsync(int line, int character, string newName)
@@ -2648,8 +2772,161 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         }
 
         var ok = await ApplyWorkspaceEditSafelyAsync(edit);
-        if (ok) StatusBarMessage = $"已重命名为 {newName}（影响 {edit.Changes.Count} 个文件）";
+        if (ok) StatusBarMessage = $"已重命名为 {newName}（影响 {edit.AffectedFileCount} 个文件）";
         return ok;
+    }
+
+    private DocumentTabViewModel? FindOpenTabByPath(string path)
+    {
+        var fullPath = path;
+        try
+        {
+            fullPath = Path.GetFullPath(path);
+        }
+        catch
+        {
+            // 非法路径按原文比较，交由后端返回目标不存在。
+        }
+
+        return OpenTabs.FirstOrDefault(tab =>
+            string.Equals(tab.FilePath, fullPath, StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(tab.FilePath, path, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private void SetOpenTabText(DocumentTabViewModel tab, string text, bool? restoreDirty)
+    {
+        var versionBefore = tab.DocumentVersion;
+        tab.Document.Text = text;
+        if (tab.DocumentVersion == versionBefore)
+        {
+            // 无界面宿主/非活动标签不会触发编辑器 TextChanged，需要手动同步版本与 LSP。
+            OnActiveDocumentTextChanged(tab);
+        }
+        else
+        {
+            tab.IsDirty = true;
+        }
+
+        if (restoreDirty is { } dirty)
+        {
+            tab.IsDirty = dirty;
+        }
+
+        RefreshLocalDocumentState(tab);
+    }
+
+    private sealed class MainViewModelWorkspaceEditBackend(MainViewModel owner) : IWorkspaceEditBackend
+    {
+        public async Task<WorkspaceEditTargetSnapshot> CaptureAsync(string uri, CancellationToken cancellationToken)
+        {
+            var path = LspClient.FromDocumentUri(uri);
+            var openTab = owner.FindOpenTabByPath(path);
+            if (openTab is not null)
+            {
+                return new WorkspaceEditTargetSnapshot(
+                    uri,
+                    openTab.FilePath,
+                    true,
+                    true,
+                    openTab.IsReadOnly,
+                    openTab.IsDirty,
+                    openTab.Document.Text,
+                    openTab.DocumentVersion,
+                    openTab.CheckExternalModification());
+            }
+
+            string fullPath;
+            try
+            {
+                fullPath = Path.GetFullPath(path);
+            }
+            catch
+            {
+                fullPath = path;
+            }
+
+            if (!File.Exists(fullPath))
+            {
+                return new WorkspaceEditTargetSnapshot(
+                    uri,
+                    fullPath,
+                    false,
+                    false,
+                    false,
+                    false,
+                    "",
+                    null,
+                    false);
+            }
+
+            var text = await File.ReadAllTextAsync(fullPath, Encoding.UTF8, cancellationToken);
+            var isReadOnly = false;
+            try
+            {
+                isReadOnly = new FileInfo(fullPath).IsReadOnly;
+            }
+            catch
+            {
+                isReadOnly = true;
+            }
+
+            return new WorkspaceEditTargetSnapshot(
+                uri,
+                fullPath,
+                false,
+                true,
+                isReadOnly,
+                false,
+                text,
+                null,
+                false);
+        }
+
+        public Task ApplyOpenDocumentAsync(string uri, string updatedText, CancellationToken cancellationToken)
+        {
+            var tab = owner.FindOpenTabByPath(LspClient.FromDocumentUri(uri))
+                      ?? throw new InvalidOperationException($"目标文档已不在打开的标签中：{uri}");
+            owner.SetOpenTabText(tab, updatedText, restoreDirty: null);
+            return Task.CompletedTask;
+        }
+
+        public Task WriteDiskAsync(string filePath, string updatedText, CancellationToken cancellationToken)
+            => AtomicFile.SaveAsync(filePath, updatedText, cancellationToken);
+
+        public Task RestoreOpenDocumentAsync(
+            string uri,
+            string originalText,
+            bool originalIsDirty,
+            CancellationToken cancellationToken)
+        {
+            var tab = owner.FindOpenTabByPath(LspClient.FromDocumentUri(uri))
+                      ?? throw new InvalidOperationException($"目标文档已不在打开的标签中：{uri}");
+            owner.SetOpenTabText(tab, originalText, originalIsDirty);
+            return Task.CompletedTask;
+        }
+
+        public Task RestoreDiskAsync(string filePath, string originalText, CancellationToken cancellationToken)
+            => AtomicFile.SaveAsync(filePath, originalText, cancellationToken);
+
+        public Task RefreshAsync(string uri, CancellationToken cancellationToken)
+        {
+            var tab = owner.FindOpenTabByPath(LspClient.FromDocumentUri(uri));
+            if (tab is not null)
+            {
+                tab.CheckExternalModification();
+                if (tab.HasExternalConflict)
+                {
+                    tab.LocalStatusMessage = "检测到外部修改冲突，已中止编辑并刷新状态；草稿保留在缓冲区。";
+                }
+
+                if (ReferenceEquals(tab, owner.ActiveTab))
+                {
+                    owner.RefreshLocalDocumentState(tab);
+                }
+            }
+
+            return Task.CompletedTask;
+        }
     }
 
     public async Task JumpToSourceAsync(string? filePath, int line, int column = 1)
@@ -2718,7 +2995,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
                 ActiveFile = ActiveTab is { IsReadOnly: false } ? ActiveTab.FilePath : null,
                 RecentFiles = _recentFiles.Take(20).ToList(),
                 SelectedMode = SelectedMode,
-                SelectedEnvironment = SelectedEnvironment == "(默认)" ? null : SelectedEnvironment,
+                SelectedEnvironment = SelectedEnvironment == DefaultEnvironmentLabel ? null : SelectedEnvironment,
                 PreprocessorSymbols = ParsePreprocessorSymbols().ToList(),
                 LastScriptName = _lastScriptName,
                 Breakpoints = Debug.Breakpoints.Select(b => new PersistedBreakpoint(
@@ -2919,6 +3196,13 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
             return;
         }
 
+        if (state.ConfigError is not null)
+        {
+            ProjectScriptStatus = $"项目配置错误：{state.ConfigError}";
+            RefreshRunTargets();
+            return;
+        }
+
         string text;
         try
         {
@@ -2957,9 +3241,19 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     {
         var previousId = SelectedRunTarget?.Id;
         var items = new List<RunTargetOption>();
-        var workspace = _workspaceService.Current;
+        var workspace = _activeProjectContext;
 
-        if (workspace.Kind == WorkspaceKind.Project && workspace.ProjectConfig is { } config)
+        if (workspace.Kind == WorkspaceKind.Project && workspace.ConfigError is { } configError)
+        {
+            items.Add(new RunTargetOption(
+                "project:invalid",
+                RunTargetKind.ProjectEntry,
+                "项目配置错误",
+                configError,
+                IsSupported: false,
+                UnsupportedReason: configError));
+        }
+        else if (workspace.Kind == WorkspaceKind.Project && workspace.ProjectConfig is { } config)
         {
             if (!string.IsNullOrWhiteSpace(config.Main))
             {
@@ -3026,35 +3320,128 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
                             ?? RunTargets.FirstOrDefault();
     }
 
+    private string? GetContextKey(WorkspaceState state)
+    {
+        if (state.Kind == WorkspaceKind.SingleFile) return null;
+        return state.ConfigFilePath ?? state.RootDirectory;
+    }
+
+    private void RememberCurrentSelection()
+    {
+        if (string.IsNullOrWhiteSpace(_activeContextKey)) return;
+        _projectSelections[_activeContextKey] = new ProjectContextSelection(
+            SelectedMode,
+            SelectedEnvironment,
+            SelectedRunTarget?.Id);
+    }
+
+    private void UpdateActiveEnvironmentList(WorkspaceState context)
+    {
+        var environments = context.AvailableEnvironments;
+        AvailableEnvironments.Clear();
+        AvailableEnvironments.Add(DefaultEnvironmentLabel);
+        foreach (var env in environments)
+        {
+            AvailableEnvironments.Add(env);
+        }
+
+        if (SelectedEnvironment != DefaultEnvironmentLabel &&
+            !environments.Contains(SelectedEnvironment, StringComparer.Ordinal))
+        {
+            _isSwitchingProjectContext = true;
+            SelectedEnvironment = DefaultEnvironmentLabel;
+            _isSwitchingProjectContext = false;
+        }
+    }
+
+    private void ApplyActiveProjectContext(WorkspaceState context, string? documentPath, bool restoreSelection)
+    {
+        _activeProjectContext = context;
+        var nextKey = GetContextKey(context);
+        _activeContextKey = nextKey;
+
+        UpdateActiveEnvironmentList(context);
+        if (context.Kind == WorkspaceKind.Project)
+        {
+            var projectName = context.ProjectConfig?.ProjectName ?? Path.GetFileName(context.RootDirectory);
+            WorkspaceTitle = context.ConfigError is null
+                ? $"项目：{projectName} ({context.RootDirectory})"
+                : $"项目配置错误：{context.ConfigError}";
+        }
+        else if (context.Kind == WorkspaceKind.Folder)
+        {
+            WorkspaceTitle = $"文件夹：{context.RootDirectory}";
+        }
+
+        if (restoreSelection && nextKey is not null && _projectSelections.TryGetValue(nextKey, out var selection))
+        {
+            _isSwitchingProjectContext = true;
+            if (AvailableEnvironments.Contains(selection.Environment))
+            {
+                SelectedEnvironment = selection.Environment;
+            }
+
+            SelectedMode = selection.Mode;
+            _isSwitchingProjectContext = false;
+            if (!string.IsNullOrWhiteSpace(selection.TargetId))
+            {
+                var target = RunTargets.FirstOrDefault(t => t.Id == selection.TargetId);
+                if (target is not null) SelectedRunTarget = target;
+            }
+        }
+        else if (!restoreSelection && context.Kind == WorkspaceKind.Project && context.ProjectConfig is not null)
+        {
+            _isSwitchingProjectContext = true;
+            SelectedMode = WorkspaceService.ParseRuntimeName(context.ProjectConfig.Old8Lang.Runtime);
+            _isSwitchingProjectContext = false;
+        }
+
+        OnPropertyChanged(nameof(ActiveProjectContext));
+        OnPropertyChanged(nameof(ActiveContextSummary));
+        OnPropertyChanged(nameof(ToolResolutionSummary));
+        OnPropertyChanged(nameof(ServiceHealthTooltip));
+    }
+
+    private void UpdateActiveProjectContext(string? documentPath)
+    {
+        var workspace = _workspaceService.Current;
+        if (string.IsNullOrWhiteSpace(workspace.RootDirectory))
+        {
+            return;
+        }
+
+        var resolved = _workspaceService.ResolveDocumentContext(documentPath);
+        var nextKey = GetContextKey(resolved);
+        if (string.Equals(nextKey, _activeContextKey, StringComparison.Ordinal) &&
+            resolved.Kind == _activeProjectContext.Kind &&
+            resolved.ConfigError == _activeProjectContext.ConfigError &&
+            resolved.RootDirectory == _activeProjectContext.RootDirectory)
+        {
+            return;
+        }
+
+        RememberCurrentSelection();
+        ApplyActiveProjectContext(resolved, documentPath, restoreSelection: true);
+        LoadProjectScripts(resolved);
+        RefreshRunTargets();
+        UpdateStaleState();
+    }
+
     private void RefreshWorkspaceFromSavedConfig()
     {
         var root = _workspaceService.Current.RootDirectory;
         if (string.IsNullOrWhiteSpace(root) || !Directory.Exists(root)) return;
 
         var state = _workspaceService.OpenFolderOrProject(root);
+        var documentPath = ActiveTab?.FilePath;
+        var resolved = _workspaceService.ResolveDocumentContext(documentPath);
 
-        AvailableEnvironments.Clear();
-        AvailableEnvironments.Add("(默认)");
-        foreach (var env in state.AvailableEnvironments)
-        {
-            AvailableEnvironments.Add(env);
-        }
-
-        if (SelectedEnvironment != "(默认)" && !state.AvailableEnvironments.Contains(SelectedEnvironment, StringComparer.Ordinal))
-        {
-            SelectedEnvironment = "(默认)";
-        }
-
-        if (state.Kind == WorkspaceKind.Project && state.ProjectConfig is not null)
-        {
-            var projName = state.ProjectConfig.ProjectName ?? Path.GetFileName(root.TrimEnd(Path.DirectorySeparatorChar));
-            WorkspaceTitle = state.ConfigError is null
-                ? $"项目：{projName} ({state.RootDirectory})"
-                : $"项目配置错误：{state.ConfigError}";
-        }
-
-        LoadProjectScripts(state);
+        ApplyActiveProjectContext(resolved, documentPath, restoreSelection: false);
+        LoadProjectScripts(_activeProjectContext);
         UpdateStaleState();
+        OnPropertyChanged(nameof(ActiveContextSummary));
+        OnPropertyChanged(nameof(ToolResolutionSummary));
+        OnPropertyChanged(nameof(ServiceHealthTooltip));
         EditorDecorationsChanged?.Invoke();
     }
 
@@ -3067,10 +3454,12 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
             return;
         }
 
-        var workspace = _workspaceService.Current;
-        if (workspace.Kind != WorkspaceKind.Project || string.IsNullOrWhiteSpace(workspace.RootDirectory))
+        var workspace = _activeProjectContext;
+        if (workspace.Kind != WorkspaceKind.Project || string.IsNullOrWhiteSpace(workspace.RootDirectory) || workspace.ConfigError is not null)
         {
-            StatusBarMessage = "请先打开包含 o8package.json 的项目目录后再运行脚本。";
+            StatusBarMessage = workspace.ConfigError is not null
+                ? $"项目配置错误，已中止脚本：{workspace.ConfigError}"
+                : "请先打开包含 o8package.json 的项目目录后再运行脚本。";
             return;
         }
 
@@ -3085,7 +3474,10 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
 
         try
         {
-            var configTab = OpenTabs.FirstOrDefault(t => t.IsProjectConfig);
+            var configTab = OpenTabs.FirstOrDefault(t =>
+                t.IsProjectConfig &&
+                !string.IsNullOrWhiteSpace(workspace.ConfigFilePath) &&
+                string.Equals(t.FilePath, workspace.ConfigFilePath, StringComparison.OrdinalIgnoreCase));
             if (configTab is not null)
             {
                 var index = JsonSourceIndex.Parse(configTab.Document.Text);
@@ -3158,7 +3550,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
             IsProjectScriptRunning = true;
             ActiveProjectScript = entry;
             HasLastScript = true;
-            ProjectScriptStatus = $"运行中：{entry.DisplayLabel}";
+            ProjectScriptStatus = $"运行中：{entry.DisplayLabel}（由脚本决定执行模式）";
             StatusBarMessage = ProjectScriptStatus;
 
             if (!_runSession.TryMarkRunning(sid))
@@ -3173,13 +3565,13 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
             var commandUsesEnvFile = ProjectScriptIndex.CommandDeclaresEnvFile(entry.Command);
             var envVars = commandUsesEnvFile
                 ? null
-                : _workspaceService.ResolveEnvironmentVariables(BuildCurrentRunConfig(null));
+                : _workspaceService.ResolveEnvironmentVariables(BuildCurrentRunConfig(null), _activeProjectContext);
             if (commandUsesEnvFile)
             {
                 AppendSessionOutput(sid, ">>> 脚本命令显式使用 --env，已跳过 IDE 环境变量注入。\n");
             }
 
-            AppendSessionOutput(sid, $">>> run {entry.Name}  (cwd={workspace.RootDirectory})\n");
+            AppendSessionOutput(sid, $">>> run {entry.Name}  (cwd={workspace.RootDirectory} · 由脚本决定执行模式)\n");
 
             var exitCode = await _runnerService.RunScriptAsync(
                 entry.Name,
@@ -3249,7 +3641,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
 
     public async Task NavigateToProjectScriptAsync(ProjectScriptEntry entry)
     {
-        var configPath = _workspaceService.Current.ConfigFilePath;
+        var configPath = _activeProjectContext.ConfigFilePath;
         if (configPath is null || !File.Exists(configPath)) return;
 
         await OpenFileAsync(configPath);
@@ -3262,12 +3654,17 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
 
     private (string? EntryPath, string? Error) ResolveProjectEntry()
     {
-        if (_workspaceService.Current.Kind != WorkspaceKind.Project)
+        if (_activeProjectContext.Kind != WorkspaceKind.Project)
         {
-            return (null, "当前工作区不是项目模式，无法运行项目入口。");
+            return (null, "当前文档不属于项目，无法运行项目入口。");
         }
 
-        return _workspaceService.ResolveEntryFile(BuildCurrentRunConfig(null), activeDocumentPath: null);
+        if (_activeProjectContext.ConfigError is not null)
+        {
+            return (null, $"项目配置错误：{_activeProjectContext.ConfigError}");
+        }
+
+        return _workspaceService.ResolveEntryFile(BuildCurrentRunConfig(null), activeDocumentPath: null, _activeProjectContext);
     }
 
     private void ResetBreakpointVerification()
@@ -3550,9 +3947,10 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         }
     }
 
-    private async Task<bool> SaveDirtyDocumentsBeforeActionAsync()
+    private async Task<bool> SaveDirtyDocumentsBeforeActionAsync(string? targetPath = null)
     {
         var dirtyTabs = OpenTabs.Where(t => t.IsDirty && !t.IsReadOnly).ToList();
+        if (dirtyTabs.Count == 0) return true;
 
         // 先整体校验项目配置，避免前几个文件已保存、最后卡在无效 JSON 上。
         foreach (var configTab in dirtyTabs.Where(t => t.IsProjectConfig))
@@ -3565,12 +3963,68 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
             }
         }
 
+        // 未命名脏标签无法直接保存到磁盘：先友好中止，避免后续路径规范化抛异常。
+        var untitledTab = dirtyTabs.FirstOrDefault(t => string.IsNullOrWhiteSpace(t.FilePath));
+        if (untitledTab is not null)
+        {
+            untitledTab.LocalStatusMessage = "未命名文档需先另存为磁盘文件后再运行。";
+            StatusBarMessage = $"{untitledTab.Title} 尚未保存到磁盘，已中止当前操作。";
+            return false;
+        }
+
+        var targetFullPath = string.IsNullOrWhiteSpace(targetPath) ? null : Path.GetFullPath(targetPath);
+        var relatedTabs = new HashSet<DocumentTabViewModel>();
+        if (targetFullPath is not null)
+        {
+            foreach (var tab in dirtyTabs)
+            {
+                if (string.Equals(Path.GetFullPath(tab.FilePath), targetFullPath, StringComparison.OrdinalIgnoreCase) ||
+                    (tab.IsProjectConfig && !string.IsNullOrWhiteSpace(_activeProjectContext.ConfigFilePath) &&
+                     string.Equals(Path.GetFullPath(tab.FilePath), Path.GetFullPath(_activeProjectContext.ConfigFilePath), StringComparison.OrdinalIgnoreCase)))
+                {
+                    relatedTabs.Add(tab);
+                }
+            }
+
+            var unrelated = dirtyTabs.Where(t => !relatedTabs.Contains(t)).ToList();
+            if (unrelated.Count > 0 && ConfirmSaveDirtyFilesAsync is not null)
+            {
+                var labels = unrelated
+                    .Select(t =>
+                    {
+                        var basePath = _activeProjectContext.RootDirectory ?? Path.GetDirectoryName(t.FilePath);
+                        var displayPath = string.IsNullOrWhiteSpace(basePath)
+                            ? t.FilePath
+                            : Path.GetRelativePath(basePath, t.FilePath);
+                        return $"{t.Title}（{displayPath}）";
+                    })
+                    .ToList();
+                var confirmed = await ConfirmSaveDirtyFilesAsync(labels);
+                if (!confirmed)
+                {
+                    StatusBarMessage = "已取消启动：未确认保存关联的未保存修改。";
+                    return false;
+                }
+            }
+        }
+
+        var snapshots = dirtyTabs.ToDictionary(
+            t => t,
+            t => (Version: t.DocumentVersion, Text: t.Document.Text));
+
         foreach (var tab in dirtyTabs)
         {
             if (tab.CheckExternalModification())
             {
                 tab.LocalStatusMessage = "磁盘文件已被外部修改，已暂停批量保存；请重载或覆盖保存后重试。";
                 StatusBarMessage = $"{tab.Title} 存在外部修改冲突，已中止当前操作。";
+                return false;
+            }
+
+            if (string.IsNullOrWhiteSpace(tab.FilePath))
+            {
+                tab.LocalStatusMessage = "未命名文档需先另存为磁盘文件后再运行。";
+                StatusBarMessage = $"{tab.Title} 尚未保存到磁盘，已中止当前操作。";
                 return false;
             }
 
@@ -3582,6 +4036,14 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
             {
                 tab.LocalStatusMessage = $"保存失败：{ex.Message}（草稿保留在缓冲区）";
                 StatusBarMessage = $"{tab.Title} 保存失败，已中止当前操作。";
+                return false;
+            }
+
+            var snapshot = snapshots[tab];
+            if (tab.DocumentVersion != snapshot.Version ||
+                !string.Equals(tab.Document.Text, snapshot.Text, StringComparison.Ordinal))
+            {
+                StatusBarMessage = $"{tab.Title} 在保存期间再次变化，已中止本次启动。";
                 return false;
             }
         }
@@ -3625,14 +4087,16 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     }
 
     private (string? EntryPath, string? Error) ResolveCurrentEntry()
-        => _workspaceService.ResolveEntryFile(BuildCurrentRunConfig(null), ActiveTab?.FilePath);
+        => _workspaceService.ResolveEntryFile(BuildCurrentRunConfig(null), ActiveTab?.FilePath, _activeProjectContext);
 
     private RunConfiguration BuildCurrentRunConfig(string? entryOverride) => new()
     {
         EntryFilePath = entryOverride,
         ExplicitMode = SelectedMode,
-        EnvironmentName = SelectedEnvironment == "(默认)" ? null : SelectedEnvironment,
-        WorkingDirectory = _workspaceService.Current.RootDirectory ?? (ActiveTab is not null ? Path.GetDirectoryName(ActiveTab.FilePath) : null),
+        EnvironmentName = SelectedEnvironment == DefaultEnvironmentLabel ? null : SelectedEnvironment,
+        WorkingDirectory = _activeProjectContext.RootDirectory
+                          ?? _workspaceService.Current.RootDirectory
+                          ?? (ActiveTab is not null ? Path.GetDirectoryName(ActiveTab.FilePath) : null),
         PreprocessorSymbols = ParsePreprocessorSymbols().ToList()
     };
 
@@ -3647,7 +4111,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
             entryPath,
             SelectedMode,
             ParsePreprocessorSymbols(),
-            SelectedEnvironment == "(默认)" ? null : SelectedEnvironment);
+            SelectedEnvironment == DefaultEnvironmentLabel ? null : SelectedEnvironment);
         Artifact.CheckStale(fp);
     }
 

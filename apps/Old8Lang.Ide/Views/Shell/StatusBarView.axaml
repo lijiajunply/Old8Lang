@@ -23,6 +23,13 @@
                            VerticalAlignment="Center"
                            ToolTip.Tip="{Binding RunSessionStatusText}" />
                 <TextBlock Text="|" FontSize="12" Foreground="{DynamicResource Text.Muted}" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding ActiveContextSummary}"
+                           FontSize="12"
+                           Foreground="{DynamicResource Text.Secondary}"
+                           MaxWidth="220"
+                           TextTrimming="CharacterEllipsis"
+                           VerticalAlignment="Center"
+                           ToolTip.Tip="{Binding ActiveContextSummary}" />
             </StackPanel>
 
             <TextBlock Grid.Column="1"

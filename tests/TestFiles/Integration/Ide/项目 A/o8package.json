@@ -1,0 +1,14 @@
+{
+  "projectName": "ide-sample-a",
+  "version": "1.0.0",
+  "main": "src/main.old8",
+  "scripts": {
+    "greet": "run greet"
+  },
+  "old8lang": {
+    "runtime": "interpreter",
+    "environments": {
+      "dev": { "runtime": "vm", "env": { "APP_LABEL": "A-dev" } }
+    }
+  }
+}

@@ -166,23 +166,26 @@ public class IdeExecutionSessionTests
             Assert.Contains(vm.RunTargets, t => t.Kind == RunTargetKind.ProjectScript && t.ScriptEntry?.Name == "hello" && t.IsSupported);
             Assert.Contains(vm.RunTargets, t => t.Kind == RunTargetKind.ProjectScript && t.ScriptEntry?.Name == "devOnly" && !t.IsSupported);
 
-            // 切换到 IL 模式：禁用调试与源码断点
+            // 切换到 IL 模式：不静默切换后端，发起源码调试时提示选择临时后端或取消
             vm.SelectedMode = ExecutionMode.Il;
             Assert.True(vm.Debug.IsIlModeBlocked);
-            Assert.False(vm.CanStartDebug);
+            Assert.True(vm.CanStartDebug);
+            Assert.Contains("临时调试后端", vm.DebugStartTooltip);
 
             await vm.ToggleBreakpointAsync(mainPath, 1);
-            Assert.Empty(vm.Debug.Breakpoints);
-            Assert.Contains("IL", vm.StatusBarMessage);
+            Assert.Single(vm.Debug.Breakpoints);
 
             await vm.StartDebugAsync();
             Assert.False(vm.Debug.IsDebugging);
+            Assert.Contains("已取消", vm.Debug.StatusText);
             Assert.Contains("IL", vm.Debug.StatusText);
 
-            // 切回 VM 模式：允许设断点
+            // 切回 VM 模式：允许继续切换断点
             vm.SelectedMode = ExecutionMode.Vm;
             Assert.False(vm.Debug.IsIlModeBlocked);
             Assert.True(vm.CanStartDebug);
+            await vm.ToggleBreakpointAsync(mainPath, 1);
+            Assert.Empty(vm.Debug.Breakpoints);
             await vm.ToggleBreakpointAsync(mainPath, 1);
             Assert.Single(vm.Debug.Breakpoints);
         }
@@ -242,6 +245,49 @@ public class IdeExecutionSessionTests
             await vm.RunProjectScriptAsync(script);
             Assert.True(vm.CanStartRun);
             Assert.Equal(ExecutionSessionState.Exited, vm.RunSessionState);
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task MainViewModel_UntitledDirtyTab_AbortsRunAndDebugWithoutCrashing()
+    {
+        var dir = CreateTempDirectory();
+        try
+        {
+            var mainPath = Path.Combine(dir, "main.old8");
+            await File.WriteAllTextAsync(mainPath, "PrintLine(1)\n");
+            await File.WriteAllTextAsync(Path.Combine(dir, "o8package.json"), """
+            {
+              "name": "demo",
+              "version": "1.0.0",
+              "main": "main.old8"
+            }
+            """);
+
+            await using var vm = new MainViewModel();
+            await vm.OpenFolderAsync(dir);
+            var untitled = new DocumentTabViewModel("", "draft\n") { IsDirty = true };
+            vm.OpenTabs.Add(untitled);
+
+            await vm.RunProjectEntryAsync();
+            Assert.True(vm.CanStartRun);
+            Assert.Equal(ExecutionSessionState.Failed, vm.RunSessionState);
+            Assert.Contains("尚未保存到磁盘", vm.StatusBarMessage);
+            Assert.Contains("另存", untitled.LocalStatusMessage ?? "");
+
+            vm.Debug.DebugMode = "interpreter";
+            vm.SelectedMode = ExecutionMode.Il;
+            vm.ChooseDebugBackendForIlAsync = () => Task.FromResult<string?>("vm");
+            var originalDebugMode = vm.Debug.DebugMode;
+            await vm.StartDebugAsync();
+
+            Assert.False(vm.Debug.IsDebugging);
+            Assert.Equal(originalDebugMode, vm.Debug.DebugMode);
+            Assert.Contains("尚未保存到磁盘", vm.StatusBarMessage);
         }
         finally
         {

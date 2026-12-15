@@ -131,84 +131,35 @@ public class CodeActionHandler(DocumentManager documentManager) : ICodeActionHan
     {
         var actions = new List<CommandOrCodeAction>();
 
-        // 提取方法（如果选中了代码）
+        // 提取函数（如果选中了代码）
         if (range.Start.Line != range.End.Line || range.Start.Character != range.End.Character)
         {
-            actions.Add(new CommandOrCodeAction(new CodeAction
+            var extraction = ExtractFunctionAnalyzer.Analyze(document, range, documentManager.WorkspaceIndex);
+            var action = new CodeAction
             {
                 Title = "提取为函数",
-                Kind = CodeActionKind.RefactorExtract,
-                Edit = CreateExtractFunctionEdit(document, range)
-            }));
-        }
+                Kind = CodeActionKind.RefactorExtract
+            };
 
-        return actions;
-    }
-
-    /// <summary>
-    /// 创建提取函数的编辑
-    /// </summary>
-    private WorkspaceEdit CreateExtractFunctionEdit(Models.DocumentParseResult document, OmniSharp.Extensions.LanguageServer.Protocol.Models.Range range)
-    {
-        var lines = document.Text.Split('\n');
-        var startLine = (int)range.Start.Line;
-        var endLine = (int)range.End.Line;
-
-        // 提取选中的代码
-        var selectedLines = new List<string>();
-        for (int i = startLine; i <= endLine && i < lines.Length; i++)
-        {
-            var line = lines[i];
-            if (i == startLine && i == endLine)
+            if (extraction.IsAllowed && extraction.Edit != null)
             {
-                // 单行选择
-                var start = (int)range.Start.Character;
-                var end = (int)range.End.Character;
-                selectedLines.Add(line.Substring(start, end - start));
-            }
-            else if (i == startLine)
-            {
-                selectedLines.Add(line.Substring((int)range.Start.Character));
-            }
-            else if (i == endLine)
-            {
-                selectedLines.Add(line.Substring(0, (int)range.End.Character));
+                action = action with { Edit = extraction.Edit };
             }
             else
             {
-                selectedLines.Add(line);
+                action = action with
+                {
+                    Disabled = new CodeActionDisabled
+                    {
+                        Reason = extraction.Reason ?? "无法证明提取安全。"
+                    }
+                };
             }
+
+            actions.Add(new CommandOrCodeAction(action));
         }
 
-        var extractedCode = string.Join("\n", selectedLines);
-
-        // 生成新函数
-        var newFunction = $"func extractedFunction() -> void {{\n\t{extractedCode.Replace("\n", "\n\t")}\n}}\n\n";
-
-        return new WorkspaceEdit
-        {
-            Changes = new Dictionary<DocumentUri, IEnumerable<TextEdit>>
-            {
-                [DocumentUri.From(document.Uri)] =
-                [
-                    // 插入新函数
-                    new TextEdit
-                    {
-                        Range = new OmniSharp.Extensions.LanguageServer.Protocol.Models.Range(
-                            new Position(0, 0),
-                            new Position(0, 0)
-                        ),
-                        NewText = newFunction
-                    },
-                    // 替换选中代码为函数调用
-                    new TextEdit
-                    {
-                        Range = range,
-                        NewText = "extractedFunction()"
-                    }
-                ]
-            }
-        };
+        return actions;
     }
 
     /// <summary>

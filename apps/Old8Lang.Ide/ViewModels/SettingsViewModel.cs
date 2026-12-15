@@ -232,6 +232,18 @@ public sealed partial class SettingsViewModel : ViewModelBase
     [ObservableProperty]
     private bool _lspTraceEnabled;
 
+    [ObservableProperty]
+    private string _toolCliPath = "";
+
+    [ObservableProperty]
+    private string _toolLspPath = "";
+
+    [ObservableProperty]
+    private string _toolWorkerPath = "";
+
+    [ObservableProperty]
+    private string _toolRepositoryRoot = "";
+
     // 分类选中态
     public bool IsAppearanceSelected => SelectedCategoryId == SettingsSearchIndex.CategoryAppearance;
     public bool IsEditorSelected => SelectedCategoryId == SettingsSearchIndex.CategoryEditor;
@@ -303,6 +315,9 @@ public sealed partial class SettingsViewModel : ViewModelBase
 
     public bool ShowServicesLspTrace => IsEntryVisible("services.lspTrace");
     public bool ShowServicesActions => IsEntryVisible("services.actions");
+    public bool ShowServicesToolPaths => IsEntryVisible("services.toolPaths");
+    public bool ShowServicesRepositoryRoot => IsEntryVisible("services.repositoryRoot");
+    public bool ShowServicesToolPathsCard => ShowServicesToolPaths || ShowServicesRepositoryRoot;
 
     public string CurrentCategoryTitle =>
         SettingsSearchIndex.Categories.FirstOrDefault(c => c.Id == SelectedCategoryId)?.Title ?? "设置";
@@ -349,6 +364,10 @@ public sealed partial class SettingsViewModel : ViewModelBase
             DefaultRemotePort = normalized.Debug.DefaultRemotePort;
 
             LspTraceEnabled = normalized.Services.LspTraceEnabled;
+            ToolCliPath = normalized.Services.CliPath;
+            ToolLspPath = normalized.Services.LspPath;
+            ToolWorkerPath = normalized.Services.WorkerPath;
+            ToolRepositoryRoot = normalized.Services.RepositoryRoot;
         }
         finally
         {
@@ -400,7 +419,11 @@ public sealed partial class SettingsViewModel : ViewModelBase
         },
         Services = new ServicesSettings
         {
-            LspTraceEnabled = LspTraceEnabled
+            LspTraceEnabled = LspTraceEnabled,
+            CliPath = ToolCliPath,
+            LspPath = ToolLspPath,
+            WorkerPath = ToolWorkerPath,
+            RepositoryRoot = ToolRepositoryRoot
         }
     }.Normalize();
 
@@ -607,6 +630,10 @@ public sealed partial class SettingsViewModel : ViewModelBase
     partial void OnDefaultRemoteHostChanged(string value) => ApplyCurrentSettings();
     partial void OnDefaultRemotePortChanged(int value) => ApplyCurrentSettings();
     partial void OnLspTraceEnabledChanged(bool value) => ApplyCurrentSettings();
+    partial void OnToolCliPathChanged(string value) => ApplyCurrentSettings();
+    partial void OnToolLspPathChanged(string value) => ApplyCurrentSettings();
+    partial void OnToolWorkerPathChanged(string value) => ApplyCurrentSettings();
+    partial void OnToolRepositoryRootChanged(string value) => ApplyCurrentSettings();
 
     private void ApplyCurrentSettings()
     {
@@ -827,6 +854,9 @@ public sealed partial class SettingsViewModel : ViewModelBase
 
         OnPropertyChanged(nameof(ShowServicesLspTrace));
         OnPropertyChanged(nameof(ShowServicesActions));
+        OnPropertyChanged(nameof(ShowServicesToolPaths));
+        OnPropertyChanged(nameof(ShowServicesRepositoryRoot));
+        OnPropertyChanged(nameof(ShowServicesToolPathsCard));
     }
 
     private bool HasCategoryMatch(string categoryId)
