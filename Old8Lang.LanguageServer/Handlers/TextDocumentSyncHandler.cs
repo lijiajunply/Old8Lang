@@ -135,6 +135,28 @@ public class TextDocumentSyncHandler(
         return Unit.Task;
     }
 
+    // 诊断列已经是 UTF-16 的 0 起始偏移。标识符覆盖整个词，行尾保持插入点。
+    private static Range DiagnosticRange(string[] lines, Models.DiagnosticInfo diagnostic)
+    {
+        int line = Math.Clamp(diagnostic.Line - 1, 0, lines.Length - 1);
+        var text = lines[line].AsSpan().TrimEnd('\r');
+        int start = Math.Clamp(diagnostic.Column, 0, text.Length);
+        int end = start;
+        if (start < text.Length)
+        {
+            if (char.IsLetterOrDigit(text[start]) || text[start] == '_')
+            {
+                while (end < text.Length && (char.IsLetterOrDigit(text[end]) || text[end] == '_')) end++;
+            }
+            else
+            {
+                end += char.IsHighSurrogate(text[start]) && start + 1 < text.Length &&
+                       char.IsLowSurrogate(text[start + 1]) ? 2 : 1;
+            }
+        }
+        return new Range(new Position(line, start), new Position(line, end));
+    }
+
     private void PublishDiagnostics(string uri, Models.DocumentParseResult result)
     {
         if (languageServer == null)
@@ -148,13 +170,11 @@ public class TextDocumentSyncHandler(
             return;
         }
 
+        var lines = result.Diagnostics.Count == 0 ? [] : result.Text.Split('\n');
         var diagnostics = result.Diagnostics.Select(d => new Diagnostic
         {
             Severity = ConvertSeverity(d.Severity),
-            Range = new Range(
-                new Position(Math.Max(0, d.Line - 1), Math.Max(0, d.Column)),
-                new Position(Math.Max(0, d.Line - 1), Math.Max(0, d.Column))
-            ),
+            Range = DiagnosticRange(lines, d),
             Message = d.Message,
             Source = d.Source
         }).ToArray();

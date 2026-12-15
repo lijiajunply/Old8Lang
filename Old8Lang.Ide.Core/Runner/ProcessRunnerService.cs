@@ -175,6 +175,9 @@ public sealed class ProcessRunnerService(ToolPathsResolver pathsResolver) : IDis
             }
         }
 
+        if (args.Count > 0 && args[0] is "-s" or "-f" or "-il" or "-vm")
+            psi.Environment["OLD8_EDITOR_DIAGNOSTICS"] = "1";
+
         Stop();
 
         var process = Process.Start(psi) ?? throw new InvalidOperationException("无法启动 Old8Lang.App 子进程。");

@@ -6,6 +6,17 @@ namespace Old8Lang.Tests.Integration;
 public class EditorHoverHelperTests
 {
     [Fact]
+    public void DiagnosticAt_PrioritizesErrorAndSupportsEmptyRange()
+    {
+        var pos = new LspPosition(0, 3);
+        var error = new LspDiagnostic(new LspRange(pos, pos), 1, "缺少表达式");
+        var warning = new LspDiagnostic(new LspRange(new(0, 0), new(0, 4)), 2, "警告");
+        Assert.Same(error, EditorHoverHelper.DiagnosticAt([warning, error], 0, 3));
+        Assert.Same(warning, EditorHoverHelper.DiagnosticAt([warning, error], 0, 2));
+        Assert.Null(EditorHoverHelper.DiagnosticAt([warning, error], 0, 4));
+    }
+
+    [Fact]
     public void ResolveEffectiveRange_PrefersValidLspRange()
     {
         var lspRange = new LspRange(new LspPosition(2, 0), new LspPosition(2, 8));

@@ -384,6 +384,39 @@ public class IdeToolingIntegrationTests
     }
 
     [Fact]
+    public async Task LspClient_LiveDiagnostic_CorrectsCaseAndClearsAfterEdit()
+    {
+        var temp = Directory.CreateTempSubdirectory("old8-live-");
+        try
+        {
+            var file = Path.Combine(temp.FullName, "source.old8");
+            await using var lsp = new LspClient(new ToolPathsResolver());
+            var reported = new TaskCompletionSource<LspPublishDiagnosticsParams>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var cleared = new TaskCompletionSource<LspPublishDiagnosticsParams>(TaskCreationOptions.RunContinuationsAsynchronously);
+            lsp.DiagnosticsReceived += update =>
+            {
+                if (update.Version == 2) reported.TrySetResult(update);
+                if (update.Version == 3) cleared.TrySetResult(update);
+            };
+            await lsp.StartAsync(temp.FullName);
+            const string good = "totalCount <- 3\nPrintLine(totalCount)\n";
+            await lsp.DidOpenAsync(file, good, 1);
+            await lsp.DidChangeAsync(file, "totalCount <- 3\nPrintLine(totalcount)\n", 2);
+            var update = await reported.Task.WaitAsync(TimeSpan.FromSeconds(8));
+            var error = Assert.Single(update.Diagnostics, d => d.Severity == 1);
+            Assert.Equal(new LspRange(new(1, 10), new(1, 20)), error.Range);
+            var actions = await lsp.RequestCodeActionsAsync(file, error.Range, [error]);
+            var action = Assert.Single(actions, a => a.Title.Contains("更正为"));
+            var edit = Assert.Single(Assert.Single(action.Edit!.EffectiveDocumentChanges).Edits);
+            Assert.Equal(error.Range, edit.Range);
+            Assert.Equal("totalCount", edit.NewText);
+            await lsp.DidChangeAsync(file, good, 3);
+            Assert.Empty((await cleared.Task.WaitAsync(TimeSpan.FromSeconds(8))).Diagnostics);
+        }
+        finally { temp.Delete(recursive: true); }
+    }
+
+    [Fact]
     public async Task LspClient_FlushesOrderedChangesBeforeRequests()
     {
         var tempDir = Path.Combine(Path.GetTempPath(), $"old8-lsp-sync-{Guid.NewGuid():N}");
@@ -424,6 +457,31 @@ public class IdeToolingIntegrationTests
         {
             if (Directory.Exists(tempDir)) Directory.Delete(tempDir, true);
         }
+    }
+
+    [Theory]
+    [InlineData(ExecutionMode.Interpreter, true, 4, 16)]
+    [InlineData(ExecutionMode.Interpreter, false, 8, 11)]
+    [InlineData(ExecutionMode.Il, false, 8, 11)]
+    [InlineData(ExecutionMode.Vm, false, 8, 11)]
+    public async Task ProcessRunner_ReportsOneBasedEditorLocation(ExecutionMode mode, bool check, int row, int column)
+    {
+        var tools = new ToolPathsResolver();
+        var root = tools.FindRepositoryRoot();
+        Assert.NotNull(root);
+        var source = Path.Combine(root, "tests", "TestFiles", check
+            ? "Conformance/errors/syntax_error.old8"
+            : "Backends/Compiler/37_error_undefined_variable.old8");
+        using var runner = new ProcessRunnerService(tools);
+        var errors = new List<RunDiagnostic>();
+        var exit = await runner.RunFileAsync(source, mode, syntaxCheckOnly: check, onError: line =>
+        {
+            if (RunDiagnostic.Parse(line) is { } diagnostic) errors.Add(diagnostic);
+        });
+        Assert.NotEqual(0, exit);
+        var error = Assert.Single(errors);
+        Assert.Equal(Path.GetFullPath(source), error.FilePath);
+        Assert.Equal((row, column), (error.Line, error.Column));
     }
 
     [Fact]

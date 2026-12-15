@@ -1219,7 +1219,7 @@ public partial class MainWindow : Window
         }
 
         if (cts.IsCancellationRequested ||
-            document.Version != version ||
+            CodeEditor.Document != document || document.Version != version ||
             CodeEditor.CaretOffset != caretOffset)
         {
             return;
@@ -1361,6 +1361,16 @@ public partial class MainWindow : Window
 
         if (token.IsCancellationRequested || _vm is null) return;
 
+        if (_vm.ActiveTab is { } tab &&
+            EditorHoverHelper.DiagnosticAt(tab.Diagnostics, line - 1, column - 1) is { } diagnostic)
+        {
+            if (_completionWindow is not null || !CodeEditor.TextArea.TextView.IsPointerOver) return;
+            _activeHoverRange = diagnostic.Range;
+            var level = diagnostic.Severity switch { 2 => "警告", 3 or 4 => "提示", _ => "错误" };
+            ShowHoverPopup($"{level} · {diagnostic.Message}", line, column, diagnostic);
+            return;
+        }
+
         var hover = await _vm.RequestHoverAsync(line - 1, column - 1, token);
         if (token.IsCancellationRequested || hover is null || string.IsNullOrWhiteSpace(hover.MarkdownContent)) return;
         if (_hoverLine != line || _hoverColumn != column) return;
@@ -1374,7 +1384,7 @@ public partial class MainWindow : Window
         ShowHoverPopup(hover.MarkdownContent, line, column);
     }
 
-    private void ShowHoverPopup(string markdown, int line, int column)
+    private void ShowHoverPopup(string markdown, int line, int column, LspDiagnostic? diagnostic = null)
     {
         // 保留 _hoverLine/_hoverColumn/_activeHoverRange：同一符号上的鼠标微动不应关闭并延迟重开悬浮。
         CloseHoverPopup();
@@ -1419,6 +1429,20 @@ public partial class MainWindow : Window
             Padding = new Thickness(9, 7),
             Child = text
         };
+        if (diagnostic is not null && _vm?.ActiveTab is { } sourceTab)
+        {
+            var version = sourceTab.DocumentVersion;
+            var fix = new Button { Content = "查看修复操作  (Alt+Enter)", FontSize = 12 };
+            fix.Click += async (_, _) =>
+            {
+                HideHover();
+                if (_vm.ActiveTab != sourceTab || version != sourceTab.DocumentVersion ||
+                    !sourceTab.Diagnostics.Contains(diagnostic)) return;
+                await ShowCodeActionsAsync(diagnostic.Range, fixesOnly: true);
+            };
+            border.Child = null;
+            border.Child = new StackPanel { Spacing = 6, Children = { text, fix } };
+        }
         border.PointerEntered += (_, _) => CancelScheduledHoverClose();
         border.PointerExited += (_, _) => ScheduleHoverClose();
         _hoverPopupContent = border;
@@ -1844,7 +1868,17 @@ public partial class MainWindow : Window
         var range = new LspRange(
             new LspPosition(startLine.LineNumber - 1, start - startLine.Offset),
             new LspPosition(endLine.LineNumber - 1, end - endLine.Offset));
+        await ShowCodeActionsAsync(range);
+    }
+
+    private async Task ShowCodeActionsAsync(LspRange range, bool fixesOnly = false)
+    {
+        if (_vm?.ActiveTab is not { } tab) return;
+        var version = tab.DocumentVersion;
         var actions = await _vm.RequestCodeActionsAsync(range);
+        if (_vm.ActiveTab != tab || tab.DocumentVersion != version) return;
+        if (fixesOnly)
+            actions = actions.Where(a => a.Kind == "quickfix" && a.Edit is not null).ToArray();
         if (actions.Count == 0)
         {
             _vm.StatusBarMessage = "当前位置没有可用的 LSP 代码操作。";
@@ -1852,7 +1886,7 @@ public partial class MainWindow : Window
         }
 
         var chosen = await ShowContextActionsDialogAsync(actions);
-        if (chosen is null)
+        if (chosen is null || _vm.ActiveTab != tab || tab.DocumentVersion != version)
         {
             return;
         }
@@ -2798,7 +2832,22 @@ public partial class MainWindow : Window
     {
         public Avalonia.Media.IImage? Image => null;
         public string Text => text;
-        public object Content => text;
+        public object Content => string.IsNullOrWhiteSpace(description) || text == description
+            ? text
+            : new StackPanel
+            {
+                Orientation = Avalonia.Layout.Orientation.Horizontal,
+                Spacing = 12,
+                Children =
+                {
+                    new TextBlock { Text = text },
+                    new TextBlock
+                    {
+                        Text = description, Opacity = 0.72, MaxWidth = 280,
+                        TextTrimming = TextTrimming.CharacterEllipsis
+                    }
+                }
+            };
         public object Description => description;
         public double Priority => 0;
 

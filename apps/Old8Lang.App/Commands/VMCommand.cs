@@ -140,6 +140,7 @@ public class VMCommand : ICommand
             }
             catch (Exception e)
             {
+                EditorDiagnostic.Report(e, fileName);
 #if DEBUG
                 Console.ForegroundColor = ConsoleColor.Red;
                 Console.WriteLine($"字节码编译失败: {e.Message}");
@@ -282,6 +283,7 @@ public class VMCommand : ICommand
         }
         catch (Exception e)
         {
+            EditorDiagnostic.Report(e, args[0]);
             testSession?.MarkFailure(e.Message);
 #if DEBUG
             Console.ForegroundColor = ConsoleColor.Red;

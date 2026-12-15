@@ -1023,8 +1023,11 @@ class Old8LangTaskProvider implements vscode.TaskProvider {
             vscode.TaskScope.Workspace,
             `Old8Lang: ${COMPILER_LABELS[mode]}`,
             'old8lang',
-            new vscode.ShellExecution(invocation.command, args, { cwd: invocation.cwd }),
-            []);
+            new vscode.ShellExecution(invocation.command, args, {
+                cwd: invocation.cwd,
+                env: { OLD8_EDITOR_DIAGNOSTICS: '1' }
+            }),
+            ['$old8lang-cli']);
 
         if (mode === 'check') {
             task.group = vscode.TaskGroup.Build;

@@ -169,12 +169,14 @@ public class CompilerCommand : ICommand
 #if DEBUG
         catch (Exception e)
         {
+            EditorDiagnostic.Report(e, args[0]);
             testSession?.MarkFailure(e.Message);
             throw;
         }
 #else
         catch (Exception e)
         {
+            EditorDiagnostic.Report(e, args[0]);
             testSession?.MarkFailure(e.Message);
             Console.WriteLine(e.Message);
             return 1;

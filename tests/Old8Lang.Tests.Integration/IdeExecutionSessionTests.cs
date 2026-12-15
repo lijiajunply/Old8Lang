@@ -8,6 +8,16 @@ namespace Old8Lang.Tests.Integration;
 
 public class IdeExecutionSessionTests
 {
+    [Fact]
+    public void CliError_RequiresEditorMarkerAndPreservesLocation()
+    {
+        var file = Path.GetFullPath("项目 A (2)/入口.old8");
+        Assert.Null(RunDiagnostic.Parse($"位置: {file}(4:16)"));
+        Assert.Null(RunDiagnostic.Parse("[Old8Lang] unknown.old8(1:1): error"));
+        var error = RunDiagnostic.Parse($"[Old8Lang] {file}(4:16): [SYNTAX_ERROR] 表达式错误");
+        Assert.Equal(new RunDiagnostic(file, 4, 16, "[SYNTAX_ERROR] 表达式错误"), error);
+    }
+
     private static string CreateTempDirectory()
     {
         var path = Path.Combine(Path.GetTempPath(), "old8lang-ide-p3-" + Guid.NewGuid().ToString("N"));

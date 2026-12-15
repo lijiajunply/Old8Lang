@@ -299,7 +299,7 @@ public class CompletionHandler(DocumentManager documentManager, WorkspaceIndex? 
                 {
                     Label = member.Name,
                     Kind = ConvertSymbolKind(member.Kind),
-                    Detail = BuildSimpleFunctionSignature(member),
+                    Detail = BuildFunctionSignature(member),
                     Documentation = member.Documentation,
                     InsertText = $"{member.Name}($0)",
                     InsertTextFormat = InsertTextFormat.Snippet,
@@ -439,7 +439,7 @@ public class CompletionHandler(DocumentManager documentManager, WorkspaceIndex? 
         return symbols.Select(symbol => symbol.Kind switch
         {
             Models.SymbolKind.Function or Models.SymbolKind.Method => CreateSymbolCompletion(
-                symbol, BuildSimpleFunctionSignature(symbol), $"{symbol.Name}($0)", isSnippet: true),
+                symbol, BuildFunctionSignature(symbol), $"{symbol.Name}($0)", isSnippet: true),
             Models.SymbolKind.Class => CreateSymbolCompletion(
                 symbol, $"class {symbol.Name}", symbol.Name, isSnippet: false),
             _ => CreateSymbolCompletion(symbol, symbol.Type ?? symbol.Kind.ToString(), symbol.Name, isSnippet: false)
@@ -447,12 +447,15 @@ public class CompletionHandler(DocumentManager documentManager, WorkspaceIndex? 
     }
 
     /// <summary>
-    /// 构建简单的函数签名字符串（不包含参数详情）
+    /// 符号表已保存完整签名，避免把整个声明再次当作返回类型。
     /// </summary>
-    private static string BuildSimpleFunctionSignature(Models.SymbolInfo symbol)
+    private static string BuildFunctionSignature(Models.SymbolInfo symbol)
     {
-        var returnType = !string.IsNullOrEmpty(symbol.Type) ? symbol.Type : "void";
-        return $"{symbol.Name}(...) -> {returnType}";
+        if (symbol.Type?.Contains("func ", StringComparison.Ordinal) == true) return symbol.Type;
+        var parameters = string.Join(", ", symbol.Parameters.Select(p =>
+            string.IsNullOrEmpty(p.Type) ? p.Name : $"{p.Name}:{p.Type}"));
+        var result = string.IsNullOrEmpty(symbol.Type) ? "" : $" -> {symbol.Type}";
+        return $"{symbol.Name}({parameters}){result}";
     }
 
     /// <summary>

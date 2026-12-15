@@ -7,6 +7,11 @@ namespace Old8Lang.Ide.Core.Ui;
 /// </summary>
 public static class EditorHoverHelper
 {
+    public static LspDiagnostic? DiagnosticAt(IEnumerable<LspDiagnostic> diagnostics, int line, int column)
+        => diagnostics.Where(d => ContainsPosition(d.Range, line, column))
+            .OrderBy(d => d.Severity ?? 1).FirstOrDefault();
+
+
     /// <summary>
     /// 解析本次悬浮的有效范围（0-based 行列，End 为开区间）。
     /// 优先采用 LSP 返回且包含光标位置的 Range；否则回退到光标所在标识符的词边界。

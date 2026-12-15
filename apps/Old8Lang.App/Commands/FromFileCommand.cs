@@ -126,6 +126,7 @@ public class FromFileCommand : ICommand
         }
         catch (Exception e)
         {
+            EditorDiagnostic.Report(e, args[0]);
             monitor?.StopMonitoring();
             testSession?.MarkFailure(e.Message);
 #if DEBUG

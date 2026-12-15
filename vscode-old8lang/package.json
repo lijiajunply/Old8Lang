@@ -436,6 +436,23 @@
         }
       ]
     },
+    "problemMatchers": [
+      {
+        "name": "old8lang-cli",
+        "label": "Old8Lang CLI",
+        "owner": "old8lang-cli",
+        "source": "Old8Lang CLI",
+        "fileLocation": "absolute",
+        "severity": "error",
+        "pattern": {
+          "regexp": "^\\[Old8Lang\\] ((?:/|[A-Za-z]:[\\\\/]).+\\.(?:[oO][lL][dD]8|[oO][lL]))\\(([1-9]\\d*):([1-9]\\d*)\\): (.+)$",
+          "file": 1,
+          "line": 2,
+          "column": 3,
+          "message": 4
+        }
+      }
+    ],
     "taskDefinitions": [
       {
         "type": "old8lang",

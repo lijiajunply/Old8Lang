@@ -102,6 +102,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     private readonly StringBuilder _buildLogBuffer = new();
     private readonly List<string> _recentFiles = [];
     private readonly List<string> _recentCommandIds = [];
+    private RunDiagnostic? _runDiagnostic;
     private readonly ExecutionSessionController _runSession = new();
     private readonly DebugSessionController _debugSession = new();
     private long _activeDebugSessionId;
@@ -1575,6 +1576,7 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
     {
         CloseInterpreterSession("项目/工作区已切换，解释会话已关闭。");
         var state = _workspaceService.OpenFolderOrProject(folderPath);
+        ClearRunDiagnostic();
         FileTree.Clear();
         foreach (var node in _workspaceService.BuildFileTree())
         {
@@ -1637,6 +1639,13 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
         if (tab.IsReadOnly) return;
         tab.IsDirty = true;
         tab.DocumentVersion++;
+        if (_runDiagnostic?.FilePath == tab.FilePath) ClearRunDiagnostic();
+        if (tab.IsOld8File && tab.Diagnostics.Count > 0)
+        {
+            tab.ApplyLspDiagnostics([]);
+            RebuildProblemsList();
+            EditorDecorationsChanged?.Invoke();
+        }
         UpdateStaleState();
         Profiler.CheckSourceHash(ComputeTextHash(tab.Document.Text));
 
@@ -2258,6 +2267,8 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
             AppendSessionOutput(sid, $">>> {actionLabel}: {entryPath}\n");
             StatusBarMessage = $"正在{actionLabel}...";
 
+            RunDiagnostic? runError = null;
+            var workspace = _workspaceService.Current;
             var exitCode = await _runnerService.RunFileAsync(
                 entryPath,
                 SelectedMode,
@@ -2268,7 +2279,11 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
                 perfOutputJsonPath: perfJsonPath,
                 perfDetailed: enableProfiler && SelectedMode == ExecutionMode.Interpreter,
                 onOutput: line => AppendSessionOutput(sid, line + "\n"),
-                onError: line => AppendSessionOutput(sid, "[stderr] " + line + "\n"),
+                onError: line =>
+                {
+                    if (RunDiagnostic.Parse(line) is { } diagnostic) runError = diagnostic;
+                    else AppendSessionOutput(sid, "[stderr] " + line + "\n");
+                },
                 cancellationToken: ct,
                 environmentName: runCfg.EnvironmentName);
 
@@ -2276,6 +2291,14 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
             {
                 AppendSessionOutput(sid, $"\n>>> 进程退出，退出码：{exitCode}\n", allowAfterStop: true);
                 StatusBarMessage = $"{actionLabel}完成（退出码 {exitCode}）";
+                if (exitCode != 0 && !ct.IsCancellationRequested && workspace == _workspaceService.Current &&
+                    runError is { } cliError && File.Exists(cliError.FilePath) &&
+                    FindOpenTabByPath(cliError.FilePath)?.IsDirty != true)
+                {
+                    _runDiagnostic = cliError;
+                    RebuildProblemsList();
+                    if (ProblemSeverityFilter is "全部" or "错误") ShowProblemsPanel();
+                }
             }
 
             if (enableProfiler && perfJsonPath is not null && File.Exists(perfJsonPath) && _runSession.IsCurrentSession(sid))
@@ -5236,12 +5259,30 @@ public partial class MainViewModel : ViewModelBase, IAsyncDisposable
             }
         }
 
+        if (_runDiagnostic is { } error)
+        {
+            errors++;
+            if (ProblemSeverityFilter is "全部" or "错误")
+                Problems.Insert(0, new ProblemItemViewModel("错误", error.FilePath, Path.GetFileName(error.FilePath),
+                    error.Line, error.Column, error.Message, "Old8Lang CLI"));
+        }
+
         ErrorCount = errors;
         WarningCount = warnings;
     }
 
+    partial void OnProblemSeverityFilterChanged(string value) => RebuildProblemsList();
+
+    private void ClearRunDiagnostic()
+    {
+        if (_runDiagnostic is null) return;
+        _runDiagnostic = null;
+        RebuildProblemsList();
+    }
+
     private void ClearOutput()
     {
+        ClearRunDiagnostic();
         _outputBuffer.Clear();
         OutputText = "";
     }

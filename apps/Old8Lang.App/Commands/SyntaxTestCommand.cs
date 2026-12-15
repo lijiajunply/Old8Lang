@@ -46,13 +46,15 @@ public class SyntaxTestCommand : ICommand
             return 0;
         }
 #if DEBUG
-        catch (Exception)
+        catch (Exception e)
         {
+            EditorDiagnostic.Report(e, args[0]);
             throw;
         }
 #else
         catch (Exception e)
         {
+            EditorDiagnostic.Report(e, args[0]);
             Console.WriteLine(e.Message);
             return 1;
         }

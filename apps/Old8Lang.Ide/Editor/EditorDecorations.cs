@@ -12,9 +12,9 @@ namespace Old8Lang.Ide.Editor;
 /// </summary>
 public sealed class EditorOverlayRenderer : IBackgroundRenderer
 {
-    private static readonly IPen ErrorPen = new Pen(new SolidColorBrush(Color.Parse("#F14C4C")), 1.6, DashStyle.Dot);
-    private static readonly IPen WarningPen = new Pen(new SolidColorBrush(Color.Parse("#CCA700")), 1.4, DashStyle.Dot);
-    private static readonly IPen InfoPen = new Pen(new SolidColorBrush(Color.Parse("#3794FF")), 1.2, DashStyle.Dot);
+    private static readonly IPen ErrorPen = new Pen(new SolidColorBrush(Color.Parse("#F14C4C")), 1.6);
+    private static readonly IPen WarningPen = new Pen(new SolidColorBrush(Color.Parse("#CCA700")), 1.4);
+    private static readonly IPen InfoPen = new Pen(new SolidColorBrush(Color.Parse("#3794FF")), 1.2);
     private static readonly IBrush StoppedLineBrush = new SolidColorBrush(Color.Parse("#55CCA700"));
     private static readonly IBrush BreakpointLineBrush = new SolidColorBrush(Color.Parse("#33F14C4C"));
     private static readonly IBrush HighlightBrush = new SolidColorBrush(Color.Parse("#443794FF"));
@@ -55,11 +55,11 @@ public sealed class EditorOverlayRenderer : IBackgroundRenderer
         }
 
         // 3. 诊断下划线
-        foreach (var d in Diagnostics)
+        foreach (var d in Diagnostics.OrderByDescending(d => d.Severity ?? 1))
         {
             var pen = d.Severity switch
             {
-                1 => ErrorPen,
+                null or 1 => ErrorPen,
                 2 => WarningPen,
                 _ => InfoPen
             };
@@ -81,11 +81,40 @@ public sealed class EditorOverlayRenderer : IBackgroundRenderer
     {
         var segment = TryCreateSegment(doc, range);
         if (segment is null) return;
+        if (segment.Length == 0)
+        {
+            // 行尾或空行没有字符矩形，使用插入点的实际可视坐标。
+            var line = doc.GetLineByOffset(segment.StartOffset);
+            if (textView.GetVisualLine(line.LineNumber) is null) return;
+            var point = textView.GetVisualPosition(
+                new AvaloniaEdit.TextViewPosition(line.LineNumber, segment.StartOffset - line.Offset + 1),
+                VisualYPosition.LineBottom) - textView.ScrollOffset;
+            DrawWave(ctx, pen, point.X, point.X + 9, point.Y);
+            return;
+        }
+
         foreach (var rect in BackgroundGeometryBuilder.GetRectsForSegment(textView, segment))
         {
-            var y = rect.Bottom - 1;
-            ctx.DrawLine(pen, new Point(rect.Left, y), new Point(Math.Max(rect.Right, rect.Left + 8), y));
+            DrawWave(ctx, pen, rect.Left, rect.Right, rect.Bottom);
         }
+    }
+
+    private static void DrawWave(DrawingContext ctx, IPen pen, double left, double right, double bottom)
+    {
+        var end = Math.Max(left + 8, right);
+        var wave = new StreamGeometry();
+        using (var path = wave.Open())
+        {
+            path.BeginFigure(new Point(left, bottom - 1), false);
+            var up = true;
+            for (var x = left + 2; x < end + 2; x += 2)
+            {
+                path.LineTo(new Point(Math.Min(x, end), bottom - (up ? 3 : 1)));
+                up = !up;
+            }
+            path.EndFigure(false);
+        }
+        ctx.DrawGeometry(null, pen, wave);
     }
 
     private static TextSegment? TryCreateSegment(TextDocument doc, LspRange range)

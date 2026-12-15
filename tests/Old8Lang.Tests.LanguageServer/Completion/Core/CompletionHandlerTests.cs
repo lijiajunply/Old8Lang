@@ -329,6 +329,8 @@ func add(a:int, b:int) -> int {
         var addFunc = result.Items.FirstOrDefault(item => item.Label == "add");
         Assert.NotNull(addFunc);
 
+        Assert.Equal("func add(a:int, b:int) -> int", addFunc.Detail);
+
         // 验证文档注释被包含
         if (addFunc.Documentation != null)
         {

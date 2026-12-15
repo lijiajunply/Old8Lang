@@ -328,6 +328,23 @@ async function testLspClientServerE2E() {
 
         console.log('  [PASS] workspace index status / continue / rebuild protocol');
 
+        // 实时错误应有可点击范围，修正后必须清空同一文档的诊断。
+        for (const [version, text] of [[50, 'PrintLine("x" +)'], [51, 'PrintLine("x")']]) {
+            connection.sendNotification('textDocument/didChange', {
+                textDocument: { uri: mainUri, version }, contentChanges: [{ text }]
+            });
+            let update = await waitForDiagnostics();
+            while (update.uri !== mainUri || update.version !== version) update = await waitForDiagnostics();
+            if (version === 50) {
+                const error = update.diagnostics.find(d => d.severity === 1);
+                assert.ok(error, 'missing live syntax error');
+                assert.strictEqual(error.range.start.character, 15);
+                assert.strictEqual(error.range.end.character, 16);
+            } else {
+                assert.deepStrictEqual(update.diagnostics, []);
+            }
+        }
+
         // 7. shutdown & exit
         await request('shutdown');
         connection.sendNotification('exit');
@@ -1094,6 +1111,14 @@ async function testUntrustedToolResolution() {
 }
 
 async function testExtensionContracts() {
+    const manifest = require(path.join(extRoot, 'package.json'));
+    const matcher = manifest.contributes.problemMatchers.find(m => m.name === 'old8lang-cli');
+    const pattern = new RegExp(matcher.pattern.regexp);
+    for (const file of ['/tmp/项目 A (2)/入口.old8', 'C:\\项目 A\\入口.old8']) {
+        const marker = '[Old8Lang] ' + file + '(4:16): [SYNTAX_ERROR] 表达式错误';
+        assert.deepStrictEqual(marker.match(pattern).slice(1), [file, '4', '16', '[SYNTAX_ERROR] 表达式错误']);
+        assert.ok(!pattern.test('位置: 未知(0:0)'));
+    }
     console.log('  - extension settings scope, trust policy and untitled save-as contracts');
     const { ScopedOld8LangSettings } = require(path.join(extRoot, 'out', 'settings.js'));
     const { resolveDocumentSaveResult } = require(path.join(extRoot, 'out', 'launchSave.js'));

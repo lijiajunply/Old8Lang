@@ -69,6 +69,8 @@ public class CodeActionHandler(DocumentManager documentManager) : ICodeActionHan
             var symbolName = ExtractSymbolName(diagnostic.Message);
             if (symbolName != null)
             {
+                AddCaseCorrection(document, diagnostic, symbolName, actions);
+
                 // 建议1: 定义变量
                 actions.Add(new CommandOrCodeAction(new CodeAction
                 {
@@ -133,6 +135,42 @@ public class CodeActionHandler(DocumentManager documentManager) : ICodeActionHan
         }
 
         return actions;
+    }
+
+    private static void AddCaseCorrection(Models.DocumentParseResult document, Diagnostic diagnostic,
+        string name, List<CommandOrCodeAction> actions)
+    {
+        var start = diagnostic.Range.Start;
+        if (document.RootScope is null || document.Tokens is null) return;
+        var index = document.TokenIndex.FindTokenIndexAtExactStart(start.Line, start.Character);
+        if (index < 0 || document.Tokens[index].Value != name) return;
+
+        var matches = document.RootScope.GetVisibleSymbols(start.Line, start.Character)
+            .Where(symbol => string.Equals(symbol.Name, name, StringComparison.OrdinalIgnoreCase))
+            .Take(2).ToList();
+        if (matches.Count != 1 || matches[0].Name == name) return;
+
+        var replacement = matches[0].Name;
+        actions.Add(new CommandOrCodeAction(new CodeAction
+        {
+            Title = $"将 '{name}' 更正为 '{replacement}'",
+            Kind = CodeActionKind.QuickFix,
+            Diagnostics = new Container<Diagnostic>(diagnostic),
+            Edit = new WorkspaceEdit
+            {
+                Changes = new Dictionary<DocumentUri, IEnumerable<TextEdit>>
+                {
+                    [DocumentUri.From(document.Uri)] =
+                    [
+                        new TextEdit
+                        {
+                            Range = new(start, new Position(start.Line, start.Character + name.Length)),
+                            NewText = replacement
+                        }
+                    ]
+                }
+            }
+        }));
     }
 
     private void AddAutoImportFixes(
