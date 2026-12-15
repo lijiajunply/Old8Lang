@@ -224,7 +224,7 @@ public sealed class UnifiedSearchEngine : IDisposable
                     UnifiedSearchItemKind.RecentCommand,
                     desc.Title,
                     desc.Category,
-                    ShortcutHint: desc.GetShortcutHint(commandContext.IsMacOs),
+                    ShortcutHint: _commandRegistry.GetShortcutHint(desc.Id, commandContext),
                     CommandId: desc.Id,
                     IsEnabled: avail.CanExecute,
                     DisabledReason: avail.DisabledReason,
@@ -304,7 +304,8 @@ public sealed class UnifiedSearchEngine : IDisposable
             {
                 var desc = _commandRegistry.Find(cmdId);
                 if (desc is null) continue;
-                var score = ScoreCommand(query, desc);
+                var hint = _commandRegistry.GetShortcutHint(desc.Id, commandContext);
+                var score = ScoreCommand(query, desc, hint);
                 if (score > 0)
                 {
                     var avail = desc.EvaluateAvailability(commandContext);
@@ -312,7 +313,7 @@ public sealed class UnifiedSearchEngine : IDisposable
                         UnifiedSearchItemKind.RecentCommand,
                         desc.Title,
                         desc.Category,
-                        ShortcutHint: desc.GetShortcutHint(commandContext.IsMacOs),
+                        ShortcutHint: hint,
                         CommandId: desc.Id,
                         IsEnabled: avail.CanExecute,
                         DisabledReason: avail.DisabledReason,
@@ -331,7 +332,7 @@ public sealed class UnifiedSearchEngine : IDisposable
             foreach (var eval in _commandRegistry.EvaluateAll(commandContext))
             {
                 if (seenRecentCommands.Contains(eval.Descriptor.Id)) continue;
-                var score = ScoreCommand(query, eval.Descriptor);
+                var score = ScoreCommand(query, eval.Descriptor, eval.ShortcutHint);
                 if (score <= 0) continue;
 
                 items.Add(new UnifiedSearchItem(
@@ -433,7 +434,7 @@ public sealed class UnifiedSearchEngine : IDisposable
         }
     }
 
-    private static int ScoreCommand(string query, IdeCommandDescriptor descriptor)
+    private static int ScoreCommand(string query, IdeCommandDescriptor descriptor, string? shortcutHint = null)
     {
         var best = ScoreMatch(query, descriptor.Title, $"{descriptor.Category} {descriptor.Id}");
         foreach (var kw in descriptor.Keywords)
@@ -442,6 +443,16 @@ public sealed class UnifiedSearchEngine : IDisposable
             if (kwScore > 0)
             {
                 best = Math.Max(best, kwScore - 15);
+            }
+        }
+
+        // 支持按按键查找命令（如 F5、Ctrl+K、Ctrl+Shift+P）；按键命中略低于动作名精确匹配。
+        if (!string.IsNullOrWhiteSpace(shortcutHint))
+        {
+            var hintScore = ScoreSingle(query, shortcutHint);
+            if (hintScore > 0)
+            {
+                best = Math.Max(best, hintScore - 10);
             }
         }
 

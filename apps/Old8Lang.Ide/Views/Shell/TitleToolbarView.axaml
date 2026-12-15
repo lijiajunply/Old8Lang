@@ -19,7 +19,7 @@
 
                 <ToggleButton Classes="xcode-pane-toggle"
                               IsChecked="{Binding IsLeftSidebarVisible}"
-                              ToolTip.Tip="显示/隐藏左侧导航栏 (Cmd+0)"
+                              ToolTip.Tip="{Binding LeftSidebarTooltip}"
                               AutomationProperties.Name="切换左侧导航栏">
                     <Path Classes="xcode-stroke-icon" Data="{StaticResource IconSidebarLeft}" />
                 </ToggleButton>
@@ -49,7 +49,7 @@
                 <Button Name="NewProjectToolbarButton"
                         Classes="xcode-toolbar-btn"
                         Command="{Binding OpenNewProjectCommand}"
-                        ToolTip.Tip="新建项目... (Cmd+Shift+N)"
+                        ToolTip.Tip="{Binding NewProjectTooltip}"
                         AutomationProperties.Name="新建项目">
                     <TextBlock Text="+" FontSize="15" FontWeight="SemiBold" Margin="2,-1,2,0" />
                 </Button>
@@ -103,7 +103,7 @@
                         <Button Classes="xcode-run-btn"
                                 Command="{Binding RunCommand}"
                                 IsEnabled="{Binding CanStartRun}"
-                                ToolTip.Tip="运行当前目标 (Cmd+R)"
+                                ToolTip.Tip="{Binding RunTooltip}"
                                 AutomationProperties.Name="运行">
                             <Path Classes="xcode-fill-icon" Data="{StaticResource IconPlay}" />
                         </Button>
@@ -125,10 +125,10 @@
                             <Path Classes="xcode-stroke-icon" Width="12" Height="12" Data="{StaticResource IconChevronDown}" />
                             <Button.Flyout>
                                 <MenuFlyout Placement="BottomEdgeAlignedLeft">
-                                    <MenuItem Header="纯构建：编译生成 VM/IL 快照 (Cmd+B)"
+                                    <MenuItem Header="{Binding BuildMenuHeader}"
                                               Command="{Binding BuildCommand}"
                                               IsEnabled="{Binding !IsBuilding}" />
-                                    <MenuItem Header="启动调试 (DAP, F5)"
+                                    <MenuItem Header="{Binding DebugMenuHeader}"
                                               Command="{Binding StartDebugCommand}"
                                               IsEnabled="{Binding CanStartDebug}" />
                                     <MenuItem Header="仅语法检查 (-s)"
@@ -153,7 +153,7 @@
                         <Button Classes="xcode-toolbar-btn"
                                 Command="{Binding StopRunCommand}"
                                 IsEnabled="{Binding CanStopRun}"
-                                ToolTip.Tip="停止运行 (Cmd+.)"
+                                ToolTip.Tip="{Binding StopRunTooltip}"
                                 AutomationProperties.Name="停止运行">
                             <Path Classes="xcode-fill-icon" Data="{StaticResource IconStop}" Width="11" Height="11" />
                         </Button>
@@ -184,7 +184,7 @@
                 <Button Name="UnifiedSearchButton"
                         Classes="ide-search-pill"
                         Command="{Binding OpenUnifiedSearchCommand}"
-                        ToolTip.Tip="统一搜索（文件 / 符号 / 命令，双 Shift 或 Cmd+Shift+P）"
+                        ToolTip.Tip="{Binding UnifiedSearchTooltip}"
                         AutomationProperties.Name="统一搜索">
                     <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                         <Path Classes="xcode-stroke-icon" Width="13" Height="13" Data="{StaticResource IconSearch}" />
@@ -199,7 +199,7 @@
                 <Button Name="OpenSettingsButton"
                         Classes="xcode-toolbar-btn"
                         Command="{Binding OpenSettingsCommand}"
-                        ToolTip.Tip="打开设置 (Cmd+,)"
+                        ToolTip.Tip="{Binding SettingsTooltip}"
                         AutomationProperties.Name="打开设置">
                     <Path Classes="xcode-stroke-icon" Data="{StaticResource IconSettings}" />
                 </Button>
@@ -208,14 +208,14 @@
                     <StackPanel Orientation="Horizontal" Spacing="2">
                         <ToggleButton Classes="xcode-pane-toggle"
                                       IsChecked="{Binding IsBottomDebugAreaVisible}"
-                                      ToolTip.Tip="显示/隐藏底部调试区 (Cmd+Shift+Y)"
+                                      ToolTip.Tip="{Binding BottomAreaTooltip}"
                                       AutomationProperties.Name="切换底部调试区">
                             <Path Classes="xcode-stroke-icon" Data="{StaticResource IconPanelBottom}" />
                         </ToggleButton>
                         <ToggleButton Name="RightInspectorToggle"
                                       Classes="xcode-pane-toggle"
                                       IsChecked="{Binding IsRightInspectorVisible}"
-                                      ToolTip.Tip="显示/隐藏右侧检查器 (Cmd+Alt+0)"
+                                      ToolTip.Tip="{Binding RightInspectorTooltip}"
                                       AutomationProperties.Name="切换右侧检查器">
                             <Path Classes="xcode-stroke-icon" Data="{StaticResource IconSidebarRight}" />
                         </ToggleButton>

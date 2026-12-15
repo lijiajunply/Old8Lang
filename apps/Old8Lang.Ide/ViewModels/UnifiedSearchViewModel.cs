@@ -146,6 +146,15 @@ public partial class UnifiedSearchViewModel : ViewModelBase, IDisposable
         _ = RefreshResultsAsync(skipDebounce: true);
     }
 
+    /// <summary>快捷键预设或平台变化后刷新打开中的搜索结果（提示与分发保持一致）。</summary>
+    public void RefreshShortcutContext()
+    {
+        if (IsOpen)
+        {
+            _ = RefreshResultsAsync(skipDebounce: true);
+        }
+    }
+
     public void CancelAndClose()
     {
         if (!IsOpen) return;
